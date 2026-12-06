@@ -177,19 +177,13 @@ export function atWallTime(d: PlainDate, minute: number, zone: string): Instant 
   return wall.toZonedDateTime(zone, { disambiguation: "compatible" }).toInstant();
 }
 
-/**
- * The default locale's answers, each read once: the browser's locale holds for the page's life (a `languagechange`
- * drops them), while `preferences()` asks for them on every read of the settings, from some forty derived places, and
- * each `Intl.Locale` / `Intl.DateTimeFormat` costs ~0.1 ms (a few ms of the calendar's first paint, spec §12.1). An
- * explicit locale is never cached.
- */
-let defaults: { locale: string; weekStart?: number; hour12?: boolean } | undefined;
-globalThis.addEventListener?.("languagechange", () => (defaults = undefined));
+function resolvedLocale(locale?: string): string {
+  return locale ?? new Intl.DateTimeFormat().resolvedOptions().locale;
+}
 
-const defaultLocale = () => (defaults ??= { locale: new Intl.DateTimeFormat().resolvedOptions().locale });
-
-function weekStartOf(locale: string): number {
-  const l = new Intl.Locale(locale) as Intl.Locale & {
+/** First day of the week of the locale as an ISO weekday (1 Monday … 7 Sunday); Monday when unknown. */
+export function localeWeekStart(locale?: string): number {
+  const l = new Intl.Locale(resolvedLocale(locale)) as Intl.Locale & {
     getWeekInfo?: () => { firstDay: number };
     weekInfo?: { firstDay: number };
   };
@@ -197,23 +191,10 @@ function weekStartOf(locale: string): number {
   return day !== undefined && day >= 1 && day <= 7 ? day : 1;
 }
 
-function hour12Of(locale: string): boolean {
-  const cycle = new Intl.DateTimeFormat(locale, { hour: "numeric" }).resolvedOptions().hourCycle;
-  return cycle === "h11" || cycle === "h12";
-}
-
-/** First day of the week of the locale (the default one when absent) as an ISO weekday (1 Monday … 7 Sunday); Monday when unknown. */
-export function localeWeekStart(locale?: string): number {
-  if (locale !== undefined) return weekStartOf(locale);
-  const d = defaultLocale();
-  return (d.weekStart ??= weekStartOf(d.locale));
-}
-
-/** Whether the locale (the default one when absent) shows a 12-hour clock. */
+/** Whether the locale shows a 12-hour clock. */
 export function localeHour12(locale?: string): boolean {
-  if (locale !== undefined) return hour12Of(locale);
-  const d = defaultLocale();
-  return (d.hour12 ??= hour12Of(d.locale));
+  const cycle = new Intl.DateTimeFormat(resolvedLocale(locale), { hour: "numeric" }).resolvedOptions().hourCycle;
+  return cycle === "h11" || cycle === "h12";
 }
 
 /**
