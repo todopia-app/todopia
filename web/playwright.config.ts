@@ -30,9 +30,13 @@ import { AUTH_ORIGIN } from "./e2e-auth/stack";
 const BUDGET_SPECS = /budget\.spec\.ts$/;
 /** The `chromium` project's preview server; `TP_E2E_PORT` moves it (default 4173), as `TP_E2E_AUTH_PORT` moves the auth stack's. */
 const PREVIEW_PORT = Number(process.env.TP_E2E_PORT ?? 4173);
+/** `TP_E2E_SHARD=2/3` runs the second third of the tests (hosted CI's e2e shards, ADR 0066); unset, all of them. */
+const SHARD = /^(\d+)\/(\d+)$/.exec(process.env.TP_E2E_SHARD ?? "");
+if (process.env.TP_E2E_SHARD && !SHARD) throw new Error(`TP_E2E_SHARD=${process.env.TP_E2E_SHARD}: want current/total, e.g. 1/3`);
 
 export default defineConfig({
   fullyParallel: true,
+  shard: SHARD ? { current: Number(SHARD[1]), total: Number(SHARD[2]) } : null,
   reporter: "list",
   globalSetup: "./e2e-auth/global-setup.ts",
   projects: [
@@ -43,7 +47,11 @@ export default defineConfig({
       testDir: "e2e-auth",
       // Anchored to the file name: Playwright matches the absolute path, and a checkout whose folder says
       // "calendar" (a worktree) would otherwise run every spec in WebKit.
-      testMatch: /(?:^|\/)(?:calendar[^/]*|schedule|selection|backlog|repeat|covers|multi-select|attachments|duplicate|themes|import|mascot)\.spec\.ts$/,
+      // `TP_TEST_NO_WEBKIT=1` (hosted CI on Linux, whose WebKit is not Safari; ADR 0066): the project matches no spec.
+      testMatch:
+        process.env.TP_TEST_NO_WEBKIT === "1"
+          ? /(?!)/
+          : /(?:^|\/)(?:calendar[^/]*|schedule|selection|backlog|repeat|covers|multi-select|attachments|duplicate|themes|import|mascot)\.spec\.ts$/,
       testIgnore: /(?:^|\/)[^/]*budget\.spec\.ts$|(?:^|\/)calendar-touch\.spec\.ts$/,
       use: { browserName: "webkit", baseURL: AUTH_ORIGIN },
     },

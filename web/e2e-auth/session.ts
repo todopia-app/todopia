@@ -21,6 +21,14 @@ import { AUTH_ORIGIN, DATABASE_URL_ENV, MAIL_FILE_ENV, PUSH_FILE_ENV, WORKER_BIN
 // 127.0.0.1, so a test that does not test sign-up itself starts from `signedInPage`, which costs
 // none of them.
 
+/**
+ * Whether CDP's `Input.synthesizeScrollGesture` with a touch source scrolls here. In headless Chromium on Linux (a hosted
+ * CI runner) it scrolls nothing (Chromium's own synthetic-gesture tests are off on Linux), so the Chromium specs that
+ * swipe with it skip there and run on the maintainer's Mac (ADR 0066).
+ */
+export const SYNTHETIC_TOUCH_SCROLL = process.platform !== "linux";
+export const NO_SYNTHETIC_TOUCH_SCROLL = "headless Chromium on Linux scrolls nothing on a synthetic touch swipe (ADR 0066)";
+
 export const uniqueEmail = (tag: string) =>
   `${tag}-${Date.now().toString(36)}${Math.random().toString(36).slice(2, 7)}@example.com`;
 

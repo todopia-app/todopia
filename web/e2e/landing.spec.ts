@@ -1,6 +1,7 @@
 import { expect, type Page, test } from "@playwright/test";
 import { THEMES } from "../src/lib/ui/themes/catalog";
 import { ladderBars, ladderState } from "../src/landing/founding-ladder";
+import { softwareWebGL } from "../test/webgl";
 
 // The landing's hero mascot and its demo draw in WebGL: on headless Chromium's software rasterizer (SwiftShader) two 3D
 // scenes under make check's parallel load starved the page (30 s pointer moves, a demo that never painted). This file's
@@ -12,6 +13,11 @@ test.use({
     },
     { scope: "worker" },
   ],
+});
+// Without a GPU (a hosted CI runner, ADR 0066) the file is skipped: its 3D scenes on a software WebGL starve the page, and
+// the maintainer's Mac runs it.
+test.beforeAll(async ({ browser }) => {
+  test.skip(await softwareWebGL(browser), "no GPU here: the landing's 3D scenes need one");
 });
 
 // The landing (docs/specs/2026-11-24-landing-design.md, live demo ADR 0042 + lazy 3D hero mascot):

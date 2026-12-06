@@ -1,5 +1,5 @@
 import { expect, test, type Browser, type CDPSession, type Page } from "@playwright/test";
-import { createTimedTasks, signedInPage, todayIso } from "./session";
+import { createTimedTasks, NO_SYNTHETIC_TOUCH_SCROLL, signedInPage, SYNTHETIC_TOUCH_SCROLL, todayIso } from "./session";
 
 // Calendar touch gestures (M3b spec §5.3, Task 9: the two-touch model) on a phone (375 × 812,
 // `isMobile`, `hasTouch`), Chromium only (`auth`; plan ruling R9: CDP `Input.dispatchTouchEvent`):
@@ -175,6 +175,7 @@ test("a hold lifts a card; a second touch moves it, a third resizes it by its bo
 });
 
 test("a swipe on a card scrolls the day: nothing lifts, nothing moves", async ({ browser }) => {
+  test.skip(!SYNTHETIC_TOUCH_SCROLL, NO_SYNTHETIC_TOUCH_SCROLL);
   const { page: desktop, workspaceId } = await signedInPage(browser);
   const today = await todayIso(desktop);
   const [id] = await createTimedTasks(desktop, workspaceId, [{ date: today, minute: 660, dur: 120 }], "Review");

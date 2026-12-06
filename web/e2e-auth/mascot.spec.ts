@@ -1,5 +1,6 @@
 import { expect, test, type Page } from "@playwright/test";
 import { modKey, signedInPage } from "./session";
+import { softwareWebGL } from "../test/webgl";
 
 // The top bar's 3D mascot on the real app (spec 2026-11-30-app-mascot-design): it replaces the logo once its lazy
 // chunk is in; ⌘K "Mascot: off" puts the plain logo back, for good across a reload; Settings → Appearance turns it on
@@ -17,14 +18,7 @@ test.use({
   ],
 });
 test.beforeEach(async ({ browser }) => {
-  const page = await browser.newPage();
-  const software = await page.evaluate(() => {
-    const gl = document.createElement("canvas").getContext("webgl2");
-    const info = gl?.getExtension("WEBGL_debug_renderer_info");
-    return /swiftshader|llvmpipe|software|basic render/i.test(info ? String(gl!.getParameter(info.UNMASKED_RENDERER_WEBGL)) : "");
-  });
-  await page.close();
-  test.skip(software, "no GPU here: the app keeps its logo on a software WebGL");
+  test.skip(await softwareWebGL(browser), "no GPU here: the app keeps its logo on a software WebGL");
 });
 
 const stage = (page: Page) => page.locator("[data-mascot-stage]");

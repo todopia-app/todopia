@@ -680,7 +680,9 @@ symlink → `systemctl restart todopia-server` → health check. Rollback = prev
 Clients reconnect automatically; the offline outbox loses nothing. Migrations are
 backward-compatible with the previous release (expand → migrate → contract).
 
-**No hosted CI** — `make check` runs everything locally (as in the owner's earlier projects).
+**No hosted CI** — `make check` runs everything locally (as in the owner's earlier projects). *(Since the public
+release, GitHub Actions runs the functional checks on every pull request and push to `main`; the budgets, the native
+gates and the daily full `make check` stay on the maintainer's machine: [ADR 0066](../adr/0066-hosted-ci-functional-checks.md).)*
 
 ---
 

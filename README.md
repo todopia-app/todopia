@@ -11,6 +11,7 @@
 </p>
 
 <p align="center">
+  <a href="https://github.com/todopia-app/todopia/actions/workflows/ci.yml"><img src="https://github.com/todopia-app/todopia/actions/workflows/ci.yml/badge.svg?branch=main" alt="CI"></a>
   <a href="LICENSE"><img src="https://img.shields.io/badge/license-AGPL--3.0-blue" alt="License: AGPL-3.0"></a>
   <a href="https://github.com/todopia-app/todopia/stargazers"><img src="https://img.shields.io/github/stars/todopia-app/todopia?style=social" alt="GitHub stars"></a>
 </p>

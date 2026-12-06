@@ -154,12 +154,14 @@ check-gen:
 proto-lint:
 	cd server && go tool -modfile=tools.mod buf lint ../proto
 
-# Skips with a message while main is unborn or has no proto/ directory.
+# Against the local branch PROTO_BASE (default main; hosted CI names a branch at the pull request's base or the
+# push's previous commit). Skips with a message while that branch is unborn or has no proto/ directory.
+PROTO_BASE ?= main
 proto-breaking:
-	@if git rev-parse --verify --quiet main:proto >/dev/null; then \
-		cd server && go tool -modfile=tools.mod buf breaking ../proto --against '../.git#branch=main,subdir=proto'; \
+	@if git rev-parse --verify --quiet '$(PROTO_BASE):proto' >/dev/null; then \
+		cd server && go tool -modfile=tools.mod buf breaking ../proto --against '../.git#branch=$(PROTO_BASE),subdir=proto'; \
 	else \
-		echo "proto-breaking: skipped (main has no proto/ yet)"; \
+		echo "proto-breaking: skipped ($(PROTO_BASE) has no proto/ yet)"; \
 	fi
 
 # Usage: make deploy [HOST=<ssh-host>] [NOTE="…"]; with no HOST the keys in .env are used (scripts/deploy.sh), and a
@@ -174,12 +176,17 @@ bootstrap:
 SHELL_SCRIPTS := deploy/*.sh scripts/*.sh scripts/oss/*.sh
 SH_SCRIPTS := selfhost/bin/todopia-init selfhost/bin/todopia-run
 
+# shellcheck: an installed one, else this pinned image (a newer shellcheck adds warnings). SHELLCHECK_DOCKER=1 always
+# takes the image (hosted CI: the runner's preinstalled shellcheck is another version).
+SHELLCHECK_IMAGE := koalaman/shellcheck:v0.11.0
+SHELLCHECK_DOCKER ?=
+
 test-scripts:
 	for f in $(SHELL_SCRIPTS); do bash -n "$$f" || exit 1; done
 	for f in $(SH_SCRIPTS); do sh -n "$$f" || exit 1; done
 	node --test scripts/*.test.mjs
-	@if command -v shellcheck >/dev/null; then shellcheck $(SHELL_SCRIPTS) && shellcheck -s sh $(SH_SCRIPTS); \
-	elif command -v docker >/dev/null; then docker run --rm -v "$$PWD:/mnt:ro" -w /mnt koalaman/shellcheck:stable $(SHELL_SCRIPTS) && docker run --rm -v "$$PWD:/mnt:ro" -w /mnt koalaman/shellcheck:stable -s sh $(SH_SCRIPTS); \
+	@if [ "$(SHELLCHECK_DOCKER)" != 1 ] && command -v shellcheck >/dev/null; then shellcheck $(SHELL_SCRIPTS) && shellcheck -s sh $(SH_SCRIPTS); \
+	elif command -v docker >/dev/null; then docker run --rm -v "$$PWD:/mnt:ro" -w /mnt $(SHELLCHECK_IMAGE) $(SHELL_SCRIPTS) && docker run --rm -v "$$PWD:/mnt:ro" -w /mnt $(SHELLCHECK_IMAGE) -s sh $(SH_SCRIPTS); \
 	else echo "shellcheck: not installed, skipped"; fi
 
 test-deploy: test-scripts

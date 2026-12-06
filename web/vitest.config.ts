@@ -18,6 +18,13 @@ import { playwright } from "@vitest/browser-playwright";
 // distort them (controller ruling P8).
 // Pre-bundled up front for every browser project: a dependency Vite discovers mid-run makes it
 // re-optimise and reload, so the first run after a dependency change would see click timeouts.
+// `TP_TEST_NO_WEBKIT=1` leaves the WebKit project out: hosted CI runs on Linux, whose WebKit (WebKitGTK) is not the
+// Safari users run, so WebKit runs on the maintainer's Mac only (ADR 0066). `--project browser-webkit` then selects nothing.
+const WEBKIT = process.env.TP_TEST_NO_WEBKIT !== "1";
+// The Chromium browser files that turn touch emulation on (CDP `Emulation.setTouchEmulationEnabled`): turned off again,
+// it leaves Chromium on Linux (a CI runner, ADR 0066) at `hover: none` and `pointer: none` for the rest of the page, so
+// every later file of the page loses its hover rules. They are their own project, `browser-touch`: their own page.
+const TOUCH_EMULATION_FILES = ["src/lib/features/sidebar/Sidebar.browser.test.ts"];
 const browserOptimizeDeps = {
   include: [
     "@tiptap/core",
@@ -116,7 +123,7 @@ export default defineConfig({
           // short while make check runs the other browser files alongside (the budgets time with performance.now).
           expect: { poll: { timeout: 5_000 } },
           include: ["src/**/*.browser.test.ts"],
-          exclude: ["**/*.budget.browser.test.ts", "node_modules/**"],
+          exclude: ["**/*.budget.browser.test.ts", ...TOUCH_EMULATION_FILES, "node_modules/**"],
           browser: {
             enabled: true,
             provider: playwright(),
@@ -125,6 +132,24 @@ export default defineConfig({
           },
         },
       },
+      {
+        extends: true,
+        optimizeDeps: browserOptimizeDeps,
+        test: {
+          name: "browser-touch",
+          setupFiles: ["./test/setup-temporal.ts", "./test/setup-uuid5.ts"],
+          expect: { poll: { timeout: 5_000 } },
+          include: TOUCH_EMULATION_FILES,
+          browser: {
+            enabled: true,
+            provider: playwright(),
+            headless: true,
+            instances: [{ browser: "chromium" }],
+          },
+        },
+      },
+      ...(WEBKIT
+        ? [
       {
         extends: true,
         optimizeDeps: browserOptimizeDeps,
@@ -172,10 +197,12 @@ export default defineConfig({
             enabled: true,
             provider: playwright(),
             headless: true,
-            instances: [{ browser: "webkit" }],
+            instances: [{ browser: "webkit" as const }],
           },
         },
       },
+          ]
+        : []),
       {
         extends: true,
         optimizeDeps: browserOptimizeDeps,

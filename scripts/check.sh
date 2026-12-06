@@ -23,6 +23,9 @@
 # Usage: scripts/check.sh   (from the repository root; `make check` runs it)
 #        TP_CHECK_KEEP_GOING=1 scripts/check.sh   every phase runs whatever failed before it, so one run
 #        reports every failure (the daily check, scripts/check-daily.sh); the run still fails at the end
+#        TP_CHECK_ONLY=go-lint,go-test scripts/check.sh   only the named jobs, each in its own phase (a job that
+#        needs an earlier one's output names it too: e2e needs go-bins and web-build); a phase with none of them is
+#        skipped, so are the budgets unless named. Hosted CI runs its jobs so (.github/workflows/ci.yml, ADR 0066)
 set -uo pipefail
 
 cd "$(dirname "$0")/.." || exit 1
@@ -141,7 +144,18 @@ start_s3() {
 names=()
 cmds=()
 
+# TP_CHECK_ONLY's names, and the ones a job() matched (an unknown name fails the run at the end).
+only=",${TP_CHECK_ONLY:-},"
+matched=","
+
+# wanted NAME: the job runs in this run.
+wanted() {
+	[ -z "${TP_CHECK_ONLY:-}" ] || [[ $only == *",$1,"* ]]
+}
+
 job() {
+	wanted "$1" || return 0
+	matched+="$1,"
 	names+=("$1")
 	cmds+=("$2")
 }
@@ -155,6 +169,8 @@ deferred=()
 phase() {
 	local title=$1 keep=${2:-} t0 i pid status failed=()
 	[ "${TP_CHECK_KEEP_GOING:-}" = 1 ] && keep=--keep-going
+	# No job queued (TP_CHECK_ONLY selected none of this phase's).
+	[ "${#names[@]}" -eq 0 ] && return
 	local pids=()
 	t0=$(date +%s)
 	echo "== $title"
@@ -254,7 +270,7 @@ phase "phase 3: Playwright end-to-end"
 
 # Phase 4a runs Go DB timing budgets against a standard (non-tmpfs, fsync=on) Postgres container so
 # durability overhead matches production and standalone `go test`.
-if [ -z "$user_testdb" ]; then
+if [ -z "$user_testdb" ] && wanted go-budget; then
 	pg_budget_id=$(start_pg budget) || { echo "make check: failed to start budget postgres container" >&2; exit 1; }
 	pg_budget_addr=$(mapped_addr "$pg_budget_id" 5432/tcp) || exit 1
 	wait_pg "$pg_budget_id"
@@ -281,6 +297,12 @@ if [ -n "$pg_fast_id" ]; then
 fi
 job e2e-budget "cd web && TP_E2E_PREBUILT=1 pnpm test:e2e:budget"
 phase "phase 4c: Playwright budgets (one worker)" --keep-going
+
+if [ -n "${TP_CHECK_ONLY:-}" ]; then
+	for n in ${TP_CHECK_ONLY//,/ }; do
+		[[ $matched == *",$n,"* ]] || deferred+=("unknown job: $n")
+	done
+fi
 
 echo
 if [ "${#deferred[@]}" -gt 0 ]; then

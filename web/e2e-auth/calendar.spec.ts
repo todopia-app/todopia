@@ -13,11 +13,13 @@ import {
   frame,
   fullEditor,
   leftDate,
+  NO_SYNTHETIC_TOUCH_SCROLL,
   openEditor,
   ribbon,
   ribbonState,
   setSchedule,
   signedInPage,
+  SYNTHETIC_TOUCH_SCROLL,
   todayIso,
   type ScheduleSteps,
 } from "./session";
@@ -322,6 +324,7 @@ test.describe("a phone", () => {
   test.describe.configure({ mode: "default" });
 
   test("a phone opens Day and a swipe settles on the next day", async ({ browser, browserName }) => {
+    test.skip(browserName === "chromium" && !SYNTHETIC_TOUCH_SCROLL, NO_SYNTHETIC_TOUCH_SCROLL);
     const { page: desktop } = await signedInPage(browser);
     const context = await browser.newContext({ baseURL: desktop.url(), isMobile: true, hasTouch: true, viewport: { width: 375, height: 812 } });
     await context.addCookies(await desktop.context().cookies());
@@ -356,6 +359,7 @@ test.describe("a phone", () => {
   });
 
   test("on a coarse pointer the border's 44 px grip is in the gutter only: bars, the toggle and the grid under the header keep their touches", async ({ browser, browserName }) => {
+    test.skip(browserName === "chromium" && !SYNTHETIC_TOUCH_SCROLL, NO_SYNTHETIC_TOUCH_SCROLL);
     const { page: desktop, workspaceId } = await signedInPage(browser);
     const today = await todayIso(desktop);
     for (const title of ["Aa", "Bb", "Cc"]) await createAllDayTask(desktop, workspaceId, title, today);
