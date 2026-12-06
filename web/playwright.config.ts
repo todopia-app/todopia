@@ -1,5 +1,6 @@
 import { defineConfig, devices } from "@playwright/test";
 import { AUTH_ORIGIN } from "./e2e-auth/stack";
+import { CHROMIUM_ARGS } from "./test/chromium-args";
 
 // Three projects. `chromium` (`e2e/`) runs against a preview server with no API (the specs mock it).
 // `auth` (`e2e-auth/`) runs the same `dist/` build (made by `webServer`) against the real Go server +
@@ -40,8 +41,12 @@ export default defineConfig({
   reporter: "list",
   globalSetup: "./e2e-auth/global-setup.ts",
   projects: [
-    { name: "chromium", testDir: "e2e", use: { ...devices["Desktop Chrome"], baseURL: `http://127.0.0.1:${PREVIEW_PORT}` } },
-    { name: "auth", testDir: "e2e-auth", testIgnore: BUDGET_SPECS, use: { browserName: "chromium", baseURL: AUTH_ORIGIN } },
+    {
+      name: "chromium",
+      testDir: "e2e",
+      use: { ...devices["Desktop Chrome"], baseURL: `http://127.0.0.1:${PREVIEW_PORT}`, launchOptions: { args: CHROMIUM_ARGS } },
+    },
+    { name: "auth", testDir: "e2e-auth", testIgnore: BUDGET_SPECS, use: { browserName: "chromium", baseURL: AUTH_ORIGIN, launchOptions: { args: CHROMIUM_ARGS } } },
     {
       name: "auth-webkit",
       testDir: "e2e-auth",
@@ -53,7 +58,12 @@ export default defineConfig({
     },
     // The frame and latency budgets of `e2e-auth/` (Chromium, §9.1). `pnpm test:e2e` leaves them out and
     // `pnpm test:e2e:budget` runs them alone, one worker, so parallel tests cannot distort the timings.
-    { name: "auth-budget", testDir: "e2e-auth", testMatch: BUDGET_SPECS, use: { browserName: "chromium", baseURL: AUTH_ORIGIN } },
+    {
+      name: "auth-budget",
+      testDir: "e2e-auth",
+      testMatch: BUDGET_SPECS,
+      use: { browserName: "chromium", baseURL: AUTH_ORIGIN, launchOptions: { args: CHROMIUM_ARGS } },
+    },
   ],
   ...(process.env.TP_E2E_PREBUILT === "1" && process.env.TP_E2E_AUTH_ONLY === "1"
     ? {}

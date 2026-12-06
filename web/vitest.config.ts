@@ -1,6 +1,7 @@
 import { defineConfig } from "vitest/config";
 import { svelte } from "@sveltejs/vite-plugin-svelte";
 import { playwright } from "@vitest/browser-playwright";
+import { CHROMIUM_ARGS } from "./test/chromium-args";
 
 // The Svelte plugin compiles `.svelte.ts` (runes). Under `src/` tests run in an environment that
 // transforms for the Vite client environment, and the browser condition selects the client build
@@ -119,7 +120,7 @@ export default defineConfig({
           exclude: ["**/*.budget.browser.test.ts", "node_modules/**"],
           browser: {
             enabled: true,
-            provider: playwright(),
+            provider: playwright({ launchOptions: { args: CHROMIUM_ARGS } }),
             headless: true,
             instances: [{ browser: "chromium" }],
           },
@@ -186,7 +187,7 @@ export default defineConfig({
           fileParallelism: false,
           browser: {
             enabled: true,
-            provider: playwright(),
+            provider: playwright({ launchOptions: { args: CHROMIUM_ARGS } }),
             headless: true,
             instances: [{ browser: "chromium" }],
           },

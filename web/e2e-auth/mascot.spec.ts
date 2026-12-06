@@ -1,5 +1,6 @@
 import { expect, test, type Page } from "@playwright/test";
 import { modKey, signedInPage } from "./session";
+import { CHROMIUM_ARGS } from "../test/chromium-args";
 
 // The top bar's 3D mascot on the real app (spec 2026-11-30-app-mascot-design): it replaces the logo once its lazy
 // chunk is in; ⌘K "Mascot: off" puts the plain logo back, for good across a reload; Settings → Appearance turns it on
@@ -11,7 +12,7 @@ import { modKey, signedInPage } from "./session";
 test.use({
   launchOptions: [
     async ({ browserName }, use) => {
-      await use(browserName === "chromium" && process.platform === "darwin" ? { args: ["--use-angle=metal"] } : {});
+      await use(browserName === "chromium" ? { args: [...CHROMIUM_ARGS, ...(process.platform === "darwin" ? ["--use-angle=metal"] : [])] } : {});
     },
     { scope: "worker" },
   ],
