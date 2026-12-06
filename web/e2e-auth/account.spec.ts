@@ -9,12 +9,17 @@ const DELETE_SUBJECT = "Confirm deleting your todopia account";
 
 test("sign out with an unsynced change asks first; Cancel keeps everything", async ({ browser }) => {
   const { page } = await signedInPage(browser);
-  // Offline, deterministically: after the reload the engine runs from IndexedDB on a socket that
-  // never completes its handshake, so the new task's push cannot leave and it stays pending.
+  // Unsynced, deterministically: after the reload the engine runs from IndexedDB on a socket that
+  // never completes its handshake, so the new task's push cannot leave and it stays pending. The
+  // page itself stays online: the question and its dialog are lazy chunks, and offline before the
+  // idle preload (a busy machine) they could not load, so nothing asked. The idle preload never
+  // runs here, so the chunks load on demand, as for a sign-out right after the page opens.
+  await page.addInitScript(() => {
+    window.requestIdleCallback = () => 0;
+  });
   await holdSync(page);
   await page.reload();
   await expect(sidebar(page).getByRole("status")).toHaveCount(0); // the Inbox, from IndexedDB
-  await page.context().setOffline(true);
   await createTasksIn(page, "Inbox", ["Not synced yet"]);
 
   await accountMenu(page, "Sign out");
