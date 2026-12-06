@@ -37,8 +37,9 @@ reasoning binds them to stable hardware.
   and installs Chromium only. A runner has no GPU: on a software WebGL `e2e/landing.spec.ts` skips, as
   `e2e-auth/mascot.spec.ts` already did (`web/test/webgl.ts`). Headless Chromium on Linux scrolls nothing on CDP's
   synthetic touch swipe (`Input.synthesizeScrollGesture`): the three Chromium specs that swipe with it skip on Linux
-  (`SYNTHETIC_TOUCH_SCROLL`, `web/e2e-auth/session.ts`). Chromium on Linux also reports no mouse
-  (`pointer: none`, `hover: none`); `web/test/chromium-args.ts` gives it the desktop's fine pointer and hover.
+  (`SYNTHETIC_TOUCH_SCROLL`, `web/e2e-auth/session.ts`). Chromium on Linux also never comes back from
+  touch emulation: turned off, it leaves the page at `hover: none`, `pointer: none`, so the one browser file that
+  turns it on (`Sidebar.browser.test.ts`) is its own Vitest project, `browser-touch`, with its own page.
 - **The performance budgets stay off hosted runners**, as do the Android and iOS gates (`make check-android`,
   `make check-ios`: an emulator, a simulator, Xcode) and the nightly fixer. The maintainer's home server, a
   MacBook Pro, runs the whole `make check` (budgets included) every day; a budget that regresses is found there,

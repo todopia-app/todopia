@@ -1,7 +1,6 @@
 import { expect, type Page, test } from "@playwright/test";
 import { THEMES } from "../src/lib/ui/themes/catalog";
 import { ladderBars, ladderState } from "../src/landing/founding-ladder";
-import { CHROMIUM_ARGS } from "../test/chromium-args";
 import { softwareWebGL } from "../test/webgl";
 
 // The landing's hero mascot and its demo draw in WebGL: on headless Chromium's software rasterizer (SwiftShader) two 3D
@@ -10,7 +9,7 @@ import { softwareWebGL } from "../test/webgl";
 test.use({
   launchOptions: [
     async ({ browserName }, use) => {
-      await use(browserName === "chromium" ? { args: [...CHROMIUM_ARGS, ...(process.platform === "darwin" ? ["--use-angle=metal"] : [])] } : {});
+      await use(browserName === "chromium" && process.platform === "darwin" ? { args: ["--use-angle=metal"] } : {});
     },
     { scope: "worker" },
   ],

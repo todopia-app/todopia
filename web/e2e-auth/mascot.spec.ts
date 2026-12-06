@@ -1,6 +1,5 @@
 import { expect, test, type Page } from "@playwright/test";
 import { modKey, signedInPage } from "./session";
-import { CHROMIUM_ARGS } from "../test/chromium-args";
 import { softwareWebGL } from "../test/webgl";
 
 // The top bar's 3D mascot on the real app (spec 2026-11-30-app-mascot-design): it replaces the logo once its lazy
@@ -13,7 +12,7 @@ import { softwareWebGL } from "../test/webgl";
 test.use({
   launchOptions: [
     async ({ browserName }, use) => {
-      await use(browserName === "chromium" ? { args: [...CHROMIUM_ARGS, ...(process.platform === "darwin" ? ["--use-angle=metal"] : [])] } : {});
+      await use(browserName === "chromium" && process.platform === "darwin" ? { args: ["--use-angle=metal"] } : {});
     },
     { scope: "worker" },
   ],
