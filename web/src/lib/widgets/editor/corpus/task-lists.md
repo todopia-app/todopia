@@ -1,0 +1,9 @@
+- [ ] Buy milk
+- [x] Call the bank
+  - [ ] Ask about fees
+  - [x] Get the form
+    - [ ] Fill it in
+- Plain bullet
+  - [ ] Task under a plain bullet
+  - Plain under a plain bullet
+- [ ] Last task

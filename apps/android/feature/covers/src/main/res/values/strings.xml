@@ -1,0 +1,18 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="picker_label">Cover photo</string>
+    <string name="picker_source">Unsplash</string>
+    <string name="picker_remove">Remove cover</string>
+    <string name="picker_search">Search photos</string>
+    <string name="picker_loading">Loading…</string>
+    <string name="picker_none">No photos</string>
+    <string name="picker_none_for">No photos for “%1$s”</string>
+    <string name="picker_not_configured">Photo search is not set up</string>
+    <string name="picker_busy">Photo search is busy, try again in a minute</string>
+    <string name="picker_offline">Can’t reach the server for photos. Check the connection</string>
+    <string name="picker_failed">Photo search failed</string>
+    <string name="picker_photo_by">Photo by %1$s</string>
+    <string name="picker_photo_by_alt">Photo by %1$s: %2$s</string>
+    <string name="picker_author_profile">%1$s on Unsplash</string>
+    <string name="picker_footer">Photos from Unsplash</string>
+</resources>

@@ -1,0 +1,114 @@
+import { execFileSync } from "node:child_process";
+import { cpSync, existsSync, mkdtempSync, readFileSync, rmSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join, resolve } from "node:path";
+import { describe, expect, it } from "vitest";
+
+// The legal pages are static HTML like the landing: Paddle, Google's OAuth review and the Play listing link to them.
+const root = resolve(import.meta.dirname, "../..");
+const read = (p: string) => readFileSync(resolve(root, p), "utf8");
+const PATHS = ["privacy", "terms", "refund"] as const;
+
+describe.each(PATHS)("/%s", (name) => {
+  const file = `${name}/index.html`;
+
+  it("exists with a title, an h1, the support address and the seller's placeholders (filled at release)", () => {
+    expect(existsSync(resolve(root, file))).toBe(true);
+    const html = read(file);
+    expect(html).toMatch(/<title>[^<]+<\/title>/);
+    expect(html).toMatch(/<h1[^>]*>[^<]+<\/h1>/);
+    expect(html).toContain("hello@todopia.app");
+    expect(html).toContain("{{LEGAL_NAME}}");
+    expect(html).toMatch(/IDNO(?: |<\/dt>\s*<dd>)\{\{LEGAL_IDNO\}\}/);
+  });
+
+  it("carries no script and no inline style (the CSP forbids both)", () => {
+    const html = read(file);
+    expect(html).not.toMatch(/<script/i);
+    expect(html).not.toMatch(/<style/i);
+    expect(html).not.toMatch(/\sstyle=/i);
+  });
+
+  it("is linked from the landing's footer", () => {
+    const footer = /<footer>[\s\S]*?<\/footer>/.exec(read("index.html"))?.[0] ?? "";
+    expect(footer).toContain(`href="/${name}"`);
+  });
+});
+
+describe("the pages' claims", () => {
+  it("/terms states renewal, cancellation and what Lifetime Pro is (Paddle's review checks them)", () => {
+    const html = read("terms/index.html");
+    expect(html).toMatch(/renews automatically/);
+    expect(html).toMatch(/cancel at any time/);
+    expect(html).toMatch(/Lifetime Pro is one payment/);
+  });
+
+  it("/privacy carries Google's Limited Use statement and the revoke link (the OAuth review needs both)", () => {
+    const html = read("privacy/index.html");
+    expect(html).toContain("https://developers.google.com/terms/api-services-user-data-policy");
+    expect(html).toMatch(/including the Limited Use requirements/);
+    expect(html).toContain("https://myaccount.google.com/permissions");
+    expect(html).toContain("calendar.readonly");
+  });
+
+  it("/privacy names the visit statistics: our own Umami, no cookies, the sign-up source (funnel analytics spec §7)", () => {
+    const html = readFileSync(resolve(root, "privacy/index.html"), "utf8");
+    expect(html).toMatch(/Umami running on our own server, without cookies/);
+    expect(html).toMatch(/Where you signed up from/);
+    expect(html).toMatch(/no third-party trackers/);
+    expect(html).not.toMatch(/No ads, no trackers/);
+  });
+
+  it("/privacy has a 'Delete your account' section for the Play listing's deletion link", () => {
+    const html = read("privacy/index.html");
+    expect(html).toMatch(/<h2 id="delete-account">Delete your account<\/h2>/);
+    expect(html).toMatch(/Android app: Settings → Account → Delete account/);
+    expect(html).toContain('href="https://todopia.app/app"');
+  });
+
+  it("/terms names Moldova's law and Paddle as the Merchant of Record", () => {
+    const html = read("terms/index.html");
+    expect(html).toMatch(/law[^.]*Moldova|Moldova[^.]*law/i);
+    expect(html).toMatch(/Paddle\.com[^.]*Merchant of Record/);
+  });
+
+  it("/refund says 30 days", () => {
+    expect(read("refund/index.html")).toContain("30 days");
+  });
+});
+
+describe("deploy/fill-legal.sh", () => {
+  const script = resolve(root, "../deploy/fill-legal.sh");
+  const copy = () => {
+    const dir = mkdtempSync(join(tmpdir(), "legal-"));
+    for (const name of PATHS) cpSync(resolve(root, name), join(dir, name), { recursive: true });
+    return dir;
+  };
+  const env = { PATH: process.env.PATH ?? "", TP_LEGAL_NAME: "Ana Test", TP_LEGAL_IDNO: "1234567890123", TP_LEGAL_ADDRESS: "1 Example St, Ștefan & <Co>" };
+
+  it("fills every placeholder of the three pages, HTML-escaped", () => {
+    const dir = copy();
+    try {
+      execFileSync(script, [dir], { env });
+      for (const name of PATHS) {
+        const html = readFileSync(join(dir, name, "index.html"), "utf8");
+        expect(html).not.toContain("{{LEGAL_");
+        expect(html).toContain("Ana Test");
+        expect(html).toContain("1234567890123");
+      }
+      expect(readFileSync(join(dir, "terms", "index.html"), "utf8")).toContain("1 Example St, Ștefan &amp; &lt;Co&gt;");
+    } finally {
+      rmSync(dir, { recursive: true, force: true });
+    }
+  });
+
+  it("refuses to run without a value", () => {
+    const dir = copy();
+    try {
+      expect(() => execFileSync(script, [dir], { env: { ...env, TP_LEGAL_ADDRESS: "" }, stdio: "pipe" })).toThrow();
+      expect(readFileSync(join(dir, "terms", "index.html"), "utf8")).toContain("{{LEGAL_ADDRESS}}");
+    } finally {
+      rmSync(dir, { recursive: true, force: true });
+    }
+  });
+});

@@ -1,0 +1,644 @@
+<title>todopia themes</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Geist:wght@400;600&family=Literata:opsz,wght@7..72,400;600&family=Nunito:wght@400;700;800&family=Manrope:wght@400;600;700&family=Rubik:wght@400;500;600&family=Caveat:wght@600;700&family=Inter:wght@400;600&family=IBM+Plex+Sans:wght@400;600&family=Onest:wght@400;600&family=Source+Sans+3:wght@400;600&family=Exo+2:wght@400;600;700&family=JetBrains+Mono:wght@400;700&display=swap">
+<style>
+  /* Layout: a quiet neutral gallery shell; every card holds one fully themed miniature of the planner. */
+  :root {
+    --page-bg: #f2f1ef;
+    --page-card: #ffffff;
+    --page-fg: #1f1e1c;
+    --page-muted: #6f6c67;
+    --page-line: #e2e0dc;
+    --page-accent: #1f1e1c;
+    --page-heart: #d6336c;
+    --font-ui: "Geist", "Inter", system-ui, -apple-system, "Segoe UI", sans-serif;
+    color-scheme: light;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root:not([data-theme="light"]) {
+      --page-bg: #151413;
+      --page-card: #1e1d1b;
+      --page-fg: #ecebe8;
+      --page-muted: #9b978f;
+      --page-line: #302e2b;
+      --page-accent: #ecebe8;
+      --page-heart: #ff6b9a;
+      color-scheme: dark;
+    }
+  }
+  :root[data-theme="dark"] {
+    --page-bg: #151413;
+    --page-card: #1e1d1b;
+    --page-fg: #ecebe8;
+    --page-muted: #9b978f;
+    --page-line: #302e2b;
+    --page-accent: #ecebe8;
+    --page-heart: #ff6b9a;
+    color-scheme: dark;
+  }
+  body {
+    background: var(--page-bg);
+    color: var(--page-fg);
+    font-family: var(--font-ui);
+    font-size: 15px;
+    line-height: 1.45;
+  }
+  .wrap {
+    max-width: 1320px;
+    margin: 0 auto;
+    padding-block: 32px 120px;
+    padding-left: max(16px, env(safe-area-inset-left, 0px));
+    padding-right: max(16px, env(safe-area-inset-right, 0px));
+    display: flex;
+    flex-direction: column;
+    gap: 24px;
+  }
+  header.intro {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: flex-end;
+    justify-content: space-between;
+    gap: 16px;
+  }
+  header.intro h1 {
+    margin: 0;
+    font-size: 28px;
+    font-weight: 600;
+    letter-spacing: -0.02em;
+    text-wrap: balance;
+  }
+  header.intro p {
+    margin: 6px 0 0;
+    max-width: 62ch;
+    color: var(--page-muted);
+  }
+  .filter {
+    display: inline-flex;
+    padding: 3px;
+    border-radius: 999px;
+    background: var(--page-card);
+    border: 1px solid var(--page-line);
+  }
+  .filter button {
+    border: 0;
+    background: transparent;
+    color: var(--page-muted);
+    font: inherit;
+    font-size: 14px;
+    padding: 6px 14px;
+    border-radius: 999px;
+    cursor: pointer;
+  }
+  .filter button[aria-pressed="true"] {
+    background: var(--page-accent);
+    color: var(--page-bg);
+  }
+  .grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(min(100%, 380px), 1fr));
+    gap: 20px;
+  }
+  .theme {
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+    padding: 12px 12px 16px;
+    border-radius: 20px;
+    background: var(--page-card);
+    border: 1px solid var(--page-line);
+    min-width: 0;
+  }
+  .meta {
+    display: flex;
+    align-items: flex-start;
+    justify-content: space-between;
+    gap: 12px;
+    padding: 0 4px;
+  }
+  .meta h2 {
+    margin: 0;
+    font-size: 17px;
+    font-weight: 600;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+  .tag {
+    font-size: 12px;
+    font-weight: 500;
+    letter-spacing: 0.04em;
+    text-transform: uppercase;
+    color: var(--page-muted);
+    border: 1px solid var(--page-line);
+    border-radius: 999px;
+    padding: 1px 8px;
+  }
+  .meta p {
+    margin: 4px 0 0;
+    color: var(--page-muted);
+    font-size: 14px;
+  }
+  .meta .font {
+    margin-top: 2px;
+    font-size: 13px;
+  }
+  .heart {
+    flex: none;
+    width: 40px;
+    height: 40px;
+    border-radius: 999px;
+    border: 1px solid var(--page-line);
+    background: transparent;
+    color: var(--page-muted);
+    cursor: pointer;
+    display: grid;
+    place-items: center;
+  }
+  .heart svg { width: 20px; height: 20px; }
+  .heart[aria-pressed="true"] {
+    color: var(--page-heart);
+    border-color: var(--page-heart);
+  }
+  .heart[aria-pressed="true"] svg path { fill: currentColor; }
+  button:focus-visible {
+    outline: 2px solid var(--page-accent);
+    outline-offset: 2px;
+  }
+  .picks {
+    position: fixed;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    padding-block: 12px calc(12px + env(safe-area-inset-bottom, 0px));
+    padding-left: max(16px, env(safe-area-inset-left, 0px));
+    padding-right: max(16px, env(safe-area-inset-right, 0px));
+    background: color-mix(in srgb, var(--page-card) 92%, transparent);
+    backdrop-filter: blur(8px);
+    border-top: 1px solid var(--page-line);
+  }
+  .picks-inner {
+    max-width: 1320px;
+    margin: 0 auto;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    flex-wrap: wrap;
+  }
+  .picks-text { min-width: 0; color: var(--page-muted); }
+  .picks-text b { color: var(--page-fg); font-weight: 600; }
+  .copy {
+    border: 0;
+    border-radius: 999px;
+    padding: 9px 16px;
+    font: inherit;
+    font-size: 14px;
+    font-weight: 600;
+    background: var(--page-accent);
+    color: var(--page-bg);
+    cursor: pointer;
+  }
+  .copy:disabled { opacity: 0.4; cursor: default; }
+
+  /* ---------- The miniature planner: every value comes from the theme's own variables. ---------- */
+  .app {
+    container-type: inline-size;
+    position: relative;
+    aspect-ratio: 16 / 10.5;
+    max-width: 100%;
+    overflow: hidden;
+    border-radius: 12px;
+    background: var(--bg);
+    color: var(--fg);
+    font-family: var(--font);
+    display: flex;
+    flex-direction: column;
+    box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--fg) 8%, transparent);
+  }
+  .app[data-dots] {
+    background-image: radial-gradient(var(--dot) 1px, transparent 1.3px);
+    background-size: 3.4cqi 3.4cqi;
+  }
+  .app * { box-sizing: border-box; }
+  .app .bar {
+    display: flex;
+    align-items: center;
+    gap: 1.6cqi;
+    height: 9cqi;
+    padding: 0 2.4cqi;
+    font-size: 2.5cqi;
+    background: var(--barBg, transparent);
+    border-bottom: 1px solid var(--line);
+  }
+  .app .logo {
+    width: 3.4cqi;
+    height: 3.4cqi;
+    border-radius: calc(var(--r) * 0.5);
+    background: var(--brand);
+    flex: none;
+  }
+  .app .month { font-weight: 600; font-family: var(--display, var(--font)); font-size: var(--displaySize, 1em); }
+  .app .pill {
+    padding: 0.5cqi 1.6cqi;
+    border-radius: var(--rPill);
+    background: var(--control);
+    color: var(--fg);
+    font-size: 2.2cqi;
+  }
+  .app .motto {
+    flex: 1;
+    text-align: center;
+    color: var(--muted);
+    font-size: 2.2cqi;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    font-family: var(--display, var(--font));
+    font-size: calc(2.2cqi * var(--mottoScale, 1));
+  }
+  .app .main { flex: 1; display: flex; min-height: 0; }
+  .app .cal { flex: 1; display: flex; flex-direction: column; min-width: 0; }
+  .app .heads {
+    display: grid;
+    grid-template-columns: 7cqi repeat(3, 1fr);
+    border-bottom: 1px solid var(--line);
+    height: 9.5cqi;
+  }
+  .app .head {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 0.3cqi;
+    font-size: 1.8cqi;
+    color: var(--muted);
+    letter-spacing: 0.04em;
+  }
+  .app .head .num {
+    font-size: 3cqi;
+    color: var(--fg);
+    letter-spacing: 0;
+    width: 5cqi;
+    height: 5cqi;
+    display: grid;
+    place-items: center;
+    border-radius: 999px;
+    font-family: var(--display, var(--font));
+  }
+  .app .head.today .num { background: var(--brand); color: var(--brandFg); }
+  .app .body {
+    flex: 1;
+    display: grid;
+    grid-template-columns: 7cqi repeat(3, 1fr);
+    position: relative;
+  }
+  .app .hours {
+    display: grid;
+    grid-template-rows: repeat(4, 1fr);
+    font-size: 1.7cqi;
+    color: var(--muted);
+    text-align: right;
+    padding-right: 1cqi;
+  }
+  .app .hours span { transform: translateY(-0.9cqi); }
+  .app .col {
+    position: relative;
+    border-left: 1px solid var(--grid);
+    background-image: linear-gradient(var(--grid) 1px, transparent 1px);
+    background-size: 100% 25%;
+  }
+  .app .col.weekend { background-color: var(--weekend, transparent); }
+  .app .ev {
+    position: absolute;
+    left: 4%;
+    right: 6%;
+    padding: 0.8cqi 1cqi 0.8cqi 1.4cqi;
+    border-radius: var(--rCard);
+    background: var(--s);
+    color: var(--fg);
+    font-size: 2cqi;
+    line-height: 1.25;
+    overflow: hidden;
+    box-shadow: var(--evShadow, none);
+  }
+  .app .ev::before {
+    content: "";
+    position: absolute;
+    left: 0;
+    top: 0;
+    bottom: 0;
+    width: var(--stripe, 0.6cqi);
+    background: var(--i);
+  }
+  .app[data-card="outline"] .ev {
+    background: var(--s);
+    border: 1.5px solid var(--ink);
+  }
+  .app[data-card="outline"] .ev::before { display: none; }
+  .app[data-card="glow"] .ev { box-shadow: 0 0 1.6cqi color-mix(in srgb, var(--i) 45%, transparent); border: 1px solid color-mix(in srgb, var(--i) 60%, transparent); }
+  .app .ev .t { display: flex; align-items: center; gap: 0.8cqi; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .app .ev .time { color: var(--muted); font-size: 1.7cqi; margin-top: 0.2cqi; }
+  .app .ev.done .t span { color: var(--muted); }
+  .app .chk {
+    flex: none;
+    width: 2.2cqi;
+    height: 2.2cqi;
+    border-radius: var(--rCheck);
+    border: 1.5px solid currentColor;
+    opacity: 0.75;
+    display: grid;
+    place-items: center;
+  }
+  .app .chk.on { background: var(--i, var(--fg)); border-color: var(--i, var(--fg)); opacity: 1; }
+  .app .chk.on::after {
+    content: "";
+    width: 0.9cqi;
+    height: 0.5cqi;
+    border-left: 1.5px solid var(--bg);
+    border-bottom: 1.5px solid var(--bg);
+    transform: rotate(-45deg) translate(0.1cqi, -0.1cqi);
+  }
+  .app .now {
+    position: absolute;
+    left: 0;
+    right: 0;
+    height: 0;
+    border-top: 1.5px solid var(--brandLine);
+  }
+  .app .now::before {
+    content: "";
+    position: absolute;
+    left: -0.8cqi;
+    top: -0.9cqi;
+    width: 1.5cqi;
+    height: 1.5cqi;
+    border-radius: 999px;
+    background: var(--brandLine);
+  }
+  .app .side {
+    width: 34%;
+    border-left: 1px solid var(--line);
+    background: var(--side);
+    padding: 2cqi 2cqi;
+    display: flex;
+    flex-direction: column;
+    gap: 1.1cqi;
+    font-size: 2.1cqi;
+    min-width: 0;
+  }
+  .app .side h3 {
+    margin: 0 0 0.4cqi;
+    font-size: calc(2.6cqi * var(--displayScale, 1));
+    font-family: var(--display, var(--font));
+    font-weight: 600;
+  }
+  .app .search {
+    padding: 0.8cqi 1.4cqi;
+    border-radius: var(--rPill);
+    background: var(--input);
+    color: var(--muted);
+    font-size: 1.9cqi;
+    border: 1px solid var(--line);
+  }
+  .app .list { display: flex; align-items: center; gap: 1cqi; font-weight: 600; margin-top: 0.6cqi; }
+  .app .list .dot { width: 1.4cqi; height: 1.4cqi; border-radius: 999px; background: var(--i); }
+  .app .list .n { margin-left: auto; color: var(--muted); font-weight: 400; }
+  .app .row { display: flex; align-items: center; gap: 1cqi; padding-left: 2.4cqi; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .app .row.sel { background: var(--rowSel); border-radius: var(--rCard); margin-left: -0.6cqi; padding: 0.4cqi 0.6cqi 0.4cqi 3cqi; }
+  .app .row.done span { color: var(--muted); }
+  .app .seg {
+    margin-top: auto;
+    display: flex;
+    padding: 0.4cqi;
+    border-radius: var(--rPill);
+    background: var(--control);
+    font-size: 1.8cqi;
+  }
+  .app .seg span { flex: 1; text-align: center; padding: 0.4cqi 0; border-radius: var(--rPill); color: var(--muted); }
+  .app .seg span.on { background: var(--card); color: var(--fg); box-shadow: var(--shadow); }
+  @media (prefers-reduced-motion: no-preference) {
+    .heart { transition: color 150ms, border-color 150ms; }
+  }
+</style>
+
+<div class="wrap">
+  <header class="intro">
+    <div>
+      <h1>todopia themes</h1>
+      <p>14 candidates. Each card shows the planner in its own colours, font, radii and shadows; the layout is the same for all. Heart the themes you like: the list at the bottom can be copied and sent. The sample tasks are partly Russian on purpose, to show each font's Cyrillic.</p>
+    </div>
+    <div class="filter" role="group" aria-label="Show themes">
+      <button type="button" data-filter="all" aria-pressed="true">All</button>
+      <button type="button" data-filter="light" aria-pressed="false">Light</button>
+      <button type="button" data-filter="dark" aria-pressed="false">Dark</button>
+    </div>
+  </header>
+  <div class="grid" id="grid"></div>
+</div>
+
+<div class="picks">
+  <div class="picks-inner">
+    <div class="picks-text" id="picks" aria-live="polite">Nothing picked yet.</div>
+    <button type="button" class="copy" id="copy" disabled>Copy the list</button>
+  </div>
+</div>
+
+<script>
+  // Each theme: its colours, fonts, shapes and the five list colours as [surface, ink], tuned to its ground.
+  const THEMES = [
+    {
+      id: "default-light", name: "Default Light", mode: "light", font: "Geist",
+      mood: "Today's look: a warm light ground, white panels, a graphite highlight.",
+      v: { bg: "#f3f1ec", side: "#ffffff", card: "#ffffff", fg: "#2a2622", muted: "#8a837a", line: "#e3dfd8", grid: "#ebe8e2", brand: "#3a3632", brandFg: "#f3f1ec", brandLine: "#3a3632", control: "#ebe8e2", input: "#fbfaf8", rowSel: "#f0ede8", weekend: "#efece6", font: '"Geist", system-ui, sans-serif', r: "12px", rPill: "999px", rCard: "8px", rCheck: "4px", shadow: "0 1px 2px rgba(0,0,0,.08)" },
+      lists: { pink: ["#f6e3ec", "#b8467a"], blue: ["#e2ecf8", "#3a6ea5"], amber: ["#f6ecd6", "#a87414"], green: ["#e3f1e4", "#3d8a4f"], purple: ["#ece4f6", "#7a52b3"] },
+    },
+    {
+      id: "default-dark", name: "Default Dark", mode: "dark", font: "Geist",
+      mood: "Today's dark: warm graphite, a muted white highlight.",
+      v: { bg: "#1c1a17", side: "#1c1a17", card: "#25221f", fg: "#ece8e2", muted: "#9a948b", line: "#34302b", grid: "#2a2723", brand: "#cfc9c0", brandFg: "#1c1a17", brandLine: "#cfc9c0", control: "#2c2925", input: "#25221f", rowSel: "#2c2925", weekend: "#211f1b", font: '"Geist", system-ui, sans-serif', r: "12px", rPill: "999px", rCard: "8px", rCheck: "4px", shadow: "0 1px 2px rgba(0,0,0,.4)" },
+      lists: { pink: ["#3a2531", "#e58cb3"], blue: ["#1f3048", "#7fb0e8"], amber: ["#3a3020", "#e5b35c"], green: ["#213526", "#7cc98c"], purple: ["#2f2640", "#b693e8"] },
+    },
+    {
+      id: "paper", name: "Paper", mode: "light", font: "Literata",
+      mood: "Bookish: ivory paper, ink, a serif font, almost no shadows.",
+      v: { bg: "#f4eee2", side: "#f8f3e9", card: "#fbf7ef", fg: "#2b2118", muted: "#8b7b67", line: "#e0d4c0", grid: "#e9dfcf", brand: "#2e4a7a", brandFg: "#f8f3e9", brandLine: "#2e4a7a", control: "#ebe2d2", input: "#fbf7ef", rowSel: "#ece3d3", weekend: "#efe7d8", font: '"Literata", Georgia, serif', r: "4px", rPill: "4px", rCard: "3px", rCheck: "2px", shadow: "none" },
+      lists: { pink: ["#ecd9d4", "#9c4a52"], blue: ["#dbe2ea", "#3e5f8a"], amber: ["#eee0c2", "#8f6a1f"], green: ["#dde4d0", "#5a7342"], purple: ["#e2d9e4", "#6b4f86"] },
+    },
+    {
+      id: "blossom", name: "Blossom", mode: "light", font: "Nunito",
+      mood: "Pink: a pastel ground, a rounded font, very round shapes, soft pink shadows.",
+      v: { bg: "#fdf0f4", side: "#fffafc", card: "#ffffff", fg: "#4a2a38", muted: "#b08797", line: "#f5d6e0", grid: "#f8e3ea", brand: "#e8578f", brandFg: "#ffffff", brandLine: "#e8578f", control: "#fbe2ea", input: "#ffffff", rowSel: "#fde4ed", weekend: "#fbe8ee", font: '"Nunito", "Varela Round", system-ui, sans-serif', r: "18px", rPill: "999px", rCard: "12px", rCheck: "999px", shadow: "0 2px 8px rgba(232,87,143,.18)", evShadow: "0 2px 6px rgba(232,87,143,.12)", stripe: "0" },
+      lists: { pink: ["#fddcea", "#d6407c"], blue: ["#dfeafd", "#4a7fd6"], amber: ["#ffeed2", "#d18a1a"], green: ["#dbf4e5", "#3aa364"], purple: ["#ece0fd", "#8a5ad6"] },
+    },
+    {
+      id: "mint", name: "Mint", mode: "light", font: "Manrope",
+      mood: "Mint: a fresh pale mint ground, a clean grotesque, airy shadows.",
+      v: { bg: "#edf7f2", side: "#f7fcfa", card: "#ffffff", fg: "#1f3a33", muted: "#7c9a91", line: "#d3e8df", grid: "#e0efe8", brand: "#2fae8a", brandFg: "#ffffff", brandLine: "#2fae8a", control: "#dceee6", input: "#ffffff", rowSel: "#e1f2ea", weekend: "#e4f2ec", font: '"Manrope", system-ui, sans-serif', r: "12px", rPill: "999px", rCard: "8px", rCheck: "5px", shadow: "0 2px 6px rgba(31,58,51,.08)" },
+      lists: { pink: ["#f8e2ea", "#c2457a"], blue: ["#dfecf7", "#3a78b0"], amber: ["#f7eccf", "#a8780f"], green: ["#d6f0e2", "#23875f"], purple: ["#e9e2f5", "#7458b8"] },
+    },
+    {
+      id: "lavender", name: "Lavender", mode: "light", font: "Rubik",
+      mood: "Lavender: a lilac haze, a soft font, a calm evening palette.",
+      v: { bg: "#f2eff9", side: "#faf8fe", card: "#ffffff", fg: "#2f2a45", muted: "#8f88a8", line: "#e0daf0", grid: "#e9e5f4", brand: "#7b61c9", brandFg: "#ffffff", brandLine: "#7b61c9", control: "#e6e0f4", input: "#ffffff", rowSel: "#ebe5f8", weekend: "#ece8f6", font: '"Rubik", system-ui, sans-serif', r: "14px", rPill: "999px", rCard: "10px", rCheck: "5px", shadow: "0 2px 6px rgba(80,60,150,.12)" },
+      lists: { pink: ["#f6e0ec", "#bb4682"], blue: ["#e0e8f8", "#4a6fb5"], amber: ["#f6ebd4", "#a5771c"], green: ["#e0f0e6", "#3f8a5e"], purple: ["#e6dcf8", "#6f4fc0"] },
+    },
+    {
+      id: "bujo", name: "Bullet Journal", mode: "light", font: "Caveat + Inter",
+      mood: "A paper planner: a dot grid, ink outlines, handwritten headings, tasks as if highlighted with a marker.",
+      dots: true, card: "outline",
+      v: { bg: "#fbfaf6", side: "transparent", card: "#ffffff", fg: "#232323", muted: "#7f7f7f", line: "#2b2b2b", grid: "transparent", brand: "#232323", brandFg: "#fbfaf6", brandLine: "#e0442b", control: "transparent", input: "transparent", rowSel: "#fff1b8", weekend: "transparent", dot: "#cfcabf", ink: "#2b2b2b", font: '"Inter", system-ui, sans-serif', display: '"Caveat", "Comic Sans MS", cursive', displayScale: "1.5", mottoScale: "1.5", displaySize: "1.5em", r: "2px", rPill: "2px", rCard: "2px", rCheck: "2px", shadow: "none" },
+      lists: { pink: ["#ffd6e7", "#2b2b2b"], blue: ["#cfe5ff", "#2b2b2b"], amber: ["#fff0b3", "#2b2b2b"], green: ["#d4f5d0", "#2b2b2b"], purple: ["#e6dcff", "#2b2b2b"] },
+    },
+    {
+      id: "nordic", name: "Nordic", mode: "light", font: "IBM Plex Sans",
+      mood: "Minimal: cool white and grey, a strict font, sharp corners, no shadows.",
+      v: { bg: "#f5f6f7", side: "#ffffff", card: "#ffffff", fg: "#1d2125", muted: "#7d848c", line: "#e1e4e8", grid: "#eaecef", brand: "#1d2125", brandFg: "#ffffff", brandLine: "#1d2125", control: "#eceef1", input: "#ffffff", rowSel: "#eef0f3", weekend: "#eff1f3", font: '"IBM Plex Sans", system-ui, sans-serif', r: "3px", rPill: "3px", rCard: "2px", rCheck: "1px", shadow: "none" },
+      lists: { pink: ["#f4e1e8", "#a8426c"], blue: ["#dfe8f3", "#2f63a0"], amber: ["#f3eada", "#93690f"], green: ["#e0eee5", "#357a4b"], purple: ["#e8e3f1", "#6a4ea8"] },
+    },
+    {
+      id: "midnight", name: "Midnight", mode: "dark", font: "Onest",
+      mood: "Night blue: deep navy, a cool focus, a light blue highlight.",
+      v: { bg: "#0f1626", side: "#121a2c", card: "#172034", fg: "#e3e8f2", muted: "#8592ab", line: "#232e46", grid: "#1a2338", brand: "#8fb4ff", brandFg: "#0f1626", brandLine: "#8fb4ff", control: "#1c2740", input: "#172034", rowSel: "#1c2740", weekend: "#121b2e", font: '"Onest", system-ui, sans-serif', r: "12px", rPill: "999px", rCard: "8px", rCheck: "4px", shadow: "0 1px 3px rgba(0,0,0,.5)" },
+      lists: { pink: ["#3a2240", "#f08bc0"], blue: ["#1a3156", "#7fb0ff"], amber: ["#3a3022", "#f0c070"], green: ["#173a33", "#6fd3b0"], purple: ["#2c2452", "#b39bff"] },
+    },
+    {
+      id: "espresso", name: "Espresso", mode: "dark", font: "Literata",
+      mood: "Bookish at night: warm dark brown, cream text, the same serif as Paper.",
+      v: { bg: "#1e1714", side: "#211915", card: "#2a201b", fg: "#efe4d6", muted: "#a8957f", line: "#382b23", grid: "#2a201b", brand: "#e7c48f", brandFg: "#1e1714", brandLine: "#e7c48f", control: "#30251f", input: "#2a201b", rowSel: "#30251f", weekend: "#231b17", font: '"Literata", Georgia, serif', r: "4px", rPill: "4px", rCard: "3px", rCheck: "2px", shadow: "none" },
+      lists: { pink: ["#3d2526", "#e39a9a"], blue: ["#232d3a", "#9bb7d8"], amber: ["#3d3020", "#e7c48f"], green: ["#28321f", "#a9c98a"], purple: ["#33263a", "#c4a3d6"] },
+    },
+    {
+      id: "forest", name: "Forest", mode: "dark", font: "Source Sans 3",
+      mood: "Forest: dark pine and moss, a calm natural palette.",
+      v: { bg: "#141c17", side: "#16201a", card: "#1b261f", fg: "#e2ebe3", muted: "#8fa596", line: "#26352b", grid: "#1c2720", brand: "#9fd3a8", brandFg: "#141c17", brandLine: "#9fd3a8", control: "#203026", input: "#1b261f", rowSel: "#203026", weekend: "#17211b", font: '"Source Sans 3", system-ui, sans-serif', r: "10px", rPill: "999px", rCard: "7px", rCheck: "4px", shadow: "0 1px 3px rgba(0,0,0,.45)" },
+      lists: { pink: ["#3a2630", "#e594b5"], blue: ["#1f3040", "#86b8de"], amber: ["#38321f", "#e3c06a"], green: ["#1f3a28", "#8fd49e"], purple: ["#2e2a3e", "#b9a2e3"] },
+    },
+    {
+      id: "synthwave", name: "Synthwave", mode: "dark", font: "Exo 2",
+      mood: "Eighties neon: a violet night, a pink glow, a techno font.",
+      card: "glow",
+      v: { bg: "#170f2a", side: "#1a1130", card: "#21163b", fg: "#f1e9ff", muted: "#a291c7", line: "#33245a", grid: "#221640", brand: "#ff4fd8", brandFg: "#170f2a", brandLine: "#ff4fd8", control: "#2a1c4a", input: "#21163b", rowSel: "#2a1c4a", weekend: "#1b1232", font: '"Exo 2", system-ui, sans-serif', r: "8px", rPill: "8px", rCard: "6px", rCheck: "3px", shadow: "0 0 10px rgba(255,79,216,.35)" },
+      lists: { pink: ["#3b1640", "#ff4fd8"], blue: ["#16244a", "#4fc3ff"], amber: ["#3a2a18", "#ffb347"], green: ["#123a33", "#3dffc5"], purple: ["#2b1a55", "#a87bff"] },
+    },
+    {
+      id: "oled", name: "OLED", mode: "dark", font: "Geist",
+      mood: "Pure black for phones: the most contrast, saves battery.",
+      v: { bg: "#000000", side: "#000000", card: "#0e0e0e", fg: "#f2f2f2", muted: "#8c8c8c", line: "#1f1f1f", grid: "#141414", brand: "#ffffff", brandFg: "#000000", brandLine: "#ffffff", control: "#161616", input: "#0e0e0e", rowSel: "#161616", weekend: "#070707", font: '"Geist", system-ui, sans-serif', r: "12px", rPill: "999px", rCard: "8px", rCheck: "4px", shadow: "none" },
+      lists: { pink: ["#2a1420", "#ff8ac0"], blue: ["#10203a", "#7ab6ff"], amber: ["#2a2010", "#ffc35c"], green: ["#0f2a18", "#6ee08e"], purple: ["#1f1636", "#be9bff"] },
+    },
+    {
+      id: "terminal", name: "Terminal", mode: "dark", font: "JetBrains Mono",
+      mood: "For geeks: green phosphor on black, a monospace font, no rounded corners.",
+      v: { bg: "#0a0f0a", side: "#0b110b", card: "#0d140d", fg: "#b6f5b6", muted: "#5f9a5f", line: "#1d351d", grid: "#122012", brand: "#39ff6a", brandFg: "#0a0f0a", brandLine: "#39ff6a", control: "#132213", input: "#0d140d", rowSel: "#132213", weekend: "#0c120c", font: '"JetBrains Mono", ui-monospace, monospace', r: "0px", rPill: "0px", rCard: "0px", rCheck: "0px", shadow: "none", stripe: "0.8cqi" },
+      lists: { pink: ["#2a1022", "#ff6ad5"], blue: ["#0e1f2a", "#5ad1ff"], amber: ["#2a220c", "#ffd23f"], green: ["#0f2a12", "#39ff6a"], purple: ["#1d1430", "#b98cff"] },
+    },
+  ];
+
+  const HEART = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 20.5s-7.5-4.6-9.3-9.2C1.4 8 3.6 4.5 7.1 4.5c2 0 3.6 1.1 4.9 2.8 1.3-1.7 2.9-2.8 4.9-2.8 3.5 0 5.7 3.5 4.4 6.8-1.8 4.6-9.3 9.2-9.3 9.2z" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/></svg>';
+
+  // Events in the 9:00–13:00 window: [day 0..2, list, title, start hour, end hour, done]
+  const EVENTS = [
+    [0, "pink", "Гулять утром", 9, 10.5, false],
+    [1, "blue", "Design review", 9.5, 10.5, true],
+    [1, "amber", "Обед с Олей", 11.5, 12.75, false],
+    [2, "purple", "Read 30 pages", 9.25, 10.25, true],
+    [2, "green", "Спортзал", 10.75, 12, false],
+  ];
+
+  const fmt = (h) => {
+    const hh = Math.floor(h), mm = Math.round((h - hh) * 60);
+    return `${hh}:${String(mm).padStart(2, "0")}`;
+  };
+
+  function miniApp(t) {
+    const vars = Object.entries(t.v).map(([k, v]) => `--${k}:${v}`).join(";");
+    const L = t.lists;
+    const evs = EVENTS.map(([d, list, title, a, b, done]) => {
+      const top = ((a - 9) / 4) * 100, h = ((b - a) / 4) * 100;
+      return { d, html: `<div class="ev${done ? " done" : ""}" style="top:${top}%;height:calc(${h}% - 2px);--s:${L[list][0]};--i:${L[list][1]}"><div class="t"><i class="chk${done ? " on" : ""}"></i><span>${title}</span></div><div class="time">${fmt(a)}–${fmt(b)}</div></div>` };
+    });
+    const col = (d, cls) => `<div class="col${cls}">${evs.filter((e) => e.d === d).map((e) => e.html).join("")}${d === 1 ? '<div class="now" style="top:43.75%"></div>' : ""}</div>`;
+    return `<div class="app"${t.dots ? " data-dots" : ""}${t.card ? ` data-card="${t.card}"` : ""} style="${vars}" role="img" aria-label="The planner in the ${t.name} theme">
+      <div class="bar"><span class="logo"></span><span class="month">Ноябрь 2026</span><span class="pill">‹ Today ›</span><span class="pill">Week</span><span class="motto">не победить, а не проиграть</span></div>
+      <div class="main">
+        <div class="cal">
+          <div class="heads"><div></div>
+            <div class="head">ПН<span class="num">23</span></div>
+            <div class="head today">ВТ<span class="num">24</span></div>
+            <div class="head">СР<span class="num">25</span></div>
+          </div>
+          <div class="body">
+            <div class="hours"><span>9:00</span><span>10:00</span><span>11:00</span><span>12:00</span></div>
+            ${col(0, "")}${col(1, "")}${col(2, "")}
+          </div>
+        </div>
+        <div class="side">
+          <h3>Lists</h3>
+          <div class="search">Search tasks</div>
+          <div class="list" style="--i:${L.pink[1]}"><span class="dot"></span>Inbox<span class="n">2</span></div>
+          <div class="row sel"><i class="chk"></i><span>Купить молоко</span></div>
+          <div class="row"><i class="chk"></i><span>Позвонить маме</span></div>
+          <div class="list" style="--i:${L.blue[1]}"><span class="dot"></span>Работа<span class="n">3</span></div>
+          <div class="row done" style="--i:${L.blue[1]}"><i class="chk on"></i><span>Design review</span></div>
+          <div class="row"><i class="chk"></i><span>Отчёт за неделю</span></div>
+          <div class="seg"><span>Bubble</span><span class="on">Glass</span><span>Off</span></div>
+        </div>
+      </div>
+    </div>`;
+  }
+
+  const store = {
+    get() { try { return JSON.parse(localStorage.getItem("tp-theme-picks") || "[]"); } catch { return []; } },
+    set(v) { try { localStorage.setItem("tp-theme-picks", JSON.stringify(v)); } catch {} },
+  };
+  let picks = new Set(store.get());
+  const grid = document.getElementById("grid");
+
+  grid.innerHTML = THEMES.map((t) => `
+    <article class="theme" data-mode="${t.mode}" data-id="${t.id}">
+      ${miniApp(t)}
+      <div class="meta">
+        <div>
+          <h2>${t.name} <span class="tag">${t.mode === "light" ? "light" : "dark"}</span></h2>
+          <p>${t.mood}</p>
+          <p class="font">Font: ${t.font}</p>
+        </div>
+        <button type="button" class="heart" id="heart-${t.id}" data-id="${t.id}" aria-pressed="${picks.has(t.id)}" aria-label="Like: ${t.name}">${HEART}</button>
+      </div>
+    </article>`).join("");
+
+  const picksEl = document.getElementById("picks");
+  const copyBtn = document.getElementById("copy");
+  function names() { return THEMES.filter((t) => picks.has(t.id)).map((t) => t.name); }
+  function renderPicks() {
+    const n = names();
+    picksEl.innerHTML = n.length ? `Liked (${n.length}): <b>${n.join(", ")}</b>` : "Nothing picked yet.";
+    copyBtn.disabled = n.length === 0;
+  }
+  grid.addEventListener("click", (e) => {
+    const b = e.target.closest(".heart");
+    if (!b) return;
+    const id = b.dataset.id;
+    picks.has(id) ? picks.delete(id) : picks.add(id);
+    b.setAttribute("aria-pressed", String(picks.has(id)));
+    store.set([...picks]);
+    renderPicks();
+  });
+  copyBtn.addEventListener("click", () => {
+    const text = "Themes I like: " + names().join(", ");
+    const done = () => { copyBtn.textContent = "Copied"; setTimeout(() => (copyBtn.textContent = "Copy the list"), 1600); };
+    if (navigator.clipboard && navigator.clipboard.writeText) {
+      navigator.clipboard.writeText(text).then(done, () => { picksEl.textContent = text; });
+    } else {
+      picksEl.textContent = text;
+    }
+  });
+  document.querySelectorAll(".filter button").forEach((b) => b.addEventListener("click", () => {
+    document.querySelectorAll(".filter button").forEach((x) => x.setAttribute("aria-pressed", String(x === b)));
+    const f = b.dataset.filter;
+    document.querySelectorAll(".theme").forEach((c) => (c.hidden = f !== "all" && c.dataset.mode !== f));
+  }));
+  renderPicks();
+</script>

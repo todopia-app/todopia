@@ -1,0 +1,55 @@
+services:
+  postgres:
+    image: postgres:17
+    ports:
+      - "127.0.0.1:${TP_PG_PORT:-5433}:5432"
+    environment:
+      POSTGRES_USER: todopia
+      POSTGRES_PASSWORD: todopia
+      POSTGRES_DB: todopia
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+
+  # The S3 stand-in for attachments (spec A29): SeaweedFS with the dev identity of
+  # deploy/seaweedfs/s3.json (access key tpdev, secret tpdev-secret: fixed, non-secret, A31).
+  # Keep the tag in step with blobtest.Image.
+  s3:
+    image: chrislusf/seaweedfs:4.53
+    # A small volume size: with the default (30 GB) a few buckets exhaust the writable volumes ("No writable volumes").
+    command: ["server", "-s3", "-s3.config=/etc/s3.json", "-dir=/data", "-master.volumeSizeLimitMB=16"]
+    ports:
+      - "127.0.0.1:${TP_S3_PORT:-8333}:8333"
+    volumes:
+      - ./deploy/seaweedfs/s3.json:/etc/s3.json:ro
+      - s3data:/data
+    healthcheck:
+      # Any HTTP answer (403 without credentials) means the S3 gateway is up.
+      test: ["CMD", "curl", "-s", "-o", "/dev/null", "http://127.0.0.1:8333/"]
+      interval: 2s
+      timeout: 3s
+      retries: 30
+
+  # Umami, the visit statistics of the funnel (funnel analytics spec §5.8): the official image of the tag
+  # deploy/bootstrap.sh pins (UMAMI_VERSION), against a database `umami` in this Postgres (`make stats-up` creates
+  # it). Only with `--profile stats`. Its APP_SECRET is a fixed, non-secret dev value; sign in as admin / umami.
+  umami:
+    image: ghcr.io/umami-software/umami:3.5.0
+    profiles: [stats]
+    depends_on: [postgres]
+    ports:
+      - "127.0.0.1:${TP_UMAMI_PORT:-3300}:3000"
+    environment:
+      DATABASE_URL: postgresql://todopia:todopia@postgres:5432/umami
+      APP_SECRET: todopia-dev-umami
+      DISABLE_TELEMETRY: "1"
+      DISABLE_UPDATES: "1"
+      CLIENT_IP_HEADER: X-TP-Client-IP
+    healthcheck:
+      test: ["CMD", "curl", "-fsS", "-o", "/dev/null", "http://127.0.0.1:3000/api/heartbeat"]
+      interval: 3s
+      timeout: 3s
+      retries: 60
+
+volumes:
+  pgdata:
+  s3data:

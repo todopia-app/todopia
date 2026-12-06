@@ -1,0 +1,379 @@
+// The facts of the compare pages (spec docs/specs/2026-12-05-compare-pages-design.md). Every claim about another app is
+// quoted from its own pages (pricing, help center, downloads, store listings) and carries the source it came from and
+// the day it was read: nothing unverified goes on a page. Re-check a competitor before changing its `checked` date.
+// todopia's own column is written once, here, and must stay true to what ships (the landing's AGENTS.md "Pricing").
+
+/**
+ * A cell of the table. A competitor's cell cites its sources (`src`, ids of the page's `sources`); one that states an
+ * absence no page can show (no repository to link to) says how it was checked in `unsourced` instead.
+ * @typedef {{mark?: "yes" | "no" | "part", text: string, src?: string[], unsourced?: string}} Cell
+ * @typedef {{label: string, ours: string | Cell, them: Cell}} Row
+ * @typedef {{id: string, label: string, url: string}} Source
+ * @typedef {{yearly: string, monthly: string, note?: string, src: string[]}} Price
+ * @typedef {{title: string, text: string}} Point
+ * @typedef {{
+ *   slug: string, name: string, checked: string, title: string, description: string,
+ *   h1: [string, string], lead: string, seeTitle: string, loops: string[],
+ *   import?: {title: string, lead: string},
+ *   rows: Row[], better: Point[], planName: string, priceTitle: string, price: Price[],
+ *   end: [string, string], card: string, sources: Source[],
+ * }} Competitor
+ * @typedef {{name: string, w: number, h: number, alt: string, title: string, line: string}} Loop
+ * @typedef {{
+ *   repo: string, cells: Record<string, Cell>, loops: Record<string, Loop>, importStat: string,
+ *   price: {yearly: string, monthly: string, lifetime: string, trial: string}, open: Point[],
+ * }} Todopia
+ * @typedef {{title: string, description: string, h1: [string, string], lead: string, columns: string[], end: [string, string]}} Index
+ */
+
+/** @type {Todopia} */
+export const TODOPIA = {
+  repo: "https://github.com/todopia-app/todopia",
+  price: {
+    yearly: "$48",
+    monthly: "or $5.99 a month",
+    lifetime: "or Lifetime Pro: one payment, from $49",
+    trial: "14 days free with everything, no card. After that nothing is deleted: your tasks stay readable and exportable.",
+  },
+  importStat: "4,577 tasks in 1.5 seconds.",
+  // The keys are what a competitor's row names in `ours`; the index's columns name them too.
+  cells: {
+    price: { text: "$48 a year, or $5.99 a month" },
+    freePlan: { mark: "no", text: "No. 14 days of everything, no card; then your tasks stay readable and exportable" },
+    trial: { mark: "yes", text: "14 days, no card" },
+    lifetime: { mark: "yes", text: "Yes, one payment from $49" },
+    openSource: { mark: "yes", text: "Yes, AGPL-3.0. Self-hosting is free" },
+    timeGrid: { mark: "yes", text: "Yes. Drag a task onto any hour of any day" },
+    calendars: { mark: "part", text: "Google Calendar events beside your tasks, read-only" },
+    offline: { mark: "yes", text: "Yes. Your plan lives on your device too" },
+    apps: { mark: "part", text: "Web, on any computer or phone. Android and iOS apps are on the way" },
+    ticktickImport: { mark: "yes", text: "Yes. The whole backup in seconds, and one click undoes it" },
+    themes: { mark: "yes", text: "15 themes, each with its own pointer, sound and moment" },
+    ai: { text: "You. Each task goes where you drag it" },
+    keyboard: { mark: "yes", text: "Yes. ⌘K reaches every action" },
+  },
+  loops: {
+    move: {
+      name: "feature-move", w: 1040, h: 780,
+      alt: "Saturday's farmers market and call to grandma selected together and dragged to Sunday",
+      title: "Plans changed? Move it all", line: "Select the afternoon and drag it to another day, all at once.",
+    },
+    palette: {
+      name: "feature-palette", w: 1040, h: 780,
+      alt: "⌘K, “tomorrow”, Enter: the groceries move to tomorrow",
+      title: "Do it all from the keyboard", line: "Press ⌘K, type what you want, press Enter.",
+    },
+    undo: {
+      name: "feature-undo", w: 1040, h: 780,
+      alt: "Lunch with Anna deleted, then brought back with ⌘Z",
+      title: "Every slip, undone", line: "Deleted or moved the wrong task? ⌘Z brings it back.",
+    },
+    copy: {
+      name: "feature-copy", w: 1040, h: 780,
+      alt: "Yoga dragged with ⌥ held: a copy lands on Saturday evening",
+      title: "Same again? Drag a copy", line: "Hold ⌥ as you drag, and a copy lands where you drop it.",
+    },
+    backlog: {
+      name: "feature-backlog", w: 1040, h: 780,
+      alt: "Book flights to Lisbon sent to the backlog, then the backlog holding it",
+      title: "Someday, out of sight", line: "Not this week? Send it to the backlog, off your list.",
+    },
+    subtasks: {
+      name: "feature-subtasks", w: 1040, h: 780,
+      alt: "The farmers market's three subtasks ticked, its ring filling, then the market ticked off",
+      title: "Big plans, small steps", line: "Break a task into steps and watch its ring fill.",
+    },
+    import: {
+      name: "tour-import", w: 1280, h: 720,
+      alt: "A TickTick backup imported into todopia",
+      title: "Bring your tasks", line: "Import your TickTick backup in seconds.",
+    },
+  },
+  open: [
+    { title: "The code is open", text: "Every line of the server, the web app and the phone apps, under AGPL-3.0." },
+    { title: "Host it yourself, free", text: "One Docker Compose command runs the whole product on your own machine." },
+    { title: "Or let us run it", text: "Pro is the convenience: sync on every device, push reminders, Google Calendar, backups." },
+  ],
+};
+
+/** @type {Competitor[]} */
+export const COMPETITORS = [
+  {
+    slug: "ticktick",
+    name: "TickTick",
+    checked: "2026-12-05",
+    title: "todopia vs TickTick — the open-source TickTick alternative",
+    description:
+      "todopia vs TickTick: your tasks on an hourly calendar from day one, open source and self-hostable, with a one-click TickTick import. A comparison with sources.",
+    h1: ["The open-source", "TickTick alternative"],
+    lead: "Your to-do list on your calendar. Bring every TickTick task in seconds.",
+    seeTitle: "A week you can move with one hand",
+    loops: ["move", "undo"],
+    import: {
+      title: "Bring everything from TickTick",
+      lead: "Upload your backup. Lists, tags, subtasks, notes, dates, reminders and repeats come with it.",
+    },
+    rows: [
+      { label: "Price", ours: "price", them: { text: "Premium: $49.99 a year, or $4.99 a month in the App Store", src: ["upgrade", "appstore"] } },
+      { label: "Free plan", ours: "freePlan", them: { mark: "yes", text: "Free: 9 lists of 99 tasks, 2 reminders a task, no calendar view", src: ["upgrade"] } },
+      { label: "Lifetime option", ours: "lifetime", them: { mark: "no", text: "No. Yearly, or monthly in the app stores", src: ["upgrade", "appstore"] } },
+      { label: "Open source", ours: "openSource", them: { mark: "no", text: "No source code published", unsourced: "No official repository: GitHub search finds only third-party API clients; TickTick's own pages never mention open source (2026-12-05)." } },
+      { label: "Tasks on an hourly calendar", ours: "timeGrid", them: { mark: "part", text: "Yes, in the calendar views of Premium", src: ["weekview", "upgrade"] } },
+      { label: "Your calendar beside tasks", ours: "calendars", them: { mark: "yes", text: "Google Calendar, two-way; subscribed calendars on Premium", src: ["gcal", "appstore"] } },
+      { label: "Apps", ours: "apps", them: { mark: "yes", text: "Web, Windows, Mac, Linux, iPhone, iPad, Android, Apple Watch, Wear OS", src: ["download", "appstore"] } },
+      { label: "Themes", ours: "themes", them: { mark: "yes", text: "40+ themes; the full set on Premium", src: ["features", "upgrade"] } },
+      { label: "Keyboard command menu", ours: "keyboard", them: { mark: "part", text: "⌘K on the web and Windows; not in the Mac app", src: ["shortcuts"] } },
+    ],
+    better: [
+      { title: "More than tasks", text: "A habit tracker, a Pomodoro timer and an Eisenhower matrix come built in." },
+      { title: "Apps everywhere", text: "Native apps for every desktop and phone, Apple Watch and Wear OS, with widgets." },
+      { title: "A free plan", text: "TickTick has a free plan for good; todopia's trial lasts 14 days." },
+    ],
+    planName: "TickTick Premium",
+    priceTitle: "Less than TickTick Premium",
+    price: [{ yearly: "$49.99", monthly: "or $4.99 a month in the App Store", note: "Calendar views on Premium only.", src: ["upgrade", "appstore"] }],
+    end: ["Your list, finally on your calendar", "Import TickTick tonight, plan tomorrow in five minutes."],
+    card: "TickTick keeps its calendar views for Premium. todopia puts every task on your week, imports your TickTick backup and is open source.",
+    sources: [
+      { id: "upgrade", label: "TickTick Premium (upgrade page)", url: "https://ticktick.com/about/upgrade" },
+      { id: "appstore", label: "TickTick on the App Store (US)", url: "https://apps.apple.com/us/app/ticktick-to-do-list-calendar/id626144601" },
+      { id: "weekview", label: "Week View", url: "https://help.ticktick.com/articles/7055782149730861056" },
+      { id: "gcal", label: "Google Calendar integration", url: "https://help.ticktick.com/articles/7055781593733922816" },
+      { id: "download", label: "TickTick downloads", url: "https://ticktick.com/download" },
+      { id: "features", label: "TickTick features", url: "https://ticktick.com/features" },
+      { id: "shortcuts", label: "Desktop shortcuts", url: "https://help.ticktick.com/articles/7055780449171275776" },
+    ],
+  },
+  {
+    slug: "todoist",
+    name: "Todoist",
+    checked: "2026-12-05",
+    title: "todopia vs Todoist — an open-source Todoist alternative with tasks on your calendar",
+    description:
+      "todopia vs Todoist: tasks on an hourly calendar on every plan, open source and self-hostable, $48 a year. A side-by-side comparison with sources.",
+    h1: ["The open-source", "Todoist alternative"],
+    lead: "Every task on your calendar, not just on a list. Open source, and yours to keep.",
+    seeTitle: "A list that becomes a plan",
+    loops: ["move", "palette"],
+    rows: [
+      { label: "Price", ours: "price", them: { text: "Pro: $60 a year, or $7 a month", src: ["pricing"] } },
+      { label: "Free plan", ours: "freePlan", them: { mark: "yes", text: "Beginner, free: 5 personal projects, no calendar layout", src: ["pricing"] } },
+      { label: "Lifetime option", ours: "lifetime", them: { mark: "no", text: "No. Monthly or yearly only", src: ["pricing", "faq"] } },
+      { label: "Open source", ours: "openSource", them: { mark: "no", text: "No. Doist has no public repositories", src: ["github"] } },
+      { label: "Tasks on an hourly calendar", ours: "timeGrid", them: { mark: "part", text: "Yes, on Pro and Business only", src: ["today"] } },
+      { label: "Your calendar beside tasks", ours: "calendars", them: { mark: "yes", text: "Google Calendar on every plan; events are read-only in Todoist", src: ["gcal"] } },
+      { label: "Works offline", ours: "offline", them: { mark: "yes", text: "Yes", src: ["offline"] } },
+      { label: "Apps", ours: "apps", them: { mark: "yes", text: "Web, Windows, Mac, Linux, iPhone, iPad, Android, Apple Watch, Wear OS", src: ["downloads"] } },
+      { label: "Import from TickTick", ours: "ticktickImport", them: { mark: "no", text: "No TickTick importer; a CSV import of its own format", src: ["csv"] } },
+      { label: "Themes", ours: "themes", them: { mark: "yes", text: "7 themes, light and dark, free", src: ["themes"] } },
+    ],
+    better: [
+      { title: "Apps everywhere", text: "Native apps for every desktop and phone, and for Apple Watch and Wear OS." },
+      { title: "Natural language", text: "Type “every Monday at 9” and Todoist sets the date and the repeat for you." },
+      { title: "Teams", text: "Shared projects for a team, with up to 1,000 collaborators on a Business plan." },
+    ],
+    planName: "Todoist Pro",
+    priceTitle: "$12 a year less than Todoist Pro",
+    price: [{ yearly: "$60", monthly: "or $7 a month", note: "Hourly calendar on Pro only. 7-day trial.", src: ["pricing", "plans"] }],
+    end: ["Give every task its time", "Plan the week in five minutes, on one calendar."],
+    card: "Todoist keeps the hourly calendar for Pro. todopia puts every task on your calendar, open source, for $48 a year.",
+    sources: [
+      { id: "pricing", label: "Todoist pricing", url: "https://www.todoist.com/pricing" },
+      { id: "plans", label: "Todoist plans and trials", url: "https://www.todoist.com/help/articles/todoist-plans-pricing" },
+      { id: "faq", label: "Todoist plans, pricing and billing FAQ", url: "https://www.todoist.com/help/articles/todoist-plans-pricing-and-billing-faq-Vq2z0HWL6" },
+      { id: "github", label: "Doist on GitHub", url: "https://github.com/Doist" },
+      { id: "today", label: "Plan your day with the Today view", url: "https://www.todoist.com/help/articles/plan-your-day-with-the-today-view-UVUXaiSs" },
+      { id: "gcal", label: "Use the calendar integration", url: "https://www.todoist.com/help/articles/use-the-calendar-integration-rCqwLCt3G" },
+      { id: "offline", label: "Use Todoist while offline", url: "https://www.todoist.com/help/articles/use-todoist-while-offline-4rbaZw" },
+      { id: "downloads", label: "Todoist downloads", url: "https://www.todoist.com/downloads" },
+      { id: "csv", label: "Import or export a project as a CSV file", url: "https://www.todoist.com/help/articles/import-or-export-a-project-as-a-csv-file-in-todoist-YC8YvN" },
+      { id: "themes", label: "Change color themes", url: "https://www.todoist.com/help/articles/change-color-themes-zD0N5K" },
+    ],
+  },
+  {
+    slug: "sunsama",
+    name: "Sunsama",
+    checked: "2026-12-05",
+    title: "todopia vs Sunsama — a cheaper, open-source Sunsama alternative",
+    description:
+      "todopia vs Sunsama: time-block your tasks on a calendar for $48 a year instead of $204, offline and open source. A side-by-side comparison with sources.",
+    h1: ["The open-source", "Sunsama alternative"],
+    lead: "Time-block your week on one calendar, for under a quarter of the price. Works offline.",
+    seeTitle: "Time-blocking without the ritual",
+    loops: ["move", "backlog"],
+    rows: [
+      { label: "Price", ours: "price", them: { text: "$204 a year, or $22 a month", src: ["pricing"] } },
+      { label: "Free trial", ours: "trial", them: { mark: "yes", text: "14 days, no card", src: ["pricing"] } },
+      { label: "Lifetime option", ours: "lifetime", them: { mark: "no", text: "No lifetime deals", src: ["pricing"] } },
+      { label: "Open source", ours: "openSource", them: { mark: "no", text: "No. Its public repositories are libraries", src: ["github"] } },
+      { label: "Tasks on an hourly calendar", ours: "timeGrid", them: { mark: "yes", text: "Yes. Timeboxing creates an event on your calendar", src: ["calendar"] } },
+      { label: "Your calendar beside tasks", ours: "calendars", them: { mark: "yes", text: "Google, Outlook, iCloud and CalDAV; edits write back", src: ["calendar"] } },
+      { label: "Works offline", ours: "offline", them: { mark: "no", text: "Not documented. Offline mode is an open request since 2020", src: ["offline"] } },
+      { label: "Apps", ours: "apps", them: { mark: "yes", text: "Web, Mac, Windows, Linux, iOS, Android", src: ["desktop", "mobile"] } },
+      { label: "Import from TickTick", ours: "ticktickImport", them: { mark: "no", text: "No. TickTick is not among its integrations", src: ["integrations"] } },
+      { label: "Themes", ours: "themes", them: { mark: "part", text: "Light and dark", src: ["settings"] } },
+    ],
+    better: [
+      { title: "A guided day", text: "Sunsama walks you through planning each morning and builds the day around what matters." },
+      { title: "Your work tools", text: "Pulls tasks in from Asana, Jira, Linear, Notion, Todoist, Gmail, Slack and more." },
+      { title: "Workload warnings", text: "A predicted workload timeline tells you before the day is overbooked." },
+    ],
+    planName: "Sunsama Pro",
+    priceTitle: "Under a quarter of Sunsama's price",
+    price: [{ yearly: "$204", monthly: "or $22 a month", note: "No free plan. 14-day trial, no card.", src: ["pricing"] }],
+    end: ["Time-block your week", "For $48 a year, on one calendar that works offline."],
+    card: "Sunsama is $204 a year and online only. todopia time-blocks your week for $48, works offline and is open source.",
+    sources: [
+      { id: "pricing", label: "Sunsama pricing", url: "https://www.sunsama.com/pricing" },
+      { id: "github", label: "Sunsama on GitHub", url: "https://github.com/sunsama" },
+      { id: "calendar", label: "Calendar integration", url: "https://help.sunsama.com/docs/calendar-integration" },
+      { id: "offline", label: "Roadmap: offline mode for desktop app", url: "https://roadmap.sunsama.com/improvements/p/offline-mode-for-desktop-app" },
+      { id: "desktop", label: "Sunsama desktop apps", url: "https://www.sunsama.com/desktop" },
+      { id: "mobile", label: "Sunsama mobile apps", url: "https://www.sunsama.com/mobile" },
+      { id: "integrations", label: "Sunsama integrations", url: "https://help.sunsama.com/docs/integrations" },
+      { id: "settings", label: "User settings", url: "https://help.sunsama.com/docs/user-settings" },
+    ],
+  },
+  {
+    slug: "akiflow",
+    name: "Akiflow",
+    checked: "2026-12-05",
+    title: "todopia vs Akiflow — a cheaper, open-source Akiflow alternative",
+    description:
+      "todopia vs Akiflow: time-block tasks on a keyboard-first calendar for $48 a year instead of $228, with a trial that needs no card. A comparison with sources.",
+    h1: ["The open-source", "Akiflow alternative"],
+    lead: "A keyboard-first calendar for your tasks, at a fraction of the price. No card to try it.",
+    seeTitle: "Fast from the keyboard, calm on the calendar",
+    loops: ["palette", "move"],
+    rows: [
+      { label: "Price", ours: "price", them: { text: "$228 a year, or $34 a month", src: ["pricing"] } },
+      { label: "Free trial", ours: "trial", them: { mark: "part", text: "7 days, card required", src: ["pricing"] } },
+      { label: "Lifetime option", ours: "lifetime", them: { mark: "no", text: "No. Monthly or yearly", src: ["pricing"] } },
+      { label: "Open source", ours: "openSource", them: { mark: "no", text: "No. Its public repositories are libraries", src: ["github"] } },
+      { label: "Tasks on an hourly calendar", ours: "timeGrid", them: { mark: "yes", text: "Yes. Drag tasks and events around the calendar", src: ["features"] } },
+      { label: "Your calendar beside tasks", ours: "calendars", them: { mark: "yes", text: "Google, Outlook and iCloud, two-way", src: ["gcal", "outlook"] } },
+      { label: "Works offline", ours: "offline", them: { mark: "yes", text: "Yes, desktop and mobile", src: ["desktop"] } },
+      { label: "Apps", ours: "apps", them: { mark: "yes", text: "Web, Mac, Windows, iOS, Android", src: ["download"] } },
+      { label: "Keyboard command bar", ours: "keyboard", them: { mark: "yes", text: "Yes, with a global shortcut", src: ["commandbar"] } },
+      { label: "Themes", ours: "themes", them: { mark: "part", text: "Light and dark", src: ["commandbar"] } },
+    ],
+    better: [
+      { title: "One inbox for every tool", text: "Gmail, Slack, Notion, Asana, Jira, Linear and more feed one inbox." },
+      { title: "Booking links", text: "Share your free time and let others book a meeting." },
+      { title: "Desktop apps", text: "Native Mac and Windows apps with a command bar from anywhere." },
+    ],
+    planName: "Akiflow Pro",
+    priceTitle: "Under a quarter of Akiflow's price",
+    price: [{ yearly: "$228", monthly: "or $34 a month", note: "No free plan. 7-day trial, card required.", src: ["pricing"] }],
+    end: ["Plan from the keyboard", "Every task on your calendar, for $48 a year."],
+    card: "Akiflow is $228 a year and asks for a card to try. todopia is $48 a year, no card for 14 days, and open source.",
+    sources: [
+      { id: "pricing", label: "Akiflow pricing", url: "https://akiflow.com/pricing" },
+      { id: "github", label: "Akiflow on GitHub", url: "https://github.com/akiflow" },
+      { id: "features", label: "Akiflow features", url: "https://akiflow.com/features" },
+      { id: "gcal", label: "Google Calendar integration", url: "https://product.akiflow.com/help/articles/2191179-google-calendar" },
+      { id: "outlook", label: "Outlook Calendar integration", url: "https://product.akiflow.com/en/help/articles/5696054-outlook-calendar" },
+      { id: "desktop", label: "Desktop app", url: "https://product.akiflow.com/en/help/articles/0883150-desktop-app" },
+      { id: "download", label: "Akiflow download", url: "https://akiflow.com/download" },
+      { id: "commandbar", label: "Command bar", url: "https://product.akiflow.com/en/help/articles/6483573-command-bar" },
+    ],
+  },
+  {
+    slug: "motion",
+    name: "Motion",
+    checked: "2026-12-05",
+    title: "todopia vs Motion — a calm, open-source Motion alternative",
+    description:
+      "todopia vs Motion: you place each task on your calendar yourself, for $48 a year instead of $348. Open source, no card to try. A comparison with sources.",
+    h1: ["The open-source", "Motion alternative"],
+    lead: "You decide where each task goes. Your week stays where you put it.",
+    seeTitle: "Your hands on the plan",
+    loops: ["move", "copy"],
+    rows: [
+      { label: "Price for one person", ours: "price", them: { text: "Pro AI: $348 a year, or $49 a month", src: ["pricing"] } },
+      { label: "Free trial", ours: "trial", them: { mark: "part", text: "7 days, card required", src: ["store", "account"] } },
+      { label: "Lifetime option", ours: "lifetime", them: { mark: "no", text: "No. A subscription is required", src: ["pricing", "store"] } },
+      { label: "Open source", ours: "openSource", them: { mark: "no", text: "No. Its public repositories hold built releases", src: ["github"] } },
+      { label: "Who places tasks", ours: "ai", them: { text: "Its AI, in “the best possible time slots”; you can drag too", src: ["autoschedule", "reference"] } },
+      { label: "Your calendar beside tasks", ours: "calendars", them: { mark: "yes", text: "Google, Outlook and iCloud; events sync both ways", src: ["calendars", "reference"] } },
+      { label: "Apps", ours: "apps", them: { mark: "yes", text: "Web, Mac, Windows; iOS and Android as companions", src: ["download", "store"] } },
+      { label: "Themes", ours: "themes", them: { mark: "part", text: "Light and dark", src: ["display"] } },
+      { label: "Refunds", ours: { mark: "yes", text: "30 days, no questions" }, them: { mark: "no", text: "“Purchases are non-refundable”", src: ["cancel"] } },
+    ],
+    better: [
+      { title: "AI does the placing", text: "Motion schedules your tasks for you and reshuffles them when plans change." },
+      { title: "Team projects", text: "Capacity planning, Gantt timelines and time tracking on Business AI." },
+      { title: "Meetings", text: "Booking links and an AI notetaker for your calls." },
+    ],
+    planName: "Motion Pro AI",
+    priceTitle: "Less than a seventh of Motion's price",
+    price: [{ yearly: "$348", monthly: "or $49 a month", note: "$29 a month billed yearly, for one person. 7-day trial, card required.", src: ["pricing"] }],
+    end: ["Plan your week your way", "Every task where you put it, for $48 a year."],
+    card: "Motion lets AI place your tasks, from $348 a year. todopia keeps you in charge of your week, for $48, open source.",
+    sources: [
+      { id: "pricing", label: "Motion pricing (the Individuals plans)", url: "https://www.usemotion.com/pricing" },
+      { id: "store", label: "Motion on the App Store", url: "https://apps.apple.com/us/app/motion-tasks-and-scheduling/id1580440623" },
+      { id: "account", label: "Account and login FAQ", url: "https://www.usemotion.com/help/getting-started/faq/account-and-login-faq" },
+      { id: "github", label: "Motion on GitHub", url: "https://github.com/usemotion" },
+      { id: "autoschedule", label: "Auto-scheduling", url: "https://www.usemotion.com/help/time-management/auto-scheduling" },
+      { id: "reference", label: "Auto-scheduling reference", url: "https://www.usemotion.com/help/time-management/auto-scheduling/reference-auto-scheduling" },
+      { id: "calendars", label: "All things calendars", url: "https://www.usemotion.com/help/time-management/all-things-calendars/reference-all-things-calendars" },
+      { id: "download", label: "Motion download", url: "https://www.usemotion.com/download" },
+      { id: "display", label: "Display options", url: "https://www.usemotion.com/help/getting-started/display-options" },
+      { id: "cancel", label: "Cancel your plan", url: "https://www.usemotion.com/help/motion-support/cancel-your-plan" },
+    ],
+  },
+  {
+    slug: "morgen",
+    name: "Morgen",
+    checked: "2026-12-05",
+    title: "todopia vs Morgen — a cheaper, open-source Morgen alternative",
+    description:
+      "todopia vs Morgen: drag your tasks onto your calendar for $48 a year instead of $180, with a lifetime option and open source. A comparison with sources.",
+    h1: ["The open-source", "Morgen alternative"],
+    lead: "Your tasks and your calendar in one week, for under a third of the price. Open source.",
+    seeTitle: "Tasks and time in one place",
+    loops: ["move", "subtasks"],
+    rows: [
+      { label: "Price", ours: "price", them: { text: "$180 a year, or $30 a month", src: ["pricing"] } },
+      { label: "Free trial", ours: "trial", them: { mark: "yes", text: "14 days, no card", src: ["pricing", "faq"] } },
+      { label: "Lifetime option", ours: "lifetime", them: { mark: "no", text: "No. Monthly or yearly", src: ["pricing"] } },
+      { label: "Open source", ours: "openSource", them: { mark: "no", text: "No. Its public repositories are libraries and SDKs", src: ["github"] } },
+      { label: "Tasks on an hourly calendar", ours: "timeGrid", them: { mark: "yes", text: "Yes. Pull a task from the panel into your calendar", src: ["faq"] } },
+      { label: "Your calendar beside tasks", ours: "calendars", them: { mark: "yes", text: "Google, Outlook, iCloud, Fastmail and CalDAV", src: ["integrations"] } },
+      { label: "Works offline", ours: "offline", them: { mark: "part", text: "The desktop app, with offline support", src: ["gcal"] } },
+      { label: "Apps", ours: "apps", them: { mark: "yes", text: "Web, Windows, Mac, Linux, iOS, Android", src: ["faq"] } },
+      { label: "Import from TickTick", ours: "ticktickImport", them: { mark: "no", text: "Only through Zapier", src: ["integrations"] } },
+      { label: "Themes", ours: "themes", them: { mark: "part", text: "Light and dark", src: ["shortcuts"] } },
+    ],
+    better: [
+      { title: "Every calendar", text: "Google, Outlook, iCloud, Fastmail and any CalDAV in one view, two-way for Google and Outlook." },
+      { title: "Booking links", text: "Let others book time with you, on your real availability." },
+      { title: "Your work tools", text: "Time-block tasks from Notion, ClickUp, Linear and Todoist where they live." },
+    ],
+    planName: "Morgen Pro",
+    priceTitle: "Under a third of Morgen's price",
+    price: [{ yearly: "$180", monthly: "or $30 a month", note: "No free plan. 14-day trial, no card.", src: ["pricing"] }],
+    end: ["Your tasks, on your time", "One week for both, for $48 a year."],
+    card: "Morgen is $180 a year with no lifetime option. todopia is $48 a year or one payment from $49, and open source.",
+    sources: [
+      { id: "pricing", label: "Morgen pricing", url: "https://www.morgen.so/pricing" },
+      { id: "faq", label: "Morgen FAQ", url: "https://www.morgen.so/faq" },
+      { id: "github", label: "Morgen on GitHub", url: "https://github.com/morgen-so" },
+      { id: "integrations", label: "Morgen integrations", url: "https://www.morgen.so/integrations" },
+      { id: "gcal", label: "Google Calendar integration", url: "https://www.morgen.so/google-calendar-integration" },
+      { id: "shortcuts", label: "Web app essential shortcuts", url: "https://www.morgen.so/guides/morgen-web-app-essential-shortcuts" },
+    ],
+  },
+];
+
+/** @type {Index} */
+export const INDEX = {
+  title: "todopia alternatives — compared with TickTick, Todoist, Sunsama, Akiflow, Motion and Morgen",
+  description:
+    "How todopia, the open-source planner that puts your tasks on your calendar, compares with TickTick, Todoist, Sunsama, Akiflow, Motion and Morgen: prices, features and sources.",
+  h1: ["Switching planners?", "See how todopia compares"],
+  lead: "Tasks on your calendar, open source, $48 a year.",
+  columns: ["price", "lifetime", "openSource"],
+  end: ["Try it on your own week", "Five minutes, and next week has a plan."],
+};

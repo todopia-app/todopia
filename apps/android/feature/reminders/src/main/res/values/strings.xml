@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="reminders_channel_name">Reminders</string>
+    <string name="reminders_channel_description">Reminders for your tasks and events</string>
+    <string name="reminder_public_title">todopia — Reminder</string>
+    <string name="reminder_untitled">Untitled task</string>
+    <string name="reminder_today">Today</string>
+    <string name="reminder_tomorrow">Tomorrow</string>
+    <string name="reminder_action_complete">Complete</string>
+    <string name="reminder_action_snooze">Snooze 10 min</string>
+</resources>

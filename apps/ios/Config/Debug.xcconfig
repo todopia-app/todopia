@@ -1,0 +1,15 @@
+// The host's dev server (`make dev`), which the simulator reaches as 127.0.0.1. Set before Base.xcconfig so that
+// Config/Local.xcconfig (included by Base) can point a device build at the Mac, e.g. http:/$()/<Mac>.local:8180.
+TP_SERVER_URL = http:/$()/127.0.0.1:8180
+
+#include "Base.xcconfig"
+
+ONLY_ACTIVE_ARCH = YES
+DEBUG_INFORMATION_FORMAT = dwarf
+SWIFT_OPTIMIZATION_LEVEL = -Onone
+SWIFT_ACTIVE_COMPILATION_CONDITIONS = DEBUG $(inherited)
+GCC_OPTIMIZATION_LEVEL = 0
+GCC_PREPROCESSOR_DEFINITIONS = DEBUG=1 $(inherited)
+ENABLE_TESTABILITY = YES
+COPY_PHASE_STRIP = NO
+TP_INFOPLIST_DEFINITIONS = TP_DEBUG=1

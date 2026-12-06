@@ -1,0 +1,42 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="cal_all_day">All day</string>
+    <string name="cal_collapse_all_day">Collapse all-day tasks</string>
+    <string name="cal_expand_all_day">Show every all-day task</string>
+    <string name="cal_view_day">Day</string>
+    <string name="cal_view_week">Week</string>
+    <string name="cal_change_view">Change view</string>
+    <string name="cal_days_shown">Days on screen</string>
+    <string name="cal_search">Search</string>
+    <string name="cal_complete_task">Complete %1$s</string>
+    <string name="cal_reopen_task">Reopen %1$s</string>
+    <string name="cal_unmark_task">Mark %1$s as not done</string>
+    <string name="cal_action_complete">Complete</string>
+    <string name="cal_action_reopen">Reopen</string>
+    <string name="cal_state_done">Done</string>
+    <string name="cal_untitled">Untitled task</string>
+    <string name="cal_today">Today</string>
+    <string name="cal_now">Now</string>
+    <string name="cal_open">Open</string>
+    <string name="cal_lifted_card">Lifted. Drag to move, use the handles to change the time</string>
+    <string name="cal_lifted_bar">Lifted. Drag to move, use the handles to change the days</string>
+    <string name="cal_day_progress">Done: %1$d of %2$d</string>
+    <string name="cal_subtasks_progress">Subtasks done: %1$d of %2$d</string>
+    <string name="cal_upcoming">, upcoming occurrence</string>
+    <string name="cal_repeats">, repeats</string>
+    <plurals name="cal_view_days">
+        <item quantity="one">%1$d day</item>
+        <item quantity="other">%1$d days</item>
+    </plurals>
+    <!-- Hide the night (spec 2026-11-30): the gutter label's name, the handles and the collapse button. -->
+    <string name="cal_night_show">Show night hours, %1$s, %2$s</string>
+    <plurals name="cal_night_hidden">
+        <item quantity="one">%1$d item hidden</item>
+        <item quantity="other">%1$d items hidden</item>
+    </plurals>
+    <string name="cal_night_collapse">Collapse night hours</string>
+    <string name="cal_night_start">Night starts at %1$s</string>
+    <string name="cal_night_end">Night ends at %1$s</string>
+    <string name="cal_night_earlier">15 minutes earlier</string>
+    <string name="cal_night_later">15 minutes later</string>
+</resources>

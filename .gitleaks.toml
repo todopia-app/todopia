@@ -1,0 +1,18 @@
+title = "todopia gitleaks"
+
+[extend]
+useDefault = true
+
+# Allowlists match by regex (never by path). Keep them as narrow as possible: a looser
+# pattern would let a real secret hide on a line that merely resembles the allowed shape.
+
+[[allowlists]]
+description = "Local dev database URL (docker compose credentials, 127.0.0.1 only)"
+# Matched against the finding itself (not the whole line), so another secret sharing the line is still reported.
+regexes = ['''^postgres://todopia:todopia@127\.0\.0\.1[:/]''', '''^todopia$''']
+
+[[allowlists]]
+description = "go.sum / tools.sum line: module path, version[/go.mod], 43-char base64 SHA-256 hash"
+regexTarget = "line"
+# gitleaks hands over the line with its surrounding newline(s) (\s*) and, in `gitleaks git`, a leading diff '+'.
+regexes = ['''^\s*\+?[A-Za-z0-9._~/@-]+ v[0-9][A-Za-z0-9.+-]*(/go\.mod)? h1:[A-Za-z0-9+/]{43}=\s*$''']

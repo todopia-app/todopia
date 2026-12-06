@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="backlog_title">Бэклог</string>
+    <string name="backlog_back">Назад</string>
+    <string name="backlog_move_to_list">Вернуть в список</string>
+    <string name="backlog_empty_state">Бэклог пуст</string>
+    <string name="backlog_empty_hint">Задачи, которые вы сюда перенесёте, не попадают в списки и календарь, пока они не понадобятся.</string>
+</resources>

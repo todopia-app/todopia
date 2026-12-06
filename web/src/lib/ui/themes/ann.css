@@ -1,0 +1,141 @@
+/* Ann (the owner's own request and name, a pink in Olive's spirit): a light theme on the owner's reference pink (#F7CCF2) as
+   the whole ground, tonal pinks for cards, menus and the sidebar (no white), a warm grey text, a vivid pink highlight, hover
+   darkens. Shantell Sans (a readable handwritten sans with Cyrillic; owner's pick in the theme font round: girlish, handwritten, Golos Text before), Default's shapes and the colour edge, soft pink shadows. Sets only tokens; loaded as
+   a lazy chunk when the theme is shown (`catalog.ts`). Values are checked by `tokens.test.ts` (every themed token
+   defined, the contrast pairs, the catalog's background and the picker's tile). */
+
+/* Shantell Sans, variable weight, latin and cyrillic subsets only (@fontsource-variable/shantell-sans, SIL OFL 1.1); the
+   browser fetches a subset only when the page uses its characters. `swap`: text shows at once in the fallback. */
+@font-face {
+  font-family: "Shantell Sans Variable";
+  font-style: normal;
+  font-display: swap;
+  font-weight: 300 800;
+  src: url("@fontsource-variable/shantell-sans/files/shantell-sans-latin-wght-normal.woff2") format("woff2-variations");
+  unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
+}
+@font-face {
+  font-family: "Shantell Sans Variable";
+  font-style: normal;
+  font-display: swap;
+  font-weight: 300 800;
+  src: url("@fontsource-variable/shantell-sans/files/shantell-sans-cyrillic-wght-normal.woff2") format("woff2-variations");
+  unicode-range: U+0301, U+0400-045F, U+0490-0491, U+04B0-04B1, U+2116;
+}
+
+:root[data-theme="ann"] {
+  color-scheme: light;
+
+  /* Pink (hue 330, the owner's reference): the reference pink as the page, a lighter pink for cards, menus and
+     inputs, a deeper one for the sidebar; a warm grey text (owner, round 4: #636363, one step darker so it reads on the pink).
+     Hover darkens. */
+  --background: oklch(0.893 0.069 330);
+  --foreground: oklch(0.43 0.012 330);
+  --card: oklch(0.935 0.045 330);
+  --card-foreground: oklch(0.43 0.012 330);
+  --popover: oklch(0.935 0.045 330);
+  --popover-foreground: oklch(0.43 0.012 330);
+  --primary: oklch(0.43 0.012 330);
+  --primary-foreground: oklch(0.97 0.02 330);
+  --secondary: oklch(0.855 0.075 330);
+  --secondary-foreground: oklch(0.43 0.012 330);
+  --muted: oklch(0.865 0.072 330);
+  /* Secondary text in the warm grey of the text, not mauve (owner 2026-11-24: the hour labels "grey"). */
+  --muted-foreground: oklch(0.47 0.012 330);
+  --accent: oklch(0.85 0.078 330);
+  --accent-foreground: oklch(0.43 0.012 330);
+  --destructive: oklch(0.55 0.2 25);
+  --destructive-foreground: oklch(0.99 0 0);
+  --border: oklch(0.8 0.08 330);
+  --input: oklch(0.935 0.045 330);
+  --ring: oklch(0.44 0.12 330);
+  /* The selection in the theme's own vivid pink. */
+  --selection-ring: oklch(0.59 0.2 330);
+  --chart-1: oklch(0.5 0.13 255);
+  --chart-2: oklch(0.5 0.12 160);
+  --chart-3: oklch(0.55 0.12 75);
+  --chart-4: oklch(0.48 0.16 290);
+  --chart-5: oklch(0.48 0.17 355);
+  --sidebar: oklch(0.875 0.072 330);
+  --sidebar-foreground: oklch(0.43 0.012 330);
+  --sidebar-primary: oklch(0.43 0.012 330);
+  --sidebar-primary-foreground: oklch(0.97 0.02 330);
+  --sidebar-accent: oklch(0.835 0.08 330);
+  --sidebar-accent-foreground: oklch(0.43 0.012 330);
+  --sidebar-border: oklch(0.8 0.08 330);
+  --sidebar-ring: oklch(0.44 0.12 330);
+  /* The highlight: the owner's #F55DE0 (Ann round 3) with white on it, the owner's choice although white reaches
+     only 2.79 there (a known failure in `tokens.test.ts`). The selection keeps a deeper step of the same
+     pink: #F55DE0 itself would nearly vanish on the page (1.98). The now line in the warm grey (owner 2026-11-24). */
+  --brand: oklch(0.719 0.234 334);
+  --brand-foreground: oklch(1 0 0);
+  --brand-line: oklch(0.47 0.012 330);
+
+  /* List colours for the pink ground (owner, list palette round): candy tones, baby blue, mint, strawberry, peach,
+     lilac, hot pink (warmer than the ground) and lemon, surfaces a touch stronger so they read on the vivid pink.
+     Red, amber and blue keep their priority meaning. */
+  --pop-blue-surface: oklch(0.935 0.045 238);
+  --pop-blue-border: oklch(0.84 0.08 238);
+  --pop-blue-ink: oklch(0.45 0.13 245);
+  --pop-green-surface: oklch(0.935 0.05 165);
+  --pop-green-border: oklch(0.84 0.085 165);
+  --pop-green-ink: oklch(0.43 0.1 165);
+  --pop-red-surface: oklch(0.935 0.045 28);
+  --pop-red-border: oklch(0.84 0.09 28);
+  --pop-red-ink: oklch(0.45 0.16 27);
+  --pop-orange-surface: oklch(0.945 0.05 62);
+  --pop-orange-border: oklch(0.86 0.09 62);
+  --pop-orange-ink: oklch(0.46 0.12 52);
+  --pop-purple-surface: oklch(0.93 0.045 300);
+  --pop-purple-border: oklch(0.84 0.085 300);
+  --pop-purple-ink: oklch(0.43 0.16 298);
+  --pop-pink-surface: oklch(0.935 0.05 358);
+  --pop-pink-border: oklch(0.84 0.1 358);
+  --pop-pink-ink: oklch(0.45 0.17 0);
+  --pop-amber-surface: oklch(0.955 0.06 98);
+  --pop-amber-border: oklch(0.87 0.1 95);
+  --pop-amber-ink: oklch(0.45 0.095 85);
+  --pop-neutral-surface: oklch(0.95 0.03 330);
+  --pop-neutral-border: oklch(0.8 0.06 330);
+  --pop-neutral-ink: oklch(0.42 0.06 330);
+
+  --font-sans: "Shantell Sans Variable", ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+  --tracking-figures: 0em;
+  --weight-title: 550;
+
+  /* Default's shapes: pill controls, soft cards and panels (Olive is the owner's own request: Default's corners). */
+  --radius-control: 624.9375rem;
+  --radius-card: 1.5rem;
+  --radius-panel: 2rem;
+  --radius-sm: 1rem;
+  --radius-md: 1.25rem;
+  --radius-lg: 1.5rem;
+  --radius-xl: 2rem;
+
+  /* Soft shadows in a pink ink. */
+  --shadow-2xs: 0 0.0625rem 0.125rem 0 oklch(0.36 0.06 330 / 0.06);
+  --shadow-xs: 0 0.0625rem 0.1875rem 0 oklch(0.36 0.06 330 / 0.08);
+  --shadow-sm: 0 0 0 0.0625rem oklch(0.36 0.06 330 / 0.05), 0 0.125rem 0.375rem 0 oklch(0.36 0.06 330 / 0.09);
+  --shadow: 0 0 0 0.0625rem oklch(0.36 0.06 330 / 0.05), 0 0.125rem 0.375rem -0.0625rem oklch(0.36 0.06 330 / 0.08), 0 0.5rem 1.5rem -0.5rem oklch(0.36 0.06 330 / 0.12);
+  --shadow-md: 0 0 0 0.0625rem oklch(0.36 0.06 330 / 0.05), 0 0.125rem 0.375rem -0.0625rem oklch(0.36 0.06 330 / 0.08), 0 0.5rem 1.5rem -0.5rem oklch(0.36 0.06 330 / 0.12);
+  --shadow-lg: 0 0 0 0.0625rem oklch(0.36 0.06 330 / 0.05), 0 0.5rem 1.5rem -0.875rem oklch(0.36 0.06 330 / 0.14), 0 1.75rem 4rem -1.75rem oklch(0.36 0.06 330 / 0.2);
+  --shadow-xl: 0 0 0 0.0625rem oklch(0.36 0.06 330 / 0.05), 0 0.75rem 2rem -1rem oklch(0.36 0.06 330 / 0.16), 0 2.25rem 5rem -2rem oklch(0.36 0.06 330 / 0.24);
+  --shadow-2xl: 0 0 0 0.0625rem oklch(0.36 0.06 330 / 0.045), 0 2.5rem 6rem -2.25rem oklch(0.36 0.06 330 / 0.28);
+
+  --scrim: rgb(60 20 55 / 0.35);
+  --cover-dim: 0;
+  --cover-mount: 0;
+  --radius-check: calc(var(--radius-card) / 4);
+  --card-edge: 3px;
+  --card-shadow: 0 0 #0000;
+  --ring-cap: none;
+  --ring-check: 1;
+  --ring-done: none;
+  --moment: sparkle;
+  --spark-flake: none;
+  /* The pointer, small and precise (owner, 2026-11-22: a small target is easier to hit than a big cursor; pick of
+     five: pink, bow, heart, bright, sparkle; the bow then a little bigger): a slim pale-pink arrow with a dark
+     edge, and a small ribbon bow on what clicks. */
+  --cursor-arrow: url("data:image/svg+xml,%3Csvg xmlns=%22http%3A//www.w3.org/2000/svg%22 width=%2226%22 height=%2226%22 viewBox=%220 0 32 32%22%3E%3Cpath fill=%22%23ffe6fb%22 stroke=%22%234f3249%22 stroke-width=%221.3%22 stroke-linejoin=%22round%22 d=%22M5 3v20l5-4.6 9.6-.4z%22/%3E%3C/svg%3E") 4 2, auto;
+  --cursor-hand: url("data:image/svg+xml,%3Csvg xmlns=%22http%3A//www.w3.org/2000/svg%22 width=%2226%22 height=%2226%22 viewBox=%220 0 32 32%22%3E%3Cg transform=%22translate%2816 17%29 scale%281.45%29 translate%28-16 -17%29%22%3E%3Cpath fill=%22%23f55de0%22 stroke=%22%234f3249%22 stroke-width=%22.8%22 stroke-linejoin=%22round%22 d=%22M16 16c-2.4-2.6-6-3.6-6.6-1.6-.6 2.2 2.6 3.6 6.6 2.2zM16 16c2.4-2.6 6-3.6 6.6-1.6.6 2.2-2.6 3.6-6.6 2.2z%22/%3E%3Cpath fill=%22%23f78feb%22 stroke=%22%234f3249%22 stroke-width=%22.75%22 stroke-linejoin=%22round%22 d=%22M15.2 17l-2.4 5 1.8-.5.9 1.6 1.2-6zM16.8 17l2.4 5-1.8-.5-.9 1.6-1.2-6z%22/%3E%3Crect x=%2214.6%22 y=%2214.9%22 width=%222.8%22 height=%222.6%22 rx=%221%22 fill=%22%23f55de0%22 stroke=%22%234f3249%22 stroke-width=%22.75%22/%3E%3C/g%3E%3C/svg%3E") 13 13, pointer;
+}

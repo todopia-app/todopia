@@ -1,0 +1,15 @@
+﻿Date: 2026-11-22+0000
+Version: 7.2
+Status: 0 Normal, 2 Completed, -1 Won't do
+"Folder Name","List Name","Title","Kind","Tags","Content","Is Check list","Start Date","Due Date","Reminder","Repeat","Priority","Status","Created Time","Completed Time","Order","Timezone","Is All Day","Is Floating","Column Name","Column Order","View Mode","taskId","parentId","projectKind"
+"","Inbox","Good one","TEXT","","","","","","","","0","0","2026-02-01T08:00:00+0000","","-1099511553024","Europe/Berlin","false","false","","","","73","","TASK"
+"","Inbox","short row","TEXT",""
+"","Inbox","bad created","TEXT","","","","","","","","0","0","yesterday","","-1099511552000","Europe/Berlin","false","false","","","","74","","TASK"
+"","Inbox",abc"def,"TEXT"
+"","Inbox","bad status","TEXT","","","","","","","","0","7","2026-02-22T08:00:00+0000","","-1099511550976","Europe/Berlin","false","false","","","","75","","TASK"
+"","Inbox","bad start","TEXT","","","","soon","","","","0","0","2026-02-23T08:00:00+0000","","-1099511549952","Europe/Berlin","false","false","","","","76","","TASK"
+"","Inbox","bad order","TEXT","","","","","","","","0","0","2026-02-24T08:00:00+0000","","x","Europe/Berlin","false","false","","","","77","","TASK"
+"","Inbox","empty created","TEXT","","","","","","","","0","0","","","-1099511547904","Europe/Berlin","false","false","","","","78","","TASK"
+"","Inbox","bad completed","TEXT","","","","","","","","0","2","2026-02-26T08:00:00+0000","later","-1099511546880","Europe/Berlin","false","false","","","","79","","TASK"
+"","Inbox","Good two","TEXT","","","","","","","","0","0","2026-02-02T08:00:00+0000","","-1099511545856","Europe/Berlin","false","false","","","","80","","TASK"
+"","Inbox","bad due","TEXT","","","","2026-06-01T07:00:00+0000","soon","","","0","0","2026-02-01T08:00:00+0000","","-1099511544832","Europe/Berlin","false","false","","","","81","","TASK"

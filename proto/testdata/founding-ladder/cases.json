@@ -1,0 +1,62 @@
+[
+  {
+    "name": "launch",
+    "sold": 0,
+    "state": { "closed": false, "tier": 0, "price": 49, "next": 59, "left": 25, "founders": 0 },
+    "bars": [[49, "now"], [59, "next"], [69, "later"], [79, "later"], [89, "later"], [99, "later"], [149, "last"]]
+  },
+  {
+    "name": "last seat of a tier",
+    "sold": 24,
+    "state": { "closed": false, "tier": 0, "price": 49, "next": 59, "left": 1, "founders": 24 },
+    "bars": [[49, "now"], [59, "next"], [69, "later"], [79, "later"], [89, "later"], [99, "later"], [149, "last"]]
+  },
+  {
+    "name": "tier boundary",
+    "sold": 25,
+    "state": { "closed": false, "tier": 1, "price": 59, "next": 69, "left": 25, "founders": 25 },
+    "bars": [[49, "gone"], [59, "now"], [69, "next"], [79, "later"], [89, "later"], [99, "later"], [149, "last"]]
+  },
+  {
+    "name": "the mockup",
+    "sold": 43,
+    "state": { "closed": false, "tier": 1, "price": 59, "next": 69, "left": 7, "founders": 43 },
+    "bars": [[49, "gone"], [59, "now"], [69, "next"], [79, "later"], [89, "later"], [99, "later"], [149, "last"]]
+  },
+  {
+    "name": "window slides",
+    "sold": 80,
+    "state": { "closed": false, "tier": 3, "price": 79, "next": 89, "left": 20, "founders": 80 },
+    "bars": [[59, "gone"], [69, "gone"], [79, "now"], [89, "next"], [99, "later"], [109, "later"], [149, "last"]]
+  },
+  {
+    "name": "before the cap",
+    "sold": 249,
+    "state": { "closed": false, "tier": 9, "price": 139, "next": 149, "left": 1, "founders": 249 },
+    "bars": [[89, "gone"], [99, "gone"], [109, "gone"], [119, "gone"], [129, "gone"], [139, "now"], [149, "next"]]
+  },
+  {
+    "name": "at the cap",
+    "sold": 250,
+    "state": { "closed": false, "tier": 10, "price": 149, "next": null, "left": 250, "founders": 250 },
+    "bars": [[89, "gone"], [99, "gone"], [109, "gone"], [119, "gone"], [129, "gone"], [139, "gone"], [149, "now"]]
+  },
+  {
+    "name": "last seat",
+    "sold": 499,
+    "state": { "closed": false, "tier": 10, "price": 149, "next": null, "left": 1, "founders": 499 },
+    "bars": [[89, "gone"], [99, "gone"], [109, "gone"], [119, "gone"], [129, "gone"], [139, "gone"], [149, "now"]]
+  },
+  {
+    "name": "closed",
+    "sold": 500,
+    "state": { "closed": true, "tier": 10, "price": 149, "next": null, "left": 0, "founders": 500 },
+    "bars": []
+  },
+  {
+    "name": "past the seats",
+    "sold": 612,
+    "state": { "closed": true, "tier": 10, "price": 149, "next": null, "left": 0, "founders": 612 },
+    "bars": []
+  }
+]

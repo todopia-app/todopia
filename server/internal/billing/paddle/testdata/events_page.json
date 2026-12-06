@@ -1,0 +1,40 @@
+{
+  "data": [
+    {
+      "event_id": "evt_01jefh00a1b2c3d4e5f6g7h8j1",
+      "event_type": "subscription.created",
+      "occurred_at": "2026-12-04T10:00:00.000000Z",
+      "data": {
+        "id": "sub_01jefgy0a1b2c3d4e5f6g7h8j9",
+        "status": "active",
+        "customer_id": "ctm_01jefgw0a1b2c3d4e5f6g7h8j9",
+        "custom_data": null,
+        "items": [],
+        "current_billing_period": {
+          "starts_at": "2026-12-04T10:00:00.000000Z",
+          "ends_at": "2027-01-04T10:00:00.000000Z"
+        },
+        "scheduled_change": null
+      }
+    },
+    {
+      "event_id": "evt_01jefh00a1b2c3d4e5f6g7h8j2",
+      "event_type": "customer.updated",
+      "occurred_at": "2026-12-04T10:00:01.000000Z",
+      "data": {
+        "id": "ctm_01jefgw0a1b2c3d4e5f6g7h8j9",
+        "status": "active",
+        "custom_data": null
+      }
+    }
+  ],
+  "meta": {
+    "request_id": "c0ffee00-0000-4000-8000-0000000000ac",
+    "pagination": {
+      "per_page": 50,
+      "next": "https://sandbox-api.paddle.com/events?after=evt_01jefh00a1b2c3d4e5f6g7h8j2",
+      "has_more": true,
+      "estimated_total": 3
+    }
+  }
+}

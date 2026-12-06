@@ -1,0 +1,15 @@
+# The self-host images need web/ and server/ (Dockerfile); everything else stays out of the build context.
+**/node_modules
+**/.DS_Store
+.git
+.claude/
+.env
+**/*.local
+apps/
+docs/
+web/dist
+web/test-results
+web/playwright-report
+web/coverage
+server/tmp
+selfhost/.env

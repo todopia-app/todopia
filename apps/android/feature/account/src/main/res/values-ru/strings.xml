@@ -1,0 +1,72 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="account_sign_in_title">Вход</string>
+    <string name="account_sign_in">Войти</string>
+    <string name="account_create_title">Создайте аккаунт</string>
+    <string name="account_reset_title">Сброс пароля</string>
+    <string name="account_email">Email</string>
+    <string name="account_password">Пароль</string>
+    <string name="account_password_new">Пароль (от 10 до 128 символов)</string>
+    <string name="account_password_new_reset">Новый пароль (от 10 до 128 символов)</string>
+    <string name="account_show_password">Показать пароль</string>
+    <string name="account_hide_password">Скрыть пароль</string>
+    <string name="account_show">Показать</string>
+    <string name="account_hide">Скрыть</string>
+    <string name="account_forgot">Забыли пароль?</string>
+    <string name="account_privacy">Конфиденциальность</string>
+    <string name="account_terms">Условия</string>
+    <string name="account_create_link">Создать аккаунт</string>
+    <string name="account_already">Уже есть аккаунт?</string>
+    <string name="account_sign_in_link">Войти</string>
+    <string name="account_send_code">Отправить код</string>
+    <string name="account_back_to_sign_in">Назад ко входу</string>
+    <string name="account_create_account">Создать аккаунт</string>
+    <string name="account_set_password">Задать пароль и войти</string>
+    <string name="account_code">Код</string>
+    <string name="account_code_intro">Мы отправили 6-значный код на %1$s. Он действует 15 минут.</string>
+    <string name="account_use_different_email">Другой email</string>
+    <string name="account_resend">Отправить код ещё раз</string>
+    <string name="account_resend_in">Отправить код ещё раз через %1$d с</string>
+    <string name="account_code_resent">Новый код отправлен.</string>
+    <string name="account_or">или</string>
+    <string name="account_continue_with">Продолжить с %1$s</string>
+    <string name="account_session_lost">Сеанс завершён. Войдите снова, чтобы изменения продолжили синхронизироваться.</string>
+    <string name="account_enter_password">Введите пароль.</string>
+    <string name="account_no_browser">Не найден браузер, чтобы открыть страницу входа.</string>
+    <string name="account_no_browser_page">Не найден браузер, чтобы открыть страницу.</string>
+    <string name="account_working">Подождите</string>
+
+    <string name="account_section_email">Email</string>
+    <string name="account_sign_out">Выйти</string>
+    <string name="account_sign_out_title">Выйти?</string>
+    <string name="account_sign_out_anyway">Всё равно выйти</string>
+    <string name="account_sign_out_everywhere">Выйти на всех устройствах</string>
+    <string name="account_sign_out_all_title">Выйти на всех устройствах?</string>
+    <string name="account_sign_out_all_body">Вы выйдете из аккаунта на каждом устройстве.</string>
+    <plurals name="account_unsynced">
+        <item quantity="one">%d изменение ещё не синхронизировано и будет потеряно. Оставайтесь в сети, пока оно не синхронизируется.</item>
+        <item quantity="few">%d изменения ещё не синхронизированы и будут потеряны. Оставайтесь в сети, пока они не синхронизируются.</item>
+        <item quantity="many">%d изменений ещё не синхронизировано и будет потеряно. Оставайтесь в сети, пока они не синхронизируются.</item>
+        <item quantity="other">%d изменения ещё не синхронизированы и будут потеряны. Оставайтесь в сети, пока они не синхронизируются.</item>
+    </plurals>
+    <plurals name="account_captures_lost">
+        <item quantity="one">%d запись, сохранённая на этом телефоне, ещё не добавлена и будет потеряна.</item>
+        <item quantity="few">%d записи, сохранённые на этом телефоне, ещё не добавлены и будут потеряны.</item>
+        <item quantity="many">%d записей, сохранённых на этом телефоне, ещё не добавлены и будут потеряны.</item>
+        <item quantity="other">%d записи, сохранённые на этом телефоне, ещё не добавлены и будут потеряны.</item>
+    </plurals>
+    <string name="account_captures_unknown">Записи, сохранённые на этом телефоне, возможно, ещё не добавлены и будут потеряны.</string>
+    <string name="account_delete">Удалить аккаунт</string>
+    <string name="account_delete_title">Удалить аккаунт?</string>
+    <string name="account_delete_body">Аккаунт и все его задачи будут удалены навсегда на всех устройствах. Мы отправим вам код для подтверждения.</string>
+    <string name="account_delete_continue">Продолжить</string>
+    <string name="account_delete_intro">Аккаунт и все его задачи будут удалены навсегда на всех устройствах. Мы отправили код на %1$s.</string>
+    <string name="account_delete_forever">Удалить навсегда</string>
+    <string name="account_cancel">Отмена</string>
+    <string name="settings_hide_night">Скрывать ночные часы</string>
+    <string name="settings_hide_night_hint">Часы сна сворачиваются в тонкую полосу.</string>
+    <string name="settings_night_from">С</string>
+    <string name="settings_night_to">До</string>
+    <string name="settings_night_rule">Ночь длится от 1 до 18 часов; время вне этого сдвигает другой край, сохраняя длину</string>
+    <string name="settings_night_moves">→ %1$s</string>
+</resources>

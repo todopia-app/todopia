@@ -1,0 +1,57 @@
+{
+ "none": {
+  "cards": 504,
+  "frames": 90,
+  "p50": 16.7,
+  "p95": 16.7,
+  "max": 16.8,
+  "over20": 0,
+  "RecalcStyleDurationMs": 3.9,
+  "LayoutDurationMs": 123.1,
+  "TaskDurationMs": 365.8
+ },
+ "cover-some": {
+  "cards": 504,
+  "frames": 90,
+  "p50": 16.7,
+  "p95": 16.7,
+  "max": 16.8,
+  "over20": 0,
+  "RecalcStyleDurationMs": 3.8,
+  "LayoutDurationMs": 118.4,
+  "TaskDurationMs": 376.6
+ },
+ "cover": {
+  "cards": 504,
+  "frames": 90,
+  "p50": 16.7,
+  "p95": 16.7,
+  "max": 16.8,
+  "over20": 0,
+  "RecalcStyleDurationMs": 4,
+  "LayoutDurationMs": 139.7,
+  "TaskDurationMs": 515.1
+ },
+ "cover-wfit": {
+  "cards": 504,
+  "frames": 90,
+  "p50": 16.7,
+  "p95": 16.7,
+  "max": 16.8,
+  "over20": 0,
+  "RecalcStyleDurationMs": 3.6,
+  "LayoutDurationMs": 120.5,
+  "TaskDurationMs": 426.8
+ },
+ "cover-blur": {
+  "cards": 504,
+  "frames": 90,
+  "p50": 16.7,
+  "p95": 16.8,
+  "max": 33.4,
+  "over20": 4,
+  "RecalcStyleDurationMs": 4.4,
+  "LayoutDurationMs": 244.9,
+  "TaskDurationMs": 812.8
+ }
+}

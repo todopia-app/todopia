@@ -1,0 +1,688 @@
+<!-- The owner's throwaway playground, kept verbatim as the reference for the completion sounds and curves.
+     Its UI labels are Russian because the owner chose the variants from it. Not part of the app. -->
+<title>Completion Playground</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com" />
+<link href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600&display=swap" rel="stylesheet" />
+<style>
+  /* Loam tokens, copied from web/src/lib/ui/tokens.css (throwaway playground, not app code). */
+  :root {
+    color-scheme: light;
+    --background: oklch(0.957 0.008 85);
+    --foreground: oklch(0.31 0.006 75);
+    --card: oklch(1 0 0);
+    --primary: oklch(0.235 0.004 75);
+    --primary-foreground: oklch(0.985 0.003 90);
+    --muted: oklch(0.94 0.009 86);
+    --muted-foreground: oklch(0.51 0.009 80);
+    --accent: oklch(0.915 0.013 86);
+    --border: oklch(0.895 0.01 85);
+    --input: oklch(0.99 0.003 88);
+    --brand: oklch(0.863 0.077 152);
+    --brand-foreground: oklch(0.27 0.03 152);
+    --pop-blue-ink: oklch(0.46 0.17 248);
+    --pop-green-ink: oklch(0.4 0.12 150);
+    --pop-red-ink: oklch(0.47 0.17 32);
+    --pop-purple-ink: oklch(0.45 0.16 288);
+    --pop-pink-ink: oklch(0.47 0.17 345);
+    --pop-amber-ink: oklch(0.46 0.115 75);
+    --shadow-sm: 0 0 0 0.0625rem oklch(0.3 0.01 75 / 0.04), 0 0.0625rem 0.1875rem 0 oklch(0.3 0.01 75 / 0.06);
+    --ease-out: cubic-bezier(0.165, 0.84, 0.44, 1);
+    --ease-in-out: cubic-bezier(0.645, 0.045, 0.355, 1);
+    --font-sans: "Geist", ui-sans-serif, system-ui, -apple-system, sans-serif;
+    --fill: var(--primary);
+    --fill-ink: var(--primary-foreground);
+  }
+  :root[data-theme="dark"] {
+    color-scheme: dark;
+    --background: oklch(0.2 0.009 70);
+    --foreground: oklch(0.94 0.009 85);
+    --card: oklch(0.245 0.009 70);
+    --primary: oklch(0.94 0.012 86);
+    --primary-foreground: oklch(0.22 0.006 70);
+    --muted: oklch(0.27 0.009 72);
+    --muted-foreground: oklch(0.72 0.009 82);
+    --accent: oklch(0.32 0.012 72);
+    --border: oklch(0.34 0.01 72);
+    --input: oklch(0.27 0.009 72);
+    --brand-foreground: oklch(0.24 0.03 152);
+    --pop-blue-ink: oklch(0.8 0.11 248);
+    --pop-green-ink: oklch(0.82 0.13 150);
+    --pop-red-ink: oklch(0.83 0.11 32);
+    --pop-purple-ink: oklch(0.81 0.11 288);
+    --pop-pink-ink: oklch(0.82 0.11 345);
+    --pop-amber-ink: oklch(0.85 0.12 88);
+    --shadow-sm: inset 0 0.0625rem 0 0 oklch(1 0 0 / 0.08), 0 0 0 0.0625rem oklch(0 0 0 / 0.16), 0 0.0625rem 0.1875rem 0 oklch(0 0 0 / 0.3);
+  }
+  @media (prefers-color-scheme: dark) {
+    :root:not([data-theme="light"]) {
+    color-scheme: dark;
+    --background: oklch(0.2 0.009 70);
+    --foreground: oklch(0.94 0.009 85);
+    --card: oklch(0.245 0.009 70);
+    --primary: oklch(0.94 0.012 86);
+    --primary-foreground: oklch(0.22 0.006 70);
+    --muted: oklch(0.27 0.009 72);
+    --muted-foreground: oklch(0.72 0.009 82);
+    --accent: oklch(0.32 0.012 72);
+    --border: oklch(0.34 0.01 72);
+    --input: oklch(0.27 0.009 72);
+    --brand-foreground: oklch(0.24 0.03 152);
+    --pop-blue-ink: oklch(0.8 0.11 248);
+    --pop-green-ink: oklch(0.82 0.13 150);
+    --pop-red-ink: oklch(0.83 0.11 32);
+    --pop-purple-ink: oklch(0.81 0.11 288);
+    --pop-pink-ink: oklch(0.82 0.11 345);
+    --pop-amber-ink: oklch(0.85 0.12 88);
+    --shadow-sm: inset 0 0.0625rem 0 0 oklch(1 0 0 / 0.08), 0 0 0 0.0625rem oklch(0 0 0 / 0.16), 0 0.0625rem 0.1875rem 0 oklch(0 0 0 / 0.3);
+    }
+  }
+  :root[data-fill="brand"] {
+    --fill: var(--brand);
+    --fill-ink: var(--brand-foreground);
+  }
+
+  * { box-sizing: border-box; }
+  body {
+    margin: 0;
+    background: var(--background);
+    color: var(--foreground);
+    font: 14px/1.4 var(--font-sans);
+    -webkit-font-smoothing: antialiased;
+  }
+
+  /* ---------- controls ---------- */
+  header {
+    position: sticky;
+    top: env(safe-area-inset-top, 0px);
+    z-index: 10;
+    background: color-mix(in oklch, var(--background) 88%, transparent);
+    backdrop-filter: blur(12px);
+    border-bottom: 1px solid var(--border);
+    padding-block: 14px;
+    padding-left: max(16px, env(safe-area-inset-left, 0px));
+    padding-right: max(16px, env(safe-area-inset-right, 0px));
+  }
+  body::before { content: ""; position: fixed; inset: 0 0 auto; height: env(safe-area-inset-top, 0px); z-index: 10; background: var(--background); }
+  .head-top { display: flex; align-items: baseline; gap: 12px; flex-wrap: wrap; margin-bottom: 10px; }
+  h1 { font-size: 18px; font-weight: 600; margin: 0; }
+  .hint { color: var(--muted-foreground); font-size: 13px; }
+  .controls { display: flex; flex-wrap: wrap; gap: 10px 20px; align-items: center; }
+  .ctl { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; min-width: 0; max-width: 100%; font-size: 13px; color: var(--muted-foreground); }
+  .seg { display: inline-flex; flex-wrap: wrap; max-width: 100%; background: var(--muted); border-radius: 16px; padding: 3px; gap: 2px; }
+  main { overflow-x: clip; }
+  .seg button, .btn {
+    font: inherit;
+    font-size: 13px;
+    color: var(--foreground);
+    background: transparent;
+    border: 0;
+    border-radius: 999px;
+    padding: 4px 11px;
+    cursor: pointer;
+  }
+  .seg button[aria-pressed="true"] { background: var(--card); box-shadow: var(--shadow-sm); }
+  .btn { background: var(--muted); }
+  .btn:hover { background: var(--accent); }
+  input[type="range"] { width: 90px; accent-color: var(--foreground); }
+  label.chk { display: inline-flex; align-items: center; gap: 6px; cursor: pointer; }
+  .note {
+    margin-top: 10px;
+    font-size: 12px;
+    color: var(--muted-foreground);
+  }
+  .note[hidden] { display: none; }
+
+  /* ---------- panels ---------- */
+  main {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(min(330px, 100%), 1fr));
+    gap: 20px;
+    padding-block: 24px;
+    padding-left: max(16px, env(safe-area-inset-left, 0px));
+    padding-right: max(16px, env(safe-area-inset-right, 0px));
+  }
+  .panel {
+    background: var(--card);
+    border-radius: 1.5rem;
+    box-shadow: var(--shadow-sm);
+    padding: 18px 16px 16px;
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+  }
+  .p-head { display: flex; align-items: flex-start; gap: 10px; padding: 0 6px; }
+  .p-num {
+    flex: none;
+    width: 24px; height: 24px;
+    border-radius: 999px;
+    background: var(--muted);
+    display: grid; place-items: center;
+    font-size: 12px; font-weight: 600;
+  }
+  .p-title { font-weight: 600; font-size: 15px; }
+  .p-ms { color: var(--muted-foreground); font-weight: 400; font-size: 12px; margin-left: 6px; }
+  .p-desc { color: var(--muted-foreground); font-size: 13px; margin-top: 2px; }
+  .p-actions { margin-left: auto; display: flex; gap: 6px; }
+
+  .list-head { display: flex; align-items: center; gap: 10px; padding: 4px 10px; font-weight: 500; }
+  .dot { width: 9px; height: 9px; border-radius: 999px; background: var(--pop-pink-ink); }
+  .rows { display: flex; flex-direction: column; }
+  .row {
+    position: relative;
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    height: 38px;
+    padding: 0 10px;
+    border-radius: 10px;
+  }
+  .row:hover { background: color-mix(in oklch, var(--accent) 50%, transparent); }
+  .title { position: relative; white-space: nowrap; transition: color var(--fade-ms, 0ms) var(--ease-out); }
+  .title::after {
+    content: "";
+    position: absolute;
+    left: -1px; right: -1px; top: 54%;
+    height: 1.5px;
+    border-radius: 1px;
+    background: currentColor;
+    transform: scaleX(0);
+    transform-origin: left center;
+    transition: transform var(--strike-ms, 0ms) var(--ease-out) var(--strike-delay, 0ms);
+  }
+  .done .title { color: var(--muted-foreground); }
+  .done .title::after { transform: scaleX(1); }
+  .completed-toggle {
+    display: flex; align-items: center; gap: 8px;
+    padding: 6px 10px; margin-top: 4px;
+    color: var(--muted-foreground);
+    font-size: 13px;
+    background: none; border: 0; font-family: inherit; cursor: pointer; text-align: left;
+  }
+  .completed-toggle svg { transition: transform 150ms var(--ease-out); }
+  .completed-toggle[aria-expanded="true"] svg { transform: rotate(90deg); }
+  .fx { position: absolute; inset: 0; border-radius: inherit; overflow: hidden; pointer-events: none; }
+
+  /* calendar mock */
+  .cal {
+    position: relative;
+    height: 128px;
+    margin-top: 4px;
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    background: repeating-linear-gradient(to bottom, transparent 0 31px, var(--border) 31px 32px);
+  }
+  .cal-label { position: absolute; left: 10px; top: 6px; font-size: 11px; color: var(--muted-foreground); }
+  .card {
+    --ink: var(--pop-pink-ink);
+    position: absolute;
+    left: 56px; right: 14px; top: 26px; height: 74px;
+    display: flex; align-items: flex-start; gap: 8px;
+    padding: 8px 10px;
+    border-radius: 8px;
+    border-left: 3px solid var(--ink);
+    background: color-mix(in oklch, var(--ink) 18%, var(--card));
+    transition: background-color var(--fade-ms, 0ms) var(--ease-out);
+  }
+  .card .meta { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+  .card .title { font-weight: 500; }
+  .card .time { font-size: 12px; color: color-mix(in oklch, var(--foreground) 70%, transparent); }
+  .card.done { background: color-mix(in oklch, var(--ink) 9%, var(--card)); }
+  .card .box { margin-top: 1px; }
+
+  /* ---------- checkbox: the app's Checkbox.svelte ---------- */
+  .box { position: relative; display: inline-flex; flex: none; z-index: 1; }
+  .check {
+    appearance: none;
+    flex: none;
+    width: 1.125rem; height: 1.125rem;
+    margin: 0;
+    border: 1.5px solid var(--tone, var(--muted-foreground));
+    border-radius: 0.375rem;
+    background: var(--input);
+    cursor: pointer;
+    transition: background-color 150ms var(--ease-out), border-color 150ms var(--ease-out);
+  }
+  .check:checked { border-color: var(--fill); background-color: var(--fill); }
+  .check:not(:checked):hover { border-color: var(--tone, var(--foreground)); }
+  .check:focus-visible { outline: 2px solid var(--brand); outline-offset: 2px; }
+  .mark {
+    position: absolute; inset: 0;
+    width: 100%; height: 100%;
+    padding: 0.1875rem;
+    pointer-events: none;
+    color: var(--fill-ink);
+    visibility: hidden;
+  }
+  .mark polyline { stroke-dasharray: 1 1.01; stroke-dashoffset: 0; }
+  .check:checked + .mark { visibility: visible; }
+
+  .box.completing {
+    animation-name: var(--box-anim);
+    animation-duration: var(--box-ms);
+    animation-timing-function: var(--box-ease, var(--ease-out));
+  }
+  .box.completing .mark polyline {
+    animation: draw var(--draw-ms) var(--ease-out) var(--draw-delay) backwards;
+  }
+  @keyframes pulse { 50% { transform: scale(1.12); } }
+  @keyframes pop {
+    0% { transform: scale(0.86); }
+    45% { transform: scale(1.16); }
+    100% { transform: scale(1); }
+  }
+  @keyframes spring {
+    0% { transform: scale(1); }
+    18% { transform: scale(0.8); }
+    50% { transform: scale(1.2); }
+    72% { transform: scale(0.95); }
+    88% { transform: scale(1.03); }
+    100% { transform: scale(1); }
+  }
+  @keyframes draw { from { stroke-dashoffset: 1; } }
+
+  .particle { position: absolute; left: 50%; top: 50%; pointer-events: none; }
+</style>
+<header>
+  <div class="head-top">
+    <h1>Completion Playground</h1>
+    <span class="hint">Кликайте по квадратикам. «Повтор» сбрасывает панель и проигрывает вариант заново. Снять галочку можно в «Completed».</span>
+  </div>
+  <div class="controls">
+    <div class="ctl">Тема
+      <div class="seg" data-key="theme">
+        <button data-v="system">Системная</button><button data-v="light">Светлая</button><button data-v="dark">Тёмная</button>
+      </div>
+    </div>
+    <div class="ctl">Заливка
+      <div class="seg" data-key="fill">
+        <button data-v="primary">Как сейчас</button><button data-v="brand">Мятная</button>
+      </div>
+    </div>
+    <div class="ctl">Звук
+      <div class="seg" data-key="sound">
+        <button data-v="off">Выкл</button><button data-v="tick">Тик</button><button data-v="pop">Поп</button><button data-v="bubble">Пузырь</button><button data-v="chime">Дзынь</button><button data-v="marimba">Маримба</button><button data-v="glass">Стекло</button>
+      </div>
+    </div>
+    <div class="ctl">Громкость <input type="range" id="vol" min="0" max="1" step="0.05" /></div>
+    <label class="ctl chk"><input type="checkbox" id="rising" /> Нота выше, если закрываете подряд</label>
+    <div class="ctl">Скорость
+      <div class="seg" data-key="speed">
+        <button data-v="1">1×</button><button data-v="4">0.25×</button>
+      </div>
+    </div>
+    <button class="btn" id="reset-all">Сбросить всё</button>
+  </div>
+  <p class="note" id="rm-note" hidden>В системе включено «Уменьшение движения»: в приложении анимации не будет, только конечное состояние. Песочница показывает их всё равно.</p>
+</header>
+
+<main id="panels"></main>
+
+<script>
+(() => {
+  // ---------- settings (remembered per browser; the page works without storage) ----------
+  const DEFAULTS = { theme: "system", fill: "primary", sound: "chime", vol: 0.6, rising: true, speed: "1" };
+  let S = { ...DEFAULTS };
+  try { Object.assign(S, JSON.parse(localStorage.getItem("completion-playground") || "{}")); } catch {}
+  const save = () => { try { localStorage.setItem("completion-playground", JSON.stringify(S)); } catch {} };
+  const slow = () => Number(S.speed); // duration multiplier
+
+  const root = document.documentElement;
+  function applySettings() {
+    if (S.theme === "system") delete root.dataset.theme; else root.dataset.theme = S.theme;
+    root.dataset.fill = S.fill;
+    document.querySelectorAll(".seg").forEach((seg) => {
+      seg.querySelectorAll("button").forEach((b) => b.setAttribute("aria-pressed", String(b.dataset.v === String(S[seg.dataset.key]))));
+    });
+    document.getElementById("vol").value = S.vol;
+    document.getElementById("rising").checked = S.rising;
+  }
+  document.querySelectorAll(".seg").forEach((seg) => {
+    seg.addEventListener("click", (e) => {
+      const b = e.target.closest("button");
+      if (!b) return;
+      S[seg.dataset.key] = b.dataset.v;
+      applySettings();
+      save();
+      if (seg.dataset.key === "sound" && S.sound !== "off") playSound(1);
+    });
+  });
+  document.getElementById("vol").addEventListener("input", (e) => { S.vol = Number(e.target.value); save(); });
+  document.getElementById("vol").addEventListener("change", () => playSound(1));
+  document.getElementById("rising").addEventListener("change", (e) => { S.rising = e.target.checked; save(); });
+  if (matchMedia("(prefers-reduced-motion: reduce)").matches) document.getElementById("rm-note").hidden = false;
+
+  // ---------- sound: synthesized with Web Audio, no files ----------
+  let ctx, master;
+  function audio() {
+    if (!ctx) {
+      ctx = new AudioContext();
+      master = ctx.createGain();
+      master.connect(ctx.destination);
+    }
+    if (ctx.state === "suspended") ctx.resume();
+    master.gain.value = S.vol * 0.4;
+    return ctx;
+  }
+  function tone(freq, t0, dur, { type = "sine", gain = 0.5, attack = 0.004, glideTo } = {}) {
+    const o = ctx.createOscillator();
+    const g = ctx.createGain();
+    o.type = type;
+    o.frequency.setValueAtTime(freq, t0);
+    if (glideTo) o.frequency.exponentialRampToValueAtTime(glideTo, t0 + dur * 0.8);
+    g.gain.setValueAtTime(0, t0);
+    g.gain.linearRampToValueAtTime(gain, t0 + attack);
+    g.gain.exponentialRampToValueAtTime(0.0001, t0 + dur);
+    o.connect(g).connect(master);
+    o.start(t0);
+    o.stop(t0 + dur + 0.02);
+  }
+  function noise(t0, dur, { freq = 3000, q = 1, gain = 0.3 } = {}) {
+    const len = Math.ceil(ctx.sampleRate * dur);
+    const buf = ctx.createBuffer(1, len, ctx.sampleRate);
+    const d = buf.getChannelData(0);
+    for (let i = 0; i < len; i++) d[i] = (Math.random() * 2 - 1) * (1 - i / len) ** 3;
+    const src = ctx.createBufferSource();
+    src.buffer = buf;
+    const f = ctx.createBiquadFilter();
+    f.type = "bandpass";
+    f.frequency.value = freq;
+    f.Q.value = q;
+    const g = ctx.createGain();
+    g.gain.value = gain;
+    src.connect(f).connect(g).connect(master);
+    src.start(t0);
+  }
+  const SOUNDS = {
+    tick: (r, t) => { noise(t, 0.035, { freq: 4200 * r, q: 2.5, gain: 0.9 }); tone(2600 * r, t, 0.045, { gain: 0.12 }); },
+    pop: (r, t) => tone(900 * r, t, 0.12, { glideTo: 280 * r, gain: 0.7 }),
+    bubble: (r, t) => { tone(480 * r, t, 0.08, { glideTo: 950 * r, gain: 0.5 }); tone(720 * r, t + 0.065, 0.1, { glideTo: 1400 * r, gain: 0.4 }); },
+    chime: (r, t) => {
+      tone(1318.5 * r, t, 0.5, { gain: 0.32 });
+      tone(2637 * r, t, 0.15, { gain: 0.05 });
+      tone(1975.5 * r, t + 0.075, 0.7, { gain: 0.28 });
+      tone(3951 * r, t + 0.075, 0.18, { gain: 0.04 });
+    },
+    marimba: (r, t) => {
+      [1046.5, 1568].forEach((f, i) => {
+        const s = t + i * 0.07;
+        tone(f * r, s, 0.3, { gain: 0.42 });
+        tone(f * r * 4, s, 0.05, { gain: 0.07 });
+      });
+    },
+    glass: (r, t) => {
+      tone(2093 * r, t, 1.1, { gain: 0.2 });
+      tone(3136 * r, t + 0.015, 0.8, { gain: 0.08 });
+      tone(5274 * r, t, 0.25, { gain: 0.025 });
+    },
+  };
+  // Pentatonic steps: completing tasks in a row climbs, a pause of 3.5 s resets.
+  const STEPS = [1, 9 / 8, 5 / 4, 3 / 2, 5 / 3, 2];
+  let streak = -1, lastAt = 0;
+  function playSound(ratio) {
+    if (S.sound === "off") return;
+    audio();
+    SOUNDS[S.sound](ratio, ctx.currentTime + 0.005);
+  }
+  function completionSound() {
+    const now = performance.now();
+    streak = now - lastAt < 3500 ? Math.min(streak + 1, STEPS.length - 1) : 0;
+    lastAt = now;
+    playSound(S.rising ? STEPS[streak] : 1);
+  }
+
+  // ---------- effects ----------
+  const PALETTE = ["var(--brand)", "var(--pop-blue-ink)", "var(--pop-pink-ink)", "var(--pop-amber-ink)", "var(--pop-purple-ink)", "var(--pop-green-ink)"];
+  const rand = (a, b) => a + Math.random() * (b - a);
+
+  function particle(box, css) {
+    const p = document.createElement("span");
+    p.className = "particle";
+    Object.assign(p.style, css);
+    box.appendChild(p);
+    return p;
+  }
+  function overlay(target) {
+    let fx = target.querySelector(":scope > .fx");
+    if (!fx) { fx = document.createElement("span"); fx.className = "fx"; target.appendChild(fx); }
+    const el = document.createElement("span");
+    el.style.position = "absolute";
+    fx.appendChild(el);
+    return el;
+  }
+  const done = (a, el) => { a.onfinish = () => el.remove(); };
+
+  const FX = {
+    ripple(target, box) {
+      [[2.5, 0, "var(--fill)", 0.55], [3.3, 90, "var(--brand)", 0.45]].forEach(([scale, delay, color, op]) => {
+        const r = particle(box, { width: "18px", height: "18px", margin: "-9px 0 0 -9px", borderRadius: "999px", border: `2px solid ${color}` });
+        done(r.animate(
+          [{ transform: "scale(1)", opacity: op, borderWidth: "2px" }, { transform: `scale(${scale})`, opacity: 0, borderWidth: "0.5px" }],
+          { duration: 560 * slow(), delay: delay * slow(), easing: "cubic-bezier(.2,.7,.3,1)", fill: "backwards" }
+        ), r);
+      });
+    },
+    sparks(target, box, tone, { n = 8, from = 10, to = 21, len = 6 } = {}) {
+      for (let i = 0; i < n; i++) {
+        const a = (360 / n) * i + 22.5;
+        const color = i % 2 ? "var(--brand)" : tone || "var(--fill)";
+        const s = particle(box, { width: "2px", height: `${len}px`, margin: `-${len / 2}px 0 0 -1px`, borderRadius: "2px", background: color });
+        done(s.animate(
+          [
+            { transform: `rotate(${a}deg) translateY(-${from}px) scaleY(1)`, opacity: 1 },
+            { transform: `rotate(${a}deg) translateY(-${to}px) scaleY(0.2)`, opacity: 0 },
+          ],
+          { duration: 460 * slow(), delay: 70 * slow(), easing: "cubic-bezier(.15,.75,.35,1)", fill: "backwards" }
+        ), s);
+      }
+    },
+    confetti(target, box) {
+      for (let i = 0; i < 14; i++) {
+        const shape = i % 3;
+        const w = shape === 2 ? 3 : 5, h = shape === 2 ? 7 : 5;
+        const c = particle(box, {
+          width: `${w}px`, height: `${h}px`, margin: `-${h / 2}px 0 0 -${w / 2}px`,
+          borderRadius: shape === 1 ? "999px" : "1px",
+          background: PALETTE[i % PALETTE.length],
+        });
+        const ang = rand(-165, -15) * (Math.PI / 180);
+        const dist = rand(22, 48);
+        const ax = Math.cos(ang) * dist, ay = Math.sin(ang) * dist;
+        const rot = rand(200, 560) * (Math.random() < 0.5 ? -1 : 1);
+        done(c.animate(
+          [
+            { transform: "translate(0,0) rotate(0) scale(.4)", opacity: 1, easing: "cubic-bezier(.2,.8,.4,1)" },
+            { transform: `translate(${ax}px,${ay}px) rotate(${rot * 0.5}deg) scale(1)`, opacity: 1, offset: 0.42, easing: "cubic-bezier(.5,0,.9,.6)" },
+            { transform: `translate(${ax * 1.25}px,${ay + rand(28, 46)}px) rotate(${rot}deg) scale(.9)`, opacity: 0 },
+          ],
+          { duration: rand(760, 900) * slow(), delay: 40 * slow(), fill: "backwards" }
+        ), c);
+      }
+    },
+    sweep(target, box, tone, { strength = 30 } = {}) {
+      const el = overlay(target);
+      Object.assign(el.style, {
+        inset: "0", transformOrigin: "left center",
+        background: `linear-gradient(90deg, color-mix(in oklch, var(--brand) ${strength}%, transparent), color-mix(in oklch, var(--brand) ${strength * 0.6}%, transparent))`,
+      });
+      done(el.animate(
+        [
+          { transform: "scaleX(0)", opacity: 1 },
+          { transform: "scaleX(1)", opacity: 1, offset: 0.45 },
+          { transform: "scaleX(1)", opacity: 0 },
+        ],
+        { duration: 720 * slow(), easing: "cubic-bezier(.3,.6,.3,1)" }
+      ), el);
+    },
+    sheen(target) {
+      const el = overlay(target);
+      Object.assign(el.style, {
+        top: "0", bottom: "0", left: "0", width: "45%",
+        background: "linear-gradient(105deg, transparent 0%, color-mix(in oklch, var(--brand) 38%, transparent) 50%, transparent 100%)",
+      });
+      done(el.animate(
+        [{ transform: "translateX(-110%)" }, { transform: "translateX(240%)" }],
+        { duration: 680 * slow(), delay: 60 * slow(), easing: "cubic-bezier(.4,0,.2,1)", fill: "backwards" }
+      ), el);
+    },
+  };
+
+  // ---------- variants ----------
+  const VARIANTS = [
+    { name: "Сейчас", desc: "Как в приложении сегодня: пульс и прорисовка галочки. Точка отсчёта.",
+      box: ["pulse", 300], draw: [300, 0], strike: [0, 0], fade: 300, linger: 300 },
+    { name: "Пружина", desc: "Квадратик проседает под пальцем и отскакивает, зачёркивание прочерчивается слева направо.",
+      box: ["spring", 480, "ease-in-out"], draw: [260, 110], strike: [280, 150], fade: 420, linger: 520 },
+    { name: "Волна", desc: "Тихое кольцо расходится от квадратика, как круг на воде.",
+      box: ["pop", 360], draw: [260, 60], strike: [260, 120], fade: 400, linger: 560, fx: ["ripple"] },
+    { name: "Искры", desc: "Восемь коротких лучиков вспыхивают вокруг квадратика (цвет приоритета и мятный).",
+      box: ["spring", 460, "ease-in-out"], draw: [240, 100], strike: [260, 140], fade: 400, linger: 540, fx: ["sparks"] },
+    { name: "Мазок", desc: "Мятный мазок проходит по строке, как маркером, и тает; зачёркивание идёт следом.",
+      box: ["pop", 360], draw: [260, 60], strike: [340, 80], fade: 500, linger: 720, fx: ["sweep"] },
+    { name: "Блик", desc: "По строке пробегает мягкий блик, как по стеклу.",
+      box: ["pop", 360], draw: [260, 60], strike: [260, 160], fade: 420, linger: 700, fx: ["sheen"] },
+    { name: "Мини-конфетти", desc: "Горсть маленьких конфетти подлетает от квадратика и опадает. Самый яркий.",
+      box: ["spring", 480, "ease-in-out"], draw: [260, 110], strike: [280, 180], fade: 420, linger: 860, fx: ["confetti"] },
+    { name: "Комбо", desc: "Пружина, искры и лёгкий мазок вместе: всё сразу, но тише.",
+      box: ["spring", 480, "ease-in-out"], draw: [260, 110], strike: [320, 120], fade: 460, linger: 720,
+      fx: [["sparks", { n: 6, from: 10, to: 18, len: 5 }], ["sweep", { strength: 18 }]] },
+  ];
+
+  const TASKS = [
+    { title: "Позвонить маме" },
+    { title: "Купить продукты", tone: "var(--pop-amber-ink)" },
+    { title: "Отправить отчёт", tone: "var(--pop-red-ink)" },
+    { title: "Пробежка 5 км", tone: "var(--pop-blue-ink)" },
+  ];
+
+  const MARK = `<svg class="mark" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="20 6 9 17 4 12" pathLength="1"/></svg>`;
+  const CHEV = `<svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="9 18 15 12 9 6"/></svg>`;
+  const esc = (s) => s.replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
+  const boxHTML = (checked, label, tone) =>
+    `<label class="box"${tone ? ` style="--tone:${tone}"` : ""}><input type="checkbox" class="check" aria-label="${esc(label)}"${checked ? " checked" : ""}/>${MARK}</label>`;
+
+  const panels = [];
+  const main = document.getElementById("panels");
+
+  VARIANTS.forEach((v, i) => {
+    const el = document.createElement("section");
+    el.className = "panel";
+    el.innerHTML = `
+      <div class="p-head">
+        <span class="p-num">${i + 1}</span>
+        <div>
+          <div class="p-title">${v.name}<span class="p-ms">≈ ${v.linger} мс</span></div>
+          <div class="p-desc">${v.desc}</div>
+        </div>
+        <div class="p-actions"><button class="btn replay">Повтор</button></div>
+      </div>
+      <div>
+        <div class="list-head"><span class="dot"></span>Inbox</div>
+        <div class="rows"></div>
+      </div>
+      <div class="cal"><span class="cal-label">10:00</span><div class="card"></div></div>`;
+    main.appendChild(el);
+    const p = { v, el, rows: el.querySelector(".rows"), card: el.querySelector(".card"), tasks: [], cardDone: false, showDone: false };
+    panels.push(p);
+    reset(p);
+
+    el.querySelector(".replay").addEventListener("click", () => {
+      audio(); // unlock audio inside the click
+      reset(p);
+      setTimeout(() => p.rows.querySelector(".row .check")?.click(), 220);
+    });
+    el.addEventListener("change", (e) => {
+      const input = e.target.closest(".check");
+      if (!input) return;
+      const row = input.closest(".row, .card");
+      if (row.classList.contains("card")) return toggleCard(p, input.checked);
+      const task = p.tasks[Number(row.dataset.i)];
+      input.checked ? complete(p, task, row) : reopen(p, task);
+    });
+    el.addEventListener("click", (e) => {
+      if (!e.target.closest(".completed-toggle")) return;
+      p.showDone = !p.showDone;
+      renderList(p);
+    });
+  });
+
+  function reset(p) {
+    p.tasks = TASKS.map((t) => ({ ...t, done: false, lingering: false }));
+    p.cardDone = false;
+    p.showDone = false;
+    renderList(p);
+    renderCard(p);
+  }
+
+  function renderList(p) {
+    const open = p.tasks.map((t, i) => [t, i]).filter(([t]) => !t.done || t.lingering);
+    const closed = p.tasks.map((t, i) => [t, i]).filter(([t]) => t.done && !t.lingering);
+    const row = ([t, i]) => `<div class="row${t.done ? " done" : ""}" data-i="${i}">${boxHTML(t.done, t.title, t.tone)}<span class="title">${esc(t.title)}</span></div>`;
+    p.rows.innerHTML =
+      open.map(row).join("") +
+      (closed.length
+        ? `<button class="completed-toggle" aria-expanded="${p.showDone}">${CHEV} Completed (${closed.length})</button>` + (p.showDone ? closed.map(row).join("") : "")
+        : "");
+  }
+
+  function renderCard(p) {
+    p.card.classList.toggle("done", p.cardDone);
+    p.card.innerHTML = `${boxHTML(p.cardDone, "Созвон с командой")}<div class="meta"><span class="title">Созвон с командой</span><span class="time">10:00 – 11:30 AM</span></div>`;
+  }
+
+  // Timings of one variant, scaled by the speed control, as CSS variables on the row / card.
+  function play(v, target) {
+    const k = slow();
+    const box = target.querySelector(".box");
+    target.style.setProperty("--fade-ms", `${v.fade * k}ms`);
+    target.style.setProperty("--strike-ms", `${v.strike[0] * k}ms`);
+    target.style.setProperty("--strike-delay", `${v.strike[1] * k}ms`);
+    box.style.setProperty("--box-anim", v.box[0]);
+    box.style.setProperty("--box-ms", `${v.box[1] * k}ms`);
+    if (v.box[2]) box.style.setProperty("--box-ease", v.box[2]);
+    box.style.setProperty("--draw-ms", `${v.draw[0] * k}ms`);
+    box.style.setProperty("--draw-delay", `${v.draw[1] * k}ms`);
+    box.classList.remove("completing");
+    void box.offsetWidth;
+    box.classList.add("completing");
+    box.addEventListener("animationend", (e) => { if (e.target === box) box.classList.remove("completing"); }, { once: true });
+    target.classList.add("done");
+    const tone = box.style.getPropertyValue("--tone") || undefined;
+    (v.fx || []).forEach((f) => {
+      const [name, opts] = Array.isArray(f) ? f : [f];
+      FX[name](target, box, tone, opts);
+    });
+    completionSound();
+  }
+
+  function complete(p, task, row) {
+    task.done = true;
+    task.lingering = true;
+    play(p.v, row);
+    // Like the app: the row keeps its place for the animation, then moves to "Completed".
+    setTimeout(() => {
+      task.lingering = false;
+      const h = row.offsetHeight;
+      const a = row.animate(
+        [{ height: `${h}px`, opacity: 1 }, { height: "0px", opacity: 0 }],
+        { duration: 200 * slow(), easing: "cubic-bezier(.645,.045,.355,1)" }
+      );
+      a.onfinish = () => { if (!p.tasks.some((t) => t.lingering)) renderList(p); else { row.remove(); } };
+    }, p.v.linger * slow());
+  }
+
+  function reopen(p, task) {
+    task.done = false;
+    renderList(p);
+  }
+
+  function toggleCard(p, checked) {
+    p.cardDone = checked;
+    if (checked) play(p.v, p.card);
+    else renderCard(p);
+  }
+
+  document.getElementById("reset-all").addEventListener("click", () => panels.forEach(reset));
+  applySettings();
+})();
+</script>

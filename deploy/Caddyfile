@@ -1,0 +1,80 @@
+{$TP_SITE:todopia.app} {
+	encode zstd gzip
+
+	# `{$TP_BLOB_ORIGIN}` is the R2 endpoint's origin (attachments, M5d spec §13): the browser PUTs the
+	# uploads there (`connect-src`) and plays voice notes from it (`media-src`); empty where there is none.
+	# `script-src` adds the sha256 of the app's one inline script, the theme boot of web/app/index.html (themes spec):
+	# web/src/app/theme-boot.test.ts fails when the script and this hash drift apart.
+	# Paddle (billing spec §5.5): Paddle.js from cdn.paddle.com (`script-src`; its stylesheets and images, `style-src`,
+	# `img-src`), the checkout overlay's frame from buy.paddle.com and its error page from cdn.paddle.com (`frame-src`),
+	# Paddle.js's previews from api.paddle.com (`connect-src`): the hosts the Paddle.js v2 script itself names (Paddle
+	# publishes no CSP list; deploy/AGENTS.md). `{$TP_PADDLE_SANDBOX_ORIGINS}` adds the sandbox's hosts on a dev stand
+	# only (`https://sandbox-buy.paddle.com https://sandbox-cdn.paddle.com https://sandbox-api.paddle.com`); empty in
+	# production, where it adds nothing.
+	header {
+		Strict-Transport-Security "max-age=31536000; includeSubDomains"
+		X-Content-Type-Options nosniff
+		Referrer-Policy strict-origin-when-cross-origin
+	}
+
+	# One CSP per response: every path's forbids framing, except the live demo's (ADR 0042), which the landing's hero
+	# frames from this same origin.
+	@demo path /app/demo /app/demo/
+	header @demo Content-Security-Policy "default-src 'self'; script-src 'self' 'sha256-ZwoxMo3P3xdLhgUbwUfWGjbeQ3TjYypzMHBAr6rc56U=' https://cdn.paddle.com {$TP_PADDLE_SANDBOX_ORIGINS}; style-src 'self' https://cdn.paddle.com {$TP_PADDLE_SANDBOX_ORIGINS}; img-src 'self' https://images.unsplash.com blob: data: {$TP_BLOB_ORIGIN} https://cdn.paddle.com {$TP_PADDLE_SANDBOX_ORIGINS}; media-src 'self' blob: {$TP_BLOB_ORIGIN}; connect-src 'self' wss://todopia.app {$TP_BLOB_ORIGIN} https://api.paddle.com {$TP_PADDLE_SANDBOX_ORIGINS}; frame-src 'self' https://buy.paddle.com https://cdn.paddle.com {$TP_PADDLE_SANDBOX_ORIGINS}; frame-ancestors 'self'; base-uri 'self'; object-src 'none'; form-action 'self'"
+	@notdemo not path /app/demo /app/demo/
+	header @notdemo Content-Security-Policy "default-src 'self'; script-src 'self' 'sha256-ZwoxMo3P3xdLhgUbwUfWGjbeQ3TjYypzMHBAr6rc56U=' https://cdn.paddle.com {$TP_PADDLE_SANDBOX_ORIGINS}; style-src 'self' https://cdn.paddle.com {$TP_PADDLE_SANDBOX_ORIGINS}; img-src 'self' https://images.unsplash.com blob: data: {$TP_BLOB_ORIGIN} https://cdn.paddle.com {$TP_PADDLE_SANDBOX_ORIGINS}; media-src 'self' blob: {$TP_BLOB_ORIGIN}; connect-src 'self' wss://todopia.app {$TP_BLOB_ORIGIN} https://api.paddle.com {$TP_PADDLE_SANDBOX_ORIGINS}; frame-src 'self' https://buy.paddle.com https://cdn.paddle.com {$TP_PADDLE_SANDBOX_ORIGINS}; frame-ancestors 'none'; base-uri 'self'; object-src 'none'; form-action 'self'"
+
+	root * /srv/todopia/current/web
+
+	# immutable only for files that exist (a 404 must not be cached for a year)
+	@assets {
+		path /assets/*
+		file
+	}
+	header @assets Cache-Control "public, max-age=31536000, immutable"
+
+	@revalidate {
+		path / /app /app/* /privacy /privacy/ /terms /terms/ /refund /refund/ /alternatives /alternatives/ /vs/* *.html
+	}
+	header @revalidate Cache-Control "no-cache"
+
+	# /.well-known/assetlinks.json verifies the Android App Link of the native OAuth return (ADR 0044) and
+	# /.well-known/apple-app-site-association the iOS universal link and web credentials of the same return
+	# (ADR 0047); the server builds them from TP_ANDROID_APP_LINKS and TP_IOS_APP_IDS (404 when unset).
+	@backend path /api/* /sync/* /healthz /.well-known/assetlinks.json /.well-known/apple-app-site-association
+	handle @backend {
+		reverse_proxy 127.0.0.1:8080
+	}
+
+	handle /app/* {
+		try_files {path} /app/index.html
+		file_server
+	}
+
+	# /privacy, /terms, /refund, /alternatives and /vs/<slug> are static pages (web/privacy/index.html, web/vs/ticktick/
+	# index.html, …): answered at once, no redirect to the slash.
+	handle {
+		try_files {path} {path}/index.html
+		file_server
+	}
+}
+
+{$TP_WWW_SITE:www.todopia.app} {
+	redir https://todopia.app{uri} permanent
+}
+
+# Umami's dashboard (funnel analytics spec 5.7): public behind its own login, but nothing collects through it. Events
+# reach Umami only from the todopia server over loopback (the browser's /api/e on the main site); its tracker scripts,
+# send and batch endpoints, session recorder, pixels and links answer 404 here.
+{$TP_UMAMI_SITE:umami.todopia.app} {
+	encode zstd gzip
+	header {
+		Strict-Transport-Security "max-age=31536000; includeSubDomains"
+		X-Content-Type-Options nosniff
+		Referrer-Policy strict-origin-when-cross-origin
+		X-Frame-Options DENY
+	}
+	@collect path /api/send /api/batch /api/record /script.js /recorder.js /p/* /q/*
+	respond @collect 404
+	reverse_proxy 127.0.0.1:3000
+}

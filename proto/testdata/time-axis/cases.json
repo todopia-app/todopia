@@ -1,0 +1,944 @@
+[
+  {
+    "name": "off: the identity axis",
+    "hidden": false,
+    "start": 60,
+    "end": 420,
+    "open": false,
+    "checks": [
+      {
+        "m": 0,
+        "place": {
+          "vis": 0,
+          "strips": 0
+        }
+      },
+      {
+        "m": 500,
+        "place": {
+          "vis": 500,
+          "strips": 0
+        }
+      },
+      {
+        "y": 500,
+        "px": 1,
+        "minuteAt": {
+          "minute": 500
+        }
+      },
+      {
+        "start": 100,
+        "end": 200,
+        "hiddenWhole": null
+      },
+      {
+        "m": 100,
+        "nextVisible": 100
+      }
+    ]
+  },
+  {
+    "name": "an invalid range is the identity axis",
+    "hidden": true,
+    "start": 60,
+    "end": 105,
+    "open": false,
+    "checks": [
+      {
+        "m": 80,
+        "place": {
+          "vis": 80,
+          "strips": 0
+        }
+      },
+      {
+        "start": 70,
+        "end": 80,
+        "hiddenWhole": null
+      },
+      {
+        "m": 80,
+        "nextVisible": 80
+      }
+    ]
+  },
+  {
+    "name": "01:00-07:00 open is linear",
+    "hidden": true,
+    "start": 60,
+    "end": 420,
+    "open": true,
+    "checks": [
+      {
+        "m": 240,
+        "place": {
+          "vis": 240,
+          "strips": 0
+        }
+      },
+      {
+        "y": 240,
+        "px": 1,
+        "minuteAt": {
+          "minute": 240
+        }
+      },
+      {
+        "start": 100,
+        "end": 200,
+        "hiddenWhole": null
+      },
+      {
+        "m": 100,
+        "nextVisible": 100
+      }
+    ]
+  },
+  {
+    "name": "01:00-07:00 collapsed: place",
+    "hidden": true,
+    "start": 60,
+    "end": 420,
+    "open": false,
+    "checks": [
+      {
+        "m": 0,
+        "place": {
+          "vis": 0,
+          "strips": 0
+        }
+      },
+      {
+        "m": 30,
+        "place": {
+          "vis": 30,
+          "strips": 0
+        }
+      },
+      {
+        "m": 60,
+        "place": {
+          "vis": 60,
+          "strips": 0
+        }
+      },
+      {
+        "m": 240,
+        "place": {
+          "vis": 60,
+          "strips": 0.5
+        }
+      },
+      {
+        "m": 420,
+        "place": {
+          "vis": 60,
+          "strips": 1
+        }
+      },
+      {
+        "m": 480,
+        "place": {
+          "vis": 120,
+          "strips": 1
+        }
+      },
+      {
+        "m": 1440,
+        "place": {
+          "vis": 1080,
+          "strips": 1
+        }
+      }
+    ]
+  },
+  {
+    "name": "01:00-07:00 collapsed: minuteAt, strip edges",
+    "hidden": true,
+    "start": 60,
+    "end": 420,
+    "open": false,
+    "checks": [
+      {
+        "y": 0,
+        "px": 1,
+        "minuteAt": {
+          "minute": 0
+        }
+      },
+      {
+        "y": 60,
+        "px": 1,
+        "minuteAt": {
+          "minute": 60,
+          "piece": 0
+        }
+      },
+      {
+        "y": 72,
+        "px": 1,
+        "minuteAt": {
+          "minute": 240,
+          "piece": 0
+        }
+      },
+      {
+        "y": 84,
+        "px": 1,
+        "minuteAt": {
+          "minute": 420
+        }
+      },
+      {
+        "y": 144,
+        "px": 1,
+        "minuteAt": {
+          "minute": 480
+        }
+      },
+      {
+        "y": 1104,
+        "px": 1,
+        "minuteAt": {
+          "minute": 1440
+        }
+      },
+      {
+        "y": 5000,
+        "px": 1,
+        "minuteAt": {
+          "minute": 1440
+        }
+      }
+    ]
+  },
+  {
+    "name": "01:00-07:00 collapsed: hiddenWhole",
+    "hidden": true,
+    "start": 60,
+    "end": 420,
+    "open": false,
+    "checks": [
+      {
+        "start": 60,
+        "end": 420,
+        "hiddenWhole": 0
+      },
+      {
+        "start": 100,
+        "end": 200,
+        "hiddenWhole": 0
+      },
+      {
+        "start": 30,
+        "end": 100,
+        "hiddenWhole": null
+      },
+      {
+        "start": 400,
+        "end": 500,
+        "hiddenWhole": null
+      },
+      {
+        "start": 0,
+        "end": 500,
+        "hiddenWhole": null
+      },
+      {
+        "start": 90,
+        "end": 90,
+        "hiddenWhole": 0
+      },
+      {
+        "start": 60,
+        "end": 60,
+        "hiddenWhole": 0
+      },
+      {
+        "start": 420,
+        "end": 420,
+        "hiddenWhole": null
+      }
+    ]
+  },
+  {
+    "name": "01:00-07:00 collapsed: nextVisible",
+    "hidden": true,
+    "start": 60,
+    "end": 420,
+    "open": false,
+    "checks": [
+      {
+        "m": 59,
+        "nextVisible": 59
+      },
+      {
+        "m": 60,
+        "nextVisible": 420
+      },
+      {
+        "m": 100,
+        "nextVisible": 420
+      },
+      {
+        "m": 420,
+        "nextVisible": 420
+      }
+    ]
+  },
+  {
+    "name": "23:00-07:00 collapsed: two pieces",
+    "hidden": true,
+    "start": 1380,
+    "end": 420,
+    "open": false,
+    "checks": [
+      {
+        "m": 0,
+        "place": {
+          "vis": 0,
+          "strips": 0
+        }
+      },
+      {
+        "m": 210,
+        "place": {
+          "vis": 0,
+          "strips": 0.5
+        }
+      },
+      {
+        "m": 420,
+        "place": {
+          "vis": 0,
+          "strips": 1
+        }
+      },
+      {
+        "m": 480,
+        "place": {
+          "vis": 60,
+          "strips": 1
+        }
+      },
+      {
+        "m": 1380,
+        "place": {
+          "vis": 960,
+          "strips": 1
+        }
+      },
+      {
+        "m": 1410,
+        "place": {
+          "vis": 960,
+          "strips": 1.5
+        }
+      },
+      {
+        "m": 1440,
+        "place": {
+          "vis": 960,
+          "strips": 2
+        }
+      },
+      {
+        "y": 0,
+        "px": 1,
+        "minuteAt": {
+          "minute": 0,
+          "piece": 0
+        }
+      },
+      {
+        "y": 12,
+        "px": 1,
+        "minuteAt": {
+          "minute": 210,
+          "piece": 0
+        }
+      },
+      {
+        "y": 24,
+        "px": 1,
+        "minuteAt": {
+          "minute": 420
+        }
+      },
+      {
+        "y": 984,
+        "px": 1,
+        "minuteAt": {
+          "minute": 1380,
+          "piece": 1
+        }
+      },
+      {
+        "y": 996,
+        "px": 1,
+        "minuteAt": {
+          "minute": 1410,
+          "piece": 1
+        }
+      },
+      {
+        "y": 1008,
+        "px": 1,
+        "minuteAt": {
+          "minute": 1440
+        }
+      },
+      {
+        "start": 1400,
+        "end": 1440,
+        "hiddenWhole": 1
+      },
+      {
+        "start": 1380,
+        "end": 1440,
+        "hiddenWhole": 1
+      },
+      {
+        "start": 0,
+        "end": 420,
+        "hiddenWhole": 0
+      },
+      {
+        "start": 30,
+        "end": 100,
+        "hiddenWhole": 0
+      },
+      {
+        "start": 0,
+        "end": 500,
+        "hiddenWhole": null
+      },
+      {
+        "start": 1300,
+        "end": 1400,
+        "hiddenWhole": null
+      },
+      {
+        "m": 0,
+        "nextVisible": 420
+      },
+      {
+        "m": 100,
+        "nextVisible": 420
+      },
+      {
+        "m": 420,
+        "nextVisible": 420
+      },
+      {
+        "m": 500,
+        "nextVisible": 500
+      },
+      {
+        "m": 1380,
+        "nextVisible": 420
+      },
+      {
+        "m": 1400,
+        "nextVisible": 420
+      }
+    ]
+  },
+  {
+    "name": "22:00-00:00 is one piece at the bottom",
+    "hidden": true,
+    "start": 1320,
+    "end": 0,
+    "open": false,
+    "checks": [
+      {
+        "m": 1320,
+        "place": {
+          "vis": 1320,
+          "strips": 0
+        }
+      },
+      {
+        "m": 1380,
+        "place": {
+          "vis": 1320,
+          "strips": 0.5
+        }
+      },
+      {
+        "m": 1440,
+        "place": {
+          "vis": 1320,
+          "strips": 1
+        }
+      },
+      {
+        "y": 1320,
+        "px": 1,
+        "minuteAt": {
+          "minute": 1320,
+          "piece": 0
+        }
+      },
+      {
+        "y": 1344,
+        "px": 1,
+        "minuteAt": {
+          "minute": 1440
+        }
+      },
+      {
+        "start": 1330,
+        "end": 1440,
+        "hiddenWhole": 0
+      },
+      {
+        "m": 1400,
+        "nextVisible": 1440
+      }
+    ]
+  },
+  {
+    "name": "00:00-08:00 is one piece at the top",
+    "hidden": true,
+    "start": 0,
+    "end": 480,
+    "open": false,
+    "checks": [
+      {
+        "m": 0,
+        "place": {
+          "vis": 0,
+          "strips": 0
+        }
+      },
+      {
+        "m": 240,
+        "place": {
+          "vis": 0,
+          "strips": 0.5
+        }
+      },
+      {
+        "m": 480,
+        "place": {
+          "vis": 0,
+          "strips": 1
+        }
+      },
+      {
+        "m": 600,
+        "place": {
+          "vis": 120,
+          "strips": 1
+        }
+      },
+      {
+        "y": 0,
+        "px": 1,
+        "minuteAt": {
+          "minute": 0,
+          "piece": 0
+        }
+      },
+      {
+        "y": 24,
+        "px": 1,
+        "minuteAt": {
+          "minute": 480
+        }
+      },
+      {
+        "y": 144,
+        "px": 1,
+        "minuteAt": {
+          "minute": 600
+        }
+      },
+      {
+        "start": 0,
+        "end": 480,
+        "hiddenWhole": 0
+      },
+      {
+        "m": 100,
+        "nextVisible": 480
+      }
+    ]
+  },
+  {
+    "name": "a 60-minute night",
+    "hidden": true,
+    "start": 120,
+    "end": 180,
+    "open": false,
+    "checks": [
+      {
+        "m": 150,
+        "place": {
+          "vis": 120,
+          "strips": 0.5
+        }
+      },
+      {
+        "m": 180,
+        "place": {
+          "vis": 120,
+          "strips": 1
+        }
+      },
+      {
+        "m": 181,
+        "place": {
+          "vis": 121,
+          "strips": 1
+        }
+      },
+      {
+        "start": 120,
+        "end": 180,
+        "hiddenWhole": 0
+      },
+      {
+        "start": 119,
+        "end": 180,
+        "hiddenWhole": null
+      }
+    ]
+  },
+  {
+    "name": "a 1080-minute night",
+    "hidden": true,
+    "start": 0,
+    "end": 1080,
+    "open": false,
+    "checks": [
+      {
+        "m": 540,
+        "place": {
+          "vis": 0,
+          "strips": 0.5
+        }
+      },
+      {
+        "m": 1080,
+        "place": {
+          "vis": 0,
+          "strips": 1
+        }
+      },
+      {
+        "m": 1440,
+        "place": {
+          "vis": 360,
+          "strips": 1
+        }
+      },
+      {
+        "y": 24,
+        "px": 1,
+        "minuteAt": {
+          "minute": 1080
+        }
+      },
+      {
+        "y": 384,
+        "px": 1,
+        "minuteAt": {
+          "minute": 1440
+        }
+      },
+      {
+        "start": 10,
+        "end": 1080,
+        "hiddenWhole": 0
+      }
+    ]
+  },
+  {
+    "name": "a fractional zoom",
+    "hidden": true,
+    "start": 60,
+    "end": 420,
+    "open": false,
+    "checks": [
+      {
+        "y": 30,
+        "px": 0.5,
+        "minuteAt": {
+          "minute": 60,
+          "piece": 0
+        }
+      },
+      {
+        "y": 42,
+        "px": 0.5,
+        "minuteAt": {
+          "minute": 240,
+          "piece": 0
+        }
+      },
+      {
+        "y": 54,
+        "px": 0.5,
+        "minuteAt": {
+          "minute": 420
+        }
+      },
+      {
+        "y": 64,
+        "px": 0.5,
+        "minuteAt": {
+          "minute": 440
+        }
+      }
+    ]
+  },
+  {
+    "name": "validNight: the range rule",
+    "hidden": true,
+    "start": 60,
+    "end": 420,
+    "open": false,
+    "checks": [
+      {
+        "a": 60,
+        "b": 420,
+        "validNight": true
+      },
+      {
+        "a": 60,
+        "b": 60,
+        "validNight": false
+      },
+      {
+        "a": 60,
+        "b": 105,
+        "validNight": false
+      },
+      {
+        "a": 0,
+        "b": 1080,
+        "validNight": true
+      },
+      {
+        "a": 0,
+        "b": 1095,
+        "validNight": false
+      },
+      {
+        "a": 7,
+        "b": 420,
+        "validNight": false
+      },
+      {
+        "a": 1440,
+        "b": 60,
+        "validNight": false
+      },
+      {
+        "a": 1380,
+        "b": 420,
+        "validNight": true
+      },
+      {
+        "a": 1320,
+        "b": 0,
+        "validNight": true
+      }
+    ]
+  },
+  {
+    "name": "axisOf: off",
+    "hidden": false,
+    "start": 60,
+    "end": 420,
+    "open": false,
+    "checks": [
+      {
+        "axis": {
+          "pieces": [],
+          "collapsed": false
+        }
+      }
+    ]
+  },
+  {
+    "name": "axisOf: invalid",
+    "hidden": true,
+    "start": 60,
+    "end": 105,
+    "open": false,
+    "checks": [
+      {
+        "axis": {
+          "pieces": [],
+          "collapsed": false
+        }
+      }
+    ]
+  },
+  {
+    "name": "axisOf: collapsed",
+    "hidden": true,
+    "start": 60,
+    "end": 420,
+    "open": false,
+    "checks": [
+      {
+        "axis": {
+          "pieces": [
+            [
+              60,
+              420
+            ]
+          ],
+          "collapsed": true
+        }
+      }
+    ]
+  },
+  {
+    "name": "axisOf: open",
+    "hidden": true,
+    "start": 60,
+    "end": 420,
+    "open": true,
+    "checks": [
+      {
+        "axis": {
+          "pieces": [
+            [
+              60,
+              420
+            ]
+          ],
+          "collapsed": false
+        }
+      }
+    ]
+  },
+  {
+    "name": "axisOf: wrapped",
+    "hidden": true,
+    "start": 1380,
+    "end": 420,
+    "open": false,
+    "checks": [
+      {
+        "axis": {
+          "pieces": [
+            [
+              0,
+              420
+            ],
+            [
+              1380,
+              1440
+            ]
+          ],
+          "collapsed": true
+        }
+      }
+    ]
+  },
+  {
+    "name": "axisOf: ends at midnight",
+    "hidden": true,
+    "start": 1320,
+    "end": 0,
+    "open": false,
+    "checks": [
+      {
+        "axis": {
+          "pieces": [
+            [
+              1320,
+              1440
+            ]
+          ],
+          "collapsed": true
+        }
+      }
+    ]
+  },
+  {
+    "name": "nightLabel: 12-hour, whole hours",
+    "hidden": true,
+    "start": 60,
+    "end": 420,
+    "open": false,
+    "checks": [
+      {
+        "hour12": true,
+        "nightLabel": "1–7"
+      }
+    ]
+  },
+  {
+    "name": "nightLabel: 12-hour, minutes",
+    "hidden": true,
+    "start": 750,
+    "end": 420,
+    "open": false,
+    "checks": [
+      {
+        "hour12": true,
+        "nightLabel": "12:30–7"
+      }
+    ]
+  },
+  {
+    "name": "nightLabel: 12-hour, ending at midnight",
+    "hidden": true,
+    "start": 1320,
+    "end": 0,
+    "open": false,
+    "checks": [
+      {
+        "hour12": true,
+        "nightLabel": "10–12"
+      }
+    ]
+  },
+  {
+    "name": "nightLabel: 12-hour, starting at midnight",
+    "hidden": true,
+    "start": 0,
+    "end": 480,
+    "open": false,
+    "checks": [
+      {
+        "hour12": true,
+        "nightLabel": "12–8"
+      }
+    ]
+  },
+  {
+    "name": "nightLabel: 24-hour",
+    "hidden": true,
+    "start": 1380,
+    "end": 420,
+    "open": false,
+    "checks": [
+      {
+        "hour12": false,
+        "nightLabel": "23:00–07:00"
+      }
+    ]
+  },
+  {
+    "name": "nightLabel: 24-hour, ending at midnight",
+    "hidden": true,
+    "start": 1320,
+    "end": 0,
+    "open": false,
+    "checks": [
+      {
+        "hour12": false,
+        "nightLabel": "22:00–00:00"
+      }
+    ]
+  }
+]

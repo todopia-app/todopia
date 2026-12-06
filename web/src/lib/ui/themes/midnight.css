@@ -1,0 +1,134 @@
+/* Midnight (themes spec): a night-blue dark theme. A deep navy ground, cool pale text, a light-blue highlight, list
+   colours retuned for the navy, Commissioner (a calm grotesque with Cyrillic), Default's shapes and dark shadows. Sets only tokens;
+   loaded as a lazy chunk when the theme is shown (`catalog.ts`). Values are checked by `tokens.test.ts` (every themed
+   token defined, the contrast pairs, the catalog's background and the picker's tile). */
+
+/* Commissioner, variable weight, latin and cyrillic subsets only (@fontsource-variable/commissioner, SIL OFL 1.1); the browser
+   fetches a subset only when the page uses its characters. `swap`: text shows at once in the fallback. */
+@font-face {
+  font-family: "Commissioner Variable";
+  font-style: normal;
+  font-display: swap;
+  font-weight: 100 900;
+  src: url("@fontsource-variable/commissioner/files/commissioner-latin-wght-normal.woff2") format("woff2-variations");
+  unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
+}
+@font-face {
+  font-family: "Commissioner Variable";
+  font-style: normal;
+  font-display: swap;
+  font-weight: 100 900;
+  src: url("@fontsource-variable/commissioner/files/commissioner-cyrillic-wght-normal.woff2") format("woff2-variations");
+  unicode-range: U+0301, U+0400-045F, U+0490-0491, U+04B0-04B1, U+2116;
+}
+
+:root[data-theme="midnight"] {
+  color-scheme: dark;
+
+  /* Navy (hue 265) on Default Dark's lightness steps: the page, the sidebar a step up, cards and menus another. */
+  --background: oklch(0.202 0.034 265);
+  --foreground: oklch(0.93 0.015 264);
+  --card: oklch(0.246 0.041 265);
+  --card-foreground: oklch(0.93 0.015 264);
+  --popover: oklch(0.246 0.041 265);
+  --popover-foreground: oklch(0.93 0.015 264);
+  --primary: oklch(0.93 0.015 264);
+  --primary-foreground: oklch(0.215 0.036 265);
+  --secondary: oklch(0.29 0.046 265);
+  --secondary-foreground: oklch(0.91 0.016 264);
+  --muted: oklch(0.276 0.049 265);
+  --muted-foreground: oklch(0.73 0.035 264);
+  --accent: oklch(0.32 0.052 265);
+  --accent-foreground: oklch(0.96 0.012 264);
+  --destructive: oklch(0.68 0.2 25);
+  --destructive-foreground: oklch(0.99 0 0);
+  --border: oklch(0.335 0.046 265);
+  --input: oklch(0.27 0.046 265);
+  --ring: oklch(0.78 0.045 264);
+  /* The selection in the theme's own light blue (the owner's Paper note: the theme's colour, not the default mint). */
+  --selection-ring: oklch(0.772 0.115 264);
+  --chart-1: oklch(0.76 0.12 259);
+  --chart-2: oklch(0.78 0.11 165);
+  --chart-3: oklch(0.8 0.11 79);
+  --chart-4: oklch(0.76 0.13 292);
+  --chart-5: oklch(0.77 0.13 348);
+  --sidebar: oklch(0.22 0.037 265);
+  --sidebar-foreground: oklch(0.93 0.015 264);
+  --sidebar-primary: oklch(0.93 0.015 264);
+  --sidebar-primary-foreground: oklch(0.215 0.036 265);
+  --sidebar-accent: oklch(0.3 0.05 265);
+  --sidebar-accent-foreground: oklch(0.96 0.012 264);
+  --sidebar-border: oklch(0.32 0.045 265);
+  --sidebar-ring: oklch(0.78 0.045 264);
+  /* The highlight: a light blue (today, the day rings, the now line). */
+  --brand: oklch(0.772 0.115 264);
+  --brand-foreground: oklch(0.202 0.034 265);
+  --brand-line: oklch(0.772 0.115 264);
+
+  /* List colours for the navy ground: deep surfaces, bright inks, drawn toward the navy (owner, list palette round: green to
+     teal, red to rose, purple to lavender); each hue keeps its identity, red, amber and blue their priority meaning. */
+  --pop-blue-surface: oklch(0.315 0.066 262.4);
+  --pop-blue-border: oklch(0.47 0.095 262.4);
+  --pop-blue-ink: oklch(0.8 0.099 261.6);
+  --pop-green-surface: oklch(0.32 0.045 182.1);
+  --pop-green-border: oklch(0.47 0.072 182.1);
+  --pop-green-ink: oklch(0.82 0.099 177.9);
+  --pop-red-surface: oklch(0.31 0.054 10.5);
+  --pop-red-border: oklch(0.48 0.09 10.5);
+  --pop-red-ink: oklch(0.82 0.09 13.4);
+  --pop-orange-surface: oklch(0.31 0.05 55);
+  --pop-orange-border: oklch(0.48 0.081 55);
+  --pop-orange-ink: oklch(0.84 0.099 55);
+  --pop-purple-surface: oklch(0.3 0.072 277.7);
+  --pop-purple-border: oklch(0.47 0.108 277.7);
+  --pop-purple-ink: oklch(0.8 0.108 282.2);
+  --pop-pink-surface: oklch(0.3 0.059 324.4);
+  --pop-pink-border: oklch(0.47 0.099 324.4);
+  --pop-pink-ink: oklch(0.81 0.108 332.8);
+  --pop-amber-surface: oklch(0.316 0.041 80);
+  --pop-amber-border: oklch(0.47 0.072 80);
+  --pop-amber-ink: oklch(0.85 0.099 79);
+  --pop-neutral-surface: oklch(0.29 0.027 265);
+  --pop-neutral-border: oklch(0.4 0.035 265);
+  --pop-neutral-ink: oklch(0.79 0.033 265);
+
+  --font-sans: "Commissioner Variable", ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+  --tracking-figures: 0em;
+  --weight-title: 500;
+
+  /* Default's shapes: pill controls, soft cards and panels (the preview drew Midnight with Default's corners). */
+  --radius-control: 624.9375rem;
+  --radius-card: 1.5rem;
+  --radius-panel: 2rem;
+  --radius-sm: 1rem;
+  --radius-md: 1.25rem;
+  --radius-lg: 1.5rem;
+  --radius-xl: 2rem;
+
+  /* Default Dark's shadows: a faint top light and deep black falloff, which read on navy as on graphite. */
+  --shadow-2xs: inset 0 0.0625rem 0 0 oklch(1 0 0 / 0.06);
+  --shadow-xs: inset 0 0.0625rem 0 0 oklch(1 0 0 / 0.07), 0 0.0625rem 0.125rem 0 oklch(0 0 0 / 0.3);
+  --shadow-sm: inset 0 0.0625rem 0 0 oklch(1 0 0 / 0.08), 0 0 0 0.0625rem oklch(0 0 0 / 0.16), 0 0.0625rem 0.1875rem 0 oklch(0 0 0 / 0.3);
+  --shadow: inset 0 0.0625rem 0 0 oklch(1 0 0 / 0.08), 0 0 0 0.0625rem oklch(0 0 0 / 0.16), 0 0.5rem 1.5rem -0.5rem oklch(0 0 0 / 0.28);
+  --shadow-md: inset 0 0.0625rem 0 0 oklch(1 0 0 / 0.08), 0 0 0 0.0625rem oklch(0 0 0 / 0.16), 0 0.5rem 1.5rem -0.5rem oklch(0 0 0 / 0.28);
+  --shadow-lg: inset 0 0.0625rem 0 0 oklch(1 0 0 / 0.08), inset 0 0 0 0.0625rem oklch(1 0 0 / 0.04), 0 0 0 0.0625rem oklch(0 0 0 / 0.16), 0 1.75rem 4rem -1.75rem oklch(0 0 0 / 0.55);
+  --shadow-xl: inset 0 0.0625rem 0 0 oklch(1 0 0 / 0.08), inset 0 0 0 0.0625rem oklch(1 0 0 / 0.04), 0 0 0 0.0625rem oklch(0 0 0 / 0.16), 0 2.25rem 5rem -2rem oklch(0 0 0 / 0.6);
+  --shadow-2xl: inset 0 0.0625rem 0 0 oklch(1 0 0 / 0.08), inset 0 0 0 0.0625rem oklch(1 0 0 / 0.04), 0 0 0 0.0625rem oklch(0 0 0 / 0.16), 0 2.5rem 6rem -2.25rem oklch(0 0 0 / 0.65);
+
+  --scrim: rgb(4 8 18 / 0.62);
+  --cover-dim: 0.15;
+  --cover-mount: 0;
+  --radius-check: calc(var(--radius-card) / 4);
+  --card-edge: 3px;
+  --card-shadow: 0 0 #0000;
+  --ring-cap: none;
+  --ring-check: 1;
+  --ring-done: none;
+  --moment: meteor;
+  --spark-flake: none;
+  /* The pointer, small and precise (owner, 2026-11-22: a small target is easier to hit than a big cursor; the owner
+     kept the owl, made small, and picked of five arrows for it: pale, moon, blue, owl feather, white): a slim moon-
+     yellow arrow, the owl's eye colour, and a small owl whose centre clicks. */
+  --cursor-arrow: url("data:image/svg+xml,%3Csvg xmlns=%22http%3A//www.w3.org/2000/svg%22 width=%2226%22 height=%2226%22 viewBox=%220 0 32 32%22%3E%3Cpath fill=%22%23ffe08a%22 stroke=%22%230b1230%22 stroke-width=%221.2%22 stroke-linejoin=%22round%22 d=%22M5 3v20l5-4.6 9.6-.4z%22/%3E%3C/svg%3E") 4 2, auto;
+  --cursor-hand: url("data:image/svg+xml,%3Csvg xmlns=%22http%3A//www.w3.org/2000/svg%22 width=%2226%22 height=%2226%22 viewBox=%220 0 32 32%22%3E%3Cg transform=%22translate%2816 16.5%29 scale%28.7%29 translate%28-16 -16.5%29%22%3E%3Cpath fill=%22none%22 stroke=%22%239fb4e2%22 stroke-width=%224%22 stroke-linejoin=%22round%22 stroke-linecap=%22round%22 d=%22M9 4.4 12 9.4c2.6-1 5.4-1 8 0L23 4.4c1.6 2.6 2.4 5.4 2.2 8.4 2.2 2.4 3.2 5.6 2.6 9-.8 4.4-5.6 7.4-11.8 7.4S5 26.2 4.2 21.8c-.6-3.4.4-6.6 2.6-9-.2-3 .6-5.8 2.2-8.4z%22/%3E%3Cpath fill=%22%233a4a86%22 stroke=%22%230b1230%22 stroke-width=%221.8%22 stroke-linejoin=%22round%22 d=%22M9 4.4 12 9.4c2.6-1 5.4-1 8 0L23 4.4c1.6 2.6 2.4 5.4 2.2 8.4 2.2 2.4 3.2 5.6 2.6 9-.8 4.4-5.6 7.4-11.8 7.4S5 26.2 4.2 21.8c-.6-3.4.4-6.6 2.6-9-.2-3 .6-5.8 2.2-8.4z%22/%3E%3Cpath fill=%22%235a6cae%22 d=%22M16 17.4c-3.4 0-6.4 2.6-6.4 6.4 2 2 4 3 6.4 3s4.4-1 6.4-3c0-3.8-3-6.4-6.4-6.4z%22/%3E%3Ccircle cx=%2211.6%22 cy=%2214.4%22 r=%223.4%22 fill=%22%23ffe08a%22 stroke=%22%230b1230%22 stroke-width=%221.3%22/%3E%3Ccircle cx=%2220.4%22 cy=%2214.4%22 r=%223.4%22 fill=%22%23ffe08a%22 stroke=%22%230b1230%22 stroke-width=%221.3%22/%3E%3Ccircle cx=%2211.6%22 cy=%2214.4%22 r=%221.6%22 fill=%22%230b1230%22/%3E%3Ccircle cx=%2220.4%22 cy=%2214.4%22 r=%221.6%22 fill=%22%230b1230%22/%3E%3Ccircle cx=%2211%22 cy=%2213.8%22 r=%22.5%22 fill=%22%23fff%22/%3E%3Ccircle cx=%2219.8%22 cy=%2213.8%22 r=%22.5%22 fill=%22%23fff%22/%3E%3Cpath fill=%22%23e8a23a%22 stroke=%22%230b1230%22 stroke-width=%221.1%22 d=%22M16 16.6l1.4 1.8L16 20l-1.4-1.6z%22/%3E%3C/g%3E%3C/svg%3E") 13 13, pointer;
+}

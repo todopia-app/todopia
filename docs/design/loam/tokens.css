@@ -1,0 +1,231 @@
+/* Loam design system from Better Design (https://better-design.com/design-systems/loam), exported tokens 2026-11-13 via get-design-system-kit. Reference source only: the app's own copy lives in web/src/lib/ui/tokens.css. */
+@import url("https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600;700&family=Segoe+UI:wght@400;500;600;700&family=Helvetica+Neue:wght@400;500;600;700&family=Geist+Mono:wght@400;500;600;700&family=Liberation+Mono:wght@400;500;600;700&family=Courier+New:wght@400;500;600;700&display=swap");
+:root {
+  --background: oklch(0.957 0.008 85);
+  --foreground: oklch(0.31 0.006 75);
+  --card: oklch(1 0 0);
+  --card-foreground: oklch(0.31 0.006 75);
+  --popover: oklch(1 0 0);
+  --popover-foreground: oklch(0.31 0.006 75);
+  --primary: oklch(0.235 0.004 75);
+  --primary-foreground: oklch(0.985 0.003 90);
+  --secondary: oklch(0.93 0.012 86);
+  --secondary-foreground: oklch(0.31 0.006 75);
+  --muted: oklch(0.94 0.009 86);
+  --muted-foreground: oklch(0.51 0.009 80);
+  --accent: oklch(0.915 0.013 86);
+  --accent-foreground: oklch(0.31 0.006 75);
+  --destructive: oklch(0.63 0.235 32);
+  --destructive-foreground: oklch(0.99 0 0);
+  --border: oklch(0.895 0.01 85);
+  --input: oklch(0.99 0.003 88);
+  --ring: oklch(0.46 0.17 248);
+  --chart-1: oklch(0.64 0.17 248);
+  --chart-2: oklch(0.62 0.16 150);
+  --chart-3: oklch(0.66 0.21 38);
+  --chart-4: oklch(0.56 0.19 288);
+  --chart-5: oklch(0.68 0.2 345);
+  --sidebar: oklch(1 0 0);
+  --sidebar-foreground: oklch(0.31 0.006 75);
+  --sidebar-primary: oklch(0.235 0.004 75);
+  --sidebar-primary-foreground: oklch(0.985 0.003 90);
+  --sidebar-accent: oklch(0.915 0.013 86);
+  --sidebar-accent-foreground: oklch(0.31 0.006 75);
+  --sidebar-border: oklch(0.895 0.01 85);
+  --sidebar-ring: oklch(0.46 0.17 248);
+  --radius-control: 624.9375rem;
+  --radius-card: 1.5rem;
+  --radius-panel: 2rem;
+  --radius: var(--radius-card);
+  --font-sans: "Geist", ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+  --font-mono: "Geist Mono", ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono", "Courier New", monospace;
+  --pop-blue-surface: oklch(0.93 0.045 248);
+  --pop-blue-border: oklch(0.82 0.08 248);
+  --pop-blue-ink: oklch(0.46 0.17 248);
+  --pop-green-surface: oklch(0.93 0.055 150);
+  --pop-green-border: oklch(0.82 0.09 150);
+  --pop-green-ink: oklch(0.4 0.12 150);
+  --pop-red-surface: oklch(0.94 0.045 32);
+  --pop-red-border: oklch(0.84 0.08 32);
+  --pop-red-ink: oklch(0.47 0.17 32);
+  --pop-orange-surface: oklch(0.94 0.05 38);
+  --pop-orange-border: oklch(0.85 0.09 38);
+  --pop-orange-ink: oklch(0.5 0.16 38);
+  --pop-purple-surface: oklch(0.93 0.045 288);
+  --pop-purple-border: oklch(0.83 0.08 288);
+  --pop-purple-ink: oklch(0.45 0.16 288);
+  --pop-pink-surface: oklch(0.94 0.045 345);
+  --pop-pink-border: oklch(0.84 0.08 345);
+  --pop-pink-ink: oklch(0.47 0.17 345);
+  --pop-amber-surface: oklch(0.94 0.05 88);
+  --pop-amber-border: oklch(0.86 0.09 88);
+  --pop-amber-ink: oklch(0.46 0.115 75);
+  --pop-neutral-surface: oklch(0.95 0.004 75);
+  --pop-neutral-border: oklch(0.89 0.006 75);
+  --pop-neutral-ink: oklch(0.45 0.008 75);
+  --shadow-2xs: 0 0.0625rem 0.125rem 0 oklch(0.3 0.01 75 / 0.03);
+  --shadow-xs: 0 0.0625rem 0.125rem 0 oklch(0.3 0.01 75 / 0.05);
+  --shadow-sm: 0 0 0 0.0625rem oklch(0.3 0.01 75 / 0.04), 0 0.0625rem 0.1875rem 0 oklch(0.3 0.01 75 / 0.06);
+  --shadow: 0 0 0 0.0625rem oklch(0.3 0.01 75 / 0.04), 0 0.125rem 0.375rem -0.0625rem oklch(0.3 0.01 75 / 0.05), 0 0.5rem 1.5rem -0.5rem oklch(0.3 0.01 75 / 0.07);
+  --shadow-md: 0 0 0 0.0625rem oklch(0.3 0.01 75 / 0.04), 0 0.125rem 0.375rem -0.0625rem oklch(0.3 0.01 75 / 0.05), 0 0.5rem 1.5rem -0.5rem oklch(0.3 0.01 75 / 0.07);
+  --shadow-lg: 0 0 0 0.0625rem oklch(0.3 0.01 75 / 0.035), 0 0.5rem 1.5rem -0.875rem oklch(0.3 0.01 75 / 0.08), 0 1.75rem 4rem -1.75rem oklch(0.3 0.01 75 / 0.13);
+  --shadow-xl: 0 0 0 0.0625rem oklch(0.3 0.01 75 / 0.035), 0 0.75rem 2rem -1rem oklch(0.3 0.01 75 / 0.1), 0 2.25rem 5rem -2rem oklch(0.3 0.01 75 / 0.16);
+  --shadow-2xl: 0 0 0 0.0625rem oklch(0.3 0.01 75 / 0.03), 0 2.5rem 6rem -2.25rem oklch(0.3 0.01 75 / 0.2);
+  --transition-duration-fast: 150ms;
+  --transition-duration-base: 200ms;
+  --transition-duration-slow: 280ms;
+  --ease-out: cubic-bezier(0.165, 0.84, 0.44, 1);
+  --ease-in-out: cubic-bezier(0.645, 0.045, 0.355, 1);
+  --ease-in: cubic-bezier(0.55, 0.055, 0.675, 0.19);
+  --default-transition-duration: var(--transition-duration-fast);
+  --default-transition-timing-function: var(--ease-out);
+  --ai-label: var(--muted);
+  --ai-label-foreground: var(--foreground);
+  --layout-density: spacious;
+  --layout-density-source: design-system;
+  --layout-sidebar: calc(var(--spacing, 0.25rem) * 62);
+  --layout-inset: calc(var(--spacing, 0.25rem) * 10);
+  --layout-section-gap: calc(var(--spacing, 0.25rem) * 12);
+  --layout-column-gap: calc(var(--spacing, 0.25rem) * 4);
+  --layout-card-padding: calc(var(--spacing, 0.25rem) * 6);
+}
+.dark {
+  --background: oklch(0.2 0.009 70);
+  --foreground: oklch(0.94 0.009 85);
+  --card: oklch(0.245 0.009 70);
+  --card-foreground: oklch(0.94 0.009 85);
+  --popover: oklch(0.245 0.009 70);
+  --popover-foreground: oklch(0.94 0.009 85);
+  --primary: oklch(0.94 0.012 86);
+  --primary-foreground: oklch(0.22 0.006 70);
+  --secondary: oklch(0.29 0.012 72);
+  --secondary-foreground: oklch(0.91 0.009 85);
+  --muted: oklch(0.27 0.009 72);
+  --muted-foreground: oklch(0.72 0.009 82);
+  --accent: oklch(0.32 0.012 72);
+  --accent-foreground: oklch(0.96 0.007 86);
+  --destructive: oklch(0.68 0.21 32);
+  --destructive-foreground: oklch(0.99 0 0);
+  --border: oklch(0.34 0.01 72);
+  --input: oklch(0.27 0.009 72);
+  --ring: oklch(0.78 0.13 248);
+  --chart-1: oklch(0.76 0.13 248);
+  --chart-2: oklch(0.76 0.14 150);
+  --chart-3: oklch(0.76 0.16 38);
+  --chart-4: oklch(0.75 0.13 288);
+  --chart-5: oklch(0.77 0.15 345);
+  --sidebar: oklch(0.245 0.009 70);
+  --sidebar-foreground: oklch(0.94 0.009 85);
+  --sidebar-primary: oklch(0.94 0.012 86);
+  --sidebar-primary-foreground: oklch(0.22 0.006 70);
+  --sidebar-accent: oklch(0.32 0.012 72);
+  --sidebar-accent-foreground: oklch(0.96 0.007 86);
+  --sidebar-border: oklch(0.34 0.01 72);
+  --sidebar-ring: oklch(0.78 0.13 248);
+  --pop-blue-surface: oklch(0.3 0.055 248);
+  --pop-blue-border: oklch(0.46 0.09 248);
+  --pop-blue-ink: oklch(0.8 0.11 248);
+  --pop-green-surface: oklch(0.3 0.045 150);
+  --pop-green-border: oklch(0.45 0.08 150);
+  --pop-green-ink: oklch(0.82 0.13 150);
+  --pop-red-surface: oklch(0.3 0.05 32);
+  --pop-red-border: oklch(0.46 0.09 32);
+  --pop-red-ink: oklch(0.83 0.11 32);
+  --pop-orange-surface: oklch(0.3 0.05 38);
+  --pop-orange-border: oklch(0.46 0.09 38);
+  --pop-orange-ink: oklch(0.84 0.12 38);
+  --pop-purple-surface: oklch(0.3 0.05 288);
+  --pop-purple-border: oklch(0.46 0.09 288);
+  --pop-purple-ink: oklch(0.81 0.11 288);
+  --pop-pink-surface: oklch(0.3 0.05 345);
+  --pop-pink-border: oklch(0.46 0.09 345);
+  --pop-pink-ink: oklch(0.82 0.11 345);
+  --pop-amber-surface: oklch(0.3 0.045 88);
+  --pop-amber-border: oklch(0.45 0.08 88);
+  --pop-amber-ink: oklch(0.85 0.12 88);
+  --pop-neutral-surface: oklch(0.29 0.004 75);
+  --pop-neutral-border: oklch(0.38 0.006 75);
+  --pop-neutral-ink: oklch(0.78 0.008 75);
+  --shadow-2xs: inset 0 0.0625rem 0 0 oklch(1 0 0 / 0.06);
+  --shadow-xs: inset 0 0.0625rem 0 0 oklch(1 0 0 / 0.07), 0 0.0625rem 0.125rem 0 oklch(0 0 0 / 0.3);
+  --shadow-sm: inset 0 0.0625rem 0 0 oklch(1 0 0 / 0.08), 0 0 0 0.0625rem oklch(0 0 0 / 0.16), 0 0.0625rem 0.1875rem 0 oklch(0 0 0 / 0.3);
+  --shadow: inset 0 0.0625rem 0 0 oklch(1 0 0 / 0.08), 0 0 0 0.0625rem oklch(0 0 0 / 0.16), 0 0.5rem 1.5rem -0.5rem oklch(0 0 0 / 0.28);
+  --shadow-md: inset 0 0.0625rem 0 0 oklch(1 0 0 / 0.08), 0 0 0 0.0625rem oklch(0 0 0 / 0.16), 0 0.5rem 1.5rem -0.5rem oklch(0 0 0 / 0.28);
+  --shadow-lg: inset 0 0.0625rem 0 0 oklch(1 0 0 / 0.08), inset 0 0 0 0.0625rem oklch(1 0 0 / 0.04), 0 0 0 0.0625rem oklch(0 0 0 / 0.16), 0 1.75rem 4rem -1.75rem oklch(0 0 0 / 0.55);
+  --shadow-xl: inset 0 0.0625rem 0 0 oklch(1 0 0 / 0.08), inset 0 0 0 0.0625rem oklch(1 0 0 / 0.04), 0 0 0 0.0625rem oklch(0 0 0 / 0.16), 0 2.25rem 5rem -2rem oklch(0 0 0 / 0.6);
+  --shadow-2xl: inset 0 0.0625rem 0 0 oklch(1 0 0 / 0.08), inset 0 0 0 0.0625rem oklch(1 0 0 / 0.04), 0 0 0 0.0625rem oklch(0 0 0 / 0.16), 0 2.5rem 6rem -2.25rem oklch(0 0 0 / 0.65);
+}
+:root {
+  --font-sans: "Geist", ui-sans-serif, system-ui, -apple-system,
+    BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+  --font-mono: "Geist Mono", ui-monospace, SFMono-Regular, Menlo, Monaco,
+    Consolas, "Liberation Mono", "Courier New", monospace;
+}
+:root {
+  --radius-control: 624.9375rem;
+  --radius-card: 1.5rem;
+  --radius-panel: 2rem;
+  --radius-sm: calc(var(--radius-card) - 0.5rem);
+  --radius-md: calc(var(--radius-card) - 0.25rem);
+  --radius-lg: var(--radius-card);
+  --radius-xl: var(--radius-panel);
+  --radius-full: var(--radius-control);
+}
+:root {
+  --shadow-2xs: 0 0.0625rem 0.125rem 0 oklch(0.3 0.01 75 / 0.03);
+  --shadow-xs: 0 0.0625rem 0.125rem 0 oklch(0.3 0.01 75 / 0.05);
+  --shadow-sm:
+    0 0 0 0.0625rem oklch(0.3 0.01 75 / 0.04),
+    0 0.0625rem 0.1875rem 0 oklch(0.3 0.01 75 / 0.06);
+  --shadow:
+    0 0 0 0.0625rem oklch(0.3 0.01 75 / 0.04),
+    0 0.125rem 0.375rem -0.0625rem oklch(0.3 0.01 75 / 0.05),
+    0 0.5rem 1.5rem -0.5rem oklch(0.3 0.01 75 / 0.07);
+  --shadow-md:
+    0 0 0 0.0625rem oklch(0.3 0.01 75 / 0.04),
+    0 0.125rem 0.375rem -0.0625rem oklch(0.3 0.01 75 / 0.05),
+    0 0.5rem 1.5rem -0.5rem oklch(0.3 0.01 75 / 0.07);
+  --shadow-lg:
+    0 0 0 0.0625rem oklch(0.3 0.01 75 / 0.035),
+    0 0.5rem 1.5rem -0.875rem oklch(0.3 0.01 75 / 0.08),
+    0 1.75rem 4rem -1.75rem oklch(0.3 0.01 75 / 0.13);
+  --shadow-xl:
+    0 0 0 0.0625rem oklch(0.3 0.01 75 / 0.035),
+    0 0.75rem 2rem -1rem oklch(0.3 0.01 75 / 0.1),
+    0 2.25rem 5rem -2rem oklch(0.3 0.01 75 / 0.16);
+  --shadow-2xl:
+    0 0 0 0.0625rem oklch(0.3 0.01 75 / 0.03),
+    0 2.5rem 6rem -2.25rem oklch(0.3 0.01 75 / 0.2);
+  --shadow-2xs: inset 0 0.0625rem 0 0 oklch(1 0 0 / 0.06);
+  --shadow-xs:
+    inset 0 0.0625rem 0 0 oklch(1 0 0 / 0.07),
+    0 0.0625rem 0.125rem 0 oklch(0 0 0 / 0.3);
+  --shadow-sm:
+    inset 0 0.0625rem 0 0 oklch(1 0 0 / 0.08),
+    0 0 0 0.0625rem oklch(0 0 0 / 0.16),
+    0 0.0625rem 0.1875rem 0 oklch(0 0 0 / 0.3);
+  --shadow:
+    inset 0 0.0625rem 0 0 oklch(1 0 0 / 0.08),
+    0 0 0 0.0625rem oklch(0 0 0 / 0.16),
+    0 0.5rem 1.5rem -0.5rem oklch(0 0 0 / 0.28);
+  --shadow-md:
+    inset 0 0.0625rem 0 0 oklch(1 0 0 / 0.08),
+    0 0 0 0.0625rem oklch(0 0 0 / 0.16),
+    0 0.5rem 1.5rem -0.5rem oklch(0 0 0 / 0.28);
+  --shadow-lg:
+    inset 0 0.0625rem 0 0 oklch(1 0 0 / 0.08),
+    inset 0 0 0 0.0625rem oklch(1 0 0 / 0.04),
+    0 0 0 0.0625rem oklch(0 0 0 / 0.16),
+    0 1.75rem 4rem -1.75rem oklch(0 0 0 / 0.55);
+  --shadow-xl:
+    inset 0 0.0625rem 0 0 oklch(1 0 0 / 0.08),
+    inset 0 0 0 0.0625rem oklch(1 0 0 / 0.04),
+    0 0 0 0.0625rem oklch(0 0 0 / 0.16),
+    0 2.25rem 5rem -2rem oklch(0 0 0 / 0.6);
+  --shadow-2xl:
+    inset 0 0.0625rem 0 0 oklch(1 0 0 / 0.08),
+    inset 0 0 0 0.0625rem oklch(1 0 0 / 0.04),
+    0 0 0 0.0625rem oklch(0 0 0 / 0.16),
+    0 2.5rem 6rem -2.25rem oklch(0 0 0 / 0.65);
+}
+.bd-btn-primary, .bd-view, .ds-btn-primary { box-shadow: var(--shadow-xs); }

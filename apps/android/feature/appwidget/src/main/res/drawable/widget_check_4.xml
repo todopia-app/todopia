@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="utf-8"?>
+<selector xmlns:android="http://schemas.android.com/apk/res/android">
+    <item android:state_checked="true">
+        <inset
+            android:drawable="@drawable/widget_check_on_4"
+            android:inset="11dp" />
+    </item>
+    <item>
+        <inset
+            android:drawable="@drawable/widget_check_off_4"
+            android:inset="11dp" />
+    </item>
+</selector>

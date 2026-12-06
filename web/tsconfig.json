@@ -1,0 +1,20 @@
+{
+  "compilerOptions": {
+    "target": "ES2023",
+    "module": "ESNext",
+    "moduleResolution": "bundler",
+    "lib": ["ES2023", "ESNext.Temporal", "DOM", "DOM.Iterable"],
+    "types": ["svelte", "vite/client", "node"],
+    "strict": true,
+    "noUncheckedIndexedAccess": true,
+    "verbatimModuleSyntax": true,
+    "isolatedModules": true,
+    "skipLibCheck": true,
+    "noEmit": true,
+    "allowJs": true,
+    "checkJs": false,
+    "resolveJsonModule": true
+  },
+  "include": ["src/**/*.ts", "src/**/*.svelte", "scripts/**/*.ts", "e2e/**/*.ts", "e2e-auth/**/*.ts", "test/server-harness.ts", "test/setup-temporal.ts", "test/sync-fixtures.ts", "test/sync-harness.ts", "test/sync-e2e/**/*.ts", "*.ts"],
+  "exclude": ["node_modules", "dist", "test/fixtures"]
+}

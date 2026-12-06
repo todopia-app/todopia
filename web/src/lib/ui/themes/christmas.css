@@ -1,0 +1,141 @@
+/* Christmas (the owner's own request): a festive dark theme. A deep pine-green night, warm cream text, a cranberry
+   highlight with white on it, gold for the now line, the selection and the baubles' caps: every progress ring is drawn as
+   a Christmas ornament (`--ring-cap`) that fills with cranberry and closes with its check. Merriweather (a sturdy
+   screen serif with Cyrillic; owner's pick in the theme font round, Lora before), Default's shapes and the colour edge, Default Dark's shadows. Sets only tokens; loaded as a lazy
+   chunk when the theme is shown (`catalog.ts`). Values are checked by `tokens.test.ts` (every themed token defined, the
+   contrast pairs, the catalog's background and the picker's tile). */
+
+/* Merriweather, variable weight, latin and cyrillic subsets only (@fontsource-variable/merriweather, SIL OFL 1.1); the browser fetches
+   a subset only when the page uses its characters. `swap`: text shows at once in the fallback. */
+@font-face {
+  font-family: "Merriweather Variable";
+  font-style: normal;
+  font-display: swap;
+  font-weight: 300 900;
+  src: url("@fontsource-variable/merriweather/files/merriweather-latin-wght-normal.woff2") format("woff2-variations");
+  unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
+}
+@font-face {
+  font-family: "Merriweather Variable";
+  font-style: normal;
+  font-display: swap;
+  font-weight: 300 900;
+  src: url("@fontsource-variable/merriweather/files/merriweather-cyrillic-wght-normal.woff2") format("woff2-variations");
+  unicode-range: U+0301, U+0400-045F, U+0490-0491, U+04B0-04B1, U+2116;
+}
+
+:root[data-theme="christmas"] {
+  color-scheme: dark;
+
+  /* Pine (hue 160) on Default Dark's lightness steps: the page, the sidebar a step up, cards and menus another; warm
+     cream text, like candlelight on snow. */
+  --background: oklch(0.245 0.045 160);
+  --foreground: oklch(0.95 0.025 90);
+  --card: oklch(0.29 0.05 160);
+  --card-foreground: oklch(0.95 0.025 90);
+  --popover: oklch(0.29 0.05 160);
+  --popover-foreground: oklch(0.95 0.025 90);
+  --primary: oklch(0.95 0.025 90);
+  --primary-foreground: oklch(0.245 0.045 160);
+  --secondary: oklch(0.33 0.055 160);
+  --secondary-foreground: oklch(0.93 0.025 90);
+  --muted: oklch(0.315 0.05 160);
+  --muted-foreground: oklch(0.78 0.035 120);
+  --accent: oklch(0.355 0.06 160);
+  --accent-foreground: oklch(0.97 0.02 90);
+  --destructive: oklch(0.68 0.19 25);
+  --destructive-foreground: oklch(0.99 0 0);
+  --border: oklch(0.37 0.05 160);
+  --input: oklch(0.3 0.05 160);
+  --ring: oklch(0.84 0.11 85);
+  /* The selection in gold, a garland's colour. */
+  --selection-ring: oklch(0.84 0.12 85);
+  --chart-1: oklch(0.78 0.1 250);
+  --chart-2: oklch(0.8 0.12 150);
+  --chart-3: oklch(0.84 0.12 85);
+  --chart-4: oklch(0.76 0.12 300);
+  --chart-5: oklch(0.72 0.16 22);
+  --sidebar: oklch(0.265 0.048 160);
+  --sidebar-foreground: oklch(0.95 0.025 90);
+  --sidebar-primary: oklch(0.95 0.025 90);
+  --sidebar-primary-foreground: oklch(0.245 0.045 160);
+  --sidebar-accent: oklch(0.34 0.058 160);
+  --sidebar-accent-foreground: oklch(0.97 0.02 90);
+  --sidebar-border: oklch(0.36 0.05 160);
+  --sidebar-ring: oklch(0.84 0.11 85);
+  /* The highlight: cranberry red (today, the baubles' fill), white on it; the now line and the caps in gold. */
+  --brand: oklch(0.56 0.19 25);
+  --brand-foreground: oklch(1 0 0);
+  --brand-line: oklch(0.84 0.12 85);
+
+  /* List colours for the pine night (owner, list palette round): glass baubles, ice blue, holly (yellower than the
+     pine, so a green card reads on it), cranberry, tangerine, plum, candy pink and gold. Red, amber and blue keep
+     their priority meaning. */
+  --pop-blue-surface: oklch(0.33 0.07 235);
+  --pop-blue-border: oklch(0.48 0.1 235);
+  --pop-blue-ink: oklch(0.84 0.095 230);
+  --pop-green-surface: oklch(0.34 0.085 140);
+  --pop-green-border: oklch(0.5 0.11 140);
+  --pop-green-ink: oklch(0.86 0.14 138);
+  --pop-red-surface: oklch(0.32 0.095 20);
+  --pop-red-border: oklch(0.48 0.13 20);
+  --pop-red-ink: oklch(0.82 0.11 20);
+  --pop-orange-surface: oklch(0.34 0.075 52);
+  --pop-orange-border: oklch(0.5 0.11 52);
+  --pop-orange-ink: oklch(0.86 0.11 58);
+  --pop-purple-surface: oklch(0.31 0.08 302);
+  --pop-purple-border: oklch(0.47 0.11 302);
+  --pop-purple-ink: oklch(0.82 0.1 300);
+  --pop-pink-surface: oklch(0.32 0.085 350);
+  --pop-pink-border: oklch(0.48 0.12 350);
+  --pop-pink-ink: oklch(0.84 0.105 352);
+  --pop-amber-surface: oklch(0.35 0.07 88);
+  --pop-amber-border: oklch(0.52 0.1 88);
+  --pop-amber-ink: oklch(0.88 0.12 92);
+  --pop-neutral-surface: oklch(0.31 0.035 160);
+  --pop-neutral-border: oklch(0.42 0.04 160);
+  --pop-neutral-ink: oklch(0.82 0.03 120);
+
+  --font-sans: "Merriweather Variable", Georgia, "Times New Roman", serif;
+  --tracking-figures: 0em;
+  --weight-title: 550;
+
+  /* Default's shapes: pill controls, so every ring is round, a bauble. */
+  --radius-control: 624.9375rem;
+  --radius-card: 1.5rem;
+  --radius-panel: 2rem;
+  --radius-sm: 1rem;
+  --radius-md: 1.25rem;
+  --radius-lg: 1.5rem;
+  --radius-xl: 2rem;
+
+  /* Default Dark's shadows: a faint top light and deep falloff. */
+  --shadow-2xs: inset 0 0.0625rem 0 0 oklch(1 0 0 / 0.06);
+  --shadow-xs: inset 0 0.0625rem 0 0 oklch(1 0 0 / 0.07), 0 0.0625rem 0.125rem 0 oklch(0 0 0 / 0.3);
+  --shadow-sm: inset 0 0.0625rem 0 0 oklch(1 0 0 / 0.08), 0 0 0 0.0625rem oklch(0 0 0 / 0.16), 0 0.0625rem 0.1875rem 0 oklch(0 0 0 / 0.3);
+  --shadow: inset 0 0.0625rem 0 0 oklch(1 0 0 / 0.08), 0 0 0 0.0625rem oklch(0 0 0 / 0.16), 0 0.5rem 1.5rem -0.5rem oklch(0 0 0 / 0.28);
+  --shadow-md: inset 0 0.0625rem 0 0 oklch(1 0 0 / 0.08), 0 0 0 0.0625rem oklch(0 0 0 / 0.16), 0 0.5rem 1.5rem -0.5rem oklch(0 0 0 / 0.28);
+  --shadow-lg: inset 0 0.0625rem 0 0 oklch(1 0 0 / 0.08), inset 0 0 0 0.0625rem oklch(1 0 0 / 0.04), 0 0 0 0.0625rem oklch(0 0 0 / 0.16), 0 1.75rem 4rem -1.75rem oklch(0 0 0 / 0.55);
+  --shadow-xl: inset 0 0.0625rem 0 0 oklch(1 0 0 / 0.08), inset 0 0 0 0.0625rem oklch(1 0 0 / 0.04), 0 0 0 0.0625rem oklch(0 0 0 / 0.16), 0 2.25rem 5rem -2rem oklch(0 0 0 / 0.6);
+  --shadow-2xl: inset 0 0.0625rem 0 0 oklch(1 0 0 / 0.08), inset 0 0 0 0.0625rem oklch(1 0 0 / 0.04), 0 0 0 0.0625rem oklch(0 0 0 / 0.16), 0 2.5rem 6rem -2.25rem oklch(0 0 0 / 0.65);
+
+
+  --scrim: rgb(6 16 12 / 0.62);
+  --cover-dim: 0.15;
+  --cover-mount: 0;
+  --radius-check: calc(var(--radius-card) / 4);
+  --card-edge: 3px;
+  --card-shadow: 0 0 #0000;
+  /* Every progress ring is a Christmas ornament: a gold cap and hook over its cranberry bauble. */
+  --ring-cap: url("data:image/svg+xml,%3Csvg xmlns=%22http%3A//www.w3.org/2000/svg%22 width=%2214%22 height=%225%22 viewBox=%220 -3 14 5%22%3E%3Crect x=%225.4%22 y=%22-.7%22 width=%223.2%22 height=%222%22 rx=%22.6%22 fill=%22%23eec469%22/%3E%3Ccircle cx=%227%22 cy=%22-1.7%22 r=%22.85%22 fill=%22none%22 stroke=%22%23eec469%22 stroke-width=%22.7%22/%3E%3C/svg%3E");
+  --ring-check: 1;
+  --ring-done: none;
+  /* Closing a task puffs out snowflakes that turn and settle, instead of the rays (owner's pick). */
+  --moment: snow;
+  --spark-flake: url("data:image/svg+xml,%3Csvg xmlns=%22http%3A//www.w3.org/2000/svg%22 viewBox=%22-4 -4 8 8%22%3E%3Cg stroke=%22%23fff%22 stroke-width=%22.9%22 stroke-linecap=%22round%22%3E%3Cpath d=%22M0-3.4V3.4M-2.9-1.7 2.9 1.7M-2.9 1.7 2.9-1.7%22/%3E%3C/g%3E%3C/svg%3E");
+  /* The pointer, small and precise (owner, 2026-11-22: a small target is easier to hit than a big cursor; pick of
+     five: candy cane, snowflake, gold, cranberry, cane and star): a slim white arrow with a dark edge, and a small
+     snowflake on what clicks. */
+  --cursor-arrow: url("data:image/svg+xml,%3Csvg xmlns=%22http%3A//www.w3.org/2000/svg%22 width=%2226%22 height=%2226%22 viewBox=%220 0 32 32%22%3E%3Cpath fill=%22%23ffffff%22 stroke=%22%232a0a0e%22 stroke-width=%221.3%22 stroke-linejoin=%22round%22 d=%22M5 3v20l5-4.6 9.6-.4z%22/%3E%3C/svg%3E") 4 2, auto;
+  --cursor-hand: url("data:image/svg+xml,%3Csvg xmlns=%22http%3A//www.w3.org/2000/svg%22 width=%2226%22 height=%2226%22 viewBox=%220 0 32 32%22%3E%3Cg stroke=%22%232a0a0e%22 stroke-width=%223.2%22 stroke-linecap=%22round%22 fill=%22none%22%3E%3Cpath d=%22M16 16 16.00 9.00M16.00 11.60 14.47 10.31M16.00 11.60 17.53 10.31%22/%3E%3Cpath d=%22M16 16 22.06 12.50M19.81 13.80 20.16 11.83M19.81 13.80 21.69 14.48%22/%3E%3Cpath d=%22M16 16 22.06 19.50M19.81 18.20 21.69 17.52M19.81 18.20 20.16 20.17%22/%3E%3Cpath d=%22M16 16 16.00 23.00M16.00 20.40 17.53 21.69M16.00 20.40 14.47 21.69%22/%3E%3Cpath d=%22M16 16 9.94 19.50M12.19 18.20 11.84 20.17M12.19 18.20 10.31 17.52%22/%3E%3Cpath d=%22M16 16 9.94 12.50M12.19 13.80 10.31 14.48M12.19 13.80 11.84 11.83%22/%3E%3C/g%3E%3Cg stroke=%22%23ffffff%22 stroke-width=%221.4%22 stroke-linecap=%22round%22 fill=%22none%22%3E%3Cpath d=%22M16 16 16.00 9.00M16.00 11.60 14.47 10.31M16.00 11.60 17.53 10.31%22/%3E%3Cpath d=%22M16 16 22.06 12.50M19.81 13.80 20.16 11.83M19.81 13.80 21.69 14.48%22/%3E%3Cpath d=%22M16 16 22.06 19.50M19.81 18.20 21.69 17.52M19.81 18.20 20.16 20.17%22/%3E%3Cpath d=%22M16 16 16.00 23.00M16.00 20.40 17.53 21.69M16.00 20.40 14.47 21.69%22/%3E%3Cpath d=%22M16 16 9.94 19.50M12.19 18.20 11.84 20.17M12.19 18.20 10.31 17.52%22/%3E%3Cpath d=%22M16 16 9.94 12.50M12.19 13.80 10.31 14.48M12.19 13.80 11.84 11.83%22/%3E%3C/g%3E%3C/svg%3E") 13 13, pointer;
+}

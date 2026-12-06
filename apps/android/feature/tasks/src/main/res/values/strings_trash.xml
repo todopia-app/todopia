@@ -1,0 +1,56 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="trash_title">Trash</string>
+    <string name="trash_back">Back</string>
+    <string name="trash_empty_action">Empty trash</string>
+    <string name="trash_restore">Restore</string>
+    <string name="trash_restore_named">Restore %1$s</string>
+    <string name="trash_delete_forever">Delete forever</string>
+    <string name="trash_delete_forever_named">Delete forever %1$s</string>
+    <string name="trash_empty_state">The trash is empty</string>
+    <string name="trash_empty_hint">Deleted lists, tasks and tags stay here for 30 days.</string>
+
+    <string name="trash_list">List “%1$s”</string>
+    <string name="trash_tag">Tag “%1$s”</string>
+    <string name="trash_quoted">“%1$s”</string>
+    <string name="trash_untitled_list">Untitled list</string>
+    <string name="trash_untitled_task">Untitled task</string>
+    <string name="trash_untitled_tag">Untitled tag</string>
+    <string name="trash_and">%1$s and %2$s</string>
+    <string name="trash_and_three">%1$s, %2$s and %3$s</string>
+    <plurals name="trash_n_lists">
+        <item quantity="one">%d list</item>
+        <item quantity="other">%d lists</item>
+    </plurals>
+    <plurals name="trash_n_tasks">
+        <item quantity="one">%d task</item>
+        <item quantity="other">%d tasks</item>
+    </plurals>
+    <plurals name="trash_n_subtasks">
+        <item quantity="one">%d subtask</item>
+        <item quantity="other">%d subtasks</item>
+    </plurals>
+
+    <string name="trash_deleted_today">Deleted today</string>
+    <string name="trash_deleted_yesterday">Deleted yesterday</string>
+    <plurals name="trash_deleted_days_ago">
+        <item quantity="one">Deleted %d day ago</item>
+        <item quantity="other">Deleted %d days ago</item>
+    </plurals>
+    <plurals name="trash_days_left">
+        <item quantity="one">%d day left</item>
+        <item quantity="other">%d days left</item>
+    </plurals>
+    <string name="trash_for_good">Deleted for good today</string>
+    <string name="trash_nested">In %1$s, which is in the trash</string>
+    <string name="trash_meta">%1$s · %2$s</string>
+
+    <string name="trash_confirm_purge_title">Delete forever?</string>
+    <string name="trash_confirm_purge_body">%1$s will be deleted for good. This can\'t be undone.</string>
+    <string name="trash_confirm_purge_nested">Everything deleted from it before goes with it.</string>
+    <string name="trash_confirm_empty_title">Empty the trash?</string>
+    <plurals name="trash_confirm_empty_body">
+        <item quantity="one">%d entry will be deleted for good. This can\'t be undone.</item>
+        <item quantity="other">%d entries will be deleted for good. This can\'t be undone.</item>
+    </plurals>
+</resources>

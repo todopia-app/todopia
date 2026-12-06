@@ -1,0 +1,189 @@
+/* Olive (the owner's own request, not among the preview's 14): a sage dark theme from the owner's reference (a sage
+   ground #757E59 with pale olive-cream text). The ground keeps the reference's hue and chroma one step darker, since no
+   text colour (not even white, 4.37) reaches 4.5 on the reference itself; menus and cards a step darker again; the
+   highlight is the pale olive-cream. Fira Sans (a warm humanist sans with Cyrillic; owner's pick in the theme font round, Golos Text before), Default's shapes and the colour
+   edge, dark shadows. Sets only tokens; loaded as a lazy chunk when the theme is shown (`catalog.ts`). Values are
+   checked by `tokens.test.ts` (every themed token defined, the contrast pairs, the catalog's background and the
+   picker's tile). */
+
+/* Fira Sans, the four weights the app draws (400 text, 500, 600 titles, 700 bold in descriptions), latin and cyrillic
+   subsets only (@fontsource/fira-sans, static files: the family has no variable build; SIL OFL 1.1); the browser
+   fetches a file only when the page uses its weight and characters. `swap`: text shows at once in the fallback. */
+@font-face {
+  font-family: "Fira Sans";
+  font-style: normal;
+  font-display: swap;
+  font-weight: 400;
+  src: url("@fontsource/fira-sans/files/fira-sans-latin-400-normal.woff2") format("woff2");
+  unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
+}
+@font-face {
+  font-family: "Fira Sans";
+  font-style: normal;
+  font-display: swap;
+  font-weight: 400;
+  src: url("@fontsource/fira-sans/files/fira-sans-cyrillic-400-normal.woff2") format("woff2");
+  unicode-range: U+0301, U+0400-045F, U+0490-0491, U+04B0-04B1, U+2116;
+}
+@font-face {
+  font-family: "Fira Sans";
+  font-style: normal;
+  font-display: swap;
+  font-weight: 500;
+  src: url("@fontsource/fira-sans/files/fira-sans-latin-500-normal.woff2") format("woff2");
+  unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
+}
+@font-face {
+  font-family: "Fira Sans";
+  font-style: normal;
+  font-display: swap;
+  font-weight: 500;
+  src: url("@fontsource/fira-sans/files/fira-sans-cyrillic-500-normal.woff2") format("woff2");
+  unicode-range: U+0301, U+0400-045F, U+0490-0491, U+04B0-04B1, U+2116;
+}
+@font-face {
+  font-family: "Fira Sans";
+  font-style: normal;
+  font-display: swap;
+  font-weight: 600;
+  src: url("@fontsource/fira-sans/files/fira-sans-latin-600-normal.woff2") format("woff2");
+  unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
+}
+@font-face {
+  font-family: "Fira Sans";
+  font-style: normal;
+  font-display: swap;
+  font-weight: 600;
+  src: url("@fontsource/fira-sans/files/fira-sans-cyrillic-600-normal.woff2") format("woff2");
+  unicode-range: U+0301, U+0400-045F, U+0490-0491, U+04B0-04B1, U+2116;
+}
+@font-face {
+  font-family: "Fira Sans";
+  font-style: normal;
+  font-display: swap;
+  font-weight: 700;
+  src: url("@fontsource/fira-sans/files/fira-sans-latin-700-normal.woff2") format("woff2");
+  unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
+}
+@font-face {
+  font-family: "Fira Sans";
+  font-style: normal;
+  font-display: swap;
+  font-weight: 700;
+  src: url("@fontsource/fira-sans/files/fira-sans-cyrillic-700-normal.woff2") format("woff2");
+  unicode-range: U+0301, U+0400-045F, U+0490-0491, U+04B0-04B1, U+2116;
+}
+
+:root[data-theme="olive"] {
+  color-scheme: dark;
+
+  /* Sage (hue 118, the owner's reference): a mid-dark sage page, a step darker for the sidebar, another for cards,
+     menus and inputs; pale olive-cream text. Hover darkens (a lighter step would drown the pale inks). */
+  --background: oklch(0.48 0.045 118);
+  --foreground: oklch(0.965 0.04 108);
+  --card: oklch(0.43 0.042 118);
+  --card-foreground: oklch(0.965 0.04 108);
+  --popover: oklch(0.43 0.042 118);
+  --popover-foreground: oklch(0.965 0.04 108);
+  --primary: oklch(0.965 0.04 108);
+  --primary-foreground: oklch(0.36 0.04 118);
+  --secondary: oklch(0.415 0.04 118);
+  --secondary-foreground: oklch(0.965 0.04 108);
+  --muted: oklch(0.415 0.04 118);
+  --muted-foreground: oklch(0.885 0.035 108);
+  --accent: oklch(0.41 0.04 118);
+  --accent-foreground: oklch(0.965 0.04 108);
+  --destructive: oklch(0.78 0.14 25);
+  --destructive-foreground: oklch(0.2 0.03 25);
+  --border: oklch(0.56 0.045 118);
+  --input: oklch(0.42 0.04 118);
+  --ring: oklch(0.9 0.05 105);
+  /* The selection in the theme's own pale olive-cream. */
+  --selection-ring: oklch(0.93 0.06 105);
+  --chart-1: oklch(0.85 0.08 250);
+  --chart-2: oklch(0.86 0.09 150);
+  --chart-3: oklch(0.88 0.1 85);
+  --chart-4: oklch(0.85 0.09 300);
+  --chart-5: oklch(0.86 0.09 355);
+  --sidebar: oklch(0.455 0.044 118);
+  --sidebar-foreground: oklch(0.965 0.04 108);
+  --sidebar-primary: oklch(0.965 0.04 108);
+  --sidebar-primary-foreground: oklch(0.36 0.04 118);
+  --sidebar-accent: oklch(0.405 0.04 118);
+  --sidebar-accent-foreground: oklch(0.965 0.04 108);
+  --sidebar-border: oklch(0.52 0.045 118);
+  --sidebar-ring: oklch(0.9 0.05 105);
+  /* The highlight: the pale olive-cream (today, the day rings, the now line); the dark sage on it. */
+  --brand: oklch(0.93 0.06 105);
+  --brand-foreground: oklch(0.36 0.04 118);
+  --brand-line: oklch(0.93 0.06 105);
+
+  /* List colours for the sage ground (owner, list palette round): Mediterranean jewel tones, Aegean blue, teal (away
+     from the olive ground), pomegranate, terracotta, aubergine, bougainvillea and saffron; red's ink stays light for
+     its text on the page. Red, amber and blue keep their priority meaning. */
+  --pop-blue-surface: oklch(0.4 0.075 240);
+  --pop-blue-border: oklch(0.55 0.09 240);
+  --pop-blue-ink: oklch(0.88 0.085 238);
+  --pop-green-surface: oklch(0.39 0.07 172);
+  --pop-green-border: oklch(0.54 0.085 172);
+  --pop-green-ink: oklch(0.88 0.1 170);
+  --pop-red-surface: oklch(0.39 0.085 22);
+  --pop-red-border: oklch(0.55 0.11 22);
+  --pop-red-ink: oklch(0.905 0.07 30);
+  --pop-orange-surface: oklch(0.41 0.08 48);
+  --pop-orange-border: oklch(0.56 0.1 48);
+  --pop-orange-ink: oklch(0.88 0.105 58);
+  --pop-purple-surface: oklch(0.39 0.08 305);
+  --pop-purple-border: oklch(0.54 0.1 305);
+  --pop-purple-ink: oklch(0.88 0.08 305);
+  --pop-pink-surface: oklch(0.4 0.085 352);
+  --pop-pink-border: oklch(0.55 0.11 352);
+  --pop-pink-ink: oklch(0.88 0.1 342);
+  --pop-amber-surface: oklch(0.42 0.075 82);
+  --pop-amber-border: oklch(0.58 0.1 85);
+  --pop-amber-ink: oklch(0.92 0.11 92);
+  --pop-neutral-surface: oklch(0.42 0.035 118);
+  --pop-neutral-border: oklch(0.56 0.04 118);
+  --pop-neutral-ink: oklch(0.9 0.03 108);
+
+  --font-sans: "Fira Sans", ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+  --tracking-figures: 0em;
+  --weight-title: 500;
+
+  /* Default's shapes: pill controls, soft cards and panels (Olive is the owner's own request: Default's corners). */
+  --radius-control: 624.9375rem;
+  --radius-card: 1.5rem;
+  --radius-panel: 2rem;
+  --radius-sm: 1rem;
+  --radius-md: 1.25rem;
+  --radius-lg: 1.5rem;
+  --radius-xl: 2rem;
+
+  /* Default Dark's shadows: a faint top light and deep falloff, which read on sage as on graphite. */
+  --shadow-2xs: inset 0 0.0625rem 0 0 oklch(1 0 0 / 0.06);
+  --shadow-xs: inset 0 0.0625rem 0 0 oklch(1 0 0 / 0.07), 0 0.0625rem 0.125rem 0 oklch(0 0 0 / 0.3);
+  --shadow-sm: inset 0 0.0625rem 0 0 oklch(1 0 0 / 0.08), 0 0 0 0.0625rem oklch(0 0 0 / 0.16), 0 0.0625rem 0.1875rem 0 oklch(0 0 0 / 0.3);
+  --shadow: inset 0 0.0625rem 0 0 oklch(1 0 0 / 0.08), 0 0 0 0.0625rem oklch(0 0 0 / 0.16), 0 0.5rem 1.5rem -0.5rem oklch(0 0 0 / 0.28);
+  --shadow-md: inset 0 0.0625rem 0 0 oklch(1 0 0 / 0.08), 0 0 0 0.0625rem oklch(0 0 0 / 0.16), 0 0.5rem 1.5rem -0.5rem oklch(0 0 0 / 0.28);
+  --shadow-lg: inset 0 0.0625rem 0 0 oklch(1 0 0 / 0.08), inset 0 0 0 0.0625rem oklch(1 0 0 / 0.04), 0 0 0 0.0625rem oklch(0 0 0 / 0.16), 0 1.75rem 4rem -1.75rem oklch(0 0 0 / 0.55);
+  --shadow-xl: inset 0 0.0625rem 0 0 oklch(1 0 0 / 0.08), inset 0 0 0 0.0625rem oklch(1 0 0 / 0.04), 0 0 0 0.0625rem oklch(0 0 0 / 0.16), 0 2.25rem 5rem -2rem oklch(0 0 0 / 0.6);
+  --shadow-2xl: inset 0 0.0625rem 0 0 oklch(1 0 0 / 0.08), inset 0 0 0 0.0625rem oklch(1 0 0 / 0.04), 0 0 0 0.0625rem oklch(0 0 0 / 0.16), 0 2.5rem 6rem -2.25rem oklch(0 0 0 / 0.65);
+
+
+  --scrim: rgb(18 22 8 / 0.55);
+  --cover-dim: 0.1;
+  --cover-mount: 0;
+  --radius-check: calc(var(--radius-card) / 4);
+  --card-edge: 3px;
+  --card-shadow: 0 0 #0000;
+  --ring-cap: none;
+  --ring-check: 1;
+  --ring-done: none;
+  --moment: fill;
+  --spark-flake: none;
+  /* The pointer, small and precise (owner, 2026-11-22: a small dot hits a small checkbox far more easily than a big
+     cursor; tried the olive of five drafts (cream, olive, oil, leaf, dot), then cream): a slim cream arrow with a dark
+     olive edge, and a cream dot on what clicks. */
+  --cursor-arrow: url("data:image/svg+xml,%3Csvg xmlns=%22http%3A//www.w3.org/2000/svg%22 width=%2226%22 height=%2226%22 viewBox=%220 0 32 32%22%3E%3Cpath fill=%22%23f3edcf%22 stroke=%22%231d2213%22 stroke-width=%221.3%22 stroke-linejoin=%22round%22 d=%22M5 3v20l5-4.6 9.6-.4z%22/%3E%3C/svg%3E") 4 2, auto;
+  --cursor-hand: url("data:image/svg+xml,%3Csvg xmlns=%22http%3A//www.w3.org/2000/svg%22 width=%2226%22 height=%2226%22 viewBox=%220 0 32 32%22%3E%3Ccircle cx=%2216%22 cy=%2216%22 r=%225.5%22 fill=%22%23f3edcf%22 stroke=%22%231d2213%22 stroke-width=%221.3%22/%3E%3C/svg%3E") 13 13, pointer;
+}

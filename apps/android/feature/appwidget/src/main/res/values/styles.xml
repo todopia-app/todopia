@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- The trampoline shows nothing: it forwards a tap and finishes in onCreate. -->
+    <style name="Theme.Todopia.WidgetTrampoline" parent="@android:style/Theme.NoDisplay" />
+
+    <style name="Theme.Todopia.WidgetConfig" parent="@android:style/Theme.DeviceDefault.NoActionBar" />
+
+    <!-- The Calendar widget's sheet: a transparent window over the home screen; Compose draws the scrim and the sheet. -->
+    <style name="Theme.Todopia.WidgetSheet" parent="@android:style/Theme.DeviceDefault.NoActionBar">
+        <item name="android:windowIsTranslucent">true</item>
+        <item name="android:windowBackground">@android:color/transparent</item>
+        <item name="android:windowAnimationStyle">@null</item>
+        <item name="android:backgroundDimEnabled">false</item>
+    </style>
+</resources>

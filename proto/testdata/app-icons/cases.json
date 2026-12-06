@@ -1,0 +1,242 @@
+[
+  {
+    "name": "plastic, single light",
+    "style": "plastic",
+    "theme": "light",
+    "theme_light": "",
+    "theme_dark": "",
+    "icon": "plastic-default"
+  },
+  {
+    "name": "plastic, single dark",
+    "style": "plastic",
+    "theme": "dark",
+    "theme_light": "",
+    "theme_dark": "",
+    "icon": "plastic-default"
+  },
+  {
+    "name": "plastic, single paper",
+    "style": "plastic",
+    "theme": "paper",
+    "theme_light": "",
+    "theme_dark": "",
+    "icon": "plastic-paper"
+  },
+  {
+    "name": "plastic, single blossom",
+    "style": "plastic",
+    "theme": "blossom",
+    "theme_light": "",
+    "theme_dark": "",
+    "icon": "plastic-sakura"
+  },
+  {
+    "name": "plastic, single mint",
+    "style": "plastic",
+    "theme": "mint",
+    "theme_light": "",
+    "theme_dark": "",
+    "icon": "plastic-mint"
+  },
+  {
+    "name": "plastic, single lavender",
+    "style": "plastic",
+    "theme": "lavender",
+    "theme_light": "",
+    "theme_dark": "",
+    "icon": "plastic-lavender"
+  },
+  {
+    "name": "plastic, single nordic",
+    "style": "plastic",
+    "theme": "nordic",
+    "theme_light": "",
+    "theme_dark": "",
+    "icon": "plastic-nordic"
+  },
+  {
+    "name": "plastic, single ann",
+    "style": "plastic",
+    "theme": "ann",
+    "theme_light": "",
+    "theme_dark": "",
+    "icon": "plastic-ann"
+  },
+  {
+    "name": "plastic, single espresso",
+    "style": "plastic",
+    "theme": "espresso",
+    "theme_light": "",
+    "theme_dark": "",
+    "icon": "plastic-espresso"
+  },
+  {
+    "name": "plastic, single christmas",
+    "style": "plastic",
+    "theme": "christmas",
+    "theme_light": "",
+    "theme_dark": "",
+    "icon": "plastic-christmas"
+  },
+  {
+    "name": "plastic, single halloween",
+    "style": "plastic",
+    "theme": "halloween",
+    "theme_light": "",
+    "theme_dark": "",
+    "icon": "plastic-halloween"
+  },
+  {
+    "name": "plastic, single olive",
+    "style": "plastic",
+    "theme": "olive",
+    "theme_light": "",
+    "theme_dark": "",
+    "icon": "plastic-olive"
+  },
+  {
+    "name": "plastic, single forest",
+    "style": "plastic",
+    "theme": "forest",
+    "theme_light": "",
+    "theme_dark": "",
+    "icon": "plastic-forest"
+  },
+  {
+    "name": "plastic, single oled",
+    "style": "plastic",
+    "theme": "oled",
+    "theme_light": "",
+    "theme_dark": "",
+    "icon": "plastic-neon"
+  },
+  {
+    "name": "plastic, single neon",
+    "style": "plastic",
+    "theme": "neon",
+    "theme_light": "",
+    "theme_dark": "",
+    "icon": "plastic-neon"
+  },
+  {
+    "name": "plastic, single midnight",
+    "style": "plastic",
+    "theme": "midnight",
+    "theme_light": "",
+    "theme_dark": "",
+    "icon": "plastic-midnight"
+  },
+  {
+    "name": "realistic, single light",
+    "style": "realistic",
+    "theme": "light",
+    "theme_light": "",
+    "theme_dark": "",
+    "icon": "real-default"
+  },
+  {
+    "name": "realistic, single blossom",
+    "style": "realistic",
+    "theme": "blossom",
+    "theme_light": "",
+    "theme_dark": "",
+    "icon": "real-sakura"
+  },
+  {
+    "name": "realistic, single oled",
+    "style": "realistic",
+    "theme": "oled",
+    "theme_light": "",
+    "theme_dark": "",
+    "icon": "real-neon"
+  },
+  {
+    "name": "realistic, single neon",
+    "style": "realistic",
+    "theme": "neon",
+    "theme_light": "",
+    "theme_dark": "",
+    "icon": "real-neon"
+  },
+  {
+    "name": "realistic, single midnight",
+    "style": "realistic",
+    "theme": "midnight",
+    "theme_light": "",
+    "theme_dark": "",
+    "icon": "real-midnight"
+  },
+  {
+    "name": "realistic, single christmas",
+    "style": "realistic",
+    "theme": "christmas",
+    "theme_light": "",
+    "theme_dark": "",
+    "icon": "real-christmas"
+  },
+  {
+    "name": "standard ignores the theme",
+    "style": "standard",
+    "theme": "christmas",
+    "theme_light": "",
+    "theme_dark": "",
+    "icon": "standard"
+  },
+  {
+    "name": "standard under match system",
+    "style": "standard",
+    "theme": "",
+    "theme_light": "paper",
+    "theme_dark": "midnight",
+    "icon": "standard"
+  },
+  {
+    "name": "match system takes the light pick, never the dark",
+    "style": "plastic",
+    "theme": "",
+    "theme_light": "paper",
+    "theme_dark": "midnight",
+    "icon": "plastic-paper"
+  },
+  {
+    "name": "match system, the light pick a dark theme",
+    "style": "realistic",
+    "theme": "",
+    "theme_light": "forest",
+    "theme_dark": "light",
+    "icon": "real-forest"
+  },
+  {
+    "name": "match system with no light pick is Default Light",
+    "style": "plastic",
+    "theme": "",
+    "theme_light": "",
+    "theme_dark": "midnight",
+    "icon": "plastic-default"
+  },
+  {
+    "name": "unknown single theme reads as default",
+    "style": "plastic",
+    "theme": "aurora",
+    "theme_light": "",
+    "theme_dark": "",
+    "icon": "plastic-default"
+  },
+  {
+    "name": "unknown light pick reads as default",
+    "style": "realistic",
+    "theme": "",
+    "theme_light": "aurora",
+    "theme_dark": "midnight",
+    "icon": "real-default"
+  },
+  {
+    "name": "unspecified style reads as plastic",
+    "style": "unspecified",
+    "theme": "mint",
+    "theme_light": "",
+    "theme_dark": "",
+    "icon": "plastic-mint"
+  }
+]

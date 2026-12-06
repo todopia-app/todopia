@@ -1,0 +1,129 @@
+/* Paper (themes spec): a bookish light theme. Ivory paper, ink-brown text, a black-ink highlight (ink blue until the owner's change of 2026-11-22), list colours
+   retuned for the paper ground, a serif (Literata) with Cyrillic, small corners and paper-thin shadows. Sets only
+   tokens; loaded as a lazy chunk when the theme is shown (`catalog.ts`). Values are checked by `tokens.test.ts`
+   (every themed token defined, the contrast pairs, the catalog's background and the picker's tile). */
+
+/* Literata, variable weight, latin and cyrillic subsets only (@fontsource-variable/literata, SIL OFL 1.1); the
+   browser fetches a subset only when the page uses its characters. `swap`: text shows at once in the fallback. */
+@font-face {
+  font-family: "Literata Variable";
+  font-style: normal;
+  font-display: swap;
+  font-weight: 200 900;
+  src: url("@fontsource-variable/literata/files/literata-latin-wght-normal.woff2") format("woff2-variations");
+  unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
+}
+@font-face {
+  font-family: "Literata Variable";
+  font-style: normal;
+  font-display: swap;
+  font-weight: 200 900;
+  src: url("@fontsource-variable/literata/files/literata-cyrillic-wght-normal.woff2") format("woff2-variations");
+  unicode-range: U+0301, U+0400-045F, U+0490-0491, U+04B0-04B1, U+2116;
+}
+
+:root[data-theme="paper"] {
+  color-scheme: light;
+
+  --background: oklch(0.951 0.017 85);
+  --foreground: oklch(0.257 0.022 64);
+  --card: oklch(0.977 0.011 85);
+  --card-foreground: oklch(0.257 0.022 64);
+  --popover: oklch(0.977 0.011 85);
+  --popover-foreground: oklch(0.257 0.022 64);
+  --primary: oklch(0.257 0.022 64);
+  --primary-foreground: oklch(0.977 0.011 85);
+  --secondary: oklch(0.916 0.024 82);
+  --secondary-foreground: oklch(0.257 0.022 64);
+  --muted: oklch(0.930 0.021 82);
+  --muted-foreground: oklch(0.498 0.034 72);
+  --accent: oklch(0.898 0.028 81);
+  --accent-foreground: oklch(0.257 0.022 64);
+  --destructive: oklch(0.534 0.154 31);
+  --destructive-foreground: oklch(0.987 0.011 77);
+  --border: oklch(0.874 0.030 81);
+  --input: oklch(0.986 0.009 85);
+  --ring: oklch(0.498 0.034 72);
+  --selection-ring: oklch(0.257 0.022 64); /* the ink, not the default mint (owner, Paper round 2: ink blue; 2026-11-22: black ink) */
+  --chart-1: oklch(0.480 0.080 255);
+  --chart-2: oklch(0.490 0.081 132);
+  --chart-3: oklch(0.486 0.098 60);
+  --chart-4: oklch(0.480 0.091 307);
+  --chart-5: oklch(0.490 0.120 358);
+  --sidebar: oklch(0.977 0.011 85);
+  --sidebar-foreground: oklch(0.257 0.022 64);
+  --sidebar-primary: oklch(0.257 0.022 64);
+  --sidebar-primary-foreground: oklch(0.977 0.011 85);
+  --sidebar-accent: oklch(0.898 0.028 81);
+  --sidebar-accent-foreground: oklch(0.257 0.022 64);
+  --sidebar-border: oklch(0.874 0.030 81);
+  --sidebar-ring: oklch(0.498 0.034 72);
+  --brand: oklch(0.257 0.022 64);
+  --brand-foreground: oklch(0.965 0.014 85);
+  --brand-line: oklch(0.257 0.022 64);
+  --pop-blue-surface: oklch(0.910 0.013 252);
+  --pop-blue-border: oklch(0.822 0.027 254);
+  --pop-blue-ink: oklch(0.480 0.080 255);
+  --pop-green-surface: oklch(0.908 0.028 123);
+  --pop-green-border: oklch(0.819 0.048 126);
+  --pop-green-ink: oklch(0.490 0.081 132);
+  --pop-red-surface: oklch(0.895 0.030 36);
+  --pop-red-border: oklch(0.801 0.051 35);
+  --pop-red-ink: oklch(0.482 0.130 30);
+  --pop-orange-surface: oklch(0.904 0.039 72);
+  --pop-orange-border: oklch(0.818 0.068 73);
+  --pop-orange-ink: oklch(0.486 0.098 60);
+  --pop-purple-surface: oklch(0.896 0.018 320);
+  --pop-purple-border: oklch(0.796 0.033 319);
+  --pop-purple-ink: oklch(0.480 0.091 307);
+  --pop-pink-surface: oklch(0.899 0.030 351);
+  --pop-pink-border: oklch(0.803 0.050 352);
+  --pop-pink-ink: oklch(0.490 0.120 358);
+  --pop-amber-surface: oklch(0.910 0.043 86);
+  --pop-amber-border: oklch(0.831 0.067 85);
+  --pop-amber-ink: oklch(0.499 0.095 83);
+  --pop-neutral-surface: oklch(0.912 0.021 82);
+  --pop-neutral-border: oklch(0.834 0.030 81);
+  --pop-neutral-ink: oklch(0.493 0.028 73);
+
+  --font-sans: "Literata Variable", Georgia, "Times New Roman", serif;
+  --tracking-figures: 0em;
+  --weight-title: 550;
+
+  /* Small corners: a page, not a pebble. Controls square too (owner, Paper round 2); circles (--radius-full) stay round. */
+  --radius-control: 0.25rem;
+  --radius-card: 0.5rem;
+  --radius-panel: 0.75rem;
+  --radius-sm: 0.25rem;
+  --radius-md: 0.375rem;
+  --radius-lg: 0.5rem;
+  --radius-xl: 0.75rem;
+
+  /* Paper-thin shadows: a hairline of ink and little blur. */
+  --shadow-2xs: 0 0.0625rem 0.0625rem 0 oklch(0.257 0.022 64 / 0.03);
+  --shadow-xs: 0 0.0625rem 0.125rem 0 oklch(0.257 0.022 64 / 0.04);
+  --shadow-sm: 0 0 0 0.0625rem oklch(0.257 0.022 64 / 0.06), 0 0.0625rem 0.125rem 0 oklch(0.257 0.022 64 / 0.04);
+  --shadow: 0 0 0 0.0625rem oklch(0.257 0.022 64 / 0.07), 0 0.125rem 0.25rem -0.0625rem oklch(0.257 0.022 64 / 0.05);
+  --shadow-md: 0 0 0 0.0625rem oklch(0.257 0.022 64 / 0.07), 0 0.125rem 0.375rem -0.0625rem oklch(0.257 0.022 64 / 0.06);
+  --shadow-lg: 0 0 0 0.0625rem oklch(0.257 0.022 64 / 0.08), 0 0.5rem 1.25rem -0.75rem oklch(0.257 0.022 64 / 0.1);
+  --shadow-xl: 0 0 0 0.0625rem oklch(0.257 0.022 64 / 0.08), 0 0.75rem 1.75rem -1rem oklch(0.257 0.022 64 / 0.12);
+  --shadow-2xl: 0 0 0 0.0625rem oklch(0.257 0.022 64 / 0.08), 0 1.5rem 3rem -1.75rem oklch(0.257 0.022 64 / 0.16);
+
+  --scrim: rgb(43 33 24 / 0.35);
+  --cover-dim: 0;
+  /* The cover photo as a print mounted on the page (owner, Paper round 2). */
+  --cover-mount: 1;
+  --radius-check: calc(var(--radius-card) / 4);
+  --card-edge: 3px;
+  --card-shadow: 0 0 #0000;
+  --ring-cap: none;
+  --ring-check: 1;
+  --ring-done: none;
+  --moment: blot;
+  --spark-flake: none;
+  /* The pointer, small and precise (owner, 2026-11-22: a small target is easier to hit than a big cursor; tried
+     notebook of five drafts (ink, blue ink, notebook, blot, dot), then ink): a slim ink arrow with an ivory edge,
+     and an ink dot on what clicks. */
+  --cursor-arrow: url("data:image/svg+xml,%3Csvg xmlns=%22http%3A//www.w3.org/2000/svg%22 width=%2226%22 height=%2226%22 viewBox=%220 0 32 32%22%3E%3Cpath fill=%22%232a241d%22 stroke=%22%23fbf7ec%22 stroke-width=%221.3%22 stroke-linejoin=%22round%22 d=%22M5 3v20l5-4.6 9.6-.4z%22/%3E%3C/svg%3E") 4 2, auto;
+  --cursor-hand: url("data:image/svg+xml,%3Csvg xmlns=%22http%3A//www.w3.org/2000/svg%22 width=%2226%22 height=%2226%22 viewBox=%220 0 32 32%22%3E%3Ccircle cx=%2216%22 cy=%2216%22 r=%225.5%22 fill=%22%232a241d%22 stroke=%22%23fbf7ec%22 stroke-width=%221.3%22/%3E%3C/svg%3E") 13 13, pointer;
+}

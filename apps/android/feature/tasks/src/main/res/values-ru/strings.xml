@@ -1,0 +1,98 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="tasks_title">Задачи</string>
+    <string name="tasks_search">Поиск</string>
+    <string name="tasks_more">Ещё</string>
+    <string name="tasks_collapse_all">Свернуть все</string>
+    <string name="tasks_expand_all">Развернуть все</string>
+
+    <string name="panel_group_by">Группировка</string>
+    <string name="panel_group_list">По спискам</string>
+    <string name="panel_group_priority">По приоритету</string>
+    <string name="panel_group_tag">По тегам</string>
+    <string name="panel_hide_scheduled">Скрыть запланированные</string>
+    <string name="panel_show_scheduled">Показать запланированные</string>
+    <string name="panel_hide_completed">Скрыть выполненные</string>
+    <string name="panel_show_completed">Показать выполненные</string>
+    <string name="panel_hide_completed_subtasks">Скрыть выполненные подзадачи</string>
+    <string name="panel_show_completed_subtasks">Показать выполненные подзадачи</string>
+    <string name="panel_hide_notes">Скрыть заметки</string>
+    <string name="panel_show_notes">Показать заметки</string>
+    <string name="panel_new_list">Новый список</string>
+    <string name="panel_backlog">Бэклог</string>
+    <string name="panel_trash">Корзина</string>
+    <string name="panel_settings">Настройки</string>
+
+    <string name="group_priority_high">Высокий</string>
+    <string name="group_priority_medium">Средний</string>
+    <string name="group_priority_low">Низкий</string>
+    <string name="group_priority_none">Без приоритета</string>
+    <string name="group_no_tags">Без тегов</string>
+    <string name="group_tag_name">#%1$s</string>
+    <string name="group_untitled_tag">Тег без названия</string>
+    <string name="group_untitled_list">Список без названия</string>
+
+    <string name="completed_count">Выполнено (%1$d)</string>
+    <string name="add_task">Добавить задачу</string>
+    <string name="inbox_zero">Входящие разобраны 🎉</string>
+    <string name="new_list">Новый список</string>
+
+    <string name="field_new_task">Новая задача</string>
+    <string name="field_new_subtask">Новая подзадача</string>
+    <string name="hint_subtask_of">Добавить подзадачу в «%1$s»</string>
+    <string name="field_new_list">Новый список</string>
+    <string name="hint_task_in_list">Добавить задачу в «%1$s»</string>
+    <string name="hint_task_no_priority">Добавить задачу без приоритета</string>
+    <string name="hint_task_high">Добавить задачу с высоким приоритетом</string>
+    <string name="hint_task_medium">Добавить задачу со средним приоритетом</string>
+    <string name="hint_task_low">Добавить задачу с низким приоритетом</string>
+    <string name="hint_task_tagged">Добавить задачу с тегом #%1$s</string>
+    <string name="hint_task_no_tags">Добавить задачу без тегов</string>
+    <string name="hint_list_name">Название списка</string>
+
+    <string name="menu_rename">Переименовать</string>
+    <string name="menu_complete">Выполнить</string>
+    <string name="menu_reopen">Вернуть в работу</string>
+    <string name="menu_wont_do">Не буду делать</string>
+    <string name="menu_schedule">Запланировать</string>
+    <string name="menu_move_to">Переместить в…</string>
+    <string name="menu_move_to_header">Переместить в</string>
+    <string name="menu_top_level">Верхний уровень</string>
+    <string name="menu_to_backlog">В бэклог</string>
+    <string name="menu_to_note">Сделать заметкой</string>
+    <string name="menu_to_task">Сделать задачей</string>
+    <string name="menu_delete">Удалить</string>
+    <string name="menu_priority">Приоритет</string>
+    <string name="menu_new_sublist">Новый вложенный список</string>
+    <string name="menu_colour">Цвет</string>
+    <string name="menu_selected">✓</string>
+
+    <string name="hue_blue">Синий</string>
+    <string name="hue_green">Зелёный</string>
+    <string name="hue_red">Красный</string>
+    <string name="hue_orange">Оранжевый</string>
+    <string name="hue_purple">Фиолетовый</string>
+    <string name="hue_pink">Розовый</string>
+    <string name="hue_amber">Янтарный</string>
+    <string name="hue_neutral">Нейтральный</string>
+
+    <string name="confirm_delete_list_title">Удалить «%1$s»?</string>
+    <string name="confirm_delete_list_body">Внутри: %1$s. Всё переместится в корзину.</string>
+    <string name="confirm_holds_both">%1$s и %2$s</string>
+    <plurals name="confirm_holds_tasks">
+        <item quantity="one">%d задача</item>
+        <item quantity="few">%d задачи</item>
+        <item quantity="many">%d задач</item>
+        <item quantity="other">%d задачи</item>
+    </plurals>
+    <plurals name="confirm_holds_lists">
+        <item quantity="one">%d список</item>
+        <item quantity="few">%d списка</item>
+        <item quantity="many">%d списков</item>
+        <item quantity="other">%d списка</item>
+    </plurals>
+    <string name="confirm_cancel">Отмена</string>
+    <string name="menu_set_cover">Задать обложку…</string>
+    <string name="menu_change_cover">Сменить обложку…</string>
+    <string name="menu_remove_cover">Убрать обложку</string>
+</resources>

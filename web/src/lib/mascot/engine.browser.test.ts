@@ -1,0 +1,166 @@
+import { afterEach, describe, expect, it, vi } from "vitest";
+import { mountMascot3D } from "./engine";
+import type { MascotHandle } from "./types";
+
+// The engine in a real browser (WebGL): the app's big mascot grows by a CSS transform and resizes its canvas once,
+// so the drawing buffer must follow the layout size, not the transformed rect, and a resize must not leave a
+// cleared (blank) canvas on screen until the next loop tick.
+
+const getContext = HTMLCanvasElement.prototype.getContext;
+let handle: MascotHandle | null = null;
+let host: HTMLElement | null = null;
+
+function mount(size: number, style = "", options?: Parameters<typeof mountMascot3D>[3]): { container: HTMLElement; canvas: HTMLCanvasElement } {
+  host = document.createElement("div");
+  host.style.cssText = "position: fixed; left: 0; top: 0;";
+  const container = document.createElement("div");
+  container.style.cssText = `position: relative; width: ${size}px; height: ${size}px; ${style}`;
+  host.append(container);
+  document.body.append(host);
+  handle = mountMascot3D(container, null, undefined, options);
+  expect(handle, "WebGL is available in the test browser").not.toBeNull();
+  const canvas = container.querySelector("canvas")!;
+  canvas.style.cssText = "position: absolute; inset: 0; width: 100%; height: 100%;";
+  return { container, canvas };
+}
+
+const frame = () => new Promise<void>((r) => requestAnimationFrame(() => r()));
+
+afterEach(() => {
+  handle?.dispose();
+  handle = null;
+  host?.remove();
+  host = null;
+  HTMLCanvasElement.prototype.getContext = getContext;
+});
+
+describe("mascot engine sizing", () => {
+  it("the drawing buffer follows the layout size under a transform", async () => {
+    const { canvas } = mount(46, "transform: scale(4); transform-origin: 0 0;");
+    await frame();
+    await frame();
+    const dpr = Math.min(window.devicePixelRatio || 1, 2);
+    expect(canvas.width).toBe(Math.round(canvas.clientWidth * dpr));
+    expect(canvas.width).toBe(Math.round(46 * dpr));
+  });
+
+  it("a resize draws the current pose before paint (no blank frame)", async () => {
+    // Keep the buffer readable after compositing, so the test can look at it from a resize observer.
+    HTMLCanvasElement.prototype.getContext = function (this: HTMLCanvasElement, type: string, attrs?: object) {
+      return getContext.call(this, type as "webgl2", { ...attrs, preserveDrawingBuffer: true });
+    } as typeof getContext;
+    const { container, canvas } = mount(120);
+    for (let i = 0; i < 4; i++) await frame();
+    const before = canvas.width;
+    const seen = await new Promise<{ alpha: number; width: number }>((resolve) => {
+      // Created after the engine's observer, so it is called after it, in the same delivery, before any paint.
+      const ro = new ResizeObserver(() => {
+        if (container.clientWidth !== 240) return; // the observation's first, initial delivery
+        ro.disconnect();
+        const gl = canvas.getContext("webgl2") as WebGL2RenderingContext;
+        const px = new Uint8Array(4);
+        gl.readPixels(Math.floor(canvas.width / 2), Math.floor(canvas.height / 2), 1, 1, gl.RGBA, gl.UNSIGNED_BYTE, px);
+        resolve({ alpha: px[3]!, width: canvas.width });
+      });
+      ro.observe(container);
+      requestAnimationFrame(() => {
+        container.style.width = "240px";
+        container.style.height = "240px";
+      });
+    });
+    expect(seen.width, "the engine resized its buffer before this observer ran").toBe(before * 2);
+    expect(seen.alpha).toBeGreaterThan(0);
+  });
+});
+
+describe("mascot engine idle stop and pause", () => {
+  const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
+  /** Counts the frames the engine asks for while `run` waits. */
+  async function framesDuring(ms: number): Promise<number> {
+    const raf = window.requestAnimationFrame;
+    let n = 0;
+    window.requestAnimationFrame = (cb) => {
+      n++;
+      return raf.call(window, cb);
+    };
+    await sleep(ms);
+    window.requestAnimationFrame = raf;
+    return n;
+  }
+
+  it("with idleStopMs the loop stops once still; a pointer move wakes it", async () => {
+    mount(120, "", { idleStopMs: 300 });
+    await sleep(1500);
+    expect(await framesDuring(400)).toBe(0);
+    window.dispatchEvent(new PointerEvent("pointermove", { clientX: 10, clientY: 10 }));
+    expect(await framesDuring(200)).toBeGreaterThan(0);
+  });
+
+  it("without idleStopMs (the landing) it never stops", async () => {
+    mount(120);
+    await sleep(1500);
+    expect(await framesDuring(400)).toBeGreaterThan(0);
+  });
+
+  it("paused, it draws nothing and ignores the pointer until resumed", async () => {
+    mount(120);
+    await sleep(300);
+    handle!.setPaused(true);
+    window.dispatchEvent(new PointerEvent("pointermove", { clientX: 10, clientY: 10 }));
+    expect(await framesDuring(300)).toBe(0);
+    handle!.setPaused(false);
+    expect(await framesDuring(200)).toBeGreaterThan(0);
+  });
+});
+
+describe("mascot engine, the final review's findings", () => {
+  const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
+
+  it("a lost context calls onContextLost; a restored one calls onContextRestored", async () => {
+    const lost = vi.fn();
+    const restored = vi.fn();
+    const { canvas } = mount(120, "", { onContextLost: lost, onContextRestored: restored });
+    await sleep(100);
+    const gl = (canvas.getContext("webgl2") ?? canvas.getContext("webgl")) as WebGLRenderingContext;
+    const ext = gl.getExtension("WEBGL_lose_context")!;
+    ext.loseContext();
+    await vi.waitFor(() => expect(lost).toHaveBeenCalledTimes(1));
+    ext.restoreContext();
+    await vi.waitFor(() => expect(restored).toHaveBeenCalledTimes(1));
+  });
+
+  it("cancelPress ends a grab without its release: no grabbing look, the capture released, the release ignored", async () => {
+    const { container } = mount(120);
+    await sleep(100);
+    // A synthetic pointer is never active, so the capture is the test's own.
+    const captured = new Set<number>();
+    container.setPointerCapture = (id) => void captured.add(id);
+    container.releasePointerCapture = (id) => void captured.delete(id);
+    container.hasPointerCapture = (id) => captured.has(id);
+    const at = { clientX: 60, clientY: 60, pointerId: 7, pointerType: "mouse", button: 0, bubbles: true };
+    container.dispatchEvent(new PointerEvent("pointerdown", at));
+    expect(container.classList.contains("is-grabbing"), "the press lands on the mascot's body").toBe(true);
+    expect(captured.has(7)).toBe(true);
+    handle!.cancelPress();
+    expect(container.classList.contains("is-grabbing")).toBe(false);
+    expect(captured.has(7)).toBe(false);
+    container.dispatchEvent(new PointerEvent("pointerup", at));
+    expect(container.classList.contains("is-grabbing")).toBe(false);
+  });
+
+  it("a press anywhere wakes an idle mascot to look at it (a tap on a phone has no pointermove)", async () => {
+    mount(120, "", { idleStopMs: 300 });
+    await sleep(1500);
+    const raf = window.requestAnimationFrame;
+    let n = 0;
+    window.requestAnimationFrame = (cb) => {
+      n++;
+      return raf.call(window, cb);
+    };
+    window.dispatchEvent(new PointerEvent("pointerdown", { clientX: 5, clientY: 400, pointerType: "touch" }));
+    await sleep(200);
+    window.requestAnimationFrame = raf;
+    expect(n).toBeGreaterThan(0);
+  });
+});
+

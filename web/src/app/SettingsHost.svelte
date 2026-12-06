@@ -1,0 +1,95 @@
+<script lang="ts">
+  import type { AuthClient } from "../lib/auth";
+  import type { CalendarView, Commands, SettingsSection, SidebarView } from "../lib/commands";
+  import type { ThemeChoice } from "../lib/ui";
+  import type { Account } from "../lib/model/account.svelte";
+  import type { Notifications } from "../lib/model/notifications.svelte";
+  import type { Access } from "../lib/sync";
+  import { Dialog } from "../lib/ui";
+  import { loadBillingUi } from "./plan-chunk";
+  import { loadedSettings, loadSettings } from "./settings-chunk";
+
+  // Renders the settings screen from its lazy chunk (M5a R1), preloaded when the shell is idle
+  // (`Shell`): a visit before it has loaded shows "Loading…" until it arrives; a visit after it
+  // renders in the same flush (the module is read from `loadedSettings()` at mount). A failed load
+  // shows a message; the next mount (the next visit to the route) retries. Both show in a dialog of the screen's
+  // size, like the screen (a dialog over the planner, settings polish 2026-11-21).
+  let {
+    account,
+    auth,
+    commands,
+    notifications,
+    calendar,
+    view,
+    section,
+    onsection,
+    themeChoice,
+    systemDark,
+    onpreviewtheme,
+    dialog,
+    onclosedialog,
+    access,
+  }: {
+    account: Account;
+    auth: AuthClient;
+    commands: Commands;
+    notifications: Notifications;
+    calendar: CalendarView;
+    view: SidebarView;
+    section?: SettingsSection;
+    onsection: (s: SettingsSection) => void;
+    /** Settings → Appearance's picker (themes spec): the theme choice, the OS's scheme and the try-on. */
+    themeChoice: ThemeChoice;
+    systemDark: boolean;
+    onpreviewtheme: (id: string | null) => void;
+    dialog?: "deleteAccount";
+    onclosedialog: () => void;
+    /** The account's access (billing spec §5.4): Settings → Plan shows with billing on, its section from the billing chunk. */
+    access: { readonly current: Access };
+  } = $props();
+
+  let fetched = $state<ReturnType<typeof loadedSettings>>();
+  let failed = $state(false);
+  const settings = $derived(fetched ?? loadedSettings());
+
+  $effect(() => {
+    if (settings) return;
+    loadSettings().then(
+      (m) => (fetched = m),
+      () => (failed = true),
+    );
+  });
+</script>
+
+<!-- Settings → Plan (billing spec §5.4): `features/billing`'s section, handed to the settings screen (features never import
+     each other), loaded when it shows. -->
+{#snippet plan()}
+  {#await loadBillingUi()}
+    <p class="note" role="status">Loading…</p>
+  {:then { PlanSection }}
+    <PlanSection {access} {commands} />
+  {:catch}
+    <p class="note" role="alert">Plan could not load.</p>
+  {/await}
+{/snippet}
+
+{#if settings}
+  <settings.SettingsScreen {account} {auth} {commands} {notifications} {calendar} {view} {section} {onsection} {themeChoice} {systemDark} {onpreviewtheme} {dialog} {onclosedialog} billing={access.current.billing} {plan} />
+{:else}
+  <Dialog title="Settings" size="xl" height="40rem" sheet dataAttrs={{ "data-settings": "" }} onclose={() => commands.run("nav.home")}>
+    {#if failed}
+      <p role="alert" class="note">Settings could not load.</p>
+    {:else}
+      <p role="status" class="note">Loading…</p>
+    {/if}
+  </Dialog>
+{/if}
+
+<style>
+  .note {
+    margin: 0;
+    padding: var(--space-5);
+    color: var(--muted-foreground);
+    font-size: var(--text-15);
+  }
+</style>

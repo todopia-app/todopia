@@ -1,0 +1,13 @@
+root = "."
+tmp_dir = "tmp"
+# Local secrets (OAuth client keys, ...) for make dev; gitignored (*.local). Skipped when
+# missing; a variable already set in the environment wins.
+env_files = [".env.local"]
+
+[build]
+  cmd = "go build -o ./tmp/server ./cmd/server"
+  bin = "./tmp/server"
+  include_ext = ["go"]
+  exclude_dir = ["tmp"]
+  delay = 200
+  stop_on_error = true

@@ -1,0 +1,86 @@
+<script lang="ts">
+  import type { Commands } from "../../commands";
+  import { deviceZone } from "../../core/time";
+  import type { Notifications } from "../../model/notifications.svelte";
+  import { reminderDefaults, type Reminder, type ReminderKind } from "../../model/reminders";
+  import { preferences } from "../../model/settings";
+  import type { SyncEngine } from "../../sync";
+  import { Button } from "../../ui";
+  import ReminderEditor from "../../widgets/schedule/ReminderEditor.svelte";
+  import Group from "./Group.svelte";
+  import Row from "./Row.svelte";
+  import Switch from "./Switch.svelte";
+
+  // The Reminders section of the settings screen (M5c spec §8.2, O3, A4, A5, A23): whether this
+  // browser notifies, the two default lists (the date panel's editor, shared) and the zone all-day
+  // reminders fire on. Defaults and the zone are synced settings (`undo: false`, ADR 0011); the
+  // notifications switch is this device's state. A default added while this browser may still be asked
+  // (R21) turns notifications on in the same click, so the lists run their command `quiet`.
+  let { commands, notifications, engine, userId }: { commands: Commands; notifications: Notifications; engine: SyncEngine; userId: string | undefined } = $props();
+
+  const KINDS: { kind: ReminderKind; label: string }[] = [
+    { kind: "timed", label: "Timed tasks" },
+    { kind: "allDay", label: "All-day tasks" },
+  ];
+
+  const UNAVAILABLE = { denied: "Blocked in this browser's settings", unsupported: "Not supported", unavailable: "Not set up on this server" } as const;
+
+  const row = $derived(userId === undefined ? undefined : engine.settingsOf(userId));
+  const defaults = $derived(reminderDefaults(engine, userId));
+  const hour12 = $derived(preferences(engine, userId).hour12);
+  const state = $derived(notifications.state);
+  const stored = $derived(row?.timezone ?? "");
+  const device = deviceZone();
+
+  function change(kind: ReminderKind, next: Reminder[]) {
+    const added = next.length > defaults[kind].length;
+    if (commands.run("settings.defaultReminders", { kind, reminders: next, quiet: true }) === "ran" && added && notifications.canPrompt) {
+      commands.run("notifications.enable");
+    }
+  }
+</script>
+
+<div class="groups">
+  <!-- This device's state, not the synced row: it stays usable while the settings row is absent. -->
+  <Group label="This browser">
+    <Row label="Notifications in this browser" hint="A desktop notification for each reminder." as={state === "on" || state === "off" ? "label" : "div"}>
+      {#snippet children({ hintId })}
+        {#if state === "on" || state === "off"}
+          <Switch
+            checked={state === "on"}
+            describedby={hintId}
+            onchange={(v) => commands.run(v ? "notifications.enable" : "notifications.disable")}
+          />
+        {:else}
+          <span class="value">{UNAVAILABLE[state]}</span>
+        {/if}
+      {/snippet}
+    </Row>
+  </Group>
+
+  <Group title="Default reminders" label="Reminder preferences" disabled={row === undefined}>
+    {#each KINDS as { kind, label } (kind)}
+      <Row {label} stack>
+        <ReminderEditor {kind} reminders={defaults[kind]} {hour12} {label} onchange={(next) => change(kind, next)} />
+      </Row>
+    {/each}
+    <Row label="All-day reminders use" hint={stored === "" ? "Not set yet" : stored}>
+      {#if stored !== device && commands.available("settings.timeZone", { zone: device })}
+        <Button variant="secondary" onclick={() => commands.run("settings.timeZone", { zone: device })}>Use {device}</Button>
+      {/if}
+    </Row>
+  </Group>
+</div>
+
+<style>
+  .groups {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-5);
+  }
+  .value {
+    color: var(--muted-foreground);
+    font-size: var(--text-15);
+    overflow-wrap: anywhere;
+  }
+</style>

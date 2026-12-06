@@ -1,0 +1,27 @@
+<?xml version="1.0" encoding="utf-8"?>
+<manifest xmlns:android="http://schemas.android.com/apk/res/android">
+
+    <application>
+        <!-- The OAuth redirect: the verified App Link of the server's TP_NATIVE_REDIRECT_URI (ADR 0044). A debug build
+             adds the custom scheme (src/debug). NativeRedirect's constants repeat the host and the path. -->
+        <activity
+            android:name=".OAuthRedirectActivity"
+            android:exported="true"
+            android:excludeFromRecents="true"
+            android:launchMode="singleTask"
+            android:noHistory="true"
+            android:theme="@android:style/Theme.Translucent.NoTitleBar">
+            <intent-filter android:autoVerify="true">
+                <action android:name="android.intent.action.VIEW" />
+
+                <category android:name="android.intent.category.DEFAULT" />
+                <category android:name="android.intent.category.BROWSABLE" />
+
+                <data
+                    android:scheme="https"
+                    android:host="todopia.app"
+                    android:path="/api/auth/oauth/native" />
+            </intent-filter>
+        </activity>
+    </application>
+</manifest>

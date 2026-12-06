@@ -1,0 +1,457 @@
+//go:build integration
+
+package lifecycle_test
+
+import (
+	"context"
+	"errors"
+	"os"
+	"sort"
+	"strings"
+	"sync"
+	"testing"
+	"time"
+
+	"github.com/google/uuid"
+	"github.com/jackc/pgx/v5"
+	"github.com/jackc/pgx/v5/pgxpool"
+
+	"todopia/server/internal/billing"
+	"todopia/server/internal/billing/lifecycle"
+	"todopia/server/internal/identity/account"
+	"todopia/server/internal/identity/attribution"
+	"todopia/server/internal/identity/oauth"
+	"todopia/server/internal/identity/session"
+	"todopia/server/internal/platform/config"
+	"todopia/server/internal/platform/db/dbtest"
+	"todopia/server/internal/platform/mail"
+	pb "todopia/server/internal/platform/pb/todopia/sync/v1"
+	"todopia/server/internal/sync/engine"
+	"todopia/server/internal/sync/entity"
+)
+
+func TestMain(m *testing.M) { os.Exit(dbtest.Main(m)) }
+
+const day = 24 * time.Hour
+
+var testKey = []byte("lifecycle test key, 32 bytes ok.")
+
+type clock struct {
+	mu sync.Mutex
+	t  time.Time
+}
+
+func (c *clock) now() time.Time { c.mu.Lock(); defer c.mu.Unlock(); return c.t }
+func (c *clock) set(t time.Time) {
+	c.mu.Lock()
+	c.t = t
+	c.mu.Unlock()
+}
+
+type nopPub struct{}
+
+func (nopPub) Publish(uuid.UUID, []*pb.Change) {}
+func (nopPub) Reset(uuid.UUID)                 {}
+
+// fakeSender records what it sends; fail makes the next sends fail.
+type fakeSender struct {
+	mu   sync.Mutex
+	sent []mail.Message
+	fail int
+}
+
+func (s *fakeSender) Send(_ context.Context, m mail.Message) error {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	if s.fail > 0 {
+		s.fail--
+		return errors.New("fake: unavailable")
+	}
+	s.sent = append(s.sent, m)
+	return nil
+}
+
+func (s *fakeSender) to(addr string) []mail.Message {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	var out []mail.Message
+	for _, m := range s.sent {
+		if m.To == addr {
+			out = append(out, m)
+		}
+	}
+	return out
+}
+
+type env struct {
+	t     *testing.T
+	ctx   context.Context
+	pool  *pgxpool.Pool
+	clk   *clock
+	eng   *engine.Engine
+	bill  *billing.Service
+	mail  *fakeSender
+	loop  *lifecycle.Loop
+	start time.Time
+}
+
+func newEnv(t *testing.T) *env {
+	t.Helper()
+	pool := dbtest.Pool(t)
+	start := time.Date(2026, 12, 4, 10, 0, 0, 0, time.UTC)
+	e := &env{t: t, ctx: context.Background(), pool: pool, clk: &clock{t: start}, mail: &fakeSender{}, start: start}
+	e.eng = engine.New(pool, entity.Default(entity.Options{}), nopPub{}, e.clk.now)
+	e.bill = billing.New(billing.Deps{Pool: pool, Engine: e.eng, Now: e.clk.now, Config: &config.Billing{Env: "sandbox", TrialDays: 14}})
+	e.loop = &lifecycle.Loop{Pool: pool, Mail: e.mail, Offers: e.bill,
+		Envelope:     lifecycle.Envelope{From: "Dima from todopia <dima@todopia.example>", ReplyTo: "hello@todopia.app"},
+		PublicOrigin: "https://todopia.app", Key: testKey, DailyCap: 60, Now: e.clk.now, Pace: time.Millisecond}
+	return e
+}
+
+// signUp creates an account the way identity does, with cmd/server's CreateWorkspace hook, at the clock's now.
+func (e *env) signUp(email string) (user, ws uuid.UUID) {
+	e.t.Helper()
+	accounts := account.New(account.Deps{Pool: e.pool, Sessions: session.NewStore(e.pool, e.clk.now),
+		CreateWorkspace: func(ctx context.Context, tx pgx.Tx, u uuid.UUID) (uuid.UUID, error) {
+			ws, err := e.eng.CreatePersonalWorkspaceTx(ctx, tx, u)
+			if err != nil {
+				return uuid.Nil, err
+			}
+			return ws, e.bill.StartTx(ctx, tx, u, ws)
+		}})
+	res, err := accounts.OAuthSignIn(e.ctx, "google", oauth.Claims{Subject: "sub-" + email, Email: email}, attribution.Touch{})
+	if err != nil {
+		e.t.Fatal(err)
+	}
+	return res.Me.UserID, res.Me.WorkspaceID
+}
+
+// tickAt runs the loop twice at t (the second pass must send nothing again).
+func (e *env) tickAt(t time.Time) {
+	e.t.Helper()
+	e.clk.set(t)
+	for range 2 {
+		if _, err := e.loop.Tick(e.ctx); err != nil {
+			e.t.Fatal(err)
+		}
+	}
+}
+
+// kinds are the kinds of the mails sent to addr, by subject → kind through the templates.
+func (e *env) kinds(addr string) []string {
+	e.t.Helper()
+	subjects := map[string]string{}
+	for _, k := range lifecycle.Kinds {
+		m, err := lifecycle.Compose(k, lifecycle.Envelope{}, lifecycle.Data{UnsubscribeURL: "u"})
+		if err != nil {
+			e.t.Fatal(err)
+		}
+		subjects[m.Subject] = k
+	}
+	var out []string
+	for _, m := range e.mail.to(addr) {
+		out = append(out, subjects[m.Subject])
+	}
+	return out
+}
+
+func (e *env) status(user uuid.UUID, kind string) (status string, attempts int) {
+	e.t.Helper()
+	err := e.pool.QueryRow(e.ctx, "SELECT status, attempts FROM lifecycle_mail WHERE user_id = $1 AND kind = $2", user, kind).Scan(&status, &attempts)
+	if errors.Is(err, pgx.ErrNoRows) {
+		return "", 0
+	}
+	if err != nil {
+		e.t.Fatal(err)
+	}
+	return status, attempts
+}
+
+func equal(a, b []string) bool {
+	return strings.Join(a, ",") == strings.Join(b, ",")
+}
+
+func TestLoopSendsOnceWithFakeSender(t *testing.T) {
+	e := newEnv(t)
+	user, _ := e.signUp("a@example.com")
+	const addr = "a@example.com"
+	trialEnds := e.start.Add(14 * day)
+
+	steps := []struct {
+		at   time.Time
+		want []string
+	}{
+		{e.start.Add(29 * time.Minute), nil},
+		{e.start.Add(31 * time.Minute), []string{lifecycle.KindPersonalHello}},
+		{e.start.Add(day - time.Minute), []string{lifecycle.KindPersonalHello}},
+		{e.start.Add(day + time.Minute), []string{lifecycle.KindPersonalHello, lifecycle.KindActivationDay1}},
+		{e.start.Add(3*day + time.Minute), []string{lifecycle.KindPersonalHello, lifecycle.KindActivationDay1, lifecycle.KindActivationDay3}},
+		{trialEnds.Add(-3*day + time.Minute), []string{lifecycle.KindPersonalHello, lifecycle.KindActivationDay1, lifecycle.KindActivationDay3, lifecycle.KindTrialEnding}},
+		{trialEnds.Add(time.Minute), lifecycle.Kinds},
+		{trialEnds.Add(5 * day), lifecycle.Kinds},
+	}
+	for _, s := range steps {
+		e.tickAt(s.at)
+		if got := e.kinds(addr); !equal(got, s.want) {
+			t.Fatalf("at +%v: sent %v, want %v", s.at.Sub(e.start), got, s.want)
+		}
+	}
+	for _, k := range lifecycle.Kinds {
+		if st, n := e.status(user, k); st != "sent" || n != 1 {
+			t.Errorf("%s: status %q attempts %d, want sent after 1", k, st, n)
+		}
+	}
+	for i, m := range e.mail.to(addr) {
+		if m.From != "Dima from todopia <dima@todopia.example>" || m.ReplyTo != "hello@todopia.app" || m.HTML != "" {
+			t.Errorf("%q: From %q Reply-To %q HTML %q", m.Subject, m.From, m.ReplyTo, m.HTML)
+		}
+		if want := "lifecycle/" + user.String() + "/" + lifecycle.Kinds[i]; m.IdempotencyKey != want {
+			t.Errorf("%q: Idempotency-Key %q, want %q", m.Subject, m.IdempotencyKey, want)
+		}
+	}
+	// The personal and activation mail carry the account's opt-out; the trial notices the Lifetime's price ($49 at
+	// none sold).
+	sent := e.mail.to(addr)
+	link := lifecycle.UnsubscribeURL("https://todopia.app", testKey, user)
+	for i, k := range lifecycle.Kinds {
+		hasLink := strings.Contains(sent[i].Text, link) && sent[i].Headers["List-Unsubscribe"] == "<"+link+">"
+		if hasLink != lifecycle.Unsubscribable(k) {
+			t.Errorf("%s: opt-out link %v", k, hasLink)
+		}
+	}
+	if !strings.Contains(sent[3].Text, "Founding Lifetime: $49 once") {
+		t.Errorf("trial ending:\n%s", sent[3].Text)
+	}
+}
+
+func TestLoopRetriesThenDrops(t *testing.T) {
+	e := newEnv(t)
+	user, _ := e.signUp("a@example.com")
+	e.mail.fail = 2
+	at := e.start.Add(31 * time.Minute)
+	// A failed send holds its claim's lease: the next tick leaves it alone, the first after the lease tries again.
+	e.clk.set(at)
+	if _, err := e.loop.Tick(e.ctx); err != nil {
+		t.Fatal(err)
+	}
+	e.clk.set(at.Add(time.Minute))
+	if _, err := e.loop.Tick(e.ctx); err != nil {
+		t.Fatal(err)
+	}
+	if st, n := e.status(user, lifecycle.KindPersonalHello); st != "pending" || n != 1 {
+		t.Fatalf("within the lease: status %q attempts %d, want pending after 1", st, n)
+	}
+	for i := 1; i <= 2; i++ {
+		e.clk.set(at.Add(time.Duration(i) * (lifecycle.DefaultLease + time.Minute)))
+		if _, err := e.loop.Tick(e.ctx); err != nil {
+			t.Fatal(err)
+		}
+	}
+	if st, n := e.status(user, lifecycle.KindPersonalHello); st != "sent" || n != 3 || len(e.mail.to("a@example.com")) != 1 {
+		t.Fatalf("after two failures: status %q attempts %d, sent %d", st, n, len(e.mail.to("a@example.com")))
+	}
+
+	other, _ := e.signUp("b@example.com")
+	e.mail.fail = 3
+	at = e.clk.now().Add(31 * time.Minute)
+	for i := range 4 {
+		e.clk.set(at.Add(time.Duration(i) * (lifecycle.DefaultLease + time.Minute)))
+		if _, err := e.loop.Tick(e.ctx); err != nil {
+			t.Fatal(err)
+		}
+	}
+	if st, n := e.status(other, lifecycle.KindPersonalHello); st != "dropped" || n != lifecycle.MaxAttempts || len(e.mail.to("b@example.com")) != 0 {
+		t.Fatalf("after three failures: status %q attempts %d, sent %d", st, n, len(e.mail.to("b@example.com")))
+	}
+}
+
+func TestLoopDailyCap(t *testing.T) {
+	e := newEnv(t)
+	e.loop.DailyCap = 1
+	a, _ := e.signUp("a@example.com")
+	b, _ := e.signUp("b@example.com")
+	// Both personal mails due: the first goes, the second is skipped for good.
+	e.tickAt(e.start.Add(31 * time.Minute))
+	sa, _ := e.status(a, lifecycle.KindPersonalHello)
+	sb, _ := e.status(b, lifecycle.KindPersonalHello)
+	got := []string{sa, sb}
+	sort.Strings(got)
+	if !equal(got, []string{"sent", "skipped"}) {
+		t.Fatalf("personal under a cap of 1: %v, want one sent, one skipped", got)
+	}
+	// The next UTC day: both day-1 nudges due, one goes, the other waits for the day after.
+	e.tickAt(e.start.Add(day + time.Minute))
+	d1a, _ := e.status(a, lifecycle.KindActivationDay1)
+	d1b, _ := e.status(b, lifecycle.KindActivationDay1)
+	got = []string{d1a, d1b}
+	sort.Strings(got)
+	if !equal(got, []string{"", "sent"}) {
+		t.Fatalf("day 1 under a cap of 1: %v, want one sent, one waiting", got)
+	}
+	e.tickAt(e.start.Add(2*day + time.Minute))
+	d1a, _ = e.status(a, lifecycle.KindActivationDay1)
+	d1b, _ = e.status(b, lifecycle.KindActivationDay1)
+	if d1a != "sent" || d1b != "sent" {
+		t.Fatalf("day 1 the day after: %q, %q, want both sent", d1a, d1b)
+	}
+}
+
+func TestActivatedAccountGetsNoActivationMail(t *testing.T) {
+	e := newEnv(t)
+	// "Activated" is the funnel's app_user.activated_at (growth/funnel sets it on the first scheduled task or an
+	// import that created rows); the lifecycle reads only that column.
+	activate := func(user uuid.UUID) {
+		if _, err := e.pool.Exec(e.ctx, `UPDATE app_user SET activated_at = $2 WHERE id = $1`, user, e.start.Add(time.Hour)); err != nil {
+			t.Fatal(err)
+		}
+	}
+	activated, _ := e.signUp("activated@example.com")
+	activate(activated)
+	idle, _ := e.signUp("idle@example.com")
+
+	e.tickAt(e.start.Add(day + time.Minute))
+	e.tickAt(e.start.Add(3*day + time.Minute))
+	for _, u := range []struct {
+		id   uuid.UUID
+		addr string
+		want []string
+	}{
+		{activated, "activated@example.com", []string{lifecycle.KindPersonalHello}},
+		{idle, "idle@example.com", []string{lifecycle.KindPersonalHello, lifecycle.KindActivationDay1, lifecycle.KindActivationDay3}},
+	} {
+		if got := e.kinds(u.addr); !equal(got, u.want) {
+			t.Errorf("%s: sent %v, want %v", u.addr, got, u.want)
+		}
+		if u.id == activated {
+			for _, k := range []string{lifecycle.KindActivationDay1, lifecycle.KindActivationDay3} {
+				if st, _ := e.status(u.id, k); st != "dropped" {
+					t.Errorf("%s %s: status %q, want dropped", u.addr, k, st)
+				}
+			}
+		}
+	}
+}
+
+func TestPaidAccountGetsNoTrialMail(t *testing.T) {
+	e := newEnv(t)
+	paid, _ := e.signUp("paid@example.com")
+	if err := e.bill.GrantLifetime(e.ctx, "paid@example.com"); err != nil {
+		t.Fatal(err)
+	}
+	trialEnds := e.start.Add(14 * day)
+	for _, at := range []time.Time{e.start.Add(31 * time.Minute), e.start.Add(day + time.Minute), e.start.Add(3*day + time.Minute),
+		trialEnds.Add(-3*day + time.Minute), trialEnds.Add(time.Minute)} {
+		e.tickAt(at)
+	}
+	if got := e.kinds("paid@example.com"); !equal(got, []string{lifecycle.KindPersonalHello}) {
+		t.Fatalf("a Lifetime account got %v, want only the personal mail", got)
+	}
+	for _, k := range []string{lifecycle.KindActivationDay1, lifecycle.KindActivationDay3, lifecycle.KindTrialEnding, lifecycle.KindTrialEnded} {
+		if st, _ := e.status(paid, k); st != "dropped" {
+			t.Errorf("%s: status %q, want dropped", k, st)
+		}
+	}
+}
+
+func TestReconciledAccountGetsOnlyTrialMail(t *testing.T) {
+	e := newEnv(t)
+	// An account from before billing: its billing_account comes from the start's reconcile (source reconcile).
+	user := uuid.New()
+	if _, err := e.pool.Exec(e.ctx, "INSERT INTO app_user (id, email) VALUES ($1, 'old@example.com')", user); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := e.eng.CreatePersonalWorkspace(e.ctx, user); err != nil {
+		t.Fatal(err)
+	}
+	if err := e.bill.Reconcile(e.ctx); err != nil {
+		t.Fatal(err)
+	}
+	trialEnds := e.start.Add(14 * day)
+	for _, at := range []time.Time{e.start.Add(31 * time.Minute), e.start.Add(day + time.Minute), e.start.Add(3*day + time.Minute),
+		trialEnds.Add(-3*day + time.Minute), trialEnds.Add(time.Minute)} {
+		e.tickAt(at)
+	}
+	if got := e.kinds("old@example.com"); !equal(got, []string{lifecycle.KindTrialEnding, lifecycle.KindTrialEnded}) {
+		t.Fatalf("a reconciled account got %v, want only the trial notices", got)
+	}
+}
+
+func TestUnsubscribedGetsOnlyTrialNotices(t *testing.T) {
+	e := newEnv(t)
+	user, _ := e.signUp("a@example.com")
+	u := &lifecycle.Unsubscriber{DB: e.pool, Key: testKey}
+	if err := u.Unsubscribe(e.ctx, lifecycle.Token(testKey, user)); err != nil {
+		t.Fatal(err)
+	}
+	if err := u.Unsubscribe(e.ctx, "forged"); !errors.Is(err, lifecycle.ErrBadToken) {
+		t.Fatalf("a forged token: %v, want ErrBadToken", err)
+	}
+	trialEnds := e.start.Add(14 * day)
+	for _, at := range []time.Time{e.start.Add(31 * time.Minute), e.start.Add(day + time.Minute), e.start.Add(3*day + time.Minute),
+		trialEnds.Add(-3*day + time.Minute), trialEnds.Add(time.Minute)} {
+		e.tickAt(at)
+	}
+	if got := e.kinds("a@example.com"); !equal(got, []string{lifecycle.KindTrialEnding, lifecycle.KindTrialEnded}) {
+		t.Fatalf("an unsubscribed account got %v, want only the trial notices", got)
+	}
+}
+
+func TestLateMailDropped(t *testing.T) {
+	e := newEnv(t)
+	user, _ := e.signUp("a@example.com")
+	// The server was away for four days: the personal and day-1 mail are more than two days late.
+	e.tickAt(e.start.Add(4 * day))
+	if got := e.kinds("a@example.com"); !equal(got, []string{lifecycle.KindActivationDay3}) {
+		t.Fatalf("after four days away: sent %v, want only day 3", got)
+	}
+	for _, k := range []string{lifecycle.KindPersonalHello, lifecycle.KindActivationDay1} {
+		if st, _ := e.status(user, k); st != "dropped" {
+			t.Errorf("%s: %q, want dropped", k, st)
+		}
+	}
+}
+
+func TestDay1NotSentOnceDay3IsDue(t *testing.T) {
+	e := newEnv(t)
+	user, _ := e.signUp("a@example.com")
+	// The server was away from sign-up until day 3 came due: day 3 goes, day 1 does not go right before it.
+	e.tickAt(e.start.Add(3 * day))
+	if got := e.kinds("a@example.com"); !equal(got, []string{lifecycle.KindActivationDay3}) {
+		t.Fatalf("at day 3: sent %v, want only day 3", got)
+	}
+	if st, _ := e.status(user, lifecycle.KindActivationDay1); st != "dropped" {
+		t.Errorf("day 1: %q, want dropped", st)
+	}
+}
+
+func TestConcurrentTicksSendOnce(t *testing.T) {
+	e := newEnv(t)
+	e.signUp("a@example.com")
+	e.signUp("b@example.com")
+	second := *e.loop // another server's loop on the same database
+	trialEnds := e.start.Add(14 * day)
+	for _, at := range []time.Time{e.start.Add(31 * time.Minute), e.start.Add(day + time.Minute), e.start.Add(3*day + time.Minute),
+		trialEnds.Add(-3*day + time.Minute), trialEnds.Add(time.Minute)} {
+		e.clk.set(at)
+		start := make(chan struct{})
+		errs := make(chan error, 2)
+		for _, l := range []*lifecycle.Loop{e.loop, &second} {
+			go func() {
+				<-start
+				_, err := l.Tick(e.ctx)
+				errs <- err
+			}()
+		}
+		close(start)
+		for range 2 {
+			if err := <-errs; err != nil {
+				t.Fatal(err)
+			}
+		}
+	}
+	for _, addr := range []string{"a@example.com", "b@example.com"} {
+		if got := e.kinds(addr); !equal(got, lifecycle.Kinds) {
+			t.Errorf("%s: sent %v, want one mail per kind", addr, got)
+		}
+	}
+}

@@ -1,0 +1,125 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="color-scheme" content="dark light" />
+    <title>Privacy Policy — todopia</title>
+    <meta name="description" content="What todopia collects, why, where it is kept, and how to delete it." />
+    <link rel="icon" type="image/png" sizes="64x64" href="/favicon.png" />
+    <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
+    <link rel="canonical" href="https://todopia.app/privacy" />
+    <link rel="stylesheet" href="/src/landing/legal.css" />
+  </head>
+  <body>
+    <header class="top">
+      <div class="bar">
+        <a class="brand" href="/">
+          <img src="/logo.webp" alt="" width="28" height="28" />
+          <span>todopia</span>
+        </a>
+        <nav>
+          <a href="/app/signin">Sign in</a>
+          <a class="button small" href="/app/signup">Start free</a>
+        </nav>
+      </div>
+    </header>
+
+    <main class="legal">
+      <h1>Privacy Policy</h1>
+      <p class="effective">Effective 2026-12-04</p>
+
+      <h2>Who we are</h2>
+      <p>
+        todopia (todopia.app) is run by {{LEGAL_NAME}}, independent entrepreneur (antreprenor independent), Republic of
+        Moldova, IDNO {{LEGAL_IDNO}}, {{LEGAL_ADDRESS}}. We are the controller of
+        your data. Questions: <a href="mailto:hello@todopia.app">hello@todopia.app</a>.
+      </p>
+
+      <h2>What we collect</h2>
+      <ul>
+        <li>Your account: your email, a hash of your password (if you set one), and the id of any sign-in provider you use (Google, GitHub, LinkedIn).</li>
+        <li>Your content: tasks, lists, tags, notes, dates, reminders, settings and attachments (pictures, voice notes, files).</li>
+        <li>A session token per signed-in device (we keep only its hash).</li>
+        <li>Your IP address, used only in memory to slow down abuse such as password guessing; we do not store it.</li>
+        <li>Server logs of errors and service events, without IP addresses or your content, rotated automatically and not used for profiling.</li>
+        <li>If you pay, our payment provider collects your payment details (see "Who helps us").</li>
+        <li>Visit statistics: the page you open, the site or link tag (<code>utm_…</code>) that sent you, your browser, operating system, device type, screen size, language, and the country and city your IP address points to. We count them ourselves, with Umami running on our own server, without cookies and without storing anything on your device. Your IP address is not stored: visits are told apart by a hash that changes every month.</li>
+        <li>Where you signed up from: when you create an account we keep the link tag or the site that brought you (for example <code>github</code>), and when your account first plans a task on the calendar.</li>
+        <li>Sign-ups, first planned tasks and payments (amount and plan) are added to the visit statistics, counted per source. They carry no account id, email or content.</li>
+      </ul>
+      <p>No ads, no third-party trackers, no cookies for statistics. We never sell your data.</p>
+
+      <h2>Why</h2>
+      <p>
+        Only to run todopia: to sync your plan across your devices, send the sign-in codes you ask for, and deliver
+        the reminders you set; and, from the visit statistics, to learn which places bring people to todopia and
+        whether they find it useful.
+      </p>
+
+      <h2>Where it lives</h2>
+      <ul>
+        <li>todopia is operated from the Republic of Moldova; your data is processed on servers in the EU (Hetzner, Falkenstein, Germany) and kept on your own devices.</li>
+        <li>Visit statistics are kept on the same servers, in our own copy of Umami.</li>
+        <li>Attachments, and encrypted copies of the database and of the statistics (backups), are stored in Cloudflare R2.</li>
+        <li>Email (sign-in codes, account messages) is sent through Resend.</li>
+      </ul>
+
+      <h2>Who helps us</h2>
+      <ul>
+        <li>Google Calendar, only if you connect it: access is read-only (<code>calendar.readonly</code>). We show your events beside your tasks and never change them. Our refresh token for your account is stored encrypted, and disconnecting a calendar in Settings removes it and its events from todopia.</li>
+        <li>Unsplash, if you set a photo cover or try the demo on our landing page: your browser loads the photos from Unsplash, and our server searches Unsplash on your behalf.</li>
+        <li>MET Norway, if you turn on weather: our server fetches the forecast for the place you chose, rounded to two decimals, so your device never contacts MET Norway.</li>
+        <li>Your browser's push service (Google, Apple or Mozilla), if you enable reminders as notifications: it carries the notification to your browser.</li>
+        <li>Paddle.com, when payments are offered: Paddle is the Merchant of Record and handles your payment details and taxes. We never see your card number.</li>
+      </ul>
+      <p>They process data only to provide those services.</p>
+
+      <h2>Google user data</h2>
+      <p>If you sign in with Google, we receive your email address and Google's account id, and use them only to sign you in.</p>
+      <p>If you connect Google Calendar, todopia asks for read-only access (<code>calendar.readonly</code>) and reads:</p>
+      <ul>
+        <li>your calendar list: each calendar's name, colour and your access to it;</li>
+        <li>the events of those calendars, from about three months back to a year ahead: title, time, time zone, location, description, video-call link, your reply and the link back to Google Calendar. A calendar you hide in todopia has its events removed after 30 days.</li>
+      </ul>
+      <p>We use this only to show your events beside your tasks in todopia, on your own devices. We never create, change or delete anything in your Google Calendar.</p>
+      <p>The events are stored on our servers in the EU and on your devices so that todopia works offline and in sync; the refresh token Google gives us is stored encrypted. We do not sell this data, share it with anyone, use it for advertising, or use it to train AI or machine-learning models. Nobody at todopia reads it, unless you ask us to for support, it is needed for security, or the law requires it.</p>
+      <p>Disconnect a Google account in Settings → Connected calendars and we revoke our access with Google and delete its token, calendars and events from todopia (copies in our backups disappear within 30 days). You can also revoke todopia's access at any time at <a href="https://myaccount.google.com/permissions">myaccount.google.com/permissions</a>.</p>
+      <p>todopia's use and transfer to any other app of information received from Google APIs will adhere to the <a href="https://developers.google.com/terms/api-services-user-data-policy">Google API Services User Data Policy</a>, including the Limited Use requirements.</p>
+
+      <h2>Your choices</h2>
+      <ul>
+        <li>Edit or delete anything at any time. A deleted task stays in the Trash for 30 days, then is removed for good (copies in our backups are deleted within a further 30 days).</li>
+        <li>An attachment is deleted 30 days after the last task that referenced it is gone, and with your account.</li>
+        <li>Delete your account at any time: see <a href="#delete-account">Delete your account</a> below.</li>
+        <li>Ask us for a copy of your data, or to correct it, at <a href="mailto:hello@todopia.app">hello@todopia.app</a>. If you are in the EU or UK you also have the rights of the GDPR, including a complaint to your data protection authority.</li>
+      </ul>
+
+      <h2 id="delete-account">Delete your account</h2>
+      <p>You can delete your todopia account and all its data yourself:</p>
+      <ul>
+        <li>In the Android app: Settings → Account → Delete account.</li>
+        <li>On the web: sign in at <a href="https://todopia.app/app">todopia.app/app</a>, open Settings → Account → Delete account.</li>
+        <li>If you cannot sign in, write to <a href="mailto:hello@todopia.app">hello@todopia.app</a> from the account's address and we delete it within 30 days.</li>
+      </ul>
+      <p>Deleting the account deletes everything in it at once: tasks, lists, notes, attachments, settings, sessions and connected calendars. Copies in our backups disappear within 30 days (backups are kept up to 30 days, then deleted). Visit statistics hold no account id or email, so they cannot be tied back to you and stay.</p>
+
+      <h2>Children</h2>
+      <p>todopia is not directed at children under 13.</p>
+
+      <h2>Changes</h2>
+      <p>If this policy changes we update this page and its date.</p>
+      <div class="legal-end"></div>
+    </main>
+
+    <footer>
+      <span>© 2026 todopia</span>
+      <nav>
+        <a href="/privacy">Privacy</a>
+        <a href="/terms">Terms</a>
+        <a href="/refund">Refunds</a>
+        <a href="mailto:hello@todopia.app">hello@todopia.app</a>
+      </nav>
+    </footer>
+  </body>
+</html>

@@ -1,0 +1,2031 @@
+/* Inter comes from ui/fonts.css (bundled asset, resolved by Vite): the landing stays script-free. */
+@import "../lib/ui/fonts.css";
+
+/* Shantell Sans (latin only, @fontsource-variable/shantell-sans, SIL OFL 1.1, Ann's font in the app): the hand-written
+   "Try it" note over the frame. `swap`: nothing waits on it. */
+@font-face {
+  font-family: "Shantell Sans Variable";
+  font-style: normal;
+  font-display: swap;
+  font-weight: 300 800;
+  src: url("@fontsource-variable/shantell-sans/files/shantell-sans-latin-wght-normal.woff2") format("woff2-variations");
+  unicode-range: U+0000-00FF, U+2000-206F;
+}
+
+:root {
+  color-scheme: dark;
+  --background: #08090c;
+  --foreground: oklch(0.96 0 0);
+  --muted-foreground: oklch(0.7 0 0);
+  --primary: oklch(0.96 0 0);
+  --primary-foreground: #08090c;
+  --destructive: oklch(0.68 0.21 32);
+}
+
+:root[data-theme="light"] {
+  color-scheme: light;
+  --background: oklch(0.957 0.008 85);
+  --foreground: oklch(0.31 0.006 75);
+  --muted-foreground: oklch(0.51 0.009 80);
+  --primary: oklch(0.235 0.004 75);
+  --primary-foreground: oklch(0.985 0.003 90);
+  --destructive: oklch(0.63 0.235 32);
+}
+
+:root[data-theme="dark"] {
+  color-scheme: dark;
+  --background: #08090c;
+  --foreground: oklch(0.96 0 0);
+  --muted-foreground: oklch(0.7 0 0);
+  --primary: oklch(0.96 0 0);
+  --primary-foreground: #08090c;
+  --destructive: oklch(0.68 0.21 32);
+}
+
+/* The landing's own derived values (not app tokens): a hairline and a faint surface. */
+:root {
+  --line: color-mix(in oklab, var(--foreground) 12%, transparent);
+  --surface: color-mix(in oklab, var(--foreground) 4%, transparent);
+  --in-oklab: ;
+  --gutter: 24px;
+  --page: 1120px;
+  --h1: 64px;
+  --h2: 44px;
+  --h3: 18px;
+  --statement: 32px;
+  --eyebrow: oklch(0.72 0.15 28);
+  --good: oklch(0.78 0.15 150); /* a price that wins, a live count */
+  --mono: ui-monospace, "SF Mono", "JetBrains Mono", Menlo, Consolas, monospace;
+}
+
+:root[data-theme="light"] {
+  --eyebrow: oklch(0.58 0.19 30);
+  --good: oklch(0.55 0.15 150);
+}
+
+@supports (background: linear-gradient(in oklab, white, black)) {
+  :root {
+    --in-oklab: in oklab;
+  }
+}
+
+* {
+  box-sizing: border-box;
+}
+
+/* The demo's frame spans the window (100vw); a classic scrollbar would make that wider than the page. */
+html,
+body {
+  overflow-x: clip;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  html {
+    scroll-behavior: smooth;
+  }
+}
+
+body {
+  margin: 0;
+  background: var(--background);
+  color: var(--foreground);
+  font-family: "Inter Variable", system-ui, -apple-system, "Segoe UI", sans-serif;
+  font-size: 15px;
+  line-height: 1.5;
+  -webkit-font-smoothing: antialiased;
+}
+
+a {
+  color: inherit;
+}
+
+h1,
+h2,
+h3,
+p,
+ul {
+  margin: 0;
+}
+
+h1,
+h2 {
+  font-weight: 650;
+  letter-spacing: -0.035em;
+  line-height: 1.05;
+  text-wrap: balance;
+}
+
+/* Section headings after the hero (owner 2026-11-28, after Raycast's): a small mono label in the accent over a calm
+   headline, the lead quieter and narrower under it. */
+h2 {
+  font-weight: 600;
+  letter-spacing: -0.028em;
+  line-height: 1.1;
+}
+
+h1 {
+  font-size: var(--h1);
+  letter-spacing: -0.025em;
+  line-height: 1.08;
+}
+
+h2 {
+  font-size: var(--h2);
+}
+
+h3 {
+  font-size: var(--h3);
+  font-weight: 600;
+  letter-spacing: -0.012em;
+  line-height: 1.3;
+}
+
+.eyebrow {
+  margin-bottom: 18px;
+  font-family: var(--mono);
+  font-size: 13px;
+  font-weight: 500;
+  letter-spacing: 0.16em;
+  text-transform: uppercase;
+  color: var(--eyebrow);
+}
+
+/* A statement in two tones (the turn, the closing line): the claim at full strength, its second line quiet. */
+.statement {
+  font-size: var(--statement);
+  font-weight: 600;
+  letter-spacing: -0.024em;
+  line-height: 1.2;
+  text-wrap: balance;
+}
+
+.quiet {
+  color: var(--muted-foreground);
+}
+
+/* Top bar: it stays at the top while the page scrolls, so "Start free" is always one click away. */
+
+.top {
+  position: sticky;
+  top: 0;
+  z-index: 10;
+  background: var(--background);
+}
+
+.bar {
+  max-width: var(--page);
+  margin: 0 auto;
+  padding: 20px var(--gutter);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+
+.brand {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  font-weight: 650;
+  font-size: 17px;
+  text-decoration: none;
+}
+
+.brand img {
+  width: 28px;
+  height: 28px;
+}
+
+.bar nav {
+  display: flex;
+  align-items: center;
+  gap: 24px;
+}
+
+.bar nav a:not(.button) {
+  text-decoration: none;
+  color: var(--muted-foreground);
+}
+
+.bar nav a:not(.button):hover {
+  color: var(--foreground);
+}
+
+/* Buttons */
+
+.button {
+  display: inline-block;
+  padding: 14px 28px;
+  border-radius: 9999px; /* Loam's pill, like the app's buttons */
+  background: var(--primary);
+  color: var(--primary-foreground);
+  border: 1px solid var(--primary);
+  text-decoration: none;
+  font-size: 16px;
+  font-weight: 600;
+  transition: opacity 120ms ease;
+}
+
+.button:hover {
+  opacity: 0.85;
+}
+
+.button.small {
+  padding: 8px 16px;
+  font-size: 15px;
+}
+
+.button.outline {
+  background: transparent;
+  color: var(--foreground);
+  border-color: var(--line);
+}
+
+.button:focus-visible {
+  outline: 2px solid var(--foreground);
+  outline-offset: 3px;
+}
+
+/* "Continue with Google", the hero's one call to action: Google's own mark in the filled button. */
+.button.google {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.button.google svg {
+  flex: none;
+}
+
+.link {
+  font-size: 16px;
+  font-weight: 500;
+  text-underline-offset: 4px;
+}
+
+/* Sections */
+
+main {
+  max-width: var(--page);
+  margin: 0 auto;
+  padding: 0 var(--gutter);
+}
+
+section {
+  padding: 140px 0 0;
+  text-align: center;
+  scroll-margin-top: 48px; /* under the sticky top bar */
+}
+
+section > h2 + * {
+  margin-top: 18px;
+}
+
+section:not(.hero) > .lead {
+  max-width: 34em;
+  margin-inline: auto;
+  font-size: 17px;
+  line-height: 1.55;
+}
+
+.lead {
+  font-size: 18px;
+  color: var(--muted-foreground);
+  text-wrap: balance;
+}
+
+.hero {
+  padding-top: 44px;
+}
+
+/* The hero h1 in two tones: the visitor's problem quiet, what todopia does about it at full strength. */
+.hero-quiet {
+  color: var(--muted-foreground);
+}
+
+/* The line under the h1, then the button. Centred lines widen downwards: the h1's short line over its longer one, this
+   line wider still; on a phone it breaks where `.narrow-break` stands, into two even halves. */
+.hero-lead {
+  margin: 20px auto 0;
+  max-width: 560px;
+}
+
+.narrow-break {
+  display: none;
+}
+
+@media (max-width: 720px) {
+  .narrow-break {
+    display: inline;
+  }
+}
+
+.hero .actions {
+  margin-top: 36px;
+}
+
+.hero-mascot {
+  position: relative;
+  width: min(100%, 480px);
+  height: 184px;
+  margin: 0 auto 8px;
+  display: grid;
+  place-items: center;
+  contain: layout style;
+  cursor: default;
+  touch-action: none;
+  user-select: none;
+  -webkit-user-select: none;
+  outline: none;
+}
+
+.hero-mascot.is-over-mascot {
+  cursor: grab;
+}
+
+.hero-mascot.is-over-prop {
+  cursor: pointer;
+}
+
+.hero-mascot.is-grabbing {
+  cursor: grabbing;
+}
+
+.hero-mascot:focus,
+.hero-mascot:focus-visible {
+  outline: none;
+}
+
+.hero-mascot-fallback {
+  width: 112px;
+  height: 112px;
+  display: block;
+  pointer-events: none;
+  transition: opacity 260ms ease;
+}
+
+.hero-mascot.is-ready .hero-mascot-fallback {
+  opacity: 0;
+}
+
+.hero-mascot-canvas {
+  position: absolute;
+  inset: -72px -48px;
+  width: calc(100% + 96px);
+  height: calc(100% + 144px);
+  display: block;
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 320ms ease;
+}
+
+.hero-mascot.is-ready .hero-mascot-canvas {
+  opacity: 1;
+}
+
+.actions {
+  margin-top: 56px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 12px;
+}
+
+/* One button, and under it the fear answered (free for good) and the way in for TickTick users. */
+.promise {
+  margin-top: 20px;
+  color: var(--muted-foreground);
+}
+
+.promise a {
+  margin-left: 6px;
+  color: var(--foreground);
+  text-decoration: underline;
+  text-decoration-color: var(--line);
+  text-underline-offset: 4px;
+}
+
+.promise a:hover,
+.promise a:focus-visible,
+.note a:hover,
+.note a:focus-visible {
+  text-decoration-color: currentColor;
+}
+
+.shot {
+  display: block;
+  margin-top: 72px;
+}
+
+.shot img {
+  display: block;
+  width: 100%;
+  height: auto;
+  border-radius: 14px;
+  border: 1px solid var(--line);
+}
+
+/* Loops: a short muted clip of the demo (`video[data-loop]`) over its still. The still stands until loops.ts marks the
+   root `loops` (no script: no loops) and with reduced motion. */
+.loop video,
+.loop img {
+  display: block;
+  width: 100%;
+  height: auto;
+  border-radius: 14px;
+  border: 1px solid var(--line);
+  background: var(--background);
+}
+
+.loop video {
+  display: none;
+}
+
+.loops .loop video {
+  display: block;
+}
+
+.loops .loop picture,
+.loops .loop > img {
+  display: none;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .loops .loop video {
+    display: none;
+  }
+
+  .loops .loop picture,
+  .loops .loop > img {
+    display: block;
+  }
+}
+
+/* "Busy all day. Still behind": the list the visitor lives with (no app's look, a plain list), three of their thoughts
+   in its margins, then the turn into the method. Rows past its end fade: the list never ends. Its count grows while the
+   page scrolls past it (a scroll-driven animation where supported; elsewhere it stands at 143). */
+@property --tasks {
+  syntax: "<integer>";
+  inherits: true;
+  initial-value: 143;
+}
+
+@property --late {
+  syntax: "<integer>";
+  inherits: true;
+  initial-value: 27;
+}
+
+.endless {
+  position: relative;
+  margin: 64px auto 0;
+  max-width: 460px;
+}
+
+.todo {
+  height: 452px;
+  overflow: hidden;
+  text-align: left;
+  border: 1px solid var(--line);
+  border-radius: 14px;
+  background: var(--surface);
+  mask-image: linear-gradient(to bottom, #000 58%, transparent);
+}
+
+.todo-head {
+  --tasks: 143;
+  --late: 27;
+  counter-reset: tasks var(--tasks) late var(--late);
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  height: 60px;
+  padding: 0 20px;
+  font-size: 17px;
+  font-weight: 600;
+}
+
+.todo-count {
+  padding: 1px 9px;
+  border-radius: 9999px;
+  background: var(--line);
+  font-size: 13px;
+  font-variant-numeric: tabular-nums;
+}
+
+.todo-count::before {
+  content: counter(tasks);
+}
+
+.todo-late {
+  margin-left: auto;
+  color: var(--destructive);
+  font-size: 13px;
+  font-variant-numeric: tabular-nums;
+}
+
+.todo-late::before {
+  content: counter(late) " overdue";
+}
+
+@supports (animation-timeline: view()) {
+  @media (prefers-reduced-motion: no-preference) {
+    .todo-head {
+      animation: todo-grows linear both;
+      animation-timeline: view();
+      animation-range: entry 100% cover 75%;
+    }
+  }
+}
+
+@keyframes todo-grows {
+  to {
+    --tasks: 158;
+    --late: 34;
+  }
+}
+
+.todo ul {
+  padding: 0;
+  list-style: none;
+}
+
+.todo li {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  height: 44px;
+  padding: 0 20px;
+  border-top: 1px solid var(--line);
+}
+
+.todo .box {
+  flex: none;
+  width: 16px;
+  height: 16px;
+  border: 1.5px solid color-mix(in oklch, var(--foreground) 35%, transparent);
+  border-radius: 5px;
+}
+
+.todo .when {
+  margin-left: auto;
+  font-size: 13px;
+  color: var(--muted-foreground);
+  white-space: nowrap;
+}
+
+.todo .when.late {
+  color: var(--destructive);
+}
+
+/* The thoughts in the margins: hand-written like the demo's hints, each with an arrow to the line it is about. */
+.scrawl {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-family: "Shantell Sans Variable", "Comic Sans MS", cursive;
+  font-size: 17px;
+  line-height: 1.35;
+  color: var(--muted-foreground);
+  text-wrap: balance;
+}
+
+.scrawl svg {
+  flex: none;
+  opacity: 0.7;
+}
+
+@media (min-width: 1120px) {
+  .scrawl {
+    position: absolute;
+    width: max-content;
+    max-width: 280px;
+  }
+
+  .scrawl-start,
+  .scrawl-waits {
+    right: calc(100% + 12px);
+    justify-content: flex-end;
+    text-align: right;
+  }
+
+  .scrawl-start {
+    top: 14px;
+  }
+
+  .scrawl-again {
+    left: calc(100% + 12px);
+    top: 72px;
+  }
+
+  .scrawl-waits {
+    top: 196px;
+  }
+}
+
+/* Narrower: the thoughts stand under the list, one a line, without arrows. */
+@media (max-width: 1119px) {
+  .scrawl {
+    justify-content: center;
+    margin-top: 12px;
+  }
+
+  .todo + .scrawl {
+    margin-top: 28px;
+  }
+
+  .scrawl svg {
+    display: none;
+  }
+}
+
+/* The turn: not the visitor's fault, the list's. The method follows close under it. */
+.turn {
+  margin-top: 80px;
+}
+
+.pain + section {
+  padding-top: 96px;
+}
+
+/* "Plan the week in five minutes": one task through three steps, a loop over each step's line. */
+.steps {
+  margin-top: 64px;
+  padding: 0;
+  list-style: none;
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 32px;
+}
+
+.steps h3 {
+  margin-top: 28px;
+}
+
+.steps p {
+  margin-top: 8px;
+  color: var(--muted-foreground);
+}
+
+/* "A week that looks like your life": six days of the demo, the whole width. */
+.wide-shot {
+  display: block;
+  margin-top: 56px;
+}
+
+.wide-shot img {
+  display: block;
+  width: 100%;
+  height: auto;
+  border-radius: 14px;
+  border: 1px solid var(--line);
+}
+
+/* "Make it yours": a theme per tile, a task ticked off in it at the app's own scale; a tile opens its theme. */
+.theme-tiles {
+  margin-top: 56px;
+  padding: 0;
+  list-style: none;
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: 40px 24px;
+}
+
+.theme-tile {
+  display: block;
+  color: inherit;
+  text-decoration: none;
+}
+
+.theme-tile .loop video,
+.theme-tile .loop img {
+  transition: border-color 0.15s;
+}
+
+.theme-tile:hover .loop video,
+.theme-tile:hover .loop img {
+  border-color: color-mix(in oklch, var(--foreground) 40%, transparent);
+}
+
+.theme-name {
+  display: block;
+  margin-top: 14px;
+  font-weight: 500;
+}
+
+.theme-tile:hover .theme-name {
+  text-decoration: underline;
+}
+
+/* Three moments of the week: a line each over the task's own editor (its picture, on the landing's ground). */
+.moments {
+  margin-top: 96px;
+  padding: 0;
+  list-style: none;
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 32px;
+}
+
+.moments p {
+  margin-top: 10px;
+  color: var(--muted-foreground);
+  text-wrap: balance;
+}
+
+.moments picture {
+  order: 3; /* the line first, then the picture under it */
+  display: block;
+  margin-top: 20px;
+}
+
+.moments img {
+  display: block;
+  width: 100%;
+  height: auto;
+}
+
+.moments li {
+  display: flex;
+  flex-direction: column;
+}
+
+/* "Little things you'll love": a loop per feature, two to a row so the app reads at its own scale. */
+.features {
+  margin-top: 56px;
+  padding: 0;
+  list-style: none;
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: 64px 32px;
+}
+
+.features h3 {
+  margin-top: 24px;
+}
+
+.features p {
+  margin-top: 10px;
+  color: var(--muted-foreground);
+  text-wrap: balance;
+}
+
+.stat {
+  margin-top: 40px;
+  font-family: var(--mono);
+  font-size: 15px;
+  letter-spacing: 0.02em;
+  color: var(--foreground);
+}
+
+/* The live demo (ADR 0042): the real app in a frame; the swatches are links into its hash (`#theme=<id>`). One
+   hand-written note on the frame's top edge invites a drag, its arrow into the sidebar's lists, where a task is dragged
+   from; its opacity pulses so the eye finds it. */
+
+.demo-hint-row {
+  margin-top: 56px;
+  display: flex;
+  justify-content: flex-end;
+  padding-right: 8px;
+}
+
+.demo-hint {
+  display: flex;
+  align-items: flex-end;
+  gap: 6px;
+  font-family: "Shantell Sans Variable", "Comic Sans MS", cursive;
+  font-size: 15px;
+  color: var(--muted-foreground);
+  animation: demo-pulse 2.4s ease-in-out infinite;
+}
+
+.demo-hint svg {
+  flex: none;
+  opacity: 0.6;
+  transform: translateY(10px);
+}
+
+@keyframes demo-pulse {
+  0%,
+  100% {
+    opacity: 0.45;
+  }
+  50% {
+    opacity: 1;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .demo-hint {
+    animation: none;
+  }
+}
+
+.demo-hint-row + .demo-stage {
+  margin-top: 18px;
+}
+
+/* The live demo stage: spans the window with enough side breathing room for the ambient perimeter glow and micro-stars
+   while keeping the same calendar day count at every desktop breakpoint (`app/demo/view.ts`). `isolation: isolate`
+   scopes the aura and stars behind `.demo` without affecting the sticky top bar. */
+.demo-stage {
+  position: relative;
+  isolation: isolate;
+  margin-top: 72px;
+  margin-inline: calc(50% - 50vw + clamp(24px, calc(12vw - 108px), 104px));
+}
+
+/* Barely-there cool silver-blue perimeter halo hugging the demo bezel on all four sides, with slightly cooler blue
+   shoulders at all four corners and a subtle #EC35B8 neon-pink kiss at top and bottom center. Hidden in light mode. */
+.demo-aura {
+  position: absolute;
+  inset: 0;
+  z-index: 0;
+  border-radius: 20px;
+  pointer-events: none;
+  box-shadow:
+    0 0 0 1px rgb(210 222 255 / 0.03),
+    0 0 16px 0 rgb(208 218 245 / 0.06),
+    0 0 38px 2px rgb(196 208 242 / 0.05),
+    0 0 64px 4px rgb(182 198 240 / 0.032);
+}
+
+.demo-aura::before {
+  content: "";
+  position: absolute;
+  inset: -78px -92px -78px -92px;
+  pointer-events: none;
+  background:
+    radial-gradient(
+      240px 108px at 148px 92px var(--in-oklab),
+      rgb(155 180 255 / 0.065),
+      rgb(155 180 255 / 0.02) 46%,
+      transparent 76%
+    ),
+    radial-gradient(
+      240px 108px at calc(100% - 148px) 92px var(--in-oklab),
+      rgb(155 180 255 / 0.065),
+      rgb(155 180 255 / 0.02) 46%,
+      transparent 76%
+    ),
+    radial-gradient(
+      240px 108px at 148px calc(100% - 92px) var(--in-oklab),
+      rgb(155 180 255 / 0.065),
+      rgb(155 180 255 / 0.02) 46%,
+      transparent 76%
+    ),
+    radial-gradient(
+      240px 108px at calc(100% - 148px) calc(100% - 92px) var(--in-oklab),
+      rgb(155 180 255 / 0.065),
+      rgb(155 180 255 / 0.02) 46%,
+      transparent 76%
+    ),
+    radial-gradient(
+      280px 56px at 50% 80px var(--in-oklab),
+      rgb(236 53 184 / 0.028),
+      transparent 74%
+    ),
+    radial-gradient(
+      240px 44px at 50% calc(100% - 80px) var(--in-oklab),
+      rgb(236 53 184 / 0.018),
+      transparent 72%
+    );
+}
+
+/* Micro-starfield around all four edges of the demo. Four edge-anchored SVGs keep every star a true subpixel circle at
+   any viewport size; soft masks feather the outer boundaries into the dark ground. */
+.demo-stars {
+  position: absolute;
+  inset: 0;
+  z-index: 0;
+  opacity: 0.82;
+  pointer-events: none;
+}
+
+.demo-stars svg {
+  position: absolute;
+  display: block;
+  pointer-events: none;
+}
+
+.demo-stars-top {
+  bottom: calc(100% - 6px);
+  left: 50%;
+  width: 1920px;
+  height: 104px;
+  transform: translateX(-50%);
+  mask-image: linear-gradient(to bottom, transparent 0%, transparent 22%, #000 52%, #000 100%);
+}
+
+.demo-stars-bottom {
+  top: calc(100% - 4px);
+  left: 50%;
+  width: 1920px;
+  height: 104px;
+  transform: translateX(-50%);
+  mask-image: linear-gradient(to bottom, #000 0%, #000 62%, transparent 100%);
+}
+
+.demo-stars-left,
+.demo-stars-right {
+  top: 0;
+  width: 108px;
+  height: 100%;
+}
+
+.demo-stars-left {
+  right: 100%;
+}
+
+.demo-stars-right {
+  left: 100%;
+}
+
+/* All stars stay static at their calm baseline; only a handful of `.star-glint` stars occasionally catch the light in a
+   snappy double or triple compositor-only opacity glint on long, staggered cycles (opted in under
+   `prefers-reduced-motion: no-preference`, peak-to-peak ~0.45–0.55 s so always below 3 flashes/s). */
+.star-glint-halo,
+.star-glint-spark {
+  opacity: 0;
+}
+
+@keyframes star-glint-double {
+  0%,
+  89%,
+  100% {
+    opacity: 0;
+  }
+  90.5% {
+    opacity: 0.96;
+  }
+  92.5% {
+    opacity: 0.12;
+  }
+  94.5% {
+    opacity: 0.8;
+  }
+  97.2% {
+    opacity: 0;
+  }
+}
+
+@keyframes star-glint-triple {
+  0%,
+  86%,
+  100% {
+    opacity: 0;
+  }
+  87.4% {
+    opacity: 0.76;
+  }
+  89.2% {
+    opacity: 0.1;
+  }
+  91% {
+    opacity: 1;
+  }
+  92.8% {
+    opacity: 0.14;
+  }
+  94.6% {
+    opacity: 0.68;
+  }
+  96.8% {
+    opacity: 0;
+  }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .star-glint-halo,
+  .star-glint-spark {
+    animation: star-glint-double 12s linear infinite;
+  }
+
+  .star-glint.g1 .star-glint-halo,
+  .star-glint.g1 .star-glint-spark {
+    animation-name: star-glint-triple;
+    animation-duration: 13s;
+    animation-delay: -10.8s;
+  }
+
+  .star-glint.g2 .star-glint-halo,
+  .star-glint.g2 .star-glint-spark {
+    animation-duration: 14s;
+    animation-delay: -3.4s;
+  }
+
+  .star-glint.g3 .star-glint-halo,
+  .star-glint.g3 .star-glint-spark {
+    animation-name: star-glint-triple;
+    animation-duration: 15s;
+    animation-delay: -6.8s;
+  }
+
+  .star-glint.g4 .star-glint-halo,
+  .star-glint.g4 .star-glint-spark {
+    animation-duration: 16s;
+    animation-delay: -11.5s;
+  }
+
+  .star-glint.g5 .star-glint-halo,
+  .star-glint.g5 .star-glint-spark {
+    animation-name: star-glint-triple;
+    animation-duration: 14s;
+    animation-delay: -1.8s;
+  }
+
+  .star-glint.g6 .star-glint-halo,
+  .star-glint.g6 .star-glint-spark {
+    animation-duration: 17s;
+    animation-delay: -13.2s;
+  }
+
+  .star-glint.g7 .star-glint-halo,
+  .star-glint.g7 .star-glint-spark {
+    animation-duration: 11s;
+    animation-delay: -5.1s;
+  }
+
+  .star-glint.g8 .star-glint-halo,
+  .star-glint.g8 .star-glint-spark {
+    animation-name: star-glint-triple;
+    animation-duration: 16s;
+    animation-delay: -8.9s;
+  }
+
+  .star-glint.g9 .star-glint-halo,
+  .star-glint.g9 .star-glint-spark {
+    animation-duration: 12s;
+    animation-delay: -9.6s;
+  }
+
+  .star-glint.g10 .star-glint-halo,
+  .star-glint.g10 .star-glint-spark {
+    animation-name: star-glint-triple;
+    animation-duration: 17s;
+    animation-delay: -4.6s;
+  }
+
+  .star-glint.g11 .star-glint-halo,
+  .star-glint.g11 .star-glint-spark {
+    animation-duration: 15s;
+    animation-delay: -12.1s;
+  }
+}
+
+:root[data-theme="light"] .demo-aura,
+:root[data-theme="light"] .demo-stars {
+  display: none;
+}
+
+/* The frame is as tall as the screen under the top bar allows. `.engaged`: the visitor pressed inside, the wheel is the
+   calendar's (demo-frame.ts). Owner 2026-11-27, after Raycast's: a smoked-glass bezel lit along its shoulders with cool
+   ice-blue and softly tinted #EC35B8 neon pink across its top and bottom center. */
+.demo {
+  --bezel: 8px;
+  position: relative;
+  z-index: 1;
+  height: clamp(560px, calc(100svh - 120px), 1000px);
+  padding: var(--bezel);
+  border-radius: 20px;
+  border: 1px solid rgb(255 255 255 / 0.08);
+  background:
+    radial-gradient(38% 120px at 50% 0% var(--in-oklab), rgb(236 53 184 / 0.12), rgb(236 53 184 / 0.035) 48%, transparent 78%),
+    radial-gradient(30% 72px at 50% 100% var(--in-oklab), rgb(236 53 184 / 0.065), transparent 72%),
+    radial-gradient(30% 160px at 14% 0% var(--in-oklab), rgb(156 180 255 / 0.11), rgb(156 180 255 / 0.035) 48%, transparent 78%),
+    radial-gradient(30% 160px at 86% 0% var(--in-oklab), rgb(156 180 255 / 0.11), rgb(156 180 255 / 0.035) 48%, transparent 78%),
+    radial-gradient(28% 120px at 14% 100% var(--in-oklab), rgb(156 180 255 / 0.09), transparent 74%),
+    radial-gradient(28% 120px at 86% 100% var(--in-oklab), rgb(156 180 255 / 0.09), transparent 74%),
+    rgb(10 11 16 / 0.72);
+  box-shadow:
+    inset 0 0.5px 0 rgb(255 255 255 / 0.24),
+    inset 0 -0.5px 0 rgb(255 255 255 / 0.12);
+  transition: border-color 150ms ease;
+}
+
+/* Luminous outer rim on the bezel: cool silver-blue shoulders with a soft #EC35B8 pink glow at top/bottom center. */
+.demo::before {
+  content: "";
+  position: absolute;
+  inset: -1px;
+  border-radius: inherit;
+  padding: 1px;
+  pointer-events: none;
+  background:
+    radial-gradient(36% 48px at 50% 0% var(--in-oklab), rgb(236 53 184 / 0.24), rgb(236 53 184 / 0.06) 55%, transparent 82%),
+    radial-gradient(28% 36px at 50% 100% var(--in-oklab), rgb(236 53 184 / 0.14), transparent 78%),
+    radial-gradient(34% 180px at 12% 0% var(--in-oklab), rgb(176 196 255 / 0.17), transparent 76%),
+    radial-gradient(34% 180px at 88% 0% var(--in-oklab), rgb(176 196 255 / 0.17), transparent 76%),
+    radial-gradient(30% 130px at 12% 100% var(--in-oklab), rgb(176 196 255 / 0.14), transparent 76%),
+    radial-gradient(30% 130px at 88% 100% var(--in-oklab), rgb(176 196 255 / 0.14), transparent 76%);
+  mask:
+    linear-gradient(#000 0 0) content-box,
+    linear-gradient(#000 0 0);
+  mask-composite: exclude;
+}
+
+:root[data-theme="light"] .demo::before {
+  display: none;
+}
+
+.demo.engaged {
+  border-color: color-mix(in oklch, var(--foreground) 35%, transparent);
+}
+
+.demo-screen {
+  position: relative;
+  height: 100%;
+  border-radius: 12px;
+  border: 1px solid rgb(255 255 255 / 0.09);
+  overflow: hidden;
+  contain: layout style paint;
+  background: #07080a;
+  box-shadow:
+    0 0 2px rgb(255 255 255 / 0.19),
+    inset 0 0.5px 0 rgb(255 255 255 / 0.12);
+}
+
+/* A tablet: edge to edge, so a portrait iPad's frame (768 px and up) keeps the demo's calendar and lists side by side
+   instead of the phone layout's one pane; no bezel. */
+@media (max-width: 1023px) {
+  .demo-stage {
+    margin-inline: calc(50% - 50vw);
+  }
+
+  .demo {
+    padding: 0;
+    border-inline: 0;
+    border-radius: 0;
+  }
+
+  .demo::before {
+    display: none;
+  }
+
+  .demo-screen {
+    border-inline: 0;
+    border-radius: 0;
+  }
+
+  .demo-stars-left,
+  .demo-stars-right {
+    display: none;
+  }
+}
+
+.demo-cover {
+  display: none;
+}
+
+@media (pointer: coarse) {
+  .demo-cover {
+    position: absolute;
+    inset: 0;
+    display: flex;
+    align-items: flex-end;
+    justify-content: center;
+    padding: 0 0 28px;
+    border: 0;
+    background: transparent;
+    font: inherit;
+    cursor: pointer;
+  }
+
+  .demo-cover span {
+    padding: 12px 24px;
+    border-radius: 9999px;
+    background: var(--primary);
+    color: var(--primary-foreground);
+    font-size: 16px;
+    font-weight: 600;
+  }
+
+  .demo.engaged .demo-cover {
+    display: none;
+  }
+}
+
+.demo iframe {
+  display: block;
+  width: 100%;
+  height: 100%;
+  border: 0;
+}
+
+.phone-demo {
+  display: none;
+}
+
+/* The second hand-written note, pinned under the Halloween swatch wherever the row wraps: its arrow points up at it,
+   and it pulses like the demo's hint. */
+.sw-hinted {
+  position: relative;
+}
+
+.swatch-hint {
+  position: absolute;
+  top: calc(100% + 18px);
+  left: 64%;
+  display: flex;
+  align-items: flex-end;
+  gap: 4px;
+  white-space: nowrap;
+  font-family: "Shantell Sans Variable", "Comic Sans MS", cursive;
+  font-size: 15px;
+  color: var(--muted-foreground);
+  pointer-events: none;
+  animation: demo-pulse 2.4s ease-in-out infinite;
+}
+
+.swatch-hint svg {
+  flex: none;
+  opacity: 0.6;
+  transform: translateY(-16px);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .swatch-hint {
+    animation: none;
+  }
+}
+
+/* The themes stand alone in empty space (owner 2026-11-26: negative space draws the eye to them): far from the frame
+   above and the next section below, and wide apart from each other. */
+.swatches {
+  margin: 104px auto 64px;
+  padding: 0;
+  max-width: 1040px;
+  list-style: none;
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 36px 44px;
+}
+
+.sw {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
+  min-width: 64px;
+  white-space: nowrap;
+  color: var(--muted-foreground);
+  text-decoration: none;
+  line-height: 1.2;
+}
+
+.sw:hover,
+.sw:focus-visible {
+  color: var(--foreground);
+}
+
+.dot {
+  width: 36px;
+  height: 36px;
+  border-radius: 9999px;
+  border: 1px solid var(--line);
+  background: radial-gradient(circle, var(--sw-accent) 0 34%, var(--sw-page) 36%);
+}
+
+.sw:hover .dot,
+.sw:focus-visible .dot {
+  border-color: var(--foreground);
+}
+
+/* The theme the framed demo shows (`swatches.ts`): its name in the text colour and bolder, so the row reads as a
+   choice. */
+.sw[aria-current] {
+  color: var(--foreground);
+  font-weight: 600;
+}
+
+/* Each swatch: the theme's ground and its highlight, equal to the picker's tiles (`ui/themes/tiles.ts` page / accent;
+   `tokens.test.ts` keeps them in step). */
+.sw-light {
+  --sw-page: oklch(0.957 0.008 85);
+  --sw-accent: oklch(0.34 0.008 75);
+}
+
+.sw-dark {
+  --sw-page: oklch(0.2 0.009 70);
+  --sw-accent: oklch(0.86 0.008 85);
+}
+
+.sw-paper {
+  --sw-page: oklch(0.951 0.017 85);
+  --sw-accent: oklch(0.257 0.022 64);
+}
+
+.sw-blossom {
+  --sw-page: oklch(0.966 0.015 357);
+  --sw-accent: oklch(0.58 0.19 0);
+}
+
+.sw-mint {
+  --sw-page: oklch(0.967 0.012 165);
+  --sw-accent: oklch(0.54 0.11 168);
+}
+
+.sw-lavender {
+  --sw-page: oklch(0.957 0.014 300);
+  --sw-accent: oklch(0.55 0.155 292);
+}
+
+.sw-nordic {
+  --sw-page: oklch(0.973 0.002 248);
+  --sw-accent: oklch(0.245 0.01 248);
+}
+
+.sw-ann {
+  --sw-page: oklch(0.893 0.069 330);
+  --sw-accent: oklch(0.719 0.234 334);
+}
+
+.sw-espresso {
+  --sw-page: oklch(0.212 0.013 44);
+  --sw-accent: oklch(0.838 0.08 78);
+}
+
+.sw-christmas {
+  --sw-page: oklch(0.245 0.045 160);
+  --sw-accent: oklch(0.56 0.19 25);
+}
+
+.sw-halloween {
+  --sw-page: oklch(0.205 0.035 305);
+  --sw-accent: oklch(0.74 0.17 52);
+}
+
+.sw-olive {
+  --sw-page: oklch(0.48 0.045 118);
+  --sw-accent: oklch(0.93 0.06 105);
+}
+
+.sw-forest {
+  --sw-page: oklch(0.217 0.015 157);
+  --sw-accent: oklch(0.83 0.095 145);
+}
+
+.sw-oled {
+  --sw-page: oklch(0 0 0);
+  --sw-accent: oklch(1 0 0);
+}
+
+.sw-neon {
+  --sw-page: oklch(0 0 0);
+  --sw-accent: oklch(1 0 0);
+}
+
+.sw-midnight {
+  --sw-page: oklch(0.202 0.034 265);
+  --sw-accent: oklch(0.772 0.115 264);
+}
+
+/* Pricing: the Founding Lifetime as a price ladder, then Free and Pro in a row (spec 2026-12-01-founding-ladder). */
+
+/* A live count's dot: green, a soft ring. The hero's pill and the seats left. */
+.live-dot {
+  inline-size: 8px;
+  block-size: 8px;
+  flex: none;
+  border-radius: var(--radius-full, 9999px);
+  background: var(--good);
+  box-shadow: 0 0 0 3px color-mix(in oklab, var(--good) 25%, transparent);
+}
+
+/* What founding-live.ts hides (the offer once closed, the next price and the seat bar at the cap) stays hidden over
+   the display its class gives it. */
+[data-founding-offer][hidden],
+[data-founding-next-only][hidden],
+[data-founding-seats][hidden] {
+  display: none;
+}
+
+/* The hero's pill: the offer for a visitor who came to buy, one click to the prices. */
+.offer-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  margin-bottom: 22px;
+  padding: 6px 14px;
+  border: 1px solid var(--line);
+  border-radius: 9999px;
+  background: var(--surface);
+  color: var(--foreground);
+  font-size: 14px;
+  text-decoration: none;
+  font-variant-numeric: tabular-nums;
+  transition: border-color 120ms ease;
+}
+
+.offer-pill:hover,
+.offer-pill:focus-visible {
+  border-color: color-mix(in oklab, var(--foreground) 35%, transparent);
+}
+
+.offer-pill-then,
+.offer-pill-arrow {
+  color: var(--muted-foreground);
+}
+
+.founding-offer {
+  margin: 44px auto 0;
+  max-inline-size: 1040px;
+  display: grid;
+  grid-template-columns: minmax(0, 1.05fr) minmax(0, 1fr);
+  gap: 24px;
+  align-items: start;
+  text-align: left;
+}
+
+.founding-card {
+  padding: 28px;
+  border-radius: 20px;
+  border: 1.5px solid color-mix(in oklab, var(--foreground) 40%, transparent);
+  background: color-mix(in oklab, var(--foreground) 5%, transparent);
+}
+
+.founding-price {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 16px;
+}
+
+.founding-now {
+  font-size: 72px;
+  font-weight: 700;
+  letter-spacing: -0.04em;
+  line-height: 1;
+  font-variant-numeric: tabular-nums;
+}
+
+.founding-once {
+  margin-inline-start: 4px;
+  font-size: 16px;
+  font-weight: 400;
+  letter-spacing: 0;
+  color: var(--muted-foreground);
+}
+
+.founding-next {
+  color: var(--muted-foreground);
+  white-space: nowrap;
+}
+
+.founding-next b {
+  color: var(--foreground);
+}
+
+/* One segment per seat of this tier, the sold ones filled. */
+.founding-seats {
+  margin-block-start: 22px;
+  display: grid;
+  grid-template-columns: repeat(25, 1fr);
+  gap: 3px;
+}
+
+.founding-seats i {
+  block-size: 8px;
+  border-radius: 3px;
+  background: color-mix(in oklab, var(--foreground) 12%, transparent);
+}
+
+.founding-seats i[data-sold] {
+  background: var(--foreground);
+}
+
+.founding-left {
+  margin-block-start: 10px;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 14px;
+  font-variant-numeric: tabular-nums;
+}
+
+/* The ladder: seven tiers rising left to right, past ones struck out, the current one outlined. */
+.founding-ladder {
+  margin: 22px 0 0;
+  padding: 18px 14px 12px;
+  list-style: none;
+  border: 1px solid var(--line);
+  border-radius: 14px;
+  display: grid;
+  grid-template-columns: repeat(7, minmax(0, 1fr));
+  gap: 8px;
+  align-items: end;
+  block-size: 190px;
+}
+
+.founding-ladder li {
+  display: grid;
+  justify-items: center;
+  gap: 6px;
+  font-size: 12px;
+  color: var(--muted-foreground);
+  font-variant-numeric: tabular-nums;
+}
+
+.tier-bar {
+  inline-size: 100%;
+  border-radius: 6px 6px 3px 3px;
+  background: color-mix(in oklab, var(--foreground) 7%, transparent);
+}
+
+/* Bar heights rise with the tier's place in the row, so they hold for any window of the ladder. */
+.founding-ladder li:nth-child(1) .tier-bar { block-size: 40px; }
+.founding-ladder li:nth-child(2) .tier-bar { block-size: 56px; }
+.founding-ladder li:nth-child(3) .tier-bar { block-size: 70px; }
+.founding-ladder li:nth-child(4) .tier-bar { block-size: 84px; }
+.founding-ladder li:nth-child(5) .tier-bar { block-size: 98px; }
+.founding-ladder li:nth-child(6) .tier-bar { block-size: 112px; }
+.founding-ladder li:nth-child(7) .tier-bar { block-size: 126px; }
+
+.tier-label {
+  font-family: var(--mono);
+  font-size: 10px;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+}
+
+.founding-ladder [data-kind="gone"] .tier-price {
+  text-decoration: line-through;
+}
+
+.founding-ladder [data-kind="gone"] .tier-bar {
+  background: color-mix(in oklab, var(--foreground) 4%, transparent);
+}
+
+.founding-ladder [data-kind="now"] {
+  color: var(--foreground);
+  font-weight: 650;
+}
+
+.founding-ladder [data-kind="now"] .tier-bar {
+  background: color-mix(in oklab, var(--foreground) 32%, transparent);
+  outline: 1.5px solid var(--foreground);
+}
+
+.founding-why {
+  margin-block-start: 18px;
+  font-size: 14px;
+}
+
+.founding-cta {
+  display: block;
+  margin-block-start: 18px;
+  text-align: center;
+}
+
+.founding-fine {
+  margin-block-start: 10px;
+  text-align: center;
+  font-size: 13px;
+  color: var(--muted-foreground);
+}
+
+.founding-refund {
+  margin-block-start: 18px;
+  padding: 14px 16px;
+  border: 1px solid var(--line);
+  border-radius: 14px;
+  display: flex;
+  gap: 12px;
+  align-items: flex-start;
+  font-size: 14px;
+  color: var(--muted-foreground);
+}
+
+.founding-refund svg {
+  flex: none;
+  color: var(--foreground);
+}
+
+.founding-refund b {
+  display: block;
+  color: var(--foreground);
+}
+
+.founding-side {
+  display: grid;
+  gap: 18px;
+}
+
+.founding-panel {
+  padding: 28px;
+  border-radius: 20px;
+  border: 1px solid var(--line);
+  background: var(--surface);
+}
+
+.founding-list {
+  margin: 16px 0 0;
+  padding: 0;
+  list-style: none;
+  display: grid;
+  gap: 11px;
+}
+
+.founding-list li {
+  display: grid;
+  grid-template-columns: 14px minmax(0, 1fr);
+  gap: 10px;
+  align-items: baseline;
+}
+
+.founding-list li::before {
+  content: "✓" / "";
+  font-weight: 600;
+}
+
+.founding-maths {
+  margin: 14px 0 0;
+}
+
+.founding-maths div {
+  display: flex;
+  justify-content: space-between;
+  gap: 16px;
+  padding: 12px 0;
+  border-block-start: 1px solid var(--line);
+  font-size: 14px;
+}
+
+.founding-maths dd {
+  margin: 0;
+  font-weight: 650;
+  white-space: nowrap;
+  font-variant-numeric: tabular-nums;
+}
+
+.founding-maths .struck {
+  text-decoration: line-through;
+  color: var(--muted-foreground);
+}
+
+.founding-maths .good {
+  color: var(--good);
+}
+
+.founding-source {
+  margin-block-start: 4px;
+  font-size: 13px;
+  color: var(--muted-foreground);
+}
+
+/* Free and Pro, for those who would rather not pay once. */
+.plan-row {
+  margin: 28px auto 0;
+  max-inline-size: 1040px;
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 16px;
+  text-align: left;
+}
+
+.plan-line {
+  padding: 18px 20px;
+  border-radius: 16px;
+  border: 1px solid var(--line);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+}
+
+.plan-line h3 span,
+.plan-line-price span {
+  font-weight: 400;
+  color: var(--muted-foreground);
+}
+
+.plan-line-price {
+  margin-block-start: 2px;
+  font-size: 26px;
+  font-weight: 650;
+  letter-spacing: -0.02em;
+  font-variant-numeric: tabular-nums;
+}
+
+.plan-line-price span {
+  font-size: 14px;
+  letter-spacing: 0;
+}
+
+.plan-line-alt {
+  margin-block-start: 4px;
+  font-size: 13px;
+  color: var(--muted-foreground);
+}
+
+.plan-line-alt a {
+  color: inherit;
+}
+
+.plan-line .button {
+  flex: none;
+}
+
+.note {
+  margin-block-start: 28px;
+  color: var(--muted-foreground);
+  text-wrap: balance;
+}
+
+/* Trust: the doubts answered in plain facts, then the maker's note in their own hand. */
+.facts {
+  margin-top: 64px;
+  padding: 0;
+  list-style: none;
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 32px;
+}
+
+.facts p {
+  margin-top: 10px;
+  color: var(--muted-foreground);
+  text-wrap: balance;
+}
+
+.maker {
+  margin: 96px auto 0;
+  max-width: 620px;
+}
+
+.maker blockquote {
+  margin: 0;
+  font-family: "Shantell Sans Variable", "Comic Sans MS", cursive;
+  font-size: 18px;
+  line-height: 1.6;
+  text-wrap: pretty;
+}
+
+.maker figcaption {
+  margin-top: 24px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  color: var(--muted-foreground);
+}
+
+.maker figcaption a,
+body > footer nav a:hover {
+  color: var(--foreground);
+}
+
+.note + .note {
+  margin-top: 8px;
+}
+
+/* FAQ: a question per row, its answer closed until asked. */
+.faq {
+  margin: 56px auto 0;
+  max-width: 720px;
+  text-align: left;
+  border-top: 1px solid var(--line);
+}
+
+.faq details {
+  border-bottom: 1px solid var(--line);
+}
+
+.faq summary {
+  display: flex;
+  justify-content: space-between;
+  gap: 24px;
+  padding: 20px 0;
+  font-size: 16px;
+  font-weight: 500;
+  cursor: pointer;
+  list-style: none;
+}
+
+.faq summary::-webkit-details-marker {
+  display: none;
+}
+
+.faq summary::after {
+  content: "+";
+  flex: none;
+  color: var(--muted-foreground);
+  font-weight: 400;
+  transition: transform 150ms ease;
+}
+
+.faq details[open] summary::after {
+  transform: rotate(45deg);
+}
+
+.faq details p {
+  padding: 0 40px 24px 0;
+  color: var(--muted-foreground);
+}
+
+/* A link in a quiet line (the themes' "demo", back up to the live demo): the hero's "Coming from TickTick?" look. */
+.note a {
+  color: var(--foreground);
+  text-decoration: underline;
+  text-decoration-color: var(--line);
+  text-underline-offset: 4px;
+}
+
+.end {
+  padding-bottom: 140px;
+}
+
+.end .actions {
+  margin-top: 36px;
+}
+
+body > footer {
+  max-width: var(--page);
+  margin: 0 auto;
+  padding: 28px var(--gutter);
+  display: flex;
+  justify-content: space-between;
+  border-top: 1px solid var(--line);
+  color: var(--muted-foreground);
+}
+
+body > footer a {
+  text-decoration: none;
+}
+
+body > footer nav {
+  display: flex;
+  gap: 24px;
+}
+
+/* Phone: a calendar in a frame would trap the page's scroll and fight the touch gestures, so the frame is not shown
+   (nor, `loading="lazy"` and `display: none`, loaded); the screenshot opens the demo as a page. A tablet gets the
+   frame, under its cover. */
+
+@media (max-width: 767px) {
+  .demo-stage,
+  .demo,
+  .demo-hint-row,
+  .swatch-hint,
+  .swatches {
+    display: none;
+  }
+
+  .phone-demo {
+    margin-top: 48px;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 24px;
+  }
+
+  .phone-demo .shot {
+    margin-top: 0;
+    width: 100%;
+    max-width: 560px;
+  }
+}
+
+/* Tablet & narrow desktop: the founding offer's two columns and the Free / Pro row stack. */
+@media (max-width: 960px) {
+  .founding-offer,
+  .plan-row {
+    max-inline-size: 560px;
+    grid-template-columns: 1fr;
+  }
+}
+
+/* Phone */
+
+@media (max-width: 720px) {
+  :root {
+    --gutter: 16px;
+    --h1: 40px;
+    --h2: 32px;
+    --h3: 17px;
+    --statement: 24px;
+  }
+
+  .bar nav a:not(.button) {
+    display: none;
+  }
+
+  section {
+    padding-top: 96px;
+  }
+
+  .hero {
+    padding-top: 24px;
+  }
+
+  .hero-mascot {
+    width: min(100%, 280px);
+    height: 152px;
+  }
+
+  .hero-mascot-canvas {
+    inset: -44px -20px;
+    width: calc(100% + 40px);
+    height: calc(100% + 88px);
+  }
+
+  .hero-mascot-fallback {
+    width: 92px;
+    height: 92px;
+  }
+
+  .actions {
+    flex-direction: column;
+    gap: 12px;
+  }
+
+  .shot {
+    margin-top: 48px;
+  }
+
+  .shot img {
+    border-radius: 8px;
+  }
+
+  .steps {
+    margin-top: 40px;
+    grid-template-columns: 1fr;
+    gap: 48px;
+  }
+
+  .loop video,
+  .loop img,
+  .wide-shot img {
+    border-radius: 8px;
+  }
+
+  .wide-shot,
+  .theme-tiles {
+    margin-top: 40px;
+  }
+
+  .moments,
+  .facts {
+    margin-top: 56px;
+    grid-template-columns: 1fr;
+    gap: 48px;
+  }
+
+  .maker {
+    margin-top: 64px;
+  }
+
+  .todo {
+    height: 400px;
+  }
+
+  .turn {
+    margin-top: 56px;
+  }
+
+  .pain + section {
+    padding-top: 72px;
+  }
+
+  body > footer {
+    flex-direction: column;
+    gap: 12px;
+  }
+
+  .theme-tiles {
+    grid-template-columns: 1fr;
+    gap: 32px;
+  }
+
+  .steps h3 {
+    margin-top: 20px;
+  }
+
+  .features {
+    margin-top: 40px;
+    grid-template-columns: 1fr;
+    gap: 48px;
+  }
+
+  .features h3 {
+    margin-top: 20px;
+  }
+
+  .founding-card,
+  .founding-panel {
+    padding: 22px;
+  }
+
+  .founding-now {
+    font-size: 56px;
+  }
+
+  .plan-line {
+    flex-direction: column;
+    align-items: flex-start;
+  }
+
+  .end {
+    padding-bottom: 96px;
+  }
+}

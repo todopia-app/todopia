@@ -1,0 +1,68 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="account_sign_in_title">Sign in</string>
+    <string name="account_sign_in">Sign in</string>
+    <string name="account_create_title">Create your account</string>
+    <string name="account_reset_title">Reset your password</string>
+    <string name="account_email">Email</string>
+    <string name="account_password">Password</string>
+    <string name="account_password_new">Password (10 to 128 characters)</string>
+    <string name="account_password_new_reset">New password (10 to 128 characters)</string>
+    <string name="account_show_password">Show password</string>
+    <string name="account_hide_password">Hide password</string>
+    <string name="account_show">Show</string>
+    <string name="account_hide">Hide</string>
+    <string name="account_forgot">Forgot password?</string>
+    <string name="account_privacy">Privacy</string>
+    <string name="account_terms">Terms</string>
+    <string name="account_create_link">Create an account</string>
+    <string name="account_already">Already have an account?</string>
+    <string name="account_sign_in_link">Sign in</string>
+    <string name="account_send_code">Send a code</string>
+    <string name="account_back_to_sign_in">Back to sign in</string>
+    <string name="account_create_account">Create account</string>
+    <string name="account_set_password">Set password and sign in</string>
+    <string name="account_code">Code</string>
+    <string name="account_code_intro">We sent a 6-digit code to %1$s. It expires in 15 minutes.</string>
+    <string name="account_use_different_email">Use a different email</string>
+    <string name="account_resend">Send a new code</string>
+    <string name="account_resend_in">Send a new code in %1$d s</string>
+    <string name="account_code_resent">A new code was sent.</string>
+    <string name="account_or">or</string>
+    <string name="account_continue_with">Continue with %1$s</string>
+    <string name="account_session_lost">Your session ended. Sign in again to keep your changes syncing.</string>
+    <string name="account_enter_password">Enter your password.</string>
+    <string name="account_no_browser">No browser was found to open the sign-in page.</string>
+    <string name="account_no_browser_page">No browser was found to open the page.</string>
+    <string name="account_working">Working</string>
+
+    <string name="account_section_email">Email</string>
+    <string name="account_sign_out">Sign out</string>
+    <string name="account_sign_out_title">Sign out?</string>
+    <string name="account_sign_out_anyway">Sign out anyway</string>
+    <string name="account_sign_out_everywhere">Sign out everywhere</string>
+    <string name="account_sign_out_all_title">Sign out of all devices?</string>
+    <string name="account_sign_out_all_body">You will be signed out on every device.</string>
+    <plurals name="account_unsynced">
+        <item quantity="one">%d change hasn\'t synced yet and will be lost. Stay online until it syncs to keep it.</item>
+        <item quantity="other">%d changes haven\'t synced yet and will be lost. Stay online until they sync to keep them.</item>
+    </plurals>
+    <plurals name="account_captures_lost">
+        <item quantity="one">%d capture saved on this phone hasn\'t been added yet and will be lost.</item>
+        <item quantity="other">%d captures saved on this phone haven\'t been added yet and will be lost.</item>
+    </plurals>
+    <string name="account_captures_unknown">Captures saved on this phone may not have been added yet and would be lost.</string>
+    <string name="account_delete">Delete account</string>
+    <string name="account_delete_title">Delete account?</string>
+    <string name="account_delete_body">This permanently deletes your account and all its tasks on every device. We will email you a code to confirm.</string>
+    <string name="account_delete_continue">Continue</string>
+    <string name="account_delete_intro">This permanently deletes your account and all its tasks on every device. We sent a code to %1$s.</string>
+    <string name="account_delete_forever">Delete forever</string>
+    <string name="account_cancel">Cancel</string>
+    <string name="settings_hide_night">Hide night hours</string>
+    <string name="settings_hide_night_hint">Fold your sleep hours into a thin strip.</string>
+    <string name="settings_night_from">From</string>
+    <string name="settings_night_to">To</string>
+    <string name="settings_night_rule">A night is 1 to 18 hours; a time outside that moves the other end and keeps the length</string>
+    <string name="settings_night_moves">→ %1$s</string>
+</resources>

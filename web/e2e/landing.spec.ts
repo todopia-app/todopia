@@ -1,0 +1,756 @@
+import { expect, type Page, test } from "@playwright/test";
+import { THEMES } from "../src/lib/ui/themes/catalog";
+import { ladderBars, ladderState } from "../src/landing/founding-ladder";
+
+// The landing's hero mascot and its demo draw in WebGL: on headless Chromium's software rasterizer (SwiftShader) two 3D
+// scenes under make check's parallel load starved the page (30 s pointer moves, a demo that never painted). This file's
+// Chromium draws on the Mac's GPU (Metal), as a visitor's browser does.
+test.use({
+  launchOptions: [
+    async ({ browserName }, use) => {
+      await use(browserName === "chromium" && process.platform === "darwin" ? { args: ["--use-angle=metal"] } : {});
+    },
+    { scope: "worker" },
+  ],
+});
+
+// The landing (docs/specs/2026-11-24-landing-design.md, live demo ADR 0042 + lazy 3D hero mascot):
+// the real app framed in the hero, every theme a link into the frame's hash, and a lazy-loaded
+// Three.js mascot above the headline isolated from the app bundle.
+
+test("the landing frames the live demo and lazily mounts the 3D hero mascot", async ({ page }) => {
+  await page.setViewportSize({ width: 1440, height: 900 });
+  const errors: string[] = [];
+  page.on("pageerror", (e) => errors.push(String(e)));
+
+  await page.goto("/");
+  await expect(page.getByRole("heading", { level: 1, name: "Too busy? Plan your week" })).toBeVisible();
+  const frame = page.locator('iframe[name="demo"]');
+  await expect(frame).toBeVisible();
+  await expect(frame).toHaveAttribute("src", "/app/demo#theme=oled");
+  await expect(page.frameLocator('iframe[name="demo"]').getByRole("region", { name: "Calendar" })).toBeVisible();
+
+  // Only the lightweight landing loader script is in the HTML (beside the structured data, which never runs); the
+  // app's `ui` bundle is never loaded on `/`.
+  await expect(page.locator('script:not([type="application/ld+json"])')).toHaveCount(1);
+  await expect(page.locator('link[href*="/assets/ui-"]')).toHaveCount(0);
+
+  // The hero mascot is visible immediately (static fallback) and upgrades lazily to the interactive 3D canvas.
+  const mascot = page.locator("[data-hero-mascot]");
+  await expect(mascot).toBeVisible();
+  await expect(mascot).toHaveClass(/is-ready/, { timeout: 10000 });
+  await expect(mascot.locator("canvas.hero-mascot-canvas")).toBeVisible();
+  // The hero keeps the Classic lighting; Soft is the app's top-bar default only (owner 2026-11-30).
+  await expect(mascot).toHaveAttribute("data-mascot-lighting", "classic");
+
+  // Hovering empty space inside the wide mascot container shows the default cursor and ignores clicks.
+  const box = (await mascot.boundingBox())!;
+  await page.mouse.move(box.x + box.width * 0.08, box.y + box.height * 0.5);
+  await expect(mascot).not.toHaveClass(/is-over-mascot/);
+  await expect(mascot).not.toHaveClass(/is-over-prop/);
+  expect(await mascot.evaluate((el) => getComputedStyle(el).cursor)).toBe("default");
+  await page.mouse.down();
+  await expect(mascot).not.toHaveClass(/is-grabbing/);
+  await page.mouse.up();
+
+  // Hovering the mascot body itself switches to grab cursor and activates drag/click normally.
+  await page.mouse.move(box.x + box.width * 0.5, box.y + box.height * 0.5);
+  await expect(mascot).toHaveClass(/is-over-mascot/);
+  expect(await mascot.evaluate((el) => getComputedStyle(el).cursor)).toBe("grab");
+
+  // Clicking and keyboard-activating the mascot runs without runtime errors.
+  await mascot.click();
+  await mascot.focus();
+  await page.keyboard.press("Space");
+  expect(errors).toEqual([]);
+});
+
+test("OLED mascot activates on swatch click and handles hover, Overclock clicks, and drag-spin", async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 1440, height: 900 });
+  const errors: string[] = [];
+  page.on("pageerror", (e) => errors.push(String(e)));
+
+  await page.goto("/");
+  const mascot = page.locator("[data-hero-mascot]");
+  await expect(mascot).toHaveClass(/is-ready/, { timeout: 10000 });
+  const demo = page.frameLocator('iframe[name="demo"]');
+  await expect(demo.getByRole("region", { name: "Calendar" })).toBeVisible();
+
+  await page.getByRole("link", { name: "OLED", exact: true }).click();
+  await expect(demo.locator("html")).toHaveAttribute("data-theme", "oled");
+  await mascot.scrollIntoViewIfNeeded();
+
+  const box = (await mascot.boundingBox())!;
+  // Hover sweep across the curved OLED pixel matrix
+  await page.mouse.move(box.x + box.width * 0.42, box.y + box.height * 0.38);
+  await page.mouse.move(box.x + box.width * 0.58, box.y + box.height * 0.62, { steps: 6 });
+
+  // 8 rapid clicks across different spots on the mascot body to paint pixels, trigger RGB glitches, and reach Overclock
+  const offsets: Array<[number, number]> = [
+    [0.44, 0.38],
+    [0.56, 0.38],
+    [0.44, 0.66],
+    [0.56, 0.66],
+    [0.43, 0.52],
+    [0.57, 0.52],
+    [0.5, 0.7],
+    [0.5, 0.34],
+  ];
+  for (const [fx, fy] of offsets) {
+    await page.mouse.click(box.x + box.width * fx, box.y + box.height * fy);
+    await page.waitForTimeout(40);
+  }
+
+  // Drag-spin from mascot center to trigger RGB light streaks and magnetic subpixel scatter
+  await page.mouse.move(box.x + box.width * 0.5, box.y + box.height * 0.5);
+  await page.mouse.down();
+  await page.mouse.move(box.x + box.width * 0.8, box.y + box.height * 0.42, { steps: 8 });
+  await page.mouse.up();
+  await page.waitForTimeout(180);
+
+  expect(errors).toEqual([]);
+});
+
+test("Paper mascot activates on swatch click and handles pen hover, glasses glint, ink marks, Eureka airplanes, bookmark page turn, and drag-spin", async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 1440, height: 900 });
+  const errors: string[] = [];
+  page.on("pageerror", (e) => errors.push(String(e)));
+
+  await page.goto("/");
+  const mascot = page.locator("[data-hero-mascot]");
+  await expect(mascot).toHaveClass(/is-ready/, { timeout: 10000 });
+  const demo = page.frameLocator('iframe[name="demo"]');
+  await expect(demo.getByRole("region", { name: "Calendar" })).toBeVisible();
+
+  await page.getByRole("link", { name: "Paper", exact: true }).click();
+  await expect(demo.locator("html")).toHaveAttribute("data-theme", "paper");
+  await mascot.scrollIntoViewIfNeeded();
+
+  const box = (await mascot.boundingBox())!;
+  // Sweep across the ruled page so the cursor-guided fountain pen tracks the surface
+  await page.mouse.move(box.x + box.width * 0.25, box.y + box.height * 0.34);
+  await page.mouse.move(box.x + box.width * 0.72, box.y + box.height * 0.68, { steps: 6 });
+
+  // Click the brass reading glasses in the upper-center zone (triggers glasses push-up & golden glint)
+  await page.mouse.click(box.x + box.width * 0.5, box.y + box.height * 0.44);
+  await page.waitForTimeout(50);
+
+  // 7 rapid page clicks on the mascot body to paint blots/checkmarks/stars/wax seals and trigger the Eureka paper-airplane flock
+  const spots: Array<[number, number]> = [
+    [0.44, 0.4],
+    [0.56, 0.4],
+    [0.44, 0.66],
+    [0.56, 0.64],
+    [0.43, 0.54],
+    [0.57, 0.52],
+    [0.48, 0.7],
+  ];
+  for (const [fx, fy] of spots) {
+    await page.mouse.click(box.x + box.width * fx, box.y + box.height * fy);
+    await page.waitForTimeout(40);
+  }
+
+  // Click near the bottom-right bookmark/corner to trigger a crisp 3D page-turn peel
+  await page.mouse.click(box.x + box.width * 0.56, box.y + box.height * 0.74);
+  await page.waitForTimeout(80);
+
+  // Fast drag-spin from mascot center to whip the ribbon bookmark and fling ink + folded airplane
+  await page.mouse.move(box.x + box.width * 0.5, box.y + box.height * 0.5);
+  await page.mouse.down();
+  await page.mouse.move(box.x + box.width * 0.82, box.y + box.height * 0.42, { steps: 8 });
+  await page.mouse.up();
+  await page.waitForTimeout(180);
+
+  expect(errors).toEqual([]);
+});
+
+test("Sakura mascot activates on swatch click and handles cursor wind, Furin chime, branch shake, Mankai Fubuki, and cyclone spin", async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 1440, height: 900 });
+  const errors: string[] = [];
+  page.on("pageerror", (e) => errors.push(String(e)));
+
+  await page.goto("/");
+  const mascot = page.locator("[data-hero-mascot]");
+  await expect(mascot).toHaveClass(/is-ready/, { timeout: 10000 });
+  const demo = page.frameLocator('iframe[name="demo"]');
+  await expect(demo.getByRole("region", { name: "Calendar" })).toBeVisible();
+
+  await page.getByRole("link", { name: "Sakura", exact: true }).click();
+  await expect(demo.locator("html")).toHaveAttribute("data-theme", "blossom");
+  await mascot.scrollIntoViewIfNeeded();
+
+  const box = (await mascot.boundingBox())!;
+  // Sweep across the mascot, Furin wind chime, and Sakura branch to stir the cursor wind field
+  await page.mouse.move(box.x + box.width * 0.16, box.y + box.height * 0.28);
+  await page.mouse.move(box.x + box.width * 0.88, box.y + box.height * 0.45, { steps: 8 });
+
+  // Click directly on the Furin wind chime (top-right) and Sakura branch (top-left)
+  await page.mouse.click(box.x + box.width * 0.66, box.y + box.height * 0.42);
+  await page.waitForTimeout(50);
+  await page.mouse.click(box.x + box.width * 0.38, box.y + box.height * 0.24);
+  await page.waitForTimeout(50);
+
+  // Rapid clicks on the crystal bevel to bloom 3D sakura flowers and trigger Mankai / Sakura Fubuki blizzard
+  const bloomSpots: Array<[number, number]> = [
+    [0.44, 0.62],
+    [0.56, 0.64],
+    [0.5, 0.72],
+    [0.44, 0.42],
+    [0.56, 0.4],
+  ];
+  for (const [fx, fy] of bloomSpots) {
+    await page.mouse.click(box.x + box.width * fx, box.y + box.height * fy);
+    await page.waitForTimeout(45);
+  }
+
+  // Fast drag-spin from mascot center to whip petals into a Sakura cyclone and shed blossoms
+  await page.mouse.move(box.x + box.width * 0.5, box.y + box.height * 0.52);
+  await page.mouse.down();
+  await page.mouse.move(box.x + box.width * 0.84, box.y + box.height * 0.42, { steps: 8 });
+  await page.mouse.up();
+  await page.waitForTimeout(180);
+
+  expect(errors).toEqual([]);
+});
+
+test("Ann mascot activates on swatch click and handles bow couture cycle, 5-step 3D makeup, Victoria's Secret angel wings, and runway spin", async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 1440, height: 900 });
+  const errors: string[] = [];
+  page.on("pageerror", (e) => errors.push(String(e)));
+
+  await page.goto("/");
+  const mascot = page.locator("[data-hero-mascot]");
+  await expect(mascot).toHaveClass(/is-ready/, { timeout: 10000 });
+  const demo = page.frameLocator('iframe[name="demo"]');
+  await expect(demo.getByRole("region", { name: "Calendar" })).toBeVisible();
+
+  await page.getByRole("link", { name: "Ann", exact: true }).click();
+  await expect(demo.locator("html")).toHaveAttribute("data-theme", "ann");
+  await mascot.scrollIntoViewIfNeeded();
+
+  const box = (await mascot.boundingBox())!;
+  // Gentle back-and-forth cheek petting sweep
+  for (let i = 0; i < 6; i++) {
+    const fx = i % 2 === 0 ? 0.34 : 0.66;
+    await page.mouse.move(box.x + box.width * fx, box.y + box.height * 0.52, { steps: 3 });
+  }
+
+  // Click Ann's satin ribbon bow (top-right) to cycle couture bow style
+  await page.mouse.click(box.x + box.width * 0.59, box.y + box.height * 0.28);
+  await page.waitForTimeout(50);
+
+  // Apply all 5 3D makeup steps (blush, winged cat-eye eyeliner, glam lashes, glossy lips, highlighter -> White-Petal Angel Wings!)
+  const makeupSpots: Array<[number, number]> = [
+    [0.44, 0.58], // cheeks (Kabuki blush brush)
+    [0.46, 0.46], // eyes (precision liquid eyeliner pen -> winged cat-eye)
+    [0.54, 0.46], // eyes (bristled mascara wand -> eyeshadow + glam lashes)
+    [0.5, 0.64], // lips (couture diagonal-cut lipstick -> glossy bow-lips)
+    [0.47, 0.52], // highlighter fan brush -> White Floral-Petal Angel Wings bloom!
+  ];
+  for (const [fx, fy] of makeupSpots) {
+    await page.mouse.click(box.x + box.width * fx, box.y + box.height * fy);
+    await page.waitForTimeout(70);
+  }
+
+  // Click to immediately complete wings bloom & flap the white floral-petal wings in a diamond sparkle shower
+  await page.mouse.click(box.x + box.width * 0.5, box.y + box.height * 0.5);
+  await page.waitForTimeout(80);
+  await page.mouse.click(box.x + box.width * 0.5, box.y + box.height * 0.5);
+  await page.waitForTimeout(80);
+
+  // Runway drag-spin from mascot center to admire the white floral-petal wings and crystal back clasp
+  await page.mouse.move(box.x + box.width * 0.5, box.y + box.height * 0.5);
+  await page.mouse.down();
+  await page.mouse.move(box.x + box.width * 0.84, box.y + box.height * 0.44, { steps: 8 });
+  await page.mouse.up();
+  await page.waitForTimeout(180);
+
+  expect(errors).toEqual([]);
+});
+
+test("Olive mascot activates on swatch click and handles magnetic oil orbs, cruet pour, olive pluck, sliding glass beads, Golden Harvest overflow, and whirlpool spin", async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 1440, height: 900 });
+  const errors: string[] = [];
+  page.on("pageerror", (e) => errors.push(String(e)));
+
+  await page.goto("/");
+  const mascot = page.locator("[data-hero-mascot]");
+  await expect(mascot).toHaveClass(/is-ready/, { timeout: 10000 });
+  const demo = page.frameLocator('iframe[name="demo"]');
+  await expect(demo.getByRole("region", { name: "Calendar" })).toBeVisible();
+
+  await page.getByRole("link", { name: "Olive", exact: true }).click();
+  await expect(demo.locator("html")).toHaveAttribute("data-theme", "olive");
+  await mascot.scrollIntoViewIfNeeded();
+
+  const box = (await mascot.boundingBox())!;
+  // Empty area in the wide Olive canvas keeps the default cursor and does not grab the mascot. Below and right of the
+  // mascot, clear of every prop: the magnetic oil orbs orbit the left side (0.14–0.2 wide at 0.85 high) and, at a real
+  // frame rate (the GPU), the old spot at 0.2 was on their path. Checked before the sweep, which draws them to the pointer.
+  await page.mouse.move(box.x + box.width * 0.6, box.y + box.height * 0.92);
+  await expect(mascot).not.toHaveClass(/is-over-mascot/);
+  await expect(mascot).not.toHaveClass(/is-over-prop/);
+  await page.mouse.down();
+  await expect(mascot).not.toHaveClass(/is-grabbing/);
+  await page.mouse.up();
+
+  // Sweep across the floating oil orbs, Tuscan cruet, and olive bough
+  await page.mouse.move(box.x + box.width * 0.16, box.y + box.height * 0.34);
+  await page.mouse.move(box.x + box.width * 0.82, box.y + box.height * 0.38, { steps: 8 });
+
+  // Hover & click the Tuscan glass cruet (upper-left exterior prop) -> pointer cursor, pours golden oil without grabbing mascot
+  await page.mouse.move(box.x + box.width * 0.3, box.y + box.height * 0.35);
+  await expect(mascot).toHaveClass(/is-over-prop/);
+  expect(await mascot.evaluate((el) => getComputedStyle(el).cursor)).toBe("pointer");
+  await page.mouse.click(box.x + box.width * 0.3, box.y + box.height * 0.35);
+  await page.waitForTimeout(70);
+
+  // Click hanging olives on the Mediterranean bough (upper-right) to toss olives into the open mouth
+  await page.mouse.click(box.x + box.width * 0.63, box.y + box.height * 0.28);
+  await page.waitForTimeout(70);
+
+  // Rapid clicks on the Tuscan cruet & mascot body to fill oil and trigger Golden Harvest overflow
+  const spots: Array<[number, number]> = [
+    [0.3, 0.35],
+    [0.63, 0.28],
+    [0.5, 0.52],
+    [0.3, 0.35],
+    [0.46, 0.58],
+    [0.3, 0.35],
+  ];
+  for (const [fx, fy] of spots) {
+    await page.mouse.click(box.x + box.width * fx, box.y + box.height * fy);
+    await page.waitForTimeout(55);
+  }
+
+  // Fast drag-spin from mascot center to whip the internal golden oil into a sloshing whirlpool
+  await page.mouse.move(box.x + box.width * 0.5, box.y + box.height * 0.5);
+  await page.mouse.down();
+  await expect(mascot).toHaveClass(/is-grabbing/);
+  await page.mouse.move(box.x + box.width * 0.82, box.y + box.height * 0.42, { steps: 8 });
+  await page.mouse.up();
+  await page.waitForTimeout(180);
+
+  expect(errors).toEqual([]);
+});
+
+test("every theme is a link into the demo frame", async ({ page }) => {
+  await page.goto("/");
+  const links = page.locator('a[target="demo"]');
+  await expect(links).toHaveCount(THEMES.length);
+  for (const t of THEMES) {
+    await expect(page.locator(`a[target="demo"][href="/app/demo#theme=${t.id}"]`)).toHaveAccessibleName(t.title);
+  }
+});
+
+test("a swatch repaints the framed demo without reloading it: the visitor's task stays", async ({ page }) => {
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await page.goto("/");
+  const demo = page.frameLocator('iframe[name="demo"]');
+  await expect(demo.getByRole("region", { name: "Calendar" })).toBeVisible();
+  const frame = page.frame({ name: "demo" })!;
+  await frame.evaluate(() => ((window as unknown as { marker: number }).marker = 1));
+  await demo.getByRole("region", { name: "Calendar" }).click({ position: { x: 5, y: 5 } });
+  await page.keyboard.press("c");
+  await page.keyboard.type("Made before the swatch");
+  await page.keyboard.press("Enter");
+  await expect(demo.getByText("Made before the swatch").first()).toBeVisible();
+  await page.getByRole("link", { name: "Paper", exact: true }).click();
+  await expect(demo.locator("html")).toHaveAttribute("data-theme", "paper");
+  expect(await frame.evaluate(() => (window as unknown as { marker?: number }).marker)).toBe(1);
+  await expect(demo.getByText("Made before the swatch").first()).toBeVisible();
+});
+
+/** The framed demo is wholly in view under the sticky top bar, and the keyboard focus is in it (the demo is taken). */
+async function demoTaken(page: import("@playwright/test").Page): Promise<boolean> {
+  return page.evaluate(() => {
+    const frame = document.querySelector<HTMLIFrameElement>('iframe[name="demo"]')!;
+    const r = frame.getBoundingClientRect();
+    const bar = document.querySelector<HTMLElement>(".top")?.getBoundingClientRect().bottom ?? 0;
+    return r.top >= bar - 1 && r.bottom <= window.innerHeight + 1 && document.activeElement === frame;
+  });
+}
+
+test("clicking a theme swatch takes the demo: fully in view, with the focus, in the theme; the hero's mascot takes it too", async ({ page }) => {
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await page.goto("/");
+  const mascot = page.locator("[data-hero-mascot]");
+  await expect(mascot).toHaveClass(/is-ready/, { timeout: 10000 });
+  const demo = page.frameLocator('iframe[name="demo"]');
+  await expect(demo.getByRole("region", { name: "Calendar" })).toBeVisible();
+
+  const swatch = page.getByRole("link", { name: "Lavender", exact: true });
+  await swatch.click();
+  await expect(demo.locator("html")).toHaveAttribute("data-theme", "lavender");
+  await expect.poll(() => demoTaken(page), { timeout: 5000 }).toBe(true);
+  await expect(mascot).toHaveAttribute("data-mascot-theme", "lavender", { timeout: 5000 });
+});
+
+// The selling pass (landing spec): the promise and the one button stand in the first screen on a laptop and on a phone,
+// the top bar's way in stays on screen while the page scrolls, and the doubts' answers open when asked.
+for (const [device, size] of [
+  ["a laptop", { width: 1280, height: 720 }],
+  ["a phone", { width: 375, height: 667 }],
+] as const) {
+  test(`on ${device} the hero's button is in the first screen`, async ({ page }) => {
+    await page.setViewportSize(size);
+    await page.goto("/");
+    const hero = page.locator("section.hero");
+    await expect(hero.getByRole("link", { name: "Continue with Google" })).toBeInViewport();
+    await expect(hero.getByText("Free for 14 days, no card.")).toBeInViewport();
+  });
+}
+
+test("the top bar's Start free stays on screen and the FAQ opens an answer", async ({ page }) => {
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await page.goto("/");
+  const question = page.getByText("Can I cancel Pro?");
+  await question.scrollIntoViewIfNeeded();
+  await expect(page.getByRole("banner").getByRole("link", { name: "Start free" })).toBeInViewport();
+  const answer = page.locator("details", { has: question }).locator("p");
+  await expect(answer).toBeHidden();
+  await question.click();
+  await expect(answer).toBeVisible();
+});
+
+/** The server's offer (ruling R1) at `founders` sold, as the ladder computes it. */
+function offerAt(founders: number) {
+  const s = ladderState(founders);
+  return {
+    lifetime: { open: !s.closed, price: s.price, next: s.next, left: s.left, founders },
+    pro: { monthly: 5.99, yearly: 48 },
+    currency: "USD",
+  };
+}
+
+test("the pill leads to a lifetime-first pricing section; with billing off the launch state stays", async ({ page }) => {
+  await page.setViewportSize({ width: 1440, height: 900 });
+  // A self-hosted server has billing off and answers 404.
+  const asked = page.waitForRequest("**/api/billing/offer");
+  await page.route("**/api/billing/offer", (r) => r.fulfill({ status: 404, json: { error: "not_found" } }));
+  await page.goto("/");
+  await asked;
+  const pill = page.locator(".hero").getByRole("link", { name: "25 left at $49 · then $59" });
+  await expect(pill).toHaveAttribute("href", "#pricing");
+  await pill.click();
+
+  const pricing = page.locator("#pricing");
+  await expect(pricing.getByRole("heading", { level: 2, name: "$49 once. The price goes up $10 every 25 sales" })).toBeInViewport();
+  await expect(pricing.getByRole("link", { name: "Get lifetime — $49" })).toHaveAttribute("href", "/app/signup?plan=lifetime");
+  await expect(pricing.getByRole("link", { name: "Start free trial" })).toHaveAttribute("href", "/app/signup");
+  await expect(pricing.getByRole("link", { name: "Get Pro" })).toHaveAttribute("href", "/app/signup?plan=pro-yearly");
+  await expect(pricing.getByRole("link", { name: "$5.99 monthly" })).toHaveAttribute("href", "/app/signup?plan=pro-monthly");
+  await expect(pricing.getByText("$48 a year — $4 a month")).toBeVisible();
+  await expect(pricing.getByText("Be one of the first 25.")).toBeVisible();
+  await expect(pricing.locator("[data-founding-seats] i[data-sold]")).toHaveCount(0);
+});
+
+test("the founding block fills from the server's offer", async ({ page }) => {
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await page.route("**/api/billing/offer", (r) => r.fulfill({ json: offerAt(57) }));
+  await page.goto("/");
+  await expect(page.locator(".hero").getByRole("link", { name: "18 left at $69 · then $79" })).toBeVisible();
+  const pricing = page.locator("#pricing");
+  await expect(pricing.getByRole("heading", { level: 2, name: "$69 once. The price goes up $10 every 25 sales" })).toBeAttached();
+  await expect(pricing.locator(".founding-left")).toHaveText("18 of 25 left at $69");
+  await expect(pricing.getByText("57 founders so far. Nobody after you gets $69.")).toBeAttached();
+  await expect(pricing.getByRole("link", { name: "Get lifetime — $69" })).toHaveAttribute("href", "/app/signup?plan=lifetime");
+  await expect(pricing.locator(".founding-fine")).toHaveText("One payment. Pro forever. When these 18 go, it's $79.");
+  await expect(pricing.locator("[data-founding-seats] i[data-sold]")).toHaveCount(57 % 25);
+  const bars = pricing.locator("[data-founding-bar]");
+  await expect(bars).toHaveCount(7);
+  expect(await bars.evaluateAll((all) => all.map((li) => [Number((li as HTMLElement).dataset.price), (li as HTMLElement).dataset.kind, li.querySelector(".tier-label")!.textContent]))).toEqual(
+    ladderBars(ladderState(57)).map((b) => [b.price, b.kind, b.kind[0]!.toUpperCase() + b.kind.slice(1)]),
+  );
+});
+
+test("at the cap the next price and the seat bar hide; once closed the offer gives way to the plans", async ({ page }) => {
+  await page.setViewportSize({ width: 1440, height: 900 });
+  let founders = 260;
+  await page.route("**/api/billing/offer", (r) => r.fulfill({ json: offerAt(founders) }));
+  await page.goto("/");
+  const pricing = page.locator("#pricing");
+  await expect(page.locator(".hero").getByRole("link", { name: "240 left at $149" })).toBeVisible();
+  await expect(pricing.locator("[data-founding-seats]")).toBeHidden();
+  await expect(pricing.locator(".founding-next")).toBeHidden();
+  await expect(pricing.getByText("260 founders so far.", { exact: true })).toBeAttached();
+
+  founders = 500;
+  await page.reload();
+  await expect(page.locator(".hero .offer-pill")).toBeHidden();
+  await expect(pricing.locator(".founding-offer")).toBeHidden();
+  await expect(pricing.getByRole("heading", { level: 2, name: "14 days free. Then Pro for your whole week" })).toBeAttached();
+  await expect(pricing.getByRole("link", { name: "Get Pro" })).toBeAttached();
+});
+
+// The structured data for search engines and AI answers repeats the FAQ word for word: an answer changed on the page
+// is changed there too.
+test("the FAQ's structured data says what the FAQ says", async ({ page }) => {
+  await page.goto("/");
+  const data = JSON.parse((await page.locator('script[type="application/ld+json"]').textContent()) ?? "{}");
+  const faq = data["@graph"].find((n: { "@type": string }) => n["@type"] === "FAQPage");
+  const said = faq.mainEntity.map((q: { name: string; acceptedAnswer: { text: string } }) => [q.name, q.acceptedAnswer.text]);
+  const shown = await page.locator(".faq details").evaluateAll((all) =>
+    all.map((d) => [d.querySelector("summary"), d.querySelector("p")].map((e) => e!.textContent!.replace(/\s+/g, " ").trim())),
+  );
+  expect(shown.length).toBeGreaterThan(0);
+  expect(said).toEqual(shown);
+});
+
+test("a desktop visitor never fetches the phone screenshot", async ({ page }) => {
+  await page.setViewportSize({ width: 1440, height: 900 });
+  const shots: string[] = [];
+  page.on("request", (r) => {
+    if (r.url().includes("/landing/week-phone-")) shots.push(r.url());
+  });
+  await page.goto("/");
+  await expect(page.frameLocator('iframe[name="demo"]').getByRole("region", { name: "Calendar" })).toBeVisible();
+  await page.mouse.wheel(0, 4000);
+  await page.waitForTimeout(500);
+  expect(shots).toEqual([]);
+});
+
+test("a phone gets the screenshot and a way into the demo, not the frame", async ({ page }) => {
+  await page.setViewportSize({ width: 375, height: 812 });
+  const themeChunks: string[] = [];
+  page.on("request", (r) => {
+    if (r.url().includes("/assets/mascot-theme-")) themeChunks.push(r.url());
+  });
+  await page.goto("/");
+  await expect(page.locator('iframe[name="demo"]')).toBeHidden();
+  await expect(page.getByRole("link", { name: "Try the demo" })).toHaveAttribute("href", "/app/demo#theme=oled");
+  const phoneShot = page.getByRole("img", { name: /A week in todopia/ });
+  await expect(phoneShot).toBeVisible();
+  await expect(phoneShot).toHaveAttribute("fetchpriority", "high");
+  await expect(phoneShot).not.toHaveAttribute("loading", "lazy");
+
+  // OLED 3D mascot loads on mobile, and none of the other 12 non-default theme chunks are background-preloaded.
+  const mascot = page.locator("[data-hero-mascot]");
+  await expect(mascot).toHaveClass(/is-ready/, { timeout: 10000 });
+  await page.waitForTimeout(900);
+  expect(themeChunks.every((u) => u.includes("mascot-theme-oled-"))).toBe(true);
+
+  const overflow = await page.evaluate(() => document.documentElement.scrollWidth - innerWidth);
+  expect(overflow).toBe(0);
+});
+
+test("desktop loads the OLED 3D mascot first and background-preloads the remaining theme chunks", async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 1440, height: 900 });
+  const themeChunks = new Set<string>();
+  page.on("request", (r) => {
+    const match = /\/assets\/(mascot-theme-[a-z0-9-]+)-/.exec(r.url());
+    if (match?.[1]) themeChunks.add(match[1]);
+  });
+
+  await page.goto("/");
+  const mascot = page.locator("[data-hero-mascot]");
+  await expect(mascot).toHaveClass(/is-ready/, { timeout: 10000 });
+  await expect(mascot).toHaveAttribute("data-mascot-theme", "oled");
+
+  // Wait for background preloading to warm all 13 non-default mascot theme chunks.
+  await expect.poll(() => themeChunks.size, { timeout: 10000 }).toBe(13);
+
+  // Switching to a preloaded theme updates the mascot theme attribute without errors.
+  await page.getByRole("link", { name: "Sakura", exact: true }).click();
+  await expect(mascot).toHaveAttribute("data-mascot-theme", "blossom", { timeout: 5000 });
+});
+
+test("a theme tile puts its theme on the framed demo, as its swatch does", async ({ page }) => {
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await page.goto("/");
+  const demo = page.frameLocator('iframe[name="demo"]');
+  await expect(demo.getByRole("region", { name: "Calendar" })).toBeVisible();
+  const tile = page.getByRole("link", { name: "Try Sakura in the demo" });
+  await tile.scrollIntoViewIfNeeded();
+  await tile.click();
+  await expect(demo.locator("html")).toHaveAttribute("data-theme", "blossom");
+  await expect(page.getByRole("link", { name: "Sakura", exact: true })).toHaveAttribute("aria-current", "true");
+  await expect.poll(() => demoTaken(page), { timeout: 5000 }).toBe(true);
+});
+
+test("on a phone a theme tile opens the demo page in its theme", async ({ page }) => {
+  await page.setViewportSize({ width: 375, height: 812 });
+  await page.goto("/");
+  const tile = page.getByRole("link", { name: "Try Christmas in the demo" });
+  await tile.scrollIntoViewIfNeeded();
+  await tile.click();
+  await expect(page).toHaveURL(/\/app\/demo#theme=christmas$/);
+});
+
+test("the loops load and play only near the screen", async ({ page }) => {
+  await page.setViewportSize({ width: 1440, height: 900 });
+  const clips: string[] = [];
+  page.on("request", (r) => {
+    if (r.url().includes("/landing/theme-") && r.url().endsWith(".mp4")) clips.push(r.url());
+  });
+  await page.goto("/");
+  await expect(page.frameLocator('iframe[name="demo"]').getByRole("region", { name: "Calendar" })).toBeVisible();
+  const loop = page.locator('.theme-tile[href="/app/demo#theme=halloween"] video');
+  await expect.poll(() => loop.evaluate((v: HTMLVideoElement) => v.paused)).toBe(true);
+  expect(clips).toEqual([]);
+
+  await loop.scrollIntoViewIfNeeded();
+  await expect.poll(() => loop.evaluate((v: HTMLVideoElement) => v.paused)).toBe(false);
+  expect(clips.some((u) => u.includes("theme-halloween"))).toBe(true);
+
+  await page.evaluate(() => window.scrollTo(0, 0));
+  await expect.poll(() => loop.evaluate((v: HTMLVideoElement) => v.paused)).toBe(true);
+});
+
+test("with reduced motion the loops stand still as pictures", async ({ page }) => {
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await page.goto("/");
+  const tile = page.locator('.theme-tile[href="/app/demo#theme=forest"]');
+  await tile.scrollIntoViewIfNeeded();
+  await page.waitForTimeout(500);
+  await expect(tile.locator("video")).toBeHidden();
+  await expect(tile.locator("img")).toBeVisible();
+  expect(await tile.locator("video").evaluate((v: HTMLVideoElement) => v.paused)).toBe(true);
+  const step = page.locator(".steps .loop").first();
+  await expect(step.locator("video")).toBeHidden();
+  await expect(step.locator("img")).toBeVisible();
+});
+
+/** The demo's frame stands whole between the sticky top bar and the bottom of the window, and the page is at rest. */
+async function expectRevealed(page: Page) {
+  const pageTop = () => page.evaluate(() => window.scrollY);
+  const height = page.viewportSize()!.height;
+  const revealed = async () => {
+    const r = (await page.locator(".demo").boundingBox())!;
+    const bar = (await page.locator(".top").boundingBox())!;
+    return r.y >= bar.y + bar.height - 1 && r.y + r.height <= height + 1;
+  };
+  // The glide may start a few frames after the press ends: wait for the frame to stand whole, then for the page to rest
+  // (a rest check alone could pass before the glide began, make check 2026-11-30).
+  await expect.poll(revealed).toBe(true);
+  await expect
+    .poll(async () => {
+      const before = await pageTop();
+      await page.waitForTimeout(100);
+      return before === (await pageTop());
+    })
+    .toBe(true);
+  expect(await revealed()).toBe(true);
+}
+
+// The demo spans the page's width (owner 2026-11-26): until the visitor presses inside it, an up or down wheel over it
+// scrolls the page; a press hands the wheel to the calendar, Esc hands it and the keyboard back to the page.
+test("the wheel over the demo scrolls the page until a press inside; Esc gives it back", async ({ page }) => {
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await page.goto("/");
+  const box = page.locator(".demo");
+  await box.scrollIntoViewIfNeeded();
+  await expect(page.frameLocator('iframe[name="demo"]').getByRole("region", { name: "Calendar" })).toBeVisible();
+  const frame = page.frames().find((f) => f.url().includes("/app/demo"))!;
+  const calendarTop = () =>
+    frame.evaluate(() => {
+      const region = document.querySelector('[aria-label="Calendar"]')!;
+      const scroller = [...region.querySelectorAll<HTMLElement>("*")].find((e) => e.scrollHeight > e.clientHeight + 50 && getComputedStyle(e).overflowY !== "visible");
+      return scroller!.scrollTop;
+    });
+  const pageTop = () => page.evaluate(() => window.scrollY);
+  const b = (await box.boundingBox())!;
+  const over = { x: b.x + b.width * 0.4, y: b.y + b.height * 0.6 };
+
+  let [p, c] = [await pageTop(), await calendarTop()];
+  await page.mouse.move(over.x, over.y);
+  await page.mouse.wheel(0, 300);
+  await expect.poll(pageTop).toBeGreaterThan(p);
+  expect(await calendarTop()).toBe(c);
+
+  // A press on the hour gutter: the calendar takes the wheel, and the page glides the whole frame into view.
+  const b2 = (await box.boundingBox())!;
+  await page.mouse.click(b2.x + 40, b2.y + b2.height * 0.6);
+  await expect(box).toHaveClass(/engaged/);
+  await expectRevealed(page);
+  [p, c] = [await pageTop(), await calendarTop()];
+  const b3 = (await box.boundingBox())!;
+  await page.mouse.move(b3.x + b3.width * 0.4, b3.y + b3.height * 0.6);
+  await page.mouse.wheel(0, 300);
+  await expect.poll(calendarTop).toBeGreaterThan(c);
+  expect(await pageTop()).toBe(p);
+
+  // Esc: the page takes the wheel and the keyboard again.
+  await page.keyboard.press("Escape");
+  await expect(box).not.toHaveClass(/engaged/);
+  p = await pageTop();
+  await page.mouse.wheel(0, 300);
+  await expect.poll(pageTop).toBeGreaterThan(p);
+  p = await pageTop();
+  await page.keyboard.press("PageDown");
+  await expect.poll(pageTop).toBeGreaterThan(p);
+});
+
+// Owner 2026-11-28: a sideways wheel over the demo scrolls its days and takes it as a press does: the calendar takes the
+// wheel and the keyboard, and the page glides the whole frame into view.
+test("a sideways wheel over the demo takes it and brings it into view", async ({ page }) => {
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await page.goto("/");
+  const box = page.locator(".demo");
+  await expect(page.frameLocator('iframe[name="demo"]').getByRole("region", { name: "Calendar" })).toBeVisible();
+  // Half of the frame below the window.
+  await page.evaluate(() => {
+    const top = document.querySelector(".demo")!.getBoundingClientRect().top + window.scrollY;
+    window.scrollTo({ top: top - window.innerHeight / 2, behavior: "instant" });
+  });
+  const b = (await box.boundingBox())!;
+  await page.mouse.move(b.x + b.width * 0.4, b.y + 200);
+  await expect(box).not.toHaveClass(/engaged/);
+  await page.mouse.wheel(200, 0);
+  await expect(box).toHaveClass(/engaged/);
+  await expectRevealed(page);
+  // The keyboard is the demo's: Esc hands it back.
+  await page.keyboard.press("Escape");
+  await expect(box).not.toHaveClass(/engaged/);
+});
+
+// Owner 2026-11-27: an Esc that finds something open in the demo (a popup, a draft, a field being typed in) only closes
+// or cancels it; the next Esc hands the page back. A press from a frame half out of view brings the whole frame in.
+test("Esc in the demo closes its popup or edit first; the press brings the whole demo into view", async ({ page }) => {
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await page.goto("/");
+  const box = page.locator(".demo");
+  const demo = page.frameLocator('iframe[name="demo"]');
+  await expect(demo.getByRole("region", { name: "Calendar" })).toBeVisible();
+  // Half of the frame below the window.
+  await page.evaluate(() => {
+    const top = document.querySelector(".demo")!.getBoundingClientRect().top + window.scrollY;
+    window.scrollTo({ top: top - window.innerHeight / 2, behavior: "instant" });
+  });
+
+  await demo.getByText("Renew the passport").first().click();
+  await expect(box).toHaveClass(/engaged/);
+  const editor = demo.getByRole("dialog", { name: "Renew the passport" });
+  await expect(editor).toBeVisible();
+  await expectRevealed(page);
+  await page.keyboard.press("Escape");
+  await expect(editor).toBeHidden();
+  await page.waitForTimeout(100);
+  await expect(box).toHaveClass(/engaged/);
+  await page.keyboard.press("Escape");
+  await expect(box).not.toHaveClass(/engaged/);
+
+  // The motto edited in place: Esc cancels the edit, then hands the page back.
+  await demo.getByRole("button", { name: "Motto" }).click();
+  await expect(demo.getByRole("textbox", { name: "Motto" })).toBeFocused();
+  await expect(box).toHaveClass(/engaged/);
+  await page.keyboard.press("Escape");
+  await expect(demo.getByRole("textbox", { name: "Motto" })).toBeHidden();
+  await page.waitForTimeout(100);
+  await expect(box).toHaveClass(/engaged/);
+  await page.keyboard.press("Escape");
+  await expect(box).not.toHaveClass(/engaged/);
+});

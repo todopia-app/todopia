@@ -1,0 +1,547 @@
+syntax = "proto3";
+
+package todopia.sync.v1;
+
+import "google/protobuf/timestamp.proto";
+
+option go_package = "todopia/server/internal/platform/pb/todopia/sync/v1;syncv1";
+
+// Conventions: an empty string id is a null reference; an unset Timestamp is
+// null; dates are YYYY-MM-DD strings.
+
+// EntityKind identifies which synced entity a mutation or change targets.
+enum EntityKind {
+  ENTITY_KIND_UNSPECIFIED = 0;
+  ENTITY_KIND_LIST = 1;
+  ENTITY_KIND_TASK = 2;
+  ENTITY_KIND_TAG = 3;
+  ENTITY_KIND_TASK_TAG = 4;
+  ENTITY_KIND_USER_SETTINGS = 5;
+  ENTITY_KIND_ATTACHMENT = 6;
+  // External calendars (ADR 0045): read-only rows the server writes; a client may only UPDATE an
+  // external calendar's hidden and color.
+  ENTITY_KIND_CALENDAR_ACCOUNT = 7;
+  ENTITY_KIND_EXTERNAL_CALENDAR = 8;
+  ENTITY_KIND_EXTERNAL_EVENT = 9;
+  // Billing (ADR 0064): one row per account, written only by the server.
+  ENTITY_KIND_ENTITLEMENT = 10;
+}
+
+// Op is the operation a mutation requests or a change records.
+enum Op {
+  OP_UNSPECIFIED = 0;
+  OP_CREATE = 1;
+  OP_UPDATE = 2;
+  OP_DELETE = 3;
+  OP_RESTORE = 4;
+  OP_PURGE = 5;
+}
+
+// ListKind distinguishes the per-workspace inbox from user lists.
+enum ListKind {
+  LIST_KIND_UNSPECIFIED = 0;
+  LIST_KIND_INBOX = 1;
+  LIST_KIND_CUSTOM = 2;
+}
+
+// TaskStatus is a task's lifecycle state.
+enum TaskStatus {
+  TASK_STATUS_UNSPECIFIED = 0;
+  TASK_STATUS_BACKLOG = 1;
+  TASK_STATUS_TODO = 2;
+  TASK_STATUS_DONE = 3;
+  // A note: no lifecycle, never scheduled (ADR 0030).
+  TASK_STATUS_NOTE = 4;
+  // Closed without being done (ADR 0035).
+  TASK_STATUS_WONT_DO = 5;
+}
+
+// ScheduleKind says how a task is placed on the calendar.
+enum ScheduleKind {
+  SCHEDULE_KIND_UNSPECIFIED = 0;
+  SCHEDULE_KIND_NONE = 1;
+  SCHEDULE_KIND_ALL_DAY = 2;
+  SCHEDULE_KIND_TIMED = 3;
+}
+
+// RepeatMode is how a repeating task's next occurrence is found (ADR 0017).
+enum RepeatMode {
+  REPEAT_MODE_UNSPECIFIED = 0;
+  REPEAT_MODE_DUE = 1; // the next rule date after the current occurrence
+  REPEAT_MODE_COMPLETION = 2; // the completion day plus the interval
+}
+
+// CoverSource is where a task cover's photo comes from (ADR 0020).
+enum CoverSource {
+  COVER_SOURCE_UNSPECIFIED = 0;
+  COVER_SOURCE_UNSPLASH = 1;
+  COVER_SOURCE_UPLOAD = 2; // refused by the server until M5d (spec task cover A24)
+  COVER_SOURCE_NONE = 3; // a task's explicit no cover (shows nothing even when its list has one); refused on a list
+}
+
+// RejectCode is why the server rejected a mutation.
+enum RejectCode {
+  REJECT_CODE_UNSPECIFIED = 0;
+  REJECT_CODE_DELETED = 1;
+  REJECT_CODE_NOT_FOUND = 2;
+  REJECT_CODE_INVALID = 3;
+  REJECT_CODE_DEPTH_EXCEEDED = 4;
+  REJECT_CODE_CYCLE = 5;
+  REJECT_CODE_INBOX_IMMUTABLE = 6;
+  REJECT_CODE_HAS_CHILDREN = 7;
+  REJECT_CODE_FORBIDDEN = 8;
+  // An attachment CREATE over the user's storage quota (M5d, ADR 0022).
+  REJECT_CODE_QUOTA_EXCEEDED = 9;
+  // The account has no access (trial ended, subscription lapsed): nothing written (ADR 0064).
+  REJECT_CODE_PAYMENT_REQUIRED = 10;
+}
+
+message Workspace {
+  string id = 1;
+  string name = 2;
+  string kind = 3;
+}
+
+message List {
+  string id = 1;
+  string workspace_id = 2;
+  string parent_id = 3;
+  string name = 4;
+  string color = 5;
+  string emoji = 6;
+  string sort_key = 7;
+  ListKind kind = 8;
+  google.protobuf.Timestamp created_at = 9;
+  google.protobuf.Timestamp updated_at = 10;
+  google.protobuf.Timestamp deleted_at = 11;
+  string trash_batch_id = 12;
+  // The list's cover; absent = none. The message keeps its name (proto is additive only).
+  TaskCover cover = 13;
+}
+
+message Task {
+  string id = 1;
+  string workspace_id = 2;
+  string list_id = 3;
+  string parent_task_id = 4;
+  string title = 5;
+  string description_md = 6;
+  TaskStatus status = 7;
+  uint32 priority = 8;
+  string sort_key = 9;
+  google.protobuf.Timestamp completed_at = 10;
+  ScheduleKind schedule_kind = 11;
+  string start_date = 12;
+  string end_date = 13;
+  google.protobuf.Timestamp start_at = 14;
+  google.protobuf.Timestamp end_at = 15;
+  string tz = 16;
+  google.protobuf.Timestamp created_at = 17;
+  google.protobuf.Timestamp updated_at = 18;
+  google.protobuf.Timestamp deleted_at = 19;
+  string trash_batch_id = 20;
+  // The canonical RRULE subset of ADR 0017 (no "RRULE:" prefix); empty = does not repeat.
+  string rrule = 21;
+  RepeatMode repeat_mode = 22;
+  // Skipped or detached occurrence dates (YYYY-MM-DD, the series' wall clock), sorted, unique.
+  repeated string exdates = 23;
+  // At most 5, unique, earliest fire first, all of the schedule's kind; none without a schedule.
+  repeated Reminder reminders = 24;
+  // The task's background photo; absent = no cover (task cover spec B1, ADR 0020).
+  TaskCover cover = 25;
+  // The order among the calendar header bars that start on the same day (a fractional key, as
+  // sort_key, independent of it); empty = never ordered by the user (spec 2026-11-18 header order, ADR 0021).
+  string header_sort_key = 26;
+}
+
+// Reminder is one reminder of a scheduled task, relative to its start (M5c, ADR 0018). Exactly one
+// arm is set, the one of the task's schedule kind.
+message Reminder {
+  oneof kind {
+    // Timed tasks: minutes before the start, 0 (at the start) to 40320 (28 days).
+    uint32 before_min = 1;
+    // All-day tasks.
+    DayReminder day = 2;
+  }
+}
+
+// DayReminder fires `days_before` days before an all-day task's start date (0 = on the day, up to 28)
+// at `minute` of that day (0-1439), on the user's clock (UserSettings.timezone).
+message DayReminder {
+  uint32 days_before = 1;
+  uint32 minute = 2;
+}
+
+// TaskCover is a task's background photo (ADR 0020). Replaced as a whole (one mask path, `cover`).
+message TaskCover {
+  CoverSource source = 1;
+  // UNSPLASH: the photo's `urls.raw` (https://images.unsplash.com/..., with its ixid); renditions append
+  // w/q/auto parameters to it. UPLOAD: the attachment id.
+  string ref = 2;
+  string color = 3; // "#rrggbb", painted before the photo
+  uint32 focus_x = 4; // 0..100 (%); the client writes 50 by default
+  uint32 focus_y = 5;
+  string photo_id = 6; // UNSPLASH only
+  string author_name = 7; // UNSPLASH only: the photographer's display name
+  string author_username = 8; // UNSPLASH only: profile https://unsplash.com/@<username>
+}
+
+message Tag {
+  string id = 1;
+  string workspace_id = 2;
+  string name = 3;
+  string color = 4;
+  string sort_key = 5;
+  google.protobuf.Timestamp created_at = 6;
+  google.protobuf.Timestamp updated_at = 7;
+  google.protobuf.Timestamp deleted_at = 8;
+  string trash_batch_id = 9;
+}
+
+// TaskTag links a task to a tag. Its id is a deterministic UUIDv5 of
+// (task_id, tag_id); links are immutable and never trashed.
+message TaskTag {
+  string id = 1;
+  string workspace_id = 2;
+  string task_id = 3;
+  string tag_id = 4;
+  google.protobuf.Timestamp created_at = 5;
+  google.protobuf.Timestamp updated_at = 6;
+}
+
+// TimeFormat is the clock style of the calendar.
+enum TimeFormat {
+  TIME_FORMAT_UNSPECIFIED = 0; // follow the locale
+  TIME_FORMAT_H24 = 1;
+  TIME_FORMAT_H12 = 2;
+}
+
+// CompletionSound is the sound a completed task plays (client-side).
+enum CompletionSound {
+  COMPLETION_SOUND_UNSPECIFIED = 0; // reads as BUBBLE; the server refuses it in an update
+  COMPLETION_SOUND_BUBBLE = 1;
+  COMPLETION_SOUND_GLASS = 2;
+  COMPLETION_SOUND_OFF = 3;
+}
+
+// CursorSize is how big a theme's own pointer shows (client-side; a theme without one keeps the system's).
+enum CursorSize {
+  CURSOR_SIZE_UNSPECIFIED = 0; // reads as MEDIUM; the server refuses it in an update
+  CURSOR_SIZE_SMALL = 1;
+  CURSOR_SIZE_MEDIUM = 2;
+  CURSOR_SIZE_BIG = 3;
+}
+
+// SidebarCovers is how a list's or a task's cover shows in the sidebar's rows (client-side display preference).
+enum SidebarCovers {
+  SIDEBAR_COVERS_UNSPECIFIED = 0; // reads as PHOTO; the server refuses it in an update
+  SIDEBAR_COVERS_PHOTO = 1;
+  SIDEBAR_COVERS_THUMBNAIL = 2;
+}
+
+// AppIcon is the style of the app's icon (client-side): the chosen theme's icon in Plastic or Realistic, or the
+// Standard brand mark for every theme (app icons spec 2026-11-29).
+enum AppIcon {
+  APP_ICON_UNSPECIFIED = 0; // reads as PLASTIC; the server refuses it in an update
+  APP_ICON_PLASTIC = 1;
+  APP_ICON_REALISTIC = 2;
+  APP_ICON_STANDARD = 3;
+}
+
+// UserSettings are one member's calendar preferences in one workspace. The
+// server creates the row with the workspace; clients only update it. id,
+// workspace_id and user_id are server-owned.
+message UserSettings {
+  string id = 1;
+  string workspace_id = 2;
+  string user_id = 3;
+  uint32 week_start = 4; // 0 = follow the locale, 1-7 = ISO weekday (1 Monday ... 7 Sunday)
+  TimeFormat time_format = 5;
+  uint32 default_duration_min = 6; // 5-1440, a multiple of 5
+  google.protobuf.Timestamp created_at = 7;
+  google.protobuf.Timestamp updated_at = 8;
+  // IANA zone of the user's clock for all-day reminders; "" = unknown (M5c A5).
+  string timezone = 9;
+  // Reminders a task gets when it reaches the calendar (M5c A3, A4); each list as Task.reminders.
+  repeated Reminder default_reminders_timed = 10;
+  repeated Reminder default_reminders_all_day = 11;
+  // Display task titles in Title Case (CSS capitalize; the stored title is never rewritten).
+  bool title_case = 12;
+  // Hide the completed tasks in the sidebar lists (a display preference).
+  bool hide_completed = 13;
+  // The sound a completion plays (client-side); UNSPECIFIED reads as BUBBLE.
+  CompletionSound completion_sound = 14;
+  // Highlight Saturday and Sunday in the calendar (a display preference; off by default).
+  bool highlight_weekends = 15;
+  // Celebrations off: no day-closed fanfare and no subtask rings (gamification; on by default).
+  bool celebrations_off = 16;
+  // Day progress on today only (other days show only a closed day's check); off (the default) rings every day with tasks.
+  bool day_progress_today_only = 17;
+  // The user's motto, one line always in view (≤ 120 characters; "" = none).
+  string motto = 18;
+  // The motto line hidden from the top bar (its text is kept); off (the default) shows it.
+  bool motto_hidden = 19;
+  // Hide the notes in the sidebar lists, each with its subtree (a display preference; off by default shows them).
+  bool hide_notes = 20;
+  // The Single theme's id ("" = Match system: the OS picks theme_light or theme_dark). A theme id is at most
+  // 32 characters of a-z, 0-9 and -; the server knows no catalog, a client reads an unknown id as Default.
+  string theme = 21;
+  // Match system's picks for light and dark mode ("" = Default Light / Default Dark).
+  string theme_light = 22;
+  string theme_dark = 23;
+  // How big a theme's own pointer shows (a display preference; MEDIUM by default).
+  CursorSize cursor_size = 24;
+  // How a list's or a task's cover shows in the sidebar's rows (a display preference; PHOTO by default).
+  SidebarCovers sidebar_covers = 25;
+  // The sidebar hides closed subtasks under an open parent (a display preference; false = shown, so a parent's
+  // progress reads in its subtree).
+  bool hide_completed_subtasks = 26;
+  // The app icon's style (a display preference; PLASTIC by default): the chosen theme's icon, under Match system the
+  // light pick's, in that style; STANDARD is the brand mark whatever the theme.
+  AppIcon app_icon = 27;
+  // The 3D theme mascot in the top bar off: the plain logo (a display preference; false = shown).
+  bool mascot_off = 28;
+  // The mascot's sounds off: silent play (false = on); independent of completion_sound.
+  bool mascot_sounds_off = 29;
+  // How the mascot is lit (a display preference; UNSPECIFIED reads as CLASSIC).
+  MascotLighting mascot_lighting = 30;
+  // Hide the night (spec 2026-11-30): the calendar folds the night hours of every day into a thin strip (a display
+  // preference; false = every hour shown).
+  bool night_hidden = 31;
+  // The first minute of the hidden night, minutes of the day, 0-1425 in steps of 15 (default 1380 = 23:00). The range
+  // wraps midnight when start > end.
+  int32 night_start_min = 32;
+  // The minute the night ends, 0-1425 in steps of 15 (default 420 = 07:00). start != end; the hidden length is 1-18
+  // hours, so at least 6 hours stay visible.
+  int32 night_end_min = 33;
+  // The weather on the calendar (a display preference; UNSPECIFIED reads as OFF, the server refuses it in an update).
+  WeatherMode weather = 34;
+  // The weather place's display name, one line of at most 100 characters; "" = no place chosen.
+  string weather_place = 35;
+  // The place's coordinates, rounded to 2 decimals by the server; 0 with no place.
+  double weather_lat = 36;
+  double weather_lon = 37;
+  // Degrees shown as Celsius or Fahrenheit (a display preference; UNSPECIFIED reads as AUTO, refused in an update).
+  TemperatureUnit temperature_unit = 38;
+  // The welcome tour is still to show (onboarding spec §5): true only on a new account's row, cleared when the tour
+  // closes. False (the default, also a row cached before this field existed) means no tour.
+  bool onboarding_pending = 39;
+}
+
+// WeatherMode is how much weather the calendar shows (weather spec §6).
+enum WeatherMode {
+  WEATHER_MODE_UNSPECIFIED = 0; // reads as OFF; the server refuses it in an update
+  WEATHER_MODE_OFF = 1;
+  WEATHER_MODE_DAY = 2; // a sky and a temperature range on each day's header
+  WEATHER_MODE_DAY_AND_HOUR = 3; // and an hourly strip in the time grid
+}
+
+// TemperatureUnit is the unit temperatures show in (weather spec §6).
+enum TemperatureUnit {
+  TEMPERATURE_UNIT_UNSPECIFIED = 0; // reads as AUTO; the server refuses it in an update
+  TEMPERATURE_UNIT_AUTO = 1; // Fahrenheit in the United States, Celsius elsewhere
+  TEMPERATURE_UNIT_CELSIUS = 2;
+  TEMPERATURE_UNIT_FAHRENHEIT = 3;
+}
+
+// MascotLighting is the 3D mascot's lighting rig (app mascot spec, Settings).
+enum MascotLighting {
+  MASCOT_LIGHTING_UNSPECIFIED = 0; // reads as CLASSIC; the server refuses it in an update
+  MASCOT_LIGHTING_CLASSIC = 1; // the panel studio
+  MASCOT_LIGHTING_SOFT = 2; // the spherical HDRI studio with soft ring shadows
+}
+
+// AttachmentKind is the client's classification of an attachment (M5d A14).
+enum AttachmentKind {
+  ATTACHMENT_KIND_UNSPECIFIED = 0;
+  ATTACHMENT_KIND_IMAGE = 1; // a previewable raster image
+  ATTACHMENT_KIND_AUDIO = 2; // a recorded voice note or an audio file
+  ATTACHMENT_KIND_FILE = 3;
+}
+
+// UploadState is whether an attachment's bytes are in the object store (M5d A11).
+enum UploadState {
+  UPLOAD_STATE_UNSPECIFIED = 0;
+  UPLOAD_STATE_PENDING = 1;
+  UPLOAD_STATE_READY = 2;
+}
+
+// Attachment is a file, picture or voice note added to a task (M5d, ADR 0022). A client only
+// CREATEs it (task_id, kind, name, mime, size_bytes; duration_ms and waveform for audio) and never
+// changes it afterwards; every other field is written by the server. A description refers to it as
+// `att:<id>`. Attachments are never trashed.
+message Attachment {
+  string id = 1;
+  string workspace_id = 2;
+  // The owner task (the task it was added to; re-homed by the server when the owner is purged).
+  string task_id = 3;
+  AttachmentKind kind = 4;
+  string name = 5; // at most 255 characters
+  string mime = 6; // type/subtype, at most 127 characters
+  uint64 size_bytes = 7; // 1 to 5 GiB
+  uint32 duration_ms = 8; // audio only, 1 to 86 400 000
+  bytes waveform = 9; // audio only: 48 peaks, or empty
+  // Server-written:
+  string preview_mime = 10; // "" or image/webp, image/jpeg, image/png, image/gif, image/avif
+  uint64 preview_bytes = 11; // 0 when there is no preview or the original is its own preview
+  uint32 width = 12; // images, 1-100 000 once known
+  uint32 height = 13;
+  UploadState upload_state = 14;
+  bool referenced = 15; // a description refers to it
+  google.protobuf.Timestamp created_at = 16;
+  google.protobuf.Timestamp updated_at = 17;
+}
+
+// CalendarProvider is where a connected calendar account lives (ADR 0045).
+enum CalendarProvider {
+  CALENDAR_PROVIDER_UNSPECIFIED = 0;
+  CALENDAR_PROVIDER_GOOGLE = 1;
+}
+
+// CalendarAccountState is the health of a calendar account's connection (spec 2026-11-27 §5.7).
+enum CalendarAccountState {
+  CALENDAR_ACCOUNT_STATE_UNSPECIFIED = 0;
+  CALENDAR_ACCOUNT_STATE_OK = 1;
+  // The provider refused the stored grant: the person reconnects.
+  CALENDAR_ACCOUNT_STATE_RECONNECT = 2;
+  // No successful fetch for 6 hours (the provider down or slow).
+  CALENDAR_ACCOUNT_STATE_UNREACHABLE = 3;
+}
+
+// CalendarAccess is the person's access to an external calendar.
+enum CalendarAccess {
+  CALENDAR_ACCESS_UNSPECIFIED = 0;
+  CALENDAR_ACCESS_OWNER = 1;
+  CALENDAR_ACCESS_WRITER = 2;
+  CALENDAR_ACCESS_READER = 3;
+  // Free/busy only: events carry no title (busy_only).
+  CALENDAR_ACCESS_FREE_BUSY = 4;
+}
+
+// CalendarLoadState is whether an external calendar's events are on the devices (spec §5.9).
+enum CalendarLoadState {
+  CALENDAR_LOAD_STATE_UNSPECIFIED = 0;
+  // Not synced: never shown, or hidden for more than 30 days.
+  CALENDAR_LOAD_STATE_OFF = 1;
+  // The first load is being written.
+  CALENDAR_LOAD_STATE_LOADING = 2;
+  CALENDAR_LOAD_STATE_LOADED = 3;
+  // More than 10 000 occurrences in the window: not loaded.
+  CALENDAR_LOAD_STATE_TOO_LARGE = 4;
+}
+
+// EventResponse is the person's answer to an invitation; NONE when they are not an attendee.
+enum EventResponse {
+  EVENT_RESPONSE_UNSPECIFIED = 0;
+  EVENT_RESPONSE_NONE = 1;
+  EVENT_RESPONSE_ACCEPTED = 2;
+  EVENT_RESPONSE_TENTATIVE = 3;
+  EVENT_RESPONSE_NEEDS_ACTION = 4;
+}
+
+// EventKind is the provider's kind of an event.
+enum EventKind {
+  EVENT_KIND_UNSPECIFIED = 0;
+  EVENT_KIND_DEFAULT = 1;
+  EVENT_KIND_OUT_OF_OFFICE = 2;
+  EVENT_KIND_FOCUS_TIME = 3;
+  EVENT_KIND_BIRTHDAY = 4;
+}
+
+// CalendarAccount is a connected provider account (spec 2026-11-27 §6.1, ADR 0045). Written by the
+// server only; its tokens never leave the server.
+message CalendarAccount {
+  string id = 1;
+  string workspace_id = 2;
+  // The todopia user who connected it.
+  string user_id = 3;
+  CalendarProvider provider = 4;
+  string email = 5;
+  string display_name = 6;
+  CalendarAccountState state = 7;
+  // The last successful fetch; unset before the first.
+  google.protobuf.Timestamp last_synced_at = 8;
+  google.protobuf.Timestamp created_at = 9;
+  google.protobuf.Timestamp updated_at = 10;
+}
+
+// ExternalCalendar is one calendar of a connected account. The server writes it; a client may only
+// UPDATE hidden and color.
+message ExternalCalendar {
+  string id = 1;
+  string workspace_id = 2;
+  string account_id = 3;
+  string name = 4;
+  // A list hue: blue, green, red, orange, purple, pink, amber or neutral.
+  string color = 5;
+  bool hidden = 6;
+  bool primary = 7;
+  CalendarAccess access = 8;
+  CalendarLoadState load_state = 9;
+  // The server's order among the account's calendars.
+  string sort_key = 10;
+  google.protobuf.Timestamp created_at = 11;
+  google.protobuf.Timestamp updated_at = 12;
+}
+
+// ExternalEvent is one occurrence of an external calendar's event inside the window (spec §5.9):
+// recurring events are expanded by the server. Read-only for clients. The schedule fields follow
+// Task's (ALL_DAY: floating dates, end inclusive; TIMED: instants and an IANA zone).
+message ExternalEvent {
+  string id = 1;
+  string workspace_id = 2;
+  string calendar_id = 3;
+  // Empty for a free/busy-only event (busy_only).
+  string title = 4;
+  ScheduleKind schedule_kind = 5;
+  string start_date = 6;
+  string end_date = 7;
+  google.protobuf.Timestamp start_at = 8;
+  google.protobuf.Timestamp end_at = 9;
+  string tz = 10;
+  string location = 11;
+  // Plain text (links as URLs), at most 8 KB.
+  string description = 12;
+  // An https meeting link (Meet, Zoom, Teams, Webex); empty when none.
+  string conference_url = 13;
+  // The event in the provider's own app.
+  string html_link = 14;
+  EventResponse response = 15;
+  bool busy_only = 16;
+  EventKind kind = 17;
+  // A hue overriding the calendar's; empty = the calendar's.
+  string color = 18;
+  // An occurrence of a recurring event.
+  bool recurring = 19;
+  google.protobuf.Timestamp created_at = 20;
+  google.protobuf.Timestamp updated_at = 21;
+}
+
+// Plan is what an account's access rests on (ADR 0064).
+enum Plan {
+  PLAN_UNSPECIFIED = 0;
+  PLAN_TRIAL = 1;
+  PLAN_PRO_MONTHLY = 2;
+  PLAN_PRO_YEARLY = 3;
+  PLAN_LIFETIME = 4;
+  PLAN_UNLIMITED = 5;
+}
+
+// Entitlement is one account's access (ENTITY_KIND_ENTITLEMENT = 10), written only by the
+// server (ADR 0064); a client never mutates it. A missing row or PLAN_UNSPECIFIED reads as
+// "can edit": the server is the guard.
+message Entitlement {
+  // The user id.
+  string id = 1;
+  // The account's personal workspace.
+  string workspace_id = 2;
+  string user_id = 3;
+  Plan plan = 4;
+  // Unset = no end (LIFETIME, UNLIMITED). Expired is derived: this in the past.
+  google.protobuf.Timestamp access_until = 5;
+  bool renews = 6;
+  // The subscription is past due: the client says "update your card".
+  bool payment_failed = 7;
+  google.protobuf.Timestamp trial_ends_at = 8;
+  google.protobuf.Timestamp updated_at = 9;
+}

@@ -1,0 +1,74 @@
+// Ribbon geometry (spec M3a §5.4, §6.2), pure. The calendar's days sit on a finite horizontal
+// canvas of 2R + 1 columns centred on an origin day; days are epoch days (integers since
+// 1970-01-01). x is canvas px from the canvas' left edge, which is also the scroller's
+// `scrollLeft` of a day at the left edge of the days area (the sticky gutter is outside the
+// canvas). When the scroll comes to rest far from the origin, the origin moves (re-anchoring), so
+// the canvas never runs out.
+
+/** Days on each side of the origin day. */
+export const CANVAS_RADIUS = 366;
+
+export interface Geometry {
+  /** The canvas' middle day. */
+  origin: number;
+  /** One day column's width, px. */
+  colW: number;
+  /** The days area's width (the scroller's width without the gutter), px. */
+  viewportW: number;
+  /** Days that fill the viewport (the view: 1, 7 or N). */
+  days: number;
+}
+
+export const canvasWidth = (g: Geometry): number => (2 * CANVAS_RADIUS + 1) * g.colW;
+
+const firstDay = (g: Geometry): number => g.origin - CANVAS_RADIUS;
+const lastDay = (g: Geometry): number => g.origin + CANVAS_RADIUS;
+
+/** Canvas px of the day's left edge. */
+export function xOfDay(g: Geometry, day: number): number {
+  return (day - firstDay(g)) * g.colW;
+}
+
+/** The day whose column contains canvas px `x`. */
+export function dayAtX(g: Geometry, x: number): number {
+  return firstDay(g) + Math.floor(x / g.colW);
+}
+
+/** The days the viewport shows at `scrollLeft`, partially visible ones included (inclusive). */
+export function visibleRange(g: Geometry, scrollLeft: number): { from: number; to: number } {
+  return {
+    from: dayAtX(g, scrollLeft),
+    to: firstDay(g) + Math.ceil((scrollLeft + g.viewportW) / g.colW) - 1,
+  };
+}
+
+/** The days in the DOM: the visible ones plus one viewport of days on each side (inclusive). */
+export function renderWindow(g: Geometry, scrollLeft: number): { from: number; to: number } {
+  const v = visibleRange(g, scrollLeft);
+  return { from: Math.max(firstDay(g), v.from - g.days), to: Math.min(lastDay(g), v.to + g.days) };
+}
+
+/** The nearest day edge to `scrollLeft`. */
+export function snapLeft(g: Geometry, scrollLeft: number): number {
+  return Math.round(scrollLeft / g.colW) * g.colW;
+}
+
+/**
+ * Whole days to move the origin by at rest: 0 while the left visible day is within R/2 of the
+ * origin, else the distance to it (the origin moves onto the left day and `scrollLeft` by
+ * −shift × colW, which keeps the left day and its offset).
+ */
+export function reanchorShift(g: Geometry, scrollLeft: number): number {
+  const k = dayAtX(g, scrollLeft) - g.origin;
+  return Math.abs(k) > CANVAS_RADIUS / 2 ? k : 0;
+}
+
+/** ISO weekday of an epoch day: 1 = Monday … 7 = Sunday (epoch day 0 was a Thursday). */
+export function isoWeekday(day: number): 1 | 2 | 3 | 4 | 5 | 6 | 7 {
+  return ((((day + 3) % 7) + 7) % 7 + 1) as 1 | 2 | 3 | 4 | 5 | 6 | 7;
+}
+
+/** The first day of the week containing `day`, for a week starting on ISO weekday `weekStart` (1–7). */
+export function weekStartDay(day: number, weekStart: number): number {
+  return day - ((isoWeekday(day) - weekStart + 7) % 7);
+}

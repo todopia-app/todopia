@@ -1,0 +1,269 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- The editor -->
+    <string name="editor_label">Редактор задачи</string>
+    <string name="editor_title">Название задачи</string>
+    <string name="editor_title_placeholder">Название задачи</string>
+    <string name="editor_close">Закрыть</string>
+    <string name="editor_expand">Развернуть</string>
+    <string name="editor_collapse">Свернуть</string>
+    <string name="editor_more">Ещё</string>
+    <string name="editor_show_in_calendar">Показать в календаре</string>
+    <string name="occurrence_on">Повтор: %1$s</string>
+    <string name="cancel">Отмена</string>
+    <string name="done">Готово</string>
+    <string name="clear">Очистить</string>
+
+    <string name="complete_task">Выполнить: %1$s</string>
+    <string name="complete_task_on">Выполнить: %1$s, %2$s</string>
+    <string name="reopen_task">Вернуть в работу: %1$s</string>
+    <string name="uncomplete_task">Отметить как невыполненную: %1$s</string>
+
+    <string name="priority_chip">Приоритет: %1$s</string>
+    <string name="priority_high">Высокий</string>
+    <string name="priority_medium">Средний</string>
+    <string name="priority_low">Низкий</string>
+    <string name="priority_none">Нет</string>
+
+    <string name="schedule_chip">Дата: %1$s</string>
+    <string name="schedule_chip_repeats">, повторяется: %1$s</string>
+    <plurals name="schedule_chip_reminders">
+        <item quantity="one">%1$d напоминание</item>
+        <item quantity="few">%1$d напоминания</item>
+        <item quantity="many">%1$d напоминаний</item>
+        <item quantity="other">%1$d напоминания</item>
+    </plurals>
+    <string name="schedule_yesterday">Вчера</string>
+    <string name="schedule_today">Сегодня</string>
+    <string name="schedule_tomorrow">Завтра</string>
+    <string name="schedule_no_date">Без даты</string>
+
+    <!-- Description and subtasks -->
+    <string name="description_label">Описание</string>
+    <string name="description_placeholder">Добавьте заметки…</string>
+    <string name="description_too_long">Описание слишком длинное</string>
+    <string name="description_task_item">Пункт списка</string>
+    <string name="description_collapse">Свернуть раздел</string>
+    <string name="description_expand">Развернуть раздел</string>
+    <string name="format_heading">Заголовок</string>
+    <string name="format_heading_level">Заголовок %1$d</string>
+    <string name="format_bold">Жирный</string>
+    <string name="format_italic">Курсив</string>
+    <string name="format_strike">Зачёркнутый</string>
+    <string name="format_checklist">Чек-лист</string>
+    <string name="format_bullets">Маркированный список</string>
+    <string name="format_numbers">Нумерованный список</string>
+    <string name="format_outdent">Уменьшить отступ</string>
+    <string name="format_indent">Увеличить отступ</string>
+    <string name="format_quote">Цитата</string>
+    <string name="format_code">Код</string>
+    <string name="format_link">Ссылка</string>
+    <string name="format_done">Готово</string>
+    <string name="subtasks">Подзадачи</string>
+    <string name="subtask_add">Добавить подзадачу</string>
+    <string name="subtask_progress">%1$d/%2$d</string>
+    <string name="subtask_untitled">Задача без названия</string>
+
+    <!-- Footer -->
+    <string name="list_chip">Список: %1$s</string>
+    <string name="tag_add">Добавить тег</string>
+    <string name="tag_done">Закрыть теги</string>
+    <string name="tag_placeholder">Название тега</string>
+    <string name="tag_remove">Убрать тег: %1$s</string>
+    <string name="tag_create">Создать тег «%1$s»</string>
+    <string name="tag_spaces">В теге не может быть пробелов</string>
+    <string name="tag_too_long">Слишком длинное название тега</string>
+
+    <!-- The ⋯ menu and the delete question -->
+    <string name="action_wont_do">Не буду делать</string>
+    <string name="action_reopen">Вернуть в работу</string>
+    <string name="action_skip">Пропустить это повторение</string>
+    <string name="action_detach">Изменить это повторение отдельно</string>
+    <string name="action_unschedule">Убрать из календаря</string>
+    <string name="action_backlog_in">В бэклог</string>
+    <string name="action_backlog_out">Из бэклога</string>
+    <string name="action_to_note">Сделать заметкой</string>
+    <string name="action_to_task">Сделать задачей</string>
+    <string name="action_delete">Удалить задачу</string>
+    <string name="delete_title">Удалить «%1$s»?</string>
+    <string name="delete_body">Эта задача повторяется.</string>
+    <string name="delete_this">Только это повторение</string>
+    <string name="delete_future">Все будущие повторения</string>
+    <string name="delete_unfinished">Все невыполненные повторения</string>
+
+    <!-- The date panel -->
+    <string name="schedule_title">Дата</string>
+    <string name="schedule_refused">Сначала уберите родительскую задачу из бэклога</string>
+    <string name="schedule_repeat_note">Если убрать дату, повтор остановится.</string>
+    <string name="quick_today">Сегодня</string>
+    <string name="quick_tomorrow">Завтра</string>
+    <string name="quick_next_week">След. неделя</string>
+    <string name="range_select">Выбрать период</string>
+    <string name="all_day">Весь день</string>
+    <string name="starts">Начало</string>
+    <string name="ends">Конец</string>
+    <string name="starts_at">Начало в %1$s</string>
+    <string name="ends_at">Конец в %1$s</string>
+    <string name="end_error">Конец должен быть позже начала</string>
+    <string name="month_previous">Предыдущий месяц</string>
+    <string name="month_next">Следующий месяц</string>
+    <string name="picker_hour">Час %1$d</string>
+    <string name="picker_minute">Минута %1$d</string>
+    <string name="picker_am">AM</string>
+    <string name="picker_pm">PM</string>
+    <string name="duration_min">%1$d мин</string>
+    <string name="duration_h">%1$d ч</string>
+    <string name="duration_h_min">%1$d ч %2$d мин</string>
+
+    <!-- Repeat -->
+    <string name="repeat_caption">Повтор</string>
+    <string name="repeat_value">Повтор: %1$s</string>
+    <string name="repeat_none">Нет</string>
+    <string name="repeat_custom">Другое…</string>
+    <string name="repeat_unreadable">Повторяется</string>
+    <string name="repeat_daily">Каждый день</string>
+    <string name="repeat_weekly">Каждую неделю</string>
+    <string name="repeat_monthly">Каждый месяц</string>
+    <string name="repeat_yearly">Каждый год</string>
+    <string name="repeat_weekdays">По будням (пн–пт)</string>
+    <string name="repeat_weekdays_short">По будням</string>
+    <string name="repeat_weekly_on">Каждую неделю: %1$s</string>
+    <string name="repeat_monthly_day">Каждый месяц, %1$d-го числа</string>
+    <string name="repeat_monthly_nth">Каждый месяц: %2$s (%1$s)</string>
+    <string name="repeat_monthly_last">Каждый месяц: %1$s (последний)</string>
+    <string name="repeat_monthly_last_day">Каждый месяц, в последний день</string>
+    <string name="repeat_yearly_on">Каждый год: %1$s</string>
+    <string name="ordinal_first">1-я неделя</string>
+    <string name="ordinal_second">2-я неделя</string>
+    <string name="ordinal_third">3-я неделя</string>
+    <string name="ordinal_fourth">4-я неделя</string>
+    <string name="ordinal_last">последняя неделя</string>
+    <string name="repeat_every">Раз в %1$s</string>
+    <string name="repeat_on_weekdays">по: %1$s</string>
+    <string name="repeat_on_nth_lower">%2$s (%1$s)</string>
+    <string name="repeat_on_last_day_lower">в последний день</string>
+    <string name="repeat_on_day_lower">%1$d-го числа</string>
+    <string name="repeat_on_date">%1$s</string>
+    <string name="repeat_until">до %1$s</string>
+    <plurals name="repeat_times">
+        <item quantity="one">%1$d раз</item>
+        <item quantity="few">%1$d раза</item>
+        <item quantity="many">%1$d раз</item>
+        <item quantity="other">%1$d раза</item>
+    </plurals>
+    <plurals name="unit_days">
+        <item quantity="one">%1$d день</item>
+        <item quantity="few">%1$d дня</item>
+        <item quantity="many">%1$d дней</item>
+        <item quantity="other">%1$d дня</item>
+    </plurals>
+    <plurals name="unit_weeks">
+        <item quantity="one">%1$d неделю</item>
+        <item quantity="few">%1$d недели</item>
+        <item quantity="many">%1$d недель</item>
+        <item quantity="other">%1$d недели</item>
+    </plurals>
+    <plurals name="unit_months">
+        <item quantity="one">%1$d месяц</item>
+        <item quantity="few">%1$d месяца</item>
+        <item quantity="many">%1$d месяцев</item>
+        <item quantity="other">%1$d месяца</item>
+    </plurals>
+    <plurals name="unit_years">
+        <item quantity="one">%1$d год</item>
+        <item quantity="few">%1$d года</item>
+        <item quantity="many">%1$d лет</item>
+        <item quantity="other">%1$d года</item>
+    </plurals>
+    <string name="repeat_every_caption">Раз в</string>
+    <string name="repeat_every_label">Повторять каждые</string>
+    <string name="repeat_unit">Единица</string>
+    <string name="unit_day">День</string>
+    <string name="unit_week">Неделя</string>
+    <string name="unit_month">Месяц</string>
+    <string name="unit_year">Год</string>
+    <string name="repeat_weekdays_group">Дни недели</string>
+    <string name="repeat_monthly_on">Каждый месяц</string>
+    <string name="repeat_on_day">%1$d-го числа</string>
+    <string name="repeat_on_nth">%2$s (%1$s)</string>
+    <string name="repeat_on_last">%1$s (последний в месяце)</string>
+    <string name="repeat_on_last_day">В последний день</string>
+    <string name="repeat_ends">Окончание</string>
+    <string name="repeat_end_never">Никогда</string>
+    <string name="repeat_end_on">В дату</string>
+    <string name="repeat_end_after">После</string>
+    <string name="repeat_occurrences">Повторений</string>
+    <string name="repeat_counting_from">считая с %1$s</string>
+    <string name="repeat_from">Повторять от</string>
+    <string name="repeat_from_due">Срока</string>
+    <string name="repeat_from_completion">Выполнения</string>
+    <string name="repeat_completion_hint">Следующее считается от дня выполнения, поэтому дни недели и числа месяца не сохраняются.</string>
+    <string name="repeat_preview_next">Дальше: %1$s</string>
+    <string name="repeat_preview_none">Больше повторений нет</string>
+    <string name="repeat_preview_completion">Через %1$s после выполнения</string>
+
+    <!-- Reminders -->
+    <string name="reminders_caption">Напоминания</string>
+    <string name="reminders_done_note">Выполненные задачи не напоминают о себе.</string>
+    <string name="reminders_series_every">Напомнит о каждом повторении.</string>
+    <string name="reminders_series_current">Напомнит о текущем повторении.</string>
+    <string name="reminder_add">Добавить напоминание</string>
+    <string name="reminder_remove">Убрать напоминание: %1$s</string>
+    <string name="reminder_custom">Другое…</string>
+    <plurals name="reminder_max">
+        <item quantity="one">Не больше %1$d напоминания</item>
+        <item quantity="few">Не больше %1$d напоминаний</item>
+        <item quantity="many">Не больше %1$d напоминаний</item>
+        <item quantity="other">Не больше %1$d напоминания</item>
+    </plurals>
+    <string name="reminder_at_start">В момент начала</string>
+    <string name="reminder_before">За %1$s</string>
+    <string name="reminder_hours">%1$d ч</string>
+    <string name="reminder_minutes">%1$d мин</string>
+    <plurals name="reminder_days">
+        <item quantity="one">%1$d день</item>
+        <item quantity="few">%1$d дня</item>
+        <item quantity="many">%1$d дней</item>
+        <item quantity="other">%1$d дня</item>
+    </plurals>
+    <string name="reminder_on_day">В тот же день</string>
+    <string name="reminder_day_before">За день</string>
+    <plurals name="reminder_weeks_before">
+        <item quantity="one">За %1$d неделю</item>
+        <item quantity="few">За %1$d недели</item>
+        <item quantity="many">За %1$d недель</item>
+        <item quantity="other">За %1$d недели</item>
+    </plurals>
+    <plurals name="reminder_days_before">
+        <item quantity="one">За %1$d день</item>
+        <item quantity="few">За %1$d дня</item>
+        <item quantity="many">За %1$d дней</item>
+        <item quantity="other">За %1$d дня</item>
+    </plurals>
+    <string name="reminder_all_day">%1$s · %2$s</string>
+    <string name="reminder_amount">Количество</string>
+    <string name="reminder_days_label">Дней до</string>
+    <string name="reminder_before_word">до начала</string>
+    <string name="reminder_days_before_at">дн. до, в</string>
+    <string name="reminder_unit_minutes">Минуты</string>
+    <string name="reminder_unit_hours">Часы</string>
+    <string name="reminder_unit_days">Дни</string>
+    <string name="reminder_time_label">В %1$s</string>
+    <string name="reminder_add_confirm">Добавить</string>
+    <string name="reminder_whole">Только целые числа</string>
+    <plurals name="reminder_at_most_days">
+        <item quantity="one">Не больше %1$d дня</item>
+        <item quantity="few">Не больше %1$d дней</item>
+        <item quantity="many">Не больше %1$d дней</item>
+        <item quantity="other">Не больше %1$d дня</item>
+    </plurals>
+    <string name="reminder_already">Уже добавлено</string>
+    <string name="action_set_cover">Задать обложку…</string>
+    <string name="action_change_cover">Сменить обложку…</string>
+    <string name="action_remove_cover">Убрать обложку</string>
+    <string name="action_use_list_cover">Обложка списка</string>
+    <string name="cover_change">Сменить</string>
+    <string name="cover_photo">Обложка</string>
+    <string name="cover_photo_by">Обложка, фото: %1$s</string>
+    <string name="cover_credit">Фото %1$s на %2$s</string>
+</resources>

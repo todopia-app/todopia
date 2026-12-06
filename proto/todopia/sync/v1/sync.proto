@@ -1,0 +1,178 @@
+syntax = "proto3";
+
+package todopia.sync.v1;
+
+import "todopia/sync/v1/entities.proto";
+import "google/protobuf/field_mask.proto";
+
+option go_package = "todopia/server/internal/platform/pb/todopia/sync/v1;syncv1";
+
+// Hello is the first message a client sends on a sync connection.
+message Hello {
+  uint32 protocol_version = 1;
+  string client_id = 2;
+  repeated Subscription subscriptions = 3;
+}
+
+// HelloAck is the server's reply when it accepts the client's protocol version.
+message HelloAck {
+  uint32 protocol_version = 1;
+}
+
+// UpgradeRequired is sent when the client's protocol version is too old.
+message UpgradeRequired {
+  uint32 min_protocol_version = 1;
+}
+
+// Subscription asks for a workspace's changes after sync id `since`.
+message Subscription {
+  string workspace_id = 1;
+  uint64 since = 2;
+}
+
+// Mutation is one client-side edit. For OP_UPDATE, `mask` names the patch fields to apply.
+message Mutation {
+  string client_mut_id = 1;
+  EntityKind entity = 2;
+  string id = 3;
+  Op op = 4;
+  google.protobuf.FieldMask mask = 5;
+  // DELETE and RESTORE: the batch; PURGE: when set, purge the whole batch rooted at `id`
+  // (ADR 0016).
+  string trash_batch_id = 6;
+  oneof patch {
+    List list = 10;
+    Task task = 11;
+    Tag tag = 12;
+    TaskTag task_tag = 13;
+    UserSettings user_settings = 14;
+    Attachment attachment = 15;
+    CalendarAccount calendar_account = 16;
+    ExternalCalendar external_calendar = 17;
+    ExternalEvent external_event = 18;
+    Entitlement entitlement = 19;
+  }
+}
+
+// Change is one row change in a workspace's ordered change log.
+message Change {
+  uint64 sync_id = 1;
+  EntityKind entity = 2;
+  string entity_id = 3;
+  Op op = 4;
+  string client_mut_id = 5;
+  oneof row {
+    List list = 10;
+    Task task = 11;
+    Tag tag = 12;
+    TaskTag task_tag = 13;
+    UserSettings user_settings = 14;
+    Attachment attachment = 15;
+    CalendarAccount calendar_account = 16;
+    ExternalCalendar external_calendar = 17;
+    ExternalEvent external_event = 18;
+    Entitlement entitlement = 19;
+  }
+}
+
+message Ack {
+  uint64 sync_id = 1;
+}
+
+message Reject {
+  RejectCode code = 1;
+  string message = 2;
+}
+
+message MutationResult {
+  string client_mut_id = 1;
+  oneof result {
+    Ack ack = 2;
+    Reject reject = 3;
+  }
+}
+
+message Push {
+  string workspace_id = 1;
+  repeated Mutation mutations = 2;
+}
+
+message PushResult {
+  string workspace_id = 1;
+  repeated MutationResult results = 2;
+}
+
+// Delta carries changes with from_sync_id < sync_id <= to_sync_id.
+message Delta {
+  string workspace_id = 1;
+  uint64 from_sync_id = 2;
+  uint64 to_sync_id = 3;
+  repeated Change changes = 4;
+  // True on the last page of a catch-up (and on an empty delta when there was nothing to send):
+  // the client has everything up to to_sync_id that existed when the catch-up ended.
+  bool caught_up = 5;
+}
+
+// ResetRequired tells the client its cursor is too old and it must re-fetch a snapshot.
+message ResetRequired {
+  string workspace_id = 1;
+}
+
+message Ping {}
+
+message Pong {}
+
+// Snapshot is a workspace's full state at sync_id.
+message Snapshot {
+  Workspace workspace = 1;
+  repeated List lists = 2;
+  repeated Task tasks = 3;
+  uint64 sync_id = 4;
+  repeated Tag tags = 5;
+  repeated TaskTag task_tags = 6;
+  repeated UserSettings user_settings = 7;
+  // Every attachment of the workspace (M5d A24).
+  repeated Attachment attachments = 8;
+  // External calendars (ADR 0045): every account and calendar of the workspace, and the events of the
+  // calendars whose events are synced (spec 2026-11-27 §5.9).
+  repeated CalendarAccount calendar_accounts = 9;
+  repeated ExternalCalendar external_calendars = 10;
+  repeated ExternalEvent external_events = 11;
+  // The account's entitlement (ADR 0064).
+  repeated Entitlement entitlements = 12;
+}
+
+// ArchivePage is one page of GET /sync/archive (M4b, ADR 0014): rows the bootstrap leaves out.
+message ArchivePage {
+  repeated Task tasks = 1;
+  repeated TaskTag task_tags = 2;
+  // The rows are as of this sync_id; the client stores them with it as their rev.
+  uint64 sync_id = 3;
+  // Opaque; empty on the last page.
+  string next_cursor = 4;
+}
+
+message PullResponse {
+  repeated Change changes = 1;
+  uint64 to_sync_id = 2;
+  bool has_more = 3;
+}
+
+message ClientMessage {
+  oneof msg {
+    Hello hello = 1;
+    Push push = 2;
+    Ping ping = 3;
+  }
+}
+
+message ServerMessage {
+  oneof msg {
+    HelloAck hello_ack = 1;
+    UpgradeRequired upgrade_required = 2;
+    ResetRequired reset_required = 3;
+    Delta delta = 4;
+    PushResult push_result = 5;
+    Pong pong = 6;
+  }
+}

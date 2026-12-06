@@ -1,0 +1,9 @@
+{
+  "identities": [
+    {
+      "name": "tpdev",
+      "credentials": [{ "accessKey": "tpdev", "secretKey": "tpdev-secret" }],
+      "actions": ["Admin", "Read", "Write", "List", "Tagging"]
+    }
+  ]
+}

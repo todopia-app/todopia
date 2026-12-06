@@ -1,0 +1,44 @@
+{
+  "event_id": "{{EVENT_ID}}",
+  "event_type": "{{EVENT_TYPE}}",
+  "occurred_at": "{{OCCURRED_AT}}",
+  "notification_id": "ntf_01jefgq3k4m5n6p7q8r9s0t1v2",
+  "data": {
+    "id": "{{ADJ_ID}}",
+    "action": "{{ACTION}}",
+    "type": "{{TYPE}}",
+    "transaction_id": "{{TXN_ID}}",
+    "subscription_id": null,
+    "customer_id": "{{CUSTOMER_ID}}",
+    "reason": "Asked for a refund within 30 days",
+    "credit_applied_to_balance": null,
+    "currency_code": "USD",
+    "status": "{{STATUS}}",
+    "items": [
+      {
+        "id": "adjitm_01jefgr5m6n7p8q9r0s1t2v3w4",
+        "item_id": "txnitm_01jefgs5m6n7p8q9r0s1t2v3w4",
+        "type": "{{TYPE}}",
+        "amount": "{{AMOUNT}}",
+        "proration": null,
+        "totals": {
+          "subtotal": "{{AMOUNT}}",
+          "tax": "0",
+          "total": "{{AMOUNT}}"
+        }
+      }
+    ],
+    "totals": {
+      "subtotal": "{{AMOUNT}}",
+      "tax": "0",
+      "total": "{{AMOUNT}}",
+      "fee": "0",
+      "earnings": "0",
+      "currency_code": "USD"
+    },
+    "payout_totals": null,
+    "tax_rates_used": [],
+    "created_at": "{{OCCURRED_AT}}",
+    "updated_at": "{{OCCURRED_AT}}"
+  }
+}

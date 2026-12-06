@@ -1,0 +1,26 @@
+[Unit]
+StartLimitIntervalSec=0
+Description=Umami, the self-hosted visit statistics (funnel analytics spec 5.7)
+After=network-online.target postgresql.service
+Wants=network-online.target
+
+[Service]
+Type=exec
+User=umami
+Group=umami
+EnvironmentFile=/etc/umami/umami.env
+WorkingDirectory=/srv/umami/current
+# Next's server on HOSTNAME:PORT from the env file (127.0.0.1:3000): loopback only, Caddy's stats site fronts it.
+ExecStart=/usr/bin/node scripts/start-env.js
+Restart=always
+RestartSec=2
+MemoryMax=512M
+NoNewPrivileges=true
+ProtectSystem=strict
+ProtectHome=true
+PrivateTmp=true
+# Next writes its cache under .next/cache.
+ReadWritePaths=/srv/umami/current/.next/cache
+
+[Install]
+WantedBy=multi-user.target

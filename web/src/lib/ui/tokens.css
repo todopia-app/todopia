@@ -1,0 +1,379 @@
+/*
+ * Design tokens: the Loam design system from Better Design (spec M2a §3), values verbatim from
+ * docs/design/loam/tokens.css. Names follow Better Design's vocabulary: replacing the design
+ * system means replacing this sheet. Light on :root; dark by prefers-color-scheme while <html> has no
+ * data-theme, or forced by <html data-theme="dark">. Any explicit data-theme wins over the OS (themes spec):
+ * "light" reads :root, a catalog theme's lazy sheet sets its own :root[data-theme="<id>"] block.
+ * Unlayered and imported after Tailwind, so these values win over Tailwind's same-named theme
+ * variables (--font-sans, --shadow-*, --radius-*).
+ */
+:root {
+  color-scheme: light;
+
+  --background: oklch(0.957 0.008 85);
+  --foreground: oklch(0.31 0.006 75);
+  --card: oklch(1 0 0);
+  --card-foreground: oklch(0.31 0.006 75);
+  --popover: oklch(1 0 0);
+  --popover-foreground: oklch(0.31 0.006 75);
+  --primary: oklch(0.235 0.004 75);
+  --primary-foreground: oklch(0.985 0.003 90);
+  --secondary: oklch(0.93 0.012 86);
+  --secondary-foreground: oklch(0.31 0.006 75);
+  --muted: oklch(0.94 0.009 86);
+  --muted-foreground: oklch(0.51 0.009 80);
+  --accent: oklch(0.915 0.013 86);
+  --accent-foreground: oklch(0.31 0.006 75);
+  --destructive: oklch(0.63 0.235 32);
+  --destructive-foreground: oklch(0.99 0 0);
+  --border: oklch(0.895 0.01 85);
+  --input: oklch(0.99 0.003 88);
+  --ring: oklch(0.45 0.008 75);
+  --selection-ring: oklch(0.5 0.11 152);
+  --chart-1: oklch(0.64 0.17 248);
+  --chart-2: oklch(0.62 0.16 150);
+  --chart-3: oklch(0.66 0.21 38);
+  --chart-4: oklch(0.56 0.19 288);
+  --chart-5: oklch(0.68 0.2 345);
+  --sidebar: oklch(1 0 0);
+  --sidebar-foreground: oklch(0.31 0.006 75);
+  --sidebar-primary: oklch(0.235 0.004 75);
+  --sidebar-primary-foreground: oklch(0.985 0.003 90);
+  --sidebar-accent: oklch(0.915 0.013 86);
+  --sidebar-accent-foreground: oklch(0.31 0.006 75);
+  --sidebar-border: oklch(0.895 0.01 85);
+  --sidebar-ring: oklch(0.45 0.008 75);
+  /* Ours: the highlight (owner 2026-11-21: a muted warm white in dark, a graphite ink in light, not the logo mint,
+     so it adds no hue to a grid full of coloured tasks) and the ink on it; today's date pill, the day rings. */
+  --brand: oklch(0.34 0.008 75);
+  --brand-foreground: oklch(0.97 0.006 86);
+  /* The highlight as a line on the page (the now line). */
+  --brand-line: oklch(0.34 0.008 75);
+  /* Controls' corners (buttons, chips, inputs, rows, menu rows, switches, today's date, the progress rings): Loam's pill
+     here; a theme may square them (themes spec). A true circle (a list's dot, the avatar, the now line's dot) uses
+     --radius-full. */
+  --radius-control: 624.9375rem;
+  --radius-card: 1.5rem;
+  --radius-panel: 2rem;
+  --radius: var(--radius-card);
+  --font-sans: "Inter Variable", ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+  --font-mono: "Geist Mono", ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono", "Courier New", monospace;
+  --pop-blue-surface: oklch(0.93 0.06 248);
+  --pop-blue-border: oklch(0.82 0.08 248);
+  --pop-blue-ink: oklch(0.46 0.17 248);
+  --pop-green-surface: oklch(0.93 0.06 150);
+  --pop-green-border: oklch(0.82 0.09 150);
+  --pop-green-ink: oklch(0.4 0.12 150);
+  --pop-red-surface: oklch(0.94 0.06 25);
+  --pop-red-border: oklch(0.84 0.08 25);
+  --pop-red-ink: oklch(0.47 0.17 25);
+  --pop-orange-surface: oklch(0.94 0.06 55);
+  --pop-orange-border: oklch(0.85 0.09 55);
+  --pop-orange-ink: oklch(0.5 0.16 55);
+  --pop-purple-surface: oklch(0.93 0.06 295);
+  --pop-purple-border: oklch(0.83 0.08 295);
+  --pop-purple-ink: oklch(0.45 0.16 295);
+  --pop-pink-surface: oklch(0.94 0.06 335);
+  --pop-pink-border: oklch(0.84 0.08 335);
+  --pop-pink-ink: oklch(0.47 0.17 335);
+  --pop-amber-surface: oklch(0.94 0.06 88);
+  --pop-amber-border: oklch(0.86 0.09 88);
+  --pop-amber-ink: oklch(0.46 0.115 75);
+  --pop-neutral-surface: oklch(0.95 0.004 75);
+  --pop-neutral-border: oklch(0.89 0.006 75);
+  --pop-neutral-ink: oklch(0.45 0.008 75);
+  --shadow-2xs: 0 0.0625rem 0.125rem 0 oklch(0.3 0.01 75 / 0.03);
+  --shadow-xs: 0 0.0625rem 0.125rem 0 oklch(0.3 0.01 75 / 0.05);
+  --shadow-sm: 0 0 0 0.0625rem oklch(0.3 0.01 75 / 0.04), 0 0.0625rem 0.1875rem 0 oklch(0.3 0.01 75 / 0.06);
+  --shadow: 0 0 0 0.0625rem oklch(0.3 0.01 75 / 0.04), 0 0.125rem 0.375rem -0.0625rem oklch(0.3 0.01 75 / 0.05), 0 0.5rem 1.5rem -0.5rem oklch(0.3 0.01 75 / 0.07);
+  --shadow-md: 0 0 0 0.0625rem oklch(0.3 0.01 75 / 0.04), 0 0.125rem 0.375rem -0.0625rem oklch(0.3 0.01 75 / 0.05), 0 0.5rem 1.5rem -0.5rem oklch(0.3 0.01 75 / 0.07);
+  --shadow-lg: 0 0 0 0.0625rem oklch(0.3 0.01 75 / 0.035), 0 0.5rem 1.5rem -0.875rem oklch(0.3 0.01 75 / 0.08), 0 1.75rem 4rem -1.75rem oklch(0.3 0.01 75 / 0.13);
+  --shadow-xl: 0 0 0 0.0625rem oklch(0.3 0.01 75 / 0.035), 0 0.75rem 2rem -1rem oklch(0.3 0.01 75 / 0.1), 0 2.25rem 5rem -2rem oklch(0.3 0.01 75 / 0.16);
+  --shadow-2xl: 0 0 0 0.0625rem oklch(0.3 0.01 75 / 0.03), 0 2.5rem 6rem -2.25rem oklch(0.3 0.01 75 / 0.2);
+  --transition-duration-fast: 150ms;
+  --transition-duration-base: 200ms;
+  --transition-duration-slow: 280ms;
+  --ease-out: cubic-bezier(0.165, 0.84, 0.44, 1);
+  --ease-in-out: cubic-bezier(0.645, 0.045, 0.355, 1);
+  --ease-in: cubic-bezier(0.55, 0.055, 0.675, 0.19);
+  --default-transition-duration: var(--transition-duration-fast);
+  --default-transition-timing-function: var(--ease-out);
+  --ai-label: var(--muted);
+  --ai-label-foreground: var(--foreground);
+  --layout-density: spacious;
+  --layout-density-source: design-system;
+  --layout-sidebar: calc(var(--spacing, 0.25rem) * 62);
+  --layout-inset: calc(var(--spacing, 0.25rem) * 10);
+  --layout-section-gap: calc(var(--spacing, 0.25rem) * 12);
+  --layout-column-gap: calc(var(--spacing, 0.25rem) * 4);
+  --layout-card-padding: calc(var(--spacing, 0.25rem) * 6);
+  --radius-sm: calc(var(--radius-card) - 0.5rem);
+  --radius-md: calc(var(--radius-card) - 0.25rem);
+  --radius-lg: var(--radius-card);
+  --radius-xl: var(--radius-panel);
+  /* Ours: round in every theme, not Loam's var(--radius-control), so a theme's square controls leave circles round. */
+  --radius-full: 624.9375rem;
+  /* Ours: a checkbox's corner (a rounded square here; a theme may make it round, Blossom). */
+  --radius-check: calc(var(--radius-card) / 4);
+  /* Ours, derived (no theme sets it): the corner of a list that wraps 2rem pill rows in a 4px inset (Menu,
+     TimeField's list, the narrow SelectionBar): the rows' corner plus 8px, at most --radius-lg. The inset is
+     fixed (spacing never changes), so a rounder corner would push the rows' ends into the curve (Blossom round 1:
+     32px around 16px rows); Default's 24px is exactly this, Paper's 8px stays under it. */
+  --radius-menu: min(var(--radius-lg), calc(min(var(--radius-control), 1rem) + var(--space-2)));
+
+  /* Ours (Loam declares none): spacing 4 / 8 / 12 / 16 / 24 / 32 px */
+  --space-1: 0.25rem;
+  --space-2: 0.5rem;
+  --space-3: 0.75rem;
+  --space-4: 1rem;
+  --space-5: 1.5rem;
+  --space-6: 2rem;
+
+  /* Font sizes: 12 / 15 / 16 / 18 px. One size, 15, for all interface text (owner, 2026-11-20); 12 the
+     time range under a calendar card's title (owner, 2026-11-21: as TickTick); 16 is the touch input
+     size (no iOS zoom), 18 a title */
+  --text-12: 0.75rem;
+  --text-15: 0.9375rem;
+  --text-16: 1rem;
+  --text-18: 1.125rem;
+  /* Ours: the tracking of the date numbers (tabular figures, the calendar's dates and the date panel's days). A theme
+     whose font has wide tabular figures tightens it (Midnight's Onest did until 2026-11-22); 0 here. */
+  --tracking-figures: 0em;
+  /* Ours: the weight of a task's title on the calendar's cards and header bars (and their draft and ghost). A theme
+     sets its font's own: a heavy face, a static family without a 600 (it would draw its 700) or light text on a dark
+     ground reads too bold at 600 (owner, 2026-11-24). */
+  --weight-title: 500;
+
+  /* Layers: a popover (non-modal, may launch modals) is below a dialog; a menu opens above a
+     dialog and a popover; a toast is above all */
+  --z-popover: 30;
+  --z-dialog: 40;
+  /* The app's big mascot (its scrim; the stage one above): over dialogs it closes on, under menus and toasts. */
+  --z-mascot: 45;
+  --z-menu: 50;
+  --z-toast: 60;
+
+  --scrim: rgb(15 15 18 / 0.4);
+  /* A covered task's photo is dimmed by this black in dark (task cover spec A5). */
+  --cover-dim: 0;
+  /* The editor's cover strip: 0 edge to edge at the top, 1 mounted inside the editor's padding with small corners all
+     round, a print on the page (a theme's choice, themes spec). */
+  --cover-mount: 0;
+  /* Ours: an image over the progress ring's 12 o'clock, 14 x 5 px (Christmas: a bauble's cap and hook, every ring an
+     ornament; Halloween: a pumpkin's stem); none here. */
+  --ring-cap: none;
+  /* Ours: a closed progress ring's mark: the check's opacity (`1`) and a theme's own image over the filled ring, 14 x 14 px
+     (Halloween: the pumpkin lights up with a carved face, `--ring-check: 0`); none here. */
+  --ring-check: 1;
+  --ring-done: none;
+  /* Ours: the completion moment: `rays` is the checkbox's own; a theme may name its own, drawn by `moments.ts`
+     (`snow` with `--spark-flake`: Christmas; `blot`: Paper; `sparkle`: Ann; `petals`: Blossom; `leaves`: Mint; `glow`: Lavender; `compass`: Nordic; `latte`: Espresso; `fill`: Olive; `meteor`: Midnight; `ghost`: Halloween;
+     `fireflies`: Forest; `glitch`: OLED). */
+  --moment: rays;
+  --spark-flake: none;
+  /* Ours: the pointer's arrow and hand (`auto` and `pointer`, the system's). A theme may draw its own (Christmas); the
+     functional cursors (text, resize, grab, copy, not-allowed) stay the system's in every theme. */
+  --cursor-arrow: auto;
+  --cursor-hand: pointer;
+  /* Ours: a calendar card's and bar's list-colour edge on the left (0: none, the surface alone carries the colour,
+     Blossom), and a shadow under them (an empty shadow here, so it can join the stacked hairline). */
+  --card-edge: 3px;
+  --card-shadow: 0 0 #0000;
+  /* Ours: the height of a collapsed night's strip on the calendar's grid, at every zoom ("Hide the night", spec
+     2026-11-30 §2); `model/time-axis` STRIP_PX is the same value, which the ribbon's JS geometry uses. */
+  --night-strip: 24px;
+  /* Ours: the night's look (spec 2026-11-30 §9): the collapsed strip's ground and its hatch lines, the open night's
+     faint wash, and a day's count chip on the strip. Derived from the theme's `--muted` / `--border` / `--foreground`,
+     so every theme has them without a line of its own; a theme whose look needs other values sets them in its sheet. */
+  --night-strip-bg: color-mix(in oklch, var(--muted) 70%, transparent);
+  --night-strip-line: var(--border);
+  --night-wash: color-mix(in oklch, var(--muted) 45%, transparent);
+  --night-chip-bg: var(--border);
+  --night-chip-fg: var(--foreground);
+  /* Ours: a drag resting on a collapsed strip (owner 2026-11-30): the fill that grows across it until the night opens, and
+     the strip's edge meanwhile. Derived from the theme's highlight (`--brand`) at a low strength, so it reads on every
+     theme's strip, light or dark, without a line of its own. */
+  --night-hold-fill: color-mix(in oklch, var(--brand) 22%, transparent);
+  --night-hold-line: color-mix(in oklch, var(--brand) 45%, transparent);
+  /* Ours: the open night's hour labels and lines (owner 2026-11-30): fainter than the day's, so the sleep range reads at
+     a glance without a colour of its own (the wash stays). A theme may tune it in its sheet. */
+  --night-hour-opacity: 0.45;
+  /* Ours: a won't-do task's calendar card and bar (Won't do 2026-11-22, spec §5.4): fainter than a done card (its 0.55 is
+     a literal in the calendar), and a neutral grey in the list colour's place (the theme's own neutral surface, so every
+     theme has it without a line of its own). The owner tunes them on localhost. */
+  --wont-do-opacity: 0.4;
+  --wont-do-tint: var(--pop-neutral-surface);
+  /* Ours: the calendar's fill and its text (cards, header bars, events, the ghost, the draft). By default the list
+     colour's surface with the page's text; a theme may fill its cards brighter than the chips and rows that share the
+     surfaces, with its own text on them (Neon). `--card-accent`, unset here, colours what a card draws in its list's ink
+     (a header bar's time, an event's video mark); unset it is that ink. */
+  --pop-blue-card: var(--pop-blue-surface);
+  --pop-green-card: var(--pop-green-surface);
+  --pop-red-card: var(--pop-red-surface);
+  --pop-orange-card: var(--pop-orange-surface);
+  --pop-purple-card: var(--pop-purple-surface);
+  --pop-pink-card: var(--pop-pink-surface);
+  --pop-amber-card: var(--pop-amber-surface);
+  --pop-neutral-card: var(--pop-neutral-surface);
+  --card-text: var(--foreground);
+  --card-text-muted: var(--muted-foreground);
+  --card-check: var(--primary);
+  --card-check-foreground: var(--primary-foreground);
+  --card-ring: var(--ring);
+  --card-selection: var(--selection-ring);
+  /* Ours: a covered card's and bar's scrim, 0 dark under the photo's light ink, 1 lit in the card's own fill under its
+     text (Neon). */
+  --cover-lit: 0;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme]) {
+    color-scheme: dark;
+
+    --background: oklch(0.2 0.009 70);
+    --foreground: oklch(0.94 0.009 85);
+    --card: oklch(0.245 0.009 70);
+    --card-foreground: oklch(0.94 0.009 85);
+    --popover: oklch(0.245 0.009 70);
+    --popover-foreground: oklch(0.94 0.009 85);
+    --primary: oklch(0.94 0.012 86);
+    --primary-foreground: oklch(0.22 0.006 70);
+    --secondary: oklch(0.29 0.012 72);
+    --secondary-foreground: oklch(0.91 0.009 85);
+    --muted: oklch(0.27 0.009 72);
+    --muted-foreground: oklch(0.72 0.009 82);
+    --accent: oklch(0.32 0.012 72);
+    --accent-foreground: oklch(0.96 0.007 86);
+    --destructive: oklch(0.68 0.21 32);
+    --destructive-foreground: oklch(0.99 0 0);
+    --border: oklch(0.34 0.01 72);
+    --input: oklch(0.27 0.009 72);
+    --ring: oklch(0.78 0.008 75);
+    --selection-ring: oklch(0.863 0.077 152);
+    --chart-1: oklch(0.76 0.13 248);
+    --chart-2: oklch(0.76 0.14 150);
+    --chart-3: oklch(0.76 0.16 38);
+    --chart-4: oklch(0.75 0.13 288);
+    --chart-5: oklch(0.77 0.15 345);
+    --sidebar: oklch(0.245 0.009 70);
+    --sidebar-foreground: oklch(0.94 0.009 85);
+    --sidebar-primary: oklch(0.94 0.012 86);
+    --sidebar-primary-foreground: oklch(0.22 0.006 70);
+    --sidebar-accent: oklch(0.32 0.012 72);
+    --sidebar-accent-foreground: oklch(0.96 0.007 86);
+    --sidebar-border: oklch(0.34 0.01 72);
+    --sidebar-ring: oklch(0.78 0.008 75);
+    --brand: oklch(0.86 0.008 85);
+    --brand-foreground: oklch(0.22 0.006 70);
+    --brand-line: oklch(0.86 0.008 85);
+    --pop-blue-surface: oklch(0.3 0.055 248);
+    --pop-blue-border: oklch(0.46 0.09 248);
+    --pop-blue-ink: oklch(0.8 0.11 248);
+    --pop-green-surface: oklch(0.3 0.045 150);
+    --pop-green-border: oklch(0.45 0.08 150);
+    --pop-green-ink: oklch(0.82 0.13 150);
+    --pop-red-surface: oklch(0.3 0.05 25);
+    --pop-red-border: oklch(0.46 0.09 25);
+    --pop-red-ink: oklch(0.83 0.11 25);
+    --pop-orange-surface: oklch(0.3 0.05 55);
+    --pop-orange-border: oklch(0.46 0.09 55);
+    --pop-orange-ink: oklch(0.84 0.12 55);
+    --pop-purple-surface: oklch(0.3 0.05 295);
+    --pop-purple-border: oklch(0.46 0.09 295);
+    --pop-purple-ink: oklch(0.81 0.11 295);
+    --pop-pink-surface: oklch(0.3 0.05 335);
+    --pop-pink-border: oklch(0.46 0.09 335);
+    --pop-pink-ink: oklch(0.82 0.11 335);
+    --pop-amber-surface: oklch(0.3 0.045 88);
+    --pop-amber-border: oklch(0.45 0.08 88);
+    --pop-amber-ink: oklch(0.85 0.12 88);
+    --pop-neutral-surface: oklch(0.29 0.004 75);
+    --pop-neutral-border: oklch(0.38 0.006 75);
+    --pop-neutral-ink: oklch(0.78 0.008 75);
+    --shadow-2xs: inset 0 0.0625rem 0 0 oklch(1 0 0 / 0.06);
+    --shadow-xs: inset 0 0.0625rem 0 0 oklch(1 0 0 / 0.07), 0 0.0625rem 0.125rem 0 oklch(0 0 0 / 0.3);
+    --shadow-sm: inset 0 0.0625rem 0 0 oklch(1 0 0 / 0.08), 0 0 0 0.0625rem oklch(0 0 0 / 0.16), 0 0.0625rem 0.1875rem 0 oklch(0 0 0 / 0.3);
+    --shadow: inset 0 0.0625rem 0 0 oklch(1 0 0 / 0.08), 0 0 0 0.0625rem oklch(0 0 0 / 0.16), 0 0.5rem 1.5rem -0.5rem oklch(0 0 0 / 0.28);
+    --shadow-md: inset 0 0.0625rem 0 0 oklch(1 0 0 / 0.08), 0 0 0 0.0625rem oklch(0 0 0 / 0.16), 0 0.5rem 1.5rem -0.5rem oklch(0 0 0 / 0.28);
+    --shadow-lg: inset 0 0.0625rem 0 0 oklch(1 0 0 / 0.08), inset 0 0 0 0.0625rem oklch(1 0 0 / 0.04), 0 0 0 0.0625rem oklch(0 0 0 / 0.16), 0 1.75rem 4rem -1.75rem oklch(0 0 0 / 0.55);
+    --shadow-xl: inset 0 0.0625rem 0 0 oklch(1 0 0 / 0.08), inset 0 0 0 0.0625rem oklch(1 0 0 / 0.04), 0 0 0 0.0625rem oklch(0 0 0 / 0.16), 0 2.25rem 5rem -2rem oklch(0 0 0 / 0.6);
+    --shadow-2xl: inset 0 0.0625rem 0 0 oklch(1 0 0 / 0.08), inset 0 0 0 0.0625rem oklch(1 0 0 / 0.04), 0 0 0 0.0625rem oklch(0 0 0 / 0.16), 0 2.5rem 6rem -2.25rem oklch(0 0 0 / 0.65);
+    --scrim: rgb(0 0 0 / 0.6);
+    --cover-dim: 0.15;
+  }
+}
+
+:root[data-theme="dark"] {
+  color-scheme: dark;
+
+  --background: oklch(0.2 0.009 70);
+  --foreground: oklch(0.94 0.009 85);
+  --card: oklch(0.245 0.009 70);
+  --card-foreground: oklch(0.94 0.009 85);
+  --popover: oklch(0.245 0.009 70);
+  --popover-foreground: oklch(0.94 0.009 85);
+  --primary: oklch(0.94 0.012 86);
+  --primary-foreground: oklch(0.22 0.006 70);
+  --secondary: oklch(0.29 0.012 72);
+  --secondary-foreground: oklch(0.91 0.009 85);
+  --muted: oklch(0.27 0.009 72);
+  --muted-foreground: oklch(0.72 0.009 82);
+  --accent: oklch(0.32 0.012 72);
+  --accent-foreground: oklch(0.96 0.007 86);
+  --destructive: oklch(0.68 0.21 32);
+  --destructive-foreground: oklch(0.99 0 0);
+  --border: oklch(0.34 0.01 72);
+  --input: oklch(0.27 0.009 72);
+  --ring: oklch(0.78 0.008 75);
+  --selection-ring: oklch(0.863 0.077 152);
+  --chart-1: oklch(0.76 0.13 248);
+  --chart-2: oklch(0.76 0.14 150);
+  --chart-3: oklch(0.76 0.16 38);
+  --chart-4: oklch(0.75 0.13 288);
+  --chart-5: oklch(0.77 0.15 345);
+  --sidebar: oklch(0.245 0.009 70);
+  --sidebar-foreground: oklch(0.94 0.009 85);
+  --sidebar-primary: oklch(0.94 0.012 86);
+  --sidebar-primary-foreground: oklch(0.22 0.006 70);
+  --sidebar-accent: oklch(0.32 0.012 72);
+  --sidebar-accent-foreground: oklch(0.96 0.007 86);
+  --sidebar-border: oklch(0.34 0.01 72);
+  --sidebar-ring: oklch(0.78 0.008 75);
+  --brand: oklch(0.86 0.008 85);
+  --brand-foreground: oklch(0.22 0.006 70);
+  --brand-line: oklch(0.86 0.008 85);
+  --pop-blue-surface: oklch(0.3 0.055 248);
+  --pop-blue-border: oklch(0.46 0.09 248);
+  --pop-blue-ink: oklch(0.8 0.11 248);
+  --pop-green-surface: oklch(0.3 0.045 150);
+  --pop-green-border: oklch(0.45 0.08 150);
+  --pop-green-ink: oklch(0.82 0.13 150);
+  --pop-red-surface: oklch(0.3 0.05 25);
+  --pop-red-border: oklch(0.46 0.09 25);
+  --pop-red-ink: oklch(0.83 0.11 25);
+  --pop-orange-surface: oklch(0.3 0.05 55);
+  --pop-orange-border: oklch(0.46 0.09 55);
+  --pop-orange-ink: oklch(0.84 0.12 55);
+  --pop-purple-surface: oklch(0.3 0.05 295);
+  --pop-purple-border: oklch(0.46 0.09 295);
+  --pop-purple-ink: oklch(0.81 0.11 295);
+  --pop-pink-surface: oklch(0.3 0.05 335);
+  --pop-pink-border: oklch(0.46 0.09 335);
+  --pop-pink-ink: oklch(0.82 0.11 335);
+  --pop-amber-surface: oklch(0.3 0.045 88);
+  --pop-amber-border: oklch(0.45 0.08 88);
+  --pop-amber-ink: oklch(0.85 0.12 88);
+  --pop-neutral-surface: oklch(0.29 0.004 75);
+  --pop-neutral-border: oklch(0.38 0.006 75);
+  --pop-neutral-ink: oklch(0.78 0.008 75);
+  --shadow-2xs: inset 0 0.0625rem 0 0 oklch(1 0 0 / 0.06);
+  --shadow-xs: inset 0 0.0625rem 0 0 oklch(1 0 0 / 0.07), 0 0.0625rem 0.125rem 0 oklch(0 0 0 / 0.3);
+  --shadow-sm: inset 0 0.0625rem 0 0 oklch(1 0 0 / 0.08), 0 0 0 0.0625rem oklch(0 0 0 / 0.16), 0 0.0625rem 0.1875rem 0 oklch(0 0 0 / 0.3);
+  --shadow: inset 0 0.0625rem 0 0 oklch(1 0 0 / 0.08), 0 0 0 0.0625rem oklch(0 0 0 / 0.16), 0 0.5rem 1.5rem -0.5rem oklch(0 0 0 / 0.28);
+  --shadow-md: inset 0 0.0625rem 0 0 oklch(1 0 0 / 0.08), 0 0 0 0.0625rem oklch(0 0 0 / 0.16), 0 0.5rem 1.5rem -0.5rem oklch(0 0 0 / 0.28);
+  --shadow-lg: inset 0 0.0625rem 0 0 oklch(1 0 0 / 0.08), inset 0 0 0 0.0625rem oklch(1 0 0 / 0.04), 0 0 0 0.0625rem oklch(0 0 0 / 0.16), 0 1.75rem 4rem -1.75rem oklch(0 0 0 / 0.55);
+  --shadow-xl: inset 0 0.0625rem 0 0 oklch(1 0 0 / 0.08), inset 0 0 0 0.0625rem oklch(1 0 0 / 0.04), 0 0 0 0.0625rem oklch(0 0 0 / 0.16), 0 2.25rem 5rem -2rem oklch(0 0 0 / 0.6);
+  --shadow-2xl: inset 0 0.0625rem 0 0 oklch(1 0 0 / 0.08), inset 0 0 0 0.0625rem oklch(1 0 0 / 0.04), 0 0 0 0.0625rem oklch(0 0 0 / 0.16), 0 2.5rem 6rem -2.25rem oklch(0 0 0 / 0.65);
+  --scrim: rgb(0 0 0 / 0.6);
+  --cover-dim: 0.15;
+}

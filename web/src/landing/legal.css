@@ -1,0 +1,75 @@
+/* The legal pages (/privacy, /terms, /refund): the landing's tokens and top bar, one calm column of plain text.
+   The landing's sheet is inlined here (an @import is resolved at build time), so the pages link this one file and
+   the bundler never shares `landing.css` between entries (that would fold it into the app's `ui` chunk). */
+@import "./landing.css";
+
+.legal {
+  max-width: 720px;
+  padding: 72px var(--gutter) 0;
+}
+
+.legal h1 {
+  font-size: 44px;
+}
+
+.legal .effective {
+  margin-top: 12px;
+  color: var(--muted-foreground);
+}
+
+.legal h2 {
+  margin-top: 48px;
+  font-size: 22px;
+  letter-spacing: -0.015em;
+}
+
+.legal h2 + * {
+  margin-top: 12px;
+}
+
+.legal p + p,
+.legal p + ul,
+.legal ul + p {
+  margin-top: 12px;
+}
+
+.legal ul {
+  padding-left: 1.25em;
+}
+
+.legal li + li {
+  margin-top: 6px;
+}
+
+.legal a {
+  text-underline-offset: 3px;
+}
+
+.legal dl {
+  margin: 12px 0 0;
+  display: grid;
+  grid-template-columns: max-content 1fr;
+  gap: 6px 24px;
+}
+
+.legal dt {
+  color: var(--muted-foreground);
+}
+
+.legal dd {
+  margin: 0;
+}
+
+.legal-end {
+  height: 96px;
+}
+
+@media (max-width: 767px) {
+  .legal {
+    padding-top: 40px;
+  }
+
+  .legal h1 {
+    font-size: 34px;
+  }
+}

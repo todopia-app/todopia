@@ -1,0 +1,98 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- The widgets in the picker. -->
+    <string name="widget_day_label">Day</string>
+    <string name="widget_day_description">Your plan for today or tomorrow</string>
+    <string name="widget_days_label">Days</string>
+    <string name="widget_days_description">The next days as one agenda</string>
+    <string name="widget_week_label">Week</string>
+    <string name="widget_week_description">Several days side by side</string>
+
+    <!-- Words on the widgets. -->
+    <string name="widget_today">Today</string>
+    <string name="widget_tomorrow">Tomorrow</string>
+    <string name="widget_nothing_planned">Nothing planned</string>
+    <string name="widget_all_done">All done</string>
+    <string name="widget_untitled">Untitled task</string>
+    <string name="widget_loading">Loading…</string>
+    <string name="widget_more">+%d</string>
+    <string name="widget_add_task">Add task</string>
+    <string name="widget_toggle_task">Complete or reopen the task</string>
+    <string name="widget_day_progress">Day progress</string>
+    <string name="widget_complete">Complete %1$s</string>
+    <string name="widget_reopen">Reopen %1$s</string>
+    <string name="widget_progress">Done: %1$d of %2$d</string>
+
+    <!-- A sample plan for the picker's preview. -->
+    <string name="widget_preview_task_one">Plan the week</string>
+    <string name="widget_preview_task_two">Team stand-up</string>
+    <string name="widget_preview_task_three">Lunch with Sam</string>
+    <string name="widget_preview_time_two">9:30 – 10:00 AM</string>
+    <string name="widget_preview_time_three">1:00 – 2:00 PM</string>
+
+    <!-- The settings screen. -->
+    <string name="widget_config_title">Widget settings</string>
+    <string name="widget_config_preview">Preview</string>
+    <string name="widget_config_day">Day</string>
+    <string name="widget_config_days">Number of days</string>
+    <string name="widget_config_completed">Completed tasks</string>
+    <string name="widget_config_show">Show</string>
+    <string name="widget_config_hide">Hide</string>
+    <string name="widget_config_text_size">Text size</string>
+    <string name="widget_config_size_small">Small</string>
+    <string name="widget_config_size_medium">Medium</string>
+    <string name="widget_config_size_large">Large</string>
+    <string name="widget_config_opacity">Background opacity</string>
+    <string name="widget_config_opacity_value">%1$d%%</string>
+    <string name="widget_config_theme">Theme</string>
+    <string name="widget_config_theme_follow">Follow the app</string>
+    <string name="widget_config_auto">Auto</string>
+    <string name="widget_config_hour_height">Hour height</string>
+    <string name="widget_config_hour_compact">Compact</string>
+    <string name="widget_config_hour_normal">Normal</string>
+    <string name="widget_config_hour_large">Spacious</string>
+    <string name="widget_config_save">Done</string>
+    <string name="widget_config_cancel">Cancel</string>
+
+    <!-- The Calendar widget. -->
+    <string name="widget_calendar_label">Calendar</string>
+    <string name="widget_calendar_description">Your calendar\'s time grid: tick off, move and stretch tasks</string>
+    <string name="widget_cal_earlier">Earlier</string>
+    <string name="widget_cal_earlier_count">Earlier · %1$d</string>
+    <string name="widget_cal_days_chip">%1$dd</string>
+    <string name="widget_cal_prev">Previous days</string>
+    <string name="widget_cal_next">Next days</string>
+    <string name="widget_cal_days">Number of days: %1$d</string>
+    <string name="widget_cal_new_at">New task at %1$s</string>
+    <string name="widget_cal_now">Now</string>
+
+    <!-- The sheet a Calendar widget's card opens. -->
+    <string name="sheet_open">Open in app</string>
+    <string name="sheet_close">Close</string>
+    <string name="sheet_prev_day">Previous day</string>
+    <string name="sheet_next_day">Next day</string>
+    <string name="sheet_all_day">All day</string>
+    <string name="sheet_minus_hour">−1h</string>
+    <string name="sheet_minus_quarter">−15m</string>
+    <string name="sheet_plus_quarter">+15m</string>
+    <string name="sheet_plus_hour">+1h</string>
+    <string name="sheet_earlier">15 minutes earlier</string>
+    <string name="sheet_later">15 minutes later</string>
+    <string name="sheet_longer">15 minutes longer</string>
+    <string name="sheet_shorter">15 minutes shorter</string>
+    <string name="sheet_start_grip">Start time</string>
+    <string name="sheet_end_grip">End time</string>
+    <string name="sheet_new_title">New task</string>
+    <string name="sheet_add">Add</string>
+    <string name="sheet_expand">Expand</string>
+    <string name="sheet_collapse">Collapse</string>
+    <string name="sheet_delete">Delete task</string>
+    <string name="sheet_delete_title">Delete “%1$s”?</string>
+    <string name="sheet_delete_repeats">This task repeats.</string>
+    <string name="sheet_delete_confirm">Delete</string>
+    <string name="sheet_delete_this">Only this recurrence</string>
+    <string name="sheet_delete_future">All future recurrences</string>
+    <string name="sheet_delete_unfinished">All unfinished recurrences</string>
+    <string name="sheet_cancel">Cancel</string>
+    <string name="sheet_editing_paused">Editing is paused on this account. Your data is safe.</string>
+</resources>

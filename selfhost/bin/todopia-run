@@ -1,0 +1,63 @@
+#!/bin/sh
+# The todopia image's entrypoint: loads the instance's secrets (todopia-init) and derives the settings that follow
+# from TP_PUBLIC_ORIGIN, then runs `server` (migrations and the bucket first), `scheduler` (the daily jobs) or any
+# `worker` command, e.g. `docker compose run --rm server worker storage-quota you@example.com 10GB`.
+set -eu
+
+if [ ! -r /secrets/env ]; then
+	echo "todopia-run: /secrets/env is missing: the init service generates it (docker compose up starts it first)" >&2
+	exit 1
+fi
+set -a
+# shellcheck disable=SC1091
+. /secrets/env
+set +a
+
+: "${TP_PUBLIC_ORIGIN:=http://localhost:8080}"
+export TP_ENV=prod TP_PUBLIC_ORIGIN
+# The self-host is the free version: no Paddle keys, every account unrestricted. Production refuses to start with
+# billing off unless it is said explicitly (the billing spec).
+export TP_BILLING="${TP_BILLING:-off}"
+export DATABASE_URL="postgres://todopia:${TP_DB_PASSWORD}@postgres:5432/todopia?sslmode=disable"
+export TP_HTTP_ADDR="${TP_HTTP_ADDR:-0.0.0.0:8080}"
+# Attachments: SeaweedFS inside the network, presigned on the public origin (selfhost/Caddyfile proxies the bucket).
+export TP_BLOB_ENDPOINT="${TP_BLOB_ENDPOINT:-http://s3:8333}" TP_BLOB_REGION="${TP_BLOB_REGION:-us-east-1}" \
+	TP_BLOB_BUCKET="${TP_BLOB_BUCKET:-todopia-files}" TP_BLOB_PUBLIC_ENDPOINT="${TP_BLOB_PUBLIC_ENDPOINT:-$TP_PUBLIC_ORIGIN}"
+# Mail: SMTP when TP_SMTP_HOST is set; otherwise the sign-in codes go to this log (TP_MAIL_LOG, a first try only).
+if [ -z "${TP_SMTP_HOST:-}" ] && [ -z "${TP_SES_REGION:-}" ] && [ -z "${TP_RESEND_API_KEY:-}" ]; then
+	export TP_MAIL_LOG=true
+fi
+host="$(printf '%s' "$TP_PUBLIC_ORIGIN" | sed -E 's#^[a-z]+://##; s#[:/].*$##')"
+export TP_MAIL_FROM="${TP_MAIL_FROM:-todopia <todopia@$host>}"
+# Web Push's contact: the admin's address, else the instance's https origin, else a placeholder push services accept.
+if [ -z "${TP_VAPID_SUBJECT:-}" ]; then
+	if [ -n "${TP_ADMIN_EMAIL:-}" ]; then
+		TP_VAPID_SUBJECT="mailto:$TP_ADMIN_EMAIL"
+	elif [ "${TP_PUBLIC_ORIGIN#https://}" != "$TP_PUBLIC_ORIGIN" ] && [ "$host" != localhost ]; then
+		TP_VAPID_SUBJECT="$TP_PUBLIC_ORIGIN"
+	else
+		TP_VAPID_SUBJECT="mailto:admin@example.com"
+	fi
+	export TP_VAPID_SUBJECT
+fi
+
+case "${1:-server}" in
+	server)
+		worker migrate
+		worker blob-setup --create
+		exec server
+		;;
+	scheduler)
+		# Production's systemd timers (deploy/*.timer), once a day: prune, trash-purge, attachment-gc.
+		while :; do
+			sleep "${TP_SCHEDULER_FIRST_DELAY:-600}"
+			for job in prune trash-purge attachment-gc; do
+				worker "$job" || echo "todopia-run: worker $job failed (next try tomorrow)" >&2
+			done
+			TP_SCHEDULER_FIRST_DELAY=86400
+		done
+		;;
+	*)
+		exec "$@"
+		;;
+esac

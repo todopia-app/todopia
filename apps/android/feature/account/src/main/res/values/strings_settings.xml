@@ -1,0 +1,131 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="settings_title">Settings</string>
+    <string name="settings_back">Back</string>
+    <string name="settings_loading">Your preferences are still loading.</string>
+
+    <string name="settings_app_language">App language</string>
+    <string name="settings_language_system">System</string>
+    <string name="settings_appearance">Appearance</string>
+    <string name="settings_theme_mode">Theme mode</string>
+    <string name="settings_theme_match">Match system</string>
+    <string name="settings_theme_single">Single theme</string>
+    <string name="settings_theme_match_hint">Mark one light and one dark theme. Your system decides which one shows.</string>
+    <string name="settings_theme_light">Light</string>
+    <string name="settings_theme_dark">Dark</string>
+    <string name="settings_app_icon">App icon</string>
+    <string name="settings_app_icon_hint">On this device. A new icon shows once you leave the app.</string>
+    <string name="settings_app_icon_plastic">Plastic</string>
+    <string name="settings_app_icon_realistic">Realistic</string>
+    <string name="settings_app_icon_standard">Standard</string>
+    <string name="settings_app_icon_question">Change the app icon?</string>
+    <string name="settings_app_icon_question_body">Some launchers remove Todopia from the home screen when its icon changes — now and whenever the theme changes it. If it disappears, add it back from All apps.</string>
+    <string name="settings_app_icon_cancel">Cancel</string>
+    <string name="settings_app_icon_change">Change</string>
+
+    <string name="settings_calendar">Calendar</string>
+    <string name="settings_week_start">Week starts on</string>
+    <string name="settings_locale_default">Locale default</string>
+    <string name="settings_time_format">Time format</string>
+    <string name="settings_time_24h">24-hour</string>
+    <string name="settings_time_12h">12-hour</string>
+    <string name="settings_default_duration">Default duration</string>
+    <string name="settings_default_duration_hint">For a new task with a time.</string>
+    <string name="settings_duration_min">%d min</string>
+    <string name="settings_duration_h">%d h</string>
+    <string name="settings_duration_h_min">%1$d h %2$d min</string>
+    <string name="settings_highlight_weekends">Highlight weekends</string>
+    <string name="settings_day_progress">Day progress</string>
+    <string name="settings_day_progress_hint">The ring by each date.</string>
+    <string name="settings_day_progress_all">Every day</string>
+    <string name="settings_day_progress_today">Today only</string>
+
+    <string name="settings_tasks">Tasks</string>
+    <string name="settings_hide_completed">Hide completed tasks</string>
+    <string name="settings_hide_completed_hint">No “Completed” block under each list.</string>
+    <string name="settings_hide_completed_subtasks">Hide completed subtasks</string>
+    <string name="settings_hide_completed_subtasks_hint">Shown, they stay under their parent.</string>
+    <string name="settings_hide_notes">Hide notes</string>
+    <string name="settings_hide_notes_hint">Each with its subtree. Search still finds them.</string>
+    <string name="settings_title_case">Title case</string>
+    <string name="settings_title_case_hint">Every word capitalised. What you type stays as it is.</string>
+
+    <string name="settings_sound">Completion sound</string>
+    <string name="settings_sound_bubble">Bubble</string>
+    <string name="settings_sound_glass">Glass</string>
+    <string name="settings_sound_off">Off</string>
+    <string name="settings_celebrations">Celebrations</string>
+    <string name="settings_celebrations_hint">A fanfare when you close a day, progress rings on tasks with subtasks.</string>
+
+    <string name="settings_reminders">Reminders</string>
+    <string name="settings_notifications">Notifications</string>
+    <string name="settings_notifications_hint">A notification for each reminder.</string>
+    <string name="settings_exact_alarms">Exact alarms</string>
+    <string name="settings_exact_alarms_hint">Reminders fire on the minute, not within a minute of it.</string>
+    <string name="settings_allowed">Allowed</string>
+    <string name="settings_not_needed">Not needed</string>
+    <string name="settings_allow">Allow</string>
+    <string name="settings_default_reminders">Default reminders</string>
+    <string name="settings_reminders_timed_short">Timed tasks</string>
+    <string name="settings_reminders_all_day_short">All-day tasks</string>
+    <string name="settings_reminders_timed">Default reminders: timed tasks</string>
+    <string name="settings_reminders_all_day">Default reminders: all-day tasks</string>
+    <string name="settings_reminder_none">No reminder</string>
+    <string name="settings_reminder_add_to">Add reminder to %1$s</string>
+    <string name="settings_reminder_remove">Remove %1$s</string>
+    <string name="settings_reminder_at_start">At start</string>
+    <string name="settings_reminder_before">%1$s before</string>
+    <plurals name="settings_n_days">
+        <item quantity="one">%d day</item>
+        <item quantity="other">%d days</item>
+    </plurals>
+    <string name="settings_n_hours">%d h</string>
+    <string name="settings_n_minutes">%d min</string>
+    <string name="settings_on_the_day">On the day</string>
+    <string name="settings_the_day_before">The day before</string>
+    <plurals name="settings_days_before">
+        <item quantity="one">%d day before</item>
+        <item quantity="other">%d days before</item>
+    </plurals>
+    <plurals name="settings_weeks_before">
+        <item quantity="one">%d week before</item>
+        <item quantity="other">%d weeks before</item>
+    </plurals>
+    <string name="settings_reminder_at_time">%1$s · %2$s</string>
+    <string name="settings_zone">All-day reminders use</string>
+    <string name="settings_zone_unset">Not set yet</string>
+    <string name="settings_zone_use">Use %1$s</string>
+
+    <string name="settings_lock_screen">Lock screen and widgets</string>
+    <string name="settings_add_tile">Add the New task tile</string>
+    <string name="settings_add_tile_hint">Opens the capture window, also from the lock screen.</string>
+    <string name="settings_add">Add</string>
+    <string name="settings_capture_notification">Ongoing New task notification</string>
+    <string name="settings_capture_notification_hint">Stays in the shade and on the lock screen.</string>
+    <string name="settings_capture_unlock">Capture without unlocking</string>
+    <string name="settings_capture_unlock_hint">The capture window never shows your tasks.</string>
+
+    <string name="settings_account">Account</string>
+    <string name="settings_about">About</string>
+    <string name="settings_version">Version</string>
+    <string name="settings_sidebar_covers">Photos in the task list</string>
+    <string name="settings_sidebar_covers_hint">When a list or a task has a cover</string>
+    <string name="settings_covers_photo">As the row’s background</string>
+    <string name="settings_covers_thumbnail">As a thumbnail</string>
+    <string name="settings_privacy">Privacy policy</string>
+    <string name="settings_terms">Terms of service</string>
+    <string name="settings_error_journal">Error journal</string>
+    <string name="journal_title">Error journal</string>
+    <string name="journal_empty">No errors recorded on this device.</string>
+    <string name="journal_copy_all">Copy all</string>
+    <string name="journal_copied">Copied</string>
+    <string name="journal_clear">Clear</string>
+    <string name="journal_crash">The app closed</string>
+    <string name="journal_failure">Failed: %1$s</string>
+    <string name="journal_expanded">Expanded</string>
+    <string name="journal_collapsed">Collapsed</string>
+    <!-- The hub and its pages (android settings 2026-12-02). -->
+    <string name="settings_show_in_lists">Show in the lists</string>
+    <string name="settings_reminders_off">Off</string>
+    <string name="settings_open_section">%1$s, %2$s</string>
+</resources>

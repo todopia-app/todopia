@@ -1,0 +1,68 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="tab_calendar">Calendar</string>
+    <string name="tab_tasks">Tasks</string>
+    <string name="tab_settings">Settings</string>
+    <string name="new_task">New task</string>
+    <string name="drop_to_trash">Drop here to move to the trash</string>
+    <string name="undo">Undo</string>
+    <string name="completed">Completed</string>
+    <string name="completed_next">Completed · next %1$s</string>
+    <string name="completed_series_ended">Completed · the series ended</string>
+    <string name="wont_do">Won\'t do</string>
+    <string name="wont_do_next">Won\'t do · next %1$s</string>
+    <string name="wont_do_series_ended">Won\'t do · the series ended</string>
+    <string name="reopened">Reopened</string>
+    <string name="task_deleted">Task deleted</string>
+    <string name="occurrence_deleted">Occurrence deleted</string>
+    <string name="repeat_ends_before">Repeat ends before %1$s</string>
+    <string name="list_deleted">List deleted</string>
+    <string name="tag_deleted">Tag deleted</string>
+    <string name="task_restored">Task restored</string>
+    <string name="list_restored">List restored</string>
+    <string name="tag_restored">Tag restored</string>
+    <string name="moved_to_backlog">Moved to backlog</string>
+    <string name="moved_out_of_backlog">Moved out of backlog</string>
+    <string name="converted_to_note">Converted to note</string>
+    <string name="converted_to_task">Converted to task</string>
+    <string name="skipped">Skipped</string>
+    <string name="skipped_next">Skipped · next %1$s</string>
+    <string name="moved">Moved</string>
+    <string name="rescheduled">Rescheduled</string>
+    <string name="priority_changed">Priority changed</string>
+    <string name="cancel">Cancel</string>
+    <string name="delete">Delete</string>
+    <string name="delete_forever">Delete forever</string>
+    <string name="empty_trash">Empty trash</string>
+    <string name="delete_repeating_title">Delete “%1$s”</string>
+    <string name="delete_only_this">Only this</string>
+    <string name="delete_all_future">All future</string>
+    <string name="delete_all_unfinished">All unfinished</string>
+    <string name="delete_list_body">Delete this list? Nested lists: %1$d, tasks: %2$d. They stay in the trash for 30 days.</string>
+    <string name="delete_tag_body">Delete this tag? Tasks that carry it: %1$d.</string>
+    <string name="purge_body">Delete this forever? This cannot be undone.</string>
+    <string name="empty_body">Delete everything in the trash forever (items: %1$d)? This cannot be undone.</string>
+    <string name="allow_exact_alarms">Allow exact alarms so reminders arrive on the minute</string>
+    <string name="allow">Allow</string>
+    <string name="date_removed">Date removed</string>
+    <string name="tasks_panel_show">Show tasks</string>
+    <string name="tasks_panel_hide">Hide tasks</string>
+    <string name="tile_already_added">The “New task” tile is already in Quick Settings</string>
+    <string name="tile_add_by_hand">Open Quick Settings, tap the pencil and drag “New task” into the panel</string>
+    <string name="tasks_panel_resize">Resize the tasks panel</string>
+    <string name="placing_hint">Tap a time for “%1$s”</string>
+    <string name="placing_hint_untitled">Tap a time for the task</string>
+    <string name="command_failed">Couldn\'t do that</string>
+    <string name="crash_notice">The app closed after an error — the report is saved</string>
+    <!-- Billing spec §5.4: the read-only state. No purchase button, link or directions to a checkout (Google Play). -->
+    <string name="editing_paused">Editing is paused on this account. Your data is safe.</string>
+    <string name="access_strip_ended">Your trial has ended. Your data is safe and stays readable here. Editing is paused on this account.</string>
+    <plurals name="access_strip_held_changes">
+        <item quantity="one">%d change on this phone will sync when editing resumes.</item>
+        <item quantity="other">%d changes on this phone will sync when editing resumes.</item>
+    </plurals>
+    <plurals name="access_strip_held_captures">
+        <item quantity="one">%d capture is saved on this phone and will be added when editing resumes.</item>
+        <item quantity="other">%d captures are saved on this phone and will be added when editing resumes.</item>
+    </plurals>
+</resources>

@@ -1,0 +1,47 @@
+/* The app's tooltip (`tooltip.ts`, spec 2026-11-30-tooltips): the menu's surface (owner: "as a menu"), a lighter shadow,
+   one line of the interface text and the key in the palette's quiet grey. Above menus and toasts; never takes the pointer. */
+.tp-tooltip {
+  position: fixed;
+  top: 0;
+  left: 0;
+  z-index: calc(var(--z-toast) + 10);
+  display: flex;
+  align-items: baseline;
+  gap: var(--space-3);
+  max-width: min(24rem, calc(100vw - 1rem));
+  padding: var(--space-1) var(--space-2);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-menu);
+  background: var(--popover);
+  color: var(--popover-foreground);
+  box-shadow: var(--shadow-md);
+  font-size: var(--text-15);
+  line-height: 1.4;
+  pointer-events: none;
+  opacity: 0;
+  transition: opacity var(--transition-duration-fast) var(--ease-out);
+}
+.tp-tooltip[hidden] {
+  display: none;
+}
+.tp-tooltip[data-open] {
+  opacity: 1;
+}
+/* A label longer than the width limit wraps inside the padding (owner 2026-11-30: the motto's tip ran past it). */
+.tp-tooltip span {
+  min-width: 0;
+}
+.tp-tooltip kbd {
+  flex: none;
+  white-space: nowrap;
+  color: var(--muted-foreground);
+  font: inherit;
+}
+.tp-tooltip kbd[hidden] {
+  display: none;
+}
+@media (prefers-reduced-motion: reduce) {
+  .tp-tooltip {
+    transition: none;
+  }
+}

@@ -1,0 +1,9 @@
+# Swift generation for apps/ios (ADR 0047): `make gen-ios` runs it with the plugin built from apps/ios/Tools,
+# separate from buf.gen.yaml so `make gen` needs no Swift toolchain.
+version: v2
+plugins:
+  - local: ../apps/ios/Tools/.build/release/protoc-gen-swift
+    out: ../apps/ios/TodopiaKit/Sources/TPProto/Generated
+    opt:
+      - Visibility=Public
+      - FileNaming=DropPath

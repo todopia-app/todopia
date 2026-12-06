@@ -1,0 +1,503 @@
+/* The attachment blocks and chips of the description (M5d spec §8.2, A27, A39): the lazy `attachments`
+   chunk's styles, loaded with it (outside the JS budgets). The node views are plain DOM (`*-view.ts`).
+   `--att-max-h` is the default image's height cap: 320 px here, 560 px in the full editor (`TaskEditor`). */
+.att {
+  position: relative;
+  box-sizing: border-box;
+  max-width: 100%;
+  border-radius: var(--radius-lg);
+}
+.att.ProseMirror-selectednode {
+  outline: 2px solid var(--ring, var(--primary));
+  outline-offset: 2px;
+}
+/* A container: a picture narrower than its toolbar moves the toolbar to its left edge (below). */
+.att-image {
+  width: 100%;
+  container-type: inline-size;
+}
+.att-box {
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  overflow: hidden;
+  max-height: var(--att-max-h, 20rem);
+  border-radius: var(--radius-lg);
+  background: var(--muted);
+}
+.att-sized .att-box {
+  max-height: 80vh;
+}
+.att-img {
+  display: block;
+  max-width: 100%;
+  max-height: var(--att-max-h, 20rem);
+  object-fit: contain;
+}
+.att-sized .att-img {
+  max-height: 80vh;
+}
+.att-fit .att-img {
+  width: 100%;
+  height: 100%;
+  max-height: none;
+}
+.att-img[hidden],
+.att-note[hidden],
+.att-progress[hidden] {
+  display: none;
+}
+.att-note {
+  margin: 0;
+  padding: var(--space-2) var(--space-3);
+  color: var(--muted-foreground);
+  font-size: var(--text-15);
+  text-align: center;
+}
+.att-box > .att-img + .att-note {
+  position: absolute;
+  inset: auto 0 0;
+  background: color-mix(in srgb, var(--background) 80%, transparent);
+}
+.att-progress {
+  position: absolute;
+  inset: auto 0 0;
+  height: 3px;
+  background: color-mix(in srgb, var(--muted-foreground) 25%, transparent);
+}
+.att-progress > span {
+  display: block;
+  height: 100%;
+  background: var(--primary);
+  transition: width var(--transition-duration-fast, 150ms) linear;
+}
+/* The toolbar of a selected image (and of a failed one), over its top right corner. */
+.att-bar {
+  position: absolute;
+  top: var(--space-2);
+  right: var(--space-2);
+  display: none;
+  gap: 0.125rem;
+  padding: 0.125rem;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-sm);
+  background: var(--popover);
+  color: var(--popover-foreground);
+  box-shadow: var(--shadow-md);
+}
+.att.ProseMirror-selectednode .att-bar,
+.att[data-state="failed"] .att-bar {
+  display: flex;
+}
+/* Narrower than the toolbar (four buttons ≈ 8.7rem plus its insets): the toolbar stands outside the picture,
+   to its right at its top, over the free space of the text column (the picture is start-aligned and at most
+   10rem; the column is wider than 10rem + the toolbar), so it covers neither the picture nor its right handle,
+   and does not reach past the picture's left edge (which a scroll box clips). */
+@container (max-width: 10rem) {
+  .att-bar {
+    top: 0;
+    right: auto;
+    left: calc(100% + var(--space-2));
+  }
+  /* Smaller handles on a small picture (6 × 24 px with the border; a wider one keeps 10 × 42); the selector
+     outweighs the base `.att-handle` further down. */
+  .att-image .att-handle {
+    width: 0.25rem;
+    height: 1.375rem;
+    margin-top: -0.75rem;
+  }
+}
+.att-btn,
+.att-play,
+.att-item {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  cursor: var(--cursor-hand);
+  touch-action: manipulation;
+}
+.att-btn {
+  width: 2rem;
+  height: 2rem;
+  border-radius: var(--radius-control);
+  color: var(--muted-foreground);
+}
+.att-more {
+  display: inline-flex;
+}
+/* The size menu is a popover in the top layer (no scroll box clips it), placed under its button by
+   `resize.ts` (`top`, `right`); the UA's popover box is reset. */
+.att-menu {
+  position: fixed;
+  inset: auto;
+  margin: 0;
+  display: flex;
+  flex-direction: column;
+  min-width: 9rem;
+  padding: var(--space-1);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-lg);
+  background: var(--popover);
+  color: var(--popover-foreground);
+  box-shadow: var(--shadow-lg);
+}
+.att-menu:not(:popover-open) {
+  display: none;
+}
+.att-item {
+  justify-content: flex-start;
+  height: 2rem;
+  padding: 0 var(--space-3);
+  border-radius: var(--radius-control);
+  font-size: var(--text-15);
+}
+@media (hover: hover) and (pointer: fine) {
+  .att-btn:hover,
+  .att-item:hover {
+    background: var(--accent);
+    color: var(--accent-foreground);
+  }
+}
+/* The resize handles on the side edges of a selected image, just inside them (clear of a scroll box's
+   overlay scrollbar); none below 768 px (the "⋯" sizes instead). */
+.att-handle {
+  position: absolute;
+  top: 50%;
+  display: none;
+  width: 0.5rem;
+  height: 2.5rem;
+  margin-top: -1.25rem;
+  border: 1px solid var(--background);
+  border-radius: var(--radius-control);
+  background: var(--primary);
+  cursor: ew-resize;
+  touch-action: none;
+}
+.att-handle-left {
+  left: var(--space-1);
+}
+.att-handle-right {
+  right: var(--space-1);
+}
+@media (min-width: 768px) {
+  .att.ProseMirror-selectednode .att-handle,
+  .att-resizing .att-handle {
+    display: block;
+  }
+}
+/* The file card and the voice note's pill. */
+.att-card,
+.att-pill {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  box-sizing: border-box;
+  max-width: 100%;
+  padding: var(--space-2) var(--space-3);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-lg);
+  background: var(--card, var(--background));
+  color: var(--foreground);
+  font: inherit;
+  font-size: var(--text-15);
+  text-align: left;
+  cursor: var(--cursor-hand);
+}
+.att-pill {
+  width: min(100%, 22rem);
+  height: 2.75rem;
+  padding: 0 var(--space-3) 0 0.375rem;
+  border-radius: var(--radius-control);
+  cursor: var(--cursor-arrow);
+}
+.att-pill,
+.att-rec {
+  transition: border-color 120ms ease;
+}
+.att-pill:hover,
+.att-rec {
+  border-color: color-mix(in srgb, var(--muted-foreground) 35%, var(--border));
+}
+.att-play {
+  flex: none;
+  width: 2rem;
+  height: 2rem;
+  border-radius: var(--radius-control);
+  background: var(--primary);
+  color: var(--primary-foreground);
+  transition: transform 120ms ease;
+}
+.att-play:active {
+  transform: scale(0.92);
+}
+/* Feather's play triangle is centred on its box, not on its mass: nudged right by a pixel. */
+.att-play[aria-pressed="false"] svg {
+  margin-left: 2px;
+}
+.att-time,
+.att-meta {
+  color: var(--muted-foreground);
+  font-size: var(--text-15);
+  font-variant-numeric: tabular-nums;
+}
+/* The description wraps "anywhere"; a clock never breaks, and its width holds while it counts. */
+.att-pill .att-time,
+.att-rec .att-time {
+  flex: none;
+  min-width: 2.25rem;
+  white-space: nowrap;
+  overflow-wrap: normal;
+}
+.att-pill .att-time {
+  text-align: right;
+}
+.att-name {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.att-file .att-note {
+  text-align: left;
+}
+/* The player (`player.ts`) and the recorder's live bars (`record.ts`): rounded bars of one pitch,
+   centred on the line, the played ones in ink. */
+.att-wave {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 2px;
+  flex: 1 1 auto;
+  min-width: 5rem;
+  height: 1.5rem;
+  cursor: var(--cursor-hand);
+  touch-action: manipulation;
+}
+.att-bar-i {
+  flex: 0 1 3px;
+  min-width: 1px;
+  min-height: 3px;
+  border-radius: var(--radius-full);
+  background: color-mix(in srgb, var(--muted-foreground) 40%, transparent);
+  transition: background-color 120ms ease;
+}
+.att-bar-i.att-played {
+  background: var(--foreground);
+}
+.att-speed {
+  flex: none;
+  min-width: 2rem;
+  height: 1.375rem;
+  padding: 0 var(--space-1);
+  border: 0;
+  border-radius: var(--radius-control);
+  background: var(--muted);
+  color: var(--muted-foreground);
+  font: inherit;
+  font-size: var(--text-15);
+  font-weight: 500;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+  cursor: var(--cursor-hand);
+  touch-action: manipulation;
+}
+.att-speed:hover {
+  color: var(--foreground);
+}
+/* The recorder block (`record.ts`): the player's capsule while it records — Stop where Play will be,
+   the elapsed time, the live bars, Cancel. */
+.att-rec {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  box-sizing: border-box;
+  width: min(100%, 22rem);
+  height: 2.75rem;
+  padding: 0 0.25rem 0 0.375rem;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-control);
+  background: var(--card, var(--background));
+}
+.att-rec[aria-busy="true"] {
+  opacity: 0.6;
+}
+.att-rec .att-wave {
+  cursor: var(--cursor-arrow);
+}
+.att-rec .att-bar-i {
+  background: var(--foreground);
+  transition: none;
+}
+.att-rec .att-time {
+  color: var(--foreground);
+}
+.att-btn.att-stop {
+  flex: none;
+  background: var(--destructive);
+  color: #fff;
+  animation: att-pulse 1.6s ease-in-out infinite;
+}
+.att-stop svg {
+  fill: currentColor;
+}
+@keyframes att-pulse {
+  0%,
+  100% {
+    box-shadow: 0 0 0 0 color-mix(in srgb, var(--destructive) 45%, transparent);
+  }
+  50% {
+    box-shadow: 0 0 0 4px color-mix(in srgb, var(--destructive) 0%, transparent);
+  }
+}
+/* The image viewer (`Viewer.svelte`): the Dialog made the whole viewport; the picture fills what the bar leaves. */
+div.scrim:has(.panel[data-att-viewer]) {
+  padding: 0;
+}
+div.scrim .panel[data-att-viewer] {
+  width: 100%;
+  height: 100%;
+  max-height: 100%;
+  border: 0;
+  border-radius: 0;
+}
+div.scrim .panel[data-att-viewer] > .body {
+  display: flex;
+  flex: 1;
+  min-height: 0;
+  padding: 0;
+  overflow: hidden;
+}
+.att-viewer {
+  position: relative;
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  min-width: 0;
+  min-height: 0;
+}
+.att-stage {
+  display: flex;
+  flex: 1;
+  align-items: center;
+  justify-content: center;
+  min-height: 0;
+  padding: 0;
+  overflow: hidden;
+  border: 0;
+  background: transparent;
+  cursor: zoom-in;
+}
+.att-stage > img {
+  max-width: 100%;
+  max-height: 100%;
+  object-fit: contain;
+}
+.att-stage.att-actual {
+  display: block;
+  overflow: auto;
+  cursor: zoom-out;
+}
+.att-stage.att-actual > img {
+  display: block;
+  max-width: none;
+  max-height: none;
+  margin: auto;
+}
+.att-nav {
+  position: absolute;
+  top: 50%;
+  display: flex;
+  border-radius: var(--radius-control);
+  background: var(--popover);
+  box-shadow: var(--shadow-md);
+  transform: translateY(-50%);
+}
+.att-prev {
+  left: var(--space-3);
+}
+.att-next {
+  right: var(--space-3);
+}
+.att-vbar {
+  display: flex;
+  flex: none;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: var(--space-2);
+  padding: var(--space-2) var(--space-3);
+  border-top: 1px solid var(--border);
+}
+.att-count {
+  color: var(--muted-foreground);
+  font-size: var(--text-15);
+  font-variant-numeric: tabular-nums;
+}
+.att-vbtn {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.375rem;
+  height: 2rem;
+  padding: 0 var(--space-3);
+  border: 0;
+  border-radius: var(--radius-control);
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  font-size: var(--text-15);
+  cursor: var(--cursor-hand);
+  touch-action: manipulation;
+}
+@media (hover: hover) and (pointer: fine) {
+  .att-vbtn:hover {
+    background: var(--accent);
+    color: var(--accent-foreground);
+  }
+}
+@media (pointer: coarse) {
+  .att-vbtn {
+    height: 2.75rem;
+  }
+}
+/* A reference inside a paragraph. */
+.att-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.25rem;
+  max-width: 100%;
+  padding: 0 0.375rem;
+  border-radius: var(--radius-sm);
+  background: var(--muted);
+  vertical-align: baseline;
+}
+@media (pointer: coarse) {
+  .att-btn,
+  .att-item {
+    min-width: 2.75rem;
+    height: 2.75rem;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .att-progress > span {
+    transition: none;
+  }
+  .att-stop {
+    animation: none;
+  }
+}
+/* An image with no preview (K7, A14) is a file card: no picture box, no resize handles. */
+.att-flat .att-box {
+  display: block;
+  background: none;
+}
+.att-flat .att-progress {
+  border-radius: 0 0 var(--radius-lg) var(--radius-lg);
+}
+.att.att-flat .att-handle {
+  display: none;
+}

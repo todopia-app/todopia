@@ -1,0 +1,1151 @@
+{
+  "mutations": [
+    {
+      "entity": "ENTITY_KIND_TAG",
+      "id": "00000000-0000-7000-8000-000000000001",
+      "mask": "name,color,sortKey",
+      "op": "OP_CREATE",
+      "tag": {
+        "color": "red",
+        "id": "00000000-0000-7000-8000-000000000001",
+        "name": "deep-work",
+        "sort_key": "WV"
+      }
+    },
+    {
+      "entity": "ENTITY_KIND_TASK",
+      "id": "00000000-0000-7000-8000-000000000002",
+      "mask": "listId,title,status,priority,scheduleKind,startDate,endDate,startAt,endAt,tz,reminders,sortKey,createdAt",
+      "op": "OP_CREATE",
+      "task": {
+        "created_at": "2026-02-10T08:00:00Z",
+        "end_at": "2026-06-01T08:00:00Z",
+        "id": "00000000-0000-7000-8000-000000000002",
+        "list_id": "aaaaaaaa-0000-4000-8000-000000000001",
+        "reminders": [
+          {
+            "before_min": 0
+          }
+        ],
+        "schedule_kind": "SCHEDULE_KIND_TIMED",
+        "sort_key": "W1",
+        "start_at": "2026-06-01T07:00:00Z",
+        "status": "TASK_STATUS_TODO",
+        "title": "rem at start",
+        "tz": "Europe/Berlin"
+      }
+    },
+    {
+      "entity": "ENTITY_KIND_TASK",
+      "id": "00000000-0000-7000-8000-000000000003",
+      "mask": "listId,title,status,priority,scheduleKind,startDate,endDate,startAt,endAt,tz,reminders,sortKey,createdAt",
+      "op": "OP_CREATE",
+      "task": {
+        "created_at": "2026-02-11T08:00:00Z",
+        "end_at": "2026-06-01T08:00:00Z",
+        "id": "00000000-0000-7000-8000-000000000003",
+        "list_id": "aaaaaaaa-0000-4000-8000-000000000001",
+        "reminders": [
+          {
+            "before_min": 1440
+          },
+          {
+            "before_min": 150
+          },
+          {
+            "before_min": 60
+          },
+          {
+            "before_min": 15
+          }
+        ],
+        "schedule_kind": "SCHEDULE_KIND_TIMED",
+        "sort_key": "W3",
+        "start_at": "2026-06-01T07:00:00Z",
+        "status": "TASK_STATUS_TODO",
+        "title": "rem hours",
+        "tz": "Europe/Berlin"
+      }
+    },
+    {
+      "entity": "ENTITY_KIND_TASK",
+      "id": "00000000-0000-7000-8000-000000000004",
+      "mask": "listId,title,status,priority,scheduleKind,startDate,endDate,startAt,endAt,tz,sortKey,createdAt",
+      "op": "OP_CREATE",
+      "task": {
+        "created_at": "2026-02-12T08:00:00Z",
+        "end_at": "2026-06-01T08:00:00Z",
+        "id": "00000000-0000-7000-8000-000000000004",
+        "list_id": "aaaaaaaa-0000-4000-8000-000000000001",
+        "schedule_kind": "SCHEDULE_KIND_TIMED",
+        "sort_key": "W4",
+        "start_at": "2026-06-01T07:00:00Z",
+        "status": "TASK_STATUS_TODO",
+        "title": "rem after start",
+        "tz": "Europe/Berlin"
+      }
+    },
+    {
+      "entity": "ENTITY_KIND_TASK",
+      "id": "00000000-0000-7000-8000-000000000005",
+      "mask": "listId,title,status,priority,scheduleKind,startDate,endDate,startAt,endAt,tz,reminders,sortKey,createdAt",
+      "op": "OP_CREATE",
+      "task": {
+        "created_at": "2026-02-13T08:00:00Z",
+        "end_at": "2026-06-01T08:00:00Z",
+        "id": "00000000-0000-7000-8000-000000000005",
+        "list_id": "aaaaaaaa-0000-4000-8000-000000000001",
+        "reminders": [
+          {
+            "before_min": 1
+          },
+          {
+            "before_min": 0
+          }
+        ],
+        "schedule_kind": "SCHEDULE_KIND_TIMED",
+        "sort_key": "W6",
+        "start_at": "2026-06-01T07:00:00Z",
+        "status": "TASK_STATUS_TODO",
+        "title": "rem seconds",
+        "tz": "Europe/Berlin"
+      }
+    },
+    {
+      "entity": "ENTITY_KIND_TASK",
+      "id": "00000000-0000-7000-8000-000000000006",
+      "mask": "listId,title,status,priority,scheduleKind,startDate,endDate,startAt,endAt,tz,reminders,sortKey,createdAt",
+      "op": "OP_CREATE",
+      "task": {
+        "created_at": "2026-02-14T08:00:00Z",
+        "end_at": "2026-06-01T08:00:00Z",
+        "id": "00000000-0000-7000-8000-000000000006",
+        "list_id": "aaaaaaaa-0000-4000-8000-000000000001",
+        "reminders": [
+          {
+            "before_min": 15
+          }
+        ],
+        "schedule_kind": "SCHEDULE_KIND_TIMED",
+        "sort_key": "W7",
+        "start_at": "2026-06-01T07:00:00Z",
+        "status": "TASK_STATUS_TODO",
+        "title": "rem dup and unreadable",
+        "tz": "Europe/Berlin"
+      }
+    },
+    {
+      "entity": "ENTITY_KIND_TASK",
+      "id": "00000000-0000-7000-8000-000000000007",
+      "mask": "listId,title,status,priority,scheduleKind,sortKey,createdAt",
+      "op": "OP_CREATE",
+      "task": {
+        "created_at": "2026-02-15T08:00:00Z",
+        "id": "00000000-0000-7000-8000-000000000007",
+        "list_id": "aaaaaaaa-0000-4000-8000-000000000001",
+        "schedule_kind": "SCHEDULE_KIND_NONE",
+        "sort_key": "W9",
+        "status": "TASK_STATUS_TODO",
+        "title": "rem no schedule"
+      }
+    },
+    {
+      "entity": "ENTITY_KIND_TASK",
+      "id": "00000000-0000-7000-8000-000000000008",
+      "mask": "listId,title,status,priority,scheduleKind,startDate,endDate,startAt,endAt,tz,reminders,sortKey,createdAt",
+      "op": "OP_CREATE",
+      "task": {
+        "created_at": "2026-02-16T08:00:00Z",
+        "end_date": "2026-06-02",
+        "id": "00000000-0000-7000-8000-000000000008",
+        "list_id": "aaaaaaaa-0000-4000-8000-000000000001",
+        "reminders": [
+          {
+            "day": {
+              "days_before": 2,
+              "minute": 540
+            }
+          },
+          {
+            "day": {
+              "days_before": 1,
+              "minute": 540
+            }
+          },
+          {
+            "day": {
+              "minute": 540
+            }
+          }
+        ],
+        "schedule_kind": "SCHEDULE_KIND_ALL_DAY",
+        "sort_key": "WB",
+        "start_date": "2026-06-02",
+        "status": "TASK_STATUS_TODO",
+        "title": "rem all day"
+      }
+    },
+    {
+      "entity": "ENTITY_KIND_TASK",
+      "id": "00000000-0000-7000-8000-000000000009",
+      "mask": "listId,title,status,priority,scheduleKind,startDate,endDate,startAt,endAt,tz,sortKey,createdAt",
+      "op": "OP_CREATE",
+      "task": {
+        "created_at": "2026-02-17T08:00:00Z",
+        "end_date": "2026-06-02",
+        "id": "00000000-0000-7000-8000-000000000009",
+        "list_id": "aaaaaaaa-0000-4000-8000-000000000001",
+        "schedule_kind": "SCHEDULE_KIND_ALL_DAY",
+        "sort_key": "WC",
+        "start_date": "2026-06-02",
+        "status": "TASK_STATUS_TODO",
+        "title": "rem all day after"
+      }
+    },
+    {
+      "entity": "ENTITY_KIND_TASK",
+      "id": "00000000-0000-7000-8000-000000000010",
+      "mask": "listId,title,status,priority,scheduleKind,startDate,endDate,startAt,endAt,tz,sortKey,createdAt",
+      "op": "OP_CREATE",
+      "task": {
+        "created_at": "2026-02-18T08:00:00Z",
+        "end_at": "2026-06-01T08:00:00Z",
+        "id": "00000000-0000-7000-8000-000000000010",
+        "list_id": "aaaaaaaa-0000-4000-8000-000000000001",
+        "schedule_kind": "SCHEDULE_KIND_TIMED",
+        "sort_key": "WE",
+        "start_at": "2026-06-01T07:00:00Z",
+        "status": "TASK_STATUS_TODO",
+        "title": "rem huge",
+        "tz": "Europe/Berlin"
+      }
+    },
+    {
+      "entity": "ENTITY_KIND_TASK",
+      "id": "00000000-0000-7000-8000-000000000011",
+      "mask": "listId,title,status,priority,scheduleKind,startDate,endDate,startAt,endAt,tz,rrule,repeatMode,sortKey,createdAt",
+      "op": "OP_CREATE",
+      "task": {
+        "created_at": "2026-02-19T08:00:00Z",
+        "end_at": "2026-06-01T08:00:00Z",
+        "id": "00000000-0000-7000-8000-000000000011",
+        "list_id": "aaaaaaaa-0000-4000-8000-000000000001",
+        "repeat_mode": "REPEAT_MODE_DUE",
+        "rrule": "FREQ=DAILY",
+        "schedule_kind": "SCHEDULE_KIND_TIMED",
+        "sort_key": "WF",
+        "start_at": "2026-06-01T07:00:00Z",
+        "status": "TASK_STATUS_TODO",
+        "title": "rep daily",
+        "tz": "Europe/Berlin"
+      }
+    },
+    {
+      "entity": "ENTITY_KIND_TASK",
+      "id": "00000000-0000-7000-8000-000000000012",
+      "mask": "listId,title,status,priority,scheduleKind,startDate,endDate,startAt,endAt,tz,rrule,repeatMode,sortKey,createdAt",
+      "op": "OP_CREATE",
+      "task": {
+        "created_at": "2026-02-20T08:00:00Z",
+        "end_at": "2026-06-01T08:00:00Z",
+        "id": "00000000-0000-7000-8000-000000000012",
+        "list_id": "aaaaaaaa-0000-4000-8000-000000000001",
+        "repeat_mode": "REPEAT_MODE_DUE",
+        "rrule": "FREQ=WEEKLY;BYDAY=TU,FR;UNTIL=20261231",
+        "schedule_kind": "SCHEDULE_KIND_TIMED",
+        "sort_key": "WH",
+        "start_at": "2026-06-01T07:00:00Z",
+        "status": "TASK_STATUS_TODO",
+        "title": "rep weekly",
+        "tz": "Europe/Berlin"
+      }
+    },
+    {
+      "entity": "ENTITY_KIND_TASK",
+      "id": "00000000-0000-7000-8000-000000000013",
+      "mask": "listId,title,status,priority,scheduleKind,startDate,endDate,startAt,endAt,tz,rrule,repeatMode,sortKey,createdAt",
+      "op": "OP_CREATE",
+      "task": {
+        "created_at": "2026-02-21T08:00:00Z",
+        "end_at": "2026-06-01T08:00:00Z",
+        "id": "00000000-0000-7000-8000-000000000013",
+        "list_id": "aaaaaaaa-0000-4000-8000-000000000001",
+        "repeat_mode": "REPEAT_MODE_DUE",
+        "rrule": "FREQ=MONTHLY;INTERVAL=2;BYMONTHDAY=15",
+        "schedule_kind": "SCHEDULE_KIND_TIMED",
+        "sort_key": "WJ",
+        "start_at": "2026-06-01T07:00:00Z",
+        "status": "TASK_STATUS_TODO",
+        "title": "rep monthly",
+        "tz": "Europe/Berlin"
+      }
+    },
+    {
+      "entity": "ENTITY_KIND_TASK",
+      "id": "00000000-0000-7000-8000-000000000014",
+      "mask": "listId,title,status,priority,scheduleKind,startDate,endDate,startAt,endAt,tz,rrule,repeatMode,sortKey,createdAt",
+      "op": "OP_CREATE",
+      "task": {
+        "created_at": "2026-02-22T08:00:00Z",
+        "end_at": "2026-06-01T08:00:00Z",
+        "id": "00000000-0000-7000-8000-000000000014",
+        "list_id": "aaaaaaaa-0000-4000-8000-000000000001",
+        "repeat_mode": "REPEAT_MODE_DUE",
+        "rrule": "FREQ=YEARLY;BYMONTHDAY=5;BYMONTH=3;COUNT=3",
+        "schedule_kind": "SCHEDULE_KIND_TIMED",
+        "sort_key": "WK",
+        "start_at": "2026-06-01T07:00:00Z",
+        "status": "TASK_STATUS_TODO",
+        "title": "rep yearly",
+        "tz": "Europe/Berlin"
+      }
+    },
+    {
+      "entity": "ENTITY_KIND_TASK",
+      "id": "00000000-0000-7000-8000-000000000015",
+      "mask": "listId,title,status,priority,scheduleKind,startDate,endDate,startAt,endAt,tz,rrule,repeatMode,sortKey,createdAt",
+      "op": "OP_CREATE",
+      "task": {
+        "created_at": "2026-02-23T08:00:00Z",
+        "end_at": "2026-06-01T08:00:00Z",
+        "id": "00000000-0000-7000-8000-000000000015",
+        "list_id": "aaaaaaaa-0000-4000-8000-000000000001",
+        "repeat_mode": "REPEAT_MODE_DUE",
+        "rrule": "FREQ=DAILY",
+        "schedule_kind": "SCHEDULE_KIND_TIMED",
+        "sort_key": "WM",
+        "start_at": "2026-06-01T07:00:00Z",
+        "status": "TASK_STATUS_TODO",
+        "title": "rep prefixed",
+        "tz": "Europe/Berlin"
+      }
+    },
+    {
+      "entity": "ENTITY_KIND_TASK",
+      "id": "00000000-0000-7000-8000-000000000016",
+      "mask": "listId,title,status,priority,scheduleKind,startDate,endDate,startAt,endAt,tz,sortKey,createdAt",
+      "op": "OP_CREATE",
+      "task": {
+        "created_at": "2026-02-24T08:00:00Z",
+        "end_at": "2026-06-01T08:00:00Z",
+        "id": "00000000-0000-7000-8000-000000000016",
+        "list_id": "aaaaaaaa-0000-4000-8000-000000000001",
+        "schedule_kind": "SCHEDULE_KIND_TIMED",
+        "sort_key": "WN",
+        "start_at": "2026-06-01T07:00:00Z",
+        "status": "TASK_STATUS_TODO",
+        "title": "rep once",
+        "tz": "Europe/Berlin"
+      }
+    },
+    {
+      "entity": "ENTITY_KIND_TASK",
+      "id": "00000000-0000-7000-8000-000000000017",
+      "mask": "listId,title,status,priority,scheduleKind,startDate,endDate,startAt,endAt,tz,sortKey,createdAt",
+      "op": "OP_CREATE",
+      "task": {
+        "created_at": "2026-02-25T08:00:00Z",
+        "end_at": "2026-06-01T08:00:00Z",
+        "id": "00000000-0000-7000-8000-000000000017",
+        "list_id": "aaaaaaaa-0000-4000-8000-000000000001",
+        "schedule_kind": "SCHEDULE_KIND_TIMED",
+        "sort_key": "WP",
+        "start_at": "2026-06-01T07:00:00Z",
+        "status": "TASK_STATUS_TODO",
+        "title": "rep custom",
+        "tz": "Europe/Berlin"
+      }
+    },
+    {
+      "entity": "ENTITY_KIND_TASK",
+      "id": "00000000-0000-7000-8000-000000000018",
+      "mask": "listId,title,status,priority,scheduleKind,startDate,endDate,startAt,endAt,tz,sortKey,createdAt",
+      "op": "OP_CREATE",
+      "task": {
+        "created_at": "2026-02-26T08:00:00Z",
+        "end_at": "2026-06-01T08:00:00Z",
+        "id": "00000000-0000-7000-8000-000000000018",
+        "list_id": "aaaaaaaa-0000-4000-8000-000000000001",
+        "schedule_kind": "SCHEDULE_KIND_TIMED",
+        "sort_key": "WR",
+        "start_at": "2026-06-01T07:00:00Z",
+        "status": "TASK_STATUS_TODO",
+        "title": "rep hourly",
+        "tz": "Europe/Berlin"
+      }
+    },
+    {
+      "entity": "ENTITY_KIND_TASK",
+      "id": "00000000-0000-7000-8000-000000000019",
+      "mask": "listId,title,status,priority,scheduleKind,startDate,endDate,startAt,endAt,tz,rrule,repeatMode,sortKey,createdAt",
+      "op": "OP_CREATE",
+      "task": {
+        "created_at": "2026-02-27T08:00:00Z",
+        "end_at": "2026-06-01T08:00:00Z",
+        "id": "00000000-0000-7000-8000-000000000019",
+        "list_id": "aaaaaaaa-0000-4000-8000-000000000001",
+        "repeat_mode": "REPEAT_MODE_DUE",
+        "rrule": "FREQ=WEEKLY;INTERVAL=2;BYDAY=MO,FR;WKST=SU",
+        "schedule_kind": "SCHEDULE_KIND_TIMED",
+        "sort_key": "WS",
+        "start_at": "2026-06-01T07:00:00Z",
+        "status": "TASK_STATUS_TODO",
+        "title": "rep fortnight",
+        "tz": "Europe/Berlin"
+      }
+    },
+    {
+      "entity": "ENTITY_KIND_TASK",
+      "id": "00000000-0000-7000-8000-000000000020",
+      "mask": "listId,title,status,priority,scheduleKind,startDate,endDate,startAt,endAt,tz,rrule,repeatMode,sortKey,createdAt",
+      "op": "OP_CREATE",
+      "task": {
+        "created_at": "2026-02-01T08:00:00Z",
+        "end_at": "2026-06-01T08:00:00Z",
+        "id": "00000000-0000-7000-8000-000000000020",
+        "list_id": "aaaaaaaa-0000-4000-8000-000000000001",
+        "repeat_mode": "REPEAT_MODE_DUE",
+        "rrule": "FREQ=WEEKLY;BYDAY=TU;UNTIL=20270101",
+        "schedule_kind": "SCHEDULE_KIND_TIMED",
+        "sort_key": "WU",
+        "start_at": "2026-06-01T07:00:00Z",
+        "status": "TASK_STATUS_TODO",
+        "title": "rep until moscow",
+        "tz": "Europe/Moscow"
+      }
+    },
+    {
+      "entity": "ENTITY_KIND_TASK",
+      "id": "00000000-0000-7000-8000-000000000021",
+      "mask": "listId,title,status,priority,scheduleKind,startDate,endDate,startAt,endAt,tz,rrule,repeatMode,sortKey,createdAt",
+      "op": "OP_CREATE",
+      "task": {
+        "created_at": "2026-02-02T08:00:00Z",
+        "end_at": "2026-06-01T08:00:00Z",
+        "id": "00000000-0000-7000-8000-000000000021",
+        "list_id": "aaaaaaaa-0000-4000-8000-000000000001",
+        "repeat_mode": "REPEAT_MODE_DUE",
+        "rrule": "FREQ=WEEKLY;BYDAY=TU;UNTIL=20261231",
+        "schedule_kind": "SCHEDULE_KIND_TIMED",
+        "sort_key": "WV",
+        "start_at": "2026-06-01T07:00:00Z",
+        "status": "TASK_STATUS_TODO",
+        "title": "rep until no zone",
+        "tz": "Europe/Berlin"
+      }
+    },
+    {
+      "entity": "ENTITY_KIND_TASK",
+      "id": "00000000-0000-7000-8000-000000000022",
+      "mask": "listId,title,status,priority,scheduleKind,startDate,endDate,startAt,endAt,tz,rrule,repeatMode,sortKey,createdAt",
+      "op": "OP_CREATE",
+      "task": {
+        "created_at": "2026-02-03T08:00:00Z",
+        "end_at": "2026-06-01T08:00:00Z",
+        "id": "00000000-0000-7000-8000-000000000022",
+        "list_id": "aaaaaaaa-0000-4000-8000-000000000001",
+        "repeat_mode": "REPEAT_MODE_DUE",
+        "rrule": "FREQ=DAILY;UNTIL=20261231",
+        "schedule_kind": "SCHEDULE_KIND_TIMED",
+        "sort_key": "WX",
+        "start_at": "2026-06-01T07:00:00Z",
+        "status": "TASK_STATUS_TODO",
+        "title": "rep until floating",
+        "tz": "Europe/Moscow"
+      }
+    },
+    {
+      "entity": "ENTITY_KIND_TASK",
+      "id": "00000000-0000-7000-8000-000000000023",
+      "mask": "listId,title,status,priority,scheduleKind,sortKey,createdAt",
+      "op": "OP_CREATE",
+      "task": {
+        "created_at": "2026-02-04T08:00:00Z",
+        "id": "00000000-0000-7000-8000-000000000023",
+        "list_id": "aaaaaaaa-0000-4000-8000-000000000001",
+        "schedule_kind": "SCHEDULE_KIND_NONE",
+        "sort_key": "WY",
+        "status": "TASK_STATUS_TODO",
+        "title": "kan a"
+      }
+    },
+    {
+      "entity": "ENTITY_KIND_TASK",
+      "id": "00000000-0000-7000-8000-000000000024",
+      "mask": "listId,title,status,priority,scheduleKind,sortKey,createdAt",
+      "op": "OP_CREATE",
+      "task": {
+        "created_at": "2026-02-05T08:00:00Z",
+        "id": "00000000-0000-7000-8000-000000000024",
+        "list_id": "aaaaaaaa-0000-4000-8000-000000000001",
+        "schedule_kind": "SCHEDULE_KIND_NONE",
+        "sort_key": "Wa",
+        "status": "TASK_STATUS_TODO",
+        "title": "kan b"
+      }
+    },
+    {
+      "entity": "ENTITY_KIND_TASK",
+      "id": "00000000-0000-7000-8000-000000000025",
+      "mask": "listId,title,status,priority,scheduleKind,sortKey,createdAt",
+      "op": "OP_CREATE",
+      "task": {
+        "created_at": "2026-02-06T08:00:00Z",
+        "id": "00000000-0000-7000-8000-000000000025",
+        "list_id": "aaaaaaaa-0000-4000-8000-000000000001",
+        "schedule_kind": "SCHEDULE_KIND_NONE",
+        "sort_key": "Wc",
+        "status": "TASK_STATUS_TODO",
+        "title": "kan c"
+      }
+    },
+    {
+      "entity": "ENTITY_KIND_TASK",
+      "id": "00000000-0000-7000-8000-000000000026",
+      "mask": "listId,title,descriptionMd,status,priority,scheduleKind,sortKey,createdAt",
+      "op": "OP_CREATE",
+      "task": {
+        "created_at": "2026-02-07T08:00:00Z",
+        "description_md": "Packing",
+        "id": "00000000-0000-7000-8000-000000000026",
+        "list_id": "aaaaaaaa-0000-4000-8000-000000000001",
+        "schedule_kind": "SCHEDULE_KIND_NONE",
+        "sort_key": "Wd",
+        "status": "TASK_STATUS_TODO",
+        "title": "check list"
+      }
+    },
+    {
+      "entity": "ENTITY_KIND_TASK",
+      "id": "00000000-0000-7000-8000-000000000027",
+      "mask": "listId,parentTaskId,title,status,priority,scheduleKind,sortKey,createdAt",
+      "op": "OP_CREATE",
+      "task": {
+        "created_at": "2026-02-07T08:00:00Z",
+        "id": "00000000-0000-7000-8000-000000000027",
+        "list_id": "aaaaaaaa-0000-4000-8000-000000000001",
+        "parent_task_id": "00000000-0000-7000-8000-000000000026",
+        "schedule_kind": "SCHEDULE_KIND_NONE",
+        "sort_key": "VF",
+        "status": "TASK_STATUS_TODO",
+        "title": "Socks"
+      }
+    },
+    {
+      "entity": "ENTITY_KIND_TASK",
+      "id": "00000000-0000-7000-8000-000000000028",
+      "mask": "listId,parentTaskId,title,status,priority,scheduleKind,sortKey,createdAt,completedAt",
+      "op": "OP_CREATE",
+      "task": {
+        "completed_at": "2026-02-07T08:00:00Z",
+        "created_at": "2026-02-07T08:00:00Z",
+        "id": "00000000-0000-7000-8000-000000000028",
+        "list_id": "aaaaaaaa-0000-4000-8000-000000000001",
+        "parent_task_id": "00000000-0000-7000-8000-000000000026",
+        "schedule_kind": "SCHEDULE_KIND_NONE",
+        "sort_key": "VV",
+        "status": "TASK_STATUS_DONE",
+        "title": "Passport"
+      }
+    },
+    {
+      "entity": "ENTITY_KIND_TASK",
+      "id": "00000000-0000-7000-8000-000000000029",
+      "mask": "listId,parentTaskId,title,status,priority,scheduleKind,sortKey,createdAt",
+      "op": "OP_CREATE",
+      "task": {
+        "created_at": "2026-02-07T08:00:00Z",
+        "id": "00000000-0000-7000-8000-000000000029",
+        "list_id": "aaaaaaaa-0000-4000-8000-000000000001",
+        "parent_task_id": "00000000-0000-7000-8000-000000000026",
+        "schedule_kind": "SCHEDULE_KIND_NONE",
+        "sort_key": "Vk",
+        "status": "TASK_STATUS_TODO",
+        "title": "Charger"
+      }
+    },
+    {
+      "entity": "ENTITY_KIND_TASK",
+      "id": "00000000-0000-7000-8000-000000000030",
+      "mask": "listId,title,descriptionMd,status,priority,scheduleKind,sortKey,createdAt",
+      "op": "OP_CREATE",
+      "task": {
+        "created_at": "2026-02-08T08:00:00Z",
+        "description_md": "▫ not an item",
+        "id": "00000000-0000-7000-8000-000000000030",
+        "list_id": "aaaaaaaa-0000-4000-8000-000000000001",
+        "schedule_kind": "SCHEDULE_KIND_NONE",
+        "sort_key": "Wf",
+        "status": "TASK_STATUS_TODO",
+        "title": "text markers"
+      }
+    },
+    {
+      "entity": "ENTITY_KIND_TASK",
+      "id": "00000000-0000-7000-8000-000000000031",
+      "mask": "listId,title,status,priority,scheduleKind,sortKey,createdAt",
+      "op": "OP_CREATE",
+      "task": {
+        "created_at": "2026-02-09T08:00:00Z",
+        "id": "00000000-0000-7000-8000-000000000031",
+        "list_id": "aaaaaaaa-0000-4000-8000-000000000001",
+        "schedule_kind": "SCHEDULE_KIND_NONE",
+        "sort_key": "Wg",
+        "status": "TASK_STATUS_NOTE",
+        "title": "note dated"
+      }
+    },
+    {
+      "entity": "ENTITY_KIND_TASK",
+      "id": "00000000-0000-7000-8000-000000000032",
+      "mask": "listId,title,descriptionMd,status,priority,scheduleKind,sortKey,createdAt",
+      "op": "OP_CREATE",
+      "task": {
+        "created_at": "2026-02-10T08:00:00Z",
+        "description_md": "no title",
+        "id": "00000000-0000-7000-8000-000000000032",
+        "list_id": "aaaaaaaa-0000-4000-8000-000000000001",
+        "schedule_kind": "SCHEDULE_KIND_NONE",
+        "sort_key": "Wi",
+        "status": "TASK_STATUS_TODO"
+      }
+    },
+    {
+      "entity": "ENTITY_KIND_TASK",
+      "id": "00000000-0000-7000-8000-000000000033",
+      "mask": "listId,title,descriptionMd,status,priority,scheduleKind,sortKey,createdAt",
+      "op": "OP_CREATE",
+      "task": {
+        "created_at": "2026-02-11T08:00:00Z",
+        "description_md": "line one\nline two\nline three\nline four\n\nline six",
+        "id": "00000000-0000-7000-8000-000000000033",
+        "list_id": "aaaaaaaa-0000-4000-8000-000000000001",
+        "schedule_kind": "SCHEDULE_KIND_NONE",
+        "sort_key": "Wk",
+        "status": "TASK_STATUS_TODO",
+        "title": "quoted newlines"
+      }
+    },
+    {
+      "entity": "ENTITY_KIND_TASK",
+      "id": "00000000-0000-7000-8000-000000000034",
+      "mask": "listId,title,descriptionMd,status,priority,scheduleKind,sortKey,createdAt",
+      "op": "OP_CREATE",
+      "task": {
+        "created_at": "2026-02-12T08:00:00Z",
+        "description_md": "See 📎 photo.png — left in TickTick and 📎 my report.pdf — left in TickTick or [video](https://www.youtube.com/watch?v=abc) or ![pic](https://example.com/p.png) or [page](https://ticktick.com/webapp/#/p/1)",
+        "id": "00000000-0000-7000-8000-000000000034",
+        "list_id": "aaaaaaaa-0000-4000-8000-000000000001",
+        "schedule_kind": "SCHEDULE_KIND_NONE",
+        "sort_key": "Wl",
+        "status": "TASK_STATUS_TODO",
+        "title": "attachment"
+      }
+    },
+    {
+      "entity": "ENTITY_KIND_TASK",
+      "id": "00000000-0000-7000-8000-000000000035",
+      "mask": "listId,title,descriptionMd,status,priority,scheduleKind,sortKey,createdAt",
+      "op": "OP_CREATE",
+      "task": {
+        "created_at": "2026-02-13T08:00:00Z",
+        "description_md": "See 📎 photo.png — left in TickTick and 📎 report.pdf — left in TickTick",
+        "id": "00000000-0000-7000-8000-000000000035",
+        "list_id": "aaaaaaaa-0000-4000-8000-000000000001",
+        "schedule_kind": "SCHEDULE_KIND_NONE",
+        "sort_key": "Wn",
+        "status": "TASK_STATUS_TODO",
+        "title": "attachment absolute"
+      }
+    },
+    {
+      "entity": "ENTITY_KIND_TASK",
+      "id": "00000000-0000-7000-8000-000000000036",
+      "mask": "listId,title,descriptionMd,status,priority,scheduleKind,sortKey,createdAt",
+      "op": "OP_CREATE",
+      "task": {
+        "created_at": "2026-02-14T08:00:00Z",
+        "description_md": "📎 attachment — left in TickTick ![x](https://ticktick.com/%zz) 📎 bad%zz.png — left in TickTick ![image](xyz/file.png) [doc](5f3a9c0b1d2e4f6a8b7c9d11/a.pdf)",
+        "id": "00000000-0000-7000-8000-000000000036",
+        "list_id": "aaaaaaaa-0000-4000-8000-000000000001",
+        "schedule_kind": "SCHEDULE_KIND_NONE",
+        "sort_key": "Wo",
+        "status": "TASK_STATUS_TODO",
+        "title": "attachment odd"
+      }
+    },
+    {
+      "entity": "ENTITY_KIND_TASK",
+      "id": "00000000-0000-7000-8000-000000000037",
+      "mask": "listId,title,status,priority,scheduleKind,sortKey,createdAt",
+      "op": "OP_CREATE",
+      "task": {
+        "created_at": "2026-02-15T08:00:00Z",
+        "id": "00000000-0000-7000-8000-000000000037",
+        "list_id": "aaaaaaaa-0000-4000-8000-000000000001",
+        "schedule_kind": "SCHEDULE_KIND_NONE",
+        "sort_key": "Wq",
+        "status": "TASK_STATUS_TODO",
+        "title": "tag space"
+      }
+    },
+    {
+      "entity": "ENTITY_KIND_TASK",
+      "id": "00000000-0000-7000-8000-000000000038",
+      "mask": "listId,title,status,priority,scheduleKind,sortKey,createdAt,completedAt",
+      "op": "OP_CREATE",
+      "task": {
+        "completed_at": "2026-02-20T10:00:00Z",
+        "created_at": "2026-02-16T08:00:00Z",
+        "id": "00000000-0000-7000-8000-000000000038",
+        "list_id": "aaaaaaaa-0000-4000-8000-000000000001",
+        "schedule_kind": "SCHEDULE_KIND_NONE",
+        "sort_key": "Ws",
+        "status": "TASK_STATUS_DONE",
+        "title": "status 1"
+      }
+    },
+    {
+      "entity": "ENTITY_KIND_TASK",
+      "id": "00000000-0000-7000-8000-000000000039",
+      "mask": "listId,title,status,priority,scheduleKind,sortKey,createdAt,completedAt",
+      "op": "OP_CREATE",
+      "task": {
+        "completed_at": "2026-02-17T08:00:00Z",
+        "created_at": "2026-02-17T08:00:00Z",
+        "id": "00000000-0000-7000-8000-000000000039",
+        "list_id": "aaaaaaaa-0000-4000-8000-000000000001",
+        "schedule_kind": "SCHEDULE_KIND_NONE",
+        "sort_key": "Wt",
+        "status": "TASK_STATUS_DONE",
+        "title": "status 2 no closed"
+      }
+    },
+    {
+      "entity": "ENTITY_KIND_TASK",
+      "id": "00000000-0000-7000-8000-000000000040",
+      "mask": "listId,title,status,priority,scheduleKind,sortKey,createdAt",
+      "op": "OP_CREATE",
+      "task": {
+        "created_at": "2026-02-18T08:00:00Z",
+        "id": "00000000-0000-7000-8000-000000000040",
+        "list_id": "aaaaaaaa-0000-4000-8000-000000000001",
+        "schedule_kind": "SCHEDULE_KIND_NONE",
+        "sort_key": "Wv",
+        "status": "TASK_STATUS_TODO",
+        "title": "open with completed"
+      }
+    },
+    {
+      "entity": "ENTITY_KIND_TASK",
+      "id": "00000000-0000-7000-8000-000000000041",
+      "mask": "listId,title,status,priority,scheduleKind,sortKey,createdAt",
+      "op": "OP_CREATE",
+      "task": {
+        "created_at": "2026-02-19T08:00:00Z",
+        "id": "00000000-0000-7000-8000-000000000041",
+        "list_id": "aaaaaaaa-0000-4000-8000-000000000001",
+        "schedule_kind": "SCHEDULE_KIND_NONE",
+        "sort_key": "Ww",
+        "status": "TASK_STATUS_TODO",
+        "title": "no list"
+      }
+    },
+    {
+      "entity": "ENTITY_KIND_TASK",
+      "id": "00000000-0000-7000-8000-000000000042",
+      "mask": "listId,title,status,priority,scheduleKind,sortKey,createdAt",
+      "op": "OP_CREATE",
+      "task": {
+        "created_at": "2026-02-20T08:00:00Z",
+        "id": "00000000-0000-7000-8000-000000000042",
+        "list_id": "aaaaaaaa-0000-4000-8000-000000000001",
+        "schedule_kind": "SCHEDULE_KIND_NONE",
+        "sort_key": "Wy",
+        "status": "TASK_STATUS_TODO",
+        "title": "prio odd"
+      }
+    },
+    {
+      "entity": "ENTITY_KIND_TASK_TAG",
+      "id": "24458093-1361-57e1-b3f8-acfd98e5fa49",
+      "mask": "taskId,tagId",
+      "op": "OP_CREATE",
+      "task_tag": {
+        "id": "24458093-1361-57e1-b3f8-acfd98e5fa49",
+        "tag_id": "00000000-0000-7000-8000-000000000001",
+        "task_id": "00000000-0000-7000-8000-000000000037"
+      }
+    },
+    {
+      "entity": "ENTITY_KIND_TASK_TAG",
+      "id": "25eadc18-0b25-56e7-842e-131b63fbea9c",
+      "mask": "taskId,tagId",
+      "op": "OP_CREATE",
+      "task_tag": {
+        "id": "25eadc18-0b25-56e7-842e-131b63fbea9c",
+        "tag_id": "aaaaaaaa-0000-4000-8000-000000000020",
+        "task_id": "00000000-0000-7000-8000-000000000037"
+      }
+    }
+  ],
+  "entities": [
+    {
+      "kind": "tag",
+      "id": "00000000-0000-7000-8000-000000000001",
+      "source_key": "g:deep-work"
+    },
+    {
+      "kind": "task",
+      "id": "00000000-0000-7000-8000-000000000002",
+      "source_key": "t:4b290b0dc0bb5407fb5622feef56bd6c56f4e2b320620ce72fcc43a4e7c842ba"
+    },
+    {
+      "kind": "task",
+      "id": "00000000-0000-7000-8000-000000000003",
+      "source_key": "t:e60e6bc0131e4a3746f8bca72c89e09e0a5d9df2ec36b11d51d0affa7aca09cb"
+    },
+    {
+      "kind": "task",
+      "id": "00000000-0000-7000-8000-000000000004",
+      "source_key": "t:7c65ba34f79e0594c677820ad7d73b38fbc87a19ee944eb58f46cc2ba5043113"
+    },
+    {
+      "kind": "task",
+      "id": "00000000-0000-7000-8000-000000000005",
+      "source_key": "t:ed31c79a5b6ac24b25ad260242fb6bb77fd8c1df97869bca72b6861779572e60"
+    },
+    {
+      "kind": "task",
+      "id": "00000000-0000-7000-8000-000000000006",
+      "source_key": "t:eee3eb731b27df475041216eefef5859fa3fc83510bc2bc47c79c59f61fe8cb4"
+    },
+    {
+      "kind": "task",
+      "id": "00000000-0000-7000-8000-000000000007",
+      "source_key": "t:c476521067002737bfbdac9cef00c1a9d66d2bd8a73aadf92a7e632153848054"
+    },
+    {
+      "kind": "task",
+      "id": "00000000-0000-7000-8000-000000000008",
+      "source_key": "t:1eb3514c277b6fbd445b895c7ccd7cdcc2062ea7bd4ec41bdeb6827f0549d446"
+    },
+    {
+      "kind": "task",
+      "id": "00000000-0000-7000-8000-000000000009",
+      "source_key": "t:b540a33ecfeec523a103577c72fd3e723727a8ce4fa724f5ef9169238fc986e4"
+    },
+    {
+      "kind": "task",
+      "id": "00000000-0000-7000-8000-000000000010",
+      "source_key": "t:f266d470cfdc326247531a502a78e5e68ce9fc4a93b3f3118c9f48098da71777"
+    },
+    {
+      "kind": "task",
+      "id": "00000000-0000-7000-8000-000000000011",
+      "source_key": "t:874446f28c7590335a37e129b03dc1a431eabc4ac78608bd494067782cb3c1de"
+    },
+    {
+      "kind": "task",
+      "id": "00000000-0000-7000-8000-000000000012",
+      "source_key": "t:360f707f4c96e06d55170af5692ea738328b11a6cb9480112bc6a602127561bf"
+    },
+    {
+      "kind": "task",
+      "id": "00000000-0000-7000-8000-000000000013",
+      "source_key": "t:4aaafca58ff084a2e8539fbe1d2a442458ad7d0add5382d95e8d2f71f6f16942"
+    },
+    {
+      "kind": "task",
+      "id": "00000000-0000-7000-8000-000000000014",
+      "source_key": "t:6cdda4f68d1de28d063419531ca5a426c2e0684859153110df3247632e8a31aa"
+    },
+    {
+      "kind": "task",
+      "id": "00000000-0000-7000-8000-000000000015",
+      "source_key": "t:4e95cd7937c4aa27c564b8084ee5f2e893b81fd1e4efead4dfae3d6b16bca8d9"
+    },
+    {
+      "kind": "task",
+      "id": "00000000-0000-7000-8000-000000000016",
+      "source_key": "t:045801106c41696e889a824a3bd1906e6e824a9b6afac2e18e1ef291107a3e70"
+    },
+    {
+      "kind": "task",
+      "id": "00000000-0000-7000-8000-000000000017",
+      "source_key": "t:e47ff57cca775af712871e29576f5a9204d0ef0303c67a927b05c8fea115b70f"
+    },
+    {
+      "kind": "task",
+      "id": "00000000-0000-7000-8000-000000000018",
+      "source_key": "t:21e8baee614b5c1109bf149e291c773bb3917dc0030282f52a5d21f160ed6ad8"
+    },
+    {
+      "kind": "task",
+      "id": "00000000-0000-7000-8000-000000000019",
+      "source_key": "t:20824957837f2851f559c8bdd783d0e52b269baa3835c9dd765ee8d6274eb32f"
+    },
+    {
+      "kind": "task",
+      "id": "00000000-0000-7000-8000-000000000020",
+      "source_key": "t:85ce49a471c7da73f413f0dd629e194031826a77e630c1805e420f6cd57d9317"
+    },
+    {
+      "kind": "task",
+      "id": "00000000-0000-7000-8000-000000000021",
+      "source_key": "t:22390aa2bf1cc3bfba2b229fdde01a5121fa5a3316f06a7b80eb48e0510acc6d"
+    },
+    {
+      "kind": "task",
+      "id": "00000000-0000-7000-8000-000000000022",
+      "source_key": "t:27b9329164b7663094b382f491d6e7402e583822dd3143ab3cf2533d233a998d"
+    },
+    {
+      "kind": "task",
+      "id": "00000000-0000-7000-8000-000000000023",
+      "source_key": "t:43b181d5486abf03c69c10dd7d22603bc6a643f13f3bb2ec1aa5d639af0e4d3a"
+    },
+    {
+      "kind": "task",
+      "id": "00000000-0000-7000-8000-000000000024",
+      "source_key": "t:564740cb80ac4609871285b1d9c85050c8cd7080e3920b6a8c2da690fcc907e9"
+    },
+    {
+      "kind": "task",
+      "id": "00000000-0000-7000-8000-000000000025",
+      "source_key": "t:82497b30d7c4363af919f04b59e06f9bf39489cefb8e75b4660e59e606d9715a"
+    },
+    {
+      "kind": "task",
+      "id": "00000000-0000-7000-8000-000000000026",
+      "source_key": "t:0ecbcdc61a9b07126b1e5fc5396a5cd3ecc4b8d67fde169eb127ef1a45db4f97"
+    },
+    {
+      "kind": "task",
+      "id": "00000000-0000-7000-8000-000000000027",
+      "source_key": "t:0ecbcdc61a9b07126b1e5fc5396a5cd3ecc4b8d67fde169eb127ef1a45db4f97#1"
+    },
+    {
+      "kind": "task",
+      "id": "00000000-0000-7000-8000-000000000028",
+      "source_key": "t:0ecbcdc61a9b07126b1e5fc5396a5cd3ecc4b8d67fde169eb127ef1a45db4f97#2"
+    },
+    {
+      "kind": "task",
+      "id": "00000000-0000-7000-8000-000000000029",
+      "source_key": "t:0ecbcdc61a9b07126b1e5fc5396a5cd3ecc4b8d67fde169eb127ef1a45db4f97#3"
+    },
+    {
+      "kind": "task",
+      "id": "00000000-0000-7000-8000-000000000030",
+      "source_key": "t:704d05ed09673f2b8fbe7345c147a8042bb1715e593a47ccdf083debd823afc4"
+    },
+    {
+      "kind": "task",
+      "id": "00000000-0000-7000-8000-000000000031",
+      "source_key": "t:c1c3af7e94b53f9126eb58e9ae20b14625ac0997bac62ca0dc89274ec1ded20d"
+    },
+    {
+      "kind": "task",
+      "id": "00000000-0000-7000-8000-000000000032",
+      "source_key": "t:f028518f9fc0cf42823c4f41e78f26a1a7773763a423df8602368b96ecb39c39"
+    },
+    {
+      "kind": "task",
+      "id": "00000000-0000-7000-8000-000000000033",
+      "source_key": "t:fbf1305881214bdf93905c6de13c26bfcd96ee4b52d072624bafb962e4ea821f"
+    },
+    {
+      "kind": "task",
+      "id": "00000000-0000-7000-8000-000000000034",
+      "source_key": "t:15a449c3f30212668a06f3bdac0a96239b4d2d2301882a97759ac423371753df"
+    },
+    {
+      "kind": "task",
+      "id": "00000000-0000-7000-8000-000000000035",
+      "source_key": "t:7085124ca449ace15b4a2a5ddd8188c671a8537e7d15c72dd6648b68edbcef1e"
+    },
+    {
+      "kind": "task",
+      "id": "00000000-0000-7000-8000-000000000036",
+      "source_key": "t:2ee42f72a1a6c36be46a663f25a28ba5cf099dd178f7b9ffa2a1bb761bd6e799"
+    },
+    {
+      "kind": "task",
+      "id": "00000000-0000-7000-8000-000000000037",
+      "source_key": "t:0cacb7e492592f85af64e1a014d2980677440e7de50ff387906dbab997d8d7ba"
+    },
+    {
+      "kind": "task",
+      "id": "00000000-0000-7000-8000-000000000038",
+      "source_key": "t:817f1c61aa103c714a53491b6eb893d21fdebc9827f06fffd5e043a233f44d98"
+    },
+    {
+      "kind": "task",
+      "id": "00000000-0000-7000-8000-000000000039",
+      "source_key": "t:e2bb586efa0e589bcfd5ddf12e161dba11f497161ffcbb6ce45d64f194b9f1fe"
+    },
+    {
+      "kind": "task",
+      "id": "00000000-0000-7000-8000-000000000040",
+      "source_key": "t:baca636c51d2121a63046c6dd6dcc193fd1b59ba43030f7d4f64f548976121ef"
+    },
+    {
+      "kind": "task",
+      "id": "00000000-0000-7000-8000-000000000041",
+      "source_key": "t:4d748abff45ead3d5f68046d602d439109cd201fcced83b92a6185fbc33d0c84"
+    },
+    {
+      "kind": "task",
+      "id": "00000000-0000-7000-8000-000000000042",
+      "source_key": "t:996343d7bcf26a2413216b0ede735a8ead93fb45ec0070bd8fffb73eaca8b0fc"
+    }
+  ],
+  "summary": {
+    "rows": 38,
+    "already_imported": 0,
+    "watermark": "2026-02-27T08:00:00Z",
+    "lists": [
+      {
+        "name": "Inbox",
+        "parent": "",
+        "merged": true
+      }
+    ],
+    "tags": [
+      {
+        "name": "deep-work",
+        "parent": "",
+        "merged": false
+      },
+      {
+        "name": "Home",
+        "parent": "",
+        "merged": true
+      }
+    ],
+    "tasks": {
+      "open": 35,
+      "done": 2,
+      "wont_do": 0,
+      "notes": 1,
+      "subtasks": 3,
+      "checklist_items": 3
+    },
+    "skips": [],
+    "changes": [
+      {
+        "line": 13,
+        "title": "rem after start",
+        "code": "reminder_dropped",
+        "detail": "b-5: after the start"
+      },
+      {
+        "line": 16,
+        "title": "rem dup and unreadable",
+        "code": "reminder_dropped",
+        "detail": "soon: unreadable"
+      },
+      {
+        "line": 20,
+        "title": "rem no schedule",
+        "code": "reminder_dropped",
+        "detail": "-PT15M: no schedule"
+      },
+      {
+        "line": 24,
+        "title": "rem all day after",
+        "code": "reminder_dropped",
+        "detail": "d-1m0: after the start"
+      },
+      {
+        "line": 25,
+        "title": "rem huge",
+        "code": "reminder_dropped",
+        "detail": "P1000000D: unreadable"
+      },
+      {
+        "line": 25,
+        "title": "rem huge",
+        "code": "reminder_dropped",
+        "detail": "-P: unreadable"
+      },
+      {
+        "line": 25,
+        "title": "rem huge",
+        "code": "reminder_dropped",
+        "detail": "b1439998560: more than 28 days before"
+      },
+      {
+        "line": 34,
+        "title": "rep custom",
+        "code": "custom_repeat",
+        "detail": "ERULE:NAME=CUSTOM;BYDATE=20260105,202601…"
+      },
+      {
+        "line": 35,
+        "title": "rep hourly",
+        "code": "repeat_unsupported",
+        "detail": "FREQ=HOURLY"
+      },
+      {
+        "line": 49,
+        "title": "note dated",
+        "code": "note_date_dropped",
+        "detail": "date"
+      },
+      {
+        "line": 49,
+        "title": "note dated",
+        "code": "note_priority_dropped",
+        "detail": "high"
+      },
+      {
+        "line": 56,
+        "title": "attachment",
+        "code": "attachment_left",
+        "detail": "photo.png"
+      },
+      {
+        "line": 56,
+        "title": "attachment",
+        "code": "attachment_left",
+        "detail": "my report.pdf"
+      },
+      {
+        "line": 57,
+        "title": "attachment absolute",
+        "code": "attachment_left",
+        "detail": "photo.png"
+      },
+      {
+        "line": 57,
+        "title": "attachment absolute",
+        "code": "attachment_left",
+        "detail": "report.pdf"
+      },
+      {
+        "line": 58,
+        "title": "attachment odd",
+        "code": "attachment_left",
+        "detail": "attachment"
+      },
+      {
+        "line": 58,
+        "title": "attachment odd",
+        "code": "attachment_left",
+        "detail": "bad%zz.png"
+      },
+      {
+        "line": 59,
+        "title": "tag space",
+        "code": "tag_renamed",
+        "detail": "deep work → deep-work"
+      }
+    ],
+    "dropped": {
+      "kanban_columns": 3
+    },
+    "unknown_columns": []
+  }
+}

@@ -1,0 +1,166 @@
+/* Neon (themes round 14, owner 2026-11-28): OLED's pure black lit by the mascot's signal colours (the landing shows it
+   with OLED's mascot). A true black page and sidebar, near-black menus, bright neutral text, a white highlight with
+   black on it; the calendar's cards and bars filled with the signal colours at full strength with near-black text
+   (`--pop-*-card`, `--card-text`), while chips, rows and tags keep deep tinted surfaces under bright inks; a covered
+   card's photo clear, its white text on a soft shade from the top left (`--cover-lit`, `--cover-vignette`); Geist,
+   round controls, no drop shadows (hairlines in light grey instead), OLED's pointer, voice and moment. Sets only tokens;
+   loaded as a lazy chunk when the theme is shown (`catalog.ts`). Values are checked by `tokens.test.ts`. */
+
+/* Geist, variable weight, latin and cyrillic subsets only (@fontsource-variable/geist, SIL OFL 1.1); the browser
+   fetches a subset only when the page uses its characters. `swap`: text shows at once in the fallback. */
+@font-face {
+  font-family: "Geist Variable";
+  font-style: normal;
+  font-display: swap;
+  font-weight: 100 900;
+  src: url("@fontsource-variable/geist/files/geist-latin-wght-normal.woff2") format("woff2-variations");
+  unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
+}
+@font-face {
+  font-family: "Geist Variable";
+  font-style: normal;
+  font-display: swap;
+  font-weight: 100 900;
+  src: url("@fontsource-variable/geist/files/geist-cyrillic-wght-normal.woff2") format("woff2-variations");
+  unicode-range: U+0301, U+0400-045F, U+0490-0491, U+04B0-04B1, U+2116;
+}
+
+:root[data-theme="neon"] {
+  color-scheme: dark;
+
+  /* Pure black: the page and the sidebar are #000 (an OLED pixel off), cards and menus one small step up. */
+  --background: oklch(0 0 0);
+  --foreground: oklch(0.96 0 0);
+  --card: oklch(0.16 0 0);
+  --card-foreground: oklch(0.96 0 0);
+  --popover: oklch(0.16 0 0);
+  --popover-foreground: oklch(0.96 0 0);
+  --primary: oklch(0.96 0 0);
+  --primary-foreground: oklch(0 0 0);
+  --secondary: oklch(0.2 0 0);
+  --secondary-foreground: oklch(0.94 0 0);
+  --muted: oklch(0.18 0 0);
+  --muted-foreground: oklch(0.7 0 0);
+  --accent: oklch(0.22 0 0);
+  --accent-foreground: oklch(0.98 0 0);
+  --destructive: oklch(0.68 0.19 25);
+  --destructive-foreground: oklch(1 0 0);
+  --border: oklch(0.26 0 0);
+  --input: oklch(0.12 0 0);
+  --ring: oklch(0.85 0 0);
+  /* The selection in the theme's own white. */
+  --selection-ring: oklch(0.92 0 0);
+  --chart-1: oklch(0.8 0.12 248);
+  --chart-2: oklch(0.82 0.14 150);
+  --chart-3: oklch(0.86 0.13 85);
+  --chart-4: oklch(0.78 0.14 300);
+  --chart-5: oklch(0.8 0.14 355);
+  --sidebar: oklch(0 0 0);
+  --sidebar-foreground: oklch(0.96 0 0);
+  --sidebar-primary: oklch(0.96 0 0);
+  --sidebar-primary-foreground: oklch(0 0 0);
+  --sidebar-accent: oklch(0.18 0 0);
+  --sidebar-accent-foreground: oklch(0.98 0 0);
+  --sidebar-border: oklch(0.22 0 0);
+  --sidebar-ring: oklch(0.85 0 0);
+  /* The highlight: white (today, the rings, the now line); black on it. */
+  --brand: oklch(1 0 0);
+  --brand-foreground: oklch(0 0 0);
+  --brand-line: oklch(1 0 0);
+
+  /* List colours (owner, 2026-11-28: the mascot's signal colours): cyan, neon green, signal red, amber, electric
+     violet, magenta (far from red) and indicator yellow at the mascot's chroma, on saturated tinted surfaces so a card
+     glows. Red, amber
+     and blue keep their priority meaning. */
+  --pop-blue-surface: oklch(0.36 0.11 215);
+  --pop-blue-border: oklch(0.52 0.13 212);
+  --pop-blue-ink: oklch(0.86 0.15 210);
+  --pop-green-surface: oklch(0.36 0.12 152);
+  --pop-green-border: oklch(0.54 0.17 152);
+  --pop-green-ink: oklch(0.88 0.22 152);
+  --pop-red-surface: oklch(0.32 0.13 22);
+  --pop-red-border: oklch(0.52 0.2 22);
+  --pop-red-ink: oklch(0.76 0.19 22);
+  --pop-orange-surface: oklch(0.36 0.12 54);
+  --pop-orange-border: oklch(0.56 0.16 54);
+  --pop-orange-ink: oklch(0.81 0.17 56);
+  --pop-purple-surface: oklch(0.33 0.16 304);
+  --pop-purple-border: oklch(0.52 0.2 304);
+  --pop-purple-ink: oklch(0.76 0.19 304);
+  --pop-pink-surface: oklch(0.34 0.16 342);
+  --pop-pink-border: oklch(0.54 0.22 342);
+  --pop-pink-ink: oklch(0.76 0.22 342);
+  --pop-amber-surface: oklch(0.37 0.09 92);
+  --pop-amber-border: oklch(0.58 0.13 92);
+  --pop-amber-ink: oklch(0.9 0.17 92);
+  --pop-neutral-surface: oklch(0.2 0 0);
+  --pop-neutral-border: oklch(0.32 0 0);
+  --pop-neutral-ink: oklch(0.8 0 0);
+
+  /* Neon (owner, 2026-11-28): the calendar's cards and bars are lit, filled with the mascot's signal colours at full
+     strength, with near-black text on them; chips, rows and tags keep the deep surfaces above. */
+  --pop-blue-card: oklch(0.84 0.15 210);
+  --pop-green-card: oklch(0.86 0.21 152);
+  --pop-red-card: oklch(0.72 0.2 22);
+  --pop-orange-card: oklch(0.8 0.17 56);
+  --pop-purple-card: oklch(0.72 0.19 304);
+  --pop-pink-card: oklch(0.74 0.22 342);
+  --pop-amber-card: oklch(0.9 0.17 92);
+  --pop-neutral-card: oklch(0.84 0 0);
+  --card-text: oklch(0.14 0 0);
+  --card-text-muted: oklch(0.14 0 0 / 0.72);
+  --card-accent: oklch(0.14 0 0 / 0.72);
+  --card-check: oklch(0.14 0 0);
+  --card-check-foreground: oklch(1 0 0);
+  --card-ring: oklch(0.14 0 0);
+  --card-selection: oklch(0.14 0 0);
+  --cover-lit: 1;
+  --cover-text: oklch(1 0 0);
+  --cover-time: oklch(1 0 0 / 0.86);
+  --cover-text-shadow: 0 1px 3px oklch(0 0 0 / 0.6);
+  /* A soft shade behind a cover's text, from the top left, with no edge on the photo. */
+  --cover-vignette: radial-gradient(ellipse 100% 5rem at 0 0, oklch(0 0 0 / 0.9) 0%, oklch(0 0 0 / 0.74) 45%, transparent 100%);
+  --cover-input: var(--card-check);
+  --cover-tone: oklch(1 0 0 / 0.92);
+  --wont-do-tint: var(--pop-neutral-card);
+
+  --font-sans: "Geist Variable", ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+  --tracking-figures: 0em;
+  --weight-title: 500;
+
+  /* Round controls, modest corners on cards and panels (the preview's 8 px cards, 12 px panels). */
+  --radius-control: 624.9375rem;
+  --radius-card: 0.5rem;
+  --radius-panel: 0.75rem;
+  --radius-sm: 0.5rem;
+  --radius-md: 0.625rem;
+  --radius-lg: 0.75rem;
+  --radius-xl: 1rem;
+
+  /* No drop shadows (invisible on black): a light hairline outlines what floats. */
+  --shadow-2xs: 0 0 #0000;
+  --shadow-xs: 0 0 0 0.0625rem oklch(1 0 0 / 0.08);
+  --shadow-sm: 0 0 0 0.0625rem oklch(1 0 0 / 0.1);
+  --shadow: 0 0 0 0.0625rem oklch(1 0 0 / 0.1);
+  --shadow-md: 0 0 0 0.0625rem oklch(1 0 0 / 0.12);
+  --shadow-lg: 0 0 0 0.0625rem oklch(1 0 0 / 0.14);
+  --shadow-xl: 0 0 0 0.0625rem oklch(1 0 0 / 0.14);
+  --shadow-2xl: 0 0 0 0.0625rem oklch(1 0 0 / 0.16);
+
+  --scrim: rgb(0 0 0 / 0.7);
+  --cover-dim: 0;
+  --cover-mount: 0;
+  /* The preview's 4 px checkbox corner. */
+  --radius-check: 0.25rem;
+  --card-edge: 3px;
+  --card-shadow: 0 0 #0000;
+  --ring-cap: none;
+  --ring-check: 1;
+  --ring-done: none;
+  --moment: glitch;
+  --spark-flake: none;
+  /* The pointer (owner's second pick, 2026-11-22: the neon one did not suit a minimal theme): a slim geometric white arrow
+     without a tail, and a white dot with a thin black edge on what clicks. */
+  --cursor-arrow: url("data:image/svg+xml,%3Csvg xmlns=%22http%3A//www.w3.org/2000/svg%22 width=%2226%22 height=%2226%22 viewBox=%220 0 32 32%22%3E%3Cpath fill=%22%23fff%22 stroke=%22%23000%22 stroke-width=%221.2%22 stroke-linejoin=%22round%22 d=%22M5 3v20l5-4.6 9.6-.4z%22/%3E%3C/svg%3E") 4 2, auto;
+  --cursor-hand: url("data:image/svg+xml,%3Csvg xmlns=%22http%3A//www.w3.org/2000/svg%22 width=%2226%22 height=%2226%22 viewBox=%220 0 32 32%22%3E%3Ccircle cx=%2216%22 cy=%2216%22 r=%225.5%22 fill=%22%23fff%22 stroke=%22%23000%22 stroke-width=%221.3%22/%3E%3C/svg%3E") 13 13, pointer;
+}

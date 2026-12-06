@@ -1,0 +1,22 @@
+[Unit]
+StartLimitIntervalSec=0
+Description=todopia server
+After=network-online.target postgresql.service
+Wants=network-online.target
+
+[Service]
+Type=exec
+User=todopia
+Group=todopia
+EnvironmentFile=/etc/todopia/prod.env
+ExecStart=/srv/todopia/current/bin/server
+Restart=always
+RestartSec=2
+MemoryMax=1G
+NoNewPrivileges=true
+ProtectSystem=strict
+ProtectHome=true
+PrivateTmp=true
+
+[Install]
+WantedBy=multi-user.target

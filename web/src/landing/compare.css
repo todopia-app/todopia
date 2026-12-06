@@ -1,0 +1,360 @@
+/* The compare pages (/vs/<slug>, /alternatives; spec 2026-12-05-compare-pages-design.md): the landing's tokens, top bar,
+   sections and loops, plus a side-by-side table, the two prices, the self-host command and the sources. The landing's
+   sheet is inlined (an @import is resolved at build time), so these pages link one file and the bundler never shares
+   `landing.css` between entries (that would fold it into the app's `ui` chunk). */
+@import "./landing.css";
+
+.visually-hidden {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+.compare section {
+  padding-top: 120px;
+}
+
+.compare .hero {
+  padding-top: 64px;
+}
+
+.compare .hero .actions {
+  margin-top: 40px;
+}
+
+/* The side-by-side table: a row per question, todopia's answer beside theirs. */
+.versus-wrap {
+  margin: 56px auto 0;
+  max-width: 880px;
+  overflow-x: auto;
+  border: 1px solid var(--line);
+  border-radius: 14px;
+}
+
+.versus {
+  width: 100%;
+  border-collapse: collapse;
+  text-align: left;
+}
+
+.versus th,
+.versus td {
+  padding: 16px 20px;
+  vertical-align: top;
+  border-top: 1px solid var(--line);
+}
+
+.versus thead th {
+  border-top: 0;
+  font-size: 16px;
+  font-weight: 600;
+}
+
+.versus tbody th {
+  width: 26%;
+  font-weight: 500;
+  color: var(--muted-foreground);
+}
+
+.versus td {
+  width: 37%;
+}
+
+/* todopia's column, a faint surface so the eye reads it as one answer. */
+.versus thead th:nth-child(2),
+.versus td:nth-child(2) {
+  background: var(--surface);
+}
+
+.versus.wide tbody th,
+.versus.wide td {
+  width: auto;
+}
+
+.versus.wide thead th:nth-child(2),
+.versus.wide td:nth-child(2) {
+  background: none;
+}
+
+.versus.wide tr.ours th,
+.versus.wide tr.ours td {
+  background: var(--surface);
+  color: var(--foreground);
+}
+
+.versus.wide tbody th a {
+  color: var(--foreground);
+  text-underline-offset: 4px;
+  text-decoration-color: var(--line);
+}
+
+.mark {
+  display: inline-block;
+  min-width: 1.4em;
+  font-weight: 600;
+}
+
+.mark.yes {
+  color: var(--good);
+}
+
+.mark.no,
+.mark.part {
+  color: var(--muted-foreground);
+}
+
+.versus sup {
+  margin-left: 2px;
+  font-size: 11px;
+}
+
+.ref {
+  color: var(--muted-foreground);
+  text-decoration: none;
+}
+
+.ref + .ref::before {
+  content: ",";
+}
+
+.ref:hover,
+.ref:focus-visible {
+  color: var(--foreground);
+}
+
+/* The TickTick import's loop, the whole width. */
+.wide-loop {
+  margin-top: 56px;
+}
+
+/* Self-hosting in three lines: the command itself is the picture. */
+.terminal {
+  margin: 64px auto 0;
+  max-width: 560px;
+  padding: 20px 24px;
+  overflow-x: auto;
+  text-align: left;
+  font-family: var(--mono);
+  font-size: 14px;
+  line-height: 1.8;
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: 14px;
+}
+
+.terminal .prompt {
+  color: var(--muted-foreground);
+  user-select: none;
+}
+
+/* The two prices: todopia's card and theirs, the same shape. */
+.price-pair {
+  margin: 56px auto 0;
+  max-width: 720px;
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 24px;
+  text-align: left;
+}
+
+.price-card {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  padding: 28px;
+  border: 1px solid var(--line);
+  border-radius: 14px;
+}
+
+.price-card.ours {
+  background: var(--surface);
+}
+
+.price-card .button {
+  margin-top: auto;
+  align-self: flex-start;
+}
+
+.price-plan + .price-plan {
+  padding-top: 16px;
+  border-top: 1px solid var(--line);
+}
+
+.price-big {
+  font-size: 32px;
+  font-weight: 600;
+  letter-spacing: -0.02em;
+}
+
+.price-big span,
+.price-alt {
+  font-size: 15px;
+  font-weight: 400;
+  letter-spacing: 0;
+  color: var(--muted-foreground);
+}
+
+.price-alt sup {
+  margin-left: 2px;
+  font-size: 11px;
+}
+
+/* The index: a card per comparison. */
+.alt-cards {
+  margin: 0 auto;
+  padding: 0;
+  list-style: none;
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 16px;
+  text-align: left;
+}
+
+.compare #compare {
+  padding-top: 72px;
+}
+
+.alt-card {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  height: 100%;
+  padding: 24px;
+  text-decoration: none;
+  border: 1px solid var(--line);
+  border-radius: 14px;
+  transition: border-color 150ms ease;
+}
+
+.alt-card:hover,
+.alt-card:focus-visible {
+  border-color: color-mix(in oklab, var(--foreground) 35%, transparent);
+}
+
+.alt-card p {
+  color: var(--muted-foreground);
+  text-wrap: pretty;
+}
+
+.alt-go {
+  margin-top: auto;
+  padding-top: 8px;
+  font-weight: 500;
+}
+
+.compare .end {
+  padding-bottom: 0;
+}
+
+.compare .end:last-child {
+  padding-bottom: 140px;
+}
+
+/* Sources and the other comparisons: quiet, at the foot. */
+.compare .sources {
+  max-width: 720px;
+  margin: 0 auto;
+  text-align: left;
+  font-size: 14px;
+  color: var(--muted-foreground);
+}
+
+.sources h2,
+.others h2 {
+  margin-bottom: 12px;
+  font-size: 18px;
+  letter-spacing: -0.01em;
+  color: var(--foreground);
+}
+
+.sources ol {
+  margin: 16px 0 0;
+  padding-left: 1.5em;
+}
+
+.sources li + li {
+  margin-top: 6px;
+}
+
+.sources li:target {
+  color: var(--foreground);
+}
+
+.sources a,
+.others a {
+  color: var(--foreground);
+  text-underline-offset: 3px;
+  text-decoration-color: var(--line);
+  overflow-wrap: anywhere;
+}
+
+.others {
+  max-width: 720px;
+  margin: 64px auto 0;
+  padding-bottom: 96px;
+  font-size: 14px;
+}
+
+.others div {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px 24px;
+}
+
+@media (max-width: 767px) {
+  .compare section {
+    padding-top: 88px;
+  }
+
+  .compare .hero {
+    padding-top: 40px;
+  }
+
+  .compare .hero .actions {
+    flex-direction: column;
+  }
+
+  /* A phone reads a row as its question over the two answers, side by side. */
+  .versus tr {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+  }
+
+  .versus th,
+  .versus td {
+    width: auto;
+    padding: 12px 14px;
+  }
+
+  .versus thead th:first-child {
+    display: none;
+  }
+
+  .versus tbody th {
+    grid-column: 1 / -1;
+    width: auto;
+    padding-bottom: 4px;
+  }
+
+  .versus tbody td {
+    border-top: 0;
+  }
+
+  .versus.wide tr {
+    grid-template-columns: repeat(3, 1fr);
+  }
+
+  .price-pair,
+  .alt-cards {
+    grid-template-columns: 1fr;
+  }
+}
+
+@media (min-width: 768px) and (max-width: 1023px) {
+  .alt-cards {
+    grid-template-columns: repeat(2, 1fr);
+  }
+}

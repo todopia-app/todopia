@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- An empty hour of a day: its tap opens the sheet to add a task at that hour. Its height is set to the hour's. The tap is
+     on the inner view: a fill-in on a nested RemoteViews' root view gets no click (found by CalendarRendererTest). -->
+<FrameLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:layout_width="match_parent"
+    android:layout_height="wrap_content">
+
+    <TextView
+        android:id="@+id/cell"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content" />
+</FrameLayout>

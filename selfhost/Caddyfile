@@ -1,0 +1,68 @@
+# The self-host's web front (open-source release spec §5): the app, the API and sync socket, and the attachment
+# bucket on one origin. TP_SITE is a domain (Caddy then gets a certificate and serves HTTPS) or `:80` (plain HTTP,
+# for a laptop or behind your own proxy). The image puts the built web at /srv/web.
+{
+	admin off
+}
+
+{$TP_SITE::80} {
+	encode zstd gzip
+
+	# HSTS is ignored on plain HTTP (a laptop), so it is safe to send always; no includeSubDomains (the instance's
+	# domain may have siblings that are not HTTPS).
+	header {
+		X-Content-Type-Options nosniff
+		Referrer-Policy strict-origin-when-cross-origin
+		Strict-Transport-Security "max-age=31536000"
+	}
+
+	# Production's policy (deploy/Caddyfile) with the instance's own host for the sync socket and no outside
+	# storage origin: attachments are served from this origin (below), which has its own policy. The sha256 is the
+	# theme boot script of web/app/index.html; web/src/app/theme-boot.test.ts checks it in both Caddyfiles.
+	@app not path /todopia-files/*
+	header @app Content-Security-Policy "default-src 'self'; script-src 'self' 'sha256-ZwoxMo3P3xdLhgUbwUfWGjbeQ3TjYypzMHBAr6rc56U='; img-src 'self' https://images.unsplash.com blob: data:; media-src 'self' blob:; connect-src 'self' wss://{host} ws://{host}; frame-ancestors 'none'; base-uri 'self'; object-src 'none'; form-action 'self'"
+
+	root * /srv/web
+
+	@assets {
+		path /assets/*
+		file
+	}
+	header @assets Cache-Control "public, max-age=31536000, immutable"
+
+	@revalidate {
+		path / /app /app/* *.html
+	}
+	header @revalidate Cache-Control "no-cache"
+
+	@backend path /api/* /sync/* /healthz
+	handle @backend {
+		reverse_proxy server:8080
+	}
+
+	# The attachment bucket, path-style: the server presigns URLs on this origin (TP_BLOB_PUBLIC_ENDPOINT) and Caddy
+	# keeps the Host header, so SeaweedFS checks the signature it was made for. User uploads share the app's origin
+	# here (production's R2 is another origin), so they must never run as the app: a file opened on its own is a
+	# sandboxed document (an opaque origin, no scripts), and a JavaScript type the uploader chose is served as
+	# octet-stream, which nosniff refuses to run from the app's `<script src>`.
+	handle /todopia-files/* {
+		header Content-Security-Policy "sandbox; default-src 'none'; img-src 'self'; media-src 'self'; style-src 'unsafe-inline'"
+		reverse_proxy s3:8333 {
+			header_down Content-Type "(?i)^.*(java|ecma|j|live)script.*$" "application/octet-stream"
+		}
+	}
+
+	# The landing, the legal pages and the compare pages describe the todopia cloud: a self-hosted instance opens the app.
+	@landing path / /index.html /privacy /privacy/* /terms /terms/* /refund /refund/* /alternatives /alternatives/* /vs /vs/*
+	redir @landing /app/ 302
+
+	handle /app/* {
+		try_files {path} /app/index.html
+		file_server
+	}
+
+	handle {
+		try_files {path} {path}/index.html
+		file_server
+	}
+}

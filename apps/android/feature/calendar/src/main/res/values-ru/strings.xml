@@ -1,0 +1,46 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="cal_all_day">Весь день</string>
+    <string name="cal_collapse_all_day">Свернуть задачи на весь день</string>
+    <string name="cal_expand_all_day">Показать все задачи на весь день</string>
+    <string name="cal_view_day">День</string>
+    <string name="cal_view_week">Неделя</string>
+    <string name="cal_change_view">Сменить вид</string>
+    <string name="cal_days_shown">Дней на экране</string>
+    <string name="cal_search">Поиск</string>
+    <string name="cal_complete_task">Выполнить: %1$s</string>
+    <string name="cal_reopen_task">Вернуть в работу: %1$s</string>
+    <string name="cal_unmark_task">Отметить невыполненной: %1$s</string>
+    <string name="cal_action_complete">Выполнить</string>
+    <string name="cal_action_reopen">Вернуть в работу</string>
+    <string name="cal_state_done">Сделано</string>
+    <string name="cal_untitled">Задача без названия</string>
+    <string name="cal_today">Сегодня</string>
+    <string name="cal_now">Сейчас</string>
+    <string name="cal_open">Открыть</string>
+    <string name="cal_lifted_card">Поднята. Перетащите, чтобы перенести, или тяните за края, чтобы изменить время</string>
+    <string name="cal_lifted_bar">Поднята. Перетащите, чтобы перенести, или тяните за края, чтобы изменить дни</string>
+    <string name="cal_day_progress">Сделано %1$d из %2$d</string>
+    <string name="cal_subtasks_progress">Подзадач сделано: %1$d из %2$d</string>
+    <string name="cal_upcoming">, будущий повтор</string>
+    <string name="cal_repeats">, повторяется</string>
+    <plurals name="cal_view_days">
+        <item quantity="one">%1$d день</item>
+        <item quantity="few">%1$d дня</item>
+        <item quantity="many">%1$d дней</item>
+        <item quantity="other">%1$d дня</item>
+    </plurals>
+    <!-- Hide the night (spec 2026-11-30): the gutter label's name, the handles and the collapse button. -->
+    <string name="cal_night_show">Показать ночные часы, %1$s, %2$s</string>
+    <plurals name="cal_night_hidden">
+        <item quantity="one">скрыта %1$d задача</item>
+        <item quantity="few">скрыты %1$d задачи</item>
+        <item quantity="many">скрыто %1$d задач</item>
+        <item quantity="other">скрыто %1$d задачи</item>
+    </plurals>
+    <string name="cal_night_collapse">Свернуть ночные часы</string>
+    <string name="cal_night_start">Ночь начинается в %1$s</string>
+    <string name="cal_night_end">Ночь заканчивается в %1$s</string>
+    <string name="cal_night_earlier">На 15 минут раньше</string>
+    <string name="cal_night_later">На 15 минут позже</string>
+</resources>

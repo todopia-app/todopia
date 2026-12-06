@@ -1,0 +1,28 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- A calendar card's checkbox: the row's 2 box at 14 dp in an 18 dp touch square (layer-list item sizes, API 23+). -->
+<selector xmlns:android="http://schemas.android.com/apk/res/android">
+    <item android:state_checked="true">
+        <layer-list>
+            <item
+                android:width="14dp"
+                android:height="14dp"
+                android:bottom="2dp"
+                android:drawable="@drawable/widget_check_on_2"
+                android:left="2dp"
+                android:right="2dp"
+                android:top="2dp" />
+        </layer-list>
+    </item>
+    <item>
+        <layer-list>
+            <item
+                android:width="14dp"
+                android:height="14dp"
+                android:bottom="2dp"
+                android:drawable="@drawable/widget_check_off_2"
+                android:left="2dp"
+                android:right="2dp"
+                android:top="2dp" />
+        </layer-list>
+    </item>
+</selector>

@@ -1,0 +1,22 @@
+{
+  "data": {
+    "id": "cpls_01jefgv0a1b2c3d4e5f6g7h8j9",
+    "customer_id": "ctm_01jefgw0a1b2c3d4e5f6g7h8j9",
+    "urls": {
+      "general": {
+        "overview": "https://customer-portal.paddle.com/cpl_01jefgx0a1b2c3d4e5f6g7h8j9?action=overview&token=pga_fake_portal_token"
+      },
+      "subscriptions": [
+        {
+          "id": "sub_01jefgy0a1b2c3d4e5f6g7h8j9",
+          "cancel_subscription": "https://customer-portal.paddle.com/cpl_01jefgx0a1b2c3d4e5f6g7h8j9?action=cancel_subscription&subscription_id=sub_01jefgy0a1b2c3d4e5f6g7h8j9&token=pga_fake_portal_token",
+          "update_subscription_payment_method": "https://customer-portal.paddle.com/cpl_01jefgx0a1b2c3d4e5f6g7h8j9?action=update_subscription_payment_method&subscription_id=sub_01jefgy0a1b2c3d4e5f6g7h8j9&token=pga_fake_portal_token"
+        }
+      ]
+    },
+    "created_at": "2026-12-04T10:00:00.000000Z"
+  },
+  "meta": {
+    "request_id": "c0ffee00-0000-4000-8000-0000000000ab"
+  }
+}

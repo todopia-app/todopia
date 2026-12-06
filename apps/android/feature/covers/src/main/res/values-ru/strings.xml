@@ -1,0 +1,18 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="picker_label">Обложка</string>
+    <string name="picker_source">Unsplash</string>
+    <string name="picker_remove">Убрать обложку</string>
+    <string name="picker_search">Поиск фото</string>
+    <string name="picker_loading">Загрузка…</string>
+    <string name="picker_none">Нет фото</string>
+    <string name="picker_none_for">Нет фото по запросу «%1$s»</string>
+    <string name="picker_not_configured">Поиск фото не настроен</string>
+    <string name="picker_busy">Поиск фото занят, попробуйте через минуту</string>
+    <string name="picker_offline">Нет связи с сервером для поиска фото. Проверьте сеть</string>
+    <string name="picker_failed">Поиск фото не удался</string>
+    <string name="picker_photo_by">Фото: %1$s</string>
+    <string name="picker_photo_by_alt">Фото: %1$s. %2$s</string>
+    <string name="picker_author_profile">%1$s на Unsplash</string>
+    <string name="picker_footer">Фото с Unsplash</string>
+</resources>

@@ -1,0 +1,14 @@
+[Unit]
+Description=todopia daily trash purge
+After=postgresql.service
+
+[Service]
+Type=oneshot
+User=todopia
+Group=todopia
+EnvironmentFile=/etc/todopia/prod.env
+ExecStart=/srv/todopia/current/bin/worker trash-purge
+NoNewPrivileges=true
+ProtectSystem=strict
+ProtectHome=true
+PrivateTmp=true

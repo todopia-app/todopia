@@ -1,0 +1,27 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="search_field">Поиск</string>
+    <string name="search_placeholder">Поиск по задачам и заметкам</string>
+    <string name="search_back">Назад</string>
+    <string name="search_clear">Очистить поиск</string>
+    <string name="search_show_in_calendar">Показать «%1$s» в календаре</string>
+    <string name="search_results">Результаты поиска</string>
+    <string name="search_hint">Ищите задачу по названию или описанию. Добавьте #тег, чтобы сузить поиск до тега.</string>
+    <string name="search_no_tasks">Нет задач по запросу «%1$s»</string>
+    <string name="search_no_tag">Нет тега #%1$s</string>
+    <string name="search_completed">Выполненные (%1$d)</string>
+    <plurals name="search_more">
+        <item quantity="one">Ещё %d — уточните запрос</item>
+        <item quantity="few">Ещё %d — уточните запрос</item>
+        <item quantity="many">Ещё %d — уточните запрос</item>
+        <item quantity="other">Ещё %d — уточните запрос</item>
+    </plurals>
+    <string name="search_backlog">Бэклог</string>
+    <string name="search_done_on">Выполнено %1$s</string>
+    <string name="search_wont_do_on">Не буду делать %1$s</string>
+    <string name="search_in_parent">в «%1$s»</string>
+    <string name="search_expanded">Развёрнуто</string>
+    <string name="search_collapsed">Свёрнуто</string>
+    <string name="search_unavailable">Поиск сейчас недоступен</string>
+    <string name="search_retry">Повторить</string>
+</resources>

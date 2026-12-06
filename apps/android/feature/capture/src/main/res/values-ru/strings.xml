@@ -1,0 +1,17 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="capture_hint">Добавить задачу…</string>
+    <string name="capture_hint_next">Сохранено. Следующая задача…</string>
+    <string name="capture_failed">Не удалось сохранить. Попробуйте ещё раз…</string>
+    <string name="capture_add">Добавить задачу</string>
+    <string name="capture_activity_label">Новая задача</string>
+    <string name="tile_label">Новая задача</string>
+    <string name="widget_label">Быстрое добавление</string>
+    <string name="widget_description">Запишите задачу за мгновение</string>
+    <string name="shortcut_short_label">Новая задача</string>
+    <string name="shortcut_long_label">Новая задача</string>
+    <string name="notification_channel">Быстрая запись</string>
+    <string name="notification_channel_description">Тихое уведомление, которое открывает окно новой задачи</string>
+    <string name="notification_title">Новая задача</string>
+    <string name="notification_text">Нажмите, чтобы записать</string>
+</resources>

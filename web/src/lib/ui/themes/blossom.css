@@ -1,0 +1,138 @@
+/* Blossom (themes spec): a pink light theme. A pastel pink ground, plum text, a pink highlight, list colours retuned
+   for the pink, Rubik (a soft-cornered grotesque with Cyrillic), very round shapes (round checkboxes, softer cards), calendar
+   cards without the colour edge and with a soft pink shadow. Sets only tokens; loaded as a lazy chunk when the theme
+   is shown (`catalog.ts`). Values are checked by `tokens.test.ts` (every themed token defined, the contrast pairs, the
+   catalog's background and the picker's tile). */
+
+/* Rubik, variable weight, latin and cyrillic subsets only (@fontsource-variable/rubik, SIL OFL 1.1); the browser
+   fetches a subset only when the page uses its characters. `swap`: text shows at once in the fallback. */
+@font-face {
+  font-family: "Rubik Variable";
+  font-style: normal;
+  font-display: swap;
+  font-weight: 300 900;
+  src: url("@fontsource-variable/rubik/files/rubik-latin-wght-normal.woff2") format("woff2-variations");
+  unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
+}
+@font-face {
+  font-family: "Rubik Variable";
+  font-style: normal;
+  font-display: swap;
+  font-weight: 300 900;
+  src: url("@fontsource-variable/rubik/files/rubik-cyrillic-wght-normal.woff2") format("woff2-variations");
+  unicode-range: U+0301, U+0400-045F, U+0490-0491, U+04B0-04B1, U+2116;
+}
+
+:root[data-theme="blossom"] {
+  color-scheme: light;
+
+  /* Pink (hue 355): a pastel page, white cards and menus, a near-white sidebar, plum text. */
+  --background: oklch(0.966 0.015 357);
+  --foreground: oklch(0.331 0.052 353);
+  --card: oklch(1 0 0);
+  --card-foreground: oklch(0.331 0.052 353);
+  --popover: oklch(1 0 0);
+  --popover-foreground: oklch(0.331 0.052 353);
+  --primary: oklch(0.331 0.052 353);
+  --primary-foreground: oklch(0.985 0.006 351);
+  --secondary: oklch(0.935 0.029 356);
+  --secondary-foreground: oklch(0.331 0.052 353);
+  --muted: oklch(0.948 0.022 356);
+  --muted-foreground: oklch(0.5 0.062 353);
+  --accent: oklch(0.935 0.03 355);
+  --accent-foreground: oklch(0.331 0.052 353);
+  --destructive: oklch(0.6 0.22 25);
+  --destructive-foreground: oklch(0.99 0 0);
+  --border: oklch(0.905 0.037 356);
+  --input: oklch(0.995 0.004 351);
+  --ring: oklch(0.5 0.09 355);
+  /* The selection in the theme's own pink. */
+  --selection-ring: oklch(0.58 0.19 0);
+  --chart-1: oklch(0.6 0.145 260);
+  --chart-2: oklch(0.62 0.135 154);
+  --chart-3: oklch(0.69 0.142 71);
+  --chart-4: oklch(0.58 0.18 298);
+  --chart-5: oklch(0.6 0.19 0);
+  --sidebar: oklch(0.989 0.006 351);
+  --sidebar-foreground: oklch(0.331 0.052 353);
+  --sidebar-primary: oklch(0.331 0.052 353);
+  --sidebar-primary-foreground: oklch(0.985 0.006 351);
+  --sidebar-accent: oklch(0.94 0.03 355);
+  --sidebar-accent-foreground: oklch(0.331 0.052 353);
+  --sidebar-border: oklch(0.92 0.03 356);
+  --sidebar-ring: oklch(0.5 0.09 355);
+  /* The highlight: a deep pink (today, the day rings, the now line); white on it. */
+  --brand: oklch(0.58 0.19 0);
+  --brand-foreground: oklch(1 0 0);
+  --brand-line: oklch(0.62 0.18 0);
+
+  /* List colours for the pink ground (owner, list palette round): a spring palette, periwinkle, mint, coral, peach,
+     wisteria, sakura pink and butter yellow; cards carry no colour edge here, so the surfaces themselves are spread
+     apart. The Inbox card stays white. Red, amber and blue keep their priority meaning. */
+  --pop-blue-surface: oklch(0.935 0.035 268);
+  --pop-blue-border: oklch(0.84 0.07 268);
+  --pop-blue-ink: oklch(0.5 0.14 268);
+  --pop-green-surface: oklch(0.945 0.04 160);
+  --pop-green-border: oklch(0.85 0.08 160);
+  --pop-green-ink: oklch(0.47 0.11 158);
+  --pop-red-surface: oklch(0.935 0.04 24);
+  --pop-red-border: oklch(0.84 0.085 24);
+  --pop-red-ink: oklch(0.51 0.17 20);
+  --pop-orange-surface: oklch(0.945 0.045 55);
+  --pop-orange-border: oklch(0.86 0.08 55);
+  --pop-orange-ink: oklch(0.525 0.14 45);
+  --pop-purple-surface: oklch(0.93 0.04 305);
+  --pop-purple-border: oklch(0.84 0.08 305);
+  --pop-purple-ink: oklch(0.5 0.155 305);
+  --pop-pink-surface: oklch(0.93 0.045 352);
+  --pop-pink-border: oklch(0.84 0.09 352);
+  --pop-pink-ink: oklch(0.52 0.175 352);
+  --pop-amber-surface: oklch(0.96 0.05 92);
+  --pop-amber-border: oklch(0.87 0.09 85);
+  --pop-amber-ink: oklch(0.5 0.11 76);
+  /* No edge on the cards: an Inbox (neutral) card is white, or it would vanish into the pink page. */
+  --pop-neutral-surface: oklch(1 0 0);
+  --pop-neutral-border: oklch(0.9 0.025 355);
+  --pop-neutral-ink: oklch(0.47 0.03 353);
+
+  --font-sans: "Rubik Variable", ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+  --tracking-figures: 0em;
+  --weight-title: 500;
+
+  /* Very round: pill controls, round checkboxes, softer cards (calendar cards 8 px), the panels as Default. */
+  --radius-control: 624.9375rem;
+  --radius-card: 2rem;
+  --radius-panel: 2rem;
+  --radius-sm: 1.5rem;
+  --radius-md: 1.75rem;
+  --radius-lg: 2rem;
+  --radius-xl: 2rem;
+
+  /* Soft pink shadows. */
+  --shadow-2xs: 0 0.0625rem 0.125rem 0 oklch(0.58 0.19 0 / 0.05);
+  --shadow-xs: 0 0.0625rem 0.25rem 0 oklch(0.58 0.19 0 / 0.08);
+  --shadow-sm: 0 0 0 0.0625rem oklch(0.58 0.19 0 / 0.05), 0 0.125rem 0.375rem 0 oklch(0.58 0.19 0 / 0.1);
+  --shadow: 0 0 0 0.0625rem oklch(0.58 0.19 0 / 0.05), 0 0.125rem 0.5rem -0.0625rem oklch(0.58 0.19 0 / 0.12), 0 0.5rem 1.5rem -0.5rem oklch(0.58 0.19 0 / 0.12);
+  --shadow-md: 0 0 0 0.0625rem oklch(0.58 0.19 0 / 0.05), 0 0.125rem 0.5rem -0.0625rem oklch(0.58 0.19 0 / 0.12), 0 0.5rem 1.5rem -0.5rem oklch(0.58 0.19 0 / 0.12);
+  --shadow-lg: 0 0 0 0.0625rem oklch(0.58 0.19 0 / 0.05), 0 0.5rem 1.5rem -0.75rem oklch(0.58 0.19 0 / 0.16), 0 1.75rem 4rem -1.75rem oklch(0.58 0.19 0 / 0.2);
+  --shadow-xl: 0 0 0 0.0625rem oklch(0.58 0.19 0 / 0.05), 0 0.75rem 2rem -1rem oklch(0.58 0.19 0 / 0.18), 0 2.25rem 5rem -2rem oklch(0.58 0.19 0 / 0.24);
+  --shadow-2xl: 0 0 0 0.0625rem oklch(0.58 0.19 0 / 0.05), 0 2.5rem 6rem -2.25rem oklch(0.58 0.19 0 / 0.28);
+
+  --scrim: rgb(74 42 56 / 0.35);
+  --cover-dim: 0;
+  --cover-mount: 0;
+  --radius-check: 624.9375rem;
+  /* No colour edge on the cards: the surface carries the list's colour; a soft pink shadow lifts them instead. */
+  --card-edge: 0px;
+  --card-shadow: 0 0.125rem 0.375rem oklch(0.58 0.19 0 / 0.12);
+  --ring-cap: none;
+  --ring-check: 1;
+  --ring-done: none;
+  --moment: petals;
+  --spark-flake: none;
+  /* The pointer, small and precise (owner, 2026-11-22: a small target is easier to hit than a big cursor; pick of
+     five: pink, flower, petal, bright, dot; the blossom then a little bigger): a slim pink arrow with a plum edge,
+     and a small sakura blossom on what clicks. */
+  --cursor-arrow: url("data:image/svg+xml,%3Csvg xmlns=%22http%3A//www.w3.org/2000/svg%22 width=%2226%22 height=%2226%22 viewBox=%220 0 32 32%22%3E%3Cpath fill=%22%23f7a8c8%22 stroke=%22%235a2140%22 stroke-width=%221.3%22 stroke-linejoin=%22round%22 d=%22M5 3v20l5-4.6 9.6-.4z%22/%3E%3C/svg%3E") 4 2, auto;
+  --cursor-hand: url("data:image/svg+xml,%3Csvg xmlns=%22http%3A//www.w3.org/2000/svg%22 width=%2226%22 height=%2226%22 viewBox=%220 0 32 32%22%3E%3Cg transform=%22translate%2816 16%29 scale%28.58%29 translate%28-16 -15.5%29%22%3E%3Cpath fill=%22%23f7a8c8%22 stroke=%22%235a2140%22 stroke-width=%222.1%22 stroke-linejoin=%22round%22 d=%22M16.00 15.50Q22.88 8.62 19.50 3.00L16.00 5.25L12.50 3.00Q9.12 8.62 16.00 15.50zM16.00 15.50Q24.66 19.91 28.97 14.97L25.75 12.33L26.81 8.31Q20.41 6.84 16.00 15.50zM16.00 15.50Q14.48 25.10 20.52 27.67L22.02 23.79L26.18 23.56Q25.60 17.02 16.00 15.50zM16.00 15.50Q6.40 17.02 5.82 23.56L9.98 23.79L11.48 27.67Q17.52 25.10 16.00 15.50zM16.00 15.50Q11.59 6.84 5.19 8.31L6.25 12.33L3.03 14.97Q7.34 19.91 16.00 15.50z%22/%3E%3C/g%3E%3Ccircle cx=%2216%22 cy=%2216%22 r=%221.7%22 fill=%22%23e0457f%22/%3E%3C/svg%3E") 13 13, pointer;
+}

@@ -1,0 +1,13 @@
+[Unit]
+Description=todopia nightly database backup to R2
+After=postgresql.service network-online.target
+Wants=network-online.target
+
+[Service]
+Type=oneshot
+# root: it runs `sudo -u postgres pg_dump` and reads the 0600 root env file.
+User=root
+EnvironmentFile=/etc/todopia/backup.env
+TimeoutStartSec=1h
+ExecStart=/usr/local/lib/todopia/backup.sh
+ProtectHome=true

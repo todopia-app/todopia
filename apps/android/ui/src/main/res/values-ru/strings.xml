@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="ui_wont_do">Не буду делать</string>
+    <string name="ui_dismiss">Закрыть</string>
+    <string name="ui_note">Заметка</string>
+</resources>

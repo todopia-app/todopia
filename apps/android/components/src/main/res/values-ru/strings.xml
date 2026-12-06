@@ -1,0 +1,34 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="schedule_no_date">Без даты</string>
+    <string name="schedule_yesterday">Вчера</string>
+    <string name="schedule_today">Сегодня</string>
+    <string name="schedule_tomorrow">Завтра</string>
+
+    <string name="task_untitled">Задача без названия</string>
+    <string name="task_repeats">повторяется</string>
+    <string name="task_has_attachments">есть вложения</string>
+    <string name="task_title_field">Название задачи</string>
+    <plurals name="task_subtasks_progress">
+        <item quantity="one">Выполнено %1$d из %2$d подзадачи</item>
+        <item quantity="few">Выполнено %1$d из %2$d подзадач</item>
+        <item quantity="many">Выполнено %1$d из %2$d подзадач</item>
+        <item quantity="other">Выполнено %1$d из %2$d подзадач</item>
+    </plurals>
+    <string name="task_more">Действия для «%1$s»</string>
+    <string name="task_add_subtask">Добавить подзадачу в «%1$s»</string>
+    <string name="row_expand">Развернуть «%1$s»</string>
+    <string name="row_collapse">Свернуть «%1$s»</string>
+    <string name="row_state_collapsed">Свёрнуто</string>
+    <string name="row_state_expanded">Развёрнуто</string>
+
+    <string name="list_name_field">Название списка</string>
+    <string name="list_add_task">Добавить задачу в начало списка «%1$s»</string>
+    <string name="list_more">Действия для списка «%1$s»</string>
+    <plurals name="list_open_count">
+        <item quantity="one">Открыто: %1$d</item>
+        <item quantity="few">Открыто: %1$d</item>
+        <item quantity="many">Открыто: %1$d</item>
+        <item quantity="other">Открыто: %1$d</item>
+    </plurals>
+</resources>

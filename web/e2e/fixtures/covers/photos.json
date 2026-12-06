@@ -1,0 +1,74 @@
+[
+  {
+    "n": 1,
+    "id": "fixture-1",
+    "alt": "a family on the beach at sunset by the sea",
+    "color": "#895263",
+    "width": 480,
+    "height": 320,
+    "focusX": 50,
+    "focusY": 50,
+    "authorName": "Ada Lovelace",
+    "authorUsername": "ada"
+  },
+  {
+    "n": 2,
+    "id": "fixture-2",
+    "alt": "the night sky above the sea",
+    "color": "#111b3b",
+    "width": 480,
+    "height": 320,
+    "focusX": 50,
+    "focusY": 50,
+    "authorName": "Björn Östergren",
+    "authorUsername": "bjorn_o"
+  },
+  {
+    "n": 3,
+    "id": "fixture-3",
+    "alt": "bright clouds over the sea",
+    "color": "#c2d9ef",
+    "width": 480,
+    "height": 320,
+    "focusX": 50,
+    "focusY": 50,
+    "authorName": "Chloé Dupont",
+    "authorUsername": "chloe-d"
+  },
+  {
+    "n": 4,
+    "id": "fixture-4",
+    "alt": "a field of wild flowers",
+    "color": "#5f823e",
+    "width": 480,
+    "height": 320,
+    "focusX": 50,
+    "focusY": 50,
+    "authorName": "Dmitri Volkov",
+    "authorUsername": "dvolkov"
+  },
+  {
+    "n": 5,
+    "id": "fixture-5",
+    "alt": "a portrait of a woman by the sea",
+    "color": "#939494",
+    "width": 480,
+    "height": 320,
+    "focusX": 50,
+    "focusY": 28,
+    "authorName": "Elena Rossi",
+    "authorUsername": "elena_r"
+  },
+  {
+    "n": 6,
+    "id": "fixture-6",
+    "alt": "white clouds and a pale sea",
+    "color": "#fafaf8",
+    "width": 480,
+    "height": 320,
+    "focusX": 50,
+    "focusY": 50,
+    "authorName": "Frida Nilsson",
+    "authorUsername": "frida_n"
+  }
+]

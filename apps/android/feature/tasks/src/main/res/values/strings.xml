@@ -1,0 +1,94 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="tasks_title">Tasks</string>
+    <string name="tasks_search">Search</string>
+    <string name="tasks_more">More options</string>
+    <string name="tasks_collapse_all">Collapse all</string>
+    <string name="tasks_expand_all">Expand all</string>
+
+    <string name="panel_group_by">Group by</string>
+    <string name="panel_group_list">List</string>
+    <string name="panel_group_priority">Priority</string>
+    <string name="panel_group_tag">Tag</string>
+    <string name="panel_hide_scheduled">Hide scheduled</string>
+    <string name="panel_show_scheduled">Show scheduled</string>
+    <string name="panel_hide_completed">Hide completed</string>
+    <string name="panel_show_completed">Show completed</string>
+    <string name="panel_hide_completed_subtasks">Hide completed subtasks</string>
+    <string name="panel_show_completed_subtasks">Show completed subtasks</string>
+    <string name="panel_hide_notes">Hide notes</string>
+    <string name="panel_show_notes">Show notes</string>
+    <string name="panel_new_list">New list</string>
+    <string name="panel_backlog">Backlog</string>
+    <string name="panel_trash">Trash</string>
+    <string name="panel_settings">Settings</string>
+
+    <string name="group_priority_high">High</string>
+    <string name="group_priority_medium">Medium</string>
+    <string name="group_priority_low">Low</string>
+    <string name="group_priority_none">No priority</string>
+    <string name="group_no_tags">No tags</string>
+    <string name="group_tag_name">#%1$s</string>
+    <string name="group_untitled_tag">Untitled tag</string>
+    <string name="group_untitled_list">Untitled list</string>
+
+    <string name="completed_count">Completed (%1$d)</string>
+    <string name="add_task">Add task</string>
+    <string name="inbox_zero">Inbox zero 🎉</string>
+    <string name="new_list">New list</string>
+
+    <string name="field_new_task">New task</string>
+    <string name="field_new_subtask">New subtask</string>
+    <string name="hint_subtask_of">Add a subtask to %1$s</string>
+    <string name="field_new_list">New list</string>
+    <string name="hint_task_in_list">Add a task to %1$s</string>
+    <string name="hint_task_no_priority">Add a task without priority</string>
+    <string name="hint_task_high">Add a high priority task</string>
+    <string name="hint_task_medium">Add a medium priority task</string>
+    <string name="hint_task_low">Add a low priority task</string>
+    <string name="hint_task_tagged">Add a task tagged #%1$s</string>
+    <string name="hint_task_no_tags">Add a task without tags</string>
+    <string name="hint_list_name">List name</string>
+
+    <string name="menu_rename">Rename</string>
+    <string name="menu_complete">Complete</string>
+    <string name="menu_reopen">Reopen</string>
+    <string name="menu_wont_do">Won\'t do</string>
+    <string name="menu_schedule">Schedule</string>
+    <string name="menu_move_to">Move to…</string>
+    <string name="menu_move_to_header">Move to</string>
+    <string name="menu_top_level">Top level</string>
+    <string name="menu_to_backlog">Move to backlog</string>
+    <string name="menu_to_note">Convert to note</string>
+    <string name="menu_to_task">Convert to task</string>
+    <string name="menu_delete">Delete</string>
+    <string name="menu_priority">Priority</string>
+    <string name="menu_new_sublist">New sublist</string>
+    <string name="menu_colour">Colour</string>
+    <string name="menu_selected">✓</string>
+
+    <string name="hue_blue">Blue</string>
+    <string name="hue_green">Green</string>
+    <string name="hue_red">Red</string>
+    <string name="hue_orange">Orange</string>
+    <string name="hue_purple">Purple</string>
+    <string name="hue_pink">Pink</string>
+    <string name="hue_amber">Amber</string>
+    <string name="hue_neutral">Neutral</string>
+
+    <string name="confirm_delete_list_title">Delete “%1$s”?</string>
+    <string name="confirm_delete_list_body">It holds %1$s. Everything moves to the Trash.</string>
+    <string name="confirm_holds_both">%1$s and %2$s</string>
+    <plurals name="confirm_holds_tasks">
+        <item quantity="one">%d task</item>
+        <item quantity="other">%d tasks</item>
+    </plurals>
+    <plurals name="confirm_holds_lists">
+        <item quantity="one">%d list</item>
+        <item quantity="other">%d lists</item>
+    </plurals>
+    <string name="confirm_cancel">Cancel</string>
+    <string name="menu_set_cover">Set cover…</string>
+    <string name="menu_change_cover">Change cover…</string>
+    <string name="menu_remove_cover">Remove cover</string>
+</resources>

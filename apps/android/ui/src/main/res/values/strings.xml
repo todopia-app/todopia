@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="ui_wont_do">Won\'t do</string>
+    <string name="ui_dismiss">Dismiss</string>
+    <string name="ui_note">Note</string>
+</resources>

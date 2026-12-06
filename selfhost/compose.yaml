@@ -1,0 +1,140 @@
+# todopia, self-hosted in one command (open-source release spec §5; how-to in selfhost/README.md):
+#
+#   cp .env.example .env      # optional: the defaults run on http://localhost:8080
+#   docker compose up -d --build
+#
+# Everything secret is generated on the first start into the `secrets` volume (todopia-init).
+
+name: todopia
+
+x-todopia-env: &todopia-env
+  # The services talk to each other directly, also on a host that injects an HTTP proxy into containers.
+  NO_PROXY: postgres,s3,server,web,localhost,127.0.0.1
+  no_proxy: postgres,s3,server,web,localhost,127.0.0.1
+  TP_PUBLIC_ORIGIN: ${TP_PUBLIC_ORIGIN:-http://localhost:8080}
+  TP_ADMIN_EMAIL: ${TP_ADMIN_EMAIL:-}
+  TP_MAIL_FROM: ${TP_MAIL_FROM:-}
+  TP_SMTP_HOST: ${TP_SMTP_HOST:-}
+  TP_SMTP_PORT: ${TP_SMTP_PORT:-}
+  TP_SMTP_USERNAME: ${TP_SMTP_USERNAME:-}
+  TP_SMTP_PASSWORD: ${TP_SMTP_PASSWORD:-}
+  TP_SMTP_TLS: ${TP_SMTP_TLS:-}
+  TP_STORAGE_QUOTA_BYTES: ${TP_STORAGE_QUOTA_BYTES:-}
+  TP_GOOGLE_CLIENT_ID: ${TP_GOOGLE_CLIENT_ID:-}
+  TP_GOOGLE_CLIENT_SECRET: ${TP_GOOGLE_CLIENT_SECRET:-}
+  TP_GITHUB_CLIENT_ID: ${TP_GITHUB_CLIENT_ID:-}
+  TP_GITHUB_CLIENT_SECRET: ${TP_GITHUB_CLIENT_SECRET:-}
+  TP_LINKEDIN_CLIENT_ID: ${TP_LINKEDIN_CLIENT_ID:-}
+  TP_LINKEDIN_CLIENT_SECRET: ${TP_LINKEDIN_CLIENT_SECRET:-}
+  TP_UNSPLASH_ACCESS_KEY: ${TP_UNSPLASH_ACCESS_KEY:-}
+  TP_CALENDAR_POLL: ${TP_CALENDAR_POLL:-}
+  TP_LOG_LEVEL: ${TP_LOG_LEVEL:-info}
+
+x-todopia-image: &todopia-image
+  image: ${TP_IMAGE:-ghcr.io/todopia-app/todopia}:${TP_VERSION:-latest}
+  build:
+    context: ..
+    target: todopia
+
+services:
+  init:
+    <<: *todopia-image
+    user: "0"
+    entrypoint: ["todopia-init"]
+    command: []
+    volumes:
+      - secrets:/secrets
+    restart: "no"
+
+  postgres:
+    image: postgres:17
+    environment:
+      POSTGRES_USER: todopia
+      POSTGRES_DB: todopia
+      POSTGRES_PASSWORD_FILE: /secrets/db_password
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+      - secrets:/secrets:ro
+    depends_on:
+      init:
+        condition: service_completed_successfully
+    healthcheck:
+      test: ["CMD", "pg_isready", "-U", "todopia", "-d", "todopia"]
+      interval: 2s
+      timeout: 3s
+      retries: 30
+    restart: unless-stopped
+
+  s3:
+    # Keep the tag in step with the dev stand-in (docker-compose.yml, server/internal/platform/blob/blobtest).
+    image: chrislusf/seaweedfs:4.53
+    command: ["server", "-ip=s3", "-ip.bind=0.0.0.0", "-s3", "-s3.config=/secrets/s3.json", "-dir=/data", "-master.volumeSizeLimitMB=1024"]
+    volumes:
+      - s3data:/data
+      - secrets:/secrets:ro
+    depends_on:
+      init:
+        condition: service_completed_successfully
+    healthcheck:
+      test: ["CMD", "curl", "-s", "-o", "/dev/null", "http://127.0.0.1:8333/"]
+      interval: 2s
+      timeout: 3s
+      retries: 30
+    restart: unless-stopped
+
+  server:
+    <<: *todopia-image
+    command: ["server"]
+    environment: *todopia-env
+    volumes:
+      - secrets:/secrets:ro
+    depends_on:
+      postgres:
+        condition: service_healthy
+      s3:
+        condition: service_healthy
+    healthcheck:
+      # -Y off: busybox wget ignores NO_PROXY
+      test: ["CMD", "wget", "-q", "-Y", "off", "-O", "/dev/null", "http://127.0.0.1:8080/healthz"]
+      interval: 3s
+      timeout: 3s
+      retries: 40
+    restart: unless-stopped
+
+  scheduler:
+    <<: *todopia-image
+    command: ["scheduler"]
+    # Its loop is a shell as PID 1, which ignores SIGTERM: tini forwards it, so `docker compose stop` is immediate.
+    init: true
+    environment: *todopia-env
+    volumes:
+      - secrets:/secrets:ro
+    depends_on:
+      server:
+        condition: service_healthy
+    restart: unless-stopped
+
+  web:
+    image: ${TP_WEB_IMAGE:-ghcr.io/todopia-app/todopia-web}:${TP_VERSION:-latest}
+    build:
+      context: ..
+      target: todopia-web
+    environment:
+      TP_SITE: ${TP_SITE:-:80}
+      NO_PROXY: postgres,s3,server,web,localhost,127.0.0.1
+      no_proxy: postgres,s3,server,web,localhost,127.0.0.1
+    ports:
+      - "${TP_HTTP_PORT:-8080}:80"
+      - "${TP_HTTPS_PORT:-8443}:443"
+    volumes:
+      - caddydata:/data
+    depends_on:
+      server:
+        condition: service_healthy
+    restart: unless-stopped
+
+volumes:
+  secrets:
+  pgdata:
+  s3data:
+  caddydata:

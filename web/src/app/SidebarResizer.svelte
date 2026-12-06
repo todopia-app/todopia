@@ -1,0 +1,191 @@
+<script lang="ts">
+  import { onDestroy } from "svelte";
+  import type { Commands } from "../lib/commands";
+  import {
+    CALENDAR_MIN_WIDTH,
+    SIDEBAR_DEFAULT_WIDTH,
+    SIDEBAR_MAX_WIDTH,
+    SIDEBAR_MIN_WIDTH,
+  } from "../lib/model/sidebar-view";
+
+  // The drag handle on the right panel's left border (the sidebar, the backlog and the trash share
+  // the slot). A vertical separator: drag it, or focus it and use ←/→ (← widens: the panel is on the
+  // right; 16 px a press), Home / End (the smallest / the widest), double-click (the default width).
+  // While dragging only `onlive` moves (the app sets a CSS variable, once a frame; the calendar's
+  // ribbon re-measures on its own); the width is committed once, on release, through
+  // `sidebar.setWidth` (a view-state command, no undo step). `Esc` drops the drag. A drag takes no
+  // focus (owner, 2026-11-22: the handle kept it after a drag, lit, and took ←/→ from the calendar):
+  // focus stays where it was and `Esc` is heard on the window while the drag runs. The panel may
+  // take at most the window width less `CALENDAR_MIN_WIDTH`, so the calendar keeps its room.
+  let {
+    commands,
+    width,
+    onlive,
+  }: {
+    commands: Commands;
+    /** The width in px the panel has now (the live one during a drag). */
+    width: number;
+    /** The width a drag is showing, or `undefined` when none is (it ended). */
+    onlive: (px: number | undefined) => void;
+  } = $props();
+
+  const KEY_STEP = 16;
+  let windowWidth = $state(innerWidth);
+  const max = $derived(Math.max(SIDEBAR_MIN_WIDTH, Math.min(SIDEBAR_MAX_WIDTH, windowWidth - CALENDAR_MIN_WIDTH)));
+  const clamp = (px: number) => Math.min(max, Math.max(SIDEBAR_MIN_WIDTH, Math.round(px)));
+  /** The stored width may exceed what the window leaves now: the CSS shows the smaller. */
+  const now = $derived(clamp(width));
+
+  let handle = $state<HTMLElement>();
+  let dragging = $state(false);
+  let drag: { id: number; x: number; from: number; to: number; frame: number } | undefined;
+
+  function commit(px: number) {
+    commands.run("sidebar.setWidth", { px });
+  }
+
+  function onpointerdown(e: PointerEvent) {
+    if (e.button !== 0 || !e.isPrimary) return;
+    // No text selection, no native drag and no focus move while it runs.
+    e.preventDefault();
+    handle?.setPointerCapture(e.pointerId);
+    drag = { id: e.pointerId, x: e.clientX, from: now, to: now, frame: 0 };
+  }
+
+  function onpointermove(e: PointerEvent) {
+    if (!drag || e.pointerId !== drag.id) return;
+    // The panel is on the right: dragging left widens it.
+    const to = clamp(drag.from + (drag.x - e.clientX));
+    if (to === drag.to) return;
+    drag.to = to;
+    dragging = true;
+    // One update a frame, whatever the pointer's rate.
+    if (drag.frame === 0) {
+      const d = drag;
+      d.frame = requestAnimationFrame(() => {
+        d.frame = 0;
+        if (drag === d) onlive(d.to);
+      });
+    }
+  }
+
+  function end(commitIt: boolean) {
+    const d = drag;
+    if (!d) return;
+    drag = undefined;
+    cancelAnimationFrame(d.frame);
+    if (handle?.hasPointerCapture(d.id)) handle.releasePointerCapture(d.id);
+    if (commitIt && d.to !== d.from) commit(d.to);
+    // The commit above already changed the stored width in this same turn: one render.
+    onlive(undefined);
+    dragging = false;
+  }
+
+  // Unmounted mid-drag (`]` hides the panel, the layout turns narrow, the engine changes): the
+  // pointer capture's `lostpointercapture` no longer reaches the handle, so drop the drag here, or the
+  // app's live width and `resizing` state would stay until the next drag.
+  onDestroy(() => end(false));
+
+  // `Esc` during a drag, wherever focus is: it drops the drag and nothing else (capture, so an open
+  // editor or menu does not close on the same key).
+  function onwindowkeydown(e: KeyboardEvent) {
+    if (e.key !== "Escape" || !drag) return;
+    e.preventDefault();
+    e.stopPropagation();
+    end(false);
+  }
+
+  function onkeydown(e: KeyboardEvent) {
+    if (e.isComposing || e.metaKey || e.ctrlKey || e.altKey || e.shiftKey) return;
+    let px: number | undefined;
+    if (e.key === "ArrowLeft") px = now + KEY_STEP;
+    else if (e.key === "ArrowRight") px = now - KEY_STEP;
+    else if (e.key === "Home") px = SIDEBAR_MIN_WIDTH;
+    else if (e.key === "End") px = max;
+    if (px === undefined) return;
+    // The handle owns these keys (the calendar's ←/→ would move the period).
+    e.preventDefault();
+    commit(clamp(px));
+  }
+</script>
+
+<svelte:window bind:innerWidth={windowWidth} onkeydowncapture={onwindowkeydown} />
+
+<!-- A separator that takes focus is a widget (ARIA window splitter); Svelte's a11y check does not know that. -->
+<!-- svelte-ignore a11y_no_noninteractive_tabindex, a11y_no_noninteractive_element_interactions -->
+<div
+  bind:this={handle}
+  class="handle"
+  class:dragging
+  role="separator"
+  aria-orientation="vertical"
+  aria-label="Resize sidebar"
+  aria-valuenow={now}
+  aria-valuemin={SIDEBAR_MIN_WIDTH}
+  aria-valuemax={max}
+  tabindex="0"
+  title="Drag to resize, double-click to reset ({SIDEBAR_DEFAULT_WIDTH} px)"
+  {onpointerdown}
+  {onpointermove}
+  onpointerup={() => end(true)}
+  onpointercancel={() => end(false)}
+  onlostpointercapture={() => end(false)}
+  ondblclick={() => commit(SIDEBAR_DEFAULT_WIDTH)}
+  {onkeydown}
+></div>
+
+<style>
+  /* An 8 px hit area that takes no room: the negative margins make it straddle the panel's border
+     (3 px on the calendar's side, 5 on the panel's; the side was kept small for the calendar's scrollbar, which it no longer shows). */
+  .handle {
+    --left: 3px;
+    position: relative;
+    z-index: 3;
+    flex: none;
+    width: 8px;
+    margin: 0 calc(-8px + var(--left)) 0 calc(-1 * var(--left));
+    outline: none;
+    cursor: col-resize;
+    touch-action: none;
+  }
+  /* The highlight line sits on the border itself (the panel's first pixel) and the one beside it. */
+  .handle::after {
+    content: "";
+    position: absolute;
+    top: 0;
+    bottom: 0;
+    left: var(--left);
+    width: 2px;
+    background: transparent;
+    pointer-events: none;
+    /* Off at once; on (below) only after the pointer rests 150 ms, so passing over the line never lights it (owner,
+       settings polish 2026-11-21). A drag and keyboard focus light it at once. */
+    transition: background-color var(--transition-duration-fast) var(--ease-out);
+  }
+  @media (pointer: coarse) {
+    .handle {
+      --left: 8px;
+      width: 20px;
+      margin-right: calc(-20px + var(--left));
+    }
+  }
+  @media (hover: hover) and (pointer: fine) {
+    .handle:hover::after {
+      background: var(--ring);
+      transition-delay: 150ms;
+    }
+  }
+  /* Keyboard focus lights it only while the keyboard drives (`data-input`, `ui/input-modality.ts`): `Esc` puts it out. */
+  :global(:where(html:not([data-input="pointer"]))) .handle:focus-visible::after,
+  .handle.dragging::after {
+    background: var(--ring);
+    transition-delay: 0s;
+  }
+  /* Reduced motion: no fade, the rest still waits. */
+  @media (prefers-reduced-motion: reduce) {
+    .handle::after {
+      transition-duration: 0s;
+    }
+  }
+</style>
+

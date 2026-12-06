@@ -1,0 +1,58 @@
+@import "tailwindcss";
+@import "../lib/ui/fonts.css";
+@import "../lib/ui/tokens.css";
+
+body {
+  margin: 0;
+  background: var(--background);
+  color: var(--foreground);
+  font-family: var(--font-sans);
+  font-size: var(--text-15);
+  line-height: 1.45;
+  -webkit-font-smoothing: antialiased;
+  /* The theme's arrow (the system's in every theme but one, Christmas). */
+  cursor: var(--cursor-arrow);
+}
+
+/* Typing places keep the text cursor whatever the theme's arrow (zero specificity: a component's own cursor wins). */
+:where(input:not([type="checkbox"], [type="radio"], [type="range"], [type="color"], [type="button"], [type="submit"]), textarea, [contenteditable]:not([contenteditable="false"])) {
+  cursor: text;
+}
+
+/* Keyboard-first: a crisp ring wherever focus is visible. */
+:focus-visible {
+  outline: 2px solid var(--ring);
+  outline-offset: 2px;
+}
+/* ...but not one a pointer user did not ask for: a focus a script gives back after `Esc` (the editor
+   closing onto its card or row) is "visible" to the browser, though a click opened the editor. Text
+   fields keep theirs (`ui/input-modality.ts`, owner 2026-11-18). */
+html[data-input="pointer"] :focus-visible:not(input, textarea, select, [contenteditable="true"]) {
+  outline: none;
+}
+
+/* Title case (a synced preference): `Shell` sets `data-title-case` on <html>; every element that shows
+   or edits a task title carries `data-task-title`. Display only, the stored title is never changed.
+   `capitalize` upper-cases each word's first letter (short words too) and works for any script with
+   case. A placeholder is not a title. */
+html[data-title-case] [data-task-title] {
+  text-transform: capitalize;
+}
+html[data-title-case] [data-task-title]::placeholder {
+  text-transform: none;
+}
+
+/* Quiet scrollbars (owner, settings polish 2026-11-21): where the system always shows them, a thin faint thumb on no
+   track. `scrollbar-color` inherits, so the root sets it for every scroller (a `:hover` step would light them all: the
+   page's ancestors are always hovered); `scrollbar-width` does not, hence the universal rule. Browsers without the
+   properties keep their own. */
+:root {
+  scrollbar-color: color-mix(in oklab, var(--foreground) 16%, transparent) transparent;
+}
+* {
+  scrollbar-width: thin;
+}
+
+::selection {
+  background: color-mix(in srgb, var(--primary) 30%, transparent);
+}

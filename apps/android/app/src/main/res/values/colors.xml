@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Default Light background, shown before the first frame. -->
+    <color name="boot_background">#F3F0EB</color>
+    <!-- The brand ground behind the mark (docs/design/brand). -->
+    <color name="ic_launcher_background">#ACE0B8</color>
+</resources>

@@ -1,0 +1,10 @@
+[Unit]
+Description=Run the todopia prune daily
+
+[Timer]
+OnCalendar=*-*-* 03:30:00
+RandomizedDelaySec=15m
+Persistent=true
+
+[Install]
+WantedBy=timers.target

@@ -1,0 +1,68 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="trash_title">Корзина</string>
+    <string name="trash_back">Назад</string>
+    <string name="trash_empty_action">Очистить корзину</string>
+    <string name="trash_restore">Восстановить</string>
+    <string name="trash_restore_named">Восстановить %1$s</string>
+    <string name="trash_delete_forever">Удалить навсегда</string>
+    <string name="trash_delete_forever_named">Удалить навсегда %1$s</string>
+    <string name="trash_empty_state">Корзина пуста</string>
+    <string name="trash_empty_hint">Удалённые списки, задачи и теги хранятся здесь 30 дней.</string>
+
+    <string name="trash_list">Список «%1$s»</string>
+    <string name="trash_tag">Тег «%1$s»</string>
+    <string name="trash_quoted">«%1$s»</string>
+    <string name="trash_untitled_list">Список без названия</string>
+    <string name="trash_untitled_task">Задача без названия</string>
+    <string name="trash_untitled_tag">Тег без названия</string>
+    <string name="trash_and">%1$s и %2$s</string>
+    <string name="trash_and_three">%1$s, %2$s и %3$s</string>
+    <plurals name="trash_n_lists">
+        <item quantity="one">%d список</item>
+        <item quantity="few">%d списка</item>
+        <item quantity="many">%d списков</item>
+        <item quantity="other">%d списка</item>
+    </plurals>
+    <plurals name="trash_n_tasks">
+        <item quantity="one">%d задача</item>
+        <item quantity="few">%d задачи</item>
+        <item quantity="many">%d задач</item>
+        <item quantity="other">%d задачи</item>
+    </plurals>
+    <plurals name="trash_n_subtasks">
+        <item quantity="one">%d подзадача</item>
+        <item quantity="few">%d подзадачи</item>
+        <item quantity="many">%d подзадач</item>
+        <item quantity="other">%d подзадачи</item>
+    </plurals>
+
+    <string name="trash_deleted_today">Удалено сегодня</string>
+    <string name="trash_deleted_yesterday">Удалено вчера</string>
+    <plurals name="trash_deleted_days_ago">
+        <item quantity="one">Удалено %d день назад</item>
+        <item quantity="few">Удалено %d дня назад</item>
+        <item quantity="many">Удалено %d дней назад</item>
+        <item quantity="other">Удалено %d дня назад</item>
+    </plurals>
+    <plurals name="trash_days_left">
+        <item quantity="one">Остался %d день</item>
+        <item quantity="few">Осталось %d дня</item>
+        <item quantity="many">Осталось %d дней</item>
+        <item quantity="other">Осталось %d дня</item>
+    </plurals>
+    <string name="trash_for_good">Будет удалено навсегда сегодня</string>
+    <string name="trash_nested">Внутри %1$s, которое тоже в корзине</string>
+    <string name="trash_meta">%1$s · %2$s</string>
+
+    <string name="trash_confirm_purge_title">Удалить навсегда?</string>
+    <string name="trash_confirm_purge_body">%1$s будет удалено навсегда. Это нельзя отменить.</string>
+    <string name="trash_confirm_purge_nested">Всё, что было удалено из него раньше, удалится вместе с ним.</string>
+    <string name="trash_confirm_empty_title">Очистить корзину?</string>
+    <plurals name="trash_confirm_empty_body">
+        <item quantity="one">%d запись будет удалена навсегда. Это нельзя отменить.</item>
+        <item quantity="few">%d записи будут удалены навсегда. Это нельзя отменить.</item>
+        <item quantity="many">%d записей будут удалены навсегда. Это нельзя отменить.</item>
+        <item quantity="other">%d записи будут удалены навсегда. Это нельзя отменить.</item>
+    </plurals>
+</resources>

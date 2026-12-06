@@ -1,0 +1,470 @@
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { page, userEvent } from "vitest/browser";
+import { render } from "vitest-browser-svelte";
+import "../../ui/tokens.css";
+import type { Commands } from "../../commands";
+import { errorText, type ImportClient, type ImportErrorCode, type ImportResult, type Issue, type Run, type Summary } from "../../imports/client";
+import { runLine } from "../../imports/summary";
+import ImportSection from "./ImportSection.svelte";
+
+// The Import section of the settings (TickTick import spec §5.2, §8, §10): how to get the backup, the picker and
+// drop zone, the preview, the import and its report, the runs and their Undo. A fake client and fake commands: the
+// section awaits the server and runs `import.undo`, nothing else. Roles, names and copy, never geometry.
+
+const WS = "w1";
+const COUNTS = { open: 5, done: 3, wont_do: 1, notes: 2, subtasks: 6, checklist_items: 4 };
+const issue = (code: string, line: number, title = "A task"): Issue => ({ line, title, code, detail: "" });
+
+const SUMMARY: Summary = {
+  rows: 20,
+  already_imported: 4,
+  watermark: "2026-11-01T00:00:00Z",
+  lists: [
+    { name: "Inbox", parent: "", merged: true },
+    { name: "Work", parent: "", merged: false },
+  ],
+  tags: [{ name: "urgent", parent: "", merged: false }],
+  tasks: COUNTS,
+  skips: [issue("malformed_row", 9, "")],
+  changes: [issue("custom_repeat", 12)],
+  dropped: { kanban_columns: 7 },
+  unknown_columns: ["Foo"],
+};
+
+const run = (id: string, over: Partial<Run> = {}): Run => ({ id, source: "ticktick_file", started_at: "2026-11-22T10:00:00Z", finished_at: "2026-11-22T10:00:05Z", undone_at: null, summary: SUMMARY, ...over });
+const ok = <T,>(value: T): ImportResult<T> => ({ ok: true, value });
+
+function setup(over: { client?: Partial<ImportClient>; commandsRun?: (id: string, a?: unknown) => unknown; runs?: Run[] } = {}) {
+  const client = {
+    preview: vi.fn(async () => ok(SUMMARY)),
+    run: vi.fn(async () => ok(run("new"))),
+    runs: vi.fn(async () => ok(over.runs ?? [])),
+    undo: vi.fn(),
+    ...over.client,
+  } as unknown as ImportClient & { preview: ReturnType<typeof vi.fn>; run: ReturnType<typeof vi.fn>; runs: ReturnType<typeof vi.fn> };
+  const commandsRun = vi.fn(over.commandsRun ?? (() => "ran"));
+  const commands = { run: commandsRun } as unknown as Commands;
+  return { client, commandsRun, commands };
+}
+
+async function mount(s: ReturnType<typeof setup>) {
+  const screen = await render(ImportSection, { props: { commands: s.commands, workspaceId: WS, client: s.client } });
+  const input = screen.container.querySelector<HTMLInputElement>('input[type="file"]')!;
+  return { screen, input };
+}
+
+const FILE = new File(["Title\n"], "TickTick-backup.csv", { type: "text/csv" });
+
+/** Picks a file as the browser's dialog would: the input's files, then `change`. */
+function pick(input: HTMLInputElement, file = FILE) {
+  const dt = new DataTransfer();
+  dt.items.add(file);
+  input.files = dt.files;
+  input.dispatchEvent(new Event("change", { bubbles: true }));
+}
+
+const deferred = <T,>() => {
+  let resolve!: (v: T) => void;
+  const promise = new Promise<T>((r) => (resolve = r));
+  return { promise, resolve };
+};
+
+beforeEach(async () => {
+  await page.viewport(900, 900);
+});
+afterEach(() => {
+  vi.restoreAllMocks();
+  vi.unstubAllGlobals();
+});
+
+describe("the how-to and the file picker", () => {
+  it("shows the three steps with a link to ticktick.com and a real, hidden CSV input behind a button", async () => {
+    const s = setup();
+    const { screen, input } = await mount(s);
+    await expect.element(screen.getByRole("heading", { name: "TickTick" })).toBeVisible();
+    await expect.element(screen.getByText("Open", { exact: false }).first()).toBeVisible();
+    await expect.element(screen.getByRole("link", { name: "ticktick.com" })).toHaveAttribute("href", "https://ticktick.com");
+    await expect.element(screen.getByText("Settings → Backup → Generate backup.")).toBeVisible();
+    await expect.element(screen.getByText("Choose the downloaded .csv file here.")).toBeVisible();
+    expect(input.type).toBe("file");
+    expect(input.accept).toBe(".csv,text/csv");
+    expect(s.client.preview).not.toHaveBeenCalled();
+  });
+
+  it("the drop zone is a button that opens the file dialog, by click and by key", async () => {
+    const s = setup();
+    const { screen, input } = await mount(s);
+    const open = vi.spyOn(input, "click").mockImplementation(() => {});
+    const zone = screen.getByRole("button", { name: /Choose file/ });
+    await userEvent.click(zone);
+    expect(open).toHaveBeenCalledTimes(1);
+    await userEvent.tab(); // the how-to's link first, then the zone
+    (zone.element() as HTMLElement).focus();
+    await userEvent.keyboard("{Enter}");
+    expect(open).toHaveBeenCalledTimes(2);
+  });
+
+  it("a change without a file (a dialog closed on nothing) previews nothing", async () => {
+    const s = setup();
+    const { input } = await mount(s);
+    input.dispatchEvent(new Event("change", { bubbles: true }));
+    expect(s.client.preview).not.toHaveBeenCalled();
+  });
+
+  it("a dropped file is previewed; a drop with no file, or a drag that leaves, is not", async () => {
+    const s = setup();
+    const { screen } = await mount(s);
+    const zone = screen.getByRole("button", { name: /Choose file/ }).element() as HTMLElement;
+    zone.dispatchEvent(new DragEvent("dragover", { bubbles: true, cancelable: true }));
+    zone.dispatchEvent(new DragEvent("dragleave", { bubbles: true }));
+    zone.dispatchEvent(new DragEvent("drop", { bubbles: true, cancelable: true }));
+    expect(s.client.preview).not.toHaveBeenCalled();
+    const dt = new DataTransfer();
+    dt.items.add(FILE);
+    zone.dispatchEvent(new DragEvent("dragover", { bubbles: true, cancelable: true, dataTransfer: dt }));
+    zone.dispatchEvent(new DragEvent("drop", { bubbles: true, cancelable: true, dataTransfer: dt }));
+    await expect.element(screen.getByRole("button", { name: "Import" })).toBeVisible();
+    expect(s.client.preview).toHaveBeenCalledWith(WS, "ticktick", FILE);
+  });
+});
+
+describe("the preview", () => {
+  it("reads the file, then shows the numbers, new versus merged lists, what is left out and the archive note", async () => {
+    const s = setup();
+    const d = deferred<ImportResult<Summary>>();
+    s.client.preview.mockReturnValueOnce(d.promise);
+    const { screen, input } = await mount(s);
+    pick(input);
+    await expect.element(screen.getByRole("status")).toHaveTextContent("Reading the file…");
+    d.resolve(ok(SUMMARY));
+    await expect.element(screen.getByRole("heading", { name: "Preview" })).toBeVisible();
+    expect(s.client.preview).toHaveBeenCalledWith(WS, "ticktick", FILE);
+    expect(input.value).toBe(""); // the same file can be chosen again
+    await expect.element(screen.getByText("5 open · 3 done · 1 won't do · 2 notes", { exact: false })).toBeVisible();
+    await expect.element(screen.getByText("6 (of them 4 checklist items)", { exact: false })).toBeVisible();
+    await expect.element(screen.getByText("New lists")).toBeVisible();
+    await expect.element(screen.getByText("Work", { exact: false })).toBeVisible();
+    await expect.element(screen.getByText("Merged into lists")).toBeVisible();
+    await expect.element(screen.getByText("Inbox", { exact: false })).toBeVisible();
+    await expect.element(screen.getByText("Already imported", { exact: true })).toBeVisible();
+    await expect.element(screen.getByText("4 rows older than your last import (later completions and changes of tasks imported before stay in TickTick)", { exact: true })).toBeVisible();
+    await expect.element(screen.getByText("1 row that could not be read")).toBeVisible();
+    await expect.element(screen.getByText("1 repeat on selected dates kept its date but not the repeat")).toBeVisible();
+    await expect.element(screen.getByText("7 rows in kanban columns (the columns are not imported)")).toBeVisible();
+    await expect.element(screen.getByText("Unknown columns ignored: Foo")).toBeVisible();
+    await expect.element(
+      screen.getByText("Done tasks older than 90 days go to the archive: find them with search; they do not show on old calendar weeks."),
+    ).toBeVisible();
+    await expect.element(screen.getByRole("button", { name: "Import" })).toBeEnabled();
+    expect(screen.container.textContent).not.toContain("Open ticktick.com"); // the how-to gives way to the preview
+  });
+
+  it("an empty backup says so and Import stays disabled", async () => {
+    const s = setup({ client: { preview: vi.fn(async () => ok({ ...SUMMARY, rows: 0, tasks: { ...COUNTS, open: 0, done: 0, wont_do: 0, notes: 0, subtasks: 0, checklist_items: 0 } })) } });
+    const { screen, input } = await mount(s);
+    pick(input);
+    await expect.element(screen.getByText("Nothing to import: this backup has no tasks.").first()).toBeVisible();
+    await expect.element(screen.getByRole("button", { name: "Import" })).toBeDisabled();
+    await expect.element(screen.getByRole("button", { name: "Choose another file" })).toBeEnabled();
+  });
+
+  it("nothing new since the last import says so and Import stays disabled", async () => {
+    const s = setup({ client: { preview: vi.fn(async (): Promise<ImportResult<Summary>> => ({ ok: false, code: "nothing_new" })) } });
+    const { screen, input } = await mount(s);
+    pick(input);
+    await expect.element(screen.getByRole("alert")).toHaveTextContent("Nothing new since your last import.");
+    expect(screen.container.textContent).not.toContain("rows already imported");
+    await expect.element(screen.getByRole("button", { name: "Import" })).toBeDisabled();
+    await expect.element(screen.getByRole("button", { name: "Choose another file" })).toBeEnabled();
+  });
+
+  it("nothing new says how many rows were already imported, under its copy", async () => {
+    const s = setup({ client: { preview: vi.fn(async (): Promise<ImportResult<Summary>> => ({ ok: false, code: "nothing_new", alreadyImported: 12 })) } });
+    const { screen, input } = await mount(s);
+    pick(input);
+    await expect.element(screen.getByRole("alert")).toHaveTextContent("Nothing new since your last import.");
+    await expect.element(screen.getByText("12 rows already imported.")).toBeVisible();
+  });
+
+  const CODES: ImportErrorCode[] = [
+    "not_ticktick",
+    "unsupported_version",
+    "too_large",
+    "import_running",
+    "already_undone",
+    "rate_limited",
+    "import_failed",
+    "offline",
+    "undo_failed",
+    "runs_failed",
+    "no_file",
+    "bad_workspace",
+    "forbidden",
+  ];
+  it.each(CODES)("a failed preview (%s) shows its copy and leaves the picker", async (code) => {
+    const version = code === "unsupported_version" ? "v9" : undefined;
+    const s = setup({ client: { preview: vi.fn(async (): Promise<ImportResult<Summary>> => ({ ok: false, code, ...(version ? { version } : {}) })) } });
+    const { screen, input } = await mount(s);
+    pick(input);
+    await expect.element(screen.getByRole("alert")).toHaveTextContent(errorText(code, version));
+    await expect.element(screen.getByRole("alert")).toHaveFocus();
+    await expect.element(screen.getByRole("button", { name: /Choose file/ })).toBeEnabled();
+    expect(screen.container.textContent).toContain("Open");
+  });
+
+  it("another file replaces the preview; Choose another file opens the dialog; Import, it and the zone are Tab stops", async () => {
+    const s = setup();
+    const { screen, input } = await mount(s);
+    const open = vi.spyOn(input, "click").mockImplementation(() => {});
+    pick(input);
+    await expect.element(screen.getByRole("button", { name: "Import" })).toBeVisible();
+    await userEvent.click(screen.getByRole("button", { name: "Choose another file" }));
+    expect(open).toHaveBeenCalledTimes(1);
+    const second = new File(["x"], "second.csv", { type: "text/csv" });
+    s.client.preview.mockResolvedValueOnce(ok({ ...SUMMARY, rows: 1 }));
+    pick(input, second);
+    await expect.poll(() => s.client.preview.mock.calls.length).toBe(2);
+    expect(s.client.preview.mock.calls[1]![2]).toBe(second);
+    // Keyboard: from the top, Tab reaches Import, then Choose another file.
+    (document.activeElement as HTMLElement | null)?.blur();
+    const importBtn = screen.getByRole("button", { name: "Import" }).element() as HTMLElement;
+    await userEvent.tab();
+    expect(document.activeElement).toBe(importBtn);
+    await userEvent.tab();
+    expect(document.activeElement).toBe(screen.getByRole("button", { name: "Choose another file" }).element());
+  });
+});
+
+describe("the import and its report", () => {
+  it("shows progress, then the report with the skipped rows by reason, and reloads the runs", async () => {
+    const reportRun = run("new", { summary: { ...SUMMARY, skips: [issue("malformed_row", 9, ""), issue("malformed_row", 11, "Broken")] } });
+    const d = deferred<ImportResult<Run>>();
+    const s = setup();
+    s.client.run.mockReturnValueOnce(d.promise);
+    const { screen, input } = await mount(s);
+    pick(input);
+    await userEvent.click(screen.getByRole("button", { name: "Import" }));
+    await expect.element(screen.getByRole("status").first()).toHaveTextContent("Importing…");
+    await expect.element(screen.getByRole("button", { name: "Import" })).toBeDisabled();
+    expect(s.client.run).toHaveBeenCalledWith(WS, "ticktick", FILE);
+    s.client.runs.mockResolvedValueOnce(ok([reportRun]));
+    d.resolve(ok(reportRun));
+    await expect.element(screen.getByRole("heading", { name: "Imported" })).toBeVisible();
+    await expect.element(screen.getByText("5 open · 3 done · 1 won't do · 2 notes", { exact: false })).toBeVisible();
+    const reason = screen.getByText("2 rows that could not be read");
+    await expect.element(reason).toBeVisible();
+    await userEvent.click(reason);
+    await expect.element(screen.getByText("Line 9", { exact: true })).toBeVisible();
+    await expect.element(screen.getByText("Line 11: Broken")).toBeVisible();
+    expect(s.client.runs).toHaveBeenCalledTimes(2); // on mount, after the import
+    await expect.element(screen.getByRole("heading", { name: "Your imports" })).toBeVisible();
+    await expect.element(screen.getByRole("button", { name: /Undo import/ })).toBeVisible();
+    // The picker is back for another file.
+    await expect.element(screen.getByRole("button", { name: /Choose file/ })).toBeVisible();
+  });
+
+  it("a clean import reports its numbers and no reasons", async () => {
+    const clean = { ...SUMMARY, skips: [], changes: [], dropped: {}, unknown_columns: [] };
+    const s = setup({ client: { run: vi.fn(async () => ok(run("new", { summary: clean }))) } });
+    const { screen, input } = await mount(s);
+    pick(input);
+    await userEvent.click(screen.getByRole("button", { name: "Import" }));
+    await expect.element(screen.getByRole("heading", { name: "Imported" })).toBeVisible();
+    expect(screen.container.querySelector("details")).toBeNull();
+    expect(screen.getByText(/could not be read|kanban|Unknown columns|repeats on/).elements()).toHaveLength(0);
+  });
+
+  it("lists at most a hundred rows of a reason and counts the rest", async () => {
+    const many = Array.from({ length: 101 }, (_, i) => issue("attachment_left", i + 1));
+    const s = setup({ client: { run: vi.fn(async () => ok(run("new", { summary: { ...SUMMARY, skips: many, changes: [] } }))) } });
+    const { screen, input } = await mount(s);
+    pick(input);
+    await userEvent.click(screen.getByRole("button", { name: "Import" }));
+    await userEvent.click(screen.getByText("101 attachments left in TickTick"));
+    await expect.element(screen.getByText("Line 100: A task")).toBeVisible();
+    await expect.element(screen.getByText("…and 1 more")).toBeVisible();
+    expect(screen.container.textContent).not.toContain("Line 101");
+  });
+
+  it("a failed import keeps the preview, shows its copy and can be tried again", async () => {
+    const s = setup();
+    s.client.run.mockResolvedValueOnce({ ok: false, code: "import_running" });
+    const { screen, input } = await mount(s);
+    pick(input);
+    await userEvent.click(screen.getByRole("button", { name: "Import" }));
+    await expect.element(screen.getByRole("alert")).toHaveTextContent("An import is already running.");
+    await expect.element(screen.getByRole("alert")).toHaveFocus();
+    // Quiet: the headline of the preview that is still there does not come back beside the alert.
+    expect(screen.getByRole("status").element().textContent).toBe("");
+    await expect.element(screen.getByRole("button", { name: "Import" })).toBeEnabled();
+    await userEvent.click(screen.getByRole("button", { name: "Import" }));
+    await expect.element(screen.getByRole("heading", { name: "Imported" })).toBeVisible();
+    expect(screen.container.querySelector('[role="alert"]')).toBeNull();
+  });
+
+  it("a re-import that finds nothing new ends in the nothing-new state", async () => {
+    const s = setup();
+    s.client.run.mockResolvedValueOnce({ ok: false, code: "nothing_new" });
+    const { screen, input } = await mount(s);
+    pick(input);
+    await userEvent.click(screen.getByRole("button", { name: "Import" }));
+    await expect.element(screen.getByRole("alert")).toHaveTextContent("Nothing new since your last import.");
+    await expect.element(screen.getByRole("button", { name: "Import" })).toBeDisabled();
+  });
+});
+
+describe("the runs", () => {
+  it("lists each run's date and tasks, marks an undone one and offers Undo on the others", async () => {
+    const s = setup({ runs: [run("r2"), run("r1", { undone_at: "2026-11-23T10:00:00Z" })] });
+    const { screen } = await mount(s);
+    await expect.element(screen.getByRole("heading", { name: "Your imports" })).toBeVisible();
+    await expect.element(screen.getByText("· 15 tasks", { exact: false }).first()).toBeVisible();
+    await expect.element(screen.getByText("Undone")).toBeVisible();
+    expect(screen.getByRole("button", { name: /Undo import/ }).elements()).toHaveLength(1);
+    expect(s.client.runs).toHaveBeenCalledWith(WS);
+  });
+
+  it("Undo import runs the command with the run and its numbers, then reloads the list", async () => {
+    const d = deferred<{ ok: true }>();
+    const s = setup({ runs: [run("r1")], commandsRun: () => d.promise });
+    const { screen } = await mount(s);
+    await userEvent.click(screen.getByRole("button", { name: /Undo import/ }));
+    expect(s.commandsRun).toHaveBeenCalledWith("import.undo", { runId: "r1", counts: { tasks: 15, lists: 1, tags: 1 } });
+    expect(s.client.runs).toHaveBeenCalledTimes(1); // not before the command settled
+    s.client.runs.mockResolvedValueOnce(ok([run("r1", { undone_at: "2026-11-23T10:00:00Z" })]));
+    d.resolve({ ok: true });
+    await expect.element(screen.getByText("Undone")).toBeVisible();
+    expect(s.client.runs).toHaveBeenCalledTimes(2);
+  });
+
+  it("a command that did not run (string outcome) still reloads the list", async () => {
+    const s = setup({ runs: [run("r1")], commandsRun: () => "unavailable" });
+    const { screen } = await mount(s);
+    await userEvent.click(screen.getByRole("button", { name: /Undo import/ }));
+    await expect.poll(() => s.client.runs.mock.calls.length).toBe(2);
+  });
+
+  it("a list that cannot load says so, in place of the list", async () => {
+    const s = setup({ client: { runs: vi.fn(async (): Promise<ImportResult<Run[]>> => ({ ok: false, code: "runs_failed" })) } });
+    const { screen } = await mount(s);
+    await expect.element(screen.getByRole("alert")).toHaveTextContent("Your imports could not be loaded.");
+    expect(screen.getByRole("heading", { name: "Your imports" }).elements()).toHaveLength(0);
+  });
+
+  it("no runs, no list", async () => {
+    const s = setup();
+    const { screen } = await mount(s);
+    await expect.poll(() => s.client.runs.mock.calls.length).toBe(1);
+    expect(screen.getByRole("heading", { name: "Your imports" }).elements()).toHaveLength(0);
+  });
+});
+
+describe("the keyboard", () => {
+  it("Tab walks the how-to's link, the picker (the drop zone) and Undo; after a preview, Import, Choose another file and Undo", async () => {
+    const s = setup({ runs: [run("r1")] });
+    const { screen, input } = await mount(s);
+    vi.spyOn(input, "click").mockImplementation(() => {});
+    await expect.element(screen.getByRole("button", { name: /Undo import/ })).toBeVisible();
+    (document.activeElement as HTMLElement | null)?.blur();
+    const at = async () => {
+      await userEvent.tab();
+      return document.activeElement;
+    };
+    expect(await at()).toBe(screen.getByRole("link", { name: "ticktick.com" }).element());
+    expect(await at()).toBe(screen.getByRole("button", { name: /Choose file/ }).element());
+    expect(await at()).toBe(screen.getByRole("button", { name: /Undo import/ }).element());
+    pick(input);
+    await expect.element(screen.getByRole("heading", { name: "Preview" })).toHaveFocus();
+    expect(await at()).toBe(screen.getByRole("button", { name: "Import", exact: true }).element());
+    expect(await at()).toBe(screen.getByRole("button", { name: "Choose another file" }).element());
+    expect(await at()).toBe(screen.getByRole("button", { name: /Undo import/ }).element());
+  });
+});
+
+describe("what a screen reader gets", () => {
+  it("one live region says what is going on, then the preview's and the report's headline, and focus follows to their heading", async () => {
+    const s = setup();
+    const d = deferred<ImportResult<Run>>();
+    s.client.run.mockReturnValueOnce(d.promise);
+    const { screen, input } = await mount(s);
+    const live = screen.getByRole("status");
+    expect(live.element().textContent).toBe("");
+    pick(input);
+    await expect.element(live).toHaveTextContent("Preview ready: 15 tasks to import.");
+    await expect.element(screen.getByRole("heading", { name: "Preview" })).toHaveFocus();
+    await userEvent.click(screen.getByRole("button", { name: "Import" }));
+    await expect.element(live).toHaveTextContent("Importing…");
+    d.resolve(ok(run("new")));
+    await expect.element(live).toHaveTextContent("Import finished: 15 tasks imported.");
+    await expect.element(screen.getByRole("heading", { name: "Imported" })).toHaveFocus();
+    expect(screen.getByRole("status").elements()).toHaveLength(1);
+  });
+
+  it("an empty backup is announced as such", async () => {
+    const s = setup({ client: { preview: vi.fn(async () => ok({ ...SUMMARY, rows: 0 })) } });
+    const { screen, input } = await mount(s);
+    pick(input);
+    await expect.element(screen.getByRole("status")).toHaveTextContent("Nothing to import: this backup has no tasks.");
+  });
+});
+
+describe("Undo import on several runs", () => {
+  it("each button is named by its run, so the names differ", async () => {
+    const other = run("r2", { started_at: "2026-10-01T10:00:00Z", summary: { ...SUMMARY, tasks: { ...COUNTS, open: 1, done: 0, wont_do: 0, notes: 0, checklist_items: 0 } } });
+    const s = setup({ runs: [run("r1"), other] });
+    const { screen } = await mount(s);
+    await expect.element(screen.getByRole("heading", { name: "Your imports" })).toBeVisible();
+    const buttons = screen.getByRole("button", { name: /Undo import/ }).elements();
+    expect(buttons).toHaveLength(2);
+    // The computed accessible name, so a lost space or a span hidden from assistive tech would fail.
+    const lines = [runLine(run("r1")), runLine(other)];
+    expect(new Set(lines).size).toBe(2);
+    await expect.element(buttons[0]!).toHaveAccessibleName(`Undo import ${lines[0]}`);
+    await expect.element(buttons[1]!).toHaveAccessibleName(`Undo import ${lines[1]}`);
+  });
+
+  it("a run's Undo is disabled while its undo is in flight, so a second click opens no second question", async () => {
+    const d = deferred<{ ok: true }>();
+    const s = setup({ runs: [run("r1")], commandsRun: () => d.promise });
+    const { screen } = await mount(s);
+    const button = screen.getByRole("button", { name: /Undo import/ });
+    await userEvent.click(button);
+    await expect.element(button).toBeDisabled();
+    (button.element() as HTMLElement).click();
+    expect(s.commandsRun).toHaveBeenCalledTimes(1);
+    d.resolve({ ok: true });
+    await expect.element(button).toBeEnabled();
+  });
+});
+
+describe("counts of one", () => {
+  it("say 1 row, 1 note, 1 checklist item and 1 task", async () => {
+    const one: Summary = { ...SUMMARY, already_imported: 1, skips: [], changes: [], dropped: {}, unknown_columns: [], tasks: { open: 0, done: 0, wont_do: 0, notes: 1, subtasks: 1, checklist_items: 1 } };
+    const s = setup({ client: { preview: vi.fn(async () => ok(one)) }, runs: [run("r1", { summary: one })] });
+    const { screen, input } = await mount(s);
+    pick(input);
+    await expect.element(screen.getByText("1 note", { exact: true })).toBeVisible();
+    await expect.element(screen.getByText("1 (of them 1 checklist item)", { exact: true })).toBeVisible();
+    await expect.element(screen.getByText("1 row older than your last import (later completions and changes of tasks imported before stay in TickTick)", { exact: true })).toBeVisible();
+    await expect.element(screen.getByText("· 2 tasks", { exact: false }).first()).toBeVisible();
+    await expect.element(screen.getByRole("status")).toHaveTextContent("Preview ready: 2 tasks to import.");
+  });
+
+  it("the nothing-new count says 1 row already imported", async () => {
+    const s = setup({ client: { preview: vi.fn(async (): Promise<ImportResult<Summary>> => ({ ok: false, code: "nothing_new", alreadyImported: 1 })) } });
+    const { screen, input } = await mount(s);
+    pick(input);
+    await expect.element(screen.getByText("1 row already imported.")).toBeVisible();
+  });
+});
+
+describe("the default client", () => {
+  it("talks to the server over fetch with this workspace", async () => {
+    const f = vi.fn(async () => new Response(JSON.stringify({ runs: [] }), { status: 200 }));
+    vi.stubGlobal("fetch", f);
+    const screen = await render(ImportSection, { props: { commands: setup().commands, workspaceId: WS } });
+    await expect.poll(() => f.mock.calls.length).toBe(1);
+    expect((f.mock.calls[0] as unknown as [string])[0]).toBe("/api/import/runs?ws=w1");
+    await screen.unmount();
+  });
+});

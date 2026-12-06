@@ -1,0 +1,100 @@
+<script lang="ts">
+  // The top bar's 28 px logo slot (app mascot spec): the logo, and once its lazy chunk has loaded while Mascot is on,
+  // the 3D mascot (`AppMascot`) in its place. Mascot off never loads the chunk; turning it off unmounts the mascot
+  // (its engine is disposed) and the logo returns. `play()` (the `mascot.play` command) loads it first if needed.
+  import { tick } from "svelte";
+  import type { MascotLightingChoice } from "../lib/model/settings";
+  import type { AppIconStyle } from "../lib/ui/theme-icon";
+  import { themeMascotIconUrl } from "../lib/ui/themes/catalog";
+  import { loadMascot } from "./mascot-chunk";
+  import { preloadWhenIdle } from "./preload";
+
+  type MascotModule = typeof import("./AppMascot.svelte");
+
+  let {
+    on,
+    sounds,
+    lighting,
+    theme = "light",
+    iconStyle = "plastic",
+    load = loadMascot,
+    loadEngine,
+  }: {
+    on: boolean;
+    sounds: boolean;
+    lighting: MascotLightingChoice;
+    theme?: string;
+    iconStyle?: AppIconStyle;
+    load?: () => Promise<MascotModule>;
+    loadEngine?: () => Promise<typeof import("../lib/mascot/index")>;
+  } = $props();
+
+  let Mascot = $state<MascotModule["default"]>();
+  let inner = $state<{ play(): void }>();
+  let fallback = $state(false);
+  let reported = false;
+  const logoSrc = $derived(themeMascotIconUrl(theme, iconStyle));
+  const is3d = $derived(on && !fallback);
+
+  function ensure(): Promise<void> {
+    return load().then(
+      (m) => {
+        Mascot ??= m.default;
+      },
+      (e: unknown) => {
+        // The logo stays; reported once, at this seam.
+        fallback = true;
+        if (!reported) console.error("mascot: its chunk did not load", e);
+        reported = true;
+        throw e;
+      },
+    );
+  }
+
+  $effect(() => {
+    if (!on) fallback = false;
+  });
+
+  $effect(() => {
+    if (on && !Mascot) preloadWhenIdle(ensure);
+  });
+
+  /** Opens the big mode and focuses the mascot (loads it first); nothing while Mascot is off. */
+  export async function play(): Promise<void> {
+    if (!on) return;
+    await ensure();
+    await tick();
+    inner?.play();
+  }
+</script>
+
+<span class="mascot-slot" class:static={!is3d}>
+  {#if on && Mascot}
+    <Mascot bind:this={inner} {sounds} {lighting} {logoSrc} {loadEngine} onfallback={() => (fallback = true)} />
+  {:else}
+    <img class="logo" data-mascot-logo src={logoSrc} alt="" width="20" height="20" />
+  {/if}
+</span>
+
+<style>
+  /* The props and spins overhang the 3D mascot: room before the date selector (owner, spike round). */
+  .mascot-slot {
+    position: relative;
+    display: grid;
+    place-items: center;
+    width: 28px;
+    height: 28px;
+    flex: none;
+    margin-inline: var(--space-1) var(--space-3);
+  }
+  /* Static 2D theme mascot (3D off or unavailable): no overhanging props, so keep the compact pre-mascot spacing. */
+  .mascot-slot.static {
+    width: 20px;
+    height: 20px;
+    margin-inline: 0;
+  }
+  .logo {
+    width: 20px;
+    height: 20px;
+  }
+</style>

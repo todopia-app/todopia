@@ -1,0 +1,7 @@
+// The UI smoke tests (XCUITest) of the app.
+PRODUCT_NAME = TodopiaUITests
+PRODUCT_BUNDLE_IDENTIFIER = com.todopia.app.uitests
+GENERATE_INFOPLIST_FILE = YES
+TEST_TARGET_NAME = Todopia
+SWIFT_DEFAULT_ACTOR_ISOLATION = nonisolated
+LD_RUNPATH_SEARCH_PATHS = $(inherited) @executable_path/Frameworks @loader_path/Frameworks

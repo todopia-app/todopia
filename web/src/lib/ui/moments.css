@@ -1,0 +1,524 @@
+/* A theme's completion moment (`moments.ts`): a layer fixed at the box's centre, above every surface, never a target.
+   Only `transform`, `opacity` and strokes animate. */
+.tp-moment {
+  position: fixed;
+  z-index: var(--z-toast);
+  width: 0;
+  height: 0;
+  pointer-events: none;
+}
+.tp-moment > svg {
+  position: absolute;
+  left: -20px;
+  top: -20px;
+  width: 40px;
+  height: 40px;
+  overflow: visible;
+}
+
+/* Snow (Christmas): a puff that turns and settles, out to its offset, then further out and 12 px down, fading. */
+.tp-snow > span {
+  position: absolute;
+  width: 8px;
+  height: 8px;
+  margin: -4px 0 0 -4px;
+  background: var(--spark-flake) center / contain no-repeat;
+  opacity: 0;
+  animation: tp-flake 520ms cubic-bezier(0.2, 0.7, 0.3, 1) backwards;
+}
+@keyframes tp-flake {
+  0% {
+    transform: translate(0, 0) rotate(0) scale(0.4);
+    opacity: 0;
+  }
+  18% {
+    opacity: 1;
+  }
+  45% {
+    transform: translate(var(--x), var(--y)) rotate(90deg) scale(1);
+    opacity: 1;
+  }
+  100% {
+    transform: translate(calc(var(--x) * 1.3), calc(var(--y) + 12px)) rotate(200deg) scale(0.8);
+    opacity: 0;
+  }
+}
+
+/* Blot (Paper): in the theme's ink; it lands with the drop's sound (~100 ms), breathes and fades within the moment. */
+.tp-blot path {
+  fill: var(--brand);
+  transform-origin: 20px 20px;
+  animation: tp-blot 520ms cubic-bezier(0.2, 0.8, 0.3, 1) both;
+}
+.tp-blot > span {
+  position: absolute;
+  width: 4px;
+  height: 4px;
+  margin: -2px 0 0 -2px;
+  border-radius: 50%;
+  background: var(--brand);
+  opacity: 0;
+  animation: tp-drop 480ms cubic-bezier(0.2, 0.8, 0.3, 1) backwards;
+}
+@keyframes tp-blot {
+  0% {
+    opacity: 0.6;
+    transform: scale(0.15) rotate(-20deg);
+  }
+  22% {
+    opacity: 0.45;
+    transform: scale(1.04) rotate(0);
+  }
+  40% {
+    transform: scale(0.97) rotate(4deg);
+  }
+  100% {
+    opacity: 0;
+    transform: scale(1.08) rotate(6deg);
+  }
+}
+@keyframes tp-drop {
+  0% {
+    opacity: 0.75;
+    transform: translate(0, 0) scale(0.3);
+  }
+  30% {
+    opacity: 0.65;
+    transform: translate(var(--x), var(--y)) scale(var(--s));
+  }
+  100% {
+    opacity: 0;
+    transform: translate(var(--x), var(--y)) scale(var(--s));
+  }
+}
+
+/* Sparkle (Blossom): each star grows and turns a quarter, then shrinks away, in a lighter tint of the theme's brand. */
+.tp-sparkle > span {
+  position: absolute;
+  width: 11px;
+  height: 11px;
+  margin: -5.5px 0 0 -5.5px;
+  opacity: 0;
+  animation: tp-twinkle 420ms ease-in-out backwards;
+}
+.tp-sparkle svg {
+  display: block;
+  width: 100%;
+  height: 100%;
+  fill: color-mix(in oklch, var(--brand) 80%, white);
+}
+@keyframes tp-twinkle {
+  0% {
+    opacity: 0;
+    transform: scale(0) rotate(0);
+  }
+  40% {
+    opacity: 1;
+    transform: scale(var(--s)) rotate(45deg);
+  }
+  100% {
+    opacity: 0;
+    transform: scale(0) rotate(90deg);
+  }
+}
+
+/* Leaves (Mint): out to their offset turning, then a little further and down, fading; in tints of the theme's brand. */
+.tp-leaves > span {
+  position: absolute;
+  width: 8px;
+  height: 13px;
+  margin: -6.5px 0 0 -4px;
+  opacity: 0;
+  animation: tp-leaf 450ms cubic-bezier(0.2, 0.7, 0.3, 1) backwards;
+}
+.tp-leaves svg {
+  display: block;
+  width: 100%;
+  height: 100%;
+  fill: color-mix(in oklch, var(--brand) 80%, white);
+}
+.tp-leaves .vein {
+  fill: none;
+  stroke: var(--brand);
+  stroke-width: 0.5;
+}
+@keyframes tp-leaf {
+  0% {
+    opacity: 0;
+    transform: translate(0, 0) rotate(0) scale(0.3);
+  }
+  15% {
+    opacity: 1;
+  }
+  50% {
+    transform: translate(var(--x), var(--y)) rotate(var(--r)) scale(1);
+  }
+  100% {
+    opacity: 0;
+    transform: translate(calc(var(--x) * 1.25), calc(var(--y) + 8px)) rotate(calc(var(--r) * 1.6)) scale(0.9);
+  }
+}
+
+/* Glow (Lavender): the theme's brand, strong at the box and gone at the edge, wells up and fades in place (it never
+   scales, so its hole stays on the box). */
+.tp-glow > svg {
+  left: -26px;
+  top: -26px;
+  width: 52px;
+  height: 52px;
+  animation: tp-glow 520ms ease-out both;
+}
+.tp-glow .a {
+  stop-color: var(--brand);
+  stop-opacity: 0.8;
+}
+.tp-glow .b {
+  stop-color: var(--brand);
+  stop-opacity: 0.35;
+}
+.tp-glow .c {
+  stop-color: var(--brand);
+  stop-opacity: 0;
+}
+@keyframes tp-glow {
+  0% {
+    opacity: 0;
+  }
+  30% {
+    opacity: 1;
+  }
+  100% {
+    opacity: 0;
+  }
+}
+
+/* Compass (Nordic): the dial in the theme's muted ink with a red north; it lands north up at 30 % (the ping, 160 ms),
+   swings back less and less, and fades. */
+.tp-compass svg {
+  animation: tp-dial 540ms cubic-bezier(0.2, 0.8, 0.3, 1) both;
+}
+.tp-compass circle {
+  fill: none;
+  stroke: var(--muted-foreground);
+  stroke-width: 1;
+}
+.tp-compass path {
+  stroke: var(--muted-foreground);
+}
+.tp-compass .n {
+  stroke: var(--pop-red-ink);
+}
+.tp-compass text {
+  fill: var(--pop-red-ink);
+  font: 700 5px var(--font-sans);
+  text-anchor: middle;
+}
+@keyframes tp-dial {
+  0% {
+    opacity: 0;
+    transform: rotate(-120deg) scale(0.7);
+  }
+  30% {
+    opacity: 1;
+    transform: rotate(8deg) scale(1);
+  }
+  45% {
+    transform: rotate(-3deg);
+  }
+  60% {
+    transform: rotate(0);
+  }
+  80% {
+    opacity: 1;
+  }
+  100% {
+    opacity: 0;
+    transform: rotate(0) scale(1.05);
+  }
+}
+
+/* Latte (Espresso): the foam in the theme's cream with a latte-gold edge, poured out from the box, settling and fading. */
+.tp-latte path {
+  fill: var(--foreground);
+  stroke: var(--brand);
+  stroke-width: 1;
+  transform-origin: 20px 20px;
+  animation: tp-latte 540ms cubic-bezier(0.2, 0.8, 0.3, 1) both;
+}
+@keyframes tp-latte {
+  0% {
+    opacity: 0.95;
+    transform: scale(0.2);
+  }
+  35% {
+    opacity: 0.95;
+    transform: scale(1.05);
+  }
+  55% {
+    transform: scale(0.98);
+  }
+  100% {
+    opacity: 0;
+    transform: scale(1.08);
+  }
+}
+
+/* Fill (Olive): golden oil (its gold is the oil's own, not a theme's colour) rises in 200 ms behind a moving wave, sloshes once and settles; the empty
+   box drawn over the real one (its own background and border) leaves with the oil at 460 ms. */
+.tp-fill > svg {
+  left: -9px;
+  top: -9px;
+  width: 18px;
+  height: 18px;
+  animation: tp-fill-out 460ms both;
+}
+.tp-fill .jar {
+  fill: var(--input);
+}
+.tp-fill .rim {
+  fill: none;
+  stroke: var(--muted-foreground);
+  stroke-width: 1.5;
+}
+.tp-fill .oil {
+  transform: translateY(12px);
+  animation: tp-fill-rise 200ms cubic-bezier(0.3, 0.6, 0.4, 1) forwards;
+}
+.tp-fill .wave {
+  animation: tp-fill-wave 250ms linear infinite;
+}
+.tp-fill .top {
+  stop-color: oklch(0.9 0.1 92);
+}
+.tp-fill .bottom {
+  stop-color: oklch(0.68 0.12 85);
+}
+.tp-fill .shine {
+  fill: none;
+  stroke: oklch(0.96 0.06 95);
+  stroke-width: 0.7;
+  opacity: 0.8;
+}
+.tp-fill .tilt {
+  transform-origin: 9px 9px;
+  animation: tp-fill-tilt 300ms ease-in-out 160ms;
+}
+@keyframes tp-fill-rise {
+  to {
+    transform: translateY(-12px);
+  }
+}
+@keyframes tp-fill-wave {
+  to {
+    transform: translateX(18px);
+  }
+}
+@keyframes tp-fill-tilt {
+  30% {
+    transform: rotate(8deg);
+  }
+  65% {
+    transform: rotate(-5deg);
+  }
+}
+@keyframes tp-fill-out {
+  0%,
+  72% {
+    opacity: 1;
+  }
+  100% {
+    opacity: 0;
+  }
+}
+
+/* Meteor (Midnight): a 26 px tail in the theme's brand with a white glowing head, its head crossing from above the box to
+   its upper right at 30 deg, in 420 ms. */
+.tp-meteor > b {
+  position: absolute;
+  left: -3px;
+  top: -27px;
+  width: 26px;
+  height: 2px;
+  margin-left: -26px;
+  border-radius: 2px;
+  background: linear-gradient(90deg, transparent, var(--brand) 60%, white);
+  transform-origin: 100% 50%;
+  opacity: 0;
+  animation: tp-meteor 420ms cubic-bezier(0.3, 0.5, 0.5, 1) forwards;
+}
+.tp-meteor > b::after {
+  content: "";
+  position: absolute;
+  right: -2px;
+  top: -2px;
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: white;
+  box-shadow: 0 0 6px 2px var(--brand);
+}
+@keyframes tp-meteor {
+  0% {
+    opacity: 0;
+    transform: translate(0, 0) rotate(30deg);
+  }
+  15%,
+  75% {
+    opacity: 1;
+  }
+  100% {
+    opacity: 0;
+    transform: translate(52px, 30px) rotate(30deg);
+  }
+}
+
+/* Ghost (Halloween): the sheet in the theme's parchment, its face in the night; it rises 26 px swaying, and fades. */
+.tp-ghost > svg {
+  left: -7px;
+  top: -11px;
+  width: 14px;
+  height: 18px;
+  animation: tp-ghost 540ms ease-out both;
+}
+.tp-ghost path {
+  fill: var(--foreground);
+  stroke: var(--background);
+  stroke-width: 0.8;
+}
+.tp-ghost ellipse {
+  fill: var(--background);
+}
+@keyframes tp-ghost {
+  0% {
+    opacity: 0;
+    transform: translateY(6px) scale(0.5);
+  }
+  25% {
+    opacity: 0.95;
+    transform: translateY(-10px) scale(1) rotate(-6deg);
+  }
+  50% {
+    transform: translateY(-16px) rotate(6deg);
+  }
+  75% {
+    opacity: 0.85;
+    transform: translateY(-20px) rotate(-4deg);
+  }
+  100% {
+    opacity: 0;
+    transform: translateY(-26px) rotate(0);
+  }
+}
+
+/* Fireflies (Forest): small lights (a firefly's own yellow-green, not a theme's colour) drift up, blinking once. */
+.tp-fireflies > span {
+  position: absolute;
+  width: 4px;
+  height: 4px;
+  margin: -2px 0 0 -2px;
+  border-radius: 50%;
+  background: oklch(0.96 0.17 118);
+  box-shadow: 0 0 6px 2px oklch(0.9 0.18 125 / 0.8);
+  opacity: 0;
+  animation: tp-firefly 440ms ease-out backwards;
+}
+@keyframes tp-firefly {
+  0% {
+    opacity: 0;
+    transform: translate(0, 0);
+  }
+  25% {
+    opacity: 1;
+  }
+  50% {
+    opacity: 0.4;
+  }
+  70% {
+    opacity: 1;
+    transform: translate(calc(var(--x) * 0.8), calc(var(--y) * 0.8));
+  }
+  100% {
+    opacity: 0;
+    transform: translate(var(--x), var(--y));
+  }
+}
+
+/* Glitch (OLED): an RGB split, the copies in a glitch's own cyan and magenta (not a theme's colours), in four hard
+   steps over 320 ms. */
+.tp-glitch > svg {
+  left: -9px;
+  top: -9px;
+  width: 18px;
+  height: 18px;
+}
+.tp-glitch .c {
+  fill: oklch(0.82 0.13 220);
+  animation: tp-glitch-c 320ms steps(4) forwards;
+}
+.tp-glitch .m {
+  fill: oklch(0.7 0.25 340);
+  animation: tp-glitch-m 320ms steps(4) forwards;
+}
+@keyframes tp-glitch-c {
+  0% {
+    opacity: 0.9;
+    transform: translate(-3px, 1px);
+  }
+  50% {
+    opacity: 0.8;
+    transform: translate(2px, -1px);
+  }
+  100% {
+    opacity: 0;
+    transform: translate(0, 0);
+  }
+}
+@keyframes tp-glitch-m {
+  0% {
+    opacity: 0.9;
+    transform: translate(3px, -1px);
+  }
+  50% {
+    opacity: 0.8;
+    transform: translate(-2px, 1px);
+  }
+  100% {
+    opacity: 0;
+    transform: translate(0, 0);
+  }
+}
+
+/* Petals (Blossom): sakura petals in a light tint of the theme's brand blow across from 30 px left to 34 px right. */
+.tp-petals > span {
+  position: absolute;
+  width: 8px;
+  height: 10px;
+  margin: -5px 0 0 -4px;
+  opacity: 0;
+  animation: tp-petal-wind 480ms cubic-bezier(0.3, 0.4, 0.5, 1) backwards;
+}
+.tp-petals svg {
+  display: block;
+  width: 100%;
+  height: 100%;
+  fill: color-mix(in oklch, var(--brand) 45%, white);
+}
+.tp-petals .vein {
+  fill: none;
+  stroke: color-mix(in oklch, var(--brand) 75%, white);
+  stroke-width: 0.5;
+}
+@keyframes tp-petal-wind {
+  0% {
+    opacity: 0;
+    transform: translate(-30px, var(--y0)) rotate(0);
+  }
+  20%,
+  80% {
+    opacity: 1;
+  }
+  100% {
+    opacity: 0;
+    transform: translate(34px, var(--y1)) rotate(var(--r));
+  }
+}

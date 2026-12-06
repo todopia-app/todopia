@@ -1,0 +1,397 @@
+import { create, type MessageInitShape } from "@bufbuild/protobuf";
+import { uuidv7 } from "../../lib/core/id";
+import { evenKeys } from "../../lib/core/order";
+import {
+  CalendarAccountSchema,
+  CalendarAccountState,
+  CalendarAccess,
+  CalendarLoadState,
+  CalendarProvider,
+  CoverSource,
+  EntitlementSchema,
+  EventKind,
+  EventResponse,
+  ExternalCalendarSchema,
+  ExternalEventSchema,
+  ListKind,
+  ListSchema,
+  Plan,
+  ScheduleKind,
+  TaskCoverSchema,
+  TaskSchema,
+  TaskStatus,
+  UserSettingsSchema,
+  type ExternalEvent,
+  type List,
+  type Task,
+  type TaskCover,
+} from "../../lib/core/pb/todopia/sync/v1/entities_pb";
+import { SnapshotSchema, type Snapshot } from "../../lib/core/pb/todopia/sync/v1/sync_pb";
+import { atWallTime, isoDate, timestampOf, type Instant, type PlainDate } from "../../lib/core/time";
+
+// The live demo's days (ADR 0042): the confirmed state of the local engine, built fresh on every visit around the
+// visitor's today, in their zone. The story sits on today and the days after it; yesterday holds what is already done.
+// The demo opens on the week from Monday (owner 2026-11-26), so the week's other days get a plain day of their own
+// (`FILL`): every day of the week holds tasks.
+
+export const DEMO_WORKSPACE_ID = "019ab7a0-0000-7000-8000-00000000d3e0";
+export const DEMO_USER_ID = "019ab7a0-0000-7000-8000-00000000d3e1";
+
+type ListName = "Inbox" | "Work" | "Home" | "Health" | "Family & friends";
+
+/** An Unsplash photo (found through the cover picker's proxy; hotlinked as the picker does). */
+interface Photo {
+  id: string;
+  raw: string;
+  color: string;
+  name: string;
+  user: string;
+}
+
+const photo = (id: string, path: string, ixid: string, color: string, name: string, user: string): Photo => ({
+  id,
+  raw: `https://images.unsplash.com/${path}?ixid=${ixid}&ixlib=rb-4.1.0`,
+  color,
+  name,
+  user,
+});
+
+const MARKET = photo("Zaiuy5dKeCk", "photo-1591586116988-62fe65164f8d", "M3wxMTM3NDMwfDB8MXxzZWFyY2h8MXx8ZmFybWVycyUyMG1hcmtldCUyMHZlZ2V0YWJsZXN8ZW58MXwwfHx8MTc5NTUxNTM4M3ww", "#f3f3c0", "Shelley Pauls", "shelleypauls");
+const FOREST = photo("EWzWAuS1WYs", "photo-1609625743823-f4960243e496", "M3wxMTM3NDMwfDB8MXxzZWFyY2h8Mnx8Zm9yZXN0JTIwd2Fsa3xlbnwxfDB8fHwxNzk1NTE1MzgzfDA", "#40400c", "Jan Huber", "jan_huber");
+const DINNER = photo("fb0_wj2MZk4", "photo-1536392706976-e486e2ba97af", "M3wxMTM3NDMwfDB8MXxzZWFyY2h8Mnx8ZGlubmVyJTIwZnJpZW5kcyUyMHRhYmxlfGVufDF8MHx8fDE3OTU1MTUzODZ8MA", "#260c0c", "M F", "mfe1");
+const LISBON = photo("ljhCEaHYWJ8", "photo-1585208798174-6cedd86e019a", "M3wxMTM3NDMwfDB8MXxzZWFyY2h8MXx8bGlzYm9ufGVufDF8MHx8fDE3OTU1MTUzODd8MA", "#d9d9d9", "Aayush Gupta", "aayush_gupta");
+const SHOES = photo("XiZ7pRvCzro", "photo-1571008887538-b36bb32f4571", "M3wxMTM3NDMwfDB8MXxzZWFyY2h8Mnx8cnVubmluZyUyMHNob2VzfGVufDF8MHx8fDE3OTU1MTUzODd8MA", "#8ca6a6", "sporlab", "sporlab");
+
+/** A subtask: its title, and whether it is done. */
+type Sub = readonly [string, boolean?];
+
+interface Seed {
+  list: ListName;
+  title: string;
+  notes: string;
+  priority?: number;
+  subtasks?: readonly Sub[];
+  cover?: Photo;
+}
+
+/** A timed task: the day as an offset from today, start and end "HH:MM". */
+interface Timed extends Seed {
+  day: number;
+  from: string;
+  to: string;
+}
+
+/** An all-day bar over days `from`..`to` (offsets from today). */
+interface AllDay extends Seed {
+  from: number;
+  to: number;
+}
+
+// A working person's week anyone recognises (owner 2026-11-24: not an IT team's): work meetings in the day, health
+// in the mornings and evenings, the home and the people around it.
+const TIMED: readonly Timed[] = [
+  { day: -1, from: "09:00", to: "09:45", list: "Work", title: "Weekly planning", notes: "Three outcomes for the week, not thirty tasks." },
+  { day: -1, from: "10:30", to: "12:00", list: "Work", title: "Client meeting", priority: 2, notes: "Bring the **signed proposal** and two printed copies." },
+  { day: -1, from: "18:00", to: "19:00", list: "Health", title: "Gym", notes: "Legs day. 4 × 8 squats." },
+  { day: 0, from: "09:00", to: "10:00", list: "Work", title: "Team meeting", notes: "Wins, blockers, one decision. *Keep it to an hour.*" },
+  {
+    day: 0,
+    from: "10:30",
+    to: "12:00",
+    list: "Work",
+    title: "Prepare the presentation",
+    priority: 3,
+    notes: "Ten slides at most. Start with the **one number** that matters.",
+    subtasks: [["Outline", true], ["Slides"], ["Rehearse once"]],
+  },
+  { day: 0, from: "12:30", to: "13:45", list: "Family & friends", title: "Lunch with Anna", notes: "The ramen place on 5th. She's buying this time.", cover: DINNER },
+  { day: 0, from: "14:00", to: "15:00", list: "Work", title: "Send the weekly report", priority: 2, notes: "Numbers first, then the three highlights." },
+  {
+    day: 0,
+    from: "17:30",
+    to: "18:15",
+    list: "Home",
+    title: "Groceries",
+    notes: "On the way home. **Don't forget** the coffee.",
+    subtasks: [["Milk"], ["Eggs", true], ["Bread"], ["Coffee"]],
+  },
+  { day: 0, from: "19:00", to: "20:00", list: "Health", title: "Yoga", notes: "Slow flow. Mat is in the car." },
+  { day: 1, from: "10:00", to: "12:30", list: "Work", title: "Focus time: quarterly plan", priority: 2, notes: "Phone off, notifications off." },
+  { day: 1, from: "12:45", to: "14:30", list: "Health", title: "Long walk", notes: "The forest trail, no headphones.", cover: FOREST },
+  { day: 1, from: "15:00", to: "15:45", list: "Health", title: "Dentist", notes: "Dr. Lee, 2nd floor. Bring the insurance card." },
+  {
+    day: 1,
+    from: "19:00",
+    to: "21:00",
+    list: "Family & friends",
+    title: "Dinner with friends",
+    notes: "Six of us. Ask everyone for **one** good thing from this month.",
+    subtasks: [["Book a table", true], ["Buy flowers"]],
+  },
+  { day: 2, from: "09:30", to: "11:00", list: "Work", title: "Project review", priority: 2, notes: "What shipped, what slipped, what's next." },
+  {
+    day: 2,
+    from: "13:15",
+    to: "14:45",
+    list: "Home",
+    title: "Farmers market",
+    notes: "Tomatoes, herbs, sourdough. Bring **two bags**.",
+    subtasks: [["Tomatoes"], ["Basil"], ["Sourdough"]],
+    cover: MARKET,
+  },
+  { day: 2, from: "17:00", to: "17:30", list: "Family & friends", title: "Call grandma", notes: "Ask how the garden is doing." },
+  { day: 2, from: "19:30", to: "21:30", list: "Family & friends", title: "Movie night", notes: "*Past Lives*. Popcorn's on me." },
+  { day: 3, from: "10:00", to: "11:00", list: "Home", title: "Fix the kitchen tap", notes: "Washer size 1/2 inch. Turn the water off first." },
+  { day: 3, from: "18:00", to: "19:00", list: "Health", title: "Run 5 km", notes: "Easy pace, *under 30 minutes*. River loop." },
+  { day: 4, from: "11:00", to: "12:30", list: "Home", title: "Clean the house", notes: "Kitchen and bathroom first, then the rest." },
+  { day: 4, from: "16:00", to: "16:45", list: "Work", title: "Plan next week", notes: "Look back first: what moved, what didn't." },
+];
+
+/** The story's days, as offsets from today: `TIMED` lives on these. */
+const STORY_FROM = -1;
+const STORY_TO = 4;
+
+/** A plain day for a day of the week outside the story: three for weekdays, two for the weekend, by weekday. */
+type Fill = Omit<Timed, "day">;
+const WEEKDAY_FILL: readonly (readonly Fill[])[] = [
+  [
+    { from: "09:00", to: "09:30", list: "Work", title: "Inbox zero", notes: "Answer, archive, or **turn it into a task**." },
+    { from: "11:00", to: "12:00", list: "Work", title: "Design review", notes: "Three screens, one decision each." },
+    { from: "18:30", to: "19:30", list: "Health", title: "Swim", notes: "20 lengths, *easy pace*." },
+  ],
+  [
+    { from: "10:00", to: "10:30", list: "Work", title: "1:1 with Sam", notes: "Ask what's **blocking** them." },
+    { from: "14:00", to: "15:30", list: "Work", title: "Write the newsletter", notes: "One story, one link, one ask." },
+    { from: "17:30", to: "18:00", list: "Home", title: "Pick up the dry cleaning", notes: "The ticket is in the wallet." },
+  ],
+  [
+    { from: "09:30", to: "10:30", list: "Work", title: "Budget review", priority: 2, notes: "Compare with **last month** first." },
+    { from: "13:00", to: "14:00", list: "Family & friends", title: "Coffee with Leo", notes: "He's back from Japan. *Ask for photos.*" },
+    { from: "20:00", to: "20:30", list: "Health", title: "Stretching", notes: "Back and hips, ten minutes each." },
+  ],
+];
+const WEEKEND_FILL: readonly (readonly Fill[])[] = [
+  [
+    { from: "09:00", to: "10:00", list: "Health", title: "Pilates", notes: "Bring **water** and a towel." },
+    { from: "11:00", to: "12:30", list: "Family & friends", title: "Brunch with the family", notes: "Pancakes. Dad's turn to cook." },
+    { from: "16:00", to: "17:30", list: "Home", title: "Read in the park", notes: "The bench by the pond." },
+  ],
+  [
+    { from: "09:00", to: "09:15", list: "Home", title: "Water the plants", notes: "The ficus needs **less** water." },
+    { from: "10:00", to: "12:00", list: "Health", title: "Bike ride", notes: "The river loop, *30 km*." },
+    { from: "19:00", to: "21:00", list: "Family & friends", title: "Board games night", notes: "Our place. Snacks are on us." },
+  ],
+];
+
+const fillOf = (date: PlainDate): readonly Fill[] =>
+  date.dayOfWeek <= 5 ? WEEKDAY_FILL[(date.dayOfWeek - 1) % WEEKDAY_FILL.length]! : WEEKEND_FILL[date.dayOfWeek - 6]!;
+
+const ALL_DAY: readonly AllDay[] = [
+  { from: 1, to: 1, list: "Family & friends", title: "Mom's birthday", notes: "Call in the morning, she wakes up early." },
+  { from: 2, to: 2, list: "Home", title: "Pay the rent", priority: 3, notes: "Due today. **Set up autopay** while you're there." },
+];
+
+const LOOSE: readonly Seed[] = [
+  { list: "Inbox", title: "Renew the passport", notes: "Expires in March. Photos first." },
+  { list: "Inbox", title: "Book flights to Lisbon", notes: "Early May, **window seat**.", cover: LISBON },
+  { list: "Inbox", title: "Read 20 pages", notes: "Chapter 3 next." },
+  { list: "Inbox", title: "Call the bank", notes: "Ask about the card limit." },
+  { list: "Work", title: "Reply to Anna's email", priority: 2, notes: "Short and kind: yes to Thursday." },
+  { list: "Work", title: "Expense report", notes: "Receipts are in the blue folder." },
+  { list: "Work", title: "Update my CV", notes: "Add the last project and the new course." },
+  { list: "Home", title: "Laundry", notes: "Whites on 40°." },
+  { list: "Home", title: "Order a new lamp", notes: "Warm light for the living room." },
+  { list: "Health", title: "Buy running shoes", notes: "Half a size up. Try them in the afternoon.", cover: SHOES },
+  { list: "Health", title: "Meal prep for the week", notes: "Rice, roasted vegetables, chickpeas." },
+  { list: "Health", title: "Book a blood test", notes: "Fasting, morning slot." },
+  {
+    list: "Family & friends",
+    title: "Gift for Mom",
+    priority: 2,
+    notes: "Something for the garden.",
+    subtasks: [["Ask Dad for ideas", true], ["Order by Friday"]],
+  },
+  { list: "Family & friends", title: "Plan the weekend trip", notes: "Somewhere by the sea, two nights." },
+];
+
+const LISTS: readonly [ListName, string][] = [
+  ["Work", "blue"],
+  ["Home", "orange"],
+  ["Health", "green"],
+  ["Family & friends", "pink"],
+];
+
+const minuteOf = (hhmm: string) => Number(hhmm.slice(0, 2)) * 60 + Number(hhmm.slice(3));
+
+function coverOf(p: Photo): TaskCover {
+  return create(TaskCoverSchema, { source: CoverSource.UNSPLASH, ref: p.raw, color: p.color, focusX: 50, focusY: 50, photoId: p.id, authorName: p.name, authorUsername: p.user });
+}
+
+/**
+ * The demo's Work calendar (external calendars, ADR 0045): a connected Google account with two shown calendars and a
+ * few meetings beside the story's tasks — read-only cards and bars a visitor can open, show, hide and recolour.
+ */
+const WORK_EVENTS: readonly ({ title: string; calendar: "Meetings" | "Team OOO"; day: number } & (
+  | { from: string; to: string; recurring?: true; meet?: true; response?: EventResponse }
+  | { allDay: true }
+))[] = [
+  { title: "Weekly sync", calendar: "Meetings", day: 1, from: "09:00", to: "09:30", recurring: true, meet: true },
+  { title: "Design review", calendar: "Meetings", day: 0, from: "15:30", to: "16:30", response: EventResponse.TENTATIVE },
+  { title: "1:1 with Maya", calendar: "Meetings", day: 2, from: "14:00", to: "14:30", meet: true, response: EventResponse.ACCEPTED },
+  { title: "Team offsite", calendar: "Meetings", day: 3, allDay: true },
+  { title: "Sam out", calendar: "Team OOO", day: 4, allDay: true },
+];
+
+export interface DemoSeedOptions {
+  /** The visitor's today, in `zone`. */
+  today: PlainDate;
+  /** The visitor's IANA zone: timed tasks are wall times there. */
+  zone: string;
+  /** Tasks that end before it are done. */
+  now: Instant;
+  userId: string;
+  workspaceId: string;
+}
+
+export function demoSnapshot(o: DemoSeedOptions): Snapshot {
+  const { zone, workspaceId } = o;
+  const day = (offset: number) => o.today.add({ days: offset });
+  const stamp = timestampOf(o.now);
+
+  const listKeys = evenKeys(LISTS.length);
+  const ids = new Map<ListName, string>([["Inbox", uuidv7()]]);
+  const lists: List[] = [create(ListSchema, { id: ids.get("Inbox")!, workspaceId, name: "Inbox", kind: ListKind.INBOX, sortKey: "a", createdAt: stamp, updatedAt: stamp })];
+  LISTS.forEach(([name, color], i) => {
+    const id = uuidv7();
+    ids.set(name, id);
+    lists.push(create(ListSchema, { id, workspaceId, name, color, kind: ListKind.CUSTOM, sortKey: listKeys[i]!, createdAt: stamp, updatedAt: stamp }));
+  });
+
+  // The week from Monday: its days outside the story get a plain day, so the opening week is full.
+  const monday = -(o.today.dayOfWeek - 1);
+  const filled: Timed[] = [];
+  for (let d = monday; d < monday + 7; d++) {
+    if (d < STORY_FROM || d > STORY_TO) for (const f of fillOf(day(d))) filled.push({ ...f, day: d });
+  }
+  const timed = [...TIMED, ...filled];
+
+  const seeds = [...timed, ...ALL_DAY, ...LOOSE];
+  const keys = evenKeys(seeds.length + seeds.reduce((n, s) => n + (s.subtasks?.length ?? 0), 0));
+  let next = 0;
+  const tasks: Task[] = [];
+
+  function add(s: Seed, schedule: MessageInitShape<typeof TaskSchema>, done: boolean): void {
+    const id = uuidv7();
+    const listId = ids.get(s.list)!;
+    const closed = (at: Instant) => ({ status: TaskStatus.DONE, completedAt: timestampOf(at) });
+    tasks.push(
+      create(TaskSchema, {
+        id,
+        workspaceId,
+        listId,
+        title: s.title,
+        descriptionMd: s.notes,
+        priority: s.priority ?? 0,
+        status: TaskStatus.TODO,
+        sortKey: keys[next++]!,
+        createdAt: stamp,
+        updatedAt: stamp,
+        ...(s.cover ? { cover: coverOf(s.cover) } : {}),
+        ...schedule,
+        ...(done ? closed(o.now) : {}),
+      }),
+    );
+    for (const [title, subDone] of s.subtasks ?? []) {
+      tasks.push(
+        create(TaskSchema, {
+          id: uuidv7(),
+          workspaceId,
+          listId,
+          parentTaskId: id,
+          title,
+          status: TaskStatus.TODO,
+          scheduleKind: ScheduleKind.NONE,
+          sortKey: keys[next++]!,
+          createdAt: stamp,
+          updatedAt: stamp,
+          ...(subDone || done ? closed(o.now) : {}),
+        }),
+      );
+    }
+  }
+
+  for (const s of timed) {
+    const start = atWallTime(day(s.day), minuteOf(s.from), zone);
+    const end = atWallTime(day(s.day), minuteOf(s.to), zone);
+    add(s, { scheduleKind: ScheduleKind.TIMED, startAt: timestampOf(start), endAt: timestampOf(end), tz: zone }, end.epochMilliseconds <= o.now.epochMilliseconds);
+  }
+  for (const s of ALL_DAY) add(s, { scheduleKind: ScheduleKind.ALL_DAY, startDate: isoDate(day(s.from)), endDate: isoDate(day(s.to)) }, false);
+  for (const s of LOOSE) add(s, { scheduleKind: ScheduleKind.NONE }, false);
+
+  const settings = create(UserSettingsSchema, { id: uuidv7(), workspaceId, userId: o.userId, weekStart: 1, timezone: zone, hideCompleted: true, motto: "Small steps, every day.", createdAt: stamp, updatedAt: stamp });
+  const account = create(CalendarAccountSchema, {
+    id: uuidv7(),
+    workspaceId,
+    userId: o.userId,
+    provider: CalendarProvider.GOOGLE,
+    email: "work@example.com",
+    displayName: "Work",
+    state: CalendarAccountState.OK,
+    lastSyncedAt: stamp,
+    createdAt: stamp,
+    updatedAt: stamp,
+  });
+  const calendarKeys = evenKeys(2);
+  const calendars = (["Meetings", "Team OOO"] as const).map((name, i) =>
+    create(ExternalCalendarSchema, {
+      id: uuidv7(),
+      workspaceId,
+      accountId: account.id,
+      name,
+      color: name === "Meetings" ? "blue" : "amber",
+      primary: name === "Meetings",
+      access: name === "Meetings" ? CalendarAccess.OWNER : CalendarAccess.READER,
+      loadState: CalendarLoadState.LOADED,
+      sortKey: calendarKeys[i]!,
+      createdAt: stamp,
+      updatedAt: stamp,
+    }),
+  );
+  const calendarOf = new Map(calendars.map((c) => [c.name, c.id]));
+  const events: ExternalEvent[] = WORK_EVENTS.map((ev) => {
+    const common = {
+      id: uuidv7(),
+      workspaceId,
+      calendarId: calendarOf.get(ev.calendar)!,
+      title: ev.title,
+      response: EventResponse.NONE,
+      kind: ev.calendar === "Team OOO" ? EventKind.OUT_OF_OFFICE : EventKind.DEFAULT,
+      htmlLink: "https://calendar.google.com/",
+      createdAt: stamp,
+      updatedAt: stamp,
+    };
+    if ("allDay" in ev) return create(ExternalEventSchema, { ...common, scheduleKind: ScheduleKind.ALL_DAY, startDate: isoDate(day(ev.day)), endDate: isoDate(day(ev.day)) });
+    return create(ExternalEventSchema, {
+      ...common,
+      scheduleKind: ScheduleKind.TIMED,
+      startAt: timestampOf(atWallTime(day(ev.day), minuteOf(ev.from), zone)),
+      endAt: timestampOf(atWallTime(day(ev.day), minuteOf(ev.to), zone)),
+      tz: zone,
+      recurring: ev.recurring ?? false,
+      conferenceUrl: ev.meet ? "https://meet.google.com/abc-defg-hij" : "",
+      response: ev.response ?? EventResponse.NONE,
+    });
+  });
+  return create(SnapshotSchema, {
+    syncId: 1n,
+    workspace: { id: workspaceId, name: "Demo", kind: "personal" },
+    lists,
+    tasks,
+    userSettings: [settings],
+    calendarAccounts: [account],
+    externalCalendars: calendars,
+    externalEvents: events,
+    // Editing is never paused in the demo (ADR 0064): no billing, as a self-hosted server sends.
+    entitlements: [create(EntitlementSchema, { id: o.userId, workspaceId, userId: o.userId, plan: Plan.UNLIMITED })],
+  });
+}

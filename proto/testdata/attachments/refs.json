@@ -1,0 +1,67 @@
+[
+  {
+    "name": "block image",
+    "md": "Here is the bug:\n\n![Screenshot 2026-11-18 at 10.04.png](att:01937c1e-8b2a-7f00-9c1d-3e4f5a6b7c8d)\n\nMore text.",
+    "refs": ["01937c1e-8b2a-7f00-9c1d-3e4f5a6b7c8d"]
+  },
+  {
+    "name": "sized image (the ?w= suffix is not part of the id)",
+    "md": "![Screenshot.png](att:01937c1e-8b2a-7f00-9c1d-3e4f5a6b7c8d?w=50)",
+    "refs": ["01937c1e-8b2a-7f00-9c1d-3e4f5a6b7c8d"]
+  },
+  {
+    "name": "voice note and file blocks, in order of appearance",
+    "md": "[invoice-2026-11.pdf](att:01937c20-1111-7222-8333-444455556666)\n\n[Voice note · 0:42](att:01937c1f-0000-7abc-8def-0123456789ab)\n",
+    "refs": ["01937c20-1111-7222-8333-444455556666", "01937c1f-0000-7abc-8def-0123456789ab"]
+  },
+  {
+    "name": "inline link mid-paragraph",
+    "md": "See [the log](att:01937c1f-0000-7abc-8def-0123456789ab) before you deploy.",
+    "refs": ["01937c1f-0000-7abc-8def-0123456789ab"]
+  },
+  {
+    "name": "an escaped name with brackets and a parenthesis",
+    "md": "![a \\] b \\[c\\] (d).png](att:01937c1e-8b2a-7f00-9c1d-3e4f5a6b7c8d)",
+    "refs": ["01937c1e-8b2a-7f00-9c1d-3e4f5a6b7c8d"]
+  },
+  {
+    "name": "a duplicate counts once, at its first occurrence",
+    "md": "![x](att:01937c1f-0000-7abc-8def-0123456789ab)\n\n![y](att:01937c1e-8b2a-7f00-9c1d-3e4f5a6b7c8d?w=33)\n\n[x again](att:01937c1f-0000-7abc-8def-0123456789ab)",
+    "refs": ["01937c1f-0000-7abc-8def-0123456789ab", "01937c1e-8b2a-7f00-9c1d-3e4f5a6b7c8d"]
+  },
+  {
+    "name": "upper case is not a reference",
+    "md": "![x](att:01937C1E-8B2A-7F00-9C1D-3E4F5A6B7C8D) [y](ATT:01937c1e-8b2a-7f00-9c1d-3e4f5a6b7c8d)",
+    "refs": []
+  },
+  {
+    "name": "inside a code span (counted)",
+    "md": "Write `![x](att:01937c20-1111-7222-8333-444455556666)` to embed it.",
+    "refs": ["01937c20-1111-7222-8333-444455556666"]
+  },
+  {
+    "name": "inside a fenced code block (counted)",
+    "md": "```md\n![x](att:01937c1e-8b2a-7f00-9c1d-3e4f5a6b7c8d)\n```\n",
+    "refs": ["01937c1e-8b2a-7f00-9c1d-3e4f5a6b7c8d"]
+  },
+  {
+    "name": "a bare target outside markdown syntax still counts",
+    "md": "att:01937c1f-0000-7abc-8def-0123456789ab",
+    "refs": ["01937c1f-0000-7abc-8def-0123456789ab"]
+  },
+  {
+    "name": "not a canonical uuid: too short, no hyphens, braces",
+    "md": "[a](att:01937c1e-8b2a-7f00-9c1d-3e4f5a6b7c8) [b](att:01937c1e8b2a7f009c1d3e4f5a6b7c8d) [c](att:{01937c1e-8b2a-7f00-9c1d-3e4f5a6b7c8d})",
+    "refs": []
+  },
+  {
+    "name": "an ordinary link and image are not references",
+    "md": "[site](https://example.com/att:x) ![pic](https://example.com/a.png) attention: att: nothing",
+    "refs": []
+  },
+  {
+    "name": "empty description",
+    "md": "",
+    "refs": []
+  }
+]

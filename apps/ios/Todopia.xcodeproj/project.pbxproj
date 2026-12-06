@@ -1,0 +1,445 @@
+// !$*UTF8*$!
+{
+	archiveVersion = 1;
+	classes = {
+	};
+	objectVersion = 77;
+	objects = {
+
+/* Begin PBXBuildFile section */
+		837945977827BDD7E23DA5F4 /* TPAppShell in Frameworks */ = {isa = PBXBuildFile; productRef = BB32A915D5BFB0097B3302A2 /* TPAppShell */; };
+		3743631276E703170DC32D74 /* TPWidgetsUI in Frameworks */ = {isa = PBXBuildFile; productRef = 4FA7443B53F112E565C2C89E /* TPWidgetsUI */; };
+		ACFC23923B8DDF6D3A383219 /* TodopiaWidgets.appex in Embed Foundation Extensions */ = {isa = PBXBuildFile; fileRef = 62DB3E76E2C0FD97F00DFFB3 /* TodopiaWidgets.appex */; settings = {ATTRIBUTES = (RemoveHeadersOnCopy, ); }; };
+/* End PBXBuildFile section */
+
+/* Begin PBXContainerItemProxy section */
+		524F06DF1A7D0C13CF445AB5 /* PBXContainerItemProxy */ = {
+			isa = PBXContainerItemProxy;
+			containerPortal = 92EB44AF886B44A30A6BB34E /* Project object */;
+			proxyType = 1;
+			remoteGlobalIDString = E89EAB51B3D6F52B2CCC14F3;
+			remoteInfo = TodopiaWidgets;
+		};
+		D80643FD76F6F3EE45141E4B /* PBXContainerItemProxy */ = {
+			isa = PBXContainerItemProxy;
+			containerPortal = 92EB44AF886B44A30A6BB34E /* Project object */;
+			proxyType = 1;
+			remoteGlobalIDString = CCE1FBA1CA932FC33848A8C3;
+			remoteInfo = Todopia;
+		};
+/* End PBXContainerItemProxy section */
+
+/* Begin PBXCopyFilesBuildPhase section */
+		46A832691BA7F85255D526B1 /* Embed Foundation Extensions */ = {
+			isa = PBXCopyFilesBuildPhase;
+			buildActionMask = 2147483647;
+			dstPath = "";
+			dstSubfolderSpec = 13;
+			files = (
+				ACFC23923B8DDF6D3A383219 /* TodopiaWidgets.appex in Embed Foundation Extensions */,
+			);
+			name = "Embed Foundation Extensions";
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+/* End PBXCopyFilesBuildPhase section */
+
+/* Begin PBXFileReference section */
+		79C293C26565054017E3EF17 /* Todopia.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = Todopia.app; sourceTree = BUILT_PRODUCTS_DIR; };
+		62DB3E76E2C0FD97F00DFFB3 /* TodopiaWidgets.appex */ = {isa = PBXFileReference; explicitFileType = "wrapper.app-extension"; includeInIndex = 0; path = TodopiaWidgets.appex; sourceTree = BUILT_PRODUCTS_DIR; };
+		D18E4D06CA967105E8B0385D /* TodopiaUITests.xctest */ = {isa = PBXFileReference; explicitFileType = wrapper.cfbundle; includeInIndex = 0; path = TodopiaUITests.xctest; sourceTree = BUILT_PRODUCTS_DIR; };
+		8EB02C7F58C6F2ECE23B8D6F /* Base.xcconfig */ = {isa = PBXFileReference; lastKnownFileType = text.xcconfig; path = Base.xcconfig; sourceTree = "<group>"; };
+		9F09F08663B66A6A808721E2 /* Debug.xcconfig */ = {isa = PBXFileReference; lastKnownFileType = text.xcconfig; path = Debug.xcconfig; sourceTree = "<group>"; };
+		799E7E6DE568EA3C2F99BA77 /* Release.xcconfig */ = {isa = PBXFileReference; lastKnownFileType = text.xcconfig; path = Release.xcconfig; sourceTree = "<group>"; };
+		8D0C08371D8199E58E3682CD /* App.xcconfig */ = {isa = PBXFileReference; lastKnownFileType = text.xcconfig; path = App.xcconfig; sourceTree = "<group>"; };
+		77D54A42FE5F8C7898F7E5BD /* Widgets.xcconfig */ = {isa = PBXFileReference; lastKnownFileType = text.xcconfig; path = Widgets.xcconfig; sourceTree = "<group>"; };
+		1038FB9FFFF262FCC9E53B0E /* UITests.xcconfig */ = {isa = PBXFileReference; lastKnownFileType = text.xcconfig; path = UITests.xcconfig; sourceTree = "<group>"; };
+		7AD5E707806F94D00BB55743 /* App-Info.plist */ = {isa = PBXFileReference; lastKnownFileType = text.plist.xml; path = "App-Info.plist"; sourceTree = "<group>"; };
+		FB06819D7D381C344C1065E7 /* Widgets-Info.plist */ = {isa = PBXFileReference; lastKnownFileType = text.plist.xml; path = "Widgets-Info.plist"; sourceTree = "<group>"; };
+		8991F2EFF64921C1E76D7C88 /* App.entitlements */ = {isa = PBXFileReference; lastKnownFileType = text.plist.entitlements; path = App.entitlements; sourceTree = "<group>"; };
+		9D3E735179D997040600A9AE /* Widgets.entitlements */ = {isa = PBXFileReference; lastKnownFileType = text.plist.entitlements; path = Widgets.entitlements; sourceTree = "<group>"; };
+/* End PBXFileReference section */
+
+/* Begin PBXFileSystemSynchronizedRootGroup section */
+		3EF4831FC321B40C61D2A045 /* App */ = {
+			isa = PBXFileSystemSynchronizedRootGroup;
+			path = App;
+			sourceTree = "<group>";
+		};
+		0DB7BDAA92962B1235A7B449 /* Widgets */ = {
+			isa = PBXFileSystemSynchronizedRootGroup;
+			path = Widgets;
+			sourceTree = "<group>";
+		};
+		6A858B62915CA9FBD4BDAA39 /* UITests */ = {
+			isa = PBXFileSystemSynchronizedRootGroup;
+			path = UITests;
+			sourceTree = "<group>";
+		};
+/* End PBXFileSystemSynchronizedRootGroup section */
+
+/* Begin PBXFrameworksBuildPhase section */
+		19A777E8B6E6A9A7EA3C52C6 /* Frameworks */ = {
+			isa = PBXFrameworksBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				837945977827BDD7E23DA5F4 /* TPAppShell in Frameworks */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		1248FF0AFE1BE94F2D47F4BA /* Frameworks */ = {
+			isa = PBXFrameworksBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				3743631276E703170DC32D74 /* TPWidgetsUI in Frameworks */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		0ADD60860158D17E872F7FBC /* Frameworks */ = {
+			isa = PBXFrameworksBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+/* End PBXFrameworksBuildPhase section */
+
+/* Begin PBXGroup section */
+		CA944D0C61C72F9E7D3F82C8 = {
+			isa = PBXGroup;
+			children = (
+				3EF4831FC321B40C61D2A045 /* App */,
+				0DB7BDAA92962B1235A7B449 /* Widgets */,
+				6A858B62915CA9FBD4BDAA39 /* UITests */,
+				B01260F45E9C8D87CEC1AAA2 /* Config */,
+				16E62B0510926E664977187F /* Products */,
+			);
+			sourceTree = "<group>";
+		};
+		B01260F45E9C8D87CEC1AAA2 /* Config */ = {
+			isa = PBXGroup;
+			children = (
+				8EB02C7F58C6F2ECE23B8D6F /* Base.xcconfig */,
+				9F09F08663B66A6A808721E2 /* Debug.xcconfig */,
+				799E7E6DE568EA3C2F99BA77 /* Release.xcconfig */,
+				8D0C08371D8199E58E3682CD /* App.xcconfig */,
+				77D54A42FE5F8C7898F7E5BD /* Widgets.xcconfig */,
+				1038FB9FFFF262FCC9E53B0E /* UITests.xcconfig */,
+				7AD5E707806F94D00BB55743 /* App-Info.plist */,
+				FB06819D7D381C344C1065E7 /* Widgets-Info.plist */,
+				8991F2EFF64921C1E76D7C88 /* App.entitlements */,
+				9D3E735179D997040600A9AE /* Widgets.entitlements */,
+			);
+			path = Config;
+			sourceTree = "<group>";
+		};
+		16E62B0510926E664977187F /* Products */ = {
+			isa = PBXGroup;
+			children = (
+				79C293C26565054017E3EF17 /* Todopia.app */,
+				62DB3E76E2C0FD97F00DFFB3 /* TodopiaWidgets.appex */,
+				D18E4D06CA967105E8B0385D /* TodopiaUITests.xctest */,
+			);
+			name = Products;
+			sourceTree = "<group>";
+		};
+/* End PBXGroup section */
+
+/* Begin PBXNativeTarget section */
+		CCE1FBA1CA932FC33848A8C3 /* Todopia */ = {
+			isa = PBXNativeTarget;
+			buildConfigurationList = 70730317F308C1F2A93FF3F0 /* Build configuration list for PBXNativeTarget "Todopia" */;
+			buildPhases = (
+				2F8B7E6607B8C81F85ACA95B /* Sources */,
+				19A777E8B6E6A9A7EA3C52C6 /* Frameworks */,
+				3EDF7EEB9837C3B9DD238986 /* Resources */,
+				46A832691BA7F85255D526B1 /* Embed Foundation Extensions */,
+			);
+			buildRules = (
+			);
+			dependencies = (
+				A0CF5E4D45BF0AF6E68C1767 /* PBXTargetDependency */,
+			);
+			fileSystemSynchronizedGroups = (
+				3EF4831FC321B40C61D2A045 /* App */,
+			);
+			name = Todopia;
+			packageProductDependencies = (
+				BB32A915D5BFB0097B3302A2 /* TPAppShell */,
+			);
+			productName = Todopia;
+			productReference = 79C293C26565054017E3EF17 /* Todopia.app */;
+			productType = "com.apple.product-type.application";
+		};
+		E89EAB51B3D6F52B2CCC14F3 /* TodopiaWidgets */ = {
+			isa = PBXNativeTarget;
+			buildConfigurationList = BD5A134CECCC667B0E0D14BE /* Build configuration list for PBXNativeTarget "TodopiaWidgets" */;
+			buildPhases = (
+				312B45932C960730A0650894 /* Sources */,
+				1248FF0AFE1BE94F2D47F4BA /* Frameworks */,
+				592188F60DBFD97FC4B25B1A /* Resources */,
+			);
+			buildRules = (
+			);
+			dependencies = (
+			);
+			fileSystemSynchronizedGroups = (
+				0DB7BDAA92962B1235A7B449 /* Widgets */,
+			);
+			name = TodopiaWidgets;
+			packageProductDependencies = (
+				4FA7443B53F112E565C2C89E /* TPWidgetsUI */,
+			);
+			productName = TodopiaWidgets;
+			productReference = 62DB3E76E2C0FD97F00DFFB3 /* TodopiaWidgets.appex */;
+			productType = "com.apple.product-type.app-extension";
+		};
+		951F5C3D408DFC31EB510C7B /* TodopiaUITests */ = {
+			isa = PBXNativeTarget;
+			buildConfigurationList = 4631B4A9ABE2C580294A978B /* Build configuration list for PBXNativeTarget "TodopiaUITests" */;
+			buildPhases = (
+				D87480A2103081304558560D /* Sources */,
+				0ADD60860158D17E872F7FBC /* Frameworks */,
+				ED1EE184F42EA553DBBA98AB /* Resources */,
+			);
+			buildRules = (
+			);
+			dependencies = (
+				AD0F572EBEED9A81158F325A /* PBXTargetDependency */,
+			);
+			fileSystemSynchronizedGroups = (
+				6A858B62915CA9FBD4BDAA39 /* UITests */,
+			);
+			name = TodopiaUITests;
+			packageProductDependencies = (
+			);
+			productName = TodopiaUITests;
+			productReference = D18E4D06CA967105E8B0385D /* TodopiaUITests.xctest */;
+			productType = "com.apple.product-type.bundle.ui-testing";
+		};
+/* End PBXNativeTarget section */
+
+/* Begin PBXProject section */
+		92EB44AF886B44A30A6BB34E /* Project object */ = {
+			isa = PBXProject;
+			attributes = {
+				BuildIndependentTargetsInParallel = 1;
+				LastSwiftUpdateCheck = 2720;
+				LastUpgradeCheck = 2720;
+				TargetAttributes = {
+					CCE1FBA1CA932FC33848A8C3 = {
+						CreatedOnToolsVersion = 27.2;
+					};
+					E89EAB51B3D6F52B2CCC14F3 = {
+						CreatedOnToolsVersion = 27.2;
+					};
+					951F5C3D408DFC31EB510C7B = {
+						CreatedOnToolsVersion = 27.2;
+						TestTargetID = CCE1FBA1CA932FC33848A8C3;
+					};
+				};
+			};
+			buildConfigurationList = 4E641C0C8C414BD79B299266 /* Build configuration list for PBXProject "Todopia" */;
+			developmentRegion = en;
+			hasScannedForEncodings = 0;
+			knownRegions = (
+				en,
+				Base,
+			);
+			mainGroup = CA944D0C61C72F9E7D3F82C8;
+			minimizedProjectReferenceProxies = 1;
+			packageReferences = (
+				E8501BDFC855216EEE2A61B6 /* XCLocalSwiftPackageReference "TodopiaUI" */,
+			);
+			preferredProjectObjectVersion = 77;
+			productRefGroup = 16E62B0510926E664977187F /* Products */;
+			projectDirPath = "";
+			projectRoot = "";
+			targets = (
+				CCE1FBA1CA932FC33848A8C3 /* Todopia */,
+				E89EAB51B3D6F52B2CCC14F3 /* TodopiaWidgets */,
+				951F5C3D408DFC31EB510C7B /* TodopiaUITests */,
+			);
+		};
+/* End PBXProject section */
+
+/* Begin PBXResourcesBuildPhase section */
+		3EDF7EEB9837C3B9DD238986 /* Resources */ = {
+			isa = PBXResourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		592188F60DBFD97FC4B25B1A /* Resources */ = {
+			isa = PBXResourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		ED1EE184F42EA553DBBA98AB /* Resources */ = {
+			isa = PBXResourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+/* End PBXResourcesBuildPhase section */
+
+/* Begin PBXSourcesBuildPhase section */
+		2F8B7E6607B8C81F85ACA95B /* Sources */ = {
+			isa = PBXSourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		312B45932C960730A0650894 /* Sources */ = {
+			isa = PBXSourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		D87480A2103081304558560D /* Sources */ = {
+			isa = PBXSourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+/* End PBXSourcesBuildPhase section */
+
+/* Begin PBXTargetDependency section */
+		A0CF5E4D45BF0AF6E68C1767 /* PBXTargetDependency */ = {
+			isa = PBXTargetDependency;
+			target = E89EAB51B3D6F52B2CCC14F3 /* TodopiaWidgets */;
+			targetProxy = 524F06DF1A7D0C13CF445AB5 /* PBXContainerItemProxy */;
+		};
+		AD0F572EBEED9A81158F325A /* PBXTargetDependency */ = {
+			isa = PBXTargetDependency;
+			target = CCE1FBA1CA932FC33848A8C3 /* Todopia */;
+			targetProxy = D80643FD76F6F3EE45141E4B /* PBXContainerItemProxy */;
+		};
+/* End PBXTargetDependency section */
+
+/* Begin XCBuildConfiguration section */
+		F2F2D646FDC91529C160B138 /* Debug */ = {
+			isa = XCBuildConfiguration;
+			baseConfigurationReference = 9F09F08663B66A6A808721E2 /* Debug.xcconfig */;
+			buildSettings = {
+			};
+			name = Debug;
+		};
+		8137570AE166FFDEF9C1DAD6 /* Release */ = {
+			isa = XCBuildConfiguration;
+			baseConfigurationReference = 799E7E6DE568EA3C2F99BA77 /* Release.xcconfig */;
+			buildSettings = {
+			};
+			name = Release;
+		};
+		3351B5420895B2F9EABD1565 /* Debug */ = {
+			isa = XCBuildConfiguration;
+			baseConfigurationReference = 8D0C08371D8199E58E3682CD /* App.xcconfig */;
+			buildSettings = {
+			};
+			name = Debug;
+		};
+		3A3D6E5113BF5B64B8C897BF /* Release */ = {
+			isa = XCBuildConfiguration;
+			baseConfigurationReference = 8D0C08371D8199E58E3682CD /* App.xcconfig */;
+			buildSettings = {
+			};
+			name = Release;
+		};
+		81FE16B33748F91345D589F5 /* Debug */ = {
+			isa = XCBuildConfiguration;
+			baseConfigurationReference = 77D54A42FE5F8C7898F7E5BD /* Widgets.xcconfig */;
+			buildSettings = {
+			};
+			name = Debug;
+		};
+		76E0B78BACD9253F8238BEE6 /* Release */ = {
+			isa = XCBuildConfiguration;
+			baseConfigurationReference = 77D54A42FE5F8C7898F7E5BD /* Widgets.xcconfig */;
+			buildSettings = {
+			};
+			name = Release;
+		};
+		9AA8C40B06E4C0E2677E183B /* Debug */ = {
+			isa = XCBuildConfiguration;
+			baseConfigurationReference = 1038FB9FFFF262FCC9E53B0E /* UITests.xcconfig */;
+			buildSettings = {
+			};
+			name = Debug;
+		};
+		BFEE7AE6170139206CC7C1C9 /* Release */ = {
+			isa = XCBuildConfiguration;
+			baseConfigurationReference = 1038FB9FFFF262FCC9E53B0E /* UITests.xcconfig */;
+			buildSettings = {
+			};
+			name = Release;
+		};
+/* End XCBuildConfiguration section */
+
+/* Begin XCConfigurationList section */
+		4E641C0C8C414BD79B299266 /* Build configuration list for PBXProject "Todopia" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				F2F2D646FDC91529C160B138 /* Debug */,
+				8137570AE166FFDEF9C1DAD6 /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Release;
+		};
+		70730317F308C1F2A93FF3F0 /* Build configuration list for PBXNativeTarget "Todopia" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				3351B5420895B2F9EABD1565 /* Debug */,
+				3A3D6E5113BF5B64B8C897BF /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Release;
+		};
+		BD5A134CECCC667B0E0D14BE /* Build configuration list for PBXNativeTarget "TodopiaWidgets" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				81FE16B33748F91345D589F5 /* Debug */,
+				76E0B78BACD9253F8238BEE6 /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Release;
+		};
+		4631B4A9ABE2C580294A978B /* Build configuration list for PBXNativeTarget "TodopiaUITests" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				9AA8C40B06E4C0E2677E183B /* Debug */,
+				BFEE7AE6170139206CC7C1C9 /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Release;
+		};
+/* End XCConfigurationList section */
+
+/* Begin XCLocalSwiftPackageReference section */
+		E8501BDFC855216EEE2A61B6 /* XCLocalSwiftPackageReference "TodopiaUI" */ = {
+			isa = XCLocalSwiftPackageReference;
+			relativePath = TodopiaUI;
+		};
+/* End XCLocalSwiftPackageReference section */
+
+/* Begin XCSwiftPackageProductDependency section */
+		BB32A915D5BFB0097B3302A2 /* TPAppShell */ = {
+			isa = XCSwiftPackageProductDependency;
+			package = E8501BDFC855216EEE2A61B6 /* XCLocalSwiftPackageReference "TodopiaUI" */;
+			productName = TPAppShell;
+		};
+		4FA7443B53F112E565C2C89E /* TPWidgetsUI */ = {
+			isa = XCSwiftPackageProductDependency;
+			package = E8501BDFC855216EEE2A61B6 /* XCLocalSwiftPackageReference "TodopiaUI" */;
+			productName = TPWidgetsUI;
+		};
+/* End XCSwiftPackageProductDependency section */
+	};
+	rootObject = 92EB44AF886B44A30A6BB34E /* Project object */;
+}

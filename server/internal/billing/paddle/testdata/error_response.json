@@ -1,0 +1,11 @@
+{
+  "error": {
+    "type": "request_error",
+    "code": "entity_not_found",
+    "detail": "Entity not found for buyer@example.com",
+    "documentation_url": "https://developer.paddle.com/v1/errors/shared/entity_not_found"
+  },
+  "meta": {
+    "request_id": "c0ffee00-0000-4000-8000-0000000000ad"
+  }
+}

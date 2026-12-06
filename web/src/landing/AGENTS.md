@@ -1,0 +1,203 @@
+# landing/ — what the landing page is for
+
+The page is `web/index.html` + `landing.css` (+ `mascot.ts`, the hero's theme mascot from `src/lib/mascot/` (its own `AGENTS.md`; moved there to be shared with the app's top bar), supporting `data-mascot-lighting="classic" | "soft"` with `"classic"` as the default (owner 2026-11-30: the landing stays Classic; Soft is the app's and the demo's default only) and `"soft"` selecting spherical HDRI studio lighting + soft ring shadows, with lazy Web Audio soundscapes in `lib/mascot/themes/default-sound.ts`, `lib/mascot/themes/oled-sound.ts`, `lib/mascot/themes/christmas-sound.ts`, `lib/mascot/themes/paper-sound.ts`, `lib/mascot/themes/mint-sound.ts`, `lib/mascot/themes/sakura-sound.ts`, `lib/mascot/themes/olive-sound.ts`, `lib/mascot/themes/midnight-sound.ts`, `lib/mascot/themes/espresso-sound.ts`, `lib/mascot/themes/lavender-sound.ts`, `lib/mascot/themes/nordic-sound.ts`, and `lib/mascot/themes/ann-sound.ts`; every theme's `onVisibilityChange(visible)` hook fades out / silences audio whenever the hero mascot scrolls out of the viewport or the tab hides; `swatches.ts` (a plain swatch click also dispatches `tp:take-demo`: `demo-frame.ts` brings the framed demo fully into view with the keyboard focus, owner 2026-11-30, instead of the old scroll back up to the hero; the hero's mascot still takes the theme), the
+theme swatches' mark (Neon's swatch shows OLED's mascot: `lib/mascot/themes/index.ts` loads `oled` for `neon`) and the theme tiles that click them; `demo-frame.ts`, which lets the wheel over the window-wide
+demo scroll the page until a press inside it or a sideways wheel, which also takes it (the press glides the frame fully into view once it ends, the sideways wheel at once; Esc or leaving it hands the wheel back, an Esc that finds a popup, a new task's draft or a text field in use in the demo only closes or cancels it; a cover on touch screens);
+`loops.ts`, which plays the `video[data-loop]` clips only
+near the screen and marks the root `loops`, without which the stills stand; and `stats.ts`, the visit's one pageview and
+the touch (`utm_*` or `ref`) added to every link into the app and the OAuth start (`lib/stats`, funnel analytics spec
+§5.1, §5.3); `founding-live.ts`, which fills the founding
+block from the server's offer, see Pricing). All of them are one module bundle in the build: the page has one script. Its pictures and loops
+(`public/landing/`: the steps, the week, the moments, the features, the themes, the phone picture and the link preview `og.jpg`) are
+recorded from the demo by `scripts/landing-media.mjs`. Specs:
+`docs/specs/2026-11-24-landing-design.md`, `docs/specs/2026-11-24-landing-demo-design.md` (ADR 0042).
+
+## Legal pages
+
+`web/privacy/`, `web/terms/` and `web/refund/` (`index.html` each, extra Vite inputs) are static, script-free pages in the
+landing's look (`landing.css` + `legal.css`), linked from the landing's footer: what Paddle, Google's OAuth review and the
+Play listing link to. The seller block (name, IDNO, address) is the placeholders `{{LEGAL_NAME}}`, `{{LEGAL_IDNO}}` and `{{LEGAL_ADDRESS}}`:
+the source is public and the operator's details are not written into it; `deploy/release.sh` fills them into the build from
+the gitignored `.env` through `deploy/fill-legal.sh` and refuses to release without them (open-source release spec §2.3);
+`legal.test.ts` keeps the pages and the script in step. Caddy answers them through `try_files {path} {path}/index.html` (no redirect to a slash). A change to what the
+service collects or where it keeps it is a change to `privacy/index.html` in the same commit.
+
+## Compare pages
+
+`/vs/<slug>` (TickTick, Todoist, Sunsama, Akiflow, Motion, Morgen) and `/alternatives` (spec
+`docs/specs/2026-12-05-compare-pages-design.md`): generated static pages in the landing's look, committed as
+`web/vs/<slug>/index.html` and `web/alternatives/index.html`. **Never edit them by hand:** change the facts in
+`web/scripts/compare/pages.mjs` (or the template in `render.mjs`) and run `node scripts/compare/generate.mjs`;
+`scripts/compare/compare.test.ts` fails while a page differs from the generator's output.
+
+- **Every claim about a competitor quotes that competitor's own pages** (pricing, help center, downloads, store
+  listings), with its source and the day it was read (`checked`). A fact no official page confirms stays off the page.
+  Re-read the pages before changing a `checked` date.
+- **todopia's column is written once** (`TODOPIA` in `pages.mjs`), and is tested against the Pro row above and against
+  `LADDER.start`. Change the prices here together with the landing.
+- **The sheet** is `compare.css`, which `@import`s `landing.css` and has its own `compare` chunk. **The one script** is
+  `compare.ts`, which runs `stats.ts` and `loops.ts`. Those modules and the compare entry are the `page-scripts`
+  chunk, and `lib/stats` stays the `tracker` chunk, so neither the compare pages nor the landing load the app's `ui-*`.
+- **App links carry no UTM tag of their own:** `stats.ts` adds the visit's touch, so a search engine's visit keeps its
+  channel. Posted links to these pages carry tags (`docs/growth/links.md`).
+- **They go live only once `github.com/todopia-app/todopia` is public:** the pages say "open source". No sitemap
+  until the owner says so.
+
+## Goal
+
+A visitor scrolls once and wants Pro. The hero's one button (Continue with Google) is in the first screen, over the
+live demo; first action: touch the demo (drag a task, try a theme) within a minute; second: Continue with Google /
+Import from TickTick. The page names the visitor's pain (the hero, then their endless list with their own thoughts in
+its margins, pure HTML and CSS), turns it ("It's not you. It's the list."), shows the method, sells by moments of a
+life, shows the little things that set it apart (a loop of the demo each), earns trust, ends in prices, the doubts answered and the button again. Copy, the A/B headlines and why there
+are no testimonials yet: the spec's "conversion pass".
+
+## Owner's rules (2026-11-24)
+
+- Shortest, plainest text, readable in one second by anyone. English.
+- Nothing extra: no badges, glows, icon rows, gradients or other small decorative "AI" elements. The hero demo's
+  frame is a bezel lit from above (owner 2026-11-27, after Raycast's); a glow and stars around it were tried and
+  dropped.
+- Type: h1 64 px, the line under it 18 px; after the hero (owner 2026-11-28, after Raycast's) a section opens with a
+  mono `.eyebrow` label in the accent over an h2 of 44 px and a 17 px lead (at most 34em); h3 18 px, body 15 px; the turn
+  and the closing line are `.statement`s, 32 px in two tones (`.quiet` for the second line). Smaller on phones.
+- Claim only what ships. Google Calendar sync (up to 5 accounts, read-only) is shipped on `main`; Apple Calendar is next. Keep the platform line honest.
+- The text and the demo never wait for the mascot's script.
+
+## Who comes, and why
+
+- TickTick / Todoist users: slow, cluttered, the calendar paid or clumsy.
+- Time-blockers with tasks in one app and Google Calendar in another, or paying $16–34/mo for Sunsama / Akiflow.
+- Keyboard people who like Linear (Hacker News, Product Hunt, Reddit).
+
+Problem: the list grows and never becomes a plan; tasks live apart from time.
+Value, in order: know what I do today and when (a week planned in 5 minutes) · calm, nothing forgotten ·
+instant, works offline · delight (completion moment, themes).
+
+## Fears → the page's answer
+
+| Fear | Answer |
+|---|---|
+| Moving thousands of TickTick tasks | TickTick import, shown early; "One click undoes the import"; FAQ |
+| A one-person app will die | the maker's note (a person who answers), local-first data; export when it ships |
+| Losing my data if I stop paying | "Nothing is deleted" in the trust facts, the note under the plans, FAQ ("Is there a free plan?", "What happens when the trial ends?") |
+| Paying and regretting it | 14 days of everything with no card, then "30-day money back, no questions" in the founding card, FAQ ("Can I cancel Pro?") |
+| No phone app | the browser works on phones; "One Pro everywhere — Web today, Android & iOS included" in Pro, FAQ |
+| My Google Calendar | Google Calendar sync (up to 5 accounts, live read-only beside tasks, offline cached) in Pro and FAQ |
+| Subscription fatigue | the founding ladder: $49 rising $10 every 25 sales to $149, 500 founders; the hero's pill and a lifetime-first pricing section, FAQ |
+| I'll drop it in two weeks | the live demo, no sign-up |
+| Why switch from what I use? | FAQ "How is todopia different from TickTick or Todoist?" |
+| A plan means scheduling every minute | FAQ "Do I have to plan every minute?" (an hour, a day, or a list) |
+| Privacy | "No ads, no third-party trackers", FAQ |
+| Why pay for a theme? | the themes shown at work, "Make it a place you love", every theme free to try in the demo; Pro itself is sold as cloud convenience, not themes |
+
+The objections are answered in the trust facts, under the price and in the FAQ (`details`, closed until asked, so the
+page stays short). The head's structured data (`application/ld+json`) repeats the FAQ word for word: change both, the
+landing e2e compares them. Every answer is a fact that ships; the [agent] promises that bind billing (money back, the launch
+price) are listed in the spec's "selling pass" for the owner.
+
+## Pricing (billing spec `docs/specs/2026-12-04-billing-design.md` §5.5, §5.7)
+
+- **No free plan.** Every account starts with a **14-day trial, everything included, no card**; the hero and the closing
+  line promise "Free for 14 days, no card.", the meta descriptions "Try it free for 14 days, no card.". After the trial
+  nothing is deleted: tasks stay readable and exportable, editing pauses until a plan is chosen (the note under the
+  plans, the trust fact "Nothing is deleted", the FAQ). "Free forever" and "The free plan never loses a feature" are gone.
+- **Pro: $48 a year ($4 a month) or $5.99 a month**, sold as cloud convenience, never themes: sync on every device, the
+  Android and iOS apps, push reminders, Google Calendar, photo covers, backups, 10 GB for files ("Everything in Pro,
+  forever"). Under the plans: "Prices in USD. Sales tax is added at checkout where it applies." Self-host is not
+  mentioned until the open-source release ships its page.
+- **Lifetime Pro, a price ladder** (`docs/specs/2026-12-01-founding-ladder-design.md`; shown as "Lifetime Pro" since
+  2026-12-01, owner: no "Founding" in the name; the code keeps its `founding` identifiers): $49, +$10 every 25 sales,
+  capped at $149, 500 founders, then closed (the section keeps the trial and Pro row). No timer, no date. The hero's pill
+  (`.offer-pill`, "25 left at $49 · then $59") links to `#pricing`, which leads with the founding card (price, next
+  price, a seat bar of 25, a chart of seven tiers, "Get lifetime — $49", the refund box), "Everything in Pro, forever"
+  and "The maths" (competitors' yearly prices × 5, re-checked before launch; Dec 2026: TickTick $49.99, Todoist $60;
+  todopia Pro yearly $240); the trial ([Start free trial]) and Pro ([Get Pro], "or $5.99 monthly") in a row under it.
+  - **The markup** carries the launch state (no sales) in `data-founding="price | next | left | of | per-tier | step"`
+    fields (`of`: the seats at this price, a tier or at the cap all of the cap's seats), `[data-founding-bar]`
+    (`data-price`, `data-kind`, `.tier-price`, `.tier-label`), `[data-founding-seats]` (sold segments `data-sold`) and
+    `[data-founding-why]` ("Be one of the first 25."); every phrase holding `next` sits in `[data-founding-next-only]`;
+    the pill, the section's eyebrow and h2 and `.founding-offer` carry `data-founding-offer`; the closed state's h2 waits
+    `hidden` with `data-founding-closed`. `founding-markup.test.ts` holds all of it to `ladderState(0)`, the copy to the
+    billing spec, the structured data's offers (Pro yearly 48, Pro monthly 5.99, the lifetime `AggregateOffer` to
+    `LADDER`, no free offer), and the FAQ and offer description to `LADDER`'s numbers. `LADDER` itself is checked
+    (`capTierOf`): a cap on a step, at least seven tiers, more seats than reach the cap.
+  - **Live (`founding-live.ts`):** on load `GET /api/billing/offer` (ruling R1: `{lifetime: {open, price, next, left,
+    founders}, pro: {monthly, yearly}, currency}`) with a 2 s timeout; `stateOf` takes `open` / `price` / `next` /
+    `left` from the server (checkout charges the server's price), the chart's tier from that price on the ladder and the
+    sold seats as `perTier − left`; an offer that disagrees with `ladderState(founders)` is still shown, with a
+    console.warn; `foundingView` → `fillFounding` write the fields, the bars and their labels
+    (Gone, Now, Next, Later, Last), the tier's sold seats and, with founders, "N founders so far. Nobody after you gets
+    $X." (at the cap only "N founders so far."); at the cap `[data-founding-next-only]` and the seat bar hide; once
+    closed `[data-founding-offer]` hides and `[data-founding-closed]` shows. A 404 (billing off, a self-hosted server)
+    keeps the markup quietly; an error, a timeout or a malformed body keep it with a console.warn; a render error is
+    reported (console.error), never an unhandled rejection (`start`). Checkout charges the server's price, never the
+    page's. `founding-live.test.ts` covers the fetch and the view; `e2e/landing.spec.ts` fills
+    the page from mocked offers (launch on 404, mid-ladder, the cap, closed).
+- **The Pro row is static:** "$48 a year — $4 a month", "$5.99 monthly" and the structured data's Pro offers are not
+  filled from the offer; they must match the server's `offer.pro` and the Paddle catalog, changed together.
+- CTA targets: the trial → `/app/signup`, Pro Yearly → `/app/signup?plan=pro-yearly`, Pro Monthly →
+  `/app/signup?plan=pro-monthly`, Lifetime → `/app/signup?plan=lifetime`.
+
+## The hero demo
+
+The real app at `/app/demo#theme=oled` in a frame (`web/src/app/demo/`; seed `seed.ts`), over a dark-first `#08090c`
+page with OLED's neutral white ink (`oklch(0.96 0 0)`), wrapped in `.demo-stage` with a smoked-glass bezel lit by cool
+ice-blue shoulders and `#EC35B8` neon-pink center sheen, a faint perimeter glow (`.demo-aura`), and four edge-anchored
+micro-starfield SVGs (`.demo-stars`, top/left/right/bottom, dark mode only). A week anyone recognises, not an IT team's: lists Work · Home ·
+Health · Family & friends; the frame spans the window and the demo opens on as many days as stay readable, from the
+week's Monday (`app/demo/view.ts`; a phone's demo page: three days, today on the left); motto "Small steps, every day.";
+notes, subtasks and Unsplash covers. Theme swatches are links into the frame's hash (`/app/demo#theme=<id>`), Default
+Dark first, the "Now try a theme" note pinned under Halloween; `swatches.ts` marks the one the demo shows (`aria-current`:
+OLED on load, then the last one clicked; the name bold in the text colour). Phones get a screenshot and "Try the demo".
+
+## Recording the pictures and loops
+
+Every picture and loop in `public/landing/` comes from `web/scripts/landing-media.mjs`, never a hand screenshot: it
+drives the real demo with Playwright, so the media follow the app when its look or the demo's story changes. Rerun the
+job a change touches and look at the result before using it.
+
+```bash
+cd web && node scripts/landing-media.mjs features:move,undo:light --base http://localhost:5262
+```
+
+- **Jobs:** `steps`, `week`, `themes`, `phone`, `moments`, `features`, `tour`, `og` (none = all). `features` and `tour`
+  take `<job>:<names>:<schemes>`, both optional (`features::dark` is every feature in dark). Needs a running Vite
+  (`--base`, default `:5173`), `ffmpeg` and `cwebp`.
+- **`tour`:** the welcome tour's new cards (`features/onboarding/cards.ts`): `tour-{reminders,covers,themes,import,weather}`
+  loops, 16:9 at 1280 px, in Default Light / Dark (the tour follows the scheme; the themes loop tries others on). It runs
+  in the full Chromium (`channel: "chromium"`: the headless shell denies notifications). The weather loop patches the
+  demo seed's settings row (weather on, Lisbon, °C) and answers `/api/weather/forecast` with a made-up forecast
+  (`demoWeather`): the demo has no server. `tour-android-{light,dark}.webp` is not from this script: two emulator
+  screenshots of the Android app (its 3-day calendar and the home-screen widget) on a plain ground.
+- **Run it in the foreground.** Started as a background command, macOS throttles headless Chrome: the capture stalls
+  at 0% CPU or dies with "Target page … has been closed". About 30 s per loop; give the tool a long timeout.
+- **How a loop is made:** `openDemo` opens `/app/demo#theme=<id>` at a fixed viewport and `forCapture` hides the now
+  line and draws the pointer into the page (a screenshot has none; the theme's own pointer where it has one).
+  `record` takes back-to-back 2x CDP screenshots of a `cam` rectangle while the steps run, `mark()` stamps cut points,
+  `encode` writes a muted H.264 mp4 plus its last frame as the `.webp` still (shown with reduced motion and before
+  `loops.ts` runs). `pointer().glide` moves the mouse with easing, so it reads as a hand; `keycaps` draws the keys a
+  loop presses at the frame's foot, in the theme's colours, a beat before the screen changes (`keys.press`).
+- **Framing:** a `cam` that holds the whole action (the menu that opens, the popover, the card's new place) and starts
+  on a column edge; a feature tile is 4:3 and scaled to 1040 px (two to a row, a tile is at most 524 px on the page).
+  `featureDemo(browser, theme, first, from)` puts the day `first` (an offset from today) in the first column and the
+  card `from` near the grid's top. Find elements by role and name (`Select tasks on <day>`, `Complete <title>`,
+  menu items), never by pixels.
+- **The demo's clock:** it marks every task that ended before "now" done, so a loop recorded after lunch shows lunch
+  done. A loop that needs open subtasks or an unticked card uses a task days ahead (`Farmers market` on Saturday).
+- **Themes:** each feature has a light and a dark theme (`FEATURES` in the script; the page picks by
+  `prefers-color-scheme`), no two alike side by side on the page. A new feature gets a pair by the same rule.
+- **Attachments need a server** (the demo has none): `features:voice` runs on a dev stand — a Go server with the S3
+  stand-in, a Vite at `--base` proxying to it, `LANDING_STAND_DATABASE_URL` set. It makes a new account with
+  `worker dev-session --email`, signs in by its `tp_session` cookie, picks the theme in ⌘K, stubs the microphone with
+  a tone and pastes the demo's own Unsplash photo. A stand: a database of its own (`CREATE DATABASE …`,
+  `go run ./cmd/worker migrate`), a bucket (`worker blob-setup` with `TP_BLOB_BUCKET` and `TP_BLOB_CORS_ORIGINS`
+  set to the Vite origin), the server with `TP_ENV=dev`; launch configs `landing-features-server` / `-new` in
+  `.claude/launch.json` are one.
+- **Check before you ship:** a contact sheet shows a whole loop in one image
+  (`ffmpeg -i feature-undo-light.mp4 -vf "fps=1,scale=400:-1,tile=4x3" -frames:v 1 sheet.jpg`). Look for a cut-off
+  popover, a pointer that never arrives, a keycap over the content. After a re-record, a browser tab may hold a cached
+  404 of a file that did not exist yet: reload the file with `fetch(url, { cache: "reload" })`.
+- **The page:** a loop is `<div class="loop">` with a `video[data-loop]` (`preload="none"`, a dark `<source>` with
+  `media="(prefers-color-scheme: dark)"` first) and a `<picture>` of its stills; `width` / `height` are the encoded
+  size.

@@ -1,0 +1,37 @@
+todopia brand assets license
+
+Copyright (c) 2026 the todopia project (https://todopia.app). All rights reserved, except as granted below.
+
+The files listed under "Covered files" are the todopia brand: the logo, the app icons, the recorded voices and the
+marketing media. They are NOT licensed under the GNU AGPL-3.0 that covers the rest of this repository. They are
+separate works aggregated with the code (AGPL-3.0 section 5), and the AGPL-3.0's section 7 (e) allows declining to
+grant rights under trademark law; see TRADEMARK.md for how the name and the mascot may be used.
+
+Permission
+
+1. You may copy, run and redistribute the covered files UNMODIFIED, as part of todopia: in a copy of this repository,
+   in a build or image of todopia made from it, and in a self-hosted instance of todopia, for any purpose, including
+   commercial use inside your organisation.
+2. You may show the covered files in screenshots, articles, reviews, videos and talks about todopia.
+3. Any other use — in particular in a modified version of todopia that is distributed or offered as a service to
+   others, in another product, or as your own brand — needs written permission from the todopia project
+   (hello@todopia.app). A fork that redistributes a modified product removes or replaces the covered files.
+
+The covered files are provided "as is", without warranty of any kind.
+
+Covered files
+
+- web/public/logo.webp, web/public/favicon.png, web/public/apple-touch-icon.png
+- web/public/app-icons/ (every file)
+- web/public/landing/ (every file: the landing's screenshots, clips and images)
+- docs/design/brand/ (every file)
+- docs/readme/ (every file: the README's images and clips)
+- docs/android/store/ (every file)
+- apps/android/app/src/main/res/mipmap-*/ (the launcher icons)
+- apps/android/feature/account/src/main/res/drawable-nodpi/ (the app-icon previews)
+- apps/ios/App/Assets.xcassets/AppIcon*/ and apps/ios/App/Assets.xcassets/AppIconPreviews/
+- web/src/lib/ui/sounds/, apps/android/ui/src/main/res/raw/, apps/ios/TodopiaUI/Sources/TPComponents/Sound/Clips/
+  (the recorded voices)
+
+Third-party material inside these files keeps its own license: cover photos seen in screenshots come from Unsplash
+(Unsplash License), fonts are under the SIL Open Font License; see docs/licenses.md.

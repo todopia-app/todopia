@@ -1,0 +1,94 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="widget_day_label">День</string>
+    <string name="widget_day_description">План на сегодня или завтра</string>
+    <string name="widget_days_label">Дни</string>
+    <string name="widget_days_description">Ближайшие дни одним списком</string>
+    <string name="widget_week_label">Неделя</string>
+    <string name="widget_week_description">Несколько дней рядом</string>
+
+    <string name="widget_today">Сегодня</string>
+    <string name="widget_tomorrow">Завтра</string>
+    <string name="widget_nothing_planned">Ничего не запланировано</string>
+    <string name="widget_all_done">Всё сделано</string>
+    <string name="widget_untitled">Задача без названия</string>
+    <string name="widget_loading">Загрузка…</string>
+    <string name="widget_more">+%d</string>
+    <string name="widget_add_task">Добавить задачу</string>
+    <string name="widget_toggle_task">Выполнить или вернуть задачу</string>
+    <string name="widget_day_progress">Прогресс дня</string>
+    <string name="widget_complete">Выполнить: %1$s</string>
+    <string name="widget_reopen">Вернуть: %1$s</string>
+    <string name="widget_progress">Сделано: %1$d из %2$d</string>
+
+    <string name="widget_preview_task_one">Спланировать неделю</string>
+    <string name="widget_preview_task_two">Планёрка</string>
+    <string name="widget_preview_task_three">Обед с Сашей</string>
+    <string name="widget_preview_time_two">9:30 – 10:00</string>
+    <string name="widget_preview_time_three">13:00 – 14:00</string>
+
+    <string name="widget_config_title">Настройки виджета</string>
+    <string name="widget_config_preview">Предпросмотр</string>
+    <string name="widget_config_day">День</string>
+    <string name="widget_config_days">Количество дней</string>
+    <string name="widget_config_completed">Выполненные задачи</string>
+    <string name="widget_config_show">Показывать</string>
+    <string name="widget_config_hide">Скрывать</string>
+    <string name="widget_config_text_size">Размер текста</string>
+    <string name="widget_config_size_small">Мелкий</string>
+    <string name="widget_config_size_medium">Средний</string>
+    <string name="widget_config_size_large">Крупный</string>
+    <string name="widget_config_opacity">Прозрачность фона</string>
+    <string name="widget_config_opacity_value">%1$d%%</string>
+    <string name="widget_config_theme">Тема</string>
+    <string name="widget_config_theme_follow">Как в приложении</string>
+    <string name="widget_config_auto">Авто</string>
+    <string name="widget_config_hour_height">Высота часа</string>
+    <string name="widget_config_hour_compact">Компактная</string>
+    <string name="widget_config_hour_normal">Обычная</string>
+    <string name="widget_config_hour_large">Просторная</string>
+    <string name="widget_config_save">Готово</string>
+    <string name="widget_config_cancel">Отмена</string>
+
+    <!-- The Calendar widget. -->
+    <string name="widget_calendar_label">Календарь</string>
+    <string name="widget_calendar_description">Сетка календаря: отмечайте, переносите и растягивайте задачи</string>
+    <string name="widget_cal_earlier">Раньше</string>
+    <string name="widget_cal_earlier_count">Раньше · %1$d</string>
+    <string name="widget_cal_days_chip">%1$dд</string>
+    <string name="widget_cal_prev">Предыдущие дни</string>
+    <string name="widget_cal_next">Следующие дни</string>
+    <string name="widget_cal_days">Число дней: %1$d</string>
+    <string name="widget_cal_new_at">Новая задача на %1$s</string>
+    <string name="widget_cal_now">Сейчас</string>
+
+    <!-- The sheet a Calendar widget's card opens. -->
+    <string name="sheet_open">Открыть в приложении</string>
+    <string name="sheet_close">Закрыть</string>
+    <string name="sheet_prev_day">Предыдущий день</string>
+    <string name="sheet_next_day">Следующий день</string>
+    <string name="sheet_all_day">Весь день</string>
+    <string name="sheet_minus_hour">−1 ч</string>
+    <string name="sheet_minus_quarter">−15 мин</string>
+    <string name="sheet_plus_quarter">+15 мин</string>
+    <string name="sheet_plus_hour">+1 ч</string>
+    <string name="sheet_earlier">На 15 минут раньше</string>
+    <string name="sheet_later">На 15 минут позже</string>
+    <string name="sheet_longer">На 15 минут длиннее</string>
+    <string name="sheet_shorter">На 15 минут короче</string>
+    <string name="sheet_start_grip">Начало</string>
+    <string name="sheet_end_grip">Конец</string>
+    <string name="sheet_new_title">Новая задача</string>
+    <string name="sheet_add">Добавить</string>
+    <string name="sheet_expand">Развернуть</string>
+    <string name="sheet_collapse">Свернуть</string>
+    <string name="sheet_delete">Удалить задачу</string>
+    <string name="sheet_delete_title">Удалить «%1$s»?</string>
+    <string name="sheet_delete_repeats">Эта задача повторяется.</string>
+    <string name="sheet_delete_confirm">Удалить</string>
+    <string name="sheet_delete_this">Только это повторение</string>
+    <string name="sheet_delete_future">Все будущие повторения</string>
+    <string name="sheet_delete_unfinished">Все невыполненные повторения</string>
+    <string name="sheet_cancel">Отмена</string>
+    <string name="sheet_editing_paused">Редактирование в этом аккаунте приостановлено. Ваши данные в сохранности.</string>
+</resources>

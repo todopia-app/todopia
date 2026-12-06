@@ -1,0 +1,137 @@
+#!/usr/bin/env bash
+# Serves web/dist through the repo's Caddyfile in Docker and asserts routing and cache headers.
+set -euo pipefail
+
+root="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
+port="${TP_CADDY_TEST_PORT:-8088}"
+name="tp-caddy-test-$$"
+base="http://localhost:${port}"
+blob_origin="https://acct.eu.r2.cloudflarestorage.com" # a sample for the CSP placeholder `{$TP_BLOB_ORIGIN}`
+# `{$TP_PADDLE_SANDBOX_ORIGINS}` is unset, as in production: the CSP carries Paddle's live hosts and no sandbox host.
+
+cleanup() { docker rm -f -v "$name" >/dev/null 2>&1 || true; } # -v: the image's /data, /config volumes
+trap cleanup EXIT
+
+fail() { echo "FAIL: $*" >&2; exit 1; }
+
+[ -f "$root/deploy/Caddyfile" ] || fail "deploy/Caddyfile does not exist"
+
+if [ "${TP_CADDY_PREBUILT:-}" = "1" ]; then
+  [ -f "$root/web/dist/app/index.html" ] || fail "web/dist/app/index.html missing (TP_CADDY_PREBUILT=1)"
+else
+  (cd "$root/web" && pnpm build >/dev/null)
+fi
+
+docker run -d --rm --name "$name" \
+  -p "127.0.0.1:${port}:${port}" \
+  -e "TP_SITE=http://localhost:${port}" \
+  -e "TP_WWW_SITE=http://www.localhost:${port}" \
+  -e "TP_UMAMI_SITE=http://umami.localhost:${port}" \
+  -e "TP_BLOB_ORIGIN=${blob_origin}" \
+  -v "$root/deploy/Caddyfile:/etc/caddy/Caddyfile:ro" \
+  -v "$root/web/dist:/srv/todopia/current/web:ro" \
+  caddy:2 >/dev/null
+
+docker exec "$name" caddy validate --config /etc/caddy/Caddyfile --adapter caddyfile >/dev/null 2>&1 \
+  || fail "caddy validate rejected the Caddyfile"
+
+for _ in $(seq 1 50); do
+  curl -s -o /dev/null "$base/" && break
+  sleep 0.2
+done
+
+status() { curl -s -o /dev/null -w '%{http_code}' "$base$1"; }
+header() { curl -s -D - -o /dev/null "$base$1" | tr -d '\r' | grep -i "^$2:" || true; }
+# A page's whole body, read before it is searched: `curl | grep -q` let grep exit at the first match, and with a body
+# over the pipe buffer (the landing is 67 KB) curl's SIGPIPE failed the pipeline under pipefail, now and then.
+has() { local body; body=$(curl -s "$base$1"); grep -q -- "$2" <<<"$body"; }
+
+[ "$(status /)" = 200 ] || fail "/ expected 200"
+has / todopia || fail "/ body lacks 'todopia'"
+
+[ "$(status /app/)" = 200 ] || fail "/app/ expected 200"
+has /app/ 'id="app"' || fail '/app/ body lacks id="app"'
+
+[ "$(status /app/calendar)" = 200 ] || fail "/app/calendar expected 200"
+[ "$(curl -s "$base/app/calendar")" = "$(curl -s "$base/app/")" ] || fail "/app/calendar body differs from /app/ (deep link)"
+
+asset="$(find "$root/web/dist/assets" -name 'app-*.js' | head -n1)"
+asset="/assets/$(basename "$asset")"
+header "$asset" cache-control | grep -qi immutable || fail "$asset Cache-Control lacks immutable"
+header /app/calendar cache-control | grep -qi no-cache || fail "/app/calendar Cache-Control lacks no-cache"
+
+[ "$(status /assets/nope-123.js)" = 404 ] || fail "missing asset expected 404"
+if header /assets/nope-123.js cache-control | grep -qi immutable; then fail "404 asset response must not be immutable"; fi
+
+header / content-security-policy | grep -q "frame-ancestors 'none'" || fail "CSP header lacks frame-ancestors 'none'"
+header /app/ content-security-policy | grep -q "frame-ancestors 'none'" || fail "/app/ CSP lacks frame-ancestors 'none'"
+# The live demo (ADR 0042): the landing frames /app/demo, and only it; one CSP header there, the app's otherwise.
+[ "$(status /app/demo)" = 200 ] || fail "/app/demo expected 200"
+header /app/demo content-security-policy | grep -q "frame-ancestors 'self'" || fail "/app/demo CSP lacks frame-ancestors 'self'"
+[ "$(header /app/demo content-security-policy | wc -l | tr -d ' ')" = 1 ] || fail "/app/demo must send one CSP header"
+header /app/demo content-security-policy | grep -q "connect-src 'self' wss://todopia.app ${blob_origin} https://api.paddle.com *;" \
+  || fail "/app/demo CSP lacks the app's connect-src"
+header /app/demox content-security-policy | grep -q "frame-ancestors 'none'" || fail "/app/demox CSP lacks frame-ancestors 'none'"
+# Task covers hotlink Unsplash's renditions (spec task cover F5, F8); blob: and data: for local previews.
+header /app/ content-security-policy | grep -q "img-src 'self' https://images.unsplash.com blob: data: ${blob_origin} https://cdn.paddle.com *;" \
+  || fail "CSP header lacks img-src 'self' https://images.unsplash.com blob: data: ${blob_origin}"
+# Attachments (M5d spec §13): the R2 origin takes the uploads (connect-src) and the voice notes (media-src).
+header /app/ content-security-policy | grep -q "media-src 'self' blob: ${blob_origin};" \
+  || fail "CSP header lacks media-src 'self' blob: ${blob_origin}"
+header /app/ content-security-policy | grep -q "connect-src 'self' wss://todopia.app ${blob_origin} https://api.paddle.com *;" \
+  || fail "CSP header lacks connect-src 'self' wss://todopia.app ${blob_origin} https://api.paddle.com"
+# Paddle (billing spec §5.5): Paddle.js from its CDN, the checkout overlay's frame, their styles and images.
+csp_app="$(header /app/ content-security-policy)"
+grep -q "script-src 'self' 'sha256-[^']*' https://cdn.paddle.com *;" <<<"$csp_app" || fail "CSP script-src lacks https://cdn.paddle.com"
+grep -q "style-src 'self' https://cdn.paddle.com *;" <<<"$csp_app" || fail "CSP lacks style-src 'self' https://cdn.paddle.com"
+grep -q "img-src 'self' https://images.unsplash.com blob: data: ${blob_origin} https://cdn.paddle.com *;" <<<"$csp_app" \
+  || fail "CSP img-src lacks https://cdn.paddle.com"
+grep -q "frame-src 'self' https://buy.paddle.com https://cdn.paddle.com *;" <<<"$csp_app" || fail "CSP lacks frame-src for Paddle's checkout"
+if grep -q "sandbox" <<<"$csp_app"; then fail "the production CSP must name no Paddle sandbox host"; fi
+# The demo's policy is the app's but for frame-ancestors.
+csp_demo="$(header /app/demo content-security-policy)"
+[ "${csp_demo/frame-ancestors \'self\'/}" = "${csp_app/frame-ancestors \'none\'/}" ] \
+  || fail "/app/demo's CSP differs from /app/'s beyond frame-ancestors"
+
+# The legal pages (Paddle, Google's OAuth review and the Play listing link to them): 200 at once, with and without the
+# slash, as HTML under the CSP.
+for page in /privacy /privacy/ /terms /terms/ /refund /refund/; do
+  [ "$(status "$page")" = 200 ] || fail "$page expected 200 (no redirect)"
+  header "$page" content-type | grep -qi 'text/html' || fail "$page is not text/html"
+  header "$page" content-security-policy | grep -q "frame-ancestors 'none'" || fail "$page lacks the CSP header"
+done
+has /privacy 'Privacy Policy' || fail "/privacy body lacks its title"
+
+# The compare pages (spec 2026-12-05-compare-pages-design.md): static like the legal pages, revalidated on every visit
+# (their facts change with the competitors' prices), and an unknown comparison is a 404, never the landing.
+for page in /alternatives /alternatives/ /vs/ticktick /vs/ticktick/ /vs/todoist /vs/sunsama /vs/akiflow /vs/motion /vs/morgen; do
+  [ "$(status "$page")" = 200 ] || fail "$page expected 200 (no redirect)"
+  header "$page" content-type | grep -qi 'text/html' || fail "$page is not text/html"
+  header "$page" cache-control | grep -qi 'no-cache' || fail "$page Cache-Control lacks no-cache"
+  header "$page" content-security-policy | grep -q "frame-ancestors 'none'" || fail "$page lacks the CSP header"
+done
+has /vs/ticktick 'TickTick alternative' || fail "/vs/ticktick body lacks its title"
+[ "$(status /vs/nothing)" = 404 ] || fail "/vs/nothing expected 404"
+
+[ "$(status /healthz)" = 502 ] || fail "/healthz expected 502 (proxy, no upstream)"
+# release.sh's billing health check asks the server for the offer (billing spec §5.10): proxied, never the SPA.
+[ "$(status /api/billing/offer)" = 502 ] || fail "/api/billing/offer expected 502 (proxy, no upstream)"
+# The Android App Link statement and the native OAuth landing page come from the server (ADR 0044).
+[ "$(status /.well-known/assetlinks.json)" = 502 ] || fail "/.well-known/assetlinks.json expected 502 (proxy, no upstream)"
+# The iOS twin (ADR 0047): Apple's CDN fetches it without following redirects, so it must be proxied, never redirected.
+[ "$(status /.well-known/apple-app-site-association)" = 502 ] \
+  || fail "/.well-known/apple-app-site-association expected 502 (proxy, no upstream)"
+[ "$(status /api/auth/oauth/native)" = 502 ] || fail "/api/auth/oauth/native expected 502 (proxy, no upstream)"
+
+# Umami's dashboard (funnel analytics spec 5.7): proxied (502, no upstream) except every collection path, a 404, so
+# nothing reaches Umami from the internet except a signed-in dashboard.
+stats() { curl -s -o /dev/null -w '%{http_code}' -H "Host: umami.localhost:${port}" "$@"; }
+[ "$(stats "$base/")" = 502 ] || fail "stats / expected 502 (proxy, no upstream)"
+[ "$(stats "$base/api/websites")" = 502 ] || fail "stats /api/websites expected 502 (proxy, no upstream)"
+for p in /api/send /api/batch /api/record /script.js /recorder.js /p/abc /q/abc; do
+  [ "$(stats -X POST "$base$p")" = 404 ] || fail "stats $p expected 404 (no collection through the dashboard)"
+done
+stats_hdr="$(curl -s -D - -o /dev/null -H "Host: umami.localhost:${port}" "$base/" | tr -d '\r')"
+grep -qi '^x-frame-options: DENY' <<<"$stats_hdr" || fail "stats site lacks X-Frame-Options DENY"
+
+echo "test-caddy: OK"

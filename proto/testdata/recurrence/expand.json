@@ -1,0 +1,454 @@
+{
+  "$comment": "Expansion corpus (M5b spec §4.1, §7.4; ADR 0017). Every date is checked by hand against a calendar, not produced by an implementation. `anchor` is the current occurrence (the series' start date on its wall clock). `future`: the first up to 8 occurrence dates strictly after the anchor that are not exdates, stepping the rule from the anchor; with COUNT the anchor counts as the first occurrence and only COUNT - 1 rule dates follow it (exdated ones count, A2); UNTIL is inclusive (A3); completion mode has no future occurrences (A9). `next`: the first rule date strictly after `after` with the phase anchored at the anchor, UNTIL applied, COUNT and exdates ignored (null: none). `addInterval`: the completion-mode next start, `from` plus the interval, months and years clamped to the month's last day.",
+  "cases": [
+    {
+      "name": "daily",
+      "rule": "FREQ=DAILY",
+      "mode": "due",
+      "anchor": "2026-11-16",
+      "exdates": [],
+      "future": ["2026-11-17", "2026-11-18", "2026-11-19", "2026-11-20", "2026-11-21", "2026-11-22", "2026-11-23", "2026-11-24"],
+      "next": [
+        { "after": "2026-11-16", "is": "2026-11-17" },
+        { "after": "2026-12-31", "is": "2027-01-01" }
+      ],
+      "addInterval": [{ "from": "2026-11-16", "is": "2026-11-17" }]
+    },
+    {
+      "name": "daily every 3 days",
+      "rule": "FREQ=DAILY;INTERVAL=3",
+      "mode": "due",
+      "anchor": "2026-11-16",
+      "exdates": [],
+      "future": ["2026-11-19", "2026-11-22", "2026-11-25", "2026-11-28", "2026-12-01", "2026-12-04", "2026-12-07", "2026-12-10"],
+      "next": [
+        { "after": "2026-11-17", "is": "2026-11-19" },
+        { "after": "2026-11-19", "is": "2026-11-22" },
+        { "after": "2026-12-30", "is": "2026-12-31" },
+        { "after": "2026-11-11", "is": "2026-11-13" }
+      ],
+      "addInterval": [{ "from": "2026-11-16", "is": "2026-11-19" }]
+    },
+    {
+      "name": "weekly on Monday",
+      "rule": "FREQ=WEEKLY;BYDAY=MO",
+      "mode": "due",
+      "anchor": "2026-11-16",
+      "exdates": [],
+      "future": ["2026-11-23", "2026-11-30", "2026-12-07", "2026-12-14", "2026-12-21", "2026-12-28", "2027-01-04", "2027-01-11"],
+      "next": [
+        { "after": "2026-11-16", "is": "2026-11-23" },
+        { "after": "2026-11-22", "is": "2026-11-23" },
+        { "after": "2026-11-23", "is": "2026-11-30" }
+      ],
+      "addInterval": [{ "from": "2026-11-16", "is": "2026-11-23" }]
+    },
+    {
+      "name": "weekly on Monday, Wednesday and Friday",
+      "rule": "FREQ=WEEKLY;BYDAY=MO,WE,FR",
+      "mode": "due",
+      "anchor": "2026-11-16",
+      "exdates": [],
+      "future": ["2026-11-18", "2026-11-20", "2026-11-23", "2026-11-25", "2026-11-27", "2026-11-30", "2026-12-02", "2026-12-04"],
+      "next": [{ "after": "2026-11-20", "is": "2026-11-23" }],
+      "addInterval": []
+    },
+    {
+      "name": "every weekday from a Friday",
+      "rule": "FREQ=WEEKLY;BYDAY=MO,TU,WE,TH,FR",
+      "mode": "due",
+      "anchor": "2026-11-20",
+      "exdates": [],
+      "future": ["2026-11-23", "2026-11-24", "2026-11-25", "2026-11-26", "2026-11-27", "2026-11-30", "2026-12-01", "2026-12-02"],
+      "next": [
+        { "after": "2026-11-21", "is": "2026-11-23" },
+        { "after": "2026-11-27", "is": "2026-11-30" }
+      ],
+      "addInterval": []
+    },
+    {
+      "name": "every 2 weeks on Monday and Thursday",
+      "rule": "FREQ=WEEKLY;INTERVAL=2;BYDAY=MO,TH",
+      "mode": "due",
+      "anchor": "2026-11-16",
+      "exdates": [],
+      "future": ["2026-11-19", "2026-11-30", "2026-12-03", "2026-12-14", "2026-12-17", "2026-12-28", "2026-12-31", "2027-01-11"],
+      "next": [
+        { "after": "2026-11-19", "is": "2026-11-30" },
+        { "after": "2026-11-22", "is": "2026-11-30" },
+        { "after": "2026-12-31", "is": "2027-01-11" },
+        { "after": "2026-11-10", "is": "2026-11-16" }
+      ],
+      "addInterval": [{ "from": "2026-11-16", "is": "2026-11-30" }]
+    },
+    {
+      "name": "every 2 weeks on Monday and Sunday, weeks from Monday",
+      "rule": "FREQ=WEEKLY;INTERVAL=2;BYDAY=MO,SU",
+      "mode": "due",
+      "anchor": "2026-11-16",
+      "exdates": [],
+      "future": ["2026-11-22", "2026-11-30", "2026-12-06", "2026-12-14", "2026-12-20", "2026-12-28", "2027-01-03", "2027-01-11"],
+      "next": [{ "after": "2026-11-22", "is": "2026-11-30" }],
+      "addInterval": []
+    },
+    {
+      "name": "every 2 weeks on Monday and Sunday, weeks from Sunday",
+      "rule": "FREQ=WEEKLY;INTERVAL=2;BYDAY=MO,SU;WKST=SU",
+      "mode": "due",
+      "anchor": "2026-11-16",
+      "exdates": [],
+      "future": ["2026-11-29", "2026-11-30", "2026-12-13", "2026-12-14", "2026-12-27", "2026-12-28", "2027-01-10", "2027-01-11"],
+      "next": [
+        { "after": "2026-11-16", "is": "2026-11-29" },
+        { "after": "2026-11-14", "is": "2026-11-15" }
+      ],
+      "addInterval": []
+    },
+    {
+      "name": "monthly on day 16",
+      "rule": "FREQ=MONTHLY;BYMONTHDAY=16",
+      "mode": "due",
+      "anchor": "2026-11-16",
+      "exdates": [],
+      "future": ["2026-12-16", "2027-01-16", "2027-02-16", "2027-03-16", "2027-04-16", "2027-05-16", "2027-06-16", "2027-07-16"],
+      "next": [
+        { "after": "2026-11-15", "is": "2026-11-16" },
+        { "after": "2026-12-16", "is": "2027-01-16" }
+      ],
+      "addInterval": [{ "from": "2026-11-16", "is": "2026-12-16" }]
+    },
+    {
+      "name": "monthly on day 31 skips shorter months",
+      "rule": "FREQ=MONTHLY;BYMONTHDAY=31",
+      "mode": "due",
+      "anchor": "2026-10-31",
+      "exdates": [],
+      "future": ["2026-12-31", "2027-01-31", "2027-03-31", "2027-05-31", "2027-07-31", "2027-08-31", "2027-10-31", "2027-12-31"],
+      "next": [
+        { "after": "2027-01-31", "is": "2027-03-31" },
+        { "after": "2027-04-01", "is": "2027-05-31" }
+      ],
+      "addInterval": [
+        { "from": "2027-01-31", "is": "2027-02-28" },
+        { "from": "2028-01-31", "is": "2028-02-29" }
+      ]
+    },
+    {
+      "name": "monthly on day 31 until a date mid-month",
+      "rule": "FREQ=MONTHLY;BYMONTHDAY=31;UNTIL=20270415",
+      "mode": "due",
+      "anchor": "2026-10-31",
+      "exdates": [],
+      "future": ["2026-12-31", "2027-01-31", "2027-03-31"],
+      "next": [
+        { "after": "2027-01-31", "is": "2027-03-31" },
+        { "after": "2027-03-31", "is": null }
+      ],
+      "addInterval": [{ "from": "2027-01-31", "is": "2027-02-28" }]
+    },
+    {
+      "name": "monthly on the last day",
+      "rule": "FREQ=MONTHLY;BYMONTHDAY=-1",
+      "mode": "due",
+      "anchor": "2026-11-30",
+      "exdates": [],
+      "future": ["2026-12-31", "2027-01-31", "2027-02-28", "2027-03-31", "2027-04-30", "2027-05-31", "2027-06-30", "2027-07-31"],
+      "next": [
+        { "after": "2027-12-31", "is": "2028-01-31" },
+        { "after": "2028-02-01", "is": "2028-02-29" }
+      ],
+      "addInterval": []
+    },
+    {
+      "name": "every 2 months on day 31",
+      "rule": "FREQ=MONTHLY;INTERVAL=2;BYMONTHDAY=31",
+      "mode": "due",
+      "anchor": "2026-01-31",
+      "exdates": [],
+      "future": ["2026-03-31", "2026-05-31", "2026-07-31", "2027-01-31", "2027-03-31", "2027-05-31", "2027-07-31", "2028-01-31"],
+      "next": [{ "after": "2026-07-31", "is": "2027-01-31" }],
+      "addInterval": [{ "from": "2026-12-31", "is": "2027-02-28" }]
+    },
+    {
+      "name": "monthly on the third Monday",
+      "rule": "FREQ=MONTHLY;BYDAY=3MO",
+      "mode": "due",
+      "anchor": "2026-11-16",
+      "exdates": [],
+      "future": ["2026-12-21", "2027-01-18", "2027-02-15", "2027-03-15", "2027-04-19", "2027-05-17", "2027-06-21", "2027-07-19"],
+      "next": [
+        { "after": "2026-12-20", "is": "2026-12-21" },
+        { "after": "2026-12-21", "is": "2027-01-18" }
+      ],
+      "addInterval": []
+    },
+    {
+      "name": "monthly on the fourth Thursday",
+      "rule": "FREQ=MONTHLY;BYDAY=4TH",
+      "mode": "due",
+      "anchor": "2026-11-26",
+      "exdates": [],
+      "future": ["2026-12-24", "2027-01-28", "2027-02-25", "2027-03-25", "2027-04-22", "2027-05-27", "2027-06-24", "2027-07-22"],
+      "next": [],
+      "addInterval": []
+    },
+    {
+      "name": "monthly on the last Friday",
+      "rule": "FREQ=MONTHLY;BYDAY=-1FR",
+      "mode": "due",
+      "anchor": "2026-11-27",
+      "exdates": [],
+      "future": ["2026-12-25", "2027-01-29", "2027-02-26", "2027-03-26", "2027-04-30", "2027-05-28", "2027-06-25", "2027-07-30"],
+      "next": [{ "after": "2027-01-28", "is": "2027-01-29" }],
+      "addInterval": []
+    },
+    {
+      "name": "every 3 months on the first Tuesday",
+      "rule": "FREQ=MONTHLY;INTERVAL=3;BYDAY=1TU",
+      "mode": "due",
+      "anchor": "2026-11-03",
+      "exdates": [],
+      "future": ["2027-02-02", "2027-05-04", "2027-08-03", "2027-11-02", "2028-02-01", "2028-05-02", "2028-08-01", "2028-11-07"],
+      "next": [{ "after": "2026-12-01", "is": "2027-02-02" }],
+      "addInterval": [{ "from": "2026-11-30", "is": "2027-02-28" }]
+    },
+    {
+      "name": "every 2 months on day 10 from an off-rule anchor",
+      "rule": "FREQ=MONTHLY;INTERVAL=2;BYMONTHDAY=10",
+      "mode": "due",
+      "anchor": "2026-11-16",
+      "exdates": [],
+      "future": ["2027-01-10", "2027-03-10", "2027-05-10", "2027-07-10", "2027-09-10", "2027-11-10", "2028-01-10", "2028-03-10"],
+      "next": [
+        { "after": "2026-11-09", "is": "2026-11-10" },
+        { "after": "2026-11-10", "is": "2027-01-10" }
+      ],
+      "addInterval": []
+    },
+    {
+      "name": "yearly on 16 November",
+      "rule": "FREQ=YEARLY;BYMONTHDAY=16;BYMONTH=11",
+      "mode": "due",
+      "anchor": "2026-11-16",
+      "exdates": [],
+      "future": ["2027-11-16", "2028-11-16", "2029-11-16", "2030-11-16", "2031-11-16", "2032-11-16", "2033-11-16", "2034-11-16"],
+      "next": [{ "after": "2027-11-15", "is": "2027-11-16" }],
+      "addInterval": [{ "from": "2026-11-16", "is": "2027-11-16" }]
+    },
+    {
+      "name": "yearly on 29 February, only in leap years",
+      "rule": "FREQ=YEARLY;BYMONTHDAY=29;BYMONTH=2",
+      "mode": "due",
+      "anchor": "2024-02-29",
+      "exdates": [],
+      "future": ["2028-02-29", "2032-02-29", "2036-02-29", "2040-02-29", "2044-02-29", "2048-02-29", "2052-02-29", "2056-02-29"],
+      "next": [
+        { "after": "2024-02-29", "is": "2028-02-29" },
+        { "after": "2027-12-31", "is": "2028-02-29" },
+        { "after": "2099-03-01", "is": "2104-02-29" }
+      ],
+      "addInterval": [{ "from": "2024-02-29", "is": "2025-02-28" }]
+    },
+    {
+      "name": "every 4 years on 29 February across 2100",
+      "rule": "FREQ=YEARLY;INTERVAL=4;BYMONTHDAY=29;BYMONTH=2",
+      "mode": "due",
+      "anchor": "2092-02-29",
+      "exdates": [],
+      "future": ["2096-02-29", "2104-02-29", "2108-02-29", "2112-02-29", "2116-02-29", "2120-02-29", "2124-02-29", "2128-02-29"],
+      "next": [{ "after": "2096-02-29", "is": "2104-02-29" }],
+      "addInterval": [{ "from": "2096-02-29", "is": "2100-02-28" }]
+    },
+    {
+      "name": "every 2 years on 1 March from an off-rule anchor",
+      "rule": "FREQ=YEARLY;INTERVAL=2;BYMONTHDAY=1;BYMONTH=3",
+      "mode": "due",
+      "anchor": "2026-11-16",
+      "exdates": [],
+      "future": ["2028-03-01", "2030-03-01", "2032-03-01", "2034-03-01", "2036-03-01", "2038-03-01", "2040-03-01", "2042-03-01"],
+      "next": [{ "after": "2025-12-31", "is": "2026-03-01" }],
+      "addInterval": []
+    },
+    {
+      "name": "COUNT counts the current occurrence",
+      "rule": "FREQ=WEEKLY;BYDAY=MO;COUNT=4",
+      "mode": "due",
+      "anchor": "2026-11-16",
+      "exdates": [],
+      "future": ["2026-11-23", "2026-11-30", "2026-12-07"],
+      "next": [{ "after": "2026-12-07", "is": "2026-12-14" }],
+      "addInterval": []
+    },
+    {
+      "name": "COUNT counts an exdated occurrence",
+      "rule": "FREQ=DAILY;COUNT=5",
+      "mode": "due",
+      "anchor": "2026-11-16",
+      "exdates": ["2026-11-18"],
+      "future": ["2026-11-17", "2026-11-19", "2026-11-20"],
+      "next": [{ "after": "2026-11-17", "is": "2026-11-18" }],
+      "addInterval": []
+    },
+    {
+      "name": "COUNT=1 is the current occurrence alone",
+      "rule": "FREQ=DAILY;COUNT=1",
+      "mode": "due",
+      "anchor": "2026-11-16",
+      "exdates": [],
+      "future": [],
+      "next": [{ "after": "2026-11-16", "is": "2026-11-17" }],
+      "addInterval": []
+    },
+    {
+      "name": "COUNT from an off-rule anchor",
+      "rule": "FREQ=WEEKLY;BYDAY=MO;COUNT=3",
+      "mode": "due",
+      "anchor": "2026-11-17",
+      "exdates": [],
+      "future": ["2026-11-23", "2026-11-30"],
+      "next": [],
+      "addInterval": []
+    },
+    {
+      "name": "UNTIL is inclusive",
+      "rule": "FREQ=WEEKLY;BYDAY=MO;UNTIL=20261207",
+      "mode": "due",
+      "anchor": "2026-11-16",
+      "exdates": [],
+      "future": ["2026-11-23", "2026-11-30", "2026-12-07"],
+      "next": [
+        { "after": "2026-12-06", "is": "2026-12-07" },
+        { "after": "2026-12-07", "is": null }
+      ],
+      "addInterval": []
+    },
+    {
+      "name": "UNTIL the day before an occurrence",
+      "rule": "FREQ=WEEKLY;BYDAY=MO;UNTIL=20261206",
+      "mode": "due",
+      "anchor": "2026-11-16",
+      "exdates": [],
+      "future": ["2026-11-23", "2026-11-30"],
+      "next": [{ "after": "2026-11-30", "is": null }],
+      "addInterval": []
+    },
+    {
+      "name": "weekly from an off-rule anchor",
+      "rule": "FREQ=WEEKLY;BYDAY=MO,WE",
+      "mode": "due",
+      "anchor": "2026-11-17",
+      "exdates": [],
+      "future": ["2026-11-18", "2026-11-23", "2026-11-25", "2026-11-30", "2026-12-02", "2026-12-07", "2026-12-09", "2026-12-14"],
+      "next": [{ "after": "2026-11-16", "is": "2026-11-18" }],
+      "addInterval": []
+    },
+    {
+      "name": "exdates are skipped",
+      "rule": "FREQ=WEEKLY;BYDAY=TU,TH",
+      "mode": "due",
+      "anchor": "2026-11-17",
+      "exdates": ["2026-11-19", "2026-11-26"],
+      "future": ["2026-11-24", "2026-12-01", "2026-12-03", "2026-12-08", "2026-12-10", "2026-12-15", "2026-12-17", "2026-12-22"],
+      "next": [{ "after": "2026-11-17", "is": "2026-11-19" }],
+      "addInterval": []
+    },
+    {
+      "name": "weekly without BYDAY follows the anchor's weekday",
+      "rule": "FREQ=WEEKLY",
+      "mode": "due",
+      "anchor": "2026-11-18",
+      "exdates": [],
+      "future": ["2026-11-25", "2026-12-02", "2026-12-09", "2026-12-16", "2026-12-23", "2026-12-30", "2027-01-06", "2027-01-13"],
+      "next": [],
+      "addInterval": [{ "from": "2026-11-18", "is": "2026-11-25" }]
+    },
+    {
+      "name": "monthly without BYMONTHDAY follows the anchor's day",
+      "rule": "FREQ=MONTHLY;INTERVAL=2",
+      "mode": "due",
+      "anchor": "2026-11-16",
+      "exdates": [],
+      "future": ["2027-01-16", "2027-03-16", "2027-05-16", "2027-07-16", "2027-09-16", "2027-11-16", "2028-01-16", "2028-03-16"],
+      "next": [],
+      "addInterval": [{ "from": "2026-12-31", "is": "2027-02-28" }]
+    },
+    {
+      "name": "completion every 3 days",
+      "rule": "FREQ=DAILY;INTERVAL=3",
+      "mode": "completion",
+      "anchor": "2026-11-16",
+      "exdates": [],
+      "future": [],
+      "next": [],
+      "addInterval": [
+        { "from": "2026-11-20", "is": "2026-11-23" },
+        { "from": "2026-12-30", "is": "2027-01-02" }
+      ]
+    },
+    {
+      "name": "completion every 2 weeks",
+      "rule": "FREQ=WEEKLY;INTERVAL=2",
+      "mode": "completion",
+      "anchor": "2026-11-17",
+      "exdates": [],
+      "future": [],
+      "next": [],
+      "addInterval": [
+        { "from": "2026-11-17", "is": "2026-12-01" },
+        { "from": "2026-12-25", "is": "2027-01-08" }
+      ]
+    },
+    {
+      "name": "completion monthly clamps to the month's end",
+      "rule": "FREQ=MONTHLY",
+      "mode": "completion",
+      "anchor": "2027-01-31",
+      "exdates": [],
+      "future": [],
+      "next": [],
+      "addInterval": [
+        { "from": "2027-01-31", "is": "2027-02-28" },
+        { "from": "2028-01-31", "is": "2028-02-29" },
+        { "from": "2026-03-31", "is": "2026-04-30" },
+        { "from": "2026-11-16", "is": "2026-12-16" },
+        { "from": "2026-12-31", "is": "2027-01-31" }
+      ]
+    },
+    {
+      "name": "completion every 3 months with COUNT",
+      "rule": "FREQ=MONTHLY;INTERVAL=3;COUNT=3",
+      "mode": "completion",
+      "anchor": "2026-11-30",
+      "exdates": [],
+      "future": [],
+      "next": [],
+      "addInterval": [
+        { "from": "2026-11-30", "is": "2027-02-28" },
+        { "from": "2026-12-31", "is": "2027-03-31" }
+      ]
+    },
+    {
+      "name": "completion yearly clamps 29 February",
+      "rule": "FREQ=YEARLY",
+      "mode": "completion",
+      "anchor": "2024-02-29",
+      "exdates": [],
+      "future": [],
+      "next": [],
+      "addInterval": [
+        { "from": "2024-02-29", "is": "2025-02-28" },
+        { "from": "2027-02-28", "is": "2028-02-28" }
+      ]
+    },
+    {
+      "name": "completion every 2 years",
+      "rule": "FREQ=YEARLY;INTERVAL=2;UNTIL=20301231",
+      "mode": "completion",
+      "anchor": "2024-02-29",
+      "exdates": [],
+      "future": [],
+      "next": [],
+      "addInterval": [{ "from": "2024-02-29", "is": "2026-02-28" }]
+    }
+  ]
+}

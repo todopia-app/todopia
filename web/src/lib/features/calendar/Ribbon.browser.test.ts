@@ -1,0 +1,348 @@
+import { describe, expect, it, vi } from "vitest";
+import { userEvent } from "vitest/browser";
+import { CANVAS_RADIUS } from "../../model/ribbon";
+import { axisOf, minuteAt, STRIP_PX, yAt } from "../../model/time-axis";
+import { HAS_GESTURE_EVENT } from "./platform";
+import {
+  alignment,
+  CARDS_PER_DAY,
+  DAYS,
+  frames,
+  freeScroll,
+  installRibbonHarness,
+  mountRibbon,
+  recordFrames,
+  restLefts,
+  rests,
+  START,
+  target,
+  untilQuiet,
+} from "../../../../test/ribbon-harness";
+
+// The ribbon gate's correctness criteria (spec M3a §9.1: 3-5) in Chromium and WebKit. The frame
+// budgets (criteria 1 and 2) are `Ribbon.budget.browser.test.ts`, run alone by `pnpm test:budget`.
+// Split with `RibbonBehavior.browser.test.ts` and `RibbonGestureApi.browser.test.ts` for parallel runs.
+
+installRibbonHarness();
+
+/** Ctrl down or up (WebKit attaches the zoom's wheel listener only while Ctrl or ⌘ is held). */
+const ctrl = (down: boolean) =>
+  window.dispatchEvent(new KeyboardEvent(down ? "keydown" : "keyup", { key: "Control", ctrlKey: down, bubbles: true }));
+
+describe("Ribbon gate", () => {
+  it("mounts a week of 1400 px with the start day on the left and 72 cards on every rendered day", async () => {
+    const m = await mountRibbon();
+    expect(m.colW).toBeGreaterThan(150);
+    expect(m.ribbon.leftDay()).toBe(START);
+    expect(m.el.scrollLeft).toBe(CANVAS_RADIUS * m.colW);
+    // The visible week plus one week on each side is rendered.
+    expect(m.el.querySelectorAll(".column")).toHaveLength(3 * DAYS);
+    expect(m.date(START - DAYS)).not.toBeNull();
+    expect(m.col(START + 2 * DAYS - 1)).not.toBeNull();
+    expect(m.el.querySelectorAll(".card")).toHaveLength(3 * DAYS * CARDS_PER_DAY);
+    const scroller = m.el.getBoundingClientRect();
+    const startLeft = m.date(START)!.getBoundingClientRect().left;
+    expect(startLeft - scroller.left).toBe(m.el.clientWidth - DAYS * m.colW); // right of the gutter
+  });
+
+  it("(3) the date row never misaligns from the grid while scrolling", async () => {
+    const m = await mountRibbon();
+    const gaps: number[] = [];
+    const stop = recordFrames(() => gaps.push(alignment(m)));
+    await freeScroll(m.el, 10.4 * m.colW, 60);
+    await untilQuiet();
+    m.ribbon.scrollToDay(m.ribbon.leftDay() - DAYS, true);
+    await untilQuiet();
+    stop();
+    expect(m.ribbon.leftDay()).not.toBe(START);
+    expect(gaps.length).toBeGreaterThan(40);
+    expect(Math.max(...gaps)).toBe(0);
+  });
+
+  it("(4) re-anchoring after a long scroll keeps the left day and its pixel offset", async () => {
+    const m = await mountRibbon();
+    // The state at each scroll end, taken in the capture phase: before the ribbon's own rest.
+    const ends: { day: number; left: number; index: string }[] = [];
+    target!.addEventListener(
+      "scrollend",
+      () => {
+        const day = m.ribbon.leftDay();
+        const left = m.date(day)!.getBoundingClientRect().left;
+        ends.push({ day, left, index: m.col(day)!.style.getPropertyValue("--day-index") });
+      },
+      { capture: true },
+    );
+    const before = rests;
+    await freeScroll(m.el, 250 * m.colW + m.colW / 4, 125);
+    await untilQuiet();
+    expect(rests).toBeGreaterThan(before);
+    // The last scroll end before a re-anchoring: the left day far from the origin.
+    const far = ends.findLast((e) => e.index !== String(CANVAS_RADIUS));
+    expect(far).toBeDefined();
+    expect(far!.day).toBe(START + 250);
+    expect(Number(far!.index) - CANVAS_RADIUS).toBeGreaterThan(CANVAS_RADIUS / 2);
+    // After the rest: the same left day at the same pixel, the origin moved onto it, and the
+    // scroll is back at the canvas' middle column.
+    const day = m.ribbon.leftDay();
+    expect(day).toBe(far!.day);
+    expect(m.date(day)!.getBoundingClientRect().left).toBe(far!.left);
+    expect(m.col(day)!.style.getPropertyValue("--day-index")).toBe(String(CANVAS_RADIUS));
+    expect(m.el.scrollLeft).toBe(CANVAS_RADIUS * m.colW);
+    expect(alignment(m)).toBe(0);
+  });
+
+  it("(5a) zoom keeps the minute under the pointer in place", async () => {
+    const m = await mountRibbon();
+    m.el.scrollTop = 700 - 500 + m.axisTop(); // minute 700 under the pointer, 500 px below the top
+    await frames(2);
+    const box = m.el.getBoundingClientRect();
+    const y = box.top + 500;
+    const minuteAt = () => (m.el.scrollTop + 500 - m.axisTop()) / m.px();
+    const before = minuteAt();
+    ctrl(true);
+    // In and out again (1.8 → 0.67 px/min), staying where the day is taller than the scroller: at
+    // a smaller scale the whole day fits and the scroll is clamped at the top.
+    for (const deltaY of [-20, -20, -20, 30, 30, 30, 10]) {
+      m.el.dispatchEvent(new WheelEvent("wheel", { deltaY, ctrlKey: true, clientX: box.left + 600, clientY: y, bubbles: true, cancelable: true }));
+      await frames(2);
+      expect(Math.abs(minuteAt() - before)).toBeLessThanOrEqual(1);
+    }
+    expect(m.px()).toBeCloseTo(Math.exp(-0.4), 5);
+  });
+
+  describe("zoom anchors through the axis (a collapsed night, 01:00–07:00)", () => {
+    const night = axisOf({ hidden: true, start: 60, end: 420 }, false);
+    const wheelAt = (m: Awaited<ReturnType<typeof mountRibbon>>, clientY: number, deltaY: number) => {
+      const box = m.el.getBoundingClientRect();
+      m.el.dispatchEvent(new WheelEvent("wheel", { deltaY, ctrlKey: true, clientX: box.left + 600, clientY, bubbles: true, cancelable: true }));
+    };
+
+    it("a pointer below the strip keeps its minute", async () => {
+      const m = await mountRibbon("dense", { axis: night });
+      const offset = 500; // the pointer, px below the scroller's top
+      m.el.scrollTop = yAt(night, 900, m.px()) + m.axisTop() - offset; // 15:00 under the pointer
+      await frames(2);
+      const y = m.el.getBoundingClientRect().top + offset;
+      const minute = () => minuteAt(night, m.el.scrollTop + offset - m.axisTop(), m.px()).minute;
+      const before = minute();
+      expect(Math.abs(before - 900)).toBeLessThanOrEqual(1);
+      ctrl(true);
+      // In and out again, staying above the floor (the day taller than the grid).
+      for (const deltaY of [-20, -20, -20, 20, 20]) {
+        wheelAt(m, y, deltaY);
+        await frames(2);
+        expect(Math.abs(minute() - before)).toBeLessThanOrEqual(1);
+      }
+      ctrl(false);
+      expect(m.px()).toBeCloseTo(Math.exp(0.2), 5);
+    });
+
+    it("a pointer on the strip keeps the strip under it (the strip does not scale)", async () => {
+      const m = await mountRibbon("dense", { axis: night });
+      m.el.scrollTop = 0;
+      await frames(2);
+      const offset = m.axisTop() + yAt(night, 60, m.px()) + STRIP_PX / 2; // the strip's middle
+      const box = m.el.getBoundingClientRect();
+      const y = box.top + offset;
+      /** Px from the strip's top down to the pointer. */
+      const into = () => m.el.scrollTop + offset - m.axisTop() - yAt(night, 60, m.px());
+      ctrl(true);
+      for (const deltaY of [-20, -20, -20, 20]) {
+        wheelAt(m, y, deltaY);
+        await frames(2);
+        expect(Math.abs(into() - STRIP_PX / 2)).toBeLessThanOrEqual(1);
+        expect(m.ribbon.pointAt(box.left + 600, y)).toMatchObject({ area: "grid", nightPiece: 0 });
+      }
+      ctrl(false);
+      expect(m.px()).toBeGreaterThan(1);
+    });
+  });
+
+  it("a wheel listener blocks scrolling only while Ctrl is held where a pinch is a gesture event (WebKit)", async () => {
+    // A non-passive wheel listener on the scroller sends every trackpad scroll through Safari's main
+    // thread, where its snapping fights the momentum (jerky; the owner's Safari check). WebKit pinches
+    // with `gesture*` events; Chromium with a Ctrl+wheel that no key press announces.
+    const m = await mountRibbon();
+    const box = m.el.getBoundingClientRect();
+    const wheel = () => {
+      const e = new WheelEvent("wheel", { deltaY: -20, ctrlKey: true, clientX: box.left + 600, clientY: box.top + 500, bubbles: true, cancelable: true });
+      m.el.dispatchEvent(e);
+      return e.defaultPrevented;
+    };
+    const webkit = "GestureEvent" in globalThis;
+    // Ctrl held (a mouse's Ctrl+wheel): both zoom, and the page does not.
+    ctrl(true);
+    let before = m.px();
+    expect(wheel()).toBe(true);
+    await frames(2);
+    expect(m.px()).toBeGreaterThan(before);
+    // Ctrl released: WebKit has no wheel listener left; Chromium keeps it (its pinch).
+    ctrl(false);
+    before = m.px();
+    expect(wheel()).toBe(!webkit);
+    await frames(2);
+    expect(m.px() > before).toBe(!webkit);
+  });
+
+  it("(5b) a free scroll settles on a day edge: WebKit by CSS snap, Chromium in JS at the rest, with one onrest at the edge", async () => {
+    const m = await mountRibbon();
+    // Chromium's snap animation replaces the momentum and a touch does not stop it (owner's Chrome
+    // check): no CSS snap there, and no snap areas at all.
+    expect(getComputedStyle(m.el).scrollSnapType).toBe(HAS_GESTURE_EVENT ? "x mandatory" : "none");
+    if (!HAS_GESTURE_EVENT) expect(m.el.querySelectorAll(".snap")).toHaveLength(0);
+    const start = m.el.scrollLeft;
+    const before = restLefts.length;
+    // A real wheel scroll of 2.4 days. WebKit settles on the next edge; Chromium too when the scroll
+    // ends within 50 ms of its wheel (a caught fling to the settle, which goes on in its direction),
+    // else on the nearest.
+    await userEvent.wheel(m.el, { delta: { x: Math.round(2.4 * m.colW) } });
+    await untilQuiet();
+    if (HAS_GESTURE_EVENT) {
+      expect(m.el.scrollLeft).not.toBe(start);
+      expect(m.el.scrollLeft % m.colW).toBe(0);
+    } else {
+      expect([start + 2 * m.colW, start + 3 * m.colW]).toContain(m.el.scrollLeft);
+      expect(restLefts.slice(before)).toEqual([m.el.scrollLeft]);
+    }
+    expect(alignment(m)).toBe(0);
+  });
+
+  it.runIf(!HAS_GESTURE_EVENT)("(5b) a free scroll that ends mid-column settles on the nearest day edge, one onrest at the edge", async () => {
+    const m = await mountRibbon();
+    const start = m.el.scrollLeft;
+    const before = restLefts.length;
+    await freeScroll(m.el, 2.4 * m.colW, 12);
+    expect(m.el.scrollLeft % m.colW).not.toBe(0);
+    await untilQuiet();
+    expect(m.el.scrollLeft).toBe(start + 2 * m.colW);
+    expect(restLefts.slice(before)).toEqual([start + 2 * m.colW]);
+    expect(m.ribbon.leftDay()).toBe(START + 2);
+    expect(alignment(m)).toBe(0);
+  });
+
+  it.runIf(!HAS_GESTURE_EVENT)("a scroll during the settle takes over: it settles on the edge nearest to where that scroll rests", async () => {
+    const m = await mountRibbon();
+    const start = m.el.scrollLeft;
+    const before = restLefts.length;
+    await freeScroll(m.el, 2.4 * m.colW, 12);
+    const landed = m.el.scrollLeft;
+    // The settle starts at the rest: the scroll moves back toward day 2's edge.
+    for (let i = 0; i < 120 && m.el.scrollLeft === landed; i++) await frames(1);
+    expect(m.el.scrollLeft).toBeLessThan(landed);
+    expect(m.el.scrollLeft).toBeGreaterThan(start + 2 * m.colW);
+    await freeScroll(m.el, 0.9 * m.colW, 6);
+    const rested = m.el.scrollLeft; // between 2.9 and 3.3 days
+    await untilQuiet();
+    expect(m.el.scrollLeft).toBe(Math.round(rested / m.colW) * m.colW);
+    expect(m.el.scrollLeft).toBe(start + 3 * m.colW);
+    expect(restLefts.slice(before)).toEqual([start + 3 * m.colW]);
+    expect(alignment(m)).toBe(0);
+  });
+
+  it.runIf(!HAS_GESTURE_EVENT)("a fling caught by fingers on the trackpad settles soon, on the next edge in its direction; a momentum that ran out, or a fast wheel long before, on the nearest edge after the idle delay", async () => {
+    const m = await mountRibbon();
+    const settles: { at: number; left: number }[] = [];
+    const scrollTo = m.el.scrollTo.bind(m.el) as (o: ScrollToOptions) => void;
+    m.el.scrollTo = ((o: ScrollToOptions) => {
+      settles.push({ at: performance.now(), left: o.left! });
+      scrollTo(o);
+    }) as typeof m.el.scrollTo;
+    /**
+     * Scrolls `frac` of a day off the edge after a wheel of `dx` px (at the scroll's `scrollend`, in
+     * its capture phase: the last momentum wheel right before a touch; `early`: 100 ms before the
+     * scroll) and returns how many ms after that `scrollend` the settle began and its target, in days
+     * from that edge.
+     */
+    const settle = async (frac: number, dx: number, early = false) => {
+      await untilQuiet();
+      settles.length = 0;
+      const edge = m.el.scrollLeft;
+      const wheel = () => m.el.dispatchEvent(new WheelEvent("wheel", { deltaX: dx, bubbles: true }));
+      let endedAt = 0;
+      const onEnd = (e: Event) => {
+        if (e.target !== m.el || endedAt) return;
+        endedAt = performance.now();
+        if (!early) wheel();
+      };
+      window.addEventListener("scrollend", onEnd, { capture: true });
+      if (early) {
+        wheel();
+        await new Promise((r) => setTimeout(r, 100));
+      }
+      m.el.scrollLeft = edge + Math.round(frac * m.colW);
+      await expect.poll(() => settles.length, { timeout: 3000 }).toBeGreaterThan(0);
+      window.removeEventListener("scrollend", onEnd, { capture: true });
+      return { delay: settles[0]!.at - endedAt, to: (settles[0]!.left - edge) / m.colW };
+    };
+    // A caught fling past the nearest edge goes on to the next one in its direction (a long fast
+    // scroll is a run of caught swipes: pulled back to the nearest edge, it jerks), either way.
+    let s = await settle(0.4, 45);
+    expect(s.delay).toBeLessThan(110);
+    expect(s.to).toBe(1);
+    s = await settle(0.6, -45);
+    expect(s.delay).toBeLessThan(110);
+    expect(s.to).toBe(0);
+    // Toward the nearest edge, that one.
+    expect((await settle(0.4, -45)).to).toBe(0);
+    s = await settle(0.4, 1);
+    expect(s.delay).toBeGreaterThanOrEqual(140);
+    expect(s.to).toBe(0);
+    s = await settle(0.4, 45, true);
+    expect(s.delay).toBeGreaterThanOrEqual(140);
+    expect(s.to).toBe(0);
+  });
+
+  it.runIf(!HAS_GESTURE_EVENT)("a wheel during a settle stops it where it is; the rest then settles on the nearest edge", async () => {
+    // Chromium keeps a smooth `scrollTo` running under a wheel and drops the wheel's scroll: the next
+    // swipe of a long fast scroll would stall until the settle ends.
+    const m = await mountRibbon();
+    const start = m.el.scrollLeft;
+    const before = restLefts.length;
+    const smooth: number[] = [];
+    let wheeled = false;
+    const scrollTo = m.el.scrollTo.bind(m.el) as (o: ScrollToOptions) => void;
+    m.el.scrollTo = ((o: ScrollToOptions) => {
+      scrollTo(o);
+      if (o.behavior !== "smooth") return;
+      smooth.push(o.left!);
+      // A wheel lands 50 ms into the first settle (vertical: it scrolls nothing sideways, so where
+      // the ribbon holds is where the settle stopped).
+      if (smooth.length === 1)
+        setTimeout(() => {
+          m.el.dispatchEvent(new WheelEvent("wheel", { deltaY: 3, bubbles: true }));
+          wheeled = true;
+        }, 50);
+    }) as typeof m.el.scrollTo;
+    const off = start + Math.round(0.55 * m.colW);
+    m.el.scrollLeft = off;
+    // The settle toward the nearest edge starts at the rest.
+    await expect.poll(() => wheeled, { timeout: 3000, interval: 5 }).toBe(true);
+    expect(smooth).toEqual([start + m.colW]);
+    await frames(3); // the stopped scroll moves a frame or two more
+    const held = m.el.scrollLeft;
+    await frames(3); // well before the next rest, 150 ms after
+    expect(m.el.scrollLeft).toBe(held);
+    expect(held).toBeGreaterThan(off);
+    expect(held).toBeLessThan(start + m.colW);
+    expect(smooth).toHaveLength(1);
+    await untilQuiet();
+    expect(smooth).toEqual([start + m.colW, start + m.colW]);
+    expect(m.el.scrollLeft).toBe(start + m.colW);
+    expect(restLefts.slice(before)).toEqual([start + m.colW]);
+    expect(alignment(m)).toBe(0);
+  });
+
+  it("a vertical scroll neither settles nor rests", async () => {
+    const m = await mountRibbon();
+    const left = m.el.scrollLeft;
+    const before = rests;
+    const scrollTo = vi.spyOn(m.el, "scrollTo");
+    m.el.scrollTop = 300;
+    await frames(2);
+    await untilQuiet();
+    expect(m.el.scrollTop).toBe(300);
+    expect(m.el.scrollLeft).toBe(left);
+    expect(scrollTo).not.toHaveBeenCalled();
+    expect(rests).toBe(before);
+  });
+});

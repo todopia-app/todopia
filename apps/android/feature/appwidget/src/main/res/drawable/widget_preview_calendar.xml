@@ -1,0 +1,200 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- The Calendar widget in the picker (below API 31): a sample grid of three days in the Default theme's colours. -->
+<layer-list xmlns:android="http://schemas.android.com/apk/res/android">
+    <item>
+        <shape android:shape="rectangle">
+            <solid android:color="#F3F0EB" />
+            <corners android:radius="20dp" />
+        </shape>
+    </item>
+    <item
+        android:left="14dp"
+        android:top="16dp"
+        android:right="130dp"
+        android:bottom="220dp">
+        <shape android:shape="rectangle">
+            <solid android:color="#3A3733" />
+            <corners android:radius="2dp" />
+        </shape>
+    </item>
+    <item
+        android:left="62dp"
+        android:top="38dp"
+        android:right="174dp"
+        android:bottom="200dp">
+        <shape android:shape="rectangle">
+            <solid android:color="#3A3733" />
+            <corners android:radius="6dp" />
+        </shape>
+    </item>
+    <item
+        android:left="130dp"
+        android:top="38dp"
+        android:right="106dp"
+        android:bottom="200dp">
+        <shape android:shape="rectangle">
+            <solid android:color="#9A968F" />
+            <corners android:radius="6dp" />
+        </shape>
+    </item>
+    <item
+        android:left="198dp"
+        android:top="38dp"
+        android:right="38dp"
+        android:bottom="200dp">
+        <shape android:shape="rectangle">
+            <solid android:color="#9A968F" />
+            <corners android:radius="6dp" />
+        </shape>
+    </item>
+    <item
+        android:left="40dp"
+        android:top="64dp"
+        android:right="10dp"
+        android:bottom="185dp">
+        <shape android:shape="rectangle">
+            <solid android:color="#E2DED7" />
+            <corners android:radius="0dp" />
+        </shape>
+    </item>
+    <item
+        android:left="40dp"
+        android:top="100dp"
+        android:right="10dp"
+        android:bottom="149dp">
+        <shape android:shape="rectangle">
+            <solid android:color="#E2DED7" />
+            <corners android:radius="0dp" />
+        </shape>
+    </item>
+    <item
+        android:left="40dp"
+        android:top="136dp"
+        android:right="10dp"
+        android:bottom="113dp">
+        <shape android:shape="rectangle">
+            <solid android:color="#E2DED7" />
+            <corners android:radius="0dp" />
+        </shape>
+    </item>
+    <item
+        android:left="40dp"
+        android:top="172dp"
+        android:right="10dp"
+        android:bottom="77dp">
+        <shape android:shape="rectangle">
+            <solid android:color="#E2DED7" />
+            <corners android:radius="0dp" />
+        </shape>
+    </item>
+    <item
+        android:left="40dp"
+        android:top="208dp"
+        android:right="10dp"
+        android:bottom="41dp">
+        <shape android:shape="rectangle">
+            <solid android:color="#E2DED7" />
+            <corners android:radius="0dp" />
+        </shape>
+    </item>
+    <item
+        android:left="46dp"
+        android:top="72dp"
+        android:right="142dp"
+        android:bottom="128dp">
+        <shape android:shape="rectangle">
+            <solid android:color="#D8E6F7" />
+            <corners android:radius="3dp" />
+        </shape>
+    </item>
+    <item
+        android:left="46dp"
+        android:top="72dp"
+        android:right="201dp"
+        android:bottom="128dp">
+        <shape android:shape="rectangle">
+            <solid android:color="#5B8DD6" />
+            <corners android:radius="1dp" />
+        </shape>
+    </item>
+    <item
+        android:left="114dp"
+        android:top="100dp"
+        android:right="74dp"
+        android:bottom="114dp">
+        <shape android:shape="rectangle">
+            <solid android:color="#DDEFDF" />
+            <corners android:radius="3dp" />
+        </shape>
+    </item>
+    <item
+        android:left="114dp"
+        android:top="100dp"
+        android:right="133dp"
+        android:bottom="114dp">
+        <shape android:shape="rectangle">
+            <solid android:color="#4FA463" />
+            <corners android:radius="1dp" />
+        </shape>
+    </item>
+    <item
+        android:left="182dp"
+        android:top="82dp"
+        android:right="6dp"
+        android:bottom="104dp">
+        <shape android:shape="rectangle">
+            <solid android:color="#F6DCE3" />
+            <corners android:radius="3dp" />
+        </shape>
+    </item>
+    <item
+        android:left="182dp"
+        android:top="82dp"
+        android:right="65dp"
+        android:bottom="104dp">
+        <shape android:shape="rectangle">
+            <solid android:color="#D66A8A" />
+            <corners android:radius="1dp" />
+        </shape>
+    </item>
+    <item
+        android:left="46dp"
+        android:top="150dp"
+        android:right="142dp"
+        android:bottom="60dp">
+        <shape android:shape="rectangle">
+            <solid android:color="#F8E9CC" />
+            <corners android:radius="3dp" />
+        </shape>
+    </item>
+    <item
+        android:left="46dp"
+        android:top="150dp"
+        android:right="201dp"
+        android:bottom="60dp">
+        <shape android:shape="rectangle">
+            <solid android:color="#C99A3B" />
+            <corners android:radius="1dp" />
+        </shape>
+    </item>
+    <item
+        android:left="114dp"
+        android:top="170dp"
+        android:right="74dp"
+        android:bottom="28dp">
+        <shape android:shape="rectangle">
+            <solid android:color="#E7DFF5" />
+            <corners android:radius="3dp" />
+        </shape>
+    </item>
+    <item
+        android:left="114dp"
+        android:top="170dp"
+        android:right="133dp"
+        android:bottom="28dp">
+        <shape android:shape="rectangle">
+            <solid android:color="#8A6CC9" />
+            <corners android:radius="1dp" />
+        </shape>
+    </item>
+</layer-list>

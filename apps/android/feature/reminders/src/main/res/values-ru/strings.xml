@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="reminders_channel_name">Напоминания</string>
+    <string name="reminders_channel_description">Напоминания о задачах и событиях</string>
+    <string name="reminder_public_title">todopia — Напоминание</string>
+    <string name="reminder_untitled">Задача без названия</string>
+    <string name="reminder_today">Сегодня</string>
+    <string name="reminder_tomorrow">Завтра</string>
+    <string name="reminder_action_complete">Выполнить</string>
+    <string name="reminder_action_snooze">Отложить на 10 мин</string>
+</resources>

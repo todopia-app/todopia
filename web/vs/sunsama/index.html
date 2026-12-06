@@ -1,0 +1,277 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="color-scheme" content="dark light" />
+    <title>todopia vs Sunsama — a cheaper, open-source Sunsama alternative</title>
+    <meta name="description" content="todopia vs Sunsama: time-block your tasks on a calendar for $48 a year instead of $204, offline and open source. A side-by-side comparison with sources." />
+    <link rel="icon" type="image/png" sizes="64x64" href="/favicon.png" />
+    <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
+    <link rel="canonical" href="https://todopia.app/vs/sunsama" />
+    <meta property="og:type" content="website" />
+    <meta property="og:site_name" content="todopia" />
+    <meta property="og:url" content="https://todopia.app/vs/sunsama" />
+    <meta property="og:title" content="todopia vs Sunsama — a cheaper, open-source Sunsama alternative" />
+    <meta property="og:description" content="todopia vs Sunsama: time-block your tasks on a calendar for $48 a year instead of $204, offline and open source. A side-by-side comparison with sources." />
+    <meta property="og:image" content="https://todopia.app/landing/og.jpg" />
+    <meta property="og:image:width" content="1200" />
+    <meta property="og:image:height" content="630" />
+    <meta name="twitter:card" content="summary_large_image" />
+    <link rel="stylesheet" href="/src/landing/compare.css" />
+  </head>
+  <body>
+    <header class="top">
+      <div class="bar">
+        <a class="brand" href="/">
+          <img src="/logo.webp" alt="" width="28" height="28" />
+          <span>todopia</span>
+        </a>
+        <nav>
+          <a href="/alternatives">Compare</a>
+          <a href="/#pricing">Pricing</a>
+          <a href="/app/signin">Sign in</a>
+          <a class="button small" href="/app/signup">Start free</a>
+        </nav>
+      </div>
+    </header>
+
+    <main class="compare">
+      <section class="hero">
+        <p class="eyebrow">todopia vs Sunsama</p>
+        <h1><span class="hero-quiet">The open-source</span> <br />Sunsama alternative</h1>
+        <p class="lead hero-lead">Time-block your week on one calendar, for under a quarter of the price. Works offline.</p>
+        <div class="actions">
+          <a class="button" href="/app/signup">Start free trial</a>
+          <a class="button outline" href="/app/demo">Try the demo</a>
+        </div>
+        <p class="promise">Free for 14 days, no card.</p>
+        <picture class="shot">
+          <source srcset="/landing/week-phone-dark.webp" media="(max-width: 767px) and (prefers-color-scheme: dark)" width="1060" height="1320" />
+          <source srcset="/landing/week-phone-light.webp" media="(max-width: 767px)" width="1060" height="1320" />
+          <source srcset="/landing/life-week-dark.webp" media="(prefers-color-scheme: dark)" width="2080" height="1430" />
+          <img src="/landing/life-week-light.webp" alt="A week in todopia: every task on the calendar, each list in its colour" width="2080" height="1430" fetchpriority="high" decoding="async" />
+        </picture>
+      </section>
+
+      <section id="side-by-side">
+        <p class="eyebrow">At a glance</p>
+        <h2>todopia and Sunsama, side by side</h2>
+        <div class="versus-wrap">
+          <table class="versus">
+            <thead>
+              <tr>
+                <th scope="col"><span class="visually-hidden">Feature</span></th>
+                <th scope="col">todopia</th>
+                <th scope="col">Sunsama</th>
+              </tr>
+            </thead>
+            <tbody>
+            <tr>
+              <th scope="row">Price</th>
+              <td><span class="cell-text">$48 a year, or $5.99 a month</span></td>
+              <td><span class="cell-text">$204 a year, or $22 a month</span><sup><a class="ref" href="#src-1" aria-label="Source 1">1</a></sup></td>
+            </tr>
+            <tr>
+              <th scope="row">Free trial</th>
+              <td><span class="mark yes" aria-hidden="true">✓</span><span class="visually-hidden">Yes. </span><span class="cell-text">14 days, no card</span></td>
+              <td><span class="mark yes" aria-hidden="true">✓</span><span class="visually-hidden">Yes. </span><span class="cell-text">14 days, no card</span><sup><a class="ref" href="#src-1" aria-label="Source 1">1</a></sup></td>
+            </tr>
+            <tr>
+              <th scope="row">Lifetime option</th>
+              <td><span class="mark yes" aria-hidden="true">✓</span><span class="visually-hidden">Yes. </span><span class="cell-text">Yes, one payment from $49</span></td>
+              <td><span class="mark no" aria-hidden="true">—</span><span class="visually-hidden">No. </span><span class="cell-text">No lifetime deals</span><sup><a class="ref" href="#src-1" aria-label="Source 1">1</a></sup></td>
+            </tr>
+            <tr>
+              <th scope="row">Open source</th>
+              <td><span class="mark yes" aria-hidden="true">✓</span><span class="visually-hidden">Yes. </span><span class="cell-text">Yes, AGPL-3.0. Self-hosting is free</span></td>
+              <td><span class="mark no" aria-hidden="true">—</span><span class="visually-hidden">No. </span><span class="cell-text">No. Its public repositories are libraries</span><sup><a class="ref" href="#src-2" aria-label="Source 2">2</a></sup></td>
+            </tr>
+            <tr>
+              <th scope="row">Tasks on an hourly calendar</th>
+              <td><span class="mark yes" aria-hidden="true">✓</span><span class="visually-hidden">Yes. </span><span class="cell-text">Yes. Drag a task onto any hour of any day</span></td>
+              <td><span class="mark yes" aria-hidden="true">✓</span><span class="visually-hidden">Yes. </span><span class="cell-text">Yes. Timeboxing creates an event on your calendar</span><sup><a class="ref" href="#src-3" aria-label="Source 3">3</a></sup></td>
+            </tr>
+            <tr>
+              <th scope="row">Your calendar beside tasks</th>
+              <td><span class="mark part" aria-hidden="true">◐</span><span class="visually-hidden">Partly. </span><span class="cell-text">Google Calendar events beside your tasks, read-only</span></td>
+              <td><span class="mark yes" aria-hidden="true">✓</span><span class="visually-hidden">Yes. </span><span class="cell-text">Google, Outlook, iCloud and CalDAV; edits write back</span><sup><a class="ref" href="#src-3" aria-label="Source 3">3</a></sup></td>
+            </tr>
+            <tr>
+              <th scope="row">Works offline</th>
+              <td><span class="mark yes" aria-hidden="true">✓</span><span class="visually-hidden">Yes. </span><span class="cell-text">Yes. Your plan lives on your device too</span></td>
+              <td><span class="mark no" aria-hidden="true">—</span><span class="visually-hidden">No. </span><span class="cell-text">Not documented. Offline mode is an open request since 2020</span><sup><a class="ref" href="#src-4" aria-label="Source 4">4</a></sup></td>
+            </tr>
+            <tr>
+              <th scope="row">Apps</th>
+              <td><span class="mark part" aria-hidden="true">◐</span><span class="visually-hidden">Partly. </span><span class="cell-text">Web, on any computer or phone. Android and iOS apps are on the way</span></td>
+              <td><span class="mark yes" aria-hidden="true">✓</span><span class="visually-hidden">Yes. </span><span class="cell-text">Web, Mac, Windows, Linux, iOS, Android</span><sup><a class="ref" href="#src-5" aria-label="Source 5">5</a><a class="ref" href="#src-6" aria-label="Source 6">6</a></sup></td>
+            </tr>
+            <tr>
+              <th scope="row">Import from TickTick</th>
+              <td><span class="mark yes" aria-hidden="true">✓</span><span class="visually-hidden">Yes. </span><span class="cell-text">Yes. The whole backup in seconds, and one click undoes it</span></td>
+              <td><span class="mark no" aria-hidden="true">—</span><span class="visually-hidden">No. </span><span class="cell-text">No. TickTick is not among its integrations</span><sup><a class="ref" href="#src-7" aria-label="Source 7">7</a></sup></td>
+            </tr>
+            <tr>
+              <th scope="row">Themes</th>
+              <td><span class="mark yes" aria-hidden="true">✓</span><span class="visually-hidden">Yes. </span><span class="cell-text">15 themes, each with its own pointer, sound and moment</span></td>
+              <td><span class="mark part" aria-hidden="true">◐</span><span class="visually-hidden">Partly. </span><span class="cell-text">Light and dark</span><sup><a class="ref" href="#src-8" aria-label="Source 8">8</a></sup></td>
+            </tr>
+            </tbody>
+          </table>
+        </div>
+        <p class="note">Sunsama's column is from its own pages, read on 5 December 2026. <a href="#sources">Sources</a></p>
+      </section>
+
+      <section id="see-it">
+        <p class="eyebrow">See it</p>
+        <h2>Time-blocking without the ritual</h2>
+        <ul class="features">
+          <li>
+            <div class="loop">
+              <video muted loop playsinline preload="none" disablepictureinpicture width="1040" height="780" data-loop aria-label="Saturday's farmers market and call to grandma selected together and dragged to Sunday">
+                <source src="/landing/feature-move-dark.mp4" type="video/mp4" media="(prefers-color-scheme: dark)" />
+                <source src="/landing/feature-move-light.mp4" type="video/mp4" />
+              </video>
+              <picture>
+                <source srcset="/landing/feature-move-dark.webp" media="(prefers-color-scheme: dark)" width="1040" height="780" />
+                <img src="/landing/feature-move-light.webp" alt="Saturday's farmers market and call to grandma selected together and dragged to Sunday" width="1040" height="780" loading="lazy" decoding="async" />
+              </picture>
+            </div>
+            <h3>Plans changed? Move it all</h3>
+            <p>Select the afternoon and drag it to another day, all at once.</p>
+          </li>
+          <li>
+            <div class="loop">
+              <video muted loop playsinline preload="none" disablepictureinpicture width="1040" height="780" data-loop aria-label="Book flights to Lisbon sent to the backlog, then the backlog holding it">
+                <source src="/landing/feature-backlog-dark.mp4" type="video/mp4" media="(prefers-color-scheme: dark)" />
+                <source src="/landing/feature-backlog-light.mp4" type="video/mp4" />
+              </video>
+              <picture>
+                <source srcset="/landing/feature-backlog-dark.webp" media="(prefers-color-scheme: dark)" width="1040" height="780" />
+                <img src="/landing/feature-backlog-light.webp" alt="Book flights to Lisbon sent to the backlog, then the backlog holding it" width="1040" height="780" loading="lazy" decoding="async" />
+              </picture>
+            </div>
+            <h3>Someday, out of sight</h3>
+            <p>Not this week? Send it to the backlog, off your list.</p>
+          </li>
+        </ul>
+      </section>
+
+      <section id="open-source">
+        <p class="eyebrow">Open source</p>
+        <h2>Yours to keep</h2>
+        <p class="lead">Even if todopia disappears, the code stays yours.</p>
+        <ul class="facts">
+          <li>
+            <h3>The code is open</h3>
+            <p>Every line of the server, the web app and the phone apps, under AGPL-3.0.</p>
+          </li>
+          <li>
+            <h3>Host it yourself, free</h3>
+            <p>One Docker Compose command runs the whole product on your own machine.</p>
+          </li>
+          <li>
+            <h3>Or let us run it</h3>
+            <p>Pro is the convenience: sync on every device, push reminders, Google Calendar, backups.</p>
+          </li>
+        </ul>
+        <pre class="terminal" aria-label="Self-host todopia with Docker Compose"><code><span class="prompt">$</span> git clone https://github.com/todopia-app/todopia.git
+<span class="prompt">$</span> cd todopia/selfhost
+<span class="prompt">$</span> docker compose up -d --build</code></pre>
+        <p class="note"><a href="https://github.com/todopia-app/todopia">The code on GitHub</a> · AGPL-3.0</p>
+      </section>
+
+      <section id="fair">
+        <p class="eyebrow">Fair is fair</p>
+        <h2>When Sunsama is the better pick</h2>
+        <ul class="facts">
+          <li>
+            <h3>A guided day</h3>
+            <p>Sunsama walks you through planning each morning and builds the day around what matters.</p>
+          </li>
+          <li>
+            <h3>Your work tools</h3>
+            <p>Pulls tasks in from Asana, Jira, Linear, Notion, Todoist, Gmail, Slack and more.</p>
+          </li>
+          <li>
+            <h3>Workload warnings</h3>
+            <p>A predicted workload timeline tells you before the day is overbooked.</p>
+          </li>
+        </ul>
+      </section>
+
+      <section id="price">
+        <p class="eyebrow">Price</p>
+        <h2>Under a quarter of Sunsama's price</h2>
+        <div class="price-pair">
+          <article class="price-card ours">
+            <h3>todopia Pro</h3>
+            <div class="price-plan">
+              <p class="price-big">$48 <span>a year</span></p>
+              <p class="price-alt">or $5.99 a month</p>
+              <p class="price-alt">or Lifetime Pro: one payment, from $49</p>
+            </div>
+            <a class="button small" href="/app/signup">Start free trial</a>
+          </article>
+          <article class="price-card">
+            <h3>Sunsama Pro</h3>
+            <div class="price-plan">
+              <p class="price-big">$204 <span>a year</span></p>
+              <p class="price-alt">or $22 a month<sup><a class="ref" href="#src-1" aria-label="Source 1">1</a></sup></p>
+              <p class="price-alt">No free plan. 14-day trial, no card.</p>
+            </div>
+          </article>
+        </div>
+        <p class="note">14 days free with everything, no card. After that nothing is deleted: your tasks stay readable and exportable. <a href="/#pricing">See every plan</a><br />Prices in USD. Sunsama's from its own site on 5 December 2026.</p>
+      </section>
+
+      <section class="end">
+        <h2 class="statement">Time-block your week <br /><span class="quiet">For $48 a year, on one calendar that works offline.</span></h2>
+        <div class="actions">
+          <a class="button" href="/app/signup">Start free trial</a>
+        </div>
+        <p class="promise">Free for 14 days, no card. <a href="/">See what todopia does</a></p>
+      </section>
+
+      <section id="sources" class="sources">
+        <h2>Sources</h2>
+        <p>Every claim about Sunsama comes from its own pages, read on 5 December 2026. Prices and plans change: check them there before you buy. Spotted something out of date? <a href="mailto:hello@todopia.app">Tell us</a> and we fix it.</p>
+        <ol>
+          <li id="src-1">Sunsama pricing: <a href="https://www.sunsama.com/pricing" rel="nofollow noopener">www.sunsama.com/pricing</a></li>
+          <li id="src-2">Sunsama on GitHub: <a href="https://github.com/sunsama" rel="nofollow noopener">github.com/sunsama</a></li>
+          <li id="src-3">Calendar integration: <a href="https://help.sunsama.com/docs/calendar-integration" rel="nofollow noopener">help.sunsama.com/docs/calendar-integration</a></li>
+          <li id="src-4">Roadmap: offline mode for desktop app: <a href="https://roadmap.sunsama.com/improvements/p/offline-mode-for-desktop-app" rel="nofollow noopener">roadmap.sunsama.com/improvements/p/offline-mode-for-desktop-app</a></li>
+          <li id="src-5">Sunsama desktop apps: <a href="https://www.sunsama.com/desktop" rel="nofollow noopener">www.sunsama.com/desktop</a></li>
+          <li id="src-6">Sunsama mobile apps: <a href="https://www.sunsama.com/mobile" rel="nofollow noopener">www.sunsama.com/mobile</a></li>
+          <li id="src-7">Sunsama integrations: <a href="https://help.sunsama.com/docs/integrations" rel="nofollow noopener">help.sunsama.com/docs/integrations</a></li>
+          <li id="src-8">User settings: <a href="https://help.sunsama.com/docs/user-settings" rel="nofollow noopener">help.sunsama.com/docs/user-settings</a></li>
+        </ol>
+      </section>
+
+      <nav class="others" aria-label="Other comparisons">
+        <h2>More comparisons</h2>
+        <div>
+          <a href="/vs/ticktick">todopia vs TickTick</a>
+          <a href="/vs/todoist">todopia vs Todoist</a>
+          <a href="/vs/akiflow">todopia vs Akiflow</a>
+          <a href="/vs/motion">todopia vs Motion</a>
+          <a href="/vs/morgen">todopia vs Morgen</a>
+          <a href="/alternatives">All alternatives</a>
+        </div>
+      </nav>
+    </main>
+
+    <footer>
+      <span>© 2026 todopia</span>
+      <nav>
+        <a href="/alternatives">Compare</a>
+        <a href="/privacy">Privacy</a>
+        <a href="/terms">Terms</a>
+        <a href="/refund">Refunds</a>
+        <a href="mailto:hello@todopia.app">hello@todopia.app</a>
+      </nav>
+    </footer>
+    <script type="module" src="/src/landing/compare.ts"></script>
+  </body>
+</html>

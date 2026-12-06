@@ -1,0 +1,353 @@
+{
+  "mutations": [
+    {
+      "entity": "ENTITY_KIND_LIST",
+      "id": "00000000-0000-7000-8000-000000000001",
+      "list": {
+        "color": "green",
+        "id": "00000000-0000-7000-8000-000000000001",
+        "kind": "LIST_KIND_CUSTOM",
+        "name": "Home",
+        "sort_key": "WV"
+      },
+      "mask": "name,parentId,color,emoji,sortKey,kind",
+      "op": "OP_CREATE"
+    },
+    {
+      "entity": "ENTITY_KIND_LIST",
+      "id": "00000000-0000-7000-8000-000000000002",
+      "list": {
+        "color": "red",
+        "id": "00000000-0000-7000-8000-000000000002",
+        "kind": "LIST_KIND_CUSTOM",
+        "name": "Chores",
+        "parent_id": "00000000-0000-7000-8000-000000000001",
+        "sort_key": "VV"
+      },
+      "mask": "name,parentId,color,emoji,sortKey,kind",
+      "op": "OP_CREATE"
+    },
+    {
+      "entity": "ENTITY_KIND_TAG",
+      "id": "00000000-0000-7000-8000-000000000003",
+      "mask": "name,color,sortKey",
+      "op": "OP_CREATE",
+      "tag": {
+        "color": "red",
+        "id": "00000000-0000-7000-8000-000000000003",
+        "name": "urgent",
+        "sort_key": "WV"
+      }
+    },
+    {
+      "entity": "ENTITY_KIND_TASK",
+      "id": "00000000-0000-7000-8000-000000000004",
+      "mask": "listId,title,descriptionMd,status,priority,scheduleKind,sortKey,createdAt",
+      "op": "OP_CREATE",
+      "task": {
+        "created_at": "2026-01-05T08:00:00Z",
+        "description_md": "2 liters",
+        "id": "00000000-0000-7000-8000-000000000004",
+        "list_id": "aaaaaaaa-0000-4000-8000-000000000001",
+        "schedule_kind": "SCHEDULE_KIND_NONE",
+        "sort_key": "WK",
+        "status": "TASK_STATUS_TODO",
+        "title": "Buy milk"
+      }
+    },
+    {
+      "entity": "ENTITY_KIND_TASK",
+      "id": "00000000-0000-7000-8000-000000000005",
+      "mask": "listId,title,descriptionMd,status,priority,scheduleKind,sortKey,createdAt",
+      "op": "OP_CREATE",
+      "task": {
+        "created_at": "2026-04-01T08:00:00Z",
+        "description_md": "- one\n- two",
+        "id": "00000000-0000-7000-8000-000000000005",
+        "list_id": "aaaaaaaa-0000-4000-8000-000000000001",
+        "schedule_kind": "SCHEDULE_KIND_NONE",
+        "sort_key": "Wf",
+        "status": "TASK_STATUS_NOTE",
+        "title": "Ideas"
+      }
+    },
+    {
+      "entity": "ENTITY_KIND_TASK",
+      "id": "00000000-0000-7000-8000-000000000006",
+      "mask": "listId,title,status,priority,scheduleKind,startDate,endDate,startAt,endAt,tz,rrule,repeatMode,sortKey,createdAt",
+      "op": "OP_CREATE",
+      "task": {
+        "created_at": "2026-01-10T12:00:00Z",
+        "end_at": "2026-06-02T07:30:00Z",
+        "id": "00000000-0000-7000-8000-000000000006",
+        "list_id": "aaaaaaaa-0000-4000-8000-000000000002",
+        "repeat_mode": "REPEAT_MODE_DUE",
+        "rrule": "FREQ=WEEKLY;BYDAY=TU,FR",
+        "schedule_kind": "SCHEDULE_KIND_TIMED",
+        "sort_key": "VF",
+        "start_at": "2026-06-02T07:00:00Z",
+        "status": "TASK_STATUS_TODO",
+        "title": "Water plants",
+        "tz": "Europe/Berlin"
+      }
+    },
+    {
+      "entity": "ENTITY_KIND_TASK",
+      "id": "00000000-0000-7000-8000-000000000007",
+      "mask": "listId,title,status,priority,scheduleKind,sortKey,createdAt",
+      "op": "OP_CREATE",
+      "task": {
+        "created_at": "2026-04-03T08:00:00Z",
+        "id": "00000000-0000-7000-8000-000000000007",
+        "list_id": "aaaaaaaa-0000-4000-8000-000000000002",
+        "schedule_kind": "SCHEDULE_KIND_NONE",
+        "sort_key": "VV",
+        "status": "TASK_STATUS_TODO",
+        "title": "Task 20"
+      }
+    },
+    {
+      "entity": "ENTITY_KIND_TASK",
+      "id": "00000000-0000-7000-8000-000000000008",
+      "mask": "listId,title,status,priority,scheduleKind,startDate,endDate,startAt,endAt,tz,reminders,sortKey,createdAt,completedAt",
+      "op": "OP_CREATE",
+      "task": {
+        "completed_at": "2026-03-10T10:45:00Z",
+        "created_at": "2026-03-01T07:30:00Z",
+        "end_at": "2026-03-10T10:30:00Z",
+        "id": "00000000-0000-7000-8000-000000000008",
+        "list_id": "aaaaaaaa-0000-4000-8000-000000000002",
+        "priority": 3,
+        "reminders": [
+          {
+            "before_min": 15
+          }
+        ],
+        "schedule_kind": "SCHEDULE_KIND_TIMED",
+        "sort_key": "Vk",
+        "start_at": "2026-03-10T09:00:00Z",
+        "status": "TASK_STATUS_DONE",
+        "title": "Write report",
+        "tz": "Europe/Moscow"
+      }
+    },
+    {
+      "entity": "ENTITY_KIND_TASK",
+      "id": "00000000-0000-7000-8000-000000000009",
+      "mask": "listId,parentTaskId,title,status,priority,scheduleKind,sortKey,createdAt,completedAt",
+      "op": "OP_CREATE",
+      "task": {
+        "completed_at": "2026-03-12T09:00:00Z",
+        "created_at": "2026-03-02T09:00:00Z",
+        "id": "00000000-0000-7000-8000-000000000009",
+        "list_id": "aaaaaaaa-0000-4000-8000-000000000002",
+        "parent_task_id": "00000000-0000-7000-8000-000000000008",
+        "priority": 1,
+        "schedule_kind": "SCHEDULE_KIND_NONE",
+        "sort_key": "VV",
+        "status": "TASK_STATUS_WONT_DO",
+        "title": "Send the invoice"
+      }
+    },
+    {
+      "entity": "ENTITY_KIND_TASK",
+      "id": "00000000-0000-7000-8000-000000000010",
+      "mask": "listId,title,status,priority,scheduleKind,startDate,endDate,startAt,endAt,tz,reminders,sortKey,createdAt",
+      "op": "OP_CREATE",
+      "task": {
+        "created_at": "2026-05-01T10:00:00Z",
+        "end_date": "2026-05-14",
+        "id": "00000000-0000-7000-8000-000000000010",
+        "list_id": "00000000-0000-7000-8000-000000000002",
+        "priority": 2,
+        "reminders": [
+          {
+            "day": {
+              "minute": 540
+            }
+          }
+        ],
+        "schedule_kind": "SCHEDULE_KIND_ALL_DAY",
+        "sort_key": "VK",
+        "start_date": "2026-05-14",
+        "status": "TASK_STATUS_TODO",
+        "title": "Task 12"
+      }
+    },
+    {
+      "entity": "ENTITY_KIND_TASK",
+      "id": "00000000-0000-7000-8000-000000000011",
+      "mask": "listId,title,descriptionMd,status,priority,scheduleKind,sortKey,createdAt",
+      "op": "OP_CREATE",
+      "task": {
+        "created_at": "2026-04-02T08:00:00Z",
+        "description_md": "Trip",
+        "id": "00000000-0000-7000-8000-000000000011",
+        "list_id": "00000000-0000-7000-8000-000000000002",
+        "schedule_kind": "SCHEDULE_KIND_NONE",
+        "sort_key": "Vf",
+        "status": "TASK_STATUS_TODO",
+        "title": "Pack the bag"
+      }
+    },
+    {
+      "entity": "ENTITY_KIND_TASK",
+      "id": "00000000-0000-7000-8000-000000000012",
+      "mask": "listId,parentTaskId,title,status,priority,scheduleKind,sortKey,createdAt",
+      "op": "OP_CREATE",
+      "task": {
+        "created_at": "2026-04-02T08:00:00Z",
+        "id": "00000000-0000-7000-8000-000000000012",
+        "list_id": "00000000-0000-7000-8000-000000000002",
+        "parent_task_id": "00000000-0000-7000-8000-000000000011",
+        "schedule_kind": "SCHEDULE_KIND_NONE",
+        "sort_key": "VK",
+        "status": "TASK_STATUS_TODO",
+        "title": "Socks"
+      }
+    },
+    {
+      "entity": "ENTITY_KIND_TASK",
+      "id": "00000000-0000-7000-8000-000000000013",
+      "mask": "listId,parentTaskId,title,status,priority,scheduleKind,sortKey,createdAt,completedAt",
+      "op": "OP_CREATE",
+      "task": {
+        "completed_at": "2026-04-02T08:00:00Z",
+        "created_at": "2026-04-02T08:00:00Z",
+        "id": "00000000-0000-7000-8000-000000000013",
+        "list_id": "00000000-0000-7000-8000-000000000002",
+        "parent_task_id": "00000000-0000-7000-8000-000000000011",
+        "schedule_kind": "SCHEDULE_KIND_NONE",
+        "sort_key": "Vf",
+        "status": "TASK_STATUS_DONE",
+        "title": "Passport"
+      }
+    },
+    {
+      "entity": "ENTITY_KIND_TASK_TAG",
+      "id": "eea55302-d271-5ba8-ba32-6a5ef3bb6494",
+      "mask": "taskId,tagId",
+      "op": "OP_CREATE",
+      "task_tag": {
+        "id": "eea55302-d271-5ba8-ba32-6a5ef3bb6494",
+        "tag_id": "00000000-0000-7000-8000-000000000003",
+        "task_id": "00000000-0000-7000-8000-000000000008"
+      }
+    }
+  ],
+  "entities": [
+    {
+      "kind": "list",
+      "id": "00000000-0000-7000-8000-000000000001",
+      "source_key": "f:Home"
+    },
+    {
+      "kind": "list",
+      "id": "00000000-0000-7000-8000-000000000002",
+      "source_key": "l:Home/Chores"
+    },
+    {
+      "kind": "tag",
+      "id": "00000000-0000-7000-8000-000000000003",
+      "source_key": "g:urgent"
+    },
+    {
+      "kind": "task",
+      "id": "00000000-0000-7000-8000-000000000004",
+      "source_key": "t:bb1e78006c60298c88443e127a2ba4915b0f4c66ced6881bc80db64215ff5a07"
+    },
+    {
+      "kind": "task",
+      "id": "00000000-0000-7000-8000-000000000005",
+      "source_key": "t:bfc7eef5274af4d4d52fc1e43a45642c60727ffcd666352fb2dcabb3b0f23fc8"
+    },
+    {
+      "kind": "task",
+      "id": "00000000-0000-7000-8000-000000000006",
+      "source_key": "t:e0e81c1b778a2f911a1ac65bfa5c0dea8b90820f4f73afbfe87c0549732b9c8f"
+    },
+    {
+      "kind": "task",
+      "id": "00000000-0000-7000-8000-000000000007",
+      "source_key": "t:087e172665ce3c802f92123249e907c604f11888136b97a20f54ff2b4744765d"
+    },
+    {
+      "kind": "task",
+      "id": "00000000-0000-7000-8000-000000000008",
+      "source_key": "t:52159eed46bccba142b340d6bdf7655a0f6e8cac1985bcbfaea5d937ae71a2c2"
+    },
+    {
+      "kind": "task",
+      "id": "00000000-0000-7000-8000-000000000009",
+      "source_key": "t:abd10d4d9884525ac86fb453eabae87ffc633b0d5235acfa76d71bb97665a250"
+    },
+    {
+      "kind": "task",
+      "id": "00000000-0000-7000-8000-000000000010",
+      "source_key": "t:23925e7bd99da37f83f2870cc8c43c9e7b92a78cd5a35af96eaaf8d0452be5fc"
+    },
+    {
+      "kind": "task",
+      "id": "00000000-0000-7000-8000-000000000011",
+      "source_key": "t:c7049032ac2d2c2afbe88d547658de4e8bb4b28c35404eec154620d5271f4148"
+    },
+    {
+      "kind": "task",
+      "id": "00000000-0000-7000-8000-000000000012",
+      "source_key": "t:c7049032ac2d2c2afbe88d547658de4e8bb4b28c35404eec154620d5271f4148#1"
+    },
+    {
+      "kind": "task",
+      "id": "00000000-0000-7000-8000-000000000013",
+      "source_key": "t:c7049032ac2d2c2afbe88d547658de4e8bb4b28c35404eec154620d5271f4148#2"
+    }
+  ],
+  "summary": {
+    "rows": 8,
+    "already_imported": 0,
+    "watermark": "2026-05-01T10:00:00Z",
+    "lists": [
+      {
+        "name": "Inbox",
+        "parent": "",
+        "merged": true
+      },
+      {
+        "name": "work",
+        "parent": "",
+        "merged": true
+      },
+      {
+        "name": "Home",
+        "parent": "",
+        "merged": false
+      },
+      {
+        "name": "Chores",
+        "parent": "Home",
+        "merged": false
+      }
+    ],
+    "tags": [
+      {
+        "name": "urgent",
+        "parent": "",
+        "merged": false
+      }
+    ],
+    "tasks": {
+      "open": 5,
+      "done": 1,
+      "wont_do": 1,
+      "notes": 1,
+      "subtasks": 3,
+      "checklist_items": 2
+    },
+    "skips": [],
+    "changes": [],
+    "dropped": {
+      "kanban_columns": 1
+    },
+    "unknown_columns": []
+  }
+}

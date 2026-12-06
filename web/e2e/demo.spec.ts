@@ -1,0 +1,207 @@
+import { expect, test, type Page } from "@playwright/test";
+
+// The live demo (ADR 0042): the real shell at /app/demo on a local engine — no account, no network, no device storage.
+
+const calendar = (page: Page) => page.getByRole("region", { name: "Calendar" });
+const card = (page: Page, title: string) => calendar(page).locator(".card").filter({ hasText: title });
+const addDays = (iso: string, n: number) => new Date(Date.parse(`${iso}T00:00:00Z`) + n * 86_400_000).toISOString().slice(0, 10);
+const todayIso = (page: Page) => page.evaluate(() => new Date().toLocaleDateString("sv"));
+
+const DEVICE = {
+  "tp.theme": JSON.stringify({ theme: "midnight", light: "light", dark: "dark", bg: {} }),
+  "tp.calendar": '{"view":"day"}',
+  "tp.sidebar": '{"hidden":true}',
+  "tp.palette.recent": '[{"type":"command","id":"calendar.today"}]',
+};
+
+/**
+ * Scrolls the lists panel to its end, where Family & friends is: the panel renders only the rows near its view, and how
+ * many rows stand above depends on the hour (done tasks are hidden), so the list's rows may not be rendered yet.
+ */
+async function toFamilyList(page: Page) {
+  await page.getByRole("complementary", { name: "Lists" }).evaluate((el) => {
+    const scroller = [...el.querySelectorAll<HTMLElement>("*")].find((e) => e.scrollHeight > e.clientHeight + 1 && getComputedStyle(e).overflowY !== "visible");
+    scroller?.scrollTo(0, scroller.scrollHeight);
+  });
+}
+
+/** Opens the demo, collecting every request to the API or the sync endpoints. */
+async function openDemo(page: Page, hash = "") {
+  const server: string[] = [];
+  page.on("request", (r) => {
+    const p = new URL(r.url()).pathname;
+    // The visit counter (`/api/e`, funnel analytics spec §5.3) is the one call a demo makes: it carries no user data.
+    if ((p.startsWith("/api") || p.startsWith("/sync")) && p !== "/api/e") server.push(p);
+  });
+  await page.goto(`/app/demo${hash}`);
+  await expect(card(page, "Team meeting")).toBeVisible();
+  return server;
+}
+
+test("the demo opens without an account and never calls the server", async ({ page }) => {
+  const server = await openDemo(page);
+  await expect(page.getByRole("link", { name: "Sign up free" })).toHaveAttribute("href", "/app/signup");
+  await expect(page.getByRole("link", { name: "Sign up free" })).toHaveAttribute("target", "_top");
+  await expect(page.getByText("Not saved on this device")).toHaveCount(0);
+  await page.waitForTimeout(1500);
+  expect(server).toEqual([]);
+});
+
+test("the demo opens on the week from Monday, as many days as stay readable, today in view", async ({ page }) => {
+  await openDemo(page);
+  const today = await todayIso(page);
+  // 1280 px: the lists (320) and the hour gutter (64) leave four days of at least 180 px (app/demo/view.ts). They
+  // start on the week's Monday while today is among them, else today is the right edge.
+  const weekday = new Date(`${today}T00:00:00Z`).getUTCDay() || 7;
+  const left = weekday <= 4 ? addDays(today, 1 - weekday) : addDays(today, -3);
+  // The days inside the calendar's scroller (the ribbon renders a buffer of days on both sides, out of view).
+  const days = await calendar(page).locator(".day[data-date]").evaluateAll((els) => {
+    const box = (els[0]!.closest(".ribbon") ?? els[0]!.parentElement!).getBoundingClientRect();
+    return els
+      .filter((el) => {
+        const r = el.getBoundingClientRect();
+        return r.width > 0 && r.left >= box.left - 1 && r.right <= box.right + 1;
+      })
+      .map((el) => (el as HTMLElement).dataset.date);
+  });
+  expect(days).toEqual([left, addDays(left, 1), addDays(left, 2), addDays(left, 3)]);
+  await expect(page.getByRole("button", { name: /4 days/ })).toBeVisible();
+});
+
+test("drawing on an empty slot creates a task", async ({ page }) => {
+  await openDemo(page);
+  // A free stretch on screen in any shown day: no card and no calendar event (the demo's story fills today and its Work
+  // calendar the weekdays; a press on an event opens it, it draws nothing) under the start nor 60 px below it.
+  const spot = await calendar(page).evaluate((region, viewBottom) => {
+    for (const day of region.querySelectorAll<HTMLElement>(".day[data-date]")) {
+      // The point must hit this day's own grid (not a neighbour scrolled half out, the sidebar, a card or an event).
+      const free = (x: number, y: number) => {
+        const el = document.elementFromPoint(x, y);
+        return el !== null && day.contains(el) && !el.closest(".card, [data-event-id]");
+      };
+      const r = day.getBoundingClientRect();
+      const x = r.left + r.width / 2;
+      if (r.width === 0 || x <= 0 || x >= window.innerWidth) continue;
+      const top = Math.max(r.top, 160);
+      const bottom = Math.min(r.bottom, viewBottom);
+      for (let y = bottom - 80; y > top + 40; y -= 12) if (free(x, y) && free(x, y + 30) && free(x, y + 60)) return { x, y };
+    }
+    return null;
+  }, page.viewportSize()!.height);
+  expect(spot).not.toBeNull();
+  const { x, y } = spot!;
+  await page.mouse.move(x, y);
+  await page.mouse.down();
+  await page.mouse.move(x, y + 10);
+  await page.mouse.move(x, y + 60, { steps: 6 });
+  await page.mouse.up();
+  const draft = calendar(page).locator(".draft input");
+  await expect(draft).toBeFocused();
+  await page.keyboard.type("Drawn in the demo");
+  await page.keyboard.press("Enter");
+  await expect(card(page, "Drawn in the demo")).toBeVisible();
+});
+
+test("the demo shows notes, subtasks and covers; closed subtasks sit under their parent", async ({ page }) => {
+  await openDemo(page);
+  const lists = page.getByRole("complementary", { name: "Lists" });
+  await toFamilyList(page);
+  // "Gift for Mom" has no date, so it never closes with the clock: its done subtask sits under it.
+  await expect(lists.getByRole("button", { name: "Ask Dad for ideas", exact: true })).toBeVisible();
+  await expect(lists.getByRole("checkbox", { name: "Mark Ask Dad for ideas as not done" })).toBeChecked();
+  await card(page, "Lunch with Anna").click();
+  const editor = page.locator("[role=dialog]").filter({ has: page.getByRole("textbox", { name: "Task title" }) });
+  await expect(editor.getByText("The ramen place on 5th.")).toBeVisible();
+  await expect(calendar(page).locator(".card.cover").first()).toBeVisible();
+});
+
+test("deleting a task with subtasks in the demo takes its subtasks along; Undo brings them back", async ({ page }) => {
+  await openDemo(page);
+  const lists = page.getByRole("complementary", { name: "Lists" });
+  await toFamilyList(page);
+  const row = (title: string) => lists.getByRole("button", { name: title, exact: true });
+  // A task without a date (it never closes with the clock), so its subtasks have rows at any hour.
+  const subtasks = ["Ask Dad for ideas", "Order by Friday"];
+  await expect(row("Gift for Mom")).toBeVisible();
+  for (const s of subtasks) await expect(row(s)).toBeVisible();
+  await row("Gift for Mom").hover();
+  await lists.getByRole("button", { name: "Delete Gift for Mom" }).click();
+  await expect(row("Gift for Mom")).toHaveCount(0);
+  for (const s of subtasks) await expect(row(s)).toHaveCount(0);
+
+  await page.getByRole("button", { name: "Undo", exact: true }).click();
+  await expect(row("Gift for Mom")).toBeVisible();
+  for (const s of subtasks) await expect(row(s)).toBeVisible();
+});
+
+test("a theme in the hash repaints the demo without a reload; a reload stays in the demo", async ({ page }) => {
+  await openDemo(page);
+  await page.keyboard.press("c");
+  // The new task's draft takes the focus first: typing before it lands would type into nothing.
+  await expect(page.locator("input:focus, textarea:focus")).toHaveCount(1);
+  await page.keyboard.type("Kept across themes");
+  await page.keyboard.press("Enter");
+  await expect(page.getByText("Kept across themes").first()).toBeVisible();
+  await page.evaluate(() => ((window as unknown as { marker: number }).marker = 1));
+  await page.evaluate(() => (location.hash = "#theme=paper"));
+  await expect(page.locator("html")).toHaveAttribute("data-theme", "paper");
+  expect(await page.evaluate(() => (window as unknown as { marker?: number }).marker)).toBe(1);
+  await expect(page.getByText("Kept across themes").first()).toBeVisible();
+
+  await page.reload();
+  await expect(page).toHaveURL(/\/app\/demo(#.*)?$/);
+  await expect(card(page, "Team meeting")).toBeVisible();
+  await expect(page.getByText("Kept across themes")).toHaveCount(0);
+});
+
+// Hide the night (spec 2026-11-30 §8 case 29): the demo's settings row is in memory, so the preference works there
+// without the server: ⌘K folds the default night (23:00–07:00, two strips) and unfolds it again.
+test("⌘K Hide night hours folds the demo's night in memory, without the server", async ({ page }) => {
+  const server = await openDemo(page);
+  const body = calendar(page).locator(".ribbon .body");
+  const collapsed = /(^|\s)night(\s|$)/;
+  const palette = page.locator('[data-overlay="palette"]');
+  // The app's ⌘ / Ctrl follows the platform the page reports (this project's device is a Windows Chrome), not the host.
+  const mod = await page.evaluate(() => {
+    const nav = navigator as Navigator & { userAgentData?: { platform?: string } };
+    return /^(mac|iphone|ipad)/i.test(nav.userAgentData?.platform || nav.platform || "") ? "Meta" : "Control";
+  });
+  const run = async (title: string) => {
+    await page.keyboard.press(`${mod}+k`);
+    await palette.getByRole("combobox", { name: "Search or run a command" }).fill(title);
+    await palette.getByRole("option", { name: new RegExp(`^${title}`) }).click();
+    await expect(palette).toHaveCount(0);
+  };
+  await expect(body).not.toHaveClass(collapsed);
+  await run("Hide night hours");
+  await expect(body).toHaveClass(collapsed);
+  await expect(calendar(page).locator("[data-night-strip]")).toHaveCount(2);
+  await expect(calendar(page).getByRole("button", { name: /^Show night hours, / })).toBeVisible();
+  await run("Show night hours");
+  await expect(body).not.toHaveClass(collapsed);
+  await expect(calendar(page).locator("[data-night-strip]")).toHaveCount(0);
+  expect(server).toEqual([]);
+});
+
+test("the theme in the start URL applies at once", async ({ page }) => {
+  await openDemo(page, "#theme=blossom");
+  await expect(page.locator("html")).toHaveAttribute("data-theme", "blossom");
+});
+
+test("a real account's device data is untouched by a demo session", async ({ page }) => {
+  await page.addInitScript((device) => {
+    for (const [k, v] of Object.entries(device)) localStorage.setItem(k, v);
+  }, DEVICE);
+  await openDemo(page);
+  await page.keyboard.press("w");
+  await page.keyboard.press("ControlOrMeta+k");
+  await page.keyboard.type("today");
+  await page.keyboard.press("Enter");
+  await page.evaluate(() => (location.hash = "#theme=paper"));
+  await expect(page.locator("html")).toHaveAttribute("data-theme", "paper");
+  const after = await page.evaluate((keys) => Object.fromEntries(keys.map((k) => [k, localStorage.getItem(k)])), Object.keys(DEVICE));
+  expect(after).toEqual(DEVICE);
+  const dbs = await page.evaluate(async () => (await indexedDB.databases()).map((d) => d.name));
+  expect(dbs).not.toContain("todopia");
+  expect(dbs).not.toContain("todopia-blobs");
+});

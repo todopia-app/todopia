@@ -1,0 +1,15 @@
+Date: 2026-11-22+0000
+Version: 7.2
+Status: 0 Normal, 2 Completed, -1 Won't do
+Folder Name;List Name;Title;Kind;Tags;Content;Is Check list;Start Date;Due Date;Reminder;Repeat;Priority;Status;Created Time;Completed Time;Order;Timezone;Is All Day;Is Floating;Column Name;Column Order;View Mode;taskId;parentId;projectKind
+;Inbox;Buy milk;TEXT;;2 liters;;;;;;0;0;2026-01-05T08:00:00+0000;;-1099511627776;Europe/Berlin;false;false;;;;1;;TASK
+;Work;Write report;TEXT;urgent;;;2026-03-10T09:00:00+0000;2026-03-10T10:30:00+0000;-PT15M;;5;2;2026-03-01T07:30:00+0000;2026-03-10T10:45:00+0000;2199023255552;Europe/Moscow;false;false;;;;2;;TASK
+Home;Chores;Task 12;TEXT;;;;2026-05-13T21:00:00+0000;2026-05-13T21:00:00+0000;P0DT9H0M0S;;3;0;2026-05-01T10:00:00+0000;;-1099511624704;Europe/Moscow;true;false;;;;3;;TASK
+;Work;Water plants;TEXT;;;;2026-06-02T07:00:00+0000;2026-06-02T07:00:00+0000;;"FREQ=WEEKLY;WKST=MO;INTERVAL=1;BYDAY=TU,FR";0;0;2026-01-10T12:00:00+0000;;-1099511623680;Europe/Berlin;false;false;;;;4;;TASK
+;Work;Send the invoice;TEXT;;;;;;;;1;-1;2026-03-02T09:00:00+0000;2026-03-12T09:00:00+0000;-1099511622656;Europe/Berlin;false;false;;;;5;2;TASK
+;Inbox;Ideas;NOTE;;"- one
+- two";;;;;;0;0;2026-04-01T08:00:00+0000;;-1099511621632;Europe/Berlin;false;false;;;;6;;TASK
+Home;Chores;Pack the bag;CHECKLIST;;"Trip
+▫ Socks
+▪ Passport";true;;;;;0;0;2026-04-02T08:00:00+0000;;-1099511620608;Europe/Berlin;false;false;;;;7;;TASK
+;Work;Task 20;TEXT;;;;;;;;0;0;2026-04-03T08:00:00+0000;;-1099511619584;Europe/Berlin;false;false;Doing;3;kanban;8;;TASK

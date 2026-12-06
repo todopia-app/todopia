@@ -1,0 +1,35 @@
+# Fast checks only (each about a second or less). Everything else: `make check`.
+pre-commit:
+  parallel: true
+  commands:
+    gofmt:
+      glob: "*.go"
+      run: out="$(gofmt -l {staged_files} 2>&1)"; test -z "$out" || { echo "$out"; exit 1; }
+    golangci-lint:
+      glob: "server/**/*.go"
+      root: server/
+      run: golangci-lint run --new-from-rev=HEAD ./...
+    oxlint:
+      glob: "web/**/*.{ts,svelte,js}"
+      exclude: "web/test/fixtures/**"
+      root: web/
+      run: pnpm exec oxlint
+    depcruise:
+      glob: "{web/src/**,web/scripts/layers.mjs,web/scripts/check-layers.mjs,web/.dependency-cruiser.mjs}"
+      root: web/
+      run: pnpm layers
+    buf-lint:
+      glob: "proto/**"
+      run: make proto-lint
+    check-gen:
+      glob: "{proto/**,proto/buf*.yaml,server/sqlc.yaml,server/internal/platform/db/queries/**,server/migrations/**}"
+      run: make check-gen
+    gitleaks:
+      run: gitleaks git --pre-commit --staged --no-banner
+
+# The maintainer's guard against personal data in a public push (scripts/oss/check-public.sh); a no-op without
+# TP_PUBLIC_PATTERNS, so contributors' pushes are not slowed down.
+pre-push:
+  commands:
+    check-public:
+      run: scripts/oss/check-public.sh

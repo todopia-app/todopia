@@ -1,0 +1,8 @@
+{
+  "type": "Feature",
+  "geometry": { "type": "Point", "coordinates": [10.75, 59.91, 14] },
+  "properties": {
+    "meta": { "updated_at": "@UPDATED@", "units": { "air_temperature": "celsius", "precipitation_amount": "mm" } },
+    "timeseries": "@STEPS@"
+  }
+}

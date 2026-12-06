@@ -1,0 +1,146 @@
+package lifecycle
+
+import (
+	"testing"
+	"time"
+
+	"github.com/google/uuid"
+)
+
+var now = time.Date(2026, 12, 4, 10, 0, 0, 0, time.UTC)
+
+// due is a candidate of kind that came due at, still holding its condition: a trial account that never activated.
+func due(kind string, at time.Time) Candidate {
+	return Candidate{UserID: uuid.New(), Kind: kind, DueAt: at, Email: "a@example.com", Plan: PlanTrial,
+		TrialEndsAt: trialEndFor(kind, at)}
+}
+
+// trialEndFor keeps a trial candidate's trial end consistent with its due time.
+func trialEndFor(kind string, at time.Time) time.Time {
+	switch kind {
+	case KindTrialEnding:
+		return at.Add(TrialEndingLead)
+	case KindTrialEnded:
+		return at
+	}
+	return now.Add(10 * 24 * time.Hour)
+}
+
+func TestDecideEachKindDue(t *testing.T) {
+	for _, k := range Kinds {
+		if got := Decide(due(k, now.Add(-time.Minute)), now, 0, 60); got != Send {
+			t.Errorf("%s due a minute ago: %v, want Send", k, got)
+		}
+		if got := Decide(due(k, now), now, 0, 60); got != Send {
+			t.Errorf("%s due now: %v, want Send", k, got)
+		}
+	}
+}
+
+func TestDecideEachKindNotDue(t *testing.T) {
+	for _, k := range Kinds {
+		c := due(k, now.Add(time.Minute))
+		if k == KindTrialEnded {
+			c.TrialEndsAt = now.Add(time.Minute)
+		}
+		if got := Decide(c, now, 0, 60); got != Wait {
+			t.Errorf("%s due in a minute: %v, want Wait", k, got)
+		}
+	}
+}
+
+func TestDecideDay1DroppedOnceDay3IsDue(t *testing.T) {
+	// Day 1 is due at sign-up + 24 h, day 3 at + 72 h: once day 3 is due, day 1 never goes (no two back to back
+	// after an outage).
+	gap := ActivationDay3After - ActivationDay1After
+	if got := Decide(due(KindActivationDay1, now.Add(-gap+time.Second)), now, 0, 60); got != Send {
+		t.Errorf("day 1 a second before day 3 is due: %v, want Send", got)
+	}
+	if got := Decide(due(KindActivationDay1, now.Add(-gap)), now, 0, 60); got != Drop {
+		t.Errorf("day 1 when day 3 is due: %v, want Drop", got)
+	}
+}
+
+func TestDecideLateDrop(t *testing.T) {
+	for _, k := range Kinds {
+		if k == KindActivationDay1 {
+			continue // dropped earlier, once day 3 is due (TestDecideDay1DroppedOnceDay3IsDue)
+		}
+		if got := Decide(due(k, now.Add(-MaxLate)), now, 0, 60); got != Send {
+			t.Errorf("%s exactly %v late: %v, want Send", k, MaxLate, got)
+		}
+		if got := Decide(due(k, now.Add(-MaxLate-time.Second)), now, 0, 60); got != Drop {
+			t.Errorf("%s more than %v late: %v, want Drop", k, MaxLate, got)
+		}
+	}
+}
+
+func TestDecideConditionGone(t *testing.T) {
+	at := now.Add(-time.Minute)
+	cases := []struct {
+		name   string
+		kind   string
+		change func(*Candidate)
+	}{
+		{"personal unsubscribed", KindPersonalHello, func(c *Candidate) { c.MailOff = true }},
+		{"day 1 unsubscribed", KindActivationDay1, func(c *Candidate) { c.MailOff = true }},
+		{"day 1 activated", KindActivationDay1, func(c *Candidate) { c.Activated = true }},
+		{"day 3 activated", KindActivationDay3, func(c *Candidate) { c.Activated = true }},
+		{"day 1 paid", KindActivationDay1, func(c *Candidate) { c.Plan = PlanLifetime }},
+		{"day 3 paid", KindActivationDay3, func(c *Candidate) { c.Plan = PlanProMonthly }},
+		{"day 3 yearly", KindActivationDay3, func(c *Candidate) { c.Plan = PlanProYearly }},
+		{"trial ending paid", KindTrialEnding, func(c *Candidate) { c.Plan = PlanProYearly }},
+		{"trial ending already ended", KindTrialEnding, func(c *Candidate) { c.TrialEndsAt = now }},
+		{"trial ending unlimited", KindTrialEnding, func(c *Candidate) { c.Plan = PlanUnlimited }},
+		{"trial ended lifetime", KindTrialEnded, func(c *Candidate) { c.Plan = PlanLifetime }},
+		{"trial ended extended", KindTrialEnded, func(c *Candidate) { c.TrialEndsAt = now.Add(time.Hour) }},
+		{"trial ended no row", KindTrialEnded, func(c *Candidate) { c.Plan = "" }},
+		{"no address", KindPersonalHello, func(c *Candidate) { c.Email = "" }},
+		{"attempts spent", KindActivationDay1, func(c *Candidate) { c.Attempts = MaxAttempts }},
+		{"unknown kind", "newsletter", func(*Candidate) {}},
+	}
+	for _, tc := range cases {
+		c := due(tc.kind, at)
+		tc.change(&c)
+		if got := Decide(c, now, 0, 60); got != Drop {
+			t.Errorf("%s: %v, want Drop", tc.name, got)
+		}
+	}
+	// The trial notices are about the account: an unsubscribe does not stop them.
+	for _, k := range []string{KindTrialEnding, KindTrialEnded} {
+		c := due(k, at)
+		c.MailOff = true
+		if got := Decide(c, now, 0, 60); got != Send {
+			t.Errorf("%s unsubscribed: %v, want Send", k, got)
+		}
+	}
+	// The personal mail does not ask about the plan or the activation.
+	c := due(KindPersonalHello, at)
+	c.Activated, c.Plan = true, PlanLifetime
+	if got := Decide(c, now, 0, 60); got != Send {
+		t.Errorf("personal for an activated paid account: %v, want Send", got)
+	}
+}
+
+func TestDecideCap(t *testing.T) {
+	at := now.Add(-time.Minute)
+	if got := Decide(due(KindPersonalHello, at), now, 60, 60); got != Skip {
+		t.Errorf("personal over the cap: %v, want Skip", got)
+	}
+	for _, k := range []string{KindActivationDay1, KindActivationDay3, KindTrialEnding, KindTrialEnded} {
+		if got := Decide(due(k, at), now, 60, 60); got != Wait {
+			t.Errorf("%s over the cap: %v, want Wait", k, got)
+		}
+		if got := Decide(due(k, at), now, 59, 60); got != Send {
+			t.Errorf("%s under the cap: %v, want Send", k, got)
+		}
+	}
+	// 0 = no cap.
+	if got := Decide(due(KindPersonalHello, at), now, 1000, 0); got != Send {
+		t.Errorf("personal with no cap: %v, want Send", got)
+	}
+	// A late mail is dropped before the cap is asked; a gone condition too.
+	if got := Decide(due(KindActivationDay1, now.Add(-MaxLate-time.Hour)), now, 60, 60); got != Drop {
+		t.Errorf("late over the cap: %v, want Drop", got)
+	}
+}

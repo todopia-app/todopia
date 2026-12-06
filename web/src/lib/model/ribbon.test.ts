@@ -1,0 +1,137 @@
+import { describe, expect, it } from "vitest";
+import {
+  CANVAS_RADIUS,
+  canvasWidth,
+  dayAtX,
+  isoWeekday,
+  reanchorShift,
+  renderWindow,
+  snapLeft,
+  visibleRange,
+  weekStartDay,
+  xOfDay,
+  type Geometry,
+} from "./ribbon";
+
+// A week of 200 px columns around 2026-11-16 (epoch day 20773, a Monday).
+const ORIGIN = 20773;
+const g: Geometry = { origin: ORIGIN, colW: 200, viewportW: 1400, days: 7 };
+const R = CANVAS_RADIUS;
+
+describe("canvas", () => {
+  it("is 2R + 1 columns wide and the origin is its middle column", () => {
+    expect(canvasWidth(g)).toBe((2 * R + 1) * 200);
+    expect(xOfDay(g, ORIGIN)).toBe(R * 200);
+    expect(xOfDay(g, ORIGIN - R)).toBe(0);
+    expect(xOfDay(g, ORIGIN + R)).toBe(canvasWidth(g) - 200);
+  });
+});
+
+describe("xOfDay / dayAtX", () => {
+  it("round-trip on every day of the canvas", () => {
+    for (let day = ORIGIN - R; day <= ORIGIN + R; day++) expect(dayAtX(g, xOfDay(g, day))).toBe(day);
+  });
+
+  it("dayAtX floors inside a column", () => {
+    expect(dayAtX(g, xOfDay(g, ORIGIN) + 199.5)).toBe(ORIGIN);
+    expect(dayAtX(g, xOfDay(g, ORIGIN) - 0.5)).toBe(ORIGIN - 1);
+  });
+});
+
+describe("visibleRange", () => {
+  it("colW 200 in a 1400 px viewport on a day edge shows exactly 7 days", () => {
+    expect(visibleRange(g, xOfDay(g, ORIGIN))).toEqual({ from: ORIGIN, to: ORIGIN + 6 });
+  });
+
+  it("between two edges shows the partial day at each end", () => {
+    expect(visibleRange(g, xOfDay(g, ORIGIN) + 50)).toEqual({ from: ORIGIN, to: ORIGIN + 7 });
+  });
+
+  it("a one-day view on its edge shows one day", () => {
+    const day: Geometry = { origin: ORIGIN, colW: 1300, viewportW: 1300, days: 1 };
+    expect(visibleRange(day, xOfDay(day, ORIGIN + 3))).toEqual({ from: ORIGIN + 3, to: ORIGIN + 3 });
+  });
+});
+
+describe("renderWindow", () => {
+  it("is the visible range plus one viewport of days on each side", () => {
+    expect(renderWindow(g, xOfDay(g, ORIGIN))).toEqual({ from: ORIGIN - 7, to: ORIGIN + 13 });
+    expect(renderWindow(g, xOfDay(g, ORIGIN) + 50)).toEqual({ from: ORIGIN - 7, to: ORIGIN + 14 });
+  });
+
+  it("is clamped to the canvas", () => {
+    expect(renderWindow(g, 0)).toEqual({ from: ORIGIN - R, to: ORIGIN - R + 13 });
+    const end = canvasWidth(g) - g.viewportW;
+    expect(renderWindow(g, end)).toEqual({ from: ORIGIN + R - 13, to: ORIGIN + R });
+  });
+});
+
+describe("snapLeft", () => {
+  it("rounds to the nearest day edge", () => {
+    const x = xOfDay(g, ORIGIN);
+    expect(snapLeft(g, x)).toBe(x);
+    expect(snapLeft(g, x + 99)).toBe(x);
+    expect(snapLeft(g, x + 100)).toBe(x + 200);
+    expect(snapLeft(g, x - 101)).toBe(x - 200);
+  });
+});
+
+describe("reanchorShift", () => {
+  const half = Math.floor(R / 2);
+
+  it("is 0 while the left day is within R/2 of the origin", () => {
+    expect(reanchorShift(g, xOfDay(g, ORIGIN))).toBe(0);
+    expect(reanchorShift(g, xOfDay(g, ORIGIN + half))).toBe(0);
+    expect(reanchorShift(g, xOfDay(g, ORIGIN - half))).toBe(0);
+    expect(reanchorShift(g, xOfDay(g, ORIGIN + half) + 150)).toBe(0);
+  });
+
+  it("beyond R/2 moves the origin onto the left day", () => {
+    expect(reanchorShift(g, xOfDay(g, ORIGIN + half + 1))).toBe(half + 1);
+    expect(reanchorShift(g, xOfDay(g, ORIGIN - half - 1))).toBe(-half - 1);
+    expect(reanchorShift(g, xOfDay(g, ORIGIN + 250) + 30)).toBe(250);
+  });
+
+  it("keeps the left day and its offset when applied", () => {
+    const s = xOfDay(g, ORIGIN + 250) + 30;
+    const k = reanchorShift(g, s);
+    const moved: Geometry = { ...g, origin: g.origin + k };
+    const s2 = s - k * g.colW;
+    expect(dayAtX(moved, s2)).toBe(dayAtX(g, s));
+    expect(s2 - xOfDay(moved, dayAtX(moved, s2))).toBe(30);
+    expect(s2).toBe(R * g.colW + 30); // back at the canvas centre
+  });
+});
+
+describe("isoWeekday", () => {
+  it("1970-01-01 (epoch day 0) was a Thursday", () => {
+    expect(isoWeekday(0)).toBe(4);
+  });
+
+  it("walks the week, before the epoch too", () => {
+    expect([0, 1, 2, 3, 4, 5, 6].map(isoWeekday)).toEqual([4, 5, 6, 7, 1, 2, 3]);
+    expect(isoWeekday(-1)).toBe(3);
+    expect(isoWeekday(-4)).toBe(7);
+    expect(isoWeekday(ORIGIN)).toBe(1); // 2026-11-16 is a Monday
+  });
+});
+
+describe("weekStartDay", () => {
+  it("weekStart 1 (Monday) → the Monday on or before the day", () => {
+    expect(weekStartDay(ORIGIN, 1)).toBe(ORIGIN);
+    expect(weekStartDay(ORIGIN + 6, 1)).toBe(ORIGIN); // Sunday 22
+    expect(weekStartDay(ORIGIN + 7, 1)).toBe(ORIGIN + 7);
+  });
+
+  it("weekStart 7 (Sunday) → the Sunday on or before the day", () => {
+    expect(weekStartDay(ORIGIN, 7)).toBe(ORIGIN - 1); // Monday 16 → Sunday 15
+    expect(weekStartDay(ORIGIN - 1, 7)).toBe(ORIGIN - 1);
+    expect(weekStartDay(ORIGIN + 5, 7)).toBe(ORIGIN - 1); // Saturday 21
+    expect(weekStartDay(ORIGIN + 6, 7)).toBe(ORIGIN + 6);
+  });
+
+  it("works before the epoch", () => {
+    expect(weekStartDay(0, 1)).toBe(-3); // Thursday 1970-01-01 → Monday 1969-12-29
+    expect(isoWeekday(weekStartDay(-100, 6))).toBe(6);
+  });
+});

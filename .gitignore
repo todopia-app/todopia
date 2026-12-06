@@ -1,0 +1,18 @@
+node_modules/
+dist/
+server/tmp/
+.env
+*.local
+web/test-results/
+web/playwright-report/
+.superpowers/
+
+# rapid failure files (re-run with -rapid.failfile to replay)
+server/**/testdata/rapid/
+
+.DS_Store
+web/coverage/
+
+# Native build output (Xcode derived data from device builds)
+apps/build/
+CLAUDE.local.md

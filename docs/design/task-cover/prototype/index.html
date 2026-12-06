@@ -1,0 +1,501 @@
+<!doctype html>
+<!--
+  Task cover — throwaway design prototype (spec docs/specs/2026-11-17-task-cover-design.md).
+  Self-contained: Loam tokens copied from web/src/lib/ui/tokens.css; card, bar and row styles
+  reproduced from features/calendar/Card.svelte, HeaderLanes.svelte and widgets/TaskRow.svelte
+  at real sizes (1 px/min, 24 px header lanes, 32 px rows). Photos are hotlinked from
+  images.unsplash.com (prototype only). Not product code.
+  Theme: <html data-theme="light|dark">. Contrast of every title is measured in-page (canvas),
+  shown under each board and exposed as window.__contrast for shoot.mjs.
+-->
+<html lang="en" data-theme="light">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Task cover prototype</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Geist:wght@400..700&display=block" rel="stylesheet">
+<style>
+:root[data-theme="light"] {
+  color-scheme: light;
+  --background: oklch(0.957 0.008 85);
+  --foreground: oklch(0.31 0.006 75);
+  --card: oklch(1 0 0);
+  --popover: oklch(1 0 0);
+  --primary: oklch(0.235 0.004 75);
+  --primary-foreground: oklch(0.985 0.003 90);
+  --secondary-foreground: oklch(0.31 0.006 75);
+  --muted: oklch(0.94 0.009 86);
+  --muted-foreground: oklch(0.51 0.009 80);
+  --accent: oklch(0.915 0.013 86);
+  --border: oklch(0.895 0.01 85);
+  --input: oklch(0.99 0.003 88);
+  --ring: oklch(0.5 0.11 152);
+  --sidebar: oklch(1 0 0);
+  --sidebar-accent: oklch(0.915 0.013 86);
+  --pop-blue-surface: oklch(0.93 0.045 248); --pop-blue-ink: oklch(0.46 0.17 248);
+  --pop-green-surface: oklch(0.93 0.055 150); --pop-green-ink: oklch(0.4 0.12 150);
+  --pop-orange-surface: oklch(0.94 0.05 38); --pop-orange-ink: oklch(0.5 0.16 38);
+  --pop-purple-surface: oklch(0.93 0.045 288); --pop-purple-ink: oklch(0.45 0.16 288);
+  --pop-pink-surface: oklch(0.94 0.045 345); --pop-pink-ink: oklch(0.47 0.17 345);
+  --pop-amber-surface: oklch(0.94 0.05 88); --pop-amber-ink: oklch(0.46 0.115 75);
+  --shadow-lg: 0 0 0 0.0625rem oklch(0.3 0.01 75 / 0.035), 0 0.5rem 1.5rem -0.875rem oklch(0.3 0.01 75 / 0.08), 0 1.75rem 4rem -1.75rem oklch(0.3 0.01 75 / 0.13);
+  /* Cover: extra dim of the photo in this theme (0 in light). */
+  --cover-dim: 0;
+}
+:root[data-theme="dark"] {
+  color-scheme: dark;
+  --background: oklch(0.2 0.009 70);
+  --foreground: oklch(0.94 0.009 85);
+  --card: oklch(0.245 0.009 70);
+  --popover: oklch(0.245 0.009 70);
+  --primary: oklch(0.94 0.012 86);
+  --primary-foreground: oklch(0.22 0.006 70);
+  --secondary-foreground: oklch(0.91 0.009 85);
+  --muted: oklch(0.27 0.009 72);
+  --muted-foreground: oklch(0.72 0.009 82);
+  --accent: oklch(0.32 0.012 72);
+  --border: oklch(0.34 0.01 72);
+  --input: oklch(0.27 0.009 72);
+  --ring: oklch(0.863 0.077 152);
+  --sidebar: oklch(0.245 0.009 70);
+  --sidebar-accent: oklch(0.32 0.012 72);
+  --pop-blue-surface: oklch(0.3 0.055 248); --pop-blue-ink: oklch(0.8 0.11 248);
+  --pop-green-surface: oklch(0.3 0.045 150); --pop-green-ink: oklch(0.82 0.13 150);
+  --pop-orange-surface: oklch(0.3 0.05 38); --pop-orange-ink: oklch(0.84 0.12 38);
+  --pop-purple-surface: oklch(0.3 0.05 288); --pop-purple-ink: oklch(0.81 0.11 288);
+  --pop-pink-surface: oklch(0.3 0.05 345); --pop-pink-ink: oklch(0.82 0.11 345);
+  --pop-amber-surface: oklch(0.3 0.045 88); --pop-amber-ink: oklch(0.85 0.12 88);
+  --shadow-lg: inset 0 0.0625rem 0 0 oklch(1 0 0 / 0.08), 0 0 0 0.0625rem oklch(0 0 0 / 0.16), 0 1.75rem 4rem -1.75rem oklch(0 0 0 / 0.55);
+  --cover-dim: 0.15;
+}
+* { box-sizing: border-box; }
+body {
+  margin: 0;
+  padding: 16px 20px 24px;
+  background: var(--background);
+  color: var(--foreground);
+  font-family: "Geist", ui-sans-serif, system-ui, sans-serif;
+  font-size: 14px;
+  width: 1180px;
+}
+h1 { font-size: 18px; margin: 0 0 4px; }
+.lede { margin: 0 0 14px; color: var(--muted-foreground); font-size: 13px; }
+.board {
+  display: grid;
+  grid-template-columns: 150px auto 300px;
+  gap: 20px;
+  align-items: start;
+  padding: 14px 0 10px;
+  border-top: 1px solid var(--border);
+}
+.board h2 { margin: 0; font-size: 14px; }
+.board p { margin: 4px 0 0; color: var(--muted-foreground); font-size: 12px; line-height: 1.35; }
+.measure { grid-column: 1 / -1; font: 11px/1.45 ui-monospace, Menlo, monospace; color: var(--muted-foreground); }
+.measure b { color: var(--foreground); font-weight: 600; }
+.measure .fail { color: oklch(0.63 0.235 32); font-weight: 600; }
+
+/* ---- calendar fragment ---- */
+.cal { display: grid; grid-template-columns: 44px repeat(3, 150px); background: var(--card); border-radius: 12px; overflow: hidden; box-shadow: 0 0 0 1px var(--border); }
+.cal .hdr { grid-column: 2 / -1; position: relative; height: 52px; border-bottom: 1px solid var(--border); --col-w: 150px; --lane-px: 24px; }
+.cal .gut { grid-row: 2; font-size: 11px; color: var(--muted-foreground); position: relative; height: 300px; }
+.cal .gut span { position: absolute; right: 6px; transform: translateY(-50%); }
+.cal .col { grid-row: 2; position: relative; height: 300px; border-left: 1px solid var(--border);
+  background-image: repeating-linear-gradient(to bottom, transparent 0 59px, var(--border) 59px 60px); }
+
+/* Card — Card.svelte */
+.card {
+  --inset-l: 2px; --inset-r: 6px; --gap: 2px;
+  position: absolute;
+  top: calc(var(--s) * 1px);
+  height: calc(var(--d) * 1px);
+  left: calc(var(--c, 0) / var(--cs, 1) * (100% - var(--inset-l) - var(--inset-r)) + var(--inset-l));
+  width: calc((100% - var(--inset-l) - var(--inset-r)) / var(--cs, 1) - var(--gap));
+  overflow: hidden;
+  border-left: 3px solid var(--edge);
+  border-radius: 6px;
+  background: var(--surface);
+  color: var(--foreground);
+  container-type: size;
+}
+.open { position: absolute; inset: 0; display: flex; flex-direction: column; padding: 0 4px 0 22px; font-size: 12px; line-height: 16px; text-align: left; z-index: 1; }
+.text { display: flex; flex-direction: column; min-width: 0; min-height: 0; padding-block: 3px; overflow: hidden; }
+.title, .time { min-width: 0; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
+.title { font-weight: 600; }
+.time, .start { color: var(--edge); font-size: 11px; font-variant-numeric: tabular-nums; }
+.start { display: none; flex: none; }
+.card > .check { position: absolute; top: 3px; left: 3px; display: flex; transform: scale(0.78); transform-origin: top left; z-index: 2; }
+@container (max-height: 34px) {
+  .text { padding-top: 1px; flex-direction: row; align-items: baseline; gap: 4px; }
+  .time { display: none; }
+  .start { display: inline; }
+}
+@container (max-height: 15px) {
+  .card > .check { display: none; }
+  .open { padding-left: 4px; }
+}
+.selected > .open, .bar.selected > .open { outline: 2px solid var(--ring); outline-offset: -2px; }
+.done { opacity: 0.55; }
+.done .title { text-decoration: line-through; }
+
+/* Checkbox — ui/Checkbox.svelte */
+.box { position: relative; display: inline-flex; flex: none; }
+.cb { appearance: none; width: 18px; height: 18px; margin: 0; border: 1.5px solid var(--tone, var(--muted-foreground)); border-radius: 6px; background: var(--input); }
+.cb:checked { border-color: var(--primary); background: var(--primary); }
+.mark { position: absolute; inset: 0; width: 100%; height: 100%; padding: 3px; color: var(--primary-foreground); visibility: hidden; }
+.cb:checked + .mark { visibility: visible; }
+
+/* Bar — HeaderLanes.svelte */
+.bar {
+  --inset: 2px;
+  position: absolute;
+  top: calc(var(--lane) * var(--lane-px) + var(--inset));
+  left: calc(var(--col) * var(--col-w) + var(--inset));
+  width: calc(var(--span) * var(--col-w) - 2 * var(--inset));
+  height: calc(var(--lane-px) - 4px);
+  display: flex; align-items: center;
+  border-left: 3px solid var(--edge);
+  border-radius: 6px;
+  background: var(--surface);
+  color: var(--foreground);
+  font-size: 12px; line-height: 16px;
+  overflow: hidden;
+}
+.bar > .open { padding: 0; }
+.bar .content { position: relative; z-index: 2; display: flex; align-items: center; gap: 4px; min-width: 0; padding: 0 4px 0 6px; }
+.bar .check { display: flex; flex: none; transform: scale(0.78); }
+
+/* Sidebar — TaskRow.svelte */
+.side { background: var(--sidebar); border-radius: 12px; padding: 8px; box-shadow: 0 0 0 1px var(--border); }
+.listrow { display: flex; align-items: center; gap: 10px; height: 32px; padding: 0 8px; font-size: 14px; font-weight: 600; }
+.dot { width: 10px; height: 10px; border-radius: 50%; background: var(--pop-orange-ink); }
+.slot { border-radius: 999px; }
+.slot.selected { background: var(--sidebar-accent); }
+.row { position: relative; display: flex; align-items: center; gap: 12px; height: 32px; padding: 0 8px 0 20px; border-radius: 999px; color: var(--foreground); overflow: hidden; isolation: isolate; }
+.row.hover { background: var(--accent); }
+.row .rtitle { flex: 1; min-width: 0; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; font-size: 14px; padding: 0 4px; position: relative; z-index: 1; }
+.row .box { z-index: 1; }
+.row.done .rtitle { color: var(--muted-foreground); text-decoration: line-through; }
+.actions { display: inline-flex; gap: 2px; opacity: 0; position: relative; z-index: 1; }
+.row.hover .actions { opacity: 1; }
+.ib { width: 28px; height: 28px; border-radius: 999px; display: inline-grid; place-items: center; color: var(--muted-foreground); }
+.ib svg { width: 16px; height: 16px; }
+
+/* ================= Treatments ================= */
+/* Shared: a cover paints its stored colour at once, the photo over it when it arrives. */
+.cv { background-color: var(--dom); }
+
+/* White-on-photo family (a, b, e): text and controls turn light. */
+.white .cv { color: #fff; }
+.white .cv .time, .white .cv .start { color: rgb(255 255 255 / 0.86); }
+.white .cv .title, .white .cv .rtitle, .white .cv .time, .white .cv .start { text-shadow: 0 1px 2px rgb(0 0 0 / 0.35); }
+.white .cv .box { --input: rgb(255 255 255 / 0.16); --tone: rgb(255 255 255 / 0.92); --primary: #fff; --primary-foreground: oklch(0.235 0.004 75); }
+.white .row.cv.done .rtitle { color: rgb(255 255 255 / 0.8); }
+
+/* (a) full-bleed + gradient scrim behind the text (the title sits at the top, so the scrim
+   runs top-down; a bottom-up scrim would sit under nothing). */
+.t-a .cv {
+  background-image: linear-gradient(to bottom, rgb(0 0 0 / 0.5) 0, rgb(0 0 0 / 0.38) 24px, rgb(0 0 0 / 0.08) 100%), var(--img);
+  background-size: auto, cover; background-position: 0 0, var(--fx) var(--fy); background-repeat: no-repeat;
+}
+.t-a .row.cv, .t-a .bar.cv { background-image: linear-gradient(rgb(0 0 0 / 0.42), rgb(0 0 0 / 0.42)), var(--img); }
+
+/* (b) photo + uniform dim. */
+.t-b .cv {
+  background-image: linear-gradient(rgb(0 0 0 / 0.45), rgb(0 0 0 / 0.45)), var(--img);
+  background-size: auto, cover; background-position: 0 0, var(--fx) var(--fy); background-repeat: no-repeat;
+}
+
+/* (c) photo in the right part, fading into the list colour; text stays on the colour. */
+.t-c .cv { background-color: var(--surface); }
+.t-c .row.cv { background-color: transparent; }
+.t-c .cv::before {
+  content: ""; position: absolute; top: 0; right: 0; bottom: 0; width: 62%;
+  background: var(--img) var(--fx) var(--fy) / cover no-repeat;
+  -webkit-mask-image: linear-gradient(to right, transparent, #000 75%); mask-image: linear-gradient(to right, transparent, #000 75%);
+  z-index: 0;
+}
+.t-c .row.cv::before { width: 46%; }
+.t-c .row.hover.cv::before { opacity: 0.35; }
+
+/* (d) blurred photo backdrop under the list colour. */
+.t-d .cv::before {
+  content: ""; position: absolute; inset: -12px;
+  background: var(--img) var(--fx) var(--fy) / cover no-repeat;
+  filter: blur(10px) saturate(1.2);
+  z-index: 0;
+}
+.t-d .cv::after { content: ""; position: absolute; inset: 0; background: var(--surface); opacity: 0.55; z-index: 0; }
+.t-d .row.cv::after { background: var(--sidebar); opacity: 0.55; }
+
+/* (e) chosen — see the spec §4. Calendar: full-bleed photo; a scrim in px stops, so a short card is
+   evenly shaded and a tall one shows the photo below its text; the theme's dim on top. The list's
+   3 px edge stays. Sidebar: the photo in the row's right part fading out, text on the sidebar. */
+.t-e .card.cv, .t-e .bar.cv {
+  background-image:
+    linear-gradient(rgb(0 0 0 / var(--cover-dim)), rgb(0 0 0 / var(--cover-dim))),
+    linear-gradient(to bottom, rgb(0 0 0 / 0.56) 0, rgb(0 0 0 / 0.5) 20px, rgb(0 0 0 / 0.34) 38px, rgb(0 0 0 / 0.1) 96px, rgb(0 0 0 / 0) 100%),
+    var(--img);
+  background-size: auto, auto, cover; background-position: 0 0, 0 0, var(--fx) var(--fy); background-repeat: no-repeat;
+}
+.t-e .bar.cv {
+  background-image: linear-gradient(rgb(0 0 0 / var(--cover-dim)), rgb(0 0 0 / var(--cover-dim))), linear-gradient(rgb(0 0 0 / 0.52), rgb(0 0 0 / 0.52)), var(--img);
+}
+.t-e .card.cv.selected > .open, .t-e .bar.cv.selected > .open { box-shadow: inset 0 0 0 3.5px rgb(255 255 255 / 0.95); }
+.t-e .card.cv.done, .t-e .bar.cv.done { opacity: 0.55; }
+/* Sidebar row in (e): text and checkbox on the sidebar, the photo to the right. */
+.t-e .row.cv { color: var(--foreground); background-color: transparent; }
+.t-e .row.cv .rtitle { text-shadow: none; }
+.t-e .row.cv .box { --input: initial; --tone: initial; --primary: initial; --primary-foreground: initial; }
+.t-e .row.cv::before {
+  content: ""; position: absolute; top: 3px; right: 0; bottom: 3px; width: 112px;
+  background: linear-gradient(rgb(0 0 0 / var(--cover-dim)), rgb(0 0 0 / var(--cover-dim))), var(--img) var(--fx) var(--fy) / cover no-repeat, var(--dom);
+  -webkit-mask-image: linear-gradient(to right, transparent, #000 85%); mask-image: linear-gradient(to right, transparent, #000 85%);
+  border-radius: 0 999px 999px 0;
+  z-index: 0;
+}
+/* The title ends where the photo is still nearly transparent (112 px photo, 76 px of actions). */
+.t-e .row.cv .rtitle { margin-right: 12px; }
+.t-e .row.cv.done::before { opacity: 0.45; }
+.t-e .row.cv.hover::before { opacity: 0.3; }
+.t-e .row.cv.done .rtitle { color: var(--muted-foreground); }
+.t-e .slot.selected .row.cv::before { opacity: 0.9; }
+
+/* ---- editor + picker mocks (board e only) ---- */
+.extras { grid-column: 1 / -1; display: flex; gap: 24px; align-items: flex-start; }
+.editor { width: 380px; background: var(--popover); border-radius: 24px; box-shadow: var(--shadow-lg), 0 0 0 1px var(--border); overflow: hidden; }
+.ecover { position: relative; height: 120px; background: var(--img) var(--fx) var(--fy) / cover no-repeat, var(--dom); }
+.ecover::before { content: ""; position: absolute; inset: 0; background: linear-gradient(to bottom, rgb(0 0 0 / 0.38), rgb(0 0 0 / 0) 44px), linear-gradient(to top, rgb(0 0 0 / 0.5), rgb(0 0 0 / 0) 34px); }
+.ehead { position: absolute; top: 10px; right: 12px; display: flex; gap: 6px; }
+.ehead .ib, .eacts span { background: rgb(0 0 0 / 0.32); color: #fff; backdrop-filter: blur(6px); }
+.eacts { position: absolute; left: 12px; bottom: 9px; display: flex; gap: 6px; }
+.eacts span { font-size: 12px; padding: 3px 10px; border-radius: 999px; }
+.credit { position: absolute; right: 12px; bottom: 10px; color: rgb(255 255 255 / 0.9); font-size: 11px; text-shadow: 0 1px 2px rgb(0 0 0 / 0.5); }
+.credit u { text-decoration: underline; text-underline-offset: 2px; }
+.ebody { padding: 14px 20px 18px; }
+.etitle { font-size: 18px; font-weight: 600; margin: 0 0 10px; }
+.chips { display: flex; gap: 6px; flex-wrap: wrap; }
+.chip { font-size: 12px; padding: 4px 10px; border-radius: 999px; background: var(--muted); display: inline-flex; align-items: center; gap: 6px; }
+.edesc { margin-top: 14px; color: var(--muted-foreground); font-size: 14px; }
+.picker { width: 360px; background: var(--popover); border-radius: 20px; box-shadow: var(--shadow-lg), 0 0 0 1px var(--border); padding: 12px; }
+.ptabs { display: flex; gap: 4px; margin-bottom: 10px; }
+.ptabs span { font-size: 13px; padding: 4px 12px; border-radius: 999px; }
+.ptabs .on { background: var(--primary); color: var(--primary-foreground); }
+.ptabs .rm { margin-left: auto; color: var(--muted-foreground); }
+.psearch { height: 34px; border-radius: 999px; background: var(--input); box-shadow: 0 0 0 1px var(--border); display: flex; align-items: center; padding: 0 12px; font-size: 14px; gap: 8px; margin-bottom: 10px; }
+.pgrid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; }
+.pgrid div { position: relative; aspect-ratio: 3 / 2; border-radius: 8px; background: var(--img) center / cover no-repeat, var(--dom); }
+.pgrid div.hov { outline: 2px solid var(--ring); outline-offset: 1px; }
+.pgrid div.hov::after { content: attr(data-by); position: absolute; left: 0; right: 0; bottom: 0; padding: 10px 6px 3px; font-size: 10px; color: #fff; background: linear-gradient(transparent, rgb(0 0 0 / 0.6)); border-radius: 0 0 8px 8px; }
+.pfoot { margin-top: 8px; font-size: 11px; color: var(--muted-foreground); }
+</style>
+</head>
+<body>
+<h1>Task cover — treatments compared <span id="theme" style="font-weight:400;color:var(--muted-foreground)"></span></h1>
+<p class="lede">Real sizes: 1 px/min (30 min = 30 px, one line; 15 min = 15 px, no checkbox), 24 px header lanes (20 px bars), 32 px sidebar rows. Photos: family at sunset, night sky, bright clouds, busy flowers, portrait, near-white (the worst case for white text). Contrast: title text vs. the composited pixels under it, measured in-page (p5 = 95 % of the title's pixels reach at least this; min = the single worst pixel). WCAG AA for 12 px text is 4.5:1.</p>
+<div id="boards"></div>
+<script>
+const PHOTOS = {
+  family:   { id: "1511895426328-dc8714191300", dom: "#c98a5a", fx: 50, fy: 60 },
+  night:    { id: "1419242902214-272b3f66ee7a", dom: "#3a2f5c", fx: 50, fy: 50 },
+  clouds:   { id: "1501630834273-4b5604d2ee31", dom: "#c7d6e6", fx: 50, fy: 40 },
+  flowers:  { id: "1490750967868-88aa4486c946", dom: "#d79a2a", fx: 50, fy: 50 },
+  portrait: { id: "1544005313-94ddf0286df2",    dom: "#5b4a3a", fx: 50, fy: 28 },
+  white:    { id: "1517816743773-6e0fd518b4a6", dom: "#e6e6e6", fx: 50, fy: 50 },
+};
+const url = (p, w = 480) => `https://images.unsplash.com/photo-${PHOTOS[p].id}?w=${w}&q=60&auto=format`;
+
+const CARDS = [
+  // col, start, dur, title, time, photo, hue, extra classes, column, columns
+  [0, 0, 30, "Standup", "8:00–8:30", "clouds", "blue"],
+  [0, 40, 15, "Call mom", "8:40–8:55", "white", "amber"],
+  [0, 70, 150, "Family dinner", "9:10–11:40", "family", "orange"],
+  [0, 240, 45, "Gym", "12:00–12:45", "flowers", "green", "done"],
+  [1, 0, 60, "Interview prep", "8:00–9:00", "portrait", "pink", "", 0, 2],
+  [1, 20, 60, "Read", "8:20–9:20", "night", "purple", "", 1, 2],
+  [1, 100, 90, "Deep work", "9:40–11:10", "flowers", "green", "selected"],
+  [1, 210, 45, "Plain card", "11:30–12:15", null, "blue"],
+  [2, 0, 180, "Portrait session", "8:00–11:00", "portrait", "pink"],
+  [2, 200, 30, "Night walk", "11:20–11:50", "night", "purple"],
+  [2, 245, 30, "Ski trip", "12:05–12:35", "white", "amber"],
+];
+const BARS = [
+  // lane, col, span, title, photo, hue, classes
+  [0, 0, 2, "Family weekend", "family", "orange"],
+  [0, 2, 1, "Holiday", "clouds", "blue", "selected"],
+  [1, 0, 3, "Ski trip", "white", "amber"],
+];
+const ROWS = [
+  ["Buy groceries", null],
+  ["Family dinner", "family"],
+  ["Night walk", "night"],
+  ["Ski trip", "white"],
+  ["Deep work", "flowers", "selected"],
+  ["Gym", "flowers", "done"],
+  ["Portrait session", "portrait", "hover"],
+  ["Dinner at grandma's with the whole family", "white"],
+];
+const TREATMENTS = [
+  ["a", "(a) Full-bleed + scrim", "Photo fills the card; a top-down dark gradient under the text; white text.", "white"],
+  ["b", "(b) Uniform dim", "Photo fills the card under a flat 45 % black; white text.", "white"],
+  ["c", "(c) Photo right, fading", "List colour stays; the photo fills the right ~60 % and fades into it; normal text.", ""],
+  ["d", "(d) Blurred backdrop", "A blurred photo under 55 % of the list colour; normal text.", ""],
+  ["e", "(e) Chosen", "Calendar: (a) refined — px-stop scrim, theme dim, white ring on select. Sidebar: (c) — photo at the row's right end.", "white"],
+];
+
+const cbx = (checked) => `<label class="box"><input class="cb" type="checkbox" ${checked ? "checked" : ""}><svg class="mark" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg></label>`;
+const vars = (p, hue) => `--surface:var(--pop-${hue}-surface);--edge:var(--pop-${hue}-ink);` +
+  (p ? `--img:url('${url(p)}');--dom:${PHOTOS[p].dom};--fx:${PHOTOS[p].fx}%;--fy:${PHOTOS[p].fy}%;` : "");
+const icon = (d) => `<span class="ib"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">${d}</svg></span>`;
+const TRASH = '<polyline points="3 6 5 6 21 6"/><path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6"/>';
+const MORE = '<circle cx="12" cy="12" r="1"/><circle cx="19" cy="12" r="1"/><circle cx="5" cy="12" r="1"/>';
+
+function board([key, name, desc, mode]) {
+  const cols = [0, 1, 2].map((c) => CARDS.filter((k) => k[0] === c).map(([, s, d, title, time, p, hue, cls = "", col = 0, cs = 1]) => {
+    const done = cls.includes("done");
+    return `<div class="card ${p ? "cv" : ""} ${cls}" data-photo="${p ?? ""}" data-name="${title}" style="--s:${s};--d:${d};--c:${col};--cs:${cs};${vars(p, hue)}">
+      <span class="open"><span class="text"><span class="title">${title}</span><span class="time">${time}</span><span class="start">${time.split("–")[0]}</span></span></span>
+      <span class="check">${cbx(done)}</span></div>`;
+  }).join(""));
+  const bars = BARS.map(([lane, col, span, title, p, hue, cls = ""]) =>
+    `<div class="bar cv ${cls}" data-photo="${p}" data-name="bar ${title}" style="--lane:${lane};--col:${col};--span:${span};${vars(p, hue)}"><span class="open"></span><span class="content"><span class="check">${cbx(false)}</span><span class="title">${title}</span></span></div>`).join("");
+  const rows = ROWS.map(([title, p, cls = ""]) =>
+    `<div class="slot ${cls === "selected" ? "selected" : ""}"><div class="row ${p ? "cv" : ""} ${cls}" data-photo="${p ?? ""}" data-name="row ${title}" style="${vars(p, "orange")}">${cbx(cls === "done")}<span class="rtitle title">${title}</span><span class="actions">${icon(MORE)}${icon(TRASH)}</span></div></div>`).join("");
+  const extras = key !== "e" ? "" : `<div class="extras">
+    <div class="editor" style="${vars("family", "orange")}">
+      <div class="ecover"><div class="ehead">${icon(MORE)}${icon('<polyline points="15 3 21 3 21 9"/><polyline points="9 21 3 21 3 15"/>')}${icon('<line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/>')}</div>
+        <div class="eacts"><span>Change</span><span>Reposition</span></div>
+        <div class="credit">Photo by <u>Photographer</u> on <u>Unsplash</u></div></div>
+      <div class="ebody"><p class="etitle">Family dinner</p>
+        <div class="chips"><span class="chip"><span class="dot"></span>Family</span><span class="chip">Sat 21 Nov, 18:00–20:30</span><span class="chip">No priority</span></div>
+        <p class="edesc">Description…</p></div>
+    </div>
+    <div class="picker">
+      <div class="ptabs"><span class="on">Unsplash</span><span>Upload</span><span class="rm">Remove cover</span></div>
+      <div class="psearch"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>sunset family</div>
+      <div class="pgrid">${["family", "night", "clouds", "flowers", "portrait", "white", "night", "family", "clouds"].map((p, i) =>
+        `<div class="${i === 0 ? "hov" : ""}" data-by="Photographer" style="--img:url('${url(p, 200)}');--dom:${PHOTOS[p].dom}"></div>`).join("")}</div>
+      <p class="pfoot">Photos from Unsplash · hover shows the photographer</p>
+    </div></div>`;
+  return `<section class="board t-${key} ${mode}" data-t="${key}">
+    <div><h2>${name}</h2><p>${desc}</p></div>
+    <div class="cal"><div class="hdr">${bars}</div>
+      <div class="gut">${[8, 9, 10, 11, 12].map((h, i) => `<span style="top:${i * 60}px">${h}:00</span>`).join("")}</div>
+      ${cols.map((c) => `<div class="col">${c}</div>`).join("")}</div>
+    <div class="side"><div class="listrow"><span class="dot"></span>Personal</div>${rows}</div>
+    ${extras}
+    <div class="measure" data-measure="${key}">measuring…</div>
+  </section>`;
+}
+document.getElementById("boards").innerHTML = TREATMENTS.map(board).join("");
+document.getElementById("theme").textContent = "— " + document.documentElement.dataset.theme;
+
+/* ---------- Contrast measurement ---------- */
+// sRGB helpers
+const lin = (c) => { c /= 255; return c <= 0.04045 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4; };
+const lum = (r, g, b) => 0.2126 * lin(r) + 0.7152 * lin(g) + 0.0722 * lin(b);
+const ratio = (l1, l2) => (Math.max(l1, l2) + 0.05) / (Math.min(l1, l2) + 0.05);
+function parseColor(css) { // resolve any CSS colour to sRGB via a canvas
+  const c = document.createElement("canvas").getContext("2d");
+  c.fillStyle = css; c.fillRect(0, 0, 1, 1);
+  const d = c.getImageData(0, 0, 1, 1).data; return [d[0], d[1], d[2]];
+}
+function cssVar(el, name) { return getComputedStyle(el).getPropertyValue(name).trim(); }
+const imgs = {};
+function loadImg(p) {
+  return imgs[p] ??= new Promise((res, rej) => { const i = new Image(); i.crossOrigin = "anonymous"; i.onload = () => res(i); i.onerror = rej; i.src = url(p); });
+}
+// Paints the element's background as the treatment defines it into a canvas of its size, then
+// reads the pixels under its title.
+async function measure(el, t) {
+  const p = el.dataset.photo; if (!p) return null;
+  const r = el.getBoundingClientRect();
+  const w = Math.round(r.width), h = Math.round(r.height);
+  const cv = document.createElement("canvas"); cv.width = w; cv.height = h;
+  const g = cv.getContext("2d", { willReadFrequently: true });
+  const img = await loadImg(p);
+  const isRow = el.classList.contains("row"), isBar = el.classList.contains("bar");
+  const fx = PHOTOS[p].fx / 100, fy = PHOTOS[p].fy / 100;
+  const drawCover = (x0, y0, bw, bh) => {
+    const s = Math.max(bw / img.width, bh / img.height); const dw = img.width * s, dh = img.height * s;
+    g.drawImage(img, x0 + (bw - dw) * fx, y0 + (bh - dh) * fy, dw, dh);
+  };
+  const rowGround = () => {
+    if (el.classList.contains("hover")) return cssVar(el, "--accent");
+    const slot = getComputedStyle(el.closest(".slot")).backgroundColor;
+    return slot !== "rgba(0, 0, 0, 0)" ? slot : getComputedStyle(el.closest(".side")).backgroundColor;
+  };
+  g.fillStyle = isRow && t !== "a" && t !== "b" ? rowGround() : (t === "c" || t === "d") ? cssVar(el, "--surface") : PHOTOS[p].dom;
+  g.fillRect(0, 0, w, h);
+  const dim = parseFloat(cssVar(document.documentElement, "--cover-dim")) || 0;
+  if (t === "a" || t === "b" || (t === "e" && !isRow)) {
+    drawCover(0, 0, w, h);
+    for (let y = 0; y < h; y++) {
+      let a;
+      if (t === "b") a = 0.45;
+      else if (t === "a") a = (isRow || isBar) ? 0.42 : (y <= 24 ? 0.5 - (0.12 * y) / 24 : 0.38 - (0.3 * (y - 24)) / Math.max(1, h - 24));
+      else if (isBar) a = 0.52;
+      else { // e: px stops 0:.56, 20:.5, 38:.34, 96:.1, 100%:0
+        const st = [[0, 0.56], [20, 0.5], [38, 0.34], [96, 0.1], [Math.max(h, 97), 0]];
+        for (let k = 0; k < st.length - 1; k++) if (y >= st[k][0] && y <= st[k + 1][0]) { a = st[k][1] + (st[k + 1][1] - st[k][1]) * (y - st[k][0]) / (st[k + 1][0] - st[k][0]); break; }
+        a ??= 0;
+      }
+      g.fillStyle = `rgba(0,0,0,${a})`; g.fillRect(0, y, w, 1);
+      if (t === "e" && dim) { g.fillStyle = `rgba(0,0,0,${dim})`; g.fillRect(0, y, w, 1); }
+    }
+  } else if (t === "c" || (t === "e" && isRow)) {
+    const frac = isRow ? 0.46 : 0.62, stop = t === "e" ? 0.85 : 0.75;
+    const bw = t === "e" ? 112 : w * frac, x0 = w - bw;
+    const tmp = document.createElement("canvas"); tmp.width = Math.ceil(bw); tmp.height = h;
+    const tg = tmp.getContext("2d");
+    const s = Math.max(bw / img.width, h / img.height); const dw = img.width * s, dh = img.height * s;
+    tg.drawImage(img, (bw - dw) * fx, (h - dh) * fy, dw, dh);
+    if (t === "e" && dim) { tg.fillStyle = `rgba(0,0,0,${dim})`; tg.fillRect(0, 0, bw, h); }
+    tg.globalCompositeOperation = "destination-in";
+    const gr = tg.createLinearGradient(0, 0, bw, 0); gr.addColorStop(0, "rgba(0,0,0,0)"); gr.addColorStop(stop, "rgba(0,0,0,1)");
+    tg.fillStyle = gr; tg.fillRect(0, 0, bw, h);
+    const op = el.classList.contains("hover") ? (t === "e" ? 0.3 : 0.35) : (t === "e" && el.classList.contains("done")) ? 0.45 : 1;
+    g.globalAlpha = op; g.drawImage(tmp, x0, 0); g.globalAlpha = 1;
+  } else if (t === "d") {
+    g.filter = "blur(10px) saturate(1.2)"; drawCover(-12, -12, w + 24, h + 24); g.filter = "none";
+    g.globalAlpha = 0.55; g.fillStyle = isRow ? getComputedStyle(el.closest(".side")).backgroundColor : cssVar(el, "--surface"); g.fillRect(0, 0, w, h); g.globalAlpha = 1;
+  }
+  // The glyphs' run (a Range), clipped to the title's box: not the flex-grown box.
+  const title = el.querySelector(".title");
+  const rg = document.createRange(); rg.selectNodeContents(title);
+  const gr = rg.getBoundingClientRect(), bx = title.getBoundingClientRect();
+  const tr = { left: Math.max(gr.left, bx.left), right: Math.min(gr.right, bx.right), top: bx.top, bottom: bx.bottom };
+  const x0 = Math.max(0, Math.floor(tr.left - r.left)), x1 = Math.min(w, Math.ceil(tr.right - r.left));
+  const y0 = Math.max(0, Math.floor(tr.top - r.top + 2)), y1 = Math.min(h, Math.ceil(tr.bottom - r.top - 2));
+  if (x1 <= x0 || y1 <= y0) return null;
+  const data = g.getImageData(x0, y0, x1 - x0, y1 - y0).data;
+  const fg = parseColor(getComputedStyle(title).color);
+  const lf = lum(...fg);
+  const rs = [];
+  for (let i = 0; i < data.length; i += 4) rs.push(ratio(lf, lum(data[i], data[i + 1], data[i + 2])));
+  rs.sort((a, b) => a - b);
+  return { p5: rs[Math.floor(rs.length * 0.05)], min: rs[0] };
+}
+async function run() {
+  await document.fonts.ready;
+  const out = {};
+  for (const sec of document.querySelectorAll(".board")) {
+    const t = sec.dataset.t; out[t] = {};
+    const parts = [];
+    for (const el of sec.querySelectorAll(".cv")) {
+      try {
+        const m = await measure(el, t); if (!m) continue;
+        out[t][el.dataset.name] = { p5: +m.p5.toFixed(2), min: +m.min.toFixed(2) };
+        const cls = m.p5 < 4.5 ? "fail" : "";
+        parts.push(`${el.dataset.name}: <b class="${cls}">${m.p5.toFixed(1)}</b>/${m.min.toFixed(1)}`);
+      } catch (e) { parts.push(`${el.dataset.name}: n/a`); }
+    }
+    sec.querySelector(".measure").innerHTML = "contrast p5/min — " + parts.join(" · ");
+  }
+  window.__contrast = out;
+  window.__ready = true;
+}
+Promise.all(Object.keys(PHOTOS).map(loadImg)).then(run, () => { document.body.dataset.offline = "1"; run(); });
+</script>
+</body>
+</html>

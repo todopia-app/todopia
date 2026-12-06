@@ -1,0 +1,167 @@
+// The HTTP client of the import API (TickTick import spec §5.3, §9, §10): a backup is uploaded for a preview or an
+// import, the workspace's runs are listed and a run is undone. Server operations like sign-in, not the person's data
+// written locally, so the UI awaits them (invariant 1 is not touched); the devices pick the result up through the
+// server's reset. Never throws: every failure is an `ImportResult` with a code, and `errorText` words it.
+
+/** The JSON shapes mirror the server's (`imports/plan/summary.go`, `imports/model/model.go`, `imports/run/run.go`). */
+export interface Issue {
+  line: number;
+  title: string;
+  code: string;
+  detail: string;
+}
+
+/** A list or a tag of the summary: its name here, its parent list's name ("" at the top), and whether it existed before. */
+export interface Named {
+  name: string;
+  parent: string;
+  merged: boolean;
+}
+
+export interface Counts {
+  open: number;
+  done: number;
+  wont_do: number;
+  notes: number;
+  subtasks: number;
+  checklist_items: number;
+}
+
+/** What will be (the preview) or was (the report) imported. */
+export interface Summary {
+  rows: number;
+  already_imported: number;
+  watermark: string;
+  lists: Named[];
+  tags: Named[];
+  tasks: Counts;
+  skips: Issue[];
+  changes: Issue[];
+  dropped: Record<string, number>;
+  unknown_columns: string[];
+}
+
+export interface Run {
+  id: string;
+  source: string;
+  started_at: string;
+  finished_at: string | null;
+  undone_at: string | null;
+  summary: Summary;
+}
+
+export interface UndoResult {
+  tasks: number;
+  lists: number;
+  tags: number;
+  kept: number;
+  purged_from_trash: number;
+}
+
+export type ImportErrorCode =
+  | "not_ticktick"
+  | "unsupported_version"
+  | "too_large"
+  | "nothing_new"
+  | "import_running"
+  | "already_undone"
+  | "rate_limited"
+  | "import_failed"
+  | "offline"
+  | "undo_failed"
+  | "runs_failed"
+  | "no_file"
+  | "bad_workspace"
+  | "forbidden";
+
+/** `version`: the version found (`unsupported_version`); `alreadyImported`: the rows left out as imported before (`nothing_new`). */
+export type ImportResult<T> = { ok: true; value: T } | { ok: false; code: ImportErrorCode; version?: string; alreadyImported?: number };
+
+const NOT_TICKTICK = "This is not a TickTick backup. In TickTick on the web: Settings → Backup → Generate backup.";
+const NO_ACCESS = "You cannot import into this workspace.";
+
+// A Record: a code added to the union without a sentence is a compile error. Its keys are also the codes the
+// server's `error` field may carry that this client knows.
+const TEXT: Record<ImportErrorCode, string> = {
+  not_ticktick: NOT_TICKTICK,
+  unsupported_version: NOT_TICKTICK,
+  too_large: "The file is too large to import at once.",
+  nothing_new: "Nothing new since your last import.",
+  offline: "Could not reach the server — try again.",
+  import_running: "An import is already running.",
+  rate_limited: "Too many imports — try again in an hour.",
+  import_failed: "The import failed and nothing was changed.",
+  undo_failed: "Undo failed and nothing was changed — try again.",
+  runs_failed: "Your imports could not be loaded.",
+  already_undone: "This import was already undone.",
+  no_file: "Choose a file to import.",
+  bad_workspace: NO_ACCESS,
+  forbidden: NO_ACCESS,
+};
+
+/** The sentence for a failure (spec §9); `unsupported_version` names the version found. */
+export function errorText(code: ImportErrorCode, version?: string): string {
+  return code === "unsupported_version" && version !== undefined ? `${TEXT[code]} (version ${version})` : TEXT[code];
+}
+
+export interface ImportClient {
+  preview(ws: string, source: "ticktick", file: Blob): Promise<ImportResult<Summary>>;
+  run(ws: string, source: "ticktick", file: Blob): Promise<ImportResult<Run>>;
+  runs(ws: string): Promise<ImportResult<Run[]>>;
+  undo(ws: string, runId: string): Promise<ImportResult<UndoResult>>;
+}
+
+const isCode = (v: unknown): v is ImportErrorCode => typeof v === "string" && Object.hasOwn(TEXT, v);
+
+/** The code a failed answer means: the server's own when it names one this client knows, else by status, else the call's. */
+function failure(status: number, body: unknown, fallback: ImportErrorCode): ImportResult<never> {
+  const b = (body ?? {}) as { error?: unknown; version?: unknown; already_imported?: unknown };
+  const code = isCode(b.error) ? b.error : status === 413 ? "too_large" : status === 429 ? "rate_limited" : fallback;
+  if (code === "unsupported_version" && typeof b.version === "string") return { ok: false, code, version: b.version };
+  if (code === "nothing_new" && typeof b.already_imported === "number") return { ok: false, code, alreadyImported: b.already_imported };
+  return { ok: false, code };
+}
+
+async function call(f: typeof fetch, url: string, init: RequestInit, fallback: ImportErrorCode): Promise<ImportResult<unknown>> {
+  let res: Response;
+  try {
+    res = await f(url, { ...init, credentials: "same-origin" });
+  } catch {
+    return { ok: false, code: "offline" };
+  }
+  let body: unknown;
+  try {
+    body = await res.json();
+  } catch {
+    body = undefined;
+  }
+  if (!res.ok) return failure(res.status, body, fallback);
+  return body === undefined ? { ok: false, code: fallback } : { ok: true, value: body };
+}
+
+/** `fetch` is looked up at call time, so a stub installed after the client was made still counts (as `lib/push`). */
+const defaultFetch: typeof fetch = (...a) => globalThis.fetch(...a);
+
+/** A multipart POST with the backup in the field `file` (the browser sets the boundary: no Content-Type of ours). */
+function upload(file: Blob): RequestInit {
+  const body = new FormData();
+  body.append("file", file, (file as File).name ?? "backup.csv");
+  return { method: "POST", body };
+}
+
+export function createImportClient(o: { fetch?: typeof fetch; origin?: string } = {}): ImportClient {
+  const f = o.fetch ?? defaultFetch;
+  const base = `${o.origin ?? ""}/api/import`;
+  const q = (ws: string) => `?ws=${encodeURIComponent(ws)}`;
+  return {
+    preview: (ws, source, file) => call(f, `${base}/${source}/preview${q(ws)}`, upload(file), "import_failed") as Promise<ImportResult<Summary>>,
+    run: (ws, source, file) => call(f, `${base}/${source}${q(ws)}`, upload(file), "import_failed") as Promise<ImportResult<Run>>,
+    async runs(ws) {
+      const r = await call(f, `${base}/runs${q(ws)}`, { method: "GET" }, "runs_failed");
+      if (!r.ok) return r;
+      const runs = (r.value as { runs?: Run[] }).runs;
+      return Array.isArray(runs) ? { ok: true, value: runs } : { ok: false, code: "runs_failed" };
+    },
+    undo: (ws, runId) => call(f, `${base}/runs/${encodeURIComponent(runId)}/undo${q(ws)}`, { method: "POST" }, "undo_failed") as Promise<ImportResult<UndoResult>>,
+  };
+}

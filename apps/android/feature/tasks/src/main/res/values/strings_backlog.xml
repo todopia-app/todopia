@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="backlog_title">Backlog</string>
+    <string name="backlog_back">Back</string>
+    <string name="backlog_move_to_list">Move to list</string>
+    <string name="backlog_empty_state">The backlog is empty</string>
+    <string name="backlog_empty_hint">Tasks you move here stay out of your lists and the calendar until you need them.</string>
+</resources>

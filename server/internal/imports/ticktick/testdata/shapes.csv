@@ -1,0 +1,64 @@
+﻿"Date: 2026-11-22+0000"
+"Version: 7.2"
+"Status:
+0 Normal
+2 Completed
+-1 Won't do"
+"Folder Name","List Name","Title","Kind","Tags","Content","Is Check list","Start Date","Due Date","Reminder","Repeat","Priority","Status","Created Time","Completed Time","Order","Timezone","Is All Day","Is Floating","Column Name","Column Order","View Mode","taskId","parentId","projectKind"
+"","Inbox","rem at start","TEXT","","","","2026-06-01T07:00:00+0000","2026-06-01T08:00:00+0000","PT0S","","0","0","2026-02-10T08:00:00+0000","","-1099511618560","Europe/Berlin","false","false","","","","9","","TASK"
+"","Inbox","rem hours","TEXT","","","","2026-06-01T07:00:00+0000","2026-06-01T08:00:00+0000","-PT1H
+-P0DT2H30M0S
+-P1D
+-PT15M","","0","0","2026-02-11T08:00:00+0000","","-1099511617536","Europe/Berlin","false","false","","","","10","","TASK"
+"","Inbox","rem after start","TEXT","","","","2026-06-01T07:00:00+0000","2026-06-01T08:00:00+0000","PT5M","","0","0","2026-02-12T08:00:00+0000","","-1099511616512","Europe/Berlin","false","false","","","","11","","TASK"
+"","Inbox","rem seconds","TEXT","","","","2026-06-01T07:00:00+0000","2026-06-01T08:00:00+0000","-PT0M30S
+-PT0M29S","","0","0","2026-02-13T08:00:00+0000","","-1099511615488","Europe/Berlin","false","false","","","","12","","TASK"
+"","Inbox","rem dup and unreadable","TEXT","","","","2026-06-01T07:00:00+0000","2026-06-01T08:00:00+0000","-PT15M
+
+-PT15M
+soon","","0","0","2026-02-14T08:00:00+0000","","-1099511614464","Europe/Berlin","false","false","","","","13","","TASK"
+"","Inbox","rem no schedule","TEXT","","","","","","-PT15M","","0","0","2026-02-15T08:00:00+0000","","-1099511613440","Europe/Berlin","false","false","","","","14","","TASK"
+"","Inbox","rem all day","TEXT","","","","2026-06-01T21:00:00+0000","2026-06-01T21:00:00+0000","P0DT9H0M0S
+-P0DT15H0M0S
+-P1DT15H0M0S","","0","0","2026-02-16T08:00:00+0000","","-1099511612416","Europe/Moscow","true","false","","","","15","","TASK"
+"","Inbox","rem all day after","TEXT","","","","2026-06-01T21:00:00+0000","2026-06-01T21:00:00+0000","P1DT0H0M0S","","0","0","2026-02-17T08:00:00+0000","","-1099511611392","Europe/Moscow","true","false","","","","16","","TASK"
+"","Inbox","rem huge","TEXT","","","","2026-06-01T07:00:00+0000","2026-06-01T08:00:00+0000","-P999999D
+P1000000D
+-P","","0","0","2026-02-18T08:00:00+0000","","-1099511610368","Europe/Berlin","false","false","","","","17","","TASK"
+"","Inbox","rep daily","TEXT","","","","2026-06-01T07:00:00+0000","2026-06-01T08:00:00+0000","","FREQ=DAILY;INTERVAL=1","0","0","2026-02-19T08:00:00+0000","","-1099511609344","Europe/Berlin","false","false","","","","18","","TASK"
+"","Inbox","rep weekly","TEXT","","","","2026-06-01T07:00:00+0000","2026-06-01T08:00:00+0000","","FREQ=WEEKLY;WKST=MO;UNTIL=20261231T210000Z;INTERVAL=1;BYDAY=TU,FR","0","0","2026-02-20T08:00:00+0000","","-1099511608320","Europe/Berlin","false","false","","","","19","","TASK"
+"","Inbox","rep monthly","TEXT","","","","2026-06-01T07:00:00+0000","2026-06-01T08:00:00+0000","","FREQ=MONTHLY;INTERVAL=2;BYMONTHDAY=15","0","0","2026-02-21T08:00:00+0000","","-1099511607296","Europe/Berlin","false","false","","","","20","","TASK"
+"","Inbox","rep yearly","TEXT","","","","2026-06-01T07:00:00+0000","2026-06-01T08:00:00+0000","","FREQ=YEARLY;BYMONTH=3;BYMONTHDAY=5;COUNT=3","0","0","2026-02-22T08:00:00+0000","","-1099511606272","Europe/Berlin","false","false","","","","21","","TASK"
+"","Inbox","rep prefixed","TEXT","","","","2026-06-01T07:00:00+0000","2026-06-01T08:00:00+0000","","RRULE:FREQ=DAILY","0","0","2026-02-23T08:00:00+0000","","-1099511605248","Europe/Berlin","false","false","","","","22","","TASK"
+"","Inbox","rep once","TEXT","","","","2026-06-01T07:00:00+0000","2026-06-01T08:00:00+0000","","FREQ=DAILY;COUNT=1","0","0","2026-02-24T08:00:00+0000","","-1099511604224","Europe/Berlin","false","false","","","","23","","TASK"
+"","Inbox","rep custom","TEXT","","","","2026-06-01T07:00:00+0000","2026-06-01T08:00:00+0000","","ERULE:NAME=CUSTOM;BYDATE=20260105,20260112","0","0","2026-02-25T08:00:00+0000","","-1099511603200","Europe/Berlin","false","false","","","","24","","TASK"
+"","Inbox","rep hourly","TEXT","","","","2026-06-01T07:00:00+0000","2026-06-01T08:00:00+0000","","FREQ=HOURLY","0","0","2026-02-26T08:00:00+0000","","-1099511602176","Europe/Berlin","false","false","","","","25","","TASK"
+"","Inbox","rep fortnight","TEXT","","","","2026-06-01T07:00:00+0000","2026-06-01T08:00:00+0000","","FREQ=WEEKLY;INTERVAL=2;BYDAY=FR,MO;WKST=SU","0","0","2026-02-27T08:00:00+0000","","-1099511601152","Europe/Berlin","false","false","","","","26","","TASK"
+"","Inbox","rep until moscow","TEXT","","","","2026-06-01T07:00:00+0000","2026-06-01T08:00:00+0000","","FREQ=WEEKLY;UNTIL=20261231T210000Z;BYDAY=TU","0","0","2026-02-01T08:00:00+0000","","-1099511600128","Europe/Moscow","false","false","","","","27","","TASK"
+"","Inbox","rep until no zone","TEXT","","","","2026-06-01T07:00:00+0000","2026-06-01T08:00:00+0000","","FREQ=WEEKLY;UNTIL=20261231T210000Z;BYDAY=TU","0","0","2026-02-02T08:00:00+0000","","-1099511599104","","false","false","","","","28","","TASK"
+"","Inbox","rep until floating","TEXT","","","","2026-06-01T07:00:00+0000","2026-06-01T08:00:00+0000","","FREQ=DAILY;UNTIL=20261231T210000","0","0","2026-02-03T08:00:00+0000","","-1099511598080","Europe/Moscow","false","false","","","","29","","TASK"
+"","Inbox","kan a","TEXT","","","","","","","","0","0","2026-02-04T08:00:00+0000","","-1099511597056","Europe/Berlin","false","false","To do","1","kanban","30","","TASK"
+"","Inbox","kan b","TEXT","","","","","","","","0","0","2026-02-05T08:00:00+0000","","-1099511596032","Europe/Berlin","false","false","To do","1","kanban","31","","TASK"
+"","Inbox","kan c","TEXT","","","","","","","","0","0","2026-02-06T08:00:00+0000","","-1099511595008","Europe/Berlin","false","false","To do","1","kanban","32","","TASK"
+"","Inbox","check list","CHECKLIST","","Packing
+▫ Socks
+▪ Passport
+▫ Charger
+","true","","","","","0","0","2026-02-07T08:00:00+0000","","-1099511593984","Europe/Berlin","false","false","","","","33","","TASK"
+"","Inbox","text markers","TEXT","","▫ not an item","","","","","","0","0","2026-02-08T08:00:00+0000","","-1099511592960","Europe/Berlin","false","false","","","","34","","TASK"
+"","Inbox","note dated","NOTE","","","","2026-06-01T07:00:00+0000","2026-06-01T08:00:00+0000","","","5","0","2026-02-09T08:00:00+0000","","-1099511591936","Europe/Berlin","false","false","","","","35","","TASK"
+"","Inbox","","TEXT","","no title","","","","","","0","0","2026-02-10T08:00:00+0000","","-1099511590912","Europe/Berlin","false","false","","","","36","","TASK"
+"","Inbox","quoted newlines","TEXT","","line one
+line two
+line threeline four
+
+line six","","","","","","0","0","2026-02-11T08:00:00+0000","","-1099511589888","Europe/Berlin","false","false","","","","37","","TASK"
+"","Inbox","attachment","TEXT","","See ![image](5f3a9c0b1d2e4f6a8b7c9d0e/photo.png) and ![image](5f3a9c0b1d2e4f6a8b7c9d0f/my%20report.pdf) or [video](https://www.youtube.com/watch?v=abc) or ![pic](https://example.com/p.png) or [page](https://ticktick.com/webapp/#/p/1)","","","","","","0","0","2026-02-12T08:00:00+0000","","-1099511588864","Europe/Berlin","false","false","","","","38","","TASK"
+"","Inbox","attachment absolute","TEXT","","See ![image](https://ticktick.com/api/v1/attachment/abc/photo.png) and [report.pdf](https://ticktick.com/webapp/#/attachment/x/report.pdf)","","","","","","0","0","2026-02-13T08:00:00+0000","","-1099511587840","Europe/Berlin","false","false","","","","39","","TASK"
+"","Inbox","attachment odd","TEXT","","![](https://dida365.com) ![x](https://ticktick.com/%zz) ![image](5f3a9c0b1d2e4f6a8b7c9d10/bad%zz.png) ![image](xyz/file.png) [doc](5f3a9c0b1d2e4f6a8b7c9d11/a.pdf)","","","","","","0","0","2026-02-14T08:00:00+0000","","-1099511586816","Europe/Berlin","false","false","","","","40","","TASK"
+"","Inbox","tag space","TEXT","deep work,home, ,home","","","","","","","0","0","2026-02-15T08:00:00+0000","","-1099511585792","Europe/Berlin","false","false","","","","41","","TASK"
+"","Inbox","status 1","TEXT","","","","","","","","0","1","2026-02-16T08:00:00+0000","2026-02-20T10:00:00+0000","-1099511584768","Europe/Berlin","false","false","","","","42","","TASK"
+"","Inbox","status 2 no closed","TEXT","","","","","","","","0","2","2026-02-17T08:00:00+0000","","-1099511583744","Europe/Berlin","false","false","","","","43","","TASK"
+"","Inbox","open with completed","TEXT","","","","","","","","0","0","2026-02-18T08:00:00+0000","2026-02-20T10:00:00+0000","-1099511582720","Europe/Berlin","false","false","","","","44","","TASK"
+"Home","","no list","TEXT","","","","","","","","0","0","2026-02-19T08:00:00+0000","","-1099511581696","Europe/Berlin","false","false","","","","45","","TASK"
+"","Inbox","prio odd","","","","","","","","","2","0","2026-02-20T08:00:00+0000","","-1099511580672","Europe/Berlin","false","false","","","","46","","TASK"

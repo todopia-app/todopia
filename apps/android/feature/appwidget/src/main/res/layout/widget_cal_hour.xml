@@ -1,0 +1,27 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- An hour of a band: its label in the gutter and its line across the columns (at the hour's top). -->
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:layout_width="match_parent"
+    android:layout_height="wrap_content"
+    android:orientation="horizontal">
+
+    <TextView
+        android:id="@+id/hour_label"
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:gravity="top|end"
+        android:importantForAccessibility="no"
+        android:maxLines="1"
+        android:paddingStart="0dp"
+        android:paddingTop="1dp"
+        android:paddingEnd="6dp"
+        android:textColor="#696660"
+        android:textSize="11sp" />
+
+    <FrameLayout
+        android:id="@+id/hour_line"
+        android:layout_width="0dp"
+        android:layout_height="1dp"
+        android:layout_weight="1"
+        android:importantForAccessibility="no" />
+</LinearLayout>

@@ -1,0 +1,17 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="capture_hint">Add a task…</string>
+    <string name="capture_hint_next">Saved. Next task…</string>
+    <string name="capture_failed">Could not save. Try again…</string>
+    <string name="capture_add">Add task</string>
+    <string name="capture_activity_label">New task</string>
+    <string name="tile_label">New task</string>
+    <string name="widget_label">Quick add</string>
+    <string name="widget_description">Write down a task in a moment</string>
+    <string name="shortcut_short_label">New task</string>
+    <string name="shortcut_long_label">New task</string>
+    <string name="notification_channel">Quick capture</string>
+    <string name="notification_channel_description">A silent notification that opens the new task window</string>
+    <string name="notification_title">New task</string>
+    <string name="notification_text">Tap to write it down</string>
+</resources>

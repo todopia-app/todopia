@@ -1,0 +1,137 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="settings_title">Настройки</string>
+    <string name="settings_back">Назад</string>
+    <string name="settings_loading">Настройки ещё загружаются.</string>
+
+    <string name="settings_app_language">Язык приложения</string>
+    <string name="settings_language_system">Как в системе</string>
+    <string name="settings_appearance">Оформление</string>
+    <string name="settings_theme_mode">Режим темы</string>
+    <string name="settings_theme_match">Как в системе</string>
+    <string name="settings_theme_single">Одна тема</string>
+    <string name="settings_theme_match_hint">Отметьте одну светлую и одну тёмную тему. Какая из них покажется, решает система.</string>
+    <string name="settings_theme_light">Светлые</string>
+    <string name="settings_theme_dark">Тёмные</string>
+    <string name="settings_app_icon">Значок приложения</string>
+    <string name="settings_app_icon_hint">На этом устройстве. Новый значок появится, когда вы выйдете из приложения.</string>
+    <string name="settings_app_icon_plastic">Пластик</string>
+    <string name="settings_app_icon_realistic">Реалистичный</string>
+    <string name="settings_app_icon_standard">Стандартный</string>
+    <string name="settings_app_icon_question">Сменить значок приложения?</string>
+    <string name="settings_app_icon_question_body">Некоторые лаунчеры убирают Todopia с главного экрана, когда меняется значок приложения, — и сейчас, и каждый раз, когда его меняет тема. Если значок пропадёт, верните его из списка всех приложений.</string>
+    <string name="settings_app_icon_cancel">Отмена</string>
+    <string name="settings_app_icon_change">Сменить</string>
+
+    <string name="settings_calendar">Календарь</string>
+    <string name="settings_week_start">Неделя начинается с</string>
+    <string name="settings_locale_default">Как в регионе</string>
+    <string name="settings_time_format">Формат времени</string>
+    <string name="settings_time_24h">24 часа</string>
+    <string name="settings_time_12h">12 часов</string>
+    <string name="settings_default_duration">Длительность по умолчанию</string>
+    <string name="settings_default_duration_hint">Для новой задачи со временем.</string>
+    <string name="settings_duration_min">%d мин</string>
+    <string name="settings_duration_h">%d ч</string>
+    <string name="settings_duration_h_min">%1$d ч %2$d мин</string>
+    <string name="settings_highlight_weekends">Выделять выходные</string>
+    <string name="settings_day_progress">Прогресс дня</string>
+    <string name="settings_day_progress_hint">Кольцо у каждой даты.</string>
+    <string name="settings_day_progress_all">Каждый день</string>
+    <string name="settings_day_progress_today">Только сегодня</string>
+
+    <string name="settings_tasks">Задачи</string>
+    <string name="settings_hide_completed">Скрывать выполненные задачи</string>
+    <string name="settings_hide_completed_hint">Без блока «Выполненные» под каждым списком.</string>
+    <string name="settings_hide_completed_subtasks">Скрывать выполненные подзадачи</string>
+    <string name="settings_hide_completed_subtasks_hint">Видимые, они стоят под родителем.</string>
+    <string name="settings_hide_notes">Скрывать заметки</string>
+    <string name="settings_hide_notes_hint">Вместе с вложенными. Поиск их всё равно находит.</string>
+    <string name="settings_title_case">Каждое слово с заглавной</string>
+    <string name="settings_title_case_hint">Каждое слово с заглавной. Что вы печатаете, не меняется.</string>
+
+    <string name="settings_sound">Звук выполнения</string>
+    <string name="settings_sound_bubble">Пузырь</string>
+    <string name="settings_sound_glass">Стекло</string>
+    <string name="settings_sound_off">Выкл.</string>
+    <string name="settings_celebrations">Праздничные эффекты</string>
+    <string name="settings_celebrations_hint">Фанфары, когда вы закрываете день, и кольца прогресса у задач с подзадачами.</string>
+
+    <string name="settings_reminders">Напоминания</string>
+    <string name="settings_notifications">Уведомления</string>
+    <string name="settings_notifications_hint">Уведомление для каждого напоминания.</string>
+    <string name="settings_exact_alarms">Точные будильники</string>
+    <string name="settings_exact_alarms_hint">Напоминания срабатывают ровно в минуту, а не в течение минуты после неё.</string>
+    <string name="settings_allowed">Разрешено</string>
+    <string name="settings_not_needed">Не требуется</string>
+    <string name="settings_allow">Разрешить</string>
+    <string name="settings_default_reminders">Напоминания по умолчанию</string>
+    <string name="settings_reminders_timed_short">Задачи со временем</string>
+    <string name="settings_reminders_all_day_short">Задачи на весь день</string>
+    <string name="settings_reminders_timed">Напоминания по умолчанию: задачи со временем</string>
+    <string name="settings_reminders_all_day">Напоминания по умолчанию: задачи на весь день</string>
+    <string name="settings_reminder_none">Без напоминания</string>
+    <string name="settings_reminder_add_to">Добавить напоминание: %1$s</string>
+    <string name="settings_reminder_remove">Убрать: %1$s</string>
+    <string name="settings_reminder_at_start">В момент начала</string>
+    <string name="settings_reminder_before">За %1$s</string>
+    <plurals name="settings_n_days">
+        <item quantity="one">%d день</item>
+        <item quantity="few">%d дня</item>
+        <item quantity="many">%d дней</item>
+        <item quantity="other">%d дня</item>
+    </plurals>
+    <string name="settings_n_hours">%d ч</string>
+    <string name="settings_n_minutes">%d мин</string>
+    <string name="settings_on_the_day">В этот день</string>
+    <string name="settings_the_day_before">За день</string>
+    <plurals name="settings_days_before">
+        <item quantity="one">За %d день</item>
+        <item quantity="few">За %d дня</item>
+        <item quantity="many">За %d дней</item>
+        <item quantity="other">За %d дня</item>
+    </plurals>
+    <plurals name="settings_weeks_before">
+        <item quantity="one">За %d неделю</item>
+        <item quantity="few">За %d недели</item>
+        <item quantity="many">За %d недель</item>
+        <item quantity="other">За %d недели</item>
+    </plurals>
+    <string name="settings_reminder_at_time">%1$s · %2$s</string>
+    <string name="settings_zone">Часовой пояс напоминаний на весь день</string>
+    <string name="settings_zone_unset">Пока не задан</string>
+    <string name="settings_zone_use">Использовать %1$s</string>
+
+    <string name="settings_lock_screen">Экран блокировки и виджеты</string>
+    <string name="settings_add_tile">Добавить плитку «Новая задача»</string>
+    <string name="settings_add_tile_hint">Открывает окно записи, в том числе с экрана блокировки.</string>
+    <string name="settings_add">Добавить</string>
+    <string name="settings_capture_notification">Постоянное уведомление «Новая задача»</string>
+    <string name="settings_capture_notification_hint">Остаётся в шторке и на экране блокировки.</string>
+    <string name="settings_capture_unlock">Запись без разблокировки</string>
+    <string name="settings_capture_unlock_hint">Окно записи никогда не показывает ваши задачи.</string>
+
+    <string name="settings_account">Аккаунт</string>
+    <string name="settings_about">О приложении</string>
+    <string name="settings_version">Версия</string>
+    <string name="settings_sidebar_covers">Фото в списке задач</string>
+    <string name="settings_sidebar_covers_hint">Если у списка или задачи есть обложка</string>
+    <string name="settings_covers_photo">Фоном строки</string>
+    <string name="settings_covers_thumbnail">Миниатюрой</string>
+    <string name="settings_privacy">Политика конфиденциальности</string>
+    <string name="settings_terms">Условия использования</string>
+    <string name="settings_error_journal">Журнал ошибок</string>
+    <string name="journal_title">Журнал ошибок</string>
+    <string name="journal_empty">На этом устройстве ошибок не записано.</string>
+    <string name="journal_copy_all">Скопировать всё</string>
+    <string name="journal_copied">Скопировано</string>
+    <string name="journal_clear">Очистить</string>
+    <string name="journal_crash">Приложение закрылось</string>
+    <string name="journal_failure">Сбой: %1$s</string>
+    <string name="journal_expanded">Развёрнуто</string>
+    <string name="journal_collapsed">Свёрнуто</string>
+    <!-- The hub and its pages (android settings 2026-12-02). -->
+    <string name="settings_show_in_lists">Показывать в списках</string>
+    <string name="settings_reminders_off">Выкл.</string>
+    <string name="settings_open_section">%1$s, %2$s</string>
+</resources>

@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Ids of the capture window's views (it is built in code); tests and accessibility tooling find them by these. -->
+    <id name="capture_input" />
+    <id name="capture_add_button" />
+    <id name="capture_card" />
+</resources>

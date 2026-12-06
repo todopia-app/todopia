@@ -1,0 +1,41 @@
+<script lang="ts">
+  import { Icon } from "../../ui";
+
+  // What every plan gives (billing spec §5.4), a compact two-column checklist (one column on a phone): the paywall's
+  // and Settings → Plan's.
+  let { label }: { label: string } = $props();
+
+  const PERKS = ["Sync on every device", "Android and iOS apps", "Push reminders", "Google Calendar", "Photo covers", "Backups"];
+</script>
+
+<ul class="perks" aria-label={label}>
+  {#each PERKS as perk (perk)}<li><span class="tick"><Icon name="check" size={16} /></span>{perk}</li>{/each}
+</ul>
+
+<style>
+  .perks {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: var(--space-2) var(--space-4);
+    margin: 0;
+    padding: 0;
+    list-style: none;
+    font-size: var(--text-15);
+  }
+  @media (max-width: 400px) {
+    .perks {
+      grid-template-columns: minmax(0, 1fr);
+    }
+  }
+  li {
+    display: flex;
+    align-items: center;
+    gap: var(--space-2);
+    min-width: 0;
+  }
+  .tick {
+    display: inline-flex;
+    flex: none;
+    color: var(--primary);
+  }
+</style>

@@ -1,0 +1,13 @@
+.gradle/
+.kotlin/
+build/
+local.properties
+keystore.properties
+*.jks
+*.keystore
+captures/
+.idea/
+*.iml
+.cxx/
+# R8 mappings of minified builds by mapping id (scripts/android-crashes.sh retraces with them)
+mappings/

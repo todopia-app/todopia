@@ -1,0 +1,78 @@
+import type { Route } from "../lib/commands";
+
+// The signed-in app's router (spec M1c §4.4): `/app/` (home) and `/app/settings`, with
+// `history.pushState` + `popstate`. The settings dialog is part of the route but not of the URL:
+// it is written to the entry's `history.state` and never read back, because browsers keep
+// `history.state` across a reload and on back/forward, and reopening the delete dialog would mail
+// another code. A reload or a history step therefore always lands on the plain screen. The settings section
+// (settings polish 2026-11-21) is part of the route only: switching it replaces the entry, and a reload or a
+// history step shows the screen's own choice.
+
+type Win = Pick<Window, "history" | "addEventListener" | "location">;
+
+const SETTINGS = "/app/settings";
+
+/** `/app/settings` → settings; any other path (`/app/`, `/app/xyz`, an auth path) → home. */
+export function parseRoute(pathname: string): Route {
+  return pathname.replace(/\/+$/, "") === SETTINGS ? { name: "settings" } : { name: "home" };
+}
+
+/** The canonical path of a route (the dialog is not part of it). */
+export function routePath(r: Route): "/app/" | "/app/settings" {
+  return r.name === "settings" ? SETTINGS : "/app/";
+}
+
+function stateOf(r: Route): { dialog: "deleteAccount" } | null {
+  return r.name === "settings" && r.dialog ? { dialog: r.dialog } : null;
+}
+
+const sectionOf = (r: Route) => (r.name === "settings" ? r.section : undefined);
+const same = (a: Route, b: Route) =>
+  a.name === b.name && stateOf(a)?.dialog === stateOf(b)?.dialog && sectionOf(a) === sectionOf(b);
+
+export interface Router {
+  readonly route: Route;
+  navigate(r: Route): void;
+  dispose(): void;
+}
+
+/**
+ * `home` is `/app/` for the app and `/app/demo` for the live demo (ADR 0042): the demo has one route, home, and
+ * never writes a history entry, so its URL keeps the `#theme=` fragment the landing's swatches set.
+ */
+export function createRouter(win: Win = window, home: "/app/" | "/app/demo" = "/app/"): Router {
+  if (home === "/app/demo") {
+    const only: Route = { name: "home" };
+    return { route: only, navigate() {}, dispose() {} };
+  }
+  let route = $state.raw<Route>(parseRoute(win.location.pathname));
+
+  // Read the current entry from the URL alone and make it canonical: an unknown `/app/*` path
+  // becomes `/app/` (the query stays for whoever reads it next) and a stale dialog state is dropped.
+  function settle() {
+    route = parseRoute(win.location.pathname);
+    const path = routePath(route);
+    if (win.location.pathname !== path || win.history.state !== null) {
+      win.history.replaceState(null, "", path + win.location.search);
+    }
+  }
+  settle();
+
+  const stop = new AbortController();
+  win.addEventListener("popstate", settle, { signal: stop.signal });
+
+  return {
+    get route() {
+      return route;
+    },
+    navigate(r) {
+      if (same(r, route)) return;
+      const path = routePath(r);
+      // Opening or closing the dialog replaces the entry: no history step reopens it.
+      if (path === win.location.pathname) win.history.replaceState(stateOf(r), "", path);
+      else win.history.pushState(stateOf(r), "", path);
+      route = r;
+    },
+    dispose: () => stop.abort(),
+  };
+}

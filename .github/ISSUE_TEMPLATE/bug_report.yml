@@ -1,0 +1,62 @@
+name: Bug report
+description: Something doesn't work as it should
+labels: ["bug"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Thanks for reporting! Security problems go to hello@todopia.app instead (see SECURITY.md).
+  - type: textarea
+    id: what
+    attributes:
+      label: What happened
+      description: What you did, what you expected, and what happened instead.
+    validations:
+      required: true
+  - type: textarea
+    id: steps
+    attributes:
+      label: Steps to reproduce
+      placeholder: |
+        1. Open the week view
+        2. Drag a task onto Tuesday
+        3. ...
+    validations:
+      required: true
+  - type: dropdown
+    id: where
+    attributes:
+      label: Where
+      options:
+        - todopia.app (cloud)
+        - Self-hosted
+        - Live demo
+    validations:
+      required: true
+  - type: dropdown
+    id: client
+    attributes:
+      label: Client
+      multiple: true
+      options:
+        - Web (desktop browser)
+        - Web (phone browser or installed app)
+        - Android app
+        - iOS app
+    validations:
+      required: true
+  - type: input
+    id: version
+    attributes:
+      label: Browser / OS / app version
+      placeholder: Firefox 140 on Ubuntu 26.04, or todopia 1.2.0 on Android 16
+  - type: input
+    id: selfhost
+    attributes:
+      label: Self-host version (if self-hosted)
+      placeholder: image tag or commit
+  - type: textarea
+    id: logs
+    attributes:
+      label: Screenshots, console errors or server logs
+      description: Remove anything private (e-mail addresses, task titles) before you paste.

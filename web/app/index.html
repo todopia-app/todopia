@@ -1,0 +1,18 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="color-scheme" content="light dark" />
+    <!-- The theme before the first frame (themes spec, Boot): the device mirror `tp.theme` names it and its page
+         background; the live demo (`/app/demo`, ADR 0042) skips it. Allowed by its sha256 in deploy/Caddyfile's CSP; src/app/theme-boot.test.ts keeps the two equal. -->
+    <script>try{if(/^\/app\/demo\/?$/.test(location.pathname))throw 0;var m=JSON.parse(localStorage.getItem("tp.theme")),e=document.documentElement,t=m.theme||(matchMedia("(prefers-color-scheme: dark)").matches?m.dark||"dark":m.light||"light");e.dataset.theme=t;if(m.bg&&m.bg[t])e.style.background=m.bg[t]}catch(_){}</script>
+    <title>todopia</title>
+    <link rel="icon" type="image/png" sizes="64x64" href="/app-icons/plastic-default-64.png" />
+    <link rel="apple-touch-icon" href="/app-icons/plastic-default-180.png" />
+  </head>
+  <body>
+    <div id="app"></div>
+    <script type="module" src="/src/app/main.ts"></script>
+  </body>
+</html>

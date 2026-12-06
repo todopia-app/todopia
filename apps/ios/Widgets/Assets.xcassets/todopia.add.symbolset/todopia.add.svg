@@ -1,0 +1,23 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!--Generated from TodopiaMark.swift's grid (the add form): the calendar pad with eyes and a plus in a notch.-->
+<!DOCTYPE svg PUBLIC "-//W3C//DTD SVG 1.1//EN" "http://www.w3.org/Graphics/SVG/1.1/DTD/svg11.dtd">
+<svg version="1.1" xmlns="http://www.w3.org/2000/svg" width="3300" height="2200">
+ <g id="Notes">
+  <text style="stroke:none;fill:black;font-family:sans-serif;font-size:13;" transform="matrix(1 0 0 1 263 1953)">Template v.3.0</text>
+ </g>
+ <g id="Guides">
+  <line id="Baseline-S" style="fill:none;stroke:#27AAE1;opacity:1;stroke-width:0.5;" x1="263" x2="3036" y1="696" y2="696"/>
+  <line id="Capline-S" style="fill:none;stroke:#27AAE1;opacity:1;stroke-width:0.5;" x1="263" x2="3036" y1="625.541" y2="625.541"/>
+  <line id="Baseline-M" style="fill:none;stroke:#27AAE1;opacity:1;stroke-width:0.5;" x1="263" x2="3036" y1="1126" y2="1126"/>
+  <line id="Capline-M" style="fill:none;stroke:#27AAE1;opacity:1;stroke-width:0.5;" x1="263" x2="3036" y1="1055.54" y2="1055.54"/>
+  <line id="Baseline-L" style="fill:none;stroke:#27AAE1;opacity:1;stroke-width:0.5;" x1="263" x2="3036" y1="1556" y2="1556"/>
+  <line id="Capline-L" style="fill:none;stroke:#27AAE1;opacity:1;stroke-width:0.5;" x1="263" x2="3036" y1="1485.54" y2="1485.54"/>
+  <line id="left-margin-Regular-M" style="fill:none;stroke:#00AEEF;stroke-width:0.5;opacity:1.0;" x1="1391.0" x2="1391.0" y1="1030.79" y2="1150.12"/>
+  <line id="right-margin-Regular-M" style="fill:none;stroke:#00AEEF;stroke-width:0.5;opacity:1.0;" x1="1459.8" x2="1459.8" y1="1030.79" y2="1150.12"/>
+ </g>
+ <g id="Symbols">
+  <g id="Regular-M" transform="matrix(1 0 0 1 1391.0 1126)">
+   <path style="fill-rule:evenodd" d="M12.80 -60.80 L51.20 -60.80 Q64.00 -60.80 64.00 -48.00 L64.00 -27.20 A20.80 20.80 0 0 0 36.80 0.00 L12.80 0.00 Q0.00 0.00 0.00 -12.80 L0.00 -48.00 Q0.00 -60.80 12.80 -60.80 Z M14.40 -72.00 L14.40 -72.00 A3.20 3.20 0 0 1 17.60 -68.80 L17.60 -66.40 A3.20 3.20 0 0 1 14.40 -63.20 L14.40 -63.20 A3.20 3.20 0 0 1 11.20 -66.40 L11.20 -68.80 A3.20 3.20 0 0 1 14.40 -72.00 Z M32.00 -72.00 L32.00 -72.00 A3.20 3.20 0 0 1 35.20 -68.80 L35.20 -66.40 A3.20 3.20 0 0 1 32.00 -63.20 L32.00 -63.20 A3.20 3.20 0 0 1 28.80 -66.40 L28.80 -68.80 A3.20 3.20 0 0 1 32.00 -72.00 Z M49.60 -72.00 L49.60 -72.00 A3.20 3.20 0 0 1 52.80 -68.80 L52.80 -66.40 A3.20 3.20 0 0 1 49.60 -63.20 L49.60 -63.20 A3.20 3.20 0 0 1 46.40 -66.40 L46.40 -68.80 A3.20 3.20 0 0 1 49.60 -72.00 Z M20.80 -41.60 L20.80 -41.60 A4.40 4.40 0 0 1 25.20 -37.20 L25.20 -26.80 A4.40 4.40 0 0 1 20.80 -22.40 L20.80 -22.40 A4.40 4.40 0 0 1 16.40 -26.80 L16.40 -37.20 A4.40 4.40 0 0 1 20.80 -41.60 Z M40.00 -41.60 L40.00 -41.60 A4.40 4.40 0 0 1 44.40 -37.20 L44.40 -26.80 A4.40 4.40 0 0 1 40.00 -22.40 L40.00 -22.40 A4.40 4.40 0 0 1 35.60 -26.80 L35.60 -37.20 A4.40 4.40 0 0 1 40.00 -41.60 Z M53.20 -20.80 L58.80 -20.80 L58.80 -10.80 L68.80 -10.80 L68.80 -5.20 L58.80 -5.20 L58.80 4.80 L53.20 4.80 L53.20 -5.20 L43.20 -5.20 L43.20 -10.80 L53.20 -10.80 Z"/>
+  </g>
+ </g>
+</svg>

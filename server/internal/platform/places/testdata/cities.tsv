@@ -1,0 +1,22 @@
+# fixture for places_test.go
+# sorted by population, as the build script writes it
+Mumbai	Mumbai	Bombay,मुंबई	Maharashtra	India	19.07283	72.88261	12691836
+Moscow	Moscow	Moskva,Москва,Moskau	Moscow	Russia	55.75222	37.61556	10381222
+São Paulo	Sao Paulo	Sampa,San Paolo	São Paulo	Brazil	-23.5475	-46.63611	10021295
+London	London	Londres,Лондон	England	United Kingdom	51.50853	-0.12574	8961989
+Tokyo	Tokyo	Tōkyō,東京	Tokyo	Japan	35.6895	139.69171	8336599
+Cairo	Cairo	القاهرة,Al Qahirah	Cairo	Egypt	30.06263	31.24967	7734614
+Sydney	Sydney		New South Wales	Australia	-33.86785	151.20732	4627345
+Paris	Paris	Parijs,Париж	Île-de-France	France	48.85341	2.3488	2138551
+Mosul	Mosul	Al Mawsil,الموصل	Nineveh	Iraq	36.335	43.11889	1739800
+Łódź	Lodz		Łódź	Poland	51.77058	19.47395	768755
+Kraków	Krakow	Cracovia,Краков	Lesser Poland	Poland	50.06143	19.93658	755050
+Oslo	Oslo	Christiania,Осло	Oslo	Norway	59.91273	10.74609	580000
+London	London		Ontario	Canada	42.98339	-81.23304	346765
+Reykjavík	Reykjavik		Capital Region	Iceland	64.13548	-21.89541	118918
+Lillestrøm	Lillestrom		Akershus	Norway	59.95598	11.04931	54500
+Lautoka	Lautoka		Western Division	Fiji	-17.61667	177.46667	52220
+Mosonmagyaróvár	Mosonmagyarovar		Győr-Moson-Sopron	Hungary	47.86667	17.26667	31600
+Nuuk	Nuuk	Godthåb	Sermersooq	Greenland	64.18347	-51.72157	18326
+Longyearbyen	Longyearbyen		Svalbard	Svalbard and Jan Mayen	78.22334	15.64689	2144
+Somosomo	Somosomo		Northern Division	Fiji	-16.77	-179.95	1500

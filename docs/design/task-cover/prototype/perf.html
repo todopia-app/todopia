@@ -1,0 +1,104 @@
+<!doctype html>
+<!--
+  Task cover — zoom-frame experiment (throwaway). 7 day columns, ~500 cards laid out as the ribbon
+  does (top/height in % of the grid body whose height is 1440 px × --ppm (registered, not inherited)), then a 90-frame zoom
+  from 1 to 2.5 px/min, as M3a's zoom changes only one CSS variable. Modes (?mode=):
+    none        — the list colour only (today's card)
+    cover       — every card has a cover in the chosen treatment (e): 3 background layers,
+                  20 distinct photos, w=480 renditions (worst case: all 500 covered)
+    cover-some  — one card in eight covered (a realistic share), treatment (e)
+    cover-wfit  — every card covered, the photo sized to the card's width (the zoom lever)
+    cover-blur  — treatment (d): a blurred pseudo-element per card (to show its cost)
+  window.zoomRun() resolves to frame-interval stats (ms). Headless Chromium rasterizes in software,
+  so absolute numbers are pessimistic; compare the modes with each other.
+-->
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Cover zoom experiment</title>
+<style>
+body { margin: 0; font: 12px system-ui, sans-serif; background: #f4f1ea; }
+#scroller { height: 100vh; overflow: auto; }
+/* As the ribbon: a registered, NON-inherited scale on the grid body alone, so a zoom step restyles
+   one element and the cards only re-lay out (Ribbon.svelte, --px-per-min). */
+@property --ppm { syntax: "<number>"; inherits: false; initial-value: 1; }
+#grid { display: grid; grid-template-columns: repeat(7, 180px); height: calc(1440px * var(--ppm)); }
+.col { position: relative; height: 100%; border-left: 1px solid #ddd; }
+.card {
+  position: absolute; box-sizing: border-box; overflow: hidden;
+  top: calc(var(--s) / 1440 * 100%); height: calc(var(--d) / 1440 * 100%);
+  left: calc(var(--c) / var(--cs) * 172px + 2px); width: calc(172px / var(--cs) - 2px);
+  border-left: 3px solid #3a6fd8; border-radius: 6px; background: #dfe8f8; color: #333;
+  padding: 3px 4px 0 22px; font-weight: 600; white-space: nowrap; text-overflow: ellipsis;
+}
+.cover .card {
+  color: #fff; background-color: var(--dom);
+  background-image: linear-gradient(rgb(0 0 0 / 0), rgb(0 0 0 / 0)),
+    linear-gradient(to bottom, rgb(0 0 0 / 0.56) 0, rgb(0 0 0 / 0.5) 20px, rgb(0 0 0 / 0.34) 38px, rgb(0 0 0 / 0.1) 96px, rgb(0 0 0 / 0) 100%),
+    var(--img);
+  background-size: auto, auto, cover; background-position: 0 0, 0 0, var(--fx) var(--fy); background-repeat: no-repeat;
+}
+/* cover-some: one card in eight has a cover (a realistic share). cover-wfit: the lever — the
+   photo sized to the card's width (`100% auto`), so a zoom (a height change) does not rescale it. */
+.cover-some .card.c, .cover-wfit .card {
+  color: #fff; background-color: var(--dom);
+  background-image: linear-gradient(to bottom, rgb(0 0 0 / 0.56) 0, rgb(0 0 0 / 0.5) 20px, rgb(0 0 0 / 0.34) 38px, rgb(0 0 0 / 0.1) 96px, rgb(0 0 0 / 0) 100%), var(--img);
+  background-size: auto, cover; background-position: 0 0, var(--fx) var(--fy); background-repeat: no-repeat;
+}
+.cover-wfit .card { background-size: auto, 100% auto; }
+.cover-blur .card { background: #dfe8f8; }
+.cover-blur .card::before { content: ""; position: absolute; inset: -12px; background: var(--img) center / cover no-repeat; filter: blur(10px); z-index: -1; }
+.cover-blur .card::after { content: ""; position: absolute; inset: 0; background: #dfe8f8; opacity: 0.55; z-index: -1; }
+.cover-blur .card { isolation: isolate; }
+</style>
+</head>
+<body>
+<div id="scroller"><div id="grid"></div></div>
+<script>
+const mode = new URLSearchParams(location.search).get("mode") ?? "none";
+document.body.className = mode;
+const IDS = ["1511895426328-dc8714191300", "1419242902214-272b3f66ee7a", "1501630834273-4b5604d2ee31", "1504608524841-42fe6f032b4b",
+  "1558591710-4b4a1ae0f04d", "1550684376-efcbd6e3f031", "1529156069898-49953e39b3ac", "1544005313-94ddf0286df2", "1483664852095-d6cc6870702d",
+  "1470252649378-9c29740c9fa8", "1495616811223-4d98c6e9c869", "1517841905240-472988babdf9", "1502082553048-f009c37129b9", "1477346611705-65d1883cee1e",
+  "1500530855697-b586d89ba3ee", "1534447677768-be436bb09401", "1528164344705-47542687000d", "1517816743773-6e0fd518b4a6", "1490750967868-88aa4486c946",
+  "1464822759023-fed622ff2c3b"];
+const url = (id) => `https://images.unsplash.com/photo-${id}?w=480&q=60&auto=format`;
+let seed = 7; const rnd = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
+const grid = document.getElementById("grid");
+let html = "", n = 0;
+for (let day = 0; day < 7; day++) {
+  html += '<div class="col">';
+  // ~72 cards per day between 7:00 and 22:00, in 3 columns of overlap.
+  for (let k = 0; k < 72; k++) {
+    const c = k % 3, s = 420 + Math.floor(rnd() * 840), d = [15, 30, 30, 45, 60, 90, 120][Math.floor(rnd() * 7)];
+    const id = IDS[(day * 72 + k) % IDS.length];
+    html += `<div class="card${(day * 72 + k) % 8 === 0 ? " c" : ""}" style="--s:${s};--d:${d};--c:${c};--cs:3;--img:url('${url(id)}');--dom:#8a7a6a;--fx:50%;--fy:50%">Task ${++n}</div>`;
+  }
+  html += "</div>";
+}
+grid.innerHTML = html;
+document.getElementById("scroller").scrollTop = 420;
+
+window.zoomRun = async () => {
+  if (mode !== "none") await Promise.all(IDS.map((id) => { const i = new Image(); i.src = url(id); return i.decode().catch(() => {}); }));
+  // Settle: two frames.
+  await new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r)));
+  const frames = [];
+  let last = performance.now();
+  await new Promise((resolve) => {
+    let i = 0;
+    const step = (t) => {
+      frames.push(t - last); last = t;
+      grid.style.setProperty("--ppm", String(1 + (1.5 * i) / 90));
+      if (++i <= 90) requestAnimationFrame(step); else resolve();
+    };
+    requestAnimationFrame(step);
+  });
+  frames.shift();
+  const s = [...frames].sort((a, b) => a - b);
+  const q = (p) => +s[Math.min(s.length - 1, Math.floor(s.length * p))].toFixed(1);
+  return { cards: n, frames: s.length, p50: q(0.5), p95: q(0.95), max: +s[s.length - 1].toFixed(1), over20: s.filter((x) => x > 20).length };
+};
+</script>
+</body>
+</html>

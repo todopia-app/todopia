@@ -1,0 +1,322 @@
+import { afterEach, describe, expect, it } from "vitest";
+import { cdp, server } from "vitest/browser";
+import { render } from "vitest-browser-svelte";
+import "./tokens.css";
+import "./themes/paper.css";
+import Checkbox from "./Checkbox.svelte";
+import { COMPLETE_MS } from "./motion";
+
+// The completion moment "Sparks" (spec 2026-11-18-completion-moment §1): the spring, the check draw
+// and eight rays on the unchecked -> checked change of a mounted box, and the flash (`flash`'s rising
+// edge plays it once, also on an unchecked box). Chromium and WebKit (`browser-webkit`).
+
+type Props = { checked: boolean; label: string; tone?: "red" | "amber" | "blue"; flash?: boolean; mark?: "check" | "cross"; onchange: (c: boolean) => void };
+
+const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
+const frame = () => new Promise<void>((r) => requestAnimationFrame(() => setTimeout(r)));
+/** Past the moment: its length, a frame, and the box's 150 ms fill transition back. */
+const pastMoment = async () => {
+  await sleep(COMPLETE_MS + 200);
+  await frame();
+};
+
+async function setup(props: Partial<Props> = {}) {
+  let current: Props = { checked: false, label: "Complete Walk", onchange: () => {}, ...props };
+  const screen = await render(Checkbox, { props: current });
+  const input = screen.getByRole("checkbox").element() as HTMLInputElement;
+  const label = input.closest("label")!;
+  const update = async (next: Partial<Props>) => {
+    current = { ...current, ...next };
+    await screen.rerender(current);
+  };
+  return { screen, input, label, update };
+}
+
+/** The computed colour of a CSS colour expression in the page's theme. */
+function resolved(color: string): string {
+  const probe = document.createElement("div");
+  probe.style.backgroundColor = color;
+  document.body.append(probe);
+  const value = getComputedStyle(probe).backgroundColor;
+  probe.remove();
+  return value;
+}
+
+const rays = (label: HTMLElement) => [...label.querySelectorAll<HTMLElement>(".ray")];
+
+afterEach(async () => {
+  if (server.browser === "chromium") await cdp().send("Emulation.setEmulatedMedia", { features: [] });
+});
+
+describe("Checkbox completion", () => {
+  it("lasts 540 ms", () => {
+    expect(COMPLETE_MS).toBe(540);
+  });
+
+  it("unchecked -> checked plays the moment, which ends after COMPLETE_MS", async () => {
+    const s = await setup();
+    await s.update({ checked: true });
+    expect(s.label.classList.contains("completing")).toBe(true);
+    expect(s.label.classList.contains("flash")).toBe(false);
+    await sleep(COMPLETE_MS);
+    await frame();
+    expect(s.label.classList.contains("completing")).toBe(false);
+    expect(s.input.checked).toBe(true);
+  });
+
+  it("a box that mounts checked does not play", async () => {
+    const s = await setup({ checked: true });
+    await frame();
+    expect(s.label.classList.contains("completing")).toBe(false);
+    expect(rays(s.label)).toHaveLength(0);
+  });
+
+  it("un-checking during the moment stops it at once, the input unchecked", async () => {
+    const s = await setup();
+    await s.update({ checked: true });
+    expect(s.label.classList.contains("completing")).toBe(true);
+    await s.update({ checked: false });
+    expect(s.label.classList.contains("completing")).toBe(false);
+    expect(s.input.checked).toBe(false);
+    expect(rays(s.label)).toHaveLength(0);
+  });
+
+  it("the box springs for 460 ms ease-in-out; the check draws 240 ms after 100 ms", async () => {
+    const s = await setup();
+    await s.update({ checked: true });
+    const box = getComputedStyle(s.label);
+    expect(box.animationName).toMatch(/spring/);
+    expect(box.animationDuration).toBe("0.46s");
+    expect(box.animationTimingFunction).toBe("ease-in-out");
+    const check = getComputedStyle(s.label.querySelector("polyline")!);
+    expect(check.animationName).toMatch(/draw/);
+    expect(check.animationDuration).toBe("0.24s");
+    expect(check.animationDelay).toBe("0.1s");
+  });
+
+  it("eight rays exist only while completing, offset 22.5 deg, alternating the box's colour and the brand", async () => {
+    const s = await setup();
+    expect(rays(s.label)).toHaveLength(0); // no DOM at rest
+    await s.update({ checked: true });
+    const all = rays(s.label);
+    expect(all).toHaveLength(8);
+    expect(all.map((r) => getComputedStyle(r).rotate)).toEqual(["22.5deg", "67.5deg", "112.5deg", "157.5deg", "202.5deg", "247.5deg", "292.5deg", "337.5deg"]);
+    const primary = resolved("var(--primary)");
+    const brand = resolved("var(--brand)");
+    expect(all.map((r) => getComputedStyle(r).backgroundColor)).toEqual([primary, brand, primary, brand, primary, brand, primary, brand]);
+    const ray = getComputedStyle(all[0]!);
+    expect(ray.animationName).toMatch(/ray/);
+    expect(ray.animationDuration).toBe("0.46s");
+    expect(ray.animationDelay).toBe("0.07s");
+    expect(ray.animationTimingFunction).toBe("cubic-bezier(0.15, 0.75, 0.35, 1)");
+    expect([ray.width, ray.height]).toEqual(["2px", "6px"]);
+    await sleep(COMPLETE_MS);
+    await frame();
+    expect(rays(s.label)).toHaveLength(0);
+  });
+
+  it("a priority box's rays take its tone", async () => {
+    const s = await setup({ tone: "red" });
+    await s.update({ checked: true });
+    const red = resolved("var(--pop-red-ink)");
+    const brand = resolved("var(--brand)");
+    expect(rays(s.label).map((r) => getComputedStyle(r).backgroundColor)).toEqual([red, brand, red, brand, red, brand, red, brand]);
+  });
+
+  it("a flash on an unchecked box plays the moment with the box filled and checked, then shows it unchecked", async () => {
+    const s = await setup();
+    const box = s.label.querySelector<HTMLElement>(".check")!;
+    const unchecked = getComputedStyle(box).backgroundColor;
+    await s.update({ flash: true });
+    expect(s.label.classList.contains("completing")).toBe(true);
+    expect(s.label.classList.contains("flash")).toBe(true);
+    expect(s.input.checked).toBe(false);
+    expect(rays(s.label)).toHaveLength(8);
+    expect(getComputedStyle(s.label.querySelector(".mark")!).visibility).toBe("visible");
+    await sleep(200); // past the fill's transition
+    expect(getComputedStyle(box).backgroundColor).toBe(resolved("var(--primary)"));
+    await pastMoment();
+    expect(s.label.classList.contains("completing")).toBe(false);
+    expect(s.label.classList.contains("flash")).toBe(false);
+    expect(s.input.checked).toBe(false);
+    expect(getComputedStyle(box).backgroundColor).toBe(unchecked);
+    expect(getComputedStyle(s.label.querySelector(".mark")!).visibility).toBe("hidden");
+  });
+
+  it("checked and flash turning true in one update play once", async () => {
+    const s = await setup();
+    let starts = 0;
+    s.label.addEventListener("animationstart", (e) => {
+      if (e.target === s.label) starts++;
+    });
+    await s.update({ checked: true, flash: true });
+    expect(s.label.classList.contains("flash")).toBe(false); // checked: the real fill, no flash hold
+    await sleep(100);
+    // The flash ending later (the celebration window) changes nothing.
+    await s.update({ flash: false });
+    await pastMoment();
+    expect(starts).toBe(1);
+  });
+
+  it("a flash while the transition's moment plays does not restart it", async () => {
+    const s = await setup();
+    await s.update({ checked: true });
+    await sleep(COMPLETE_MS / 2);
+    await s.update({ flash: true });
+    await sleep(COMPLETE_MS / 2 + 20);
+    await frame();
+    expect(s.label.classList.contains("completing")).toBe(false);
+  });
+
+  it("a box that mounts with flash plays it (the calendar's done copy mounts celebrating)", async () => {
+    const unchecked = await setup({ flash: true });
+    expect(unchecked.label.classList.contains("completing")).toBe(true);
+    expect(unchecked.label.classList.contains("flash")).toBe(true);
+    await unchecked.screen.unmount();
+    const checked = await setup({ checked: true, flash: true });
+    expect(checked.label.classList.contains("completing")).toBe(true);
+    expect(checked.label.classList.contains("flash")).toBe(false);
+  });
+
+  it("a second rising edge of flash after the moment plays again", async () => {
+    const s = await setup({ flash: true });
+    await s.update({ flash: false });
+    await pastMoment();
+    expect(s.label.classList.contains("completing")).toBe(false);
+    await s.update({ flash: true });
+    expect(s.label.classList.contains("completing")).toBe(true);
+  });
+
+  it("under reduced motion nothing animates and no ray shows; the flash still holds the fill", async ({ skip }) => {
+    if (server.browser !== "chromium") skip(); // media emulation through CDP; WebKit: the stylesheet test below
+    await cdp().send("Emulation.setEmulatedMedia", { features: [{ name: "prefers-reduced-motion", value: "reduce" }] });
+    expect(matchMedia("(prefers-reduced-motion: reduce)").matches).toBe(true);
+    const s = await setup();
+    await s.update({ checked: true });
+    expect(s.label.classList.contains("completing")).toBe(true);
+    expect(getComputedStyle(s.label).animationName).toBe("none");
+    expect(getComputedStyle(s.label.querySelector("polyline")!).animationName).toBe("none");
+    for (const r of rays(s.label)) expect(getComputedStyle(r.parentElement!).display).toBe("none");
+    await s.screen.unmount();
+    const f = await setup({ flash: true });
+    expect(f.label.classList.contains("flash")).toBe(true);
+    expect(getComputedStyle(f.label.querySelector(".mark")!).visibility).toBe("visible");
+  });
+
+  it("its animations are declared only under prefers-reduced-motion: no-preference", async () => {
+    await setup();
+    const rules = [...document.styleSheets].flatMap((sheet) => {
+      try {
+        return [...sheet.cssRules];
+      } catch {
+        return [];
+      }
+    });
+    const declaring: CSSStyleRule[] = [];
+    const walk = (list: CSSRule[]) => {
+      for (const rule of list) {
+        if (rule instanceof CSSStyleRule && /\.(completing|ray)\b/.test(rule.selectorText) && (rule.style.animationName !== "" || rule.style.getPropertyValue("animation") !== "")) declaring.push(rule);
+        if (rule instanceof CSSGroupingRule) walk([...rule.cssRules]);
+      }
+    };
+    walk(rules);
+    expect(declaring.length).toBeGreaterThanOrEqual(3); // the spring, the check draw, the rays
+    for (const rule of declaring) {
+      const parent = rule.parentRule;
+      expect(parent instanceof CSSMediaRule && parent.conditionText.replace(/\s+/g, "")).toBe("(prefers-reduced-motion:no-preference)");
+    }
+  });
+});
+
+// A won't-do task's box (Won't do 2026-11-22, spec §5.4): checked with `mark="cross"` it draws the ✕ in the box's own
+// geometry, not the done fill; turning a box into ✕ never plays the completion moment (Review Focus 2).
+describe("Checkbox cross mark (Won't do)", () => {
+  it("checked with mark=cross draws the ✕, not the check, and the input says data-mark=cross; the default is check", async () => {
+    const s = await setup({ checked: true, mark: "cross" });
+    expect(s.input.dataset.mark).toBe("cross");
+    const cross = s.label.querySelector<SVGElement>(".mark.cross")!;
+    expect(cross).not.toBeNull();
+    expect(getComputedStyle(cross).visibility).toBe("visible");
+    expect(s.label.querySelector("polyline")).toBeNull();
+    // Not the done fill: the box keeps its resting surface and corner.
+    expect(getComputedStyle(s.input).backgroundColor).not.toBe(resolved("var(--primary)"));
+    expect(getComputedStyle(s.input).backgroundColor).toBe(resolved("var(--input)"));
+    await s.screen.unmount();
+    const c = await setup({ checked: true });
+    expect(c.input.dataset.mark).toBe("check");
+    expect(c.label.querySelector(".mark.cross")).toBeNull();
+    expect(c.label.querySelector("polyline")).not.toBeNull();
+  });
+
+  it("an unchecked box with mark=cross hides the ✕", async () => {
+    const s = await setup({ checked: false, mark: "cross" });
+    expect(getComputedStyle(s.label.querySelector(".mark.cross")!).visibility).toBe("hidden");
+  });
+
+  it("the ✕ box takes the theme's checkbox corner (--radius-check)", async () => {
+    const s = await setup({ checked: true, mark: "cross" });
+    const probe = document.createElement("div");
+    probe.style.borderRadius = "var(--radius-check)";
+    document.body.append(probe);
+    const want = getComputedStyle(probe).borderTopLeftRadius;
+    probe.remove();
+    expect(getComputedStyle(s.input).borderTopLeftRadius).toBe(want);
+  });
+
+  it("unchecked -> checked with mark=cross plays no completion moment (no spring, no rays, no flash)", async () => {
+    const s = await setup({ mark: "cross" });
+    await s.update({ checked: true });
+    expect(s.label.classList.contains("completing")).toBe(false);
+    expect(s.label.classList.contains("flash")).toBe(false);
+    expect(rays(s.label)).toHaveLength(0);
+    await frame();
+    expect(s.label.classList.contains("completing")).toBe(false);
+    expect(rays(s.label)).toHaveLength(0);
+  });
+
+  it("a flash on a cross box plays nothing; with mark=check the same change still plays", async () => {
+    const s = await setup({ mark: "cross" });
+    await s.update({ checked: true, flash: true });
+    expect(s.label.classList.contains("completing")).toBe(false);
+    await s.screen.unmount();
+    const c = await setup({ mark: "check" });
+    await c.update({ checked: true });
+    expect(c.label.classList.contains("completing")).toBe(true);
+    expect(rays(c.label)).toHaveLength(8);
+  });
+
+  // A theme's own moment (`--moment`, Paper's ink blot here) is a completion too: a ✕ box never reads it, never imports
+  // the moments chunk for it and never draws its layer; the same box with mark=check still does.
+  it("under a theme with its own moment (Paper's blot) a ✕ box plays and loads nothing; a check box plays the theme's", async () => {
+    await import("./moments"); // cached, so the check box's import beats the 150 ms drop
+    const root = document.documentElement;
+    const before = root.dataset.theme;
+    root.dataset.theme = "paper";
+    try {
+      expect(getComputedStyle(root).getPropertyValue("--moment").trim()).not.toBe("rays");
+      const layers = () => document.querySelectorAll(".tp-moment");
+      const s = await setup({ mark: "cross" });
+      await s.update({ checked: true });
+      await s.update({ flash: true });
+      await frame();
+      expect(s.label.classList.contains("completing")).toBe(false);
+      expect(s.label.classList.contains("own")).toBe(false);
+      await sleep(50);
+      expect(layers()).toHaveLength(0);
+      await s.screen.unmount();
+      const c = await setup({ mark: "check" });
+      await c.update({ checked: true });
+      expect(c.label.classList.contains("completing")).toBe(true);
+      expect(c.label.classList.contains("own")).toBe(true);
+      expect(rays(c.label)).toHaveLength(0);
+      await expect.poll(() => layers().length).toBe(1);
+      // The layer is named as moments.css styles it (`.tp-<moment>`): unstyled, a dial or a blot draws as a black disc.
+      const name = getComputedStyle(root).getPropertyValue("--moment").trim();
+      expect(layers()[0]!.classList.contains(`tp-${name}`)).toBe(true);
+    } finally {
+      if (before === undefined) delete root.dataset.theme;
+      else root.dataset.theme = before;
+      await pastMoment();
+    }
+  });
+});
