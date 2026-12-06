@@ -149,6 +149,8 @@ describe("budgets", () => {
     expect(ms).toBeLessThanOrEqual(500);
   });
 
+  // The timeout covers the fixture, not the budget: seeding fake-indexeddb with 10 000 tasks and then 30 000 rows takes
+  // ~4.5 s on an M2 Pro (more than vitest's default 5 s with the 16 timed starts), while each start is ~85 ms.
   it("warm start 10k tasks with 20k archived records within max(10 %, 5 ms) of none (median)", async () => {
     const seed = async (archived: boolean) => {
       const factory = new IDBFactory();
@@ -193,7 +195,7 @@ describe("budgets", () => {
       `[budget] warm start 10k tasks: none ${m0.toFixed(1)} ms, with 20k archived ${m1.toFixed(1)} ms (median; margin ${margin.toFixed(1)} ms)`,
     );
     expect(m1).toBeLessThanOrEqual(m0 + margin);
-  });
+  }, 60_000);
 
   it("archive page apply (500 tasks + 500 links) <= 20 ms p95", async () => {
     const PAGES = 40;
