@@ -78,7 +78,7 @@ export default defineConfig({
         extends: true,
         test: {
           name: "scripts",
-          include: ["scripts/**/*.test.ts"],
+          include: ["scripts/**/*.test.ts", "test/exec-with-payload.test.ts"],
           // 5 s, the default, is too short for the slow tests (dependency-cruiser over the whole tree, a lazy chunk's
           // first import through Vite) while make check runs other jobs alongside. A timeout times nothing: the
           // tests that bound a duration say so with performance.now.

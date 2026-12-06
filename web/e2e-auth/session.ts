@@ -13,6 +13,7 @@ import { loadUuid5 } from "../src/lib/core/uuid5-chunk";
 import { addTag } from "../src/lib/model/task-tag";
 import { MutationSchema, PushResultSchema, PushSchema, type Mutation } from "../src/lib/core/pb/todopia/sync/v1/sync_pb";
 import { PROTOCOL_VERSION } from "../src/lib/sync/transport";
+import { execWithPayload } from "../test/exec-with-payload";
 import { fixturePhotos, fixtureRaw } from "./fake-unsplash";
 import { AUTH_ORIGIN, DATABASE_URL_ENV, MAIL_FILE_ENV, PUSH_FILE_ENV, WORKER_BIN_ENV } from "./stack";
 
@@ -204,10 +205,9 @@ export function devSeed(workspaceId: string, mutations: Mutation[]): void {
   const databaseUrl = process.env[DATABASE_URL_ENV];
   if (!bin || !databaseUrl) throw new Error("global-setup did not run");
   const push = create(PushSchema, { workspaceId, mutations });
-  execFileSync(bin, ["dev-seed"], {
+  // From a file, never `input`: see `execWithPayload` (a lost wake-up froze the budget run for 97 minutes).
+  execWithPayload(bin, ["dev-seed"], toBinary(PushSchema, push), {
     env: { PATH: process.env.PATH ?? "", TP_ENV: "dev", DATABASE_URL: databaseUrl },
-    input: Buffer.from(toBinary(PushSchema, push)),
-    stdio: ["pipe", "pipe", "pipe"],
   });
 }
 

@@ -15,6 +15,6 @@
     "checkJs": false,
     "resolveJsonModule": true
   },
-  "include": ["src/**/*.ts", "src/**/*.svelte", "scripts/**/*.ts", "e2e/**/*.ts", "e2e-auth/**/*.ts", "test/server-harness.ts", "test/setup-temporal.ts", "test/sync-fixtures.ts", "test/sync-harness.ts", "test/sync-e2e/**/*.ts", "*.ts"],
+  "include": ["src/**/*.ts", "src/**/*.svelte", "scripts/**/*.ts", "e2e/**/*.ts", "e2e-auth/**/*.ts", "test/server-harness.ts", "test/exec-with-payload.ts", "test/exec-with-payload.test.ts", "test/setup-temporal.ts", "test/sync-fixtures.ts", "test/sync-harness.ts", "test/sync-e2e/**/*.ts", "*.ts"],
   "exclude": ["node_modules", "dist", "test/fixtures"]
 }
