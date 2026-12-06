@@ -359,6 +359,26 @@ describe("locale", () => {
     expect(localeHour12("en-US")).toBe(true);
     expect(localeHour12("de-DE")).toBe(false);
   });
+
+  it("the default locale's week start and hour cycle are read once, not on every call", async () => {
+    vi.resetModules();
+    const fresh = await import("./time");
+    const real = { Locale: Intl.Locale, DateTimeFormat: Intl.DateTimeFormat };
+    let made = 0;
+    const counted = <T extends object>(C: T) => new Proxy(C, { construct: (t, a) => (made++, Reflect.construct(t as never, a)) });
+    Object.assign(Intl, { Locale: counted(real.Locale), DateTimeFormat: counted(real.DateTimeFormat) });
+    try {
+      const first = [fresh.localeWeekStart(), fresh.localeHour12()];
+      const once = made;
+      for (let i = 0; i < 10; i++) expect([fresh.localeWeekStart(), fresh.localeHour12()]).toEqual(first);
+      expect(once).toBe(3); // the locale, its week info, its hour cycle
+      expect(made).toBe(once);
+      fresh.localeHour12("de-DE"); // an explicit locale is read every time
+      expect(made).toBe(once + 1);
+    } finally {
+      Object.assign(Intl, real);
+    }
+  });
 });
 
 describe("formatDay", () => {
