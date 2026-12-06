@@ -127,5 +127,6 @@ vulnerability? Please follow [SECURITY.md](SECURITY.md) instead of opening an is
 
 The code is under the [GNU AGPL-3.0](LICENSE). The name todopia, the logo, the mascot, the app icons and the recorded
 sounds are not: see [TRADEMARK.md](TRADEMARK.md) and [LICENSE-ASSETS](LICENSE-ASSETS). You can run todopia as it is,
-anywhere. A fork that ships a modified product needs its own name and icons. Third-party licenses are listed in
-[docs/licenses.md](docs/licenses.md).
+for yourself or your company. A fork that ships a modified product, any store listing and any hosted service for
+others need their own name and icons. Contributions come under a light [CLA](CLA.md): you keep your copyright.
+Third-party licenses are listed in [docs/licenses.md](docs/licenses.md).

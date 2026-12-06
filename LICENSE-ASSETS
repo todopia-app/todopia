@@ -11,10 +11,12 @@ Permission
 
 1. You may copy, run and redistribute the covered files UNMODIFIED, as part of todopia: in a copy of this repository,
    in a build or image of todopia made from it, and in a self-hosted instance of todopia, for any purpose, including
-   commercial use inside your organisation.
+   commercial use inside your organisation. This does not cover publishing a build in an app store or marketplace,
+   or offering todopia as a hosted service to others: both are reserved for the todopia project (TRADEMARK.md).
 2. You may show the covered files in screenshots, articles, reviews, videos and talks about todopia.
-3. Any other use — in particular in a modified version of todopia that is distributed or offered as a service to
-   others, in another product, or as your own brand — needs written permission from the todopia project
+3. Any other use — in particular in a modified version of todopia that is distributed, in any build published in an
+   app store or marketplace, in todopia offered as a service to others, in another product, or as your own brand —
+   needs written permission from the todopia project
    (hello@todopia.app). A fork that redistributes a modified product removes or replaces the covered files.
 
 The covered files are provided "as is", without warranty of any kind.
