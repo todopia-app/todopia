@@ -35,7 +35,9 @@ reasoning binds them to stable hardware.
   runners' WebKit is WebKitGTK, not the Safari users run: its fonts, layout and encoders differ, so its failures say
   nothing about Safari. CI sets `TP_TEST_NO_WEBKIT=1` (the `browser-webkit` and `auth-webkit` projects select nothing)
   and installs Chromium only. A runner has no GPU: on a software WebGL `e2e/landing.spec.ts` skips, as
-  `e2e-auth/mascot.spec.ts` already did (`web/test/webgl.ts`). Chromium on Linux also reports no mouse
+  `e2e-auth/mascot.spec.ts` already did (`web/test/webgl.ts`). Headless Chromium on Linux scrolls nothing on CDP's
+  synthetic touch swipe (`Input.synthesizeScrollGesture`): the three Chromium specs that swipe with it skip on Linux
+  (`SYNTHETIC_TOUCH_SCROLL`, `web/e2e-auth/session.ts`). Chromium on Linux also reports no mouse
   (`pointer: none`, `hover: none`); `web/test/chromium-args.ts` gives it the desktop's fine pointer and hover.
 - **The performance budgets stay off hosted runners**, as do the Android and iOS gates (`make check-android`,
   `make check-ios`: an emulator, a simulator, Xcode) and the nightly fixer. The maintainer's home server, a

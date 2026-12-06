@@ -170,7 +170,7 @@ A change is done when:
   `.github/workflows/ci.yml` runs on every pull request and push to `main` in parallel GitHub Actions jobs, each the
   named jobs of `scripts/check.sh` (`TP_CHECK_ONLY=go-lint,go-test scripts/check.sh` reproduces one locally), in
   Chromium only (`TP_TEST_NO_WEBKIT=1`). The budgets (timing, ADR 0009), WebKit, the specs that need a GPU (they skip
-  on a software WebGL), `make check-android`, `make check-ios` and the daily full `make check` stay on the
+  on a software WebGL) or a synthetic touch swipe (they skip on Linux), `make check-android`, `make check-ios` and the daily full `make check` stay on the
   maintainer's Mac. A new check is a job in `scripts/check.sh` named by a workflow job, never a copy of its
   commands in the workflow. lefthook runs the fast checks on commit.
 - **`make check` is the gate before a merge, not the test loop.** A run takes about ten minutes of every core. Run it
