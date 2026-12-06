@@ -157,6 +157,15 @@ export class EntityStore<T extends Entity> {
     }
   }
 
+  /**
+   * The plain value `id` is visible with (the rebase result, never mutated), or undefined: NOT reactive. For a reader
+   * that tracks membership by other means and needs only fields that never change (a link's ends, ADR 0007): no
+   * `SvelteMap` signal is created for the key and no `$state` proxy is read.
+   */
+  peek(id: string): T | undefined {
+    return this.#plain.get(id);
+  }
+
   /** Record the server state of one entity (null = it no longer exists). Does not touch `visible`. */
   applyConfirmed(row: T | null, id: string): void {
     if (row === null) this.confirmed.delete(id);

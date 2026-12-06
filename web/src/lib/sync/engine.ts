@@ -156,6 +156,12 @@ export interface SyncEngine {
    */
   readonly taskTags: ReadonlyMap<string, TaskTag>;
   /**
+   * NOT reactive: the plain row of a visible link, or undefined. Links are immutable (CREATE and PURGE only, ADR 0007),
+   * so a reader that tracks the link set itself (`taskTags.keys()`) reads each link's ends here, without a per-key
+   * `SvelteMap` signal or a `$state` proxy (the sidebar's tag mode reads ~7 000 at its first build).
+   */
+  taskTagLink(id: string): TaskTag | undefined;
+  /**
    * Reactive index reads of links, ordered by id; INCLUDING links to trashed (or absent) tasks
    * and tags, the caller filters. Fresh array per call. The links of a task (`tagsOf`); the
    * links of a tag (`taggedWith`).
@@ -532,6 +538,9 @@ class Engine implements SyncEngine {
   }
   get taskTags(): ReadonlyMap<string, TaskTag> {
     return this.#taskTags.visible;
+  }
+  taskTagLink(id: string): TaskTag | undefined {
+    return this.#taskTags.peek(id);
   }
   tagsOf(taskId: string): readonly TaskTag[] {
     return this.#taskTags.in("task", taskId);

@@ -212,6 +212,7 @@ export function fakeEngine(
       const inIt = (r: List | Task | Tag) => r.deletedAt !== undefined && r.trashBatchId === batch;
       return { lists: sorted(lists.values(), inIt), tasks: sorted(tasks.values(), inIt), tags: [...tags.values()].filter(inIt).sort(compareOrder) };
     },
+    taskTagLink: (id) => taskTags.get(id),
     tagsOf: (taskId) => links((l) => l.taskId === taskId),
     taggedWith: (tagId) => links((l) => l.tagId === tagId),
     attachment: (id) => attachmentRows.get(id),
