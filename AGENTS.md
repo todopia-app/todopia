@@ -215,7 +215,7 @@ make test-ios-sync      # the iOS sync engine against the real server + Postgres
 make migrate      # apply migrations to the dev database (after make db-up)
 make deploy HOST=<ssh-host>  # build, rsync to the CX23, migrate, switch symlink, restart (deploy/release.sh)
 make deploy         # the same with no HOST: ssh key and host from the gitignored .env (scripts/deploy.sh, .env.example); `make bootstrap` likewise
-make test-deploy  # Caddyfile routing test in Docker (caddy:2) + bash -n + shellcheck if installed
+make test-deploy  # Caddyfile routing test in Docker (caddy:2) + bash -n + shellcheck (installed, else the pinned image; SHELLCHECK_DOCKER=1 forces the image)
 make test-selfhost # the self-host end to end: builds both images, docker compose up from empty volumes (minutes; before a public push)
 make stats-up     # Umami on the dev stand (docker compose profile stats, :3300); node scripts/umami-dev-setup.mjs prints TP_UMAMI_WEBSITE_ID
 cd web && node scripts/funnel-walk.mjs …              # the scripted funnel walk against a dev stand with Umami (its header lists the flags)
