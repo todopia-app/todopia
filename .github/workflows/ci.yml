@@ -1,0 +1,171 @@
+# The functional part of `make check` on GitHub's runners, for every pull request and every push to main (ADR 0066).
+# Each job runs the named jobs of scripts/check.sh (TP_CHECK_ONLY), so CI and `make check` run the same commands.
+# The budgets (timing tests, ADR 0009), the Android and iOS gates stay on the maintainer's machine: a full
+# `make check` runs there every day.
+name: CI
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+jobs:
+  go:
+    name: Go (gofmt, vet, golangci-lint, unit + integration)
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: ./.github/actions/toolchains
+        with:
+          go: "true"
+          golangci-lint: "true"
+      - name: scripts/check.sh go-lint go-test go-cover-imports
+        env:
+          TP_CHECK_ONLY: go-lint,go-test,go-cover-imports
+        run: TMPDIR="$RUNNER_TEMP" scripts/check.sh
+      - if: failure()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: logs-go
+          path: ${{ runner.temp }}/tp-check.*/
+          if-no-files-found: ignore
+          retention-days: 7
+
+  web:
+    name: Web (svelte-check, lint, layers, unit, build, size, Caddy)
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: ./.github/actions/toolchains
+        with:
+          web: "true"
+      - name: scripts/check.sh web-check web-lint web-unit web-build test-caddy
+        env:
+          TP_CHECK_ONLY: web-check,web-lint,web-unit,web-build,test-caddy
+        run: TMPDIR="$RUNNER_TEMP" scripts/check.sh
+      - if: failure()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: logs-web
+          path: ${{ runner.temp }}/tp-check.*/
+          if-no-files-found: ignore
+          retention-days: 7
+
+  browser:
+    name: Browser components, import coverage, sync end-to-end
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: ./.github/actions/toolchains
+        with:
+          go: "true"
+          web: "true"
+          browsers: chromium webkit
+      - name: scripts/check.sh go-bins web-cover-imports web-browser web-sync
+        env:
+          TP_CHECK_ONLY: go-bins,web-cover-imports,web-browser,web-sync
+        run: TMPDIR="$RUNNER_TEMP" scripts/check.sh
+      - if: failure()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: logs-browser
+          path: |
+            ${{ runner.temp }}/tp-check.*/
+            web/.vitest/
+          if-no-files-found: ignore
+          include-hidden-files: true
+          retention-days: 7
+
+  e2e:
+    name: Playwright end-to-end (${{ matrix.shard }}/3)
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    strategy:
+      fail-fast: false
+      matrix:
+        shard: [1, 2, 3]
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: ./.github/actions/toolchains
+        with:
+          go: "true"
+          web: "true"
+          browsers: chromium webkit
+      - name: scripts/check.sh go-bins web-build e2e
+        env:
+          TP_CHECK_ONLY: go-bins,web-build,e2e
+          TP_E2E_SHARD: ${{ matrix.shard }}/3
+        run: TMPDIR="$RUNNER_TEMP" scripts/check.sh
+      - if: failure()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: logs-e2e-${{ matrix.shard }}
+          path: |
+            ${{ runner.temp }}/tp-check.*/
+            web/test-results/
+          if-no-files-found: ignore
+          retention-days: 7
+
+  repo:
+    name: Repository (generated code, buf lint + breaking, gitleaks, scripts)
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+          fetch-depth: 0 # gitleaks scans the history, buf breaking reads the base commit
+      - uses: ./.github/actions/toolchains
+        with:
+          go: "true"
+          web: "true"
+      - name: Install gitleaks
+        env:
+          VERSION: 8.30.1
+          SHA256: 551f6fc83ea457d62a0d98237cbad105af8d557003051f41f3e7ca7b3f2470eb
+        run: |
+          curl -fsSL -o "$RUNNER_TEMP/gitleaks.tgz" \
+            "https://github.com/gitleaks/gitleaks/releases/download/v${VERSION}/gitleaks_${VERSION}_linux_x64.tar.gz"
+          echo "$SHA256  $RUNNER_TEMP/gitleaks.tgz" | sha256sum -c -
+          mkdir -p "$RUNNER_TEMP/bin"
+          tar -xzf "$RUNNER_TEMP/gitleaks.tgz" -C "$RUNNER_TEMP/bin" gitleaks
+          echo "$RUNNER_TEMP/bin" >> "$GITHUB_PATH"
+      # buf breaking compares proto/ with a local branch (make proto-breaking PROTO_BASE): the pull request's base, the
+      # push's previous commit, else origin/main.
+      - name: The base for buf breaking
+        env:
+          BASE: ${{ github.event.pull_request.base.sha || github.event.before }}
+        run: |
+          case "$BASE" in "" | 0000000000000000000000000000000000000000) BASE=origin/main ;; esac
+          git branch -f tp-proto-base "$BASE"
+      - name: scripts/check.sh gen repo
+        env:
+          TP_CHECK_ONLY: gen,repo
+          PROTO_BASE: tp-proto-base
+        run: TMPDIR="$RUNNER_TEMP" scripts/check.sh
+      - if: failure()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: logs-repo
+          path: ${{ runner.temp }}/tp-check.*/
+          if-no-files-found: ignore
+          retention-days: 7

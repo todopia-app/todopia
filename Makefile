@@ -154,12 +154,14 @@ check-gen:
 proto-lint:
 	cd server && go tool -modfile=tools.mod buf lint ../proto
 
-# Skips with a message while main is unborn or has no proto/ directory.
+# Against the local branch PROTO_BASE (default main; hosted CI names a branch at the pull request's base or the
+# push's previous commit). Skips with a message while that branch is unborn or has no proto/ directory.
+PROTO_BASE ?= main
 proto-breaking:
-	@if git rev-parse --verify --quiet main:proto >/dev/null; then \
-		cd server && go tool -modfile=tools.mod buf breaking ../proto --against '../.git#branch=main,subdir=proto'; \
+	@if git rev-parse --verify --quiet '$(PROTO_BASE):proto' >/dev/null; then \
+		cd server && go tool -modfile=tools.mod buf breaking ../proto --against '../.git#branch=$(PROTO_BASE),subdir=proto'; \
 	else \
-		echo "proto-breaking: skipped (main has no proto/ yet)"; \
+		echo "proto-breaking: skipped ($(PROTO_BASE) has no proto/ yet)"; \
 	fi
 
 # Usage: make deploy [HOST=<ssh-host>] [NOTE="…"]; with no HOST the keys in .env are used (scripts/deploy.sh), and a

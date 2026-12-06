@@ -157,6 +157,8 @@ A change is done when:
 - [ ] Layering guards pass; new packages/directories are in the layering table.
 - [ ] The `AGENTS.md` of every touched block/feature is updated in the same commit.
 - [ ] `proto/` changes pass `buf breaking`.
+- [ ] CI is green on the pull request (or the push to `main`); a change to a hot path also passes the budgets of a
+  local `make check`, which CI does not run.
 
 ## Workflow
 
@@ -164,7 +166,12 @@ A change is done when:
 - A decision that changes the foundation spec gets an ADR in `docs/adr/NNNN-title.md`.
 - Implementation plans are the maintainer's working notes, kept outside the public repository (a private
   `docs/plans/`); a contributor puts the plan in the pull request's description.
-- No hosted CI: `make check` runs everything locally; lefthook runs the fast checks on commit.
+- **Hosted CI runs the functional checks, not the budgets** ([ADR 0066](docs/adr/0066-hosted-ci-functional-checks.md)):
+  `.github/workflows/ci.yml` runs on every pull request and push to `main` in parallel GitHub Actions jobs, each the
+  named jobs of `scripts/check.sh` (`TP_CHECK_ONLY=go-lint,go-test scripts/check.sh` reproduces one locally). The
+  budgets (timing, ADR 0009), `make check-android`, `make check-ios` and the daily full `make check` stay on the
+  maintainer's machine. A new check is a job in `scripts/check.sh` named by a workflow job, never a copy of its
+  commands in the workflow. lefthook runs the fast checks on commit.
 - **`make check` is the gate before a merge, not the test loop.** A run takes about ten minutes of every core. Run it
   once, when the branch is done. While working, run the tests the change touches
   (`go test -tags=integration ./internal/<block>/<pkg>/...`, `cd web && pnpm vitest run <path>`,
@@ -196,6 +203,7 @@ A test asserts behaviour and structure, never a design value that the owner may 
 make dev          # Postgres (docker compose) + migrate + Go server (air live reload) + Vite
 make gen          # buf generate (Go + TS) and sqlc generate
 make check        # everything (scripts/check.sh): phases of parallel jobs, the budgets last and one at a time; one run per machine
+TP_CHECK_ONLY=web-build,e2e scripts/check.sh  # only the named jobs of make check, as each CI job runs them (.github/workflows/ci.yml)
 make check-go     # gofmt, go vet -tags=integration, golangci-lint, unit + integration tests (one run)
 make check-web    # svelte-check, lint, layers, vitest, build, size budget, Playwright e2e, then the budgets
 make check-repo   # check-gen, buf lint, buf breaking, gitleaks, test-deploy

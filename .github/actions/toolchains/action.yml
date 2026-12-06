@@ -1,0 +1,55 @@
+# The toolchains of AGENTS.md "Prerequisites" for one CI job (.github/workflows/ci.yml, ADR 0066): Go from server/go.mod
+# with the module and build caches, golangci-lint v2, Node 24 with pnpm from web/package.json's packageManager and the
+# web dependencies (the pnpm store cached), and Playwright's browsers with their system libraries.
+name: Toolchains
+description: Go, golangci-lint, Node + pnpm with the web dependencies, Playwright browsers
+inputs:
+  go:
+    description: Set up Go (server/go.mod) with its caches
+    default: "false"
+  golangci-lint:
+    description: Install golangci-lint (needs go)
+    default: "false"
+  web:
+    description: Set up Node and pnpm and install web/'s dependencies
+    default: "false"
+  browsers:
+    description: Playwright browsers to install with their system libraries (needs web), e.g. "chromium webkit"
+    default: ""
+runs:
+  using: composite
+  steps:
+    - if: inputs.go == 'true'
+      uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
+      with:
+        go-version-file: server/go.mod
+        cache-dependency-path: |
+          server/go.sum
+          server/tools.sum
+    - if: inputs.golangci-lint == 'true'
+      uses: golangci/golangci-lint-action@ba0d7d2ec06a0ea1cb5fa41b2e4a3ab91d21278a # v9.3.0
+      with:
+        version: v2.15.0
+        install-only: true
+    - if: inputs.web == 'true'
+      uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+      with:
+        node-version: 24
+    - if: inputs.web == 'true'
+      uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
+      with:
+        package_json_file: web/package.json
+        cache: true
+        cache_dependency_path: web/pnpm-lock.yaml
+    - if: inputs.web == 'true'
+      shell: bash
+      working-directory: web
+      run: pnpm install --frozen-lockfile
+    - if: inputs.browsers != ''
+      shell: bash
+      working-directory: web
+      env:
+        BROWSERS: ${{ inputs.browsers }}
+      run: |
+        # shellcheck disable=SC2086 # one word per browser
+        pnpm exec playwright install --with-deps $BROWSERS

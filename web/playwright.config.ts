@@ -30,9 +30,13 @@ import { AUTH_ORIGIN } from "./e2e-auth/stack";
 const BUDGET_SPECS = /budget\.spec\.ts$/;
 /** The `chromium` project's preview server; `TP_E2E_PORT` moves it (default 4173), as `TP_E2E_AUTH_PORT` moves the auth stack's. */
 const PREVIEW_PORT = Number(process.env.TP_E2E_PORT ?? 4173);
+/** `TP_E2E_SHARD=2/3` runs the second third of the tests (hosted CI's e2e shards, ADR 0066); unset, all of them. */
+const SHARD = /^(\d+)\/(\d+)$/.exec(process.env.TP_E2E_SHARD ?? "");
+if (process.env.TP_E2E_SHARD && !SHARD) throw new Error(`TP_E2E_SHARD=${process.env.TP_E2E_SHARD}: want current/total, e.g. 1/3`);
 
 export default defineConfig({
   fullyParallel: true,
+  shard: SHARD ? { current: Number(SHARD[1]), total: Number(SHARD[2]) } : null,
   reporter: "list",
   globalSetup: "./e2e-auth/global-setup.ts",
   projects: [
