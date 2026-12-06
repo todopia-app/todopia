@@ -52,7 +52,11 @@ export default defineConfig({
       testDir: "e2e-auth",
       // Anchored to the file name: Playwright matches the absolute path, and a checkout whose folder says
       // "calendar" (a worktree) would otherwise run every spec in WebKit.
-      testMatch: /(?:^|\/)(?:calendar[^/]*|schedule|selection|backlog|repeat|covers|multi-select|attachments|duplicate|themes|import|mascot)\.spec\.ts$/,
+      // `TP_TEST_NO_WEBKIT=1` (hosted CI on Linux, whose WebKit is not Safari; ADR 0066): the project matches no spec.
+      testMatch:
+        process.env.TP_TEST_NO_WEBKIT === "1"
+          ? /(?!)/
+          : /(?:^|\/)(?:calendar[^/]*|schedule|selection|backlog|repeat|covers|multi-select|attachments|duplicate|themes|import|mascot)\.spec\.ts$/,
       testIgnore: /(?:^|\/)[^/]*budget\.spec\.ts$|(?:^|\/)calendar-touch\.spec\.ts$/,
       use: { browserName: "webkit", baseURL: AUTH_ORIGIN },
     },

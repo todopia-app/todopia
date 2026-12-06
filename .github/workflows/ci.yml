@@ -1,7 +1,7 @@
 # The functional part of `make check` on GitHub's runners, for every pull request and every push to main (ADR 0066).
 # Each job runs the named jobs of scripts/check.sh (TP_CHECK_ONLY), so CI and `make check` run the same commands.
-# The budgets (timing tests, ADR 0009), the Android and iOS gates stay on the maintainer's machine: a full
-# `make check` runs there every day.
+# The budgets (timing tests, ADR 0009), the Android and iOS gates, WebKit (Linux's is not Safari) and the specs that
+# need a GPU stay on the maintainer's Mac: a full `make check` runs there every day.
 name: CI
 
 on:
@@ -66,7 +66,7 @@ jobs:
           retention-days: 7
 
   browser:
-    name: Browser components, import coverage, sync end-to-end
+    name: Browser components (Chromium), import coverage, sync end-to-end
     runs-on: ubuntu-latest
     timeout-minutes: 30
     steps:
@@ -77,10 +77,11 @@ jobs:
         with:
           go: "true"
           web: "true"
-          browsers: chromium webkit
+          browsers: chromium
       - name: scripts/check.sh go-bins web-cover-imports web-browser web-sync
         env:
           TP_CHECK_ONLY: go-bins,web-cover-imports,web-browser,web-sync
+          TP_TEST_NO_WEBKIT: "1"
         run: TMPDIR="$RUNNER_TEMP" scripts/check.sh
       - if: failure()
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
@@ -94,7 +95,7 @@ jobs:
           retention-days: 7
 
   e2e:
-    name: Playwright end-to-end (${{ matrix.shard }}/3)
+    name: Playwright end-to-end, Chromium (${{ matrix.shard }}/3)
     runs-on: ubuntu-latest
     timeout-minutes: 30
     strategy:
@@ -109,10 +110,11 @@ jobs:
         with:
           go: "true"
           web: "true"
-          browsers: chromium webkit
+          browsers: chromium
       - name: scripts/check.sh go-bins web-build e2e
         env:
           TP_CHECK_ONLY: go-bins,web-build,e2e
+          TP_TEST_NO_WEBKIT: "1"
           TP_E2E_SHARD: ${{ matrix.shard }}/3
         run: TMPDIR="$RUNNER_TEMP" scripts/check.sh
       - if: failure()

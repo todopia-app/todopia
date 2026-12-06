@@ -19,6 +19,9 @@ import { CHROMIUM_ARGS } from "./test/chromium-args";
 // distort them (controller ruling P8).
 // Pre-bundled up front for every browser project: a dependency Vite discovers mid-run makes it
 // re-optimise and reload, so the first run after a dependency change would see click timeouts.
+// `TP_TEST_NO_WEBKIT=1` leaves the WebKit project out: hosted CI runs on Linux, whose WebKit (WebKitGTK) is not the
+// Safari users run, so WebKit runs on the maintainer's Mac only (ADR 0066). `--project browser-webkit` then selects nothing.
+const WEBKIT = process.env.TP_TEST_NO_WEBKIT !== "1";
 const browserOptimizeDeps = {
   include: [
     "@tiptap/core",
@@ -126,6 +129,8 @@ export default defineConfig({
           },
         },
       },
+      ...(WEBKIT
+        ? [
       {
         extends: true,
         optimizeDeps: browserOptimizeDeps,
@@ -173,10 +178,12 @@ export default defineConfig({
             enabled: true,
             provider: playwright(),
             headless: true,
-            instances: [{ browser: "webkit" }],
+            instances: [{ browser: "webkit" as const }],
           },
         },
       },
+          ]
+        : []),
       {
         extends: true,
         optimizeDeps: browserOptimizeDeps,

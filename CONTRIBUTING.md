@@ -72,8 +72,8 @@ make check
 
 It takes about ten minutes. `make check-android` and `make check-ios` are the gates for the native clients.
 
-GitHub Actions runs the same checks on your pull request, except the performance budgets (timing tests need a quiet
-machine; the maintainer runs them). A red job names the `scripts/check.sh` jobs it ran, and
+GitHub Actions runs the same checks on your pull request, in Chromium, except the performance budgets (timing tests
+need a quiet machine), WebKit (Linux's is not Safari) and the landing's 3D (it needs a GPU); the maintainer runs those. A red job names the `scripts/check.sh` jobs it ran, and
 `TP_CHECK_ONLY=<those jobs> scripts/check.sh` reruns them on your machine; its logs are attached to the run.
 
 ## Pull requests

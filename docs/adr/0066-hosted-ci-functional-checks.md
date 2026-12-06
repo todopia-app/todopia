@@ -22,7 +22,7 @@ reasoning binds them to stable hardware.
 - **`.github/workflows/ci.yml` runs the functional part of `make check`** on every pull request and every push to
   `main`, on `ubuntu-latest`, in five parallel jobs: Go (gofmt, vet, golangci-lint, unit + integration tests), web
   (svelte-check, lint, layers, unit tests, build, size budget, the Caddy tests), browser (the component tests in
-  Chromium and WebKit, the import coverage, the sync end-to-end tests), Playwright end-to-end in three shards, and
+  Chromium, the import coverage, the sync end-to-end tests), Playwright end-to-end in Chromium in three shards, and
   repository (generated code, `buf lint`, `buf breaking` against the pull request's base, gitleaks, the scripts).
 - **CI runs `scripts/check.sh`'s own jobs**, selected by name (`TP_CHECK_ONLY=go-lint,go-test scripts/check.sh`),
   never a copy of their commands: one definition of every check, and a CI failure reproduces with the same line.
@@ -31,6 +31,12 @@ reasoning binds them to stable hardware.
 - **The workflow needs no secret and holds no write permission:** `permissions: contents: read`, `pull_request`
   (never `pull_request_target`), third-party actions pinned by commit, toolchains pinned to AGENTS.md
   "Prerequisites".
+- **WebKit and the GPU-drawn specs run on the maintainer's Mac only** (owner, 2026-12-06, after the first run). The
+  runners' WebKit is WebKitGTK, not the Safari users run: its fonts, layout and encoders differ, so its failures say
+  nothing about Safari. CI sets `TP_TEST_NO_WEBKIT=1` (the `browser-webkit` and `auth-webkit` projects select nothing)
+  and installs Chromium only. A runner has no GPU: on a software WebGL `e2e/landing.spec.ts` skips, as
+  `e2e-auth/mascot.spec.ts` already did (`web/test/webgl.ts`). Chromium on Linux also reports no mouse
+  (`pointer: none`, `hover: none`); `web/test/chromium-args.ts` gives it the desktop's fine pointer and hover.
 - **The performance budgets stay off hosted runners**, as do the Android and iOS gates (`make check-android`,
   `make check-ios`: an emulator, a simulator, Xcode) and the nightly fixer. The maintainer's home server, a
   MacBook Pro, runs the whole `make check` (budgets included) every day; a budget that regresses is found there,
