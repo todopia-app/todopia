@@ -489,7 +489,7 @@
   .seats {
     height: 0.25rem;
     overflow: hidden;
-    border-radius: var(--radius-full);
+    border-radius: var(--radius-control);
     background: var(--muted);
   }
   .seats span {
