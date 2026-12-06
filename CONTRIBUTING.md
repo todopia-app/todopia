@@ -20,7 +20,7 @@ ask the same thing of every pull request, however it was written:
 - you have **read every line** and can explain it;
 - you have **run it**: the tests pass and you tried the change in the app;
 - it does **one thing**, with tests that would fail without it;
-- you agree to the [CLA](CLA.md) (a box in the pull request template).
+- you have signed the [CLA](CLA.md): the `license/cla` check on the pull request is green.
 
 Agents working in this repository should read [AGENTS.md](AGENTS.md) first. It holds the rules the codebase is built
 on, and every layer and feature directory has its own `AGENTS.md`.
@@ -81,10 +81,16 @@ It takes about ten minutes. `make check-android` and `make check-ios` are the ga
 
 ## License and the contributor agreement
 
-Before your first pull request is merged, you agree to the [Contributor License Agreement](CLA.md): tick its box in
-the pull request description. You keep the copyright in your work. You give the maintainer a license to ship it under
-other terms too, which the official apps need (the App Store and Google Play don't accept AGPL-only code from third
-parties), and your contribution stays available to everyone under the [GNU AGPL-3.0](LICENSE) in this repository.
+Before your first pull request is merged, you sign the [Contributor License Agreement](CLA.md). CLA Assistant
+comments on that pull request with a link: sign in with GitHub, agree, and the `license/cla` check turns green. You
+sign once; it covers your later contributions too. A pull request without a green `license/cla` is not merged.
+
+You keep the copyright in your work. You give the maintainer a license to ship it under other terms too, which the
+official apps need (the App Store and Google Play don't accept AGPL-only code from third parties), and your
+contribution stays available to everyone under the [GNU AGPL-3.0](LICENSE) in this repository.
+
+The text you sign is a gist that mirrors [CLA.md](CLA.md) word for word. A change to CLA.md is made in both places
+together, and CLA Assistant then asks contributors to sign the new version.
 
 The brand (name, logo, icons, mascot, recorded voices) is not open for reuse in forks or store listings; see
 [TRADEMARK.md](TRADEMARK.md).
