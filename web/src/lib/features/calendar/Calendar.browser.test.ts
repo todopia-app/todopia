@@ -1,12 +1,12 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import "../../ui/tokens.css";
 import { ScheduleKind, TaskStatus } from "../../core/pb/todopia/sync/v1/entities_pb";
-import { userEvent } from "vitest/browser";
+import { page, userEvent } from "vitest/browser";
 import { createRawSnippet } from "svelte";
 import { dateOfEpochDay, formatMonthSpan, formatTime, localeHour12, localeWeekStart } from "../../core/time";
 import { weekStartDay } from "../../model/ribbon";
 import { onDayClosed } from "../../ui";
-import { indexedEngine, isoOf, mountCalendar, reactiveView, timed, today } from "../../../../test/calendar-harness";
+import { HEIGHT, WIDTH, indexedEngine, isoOf, mountCalendar, reactiveView, timed, today } from "../../../../test/calendar-harness";
 import { settings, task } from "../../../../test/sync-fixtures";
 import { inkOffset } from "../../../../test/ink";
 import { loadDraft } from "./draft-chunk";
@@ -534,6 +534,9 @@ describe("Calendar", () => {
 // (`select`, `step`; with `keys`, a focus selects and the window's keydown goes to the keymap).
 
 describe("the toolbar's centre (motto)", () => {
+  // The tests read the window's width before they mount; the harness sets it on mount, so set it first (alone, a test
+  // would otherwise read the runner's default width).
+  beforeEach(() => page.viewport(WIDTH, HEIGHT));
   const center = (text: string) =>
     createRawSnippet(() => ({
       render: () => `<span data-testid="center" style="display:block;overflow:hidden;white-space:nowrap;text-overflow:ellipsis">${text}</span>`,

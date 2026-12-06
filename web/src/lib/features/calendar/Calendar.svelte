@@ -1267,6 +1267,12 @@
   .has-center .tail {
     justify-self: end;
   }
+  /* The month's room in full: `min(9rem, 100%)` is a cyclic percentage in the start cell's max-content, so the cell came
+     out narrower than its content and the view pill ran into the centre. The cell never shrinks below its content here,
+     so the cap has nothing to do. */
+  .has-center .month {
+    min-width: 9rem;
+  }
   /* The centre in the middle of the window (top bar controls 2026-11-30): the spacers' widths (`--shift-before` /
      `-after`) are measured; short of room they give way first (a huge shrink weight), then the words. A width, not a
      basis: the grid sizes the centre's column by it. */
