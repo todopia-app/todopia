@@ -2,7 +2,7 @@ import { describe, expect, it, vi } from "vitest";
 import { userEvent } from "vitest/browser";
 import "../../ui/tokens.css";
 import { atWallTime, dateOfEpochDay, timestampOf } from "../../core/time";
-import { isApplePlatform, loadDuplicate } from "../../commands";
+import { isApplePlatform, loadDuplicate, selecting } from "../../commands";
 import { type Schedule } from "../../model/schedule";
 import { isoOf, timed, ZONE } from "../../../../test/calendar-harness";
 import { loadDraft } from "./draft-chunk";
@@ -78,9 +78,14 @@ describe("calendar gestures: move and resize", () => {
     const h = home();
     const m = await mount([timed("t1", h + 1, 600, 60), allDay("w", h + 2, h + 2)]);
     const run = vi.spyOn(m.commands, "run");
+    // The selection's modifiers on this platform (ADR 0023): ⌘, Ctrl and Shift on Apple; Ctrl and Shift elsewhere,
+    // where the Windows key is no click modifier (a Win+press is a plain press, and drags).
+    const plain = { metaKey: false, ctrlKey: false, shiftKey: false };
+    const selectingMods = [{ metaKey: true }, { ctrlKey: true }, { shiftKey: true }].filter((mods) => selecting({ ...plain, ...mods }));
+    expect(selectingMods.length).toBe(isApplePlatform() ? 3 : 2);
     for (const id of ["t1", "w"]) {
       const c = center(m.button(id));
-      for (const mods of [{ metaKey: true }, { ctrlKey: true }, { shiftKey: true }]) {
+      for (const mods of selectingMods) {
         const p = press(c.x, c.y, mods);
         await p.to(c.x + 40, c.y, mods);
         await p.to(c.x + 40, c.y + 40, mods);
