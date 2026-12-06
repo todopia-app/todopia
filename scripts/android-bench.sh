@@ -82,6 +82,10 @@ if [ "$MODE" = "all" ] || [ "$MODE" = "measure" ]; then
     night off
     exit 1
   }
+  # Every connected run empties the device's output directory, `night off` too: keep the night's results first.
+  NIGHT_RESULTS="$(mktemp -d "${TMPDIR:-/tmp}/tp-bench-night.XXXXXX")"
+  cp -R benchmark/build/outputs/connected_android_test_additional_output/. "$NIGHT_RESULTS"
   night off
-  python3 "$ROOT/scripts/android-bench-report.py" benchmark/build/outputs/connected_android_test_additional_output
+  python3 "$ROOT/scripts/android-bench-report.py" "$NIGHT_RESULTS"
+  rm -rf "$NIGHT_RESULTS"
 fi
