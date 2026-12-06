@@ -1,4 +1,4 @@
-.PHONY: android-smoke bench-android check-android test-android-sync check-ios gen-ios test-ios-sync test-sync dev dev-server blob-setup dev-web check check-go check-web check-repo test-go test-go-integration db-up db-down migrate test-web test-e2e gen check-gen proto-lint proto-breaking gitleaks deploy bootstrap test-deploy test-scripts test-selfhost stats-up
+.PHONY: android-smoke bench-android check-android play-upload test-android-sync check-ios gen-ios test-ios-sync test-sync dev dev-server blob-setup dev-web check check-go check-web check-repo test-go test-go-integration db-up db-down migrate test-web test-e2e gen check-gen proto-lint proto-breaking gitleaks deploy bootstrap test-deploy test-scripts test-selfhost stats-up
 
 DB_URL := postgres://todopia:todopia@127.0.0.1:$${TP_PG_PORT:-5433}/todopia?sslmode=disable
 
@@ -60,6 +60,13 @@ bench-android:
 # every install on the owner's phone.
 android-smoke:
 	scripts/android-smoke.sh
+
+# The Android release bundle to a Google Play testing track (scripts/android-play-upload.sh; apps/android/AGENTS.md,
+# "Publishing to Google Play"): prints the plan, checks the keys, runs the four release gates above, then uploads.
+# TRACK is required (internal | alpha | beta; never production); DRY_RUN=1 stops after the plan and the checks.
+play-upload:
+	@test -n "$(TRACK)" || { echo "play-upload: TRACK is required: make play-upload TRACK=alpha" >&2; exit 2; }
+	scripts/android-play-upload.sh "$(TRACK)"
 
 # The Android engine against the real server + Postgres (scripts/android-sync-it.sh; the dev Postgres by default).
 test-android-sync:

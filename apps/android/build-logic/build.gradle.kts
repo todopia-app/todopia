@@ -10,4 +10,5 @@ dependencies {
     implementation(libs.ktlint.gradlePlugin)
     implementation(libs.wire.gradlePlugin)
     implementation(libs.baselineprofile.gradlePlugin)
+    implementation(libs.playPublisher.gradlePlugin)
 }

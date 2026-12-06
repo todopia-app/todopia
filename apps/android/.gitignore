@@ -3,6 +3,8 @@
 build/
 local.properties
 keystore.properties
+# The Google Play service account key (app/build.gradle.kts, play {}): never committed
+play-service-account.json
 *.jks
 *.keystore
 captures/

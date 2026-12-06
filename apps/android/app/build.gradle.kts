@@ -1,5 +1,7 @@
 import com.android.build.api.variant.BuildConfigField
 import com.android.build.api.variant.HostTestBuilder
+import com.github.triplet.gradle.androidpublisher.ReleaseStatus
+import com.github.triplet.gradle.androidpublisher.ResolutionStrategy
 import java.util.Properties
 
 plugins {
@@ -7,6 +9,7 @@ plugins {
     id("todopia.android.compose")
     id("todopia.android.baselineprofile")
     id("todopia.android.mappings")
+    id("todopia.android.play")
 }
 
 val versionCodeProp = providers.gradleProperty("tp.versionCode").get().toInt()
@@ -85,6 +88,36 @@ android {
 
     packaging {
         resources.excludes += setOf("META-INF/*.version", "META-INF/*.kotlin_module", "kotlin/**", "DebugProbesKt.bin")
+    }
+}
+
+// Google Play publishing (apps/android/AGENTS.md, "Publishing to Google Play"): the Play
+// Developer API through a service account. Its JSON key is play-service-account.json (gitignored) or the file
+// TP_PLAY_SERVICE_ACCOUNT names; without either, nothing changes for a build, and a publish task fails asking for
+// credentials. Only `release` publishes (smoke, benchmark and profile builds never do); the default track is the
+// closed test (`alpha`, "Closed testing - Alpha"), never production; release notes are src/main/play/release-notes/.
+// The upload goes through scripts/android-play-upload.sh (make play-upload TRACK=…), which runs the release gates first.
+val playServiceAccount =
+    providers
+        .environmentVariable("TP_PLAY_SERVICE_ACCOUNT")
+        .map { file(it) }
+        .orElse(provider { rootProject.file("play-service-account.json").takeIf { it.exists() } })
+
+play {
+    enabled.set(false)
+    playServiceAccount.orNull?.let { serviceAccountCredentials.set(it) }
+    track.set("alpha")
+    releaseStatus.set(ReleaseStatus.COMPLETED)
+    defaultToAppBundles.set(true)
+    // A versionCode Play already has fails the upload (bump tp.versionCode), never renumbered behind our back.
+    resolutionStrategy.set(ResolutionStrategy.FAIL)
+}
+
+android {
+    playConfigs {
+        register("release") {
+            enabled.set(true)
+        }
     }
 }
 

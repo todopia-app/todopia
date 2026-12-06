@@ -22,6 +22,7 @@ androidxTestRunner = "1.7.0"
 uiautomator = "2.4.1"
 ktlintGradle = "14.2.0"
 ktlint = "1.8.0"
+playPublisher = "4.1.2"
 
 [libraries]
 # Build logic (convention plugins).
@@ -32,6 +33,7 @@ serialization-gradlePlugin = { module = "org.jetbrains.kotlin:kotlin-serializati
 ktlint-gradlePlugin = { module = "org.jlleitschuh.gradle:ktlint-gradle", version.ref = "ktlintGradle" }
 wire-gradlePlugin = { module = "com.squareup.wire:wire-gradle-plugin", version.ref = "wire" }
 baselineprofile-gradlePlugin = { module = "androidx.baselineprofile:androidx.baselineprofile.gradle.plugin", version.ref = "baselineprofile" }
+playPublisher-gradlePlugin = { module = "com.github.triplet.gradle:play-publisher", version.ref = "playPublisher" }
 
 # Runtime.
 wire-runtime = { module = "com.squareup.wire:wire-runtime", version.ref = "wire" }

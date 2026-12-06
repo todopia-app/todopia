@@ -18,8 +18,8 @@ that fail without it — see the root `AGENTS.md`, "Product quality bar". Before
 - AGP 9.5 (built-in Kotlin: no `kotlin-android` plugin), Kotlin 2.4, Gradle 9.9 (wrapper), compileSdk 37.2,
   targetSdk 36, minSdk 26. Versions live in `gradle/libs.versions.toml`; conventions in `build-logic/`
   (`todopia.jvm`, `todopia.android.library`, `todopia.android.application`, `todopia.android.compose`,
-  `todopia.android.test`, `todopia.android.baselineprofile`, `todopia.wire`, `todopia.serialization`,
-  `todopia.ktlint`).
+  `todopia.android.test`, `todopia.android.baselineprofile`, `todopia.android.play`, `todopia.wire`,
+  `todopia.serialization`, `todopia.ktlint`).
 
 ## Commands (from apps/android)
 
@@ -31,8 +31,8 @@ that fail without it — see the root `AGENTS.md`, "Product quality bar". Before
 ./gradlew ktlintFormat               # fix formatting
 ```
 
-From the repository root: `make check-android` (the Android gate, not part of `make check`) and `make bench-android`
-(the macrobenchmarks, below).
+From the repository root: `make check-android` (the Android gate, not part of `make check`), `make bench-android`
+(the macrobenchmarks, below) and `make play-upload TRACK=alpha` (a release to a Play testing track, below).
 
 ## Benchmarks (`:benchmark`, `make bench-android`)
 
@@ -119,6 +119,43 @@ without "USB debugging (Security settings)". UiAutomator from another process wo
 
 Scenarios find things by the app's string resources (any locale), roles, test tags and accessible names, never by
 pixels; fixtures are the seed's "Smoke …" tasks at the top of the Inbox. The suite is not part of `check`.
+
+## Publishing to Google Play (`make play-upload TRACK=…`)
+
+Releases reach Play's testing tracks through the Play Developer API, not the Console: the Gradle Play Publisher plugin
+(`com.github.triplet.play`, pinned in `gradle/libs.versions.toml`, applied by the `todopia.android.play` convention;
+the `play {}` block of `app/build.gradle.kts`).
+Only the `release` variant publishes (`smoke` and the profile builds have no publish tasks); the default track is
+`alpha` (the closed test "Closed testing - Alpha"), status `completed`, a versionCode Play already has fails the upload.
+Without a service account key nothing changes for a build: the plugin's tasks exist and fail asking for credentials.
+
+**The one-time setup (owner):** in Google Cloud, a project → enable the "Google Play Android Developer API" → a service
+account (no Cloud role needed) → Keys → a JSON key, saved as `apps/android/play-service-account.json` (gitignored; or
+anywhere, with `TP_PLAY_SERVICE_ACCOUNT=<path>`). In the Play Console → Users and permissions → Invite new users →
+the service account's e-mail (`client_email` in the key) → App permissions → `app.todopia` with only "Release apps to
+testing tracks" and "Manage testing tracks and edit tester lists"; no account permissions, no production rights. The
+upload key (`keystore.properties`) signs the bundle as for a manual upload. The very first upload of an app cannot go
+through the API (done: 1.0.0 and 1.0.1 were uploaded in the Console).
+
+**Each release:** bump `tp.versionCode` and `tp.versionName` (`gradle.properties`), write the release notes
+(`app/src/main/play/release-notes/<language>/default.txt`, or `<track>.txt` for one track; 500 characters at most),
+commit, then from the repository root:
+
+```bash
+DRY_RUN=1 make play-upload TRACK=alpha   # the plan (app, version, track, notes, keys), nothing built or uploaded
+make play-upload TRACK=alpha             # the four release gates (check-android, test-android-sync, android-smoke, bench-android), then the upload
+```
+
+`scripts/android-play-upload.sh` refuses without a track, refuses `production` (a Console step), refuses a dirty tree
+(what ships is what is committed; `bench-android` regenerates the baseline profile, so commit it and rerun with
+`SKIP_GATES=1`, which skips the gates only when they passed on that very commit). An agent asks the owner before a
+real upload, as before any push or deploy.
+
+**The store listing** can live in `app/src/main/play/listings/<language>/` (`title.txt`, `short-description.txt`,
+`full-description.txt`, `graphics/phone-screenshots/1.png`, …; the plugin's layout): `./gradlew
+:app:bootstrapReleaseListing` downloads the live listing there (it first empties `app/src/main/play/`, release notes
+included: restore them from git), `./gradlew :app:publishReleaseListing` uploads it. It is not part of
+`make play-upload`, and the listing is not in the repository yet (the maintainer's notes hold it).
 
 ## Layering
 
