@@ -99,7 +99,9 @@ tour back on return.
   means no tour. *Builder's call after the final review:* the first draft stored `onboarding_done` with a backfill to
   true, which an existing user's cached row would still read as false and show the tour.
 - The tour opens once, after the first sign-in of an unseen account, over the home route, as soon as the user's
-  settings row is there (never in the demo, never over the settings route or an open dialog). Closing it in any
+  settings row is there and the engine has caught up once (`synced`) in this load (never in the demo, never over the
+  settings route or an open dialog). *Amended 2026-12-07:* a reload between the server's ack of the flag and its delta
+  hydrated the row from before it (the sync engine's known gap) and showed a closed tour again. Closing it in any
   way — Skip tour, `Esc`, the last Next, a CTA — sets the flag (a preference change: no undo step, ADR 0011).
 - Signing up and signing in on a second device: the flag is synced, so the tour does not show there.
 - Offline right after sign-up: the flag is a mutation like any other; it lands when the device reconnects.

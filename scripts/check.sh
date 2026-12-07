@@ -51,9 +51,14 @@ printf '%s (pid %s, since %s)\n' "$PWD" "$$" "$(date +%H:%M)" >"$lock_file"
 
 # Containers of killed runs (a SIGKILL skips the EXIT trap). Under the lock no other run of this script is
 # alive, so each container labelled `todopia-check=locked` is left over; one of an older script
-# (no label value) is left over once it is an hour old.
-stale=$(docker ps -a --filter label=todopia-check \
-	--format '{{.ID}} {{.Label "todopia-check"}} {{.Status}}' 2>/dev/null |
+# (no label value) is left over once it is an hour old. So is one labelled `todopia-e2e`: the e2e harness's own
+# Postgres and S3 stand-in (web/test/server-harness.ts), which outlive a test process that dies before its cleanup
+# (2026-12-07: two on the home server after a daily run). An e2e run outside this script (another worktree) may own
+# a younger one, so only the hour rule applies to those.
+stale=$({
+	docker ps -a --filter label=todopia-check --format '{{.ID}} {{.Label "todopia-check"}} {{.Status}}'
+	docker ps -a --filter label=todopia-e2e --format '{{.ID}} - {{.Status}}'
+} 2>/dev/null |
 	awk '$2 == "locked" || / (hour|day|week|month|year)s?( |$)/ {print $1}')
 if [ -n "$stale" ]; then
 	echo "make check: removing $(echo "$stale" | wc -l | tr -d ' ') container(s) left by killed runs"
