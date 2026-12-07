@@ -5,6 +5,11 @@ export interface TourRuleState {
   demo: boolean;
   route: string;
   settingsLoaded: boolean;
+  /**
+   * The engine has been `synced` once in this mount. Until then the row may predate an acknowledged `onboarding.done`
+   * (a reload between its ack and its delta hydrates the old row; sync AGENTS.md, the known gap).
+   */
+  caughtUp: boolean;
   onboardingDone: boolean;
   overlay: Overlay | null;
   editorOpen: boolean;
@@ -14,10 +19,11 @@ export interface TourRuleState {
 
 /**
  * The welcome tour opens by itself (onboarding spec §5) once per mount, on the home route of a signed-in account
- * whose settings row is there and says it has not seen the tour, with no overlay or editor open; never in the demo.
+ * whose settings row is there and, after the first catch-up, says it has not seen the tour, with no overlay or editor
+ * open; never in the demo.
  */
 export function shouldAutoOpenTour(s: TourRuleState): boolean {
-  return !s.demo && s.route === "home" && s.settingsLoaded && !s.onboardingDone && s.overlay === null && !s.editorOpen && !s.alreadyOpened;
+  return !s.demo && s.route === "home" && s.settingsLoaded && s.caughtUp && !s.onboardingDone && s.overlay === null && !s.editorOpen && !s.alreadyOpened;
 }
 
 /**

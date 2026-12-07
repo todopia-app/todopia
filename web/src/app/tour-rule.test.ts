@@ -2,9 +2,9 @@ import { describe, expect, it } from "vitest";
 import { loadTour, shouldAutoOpenTour, type TourRuleState } from "./tour-rule";
 
 // When the welcome tour opens by itself (onboarding spec §5): once per mount, on the home route of a signed-in
-// account whose settings row is there and says not done, with nothing else open.
+// account whose settings row is there and says not done after the first catch-up, with nothing else open.
 
-const open: TourRuleState = { demo: false, route: "home", settingsLoaded: true, onboardingDone: false, overlay: null, editorOpen: false, alreadyOpened: false };
+const open: TourRuleState = { demo: false, route: "home", settingsLoaded: true, caughtUp: true, onboardingDone: false, overlay: null, editorOpen: false, alreadyOpened: false };
 
 describe("shouldAutoOpenTour", () => {
   it("opens for a new account on the planner with nothing else open", () => {
@@ -15,6 +15,10 @@ describe("shouldAutoOpenTour", () => {
     ["in the demo", { demo: true }],
     ["over the settings route", { route: "settings" }],
     ["before the settings row is there", { settingsLoaded: false }],
+    // A reload between the ack of `onboarding.done` and its delta hydrates the row from before it (sync AGENTS.md,
+    // the known gap) until the first catch-up: opening then would show a closed tour again (2026-12-07, the flaky
+    // e2e "Skip tour closes it for good").
+    ["before the first catch-up", { caughtUp: false }],
     ["once the tour was closed", { onboardingDone: true }],
     ["over another overlay", { overlay: "palette" }],
     ["over the task editor", { editorOpen: true }],

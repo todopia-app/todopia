@@ -633,6 +633,11 @@
   // that has not seen it (`tour-rule.ts`), or by `onboarding.open`. Its clips follow the scheme of the theme on screen.
   let WelcomeTour = $state<typeof import("../lib/features/onboarding").WelcomeTour>();
   let tourOpened = false;
+  // The engine that has been `synced` once (`tour-rule.ts` `caughtUp`): a new engine (another account) starts over.
+  let caughtUpEngine = $state<SyncEngine>();
+  $effect(() => {
+    if (engine?.status === "synced") caughtUpEngine = engine;
+  });
   $effect(() => {
     if (overlay !== "onboarding" || WelcomeTour) return;
     void loadTour(
@@ -650,6 +655,7 @@
       demo: isDemo,
       route: route.name,
       settingsLoaded: loaded,
+      caughtUp: engine !== undefined && caughtUpEngine === engine,
       onboardingDone: loaded ? preferences(engine!, userId).onboardingDone : true,
       overlay,
       editorOpen: ui.editor() !== null,
