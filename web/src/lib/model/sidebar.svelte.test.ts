@@ -265,17 +265,25 @@ describe("createSidebarRows", () => {
     await env.engine.start();
     await until(() => env!.engine.tasks.size === 3 && env!.engine.taskTags.size === 2);
     const engine = env.engine;
-    // Link reads: links are immutable, so each one is read once, when it first appears.
+    // Link reads: links are immutable, so each one is read once, when it first appears, as a plain row
+    // (`taskTagLink`): never through the reactive map, whose `get` creates a signal per key and hands out a `$state`
+    // proxy (~4 ms of the first build at 7 000 links, the sidebar budget's tag mode).
     let reads = 0;
+    let mapReads = 0;
+    const realLink = engine.taskTagLink.bind(engine);
+    engine.taskTagLink = (id: string) => (reads++, realLink(id));
     const linkMap = engine.taskTags as Map<string, unknown>;
     const realGet = linkMap.get.bind(linkMap);
-    linkMap.get = (id: string) => (reads++, realGet(id));
+    const realHas = linkMap.has.bind(linkMap);
+    linkMap.get = (id: string) => (mapReads++, realGet(id));
+    linkMap.has = (id: string) => (mapReads++, realHas(id));
     const none = new SvelteSet<string>();
     const sr = createSidebarRows(engine, () => ({ groupBy: "tag", collapsed: none, doneOpen: none, lingering: none }));
     dispose = sr.dispose;
     stop = observe(() => sr.rows);
     flushSync();
     expect(reads).toBe(2); // the two links
+    expect(mapReads).toBe(0);
     const rowOf = (key: string) => sr.rows.find((r) => r.key === key);
     const before = { t2: rowOf("t:g1:t2"), t3: rowOf("t:g2:t3") };
     expect(before.t2).toBeDefined();
@@ -292,7 +300,8 @@ describe("createSidebarRows", () => {
     engine.mutate([mut(uuidv7(), Op.PURGE, "t3:g2", { entity: EntityKind.TASK_TAG })]);
     r0 = reads;
     flushSync();
-    expect(reads - r0).toBe(0); // a purge reads no link
+    expect(reads - r0).toBe(3); // a purge only checks which of the three links it has seen is gone
+    expect(mapReads).toBe(0);
     expect(rowOf("t:g1:t2")).not.toBe(before.t2); // list "b" re-derived
     expect(sr.rows).toEqual(sidebarRows(engine, { groupBy: "tag", collapsed: none, doneOpen: none, lingering: none }));
   });

@@ -27,6 +27,13 @@ export interface BatchInfo {
   container: "live" | "trashed" | "missing";
   /** The trashed container's id when `container === "trashed"`. */
   containerId?: string;
+  /**
+   * The root's own row and, when `container === "trashed"`, the container's row with its kind: the store's objects
+   * `batchInfo` already holds, so a reader that names them (`trashEntries`) looks nothing up again (each `engine.lists` /
+   * `tasks` / `tags` read is a `SvelteMap.get`, a sizeable part of the 1 ms budget over 200 batches).
+   */
+  row?: List | Task | Tag;
+  containerRow?: { kind: "list"; row: List } | { kind: "task"; row: Task };
   /** `deleted_at` of the root, ms (0 without a root). */
   deletedAt: number;
   rows: { lists: readonly List[]; tasks: readonly Task[]; tags: readonly Tag[] };
@@ -47,6 +54,7 @@ export function batchInfo(e: TrashTree, batch: string): BatchInfo {
   let at: List | Task | Tag | undefined;
   let top = false;
   let container: List | Task | undefined;
+  let containerIsTask = false;
   let roots = rows.tags.length;
   if (roots === 1) {
     const g = rows.tags[0] as Tag;
@@ -64,15 +72,18 @@ export function batchInfo(e: TrashTree, batch: string): BatchInfo {
     const parentId = t.parentTaskId;
     const c = parentId ? e.tasks.get(parentId) : e.lists.get(t.listId);
     if (c !== undefined && (parentId ? tasks?.has(c) : lists.has(c))) continue;
-    if (++roots === 1) [root, at, container] = [{ kind: "task", id: t.id, batch }, t, c];
+    if (++roots === 1) [root, at, container, containerIsTask] = [{ kind: "task", id: t.id, batch }, t, c, !!parentId];
   }
   if (roots !== 1 || root === undefined || at === undefined) return { root: undefined, container: "missing", deletedAt: 0, rows };
   const deletedAt = at.deletedAt ? timestampMs(at.deletedAt) : 0;
   // A tag and a top-level list sit in nothing: live.
-  if (top) return { root, container: "live", deletedAt, rows };
-  if (container === undefined) return { root, container: "missing", deletedAt, rows };
-  if (container.deletedAt) return { root, container: "trashed", containerId: container.id, deletedAt, rows };
-  return { root, container: "live", deletedAt, rows };
+  if (top) return { root, container: "live", deletedAt, rows, row: at };
+  if (container === undefined) return { root, container: "missing", deletedAt, rows, row: at };
+  if (container.deletedAt) {
+    const containerRow = containerIsTask ? { kind: "task" as const, row: container as Task } : { kind: "list" as const, row: container as List };
+    return { root, container: "trashed", containerId: container.id, deletedAt, rows, row: at, containerRow };
+  }
+  return { root, container: "live", deletedAt, rows, row: at };
 }
 
 /** The roots of every batch whose container is live, newest first (Empty trash, A23). */

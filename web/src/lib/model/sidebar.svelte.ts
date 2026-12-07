@@ -27,7 +27,7 @@ import {
 // outer `$derived` re-walks the tree and concatenates the cached sections; a full build happens once,
 // at start-up.
 
-type Tree = Pick<SyncEngine, "lists" | "listsIn" | "tasksIn" | "scheduledIn" | "tasks" | "tags" | "taskTags">;
+type Tree = Pick<SyncEngine, "lists" | "listsIn" | "tasksIn" | "scheduledIn" | "tasks" | "tags" | "taskTags" | "taskTagLink">;
 type TagIds = ReadonlyMap<string, readonly string[]>;
 
 /**
@@ -176,9 +176,10 @@ export function createSidebarRows(
   // Tag mode only (deriveds are lazy): the reactive `tagIdsByTask`, kept incrementally. Links are
   // immutable (CREATE and PURGE only, ADR 0007), so the state depends on ONE signal for all of them:
   // the link map's key set (`keys()` tracks the map's version, which every CREATE / PURGE bumps). It
-  // diffs the link ids against the ones it has seen and reads only new links, untracked; the tags'
-  // liveness is tracked (one `deletedAt` per tag). Measured with 7 000 links: per-link tracking
-  // (`taggedWith` per tag) made the first build ~10 ms slower. A task's array in `byTask` is
+  // diffs the link ids against the ones it has seen and reads only new links, as plain rows
+  // (`taskTagLink`: no `SvelteMap` signal per key, no `$state` proxy); the tags' liveness is tracked
+  // (one `deletedAt` per tag). Measured with 7 000 links: per-link tracking (`taggedWith` per tag)
+  // made the first build ~10 ms slower, and reading the links through the reactive map ~4 ms. A task's array in `byTask` is
   // replaced, never mutated after the first state, so a list slice holding the old one sees the
   // difference.
   // eslint-disable-next-line svelte/prefer-svelte-reactivity
@@ -210,7 +211,7 @@ export function createSidebarRows(
     };
     untrack(() => {
       const addLink = (id: string) => {
-        const link = e.taskTags.get(id);
+        const link = e.taskTagLink(id);
         if (!link) return;
         links.set(id, link);
         if (live.has(link.tagId)) add(link.taskId, link.tagId);
@@ -224,7 +225,7 @@ export function createSidebarRows(
       // Purged links: `links` has keys no longer in `e.taskTags` (checked directly, no 7k Set).
       if (links.size + fresh.length !== e.taskTags.size) {
         for (const [id, l] of links) {
-          if (e.taskTags.has(id)) continue;
+          if (e.taskTagLink(id) !== undefined) continue;
           if (applied.has(l.tagId)) remove(l.taskId, l.tagId);
           links.delete(id);
         }

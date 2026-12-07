@@ -1,5 +1,6 @@
 import { plainTitle } from "../../core/title-links";
 import { isNote, isWontDo } from "../../model/task";
+import type { List, Tag, Task } from "../../core/pb/todopia/sync/v1/entities_pb";
 import { batchInfo, type TrashRoot, type TrashTree } from "../../model/trash";
 
 // The trash panel's entries (M5a spec §7.1, A19, A20, A35): one per batch with a single root and a
@@ -36,16 +37,17 @@ const plural = (n: number, one: string, many: string) => `${n} ${n === 1 ? one :
 /** A name as the texts quote it: `“Work”`, or "Untitled list" for an empty one. */
 const quoted = (name: string, kind: TrashRoot["kind"]) => (name === "" ? `Untitled ${kind}` : `“${name}”`);
 
-function title(e: TrashTree, r: TrashRoot, rows: { lists: number; tasks: number }): string {
+/** The entry's title from the root's own row (`BatchInfo.row`, the store's object: nothing is looked up again). */
+function title(r: TrashRoot, row: List | Task | Tag, rows: { lists: number; tasks: number }): string {
   if (r.kind === "tag") {
-    const name = e.tags.get(r.id)?.name ?? "";
+    const name = (row as Tag).name;
     return name === "" ? "Untitled tag" : `Tag ${quoted(name, "tag")}`;
   }
   if (r.kind === "task") {
-    const base = quoted(plainTitle(e.tasks.get(r.id)?.title ?? ""), "task");
+    const base = quoted(plainTitle((row as Task).title), "task");
     return rows.tasks > 1 ? `${base} and ${plural(rows.tasks - 1, "subtask", "subtasks")}` : base;
   }
-  const name = e.lists.get(r.id)?.name ?? "";
+  const name = (row as List).name;
   const base = name === "" ? "Untitled list" : `List ${quoted(name, "list")}`;
   // The batch holds its root and what went with it; a pending DELETE holds the root alone until the
   // server answers (the client does not cascade), so only the counts that are known are named.
@@ -65,21 +67,21 @@ export function trashEntries(e: TrashTree, nowMs: number): TrashEntry[] {
   const out: TrashEntry[] = [];
   for (const batch of e.trashBatches()) {
     const info = batchInfo(e, batch);
-    if (info.root === undefined || info.container === "missing") continue;
+    if (info.root === undefined || info.row === undefined || info.container === "missing") continue;
     let blockedBy: string | undefined;
     let tail: string;
-    if (info.container === "trashed" && info.containerId !== undefined) {
-      const l = e.lists.get(info.containerId);
-      blockedBy = l !== undefined ? quoted(l.name, "list") : quoted(plainTitle(e.tasks.get(info.containerId)?.title ?? ""), "task");
+    if (info.container === "trashed" && info.containerRow !== undefined) {
+      const c = info.containerRow;
+      blockedBy = c.kind === "list" ? quoted(c.row.name, "list") : quoted(plainTitle(c.row.title), "task");
       tail = `In ${blockedBy}, which is in the trash`;
     } else {
       const left = daysLeft(info.deletedAt, nowMs);
       tail = left === 0 ? "Deleted for good today" : `${plural(left, "day", "days")} left`;
     }
-    const rootTask = info.root.kind === "task" ? e.tasks.get(info.root.id) : undefined;
+    const rootTask = info.root.kind === "task" ? (info.row as Task) : undefined;
     out.push({
       root: info.root,
-      title: title(e, info.root, { lists: info.rows.lists.length, tasks: info.rows.tasks.length }),
+      title: title(info.root, info.row, { lists: info.rows.lists.length, tasks: info.rows.tasks.length }),
       meta: `${deleted(info.deletedAt, nowMs)} · ${tail}`,
       ...(blockedBy === undefined ? {} : { blockedBy }),
       ...(rootTask !== undefined && isNote(rootTask) ? { note: true as const } : {}),
