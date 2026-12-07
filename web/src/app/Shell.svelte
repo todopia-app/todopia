@@ -634,10 +634,8 @@
   let WelcomeTour = $state<typeof import("../lib/features/onboarding").WelcomeTour>();
   let tourOpened = false;
   // The engine that has been `synced` once (`tour-rule.ts` `caughtUp`): a new engine (another account) starts over.
-  let caughtUpEngine = $state<SyncEngine>();
-  $effect(() => {
-    if (engine?.status === "synced") caughtUpEngine = engine;
-  });
+  // Set in the effect below, which reads `status` and so runs again when it changes.
+  let caughtUpEngine: SyncEngine | undefined;
   $effect(() => {
     if (overlay !== "onboarding" || WelcomeTour) return;
     void loadTour(
@@ -651,11 +649,12 @@
   $effect(() => {
     const userId = account.account?.userId;
     const loaded = engine !== undefined && userId !== undefined && engine.settingsOf(userId) !== undefined;
+    if (engine?.status === "synced") caughtUpEngine = engine;
     const state = {
       demo: isDemo,
       route: route.name,
       settingsLoaded: loaded,
-      caughtUp: engine !== undefined && caughtUpEngine === engine,
+      caughtUp: caughtUpEngine === engine,
       onboardingDone: loaded ? preferences(engine!, userId).onboardingDone : true,
       overlay,
       editorOpen: ui.editor() !== null,

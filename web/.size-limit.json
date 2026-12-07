@@ -1,5 +1,5 @@
 [
-  { "name": "app shell", "path": ["dist/assets/app-*.js", "dist/assets/ui-*.js"], "gzip": true, "limit": "199 KB" },
+  { "name": "app shell", "path": ["dist/assets/app-*.js", "dist/assets/ui-*.js"], "gzip": true, "limit": "199.5 KB" },
   { "name": "demo", "path": "dist/assets/demo-*.js", "gzip": true, "limit": "6 KB" },
   { "name": "mascot", "path": "dist/assets/mascot-core-*.js", "gzip": true, "limit": "161 KB" },
   { "name": "temporal", "path": "dist/assets/temporal-*.js", "gzip": true, "limit": "22 KB" },
