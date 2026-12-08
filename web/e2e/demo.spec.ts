@@ -38,6 +38,14 @@ async function openDemo(page: Page, hash = "") {
   return server;
 }
 
+/** A JPEG's pixel size, from its frame header (the SOF0 or SOF2 segment). */
+function jpegSize(jpeg: Buffer) {
+  for (let i = 2; i + 9 < jpeg.length; i += 2 + jpeg.readUInt16BE(i + 2)) {
+    if (jpeg[i + 1] === 0xc0 || jpeg[i + 1] === 0xc2) return { width: jpeg.readUInt16BE(i + 7), height: jpeg.readUInt16BE(i + 5) };
+  }
+  throw new Error("no JPEG frame header");
+}
+
 // LinkedIn and X read the HTML only, run no script: the preview of a shared demo link comes from the shell's own tags.
 test("a shared demo link has a preview: Open Graph and Twitter card tags in the served HTML", async ({ request }) => {
   const res = await request.get("/app/demo?utm_source=x", { headers: { accept: "text/html" } });
@@ -46,19 +54,20 @@ test("a shared demo link has a preview: Open Graph and Twitter card tags in the 
 
   expect(meta("og:type")).toBe("website");
   expect(meta("og:site_name")).toBe("todopia");
-  expect(meta("og:url")).toBe("https://todopia.app/app/demo");
   expect(meta("og:title")).toBeTruthy();
   expect(meta("og:description")).toBeTruthy();
-  expect(meta("og:image:width")).toBe("1200");
-  expect(meta("og:image:height")).toBe("630");
   expect(meta("og:image:alt")).toBeTruthy();
   expect(meta("twitter:card")).toBe("summary_large_image");
+  expect(meta("twitter:image")).toBe(meta("og:image"));
+  // Every /app path is this one file: a fixed og:url would make them all the demo and drop a shared link's UTM query.
+  expect(meta("og:url")).toBeUndefined();
 
-  // Scrapers want an absolute image URL; its file ships with this build.
+  // Scrapers want an absolute image URL; its file ships with this build, at the size the tags declare.
   const image = new URL(meta("og:image") ?? "about:blank");
-  expect(image.origin).toBe("https://todopia.app");
+  expect(image.href).toBe("https://todopia.app/landing/og-demo.jpg");
   const file = await request.get(image.pathname);
   expect(file.headers()["content-type"]).toBe("image/jpeg");
+  expect(jpegSize(await file.body())).toEqual({ width: Number(meta("og:image:width")), height: Number(meta("og:image:height")) });
 });
 
 test("the demo opens without an account and never calls the server", async ({ page }) => {
