@@ -38,6 +38,29 @@ async function openDemo(page: Page, hash = "") {
   return server;
 }
 
+// LinkedIn and X read the HTML only, run no script: the preview of a shared demo link comes from the shell's own tags.
+test("a shared demo link has a preview: Open Graph and Twitter card tags in the served HTML", async ({ request }) => {
+  const res = await request.get("/app/demo?utm_source=x", { headers: { accept: "text/html" } });
+  const html = await res.text();
+  const meta = (name: string) => new RegExp(`<meta (?:property|name)="${name}" content="([^"]*)"`).exec(html)?.[1];
+
+  expect(meta("og:type")).toBe("website");
+  expect(meta("og:site_name")).toBe("todopia");
+  expect(meta("og:url")).toBe("https://todopia.app/app/demo");
+  expect(meta("og:title")).toBeTruthy();
+  expect(meta("og:description")).toBeTruthy();
+  expect(meta("og:image:width")).toBe("1200");
+  expect(meta("og:image:height")).toBe("630");
+  expect(meta("og:image:alt")).toBeTruthy();
+  expect(meta("twitter:card")).toBe("summary_large_image");
+
+  // Scrapers want an absolute image URL; its file ships with this build.
+  const image = new URL(meta("og:image") ?? "about:blank");
+  expect(image.origin).toBe("https://todopia.app");
+  const file = await request.get(image.pathname);
+  expect(file.headers()["content-type"]).toBe("image/jpeg");
+});
+
 test("the demo opens without an account and never calls the server", async ({ page }) => {
   const server = await openDemo(page);
   await expect(page.getByRole("link", { name: "Sign up free" })).toHaveAttribute("href", "/app/signup");

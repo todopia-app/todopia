@@ -8,6 +8,17 @@
          background; the live demo (`/app/demo`, ADR 0042) skips it. Allowed by its sha256 in deploy/Caddyfile's CSP; src/app/theme-boot.test.ts keeps the two equal. -->
     <script>try{if(/^\/app\/demo\/?$/.test(location.pathname))throw 0;var m=JSON.parse(localStorage.getItem("tp.theme")),e=document.documentElement,t=m.theme||(matchMedia("(prefers-color-scheme: dark)").matches?m.dark||"dark":m.light||"light");e.dataset.theme=t;if(m.bg&&m.bg[t])e.style.background=m.bg[t]}catch(_){}</script>
     <title>todopia</title>
+    <!-- The link preview of the live demo (`/app/demo`): scrapers run no script and every /app path is this one file. -->
+    <meta property="og:type" content="website" />
+    <meta property="og:site_name" content="todopia" />
+    <meta property="og:url" content="https://todopia.app/app/demo" />
+    <meta property="og:title" content="todopia demo: plan a week, no account" />
+    <meta property="og:description" content="A live week to play with: drag tasks around the calendar, stretch them, tick them off. No sign-up, nothing saved." />
+    <meta property="og:image" content="https://todopia.app/landing/og.jpg" />
+    <meta property="og:image:width" content="1200" />
+    <meta property="og:image:height" content="630" />
+    <meta property="og:image:alt" content="todopia: a week of tasks on the calendar, beside “Too busy? Plan your week”" />
+    <meta name="twitter:card" content="summary_large_image" />
     <link rel="icon" type="image/png" sizes="64x64" href="/app-icons/plastic-default-64.png" />
     <link rel="apple-touch-icon" href="/app-icons/plastic-default-180.png" />
   </head>
