@@ -1,3 +1,14 @@
+# The client's address (the server's rate limits key on it, authapi.ClientIP): Caddy hands the server its own idea of
+# the client in X-Forwarded-For ({client_ip}, below). With the defaults no proxy in front is trusted, so that is the
+# TCP peer and a client-sent X-Forwarded-For never passes. Behind a tunnel (cloudflared on the same machine, the only
+# way in) set TP_TRUSTED_PROXIES=private_ranges and TP_CLIENT_IP_HEADER=CF-Connecting-IP in Caddy's environment.
+{
+	servers {
+		trusted_proxies static {$TP_TRUSTED_PROXIES}
+		client_ip_headers {$TP_CLIENT_IP_HEADER:X-Forwarded-For}
+	}
+}
+
 {$TP_SITE:todopia.app} {
 	encode zstd gzip
 
@@ -50,7 +61,9 @@
 	# spec 3.1); the consent page /app/connect/<request> is the SPA's.
 	@backend path /api/* /sync/* /healthz /.well-known/assetlinks.json /.well-known/apple-app-site-association /try /try/* /go /go/* /lifetime /lifetime/* /mcp /oauth/* /.well-known/oauth-*
 	handle @backend {
-		reverse_proxy 127.0.0.1:8080
+		reverse_proxy 127.0.0.1:8080 {
+			header_up X-Forwarded-For {client_ip}
+		}
 	}
 
 	# The web app manifests (ADR 0079): the base one and one per app icon, the same app wearing that icon. Their own type

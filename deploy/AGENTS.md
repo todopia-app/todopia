@@ -20,7 +20,11 @@ Caddy serves `todopia.app` from `current/web` and proxies `/api/*`, `/sync/*`, `
 `/.well-known/assetlinks.json` (the Android App Link statement, built by the server from `TP_ANDROID_APP_LINKS`, ADR 0044)
 and `/.well-known/apple-app-site-association` (its iOS twin, from `TP_IOS_APP_IDS`, ADR 0047; proxied, never redirected:
 Apple's CDN does not follow redirects) and `/try`, `/try/*`, `/go`, `/go/*`, `/lifetime`, `/lifetime/*` (the social posts' short links, funnel
-analytics spec §5.9: the server answers a no-store 302 to the demo, the landing or the pricing with the post's UTM tags) and `/mcp`, `/oauth/*`, `/.well-known/oauth-*` (the AI assistants' endpoint, authorization server and its discovery documents, AI assistants spec §3.1; `test-caddy.sh` asserts each is proxied and `/app/connect/<request>`, the consent page, is the SPA) to the server on `127.0.0.1:8080`. `www` redirects (301) to the apex.
+analytics spec §5.9: the server answers a no-store 302 to the demo, the landing or the pricing with the post's UTM tags) and `/mcp`, `/oauth/*`, `/.well-known/oauth-*` (the AI assistants' endpoint, authorization server and its discovery documents, AI assistants spec §3.1; `test-caddy.sh` asserts each is proxied and `/app/connect/<request>`, the consent page, is the SPA) to the server on `127.0.0.1:8080`. `www` redirects (301) to the apex. The proxied backend gets the client's address as the one `X-Forwarded-For` entry (`header_up X-Forwarded-For
+{client_ip}`; the server's rate limits key on it, `authapi.ClientIP`): with Caddy's environment as on the CX23 no proxy
+is trusted (`{$TP_TRUSTED_PROXIES}` empty), so that is the TCP peer and a client-sent header never passes; a host behind
+a tunnel whose connector is the only way in sets `TP_TRUSTED_PROXIES=private_ranges` and
+`TP_CLIENT_IP_HEADER=CF-Connecting-IP` there. `test-caddy.sh` asserts both with a stub upstream.
 `umami.todopia.app` (`{$TP_UMAMI_SITE}`) proxies Umami's dashboard on `127.0.0.1:3000` (funnel analytics spec
 `docs/specs/2026-12-04-funnel-analytics-design.md` §5.7).
 

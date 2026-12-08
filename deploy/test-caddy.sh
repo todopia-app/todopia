@@ -212,4 +212,38 @@ done
 stats_hdr="$(curl -s -D - -o /dev/null -H "Host: umami.localhost:${port}" "$base/" | tr -d '\r')"
 grep -qi '^x-frame-options: DENY' <<<"$stats_hdr" || fail "stats site lacks X-Frame-Options DENY"
 
+# The client's address reaches the server as the one X-Forwarded-For entry (authapi.ClientIP reads the last one): a
+# stub upstream on 127.0.0.1:8080 in Caddy's network namespace echoes what it got.
+stub() { # $1 = the container whose network namespace the stub joins
+  docker run -d --rm --name "$1-stub" --network "container:$1" caddy:2 sh -c \
+    'printf "{\n admin off\n}\nhttp://:8080 {\n respond \"xff=[{header.X-Forwarded-For}]\"\n}\n" >/tmp/Caddyfile && exec caddy run --config /tmp/Caddyfile --adapter caddyfile' >/dev/null
+  for _ in $(seq 1 50); do
+    curl -s "$base/api/x" | grep -q '^xff=' && return 0
+    sleep 0.2
+  done
+  fail "the stub upstream did not answer"
+}
+trap 'cleanup; docker rm -f "$name-stub" "$name-tunnel" "$name-tunnel-stub" >/dev/null 2>&1 || true' EXIT
+# Production's defaults trust no proxy: the server gets the TCP peer, never a client-sent X-Forwarded-For.
+stub "$name"
+xff="$(curl -s -H 'X-Forwarded-For: 203.0.113.9' "$base/api/x")"
+grep -q '^xff=\[[0-9a-f.:]*\]$' <<<"$xff" || fail "X-Forwarded-For to the server is not one address: $xff"
+if grep -q '203.0.113.9' <<<"$xff"; then fail "a client-sent X-Forwarded-For reached the server: $xff"; fi
+docker rm -f "$name-stub" "$name" >/dev/null 2>&1
+
+# Behind a tunnel (TP_TRUSTED_PROXIES, TP_CLIENT_IP_HEADER): the tunnel's CF-Connecting-IP, not a forged X-Forwarded-For.
+docker run -d --rm --name "$name-tunnel" \
+  -p "127.0.0.1:${port}:${port}" \
+  -e "TP_SITE=http://localhost:${port}" \
+  -e "TP_WWW_SITE=http://www.localhost:${port}" \
+  -e "TP_UMAMI_SITE=http://umami.localhost:${port}" \
+  -e "TP_TRUSTED_PROXIES=private_ranges" \
+  -e "TP_CLIENT_IP_HEADER=CF-Connecting-IP" \
+  -v "$root/deploy/Caddyfile:/etc/caddy/Caddyfile:ro" \
+  -v "$root/web/dist:/srv/todopia/current/web:ro" \
+  caddy:2 >/dev/null
+stub "$name-tunnel"
+xff="$(curl -s -H 'CF-Connecting-IP: 203.0.113.7' -H 'X-Forwarded-For: 198.51.100.1' "$base/api/x")"
+[ "$xff" = "xff=[203.0.113.7]" ] || fail "behind a tunnel the server must get CF-Connecting-IP, got: $xff"
+
 echo "test-caddy: OK"
