@@ -121,7 +121,7 @@
       error === "network"
         ? "Checkout needs a connection. Try again when you're online."
         : error === "lifetime_closed"
-          ? "The Founding Lifetime has just sold out."
+          ? "Lifetime Pro has just sold out."
           : error === "has_subscription"
             ? "You already have a subscription. Change it from the subscription page."
             : error === "has_lifetime"
@@ -302,7 +302,7 @@
         {@const tierSold = l.next === null ? l.founders : l.founders % 25}
         <div class="cards">
           <section class="card founding" data-plan="lifetime" aria-labelledby="{ids}-lifetime">
-            <h3 id="{ids}-lifetime">Founding Lifetime</h3>
+            <h3 id="{ids}-lifetime">Lifetime Pro</h3>
             {#if l.open}
               <p class="price"><b>{money(l.price)}</b><span>once</span></p>
               <div class="seats" aria-hidden="true"><span style:--sold={tierSold + l.left > 0 ? tierSold / (tierSold + l.left) : 0}></span></div>
@@ -312,7 +312,7 @@
                 <Button variant="primary" disabled={busy} onclick={() => buy("lifetime")}>{label("lifetime", `Get lifetime — ${money(l.price)}`)}</Button>
               </div>
             {:else}
-              <p class="fine">The Founding Lifetime is closed: all its seats are taken.</p>
+              <p class="fine">Lifetime Pro is closed: all its seats are taken.</p>
             {/if}
           </section>
           {#if current}
@@ -454,7 +454,7 @@
     background: var(--card);
     color: var(--card-foreground);
   }
-  /* The Founding Lifetime is the highlighted card: the theme's highlight on its edge, lifted by the theme's shadow. */
+  /* Lifetime Pro (the Founding Lifetime) is the highlighted card: the theme's highlight on its edge, lifted by the theme's shadow. */
   .card.founding {
     border-color: var(--primary);
     box-shadow: var(--shadow-md);

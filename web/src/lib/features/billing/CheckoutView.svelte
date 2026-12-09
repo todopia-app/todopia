@@ -45,7 +45,7 @@
   onDestroy(() => clearTimeout(timer));
 
   /** Before Paddle's data: our name for the product, no price. */
-  const LABEL: Record<Product, string> = { lifetime: "Founding Lifetime", "pro-yearly": "Pro, yearly", "pro-monthly": "Pro, monthly" };
+  const LABEL: Record<Product, string> = { lifetime: "Lifetime Pro", "pro-yearly": "Pro, yearly", "pro-monthly": "Pro, monthly" };
   const fmt = (n: number, currency: string, whole = false) =>
     new Intl.NumberFormat("en-US", { style: "currency", currency, ...(whole && Number.isInteger(n) ? { maximumFractionDigits: 0 } : {}) }).format(n);
   const per = (interval: string | null) => (interval === null ? "once" : interval === "year" ? "a year" : interval === "month" ? "a month" : `every ${interval}`);

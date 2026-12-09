@@ -31,10 +31,11 @@ paywall's and the Plan page's own flows.
 - `<Paywall {commands} {access} {plan?} {dark} {onclose} {api?} {paddle?} {slowMs?} />` (billing UI polish §5–6,
   `docs/specs/2026-12-05-billing-ui-polish.md`): a `Dialog` ("Choose your plan", `size="lg"`, a sheet below 768 px,
   `[data-paywall]`) with two cards (one column below 640 px), each with one primary button at its foot: the Founding
-  Lifetime (`[data-plan="lifetime"]`, the highlighted card: the theme's `--primary` edge and `--shadow-md`) — the server's
+  Lifetime, headed "Lifetime Pro" as on the landing and in the trial notices (owner 2026-12-09; the code keeps its
+  `lifetime` / founding identifiers, and so does the checkout summary's label) (`[data-plan="lifetime"]`, the highlighted card: the theme's `--primary` edge and `--shadow-md`) — the server's
   price "once", a slim bar of this tier's sales (`--sold` = sold / (sold + left), sold = `founders % 25`, or every
   founder at the cap), "N seats left at this price, then $X" (no "then" at the cap), "30-day money back, no questions.",
-  [Get lifetime — $N]; closed: "The Founding Lifetime is closed: all its seats are taken." — and Pro: a Yearly /
+  [Get lifetime — $N]; closed: "Lifetime Pro is closed: all its seats are taken." — and Pro: a Yearly /
   Monthly `Segmented` ("Billing period"; yearly first, monthly when the landing named `pro-monthly`), "$4 / month"
   + "Billed yearly — $48 a year, save 33%" (the month and the saving from the server's prices) or "$5.99 / month" +
   "Billed monthly", "Cancel any time.", [Get yearly] / [Get monthly] (`[data-plan]` follows the period); then the perks

@@ -127,7 +127,7 @@ describe("Paywall", () => {
 
   it("a closed ladder shows no Lifetime button", async () => {
     await setup({ offer: ok({ ...OFFER, lifetime: { open: false, price: 149, next: null, left: 0, founders: 500 } }) });
-    await expect.element(page.getByText("The Founding Lifetime is closed: all its seats are taken.")).toBeVisible();
+    await expect.element(page.getByText("Lifetime Pro is closed: all its seats are taken.")).toBeVisible();
     expect(page.getByRole("button", { name: /Get lifetime/ }).query()).toBeNull();
   });
 
@@ -145,7 +145,7 @@ describe("Paywall", () => {
     expect(s.targetAtOpen()).toBeDefined();
     expect(checkout.element().contains(s.targetAtOpen()!)).toBe(true);
     const summary = page.getByRole("complementary", { name: "Order summary" });
-    await expect.element(summary.getByText("Founding Lifetime")).toBeVisible();
+    await expect.element(summary.getByText("Lifetime Pro")).toBeVisible();
     await expect.element(checkout.getByText("Loading the secure checkout…")).toBeVisible();
     // No price until Paddle's figures: the offer may be out of date (the server prices the Lifetime now).
     expect(summary.element().querySelector("[data-price-placeholder]")).not.toBeNull();
@@ -280,8 +280,8 @@ describe("Paywall", () => {
   it("says why a checkout cannot open: sold out, a running subscription (the subscription page instead), offline", async () => {
     const s = await setup({ checkout: { ok: false, error: "lifetime_closed" } });
     await page.getByRole("button", { name: "Get lifetime — $59" }).click();
-    await expect.element(page.getByRole("alert")).toHaveTextContent("The Founding Lifetime has just sold out.");
-    await expect.element(page.getByText("The Founding Lifetime is closed: all its seats are taken.")).toBeVisible();
+    await expect.element(page.getByRole("alert")).toHaveTextContent("Lifetime Pro has just sold out.");
+    await expect.element(page.getByText("Lifetime Pro is closed: all its seats are taken.")).toBeVisible();
     expect(s.paddle.load).not.toHaveBeenCalled();
     await s.screen.unmount();
 
