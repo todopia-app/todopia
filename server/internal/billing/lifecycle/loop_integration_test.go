@@ -209,8 +209,8 @@ func TestLoopSendsOnceWithFakeSender(t *testing.T) {
 			t.Errorf("%q: Idempotency-Key %q, want %q", m.Subject, m.IdempotencyKey, want)
 		}
 	}
-	// The personal and activation mail carry the account's opt-out; the trial notices the Lifetime's price ($49 at
-	// none sold).
+	// The personal and activation mail carry the account's opt-out; the trial notices Lifetime Pro at the offer's
+	// price, seats left and next price at send time ($49, 25 left, then $59 at none sold).
 	sent := e.mail.to(addr)
 	link := lifecycle.UnsubscribeURL("https://todopia.app", testKey, user)
 	for i, k := range lifecycle.Kinds {
@@ -219,7 +219,7 @@ func TestLoopSendsOnceWithFakeSender(t *testing.T) {
 			t.Errorf("%s: opt-out link %v", k, hasLink)
 		}
 	}
-	if !strings.Contains(sent[3].Text, "Founding Lifetime: $49 once") {
+	if !strings.Contains(sent[3].Text, "- Lifetime Pro: $49 once, yours for good. 25 left at this price, then $59.\n") {
 		t.Errorf("trial ending:\n%s", sent[3].Text)
 	}
 }
