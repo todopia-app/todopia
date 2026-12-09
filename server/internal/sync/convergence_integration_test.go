@@ -613,7 +613,10 @@ func (w *world) purgeBatch(rt *rapid.T, c *simClient, rows map[string]proto.Mess
 // a task and its subtask, both tagged with a new tag, then one of: the subtask
 // trashed, then the list, and the list's batch purged (an older batch nested in
 // it, links); the tag trashed and its batch purged; the subtask's batch purged,
-// then the list's. The single ops reach these too, but rarely within a short run.
+// then the list's; the list trashed and its batch restored (undo of a list's
+// delete). The single ops reach these too, but rarely within a short run: a
+// random restore lands on a list's batch in about 1 check in 30, so a run of 100
+// missed the RESTORE LIST floor about once in ten (CI on main, 2026-12-09).
 func (w *world) trashScenario(rt *rapid.T, c *simClient, lists []string) {
 	l := w.createList(rt, c, lists, "")
 	task, sub := w.makeChain(rt, c, true, 2, "", l)
@@ -631,12 +634,19 @@ func (w *world) trashScenario(rt *rapid.T, c *simClient, lists []string) {
 		m.TrashBatchId = batch
 		w.enqueue(c, m)
 	}
-	switch rapid.IntRange(0, 2).Draw(rt, "trashscenario") {
+	restore := func(kind pb.EntityKind, id, batch string) {
+		m := w.newMut(kind, id, pb.Op_OP_RESTORE)
+		m.TrashBatchId = batch
+		w.enqueue(c, m)
+	}
+	switch rapid.IntRange(0, 3).Draw(rt, "trashscenario") {
 	case 0:
 		del(pb.EntityKind_ENTITY_KIND_TASK, sub)
 		purge(pb.EntityKind_ENTITY_KIND_LIST, l, del(pb.EntityKind_ENTITY_KIND_LIST, l))
 	case 1:
 		purge(pb.EntityKind_ENTITY_KIND_TAG, tag, del(pb.EntityKind_ENTITY_KIND_TAG, tag))
+	case 2:
+		restore(pb.EntityKind_ENTITY_KIND_LIST, l, del(pb.EntityKind_ENTITY_KIND_LIST, l))
 	default:
 		purge(pb.EntityKind_ENTITY_KIND_TASK, sub, del(pb.EntityKind_ENTITY_KIND_TASK, sub))
 		purge(pb.EntityKind_ENTITY_KIND_LIST, l, del(pb.EntityKind_ENTITY_KIND_LIST, l))
