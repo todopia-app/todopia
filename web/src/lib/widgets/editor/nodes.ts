@@ -1,12 +1,14 @@
 import type { JSONContent } from "@tiptap/core";
 import { CodeBlock } from "@tiptap/extension-code-block";
 import { Heading } from "@tiptap/extension-heading";
+import { OrderedList } from "@tiptap/extension-list";
 import { Paragraph } from "@tiptap/extension-paragraph";
 import { codeFence, escapeHeadingEnd, escapeLineStarts } from "./escape";
 
-// StarterKit's paragraph, heading and code block with markdown output that reads back as the same
-// document (spec M2c §6.5, §9.1): the stock renderers write text that looks like block syntax as is.
-// Only `renderMarkdown` changes; schema, parsing and commands are the stock ones.
+// StarterKit's paragraph, heading, code block and ordered list with markdown that reads back as
+// the same valid document (spec M2c §6.5, §9.1): the stock renderers write text that looks like
+// block syntax as is, and stock `OrderedList.parseMarkdown` can emit `listItem` nodes without a
+// leading paragraph. Schema and commands are the stock ones.
 
 /**
  * Block markers at the start of each line are escaped (`escapeLineStarts`). A paragraph that is a
@@ -43,5 +45,24 @@ export const SafeCodeBlock = CodeBlock.extend({
     const code = node.content ? helpers.renderChildren(node.content) : "";
     const fence = codeFence(code);
     return `${fence}${language}\n${code}\n${fence}`;
+  },
+});
+
+/**
+ * Stock `OrderedList.parseMarkdown` bypasses `ListItem.parseMarkdown` and leaves empty items (e.g.
+ * `5. `) or nested-only items without the leading paragraph `listItem` requires (`paragraph block*`),
+ * mounting a schema-invalid `<li></li>` that snaps the caret back to the previous item on navigation.
+ */
+export const SafeOrderedList = OrderedList.extend({
+  parseMarkdown(token, helpers) {
+    const node = this.parent!(token, helpers);
+    if (!Array.isArray(node) && node.content) {
+      for (const item of node.content) {
+        if (item.content?.[0]?.type !== "paragraph") {
+          item.content = [{ type: "paragraph" }, ...(item.content ?? [])];
+        }
+      }
+    }
+    return node;
   },
 });

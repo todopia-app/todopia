@@ -251,6 +251,37 @@ describe("createMarkdownEditor", () => {
   });
 });
 
+describe("ordered list empty items", () => {
+  it("ArrowDown from an item into a loaded trailing empty item lands in it and stays there", async () => {
+    const md = "1. one\n2. two\n3. three\n4. four\n5. ";
+    const { ed, el } = mount(md);
+    const pm = (el.querySelector(".ProseMirror") as TiptapEditorHTMLElement).editor!;
+
+    ed.focus();
+    await expect.poll(() => el.contains(document.activeElement)).toBe(true);
+    const fourth = el.querySelectorAll("ol > li")[3]!.querySelector("p")!.firstChild!;
+    document.getSelection()!.collapse(fourth, fourth.textContent!.length);
+    await expect.poll(() => pm.state.selection.$from.parent.textContent).toBe("four");
+
+    await userEvent.keyboard("{ArrowDown}");
+    await expect.poll(() => pm.state.selection.$from.parent.textContent, { timeout: 500 }).toBe("");
+    await userEvent.keyboard("five");
+    expect(ed.getMarkdown()).toBe("1. one\n2. two\n3. three\n4. four\n5. five");
+  });
+
+  it("loads empty and nested-only ordered list items with valid leading paragraphs", () => {
+    for (const md of ["1. a\n2. ", "1. a\n2. \n3. c", "1. \n2. b", "1. a\n   1. ", "1. \n   1. sub", "1. \n   - sub"]) {
+      const { ed, el } = mount(md);
+      const pm = (el.querySelector(".ProseMirror") as TiptapEditorHTMLElement).editor!;
+      expect(() => pm.state.doc.check(), md).not.toThrow();
+      for (const li of el.querySelectorAll("li")) {
+        expect(li.firstElementChild?.tagName, md).toBe("P");
+      }
+      if (!md.includes("\n   ")) expect(ed.getMarkdown(), md).toBe(md);
+    }
+  });
+});
+
 /** A `/` menu that keeps what the plugin shows, so a test can pick an item by id. */
 function fakeMenu() {
   let state: SlashState | null = null;

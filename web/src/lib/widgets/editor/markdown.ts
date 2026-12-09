@@ -7,7 +7,7 @@ import { HardBreak } from "@tiptap/extension-hard-break";
 import { HorizontalRule } from "@tiptap/extension-horizontal-rule";
 import { Italic } from "@tiptap/extension-italic";
 import { Link } from "@tiptap/extension-link";
-import { BulletList, ListItem, ListKeymap, OrderedList, TaskItem, TaskList } from "@tiptap/extension-list";
+import { BulletList, ListItem, ListKeymap, TaskItem, TaskList } from "@tiptap/extension-list";
 import { Strike } from "@tiptap/extension-strike";
 import { Text } from "@tiptap/extension-text";
 import { Dropcursor, Gapcursor, Placeholder, UndoRedo } from "@tiptap/extensions";
@@ -18,7 +18,7 @@ import { Marked, type marked } from "marked";
 import { safeLinkHref } from "../../core/title-links";
 import { HeadingFoldsExtension, type FoldPort } from "./folds";
 import { Highlight, parseHexColor } from "./highlight";
-import { SafeCodeBlock, SafeHeading, SafeParagraph } from "./nodes";
+import { SafeCodeBlock, SafeHeading, SafeOrderedList, SafeParagraph } from "./nodes";
 import type { AttachmentsPort, Where } from "./attachments/port";
 import { hasAttachment, loadAttachments, loadedAttachments } from "./attachments-chunk";
 import { ATTACH_BLOCKS, SlashCommands, type SlashMenu } from "./slash";
@@ -224,7 +224,7 @@ export function createMarkdownEditor(el: HTMLElement, o: MarkdownEditorOptions):
         // drawn without its `href` and lose it on a copy. Not the `protocols` option: that registers the
         // scheme with linkify, which would turn typed `att:…` text into links.
         Link.configure({ openOnClick: false, autolink: true, isAllowedUri: (url, c) => url.startsWith("att:") || c.defaultValidate(url) }),
-        OrderedList,
+        SafeOrderedList,
         Strike,
         Text,
         SafeParagraph,
