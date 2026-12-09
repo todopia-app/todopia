@@ -1,3 +1,42 @@
+<script module lang="ts">
+  import { flushSync } from "svelte";
+
+  interface Candidate {
+    box: () => HTMLLabelElement | undefined;
+    start: () => void;
+  }
+
+  /** Checkboxes whose completion rose in the current turn, resolved together before the next paint. */
+  const pending: Candidate[] = [];
+  let clickedBox: HTMLLabelElement | undefined;
+
+  function flushMoments(): void {
+    if (pending.length === 0) return;
+    const items = pending.splice(0);
+    const clicked = clickedBox;
+    clickedBox = undefined;
+
+    const modalOpen = document.querySelector('[aria-modal="true"]') !== null;
+    const eligible = items.filter((item) => {
+      const el = item.box();
+      return !!el?.isConnected && (!modalOpen || el.closest('[aria-modal="true"]') !== null);
+    });
+    if (eligible.length === 0) return;
+
+    const inOverlay = eligible.filter((item) => item.box()!.closest('[data-popover], [aria-modal="true"]') !== null);
+    const winners =
+      inOverlay.length > 0
+        ? inOverlay
+        : clicked && eligible.some((item) => item.box() === clicked)
+          ? eligible.filter((item) => item.box() === clicked)
+          : eligible;
+
+    flushSync(() => {
+      for (const item of winners) item.start();
+    });
+  }
+</script>
+
 <script lang="ts">
   // `label` is the accessible name only (a task row shows its own title next to the box).
   // Controlled: the box always shows `checked`, so a refused change snaps back. `tone` colours the
@@ -33,9 +72,14 @@
   } = $props();
 
   function onChange(e: Event & { currentTarget: HTMLInputElement }) {
-    const box = e.currentTarget;
-    onchange(box.checked);
-    box.checked = checked;
+    const input = e.currentTarget;
+    const pressed = box;
+    clickedBox = pressed;
+    setTimeout(() => {
+      if (clickedBox === pressed) clickedBox = undefined;
+    }, 0);
+    onchange(input.checked);
+    input.checked = checked;
   }
 
   /** The eight rays, offset 22.5 deg from the axes. */
@@ -53,6 +97,13 @@
   let wasChecked: boolean | undefined; // undefined until the first run: a box that mounts checked is not completing
   let wasFlash = false; // a box that mounts with `flash` plays it
   let timer: ReturnType<typeof setTimeout> | undefined;
+  function startMoment() {
+    if (untrack(() => completing)) return;
+    moment = (box && getComputedStyle(box).getPropertyValue("--moment").trim()) || "rays";
+    completing = true;
+    timer = setTimeout(() => (completing = false), COMPLETE_MS);
+  }
+
   $effect.pre(() => {
     const on = checked;
     const flashing = flash === true;
@@ -64,9 +115,8 @@
       clearTimeout(timer);
       completing = false;
     } else if (rose && !untrack(() => completing)) {
-      moment = (box && getComputedStyle(box).getPropertyValue("--moment").trim()) || "rays";
-      completing = true;
-      timer = setTimeout(() => (completing = false), COMPLETE_MS);
+      if (pending.length === 0) queueMicrotask(flushMoments);
+      pending.push({ box: () => box, start: startMoment });
     }
   });
   $effect(() => () => clearTimeout(timer));

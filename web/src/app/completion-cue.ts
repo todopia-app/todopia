@@ -1,6 +1,6 @@
 import { celebrate } from "../lib/ui/celebrations.svelte";
 
-type Sound = "bubble" | "glass" | "bells" | "ghost" | "drop" | "sparkle" | "breeze" | "bowl" | "compass" | "spoon" | "oil" | "meteor" | "hum" | "stutter" | "koto";
+type Sound = "bubble" | "glass" | "snowball" | "ghost" | "drop" | "sparkle" | "breeze" | "bowl" | "compass" | "spoon" | "oil" | "meteor" | "hum" | "stutter" | "koto";
 interface SoundModule {
   playCompletion(sound: Sound, now: number): void;
   playPreview(sound: Sound): void;

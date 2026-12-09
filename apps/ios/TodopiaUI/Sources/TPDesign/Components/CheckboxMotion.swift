@@ -49,15 +49,28 @@ nonisolated enum CheckboxMotion {
     private static let burstEasing = UnitCurve.bezier(
         startControlPoint: UnitPoint(x: 0.15, y: 0.75), endControlPoint: UnitPoint(x: 0.35, y: 1)
     )
+    private static let snowballPressEasing = UnitCurve.bezier(
+        startControlPoint: UnitPoint(x: 0.2, y: 0.8), endControlPoint: UnitPoint(x: 0.3, y: 1)
+    )
     /// The spring's keyframes: time (ms) and scale, each segment eased on `fastOutSlowIn`.
     private static let springFrames: [(ms: Double, scale: Double)] = [
         (0, 1), (60, 0.8), (170, 1.2), (245, 0.95), (300, 1.03), (340, 1),
+    ]
+    /// Christmas snowball's inward press and spring recoil starting at impact (185 ms).
+    private static let snowballPressFrames: [(ms: Double, scale: Double)] = [
+        (185, 1), (255, 0.8), (365, 1.11), (440, 0.97), (505, 1),
     ]
 
     /// How much of the check is drawn (0...1); a box at rest shows it whole.
     static func draw(at ms: Double) -> Double {
         guard ms >= 0 else { return 1 }
         return fastOutSlowIn.value(at: min(1, max(0, (ms - delayMilliseconds) / drawMilliseconds)))
+    }
+
+    /// Snowball's check draw: hidden until impact (175 ms), then drawn over 165 ms.
+    static func snowballDraw(at ms: Double) -> Double {
+        guard ms >= 0 else { return 1 }
+        return fastOutSlowIn.value(at: min(1, max(0, (ms - 175) / 165)))
     }
 
     /// The box's scale.
@@ -67,6 +80,18 @@ nonisolated enum CheckboxMotion {
             let from = springFrames[index - 1]
             let to = springFrames[index]
             let fraction = fastOutSlowIn.value(at: (ms - from.ms) / (to.ms - from.ms))
+            return from.scale + (to.scale - from.scale) * fraction
+        }
+        return 1
+    }
+
+    /// Snowball's tactile inward press and recoil after impact (185...505 ms).
+    static func snowballSpring(at ms: Double) -> Double {
+        guard ms >= 185, ms < 505 else { return 1 }
+        for index in 1..<snowballPressFrames.count where ms <= snowballPressFrames[index].ms {
+            let from = snowballPressFrames[index - 1]
+            let to = snowballPressFrames[index]
+            let fraction = snowballPressEasing.value(at: (ms - from.ms) / (to.ms - from.ms))
             return from.scale + (to.scale - from.scale) * fraction
         }
         return 1

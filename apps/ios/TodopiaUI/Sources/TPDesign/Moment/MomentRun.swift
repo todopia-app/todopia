@@ -25,14 +25,19 @@ nonisolated struct MomentRun {
     private let tint80: RGBA
     private let tint45: RGBA
     private let tint75: RGBA
-    /// The box's corner in web pixels (Olive's jar and OLED's hole take it).
+    /// The box's corner in web pixels (Christmas's snowball, Olive's jar and OLED's hole take it).
     private let corner: CGFloat
     private let boxPath: CGPath?
     private let gradient: CGGradient?
     private let glowGradient: CGGradient?
+    private let snowballStartX: CGFloat
 
-    init(moment: ThemeMoment, side: CGFloat, corner cornerPoints: CGFloat, colors: DopeColors) {
+    init(
+        moment: ThemeMoment, side: CGFloat, corner cornerPoints: CGFloat, colors: DopeColors,
+        snowballStartX: CGFloat = -24
+    ) {
         self.moment = moment
+        self.snowballStartX = snowballStartX
         unit = side / box
         brand = colors.brand
         foreground = colors.foreground
@@ -46,6 +51,10 @@ nonisolated struct MomentRun {
         tint75 = RGBA.white.mixed(with: brand, fraction: 0.75)
         corner = min(cornerPoints / unit, box / 2)
         switch moment {
+        case .snowball:
+            gradient = Self.gradient([(0, .white), (0.68, snowballMid), (1, snowballEdge)])
+            glowGradient = nil
+            boxPath = roundRect(-9, -9, box, corner)
         case .glow:
             gradient = Self.gradient([(0, brand.withAlpha(0.8)), (0.5, brand.withAlpha(0.35)), (1, brand.withAlpha(0))])
             glowGradient = nil
@@ -87,7 +96,7 @@ nonisolated struct MomentRun {
         c.saveGState()
         c.scaleBy(x: unit, y: unit)
         switch moment {
-        case .snow: snow(c, ms)
+        case .snowball: snowball(c, ms)
         case .blot: blot(c, ms)
         case .sparkle: sparkle(c, ms)
         case .petals: petals(c, ms)
@@ -105,18 +114,72 @@ nonisolated struct MomentRun {
         c.restoreGState()
     }
 
-    // Snowflakes puff out, turn and settle (Christmas): out to their offset, then further out and 12 px down, fading.
-    private func snow(_ c: CGContext, _ ms: Double) {
-        for f in flakes {
-            guard let p = progress(ms, f.2, 520) else { continue }
-            let tx = f.0 * kf(p, atSnow, snowX, easePuff)
-            let ty = f.1 * kf(p, atSnow, snowY, easePuff) + kf(p, atSnow, snowDrop, easePuff)
+    // A hand-packed snowball arcs away from the viewer into the box over 185 ms (an unchecked cover hides the check
+    // until impact), then bursts into a powdery ring, twelve organic snow chunks and a brief frost rim (Christmas).
+    private func snowball(_ c: CGContext, _ ms: Double) {
+        guard let boxPath else { return }
+        if ms < snowballHitMs {
+            let t = min(1, max(0, ms / snowballHitMs))
+            let coverAlpha: CGFloat = t < 0.96 ? 1 : (1 - t) / 0.04
+            fill(c, boxPath, input, coverAlpha)
+            stroke(c, boxPath, muted, coverAlpha, width: 1.5)
+            guard let ballGrad = gradient else { return }
+            let ballAlpha: CGFloat = t < 0.99 ? min(1, t * 4.5) : 0
+            let x = snowballStartX * pow(1 - t, 1.2)
+            let y = 26 * (1 - t) - 34 * sin(t * .pi)
+            let s = 2.05 - 1.38 * pow(t, 0.85)
+            c.saveGState()
+            c.translateBy(x: x, y: y)
+            c.rotate(by: radians(220 * t))
+            c.scaleBy(x: s, y: s)
+            c.setAlpha(ballAlpha)
+            c.saveGState()
+            c.addPath(Paths.snowball)
+            c.clip()
+            c.drawRadialGradient(
+                ballGrad, startCenter: CGPoint(x: -2.1, y: -2.5), startRadius: 0,
+                endCenter: CGPoint(x: -2.1, y: -2.5), endRadius: 9.5, options: [.drawsAfterEndLocation]
+            )
+            c.restoreGState()
+            circle(c, CGPoint(x: -1.8, y: -2.1), 1.4, .white, 0.9)
+            circle(c, CGPoint(x: 2.2, y: 1.8), 0.9, snowballDimple, 0.45)
+            c.restoreGState()
+            return
+        }
+        if let ringP = progress(ms, snowballHitMs, 260) {
+            let e = easeOut(ringP)
+            let r = 11 * (0.45 + 1.2 * e)
+            let alpha = 0.92 * (1 - e)
+            let ring = CGPath(ellipseIn: CGRect(x: -r, y: -r, width: r * 2, height: r * 2), transform: nil)
+            stroke(c, ring, snowballGlow, alpha * 0.5, width: 5)
+            stroke(c, ring, .white, alpha * 0.85, width: 2.5)
+        }
+        for chunk in snowballChunks {
+            guard let p = progress(ms, snowballHitMs, chunk.life) else { continue }
+            let drag = 1 - pow(1 - p, 2.2)
+            let tx = chunk.dx * drag
+            let ty = chunk.dy * drag + 16 * p * p
+            let s = (chunk.size / 7) * (1 - 0.5 * p)
+            let alpha = 1 - p * p
+            let path = switch chunk.shape {
+            case 0: Paths.chunk0
+            case 1: Paths.chunk1
+            default: Paths.chunk2
+            }
             c.saveGState()
             c.translateBy(x: tx, y: ty)
-            c.rotate(by: radians(kf(p, atSnow, snowTurn, easePuff)))
-            let s = kf(p, atSnow, snowScale, easePuff)
+            c.rotate(by: radians(160 * p))
             c.scaleBy(x: s, y: s)
-            stroke(c, Paths.flake, .white, kf(p, atSnowOpacity, snowOpacity, easePuff), width: 0.9, cap: .round)
+            fill(c, path, chunk.icy ? snowballIce : .white, alpha)
+            c.restoreGState()
+        }
+        if let frostP = progress(ms, snowballHitMs, 355) {
+            let s = kf(frostP, atFrost, frostScale, easeOut)
+            let alpha = kf(frostP, atFrost, frostOpacity, easeOut)
+            c.saveGState()
+            c.scaleBy(x: s, y: s)
+            stroke(c, boxPath, snowballGlow, alpha * 0.5, width: 5)
+            stroke(c, boxPath, .white, alpha, width: 1.5)
             c.restoreGState()
         }
     }
@@ -408,8 +471,19 @@ private nonisolated func svg(_ d: String) -> CGPath {
 
 /// The moments' shapes, in the web's SVG units, parsed once. (`nonisolated(unsafe)`: a `CGPath` is immutable.)
 private nonisolated enum Paths {
-    /// Christmas's flake (`--spark-flake`): three strokes, 6.8 units across.
-    nonisolated(unsafe) static let flake = svg("M0-3.4V3.4M-2.9-1.7 2.9 1.7M-2.9 1.7 2.9-1.7")
+    /// Christmas's hand-packed snowball (14-unit frame) and three organic snow chunks (7-unit frame).
+    nonisolated(unsafe) static let snowball = svg(
+        "M-5.4,-1.2C-5.8,-4.2-3.1,-6-.2,-5.7 2.9,-5.9 5.5,-3.8 5.7,-.7 6,2.4 4.1,5.3 1,5.6-2.2,6-5.6,3.8-5.4,-1.2Z"
+    )
+    nonisolated(unsafe) static let chunk0 = svg(
+        "M-3,-1.2C-3.2,-3.1-.8,-3.5 1.4,-2.8 3.3,-2.1 3.4,1.1 1.6,2.7-.5,3.5-3.1,2-3,-1.2Z"
+    )
+    nonisolated(unsafe) static let chunk1 = svg(
+        "M-2.6,-2C-.6,-3.4 2.4,-2.6 3,-.2 3.2,2.1 1.1,3.3-1.2,2.6-3.2,1.8-3.5,-.5-2.6,-2Z"
+    )
+    nonisolated(unsafe) static let chunk2 = svg(
+        "M-2.2,-2.4C.2,-3.2 2.8,-1.8 2.6,.8 2.3,2.8-.6,3.1-2.4,1.7-3.3,.5-3.2,-1.6-2.2,-2.4Z"
+    )
     /// Paper's blot, in its 40-unit frame.
     nonisolated(unsafe) static let blob = svg(
         "M20 5.5c3.6-.2 4.6 3.4 7.6 3.6 3.2.2 6.4 2.2 5.6 6-.6 2.6 2.4 4.6 1 8.2-1.2 3-4.6 3.2-6.4 6" +
@@ -452,18 +526,30 @@ private nonisolated let easeStreak = bezier(0.3, 0.5, 0.5, 1)
 /// `steps(4)` (jump-end) in each keyframe interval.
 private nonisolated let steps: @Sendable (Double) -> Double = { $0 >= 1 ? 1 : (($0 * 4).rounded(.down)) / 4 }
 
-// Snow: seven flakes, each its offset (px) and delay (ms); `tp-flake`.
-private nonisolated let flakes: [(CGFloat, CGFloat, Double)] = [
-    (6.8, -22, 0), (25.1, -9.8, 18), (26.8, 15.5, 36), (3.4, 22.7, 54), (-18.4, 19.8, 72), (-30.9, -2.3, 90), (-12.9, -19, 108),
-]
-private nonisolated let atSnow = [0, 0.45, 1.0]
-private nonisolated let snowX = [0, 1, 1.3]
-private nonisolated let snowY = [0, 1, 1.0]
-private nonisolated let snowDrop = [0, 0, 12.0]
-private nonisolated let snowTurn = [0, 90, 200.0]
-private nonisolated let snowScale = [0.4, 1, 0.8]
-private nonisolated let atSnowOpacity = [0, 0.18, 0.45, 1]
-private nonisolated let snowOpacity = [0, 1, 1, 0.0]
+// Snowball (Christmas): 185 ms looming flight, powdery radial ring, twelve chunks and a frost rim.
+private nonisolated let snowballHitMs = 185.0
+private nonisolated let snowballMid = RGBA(0xFFF2_F7FC)
+private nonisolated let snowballEdge = RGBA(0xFFC9_DCEB)
+private nonisolated let snowballDimple = RGBA(0xFFB7_D0E6)
+private nonisolated let snowballIce = RGBA(0xFFDC_EEFF)
+private nonisolated let snowballGlow = RGBA(0xFFD2_EBFF)
+private nonisolated let atFrost = [0.0, 0.5, 1.0]
+private nonisolated let frostScale = [1.04, 1.0, 1.0]
+private nonisolated let frostOpacity = [0.9, 0.45, 0.0]
+private nonisolated struct SnowballChunk: Sendable {
+    let dx, dy, size: CGFloat
+    let life: Double
+    let shape: Int
+    let icy: Bool
+}
+private nonisolated let snowballChunks: [SnowballChunk] = (0..<12).map { i in
+    let a = (2.0 * Double.pi * Double(i)) / 12.0 + Double((i % 3) - 1) * 0.14
+    let dist = 17.0 + Double((i * 5) % 4) * 4.5
+    return SnowballChunk(
+        dx: CGFloat(cos(a) * dist), dy: CGFloat(sin(a) * dist), size: CGFloat(3.8 + Double(i % 3) * 1.3),
+        life: 300.0 + Double(i % 4) * 18.0, shape: i % 3, icy: i % 4 == 0
+    )
+}
 
 // Blot: `tp-blot`, and four drops, each its offset (px), size and delay (ms); `tp-drop`.
 private nonisolated let atBlot = [0, 0.22, 0.4, 1]

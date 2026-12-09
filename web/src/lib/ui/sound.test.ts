@@ -8,13 +8,16 @@ interface Rec {
   freqs: number[];
   /** The `t0` of every oscillator's first `frequency.setValueAtTime`, in creation order. */
   starts: number[];
+  /** Start times of buffer sources (noise bursts, plucks), in creation order. */
+  noiseStarts: number[];
 }
 
 function stubAudio(state: "running" | "suspended" | "interrupted" = "running", resume: () => Promise<void> = () => Promise.resolve()): Rec {
-  const rec: Rec = { contexts: 0, resumed: 0, masterGain: [], freqs: [], starts: [] };
+  const rec: Rec = { contexts: 0, resumed: 0, masterGain: [], freqs: [], starts: [], noiseStarts: [] };
   class FakeContext {
     state = state;
     currentTime = 12.5;
+    sampleRate = 44100;
     destination = {};
     constructor() {
       rec.contexts++;
@@ -36,6 +39,30 @@ function stubAudio(state: "running" | "suspended" | "interrupted" = "running", r
         },
       };
       return node;
+    }
+    createBuffer(channels: number, length: number) {
+      const data = Array.from({ length: channels }, () => new Float32Array(length));
+      return { getChannelData: (c: number) => data[c]! };
+    }
+    createBufferSource() {
+      return {
+        buffer: null as unknown,
+        connect: (to: unknown) => to,
+        start: (t: number) => {
+          rec.noiseStarts.push(t);
+        },
+      };
+    }
+    createBiquadFilter() {
+      return {
+        type: "bandpass",
+        frequency: { value: 0, setValueAtTime() {}, exponentialRampToValueAtTime() {} },
+        Q: { value: 1 },
+        connect: (to: unknown) => to,
+      };
+    }
+    createConvolver() {
+      return { buffer: null as unknown, connect: (to: unknown) => to };
     }
     createOscillator() {
       return {
@@ -148,6 +175,24 @@ describe("sound", () => {
     const { playCompletion, playPreview } = await fresh();
     expect(() => playCompletion("bubble", 0)).not.toThrow();
     expect(() => playPreview("glass")).not.toThrow();
+  });
+
+  it("synthesizes Christmas's snowball: throw whoosh at t0, impact thwack/crunch at +185 ms, and streak-pitched frost sparkles", async () => {
+    const rec = stubAudio();
+    const { playCompletion } = await fresh();
+    playCompletion("snowball", 0);
+    // Throw whoosh + release brush start immediately at t0 = 12.505, followed by 6 crunch grains + powder tail at impact (+0.185)
+    expect(rec.noiseStarts[0]).toBeCloseTo(12.505, 6);
+    expect(rec.noiseStarts.length).toBeGreaterThanOrEqual(8);
+    // Target thwack + pillow thump land at impact (12.505 + 0.185), then three frost sparkles
+    expect(rec.starts[0]).toBeCloseTo(12.505 + 0.185, 6);
+    expect(rec.starts[1]).toBeCloseTo(12.505 + 0.185, 6);
+    const firstSparkle = rec.freqs[2]!;
+    expect(rec.starts[2]).toBeCloseTo(12.505 + 0.2, 6);
+
+    rec.freqs.length = 0;
+    playCompletion("snowball", 500);
+    expect(rec.freqs[2]).toBeCloseTo(firstSparkle * (9 / 8) ** 0.6, 4);
   });
 
   it("does nothing, without throwing, when the constructor throws", async () => {

@@ -17,12 +17,10 @@ haptics, the themes' completion moments and the completion voices. Compose found
   (`Dope.colors`, `.shapes`, `.type`, `.motion`, `.theme`, `.contentColor`). `ThemeData.kt` is generated.
 - `com.todopia.ui`: the primitives and `Text`, `Icon`, `pressable` / `pressFeedback` / `tapTarget`, `Haptics`.
 - `com.todopia.ui.icons`: `DopeIcons` (generated Feather vectors).
-- `com.todopia.ui.sound`: `CompletionSynth` (pure PCM synth of every synthesized voice and its fanfare),
-  `CompletionStreak` (pure), `completionVoice`, the `CompletionPlayer` port and `CompletionSound` (AudioTrack, SoundPool).
+- `com.todopia.ui.sound`: `CompletionSynth` (pure PCM synth of every voice and its fanfare),
+  `CompletionStreak` (pure), `completionVoice`, the `CompletionPlayer` port and `CompletionSound` (AudioTrack).
 - `com.todopia.ui.moment`: `MomentLayer` (the moments over a screen), `MomentSink` / `LocalMomentSink` (the port a
   checkbox hands its moment to), `MomentHost`, `MomentRun` (each theme's moment drawn), `MOMENT_MS`.
-- `res/raw`: Christmas's sleigh bells, the web's two clips as they are (`sleigh_bells_ching.mp3` 8 KB,
-  `sleigh_bells_jingle.mp3` 19 KB; MP3 plays on every API level, Ogg Opus only from 29).
 
 ## Invariants
 
@@ -131,25 +129,24 @@ haptics, the themes' completion moments and the completion voices. Compose found
   uses `BasicSecureTextField`. `inputTransformation` rewrites what the user types (the description's list helper), never
   the state's own `edit`s.
 - **Completion voices** (`completionVoice`: Off is silent, else the shown theme's own voice, else the user's Bubble /
-  Glass, as the web's `cueSound`). `CompletionSynth` renders every synthesized voice of `web/src/lib/ui/sound.ts` into
-  44.1 kHz mono PCM as Web Audio would: sines with exponential glides, linear attacks and exponential decays,
-  band-limited squares (Stutter), the theremin's swoop and vibrato (Ghost), white noise through the spec's biquad
-  band-pass / low-pass (Drop, Breeze, Compass, Spoon, Meteor, Bowl), Karplus-Strong plucks into a 1.2 s noise hall
-  convolved by FFT and normalised as Chromium's `ConvolverNode` (Koto), at the master gain 0.24, noise seeded (a render is
-  deterministic), trimmed after its last audible sample; and each voice's day-closed fanfare (the arpeggio 1 · 1.26 ·
-  1.5 · 2, Ghost's minor, the web's gaps, 120 ms in). `CompletionSound` renders a voice once per pitch step (the next
-  step ahead after each play) and its fanfare once into static `AudioTrack`s (the 8 most recent kept), on one background
-  thread; Bells plays the two clips through a `SoundPool` (the streak lifts it `r^0.35`, the jingle is its fanfare),
-  silent until decoded; `prepare` readies the shown theme's voice. A sound later than 150 ms after its completion is
-  dropped (the web's `LATE_MS`). **Stream:** `USAGE_GAME` (media), so the volume keys pressed in the app set it; it
-  stays silent while the ringer is on vibrate or silent (`AudioManager.ringerMode`). Until 2026-11-23 it used
-  `USAGE_ASSISTANCE_SONIFICATION`, which the system routes to the system / ring stream (muted on vibrate and not the
-  stream the in-app volume keys move): the likely reason the owner heard nothing.
+  Glass, as the web's `cueSound`). `CompletionSynth` renders every completion voice of `web/src/lib/ui/sound.ts` into
+  44.1 kHz mono PCM as Web Audio would: sines, triangles and band-limited squares (Stutter, Snowball) with exponential
+  glides, linear attacks and exponential decays, the theremin's swoop and vibrato (Ghost), white noise through the
+  spec's biquad band-pass (static or exponentially swept: Snowball) / low-pass (Drop, Breeze, Compass, Spoon, Meteor,
+  Bowl), Karplus-Strong plucks (Koto) and wet tones (Snowball's frost sparkles) into a 1.2 s noise hall convolved by
+  FFT and normalised as Chromium's `ConvolverNode`, at the master gain 0.24, noise seeded (a render is deterministic),
+  trimmed after its last audible sample; and each voice's day-closed fanfare (the arpeggio 1 · 1.26 · 1.5 · 2, Ghost's
+  minor, the web's gaps, 120 ms in). `CompletionSound` renders a voice once per pitch step (the next step ahead after
+  each play) and its fanfare once into static `AudioTrack`s (the 8 most recent kept), on one background thread;
+  `prepare` readies the shown theme's voice. A sound later than 150 ms after its completion is dropped (the web's
+  `LATE_MS`). **Stream:** `USAGE_GAME` (media), so the volume keys pressed in the app set it; it stays silent while the
+  ringer is on vibrate or silent (`AudioManager.ringerMode`). Until 2026-11-23 it used `USAGE_ASSISTANCE_SONIFICATION`,
+  which the system routes to the system / ring stream (muted on vibrate and not the stream the in-app volume keys move):
+  the likely reason the owner heard nothing.
 - **Failures (reliability spec §B):** `CompletionSound` runs its work through `submit` on a plain single-thread executor
-  (not a scheduled one, whose futures would swallow a fatal error; the Bells fanfare's 120 ms lead is a main-thread
-  `postDelayed`): a task that throws is reported (`sound`) and the player is `silenced` for good. `MomentHost` guards a
-  moment's set-up and each run's draw: one that throws is reported (`moment`) and the layer is `disabled` (the checkbox
-  still checks). `CompletionSoundFailureTest`.
+  (not a scheduled one, whose futures would swallow a fatal error): a task that throws is reported (`sound`) and the
+  player is `silenced` for good. `MomentHost` guards a moment's set-up and each run's draw: one that throws is reported
+  (`moment`) and the layer is `disabled` (the checkbox still checks). `CompletionSoundFailureTest`.
 - Compose test rules are the `junit4.v2` ones (the old ones are deprecated, warnings are errors).
 
 ## Ports
@@ -160,7 +157,7 @@ haptics, the themes' completion moments and the completion voices. Compose found
 | `Checkbox`, `NoteMark`, `ProgressRing` | `ui/Checkbox.svelte`, `NoteMark.svelte`, `ProgressRing.svelte` |
 | `IconButton`, `DopeTextField`, `Menu`, `Snackbar` | `ui/IconButton.svelte`, `TextInput.svelte`, `Menu.svelte`, `ToastHost.svelte` |
 | `theme/DopeMotion.kt` | `ui/motion.ts`, the `--transition-duration-*` and `--ease-out` tokens |
-| `sound/*`, `res/raw/sleigh_bells_*` | `ui/sound.ts` (every voice, the fanfare), `ui/streak.ts`, `ui/sounds/` |
+| `sound/*` | `ui/sound.ts` (every voice, the fanfare), `ui/streak.ts` |
 | `moment/*`, `theme/ThemeVoice.kt` | `ui/moments.ts`, `ui/moments.css`, the `--moment` tokens, `themes/catalog.ts` `voice` |
 | `icons/DopeIcons.kt` | `ui/icons.ts`, `widgets/task-editor-icons.ts` (Feather), a few Lucide shapes in Feather's style |
 

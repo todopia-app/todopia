@@ -38,7 +38,7 @@ function box(): HTMLElement {
 
 describe("theme moments under the app's CSP", () => {
   it("knows the themes' moments", () => {
-    expect(MOMENTS).toEqual(expect.arrayContaining(["snow", "blot", "leaves", "fireflies", "petals", "sparkle"]));
+    expect(MOMENTS).toEqual(expect.arrayContaining(["snowball", "blot", "leaves", "fireflies", "petals", "sparkle"]));
   });
 
   it.each(MOMENTS)("%s draws without a refused inline style", async (name) => {
@@ -61,15 +61,17 @@ describe("theme moments under the app's CSP", () => {
     layer!.remove();
   });
 
-  it("snow's flakes keep their burst offsets and delays", () => {
+  it("snowball draws its cover, looming ball, ring, twelve chunks and frost rim without CSP violations", async () => {
     for (const stale of document.querySelectorAll(".tp-moment")) stale.remove();
-    playMoment("snow", box());
-    const flakes = [...document.querySelectorAll<HTMLElement>(".tp-snow > span")];
-    expect(flakes).toHaveLength(7);
-    for (const flake of flakes) {
-      expect(getComputedStyle(flake).getPropertyValue("--x")).toMatch(/px$/);
-      expect(getComputedStyle(flake).getPropertyValue("--y")).toMatch(/px$/);
-    }
-    expect(flakes.map((f) => f.style.animationDelay)).toContain("108ms");
+    violations.length = 0;
+    playMoment("snowball", box());
+    expect(document.querySelectorAll(".tp-snowball .cover")).toHaveLength(1);
+    expect(document.querySelectorAll(".tp-snowball .ball svg")).toHaveLength(1);
+    expect(document.querySelectorAll(".tp-snowball .ring")).toHaveLength(1);
+    expect(document.querySelectorAll(".tp-snowball .chunk")).toHaveLength(12);
+    expect(document.querySelectorAll(".tp-snowball .frost")).toHaveLength(1);
+    await new Promise((r) => setTimeout(r, 0));
+    expect(violations.map((v) => v.violatedDirective)).toEqual([]);
+    for (const stale of document.querySelectorAll(".tp-moment")) stale.remove();
   });
 });

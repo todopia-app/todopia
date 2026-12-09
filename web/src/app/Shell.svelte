@@ -374,7 +374,7 @@
     sidebar?.leaveSearch();
   }
 
-  /** The completion sound: the user's choice, or the shown theme's own voice (Christmas: bells) unless it is Off. */
+  /** The completion sound: the user's choice, or the shown theme's own voice (Christmas: snowball) unless it is Off. */
   function cueSound() {
     const chosen = engine ? preferences(engine, account.account?.userId).completionSound : "bubble";
     return chosen === "off" ? chosen : (themeVoice ?? chosen);
@@ -607,7 +607,7 @@
       .then((m) => m.applyAppIcon(document, m.tabIconName(style, choice, dark), m.appIconName(style, choice)))
       .catch(() => {});
   });
-  /** The shown theme's own completion voice (Christmas: bells), readied before its first completion (its clips fetched). */
+  /** The shown theme's own completion voice (Christmas: snowball), readied before its first completion. */
   const themeVoice = $derived(THEMES.find((t) => t.id === themeId)?.voice);
   $effect(() => {
     const voice = themeVoice;

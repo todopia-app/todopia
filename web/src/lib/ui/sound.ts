@@ -1,15 +1,14 @@
 import { STREAK_RATIOS, nextStreak, type Streak } from "./streak";
-import chingUrl from "./sounds/sleigh-bells-ching.mp3?url";
-import jingleUrl from "./sounds/sleigh-bells-jingle.mp3?url";
 
 /** The completion sounds, a lazy chunk (`app/sound-chunk.ts`). Bubble and Glass are the user's choice, synthesized with
- * Web Audio; the others are themes' own voices (`ThemeInfo.voice`), never a setting. Bells (Christmas) is a recording the
- * owner chose (sleigh bells), two clips (`sounds/`, 8 and 19 KB) fetched when the theme is shown (`prepareVoice`); the rest
- * are synthesized: Ghost (Halloween) a theremin; Drop (Paper) a drop of ink landing on paper; Sparkle (Ann) a shimmer of tiny
- * bells; Koto (Blossom) a koto's three notes in the sakura scale; Breeze (Mint) a breeze through mint leaves with a cool chime; Bowl (Lavender) a singing bowl;
- * Compass (Nordic) a compass's ratchet and ping; Spoon (Espresso) a teaspoon on a cup; Oil (Olive) a slow drop of olive
- * oil; Meteor (Midnight) a shooting star's shimmer; Hum (Forest) a firefly's warm glow; Stutter (OLED) four digital blips on its glitch's four steps. */
-export type SoundName = "bubble" | "glass" | "bells" | "ghost" | "drop" | "sparkle" | "breeze" | "bowl" | "compass" | "spoon" | "oil" | "meteor" | "hum" | "stutter" | "koto";
+ * Web Audio; the others are themes' own voices (`ThemeInfo.voice`), never a setting: Snowball (Christmas) a receding
+ * throw whoosh, snowy-wood impact thwack, cold-snow crunch and frost sparkles; Ghost (Halloween) a theremin; Drop (Paper)
+ * a drop of ink landing on paper; Sparkle (Ann) a shimmer of tiny bells; Koto (Blossom) a koto's three notes in the
+ * sakura scale; Breeze (Mint) a breeze through mint leaves with a cool chime; Bowl (Lavender) a singing bowl; Compass
+ * (Nordic) a compass's ratchet and ping; Spoon (Espresso) a teaspoon on a cup; Oil (Olive) a slow drop of olive oil;
+ * Meteor (Midnight) a shooting star's shimmer; Hum (Forest) a firefly's warm glow; Stutter (OLED) four digital blips on
+ * its glitch's four steps. */
+export type SoundName = "bubble" | "glass" | "snowball" | "ghost" | "drop" | "sparkle" | "breeze" | "bowl" | "compass" | "spoon" | "oil" | "meteor" | "hum" | "stutter" | "koto";
 
 /** The master gain (the design playground's volume 0.6 x 0.4). */
 const MASTER_GAIN = 0.24;
@@ -47,9 +46,12 @@ interface ToneOptions {
   glideTo?: number;
   /** When the glide arrives, as a share of `dur` (0.8 by default). */
   glideAt?: number;
+  /** Also send into the soft hall reverb. */
+  wet?: boolean;
 }
 
-function tone({ ctx, master }: Graph, freq: number, t0: number, dur: number, { type = "sine", gain = 0.5, attack = 0.004, glideTo, glideAt = 0.8 }: ToneOptions = {}): void {
+function tone(graph: Graph, freq: number, t0: number, dur: number, { type = "sine", gain = 0.5, attack = 0.004, glideTo, glideAt = 0.8, wet = false }: ToneOptions = {}): void {
+  const { ctx, master } = graph;
   const o = ctx.createOscillator();
   const g = ctx.createGain();
   o.type = type;
@@ -59,53 +61,13 @@ function tone({ ctx, master }: Graph, freq: number, t0: number, dur: number, { t
   g.gain.linearRampToValueAtTime(gain, t0 + attack);
   g.gain.exponentialRampToValueAtTime(0.0001, t0 + dur);
   o.connect(g).connect(master);
+  if (wet) g.connect(hall(graph));
   o.start(t0);
   o.stop(t0 + dur + 0.02);
 }
 
-/** The recorded voice's clips: Bells' two shakes for a completion and a longer jingle for a closed day. */
-type Clip = "ching" | "jingle";
-const CLIPS: Record<Clip, string> = { ching: chingUrl, jingle: jingleUrl };
-/** Each clip's level next to the synthesized voices (its peak is near full scale). */
-const CLIP_GAIN: Record<Clip, number> = { ching: 0.85, jingle: 0.85 };
-/** A recorded voice's clips: its completion and its closed day. */
-type RecordedVoice = "bells";
-const VOICE_CLIPS: Record<RecordedVoice, readonly [cue: Clip, dayClosed: Clip]> = { bells: ["ching", "jingle"] };
-const isRecorded = (sound: SoundName): sound is RecordedVoice => sound in VOICE_CLIPS;
-const clips = new Map<Clip, AudioBuffer>();
-const loading = new Map<Clip, Promise<void>>();
-
-/** Fetches and decodes a clip once (an offline context decodes it, so no live context starts before a gesture). A failed load is forgotten, to be tried again. */
-function loadClip(clip: Clip): Promise<void> {
-  let p = loading.get(clip);
-  if (!p) {
-    p = fetch(CLIPS[clip])
-      .then((r) => r.arrayBuffer())
-      .then((bytes) => new OfflineAudioContext(1, 1, 44100).decodeAudioData(bytes))
-      .then((buffer) => void clips.set(clip, buffer))
-      .catch(() => void loading.delete(clip));
-    loading.set(clip, p);
-  }
-  return p;
-}
-
-/** Plays a decoded clip at audio time `t`, `rate` its playback rate; not decoded yet, it starts loading and stays silent (late is worse than silent). */
-function playClip({ ctx, master }: Graph, clip: Clip, t: number, rate = 1): void {
-  const buffer = clips.get(clip);
-  if (!buffer) return void loadClip(clip);
-  const src = ctx.createBufferSource();
-  src.buffer = buffer;
-  src.playbackRate.value = rate;
-  const level = ctx.createGain();
-  level.gain.value = CLIP_GAIN[clip];
-  src.connect(level).connect(master);
-  src.start(t);
-}
-
-/** Readies a theme's voice ahead of its first completion (Shell, when the theme is shown): a recorded voice fetches its clips. */
-export function prepareVoice(sound: SoundName): void {
-  if (isRecorded(sound)) for (const clip of VOICE_CLIPS[sound]) void loadClip(clip);
-}
+/** Readies a theme's voice ahead of its first completion (Shell, when the theme is shown); all voices are synthesized now. */
+export function prepareVoice(_sound: SoundName): void {}
 
 /**
  * A theremin's note (Ghost): a sine that swoops up to `freq` and settles, with a wide slow vibrato and a soft octave
@@ -146,10 +108,11 @@ function theremin({ ctx, master }: Graph, freq: number, t0: number, dur: number,
 }
 
 /**
- * A burst of white noise through a filter: `freq` / `q` the filter's, `dur` its length (s). Without `swell` it decays at
- * once (Drop's impact); with it, it rises over `swell` s and dies away (Breeze's gust).
+ * A burst of white noise through a band-pass filter: `freq` / `q` the filter's (ramping exponentially to `freqEnd` when
+ * set), `dur` its length (s). Without `swell` it decays at once (Drop's impact, Snowball's crunch grains); with it, it
+ * rises over `swell` s and dies away (Breeze's gust, Snowball's whoosh and powder tail).
  */
-function noiseBurst({ ctx, master }: Graph, t0: number, dur: number, freq: number, q: number, gain: number, swell = 0): void {
+function noiseBurst({ ctx, master }: Graph, t0: number, dur: number, freq: number, q: number, gain: number, swell = 0, freqEnd?: number): void {
   const n = Math.ceil(ctx.sampleRate * dur);
   const rise = swell * ctx.sampleRate;
   const buf = ctx.createBuffer(1, n, ctx.sampleRate);
@@ -160,7 +123,12 @@ function noiseBurst({ ctx, master }: Graph, t0: number, dur: number, freq: numbe
   const g = ctx.createGain();
   src.buffer = buf;
   f.type = "bandpass";
-  f.frequency.value = freq;
+  if (freqEnd !== undefined) {
+    f.frequency.setValueAtTime(freq, t0);
+    f.frequency.exponentialRampToValueAtTime(freqEnd, t0 + dur);
+  } else {
+    f.frequency.value = freq;
+  }
   f.Q.value = q;
   g.gain.value = gain;
   src.connect(f).connect(g).connect(master);
@@ -239,6 +207,18 @@ function pluck(g: Graph, f: number, t0: number, gain: number): void {
 
 /** Sparkle's five tiny bells: each its delay (s) and pitch (Hz), scattered over 160 ms. */
 const SPARKLE = [[0, 2794], [0.035, 3520], [0.07, 3136], [0.11, 4186], [0.16, 3729]] as const;
+/** Snowball's impact delay (s, matching moments.ts's 185 ms looming flight), its six cold-snow crunch grains
+ * (delay, start Hz, end Hz, Q, gain, dur) and three frost-crystal sparkles (delay from hit, Hz, gain). */
+const SNOWBALL_HIT = 0.185;
+const SNOWBALL_GRAINS = [
+  [0, 2832, 1770, 2.1, 0.42, 0.017],
+  [0.006, 4602, 3068, 2.5, 0.36, 0.015],
+  [0.014, 3658, 2242, 2.0, 0.34, 0.02],
+  [0.023, 5782, 3658, 2.7, 0.3, 0.016],
+  [0.033, 3186, 1652, 1.8, 0.24, 0.024],
+  [0.045, 4956, 2596, 2.2, 0.16, 0.022],
+] as const;
+const SNOWBALL_SPARKLES = [[0.015, 2637, 0.22], [0.052, 3136, 0.17], [0.095, 3951, 0.13]] as const;
 
 /** Each sound at pitch ratio `r`, starting at audio time `t`. */
 const SOUNDS: Record<SoundName, (g: Graph, r: number, t: number) => void> = {
@@ -251,8 +231,19 @@ const SOUNDS: Record<SoundName, (g: Graph, r: number, t: number) => void> = {
     tone(g, 3136 * r, t + 0.015, 0.8, { gain: 0.08 });
     tone(g, 5274 * r, t, 0.25, { gain: 0.025 });
   },
-  // Sleigh bells (the owner's recording): two shakes, "ching-ching"; the streak lifts them a little (a fifth of its interval).
-  bells: (g, r, t) => playClip(g, "ching", t, r ** 0.35),
+  // Snowball (Christmas): receding throw whoosh -> punchy snowy-wood target thwack, six-grain cold-snow crunch and three
+  // frost-crystal sparkles that climb gently with the streak.
+  snowball: (g, r, t) => {
+    noiseBurst(g, t, 0.135, 1746, 1.3, 0.34, 0.026, 661);
+    noiseBurst(g, t, 0.032, 920, 0.9, 0.14, 0.006, 480);
+    const hit = t + SNOWBALL_HIT;
+    tone(g, 210, hit, 0.055, { type: "triangle", gain: 0.58, attack: 0.0015, glideTo: 82, glideAt: 0.7 });
+    tone(g, 166, hit, 0.082, { gain: 0.68, attack: 0.003, glideTo: 54, glideAt: 0.78 });
+    for (const [dt, f0, f1, q, gain, dur] of SNOWBALL_GRAINS) noiseBurst(g, hit + dt, dur, f0, q, gain, 0, f1);
+    noiseBurst(g, hit + 0.008, 0.128, 2006, 0.75, 0.34, 0.014, 760);
+    const lift = r ** 0.6;
+    for (const [dt, f, gain] of SNOWBALL_SPARKLES) tone(g, f * lift, hit + dt, 0.22, { gain, attack: 0.0015, wet: true });
+  },
   // A ghost's theremin "woo-oo" (A4, the streak climbs from it).
   ghost: (g, r, t) => theremin(g, 440 * r, t, 0.62, 0.13),
   // A firefly's warm glow (Forest's fireflies): a soft low chord swelling, a faint shimmer on top.
@@ -328,10 +319,9 @@ export function playCompletion(sound: SoundName, now: number): void {
   play(sound, STREAK_RATIOS[streak.step] ?? 1);
 }
 
-/** The day-closed fanfare in a sound's voice (UX polish 2): a rising major arpeggio, after the completion's own cue;
- * a recorded voice plays its longer clip instead (Bells' jingle, Birds' whole phrase). */
+/** The day-closed fanfare in a sound's voice (UX polish 2): a rising major arpeggio, after the completion's own cue. */
 const FANFARE = [1, 1.26, 1.5, 2];
-const FANFARE_GAP: Record<Exclude<SoundName, RecordedVoice>, number> = { bubble: 0.085, glass: 0.07, ghost: 0.2, drop: 0.1, sparkle: 0.1, breeze: 0.14, bowl: 0.18, compass: 0.12, spoon: 0.12, oil: 0.12, meteor: 0.12, hum: 0.16, stutter: 0.1, koto: 0.12 };
+const FANFARE_GAP: Record<SoundName, number> = { bubble: 0.085, glass: 0.07, snowball: 0.16, ghost: 0.2, drop: 0.1, sparkle: 0.1, breeze: 0.14, bowl: 0.18, compass: 0.12, spoon: 0.12, oil: 0.12, meteor: 0.12, hum: 0.16, stutter: 0.1, koto: 0.12 };
 /** Ghost's fanfare climbs a minor arpeggio (A C E A), the spooky twin of the major one. */
 const FANFARE_MINOR = [1, 1.19, 1.5, 2];
 export function playDayClosed(sound: SoundName): void {
@@ -339,7 +329,6 @@ export function playDayClosed(sound: SoundName): void {
     const g = audio();
     if (!g) return;
     const t = g.ctx.currentTime + LOOKAHEAD + 0.12;
-    if (isRecorded(sound)) return playClip(g, VOICE_CLIPS[sound][1], t);
     (sound === "ghost" ? FANFARE_MINOR : FANFARE).forEach((r, i) => SOUNDS[sound](g, r, t + i * FANFARE_GAP[sound]));
   } catch {
     // Silent, never an error (as a completion).

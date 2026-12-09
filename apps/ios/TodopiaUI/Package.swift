@@ -66,8 +66,6 @@ let package = Package(
             name: "TPComponents",
             dependencies: kit + ["TPDesign", "TPPlatform"],
             exclude: ["AGENTS.md"],
-            // Christmas's sleigh bells (the web's `web/src/lib/ui/sounds/`), played by `CompletionSound`.
-            resources: [.process("Sound/Clips")],
             swiftSettings: ui
         ),
         // 6

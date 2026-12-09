@@ -295,18 +295,49 @@ private class CheckboxMotion {
         }
     }
 
-    /** A theme's moment replaces the rays and the spring: the check draws, the box shows checked for the moment. */
+    /** A theme's moment replaces the rays and the spring: the check draws, the box shows checked for the moment.
+     * Christmas's snowball delays the check draw until impact (175 ms) and presses the box inward at 185 ms. */
     private suspend fun playCheck() {
         coroutineScope {
-            launch {
-                drawState.floatValue = 0f
-                animate(
-                    0f,
-                    1f,
-                    animationSpec = tween(CHECK_DRAW_MS, delayMillis = BURST_DELAY_MS, easing = FastOutSlowInEasing)
-                ) { value, _ -> drawState.floatValue = value }
+            if (moment == ThemeMoment.Snowball) {
+                launch {
+                    drawState.floatValue = 0f
+                    animate(
+                        0f,
+                        1f,
+                        animationSpec = tween(
+                            SNOWBALL_DRAW_MS,
+                            delayMillis = SNOWBALL_DRAW_DELAY_MS,
+                            easing = FastOutSlowInEasing
+                        )
+                    ) { value, _ -> drawState.floatValue = value }
+                }
+                launch {
+                    delay(SNOWBALL_HIT_MS)
+                    animate(
+                        1f,
+                        1f,
+                        animationSpec = keyframes {
+                            durationMillis = SNOWBALL_PRESS_MS
+                            0.8f at 70 using SNOWBALL_PRESS_EASING
+                            1.11f at 180 using SNOWBALL_PRESS_EASING
+                            0.97f at 255 using SNOWBALL_PRESS_EASING
+                            1f at SNOWBALL_PRESS_MS
+                        }
+                    ) { value, _ -> springState.floatValue = value }
+                }
+                delay(MOMENT_MS.toLong())
+            } else {
+                launch {
+                    drawState.floatValue = 0f
+                    animate(
+                        0f,
+                        1f,
+                        animationSpec = tween(CHECK_DRAW_MS, delayMillis = BURST_DELAY_MS, easing = FastOutSlowInEasing)
+                    ) { value, _ -> drawState.floatValue = value }
+                }
+                delay(COMPLETE_MS.toLong())
             }
-            delay(COMPLETE_MS.toLong())
         }
     }
 
@@ -375,6 +406,11 @@ private class CheckboxMotion {
     private companion object {
         /** Just above 0: the rays draw from the first frame of the burst's delay on (`0 < t`). */
         const val BURST_START = 0.0001f
+        const val SNOWBALL_HIT_MS = 185L
+        const val SNOWBALL_DRAW_DELAY_MS = 175
+        const val SNOWBALL_DRAW_MS = 165
+        const val SNOWBALL_PRESS_MS = 320
+        val SNOWBALL_PRESS_EASING = CubicBezierEasing(0.2f, 0.8f, 0.3f, 1f)
     }
 }
 

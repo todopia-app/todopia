@@ -66,7 +66,7 @@ class MomentTest {
         box(ThemeId.Christmas)
         rule.onNodeWithContentDescription("Task").performClick()
         rule.waitForIdle()
-        assertEquals(listOf(ThemeMoment.Snow), played.map { it.moment })
+        assertEquals(listOf(ThemeMoment.Snowball), played.map { it.moment })
         val node = rule.onNodeWithContentDescription("Task").fetchSemanticsNode()
         val centre = node.boundsInWindow.center
         assertTrue(abs(played[0].centre.x - centre.x) < 1f && abs(played[0].centre.y - centre.y) < 1f, "at the box")
@@ -153,7 +153,7 @@ class MomentTest {
     fun aBurstOfCompletionsNeverGrowsThePool() {
         val host = MomentHost()
         val colors = ThemeId.Christmas.tokens.colors
-        repeat(20) { host.play(ThemeMoment.Snow, Offset(it.toFloat(), 0f), 48f, 6f, colors) }
+        repeat(20) { host.play(ThemeMoment.Snowball, Offset(it.toFloat(), 0f), 48f, 6f, colors) }
         assertEquals(8, host.playing)
         host.tick(1_000_000_000L)
         assertEquals(8, host.playing)

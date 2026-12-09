@@ -167,7 +167,7 @@
   --ring-check: 1;
   --ring-done: none;
   /* Ours: the completion moment: `rays` is the checkbox's own; a theme may name its own, drawn by `moments.ts`
-     (`snow` with `--spark-flake`: Christmas; `blot`: Paper; `sparkle`: Ann; `petals`: Blossom; `leaves`: Mint; `glow`: Lavender; `compass`: Nordic; `latte`: Espresso; `fill`: Olive; `meteor`: Midnight; `ghost`: Halloween;
+     (`snowball`: Christmas; `blot`: Paper; `sparkle`: Ann; `petals`: Blossom; `leaves`: Mint; `glow`: Lavender; `compass`: Nordic; `latte`: Espresso; `fill`: Olive; `meteor`: Midnight; `ghost`: Halloween;
      `fireflies`: Forest; `glitch`: OLED). */
   --moment: rays;
   --spark-flake: none;

@@ -64,7 +64,7 @@
   { "name": "preview render (no worker)", "path": "dist/assets/preview-render-*.js", "gzip": true, "limit": "1 KB" },
   { "name": "service worker", "path": "dist/app/sw.js", "gzip": true, "limit": "3 KB" },
   { "name": "sound", "path": "dist/assets/sound-*.js", "gzip": true, "limit": "2.5 KB" },
-  { "name": "theme moments", "path": ["dist/assets/moments-*.js", "dist/assets/moments-*.css"], "gzip": true, "limit": "4 KB" },
+  { "name": "theme moments", "path": ["dist/assets/moments-*.js", "dist/assets/moments-*.css"], "gzip": true, "limit": "5.5 KB" },
   { "name": "duplicate", "path": "dist/assets/duplicate-*.js", "gzip": true, "limit": "2 KB" },
   { "name": "convert", "path": "dist/assets/convert-*.js", "gzip": true, "limit": "1 KB" },
   { "name": "list set", "path": "dist/assets/list-set-*.js", "gzip": true, "limit": "0.9 KB" },

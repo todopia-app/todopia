@@ -26,12 +26,11 @@ Port of `apps/android/app/src/main/kotlin/com/todopia/app/shell/CommandHost.kt` 
 fanfare are later rounds') and the web's `app/reject.ts`.
 
 - `CompletionSound` (`Sound/`, the Kotlin's `CompletionSound.kt`): one per process (the shell's), an `AVAudioEngine` built on
-  the first sound and stopped after 4 s idle, `.ambient` (mixes, silent on the silent switch); synthesized voices
-  rendered by TPDesign's `CompletionSynth` per streak step on its queue, the next step ahead; Christmas's bells are the
-  web's two clips (`Sound/Clips`, a package resource) decoded on `prepare`; a sound later than 150 ms is dropped; a
-  failure reports `sound` and silences it for good. `completionVoice(_:theme:)` / `chosenVoice` map the synced choice.
-  `CommandHost.sound` / `.voice` (set by the shell) play a completion step's voice (`Closed.celebrate` non-empty: never
-  won't do, an undo or a redo).
+  the first sound and stopped after 4 s idle, `.ambient` (mixes, silent on the silent switch); every voice is rendered
+  by TPDesign's `CompletionSynth` per streak step on its queue, the next step ahead; a sound later than 150 ms is
+  dropped; a failure reports `sound` and silences it for good. `completionVoice(_:theme:)` / `chosenVoice` map the synced
+  choice. `CommandHost.sound` / `.voice` (set by the shell) play a completion step's voice (`Closed.celebrate` non-empty:
+  never won't do, an undo or a redo).
 - `CommandHost(runner:rejections:snackbar:locale:now:)`, one per session: a new undo step's notice with Undo (`noticeOf`,
   Kotlin's table by command id: closes / reopens, deletes, list / tag deletes, restores, backlog, notes, skip, a date preset
   ("Date removed", else "Scheduled": the Tasks screen's "Today" swipe; the date panel runs `task.setSchedule`), and

@@ -47,7 +47,7 @@ struct ThemeVoiceTests {
 }
 
 struct CompletionSynthTests {
-    @Test(arguments: Voice.allCases.filter { !$0.isRecorded })
+    @Test(arguments: Voice.allCases)
     func everySynthesizedVoiceRendersAnAudibleDeterministicCue(voice: Voice) {
         let pcm = CompletionSynth.render(voice)
         #expect(!pcm.isEmpty)
@@ -57,11 +57,6 @@ struct CompletionSynthTests {
         #expect(seconds <= CompletionSynth.seconds(voice) + 0.06 + 1e-6, "trimmed within its length")
         #expect(CompletionSynth.render(voice) == pcm, "seeded noise: the same every time")
         #expect(CompletionSynth.render(voice, ratio: 9.0 / 8) != pcm, "a streak's step is higher")
-    }
-
-    @Test func theRecordingHasNoRender() {
-        #expect(Voice.bells.isRecorded)
-        #expect(CompletionSynth.render(.bells).isEmpty)
     }
 
     @Test func theStreakClimbsInsideItsWindowCapsAtTheOctaveAndRestartsAfterAPause() {

@@ -241,7 +241,7 @@ struct SettingsModelTests {
         let m = f.model()
         #expect(m.soundOptions.first?.value == .glass)
         m.setCompletionSound(.glass)
-        #expect(f.previews == [.bells])
+        #expect(f.previews == [.snowball])
     }
 
     @Test func theDefaultThemesKeepBubbleGlassAndOff() {

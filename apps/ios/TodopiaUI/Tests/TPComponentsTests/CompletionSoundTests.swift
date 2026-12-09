@@ -1,5 +1,5 @@
-// The player readies every theme's voice without failing: the synthesized ones render, Christmas's clips are in the
-// bundle and decode (a failure would silence the player for good and report under `sound`).
+// The player readies every theme's voice without failing: every synthesized voice renders cleanly (a failure would
+// silence the player for good and report under `sound`).
 import Testing
 import TPCore
 import TPDesign

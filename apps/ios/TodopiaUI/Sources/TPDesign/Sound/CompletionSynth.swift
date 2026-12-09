@@ -3,30 +3,30 @@
 import Foundation
 
 /// The web's synthesized completion voices rendered offline into mono Float32 PCM at ``sampleRate`` and the web's master
-/// gain 0.24, as Web Audio would: sines and band-limited squares with exponential glides, linear attacks and exponential
-/// decays, white noise through the spec's biquad band-pass and low-pass, Karplus-Strong plucks and a convolution hall
-/// normalised as Chromium's `ConvolverNode` does. Noise is seeded, so a render is deterministic. A pitch ratio lifts a
-/// sound a step (the streak); durations stay. Pure. ``Voice/bells`` is a recording (``CompletionSound`` plays its clips)
-/// and has no render. (The day-closed fanfare waits for the day ring's round on iOS.)
+/// gain 0.24, as Web Audio would: sines, triangles and band-limited squares with exponential glides, linear attacks and
+/// exponential decays, white noise through the spec's biquad band-pass (static or exponentially swept) and low-pass,
+/// Karplus-Strong plucks and a convolution hall normalised as Chromium's `ConvolverNode` does. Noise is seeded, so a
+/// render is deterministic. A pitch ratio lifts a sound a step (the streak); durations stay. Pure. (The day-closed
+/// fanfare waits for the day ring's round on iOS.)
 public nonisolated enum CompletionSynth {
     public static let sampleRate = 44_100
 
     /// The web's master gain (the design playground's volume 0.6 x 0.4).
     private static let masterGain = 0.24
 
-    /// `voice` at pitch `ratio` (1 = as designed), trimmed after its last audible sample; empty for the recording.
+    /// `voice` at pitch `ratio` (1 = as designed), trimmed after its last audible sample.
     public static func render(_ voice: Voice, ratio: Double = 1) -> [Float] {
-        guard !voice.isRecorded else { return [] }
         let g = Graph(seconds: seconds(voice) + tailS)
         play(g, voice, ratio, 0)
         return g.finish()
     }
 
-    /// How long a voice's cue rings (s), its last tone's end with its stop margin; the hall's tail for the koto.
+    /// How long a voice's cue rings (s), its last tone's end with its stop margin; the hall's tail for wet voices.
     static func seconds(_ voice: Voice) -> Double {
         switch voice {
         case .bubble: 0.19
         case .glass: 1.12
+        case .snowball: 0.52 + hallS
         case .ghost: 0.64
         case .hum: 0.58
         case .drop: 0.11
@@ -39,7 +39,6 @@ public nonisolated enum CompletionSynth {
         case .stutter: 0.28
         case .koto: 0.2 + 1.1 + hallS
         case .sparkle: 0.53
-        case .bells: 0
         }
     }
 
@@ -97,8 +96,20 @@ public nonisolated enum CompletionSynth {
             for (i, (dt, f)) in sparkle.enumerated() {
                 g.tone(f * r, t + dt, 0.35, gain: 0.195 - Double(i) * 0.021, attack: 0.002)
             }
-        case .bells:
-            break
+        case .snowball:
+            g.noiseBurst(t, 0.135, 1746, 1.3, 0.34, swell: 0.026, freqEnd: 661)
+            g.noiseBurst(t, 0.032, 920, 0.9, 0.14, swell: 0.006, freqEnd: 480)
+            let hit = t + snowballHit
+            g.tone(210, hit, 0.055, gain: 0.58, attack: 0.0015, glideTo: 82, glideAt: 0.7, triangle: true)
+            g.tone(166, hit, 0.082, gain: 0.68, attack: 0.003, glideTo: 54, glideAt: 0.78)
+            for grain in snowballGrains {
+                g.noiseBurst(hit + grain.0, grain.5, grain.1, grain.3, grain.4, freqEnd: grain.2)
+            }
+            g.noiseBurst(hit + 0.008, 0.128, 2006, 0.75, 0.34, swell: 0.014, freqEnd: 760)
+            let lift = pow(r, 0.6)
+            for s in snowballSparkles {
+                g.tone(s.1 * lift, hit + s.0, 0.22, gain: s.2, attack: 0.0015, wet: true)
+            }
         }
     }
 
@@ -106,6 +117,17 @@ public nonisolated enum CompletionSynth {
     private static let stutter = [1568.0, 2349.0, 1175.0, 1760.0]
     /// Sparkle's five tiny bells: each its delay (s) and pitch (Hz).
     private static let sparkle: [(Double, Double)] = [(0, 2794), (0.035, 3520), (0.07, 3136), (0.11, 4186), (0.16, 3729)]
+    /// Snowball's impact delay (s), six crunch grains (dt, f0, f1, q, gain, dur) and three frost sparkles (dt, f, gain).
+    private static let snowballHit = 0.185
+    private static let snowballGrains: [(Double, Double, Double, Double, Double, Double)] = [
+        (0, 2832, 1770, 2.1, 0.42, 0.017),
+        (0.006, 4602, 3068, 2.5, 0.36, 0.015),
+        (0.014, 3658, 2242, 2.0, 0.34, 0.02),
+        (0.023, 5782, 3658, 2.7, 0.3, 0.016),
+        (0.033, 3186, 1652, 1.8, 0.24, 0.024),
+        (0.045, 4956, 2596, 2.2, 0.16, 0.022),
+    ]
+    private static let snowballSparkles: [(Double, Double, Double)] = [(0.015, 2637, 0.22), (0.052, 3136, 0.17), (0.095, 3951, 0.13)]
 
     /// Room after the last event for filter tails before the trim (s).
     private static let tailS = 0.06
@@ -138,12 +160,13 @@ public nonisolated enum CompletionSynth {
 
         func tone(
             _ freq: Double, _ t0: Double, _ dur: Double, gain: Double = 0.5, attack: Double = 0.004,
-            glideTo: Double? = nil, glideAt: Double = 0.8
+            glideTo: Double? = nil, glideAt: Double = 0.8, triangle: Bool = false, wet: Bool = false
         ) {
             let first = Int((t0 * sr).rounded(.up))
             let last = min(out.count, Int((t0 + dur) * sr) + 1)
             guard first < last else { return }
             let glideSpan = dur * glideAt
+            var hall = wet ? (send ?? [Double](repeating: 0, count: out.count)) : nil
             var phase = 0.0
             for i in first..<last {
                 let t = Double(i) / sr - t0
@@ -151,8 +174,25 @@ public nonisolated enum CompletionSynth {
                     if let glideTo { t >= glideSpan ? glideTo : freq * pow(glideTo / freq, t / glideSpan) } else { freq }
                 phase += twoPi * f / sr
                 let env = t < attack ? gain * t / attack : gain * pow(floor / gain, (t - attack) / (dur - attack))
-                out[i] += env * sin(phase)
+                let wave = triangle ? triangleWave(phase, f) : sin(phase)
+                let sample = env * wave
+                out[i] += sample
+                if hall != nil { hall![i] += sample }
             }
+            if let hall { send = hall }
+        }
+
+        /// A band-limited triangle (Web Audio's is a Fourier series): alternating odd harmonics below Nyquist.
+        private func triangleWave(_ phase: Double, _ f: Double) -> Double {
+            var sum = 0.0
+            var k = 1.0
+            var sign = 1.0
+            while k * f < sr / 2 {
+                sum += sign * sin(k * phase) / (k * k)
+                k += 2
+                sign = -sign
+            }
+            return sum * 8 / (.pi * .pi)
         }
 
         /// A band-limited square (Web Audio's is a Fourier series): its odd harmonics below Nyquist.
@@ -194,8 +234,11 @@ public nonisolated enum CompletionSynth {
             return freq * c
         }
 
-        /// The web's `noiseBurst`: white noise through a band-pass (Q linear, 0 dB peak); a `swell` rises first.
-        func noiseBurst(_ t0: Double, _ dur: Double, _ freq: Double, _ q: Double, _ gain: Double, swell: Double = 0) {
+        /// The web's `noiseBurst`: white noise through a band-pass (Q linear, 0 dB peak, optionally sweeping to `freqEnd`); a `swell` rises first.
+        func noiseBurst(
+            _ t0: Double, _ dur: Double, _ freq: Double, _ q: Double, _ gain: Double, swell: Double = 0,
+            freqEnd: Double? = nil
+        ) {
             let n = Int((sr * dur).rounded(.up))
             let rise = swell * sr
             let w0 = twoPi * freq / sr
@@ -204,6 +247,12 @@ public nonisolated enum CompletionSynth {
             let first = Int((t0 * sr).rounded())
             let total = n + Int(sr * tailS)
             for i in 0..<total {
+                if let freqEnd, i > 0, i <= n {
+                    let f = freq * pow(freqEnd / freq, Double(i) / Double(n))
+                    let wi = twoPi * f / sr
+                    let ai = sin(wi) / (2 * q)
+                    filter.set(b0: ai, b1: 0, b2: -ai, a0: 1 + ai, a1: -2 * cos(wi), a2: 1 - ai)
+                }
                 var x = 0.0
                 if i < n {
                     let env = swell > 0 ? min(1, Double(i) / rise) * (1 - Double(i) / Double(n)) : pow(1 - Double(i) / Double(n), 3)
@@ -365,10 +414,18 @@ public nonisolated enum CompletionSynth {
 
 /// One biquad section (direct form I), coefficients normalised by `a0`.
 private nonisolated struct Biquad {
-    private let nb0, nb1, nb2, na1, na2: Double
+    private var nb0, nb1, nb2, na1, na2: Double
     private var x1 = 0.0, x2 = 0.0, y1 = 0.0, y2 = 0.0
 
     init(b0: Double, b1: Double, b2: Double, a0: Double, a1: Double, a2: Double) {
+        nb0 = b0 / a0
+        nb1 = b1 / a0
+        nb2 = b2 / a0
+        na1 = a1 / a0
+        na2 = a2 / a0
+    }
+
+    mutating func set(b0: Double, b1: Double, b2: Double, a0: Double, a1: Double, a2: Double) {
         nb0 = b0 / a0
         nb1 = b1 / a0
         nb2 = b2 / a0

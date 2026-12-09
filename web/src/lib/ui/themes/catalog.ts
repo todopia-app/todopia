@@ -25,7 +25,7 @@ export interface ThemeInfo {
   background: string;
   /** Loads the theme's sheet (a lazy chunk); none for the two defaults. */
   load?: () => Promise<unknown>;
-  /** The theme's own completion voice: while the theme is shown it replaces the chosen sound (Off stays off). Christmas: bells. */
+  /** The theme's own completion voice: while the theme is shown it replaces the chosen sound (Off stays off). Christmas: snowball. */
   voice?: SoundName;
 }
 
@@ -63,7 +63,7 @@ export const THEMES: readonly ThemeInfo[] = [
   // Espresso (themes round 11): Paper's night twin: espresso brown, cream text, latte gold, Source Serif 4, small corners.
   { id: "espresso", title: "Espresso", scheme: "dark", background: "oklch(0.212 0.013 44)", load: () => import("./espresso.css"), voice: "spoon" },
   // Christmas (themes round 9, the owner's own request): a pine night, a cranberry highlight, gold, Merriweather; rings as baubles.
-  { id: "christmas", title: "Christmas", scheme: "dark", background: "oklch(0.245 0.045 160)", load: () => import("./christmas.css"), voice: "bells" },
+  { id: "christmas", title: "Christmas", scheme: "dark", background: "oklch(0.245 0.045 160)", load: () => import("./christmas.css"), voice: "snowball" },
   // Halloween (themes round 10, the owner's own request): a purple night, pumpkin orange and slime green, Philosopher; rings as pumpkins, a ghostly theremin.
   { id: "halloween", title: "Halloween", scheme: "dark", background: "oklch(0.205 0.035 305)", load: () => import("./halloween.css"), voice: "ghost" },
   // Olive (themes round 6, the owner's own request): a sage ground, pale olive-cream text, Fira Sans.

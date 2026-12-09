@@ -5,16 +5,13 @@
 /// ``MomentRun`` (`web/src/lib/ui/moments.ts` and `moments.css`). ``rays`` is the checkbox's own (rays and a spring); any
 /// other replaces both, while the box's own fill and check stay. The raw value is the token's.
 public nonisolated enum ThemeMoment: String, CaseIterable, Sendable {
-    case rays, snow, blot, sparkle, petals, leaves, glow, compass, latte, fill, meteor, ghost, fireflies, glitch
+    case rays, snowball, blot, sparkle, petals, leaves, glow, compass, latte, fill, meteor, ghost, fireflies, glitch
 }
 
 /// A completion sound: Bubble and Glass are the user's choice, the others a theme's own voice (the web's `SoundName`,
 /// `web/src/lib/ui/sound.ts`). The raw value is the web's name.
 public nonisolated enum Voice: String, CaseIterable, Sendable {
-    case bubble, glass, bells, ghost, drop, sparkle, breeze, bowl, compass, spoon, oil, meteor, hum, stutter, koto
-
-    /// The voice that is a recording (Christmas's sleigh bells, the web's `VOICE_CLIPS`), not a synth.
-    public var isRecorded: Bool { self == .bells }
+    case bubble, glass, snowball, ghost, drop, sparkle, breeze, bowl, compass, spoon, oil, meteor, hum, stutter, koto
 }
 
 public nonisolated extension ThemeID {
@@ -29,7 +26,7 @@ public nonisolated extension ThemeID {
         case .nordic: .compass
         case .ann: .sparkle
         case .espresso: .latte
-        case .christmas: .snow
+        case .christmas: .snowball
         case .halloween: .ghost
         case .olive: .fill
         case .forest: .fireflies
@@ -49,7 +46,7 @@ public nonisolated extension ThemeID {
         case .nordic: .compass
         case .ann: .sparkle
         case .espresso: .spoon
-        case .christmas: .bells
+        case .christmas: .snowball
         case .halloween: .ghost
         case .olive: .oil
         case .forest: .hum

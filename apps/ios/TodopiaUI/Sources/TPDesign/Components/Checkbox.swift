@@ -67,7 +67,8 @@ public struct Checkbox: View {
         let tone = colors.priorityTone(priority)
         let border: RGBA = shown ? (cross ? colors.mutedForeground : colors.primary) : tone
         let target = max(boxSize, DopeMetrics.touchTarget)
-        let themed = dope.theme.moment != .rays
+        let themeMoment = dope.theme.moment
+        let themed = themeMoment != .rays
         Button {
             onChange(!checked)
         } label: {
@@ -76,7 +77,7 @@ public struct Checkbox: View {
                 fill: shown && !cross ? colors.primary : colors.input, border: border,
                 checkInk: colors.primaryForeground, crossInk: colors.mutedForeground,
                 rayEven: priority == .none ? colors.primary : tone, rayOdd: colors.brand,
-                radius: dope.shapes.radiusCheck, side: boxSize, themed: themed
+                radius: dope.shapes.radiusCheck, side: boxSize, themeMoment: themeMoment
             )
             .overlay {
                 // The theme's moment starts at the box: a probe placed for one run finds it in its window.
@@ -129,14 +130,15 @@ public struct Checkbox: View {
         var transaction = Transaction()
         transaction.disablesAnimations = true
         withTransaction(transaction) { moment = 0 }
+        let totalMs = dope.theme.moment == .snowball ? momentMilliseconds : CheckboxMotion.totalMilliseconds
         if motion.enabled {
-            withAnimation(.linear(duration: CheckboxMotion.totalMilliseconds / 1000)) {
-                moment = CheckboxMotion.totalMilliseconds
+            withAnimation(.linear(duration: totalMs / 1000)) {
+                moment = totalMs
             }
         }
         // A cancelled run (a new input) leaves the box to the next run or to `stop`'s rest.
         do {
-            try await Task.sleep(for: .milliseconds(Self.completeMilliseconds))
+            try await Task.sleep(for: .milliseconds(Int(totalMs)))
         } catch {
             return
         }
@@ -166,8 +168,8 @@ private struct CheckboxFace: View, Animatable {
     let rayOdd: RGBA
     let radius: CGFloat
     let side: CGFloat
-    /// A theme's moment plays over the page instead of the rays and the spring.
-    let themed: Bool
+    /// A theme's moment plays over the page instead of the rays and the spring (snowball adds its own inward press).
+    let themeMoment: ThemeMoment
 
     var animatableData: Double {
         get { momentMs }
@@ -176,7 +178,14 @@ private struct CheckboxFace: View, Animatable {
 
     var body: some View {
         let corner = DopeShapes.clamped(radius, side: side)
+        let themed = themeMoment != .rays
         let burst = themed ? 0 : CheckboxMotion.burst(at: momentMs)
+        let drawProgress = themeMoment == .snowball ? CheckboxMotion.snowballDraw(at: momentMs) : CheckboxMotion.draw(at: momentMs)
+        let scale = switch themeMoment {
+        case .rays: CheckboxMotion.spring(at: momentMs)
+        case .snowball: CheckboxMotion.snowballSpring(at: momentMs)
+        default: 1.0
+        }
         let box = RoundedRectangle(cornerRadius: corner)
         ZStack {
             box.fill(fill.color)
@@ -185,7 +194,7 @@ private struct CheckboxFace: View, Animatable {
             if shown {
                 MarkShape(
                     points: cross ? CheckMarkGeometry.crossPoints : CheckMarkGeometry.checkPoints,
-                    progress: cross ? 1 : CheckboxMotion.draw(at: momentMs), continuous: !cross
+                    progress: cross ? 1 : drawProgress, continuous: !cross
                 )
                 .stroke(
                     (cross ? crossInk : checkInk).color,
@@ -201,7 +210,7 @@ private struct CheckboxFace: View, Animatable {
             }
         }
         .frame(width: side, height: side)
-        .scaleEffect(themed ? 1 : CheckboxMotion.spring(at: momentMs))
+        .scaleEffect(scale)
     }
 }
 

@@ -320,3 +320,119 @@ describe("Checkbox cross mark (Won't do)", () => {
     }
   });
 });
+
+// When the same task has checkboxes in more than one place (a calendar card + an open task popover or full-screen
+// dialog, or a card + a sidebar row), completing it plays one completion moment, never two: in the open popover/modal
+// when one is open, else on the box the user clicked. Applies to every theme (default rays and themed moments alike).
+describe("Checkbox single completion moment across views and overlays", () => {
+  async function mountIn(container: HTMLElement, props: Partial<Props> = {}) {
+    let current: Props = { checked: false, label: "Complete Dentist", onchange: () => {}, ...props };
+    const screen = await render(Checkbox, { target: container, props: current });
+    const input = container.querySelector<HTMLInputElement>("input[type='checkbox']")!;
+    const label = input.closest("label")!;
+    const update = async (next: Partial<Props>) => {
+      current = { ...current, ...next };
+      await screen.rerender(current);
+    };
+    return { screen, input, label, update };
+  }
+
+  it("when a task popover is open, only the popover's checkbox celebrates (default rays and themed moment)", async () => {
+    await import("./moments");
+    const bgHost = document.createElement("div");
+    const popHost = document.createElement("div");
+    popHost.setAttribute("data-popover", "");
+    document.body.append(bgHost, popHost);
+    const root = document.documentElement;
+    const before = root.dataset.theme;
+    try {
+      // Default theme (rays)
+      const card = await mountIn(bgHost);
+      const pop = await mountIn(popHost);
+      await Promise.all([card.update({ checked: true }), pop.update({ checked: true })]);
+      expect(pop.label.classList.contains("completing")).toBe(true);
+      expect(rays(pop.label)).toHaveLength(8);
+      expect(card.label.classList.contains("completing")).toBe(false);
+      expect(rays(card.label)).toHaveLength(0);
+      await Promise.all([card.screen.unmount(), pop.screen.unmount()]);
+
+      // Themed moment (paper's blot -> only one .tp-moment layer, anchored to the popover's box)
+      root.dataset.theme = "paper";
+      for (const stale of document.querySelectorAll(".tp-moment")) stale.remove();
+      const cardT = await mountIn(bgHost);
+      const popT = await mountIn(popHost);
+      await Promise.all([cardT.update({ checked: true }), popT.update({ checked: true })]);
+      expect(popT.label.classList.contains("completing")).toBe(true);
+      expect(cardT.label.classList.contains("completing")).toBe(false);
+      await expect.poll(() => document.querySelectorAll(".tp-moment").length).toBe(1);
+      await Promise.all([cardT.screen.unmount(), popT.screen.unmount()]);
+    } finally {
+      if (before === undefined) delete root.dataset.theme;
+      else root.dataset.theme = before;
+      bgHost.remove();
+      popHost.remove();
+      await pastMoment();
+    }
+  });
+
+  it("when a modal dialog is open, only checkboxes inside the modal celebrate and background ones never do", async () => {
+    await import("./moments");
+    const bgHost = document.createElement("div");
+    const modalHost = document.createElement("div");
+    modalHost.setAttribute("role", "dialog");
+    modalHost.setAttribute("aria-modal", "true");
+    document.body.append(bgHost, modalHost);
+    const root = document.documentElement;
+    const before = root.dataset.theme;
+    root.dataset.theme = "paper";
+    try {
+      for (const stale of document.querySelectorAll(".tp-moment")) stale.remove();
+      const card = await mountIn(bgHost);
+      const modal = await mountIn(modalHost);
+      await Promise.all([card.update({ checked: true }), modal.update({ checked: true })]);
+      expect(modal.label.classList.contains("completing")).toBe(true);
+      expect(card.label.classList.contains("completing")).toBe(false);
+      await expect.poll(() => document.querySelectorAll(".tp-moment").length).toBe(1);
+      await Promise.all([card.screen.unmount(), modal.screen.unmount()]);
+
+      // Even a lone background box behind a modal scrim stays quiet
+      for (const stale of document.querySelectorAll(".tp-moment")) stale.remove();
+      const loneBg = await mountIn(bgHost);
+      await loneBg.update({ checked: true });
+      expect(loneBg.label.classList.contains("completing")).toBe(false);
+      await sleep(30);
+      expect(document.querySelectorAll(".tp-moment")).toHaveLength(0);
+      await loneBg.screen.unmount();
+    } finally {
+      if (before === undefined) delete root.dataset.theme;
+      else root.dataset.theme = before;
+      bgHost.remove();
+      modalHost.remove();
+      await pastMoment();
+    }
+  });
+
+  it("with no overlay open, clicking one of two synced checkboxes celebrates only the clicked one", async () => {
+    const aHost = document.createElement("div");
+    const bHost = document.createElement("div");
+    document.body.append(aHost, bHost);
+    try {
+      const pair: Awaited<ReturnType<typeof mountIn>>[] = [];
+      const updateBoth = () => {
+        for (const s of pair) void s.update({ checked: true });
+      };
+      const a = await mountIn(aHost, { onchange: updateBoth });
+      const b = await mountIn(bHost, { onchange: updateBoth });
+      pair.push(a, b);
+      a.input.click();
+      await frame();
+      expect(a.label.classList.contains("completing")).toBe(true);
+      expect(b.label.classList.contains("completing")).toBe(false);
+      await Promise.all([a.screen.unmount(), b.screen.unmount()]);
+    } finally {
+      aHost.remove();
+      bHost.remove();
+      await pastMoment();
+    }
+  });
+});

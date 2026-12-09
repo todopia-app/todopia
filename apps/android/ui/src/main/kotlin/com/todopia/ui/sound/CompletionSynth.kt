@@ -33,17 +33,14 @@ fun CompletionSoundChoice.chosenVoice(): Voice? = when (this) {
     CompletionSoundChoice.Off -> null
 }
 
-/** True for the voice that is a recording (Christmas's sleigh bells, the web's `VOICE_CLIPS`), not a synth. */
-val Voice.recorded: Boolean get() = this == Voice.Bells
-
 /**
  * The web's synthesized completion voices (web/src/lib/ui/sound.ts: `tone`, `theremin`, `noiseBurst`, `clink`, `blip`,
  * `pluck`, `hall` and the `SOUNDS` entries; the day-closed fanfare `playDayClosed`) rendered offline into 16-bit mono
- * PCM at the web's master gain 0.24, as Web Audio would: sines and band-limited squares with exponential glides, linear
- * attacks and exponential decays, white noise through the spec's biquad band-pass and low-pass, Karplus-Strong plucks and
- * a convolution hall normalised as Chromium's `ConvolverNode` does. Noise is seeded, so a render is deterministic. A
- * pitch ratio lifts a sound a step (the streak); durations stay. Pure: no Android classes. [Voice.Bells] is a recording
- * (`CompletionSound` plays its clips) and has no render.
+ * PCM at the web's master gain 0.24, as Web Audio would: sines, triangles and band-limited squares with exponential
+ * glides, linear attacks and exponential decays, white noise through the spec's biquad band-pass (static or
+ * exponentially swept) and low-pass, Karplus-Strong plucks and a convolution hall normalised as Chromium's
+ * `ConvolverNode` does. Noise is seeded, so a render is deterministic. A pitch ratio lifts a sound a step (the streak);
+ * durations stay. Pure: no Android classes.
  */
 object CompletionSynth {
     const val SAMPLE_RATE = 44_100
@@ -60,7 +57,6 @@ object CompletionSynth {
 
     /** [voice] at pitch [ratio] (1 = as designed), trimmed after its last audible sample. */
     fun render(voice: Voice, ratio: Double = 1.0): ShortArray {
-        require(!voice.recorded) { "$voice is a recording" }
         val g = Graph(seconds(voice) + TAIL_S)
         play(g, voice, ratio, 0.0)
         return g.finish()
@@ -68,7 +64,6 @@ object CompletionSynth {
 
     /** The day-closed fanfare in [voice]: the voice at a rising arpeggio (Ghost: a minor one), 120 ms in. */
     fun renderFanfare(voice: Voice): ShortArray {
-        require(!voice.recorded) { "$voice is a recording" }
         val gap = fanfareGap(voice)
         val ratios = if (voice == Voice.Ghost) FANFARE_MINOR else FANFARE
         val g = Graph(FANFARE_LEAD + gap * (ratios.size - 1) + seconds(voice) + TAIL_S)
@@ -84,15 +79,15 @@ object CompletionSynth {
         Voice.Drop, Voice.Sparkle, Voice.Stutter -> 0.1
         Voice.Breeze -> 0.14
         Voice.Bowl -> 0.18
-        Voice.Hum -> 0.16
+        Voice.Hum, Voice.Snowball -> 0.16
         Voice.Compass, Voice.Spoon, Voice.Oil, Voice.Meteor, Voice.Koto -> 0.12
-        Voice.Bells -> 0.0
     }
 
-    /** How long a voice's cue rings (s), its last tone's end with its stop margin; the hall's tail for the koto. */
+    /** How long a voice's cue rings (s), its last tone's end with its stop margin; the hall's tail for wet voices. */
     private fun seconds(voice: Voice): Double = when (voice) {
         Voice.Bubble -> 0.19
         Voice.Glass -> 1.12
+        Voice.Snowball -> 0.52 + HALL_S
         Voice.Ghost -> 0.64
         Voice.Hum -> 0.58
         Voice.Drop -> 0.11
@@ -105,7 +100,6 @@ object CompletionSynth {
         Voice.Stutter -> 0.28
         Voice.Koto -> 0.2 + 1.1 + HALL_S
         Voice.Sparkle -> 0.53
-        Voice.Bells -> 0.0
     }
 
     /** Each sound at pitch ratio [r], starting at [t] (s): the web's `SOUNDS`. */
@@ -183,7 +177,35 @@ object CompletionSynth {
                 g.tone(f * r, t + dt, 0.35, gain = 0.195 - i * 0.021, attack = 0.002)
             }
 
-            Voice.Bells -> Unit
+            Voice.Snowball -> {
+                g.noiseBurst(t, 0.135, 1746.0, 1.3, 0.34, swell = 0.026, freqEnd = 661.0)
+                g.noiseBurst(t, 0.032, 920.0, 0.9, 0.14, swell = 0.006, freqEnd = 480.0)
+                val hit = t + SNOWBALL_HIT
+                g.tone(210.0, hit, 0.055, gain = 0.58, attack = 0.0015, glideTo = 82.0, glideAt = 0.7, triangle = true)
+                g.tone(166.0, hit, 0.082, gain = 0.68, attack = 0.003, glideTo = 54.0, glideAt = 0.78)
+                for (i in SNOWBALL_GRAINS.indices step 6) {
+                    g.noiseBurst(
+                        hit + SNOWBALL_GRAINS[i],
+                        SNOWBALL_GRAINS[i + 5],
+                        SNOWBALL_GRAINS[i + 1],
+                        SNOWBALL_GRAINS[i + 3],
+                        SNOWBALL_GRAINS[i + 4],
+                        freqEnd = SNOWBALL_GRAINS[i + 2]
+                    )
+                }
+                g.noiseBurst(hit + 0.008, 0.128, 2006.0, 0.75, 0.34, swell = 0.014, freqEnd = 760.0)
+                val lift = r.pow(0.6)
+                for (i in SNOWBALL_SPARKLES.indices step 3) {
+                    g.tone(
+                        SNOWBALL_SPARKLES[i + 1] * lift,
+                        hit + SNOWBALL_SPARKLES[i],
+                        0.22,
+                        gain = SNOWBALL_SPARKLES[i + 2],
+                        attack = 0.0015,
+                        wet = true
+                    )
+                }
+            }
         }
     }
 
@@ -192,6 +214,18 @@ object CompletionSynth {
 
     /** Sparkle's five tiny bells: each its delay (s) and pitch (Hz). */
     private val SPARKLE = listOf(0.0 to 2794.0, 0.035 to 3520.0, 0.07 to 3136.0, 0.11 to 4186.0, 0.16 to 3729.0)
+
+    /** Snowball's impact delay (s), six crunch grains (dt, f0, f1, q, gain, dur) and three frost sparkles (dt, f, gain). */
+    private const val SNOWBALL_HIT = 0.185
+    private val SNOWBALL_GRAINS = doubleArrayOf(
+        0.0, 2832.0, 1770.0, 2.1, 0.42, 0.017,
+        0.006, 4602.0, 3068.0, 2.5, 0.36, 0.015,
+        0.014, 3658.0, 2242.0, 2.0, 0.34, 0.02,
+        0.023, 5782.0, 3658.0, 2.7, 0.3, 0.016,
+        0.033, 3186.0, 1652.0, 1.8, 0.24, 0.024,
+        0.045, 4956.0, 2596.0, 2.2, 0.16, 0.022
+    )
+    private val SNOWBALL_SPARKLES = doubleArrayOf(0.015, 2637.0, 0.22, 0.052, 3136.0, 0.17, 0.095, 3951.0, 0.13)
 
     /** Room after the last event for filter tails before the trim (s). */
     private const val TAIL_S = 0.06
@@ -225,11 +259,14 @@ object CompletionSynth {
             gain: Double = 0.5,
             attack: Double = 0.004,
             glideTo: Double? = null,
-            glideAt: Double = 0.8
+            glideAt: Double = 0.8,
+            triangle: Boolean = false,
+            wet: Boolean = false
         ) {
             val first = ceil(t0 * sr).toInt()
             val last = minOf(out.size, ((t0 + dur) * sr).toInt() + 1)
             val glideSpan = dur * glideAt
+            val hall = if (wet) send ?: DoubleArray(out.size).also { send = it } else null
             var phase = 0.0
             for (i in first until last) {
                 val t = i.toDouble() / sr - t0
@@ -246,8 +283,24 @@ object CompletionSynth {
                 } else {
                     gain * (FLOOR / gain).pow((t - attack) / (dur - attack))
                 }
-                out[i] += env * sin(phase)
+                val wave = if (triangle) triangleWave(phase, f) else sin(phase)
+                val sample = env * wave
+                out[i] += sample
+                if (hall != null) hall[i] += sample
             }
+        }
+
+        /** A band-limited triangle (Web Audio's is a Fourier series): alternating odd harmonics below Nyquist. */
+        private fun triangleWave(phase: Double, f: Double): Double {
+            var sum = 0.0
+            var k = 1
+            var sign = 1.0
+            while (k * f < sr / 2) {
+                sum += sign * sin(k * phase) / (k * k)
+                k += 2
+                sign = -sign
+            }
+            return sum * 8 / (PI * PI)
         }
 
         /** A band-limited square (Web Audio's is a Fourier series): its odd harmonics below Nyquist. */
@@ -289,8 +342,16 @@ object CompletionSynth {
             else -> freq * c
         }
 
-        /** The web's `noiseBurst`: white noise through a band-pass (Q linear, 0 dB peak); a [swell] rises first. */
-        fun noiseBurst(t0: Double, dur: Double, freq: Double, q: Double, gain: Double, swell: Double = 0.0) {
+        /** The web's `noiseBurst`: white noise through a band-pass (Q linear, 0 dB peak, optionally sweeping to [freqEnd]); a [swell] rises first. */
+        fun noiseBurst(
+            t0: Double,
+            dur: Double,
+            freq: Double,
+            q: Double,
+            gain: Double,
+            swell: Double = 0.0,
+            freqEnd: Double? = null
+        ) {
             val n = ceil(sr * dur).toInt()
             val rise = swell * sr
             val w0 = TWO_PI * freq / sr
@@ -299,6 +360,12 @@ object CompletionSynth {
             val first = (t0 * sr).roundToInt()
             val total = n + (sr * TAIL_S).toInt()
             for (i in 0 until total) {
+                if (freqEnd != null && i > 0 && i <= n) {
+                    val f = freq * (freqEnd / freq).pow(i.toDouble() / n)
+                    val wi = TWO_PI * f / sr
+                    val ai = sin(wi) / (2 * q)
+                    filter.set(ai, 0.0, -ai, 1 + ai, -2 * cos(wi), 1 - ai)
+                }
                 val x = if (i < n) {
                     val env = if (swell >
                         0
@@ -424,15 +491,23 @@ object CompletionSynth {
 
     /** One biquad section (direct form I), coefficients normalised by `a0`. */
     private class Biquad(b0: Double, b1: Double, b2: Double, a0: Double, a1: Double, a2: Double) {
-        private val nb0 = b0 / a0
-        private val nb1 = b1 / a0
-        private val nb2 = b2 / a0
-        private val na1 = a1 / a0
-        private val na2 = a2 / a0
+        private var nb0 = b0 / a0
+        private var nb1 = b1 / a0
+        private var nb2 = b2 / a0
+        private var na1 = a1 / a0
+        private var na2 = a2 / a0
         private var x1 = 0.0
         private var x2 = 0.0
         private var y1 = 0.0
         private var y2 = 0.0
+
+        fun set(b0: Double, b1: Double, b2: Double, a0: Double, a1: Double, a2: Double) {
+            nb0 = b0 / a0
+            nb1 = b1 / a0
+            nb2 = b2 / a0
+            na1 = a1 / a0
+            na2 = a2 / a0
+        }
 
         fun next(x: Double): Double {
             val y = nb0 * x + nb1 * x1 + nb2 * x2 - na1 * y1 - na2 * y2

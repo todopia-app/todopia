@@ -163,12 +163,13 @@ rect and `Icon` strokes it (Feather's 2 units scaled with the size, round caps a
 - **Each theme's completion moment and voice** (`Theme/ThemeVoice.swift`, the Kotlin's `ThemeVoice.kt`): `ThemeID.moment`
   (the web's `--moment`) and `ThemeID.voice` (`ThemeInfo.voice`), bound to the web's CSS and catalog by `ThemeVoiceTests`;
   `completionVoice(chosen:)` is the web's rule (the theme's voice replaces Bubble / Glass, Off stays off). The checkbox
-  keeps its rays and spring (340 ms) for the Defaults; a themed moment draws the check only and hands its moment to the
-  scene's `MomentWindow` (a passthrough window above the app, installed by the shell per scene; a one-shot probe view
-  finds the box in its window). `Moment/MomentRun.swift` ports `MomentRun.kt` to Core Graphics (keyframes, CSS easings
-  via `UnitCurve`, a pool of 8, frames only while one plays, hidden otherwise, nothing under Reduce Motion).
-  `Sound/CompletionSynth.swift` renders the synthesized voices offline (the Kotlin's synth: seeded noise, biquads,
-  Karplus-Strong, the FFT hall); TPComponents' `CompletionSound` plays them. Haptics are not ported.
+  keeps its rays and spring (340 ms) for the Defaults; a themed moment draws the check only (Christmas's snowball delays
+  the check draw to 175 ms and presses the box inward at 185 ms over 540 ms) and hands its moment to the scene's
+  `MomentWindow` (a passthrough window above the app, installed by the shell per scene; a one-shot probe view finds the
+  box in its window). `Moment/MomentRun.swift` ports `MomentRun.kt` to Core Graphics (keyframes, CSS easings via
+  `UnitCurve`, a pool of 8, frames only while one plays, hidden otherwise, nothing under Reduce Motion).
+  `Sound/CompletionSynth.swift` renders every voice offline (the Kotlin's synth: seeded noise, static and swept biquads,
+  triangles, Karplus-Strong, the FFT hall); TPComponents' `CompletionSound` plays them. Haptics are not ported.
 - **Not ported on purpose:** `Scrollbar.kt` (iOS draws its own indicator), `Menu.kt`, `Sheet.kt`, `DopeTextField.kt`,
   `Previews.kt`, `RememberLatest.kt` (Compose plumbing, or the later sheet and menu rounds).
 - **The ring starts at the top-left corner's end** (the top edge after the corner) for a square theme and at 12 o'clock for

@@ -7,7 +7,7 @@ package com.todopia.ui.theme
  */
 enum class ThemeMoment(val webName: String) {
     Rays("rays"),
-    Snow("snow"),
+    Snowball("snowball"),
     Blot("blot"),
     Sparkle("sparkle"),
     Petals("petals"),
@@ -29,7 +29,7 @@ enum class ThemeMoment(val webName: String) {
 enum class Voice(val webName: String) {
     Bubble("bubble"),
     Glass("glass"),
-    Bells("bells"),
+    Snowball("snowball"),
     Ghost("ghost"),
     Drop("drop"),
     Sparkle("sparkle"),
@@ -55,7 +55,7 @@ val ThemeId.moment: ThemeMoment
         ThemeId.Nordic -> ThemeMoment.Compass
         ThemeId.Ann -> ThemeMoment.Sparkle
         ThemeId.Espresso -> ThemeMoment.Latte
-        ThemeId.Christmas -> ThemeMoment.Snow
+        ThemeId.Christmas -> ThemeMoment.Snowball
         ThemeId.Halloween -> ThemeMoment.Ghost
         ThemeId.Olive -> ThemeMoment.Fill
         ThemeId.Forest -> ThemeMoment.Fireflies
@@ -74,7 +74,7 @@ val ThemeId.voice: Voice?
         ThemeId.Nordic -> Voice.Compass
         ThemeId.Ann -> Voice.Sparkle
         ThemeId.Espresso -> Voice.Spoon
-        ThemeId.Christmas -> Voice.Bells
+        ThemeId.Christmas -> Voice.Snowball
         ThemeId.Halloween -> Voice.Ghost
         ThemeId.Olive -> Voice.Oil
         ThemeId.Forest -> Voice.Hum

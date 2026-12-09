@@ -1,5 +1,5 @@
 // Port of apps/android/ui/src/main/kotlin/com/todopia/ui/sound/CompletionSound.kt (web/src/lib/ui/sound.ts:
-// `playCompletion`, `playPreview`, `prepareVoice`, the clips of `VOICE_CLIPS`)
+// `playCompletion`, `playPreview`, `prepareVoice`)
 import AVFoundation
 import Foundation
 import QuartzCore
@@ -13,14 +13,13 @@ public protocol CompletionPlayer: AnyObject {
     func play(_ voice: Voice, nowMs: Double)
     /// `voice` at its designed pitch, the streak untouched (the settings' preview).
     func preview(_ voice: Voice)
-    /// Readies `voice` before its first completion (the shown theme's): renders it or loads its clips.
+    /// Readies `voice` before its first completion (the shown theme's): renders it ahead of time.
     func prepare(_ voice: Voice)
 }
 
-/// Plays the completion voices: a synthesized voice is rendered by ``CompletionSynth`` once per pitch step on a
-/// background queue (the next step rendered ahead after each play) and played by an `AVAudioEngine`; Bells, the
-/// recording, plays its clips (`Sound/Clips`, the web's `sounds/`), silent until they are decoded, as on the web. A
-/// sound that would start more than 150 ms after its completion is dropped (late is worse than silent).
+/// Plays the completion voices: every voice is rendered by ``CompletionSynth`` once per pitch step on a background
+/// queue (the next step rendered ahead after each play) and played by an `AVAudioEngine`. A sound that would start more
+/// than 150 ms after its completion is dropped (late is worse than silent).
 ///
 /// The audio session is `.ambient`: the sounds mix with other audio and stay silent while the ring / silent switch is on
 /// silent (as Android's sound effects follow the ringer). The engine runs only around a sound and stops when idle.
@@ -59,11 +58,6 @@ public final class CompletionSound: CompletionPlayer {
 /// The audio half of ``CompletionSound``: everything here runs on `queue`.
 // @unchecked Sendable: every mutable property is touched on `queue` only (`silenced` is also read under `lock`).
 private nonisolated final class SoundEngine: @unchecked Sendable {
-    private enum Clip: String {
-        case ching = "sleigh-bells-ching"
-        case jingle = "sleigh-bells-jingle"
-    }
-
     /// A sound later than this after its completion is dropped (the web's and Android's `LATE_MS`).
     private static let lateSeconds = 0.15
     /// The engine stops this long after the last sound was asked for (the longest voice rings 2.5 s).
@@ -71,10 +65,6 @@ private nonisolated final class SoundEngine: @unchecked Sendable {
     private static let players = 4
     private static let maxBuffers = 12
     private static let keyStride = 16
-    /// A clip's level next to the synthesized voices: the web's `CLIP_GAIN` 0.85 under its master gain 0.24.
-    private static let clipVolume: Float = 0.85 * 0.24
-    /// The streak lifts the bells a fifth of its interval (`r ** 0.35`).
-    private static let bellsLift = 0.35
 
     private let queue = DispatchQueue(label: "com.todopia.completion-sound", qos: .userInitiated)
     private let lock = NSLock()
@@ -83,16 +73,11 @@ private nonisolated final class SoundEngine: @unchecked Sendable {
     private var engine: AVAudioEngine?
     private var voices: [AVAudioPlayerNode] = []
     private var next = 0
-    private var clipPlayer: AVAudioPlayerNode?
-    private var varispeed: AVAudioUnitVarispeed?
     private var idleToken = 0
     private let synthFormat = AVAudioFormat(standardFormatWithSampleRate: Double(CompletionSynth.sampleRate), channels: 1)
-    /// The clips' own format (mono, 22.05 kHz, as recorded).
-    private let clipFormat = AVAudioFormat(standardFormatWithSampleRate: 22_050, channels: 1)
 
     private var buffers: [Int: AVAudioPCMBuffer] = [:]
     private var order: [Int] = []
-    private var clips: [Clip: AVAudioPCMBuffer] = [:]
 
     var isSilenced: Bool { lock.withLock { silenced } }
 
@@ -102,23 +87,14 @@ private nonisolated final class SoundEngine: @unchecked Sendable {
 
     func play(_ voice: Voice, step: Int, askedAt: Double) {
         run {
-            if voice.isRecorded {
-                try self.playClip(.ching, rate: pow(CompletionStreak.ratio(step), Self.bellsLift))
-            } else {
-                try self.start(voice, step: step, askedAt: askedAt)
-                if step + 1 < CompletionStreak.ratios.count { try self.ready(voice, step: step + 1) }
-            }
+            try self.start(voice, step: step, askedAt: askedAt)
+            if step + 1 < CompletionStreak.ratios.count { try self.ready(voice, step: step + 1) }
         }
     }
 
     func prepare(_ voice: Voice) {
         run {
-            if voice.isRecorded {
-                try self.load(.ching)
-                try self.load(.jingle)
-            } else {
-                try self.ready(voice, step: 0)
-            }
+            try self.ready(voice, step: 0)
         }
     }
 
@@ -147,7 +123,7 @@ private nonisolated final class SoundEngine: @unchecked Sendable {
         let cached = buffers[k]
         guard let buffer = try cached ?? render(voice, step: step) else { return }
         if cached == nil, CACurrentMediaTime() - askedAt > Self.lateSeconds { return }
-        let player = try running().voices
+        let player = try running()
         let node = player[next]
         next = (next + 1) % player.count
         node.scheduleBuffer(buffer, at: nil, options: .interrupts)
@@ -178,44 +154,15 @@ private nonisolated final class SoundEngine: @unchecked Sendable {
         return buffer
     }
 
-    /// The decoded clip, loading it on first use.
-    @discardableResult
-    private func load(_ clip: Clip) throws -> AVAudioPCMBuffer {
-        if let loaded = clips[clip] { return loaded }
-        guard let url = Bundle.module.url(forResource: clip.rawValue, withExtension: "mp3") else { throw SoundError.clip }
-        let file = try AVAudioFile(forReading: url)
-        guard file.processingFormat == clipFormat,
-              let buffer = AVAudioPCMBuffer(pcmFormat: file.processingFormat, frameCapacity: AVAudioFrameCount(file.length))
-        else { throw SoundError.clip }
-        try file.read(into: buffer)
-        clips[clip] = buffer
-        return buffer
-    }
-
-    /// Plays a clip at `rate`; one that was never prepared starts loading and stays silent this time (late is worse
-    /// than silent), as on the web.
-    private func playClip(_ clip: Clip, rate: Double) throws {
-        guard let buffer = clips[clip] else {
-            try load(clip)
-            return
-        }
-        let graph = try running()
-        guard let player = graph.clip, let speed = graph.speed else { return }
-        speed.rate = Float(min(2, max(0.5, rate)))
-        player.scheduleBuffer(buffer, at: nil, options: .interrupts)
-        if !player.isPlaying { player.play() }
-        idleLater()
-    }
-
     /// The engine, built on first use and started again after an interruption or a route change stopped it.
-    private func running() throws -> (voices: [AVAudioPlayerNode], clip: AVAudioPlayerNode?, speed: AVAudioUnitVarispeed?) {
+    private func running() throws -> [AVAudioPlayerNode] {
         let engine = self.engine ?? build()
         if !engine.isRunning {
             try AVAudioSession.sharedInstance().setCategory(.ambient, options: [.mixWithOthers])
             engine.prepare()
             try engine.start()
         }
-        return (voices, clipPlayer, varispeed)
+        return voices
     }
 
     private func build() -> AVAudioEngine {
@@ -227,15 +174,6 @@ private nonisolated final class SoundEngine: @unchecked Sendable {
             engine.connect(node, to: mixer, format: synthFormat)
             return node
         }
-        let clip = AVAudioPlayerNode()
-        let speed = AVAudioUnitVarispeed()
-        engine.attach(clip)
-        engine.attach(speed)
-        engine.connect(clip, to: speed, format: clipFormat)
-        engine.connect(speed, to: mixer, format: clipFormat)
-        clip.volume = Self.clipVolume
-        clipPlayer = clip
-        varispeed = speed
         self.engine = engine
         return engine
     }
@@ -253,5 +191,4 @@ private nonisolated final class SoundEngine: @unchecked Sendable {
 
 private nonisolated enum SoundError: Error {
     case buffer
-    case clip
 }

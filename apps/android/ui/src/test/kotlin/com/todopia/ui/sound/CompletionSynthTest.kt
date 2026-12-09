@@ -4,12 +4,11 @@ import com.todopia.ui.theme.Voice
 import kotlin.math.abs
 import kotlin.test.Test
 import kotlin.test.assertContentEquals
-import kotlin.test.assertFailsWith
 import kotlin.test.assertNotEquals
 import kotlin.test.assertTrue
 
 class CompletionSynthTest {
-    private val synthesized = Voice.entries.filter { !it.recorded }
+    private val synthesized = Voice.entries
 
     private fun peak(pcm: ShortArray, from: Int = 0, to: Int = pcm.size) = (from until to).maxOf {
         abs(pcm[it].toInt())
@@ -37,7 +36,7 @@ class CompletionSynthTest {
 
     @Test
     fun aRingingVoiceDiesAway() {
-        for (voice in listOf(Voice.Glass, Voice.Bowl, Voice.Koto, Voice.Sparkle, Voice.Spoon)) {
+        for (voice in listOf(Voice.Glass, Voice.Bowl, Voice.Koto, Voice.Sparkle, Voice.Spoon, Voice.Snowball)) {
             val pcm = CompletionSynth.render(voice)
             val tail = peak(pcm, maxOf(0, pcm.size - 2000))
             assertTrue(tail < peak(pcm) / 10, "$voice: the tail ($tail) is not much quieter than the peak")
@@ -73,10 +72,5 @@ class CompletionSynthTest {
             assertTrue(peak(fanfare, 0, lead) == 0, "$voice's fanfare starts before the completion's cue rang")
             assertTrue(peak(fanfare) < Short.MAX_VALUE * 0.95, "$voice's fanfare clips")
         }
-    }
-
-    @Test
-    fun theRecordingHasNoSynth() {
-        assertFailsWith<IllegalArgumentException> { CompletionSynth.render(Voice.Bells) }
     }
 }

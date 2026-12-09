@@ -42,8 +42,56 @@ const particles = <T extends readonly number[]>(layer: HTMLElement, items: reado
   }
 };
 
-/** Christmas's snow: seven flakes, each its burst offset (px) and start delay (ms). */
-const FLAKES = [[6.8, -22, 0], [25.1, -9.8, 18], [26.8, 15.5, 36], [3.4, 22.7, 54], [-18.4, 19.8, 72], [-30.9, -2.3, 90], [-12.9, -19, 108]] as const;
+/** Christmas's snowball: thrown from the viewer's perspective ("into the screen") so it never clips at the left edge;
+ * hits the box at `SNOWBALL_HIT_MS`, presses it inward and splatters 12 organic snow chunks radially with a frost rim. */
+const SNOWBALL_HIT_MS = 185;
+const SNOWBALL_PATH =
+  "M-5.4,-1.2C-5.8,-4.2-3.1,-6-.2,-5.7 2.9,-5.9 5.5,-3.8 5.7,-.7 6,2.4 4.1,5.3 1,5.6-2.2,6-5.6,3.8-5.4,-1.2Z";
+const CHUNK_PATHS = [
+  "M-3,-1.2C-3.2,-3.1-.8,-3.5 1.4,-2.8 3.3,-2.1 3.4,1.1 1.6,2.7-.5,3.5-3.1,2-3,-1.2Z",
+  "M-2.6,-2C-.6,-3.4 2.4,-2.6 3,-.2 3.2,2.1 1.1,3.3-1.2,2.6-3.2,1.8-3.5,-.5-2.6,-2Z",
+  "M-2.2,-2.4C.2,-3.2 2.8,-1.8 2.6,.8 2.3,2.8-.6,3.1-2.4,1.7-3.3,.5-3.2,-1.6-2.2,-2.4Z",
+] as const;
+const SNOWBALL_CHUNKS = Array.from({ length: 12 }, (_, i) => {
+  const a = (Math.PI * 2 * i) / 12 + ((i % 3) - 1) * 0.14;
+  const dist = 17 + ((i * 5) % 4) * 4.5;
+  return [Math.cos(a) * dist, Math.sin(a) * dist, 3.8 + (i % 3) * 1.3, 300 + (i % 4) * 18, i % 3, i % 4 === 0 ? 1 : 0] as const;
+});
+/** The box's tactile inward press and spring recoil when the snowball hits it. */
+const SNOWBALL_PRESS: Keyframe[] = [
+  { transform: "scale(1)" },
+  { transform: "scale(0.8)", offset: 0.22 },
+  { transform: "scale(1.11)", offset: 0.56 },
+  { transform: "scale(0.97)", offset: 0.8 },
+  { transform: "scale(1)" },
+];
+
+/** Moves an element along `at(t)` (t from 0 to 1), sampled in twenty steps: a thrown ball's arc, a chunk's splatter. Web
+ * Animations, so the path is any function and the CSP (no inline style attribute) never applies. */
+const along = (
+  el: HTMLElement,
+  at: (t: number) => { x: number; y: number; r?: number; s?: number; o?: number; blur?: number },
+  ms: number,
+  delay = 0,
+): void => {
+  const frames = Array.from({ length: 21 }, (_, i) => {
+    const p = at(i / 20);
+    const frame: Keyframe = {
+      transform: `translate(${p.x}px, ${p.y}px) rotate(${p.r ?? 0}deg) scale(${p.s ?? 1})`,
+      opacity: p.o ?? 1,
+    };
+    if (p.blur) frame.filter = `blur(${p.blur}px)`;
+    return frame;
+  });
+  el.animate(frames, { duration: ms, delay, fill: delay ? "forwards" : "both" });
+};
+const part = (layer: HTMLElement, className: string, size?: number): HTMLElement => {
+  const el = document.createElement("span");
+  el.className = className;
+  if (size) el.style.cssText = `width:${size}px;height:${size}px;margin:${-size / 2}px 0 0 ${-size / 2}px`;
+  layer.append(el);
+  return el;
+};
 
 /** Paper's blot's edge (a 40 px box around the 18 px checkbox) and its four drops: offset (px), size and delay (ms). */
 const BLOB =
@@ -78,9 +126,82 @@ const PETALS = [[-6, -14, 200, 0], [2, -4, -160, 40], [-2, 8, 240, 80], [6, 2, -
 const PETAL = `<svg viewBox="-4 -5 8 10"><path d="M0 4.6C-3.4 2.6-3.6-1.6-1.6-4.2-.8-3.4-.4-3.4 0-4.2c.4.8.8.8 1.6 0 2 2.6 1.8 6.8-1.6 8.8z"/><path class="vein" d="M0 4C-1.6 2.4-1.8.4-1.2-1.6"/></svg>`;
 
 const MOMENTS: Record<string, Draw> = {
-  // Snowflakes puff out, turn and settle (Christmas).
-  snow: (layer) => {
-    particles(layer, FLAKES, ([x, y, d]) => `--x:${x}px;--y:${y}px;animation-delay:${d}ms`);
+  // A hand-packed snowball arcs away from the viewer into the box, presses it inward on impact (an empty cover hides the
+  // check until then, and the check draws right out of the hit), and splatters 12 organic snow chunks radially with a
+  // powdery ring and a brief frost rim (Christmas).
+  snowball: (layer, n, box) => {
+    const input = box.querySelector("input");
+    const scale = box.getBoundingClientRect().width / 18;
+    const tone = getComputedStyle(box).getPropertyValue("--tone").trim();
+    const radius = input ? parseFloat(getComputedStyle(input).borderTopLeftRadius) / scale || 0 : 0;
+
+    const cover = part(layer, "cover");
+    cover.style.cssText = `border-radius:${radius}px;border-width:${1.5 / scale}px${tone ? `;--tone:${tone}` : ""}`;
+    cover.animate([{ opacity: 1 }, { opacity: 1, offset: 0.96 }, { opacity: 0 }], { duration: SNOWBALL_HIT_MS, fill: "forwards" });
+
+    const poly = box.querySelector<SVGPolylineElement>(".mark polyline");
+    poly?.animate([{ strokeDashoffset: 1 }, { strokeDashoffset: 0 }], {
+      duration: 165,
+      delay: SNOWBALL_HIT_MS - 10,
+      easing: "cubic-bezier(0.2, 0.85, 0.3, 1)",
+      fill: "backwards",
+    });
+
+    const ball = part(layer, "ball");
+    ball.innerHTML =
+      `<svg viewBox="-7 -7 14 14"><defs><radialGradient id="tp-sb-${n}" cx="35%" cy="32%" r="68%">` +
+      `<stop offset="0%" stop-color="#fff"/><stop offset="68%" stop-color="#f2f7fc"/><stop offset="100%" stop-color="#c9dceb"/>` +
+      `</radialGradient></defs><path d="${SNOWBALL_PATH}" fill="url(#tp-sb-${n})"/>` +
+      `<circle cx="-1.8" cy="-2.1" r="1.4" fill="#fff" opacity=".9"/><circle cx="2.2" cy="1.8" r=".9" fill="#b7d0e6" opacity=".45"/></svg>`;
+    const startX = n % 2 === 0 ? -24 : 22;
+    along(
+      ball,
+      (t) => ({
+        x: startX * (1 - t) ** 1.2,
+        y: 26 * (1 - t) - 34 * Math.sin(t * Math.PI),
+        r: 220 * t,
+        s: 2.05 - 1.38 * t ** 0.85,
+        blur: Math.max(0, (1 - t * 1.4) * 1.3),
+        o: t < 0.99 ? Math.min(1, t * 4.5) : 0,
+      }),
+      SNOWBALL_HIT_MS,
+    );
+
+    box.animate(SNOWBALL_PRESS, { duration: 320, delay: SNOWBALL_HIT_MS, easing: "cubic-bezier(0.2, 0.8, 0.3, 1)" });
+
+    const ring = part(layer, "ring");
+    ring.animate([{ transform: "scale(0.45)", opacity: 0.92 }, { transform: "scale(1.65)", opacity: 0 }], {
+      duration: 260,
+      delay: SNOWBALL_HIT_MS,
+      fill: "forwards",
+      easing: "ease-out",
+    });
+
+    for (const [vx, vy, size, life, shape, icy] of SNOWBALL_CHUNKS) {
+      const el = part(layer, icy ? "chunk icy" : "chunk", size);
+      el.innerHTML = `<svg viewBox="-3.5 -3.5 7 7"><path d="${CHUNK_PATHS[shape]}"/></svg>`;
+      along(
+        el,
+        (t) => {
+          const drag = 1 - (1 - t) ** 2.2;
+          return { x: vx * drag, y: vy * drag + 16 * t * t, r: 160 * t, s: 1 - 0.5 * t, o: 1 - t * t };
+        },
+        life,
+        SNOWBALL_HIT_MS,
+      );
+    }
+
+    const frost = part(layer, "frost");
+    frost.style.cssText = `border-radius:${radius}px;border-width:${1.5 / scale}px`;
+    frost.animate(
+      [
+        { opacity: 0.9, transform: "scale(1.04)" },
+        { opacity: 0.45, transform: "scale(1)", offset: 0.5 },
+        { opacity: 0, transform: "scale(1)" },
+      ],
+      { duration: 355, delay: SNOWBALL_HIT_MS, fill: "forwards", easing: "ease-out" },
+    );
+
     return COMPLETE_MS;
   },
   // An ink blot spreads from under the box, breathes and fades; drops fly out (Paper). The box stays crisp: the blot

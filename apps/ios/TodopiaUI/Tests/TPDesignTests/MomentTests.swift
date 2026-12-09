@@ -42,7 +42,7 @@ struct MomentTests {
         let canvas = MomentCanvas(frame: CGRect(x: 0, y: 0, width: 300, height: 300))
         var idle = 0
         canvas.onIdle = { idle += 1 }
-        let run = MomentRun(moment: .snow, side: 18, corner: 4, colors: ThemeID.christmas.tokens.colors)
+        let run = MomentRun(moment: .snowball, side: 18, corner: 4, colors: ThemeID.christmas.tokens.colors)
         for i in 0..<20 { canvas.play(run, at: CGPoint(x: i, y: 0)) }
         #expect(canvas.playing == 8)
         canvas.advance(to: 1)

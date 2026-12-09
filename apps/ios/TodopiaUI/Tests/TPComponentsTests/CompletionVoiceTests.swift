@@ -27,7 +27,7 @@ struct CompletionVoiceTests {
     @Test func examplesOfTheRule() {
         #expect(completionVoice(.bubble, theme: .paper) == .drop)
         #expect(completionVoice(.glass, theme: .blossom) == .koto)
-        #expect(completionVoice(.bubble, theme: .christmas) == .bells)
+        #expect(completionVoice(.bubble, theme: .christmas) == .snowball)
         #expect(completionVoice(.glass, theme: .dark) == .glass)
     }
 }

@@ -26,15 +26,22 @@ public final class MomentWindow: UIWindow {
         return window
     }
 
+    private static var snowballParity = true
+
     /// Plays the theme's `moment` centred on `rect` (a checkbox's box, in `view`'s coordinates) in the moment window of
     /// `view`'s scene; nothing without one, for ``ThemeMoment/rays`` (the checkbox's own) or under Reduce Motion.
     public static func play(_ moment: ThemeMoment, in rect: CGRect, from view: UIView, corner: CGFloat, colors: DopeColors) {
         guard moment != .rays, !UIAccessibility.isReduceMotionEnabled,
               let source = view.window, let scene = source.windowScene, let target = window(of: scene)
         else { return }
+        let startX: CGFloat = moment == .snowball ? (snowballParity ? -24 : 22) : -24
+        if moment == .snowball { snowballParity.toggle() }
         let centre = view.convert(CGPoint(x: rect.midX, y: rect.midY), to: target.canvas)
         target.isHidden = false
-        target.canvas.play(MomentRun(moment: moment, side: rect.width, corner: corner, colors: colors), at: centre)
+        target.canvas.play(
+            MomentRun(moment: moment, side: rect.width, corner: corner, colors: colors, snowballStartX: startX),
+            at: centre
+        )
     }
 
     /// How many moments play in `scene` now (tests).

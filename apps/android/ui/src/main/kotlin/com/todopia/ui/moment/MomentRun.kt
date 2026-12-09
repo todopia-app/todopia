@@ -13,7 +13,6 @@ import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.ClipOp
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Path
-import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.StrokeJoin
 import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.drawscope.Stroke
@@ -26,8 +25,12 @@ import androidx.compose.ui.graphics.lerp
 import androidx.compose.ui.graphics.vector.PathParser
 import com.todopia.ui.theme.DopeColors
 import com.todopia.ui.theme.ThemeMoment
+import kotlin.math.PI
+import kotlin.math.cos
 import kotlin.math.floor
 import kotlin.math.min
+import kotlin.math.pow
+import kotlin.math.sin
 
 /** How long a theme's moment lives (ms): the web's layer is removed after `COMPLETE_MS`, whatever is still moving. */
 const val MOMENT_MS = 540
@@ -64,11 +67,12 @@ internal class MomentRun {
     private var tint45 = Color.Unspecified
     private var tint75 = Color.Unspecified
 
-    /** The box's corner in web pixels (Olive's jar and OLED's hole take it). */
+    /** The box's corner in web pixels (Christmas's snowball, Olive's jar and OLED's hole take it). */
     private var corner = 0f
     private var boxPath: Path? = null
     private var brush: Brush? = null
     private var glowBrush: Brush? = null
+    private var snowballStartX = -24f
 
     fun set(moment: ThemeMoment, sidePx: Float, cornerPx: Float, colors: DopeColors) {
         this.moment = moment
@@ -89,6 +93,19 @@ internal class MomentRun {
         brush = null
         glowBrush = null
         when (moment) {
+            ThemeMoment.Snowball -> {
+                snowballStartX = if (snowballParity) -24f else 22f
+                snowballParity = !snowballParity
+                boxPath = roundRectPath(-9f, -9f, BOX, corner)
+                brush = Brush.radialGradient(
+                    0f to Color.White,
+                    0.68f to SNOWBALL_MID,
+                    1f to SNOWBALL_EDGE,
+                    center = Offset(-2.1f, -2.5f),
+                    radius = 9.5f
+                )
+            }
+
             ThemeMoment.Glow -> brush = Brush.radialGradient(
                 0f to brand.copy(alpha = 0.8f),
                 0.5f to brand.copy(alpha = 0.35f),
@@ -143,7 +160,7 @@ internal class MomentRun {
         if (ms < 0f || ms > MOMENT_MS) return
         scale(unit, unit, Offset.Zero) {
             when (moment) {
-                ThemeMoment.Snow -> snow(ms)
+                ThemeMoment.Snowball -> snowball(ms)
                 ThemeMoment.Blot -> blot(ms)
                 ThemeMoment.Sparkle -> sparkle(ms)
                 ThemeMoment.Petals -> petals(ms)
@@ -161,22 +178,69 @@ internal class MomentRun {
         }
     }
 
-    // Snowflakes puff out, turn and settle (Christmas): out to their offset, then further out and 12 px down, fading.
-    private fun DrawScope.snow(ms: Float) {
-        for (i in FLAKES.indices step 3) {
-            val p = progress(ms, FLAKES[i + 2], 520f) ?: continue
-            val x = FLAKES[i]
-            val y = FLAKES[i + 1]
-            val tx = x * kf(p, AT_SNOW, SNOW_X, EASE_PUFF)
-            val ty = y * kf(p, AT_SNOW, SNOW_Y, EASE_PUFF) + kf(p, AT_SNOW, SNOW_DROP, EASE_PUFF)
-            val alpha = kf(p, AT_SNOW_OPACITY, SNOW_OPACITY, EASE_PUFF)
+    // A hand-packed snowball arcs away from the viewer into the box over 185 ms (an unchecked cover hides the check
+    // until impact), then bursts into a powdery ring, twelve organic snow chunks and a brief frost rim (Christmas).
+    private fun DrawScope.snowball(ms: Float) {
+        val box = boxPath ?: return
+        if (ms < SNOWBALL_HIT_MS) {
+            val t = (ms / SNOWBALL_HIT_MS).coerceIn(0f, 1f)
+            val coverAlpha = if (t < 0.96f) 1f else (1f - t) / 0.04f
+            drawPath(box, input, coverAlpha)
+            drawPath(box, muted, coverAlpha, RIM_STROKE)
+            val ballAlpha = if (t < 0.99f) min(1f, t * 4.5f) else 0f
+            val ballBrush = brush ?: return
+            val x = snowballStartX * (1f - t).pow(1.2f)
+            val y = 26f * (1f - t) - 34f * sin(t * PI).toFloat()
+            val s = 2.05f - 1.38f * t.pow(0.85f)
             withTransform({
-                translate(tx, ty)
-                rotate(kf(p, AT_SNOW, SNOW_TURN, EASE_PUFF), Offset.Zero)
-                val s = kf(p, AT_SNOW, SNOW_SCALE, EASE_PUFF)
+                translate(x, y)
+                rotate(220f * t, Offset.Zero)
                 scale(s, s, Offset.Zero)
             }) {
-                drawPath(Paths.flake, FLAKE_INK, alpha, FLAKE_STROKE)
+                drawPath(Paths.snowball, ballBrush, ballAlpha)
+                drawCircle(Color.White, 1.4f, Offset(-1.8f, -2.1f), ballAlpha * 0.9f)
+                drawCircle(SNOWBALL_DIMPLE, 0.9f, Offset(2.2f, 1.8f), ballAlpha * 0.45f)
+            }
+            return
+        }
+        val ringP = progress(ms, SNOWBALL_HIT_MS, 260f)
+        if (ringP != null) {
+            val e = EASE_OUT.transform(ringP)
+            val r = 11f * (0.45f + 1.2f * e)
+            val alpha = 0.92f * (1f - e)
+            drawCircle(SNOWBALL_GLOW, r, Offset.Zero, alpha * 0.5f, RING_HALO_STROKE)
+            drawCircle(Color.White, r, Offset.Zero, alpha * 0.85f, RING_STROKE)
+        }
+        for (i in 0 until SNOWBALL_CHUNK_COUNT) {
+            val base = i * 6
+            val life = SNOWBALL_CHUNKS[base + 3]
+            val p = progress(ms, SNOWBALL_HIT_MS, life) ?: continue
+            val drag = 1f - (1f - p).pow(2.2f)
+            val tx = SNOWBALL_CHUNKS[base] * drag
+            val ty = SNOWBALL_CHUNKS[base + 1] * drag + 16f * p * p
+            val s = (SNOWBALL_CHUNKS[base + 2] / 7f) * (1f - 0.5f * p)
+            val alpha = 1f - p * p
+            val path = when (SNOWBALL_CHUNKS[base + 4].toInt()) {
+                0 -> Paths.chunk0
+                1 -> Paths.chunk1
+                else -> Paths.chunk2
+            }
+            val fill = if (SNOWBALL_CHUNKS[base + 5] > 0.5f) SNOWBALL_ICE else Color.White
+            withTransform({
+                translate(tx, ty)
+                rotate(160f * p, Offset.Zero)
+                scale(s, s, Offset.Zero)
+            }) {
+                drawPath(path, fill, alpha)
+            }
+        }
+        val frostP = progress(ms, SNOWBALL_HIT_MS, 355f)
+        if (frostP != null) {
+            val s = kf(frostP, AT_FROST, FROST_SCALE, EASE_OUT)
+            val alpha = kf(frostP, AT_FROST, FROST_OPACITY, EASE_OUT)
+            scale(s, s, Offset.Zero) {
+                drawPath(box, SNOWBALL_GLOW, alpha * 0.5f, RING_HALO_STROKE)
+                drawPath(box, Color.White, alpha, RIM_STROKE)
             }
         }
     }
@@ -434,8 +498,19 @@ private fun svg(d: String): Path = PathParser().parsePathString(d).toPath()
 
 /** The moments' shapes, in the web's SVG units, parsed once (on the main thread, at a moment's first draw). */
 private object Paths {
-    /** Christmas's flake (`--spark-flake`): three strokes, 6.8 units across. */
-    val flake by lazy { svg("M0-3.4V3.4M-2.9-1.7 2.9 1.7M-2.9 1.7 2.9-1.7") }
+    /** Christmas's hand-packed snowball (14-unit frame) and three organic snow chunks (7-unit frame). */
+    val snowball by lazy {
+        svg("M-5.4,-1.2C-5.8,-4.2-3.1,-6-.2,-5.7 2.9,-5.9 5.5,-3.8 5.7,-.7 6,2.4 4.1,5.3 1,5.6-2.2,6-5.6,3.8-5.4,-1.2Z")
+    }
+    val chunk0 by lazy {
+        svg("M-3,-1.2C-3.2,-3.1-.8,-3.5 1.4,-2.8 3.3,-2.1 3.4,1.1 1.6,2.7-.5,3.5-3.1,2-3,-1.2Z")
+    }
+    val chunk1 by lazy {
+        svg("M-2.6,-2C-.6,-3.4 2.4,-2.6 3,-.2 3.2,2.1 1.1,3.3-1.2,2.6-3.2,1.8-3.5,-.5-2.6,-2Z")
+    }
+    val chunk2 by lazy {
+        svg("M-2.2,-2.4C.2,-3.2 2.8,-1.8 2.6,.8 2.3,2.8-.6,3.1-2.4,1.7-3.3,.5-3.2,-1.6-2.2,-2.4Z")
+    }
 
     /** Paper's blot, in its 40-unit frame. */
     val blob by lazy {
@@ -489,21 +564,33 @@ private val STEPS = Easing { if (it >= 1f) 1f else floor(it * 4f) / 4f }
 
 private fun f(vararg v: Float) = v
 
-// Snow: seven flakes, each its offset (px) and delay (ms); `tp-flake`.
-private val FLAKES = f(
-    6.8f, -22f, 0f, 25.1f, -9.8f, 18f, 26.8f, 15.5f, 36f, 3.4f, 22.7f, 54f,
-    -18.4f, 19.8f, 72f, -30.9f, -2.3f, 90f, -12.9f, -19f, 108f
-)
-private val AT_SNOW = f(0f, 0.45f, 1f)
-private val SNOW_X = f(0f, 1f, 1.3f)
-private val SNOW_Y = f(0f, 1f, 1f)
-private val SNOW_DROP = f(0f, 0f, 12f)
-private val SNOW_TURN = f(0f, 90f, 200f)
-private val SNOW_SCALE = f(0.4f, 1f, 0.8f)
-private val AT_SNOW_OPACITY = f(0f, 0.18f, 0.45f, 1f)
-private val SNOW_OPACITY = f(0f, 1f, 1f, 0f)
-private val FLAKE_INK = Color.White
-private val FLAKE_STROKE = Stroke(width = 0.9f, cap = StrokeCap.Round)
+// Snowball (Christmas): 185 ms looming flight, powdery radial ring, twelve chunks and a frost rim.
+private const val SNOWBALL_HIT_MS = 185f
+private const val SNOWBALL_CHUNK_COUNT = 12
+private var snowballParity = true
+private val SNOWBALL_MID = Color(0xFFF2F7FC)
+private val SNOWBALL_EDGE = Color(0xFFC9DCEB)
+private val SNOWBALL_DIMPLE = Color(0xFFB7D0E6)
+private val SNOWBALL_ICE = Color(0xFFDCEEFF)
+private val SNOWBALL_GLOW = Color(0xFFD2EBFF)
+private val RING_STROKE = Stroke(width = 2.5f)
+private val RING_HALO_STROKE = Stroke(width = 5f)
+private val AT_FROST = f(0f, 0.5f, 1f)
+private val FROST_SCALE = f(1.04f, 1f, 1f)
+private val FROST_OPACITY = f(0.9f, 0.45f, 0f)
+private val SNOWBALL_CHUNKS = FloatArray(SNOWBALL_CHUNK_COUNT * 6).apply {
+    for (i in 0 until SNOWBALL_CHUNK_COUNT) {
+        val a = (2.0 * PI * i) / SNOWBALL_CHUNK_COUNT + ((i % 3) - 1) * 0.14
+        val dist = 17f + ((i * 5) % 4) * 4.5f
+        val base = i * 6
+        this[base] = (cos(a) * dist).toFloat()
+        this[base + 1] = (sin(a) * dist).toFloat()
+        this[base + 2] = 3.8f + (i % 3) * 1.3f
+        this[base + 3] = 300f + (i % 4) * 18f
+        this[base + 4] = (i % 3).toFloat()
+        this[base + 5] = if (i % 4 == 0) 1f else 0f
+    }
+}
 
 // Blot: `tp-blot`, and four drops, each its offset (px), size and delay (ms); `tp-drop`.
 private val AT_BLOT = f(0f, 0.22f, 0.4f, 1f)

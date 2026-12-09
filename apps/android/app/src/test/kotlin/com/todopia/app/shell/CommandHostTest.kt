@@ -157,7 +157,7 @@ class CommandHostTest {
     private var access = accessOf(null, NOW)
     private lateinit var host: CommandHost
     private val player = FakePlayer()
-    private var voice: Voice? = Voice.Bells
+    private var voice: Voice? = Voice.Snowball
     private var celebrations = true
     private var clock = 10_000L
     private val nav = ShellNavigation()
@@ -332,10 +332,10 @@ class CommandHostTest {
         show()
         rule.onNodeWithContentDescription("Book the flights").performClick()
         rule.waitForIdle()
-        assertEquals(listOf(Voice.Bells), player.played, "a row's checkbox")
+        assertEquals(listOf(Voice.Snowball), player.played, "a row's checkbox")
         rule.runOnIdle { runner.run(TaskCloseCommands.toggleDone, Subject("p")) }
         rule.waitForIdle()
-        assertEquals(listOf(Voice.Bells, Voice.Bells), player.played, "the editor or search, through the runner")
+        assertEquals(listOf(Voice.Snowball, Voice.Snowball), player.played, "the editor or search, through the runner")
         rule.runOnIdle { runner.undo() }
         rule.runOnIdle { host.run(TaskCloseCommands.toggleWontDo, Subject("p")) }
         rule.waitForIdle()
@@ -363,7 +363,7 @@ class CommandHostTest {
             clock += 100
             host.dayClosed()
         }
-        assertEquals(listOf(Voice.Bells), player.fanfares, "days closing together play one fanfare")
+        assertEquals(listOf(Voice.Snowball), player.fanfares, "days closing together play one fanfare")
         rule.runOnIdle {
             clock += 2000
             host.dayClosed()
