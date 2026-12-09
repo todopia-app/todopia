@@ -1,7 +1,9 @@
 import type { TiptapEditorHTMLElement } from "@tiptap/core";
 import { beforeAll, describe, expect, it, vi } from "vitest";
 import { userEvent } from "vitest/browser";
+import "../ui/themes/christmas.css";
 import { Op, TaskStatus } from "../core/pb/todopia/sync/v1/entities_pb";
+import { COMPLETE_MS } from "../ui/motion";
 import { loadDuplicate } from "../commands";
 import { atWallTime, deviceZone, parseIsoDate } from "../core/time";
 import { timestampFromMs } from "@bufbuild/protobuf/wkt";
@@ -756,4 +758,76 @@ describe("TaskEditor title links (spec 2026-12-02-task-links-design.md)", () => 
     await expect.element(s.screen.getByRole("textbox", { name: "Task title" })).toHaveValue("[Bad](javascript:alert(1))");
   });
 });
+
+describe("TaskEditor checkbox completion moment on re-target", () => {
+  it("re-targeting from an open task to an already-completed task plays no completion moment (default and Christmas themes)", async () => {
+    await import("../ui/moments"); // cached so a themed moment would spawn immediately if triggered
+    const root = document.documentElement;
+    const before = root.dataset.theme;
+    const tasks = [
+      task("t1", { title: "Open task", listId: "l1", status: TaskStatus.TODO }),
+      task("t2", { title: "Done task", listId: "l1", status: TaskStatus.DONE }),
+    ];
+    try {
+      for (const theme of [undefined, "christmas"] as const) {
+        if (theme === undefined) delete root.dataset.theme;
+        else root.dataset.theme = theme;
+        for (const stale of document.querySelectorAll(".tp-moment")) stale.remove();
+
+        const s = await setup({ tasks, id: "t1" });
+        const boxBefore = s.screen.getByRole("checkbox", { name: "Complete Open task" }).element() as HTMLInputElement;
+        expect(boxBefore.checked).toBe(false);
+
+        await s.screen.rerender({ id: "t2" });
+        const boxAfter = s.screen.getByRole("checkbox", { name: "Mark Done task as not done" }).element() as HTMLInputElement;
+        const label = boxAfter.closest("label")!;
+        expect(boxAfter.checked).toBe(true);
+        await sleep(50);
+        expect(label.classList.contains("completing")).toBe(false);
+        expect(label.querySelectorAll(".ray")).toHaveLength(0);
+        expect(document.querySelectorAll(".tp-moment")).toHaveLength(0);
+
+        await s.screen.unmount();
+      }
+    } finally {
+      if (before === undefined) delete root.dataset.theme;
+      else root.dataset.theme = before;
+      await sleep(COMPLETE_MS + 50);
+    }
+  });
+
+  it("completing the open task still plays the moment, and re-targeting mid-moment resets the checkbox", async () => {
+    await import("../ui/moments");
+    const root = document.documentElement;
+    const before = root.dataset.theme;
+    root.dataset.theme = "christmas";
+    for (const stale of document.querySelectorAll(".tp-moment")) stale.remove();
+    try {
+      const s = await setup({
+        tasks: [
+          task("t1", { title: "Open task", listId: "l1", status: TaskStatus.TODO }),
+          task("t2", { title: "Another open task", listId: "l1", status: TaskStatus.TODO }),
+        ],
+        id: "t1",
+      });
+      const box = s.screen.getByRole("checkbox", { name: "Complete Open task" });
+      const label = box.element().closest("label")!;
+      await userEvent.click(box);
+      expect(label.classList.contains("completing")).toBe(true);
+      await expect.poll(() => document.querySelectorAll(".tp-moment.tp-snowball").length).toBe(1);
+
+      await s.screen.rerender({ id: "t2" });
+      const next = s.screen.getByRole("checkbox", { name: "Complete Another open task" }).element() as HTMLInputElement;
+      expect(next.checked).toBe(false);
+      expect(next.closest("label")!.classList.contains("completing")).toBe(false);
+
+      await s.screen.unmount();
+    } finally {
+      if (before === undefined) delete root.dataset.theme;
+      else root.dataset.theme = before;
+      await sleep(COMPLETE_MS + 50);
+    }
+  });
+});
+
 

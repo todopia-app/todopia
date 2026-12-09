@@ -518,14 +518,16 @@
         <NoteMark />
         <span class="grow"></span>
       {:else}
-        <Checkbox
-          checked={done && occ === undefined}
-          mark={wontDo && occ === undefined ? "cross" : "check"}
-          flash={celebrating(id) && !done}
-          tone={PRIORITY_TONES[priority as 1 | 2 | 3]}
-          label={occ !== undefined ? `Complete ${cleanTitle} on ${occText}` : wontDo ? `Reopen ${cleanTitle}` : done ? `Mark ${cleanTitle} as not done` : `Complete ${cleanTitle}`}
-          onchange={() => commands.run("task.toggleDone", occ === undefined ? { id: task.id } : { id: task.id, occurrence: occ })}
-        />
+        {#key task.id}
+          <Checkbox
+            checked={done && occ === undefined}
+            mark={wontDo && occ === undefined ? "cross" : "check"}
+            flash={celebrating(id) && !done}
+            tone={PRIORITY_TONES[priority as 1 | 2 | 3]}
+            label={occ !== undefined ? `Complete ${cleanTitle} on ${occText}` : wontDo ? `Reopen ${cleanTitle}` : done ? `Mark ${cleanTitle} as not done` : `Complete ${cleanTitle}`}
+            onchange={() => commands.run("task.toggleDone", occ === undefined ? { id: task.id } : { id: task.id, occurrence: occ })}
+          />
+        {/key}
         <span class="sep" aria-hidden="true"></span>
         <button
           bind:this={scheduleChip}
