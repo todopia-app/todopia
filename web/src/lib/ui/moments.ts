@@ -28,8 +28,19 @@ export function playMoment(name: string, box: HTMLElement): void {
 type Draw = (layer: HTMLElement, n: number, box: HTMLElement) => number;
 let serial = 0;
 
-const spans = (items: readonly (readonly number[])[], style: (v: readonly number[]) => string): string =>
-  items.map((v) => `<span style="${style(v)}"></span>`).join("");
+/**
+ * Appends a span per item to the layer, its own style (offsets, delay) set through the CSSOM and its markup `inner`:
+ * the app's CSP (`style-src 'self'`, no `'unsafe-inline'`, deploy/Caddyfile) refuses a `style` attribute parsed from
+ * markup, so the particles never carry one in `innerHTML`.
+ */
+const particles = <T extends readonly number[]>(layer: HTMLElement, items: readonly T[], style: (v: T) => string, inner = ""): void => {
+  for (const v of items) {
+    const span = document.createElement("span");
+    span.style.cssText = style(v);
+    span.innerHTML = inner;
+    layer.append(span);
+  }
+};
 
 /** Christmas's snow: seven flakes, each its burst offset (px) and start delay (ms). */
 const FLAKES = [[6.8, -22, 0], [25.1, -9.8, 18], [26.8, 15.5, 36], [3.4, 22.7, 54], [-18.4, 19.8, 72], [-30.9, -2.3, 90], [-12.9, -19, 108]] as const;
@@ -69,7 +80,7 @@ const PETAL = `<svg viewBox="-4 -5 8 10"><path d="M0 4.6C-3.4 2.6-3.6-1.6-1.6-4.
 const MOMENTS: Record<string, Draw> = {
   // Snowflakes puff out, turn and settle (Christmas).
   snow: (layer) => {
-    layer.innerHTML = spans(FLAKES, ([x, y, d]) => `--x:${x}px;--y:${y}px;animation-delay:${d}ms`);
+    particles(layer, FLAKES, ([x, y, d]) => `--x:${x}px;--y:${y}px;animation-delay:${d}ms`);
     return COMPLETE_MS;
   },
   // An ink blot spreads from under the box, breathes and fades; drops fly out (Paper). The box stays crisp: the blot
@@ -77,13 +88,13 @@ const MOMENTS: Record<string, Draw> = {
   blot: (layer, n) => {
     layer.innerHTML =
       `<svg viewBox="0 0 40 40"><mask id="tp-blot-${n}"><rect width="40" height="40" fill="#fff"/><rect x="10.5" y="10.5" width="19" height="19" rx="3"/></mask>` +
-      `<path d="${BLOB}" mask="url(#tp-blot-${n})"/></svg>` +
-      spans(DROPS, ([x, y, s, d]) => `--x:${x}px;--y:${y}px;--s:${s};animation-delay:${d}ms`);
+      `<path d="${BLOB}" mask="url(#tp-blot-${n})"/></svg>`;
+    particles(layer, DROPS, ([x, y, s, d]) => `--x:${x}px;--y:${y}px;--s:${s};animation-delay:${d}ms`);
     return COMPLETE_MS;
   },
   // Mint leaves spin out from the box and drift (Mint).
   leaves: (layer) => {
-    layer.innerHTML = LEAVES.map(([x, y, r, d]) => `<span style="--x:${x}px;--y:${y}px;--r:${r}deg;animation-delay:${d}ms">${LEAF}</span>`).join("");
+    particles(layer, LEAVES, ([x, y, r, d]) => `--x:${x}px;--y:${y}px;--r:${r}deg;animation-delay:${d}ms`, LEAF);
     return COMPLETE_MS;
   },
   // A calm glow of the theme's brand spreads around the box, like a singing bowl's ring (Lavender). It has a hole where
@@ -135,7 +146,7 @@ const MOMENTS: Record<string, Draw> = {
   },
   // Fireflies rise from the box, blinking their soft light on and off (Forest).
   fireflies: (layer) => {
-    layer.innerHTML = spans(FIREFLIES, ([x, y, d]) => `--x:${x}px;--y:${y}px;animation-delay:${d}ms`);
+    particles(layer, FIREFLIES, ([x, y, d]) => `--x:${x}px;--y:${y}px;animation-delay:${d}ms`);
     return COMPLETE_MS;
   },
   // The box glitches: cyan and magenta copies of it jump out to its sides in a few hard steps and snap back, an RGB
@@ -151,12 +162,12 @@ const MOMENTS: Record<string, Draw> = {
   },
   // A gust carries a few sakura petals past the box, left to right, turning (Blossom).
   petals: (layer) => {
-    layer.innerHTML = PETALS.map(([y0, y1, r, d]) => `<span style="--y0:${y0}px;--y1:${y1}px;--r:${r}deg;animation-delay:${d}ms">${PETAL}</span>`).join("");
+    particles(layer, PETALS, ([y0, y1, r, d]) => `--y0:${y0}px;--y1:${y1}px;--r:${r}deg;animation-delay:${d}ms`, PETAL);
     return COMPLETE_MS;
   },
   // Pink stars twinkle around the box, one after another (Blossom).
   sparkle: (layer) => {
-    layer.innerHTML = STARS.map(([x, y, s, d]) => `<span style="left:${x}px;top:${y}px;--s:${s};animation-delay:${d}ms">${STAR}</span>`).join("");
+    particles(layer, STARS, ([x, y, s, d]) => `left:${x}px;top:${y}px;--s:${s};animation-delay:${d}ms`, STAR);
     return COMPLETE_MS;
   },
 };
