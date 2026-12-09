@@ -26,7 +26,8 @@ type Data struct {
 	// UnsubscribeURL is the account's signed one-click opt-out; the personal and activation mail carry it (in the
 	// body's last line and as List-Unsubscribe), the trial notices never.
 	UnsubscribeURL string
-	// Lifetime is the Founding Lifetime's ladder now (the trial notices' offer); Pro's prices in US dollars.
+	// Lifetime is the Founding Lifetime's ladder at send time (the trial notices' offer: its price, the seats left and
+	// the next price); Pro's prices in US dollars.
 	Lifetime              ladder.State
 	ProMonthly, ProYearly float64
 }
@@ -66,7 +67,7 @@ func Compose(kind string, env Envelope, d Data) (mail.Message, error) {
 		subject = "Your todopia trial ends in 3 days"
 		body = "Hi,\n\n" +
 			"Your todopia trial ends in 3 days. To keep planning without a break, pick a plan in the app:\n\n" +
-			offer(d, "The price goes up as founders join.") + "\n" +
+			offer(d) + "\n" +
 			d.AppURL + "\n\n" +
 			"Whatever you choose, your data stays yours.\n\n" +
 			"Dima\n"
@@ -76,7 +77,7 @@ func Compose(kind string, env Envelope, d Data) (mail.Message, error) {
 			"Your todopia trial has ended. Your data is safe: every task, list and note is still there, and you can " +
 			"open, read and export it any time.\n\n" +
 			"To keep editing, pick a plan in the app:\n\n" +
-			offer(d, "") + "\n" +
+			offer(d) + "\n" +
 			d.AppURL + "\n\n" +
 			"Questions? Just reply.\n\n" +
 			"Dima\n"
@@ -98,15 +99,17 @@ func Compose(kind string, env Envelope, d Data) (mail.Message, error) {
 	return m, nil
 }
 
-// offer is the trial notices' plans: the Founding Lifetime at the ladder's price while seats are left, then Pro.
-func offer(d Data, lifetimeNote string) string {
+// offer is the trial notices' plans: Lifetime Pro (the landing's name for the Founding Lifetime) at the ladder's price
+// with the seats left at it and the next price, while seats are left; then Pro. At the cap there is no next price, and
+// the seats left are every seat left.
+func offer(d Data) string {
 	var b strings.Builder
-	if !d.Lifetime.Closed {
-		b.WriteString("- Founding Lifetime: $" + strconv.Itoa(d.Lifetime.Price) + " once, yours for good.")
-		if lifetimeNote != "" {
-			b.WriteString(" " + lifetimeNote)
+	if l := d.Lifetime; !l.Closed {
+		b.WriteString("- Lifetime Pro: $" + strconv.Itoa(l.Price) + " once, yours for good. " + strconv.Itoa(l.Left) + " left")
+		if l.Next != nil {
+			b.WriteString(" at this price, then $" + strconv.Itoa(*l.Next))
 		}
-		b.WriteString("\n")
+		b.WriteString(".\n")
 	}
 	b.WriteString("- Pro: $" + usd(d.ProMonthly) + " a month or $" + usd(d.ProYearly) + " a year.\n")
 	return b.String()

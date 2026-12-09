@@ -53,15 +53,32 @@ func TestTemplates(t *testing.T) {
 		t.Errorf("personal body:\n%s", hello.Text)
 	}
 
-	ending, _ := Compose(KindTrialEnding, testEnv, testData())
-	if !strings.Contains(ending.Text, "Founding Lifetime: $59 once") || !strings.Contains(ending.Text, "$5.99 a month or $48 a year") {
-		t.Errorf("trial ending offer (30 sold: $59):\n%s", ending.Text)
+	// Both trial notices offer Lifetime Pro (the landing's name) with the seats left at its price, then Pro.
+	for _, k := range []string{KindTrialEnding, KindTrialEnded} {
+		m, _ := Compose(k, testEnv, testData())
+		for _, want := range []string{
+			"- Lifetime Pro: $59 once, yours for good. 20 left at this price, then $69.\n",
+			"- Pro: $5.99 a month or $48 a year.\n",
+		} {
+			if !strings.Contains(m.Text, want) {
+				t.Errorf("%s (30 sold: $59, 20 left) lacks %q:\n%s", k, want, m.Text)
+			}
+		}
+		if strings.Contains(m.Text, "Founding") {
+			t.Errorf("%s names the old Founding Lifetime:\n%s", k, m.Text)
+		}
 	}
 	ended, _ := Compose(KindTrialEnded, testEnv, testData())
-	for _, want := range []string{"Your data is safe", "export", "To keep editing", "$59"} {
+	for _, want := range []string{"Your data is safe", "export", "To keep editing"} {
 		if !strings.Contains(ended.Text, want) {
 			t.Errorf("trial ended lacks %q:\n%s", want, ended.Text)
 		}
+	}
+	atCap := testData()
+	atCap.Lifetime = ladder.StateOf(260)
+	ending, _ := Compose(KindTrialEnding, testEnv, atCap)
+	if !strings.Contains(ending.Text, "- Lifetime Pro: $149 once, yours for good. 240 left.\n") || strings.Contains(ending.Text, "then $") {
+		t.Errorf("at the cap: no next price, every seat left (260 sold: 240 left):\n%s", ending.Text)
 	}
 	closed := testData()
 	closed.Lifetime = ladder.StateOf(ladder.Seats)

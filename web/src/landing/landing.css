@@ -1638,6 +1638,21 @@ section:not(.hero) > .lead {
   font-weight: 600;
 }
 
+/* What Pro will include once it ships: an open mark instead of the tick, the state muted. */
+.founding-soon {
+  margin-top: 11px;
+}
+
+.founding-soon li::before {
+  content: "○" / "";
+  font-weight: 400;
+  color: var(--muted-foreground);
+}
+
+.founding-soon .soon-when {
+  color: var(--muted-foreground);
+}
+
 .founding-maths {
   margin: 14px 0 0;
 }

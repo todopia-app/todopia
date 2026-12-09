@@ -446,7 +446,7 @@ test("the pill leads to a lifetime-first pricing section; with billing off the l
   await page.route("**/api/billing/offer", (r) => r.fulfill({ status: 404, json: { error: "not_found" } }));
   await page.goto("/");
   await asked;
-  const pill = page.locator(".hero").getByRole("link", { name: "25 left at $49 · then $59" });
+  const pill = page.locator(".hero").getByRole("link", { name: "Lifetime Pro $49 · 25 left · then $59" });
   await expect(pill).toHaveAttribute("href", "#pricing");
   await pill.click();
 
@@ -465,7 +465,7 @@ test("the founding block fills from the server's offer", async ({ page }) => {
   await page.setViewportSize({ width: 1440, height: 900 });
   await page.route("**/api/billing/offer", (r) => r.fulfill({ json: offerAt(57) }));
   await page.goto("/");
-  await expect(page.locator(".hero").getByRole("link", { name: "18 left at $69 · then $79" })).toBeVisible();
+  await expect(page.locator(".hero").getByRole("link", { name: "Lifetime Pro $69 · 18 left · then $79" })).toBeVisible();
   const pricing = page.locator("#pricing");
   await expect(pricing.getByRole("heading", { level: 2, name: "$69 once. The price goes up $10 every 25 sales" })).toBeAttached();
   await expect(pricing.locator(".founding-left")).toHaveText("18 of 25 left at $69");
@@ -486,7 +486,7 @@ test("at the cap the next price and the seat bar hide; once closed the offer giv
   await page.route("**/api/billing/offer", (r) => r.fulfill({ json: offerAt(founders) }));
   await page.goto("/");
   const pricing = page.locator("#pricing");
-  await expect(page.locator(".hero").getByRole("link", { name: "240 left at $149" })).toBeVisible();
+  await expect(page.locator(".hero").getByRole("link", { name: "Lifetime Pro $149 · 240 left" })).toBeVisible();
   await expect(pricing.locator("[data-founding-seats]")).toBeHidden();
   await expect(pricing.locator(".founding-next")).toBeHidden();
   await expect(pricing.getByText("260 founders so far.", { exact: true })).toBeAttached();

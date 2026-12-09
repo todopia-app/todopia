@@ -2,10 +2,11 @@
   import { Icon } from "../../ui";
 
   // What every plan gives (billing spec §5.4), a compact two-column checklist (one column on a phone): the paywall's
-  // and Settings → Plan's.
+  // and Settings → Plan's. Only what ships, as the landing's list (owner 2026-12-09): the backups are the nightly ones
+  // (30 days), and the store apps are included as they ship (Android in closed testing, iOS after it).
   let { label }: { label: string } = $props();
 
-  const PERKS = ["Sync on every device", "Android and iOS apps", "Push reminders", "Google Calendar", "Photo covers", "Backups"];
+  const PERKS = ["Sync on every device", "Push reminders", "Google Calendar", "Photo covers", "Nightly backups", "Android and iOS apps as they ship"];
 </script>
 
 <ul class="perks" aria-label={label}>

@@ -18,8 +18,10 @@
   - `templates.go`: `Compose(kind, Envelope, Data)`. The personal body starts with `PersonalLine` ("Hi, I'm Dima, I
     made todopia. Can I help you get started?"). The personal and activation mail end with the opt-out line and
     carry `List-Unsubscribe: <url>` and `List-Unsubscribe-Post: List-Unsubscribe=One-Click`; the trial notices never
-    (they are about the account). The trial notices offer the Founding Lifetime at the ladder's current price
-    (omitted when sold out) and Pro.
+    (they are about the account). The trial notices offer the Founding Lifetime, named "Lifetime Pro" as on the
+    landing (owner 2026-12-01: no "Founding" in the name), at the ladder's price at send time with the seats left at
+    it and the next price ("- Lifetime Pro: $49 once, yours for good. 25 left at this price, then $59."; at the cap
+    no next price; omitted when sold out), then Pro.
   - `loop.go`: `Loop.Run(ctx)` passes at once and every minute (`Tick`): one query `LifecycleCandidates(now, now −
     7 days)` (sign-ups of `billing_account.source = 'signup'` only — the reconcile's older accounts get no personal
     or activation mail — and every account's trial end; "activated" = the funnel's `app_user.activated_at`, which

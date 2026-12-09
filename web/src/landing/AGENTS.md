@@ -82,7 +82,7 @@ instant, works offline · delight (completion moment, themes).
 | A one-person app will die | the maker's note (a person who answers), local-first data; export when it ships |
 | Losing my data if I stop paying | "Nothing is deleted" in the trust facts, the note under the plans, FAQ ("Is there a free plan?", "What happens when the trial ends?") |
 | Paying and regretting it | 14 days of everything with no card, then "30-day money back, no questions" in the founding card, FAQ ("Can I cancel Pro?") |
-| No phone app | the browser works on phones; "One Pro everywhere — Web today, Android & iOS included" in Pro, FAQ |
+| No phone app | the browser works on phones; Pro's list shows the apps as coming, included (Android in closed testing, public in late December; iOS after Android), FAQ "Does it work on my phone?" |
 | My Google Calendar | Google Calendar sync (up to 5 accounts, live read-only beside tasks, offline cached) in Pro and FAQ |
 | Subscription fatigue | the founding ladder: $49 rising $10 every 25 sales to $149, 500 founders; the hero's pill and a lifetime-first pricing section, FAQ |
 | I'll drop it in two weeks | the live demo, no sign-up |
@@ -102,14 +102,20 @@ price) are listed in the spec's "selling pass" for the owner.
   line promise "Free for 14 days, no card.", the meta descriptions "Try it free for 14 days, no card.". After the trial
   nothing is deleted: tasks stay readable and exportable, editing pauses until a plan is chosen (the note under the
   plans, the trust fact "Nothing is deleted", the FAQ). "Free forever" and "The free plan never loses a feature" are gone.
-- **Pro: $48 a year ($4 a month) or $5.99 a month**, sold as cloud convenience, never themes: sync on every device, the
-  Android and iOS apps, push reminders, Google Calendar, photo covers, backups, 10 GB for files ("Everything in Pro,
-  forever"). Under the plans: "Prices in USD. Sales tax is added at checkout where it applies." Self-host is not
+- **Pro: $48 a year ($4 a month) or $5.99 a month**, sold as cloud convenience, never themes: sync on every device,
+  push reminders, Google Calendar, photo covers, 10 GB for files, nightly backups (kept 30 days: `deploy/backup.sh`),
+  every future update ("Everything in Pro, forever"). **Only what ships gets a tick** (owner 2026-12-09): the Android
+  and iOS apps sit under it in `.founding-soon` (an open mark, the state muted: "in closed testing, public in late
+  December", "after Android"), included when they ship; the FAQ's phone answer and the Pro yearly offer's description
+  say the same. When an app goes public, it moves up into the ticked list, and the FAQ and the description change
+  with it (`founding-markup.test.ts` holds the ticked list to no app). The app's paywall (`features/billing/Perks.svelte`)
+  follows the same rule. Under the plans: "Prices in USD. Sales tax is added at checkout where it applies." Self-host is not
   mentioned until the open-source release ships its page.
 - **Lifetime Pro, a price ladder** (`docs/specs/2026-12-01-founding-ladder-design.md`; shown as "Lifetime Pro" since
   2026-12-01, owner: no "Founding" in the name; the code keeps its `founding` identifiers): $49, +$10 every 25 sales,
   capped at $149, 500 founders, then closed (the section keeps the trial and Pro row). No timer, no date. The hero's pill
-  (`.offer-pill`, "25 left at $49 · then $59") links to `#pricing`, which leads with the founding card (price, next
+  (`.offer-pill`, "Lifetime Pro $49 · 25 left · then $59": it names the offer, wave 1's headline, owner 2026-12-09)
+  links to `#pricing`, which leads with the founding card (price, next
   price, a seat bar of 25, a chart of seven tiers, "Get lifetime — $49", the refund box), "Everything in Pro, forever"
   and "The maths" (competitors' yearly prices × 5, re-checked before launch; Dec 2026: TickTick $49.99, Todoist $60;
   todopia Pro yearly $240); the trial ([Start free trial]) and Pro ([Get Pro], "or $5.99 monthly") in a row under it.

@@ -29,6 +29,10 @@
 </p>
 
 <p align="center">
+  Launch offer: <a href="https://todopia.app/?utm_source=github&utm_medium=readme&utm_campaign=wave1-2026-12&utm_content=lifetime#pricing">Lifetime Pro</a>, one payment of $49 for the first 25 buyers, then $10 more every 25 sales.
+</p>
+
+<p align="center">
   <img src="docs/readme/calendar.gif" alt="A task dragged from the list onto the calendar" width="560">
 </p>
 
@@ -75,7 +79,7 @@ Both run the same code. The cloud sells convenience. Self-hosting is free and ha
 
 | | [todopia cloud](https://todopia.app/?utm_source=github&utm_medium=readme&utm_campaign=wave1-2026-12) | Self-host |
 |---|---|---|
-| Price | 14-day trial without a card, then Pro ($5.99/month or $48/year) or the Founding Lifetime (from $49) | Free |
+| Price | 14-day trial without a card, then Pro ($5.99/month or $48/year) or Lifetime Pro (one payment, from $49) | Free |
 | Every feature and theme | yes, in the trial, Pro and Lifetime | yes |
 | Sync and backups | run for you | you run Postgres and the backups |
 | Android and iOS apps | Android in closed testing on Google Play, iOS later; both use the cloud | not yet (see below) |

@@ -331,6 +331,11 @@ covers anyone who asks).
   `AggregateOffer` 49–149, no free offer). "The maths" uses $240 for five years of Pro yearly. The founding CTA reads
   "Get lifetime — $49" (the price filled from `/api/billing/offer`). Self-host is not mentioned until the
   open-source release ships its page.
+- **Amended 2026-12-09 (owner; wave 1 sells Lifetime Pro first):** the convenience list (here, the landing, the
+  paywall) ticks only what ships: nightly backups (kept 30 days) stand for "backups", and the Android and iOS apps
+  are listed as coming, included when they ship (Android in closed testing, public in late December; iOS after
+  Android). The hero's pill names the offer ("Lifetime Pro $49 · 25 left · then $59"), and the trial notices (§5.8)
+  call it Lifetime Pro with the seats left at its price and the next price.
 
 ### 5.8 E-mails
 

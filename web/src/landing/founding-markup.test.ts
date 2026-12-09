@@ -53,7 +53,7 @@ describe("the landing's founding offer", () => {
   it("the live copy: the pill and the seats count the founders, the CTAs buy (billing spec §5.7)", () => {
     expect(html).not.toMatch(/free during the beta|free in the beta|Opens at launch/);
     const pill = html.match(/<a class="offer-pill"[\s\S]*?<\/a>/)![0];
-    expect(pill.replace(/<[^>]*>/g, "").replace(/→/g, "").replace(/\s+/g, " ").trim()).toBe("25 left at $49 · then $59");
+    expect(pill.replace(/<[^>]*>/g, "").replace(/→/g, "").replace(/\s+/g, " ").trim()).toBe("Lifetime Pro $49 · 25 left · then $59");
     const left = /<p class="founding-left">([\s\S]*?)<\/p>/.exec(html);
     expect(cap(left, 1).replace(/<[^>]*>/g, "")).toBe("25 of 25 left at $49");
     expect(html).toMatch(/<p class="founding-why" data-founding-why>Be one of the first <span data-founding="per-tier">25<\/span>.<\/p>/);
@@ -81,6 +81,15 @@ describe("the landing's founding offer", () => {
       const meta = new RegExp(`<meta (?:name|property)="${name}" content="([^"]*)"`).exec(html);
       expect(cap(meta, 1), name).toContain("Try it free for 14 days, no card.");
     }
+  });
+
+  it("Pro's list ticks only what ships; the apps wait in the coming list (owner 2026-12-09)", () => {
+    const lists = [...html.matchAll(/<ul class="founding-list( founding-soon)?"[^>]*>([\s\S]*?)<\/ul>/g)];
+    const items = (soon: boolean) =>
+      lists.filter((m) => Boolean(m[1]) === soon).flatMap((m) => [...cap(m, 2).matchAll(/<li>([\s\S]*?)<\/li>/g)].map((li) => cap(li, 1)));
+    expect(items(false).length).toBeGreaterThan(0);
+    expect(items(false).join(" ")).not.toMatch(/Android|iOS|apps?\b|Backups of/);
+    expect(items(true).map((li) => li.replace(/<[^>]*>/g, "").split(" ")[0])).toEqual(["Android", "iOS"]);
   });
 
   it("the chart shows the launch bars", () => {

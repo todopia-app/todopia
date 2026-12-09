@@ -34,7 +34,7 @@
             "applicationCategory": "BusinessApplication",
             "operatingSystem": "Web",
             "offers": [
-              { "@type": "Offer", "name": "Pro yearly", "price": "48", "priceCurrency": "USD", "description": "$48 a year — $4 a month, after a 14-day free trial with no card. Sync on every device, the Android and iOS apps, push reminders, Google Calendar, photo covers, backups and 10 GB for files." },
+              { "@type": "Offer", "name": "Pro yearly", "price": "48", "priceCurrency": "USD", "description": "$48 a year — $4 a month, after a 14-day free trial with no card. Sync on every device, push reminders, Google Calendar, photo covers, nightly backups and 10 GB for files; the Android and iOS apps when they ship." },
               { "@type": "Offer", "name": "Pro monthly", "price": "5.99", "priceCurrency": "USD", "description": "$5.99 a month, after a 14-day free trial with no card. Everything in Pro yearly." },
               { "@type": "AggregateOffer", "name": "Lifetime Pro", "lowPrice": "49", "highPrice": "149", "priceCurrency": "USD", "description": "Pay once, keep Pro forever. Starts at $49 and goes up $10 every 25 sales, up to $149; closes after 500 sales. 30-day money back." }
             ]
@@ -103,7 +103,7 @@
                 "name": "Does it work on my phone?",
                 "acceptedAnswer": {
                   "@type": "Answer",
-                  "text": "Yes, in your phone's browser. Android and iOS apps are on the way, and one Pro covers them all."
+                  "text": "Yes, in your phone's browser. The Android app is in closed testing on Google Play, public in late December; iOS comes after Android. Pro and Lifetime Pro include both."
                 }
               },
               {
@@ -165,7 +165,7 @@
           <img class="hero-mascot-fallback" src="/logo.webp" alt="" width="112" height="112" decoding="async" />
         </div>
         <!-- The founding offer for a visitor who came to buy (a YouTube viewer): its live numbers, one click to the prices. -->
-        <a class="offer-pill" href="#pricing" data-founding-offer><span class="live-dot" aria-hidden="true"></span><b><span data-founding="left">25</span> left at <span data-founding="price">$49</span></b> <span class="offer-pill-then" data-founding-next-only>· then <span data-founding="next">$59</span></span><span class="offer-pill-arrow" aria-hidden="true">→</span></a>
+        <a class="offer-pill" href="#pricing" data-founding-offer><span class="live-dot" aria-hidden="true"></span><span><b>Lifetime Pro <span data-founding="price">$49</span></b> · <span data-founding="left">25</span> left<span class="offer-pill-then" data-founding-next-only> · then <span data-founding="next">$59</span></span></span><span class="offer-pill-arrow" aria-hidden="true">→</span></a>
         <!-- Centred lines widen downwards, a short line over a longer one, in the h1 and (on phones) the line under it. -->
         <h1><span class="hero-quiet">Too busy?</span> <br />Plan your week</h1>
         <p class="lead hero-lead">Put every task on your calendar <br class="narrow-break" />and get your life under control.</p>
@@ -931,13 +931,17 @@
               <h3>Everything in Pro, forever</h3>
               <ul class="founding-list" role="list">
                 <li>Sync on every device</li>
-                <li>The Android and iOS apps</li>
                 <li>Push reminders</li>
                 <li>Google Calendar beside your tasks</li>
                 <li>Photo covers on tasks and lists</li>
-                <li>Backups of your whole plan</li>
                 <li>10 GB for photos, voice notes and files</li>
+                <li>Nightly backups, kept 30 days</li>
                 <li>Every future update</li>
+              </ul>
+              <!-- Not shipped yet, so no tick: included when they ship (owner 2026-12-09). Change with the FAQ's phone answer. -->
+              <ul class="founding-list founding-soon" role="list" aria-label="Coming, included">
+                <li><span>Android app <span class="soon-when">· in closed testing, public in late December</span></span></li>
+                <li><span>iOS app <span class="soon-when">· after Android</span></span></li>
               </ul>
             </article>
             <article class="founding-panel">
@@ -1033,7 +1037,10 @@
           </details>
           <details>
             <summary>Does it work on my phone?</summary>
-            <p>Yes, in your phone's browser. Android and iOS apps are on the way, and one Pro covers them all.</p>
+            <p>
+              Yes, in your phone's browser. The Android app is in closed testing on Google Play, public in late December;
+              iOS comes after Android. Pro and Lifetime Pro include both.
+            </p>
           </details>
           <details>
             <summary>Does it work offline?</summary>
