@@ -55,6 +55,10 @@ object CompletionSynth {
     /** Ghost's fanfare climbs a minor arpeggio (A C E A). */
     private val FANFARE_MINOR = doubleArrayOf(1.0, 1.19, 1.5, 2.0)
 
+    /** Christmas's day-closed fanfare: seven ascending crystal pings in the hall after the final snowball lands. */
+    private const val SNOWBALL_FANFARE_LEAD = 0.3
+    private val SNOWBALL_FANFARE = doubleArrayOf(783.99, 987.77, 1174.66, 1567.98, 1975.53, 2349.32, 3135.96)
+
     /** [voice] at pitch [ratio] (1 = as designed), trimmed after its last audible sample. */
     fun render(voice: Voice, ratio: Double = 1.0): ShortArray {
         val g = Graph(seconds(voice) + TAIL_S)
@@ -62,8 +66,24 @@ object CompletionSynth {
         return g.finish()
     }
 
-    /** The day-closed fanfare in [voice]: the voice at a rising arpeggio (Ghost: a minor one), 120 ms in. */
+    /** The day-closed fanfare in [voice]: the voice at a rising arpeggio (Ghost: minor; Snowball: a crystal sweep). */
     fun renderFanfare(voice: Voice): ShortArray {
+        if (voice == Voice.Snowball) {
+            val g = Graph(SNOWBALL_FANFARE_LEAD + (SNOWBALL_FANFARE.size - 1) * 0.048 + 0.78 + HALL_S + TAIL_S)
+            SNOWBALL_FANFARE.forEachIndexed { i, f ->
+                val last = i == SNOWBALL_FANFARE.lastIndex
+                g.tone(
+                    f,
+                    SNOWBALL_FANFARE_LEAD + i * 0.048,
+                    if (last) 0.78 else 0.36,
+                    gain = 0.22 + if (last) 0.08 else i * 0.012,
+                    attack = 0.0015,
+                    wet = true
+                )
+            }
+            g.noiseBurst(SNOWBALL_FANFARE_LEAD + 0.24, 0.32, 6200.0, 1.4, 0.14, swell = 0.04, freqEnd = 3400.0)
+            return g.finish()
+        }
         val gap = fanfareGap(voice)
         val ratios = if (voice == Voice.Ghost) FANFARE_MINOR else FANFARE
         val g = Graph(FANFARE_LEAD + gap * (ratios.size - 1) + seconds(voice) + TAIL_S)
@@ -79,7 +99,8 @@ object CompletionSynth {
         Voice.Drop, Voice.Sparkle, Voice.Stutter -> 0.1
         Voice.Breeze -> 0.14
         Voice.Bowl -> 0.18
-        Voice.Hum, Voice.Snowball -> 0.16
+        Voice.Hum -> 0.16
+        Voice.Snowball -> 0.0
         Voice.Compass, Voice.Spoon, Voice.Oil, Voice.Meteor, Voice.Koto -> 0.12
     }
 

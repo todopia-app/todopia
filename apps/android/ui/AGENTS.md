@@ -136,7 +136,8 @@ haptics, the themes' completion moments and the completion voices. Compose found
   Bowl), Karplus-Strong plucks (Koto) and wet tones (Snowball's frost sparkles) into a 1.2 s noise hall convolved by
   FFT and normalised as Chromium's `ConvolverNode`, at the master gain 0.24, noise seeded (a render is deterministic),
   trimmed after its last audible sample; and each voice's day-closed fanfare (the arpeggio 1 · 1.26 · 1.5 · 2, Ghost's
-  minor, the web's gaps, 120 ms in). `CompletionSound` renders a voice once per pitch step (the next step ahead after
+  minor, the web's gaps, 120 ms in — except Snowball, whose fanfare is a bespoke seven-note ascending crystal sweep in
+  the hall with a frosty shimmer burst starting 300 ms in, matching the web). `CompletionSound` renders a voice once per pitch step (the next step ahead after
   each play) and its fanfare once into static `AudioTrack`s (the 8 most recent kept), on one background thread;
   `prepare` readies the shown theme's voice. A sound later than 150 ms after its completion is dropped (the web's
   `LATE_MS`). **Stream:** `USAGE_GAME` (media), so the volume keys pressed in the app set it; it stays silent while the

@@ -195,6 +195,18 @@ describe("sound", () => {
     expect(rec.freqs[2]).toBeCloseTo(firstSparkle * (9 / 8) ** 0.6, 4);
   });
 
+  it("plays Christmas's crystal-sweep day-closed fanfare instead of repeating snowballs", async () => {
+    const rec = stubAudio();
+    const { playDayClosed } = await fresh();
+    playDayClosed("snowball");
+    // Seven ascending crystal pings starting at +300 ms, spaced 48 ms apart, plus one frosty shimmer noise burst
+    expect(rec.freqs).toEqual([783.99, 987.77, 1174.66, 1567.98, 1975.53, 2349.32, 3135.96]);
+    expect(rec.starts[0]).toBeCloseTo(12.505 + 0.3, 6);
+    expect(rec.starts[6]).toBeCloseTo(12.505 + 0.3 + 6 * 0.048, 6);
+    expect(rec.noiseStarts).toHaveLength(1);
+    expect(rec.noiseStarts[0]).toBeCloseTo(12.505 + 0.3 + 0.24, 6);
+  });
+
   it("does nothing, without throwing, when the constructor throws", async () => {
     vi.stubGlobal(
       "AudioContext",

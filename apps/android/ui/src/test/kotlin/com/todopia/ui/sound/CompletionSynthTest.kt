@@ -73,4 +73,13 @@ class CompletionSynthTest {
             assertTrue(peak(fanfare) < Short.MAX_VALUE * 0.95, "$voice's fanfare clips")
         }
     }
+
+    @Test
+    fun snowballFanfareIsACrystalSweepAfterImpact() {
+        val fanfare = CompletionSynth.renderFanfare(Voice.Snowball)
+        val beforeSweep = (CompletionSynth.SAMPLE_RATE * 0.29).toInt()
+        val afterSweep = minOf((CompletionSynth.SAMPLE_RATE * 0.9).toInt(), fanfare.size)
+        assertTrue(peak(fanfare, 0, beforeSweep) == 0, "Christmas's crystal sweep starts before the snowball lands")
+        assertTrue(peak(fanfare, beforeSweep, afterSweep) > 500, "Christmas's crystal sweep is silent")
+    }
 }

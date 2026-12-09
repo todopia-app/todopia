@@ -321,13 +321,24 @@ export function playCompletion(sound: SoundName, now: number): void {
 
 /** The day-closed fanfare in a sound's voice (UX polish 2): a rising major arpeggio, after the completion's own cue. */
 const FANFARE = [1, 1.26, 1.5, 2];
-const FANFARE_GAP: Record<SoundName, number> = { bubble: 0.085, glass: 0.07, snowball: 0.16, ghost: 0.2, drop: 0.1, sparkle: 0.1, breeze: 0.14, bowl: 0.18, compass: 0.12, spoon: 0.12, oil: 0.12, meteor: 0.12, hum: 0.16, stutter: 0.1, koto: 0.12 };
+const FANFARE_GAP: Record<Exclude<SoundName, "snowball">, number> = { bubble: 0.085, glass: 0.07, ghost: 0.2, drop: 0.1, sparkle: 0.1, breeze: 0.14, bowl: 0.18, compass: 0.12, spoon: 0.12, oil: 0.12, meteor: 0.12, hum: 0.16, stutter: 0.1, koto: 0.12 };
 /** Ghost's fanfare climbs a minor arpeggio (A C E A), the spooky twin of the major one. */
 const FANFARE_MINOR = [1, 1.19, 1.5, 2];
+/** Christmas's day-closed fanfare: seven ascending crystal pings blooming into the hall after the final snowball lands. */
+const SNOWBALL_FANFARE = [783.99, 987.77, 1174.66, 1567.98, 1975.53, 2349.32, 3135.96] as const;
 export function playDayClosed(sound: SoundName): void {
   try {
     const g = audio();
     if (!g) return;
+    if (sound === "snowball") {
+      const t = g.ctx.currentTime + LOOKAHEAD + 0.3;
+      SNOWBALL_FANFARE.forEach((f, i) => {
+        const last = i === SNOWBALL_FANFARE.length - 1;
+        tone(g, f, t + i * 0.048, last ? 0.78 : 0.36, { gain: 0.22 + (last ? 0.08 : i * 0.012), attack: 0.0015, wet: true });
+      });
+      noiseBurst(g, t + 0.24, 0.32, 6200, 1.4, 0.14, 0.04, 3400);
+      return;
+    }
     const t = g.ctx.currentTime + LOOKAHEAD + 0.12;
     (sound === "ghost" ? FANFARE_MINOR : FANFARE).forEach((r, i) => SOUNDS[sound](g, r, t + i * FANFARE_GAP[sound]));
   } catch {
