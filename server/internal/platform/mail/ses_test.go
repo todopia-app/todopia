@@ -86,6 +86,36 @@ func TestSESErrorCarriesOnlyStatus(t *testing.T) {
 	}
 }
 
+// SES's error type (x-amzn-ErrorType: "Code:namespace") says why a send failed (MessageRejected, SendingPausedException,
+// AccountSuspendedException…) and carries no address, so the error keeps it; the body is still never read into it.
+func TestSESErrorCarriesErrorType(t *testing.T) {
+	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		w.Header().Set("x-amzn-ErrorType", "MessageRejected:http://internal.amazon.com/coral/com.amazonaws.sesv2/")
+		w.WriteHeader(http.StatusBadRequest)
+		_, _ = w.Write([]byte(`{"message":"Email address is not verified: a@example.com"}`))
+	}))
+	defer srv.Close()
+	err := newTestSES(srv.URL).Send(context.Background(), Message{To: "a@example.com", Subject: "s", Text: "123456"})
+	if err == nil || err.Error() != "ses: unexpected status 400 (MessageRejected)" {
+		t.Fatalf("err = %v", err)
+	}
+}
+
+// An error type that is not a plain identifier never reaches the error.
+func TestSESErrorTypeNotAnIdentifierIsDropped(t *testing.T) {
+	for _, v := range []string{"a@example.com", "bad value", strings.Repeat("A", 65)} {
+		srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+			w.Header().Set("x-amzn-ErrorType", v)
+			w.WriteHeader(http.StatusBadRequest)
+		}))
+		err := newTestSES(srv.URL).Send(context.Background(), Message{To: "a@example.com", Subject: "s", Text: "t"})
+		srv.Close()
+		if err == nil || err.Error() != "ses: unexpected status 400" {
+			t.Errorf("type %q: err = %v", v, err)
+		}
+	}
+}
+
 func TestSESTimeout(t *testing.T) {
 	release := make(chan struct{})
 	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {

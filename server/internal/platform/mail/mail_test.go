@@ -145,6 +145,35 @@ func TestResendNon2xxIsError(t *testing.T) {
 	}
 }
 
+// Resend's error name (validation_error, invalid_from_address, daily_quota_exceeded…) says why a send failed and
+// carries no address, so the error keeps it; its message, which may echo the address, never reaches the error.
+func TestResendErrorCarriesName(t *testing.T) {
+	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		w.WriteHeader(http.StatusTooManyRequests)
+		_, _ = io.WriteString(w, `{"statusCode":429,"name":"daily_quota_exceeded","message":"quota for a@example.com"}`)
+	}))
+	defer srv.Close()
+	err := NewResend("k", "f", srv.Client(), srv.URL).Send(context.Background(), Message{To: "a@example.com", Subject: "s", Text: "t"})
+	if err == nil || err.Error() != "resend: unexpected status 429 (daily_quota_exceeded)" {
+		t.Fatalf("err = %v", err)
+	}
+}
+
+// A name that is not a plain identifier, or a body that is not JSON, adds nothing to the error.
+func TestResendErrorNameNotAnIdentifierIsDropped(t *testing.T) {
+	for _, body := range []string{`{"name":"a@example.com"}`, `{"name":"two words"}`, `not json`, ``} {
+		srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+			w.WriteHeader(http.StatusUnprocessableEntity)
+			_, _ = io.WriteString(w, body)
+		}))
+		err := NewResend("k", "f", srv.Client(), srv.URL).Send(context.Background(), Message{To: "a@example.com", Subject: "s", Text: "t"})
+		srv.Close()
+		if err == nil || err.Error() != "resend: unexpected status 422" {
+			t.Errorf("body %q: err = %v", body, err)
+		}
+	}
+}
+
 func TestResendHonoursContext(t *testing.T) {
 	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		_, _ = io.Copy(io.Discard, r.Body) // the server notices a closed client only after the body is read

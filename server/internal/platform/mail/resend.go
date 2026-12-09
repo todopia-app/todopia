@@ -61,9 +61,14 @@ func (s *resendSender) Send(ctx context.Context, m Message) error {
 		return fmt.Errorf("resend: %w", err)
 	}
 	defer func() { _ = resp.Body.Close() }()
-	_, _ = io.Copy(io.Discard, io.LimitReader(resp.Body, 1<<16)) // never surfaced: bodies may echo the message
 	if resp.StatusCode < 200 || resp.StatusCode > 299 {
-		return fmt.Errorf("resend: unexpected status %d", resp.StatusCode)
+		// Only the error's name (validation_error, daily_quota_exceeded, …) is kept: its message may echo the address.
+		var e struct {
+			Name string `json:"name"`
+		}
+		_ = json.NewDecoder(io.LimitReader(resp.Body, 1<<16)).Decode(&e) // a body that is not JSON adds no name
+		return statusError("resend", resp.StatusCode, e.Name)
 	}
+	_, _ = io.Copy(io.Discard, io.LimitReader(resp.Body, 1<<16))
 	return nil
 }

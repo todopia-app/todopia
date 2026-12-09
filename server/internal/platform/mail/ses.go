@@ -112,7 +112,9 @@ func (s *sesSender) Send(ctx context.Context, m Message) error {
 	defer func() { _ = resp.Body.Close() }()
 	_, _ = io.Copy(io.Discard, io.LimitReader(resp.Body, 1<<16)) // never surfaced: bodies may echo the message
 	if resp.StatusCode < 200 || resp.StatusCode > 299 {
-		return fmt.Errorf("ses: unexpected status %d", resp.StatusCode)
+		// x-amzn-ErrorType is "Code:namespace" (MessageRejected, SendingPausedException, …).
+		code, _, _ := strings.Cut(resp.Header.Get("X-Amzn-Errortype"), ":")
+		return statusError("ses", resp.StatusCode, code)
 	}
 	return nil
 }
