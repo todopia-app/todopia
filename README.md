@@ -93,7 +93,7 @@ Both run the same code. The cloud sells convenience. Self-hosting is free and ha
 ```bash
 git clone https://github.com/todopia-app/todopia.git
 cd todopia/selfhost
-docker compose up -d --build
+docker compose pull && docker compose up -d
 docker compose logs server | grep "todopia code"
 ```
 

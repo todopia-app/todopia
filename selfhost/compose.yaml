@@ -1,7 +1,7 @@
 # todopia, self-hosted in one command (open-source release spec §5; how-to in selfhost/README.md):
 #
 #   cp .env.example .env      # optional: the defaults run on http://localhost:8080
-#   docker compose up -d --build
+#   docker compose pull && docker compose up -d   # or: docker compose up -d --build (from this checkout)
 #
 # Everything secret is generated on the first start into the `secrets` volume (todopia-init).
 

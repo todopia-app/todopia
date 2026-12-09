@@ -9,7 +9,8 @@ the whole product, free: every theme, attachments, reminders, the TickTick impor
 ```bash
 git clone https://github.com/todopia-app/todopia.git
 cd todopia/selfhost
-docker compose up -d --build
+docker compose pull
+docker compose up -d
 ```
 
 Open <http://localhost:8080>, create an account, and read the sign-in code from the log:
@@ -20,8 +21,9 @@ docker compose logs server | grep "todopia code"
 
 That is all for a try on your own machine. Before anyone else signs up, set up mail (below).
 
-Needs Docker with Compose v2, about 2 GB of RAM for the build (the running stack uses ~300 MB) and 1 GB of disk.
-The first build takes a few minutes; prebuilt images will make it seconds (`docker compose pull`).
+Needs Docker with Compose v2 and 1 GB of disk; the running stack uses ~300 MB of RAM. The images
+(`ghcr.io/todopia-app/todopia` and `todopia-web`, linux/amd64 and arm64) are prebuilt; to build them from your checkout
+instead (a fork, local changes), run `docker compose up -d --build` (a few minutes, about 2 GB of RAM).
 
 ## On a server with a domain
 
@@ -36,7 +38,7 @@ The first build takes a few minutes; prebuilt images will make it seconds (`dock
    TP_ADMIN_EMAIL=you@example.com
    ```
 
-3. `docker compose up -d --build`. Caddy gets a Let's Encrypt certificate on the first request.
+3. `docker compose pull && docker compose up -d`. Caddy gets a Let's Encrypt certificate on the first request.
 
 HTTPS is needed for push reminders, for installing todopia as an app (PWA) and for signing in from another device on
 your network (browsers keep the session cookie only on `https` or `localhost`).
@@ -87,10 +89,12 @@ Android app from `apps/android` against your own server (`-Ptp.serverUrl=` — s
 
 ```bash
 git pull
-docker compose up -d --build
+docker compose pull
+docker compose up -d
 ```
 
-Database migrations run when the server starts. Read the release notes before a jump of several versions.
+`latest` is the newest published build; `TP_VERSION=<tag>` in `.env` pins one (each image is also tagged with its
+commit, e.g. `7652bca1af13`). Database migrations run when the server starts. Read the release notes before a jump of several versions.
 
 ## Backups
 
