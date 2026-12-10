@@ -203,26 +203,21 @@ class PlannerSession(private val graph: AppGraph, account: StoredAccount, store:
         }
     }
 
-    private var defaultNetwork: Network? = null
+    // Wi-Fi to cellular may come as a new default without a loss (onNetworkChanged restarts the link at once); a
+    // blocked app (the background firewall chain, OEM freezers) is offline until unblocked.
+    private val networkWatch = DefaultNetworkWatch<Network>(engine::onConnectivity, engine::onNetworkChanged)
 
     private val networkCallback = object : ConnectivityManager.NetworkCallback() {
         override fun onAvailable(network: Network) {
-            main.post {
-                if (closed) return@post
-                val previous = defaultNetwork
-                defaultNetwork = network
-                engine.onConnectivity(true)
-                // Wi-Fi to cellular may come as a new default without a loss: restart the link at once.
-                if (previous != null && previous != network) engine.onNetworkChanged()
-            }
+            main.post { if (!closed) networkWatch.available(network) }
         }
 
         override fun onLost(network: Network) {
-            main.post {
-                if (closed) return@post
-                if (defaultNetwork == network) defaultNetwork = null
-                engine.onConnectivity(false)
-            }
+            main.post { if (!closed) networkWatch.lost(network) }
+        }
+
+        override fun onBlockedStatusChanged(network: Network, blocked: Boolean) {
+            main.post { if (!closed) networkWatch.blockedStatusChanged(network, blocked) }
         }
     }
 

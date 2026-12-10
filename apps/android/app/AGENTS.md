@@ -104,6 +104,13 @@
   `PlannerSession.afterFirstFrame`, at once off screen). `MainActivity.onCreate` fetches the theme's font on a thread
   (`preloadThemeFont`) and starts loading the view-state file (`ViewPrefs.preload`), so the first composition neither
   measures text twice nor waits for the disk.
+- **The link follows the default network** (`wiring/DefaultNetworkWatch.kt`, fed by `PlannerSession`'s default network
+  callback, spec §5.2): usable = a default network the app is not blocked on. `onBlockedStatusChanged(blocked)` is
+  offline (`engine.onConnectivity(false)`), the unblock is connectivity regained (a retry at once): Android 15+ (the
+  background firewall chain) and OEM freezers block a background app's network and destroy its sockets ~5 s later, and
+  retries into a blocked network only grow the backoff (a web edit reached a Xiaomi with Android 16 ~10 s late,
+  2026-12-10). A new default network while usable is `engine.onNetworkChanged()`. The transport's own foreground
+  reconnect (sync/AGENTS.md) covers a freezer that reports no block.
 - **The widgets write through `WidgetActions`** (`AppGraph`, each call one command on `activeSession()`, which a cold
   process the widget woke waits for): `toggleDone` → `PlannerSession.setDone` (`task.toggleDone`; it returns the closed
   copy an occurrence's completion made, `Closed.select`, which the sheet follows); the Calendar
