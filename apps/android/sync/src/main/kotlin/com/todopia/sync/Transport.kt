@@ -223,6 +223,8 @@ internal class Transport(
             if (paused) {
                 paused = false
                 startLoop()
+            } else {
+                reconnectIfDown()
             }
         } else {
             pauseTimer =
@@ -232,6 +234,22 @@ internal class Transport(
                     maybePause()
                 }
         }
+    }
+
+    /**
+     * Back in the foreground with no live WebSocket: connect over it at once. The OS cuts a background app's network
+     * (Android 15+'s background firewall chain, OEM freezers) and destroys its sockets, so every retry made in the
+     * background failed: the backoff grew and, after three, the HTTP fallback took over. Those failures say nothing
+     * about the link, and waiting them out left the phone seconds behind (spec §5.2: reconnect on foreground). A
+     * WebSocket attempt already under way is left to finish.
+     */
+    private fun reconnectIfDown() {
+        if (!running || session != null) return
+        failures = 0
+        attempt = 0
+        mode = Mode.WS
+        if (httpSession != null) restart = true // the poll loop ends; the run loop opens a WebSocket
+        wakeUp()
     }
 
     /** Called by the engine when its pending work drops to none. */

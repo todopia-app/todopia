@@ -80,7 +80,12 @@ SQLite persistence over androidx.sqlite's `SQLiteDriver`. Pure Kotlin/JVM.
   only learns them from an HTTP request. Close 4401 is `SessionLost`, 1008 "forbidden" is `Forbidden(403)`.
 - Android additions to the transport: `setForeground(false)` arms a 30 s timer, after which the link closes as soon as
   nothing is pending (outbox, acked-awaiting, push in flight); a `mutate` while paused reconnects to deliver and the
-  link closes again after its change came back; `setForeground(true)` reconnects. `onConnectivity(false)` drops the
+  link closes again after its change came back; `setForeground(true)` reconnects: after a pause, and also when the
+  link died in the background and is waiting out a backoff or polling in the HTTP fallback — it resets the failure
+  count and the backoff and opens a WebSocket at once (a live link or a WebSocket attempt under way is kept). Android
+  15+ (the background firewall chain) and OEM freezers cut a background app's network and destroy its sockets ~5 s
+  later, so every retry there fails; without this a web edit reached a phone back on screen only when that backoff
+  ended (~10 s, seen on a Xiaomi with Android 16, 2026-12-10; `TransportTest.foreground*`). `onConnectivity(false)` drops the
   link at once (status `Offline`); `onConnectivity(true)` retries without backoff.
 - `SyncStatus.CatchingUp` is the web's `syncing`: connected and either catching up or delivering pending changes.
   Only sendable work is pending there: while anything is held, that is the non-held settings mutations plus the acked

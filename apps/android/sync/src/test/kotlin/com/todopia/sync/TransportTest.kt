@@ -429,6 +429,63 @@ class TransportTest {
         assertFalse(s.closed)
     }
 
+    // Android 15+ (the background firewall chain) and OEM freezers cut a background app's network and destroy its
+    // sockets 5 s later: every retry in the background fails, the backoff grows. Back in the foreground the link must
+    // come back at once, not when that backoff ends (a web edit showed up on the phone ~10 s late).
+    @Test
+    fun foregroundReconnectsAtOnceALinkThatFailedInTheBackground() = engineTest { r ->
+        val s = r.connect()
+        advanceTimeBy(STABLE_AFTER_MS)
+        r.run()
+        r.engine.setForeground(false)
+        s.drop()
+        r.run()
+        repeat(FALLBACK_AFTER - 1) {
+            advanceTimeBy(3_000) // past attempt 1's longest delay (1 s · 1.5)
+            r.run()
+            r.socket.fail()
+            r.run()
+        }
+        val n = r.socketCount
+        r.engine.setForeground(true)
+        r.run()
+        assertEquals(n + 1, r.socketCount)
+        r.handshake()
+        assertEquals(SyncStatus.Synced, r.engine.status.value)
+    }
+
+    @Test
+    fun foregroundLeavesTheHttpFallbackOfFailuresInTheBackgroundForTheWebSocket() = engineTest { r ->
+        val s = r.connect()
+        r.http.handler = { throw java.io.IOException("network blocked") } // after the bootstrap
+        advanceTimeBy(STABLE_AFTER_MS)
+        r.run()
+        r.engine.setForeground(false)
+        s.drop()
+        r.run()
+        repeat(FALLBACK_AFTER) {
+            advanceTimeBy(3_000)
+            r.run()
+            r.socket.fail()
+            r.run()
+        }
+        assertTrue(r.http.paths().contains("GET /sync/pull")) // the fallback took over
+        val n = r.socketCount
+        r.engine.setForeground(true)
+        r.run()
+        assertEquals(n + 1, r.socketCount) // a WebSocket now, not a poll in up to a minute
+    }
+
+    @Test
+    fun foregroundKeepsALiveLink() = engineTest { r ->
+        val s = r.connect()
+        r.engine.setForeground(false)
+        r.engine.setForeground(true)
+        r.run()
+        assertFalse(s.closed)
+        assertEquals(1, r.socketCount)
+    }
+
     @Test
     fun lostConnectivityDropsTheLinkAndRegainedRetriesAtOnce() = engineTest { r ->
         val s = r.connect()
