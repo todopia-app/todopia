@@ -1,1 +1,1 @@
-Fixes and performance improvements.
+Faster sync: when you come back to todopia, changes made on your other devices show up right away instead of after a few seconds.
