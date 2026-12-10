@@ -1749,12 +1749,13 @@ section:not(.hero) > .lead {
 
 /* Trust: the doubts answered in plain facts, then the maker's note in their own hand. */
 .facts {
-  margin-top: 64px;
+  margin: 64px auto 0;
+  max-width: 820px;
   padding: 0;
   list-style: none;
   display: grid;
-  grid-template-columns: repeat(3, 1fr);
-  gap: 32px;
+  grid-template-columns: repeat(2, 1fr);
+  gap: 48px 64px;
 }
 
 .facts p {
