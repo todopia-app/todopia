@@ -7,7 +7,7 @@
 <h1 align="center">todopia</h1>
 
 <p align="center">
-  <b>The open-source TickTick alternative: tasks on your calendar, instant, with native apps.</b>
+  <b>The open-source TickTick alternative: tasks on your calendar, instant, local-first.</b>
 </p>
 
 <p align="center">
@@ -58,8 +58,8 @@ Every action is one keystroke away.
   undo it.
 - **Backlog, trash, search, weather.** A backlog for "not now", a trash kept for 30 days, instant search with `#tags`,
   and the forecast on your calendar.
-- **Web, Android, iOS.** The web app installs as an app (PWA). Native Android and iOS apps come with home-screen
-  widgets and quick capture.
+- **Web today, phones next.** The web app installs as an app (PWA). The native Android app is in closed testing on
+  Google Play (public in late December), with home-screen widgets and quick capture; iOS comes after it.
 
 <p align="center">
   <img src="docs/readme/themes.gif" alt="The theme window: trying on themes" width="720">

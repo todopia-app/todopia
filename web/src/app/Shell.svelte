@@ -935,7 +935,7 @@
 />
 
 <div class="shell" data-testid="shell">
-  <header class="bar">
+  <header class="bar" class:demo={isDemo}>
     <span class="wordmark"
       ><MascotSlot
         bind:this={mascotSlot}
@@ -999,7 +999,7 @@
       <span class="mine">
         {#if isDemo}
           <!-- The demo's way out (ADR 0042): the landing frames it, so the account opens in the whole tab. -->
-          <a class="signup" href="/app/signup" target="_top">Sign up free</a>
+          <a class="signup" href="/app/signup" target="_top">Sign up<span class="signup-free">{" free"}</span></a>
         {:else if commands}<AccountMenu email={account.account?.email ?? ""} {commands} plan={Bill && access ? Bill.accountPlan(access) : undefined} />{/if}
         <!-- The sidebar's toggle at the bar's right edge, over the panel it shows (top bar controls 2026-11-30): drawn
              lit while the panel shows; none on a narrow screen (the Pane switch). It stays over the settings dialog, where the
@@ -1184,6 +1184,25 @@
     font-weight: 600;
     text-decoration: none;
     white-space: nowrap;
+  }
+  /* A phone's bar holds the Pane switch too: "Sign up" alone fits in 360 px (the dry run of 2026-12-10 found
+     "Sign up free" clipped at 375). */
+  @media (max-width: 767px) {
+    .signup-free {
+      display: none;
+    }
+    /* With "Sign up" in place of the account menu the demo's bar needs 28 px more than a signed-in one: tighter
+       air keeps it inside a 360 px phone. */
+    .bar.demo {
+      gap: var(--space-2);
+      padding-right: var(--space-2);
+    }
+    .bar.demo .end {
+      gap: var(--space-2);
+    }
+    .bar.demo .signup {
+      padding-inline: 10px;
+    }
   }
 
   /* Groups by meaning, apart by air (top bar controls 2026-11-30): the tools · mine (the account, the sidebar's toggle). */

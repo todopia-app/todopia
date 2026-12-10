@@ -79,6 +79,20 @@ test("the demo opens without an account and never calls the server", async ({ pa
   expect(server).toEqual([]);
 });
 
+test("on a phone the demo's Sign up fits the bar", async ({ page }) => {
+  // The dry run of 2026-12-10 found "Sign up free" clipped at 375 px: a phone's bar also holds the Pane switch.
+  for (const width of [360, 375]) {
+    await page.setViewportSize({ width, height: 780 });
+    // A phone opens on the Lists pane: no calendar card to wait for (openDemo's marker).
+    await page.goto("/app/demo");
+    const signup = page.getByRole("link", { name: "Sign up", exact: true });
+    await expect(signup).toHaveAttribute("href", "/app/signup");
+    expect(await page.locator("header.bar").evaluate((bar) => bar.scrollWidth <= bar.clientWidth)).toBe(true);
+    const box = await signup.boundingBox();
+    expect(box!.x + box!.width).toBeLessThanOrEqual(width);
+  }
+});
+
 test("the demo opens on the week from Monday, as many days as stay readable, today in view", async ({ page }) => {
   await openDemo(page);
   const today = await todayIso(page);
