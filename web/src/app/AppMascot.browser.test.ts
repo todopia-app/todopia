@@ -108,10 +108,16 @@ describe("MascotSlot", () => {
   });
 
   it("turning off before the chunk lands mounts nothing", async () => {
+    // The slot loads the chunk in an idle period, which a busy page (a loaded CI runner) can hold off past any wait:
+    // the test runs the idle callbacks itself.
+    const idle: (() => void)[] = [];
+    vi.spyOn(window, "requestIdleCallback").mockImplementation((cb) => (idle.push(() => cb({} as IdleDeadline)), idle.length));
     let resolve!: (m: { default: typeof AppMascot }) => void;
     const load = vi.fn(() => new Promise<{ default: typeof AppMascot }>((r) => (resolve = r)));
     const r = await render(MascotSlot, { target, props: { on: true, sounds: true, lighting: "classic", load } });
-    await vi.waitFor(() => expect(load).toHaveBeenCalled());
+    expect(load).not.toHaveBeenCalled();
+    while (idle.length) idle.shift()!();
+    expect(load).toHaveBeenCalledTimes(1);
     await r.rerender({ on: false });
     resolve({ default: AppMascot });
     await sleep(50);
