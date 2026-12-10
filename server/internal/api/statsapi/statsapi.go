@@ -1,6 +1,7 @@
 // Package statsapi is the browser's one analytics endpoint, POST /api/e (funnel analytics spec
-// §5.2): it checks and trims a pageview or an allowed event and hands it to growth/funnel, which
-// adds the signed-in account's channel and forwards it to Umami with the visitor's address and
+// §5.2), and the short links GET /try/<code>, /lifetime/<code> (§5.9) that bring a post's readers in with its UTM
+// tags. The collector checks and trims a pageview or an allowed event and hands it to growth/funnel,
+// which adds the signed-in account's channel and forwards it to Umami with the visitor's address and
 // User-Agent. It always answers 204 with no body, so a client learns nothing and never retries. A request without a
 // User-Agent is dropped here; Umami's own bot check drops the known bots by theirs.
 package statsapi
@@ -33,6 +34,8 @@ type Deps struct {
 	Tracker Tracker
 	Limits  *ratelimit.Limiter
 	Log     *slog.Logger
+	// Now is the clock of the short links' campaign (nil = time.Now).
+	Now func() time.Time
 }
 
 // perIP is the collector's rate limit: a page sends one pageview, so 60 a minute is generous.
@@ -53,10 +56,26 @@ func Register(mux *http.ServeMux, d Deps) {
 	if d.Log == nil {
 		d.Log = slog.Default()
 	}
+	if d.Now == nil {
+		d.Now = time.Now
+	}
 	mux.HandleFunc("POST /api/e", func(w http.ResponseWriter, r *http.Request) {
 		collect(d, r) // never blocks on Umami: the tracker only queues
 		w.WriteHeader(http.StatusNoContent)
 	})
+	// The short links of social posts (spec §5.9): a 302, never cached, so a target can change; every code, even an
+	// unknown one, lands on the demo or the pricing of this site.
+	short := func(kind funnel.ShortLinkKind) http.HandlerFunc {
+		return func(w http.ResponseWriter, r *http.Request) {
+			w.Header().Set("Cache-Control", "no-store")
+			w.Header().Set("Location", funnel.ShortLink(kind, r.PathValue("code"), d.Now()))
+			w.WriteHeader(http.StatusFound)
+		}
+	}
+	for prefix, kind := range map[string]funnel.ShortLinkKind{"/try": funnel.ShortTry, "/lifetime": funnel.ShortLifetime} {
+		mux.HandleFunc("GET "+prefix, short(kind))
+		mux.HandleFunc("GET "+prefix+"/{code...}", short(kind))
+	}
 }
 
 // body is what a browser sends; anything else is ignored.

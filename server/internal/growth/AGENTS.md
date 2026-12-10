@@ -17,6 +17,10 @@
   - `Track` (browser events from `api/statsapi`, given the signed-in account's channel);
   - `Hook` (the `engine.OnApply` activation hook).
 
+  `ShortLink(kind, code, now)` (`shortlink.go`, spec §5.9) parses a short link's code into the path it redirects to:
+  `/try/<src>-<slug>` → `/app/demo?<touch>`, `/lifetime/<src>-<slug>` → `/?<touch>#pricing` (`utm_term` `try` or
+  `lifetime` tells a post's two links apart); no code or a malformed one → the bare target.
+
   Each goal is an Umami event:
   - its name is `signup | activated | checkout | paid | refund`;
   - `data.channel` is `app_user.signup_channel`; `paid` and `refund` also carry `revenue` (in major units, negative for
@@ -35,4 +39,9 @@
   - A Recorder with a nil sender (Umami off: self-hosting) still keeps `activated_at`, which billing's activation e-mails
     read.
   - `ClientEvents` is the collector's allow-list of browser event names.
+  - Short links are parsed, never looked up, so a post needs no deploy. The sources follow growth/links.md (`hn` stays
+    `hn`, not `hackernews`: one channel for short and long links; `yt` is youtube/video), an unknown source gets no `utm_source`; the slug
+    `launch` is `wave1-2026-12` (`shortLaunchCampaign`), a dated `MMDD` slug is `bip-<its month>` in the year nearest to the click, any other slug
+    `bip-<the click's month>`. Codes are lowercased first (case-insensitive), so a slug is a short
+    word or date, never a mixed-case id (a YouTube video's). The result is always a path of this site with only UTM tags (`TestShortLinkStaysOnSite`).
   - `cmd/worker trash-purge` needs no hook: a purge never activates.

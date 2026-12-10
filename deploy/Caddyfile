@@ -41,7 +41,9 @@
 	# /.well-known/assetlinks.json verifies the Android App Link of the native OAuth return (ADR 0044) and
 	# /.well-known/apple-app-site-association the iOS universal link and web credentials of the same return
 	# (ADR 0047); the server builds them from TP_ANDROID_APP_LINKS and TP_IOS_APP_IDS (404 when unset).
-	@backend path /api/* /sync/* /healthz /.well-known/assetlinks.json /.well-known/apple-app-site-association
+	# /try/<code> and /lifetime/<code> are the social posts' short links (funnel analytics spec 5.9): the server parses
+	# the code and answers a 302 to the demo or the pricing with the post's UTM tags.
+	@backend path /api/* /sync/* /healthz /.well-known/assetlinks.json /.well-known/apple-app-site-association /try /try/* /lifetime /lifetime/*
 	handle @backend {
 		reverse_proxy 127.0.0.1:8080
 	}

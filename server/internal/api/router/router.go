@@ -62,8 +62,8 @@ type Deps struct {
 	Calendars *calendarapi.Deps
 	// Billing mounts the /api/billing endpoints when non-nil and billing is on (off, they answer 404).
 	Billing *billingapi.Deps
-	// Stats mounts POST /api/e, the browser's analytics collector (funnel analytics spec §5.2), when
-	// non-nil.
+	// Stats mounts POST /api/e, the browser's analytics collector (funnel analytics spec §5.2), and
+	// GET /try/<code> and /lifetime/<code>, the social posts' short links (§5.9), when non-nil.
 	Stats *statsapi.Deps
 }
 

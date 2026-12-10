@@ -229,6 +229,38 @@ type FunnelRecorder interface {
   5. checkout and paid through the recorder: billing's dev path once it is merged, `worker dev-funnel-event` until then.
 - It then reads Umami's database and asserts that every goal arrived with `channel=funnel-walk`.
 
+### 5.9 Short links (added 2026-12-10, for the launch's social posts)
+
+A post's first comment shows `https://todopia.app/try/li-1215` and `https://todopia.app/lifetime/li-1215` (the shape the
+owner approved on 2026-12-10) instead of 120-character tagged links (a scheduler once broke a long one by escaping its
+underscores). The server answers a `302` to the tagged target with `Cache-Control: no-store`, so a target can change and
+nothing caches it.
+
+- **Shape:** `/try/<src>-<slug>` opens the live demo, `/app/demo?<touch>`; `/lifetime/<src>-<slug>` opens the landing's
+  pricing (the Lifetime offer), `/?<touch>#pricing`. The touch: `utm_source` and `utm_medium` by `<src>`,
+  `utm_campaign` by `<slug>`, `utm_content` the code, and `utm_term` `try` or `lifetime`, which tells a post's two links
+  apart.
+- **Sources** (growth/links.md's scheme, so a short link and a long one count as one channel): `li` linkedin/social,
+  `x` x/social, `hn` hn/community (Show HN's own source), `rd` reddit/community, `dc` discord/community, `nl`
+  newsletter/newsletter, `yt` youtube/video (a video's comments or description). An unknown source still redirects, tagged without `utm_source` and `utm_medium`, so the channel
+  falls back to the referrer (§5.1).
+- **Campaign:** the slug `launch` is the launch week, `wave1-2026-12`; any other slug is the month's build-in-public
+  posts, `bip-YYYY-MM`: the month of a dated slug (`MMDD`, e.g. `1215`, in the year nearest to the click), else the
+  click's month. A new post never needs a deploy; a new named campaign (wave 2) is a line of code.
+- **Codes:** lowercase `a-z 0-9` words joined by single `-`, at most 64 characters. Codes are case-insensitive: they
+  are lowercased before parsing (as is `utm_content`), and one trailing slash is forgiven. A slug names one post or video
+  by a short word or date (`/try/yt-1210` for the video posted on 12-10), never by a mixed-case id such as a YouTube
+  video's, which lowercasing would garble. The bare `/try` and `/lifetime`, or a malformed code, open the bare target (`/app/demo`, `/#pricing`)
+  untagged: no `utm_source=direct`, which would hide the referrer the channel falls back to. Never a 404, and every
+  target is a path of this site (no open redirect).
+- **Where:** the parsing is `growth/funnel.ShortLink` (a funnel rule beside the touch), the handler is `api/statsapi`,
+  and production's Caddy proxies `/try`, `/lifetime` and everything under them to the server (no page, SPA route or
+  compare page uses those prefixes: the SPA lives under `/app/`). The self-host's Caddy does not: there they are a 404,
+  as the landing these links advertise is the cloud's.
+- **Counting:** the redirect itself counts nothing. The target's pageview carries the touch (§5.3), so bots that follow
+  the link (LinkedIn's preview fetcher) stay uncounted. LinkedIn builds the preview from the target's OpenGraph tags:
+  the demo's `og-demo.jpg` card for `/try`, the landing's `og.jpg` for `/lifetime`.
+
 ## 6. The weekly table
 
 - **`docs/growth/funnel.md`:** the template — one row per channel and week: visits, sign-ups, activated, checkouts,

@@ -122,6 +122,11 @@ has /vs/ticktick 'TickTick alternative' || fail "/vs/ticktick body lacks its tit
 [ "$(status /.well-known/apple-app-site-association)" = 502 ] \
   || fail "/.well-known/apple-app-site-association expected 502 (proxy, no upstream)"
 [ "$(status /api/auth/oauth/native)" = 502 ] || fail "/api/auth/oauth/native expected 502 (proxy, no upstream)"
+# The social posts' short links (funnel analytics spec 5.9): the server parses every code, so the whole prefix is
+# proxied, never the SPA or a static 404.
+for p in /try /try/ /try/li-1215 /try/fb-x /lifetime /lifetime/ /lifetime/li-1215; do
+  [ "$(status "$p")" = 502 ] || fail "$p expected 502 (proxy, no upstream)"
+done
 
 # Umami's dashboard (funnel analytics spec 5.7): proxied (502, no upstream) except every collection path, a 404, so
 # nothing reaches Umami from the internet except a signed-in dashboard.
