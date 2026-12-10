@@ -84,6 +84,16 @@ function expectSpan(n: Mounted, el: Element, axis: TimeAxis, start: number, end:
 
 const night = (start: number, end: number) => axisOf({ hidden: true, start, end }, false);
 
+/**
+ * Pins the wall clock at the start of a minute of today (only `Date`, still advancing; `afterEach` restores it), before
+ * the mount: the calendar's minute tick places the now line again (two `place` calls, at the new minute), and from a
+ * minute's start the next tick is past the test's timeout, so a count of `place` calls counts what the test did. Unpinned,
+ * a tick inside the counted window failed the count on a loaded CI runner (main e4fa12e3).
+ */
+function pinClock(minute = 900) {
+  vi.useFakeTimers({ now: atWallTime(dateOfEpochDay(today()), minute, ZONE).epochMilliseconds, toFake: ["Date"], shouldAdvanceTime: true });
+}
+
 describe("the grid on the night axis", () => {
   it("places cards by the axis, hides those wholly in the night and draws those crossing it as one box", async () => {
     const d = today();
@@ -314,6 +324,7 @@ describe("the grid on the night axis", () => {
   });
 
   it("an unrelated settings change keeps the axis: nothing is placed or filtered again", async () => {
+    pinClock();
     const d = today();
     const n = await mountNight([timed("t1", d, 540, 60), timed("t3", d, 30, 150)]);
     await frames(2);
@@ -328,6 +339,7 @@ describe("the grid on the night axis", () => {
   });
 
   it("a drop that collapses a night the gesture held open places the grid once more, not once per equal axis", async () => {
+    pinClock();
     const d = today();
     const n = await mountNight([timed("t1", d, 540, 60), timed("t2", d, 600, 60), timed("t3", d, 720, 60), timed("t4", d + 1, 660, 60)]);
     n.m.el.scrollTop = 0;
