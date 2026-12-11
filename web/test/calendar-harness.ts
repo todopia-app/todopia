@@ -209,7 +209,8 @@ export async function mountCalendar(
   document.body.append(target);
   // The signed-in user: the commands' settings row (`ctx.account`) is the one the calendar's preferences read.
   const account = o.userId === undefined ? {} : { account: { account: { userId: o.userId } } as unknown as CommandContext["account"] };
-  const ctx = fakeContext(engine, { inboxId: () => "inbox", ...account, ...(o.access ? { access: o.access } : {}) });
+  // The commands' clock is the calendar's (`today()` reads the real one): a completion moves a task to that today.
+  const ctx = fakeContext(engine, { inboxId: () => "inbox", now: () => new Date(), ...account, ...(o.access ? { access: o.access } : {}) });
   const commands = createCommands({ ...ctx, calendar: view }, createRegistry(commandDefs));
   const editorOpen = () => ctx.ui.editor() !== null;
   const zones = createDropZones<DragItem>();

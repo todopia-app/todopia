@@ -90,14 +90,15 @@ describe("Calendar occurrences (M5b)", () => {
     openOf(m, key)!.click();
     expect(m.ui.openEditor).toHaveBeenLastCalledWith(expect.objectContaining({ id: "t1", occurrence: isoOf(now + 1) }));
     cardOf(m, key)!.querySelector<HTMLInputElement>("input[type=checkbox]")!.click();
-    // A done copy on that day and the occurrence's exdate; the series stays where it is.
+    // A done copy and the occurrence's exdate; the series stays where it is. The copy is on today: a completed task
+    // moves to the day it is completed (owner 2026-12-11, `settings.moveDoneToToday`, on by default).
     await expect.poll(() => cardOf(m, key)).toBeNull();
     const copy = [...m.engine.tasks.values()].find((t) => t.id !== "t1")!;
     expect(copy.status).toBe(TaskStatus.DONE);
     expect(copy.rrule).toBe("");
     expect(m.engine.tasks.get("t1")!.exdates).toEqual([isoOf(now + 1)]);
     expect(scheduleOf(m.engine.tasks.get("t1")!)).toEqual(scheduleOf(daily(now)));
-    await expect.poll(() => cardOf(m, copy.id)?.closest<HTMLElement>(".day[data-date]")?.dataset.date).toBe(isoOf(now + 1));
+    await expect.poll(() => cardOf(m, copy.id)?.closest<HTMLElement>(".day[data-date]")?.dataset.date).toBe(isoOf(now));
     expect(cardOf(m, copy.id)!.classList.contains("done")).toBe(true);
     expect(cardOf(m, copy.id)!.querySelector(".title svg")).toBeNull();
     expect(cardOf(m, `t1/${isoOf(now + 2)}`)).not.toBeNull();
@@ -168,7 +169,8 @@ describe("Calendar occurrences (M5b)", () => {
 
   it("x on an upcoming card selects and focuses the done copy; a second x marks the copy as not done", async () => {
     const now = today();
-    await keyed("t1/D", "x", now + 1, (c, m) => {
+    // The done copy lands on today (owner 2026-12-11: completed tasks move to the day they are completed).
+    await keyed("t1/D", "x", now, (c, m) => {
       expect(m.engine.tasks.get(c)!.status).toBe(TaskStatus.TODO);
       expect(m.engine.tasks.get("t1")!.exdates).toEqual([isoOf(now + 1)]);
       expect(document.activeElement).toBe(openOf(m, c));

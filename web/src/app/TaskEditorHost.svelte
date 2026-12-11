@@ -128,7 +128,9 @@
   // The open task's schedule when the anchor was chosen (P19, below).
   let anchoredKey: string | undefined;
 
-  const rowSelector = (id: string) => `[data-task-id="${CSS.escape(id)}"]`;
+  // A task's row anywhere but the editor's own subtask rows (`data-surface="editor"`, owner 2026-12-11): the popover
+  // never anchors to itself, and a close never returns focus into the editor going away.
+  const rowSelector = (id: string) => `[data-task-id="${CSS.escape(id)}"]:not([data-surface="editor"] *)`;
 
   /**
    * The task's row: the one holding focus, else the one pressed last, else the first; with an
