@@ -118,7 +118,7 @@ func (l *Loop) Tick(ctx context.Context) (sent int, err error) {
 		}
 		d := Data{To: c.Email, AppURL: l.PublicOrigin + "/app"}
 		if isQuiet(c.Kind) {
-			d.AppURL += NudgeUTM
+			d.AppURL += NudgeUTM(c.Kind)
 		}
 		if Unsubscribable(c.Kind) {
 			d.UnsubscribeURL = UnsubscribeURL(l.PublicOrigin, l.Key, c.UserID)

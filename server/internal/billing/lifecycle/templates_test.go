@@ -101,7 +101,7 @@ func TestTemplates(t *testing.T) {
 // the opt-out.
 func TestTemplatesQuiet(t *testing.T) {
 	d := testData()
-	d.AppURL = "https://todopia.app/app?utm_source=email&utm_medium=nudge"
+	d.AppURL = "https://todopia.app/app?utm_source=email&utm_medium=nudge&utm_campaign=quiet_day3"
 	optOut := "\n--\nDon't want these e-mails from me? Unsubscribe: " + d.UnsubscribeURL + "\n"
 	subjects := map[string]string{}
 	for _, k := range []string{KindQuietDay3, KindQuietDay6, KindQuietDay9} {

@@ -523,11 +523,13 @@ func TestQuietNudges(t *testing.T) {
 			t.Errorf("%s: quiet nudges %v, want %v", tc.addr, got, tc.want)
 		}
 	}
-	// The nudges' links carry their own UTM (the funnel tells their visits apart); the hello's link stays plain.
+	// The nudges' links carry their own UTM, the kind as the campaign (the funnel tells their visits apart); the
+	// hello's link stays plain.
 	var tagged, plain int
-	for _, m := range e.mail.to("a@example.com") {
+	kinds := e.kinds("a@example.com")
+	for i, m := range e.mail.to("a@example.com") {
 		switch {
-		case strings.Contains(m.Text, "https://todopia.app/app?utm_source=email&utm_medium=nudge\n"):
+		case strings.Contains(m.Text, "https://todopia.app/app?utm_source=email&utm_medium=nudge&utm_campaign="+kinds[i]+"\n"):
 			tagged++
 		case strings.Contains(m.Text, "utm_"):
 			t.Errorf("a: %q carries another UTM:\n%s", m.Subject, m.Text)

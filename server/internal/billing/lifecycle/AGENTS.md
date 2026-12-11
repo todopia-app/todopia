@@ -23,7 +23,7 @@
     quiet); `QuietGap` (48 h) between two nudges, a nudge inside it → Wait (the candidate query carries `LastSeen` and
     `LastQuietSent`). Migration 00045 widens the kind check. One idea per mail (retention spec Part 1): day 3 the two-minute plan for
     tomorrow, day 6 the ⌘K palette, day 9 the honest question ("What's the one thing missing for you?"); their app link
-    carries `NudgeUTM` (`?utm_source=email&utm_medium=nudge`, set in `loop.go`), the other kinds' stays plain.
+    carries `NudgeUTM(kind)` (`?utm_source=email&utm_medium=nudge&utm_campaign=<kind>`, set in `loop.go`), the other kinds' stays plain.
   - `templates.go`: `Compose(kind, Envelope, Data)`. The personal body starts with `PersonalLine` ("Hi, I'm Dima, I
     made todopia. Can I help you get started?"), then `HonestyLine` ("Yes, this e-mail is automated. But when you hit
     reply, it comes straight to me, and I read every one."). Every text is in the owner's voice and passes the voice
@@ -63,5 +63,5 @@
   at every step → one mail per kind), `TestLoopRetriesThenDrops`, `TestLoopDailyCap`,
   `TestActivatedAccountGetsNoActivationMail` (`activated_at` set), `TestPaidAccountGetsNoTrialMail`,
   `TestReconciledAccountGetsOnlyTrialMail`, `TestUnsubscribedGetsOnlyTrialNotices`, `TestLateMailDropped`,
-  `TestDay1NotSentOnceDay3IsDue`, `TestConcurrentTicksSendOnce`, `TestQuietNudges` (also: only the nudges carry `NudgeUTM`), `TestQuietNudgeGap`, `TestQuietNudgeGapAfterOutage`, `TestQuietEditsCountAsActivity` (a client push), `TestQuietServerChangesDoNotCountAsActivity` (an `ApplySystem` change), `TestQuietNudgeWaitsAfterWeeklyReport`; the route's
+  `TestDay1NotSentOnceDay3IsDue`, `TestConcurrentTicksSendOnce`, `TestQuietNudges` (also: only the nudges carry `NudgeUTM`, each with its own kind as the campaign), `TestQuietNudgeGap`, `TestQuietNudgeGapAfterOutage`, `TestQuietEditsCountAsActivity` (a client push), `TestQuietServerChangesDoNotCountAsActivity` (an `ApplySystem` change), `TestQuietNudgeWaitsAfterWeeklyReport`; the route's
   `TestUnsubscribe` in `api/billingapi`.

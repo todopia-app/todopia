@@ -353,7 +353,7 @@ covers anyone who asks).
 - All plain text, short, from the owner's voice, `From: Dima from todopia <…>` (the owner's own address, `TP_MAIL_PERSONAL_FROM`), `Reply-To:
   hello@todopia.app`. Never noreply. The personal one is the strategy's text: "Hi, I'm Dima, I made todopia. Can I
   help you get started?", then the honesty line: the mail is automated, a reply reaches him (retention spec Part 1).
-  The quiet nudges are one idea each, their app link tagged `?utm_source=email&utm_medium=nudge`. `trial_ending` carries the Lifetime offer at its current price; `trial_ended` says the data
+  The quiet nudges are one idea each, their app link tagged `?utm_source=email&utm_medium=nudge&utm_campaign=<kind>`. `trial_ending` carries the Lifetime offer at its current price; `trial_ended` says the data
   is safe, readable and exportable, and how to keep editing.
 - "Activated" follows the funnel's definition (the first task given a schedule, or a TickTick import that created
   rows): billing reads the funnel's `app_user.activated_at` (set once, never cleared).

@@ -16,9 +16,11 @@ const PersonalLine = "Hi, I'm Dima, I made todopia. Can I help you get started?"
 // by a person.
 const HonestyLine = "Yes, this e-mail is automated. But when you hit reply, it comes straight to me, and I read every one."
 
-// NudgeUTM tags the quiet nudges' app link (retention spec Part 1): no pixel, no click redirect, the funnel reads UTM
-// on the visit.
-const NudgeUTM = "?utm_source=email&utm_medium=nudge"
+// NudgeUTM is the query that tags a quiet nudge's app link (retention spec Part 1), the kind as the campaign: no
+// pixel, no click redirect, the funnel reads UTM on the visit.
+func NudgeUTM(kind string) string {
+	return "?utm_source=email&utm_medium=nudge&utm_campaign=" + kind
+}
 
 // Envelope is who the mail is from: the owner's own address (TP_MAIL_PERSONAL_FROM, as "Dima from todopia
 // <…>") and the Reply-To (TP_MAIL_REPLY_TO, hello@todopia.app). Never noreply.
@@ -29,7 +31,7 @@ type Envelope struct {
 // Data fills a template.
 type Data struct {
 	To string
-	// AppURL is where the app opens (TP_PUBLIC_ORIGIN + "/app"; the quiet nudges' with NudgeUTM, so the funnel tells
+	// AppURL is where the app opens (TP_PUBLIC_ORIGIN + "/app"; the quiet nudges' with NudgeUTM(kind), so the funnel tells
 	// their visits apart).
 	AppURL string
 	// UnsubscribeURL is the account's signed one-click opt-out; the personal and activation mail carry it (in the

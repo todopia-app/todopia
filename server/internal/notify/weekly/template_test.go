@@ -67,8 +67,8 @@ func render(t *testing.T, s Stats, v Voice, week time.Time) (html, text string) 
 			t.Errorf("no footer with the command's title:\n%s", part)
 		}
 	}
-	if !strings.Contains(m.HTML, `href="https://todopia.app/app?utm_source=email&amp;utm_medium=weekly"`) ||
-		!strings.Contains(m.Text, "https://todopia.app/app?utm_source=email&utm_medium=weekly") {
+	if !strings.Contains(m.HTML, `href="https://todopia.app/app?utm_source=email&amp;utm_medium=weekly&amp;utm_campaign=weekly"`) ||
+		!strings.Contains(m.Text, "https://todopia.app/app?utm_source=email&utm_medium=weekly&utm_campaign=weekly\n") {
 		t.Errorf("the button does not link to the app with the weekly UTM")
 	}
 	if !strings.Contains(m.HTML, `href="`+testUnsub+`"`) || !strings.Contains(m.Text, "turn it off: "+testUnsub) {

@@ -15,7 +15,7 @@ import (
 
 // UTM tags the report's app link (spec Part 2): no pixel, no click redirect; the
 // funnel reads UTM on the visit.
-const UTM = "?utm_source=email&utm_medium=weekly"
+const UTM = "?utm_source=email&utm_medium=weekly&utm_campaign=weekly"
 
 // Voice is who the report speaks as. Personal (hosted, TP_MAIL_PERSONAL_FROM set)
 // signs it "— Dima" with a P.S. asking for a reply; otherwise (self-host) it has no

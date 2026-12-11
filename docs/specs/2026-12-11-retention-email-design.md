@@ -155,8 +155,9 @@ Weekly report · turn it off: <one-click link> · or in todopia: Settings / ⌘K
   send counts: it lies in the week the next report covers) — no mail to someone who left: the anti-spam rule.
 - **The first report** waits until the account is at least 3 days old on that Monday (a Sunday sign-up gets its first
   report a week later).
-- **The button** links to `/app` with `?utm_source=email&utm_medium=weekly` (the funnel already reads UTM on visits;
-  no pixel, no click redirect). The nudges' links carry `utm_medium=nudge`.
+- **The button** links to `/app` with `?utm_source=email&utm_medium=weekly&utm_campaign=weekly` (the funnel already
+  reads UTM on visits; no pixel, no click redirect). The nudges' links carry
+  `?utm_source=email&utm_medium=nudge&utm_campaign=<kind>` (`quiet_day3`, `quiet_day6`, `quiet_day9`).
 
 ### The setting
 
