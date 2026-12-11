@@ -1,6 +1,6 @@
 # Retention e-mail: the quiet-user nudges and the weekly report (design, 2026-12-11)
 
-Status: design, awaiting the owner's approval. Approach chosen by the owner on 2026-12-11 (below, "Approaches").
+Status: built on branch spec/retention-email; the mail copy and the report look await the owner's approval. Approach chosen by the owner on 2026-12-11 (below, "Approaches").
 
 ## Why
 

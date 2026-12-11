@@ -61,6 +61,9 @@ TP_SMTP_TLS=starttls        # starttls (default), implicit or none (a relay on y
 TP_MAIL_FROM=todopia <todopia@example.com>
 ```
 
+With mail configured, every account also gets the weekly report (your week in numbers, Mondays); each person turns it off in
+Settings or with the link in the mail. `TP_MAIL_WEEKLY_DAILY_CAP` (optional) caps the reports sent per day.
+
 Then `docker compose up -d` to apply.
 
 ## Optional features
