@@ -139,6 +139,9 @@ public struct Preferences: Hashable, Sendable {
     /// Hide the night (spec 2026-11-30): the synced switch and the sleep range in minutes of the day, wrapping midnight
     /// allowed; off, 23:00-07:00 by default.
     public var night: Night
+    /// Completing a task moves it to the day it is completed (owner 2026-12-11); on by default (the row stores
+    /// `done_keeps_date`).
+    public var moveDoneToToday: Bool
 
     public init(
         weekStart: Int,
@@ -160,7 +163,8 @@ public struct Preferences: Hashable, Sendable {
         sidebarCovers: SidebarCoversChoice = .photo,
         hideCompletedSubtasks: Bool = false,
         appIcon: AppIconChoice = .plastic,
-        night: Night = Night(hidden: false, start: defaultNightStart, end: defaultNightEnd)
+        night: Night = Night(hidden: false, start: defaultNightStart, end: defaultNightEnd),
+        moveDoneToToday: Bool = true
     ) {
         self.weekStart = weekStart
         self.hour12 = hour12
@@ -182,6 +186,7 @@ public struct Preferences: Hashable, Sendable {
         self.hideCompletedSubtasks = hideCompletedSubtasks
         self.appIcon = appIcon
         self.night = night
+        self.moveDoneToToday = moveDoneToToday
     }
 }
 
@@ -263,7 +268,8 @@ public func preferences(_ s: PbUserSettings?, _ locale: Locale) -> Preferences {
         sidebarCovers: s?.sidebarCovers == .thumbnail ? .thumbnail : .photo,
         hideCompletedSubtasks: s?.hideCompletedSubtasks ?? false,
         appIcon: appIconChoice(s),
-        night: nightOf(s)
+        night: nightOf(s),
+        moveDoneToToday: !(s?.doneKeepsDate ?? false)
     )
 }
 

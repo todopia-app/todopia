@@ -438,13 +438,21 @@ struct OccurrenceItemsTests {
         #expect(occ(r, "2026-11-19").header.isEmpty)
     }
 
-    @Test func drawsNothingForACompletionModeDoneTrashedBacklogOrSubtaskSeries() {
+    @Test func aRepeatingSubtaskDrawsItsOccurrencesAsATopLevelSeriesDoes() {
+        // ADR 0068.
+        let r = items(with(repeatingAllDay("s", "FREQ=WEEKLY;BYDAY=MO", "2026-11-16")) { $0.parentTaskID = "p" })
+        let current = dayItems(r, day: day("2026-11-16"), zone: berlin).header
+        #expect(current.map { "\($0.id):\($0.occ ?? "")" } == ["s:2026-11-16"])
+        let later = occ(r, "2026-11-23").header
+        #expect(later.map { "\($0.id):\($0.task):\($0.occ ?? "")" } == ["s/2026-11-23:s:2026-11-23"])
+    }
+
+    @Test func drawsNothingForACompletionModeDoneTrashedOrBacklogSeries() {
         let r = items(
             with(repeatingAllDay("comp", "FREQ=DAILY", "2026-11-16")) { $0.repeatMode = .completion },
             with(repeatingAllDay("done", "FREQ=DAILY", "2026-11-16")) { $0.status = .done },
             trashed(repeatingAllDay("gone", "FREQ=DAILY", "2026-11-16")),
-            with(repeatingAllDay("back", "FREQ=DAILY", "2026-11-16")) { $0.status = .backlog },
-            with(repeatingAllDay("sub", "FREQ=DAILY", "2026-11-16")) { $0.parentTaskID = "p" }
+            with(repeatingAllDay("back", "FREQ=DAILY", "2026-11-16")) { $0.status = .backlog }
         )
         #expect(calendarSeries(r).isEmpty)
         #expect(occ(r, "2026-11-18") == DayItems.empty)

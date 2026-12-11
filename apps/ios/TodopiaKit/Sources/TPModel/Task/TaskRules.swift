@@ -65,20 +65,18 @@ func taskSubtreeHeight(_ r: any PlannerReader, _ id: String, _ seen: inout Set<S
 
 /// Whether the task may be placed under `newParentId` (nil = top level) in the list `listId` (the parent's list for a
 /// subtask): the client mirror of the server's task rules. Not itself or one of its descendants, a live parent in
-/// `listId`, a live list, `depth(parent) + height(task) <= 10`, and no parent for a task with a repeat rule (the server
-/// refuses it whatever the status) - unless `copy`: a copy of the task goes there, and a copy never repeats.
+/// `listId`, a live list, `depth(parent) + height(task) <= 10`. A repeating task nests as any task does (ADR 0068).
 public func canNest(
     _ r: any PlannerReader,
     _ id: String,
     newParentId: String?,
-    listId: String,
-    copy: Bool = false
+    listId: String
 ) -> Bool {
     let tasks = r.tasks
     guard let t = tasks[id], !t.hasDeletedAt else { return false }
     guard let l = r.lists[listId], !l.hasDeletedAt else { return false }
     guard let newParentId else { return taskSubtreeHeight(r, id) <= maxDepth }
-    if newParentId == id || (!t.rrule.isEmpty && !copy) { return false }
+    if newParentId == id { return false }
     // A subtask's list is its parent's (the server ignores the caller's list for one).
     guard let p = tasks[newParentId], !p.hasDeletedAt, p.listID == listId else { return false }
     var cur: PbTask? = p

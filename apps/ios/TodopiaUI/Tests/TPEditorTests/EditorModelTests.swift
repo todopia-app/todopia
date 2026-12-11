@@ -307,6 +307,33 @@ struct EditorModelTests {
         #expect(env.t("t").rrule == "")
     }
 
+    @Test func aSubtaskRepeatsFromItsDatePanelABacklogSubtaskOfABacklogParentTakesNoRule() {
+        // ADR 0068: a subtask repeats as any task does; a rule dates a task, so one that takes no date (C4) takes none:
+        // the panel's `refused` (both quick days unavailable) hides its Repeat section.
+        let env = Env(tasks: [
+            task("p"),
+            child("s", "p", "a") {
+                $0.scheduleKind = .allDay
+                $0.startDate = "2026-11-23"
+                $0.endDate = "2026-11-23"
+            },
+            task("b") {
+                $0.sortKey = "b"
+                $0.status = .backlog
+            },
+            child("bs", "b", "a") { $0.status = .backlog },
+        ])
+        let m = env.model(.task(id: "s"))
+        m.openSchedule()
+        #expect(m.setRepeat("FREQ=WEEKLY;BYDAY=MO", .due))
+        #expect(env.t("s").rrule == "FREQ=WEEKLY;BYDAY=MO" && env.t("s").parentTaskID == "p")
+        let backlog = env.model(.task(id: "bs"))
+        backlog.openSchedule()
+        #expect(!backlog.canSchedule(preset(.today, backlog.schedule, backlog.scheduleCtx)))
+        #expect(!backlog.setRepeat("FREQ=DAILY", .due))
+        #expect(env.t("bs").rrule == "")
+    }
+
     @Test func aPanelSessionsRepeatAndRemindersAreOneUndoStepEach() {
         let env = Env(tasks: [allDayTask("t", "2026-11-23")])
         let m = env.model(.task(id: "t"))

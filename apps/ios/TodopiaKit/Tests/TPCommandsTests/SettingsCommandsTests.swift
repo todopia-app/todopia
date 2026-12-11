@@ -46,6 +46,7 @@ struct SettingsCommandsTests {
         try assertPreference(h, SettingsCommands.appIcon, .realistic, "app_icon")
         try assertPreference(h, SettingsCommands.sidebarCovers, .thumbnail, "sidebar_covers")
         try assertPreference(h, SettingsCommands.celebrations, false, "celebrations_off")
+        try assertPreference(h, SettingsCommands.moveDoneToToday, false, "done_keeps_date")
         try assertPreference(h, SettingsCommands.theme, "midnight", "theme")
         try assertPreference(h, SettingsCommands.themeMatchSystem, (), "theme")
         try assertPreference(h, SettingsCommands.themeLight, "paper", "theme_light")
@@ -67,6 +68,7 @@ struct SettingsCommandsTests {
         #expect(r.defaultDurationMin == 30)
         #expect(r.completionSound == .glass)
         #expect(r.celebrationsOff)
+        #expect(r.doneKeepsDate)
         #expect(r.theme == "")
         #expect(r.themeLight == "paper")
         #expect(r.themeDark == "midnight")
@@ -89,6 +91,15 @@ struct SettingsCommandsTests {
             (SettingsCommands.showMotto.id, h.available(SettingsCommands.showMotto, false)),
         ]
         for (id, available) in checks { #expect(!available, "\(id)") }
+    }
+
+    @Test func moveDoneToTodayIsOnByDefaultSoTurningItOnDoesNothing() throws {
+        let h = on()
+        #expect(h.run(SettingsCommands.moveDoneToToday, true).isUnavailable)
+        #expect(h.store.calls.isEmpty)
+        #expect(h.run(SettingsCommands.moveDoneToToday, false).ran)
+        #expect(try row(h).doneKeepsDate)
+        #expect(!on(nil).available(SettingsCommands.moveDoneToToday, false))
     }
 
     @Test func theCurrentValueStaysAvailableAndRunningItDoesNothing() {

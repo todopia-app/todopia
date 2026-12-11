@@ -6,8 +6,8 @@
 //
 // Every step (complete, skip, detach, end, set) is a copy of the occurrence and/or one update of the series, which the
 // command runner makes one undo step. The fields of a copy that do not depend on the occurrence come from the series
-// task by the builder: the series' list, title, description, priority, cover, its live tags, no subtasks, no rule, a
-// sort key at the end of the list's siblings (the store's index, not a pure value).
+// task by the builder: the series' list and parent, title, description, priority, cover, its live tags, no subtasks,
+// no rule, a sort key at the end of its siblings (the store's index, not a pure value).
 public import TPProto
 public import TPCore
 
@@ -22,9 +22,10 @@ public struct RuleWrite: Hashable, Sendable {
     }
 }
 
-/// A new top-level task made from an occurrence. `status` is DONE or WONT_DO for a closed copy (it carries no reminders:
-/// a closed task never fires) and TODO for a detached copy, which keeps the series' reminders, converted when its
-/// `schedule` is of the other kind (an empty list: write none). `headerSortKey` "" means do not write it.
+/// A new task made from an occurrence, beside the series (its sibling: top-level, or under the series' parent).
+/// `status` is DONE or WONT_DO for a closed copy (it carries no reminders: a closed task never fires) and TODO for a
+/// detached copy, which keeps the series' reminders, converted when its `schedule` is of the other kind (an empty list:
+/// write none). `headerSortKey` "" means do not write it.
 public struct OccurrenceCopy: Hashable, Sendable {
     public let schedule: Schedule
     public let status: PbTaskStatus
@@ -268,7 +269,8 @@ public func endBefore(_ t: PbTask, _ date: String) -> SeriesUpdate? {
 /// Set (or with `rrule` "" clear) the repeat. An undated task is dated `today` (an ISO date; all-day; a backlog one
 /// becomes to-do) and gets the user's `defaults` like any first date; the start snaps to the first rule date on or
 /// after it, keeping its time of day and duration; `exdates` are cleared. Nil when unchanged or invalid: not in the
-/// subset, completion mode with a non-simple rule, a subtask, or no rule date from the start on (UNTIL before it).
+/// subset, completion mode with a non-simple rule, or no rule date from the start on (UNTIL before it). A subtask
+/// repeats as any task (ADR 0068).
 public func setRepeat(
     _ t: PbTask,
     _ rrule: String,
@@ -276,7 +278,6 @@ public func setRepeat(
     today: String,
     defaults: ReminderDefaults = .none
 ) -> SeriesUpdate? {
-    if !t.parentTaskID.isEmpty { return nil }
     if rrule.isEmpty { return t.rrule.isEmpty ? nil : SeriesUpdate(clearRepeat: true) }
     guard let rule = parseRule(rrule) else { return nil }
     if mode == .completion && !rule.isSimple { return nil }

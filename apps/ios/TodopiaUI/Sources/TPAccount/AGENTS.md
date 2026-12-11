@@ -98,6 +98,9 @@ light and the dark pick in Match system (a pick in Single theme also switches to
   `settings.appIcon` (no undo step) and the shell changes the Home Screen icon (`AppIconApplier`). The pictures are the
   app catalog's `AppIconPreviews/AppIconPreview-<name>` image sets (56 pt, @2x / @3x, `appIconPreviewName`): an app icon
   set cannot be read as an image. A host without them (the SwiftPM test bundle) draws the tile's ground only.
+- **Move completed tasks to today** (Completion group, owner 2026-12-11): a switch running `settings.moveDoneToToday`
+  (the row's `done_keeps_date` inverted, on by default). The web's "Delete tasks with" (the synced `delete_needs_mod`)
+  has no row: iOS binds no bare key to delete a selected task.
 - `TPModel` and `TPDesign` both export `ThemeChoice` and `ThemeScheme`; the settings code qualifies the TPDesign ones.
 - The segmented control and the switch are drawn by the theme (control corner, `primary` track), not `UISegmentedControl`
   / the system switch: a native segmented control does not report a tap on the chosen segment (choosing the current

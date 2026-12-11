@@ -33,17 +33,21 @@ public func seriesUpdateMutation(_ t: PbTask, _ u: SeriesUpdate) -> PbMutation {
     }
 }
 
-/// A copy of the occurrence: a new top-level task at the end of the series' list with its fields (cover included) and
-/// live tags, no subtasks, no rule. A closed copy has no reminders (a closed task never fires); a detached copy keeps the
-/// series' reminders, converted when its schedule is of the other kind.
+/// A copy of the occurrence: a new task beside the series — at the end of its list, or for a repeating subtask at the
+/// end of its parent's subtasks (ADR 0068) — with its fields (cover included) and live tags, no subtasks, no rule. A
+/// closed copy has no reminders (a closed task never fires); a detached copy keeps the series' reminders, converted
+/// when its schedule is of the other kind.
 private func copyMutations(_ r: any PlannerReader, _ t: PbTask, _ id: String, _ c: OccurrenceCopy) throws -> [PbMutation] {
+    let parent = t.parentTaskID
+    let siblings = parent.isEmpty ? r.tasksIn(t.listID) : r.childrenOf(parent)
     let create = createTask(
         NewTask(
             id: id,
             listId: t.listID,
             title: t.title,
-            sortKey: try endSortKey(r.tasksIn(t.listID).map(\.sortKey)),
+            sortKey: try endSortKey(siblings.map(\.sortKey)),
             priority: Int(t.priority),
+            parentTaskId: parent,
             schedule: c.schedule,
             status: c.status,
             descriptionMd: t.descriptionMd,

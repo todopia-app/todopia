@@ -29,7 +29,7 @@ public enum TaskPlaceCommands {
         return try placeTask(ctx.reader, t, listId: listId, parentId: parentId, siblings: siblings, at: at)
     }
 
-    /// The task when it may go there (`canNest`: depth at most 10, no cycle, a live parent in that list, A6).
+    /// The task when it may go there (`canNest`: depth at most 10, no cycle, a live parent in that list).
     private static func moving(_ ctx: CommandContext, _ a: TaskMove) -> PbTask? {
         guard let t = ctx.liveTask(a.id), a.index >= 0,
               canNest(ctx.reader, a.id, newParentId: a.parentId, listId: a.listId) else { return nil }

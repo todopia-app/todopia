@@ -139,7 +139,8 @@ func priorityBuckets(_ facts: [TaskFact], _ lingering: Set<String>, _ scheduled:
     for f in facts where f.parent == nil {
         let done = f.closed
         if done && !lingering.contains(f.id) { continue }
-        if isHidden(f, hidden, scheduled) { continue }
+        // A lingering task keeps its place though dated: a completion moves it to today (owner 2026-12-11).
+        if isHidden(f, hidden, scheduled) && !lingering.contains(f.id) { continue }
         let note = f.isNote
         let p = note ? 0 : priorityOf(f.task)
         if f.status == .todo { open[p] += 1 }
@@ -193,7 +194,8 @@ func tagBuckets(
         let wontDo = f.status == .wontDo
         let done = f.closed
         if done && !lingering.contains(f.id) { continue }
-        if isHidden(f, hidden, scheduled) { continue }
+        // A lingering task keeps its place though dated: a completion moves it to today (owner 2026-12-11).
+        if isHidden(f, hidden, scheduled) && !lingering.contains(f.id) { continue }
         let note = f.isNote
         if let ids = tagIds[f.id] {
             for t in ids { add(t, f, done, note, wontDo) }

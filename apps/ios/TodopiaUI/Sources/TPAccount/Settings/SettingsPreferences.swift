@@ -112,8 +112,10 @@ struct TasksSection: View {
     }
 }
 
-/// Completion: the sound (choosing one plays it, even the current one; Theme and Off under a theme with its own voice)
-/// and the celebrations switch.
+/// Completion: the sound (choosing one plays it, even the current one; Theme and Off under a theme with its own voice),
+/// the celebrations switch and Move completed tasks to today (owner 2026-12-11). The web's "Delete tasks with" (the
+/// delete key) has no row here: iOS binds no bare key to delete a task (only the editor's ⌘⌫, where ⌫ edits
+/// text).
 struct CompletionSection: View {
     let model: SettingsModel
 
@@ -132,6 +134,11 @@ struct CompletionSection: View {
             SwitchRow(
                 SettingsStrings.celebrations, isOn: prefs.celebrations, hint: SettingsStrings.celebrationsHint,
                 set: model.setCelebrations
+            )
+            RowDivider()
+            SwitchRow(
+                SettingsStrings.moveDone, isOn: prefs.moveDoneToToday, hint: SettingsStrings.moveDoneHint,
+                set: model.setMoveDoneToToday
             )
         }
     }

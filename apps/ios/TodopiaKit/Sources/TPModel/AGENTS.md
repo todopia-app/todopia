@@ -94,6 +94,10 @@ reads as Plastic; the same suite checks `apps/ios/App/Assets.xcassets` holds an 
   number to a negative before its clamp. The web is the reference.
 - **`fitsDescription`** is `utf8.count <= 100 KiB` (Kotlin's UTF-16 pre-check never decides differently: a string's
   UTF-8 bytes are never fewer than its UTF-16 units).
+- **A subtask is a series too** (ADR 0068): `Series.of`, `setRepeat` and `canNest` carry no parent check; a copy of a
+  repeating subtask's occurrence is its sibling (`parentTaskId` = the series' parent, keyed after the parent's last
+  subtask). **A lingering task keeps its place though dated** in every grouping under "hide scheduled" (a completion
+  moves it to today, owner 2026-12-11).
 - **`Series.of` is not memoised** (Kotlin's neither): it parses the rule per call. The calendar (round two) memoises per
   revision; `ReminderFires.fireAt` re-plans per call, which the walk test pays for (≈10 s of the suite in debug).
 - **Calendar placement is in epoch milliseconds** (Kotlin's): a start floors, an end ceils (`startMsOf` / `endMsOf` over

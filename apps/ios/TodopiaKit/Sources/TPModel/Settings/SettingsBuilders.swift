@@ -2,7 +2,7 @@
 // The builders of web/src/lib/model/settings.ts. They mirror `server/internal/planner/settings` (bounds) and
 // `server/internal/sync/entity/user_settings.go` (mask paths `week_start, time_format, default_duration_min, title_case,
 // hide_completed, completion_sound, highlight_weekends, celebrations_off, day_progress_today_only, motto, motto_hidden,
-// hide_notes, hide_completed_subtasks, theme, theme_light, theme_dark, cursor_size, sidebar_covers, app_icon, night_hidden, night_start_min, night_end_min`, and M5c's
+// hide_notes, hide_completed_subtasks, theme, theme_light, theme_dark, cursor_size, sidebar_covers, app_icon, night_hidden, night_start_min, night_end_min, done_keeps_date`, and M5c's
 // `timezone, default_reminders_timed, default_reminders_all_day`; the row is created by the server and only updated by
 // clients) and leave `client_mut_id` empty for the command runner. Each setter is one UPDATE of the settings row `s`
 // with a single-path mask (but `setThemePick` and `setNightHours`), or nil when nothing would change or the value is not valid. A
@@ -77,6 +77,12 @@ public func setDayProgressTodayOnly(_ s: PbUserSettings, _ on: Bool) -> PbMutati
 /// Celebrations on / off (the row stores `celebrations_off`). Nil when unchanged.
 public func setCelebrations(_ s: PbUserSettings, _ on: Bool) -> PbMutation? {
     s.celebrationsOff == !on ? nil : update(s, "celebrations_off") { $0.celebrationsOff = !on }
+}
+
+/// Completing a task moves it to the day it is completed (owner 2026-12-11); the row stores the inverse,
+/// `done_keeps_date`. Nil when unchanged.
+public func setMoveDoneToToday(_ s: PbUserSettings, _ on: Bool) -> PbMutation? {
+    s.doneKeepsDate == !on ? nil : update(s, "done_keeps_date") { $0.doneKeepsDate = !on }
 }
 
 /// Nil when unchanged.

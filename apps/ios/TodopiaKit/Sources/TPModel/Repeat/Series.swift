@@ -160,10 +160,10 @@ public struct Series: Sendable {
         return d
     }
 
-    /// A live, not closed (done or won't do), scheduled top-level task with a valid rule (a simple one in completion
-    /// mode) and a readable schedule (a known zone) as a series; nil otherwise.
+    /// A live, not closed (done or won't do), scheduled task with a valid rule (a simple one in completion mode) and a
+    /// readable schedule (a known zone) as a series (a subtask too, ADR 0068); nil otherwise.
     public static func of(_ t: PbTask) -> Series? {
-        if t.rrule.isEmpty || t.hasDeletedAt || isClosedStatus(t.status) || !t.parentTaskID.isEmpty { return nil }
+        if t.rrule.isEmpty || t.hasDeletedAt || isClosedStatus(t.status) { return nil }
         guard let rule = parseRule(t.rrule) else { return nil }
         let mode = repeatModeOf(t)
         if mode == .completion && !rule.isSimple { return nil }

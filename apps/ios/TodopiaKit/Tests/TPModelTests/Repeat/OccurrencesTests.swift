@@ -325,15 +325,11 @@ struct OccurrencesTests {
         #expect(setRepeat(plain(), "", .due, today: todayIso) == nil)
     }
 
-    @Test func setRepeatIsNilWhenUnchangedInvalidCompletionWithByPartsASubtaskOrWithNoRuleDate() {
+    @Test func setRepeatIsNilWhenUnchangedInvalidCompletionWithByPartsOrWithNoRuleDate() {
         let t = allDay("FREQ=WEEKLY;BYDAY=MO", "2026-11-16")
         #expect(setRepeat(t, "FREQ=WEEKLY;BYDAY=MO", .due, today: todayIso) == nil)
         #expect(setRepeat(t, "FREQ=DAILY;INTERVAL=1", .due, today: todayIso) == nil)
         #expect(setRepeat(t, "FREQ=WEEKLY;BYDAY=MO", .completion, today: todayIso) == nil)
-        var sub = PbTask()
-        sub.id = "s"
-        sub.parentTaskID = "p"
-        #expect(setRepeat(sub, "FREQ=DAILY", .due, today: todayIso) == nil)
         #expect(setRepeat(t, "FREQ=WEEKLY;BYDAY=TU;UNTIL=20261116", .due, today: todayIso) == nil)
     }
 

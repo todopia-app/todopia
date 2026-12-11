@@ -34,7 +34,8 @@ struct CommandsTests {
             "calendar.toggleWeekends", "calendar.toggleNight", "calendar.nightHours", "calendar.toggleNightOpen",
             "settings.weekStart", "settings.timeFormat", "settings.defaultDuration",
             "settings.defaultReminders", "settings.timeZone", "settings.titleCase", "settings.completionSound",
-            "settings.cursorSize", "settings.appIcon", "settings.sidebarCovers", "settings.celebrations", "settings.motto",
+            "settings.cursorSize", "settings.appIcon", "settings.sidebarCovers", "settings.celebrations",
+            "settings.moveDoneToToday", "settings.motto",
             "settings.showMotto", "settings.theme",
             "settings.themeMatchSystem", "settings.themeLight", "settings.themeDark",
         ]

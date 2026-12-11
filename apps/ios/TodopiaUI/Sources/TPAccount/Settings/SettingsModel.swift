@@ -320,6 +320,9 @@ final class SettingsModel {
 
     func setCelebrations(_ on: Bool) { context.run(SettingsCommands.celebrations, on) }
 
+    /// Completing a task moves it to today (owner 2026-12-11); the row stores the inverse, `done_keeps_date`.
+    func setMoveDoneToToday(_ on: Bool) { context.run(SettingsCommands.moveDoneToToday, on) }
+
     // MARK: Reminders
 
     var notificationRow: NotificationRow {

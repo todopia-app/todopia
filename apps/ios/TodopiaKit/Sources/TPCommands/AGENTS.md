@@ -68,6 +68,15 @@ one day, in `headerOrder` (as Kotlin's `HeaderGroup.kt`). The command tests pin 
   in one UPDATE; an invalid range is unavailable) are preferences (`undo: false`); `calendar.toggleNightOpen` is the
   effect `.toggleNightOpen`, carried out by the calendar's host (the open state is the device's, not the store's),
   available only while the night is hidden.
+- **Completing moves a task to today** (owner 2026-12-11, web `closeStep` + `doneToToday`): `task.toggleDone` (DONE
+  only, never won't do or a reopen) adds, in the same step, the completed task's move to the day it is completed, or
+  the completed occurrence's done copy's; a dated task keeps its time of day (`pickDay`), an undated one becomes
+  all-day today, one whose days already hold today and a series stay. `settings.moveDoneToToday` (the row's
+  `done_keeps_date` inverted) turns it off. The web's `settings.deleteKey` (the synced `delete_needs_mod`) is not
+  ported: iOS binds no bare key to delete a selected task (only the editor sheet's ⌘⌫, where a bare ⌫ edits text).
+- **A subtask repeats** (ADR 0068): `task.setRepeat` takes a subtask (a backlog subtask of a backlog parent none: a
+  rule would date it, C4); `canNest` nests a repeating task; an occurrence's copy of a repeating subtask is its sibling
+  (TPModel's `copyMutations`).
 - **A title is one string.** The web's argument titles ("App icon: Plastic", "Cursor size: Big") are its palette's;
   iOS has no palette, so `settings.appIcon` is titled "App icon" and Settings names the styles (`SettingsStrings`).
 - **Failures (Android reliability spec §B, apps/ios invariant 7):** everything before a step reaches the engine is

@@ -65,7 +65,8 @@ struct SchedulePanel: View {
                     .disabled(refused)
                 if case let .timed(t) = schedule { times(t, prefs.hour12) }
                 if let task = model.task {
-                    RepeatSection(model: model, task: task, start: repeatStart(task, today: todayDate))
+                    // A task that takes no date takes no repeat either (a rule dates it, C4): no section then.
+                    if !refused { RepeatSection(model: model, task: task, start: repeatStart(task, today: todayDate)) }
                     RemindersSection(model: model, task: task, hour12: prefs.hour12)
                 }
                 DopeDivider()

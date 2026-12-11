@@ -283,7 +283,7 @@ struct TaskPlaceCommandsTests {
         #expect(g.task("b")?.parentTaskID == "h")
     }
 
-    @Test func indentAndOutdentAreUnavailableForABacklogTaskAndIndentForARepeatingOne() throws {
+    @Test func indentAndOutdentAreUnavailableForABacklogTaskARepeatingOneIndents() throws {
         let h = harness(tasks: [
             top("a", "a"),
             top("b", "b", status: .backlog),
@@ -295,7 +295,8 @@ struct TaskPlaceCommandsTests {
         ])
         #expect(!h.available(TaskPlaceCommands.indent, TaskIndent("b")))
         #expect(!h.available(TaskPlaceCommands.outdent, TaskRef("c")))
-        #expect(!h.available(TaskPlaceCommands.indent, TaskIndent("r")))
+        // A repeating task nests as any task does (ADR 0068, superseding M5b A6).
+        #expect(h.available(TaskPlaceCommands.indent, TaskIndent("r")))
     }
 
     @Test func outdentInsertsRightAfterTheParentAmongTheParentsSiblings() throws {

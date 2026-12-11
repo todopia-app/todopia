@@ -145,6 +145,15 @@ nonisolated enum SettingsStrings {
             defaultValue: "A fanfare when you close a day, progress rings on tasks with subtasks."
         )
     }
+    static var moveDone: String {
+        String(localized: "settings.moveDone", defaultValue: "Move completed tasks to today")
+    }
+    static var moveDoneHint: String {
+        String(
+            localized: "settings.moveDone.hint",
+            defaultValue: "A task you complete moves to the day you complete it, keeping its time."
+        )
+    }
 
     // MARK: Reminders
     static var reminders: String { String(localized: "settings.reminders", defaultValue: "Reminders") }

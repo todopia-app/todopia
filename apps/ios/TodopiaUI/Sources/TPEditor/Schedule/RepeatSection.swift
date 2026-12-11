@@ -2,7 +2,8 @@
 // widgets/schedule/RepeatSection.svelte, M5b spec §6.2): a menu of presets, a custom form (every n units, weekdays, the
 // monthly choice), the end, the mode and a preview of the next dates. Every control is one `task.setRepeat` of the
 // panel's session (one undo step); the section holds only what is on screen and reads the rule from the task, so a
-// change another device made shows at once. A subtask and a closed task have no repeat: the section is not drawn.
+// change another device made shows at once. A closed task has no repeat: the section is not drawn for it. A subtask
+// repeats as any task does (ADR 0068).
 import SwiftUI
 import TPCore
 import TPDesign
@@ -23,7 +24,7 @@ struct RepeatSection: View {
     @State private var customOpen = false
 
     var body: some View {
-        if task.parentTaskID.isEmpty && task.status != .done && task.status != .wontDo {
+        if task.status != .done && task.status != .wontDo {
             content
         }
     }

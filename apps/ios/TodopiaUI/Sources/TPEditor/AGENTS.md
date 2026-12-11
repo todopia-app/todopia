@@ -147,6 +147,8 @@ Cover/        CoverStrip (the photo through TPComponents' `\.coverImages`, the a
 - **The time picker** is SwiftUI wheels (hours; minutes in 5-minute steps plus the current minute; AM / PM on a 12-hour
   clock from the synced time format), the Kotlin's two lists in the platform's idiom.
 - **⌘↩ / ⌘⌫:** hidden buttons with keyboard shortcuts; ⌘⌫ is the menu's Delete (a repeating task asks the scope first).
+- **Repeat on a subtask** (ADR 0068): `RepeatSection` draws for any open task, a subtask too; the date panel leaves it
+  out while the panel is `refused` (a backlog subtask of a backlog parent takes no date, so no rule either: C4).
 - **Haptics:** `Haptics.shared.completed()` when the checkbox closes a task or a subtask, `lifted()` / `stepped()` on a
   subtask drag and drop.
 

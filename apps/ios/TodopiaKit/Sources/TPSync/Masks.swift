@@ -117,7 +117,8 @@ enum Masks {
         "motto", "motto_hidden", "hide_notes", "theme", "theme_light", "theme_dark", "cursor_size",
         "sidebar_covers", "hide_completed_subtasks", "app_icon", "mascot_off", "mascot_sounds_off",
         "mascot_lighting", "night_hidden", "night_start_min", "night_end_min", "weather", "weather_place",
-        "weather_lat", "weather_lon", "temperature_unit", "onboarding_pending",
+        "weather_lat", "weather_lon", "temperature_unit", "onboarding_pending", "done_keeps_date",
+        "delete_needs_mod",
     ]
 
     private static func settings(_ c: inout PbUserSettings, _ p: PbUserSettings, _ path: String) {
@@ -161,6 +162,8 @@ enum Masks {
         case "weather_lon": c.weatherLon = p.weatherLon
         case "temperature_unit": c.temperatureUnit = p.temperatureUnit
         case "onboarding_pending": c.onboardingPending = p.onboardingPending
+        case "done_keeps_date": c.doneKeepsDate = p.doneKeepsDate
+        case "delete_needs_mod": c.deleteNeedsMod = p.deleteNeedsMod
         default: break
         }
     }

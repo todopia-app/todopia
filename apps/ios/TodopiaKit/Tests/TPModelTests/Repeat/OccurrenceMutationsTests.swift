@@ -570,12 +570,11 @@ struct EndBeforeAndSetRepeatMutationsTests {
         #expect(setRepeatMutation(tk("p"), "", .due, today: today) == nil)
     }
 
-    @Test func nilWhenUnchangedInvalidCompletionWithByPartsASubtaskOrNoRuleDateFromTheStart() {
+    @Test func nilWhenUnchangedInvalidCompletionWithByPartsOrNoRuleDateFromTheStart() {
         let t = repeating("r", "FREQ=WEEKLY;BYDAY=MO", allDayS("2026-11-16"))
         #expect(setRepeatMutation(t, "FREQ=WEEKLY;BYDAY=MO", .due, today: today) == nil)
         #expect(setRepeatMutation(t, "FREQ=DAILY;INTERVAL=1", .due, today: today) == nil)
         #expect(setRepeatMutation(t, "FREQ=WEEKLY;BYDAY=MO", .completion, today: today) == nil)
-        #expect(setRepeatMutation(tk("s", parent: "p"), "FREQ=DAILY", .due, today: today) == nil)
         #expect(setRepeatMutation(t, "FREQ=WEEKLY;BYDAY=TU;UNTIL=20261116", .due, today: today) == nil)
     }
 
@@ -588,6 +587,71 @@ struct EndBeforeAndSetRepeatMutationsTests {
         #expect(!(try #require(setRepeatMutation(tk("a"), "FREQ=DAILY", .due, today: today))).paths.contains("reminders"))
         let tue = tk("b", schedule: allDayS("2026-11-17"))
         #expect(!(try #require(setRepeatMutation(tue, "FREQ=WEEKLY;BYDAY=MO", .due, today: today, defaults: d))).paths.contains("reminders"))
+    }
+}
+
+/// ADR 0068: a subtask repeats as a top-level task does; its occurrences' copies are its siblings.
+struct RepeatingSubtaskMutationsTests {
+    /// The parent p with the weekly subtask r (Mondays from 16 Nov) between the subtasks a and z; another top-level
+    /// task late in the list.
+    private func tree(_ r: PbTask) -> MapPlannerReader {
+        reader(
+            tk("p", key: "a"),
+            tk("late", key: "x"),
+            tk("a", parent: "p", key: "a"),
+            r,
+            tk("z", status: .done, parent: "p", key: "c"),
+            lists: [lst("l1")]
+        )
+    }
+
+    private func sub() -> PbTask {
+        with(repeating("r", "FREQ=WEEKLY;BYDAY=MO", allDayS("2026-11-16"), key: "b")) { $0.parentTaskID = "p" }
+    }
+
+    @Test func theCurrentOccurrencesDoneCopyIsASiblingAtTheEndOfTheParentsSubtasksTheSeriesAdvancesUnderTheParent()
+        throws {
+        let t = sub()
+        let r = try #require(try close(tree(t), t))
+        #expect(r.mutations.count == 2)
+        let (copy, adv) = (r.mutations[0], r.mutations[1])
+        let c = copy.task
+        #expect([copy.id, c.listID, c.parentTaskID, c.startDate, c.rrule] == [copyId, "l1", "p", "2026-11-16", ""])
+        #expect(c.status == .done)
+        #expect(copy.paths.contains("parent_task_id"))
+        #expect(c.sortKey > "c") // after the parent's last subtask
+        #expect(c.sortKey < "x") // keyed among the siblings, not at the end of the list
+        #expect(adv.id == "r")
+        #expect(!adv.paths.contains("parent_task_id"))
+        #expect(adv.task.startDate == "2026-11-23")
+    }
+
+    @Test func completingOrDetachingAVirtualOccurrenceTheCopyUnderTheSameParentAndTheExdate() throws {
+        let t = sub()
+        let done = try #require(try close(tree(t), t, date: "2026-11-23"))
+        let c = done.mutations[0].task
+        #expect([c.parentTaskID, c.startDate] == ["p", "2026-11-23"])
+        #expect(c.status == .done)
+        #expect(done.mutations[1].task.exdates == ["2026-11-23"])
+        let moved = try #require(try detach(tree(t), t, "2026-11-30", allDayS("2026-12-02")))
+        let m = moved[0].task
+        #expect([m.parentTaskID, m.startDate, m.rrule] == ["p", "2026-12-02", ""])
+        #expect(m.status == .todo)
+        #expect(moved[1].task.exdates == ["2026-11-30"])
+    }
+
+    @Test func aTopLevelSeriesCopyStaysTopLevel() throws {
+        let t = repeating("r", "FREQ=WEEKLY;BYDAY=MO", allDayS("2026-11-16"), key: "m")
+        let r = try #require(try close(tree(tk("b", parent: "p", key: "b")), t))
+        #expect(r.mutations[0].task.parentTaskID == "")
+        #expect(!r.mutations[0].paths.contains("parent_task_id"))
+        #expect(r.mutations[0].task.sortKey > "x")
+    }
+
+    @Test func setRepeatSetsARuleOnASubtaskAsOnAnyTask() throws {
+        let m = try #require(setRepeatMutation(tk("s", parent: "p"), "FREQ=DAILY", .due, today: "2026-11-16"))
+        #expect([m.task.rrule, m.task.startDate] == ["FREQ=DAILY", "2026-11-16"])
+        #expect(m.task.repeatMode == .due)
     }
 }
 

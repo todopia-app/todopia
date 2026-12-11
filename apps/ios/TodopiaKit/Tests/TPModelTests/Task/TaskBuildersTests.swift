@@ -443,14 +443,15 @@ struct CanNestTests {
         #expect(!canNest(e, "s", newParentId: "nope", listId: "l1"))
     }
 
-    @Test func refusesAParentForARepeatingTaskTopLevelStaysAllowed() {
+    @Test func aRepeatingTaskNestsAsAnyTaskDoes() {
+        // ADR 0068, superseding M5b A6.
         let e = chain(2, tk("r", rrule: "FREQ=DAILY"), tk("done", status: .done, rrule: "FREQ=DAILY"))
-        #expect(!canNest(e, "r", newParentId: "t2", listId: "l1"))
+        #expect(canNest(e, "r", newParentId: "t2", listId: "l1"))
         #expect(canNest(e, "r", newParentId: nil, listId: "l1"))
-        #expect(!canNest(e, "done", newParentId: "t1", listId: "l1"))
+        #expect(canNest(e, "done", newParentId: "t1", listId: "l1"))
+        // A repeating task may be a parent, and the other rules still hold for it.
         #expect(canNest(e, "t2", newParentId: "r", listId: "l1"))
-        // A copy never repeats.
-        #expect(canNest(e, "r", newParentId: "t2", listId: "l1", copy: true))
+        #expect(!canNest(e, "r", newParentId: "r", listId: "l1"))
     }
 
     @Test func enforcesDepth10() {

@@ -24,7 +24,10 @@ private func series(_ rrule: String = weekly, _ over: (inout PbTask) -> Void = {
 struct TaskRepeatCommandsTests {
     private let setRepeat = TaskRepeatCommands.setRepeat
 
-    private func on(_ tasks: PbTask...) -> Harness { harness(tasks: tasks, now: monday) }
+    // Completion keeps the date here (`done_keeps_date`): these cases are about the copies, not the move to today.
+    private func on(_ tasks: PbTask...) -> Harness {
+        harness(tasks: tasks, settings: settings { $0.doneKeepsDate = true }, now: monday)
+    }
 
     private func w(_ h: Harness) throws -> PbTask { try #require(h.task("w")) }
 
@@ -47,7 +50,7 @@ struct TaskRepeatCommandsTests {
         #expect(try #require(h.task("b")).startDate == "2026-11-18")
     }
 
-    @Test func setRepeatIsUnavailableForASubtaskADoneOrTrashedTaskAnUnchangedRuleCompletionModeWithByPartsABadRule()
+    @Test func setRepeatIsUnavailableForADoneOrTrashedTaskAnUnchangedRuleCompletionWithByPartsABadRuleASubtaskRepeats()
         throws {
         var trashed = top("x", "x")
         trashed.deletedAt = Google_Protobuf_Timestamp()
@@ -59,9 +62,10 @@ struct TaskRepeatCommandsTests {
             trashed,
             top("n", "n", status: .note)
         )
-        for id in ["s", "d", "x", "nope", "n"] {
+        for id in ["d", "x", "nope", "n"] {
             #expect(!h.available(setRepeat, TaskRepeat(id, rrule: "FREQ=DAILY")), "\(id)")
         }
+        #expect(h.available(setRepeat, TaskRepeat("s", rrule: "FREQ=DAILY"))) // ADR 0068
         #expect(!h.available(setRepeat, TaskRepeat("w", rrule: weekly)))
         #expect(!h.available(setRepeat, TaskRepeat("w", rrule: weekly, mode: .completion)))
         #expect(h.available(setRepeat, TaskRepeat("w", rrule: "FREQ=WEEKLY", mode: .completion)))
@@ -171,6 +175,116 @@ struct TaskRepeatCommandsTests {
         #expect(h.task(copy.id) == nil)
         h.runner.redo()
         #expect(h.task(copy.id) == copy)
+    }
+
+    // ADR 0068, superseding A6: a subtask repeats as a top-level task does.
+
+    /// The weekly subtask s of p (Mondays from 16 Nov).
+    private func subSeries(_ over: (inout PbTask) -> Void = { _ in }) -> PbTask {
+        allDaySeries("s", weekly, "2026-11-16") {
+            $0.listID = INBOX
+            $0.parentTaskID = "p"
+            $0.sortKey = "b"
+            $0.title = "Stretch"
+            over(&$0)
+        }
+    }
+
+    private func children(_ h: Harness) -> [PbTask] {
+        h.store.tasks.values.filter { $0.parentTaskID == "p" && !$0.hasDeletedAt }.sorted { $0.sortKey < $1.sortKey }
+    }
+
+    @Test func setRepeatOnASubtaskMakesItASeriesIndentAndMoveNestASeriesItsRuleKept() throws {
+        let h = on(top("p", "p"), allDay(sub("a", "p", "a"), "2026-11-17"), series { $0.sortKey = "q" })
+        #expect(h.run(setRepeat, TaskRepeat("a", rrule: "FREQ=DAILY")).ran)
+        let a = try #require(h.task("a"))
+        #expect([a.parentTaskID, a.rrule, a.startDate] == ["p", "FREQ=DAILY", "2026-11-17"])
+        #expect(Series.of(a) != nil)
+        #expect(h.available(TaskPlaceCommands.indent, TaskIndent("w")))
+        #expect(h.run(TaskPlaceCommands.move, TaskMove("w", listId: INBOX, parentId: "p", index: 0)).ran)
+        let moved = try w(h)
+        #expect([moved.parentTaskID, moved.rrule, moved.startDate] == ["p", weekly, "2026-11-16"])
+    }
+
+    @Test func aBacklogSubtaskOfABacklogParentTakesNoRuleUnderAToDoParentItDoes() throws {
+        // A rule would date it, C4.
+        let h = on(
+            top("p", "p", status: .backlog),
+            sub("a", "p", "a", status: .backlog),
+            top("q", "q"),
+            sub("b", "q", "a", status: .backlog)
+        )
+        #expect(!h.available(setRepeat, TaskRepeat("a", rrule: "FREQ=DAILY")))
+        #expect(h.run(setRepeat, TaskRepeat("b", rrule: "FREQ=DAILY")).ran)
+        let b = try #require(h.task("b"))
+        #expect([b.startDate, b.rrule, b.parentTaskID] == ["2026-11-16", "FREQ=DAILY", "q"])
+        #expect(b.status == .todo)
+    }
+
+    @Test func completingARepeatingSubtaskADoneCopyUnderTheSameParentAfterItsSiblingsTheSeriesAdvancesOneUndo()
+        throws {
+        let h = on(top("p", "p"), sub("d", "p", "a", status: .done), subSeries(), sub("c", "p", "c"))
+        try h.roundTrip(TaskCloseCommands.toggleDone, Subject("s"))
+        let copy = try #require(children(h).first { !["d", "s", "c"].contains($0.id) })
+        #expect(
+            [copy.parentTaskID, copy.listID, copy.startDate, copy.rrule, copy.title]
+                == ["p", INBOX, "2026-11-16", "", "Stretch"]
+        )
+        #expect(copy.status == .done)
+        #expect(children(h).map(\.id) == ["d", "s", "c", copy.id])
+        let s = try #require(h.task("s"))
+        #expect([s.parentTaskID, s.startDate, s.rrule] == ["p", "2026-11-23", weekly])
+        #expect(s.status == .todo)
+        // The parent and its other subtasks are untouched.
+        #expect(["p", "d", "c"].map { h.task($0)?.status } == [.todo, .done, .todo])
+    }
+
+    @Test func aVirtualOccurrenceCompletesOrDetachesIntoACopyUnderTheSameParent() throws {
+        let h = on(top("p", "p"), subSeries())
+        #expect(h.run(TaskCloseCommands.toggleDone, Subject("s", occurrence: "2026-11-23")).ran)
+        let moved = TaskSchedule("s", .days("2026-12-02", "2026-12-02"), session: "g", occurrence: "2026-11-30")
+        #expect(h.run(TaskScheduleCommands.setSchedule, moved).ran)
+        let made = children(h).filter { $0.id != "s" }
+        #expect(made.map { "\($0.parentTaskID) \($0.status) \($0.startDate) \($0.rrule)" } == [
+            "p \(PbTaskStatus.done) 2026-11-23 ",
+            "p \(PbTaskStatus.todo) 2026-12-02 ",
+        ])
+        let s = try #require(h.task("s"))
+        #expect(s.startDate == "2026-11-16")
+        #expect(s.exdates == ["2026-11-23", "2026-11-30"])
+    }
+
+    @Test func completingTheParentCompletesTheRepeatingSubtaskAsAPlainOneItsSeriesEndsItsRuleStaysReopeningResumes()
+        throws {
+        let h = on(top("p", "p"), subSeries())
+        #expect(h.run(TaskCloseCommands.toggleDone, Subject("p")).ran)
+        let s = try #require(h.task("s"))
+        #expect(s.status == .done)
+        #expect([s.startDate, s.rrule] == ["2026-11-16", weekly])
+        #expect(Series.of(s) == nil)
+        #expect(children(h).map(\.id) == ["s"]) // no copy
+        #expect(h.run(TaskCloseCommands.toggleDone, Subject("s")).ran)
+        let again = try #require(h.task("s"))
+        #expect(again.status == .todo && again.startDate == "2026-11-16")
+        #expect(Series.of(again) != nil)
+    }
+
+    @Test func aRepeatingParentsAdvanceReopensItsDoneSubtasksAndLeavesARepeatingSubtasksOwnRuleAndSchedule() throws {
+        let h = on(
+            series(),
+            sub("d", "w", "a", status: .done),
+            allDaySeries("s", "FREQ=DAILY", "2026-11-18") {
+                $0.listID = INBOX
+                $0.parentTaskID = "w"
+                $0.sortKey = "b"
+            }
+        )
+        #expect(h.run(TaskCloseCommands.toggleDone, Subject("w")).ran)
+        #expect(try w(h).startDate == "2026-11-23")
+        #expect(h.task("d")?.status == .todo)
+        let s = try #require(h.task("s"))
+        #expect([s.startDate, s.rrule, s.parentTaskID] == ["2026-11-18", "FREQ=DAILY", "w"])
+        #expect(s.status == .todo)
     }
 
     @Test func skipAndDetachAndDeleteScopesRedo() throws {

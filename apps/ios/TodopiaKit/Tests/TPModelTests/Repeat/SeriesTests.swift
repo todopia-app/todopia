@@ -20,14 +20,14 @@ struct SeriesTests {
         return timed(rule, rfc3339(start), rfc3339(start.addingTimeInterval(TimeInterval(durationMin * 60))), z.identifier)
     }
 
-    @Test func aSeriesNeedsALiveNotClosedScheduledTopLevelTaskWithAValidRule() {
+    @Test func aSeriesNeedsALiveNotClosedScheduledTaskWithAValidRuleASubtaskIsOne() {
         let ok = "2026-11-16"
         #expect(Series.of(allDay("FREQ=DAILY", ok)) != nil)
         #expect(Series.of(allDay("", ok)) == nil, "plain")
         #expect(Series.of(with(allDay("FREQ=DAILY", ok)) { $0.status = .done }) == nil, "done")
         #expect(Series.of(with(allDay("FREQ=DAILY", ok)) { $0.status = .wontDo }) == nil, "won't do")
         #expect(Series.of(with(allDay("FREQ=DAILY", ok)) { $0.deletedAt = ts(instant("2026-01-01T00:00:00Z")) }) == nil, "trashed")
-        #expect(Series.of(with(allDay("FREQ=DAILY", ok)) { $0.parentTaskID = "p" }) == nil, "subtask")
+        #expect(Series.of(with(allDay("FREQ=DAILY", ok)) { $0.parentTaskID = "p" }) != nil, "a subtask (ADR 0068)")
         var undated = PbTask()
         undated.id = "u"
         undated.status = .todo

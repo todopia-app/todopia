@@ -6,11 +6,15 @@ import TPModel
 import TPProto
 
 public enum TaskRepeatCommands {
-    /// A7 / A8 / A23: the repeat UPDATE for a live, top-level, open task (never a note); no mode keeps the task's own.
+    /// A7 / A8 / A23: the repeat UPDATE for a live, open task (never a note; a subtask too, ADR 0068); no mode keeps
+    /// the task's own. A rule dates an undated task today (A8), so a backlog subtask of a backlog parent takes none
+    /// (C4).
     private static func repeatChange(_ ctx: CommandContext, _ a: TaskRepeat) -> (t: PbTask, m: PbMutation)? {
-        guard let t = ctx.liveTask(a.id), !t.isClosed, !t.isNote, t.parentTaskID.isEmpty,
-              let m = setRepeatMutation(t, a.rrule, a.mode ?? repeatModeOf(t), today: ctx.deviceToday(),
-                                        defaults: ctx.defaults) else { return nil }
+        guard let t = ctx.liveTask(a.id), !t.isClosed, !t.isNote else { return nil }
+        let today = ctx.deviceToday()
+        if !a.rrule.isEmpty && scheduleOf(t) == .none && ctx.dateRefused(t, .days(today, today)) { return nil }
+        guard let m = setRepeatMutation(t, a.rrule, a.mode ?? repeatModeOf(t), today: today, defaults: ctx.defaults)
+        else { return nil }
         return (t, m)
     }
 

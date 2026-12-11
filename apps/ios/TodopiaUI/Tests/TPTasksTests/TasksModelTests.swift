@@ -202,7 +202,7 @@ struct TasksModelTests {
     @Test func theCheckboxRunsToggleDoneAndAWontDoRowsReopensIt() {
         model.toggle("t-milk")
         #expect(rig.store.tasks["t-milk"]?.status == .done)
-        #expect(rig.store.mutations.count == 1)
+        #expect(rig.store.sent.count == 1) // one step (the completion and its move to today, owner 2026-12-11)
         #expect(rig.context.runner.lastUndoLabel?.id == "task.toggleDone")
         model.toggle("t-licence")
         #expect(rig.store.tasks["t-licence"]?.status == .todo)
