@@ -1362,7 +1362,9 @@ export const pickList: Command<"task.pickList"> = {
     return {
       kind: "effect",
       done: (async (): Promise<EffectOutcome> => {
-        const listId = await ctx.ui.pickList({ title });
+        // The current list is marked when every task shares one.
+        const where = new Set(seriesItems(ctx, itemsOf(a)).map((t) => t.listId));
+        const listId = await ctx.ui.pickList({ title, current: where.size === 1 ? [...where][0] : undefined });
         if (listId === undefined || listId === null) return { ok: false, error: "cancelled" };
         // A subtask lands top-level in the chosen list; a set's topmost items in the sidebar's tree
         // order (R7), read after the pick. `when` is re-checked by the runner: a list or task trashed
