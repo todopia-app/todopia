@@ -44,6 +44,7 @@
   // 2026-11-22, spec §5.4): checked, the box keeps its resting surface and corner and shows a ✕ in the muted ink, drawn in
   // the check's place (so it takes every shape a theme gives the box); it never plays the completion moment.
   import { untrack } from "svelte";
+  import { loadedMoments, loadMoments } from "./moments-chunk";
   import { COMPLETE_MS } from "./motion";
 
   let {
@@ -121,21 +122,24 @@
   });
   $effect(() => () => clearTimeout(timer));
 
-  // A theme's moment plays from its lazy chunk (preloaded at idle); one that arrives later than 150 ms is dropped
-  // (late is worse than none), and a failed load is tried again next time.
-  let moments: Promise<typeof import("./moments")> | undefined;
+  // A theme's moment plays from its lazy chunk (preloaded at idle): loaded, in the flush that starts the moment, so the
+  // box is never painted checked without it (a frame of the box's own fill, then the moment over it, read as two
+  // completions); not yet, from the load if it lands within 150 ms (late is worse than none), and a failed load is tried
+  // again next time (`moments-chunk.ts`).
   $effect(() => {
     if (!completing || !box || moment === "rays") return;
     const el = box;
     const name = moment;
+    const ready = loadedMoments();
+    if (ready) {
+      ready.playMoment(name, el);
+      return;
+    }
     const at = performance.now();
-    untrack(() => {
-      moments ??= import("./moments");
-      moments.then(
-        (m) => void (performance.now() - at < 150 && m.playMoment(name, el)),
-        () => void (moments = undefined),
-      );
-    });
+    loadMoments().then(
+      (m) => void (performance.now() - at < 150 && m.playMoment(name, el)),
+      () => {}, // the moment is dropped; the next completion loads again
+    );
   });
 </script>
 

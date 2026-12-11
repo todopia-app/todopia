@@ -4,6 +4,7 @@ import { render } from "vitest-browser-svelte";
 import "./tokens.css";
 import "./themes/paper.css";
 import Checkbox from "./Checkbox.svelte";
+import { loadMoments } from "./moments-chunk";
 import { COMPLETE_MS } from "./motion";
 
 // The completion moment "Sparks" (spec 2026-11-18-completion-moment §1): the spring, the check draw
@@ -313,6 +314,29 @@ describe("Checkbox cross mark (Won't do)", () => {
       // The layer is named as moments.css styles it (`.tp-<moment>`): unstyled, a dial or a blot draws as a black disc.
       const name = getComputedStyle(root).getPropertyValue("--moment").trim();
       expect(layers()[0]!.classList.contains(`tp-${name}`)).toBe(true);
+    } finally {
+      if (before === undefined) delete root.dataset.theme;
+      else root.dataset.theme = before;
+      await pastMoment();
+    }
+  });
+
+  // The owner (2026-12-11): a click on a box looked like two completions. With the chunk loaded (the app preloads it at
+  // idle), a theme's moment starts in the flush that checks the box: a fresh `import()` answers about a frame late, and
+  // that frame painted the box's own fill before the moment drew over it (Christmas's snowball covers the box and fills it
+  // again on its hit; Olive's oil the same), so the box filled twice.
+  it("with its chunk loaded, a theme's moment is drawn in the first frame the box shows checked", async () => {
+    await loadMoments(); // as the app preloads it at idle
+    const root = document.documentElement;
+    const before = root.dataset.theme;
+    root.dataset.theme = "paper";
+    try {
+      const s = await setup();
+      const firstFrame = new Promise<{ checked: boolean; layers: number }>((r) =>
+        requestAnimationFrame(() => r({ checked: s.input.checked, layers: document.querySelectorAll(".tp-moment").length })),
+      );
+      void s.update({ checked: true });
+      expect(await firstFrame).toEqual({ checked: true, layers: 1 });
     } finally {
       if (before === undefined) delete root.dataset.theme;
       else root.dataset.theme = before;

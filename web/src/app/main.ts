@@ -2,6 +2,7 @@ import { mount } from "svelte";
 import "./app.css";
 import App from "./App.svelte";
 import { loadEditor } from "./editor-chunk";
+import { loadMoments } from "../lib/ui/moments-chunk";
 import { loadListPicker } from "./list-picker-chunk";
 import { preloadWhenIdle } from "./preload";
 import { bootTheme } from "./theme-apply";
@@ -36,8 +37,9 @@ if (!demoTarget) {
 // first: it is what the frame waits for, and the description's TipTap (below) follows.
 preloadWhenIdle(loadTaskEditor);
 preloadWhenIdle(loadListPicker);
-// A theme's completion moment (`ui/moments.ts`), so the first themed completion finds it.
-preloadWhenIdle(() => import("../lib/ui/moments"));
+// A theme's completion moment (`ui/moments.ts`), through the Checkbox's own loader, so a themed completion finds it and
+// plays it in the frame the box checks.
+preloadWhenIdle(loadMoments);
 // The description's lazy chunk (TipTap), loaded once the page is idle through the loader the task
 // editor shares, so opening the editor never waits on the network and finds the module at once
 // (spec M2c §6.5, §10.2). Its GFM table chunk follows when the page is idle again, so a description
