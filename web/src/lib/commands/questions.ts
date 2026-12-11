@@ -184,10 +184,17 @@ export async function pickParent(ctx: CommandContext, id: string): Promise<Effec
     title: "Move list to…",
     disabled: (target) => !canMoveList(ctx.engine, id, target),
     allowTop: true,
+    current: ctx.engine.lists.get(id)?.parentId || null,
   });
   if (parentId === undefined) return cancelled;
   // `when` is re-checked by the runner: a list trashed meanwhile is 'unavailable'.
   return ctx.run("list.move", { id, parentId, index: END_INDEX }) === "ran" ? { ok: true } : cancelled;
+}
+
+/** The parent every list shares (`null`: the top level), `undefined` when they have several. */
+function sharedParent(lists: readonly List[]): string | null | undefined {
+  const parents = new Set(lists.map((l) => l.parentId || null));
+  return parents.size === 1 ? [...parents][0] : undefined;
 }
 
 /** `list.pickParent` of a list set (`title`: the command's, "Move 3 lists to…"): a target is disabled when any topmost list cannot go there, then `list.move` to its end. */
@@ -197,6 +204,7 @@ export async function pickParents(ctx: CommandContext, ids: readonly string[], t
     // Read on each call: the lists may change while the picker is open.
     disabled: (target) => topmostLists(ctx.engine, ids).some((l) => !canMoveList(ctx.engine, l.id, target)),
     allowTop: true,
+    current: sharedParent(topmostLists(ctx.engine, ids)),
   });
   if (parentId === undefined) return cancelled;
   // `when` is re-checked by the runner: lists trashed meanwhile that leave none are 'unavailable'.

@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { page } from "vitest/browser";
+import { page, userEvent } from "vitest/browser";
 import { render } from "vitest-browser-svelte";
 import "../lib/ui/tokens.css";
 import { ListKind } from "../lib/core/pb/todopia/sync/v1/entities_pb";
@@ -70,7 +70,8 @@ describe("ListPickerHost", () => {
     await expect.element(page.getByRole("option", { name: "Inbox" })).toBeVisible();
     expect(document.querySelector('[role="alert"]')).toBeNull();
     expect(load).toHaveBeenCalledTimes(2);
-    await page.getByRole("button", { name: "Close" }).click();
+    // The picker's × shows only on a phone's sheet or a coarse pointer; Esc closes it here.
+    await userEvent.keyboard("{Escape}");
     expect(await second).toBeUndefined();
   });
 });

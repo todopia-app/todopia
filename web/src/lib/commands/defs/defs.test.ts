@@ -1778,7 +1778,7 @@ describe("list commands", () => {
     expect(f.cmds.available("list.pickParent", { id: INBOX })).toBe(false);
     expect(await done(f.cmds.run("list.pickParent", { id: "a" }))).toEqual({ ok: true });
     const opts = f.ctx.ui.pickList.mock.calls[0]![0];
-    expect(opts).toMatchObject({ title: "Move list to…", allowTop: true });
+    expect(opts).toMatchObject({ title: "Move list to…", allowTop: true, current: null }); // a is top-level
     expect(opts.disabled!("a")).toBe(true);
     expect(opts.disabled!("k")).toBe(true); // its own descendant
     expect(opts.disabled!(INBOX)).toBe(true);
@@ -1793,6 +1793,7 @@ describe("list commands", () => {
     const f = setup({ lists: [cl("a", "a"), cl("k", "a", { parentId: "a" })] });
     f.ctx.ui.pickList.mockResolvedValueOnce(undefined);
     expect(await done(f.cmds.run("list.pickParent", { id: "k" }))).toEqual({ ok: false, error: "cancelled" });
+    expect(f.ctx.ui.pickList.mock.calls[0]![0].current).toBe("a"); // its parent is marked
     expect(f.engine.calls).toHaveLength(0);
     f.ctx.ui.pickList.mockResolvedValueOnce(null);
     expect(await done(f.cmds.run("list.pickParent", { id: "k" }))).toEqual({ ok: true });
@@ -2086,7 +2087,7 @@ describe("list commands", () => {
       expect(f.cmds.title("list.pickParent", { ids: ["c", "a", "k"] })).toBe("Move 3 lists to…");
       expect(await done(f.cmds.run("list.pickParent", { ids: ["c", "a", "k"] }))).toEqual({ ok: true });
       const opts = f.ctx.ui.pickList.mock.calls[0]![0];
-      expect(opts).toMatchObject({ title: "Move 3 lists to…", allowTop: true });
+      expect(opts).toMatchObject({ title: "Move 3 lists to…", allowTop: true, current: null }); // the topmost c and a are top-level
       expect(opts.disabled!("a")).toBe(true); // a member
       expect(opts.disabled!("k")).toBe(true); // inside a member
       expect(opts.disabled!("c")).toBe(true); // a member
@@ -2106,6 +2107,7 @@ describe("list commands", () => {
       const f = setup({ lists: [cl("a", "a"), cl("k1", "a", { parentId: "a" }), cl("k2", "b", { parentId: "a" })] });
       f.ctx.ui.pickList.mockResolvedValueOnce(undefined);
       expect(await done(f.cmds.run("list.pickParent", { ids: ["k1", "k2"] }))).toEqual({ ok: false, error: "cancelled" });
+      expect(f.ctx.ui.pickList.mock.calls[0]![0].current).toBe("a"); // their shared parent
       expect(f.engine.calls).toHaveLength(0);
       f.ctx.ui.pickList.mockResolvedValueOnce(null);
       expect(await done(f.cmds.run("list.pickParent", { ids: ["k1", "k2"] }))).toEqual({ ok: true });
@@ -2271,7 +2273,7 @@ describe("task commands for lists, priority and moves", () => {
     });
     expect(f.cmds.title("task.pickList", { id: "m" })).toBe("Move to list…");
     expect(await done(f.cmds.run("task.pickList", { id: "m" }))).toEqual({ ok: false, error: "cancelled" });
-    expect(f.ctx.ui.pickList.mock.calls[0]![0]).toMatchObject({ title: "Move to list…" });
+    expect(f.ctx.ui.pickList.mock.calls[0]![0]).toEqual({ title: "Move to list…", current: INBOX });
     expect(f.engine.calls).toHaveLength(0);
     f.ctx.ui.pickList.mockResolvedValueOnce("w");
     expect(await done(f.cmds.run("task.pickList", { id: "m" }))).toEqual({ ok: true });
@@ -7075,11 +7077,18 @@ describe("set forms (ADR 0023, multi-selection spec §4.3, §5)", () => {
       f.ctx.ui.pickList.mockResolvedValue("L");
       expect(await done(f.cmds.run("task.pickList", { items }))).toEqual({ ok: true });
       expect(f.ctx.ui.pickList).toHaveBeenCalledTimes(1);
-      expect(f.ctx.ui.pickList).toHaveBeenCalledWith({ title: "Move 3 tasks to list…" });
+      expect(f.ctx.ui.pickList).toHaveBeenCalledWith({ title: "Move 3 tasks to list…", current: INBOX }); // they share the Inbox
       // ac comes before b in the tree (a's subtree first); bc travels with b.
       expect(liveTopIn(f, "L")).toEqual(["l1", "ac", "b"]);
       expect(f.engine.tasks.get("bc")).toMatchObject({ listId: "L", parentTaskId: "b" });
       oneStepUndone(f, before);
+    });
+
+    it("{items} spread over two lists marks no current list", async () => {
+      const f = on([top("a", "a"), task("l1", { listId: "L", sortKey: "a", status: T })], { lists: [list("L", { sortKey: "b" })] });
+      f.ctx.ui.pickList.mockResolvedValue(undefined);
+      await done(f.cmds.run("task.pickList", { items: [{ id: "a" }, { id: "l1" }] }));
+      expect(f.ctx.ui.pickList.mock.calls[0]![0].current).toBeUndefined();
     });
   });
 

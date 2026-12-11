@@ -75,6 +75,8 @@ export interface PickListOptions {
   disabled?(id: string): boolean;
   /** Offer a "Top level" row (answers `null`). */
   allowTop?: boolean;
+  /** Where the subject is now, marked in the picker: a list id, `null` for the top level; none when a set spans several. */
+  current?: string | null;
 }
 
 /** The narrow shell shows one pane at a time (M2b spec §5.7). */

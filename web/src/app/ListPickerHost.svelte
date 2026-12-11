@@ -54,7 +54,7 @@
   {#key open}
     {@const o = open.options}
     {#if chunk}
-      <chunk.ListPicker {engine} title={o.title} disabled={o.disabled} allowTop={o.allowTop} onpick={answer} onclose={() => answer(undefined)} />
+      <chunk.ListPicker {engine} title={o.title} disabled={o.disabled} allowTop={o.allowTop} current={o.current} onpick={answer} onclose={() => answer(undefined)} />
     {:else}
       <Dialog title={o.title} onclose={() => answer(undefined)}>
         {#if failed}
