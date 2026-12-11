@@ -45,11 +45,7 @@ func TestWeekOfDST(t *testing.T) {
 	if d := e.Sub(s); d != 167*time.Hour {
 		t.Fatalf("week length = %v, want 167h", d)
 	}
-	dates := map[string]bool{}
-	for d := s; d.Before(e); d = d.Add(24 * time.Hour) {
-		dates[d.In(chi).Format("2006-01-02")] = true
-	}
-	// Walking by 24 h skips no date but may repeat none: count by calendar days instead.
+	// Step by calendar days: a 24 h step would misjudge the 23 h day.
 	n := 0
 	for d := s; d.Before(e); d = time.Date(d.Year(), d.Month(), d.Day()+1, 0, 0, 0, 0, chi) {
 		n++

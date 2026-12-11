@@ -54,7 +54,9 @@ type Stats struct {
 // Compute derives the numbers of the week starting at start (a local Monday
 // midnight in loc). week and prev are the done tasks of this and the previous
 // week, allDoneDates every completion instant of the user, next the tasks planned
-// in the following Monday-Sunday.
+// in the following Monday-Sunday. week must lie in [start, start+7d) and next in the
+// following 7 days (the caller's queries bound them); rows outside those windows
+// are left out of Days, TopLists and NextPlanned (Done and PrevDone are the slice lengths).
 func Compute(week, prev []Done, allDoneDates []time.Time, next []Planned, start time.Time, loc *time.Location) Stats {
 	st := Stats{Done: len(week), PrevDone: len(prev), Quiet: len(week) == 0}
 	if len(prev) > 0 {
@@ -147,7 +149,7 @@ func Compute(week, prev []Done, allDoneDates []time.Time, next []Planned, start 
 	}
 	st.BestStreak = max(st.BestStreak, st.Streak)
 
-	st.NextPlanned = len(next)
+	st.NextPlanned = 0
 	var nextDays [7]DayStat
 	for i := range nextDays {
 		nextDays[i].Date = dayStart(7 + i)
@@ -155,6 +157,7 @@ func Compute(week, prev []Done, allDoneDates []time.Time, next []Planned, start 
 	for _, p := range next {
 		// Planned.Day is a local date: read its calendar fields as they are.
 		if i, ok := index[dayNumber(p.Day)]; ok && i >= 7 {
+			st.NextPlanned++
 			nextDays[i-7].Count++
 		}
 	}
