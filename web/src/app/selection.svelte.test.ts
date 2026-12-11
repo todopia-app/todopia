@@ -212,6 +212,36 @@ describe("createSelection", () => {
     }
   });
 
+  // Owner 2026-12-11: the task editor's subtask rows are the `editor` surface; only ⌘ / Shift presses select there.
+  it("the editor surface: a ⌘ or Shift press toggles a subtask in, a plain press, a focus and a menu keep the selection", () => {
+    const t1 = tagged("button", { "data-task-id": "s1" });
+    const t2 = tagged("button", { "data-task-id": "s2" });
+    const gap = el();
+    el({ "data-surface": "editor" }, t1, t2, gap);
+    const s = createSelection({ apple: true });
+    s.set({ id: "p", surface: null });
+    const opened = s.current;
+    for (const t of [t1, gap]) {
+      s.press(down(t));
+      s.release(up("pointerup"));
+      s.track(at(t));
+      s.menu(at(t));
+    }
+    expect(s.current).toBe(opened);
+    s.press(down(t1, { metaKey: true }));
+    s.release(up("pointerup"));
+    expect(s.current?.items.map((i) => [i.id, i.surface])).toEqual([["s1", "editor"]]);
+    s.press(down(t2, { shiftKey: true }));
+    s.release(up("pointerup"));
+    expect(s.current?.items.map((i) => [i.id, i.surface])).toEqual([
+      ["s1", "editor"],
+      ["s2", "editor"],
+    ]);
+    s.press(down(t1, { metaKey: true }));
+    s.release(up("pointerup"));
+    expect(s.current?.items.map((i) => i.id)).toEqual(["s2"]);
+  });
+
   it("adopt keeps the same task's surface and key; another task is selected with surface null", () => {
     const s = createSelection();
     const sel = { id: "a", surface: "sidebar" as const, key: "t:a" };

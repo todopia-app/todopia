@@ -40,6 +40,9 @@ export async function setup(
     listCover?: TaskCover;
     /** The account's access (billing spec §5.4); default: no row, can edit. */
     access?: CommandContext["access"];
+    /** The selected subtasks (the selection's `editor` items) and the port that drops them. */
+    picked?: ReadonlySet<string>;
+    onunpick?: () => void;
   } = {},
 ) {
   const engine = fakeEngine({
@@ -80,6 +83,8 @@ export async function setup(
       ondragout,
       attachments: o.attachments,
       takeFocus: o.takeFocus,
+      picked: o.picked,
+      onunpick: o.onunpick,
     },
   });
   return { engine, ctx, commands, run, onnavigate, oncover, ondragout, screen, session };

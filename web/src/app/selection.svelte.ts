@@ -425,7 +425,8 @@ export function createSelection(o: SelectionOptions = {}): AppSelection {
   function track(target: EventTarget | null) {
     if (quiet || down !== undefined) return;
     const hit = hitOf(target);
-    if (!hit) return;
+    // A focus never selects in the editor's subtask rows (only a ⌘ / Shift press does).
+    if (!hit || hit.surface === "editor") return;
     // A focus never selects lists (ADR 0039): on a list row a list set stays.
     if (hit.row !== undefined && lists !== null) return;
     if (!hit.item) return commit(null);
@@ -438,6 +439,9 @@ export function createSelection(o: SelectionOptions = {}): AppSelection {
     if (!hit) return;
     if (hit.list !== undefined) return pressList(hit.list, hit.control === true, mouse ? e : PLAIN, mouse);
     const toggles = toggleKey(e, apple);
+    // The editor's subtask rows: only a ⌘ / Shift press selects (it toggles); a plain press is the row's own
+    // (it opens the subtask) and keeps the selection.
+    if (hit.surface === "editor" && !toggles && !e.shiftKey) return;
     // Empty space (or the Inbox's row, the search field): a modifier press keeps the set (Shift or ⌥ may start
     // the calendar's rubber band, which adds to it; a ⌘-click that misses an item loses nothing);
     // only a plain press clears.
@@ -548,6 +552,7 @@ export function createSelection(o: SelectionOptions = {}): AppSelection {
       // An item that opens the app's task menu (the sidebar's rows and results, spec §8; the calendar's cards and bars,
       // owner 2026-11-22): one outside the set is selected alone first.
       const hit = hitOf(target);
+      if (hit?.surface === "editor") return; // the editor's subtask rows have no task menu
       if (hit?.item && !(current !== null && memberOf(current, hit.item))) commit(single(hit.item));
       // A list row's menu (ADR 0039): one outside the list set (the Inbox's too) opens its own, so the set clears.
       else if (hit?.row !== undefined && lists !== null && !lists.includes(hit.row)) clearLists();

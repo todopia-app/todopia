@@ -47,6 +47,8 @@
     userId,
     zones,
     folds,
+    picked,
+    onunpick,
   }: {
     engine: SyncEngine;
     commands: Commands;
@@ -62,6 +64,9 @@
     zones: DropZones<DragItem>;
     /** This device's folded headings of descriptions (`app/heading-folds.ts`). */
     folds: HeadingFolds;
+    /** The editor's selected subtasks (the selection's `editor` items) and how to drop them. */
+    picked?: ReadonlySet<string>;
+    onunpick?: () => void;
   } = $props();
 
   /** A subtask drag from the compact editor is over a drop zone: the popover turns see-through. */
@@ -348,6 +353,8 @@
       onnavigate={navigate}
       {zones}
       ondragout={(out: boolean) => (faded = out)}
+      {picked}
+      {onunpick}
     />
   {:else if failed}
     <p class="note" class:full={t.mode === "full"} role="alert">The editor could not load.</p>

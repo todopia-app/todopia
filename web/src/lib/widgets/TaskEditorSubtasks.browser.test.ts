@@ -43,6 +43,90 @@ describe("TaskEditor subtasks", () => {
     expect(s.engine.tasks.get("w")!.status).toBe(TaskStatus.TODO);
   });
 
+  // Owner 2026-12-11: the subtasks' own subtasks show as a tree that folds, one parent or all at once.
+  describe("the tree", () => {
+    const tree = () => [
+      ...family(),
+      task("a1", { title: "Red one", parentTaskId: "a", sortKey: "a", status: TaskStatus.TODO }),
+      task("a2", { title: "Blue one", parentTaskId: "a", sortKey: "b", status: TaskStatus.TODO }),
+      task("a1x", { title: "Check stock", parentTaskId: "a1", sortKey: "a", status: TaskStatus.TODO }),
+    ];
+    const shown = (s: Setup) =>
+      [...s.screen.getByRole("region", { name: /Subtasks/ }).element().querySelectorAll<HTMLElement>("li.row")].map((li) => `${li.dataset.depth}:${li.querySelector("[data-task-title]")?.textContent?.trim()}`);
+
+    it("shows the subtasks of subtasks under their parent by depth; the count stays the direct children's", async () => {
+      const s = await setup({ tasks: tree(), id: "p" });
+      await expect.poll(() => shown(s)).toEqual(["0:Pick one", "1:Red one", "2:Check stock", "1:Blue one", "0:Ask her size", "0:Wrap it"]);
+      expect(heading(s.screen.getByRole("region", { name: /Subtasks/ }).element())).toBe("Subtasks 1/3");
+    });
+
+    it("a parent's chevron folds and opens its subtree; Collapse all folds every parent, Expand all opens them", async () => {
+      const s = await setup({ tasks: tree(), id: "p" });
+      const fold = s.screen.getByRole("button", { name: "Collapse Pick one" });
+      await expect.element(fold).toHaveAttribute("aria-expanded", "true");
+      await userEvent.click(fold);
+      await expect.poll(() => shown(s)).toEqual(["0:Pick one", "0:Ask her size", "0:Wrap it"]);
+      await userEvent.click(s.screen.getByRole("button", { name: "Expand Pick one" }));
+      await expect.poll(() => shown(s)).toEqual(["0:Pick one", "1:Red one", "2:Check stock", "1:Blue one", "0:Ask her size", "0:Wrap it"]);
+
+      await userEvent.click(s.screen.getByRole("button", { name: "Collapse all subtasks" }));
+      await expect.poll(() => shown(s)).toEqual(["0:Pick one", "0:Ask her size", "0:Wrap it"]);
+      await userEvent.click(s.screen.getByRole("button", { name: "Expand Pick one" }));
+      // Red one stayed folded: Collapse all folded it too.
+      await expect.poll(() => shown(s)).toEqual(["0:Pick one", "1:Red one", "1:Blue one", "0:Ask her size", "0:Wrap it"]);
+      // A parent shows its subtasks again: the button folds everything; with all folded it opens everything.
+      await userEvent.click(s.screen.getByRole("button", { name: "Collapse all subtasks" }));
+      await expect.poll(() => shown(s)).toEqual(["0:Pick one", "0:Ask her size", "0:Wrap it"]);
+      await userEvent.click(s.screen.getByRole("button", { name: "Expand all subtasks" }));
+      await expect.poll(() => shown(s)).toEqual(["0:Pick one", "1:Red one", "2:Check stock", "1:Blue one", "0:Ask her size", "0:Wrap it"]);
+    });
+
+    it("no fold controls without subtasks of subtasks", async () => {
+      const s = await setup({ tasks: family(), id: "p" });
+      await expect.poll(() => shown(s).length).toBe(3);
+      expect(s.screen.container.querySelector('[aria-label$="all subtasks"]')).toBeNull();
+    });
+
+    it("a deeper row opens its subtask on a click", async () => {
+      const s = await setup({ tasks: tree(), id: "p" });
+      await userEvent.click(s.screen.getByRole("button", { name: "Check stock" }));
+      expect(s.onnavigate).toHaveBeenCalledWith("a1x");
+    });
+  });
+
+  // Owner 2026-12-11: subtasks multi-select — the list is the selection's `editor` surface.
+  describe("multi-select", () => {
+    it("the rows are the editor surface's items; a ⌘ / Ctrl- or Shift-click does not open the subtask", async () => {
+      const s = await setup({ tasks: family(), id: "p" });
+      const title = s.screen.getByRole("button", { name: "Pick one" }).element() as HTMLElement;
+      expect(title.closest("[data-surface]")?.getAttribute("data-surface")).toBe("editor");
+      expect(title.dataset.taskId).toBe("a");
+      await userEvent.click(title, { modifiers: [mod] });
+      await userEvent.click(title, { modifiers: ["Shift"] });
+      expect(s.onnavigate).not.toHaveBeenCalled();
+      await userEvent.click(title);
+      expect(s.onnavigate).toHaveBeenCalledWith("a");
+    });
+
+    it("draws the picked rows; the first Esc drops them, the editor stays open", async () => {
+      const onunpick = vi.fn();
+      const s = await setup({ tasks: family(), id: "p", picked: new Set(["a", "c"]), onunpick });
+      const rowOf = (name: string) => s.screen.getByRole("button", { name }).element().closest("li")!;
+      expect([rowOf("Pick one"), rowOf("Ask her size"), rowOf("Wrap it")].map((li) => li.classList.contains("picked"))).toEqual([true, false, true]);
+      (s.screen.getByRole("button", { name: "Pick one" }).element() as HTMLElement).focus();
+      await userEvent.keyboard("{Escape}");
+      expect(onunpick).toHaveBeenCalledTimes(1);
+      expect(calls(s, "task.closeEditor")).toEqual([]);
+    });
+  });
+
+  it("the footer's Delete task button trashes the task", async () => {
+    const s = await setup({ tasks: family(), id: "p" });
+    await userEvent.click(s.screen.getByRole("button", { name: "Delete task" }));
+    expect(calls(s, "task.delete")).toEqual([["task.delete", { id: "p" }]]);
+    expect(s.engine.tasks.get("p")!.deletedAt).toBeDefined();
+  });
+
   it("Enter in “Add subtask” creates one and keeps focus", async () => {
     const s = await setup({ tasks: family(), id: "p" });
     const field = s.screen.getByRole("textbox", { name: "Add subtask" });
@@ -60,12 +144,15 @@ describe("TaskEditor subtasks", () => {
     await userEvent.keyboard("{Tab}");
     expect(s.run).toHaveBeenCalledWith("task.indent", { id: "c" });
     expect(s.engine.tasks.get("c")!.parentTaskId).toBe("a");
-    // The new parent keeps the focus.
-    await expect.element(s.screen.getByRole("button", { name: "Pick one" })).toHaveFocus();
+    // The moved subtask shows under its new parent in the tree (owner 2026-12-11) and keeps the focus.
+    const moved = s.screen.getByRole("button", { name: "Wrap it" });
+    await expect.element(moved).toHaveFocus();
+    expect(moved.element().closest("li")?.getAttribute("data-depth")).toBe("1");
 
     await userEvent.keyboard("{Shift>}{Tab}{/Shift}");
-    expect(s.run).toHaveBeenCalledWith("task.outdent", { id: "a" });
-    expect(s.engine.tasks.get("a")!.parentTaskId).toBe("");
+    expect(s.run).toHaveBeenCalledWith("task.outdent", { id: "c" });
+    expect(s.engine.tasks.get("c")!.parentTaskId).toBe("p");
+    await expect.element(s.screen.getByRole("button", { name: "Wrap it" })).toHaveFocus();
   });
 
   it("under a backlog parent lists its backlog subtasks as open, and Add subtask creates in the backlog (M5a A9)", async () => {

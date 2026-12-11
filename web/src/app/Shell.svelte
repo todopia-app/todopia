@@ -366,6 +366,16 @@
    * are gone; R12: a set keeps its calendar items) and clears the sidebar's search query.
    * Synchronous: a focus port switching the panel (A8) acts on the new panel in the same turn.
    */
+  // The editor's selected subtasks (owner 2026-12-11, the `editor` surface): drawn tinted in its list; they leave the
+  // selection with the editor's task (a close, a re-target), whose list they are rows of.
+  const editorPicked = $derived(new Set((selection.current?.items ?? []).filter((i) => i.surface === "editor").map((i) => i.id)));
+  const unpickEditor = () => selection.remove((i) => i.surface === "editor");
+  const editorTaskId = $derived(editor.current?.id);
+  $effect(() => {
+    void editorTaskId;
+    untrack(unpickEditor);
+  });
+
   function switchPanel(p: SidePanel) {
     if (panel.current === p) return;
     panel.show(p);
@@ -1067,7 +1077,7 @@
           <Hosts.TrashHost bind:this={trashHost} {engine} {commands} hidden={(narrow && pane !== "lists") || slotHidden} />
         {/if}
       </div>
-      <TaskEditorHost bind:this={editorHost} {engine} {commands} {notifications} folds={headingFolds} attachments={runtime.attachments} notify={ui.notify} {editor} {narrow} {zones} userId={account.account?.userId} />
+      <TaskEditorHost bind:this={editorHost} {engine} {commands} {notifications} folds={headingFolds} attachments={runtime.attachments} notify={ui.notify} {editor} {narrow} {zones} userId={account.account?.userId} picked={editorPicked} onunpick={unpickEditor} />
       <EventPopoverHost {engine} {events} zone={deviceZone()} hour12={preferences(engine, account.account?.userId).hour12} />
       <!-- The settings screen is a dialog over the planner (settings polish 2026-11-21): the planner stays
            mounted under it, so closing it returns to the same scroll and state. -->

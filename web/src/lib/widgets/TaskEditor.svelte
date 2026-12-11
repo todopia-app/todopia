@@ -79,6 +79,8 @@
     ondragout,
     attachments,
     folds,
+    picked,
+    onunpick,
   }: {
     engine: SyncEngine;
     commands: Commands;
@@ -113,6 +115,10 @@
     attachments?: AttachmentsPort;
     /** This device's folded headings of descriptions (owner 2026-11-24); without it folds last while the field does. */
     folds?: HeadingFolds;
+    /** The subtasks selected in the list (the selection's `editor` items, owner 2026-12-11). */
+    picked?: ReadonlySet<string>;
+    /** Drops the selected subtasks from the selection: the first `Esc` while some are selected. */
+    onunpick?: () => void;
   } = $props();
 
   /** The only shortcuts the editor routes itself (spec §6.5), see `onKeydown`. */
@@ -406,6 +412,15 @@
     commands.run("task.expandEditor");
   }
 
+  // The task (an upcoming occurrence: that one, as its card's `⌫`) to the trash; the title and the description typed
+  // are saved first, so undo brings them back.
+  function remove() {
+    if (!task) return;
+    if (titleEdited) commitTitle();
+    flush();
+    commands.run("task.delete", occ === undefined ? { id: task.id } : { id: task.id, occurrence: occ });
+  }
+
   function navigate(target: string) {
     flush();
     onnavigate(target);
@@ -484,6 +499,8 @@
     if (e.key !== "Escape" || e.isComposing) return;
     e.preventDefault();
     e.stopPropagation();
+    // Selected subtasks are the inner layer: the first `Esc` drops them, the next one closes.
+    if (picked !== undefined && picked.size > 0 && onunpick) return onunpick();
     close();
   }
 
@@ -641,7 +658,7 @@
     </div>
     {#if tooLong}<p class="error" role="alert">Description is too long</p>{/if}
 
-    <SubtaskList {engine} {commands} parentId={task.id} onnavigate={navigate} zones={mode === "compact" ? zones : undefined} {ondragout} />
+    <SubtaskList {engine} {commands} parentId={task.id} onnavigate={navigate} zones={mode === "compact" ? zones : undefined} {ondragout} {picked} />
 
     <!-- The footer: where the task lives (its list and tags), then expand and more. -->
     <footer class="foot">
@@ -659,6 +676,8 @@
       {#if mode === "compact"}
         <IconButton label="Expand" onclick={expand}><Icon paths={MAXIMIZE_2} /></IconButton>
       {/if}
+      <!-- Delete (owner 2026-12-11): at hand in both sizes, as `⌫` on a selected task; a repeating one asks which. -->
+      <IconButton label="Delete task" onclick={remove}><Icon name="trash-2" /></IconButton>
       <span bind:this={moreAnchor} class="anchor">
         <IconButton label="More actions" onclick={() => toggleMenu("more", moreAnchor?.querySelector("button") ?? undefined)}>
           <Icon name="more-horizontal" />
