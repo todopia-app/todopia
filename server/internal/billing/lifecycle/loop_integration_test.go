@@ -657,3 +657,22 @@ func (e *env) lastSyncID(ws uuid.UUID) int64 {
 	}
 	return id
 }
+
+// No two retention mails within 24 hours: a quiet nudge due an hour after the weekly report waits out the day, then goes.
+func TestQuietNudgeWaitsAfterWeeklyReport(t *testing.T) {
+	e := newEnv(t)
+	u, _ := e.signUp("a@example.com")
+	e.activate(u)
+	e.seen(u, e.start)
+	report := e.start.Add(3*day - time.Hour)
+	e.exec(`INSERT INTO weekly_report (user_id, week_start, status, quiet, attempts, sent_at) VALUES ($1, '2026-11-30', 'sent', false, 1, $2)`, u, report)
+	e.tickAt(e.start.Add(3 * day))
+	e.tickAt(report.Add(lifecycle.RetentionGap - time.Minute))
+	if got := e.quietKinds("a@example.com"); len(got) != 0 {
+		t.Fatalf("sent %v within 24 h of the weekly report, want none", got)
+	}
+	e.tickAt(report.Add(lifecycle.RetentionGap))
+	if got := e.quietKinds("a@example.com"); !equal(got, []string{lifecycle.KindQuietDay3}) {
+		t.Fatalf("24 h after the weekly report: sent %v, want quiet_day3", got)
+	}
+}

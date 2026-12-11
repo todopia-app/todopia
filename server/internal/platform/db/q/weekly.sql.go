@@ -103,7 +103,9 @@ SELECT u.id AS user_id, u.email::text AS email, w.id AS workspace_id,
     (q.n = 3 AND q.all_quiet)::boolean AS last_three_quiet,
     q.last_week_start::date AS last_quiet_week_start,
     (SELECT max(t.completed_at) FROM task t
-        WHERE t.workspace_id = w.id AND t.status = 'done' AND t.deleted_at IS NULL)::timestamptz AS last_completed_at
+        WHERE t.workspace_id = w.id AND t.status = 'done' AND t.deleted_at IS NULL)::timestamptz AS last_completed_at,
+    (SELECT max(lm.sent_at) FROM lifecycle_mail lm
+        WHERE lm.user_id = u.id AND lm.status = 'sent' AND lm.kind NOT LIKE 'trial\_%')::timestamptz AS last_nudge_sent_at
 FROM app_user u
 JOIN workspace w ON w.owner_id = u.id
 LEFT JOIN user_settings s ON s.workspace_id = w.id AND s.user_id = u.id
@@ -125,12 +127,14 @@ type WeeklyCandidatesRow struct {
 	LastThreeQuiet     bool
 	LastQuietWeekStart pgtype.Date
 	LastCompletedAt    pgtype.Timestamptz
+	LastNudgeSentAt    pgtype.Timestamptz
 }
 
 // Every account that takes the weekly report (retention e-mail spec, Part 2) and is at least three days old at
 // @now, with the facts the loop reads: the zone sources (the settings' timezone, the zone of the most recently
 // updated live timed task), whether the last three sent reports were all quiet and the week the newest of them covered (its Monday),
-// and the latest completion (live done tasks). No entitlement filter: an account without access gets the report too.
+// the latest completion (live done tasks) and the latest retention mail of billing/lifecycle sent (any kind but the
+// trial notices: no two retention mails within 24 hours). No entitlement filter: an account without access gets the report too.
 // Whether it is due is the loop's, in each user's zone.
 func (q *Queries) WeeklyCandidates(ctx context.Context, now pgtype.Timestamptz) ([]WeeklyCandidatesRow, error) {
 	rows, err := q.db.Query(ctx, weeklyCandidates, now)
@@ -150,6 +154,7 @@ func (q *Queries) WeeklyCandidates(ctx context.Context, now pgtype.Timestamptz) 
 			&i.LastThreeQuiet,
 			&i.LastQuietWeekStart,
 			&i.LastCompletedAt,
+			&i.LastNudgeSentAt,
 		); err != nil {
 			return nil, err
 		}

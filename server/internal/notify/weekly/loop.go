@@ -39,6 +39,10 @@ const (
 	DefaultLease = 2 * time.Minute
 	// MaxAttempts is the sends a week's report gets before it is dropped.
 	MaxAttempts = 3
+	// RetentionGap is the least time between two retention mails to one user (retention e-mail spec): a user who got
+	// a lifecycle mail (billing/lifecycle's personal, activation or quiet mail; not the trial notices, which are
+	// account notices) less than this ago is held for the tick; billing/lifecycle keeps the same gap from the report.
+	RetentionGap = 24 * time.Hour
 )
 
 // UnsubscribeURL is the report's opt-out link for user under origin.
@@ -85,11 +89,7 @@ func NewLoop(cfg config.Config, pool *pgxpool.Pool, sender mail.Sender, log *slo
 
 // Run passes at once, then every Every, until ctx ends; a send in flight finishes first.
 func (l *Loop) Run(ctx context.Context) error {
-	every := l.Every
-	if every <= 0 {
-		every = DefaultEvery
-	}
-	t := time.NewTicker(every)
+	t := time.NewTicker(l.every())
 	defer t.Stop()
 	for {
 		if _, err := l.Tick(ctx); err != nil && ctx.Err() == nil {
@@ -103,9 +103,11 @@ func (l *Loop) Run(ctx context.Context) error {
 	}
 }
 
-// Tick is one pass: every candidate due now in its zone and not paused gets its week's report, while under the day's
-// cap (over it the week is skipped); sent counts the mails the sender took. A failed send stays pending for a later
-// tick until its attempts are spent; a database error ends the pass.
+// Tick is one pass: every candidate due now in its zone, not paused and not held by a retention mail of the last
+// RetentionGap gets its week's report, while under the day's cap (over it the week is skipped); sent counts the mails
+// the sender took. A held user writes no row: a later tick in the window sends the week once the gap has passed, and
+// a hold that outlasts the window leaves the week unsent (logged on the window's last tick). A failed send stays
+// pending for a later tick until its attempts are spent; a database error ends the pass.
 func (l *Loop) Tick(ctx context.Context) (sent int, err error) {
 	now := l.Now()
 	qs := q.New(l.Pool)
@@ -119,9 +121,19 @@ func (l *Loop) Tick(ctx context.Context) (sent int, err error) {
 	}
 	var due []candidate
 	for _, r := range rows {
-		if loc := ResolveZone(r.SettingsTz, r.LastTimedTz); Due(now, loc) && !paused(r, loc) {
-			due = append(due, candidate{r, loc})
+		loc := ResolveZone(r.SettingsTz, r.LastTimedTz)
+		if !Due(now, loc) || paused(r, loc) {
+			continue
 		}
+		if r.LastNudgeSentAt.Valid && now.Sub(r.LastNudgeSentAt.Time) < RetentionGap {
+			if !Due(now.Add(l.every()), loc) {
+				start, _ := WeekOf(now, loc)
+				l.log().InfoContext(ctx, "weekly report: not sent this week, a retention mail went out within 24 hours",
+					"user", uuid.UUID(r.UserID.Bytes), "week", start.Format(time.DateOnly))
+			}
+			continue
+		}
+		due = append(due, candidate{r, loc})
 	}
 	if len(due) == 0 {
 		return 0, nil
@@ -376,6 +388,13 @@ func (l *Loop) signingKey(ctx context.Context, qs *q.Queries) (config.SecretKey,
 		l.key = k
 	}
 	return l.key, nil
+}
+
+func (l *Loop) every() time.Duration {
+	if l.Every <= 0 {
+		return DefaultEvery
+	}
+	return l.Every
 }
 
 func (l *Loop) wait(ctx context.Context) {

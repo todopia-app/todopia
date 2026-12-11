@@ -27,8 +27,9 @@ tasks completed).
   privacy page promises no third-party trackers); localisation (English only, as the app).
 - **Anti-goals (a failure even if it works):** a mail that reads like AI wrote it; a mail to someone who is using the
   app every day and does not need nudging; a report that shames ("0 tasks this week 😢") a user into unsubscribing;
-  any mail that lands in Gmail's spam or Promotions because of how it is built; more than one nudge and one report in
-  any week to a trial user.
+  any mail that lands in Gmail's spam or Promotions because of how it is built; two retention mails (the hello, the
+  activation and quiet nudges, the weekly report) to one user within 24 hours — the trial notices are account notices
+  and exempt.
 
 ## Constraints
 
@@ -45,7 +46,7 @@ tasks completed).
 - **Time:** only the owner's account has `user_settings.timezone` today; the other accounts have none. Every timed
   task stores its IANA zone.
 - **"Opened the app"** is the user's last activity, `greatest(max(session.last_seen_at), max(applied_mutation.created_at)
-  of the owner's workspace))`: any authenticated HTTP request — web, and the native clients' bearer tokens (ADR 0044)
+  of the owner's workspace)`: any authenticated HTTP request — web, and the native clients' bearer tokens (ADR 0044)
   alike — refreshes the session at most hourly (`identity/session`, `touchEvery`), but edits travel over a long-lived
   sync WebSocket that makes no HTTP request, so the latest client push counts too. Not the change log: the server
   writes changes of its own (a calendar sync every few minutes, the entitlement, the unsubscribe), which would keep a
@@ -86,6 +87,10 @@ Three new kinds in `lifecycle_mail` (a migration widens its `kind` check), plain
   ago (covers an outage that makes two due at once; the nudges are 72 h apart, so a window of 72 h would drop day 6
   whenever day 3 went out a few seconds late — agent's call after the builder check). `MaxLate` still drops it if
   the wait runs past 48 h late.
+- No two retention mails within 24 hours: a hello, activation or quiet mail **waits** while the weekly report went
+  out to the user less than 24 h ago (`MaxLate` still drops it); the weekly loop holds a user who got one of them in
+  the last 24 h for the tick, without writing a row, so a later tick in the 09:00–12:00 window sends the week, and a
+  hold that outlasts the window leaves that week unsent (logged). The trial notices neither wait nor hold.
 - The never-activated users keep `activation_day1` / `activation_day3`; the two series never overlap (one needs
   `activated`, the other its absence).
 
@@ -181,7 +186,7 @@ Weekly report · turn it off: <one-click link> · or in todopia: Settings / ⌘K
 - **The zone:** `user_settings.timezone`, else the zone of the user's most recently updated timed task, else UTC. (A
   separate, small fix to make every client write `user_settings.timezone` is a follow-up, not part of this work.)
 - **Who gets it:** not `weekly_report_off`, a verified e-mail, the account ≥ 3 days old, not paused by three quiet
-  weeks. On hosted, an account without access (trial ended, unpaid) still gets it: its data is readable and the
+  weeks, no retention mail of `billing/lifecycle` in the last 24 hours (Part 1). On hosted, an account without access (trial ended, unpaid) still gets it: its data is readable and the
   report is a reason to come back and pay (its button leads to the app, where the paywall explains).
 - **Pacing:** sends paced like the lifecycle loop (1 s apart, Resend's rate shared with the codes) and capped by
   `TP_MAIL_WEEKLY_DAILY_CAP` (default 30 so that, with the lifecycle loop's 60, codes keep their room on Resend's free

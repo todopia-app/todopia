@@ -201,3 +201,36 @@ func TestQuietKindsOrder(t *testing.T) {
 		}
 	}
 }
+
+// No two retention mails within 24 hours (retention e-mail spec): the personal, activation and quiet mail wait while
+// the weekly report went out less than RetentionGap ago; the trial notices are about the account and never wait.
+func TestDecideWaitsAfterWeeklyReport(t *testing.T) {
+	retention := []string{KindPersonalHello, KindActivationDay1, KindActivationDay3, KindQuietDay3, KindQuietDay6, KindQuietDay9}
+	for _, k := range retention {
+		c := quiet(k) // quiet's LastSeen holds for the quiet kinds; the others ignore it
+		if !isQuiet(k) {
+			c = due(k, now.Add(-time.Minute))
+		}
+		c.LastWeeklySent = now.Add(-RetentionGap + time.Minute)
+		if got := Decide(c, now, 0, 60); got != Wait {
+			t.Errorf("%s, weekly report 23h59m ago: %v, want Wait", k, got)
+		}
+		c.LastWeeklySent = now.Add(-RetentionGap)
+		if got := Decide(c, now, 0, 60); got != Send {
+			t.Errorf("%s, weekly report 24 h ago: %v, want Send", k, got)
+		}
+		// MaxLate still drops a mail the wait held too long.
+		c.LastWeeklySent = now.Add(-time.Hour)
+		c.DueAt = now.Add(-MaxLate - time.Minute)
+		if got := Decide(c, now, 0, 60); got != Drop {
+			t.Errorf("%s, weekly report an hour ago, past MaxLate: %v, want Drop", k, got)
+		}
+	}
+	for _, k := range []string{KindTrialEnding, KindTrialEnded} {
+		c := due(k, now.Add(-time.Minute))
+		c.LastWeeklySent = now.Add(-time.Hour)
+		if got := Decide(c, now, 0, 60); got != Send {
+			t.Errorf("%s, weekly report an hour ago: %v, want Send", k, got)
+		}
+	}
+}

@@ -214,6 +214,7 @@ func candidate(r q.LifecycleCandidatesRow) Candidate {
 		UserID: uuid.UUID(r.UserID.Bytes), Kind: r.Kind, DueAt: r.DueAt.Time, Email: r.Email,
 		Attempts: int(r.Attempts), MailOff: r.LifecycleMailOff, Plan: r.Plan, TrialEndsAt: r.TrialEndsAt.Time,
 		Activated: r.Activated, LastSeen: r.LastActivityAt.Time, LastQuietSent: r.LastQuietSentAt.Time,
+		LastWeeklySent: r.LastWeeklySentAt.Time,
 	}
 }
 

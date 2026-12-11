@@ -44,6 +44,10 @@ const (
 	QuietAfter = 48 * time.Hour
 	// QuietGap is the least time between two quiet nudges to one account.
 	QuietGap = 48 * time.Hour
+	// RetentionGap is the least time between two retention mails to one account (retention e-mail spec): the
+	// personal, activation and quiet mail wait while the weekly report (notify/weekly, which keeps the same gap from
+	// these) went out less than this ago. The trial notices are account notices and never wait.
+	RetentionGap = 24 * time.Hour
 	// MaxLate drops a mail more than two days late (a "day 1" mail on day 4 is noise).
 	MaxLate = 48 * time.Hour
 	// MaxAttempts is how many sends a mail gets; a failed one is tried again on a later tick.
@@ -70,6 +74,8 @@ type Candidate struct {
 	LastSeen time.Time
 	// LastQuietSent is when the account's latest quiet nudge was sent (zero = none).
 	LastQuietSent time.Time
+	// LastWeeklySent is when the account's latest weekly report (notify/weekly) was sent (zero = none).
+	LastWeeklySent time.Time
 }
 
 // Action is what to do with a candidate now.
@@ -101,8 +107,9 @@ func (a Action) String() string {
 }
 
 // Decide is what to do with c at now, after sentToday lifecycle mails this UTC day under a daily cap (0 = no cap).
-// Not due waits; a gone condition, more than MaxLate late, or day 1 once day 3 is due drops; over the cap the personal mail is skipped and
-// the others wait for the next day.
+// Not due waits; a gone condition, more than MaxLate late, or day 1 once day 3 is due drops; a quiet nudge inside
+// QuietGap of the last one, or any mail but the trial notices inside RetentionGap of the weekly report, waits; over
+// the cap the personal mail is skipped and the others wait for the next day.
 func Decide(c Candidate, now time.Time, sentToday, dailyCap int) Action {
 	if now.Before(c.DueAt) {
 		return Wait
@@ -117,6 +124,10 @@ func Decide(c Candidate, now time.Time, sentToday, dailyCap int) Action {
 	// Once day 3 is due, day 1 never goes: no two nudges back to back after an outage.
 	if c.Kind == KindActivationDay1 && now.Sub(c.DueAt) >= ActivationDay3After-ActivationDay1After {
 		return Drop
+	}
+	// No two retention mails within RetentionGap: the weekly report went out less than a day ago.
+	if !isTrialNotice(c.Kind) && !c.LastWeeklySent.IsZero() && now.Sub(c.LastWeeklySent) < RetentionGap {
+		return Wait
 	}
 	if dailyCap > 0 && sentToday >= dailyCap {
 		if c.Kind == KindPersonalHello {
@@ -154,4 +165,8 @@ func paid(plan string) bool {
 
 func isQuiet(kind string) bool {
 	return kind == KindQuietDay3 || kind == KindQuietDay6 || kind == KindQuietDay9
+}
+
+func isTrialNotice(kind string) bool {
+	return kind == KindTrialEnding || kind == KindTrialEnded
 }

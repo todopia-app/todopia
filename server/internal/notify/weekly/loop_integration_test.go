@@ -3,8 +3,10 @@
 package weekly_test
 
 import (
+	"bytes"
 	"context"
 	"errors"
+	"log/slog"
 	"net/url"
 	"strings"
 	"sync"
@@ -636,5 +638,58 @@ func TestWeeklyStatsFailureIsolated(t *testing.T) {
 	}
 	if status, _, _ := e.row(fine, "2026-12-07"); status != "sent" {
 		t.Errorf("fine row = %q", status)
+	}
+}
+
+// No two retention mails within 24 hours: a user who got a lifecycle mail (any but the trial notices) less than
+// RetentionGap ago is held for the tick — no row written — and gets the week once the day has passed inside the
+// window; held past 12:00, the week is not sent at all.
+func TestWeeklyWaitsAfterRetentionMail(t *testing.T) {
+	e := newEnv(t)
+	old := now.Add(-30 * 24 * time.Hour)
+	held := e.account("held@example.com", old, "", false)
+	trial := e.account("trial@example.com", old, "", false)
+	late := e.account("late@example.com", old, "", false)
+	sent := func(a acct, kind string, at time.Time) {
+		e.exec(`INSERT INTO lifecycle_mail (user_id, kind, status, attempts, due_at, sent_at) VALUES ($1, $2, 'sent', 1, $3, $3)`, a.user, kind, at)
+	}
+	sent(held, "quiet_day3", at("2026-12-13T10:00:00Z"))    // 23 h before Monday 09:00 UTC
+	sent(trial, "trial_ending", at("2026-12-14T08:00:00Z")) // an account notice: never holds the report
+	sent(late, "personal_hello", at("2026-12-14T08:30:00Z"))
+	e.exec(`INSERT INTO lifecycle_mail (user_id, kind, status, attempts, due_at) VALUES ($1, 'activation_day1', 'dropped', 0, $2)`,
+		trial.user, at("2026-12-14T08:50:00Z")) // a dropped mail was never sent: it holds nothing
+	clk := &clock{t: now}
+	s := &fakeSender{}
+	l := e.loop(clk, s, weekly.Voice{})
+	var logs bytes.Buffer
+	l.Log = slog.New(slog.NewTextHandler(&logs, nil))
+	if n := e.tick(l); n != 1 || len(s.to("trial@example.com")) != 1 {
+		t.Fatalf("09:00: sent %d (trial %d), want only the trial notice's user", n, len(s.to("trial@example.com")))
+	}
+	for _, a := range []acct{held, late} {
+		if status, _, _ := e.row(a, "2026-12-07"); status != "" {
+			t.Errorf("a held user's row = %q, want none", status)
+		}
+	}
+	for ts := now.Add(5 * time.Minute); ts.Before(at("2026-12-14T12:00:00Z")); ts = ts.Add(5 * time.Minute) {
+		clk.set(ts)
+		e.tick(l)
+		if len(s.to("held@example.com")) == 1 && ts.Before(at("2026-12-14T10:00:00Z")) {
+			t.Fatalf("held got its report at %v, within 24 h of its nudge", ts)
+		}
+	}
+	if len(s.to("held@example.com")) != 1 {
+		t.Error("held never got its report once the day had passed")
+	}
+	if len(s.to("late@example.com")) != 0 {
+		t.Error("late got a report within 24 h of its hello")
+	}
+	if status, _, _ := e.row(late, "2026-12-07"); status != "" {
+		t.Errorf("late's row = %q, want none (the week simply not sent)", status)
+	}
+	// The window's last tick logs the week left unsent, once, by user id and never by address.
+	if n := strings.Count(logs.String(), "not sent this week"); n != 1 || !strings.Contains(logs.String(), late.user.String()) ||
+		strings.Contains(logs.String(), "@example.com") {
+		t.Errorf("logs (%d lines naming the unsent week):\n%s", n, logs.String())
 	}
 }

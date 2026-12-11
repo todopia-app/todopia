@@ -14,7 +14,10 @@
     Wait; the condition gone (opted out, activated, paid, no longer / not yet the trial, no address, attempts
     spent) or more than `MaxLate` (48 h) late → Drop; at or over the day's cap (`cap > 0`) the personal mail →
     Skip for good, the others → Wait for the next UTC day. Day 1 is dropped once day 3 is due (sign-up + 72 h), so
-    the two never go back to back after an outage. The trial notices ignore the opt-out.
+    the two never go back to back after an outage. The trial notices ignore the opt-out. No two retention mails within
+    `RetentionGap` (24 h): every kind but the trial notices waits while the weekly report (`notify/weekly`, the
+    candidate's `LastWeeklySent` = `max(weekly_report.sent_at)` of sent rows) went out less than 24 h ago; `MaxLate`
+    still drops it. The weekly loop keeps the same gap from these mails.
   - Quiet nudges (`quiet_day3` / `quiet_day6` / `quiet_day9`, sign-up + 3 / 6 / 9 days): only for an activated account
     on the trial, not opted out, whose last activity (`greatest(max(session.last_seen_at), max(applied_mutation.created_at) of the owner's workspaces)`: the session is refreshed by HTTP requests only, edits ride a long-lived WebSocket; `applied_mutation` is written only by client pushes, never by `ApplySystem`, so the server's own changes — a calendar sync every few minutes, the entitlement, the unsubscribe — are not activity; index `applied_mutation_workspace_created_idx`, migration 00045) is 48 h old (`QuietAfter`; never seen counts as
     quiet); `QuietGap` (48 h) between two nudges, a nudge inside it → Wait (the candidate query carries `LastSeen` and
@@ -55,10 +58,10 @@
   address. The loop runs only when `TP_MAIL_PERSONAL_FROM` is set (`cmd/server`'s `newLifecycle`); with billing
   off there is no `billing_account`, so nothing is sent.
 - **Tests:** `schedule_test.go` (`TestDecideEachKindDue`, `TestDecideEachKindNotDue`, `TestDecideLateDrop`,
-  `TestDecideConditionGone`, `TestDecideCap`, `TestDecideDay1DroppedOnceDay3IsDue`, `TestDecideQuiet`, `TestDecideQuietNotDue`), `templates_test.go`
+  `TestDecideConditionGone`, `TestDecideCap`, `TestDecideDay1DroppedOnceDay3IsDue`, `TestDecideQuiet`, `TestDecideQuietNotDue`, `TestDecideWaitsAfterWeeklyReport`), `templates_test.go`
   (`TestTemplates`, `TestTemplatesQuiet`), `unsubscribe_test.go` (`TestToken`, `TestKeysNotPrinted`); `loop_integration_test.go` (dbtest, a fake sender): `TestLoopSendsOnceWithFakeSender` (two ticks
   at every step → one mail per kind), `TestLoopRetriesThenDrops`, `TestLoopDailyCap`,
   `TestActivatedAccountGetsNoActivationMail` (`activated_at` set), `TestPaidAccountGetsNoTrialMail`,
   `TestReconciledAccountGetsOnlyTrialMail`, `TestUnsubscribedGetsOnlyTrialNotices`, `TestLateMailDropped`,
-  `TestDay1NotSentOnceDay3IsDue`, `TestConcurrentTicksSendOnce`, `TestQuietNudges` (also: only the nudges carry `NudgeUTM`), `TestQuietNudgeGap`, `TestQuietNudgeGapAfterOutage`, `TestQuietEditsCountAsActivity` (a client push), `TestQuietServerChangesDoNotCountAsActivity` (an `ApplySystem` change); the route's
+  `TestDay1NotSentOnceDay3IsDue`, `TestConcurrentTicksSendOnce`, `TestQuietNudges` (also: only the nudges carry `NudgeUTM`), `TestQuietNudgeGap`, `TestQuietNudgeGapAfterOutage`, `TestQuietEditsCountAsActivity` (a client push), `TestQuietServerChangesDoNotCountAsActivity` (an `ApplySystem` change), `TestQuietNudgeWaitsAfterWeeklyReport`; the route's
   `TestUnsubscribe` in `api/billingapi`.

@@ -147,6 +147,8 @@ UPDATE billing_subscription SET scheduled_cancel = true WHERE paddle_subscriptio
 -- + 3, 6 and 9 days) read the latest activity (the later of the sessions' last_seen_at, which only HTTP requests refresh, and the
 -- latest client push to the owner's workspace, applied_mutation.created_at, which a long-lived sync WebSocket writes; the
 -- change log is not read: the server writes it too, a calendar sync every few minutes) and the latest quiet nudge sent.
+-- Every candidate carries the latest weekly report sent (notify/weekly's weekly_report): no two retention mails within
+-- 24 hours (retention e-mail spec).
 WITH due AS (
     SELECT ba.user_id, k.kind::text AS kind, ba.created_at + k.delay AS due_at, ba.trial_ends_at
     FROM billing_account ba
@@ -168,7 +170,9 @@ SELECT d.user_id, d.kind, d.due_at::timestamptz AS due_at, d.trial_ends_at, u.em
         (SELECT max(am.created_at) FROM applied_mutation am JOIN workspace w ON w.id = am.workspace_id
          WHERE w.owner_id = d.user_id))::timestamptz AS last_activity_at,
     (SELECT max(lm.sent_at) FROM lifecycle_mail lm
-        WHERE lm.user_id = d.user_id AND lm.kind LIKE 'quiet\_%' AND lm.status = 'sent')::timestamptz AS last_quiet_sent_at
+        WHERE lm.user_id = d.user_id AND lm.kind LIKE 'quiet\_%' AND lm.status = 'sent')::timestamptz AS last_quiet_sent_at,
+    (SELECT max(wr.sent_at) FROM weekly_report wr
+        WHERE wr.user_id = d.user_id AND wr.status = 'sent')::timestamptz AS last_weekly_sent_at
 FROM due d
 JOIN app_user u ON u.id = d.user_id
 LEFT JOIN entitlement e ON e.id = d.user_id
