@@ -32,6 +32,8 @@
 - `UserSettings.done_keeps_date` (40, `bool`) and `delete_needs_mod` (41, `bool`), owner 2026-12-11, migration 00043:
   completing a task keeps its date (false, the default, moves it to the day of completion) and deleting a selected task
   takes mod+Delete (false = the bare key); client-side preferences, plain booleans. Swift regenerated.
+- `UserSettings.weekly_report_off` (42, `bool`), retention e-mail spec 2026-12-11, migration 00047: no weekly report
+  e-mail (false, the default, = it is sent); the e-mail's unsubscribe link sets it too.
 - **Hide the night (2026-11-30, hide-the-night spec §4):** `UserSettings.night_hidden` (31), `night_start_min` (32),
   `night_end_min` (33) (28-30 are the mascot's); no protocol bump (an older client ignores them). Swift regenerated.
 - **App icons (2026-11-29, spec app icons §4):** `enum AppIcon {UNSPECIFIED, PLASTIC, REALISTIC, STANDARD}` and `UserSettings.app_icon` (27; UNSPECIFIED reads as PLASTIC, the server refuses it in an update). No protocol bump: an older client ignores the field and its masks never name it. The shared corpus `testdata/app-icons/cases.json` fixes which icon each client shows.

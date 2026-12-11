@@ -639,8 +639,6 @@ func TestSettingsDoneKeepsDateAndDeleteNeedsMod(t *testing.T) {
 	}
 }
 
-// hide_completed_subtasks (owner 2026-11-24) is a plain boolean display preference, off by default: a masked UPDATE
-// hides and shows the closed subtasks, and an unmasked one in the patch does not touch it.
 // weekly_report_off (retention e-mail spec) is a plain boolean preference, off by default: a masked UPDATE sets and
 // clears it, and one unmasked in the patch is not touched.
 func TestSettingsWeeklyReportOff(t *testing.T) {
@@ -659,6 +657,8 @@ func TestSettingsWeeklyReportOff(t *testing.T) {
 	}
 }
 
+// hide_completed_subtasks (owner 2026-11-24) is a plain boolean display preference, off by default: a masked UPDATE
+// hides and shows the closed subtasks, and an unmasked one in the patch does not touch it.
 func TestSettingsHideCompletedSubtasks(t *testing.T) {
 	e := newEnv(t)
 	id := e.settings().Id
