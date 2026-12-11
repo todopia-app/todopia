@@ -283,15 +283,18 @@
 
       <div class="field">
         <span class="name">Repeat from</span>
-        <Segmented
-          label="Repeat from"
-          options={[
-            { value: "due", label: "Due date" },
-            { value: "completion", label: "Completion" },
-          ]}
-          value={mode}
-          onselect={onmode}
-        />
+        <!-- In a row, as Ends: the control hugs its options instead of stretching across the panel. -->
+        <div class="end">
+          <Segmented
+            label="Repeat from"
+            options={[
+              { value: "due", label: "Due date" },
+              { value: "completion", label: "Completion" },
+            ]}
+            value={mode}
+            onselect={onmode}
+          />
+        </div>
         {#if completion}<p class="hint">The next one counts from the day you complete it, so weekdays and month days are not kept.</p>{/if}
       </div>
 
