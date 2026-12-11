@@ -169,11 +169,11 @@ func (q *Queries) WeeklyCandidates(ctx context.Context, now pgtype.Timestamptz) 
 }
 
 const weeklyDone = `-- name: WeeklyDone :many
-SELECT t.completed_at::timestamptz AS completed_at, t.title, l.color, l.name
+SELECT t.id, t.completed_at::timestamptz AS completed_at, t.title, l.color, l.name
 FROM task t JOIN list l ON l.id = t.list_id
 WHERE t.workspace_id = $1 AND t.status = 'done' AND t.deleted_at IS NULL
   AND t.completed_at >= $2::timestamptz AND t.completed_at < $3::timestamptz
-ORDER BY t.completed_at
+ORDER BY t.completed_at, t.id
 `
 
 type WeeklyDoneParams struct {
@@ -183,6 +183,7 @@ type WeeklyDoneParams struct {
 }
 
 type WeeklyDoneRow struct {
+	ID          pgtype.UUID
 	CompletedAt pgtype.Timestamptz
 	Title       string
 	Color       string
@@ -200,6 +201,7 @@ func (q *Queries) WeeklyDone(ctx context.Context, arg WeeklyDoneParams) ([]Weekl
 	for rows.Next() {
 		var i WeeklyDoneRow
 		if err := rows.Scan(
+			&i.ID,
 			&i.CompletedAt,
 			&i.Title,
 			&i.Color,

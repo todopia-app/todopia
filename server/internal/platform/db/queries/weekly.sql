@@ -29,11 +29,11 @@ ORDER BY u.created_at DESC, u.id;
 
 -- name: WeeklyDone :many
 -- The live done tasks completed in [@from, @to) in completion order, with their title and their list's colour and name.
-SELECT t.completed_at::timestamptz AS completed_at, t.title, l.color, l.name
+SELECT t.id, t.completed_at::timestamptz AS completed_at, t.title, l.color, l.name
 FROM task t JOIN list l ON l.id = t.list_id
 WHERE t.workspace_id = @workspace_id AND t.status = 'done' AND t.deleted_at IS NULL
   AND t.completed_at >= @from_at::timestamptz AND t.completed_at < @to_at::timestamptz
-ORDER BY t.completed_at;
+ORDER BY t.completed_at, t.id;
 
 -- name: WeeklyDoneDates :many
 -- The completion instants of all the workspace's live done tasks (the best streak reads them all).

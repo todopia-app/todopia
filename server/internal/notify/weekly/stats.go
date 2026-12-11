@@ -1,6 +1,7 @@
 package weekly
 
 import (
+	"bytes"
 	"slices"
 	"strings"
 	"time"
@@ -8,6 +9,7 @@ import (
 
 // Done is one task completed in the week (a live task of status done).
 type Done struct {
+	ID          [16]byte // the task's id: the tie-break of same-instant completions
 	CompletedAt time.Time
 	Title       string
 	ListColor   string
@@ -87,7 +89,12 @@ func Compute(week, prev []Done, allDoneDates []time.Time, next []Planned, start 
 	}
 
 	ordered := slices.Clone(week)
-	slices.SortStableFunc(ordered, func(a, b Done) int { return a.CompletedAt.Compare(b.CompletedAt) })
+	slices.SortStableFunc(ordered, func(a, b Done) int {
+		if c := a.CompletedAt.Compare(b.CompletedAt); c != 0 {
+			return c
+		}
+		return bytes.Compare(a.ID[:], b.ID[:])
+	})
 	lists := map[[2]string]int{}
 	for _, d := range ordered {
 		i, ok := index[dayNumber(d.CompletedAt.In(loc))]
