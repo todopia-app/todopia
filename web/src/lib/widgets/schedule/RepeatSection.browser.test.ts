@@ -82,9 +82,9 @@ describe("RepeatSection menu", () => {
     expect(sets(s).at(-1)!.rrule).toBe("FREQ=DAILY;COUNT=4");
   });
 
-  it("is not drawn for a subtask or a done task", async () => {
+  it("is not drawn for a done task; a subtask has it (ADR 0068)", async () => {
     const sub = await setup(repeating("t1", "", "2026-11-16", { parentTaskId: "p" }));
-    expect(sub.screen.container.querySelector("section")).toBeNull();
+    await expect.element(sub.screen.getByRole("button", { name: "Repeat: None" })).toBeVisible();
     await sub.screen.unmount();
     const done = await setup(repeating("t1", "FREQ=DAILY", "2026-11-16", { status: TaskStatus.DONE }));
     expect(done.screen.container.querySelector("section")).toBeNull();

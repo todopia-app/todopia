@@ -250,13 +250,16 @@
       </div>
     {/if}
     <!-- The section is its own lazy chunk (loaded with the editor's): it keeps the `task-editor` chunk
-         within its budget, and the date panel is complete without it for the moment it takes to load. -->
+         within its budget, and the date panel is complete without it for the moment it takes to load.
+         A task that takes no date takes no repeat either (a rule dates it, C4): no section then. -->
     {#if task}
-      {#await loadRepeatSection() then { default: RepeatSection }}
-        <RepeatSection {commands} {task} {session} weekStart={prefs.weekStart} />
-      {:catch}
-        <!-- The chunk did not load: the panel is complete without it. -->
-      {/await}
+      {#if !refused}
+        {#await loadRepeatSection() then { default: RepeatSection }}
+          <RepeatSection {commands} {task} {session} weekStart={prefs.weekStart} />
+        {:catch}
+          <!-- The chunk did not load: the panel is complete without it. -->
+        {/await}
+      {/if}
       {#await loadRemindersSection() then { default: RemindersSection }}
         <RemindersSection {commands} {notifications} {task} {session} hour12={prefs.hour12} />
       {:catch}

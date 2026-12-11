@@ -85,8 +85,7 @@ export interface DropResult {
 /** The tree rules the targets are checked against (`model/list.canMoveList`, `model/task.canNest`). */
 export interface DropRules {
   canMoveList(id: string, parentId: string | null): boolean;
-  /** `copy`: the drop is a copy (`rules.copy`), which has no repeat rule (`model/task.canNest`). */
-  canNest(id: string, parentTaskId: string | null, listId: string, copy: boolean): boolean;
+  canNest(id: string, parentTaskId: string | null, listId: string): boolean;
   /**
    * Given only for an outside drag (the task editor's subtasks, M2c+ subtask-drag spec): the dragged
    * task's place from the store, as it may have no row (its parent collapsed, hidden as scheduled,
@@ -347,7 +346,7 @@ function dropTask(rows: readonly Row[], item: Extract<DragItem, { kind: "task" }
   }
   // Into itself or a descendant, deeper than 10: for any member (a group's own place is the command's
   // no-op, as its members may sit apart).
-  for (const m of moved) if (!rules.canNest(m, parentTaskId, listId, rules.copy === true)) return BLOCKED;
+  for (const m of moved) if (!rules.canNest(m, parentTaskId, listId)) return BLOCKED;
   return { target: { kind: "task-move", listId, parentTaskId, index }, indicator };
 }
 

@@ -319,17 +319,16 @@ export function taskSubtreeHeight(
 /**
  * Whether the task may be placed under `newParentId` (`null` = top level) in the list `listId`
  * (the parent's list for a subtask): the client mirror of the server's task rules. Not itself or
- * one of its descendants, a live parent in `listId`, a live list, `depth(parent) + height(task) <= 10`,
- * and no parent for a task with a repeat rule (M5b A6: the server refuses it whatever the status) —
- * unless `copy`: a copy of the task goes there, and a copy never repeats (duplicate tasks D16, T3 ruling).
+ * one of its descendants, a live parent in `listId`, a live list, `depth(parent) + height(task) <= 10`.
+ * A repeating task nests as any task does (ADR 0068, superseding M5b A6).
  */
-export function canNest(e: TaskTree, id: string, newParentId: string | null, listId: string, copy = false): boolean {
+export function canNest(e: TaskTree, id: string, newParentId: string | null, listId: string): boolean {
   const t = e.tasks.get(id);
   if (!t || t.deletedAt) return false;
   const l = e.lists.get(listId);
   if (!l || l.deletedAt) return false;
   if (newParentId === null) return taskSubtreeHeight(e, id) <= MAX_DEPTH;
-  if (newParentId === id || (t.rrule !== "" && !copy)) return false;
+  if (newParentId === id) return false;
   const p = e.tasks.get(newParentId);
   // A subtask's list is its parent's (the server ignores the caller's list for one).
   if (!p || p.deletedAt || p.listId !== listId) return false;

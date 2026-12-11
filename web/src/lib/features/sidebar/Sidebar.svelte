@@ -736,7 +736,7 @@
   const NO_DROP = { target: { kind: "none" }, indicator: { kind: "none" } } as const;
   const rules = {
     canMoveList: (id: string, parentId: string | null) => canMoveList(e, id, parentId),
-    canNest: (id: string, parentTaskId: string | null, listId: string, copy: boolean) => canNest(e, id, parentTaskId, listId, copy),
+    canNest: (id: string, parentTaskId: string | null, listId: string) => canNest(e, id, parentTaskId, listId),
     doneSubtasks: () => !hideCompletedSubtasks,
   };
   /** The rules of a ⌥ drop: the move's, as a copy (`DropRules.copy`). */

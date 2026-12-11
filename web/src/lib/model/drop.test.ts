@@ -30,7 +30,7 @@ type Engine = ReturnType<typeof fakeEngine>;
 /** The real rules over an engine, as the sidebar passes them. */
 const rulesOf = (e: Engine) => ({
   canMoveList: (id: string, p: string | null) => canMoveList(e, id, p),
-  canNest: (id: string, p: string | null, l: string, copy = false) => canNest(e, id, p, l, copy),
+  canNest: (id: string, p: string | null, l: string) => canNest(e, id, p, l),
 });
 const NONE = { target: { kind: "none" }, indicator: { kind: "none" } };
 // No target because the rules refuse it: the only case the sidebar shows as "not allowed" (spec §5.4).
@@ -150,14 +150,14 @@ describe("resolveDrop, task in the subtask tree", () => {
     expect(rows.map((r) => r.key)).toEqual(["l:inbox", "l:work", "t:a", "t:a1", "t:a2", "t:a2x", "t:b", "l:home", "t:h", "new-list"]);
   });
 
-  it("nesting a repeating task under another task is blocked (M5b A6, through canNest)", () => {
+  it("a repeating task nests under another task (ADR 0068, through canNest)", () => {
     const r = fakeEngine({
       lists: [inbox, list("work", { sortKey: "b" })],
       tasks: [todo("a", "work", "a"), repeating("rep", "FREQ=DAILY", "2026-11-16", { listId: "work", sortKey: "b" })],
     });
     const rrows = sidebarRows(r, opts());
     expect(rrows.map((x) => x.key)).toEqual(["l:inbox", "l:work", "t:a", "t:rep", "new-list"]);
-    expect(resolveDrop(rrows, { kind: "task", id: "rep" }, at(2, 0.5), H, rulesOf(r))).toEqual(BLOCKED);
+    expect(resolveDrop(rrows, { kind: "task", id: "rep" }, at(2, 0.5), H, rulesOf(r)).target).toEqual(move("work", "a", 0));
     // Between top-level rows it still moves.
     expect(resolveDrop(rrows, { kind: "task", id: "rep" }, at(2, 0.1), H, rulesOf(r)).target).toEqual(move("work", null, 0));
   });
@@ -941,19 +941,6 @@ describe("resolveDrop, rules.copy", () => {
     // The move counts the original out.
     expect(resolveDrop(all, item, at(key("l:work"), 0.5), H, rulesOf(e)).target).toEqual(move("work", null, 2));
     expect(resolveDrop(all, item, at(key("a:work"), 0.5), H, rulesOf(e)).target).toEqual(move("work", null, 2));
-  });
-
-  it("canNest is asked as a copy: a repeating task's copy may go inside a task", () => {
-    const stub = (copy?: boolean): DropRules => ({ canMoveList: () => true, canNest: (_id, _p, _l, c) => c, ...(copy ? { copy } : {}) });
-    expect(drop("a", at(6, 0.5), stub(true)).target).toEqual(move("work", "b", 0));
-    expect(drop("a", at(6, 0.5), stub())).toEqual(BLOCKED);
-    const r = fakeEngine({
-      lists: [inbox, list("work", { sortKey: "b" })],
-      tasks: [todo("a", "work", "a"), repeating("rep", "FREQ=DAILY", "2026-11-16", { listId: "work", sortKey: "b" })],
-    });
-    const rr = sidebarRows(r, opts()); // 0 l:inbox, 1 l:work, 2 t:a, 3 t:rep
-    expect(resolveDrop(rr, { kind: "task", id: "rep" }, at(2, 0.5), H, rulesOf(r))).toEqual(BLOCKED);
-    expect(resolveDrop(rr, { kind: "task", id: "rep" }, at(2, 0.5), H, { ...rulesOf(r), copy: true }).target).toEqual(move("work", "a", 0));
   });
 
   it("a group's index counts every member; onto a list END_INDEX", () => {

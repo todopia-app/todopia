@@ -58,7 +58,9 @@ the client, and five facts of the code make that a foundation question:
 3. **No repeat without a schedule, and none on a subtask.** `planner/task.Normalize` clears the repeat of a
    task a merge leaves unscheduled (as it turns a dated backlog task `todo`); a rule on a task with a parent is
    rejected after the merge (a structural rule, invariant 7). The client writes the cleared fields explicitly
-   wherever it clears a date (the date panel, the backlog), so `⌘Z` restores the repeat.
+   wherever it clears a date (the date panel, the backlog), so `⌘Z` restores the repeat. *(The subtask half is
+   superseded by [ADR 0068](0068-repeating-subtasks.md): a subtask repeats as a task does, and its occurrences'
+   copies are its siblings under the same parent.)*
 4. **An occurrence is `{id, occurrence}`**: the series' task id and the occurrence's date (`YYYY-MM-DD`, the
    series' wall clock). It is not an entity, has no id of its own and is never a mutation target: every
    mutation still names the series or a copy. Calendar items are keyed by the task id for a real task and by

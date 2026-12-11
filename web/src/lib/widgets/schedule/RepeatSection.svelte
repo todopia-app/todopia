@@ -15,7 +15,8 @@
   // Every control is one `task.setRepeat` of the panel's session (coalesced as one undo step, A27); the
   // section holds only what is on screen (the open menu, whether the custom form is open, the number
   // fields' text) and reads the rule from the task, so a change another device made shows at once.
-  // A subtask and a closed task (done or won't do) have no repeat (A6): the section is not drawn for them.
+  // A closed task (done or won't do) has no repeat: the section is not drawn for it. A subtask repeats as any
+  // task does (ADR 0068).
   // Without access (billing spec §5.4) everything shows: the number and date fields are read-only and
   // a pick is a refused run (the paywall), after which the monthly radios show the rule again.
   let {
@@ -41,7 +42,7 @@
   const SIMPLE = new Set(["daily", "weekly", "monthly-day", "yearly"]);
   const SIMPLE_LABELS: Record<string, string> = { daily: "Daily", weekly: "Weekly", "monthly-day": "Monthly", yearly: "Yearly" };
 
-  const hidden = $derived(task.parentTaskId !== "" || isClosed(task));
+  const hidden = $derived(isClosed(task));
   const rule = $derived(task.rrule === "" ? null : parseRule(task.rrule));
   const mode = $derived<Mode>(task.repeatMode === RepeatMode.COMPLETION ? "completion" : "due");
   const completion = $derived(mode === "completion");

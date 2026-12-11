@@ -499,6 +499,12 @@ describe("occurrenceItems", () => {
     expect(occ(e, day("2026-11-30")).header.map((i) => i.id)).toEqual(["s/2026-11-30"]);
   });
 
+  it("a repeating subtask draws its occurrences as a top-level series does (ADR 0068)", () => {
+    const e = engineOf(task("p"), repeating("s", "FREQ=WEEKLY;BYDAY=MO", "2026-11-16", { parentTaskId: "p" }));
+    expect(dayItems(e, day("2026-11-16"), BERLIN).header.map((i) => [i.id, i.occ])).toEqual([["s", "2026-11-16"]]);
+    expect(occ(e, day("2026-11-23")).header.map((i) => [i.id, i.task, i.occ])).toEqual([["s/2026-11-23", "s", "2026-11-23"]]);
+  });
+
   it("a 3-day series shows each occurrence on every day it covers, the window's header once per occurrence", () => {
     const e = engineOf(repeating("s", "FREQ=WEEKLY;BYDAY=SA", { kind: "allDay", start: "2026-11-14", end: "2026-11-16" }));
     const sat = { id: "s/2026-11-21", task: "s", occ: "2026-11-21", virtual: true as const, from: day("2026-11-21"), to: day("2026-11-23"), done: false, wontDo: false };
@@ -562,13 +568,12 @@ describe("occurrenceItems", () => {
     expect(occ(e, day("2026-11-19")).header).toEqual([]);
   });
 
-  it("draws nothing for a completion-mode, done, trashed, backlog or subtask series", () => {
+  it("draws nothing for a completion-mode, done, trashed or backlog series", () => {
     const e = engineOf(
       repeating("comp", "FREQ=DAILY", "2026-11-16", { repeatMode: RepeatMode.COMPLETION }),
       repeating("done", "FREQ=DAILY", "2026-11-16", { status: TaskStatus.DONE }),
       repeating("gone", "FREQ=DAILY", "2026-11-16", { deletedAt: ts(1) }),
       repeating("back", "FREQ=DAILY", "2026-11-16", { status: TaskStatus.BACKLOG }),
-      repeating("sub", "FREQ=DAILY", "2026-11-16", { parentTaskId: "p" }),
     );
     expect(calendarSeries(e.repeatingTasks())).toEqual([]);
     expect(occ(e, day("2026-11-18"))).toEqual({ grid: [], header: [] });

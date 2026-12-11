@@ -48,13 +48,13 @@ const G3 = "0193a1b2-c3d4-7e5f-8a9b-000000000003";
 const TODAY = day("2026-11-16");
 
 describe("seriesOf", () => {
-  it("is undefined unless a live, not done, scheduled top-level task has a valid rule", () => {
+  it("is undefined unless a live, not done, scheduled task has a valid rule; a subtask is one (ADR 0068)", () => {
     const ok = "2026-11-16";
     expect(seriesOf(repeating("a", "FREQ=DAILY", ok))).toBeDefined();
     expect(seriesOf(task("plain", { scheduleKind: ScheduleKind.ALL_DAY, startDate: ok, endDate: ok }))).toBeUndefined();
     expect(seriesOf(repeating("done", "FREQ=DAILY", ok, { status: TaskStatus.DONE }))).toBeUndefined();
     expect(seriesOf(repeating("trashed", "FREQ=DAILY", ok, { deletedAt: ts(1) }))).toBeUndefined();
-    expect(seriesOf(repeating("sub", "FREQ=DAILY", ok, { parentTaskId: "p" }))).toBeUndefined();
+    expect(seriesOf(repeating("sub", "FREQ=DAILY", ok, { parentTaskId: "p" }))).toBeDefined();
     expect(seriesOf(repeating("undated", "FREQ=DAILY", { kind: "none" }))).toBeUndefined();
     expect(seriesOf(repeating("bad", "FREQ=DAILY;INTERVAL=1", ok))).toBeUndefined();
     expect(seriesOf(repeating("byInCompletion", "FREQ=WEEKLY;BYDAY=MO", ok, { repeatMode: PbRepeatMode.COMPLETION }))).toBeUndefined();
@@ -546,6 +546,59 @@ describe("detachOccurrence", () => {
   });
 });
 
+describe("a repeating subtask (ADR 0068)", () => {
+  /** The parent p with the weekly subtask r (Mondays from 16 Nov) between the subtasks a and z; another top-level task late in the list. */
+  const tree = (r: Task) =>
+    fakeEngine({
+      lists: [list("l1")],
+      tasks: [
+        task("p", { listId: "l1", sortKey: "a" }),
+        task("late", { listId: "l1", sortKey: "x" }),
+        task("a", { listId: "l1", parentTaskId: "p", sortKey: "a" }),
+        r,
+        task("z", { listId: "l1", parentTaskId: "p", sortKey: "c", status: TaskStatus.DONE }),
+      ],
+    });
+  const sub = () => repeating("r", "FREQ=WEEKLY;BYDAY=MO", "2026-11-16", { listId: "l1", parentTaskId: "p", sortKey: "b" });
+
+  it("completing its current occurrence: the done copy is a sibling at the end of the parent's subtasks; the series advances under the parent", () => {
+    const t = sub();
+    const r = closeOccurrence(tree(t), t, { copyId: COPY, today: TODAY, status: TaskStatus.DONE })!;
+    const [copy, adv] = r.mutations;
+    expect(r.mutations).toHaveLength(2);
+    expect(v(copy!)).toMatchObject({ id: COPY, listId: "l1", parentTaskId: "p", status: TaskStatus.DONE, startDate: "2026-11-16", rrule: "" });
+    expect(paths(copy!)).toContain("parent_task_id");
+    expect(v(copy!).sortKey > "c").toBe(true); // after the parent's last subtask
+    expect(v(copy!).sortKey < "x").toBe(true); // keyed among the siblings, not at the end of the list
+    expect(adv!.id).toBe("r");
+    expect(paths(adv!)).not.toContain("parent_task_id");
+    expect(v(adv!).startDate).toBe("2026-11-23");
+  });
+
+  it("completing or detaching a virtual occurrence: the copy under the same parent and the exdate", () => {
+    const t = sub();
+    const done = closeOccurrence(tree(t), t, { date: "2026-11-23", copyId: COPY, today: TODAY, status: TaskStatus.DONE })!;
+    expect(v(done.mutations[0]!)).toMatchObject({ parentTaskId: "p", status: TaskStatus.DONE, startDate: "2026-11-23" });
+    expect(v(done.mutations[1]!).exdates).toEqual(["2026-11-23"]);
+    const moved = detachOccurrence(tree(t), t, { date: "2026-11-30", copyId: COPY, schedule: { kind: "allDay", start: "2026-12-02", end: "2026-12-02" }, today: TODAY })!;
+    expect(v(moved[0]!)).toMatchObject({ parentTaskId: "p", status: TaskStatus.TODO, startDate: "2026-12-02", rrule: "" });
+    expect(v(moved[1]!).exdates).toEqual(["2026-11-30"]);
+  });
+
+  it("a top-level series' copy stays top-level", () => {
+    const t = repeating("r", "FREQ=WEEKLY;BYDAY=MO", "2026-11-16", { listId: "l1", sortKey: "m" });
+    const r = closeOccurrence(tree(task("b", { listId: "l1", parentTaskId: "p", sortKey: "b" })), t, { copyId: COPY, today: TODAY, status: TaskStatus.DONE })!;
+    expect(v(r.mutations[0]!).parentTaskId).toBe("");
+    expect(paths(r.mutations[0]!)).not.toContain("parent_task_id");
+    expect(v(r.mutations[0]!).sortKey > "x").toBe(true);
+  });
+
+  it("setRepeat sets a rule on a subtask as on any task", () => {
+    const m = setRepeat(task("s", { listId: "l1", parentTaskId: "p" }), { rrule: "FREQ=DAILY", mode: "due", today: "2026-11-16" })!;
+    expect(v(m)).toMatchObject({ rrule: "FREQ=DAILY", startDate: "2026-11-16", repeatMode: PbRepeatMode.DUE });
+  });
+});
+
 describe("endBefore", () => {
   it("ends the rule the day before a virtual occurrence (UNTIL, COUNT dropped)", () => {
     const t = repeating("r", "FREQ=WEEKLY;BYDAY=MO;COUNT=5", "2026-11-16");
@@ -611,12 +664,11 @@ describe("setRepeat", () => {
     expect(setRepeat(task("p"), { rrule: "", mode: "due", today: TODAY_ISO })).toBeNull();
   });
 
-  it("null when unchanged, invalid, completion with BY parts, a subtask, or no rule date from the start", () => {
+  it("null when unchanged, invalid, completion with BY parts, or no rule date from the start", () => {
     const t = repeating("r", "FREQ=WEEKLY;BYDAY=MO", "2026-11-16");
     expect(setRepeat(t, { rrule: "FREQ=WEEKLY;BYDAY=MO", mode: "due", today: TODAY_ISO })).toBeNull();
     expect(setRepeat(t, { rrule: "FREQ=DAILY;INTERVAL=1", mode: "due", today: TODAY_ISO })).toBeNull();
     expect(setRepeat(t, { rrule: "FREQ=WEEKLY;BYDAY=MO", mode: "completion", today: TODAY_ISO })).toBeNull();
-    expect(setRepeat(task("s", { parentTaskId: "p" }), { rrule: "FREQ=DAILY", mode: "due", today: TODAY_ISO })).toBeNull();
     expect(setRepeat(t, { rrule: "FREQ=WEEKLY;BYDAY=TU;UNTIL=20261116", mode: "due", today: TODAY_ISO })).toBeNull();
   });
 });

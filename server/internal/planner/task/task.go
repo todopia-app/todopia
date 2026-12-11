@@ -323,9 +323,6 @@ func validateRepeat(t Task) *planner.Error {
 	if err != nil {
 		return planner.Reject(planner.CodeInvalid, "rrule: %v", err)
 	}
-	if t.ParentTaskID != nil {
-		return planner.Reject(planner.CodeInvalid, "a subtask cannot repeat")
-	}
 	if !hasSchedule(&t) {
 		return planner.Reject(planner.CodeInvalid, "a task without a schedule cannot repeat")
 	}

@@ -728,7 +728,7 @@ function duplicatePlan(
     return [{ t: i.t, ...(i.occurrence === undefined ? {} : { occurrence: i.occurrence }), schedule, current, from: i.src.from }];
   });
   const items = topmostOf(ctx, ok);
-  if (items.length === 0 || (drop?.kind === "task-move" && !items.every((i) => canNest(ctx.engine, i.t.id, drop.parentTaskId, drop.listId, true)))) return undefined;
+  if (items.length === 0 || (drop?.kind === "task-move" && !items.every((i) => canNest(ctx.engine, i.t.id, drop.parentTaskId, drop.listId)))) return undefined;
   // A selected item under a copied root is copied with it (T3 ruling I1): it counts as copied and, in a
   // calendar drop, its copy takes its own schedule (a refused one keeps its original's).
   const roots = new Set(items);
@@ -1110,7 +1110,7 @@ function moveStep(ctx: CommandContext, moving: readonly Task[], listId: string, 
   return p.mutations;
 }
 
-/** `task.move`'s tasks (series-level, R4; the topmost only, D4) when each may go there (`canNest`: depth ≤ 10, no cycle, A6). */
+/** `task.move`'s tasks (series-level, R4; the topmost only, D4) when each may go there (`canNest`: depth ≤ 10, no cycle). */
 function moveTasks(ctx: CommandContext, a: CommandArgs["task.move"]): Task[] | undefined {
   if (a.before === undefined && !validIndex(a.index)) return undefined;
   const items = seriesItems(ctx, itemsOf(a));
@@ -1883,12 +1883,17 @@ export const shift: Command<"task.shift"> = {
   },
 };
 
-/** A7 / A8 / A23: the repeat UPDATE for a live, top-level, not closed task; `mode` omitted keeps the task's own. */
+/**
+ * A7 / A8 / A23: the repeat UPDATE for a live, not closed task (a subtask too, ADR 0068); `mode` omitted keeps the
+ * task's own. A rule dates an undated task today (A8), so a backlog subtask of a backlog parent takes none (C4).
+ */
 function repeatChange(ctx: CommandContext, a: CommandArgs["task.setRepeat"]): { t: Task; m: Mutation } | undefined {
   const t = liveTask(ctx, a.id);
-  if (t === undefined || isClosed(t) || isNote(t) || t.parentTaskId !== "") return undefined;
+  if (t === undefined || isClosed(t) || isNote(t)) return undefined;
+  const today = deviceToday(ctx);
+  if (a.rrule !== "" && scheduleOf(t).kind === "none" && dateRefused(ctx, t, { kind: "allDay", start: today, end: today })) return undefined;
   const mode = a.mode ?? (t.repeatMode === RepeatMode.COMPLETION ? "completion" : "due");
-  const m = setRepeat(t, { rrule: a.rrule, mode, today: deviceToday(ctx), defaults: defaultsOf(ctx) });
+  const m = setRepeat(t, { rrule: a.rrule, mode, today, defaults: defaultsOf(ctx) });
   return m === null ? undefined : { t, m };
 }
 

@@ -503,14 +503,14 @@ describe("canNest", () => {
     expect(canNest(e, "s", "nope", "l1")).toBe(false);
   });
 
-  it("refuses a parent for a repeating task (A6), top level stays allowed", () => {
+  it("a repeating task nests as any task does (ADR 0068, superseding M5b A6)", () => {
     const e = chain(2, [repeating("r", "FREQ=DAILY", "2026-11-16"), repeating("done", "FREQ=DAILY", "2026-11-16", { status: TaskStatus.DONE })]);
-    expect(canNest(e, "r", "t2", "l1")).toBe(false);
+    expect(canNest(e, "r", "t2", "l1")).toBe(true);
     expect(canNest(e, "r", null, "l1")).toBe(true);
-    // The server refuses a rule under a parent whatever the status (a done last occurrence keeps its rule).
-    expect(canNest(e, "done", "t1", "l1")).toBe(false);
-    // A repeating task may still be a parent.
+    expect(canNest(e, "done", "t1", "l1")).toBe(true);
+    // A repeating task may be a parent, and the other rules still hold for it.
     expect(canNest(e, "t2", "r", "l1")).toBe(true);
+    expect(canNest(e, "r", "r", "l1")).toBe(false);
   });
 
   it("enforces depth 10: depth(parent) + height(task) <= 10", () => {

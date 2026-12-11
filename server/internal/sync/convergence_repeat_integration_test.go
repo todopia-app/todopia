@@ -28,16 +28,10 @@ var (
 const (
 	hitRepeatSet        = "repeat: acked UPDATE that sets a rule"
 	hitRepeatNormalized = "repeat: a schedule cleared by an UPDATE cleared the rule"
-	hitRepeatRace       = "repeat: a rule and a parent met in a merge (INVALID)"
+	hitRepeatNested     = "repeat: a rule and a parent met in a merge (both acked: a repeating subtask)"
 	hitRepeatExdates    = "repeat: exdates met no rule in a merge (dropped)"
 	hitRepeatPartial    = "repeat: a partial repeat UPDATE met another device's setRepeat (both acked)"
 )
-
-// subtaskRepeatRace is the reject a rule meeting a parent in a merge gets. The
-// generators never nest a task that repeats in their view nor set a rule on a
-// subtask, so it only comes from two devices racing (A6); it is the one
-// INVALID the run tolerates.
-const subtaskRepeatRace = "a subtask cannot repeat"
 
 // drawRepeat draws a rule (or none), its mode and sorted, unique exdates.
 func drawRepeat(rt *rapid.T) *pb.Task {
@@ -59,24 +53,25 @@ func drawRepeat(rt *rapid.T) *pb.Task {
 	return t
 }
 
-// repeatTargets are the live, scheduled top-level tasks of the client's view.
+// repeatTargets are the live, scheduled tasks of the client's view, subtasks
+// included (ADR 0068).
 func repeatTargets(rows map[string]proto.Message, tasks []string) []string {
 	var out []string
 	for _, id := range tasks {
-		if t := rows[id].(*pb.Task); t.ParentTaskId == "" && t.ScheduleKind != pb.ScheduleKind_SCHEDULE_KIND_NONE {
+		if t := rows[id].(*pb.Task); t.ScheduleKind != pb.ScheduleKind_SCHEDULE_KIND_NONE {
 			out = append(out, id)
 		}
 	}
 	return out
 }
 
-// repeats reports whether the task repeats in the client's view (it must not be nested, A6).
+// repeats reports whether the task repeats in the client's view.
 func repeats(rows map[string]proto.Message, id string) bool {
 	t, ok := rows[id].(*pb.Task)
 	return ok && t.Rrule != ""
 }
 
-// setRepeat sets or clears the repeat of a top-level scheduled task, always
+// setRepeat sets or clears the repeat of a scheduled task, always
 // masking the three fields together (like the web client's builders).
 func (w *world) setRepeat(rt *rapid.T, c *simClient, rows map[string]proto.Message, tasks []string) {
 	targets := repeatTargets(rows, tasks)
@@ -222,10 +217,11 @@ func (w *world) repeatScenario(rt *rapid.T, c *simClient, lists []string) {
 	c.created[sub] = true
 }
 
-// repeatRace makes a rule and a parent meet in a merge (A6): c creates a dated
+// repeatRace makes a rule and a parent meet in a merge: c creates a dated
 // top-level task and a would-be parent and syncs them, a second client learns
-// both, then c sets a rule on the task while the other nests it; whichever
-// arrives second is refused INVALID ("a subtask cannot repeat").
+// both, then c sets a rule on the task while the other nests it. Both are acked
+// in either order (ADR 0068: a subtask repeats; until then the later arrival
+// was refused INVALID, M5b A6), leaving a repeating subtask.
 func (w *world) repeatRace(rt *rapid.T, c *simClient, lists []string) {
 	i := slices.Index(w.clients, c)
 	d := w.clients[(i+1)%len(w.clients)]
@@ -250,16 +246,22 @@ func (w *world) repeatRace(rt *rapid.T, c *simClient, lists []string) {
 	if _, ok := rows[parent]; !ok {
 		return
 	}
-	w.enqueue(c, withTask(w.newMut(pb.EntityKind_ENTITY_KIND_TASK, id, pb.Op_OP_UPDATE),
-		&pb.Task{Rrule: "FREQ=DAILY", RepeatMode: pb.RepeatMode_REPEAT_MODE_DUE}, repeatPaths...))
-	w.enqueue(d, withTask(w.newMut(pb.EntityKind_ENTITY_KIND_TASK, id, pb.Op_OP_UPDATE),
-		&pb.Task{ListId: rows[parent].(*pb.Task).ListId, ParentTaskId: parent}, "list_id", "parent_task_id"))
+	rule := withTask(w.newMut(pb.EntityKind_ENTITY_KIND_TASK, id, pb.Op_OP_UPDATE),
+		&pb.Task{Rrule: "FREQ=DAILY", RepeatMode: pb.RepeatMode_REPEAT_MODE_DUE}, repeatPaths...)
+	nest := withTask(w.newMut(pb.EntityKind_ENTITY_KIND_TASK, id, pb.Op_OP_UPDATE),
+		&pb.Task{ListId: rows[parent].(*pb.Task).ListId, ParentTaskId: parent}, "list_id", "parent_task_id")
+	w.enqueue(c, rule)
+	w.enqueue(d, nest)
 	first, second := c, d
 	if rapid.Bool().Draw(rt, "racefirst") {
 		first, second = d, c
 	}
 	w.doFlush(rt, first, 0)
 	w.doFlush(rt, second, 0)
+	acked := func(m *pb.Mutation) bool { r := w.seen[m.ClientMutId]; return r != nil && r.GetReject() == nil }
+	if acked(rule) && acked(nest) {
+		w.hits[hitRepeatNested] = true
+	}
 }
 
 // normalizeRepeat is the server's "no schedule => no repeat" (A5) and "no

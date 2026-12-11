@@ -27,6 +27,7 @@ import {
 import { atWallTime, deviceZone, epochDayOfIso, parseIsoDate, wallClock } from "../../core/time";
 import { reminderCode, remindersOf } from "../../model/reminders";
 import { sameSchedule, scheduleFields, scheduleOf, type Schedule } from "../../model/schedule";
+import { seriesOf } from "../../model/repeat";
 import { hiddenInSidebar } from "../../model/sidebar";
 import type { KeyEventLike } from "../keymap";
 import { liveTagsOf } from "../../model/tag";
@@ -5956,9 +5957,10 @@ describe("M5b: occurrences of repeating tasks and the repeat commands (spec §5.
       expect(f.engine.tasks.get("b")!.startDate).toBe("2026-11-18");
     });
 
-    it("unavailable for a subtask, a done or trashed task, an unchanged rule, completion mode with BY parts, a bad rule", () => {
+    it("unavailable for a done or trashed task, an unchanged rule, completion mode with BY parts, a bad rule; a subtask repeats (ADR 0068)", () => {
       const f = on([series(), top("p", "p"), sub("s", "p", "a"), top("d", "d", { status: DONE }), top("x", "x", { deletedAt: ts(1) })]);
-      for (const id of ["s", "d", "x", "nope"]) expect(f.cmds.available("task.setRepeat", { id, rrule: "FREQ=DAILY" }), id).toBe(false);
+      for (const id of ["d", "x", "nope"]) expect(f.cmds.available("task.setRepeat", { id, rrule: "FREQ=DAILY" }), id).toBe(false);
+      expect(f.cmds.available("task.setRepeat", { id: "s", rrule: "FREQ=DAILY" })).toBe(true);
       expect(f.cmds.available("task.setRepeat", { id: "w", rrule: WEEKLY })).toBe(false);
       expect(f.cmds.available("task.setRepeat", { id: "w", rrule: WEEKLY, mode: "completion" })).toBe(false);
       expect(f.cmds.available("task.setRepeat", { id: "w", rrule: "FREQ=WEEKLY", mode: "completion" })).toBe(true);
@@ -6069,11 +6071,79 @@ describe("M5b: occurrences of repeating tasks and the repeat commands (spec §5.
     });
   });
 
-  it("task.indent of a repeating task is unavailable (A6); the key bindings are unchanged", () => {
-    const f = on([top("a", "a"), series(WEEKLY, { sortKey: "b" })]);
-    expect(f.cmds.available("task.indent", { id: "w" })).toBe(false);
-    expect(f.cmds.available("task.move", { id: "w", listId: INBOX, parentId: "a", index: 0 })).toBe(false);
+  it("the repeat commands have no key bindings", () => {
+    const f = on([series()]);
     for (const id of ["task.setRepeat", "task.skipOccurrence", "task.detachOccurrence", "task.deleteRepeat"] as const) expect(f.cmds.bindings(id), id).toEqual([]);
+  });
+
+  describe("repeating subtasks (ADR 0068, superseding A6)", () => {
+    /** The parent p (a plain to-do) with a done checklist item d and the weekly subtask s (Mondays from 16 Nov). */
+    const subSeries = (over: Partial<Task> = {}) => repeating("s", WEEKLY, "2026-11-16", { listId: INBOX, parentTaskId: "p", sortKey: "b", title: "Stretch", ...over });
+    const s = (f: Fakes) => f.engine.tasks.get("s")!;
+    const children = (f: Fakes) => f.engine.childrenOf("p").filter((t) => !t.deletedAt);
+
+    it("task.setRepeat on a subtask makes it a series; task.indent and task.move nest a series, its rule kept", () => {
+      const f = on([top("p", "p"), sub("a", "p", "a", scheduleFields(day("2026-11-17"))), series(WEEKLY, { sortKey: "q" })]);
+      expect(f.cmds.run("task.setRepeat", { id: "a", rrule: "FREQ=DAILY" })).toBe("ran");
+      expect(f.engine.tasks.get("a")).toMatchObject({ parentTaskId: "p", rrule: "FREQ=DAILY", startDate: "2026-11-17" });
+      expect(seriesOf(f.engine.tasks.get("a")!)).toBeDefined();
+      expect(f.cmds.available("task.indent", { id: "w" })).toBe(true);
+      expect(f.cmds.run("task.move", { id: "w", listId: INBOX, parentId: "p", index: 0 })).toBe("ran");
+      expect(w(f)).toMatchObject({ parentTaskId: "p", rrule: WEEKLY, startDate: "2026-11-16" });
+    });
+
+    it("a backlog subtask of a backlog parent takes no rule (a rule would date it, C4); under a to-do parent it does", () => {
+      const B = TaskStatus.BACKLOG;
+      const f = on([top("p", "p", { status: B }), sub("a", "p", "a", { status: B }), top("q", "q"), sub("b", "q", "a", { status: B })]);
+      expect(f.cmds.available("task.setRepeat", { id: "a", rrule: "FREQ=DAILY" })).toBe(false);
+      expect(f.cmds.run("task.setRepeat", { id: "b", rrule: "FREQ=DAILY" })).toBe("ran");
+      expect(f.engine.tasks.get("b")).toMatchObject({ status: T, startDate: "2026-11-16", rrule: "FREQ=DAILY", parentTaskId: "q" });
+    });
+
+    it("x on a repeating subtask: a done copy under the same parent, after its siblings; the series advances; one undo", () => {
+      const f = on([top("p", "p"), sub("d", "p", "a", { status: DONE }), subSeries(), sub("c", "p", "c")]);
+      expect(f.cmds.run("task.toggleDone", { id: "s" })).toBe("ran");
+      const copy = children(f).find((t) => !["d", "s", "c"].includes(t.id))!;
+      expect(copy).toMatchObject({ parentTaskId: "p", listId: INBOX, status: DONE, startDate: "2026-11-16", rrule: "", title: "Stretch" });
+      expect(children(f).map((t) => t.id)).toEqual(["d", "s", "c", copy.id]);
+      expect(s(f)).toMatchObject({ parentTaskId: "p", startDate: "2026-11-23", status: T, rrule: WEEKLY });
+      // The parent and its other subtasks are untouched.
+      expect([f.engine.tasks.get("p")!.status, f.engine.tasks.get("d")!.status, f.engine.tasks.get("c")!.status]).toEqual([T, DONE, T]);
+      f.cmds.undo();
+      expect(children(f).map((t) => t.id)).toEqual(["d", "s", "c"]);
+      expect(s(f).startDate).toBe("2026-11-16");
+    });
+
+    it("a virtual occurrence completes or detaches into a copy under the same parent (A16, A14)", () => {
+      const f = on([top("p", "p"), subSeries()]);
+      expect(f.cmds.run("task.toggleDone", { id: "s", occurrence: "2026-11-23" })).toBe("ran");
+      expect(f.cmds.run("task.setSchedule", { id: "s", occurrence: "2026-11-30", schedule: day("2026-12-02"), session: "g" })).toBe("ran");
+      const made = children(f).filter((t) => t.id !== "s");
+      expect(made.map((t) => [t.parentTaskId, t.status, t.startDate, t.rrule])).toEqual([
+        ["p", DONE, "2026-11-23", ""],
+        ["p", T, "2026-12-02", ""],
+      ]);
+      expect(s(f)).toMatchObject({ startDate: "2026-11-16", exdates: ["2026-11-23", "2026-11-30"] });
+    });
+
+    it("completing the parent completes the repeating subtask as a plain one: its series ends, its rule stays (M2c); reopening it resumes", () => {
+      const f = on([top("p", "p"), subSeries()]);
+      expect(f.cmds.run("task.toggleDone", { id: "p" })).toBe("ran");
+      expect(s(f)).toMatchObject({ status: DONE, startDate: "2026-11-16", rrule: WEEKLY });
+      expect(seriesOf(s(f))).toBeUndefined();
+      expect(children(f).map((t) => t.id)).toEqual(["s"]); // no copy
+      expect(f.cmds.run("task.toggleDone", { id: "s" })).toBe("ran");
+      expect(s(f)).toMatchObject({ status: T, startDate: "2026-11-16" });
+      expect(seriesOf(s(f))).toBeDefined();
+    });
+
+    it("a repeating parent's advance reopens its done subtasks and leaves a repeating subtask's own rule and schedule (A16)", () => {
+      const f = on([series(), sub("d", "w", "a", { status: DONE }), subSeries({ parentTaskId: "w", startDate: "2026-11-18", endDate: "2026-11-18", rrule: "FREQ=DAILY" })]);
+      expect(f.cmds.run("task.toggleDone", { id: "w" })).toBe("ran");
+      expect(w(f).startDate).toBe("2026-11-23");
+      expect(f.engine.tasks.get("d")!.status).toBe(T);
+      expect(s(f)).toMatchObject({ status: T, startDate: "2026-11-18", rrule: "FREQ=DAILY", parentTaskId: "w" });
+    });
   });
 });
 
@@ -8210,8 +8280,8 @@ describe("task.duplicate (spec 2026-11-19 §5, ADR 0025)", () => {
       it("a calendar occurrence copied into a task becomes a subtask without a rule (the copy is checked, not the series; D16)", async () => {
         const f = on([series(), top("p", "p")]);
         const before = rows(f);
-        // The move of the series itself there is refused (a repeating task has no parent, M5b A6).
-        expect(f.cmds.available("task.move", { id: "w", listId: INBOX, parentId: "p", index: 0 })).toBe(false);
+        // The series itself may go there too (a subtask repeats, ADR 0068); its copy has no rule.
+        expect(f.cmds.available("task.move", { id: "w", listId: INBOX, parentId: "p", index: 0 })).toBe(true);
         expect(await dup(f, { items: [{ id: "w", occurrence: "2026-11-23" }], to: moveTo(END_INDEX, "p") })).toBe("ran");
         const [copy] = childIds(f, "p").map((id) => f.engine.tasks.get(id)!);
         expect(copy).toMatchObject({ title: "Stand-up", parentTaskId: "p", rrule: "", status: T });

@@ -1134,14 +1134,19 @@ func TestApplyRepeat(t *testing.T) {
 	}
 	e.applyAll(taskUpd(id, &pb.Task{RepeatMode: pb.RepeatMode_REPEAT_MODE_COMPLETION}, "repeat_mode"))
 
-	// refusals: a bad rule, an unknown mode, a bad exdate, a rule on a subtask
+	// refusals: a bad rule, an unknown mode, a bad exdate
 	wantReject(t, e.apply(taskUpd(id, &pb.Task{Rrule: "FREQ=DAILY;INTERVAL=1"}, "rrule"))[0], pb.RejectCode_REJECT_CODE_INVALID)
 	wantReject(t, e.apply(taskUpd(id, &pb.Task{RepeatMode: pb.RepeatMode(7)}, "repeat_mode"))[0], pb.RejectCode_REJECT_CODE_INVALID)
 	wantReject(t, e.apply(taskUpd(id, &pb.Task{Exdates: []string{"2026-11-31"}}, "exdates"))[0], pb.RejectCode_REJECT_CODE_INVALID)
 	wantReject(t, e.apply(taskUpd(id, &pb.Task{Exdates: []string{"2026-11-26", "2026-11-23"}}, "exdates"))[0], pb.RejectCode_REJECT_CODE_INVALID)
 	parent := uuid.New()
 	e.applyAll(newTaskMut(parent, inbox, "parent", "a2"))
-	wantReject(t, e.apply(taskUpd(id, &pb.Task{ParentTaskId: parent.String()}, "parent_task_id"))[0], pb.RejectCode_REJECT_CODE_INVALID)
+	// a series nested under a task keeps its rule (a subtask repeats, ADR 0068), and moves out again
+	e.applyAll(taskUpd(id, &pb.Task{ParentTaskId: parent.String()}, "parent_task_id"))
+	if got := last(); got.ParentTaskId != parent.String() || got.Rrule != "FREQ=WEEKLY;INTERVAL=2" || got.RepeatMode != pb.RepeatMode_REPEAT_MODE_COMPLETION {
+		t.Fatalf("repeating subtask: %v", got)
+	}
+	e.applyAll(taskUpd(id, &pb.Task{}, "parent_task_id"))
 	plain := uuid.New()
 	e.applyAll(newTaskMut(plain, inbox, "plain", "a3"))
 	dated := taskUpd(plain, &pb.Task{ScheduleKind: pb.ScheduleKind_SCHEDULE_KIND_ALL_DAY, StartDate: "2026-11-16", EndDate: "2026-11-16"},
@@ -1178,7 +1183,7 @@ func TestApplyRepeat(t *testing.T) {
 	if got := last(); got.Rrule != "" || got.Exdates != nil || got.RepeatMode != pb.RepeatMode_REPEAT_MODE_DUE {
 		t.Fatalf("schedule cleared: %v", got)
 	}
-	// now unscheduled, it can be nested; a rule set on it with no schedule is dropped
+	// a rule set on a task with no schedule is dropped
 	e.applyAll(taskUpd(id, &pb.Task{ParentTaskId: parent.String()}, "parent_task_id"))
 	e.applyAll(taskUpd(plain, &pb.Task{Rrule: "FREQ=DAILY"}, "rrule"))
 	if got := last(); got.Id != plain.String() || got.Rrule != "" {
