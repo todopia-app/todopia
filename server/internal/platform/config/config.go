@@ -96,6 +96,9 @@ type Config struct {
 	MailReplyTo string
 	// MailLifecycleDailyCap caps the lifecycle mail sent a day (TP_MAIL_LIFECYCLE_DAILY_CAP, default 60; 0 = no cap).
 	MailLifecycleDailyCap int
+	// MailWeeklyDailyCap caps the weekly reports sent a UTC day (TP_MAIL_WEEKLY_DAILY_CAP, default 30; 0 = no cap):
+	// with the lifecycle mail's 60 it leaves the sign-in codes room on Resend's free 100 a day.
+	MailWeeklyDailyCap int
 	// MailUnsubscribeKey signs the lifecycle mail's one-click opt-out links (TP_MAIL_UNSUBSCRIBE_KEY: at least 32
 	// random bytes in base64, `openssl rand -base64 32`); required with TP_MAIL_PERSONAL_FROM. Rotating it voids
 	// the links of the mail already sent.
@@ -167,8 +170,11 @@ func (b Billing) MarshalJSON() ([]byte, error) { return json.Marshal(b.shown()) 
 // defaultTrialDays is the trial's length when TP_TRIAL_DAYS is unset.
 const defaultTrialDays = 14
 
-// defaultLifecycleDailyCap is TP_MAIL_LIFECYCLE_DAILY_CAP's default.
-const defaultLifecycleDailyCap = 60
+// defaultLifecycleDailyCap is TP_MAIL_LIFECYCLE_DAILY_CAP's default, defaultWeeklyDailyCap TP_MAIL_WEEKLY_DAILY_CAP's.
+const (
+	defaultLifecycleDailyCap = 60
+	defaultWeeklyDailyCap    = 30
+)
 
 // loadBilling reads the TP_PADDLE_* settings (billing spec §5.10, §5.12): the three secrets all set (on) or none
 // (off, nil); on needs the prices and the product; TP_ENV=prod with billing off needs TP_BILLING=off. Errors never
@@ -241,7 +247,8 @@ func loadBilling(getenv func(string) string, prod bool) (*Billing, []error) {
 	return b, nil
 }
 
-// loadLifecycleMail reads TP_MAIL_PERSONAL_FROM, TP_MAIL_REPLY_TO and TP_MAIL_LIFECYCLE_DAILY_CAP into cfg.
+// loadLifecycleMail reads TP_MAIL_PERSONAL_FROM, TP_MAIL_REPLY_TO, TP_MAIL_UNSUBSCRIBE_KEY and the daily caps
+// TP_MAIL_LIFECYCLE_DAILY_CAP and TP_MAIL_WEEKLY_DAILY_CAP into cfg.
 func loadLifecycleMail(cfg *Config, getenv func(string) string) []error {
 	var errs []error
 	cfg.MailPersonalFrom, cfg.MailReplyTo = getenv("TP_MAIL_PERSONAL_FROM"), getenv("TP_MAIL_REPLY_TO")
@@ -253,13 +260,22 @@ func loadLifecycleMail(cfg *Config, getenv func(string) string) []error {
 			errs = append(errs, fmt.Errorf("%s: must be an e-mail address, optionally with a name (Name <local@domain>)", a.key))
 		}
 	}
-	cfg.MailLifecycleDailyCap = defaultLifecycleDailyCap
-	if v := getenv("TP_MAIL_LIFECYCLE_DAILY_CAP"); v != "" {
-		n, err := strconv.Atoi(v)
-		if err != nil || n < 0 {
-			errs = append(errs, errors.New("TP_MAIL_LIFECYCLE_DAILY_CAP: must be a whole number (0 = no cap)"))
+	for _, c := range []struct {
+		key string
+		def int
+		dst *int
+	}{
+		{"TP_MAIL_LIFECYCLE_DAILY_CAP", defaultLifecycleDailyCap, &cfg.MailLifecycleDailyCap},
+		{"TP_MAIL_WEEKLY_DAILY_CAP", defaultWeeklyDailyCap, &cfg.MailWeeklyDailyCap},
+	} {
+		*c.dst = c.def
+		if v := getenv(c.key); v != "" {
+			n, err := strconv.Atoi(v)
+			if err != nil || n < 0 {
+				errs = append(errs, errors.New(c.key+": must be a whole number (0 = no cap)"))
+			}
+			*c.dst = n
 		}
-		cfg.MailLifecycleDailyCap = n
 	}
 	if v := getenv("TP_MAIL_UNSUBSCRIBE_KEY"); v != "" {
 		k, err := base64.StdEncoding.DecodeString(v)

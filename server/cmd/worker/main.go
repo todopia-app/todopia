@@ -81,6 +81,10 @@ commands:
   weekly-preview --out <file> [--variant full|quiet|selfhost]
                               write the weekly report of a made-up week as HTML, for a look in the browser (needs no
                               environment)
+  weekly-report --user <uuid> --now
+                              send one account's weekly report of the week that ended at its last Monday now, outside
+                              the Monday window and the daily cap, through the configured sender; records the week, so
+                              the server's loop does not send it again
   blob-setup [--create]       apply the attachment bucket's CORS rule (TP_BLOB_CORS_ORIGINS); create the bucket first
                               in dev or with --create (the self-host's own SeaweedFS)
   blob-check --origin <url>   check the attachment bucket end to end as a browser at <url> would use it
@@ -165,6 +169,8 @@ func runWithStdin(ctx context.Context, args []string, getenv func(string) string
 		cmd = runBillingEvents
 	case "dev-billing-set":
 		cmd = runDevBillingSet
+	case "weekly-report":
+		cmd = runWeeklyReport
 	case "blob-setup":
 		cmd = runBlobSetup
 	case "blob-check":
@@ -256,6 +262,14 @@ func runWithStdin(ctx context.Context, args []string, getenv func(string) string
 			return 2
 		}
 		rest = []string{email, until}
+	}
+	if args[0] == "weekly-report" {
+		user, ok := parseWeeklyReportFlags(rest)
+		if !ok {
+			_, _ = fmt.Fprint(stderr, usage)
+			return 2
+		}
+		rest = []string{user.String()}
 	}
 	if args[0] == "blob-check" {
 		origin, ok := parseOriginFlag(rest)

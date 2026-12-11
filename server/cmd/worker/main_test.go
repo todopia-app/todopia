@@ -487,3 +487,20 @@ func TestWeeklyPreviewUsage(t *testing.T) {
 		})
 	}
 }
+
+func TestWeeklyReportUsage(t *testing.T) {
+	for name, args := range map[string][]string{
+		"no user":     {"weekly-report", "--now"},
+		"a bad user":  {"weekly-report", "--user", "nobody", "--now"},
+		"no --now":    {"weekly-report", "--user", "0193a1b2-0000-7000-8000-000000000001"},
+		"an argument": {"weekly-report", "--user", "0193a1b2-0000-7000-8000-000000000001", "--now", "extra"},
+	} {
+		t.Run(name, func(t *testing.T) {
+			var out, errb bytes.Buffer
+			code := run(context.Background(), args, func(string) string { return "" }, &out, &errb)
+			if code != 2 || !strings.Contains(errb.String(), "weekly-report --user") {
+				t.Fatalf("code=%d stdout=%q stderr=%q", code, out.String(), errb.String())
+			}
+		})
+	}
+}

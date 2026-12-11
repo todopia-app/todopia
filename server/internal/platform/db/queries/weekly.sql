@@ -69,3 +69,9 @@ UPDATE weekly_report SET status = 'sent', sent_at = @sent_at, quiet = @quiet WHE
 INSERT INTO weekly_report (user_id, week_start, status, attempts)
 VALUES (@user_id, @week_start, @status, 0)
 ON CONFLICT (user_id, week_start) DO UPDATE SET status = EXCLUDED.status WHERE weekly_report.status = 'pending';
+
+-- name: WeeklyReportState :one
+-- A user's report row for a week: its status and attempts (empty and 0 when there is none), what the loop reads before it
+-- claims (a sent or closed week costs nothing more; a retry claims with the attempts it saw).
+SELECT coalesce(max(status), '')::text AS status, coalesce(max(attempts), 0)::int AS attempts
+FROM weekly_report WHERE user_id = @user_id AND week_start = @week_start;

@@ -285,3 +285,27 @@ func (q *Queries) WeeklyPlanned(ctx context.Context, arg WeeklyPlannedParams) ([
 	}
 	return items, nil
 }
+
+const weeklyReportState = `-- name: WeeklyReportState :one
+SELECT coalesce(max(status), '')::text AS status, coalesce(max(attempts), 0)::int AS attempts
+FROM weekly_report WHERE user_id = $1 AND week_start = $2
+`
+
+type WeeklyReportStateParams struct {
+	UserID    pgtype.UUID
+	WeekStart pgtype.Date
+}
+
+type WeeklyReportStateRow struct {
+	Status   string
+	Attempts int32
+}
+
+// A user's report row for a week: its status and attempts (empty and 0 when there is none), what the loop reads before it
+// claims (a sent or closed week costs nothing more; a retry claims with the attempts it saw).
+func (q *Queries) WeeklyReportState(ctx context.Context, arg WeeklyReportStateParams) (WeeklyReportStateRow, error) {
+	row := q.db.QueryRow(ctx, weeklyReportState, arg.UserID, arg.WeekStart)
+	var i WeeklyReportStateRow
+	err := row.Scan(&i.Status, &i.Attempts)
+	return i, err
+}

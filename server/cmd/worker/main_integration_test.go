@@ -10,6 +10,7 @@ import (
 	"net/http"
 	"net/http/httptest"
 	"os"
+	"path/filepath"
 	"strings"
 	"sync"
 	"testing"
@@ -1130,5 +1131,48 @@ func TestDevBillingSet(t *testing.T) {
 	}
 	if _, _, changes := stored(); changes != 2 {
 		t.Fatalf("writing the stored row again logged a change: %d", changes)
+	}
+}
+
+// weekly-report --user --now sends one account's report of the week that ended at its last Monday now, outside the
+// Monday window, through the configured sender (here the dev log sender's capture), and records the week's row.
+func TestWeeklyReport(t *testing.T) {
+	ctx, env := migratedEnv(t)
+	d := runDev(t, ctx, env, "owner@example.test")
+	capture := filepath.Join(t.TempDir(), "mail.jsonl")
+	env["TP_MAIL_CAPTURE_FILE"] = capture
+	report := func(user string) (int, string, string) {
+		var out, errb bytes.Buffer
+		code := run(ctx, []string{"weekly-report", "--user", user, "--now"}, func(k string) string { return env[k] }, &out, &errb)
+		return code, out.String(), errb.String()
+	}
+	if code, _, errs := report(d.UserID); code != 1 || !strings.Contains(errs, "under 3 days old") {
+		t.Fatalf("a new account: %d %q", code, errs)
+	}
+	pool, err := db.Open(ctx, env["DATABASE_URL"])
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer pool.Close()
+	if _, err := pool.Exec(ctx, `UPDATE app_user SET created_at = now() - interval '10 days' WHERE id = $1`, d.UserID); err != nil {
+		t.Fatal(err)
+	}
+	code, out, errs := report(d.UserID)
+	if code != 0 || !strings.Contains(out, "weekly-report: sent") || strings.Contains(out, "owner@example.test") {
+		t.Fatalf("report: %d %q %q", code, out, errs)
+	}
+	b, err := os.ReadFile(capture)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if !strings.Contains(string(b), `"to":"owner@example.test"`) || !strings.Contains(string(b), "Your week in todopia") {
+		t.Fatalf("capture: %s", b)
+	}
+	var status string
+	if err := pool.QueryRow(ctx, `SELECT status FROM weekly_report WHERE user_id = $1`, d.UserID).Scan(&status); err != nil || status != "sent" {
+		t.Fatalf("row = %q, %v", status, err)
+	}
+	if code, _, errs := report(d.UserID); code != 1 || !strings.Contains(errs, "already sent") {
+		t.Fatalf("a second run: %d %q", code, errs)
 	}
 }

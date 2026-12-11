@@ -13,7 +13,7 @@ The self-host: todopia in one `docker compose up` (open-source release spec §5)
   pushes them as `latest` and the commit's 12-character hash (each push is the owner's yes; the commit must be on
   `origin/main`). The `Dockerfile` builds the web app and the Go binaries on the builder's platform (`$BUILDPLATFORM`,
   Go cross-compiles), so a multi-platform build emulates only the two final stages.
-- `.env.example` — the only settings a self-hoster sets (origin, site, SMTP, optional keys). No secret goes here.
+- `.env.example` — the only settings a self-hoster sets (origin, site, SMTP, the weekly report's daily cap, optional keys; each passed to the server in `compose.yaml`'s `x-todopia-env`). No secret goes here.
 - `Caddyfile` — the web front: the app, `/api` `/sync` `/healthz` to `server`, the bucket path `/todopia-files/*` to
   `s3` with the Host header kept, `/`, the legal pages and the compare pages (`/alternatives`, `/vs/*`) redirected to `/app/`; production's CSP with the instance's own
   host for the socket (`wss://{host}`). Uploads share the app's origin here (production's R2 is another), so the bucket

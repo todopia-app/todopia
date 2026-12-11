@@ -47,6 +47,7 @@ import (
 	"todopia/server/internal/notify/device"
 	"todopia/server/internal/notify/loop"
 	"todopia/server/internal/notify/queue"
+	"todopia/server/internal/notify/weekly"
 	"todopia/server/internal/platform/blob"
 	"todopia/server/internal/platform/config"
 	"todopia/server/internal/platform/db"
@@ -85,37 +86,6 @@ func publicHost(origin string) string {
 
 // pushSendTimeout bounds one Web Push request (spec §5.6).
 const pushSendTimeout = 10 * time.Second
-
-// resendEndpoint is the production Resend API.
-const resendEndpoint = "https://api.resend.com"
-
-// newMailSender picks Amazon SES when its three values are set, else Resend when its key is set,
-// else SMTP when its host is set, else the log sender, which logs codes. config.Load already refuses
-// TP_ENV=prod without one of the real senders or an explicit TP_MAIL_LOG=true; the check here makes
-// it visible that the log sender never runs in production by accident, and that it says so when it
-// runs there on purpose.
-func newMailSender(cfg config.Config, logger *slog.Logger) (mail.Sender, error) {
-	if cfg.SESOn() {
-		return mail.NewSES(cfg.SESRegion, cfg.SESAccessKeyID, cfg.SESSecretAccessKey, cfg.MailFrom, nil,
-			"https://email."+cfg.SESRegion+".amazonaws.com", nil), nil
-	}
-	if cfg.ResendAPIKey != "" {
-		return mail.NewResend(cfg.ResendAPIKey, cfg.MailFrom, nil, resendEndpoint), nil
-	}
-	if cfg.SMTPOn() {
-		return mail.NewSMTP(mail.SMTPConfig{
-			Host: cfg.SMTP.Host, Port: cfg.SMTP.Port, Username: cfg.SMTP.Username, Password: cfg.SMTP.Password,
-			TLS: mail.SMTPTLS(cfg.SMTP.TLS), From: cfg.MailFrom,
-		}), nil
-	}
-	if cfg.Env == "prod" {
-		if !cfg.MailLog {
-			return nil, errors.New("mail: the log sender must not run when TP_ENV=prod without TP_MAIL_LOG=true")
-		}
-		logger.Warn("mail: TP_MAIL_LOG is on: sign-in codes are written to this log; set TP_SMTP_* before others sign up")
-	}
-	return mail.NewLog(logger, cfg.MailCaptureFile), nil
-}
 
 // newPushSender picks the capture file when it is set (dev and e2e, A38; it wins over keys so e2e
 // can run both), else Web Push with the VAPID keys. Call it only when cfg.PushOn(). config.Load
@@ -271,6 +241,15 @@ func newLifecycle(cfg config.Config, pool *pgxpool.Pool, sender mail.Sender, bil
 		Now: time.Now, Log: logger}
 }
 
+// newWeekly is the weekly report loop (retention-email spec, Part 2) when a sender that delivers is configured, or in
+// dev with the log sender (the e2e reads its capture); else nil (production on the log sender sends no report).
+func newWeekly(cfg config.Config, pool *pgxpool.Pool, sender mail.Sender, logger *slog.Logger) *weekly.Loop {
+	if !mail.Delivers(cfg) && cfg.Env != "dev" {
+		return nil
+	}
+	return weekly.NewLoop(cfg, pool, sender, logger)
+}
+
 // version is the build's commit, set by deploy/release.sh (-X main.version=<sha>); "dev" otherwise.
 // It names the app to MET Norway in the User-Agent.
 var version = "dev"
@@ -285,7 +264,7 @@ func run(ctx context.Context, getenv func(string) string, stdout io.Writer) erro
 		return err
 	}
 	logger := tplog.New(stdout, cfg.LogLevel, cfg.Env)
-	sender, err := newMailSender(cfg, logger)
+	sender, err := mail.FromConfig(cfg, logger)
 	if err != nil {
 		return err
 	}
@@ -481,6 +460,19 @@ func run(ctx context.Context, getenv func(string) string, stdout io.Writer) erro
 		logger.Info("lifecycle mail is off: no TP_MAIL_PERSONAL_FROM")
 	}
 
+	// The weekly report loop runs with a real mail sender, and in dev with the log sender.
+	weeklyDone := make(chan struct{})
+	if wl := newWeekly(cfg, pool, sender, logger); wl != nil {
+		go func() {
+			defer close(weeklyDone)
+			_ = wl.Run(loopCtx)
+		}()
+		logger.Info("weekly report loop started", "daily_cap", cfg.MailWeeklyDailyCap)
+	} else {
+		close(weeklyDone)
+		logger.Info("weekly report is off: no mail sender (the log sender runs it only in dev)")
+	}
+
 	// The cancel outbox (account deletion → an immediate cancel at Paddle) is drained while billing is on.
 	cancelsDone := make(chan struct{})
 	if bill.Enabled() {
@@ -529,6 +521,11 @@ func run(ctx context.Context, getenv func(string) string, stdout io.Writer) erro
 	case <-mailDone:
 	case <-shutCtx.Done():
 		logger.Warn("lifecycle mail loop did not stop in time")
+	}
+	select {
+	case <-weeklyDone:
+	case <-shutCtx.Done():
+		logger.Warn("weekly report loop did not stop in time")
 	}
 	select {
 	case <-cancelsDone:

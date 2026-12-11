@@ -985,6 +985,28 @@ func TestLifecycleMailSettings(t *testing.T) {
 	}
 }
 
+func TestWeeklyMailCap(t *testing.T) {
+	cfg, err := Load(env(map[string]string{"DATABASE_URL": "postgres://x"}))
+	if err != nil {
+		t.Fatal(err)
+	}
+	if cfg.MailWeeklyDailyCap != 30 {
+		t.Fatalf("default = %d, want 30", cfg.MailWeeklyDailyCap)
+	}
+	for v, want := range map[string]int{"0": 0, "2500": 2500} {
+		cfg, err := Load(env(map[string]string{"DATABASE_URL": "postgres://x", "TP_MAIL_WEEKLY_DAILY_CAP": v}))
+		if err != nil || cfg.MailWeeklyDailyCap != want {
+			t.Errorf("%s: %d, %v; want %d", v, cfg.MailWeeklyDailyCap, err, want)
+		}
+	}
+	for _, v := range []string{"-1", "many"} {
+		_, err := Load(env(map[string]string{"DATABASE_URL": "postgres://x", "TP_MAIL_WEEKLY_DAILY_CAP": v}))
+		if err == nil || !strings.Contains(err.Error(), "TP_MAIL_WEEKLY_DAILY_CAP: must be a whole number (0 = no cap)") {
+			t.Errorf("%s: err = %v", v, err)
+		}
+	}
+}
+
 func TestUmamiConfig(t *testing.T) {
 	const id = "0b6ad3c5-58a6-4bd6-9d5c-2b4a7a9f0e11"
 	if u, err := umamiConfig("", "", true); err != nil || u.On() {
