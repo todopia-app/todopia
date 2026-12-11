@@ -14,7 +14,9 @@
   - The key is `mailtoken.Key(ctx, qs, Deps.Key, weekly.UnsubscribeKeyName)`, read on the first request and kept (the
     stored key may be created by the loop first). The pages are plain semantic HTML, no inline style (Caddy's CSP).
     `Cache-Control: no-store`, `Referrer-Policy: no-referrer`; no session, no Origin check;
-    `mailapi.ip.unsubscribe` 30 a minute per client address.
+    limits after the token is read: a valid token's `POST` spends `mailapi.token.unsubscribe` (10 a minute per token
+    and client address — Gmail's one-click POSTs share a few addresses, so many users unsubscribing through one are never
+    refused); a `GET` and a bad token spend `mailapi.ip.unsubscribe` (30 a minute per client address).
 - **Layer:** 6 (api).
 - **May import:** `notify/weekly` (the path, domain and key name), `platform/mailtoken`, `platform/config`,
   `platform/db/q` (the user's workspace and settings row), `platform/pb`, `platform/ratelimit`, `api/authapi`

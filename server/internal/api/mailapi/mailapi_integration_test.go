@@ -25,6 +25,7 @@ import (
 	"todopia/server/internal/platform/db/q"
 	"todopia/server/internal/platform/mailtoken"
 	pb "todopia/server/internal/platform/pb/todopia/sync/v1"
+	"todopia/server/internal/platform/ratelimit"
 	"todopia/server/internal/sync/engine"
 	"todopia/server/internal/sync/entity"
 )
@@ -197,5 +198,40 @@ func TestLifecycleTokenRejected(t *testing.T) {
 	}
 	if e.off(u) || e.changes(u) != before {
 		t.Fatal("a lifecycle token changed something")
+	}
+}
+
+// limitedEnv is newEnv with the rate limits on.
+func limitedEnv(t *testing.T) *env {
+	t.Helper()
+	e := newEnv(t)
+	eng := engine.New(e.pool, entity.Default(entity.Options{}), e.pub, time.Now)
+	e.h = router.New(router.Deps{Mail: &mailapi.Deps{Engine: eng, DB: e.pool, Key: key, Limits: ratelimit.New(time.Now)}})
+	return e
+}
+
+// Gmail's one-click POSTs come from a few shared addresses: a valid token's POST is limited per token and address,
+// so many users unsubscribing through one address are not refused. A GET and a bad token stay limited per address.
+func TestWeeklyUnsubscribeRateLimit(t *testing.T) {
+	e := limitedEnv(t)
+	for i := range 31 {
+		u := e.newUser()
+		if rec := e.do(http.MethodPost, link(u)); rec.Code != http.StatusOK {
+			t.Fatalf("valid POST %d from one address = %d, want 200", i+1, rec.Code)
+		}
+	}
+	u := e.newUser()
+	for i := range 31 {
+		rec := e.do(http.MethodGet, link(u))
+		if want := map[bool]int{true: http.StatusTooManyRequests, false: http.StatusOK}[i == 30]; rec.Code != want {
+			t.Fatalf("GET %d from one address = %d, want %d", i+1, rec.Code, want)
+		}
+	}
+	e = limitedEnv(t)
+	for i := range 31 {
+		rec := e.do(http.MethodPost, weekly.UnsubscribePath+"?t=forged")
+		if want := map[bool]int{true: http.StatusTooManyRequests, false: http.StatusBadRequest}[i == 30]; rec.Code != want {
+			t.Fatalf("bad-token POST %d from one address = %d, want %d", i+1, rec.Code, want)
+		}
 	}
 }
