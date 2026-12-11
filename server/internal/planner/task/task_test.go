@@ -178,8 +178,8 @@ func TestTaskValidate(t *testing.T) {
 			func(x task.Task) task.Facts { return with(okList, live(x)) }, nil},
 		{"repeat bad rule", func(x *task.Task) { allDay(x); x.RRule = "FREQ=DAILY;INTERVAL=1" }, planner.OpCreate, fOK, c(planner.CodeInvalid)},
 		{"repeat with a NUL", func(x *task.Task) { allDay(x); x.RRule = "FREQ=DAILY\x00" }, planner.OpCreate, fOK, c(planner.CodeInvalid)},
-		{"repeat on a subtask", func(x *task.Task) { withParent(x); allDay(x); x.RRule = "FREQ=DAILY" }, planner.OpCreate,
-			func(task.Task) task.Facts { return okParent }, c(planner.CodeInvalid)},
+		{"repeat on a subtask ok (ADR 0068)", func(x *task.Task) { withParent(x); allDay(x); x.RRule = "FREQ=DAILY" }, planner.OpCreate,
+			func(task.Task) task.Facts { return okParent }, nil},
 		{"repeat without a schedule", func(x *task.Task) { x.RRule = "FREQ=DAILY" }, planner.OpCreate, fOK, c(planner.CodeInvalid)},
 		{"completion simple ok", func(x *task.Task) {
 			allDay(x)

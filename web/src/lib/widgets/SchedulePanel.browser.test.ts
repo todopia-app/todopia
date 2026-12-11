@@ -350,6 +350,8 @@ describe("SchedulePanel and a backlog subtask of a backlog parent (C4)", () => {
     await expect.element(t.screen.getByText("Move the parent task out of the backlog first")).toBeVisible();
     for (const name of ["Today", "Tomorrow", "Next week"]) await expect.element(t.screen.getByRole("button", { name })).toBeDisabled();
     await expect.element(t.screen.getByRole("switch", { name: "All day" })).toBeDisabled();
+    // A rule would date it too (ADR 0068): no repeat section.
+    expect(t.screen.getByRole("button", { name: /^Repeat:/ }).query()).toBeNull();
     const grid = document.querySelector<HTMLElement>('[role="grid"]')!;
     expect(grid.closest("[inert]")).not.toBeNull();
     // Focus stays in the panel (not on an unreachable day).
@@ -411,6 +413,13 @@ describe("SchedulePanel repeat (M5b)", () => {
     s.commands.undo();
     expect(s.engine.tasks.get("t1")!.rrule).toBe("");
     expect(s.commands.canUndo).toBe(false);
+  });
+
+  it("a subtask's panel shows Repeat: a preset sets the subtask's rule (ADR 0068)", async () => {
+    const s = await setup({ task: scheduled(allDay("2026-11-16"), { parentTaskId: "p" }), others: [task("p", { status: TaskStatus.TODO })] });
+    await menuPick(s, "Daily");
+    expect(s.engine.tasks.get("t1")).toMatchObject({ parentTaskId: "p", rrule: "FREQ=DAILY" });
+    await expect.element(s.screen.getByText("Next: Tue 17 Nov · Wed 18 Nov · Thu 19 Nov")).toBeVisible();
   });
 
   it("says that clearing the date stops the repeat, only for a repeating task", async () => {

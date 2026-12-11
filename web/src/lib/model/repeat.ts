@@ -92,7 +92,7 @@ function lastOf(rule: Rule, mode: RepeatMode, anchor: number): number | undefine
 const memo = new WeakMap<Task, { sig: string; s: Series | undefined }>();
 
 /**
- * A live, not closed (done or won't do), scheduled top-level task with a valid rule as a series; undefined otherwise.
+ * A live, not closed (done or won't do), scheduled task with a valid rule as a series (a subtask too, ADR 0068); undefined otherwise.
  * Memoized per task object and its repeat-relevant fields: the signature is read on every call, so a
  * reader tracks those fields and a stale memo is never served (A29).
  */
@@ -112,7 +112,6 @@ export function seriesOf(t: Task): Series | undefined {
     t.tz,
     t.status,
     t.deletedAt?.seconds,
-    t.parentTaskId,
   ].join("|");
   const hit = memo.get(t);
   if (hit?.sig === sig) return hit.s;
@@ -122,7 +121,7 @@ export function seriesOf(t: Task): Series | undefined {
 }
 
 function build(t: Task): Series | undefined {
-  if (t.deletedAt !== undefined || isClosed(t) || t.parentTaskId !== "") return undefined;
+  if (t.deletedAt !== undefined || isClosed(t)) return undefined;
   const rule = parseRule(t.rrule);
   const mode = modeOf(t);
   if (rule === null || (mode === "completion" && !isSimple(rule))) return undefined;
@@ -281,8 +280,9 @@ function advance(e: Repo, t: Task, s: Series, today: number): { mutations: Mutat
 }
 
 /**
- * A copy of the occurrence (A14, A16): a new top-level task at the end of the series' list with its
- * fields (cover included, task cover A14) and live tags, no subtasks, no rule. `detached` (the user's defaults) makes a todo copy that
+ * A copy of the occurrence (A14, A16): a new task beside the series — at the end of its list, or for a
+ * repeating subtask at the end of its parent's subtasks (ADR 0068) — with its fields (cover included,
+ * task cover A14) and live tags, no subtasks, no rule. `detached` (the user's defaults) makes a todo copy that
  * keeps the series' reminders, converted when `schedule` is of the other kind (M5c A9, A2); `null`
  * a closed copy with the status `closed` (done, or won't do: Won't do 2026-11-22), which has none (a
  * closed task never fires, O2). `headerSortKey`: the copy's header key (ADR 0021).
@@ -298,14 +298,16 @@ function copyOf(
 ): Mutation[] {
   const done = detached === null;
   const reminders = done || schedule.kind === "none" ? undefined : convertReminders(remindersOf(t.reminders), schedule.kind, detached);
+  const parent = t.parentTaskId;
   const create = createTask({
     id,
     listId: t.listId,
+    ...(parent === "" ? {} : { parentTaskId: parent }),
     title: t.title,
     descriptionMd: t.descriptionMd,
     priority: t.priority as Priority,
     cover: t.cover,
-    sortKey: endSortKey(e.tasksIn(t.listId)),
+    sortKey: endSortKey(parent === "" ? e.tasksIn(t.listId) : e.childrenOf(parent)),
     schedule,
     headerSortKey,
     ...(done ? { status: closed } : {}),
@@ -420,11 +422,10 @@ export function endBefore(t: Task, date: string): Mutation | null {
  * (all-day; a backlog one becomes to-do, as `planner.Normalize`) and gets the user's `defaults` like
  * any first date (M5c A3, R19); the start snaps to the first rule date on or after it, keeping its
  * time of day and duration; `exdates` are cleared. Null when unchanged or invalid: not in the
- * subset, completion mode with a non-simple rule, a subtask, or no rule date from the start on
- * (UNTIL before it).
+ * subset, completion mode with a non-simple rule, or no rule date from the start on
+ * (UNTIL before it). A subtask repeats as any task (ADR 0068).
  */
 export function setRepeat(t: Task, o: { rrule: string; mode: RepeatMode; today: string; defaults?: ReminderDefaults }): Mutation | null {
-  if (t.parentTaskId !== "") return null;
   if (o.rrule === "") return t.rrule === "" ? null : updateTask(t, NO_REPEAT, REPEAT_PATHS);
   const rule = parseRule(o.rrule);
   if (rule === null || (o.mode === "completion" && !isSimple(rule))) return null;

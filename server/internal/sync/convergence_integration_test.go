@@ -343,9 +343,6 @@ func (w *world) deepMove(rt *rapid.T, c *simClient, rows map[string]proto.Messag
 		return
 	}
 	src := cs[rapid.IntRange(0, len(cs)-1).Draw(rt, "srcchain")]
-	if repeats(rows, src.root) { // a repeating task is never nested (A6)
-		return
-	}
 	// The target is one of the deepest live nodes of the same kind.
 	depth := func(id string) int {
 		d := 0
@@ -510,8 +507,8 @@ func (w *world) update(rt *rapid.T, c *simClient, rows map[string]proto.Message,
 				t.ListId = pick(rt, "newlist", lists)
 				paths = append(paths, "list_id", "parent_task_id")
 			}
-		case 1: // under a parent (never a task that repeats in this view, A6)
-			if len(tasks) > 0 && !repeats(rows, id) {
+		case 1: // under a parent (a repeating task too, ADR 0068)
+			if len(tasks) > 0 {
 				t.ParentTaskId = pickRecent(rt, "newtpar", tasks, c.recentT)
 				t.ListId = rows[t.ParentTaskId].(*pb.Task).ListId
 				paths = append(paths, "list_id", "parent_task_id")
@@ -808,9 +805,6 @@ func (w *world) doFlush(rt *rapid.T, c *simClient, lose int) {
 		if rj := res.GetReject(); rj != nil {
 			code := rj.Code.String()
 			switch {
-			case rj.Code == pb.RejectCode_REJECT_CODE_INVALID && rj.Message == subtaskRepeatRace:
-				code += " (repeat race)"
-				w.hits[hitRepeatRace] = true
 			case rj.Code == pb.RejectCode_REJECT_CODE_INVALID && w.attachmentOwnerRace(rt, m, rj):
 				code += " (attachment owner race)"
 				w.hits[hitAttOwnerRace] = true
@@ -1093,7 +1087,7 @@ func TestConvergence(t *testing.T) {
 		t.Errorf("coverage: no acked UPDATE USER_SETTINGS in the whole run")
 	}
 	for _, k := range []string{hitAttRefFirst, hitAttFlipOn, hitAttFlipOff, hitAttRehomed, hitAttPurged, hitAttPurgeFlip, hitAttReady,
-		hitNoteToTodo, hitNoteCleared, hitCoverCreate, hitCoverSet, hitCoverReplace, hitCoverClear, hitCoverRace, hitCoverNone, hitListCover, hitRepeatSet, hitRepeatNormalized, hitRepeatRace, hitRepeatExdates, hitRepeatPartial, hitRemindersSet, hitRemindersNormalized, hitSettingsSameField, hitSettingsOtherField, hitIdempotentLink, hitIdempotentLater, hitCascade + "ENTITY_KIND_TASK", hitCascade + "ENTITY_KIND_TAG",
+		hitNoteToTodo, hitNoteCleared, hitCoverCreate, hitCoverSet, hitCoverReplace, hitCoverClear, hitCoverRace, hitCoverNone, hitListCover, hitRepeatSet, hitRepeatNormalized, hitRepeatNested, hitRepeatExdates, hitRepeatPartial, hitRemindersSet, hitRemindersNormalized, hitSettingsSameField, hitSettingsOtherField, hitIdempotentLink, hitIdempotentLater, hitCascade + "ENTITY_KIND_TASK", hitCascade + "ENTITY_KIND_TAG",
 		hitRestoreLinks + "ENTITY_KIND_TASK", hitRestoreLinks + "ENTITY_KIND_TAG",
 		hitBatchPurge + "ENTITY_KIND_LIST", hitBatchPurge + "ENTITY_KIND_TASK", hitBatchPurge + "ENTITY_KIND_TAG", hitBatchPurgeNested, hitBatchPurgeLinks} {
 		if stats.checkHits[k] == 0 {
@@ -1638,8 +1632,8 @@ func (w *world) assertInvariants(rt *rapid.T) {
 		+ (SELECT count(*) FROM tag WHERE workspace_id = $1 AND (deleted_at IS NULL) <> (trash_batch_id IS NULL))`)
 	zero("completed_at / status out of step", `SELECT count(*) FROM task WHERE workspace_id = $1 AND (status IN ('done', 'wont_do')) <> (completed_at IS NOT NULL)`)
 	// The table's constraint guarantees it: guards against a migration that drops it.
-	zero("repeat without a schedule, on a subtask or exdates without a rule", `SELECT count(*) FROM task WHERE workspace_id = $1
-		AND ((rrule <> '' AND (schedule_kind = 'none' OR parent_task_id IS NOT NULL)) OR (rrule = '' AND cardinality(exdates) > 0))`)
+	zero("repeat without a schedule or exdates without a rule", `SELECT count(*) FROM task WHERE workspace_id = $1
+		AND ((rrule <> '' AND schedule_kind = 'none') OR (rrule = '' AND cardinality(exdates) > 0))`)
 	zero("reminders without a schedule or of the other kind", `SELECT count(*) FROM task WHERE workspace_id = $1
 		AND ((schedule_kind = 'none' AND reminders <> '[]'::jsonb)
 			OR (schedule_kind = 'timed' AND jsonb_path_exists(reminders, '$[*].days_before'))

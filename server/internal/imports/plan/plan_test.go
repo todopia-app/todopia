@@ -356,7 +356,9 @@ func TestPlanRepeat(t *testing.T) {
 	equal(t, "occurrence changes", changesOf(p, "occurrence"), []issue{})
 	_, tk = taskTitled(t, p, "zoneless")
 	equal(t, "zoneless UNTIL in the user's zone", tk.GetRrule(), "FREQ=DAILY;UNTIL=20270101")
-	for title, detail := range map[string]string{"sub": "a subtask cannot repeat", "undated": "no date", "bad": "FREQ=HOURLY", "bad raw": "FREQ=HOURLY"} {
+	_, tk = taskTitled(t, p, "sub")
+	equal(t, "a subtask repeats (ADR 0068)", []any{tk.GetRrule(), tk.GetParentTaskId() != "", changesOf(p, "sub")}, []any{"FREQ=DAILY", true, []issue{}})
+	for title, detail := range map[string]string{"undated": "no date", "bad": "FREQ=HOURLY", "bad raw": "FREQ=HOURLY"} {
 		_, tk = taskTitled(t, p, title)
 		equal(t, title, tk.GetRrule(), "")
 		equal(t, title+" changes", changesOf(p, title), []issue{{Code: model.CodeRepeatUnsupported, Detail: detail}})

@@ -257,7 +257,6 @@ func TestOfRefuses(t *testing.T) {
 		"done":            func(x *task.Task) { x.Status = task.StatusDone },
 		"won't do":        func(x *task.Task) { x.Status = task.StatusWontDo },
 		"unscheduled":     func(x *task.Task) { x.ScheduleKind, x.StartDate, x.EndDate = task.ScheduleNone, nil, nil },
-		"child":           func(x *task.Task) { x.ParentTaskID = &parent },
 		"no rule":         func(x *task.Task) { x.RRule = "" },
 		"unparseable":     func(x *task.Task) { x.RRule = "FREQ=DAILY;INTERVAL=1" },
 		"completion + BY": func(x *task.Task) { x.RRule, x.RepeatMode = "FREQ=WEEKLY;BYDAY=MO", task.RepeatCompletion },
@@ -286,6 +285,12 @@ func TestOfRefuses(t *testing.T) {
 	}
 	if _, got := series.Of(ok()); !got {
 		t.Error("the control task is no series")
+	}
+	// A subtask repeats as a top-level task does (ADR 0068).
+	child := ok()
+	child.ParentTaskID = &parent
+	if _, got := series.Of(child); !got {
+		t.Error("a repeating subtask is no series")
 	}
 }
 

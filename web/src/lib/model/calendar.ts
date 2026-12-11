@@ -250,7 +250,7 @@ export interface CalendarSeries {
 /**
  * The series whose virtual occurrences the calendar draws, from `engine.repeatingTasks()`: live,
  * not closed (done or won't do), not in the backlog, due mode (a completion-mode series has none, A9). Built once per
- * change for every rendered day (`seriesOf` reads 14 fields of each store row), so a day's
+ * change for every rendered day (`seriesOf` reads 13 fields of each store row), so a day's
  * `occurrenceItems` reads plain objects only.
  */
 export function calendarSeries(tasks: readonly Task[]): CalendarSeries[] {

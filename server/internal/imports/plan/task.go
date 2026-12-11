@@ -74,7 +74,7 @@ func (b *builder) emitRow(i int, list uuid.UUID, parent *uuid.UUID, sortKey stri
 		paths = append(paths, "schedule_kind")
 		b.lost(i, t)
 	}
-	if b.repeat(i, t, parent != nil, scheduled, p) {
+	if b.repeat(i, t, scheduled, p) {
 		paths = append(paths, "rrule", "repeat_mode")
 	}
 	paths = append(paths, "sort_key")
@@ -350,18 +350,14 @@ func misfit(r reminder.Reminder, k reminder.Kind) string {
 }
 
 // repeat writes an open series' rule (mode "by due date", spec §6.6). A closed
-// row is one occurrence of its series and repeats no more; a subtask or an
-// undated row cannot repeat (repeat_unsupported). A zoneless row's rule is read
+// row is one occurrence of its series and repeats no more; an undated row
+// cannot repeat (repeat_unsupported); a subtask repeats as any task (ADR 0068). A zoneless row's rule is read
 // again in the resolved zone, so an UNTIL falls on the user's date.
-func (b *builder) repeat(i int, t *model.Task, sub, scheduled bool, p *pb.Task) bool {
+func (b *builder) repeat(i int, t *model.Task, scheduled bool, p *pb.Task) bool {
 	if t.Repeat == "" || t.Status != model.StatusOpen || t.Kind == model.KindNote {
 		return false
 	}
-	switch {
-	case sub:
-		b.change(i, model.CodeRepeatUnsupported, "a subtask cannot repeat")
-		return false
-	case !scheduled:
+	if !scheduled {
 		if t.Schedule.Kind == task.ScheduleNone {
 			b.change(i, model.CodeRepeatUnsupported, "no date")
 		}

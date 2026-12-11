@@ -303,17 +303,25 @@ func TestTaskRepeat(t *testing.T) {
 	if err != nil || norm.RRule != "" || norm.Exdates != nil || norm.RepeatMode != task.RepeatDue {
 		t.Fatalf("schedule cleared: %v %+v", err, norm)
 	}
-	// a rule on a subtask is refused after the merge
+	// a subtask repeats as a top-level task does (ADR 0068): a series nested keeps its rule, a subtask takes one
 	nest := prev
 	nest.ParentTaskID = &plain.ID
-	_, err = e.validateTask(&prev, nest, planner.OpUpdate)
-	wantCode(t, "rule + parent", err, code(planner.CodeInvalid))
+	if norm, err = e.validateTask(&prev, nest, planner.OpUpdate); err != nil || norm.RRule != prev.RRule || len(norm.Exdates) != len(prev.Exdates) {
+		t.Fatalf("rule + parent: %v %+v", err, norm)
+	}
 	sub := e.mkTask(e.ws, l.ID, &plain.ID, "sub")
 	subPrev := e.loadTask(sub.ID)
 	subNext := subPrev
 	subNext.ScheduleKind, subNext.StartDate, subNext.EndDate, subNext.RRule = task.ScheduleAllDay, day(1), day(1), "FREQ=DAILY"
-	_, err = e.validateTask(&subPrev, subNext, planner.OpUpdate)
-	wantCode(t, "subtask gets a rule", err, code(planner.CodeInvalid))
+	if norm, err = e.validateTask(&subPrev, subNext, planner.OpUpdate); err != nil {
+		t.Fatalf("subtask gets a rule: %v", err)
+	}
+	if err := e.tasksC.Write(e.ctx, e.tx, entity.TaskRow{Task: norm}, planner.OpUpdate, true); err != nil {
+		t.Fatal(err)
+	}
+	if got = e.loadTask(sub.ID); got.RRule != "FREQ=DAILY" || got.ParentTaskID == nil || *got.ParentTaskID != plain.ID {
+		t.Fatalf("repeating subtask %+v", got)
+	}
 
 	// the table's constraint is the backstop
 	for name, sql := range map[string]string{
@@ -323,8 +331,6 @@ func TestTaskRepeat(t *testing.T) {
 			VALUES ($1, $2, $3, 't', 'todo', 'a1', 'all_day', '2026-05-01', '2026-05-01', '{2026-05-08}')`,
 		"unknown mode": `INSERT INTO task (id, workspace_id, list_id, title, status, sort_key, schedule_kind, repeat_mode)
 			VALUES ($1, $2, $3, 't', 'todo', 'a1', 'none', 'sometimes')`,
-		"rule on a subtask": `INSERT INTO task (id, workspace_id, list_id, parent_task_id, title, status, sort_key, schedule_kind, start_date, end_date, rrule)
-			VALUES ($1, $2, $3, '` + plain.ID.String() + `', 't', 'todo', 'a1', 'all_day', '2026-05-01', '2026-05-01', 'FREQ=DAILY')`,
 	} {
 		sp, err := e.tx.Begin(e.ctx)
 		if err != nil {

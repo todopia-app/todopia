@@ -44,11 +44,11 @@ type Start struct {
 	At, End time.Time
 }
 
-// Of is the task's series: live, not closed (done or won't do), scheduled, top-level, with a rule
+// Of is the task's series: live, not closed (done or won't do), scheduled (a subtask too, ADR 0068), with a rule
 // the parser accepts (and a simple one in completion mode) and a schedule that
 // can be read (a known zone); false otherwise (a plain task).
 func Of(t task.Task) (Series, bool) {
-	if t.RRule == "" || t.DeletedAt != nil || t.Status.Closed() || t.ParentTaskID != nil {
+	if t.RRule == "" || t.DeletedAt != nil || t.Status.Closed() {
 		return Series{}, false
 	}
 	rule, err := recurrence.Parse(t.RRule)
