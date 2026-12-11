@@ -173,7 +173,12 @@ func TestWeeklyUnsubscribeBadToken(t *testing.T) {
 	u := e.newUser()
 	before := e.changes(u)
 	good := mailtoken.Token(key, weekly.UnsubscribeDomain, u)
-	for _, bad := range []string{"", "?t=", "?t=forged", "?t=" + url.QueryEscape(good[:len(good)-2]+"AA")} {
+	// The MAC's last characters changed (a token that already ends in "AA" — 1 in 256 — gets "BA" instead).
+	tampered := good[:len(good)-2] + "AA"
+	if tampered == good {
+		tampered = good[:len(good)-2] + "BA"
+	}
+	for _, bad := range []string{"", "?t=", "?t=forged", "?t=" + url.QueryEscape(tampered)} {
 		for _, m := range []string{http.MethodGet, http.MethodPost} {
 			rec := e.do(m, weekly.UnsubscribePath+bad)
 			if rec.Code != http.StatusBadRequest {
