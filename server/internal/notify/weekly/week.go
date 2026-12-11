@@ -1,0 +1,39 @@
+package weekly
+
+import (
+	"time"
+
+	"todopia/server/internal/planner"
+)
+
+// WeekOf is the week a report sent at now covers: the Monday-to-Monday week
+// that ended at the Monday 00:00 (in loc) of now's own week, end exclusive. A
+// Monday report covers the week that just ended, a Sunday one the same (the
+// running week is never reported). Both bounds are local midnights, so a week
+// holds seven local dates even across a DST change (167 or 169 hours then).
+func WeekOf(now time.Time, loc *time.Location) (start, end time.Time) {
+	n := now.In(loc)
+	sinceMonday := (int(n.Weekday()) + 6) % 7
+	end = time.Date(n.Year(), n.Month(), n.Day()-sinceMonday, 0, 0, 0, 0, loc)
+	start = time.Date(end.Year(), end.Month(), end.Day()-7, 0, 0, 0, 0, loc)
+	return start, end
+}
+
+// Due reports whether now is Monday between 09:00 (inclusive) and 12:00
+// (exclusive) in loc: the window in which a report goes out.
+func Due(now time.Time, loc *time.Location) bool {
+	n := now.In(loc)
+	return n.Weekday() == time.Monday && n.Hour() >= 9 && n.Hour() < 12
+}
+
+// ResolveZone is the zone a user's report speaks in: the first of the settings
+// zone and the zone of their latest timed task that planner.LoadZone loads,
+// else UTC.
+func ResolveZone(settingsTZ, lastTimedTaskTZ string) *time.Location {
+	for _, name := range [...]string{settingsTZ, lastTimedTaskTZ} {
+		if l, ok := planner.LoadZone(name); ok {
+			return l
+		}
+	}
+	return time.UTC
+}
