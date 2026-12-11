@@ -4,7 +4,7 @@
   import { hueOf } from "../model/list";
   import { cleanTagName, findTagByName, liveTags, liveTagsOf } from "../model/tag";
   import type { SyncEngine, Tag } from "../sync";
-  import { Icon } from "../ui";
+  import { Icon, anchorFloating } from "../ui";
   import { TAG } from "./task-editor-icons";
 
   // The task editor's tags (spec M2c §6.4): a chip per live tag of the task (`×` =
@@ -24,6 +24,7 @@
   let query = $state("");
   let activeKey = $state<string | null>(null);
   let input = $state<HTMLInputElement>();
+  let list = $state<HTMLElement>();
   let addButton = $state<HTMLButtonElement>();
   const removeButtons: Record<string, HTMLButtonElement | undefined> = {};
 
@@ -123,6 +124,14 @@
     }
   }
 
+  // The list floats at the input (fixed, like a menu: flipped above when there is no room below), so the
+  // popover or dialog around the editor neither clips it nor grows with it. It stays in the field's DOM:
+  // a press on it is inside the editor, and leaving the field still closes it.
+  $effect(() => {
+    if (!list || !input) return;
+    return anchorFloating(input, list);
+  });
+
   // Leaving the field closes it (a press on an option keeps the focus, see `onmousedown`).
   function onFocusout(e: FocusEvent) {
     if (!(e.relatedTarget instanceof Node && e.currentTarget instanceof Node && e.currentTarget.contains(e.relatedTarget))) void hide(false);
@@ -160,7 +169,7 @@
       <span id="{listId}-error" class="error" role="alert">{error}</span>
     {/if}
     {#if options.length > 0}
-      <ul id={listId} class="options" role="listbox" aria-label="Tags">
+      <ul bind:this={list} id={listId} class="options" role="listbox" aria-label="Tags">
         {#each options as o (o.key)}
           <!-- Focus stays in the field and the keyboard works through it (aria-activedescendant); an option only takes the pointer. -->
           <!-- svelte-ignore a11y_click_events_have_key_events -->
@@ -249,7 +258,6 @@
     }
   }
   .field {
-    position: relative;
     display: inline-flex;
     flex-direction: column;
   }
@@ -286,17 +294,17 @@
   .options {
     margin: 0;
     list-style: none;
-    position: absolute;
-    top: calc(100% + 4px);
+    position: fixed;
+    top: 0;
     left: 0;
     z-index: var(--z-menu);
     box-sizing: border-box;
     min-width: 12rem;
-    max-height: 14rem;
+    max-height: min(14rem, calc(100vh - 2 * 0.5rem));
     overflow-y: auto;
     padding: var(--space-1);
     border: 1px solid var(--border);
-    border-radius: var(--radius-lg);
+    border-radius: var(--radius-menu);
     background: var(--popover);
     color: var(--popover-foreground);
     box-shadow: var(--shadow-lg);
