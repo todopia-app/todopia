@@ -98,6 +98,8 @@ light and the dark pick in Match system (a pick in Single theme also switches to
   `settings.appIcon` (no undo step) and the shell changes the Home Screen icon (`AppIconApplier`). The pictures are the
   app catalog's `AppIconPreviews/AppIconPreview-<name>` image sets (56 pt, @2x / @3x, `appIconPreviewName`): an app icon
   set cannot be read as an image. A host without them (the SwiftPM test bundle) draws the tile's ground only.
+- **Weekly report e-mail** (an "E-mail" group on the Reminders page, as web and Android): a switch running
+  `settings.weeklyReport` (the row's `weekly_report_off` inverted, on by default; no undo step).
 - **Move completed tasks to today** (Completion group, owner 2026-12-11): a switch running `settings.moveDoneToToday`
   (the row's `done_keeps_date` inverted, on by default). The web's "Delete tasks with" (the synced `delete_needs_mod`)
   has no row: iOS binds no bare key to delete a selected task.

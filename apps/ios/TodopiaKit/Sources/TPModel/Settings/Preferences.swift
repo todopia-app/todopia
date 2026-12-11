@@ -118,6 +118,8 @@ public struct Preferences: Hashable, Sendable {
     public var highlightWeekends: Bool
     /// Celebrations (gamification): on by default (the row stores `celebrations_off`).
     public var celebrations: Bool
+    /// The weekly report e-mail: sent by default (the row stores `weekly_report_off`).
+    public var weeklyReport: Bool
     /// The day progress ring on today only; off by default (a ring on every day with tasks).
     public var dayProgressTodayOnly: Bool
     /// The user's motto, one line always in view; "" = none.
@@ -154,6 +156,7 @@ public struct Preferences: Hashable, Sendable {
         completionSound: CompletionSoundChoice,
         highlightWeekends: Bool,
         celebrations: Bool,
+        weeklyReport: Bool = true,
         dayProgressTodayOnly: Bool,
         motto: String,
         showMotto: Bool,
@@ -176,6 +179,7 @@ public struct Preferences: Hashable, Sendable {
         self.completionSound = completionSound
         self.highlightWeekends = highlightWeekends
         self.celebrations = celebrations
+        self.weeklyReport = weeklyReport
         self.dayProgressTodayOnly = dayProgressTodayOnly
         self.motto = motto
         self.showMotto = showMotto
@@ -258,6 +262,7 @@ public func preferences(_ s: PbUserSettings?, _ locale: Locale) -> Preferences {
         completionSound: completionSoundChoice(s),
         highlightWeekends: s?.highlightWeekends ?? false,
         celebrations: !(s?.celebrationsOff ?? false),
+        weeklyReport: !(s?.weeklyReportOff ?? false),
         dayProgressTodayOnly: s?.dayProgressTodayOnly ?? false,
         motto: s?.motto ?? "",
         showMotto: !(s?.mottoHidden ?? false),

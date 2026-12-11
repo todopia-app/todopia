@@ -143,6 +143,7 @@ struct MasksTests {
             $0.nightHidden = true
             $0.nightStartMin = 60
             $0.nightEndMin = 420
+            $0.weeklyReportOff = true
         }
         allPaths(.userSettings(p), Masks.settingsPaths, .userSettings(PbUserSettings()))
     }

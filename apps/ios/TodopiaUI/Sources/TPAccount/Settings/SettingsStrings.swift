@@ -156,6 +156,16 @@ nonisolated enum SettingsStrings {
     }
 
     // MARK: Reminders
+    static var email: String { String(localized: "settings.email", defaultValue: "E-mail") }
+    static var weeklyReport: String {
+        String(localized: "settings.weeklyReport", defaultValue: "Weekly report e-mail")
+    }
+    static var weeklyReportHint: String {
+        String(
+            localized: "settings.weeklyReport.hint",
+            defaultValue: "What you finished this week, once a week. The mail has an unsubscribe link."
+        )
+    }
     static var reminders: String { String(localized: "settings.reminders", defaultValue: "Reminders") }
     static var notifications: String { String(localized: "settings.notifications", defaultValue: "Notifications") }
     static var notificationsHint: String {

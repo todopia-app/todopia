@@ -118,7 +118,7 @@ enum Masks {
         "sidebar_covers", "hide_completed_subtasks", "app_icon", "mascot_off", "mascot_sounds_off",
         "mascot_lighting", "night_hidden", "night_start_min", "night_end_min", "weather", "weather_place",
         "weather_lat", "weather_lon", "temperature_unit", "onboarding_pending", "done_keeps_date",
-        "delete_needs_mod",
+        "delete_needs_mod", "weekly_report_off",
     ]
 
     private static func settings(_ c: inout PbUserSettings, _ p: PbUserSettings, _ path: String) {
@@ -164,6 +164,7 @@ enum Masks {
         case "onboarding_pending": c.onboardingPending = p.onboardingPending
         case "done_keeps_date": c.doneKeepsDate = p.doneKeepsDate
         case "delete_needs_mod": c.deleteNeedsMod = p.deleteNeedsMod
+        case "weekly_report_off": c.weeklyReportOff = p.weeklyReportOff
         default: break
         }
     }

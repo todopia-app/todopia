@@ -143,6 +143,8 @@ struct PreferencesTests {
         // Closed subtasks are shown under their parent by default (owner 2026-11-24), with or without a row.
         #expect(!(prefs(nil).hideCompletedSubtasks || prefs(row()).hideCompletedSubtasks))
         #expect(!(p.hideCompleted || p.celebrations || p.showMotto))
+        #expect(prefs(nil).weeklyReport && prefs(row()).weeklyReport, "reports are sent by default")
+        #expect(!prefs(row { $0.weeklyReportOff = true }).weeklyReport)
         #expect(p.motto == "a" && p.timezone == "Europe/Berlin")
         #expect(p.theme == ThemeChoice(theme: "dark", light: "paper", dark: "midnight"))
     }
@@ -231,6 +233,14 @@ struct SettingsBuildersTests {
         let off = row("s2") { $0.celebrationsOff = true }
         #expect(setCelebrations(off, false) == nil)
         #expect(!(try mut(off, setCelebrations(off, true))).userSettings.celebrationsOff)
+
+        let report = try mut(base, setWeeklyReport(base, false))
+        #expect(report.paths == ["weekly_report_off"])
+        #expect(report.userSettings.weeklyReportOff)
+        #expect(setWeeklyReport(base, true) == nil) // on by default: nothing changes
+        let silent = row("s2") { $0.weeklyReportOff = true }
+        #expect(setWeeklyReport(silent, false) == nil)
+        #expect(!(try mut(silent, setWeeklyReport(silent, true))).userSettings.weeklyReportOff)
 
         let keep = try mut(base, setMoveDoneToToday(base, false))
         #expect(keep.paths == ["done_keeps_date"])

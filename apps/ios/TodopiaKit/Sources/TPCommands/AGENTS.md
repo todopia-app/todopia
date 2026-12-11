@@ -68,6 +68,8 @@ one day, in `headerOrder` (as Kotlin's `HeaderGroup.kt`). The command tests pin 
   in one UPDATE; an invalid range is unavailable) are preferences (`undo: false`); `calendar.toggleNightOpen` is the
   effect `.toggleNightOpen`, carried out by the calendar's host (the open state is the device's, not the store's),
   available only while the night is hidden.
+- **`settings.weeklyReport`** ("Weekly report e-mail"): a preference over the row's `weekly_report_off` (inverted, on by
+  default), no undo step.
 - **Completing moves a task to today** (owner 2026-12-11, web `closeStep` + `doneToToday`): `task.toggleDone` (DONE
   only, never won't do or a reopen) adds, in the same step, the completed task's move to the day it is completed, or
   the completed occurrence's done copy's; a dated task keeps its time of day (`pickDay`), an undated one becomes

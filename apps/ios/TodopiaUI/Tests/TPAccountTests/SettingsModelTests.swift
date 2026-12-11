@@ -266,6 +266,17 @@ struct SettingsModelTests {
         #expect(f.row?.celebrationsOff == false)
     }
 
+    @Test func theWeeklyReportIsOnByDefaultAndStoredAsItsNegation() throws {
+        let f = SettingsFixture()
+        let m = f.model()
+        #expect(m.preferences.weeklyReport)
+        m.setWeeklyReport(false)
+        #expect(try onlyStep(f, path: "weekly_report_off").userSettings.weeklyReportOff)
+        #expect(!m.preferences.weeklyReport)
+        m.setWeeklyReport(true)
+        #expect(f.row?.weeklyReportOff == false)
+    }
+
     @Test func moveCompletedTasksToTodayIsOnByDefaultAndStoresDoneKeepsDate() throws {
         let f = SettingsFixture()
         let m = f.model()

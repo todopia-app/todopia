@@ -73,6 +73,7 @@ public enum Commands {
         SettingsCommands.sidebarCovers,
         SettingsCommands.celebrations,
         SettingsCommands.moveDoneToToday,
+        SettingsCommands.weeklyReport,
         SettingsCommands.motto,
         SettingsCommands.showMotto,
         SettingsCommands.theme,

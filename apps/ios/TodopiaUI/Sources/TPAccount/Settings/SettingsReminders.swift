@@ -22,6 +22,12 @@ struct RemindersSection: View {
             RowDivider()
             zoneRow
         }
+        SettingsGroup(SettingsStrings.email) {
+            SwitchRow(
+                SettingsStrings.weeklyReport, isOn: model.preferences.weeklyReport,
+                hint: SettingsStrings.weeklyReportHint, set: model.setWeeklyReport
+            )
+        }
     }
 
     private var notificationsRow: some View {
