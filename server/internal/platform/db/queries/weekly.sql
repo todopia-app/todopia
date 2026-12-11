@@ -1,0 +1,71 @@
+-- name: WeeklyCandidates :many
+-- Every account that takes the weekly report (retention e-mail spec, Part 2) and is at least three days old at
+-- @now, with the facts the loop reads: the zone sources (the settings' timezone, the zone of the most recently
+-- updated live timed task), whether the last three sent reports were all quiet and when the newest of them was sent,
+-- and the latest completion (live done tasks). No entitlement filter: an account without access gets the report too.
+-- Whether it is due is the loop's, in each user's zone.
+SELECT u.id AS user_id, u.email::text AS email, w.id AS workspace_id,
+    coalesce(s.timezone, '')::text AS settings_tz,
+    coalesce((SELECT t.tz FROM task t WHERE t.workspace_id = w.id AND t.schedule_kind = 'timed' AND t.deleted_at IS NULL
+        ORDER BY t.updated_at DESC LIMIT 1), '')::text AS last_timed_tz,
+    (q.n = 3 AND q.all_quiet)::boolean AS last_three_quiet,
+    q.last_sent_at::timestamptz AS last_quiet_sent_at,
+    (SELECT max(t.completed_at) FROM task t
+        WHERE t.workspace_id = w.id AND t.status = 'done' AND t.deleted_at IS NULL)::timestamptz AS last_completed_at
+FROM app_user u
+JOIN workspace w ON w.owner_id = u.id
+LEFT JOIN user_settings s ON s.workspace_id = w.id AND s.user_id = u.id
+CROSS JOIN LATERAL (
+    SELECT count(*) AS n, coalesce(bool_and(r.quiet), false) AS all_quiet, max(r.sent_at) AS last_sent_at
+    FROM (SELECT wr.quiet, wr.sent_at FROM weekly_report wr WHERE wr.user_id = u.id AND wr.status = 'sent'
+        ORDER BY wr.week_start DESC LIMIT 3) r
+) q
+WHERE coalesce(s.weekly_report_off, false) = false AND u.created_at <= sqlc.arg(now)::timestamptz - interval '3 days'
+ORDER BY u.id;
+
+-- name: WeeklyDone :many
+-- The live done tasks completed in [@from, @to), with their list's colour and name.
+SELECT t.completed_at::timestamptz AS completed_at, l.color, l.name
+FROM task t JOIN list l ON l.id = t.list_id
+WHERE t.workspace_id = @workspace_id AND t.status = 'done' AND t.deleted_at IS NULL
+  AND t.completed_at >= @from_at::timestamptz AND t.completed_at < @to_at::timestamptz
+ORDER BY t.completed_at;
+
+-- name: WeeklyDoneDates :many
+-- The completion instants of all the workspace's live done tasks (the best streak reads them all).
+SELECT completed_at::timestamptz AS completed_at FROM task
+WHERE workspace_id = @workspace_id AND status = 'done' AND deleted_at IS NULL AND completed_at IS NOT NULL
+ORDER BY completed_at;
+
+-- name: WeeklyPlanned :many
+-- The live to-do tasks scheduled in the week: a timed one by its start instant in [@from_at, @to_at), an all-day one
+-- by its floating start date in [@from_date, @to_date). The caller passes the zone's local midnights as both pairs;
+-- the rows carry both start columns and the zone, so Go reads a timed task's local day in tz.
+SELECT schedule_kind, start_at, start_date, tz FROM task
+WHERE workspace_id = @workspace_id AND status = 'todo' AND deleted_at IS NULL
+  AND ((schedule_kind = 'timed' AND start_at >= @from_at::timestamptz AND start_at < @to_at::timestamptz)
+    OR (schedule_kind = 'all_day' AND start_date >= @from_date::date AND start_date < @to_date::date))
+ORDER BY coalesce(start_at, start_date::timestamptz);
+
+-- name: CountWeeklySentSince :one
+SELECT count(*) FROM weekly_report WHERE status = 'sent' AND sent_at >= @since;
+
+-- name: ClaimWeeklyReport :execrows
+-- Claims one send of a user's report for a week until @claimed_until (the lease): the first by inserting its row, a
+-- retry by counting the attempt it saw once the last claim's lease has run out. A row another pass holds, sent,
+-- dropped or skipped claims nothing (0 rows).
+INSERT INTO weekly_report (user_id, week_start, status, attempts, claimed_until)
+VALUES (@user_id, @week_start, 'pending', 1, @claimed_until)
+ON CONFLICT (user_id, week_start) DO UPDATE SET attempts = weekly_report.attempts + 1, claimed_until = EXCLUDED.claimed_until
+WHERE weekly_report.status = 'pending' AND weekly_report.attempts = @seen_attempts::int
+  AND (weekly_report.claimed_until IS NULL OR weekly_report.claimed_until <= @now::timestamptz);
+
+-- name: MarkWeeklyReportSent :exec
+UPDATE weekly_report SET status = 'sent', sent_at = @sent_at, quiet = @quiet WHERE user_id = @user_id AND week_start = @week_start;
+
+-- name: CloseWeeklyReport :exec
+-- Ends a user's report for a week for good without sending it: 'dropped' (its sends are spent) or 'skipped' (over the
+-- day's cap). A sent row stays sent.
+INSERT INTO weekly_report (user_id, week_start, status, attempts)
+VALUES (@user_id, @week_start, @status, 0)
+ON CONFLICT (user_id, week_start) DO UPDATE SET status = EXCLUDED.status WHERE weekly_report.status = 'pending';

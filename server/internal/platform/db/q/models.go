@@ -477,6 +477,16 @@ type UserSetting struct {
 	WeeklyReportOff        bool
 }
 
+type WeeklyReport struct {
+	UserID       pgtype.UUID
+	WeekStart    pgtype.Date
+	Status       string
+	Quiet        bool
+	Attempts     int32
+	ClaimedUntil pgtype.Timestamptz
+	SentAt       pgtype.Timestamptz
+}
+
 type Workspace struct {
 	ID         pgtype.UUID
 	Name       string
