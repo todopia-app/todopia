@@ -29,6 +29,9 @@
 - `UserSettings.onboarding_pending` (39, `bool`, onboarding spec 2026-11-30): the welcome tour is still to show; true
   only on a new account's row (`planner/settings.Defaults`), cleared by the client when the tour closes. False — the
   default, every row from before migration 00039, and a client's cache from before the field — means no tour. Swift regenerated.
+- `UserSettings.done_keeps_date` (40, `bool`) and `delete_needs_mod` (41, `bool`), owner 2026-12-11, migration 00043:
+  completing a task keeps its date (false, the default, moves it to the day of completion) and deleting a selected task
+  takes mod+Delete (false = the bare key); client-side preferences, plain booleans. Swift regenerated.
 - **Hide the night (2026-11-30, hide-the-night spec §4):** `UserSettings.night_hidden` (31), `night_start_min` (32),
   `night_end_min` (33) (28-30 are the mascot's); no protocol bump (an older client ignores them). Swift regenerated.
 - **App icons (2026-11-29, spec app icons §4):** `enum AppIcon {UNSPECIFIED, PLASTIC, REALISTIC, STANDARD}` and `UserSettings.app_icon` (27; UNSPECIFIED reads as PLASTIC, the server refuses it in an update). No protocol bump: an older client ignores the field and its masks never name it. The shared corpus `testdata/app-icons/cases.json` fixes which icon each client shows.
