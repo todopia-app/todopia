@@ -39,6 +39,7 @@ var shortSources = map[string][2]string{
 	"rd": {"reddit", "community"},
 	"dc": {"discord", "community"},
 	"nl": {"newsletter", "newsletter"},
+	"gh": {"github", "readme"}, // the repository page (its About link, the README): the long links' github/readme
 	"yt": {"youtube", "video"}, // a link in a video's comments or description; the slug names the video, never its id
 }
 

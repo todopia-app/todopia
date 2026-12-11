@@ -40,7 +40,7 @@
     read.
   - `ClientEvents` is the collector's allow-list of browser event names.
   - Short links are parsed, never looked up, so a post needs no deploy. The sources follow growth/links.md (`hn` stays
-    `hn`, not `hackernews`: one channel for short and long links; `yt` is youtube/video), an unknown source gets no `utm_source`; the slug
+    `hn`, not `hackernews`: one channel for short and long links; `yt` is youtube/video, `gh` github/readme: the repository's About link), an unknown source gets no `utm_source`; the slug
     `launch` is `wave1-2026-12` (`shortLaunchCampaign`), a dated `MMDD` slug is `bip-<its month>` in the year nearest to the click, any other slug
     `bip-<the click's month>`. Codes are lowercased first (case-insensitive), so a slug is a short
     word or date, never a mixed-case id (a YouTube video's). The result is always a path of this site with only UTM tags (`TestShortLinkStaysOnSite`).

@@ -242,7 +242,7 @@ nothing caches it.
   apart.
 - **Sources** (growth/links.md's scheme, so a short link and a long one count as one channel): `li` linkedin/social,
   `x` x/social, `hn` hn/community (Show HN's own source), `rd` reddit/community, `dc` discord/community, `nl`
-  newsletter/newsletter, `yt` youtube/video (a video's comments or description). An unknown source still redirects, tagged without `utm_source` and `utm_medium`, so the channel
+  newsletter/newsletter, `yt` youtube/video (a video's comments or description), `gh` github/readme (the repository's About link, `/try/gh-launch`, added 2026-12-11; GitHub sends no referrer from it). An unknown source still redirects, tagged without `utm_source` and `utm_medium`, so the channel
   falls back to the referrer (§5.1).
 - **Campaign:** the slug `launch` is the launch week, `wave1-2026-12`; any other slug is the month's build-in-public
   posts, `bip-YYYY-MM`: the month of a dated slug (`MMDD`, e.g. `1215`, in the year nearest to the click), else the
