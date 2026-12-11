@@ -52,8 +52,10 @@ The app maps each action to one command (one undo step) and `persistState` to th
   2026-11-23); where the rows have no place for it (Priority or Tag grouping) it opens the task's editor instead.
 
 - **Completion lingers**: a task closed from here keeps its row (the model's `lingering` option) for the checkbox's moment
-  plus 50 ms, then moves to "Completed (N)"; a repeating task never closes, its box celebrates instead; with the system's
-  animations off the row moves at once. A won't-do lingers too (no moment).
+  plus 50 ms, then moves to "Completed (N)"; a repeating task (a real series, `Series.of`: `TasksHost.toggleDone`
+  decides for the box, the swipe and the menu's "Complete" alike) never closes, its box celebrates instead; with the
+  system's animations off the row moves at once. A completion that moves the task to today (the synced default) keeps the row in
+  place for the linger under "hide scheduled" too. A won't-do lingers too (no moment).
 - **Drag** is one gesture over the whole list (`reorderGesture`): the pointer is watched in the initial pass without
   consuming, so taps, row swipes and scrolls work; a rest of the long-press time within the touch slop lifts the row
   under the finger where it rests then, not where it went down (a list stopped from a fling follows the finger at once,

@@ -52,14 +52,14 @@ class SeriesTest {
     private fun wall(i: Instant, zone: ZoneId) = localDay(i, zone).toString() to minuteOfDay(i, zone)
 
     @Test
-    fun aSeriesNeedsALiveNotClosedScheduledTopLevelTaskWithAValidRule() {
+    fun aSeriesNeedsALiveNotClosedScheduledTaskWithAValidRuleASubtaskIsOne() {
         val ok = "2026-11-16"
         assertNotNull(Series.of(allDay("FREQ=DAILY", ok)))
         assertNull(Series.of(allDay("", ok)), "plain")
         assertNull(Series.of(allDay("FREQ=DAILY", ok).copy(status = TaskStatus.TASK_STATUS_DONE)), "done")
         assertNull(Series.of(allDay("FREQ=DAILY", ok).copy(status = TaskStatus.TASK_STATUS_WONT_DO)), "won't do")
         assertNull(Series.of(allDay("FREQ=DAILY", ok).copy(deleted_at = instant("2026-01-01T00:00:00Z"))), "trashed")
-        assertNull(Series.of(allDay("FREQ=DAILY", ok).copy(parent_task_id = "p")), "subtask")
+        assertNotNull(Series.of(allDay("FREQ=DAILY", ok).copy(parent_task_id = "p")), "a subtask is one (ADR 0068)")
         assertNull(Series.of(Task(id = "u", status = TaskStatus.TASK_STATUS_TODO, rrule = "FREQ=DAILY")), "undated")
         assertNull(Series.of(allDay("FREQ=DAILY;INTERVAL=1", ok)), "unparseable")
         assertNull(Series.of(allDay("FREQ=WEEKLY;BYDAY=MO", ok, mode = completion())), "completion with BY parts")

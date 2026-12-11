@@ -30,16 +30,17 @@ import todopia.sync.v1.TaskStatus
 
 // Every step (complete, skip, detach, end, set) is a copy of the occurrence and/or one update of the series, which the
 // command runner makes one undo step. The fields of a copy that do not depend on the occurrence come from the series
-// task by the builder: the series' list, title, description, priority, cover, its live tags, no subtasks, no rule, a
-// sort key at the end of the list's siblings (the store's index, not a pure value).
+// task by the builder: the series' list and parent, title, description, priority, cover, its live tags, no subtasks,
+// no rule, a sort key at the end of its siblings (the store's index, not a pure value).
 
 /** `rrule` and `repeat_mode` written together, so field-level LWW keeps a rule with its mode across devices. */
 data class RuleWrite(val rrule: String, val mode: RepeatMode)
 
 /**
- * A new top-level task made from an occurrence. [status] is DONE or WONT_DO for a closed copy (it carries no
- * reminders: a closed task never fires) and TODO for a detached copy, which keeps the series' reminders, converted
- * when its [schedule] is of the other kind (an empty list: write none). [headerSortKey] "" means do not write it.
+ * A new task made from an occurrence, beside the series (its sibling: top-level, or under the series' parent).
+ * [status] is DONE or WONT_DO for a closed copy (it carries no reminders: a closed task never fires) and TODO for a
+ * detached copy, which keeps the series' reminders, converted when its [schedule] is of the other kind (an empty list:
+ * write none). [headerSortKey] "" means do not write it.
  */
 data class OccurrenceCopy(
     val schedule: Schedule,
@@ -221,7 +222,8 @@ fun endBefore(t: Task, date: String): SeriesUpdate? {
  * Set (or with [rrule] "" clear) the repeat. An undated task is dated [today] (an ISO date; all-day; a backlog one
  * becomes to-do) and gets the user's [defaults] like any first date; the start snaps to the first rule date on or
  * after it, keeping its time of day and duration; `exdates` are cleared. Null when unchanged or invalid: not in the
- * subset, completion mode with a non-simple rule, a subtask, or no rule date from the start on (UNTIL before it).
+ * subset, completion mode with a non-simple rule, or no rule date from the start on (UNTIL before it). A subtask
+ * repeats as any task (ADR 0068).
  */
 fun setRepeat(
     t: Task,
@@ -230,7 +232,6 @@ fun setRepeat(
     today: String,
     defaults: ReminderDefaults = NO_DEFAULTS
 ): SeriesUpdate? {
-    if (t.parent_task_id.isNotEmpty()) return null
     if (rrule.isEmpty()) return if (t.rrule.isEmpty()) null else SeriesUpdate(clearRepeat = true)
     val rule = parseRule(rrule) ?: return null
     if (mode == RepeatMode.COMPLETION && !rule.isSimple) return null

@@ -9,6 +9,8 @@ import com.todopia.model.repeat.currentOccurrence
 import com.todopia.model.repeat.repeatModeOf
 import com.todopia.model.repeat.setRepeatMutation
 import com.todopia.model.repeat.skipOccurrenceMutations
+import com.todopia.model.schedule.Schedule
+import com.todopia.model.schedule.scheduleOf
 import com.todopia.model.task.isClosed
 import com.todopia.model.task.isNote
 import todopia.sync.v1.Mutation
@@ -16,11 +18,17 @@ import todopia.sync.v1.Task
 import todopia.sync.v1.TaskStatus
 
 object TaskRepeatCommands {
-    /** A7 / A8 / A23: the repeat UPDATE for a live, top-level, open task (never a note); no mode keeps the task's own. */
+    /**
+     * A7 / A8 / A23: the repeat UPDATE for a live, open task (never a note; a subtask too, ADR 0068); no mode keeps the
+     * task's own. A rule dates an undated task today (A8), so a backlog subtask of a backlog parent takes none (C4).
+     */
     private fun repeatChange(ctx: CommandContext, a: TaskRepeat): Pair<Task, Mutation>? {
         val t = ctx.liveTask(a.id)
-        if (t == null || t.isClosed || t.isNote || t.parent_task_id.isNotEmpty()) return null
-        val m = setRepeatMutation(t, a.rrule, a.mode ?: repeatModeOf(t), ctx.deviceToday(), ctx.defaults) ?: return null
+        if (t == null || t.isClosed || t.isNote) return null
+        val today = ctx.deviceToday()
+        val dates = a.rrule.isNotEmpty() && scheduleOf(t) == Schedule.None
+        if (dates && ctx.dateRefused(t, Schedule.AllDay(today, today))) return null
+        val m = setRepeatMutation(t, a.rrule, a.mode ?: repeatModeOf(t), today, ctx.defaults) ?: return null
         return t to m
     }
 

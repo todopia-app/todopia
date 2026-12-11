@@ -112,10 +112,10 @@ internal fun TaskItem(
     val closed = row.done
     val completeLabel = stringResource(R.string.menu_complete)
     val scheduleLabelText = stringResource(R.string.menu_schedule)
-    val swipe = remember(host, task, repeats, closed, completeLabel, scheduleLabelText) {
+    val swipe = remember(host, task, closed, completeLabel, scheduleLabelText) {
         TaskSwipe(
             completeLabel,
-            { host.toggleDone(task, repeats) },
+            { host.toggleDone(task) },
             scheduleLabelText,
             // An open task goes onto the calendar by a tap there; a closed one takes no date by a drop (its editor).
             if (closed) {
@@ -133,7 +133,7 @@ internal fun TaskItem(
     TaskRow(
         title = displayTitle(task.title, prefs.titleCase),
         onClick = { host.actions.openTask(task.id) },
-        onCheckedChange = { if (row.wontDo) host.toggleWontDo(task) else host.toggleDone(task, repeats) },
+        onCheckedChange = { if (row.wontDo) host.toggleWontDo(task) else host.toggleDone(task) },
         modifier = Modifier.dragDecor(drag, row.key),
         depth = row.depth + 1,
         done = closed && !row.wontDo,

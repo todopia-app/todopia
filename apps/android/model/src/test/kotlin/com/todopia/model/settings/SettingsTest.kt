@@ -172,6 +172,12 @@ class PreferencesTest {
         assertEquals("a" to "Europe/Berlin", p.motto to p.timezone)
         assertEquals(ThemeChoice("dark", "paper", "midnight"), p.theme)
     }
+
+    @Test
+    fun movesCompletedTasksToTodayByDefaultAndReadsDoneKeepsDateInverted() {
+        assertTrue(prefs(null).moveDoneToToday && prefs(row()).moveDoneToToday)
+        assertFalse(prefs(row { copy(done_keeps_date = true) }).moveDoneToToday)
+    }
 }
 
 class SettingsBuildersTest {
@@ -254,6 +260,14 @@ class SettingsBuildersTest {
         val off = row("s2") { copy(celebrations_off = true) }
         assertNull(setCelebrations(off, false))
         assertEquals(false, off.mut(setCelebrations(off, true)).user_settings?.celebrations_off)
+
+        val keep = base.mut(setMoveDoneToToday(base, false))
+        assertEquals(listOf("done_keeps_date"), keep.paths)
+        assertEquals(true, keep.user_settings?.done_keeps_date)
+        assertNull(setMoveDoneToToday(base, true)) // on by default: nothing changes
+        val kept = row("s2") { copy(done_keeps_date = true) }
+        assertNull(setMoveDoneToToday(kept, false))
+        assertEquals(false, kept.mut(setMoveDoneToToday(kept, true)).user_settings?.done_keeps_date)
 
         val s = base.mut(setShowMotto(base, false))
         assertEquals(listOf("motto_hidden"), s.paths)

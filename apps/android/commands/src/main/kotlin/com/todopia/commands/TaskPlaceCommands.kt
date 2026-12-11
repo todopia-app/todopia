@@ -32,7 +32,7 @@ object TaskPlaceCommands {
         return if (here) emptyList() else placeTask(ctx.reader, t, listId, parentId, siblings, at)
     }
 
-    /** The task when it may go there (`canNest`: depth at most 10, no cycle, a live parent in that list, A6). */
+    /** The task when it may go there (`canNest`: depth at most 10, no cycle, a live parent in that list). */
     private fun moving(ctx: CommandContext, a: TaskMove): Task? =
         ctx.liveTask(a.id)?.takeIf { a.index >= 0 && canNest(ctx.reader, a.id, a.parentId, a.listId) }
 

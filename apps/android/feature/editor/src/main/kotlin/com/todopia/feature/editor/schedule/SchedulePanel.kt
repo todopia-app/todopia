@@ -224,7 +224,8 @@ internal fun ColumnScope.SchedulePanelContent(c: EditorController) {
         }
         val task = c.task
         if (task != null) {
-            RepeatSection(c, task, repeatStart(task, todayDate), snap.prefs.weekStart, locale)
+            // A task that takes no date takes no repeat either (a rule dates it, C4): no section then.
+            if (!refused) RepeatSection(c, task, repeatStart(task, todayDate), snap.prefs.weekStart, locale)
             RemindersSection(c, task, hour12)
         }
         Divider()

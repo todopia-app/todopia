@@ -28,6 +28,7 @@ import com.todopia.model.settings.setHideCompletedSubtasks
 import com.todopia.model.settings.setHideNotes
 import com.todopia.model.settings.setHighlightWeekends
 import com.todopia.model.settings.setMotto
+import com.todopia.model.settings.setMoveDoneToToday
 import com.todopia.model.settings.setNightHidden
 import com.todopia.model.settings.setNightHours
 import com.todopia.model.settings.setShowMotto
@@ -130,6 +131,13 @@ object SettingsCommands {
 
     /** The gamification switch (the row stores `celebrations_off`). */
     val celebrations = preference<Boolean>("settings.celebrations", "Celebrations", set = ::setCelebrations)
+
+    /**
+     * Completing a task moves it to the day it is completed (owner 2026-12-11: the week's done tasks show where they
+     * were done; `task.toggleDone` reads it), on by default; the row stores `done_keeps_date`.
+     */
+    val moveDoneToToday =
+        preference<Boolean>("settings.moveDoneToToday", "Move completed tasks to today", set = ::setMoveDoneToToday)
 
     /** The motto as typed, saved normalised: text the user wrote, so one undo step (unlike the switches). */
     val motto = Command<String>(

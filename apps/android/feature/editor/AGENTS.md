@@ -92,6 +92,8 @@ description writes follows widgets/editor/corpus (TipTap's output).
   `pickRange`; the All day switch `setAllDay`; start and end `setStart` / `setEnd` (an end at 00:00 is minute 1440).
   Repeat rules are `schedule/RepeatRules.kt`, a pure port of `repeat-rules.ts` (the model has only the palette's
   `repeatPresets`); `rruleToWrite` makes a due-mode rule carry every BY part, a completion-mode one the simple form.
+  The Repeat section shows for a subtask too (ADR 0068), never for a closed task, and not while the panel refuses every
+  date (a backlog subtask of a backlog parent, C4: a rule would date it).
   Reminders are the task's own list (a series' are the series').
 - **The scope question** is the delete question (web A18): a repeating task asks "Only this recurrence / All future /
   All unfinished" (`AskDeleteScope`), then `task.deleteRepeat`. Edits of an occurrence's editor are the series' fields,

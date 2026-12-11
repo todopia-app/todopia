@@ -6,6 +6,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import com.todopia.model.list.TrashCounts
+import com.todopia.model.repeat.Series
 import com.todopia.model.sidebar.AddTarget
 import com.todopia.model.sidebar.Draft
 import com.todopia.model.sidebar.allGroupsCollapsed
@@ -126,10 +127,14 @@ internal class TasksHost(
         if (editOrSayPaused()) renaming = key
     }
 
-    /** The checkbox, the swipe and "Complete": the task keeps its row while the moment plays. */
-    fun toggleDone(task: Task, repeats: Boolean) {
+    /**
+     * The checkbox, the swipe and "Complete": the task keeps its row while the moment plays. Only a real series plays
+     * the repeat moment (its box stays unchecked: the series advances); a task whose rule makes no series (a closed one,
+     * a rule the client cannot read) completes as a plain task.
+     */
+    fun toggleDone(task: Task) {
         if (!editOrSayPaused()) return
-        if (repeats) {
+        if (Series.of(task) != null) {
             celebrate(task.id)
         } else if (task.status == TaskStatus.TASK_STATUS_TODO && motionOn) {
             linger(task.id)

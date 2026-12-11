@@ -49,20 +49,24 @@ fun seriesUpdateMutation(t: Task, u: SeriesUpdate): Mutation = updateTask(t) {
 }
 
 /**
- * A copy of the occurrence: a new top-level task at the end of the series' list with its fields (cover included) and
- * live tags, no subtasks, no rule. A closed copy has no reminders (a closed task never fires); a detached copy keeps the
- * series' reminders, converted when its schedule is of the other kind.
+ * A copy of the occurrence: a new task beside the series — at the end of its list, or for a repeating subtask at the
+ * end of its parent's subtasks (ADR 0068) — with its fields (cover included) and live tags, no subtasks, no rule. A
+ * closed copy has no reminders (a closed task never fires); a detached copy keeps the series' reminders, converted when
+ * its schedule is of the other kind.
  */
 private fun copyMutations(r: PlannerReader, t: Task, id: String, c: OccurrenceCopy, uuidv5: UuidV5): List<Mutation> {
+    val parent = t.parent_task_id
+    val siblings = if (parent.isEmpty()) r.tasksIn(t.list_id) else r.childrenOf(parent)
     val create = createTask(
         NewTask(
             id = id,
             listId = t.list_id,
+            parentTaskId = parent,
             title = t.title,
             descriptionMd = t.description_md,
             priority = t.priority,
             cover = t.cover,
-            sortKey = endSortKey(r.tasksIn(t.list_id).map { it.sort_key }),
+            sortKey = endSortKey(siblings.map { it.sort_key }),
             schedule = c.schedule,
             headerSortKey = c.headerSortKey,
             status = c.status,

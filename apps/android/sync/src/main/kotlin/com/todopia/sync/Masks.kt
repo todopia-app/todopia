@@ -109,7 +109,8 @@ internal object Masks {
             "motto", "motto_hidden", "hide_notes", "theme", "theme_light", "theme_dark", "cursor_size",
             "sidebar_covers", "hide_completed_subtasks", "app_icon", "mascot_off", "mascot_sounds_off",
             "mascot_lighting", "night_hidden", "night_start_min", "night_end_min", "weather", "weather_place",
-            "weather_lat", "weather_lon", "temperature_unit", "onboarding_pending"
+            "weather_lat", "weather_lon", "temperature_unit", "onboarding_pending", "done_keeps_date",
+            "delete_needs_mod"
         )
 
     private fun settings(c: UserSettings, p: UserSettings, path: String): UserSettings = when (path) {
@@ -152,6 +153,8 @@ internal object Masks {
         "weather_lon" -> c.copy(weather_lon = p.weather_lon)
         "temperature_unit" -> c.copy(temperature_unit = p.temperature_unit)
         "onboarding_pending" -> c.copy(onboarding_pending = p.onboarding_pending)
+        "done_keeps_date" -> c.copy(done_keeps_date = p.done_keeps_date)
+        "delete_needs_mod" -> c.copy(delete_needs_mod = p.delete_needs_mod)
         else -> c
     }
 }

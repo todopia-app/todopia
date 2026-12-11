@@ -490,18 +490,19 @@ class CanNestTest {
     }
 
     @Test
-    fun refusesAParentForARepeatingTaskTopLevelStaysAllowed() {
+    fun aRepeatingTaskNestsAsAnyTaskDoes() {
+        // ADR 0068, superseding M5b A6.
         val e = chain(
             2,
             tk("r", rrule = "FREQ=DAILY"),
             tk("done", TaskStatus.TASK_STATUS_DONE, rrule = "FREQ=DAILY")
         )
-        assertFalse(canNest(e, "r", "t2", "l1"))
+        assertTrue(canNest(e, "r", "t2", "l1"))
         assertTrue(canNest(e, "r", null, "l1"))
-        assertFalse(canNest(e, "done", "t1", "l1"))
+        assertTrue(canNest(e, "done", "t1", "l1"))
+        // A repeating task may be a parent, and the other rules still hold for it.
         assertTrue(canNest(e, "t2", "r", "l1"))
-        // A copy never repeats.
-        assertTrue(canNest(e, "r", "t2", "l1", copy = true))
+        assertFalse(canNest(e, "r", "r", "l1"))
     }
 
     @Test

@@ -532,13 +532,23 @@ class OccurrenceItemsTest {
     }
 
     @Test
-    fun `draws nothing for a completion-mode, done, trashed, backlog or subtask series`() {
+    fun `a repeating subtask draws its occurrences as a top-level series does`() {
+        // ADR 0068.
+        val r = items(repeatingAllDay("s", "FREQ=WEEKLY;BYDAY=MO", "2026-11-16").copy(parent_task_id = "p"))
+        assertEquals(listOf("s" to "2026-11-16"), dayItems(r, day("2026-11-16"), BERLIN).header.map { it.id to it.occ })
+        assertEquals(
+            listOf(Triple("s/2026-11-23", "s", "2026-11-23")),
+            occ(r, "2026-11-23").header.map { Triple(it.id, it.task, it.occ) }
+        )
+    }
+
+    @Test
+    fun `draws nothing for a completion-mode, done, trashed or backlog series`() {
         val r = items(
             repeatingAllDay("comp", "FREQ=DAILY", "2026-11-16").copy(repeat_mode = RepeatMode.REPEAT_MODE_COMPLETION),
             repeatingAllDay("done", "FREQ=DAILY", "2026-11-16").copy(status = TaskStatus.TASK_STATUS_DONE),
             repeatingAllDay("gone", "FREQ=DAILY", "2026-11-16").copy(deleted_at = ts(1)),
-            repeatingAllDay("back", "FREQ=DAILY", "2026-11-16").copy(status = TaskStatus.TASK_STATUS_BACKLOG),
-            repeatingAllDay("sub", "FREQ=DAILY", "2026-11-16").copy(parent_task_id = "p")
+            repeatingAllDay("back", "FREQ=DAILY", "2026-11-16").copy(status = TaskStatus.TASK_STATUS_BACKLOG)
         )
         assertEquals(emptyList(), calendarSeries(r))
         assertEquals(DayItems.EMPTY, occ(r, "2026-11-18"))

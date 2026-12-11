@@ -2,7 +2,7 @@
 // `server/internal/sync/entity/user_settings.go` (mask paths `week_start, time_format, default_duration_min, title_case,
 // hide_completed, completion_sound, highlight_weekends, celebrations_off, day_progress_today_only, motto,
 // motto_hidden, hide_notes, hide_completed_subtasks, theme, theme_light, theme_dark, cursor_size, sidebar_covers,
-// app_icon, night_hidden, night_start_min, night_end_min`, and
+// app_icon, night_hidden, night_start_min, night_end_min, done_keeps_date`, and
 // M5c's `timezone, default_reminders_timed, default_reminders_all_day`; the row is created by the server and only
 // updated by clients) and leave `client_mut_id` empty for the command runner. Each setter is one UPDATE of the
 // settings row `s` with a single-path mask (but [setThemePick] and [setNightHours]), or null when nothing would change
@@ -96,6 +96,13 @@ fun setDayProgressTodayOnly(s: UserSettings, on: Boolean): Mutation? = if (s.day
 /** Celebrations on / off (the row stores `celebrations_off`). Null when unchanged. */
 fun setCelebrations(s: UserSettings, on: Boolean): Mutation? =
     if (s.celebrations_off == !on) null else update(s, UserSettings(celebrations_off = !on), "celebrations_off")
+
+/**
+ * Completing a task moves it to the day it is completed (owner 2026-12-11); the row stores the inverse,
+ * `done_keeps_date`. Null when unchanged.
+ */
+fun setMoveDoneToToday(s: UserSettings, on: Boolean): Mutation? =
+    if (s.done_keeps_date == !on) null else update(s, UserSettings(done_keeps_date = !on), "done_keeps_date")
 
 /** Null when unchanged. */
 fun setHideNotes(s: UserSettings, on: Boolean): Mutation? =

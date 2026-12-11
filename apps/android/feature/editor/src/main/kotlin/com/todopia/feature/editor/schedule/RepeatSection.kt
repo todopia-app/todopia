@@ -1,8 +1,8 @@
 // The repeat section of the date panel (port of web widgets/schedule/RepeatSection.svelte, M5b spec §6.2): a menu of
 // presets, a custom form (every n units, weekdays, the monthly choice), the end, the mode and a preview of the next
 // dates. Every control is one `task.setRepeat` of the panel's session (coalesced as one undo step); the section holds
-// only what is on screen and reads the rule from the task, so a change another device made shows at once. A subtask and
-// a closed task have no repeat: the section is not drawn for them.
+// only what is on screen and reads the rule from the task, so a change another device made shows at once. A closed task
+// has no repeat: the section is not drawn for it. A subtask repeats as any task does (ADR 0068).
 package com.todopia.feature.editor.schedule
 
 import androidx.compose.foundation.background
@@ -83,7 +83,7 @@ internal fun RepeatSection(
     locale: Locale,
     modifier: Modifier = Modifier
 ) {
-    if (task.parent_task_id.isNotEmpty() || task.status == todopia.sync.v1.TaskStatus.TASK_STATUS_DONE ||
+    if (task.status == todopia.sync.v1.TaskStatus.TASK_STATUS_DONE ||
         task.status == todopia.sync.v1.TaskStatus.TASK_STATUS_WONT_DO
     ) {
         return

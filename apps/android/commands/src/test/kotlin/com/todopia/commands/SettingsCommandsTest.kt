@@ -53,6 +53,7 @@ class SettingsCommandsTest {
         assertPreference(h, SettingsCommands.appIcon, AppIconChoice.REALISTIC, "app_icon")
         assertPreference(h, SettingsCommands.sidebarCovers, SidebarCoversChoice.THUMBNAIL, "sidebar_covers")
         assertPreference(h, SettingsCommands.celebrations, false, "celebrations_off")
+        assertPreference(h, SettingsCommands.moveDoneToToday, false, "done_keeps_date")
         assertPreference(h, SettingsCommands.theme, "midnight", "theme")
         assertPreference(h, SettingsCommands.themeMatchSystem, Unit, "theme")
         assertPreference(h, SettingsCommands.themeLight, "paper", "theme_light")
@@ -75,6 +76,7 @@ class SettingsCommandsTest {
         assertEquals(CompletionSound.COMPLETION_SOUND_GLASS, r.completion_sound)
         assertEquals(AppIcon.APP_ICON_REALISTIC, r.app_icon)
         assertTrue(r.celebrations_off)
+        assertTrue(r.done_keeps_date)
         assertEquals(Triple("", "paper", "midnight"), Triple(r.theme, r.theme_light, r.theme_dark))
         assertTrue(r.hide_notes)
         assertTrue(r.hide_completed_subtasks)
@@ -99,6 +101,16 @@ class SettingsCommandsTest {
             @Suppress("UNCHECKED_CAST")
             assertFalse(h.available(c as Command<Any>, a), c.id)
         }
+    }
+
+    @Test
+    fun moveDoneToTodayIsOnByDefaultSoTurningItOnDoesNothing() {
+        val h = on()
+        assertEquals(RunOutcome.Unavailable, h.run(SettingsCommands.moveDoneToToday, true))
+        assertTrue(h.store.calls.isEmpty())
+        assertTrue(h.run(SettingsCommands.moveDoneToToday, false) is RunOutcome.Ran)
+        assertTrue(row(h).done_keeps_date)
+        assertFalse(on(null).available(SettingsCommands.moveDoneToToday, false))
     }
 
     @Test
@@ -280,7 +292,7 @@ class CommandsRegistryTest {
             "settings.timeFormat", "settings.defaultDuration",
             "settings.defaultReminders", "settings.timeZone", "settings.titleCase", "settings.completionSound",
             "settings.cursorSize", "settings.appIcon", "settings.sidebarCovers", "settings.celebrations",
-            "settings.motto",
+            "settings.moveDoneToToday", "settings.motto",
             "settings.showMotto", "settings.theme",
             "settings.themeMatchSystem", "settings.themeLight", "settings.themeDark"
         )

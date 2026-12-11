@@ -71,16 +71,15 @@ fun taskSubtreeHeight(r: PlannerReader, id: String, seen: MutableSet<String> = H
 /**
  * Whether the task may be placed under [newParentId] (null = top level) in the list [listId] (the parent's list for a
  * subtask): the client mirror of the server's task rules. Not itself or one of its descendants, a live parent in
- * [listId], a live list, `depth(parent) + height(task) <= 10`, and no parent for a task with a repeat rule (the server
- * refuses it whatever the status) - unless [copy]: a copy of the task goes there, and a copy never repeats.
+ * [listId], a live list, `depth(parent) + height(task) <= 10`. A repeating task nests as any task does (ADR 0068).
  */
-fun canNest(r: PlannerReader, id: String, newParentId: String?, listId: String, copy: Boolean = false): Boolean {
+fun canNest(r: PlannerReader, id: String, newParentId: String?, listId: String): Boolean {
     val t = r.tasks[id]
     if (t == null || t.deleted_at != null) return false
     val l = r.lists[listId]
     if (l == null || l.deleted_at != null) return false
     if (newParentId == null) return taskSubtreeHeight(r, id) <= MAX_DEPTH
-    if (newParentId == id || (t.rrule.isNotEmpty() && !copy)) return false
+    if (newParentId == id) return false
     val p = r.tasks[newParentId]
     // A subtask's list is its parent's (the server ignores the caller's list for one).
     if (p == null || p.deleted_at != null || p.list_id != listId) return false

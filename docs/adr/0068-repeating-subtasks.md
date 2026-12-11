@@ -65,9 +65,9 @@ its copies.
 - **A client that does not know this ADR treats a repeating subtask as a plain task** (ADR 0017: `seriesOf` is
   undefined): one card, no virtual occurrences, no repeat mark; `x` completes the whole task (its series ends, the
   rule kept, so reopening it on a current client resumes it); `⌫` trashes it without the scope question; it cannot
-  be given a rule there, and its own `canNest` refuses moving it under another parent. The Android and iOS clients
-  are such clients until they port this ADR (their `Series.of`, `setRepeat`, `canNest` and Repeat section still
-  carry the A6 checks); neither crashes on such a row.
+  be given a rule there, and its own `canNest` refuses moving it under another parent. Android and iOS builds from
+  before 2026-12-11 are such clients (their `Series.of`, `setRepeat`, `canNest` and Repeat section carried the A6
+  checks); neither crashes on such a row. Both clients port this ADR from then on, test for test with the web.
 - **Known cost: a repeating parent's advance also reopens the closed copies of its repeating subtasks' occurrences**
   (decision 4): they are closed subtasks of the parent, and no field tells a copy from a checklist item (ADR 0017
   rejected a `repeat_of` link). A daily subtask under a weekly parent: the parent's weekly completion reopens that

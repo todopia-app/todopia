@@ -309,13 +309,38 @@ class SidebarHideScheduledTest {
         assertEquals(listOf("t:e", "t:d"), taskKeys(rows))
     }
 
+    // Only a row shown before its completion lingers (the screen's linger), so a dated lingering task is one the
+    // completion moved to today (owner 2026-12-11): it keeps its place for the linger, as an undated one does.
     @Test
-    fun `a lingering task counts as the open task it was, an unscheduled one lingers, a scheduled one stays hidden`() {
+    fun `Priority and Tag modes a lingering dated task keeps its place too`() {
+        val r = reader(
+            lists = listOf(INBOX),
+            tasks = listOf(done("a", "inbox", "a", 1000).allDay(), todo("b", "inbox", "b"))
+        )
+        for (groupBy in listOf(GroupBy.PRIORITY, GroupBy.TAG)) {
+            val shown = taskKeys(sidebarRows(r, hide.copy(groupBy = groupBy, lingering = setOf("a"))))
+            assertTrue(shown.any { it.endsWith(":a") }, "$groupBy")
+            assertFalse(taskKeys(sidebarRows(r, hide.copy(groupBy = groupBy))).any { it.endsWith(":a") }, "$groupBy")
+        }
+    }
+
+    @Test
+    fun `a lingering task keeps its place, dated (moved to today by its completion) or not`() {
         val r = reader(
             lists = listOf(INBOX),
             tasks = listOf(done("a", "inbox", "a", 1000).allDay(), done("b", "inbox", "b", 1000))
         )
-        assertEquals(listOf("t:b"), taskKeys(sidebarRows(r, hide.copy(lingering = setOf("a", "b")))))
+        assertEquals(listOf("t:a", "t:b"), taskKeys(sidebarRows(r, hide.copy(lingering = setOf("a", "b")))))
+    }
+
+    @Test
+    fun `a lingering completed task keeps its place though dated, once it stops lingering it is in Completed`() {
+        val r = reader(
+            lists = listOf(INBOX),
+            tasks = listOf(done("a", "inbox", "a", 5).allDay(), todo("b", "inbox", "b"))
+        )
+        assertEquals(listOf("t:a", "t:b"), taskKeys(sidebarRows(r, hide.copy(lingering = setOf("a")))))
+        assertEquals(listOf("t:b", "t:a"), taskKeys(sidebarRows(r, hide.copy(doneOpen = setOf("inbox")))))
     }
 
     @Test

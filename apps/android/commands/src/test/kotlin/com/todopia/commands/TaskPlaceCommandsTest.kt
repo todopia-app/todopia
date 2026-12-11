@@ -326,7 +326,7 @@ class TaskPlaceCommandsTest {
     }
 
     @Test
-    fun indentAndOutdentAreUnavailableForABacklogTaskAndIndentForARepeatingOne() {
+    fun indentAndOutdentAreUnavailableForABacklogTaskARepeatingOneIndents() {
         val h =
             harness(
                 tasks = listOf(
@@ -340,7 +340,8 @@ class TaskPlaceCommandsTest {
             )
         assertFalse(h.available(TaskPlaceCommands.indent, TaskIndent("b")))
         assertFalse(h.available(TaskPlaceCommands.outdent, TaskRef("c")))
-        assertFalse(h.available(TaskPlaceCommands.indent, TaskIndent("r")))
+        // A repeating task nests as any task does (ADR 0068, superseding M5b A6).
+        assertTrue(h.available(TaskPlaceCommands.indent, TaskIndent("r")))
     }
 
     @Test

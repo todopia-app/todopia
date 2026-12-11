@@ -46,7 +46,6 @@ internal fun TaskMenu(row: TaskRowData, task: Task, reader: PlannerReader, host:
     val note = task.status == TaskStatus.TASK_STATUS_NOTE
     val wontDo = task.status == TaskStatus.TASK_STATUS_WONT_DO
     val done = task.status == TaskStatus.TASK_STATUS_DONE
-    val repeats = task.rrule.isNotEmpty()
     fun act(block: () -> Unit): () -> Unit = {
         host.closeMenus()
         block()
@@ -60,7 +59,7 @@ internal fun TaskMenu(row: TaskRowData, task: Task, reader: PlannerReader, host:
         if (!wontDo && !note) {
             MenuItem(
                 stringResource(if (done) R.string.menu_reopen else R.string.menu_complete),
-                act { host.toggleDone(task, repeats) },
+                act { host.toggleDone(task) },
                 icon = DopeIcons.Check
             )
         }

@@ -56,11 +56,13 @@ re-expressed in `ReminderFiresTest`. A rule that changes in a corpus changes her
   suite, 2026-11-23).
 
 - **The task is the series; its schedule is the current occurrence.** `Series.of(task)` is null for a trashed, closed
-  (done / won't do), subtask, unreadable-rule, unreadable-zone or completion-with-BY-parts task. It is not memoised:
+  (done / won't do), unreadable-rule, unreadable-zone or completion-with-BY-parts task; a subtask repeats as any task
+  (ADR 0068), and `canNest` nests a repeating task as any other. It is not memoised:
   the calendar (A2.2) memoises per task object identity (the store replaces a `Task` on every change).
 - **Occurrence operations return values.** `OccurrenceOutcome(copy, update, closeSeriesAs, reopensClosedSubtasks, next)`:
-  the builder makes the copy's fixed fields from the series (list, title, description, priority, cover, live tags, a
-  sort key at the end of the list's siblings, no subtasks, no rule), writes `SeriesUpdate`'s non-null fields (their
+  the builder makes the copy's fixed fields from the series (list, title, description, priority, cover, live tags, no
+  subtasks, no rule) and places it as the series' sibling (ADR 0068): top-level at the end of the list, or for a
+  repeating subtask under the same parent after its last subtask, writes `SeriesUpdate`'s non-null fields (their
   mask paths are documented on the class), closes the subtree when `closeSeriesAs` is set and reopens every closed
   live descendant, parents first, when `reopensClosedSubtasks` is. `rule` always carries the series' mode
   (`rrule` + `repeat_mode` travel together so LWW keeps them consistent).
@@ -204,6 +206,8 @@ palette's `fuzzy.ts`, the device archive's documents (`archived`; spec §3 leave
   `doneOpen` / `lingering` / draft. Hide scheduled defaults to true in `SidebarView` and false in `SidebarOptions`, as in
   the web. A row's `done` means closed (done or won't do; `wontDo` marks the latter), `lingering` only a task in
   `lingering` (List mode; the flat modes mark every closed row, as the web); `note` rows are never done and in no count.
+  A lingering task keeps its place under "hide scheduled" though dated (completing moves a task to today, owner
+  2026-12-11), in every grouping.
 - **Closed subtasks in place** (owner 2026-11-24, the web's `hide_completed_subtasks`): in List mode a closed subtask has a
   row under its parent, with what hangs under it, while `SidebarOptions.hideCompletedSubtasks` is false (the synced
   preference's default: `Preferences.hideCompletedSubtasks` is false). `SidebarOptions` itself defaults to true (hidden):

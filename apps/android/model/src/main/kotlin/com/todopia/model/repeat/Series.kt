@@ -171,15 +171,11 @@ class Series internal constructor(
 
     companion object {
         /**
-         * A live, not closed (done or won't do), scheduled top-level task with a valid rule (a simple one in
-         * completion mode) and a readable schedule (a known zone) as a series; null otherwise.
+         * A live, not closed (done or won't do), scheduled task with a valid rule (a simple one in completion mode)
+         * and a readable schedule (a known zone) as a series (a subtask too, ADR 0068); null otherwise.
          */
         fun of(t: Task): Series? {
-            if (t.rrule.isEmpty() || t.deleted_at != null || isClosedStatus(t.status) ||
-                t.parent_task_id.isNotEmpty()
-            ) {
-                return null
-            }
+            if (t.rrule.isEmpty() || t.deleted_at != null || isClosedStatus(t.status)) return null
             val rule = parseRule(t.rrule) ?: return null
             val mode = repeatModeOf(t)
             if (mode == RepeatMode.COMPLETION && !rule.isSimple) return null

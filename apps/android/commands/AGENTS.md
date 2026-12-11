@@ -55,6 +55,17 @@ Pure Kotlin/JVM.
   is no step) are preferences, no undo step. The calendar's handles and Settings → Calendar run `nightHours`. The web's
   `calendar.toggleNightOpen` is a device view state: on Android it is the calendar's own (`CalendarController`), with no
   palette to offer it, so it is not in the registry; nor is `nightHours`' no-argument form (the palette's "open Settings").
+- **Completed tasks move to today (owner 2026-12-11):** `task.toggleDone` moves a completed task, or a completed
+  occurrence's done copy, to the device's today in the same step (`doneToToday`: a dated task keeps its time of day by
+  `pickDay`, an undated one becomes all-day today; one whose days already hold today, and a series, stay; won't do and
+  a reopen never move), unless the synced `done_keeps_date` is set: `settings.moveDoneToToday {Boolean}` ("Move
+  completed tasks to today", on by default) is a preference, no undo step. The web's `settings.deleteKey` (the delete
+  key of a selected task, `delete_needs_mod`) is not ported: Android binds no key to delete a task. Tests about other
+  things give the harness a `done_keeps_date` row, as the web's do.
+- **Repeating subtasks (ADR 0068):** `task.setRepeat` takes a subtask (a backlog subtask of a backlog parent takes no
+  rule: a rule would date it, C4); `task.move` / `task.indent` nest a repeating task; a completed or detached
+  occurrence's copy of a repeating subtask is its sibling under the same parent; the parent completing closes a
+  repeating subtask as a plain one (its series ends, the rule kept).
 - **App icon (app icons spec 2026-11-29 §4):** `settings.appIcon {AppIconChoice}` ("App icon"; the web's palette variants
   "App icon: Plastic / Realistic / Standard" are the UI's) is a preference: one `app_icon` UPDATE, no undo step. It is
   the synced preference of the web and iOS, kept test for test; Android's launcher icon is a device choice instead

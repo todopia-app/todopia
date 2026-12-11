@@ -398,12 +398,11 @@ class OccurrencesTest {
     }
 
     @Test
-    fun setRepeatIsNullWhenUnchangedInvalidCompletionWithByPartsASubtaskOrWithNoRuleDate() {
+    fun setRepeatIsNullWhenUnchangedInvalidCompletionWithByPartsOrWithNoRuleDate() {
         val t = allDay("FREQ=WEEKLY;BYDAY=MO", "2026-11-16")
         assertNull(setRepeat(t, "FREQ=WEEKLY;BYDAY=MO", RepeatMode.DUE, todayIso))
         assertNull(setRepeat(t, "FREQ=DAILY;INTERVAL=1", RepeatMode.DUE, todayIso))
         assertNull(setRepeat(t, "FREQ=WEEKLY;BYDAY=MO", RepeatMode.COMPLETION, todayIso))
-        assertNull(setRepeat(Task(id = "s", parent_task_id = "p"), "FREQ=DAILY", RepeatMode.DUE, todayIso))
         assertNull(setRepeat(t, "FREQ=WEEKLY;BYDAY=TU;UNTIL=20261116", RepeatMode.DUE, todayIso))
     }
 

@@ -332,6 +332,46 @@ class TaskEditorSheetTest {
     }
 
     @Test
+    fun aSubtaskRepeatsFromItsDatePanel() {
+        // ADR 0068: a subtask repeats as any task does.
+        val env = Env(
+            tasks = listOf(
+                task("p") { it.copy(title = "P") },
+                child("s", "p", "a") {
+                    it.copy(
+                        title = "S",
+                        schedule_kind = ScheduleKind.SCHEDULE_KIND_ALL_DAY,
+                        start_date = "2026-11-23",
+                        end_date = "2026-11-23"
+                    )
+                }
+            )
+        )
+        show(env, EditorTarget.Existing("s"))
+        openPanel()
+        description(R.string.repeat_value, s(R.string.repeat_none)).performScrollTo().performClick()
+        rule.onNodeWithText(s(R.string.repeat_weekly_on, "Monday")).performClick()
+        rule.waitForIdle()
+        val s = env.tasks.getValue("s")
+        assertEquals("FREQ=WEEKLY;BYDAY=MO" to "p", s.rrule to s.parent_task_id)
+    }
+
+    @Test
+    fun aBacklogSubtaskOfABacklogParentShowsNoRepeatSection() {
+        // A rule dates a task, so one that takes no date (C4) takes no repeat either.
+        val env = Env(
+            tasks = listOf(
+                task("b") { it.copy(title = "B", status = TaskStatus.TASK_STATUS_BACKLOG) },
+                child("bs", "b", "a") { it.copy(title = "BS", status = TaskStatus.TASK_STATUS_BACKLOG) }
+            )
+        )
+        show(env, EditorTarget.Existing("bs"))
+        openPanel()
+        rule.onNodeWithText(s(R.string.schedule_refused)).assertExists()
+        description(R.string.repeat_value, s(R.string.repeat_none)).assertDoesNotExist()
+    }
+
+    @Test
     fun theCustomRepeatFormEditsTheIntervalAndTheEnd() {
         val env = Env(tasks = listOf(allDayTask("t", "2026-11-23") { it.copy(title = "T") }))
         show(env, EditorTarget.Existing("t"))

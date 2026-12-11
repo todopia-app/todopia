@@ -672,12 +672,11 @@ class EndBeforeAndSetRepeatMutationsTest {
     }
 
     @Test
-    fun nullWhenUnchangedInvalidCompletionWithByPartsASubtaskOrNoRuleDateFromTheStart() {
+    fun nullWhenUnchangedInvalidCompletionWithByPartsOrNoRuleDateFromTheStart() {
         val t = repeating("r", "FREQ=WEEKLY;BYDAY=MO", allDay("2026-11-16"))
         assertNull(setRepeatMutation(t, "FREQ=WEEKLY;BYDAY=MO", RepeatMode.DUE, today))
         assertNull(setRepeatMutation(t, "FREQ=DAILY;INTERVAL=1", RepeatMode.DUE, today))
         assertNull(setRepeatMutation(t, "FREQ=WEEKLY;BYDAY=MO", RepeatMode.COMPLETION, today))
-        assertNull(setRepeatMutation(tk("s", parent = "p"), "FREQ=DAILY", RepeatMode.DUE, today))
         assertNull(setRepeatMutation(t, "FREQ=WEEKLY;BYDAY=TU;UNTIL=20261116", RepeatMode.DUE, today))
     }
 
@@ -693,6 +692,74 @@ class EndBeforeAndSetRepeatMutationsTest {
         assertFalse(
             "reminders" in assertNotNull(setRepeatMutation(tue, "FREQ=WEEKLY;BYDAY=MO", RepeatMode.DUE, today, d)).paths
         )
+    }
+}
+
+// ADR 0068: a subtask repeats as a top-level task does; its occurrences' copies are its siblings.
+class RepeatingSubtaskMutationsTest {
+    /** The parent p with the weekly subtask r (Mondays from 16 Nov) between its subtasks a and z; a late top-level task. */
+    private fun tree(r: Task) = reader(
+        tk("p", key = "a"),
+        tk("late", key = "x"),
+        tk("a", parent = "p", key = "a"),
+        r,
+        tk("z", DONE, parent = "p", key = "c"),
+        lists = listOf(lst("l1"))
+    )
+
+    private fun sub() =
+        repeating("r", "FREQ=WEEKLY;BYDAY=MO", allDay("2026-11-16"), key = "b").copy(parent_task_id = "p")
+
+    @Test
+    fun completingTheCurrentOccurrenceTheDoneCopyIsALastSiblingUnderTheParentTheSeriesAdvances() {
+        val t = sub()
+        val r = assertNotNull(close(tree(t), t))
+        assertEquals(2, r.mutations.size)
+        val (copy, adv) = r.mutations
+        val c = copy.row()
+        assertEquals(
+            listOf(COPY, "l1", "p", "2026-11-16", ""),
+            listOf(copy.id, c.list_id, c.parent_task_id, c.start_date, c.rrule)
+        )
+        assertEquals(DONE, c.status)
+        assertTrue("parent_task_id" in copy.paths)
+        assertTrue(c.sort_key > "c") // after the parent's last subtask
+        assertTrue(c.sort_key < "x") // keyed among the siblings, not at the end of the list
+        assertEquals("r", adv.id)
+        assertFalse("parent_task_id" in adv.paths)
+        assertEquals("2026-11-23", adv.row().start_date)
+    }
+
+    @Test
+    fun completingOrDetachingAVirtualOccurrenceTheCopyUnderTheSameParentAndTheExdate() {
+        val t = sub()
+        val done = assertNotNull(close(tree(t), t, date = "2026-11-23"))
+        val c = done.mutations[0].row()
+        assertEquals(listOf("p", "2026-11-23"), listOf(c.parent_task_id, c.start_date))
+        assertEquals(DONE, c.status)
+        assertEquals(listOf("2026-11-23"), done.mutations[1].row().exdates)
+        val moved = assertNotNull(detach(tree(t), t, date = "2026-11-30", schedule = allDay("2026-12-02")))
+        val m = moved[0].row()
+        assertEquals(listOf("p", "2026-12-02", ""), listOf(m.parent_task_id, m.start_date, m.rrule))
+        assertEquals(TODO, m.status)
+        assertEquals(listOf("2026-11-30"), moved[1].row().exdates)
+    }
+
+    @Test
+    fun aTopLevelSeriesCopyStaysTopLevel() {
+        val t = repeating("r", "FREQ=WEEKLY;BYDAY=MO", allDay("2026-11-16"), key = "m")
+        val r = assertNotNull(close(tree(tk("b", parent = "p", key = "b")), t))
+        assertEquals("", r.mutations[0].row().parent_task_id)
+        assertFalse("parent_task_id" in r.mutations[0].paths)
+        assertTrue(r.mutations[0].row().sort_key > "x")
+    }
+
+    @Test
+    fun setRepeatSetsARuleOnASubtaskAsOnAnyTask() {
+        val m = assertNotNull(setRepeatMutation(tk("s", parent = "p"), "FREQ=DAILY", RepeatMode.DUE, "2026-11-16"))
+        val row = m.row()
+        assertEquals(listOf("FREQ=DAILY", "2026-11-16"), listOf(row.rrule, row.start_date))
+        assertEquals(PbRepeatMode.REPEAT_MODE_DUE, row.repeat_mode)
     }
 }
 

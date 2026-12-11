@@ -101,7 +101,12 @@ data class Preferences(
      * Hide the night (spec 2026-11-30): the synced switch and the sleep range in minutes of the day, wrapping midnight
      * allowed; off, 23:00-07:00 by default ([nightOf]).
      */
-    val night: Night = Night.DEFAULT
+    val night: Night = Night.DEFAULT,
+    /**
+     * Completing a task moves it to the day it is completed (owner 2026-12-11); on by default (the row stores
+     * `done_keeps_date`).
+     */
+    val moveDoneToToday: Boolean = true
 )
 
 /** The stored night; a range that breaks the rule (an unset or half-written one) shows the default. */
@@ -189,7 +194,8 @@ fun preferences(s: UserSettings?, locale: Locale): Preferences = Preferences(
     },
     hideCompletedSubtasks = s?.hide_completed_subtasks ?: false,
     appIcon = appIconChoice(s),
-    night = nightOf(s)
+    night = nightOf(s),
+    moveDoneToToday = !(s?.done_keeps_date ?: false)
 )
 
 /** The preferences of the signed-in user's row in [r]. */
