@@ -47,6 +47,11 @@ async function openField(s: Setup) {
   return field;
 }
 
+// Puts the field in a short scrolling box at `top`, as the editor's popover holds it.
+function boxAt(s: Setup, top: string) {
+  Object.assign(s.screen.container.style, { position: "fixed", left: "16px", top, width: "380px", height: "3rem", overflowY: "auto" });
+}
+
 const options = (s: Setup) =>
   [...s.screen.container.querySelectorAll('[role="option"]')].map((o) => o.textContent?.trim());
 
@@ -142,6 +147,33 @@ describe("TagField", () => {
     expect(options(s)).toEqual([]);
     await userEvent.keyboard("{Enter}");
     expect(s.run.mock.calls.filter((c) => c[0] === "task.addTag")).toHaveLength(0);
+  });
+
+  it("floats the suggestions under the input, outside the box around it; a click adds and keeps the focus", async () => {
+    const s = await setup();
+    boxAt(s, "16px");
+    const field = await openField(s);
+    const list = s.screen.getByRole("listbox", { name: "Tags" }).element();
+    await vi.waitFor(() => {
+      expect(list.getBoundingClientRect().top).toBeGreaterThanOrEqual(field.element().getBoundingClientRect().bottom);
+    });
+    // The box does not clip it: the last option is what the pointer finds at its centre.
+    const last = s.screen.getByRole("option", { name: "Workout" }).element();
+    const r = last.getBoundingClientRect();
+    expect(document.elementFromPoint(r.x + r.width / 2, r.y + r.height / 2)?.closest('[role="option"]')).toBe(last);
+    await userEvent.click(last);
+    expect(s.run).toHaveBeenCalledWith("task.addTag", { id: T1, tagId: WORKOUT });
+    await expect.element(field).toHaveFocus();
+  });
+
+  it("flips the suggestions above the input when there is no room below", async () => {
+    const s = await setup();
+    boxAt(s, `${window.innerHeight - 64}px`);
+    const field = await openField(s);
+    const list = s.screen.getByRole("listbox", { name: "Tags" }).element();
+    await vi.waitFor(() => {
+      expect(list.getBoundingClientRect().bottom).toBeLessThanOrEqual(field.element().getBoundingClientRect().top);
+    });
   });
 
   it("Backspace in the empty field removes the last chip", async () => {
