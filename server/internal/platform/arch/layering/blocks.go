@@ -19,7 +19,7 @@ var Layers = map[string]int{
 // Blocks maps each block to its packages, relative to internal/. Sub-packages
 // are listed individually, so adding a package always forces an edit here.
 var Blocks = map[string][]string{
-	"platform":  {"platform/config", "platform/ratelimit", "platform/mail", "platform/push", "platform/unsplash", "platform/metno", "platform/places", "platform/blob", "platform/blob/blobtest", "platform/secretbox", "platform/umami", "platform/log", "platform/db", "platform/db/q", "platform/db/dbtest", "platform/pb/todopia/sync/v1", "platform/arch/layering"},
+	"platform":  {"platform/config", "platform/ratelimit", "platform/mail", "platform/push", "platform/unsplash", "platform/metno", "platform/places", "platform/blob", "platform/blob/blobtest", "platform/secretbox", "platform/mailtoken", "platform/umami", "platform/log", "platform/db", "platform/db/q", "platform/db/dbtest", "platform/pb/todopia/sync/v1", "platform/arch/layering"},
 	"identity":  {"identity", "identity/session", "identity/password", "identity/emailcode", "identity/oauth", "identity/oauth/oauthtest", "identity/account", "identity/attribution"},
 	"planner":   {"planner", "planner/workspace", "planner/list", "planner/cover", "planner/task", "planner/recurrence", "planner/reminder", "planner/series", "planner/tag", "planner/tasktag", "planner/settings", "planner/trash", "planner/attachment", "planner/calendar"},
 	"sync":      {"sync", "sync/entity", "sync/engine", "sync/hub", "sync/protocol", "sync/attachments"},

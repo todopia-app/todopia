@@ -368,6 +368,12 @@ type ReminderQueue struct {
 	ClaimedUntil pgtype.Timestamptz
 }
 
+type ServerSecret struct {
+	Name      string
+	Value     []byte
+	CreatedAt pgtype.Timestamptz
+}
+
 type Session struct {
 	TokenHash  []byte
 	UserID     pgtype.UUID
