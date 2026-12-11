@@ -1057,7 +1057,7 @@ func seedCalendars(t *testing.T, e *env, r account.Result) {
 }
 
 // seedBilling gives the account its billing rows (billing spec §5.11, ADR 0064): the synced entitlement, the billing
-// account, a subscription, a paid Lifetime purchase and a lifecycle mail. The transaction id is the user id, so a test
+// account, a subscription, a paid Lifetime purchase, a lifecycle mail and a weekly report. The transaction id is the user id, so a test
 // can find the account's purchase after the account is gone.
 func seedBilling(t *testing.T, e *env, r account.Result) {
 	t.Helper()
@@ -1075,6 +1075,7 @@ func seedBilling(t *testing.T, e *env, r account.Result) {
 		{`INSERT INTO billing_purchase (paddle_transaction_id, user_id, product, amount_minor, currency, origin, status)
 			VALUES ('txn_' || $1::uuid::text, $1::uuid, 'lifetime', 4900, 'USD', 'web', 'paid')`, []any{user}},
 		{`INSERT INTO lifecycle_mail (user_id, kind, status, due_at) VALUES ($1, 'personal_hello', 'sent', now())`, []any{user}},
+		{`INSERT INTO weekly_report (user_id, week_start, status) VALUES ($1, '2026-12-07', 'sent')`, []any{user}},
 		{`INSERT INTO billing_lifetime_checkout (paddle_transaction_id, user_id, amount_minor, created_at)
 			VALUES ('txn_' || $1::uuid::text, $1::uuid, 4900, now())`, []any{user}},
 	} {
@@ -1420,7 +1421,7 @@ func TestConfirmDeleteKeepsPurchasesUnlinked(t *testing.T) {
 	if n := e.count(t, `SELECT count(*) FROM billing_purchase WHERE paddle_transaction_id = 'txn_' || $1::uuid::text AND user_id IS NULL`, ada.Me.UserID); n != 1 {
 		t.Fatalf("the deleted account's purchase unlinked: %d rows, want 1", n)
 	}
-	for _, table := range []string{"entitlement", "billing_account", "billing_subscription", "lifecycle_mail"} {
+	for _, table := range []string{"entitlement", "billing_account", "billing_subscription", "lifecycle_mail", "weekly_report"} {
 		if n := e.count(t, `SELECT count(*) FROM `+table+` WHERE user_id = $1`, ada.Me.UserID); n != 0 {
 			t.Errorf("%s still holds %d rows of the deleted account", table, n)
 		}
