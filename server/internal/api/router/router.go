@@ -13,6 +13,7 @@ import (
 	"todopia/server/internal/api/calendarapi"
 	"todopia/server/internal/api/coverapi"
 	"todopia/server/internal/api/importapi"
+	"todopia/server/internal/api/mailapi"
 	"todopia/server/internal/api/pushapi"
 	"todopia/server/internal/api/statsapi"
 	"todopia/server/internal/api/syncapi"
@@ -62,6 +63,8 @@ type Deps struct {
 	Calendars *calendarapi.Deps
 	// Billing mounts the /api/billing endpoints when non-nil and billing is on (off, they answer 404).
 	Billing *billingapi.Deps
+	// Mail mounts the mails' one-click opt-outs (/api/mail/weekly/unsubscribe) when non-nil.
+	Mail *mailapi.Deps
 	// Stats mounts POST /api/e, the browser's analytics collector (funnel analytics spec §5.2), and
 	// GET /try/<code> and /lifetime/<code>, the social posts' short links (§5.9), when non-nil.
 	Stats *statsapi.Deps
@@ -103,6 +106,9 @@ func New(d Deps) http.Handler {
 	}
 	if d.Billing != nil {
 		billingapi.Register(mux, *d.Billing)
+	}
+	if d.Mail != nil {
+		mailapi.Register(mux, *d.Mail)
 	}
 	if d.Stats != nil {
 		statsapi.Register(mux, *d.Stats)

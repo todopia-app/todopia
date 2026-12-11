@@ -28,6 +28,7 @@ import (
 	"todopia/server/internal/api/calendarapi"
 	"todopia/server/internal/api/coverapi"
 	"todopia/server/internal/api/importapi"
+	"todopia/server/internal/api/mailapi"
 	"todopia/server/internal/api/pushapi"
 	"todopia/server/internal/api/router"
 	"todopia/server/internal/api/statsapi"
@@ -396,6 +397,7 @@ func run(ctx context.Context, getenv func(string) string, stdout io.Writer) erro
 			Calendars: calendarDeps,
 			Billing:   billingDeps(cfg, bill, limits, logger, pool),
 			// Always mounted: with Umami off it answers 204 and sends nothing.
+			Mail:  &mailapi.Deps{Engine: eng, DB: pool, Key: cfg.MailUnsubscribeKey, Limits: limits, Log: logger},
 			Stats: &statsapi.Deps{Tracker: funnelRec, Limits: limits, Log: logger},
 		}),
 		ReadHeaderTimeout: 5 * time.Second,

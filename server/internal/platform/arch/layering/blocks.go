@@ -28,5 +28,5 @@ var Blocks = map[string][]string{
 	"calendars": {"calendars", "calendars/model", "calendars/google", "calendars/google/googletest", "calendars/expand", "calendars/diff", "calendars/connect", "calendars/syncer"},
 	"billing":   {"billing", "billing/access", "billing/ladder", "billing/paddle", "billing/lifecycle"},
 	"growth":    {"growth", "growth/funnel"},
-	"api":       {"api/router", "api/syncapi", "api/authapi", "api/pushapi", "api/coverapi", "api/attachmentapi", "api/importapi", "api/calendarapi", "api/weatherapi", "api/billingapi", "api/statsapi"},
+	"api":       {"api/router", "api/syncapi", "api/authapi", "api/pushapi", "api/coverapi", "api/attachmentapi", "api/importapi", "api/calendarapi", "api/weatherapi", "api/billingapi", "api/mailapi", "api/statsapi"},
 }
