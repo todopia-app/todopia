@@ -5,7 +5,7 @@ import { page, userEvent } from "vitest/browser";
 import { createRawSnippet } from "svelte";
 import { dateOfEpochDay, formatMonthSpan, formatTime, localeHour12, localeWeekStart } from "../../core/time";
 import { weekStartDay } from "../../model/ribbon";
-import { onDayClosed } from "../../ui";
+import { celebrate, COMPLETE_MS, onDayClosed } from "../../ui";
 import { HEIGHT, WIDTH, indexedEngine, isoOf, mountCalendar, reactiveView, timed, today } from "../../../../test/calendar-harness";
 import { settings, task } from "../../../../test/sync-fixtures";
 import { inkOffset } from "../../../../test/ink";
@@ -525,6 +525,43 @@ describe("Calendar", () => {
     await expect.poll(() => engine.tasks.get("card")!.status).toBe(TaskStatus.TODO);
     await expect.poll(() => item("card").dataset.wontDo).toBeUndefined();
     expect(item("card").querySelector<HTMLInputElement>("input[type=checkbox]")!.checked).toBe(false);
+  });
+
+  // The owner (2026-12-11): a click on a card's box must look like one completion. The app's `completed` port marks the
+  // task celebrating; a done card that mounts celebrating plays (a series' done copy), so a completion that also moves the
+  // card to another day (unmounted in one column, mounted in today's, in the same apply) still plays once, and the sync
+  // echo that follows (the same row, a new object) plays nothing.
+  it("a click on a card's box plays one completion moment, also when the card moves to today and the echo follows", async () => {
+    const now = today();
+    const other = weekStartDay(now, localeWeekStart()) === now ? now + 1 : now - 1;
+    const engine = indexedEngine([timed("t1", other, 600, 60)]);
+    // The completion moves the task to today in the same apply (as a completion that reschedules it would).
+    const { startAt, endAt } = timed("t1", now, 600, 60);
+    const set = engine.tasks.set.bind(engine.tasks);
+    engine.tasks.set = (id, t) => set(id, t.status === TaskStatus.DONE ? { ...t, startAt, endAt } : t);
+    const m = await mountCalendar(engine, reactiveView({ view: "week" }));
+    unmount = m.unmount;
+    m.ui.completed.mockImplementation(({ ids }) => celebrate(ids));
+    await m.untilQuiet();
+    const column = (el: Element) => el.closest<HTMLElement>("[data-date]")?.dataset.date;
+    const plays: (string | undefined)[] = [];
+    const onstart = (e: AnimationEvent) => {
+      if (e.target instanceof HTMLLabelElement && e.target.querySelector("input[type=checkbox]")) plays.push(column(e.target));
+    };
+    m.el.addEventListener("animationstart", onstart);
+    try {
+      const box = () => m.el.querySelector<HTMLInputElement>('[data-key="t1"] input[type=checkbox]')!;
+      expect(column(box())).toBe(isoOf(other));
+      await userEvent.click(box());
+      await expect.poll(() => column(box())).toBe(isoOf(now));
+      expect(box().checked).toBe(true);
+      await new Promise((r) => setTimeout(r, 100));
+      engine.tasks.set("t1", { ...engine.tasks.get("t1")! });
+      await new Promise((r) => setTimeout(r, COMPLETE_MS + 200));
+      expect(plays).toEqual([isoOf(now)]);
+    } finally {
+      m.el.removeEventListener("animationstart", onstart);
+    }
   });
 });
 

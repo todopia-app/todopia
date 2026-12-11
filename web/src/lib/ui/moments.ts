@@ -3,8 +3,8 @@ import { COMPLETE_MS } from "./motion";
 
 /**
  * A theme's own completion moment (themes spec, Moments): `--moment` names it (`rays`, the default, is the Checkbox's
- * own and never reaches this module). A lazy chunk (preloaded at idle by `app/main.ts`, loaded by the Checkbox on its
- * first themed completion), so the moments cost the shell nothing. Each draws in a layer of its own over the page,
+ * own and never reaches this module). A lazy chunk (loaded only by `moments-chunk.ts`: preloaded at idle by `app/main.ts`,
+ * or by the Checkbox on its first themed completion), so the moments cost the shell nothing. Each draws in a layer of its own over the page,
  * centred on the box and scaled to its size, so a card or row that clips its content does not cut it; the layer leaves
  * when the moment ends. Colours come from the theme's tokens (`--brand`, `--spark-flake`), never from a theme's name.
  */
