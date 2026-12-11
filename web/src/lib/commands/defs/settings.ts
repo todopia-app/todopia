@@ -271,7 +271,7 @@ export const celebrations: Command<"settings.celebrations"> = {
 export const moveDoneToToday: Command<"settings.moveDoneToToday"> = {
   id: "settings.moveDoneToToday",
   title: (_ctx, a) => (a === undefined || typeof a.on !== "boolean" ? "Move completed tasks to today" : `Move completed tasks to today: ${a.on ? "on" : "off"}`),
-  keywords: ["completed", "done", "complete", "today", "date", "move", "reschedule"],
+  keywords: ["done", "today", "date"],
   variants: () => [{ on: true }, { on: false }],
   when: (ctx, a) => typeof a.on === "boolean" && row(ctx) !== undefined,
   run(ctx, a) {
@@ -285,7 +285,7 @@ export const moveDoneToToday: Command<"settings.moveDoneToToday"> = {
 export const deleteKey: Command<"settings.deleteKey"> = {
   id: "settings.deleteKey",
   title: (_ctx, a) => (a === undefined || !isDeleteKeyChoice(a.key) ? "Delete tasks with" : `Delete tasks with ${a.key === "mod" ? (isApplePlatform() ? "⌘ Delete" : "Ctrl Delete") : "Delete"}`),
-  keywords: ["delete", "backspace", "key", "shortcut", "command", "cmd", "ctrl", "trash", "keyboard"],
+  keywords: ["backspace", "key", "cmd", "ctrl"],
   variants: () => [{ key: "plain" }, { key: "mod" }],
   when: (ctx, a) => isDeleteKeyChoice(a.key) && row(ctx) !== undefined,
   run(ctx, a) {
