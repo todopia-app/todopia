@@ -243,9 +243,10 @@ func newLifecycle(cfg config.Config, pool *pgxpool.Pool, sender mail.Sender, bil
 }
 
 // newWeekly is the weekly report loop (retention-email spec, Part 2) when a sender that delivers is configured, or in
-// dev with the log sender (the e2e reads its capture); else nil (production on the log sender sends no report).
+// dev with the log sender (the e2e reads its capture); else nil (production on the log sender sends no report), and
+// nil with TP_MAIL_WEEKLY=off whatever the sender.
 func newWeekly(cfg config.Config, pool *pgxpool.Pool, sender mail.Sender, logger *slog.Logger) *weekly.Loop {
-	if !mail.Delivers(cfg) && cfg.Env != "dev" {
+	if cfg.MailWeeklyOff || (!mail.Delivers(cfg) && cfg.Env != "dev") {
 		return nil
 	}
 	return weekly.NewLoop(cfg, pool, sender, logger)
@@ -472,7 +473,11 @@ func run(ctx context.Context, getenv func(string) string, stdout io.Writer) erro
 		logger.Info("weekly report loop started", "daily_cap", cfg.MailWeeklyDailyCap)
 	} else {
 		close(weeklyDone)
-		logger.Info("weekly report is off: no mail sender (the log sender runs it only in dev)")
+		if cfg.MailWeeklyOff {
+			logger.Info("weekly report is off: TP_MAIL_WEEKLY=off")
+		} else {
+			logger.Info("weekly report is off: no mail sender (the log sender runs it only in dev)")
+		}
 	}
 
 	// The cancel outbox (account deletion → an immediate cancel at Paddle) is drained while billing is on.

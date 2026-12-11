@@ -1007,6 +1007,22 @@ func TestWeeklyMailCap(t *testing.T) {
 	}
 }
 
+// TP_MAIL_WEEKLY is the operator's switch for the weekly report: on (the default) or off; anything else is refused.
+func TestWeeklyMailSwitch(t *testing.T) {
+	for v, off := range map[string]bool{"": false, "on": false, "off": true} {
+		cfg, err := Load(env(map[string]string{"DATABASE_URL": "postgres://x", "TP_MAIL_WEEKLY": v}))
+		if err != nil || cfg.MailWeeklyOff != off {
+			t.Errorf("TP_MAIL_WEEKLY=%q: off = %v, %v; want %v", v, cfg.MailWeeklyOff, err, off)
+		}
+	}
+	for _, v := range []string{"true", "OFF", "0"} {
+		_, err := Load(env(map[string]string{"DATABASE_URL": "postgres://x", "TP_MAIL_WEEKLY": v}))
+		if err == nil || !strings.Contains(err.Error(), "TP_MAIL_WEEKLY: must be on or off") {
+			t.Errorf("TP_MAIL_WEEKLY=%q: err = %v", v, err)
+		}
+	}
+}
+
 func TestUmamiConfig(t *testing.T) {
 	const id = "0b6ad3c5-58a6-4bd6-9d5c-2b4a7a9f0e11"
 	if u, err := umamiConfig("", "", true); err != nil || u.On() {

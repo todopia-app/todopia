@@ -178,7 +178,7 @@ Weekly report · turn it off: <one-click link> · or in todopia: Settings / ⌘K
 ### The loop
 
 - `notify/weekly.Loop`, started in `cmd/server` when a mail sender other than the log sender is configured (dev: the
-  log sender, so the e2e can read it). Ticks at once and every 5 minutes.
+  log sender, so the e2e can read it) and `TP_MAIL_WEEKLY` is not `off`. Ticks at once and every 5 minutes.
 - A tick finds the users for whom it is now Monday between 09:00 and 12:00 local and who have no `weekly_report` row
   for that week: `weekly_report (user_id, week_start date, status, attempts, claimed_until, sent_at, PRIMARY KEY
   (user_id, week_start))`, the claim / lease / idempotency pattern of `lifecycle_mail` (Resend `Idempotency-Key:
@@ -222,8 +222,8 @@ Weekly report · turn it off: <one-click link> · or in todopia: Settings / ⌘K
 
 - The owner approves every text (nudges, hello change, report copy) and the report's look on localhost (the
   `scripts`' log sender capture rendered in a browser) before the merge.
-- Deploy with the owner's yes. The first Monday after deploy, the owner gets his own report first: the loop can be run
-  for one user by a `worker weekly-report --user <id> --now` dev command (the builder's call on the exact shape).
+- Deploy with the owner's yes. Hosted deploys run with `TP_MAIL_WEEKLY=off` (the operator's switch: `on`, the default,
+  | `off`) until the owner has seen his own report via `worker weekly-report --user <id> --now`; then on.
 
 ## Left to the builder
 

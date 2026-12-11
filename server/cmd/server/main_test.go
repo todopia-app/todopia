@@ -303,6 +303,14 @@ func TestNewWeekly(t *testing.T) {
 	if l := newWeekly(config.Config{Env: "prod", MailLog: true}, nil, sender, log); l != nil {
 		t.Error("prod with the log sender runs no loop")
 	}
+	// TP_MAIL_WEEKLY=off: no loop, whatever the sender (hosted deploys keep it off until the owner saw his report).
+	hosted.MailWeeklyOff = true
+	if l := newWeekly(hosted, nil, sender, log); l != nil {
+		t.Error("TP_MAIL_WEEKLY=off runs the loop")
+	}
+	if l := newWeekly(config.Config{Env: "dev", MailWeeklyOff: true}, nil, sender, log); l != nil {
+		t.Error("TP_MAIL_WEEKLY=off in dev runs the loop")
+	}
 }
 
 // With the five TP_BLOB_* values the blob deletion loop runs (here against a database that refuses
