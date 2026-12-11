@@ -276,15 +276,4 @@ struct SettingsModelTests {
         m.setWeeklyReport(true)
         #expect(f.row?.weeklyReportOff == false)
     }
-
-    @Test func moveCompletedTasksToTodayIsOnByDefaultAndStoresDoneKeepsDate() throws {
-        let f = SettingsFixture()
-        let m = f.model()
-        #expect(m.preferences.moveDoneToToday)
-        m.setMoveDoneToToday(false)
-        #expect(try onlyStep(f, path: "done_keeps_date").userSettings.doneKeepsDate)
-        #expect(!m.preferences.moveDoneToToday)
-        m.setMoveDoneToToday(true)
-        #expect(f.row?.doneKeepsDate == false)
-    }
 }

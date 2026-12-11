@@ -148,11 +148,6 @@ struct PreferencesTests {
         #expect(p.motto == "a" && p.timezone == "Europe/Berlin")
         #expect(p.theme == ThemeChoice(theme: "dark", light: "paper", dark: "midnight"))
     }
-
-    @Test func movesCompletedTasksToTodayByDefaultAndReadsDoneKeepsDateInverted() {
-        #expect(prefs(nil).moveDoneToToday && prefs(row()).moveDoneToToday)
-        #expect(!prefs(row { $0.doneKeepsDate = true }).moveDoneToToday)
-    }
 }
 
 struct SettingsBuildersTests {
@@ -241,14 +236,6 @@ struct SettingsBuildersTests {
         let silent = row("s2") { $0.weeklyReportOff = true }
         #expect(setWeeklyReport(silent, false) == nil)
         #expect(!(try mut(silent, setWeeklyReport(silent, true))).userSettings.weeklyReportOff)
-
-        let keep = try mut(base, setMoveDoneToToday(base, false))
-        #expect(keep.paths == ["done_keeps_date"])
-        #expect(keep.userSettings.doneKeepsDate)
-        #expect(setMoveDoneToToday(base, true) == nil) // on by default: nothing changes
-        let kept = row("s2") { $0.doneKeepsDate = true }
-        #expect(setMoveDoneToToday(kept, false) == nil)
-        #expect(!(try mut(kept, setMoveDoneToToday(kept, true))).userSettings.doneKeepsDate)
 
         let s = try mut(base, setShowMotto(base, false))
         #expect(s.paths == ["motto_hidden"])

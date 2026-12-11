@@ -24,10 +24,7 @@ private func series(_ rrule: String = weekly, _ over: (inout PbTask) -> Void = {
 struct TaskRepeatCommandsTests {
     private let setRepeat = TaskRepeatCommands.setRepeat
 
-    // Completion keeps the date here (`done_keeps_date`): these cases are about the copies, not the move to today.
-    private func on(_ tasks: PbTask...) -> Harness {
-        harness(tasks: tasks, settings: settings { $0.doneKeepsDate = true }, now: monday)
-    }
+    private func on(_ tasks: PbTask...) -> Harness { harness(tasks: tasks, now: monday) }
 
     private func w(_ h: Harness) throws -> PbTask { try #require(h.task("w")) }
 

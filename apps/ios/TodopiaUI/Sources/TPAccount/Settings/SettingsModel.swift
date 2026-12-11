@@ -323,9 +323,6 @@ final class SettingsModel {
     /// The weekly report e-mail; the row stores the inverse, `weekly_report_off`.
     func setWeeklyReport(_ on: Bool) { context.run(SettingsCommands.weeklyReport, on) }
 
-    /// Completing a task moves it to today (owner 2026-12-11); the row stores the inverse, `done_keeps_date`.
-    func setMoveDoneToToday(_ on: Bool) { context.run(SettingsCommands.moveDoneToToday, on) }
-
     // MARK: Reminders
 
     var notificationRow: NotificationRow {

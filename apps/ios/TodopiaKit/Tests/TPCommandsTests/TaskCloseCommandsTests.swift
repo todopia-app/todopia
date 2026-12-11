@@ -1,7 +1,7 @@
 // Port of apps/android/commands/src/test/kotlin/com/todopia/commands/TaskCloseCommandsTest.kt
 // The task.toggleDone / task.toggleWontDo / task.delete / task.deleteRepeat / task.toggleBacklog cases of
-// web/src/lib/commands/defs/defs.test.ts ("task commands", "subtask commands", "M5a", "M5b", "task.toggleWontDo",
-// "completing moves the task to today").
+// web/src/lib/commands/defs/defs.test.ts ("task commands", "subtask commands", "M5a", "M5b", "task.toggleWontDo"),
+// and the regression cases pinning that completing never changes a task's date or time.
 import Foundation
 import Testing
 @testable import TPCommands
@@ -48,12 +48,9 @@ struct TaskCloseCommandsTests {
         on(tasks, tags: tags, links: links)
     }
 
-    /// Completion keeps the date in these cases (`done_keeps_date`): they are about the copies, not the move to today.
     private func on(_ tasks: [PbTask], tags: [PbTag] = [], links: [PbTaskTag] = []) -> Harness {
-        harness(tasks: tasks, tags: tags, links: links, settings: keepsDate, now: MONDAY)
+        harness(tasks: tasks, tags: tags, links: links, now: MONDAY)
     }
-
-    private let keepsDate = settings { $0.doneKeepsDate = true }
 
     private func copies(_ h: Harness) -> [PbTask] {
         h.store.tasks.values.filter { $0.id != "w" && $0.parentTaskID.isEmpty && !$0.hasDeletedAt }
@@ -72,7 +69,7 @@ struct TaskCloseCommandsTests {
     private func statuses(_ h: Harness, _ ids: [String]) throws -> [PbTaskStatus] { try ids.map { try status(h, $0) } }
 
     @Test func toggleDoneFlipsTheStatus() throws {
-        let h = harness(tasks: [top("a", "a")], settings: keepsDate)
+        let h = harness(tasks: [top("a", "a")])
         let out = h.run(toggleDone, Subject("a"))
         #expect(out.ran && out.info == closed(.done, ["a"]))
         #expect(try status(h, "a") == .done)
@@ -97,7 +94,7 @@ struct TaskCloseCommandsTests {
             sub("c2", "p", "b"),
             sub("g", "c1", "a"),
             sub("w", "p", "c", status: .wontDo),
-        ], settings: keepsDate)
+        ])
         let sent = try h.roundTrip(toggleDone, Subject("p"))
         #expect(sent.map(\.id) == ["p", "c1", "g", "c2"])
         #expect(try statuses(h, ["p", "c1", "g", "c2", "w"]) == [.done, .done, .done, .done, .wontDo])
@@ -445,62 +442,67 @@ struct TaskCloseCommandsTests {
         #expect(h.available(TaskCloseCommands.toggleBacklog, TaskRef("p")))
     }
 
-    // Owner 2026-12-11: a completed task moves to the day it is completed (`settings.moveDoneToToday`, on by default).
+    // Completing never changes a task's date or time (owner 2026-12-11: completed tasks no longer move to today, on any
+    // client). The row's `done_keeps_date` false is the value that used to move them: these cases pin that it does not.
 
-    private func moving(_ tasks: PbTask..., keep: Bool = false) -> Harness {
-        harness(tasks: tasks, settings: settings { $0.doneKeepsDate = keep }, now: MONDAY)
+    private func completing(_ tasks: PbTask...) -> Harness {
+        harness(tasks: tasks, settings: settings { $0.doneKeepsDate = false }, now: MONDAY)
     }
 
     private func dated(_ id: String, _ s: Schedule) -> PbTask { top(id, id).withSchedule(s) }
 
     private func scheduleIn(_ h: Harness, _ id: String) throws -> Schedule { scheduleOf(try #require(h.task(id))) }
 
-    private let todayAllDay = Schedule.days("2026-11-16", "2026-11-16")
-    private let earlier = Schedule.days("2026-11-12", "2026-11-12")
-
-    @Test func completingMovesAnUndatedTaskToAllDayTodayAndAnEarlierOrLaterOneThereOneUndoStepEach() throws {
-        let h = moving(top("u", "a"), dated("e", earlier), dated("l", .days("2026-11-20", "2026-11-20")))
-        for id in ["u", "e", "l"] {
-            try h.roundTrip(toggleDone, Subject(id)) // one step: one undo gives the state back
-            #expect(try status(h, id) == .done, "\(id)")
-            #expect(try scheduleIn(h, id) == todayAllDay, "\(id)")
-        }
+    @Test func completingATimedTaskOnALaterDayKeepsItsStartEndAndZone() throws {
+        // Tue 17 Nov 09:15-14:00 in Tokyo (a zone other than the device's); today is Mon 16 Nov.
+        let tokyo = try #require(Zones.zone(named: "Asia/Tokyo"))
+        let start = atWallTime(day("2026-11-17"), 9 * 60 + 15, tokyo)
+        let timed = Schedule.timed(Schedule.Timed(startAt: start, endAt: start.addingTimeInterval(285 * 60),
+                                                  tz: "Asia/Tokyo"))
+        let h = completing(dated("t", timed))
+        let before = try #require(h.task("t"))
+        let sent = try h.roundTrip(toggleDone, Subject("t"))
+        let t = try #require(h.task("t"))
+        #expect(t.status == .done)
+        #expect(t.startAt == before.startAt && t.endAt == before.endAt && t.tz == "Asia/Tokyo")
+        #expect(scheduleOf(t) == timed)
+        #expect(sent.map(\.paths) == [["status"]], "no schedule change in the step")
     }
 
-    @Test func aCompletedTimedTaskKeepsItsTimeOfDayAndDuration() throws {
-        let h = moving(dated("t", .timed(berlin("2026-11-13", 8 * 60 + 15, 8 * 60 + 15 + 285))))
-        h.run(toggleDone, Subject("t"))
-        #expect(try scheduleIn(h, "t") == .timed(berlin("2026-11-16", 8 * 60 + 15, 8 * 60 + 15 + 285)))
+    @Test func completingAnAllDayTaskOnAnEarlierDayKeepsItsDateAMultiDayOneKeepsBoth() throws {
+        let yesterday = Schedule.days("2026-11-15", "2026-11-15")
+        let span = Schedule.days("2026-11-19", "2026-11-21")
+        let h = completing(dated("y", yesterday), dated("m", span))
+        let sentY = try h.roundTrip(toggleDone, Subject("y"))
+        let sentM = try h.roundTrip(toggleDone, Subject("m"))
+        #expect(try statuses(h, ["y", "m"]) == [.done, .done])
+        #expect(try scheduleIn(h, "y") == yesterday)
+        #expect(try scheduleIn(h, "m") == span)
+        #expect((sentY + sentM).map(\.paths) == [["status"], ["status"]], "no schedule change in the steps")
     }
 
-    @Test func staysATaskOnTodayOrSpanningItWithThePreferenceOffWontDoAndAReopen() throws {
-        let span = Schedule.days("2026-11-15", "2026-11-17")
-        let h = moving(dated("s", span), dated("o", todayAllDay))
-        h.run(toggleDone, Subject("s"))
-        h.run(toggleDone, Subject("o"))
-        #expect(try scheduleIn(h, "s") == span)
-        #expect(h.store.calls.map { $0.map(\.paths) } == [[["status"]], [["status"]]])
-
-        let kept = moving(dated("k", earlier), keep: true)
-        kept.run(toggleDone, Subject("k"))
-        #expect(try scheduleIn(kept, "k") == earlier)
-
-        let wont = moving(dated("w", earlier))
-        wont.run(toggleWontDo, Subject("w"))
-        #expect(try scheduleIn(wont, "w") == earlier)
-
-        let reopened = moving(changed(dated("r", earlier)) { $0.status = .done })
-        reopened.run(toggleDone, Subject("r"))
-        #expect(try status(reopened, "r") == .todo)
-        #expect(try scheduleIn(reopened, "r") == earlier)
+    @Test func completingAnUndatedTaskLeavesItUndated() throws {
+        let h = completing(changed(top("u", "u")) { $0.scheduleKind = .none })
+        let sent = try h.roundTrip(toggleDone, Subject("u"))
+        let t = try #require(h.task("u"))
+        #expect(t.status == .done)
+        #expect(t.scheduleKind == .none && scheduleOf(t) == .none)
+        #expect(sent.map(\.paths) == [["status"]], "no schedule change in the step")
     }
 
-    @Test func aCompletedLaterOccurrencesDoneCopyLandsOnTodayTheSeriesKeepsItsRuleAndStart() throws {
-        let h = harness(tasks: [series()], settings: settings(), now: MONDAY)
-        h.run(toggleDone, Subject("w", occurrence: "2026-11-23"))
-        let copy = try #require(copies(h).first { $0.status == .done })
-        #expect(scheduleOf(copy) == todayAllDay)
-        #expect(try w(h).rrule == WEEKLY)
+    @Test func completingAnUpcomingOccurrencePutsItsDoneCopyOnTheOccurrencesOwnDayNotToday() throws {
+        let h = completing(series("FREQ=DAILY"))
+        let out = h.run(toggleDone, Subject("w", occurrence: "2026-11-17"))
+        #expect(out.ran)
+        let copy = try onlyCopy(h)
+        #expect(copy.status == .done)
+        #expect(scheduleOf(copy) == .days("2026-11-17", "2026-11-17"))
+        #expect(try w(h).rrule == "FREQ=DAILY")
         #expect(try w(h).startDate == "2026-11-16")
+        #expect(try w(h).exdates == ["2026-11-17"])
+    }
+
+    @Test func movingCompletedTasksToTodayIsNoLongerACommand() {
+        #expect(Commands["settings.moveDoneToToday"] == nil)
     }
 }

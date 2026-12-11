@@ -70,12 +70,11 @@ one day, in `headerOrder` (as Kotlin's `HeaderGroup.kt`). The command tests pin 
   available only while the night is hidden.
 - **`settings.weeklyReport`** ("Weekly report e-mail"): a preference over the row's `weekly_report_off` (inverted, on by
   default), no undo step.
-- **Completing moves a task to today** (owner 2026-12-11, web `closeStep` + `doneToToday`): `task.toggleDone` (DONE
-  only, never won't do or a reopen) adds, in the same step, the completed task's move to the day it is completed, or
-  the completed occurrence's done copy's; a dated task keeps its time of day (`pickDay`), an undated one becomes
-  all-day today, one whose days already hold today and a series stay. `settings.moveDoneToToday` (the row's
-  `done_keeps_date` inverted) turns it off. The web's `settings.deleteKey` (the synced `delete_needs_mod`) is not
-  ported: iOS binds no bare key to delete a selected task (only the editor sheet's ⌘⌫, where a bare ⌫ edits text).
+- **Completing never changes a task's date or time** (owner 2026-12-11: the move to today is removed on every client):
+  `task.toggleDone` changes the status only, and a completed occurrence's done copy is on the occurrence's own day. The
+  synced `done_keeps_date` stays on the wire (TPSync maps it) but nothing reads it.
+- The web's `settings.deleteKey` (the synced `delete_needs_mod`) is not ported: iOS binds no bare key to delete a
+  selected task (only the editor sheet's ⌘⌫, where a bare ⌫ edits text).
 - **A subtask repeats** (ADR 0068): `task.setRepeat` takes a subtask (a backlog subtask of a backlog parent none: a
   rule would date it, C4); `canNest` nests a repeating task; an occurrence's copy of a repeating subtask is its sibling
   (TPModel's `copyMutations`).

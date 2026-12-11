@@ -208,8 +208,7 @@ func hiddenIds(
     func keep(_ f: TaskFact) -> Bool {
         if f.closed && !lingering.contains(f.id) { return false }
         let note = f.isNote
-        // A lingering task keeps its place though dated: a completion moves it to today (owner 2026-12-11).
-        var kept = !note && (!scheduled.contains(f.id) || lingering.contains(f.id))
+        var kept = !note && !scheduled.contains(f.id)
         if let under = kids?[f.id] { for k in under where keep(k) { kept = true } }
         if !kept && !note { hidden.insert(f.id) }
         return kept

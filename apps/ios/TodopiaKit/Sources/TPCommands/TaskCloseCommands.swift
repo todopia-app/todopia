@@ -1,6 +1,5 @@
 // Port of apps/android/commands/src/main/kotlin/com/todopia/commands/TaskCloseCommands.kt
-// web/src/lib/commands/defs/task.ts: task.toggleDone, task.toggleWontDo (donePlan, wontDoPlan, closeStep, doneToToday,
-// reopenStep),
+// web/src/lib/commands/defs/task.ts: task.toggleDone, task.toggleWontDo (donePlan, wontDoPlan, closeStep, reopenStep),
 // task.delete, task.deleteRepeat (deleteSeries, deleteRepeatStep), task.toggleBacklog (backlogMove, backlogPlan) — the
 // single forms (`{items}` sets are not in v1).
 import TPModel
@@ -26,24 +25,13 @@ public enum TaskCloseCommands {
     }
 
     /// The closing as `status` in one step: a task with its open subtree (`closeTree`), a series' occurrence by a closed
-    /// copy and the series' advance or the occurrence's exdate (A16). A completed task, or a completed occurrence's
-    /// copy, moves to today in the same step unless the user turned it off (`doneToToday`).
+    /// copy and the series' advance or the occurrence's exdate (A16).
     private static func closeStep(_ ctx: CommandContext, _ i: Item, _ status: PbTaskStatus) throws -> CommandResult? {
         let celebrates = status == .done
-        let p = Projection(ctx.reader)
-        // Owner 2026-12-11: a completed task (a completed occurrence's copy) moves to today, unless the user turned it
-        // off.
-        let toTodayOn = celebrates && ctx.prefs.moveDoneToToday
-        func toToday(_ id: String) {
-            guard toTodayOn, let t = p.task(id), let m = doneToToday(t, ctx.scheduleCtx) else { return }
-            p.add([m])
-        }
         guard let occurrence = i.occurrence else {
             let celebrate = celebrates ? [i.t.id] : []
-            p.add(closeTree(ctx.reader, i.t, status))
-            toToday(i.t.id)
             return .data(
-                mutations: p.mutations,
+                mutations: closeTree(ctx.reader, i.t, status),
                 info: .closed(Closed(status: status, celebrate: celebrate, notice: nil, select: nil))
             )
         }
@@ -56,9 +44,7 @@ public enum TaskCloseCommands {
             copyId: copyId,
             date: occurrence
         ), !r.mutations.isEmpty else { return nil }
-        p.add(r.mutations)
         let copied = creates(r.mutations, copyId)
-        if copied { toToday(copyId) }
         // No next and no copy: the last occurrence closed the task itself.
         let notice: OccurrenceNotice = if let next = r.next {
             .next(day: ctx.chipDay(i.t, next))
@@ -69,22 +55,9 @@ public enum TaskCloseCommands {
         }
         let celebrate: [String] = !celebrates ? [] : copied ? [i.t.id, copyId] : [i.t.id]
         return .data(
-            mutations: p.mutations,
+            mutations: r.mutations,
             info: .closed(Closed(status: status, celebrate: celebrate, notice: notice, select: copied ? copyId : nil))
         )
-    }
-
-    /// A completed task to the day it is completed (owner 2026-12-11, `settings.moveDoneToToday`): the week's done
-    /// tasks show where they were done. A dated task keeps its time of day (`pickDay`), an undated one becomes all-day
-    /// today; one whose days already hold today, and a series (its date is the rule's start: only an occurrence's copy
-    /// moves), stay. Its reminders are not touched (a closed task fires none). Nil when nothing moves.
-    private static func doneToToday(_ t: PbTask, _ c: ScheduleCtx) -> PbMutation? {
-        if !t.rrule.isEmpty { return nil }
-        let s = scheduleOf(t)
-        let day = today(c)
-        if let days = daysOf(s, c.zone), days.from <= day, day <= days.to { return nil }
-        let next = pickDay(s, day, c)
-        return validSchedule(next) ? setSchedule(t, next) : nil
     }
 
     /// The reopen of a closed task as `reopenChain` reopens it (A9, C6): under a backlog parent as backlog with its day

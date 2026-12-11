@@ -233,27 +233,9 @@ struct SidebarHideScheduledTests {
         #expect(taskKeys(rows) == ["t:e", "t:d"])
     }
 
-    // Only a row shown before its completion lingers (the screen's linger), so a dated lingering task is one the
-    // completion moved to today (owner 2026-12-11): it keeps its place for the linger, as an undated one does.
-    @Test func priorityAndTagModesALingeringDatedTaskKeepsItsPlaceToo() {
-        let r = views(lists: [inboxList], tasks: [done("a", "inbox", "a", 1000).allDay(), todo("b", "inbox", "b")])
-        for groupBy in [GroupBy.priority, .tag] {
-            let shown = taskKeys(rowsOf(r, with(hide) { $0.groupBy = groupBy; $0.lingering = ["a"] }))
-            #expect(shown.contains { $0.hasSuffix(":a") }, "\(groupBy)")
-            let after = taskKeys(rowsOf(r, with(hide) { $0.groupBy = groupBy }))
-            #expect(!after.contains { $0.hasSuffix(":a") }, "\(groupBy)")
-        }
-    }
-
-    @Test func aLingeringTaskKeepsItsPlaceDatedMovedToTodayByItsCompletionOrNot() {
+    @Test func aLingeringTaskCountsAsTheOpenTaskItWasAnUnscheduledOneLingersAScheduledOneStaysHidden() {
         let r = views(lists: [inboxList], tasks: [done("a", "inbox", "a", 1000).allDay(), done("b", "inbox", "b", 1000)])
-        #expect(taskKeys(rowsOf(r, with(hide) { $0.lingering = ["a", "b"] })) == ["t:a", "t:b"])
-    }
-
-    @Test func aLingeringCompletedTaskKeepsItsPlaceThoughDatedOnceItStopsLingeringItIsInCompleted() {
-        let r = views(lists: [inboxList], tasks: [done("a", "inbox", "a", 5).allDay(), todo("b", "inbox", "b")])
-        #expect(taskKeys(rowsOf(r, with(hide) { $0.lingering = ["a"] })) == ["t:a", "t:b"])
-        #expect(taskKeys(rowsOf(r, with(hide) { $0.doneOpen = ["inbox"] })) == ["t:b", "t:a"])
+        #expect(taskKeys(rowsOf(r, with(hide) { $0.lingering = ["a", "b"] })) == ["t:b"])
     }
 
     @Test func priorityModeScheduledTasksLeaveTheirGroupsAndTheCountsAKeptParentStays() {

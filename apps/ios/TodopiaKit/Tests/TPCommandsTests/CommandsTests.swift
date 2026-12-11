@@ -35,7 +35,7 @@ struct CommandsTests {
             "settings.weekStart", "settings.timeFormat", "settings.defaultDuration",
             "settings.defaultReminders", "settings.timeZone", "settings.titleCase", "settings.completionSound",
             "settings.cursorSize", "settings.appIcon", "settings.sidebarCovers", "settings.celebrations",
-            "settings.moveDoneToToday", "settings.weeklyReport", "settings.motto",
+            "settings.weeklyReport", "settings.motto",
             "settings.showMotto", "settings.theme",
             "settings.themeMatchSystem", "settings.themeLight", "settings.themeDark",
         ]
