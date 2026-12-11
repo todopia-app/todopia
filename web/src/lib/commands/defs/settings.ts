@@ -5,6 +5,7 @@ import {
   isAppIconStyle,
   durationLabel,
   isCompletionSoundChoice,
+  isDeleteKeyChoice,
   isCursorSizeChoice,
   isMascotLightingChoice,
   isTemperatureUnitChoice,
@@ -15,6 +16,8 @@ import {
   isWeekStart,
   preferences,
   setCelebrations,
+  setDeleteKey,
+  setMoveDoneToToday,
   setMascot,
   setMascotLighting,
   setMascotSounds,
@@ -44,6 +47,7 @@ import {
 } from "../../model/settings";
 import type { AppIconStyle } from "../../ui/theme-icon";
 import { THEMES, themeById, type ThemeScheme } from "../../ui/themes/catalog";
+import { isApplePlatform } from "../keymap";
 import type { Command, CommandContext } from "../types";
 
 // Preference commands (M3a spec §6.6, ADR 0011): one-field UPDATEs of the user's `user_settings`
@@ -257,6 +261,34 @@ export const celebrations: Command<"settings.celebrations"> = {
   when: (ctx, a) => typeof a.on === "boolean" && row(ctx) !== undefined,
   run(ctx, a) {
     const m = setCelebrations(row(ctx)!, a.on);
+    return m === null ? null : { kind: "data", mutations: [m], undo: false };
+  },
+};
+
+// Completing a task moves it to the day it is completed (owner 2026-12-11: the week's done tasks show where they were
+// done; `task.toggleDone` reads it), on by default; the row stores `done_keeps_date` (ADR 0011: not undoable).
+export const moveDoneToToday: Command<"settings.moveDoneToToday"> = {
+  id: "settings.moveDoneToToday",
+  title: (_ctx, a) => (a === undefined || typeof a.on !== "boolean" ? "Move completed tasks to today" : `Move completed tasks to today: ${a.on ? "on" : "off"}`),
+  keywords: ["completed", "done", "complete", "today", "date", "move", "reschedule"],
+  variants: () => [{ on: true }, { on: false }],
+  when: (ctx, a) => typeof a.on === "boolean" && row(ctx) !== undefined,
+  run(ctx, a) {
+    const m = setMoveDoneToToday(row(ctx)!, a.on);
+    return m === null ? null : { kind: "data", mutations: [m], undo: false };
+  },
+};
+
+// The key that deletes a selected task (owner 2026-12-11): the bare Delete / Backspace (the default), or with mod, so a
+// stray key never trashes a task; `task.delete`'s keys read it. The row stores `delete_needs_mod` (ADR 0011).
+export const deleteKey: Command<"settings.deleteKey"> = {
+  id: "settings.deleteKey",
+  title: (_ctx, a) => (a === undefined || !isDeleteKeyChoice(a.key) ? "Delete tasks with" : `Delete tasks with ${a.key === "mod" ? (isApplePlatform() ? "⌘ Delete" : "Ctrl Delete") : "Delete"}`),
+  keywords: ["delete", "backspace", "key", "shortcut", "command", "cmd", "ctrl", "trash", "keyboard"],
+  variants: () => [{ key: "plain" }, { key: "mod" }],
+  when: (ctx, a) => isDeleteKeyChoice(a.key) && row(ctx) !== undefined,
+  run(ctx, a) {
+    const m = setDeleteKey(row(ctx)!, a.key);
     return m === null ? null : { kind: "data", mutations: [m], undo: false };
   },
 };

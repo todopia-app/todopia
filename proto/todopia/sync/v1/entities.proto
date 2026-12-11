@@ -326,6 +326,12 @@ message UserSettings {
   // The welcome tour is still to show (onboarding spec §5): true only on a new account's row, cleared when the tour
   // closes. False (the default, also a row cached before this field existed) means no tour.
   bool onboarding_pending = 39;
+  // Completing a task leaves its date as it is (owner 2026-12-11). False (the default) moves a completed task to the
+  // day it was completed: an undated task gets that day, a timed one keeps its time of day (a client-side behaviour).
+  bool done_keeps_date = 40;
+  // Deleting a selected task takes mod+Delete / mod+Backspace instead of a bare Delete / Backspace (owner 2026-12-11; a
+  // client-side keyboard preference, false = the bare key).
+  bool delete_needs_mod = 41;
 }
 
 // WeatherMode is how much weather the calendar shows (weather spec §6).

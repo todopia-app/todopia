@@ -28,7 +28,7 @@ import { atWallTime, deviceZone, epochDayOfIso, parseIsoDate, wallClock } from "
 import { reminderCode, remindersOf } from "../../model/reminders";
 import { sameSchedule, scheduleFields, scheduleOf, type Schedule } from "../../model/schedule";
 import { hiddenInSidebar } from "../../model/sidebar";
-import type { KeyEventLike } from "../keymap";
+import { isApplePlatform, type KeyEventLike } from "../keymap";
 import { liveTagsOf } from "../../model/tag";
 import { END_INDEX } from "../../model/drop";
 import { task, list, tag, taskTag, settings, attachment, ts, repeating, reminder, reminders, cover, covered, calendarAccount, externalCalendar, externalEvent } from "../../../../test/sync-fixtures";
@@ -127,7 +127,7 @@ describe("registry", () => {
     // commands may share a key (ADR 0039: `task.delete` and `list.delete` share Backspace / Delete).
     const bound = commandDefs.flatMap((c) => (c.keys ?? []).map((k) => normalizeShortcut(k.shortcut)));
     expect(bound.sort()).toEqual(
-      ["0", "1", "2", "3", "Backspace", "Backspace", "Delete", "Delete", "Enter", "Space", "alt+ArrowDown", "alt+ArrowUp", "b", "d", "m", "mod+d", "shift+ArrowDown", "shift+ArrowLeft", "shift+ArrowRight", "shift+ArrowUp", "shift+x", "w", "x"].sort(),
+      ["0", "1", "2", "3", "Backspace", "Backspace", "Delete", "Delete", "Enter", "Space", "alt+ArrowDown", "alt+ArrowUp", "b", "d", "m", "mod+Backspace", "mod+Delete", "mod+d", "shift+ArrowDown", "shift+ArrowLeft", "shift+ArrowRight", "shift+ArrowUp", "shift+x", "w", "x"].sort(),
     );
     const every = [...plain, ...new Set(bound)];
     expect(new Set(every).size).toBe(every.length);
@@ -274,6 +274,8 @@ describe("registry", () => {
         "settings.appIcon",
         "settings.sidebarCovers",
         "settings.celebrations",
+        "settings.moveDoneToToday",
+        "settings.deleteKey",
         "settings.mascot",
         "settings.mascotSounds",
         "settings.mascotLighting",
@@ -2685,7 +2687,7 @@ describe("subtask commands", () => {
   });
 
   it("task.toggleDone on a parent completes three levels in one step; undo reopens all", () => {
-    const f = setup({ tasks: [top("p", "a"), sub("c", "p", "a"), sub("g", "c", "a"), sub("done", "p", "b", { status: DONE })] });
+    const f = setup({ tasks: [top("p", "a"), sub("c", "p", "a"), sub("g", "c", "a"), sub("done", "p", "b", { status: DONE })], settings: [settings("s1", USER, { doneKeepsDate: true })] });
     expect(f.cmds.run("task.toggleDone", { id: "p" })).toBe("ran");
     expect(f.engine.calls).toHaveLength(1);
     expect(f.engine.calls[0]!.map((m) => m.id).sort()).toEqual(["c", "g", "p"]); // the done child is not rewritten
@@ -3547,6 +3549,25 @@ describe("settings commands (ADR 0011)", () => {
     expect(f.cmds.run("settings.celebrations", { on: true })).toBe("ran");
     expect(f.engine.settings.get("s1")?.celebrationsOff).toBe(false);
     expect(setup().cmds.available("settings.celebrations", { on: false })).toBe(false);
+  });
+
+  it("settings.moveDoneToToday stores done_keeps_date inverted and settings.deleteKey delete_needs_mod; masked UPDATEs, not undoable", () => {
+    const f = setup({ settings: [row()] });
+    expect(f.cmds.title("settings.moveDoneToToday", { on: false })).toBe("Move completed tasks to today: off");
+    expect(f.cmds.title("settings.deleteKey", { key: "mod" })).toBe(`Delete tasks with ${isApplePlatform() ? "⌘" : "Ctrl"} Delete`);
+    expect(f.cmds.title("settings.deleteKey", { key: "plain" })).toBe("Delete tasks with Delete");
+    // On by default, the bare key by default: those change nothing.
+    expect(f.cmds.run("settings.moveDoneToToday", { on: true })).toBe("unavailable");
+    expect(f.cmds.run("settings.deleteKey", { key: "plain" })).toBe("unavailable");
+    expect(f.cmds.run("settings.moveDoneToToday", { on: false })).toBe("ran");
+    expect(f.engine.settings.get("s1")?.doneKeepsDate).toBe(true);
+    expect(f.engine.calls[0]![0]!.mask?.paths).toEqual(["done_keeps_date"]);
+    expect(f.cmds.run("settings.deleteKey", { key: "mod" })).toBe("ran");
+    expect(f.engine.settings.get("s1")?.deleteNeedsMod).toBe(true);
+    expect(f.engine.calls[1]![0]!.mask?.paths).toEqual(["delete_needs_mod"]);
+    expect(f.cmds.canUndo).toBe(false);
+    expect(f.cmds.available("settings.deleteKey", { key: "other" as "mod" })).toBe(false);
+    expect(setup().cmds.available("settings.moveDoneToToday", { on: false })).toBe(false);
   });
 
   it("settings.mascot and settings.mascotSounds store their _off fields inverted, one masked UPDATE, not undoable; titled on / off", () => {
@@ -5546,7 +5567,8 @@ describe("M5b: occurrences of repeating tasks and the repeat commands (spec §5.
     f.cmds.handleKey({ key: k, metaKey: false, ctrlKey: false, shiftKey: false, altKey: false, target: null, preventDefault: () => {}, ...over });
   /** The weekly stand-up on Mondays from 16 Nov (current), so 23 and 30 Nov are virtual occurrences. */
   const series = (rrule = WEEKLY, over: Partial<Task> = {}) => repeating("w", rrule, "2026-11-16", { listId: INBOX, sortKey: "m", title: "Stand-up", ...over });
-  const on = (tasks: Task[], o: { tags?: Tag[]; taskTags?: TaskTag[] } = {}) => setup({ tasks, now: NOW, ...o });
+  // Completion keeps the date here (`done_keeps_date`): these cases are about the copies, not the move to today.
+  const on = (tasks: Task[], o: { tags?: Tag[]; taskTags?: TaskTag[] } = {}) => setup({ tasks, now: NOW, settings: [settings("s1", USER, { doneKeepsDate: true })], ...o });
   const w = (f: Fakes) => f.engine.tasks.get("w")!;
   /** The live tasks other than the series (the copies). */
   const copies = (f: Fakes) => [...f.engine.tasks.values()].filter((t) => t.id !== "w" && !t.parentTaskId && !t.deletedAt);
@@ -6730,7 +6752,8 @@ describe("set forms (ADR 0023, multi-selection spec §4.3, §5)", () => {
   const press = (f: Fakes, k: string, over: Partial<KeyEventLike> = {}) =>
     f.cmds.handleKey({ key: k, metaKey: false, ctrlKey: false, shiftKey: false, altKey: false, target: null, preventDefault: () => {}, ...over });
   const series = (rrule = WEEKLY, over: Partial<Task> = {}) => repeating("w", rrule, "2026-11-16", { listId: INBOX, sortKey: "m", title: "Stand-up", ...over });
-  const on = (tasks: Task[], o: { lists?: List[]; tags?: Tag[]; taskTags?: TaskTag[] } = {}) => setup({ tasks, now: NOW, ...o });
+  // Completion keeps the date here (`done_keeps_date`): these cases are about the set forms, not the move to today.
+  const on = (tasks: Task[], o: { lists?: List[]; tags?: Tag[]; taskTags?: TaskTag[] } = {}) => setup({ tasks, now: NOW, settings: [settings("s1", USER, { doneKeepsDate: true })], ...o });
   const sb = (id: string): SelectionItem => ({ id, surface: "sidebar", key: `t:${id}` });
   const cal = (id: string, occurrence?: string): SelectionItem => ({ id, surface: "calendar", ...(occurrence ? { occurrence } : {}) });
   /** A multi-set of `items`, the last one the primary. */
@@ -6747,6 +6770,95 @@ describe("set forms (ADR 0023, multi-selection spec §4.3, §5)", () => {
     expect(rows(f)).toEqual(before);
     expect(f.cmds.canUndo).toBe(false);
   };
+
+  // Owner 2026-12-11: a completed task moves to the day it is completed (`settings.moveDoneToToday`, on by default).
+  describe("completing moves the task to today", () => {
+    const TODAY = "2026-11-16";
+    const allDay = (a: string, b = a): Schedule => ({ kind: "allDay", start: a, end: b });
+    const at = (d: string, minute: number, minutes: number): Schedule => {
+      const startAt = atWallTime(parseIsoDate(d), minute, deviceZone());
+      return { kind: "timed", startAt, endAt: startAt.add({ minutes }), tz: deviceZone() };
+    };
+    const moving = (tasks: Task[], keep = false) => setup({ tasks, now: NOW, settings: [settings("s1", USER, { doneKeepsDate: keep })] });
+    const dated = (id: string, s: Schedule, over: Partial<Task> = {}) => top(id, id, { ...scheduleFields(s), ...over });
+    const schedule = (f: Fakes, id: string) => scheduleOf(f.engine.tasks.get(id)!);
+
+    it("an undated task becomes all-day today, an earlier or later one moves there, one undo step", () => {
+      const f = moving([top("u", "a"), dated("e", allDay("2026-11-12")), dated("l", allDay("2026-11-20"))]);
+      pick(f, sb("u"), sb("e"), sb("l"));
+      const before = rows(f);
+      expect(press(f, "x")).toBe(true);
+      for (const id of ["u", "e", "l"]) {
+        expect(f.engine.tasks.get(id)!.status).toBe(DONE);
+        expect(sameSchedule(schedule(f, id), allDay(TODAY))).toBe(true);
+      }
+      oneStepUndone(f, before);
+    });
+
+    it("a timed task keeps its time of day and duration", () => {
+      const f = moving([dated("t", at("2026-11-13", 8 * 60 + 15, 285))]);
+      expect(f.cmds.run("task.toggleDone", { id: "t" })).toBe("ran");
+      expect(sameSchedule(schedule(f, "t"), at(TODAY, 8 * 60 + 15, 285))).toBe(true);
+    });
+
+    it("stays: a task on today or spanning it, with the preference off, won't do, and a reopen", () => {
+      const f = moving([dated("s", allDay("2026-11-15", "2026-11-17")), dated("o", allDay(TODAY))]);
+      f.cmds.run("task.toggleDone", { items: [{ id: "s" }, { id: "o" }] });
+      expect(sameSchedule(schedule(f, "s"), allDay("2026-11-15", "2026-11-17"))).toBe(true);
+      expect(f.engine.calls[0]!.map((m) => m.mask?.paths ?? [])).toEqual([["status"], ["status"]]);
+
+      const kept = moving([dated("k", allDay("2026-11-12"))], true);
+      kept.cmds.run("task.toggleDone", { id: "k" });
+      expect(sameSchedule(schedule(kept, "k"), allDay("2026-11-12"))).toBe(true);
+
+      const wont = moving([dated("w", allDay("2026-11-12"))]);
+      wont.cmds.run("task.toggleWontDo", { id: "w" });
+      expect(sameSchedule(schedule(wont, "w"), allDay("2026-11-12"))).toBe(true);
+
+      const reopened = moving([dated("r", allDay("2026-11-12"), { status: DONE })]);
+      reopened.cmds.run("task.toggleDone", { id: "r" });
+      expect(reopened.engine.tasks.get("r")!.status).toBe(T);
+      expect(sameSchedule(schedule(reopened, "r"), allDay("2026-11-12"))).toBe(true);
+    });
+
+    it("a completed later occurrence's done copy lands on today; the series keeps its rule and start", () => {
+      const f = setup({ tasks: [series()], now: NOW, settings: [settings("s1", USER)] });
+      pick(f, cal("w", "2026-11-23"));
+      expect(press(f, "x")).toBe(true);
+      const [copy] = copies(f).filter((t) => t.status === DONE);
+      expect(sameSchedule(scheduleOf(copy!), allDay(TODAY))).toBe(true);
+      expect(w(f).rrule).toBe(WEEKLY);
+      expect(w(f).startDate).toBe("2026-11-16");
+    });
+  });
+
+  // Owner 2026-12-11: the key that deletes a task is the bare Delete / Backspace, or with mod (`settings.deleteKey`).
+  describe("the delete key follows the preference", () => {
+    const withKey = (mod: boolean) => setup({ tasks: [top("a", "a"), top("b", "b")], now: NOW, settings: [settings("s1", USER, { deleteNeedsMod: mod })] });
+    const live = (f: Fakes) => [...f.engine.tasks.values()].filter((t) => !t.deletedAt).map((t) => t.id);
+
+    it("the bare key by default; mod+Backspace is not handled", () => {
+      const f = withKey(false);
+      pick(f, sb("a"));
+      expect(press(f, "Backspace", { ctrlKey: true })).toBe(false);
+      expect(live(f)).toEqual(["a", "b"]);
+      expect(press(f, "Backspace")).toBe(true);
+      expect(live(f)).toEqual(["b"]);
+    });
+
+    it("with mod: the bare key is not handled, mod+Backspace and mod+Delete delete", () => {
+      const f = withKey(true);
+      pick(f, sb("a"));
+      expect(press(f, "Backspace")).toBe(false);
+      expect(press(f, "Delete")).toBe(false);
+      expect(live(f)).toEqual(["a", "b"]);
+      expect(press(f, "Backspace", { ctrlKey: true })).toBe(true);
+      expect(live(f)).toEqual(["b"]);
+      pick(f, sb("b"));
+      expect(press(f, "Delete", { ctrlKey: true })).toBe(true);
+      expect(live(f)).toEqual([]);
+    });
+  });
 
   describe("task.toggleDone", () => {
     it("x with two selected completes both in one step; one completion cue with both ids", () => {

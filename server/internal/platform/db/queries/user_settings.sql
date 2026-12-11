@@ -6,8 +6,8 @@ INSERT INTO user_settings (id, workspace_id, user_id, week_start, time_format, d
     timezone, default_reminders_timed, default_reminders_all_day, highlight_weekends, celebrations_off, day_progress_today_only, motto, motto_hidden, hide_notes,
     theme, theme_light, theme_dark, cursor_size, sidebar_covers, hide_completed_subtasks, app_icon, mascot_off, mascot_sounds_off, mascot_lighting,
     night_hidden, night_start_min, night_end_min,
-    weather, weather_place, weather_lat, weather_lon, temperature_unit, onboarding_pending)
-VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, $15, $16, $17, $18, $19, $20, $21, $22, $23, $24, $25, $26, $27, $28, $29, $30, $31, $32, $33, $34, $35, $36, $37, $38, $39);
+    weather, weather_place, weather_lat, weather_lon, temperature_unit, onboarding_pending, done_keeps_date, delete_needs_mod)
+VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, $15, $16, $17, $18, $19, $20, $21, $22, $23, $24, $25, $26, $27, $28, $29, $30, $31, $32, $33, $34, $35, $36, $37, $38, $39, $40, $41);
 
 -- name: UpdateUserSettings :exec
 UPDATE user_settings SET
@@ -45,7 +45,9 @@ UPDATE user_settings SET
     weather_lat                = $33,
     weather_lon                = $34,
     temperature_unit           = $35,
-    onboarding_pending            = $36
+    onboarding_pending            = $36,
+    done_keeps_date            = $37,
+    delete_needs_mod           = $38
 WHERE id = $1;
 
 -- name: UserSettingsByWorkspace :many

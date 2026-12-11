@@ -2376,8 +2376,14 @@ type UserSettings struct {
 	// The welcome tour is still to show (onboarding spec §5): true only on a new account's row, cleared when the tour
 	// closes. False (the default, also a row cached before this field existed) means no tour.
 	OnboardingPending bool `protobuf:"varint,39,opt,name=onboarding_pending,json=onboardingPending,proto3" json:"onboarding_pending,omitempty"`
-	unknownFields     protoimpl.UnknownFields
-	sizeCache         protoimpl.SizeCache
+	// Completing a task leaves its date as it is (owner 2026-12-11). False (the default) moves a completed task to the
+	// day it was completed: an undated task gets that day, a timed one keeps its time of day (a client-side behaviour).
+	DoneKeepsDate bool `protobuf:"varint,40,opt,name=done_keeps_date,json=doneKeepsDate,proto3" json:"done_keeps_date,omitempty"`
+	// Deleting a selected task takes mod+Delete / mod+Backspace instead of a bare Delete / Backspace (owner 2026-12-11; a
+	// client-side keyboard preference, false = the bare key).
+	DeleteNeedsMod bool `protobuf:"varint,41,opt,name=delete_needs_mod,json=deleteNeedsMod,proto3" json:"delete_needs_mod,omitempty"`
+	unknownFields  protoimpl.UnknownFields
+	sizeCache      protoimpl.SizeCache
 }
 
 func (x *UserSettings) Reset() {
@@ -2679,6 +2685,20 @@ func (x *UserSettings) GetTemperatureUnit() TemperatureUnit {
 func (x *UserSettings) GetOnboardingPending() bool {
 	if x != nil {
 		return x.OnboardingPending
+	}
+	return false
+}
+
+func (x *UserSettings) GetDoneKeepsDate() bool {
+	if x != nil {
+		return x.DoneKeepsDate
+	}
+	return false
+}
+
+func (x *UserSettings) GetDeleteNeedsMod() bool {
+	if x != nil {
+		return x.DeleteNeedsMod
 	}
 	return false
 }
@@ -3545,7 +3565,7 @@ const file_todopia_sync_v1_entities_proto_rawDesc = "" +
 	"\n" +
 	"created_at\x18\x05 \x01(\v2\x1a.google.protobuf.TimestampR\tcreatedAt\x129\n" +
 	"\n" +
-	"updated_at\x18\x06 \x01(\v2\x1a.google.protobuf.TimestampR\tupdatedAt\"\x87\x0e\n" +
+	"updated_at\x18\x06 \x01(\v2\x1a.google.protobuf.TimestampR\tupdatedAt\"\xd9\x0e\n" +
 	"\fUserSettings\x12\x0e\n" +
 	"\x02id\x18\x01 \x01(\tR\x02id\x12!\n" +
 	"\fworkspace_id\x18\x02 \x01(\tR\vworkspaceId\x12\x17\n" +
@@ -3598,7 +3618,9 @@ const file_todopia_sync_v1_entities_proto_rawDesc = "" +
 	"\vweather_lon\x18% \x01(\x01R\n" +
 	"weatherLon\x12K\n" +
 	"\x10temperature_unit\x18& \x01(\x0e2 .todopia.sync.v1.TemperatureUnitR\x0ftemperatureUnit\x12-\n" +
-	"\x12onboarding_pending\x18' \x01(\bR\x11onboardingPending\"\xde\x04\n" +
+	"\x12onboarding_pending\x18' \x01(\bR\x11onboardingPending\x12&\n" +
+	"\x0fdone_keeps_date\x18( \x01(\bR\rdoneKeepsDate\x12(\n" +
+	"\x10delete_needs_mod\x18) \x01(\bR\x0edeleteNeedsMod\"\xde\x04\n" +
 	"\n" +
 	"Attachment\x12\x0e\n" +
 	"\x02id\x18\x01 \x01(\tR\x02id\x12!\n" +

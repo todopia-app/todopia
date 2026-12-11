@@ -9,7 +9,7 @@ import type { Attachments } from "../model/attachments.svelte";
 import type { Notifications, NotifyError } from "../model/notifications.svelte";
 import type { Reminder, ReminderKind } from "../model/reminders";
 import type { Schedule } from "../model/schedule";
-import type { CompletionSoundChoice, CursorSizeChoice, MascotLightingChoice, SidebarCoversChoice, TemperatureUnitChoice, TimeFormatChoice, WeatherChoice, WeatherPlace } from "../model/settings";
+import type { CompletionSoundChoice, CursorSizeChoice, DeleteKeyChoice, MascotLightingChoice, SidebarCoversChoice, TemperatureUnitChoice, TimeFormatChoice, WeatherChoice, WeatherPlace } from "../model/settings";
 import type { AppIconStyle } from "../ui/theme-icon";
 import type { AddTarget, GroupBy } from "../model/sidebar";
 import type { Priority } from "../model/task";
@@ -100,8 +100,11 @@ export type CheckoutPlan = "lifetime" | "pro-yearly" | "pro-monthly";
  */
 export type SidePanel = "lists" | "backlog" | "trash";
 
-/** The surfaces a task item can be selected in (M4c spec §4.2). */
-export type SelectionSurface = "sidebar" | "calendar";
+/**
+ * The surfaces a task item can be selected in (M4c spec §4.2); `editor`: the task editor's subtask rows, which only
+ * ⌘ / Ctrl- and Shift-clicks select (owner 2026-12-11: subtasks multi-select; a plain click opens the subtask).
+ */
+export type SelectionSurface = "sidebar" | "calendar" | "editor";
 
 /**
  * A task and, for a calendar item of a repeating task, the occurrence it names (`YYYY-MM-DD`,
@@ -634,6 +637,8 @@ export interface CommandArgs {
   "settings.titleCase": { on: boolean };
   /** Celebrations (gamification: the day-closed fanfare, the subtask rings), the synced `celebrations_off` inverted. */
   "settings.celebrations": { on: boolean };
+  "settings.moveDoneToToday": { on: boolean };
+  "settings.deleteKey": { key: DeleteKeyChoice };
   /** The 3D theme mascot in the top bar, the synced `mascot_off` inverted (app mascot; ADR 0011: not undoable). */
   "settings.mascot": { on: boolean };
   /** The mascot's sounds, the synced `mascot_sounds_off` inverted. */

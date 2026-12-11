@@ -157,6 +157,8 @@ export const commandDefs: readonly AnyCommand[] = [
   settings.appIcon,
   settings.sidebarCovers,
   settings.celebrations,
+  settings.moveDoneToToday,
+  settings.deleteKey,
   settings.mascot,
   settings.mascotSounds,
   settings.mascotLighting,

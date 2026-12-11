@@ -466,6 +466,8 @@ type UserSetting struct {
 	WeatherLon             float64
 	TemperatureUnit        int16
 	OnboardingPending      bool
+	DoneKeepsDate          bool
+	DeleteNeedsMod         bool
 }
 
 type Workspace struct {

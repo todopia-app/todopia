@@ -617,6 +617,28 @@ func TestSettingsMottoHidden(t *testing.T) {
 	}
 }
 
+// done_keeps_date and delete_needs_mod (owner 2026-12-11) are plain boolean client preferences, off by default: a
+// masked UPDATE sets and clears each, and one unmasked in the patch is not touched.
+func TestSettingsDoneKeepsDateAndDeleteNeedsMod(t *testing.T) {
+	e := newEnv(t)
+	id := e.settings().Id
+	if s := e.settings(); s.DoneKeepsDate || s.DeleteNeedsMod {
+		t.Fatalf("defaults: %v", s)
+	}
+	ackID(t, e.apply(settingsMut(id, pb.Op_OP_UPDATE, &pb.UserSettings{DoneKeepsDate: true, DeleteNeedsMod: true}, "done_keeps_date"))[0])
+	if s := e.settings(); !s.DoneKeepsDate || s.DeleteNeedsMod {
+		t.Fatalf("after keep: %v", s)
+	}
+	ackID(t, e.apply(settingsMut(id, pb.Op_OP_UPDATE, &pb.UserSettings{DeleteNeedsMod: true}, "delete_needs_mod"))[0])
+	if s := e.settings(); !s.DoneKeepsDate || !s.DeleteNeedsMod {
+		t.Fatalf("after mod: %v", s)
+	}
+	ackID(t, e.apply(settingsMut(id, pb.Op_OP_UPDATE, &pb.UserSettings{}, "done_keeps_date", "delete_needs_mod"))[0])
+	if s := e.settings(); s.DoneKeepsDate || s.DeleteNeedsMod {
+		t.Fatalf("after clear: %v", s)
+	}
+}
+
 // hide_completed_subtasks (owner 2026-11-24) is a plain boolean display preference, off by default: a masked UPDATE
 // hides and shows the closed subtasks, and an unmasked one in the patch does not touch it.
 func TestSettingsHideCompletedSubtasks(t *testing.T) {

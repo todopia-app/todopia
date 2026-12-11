@@ -73,6 +73,8 @@ type Settings struct {
 	WeatherLat, WeatherLon       float64 // the place's coordinates, rounded to 2 decimals by the codec; 0, 0 with no place
 	TemperatureUnit              uint8   // 1 follow the locale, 2 Celsius, 3 Fahrenheit (client-side, display only)
 	OnboardingPending            bool    // the welcome tour is still to show (onboarding spec; client-side): true only for a new account
+	DoneKeepsDate                bool    // completing a task keeps its date; false = it moves to the day of completion (client-side)
+	DeleteNeedsMod               bool    // deleting a selected task takes mod+Delete, not the bare key (client-side keyboard preference)
 	CursorSize                   uint8   // how big a theme's own pointer shows: 1 small, 2 medium, 3 big (client-side, display only)
 	AppIcon                      uint8   // the app icon's style: 1 plastic, 2 realistic, 3 standard (client-side, display only)
 	// The night the calendar folds into a strip (hide-the-night spec 2026-11-30; client-side, display only): minutes of

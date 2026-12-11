@@ -39,6 +39,7 @@ func TestUserSettingsMergeMask(t *testing.T) {
 		MascotOff: true, MascotSoundsOff: true, MascotLighting: pb.MascotLighting_MASCOT_LIGHTING_SOFT,
 		NightHidden: true, NightStartMin: 60, NightEndMin: 435,
 		Weather: pb.WeatherMode_WEATHER_MODE_DAY_AND_HOUR, WeatherPlace: "Oslo, Norway", WeatherLat: 59.91347, WeatherLon: 10.75224, OnboardingPending: true, TemperatureUnit: pb.TemperatureUnit_TEMPERATURE_UNIT_FAHRENHEIT,
+		DoneKeepsDate: true, DeleteNeedsMod: true,
 	}
 	cur := entity.UserSettingsRow{Settings: settings.Settings{
 		ID: id, WorkspaceID: ws, UserID: user, WeekStart: 7, TimeFormat: 1, DefaultDurationMin: 90, CreatedAt: time.Unix(5, 0).UTC(),
@@ -47,7 +48,7 @@ func TestUserSettingsMergeMask(t *testing.T) {
 	patch.Timezone = "Europe/Berlin"
 	patch.DefaultRemindersTimed = []*pb.Reminder{pbBefore(15)}
 	patch.DefaultRemindersAllDay = []*pb.Reminder{pbDay(1, 540), pbDay(0, 540)}
-	for _, path := range []string{"week_start", "time_format", "default_duration_min", "title_case", "hide_completed", "completion_sound", "highlight_weekends", "celebrations_off", "day_progress_today_only", "motto", "motto_hidden", "hide_notes", "hide_completed_subtasks", "theme", "theme_light", "theme_dark", "cursor_size", "sidebar_covers", "app_icon", "mascot_off", "mascot_sounds_off", "mascot_lighting", "night_hidden", "night_start_min", "night_end_min", "weather", "weather_place", "weather_lat", "weather_lon", "temperature_unit", "onboarding_pending", "timezone", "default_reminders_timed", "default_reminders_all_day"} {
+	for _, path := range []string{"week_start", "time_format", "default_duration_min", "title_case", "hide_completed", "completion_sound", "highlight_weekends", "celebrations_off", "day_progress_today_only", "motto", "motto_hidden", "hide_notes", "hide_completed_subtasks", "theme", "theme_light", "theme_dark", "cursor_size", "sidebar_covers", "app_icon", "mascot_off", "mascot_sounds_off", "mascot_lighting", "night_hidden", "night_start_min", "night_end_min", "weather", "weather_place", "weather_lat", "weather_lon", "temperature_unit", "onboarding_pending", "done_keeps_date", "delete_needs_mod", "timezone", "default_reminders_timed", "default_reminders_all_day"} {
 		got, err := c.Merge(cur, patch, []string{path}, ws, id)
 		if err != nil {
 			t.Fatalf("%s: %v", path, err)
@@ -86,6 +87,10 @@ func TestUserSettingsMergeMask(t *testing.T) {
 			want.HideNotes = true
 		case "hide_completed_subtasks":
 			want.HideCompletedSubtasks = true
+		case "done_keeps_date":
+			want.DoneKeepsDate = true
+		case "delete_needs_mod":
+			want.DeleteNeedsMod = true
 		case "theme":
 			want.Theme = "dark"
 		case "theme_light":
@@ -175,7 +180,7 @@ func TestUserSettingsPBRoundTrip(t *testing.T) {
 	at := time.Date(2026, 11, 14, 10, 0, 0, 123000, time.UTC)
 	s := settings.Settings{
 		ID: uuid.New(), WorkspaceID: uuid.New(), UserID: uuid.New(),
-		WeekStart: 7, TimeFormat: 2, DefaultDurationMin: 1440, TitleCase: true, HideCompleted: true, CompletionSound: 2, HighlightWeekends: true, CelebrationsOff: true, DayProgressTodayOnly: true, Motto: "not to win, but not to lose", MottoHidden: true, HideNotes: true, HideCompletedSubtasks: true, Theme: "dark", ThemeLight: "paper", ThemeDark: "midnight", CursorSize: 1, SidebarCovers: 2, AppIcon: 2, MascotOff: true, MascotSoundsOff: true, MascotLighting: 2, NightHidden: true, NightStartMin: 75, NightEndMin: 1005, Weather: 3, WeatherPlace: "Oslo, Norway", WeatherLat: 59.91, WeatherLon: 10.75, TemperatureUnit: 3, OnboardingPending: true, CreatedAt: at, UpdatedAt: at.Add(time.Second),
+		WeekStart: 7, TimeFormat: 2, DefaultDurationMin: 1440, TitleCase: true, HideCompleted: true, CompletionSound: 2, HighlightWeekends: true, CelebrationsOff: true, DayProgressTodayOnly: true, Motto: "not to win, but not to lose", MottoHidden: true, HideNotes: true, HideCompletedSubtasks: true, Theme: "dark", ThemeLight: "paper", ThemeDark: "midnight", CursorSize: 1, SidebarCovers: 2, AppIcon: 2, MascotOff: true, MascotSoundsOff: true, MascotLighting: 2, NightHidden: true, NightStartMin: 75, NightEndMin: 1005, Weather: 3, WeatherPlace: "Oslo, Norway", WeatherLat: 59.91, WeatherLon: 10.75, TemperatureUnit: 3, OnboardingPending: true, DoneKeepsDate: true, DeleteNeedsMod: true, CreatedAt: at, UpdatedAt: at.Add(time.Second),
 		Timezone: "America/New_York", DefaultTimed: []reminder.Reminder{{Kind: reminder.Timed, BeforeMin: 60}},
 		DefaultAllDay: []reminder.Reminder{{Kind: reminder.AllDay, Minute: 540}},
 	}
