@@ -68,6 +68,7 @@
   // Every subtask under the task, depth first in sibling order; a folded parent's subtree left out (cycle-safe).
   const tree = $derived.by(() => {
     const out: TreeRow[] = [];
+    // eslint-disable-next-line svelte/prefer-svelte-reactivity -- a walk's scratch set, never state
     const seen = new Set([parentId]);
     const walk = (id: string, depth: number, children: Task[]) => {
       for (const t of children) {
@@ -87,6 +88,7 @@
   /** Every subtask with subtasks of its own under the task (folded or not). */
   function parentsBelow(): string[] {
     const out: string[] = [];
+    // eslint-disable-next-line svelte/prefer-svelte-reactivity -- a walk's scratch set, never state
     const seen = new Set([parentId]);
     const walk = (id: string) => {
       for (const t of subtaskRows(engine, id)) {
