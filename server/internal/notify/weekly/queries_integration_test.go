@@ -152,7 +152,7 @@ func TestQueriesCandidatesFacts(t *testing.T) {
 	e := newEnv(t)
 	a := e.account("a@example.com", now.Add(-60*24*time.Hour), "", false)
 	r, _ := e.candidate(a)
-	if r.LastTimedTz != "" || r.LastThreeQuiet || r.LastQuietSentAt.Valid || r.LastCompletedAt.Valid {
+	if r.LastTimedTz != "" || r.LastThreeQuiet || r.LastQuietWeekStart.Valid || r.LastCompletedAt.Valid {
 		t.Errorf("a fresh account has no facts: %+v", r)
 	}
 
@@ -192,8 +192,8 @@ func TestQueriesLastThreeQuiet(t *testing.T) {
 	if !r.LastThreeQuiet {
 		t.Error("three quiet sent rows")
 	}
-	if !r.LastQuietSentAt.Valid || !r.LastQuietSentAt.Time.Equal(d(3)) {
-		t.Errorf("last_quiet_sent_at = %v, want %v", r.LastQuietSentAt, d(3))
+	if want := date(t, "2026-11-23"); r.LastQuietWeekStart != want {
+		t.Errorf("last_quiet_week_start = %v, want %v", r.LastQuietWeekStart, want)
 	}
 	// A pending or skipped newer row does not count; a non-quiet sent one newest breaks the run.
 	e.exec(`INSERT INTO weekly_report (user_id, week_start, status, attempts) VALUES ($1, '2026-11-30', 'skipped', 0)`, a.user)

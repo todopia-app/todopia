@@ -92,7 +92,7 @@ func TestFromConfigPrefersSES(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	want := NewSES("eu-central-1", "AKID", "s", cfg.MailFrom, nil, "https://eeu-central-1.amazonaws.com", nil)
+	want := NewSES("eu-central-1", "AKID", "s", cfg.MailFrom, nil, "https://email.eu-central-1.amazonaws.com", nil)
 	if reflect.TypeOf(got) != reflect.TypeOf(want) {
 		t.Fatalf("sender = %T, want %T", got, want)
 	}

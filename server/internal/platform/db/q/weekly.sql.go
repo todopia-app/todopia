@@ -101,15 +101,15 @@ SELECT u.id AS user_id, u.email::text AS email, w.id AS workspace_id,
     coalesce((SELECT t.tz FROM task t WHERE t.workspace_id = w.id AND t.schedule_kind = 'timed' AND t.deleted_at IS NULL
         ORDER BY t.updated_at DESC LIMIT 1), '')::text AS last_timed_tz,
     (q.n = 3 AND q.all_quiet)::boolean AS last_three_quiet,
-    q.last_sent_at::timestamptz AS last_quiet_sent_at,
+    q.last_week_start::date AS last_quiet_week_start,
     (SELECT max(t.completed_at) FROM task t
         WHERE t.workspace_id = w.id AND t.status = 'done' AND t.deleted_at IS NULL)::timestamptz AS last_completed_at
 FROM app_user u
 JOIN workspace w ON w.owner_id = u.id
 LEFT JOIN user_settings s ON s.workspace_id = w.id AND s.user_id = u.id
 CROSS JOIN LATERAL (
-    SELECT count(*) AS n, coalesce(bool_and(r.quiet), false) AS all_quiet, max(r.sent_at) AS last_sent_at
-    FROM (SELECT wr.quiet, wr.sent_at FROM weekly_report wr WHERE wr.user_id = u.id AND wr.status = 'sent'
+    SELECT count(*) AS n, coalesce(bool_and(r.quiet), false) AS all_quiet, max(r.week_start) AS last_week_start
+    FROM (SELECT wr.quiet, wr.week_start FROM weekly_report wr WHERE wr.user_id = u.id AND wr.status = 'sent'
         ORDER BY wr.week_start DESC LIMIT 3) r
 ) q
 WHERE coalesce(s.weekly_report_off, false) = false AND u.created_at <= $1::timestamptz - interval '3 days'
@@ -117,19 +117,19 @@ ORDER BY u.id
 `
 
 type WeeklyCandidatesRow struct {
-	UserID          pgtype.UUID
-	Email           string
-	WorkspaceID     pgtype.UUID
-	SettingsTz      string
-	LastTimedTz     string
-	LastThreeQuiet  bool
-	LastQuietSentAt pgtype.Timestamptz
-	LastCompletedAt pgtype.Timestamptz
+	UserID             pgtype.UUID
+	Email              string
+	WorkspaceID        pgtype.UUID
+	SettingsTz         string
+	LastTimedTz        string
+	LastThreeQuiet     bool
+	LastQuietWeekStart pgtype.Date
+	LastCompletedAt    pgtype.Timestamptz
 }
 
 // Every account that takes the weekly report (retention e-mail spec, Part 2) and is at least three days old at
 // @now, with the facts the loop reads: the zone sources (the settings' timezone, the zone of the most recently
-// updated live timed task), whether the last three sent reports were all quiet and when the newest of them was sent,
+// updated live timed task), whether the last three sent reports were all quiet and the week the newest of them covered (its Monday),
 // and the latest completion (live done tasks). No entitlement filter: an account without access gets the report too.
 // Whether it is due is the loop's, in each user's zone.
 func (q *Queries) WeeklyCandidates(ctx context.Context, now pgtype.Timestamptz) ([]WeeklyCandidatesRow, error) {
@@ -148,7 +148,7 @@ func (q *Queries) WeeklyCandidates(ctx context.Context, now pgtype.Timestamptz) 
 			&i.SettingsTz,
 			&i.LastTimedTz,
 			&i.LastThreeQuiet,
-			&i.LastQuietSentAt,
+			&i.LastQuietWeekStart,
 			&i.LastCompletedAt,
 		); err != nil {
 			return nil, err
@@ -284,6 +284,26 @@ func (q *Queries) WeeklyPlanned(ctx context.Context, arg WeeklyPlannedParams) ([
 		return nil, err
 	}
 	return items, nil
+}
+
+const weeklyReportHeld = `-- name: WeeklyReportHeld :one
+SELECT EXISTS (SELECT 1 FROM weekly_report WHERE user_id = $1 AND week_start = $2 AND status = 'pending'
+    AND claimed_until > $3::timestamptz)::boolean AS held
+`
+
+type WeeklyReportHeldParams struct {
+	UserID    pgtype.UUID
+	WeekStart pgtype.Date
+	Now       pgtype.Timestamptz
+}
+
+// Whether this pass still holds the user's week right before its send: the row is pending and its lease runs past
+// @now (an account deleted since the claim took the row with it; a lease run out may be another pass's now).
+func (q *Queries) WeeklyReportHeld(ctx context.Context, arg WeeklyReportHeldParams) (bool, error) {
+	row := q.db.QueryRow(ctx, weeklyReportHeld, arg.UserID, arg.WeekStart, arg.Now)
+	var held bool
+	err := row.Scan(&held)
+	return held, err
 }
 
 const weeklyReportState = `-- name: WeeklyReportState :one

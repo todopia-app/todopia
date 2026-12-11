@@ -302,7 +302,7 @@ func TestWeeklyPausedAfterThreeQuiet(t *testing.T) {
 	if status, _, _ := e.row(a, "2026-12-07"); status != "" {
 		t.Fatalf("a paused week writes no row, got %q", status)
 	}
-	// A completion after the last quiet report resumes it, in the same window.
+	// A completion after the newest quiet report's week (Dec 6) resumes it, in the same window.
 	e.task(a, taskOpt{status: "done", completedAt: ptr(at("2026-12-14T09:20:00Z"))})
 	clk.set(at("2026-12-14T09:25:00Z"))
 	if n := e.tick(l); n != 1 {
@@ -310,6 +310,38 @@ func TestWeeklyPausedAfterThreeQuiet(t *testing.T) {
 	}
 	if status, _, quiet := e.row(a, "2026-12-07"); status != "sent" || !quiet {
 		t.Errorf("row = %s quiet=%v; want a sent quiet report (the completion is in the running week)", status, quiet)
+	}
+}
+
+// A completion on Monday before the send resumes the report that Monday, and the next Monday the user is not paused:
+// the completion lies after the newest quiet report's week, in the week the next report covers.
+func TestWeeklyPausedResumedBeforeTheSend(t *testing.T) {
+	e := newEnv(t)
+	a := e.account("monday@example.com", now.Add(-60*24*time.Hour), "Europe/Berlin", false)
+	e.task(a, taskOpt{status: "done", completedAt: ptr(at("2026-11-10T10:00:00Z"))})
+	e.report(a, "2026-11-16", true, at("2026-11-23T08:00:00Z"))
+	e.report(a, "2026-11-23", true, at("2026-11-30T08:00:00Z"))
+	e.report(a, "2026-11-30", true, at("2026-12-07T08:00:00Z"))
+	e.task(a, taskOpt{status: "done", completedAt: ptr(at("2026-12-14T07:00:00Z"))}) // Monday 08:00 in Berlin
+	clk := &clock{t: at("2026-12-14T08:00:00Z")}                                     // Monday 09:00 in Berlin
+	s := &fakeSender{}
+	l := e.loop(clk, s, weekly.Voice{})
+	if n := e.tick(l); n != 1 {
+		t.Fatalf("a Monday-morning completion resumes the report: sent %d, want 1", n)
+	}
+	if status, _, quiet := e.row(a, "2026-12-07"); status != "sent" || !quiet {
+		t.Errorf("row = %s quiet=%v; want a sent quiet report", status, quiet)
+	}
+	// Three quiet reports in a row again, but the completion is after the newest one's week.
+	clk.set(at("2026-12-21T08:00:00Z"))
+	if n := e.tick(l); n != 1 {
+		t.Fatalf("the next Monday sent %d, want 1 (not paused)", n)
+	}
+	if status, _, quiet := e.row(a, "2026-12-14"); status != "sent" || quiet {
+		t.Errorf("row = %s quiet=%v; want a sent report with the completion", status, quiet)
+	}
+	if !strings.Contains(s.to("monday@example.com")[1].Text, "1 task done") {
+		t.Errorf("text:\n%s", s.to("monday@example.com")[1].Text)
 	}
 }
 
@@ -518,5 +550,91 @@ func TestWeeklySendOne(t *testing.T) {
 	}
 	if s.count() != 1 {
 		t.Errorf("mails = %d, want 1", s.count())
+	}
+}
+
+// A failing provider is not hammered: a failed send is paced like a sent one (Resend's rate is shared with the codes).
+func TestWeeklyPacesFailedSends(t *testing.T) {
+	e := newEnv(t)
+	old := now.Add(-30 * 24 * time.Hour)
+	for _, addr := range []string{"p1@example.com", "p2@example.com", "p3@example.com"} {
+		e.account(addr, old, "", false)
+	}
+	clk := &clock{t: now}
+	s := &fakeSender{fail: 3}
+	l := e.loop(clk, s, weekly.Voice{})
+	l.Pace = 40 * time.Millisecond
+	started := time.Now()
+	if n := e.tick(l); n != 0 {
+		t.Fatalf("sent %d, want 0", n)
+	}
+	if took := time.Since(started); took < 2*l.Pace {
+		t.Errorf("three failed sends took %v, want at least two paces (%v)", took, 2*l.Pace)
+	}
+}
+
+// Review Focus 4, the other half: an account deleted after its week was claimed and before the send gets no mail.
+func TestWeeklyDeletedAfterClaim(t *testing.T) {
+	e := newEnv(t)
+	a := e.account("claimed@example.com", now.Add(-30*24*time.Hour), "", false)
+	// Account deletion (identity's order) right after the claim's insert, in its statement: the claim succeeds and
+	// the row is gone by the time the numbers are read.
+	e.exec(`CREATE FUNCTION test_delete_account() RETURNS trigger LANGUAGE plpgsql AS $$
+		BEGIN
+			DELETE FROM task WHERE workspace_id IN (SELECT id FROM workspace WHERE owner_id = NEW.user_id);
+			DELETE FROM list WHERE workspace_id IN (SELECT id FROM workspace WHERE owner_id = NEW.user_id);
+			DELETE FROM user_settings WHERE user_id = NEW.user_id;
+			DELETE FROM workspace WHERE owner_id = NEW.user_id;
+			DELETE FROM app_user WHERE id = NEW.user_id;
+			RETURN NULL;
+		END $$`)
+	e.exec(`CREATE TRIGGER zz_delete_account AFTER INSERT ON weekly_report FOR EACH ROW EXECUTE FUNCTION test_delete_account()`)
+	clk := &clock{t: now}
+	s := &fakeSender{}
+	l := e.loop(clk, s, weekly.Voice{})
+	if n := e.tick(l); n != 0 {
+		t.Fatalf("sent %d, want 0", n)
+	}
+	if len(s.to("claimed@example.com")) != 0 {
+		t.Error("an account deleted after its claim got a report")
+	}
+	if status, _, _ := e.row(a, "2026-12-07"); status != "" {
+		t.Errorf("row = %q, want none", status)
+	}
+}
+
+// Ruling 11: one user's numbers failing after the claim neither stops the others' reports nor retries forever.
+func TestWeeklyStatsFailureIsolated(t *testing.T) {
+	e := newEnv(t)
+	old := now.Add(-30 * 24 * time.Hour)
+	first := e.account("broken@example.com", old, "", false)
+	second := e.account("fine@example.com", old, "", false)
+	broken, fine := first, second
+	if broken.user.String() > fine.user.String() {
+		// Candidates come by user id: the broken one goes first.
+		e.exec(`UPDATE app_user SET email = 'swap@example.com' WHERE id = $1`, first.user)
+		e.exec(`UPDATE app_user SET email = 'broken@example.com' WHERE id = $1`, second.user)
+		e.exec(`UPDATE app_user SET email = 'fine@example.com' WHERE id = $1`, first.user)
+		broken, fine = second, first
+	}
+	clk := &clock{t: now}
+	s := &fakeSender{}
+	l := e.loop(clk, s, weekly.Voice{})
+	weekly.FailStats(l, broken.user)
+	if n := e.tick(l); n != 1 {
+		t.Fatalf("sent %d, want 1 (the other user's)", n)
+	}
+	if len(s.to("fine@example.com")) != 1 || len(s.to("broken@example.com")) != 0 {
+		t.Fatalf("mails: fine %d, broken %d", len(s.to("fine@example.com")), len(s.to("broken@example.com")))
+	}
+	for i := 1; i < weekly.MaxAttempts; i++ {
+		clk.set(now.Add(time.Duration(5*i) * time.Minute))
+		e.tick(l)
+	}
+	if status, attempts, _ := e.row(broken, "2026-12-07"); status != "dropped" || attempts != weekly.MaxAttempts {
+		t.Errorf("broken row = %s/%d; want dropped after %d attempts", status, attempts, weekly.MaxAttempts)
+	}
+	if status, _, _ := e.row(fine, "2026-12-07"); status != "sent" {
+		t.Errorf("fine row = %q", status)
 	}
 }

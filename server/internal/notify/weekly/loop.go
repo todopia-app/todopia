@@ -67,7 +67,8 @@ type Loop struct {
 	Now                func() time.Time
 	Log                *slog.Logger
 
-	key config.SecretKey // the signing key, resolved once
+	key       config.SecretKey      // the signing key, resolved once
+	statsFail func(uuid.UUID) error // a test seam (export_test.go): the numbers fail for a user
 }
 
 // NewLoop is the loop cfg configures, sending through sender: hosted (TP_MAIL_PERSONAL_FROM set) in the personal voice
@@ -118,7 +119,7 @@ func (l *Loop) Tick(ctx context.Context) (sent int, err error) {
 	}
 	var due []candidate
 	for _, r := range rows {
-		if loc := ResolveZone(r.SettingsTz, r.LastTimedTz); Due(now, loc) && !paused(r) {
+		if loc := ResolveZone(r.SettingsTz, r.LastTimedTz); Due(now, loc) && !paused(r, loc) {
 			due = append(due, candidate{r, loc})
 		}
 	}
@@ -133,7 +134,7 @@ func (l *Loop) Tick(ctx context.Context) (sent int, err error) {
 	if err != nil {
 		return 0, fmt.Errorf("weekly sent today: %w", err)
 	}
-	sentToday, skipped := int(n), 0
+	sentToday, skipped, tried := int(n), 0, 0
 	defer func() {
 		if skipped > 0 {
 			l.log().WarnContext(ctx, "weekly report: over the daily cap, skipped for the week", "skipped", skipped, "cap", l.DailyCap)
@@ -160,7 +161,10 @@ func (l *Loop) Tick(ctx context.Context) (sent int, err error) {
 			skipped++
 			continue
 		}
-		ok, err := l.send(ctx, qs, key, r, loc, start, int(st.Attempts), sent > 0)
+		ok, attempted, err := l.send(ctx, qs, key, r, loc, start, int(st.Attempts), tried > 0)
+		if attempted {
+			tried++
+		}
 		if ok {
 			sent++
 			sentToday++
@@ -187,14 +191,14 @@ func (l *Loop) SendOne(ctx context.Context, user uuid.UUID) error {
 		if uuid.UUID(r.UserID.Bytes) != user {
 			continue
 		}
-		if paused(r) {
+		loc := ResolveZone(r.SettingsTz, r.LastTimedTz)
+		if paused(r, loc) {
 			return errors.New("weekly report: paused after three quiet reports until the user completes a task")
 		}
 		key, err := l.signingKey(ctx, qs)
 		if err != nil {
 			return err
 		}
-		loc := ResolveZone(r.SettingsTz, r.LastTimedTz)
 		start, _ := WeekOf(now, loc)
 		st, err := qs.WeeklyReportState(ctx, q.WeeklyReportStateParams{UserID: r.UserID, WeekStart: pgDate(start)})
 		if err != nil {
@@ -203,7 +207,7 @@ func (l *Loop) SendOne(ctx context.Context, user uuid.UUID) error {
 		if st.Status != "" && st.Status != "pending" {
 			return fmt.Errorf("weekly report: the week of %s is already %s", start.Format(time.DateOnly), st.Status)
 		}
-		ok, err := l.send(ctx, qs, key, r, loc, start, int(st.Attempts), false)
+		ok, _, err := l.send(ctx, qs, key, r, loc, start, int(st.Attempts), false)
 		if err != nil {
 			return err
 		}
@@ -215,15 +219,21 @@ func (l *Loop) SendOne(ctx context.Context, user uuid.UUID) error {
 	return errors.New("weekly report: no such account takes the report (opted out, under 3 days old or gone)")
 }
 
-// send claims r's week, reads its numbers, renders and sends it, and records the outcome; ok is whether the sender
-// took it. Nothing claimed (another pass holds the week, or the account is gone) is not an error.
+// send claims r's week, reads its numbers, renders and sends it, and records the outcome. pace waits a Pace first
+// (before the claim, so the claim's lease covers only the work). sent is whether the sender took it, tried whether the
+// sender was called. Nothing claimed or a claim lost before the send (another pass holds the week, or the account is
+// gone) is not an error, nor are numbers or a mail that fail for this user: logged, retried by a later tick past the
+// lease, and dropped once its attempts are spent, so one user never blocks the others.
 func (l *Loop) send(ctx context.Context, qs *q.Queries, key config.SecretKey, r q.WeeklyCandidatesRow, loc *time.Location,
-	start time.Time, attempts int, pace bool) (ok bool, err error) {
+	start time.Time, attempts int, pace bool) (sent, tried bool, err error) {
 	user := uuid.UUID(r.UserID.Bytes)
 	week := start.Format(time.DateOnly)
 	lease := l.Lease
 	if lease <= 0 {
 		lease = DefaultLease
+	}
+	if pace {
+		l.wait(ctx)
 	}
 	now := l.Now()
 	claimed, err := qs.ClaimWeeklyReport(ctx, q.ClaimWeeklyReportParams{
@@ -231,50 +241,64 @@ func (l *Loop) send(ctx context.Context, qs *q.Queries, key config.SecretKey, r 
 	})
 	if gone(err) {
 		l.log().InfoContext(ctx, "weekly report: account gone", "user", user, "week", week)
-		return false, nil
+		return false, false, nil
 	}
 	if err != nil {
-		return false, fmt.Errorf("claim weekly report: %w", err)
+		return false, false, fmt.Errorf("claim weekly report: %w", err)
 	}
 	if claimed == 0 {
-		return false, nil // another pass has it
+		return false, false, nil // another pass has it
 	}
-	s, err := l.stats(ctx, qs, r.WorkspaceID, start, loc)
+	attempt := attempts + 1
+	// failed ends this attempt unsent (tried: the sender was called); the week is dropped once its attempts are spent.
+	failed := func(what string, cause error, tried bool) (bool, bool, error) {
+		l.log().WarnContext(ctx, "weekly report: "+what, "user", user, "week", week, "attempt", attempt, "err", cause)
+		if attempt >= MaxAttempts {
+			if err := l.close(context.WithoutCancel(ctx), qs, user, start, "dropped"); err != nil {
+				return false, tried, err
+			}
+		}
+		return false, tried, nil
+	}
+	s, err := l.stats(ctx, qs, user, r.WorkspaceID, start, loc)
 	if err != nil {
-		return false, err
+		return failed("the numbers failed", err, false)
 	}
 	m, err := Render(s, l.Voice, start, l.PublicOrigin+"/app", UnsubscribeURL(l.PublicOrigin, key, user))
 	if err != nil {
-		return false, err
+		return failed("render failed", err, false)
 	}
 	m.To = r.Email
 	m.IdempotencyKey = "weekly/" + user.String() + "/" + week
-	if pace {
-		l.wait(ctx)
+	held, err := qs.WeeklyReportHeld(ctx, q.WeeklyReportHeldParams{UserID: r.UserID, WeekStart: pgDate(start), Now: pgTS(l.Now())})
+	if err != nil {
+		return false, false, fmt.Errorf("weekly report held: %w", err)
 	}
-	attempt := attempts + 1
+	if !held {
+		l.log().InfoContext(ctx, "weekly report: claim lost before the send (account gone or lease over)", "user", user, "week", week)
+		return false, false, nil
+	}
 	// The send finishes past a cancel (bounded by the sender's timeout), so its outcome is recorded.
 	if err := l.Mail.Send(context.WithoutCancel(ctx), m); err != nil {
-		l.log().WarnContext(ctx, "weekly report: send failed", "user", user, "week", week, "attempt", attempt, "err", err)
-		if attempt >= MaxAttempts {
-			if err := l.close(context.WithoutCancel(ctx), qs, user, start, "dropped"); err != nil {
-				return false, err
-			}
-		}
-		return false, nil
+		return failed("send failed", err, true)
 	}
 	if err := qs.MarkWeeklyReportSent(context.WithoutCancel(ctx), q.MarkWeeklyReportSentParams{
 		SentAt: pgTS(l.Now()), Quiet: s.Quiet, UserID: r.UserID, WeekStart: pgDate(start),
 	}); err != nil {
-		return true, fmt.Errorf("mark weekly report sent: %w", err)
+		return true, true, fmt.Errorf("mark weekly report sent: %w", err)
 	}
 	l.log().InfoContext(ctx, "weekly report sent", "user", user, "week", week, "quiet", s.Quiet)
-	return true, nil
+	return true, true, nil
 }
 
 // stats reads the numbers of the week starting at start (a local Monday midnight in loc) for a workspace: this and
 // last week's done tasks, every completion, and the tasks planned in the coming week.
-func (l *Loop) stats(ctx context.Context, qs *q.Queries, ws pgtype.UUID, start time.Time, loc *time.Location) (Stats, error) {
+func (l *Loop) stats(ctx context.Context, qs *q.Queries, user uuid.UUID, ws pgtype.UUID, start time.Time, loc *time.Location) (Stats, error) {
+	if l.statsFail != nil {
+		if err := l.statsFail(user); err != nil {
+			return Stats{}, err
+		}
+	}
 	prevStart, end := start.AddDate(0, 0, -7), start.AddDate(0, 0, 7)
 	nextEnd := end.AddDate(0, 0, 7)
 	week, err := l.done(ctx, qs, ws, start, end)
@@ -374,10 +398,14 @@ func (l *Loop) log() *slog.Logger {
 	return l.Log
 }
 
-// paused is a user whose last three sent reports were quiet and who has completed nothing since the newest of them:
-// no report until they complete a task again (no row is written, so a completion later in the window still counts).
-func paused(r q.WeeklyCandidatesRow) bool {
-	resumed := r.LastCompletedAt.Valid && r.LastCompletedAt.Time.After(r.LastQuietSentAt.Time)
+// paused is a user whose last three sent reports were quiet and who has completed nothing after the week the newest of
+// them covered (its end, the Monday 00:00 in loc): no report until they complete a task again. A completion on the
+// Monday before the send counts (it lies in the week the next report covers); no row is written, so a completion later
+// in the window still counts.
+func paused(r q.WeeklyCandidatesRow, loc *time.Location) bool {
+	w := r.LastQuietWeekStart.Time
+	end := time.Date(w.Year(), w.Month(), w.Day()+7, 0, 0, 0, 0, loc) // the newest quiet week's end, local midnight
+	resumed := r.LastCompletedAt.Valid && !r.LastCompletedAt.Time.Before(end)
 	return r.LastThreeQuiet && !resumed
 }
 

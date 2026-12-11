@@ -144,7 +144,8 @@ Weekly report · turn it off: <one-click link> · or in todopia: Settings / ⌘K
   day.
 - **A quiet week** (0 done) gets a short, kind variant instead of zeros: no stats block, "Quiet week. Want to plan
   the next one in two minutes?" with next week's planned count if any and the button. **After three quiet reports in a
-  row the report pauses** until the user completes a task again (no mail to someone who left: the anti-spam rule).
+  row the report pauses** until a task is completed after the last quiet week (a completion on the Monday before the
+  send counts: it lies in the week the next report covers) — no mail to someone who left: the anti-spam rule.
 - **The first report** waits until the account is at least 3 days old on that Monday (a Sunday sign-up gets its first
   report a week later).
 - **The button** links to `/app` with `?utm_source=email&utm_medium=weekly` (the funnel already reads UTM on visits;
