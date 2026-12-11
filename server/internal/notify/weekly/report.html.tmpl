@@ -1,0 +1,80 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="light">
+<meta name="supported-color-schemes" content="light">
+<title>{{.Subject}}</title>
+</head>
+<body style="margin:0;padding:0;background-color:#ffffff;">
+<table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="background-color:#ffffff;">
+<tr><td align="center" style="padding:28px 16px;">
+<table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="max-width:480px;font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,Helvetica,Arial,sans-serif;font-size:15px;line-height:22px;color:{{.C.Text}};">
+<tr><td style="padding:0 0 24px;">
+<div style="font-size:20px;line-height:28px;font-weight:600;">Your week in todopia</div>
+<div style="font-size:14px;line-height:20px;color:{{.C.Muted}};">{{.Range}}</div>
+</td></tr>
+{{- if .Quiet}}
+<tr><td style="padding:0 0 12px;font-size:16px;line-height:24px;">Quiet week. Want to plan the next one in two minutes?</td></tr>
+{{- with .Next}}
+<tr><td style="padding:0 0 12px;">{{.}}</td></tr>
+{{- end}}
+{{- else}}
+<tr><td style="padding:0 0 20px;">
+<table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0">
+<tr><td style="padding:4px 0;font-weight:600;">✅ {{.Done}}</td><td align="right" style="padding:4px 0;font-size:14px;color:{{with .Change}}{{.Color}}{{else}}{{$.C.Muted}}{{end}};">{{with .Change}}{{.Text}}{{end}}</td></tr>
+{{- if .Streak}}
+<tr><td style="padding:4px 0;">🔥 {{.Streak}}</td><td align="right" style="padding:4px 0;font-size:14px;color:{{.C.Muted}};">{{.StreakNote}}</td></tr>
+{{- end}}
+{{- with .Busiest}}
+<tr><td colspan="2" style="padding:4px 0;">📅 {{.}}</td></tr>
+{{- end}}
+</table>
+</td></tr>
+<tr><td style="padding:0 0 20px;">
+<table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="table-layout:fixed;">
+<tr>
+{{- range .Bars}}
+<td align="center" valign="bottom" style="padding:0 4px 4px;font-size:12px;line-height:16px;color:{{$.C.Muted}};">{{.Count}}</td>
+{{- end}}
+</tr>
+<tr>
+{{- range .Bars}}
+<td valign="bottom" height="64" style="height:64px;padding:0 4px;"><table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0">
+{{- range .Segments}}
+<tr><td height="{{.Height}}" style="height:{{.Height}}px;font-size:0;line-height:0;background-color:{{.Color}};{{if .Top}}border-radius:4px 4px 0 0;{{else}}border-top:1px solid #ffffff;{{end}}">&nbsp;</td></tr>
+{{- else}}
+<tr><td height="2" style="height:2px;font-size:0;line-height:0;background-color:{{$.C.Line}};">&nbsp;</td></tr>
+{{- end}}
+</table></td>
+{{- end}}
+</tr>
+<tr>
+{{- range .Bars}}
+<td align="center" style="padding:6px 0 0;font-size:12px;line-height:16px;color:{{$.C.Muted}};">{{.Label}}</td>
+{{- end}}
+</tr>
+</table>
+</td></tr>
+{{- if .TopLists}}
+<tr><td style="padding:0 0 12px;"><span style="color:{{.C.Muted}};">Top lists:</span>
+{{- range $i, $l := .TopLists}}{{if $i}} <span style="color:{{$.C.Muted}};">·</span>{{end}} <span style="color:{{$l.Color}};">●</span>&nbsp;{{$l.Name}} <span style="color:{{$.C.Muted}};">{{$l.Count}}</span>{{end}}</td></tr>
+{{- end}}
+<tr><td style="padding:0 0 12px;">{{.Next}}</td></tr>
+{{- end}}
+<tr><td style="padding:12px 0 28px;">
+<a href="{{.AppURL}}" style="display:inline-block;padding:12px 24px;border-radius:999px;background-color:{{.C.Button}};color:{{.C.OnButton}};font-weight:600;text-decoration:none;">Plan your week</a>
+</td></tr>
+{{- if .Personal}}
+<tr><td style="padding:0 0 16px;">— Dima</td></tr>
+<tr><td style="padding:0 0 28px;color:{{.C.Muted}};">P.S. What's missing in todopia for you? Hit reply, I read every one.</td></tr>
+{{- else}}
+<tr><td style="padding:0 0 28px;">todopia</td></tr>
+{{- end}}
+<tr><td style="padding:16px 0 0;border-top:1px solid {{.C.Line}};font-size:12px;line-height:18px;color:{{.C.Muted}};">Weekly report · <a href="{{.Unsub}}" style="color:{{.C.Muted}};text-decoration:underline;">turn it off</a> · or in todopia: Settings / ⌘K “Weekly report e-mail”</td></tr>
+</table>
+</td></tr>
+</table>
+</body>
+</html>

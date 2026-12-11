@@ -78,6 +78,9 @@ commands:
                               past) or, for none, a lifetime; for e2e (refused when TP_ENV=prod)
   prune                       delete old changes, applied mutations, expired sessions, email tokens and calendar connects
   vapid-keys                  print a fresh Web Push (VAPID) key pair for server/.env.local (needs no environment)
+  weekly-preview --out <file> [--variant full|quiet|selfhost]
+                              write the weekly report of a made-up week as HTML, for a look in the browser (needs no
+                              environment)
   blob-setup [--create]       apply the attachment bucket's CORS rule (TP_BLOB_CORS_ORIGINS); create the bucket first
                               in dev or with --create (the self-host's own SeaweedFS)
   blob-check --origin <url>   check the attachment bucket end to end as a browser at <url> would use it
@@ -116,6 +119,10 @@ func runWithStdin(ctx context.Context, args []string, getenv func(string) string
 			return 2
 		}
 		return runVapidKeys(stdout, stderr)
+	}
+	if args[0] == "weekly-preview" {
+		// Before config.Load, as vapid-keys: it renders a fixture and touches no database.
+		return runWeeklyPreview(args[1:], stdout, stderr)
 	}
 	var cmd func(context.Context, config.Config, []string, io.Writer, io.Writer) int
 	switch args[0] {

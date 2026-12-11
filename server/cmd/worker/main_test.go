@@ -4,6 +4,8 @@ import (
 	"bytes"
 	"context"
 	"encoding/base64"
+	"os"
+	"path/filepath"
 	"regexp"
 	"strings"
 	"testing"
@@ -437,5 +439,51 @@ func TestDevFunnelEventUsage(t *testing.T) {
 	code := run(context.Background(), []string{"dev-funnel-event", "--email", "a@example.com", "--goal", "signup"}, func(k string) string { return env[k] }, &stdout, &stderr)
 	if code != 2 || !strings.Contains(stderr.String(), "--goal checkout|paid|refund") {
 		t.Fatalf("code=%d stderr=%q", code, stderr.String())
+	}
+}
+
+func TestWeeklyPreview(t *testing.T) {
+	dir := t.TempDir()
+	for variant, want := range map[string]struct{ has, not string }{
+		"full":     {"23 tasks done", "Quiet week"},
+		"quiet":    {"Quiet week", "tasks done"},
+		"selfhost": {"23 tasks done", "Dima"},
+	} {
+		t.Run(variant, func(t *testing.T) {
+			out := filepath.Join(dir, variant+".html")
+			var stdout, errb bytes.Buffer
+			// An empty environment: weekly-preview renders a fixture and needs no database.
+			code := run(context.Background(), []string{"weekly-preview", "--variant", variant, "--out", out}, func(string) string { return "" }, &stdout, &errb)
+			if code != 0 || errb.Len() != 0 {
+				t.Fatalf("code=%d stderr=%q", code, errb.String())
+			}
+			b, err := os.ReadFile(out)
+			if err != nil {
+				t.Fatal(err)
+			}
+			html := string(b)
+			if !strings.HasPrefix(html, "<!DOCTYPE html>") || !strings.Contains(html, want.has) || strings.Contains(html, want.not) {
+				t.Errorf("%s: has %q %v, has %q %v", out, want.has, strings.Contains(html, want.has), want.not, strings.Contains(html, want.not))
+			}
+			if !strings.Contains(stdout.String(), out) {
+				t.Errorf("stdout %q does not name the file", stdout.String())
+			}
+		})
+	}
+}
+
+func TestWeeklyPreviewUsage(t *testing.T) {
+	for name, args := range map[string][]string{
+		"no out":        {"weekly-preview"},
+		"a bad variant": {"weekly-preview", "--variant", "loud", "--out", filepath.Join(t.TempDir(), "x.html")},
+		"an argument":   {"weekly-preview", "--out", filepath.Join(t.TempDir(), "x.html"), "extra"},
+	} {
+		t.Run(name, func(t *testing.T) {
+			var out, errb bytes.Buffer
+			code := run(context.Background(), args, func(string) string { return "" }, &out, &errb)
+			if code != 2 || !strings.Contains(errb.String(), "weekly-preview") {
+				t.Fatalf("code=%d stdout=%q stderr=%q", code, out.String(), errb.String())
+			}
+		})
 	}
 }

@@ -1,0 +1,37 @@
+Your week in todopia · {{.Range}}
+
+{{if .Quiet -}}
+Quiet week. Want to plan the next one in two minutes?
+{{- with .Next}}
+
+{{.}}
+{{- end}}
+{{- else -}}
+✅ {{.Done}}{{with .Change}} · {{.Text}}{{end}}
+{{- if .Streak}}
+🔥 {{.Streak}} · {{.StreakNote}}
+{{- end}}
+{{- with .Busiest}}
+📅 {{.}}
+{{- end}}
+
+{{range .Bars}}{{printf "%-5s" .Label}}{{.Text}}
+{{end}}
+{{- if .TopLists}}
+Top lists: {{range $i, $l := .TopLists}}{{if $i}} · {{end}}{{$l.Name}} {{$l.Count}}{{end}}
+{{end}}
+{{.Next}}
+{{- end}}
+
+Plan your week: {{.AppURL}}
+
+{{if .Personal -}}
+— Dima
+
+P.S. What's missing in todopia for you? Hit reply, I read every one.
+{{- else -}}
+todopia
+{{- end}}
+
+--
+Weekly report · turn it off: {{.Unsub}} · or in todopia: Settings / ⌘K “Weekly report e-mail”
