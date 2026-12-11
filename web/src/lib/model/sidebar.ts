@@ -328,8 +328,7 @@ export function hiddenIds(
     const status = f.status;
     if ((status === TaskStatus.DONE || status === TaskStatus.WONT_DO) && !lingering.has(f.id)) return false;
     const note = status === TaskStatus.NOTE;
-    // A lingering task keeps its place though dated: a completion moves it to today (owner 2026-12-11).
-    let kept = !note && (!scheduled.has(f.id) || lingering.has(f.id));
+    let kept = !note && !scheduled.has(f.id);
     const kids = children?.get(f.id);
     if (kids) for (const k of kids) if (keep(k)) kept = true;
     if (!kept && !note) hidden.add(f.id);
@@ -543,7 +542,7 @@ export function priorityBuckets(facts: readonly TaskFact[], lingering: ReadonlyS
     const done = wontDo || status === TaskStatus.DONE;
     if (done && !lingering.has(f.id)) continue;
     const note = status === TaskStatus.NOTE;
-    if (hidden !== undefined ? hidden.has(f.id) : scheduled.size > 0 && !note && scheduled.has(f.id) && !lingering.has(f.id)) continue;
+    if (hidden !== undefined ? hidden.has(f.id) : scheduled.size > 0 && !note && scheduled.has(f.id)) continue;
     const p = note ? 0 : priorityOf(f.task);
     if (status === TaskStatus.TODO) open[p] = (open[p] ?? 0) + 1;
     (rows[p] as TaskRow[]).push(taskRow(`t:${f.id}`, f.id, 1, priorityKey(p), done, done, false, note, wontDo));
@@ -635,7 +634,7 @@ export function tagBuckets(
     const done = wontDo || status === TaskStatus.DONE;
     if (done && !lingering.has(f.id)) continue;
     const note = status === TaskStatus.NOTE;
-    if (hidden !== undefined ? hidden.has(f.id) : scheduled.size > 0 && !note && scheduled.has(f.id) && !lingering.has(f.id)) continue;
+    if (hidden !== undefined ? hidden.has(f.id) : scheduled.size > 0 && !note && scheduled.has(f.id)) continue;
     const ids = tagIds.get(f.id);
     if (ids) for (const t of ids) add(t, f, done, note, wontDo);
     else add(null, f, done, note, wontDo);

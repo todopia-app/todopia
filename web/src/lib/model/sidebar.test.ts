@@ -1028,19 +1028,9 @@ describe("sidebarRows, hide scheduled", () => {
     expect(taskKeys(rows)).toEqual(["t:e", "t:d"]);
   });
 
-  // Only a row shown before its completion lingers (`Sidebar`'s linger effect), so a dated lingering task is one the
-  // completion moved to today (owner 2026-12-11): it keeps its place for the linger, as an undated one does.
-  it("Priority and Tag modes: a lingering dated task keeps its place too", () => {
-    const e = fakeEngine({ lists: [inbox], tasks: [done("a", "inbox", "a", 1000, allDay), todo("b", "inbox", "b")] });
-    for (const groupBy of ["priority", "tag"] as const) {
-      expect(taskKeys(sidebarRows(e, hide({ groupBy, lingering: new Set(["a"]) }))).some((k) => k.endsWith(":a") || k === "t:a")).toBe(true);
-      expect(taskKeys(sidebarRows(e, hide({ groupBy }))).some((k) => k.endsWith(":a") || k === "t:a")).toBe(false);
-    }
-  });
-
-  it("a lingering task keeps its place, dated (moved to today by its completion) or not", () => {
+  it("a lingering task counts as the open task it was: an unscheduled one lingers, a scheduled one (never shown) stays hidden", () => {
     const e = fakeEngine({ lists: [inbox], tasks: [done("a", "inbox", "a", 1000, allDay), done("b", "inbox", "b", 1000)] });
-    expect(taskKeys(sidebarRows(e, hide({ lingering: new Set(["a", "b"]) })))).toEqual(["t:a", "t:b"]);
+    expect(taskKeys(sidebarRows(e, hide({ lingering: new Set(["a", "b"]) })))).toEqual(["t:b"]);
   });
 
   it("Priority mode: scheduled tasks leave their groups and the counts; a kept parent stays", () => {
@@ -1170,13 +1160,6 @@ describe("sidebarRows, notes (notes spec §5.2, §5.4)", () => {
 
   describe("hide scheduled", () => {
     const hide = (o: Partial<SidebarRowsOptions> = {}) => opts({ hideScheduled: true, ...o });
-
-    // Owner 2026-12-11: completing moves a task to today, so a task completed here is dated as it lingers.
-    it("a lingering completed task keeps its place though dated; once it stops lingering it is in Completed", () => {
-      const e = fakeEngine({ lists: [inbox], tasks: [done("a", "inbox", "a", 5, allDay), todo("b", "inbox", "b")] });
-      expect(taskKeys(sidebarRows(e, hide({ lingering: new Set(["a"]) })))).toEqual(["t:a", "t:b"]);
-      expect(taskKeys(sidebarRows(e, hide({ doneOpen: new Set(["inbox"]) })))).toEqual(["t:b", "t:a"]);
-    });
 
     it("a scheduled parent whose only child is a note is hidden (hiddenIds and hiddenInSidebar agree)", () => {
       const e = fakeEngine({ lists: [inbox], tasks: [todo("p", "inbox", "a", allDay), note("n", "inbox", "a", { parentTaskId: "p" })] });

@@ -59,9 +59,3 @@ SELECT * FROM user_settings WHERE workspace_id = $1 ORDER BY id;
 -- baseline. No change row: run it before a client bootstraps.
 UPDATE user_settings SET hide_completed = false
 WHERE workspace_id = @workspace_id AND user_id = @user_id;
-
--- name: DevKeepDoneDates :execrows
--- Dev tool (worker dev-session's stdio `keep_done_dates`): completing keeps a task's date, the e2e baseline for the
--- specs that are not about the move to today (owner 2026-12-11). No change row: run it before a client bootstraps.
-UPDATE user_settings SET done_keeps_date = true
-WHERE workspace_id = @workspace_id AND user_id = @user_id;

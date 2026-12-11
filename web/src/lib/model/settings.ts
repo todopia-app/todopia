@@ -67,8 +67,6 @@ export interface Preferences {
    * account's row); no row, or a cached row from before the field, reads true (no tour).
    */
   onboardingDone: boolean;
-  /** Completing a task moves it to the day it is completed (owner 2026-12-11); on by default (the row stores `done_keeps_date`). */
-  moveDoneToToday: boolean;
   /** The key that deletes a selected task (owner 2026-12-11): the bare Delete / Backspace (the default), or with mod (`delete_needs_mod`). */
   deleteKey: DeleteKeyChoice;
   /** The weekly report e-mail is sent (retention e-mail spec); on by default (the row stores `weekly_report_off`). */
@@ -243,7 +241,6 @@ export function preferences(engine: Pick<SyncEngine, "settingsOf">, userId: stri
     weatherPlace: s !== undefined && s.weatherPlace !== "" ? { name: s.weatherPlace, lat: s.weatherLat, lon: s.weatherLon } : null,
     temperatureUnit: s?.temperatureUnit === TemperatureUnit.CELSIUS ? "c" : s?.temperatureUnit === TemperatureUnit.FAHRENHEIT ? "f" : "auto",
     onboardingDone: !(s?.onboardingPending ?? false),
-    moveDoneToToday: !(s?.doneKeepsDate ?? false),
     deleteKey: s?.deleteNeedsMod ? "mod" : "plain",
     weeklyReport: !(s?.weeklyReportOff ?? false),
   };
@@ -375,12 +372,6 @@ export function setHideNotes(s: UserSettings, on: boolean): Mutation | null {
 export function setWeeklyReport(s: UserSettings, on: boolean): Mutation | null {
   if (typeof on !== "boolean" || s.weeklyReportOff === !on) return null;
   return update(s, { weeklyReportOff: !on }, ["weekly_report_off"]);
-}
-
-/** Nothing when unchanged; the row stores the inverse (`done_keeps_date`). */
-export function setMoveDoneToToday(s: UserSettings, on: boolean): Mutation | null {
-  if (typeof on !== "boolean" || s.doneKeepsDate === !on) return null;
-  return update(s, { doneKeepsDate: !on }, ["done_keeps_date"]);
 }
 
 /** Nothing when unchanged or not a choice. */

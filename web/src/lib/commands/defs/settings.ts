@@ -17,7 +17,6 @@ import {
   preferences,
   setCelebrations,
   setDeleteKey,
-  setMoveDoneToToday,
   setMascot,
   setMascotLighting,
   setMascotSounds,
@@ -263,20 +262,6 @@ export const celebrations: Command<"settings.celebrations"> = {
   when: (ctx, a) => typeof a.on === "boolean" && row(ctx) !== undefined,
   run(ctx, a) {
     const m = setCelebrations(row(ctx)!, a.on);
-    return m === null ? null : { kind: "data", mutations: [m], undo: false };
-  },
-};
-
-// Completing a task moves it to the day it is completed (owner 2026-12-11: the week's done tasks show where they were
-// done; `task.toggleDone` reads it), on by default; the row stores `done_keeps_date` (ADR 0011: not undoable).
-export const moveDoneToToday: Command<"settings.moveDoneToToday"> = {
-  id: "settings.moveDoneToToday",
-  title: (_ctx, a) => (a === undefined || typeof a.on !== "boolean" ? "Move completed tasks to today" : `Move completed tasks to today: ${a.on ? "on" : "off"}`),
-  keywords: ["done", "today", "date"],
-  variants: () => [{ on: true }, { on: false }],
-  when: (ctx, a) => typeof a.on === "boolean" && row(ctx) !== undefined,
-  run(ctx, a) {
-    const m = setMoveDoneToToday(row(ctx)!, a.on);
     return m === null ? null : { kind: "data", mutations: [m], undo: false };
   },
 };

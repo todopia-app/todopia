@@ -1946,8 +1946,9 @@ public nonisolated struct Todopia_Sync_V1_UserSettings: @unchecked Sendable {
     set {_uniqueStorage()._onboardingPending = newValue}
   }
 
-  /// Completing a task leaves its date as it is (owner 2026-12-11). False (the default) moves a completed task to the
-  /// day it was completed: an undated task gets that day, a timed one keeps its time of day (a client-side behaviour).
+  /// Retired (owner 2026-12-11): it turned off a client-side move of a completed task to the day it was completed, which
+  /// was removed the day it shipped; a completion never changes a task's date. No client reads or writes it; the server
+  /// still stores it, so a build from that day that sends it syncs.
   public var doneKeepsDate: Bool {
     get {_storage._doneKeepsDate}
     set {_uniqueStorage()._doneKeepsDate = newValue}

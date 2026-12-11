@@ -227,6 +227,7 @@ func (UserSettingsCodec) Merge(cur Row, patch proto.Message, mask []string, ws, 
 		case "hide_completed_subtasks":
 			s.HideCompletedSubtasks = p.GetHideCompletedSubtasks()
 		case "done_keeps_date":
+			// Retired (owner 2026-12-11): no client reads it; still stored, so a build that sends it syncs.
 			s.DoneKeepsDate = p.GetDoneKeepsDate()
 		case "delete_needs_mod":
 			s.DeleteNeedsMod = p.GetDeleteNeedsMod()

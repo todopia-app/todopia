@@ -617,8 +617,9 @@ func TestSettingsMottoHidden(t *testing.T) {
 	}
 }
 
-// done_keeps_date and delete_needs_mod (owner 2026-12-11) are plain boolean client preferences, off by default: a
-// masked UPDATE sets and clears each, and one unmasked in the patch is not touched.
+// done_keeps_date (retired the same day: no client reads it, a build that sends it still syncs) and delete_needs_mod
+// (owner 2026-12-11) are plain booleans, off by default: a masked UPDATE sets and clears each, and one unmasked in the
+// patch is not touched.
 func TestSettingsDoneKeepsDateAndDeleteNeedsMod(t *testing.T) {
 	e := newEnv(t)
 	id := e.settings().Id

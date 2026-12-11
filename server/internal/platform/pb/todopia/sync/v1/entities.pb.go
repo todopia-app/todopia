@@ -2376,8 +2376,9 @@ type UserSettings struct {
 	// The welcome tour is still to show (onboarding spec §5): true only on a new account's row, cleared when the tour
 	// closes. False (the default, also a row cached before this field existed) means no tour.
 	OnboardingPending bool `protobuf:"varint,39,opt,name=onboarding_pending,json=onboardingPending,proto3" json:"onboarding_pending,omitempty"`
-	// Completing a task leaves its date as it is (owner 2026-12-11). False (the default) moves a completed task to the
-	// day it was completed: an undated task gets that day, a timed one keeps its time of day (a client-side behaviour).
+	// Retired (owner 2026-12-11): it turned off a client-side move of a completed task to the day it was completed, which
+	// was removed the day it shipped; a completion never changes a task's date. No client reads or writes it; the server
+	// still stores it, so a build from that day that sends it syncs.
 	DoneKeepsDate bool `protobuf:"varint,40,opt,name=done_keeps_date,json=doneKeepsDate,proto3" json:"done_keeps_date,omitempty"`
 	// Deleting a selected task takes mod+Delete / mod+Backspace instead of a bare Delete / Backspace (owner 2026-12-11; a
 	// client-side keyboard preference, false = the bare key).

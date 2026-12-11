@@ -23,7 +23,7 @@ import {
   setRepeat,
   skipOccurrence,
 } from "../../model/repeat";
-import { daysOf, pickDay, preset, sameSchedule, scheduleCtx, scheduleOf, setSchedule, shiftSchedule, today as todayOf, validSchedule, wallOf, type Schedule, type ScheduleCtx } from "../../model/schedule";
+import { preset, sameSchedule, scheduleCtx, scheduleOf, setSchedule, shiftSchedule, validSchedule, wallOf, type Schedule } from "../../model/schedule";
 import { preferences, type DeleteKeyChoice } from "../../model/settings";
 import { axisOf, hiddenWhole, isIdentity } from "../../model/time-axis";
 import { hiddenInSidebar, placeable as placeableIn, priorityKey, shownOpen, tagGroupKey, underNote, type AddTarget } from "../../model/sidebar";
@@ -578,15 +578,6 @@ function wontDoPlan(ctx: CommandContext, a: Subject | SubjectSet): { mark: boole
  */
 function closeStep(ctx: CommandContext, items: readonly OccurrenceItem[], status: ClosedStatus) {
   const p = project(ctx.engine);
-  // Owner 2026-12-11: a completed task (a completed occurrence's copy) moves to today, unless the user turned it off.
-  const userId = ctx.account.account?.userId;
-  const toTodayOn = status === TaskStatus.DONE && !(userId !== undefined && ctx.engine.settingsOf(userId)?.doneKeepsDate);
-  let at: ScheduleCtx | undefined; // the day's context, read once when a task moves
-  const toToday = (id: string) => {
-    const t = toTodayOn ? p.tasks.get(id) : undefined;
-    const m = t ? doneToToday(t, (at ??= presetCtx(ctx))) : null;
-    if (m !== null) p.add([m]);
-  };
   const ids: string[] = [];
   const moves: Follow[] = [];
   const word = status === TaskStatus.WONT_DO ? "Won't do" : "Completed";
@@ -601,7 +592,6 @@ function closeStep(ctx: CommandContext, items: readonly OccurrenceItem[], status
       if (i.occurrence === undefined) {
         ids.push(t.id);
         p.add(closeTree(p, t, status));
-        toToday(t.id);
         continue;
       }
       const copyId = uuidv7();
@@ -609,7 +599,6 @@ function closeStep(ctx: CommandContext, items: readonly OccurrenceItem[], status
       if (r === null) continue;
       p.add(r.mutations);
       const copied = creates(r.mutations, copyId);
-      if (copied) toToday(copyId);
       ids.push(t.id, ...(copied ? [copyId] : []));
       if (copied) moves.push(...followsOf(ctx, i.t, i.occurrence, { id: copyId }));
       // No next and no copy: the last occurrence closed the task itself.
@@ -617,22 +606,6 @@ function closeStep(ctx: CommandContext, items: readonly OccurrenceItem[], status
     }
   }
   return { mutations: p.mutations, ids: [...new Set(ids)], moves, notice };
-}
-
-/**
- * A completed task to the day it is completed (owner 2026-12-11, `settings.moveDoneToToday`): the week's done tasks
- * show where they were done. A dated task keeps its time of day (`pickDay`), an undated one becomes all-day today; one
- * whose days already hold today, and a series (its date is the rule's start: only an occurrence's copy moves), stay.
- * Its reminders are not touched (a closed task fires none). Null when nothing moves.
- */
-function doneToToday(t: Task, c: ScheduleCtx): Mutation | null {
-  if (t.rrule !== "") return null;
-  const s = scheduleOf(t);
-  const day = epochDayOfDate(todayOf(c));
-  const days = daysOf(s, c.zone);
-  if (days !== null && epochDayOfDate(days.from) <= day && day <= epochDayOfDate(days.to)) return null;
-  const next = pickDay(s, todayOf(c), c);
-  return validSchedule(next) ? setSchedule(t, next) : null;
 }
 
 /**

@@ -5,6 +5,7 @@ import { page, userEvent } from "vitest/browser";
 import { createRawSnippet } from "svelte";
 import { dateOfEpochDay, formatMonthSpan, formatTime, localeHour12, localeWeekStart } from "../../core/time";
 import { weekStartDay } from "../../model/ribbon";
+import { sameSchedule, scheduleOf } from "../../model/schedule";
 import { celebrate, COMPLETE_MS, onDayClosed } from "../../ui";
 import { HEIGHT, WIDTH, indexedEngine, isoOf, mountCalendar, reactiveView, timed, today } from "../../../../test/calendar-harness";
 import { settings, task } from "../../../../test/sync-fixtures";
@@ -485,6 +486,50 @@ describe("Calendar", () => {
     }
   });
 
+  // Owner 2026-12-11 (a production bug): a box ticked on Saturday's card took the task to Friday, today (the morning's
+  // "completed tasks move to today", removed since). A real click on the box of a card or a bar on a day after or before
+  // today completes the task where it is: the item stays in its column under the same name (day and time), and the
+  // task's schedule is unchanged.
+  it("a click on the box of a card or bar on another day completes it in place: same day, same time, same schedule", async () => {
+    const now = today();
+    const engine = indexedEngine([
+      timed("later", now + 1, 12 * 60 + 15, 75, { title: "Prod check" }),
+      timed("earlier", now - 1, 9 * 60, 60, { title: "Review" }),
+      task("bar", { title: "Groceries", scheduleKind: ScheduleKind.ALL_DAY, startDate: isoOf(now + 1), endDate: isoOf(now + 1) }),
+    ]);
+    const view = reactiveView({ view: "days", days: 3 });
+    const m = await mountCalendar(engine, view);
+    unmount = m.unmount;
+    // Yesterday, today and tomorrow ("Go to date" on N days keeps the day at the left).
+    view.scrollTo({ day: now - 1 });
+    // Under load a scroll may start after a quiet spell: wait for the day itself (make check, 2026-11-30).
+    await expect.poll(() => m.leftDate()).toBe(isoOf(now - 1));
+    await m.untilQuiet();
+    const item = (key: string) => m.el.querySelector<HTMLElement>(`[data-key="${key}"]`)!;
+    /** The date cell under a one-day bar: the one whose span holds the bar's middle. */
+    const dayUnder = (el: HTMLElement) => {
+      const r = el.getBoundingClientRect();
+      const mid = r.left + r.width / 2;
+      return [...m.el.querySelectorAll<HTMLElement>(".date-cell[data-date]")].find((c) => c.getBoundingClientRect().left <= mid && mid < c.getBoundingClientRect().right)?.dataset.date;
+    };
+    /** Where the item is: its day's column (a card) or the day under it (a bar), and its name, which says the day and the time. */
+    const where = (key: string) => [item(key).closest<HTMLElement>(".day[data-date]")?.dataset.date ?? dayUnder(item(key)), item(key).querySelector("button.open")!.getAttribute("aria-label")];
+    const keys = ["later", "earlier", "bar"];
+    const placed = new Map(keys.map((k) => [k, where(k)]));
+    const planned = new Map(keys.map((k) => [k, scheduleOf(engine.tasks.get(k)!)]));
+    expect(placed.get("later")![0]).toBe(isoOf(now + 1));
+    expect(placed.get("earlier")![0]).toBe(isoOf(now - 1));
+    expect(placed.get("bar")![0]).toBe(isoOf(now + 1));
+    for (const key of keys) {
+      await userEvent.click(item(key).querySelector<HTMLInputElement>("input[type=checkbox]")!);
+      await expect.poll(() => engine.tasks.get(key)!.status, { message: key }).toBe(TaskStatus.DONE);
+      await m.untilQuiet();
+      expect(item(key).classList.contains("done"), key).toBe(true);
+      expect(where(key), key).toEqual(placed.get(key));
+      expect(sameSchedule(scheduleOf(engine.tasks.get(key)!), planned.get(key)!), key).toBe(true);
+    }
+  });
+
   it("a won't-do card and bar stay on their day with data-wont-do, the ✕ box and the --wont-do-* look; a done card has none of it (Won't do 2026-11-22)", async () => {
     const now = today();
     const engine = indexedEngine([
@@ -528,14 +573,15 @@ describe("Calendar", () => {
   });
 
   // The owner (2026-12-11): a click on a card's box must look like one completion. The app's `completed` port marks the
-  // task celebrating; a done card that mounts celebrating plays (a series' done copy), so a completion that also moves the
-  // card to another day (unmounted in one column, mounted in today's, in the same apply) still plays once, and the sync
-  // echo that follows (the same row, a new object) plays nothing.
-  it("a click on a card's box plays one completion moment, also when the card moves to today and the echo follows", async () => {
+  // task celebrating; a done card that mounts celebrating plays (a series' done copy), so a card that remounts on another
+  // day in the same apply (unmounted in one column, mounted in another) still plays once, and the sync echo that follows
+  // (the same row, a new object) plays nothing. A completion itself never moves a task (owner 2026-12-11); the engine
+  // here reschedules it to make the remount.
+  it("a click on a card's box plays one completion moment, also when the card remounts on another day and the echo follows", async () => {
     const now = today();
     const other = weekStartDay(now, localeWeekStart()) === now ? now + 1 : now - 1;
     const engine = indexedEngine([timed("t1", other, 600, 60)]);
-    // The completion moves the task to today in the same apply (as a completion that reschedules it would).
+    // The engine moves the done task to today in the same apply (a remount in another column).
     const { startAt, endAt } = timed("t1", now, 600, 60);
     const set = engine.tasks.set.bind(engine.tasks);
     engine.tasks.set = (id, t) => set(id, t.status === TaskStatus.DONE ? { ...t, startAt, endAt } : t);

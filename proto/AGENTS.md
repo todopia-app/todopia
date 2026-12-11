@@ -30,8 +30,10 @@
   only on a new account's row (`planner/settings.Defaults`), cleared by the client when the tour closes. False — the
   default, every row from before migration 00039, and a client's cache from before the field — means no tour. Swift regenerated.
 - `UserSettings.done_keeps_date` (40, `bool`) and `delete_needs_mod` (41, `bool`), owner 2026-12-11, migration 00043:
-  completing a task keeps its date (false, the default, moves it to the day of completion) and deleting a selected task
-  takes mod+Delete (false = the bare key); client-side preferences, plain booleans. Swift regenerated.
+  completing a task keeps its date (false, the default, moved it to the day of completion) and deleting a selected task
+  takes mod+Delete (false = the bare key); client-side preferences, plain booleans. Swift regenerated. `done_keeps_date`
+  is retired the same day: the move to today it turned off was removed, no client reads or writes it, the server still
+  stores it (a build from that day that sends it syncs).
 - `UserSettings.weekly_report_off` (42, `bool`), retention e-mail spec 2026-12-11, migration 00047: no weekly report
   e-mail (false, the default, = it is sent); the e-mail's unsubscribe link sets it too.
 - **Hide the night (2026-11-30, hide-the-night spec §4):** `UserSettings.night_hidden` (31), `night_start_min` (32),

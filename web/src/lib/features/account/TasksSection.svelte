@@ -7,8 +7,8 @@
   import Row from "./Row.svelte";
   import Switch from "./Switch.svelte";
 
-  // The Tasks section of the settings screen: Title case, Completion sound, Celebrations, Move completed tasks to today,
-  // the delete key (owner 2026-12-11), and the lists' completed tasks, notes and
+  // The Tasks section of the settings screen: Title case, Completion sound, Celebrations, the delete key (owner
+  // 2026-12-11), and the lists' completed tasks, notes and
   // scheduled tasks (settings polish 2026-11-21: every preference shows here, not only in `⌘K`). Each runs its
   // command: a synced preference (ADR 0011: not undoable), but scheduled tasks are this device's (`view`). The shell turns the
   // stored Title case into the `data-title-case` attribute that the global CSS rule reads, so titles
@@ -28,7 +28,6 @@
   const showCompleted = $derived(!preferences(engine, userId).hideCompleted);
   const showNotes = $derived(!preferences(engine, userId).hideNotes);
   const showDoneSubtasks = $derived(!preferences(engine, userId).hideCompletedSubtasks);
-  const moveDone = $derived(preferences(engine, userId).moveDoneToToday);
   const deleteKey = $derived(preferences(engine, userId).deleteKey);
   const DELETE_KEYS: { value: DeleteKeyChoice; label: string }[] = [
     { value: "plain", label: "⌫" },
@@ -59,11 +58,6 @@
     <Row label="Celebrations" hint="A fanfare when you close a day, progress rings on tasks with subtasks." as="label">
       {#snippet children({ hintId })}
         <Switch checked={celebrations} describedby={hintId} onchange={(v) => commands.run("settings.celebrations", { on: v })} />
-      {/snippet}
-    </Row>
-    <Row label="Move completed tasks to today" hint="A task you complete moves to the day you complete it, keeping its time." as="label">
-      {#snippet children({ hintId })}
-        <Switch checked={moveDone} describedby={hintId} onchange={(v) => commands.run("settings.moveDoneToToday", { on: v })} />
       {/snippet}
     </Row>
     <Row label="Delete tasks with" hint="The key that moves a selected task to the trash.">
