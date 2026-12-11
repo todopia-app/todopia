@@ -1069,6 +1069,7 @@
           settledId={gestures.settled}
           sources={gestures.groupSources}
           liftedId={gestures.lifted}
+          thumbnails={prefs.sidebarCovers === "thumbnail"}
           {shownLanes}
           {usedLanes}
           shifts={headerShifts}
@@ -1116,6 +1117,7 @@
           sources={gestures.groupSources}
           liftedId={gestures.lifted}
           rings={prefs.celebrations}
+          thumbnails={prefs.sidebarCovers === "thumbnail"}
           axis={a}
         >
           {#snippet marks()}{#if weather && prefs.weather === "hours"}<weather.Hours hours={weather.store.hours(date.toString())} zone={cal.zone} unit={prefs.temperatureUnit} pxPerMin={v.pxPerMin} axis={a} />{/if}{/snippet}

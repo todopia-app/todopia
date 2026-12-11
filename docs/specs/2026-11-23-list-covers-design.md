@@ -226,6 +226,12 @@ covers list rows too.
 **Calendar:** unchanged — an inherited cover paints exactly like an own one (full-bleed photo, scrim, the list's edge,
 done / upcoming / won't-do states).
 
+**Amended 2026-12-11 [owner]:** the setting now covers the calendar too, so it is "Covers" in `⌘K` ("Covers: Photo" /
+"Covers: Thumbnail") and "Show covers as" in a "Covers" group of Settings → Appearance (the stored field keeps its
+`sidebar_covers` name). Under Thumbnail a covered all-day bar and timed card are plain ones (the list's surface, no
+scrim) with the capsule scaled to 28 × 16: after the bar's title (sticky with it), in the card's top right corner on the
+title's line; a card too short for its time line or too narrow (a cascaded column) shows none. Photo is unchanged.
+
 All of this in every theme, light and dark; the theme tokens already cover the scrim, dim and halo.
 
 ### 4.7 Budget and performance

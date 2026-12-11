@@ -47,9 +47,9 @@ describe("AppearanceSection", () => {
     expect(s.commands.canUndo).toBe(false);
   });
 
-  it("the Sidebar covers control shows Photo by default and runs settings.sidebarCovers, not undoable (list covers spec §4.5)", async () => {
+  it("the Show covers as control shows Photo by default and runs settings.sidebarCovers, not undoable (list covers spec §4.5)", async () => {
     const s = await setup(true);
-    await expect.element(s.screen.getByRole("radiogroup", { name: "Sidebar covers" })).toBeVisible();
+    await expect.element(s.screen.getByRole("radiogroup", { name: "Show covers as" })).toBeVisible();
     const photo = s.screen.getByRole("radio", { name: "Photo" });
     const thumbnail = s.screen.getByRole("radio", { name: "Thumbnail" });
     await expect.element(photo).toBeChecked();
