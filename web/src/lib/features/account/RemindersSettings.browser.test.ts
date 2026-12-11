@@ -64,6 +64,26 @@ describe("RemindersSettings notifications", () => {
   });
 });
 
+describe("RemindersSettings weekly report", () => {
+  it("the switch reflects the row and toggling it runs the command", async () => {
+    const s = await setup();
+    const toggle = s.screen.getByRole("switch", { name: /Weekly report e-mail/ });
+    await expect.element(toggle).toBeChecked();
+    await userEvent.click(toggle);
+    expect(s.run).toHaveBeenCalledWith("settings.weeklyReport", { on: false });
+    expect(s.engine.settings.get("s1")!.weeklyReportOff).toBe(true);
+    await expect.element(toggle).not.toBeChecked();
+    await userEvent.click(toggle);
+    expect(s.run).toHaveBeenCalledWith("settings.weeklyReport", { on: true });
+    expect(s.engine.settings.get("s1")!.weeklyReportOff).toBe(false);
+  });
+
+  it("reads off for a row that stopped the reports", async () => {
+    const s = await setup({ row: { weeklyReportOff: true } });
+    await expect.element(s.screen.getByRole("switch", { name: /Weekly report e-mail/ })).not.toBeChecked();
+  });
+});
+
 describe("RemindersSettings default lists", () => {
   it("shows the stored defaults", async () => {
     const s = await setup({ row: { defaultRemindersTimed: reminders("b15"), defaultRemindersAllDay: reminders("d1m540") } });

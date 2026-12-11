@@ -27,7 +27,8 @@
 
   const row = $derived(userId === undefined ? undefined : engine.settingsOf(userId));
   const defaults = $derived(reminderDefaults(engine, userId));
-  const hour12 = $derived(preferences(engine, userId).hour12);
+  const prefs = $derived(preferences(engine, userId));
+  const hour12 = $derived(prefs.hour12);
   const state = $derived(notifications.state);
   const stored = $derived(row?.timezone ?? "");
   const device = deviceZone();
@@ -68,6 +69,14 @@
       {#if stored !== device && commands.available("settings.timeZone", { zone: device })}
         <Button variant="secondary" onclick={() => commands.run("settings.timeZone", { zone: device })}>Use {device}</Button>
       {/if}
+    </Row>
+  </Group>
+
+  <Group title="E-mail" label="E-mail preferences" disabled={row === undefined}>
+    <Row label="Weekly report e-mail" hint="What you finished this week, once a week. The mail has an unsubscribe link." as="label">
+      {#snippet children({ hintId })}
+        <Switch checked={prefs.weeklyReport} describedby={hintId} onchange={(v) => commands.run("settings.weeklyReport", { on: v })} />
+      {/snippet}
     </Row>
   </Group>
 </div>

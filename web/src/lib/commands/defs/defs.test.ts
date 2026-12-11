@@ -277,6 +277,7 @@ describe("registry", () => {
         "settings.celebrations",
         "settings.moveDoneToToday",
         "settings.deleteKey",
+        "settings.weeklyReport",
         "settings.mascot",
         "settings.mascotSounds",
         "settings.mascotLighting",
@@ -3594,6 +3595,21 @@ describe("settings commands (ADR 0011)", () => {
     expect(f.engine.calls[1]![0]!.mask?.paths).toEqual(["mascot_sounds_off"]);
     expect(f.cmds.canUndo).toBe(false);
     expect(setup().cmds.available("settings.mascot", { on: false })).toBe(false);
+  });
+
+  it("settings.weeklyReport stores weekly_report_off inverted, one masked UPDATE, not undoable; titled on / off", () => {
+    const f = setup({ settings: [row()] });
+    expect(f.cmds.title("settings.weeklyReport", { on: true })).toBe("Weekly report e-mail: on");
+    expect(f.cmds.title("settings.weeklyReport", { on: false })).toBe("Weekly report e-mail: off");
+    expect(f.cmds.variants("settings.weeklyReport")).toEqual([{ on: true }, { on: false }]);
+    expect(f.cmds.run("settings.weeklyReport", { on: true })).toBe("unavailable");
+    expect(f.cmds.run("settings.weeklyReport", { on: false })).toBe("ran");
+    expect(f.engine.settings.get("s1")?.weeklyReportOff).toBe(true);
+    expect(f.engine.calls[0]![0]!.mask?.paths).toEqual(["weekly_report_off"]);
+    expect(f.cmds.canUndo).toBe(false);
+    expect(f.cmds.run("settings.weeklyReport", { on: true })).toBe("ran");
+    expect(f.engine.settings.get("s1")?.weeklyReportOff).toBe(false);
+    expect(setup().cmds.available("settings.weeklyReport", { on: false })).toBe(false);
   });
 
   it("settings.mascotLighting is titled by its lighting, offers Classic then Soft, one masked UPDATE, not undoable", () => {

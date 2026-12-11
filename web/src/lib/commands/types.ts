@@ -643,6 +643,8 @@ export interface CommandArgs {
   "settings.deleteKey": { key: DeleteKeyChoice };
   /** The 3D theme mascot in the top bar, the synced `mascot_off` inverted (app mascot; ADR 0011: not undoable). */
   "settings.mascot": { on: boolean };
+  /** The weekly report e-mail, the synced `weekly_report_off` inverted (retention e-mail spec; not undoable). */
+  "settings.weeklyReport": { on: boolean };
   /** The mascot's sounds, the synced `mascot_sounds_off` inverted. */
   "settings.mascotSounds": { on: boolean };
   /** The mascot's lighting, the synced `mascot_lighting`. */

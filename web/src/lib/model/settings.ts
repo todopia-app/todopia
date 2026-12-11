@@ -11,7 +11,7 @@ import { canonical, remindersOf, sameReminders, toPb, type Reminder, type Remind
 // Synced preferences (M3a spec §5.3, ADR 0011): the `user_settings` row of the signed-in user
 // with the locale defaults filling what it leaves unspecified. Builders mirror
 // `server/internal/planner/settings` (bounds) and `server/internal/sync/entity/user_settings.go`
-// (mask paths `week_start, time_format, default_duration_min, title_case, hide_completed, completion_sound, highlight_weekends, celebrations_off, day_progress_today_only, motto, motto_hidden, hide_notes, hide_completed_subtasks, theme, theme_light, theme_dark, cursor_size, sidebar_covers, app_icon, mascot_off, mascot_sounds_off, mascot_lighting, night_hidden, night_start_min, night_end_min, weather, weather_place, weather_lat, weather_lon, temperature_unit, onboarding_pending, done_keeps_date, delete_needs_mod`,
+// (mask paths `week_start, time_format, default_duration_min, title_case, hide_completed, completion_sound, highlight_weekends, celebrations_off, day_progress_today_only, motto, motto_hidden, hide_notes, hide_completed_subtasks, theme, theme_light, theme_dark, cursor_size, sidebar_covers, app_icon, mascot_off, mascot_sounds_off, mascot_lighting, night_hidden, night_start_min, night_end_min, weather, weather_place, weather_lat, weather_lon, temperature_unit, onboarding_pending, done_keeps_date, delete_needs_mod, weekly_report_off`,
 // and M5c's `timezone, default_reminders_timed, default_reminders_all_day`; the row is created by the server
 // and only updated by clients) and leave `clientMutId` empty for the command runner.
 
@@ -71,6 +71,8 @@ export interface Preferences {
   moveDoneToToday: boolean;
   /** The key that deletes a selected task (owner 2026-12-11): the bare Delete / Backspace (the default), or with mod (`delete_needs_mod`). */
   deleteKey: DeleteKeyChoice;
+  /** The weekly report e-mail is sent (retention e-mail spec); on by default (the row stores `weekly_report_off`). */
+  weeklyReport: boolean;
 }
 
 /** The row's `delete_needs_mod` as a choice: the bare key, or the key with mod (⌘ on Apple, Ctrl elsewhere). */
@@ -243,6 +245,7 @@ export function preferences(engine: Pick<SyncEngine, "settingsOf">, userId: stri
     onboardingDone: !(s?.onboardingPending ?? false),
     moveDoneToToday: !(s?.doneKeepsDate ?? false),
     deleteKey: s?.deleteNeedsMod ? "mod" : "plain",
+    weeklyReport: !(s?.weeklyReportOff ?? false),
   };
 }
 
@@ -366,6 +369,12 @@ export function setNightHours(s: UserSettings, start: number, end: number): Muta
 export function setHideNotes(s: UserSettings, on: boolean): Mutation | null {
   if (typeof on !== "boolean" || s.hideNotes === on) return null;
   return update(s, { hideNotes: on }, ["hide_notes"]);
+}
+
+/** The weekly report e-mail on or off (the row stores `weekly_report_off`); nothing when unchanged. */
+export function setWeeklyReport(s: UserSettings, on: boolean): Mutation | null {
+  if (typeof on !== "boolean" || s.weeklyReportOff === !on) return null;
+  return update(s, { weeklyReportOff: !on }, ["weekly_report_off"]);
 }
 
 /** Nothing when unchanged; the row stores the inverse (`done_keeps_date`). */

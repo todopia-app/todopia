@@ -21,6 +21,7 @@ import {
   setMascot,
   setMascotLighting,
   setMascotSounds,
+  setWeeklyReport,
   setTemperatureUnit,
   setWeather,
   setWeatherPlace,
@@ -276,6 +277,20 @@ export const moveDoneToToday: Command<"settings.moveDoneToToday"> = {
   when: (ctx, a) => typeof a.on === "boolean" && row(ctx) !== undefined,
   run(ctx, a) {
     const m = setMoveDoneToToday(row(ctx)!, a.on);
+    return m === null ? null : { kind: "data", mutations: [m], undo: false };
+  },
+};
+
+// The weekly report e-mail (retention e-mail spec): on by default; the row stores `weekly_report_off` (ADR 0011: not
+// undoable). The unsubscribe link in the mail writes the same field on the server.
+export const weeklyReport: Command<"settings.weeklyReport"> = {
+  id: "settings.weeklyReport",
+  title: (_ctx, a) => (a === undefined || typeof a.on !== "boolean" ? "Weekly report e-mail" : `Weekly report e-mail: ${a.on ? "on" : "off"}`),
+  keywords: ["email", "mail", "weekly", "report", "digest", "unsubscribe"],
+  variants: () => [{ on: true }, { on: false }],
+  when: (ctx, a) => typeof a.on === "boolean" && row(ctx) !== undefined,
+  run(ctx, a) {
+    const m = setWeeklyReport(row(ctx)!, a.on);
     return m === null ? null : { kind: "data", mutations: [m], undo: false };
   },
 };
