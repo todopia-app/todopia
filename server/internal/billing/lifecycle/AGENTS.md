@@ -16,7 +16,7 @@
     Skip for good, the others → Wait for the next UTC day. Day 1 is dropped once day 3 is due (sign-up + 72 h), so
     the two never go back to back after an outage. The trial notices ignore the opt-out.
   - Quiet nudges (`quiet_day3` / `quiet_day6` / `quiet_day9`, sign-up + 3 / 6 / 9 days): only for an activated account
-    on the trial, not opted out, whose last activity (`greatest(max(session.last_seen_at), the workspace's latest `changes.created_at`)`: the session is refreshed by HTTP requests only, edits ride a long-lived WebSocket) is 48 h old (`QuietAfter`; never seen counts as
+    on the trial, not opted out, whose last activity (`greatest(max(session.last_seen_at), max(applied_mutation.created_at) of the owner's workspaces)`: the session is refreshed by HTTP requests only, edits ride a long-lived WebSocket; `applied_mutation` is written only by client pushes, never by `ApplySystem`, so the server's own changes — a calendar sync every few minutes, the entitlement, the unsubscribe — are not activity; index `applied_mutation_workspace_created_idx`, migration 00045) is 48 h old (`QuietAfter`; never seen counts as
     quiet); `QuietGap` (48 h) between two nudges, a nudge inside it → Wait (the candidate query carries `LastSeen` and
     `LastQuietSent`). Migration 00045 widens the kind check. One idea per mail (retention spec Part 1): day 3 the two-minute plan for
     tomorrow, day 6 the ⌘K palette, day 9 the honest question ("What's the one thing missing for you?"); their app link
@@ -60,5 +60,5 @@
   at every step → one mail per kind), `TestLoopRetriesThenDrops`, `TestLoopDailyCap`,
   `TestActivatedAccountGetsNoActivationMail` (`activated_at` set), `TestPaidAccountGetsNoTrialMail`,
   `TestReconciledAccountGetsOnlyTrialMail`, `TestUnsubscribedGetsOnlyTrialNotices`, `TestLateMailDropped`,
-  `TestDay1NotSentOnceDay3IsDue`, `TestConcurrentTicksSendOnce`, `TestQuietNudges` (also: only the nudges carry `NudgeUTM`), `TestQuietNudgeGap`, `TestQuietNudgeGapAfterOutage`, `TestQuietEditsCountAsActivity`; the route's
+  `TestDay1NotSentOnceDay3IsDue`, `TestConcurrentTicksSendOnce`, `TestQuietNudges` (also: only the nudges carry `NudgeUTM`), `TestQuietNudgeGap`, `TestQuietNudgeGapAfterOutage`, `TestQuietEditsCountAsActivity` (a client push), `TestQuietServerChangesDoNotCountAsActivity` (an `ApplySystem` change); the route's
   `TestUnsubscribe` in `api/billingapi`.

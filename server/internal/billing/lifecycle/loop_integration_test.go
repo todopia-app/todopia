@@ -15,6 +15,7 @@ import (
 	"github.com/google/uuid"
 	"github.com/jackc/pgx/v5"
 	"github.com/jackc/pgx/v5/pgxpool"
+	"google.golang.org/protobuf/types/known/fieldmaskpb"
 
 	"todopia/server/internal/billing"
 	"todopia/server/internal/billing/lifecycle"
@@ -580,18 +581,71 @@ func TestQuietEditsCountAsActivity(t *testing.T) {
 	e := newEnv(t)
 	u, ws := e.signUp("a@example.com")
 	e.activate(u)
-	// The session is five days stale (a tab open over a WebSocket makes no HTTP request), but a change landed an
-	// hour before day 3.
+	// The session is five days stale (a tab open over a WebSocket makes no HTTP request), but the client pushed an
+	// edit an hour before day 3 (applied_mutation: only client pushes write it). Its change row is moved back to the
+	// sign-up, so only the push itself tells the user was there.
 	e.seen(u, e.start.Add(-2*day))
-	if _, err := e.pool.Exec(e.ctx, `UPDATE changes SET created_at = $3 WHERE workspace_id = $1 AND sync_id = $2`, ws, e.lastSyncID(ws), e.start.Add(3*day-time.Hour)); err != nil {
-		t.Fatal(err)
-	}
+	e.push(u, ws)
+	e.exec(`UPDATE changes SET created_at = $2 WHERE workspace_id = $1`, ws, e.start)
+	e.exec(`UPDATE applied_mutation SET created_at = $2 WHERE workspace_id = $1`, ws, e.start.Add(3*day-time.Hour))
 	e.tickAt(e.start.Add(3 * day))
 	if got := e.quietKinds("a@example.com"); len(got) != 0 {
 		t.Fatalf("sent %v, want no quiet nudge after a recent edit", got)
 	}
 	if st, _ := e.status(u, lifecycle.KindQuietDay3); st != "dropped" {
 		t.Errorf("quiet_day3: %q, want dropped", st)
+	}
+}
+
+// The server writes changes of its own (a calendar sync every few minutes, the entitlement, the one-click
+// unsubscribe): they are not the user opening the app, so a calendar user still gets a nudge.
+func TestQuietServerChangesDoNotCountAsActivity(t *testing.T) {
+	e := newEnv(t)
+	u, ws := e.signUp("a@example.com")
+	e.activate(u)
+	e.seen(u, e.start.Add(-2*day))
+	var settings uuid.UUID
+	if err := e.pool.QueryRow(e.ctx, `SELECT id FROM user_settings WHERE user_id = $1`, u).Scan(&settings); err != nil {
+		t.Fatal(err)
+	}
+	if err := e.eng.ApplySystem(entity.WithActor(e.ctx, u), ws, []*pb.Mutation{{
+		Entity: pb.EntityKind_ENTITY_KIND_USER_SETTINGS, Id: settings.String(), Op: pb.Op_OP_UPDATE,
+		Mask:  &fieldmaskpb.FieldMask{Paths: []string{"weekly_report_off"}},
+		Patch: &pb.Mutation_UserSettings{UserSettings: &pb.UserSettings{WeeklyReportOff: true}},
+	}}); err != nil {
+		t.Fatal(err)
+	}
+	e.exec(`UPDATE changes SET created_at = $3 WHERE workspace_id = $1 AND sync_id = $2`, ws, e.lastSyncID(ws), e.start.Add(3*day-time.Hour))
+	e.tickAt(e.start.Add(3 * day))
+	if got := e.quietKinds("a@example.com"); !equal(got, []string{lifecycle.KindQuietDay3}) {
+		t.Fatalf("sent %v, want quiet_day3 despite a server change an hour before", got)
+	}
+}
+
+// push applies a client edit of user's settings (a client push, as a sync WebSocket's).
+func (e *env) push(user, ws uuid.UUID) {
+	e.t.Helper()
+	var settings uuid.UUID
+	if err := e.pool.QueryRow(e.ctx, `SELECT id FROM user_settings WHERE user_id = $1`, user).Scan(&settings); err != nil {
+		e.t.Fatal(err)
+	}
+	res, err := e.eng.Apply(e.ctx, ws, user, []*pb.Mutation{{
+		ClientMutId: uuid.NewString(), Entity: pb.EntityKind_ENTITY_KIND_USER_SETTINGS, Id: settings.String(), Op: pb.Op_OP_UPDATE,
+		Mask:  &fieldmaskpb.FieldMask{Paths: []string{"week_start"}},
+		Patch: &pb.Mutation_UserSettings{UserSettings: &pb.UserSettings{WeekStart: 2}},
+	}})
+	if err != nil {
+		e.t.Fatal(err)
+	}
+	if len(res) != 1 || res[0].GetAck() == nil {
+		e.t.Fatalf("push: %v", res)
+	}
+}
+
+func (e *env) exec(sql string, args ...any) {
+	e.t.Helper()
+	if _, err := e.pool.Exec(e.ctx, sql, args...); err != nil {
+		e.t.Fatal(err)
 	}
 }
 

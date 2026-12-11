@@ -44,10 +44,12 @@ tasks completed).
   engine (3), including the one-click unsubscribe's change of the setting; `proto/` changes are additive (9).
 - **Time:** only the owner's account has `user_settings.timezone` today; the other accounts have none. Every timed
   task stores its IANA zone.
-- **"Opened the app"** is the user's last activity, `max(session.last_seen_at, the workspace's latest changes.created_at)`: any
-  authenticated HTTP request — web, and the native clients' bearer tokens (ADR 0044) alike — refreshes the session at
-  most hourly (`identity/session`, `touchEvery`), but edits travel over a long-lived sync WebSocket that makes no HTTP
-  request, so the latest change counts too.
+- **"Opened the app"** is the user's last activity, `greatest(max(session.last_seen_at), max(applied_mutation.created_at)
+  of the owner's workspace))`: any authenticated HTTP request — web, and the native clients' bearer tokens (ADR 0044)
+  alike — refreshes the session at most hourly (`identity/session`, `touchEvery`), but edits travel over a long-lived
+  sync WebSocket that makes no HTTP request, so the latest client push counts too. Not the change log: the server
+  writes changes of its own (a calendar sync every few minutes, the entitlement, the unsubscribe), which would keep a
+  calendar user "active" forever; `applied_mutation` is written only by client pushes.
 - **Voice:** the owner's voice guide (kept privately) is his approved voice for posts; the mails follow it, and every
   text is checked against its list of banned phrases before the merge, as a local step, never a CI job.
 
@@ -75,8 +77,8 @@ Three new kinds in `lifecycle_mail` (a migration widens its `kind` check), plain
 | `quiet_day6` | sign-up + 6 days | same |
 | `quiet_day9` | sign-up + 9 days | same |
 
-- "Not opened for ≥ 48 h" is `now − max(session.last_seen_at) ≥ 48 h`, read in `LifecycleCandidates` (one more
-  column). A user who opens the app gets none: a daily user receives no nudge at all.
+- "Not opened for ≥ 48 h" is `now − last activity ≥ 48 h` (the "Opened the app" constraint above), read in
+  `LifecycleCandidates` (one more column). A user who opens the app gets none: a daily user receives no nudge at all.
 - A nudge that is due while its condition fails is **dropped**, not held (it is not re-checked later): a user who
   was active on day 3 and went quiet on day 5 gets `quiet_day6`, not a late `quiet_day3`. `MaxLate` (48 h) still
   applies.

@@ -145,14 +145,15 @@ UPDATE billing_subscription SET scheduled_cancel = true WHERE paddle_subscriptio
 -- its claim's lease has run out. "Activated" is the funnel's app_user.activated_at (growth/funnel: the first live,
 -- scheduled non-note task or an import that created rows; set once, never cleared). The quiet-user nudges (sign-up
 -- + 3, 6 and 9 days) read the latest activity (the later of the sessions' last_seen_at, which only HTTP requests refresh, and the
--- workspace's latest change, which a long-lived sync WebSocket writes) and the latest quiet nudge sent.
+-- latest client push to the owner's workspace, applied_mutation.created_at, which a long-lived sync WebSocket writes; the
+-- change log is not read: the server writes it too, a calendar sync every few minutes) and the latest quiet nudge sent.
 WITH due AS (
     SELECT ba.user_id, k.kind::text AS kind, ba.created_at + k.delay AS due_at, ba.trial_ends_at
     FROM billing_account ba
     CROSS JOIN (VALUES ('personal_hello', interval '30 minutes'), ('activation_day1', interval '24 hours'),
-        ('activation_day3', interval '72 hours'), ('quiet_day3', interval '3 days'), ('quiet_day6', interval '6 days'),
-        ('quiet_day9', interval '9 days')) AS k (kind, delay)
-    WHERE ba.source = 'signup' AND ba.created_at > sqlc.arg(since)::timestamptz - interval '9 days'
+        ('activation_day3', interval '72 hours'), ('quiet_day3', interval '72 hours'), ('quiet_day6', interval '144 hours'),
+        ('quiet_day9', interval '216 hours')) AS k (kind, delay)
+    WHERE ba.source = 'signup' AND ba.created_at > sqlc.arg(since)::timestamptz - interval '216 hours'
       AND ba.created_at <= sqlc.arg(now)::timestamptz
     UNION ALL
     SELECT ba.user_id, k.kind::text, ba.trial_ends_at - k.lead_by, ba.trial_ends_at
@@ -164,8 +165,8 @@ SELECT d.user_id, d.kind, d.due_at::timestamptz AS due_at, d.trial_ends_at, u.em
     u.lifecycle_mail_off, coalesce(e.plan, '')::text AS plan, coalesce(m.attempts, 0)::int AS attempts,
     ((d.kind LIKE 'activation\_%' OR d.kind LIKE 'quiet\_%') AND u.activated_at IS NOT NULL)::boolean AS activated,
     greatest((SELECT max(s.last_seen_at) FROM session s WHERE s.user_id = d.user_id),
-        (SELECT c.created_at FROM changes c JOIN workspace w ON w.id = c.workspace_id WHERE w.owner_id = d.user_id
-         ORDER BY c.workspace_id, c.sync_id DESC LIMIT 1))::timestamptz AS last_activity_at,
+        (SELECT max(am.created_at) FROM applied_mutation am JOIN workspace w ON w.id = am.workspace_id
+         WHERE w.owner_id = d.user_id))::timestamptz AS last_activity_at,
     (SELECT max(lm.sent_at) FROM lifecycle_mail lm
         WHERE lm.user_id = d.user_id AND lm.kind LIKE 'quiet\_%' AND lm.status = 'sent')::timestamptz AS last_quiet_sent_at
 FROM due d

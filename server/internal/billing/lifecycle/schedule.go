@@ -65,8 +65,8 @@ type Candidate struct {
 	TrialEndsAt time.Time
 	// Activated: the funnel's app_user.activated_at is set (a scheduled task or an import that created rows).
 	Activated bool
-	// LastSeen is the account's last activity: the later of its sessions' last_seen_at and its workspace's latest
-	// change (zero = never seen).
+	// LastSeen is the account's last activity: the later of its sessions' last_seen_at and its latest client push
+	// (applied_mutation; the server's own changes do not count) (zero = never seen).
 	LastSeen time.Time
 	// LastQuietSent is when the account's latest quiet nudge was sent (zero = none).
 	LastQuietSent time.Time
