@@ -1009,6 +1009,7 @@
       <span class="mine">
         {#if isDemo}
           <!-- The demo's way out (ADR 0042): the landing frames it, so the account opens in the whole tab. -->
+          <!-- eslint-disable-next-line svelte/no-useless-mustaches -- the mustache keeps the space Svelte trims at a tag's start -->
           <a class="signup" href="/app/signup" target="_top">Sign up<span class="signup-free">{" free"}</span></a>
         {:else if commands}<AccountMenu email={account.account?.email ?? ""} {commands} plan={Bill && access ? Bill.accountPlan(access) : undefined} />{/if}
         <!-- The sidebar's toggle at the bar's right edge, over the panel it shows (top bar controls 2026-11-30): drawn
