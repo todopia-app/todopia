@@ -33,7 +33,7 @@ func (UserSettingsRow) Kind() pb.EntityKind { return pb.EntityKind_ENTITY_KIND_U
 type UserSettingsCodec struct{}
 
 var userSettingsMask = maskRules{
-	allowed: set("week_start", "time_format", "default_duration_min", "title_case", "hide_completed", "completion_sound", "highlight_weekends", "celebrations_off", "day_progress_today_only", "motto", "motto_hidden", "hide_notes", "hide_completed_subtasks", "theme", "theme_light", "theme_dark", "cursor_size", "sidebar_covers", "app_icon", "mascot_off", "mascot_sounds_off", "mascot_lighting", "night_hidden", "night_start_min", "night_end_min", "weather", "weather_place", "weather_lat", "weather_lon", "temperature_unit", "onboarding_pending", "done_keeps_date", "delete_needs_mod", "timezone", "default_reminders_timed", "default_reminders_all_day"),
+	allowed: set("week_start", "time_format", "default_duration_min", "title_case", "hide_completed", "completion_sound", "highlight_weekends", "celebrations_off", "day_progress_today_only", "motto", "motto_hidden", "hide_notes", "hide_completed_subtasks", "theme", "theme_light", "theme_dark", "cursor_size", "sidebar_covers", "app_icon", "mascot_off", "mascot_sounds_off", "mascot_lighting", "night_hidden", "night_start_min", "night_end_min", "weather", "weather_place", "weather_lat", "weather_lon", "temperature_unit", "onboarding_pending", "done_keeps_date", "delete_needs_mod", "weekly_report_off", "timezone", "default_reminders_timed", "default_reminders_all_day"),
 	owned:   set("id", "workspace_id", "user_id", "created_at", "updated_at", "deleted_at", "trash_batch_id"),
 }
 
@@ -66,7 +66,7 @@ func userSettingsFromDB(r q.UserSetting) (settings.Settings, error) {
 	return settings.Settings{
 		ID: goUUID(r.ID), WorkspaceID: goUUID(r.WorkspaceID), UserID: goUUID(r.UserID),
 		WeekStart: uint8(r.WeekStart), TimeFormat: uint8(r.TimeFormat), DefaultDurationMin: r.DefaultDurationMin, TitleCase: r.TitleCase, HideCompleted: r.HideCompleted, CompletionSound: uint8(r.CompletionSound), HighlightWeekends: r.HighlightWeekends, CelebrationsOff: r.CelebrationsOff, DayProgressTodayOnly: r.DayProgressTodayOnly, Motto: r.Motto, MottoHidden: r.MottoHidden, HideNotes: r.HideNotes, HideCompletedSubtasks: r.HideCompletedSubtasks, Theme: r.Theme, ThemeLight: r.ThemeLight, ThemeDark: r.ThemeDark, CursorSize: uint8(r.CursorSize), SidebarCovers: uint8(r.SidebarCovers), AppIcon: uint8(r.AppIcon), MascotOff: r.MascotOff, MascotSoundsOff: r.MascotSoundsOff, MascotLighting: uint8(r.MascotLighting), NightHidden: r.NightHidden, NightStartMin: r.NightStartMin, NightEndMin: r.NightEndMin,
-		Weather: uint8(r.Weather), WeatherPlace: r.WeatherPlace, WeatherLat: r.WeatherLat, WeatherLon: r.WeatherLon, TemperatureUnit: uint8(r.TemperatureUnit), OnboardingPending: r.OnboardingPending, DoneKeepsDate: r.DoneKeepsDate, DeleteNeedsMod: r.DeleteNeedsMod,
+		Weather: uint8(r.Weather), WeatherPlace: r.WeatherPlace, WeatherLat: r.WeatherLat, WeatherLon: r.WeatherLon, TemperatureUnit: uint8(r.TemperatureUnit), OnboardingPending: r.OnboardingPending, DoneKeepsDate: r.DoneKeepsDate, DeleteNeedsMod: r.DeleteNeedsMod, WeeklyReportOff: r.WeeklyReportOff,
 		Timezone: r.Timezone, DefaultTimed: timed, DefaultAllDay: allDay,
 		CreatedAt: goTS(r.CreatedAt), UpdatedAt: goTS(r.UpdatedAt),
 	}, nil
@@ -230,6 +230,8 @@ func (UserSettingsCodec) Merge(cur Row, patch proto.Message, mask []string, ws, 
 			s.DoneKeepsDate = p.GetDoneKeepsDate()
 		case "delete_needs_mod":
 			s.DeleteNeedsMod = p.GetDeleteNeedsMod()
+		case "weekly_report_off":
+			s.WeeklyReportOff = p.GetWeeklyReportOff()
 		case "completion_sound":
 			if s.CompletionSound, e = narrow8(path, int64(p.GetCompletionSound())); e != nil {
 				return nil, e
@@ -304,13 +306,13 @@ func (UserSettingsCodec) WriteTo(ctx context.Context, qs *q.Queries, r Row, op p
 		err = qs.InsertUserSettings(ctx, q.InsertUserSettingsParams{
 			ID: pgUUID(s.ID), WorkspaceID: pgUUID(s.WorkspaceID), UserID: pgUUID(s.UserID),
 			WeekStart: int16(s.WeekStart), TimeFormat: int16(s.TimeFormat), DefaultDurationMin: s.DefaultDurationMin,
-			TitleCase: s.TitleCase, HideCompleted: s.HideCompleted, CompletionSound: int16(s.CompletionSound), HighlightWeekends: s.HighlightWeekends, CelebrationsOff: s.CelebrationsOff, DayProgressTodayOnly: s.DayProgressTodayOnly, Motto: s.Motto, MottoHidden: s.MottoHidden, HideNotes: s.HideNotes, HideCompletedSubtasks: s.HideCompletedSubtasks, Theme: s.Theme, ThemeLight: s.ThemeLight, ThemeDark: s.ThemeDark, CursorSize: int16(s.CursorSize), SidebarCovers: int16(s.SidebarCovers), AppIcon: int16(s.AppIcon), MascotOff: s.MascotOff, MascotSoundsOff: s.MascotSoundsOff, MascotLighting: int16(s.MascotLighting), NightHidden: s.NightHidden, NightStartMin: s.NightStartMin, NightEndMin: s.NightEndMin, Weather: int16(s.Weather), WeatherPlace: s.WeatherPlace, WeatherLat: s.WeatherLat, WeatherLon: s.WeatherLon, TemperatureUnit: int16(s.TemperatureUnit), OnboardingPending: s.OnboardingPending, DoneKeepsDate: s.DoneKeepsDate, DeleteNeedsMod: s.DeleteNeedsMod, CreatedAt: pgTS(s.CreatedAt), UpdatedAt: pgTS(s.UpdatedAt),
+			TitleCase: s.TitleCase, HideCompleted: s.HideCompleted, CompletionSound: int16(s.CompletionSound), HighlightWeekends: s.HighlightWeekends, CelebrationsOff: s.CelebrationsOff, DayProgressTodayOnly: s.DayProgressTodayOnly, Motto: s.Motto, MottoHidden: s.MottoHidden, HideNotes: s.HideNotes, HideCompletedSubtasks: s.HideCompletedSubtasks, Theme: s.Theme, ThemeLight: s.ThemeLight, ThemeDark: s.ThemeDark, CursorSize: int16(s.CursorSize), SidebarCovers: int16(s.SidebarCovers), AppIcon: int16(s.AppIcon), MascotOff: s.MascotOff, MascotSoundsOff: s.MascotSoundsOff, MascotLighting: int16(s.MascotLighting), NightHidden: s.NightHidden, NightStartMin: s.NightStartMin, NightEndMin: s.NightEndMin, Weather: int16(s.Weather), WeatherPlace: s.WeatherPlace, WeatherLat: s.WeatherLat, WeatherLon: s.WeatherLon, TemperatureUnit: int16(s.TemperatureUnit), OnboardingPending: s.OnboardingPending, DoneKeepsDate: s.DoneKeepsDate, DeleteNeedsMod: s.DeleteNeedsMod, WeeklyReportOff: s.WeeklyReportOff, CreatedAt: pgTS(s.CreatedAt), UpdatedAt: pgTS(s.UpdatedAt),
 			Timezone: s.Timezone, DefaultRemindersTimed: timed, DefaultRemindersAllDay: allDay,
 		})
 	} else {
 		err = qs.UpdateUserSettings(ctx, q.UpdateUserSettingsParams{
 			ID: pgUUID(s.ID), WeekStart: int16(s.WeekStart), TimeFormat: int16(s.TimeFormat),
-			DefaultDurationMin: s.DefaultDurationMin, TitleCase: s.TitleCase, HideCompleted: s.HideCompleted, CompletionSound: int16(s.CompletionSound), HighlightWeekends: s.HighlightWeekends, CelebrationsOff: s.CelebrationsOff, DayProgressTodayOnly: s.DayProgressTodayOnly, Motto: s.Motto, MottoHidden: s.MottoHidden, HideNotes: s.HideNotes, HideCompletedSubtasks: s.HideCompletedSubtasks, Theme: s.Theme, ThemeLight: s.ThemeLight, ThemeDark: s.ThemeDark, CursorSize: int16(s.CursorSize), SidebarCovers: int16(s.SidebarCovers), AppIcon: int16(s.AppIcon), MascotOff: s.MascotOff, MascotSoundsOff: s.MascotSoundsOff, MascotLighting: int16(s.MascotLighting), NightHidden: s.NightHidden, NightStartMin: s.NightStartMin, NightEndMin: s.NightEndMin, Weather: int16(s.Weather), WeatherPlace: s.WeatherPlace, WeatherLat: s.WeatherLat, WeatherLon: s.WeatherLon, TemperatureUnit: int16(s.TemperatureUnit), OnboardingPending: s.OnboardingPending, DoneKeepsDate: s.DoneKeepsDate, DeleteNeedsMod: s.DeleteNeedsMod, UpdatedAt: pgTS(s.UpdatedAt),
+			DefaultDurationMin: s.DefaultDurationMin, TitleCase: s.TitleCase, HideCompleted: s.HideCompleted, CompletionSound: int16(s.CompletionSound), HighlightWeekends: s.HighlightWeekends, CelebrationsOff: s.CelebrationsOff, DayProgressTodayOnly: s.DayProgressTodayOnly, Motto: s.Motto, MottoHidden: s.MottoHidden, HideNotes: s.HideNotes, HideCompletedSubtasks: s.HideCompletedSubtasks, Theme: s.Theme, ThemeLight: s.ThemeLight, ThemeDark: s.ThemeDark, CursorSize: int16(s.CursorSize), SidebarCovers: int16(s.SidebarCovers), AppIcon: int16(s.AppIcon), MascotOff: s.MascotOff, MascotSoundsOff: s.MascotSoundsOff, MascotLighting: int16(s.MascotLighting), NightHidden: s.NightHidden, NightStartMin: s.NightStartMin, NightEndMin: s.NightEndMin, Weather: int16(s.Weather), WeatherPlace: s.WeatherPlace, WeatherLat: s.WeatherLat, WeatherLon: s.WeatherLon, TemperatureUnit: int16(s.TemperatureUnit), OnboardingPending: s.OnboardingPending, DoneKeepsDate: s.DoneKeepsDate, DeleteNeedsMod: s.DeleteNeedsMod, WeeklyReportOff: s.WeeklyReportOff, UpdatedAt: pgTS(s.UpdatedAt),
 			Timezone: s.Timezone, DefaultRemindersTimed: timed, DefaultRemindersAllDay: allDay,
 		})
 	}
@@ -359,7 +361,7 @@ func ToPBUserSettings(s settings.Settings) *pb.UserSettings {
 		MascotOff: s.MascotOff, MascotSoundsOff: s.MascotSoundsOff, MascotLighting: pb.MascotLighting(s.MascotLighting),
 		NightHidden: s.NightHidden, NightStartMin: s.NightStartMin, NightEndMin: s.NightEndMin,
 		Weather: pb.WeatherMode(s.Weather), WeatherPlace: s.WeatherPlace, WeatherLat: s.WeatherLat, WeatherLon: s.WeatherLon, TemperatureUnit: pb.TemperatureUnit(s.TemperatureUnit), OnboardingPending: s.OnboardingPending,
-		DoneKeepsDate: s.DoneKeepsDate, DeleteNeedsMod: s.DeleteNeedsMod,
+		DoneKeepsDate: s.DoneKeepsDate, DeleteNeedsMod: s.DeleteNeedsMod, WeeklyReportOff: s.WeeklyReportOff,
 		CreatedAt: pbTSv(s.CreatedAt), UpdatedAt: pbTSv(s.UpdatedAt),
 		Timezone: s.Timezone, DefaultRemindersTimed: remindersToPB(s.DefaultTimed), DefaultRemindersAllDay: remindersToPB(s.DefaultAllDay),
 	}
@@ -437,6 +439,7 @@ func FromPBUserSettings(m *pb.UserSettings) (settings.Settings, error) {
 	s.HideCompletedSubtasks = m.GetHideCompletedSubtasks()
 	s.DoneKeepsDate = m.GetDoneKeepsDate()
 	s.DeleteNeedsMod = m.GetDeleteNeedsMod()
+	s.WeeklyReportOff = m.GetWeeklyReportOff()
 	if s.CompletionSound, err = narrowErr(narrow8("completion_sound", int64(m.GetCompletionSound()))); err != nil {
 		return fail(err)
 	}

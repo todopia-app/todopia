@@ -474,6 +474,7 @@ type UserSetting struct {
 	OnboardingPending      bool
 	DoneKeepsDate          bool
 	DeleteNeedsMod         bool
+	WeeklyReportOff        bool
 }
 
 type Workspace struct {

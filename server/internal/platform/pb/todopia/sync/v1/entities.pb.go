@@ -2382,8 +2382,11 @@ type UserSettings struct {
 	// Deleting a selected task takes mod+Delete / mod+Backspace instead of a bare Delete / Backspace (owner 2026-12-11; a
 	// client-side keyboard preference, false = the bare key).
 	DeleteNeedsMod bool `protobuf:"varint,41,opt,name=delete_needs_mod,json=deleteNeedsMod,proto3" json:"delete_needs_mod,omitempty"`
-	unknownFields  protoimpl.UnknownFields
-	sizeCache      protoimpl.SizeCache
+	// No weekly report e-mail (retention e-mail spec 2026-12-11; false = the report is sent). The e-mail's
+	// unsubscribe link and this setting are the same switch.
+	WeeklyReportOff bool `protobuf:"varint,42,opt,name=weekly_report_off,json=weeklyReportOff,proto3" json:"weekly_report_off,omitempty"`
+	unknownFields   protoimpl.UnknownFields
+	sizeCache       protoimpl.SizeCache
 }
 
 func (x *UserSettings) Reset() {
@@ -2699,6 +2702,13 @@ func (x *UserSettings) GetDoneKeepsDate() bool {
 func (x *UserSettings) GetDeleteNeedsMod() bool {
 	if x != nil {
 		return x.DeleteNeedsMod
+	}
+	return false
+}
+
+func (x *UserSettings) GetWeeklyReportOff() bool {
+	if x != nil {
+		return x.WeeklyReportOff
 	}
 	return false
 }
@@ -3565,7 +3575,7 @@ const file_todopia_sync_v1_entities_proto_rawDesc = "" +
 	"\n" +
 	"created_at\x18\x05 \x01(\v2\x1a.google.protobuf.TimestampR\tcreatedAt\x129\n" +
 	"\n" +
-	"updated_at\x18\x06 \x01(\v2\x1a.google.protobuf.TimestampR\tupdatedAt\"\xd9\x0e\n" +
+	"updated_at\x18\x06 \x01(\v2\x1a.google.protobuf.TimestampR\tupdatedAt\"\x85\x0f\n" +
 	"\fUserSettings\x12\x0e\n" +
 	"\x02id\x18\x01 \x01(\tR\x02id\x12!\n" +
 	"\fworkspace_id\x18\x02 \x01(\tR\vworkspaceId\x12\x17\n" +
@@ -3620,7 +3630,8 @@ const file_todopia_sync_v1_entities_proto_rawDesc = "" +
 	"\x10temperature_unit\x18& \x01(\x0e2 .todopia.sync.v1.TemperatureUnitR\x0ftemperatureUnit\x12-\n" +
 	"\x12onboarding_pending\x18' \x01(\bR\x11onboardingPending\x12&\n" +
 	"\x0fdone_keeps_date\x18( \x01(\bR\rdoneKeepsDate\x12(\n" +
-	"\x10delete_needs_mod\x18) \x01(\bR\x0edeleteNeedsMod\"\xde\x04\n" +
+	"\x10delete_needs_mod\x18) \x01(\bR\x0edeleteNeedsMod\x12*\n" +
+	"\x11weekly_report_off\x18* \x01(\bR\x0fweeklyReportOff\"\xde\x04\n" +
 	"\n" +
 	"Attachment\x12\x0e\n" +
 	"\x02id\x18\x01 \x01(\tR\x02id\x12!\n" +

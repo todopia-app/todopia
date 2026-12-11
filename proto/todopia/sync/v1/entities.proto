@@ -332,6 +332,9 @@ message UserSettings {
   // Deleting a selected task takes mod+Delete / mod+Backspace instead of a bare Delete / Backspace (owner 2026-12-11; a
   // client-side keyboard preference, false = the bare key).
   bool delete_needs_mod = 41;
+  // No weekly report e-mail (retention e-mail spec 2026-12-11; false = the report is sent). The e-mail's
+  // unsubscribe link and this setting are the same switch.
+  bool weekly_report_off = 42;
 }
 
 // WeatherMode is how much weather the calendar shows (weather spec §6).
