@@ -36,6 +36,33 @@ and type. The sections run in this order:
 8. **The closing call**, then the sources (numbered, each with its URL and the day it was read), and links to the other
    comparisons.
 
+### Head-to-head pages (2026-12-11)
+
+`/vs/ticktick-vs-todoist` compares two other apps for someone choosing between them ("ticktick vs todoist" and
+"todoist vs ticktick": 720 searches a month each in the US, difficulty 0–11; the owner's keyword research of
+2026-12-11). The owner chose an honest comparison of the two, with todopia as the third option below it, over a
+three-column table from the top: the visitor came for a verdict, and a page that reads as an ad loses their trust and
+the AI answers that quote it.
+
+1. **The hero.** The eyebrow "Comparison", the h1 "TickTick vs Todoist" over "Which one fits you?" (two tones), one
+   line on how it was made (both apps' own pages, with sources). No buttons and no todopia picture: the page is
+   about the two apps until section 5.
+2. **The verdict, "Which one to pick".** Two cards, "Pick TickTick if…" and "Pick Todoist if…", three reasons each,
+   every reason cited.
+3. **The side-by-side table,** TickTick's column and Todoist's. Rows both apps' pages already state (price, free plan,
+   lifetime option, open source, the hourly calendar, your calendar beside tasks, apps, themes) are read from the two
+   `/vs/<slug>` pages, so a fact stays written once. The rows only this page has (habits, Pomodoro, Eisenhower matrix,
+   sharing, natural-language dates) are its own, under the same honesty rules. A row is shown only when both columns
+   can be filled.
+4. **Price.** Their two plans side by side (TickTick Premium, Todoist Pro); the headline is arithmetic the tests check.
+5. **The third option, "Neither? Put your tasks on your calendar".** todopia in three facts from `TODOPIA.cells`
+   (every task on an hourly calendar on every plan, the TickTick import, open source), one loop of the demo, its price,
+   [Start free trial] and [Try the demo], and links to `/vs/ticktick` and `/vs/todoist`.
+6. **The sources** (both apps' sources in one numbered list) and the links to the other comparisons.
+
+The slug lives under `/vs/` so the Vite inputs, the dev middleware and both Caddyfiles serve it unchanged. Every page's
+"More comparisons" and the `/alternatives` cards link it. The index's table stays one row per app.
+
 ## Honesty rules
 
 - **Every claim about a competitor comes from its own pages:** pricing, help center, downloads, or its app store
@@ -53,6 +80,8 @@ and type. The sections run in this order:
   - phone apps "on the way";
   - no AI scheduling.
 - **The prices are tested against the landing's** (the Pro row) and against the ladder's first step (`LADDER.start`).
+- **An absence on a head-to-head page** (Todoist has no habit tracker) is said only after reading the app's plans and
+  its features help index, and its cell cites those pages.
 - **Re-check before relying on them.** Prices change. Change a competitor's `checked` date only after reading its pages
   again.
 

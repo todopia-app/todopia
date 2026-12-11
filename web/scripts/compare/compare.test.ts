@@ -3,13 +3,13 @@ import { resolve } from "node:path";
 import { describe, expect, it } from "vitest";
 import { LADDER } from "../../src/landing/founding-ladder";
 import * as data from "./pages.mjs";
-import { renderAll } from "./render.mjs";
+import { pairRows, pairSource, pairSourceNumbers, renderAll } from "./render.mjs";
 
 // The compare pages (spec docs/specs/2026-12-05-compare-pages-design.md): honest, sourced, in step with the landing's
 // prices, and the committed HTML always what the generator makes.
 const web = resolve(import.meta.dirname, "../..");
 const read = (p: string) => readFileSync(resolve(web, p), "utf8");
-const { COMPETITORS, TODOPIA, INDEX } = data;
+const { COMPETITORS, TODOPIA, INDEX, HEAD_TO_HEAD } = data;
 const pages = renderAll(data);
 const dollars = (s: string) => Number(/\$([\d.]+)/.exec(s)?.[1]);
 
@@ -42,6 +42,13 @@ describe("the generated pages", () => {
       const page = pages.find(([p]) => p === `vs/${c.slug}/index.html`)?.[1] ?? "";
       expect(page).toContain('href="/alternatives"');
       for (const o of COMPETITORS.filter((x) => x !== c)) expect(page).toContain(`href="/vs/${o.slug}"`);
+      for (const h of HEAD_TO_HEAD) expect(page).toContain(`href="/vs/${h.slug}"`);
+    }
+    for (const h of HEAD_TO_HEAD) {
+      expect(index).toContain(`href="/vs/${h.slug}"`);
+      const page = pages.find(([p]) => p === `vs/${h.slug}/index.html`)?.[1] ?? "";
+      expect(page).toContain('href="/alternatives"');
+      for (const c of COMPETITORS) expect(page).toContain(`href="/vs/${c.slug}"`);
     }
   });
 
@@ -105,6 +112,55 @@ describe.each(COMPETITORS.map((c) => [c.name, c] as const))("%s's facts", (_name
 
   it("every row names a todopia cell that exists", () => {
     for (const r of c.rows) if (typeof r.ours === "string") expect(TODOPIA.cells).toHaveProperty(r.ours);
+  });
+});
+
+describe.each(HEAD_TO_HEAD.map((h) => [h.slug, h] as const))("the head-to-head %s", (slug, h) => {
+  const page = pages.find(([p]) => p === `vs/${slug}/index.html`)?.[1] ?? "";
+  const [a, b] = [h.a, h.b].map((s) => COMPETITORS.find((c) => c.slug === s));
+  const own = new Set(h.sources.map((s) => s.id));
+
+  it("names two competitors that have pages, checked on a real day, its own sources https pages", () => {
+    expect(a).toBeDefined();
+    expect(b).toBeDefined();
+    expect(Number.isNaN(Date.parse(h.checked))).toBe(false);
+    for (const s of h.sources) expect(s.url).toMatch(/^https:\/\/[^\s"]+$/);
+    expect(own.size).toBe(h.sources.length);
+  });
+
+  it("reads its shared rows from both competitors' pages, so a fact stays written once", () => {
+    const rows = pairRows(h, COMPETITORS);
+    for (const key of h.rows.filter((r): r is string => typeof r === "string")) {
+      const theirs = (c: typeof a) => c?.rows.find((x) => x.ours === key);
+      const row = rows.find((r) => r.label === theirs(a)?.label);
+      expect(row?.a.text, key).toBe(theirs(a)?.them.text);
+      expect(row?.b.text, key).toBe(theirs(b)?.them.text);
+    }
+  });
+
+  it("every cell and every reason cites a source that resolves, and every source of its own is cited", () => {
+    for (const r of pairRows(h, COMPETITORS))
+      for (const c of [r.a, r.b]) expect((c.src?.length ?? 0) > 0 || !!c.unsourced, `"${r.label}" cites nothing`).toBe(true);
+    for (const r of [...h.pick.a, ...h.pick.b]) expect(r.src.length, r.text).toBeGreaterThan(0);
+    const cited = [...pairSourceNumbers(h, COMPETITORS).keys()];
+    for (const id of cited) expect(() => pairSource(h, COMPETITORS, id)).not.toThrow();
+    expect([...own].filter((id) => !cited.includes(id))).toEqual([]);
+  });
+
+  it("the price headline is true arithmetic between the two plans", () => {
+    const m = /^(\w+) costs about \$(\d+) a year less$/.exec(h.priceTitle);
+    expect(m, h.priceTitle).not.toBeNull();
+    const yearly = (c: typeof a) => dollars(c?.price[0]?.yearly ?? "");
+    const [cheap, dear] = yearly(a) < yearly(b) ? [a, b] : [b, a];
+    expect(m?.[1]).toBe(cheap?.name);
+    expect(Math.round(yearly(dear) - yearly(cheap))).toBe(Number(m?.[2]));
+  });
+
+  it("is about the two apps until the third option: no todopia column, no app link before it", () => {
+    const thead = /<thead>([\s\S]*?)<\/thead>/.exec(page)?.[1] ?? "";
+    expect([...thead.matchAll(/<th scope="col">([^<]+)<\/th>/g)].map((m) => m[1])).toEqual([a?.name, b?.name]);
+    const main = page.slice(page.indexOf("<main"));
+    expect(main.indexOf('href="/app/')).toBeGreaterThan(main.indexOf('id="third-option"'));
   });
 });
 

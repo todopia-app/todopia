@@ -24,9 +24,10 @@ service collects or where it keeps it is a change to `privacy/index.html` in the
 
 ## Compare pages
 
-`/vs/<slug>` (TickTick, Todoist, Sunsama, Akiflow, Motion, Morgen) and `/alternatives` (spec
-`docs/specs/2026-12-05-compare-pages-design.md`): generated static pages in the landing's look, committed as
-`web/vs/<slug>/index.html` and `web/alternatives/index.html`. **Never edit them by hand:** change the facts in
+`/vs/<slug>` (TickTick, Todoist, Sunsama, Akiflow, Motion, Morgen), the head-to-head `/vs/ticktick-vs-todoist` (two
+other apps compared, todopia the third option below; `HEAD_TO_HEAD` in `pages.mjs`, its shared rows read from both
+apps' pages) and `/alternatives` (spec `docs/specs/2026-12-05-compare-pages-design.md`): generated static pages in the
+landing's look, committed as `web/vs/<slug>/index.html` and `web/alternatives/index.html`. **Never edit them by hand:** change the facts in
 `web/scripts/compare/pages.mjs` (or the template in `render.mjs`) and run `node scripts/compare/generate.mjs`;
 `scripts/compare/compare.test.ts` fails while a page differs from the generator's output.
 

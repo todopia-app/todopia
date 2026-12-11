@@ -69,6 +69,12 @@
   background: var(--surface);
 }
 
+/* A head-to-head's table compares two other apps: neither column is todopia's. */
+.versus.pair thead th:nth-child(2),
+.versus.pair td:nth-child(2) {
+  background: none;
+}
+
 .versus.wide tbody th,
 .versus.wide td {
   width: auto;
@@ -150,8 +156,9 @@
   user-select: none;
 }
 
-/* The two prices: todopia's card and theirs, the same shape. */
-.price-pair {
+/* The two prices: todopia's card and theirs, the same shape. A head-to-head's verdict uses the same pair. */
+.price-pair,
+.pick-pair {
   margin: 56px auto 0;
   max-width: 720px;
   display: grid;
@@ -160,7 +167,8 @@
   text-align: left;
 }
 
-.price-card {
+.price-card,
+.pick-card {
   display: flex;
   flex-direction: column;
   gap: 16px;
@@ -171,6 +179,23 @@
 
 .price-card.ours {
   background: var(--surface);
+}
+
+.pick-card ul {
+  display: grid;
+  gap: 12px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.pick-card li {
+  color: var(--muted-foreground);
+}
+
+.pick-card sup {
+  margin-left: 2px;
+  font-size: 11px;
 }
 
 .price-card .button {
@@ -348,6 +373,7 @@
   }
 
   .price-pair,
+  .pick-pair,
   .alt-cards {
     grid-template-columns: 1fr;
   }

@@ -24,6 +24,20 @@
  *   price: {yearly: string, monthly: string, lifetime: string, trial: string}, open: Point[],
  * }} Todopia
  * @typedef {{title: string, description: string, h1: [string, string], lead: string, columns: string[], end: [string, string]}} Index
+ *
+ * A head-to-head page compares two competitors (`a`, `b`: their slugs) for someone choosing between them, with todopia
+ * as the third option below. A row is either the key of a row both competitors' own pages have (its cells are read
+ * from there, so a fact stays written once) or a row of this page's own. A source id is "<slug>.<id>" for a source of
+ * a competitor's page, or the id of one of this page's own `sources`.
+ * @typedef {{text: string, src: string[]}} Reason
+ * @typedef {{label: string, a: Cell, b: Cell}} PairRow
+ * @typedef {{
+ *   slug: string, a: string, b: string, checked: string, title: string, description: string,
+ *   h1: [string, string], lead: string, rows: (string | PairRow)[],
+ *   pick: {a: Reason[], b: Reason[]}, priceTitle: string,
+ *   ours: {title: string, lead: string, points: Point[], loop: string},
+ *   card: string, sources: Source[],
+ * }} HeadToHead
  */
 
 /** @type {Todopia} */
@@ -115,7 +129,7 @@ export const COMPETITORS = [
     },
     rows: [
       { label: "Price", ours: "price", them: { text: "Premium: $49.99 a year, or $4.99 a month in the App Store", src: ["upgrade", "appstore"] } },
-      { label: "Free plan", ours: "freePlan", them: { mark: "yes", text: "Free: 9 lists of 99 tasks, 2 reminders a task, no calendar view", src: ["upgrade"] } },
+      { label: "Free plan", ours: "freePlan", them: { mark: "yes", text: "Free: 9 lists of 99 tasks, 2 reminders a task; the full calendar views are Premium", src: ["upgrade", "appstore"] } },
       { label: "Lifetime option", ours: "lifetime", them: { mark: "no", text: "No. Yearly, or monthly in the app stores", src: ["upgrade", "appstore"] } },
       { label: "Open source", ours: "openSource", them: { mark: "no", text: "No source code published", unsourced: "No official repository: GitHub search finds only third-party API clients; TickTick's own pages never mention open source (2026-12-05)." } },
       { label: "Tasks on an hourly calendar", ours: "timeGrid", them: { mark: "part", text: "Yes, in the calendar views of Premium", src: ["weekview", "upgrade"] } },
@@ -131,9 +145,9 @@ export const COMPETITORS = [
     ],
     planName: "TickTick Premium",
     priceTitle: "Less than TickTick Premium",
-    price: [{ yearly: "$49.99", monthly: "or $4.99 a month in the App Store", note: "Calendar views on Premium only.", src: ["upgrade", "appstore"] }],
+    price: [{ yearly: "$49.99", monthly: "or $4.99 a month in the App Store", note: "The full calendar views on Premium only.", src: ["upgrade", "appstore"] }],
     end: ["Your list, finally on your calendar", "Import TickTick tonight, plan tomorrow in five minutes."],
-    card: "TickTick keeps its calendar views for Premium. todopia puts every task on your week, imports your TickTick backup and is open source.",
+    card: "TickTick keeps its full calendar views for Premium. todopia puts every task on your week, imports your TickTick backup and is open source.",
     sources: [
       { id: "upgrade", label: "TickTick Premium (upgrade page)", url: "https://ticktick.com/about/upgrade" },
       { id: "appstore", label: "TickTick on the App Store (US)", url: "https://apps.apple.com/us/app/ticktick-to-do-list-calendar/id626144601" },
@@ -363,6 +377,86 @@ export const COMPETITORS = [
       { id: "integrations", label: "Morgen integrations", url: "https://www.morgen.so/integrations" },
       { id: "gcal", label: "Google Calendar integration", url: "https://www.morgen.so/google-calendar-integration" },
       { id: "shortcuts", label: "Web app essential shortcuts", url: "https://www.morgen.so/guides/morgen-web-app-essential-shortcuts" },
+    ],
+  },
+];
+
+/** @type {HeadToHead[]} */
+export const HEAD_TO_HEAD = [
+  {
+    slug: "ticktick-vs-todoist",
+    a: "ticktick",
+    b: "todoist",
+    checked: "2026-12-11",
+    title: "TickTick vs Todoist — an honest comparison, and an open-source alternative",
+    description:
+      "TickTick vs Todoist: price, free plan, calendar, habits, sharing and apps side by side, from both apps' own pages with sources. Plus a verdict, and an open-source alternative.",
+    h1: ["TickTick vs Todoist", "Which one fits you?"],
+    lead: "Both apps side by side, from their own pages, with sources.",
+    rows: [
+      "price",
+      "freePlan",
+      "timeGrid",
+      "calendars",
+      {
+        label: "Habit tracker",
+        a: { mark: "yes", text: "Built in: 5 habits free, 299 on Premium", src: ["ticktick.features", "ticktick.upgrade"] },
+        b: { mark: "no", text: "Not built in", src: ["todoist.pricing", "features"] },
+      },
+      {
+        label: "Pomodoro timer",
+        a: { mark: "yes", text: "Built in: the Pomo timer", src: ["ticktick.features"] },
+        b: { mark: "no", text: "Not built in", src: ["todoist.pricing", "features"] },
+      },
+      {
+        label: "Eisenhower matrix",
+        a: { mark: "yes", text: "Built in: basic free, unlimited on Premium", src: ["ticktick.features", "ticktick.upgrade"] },
+        b: { mark: "no", text: "Not built in", src: ["todoist.pricing", "features"] },
+      },
+      {
+        label: "Sharing",
+        a: { mark: "part", text: "Shared lists: 2 members free, 29 on Premium", src: ["shared", "ticktick.upgrade"] },
+        b: { mark: "yes", text: "5 people a project on every plan; team projects up to 500 on Business", src: ["todoist.pricing"] },
+      },
+      {
+        label: "Dates in plain words",
+        a: { mark: "yes", text: "Yes. Smart Recognition reads dates and times as you type", src: ["smart"] },
+        b: { mark: "yes", text: "Yes. Quick Add reads dates and repeats, like “every Monday”", src: ["recurring"] },
+      },
+      "apps",
+      "themes",
+      "lifetime",
+      "openSource",
+    ],
+    pick: {
+      a: [
+        { text: "You want habits, a Pomodoro timer and an Eisenhower matrix in the same app as your tasks.", src: ["ticktick.features"] },
+        { text: "You'd rather pay less: Premium is $49.99 a year, Todoist Pro $60.", src: ["ticktick.upgrade", "todoist.pricing"] },
+        { text: "You want more for free: 9 lists of 99 tasks, where Todoist's free plan has 5 projects.", src: ["ticktick.upgrade", "todoist.pricing"] },
+      ],
+      b: [
+        { text: "You plan with other people: 5 to a project on every plan, team projects of up to 500 on Business.", src: ["todoist.pricing"] },
+        { text: "You want tasks and projects only, without habits or timers.", src: ["todoist.pricing", "features"] },
+        { text: "You need it offline: Todoist documents offline use, TickTick's pages don't say.", src: ["todoist.offline"] },
+      ],
+    },
+    priceTitle: "TickTick costs about $10 a year less",
+    ours: {
+      title: "Neither? Put your tasks on your calendar",
+      lead: "todopia gives every task its hour on your week, on every plan.",
+      points: [
+        { title: "Every task on your week", text: "Drag a task onto any hour of any day. No upgrade needed for the calendar." },
+        { title: "Your TickTick, in seconds", text: "Upload the backup: lists, tags, subtasks, dates and repeats come with it." },
+        { title: "Open source", text: "AGPL-3.0, and self-hosting is free. Or let us run it for you." },
+      ],
+      loop: "move",
+    },
+    card: "Choosing between the two? Both side by side from their own pages, with a verdict.",
+    sources: [
+      { id: "features", label: "Todoist features (help center)", url: "https://www.todoist.com/help/todoist/features" },
+      { id: "shared", label: "TickTick shared lists FAQ", url: "https://help.ticktick.com/articles/7055792921664028672" },
+      { id: "smart", label: "TickTick Smart Recognition", url: "https://help.ticktick.com/articles/7081924556310446080" },
+      { id: "recurring", label: "Todoist: introduction to recurring dates", url: "https://www.todoist.com/help/todoist/features/introduction-to-recurring-dates-YUYVJJAV" },
     ],
   },
 ];
