@@ -201,7 +201,8 @@ describe("buildForbiddenRules", () => {
     expect(r.problems.join("\n")).toMatch(/no \.svelte modules/);
   });
 
-  it("sentinel passes on the real src tree", async () => {
+  // Cruises the whole src tree: under make check's parallel jobs (load ~25) it outlasts the 20 s default.
+  it("sentinel passes on the real src tree", { timeout: 60_000 }, async () => {
     const r = await checkLayers();
     expect(r.problems).toEqual([]);
     expect(r.violations).toEqual([]);
