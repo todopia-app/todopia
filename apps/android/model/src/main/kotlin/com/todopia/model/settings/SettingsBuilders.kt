@@ -104,6 +104,10 @@ fun setCelebrations(s: UserSettings, on: Boolean): Mutation? =
 fun setMoveDoneToToday(s: UserSettings, on: Boolean): Mutation? =
     if (s.done_keeps_date == !on) null else update(s, UserSettings(done_keeps_date = !on), "done_keeps_date")
 
+/** The weekly report e-mail on / off (the row stores `weekly_report_off`). Null when unchanged. */
+fun setWeeklyReport(s: UserSettings, on: Boolean): Mutation? =
+    if (s.weekly_report_off == !on) null else update(s, UserSettings(weekly_report_off = !on), "weekly_report_off")
+
 /** Null when unchanged. */
 fun setHideNotes(s: UserSettings, on: Boolean): Mutation? =
     if (s.hide_notes == on) null else update(s, UserSettings(hide_notes = on), "hide_notes")

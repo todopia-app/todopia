@@ -54,6 +54,7 @@ class SettingsCommandsTest {
         assertPreference(h, SettingsCommands.sidebarCovers, SidebarCoversChoice.THUMBNAIL, "sidebar_covers")
         assertPreference(h, SettingsCommands.celebrations, false, "celebrations_off")
         assertPreference(h, SettingsCommands.moveDoneToToday, false, "done_keeps_date")
+        assertPreference(h, SettingsCommands.weeklyReport, false, "weekly_report_off")
         assertPreference(h, SettingsCommands.theme, "midnight", "theme")
         assertPreference(h, SettingsCommands.themeMatchSystem, Unit, "theme")
         assertPreference(h, SettingsCommands.themeLight, "paper", "theme_light")
@@ -77,6 +78,7 @@ class SettingsCommandsTest {
         assertEquals(AppIcon.APP_ICON_REALISTIC, r.app_icon)
         assertTrue(r.celebrations_off)
         assertTrue(r.done_keeps_date)
+        assertTrue(r.weekly_report_off)
         assertEquals(Triple("", "paper", "midnight"), Triple(r.theme, r.theme_light, r.theme_dark))
         assertTrue(r.hide_notes)
         assertTrue(r.hide_completed_subtasks)
@@ -292,7 +294,7 @@ class CommandsRegistryTest {
             "settings.timeFormat", "settings.defaultDuration",
             "settings.defaultReminders", "settings.timeZone", "settings.titleCase", "settings.completionSound",
             "settings.cursorSize", "settings.appIcon", "settings.sidebarCovers", "settings.celebrations",
-            "settings.moveDoneToToday", "settings.motto",
+            "settings.moveDoneToToday", "settings.weeklyReport", "settings.motto",
             "settings.showMotto", "settings.theme",
             "settings.themeMatchSystem", "settings.themeLight", "settings.themeDark"
         )

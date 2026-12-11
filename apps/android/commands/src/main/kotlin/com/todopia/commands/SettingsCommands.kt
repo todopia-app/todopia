@@ -29,6 +29,7 @@ import com.todopia.model.settings.setHideNotes
 import com.todopia.model.settings.setHighlightWeekends
 import com.todopia.model.settings.setMotto
 import com.todopia.model.settings.setMoveDoneToToday
+import com.todopia.model.settings.setWeeklyReport
 import com.todopia.model.settings.setNightHidden
 import com.todopia.model.settings.setNightHours
 import com.todopia.model.settings.setShowMotto
@@ -138,6 +139,9 @@ object SettingsCommands {
      */
     val moveDoneToToday =
         preference<Boolean>("settings.moveDoneToToday", "Move completed tasks to today", set = ::setMoveDoneToToday)
+
+    /** The weekly report e-mail (retention e-mail spec 2026-12-11); the row stores `weekly_report_off`. */
+    val weeklyReport = preference<Boolean>("settings.weeklyReport", "Weekly report e-mail", set = ::setWeeklyReport)
 
     /** The motto as typed, saved normalised: text the user wrote, so one undo step (unlike the switches). */
     val motto = Command<String>(

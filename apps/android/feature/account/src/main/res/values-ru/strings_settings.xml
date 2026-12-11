@@ -59,6 +59,9 @@
     <string name="settings_move_done">Переносить выполненные на сегодня</string>
     <string name="settings_move_done_hint">Выполненная задача переезжает на день, когда вы её выполнили, и сохраняет своё время.</string>
 
+    <string name="settings_email">Почта</string>
+    <string name="settings_weekly_report">Еженедельный отчёт на почту</string>
+    <string name="settings_weekly_report_hint">Что вы сделали за неделю, раз в неделю. В письме есть ссылка для отписки.</string>
     <string name="settings_reminders">Напоминания</string>
     <string name="settings_notifications">Уведомления</string>
     <string name="settings_notifications_hint">Уведомление для каждого напоминания.</string>

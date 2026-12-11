@@ -59,6 +59,9 @@
     <string name="settings_move_done">Move completed tasks to today</string>
     <string name="settings_move_done_hint">A task you complete moves to the day you complete it, keeping its time.</string>
 
+    <string name="settings_email">E-mail</string>
+    <string name="settings_weekly_report">Weekly report e-mail</string>
+    <string name="settings_weekly_report_hint">What you finished this week, once a week. The mail has an unsubscribe link.</string>
     <string name="settings_reminders">Reminders</string>
     <string name="settings_notifications">Notifications</string>
     <string name="settings_notifications_hint">A notification for each reminder.</string>

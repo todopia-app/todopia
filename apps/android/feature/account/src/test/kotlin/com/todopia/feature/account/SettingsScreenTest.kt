@@ -591,6 +591,15 @@ class SettingsScreenTest : AccountFixture() {
     // Reminders.
 
     @Test
+    fun weeklyReportEmailRunsItsCommandAndIsOnByDefault() {
+        val store = show(at = SettingsPage.Reminders)
+        switchOf("Weekly report e-mail").assertIsOn().performClick()
+        assertEquals(true, store.row?.weekly_report_off)
+        switchOf("Weekly report e-mail").assertIsOff().performClick()
+        assertEquals(false, store.row?.weekly_report_off)
+    }
+
+    @Test
     fun defaultRemindersAreAddedFromThePresetsAndRemoved() {
         val store = show(at = SettingsPage.Reminders)
         chooseFromMenu("Add reminder to Default reminders: timed tasks", "At start")

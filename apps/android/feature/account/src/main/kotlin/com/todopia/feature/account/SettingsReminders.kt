@@ -113,6 +113,15 @@ internal fun RemindersSection(
         }
         ZoneRow(prefs.timezone, zone, runner, enabled)
     }
+    SettingsGroup(stringResource(R.string.settings_email)) {
+        SwitchRow(
+            stringResource(R.string.settings_weekly_report),
+            prefs.weeklyReport,
+            { runner.run(SettingsCommands.weeklyReport, it) },
+            hint = stringResource(R.string.settings_weekly_report_hint),
+            enabled = enabled
+        )
+    }
 }
 
 @Composable

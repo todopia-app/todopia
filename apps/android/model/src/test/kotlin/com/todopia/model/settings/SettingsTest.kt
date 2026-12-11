@@ -152,6 +152,7 @@ class PreferencesTest {
                     hide_completed = false,
                     highlight_weekends = true,
                     celebrations_off = true,
+                    weekly_report_off = true,
                     day_progress_today_only = true,
                     motto = "a",
                     motto_hidden = true,
@@ -168,7 +169,7 @@ class PreferencesTest {
         assertTrue(p.hideCompletedSubtasks)
         // Closed subtasks are shown under their parent by default (owner 2026-11-24), with or without a row.
         assertFalse(prefs(null).hideCompletedSubtasks || prefs(row()).hideCompletedSubtasks)
-        assertFalse(p.hideCompleted || p.celebrations || p.showMotto)
+        assertFalse(p.hideCompleted || p.celebrations || p.showMotto || p.weeklyReport)
         assertEquals("a" to "Europe/Berlin", p.motto to p.timezone)
         assertEquals(ThemeChoice("dark", "paper", "midnight"), p.theme)
     }
@@ -268,6 +269,16 @@ class SettingsBuildersTest {
         val kept = row("s2") { copy(done_keeps_date = true) }
         assertNull(setMoveDoneToToday(kept, false))
         assertEquals(false, kept.mut(setMoveDoneToToday(kept, true)).user_settings?.done_keeps_date)
+
+        val wr = base.mut(setWeeklyReport(base, false))
+        assertEquals(listOf("weekly_report_off"), wr.paths)
+        assertEquals(true, wr.user_settings?.weekly_report_off)
+        assertNull(setWeeklyReport(base, true)) // on by default: nothing changes
+        val wrOff = row("s2") { copy(weekly_report_off = true) }
+        assertNull(setWeeklyReport(wrOff, false))
+        assertEquals(false, wrOff.mut(setWeeklyReport(wrOff, true)).user_settings?.weekly_report_off)
+        assertTrue(prefs(null).weeklyReport && prefs(row()).weeklyReport)
+        assertFalse(prefs(row { copy(weekly_report_off = true) }).weeklyReport)
 
         val s = base.mut(setShowMotto(base, false))
         assertEquals(listOf("motto_hidden"), s.paths)

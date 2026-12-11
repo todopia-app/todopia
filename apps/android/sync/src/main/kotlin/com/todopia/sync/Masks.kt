@@ -110,7 +110,7 @@ internal object Masks {
             "sidebar_covers", "hide_completed_subtasks", "app_icon", "mascot_off", "mascot_sounds_off",
             "mascot_lighting", "night_hidden", "night_start_min", "night_end_min", "weather", "weather_place",
             "weather_lat", "weather_lon", "temperature_unit", "onboarding_pending", "done_keeps_date",
-            "delete_needs_mod"
+            "delete_needs_mod", "weekly_report_off"
         )
 
     private fun settings(c: UserSettings, p: UserSettings, path: String): UserSettings = when (path) {
@@ -155,6 +155,7 @@ internal object Masks {
         "onboarding_pending" -> c.copy(onboarding_pending = p.onboarding_pending)
         "done_keeps_date" -> c.copy(done_keeps_date = p.done_keeps_date)
         "delete_needs_mod" -> c.copy(delete_needs_mod = p.delete_needs_mod)
+        "weekly_report_off" -> c.copy(weekly_report_off = p.weekly_report_off)
         else -> c
     }
 }

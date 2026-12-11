@@ -62,6 +62,8 @@ Pure Kotlin/JVM.
   completed tasks to today", on by default) is a preference, no undo step. The web's `settings.deleteKey` (the delete
   key of a selected task, `delete_needs_mod`) is not ported: Android binds no key to delete a task. Tests about other
   things give the harness a `done_keeps_date` row, as the web's do.
+- **Weekly report e-mail (retention e-mail spec 2026-12-11):** `settings.weeklyReport {Boolean}` ("Weekly report e-mail",
+  on = reports sent, on by default) is a preference, no undo step; the row stores the inverse, `weekly_report_off`.
 - **Repeating subtasks (ADR 0068):** `task.setRepeat` takes a subtask (a backlog subtask of a backlog parent takes no
   rule: a rule would date it, C4); `task.move` / `task.indent` nest a repeating task; a completed or detached
   occurrence's copy of a repeating subtask is its sibling under the same parent; the parent completing closes a
