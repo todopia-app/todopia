@@ -108,10 +108,10 @@
       />
     </Row>
   </Group>
-  <Group label="Sidebar" disabled={!loaded}>
-    <Row label="Sidebar covers" hint="How a list's or a task's cover shows in the sidebar.">
+  <Group label="Covers" disabled={!loaded}>
+    <Row label="Show covers as" hint="How a list's or a task's cover shows in the sidebar and on the calendar.">
       <Segmented
-        label="Sidebar covers"
+        label="Show covers as"
         value={covers}
         options={COVERS.map((o) => ({ ...o, title: commands.title("settings.sidebarCovers", { covers: o.value }) }))}
         onselect={(v) => commands.run("settings.sidebarCovers", { covers: v })}

@@ -1,8 +1,8 @@
 import { afterEach, describe, expect, it } from "vitest";
 import "../../ui/tokens.css";
-import { ScheduleKind, TaskStatus } from "../../core/pb/todopia/sync/v1/entities_pb";
+import { ScheduleKind, SidebarCovers, TaskStatus } from "../../core/pb/todopia/sync/v1/entities_pb";
 import { indexedEngine, isoOf, mountCalendar, reactiveView, timed, today } from "../../../../test/calendar-harness";
-import { cover, task } from "../../../../test/sync-fixtures";
+import { cover, settings, task } from "../../../../test/sync-fixtures";
 
 // A covered task's card and header bar (task cover spec §4, A1-A8): the `cover` class, the custom
 // properties from `coverStyle` on the element itself, the checkbox's light variables, a theme dim and a
@@ -127,6 +127,65 @@ describe("a covered header bar", () => {
     expect(b.classList.contains("cover")).toBe(false);
     expect(b.style.cssText).not.toContain("--cover");
     expect(getComputedStyle(b).backgroundImage).toBe("none");
+  });
+});
+
+// Covers as thumbnails (the covers preference `sidebar_covers`, list covers spec §4.6, 2026-12-11): under Thumbnail a
+// covered card and bar are plain ones (no `.cover`, the list's surface, the card's own text) with the photo in a small
+// `.cover-thumb`; under Photo (the default) the photo is behind them and no thumbnail is drawn.
+describe("covers as thumbnails", () => {
+  it("draws the header bar and the card plain with a thumbnail under Thumbnail, and the photo form under Photo", async () => {
+    const now = today();
+    const allDay = (id: string, over = {}) => task(id, { title: id, scheduleKind: ScheduleKind.ALL_DAY, startDate: isoOf(now), endDate: isoOf(now), ...over });
+    // 1 px a minute: the hour's card has room for the thumbnail, the quarter's (15 px) has not.
+    const engine = indexedEngine([allDay("A", { cover: cover() }), allDay("B"), timed("c", now, 600, 60, { cover: cover() }), timed("q", now, 900, 15, { cover: cover() })]);
+    const m = await mountCalendar(engine, reactiveView({ view: "week", pxPerMin: 1 }), { userId: "u1" });
+    unmount = m.unmount;
+    await m.untilQuiet();
+    const bar = (id: string) => [...m.el.querySelectorAll<HTMLElement>(".bar")].find((b) => b.dataset.key === id)!;
+    const card = (id: string) => m.el.querySelector<HTMLElement>(`.card[data-key="${id}"]`)!;
+
+    // Photo, the default: the photo behind the bar and the card, no thumbnail.
+    for (const el of [bar("A"), card("c")]) {
+      expect(el.classList.contains("cover")).toBe(true);
+      expect(el.querySelector(".cover-thumb")).toBeNull();
+      expect(getComputedStyle(el).backgroundImage).toContain("/fixtures/cover.jpg");
+    }
+
+    engine.settings.set("s1", settings("s1", "u1", { sidebarCovers: SidebarCovers.THUMBNAIL }));
+    await expect.poll(() => bar("A").classList.contains("cover")).toBe(false);
+    for (const el of [bar("A"), card("c")]) {
+      expect(el.classList.contains("cover")).toBe(false);
+      // A plain bar's or card's look: no photo behind it, the card's own text colour.
+      expect(getComputedStyle(el).backgroundImage).toBe("none");
+      expect(getComputedStyle(el.querySelector(".title")!).color).not.toBe(WHITE);
+      // The photo in the thumbnail, from the cover's custom properties (still on the element), under the dim.
+      const thumb = el.querySelector<HTMLElement>(".cover-thumb")!;
+      expect(thumb.getAttribute("aria-hidden")).toBe("true");
+      expect(getComputedStyle(thumb).display).not.toBe("none");
+      expect(getComputedStyle(thumb).backgroundImage).toContain("/fixtures/cover.jpg");
+      expect(getComputedStyle(thumb).backgroundColor).toBe("rgb(58, 110, 165)");
+      // Inside its bar or card, after the title.
+      const r = thumb.getBoundingClientRect();
+      const box = el.getBoundingClientRect();
+      expect(r.top).toBeGreaterThanOrEqual(box.top);
+      expect(r.bottom).toBeLessThanOrEqual(box.bottom);
+      expect(r.right).toBeLessThanOrEqual(box.right);
+      expect(el.querySelector(".title")!.getBoundingClientRect().right).toBeLessThanOrEqual(r.left);
+    }
+    // The bar keeps its list's surface, as an uncovered bar of that list; its thumbnail sits beside the title (sticky with it).
+    expect(getComputedStyle(bar("A")).backgroundColor).toBe(getComputedStyle(bar("B")).backgroundColor);
+    expect(bar("A").querySelector(".content .cover-thumb")).not.toBeNull();
+    expect(bar("B").querySelector(".cover-thumb")).toBeNull();
+    // A card too short for its time has no room: plain, without the thumbnail.
+    expect(card("q").classList.contains("cover")).toBe(false);
+    expect(getComputedStyle(card("q").querySelector(".cover-thumb")!).display).toBe("none");
+
+    // Back to Photo.
+    engine.settings.set("s1", settings("s1", "u1", { sidebarCovers: SidebarCovers.PHOTO }));
+    await expect.poll(() => bar("A").classList.contains("cover")).toBe(true);
+    expect(card("c").classList.contains("cover")).toBe(true);
+    expect(m.el.querySelector(".cover-thumb")).toBeNull();
   });
 });
 

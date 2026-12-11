@@ -35,6 +35,7 @@
     sources,
     liftedId,
     rings = false,
+    thumbnails = false,
     marks,
     axis = IDENTITY,
   }: {
@@ -65,6 +66,8 @@
     sources: ReadonlySet<string>;
     /** Celebrations (UX polish 2): a card whose task has subtasks shows their progress ring. */
     rings?: boolean;
+    /** Covers as thumbnails (the `sidebar_covers` preference): a covered card shows its photo small in its corner. */
+    thumbnails?: boolean;
     /** The lifted item's key (touch, raised with handles). */
     liftedId: string | undefined;
     /** Weather's hourly marks (spec §5.2): drawn first, so every card is above them. */
@@ -87,7 +90,7 @@
     {#if item.event}
       <EventCard {engine} {commands} {item} column={at?.column ?? 0} columns={at?.columns ?? 1} {dayLabel} {hour12} {axis} />
     {:else}
-      <Card {engine} {commands} {item} column={at?.column ?? 0} columns={at?.columns ?? 1} {dayLabel} tabbable={item.id === roving} selected={item.id === selectedKey} inSet={setKeys.has(item.id)} {hour12} source={item.id === sourceId || sources.has(item.id)} settled={item.id === settledId} lifted={item.id === liftedId} {rings} {axis} />
+      <Card {engine} {commands} {item} column={at?.column ?? 0} columns={at?.columns ?? 1} {dayLabel} tabbable={item.id === roving} selected={item.id === selectedKey} inSet={setKeys.has(item.id)} {hour12} source={item.id === sourceId || sources.has(item.id)} settled={item.id === settledId} lifted={item.id === liftedId} {rings} {thumbnails} {axis} />
     {/if}
   {/each}
   {#if today}<NowLine minute={nowMin} kind="line" {axis} />{/if}

@@ -235,11 +235,12 @@ export const appIcon: Command<"settings.appIcon"> = {
   },
 };
 
-// List covers: how a cover shows on a sidebar row (a photo behind it, or a thumbnail beside it).
+// List covers: how a cover shows on a sidebar row and a calendar card or bar (a photo behind it, or a thumbnail beside
+// it; the calendar since 2026-12-11, the stored field keeps its `sidebar_covers` name).
 export const sidebarCovers: Command<"settings.sidebarCovers"> = {
   id: "settings.sidebarCovers",
-  title: (_ctx, a) => (a === undefined || !isSidebarCoversChoice(a.covers) ? "Sidebar covers" : `Sidebar covers: ${COVERS_TITLES[a.covers]}`),
-  keywords: ["cover", "covers", "photo", "thumbnail", "list", "sidebar", "background", "image"],
+  title: (_ctx, a) => (a === undefined || !isSidebarCoversChoice(a.covers) ? "Covers" : `Covers: ${COVERS_TITLES[a.covers]}`),
+  keywords: ["cover", "covers", "photo", "thumbnail", "list", "sidebar", "calendar", "background", "image"],
   variants: () => COVERS_CHOICES.map((covers) => ({ covers })),
   when: (ctx, a) => isSidebarCoversChoice(a.covers) && row(ctx) !== undefined,
   run(ctx, a) {
