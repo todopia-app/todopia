@@ -2284,6 +2284,12 @@ describe("task commands for lists, priority and moves", () => {
     expect(f.engine.calls).toHaveLength(1);
   });
 
+  it("task.pickList marks no current list for a subtask (picking its parent's list un-nests it)", async () => {
+    const f = setup({ tasks: [task("p", { listId: INBOX, sortKey: "a", status: T }), task("c", { listId: INBOX, parentTaskId: "p", sortKey: "a", status: T })] });
+    await done(f.cmds.run("task.pickList", { id: "c" }));
+    expect(f.ctx.ui.pickList.mock.calls[0]![0]).toEqual({ title: "Move to list…", current: undefined });
+  });
+
   it("task.pickList: a list trashed before the picker resolves is unavailable and writes nothing", async () => {
     const f = setup({ lists: [cl("w", "a")], tasks: [task("m", { listId: INBOX, status: T })] });
     let pick!: (id: string) => void;
@@ -7259,7 +7265,7 @@ describe("set forms (ADR 0023, multi-selection spec §4.3, §5)", () => {
       f.ctx.ui.pickList.mockResolvedValue("L");
       expect(await done(f.cmds.run("task.pickList", { items }))).toEqual({ ok: true });
       expect(f.ctx.ui.pickList).toHaveBeenCalledTimes(1);
-      expect(f.ctx.ui.pickList).toHaveBeenCalledWith({ title: "Move 3 tasks to list…", current: INBOX }); // they share the Inbox
+      expect(f.ctx.ui.pickList).toHaveBeenCalledWith({ title: "Move 3 tasks to list…", current: undefined }); // a subtask among them: no list is "already here"
       // ac comes before b in the tree (a's subtree first); bc travels with b.
       expect(liveTopIn(f, "L")).toEqual(["l1", "ac", "b"]);
       expect(f.engine.tasks.get("bc")).toMatchObject({ listId: "L", parentTaskId: "b" });

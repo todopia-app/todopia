@@ -961,11 +961,17 @@ const trashTree = (ctx: CommandContext, e: Pick<CommandContext["engine"], "child
 const deleteTitle = (ctx: CommandContext, a: Subject | SubjectSet) =>
   isSet(a) ? `Delete ${tasks(occurrenceItems(ctx, a.items).length || a.items.length)}` : "Delete task";
 
+/** The user's delete key (`settings.deleteKey`), read from the row alone: a key press resolves it. */
+function deleteKeyOf(ctx: CommandContext): DeleteKeyChoice {
+  const userId = ctx.account.account?.userId;
+  return userId !== undefined && ctx.engine.settingsOf(userId)?.deleteNeedsMod ? "mod" : "plain";
+}
+
 /** A delete key's arguments: the subjects while the user's delete key is `key` (`settings.deleteKey`), else none. */
 const onDeleteKey =
   (key: DeleteKeyChoice) =>
   (ctx: CommandContext): Subject | SubjectSet | undefined =>
-    preferences(ctx.engine, ctx.account.account?.userId).deleteKey === key ? onSubjects()(ctx) : undefined;
+    deleteKeyOf(ctx) === key ? onSubjects()(ctx) : undefined;
 
 export const remove: Command<"task.delete"> = {
   id: "task.delete",
@@ -1362,9 +1368,12 @@ export const pickList: Command<"task.pickList"> = {
     return {
       kind: "effect",
       done: (async (): Promise<EffectOutcome> => {
-        // The current list is marked when every task shares one.
-        const where = new Set(seriesItems(ctx, itemsOf(a)).map((t) => t.listId));
-        const listId = await ctx.ui.pickList({ title, current: where.size === 1 ? [...where][0] : undefined });
+        // The current list is marked when every task is a top-level task of one list (a subtask picked there moves
+        // out of its parent, so its parent's list is no "already here").
+        const picked = seriesItems(ctx, itemsOf(a));
+        const where = new Set(picked.map((t) => t.listId));
+        const top = picked.every((t) => t.parentTaskId === "");
+        const listId = await ctx.ui.pickList({ title, current: top && where.size === 1 ? [...where][0] : undefined });
         if (listId === undefined || listId === null) return { ok: false, error: "cancelled" };
         // A subtask lands top-level in the chosen list; a set's topmost items in the sidebar's tree
         // order (R7), read after the pick. `when` is re-checked by the runner: a list or task trashed
