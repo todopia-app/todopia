@@ -7,72 +7,61 @@
 <meta name="supported-color-schemes" content="light">
 <title>{{.Subject}}</title>
 </head>
-<body style="margin:0;padding:0;background-color:#ffffff;">
-<table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="background-color:#ffffff;">
-<tr><td align="center" style="padding:28px 16px;">
-<table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="max-width:480px;font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,Helvetica,Arial,sans-serif;font-size:15px;line-height:22px;color:{{.C.Text}};">
-<tr><td style="padding:0 0 24px;">
-<div style="font-size:20px;line-height:28px;font-weight:600;">Your week in todopia</div>
-<div style="font-size:14px;line-height:20px;color:{{.C.Muted}};">{{.Range}}</div>
-</td></tr>
+<body style="margin:0;padding:0;background-color:{{.C.Page}};">
+<table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="background-color:{{.C.Page}};">
+<tr><td align="center" style="padding:32px 8px;">
+<table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="max-width:520px;font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,Helvetica,Arial,sans-serif;font-size:15px;line-height:22px;color:{{.C.Text}};">
+<tr><td style="background-color:{{.C.Card}};border-radius:22px;padding:28px 22px;">
+<div style="font-size:13px;line-height:18px;font-weight:700;letter-spacing:.6px;color:{{.C.Faint}};">{{.Label}}</div>
+<div style="margin-top:6px;font-size:30px;line-height:36px;font-weight:800;letter-spacing:-.5px;color:{{.C.Heading}};">{{.Headline}}{{with .Change}} <span style="color:{{.Color}};white-space:nowrap;">{{.Text}}</span>{{end}}</div>
 {{- if .Quiet}}
-<tr><td style="padding:0 0 12px;font-size:16px;line-height:24px;">Quiet week. Want to plan the next one in two minutes?</td></tr>
-{{- with .Next}}
-<tr><td style="padding:0 0 12px;">{{.}}</td></tr>
-{{- end}}
+<div style="margin-top:6px;color:{{.C.Muted}};">{{.Line}}{{with .Next.Count}} <b style="color:{{$.C.Text}};">{{.}}</b>{{$.Next.Rest}}{{end}}</div>
 {{- else}}
-<tr><td style="padding:0 0 20px;">
-<table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0">
-<tr><td style="padding:4px 0;font-weight:600;">✅ {{.Done}}</td><td align="right" style="padding:4px 0;font-size:14px;color:{{with .Change}}{{.Color}}{{else}}{{$.C.Muted}}{{end}};">{{with .Change}}{{.Text}}{{end}}</td></tr>
-{{- if .Streak}}
-<tr><td style="padding:4px 0;">🔥 {{.Streak}}</td><td align="right" style="padding:4px 0;font-size:14px;color:{{.C.Muted}};">{{.StreakNote}}</td></tr>
+{{- with .Line}}
+<div style="margin-top:6px;color:{{$.C.Muted}};">{{.}}</div>
 {{- end}}
-{{- with .Busiest}}
-<tr><td colspan="2" style="padding:4px 0;">📅 {{.}}</td></tr>
-{{- end}}
-</table>
-</td></tr>
-<tr><td style="padding:0 0 20px;">
-<table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="table-layout:fixed;">
+<table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="margin-top:20px;table-layout:fixed;">
 <tr>
-{{- range .Bars}}
-<td align="center" valign="bottom" style="padding:0 4px 4px;font-size:12px;line-height:16px;color:{{$.C.Muted}};">{{.Count}}</td>
+{{- range .Days}}
+<td valign="top" width="14%" style="width:14.28%;padding:8px 3px;border-radius:10px;{{if .Busiest}}background-color:{{$.C.Busy}};{{end}}">
+<div style="text-align:center;font-size:11px;line-height:14px;font-weight:700;letter-spacing:.5px;color:{{$.C.Faint}};">{{.Weekday}}</div>
+<div style="text-align:center;margin:2px 0 8px;font-size:18px;line-height:22px;font-weight:800;color:{{$.C.Heading}};">{{.Num}}</div>
+{{- range .Pills}}
+<div style="margin-bottom:4px;padding:5px 4px 5px 5px;border-radius:6px;border-left:3px solid {{.Ink}};background-color:{{.Tint}};color:{{.Ink}};font-size:11px;line-height:14px;font-weight:600;text-decoration:line-through;text-decoration-color:{{.Strike}};word-break:break-word;overflow-wrap:break-word;">{{.Title}}</div>
 {{- end}}
-</tr>
-<tr>
-{{- range .Bars}}
-<td valign="bottom" height="64" style="height:64px;padding:0 4px;"><table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0">
-{{- range .Segments}}
-<tr><td height="{{.Height}}" style="height:{{.Height}}px;font-size:0;line-height:0;background-color:{{.Color}};{{if .Top}}border-radius:4px 4px 0 0;{{else}}border-top:1px solid #ffffff;{{end}}">&nbsp;</td></tr>
-{{- else}}
-<tr><td height="2" style="height:2px;font-size:0;line-height:0;background-color:{{$.C.Line}};">&nbsp;</td></tr>
+{{- with .More}}
+<div style="margin-bottom:4px;padding:5px 4px 5px 5px;border-radius:6px;background-color:{{$.C.Neutral}};color:{{$.C.Muted}};font-size:11px;line-height:14px;font-weight:600;word-break:break-word;overflow-wrap:break-word;">+{{.}} more</div>
 {{- end}}
-</table></td>
+{{- if not .Pills}}
+<div style="padding:5px 2px;font-size:11px;line-height:14px;color:{{$.C.Rest}};">rest 🌙</div>
 {{- end}}
-</tr>
-<tr>
-{{- range .Bars}}
-<td align="center" style="padding:6px 0 0;font-size:12px;line-height:16px;color:{{$.C.Muted}};">{{.Label}}</td>
+</td>
 {{- end}}
 </tr>
 </table>
-</td></tr>
 {{- if .TopLists}}
-<tr><td style="padding:0 0 12px;"><span style="color:{{.C.Muted}};">Top lists:</span>
-{{- range $i, $l := .TopLists}}{{if $i}} <span style="color:{{$.C.Muted}};">·</span>{{end}} <span style="color:{{$l.Color}};">●</span>&nbsp;{{$l.Name}} <span style="color:{{$.C.Muted}};">{{$l.Count}}</span>{{end}}</td></tr>
+<table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="margin-top:16px;">
+<tr>
+{{- range .TopLists}}
+<td style="padding:4px 4px 0 0;font-size:13px;line-height:18px;color:{{$.C.Text}};"><span style="display:inline-block;width:9px;height:9px;border-radius:3px;background-color:{{.Color}};"></span>&nbsp;{{.Name}} <b>{{.Count}}</b></td>
 {{- end}}
-<tr><td style="padding:0 0 12px;">{{.Next}}</td></tr>
+</tr>
+</table>
 {{- end}}
-<tr><td style="padding:12px 0 28px;">
-<a href="{{.AppURL}}" style="display:inline-block;padding:12px 24px;border-radius:999px;background-color:{{.C.Button}};color:{{.C.OnButton}};font-weight:600;text-decoration:none;">Plan your week</a>
+{{- end}}
+</td></tr>
+{{- if not .Quiet}}
+<tr><td style="padding:22px 8px 0;">{{.Next.Lead}}{{with .Next.Count}}<b>{{.}}</b>{{end}}{{.Next.Rest}}</td></tr>
+{{- end}}
+<tr><td style="padding:18px 8px 0;">
+<a href="{{.AppURL}}" style="display:inline-block;padding:13px 22px;border-radius:12px;background-color:{{.C.Button}};color:{{.C.OnButton}};font-weight:600;text-decoration:none;">Open next week →</a>
 </td></tr>
 {{- if .Personal}}
-<tr><td style="padding:0 0 16px;">— Dima</td></tr>
-<tr><td style="padding:0 0 28px;color:{{.C.Muted}};">P.S. What's missing in todopia for you? Hit reply, I read every one.</td></tr>
+<tr><td style="padding:28px 8px 0;">— Dima<br><span style="color:{{.C.Muted}};">P.S. What's missing in todopia for you? Hit reply, I read every one.</span></td></tr>
 {{- else}}
-<tr><td style="padding:0 0 28px;">todopia</td></tr>
+<tr><td style="padding:28px 8px 0;">todopia</td></tr>
 {{- end}}
-<tr><td style="padding:16px 0 0;border-top:1px solid {{.C.Line}};font-size:12px;line-height:18px;color:{{.C.Muted}};">Weekly report · <a href="{{.Unsub}}" style="color:{{.C.Muted}};text-decoration:underline;">turn it off</a> · or in todopia: Settings / ⌘K “Weekly report e-mail”</td></tr>
+<tr><td style="padding:24px 8px 0;font-size:12px;line-height:18px;color:{{.C.Faint}};">Weekly report · <a href="{{.Unsub}}" style="color:{{.C.Faint}};text-decoration:underline;">turn it off</a> · or in todopia: Settings / ⌘K “Weekly report e-mail”</td></tr>
 </table>
 </td></tr>
 </table>

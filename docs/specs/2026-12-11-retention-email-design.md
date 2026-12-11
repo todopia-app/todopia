@@ -118,39 +118,48 @@ lifecycle mail on hosted, none on self-host. **Two voices of one template:** wit
 personal sign-off ("— Dima") and the P.S. asking for a reply; without it (self-host), no sign-off line and no P.S.,
 signed "todopia" (agent's call).
 
-Its sections, top to bottom (a sketch; the look is approved by the owner on localhost before the merge):
+Its sections, top to bottom: "your week as a todopia calendar", the owner's chosen design B (2026-12-11; the mockup
+and the previews live in the maintainer's notes, `worker weekly-preview` renders it):
 
 ```
-Your week in todopia · Dec 8 – 14
+┌─ a white rounded card on a warm grey page ───────────────────────────────┐
+│ YOUR WEEK · DEC 7 – 13                                                    │
+│ You closed 23 tasks. ▲ 35%          (▼ N% orange; ±0% muted; none w/o last week)
+│ 🔥 6 days in a row · best streak 9 · Wednesday was your big day           │
+│                                                                           │
+│  MON    TUE    WED▒   THU    FRI    SAT    SUN                            │
+│   7      8      9▒    10     11     12     13                             │
+│ ▌Stand ▌Design▌Ship▒ ▌Plan  ▌Demo  ▌Market rest 🌙                        │
+│ ▌Write ▌Fix   ▌Team▒ ▌Swim  ▌Gym                                          │
+│ …      …      …    ▒ …      …                                             │
+│               +1 more▒                                                    │
+│ (each done task a pill in its list's colour, struck through; ≤ 6 a day,   │
+│  then "+N more"; the busiest day's column highlighted)                    │
+│                                                                           │
+│ ■ Work 11      ■ Health 7      ■ Home 5                                   │
+└───────────────────────────────────────────────────────────────────────────┘
+Next week: 8 tasks planned so far. Two minutes now and Monday starts easy.
 
-✅ 23 tasks done        ↑ 35% vs last week
-🔥 5-day streak         best: 9
-📅 Busiest: Wednesday, 7 tasks
-
-Mon ██▌  Tue ███  Wed ████▌  Thu ██  Fri ███  Sat ▌  Sun –
-(each day's bar split in the colours of the lists its done tasks belong to)
-
-Top lists:  Work 11 · Health 6 · Home 4
-
-Next week: 8 tasks planned, Monday is the busiest (3)
-
-[ Plan your week → ]
+[ Open next week → ]
 
 — Dima
-P.S. Hit reply and tell me what's missing. I read every one.
---
-Weekly report · turn it off: <one-click link> · or in todopia: Settings / ⌘K "Weekly report"
+P.S. What's missing in todopia for you? Hit reply, I read every one.
+
+Weekly report · turn it off · or in todopia: Settings / ⌘K "Weekly report e-mail"
 ```
+
+The plain-text part says the same with a line per day ("Mon 7 — Standup, Write spec, Review PR, Gym", "Sun 13 —
+rest"). Titles are cut to 18 characters and escaped (they are user data).
 
 - **Done tasks keep their list colour** (the owner reviews his week by the colours of done tasks).
 - **Numbers** (all in the user's zone, from `task.completed_at`, live tasks of status `done`, not trashed):
-  tasks done this week and last week (the change in %, hidden when last week was 0); per-day counts split by list
-  colour; the top three lists by done count; the **streak** — the longest run of consecutive days with ≥ 1 task done
+  tasks done this week and last week (the change in %, hidden when last week was 0); each day's done tasks (titles
+  and list colours, in completion order); the top three lists by done count; the **streak** — the longest run of consecutive days with ≥ 1 task done
   inside this week (so a free Sunday does not erase a five-weekday run; agent's call) — and the best run ever, both
   over completion dates in the user's zone; **next week**: tasks scheduled in the coming Monday–Sunday (timed and all-day, to do, live) and its busiest
   day.
-- **A quiet week** (0 done) gets a short, kind variant instead of zeros: no stats block, "Quiet week. Want to plan
-  the next one in two minutes?" with next week's planned count if any and the button. **After three quiet reports in a
+- **A quiet week** (0 done) gets a short, kind variant instead of zeros: the card with "Quiet week." and "Want to
+  plan the next one in two minutes?" with next week's planned count if any, no calendar and no legend, then the button. **After three quiet reports in a
   row the report pauses** until a task is completed after the last quiet week (a Monday-morning completion before the
   send resumes that Monday's report, which covers the week before and so is still quiet; the completion counts in the
   NEXT report, the week it lies in) — no mail to someone who left: the anti-spam rule.

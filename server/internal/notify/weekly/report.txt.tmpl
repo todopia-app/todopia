@@ -2,20 +2,17 @@ Your week in todopia · {{.Range}}
 
 {{if .Quiet -}}
 Quiet week. Want to plan the next one in two minutes?
-{{- with .Next}}
+{{- with .Next.Count}}
 
-{{.}}
+{{$.Next}}
 {{- end}}
 {{- else -}}
-✅ {{.Done}}{{with .Change}} · {{.Text}}{{end}}
-{{- if .Streak}}
-🔥 {{.Streak}} · {{.StreakNote}}
-{{- end}}
-{{- with .Busiest}}
-📅 {{.}}
+{{.Headline}}{{with .Change}} {{.Text}} vs last week{{end}}
+{{- with .Line}}
+{{.}}
 {{- end}}
 
-{{range .Bars}}{{printf "%-5s" .Label}}{{.Text}}
+{{range .Days}}{{.Text}}
 {{end}}
 {{- if .TopLists}}
 Top lists: {{range $i, $l := .TopLists}}{{if $i}} · {{end}}{{$l.Name}} {{$l.Count}}{{end}}
@@ -23,7 +20,7 @@ Top lists: {{range $i, $l := .TopLists}}{{if $i}} · {{end}}{{$l.Name}} {{$l.Cou
 {{.Next}}
 {{- end}}
 
-Plan your week: {{.AppURL}}
+Open next week: {{.AppURL}}
 
 {{if .Personal -}}
 — Dima

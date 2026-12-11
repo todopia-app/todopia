@@ -141,7 +141,7 @@ func TestWeeklySendsOncePerWeek(t *testing.T) {
 	if m.From != "Dima from todopia <dima@todopia.example>" || m.ReplyTo != "hello@todopia.app" {
 		t.Errorf("envelope = %q / %q", m.From, m.ReplyTo)
 	}
-	if m.Subject != "Your week in todopia · Dec 7 – 13" || !strings.Contains(m.Text, "1 task done") {
+	if m.Subject != "Your week in todopia · Dec 7 – 13" || !strings.Contains(m.Text, "You closed 1 task.") {
 		t.Errorf("subject %q, text:\n%s", m.Subject, m.Text)
 	}
 	if !strings.Contains(m.Text, "https://todopia.app/app"+weekly.UTM) {
@@ -257,8 +257,11 @@ func TestWeeklyDSTWeek(t *testing.T) {
 			e := newEnv(t)
 			from := at(tc.from)
 			a := e.account("dst@example.com", from.Add(-60*24*time.Hour), "Europe/Chisinau", false)
-			for _, c := range append(append([]string{}, tc.in...), tc.out...) {
-				e.task(a, taskOpt{status: "done", completedAt: ptr(at(c))})
+			for _, c := range tc.in {
+				e.task(a, taskOpt{status: "done", completedAt: ptr(at(c)), title: "Inside"})
+			}
+			for _, c := range tc.out {
+				e.task(a, taskOpt{status: "done", completedAt: ptr(at(c)), title: "Outside"})
 			}
 			clk := &clock{}
 			s := &fakeSender{}
@@ -277,8 +280,18 @@ func TestWeeklyDSTWeek(t *testing.T) {
 			if len(got) != 1 {
 				t.Fatalf("mails = %d, want 1", len(got))
 			}
-			if !strings.HasSuffix(got[0].Subject, tc.subject) || !strings.Contains(got[0].Text, "2 tasks done") {
+			if !strings.HasSuffix(got[0].Subject, tc.subject) || !strings.Contains(got[0].Text, "You closed 2 tasks.") {
 				t.Errorf("subject %q, text:\n%s", got[0].Subject, got[0].Text)
+			}
+			// The titles reach the calendar on their local days: the week's Monday and Sunday.
+			mon, _ := time.Parse(time.DateOnly, tc.week)
+			for _, line := range []string{mon.Format("Mon 2") + " — Inside\n", mon.AddDate(0, 0, 6).Format("Mon 2") + " — Inside\n"} {
+				if !strings.Contains(got[0].Text, line) {
+					t.Errorf("text lacks %q:\n%s", line, got[0].Text)
+				}
+			}
+			if strings.Contains(got[0].Text, "Outside") || !strings.Contains(got[0].HTML, ">Inside</div>") {
+				t.Errorf("the calendar's titles are off:\n%s", got[0].Text)
 			}
 			if !strings.Contains(got[0].IdempotencyKey, "/"+tc.week) {
 				t.Errorf("idempotency key = %q, want week %s", got[0].IdempotencyKey, tc.week)
@@ -342,7 +355,7 @@ func TestWeeklyPausedResumedBeforeTheSend(t *testing.T) {
 	if status, _, quiet := e.row(a, "2026-12-14"); status != "sent" || quiet {
 		t.Errorf("row = %s quiet=%v; want a sent report with the completion", status, quiet)
 	}
-	if !strings.Contains(s.to("monday@example.com")[1].Text, "1 task done") {
+	if !strings.Contains(s.to("monday@example.com")[1].Text, "You closed 1 task.") {
 		t.Errorf("text:\n%s", s.to("monday@example.com")[1].Text)
 	}
 }
@@ -521,7 +534,7 @@ func TestWeeklyNextWeekInUserZone(t *testing.T) {
 	if n := e.tick(l); n != 1 {
 		t.Fatalf("sent %d, want 1", n)
 	}
-	if m := s.to("next@example.com")[0]; !strings.Contains(m.Text, "Next week: 1 task planned, on Tuesday.") {
+	if m := s.to("next@example.com")[0]; !strings.Contains(m.Text, "Next week: 1 task planned so far, on Tuesday.") {
 		t.Errorf("text:\n%s", m.Text)
 	}
 }

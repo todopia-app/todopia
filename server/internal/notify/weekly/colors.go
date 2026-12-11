@@ -16,22 +16,52 @@ var hueHex = map[string]string{
 	"neutral": "#585550", // oklch(0.45 0.008 75)
 }
 
+// hueTint is each list hue's light tint, a done task's pill in the report's calendar: the web's
+// light-theme `--pop-<hue>-surface` (the same tokens.css, a task card's fill), converted the same
+// way (an sRGB channel past its gamut clipped). The pill's title and its left edge are the hue's ink.
+var hueTint = map[string]string{
+	"blue":    "#c9ecff", // oklch(0.93 0.06 248)
+	"green":   "#ccf4d3", // oklch(0.93 0.06 150)
+	"red":     "#ffdcd7", // oklch(0.94 0.06 25)
+	"orange":  "#ffe1c6", // oklch(0.94 0.06 55)
+	"purple":  "#eae1ff", // oklch(0.93 0.06 295)
+	"pink":    "#ffddfb", // oklch(0.94 0.06 335)
+	"amber":   "#fceabe", // oklch(0.94 0.06 88)
+	"neutral": "#f0eeeb", // oklch(0.95 0.004 75)
+}
+
 // The report's own colours, from the same light theme: the text (--foreground), the
-// secondary text (--muted-foreground), lines and empty days (--border), the button
-// (--primary) and its label (--primary-foreground). Never pure black or white text,
-// so a client's dark-mode inversion keeps the contrast.
+// secondary text (--muted-foreground), the button and the headings (--primary) and the
+// button's label (--primary-foreground). Never pure black or white text, so a client's
+// dark-mode inversion keeps the contrast.
 const (
 	inkText   = "#32302d"
 	inkMuted  = "#696660"
-	inkLine   = "#dfdcd5"
 	inkButton = "#1f1e1c"
 	inkOnBtn  = "#fbfaf8"
 )
 
+// The calendar mail's own colours (the owner's approved design B, 2026-12-11; the web has no
+// such token): the page behind the card, the card, the small labels and the footer, an empty
+// day's "rest", the busiest day's column and the week's rise (a fall is the orange ink).
+const (
+	inkPage  = "#f4f3f0"
+	inkCard  = "#ffffff"
+	inkFaint = "#8a877f"
+	inkRest  = "#b3afa6"
+	inkBusy  = "#fff7e6"
+	inkUp    = "#1f8a4c"
+)
+
 // hexOf is a list colour's hex; an unknown or empty colour is neutral (as list.ts's hueOf).
-func hexOf(color string) string {
-	if h, ok := hueHex[color]; ok {
+func hexOf(color string) string { return hueOf(hueHex, color) }
+
+// tintOf is a list colour's tint, neutral for an unknown or empty colour as hexOf.
+func tintOf(color string) string { return hueOf(hueTint, color) }
+
+func hueOf(m map[string]string, color string) string {
+	if h, ok := m[color]; ok {
 		return h
 	}
-	return hueHex["neutral"]
+	return m["neutral"]
 }

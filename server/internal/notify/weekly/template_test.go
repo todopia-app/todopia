@@ -8,6 +8,7 @@ import (
 	"strings"
 	"testing"
 	"time"
+	"unicode/utf8"
 )
 
 var update = flag.Bool("update", false, "rewrite the golden files in testdata/")
@@ -82,17 +83,64 @@ func TestRenderFull(t *testing.T) {
 	html, text := render(t, s, personal, week)
 	golden(t, "full.html", html)
 	golden(t, "full.txt", text)
-	for _, want := range []string{"23 tasks done", "▲ 35%", "6-day streak", "best: 9", "Busiest: Wednesday, 7 tasks",
-		"Work", "Health", "Home", "Next week: 8 tasks planned, Monday is the busiest (3).", "— Dima", "P.S."} {
+	for _, want := range []string{"You closed 23 tasks.", "▲ 35%", "🔥 6 days in a row · best streak 9 · Wednesday was your big day",
+		"Standup", "Laundry", "Market", "Work", "Health", "Home", "8 tasks", " planned so far. Two minutes now and Monday starts easy.",
+		"Open next week", "— Dima", "P.S."} {
 		if !strings.Contains(html, want) || !strings.Contains(text, want) {
 			t.Errorf("full lacks %q", want)
 		}
 	}
-	// Done tasks keep their list colour: the bars and the top lists' dots are drawn in the hues' hex.
+	if !strings.Contains(html, "YOUR WEEK · DEC 7 – 13") || !strings.Contains(html, "Next week: <b>8 tasks</b> planned so far.") {
+		t.Errorf("html lacks the label or the bold count")
+	}
+	// Done tasks keep their list colour: each pill is the hue's ink on its tint, struck through.
 	for _, hue := range []string{"blue", "green", "orange"} {
-		if !strings.Contains(html, hueHex[hue]) {
-			t.Errorf("html lacks %s (%s)", hue, hueHex[hue])
+		if !strings.Contains(html, "border-left:3px solid "+hueHex[hue]+";background-color:"+hueTint[hue]+";color:"+hueHex[hue]+";") {
+			t.Errorf("html has no %s pill (%s on %s)", hue, hueHex[hue], hueTint[hue])
 		}
+	}
+	if n := strings.Count(html, "text-decoration:line-through"); n != 22 {
+		t.Errorf("struck pills = %d, want 22 (23 done, Wednesday shows 6 of 7)", n)
+	}
+	// Wednesday, the busiest, is the one highlighted column; Sunday rests.
+	if n := strings.Count(html, "background-color:"+inkBusy); n != 1 {
+		t.Errorf("highlighted columns = %d, want 1", n)
+	}
+	for _, want := range []string{">+1 more</div>", "rest 🌙", "table-layout:fixed", "word-break:break-word"} {
+		if !strings.Contains(html, want) {
+			t.Errorf("html lacks %q", want)
+		}
+	}
+	for _, want := range []string{
+		"\nMon 7 — Standup, Write spec, Review PR, Gym\n",
+		"\nWed 9 — Ship v1.2, Team sync, Inbox zero, Yoga, Meal prep, Laundry, +1 more\n",
+		"\nSun 13 — rest\n",
+		"\nYou closed 23 tasks. ▲ 35% vs last week\n",
+	} {
+		if !strings.Contains(text, want) {
+			t.Errorf("text lacks %q", want)
+		}
+	}
+	// Email safety: inline styles only, nothing fetched.
+	for _, not := range []string{"<style", "<link", "<img", "<script", "url("} {
+		if strings.Contains(html, not) {
+			t.Errorf("html has %q", not)
+		}
+	}
+}
+
+func TestRenderEscapesTitles(t *testing.T) {
+	s, week := Sample(false)
+	s.Days[0].Tasks = []DoneTask{{Title: shortTitle(`<script>alert(1)</script>`), Color: "blue"}, {Title: "Tom & Jerry", Color: "pink"}}
+	html, text := render(t, s, personal, week)
+	if strings.Contains(html, "<script>") || strings.Contains(html, "Tom & Jerry") {
+		t.Errorf("a title is not escaped:\n%s", html)
+	}
+	if !strings.Contains(html, "&lt;script&gt;alert(1)&lt;…") || !strings.Contains(html, "Tom &amp; Jerry") {
+		t.Errorf("the escaped titles are missing")
+	}
+	if !strings.Contains(text, "Mon 7 — <script>alert(1)<…, Tom & Jerry\n") {
+		t.Errorf("the text part does not carry the titles as they are:\n%s", text)
 	}
 }
 
@@ -102,13 +150,15 @@ func TestRenderQuiet(t *testing.T) {
 	golden(t, "quiet.html", html)
 	golden(t, "quiet.txt", text)
 	for _, part := range []string{html, text} {
-		for _, want := range []string{"Quiet week. Want to plan the next one in two minutes?", "3 tasks are already planned for it.", "— Dima"} {
+		for _, want := range []string{"Quiet week.", "Want to plan the next one in two minutes?", "3 tasks", " are already planned for it.",
+			"Open next week", "— Dima"} {
 			if !strings.Contains(part, want) {
 				t.Errorf("quiet lacks %q", want)
 			}
 		}
-		// Kind, no zeros: no stats block at all.
-		for _, not := range []string{"0 tasks", "tasks done", "streak", "Busiest", "Top lists", "vs last week", "Mon"} {
+		// Kind, no zeros: no stats block, no calendar, no legend.
+		for _, not := range []string{"0 tasks", "You closed", "in a row", "big day", "Top lists", "vs last week", "Mon", "MON",
+			"rest", "table-layout"} {
 			if strings.Contains(part, not) {
 				t.Errorf("quiet has %q", not)
 			}
@@ -148,6 +198,8 @@ func TestRenderSelfHostHasNoPersonalLines(t *testing.T) {
 }
 
 func TestRenderSize(t *testing.T) {
+	// The worst case: 7 days of 6 pills with 18-character titles that escape to the most bytes, a "+N more"
+	// each, and three long list names.
 	s, week := Sample(false)
 	long := strings.Repeat(`List <&> "name" `, 6)
 	colors := []string{"blue", "green", "orange"}
@@ -155,13 +207,18 @@ func TestRenderSize(t *testing.T) {
 	for i, c := range colors {
 		s.TopLists = append(s.TopLists, ListCount{Name: long + c, Color: c, Count: 70 - i})
 	}
+	title := shortTitle(strings.Repeat(`<&>"'`, 10))
+	if utf8.RuneCountInString(title) != titleMax {
+		t.Fatalf("title %q", title)
+	}
 	s.Done = 0
 	for i := range s.Days {
-		s.Days[i].ByColor = nil
-		for j, c := range colors {
-			s.Days[i].ByColor = append(s.Days[i].ByColor, ColorCount{c, 9 - j})
+		s.Days[i].Tasks = nil
+		for j := range maxPills {
+			s.Days[i].Tasks = append(s.Days[i].Tasks, DoneTask{title, colors[j%len(colors)]})
 		}
-		s.Days[i].Count = 9 + 8 + 7
+		s.Days[i].More = 99
+		s.Days[i].Count = maxPills + 99
 		s.Done += s.Days[i].Count
 	}
 	m, err := Render(s, personal, week, testApp, testUnsub)
@@ -172,7 +229,10 @@ func TestRenderSize(t *testing.T) {
 		t.Errorf("html is %d bytes, Gmail clips at 102 KB", n)
 	}
 	if strings.Contains(m.HTML, "<&>") {
-		t.Errorf("a list name is not escaped")
+		t.Errorf("a list name or a title is not escaped")
+	}
+	if n := strings.Count(m.HTML, "text-decoration:line-through"); n != 7*maxPills {
+		t.Errorf("pills = %d, want %d", n, 7*maxPills)
 	}
 }
 
@@ -194,22 +254,26 @@ func TestRenderLines(t *testing.T) {
 		mod       func(*Stats)
 		want, not []string
 	}{
-		{"no last week", func(s *Stats) { s.ChangePct = nil }, nil, []string{"vs last week"}},
-		{"fewer", func(s *Stats) { s.ChangePct = pct(-50) }, []string{"▼ 50% vs last week"}, []string{"▲"}},
-		{"the same", func(s *Stats) { s.ChangePct = pct(0) }, []string{"same as last week"}, []string{"▲", "▼"}},
+		{"no last week", func(s *Stats) { s.ChangePct = nil }, []string{"You closed 23 tasks.\n"}, []string{"vs last week"}},
+		{"fewer", func(s *Stats) { s.ChangePct = pct(-50) }, []string{"You closed 23 tasks. ▼ 50% vs last week"}, []string{"▲"}},
+		{"the same", func(s *Stats) { s.ChangePct = pct(0) }, []string{"You closed 23 tasks. ±0% vs last week"}, []string{"▲", "▼"}},
 		{"one task", func(s *Stats) {
 			s.Done = 1
 			b := DayStat{Date: s.Days[2].Date, Count: 1}
 			s.Busiest = &b
-		}, []string{"1 task done", "Busiest: Wednesday, 1 task\n"}, []string{"1 tasks"}},
-		{"a one-day streak", func(s *Stats) { s.Streak = 1 }, nil, []string{"streak"}},
-		{"the best streak", func(s *Stats) { s.BestStreak = s.Streak }, []string{"6-day streak · your best yet"}, []string{"best: "}},
-		{"nothing planned", func(s *Stats) { s.NextPlanned, s.NextBusiest = 0, nil }, []string{"Next week is empty so far."}, []string{"planned"}},
+		}, []string{"You closed 1 task.", "Wednesday was your big day\n"}, []string{"1 tasks"}},
+		{"a one-day streak", func(s *Stats) { s.Streak = 1 }, []string{"\nWednesday was your big day\n"}, []string{"in a row", "streak", "🔥"}},
+		{"the best streak", func(s *Stats) { s.BestStreak = s.Streak },
+			[]string{"🔥 6 days in a row · your best yet · Wednesday was your big day"}, []string{"best streak"}},
+		{"no streak, no busiest", func(s *Stats) { s.Streak, s.Busiest = 0, nil },
+			[]string{"You closed 23 tasks. ▲ 35% vs last week\n\nMon 7"}, []string{"big day", "in a row"}},
+		{"nothing planned", func(s *Stats) { s.NextPlanned, s.NextBusiest = 0, nil },
+			[]string{"Next week is empty so far. Two minutes now and Monday starts easy."}, []string{"planned"}},
 		{"one planned", func(s *Stats) {
 			s.NextPlanned = 1
 			d := DayStat{Date: s.Days[0].Date.AddDate(0, 0, 9), Count: 1}
 			s.NextBusiest = &d
-		}, []string{"Next week: 1 task planned, on Wednesday."}, []string{"busiest"}},
+		}, []string{"Next week: 1 task planned so far, on Wednesday. Two minutes now and Monday starts easy."}, []string{"tasks planned"}},
 	}
 	for _, c := range cases {
 		got := text(c.mod)
@@ -249,14 +313,23 @@ func TestHueHexCoversHues(t *testing.T) {
 	if len(hues) == 0 || len(hues) != len(hueHex) {
 		t.Errorf("list.ts has %d hues, hueHex %d", len(hues), len(hueHex))
 	}
+	if len(hues) != len(hueTint) {
+		t.Errorf("list.ts has %d hues, hueTint %d", len(hues), len(hueTint))
+	}
 	hex := regexp.MustCompile(`^#[0-9a-f]{6}$`)
 	for _, h := range hues {
 		if v, ok := hueHex[string(h[1])]; !ok || !hex.MatchString(v) {
 			t.Errorf("hue %s: %q", h[1], v)
 		}
+		if v, ok := hueTint[string(h[1])]; !ok || !hex.MatchString(v) {
+			t.Errorf("hue %s tint: %q", h[1], v)
+		}
 	}
 	if hexOf("") != hueHex["neutral"] || hexOf("teal") != hueHex["neutral"] || hexOf("blue") != hueHex["blue"] {
 		t.Error("an unknown or empty colour is not neutral")
+	}
+	if tintOf("") != hueTint["neutral"] || tintOf("teal") != hueTint["neutral"] || tintOf("blue") != hueTint["blue"] {
+		t.Error("an unknown or empty colour's tint is not neutral")
 	}
 }
 

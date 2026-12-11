@@ -169,7 +169,7 @@ func (q *Queries) WeeklyCandidates(ctx context.Context, now pgtype.Timestamptz) 
 }
 
 const weeklyDone = `-- name: WeeklyDone :many
-SELECT t.completed_at::timestamptz AS completed_at, l.color, l.name
+SELECT t.completed_at::timestamptz AS completed_at, t.title, l.color, l.name
 FROM task t JOIN list l ON l.id = t.list_id
 WHERE t.workspace_id = $1 AND t.status = 'done' AND t.deleted_at IS NULL
   AND t.completed_at >= $2::timestamptz AND t.completed_at < $3::timestamptz
@@ -184,11 +184,12 @@ type WeeklyDoneParams struct {
 
 type WeeklyDoneRow struct {
 	CompletedAt pgtype.Timestamptz
+	Title       string
 	Color       string
 	Name        string
 }
 
-// The live done tasks completed in [@from, @to), with their list's colour and name.
+// The live done tasks completed in [@from, @to) in completion order, with their title and their list's colour and name.
 func (q *Queries) WeeklyDone(ctx context.Context, arg WeeklyDoneParams) ([]WeeklyDoneRow, error) {
 	rows, err := q.db.Query(ctx, weeklyDone, arg.WorkspaceID, arg.FromAt, arg.ToAt)
 	if err != nil {
@@ -198,7 +199,12 @@ func (q *Queries) WeeklyDone(ctx context.Context, arg WeeklyDoneParams) ([]Weekl
 	var items []WeeklyDoneRow
 	for rows.Next() {
 		var i WeeklyDoneRow
-		if err := rows.Scan(&i.CompletedAt, &i.Color, &i.Name); err != nil {
+		if err := rows.Scan(
+			&i.CompletedAt,
+			&i.Title,
+			&i.Color,
+			&i.Name,
+		); err != nil {
 			return nil, err
 		}
 		items = append(items, i)

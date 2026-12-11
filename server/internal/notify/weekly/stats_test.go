@@ -1,8 +1,10 @@
 package weekly
 
 import (
+	"strings"
 	"testing"
 	"time"
+	"unicode/utf8"
 )
 
 var tzTest = time.FixedZone("test", 2*3600)
@@ -12,7 +14,7 @@ func at(day, hour int) time.Time { // December 2026; day 7 is a Monday
 }
 
 func done(day int, name, color string) Done {
-	return Done{CompletedAt: at(day, 10), ListName: name, ListColor: color}
+	return Done{CompletedAt: at(day, 10), Title: name + " task", ListName: name, ListColor: color}
 }
 
 func TestComputeFull(t *testing.T) {
@@ -52,8 +54,19 @@ func TestComputeFull(t *testing.T) {
 	if s.Busiest == nil || s.Busiest.Count != 7 || !s.Busiest.Date.Equal(at(9, 0)) {
 		t.Fatalf("busiest = %+v", s.Busiest)
 	}
-	if len(s.Days[2].ByColor) != 2 || s.Days[2].ByColor[0] != (ColorCount{"#a", 4}) || s.Days[2].ByColor[1] != (ColorCount{"#b", 3}) {
-		t.Fatalf("wednesday colours = %+v", s.Days[2].ByColor)
+	// Wednesday: 7 done at one instant, so in the rows' order; the calendar shows six and counts the seventh.
+	wed := s.Days[2]
+	if wed.Count != 7 || len(wed.Tasks) != 6 || wed.More != 1 {
+		t.Fatalf("wednesday = %+v", wed)
+	}
+	for i, w := range []DoneTask{{"Work task", "#a"}, {"Work task", "#a"}, {"Work task", "#a"}, {"Work task", "#a"},
+		{"Home task", "#b"}, {"Home task", "#b"}} {
+		if wed.Tasks[i] != w {
+			t.Fatalf("wednesday task %d = %+v, want %+v", i, wed.Tasks[i], w)
+		}
+	}
+	if s.Days[0].More != 0 || len(s.Days[0].Tasks) != 2 {
+		t.Fatalf("monday = %+v", s.Days[0])
 	}
 	for i, d := range s.Days {
 		if !d.Date.Equal(at(7+i, 0)) {
@@ -189,6 +202,65 @@ func TestComputeChangePctHalves(t *testing.T) {
 		s := Compute(make([]Done, tc.done), make([]Done, tc.prev), nil, nil, at(7, 0), tzTest)
 		if s.ChangePct == nil || *s.ChangePct != tc.want {
 			t.Fatalf("%d vs %d = %v, want %d", tc.done, tc.prev, s.ChangePct, tc.want)
+		}
+	}
+}
+
+func TestComputeTasksInCompletionOrder(t *testing.T) {
+	mk := func(day, hour int, title string) Done {
+		return Done{CompletedAt: at(day, hour), Title: title, ListName: "A", ListColor: "blue"}
+	}
+	// Out of order on purpose: the calendar follows the completion instants, not the rows.
+	week := []Done{mk(8, 15, "Third"), mk(8, 9, "First"), mk(9, 8, "Wednesday"), mk(8, 11, "Second")}
+	s := Compute(week, nil, nil, nil, at(7, 0), tzTest)
+	got := []string{}
+	for _, d := range s.Days[1].Tasks {
+		got = append(got, d.Title)
+	}
+	if strings.Join(got, ",") != "First,Second,Third" || s.Days[1].More != 0 {
+		t.Fatalf("tuesday = %v (more %d)", got, s.Days[1].More)
+	}
+	if len(s.Days[2].Tasks) != 1 || s.Days[2].Tasks[0] != (DoneTask{"Wednesday", "blue"}) {
+		t.Fatalf("wednesday = %+v", s.Days[2].Tasks)
+	}
+	if len(s.Days[0].Tasks) != 0 || s.Days[0].More != 0 {
+		t.Fatalf("monday = %+v", s.Days[0])
+	}
+}
+
+func TestComputeTasksCapped(t *testing.T) {
+	var week []Done
+	for h := range 9 {
+		week = append(week, Done{CompletedAt: at(7, 8+h), Title: strings.Repeat("x", 30), ListColor: "green"})
+	}
+	s := Compute(week, nil, nil, nil, at(7, 0), tzTest)
+	mon := s.Days[0]
+	if mon.Count != 9 || len(mon.Tasks) != maxPills || mon.More != 9-maxPills {
+		t.Fatalf("monday = %d tasks, %d shown, %d more", mon.Count, len(mon.Tasks), mon.More)
+	}
+	if mon.Tasks[0].Title != strings.Repeat("x", titleMax-1)+"…" {
+		t.Fatalf("title not cut: %q", mon.Tasks[0].Title)
+	}
+}
+
+func TestShortTitle(t *testing.T) {
+	for _, c := range []struct{ in, want string }{
+		{"Standup", "Standup"},
+		{"exactly eighteen c", "exactly eighteen c"},  // 18: kept whole
+		{"nineteen characters", "nineteen characte…"}, // 19: 17 and the ellipsis
+		{"Позвонить бабушке вечером", "Позвонить бабушке…"},
+		{"🔥🔥🔥🔥🔥🔥🔥🔥🔥🔥🔥🔥🔥🔥🔥🔥🔥🔥🔥🔥", strings.Repeat("🔥", 17) + "…"},
+		{"Schedule dentist appointment", "Schedule dentist…"}, // no space before the ellipsis
+		{"  Write\n\tspec  ", "Write spec"},
+		{"", "Untitled task"},
+		{" \n ", "Untitled task"},
+	} {
+		got := shortTitle(c.in)
+		if got != c.want {
+			t.Errorf("shortTitle(%q) = %q, want %q", c.in, got, c.want)
+		}
+		if !utf8.ValidString(got) || utf8.RuneCountInString(got) > titleMax {
+			t.Errorf("shortTitle(%q) = %q: not valid or over %d runes", c.in, got, titleMax)
 		}
 	}
 }

@@ -9,6 +9,7 @@ import (
 // Done is one task completed in the week (a live task of status done).
 type Done struct {
 	CompletedAt time.Time
+	Title       string
 	ListColor   string
 	ListName    string
 }
@@ -17,18 +18,24 @@ type Done struct {
 // (midnight in the report's zone).
 type Planned struct{ Day time.Time }
 
-// ColorCount is the number of done tasks of one list colour.
-type ColorCount struct {
-	Color string
-	Count int
-}
+// The report's calendar shows at most maxPills done tasks a day (the rest are counted
+// in DayStat.More), each title cut to titleMax characters.
+const (
+	maxPills = 6
+	titleMax = 18
+)
 
-// DayStat is one local day: its midnight, the done count and the count split by
-// list colour (largest first, ties by colour).
+// DoneTask is one done task as the report's calendar shows it: its title (cut to
+// titleMax characters, "Untitled task" when empty) and its list's colour.
+type DoneTask struct{ Title, Color string }
+
+// DayStat is one local day: its midnight, the done count, its first maxPills done
+// tasks in completion order and the number of the rest.
 type DayStat struct {
-	Date    time.Time
-	Count   int
-	ByColor []ColorCount
+	Date  time.Time
+	Count int
+	Tasks []DoneTask
+	More  int
 }
 
 // ListCount is the number of done tasks of one list.
@@ -54,7 +61,8 @@ type Stats struct {
 // Compute derives the numbers of the week starting at start (a local Monday
 // midnight in loc). week and prev are the done tasks of this and the previous
 // week, allDoneDates every completion instant of the user, next the tasks planned
-// in the following Monday-Sunday. week must lie in [start, start+7d) and next in the
+// in the following Monday-Sunday. A day's Tasks follow the completion instants, whatever
+// week's order. week must lie in [start, start+7d) and next in the
 // following 7 days (the caller's queries bound them); rows outside those windows
 // are left out of Days, TopLists and NextPlanned (Done and PrevDone are the slice lengths).
 func Compute(week, prev []Done, allDoneDates []time.Time, next []Planned, start time.Time, loc *time.Location) Stats {
@@ -75,31 +83,25 @@ func Compute(week, prev []Done, allDoneDates []time.Time, next []Planned, start 
 		index[dayNumber(dayStart(i))] = i
 	}
 
-	colors := [7]map[string]int{}
+	ordered := slices.Clone(week)
+	slices.SortStableFunc(ordered, func(a, b Done) int { return a.CompletedAt.Compare(b.CompletedAt) })
 	lists := map[[2]string]int{}
-	for _, d := range week {
+	for _, d := range ordered {
 		i, ok := index[dayNumber(d.CompletedAt.In(loc))]
 		if !ok || i > 6 {
 			continue
 		}
-		st.Days[i].Count++
-		if colors[i] == nil {
-			colors[i] = map[string]int{}
+		day := &st.Days[i]
+		day.Count++
+		if len(day.Tasks) < maxPills {
+			day.Tasks = append(day.Tasks, DoneTask{Title: shortTitle(d.Title), Color: d.ListColor})
+		} else {
+			day.More++
 		}
-		colors[i][d.ListColor]++
 		lists[[2]string{d.ListName, d.ListColor}]++
 	}
 	for i := range st.Days {
 		st.Days[i].Date = dayStart(i)
-		for c, n := range colors[i] {
-			st.Days[i].ByColor = append(st.Days[i].ByColor, ColorCount{c, n})
-		}
-		slices.SortFunc(st.Days[i].ByColor, func(a, b ColorCount) int {
-			if a.Count != b.Count {
-				return b.Count - a.Count
-			}
-			return strings.Compare(a.Color, b.Color)
-		})
 	}
 
 	for k, n := range lists {
@@ -167,6 +169,21 @@ func Compute(week, prev []Done, allDoneDates []time.Time, next []Planned, start 
 		}
 	}
 	return st
+}
+
+// shortTitle is a task's title as the report shows it: its whitespace runs folded to one
+// space, cut to titleMax characters (runes, never inside one) with "…" as the last, and
+// "Untitled task" when nothing is left (as the web names an empty title).
+func shortTitle(title string) string {
+	t := strings.Join(strings.Fields(title), " ")
+	if t == "" {
+		return "Untitled task"
+	}
+	r := []rune(t)
+	if len(r) <= titleMax {
+		return t
+	}
+	return strings.TrimRight(string(r[:titleMax-1]), " ") + "…"
 }
 
 // dayNumber is the number of the calendar date t shows (in t's own zone), days

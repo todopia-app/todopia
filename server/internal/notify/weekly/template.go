@@ -33,14 +33,6 @@ var (
 	textReport = texttemplate.Must(texttemplate.ParseFS(templates, "report.txt.tmpl"))
 )
 
-// Bar geometry of the HTML chart, in px: the tallest day's bar, the least a
-// colour's segment gets, and the empty day's line.
-const (
-	barMax     = 64
-	segmentMin = 3
-	textBarMax = 12 // the text chart's tallest bar, in blocks
-)
-
 // Subject is the report's subject for the week starting at week (a local Monday
 // midnight): "Your week in todopia · Dec 8 – 14", the month repeated across a month
 // boundary ("Nov 30 – Dec 6").
@@ -83,112 +75,130 @@ func Render(s Stats, v Voice, week time.Time, appURL, unsubscribeURL string) (ma
 // text say the same.
 type view struct {
 	Subject, Range string
+	Label          string // "YOUR WEEK · DEC 7 – 13", the card's first line
 	Quiet          bool
 	Personal       bool
-	Done           string  // "23 tasks done"
+	Headline       string  // "You closed 23 tasks." or "Quiet week."
 	Change         *change // nil when last week had nothing
-	Streak         string  // "6-day streak"; empty below two days
-	StreakNote     string  // "best: 9" or "your best yet"
-	Busiest        string  // "Busiest: Wednesday, 7 tasks"
-	Bars           []bar
+	Line           string  // "🔥 6 days in a row · best streak 9 · Wednesday was your big day"; quiet: the kind line
+	Days           []day   // the calendar, Monday to Sunday; none in a quiet week
 	TopLists       []topList
-	Next           string // next week's line; in a quiet week, only when something is planned
+	Next           next // next week's line; in a quiet week, only when something is planned
 	AppURL, Unsub  string
 	C              palette
 }
 
+// change is the week's rise or fall: "▲ 35%" in the headline, " vs last week" after it in the text.
 type change struct{ Text, Color string }
 
-type bar struct {
-	Label, Count, Text string // "Wed", "7" ("" when none), the text chart's "███ 7"
-	Segments           []segment
+// day is one column of the calendar: "MON" over "7", its done tasks' pills, "+3 more" for the
+// rest (More), and the text part's line "Mon 7 — Standup, Gym, +3 more".
+type day struct {
+	Weekday, Num, Text string
+	Busiest            bool
+	Pills              []pill
+	More               int
 }
 
-type segment struct {
-	Color  string
-	Height int
-	Top    bool
-}
+// pill is a done task: its title in the hue's ink on the hue's tint, struck through in the
+// ink at a third (Strike, an 8-digit hex).
+type pill struct{ Title, Ink, Tint, Strike string }
 
 type topList struct {
 	Name, Color string
 	Count       int
 }
 
-type palette struct{ Text, Muted, Line, Button, OnButton, Up, Down string }
+// next is a line with its count in bold in the HTML: Lead + Count + Rest.
+type next struct{ Lead, Count, Rest string }
+
+func (n next) String() string { return n.Lead + n.Count + n.Rest }
+
+type palette struct {
+	Text, Muted, Faint, Rest, Page, Card, Busy, Neutral, Button, OnButton, Heading string
+}
 
 func newView(s Stats, v Voice, week time.Time, appURL, unsub string) view {
 	d := view{
-		Subject: Subject(week), Range: weekRange(week), Quiet: s.Quiet, Personal: v.Personal,
-		AppURL: appURL, Unsub: unsub,
-		C: palette{inkText, inkMuted, inkLine, inkButton, inkOnBtn, hueHex["green"], hueHex["orange"]},
+		Subject: Subject(week), Range: weekRange(week), Label: strings.ToUpper("Your week · " + weekRange(week)),
+		Quiet: s.Quiet, Personal: v.Personal, AppURL: appURL, Unsub: unsub,
+		C: palette{
+			Text: inkText, Muted: inkMuted, Faint: inkFaint, Rest: inkRest, Page: inkPage, Card: inkCard, Busy: inkBusy,
+			Neutral: tintOf("neutral"), Button: inkButton, OnButton: inkOnBtn, Heading: inkButton,
+		},
 	}
 	if s.Quiet {
+		d.Headline = "Quiet week."
+		d.Line = "Want to plan the next one in two minutes?"
 		if s.NextPlanned > 0 {
-			d.Next = tasks(s.NextPlanned) + " " + plural(s.NextPlanned, "is", "are") + " already planned for it."
+			d.Next = next{"", tasks(s.NextPlanned), " " + plural(s.NextPlanned, "is", "are") + " already planned for it."}
 		}
 		return d
 	}
-	d.Done = tasks(s.Done) + " done"
+	d.Headline = "You closed " + tasks(s.Done) + "."
 	if p := s.ChangePct; p != nil {
 		switch {
 		case *p > 0:
-			d.Change = &change{"▲ " + strconv.Itoa(*p) + "% vs last week", d.C.Up}
+			d.Change = &change{"▲ " + strconv.Itoa(*p) + "%", inkUp}
 		case *p < 0:
-			d.Change = &change{"▼ " + strconv.Itoa(-*p) + "% vs last week", d.C.Down}
+			d.Change = &change{"▼ " + strconv.Itoa(-*p) + "%", hueHex["orange"]}
 		default:
-			d.Change = &change{"same as last week", d.C.Muted}
+			d.Change = &change{"±0%", inkMuted}
 		}
 	}
+	var parts []string
 	if s.Streak >= 2 {
-		d.Streak = strconv.Itoa(s.Streak) + "-day streak"
-		d.StreakNote = "best: " + strconv.Itoa(s.BestStreak)
-		if s.BestStreak <= s.Streak {
-			d.StreakNote = "your best yet"
+		parts = append(parts, "🔥 "+strconv.Itoa(s.Streak)+" days in a row")
+		if s.BestStreak > s.Streak {
+			parts = append(parts, "best streak "+strconv.Itoa(s.BestStreak))
+		} else {
+			parts = append(parts, "your best yet")
 		}
 	}
 	if b := s.Busiest; b != nil {
-		d.Busiest = "Busiest: " + b.Date.Weekday().String() + ", " + tasks(b.Count)
+		parts = append(parts, b.Date.Weekday().String()+" was your big day")
 	}
-	d.Bars = bars(s.Days)
+	d.Line = strings.Join(parts, " · ")
+	d.Days = days(s.Days, s.Busiest)
 	for _, l := range s.TopLists {
 		d.TopLists = append(d.TopLists, topList{l.Name, hexOf(l.Color), l.Count})
 	}
+	const easy = " Two minutes now and Monday starts easy."
 	switch {
 	case s.NextPlanned == 0:
-		d.Next = "Next week is empty so far."
+		d.Next = next{Lead: "Next week is empty so far." + easy}
 	case s.NextPlanned == 1 && s.NextBusiest != nil:
-		d.Next = "Next week: 1 task planned, on " + s.NextBusiest.Date.Weekday().String() + "."
-	case s.NextBusiest != nil:
-		d.Next = "Next week: " + tasks(s.NextPlanned) + " planned, " + s.NextBusiest.Date.Weekday().String() +
-			" is the busiest (" + strconv.Itoa(s.NextBusiest.Count) + ")."
+		d.Next = next{"Next week: ", "1 task", " planned so far, on " + s.NextBusiest.Date.Weekday().String() + "." + easy}
 	default:
-		d.Next = "Next week: " + tasks(s.NextPlanned) + " planned."
+		d.Next = next{"Next week: ", tasks(s.NextPlanned), " planned so far." + easy}
 	}
 	return d
 }
 
-// bars draws each day as one bar split in its lists' colours, the largest colour at
-// the bottom, scaled to the busiest day.
-func bars(days [7]DayStat) []bar {
-	most := 0
-	for _, d := range days {
-		most = max(most, d.Count)
-	}
-	out := make([]bar, len(days))
-	for i, d := range days {
-		b := bar{Label: d.Date.Format("Mon"), Text: "–"}
-		if d.Count > 0 {
-			b.Count = strconv.Itoa(d.Count)
-			b.Text = strings.Repeat("█", max(1, (d.Count*textBarMax+most/2)/most)) + " " + b.Count
-			for j := len(d.ByColor) - 1; j >= 0; j-- {
-				c := d.ByColor[j]
-				b.Segments = append(b.Segments, segment{
-					Color: hexOf(c.Color), Height: max(segmentMin, (c.Count*barMax+most/2)/most), Top: j == len(d.ByColor)-1,
-				})
-			}
+// days lays the week out as the calendar's columns: each day's done tasks as pills in their
+// lists' colours, the busiest day marked.
+func days(ds [7]DayStat, busiest *DayStat) []day {
+	out := make([]day, len(ds))
+	for i, d := range ds {
+		c := day{
+			Weekday: strings.ToUpper(d.Date.Format("Mon")), Num: strconv.Itoa(d.Date.Day()),
+			Busiest: busiest != nil && d.Date.Equal(busiest.Date),
 		}
-		out[i] = b
+		titles := make([]string, 0, len(d.Tasks)+1)
+		for _, t := range d.Tasks {
+			ink := hexOf(t.Color)
+			c.Pills = append(c.Pills, pill{Title: t.Title, Ink: ink, Tint: tintOf(t.Color), Strike: ink + "55"})
+			titles = append(titles, t.Title)
+		}
+		if c.More = d.More; c.More > 0 {
+			titles = append(titles, "+"+strconv.Itoa(c.More)+" more")
+		}
+		text := "rest"
+		if len(titles) > 0 {
+			text = strings.Join(titles, ", ")
+		}
+		c.Text = d.Date.Format("Mon 2") + " — " + text
+		out[i] = c
 	}
 	return out
 }

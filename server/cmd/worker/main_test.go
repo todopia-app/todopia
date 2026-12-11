@@ -445,9 +445,9 @@ func TestDevFunnelEventUsage(t *testing.T) {
 func TestWeeklyPreview(t *testing.T) {
 	dir := t.TempDir()
 	for variant, want := range map[string]struct{ has, not string }{
-		"full":     {"23 tasks done", "Quiet week"},
-		"quiet":    {"Quiet week", "tasks done"},
-		"selfhost": {"23 tasks done", "Dima"},
+		"full":     {"You closed 23 tasks.", "Quiet week"},
+		"quiet":    {"Quiet week", "You closed"},
+		"selfhost": {"You closed 23 tasks.", "Dima"},
 	} {
 		t.Run(variant, func(t *testing.T) {
 			out := filepath.Join(dir, variant+".html")

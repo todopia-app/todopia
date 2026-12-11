@@ -365,7 +365,7 @@ func (l *Loop) done(ctx context.Context, qs *q.Queries, ws pgtype.UUID, from, to
 	}
 	out := make([]Done, len(rows))
 	for i, r := range rows {
-		out[i] = Done{CompletedAt: r.CompletedAt.Time, ListColor: r.Color, ListName: r.Name}
+		out[i] = Done{CompletedAt: r.CompletedAt.Time, Title: r.Title, ListColor: r.Color, ListName: r.Name}
 	}
 	return out, nil
 }

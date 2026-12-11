@@ -55,6 +55,7 @@ func (e *env) account(email string, created time.Time, tz string, off bool) acct
 }
 
 type taskOpt struct {
+	title       string // "t" when empty
 	status      string
 	completedAt *time.Time
 	trashed     bool
@@ -69,6 +70,9 @@ func (e *env) task(a acct, o taskOpt) {
 	e.t.Helper()
 	if o.kind == "" {
 		o.kind = "none"
+	}
+	if o.title == "" {
+		o.title = "t"
 	}
 	if o.updatedAt.IsZero() {
 		o.updatedAt = now
@@ -87,8 +91,8 @@ func (e *env) task(a acct, o taskOpt) {
 		endDate = o.startDate
 	}
 	e.exec(`INSERT INTO task (id, workspace_id, list_id, title, status, sort_key, completed_at, schedule_kind, start_at, end_at, start_date, end_date, tz, updated_at, deleted_at)
-		VALUES ($1, $2, $3, 't', $4, 'a', $5, $6, $7, $8, $9::date, $10::date, $11, $12, $13)`,
-		uuid.New(), a.ws, a.list, o.status, o.completedAt, o.kind, o.startAt, endAt, o.startDate, endDate, o.tz, o.updatedAt, deleted)
+		VALUES ($1, $2, $3, $14, $4, 'a', $5, $6, $7, $8, $9::date, $10::date, $11, $12, $13)`,
+		uuid.New(), a.ws, a.list, o.status, o.completedAt, o.kind, o.startAt, endAt, o.startDate, endDate, o.tz, o.updatedAt, deleted, o.title)
 }
 
 func (e *env) report(a acct, week string, quiet bool, sent time.Time) {
@@ -212,8 +216,8 @@ func TestQueriesDoneExcludesTrashedAndTodo(t *testing.T) {
 	a := e.account("a@example.com", now.Add(-30*24*time.Hour), "", false)
 	from, to := now.Add(-7*24*time.Hour), now
 	in1, in2, out := now.Add(-3*24*time.Hour), now.Add(-24*time.Hour), now.Add(-9*24*time.Hour)
-	e.task(a, taskOpt{status: "done", completedAt: &in1})
-	e.task(a, taskOpt{status: "done", completedAt: &in2})
+	e.task(a, taskOpt{status: "done", completedAt: &in2, title: "Later"}) // inserted first: the rows follow completed_at
+	e.task(a, taskOpt{status: "done", completedAt: &in1, title: "Earlier"})
 	e.task(a, taskOpt{status: "done", completedAt: &in2, trashed: true})
 	e.task(a, taskOpt{status: "todo"})
 	e.task(a, taskOpt{status: "done", completedAt: &out})
@@ -222,7 +226,8 @@ func TestQueriesDoneExcludesTrashedAndTodo(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if len(rows) != 2 || !rows[0].CompletedAt.Time.Equal(in1) || rows[0].Color != "blue" || rows[0].Name != "Inbox" {
+	if len(rows) != 2 || !rows[0].CompletedAt.Time.Equal(in1) || rows[0].Title != "Earlier" || rows[0].Color != "blue" ||
+		rows[0].Name != "Inbox" || rows[1].Title != "Later" {
 		t.Fatalf("rows = %+v", rows)
 	}
 	all, err := e.q.WeeklyDoneDates(e.ctx, pgUUID(a.ws))
