@@ -137,9 +137,7 @@ internal fun priorityBuckets(
         val done = f.closed
         if (done && f.id !in lingering) continue
         val note = f.isNote
-        // A lingering task keeps its place though dated: a completion moves it to today (owner 2026-12-11).
-        val gone = if (hidden != null) f.id in hidden else scheduled.isNotEmpty() && !note && f.id in scheduled
-        if (gone && f.id !in lingering) continue
+        if (if (hidden != null) f.id in hidden else scheduled.isNotEmpty() && !note && f.id in scheduled) continue
         val p = if (note) 0 else priorityOf(f.task)
         if (f.status == TaskStatus.TASK_STATUS_TODO) open[p]++
         rows[p] += taskRow(
@@ -206,9 +204,7 @@ internal fun tagBuckets(
         val done = f.closed
         if (done && f.id !in lingering) continue
         val note = f.isNote
-        // A lingering task keeps its place though dated: a completion moves it to today (owner 2026-12-11).
-        val gone = if (hidden != null) f.id in hidden else scheduled.isNotEmpty() && !note && f.id in scheduled
-        if (gone && f.id !in lingering) continue
+        if (if (hidden != null) f.id in hidden else scheduled.isNotEmpty() && !note && f.id in scheduled) continue
         val ids = tagIds[f.id]
         if (ids != null) for (t in ids) add(t, f, done, note, wontDo) else add(null, f, done, note, wontDo)
     }

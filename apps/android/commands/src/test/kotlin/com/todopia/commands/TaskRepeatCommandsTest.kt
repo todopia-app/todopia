@@ -22,9 +22,7 @@ private fun series(rrule: String = WEEKLY, over: (Task) -> Task = { it }) =
 class TaskRepeatCommandsTest {
     private val setRepeat = TaskRepeatCommands.setRepeat
 
-    // Completion keeps the date here (`done_keeps_date`): these cases are about the copies, not the move to today.
-    private fun on(vararg tasks: Task) =
-        harness(tasks = tasks.toList(), settings = settings { it.copy(done_keeps_date = true) }, now = MONDAY)
+    private fun on(vararg tasks: Task) = harness(tasks = tasks.toList(), now = MONDAY)
 
     private fun w(h: Harness) = h.task("w")!!
 

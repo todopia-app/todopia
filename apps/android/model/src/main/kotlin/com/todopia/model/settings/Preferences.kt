@@ -102,11 +102,6 @@ data class Preferences(
      * allowed; off, 23:00-07:00 by default ([nightOf]).
      */
     val night: Night = Night.DEFAULT,
-    /**
-     * Completing a task moves it to the day it is completed (owner 2026-12-11); on by default (the row stores
-     * `done_keeps_date`).
-     */
-    val moveDoneToToday: Boolean = true,
     /** The weekly report e-mail (retention e-mail spec 2026-12-11): on by default (the row stores `weekly_report_off`). */
     val weeklyReport: Boolean = true
 )
@@ -197,7 +192,6 @@ fun preferences(s: UserSettings?, locale: Locale): Preferences = Preferences(
     hideCompletedSubtasks = s?.hide_completed_subtasks ?: false,
     appIcon = appIconChoice(s),
     night = nightOf(s),
-    moveDoneToToday = !(s?.done_keeps_date ?: false),
     weeklyReport = !(s?.weekly_report_off ?: false)
 )
 

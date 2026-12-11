@@ -192,9 +192,9 @@ private fun durationText(min: Int): String {
 }
 
 /**
- * Tasks (the web's Tasks section): Title case, the completion sound (choosing one plays it, even the current one),
- * Celebrations and Move completed tasks to today; then "Show in the lists": completed tasks, completed subtasks, notes.
- * The web's "Delete tasks with" (the delete key) has no row here: Android binds no key to delete a task.
+ * Tasks (the web's Tasks section): Title case, the completion sound (choosing one plays it, even the current one) and
+ * Celebrations; then "Show in the lists": completed tasks, completed subtasks, notes. The web's "Delete tasks with"
+ * (the delete key) has no row here: Android binds no key to delete a task.
  */
 @Composable
 internal fun TasksSection(prefs: Preferences, runner: Runner, enabled: Boolean, preview: (UiSound) -> Unit) {
@@ -235,14 +235,6 @@ internal fun TasksSection(prefs: Preferences, runner: Runner, enabled: Boolean, 
             prefs.celebrations,
             { runner.run(SettingsCommands.celebrations, it) },
             hint = stringResource(R.string.settings_celebrations_hint),
-            enabled = enabled
-        )
-        RowDivider()
-        SwitchRow(
-            stringResource(R.string.settings_move_done),
-            prefs.moveDoneToToday,
-            { runner.run(SettingsCommands.moveDoneToToday, it) },
-            hint = stringResource(R.string.settings_move_done_hint),
             enabled = enabled
         )
     }

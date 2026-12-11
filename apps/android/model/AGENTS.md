@@ -209,8 +209,6 @@ palette's `fuzzy.ts`, the device archive's documents (`archived`; spec §3 leave
   `doneOpen` / `lingering` / draft. Hide scheduled defaults to true in `SidebarView` and false in `SidebarOptions`, as in
   the web. A row's `done` means closed (done or won't do; `wontDo` marks the latter), `lingering` only a task in
   `lingering` (List mode; the flat modes mark every closed row, as the web); `note` rows are never done and in no count.
-  A lingering task keeps its place under "hide scheduled" though dated (completing moves a task to today, owner
-  2026-12-11), in every grouping.
 - **Closed subtasks in place** (owner 2026-11-24, the web's `hide_completed_subtasks`): in List mode a closed subtask has a
   row under its parent, with what hangs under it, while `SidebarOptions.hideCompletedSubtasks` is false (the synced
   preference's default: `Preferences.hideCompletedSubtasks` is false). `SidebarOptions` itself defaults to true (hidden):

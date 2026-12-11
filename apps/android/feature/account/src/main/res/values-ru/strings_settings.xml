@@ -56,8 +56,6 @@
     <string name="settings_sound_off">Выкл.</string>
     <string name="settings_celebrations">Праздничные эффекты</string>
     <string name="settings_celebrations_hint">Фанфары, когда вы закрываете день, и кольца прогресса у задач с подзадачами.</string>
-    <string name="settings_move_done">Переносить выполненные на сегодня</string>
-    <string name="settings_move_done_hint">Выполненная задача переезжает на день, когда вы её выполнили, и сохраняет своё время.</string>
 
     <string name="settings_email">Почта</string>
     <string name="settings_weekly_report">Еженедельный отчёт на почту</string>

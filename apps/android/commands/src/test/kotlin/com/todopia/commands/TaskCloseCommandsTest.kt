@@ -1,6 +1,6 @@
 // Port of the task.toggleDone / task.toggleWontDo / task.delete / task.deleteRepeat / task.toggleBacklog cases of
-// web/src/lib/commands/defs/defs.test.ts ("task commands", "subtask commands", "M5a", "M5b", "task.toggleWontDo",
-// "completing moves the task to today").
+// web/src/lib/commands/defs/defs.test.ts ("task commands", "subtask commands", "M5a", "M5b", "task.toggleWontDo"), and
+// the cases that a completion keeps the task's schedule (owner 2026-12-11).
 package com.todopia.appmands
 
 import com.todopia.core.atWallTime
@@ -8,6 +8,7 @@ import com.todopia.core.epochDayOfIso
 import com.todopia.core.parseIsoDate
 import com.todopia.model.mutation.paths
 import com.todopia.model.repeat.DeleteScope
+import com.todopia.model.schedule.SCHEDULE_PATHS
 import com.todopia.model.schedule.Schedule
 import com.todopia.model.schedule.scheduleOf
 import com.todopia.model.schedule.withSchedule
@@ -43,14 +44,11 @@ class TaskCloseCommandsTest {
     private val toggleDone = TaskCloseCommands.toggleDone
     private val toggleWontDo = TaskCloseCommands.toggleWontDo
 
-    /** Completion keeps the date here (`done_keeps_date`): these cases are about the copies, not the move to today. */
     private fun on(
         vararg tasks: Task,
         tags: List<todopia.sync.v1.Tag> = emptyList(),
         links: List<todopia.sync.v1.TaskTag> = emptyList()
-    ) = harness(tasks = tasks.toList(), tags = tags, links = links, settings = keepsDate, now = MONDAY)
-
-    private val keepsDate = settings { it.copy(done_keeps_date = true) }
+    ) = harness(tasks = tasks.toList(), tags = tags, links = links, now = MONDAY)
 
     private fun copies(h: Harness) = h.store.tasks.values.filter {
         it.id != "w" && it.parent_task_id.isEmpty() &&
@@ -61,7 +59,7 @@ class TaskCloseCommandsTest {
 
     @Test
     fun toggleDoneFlipsTheStatus() {
-        val h = harness(tasks = listOf(top("a", "a")), settings = keepsDate)
+        val h = harness(tasks = listOf(top("a", "a")))
         val out = h.run(toggleDone, Subject("a"))
         assertEquals(RunOutcome.Ran(Closed(DONE, listOf("a"), null, null)), out)
         assertEquals(DONE, h.task("a")!!.status)
@@ -88,8 +86,7 @@ class TaskCloseCommandsTest {
                     sub("c2", "p", "b"),
                     sub("g", "c1", "a"),
                     sub("w", "p", "c", status = WONT)
-                ),
-                settings = keepsDate
+                )
             )
         val sent = h.roundTrip(toggleDone, Subject("p"))
         assertEquals(listOf("p", "c1", "g", "c2"), sent.map { it.id })
@@ -480,64 +477,68 @@ class TaskCloseCommandsTest {
         assertTrue(h.available(TaskCloseCommands.toggleBacklog, TaskRef("p")))
     }
 
-    // Owner 2026-12-11: a completed task moves to the day it is completed (`settings.moveDoneToToday`, on by default).
+    // Completing a task never changes its date or time, on any surface (owner 2026-12-11: the move to today is gone,
+    // after it moved a card ticked on a Saturday to Friday). The row says `done_keeps_date = false`, the value that
+    // used to move a completed task to today; the clock is on Monday 16 Nov.
 
-    private fun moving(vararg tasks: Task, keep: Boolean = false) =
-        harness(tasks = tasks.toList(), settings = settings { it.copy(done_keeps_date = keep) }, now = MONDAY)
+    private fun completing(vararg tasks: Task) =
+        harness(tasks = tasks.toList(), settings = settings { it.copy(done_keeps_date = false) }, now = MONDAY)
 
     private fun dated(id: String, s: Schedule) = top(id, id).withSchedule(s)
 
     private fun scheduleIn(h: Harness, id: String) = scheduleOf(h.task(id)!!)
 
-    private val todayAllDay = Schedule.AllDay("2026-11-16", "2026-11-16")
-    private val earlier = Schedule.AllDay("2026-11-12", "2026-11-12")
+    /** The schedule fields every mutation sent wrote (none, for a completion). */
+    private fun schedulePaths(h: Harness) = h.store.sent.flatMap { it.paths }.filter { it in SCHEDULE_PATHS }
 
     @Test
-    fun completingMovesAnUndatedTaskToAllDayTodayAndAnEarlierOrLaterOneThereOneUndoStepEach() {
-        val h = moving(top("u", "a"), dated("e", earlier), dated("l", Schedule.AllDay("2026-11-20", "2026-11-20")))
-        for (id in listOf("u", "e", "l")) {
-            h.roundTrip(toggleDone, Subject(id)) // one step: one undo gives the state back
-            assertEquals(DONE, h.task(id)!!.status, id)
-            assertEquals(todayAllDay, scheduleIn(h, id), id)
-        }
-    }
-
-    @Test
-    fun aCompletedTimedTaskKeepsItsTimeOfDayAndDuration() {
-        val h = moving(dated("t", berlin("2026-11-13", 8 * 60 + 15, 8 * 60 + 15 + 285)))
+    fun completingATimedTaskOnALaterDayKeepsItsStartEndAndZone() {
+        val tuesday = berlin("2026-11-17", 9 * 60, 10 * 60 + 30)
+        val h = completing(dated("t", tuesday))
+        val before = h.task("t")!!
         h.run(toggleDone, Subject("t"))
-        assertEquals(berlin("2026-11-16", 8 * 60 + 15, 8 * 60 + 15 + 285), scheduleIn(h, "t"))
+        val t = h.task("t")!!
+        assertEquals(DONE, t.status)
+        assertEquals(tuesday, scheduleOf(t))
+        assertEquals(listOf(before.start_at, before.end_at, before.tz), listOf(t.start_at, t.end_at, t.tz))
+        assertEquals(emptyList(), schedulePaths(h))
     }
 
     @Test
-    fun staysATaskOnTodayOrSpanningItWithThePreferenceOffWontDoAndAReopen() {
-        val span = Schedule.AllDay("2026-11-15", "2026-11-17")
-        val h = moving(dated("s", span), dated("o", todayAllDay))
-        h.run(toggleDone, Subject("s"))
-        h.run(toggleDone, Subject("o"))
-        assertEquals(span, scheduleIn(h, "s"))
-        assertEquals(listOf(listOf("status"), listOf("status")), h.store.calls.map { b -> b.single().paths })
-
-        val kept = moving(dated("k", earlier), keep = true)
-        kept.run(toggleDone, Subject("k"))
-        assertEquals(earlier, scheduleIn(kept, "k"))
-
-        val wont = moving(dated("w", earlier))
-        wont.run(toggleWontDo, Subject("w"))
-        assertEquals(earlier, scheduleIn(wont, "w"))
-
-        val reopened = moving(dated("r", earlier).copy(status = DONE))
-        reopened.run(toggleDone, Subject("r"))
-        assertEquals(TODO, reopened.task("r")!!.status)
-        assertEquals(earlier, scheduleIn(reopened, "r"))
+    fun completingAnAllDayTaskOnAnEarlierDayKeepsItsDateAMultiDayOneBothDates() {
+        val sunday = Schedule.AllDay("2026-11-15", "2026-11-15")
+        val span = Schedule.AllDay("2026-11-12", "2026-11-14")
+        val h = completing(dated("e", sunday), dated("m", span))
+        h.run(toggleDone, Subject("e"))
+        h.run(toggleDone, Subject("m"))
+        assertEquals(listOf(DONE, DONE), listOf("e", "m").map { h.task(it)!!.status })
+        assertEquals(sunday, scheduleIn(h, "e"))
+        assertEquals(span, scheduleIn(h, "m"))
+        assertEquals(emptyList(), schedulePaths(h))
     }
 
     @Test
-    fun aCompletedLaterOccurrencesDoneCopyLandsOnTodayTheSeriesKeepsItsRuleAndStart() {
-        val h = harness(tasks = listOf(series()), settings = settings(), now = MONDAY)
-        h.run(toggleDone, Subject("w", "2026-11-23"))
-        val copy = copies(h).single { it.status == DONE }
-        assertEquals(todayAllDay, scheduleOf(copy))
-        assertEquals(WEEKLY to "2026-11-16", w(h).rrule to w(h).start_date)
+    fun completingAnUndatedTaskLeavesItUndated() {
+        val h = completing(top("u", "a"))
+        h.run(toggleDone, Subject("u"))
+        assertEquals(DONE, h.task("u")!!.status)
+        assertEquals(Schedule.None, scheduleIn(h, "u"))
+        assertEquals(emptyList(), schedulePaths(h))
+    }
+
+    @Test
+    fun completingAnUpcomingOccurrencePutsTheDoneCopyOnTheOccurrencesOwnDay() {
+        val h = completing(allDaySeries("w", "FREQ=DAILY", "2026-11-16") { it.copy(list_id = INBOX, sort_key = "m") })
+        h.run(toggleDone, Subject("w", "2026-11-17"))
+        val copy = copies(h).single()
+        assertEquals(DONE, copy.status)
+        assertEquals(Schedule.AllDay("2026-11-17", "2026-11-17"), scheduleOf(copy))
+        assertEquals(listOf("2026-11-17"), w(h).exdates)
+        assertEquals("FREQ=DAILY" to "2026-11-16", w(h).rrule to w(h).start_date)
+    }
+
+    @Test
+    fun thereIsNoMoveToTodayPreference() {
+        assertNull(Commands["settings.moveDoneToToday"])
     }
 }

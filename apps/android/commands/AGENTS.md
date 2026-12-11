@@ -55,13 +55,11 @@ Pure Kotlin/JVM.
   is no step) are preferences, no undo step. The calendar's handles and Settings → Calendar run `nightHours`. The web's
   `calendar.toggleNightOpen` is a device view state: on Android it is the calendar's own (`CalendarController`), with no
   palette to offer it, so it is not in the registry; nor is `nightHours`' no-argument form (the palette's "open Settings").
-- **Completed tasks move to today (owner 2026-12-11):** `task.toggleDone` moves a completed task, or a completed
-  occurrence's done copy, to the device's today in the same step (`doneToToday`: a dated task keeps its time of day by
-  `pickDay`, an undated one becomes all-day today; one whose days already hold today, and a series, stay; won't do and
-  a reopen never move), unless the synced `done_keeps_date` is set: `settings.moveDoneToToday {Boolean}` ("Move
-  completed tasks to today", on by default) is a preference, no undo step. The web's `settings.deleteKey` (the delete
-  key of a selected task, `delete_needs_mod`) is not ported: Android binds no key to delete a task. Tests about other
-  things give the harness a `done_keeps_date` row, as the web's do.
+- **Completing keeps the schedule (owner 2026-12-11):** `task.toggleDone` never changes a task's date or time, and a
+  completed occurrence's done copy is on the occurrence's own day. The move to today and `settings.moveDoneToToday`
+  were removed on every client; the synced `done_keeps_date` stays on the wire (`:sync` masks it) and no client reads
+  it. The web's `settings.deleteKey` (the delete key of a selected task, `delete_needs_mod`) is not ported: Android
+  binds no key to delete a task.
 - **Weekly report e-mail (retention e-mail spec 2026-12-11):** `settings.weeklyReport {Boolean}` ("Weekly report e-mail",
   on = reports sent, on by default) is a preference, no undo step; the row stores the inverse, `weekly_report_off`.
 - **Repeating subtasks (ADR 0068):** `task.setRepeat` takes a subtask (a backlog subtask of a backlog parent takes no

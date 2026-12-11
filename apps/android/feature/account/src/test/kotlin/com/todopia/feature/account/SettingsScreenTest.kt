@@ -579,15 +579,6 @@ class SettingsScreenTest : AccountFixture() {
         assertEquals(true, store.row?.celebrations_off)
     }
 
-    @Test
-    fun moveCompletedTasksToTodayIsOnByDefaultAndStoresDoneKeepsDate() {
-        val store = show(at = SettingsPage.Tasks)
-        switchOf("Move completed tasks to today").assertIsOn().performClick()
-        assertEquals(true, store.row?.done_keeps_date)
-        switchOf("Move completed tasks to today").assertIsOff().performClick()
-        assertEquals(false, store.row?.done_keeps_date)
-    }
-
     // Reminders.
 
     @Test

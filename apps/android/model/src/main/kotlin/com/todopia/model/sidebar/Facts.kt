@@ -219,8 +219,7 @@ internal fun hiddenIds(
     fun keep(f: TaskFact): Boolean {
         if (f.closed && f.id !in lingering) return false
         val note = f.isNote
-        // A lingering task keeps its place though dated: a completion moves it to today (owner 2026-12-11).
-        var kept = !note && (f.id !in scheduled || f.id in lingering)
+        var kept = !note && f.id !in scheduled
         val under = kids?.get(f.id)
         if (under != null) for (k in under) if (keep(k)) kept = true
         if (!kept && !note) hidden += f.id

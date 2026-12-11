@@ -1,6 +1,6 @@
 // Port of web/src/lib/commands/defs/task.ts: task.toggleDone, task.toggleWontDo (donePlan, wontDoPlan, closeStep,
-// doneToToday, reopenStep), task.delete, task.deleteRepeat (deleteSeries, deleteRepeatStep), task.toggleBacklog
-// (backlogMove, backlogPlan) — the single forms (`{items}` sets are not in v1).
+// reopenStep), task.delete, task.deleteRepeat (deleteSeries, deleteRepeatStep), task.toggleBacklog (backlogMove,
+// backlogPlan) — the single forms (`{items}` sets are not in v1).
 package com.todopia.appmands
 
 import com.todopia.model.backlog.fromBacklog
@@ -10,13 +10,7 @@ import com.todopia.model.repeat.closeOccurrenceMutations
 import com.todopia.model.repeat.currentOccurrence
 import com.todopia.model.repeat.deleteOccurrenceMutations
 import com.todopia.model.schedule.Schedule
-import com.todopia.model.schedule.ScheduleCtx
-import com.todopia.model.schedule.daysOf
-import com.todopia.model.schedule.pickDay
 import com.todopia.model.schedule.scheduleOf
-import com.todopia.model.schedule.setSchedule
-import com.todopia.model.schedule.today
-import com.todopia.model.schedule.validSchedule
 import com.todopia.model.store.PlannerReader
 import com.todopia.model.subtasks.closeTree
 import com.todopia.model.subtasks.reopenChain
@@ -24,7 +18,6 @@ import com.todopia.model.task.isClosed
 import com.todopia.model.task.isNote
 import com.todopia.model.task.isWontDo
 import com.todopia.model.task.trashTask
-import todopia.sync.v1.Mutation
 import todopia.sync.v1.Task
 import todopia.sync.v1.TaskStatus
 
@@ -43,23 +36,13 @@ object TaskCloseCommands {
 
     /**
      * The closing as [status] in one step: a task with its open subtree (`closeTree`), a series' occurrence by a closed
-     * copy and the series' advance or the occurrence's exdate (A16). A completed task, or a completed occurrence's
-     * copy, moves to today in the same step unless the user turned it off ([doneToToday]).
+     * copy and the series' advance or the occurrence's exdate (A16).
      */
     private fun closeStep(ctx: CommandContext, i: Item, status: TaskStatus): CommandResult? {
         val celebrates = status == TaskStatus.TASK_STATUS_DONE
-        val p = Projection(ctx.reader)
-        // Owner 2026-12-11: a completed task (a completed occurrence's copy) moves to today, unless turned off.
-        val toTodayOn = celebrates && ctx.prefs.moveDoneToToday
-        fun toToday(id: String) {
-            val t = if (toTodayOn) p.tasks[id] else null
-            t?.let { doneToToday(it, ctx.scheduleCtx) }?.let { p.add(listOf(it)) }
-        }
         if (i.occurrence == null) {
             val celebrate = if (celebrates) listOf(i.t.id) else emptyList()
-            p.add(closeTree(ctx.reader, i.t, status))
-            toToday(i.t.id)
-            return CommandResult.Data(p.mutations, info = Closed(status, celebrate, null, null))
+            return CommandResult.Data(closeTree(ctx.reader, i.t, status), info = Closed(status, celebrate, null, null))
         }
         val copyId = ctx.idGen()
         val r = closeOccurrenceMutations(
@@ -72,9 +55,7 @@ object TaskCloseCommands {
             i.occurrence
         ) ?: return null
         if (r.mutations.isEmpty()) return null
-        p.add(r.mutations)
         val copied = creates(r.mutations, copyId)
-        if (copied) toToday(copyId)
         val next = r.next
         // No next and no copy: the last occurrence closed the task itself.
         val notice = when {
@@ -87,23 +68,7 @@ object TaskCloseCommands {
             copied -> listOf(i.t.id, copyId)
             else -> listOf(i.t.id)
         }
-        return CommandResult.Data(p.mutations, info = Closed(status, celebrate, notice, if (copied) copyId else null))
-    }
-
-    /**
-     * A completed task to the day it is completed (owner 2026-12-11, `settings.moveDoneToToday`): the week's done tasks
-     * show where they were done. A dated task keeps its time of day (`pickDay`), an undated one becomes all-day today;
-     * one whose days already hold today, and a series (its date is the rule's start: only an occurrence's copy moves),
-     * stay. Its reminders are not touched (a closed task fires none). Null when nothing moves.
-     */
-    private fun doneToToday(t: Task, c: ScheduleCtx): Mutation? {
-        if (t.rrule.isNotEmpty()) return null
-        val s = scheduleOf(t)
-        val day = today(c)
-        val days = daysOf(s, c.zone)
-        if (days != null && days.from <= day && day <= days.to) return null
-        val next = pickDay(s, day, c)
-        return if (validSchedule(next)) setSchedule(t, next) else null
+        return CommandResult.Data(r.mutations, info = Closed(status, celebrate, notice, if (copied) copyId else null))
     }
 
     /**

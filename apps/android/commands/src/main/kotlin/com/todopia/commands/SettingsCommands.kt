@@ -28,7 +28,6 @@ import com.todopia.model.settings.setHideCompletedSubtasks
 import com.todopia.model.settings.setHideNotes
 import com.todopia.model.settings.setHighlightWeekends
 import com.todopia.model.settings.setMotto
-import com.todopia.model.settings.setMoveDoneToToday
 import com.todopia.model.settings.setNightHidden
 import com.todopia.model.settings.setNightHours
 import com.todopia.model.settings.setShowMotto
@@ -132,13 +131,6 @@ object SettingsCommands {
 
     /** The gamification switch (the row stores `celebrations_off`). */
     val celebrations = preference<Boolean>("settings.celebrations", "Celebrations", set = ::setCelebrations)
-
-    /**
-     * Completing a task moves it to the day it is completed (owner 2026-12-11: the week's done tasks show where they
-     * were done; `task.toggleDone` reads it), on by default; the row stores `done_keeps_date`.
-     */
-    val moveDoneToToday =
-        preference<Boolean>("settings.moveDoneToToday", "Move completed tasks to today", set = ::setMoveDoneToToday)
 
     /** The weekly report e-mail (retention e-mail spec 2026-12-11); the row stores `weekly_report_off`. */
     val weeklyReport = preference<Boolean>("settings.weeklyReport", "Weekly report e-mail", set = ::setWeeklyReport)
