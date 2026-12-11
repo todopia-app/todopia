@@ -29,7 +29,6 @@ import com.todopia.model.settings.setHideNotes
 import com.todopia.model.settings.setHighlightWeekends
 import com.todopia.model.settings.setMotto
 import com.todopia.model.settings.setMoveDoneToToday
-import com.todopia.model.settings.setWeeklyReport
 import com.todopia.model.settings.setNightHidden
 import com.todopia.model.settings.setNightHours
 import com.todopia.model.settings.setShowMotto
@@ -41,6 +40,7 @@ import com.todopia.model.settings.setTimeFormat
 import com.todopia.model.settings.setTimeZone
 import com.todopia.model.settings.setTitleCase
 import com.todopia.model.settings.setWeekStart
+import com.todopia.model.settings.setWeeklyReport
 import com.todopia.model.view.validNight
 import todopia.sync.v1.Mutation
 import todopia.sync.v1.UserSettings
