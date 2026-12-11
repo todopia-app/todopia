@@ -149,7 +149,9 @@ Weekly report · turn it off · or in todopia: Settings / ⌘K "Weekly report e-
 ```
 
 The plain-text part says the same with a line per day ("Mon 7 — Standup, Write spec, Review PR, Gym", "Sun 13 —
-rest"). Titles are cut to 18 characters and escaped (they are user data).
+rest"). Titles are cut to 18 characters, each word to 9 (no word ever breaks inside itself), and escaped (they are
+user data). On a phone (a `<style>` media query under 480 px; clients that strip it keep the columns) the week stacks:
+a row a day, "WED 9" and its pills wrapping by words.
 
 - **Done tasks keep their list colour** (the owner reviews his week by the colours of done tasks).
 - **Numbers** (all in the user's zone, from `task.completed_at`, live tasks of status `done`, not trashed):

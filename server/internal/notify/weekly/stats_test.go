@@ -238,7 +238,7 @@ func TestComputeTasksCapped(t *testing.T) {
 	if mon.Count != 9 || len(mon.Tasks) != maxPills || mon.More != 9-maxPills {
 		t.Fatalf("monday = %d tasks, %d shown, %d more", mon.Count, len(mon.Tasks), mon.More)
 	}
-	if mon.Tasks[0].Title != strings.Repeat("x", titleMax-1)+"…" {
+	if mon.Tasks[0].Title != strings.Repeat("x", wordMax-1)+"…" {
 		t.Fatalf("title not cut: %q", mon.Tasks[0].Title)
 	}
 }
@@ -249,7 +249,13 @@ func TestShortTitle(t *testing.T) {
 		{"exactly eighteen c", "exactly eighteen c"},  // 18: kept whole
 		{"nineteen characters", "nineteen characte…"}, // 19: 17 and the ellipsis
 		{"Позвонить бабушке вечером", "Позвонить бабушке…"},
-		{"🔥🔥🔥🔥🔥🔥🔥🔥🔥🔥🔥🔥🔥🔥🔥🔥🔥🔥🔥🔥", strings.Repeat("🔥", 17) + "…"},
+		{"🔥🔥🔥🔥🔥🔥🔥🔥🔥🔥🔥🔥🔥🔥🔥🔥🔥🔥🔥🔥", strings.Repeat("🔥", 8) + "…"}, // one word: the word cap
+		{"🔥🔥🔥 🔥🔥🔥 🔥🔥🔥 🔥🔥🔥 🔥🔥🔥", "🔥🔥🔥 🔥🔥🔥 🔥🔥🔥 🔥🔥🔥 🔥…"},
+		{"Groceries", "Groceries"}, // 9 letters: whole
+		{"Yesterday's", "Yesterda…"},
+		{"Supercalifragilistic list", "Supercal… list"},
+		{"Groceries and household", "Groceries and hou…"},     // words whole, then the title cap
+		{"abcdef Appointment and more", "abcdef Appointm…"},   // no "……" when the cut lands on a cut word
 		{"Schedule dentist appointment", "Schedule dentist…"}, // no space before the ellipsis
 		{"  Write\n\tspec  ", "Write spec"},
 		{"", "Untitled task"},
@@ -261,6 +267,11 @@ func TestShortTitle(t *testing.T) {
 		}
 		if !utf8.ValidString(got) || utf8.RuneCountInString(got) > titleMax {
 			t.Errorf("shortTitle(%q) = %q: not valid or over %d runes", c.in, got, titleMax)
+		}
+		for _, w := range strings.Fields(got) {
+			if utf8.RuneCountInString(w) > wordMax {
+				t.Errorf("shortTitle(%q) = %q: the word %q is over %d runes", c.in, got, w, wordMax)
+			}
 		}
 	}
 }

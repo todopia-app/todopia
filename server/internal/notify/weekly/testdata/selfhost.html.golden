@@ -6,72 +6,84 @@
 <meta name="color-scheme" content="light">
 <meta name="supported-color-schemes" content="light">
 <title>Your week in todopia · Dec 7 – 13</title>
+<style>
+@media only screen and (max-width: 480px) {
+  .wk-card { padding: 24px 16px !important; }
+  .wk-cal, .wk-cal tbody, .wk-cal tr { display: block !important; width: 100% !important; }
+  .wk-day { display: block !important; width: 100% !important; box-sizing: border-box; padding: 6px 8px 2px !important; margin-bottom: 4px; }
+  .wk-wd, .wk-num { display: inline-block !important; vertical-align: middle; margin: 0 0 4px !important; font-size: 13px !important; line-height: 22px !important; }
+  .wk-num { margin-right: 10px !important; }
+  .wk-pill { display: inline-block !important; vertical-align: middle; margin: 0 4px 4px 0 !important; white-space: nowrap; font-size: 12px !important; }
+  .wk-leg, .wk-leg tbody, .wk-leg tr { display: block !important; width: 100% !important; }
+  .wk-leg td { display: inline-block !important; padding-right: 14px !important; }
+}
+</style>
 </head>
 <body style="margin:0;padding:0;background-color:#f4f3f0;">
 <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="background-color:#f4f3f0;">
 <tr><td align="center" style="padding:32px 8px;">
-<table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="max-width:520px;font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,Helvetica,Arial,sans-serif;font-size:15px;line-height:22px;color:#32302d;">
-<tr><td style="background-color:#ffffff;border-radius:22px;padding:28px 22px;">
+<table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="max-width:600px;font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,Helvetica,Arial,sans-serif;font-size:15px;line-height:22px;color:#32302d;">
+<tr><td class="wk-card" style="background-color:#ffffff;border-radius:22px;padding:28px 16px;">
 <div style="font-size:13px;line-height:18px;font-weight:700;letter-spacing:.6px;color:#8a877f;">YOUR WEEK · DEC 7 – 13</div>
 <div style="margin-top:6px;font-size:30px;line-height:36px;font-weight:800;letter-spacing:-.5px;color:#1f1e1c;">You closed 23 tasks. <span style="color:#1f8a4c;white-space:nowrap;">▲ 35%</span></div>
 <div style="margin-top:6px;color:#696660;">🔥 6 days in a row · best streak 9 · Wednesday was your big day</div>
-<table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="margin-top:20px;table-layout:fixed;">
+<table role="presentation" class="wk-cal" width="100%" cellpadding="0" cellspacing="0" border="0" style="margin-top:20px;table-layout:fixed;">
 <tr>
-<td valign="top" width="14%" style="width:14.28%;padding:8px 3px;border-radius:10px;">
-<div style="text-align:center;font-size:11px;line-height:14px;font-weight:700;letter-spacing:.5px;color:#8a877f;">MON</div>
-<div style="text-align:center;margin:2px 0 8px;font-size:18px;line-height:22px;font-weight:800;color:#1f1e1c;">7</div>
-<div style="margin-bottom:4px;padding:5px 4px 5px 5px;border-radius:6px;border-left:3px solid #0059b0;background-color:#c9ecff;color:#0059b0;font-size:11px;line-height:14px;font-weight:600;text-decoration:line-through;text-decoration-color:#0059b055;word-break:break-word;overflow-wrap:break-word;">Standup</div>
-<div style="margin-bottom:4px;padding:5px 4px 5px 5px;border-radius:6px;border-left:3px solid #0059b0;background-color:#c9ecff;color:#0059b0;font-size:11px;line-height:14px;font-weight:600;text-decoration:line-through;text-decoration-color:#0059b055;word-break:break-word;overflow-wrap:break-word;">Write spec</div>
-<div style="margin-bottom:4px;padding:5px 4px 5px 5px;border-radius:6px;border-left:3px solid #0059b0;background-color:#c9ecff;color:#0059b0;font-size:11px;line-height:14px;font-weight:600;text-decoration:line-through;text-decoration-color:#0059b055;word-break:break-word;overflow-wrap:break-word;">Review PR</div>
-<div style="margin-bottom:4px;padding:5px 4px 5px 5px;border-radius:6px;border-left:3px solid #005820;background-color:#ccf4d3;color:#005820;font-size:11px;line-height:14px;font-weight:600;text-decoration:line-through;text-decoration-color:#00582055;word-break:break-word;overflow-wrap:break-word;">Gym</div>
+<td class="wk-day" valign="top" width="14%" style="width:14.28%;padding:8px 2px;border-radius:10px;">
+<div class="wk-wd" style="text-align:center;font-size:11px;line-height:14px;font-weight:700;letter-spacing:.5px;color:#8a877f;">MON</div>
+<div class="wk-num" style="text-align:center;margin:2px 0 8px;font-size:18px;line-height:22px;font-weight:800;color:#1f1e1c;">7</div>
+<div class="wk-pill" style="margin-bottom:4px;padding:4px 5px;border-radius:6px;overflow:hidden;border-left:3px solid #0059b0;background-color:#c9ecff;color:#0059b0;font-size:10.5px;line-height:14px;font-weight:600;text-decoration:line-through;text-decoration-color:#0059b055;word-break:normal;overflow-wrap:normal;">Standup</div>
+<div class="wk-pill" style="margin-bottom:4px;padding:4px 5px;border-radius:6px;overflow:hidden;border-left:3px solid #0059b0;background-color:#c9ecff;color:#0059b0;font-size:10.5px;line-height:14px;font-weight:600;text-decoration:line-through;text-decoration-color:#0059b055;word-break:normal;overflow-wrap:normal;">Write spec</div>
+<div class="wk-pill" style="margin-bottom:4px;padding:4px 5px;border-radius:6px;overflow:hidden;border-left:3px solid #0059b0;background-color:#c9ecff;color:#0059b0;font-size:10.5px;line-height:14px;font-weight:600;text-decoration:line-through;text-decoration-color:#0059b055;word-break:normal;overflow-wrap:normal;">Review PR</div>
+<div class="wk-pill" style="margin-bottom:4px;padding:4px 5px;border-radius:6px;overflow:hidden;border-left:3px solid #005820;background-color:#ccf4d3;color:#005820;font-size:10.5px;line-height:14px;font-weight:600;text-decoration:line-through;text-decoration-color:#00582055;word-break:normal;overflow-wrap:normal;">Gym</div>
 </td>
-<td valign="top" width="14%" style="width:14.28%;padding:8px 3px;border-radius:10px;">
-<div style="text-align:center;font-size:11px;line-height:14px;font-weight:700;letter-spacing:.5px;color:#8a877f;">TUE</div>
-<div style="text-align:center;margin:2px 0 8px;font-size:18px;line-height:22px;font-weight:800;color:#1f1e1c;">8</div>
-<div style="margin-bottom:4px;padding:5px 4px 5px 5px;border-radius:6px;border-left:3px solid #0059b0;background-color:#c9ecff;color:#0059b0;font-size:11px;line-height:14px;font-weight:600;text-decoration:line-through;text-decoration-color:#0059b055;word-break:break-word;overflow-wrap:break-word;">Design call</div>
-<div style="margin-bottom:4px;padding:5px 4px 5px 5px;border-radius:6px;border-left:3px solid #0059b0;background-color:#c9ecff;color:#0059b0;font-size:11px;line-height:14px;font-weight:600;text-decoration:line-through;text-decoration-color:#0059b055;word-break:break-word;overflow-wrap:break-word;">Fix sync bug</div>
-<div style="margin-bottom:4px;padding:5px 4px 5px 5px;border-radius:6px;border-left:3px solid #0059b0;background-color:#c9ecff;color:#0059b0;font-size:11px;line-height:14px;font-weight:600;text-decoration:line-through;text-decoration-color:#0059b055;word-break:break-word;overflow-wrap:break-word;">Write docs</div>
-<div style="margin-bottom:4px;padding:5px 4px 5px 5px;border-radius:6px;border-left:3px solid #005820;background-color:#ccf4d3;color:#005820;font-size:11px;line-height:14px;font-weight:600;text-decoration:line-through;text-decoration-color:#00582055;word-break:break-word;overflow-wrap:break-word;">Run 5k</div>
-<div style="margin-bottom:4px;padding:5px 4px 5px 5px;border-radius:6px;border-left:3px solid #a44100;background-color:#ffe1c6;color:#a44100;font-size:11px;line-height:14px;font-weight:600;text-decoration:line-through;text-decoration-color:#a4410055;word-break:break-word;overflow-wrap:break-word;">Groceries</div>
+<td class="wk-day" valign="top" width="14%" style="width:14.28%;padding:8px 2px;border-radius:10px;">
+<div class="wk-wd" style="text-align:center;font-size:11px;line-height:14px;font-weight:700;letter-spacing:.5px;color:#8a877f;">TUE</div>
+<div class="wk-num" style="text-align:center;margin:2px 0 8px;font-size:18px;line-height:22px;font-weight:800;color:#1f1e1c;">8</div>
+<div class="wk-pill" style="margin-bottom:4px;padding:4px 5px;border-radius:6px;overflow:hidden;border-left:3px solid #0059b0;background-color:#c9ecff;color:#0059b0;font-size:10.5px;line-height:14px;font-weight:600;text-decoration:line-through;text-decoration-color:#0059b055;word-break:normal;overflow-wrap:normal;">Design call</div>
+<div class="wk-pill" style="margin-bottom:4px;padding:4px 5px;border-radius:6px;overflow:hidden;border-left:3px solid #0059b0;background-color:#c9ecff;color:#0059b0;font-size:10.5px;line-height:14px;font-weight:600;text-decoration:line-through;text-decoration-color:#0059b055;word-break:normal;overflow-wrap:normal;">Fix sync bug</div>
+<div class="wk-pill" style="margin-bottom:4px;padding:4px 5px;border-radius:6px;overflow:hidden;border-left:3px solid #0059b0;background-color:#c9ecff;color:#0059b0;font-size:10.5px;line-height:14px;font-weight:600;text-decoration:line-through;text-decoration-color:#0059b055;word-break:normal;overflow-wrap:normal;">Write docs</div>
+<div class="wk-pill" style="margin-bottom:4px;padding:4px 5px;border-radius:6px;overflow:hidden;border-left:3px solid #005820;background-color:#ccf4d3;color:#005820;font-size:10.5px;line-height:14px;font-weight:600;text-decoration:line-through;text-decoration-color:#00582055;word-break:normal;overflow-wrap:normal;">Run 5k</div>
+<div class="wk-pill" style="margin-bottom:4px;padding:4px 5px;border-radius:6px;overflow:hidden;border-left:3px solid #a44100;background-color:#ffe1c6;color:#a44100;font-size:10.5px;line-height:14px;font-weight:600;text-decoration:line-through;text-decoration-color:#a4410055;word-break:normal;overflow-wrap:normal;">Groceries</div>
 </td>
-<td valign="top" width="14%" style="width:14.28%;padding:8px 3px;border-radius:10px;background-color:#fff7e6;">
-<div style="text-align:center;font-size:11px;line-height:14px;font-weight:700;letter-spacing:.5px;color:#8a877f;">WED</div>
-<div style="text-align:center;margin:2px 0 8px;font-size:18px;line-height:22px;font-weight:800;color:#1f1e1c;">9</div>
-<div style="margin-bottom:4px;padding:5px 4px 5px 5px;border-radius:6px;border-left:3px solid #0059b0;background-color:#c9ecff;color:#0059b0;font-size:11px;line-height:14px;font-weight:600;text-decoration:line-through;text-decoration-color:#0059b055;word-break:break-word;overflow-wrap:break-word;">Ship v1.2</div>
-<div style="margin-bottom:4px;padding:5px 4px 5px 5px;border-radius:6px;border-left:3px solid #0059b0;background-color:#c9ecff;color:#0059b0;font-size:11px;line-height:14px;font-weight:600;text-decoration:line-through;text-decoration-color:#0059b055;word-break:break-word;overflow-wrap:break-word;">Team sync</div>
-<div style="margin-bottom:4px;padding:5px 4px 5px 5px;border-radius:6px;border-left:3px solid #0059b0;background-color:#c9ecff;color:#0059b0;font-size:11px;line-height:14px;font-weight:600;text-decoration:line-through;text-decoration-color:#0059b055;word-break:break-word;overflow-wrap:break-word;">Inbox zero</div>
-<div style="margin-bottom:4px;padding:5px 4px 5px 5px;border-radius:6px;border-left:3px solid #005820;background-color:#ccf4d3;color:#005820;font-size:11px;line-height:14px;font-weight:600;text-decoration:line-through;text-decoration-color:#00582055;word-break:break-word;overflow-wrap:break-word;">Yoga</div>
-<div style="margin-bottom:4px;padding:5px 4px 5px 5px;border-radius:6px;border-left:3px solid #005820;background-color:#ccf4d3;color:#005820;font-size:11px;line-height:14px;font-weight:600;text-decoration:line-through;text-decoration-color:#00582055;word-break:break-word;overflow-wrap:break-word;">Meal prep</div>
-<div style="margin-bottom:4px;padding:5px 4px 5px 5px;border-radius:6px;border-left:3px solid #a44100;background-color:#ffe1c6;color:#a44100;font-size:11px;line-height:14px;font-weight:600;text-decoration:line-through;text-decoration-color:#a4410055;word-break:break-word;overflow-wrap:break-word;">Laundry</div>
-<div style="margin-bottom:4px;padding:5px 4px 5px 5px;border-radius:6px;background-color:#f0eeeb;color:#696660;font-size:11px;line-height:14px;font-weight:600;word-break:break-word;overflow-wrap:break-word;">+1 more</div>
+<td class="wk-day" valign="top" width="14%" style="width:14.28%;padding:8px 2px;border-radius:10px;background-color:#fff7e6;">
+<div class="wk-wd" style="text-align:center;font-size:11px;line-height:14px;font-weight:700;letter-spacing:.5px;color:#8a877f;">WED</div>
+<div class="wk-num" style="text-align:center;margin:2px 0 8px;font-size:18px;line-height:22px;font-weight:800;color:#1f1e1c;">9</div>
+<div class="wk-pill" style="margin-bottom:4px;padding:4px 5px;border-radius:6px;overflow:hidden;border-left:3px solid #0059b0;background-color:#c9ecff;color:#0059b0;font-size:10.5px;line-height:14px;font-weight:600;text-decoration:line-through;text-decoration-color:#0059b055;word-break:normal;overflow-wrap:normal;">Ship v1.2</div>
+<div class="wk-pill" style="margin-bottom:4px;padding:4px 5px;border-radius:6px;overflow:hidden;border-left:3px solid #0059b0;background-color:#c9ecff;color:#0059b0;font-size:10.5px;line-height:14px;font-weight:600;text-decoration:line-through;text-decoration-color:#0059b055;word-break:normal;overflow-wrap:normal;">Team sync</div>
+<div class="wk-pill" style="margin-bottom:4px;padding:4px 5px;border-radius:6px;overflow:hidden;border-left:3px solid #0059b0;background-color:#c9ecff;color:#0059b0;font-size:10.5px;line-height:14px;font-weight:600;text-decoration:line-through;text-decoration-color:#0059b055;word-break:normal;overflow-wrap:normal;">Inbox zero</div>
+<div class="wk-pill" style="margin-bottom:4px;padding:4px 5px;border-radius:6px;overflow:hidden;border-left:3px solid #005820;background-color:#ccf4d3;color:#005820;font-size:10.5px;line-height:14px;font-weight:600;text-decoration:line-through;text-decoration-color:#00582055;word-break:normal;overflow-wrap:normal;">Yoga</div>
+<div class="wk-pill" style="margin-bottom:4px;padding:4px 5px;border-radius:6px;overflow:hidden;border-left:3px solid #005820;background-color:#ccf4d3;color:#005820;font-size:10.5px;line-height:14px;font-weight:600;text-decoration:line-through;text-decoration-color:#00582055;word-break:normal;overflow-wrap:normal;">Meal prep</div>
+<div class="wk-pill" style="margin-bottom:4px;padding:4px 5px;border-radius:6px;overflow:hidden;border-left:3px solid #a44100;background-color:#ffe1c6;color:#a44100;font-size:10.5px;line-height:14px;font-weight:600;text-decoration:line-through;text-decoration-color:#a4410055;word-break:normal;overflow-wrap:normal;">Laundry</div>
+<div class="wk-pill" style="margin-bottom:4px;padding:4px 5px;border-radius:6px;overflow:hidden;background-color:#f0eeeb;color:#696660;font-size:10.5px;line-height:14px;font-weight:600;word-break:normal;overflow-wrap:normal;">+1 more</div>
 </td>
-<td valign="top" width="14%" style="width:14.28%;padding:8px 3px;border-radius:10px;">
-<div style="text-align:center;font-size:11px;line-height:14px;font-weight:700;letter-spacing:.5px;color:#8a877f;">THU</div>
-<div style="text-align:center;margin:2px 0 8px;font-size:18px;line-height:22px;font-weight:800;color:#1f1e1c;">10</div>
-<div style="margin-bottom:4px;padding:5px 4px 5px 5px;border-radius:6px;border-left:3px solid #0059b0;background-color:#c9ecff;color:#0059b0;font-size:11px;line-height:14px;font-weight:600;text-decoration:line-through;text-decoration-color:#0059b055;word-break:break-word;overflow-wrap:break-word;">Plan Q1</div>
-<div style="margin-bottom:4px;padding:5px 4px 5px 5px;border-radius:6px;border-left:3px solid #005820;background-color:#ccf4d3;color:#005820;font-size:11px;line-height:14px;font-weight:600;text-decoration:line-through;text-decoration-color:#00582055;word-break:break-word;overflow-wrap:break-word;">Swim</div>
-<div style="margin-bottom:4px;padding:5px 4px 5px 5px;border-radius:6px;border-left:3px solid #005820;background-color:#ccf4d3;color:#005820;font-size:11px;line-height:14px;font-weight:600;text-decoration:line-through;text-decoration-color:#00582055;word-break:break-word;overflow-wrap:break-word;">Read 30m</div>
+<td class="wk-day" valign="top" width="14%" style="width:14.28%;padding:8px 2px;border-radius:10px;">
+<div class="wk-wd" style="text-align:center;font-size:11px;line-height:14px;font-weight:700;letter-spacing:.5px;color:#8a877f;">THU</div>
+<div class="wk-num" style="text-align:center;margin:2px 0 8px;font-size:18px;line-height:22px;font-weight:800;color:#1f1e1c;">10</div>
+<div class="wk-pill" style="margin-bottom:4px;padding:4px 5px;border-radius:6px;overflow:hidden;border-left:3px solid #0059b0;background-color:#c9ecff;color:#0059b0;font-size:10.5px;line-height:14px;font-weight:600;text-decoration:line-through;text-decoration-color:#0059b055;word-break:normal;overflow-wrap:normal;">Plan Q1</div>
+<div class="wk-pill" style="margin-bottom:4px;padding:4px 5px;border-radius:6px;overflow:hidden;border-left:3px solid #005820;background-color:#ccf4d3;color:#005820;font-size:10.5px;line-height:14px;font-weight:600;text-decoration:line-through;text-decoration-color:#00582055;word-break:normal;overflow-wrap:normal;">Swim</div>
+<div class="wk-pill" style="margin-bottom:4px;padding:4px 5px;border-radius:6px;overflow:hidden;border-left:3px solid #005820;background-color:#ccf4d3;color:#005820;font-size:10.5px;line-height:14px;font-weight:600;text-decoration:line-through;text-decoration-color:#00582055;word-break:normal;overflow-wrap:normal;">Read 30m</div>
 </td>
-<td valign="top" width="14%" style="width:14.28%;padding:8px 3px;border-radius:10px;">
-<div style="text-align:center;font-size:11px;line-height:14px;font-weight:700;letter-spacing:.5px;color:#8a877f;">FRI</div>
-<div style="text-align:center;margin:2px 0 8px;font-size:18px;line-height:22px;font-weight:800;color:#1f1e1c;">11</div>
-<div style="margin-bottom:4px;padding:5px 4px 5px 5px;border-radius:6px;border-left:3px solid #0059b0;background-color:#c9ecff;color:#0059b0;font-size:11px;line-height:14px;font-weight:600;text-decoration:line-through;text-decoration-color:#0059b055;word-break:break-word;overflow-wrap:break-word;">Demo</div>
-<div style="margin-bottom:4px;padding:5px 4px 5px 5px;border-radius:6px;border-left:3px solid #005820;background-color:#ccf4d3;color:#005820;font-size:11px;line-height:14px;font-weight:600;text-decoration:line-through;text-decoration-color:#00582055;word-break:break-word;overflow-wrap:break-word;">Gym</div>
-<div style="margin-bottom:4px;padding:5px 4px 5px 5px;border-radius:6px;border-left:3px solid #a44100;background-color:#ffe1c6;color:#a44100;font-size:11px;line-height:14px;font-weight:600;text-decoration:line-through;text-decoration-color:#a4410055;word-break:break-word;overflow-wrap:break-word;">Clean desk</div>
+<td class="wk-day" valign="top" width="14%" style="width:14.28%;padding:8px 2px;border-radius:10px;">
+<div class="wk-wd" style="text-align:center;font-size:11px;line-height:14px;font-weight:700;letter-spacing:.5px;color:#8a877f;">FRI</div>
+<div class="wk-num" style="text-align:center;margin:2px 0 8px;font-size:18px;line-height:22px;font-weight:800;color:#1f1e1c;">11</div>
+<div class="wk-pill" style="margin-bottom:4px;padding:4px 5px;border-radius:6px;overflow:hidden;border-left:3px solid #0059b0;background-color:#c9ecff;color:#0059b0;font-size:10.5px;line-height:14px;font-weight:600;text-decoration:line-through;text-decoration-color:#0059b055;word-break:normal;overflow-wrap:normal;">Demo</div>
+<div class="wk-pill" style="margin-bottom:4px;padding:4px 5px;border-radius:6px;overflow:hidden;border-left:3px solid #005820;background-color:#ccf4d3;color:#005820;font-size:10.5px;line-height:14px;font-weight:600;text-decoration:line-through;text-decoration-color:#00582055;word-break:normal;overflow-wrap:normal;">Gym</div>
+<div class="wk-pill" style="margin-bottom:4px;padding:4px 5px;border-radius:6px;overflow:hidden;border-left:3px solid #a44100;background-color:#ffe1c6;color:#a44100;font-size:10.5px;line-height:14px;font-weight:600;text-decoration:line-through;text-decoration-color:#a4410055;word-break:normal;overflow-wrap:normal;">Clean desk</div>
 </td>
-<td valign="top" width="14%" style="width:14.28%;padding:8px 3px;border-radius:10px;">
-<div style="text-align:center;font-size:11px;line-height:14px;font-weight:700;letter-spacing:.5px;color:#8a877f;">SAT</div>
-<div style="text-align:center;margin:2px 0 8px;font-size:18px;line-height:22px;font-weight:800;color:#1f1e1c;">12</div>
-<div style="margin-bottom:4px;padding:5px 4px 5px 5px;border-radius:6px;border-left:3px solid #a44100;background-color:#ffe1c6;color:#a44100;font-size:11px;line-height:14px;font-weight:600;text-decoration:line-through;text-decoration-color:#a4410055;word-break:break-word;overflow-wrap:break-word;">Market</div>
+<td class="wk-day" valign="top" width="14%" style="width:14.28%;padding:8px 2px;border-radius:10px;">
+<div class="wk-wd" style="text-align:center;font-size:11px;line-height:14px;font-weight:700;letter-spacing:.5px;color:#8a877f;">SAT</div>
+<div class="wk-num" style="text-align:center;margin:2px 0 8px;font-size:18px;line-height:22px;font-weight:800;color:#1f1e1c;">12</div>
+<div class="wk-pill" style="margin-bottom:4px;padding:4px 5px;border-radius:6px;overflow:hidden;border-left:3px solid #a44100;background-color:#ffe1c6;color:#a44100;font-size:10.5px;line-height:14px;font-weight:600;text-decoration:line-through;text-decoration-color:#a4410055;word-break:normal;overflow-wrap:normal;">Market</div>
 </td>
-<td valign="top" width="14%" style="width:14.28%;padding:8px 3px;border-radius:10px;">
-<div style="text-align:center;font-size:11px;line-height:14px;font-weight:700;letter-spacing:.5px;color:#8a877f;">SUN</div>
-<div style="text-align:center;margin:2px 0 8px;font-size:18px;line-height:22px;font-weight:800;color:#1f1e1c;">13</div>
-<div style="padding:5px 2px;font-size:11px;line-height:14px;color:#b3afa6;">rest 🌙</div>
+<td class="wk-day" valign="top" width="14%" style="width:14.28%;padding:8px 2px;border-radius:10px;">
+<div class="wk-wd" style="text-align:center;font-size:11px;line-height:14px;font-weight:700;letter-spacing:.5px;color:#8a877f;">SUN</div>
+<div class="wk-num" style="text-align:center;margin:2px 0 8px;font-size:18px;line-height:22px;font-weight:800;color:#1f1e1c;">13</div>
+<div class="wk-pill" style="padding:4px 2px;font-size:11px;line-height:14px;color:#b3afa6;">rest 🌙</div>
 </td>
 </tr>
 </table>
-<table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="margin-top:16px;">
+<table role="presentation" class="wk-leg" width="100%" cellpadding="0" cellspacing="0" border="0" style="margin-top:16px;">
 <tr>
 <td style="padding:4px 4px 0 0;font-size:13px;line-height:18px;color:#32302d;"><span style="display:inline-block;width:9px;height:9px;border-radius:3px;background-color:#0059b0;"></span>&nbsp;Work <b>11</b></td>
 <td style="padding:4px 4px 0 0;font-size:13px;line-height:18px;color:#32302d;"><span style="display:inline-block;width:9px;height:9px;border-radius:3px;background-color:#005820;"></span>&nbsp;Health <b>7</b></td>

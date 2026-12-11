@@ -6,12 +6,24 @@
 <meta name="color-scheme" content="light">
 <meta name="supported-color-schemes" content="light">
 <title>{{.Subject}}</title>
+<style>
+@media only screen and (max-width: 480px) {
+  .wk-card { padding: 24px 16px !important; }
+  .wk-cal, .wk-cal tbody, .wk-cal tr { display: block !important; width: 100% !important; }
+  .wk-day { display: block !important; width: 100% !important; box-sizing: border-box; padding: 6px 8px 2px !important; margin-bottom: 4px; }
+  .wk-wd, .wk-num { display: inline-block !important; vertical-align: middle; margin: 0 0 4px !important; font-size: 13px !important; line-height: 22px !important; }
+  .wk-num { margin-right: 10px !important; }
+  .wk-pill { display: inline-block !important; vertical-align: middle; margin: 0 4px 4px 0 !important; white-space: nowrap; font-size: 12px !important; }
+  .wk-leg, .wk-leg tbody, .wk-leg tr { display: block !important; width: 100% !important; }
+  .wk-leg td { display: inline-block !important; padding-right: 14px !important; }
+}
+</style>
 </head>
 <body style="margin:0;padding:0;background-color:{{.C.Page}};">
 <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="background-color:{{.C.Page}};">
 <tr><td align="center" style="padding:32px 8px;">
-<table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="max-width:520px;font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,Helvetica,Arial,sans-serif;font-size:15px;line-height:22px;color:{{.C.Text}};">
-<tr><td style="background-color:{{.C.Card}};border-radius:22px;padding:28px 22px;">
+<table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="max-width:600px;font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,Helvetica,Arial,sans-serif;font-size:15px;line-height:22px;color:{{.C.Text}};">
+<tr><td class="wk-card" style="background-color:{{.C.Card}};border-radius:22px;padding:28px 16px;">
 <div style="font-size:13px;line-height:18px;font-weight:700;letter-spacing:.6px;color:{{.C.Faint}};">{{.Label}}</div>
 <div style="margin-top:6px;font-size:30px;line-height:36px;font-weight:800;letter-spacing:-.5px;color:{{.C.Heading}};">{{.Headline}}{{with .Change}} <span style="color:{{.Color}};white-space:nowrap;">{{.Text}}</span>{{end}}</div>
 {{- if .Quiet}}
@@ -20,27 +32,27 @@
 {{- with .Line}}
 <div style="margin-top:6px;color:{{$.C.Muted}};">{{.}}</div>
 {{- end}}
-<table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="margin-top:20px;table-layout:fixed;">
+<table role="presentation" class="wk-cal" width="100%" cellpadding="0" cellspacing="0" border="0" style="margin-top:20px;table-layout:fixed;">
 <tr>
 {{- range .Days}}
-<td valign="top" width="14%" style="width:14.28%;padding:8px 3px;border-radius:10px;{{if .Busiest}}background-color:{{$.C.Busy}};{{end}}">
-<div style="text-align:center;font-size:11px;line-height:14px;font-weight:700;letter-spacing:.5px;color:{{$.C.Faint}};">{{.Weekday}}</div>
-<div style="text-align:center;margin:2px 0 8px;font-size:18px;line-height:22px;font-weight:800;color:{{$.C.Heading}};">{{.Num}}</div>
+<td class="wk-day" valign="top" width="14%" style="width:14.28%;padding:8px 2px;border-radius:10px;{{if .Busiest}}background-color:{{$.C.Busy}};{{end}}">
+<div class="wk-wd" style="text-align:center;font-size:11px;line-height:14px;font-weight:700;letter-spacing:.5px;color:{{$.C.Faint}};">{{.Weekday}}</div>
+<div class="wk-num" style="text-align:center;margin:2px 0 8px;font-size:18px;line-height:22px;font-weight:800;color:{{$.C.Heading}};">{{.Num}}</div>
 {{- range .Pills}}
-<div style="margin-bottom:4px;padding:5px 4px 5px 5px;border-radius:6px;border-left:3px solid {{.Ink}};background-color:{{.Tint}};color:{{.Ink}};font-size:11px;line-height:14px;font-weight:600;text-decoration:line-through;text-decoration-color:{{.Strike}};word-break:break-word;overflow-wrap:break-word;">{{.Title}}</div>
+<div class="wk-pill" style="margin-bottom:4px;padding:4px 5px;border-radius:6px;overflow:hidden;border-left:3px solid {{.Ink}};background-color:{{.Tint}};color:{{.Ink}};font-size:10.5px;line-height:14px;font-weight:600;text-decoration:line-through;text-decoration-color:{{.Strike}};word-break:normal;overflow-wrap:normal;">{{.Title}}</div>
 {{- end}}
 {{- with .More}}
-<div style="margin-bottom:4px;padding:5px 4px 5px 5px;border-radius:6px;background-color:{{$.C.Neutral}};color:{{$.C.Muted}};font-size:11px;line-height:14px;font-weight:600;word-break:break-word;overflow-wrap:break-word;">+{{.}} more</div>
+<div class="wk-pill" style="margin-bottom:4px;padding:4px 5px;border-radius:6px;overflow:hidden;background-color:{{$.C.Neutral}};color:{{$.C.Muted}};font-size:10.5px;line-height:14px;font-weight:600;word-break:normal;overflow-wrap:normal;">+{{.}} more</div>
 {{- end}}
 {{- if not .Pills}}
-<div style="padding:5px 2px;font-size:11px;line-height:14px;color:{{$.C.Rest}};">rest 🌙</div>
+<div class="wk-pill" style="padding:4px 2px;font-size:11px;line-height:14px;color:{{$.C.Rest}};">rest 🌙</div>
 {{- end}}
 </td>
 {{- end}}
 </tr>
 </table>
 {{- if .TopLists}}
-<table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="margin-top:16px;">
+<table role="presentation" class="wk-leg" width="100%" cellpadding="0" cellspacing="0" border="0" style="margin-top:16px;">
 <tr>
 {{- range .TopLists}}
 <td style="padding:4px 4px 0 0;font-size:13px;line-height:18px;color:{{$.C.Text}};"><span style="display:inline-block;width:9px;height:9px;border-radius:3px;background-color:{{.Color}};"></span>&nbsp;{{.Name}} <b>{{.Count}}</b></td>

@@ -106,7 +106,7 @@ func TestRenderFull(t *testing.T) {
 	if n := strings.Count(html, "background-color:"+inkBusy); n != 1 {
 		t.Errorf("highlighted columns = %d, want 1", n)
 	}
-	for _, want := range []string{">+1 more</div>", "rest 🌙", "table-layout:fixed", "word-break:break-word"} {
+	for _, want := range []string{">+1 more</div>", "rest 🌙", "table-layout:fixed"} {
 		if !strings.Contains(html, want) {
 			t.Errorf("html lacks %q", want)
 		}
@@ -121,11 +121,51 @@ func TestRenderFull(t *testing.T) {
 			t.Errorf("text lacks %q", want)
 		}
 	}
-	// Email safety: inline styles only, nothing fetched.
-	for _, not := range []string{"<style", "<link", "<img", "<script", "url("} {
+	// Email safety: inline styles, nothing fetched; the one <style> only overrides them on a phone.
+	for _, not := range []string{"<link", "<img", "<script", "url(", "@import"} {
 		if strings.Contains(html, not) {
 			t.Errorf("html has %q", not)
 		}
+	}
+}
+
+func TestRenderPhoneLayout(t *testing.T) {
+	for _, quiet := range []bool{false, true} {
+		s, week := Sample(quiet)
+		html, _ := render(t, s, personal, week)
+		head, body, ok := strings.Cut(html, "</head>")
+		if !ok || strings.Count(html, "<style>") != 1 || !strings.Contains(head, "<style>") {
+			t.Fatalf("quiet %v: not one <style> in the head", quiet)
+		}
+		// Narrow screens stack the week: a row a day, the pills inline; the desktop columns stay inline.
+		for _, want := range []string{"@media only screen and (max-width: 480px)", ".wk-day { display: block !important; width: 100% !important;",
+			".wk-pill { display: inline-block !important;", ".wk-leg td { display: inline-block !important;"} {
+			if !strings.Contains(head, want) {
+				t.Errorf("quiet %v: the media query lacks %q", quiet, want)
+			}
+		}
+		if strings.Contains(body, "<style") {
+			t.Errorf("quiet %v: a <style> in the body", quiet)
+		}
+		if quiet {
+			continue
+		}
+		if n := strings.Count(body, `class="wk-day"`); n != 7 {
+			t.Errorf("day cells = %d, want 7", n)
+		}
+		// Never a break inside a word: the pills wrap only between words.
+		if strings.Contains(body, "break-word") || strings.Contains(body, "break-all") || strings.Count(body, "word-break:normal;overflow-wrap:normal;") != 23 {
+			t.Errorf("pills may break inside a word")
+		}
+	}
+}
+
+func TestRenderNoSplitWords(t *testing.T) {
+	s, week := Sample(false)
+	s.Days[0].Tasks = []DoneTask{{Title: shortTitle("Supercalifragilistic appointments"), Color: "blue"}}
+	html, text := render(t, s, personal, week)
+	if !strings.Contains(html, ">Supercal… appoint…</div>") || !strings.Contains(text, "Mon 7 — Supercal… appoint…\n") {
+		t.Errorf("the long words are not cut to %d runes:\n%s", wordMax, text)
 	}
 }
 
@@ -136,10 +176,10 @@ func TestRenderEscapesTitles(t *testing.T) {
 	if strings.Contains(html, "<script>") || strings.Contains(html, "Tom & Jerry") {
 		t.Errorf("a title is not escaped:\n%s", html)
 	}
-	if !strings.Contains(html, "&lt;script&gt;alert(1)&lt;…") || !strings.Contains(html, "Tom &amp; Jerry") {
+	if !strings.Contains(html, "&lt;script&gt;…") || !strings.Contains(html, "Tom &amp; Jerry") {
 		t.Errorf("the escaped titles are missing")
 	}
-	if !strings.Contains(text, "Mon 7 — <script>alert(1)<…, Tom & Jerry\n") {
+	if !strings.Contains(text, "Mon 7 — <script>…, Tom & Jerry\n") {
 		t.Errorf("the text part does not carry the titles as they are:\n%s", text)
 	}
 }
@@ -207,7 +247,7 @@ func TestRenderSize(t *testing.T) {
 	for i, c := range colors {
 		s.TopLists = append(s.TopLists, ListCount{Name: long + c, Color: c, Count: 70 - i})
 	}
-	title := shortTitle(strings.Repeat(`<&>"'`, 10))
+	title := shortTitle(strings.Repeat(`<&>"'<&>" `, 3)) // words of 9 runes that escape to the most bytes
 	if utf8.RuneCountInString(title) != titleMax {
 		t.Fatalf("title %q", title)
 	}

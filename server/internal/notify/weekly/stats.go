@@ -19,10 +19,13 @@ type Done struct {
 type Planned struct{ Day time.Time }
 
 // The report's calendar shows at most maxPills done tasks a day (the rest are counted
-// in DayStat.More), each title cut to titleMax characters.
+// in DayStat.More), each title cut to titleMax characters and each word in it to wordMax:
+// a word of 9 letters fits a desktop column at 10.5 px (measured in Chromium: "Wednesday"
+// 61 px of 64), a cut one ("Appointm…") too, so no word ever breaks inside itself.
 const (
 	maxPills = 6
 	titleMax = 18
+	wordMax  = 9
 )
 
 // DoneTask is one done task as the report's calendar shows it: its title (cut to
@@ -172,18 +175,32 @@ func Compute(week, prev []Done, allDoneDates []time.Time, next []Planned, start 
 }
 
 // shortTitle is a task's title as the report shows it: its whitespace runs folded to one
-// space, cut to titleMax characters (runes, never inside one) with "…" as the last, and
-// "Untitled task" when nothing is left (as the web names an empty title).
+// space, each word cut to wordMax characters and the whole to titleMax (runes, never inside
+// one), "…" the last of a cut, and "Untitled task" when nothing is left (as the web names an
+// empty title).
 func shortTitle(title string) string {
-	t := strings.Join(strings.Fields(title), " ")
-	if t == "" {
+	words := strings.Fields(title)
+	if len(words) == 0 {
 		return "Untitled task"
 	}
-	r := []rune(t)
-	if len(r) <= titleMax {
+	for i, w := range words {
+		words[i] = cut(w, wordMax)
+	}
+	return cut(strings.Join(words, " "), titleMax)
+}
+
+// cut is s in at most n runes: s itself, or its first n-1 with "…" (no space before it, and
+// none added after a word that already ends in one).
+func cut(s string, n int) string {
+	r := []rune(s)
+	if len(r) <= n {
+		return s
+	}
+	t := strings.TrimRight(string(r[:n-1]), " ")
+	if strings.HasSuffix(t, "…") {
 		return t
 	}
-	return strings.TrimRight(string(r[:titleMax-1]), " ") + "…"
+	return t + "…"
 }
 
 // dayNumber is the number of the calendar date t shows (in t's own zone), days
