@@ -67,6 +67,7 @@ const countWeeklySentSince = `-- name: CountWeeklySentSince :one
 SELECT count(*) FROM weekly_report WHERE status = 'sent' AND sent_at >= $1
 `
 
+// The reports sent since @since (the start of the UTC day: the daily cap); weekly_report_sent_at_idx serves it.
 func (q *Queries) CountWeeklySentSince(ctx context.Context, since pgtype.Timestamptz) (int64, error) {
 	row := q.db.QueryRow(ctx, countWeeklySentSince, since)
 	var count int64
@@ -115,7 +116,7 @@ CROSS JOIN LATERAL (
         ORDER BY wr.week_start DESC LIMIT 3) r
 ) q
 WHERE coalesce(s.weekly_report_off, false) = false AND u.created_at <= $1::timestamptz - interval '3 days'
-ORDER BY u.id
+ORDER BY u.created_at DESC, u.id
 `
 
 type WeeklyCandidatesRow struct {
@@ -135,7 +136,8 @@ type WeeklyCandidatesRow struct {
 // updated live timed task), whether the last three sent reports were all quiet and the week the newest of them covered (its Monday),
 // the latest completion (live done tasks) and the latest retention mail of billing/lifecycle sent (any kind but the
 // trial notices: no two retention mails within 24 hours). No entitlement filter: an account without access gets the report too.
-// Whether it is due is the loop's, in each user's zone.
+// Whether it is due is the loop's, in each user's zone. The newest accounts come first: over the day's cap the trial
+// users, who may still convert, get theirs.
 func (q *Queries) WeeklyCandidates(ctx context.Context, now pgtype.Timestamptz) ([]WeeklyCandidatesRow, error) {
 	rows, err := q.db.Query(ctx, weeklyCandidates, now)
 	if err != nil {

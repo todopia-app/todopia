@@ -37,3 +37,21 @@ func ResolveZone(settingsTZ, lastTimedTaskTZ string) *time.Location {
 	}
 	return time.UTC
 }
+
+// The widest offsets from UTC any IANA zone uses: UTC−12 (Etc/GMT+12, Baker Island) and UTC+14 (Pacific/Kiritimati).
+const (
+	minZoneOffset = -12 * time.Hour
+	maxZoneOffset = 14 * time.Hour
+)
+
+// MayBeDue reports whether now lies in the one UTC span of the week in which Due can hold in some zone: from Monday
+// 09:00 at the widest east offset (Sunday 19:00 UTC) to Monday 12:00 at the widest west offset (Tuesday 00:00 UTC,
+// exclusive). Outside it no user is due, so a tick reads nothing.
+func MayBeDue(now time.Time) bool {
+	const week = 7 * 24 * time.Hour
+	u := now.UTC()
+	monday := time.Date(u.Year(), u.Month(), u.Day()-(int(u.Weekday())+6)%7, 0, 0, 0, 0, time.UTC)
+	from, to := 9*time.Hour-maxZoneOffset, 12*time.Hour-minZoneOffset // from Monday 00:00 UTC: −5 h, +24 h
+	since := u.Sub(monday)
+	return (since >= from && since < to) || (since-week >= from && since-week < to)
+}

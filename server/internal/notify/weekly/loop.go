@@ -33,8 +33,9 @@ const (
 const (
 	// DefaultEvery is how often the loop looks for due reports.
 	DefaultEvery = 5 * time.Minute
-	// DefaultPace is the least time between two sends: Resend allows 2 requests a second, shared with the codes.
-	DefaultPace = time.Second
+	// DefaultPace is the least time between two sends: Resend allows 2 requests a second, shared with the codes and
+	// the lifecycle loop (1 s); at 2 s the two loops together leave the codes half of it.
+	DefaultPace = 2 * time.Second
 	// DefaultLease is how long a claimed send holds its row (well past the sender's 10 s timeout).
 	DefaultLease = 2 * time.Minute
 	// MaxAttempts is the sends a week's report gets before it is dropped.
@@ -66,7 +67,7 @@ type Loop struct {
 	// DailyCap is the most reports sent a UTC day (TP_MAIL_WEEKLY_DAILY_CAP; 0 = no cap); over it the rest of the
 	// day's reports are skipped for that week.
 	DailyCap int
-	// Pace (1 s), Lease (2 min) and Every (5 min): zero takes the default.
+	// Pace (2 s), Lease (2 min) and Every (5 min): zero takes the default.
 	Pace, Lease, Every time.Duration
 	Now                func() time.Time
 	Log                *slog.Logger
@@ -110,6 +111,9 @@ func (l *Loop) Run(ctx context.Context) error {
 // pending for a later tick until its attempts are spent; a database error ends the pass.
 func (l *Loop) Tick(ctx context.Context) (sent int, err error) {
 	now := l.Now()
+	if !MayBeDue(now) {
+		return 0, nil // no zone has Monday 09:00–12:00 now: nothing to read
+	}
 	qs := q.New(l.Pool)
 	rows, err := qs.WeeklyCandidates(ctx, pgTS(now))
 	if err != nil {

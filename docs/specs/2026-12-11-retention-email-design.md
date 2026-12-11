@@ -182,13 +182,15 @@ Weekly report · turn it off: <one-click link> · or in todopia: Settings / ⌘K
 - A tick finds the users for whom it is now Monday between 09:00 and 12:00 local and who have no `weekly_report` row
   for that week: `weekly_report (user_id, week_start date, status, attempts, claimed_until, sent_at, PRIMARY KEY
   (user_id, week_start))`, the claim / lease / idempotency pattern of `lifecycle_mail` (Resend `Idempotency-Key:
-  weekly/<user>/<week>`). Past 12:00 the week is skipped, never sent late on Tuesday.
+  weekly/<user>/<week>`). Past 12:00 the week is skipped, never sent late on Tuesday. A tick outside Sunday 19:00 –
+  Tuesday 00:00 UTC (the only span in which any zone, UTC−12…+14, has Monday 09:00–12:00) reads nothing.
 - **The zone:** `user_settings.timezone`, else the zone of the user's most recently updated timed task, else UTC. (A
   separate, small fix to make every client write `user_settings.timezone` is a follow-up, not part of this work.)
 - **Who gets it:** not `weekly_report_off`, a verified e-mail, the account ≥ 3 days old, not paused by three quiet
   weeks, no retention mail of `billing/lifecycle` in the last 24 hours (Part 1). On hosted, an account without access (trial ended, unpaid) still gets it: its data is readable and the
   report is a reason to come back and pay (its button leads to the app, where the paywall explains).
-- **Pacing:** sends paced like the lifecycle loop (1 s apart, Resend's rate shared with the codes) and capped by
+- **Pacing:** sends paced 2 s apart (the lifecycle loop's 1 s and this 2 s leave the sign-in codes half of Resend's
+  2 requests a second), newest accounts first (over the cap, the trial users get theirs), and capped by
   `TP_MAIL_WEEKLY_DAILY_CAP` (default 30 so that, with the lifecycle loop's 60, codes keep their room on Resend's free
   100 a day; hosted raises it to a few thousand with the $20 plan; 0 = none); over the cap the rest of that day's
   reports are skipped for the week (logged with a count), so sign-in codes never starve.

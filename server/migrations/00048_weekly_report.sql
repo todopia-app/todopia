@@ -12,6 +12,8 @@ CREATE TABLE weekly_report (
     sent_at       timestamptz,
     PRIMARY KEY (user_id, week_start)
 );
+-- The daily cap counts the reports sent since the UTC midnight (CountWeeklySentSince).
+CREATE INDEX weekly_report_sent_at_idx ON weekly_report (sent_at);
 
 -- +goose Down
 DROP TABLE weekly_report;

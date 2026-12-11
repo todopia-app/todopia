@@ -410,7 +410,7 @@ func TestWeeklyDeletedUser(t *testing.T) {
 	first := e.account(firstAddr, old, "", false)
 	second := e.account(secondAddr, old, "", false)
 	if first.user.String() > second.user.String() {
-		// Candidates come by user id: the first one's send deletes the second one.
+		// Candidates of one sign-up time come by user id: the first one's send deletes the second one.
 		first, second = second, first
 		firstAddr, secondAddr = secondAddr, firstAddr
 	}

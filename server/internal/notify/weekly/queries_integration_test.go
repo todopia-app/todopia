@@ -324,3 +324,22 @@ func TestQueriesClaimLifecycle(t *testing.T) {
 		t.Errorf("closed row = %q, %v", status, err)
 	}
 }
+
+// The newest accounts come first (M1): over the day's cap, trial users — the ones who may still convert — get theirs.
+func TestQueriesCandidatesNewestFirst(t *testing.T) {
+	e := newEnv(t)
+	oldest := e.account("oldest@example.com", now.Add(-400*24*time.Hour), "", false)
+	newest := e.account("newest@example.com", now.Add(-4*24*time.Hour), "", false)
+	middle := e.account("middle@example.com", now.Add(-20*24*time.Hour), "", false)
+	rows, err := e.q.WeeklyCandidates(e.ctx, ts(now))
+	if err != nil {
+		t.Fatal(err)
+	}
+	var got []uuid.UUID
+	for _, r := range rows {
+		got = append(got, r.UserID.Bytes)
+	}
+	if len(got) != 3 || got[0] != newest.user || got[1] != middle.user || got[2] != oldest.user {
+		t.Errorf("order = %v, want newest %v, middle %v, oldest %v", got, newest.user, middle.user, oldest.user)
+	}
+}

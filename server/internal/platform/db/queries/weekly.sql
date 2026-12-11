@@ -4,7 +4,8 @@
 -- updated live timed task), whether the last three sent reports were all quiet and the week the newest of them covered (its Monday),
 -- the latest completion (live done tasks) and the latest retention mail of billing/lifecycle sent (any kind but the
 -- trial notices: no two retention mails within 24 hours). No entitlement filter: an account without access gets the report too.
--- Whether it is due is the loop's, in each user's zone.
+-- Whether it is due is the loop's, in each user's zone. The newest accounts come first: over the day's cap the trial
+-- users, who may still convert, get theirs.
 SELECT u.id AS user_id, u.email::text AS email, w.id AS workspace_id,
     coalesce(s.timezone, '')::text AS settings_tz,
     coalesce((SELECT t.tz FROM task t WHERE t.workspace_id = w.id AND t.schedule_kind = 'timed' AND t.deleted_at IS NULL
@@ -24,7 +25,7 @@ CROSS JOIN LATERAL (
         ORDER BY wr.week_start DESC LIMIT 3) r
 ) q
 WHERE coalesce(s.weekly_report_off, false) = false AND u.created_at <= sqlc.arg(now)::timestamptz - interval '3 days'
-ORDER BY u.id;
+ORDER BY u.created_at DESC, u.id;
 
 -- name: WeeklyDone :many
 -- The live done tasks completed in [@from, @to), with their list's colour and name.
@@ -51,6 +52,7 @@ WHERE workspace_id = @workspace_id AND status = 'todo' AND deleted_at IS NULL
 ORDER BY coalesce(start_at, start_date::timestamptz);
 
 -- name: CountWeeklySentSince :one
+-- The reports sent since @since (the start of the UTC day: the daily cap); weekly_report_sent_at_idx serves it.
 SELECT count(*) FROM weekly_report WHERE status = 'sent' AND sent_at >= @since;
 
 -- name: ClaimWeeklyReport :execrows
