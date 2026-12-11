@@ -52,13 +52,15 @@ test("Tab indents a subtask under its previous sibling and ⇧Tab outdents it; f
   await addSubtasks(page, editor, "One", "Two", "Three");
   await expect.poll(() => taskTree(page)).toEqual(["• Parent ▾", "  • One", "  • Two", "  • Three"]);
 
-  // Tab on "Two": it becomes a child of "One" (its previous open sibling) and leaves this list.
+  // Tab on "Two": it becomes a child of "One" (its previous open sibling), shown under it in the editor's tree
+  // (owner 2026-12-11), and keeps the focus.
   await subtasks(editor).getByRole("button", { name: "Two", exact: true }).focus();
   await page.keyboard.press("Tab");
   await expect.poll(() => taskTree(page)).toEqual(["• Parent ▾", "  • One ▾", "    • Two", "  • Three"]);
-  await expect(subtasks(editor).getByRole("button", { name: "Two", exact: true })).toHaveCount(0);
+  const two = subtasks(editor).getByRole("button", { name: "Two", exact: true });
+  await expect(two).toBeFocused();
+  await expect(two.locator("xpath=ancestor::li[1]")).toHaveAttribute("data-depth", "1");
   await expect(subtasks(editor)).toHaveAccessibleName(/^Subtasks\s+0\/2$/);
-  await expect(subtasks(editor).getByRole("button", { name: "One", exact: true })).toBeFocused(); // its new parent
 
   // "One" has "Two" now: open "One" and press ⇧Tab on it, which makes it a sibling of "One" again.
   await subtasks(editor).getByRole("button", { name: "One", exact: true }).click();

@@ -43,6 +43,7 @@ func createDevSession(
 	addr string,
 	showCompleted bool,
 	onboarding bool,
+	keepDoneDates bool,
 ) (devSessionResult, error) {
 	u, err := qs.GetUserByEmail(ctx, addr)
 	if errors.Is(err, pgx.ErrNoRows) {
@@ -70,6 +71,15 @@ func createDevSession(
 		}
 		if err != nil {
 			return devSessionResult{}, fmt.Errorf("show completed: %w", err)
+		}
+	}
+	if keepDoneDates {
+		n, err := qs.DevKeepDoneDates(ctx, q.DevKeepDoneDatesParams{WorkspaceID: pgtype.UUID{Bytes: wsID, Valid: true}, UserID: u.ID})
+		if err == nil && n != 1 {
+			err = fmt.Errorf("%d settings rows", n)
+		}
+		if err != nil {
+			return devSessionResult{}, fmt.Errorf("keep done dates: %w", err)
 		}
 	}
 	if !onboarding {
@@ -135,6 +145,8 @@ func runDevSessionStdio(ctx context.Context, cfg config.Config, stdin io.Reader,
 			ShowCompleted bool   `json:"show_completed"`
 			// Onboarding leaves the welcome tour unseen (onboarding spec §5); by default an account has seen it.
 			Onboarding bool `json:"onboarding"`
+			// KeepDoneDates sets done_keeps_date: completing keeps a task's date (the e2e baseline, owner 2026-12-11).
+			KeepDoneDates bool `json:"keep_done_dates"`
 		}
 		writeErr := func(msg string) {
 			b, _ := json.Marshal(struct {
@@ -151,7 +163,7 @@ func runDevSessionStdio(ctx context.Context, cfg config.Config, stdin io.Reader,
 			writeErr("empty email")
 			continue
 		}
-		res, err := createDevSession(ctx, pool, qs, eng, sess, addr, req.ShowCompleted, req.Onboarding)
+		res, err := createDevSession(ctx, pool, qs, eng, sess, addr, req.ShowCompleted, req.Onboarding, req.KeepDoneDates)
 		if err != nil {
 			writeErr(err.Error())
 			continue

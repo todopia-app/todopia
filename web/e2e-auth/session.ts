@@ -144,7 +144,7 @@ function ensureSessionProc(): ChildProcessWithoutNullStreams {
   return child;
 }
 
-function devSessionAsync(email: string, completed: CompletedTasks = "shown", onboarding = false): Promise<{ user_id: string; workspace_id: string; inbox_id: string; session: string }> {
+function devSessionAsync(email: string, completed: CompletedTasks = "shown", onboarding = false, moveDone = false): Promise<{ user_id: string; workspace_id: string; inbox_id: string; session: string }> {
   const run = async () => {
     if (sessionBuf.length > 0 && sessionProc) {
       // Protocol desync: discard the stale child so we never return another request's session.
@@ -161,7 +161,7 @@ function devSessionAsync(email: string, completed: CompletedTasks = "shown", onb
     const child = ensureSessionProc();
     const line = await new Promise<string>((resolve, reject) => {
       pendingLine = { resolve, reject };
-      child.stdin.write(`${JSON.stringify({ email, show_completed: completed === "shown", onboarding })}\n`, (err) => {
+      child.stdin.write(`${JSON.stringify({ email, show_completed: completed === "shown", onboarding, keep_done_dates: !moveDone })}\n`, (err) => {
         if (err && pendingLine) {
           const p = pendingLine;
           pendingLine = null;
@@ -181,11 +181,12 @@ function devSessionAsync(email: string, completed: CompletedTasks = "shown", onb
 /**
  * Creates a password-less dev account + workspace + Inbox + session cookie over the persistent worker pool. The account
  * has seen the welcome tour unless `o.onboarding` (onboarding spec: the tour would cover every spec's planner); `o.email`
- * reuses an account (a fresh session for it).
+ * reuses an account (a fresh session for it). Completing keeps a task's date (`done_keeps_date`, the e2e baseline: the
+ * suites are about other things) unless `o.moveDone`, a real new user's default (owner 2026-12-11: to today).
  */
-export async function createAccount(completed: CompletedTasks = "shown", o: { onboarding?: boolean; email?: string } = {}): Promise<DevAccount> {
+export async function createAccount(completed: CompletedTasks = "shown", o: { onboarding?: boolean; email?: string; moveDone?: boolean } = {}): Promise<DevAccount> {
   const email = o.email ?? uniqueEmail("planner");
-  const r = await devSessionAsync(email, completed, o.onboarding ?? false);
+  const r = await devSessionAsync(email, completed, o.onboarding ?? false, o.moveDone ?? false);
   return { email, userId: r.user_id, workspaceId: r.workspace_id, inboxId: r.inbox_id, session: r.session };
 }
 
@@ -280,9 +281,11 @@ export async function signedInPage(
     completed?: CompletedTasks;
     /** The account has not seen the welcome tour yet (it opens on the planner). */
     onboarding?: boolean;
+    /** Completing moves a task to today, a real new user's default (`createAccount`); the suites keep dates. */
+    moveDone?: boolean;
   } = {},
 ): Promise<{ page: Page; email: string; workspaceId: string }> {
-  const account = await createAccount(o.completed, { onboarding: o.onboarding });
+  const account = await createAccount(o.completed, { onboarding: o.onboarding, moveDone: o.moveDone });
   const page = await openAccountPage(browser, account, o);
   return { page, email: account.email, workspaceId: account.workspaceId };
 }

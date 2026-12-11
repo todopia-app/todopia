@@ -423,7 +423,7 @@ func runDevSession(ctx context.Context, cfg config.Config, args []string, stdout
 	}
 	qs := q.New(pool)
 	eng := engine.New(pool, entity.Default(entity.Options{StorageQuotaDefault: cfg.StorageQuotaBytes, StorageQuotaPaid: cfg.StorageQuotaPaidBytes}), noopPub{}, time.Now)
-	res, err := createDevSession(ctx, pool, qs, eng, session.NewStore(pool, time.Now), addr, showCompleted, onboarding)
+	res, err := createDevSession(ctx, pool, qs, eng, session.NewStore(pool, time.Now), addr, showCompleted, onboarding, false)
 	if err != nil {
 		return fail(err)
 	}

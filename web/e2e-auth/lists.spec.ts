@@ -230,7 +230,7 @@ test("Move list to… and Move to list… use the picker: filter, Enter, and the
   await expect(picker.getByRole("option", { name: "Alpha", exact: true })).toHaveAttribute("aria-disabled", "true");
   await expect(picker.getByRole("option", { name: "Top level" })).toBeVisible();
   await filter.fill("gam");
-  await expect(picker.getByRole("option")).toHaveText([/^Gamma\s*Beta$/]);
+  await expect(picker.getByRole("option")).toHaveText([/^\s*Gamma\s*Beta\s*$/]);
   await page.keyboard.press("Enter");
   await expect(picker).toHaveCount(0);
   await expect.poll(() => outline(page)).toEqual(["Inbox", "Beta", "  Gamma", "    Alpha", "• Alpha task", "New list"]);

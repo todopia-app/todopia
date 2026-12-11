@@ -11,6 +11,26 @@ import (
 	"github.com/jackc/pgx/v5/pgtype"
 )
 
+const devKeepDoneDates = `-- name: DevKeepDoneDates :execrows
+UPDATE user_settings SET done_keeps_date = true
+WHERE workspace_id = $1 AND user_id = $2
+`
+
+type DevKeepDoneDatesParams struct {
+	WorkspaceID pgtype.UUID
+	UserID      pgtype.UUID
+}
+
+// Dev tool (worker dev-session's stdio `keep_done_dates`): completing keeps a task's date, the e2e baseline for the
+// specs that are not about the move to today (owner 2026-12-11). No change row: run it before a client bootstraps.
+func (q *Queries) DevKeepDoneDates(ctx context.Context, arg DevKeepDoneDatesParams) (int64, error) {
+	result, err := q.db.Exec(ctx, devKeepDoneDates, arg.WorkspaceID, arg.UserID)
+	if err != nil {
+		return 0, err
+	}
+	return result.RowsAffected(), nil
+}
+
 const devShowCompleted = `-- name: DevShowCompleted :execrows
 UPDATE user_settings SET hide_completed = false
 WHERE workspace_id = $1 AND user_id = $2
