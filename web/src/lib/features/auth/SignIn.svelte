@@ -43,6 +43,7 @@
 
 <h1 class="text-2xl font-semibold">Sign in</h1>
 {#if notice}<p role="alert" class="text-sm text-[color:var(--pop-red-ink)]" data-testid="notice">{notice}</p>{/if}
+<ProviderButtons {auth} {beforeSignIn} />
 <form class="flex flex-col gap-4" onsubmit={onSubmit}>
   <Field label="Email" type="email" bind:value={email} focus required autocomplete="email" aria-invalid={error ? "true" : undefined} aria-describedby={error ? errorId : undefined} />
   <Field label="Password" type="password" bind:value={password} required autocomplete="current-password" aria-invalid={error ? "true" : undefined} aria-describedby={error ? errorId : undefined} />
@@ -53,4 +54,3 @@
     <a href="/app/signup" class="underline" onclick={(e) => followLink(e, () => onNavigate("signup"))}>Create an account</a>
   </div>
 </form>
-<ProviderButtons {auth} {beforeSignIn} />

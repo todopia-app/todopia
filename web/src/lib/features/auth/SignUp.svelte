@@ -55,6 +55,7 @@
   />
 {:else}
   <Field label="How did you hear about todopia? (optional)" bind:value={source} maxlength={200} autocomplete="off" />
+  <ProviderButtons {auth} {beforeSignIn} {source} />
   <form class="flex flex-col gap-4" onsubmit={onSubmit}>
     <Field label="Email" type="email" bind:value={email} focus required autocomplete="email" aria-invalid={error ? "true" : undefined} aria-describedby={error ? errorId : undefined} />
     <Field label="Password (10 to 128 characters)" type="password" bind:value={password} required minlength={10} autocomplete="new-password" aria-invalid={error ? "true" : undefined} aria-describedby={error ? errorId : undefined} />
@@ -65,5 +66,4 @@
       <a href="/app/signin" class="underline" onclick={(e) => followLink(e, () => onNavigate("signin"))}>Sign in</a>
     </p>
   </form>
-  <ProviderButtons {auth} {beforeSignIn} {source} />
 {/if}
