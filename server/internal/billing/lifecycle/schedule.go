@@ -11,12 +11,15 @@ const (
 	KindPersonalHello  = "personal_hello"
 	KindActivationDay1 = "activation_day1"
 	KindActivationDay3 = "activation_day3"
+	KindQuietDay3      = "quiet_day3"
+	KindQuietDay6      = "quiet_day6"
+	KindQuietDay9      = "quiet_day9"
 	KindTrialEnding    = "trial_ending"
 	KindTrialEnded     = "trial_ended"
 )
 
 // Kinds are every kind, in the order a day's mail goes out.
-var Kinds = []string{KindPersonalHello, KindActivationDay1, KindActivationDay3, KindTrialEnding, KindTrialEnded}
+var Kinds = []string{KindPersonalHello, KindActivationDay1, KindActivationDay3, KindQuietDay3, KindQuietDay6, KindQuietDay9, KindTrialEnding, KindTrialEnded}
 
 // The entitlement plans the conditions read (entitlement.plan).
 const (
@@ -33,7 +36,14 @@ const (
 	PersonalHelloAfter  = 30 * time.Minute
 	ActivationDay1After = 24 * time.Hour
 	ActivationDay3After = 72 * time.Hour
+	QuietDay3After      = 3 * 24 * time.Hour
+	QuietDay6After      = 6 * 24 * time.Hour
+	QuietDay9After      = 9 * 24 * time.Hour
 	TrialEndingLead     = 3 * 24 * time.Hour
+	// QuietAfter is how long an activated trial user has not opened the app for a quiet nudge to go.
+	QuietAfter = 48 * time.Hour
+	// QuietGap is the least time between two quiet nudges to one account.
+	QuietGap = 48 * time.Hour
 	// MaxLate drops a mail more than two days late (a "day 1" mail on day 4 is noise).
 	MaxLate = 48 * time.Hour
 	// MaxAttempts is how many sends a mail gets; a failed one is tried again on a later tick.
@@ -55,6 +65,10 @@ type Candidate struct {
 	TrialEndsAt time.Time
 	// Activated: the funnel's app_user.activated_at is set (a scheduled task or an import that created rows).
 	Activated bool
+	// LastSeen is the account's latest session activity (zero = never seen).
+	LastSeen time.Time
+	// LastQuietSent is when the account's latest quiet nudge was sent (zero = none).
+	LastQuietSent time.Time
 }
 
 // Action is what to do with a candidate now.
@@ -95,6 +109,10 @@ func Decide(c Candidate, now time.Time, sentToday, dailyCap int) Action {
 	if !holds(c, now) || now.Sub(c.DueAt) > MaxLate {
 		return Drop
 	}
+	// Two quiet nudges never go back to back after an outage.
+	if isQuiet(c.Kind) && !c.LastQuietSent.IsZero() && now.Sub(c.LastQuietSent) < QuietGap {
+		return Wait
+	}
 	// Once day 3 is due, day 1 never goes: no two nudges back to back after an outage.
 	if c.Kind == KindActivationDay1 && now.Sub(c.DueAt) >= ActivationDay3After-ActivationDay1After {
 		return Drop
@@ -119,6 +137,8 @@ func holds(c Candidate, now time.Time) bool {
 		return !c.MailOff
 	case KindActivationDay1, KindActivationDay3:
 		return !c.MailOff && !c.Activated && !paid(c.Plan)
+	case KindQuietDay3, KindQuietDay6, KindQuietDay9:
+		return !c.MailOff && c.Activated && c.Plan == PlanTrial && (c.LastSeen.IsZero() || now.Sub(c.LastSeen) >= QuietAfter)
 	case KindTrialEnding:
 		return c.Plan == PlanTrial && now.Before(c.TrialEndsAt)
 	case KindTrialEnded:
@@ -129,4 +149,8 @@ func holds(c Candidate, now time.Time) bool {
 
 func paid(plan string) bool {
 	return plan == PlanProMonthly || plan == PlanProYearly || plan == PlanLifetime
+}
+
+func isQuiet(kind string) bool {
+	return kind == KindQuietDay3 || kind == KindQuietDay6 || kind == KindQuietDay9
 }

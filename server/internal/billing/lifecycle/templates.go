@@ -34,7 +34,7 @@ type Data struct {
 
 // Unsubscribable reports whether kind carries the opt-out (the personal and activation mail).
 func Unsubscribable(kind string) bool {
-	return kind == KindPersonalHello || kind == KindActivationDay1 || kind == KindActivationDay3
+	return kind == KindPersonalHello || kind == KindActivationDay1 || kind == KindActivationDay3 || isQuiet(kind)
 }
 
 // Compose is kind's message: plain text only, from env.
@@ -63,6 +63,10 @@ func Compose(kind string, env Envelope, d Data) (mail.Message, error) {
 			"A one-minute start: press C for a new task, give it a time, and it lands on your calendar.\n\n" +
 			d.AppURL + "\n\n" +
 			"Dima\n"
+	case KindQuietDay3, KindQuietDay6, KindQuietDay9:
+		// PLACEHOLDER: Task 2 of the retention-mail plan writes the owner-approved texts.
+		subject = "todopia " + kind
+		body = "Hi,\n\n" + d.AppURL + "\n\nDima\n"
 	case KindTrialEnding:
 		subject = "Your todopia trial ends in 3 days"
 		body = "Hi,\n\n" +

@@ -12,7 +12,7 @@ var now = time.Date(2026, 12, 4, 10, 0, 0, 0, time.UTC)
 // due is a candidate of kind that came due at, still holding its condition: a trial account that never activated.
 func due(kind string, at time.Time) Candidate {
 	return Candidate{UserID: uuid.New(), Kind: kind, DueAt: at, Email: "a@example.com", Plan: PlanTrial,
-		TrialEndsAt: trialEndFor(kind, at)}
+		TrialEndsAt: trialEndFor(kind, at), Activated: isQuiet(kind)}
 }
 
 // trialEndFor keeps a trial candidate's trial end consistent with its due time.
@@ -142,5 +142,62 @@ func TestDecideCap(t *testing.T) {
 	// A late mail is dropped before the cap is asked; a gone condition too.
 	if got := Decide(due(KindActivationDay1, now.Add(-MaxLate-time.Hour)), now, 60, 60); got != Drop {
 		t.Errorf("late over the cap: %v, want Drop", got)
+	}
+}
+
+// quiet is a due quiet-day candidate that holds: activated, on the trial, last seen 48 h ago.
+func quiet(kind string) Candidate {
+	c := due(kind, now.Add(-time.Minute))
+	c.LastSeen = now.Add(-QuietAfter)
+	return c
+}
+
+func TestDecideQuiet(t *testing.T) {
+	for _, tc := range []struct {
+		name string
+		edit func(*Candidate)
+		want Action
+	}{
+		{"due, quiet 48 h, activated, trial", func(*Candidate) {}, Send},
+		{"seen 47 h ago", func(c *Candidate) { c.LastSeen = now.Add(-QuietAfter + time.Hour) }, Drop},
+		{"never seen counts as quiet", func(c *Candidate) { c.LastSeen = time.Time{} }, Send},
+		{"not activated", func(c *Candidate) { c.Activated = false }, Drop},
+		{"paid plan", func(c *Candidate) { c.Plan = PlanProMonthly }, Drop},
+		{"no entitlement row", func(c *Candidate) { c.Plan = "" }, Drop},
+		{"mail off", func(c *Candidate) { c.MailOff = true }, Drop},
+		{"last quiet nudge 47 h ago", func(c *Candidate) { c.LastQuietSent = now.Add(-QuietGap + time.Hour) }, Wait},
+		{"last quiet nudge 49 h ago", func(c *Candidate) { c.LastQuietSent = now.Add(-QuietGap - time.Hour) }, Send},
+		{"due 49 h ago", func(c *Candidate) { c.DueAt = now.Add(-MaxLate - time.Hour) }, Drop},
+	} {
+		for _, k := range []string{KindQuietDay3, KindQuietDay6, KindQuietDay9} {
+			c := quiet(k)
+			tc.edit(&c)
+			if got := Decide(c, now, 0, 60); got != tc.want {
+				t.Errorf("%s, %s: %v, want %v", k, tc.name, got, tc.want)
+			}
+		}
+	}
+}
+
+func TestDecideQuietNotDue(t *testing.T) {
+	for _, k := range []string{KindQuietDay3, KindQuietDay6, KindQuietDay9} {
+		c := quiet(k)
+		c.DueAt = now.Add(time.Minute)
+		if got := Decide(c, now, 0, 60); got != Wait {
+			t.Errorf("%s due in a minute: %v, want Wait", k, got)
+		}
+	}
+}
+
+func TestQuietKindsOrder(t *testing.T) {
+	want := []string{KindPersonalHello, KindActivationDay1, KindActivationDay3, KindQuietDay3, KindQuietDay6, KindQuietDay9,
+		KindTrialEnding, KindTrialEnded}
+	if len(Kinds) != len(want) {
+		t.Fatalf("Kinds %v, want %v", Kinds, want)
+	}
+	for i := range want {
+		if Kinds[i] != want[i] {
+			t.Fatalf("Kinds %v, want %v", Kinds, want)
+		}
 	}
 }

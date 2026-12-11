@@ -34,6 +34,11 @@ func TestMain(m *testing.M) { os.Exit(dbtest.Main(m)) }
 
 const day = 24 * time.Hour
 
+// unactivatedKinds are the kinds an account that never activated gets over its whole life (no quiet nudges: those
+// are for accounts that did).
+var unactivatedKinds = []string{lifecycle.KindPersonalHello, lifecycle.KindActivationDay1, lifecycle.KindActivationDay3,
+	lifecycle.KindTrialEnding, lifecycle.KindTrialEnded}
+
 var testKey = []byte("lifecycle test key, 32 bytes ok.")
 
 type clock struct {
@@ -187,8 +192,8 @@ func TestLoopSendsOnceWithFakeSender(t *testing.T) {
 		{e.start.Add(day + time.Minute), []string{lifecycle.KindPersonalHello, lifecycle.KindActivationDay1}},
 		{e.start.Add(3*day + time.Minute), []string{lifecycle.KindPersonalHello, lifecycle.KindActivationDay1, lifecycle.KindActivationDay3}},
 		{trialEnds.Add(-3*day + time.Minute), []string{lifecycle.KindPersonalHello, lifecycle.KindActivationDay1, lifecycle.KindActivationDay3, lifecycle.KindTrialEnding}},
-		{trialEnds.Add(time.Minute), lifecycle.Kinds},
-		{trialEnds.Add(5 * day), lifecycle.Kinds},
+		{trialEnds.Add(time.Minute), unactivatedKinds},
+		{trialEnds.Add(5 * day), unactivatedKinds},
 	}
 	for _, s := range steps {
 		e.tickAt(s.at)
@@ -196,7 +201,7 @@ func TestLoopSendsOnceWithFakeSender(t *testing.T) {
 			t.Fatalf("at +%v: sent %v, want %v", s.at.Sub(e.start), got, s.want)
 		}
 	}
-	for _, k := range lifecycle.Kinds {
+	for _, k := range unactivatedKinds {
 		if st, n := e.status(user, k); st != "sent" || n != 1 {
 			t.Errorf("%s: status %q attempts %d, want sent after 1", k, st, n)
 		}
@@ -205,7 +210,7 @@ func TestLoopSendsOnceWithFakeSender(t *testing.T) {
 		if m.From != "Dima from todopia <dima@todopia.example>" || m.ReplyTo != "hello@todopia.app" || m.HTML != "" {
 			t.Errorf("%q: From %q Reply-To %q HTML %q", m.Subject, m.From, m.ReplyTo, m.HTML)
 		}
-		if want := "lifecycle/" + user.String() + "/" + lifecycle.Kinds[i]; m.IdempotencyKey != want {
+		if want := "lifecycle/" + user.String() + "/" + unactivatedKinds[i]; m.IdempotencyKey != want {
 			t.Errorf("%q: Idempotency-Key %q, want %q", m.Subject, m.IdempotencyKey, want)
 		}
 	}
@@ -213,7 +218,7 @@ func TestLoopSendsOnceWithFakeSender(t *testing.T) {
 	// price, seats left and next price at send time ($49, 25 left, then $59 at none sold).
 	sent := e.mail.to(addr)
 	link := lifecycle.UnsubscribeURL("https://todopia.app", testKey, user)
-	for i, k := range lifecycle.Kinds {
+	for i, k := range unactivatedKinds {
 		hasLink := strings.Contains(sent[i].Text, link) && sent[i].Headers["List-Unsubscribe"] == "<"+link+">"
 		if hasLink != lifecycle.Unsubscribable(k) {
 			t.Errorf("%s: opt-out link %v", k, hasLink)
@@ -450,8 +455,104 @@ func TestConcurrentTicksSendOnce(t *testing.T) {
 		}
 	}
 	for _, addr := range []string{"a@example.com", "b@example.com"} {
-		if got := e.kinds(addr); !equal(got, lifecycle.Kinds) {
+		if got := e.kinds(addr); !equal(got, unactivatedKinds) {
 			t.Errorf("%s: sent %v, want one mail per kind", addr, got)
 		}
+	}
+}
+
+// activate sets the funnel's activated_at for user; seen sets the last activity of all its sessions.
+func (e *env) activate(user uuid.UUID) {
+	e.t.Helper()
+	if _, err := e.pool.Exec(e.ctx, `UPDATE app_user SET activated_at = $2 WHERE id = $1`, user, e.start); err != nil {
+		e.t.Fatal(err)
+	}
+}
+
+func (e *env) seen(user uuid.UUID, at time.Time) {
+	e.t.Helper()
+	if _, err := e.pool.Exec(e.ctx, `UPDATE session SET last_seen_at = $2 WHERE user_id = $1`, user, at); err != nil {
+		e.t.Fatal(err)
+	}
+}
+
+// quietKinds are the quiet nudges sent to addr, in order.
+func (e *env) quietKinds(addr string) []string {
+	var out []string
+	for _, k := range e.kinds(addr) {
+		if strings.HasPrefix(k, "quiet_") {
+			out = append(out, k)
+		}
+	}
+	return out
+}
+
+func TestQuietNudges(t *testing.T) {
+	e := newEnv(t)
+	a, _ := e.signUp("a@example.com") // opened the app once, then never again
+	b, _ := e.signUp("b@example.com") // opens it every day
+	c, _ := e.signUp("c@example.com") // comes back on day 5 only
+	for _, u := range []uuid.UUID{a, b, c} {
+		e.activate(u)
+		e.seen(u, e.start.Add(time.Hour))
+	}
+	for h := 1; h <= 10*24; h++ {
+		at := e.start.Add(time.Duration(h) * time.Hour)
+		if h%24 == 0 {
+			e.seen(b, at)
+		}
+		if h == 5*24 {
+			e.seen(c, at)
+		}
+		e.tickAt(at)
+	}
+	for _, tc := range []struct {
+		addr string
+		want []string
+	}{
+		{"a@example.com", []string{lifecycle.KindQuietDay3, lifecycle.KindQuietDay6, lifecycle.KindQuietDay9}},
+		{"b@example.com", nil},
+		{"c@example.com", []string{lifecycle.KindQuietDay3, lifecycle.KindQuietDay9}},
+	} {
+		if got := e.quietKinds(tc.addr); !equal(got, tc.want) {
+			t.Errorf("%s: quiet nudges %v, want %v", tc.addr, got, tc.want)
+		}
+	}
+	if st, _ := e.status(c, lifecycle.KindQuietDay6); st != "dropped" {
+		t.Errorf("c quiet_day6: %q, want dropped (seen on day 5)", st)
+	}
+	if st, _ := e.status(b, lifecycle.KindQuietDay3); st != "dropped" {
+		t.Errorf("b quiet_day3: %q, want dropped", st)
+	}
+}
+
+func TestQuietNudgeGap(t *testing.T) {
+	e := newEnv(t)
+	u, _ := e.signUp("a@example.com")
+	e.activate(u)
+	e.seen(u, e.start)
+	// Day 3 goes 30 s late: day 6 still goes at its time, a full 48 h on.
+	e.tickAt(e.start.Add(3*day + 30*time.Second))
+	e.tickAt(e.start.Add(6 * day))
+	if got := e.quietKinds("a@example.com"); !equal(got, []string{lifecycle.KindQuietDay3, lifecycle.KindQuietDay6}) {
+		t.Fatalf("sent %v, want day 3 and day 6", got)
+	}
+}
+
+func TestQuietNudgeGapAfterOutage(t *testing.T) {
+	e := newEnv(t)
+	u, _ := e.signUp("a@example.com")
+	e.activate(u)
+	e.seen(u, e.start)
+	// The server was away: day 3 goes two days late, right before day 6 is due. Day 6 waits out the gap, not
+	// back to back.
+	e.tickAt(e.start.Add(5 * day))
+	e.tickAt(e.start.Add(6 * day))
+	if got := e.quietKinds("a@example.com"); !equal(got, []string{lifecycle.KindQuietDay3}) {
+		t.Fatalf("a day after day 3: sent %v, want only day 3", got)
+	}
+	e.tickAt(e.start.Add(7 * day))
+	if got := e.quietKinds("a@example.com"); !equal(got, []string{lifecycle.KindQuietDay3, lifecycle.KindQuietDay6}) {
+		t.Fatalf("two days after day 3: sent %v, want day 3 and day 6", got)
 	}
 }

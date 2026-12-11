@@ -36,7 +36,7 @@ func TestTemplates(t *testing.T) {
 		hasLine := strings.Contains(m.Text, "https://todopia.app/api/mail/unsubscribe?t=tok")
 		hasHeader := m.Headers["List-Unsubscribe"] == "<https://todopia.app/api/mail/unsubscribe?t=tok>" &&
 			m.Headers["List-Unsubscribe-Post"] == "List-Unsubscribe=One-Click"
-		want := k == KindPersonalHello || k == KindActivationDay1 || k == KindActivationDay3
+		want := k == KindPersonalHello || k == KindActivationDay1 || k == KindActivationDay3 || isQuiet(k)
 		if hasLine != want || hasHeader != want {
 			t.Errorf("%s: unsubscribe line %v, headers %v (%v), want %v", k, hasLine, hasHeader, m.Headers, want)
 		}

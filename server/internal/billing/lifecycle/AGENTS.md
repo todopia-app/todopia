@@ -1,6 +1,6 @@
 # billing/lifecycle
 
-- **What:** billing's lifecycle mail (spec `docs/specs/2026-12-04-billing-design.md` §5.8): five kinds, each at most
+- **What:** billing's lifecycle mail (spec `docs/specs/2026-12-04-billing-design.md` §5.8): eight kinds (the three `quiet_day3/6/9` below), each at most
   once per account (one `lifecycle_mail` row per account and kind): `personal_hello` (sign-up + 30 min),
   `activation_day1` / `activation_day3` (sign-up + 24 h / 72 h, only while never activated and not paid),
   `trial_ending` (trial end − 3 days, still `TRIAL`) and `trial_ended` (the trial's end, still `TRIAL`). Plain text
@@ -15,6 +15,10 @@
     spent) or more than `MaxLate` (48 h) late → Drop; at or over the day's cap (`cap > 0`) the personal mail →
     Skip for good, the others → Wait for the next UTC day. Day 1 is dropped once day 3 is due (sign-up + 72 h), so
     the two never go back to back after an outage. The trial notices ignore the opt-out.
+  - Quiet nudges (`quiet_day3` / `quiet_day6` / `quiet_day9`, sign-up + 3 / 6 / 9 days): only for an activated account
+    on the trial, not opted out, whose latest session `last_seen_at` is 48 h old (`QuietAfter`; never seen counts as
+    quiet); `QuietGap` (48 h) between two nudges, a nudge inside it → Wait (the candidate query carries `LastSeen` and
+    `LastQuietSent`). Migration 00045 widens the kind check. Their texts are placeholders until the copy lands.
   - `templates.go`: `Compose(kind, Envelope, Data)`. The personal body starts with `PersonalLine` ("Hi, I'm Dima, I
     made todopia. Can I help you get started?"). The personal and activation mail end with the opt-out line and
     carry `List-Unsubscribe: <url>` and `List-Unsubscribe-Post: List-Unsubscribe=One-Click`; the trial notices never
@@ -47,10 +51,10 @@
   address. The loop runs only when `TP_MAIL_PERSONAL_FROM` is set (`cmd/server`'s `newLifecycle`); with billing
   off there is no `billing_account`, so nothing is sent.
 - **Tests:** `schedule_test.go` (`TestDecideEachKindDue`, `TestDecideEachKindNotDue`, `TestDecideLateDrop`,
-  `TestDecideConditionGone`, `TestDecideCap`, `TestDecideDay1DroppedOnceDay3IsDue`), `templates_test.go`
+  `TestDecideConditionGone`, `TestDecideCap`, `TestDecideDay1DroppedOnceDay3IsDue`, `TestDecideQuiet`, `TestDecideQuietNotDue`), `templates_test.go`
   (`TestTemplates`), `unsubscribe_test.go` (`TestToken`, `TestKeysNotPrinted`); `loop_integration_test.go` (dbtest, a fake sender): `TestLoopSendsOnceWithFakeSender` (two ticks
   at every step → one mail per kind), `TestLoopRetriesThenDrops`, `TestLoopDailyCap`,
   `TestActivatedAccountGetsNoActivationMail` (`activated_at` set), `TestPaidAccountGetsNoTrialMail`,
   `TestReconciledAccountGetsOnlyTrialMail`, `TestUnsubscribedGetsOnlyTrialNotices`, `TestLateMailDropped`,
-  `TestDay1NotSentOnceDay3IsDue`, `TestConcurrentTicksSendOnce`; the route's
+  `TestDay1NotSentOnceDay3IsDue`, `TestConcurrentTicksSendOnce`, `TestQuietNudges`, `TestQuietNudgeGap`, `TestQuietNudgeGapAfterOutage`; the route's
   `TestUnsubscribe` in `api/billingapi`.
