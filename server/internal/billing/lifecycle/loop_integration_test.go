@@ -128,6 +128,10 @@ func (e *env) signUp(email string) (user, ws uuid.UUID) {
 	if err != nil {
 		e.t.Fatal(err)
 	}
+	// The sign-up's own changes carry the real clock; the tests run on the fake one.
+	if _, err := e.pool.Exec(e.ctx, `UPDATE changes SET created_at = $2 WHERE workspace_id = $1`, res.Me.WorkspaceID, e.clk.now()); err != nil {
+		e.t.Fatal(err)
+	}
 	return res.Me.UserID, res.Me.WorkspaceID
 }
 
@@ -555,4 +559,32 @@ func TestQuietNudgeGapAfterOutage(t *testing.T) {
 	if got := e.quietKinds("a@example.com"); !equal(got, []string{lifecycle.KindQuietDay3, lifecycle.KindQuietDay6}) {
 		t.Fatalf("two days after day 3: sent %v, want day 3 and day 6", got)
 	}
+}
+
+func TestQuietEditsCountAsActivity(t *testing.T) {
+	e := newEnv(t)
+	u, ws := e.signUp("a@example.com")
+	e.activate(u)
+	// The session is five days stale (a tab open over a WebSocket makes no HTTP request), but a change landed an
+	// hour before day 3.
+	e.seen(u, e.start.Add(-2*day))
+	if _, err := e.pool.Exec(e.ctx, `UPDATE changes SET created_at = $3 WHERE workspace_id = $1 AND sync_id = $2`, ws, e.lastSyncID(ws), e.start.Add(3*day-time.Hour)); err != nil {
+		t.Fatal(err)
+	}
+	e.tickAt(e.start.Add(3 * day))
+	if got := e.quietKinds("a@example.com"); len(got) != 0 {
+		t.Fatalf("sent %v, want no quiet nudge after a recent edit", got)
+	}
+	if st, _ := e.status(u, lifecycle.KindQuietDay3); st != "dropped" {
+		t.Errorf("quiet_day3: %q, want dropped", st)
+	}
+}
+
+func (e *env) lastSyncID(ws uuid.UUID) int64 {
+	e.t.Helper()
+	var id int64
+	if err := e.pool.QueryRow(e.ctx, `SELECT max(sync_id) FROM changes WHERE workspace_id = $1`, ws).Scan(&id); err != nil {
+		e.t.Fatal(err)
+	}
+	return id
 }

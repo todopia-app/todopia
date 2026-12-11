@@ -144,7 +144,8 @@ UPDATE billing_subscription SET scheduled_cancel = true WHERE paddle_subscriptio
 -- reconcile's older accounts), the two trial notices of every account with a trial end; a pending row only once
 -- its claim's lease has run out. "Activated" is the funnel's app_user.activated_at (growth/funnel: the first live,
 -- scheduled non-note task or an import that created rows; set once, never cleared). The quiet-user nudges (sign-up
--- + 3, 6 and 9 days) read the latest session activity and the latest quiet nudge sent.
+-- + 3, 6 and 9 days) read the latest activity (the later of the sessions' last_seen_at, which only HTTP requests refresh, and the
+-- workspace's latest change, which a long-lived sync WebSocket writes) and the latest quiet nudge sent.
 WITH due AS (
     SELECT ba.user_id, k.kind::text AS kind, ba.created_at + k.delay AS due_at, ba.trial_ends_at
     FROM billing_account ba
@@ -162,7 +163,9 @@ WITH due AS (
 SELECT d.user_id, d.kind, d.due_at::timestamptz AS due_at, d.trial_ends_at, u.email::text AS email,
     u.lifecycle_mail_off, coalesce(e.plan, '')::text AS plan, coalesce(m.attempts, 0)::int AS attempts,
     ((d.kind LIKE 'activation\_%' OR d.kind LIKE 'quiet\_%') AND u.activated_at IS NOT NULL)::boolean AS activated,
-    (SELECT max(s.last_seen_at) FROM session s WHERE s.user_id = d.user_id)::timestamptz AS last_seen_at,
+    greatest((SELECT max(s.last_seen_at) FROM session s WHERE s.user_id = d.user_id),
+        (SELECT c.created_at FROM changes c JOIN workspace w ON w.id = c.workspace_id WHERE w.owner_id = d.user_id
+         ORDER BY c.workspace_id, c.sync_id DESC LIMIT 1))::timestamptz AS last_activity_at,
     (SELECT max(lm.sent_at) FROM lifecycle_mail lm
         WHERE lm.user_id = d.user_id AND lm.kind LIKE 'quiet\_%' AND lm.status = 'sent')::timestamptz AS last_quiet_sent_at
 FROM due d

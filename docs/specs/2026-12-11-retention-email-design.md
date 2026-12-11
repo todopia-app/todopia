@@ -44,8 +44,10 @@ tasks completed).
   engine (3), including the one-click unsubscribe's change of the setting; `proto/` changes are additive (9).
 - **Time:** only the owner's account has `user_settings.timezone` today; the other accounts have none. Every timed
   task stores its IANA zone.
-- **"Opened the app"** is `max(session.last_seen_at)` over the user's sessions: any authenticated request — web, and
-  the native clients' bearer tokens (ADR 0044) alike — refreshes it at most hourly (`identity/session`, `touchEvery`).
+- **"Opened the app"** is the user's last activity, `max(session.last_seen_at, the workspace's latest changes.created_at)`: any
+  authenticated HTTP request — web, and the native clients' bearer tokens (ADR 0044) alike — refreshes the session at
+  most hourly (`identity/session`, `touchEvery`), but edits travel over a long-lived sync WebSocket that makes no HTTP
+  request, so the latest change counts too.
 - **Voice:** `../todopia-private/growth/voice/` (voice.md, examples, banned.md) is the owner's approved voice for
   posts; the mails follow it, and its lint (`machine/social/lint.mjs`, banned.md) runs over every template text before the merge.
 

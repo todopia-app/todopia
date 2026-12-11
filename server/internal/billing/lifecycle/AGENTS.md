@@ -16,7 +16,7 @@
     Skip for good, the others → Wait for the next UTC day. Day 1 is dropped once day 3 is due (sign-up + 72 h), so
     the two never go back to back after an outage. The trial notices ignore the opt-out.
   - Quiet nudges (`quiet_day3` / `quiet_day6` / `quiet_day9`, sign-up + 3 / 6 / 9 days): only for an activated account
-    on the trial, not opted out, whose latest session `last_seen_at` is 48 h old (`QuietAfter`; never seen counts as
+    on the trial, not opted out, whose last activity (`greatest(max(session.last_seen_at), the workspace's latest `changes.created_at`)`: the session is refreshed by HTTP requests only, edits ride a long-lived WebSocket) is 48 h old (`QuietAfter`; never seen counts as
     quiet); `QuietGap` (48 h) between two nudges, a nudge inside it → Wait (the candidate query carries `LastSeen` and
     `LastQuietSent`). Migration 00045 widens the kind check. Their texts are placeholders until the copy lands.
   - `templates.go`: `Compose(kind, Envelope, Data)`. The personal body starts with `PersonalLine` ("Hi, I'm Dima, I
@@ -56,5 +56,5 @@
   at every step → one mail per kind), `TestLoopRetriesThenDrops`, `TestLoopDailyCap`,
   `TestActivatedAccountGetsNoActivationMail` (`activated_at` set), `TestPaidAccountGetsNoTrialMail`,
   `TestReconciledAccountGetsOnlyTrialMail`, `TestUnsubscribedGetsOnlyTrialNotices`, `TestLateMailDropped`,
-  `TestDay1NotSentOnceDay3IsDue`, `TestConcurrentTicksSendOnce`, `TestQuietNudges`, `TestQuietNudgeGap`, `TestQuietNudgeGapAfterOutage`; the route's
+  `TestDay1NotSentOnceDay3IsDue`, `TestConcurrentTicksSendOnce`, `TestQuietNudges`, `TestQuietNudgeGap`, `TestQuietNudgeGapAfterOutage`, `TestQuietEditsCountAsActivity`; the route's
   `TestUnsubscribe` in `api/billingapi`.
