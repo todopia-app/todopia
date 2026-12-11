@@ -89,6 +89,9 @@ re-expressed in `ReminderFiresTest`. A rule that changes in a corpus changes her
   between nested lists and none through a parent task (a subtask is in its parent's list). `coverUrl` is null for a
   `NONE` cover (and an upload): nothing draws it. A list never stores `NONE` (`setListCoverMutation` refuses it).
   `Preferences.sidebarCovers` (`SidebarCoversChoice`, `sidebar_covers`) reads unspecified as Photo.
+- **Weekly report e-mail (retention e-mail spec 2026-12-11):** `Preferences.weeklyReport` is `!weekly_report_off` (proto field 42;
+  on by default, so an absent row means "sent"); `setWeeklyReport(settings, on)` writes the one path `weekly_report_off`
+  and returns null when nothing changes. The server sends the mail; the client only holds the preference.
 - **App icons (app icons spec 2026-11-29 §3–4):** `Preferences.appIcon` (`AppIconChoice`, `app_icon`, `appIconChoice`)
   reads unspecified as Plastic; `setAppIcon` writes it (one path). `settings/AppIcons.kt` `appIconName(style, theme,
   themeLight)` is the one rule of which icon shows (Standard → `standard`; else the Single theme, or under Match system the

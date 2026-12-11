@@ -48,8 +48,8 @@ tasks completed).
   authenticated HTTP request — web, and the native clients' bearer tokens (ADR 0044) alike — refreshes the session at
   most hourly (`identity/session`, `touchEvery`), but edits travel over a long-lived sync WebSocket that makes no HTTP
   request, so the latest change counts too.
-- **Voice:** `../todopia-private/growth/voice/` (voice.md, examples, banned.md) is the owner's approved voice for
-  posts; the mails follow it, and its lint (`machine/social/lint.mjs`, banned.md) runs over every template text before the merge.
+- **Voice:** the owner's voice guide (kept privately) is his approved voice for posts; the mails follow it, and every
+  text is checked against its list of banned phrases before the merge, as a local step, never a CI job.
 
 ## Approaches
 
@@ -87,7 +87,7 @@ Three new kinds in `lifecycle_mail` (a migration widens its `kind` check), plain
 - The never-activated users keep `activation_day1` / `activation_day3`; the two series never overlap (one needs
   `activated`, the other its absence).
 
-**Content, one idea per mail** (drafts written with the voice kit, approved by the owner before the merge; these are
+**Content, one idea per mail** (drafts written in the owner's voice, approved by the owner before the merge; these are
 the ideas, not the texts):
 
 - **Day 3 — the two-minute plan.** His own method (stories S-WEEK): tonight, drag tomorrow's three things onto the
@@ -207,9 +207,9 @@ Weekly report · turn it off: <one-click link> · or in todopia: Settings / ⌘K
   through a mutation that a connected client receives.
 - Web: the command toggles the setting (unit) and the setting survives a reload (e2e). Android / iOS: the setting's
   UI test per their gates.
-- Every template text passes the owner's voice lint (`../todopia-private/machine/social/lint.mjs` over the banned
-  list) as a **local step before the merge**, run by the agent from the private checkout and noted in the PR. It is
-  not a CI job: the voice kit is private and stays out of the public repository (agent's call).
+- Every template text passes the owner's voice check (his list of banned phrases) as a **local step before the
+  merge**, noted in the PR. It is not a CI job: the voice guide is private and stays out of the public repository
+  (agent's call).
 
 ## Rollout
 
