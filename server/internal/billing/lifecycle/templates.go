@@ -12,6 +12,14 @@ import (
 // PersonalLine is the personal mail's sentence (the strategy's text, billing spec §5.8).
 const PersonalLine = "Hi, I'm Dima, I made todopia. Can I help you get started?"
 
+// HonestyLine follows PersonalLine in the hello (retention spec Part 1): the mail is automated, the replies are read
+// by a person.
+const HonestyLine = "Yes, this e-mail is automated. But when you hit reply, it comes straight to me, and I read every one."
+
+// NudgeUTM tags the quiet nudges' app link (retention spec Part 1): no pixel, no click redirect, the funnel reads UTM
+// on the visit.
+const NudgeUTM = "?utm_source=email&utm_medium=nudge"
+
 // Envelope is who the mail is from: the owner's own address (TP_MAIL_PERSONAL_FROM, as "Dima from todopia
 // <…>") and the Reply-To (TP_MAIL_REPLY_TO, hello@todopia.app). Never noreply.
 type Envelope struct {
@@ -21,7 +29,8 @@ type Envelope struct {
 // Data fills a template.
 type Data struct {
 	To string
-	// AppURL is where the app opens (TP_PUBLIC_ORIGIN + "/app").
+	// AppURL is where the app opens (TP_PUBLIC_ORIGIN + "/app"; the quiet nudges' with NudgeUTM, so the funnel tells
+	// their visits apart).
 	AppURL string
 	// UnsubscribeURL is the account's signed one-click opt-out; the personal and activation mail carry it (in the
 	// body's last line and as List-Unsubscribe), the trial notices never.
@@ -44,7 +53,8 @@ func Compose(kind string, env Envelope, d Data) (mail.Message, error) {
 	case KindPersonalHello:
 		subject = "Can I help you get started?"
 		body = PersonalLine + "\n\n" +
-			"If anything is unclear or missing, just reply to this e-mail. It comes straight to me, and I read every one.\n\n" +
+			HonestyLine + "\n\n" +
+			"Stuck on something, or missing a feature? Reply with one line, and I'll help.\n\n" +
 			"Dima\n"
 	case KindActivationDay1:
 		subject = "Your first plan in todopia"
@@ -63,10 +73,36 @@ func Compose(kind string, env Envelope, d Data) (mail.Message, error) {
 			"A one-minute start: press C for a new task, give it a time, and it lands on your calendar.\n\n" +
 			d.AppURL + "\n\n" +
 			"Dima\n"
-	case KindQuietDay3, KindQuietDay6, KindQuietDay9:
-		// PLACEHOLDER: Task 2 of the retention-mail plan writes the owner-approved texts.
-		subject = "todopia " + kind
-		body = "Hi,\n\n" + d.AppURL + "\n\nDima\n"
+	case KindQuietDay3:
+		subject = "A plan for tomorrow, in two minutes"
+		body = "Hi,\n\n" +
+			"A plan for tomorrow takes two minutes. Here's the small version of how I plan.\n\n" +
+			"Tonight, open todopia and put three things at the top of tomorrow, in the strip above the hours. " +
+			"Click it and type. No times, no schedule.\n\n" +
+			"Tomorrow, do them in any order. Didn't get to one? Drag it to the next day.\n\n" +
+			d.AppURL + "\n\n" +
+			"Will you try it tonight?\n\n" +
+			"Dima\n"
+	case KindQuietDay6:
+		subject = "One key for everything in todopia"
+		body = "Hi,\n\n" +
+			"One thing that's easy to miss in todopia: on a computer, press ⌘K (Ctrl+K on Windows).\n\n" +
+			"Then type what you want: \"theme\", \"weather\", \"import\", \"week view\". Every action and every setting " +
+			"is in there, so you never dig through menus.\n\n" +
+			"TickTick doesn't have it. I missed it for two years, so todopia has it.\n\n" +
+			d.AppURL + "\n\n" +
+			"What will you type first?\n\n" +
+			"Dima\n"
+	case KindQuietDay9:
+		subject = "Can I ask you one thing?"
+		body = "Hi,\n\n" +
+			"Yes, a robot sent this e-mail. But if you hit reply, a human reads it: me.\n\n" +
+			"You joined todopia a little over a week ago, and it's been a couple of days since you opened it. " +
+			"No pressure, I'd just like to know one thing.\n\n" +
+			"What's the one thing missing for you?\n\n" +
+			"One line is enough. And if you only want another look, it's all still here:\n\n" +
+			d.AppURL + "\n\n" +
+			"Dima\n"
 	case KindTrialEnding:
 		subject = "Your todopia trial ends in 3 days"
 		body = "Hi,\n\n" +

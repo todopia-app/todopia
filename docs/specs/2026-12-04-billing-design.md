@@ -346,12 +346,14 @@ covers anyone who asks).
 | `personal_hello` | sign-up + 30 min | the account was created after billing shipped | "Dima from todopia" |
 | `activation_day1` | sign-up + 24 h | never activated (no scheduled task, no import) and no paid plan | "Dima from todopia" |
 | `activation_day3` | sign-up + 72 h | same | "Dima from todopia" |
+| `quiet_day3` / `quiet_day6` / `quiet_day9` | sign-up + 3 / 6 / 9 days | activated, still `TRIAL`, not opened for ≥ 48 h, no other nudge in 48 h (spec `2026-12-11-retention-email-design.md` Part 1) | "Dima from todopia" |
 | `trial_ending` | `trial_ends_at` − 3 days | still `TRIAL` | "Dima from todopia" |
 | `trial_ended` | `trial_ends_at` | still `TRIAL` (expired) | "Dima from todopia" |
 
 - All plain text, short, from the owner's voice, `From: Dima from todopia <…>` (the owner's own address, `TP_MAIL_PERSONAL_FROM`), `Reply-To:
   hello@todopia.app`. Never noreply. The personal one is the strategy's text: "Hi, I'm Dima, I made todopia. Can I
-  help you get started?" `trial_ending` carries the Lifetime offer at its current price; `trial_ended` says the data
+  help you get started?", then the honesty line: the mail is automated, a reply reaches him (retention spec Part 1).
+  The quiet nudges are one idea each, their app link tagged `?utm_source=email&utm_medium=nudge`. `trial_ending` carries the Lifetime offer at its current price; `trial_ended` says the data
   is safe, readable and exportable, and how to keep editing.
 - "Activated" follows the funnel's definition (the first task given a schedule, or a TickTick import that created
   rows): billing reads the funnel's `app_user.activated_at` (set once, never cleared).
@@ -366,7 +368,7 @@ covers anyone who asks).
 - **Capacity:** `TP_MAIL_LIFECYCLE_DAILY_CAP` (UTC day; default 60, leaving 40 of Resend's 100 for codes; 0 = no cap
   once SES sends). Over the cap: `personal_hello` is skipped for good (strategy §5.6), the others wait for the next
   day. Codes never count against the cap and are never delayed by it.
-- **Opting out:** activation and personal mail end with one line and a signed link (also as `List-Unsubscribe` with
+- **Opting out:** activation, quiet and personal mail end with one line and a signed link (also as `List-Unsubscribe` with
   `List-Unsubscribe-Post: List-Unsubscribe=One-Click`): an HMAC-SHA256 of the user id under
   `TP_MAIL_UNSUBSCRIBE_KEY`, compared in constant time. Opening the link (GET, HEAD) changes nothing, because
   corporate link scanners fetch mail links: it shows a confirm button. Only a POST (the button, or a mail client's

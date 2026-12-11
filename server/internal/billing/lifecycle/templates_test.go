@@ -96,3 +96,45 @@ func TestTemplates(t *testing.T) {
 		t.Error("an unknown kind composed")
 	}
 }
+
+// The quiet nudges (retention spec Part 1) and the hello's honesty line: one idea per mail, each with the app link and
+// the opt-out.
+func TestTemplatesQuiet(t *testing.T) {
+	d := testData()
+	d.AppURL = "https://todopia.app/app?utm_source=email&utm_medium=nudge"
+	optOut := "\n--\nDon't want these e-mails from me? Unsubscribe: " + d.UnsubscribeURL + "\n"
+	subjects := map[string]string{}
+	for _, k := range []string{KindQuietDay3, KindQuietDay6, KindQuietDay9} {
+		m, err := Compose(k, testEnv, d)
+		if err != nil {
+			t.Fatalf("%s: %v", k, err)
+		}
+		if m.Subject == "" || strings.Contains(m.Subject, k) {
+			t.Errorf("%s: subject %q", k, m.Subject)
+		}
+		if other, ok := subjects[m.Subject]; ok {
+			t.Errorf("%s: same subject as %s: %q", k, other, m.Subject)
+		}
+		subjects[m.Subject] = k
+		if !strings.Contains(m.Text, d.AppURL+"\n") {
+			t.Errorf("%s: no app link %q:\n%s", k, d.AppURL, m.Text)
+		}
+		if !strings.HasSuffix(m.Text, optOut) {
+			t.Errorf("%s: does not end with the opt-out line:\n%s", k, m.Text)
+		}
+		if m.Headers["List-Unsubscribe"] != "<"+d.UnsubscribeURL+">" {
+			t.Errorf("%s: List-Unsubscribe %q", k, m.Headers["List-Unsubscribe"])
+		}
+		if !strings.Contains(strings.ReplaceAll(m.Text, d.AppURL, ""), "?") {
+			t.Errorf("%s: asks the reader nothing:\n%s", k, m.Text)
+		}
+	}
+	if m, _ := Compose(KindQuietDay6, testEnv, d); !strings.Contains(m.Text, "⌘K") {
+		t.Errorf("day 6's trick is the command palette:\n%s", m.Text)
+	}
+
+	hello, _ := Compose(KindPersonalHello, testEnv, testData())
+	if !strings.HasPrefix(hello.Text, PersonalLine+"\n\n"+HonestyLine+"\n") {
+		t.Errorf("hello does not open with the personal line, then the honesty line:\n%s", hello.Text)
+	}
+}

@@ -18,9 +18,13 @@
   - Quiet nudges (`quiet_day3` / `quiet_day6` / `quiet_day9`, sign-up + 3 / 6 / 9 days): only for an activated account
     on the trial, not opted out, whose last activity (`greatest(max(session.last_seen_at), the workspace's latest `changes.created_at`)`: the session is refreshed by HTTP requests only, edits ride a long-lived WebSocket) is 48 h old (`QuietAfter`; never seen counts as
     quiet); `QuietGap` (48 h) between two nudges, a nudge inside it → Wait (the candidate query carries `LastSeen` and
-    `LastQuietSent`). Migration 00045 widens the kind check. Their texts are placeholders until the copy lands.
+    `LastQuietSent`). Migration 00045 widens the kind check. One idea per mail (retention spec Part 1): day 3 the two-minute plan for
+    tomorrow, day 6 the ⌘K palette, day 9 the honest question ("What's the one thing missing for you?"); their app link
+    carries `NudgeUTM` (`?utm_source=email&utm_medium=nudge`, set in `loop.go`), the other kinds' stays plain.
   - `templates.go`: `Compose(kind, Envelope, Data)`. The personal body starts with `PersonalLine` ("Hi, I'm Dima, I
-    made todopia. Can I help you get started?"). The personal and activation mail end with the opt-out line and
+    made todopia. Can I help you get started?"), then `HonestyLine` ("Yes, this e-mail is automated. But when you hit
+    reply, it comes straight to me, and I read every one."). Every text is in the owner's voice and passes the voice
+    kit's lint before it changes; the owner approves the copy. The personal and activation mail end with the opt-out line and
     carry `List-Unsubscribe: <url>` and `List-Unsubscribe-Post: List-Unsubscribe=One-Click`; the trial notices never
     (they are about the account). The trial notices offer the Founding Lifetime, named "Lifetime Pro" as on the
     landing (owner 2026-12-01: no "Founding" in the name), at the ladder's price at send time with the seats left at
@@ -52,9 +56,9 @@
   off there is no `billing_account`, so nothing is sent.
 - **Tests:** `schedule_test.go` (`TestDecideEachKindDue`, `TestDecideEachKindNotDue`, `TestDecideLateDrop`,
   `TestDecideConditionGone`, `TestDecideCap`, `TestDecideDay1DroppedOnceDay3IsDue`, `TestDecideQuiet`, `TestDecideQuietNotDue`), `templates_test.go`
-  (`TestTemplates`), `unsubscribe_test.go` (`TestToken`, `TestKeysNotPrinted`); `loop_integration_test.go` (dbtest, a fake sender): `TestLoopSendsOnceWithFakeSender` (two ticks
+  (`TestTemplates`, `TestTemplatesQuiet`), `unsubscribe_test.go` (`TestToken`, `TestKeysNotPrinted`); `loop_integration_test.go` (dbtest, a fake sender): `TestLoopSendsOnceWithFakeSender` (two ticks
   at every step → one mail per kind), `TestLoopRetriesThenDrops`, `TestLoopDailyCap`,
   `TestActivatedAccountGetsNoActivationMail` (`activated_at` set), `TestPaidAccountGetsNoTrialMail`,
   `TestReconciledAccountGetsOnlyTrialMail`, `TestUnsubscribedGetsOnlyTrialNotices`, `TestLateMailDropped`,
-  `TestDay1NotSentOnceDay3IsDue`, `TestConcurrentTicksSendOnce`, `TestQuietNudges`, `TestQuietNudgeGap`, `TestQuietNudgeGapAfterOutage`, `TestQuietEditsCountAsActivity`; the route's
+  `TestDay1NotSentOnceDay3IsDue`, `TestConcurrentTicksSendOnce`, `TestQuietNudges` (also: only the nudges carry `NudgeUTM`), `TestQuietNudgeGap`, `TestQuietNudgeGapAfterOutage`, `TestQuietEditsCountAsActivity`; the route's
   `TestUnsubscribe` in `api/billingapi`.
