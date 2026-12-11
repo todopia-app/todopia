@@ -397,8 +397,8 @@ func run(ctx context.Context, getenv func(string) string, stdout io.Writer) erro
 			},
 			Calendars: calendarDeps,
 			Billing:   billingDeps(cfg, bill, limits, logger, pool),
+			Mail:      &mailapi.Deps{Engine: eng, DB: pool, Key: cfg.MailUnsubscribeKey, Limits: limits, Log: logger},
 			// Always mounted: with Umami off it answers 204 and sends nothing.
-			Mail:  &mailapi.Deps{Engine: eng, DB: pool, Key: cfg.MailUnsubscribeKey, Limits: limits, Log: logger},
 			Stats: &statsapi.Deps{Tracker: funnelRec, Limits: limits, Log: logger},
 		}),
 		ReadHeaderTimeout: 5 * time.Second,

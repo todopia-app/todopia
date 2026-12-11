@@ -315,8 +315,8 @@ func TestWeeklyPausedAfterThreeQuiet(t *testing.T) {
 	}
 }
 
-// A completion on Monday before the send resumes the report that Monday, and the next Monday the user is not paused:
-// the completion lies after the newest quiet report's week, in the week the next report covers.
+// A Monday-morning completion before the send resumes that Monday's report (still quiet: it covers the week before),
+// and the next Monday the user is not paused: that report covers the completion's week and counts it.
 func TestWeeklyPausedResumedBeforeTheSend(t *testing.T) {
 	e := newEnv(t)
 	a := e.account("monday@example.com", now.Add(-60*24*time.Hour), "Europe/Berlin", false)

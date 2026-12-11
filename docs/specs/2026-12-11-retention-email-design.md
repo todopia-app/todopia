@@ -97,7 +97,7 @@ Three new kinds in `lifecycle_mail` (a migration widens its `kind` check), plain
 **Content, one idea per mail** (drafts written in the owner's voice, approved by the owner before the merge; these are
 the ideas, not the texts):
 
-- **Day 3 — the two-minute plan.** His own method (stories S-WEEK): tonight, drag tomorrow's three things onto the
+- **Day 3 — the two-minute plan.** His own planning method: tonight, drag tomorrow's three things onto the
   calendar; that's it. The link is plain `/app` (the week view shows tomorrow; a "go to date" link is not part of
   this work — agent's call).
 - **Day 6 — one trick.** A thing people miss: ⌘K does everything / drag to stretch over days / import from TickTick.
@@ -151,8 +151,9 @@ Weekly report · turn it off: <one-click link> · or in todopia: Settings / ⌘K
   day.
 - **A quiet week** (0 done) gets a short, kind variant instead of zeros: no stats block, "Quiet week. Want to plan
   the next one in two minutes?" with next week's planned count if any and the button. **After three quiet reports in a
-  row the report pauses** until a task is completed after the last quiet week (a completion on the Monday before the
-  send counts: it lies in the week the next report covers) — no mail to someone who left: the anti-spam rule.
+  row the report pauses** until a task is completed after the last quiet week (a Monday-morning completion before the
+  send resumes that Monday's report, which covers the week before and so is still quiet; the completion counts in the
+  NEXT report, the week it lies in) — no mail to someone who left: the anti-spam rule.
 - **The first report** waits until the account is at least 3 days old on that Monday (a Sunday sign-up gets its first
   report a week later).
 - **The button** links to `/app` with `?utm_source=email&utm_medium=weekly&utm_campaign=weekly` (the funnel already

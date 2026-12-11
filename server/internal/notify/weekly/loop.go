@@ -422,9 +422,9 @@ func (l *Loop) log() *slog.Logger {
 }
 
 // paused is a user whose last three sent reports were quiet and who has completed nothing after the week the newest of
-// them covered (its end, the Monday 00:00 in loc): no report until they complete a task again. A completion on the
-// Monday before the send counts (it lies in the week the next report covers); no row is written, so a completion later
-// in the window still counts.
+// them covered (its end, the Monday 00:00 in loc): no report until they complete a task again. A Monday-morning
+// completion before the send resumes that Monday's report (still quiet: it covers the week before), and counts in the
+// NEXT report, the week it lies in; no row is written, so a completion later in the window still counts.
 func paused(r q.WeeklyCandidatesRow, loc *time.Location) bool {
 	w := r.LastQuietWeekStart.Time
 	end := time.Date(w.Year(), w.Month(), w.Day()+7, 0, 0, 0, 0, loc) // the newest quiet week's end, local midnight

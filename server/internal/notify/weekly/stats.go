@@ -149,7 +149,6 @@ func Compute(week, prev []Done, allDoneDates []time.Time, next []Planned, start 
 	}
 	st.BestStreak = max(st.BestStreak, st.Streak)
 
-	st.NextPlanned = 0
 	var nextDays [7]DayStat
 	for i := range nextDays {
 		nextDays[i].Date = dayStart(7 + i)
