@@ -59,8 +59,8 @@ func TestComputeFull(t *testing.T) {
 	if wed.Count != 7 || len(wed.Tasks) != 6 || wed.More != 1 {
 		t.Fatalf("wednesday = %+v", wed)
 	}
-	for i, w := range []DoneTask{{"Work task", "#a"}, {"Work task", "#a"}, {"Work task", "#a"}, {"Work task", "#a"},
-		{"Home task", "#b"}, {"Home task", "#b"}} {
+	for i, w := range []DoneTask{{"Work task", "Work task", "#a"}, {"Work task", "Work task", "#a"}, {"Work task", "Work task", "#a"},
+		{"Work task", "Work task", "#a"}, {"Home task", "Home task", "#b"}, {"Home task", "Home task", "#b"}} {
 		if wed.Tasks[i] != w {
 			t.Fatalf("wednesday task %d = %+v, want %+v", i, wed.Tasks[i], w)
 		}
@@ -220,7 +220,7 @@ func TestComputeTasksInCompletionOrder(t *testing.T) {
 	if strings.Join(got, ",") != "First,Second,Third" || s.Days[1].More != 0 {
 		t.Fatalf("tuesday = %v (more %d)", got, s.Days[1].More)
 	}
-	if len(s.Days[2].Tasks) != 1 || s.Days[2].Tasks[0] != (DoneTask{"Wednesday", "blue"}) {
+	if len(s.Days[2].Tasks) != 1 || s.Days[2].Tasks[0] != (DoneTask{"Wednesday", "Wednesday", "blue"}) {
 		t.Fatalf("wednesday = %+v", s.Days[2].Tasks)
 	}
 	if len(s.Days[0].Tasks) != 0 || s.Days[0].More != 0 {
@@ -238,8 +238,8 @@ func TestComputeTasksCapped(t *testing.T) {
 	if mon.Count != 9 || len(mon.Tasks) != maxPills || mon.More != 9-maxPills {
 		t.Fatalf("monday = %d tasks, %d shown, %d more", mon.Count, len(mon.Tasks), mon.More)
 	}
-	if mon.Tasks[0].Title != strings.Repeat("x", wordMax-1)+"…" {
-		t.Fatalf("title not cut: %q", mon.Tasks[0].Title)
+	if mon.Tasks[0].Title != strings.Repeat("x", wordMax-1)+"…" || mon.Tasks[0].Phone != strings.Repeat("x", phoneMax-1)+"…" {
+		t.Fatalf("title not cut: %q, phone %q", mon.Tasks[0].Title, mon.Tasks[0].Phone)
 	}
 }
 
@@ -272,6 +272,32 @@ func TestShortTitle(t *testing.T) {
 			if utf8.RuneCountInString(w) > wordMax {
 				t.Errorf("shortTitle(%q) = %q: the word %q is over %d runes", c.in, got, w, wordMax)
 			}
+		}
+	}
+}
+
+func TestPhoneTitle(t *testing.T) {
+	for _, c := range []struct{ in, want string }{
+		{"Standup", "Standup"},
+		{"Результаты дня", "Результаты дня"},                                // no word cap: whole
+		{"Подсчитать деньги", "Подсчитать деньги"},                          // a 10-letter word whole
+		{"exactly twenty-four char", "exactly twenty-four char"},            // 24: kept whole
+		{"twenty-five characters!!", "twenty-five characters!!"},            // 24 as well
+		{"twenty-five characters!!!", "twenty-five characters!…"},           // 25: 23 and the ellipsis
+		{"Позвонить бабушке вечером в субботу", "Позвонить бабушке вечер…"}, // end-truncated, rune-safe
+		{"Supercalifragilisticexpialidocious", "Supercalifragilisticexp…"},
+		{strings.Repeat("🔥", 30), strings.Repeat("🔥", 23) + "…"},
+		{"abcdefghij abcdefghijk more", "abcdefghij abcdefghijk…"}, // no space before the ellipsis
+		{"  Write\n\tspec  ", "Write spec"},
+		{"", "Untitled task"},
+		{" \n ", "Untitled task"},
+	} {
+		got := phoneTitle(c.in)
+		if got != c.want {
+			t.Errorf("phoneTitle(%q) = %q, want %q", c.in, got, c.want)
+		}
+		if !utf8.ValidString(got) || utf8.RuneCountInString(got) > phoneMax {
+			t.Errorf("phoneTitle(%q) = %q: not valid or over %d runes", c.in, got, phoneMax)
 		}
 	}
 }

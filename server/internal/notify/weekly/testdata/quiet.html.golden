@@ -16,6 +16,8 @@
   .wk-pill { display: inline-block !important; vertical-align: middle; margin: 0 4px 4px 0 !important; white-space: nowrap; font-size: 12px !important; }
   .wk-leg, .wk-leg tbody, .wk-leg tr { display: block !important; width: 100% !important; }
   .wk-leg td { display: inline-block !important; padding-right: 14px !important; }
+  .wk-t { display: none !important; }
+  .wk-tp { display: inline !important; max-height: none !important; overflow: visible !important; }
 }
 </style>
 </head>
@@ -29,7 +31,9 @@
 <div style="margin-top:6px;color:#696660;">Want to plan the next one in two minutes? <b style="color:#32302d;">3 tasks</b> are already planned for it.</div>
 </td></tr>
 <tr><td style="padding:18px 8px 0;">
-<a href="https://todopia.app/app?utm_source=email&amp;utm_medium=weekly&amp;utm_campaign=weekly" style="display:inline-block;padding:13px 22px;border-radius:12px;background-color:#1f1e1c;color:#fbfaf8;font-weight:600;text-decoration:none;">Open next week →</a>
+<table role="presentation" cellpadding="0" cellspacing="0" border="0"><tr>
+<td bgcolor="#1f1e1c" style="border-radius:12px;border:2px solid #8a877f;background-color:#1f1e1c;"><a href="https://todopia.app/app?utm_source=email&amp;utm_medium=weekly&amp;utm_campaign=weekly" style="display:inline-block;padding:12px 22px;border-radius:10px;background-color:#1f1e1c;color:#fbfaf8;font-weight:600;text-decoration:none;">Open next week →</a></td>
+</tr></table>
 </td></tr>
 <tr><td style="padding:28px 8px 0;">— Dima<br><span style="color:#696660;">P.S. What's missing in todopia for you? Hit reply, I read every one.</span></td></tr>
 <tr><td style="padding:24px 8px 0;font-size:12px;line-height:18px;color:#8a877f;">Weekly report · <a href="https://todopia.app/api/mail/weekly/unsubscribe?t=tok" style="color:#8a877f;text-decoration:underline;">turn it off</a> · or in todopia: Settings / ⌘K “Weekly report e-mail”</td></tr>

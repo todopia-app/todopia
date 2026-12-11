@@ -78,6 +78,11 @@ func render(t *testing.T, s Stats, v Voice, week time.Time) (html, text string) 
 	return m.HTML, m.Text
 }
 
+// doneTask is a done task as Compute makes it: both titles from one.
+func doneTask(title, color string) DoneTask {
+	return DoneTask{Title: shortTitle(title), Phone: phoneTitle(title), Color: color}
+}
+
 func TestRenderFull(t *testing.T) {
 	s, week := Sample(false)
 	html, text := render(t, s, personal, week)
@@ -121,6 +126,12 @@ func TestRenderFull(t *testing.T) {
 			t.Errorf("text lacks %q", want)
 		}
 	}
+	// The button is a filled cell with a mid-grey edge, so it keeps its shape when a dark mode darkens
+	// the page around the near-black fill; its label stays light on the fill.
+	if !strings.Contains(html, `<td bgcolor="`+inkButton+`" style="border-radius:12px;border:2px solid `+inkBtnEdge+`;background-color:`+inkButton+`;">`) ||
+		!strings.Contains(html, "background-color:"+inkButton+";color:"+inkOnBtn+";font-weight:600;text-decoration:none;\">Open next week →</a>") {
+		t.Errorf("the button is not a filled cell with an edge and a light label")
+	}
 	// Email safety: inline styles, nothing fetched; the one <style> only overrides them on a phone.
 	for _, not := range []string{"<link", "<img", "<script", "url(", "@import"} {
 		if strings.Contains(html, not) {
@@ -162,16 +173,42 @@ func TestRenderPhoneLayout(t *testing.T) {
 
 func TestRenderNoSplitWords(t *testing.T) {
 	s, week := Sample(false)
-	s.Days[0].Tasks = []DoneTask{{Title: shortTitle("Supercalifragilistic appointments"), Color: "blue"}}
+	s.Days[0].Tasks = []DoneTask{doneTask("Supercalifragilistic appointments", "blue")}
+	html, _ := render(t, s, personal, week)
+	if !strings.Contains(html, `<span class="wk-t">Supercal… appoint…</span>`) {
+		t.Errorf("the long words are not cut to %d runes in the desktop span:\n%s", wordMax, html)
+	}
+}
+
+// On a phone the stacked rows show a title whole up to phoneMax runes, cut only at its end; the desktop
+// columns keep the word-capped one, and so does a client that strips the <style>. The text part has
+// the phone's.
+func TestRenderPhoneTitles(t *testing.T) {
+	s, week := Sample(false)
+	s.Days[0].Tasks = []DoneTask{doneTask("Результаты дня", "blue"), doneTask("Подсчитать деньги за неделю и месяц", "green")}
 	html, text := render(t, s, personal, week)
-	if !strings.Contains(html, ">Supercal… appoint…</div>") || !strings.Contains(text, "Mon 7 — Supercal… appoint…\n") {
-		t.Errorf("the long words are not cut to %d runes:\n%s", wordMax, text)
+	for _, want := range []string{
+		`<span class="wk-t">Результа… дня</span><span class="wk-tp" style="display:none;max-height:0;overflow:hidden;mso-hide:all;">Результаты дня</span>`,
+		`<span class="wk-t">Подсчита… деньги…</span><span class="wk-tp" style="display:none;max-height:0;overflow:hidden;mso-hide:all;">Подсчитать деньги за не…</span>`,
+	} {
+		if !strings.Contains(html, want) {
+			t.Errorf("html lacks %q", want)
+		}
+	}
+	head, _, _ := strings.Cut(html, "</head>")
+	for _, want := range []string{".wk-t { display: none !important; }", ".wk-tp { display: inline !important;"} {
+		if !strings.Contains(head, want) {
+			t.Errorf("the media query lacks %q", want)
+		}
+	}
+	if !strings.Contains(text, "Mon 7 — Результаты дня, Подсчитать деньги за не…\n") {
+		t.Errorf("the text part lacks the phone's titles:\n%s", text)
 	}
 }
 
 func TestRenderEscapesTitles(t *testing.T) {
 	s, week := Sample(false)
-	s.Days[0].Tasks = []DoneTask{{Title: shortTitle(`<script>alert(1)</script>`), Color: "blue"}, {Title: "Tom & Jerry", Color: "pink"}}
+	s.Days[0].Tasks = []DoneTask{doneTask(`<script>alert(1)</script>`, "blue"), doneTask("Tom & Jerry", "pink")}
 	html, text := render(t, s, personal, week)
 	if strings.Contains(html, "<script>") || strings.Contains(html, "Tom & Jerry") {
 		t.Errorf("a title is not escaped:\n%s", html)
@@ -179,7 +216,7 @@ func TestRenderEscapesTitles(t *testing.T) {
 	if !strings.Contains(html, "&lt;script&gt;…") || !strings.Contains(html, "Tom &amp; Jerry") {
 		t.Errorf("the escaped titles are missing")
 	}
-	if !strings.Contains(text, "Mon 7 — <script>…, Tom & Jerry\n") {
+	if !strings.Contains(text, "Mon 7 — <script>alert(1)</scrip…, Tom & Jerry\n") {
 		t.Errorf("the text part does not carry the titles as they are:\n%s", text)
 	}
 }
@@ -238,8 +275,8 @@ func TestRenderSelfHostHasNoPersonalLines(t *testing.T) {
 }
 
 func TestRenderSize(t *testing.T) {
-	// The worst case: 7 days of 6 pills with 18-character titles that escape to the most bytes, a "+N more"
-	// each, and three long list names.
+	// The worst case: 7 days of 6 pills with 18-character desktop and 24-character phone titles that escape
+	// to the most bytes, a "+N more" each, and three long list names.
 	s, week := Sample(false)
 	long := strings.Repeat(`List <&> "name" `, 6)
 	colors := []string{"blue", "green", "orange"}
@@ -251,11 +288,15 @@ func TestRenderSize(t *testing.T) {
 	if utf8.RuneCountInString(title) != titleMax {
 		t.Fatalf("title %q", title)
 	}
+	phone := phoneTitle(strings.Repeat(`"'&`, 8))
+	if utf8.RuneCountInString(phone) != phoneMax {
+		t.Fatalf("phone title %q", phone)
+	}
 	s.Done = 0
 	for i := range s.Days {
 		s.Days[i].Tasks = nil
 		for j := range maxPills {
-			s.Days[i].Tasks = append(s.Days[i].Tasks, DoneTask{title, colors[j%len(colors)]})
+			s.Days[i].Tasks = append(s.Days[i].Tasks, DoneTask{title, phone, colors[j%len(colors)]})
 		}
 		s.Days[i].More = 99
 		s.Days[i].Count = maxPills + 99

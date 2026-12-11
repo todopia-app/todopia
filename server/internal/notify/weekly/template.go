@@ -101,8 +101,9 @@ type day struct {
 }
 
 // pill is a done task: its title in the hue's ink on the hue's tint, struck through in the
-// ink at a third (Strike, an 8-digit hex).
-type pill struct{ Title, Ink, Tint, Strike string }
+// ink at a third (Strike, an 8-digit hex). Title is the desktop columns' word-capped text,
+// Phone the phone rows' (the media query shows one of the two).
+type pill struct{ Title, Phone, Ink, Tint, Strike string }
 
 type topList struct {
 	Name, Color string
@@ -115,7 +116,7 @@ type next struct{ Lead, Count, Rest string }
 func (n next) String() string { return n.Lead + n.Count + n.Rest }
 
 type palette struct {
-	Text, Muted, Faint, Rest, Page, Card, Busy, Neutral, Button, OnButton, Heading string
+	Text, Muted, Faint, Rest, Page, Card, Busy, Neutral, Button, OnButton, ButtonEdge, Heading string
 }
 
 func newView(s Stats, v Voice, week time.Time, appURL, unsub string) view {
@@ -124,7 +125,7 @@ func newView(s Stats, v Voice, week time.Time, appURL, unsub string) view {
 		Quiet: s.Quiet, Personal: v.Personal, AppURL: appURL, Unsub: unsub,
 		C: palette{
 			Text: inkText, Muted: inkMuted, Faint: inkFaint, Rest: inkRest, Page: inkPage, Card: inkCard, Busy: inkBusy,
-			Neutral: tintOf("neutral"), Button: inkButton, OnButton: inkOnBtn, Heading: inkButton,
+			Neutral: tintOf("neutral"), Button: inkButton, OnButton: inkOnBtn, ButtonEdge: inkBtnEdge, Heading: inkButton,
 		},
 	}
 	if s.Quiet {
@@ -187,8 +188,8 @@ func days(ds [7]DayStat, busiest *DayStat) []day {
 		titles := make([]string, 0, len(d.Tasks)+1)
 		for _, t := range d.Tasks {
 			ink := hexOf(t.Color)
-			c.Pills = append(c.Pills, pill{Title: t.Title, Ink: ink, Tint: tintOf(t.Color), Strike: ink + "55"})
-			titles = append(titles, t.Title)
+			c.Pills = append(c.Pills, pill{Title: t.Title, Phone: t.Phone, Ink: ink, Tint: tintOf(t.Color), Strike: ink + "55"})
+			titles = append(titles, t.Phone)
 		}
 		if c.More = d.More; c.More > 0 {
 			titles = append(titles, "+"+strconv.Itoa(c.More)+" more")

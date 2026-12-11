@@ -53,6 +53,11 @@ const (
 	inkUp    = "#1f8a4c"
 )
 
+// inkBtnEdge is the button's 2 px border: a mid-grey that keeps the button's shape when a
+// client's dark mode darkens the page around the near-black fill (Gmail's Android app leaves
+// a dark fill dark), and stays mid-grey when a client inverts the fill to light instead.
+const inkBtnEdge = "#8a877f"
+
 // hexOf is a list colour's hex; an unknown or empty colour is neutral (as list.ts's hueOf).
 func hexOf(color string) string { return hueOf(hueHex, color) }
 

@@ -23,16 +23,19 @@ type Planned struct{ Day time.Time }
 // The report's calendar shows at most maxPills done tasks a day (the rest are counted
 // in DayStat.More), each title cut to titleMax characters and each word in it to wordMax:
 // a word of 9 letters fits a desktop column at 10.5 px (measured in Chromium: "Wednesday"
-// 61 px of 64), a cut one ("Appointm…") too, so no word ever breaks inside itself.
+// 61 px of 64), a cut one ("Appointm…") too, so no word ever breaks inside itself. The phone's
+// stacked rows have room for more and no columns, so there a title is cut to phoneMax only.
 const (
 	maxPills = 6
 	titleMax = 18
 	wordMax  = 9
+	phoneMax = 24
 )
 
-// DoneTask is one done task as the report's calendar shows it: its title (cut to
-// titleMax characters, "Untitled task" when empty) and its list's colour.
-type DoneTask struct{ Title, Color string }
+// DoneTask is one done task as the report's calendar shows it: its title for the desktop
+// columns (Title, shortTitle), for the phone's rows and the text part (Phone, phoneTitle) and
+// its list's colour.
+type DoneTask struct{ Title, Phone, Color string }
 
 // DayStat is one local day: its midnight, the done count, its first maxPills done
 // tasks in completion order and the number of the rest.
@@ -104,7 +107,7 @@ func Compute(week, prev []Done, allDoneDates []time.Time, next []Planned, start 
 		day := &st.Days[i]
 		day.Count++
 		if len(day.Tasks) < maxPills {
-			day.Tasks = append(day.Tasks, DoneTask{Title: shortTitle(d.Title), Color: d.ListColor})
+			day.Tasks = append(day.Tasks, DoneTask{Title: shortTitle(d.Title), Phone: phoneTitle(d.Title), Color: d.ListColor})
 		} else {
 			day.More++
 		}
@@ -194,6 +197,17 @@ func shortTitle(title string) string {
 		words[i] = cut(w, wordMax)
 	}
 	return cut(strings.Join(words, " "), titleMax)
+}
+
+// phoneTitle is a task's title as the phone's rows and the text part show it: whitespace
+// folded as in shortTitle, no word cut, the whole cut to phoneMax runes with "…" at its end,
+// "Untitled task" when nothing is left.
+func phoneTitle(title string) string {
+	words := strings.Fields(title)
+	if len(words) == 0 {
+		return "Untitled task"
+	}
+	return cut(strings.Join(words, " "), phoneMax)
 }
 
 // cut is s in at most n runes: s itself, or its first n-1 with "…" (no space before it, and

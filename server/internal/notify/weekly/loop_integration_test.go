@@ -290,7 +290,7 @@ func TestWeeklyDSTWeek(t *testing.T) {
 					t.Errorf("text lacks %q:\n%s", line, got[0].Text)
 				}
 			}
-			if strings.Contains(got[0].Text, "Outside") || !strings.Contains(got[0].HTML, ">Inside</div>") {
+			if strings.Contains(got[0].Text, "Outside") || !strings.Contains(got[0].HTML, `<span class="wk-t">Inside</span>`) {
 				t.Errorf("the calendar's titles are off:\n%s", got[0].Text)
 			}
 			if !strings.Contains(got[0].IdempotencyKey, "/"+tc.week) {
