@@ -18,6 +18,7 @@ vi.mock("./weather-chunk", async (original) => {
 
 const OSLO = { weather: WeatherMode.DAY, weatherPlace: "Oslo", weatherLat: 59.91, weatherLon: 10.75 } as const;
 const chip = (el: HTMLElement, day: number) => el.querySelector<HTMLElement>(`[data-weather-day="${isoOf(day)}"]`);
+const dateCell = (el: HTMLElement, day: number) => el.querySelector<HTMLElement>(`.date-cell[data-date="${isoOf(day)}"]`);
 
 /** A fresh cached forecast for the place, so the store paints it on the first frame and needs no network. */
 function seed(now: number) {
@@ -59,7 +60,10 @@ describe("WeatherChip", () => {
     unmount = m.unmount;
     await m.untilQuiet();
     await expect.poll(() => chip(m.el, now)).toBeTruthy();
-    expect(chip(m.el, now + 1)).toBeTruthy();
+    // On the week's last day tomorrow is a buffer day, on its first day yesterday: the ribbon renders those a day per
+    // side per frame after the visible ones, so wait for their cells.
+    await expect.poll(() => chip(m.el, now + 1)).toBeTruthy();
+    await expect.poll(() => dateCell(m.el, now - 1)).toBeTruthy();
     expect(chip(m.el, now - 1)).toBeNull();
     // The week renders more than the 3 days of forecast: the days past it carry none.
     const cells = [...m.el.querySelectorAll<HTMLElement>(".date-cell[data-date]")];

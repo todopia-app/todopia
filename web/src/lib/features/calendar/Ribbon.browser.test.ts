@@ -74,8 +74,10 @@ describe("Ribbon gate", () => {
     );
     const before = rests;
     await freeScroll(m.el, 250 * m.colW + m.colW / 4, 125);
+    // The rest itself: between the scroll's end and the settle's first scroll event lie the rest's timer and a frame,
+    // which a loaded machine can stretch past `untilQuiet`'s 300 ms; then the quiet after it.
+    await expect.poll(() => rests, { timeout: 3000 }).toBeGreaterThan(before);
     await untilQuiet();
-    expect(rests).toBeGreaterThan(before);
     // The last scroll end before a re-anchoring: the left day far from the origin.
     const far = ends.findLast((e) => e.index !== String(CANVAS_RADIUS));
     expect(far).toBeDefined();

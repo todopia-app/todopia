@@ -191,7 +191,10 @@ export async function freeScroll(el: HTMLElement, dx: number, steps: number) {
   if (HAS_GESTURE_EVENT) el.style.scrollSnapType = "";
 }
 
-/** Waits until nothing scrolled and nothing rested for 300 ms (a rest follows a scroll's end). */
+/**
+ * Waits until nothing scrolled and nothing rested for 300 ms. A quiet spell is no proof of a rest: a loaded machine can
+ * stretch the rest's timer (and the settle's start) past it, so a test that needs the rest waits for `rests` first.
+ */
 export async function untilQuiet() {
   await frames(2);
   await expect.poll(() => performance.now() - lastActivity >= 300, { timeout: 5000, interval: 50 }).toBe(true);
