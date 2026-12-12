@@ -456,6 +456,10 @@ class Engine implements SyncEngine {
   #archiveRetryAt = 0; // after a failed page, no request before this (`now()` clock)
   // Rows in `confirmed` by admission only (memory, not in `entities`): tasks and links.
   readonly #admitted = new Set<string>();
+  // Tasks a delta asked to promote whose promotion is not written yet. Meta `promote:<ws>` mirrors it: queued in the
+  // delta's persistence batch and again in the promotion's, so a reload in between (a promotion is a second batch, after
+  // its archive reads) resumes it at the next start instead of leaving the task's archived links and subtasks behind.
+  readonly #promoting = new Set<string>();
   #localApplied = false;
   readonly #archiveCbs = new Set<(e: ArchiveEvent) => void>();
   // One set per archive read in progress: the ids deltas touched meanwhile, whose archive copy
@@ -974,6 +978,8 @@ class Engine implements SyncEngine {
     const archive = loaded.meta.get(`archive:${o.workspaceId}`);
     if (archive === ARCHIVE_COMPLETE) this.#archiveComplete.value = true;
     else if (typeof archive === "string" && archive !== "") this.#archiveCursor = archive;
+    const promoting = loaded.meta.get(`promote:${o.workspaceId}`);
+    if (typeof promoting === "string") for (const id of promoting.split(" ")) if (id !== "") this.#promoting.add(id);
 
     for (const { kind, row } of loaded.entities) {
       if (row.workspaceId !== o.workspaceId) continue; // the database may hold other workspaces
@@ -989,6 +995,8 @@ class Engine implements SyncEngine {
     this.#hydrated = true;
     this.#refreshStatus();
     this.#emitChanges();
+    // A promotion the last session did not write (a reload after its delta's batch): its task is in `entities` now.
+    if (this.#promoting.size > 0) void this.#promote([...this.#promoting]);
   }
 
   /** Recompute every entity that is confirmed, was visible (`extra`), or has pending mutations. */
@@ -1054,6 +1062,11 @@ class Engine implements SyncEngine {
     // The replace cleared the workspace's archive and its pull state (A8): admitted rows not in
     // the snapshot left `confirmed` above; the pull starts over after the next catch-up.
     this.#admitted.clear();
+    // A promotion still reading is dropped (the epoch below); the snapshot holds every link of every task it holds.
+    if (this.#promoting.size > 0) {
+      this.#promoting.clear();
+      this.#queuePromoting();
+    }
     this.#archiveEpoch++;
     this.#archiveReset = false;
     this.#archiveCursor = undefined;
@@ -1152,7 +1165,17 @@ class Engine implements SyncEngine {
     // A link change of a task held by admission only, or not at all (an archived task tagged
     // elsewhere): the task and its archived rows join `entities` with the link.
     for (const id of linkTasks) if (this.#admitted.has(id) || !this.#tasks.confirmed.has(id)) promote.add(id);
-    for (const id of purgedTasks) promote.delete(id);
+    let marked = false;
+    for (const id of purgedTasks) {
+      promote.delete(id);
+      if (this.#promoting.delete(id)) marked = true;
+    }
+    for (const id of promote) {
+      this.#promoting.add(id);
+      marked = true;
+    }
+    // In this delta's persistence batch: its rows, its cursor and the promotions it starts land together.
+    if (marked) this.#queuePromoting();
     if (promote.size > 0) void this.#promote([...promote]);
     if (entitlementArrived) this.#releaseHeldIfAccess();
   }
@@ -1193,19 +1216,32 @@ class Engine implements SyncEngine {
       true,
       (kind, id) => this.#store(kind).confirmed.has(id) && !this.#admitted.has(id),
       (id) => this.#tasks.confirmed.get(id)?.parentTaskId || undefined,
+      () => {
+        // In the promotion's persistence batch (queued right after its rows): these are written.
+        let marked = false;
+        for (const id of ids) if (this.#promoting.delete(id)) marked = true;
+        if (marked) this.#queuePromoting();
+      },
     );
+  }
+
+  /** Meta `promote:<ws>` = the promotions not written yet (see `#promoting`), space-separated. */
+  #queuePromoting(): void {
+    this.#persist!.queue({ type: "putMeta", key: `promote:${this.#o.workspaceId}`, value: [...this.#promoting].join(" ") });
   }
 
   /**
    * Admission (`persist` false) and promotion (`persist` true): gather from the archive, then,
    * unless a bootstrap replace happened meanwhile, apply in one go. A row a delta touched while
-   * the archive was read, or `held` by then, keeps the store's copy.
+   * the archive was read, or `held` by then, keeps the store's copy. `applied` runs right after
+   * the apply, so what it queues lands in the same persistence batch as the rows.
    */
   async #bringIn(
     ids: readonly string[],
     persist: boolean,
     held: (kind: ArchiveKind, id: string) => boolean,
     parentOf?: (id: string) => string | undefined,
+    applied?: () => void,
   ): Promise<void> {
     const epoch = this.#archiveEpoch;
     const touched = this.#watch();
@@ -1220,6 +1256,7 @@ class Engine implements SyncEngine {
       rows.filter((r) => !touched.has(r.row.id) && !held(r.kind, r.row.id)),
       persist,
     );
+    applied?.();
   }
 
   /** Archived rows into `confirmed` (one change batch); `persist` writes them to `entities` too. */

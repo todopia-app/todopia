@@ -202,8 +202,9 @@ test("an old task opens with its tag and its subtask; its checkbox reopens it, i
   await field(page).fill("");
   await expect(taskRow(page, "Ledger tagged")).toBeVisible(); // open again, in its list
 
-  // The reopen is on the server before the reload (as the other reload specs wait): its tag link reaches this device
-  // with the task's sync, which a loaded machine delayed past the editor's check (make check 2026-11-30).
+  // The reopen is on the server before the reload (as the other reload specs wait). The reload can still land between
+  // the reopen's write and its promotion's (the tag link, from the device archive): the next start resumes the
+  // promotion (ADR 0014 amendment; a loaded CI runner hit that gap, 2026-12-11).
   await expect(page.locator('[data-sync="synced"]')).toBeAttached();
   await expect(page.locator("[data-sync]")).toHaveAttribute("data-pending", "0");
   await page.reload();

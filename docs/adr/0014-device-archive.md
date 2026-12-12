@@ -99,3 +99,12 @@ from the store and the engine rebases over it.
   may keep trashed rows in the same `archive` store, whose key already carries the kind.
 - A new entity kind that should be searchable or archived follows the same rules: never hydrated
   from `archive`, disjoint from `entities`, admitted or promoted with its owners.
+
+## Amendment (2026-12-12): promotion survives a reload
+
+A promotion is a second persistence batch after its delta's own (it reads the archive first). A reload in
+between left the task in `entities` with its archived links and subtasks behind, for good: its delta was
+behind the cursor, so nothing promoted it again (`e2e-auth/archive.spec.ts` hit it on a loaded CI runner).
+Meta `promote:<ws>` now holds the tasks whose promotion is not written yet: written in the delta's batch,
+rewritten in the promotion's, emptied by a bootstrap replace; `start()` resumes a non-empty one after the
+hydrate. The details and the multi-tab residual are in `web/src/lib/sync/AGENTS.md`.

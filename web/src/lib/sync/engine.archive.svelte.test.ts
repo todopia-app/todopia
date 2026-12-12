@@ -13,22 +13,31 @@ import { list, mut, tag, task, taskTag } from "../../../test/sync-fixtures";
 // catch-up, admission (memory only) and promotion (into `entities`).
 
 // Every archive read the engine's persistence makes (a CREATE delta must make none); `afterRead`
-// runs when a read has its answer, before the engine sees it (a delta racing a promotion).
+// runs when a read has its answer, before the engine sees it (a delta racing a promotion); a promise
+// it returns holds the answer until it settles (a page that goes away while the promotion reads).
+// `queued`: every entity row queued for `entities` (`kind:id`), so a test can wait for a promotion's writes.
 const reads = vi.hoisted(() => [] as string[]);
-const hooks = vi.hoisted(() => ({ afterRead: undefined as ((name: string) => void) | undefined }));
+const queued = vi.hoisted(() => [] as string[]);
+const hooks = vi.hoisted(() => ({ afterRead: undefined as ((name: string) => void | Promise<void>) | undefined }));
 vi.mock("./persistence", async (importOriginal) => {
   const mod = await importOriginal<typeof import("./persistence")>();
   return {
     ...mod,
     openPersistence: async (...a: Parameters<typeof mod.openPersistence>) => {
       const p = await mod.openPersistence(...a);
+      const queue = p.queue.bind(p);
+      p.queue = (w) => {
+        if (w.type === "putEntity") queued.push(`${w.kind}:${w.row.id}`);
+        queue(w);
+      };
       for (const name of ["readArchive", "archiveGet", "archiveByOwner"] as const) {
         const orig = p[name].bind(p) as (...x: unknown[]) => unknown;
         Object.assign(p, {
           [name]: async (...x: unknown[]) => {
             reads.push(name);
             const r = await orig(...x);
-            hooks.afterRead?.(name);
+            const held = hooks.afterRead?.(name);
+            if (held) await held;
             return r;
           },
         });
@@ -43,6 +52,7 @@ let env: Env | undefined;
 beforeEach(() => {
   resetUuidv7ForTest();
   reads.length = 0;
+  queued.length = 0;
   hooks.afterRead = undefined;
   vi.useFakeTimers({ toFake: ["setTimeout", "clearTimeout", "setInterval", "clearInterval", "Date"] });
 });
@@ -623,14 +633,84 @@ describe("promotion", () => {
     expect(env.engine.tasks.has("p")).toBe(true);
   });
 
+  it("a reload while the promotion reads promotes again at the next start, then never again", async () => {
+    const storage = new IDBFactory();
+    const { engine, ws, e } = await boot({ storage, archive: [{ page: OLD }] });
+    await until(() => engine.archiveComplete, "complete");
+    await engine.admit(["x"]); // a search shows it; the delta is its reopen
+    // The page goes away (a reload) after the delta's writes landed and while the promotion reads the archive.
+    const { g } = gate();
+    let reading = false;
+    hooks.afterRead = () => {
+      reading = true;
+      return g;
+    };
+    ws.receive(deltaMsg(5n, 6n, [taskChange(6n, "x", { title: "reopened", parentTaskId: "p" })]));
+    await until(() => reading, "promotion reading");
+    hooks.afterRead = undefined; // the dead page's read stays unanswered
+    const s = await stored(e);
+    expect(s.entities).toContain("task:x");
+    expect(s.entities).not.toContain("task_tag:x:g1");
+
+    env = makeEnv({ storage });
+    await env.engine.start();
+    await promoted(env);
+    const after = await stored(env);
+    for (const k of PROMOTED) expect(after.entities).toContain(k);
+    expect(after.archive).toEqual(["task:o@5", "task:sib@5", "task_tag:o:g2@5"]);
+
+    // Done: the next start reads nothing from the archive.
+    reads.length = 0;
+    env = makeEnv({ storage });
+    await env.engine.start();
+    await flush(6);
+    expect(reads).toEqual([]);
+    expect(ids(env.engine.tagsOf("x"))).toEqual(["x:g1"]);
+  });
+
+  it("a bootstrap replace or a purge of its task, then a reload while it reads: the next start resumes no promotion", async () => {
+    for (const end of ["replace", "purge"] as const) {
+      const storage = new IDBFactory();
+      const { engine, ws, e, events } = await boot({ storage, archive: [{ page: OLD }] });
+      await until(() => engine.archiveComplete, "complete");
+      const { g } = gate(); // never answered: the page goes away while the promotion reads
+      let reading = false;
+      hooks.afterRead = () => {
+        reading = true;
+        return g;
+      };
+      ws.receive(deltaMsg(5n, 6n, [taskChange(6n, "x", { title: "reopened", parentTaskId: "p" })]));
+      await until(() => reading, "promotion reading");
+      hooks.afterRead = undefined;
+      if (end === "replace") {
+        e.srv.snapshot = { ...SNAPSHOT, syncId: 9n };
+        ws.receive({ msg: { case: "resetRequired", value: { workspaceId: "w" } } });
+        await until(() => events.some((x) => x.kind === "reset" && engine.tasks.has("live") && !engine.tasks.has("x")), "reset");
+      } else {
+        ws.receive(deltaMsg(6n, 7n, [purgeChange(7n, EntityKind.TASK, "x")]));
+        await until(() => !engine.tasks.has("x"), "purged");
+      }
+      const s = await stored(e);
+      expect(s.meta.get("promote:w"), end).toBe("");
+
+      reads.length = 0;
+      env = makeEnv({ storage });
+      await env.engine.start();
+      await flush(6);
+      expect(reads, end).toEqual([]);
+      await env.engine.stop();
+      env = undefined;
+    }
+  });
+
   it("a delta on an admitted task promotes it", async () => {
     const storage = new IDBFactory();
     const { engine, ws, e } = await boot({ storage, archive: [{ page: OLD }] });
     await until(() => engine.archiveComplete, "complete");
     await engine.admit(["x"]);
     ws.receive(deltaMsg(5n, 6n, [taskChange(6n, "x", { title: "reopened", parentTaskId: "p" })]));
-    await promoted(e);
-    await flush(4);
+    await promoted(e); // in memory since the admission: wait for the writes
+    await until(() => queued.includes("task:cc"), "promotion written");
     const s = await stored(e);
     for (const k of PROMOTED) expect(s.entities).toContain(k);
     expect(s.archive).toEqual(["task:o@5", "task:sib@5", "task_tag:o:g2@5"]);
@@ -648,7 +728,7 @@ describe("promotion", () => {
     await engine.admit(["x"]);
     ws.receive(deltaMsg(5n, 6n, [linkChange(6n, "x", "g2")]));
     await until(() => engine.taskTags.has("x:g2"), "link");
-    await flush(6);
+    await until(() => queued.includes("task:cc"), "promotion written");
     const s = await stored(e);
     expect(s.entities).toEqual(expect.arrayContaining(["task:x", "task:c", "task:cc", "task:p", "task_tag:x:g1", "task_tag:x:g2"]));
     expect(s.archive).toEqual(["task:o@5", "task:sib@5", "task_tag:o:g2@5"]);
