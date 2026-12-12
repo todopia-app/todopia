@@ -1,4 +1,9 @@
 User-agent: *
 Disallow: /api/
 Disallow: /app/
+Disallow: /sync/
+Disallow: /try/
+Disallow: /lifetime/
 Allow: /app/demo
+
+Sitemap: https://todopia.app/sitemap.xml

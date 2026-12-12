@@ -41,8 +41,18 @@ landing's look, committed as `web/vs/<slug>/index.html` and `web/alternatives/in
   chunk, and `lib/stats` stays the `tracker` chunk, so neither the compare pages nor the landing load the app's `ui-*`.
 - **App links carry no UTM tag of their own:** `stats.ts` adds the visit's touch, so a search engine's visit keeps its
   channel. Posted links to these pages carry tags (`docs/growth/links.md`).
-- **They go live only once `github.com/todopia-app/todopia` is public:** the pages say "open source". No sitemap
-  until the owner says so.
+- **They go live only once `github.com/todopia-app/todopia` is public:** the pages say "open source".
+- **Indexing (owner 2026-12-12: index now, the landing and these pages, without waiting for a blog).** `web/public/sitemap.xml`
+  is generated with the pages (`scripts/compare/sitemap.mjs`, written by `generate.mjs`): `/` (`HAND_WRITTEN`) and every
+  page `renderAll` writes, so **a page the generator writes is in the sitemap with no list to edit**; its `lastmod` is the
+  `checked` day of its facts (the index: the newest), the landing has none (a date not known is left out).
+  `scripts/compare/sitemap.test.ts` fails while the file is stale, while an `index.html` of the build is neither listed
+  nor in `NOT_FOR_SEARCH` (the app and the legal pages), and while a listed page lacks its own canonical, a title or a
+  description, carries a `noindex`, or shares a title or description with another. A **hand-written** page meant for
+  search goes into `HAND_WRITTEN` (and the sitemap is regenerated), one that is not into `NOT_FOR_SEARCH`.
+  `public/robots.txt` names the sitemap and keeps `/app/`, `/api/`, `/sync/` and the posts' short links `/try/`,
+  `/lifetime/` out of crawling; `/app/demo` (the landing's frame) stays allowed so the landing renders, and sends
+  `X-Robots-Tag: noindex` (`deploy/Caddyfile`). A self-host never advertises the cloud's files (`selfhost/AGENTS.md`).
 
 ## Goal
 

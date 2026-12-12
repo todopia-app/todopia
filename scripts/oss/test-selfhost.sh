@@ -45,6 +45,11 @@ compose up -d --quiet-pull
 wait_healthy
 curl -fsS -o /dev/null -w '%{redirect_url}\n' "$origin/" | grep -q "/app/" || { echo "/ does not open the app" >&2; exit 1; }
 curl -fsS "$origin/app/" | grep -q '<div id="app">' || { echo "/app/ does not serve the app" >&2; exit 1; }
+# The build's robots.txt and sitemap.xml are todopia.app's: an instance answers its own robots.txt (no crawler, no sitemap) and has no sitemap.
+robots="$(curl -fsS "$origin/robots.txt")"
+grep -q '^Disallow: /$' <<<"$robots" || { echo "robots.txt does not block every crawler" >&2; exit 1; }
+if grep -qi 'sitemap\|todopia\.app' <<<"$robots"; then echo "robots.txt advertises todopia.app" >&2; exit 1; fi
+[ "$(curl -s -o /dev/null -w '%{http_code}' "$origin/sitemap.xml")" = 404 ] || { echo "/sitemap.xml should be a 404 on a self-host" >&2; exit 1; }
 # User uploads share the app's origin: the bucket path answers as a sandboxed document, the app is never framed.
 curl -sS -o /dev/null -D - "$origin/todopia-files/x" | grep -qi '^content-security-policy: sandbox' || { echo "the bucket path is not sandboxed" >&2; exit 1; }
 curl -sS -o /dev/null -D - "$origin/app/" | grep -i '^content-security-policy:' | grep -q "frame-ancestors 'none'" || { echo "the app may be framed" >&2; exit 1; }

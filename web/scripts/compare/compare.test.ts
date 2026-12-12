@@ -51,11 +51,6 @@ describe("the generated pages", () => {
       for (const c of COMPETITORS) expect(page).toContain(`href="/vs/${c.slug}"`);
     }
   });
-
-  it("no sitemap yet (the owner's indexing rule: it waits for the owner, after these pages and a blog)", () => {
-    expect(existsSync(resolve(web, "public/sitemap.xml"))).toBe(false);
-    expect(read("public/robots.txt")).not.toMatch(/sitemap/i);
-  });
 });
 
 describe.each(COMPETITORS.map((c) => [c.name, c] as const))("%s's facts", (_name, c) => {

@@ -19,7 +19,9 @@ The self-host: todopia in one `docker compose up` (open-source release spec §5)
   host for the socket (`wss://{host}`). Uploads share the app's origin here (production's R2 is another), so the bucket
   path has its own policy: `sandbox` (a file opened on its own runs nothing as the app) and a JavaScript
   `Content-Type` rewritten to `application/octet-stream` (with nosniff, the app's `<script src>` refuses it). Its theme-boot sha256 is checked with production's by
-  `web/src/app/theme-boot.test.ts`.
+  `web/src/app/theme-boot.test.ts`. `/robots.txt` and `/sitemap.xml` are answered in `handle` blocks, not served from the
+  build: the build's files are todopia.app's (the `Sitemap:` line and every address in the sitemap name the cloud), so an
+  instance blocks every crawler (`Disallow: /`) and has no sitemap (404). `scripts/oss/test-selfhost.sh` checks both.
 - `bin/todopia-init` — generates the instance's secrets into the `secrets` volume on the first start (the database
   password, the S3 key pair and SeaweedFS identity, the VAPID pair, the calendar token key) and sets each file's owner
   on every start: `db_password` 999 (postgres), `s3.json` 1000 (seaweed), `env` 10001 (todopia), the directory 0711.

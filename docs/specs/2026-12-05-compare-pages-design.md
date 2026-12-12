@@ -8,8 +8,9 @@ only with the public repository (below).
 The growth strategy ([2026-12-04-growth-strategy-design.md](2026-12-04-growth-strategy-design.md) §5.2) makes compare
 pages the feeders of search and GEO (AI answers): someone asks for a "TickTick alternative", an engine or a chatbot
 finds an honest, sourced page and links it. On the owner's earlier site, AI referrals brought steady traffic. The
-owner's indexing rule waits on these pages: no sitemap and no Bing until they (and a blog) exist. Adding the sitemap
-and submitting to search engines is the owner's step, not part of this work.
+owner's old indexing rule (no sitemap and no Bing until these pages and a blog exist) came from that earlier site. He
+lifted it on 2026-12-12: the landing and these pages are opened to search engines now, without waiting for a blog
+("Indexing", below).
 
 ## The pages
 
@@ -102,8 +103,8 @@ The slug lives under `/vs/` so the Vite inputs, the dev middleware and both Cadd
   - `page-scripts`: these modules and the compare entry, 1 KB budget;
   - `tracker`: `lib/stats`, kept apart because the app loads it too.
 - **Caddy:** the default `try_files {path} {path}/index.html` serves the pages. `/alternatives` and `/vs/*` are
-  revalidated on every visit (`no-cache`, because their facts change). An unknown `/vs/x` is a 404. The self-host
-  Caddyfile redirects them to `/app/`, as it does the landing.
+  revalidated on every visit (`no-cache`, because their facts change), and so are `/robots.txt` and `/sitemap.xml`. An
+  unknown `/vs/x` is a 404. The self-host Caddyfile redirects the pages to `/app/`, as it does the landing.
 
 ## UTM and the funnel
 
@@ -120,8 +121,49 @@ The slug lives under `/vs/` so the Vite inputs, the dev middleware and both Cadd
   `github.com/todopia-app/todopia`, which answers 404 until the open-source release
   ([2026-12-04-open-source-release-design.md](2026-12-04-open-source-release-design.md)). Deploy them with that
   release or after it, never before.
-- **Indexing waits for the owner:** the sitemap, Search Console's sitemap, and Bing. `compare.test.ts` asserts that no
-  sitemap exists and `robots.txt` names none.
+- **Indexing is open** (2026-12-12, "Indexing" below). Submitting the sitemap to Search Console and Bing stays the
+  owner's step (the list there).
+
+## Indexing
+
+The owner's decision of 2026-12-12: index now, the landing and the compare pages. A sitemap and robots.txt, no
+`noindex` anywhere a page is meant for search.
+
+- **The sitemap is generated, never a hand-kept list.** `web/scripts/compare/sitemap.mjs` makes `web/public/sitemap.xml`
+  (Vite copies `public/` to the build's root), and `generate.mjs` writes it with the pages. It lists `/` (`HAND_WRITTEN`)
+  and every page `renderAll` writes: `/alternatives` and each `/vs/<slug>`, the head-to-head ones too. **A page the
+  generator starts to write is in the sitemap with no list to edit**: the Todoist pricing page and the best-planner-apps
+  list enter it the day their files do. Only `loc` and `lastmod`; Google ignores `changefreq` and `priority`.
+- **`lastmod` is the day the page's facts were checked** (`checked`): a comparison's own, the index's the newest of
+  them. The landing has no such day, so no `lastmod`: a date that is not known is left out, never made up (Google
+  discounts a `lastmod` that proves wrong). Re-reading a competitor's pages and moving its `checked` date therefore
+  moves its `lastmod`.
+- **What stays out:** the app (`/app/`, robots.txt) and the legal pages (`/privacy`, `/terms`, `/refund`: sellers and
+  reviewers link to them, nobody searches for them; they stay crawlable and carry no `noindex`). There is no pricing
+  page of its own: prices are the landing's `#pricing`. The test below makes a new page place itself: an `index.html` of
+  the build that is neither in the sitemap nor in `NOT_FOR_SEARCH` fails it.
+- **robots.txt** names the sitemap (`Sitemap: https://todopia.app/sitemap.xml`) and blocks `/app/`, `/api/`, `/sync/` and
+  the social posts' tracked short links `/try/` and `/lifetime/` (redirects, not content). `/app/demo` is allowed, so a
+  crawler renders the landing's framed demo; Caddy sends `X-Robots-Tag: noindex` for it, so the frame is not a page in
+  the results.
+- **Every page in the sitemap** has one canonical equal to its own address, one title, one description, no `noindex`
+  (meta or otherwise), and a title and description no other page shares.
+- **The self-host never advertises the cloud.** The build's `robots.txt` and `sitemap.xml` name todopia.app, so
+  `selfhost/Caddyfile` answers its own (`Disallow: /`, no sitemap: a 404). Its landing, legal and compare pages
+  already redirect to `/app/`, so the cloud's canonicals are never served from another domain.
+- **Caddy serves the sitemap as `text/xml; charset=utf-8`** (Go's table for `.xml`), which Google and Bing accept; nothing
+  overrides it. Both files are `no-cache`.
+
+### The owner's steps, once the release is deployed
+
+1. Google Search Console, property `todopia.app` (the domain is verified there, for OAuth): Indexing → Sitemaps → "Add a
+   new sitemap" → `sitemap.xml` → Submit. The status reads "Success" with 9 discovered pages, within hours to a day.
+2. URL Inspection (the bar on top) → paste a URL → "Request indexing". The key URLs, the landing and the index first:
+   `/`, `/alternatives`, `/vs/ticktick`, `/vs/todoist`, `/vs/sunsama`, `/vs/akiflow`, `/vs/motion`, `/vs/morgen`, and
+   `/vs/ticktick-vs-todoist` (Search Console limits requests per day, about ten: the nine fit). Each is on
+   `https://todopia.app`.
+3. Optional, Bing Webmaster Tools: Import from Google Search Console (one click: it brings the site and its
+   sitemap). Bing's index also feeds DuckDuckGo, Ecosia and several AI answers.
 
 ## Tests
 
@@ -130,7 +172,6 @@ The slug lives under `/vs/` so the Vite inputs, the dev middleware and both Cadd
   - one module script, no inline script or style, and the canonical address;
   - no UTM on app links;
   - the cross-links between pages;
-  - no sitemap;
   - per competitor: every claim cited, every source used, https URLs, a real `checked` date, the price row agreeing
     with the price card, and the headline's arithmetic;
   - todopia's prices against the landing and the ladder, and the self-host command against `selfhost/README.md`.
@@ -139,5 +180,15 @@ The slug lives under `/vs/` so the Vite inputs, the dev middleware and both Cadd
   - a search engine's referrer carried as `ref`;
   - loops on, no `ui-*` chunk loaded;
   - every card of the index opening its page.
+- `web/scripts/compare/sitemap.test.ts` checks the indexing ("Indexing" above):
+  - the committed `sitemap.xml` equals the generator's output, lists exactly `/` and the generated pages by their
+    canonical addresses, and is valid sitemap XML;
+  - a page the generator starts to write is listed with no list to edit; `lastmod` is the `checked` day (none for `/`);
+  - every `index.html` of the build is in the sitemap or in `NOT_FOR_SEARCH`;
+  - each listed page: its own canonical, a title, a description, no `noindex`, nothing shared with another;
+  - `robots.txt`: the one `Sitemap:` line, `/app/`, `/api/`, `/sync/` blocked, `/app/demo` allowed, none of the listed
+    pages blocked;
+  - the Caddyfiles: the self-host's own robots.txt and 404 sitemap, production's `no-cache` and the demo's `noindex`.
 - `deploy/test-caddy.sh` checks each page: 200 with and without the slash, `text/html`, `no-cache`, the CSP, and a 404
-  for an unknown comparison.
+  for an unknown comparison; robots.txt and the sitemap (types, `no-cache`, every listed address answers 200 with no
+  `X-Robots-Tag`), and the demo's `noindex`. `scripts/oss/test-selfhost.sh` checks the self-host's robots.txt and 404 sitemap.

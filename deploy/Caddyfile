@@ -21,6 +21,9 @@
 	# frames from this same origin.
 	@demo path /app/demo /app/demo/
 	header @demo Content-Security-Policy "default-src 'self'; script-src 'self' 'sha256-ZwoxMo3P3xdLhgUbwUfWGjbeQ3TjYypzMHBAr6rc56U=' https://cdn.paddle.com {$TP_PADDLE_SANDBOX_ORIGINS}; style-src 'self' https://cdn.paddle.com {$TP_PADDLE_SANDBOX_ORIGINS}; img-src 'self' https://images.unsplash.com blob: data: {$TP_BLOB_ORIGIN} https://cdn.paddle.com {$TP_PADDLE_SANDBOX_ORIGINS}; media-src 'self' blob: {$TP_BLOB_ORIGIN}; connect-src 'self' wss://todopia.app {$TP_BLOB_ORIGIN} https://api.paddle.com {$TP_PADDLE_SANDBOX_ORIGINS}; frame-src 'self' https://buy.paddle.com https://cdn.paddle.com {$TP_PADDLE_SANDBOX_ORIGINS}; frame-ancestors 'self'; base-uri 'self'; object-src 'none'; form-action 'self'"
+	# robots.txt lets crawlers fetch the demo, so the landing renders with its frame; noindex keeps the frame itself (the
+	# app's shell) out of the results.
+	header @demo X-Robots-Tag "noindex"
 	@notdemo not path /app/demo /app/demo/
 	header @notdemo Content-Security-Policy "default-src 'self'; script-src 'self' 'sha256-ZwoxMo3P3xdLhgUbwUfWGjbeQ3TjYypzMHBAr6rc56U=' https://cdn.paddle.com {$TP_PADDLE_SANDBOX_ORIGINS}; style-src 'self' https://cdn.paddle.com {$TP_PADDLE_SANDBOX_ORIGINS}; img-src 'self' https://images.unsplash.com blob: data: {$TP_BLOB_ORIGIN} https://cdn.paddle.com {$TP_PADDLE_SANDBOX_ORIGINS}; media-src 'self' blob: {$TP_BLOB_ORIGIN}; connect-src 'self' wss://todopia.app {$TP_BLOB_ORIGIN} https://api.paddle.com {$TP_PADDLE_SANDBOX_ORIGINS}; frame-src 'self' https://buy.paddle.com https://cdn.paddle.com {$TP_PADDLE_SANDBOX_ORIGINS}; frame-ancestors 'none'; base-uri 'self'; object-src 'none'; form-action 'self'"
 
@@ -34,7 +37,7 @@
 	header @assets Cache-Control "public, max-age=31536000, immutable"
 
 	@revalidate {
-		path / /app /app/* /privacy /privacy/ /terms /terms/ /refund /refund/ /alternatives /alternatives/ /vs/* *.html
+		path / /app /app/* /privacy /privacy/ /terms /terms/ /refund /refund/ /alternatives /alternatives/ /vs/* /robots.txt /sitemap.xml *.html
 	}
 	header @revalidate Cache-Control "no-cache"
 

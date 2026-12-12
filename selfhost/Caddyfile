@@ -52,6 +52,18 @@
 		}
 	}
 
+	# The build's robots.txt and sitemap.xml are todopia.app's (its Sitemap line and every address in the file name the cloud),
+	# so a self-hosted instance answers its own: no crawler, no sitemap. The instance is yours, not a page for search.
+	handle /robots.txt {
+		respond <<TXT
+			User-agent: *
+			Disallow: /
+			TXT
+	}
+	handle /sitemap.xml {
+		respond 404
+	}
+
 	# The landing, the legal pages and the compare pages describe the todopia cloud: a self-hosted instance opens the app.
 	@landing path / /index.html /privacy /privacy/* /terms /terms/* /refund /refund/* /alternatives /alternatives/* /vs /vs/*
 	redir @landing /app/ 302

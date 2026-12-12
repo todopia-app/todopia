@@ -113,6 +113,24 @@ done
 has /vs/ticktick 'TickTick alternative' || fail "/vs/ticktick body lacks its title"
 [ "$(status /vs/nothing)" = 404 ] || fail "/vs/nothing expected 404"
 
+# Indexing (compare pages spec, "Indexing"): robots.txt points at the sitemap, the sitemap is XML, both are revalidated on
+# every visit, and every address the sitemap lists answers 200 here (the build's own files, so a page written but not built,
+# or listed but not written, fails). The live demo is a frame of the landing: crawlable, but noindex; no page carries it.
+[ "$(status /robots.txt)" = 200 ] || fail "/robots.txt expected 200"
+header /robots.txt content-type | grep -qi 'text/plain' || fail "/robots.txt is not text/plain"
+header /robots.txt cache-control | grep -qi 'no-cache' || fail "/robots.txt Cache-Control lacks no-cache"
+has /robots.txt '^Sitemap: https://todopia.app/sitemap.xml$' || fail "/robots.txt does not point at the sitemap"
+[ "$(status /sitemap.xml)" = 200 ] || fail "/sitemap.xml expected 200"
+header /sitemap.xml content-type | grep -qi 'xml' || fail "/sitemap.xml is not XML"
+header /sitemap.xml cache-control | grep -qi 'no-cache' || fail "/sitemap.xml Cache-Control lacks no-cache"
+sitemap_urls="$(curl -s "$base/sitemap.xml" | grep -o '<loc>[^<]*</loc>' | sed -e 's#<loc>https://todopia.app##' -e 's#</loc>##')"
+[ "$(wc -l <<<"$sitemap_urls" | tr -d ' ')" -ge 9 ] || fail "/sitemap.xml lists fewer than the landing and the compare pages"
+while read -r path; do
+  [ "$(status "$path")" = 200 ] || fail "the sitemap lists $path, which answers $(status "$path")"
+  [ -z "$(header "$path" x-robots-tag)" ] || fail "$path is in the sitemap but sends X-Robots-Tag"
+done <<<"$sitemap_urls"
+header /app/demo x-robots-tag | grep -qi 'noindex' || fail "/app/demo lacks X-Robots-Tag: noindex"
+
 [ "$(status /healthz)" = 502 ] || fail "/healthz expected 502 (proxy, no upstream)"
 # release.sh's billing health check asks the server for the offer (billing spec §5.10): proxied, never the SPA.
 [ "$(status /api/billing/offer)" = 502 ] || fail "/api/billing/offer expected 502 (proxy, no upstream)"
