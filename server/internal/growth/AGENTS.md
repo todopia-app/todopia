@@ -18,8 +18,8 @@
   - `Hook` (the `engine.OnApply` activation hook).
 
   `ShortLink(kind, code, now)` (`shortlink.go`, spec §5.9) parses a short link's code into the path it redirects to:
-  `/try/<src>-<slug>` → `/app/demo?<touch>`, `/lifetime/<src>-<slug>` → `/?<touch>#pricing` (`utm_term` `try` or
-  `lifetime` tells a post's two links apart); no code or a malformed one → the bare target.
+  `/try/<src>-<slug>` → `/app/demo?<touch>`, `/go/<src>-<slug>` → `/?<touch>` (the landing, for a profile's link),
+  `/lifetime/<src>-<slug>` → `/?<touch>#pricing` (`utm_term` `try`, `go` or `lifetime` tells a post's links apart); no code or a malformed one → the bare target.
 
   Each goal is an Umami event:
   - its name is `signup | activated | checkout | paid | refund`;

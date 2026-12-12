@@ -64,7 +64,7 @@ func Register(mux *http.ServeMux, d Deps) {
 		w.WriteHeader(http.StatusNoContent)
 	})
 	// The short links of social posts (spec §5.9): a 302, never cached, so a target can change; every code, even an
-	// unknown one, lands on the demo or the pricing of this site.
+	// unknown one, lands on the demo, the landing or the pricing of this site.
 	short := func(kind funnel.ShortLinkKind) http.HandlerFunc {
 		return func(w http.ResponseWriter, r *http.Request) {
 			w.Header().Set("Cache-Control", "no-store")
@@ -72,7 +72,7 @@ func Register(mux *http.ServeMux, d Deps) {
 			w.WriteHeader(http.StatusFound)
 		}
 	}
-	for prefix, kind := range map[string]funnel.ShortLinkKind{"/try": funnel.ShortTry, "/lifetime": funnel.ShortLifetime} {
+	for prefix, kind := range map[string]funnel.ShortLinkKind{"/try": funnel.ShortTry, "/go": funnel.ShortGo, "/lifetime": funnel.ShortLifetime} {
 		mux.HandleFunc("GET "+prefix, short(kind))
 		mux.HandleFunc("GET "+prefix+"/{code...}", short(kind))
 	}

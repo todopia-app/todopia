@@ -19,8 +19,8 @@ user: umami (system)       db/role: umami (peer auth over /var/run/postgresql)
 Caddy serves `todopia.app` from `current/web` and proxies `/api/*`, `/sync/*`, `/healthz` and
 `/.well-known/assetlinks.json` (the Android App Link statement, built by the server from `TP_ANDROID_APP_LINKS`, ADR 0044)
 and `/.well-known/apple-app-site-association` (its iOS twin, from `TP_IOS_APP_IDS`, ADR 0047; proxied, never redirected:
-Apple's CDN does not follow redirects) and `/try`, `/try/*`, `/lifetime`, `/lifetime/*` (the social posts' short links, funnel
-analytics spec §5.9: the server answers a no-store 302 to the demo or the pricing with the post's UTM tags) to the server on `127.0.0.1:8080`. `www` redirects (301) to the apex.
+Apple's CDN does not follow redirects) and `/try`, `/try/*`, `/go`, `/go/*`, `/lifetime`, `/lifetime/*` (the social posts' short links, funnel
+analytics spec §5.9: the server answers a no-store 302 to the demo, the landing or the pricing with the post's UTM tags) to the server on `127.0.0.1:8080`. `www` redirects (301) to the apex.
 `umami.todopia.app` (`{$TP_UMAMI_SITE}`) proxies Umami's dashboard on `127.0.0.1:3000` (funnel analytics spec
 `docs/specs/2026-12-04-funnel-analytics-design.md` §5.7).
 

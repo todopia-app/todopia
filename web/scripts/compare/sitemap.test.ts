@@ -121,7 +121,7 @@ describe("robots.txt", () => {
 
   it("keeps the app, the API and the sync socket out of crawling, and lets the landing's demo frame in", () => {
     for (const p of ["/app/", "/api/", "/sync/"]) expect(rules("Disallow")).toContain(p);
-    for (const p of ["/try/", "/lifetime/"]) expect(rules("Disallow"), "the social posts' tracked short links").toContain(p);
+    for (const p of ["/try/", "/go/", "/lifetime/"]) expect(rules("Disallow"), "the social posts' tracked short links").toContain(p);
     expect(rules("Allow")).toContain("/app/demo");
   });
 

@@ -142,7 +142,7 @@ header /app/demo x-robots-tag | grep -qi 'noindex' || fail "/app/demo lacks X-Ro
 [ "$(status /api/auth/oauth/native)" = 502 ] || fail "/api/auth/oauth/native expected 502 (proxy, no upstream)"
 # The social posts' short links (funnel analytics spec 5.9): the server parses every code, so the whole prefix is
 # proxied, never the SPA or a static 404.
-for p in /try /try/ /try/li-1215 /try/fb-x /lifetime /lifetime/ /lifetime/li-1215; do
+for p in /try /try/ /try/li-1215 /try/fb-x /go /go/ /go/ig-bio /lifetime /lifetime/ /lifetime/li-1215; do
   [ "$(status "$p")" = 502 ] || fail "$p expected 502 (proxy, no upstream)"
 done
 

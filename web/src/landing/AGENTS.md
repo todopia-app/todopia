@@ -51,7 +51,7 @@ landing's look, committed as `web/vs/<slug>/index.html` and `web/alternatives/in
   description, carries a `noindex`, or shares a title or description with another. A **hand-written** page meant for
   search goes into `HAND_WRITTEN` (and the sitemap is regenerated), one that is not into `NOT_FOR_SEARCH`.
   `public/robots.txt` names the sitemap and keeps `/app/`, `/api/`, `/sync/` and the posts' short links `/try/`,
-  `/lifetime/` out of crawling; `/app/demo` (the landing's frame) stays allowed so the landing renders, and sends
+  `/go/`, `/lifetime/` out of crawling; `/app/demo` (the landing's frame) stays allowed so the landing renders, and sends
   `X-Robots-Tag: noindex` (`deploy/Caddyfile`). A self-host never advertises the cloud's files (`selfhost/AGENTS.md`).
 
 ## Goal

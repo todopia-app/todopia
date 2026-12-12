@@ -237,8 +237,10 @@ underscores). The server answers a `302` to the tagged target with `Cache-Contro
 nothing caches it.
 
 - **Shape:** `/try/<src>-<slug>` opens the live demo, `/app/demo?<touch>`; `/lifetime/<src>-<slug>` opens the landing's
-  pricing (the Lifetime offer), `/?<touch>#pricing`. The touch: `utm_source` and `utm_medium` by `<src>`,
-  `utm_campaign` by `<slug>`, `utm_content` the code, and `utm_term` `try` or `lifetime`, which tells a post's two links
+  pricing (the Lifetime offer), `/?<touch>#pricing`; `/go/<src>-<slug>` opens the landing, `/?<touch>` (added
+  2026-12-12 for a profile's link, such as Instagram's `/go/ig-bio`: a cold visitor on a phone meets the product on the
+  landing first). The touch: `utm_source` and `utm_medium` by `<src>`,
+  `utm_campaign` by `<slug>`, `utm_content` the code, and `utm_term` `try`, `go` or `lifetime`, which tells a post's links
   apart.
 - **Sources** (growth/links.md's scheme, so a short link and a long one count as one channel): `li` linkedin/social,
   `x` x/social, `hn` hn/community (Show HN's own source), `rd` reddit/community, `dc` discord/community, `nl`

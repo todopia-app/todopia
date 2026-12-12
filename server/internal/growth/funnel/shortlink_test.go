@@ -33,6 +33,7 @@ func TestShortLink(t *testing.T) {
 		{ShortLifetime, "yt-1210", dec10, "/?utm_campaign=bip-2026-12&utm_content=yt-1210&utm_medium=video&utm_source=youtube&utm_term=lifetime#pricing"},
 		// Instagram and TikTok: the profile's link (slug `bio`) and replies to the videos.
 		{ShortTry, "ig-bio", dec10, "/app/demo?utm_campaign=bip-2026-12&utm_content=ig-bio&utm_medium=video&utm_source=instagram&utm_term=try"},
+		{ShortGo, "ig-bio", dec10, "/?utm_campaign=bip-2026-12&utm_content=ig-bio&utm_medium=video&utm_source=instagram&utm_term=go"},
 		{ShortLifetime, "tt-bio", dec10, "/?utm_campaign=bip-2026-12&utm_content=tt-bio&utm_medium=video&utm_source=tiktok&utm_term=lifetime#pricing"},
 		{ShortTry, "gh-launch", dec10, "/app/demo?utm_campaign=wave1-2026-12&utm_content=gh-launch&utm_medium=readme&utm_source=github&utm_term=try"},
 		// An unknown source still redirects, without utm_source (the referrer stays the channel).
@@ -60,13 +61,16 @@ func TestShortLinkBareTarget(t *testing.T) {
 		if got := ShortLink(ShortLifetime, code, now); got != "/#pricing" {
 			t.Errorf("ShortLink(lifetime, %q) = %q, want /#pricing", code, got)
 		}
+		if got := ShortLink(ShortGo, code, now); got != "/" {
+			t.Errorf("ShortLink(go, %q) = %q, want /", code, got)
+		}
 	}
 }
 
 // Every target is a path of this site whose query holds only UTM tags.
 func TestShortLinkStaysOnSite(t *testing.T) {
 	now := time.Date(2026, 12, 10, 0, 0, 0, 0, time.UTC)
-	for _, kind := range []ShortLinkKind{ShortTry, ShortLifetime} {
+	for _, kind := range []ShortLinkKind{ShortTry, ShortLifetime, ShortGo} {
 		for _, code := range []string{"li-launch", "x-1215", "zz-a-b-c", "//evil.com"} {
 			got := ShortLink(kind, code, now)
 			u, err := url.Parse(got)

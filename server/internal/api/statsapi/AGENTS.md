@@ -12,7 +12,7 @@
 
   The checked event, with the visitor's IP and User-Agent (router's visitor middleware) and the signed-in user if any,
   goes to `Tracker.Track` (`*funnel.Recorder`), which adds the account's channel and queues it for Umami.
-- **Also:** `GET /try`, `/try/{code...}` (the demo) and `GET /lifetime`, `/lifetime/{code...}` (the pricing), the social
+- **Also:** `GET /try`, `/try/{code...}` (the demo), `GET /go`, `/go/{code...}` (the landing) and `GET /lifetime`, `/lifetime/{code...}` (the pricing), the social
   posts' short links (spec §5.9): a `302` to `funnel.ShortLink(kind, code, Deps.Now())` with `Cache-Control: no-store`;
   no code or a malformed one opens the bare target, never a 404. `Deps.Now` (nil = `time.Now`) is the clock of the
   campaign's month. Production's Caddy proxies both prefixes; the self-host's does not.

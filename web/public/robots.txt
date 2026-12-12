@@ -3,6 +3,7 @@ Disallow: /api/
 Disallow: /app/
 Disallow: /sync/
 Disallow: /try/
+Disallow: /go/
 Disallow: /lifetime/
 Allow: /app/demo
 

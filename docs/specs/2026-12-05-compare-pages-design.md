@@ -143,7 +143,7 @@ The owner's decision of 2026-12-12: index now, the landing and the compare pages
   page of its own: prices are the landing's `#pricing`. The test below makes a new page place itself: an `index.html` of
   the build that is neither in the sitemap nor in `NOT_FOR_SEARCH` fails it.
 - **robots.txt** names the sitemap (`Sitemap: https://todopia.app/sitemap.xml`) and blocks `/app/`, `/api/`, `/sync/` and
-  the social posts' tracked short links `/try/` and `/lifetime/` (redirects, not content). `/app/demo` is allowed, so a
+  the social posts' tracked short links `/try/`, `/go/` and `/lifetime/` (redirects, not content). `/app/demo` is allowed, so a
   crawler renders the landing's framed demo; Caddy sends `X-Robots-Tag: noindex` for it, so the frame is not a page in
   the results.
 - **Every page in the sitemap** has one canonical equal to its own address, one title, one description, no `noindex`

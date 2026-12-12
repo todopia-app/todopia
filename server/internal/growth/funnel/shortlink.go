@@ -8,8 +8,8 @@ import (
 	"time"
 )
 
-// Short links (spec §5.9): `/try/<src>-<slug>` opens the live demo and `/lifetime/<src>-<slug>` the landing's pricing,
-// both tagged with the post's UTM touch, so a post shows a short link instead of a long tagged one. The code is parsed,
+// Short links (spec §5.9): `/try/<src>-<slug>` opens the live demo, `/go/<src>-<slug>` the landing and
+// `/lifetime/<src>-<slug>` the landing's pricing, all tagged with the post's UTM touch, so a post shows a short link instead of a long tagged one. The code is parsed,
 // never looked up: a new post needs no deploy.
 
 // ShortLinkKind is what a short link opens.
@@ -20,12 +20,17 @@ const (
 	ShortTry ShortLinkKind = iota
 	// ShortLifetime is `/lifetime/…`: the landing's pricing, the Lifetime Pro offer.
 	ShortLifetime
+	// ShortGo is `/go/…`: the landing, for a profile's link (a cold visitor on a phone meets the product there first).
+	ShortGo
 )
 
-// target is the kind's path and fragment, and its utm_term, which tells a post's two links apart.
+// target is the kind's path and fragment, and its utm_term, which tells a post's links apart.
 func (k ShortLinkKind) target() (path, fragment, term string) {
-	if k == ShortLifetime {
+	switch k {
+	case ShortLifetime:
 		return "/", "#pricing", "lifetime"
+	case ShortGo:
+		return "/", "", "go"
 	}
 	return "/app/demo", "", "try"
 }
@@ -55,9 +60,9 @@ var (
 	shortDatedRE = regexp.MustCompile(`^(\d\d)(\d\d)$`)
 )
 
-// ShortLink is the path a short link of kind with code (the part after `/try/` or `/lifetime/`, maybe empty) redirects
+// ShortLink is the path a short link of kind with code (the part after `/try/`, `/go/` or `/lifetime/`, maybe empty) redirects
 // to at now. A well-formed code `<src>-<slug>` tags the target with utm_source and utm_medium by its source (none for
-// an unknown source), utm_campaign by its slug, utm_content with the whole code and utm_term with the kind (`try` or
+// an unknown source), utm_campaign by its slug, utm_content with the whole code and utm_term with the kind (`try`, `go` or
 // `lifetime`). An empty or malformed code opens the bare target, untagged, so the visit keeps its referrer as the
 // channel. The result is always a path of this site.
 func ShortLink(kind ShortLinkKind, code string, now time.Time) string {
