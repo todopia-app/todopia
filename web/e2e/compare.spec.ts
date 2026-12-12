@@ -1,4 +1,5 @@
 import { expect, test } from "@playwright/test";
+import { COMPETITORS, HEAD_TO_HEAD } from "../scripts/compare/pages.mjs";
 
 // The compare pages (docs/specs/2026-12-05-compare-pages-design.md): static pages served without a slash redirect, one
 // small script that counts the visit and carries its touch into the app (a search engine's referrer or a post's UTM
@@ -37,10 +38,11 @@ test("a search engine's visit keeps its referrer as the touch", async ({ page })
 test("/alternatives links every comparison, and each one opens", async ({ page }) => {
   await page.goto("/alternatives");
   const links = page.locator(".alt-cards a");
-  await expect(links).toHaveCount(6);
+  await expect(links).toHaveCount(COMPETITORS.length + HEAD_TO_HEAD.length);
   for (const href of await links.evaluateAll((as) => as.map((a) => a.getAttribute("href") ?? ""))) {
     const res = await page.goto(href);
     expect(res?.status(), href).toBe(200);
-    await expect(page.getByRole("heading", { level: 1 })).toContainText("alternative");
+    await expect(page.getByRole("heading", { level: 1 })).toBeVisible();
+    await expect(page).toHaveTitle(/alternative/i);
   }
 });
