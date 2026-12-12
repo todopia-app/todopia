@@ -39,8 +39,10 @@ var shortSources = map[string][2]string{
 	"rd": {"reddit", "community"},
 	"dc": {"discord", "community"},
 	"nl": {"newsletter", "newsletter"},
-	"gh": {"github", "readme"}, // the repository page (its About link, the README): the long links' github/readme
-	"yt": {"youtube", "video"}, // a link in a video's comments or description; the slug names the video, never its id
+	"gh": {"github", "readme"},   // the repository page (its About link, the README): the long links' github/readme
+	"yt": {"youtube", "video"},   // a link in a video's comments or description; the slug names the video, never its id
+	"ig": {"instagram", "video"}, // the Instagram profile's link and replies to Reels (the long links' instagram/video)
+	"tt": {"tiktok", "video"},    // the TikTok profile's link and replies (the long links' tiktok/video)
 }
 
 // shortLaunchCampaign is the launch week's campaign (wave 1), which the slug `launch` names.

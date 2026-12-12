@@ -31,6 +31,9 @@ func TestShortLink(t *testing.T) {
 		// A YouTube video's comments: a lowercase slug names the video (its mixed-case id stays out of the URL).
 		{ShortTry, "yt-1210", dec10, "/app/demo?utm_campaign=bip-2026-12&utm_content=yt-1210&utm_medium=video&utm_source=youtube&utm_term=try"},
 		{ShortLifetime, "yt-1210", dec10, "/?utm_campaign=bip-2026-12&utm_content=yt-1210&utm_medium=video&utm_source=youtube&utm_term=lifetime#pricing"},
+		// Instagram and TikTok: the profile's link (slug `bio`) and replies to the videos.
+		{ShortTry, "ig-bio", dec10, "/app/demo?utm_campaign=bip-2026-12&utm_content=ig-bio&utm_medium=video&utm_source=instagram&utm_term=try"},
+		{ShortLifetime, "tt-bio", dec10, "/?utm_campaign=bip-2026-12&utm_content=tt-bio&utm_medium=video&utm_source=tiktok&utm_term=lifetime#pricing"},
 		{ShortTry, "gh-launch", dec10, "/app/demo?utm_campaign=wave1-2026-12&utm_content=gh-launch&utm_medium=readme&utm_source=github&utm_term=try"},
 		// An unknown source still redirects, without utm_source (the referrer stays the channel).
 		{ShortTry, "fb-1215", dec10, "/app/demo?utm_campaign=bip-2026-12&utm_content=fb-1215&utm_term=try"},
