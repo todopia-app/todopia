@@ -82,12 +82,15 @@
     - `assistants.authorize` 30 a minute (browsers, spread out); every request spends, before the client is read.
     - `assistants.register` 60 a minute; every registration spends (hosted assistants register from a few shared
       addresses for all their users).
-    - `assistants.token` 60 **refusals** a minute (`refusals`): a request runs only while the address has budget
-      (`Limiter.Has`, else `429` whatever it carries), and spends a token only when it is refused (any `4xx`:
-      `invalid_request`, `invalid_grant`, `invalid_target`, `unsupported_grant_type`…); a successful exchange or
-      refresh needs a valid 256-bit secret and spends nothing, so a hosted assistant redeeming every user's codes
-      from one address is never limited for working (`TestTokenRateLimited`: 61 refreshes pass, the 61st refusal is
-      `429`). A `500` spends nothing either: it is ours.
+    - `assistants.token` 60 **refusals** a minute (R15b, in `token`): the request is handled first (`redeem`
+      returns the answer), so a valid exchange or refresh is never answered `429`, even from an address whose
+      refusals are spent (hosted assistants send every user's from a few shared addresses: retries of revoked grants
+      must not block the others); only an answer that would be a refusal (any `4xx`: `invalid_request`,
+      `invalid_grant`, `invalid_target`, `unsupported_grant_type`…) spends a token, and is answered `429` instead
+      when the bucket is already empty. A `500` spends nothing: it is ours. A refused code is spent by the store
+      before the `429` replaces its answer (it was refused anyway). `TestTokenRateLimited`: 61 refreshes pass, the
+      61st refusal is `429`, a valid refresh and an exchange from that `/64` still succeed, a further refusal is
+      `429`.
   - **Headers:** `Cache-Control: no-store` on every answer of every route (the `401` of `session.Require` included).
     `Access-Control-Allow-Origin: *`, never with credentials, on the two discovery documents, `/oauth/token` and
     `/oauth/register` (their errors and `429`s included), each with an `OPTIONS` preflight (`204`, its method,

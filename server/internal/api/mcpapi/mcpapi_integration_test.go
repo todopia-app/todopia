@@ -1002,8 +1002,9 @@ func TestRegisterRateLimited(t *testing.T) {
 	}
 }
 
-// R15: a hosted assistant redeems every user's codes and refresh tokens from a few addresses, so only refusals
-// count (60 a minute per /64); a successful exchange or refresh needs a valid secret and spends nothing.
+// R15b: a hosted assistant redeems every user's codes and refresh tokens from a few shared addresses, so only
+// refusals count (60 a minute per /64) and a valid exchange or refresh is never answered 429, even from an address
+// whose refusals are spent (another user's revoked grant must not block this one's refresh).
 func TestTokenRateLimited(t *testing.T) {
 	e := newEnv(t, withLimits)
 	code, verifier := e.connect(claudeID, claudeRedirect, map[string]any{"allow": true, "write": true})
@@ -1031,10 +1032,13 @@ func TestTokenRateLimited(t *testing.T) {
 	}
 	anyOrigin(t, rec)
 	noStore(t, rec)
-	// The budget is checked before the request is handled: a /64 that spent it waits, whatever it sends.
-	if rec := e.form("/oauth/token", refresh(), addrA); rec.Code != http.StatusTooManyRequests {
-		t.Fatalf("a good refresh from a /64 over its refusals = %d, want 429", rec.Code)
+	// A valid refresh from that /64 still succeeds; a further refusal is 429 again.
+	tok = tokensOf(t, e.form("/oauth/token", refresh(), addrA))
+	if rec := e.form("/oauth/token", bad, addrA); rec.Code != http.StatusTooManyRequests || rec.Header().Get("Retry-After") == "" {
+		t.Fatalf("a refusal after a good refresh = %d, want 429", rec.Code)
 	}
+	code, verifier = e.connect(claudeID, claudeRedirect, map[string]any{"allow": true, "write": true})
+	tokensOf(t, e.form("/oauth/token", exchangeForm(code, verifier, claudeID, claudeRedirect), addrA2))
 	if rec := e.form("/oauth/token", bad, addrOther); rec.Code != http.StatusBadRequest {
 		t.Fatalf("another /64 = %d", rec.Code)
 	}

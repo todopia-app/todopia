@@ -186,30 +186,42 @@ type tokenAnswer struct {
 	Scope        string `json:"scope"`
 }
 
-// token redeems a code (with its PKCE verifier) or rotates a refresh token (spec §3.1). The parameters are read from
-// a form-encoded body only; every refusal is an RFC 6749 §5.2 JSON error, and a missing or repeated parameter is
-// refused before the code or the refresh token is spent.
+// token redeems a code (with its PKCE verifier) or rotates a refresh token (spec §3.1); every refusal is an RFC 6749
+// §5.2 JSON error. Only refusals are limited (assistants.token, R15b): the request is handled first, so a valid
+// exchange or refresh is never answered 429 (hosted assistants send every user's from a few shared addresses), and a
+// refusal spends a token of the address's bucket, or is answered 429 when the bucket is already empty.
 func (a *api) token(w http.ResponseWriter, r *http.Request) {
+	status, body := a.redeem(w, r)
+	if status >= 400 && status < 500 && a.d.Limits != nil {
+		if ok, wait := a.d.Limits.Allow(addressCheck(tokenRule, r)); !ok {
+			tooMany(w, wait)
+			return
+		}
+	}
+	w.Header().Set("Pragma", "no-cache")
+	writeJSON(w, status, body)
+}
+
+// redeem handles a token request and returns its answer. The parameters are read from a form-encoded body only; a
+// missing or repeated parameter is refused before the code or the refresh token is spent. A server failure is logged
+// and answered 500 server_error, never counted as a refusal.
+func (a *api) redeem(w http.ResponseWriter, r *http.Request) (int, any) {
 	if mt, _, err := mime.ParseMediaType(r.Header.Get("Content-Type")); err != nil || mt != "application/x-www-form-urlencoded" {
-		oauthError(w, http.StatusBadRequest, "invalid_request", "the body must be application/x-www-form-urlencoded")
-		return
+		return refusal("invalid_request", "the body must be application/x-www-form-urlencoded")
 	}
 	r.Body = http.MaxBytesReader(w, r.Body, maxTokenForm)
 	if err := r.ParseForm(); err != nil {
-		oauthError(w, http.StatusBadRequest, "invalid_request", "the body is not a form")
-		return
+		return refusal("invalid_request", "the body is not a form")
 	}
 	form := r.PostForm
 	for name, vals := range form {
 		if len(vals) > 1 {
-			oauthError(w, http.StatusBadRequest, "invalid_request", name+" is repeated")
-			return
+			return refusal("invalid_request", name+" is repeated")
 		}
 	}
 	// RFC 8707 §2.2: a resource, when named, must be this one.
 	if res := form.Get("resource"); res != "" && res != a.resource {
-		oauthError(w, http.StatusBadRequest, "invalid_target", "resource must be "+a.resource)
-		return
+		return refusal("invalid_target", "resource must be "+a.resource)
 	}
 	clientID := form.Get("client_id")
 	var tok grant.Tokens
@@ -218,38 +230,42 @@ func (a *api) token(w http.ResponseWriter, r *http.Request) {
 	case "authorization_code":
 		code, verifier, redirect := form.Get("code"), form.Get("code_verifier"), form.Get("redirect_uri")
 		if clientID == "" || code == "" || verifier == "" || redirect == "" {
-			oauthError(w, http.StatusBadRequest, "invalid_request", "client_id, code, code_verifier and redirect_uri are required")
-			return
+			return refusal("invalid_request", "client_id, code, code_verifier and redirect_uri are required")
 		}
 		tok, _, err = a.d.Grants.Exchange(r.Context(), code, verifier, clientID, redirect)
 	case "refresh_token":
 		refresh := form.Get("refresh_token")
 		if clientID == "" || refresh == "" {
-			oauthError(w, http.StatusBadRequest, "invalid_request", "client_id and refresh_token are required")
-			return
+			return refusal("invalid_request", "client_id and refresh_token are required")
 		}
 		tok, err = a.d.Grants.Refresh(r.Context(), refresh, clientID)
 	case "":
-		oauthError(w, http.StatusBadRequest, "invalid_request", "grant_type is required")
-		return
+		return refusal("invalid_request", "grant_type is required")
 	default:
-		oauthError(w, http.StatusBadRequest, "unsupported_grant_type", "")
-		return
+		return refusal("unsupported_grant_type", "")
 	}
 	switch {
 	case errors.Is(err, grant.ErrInvalidGrant), errors.Is(err, grant.ErrExpired):
-		oauthError(w, http.StatusBadRequest, "invalid_grant", "")
-		return
+		return refusal("invalid_grant", "")
 	case err != nil:
 		a.fail(r, "token", err)
-		oauthError(w, http.StatusInternalServerError, "server_error", "")
-		return
+		return http.StatusInternalServerError, oauthErr{Error: "server_error"}
 	}
-	w.Header().Set("Pragma", "no-cache")
-	writeJSON(w, http.StatusOK, tokenAnswer{
+	return http.StatusOK, tokenAnswer{
 		AccessToken: tok.Access, TokenType: "Bearer", ExpiresIn: int64(tok.ExpiresIn / time.Second),
 		RefreshToken: tok.Refresh, Scope: joinScopes(tok.Scopes),
-	})
+	}
+}
+
+// oauthErr is an RFC 6749 §5.2 error: the code and, when given, a description for the developer.
+type oauthErr struct {
+	Error       string `json:"error"`
+	Description string `json:"error_description,omitempty"`
+}
+
+// refusal is a 400 answer with an OAuth error.
+func refusal(code, description string) (int, any) {
+	return http.StatusBadRequest, oauthErr{code, description}
 }
 
 func joinScopes(sc []grant.Scope) string {
@@ -260,13 +276,10 @@ func joinScopes(sc []grant.Scope) string {
 	return strings.Join(s, " ")
 }
 
-// oauthError writes an RFC 6749 §5.2 error: {"error": code} and, when given, a description for the developer.
+// oauthError writes an RFC 6749 §5.2 error (oauthErr).
 func oauthError(w http.ResponseWriter, status int, code, description string) {
 	w.Header().Set("Pragma", "no-cache")
-	writeJSON(w, status, struct {
-		Error       string `json:"error"`
-		Description string `json:"error_description,omitempty"`
-	}{code, description})
+	writeJSON(w, status, oauthErr{code, description})
 }
 
 // registration is an RFC 7591 §3.2.1 answer.
