@@ -282,7 +282,7 @@ function advance(e: Repo, t: Task, s: Series, today: number): { mutations: Mutat
 /**
  * A copy of the occurrence (A14, A16): a new task beside the series — at the end of its list, or for a
  * repeating subtask at the end of its parent's subtasks (ADR 0068) — with its fields (cover included,
- * task cover A14) and live tags, no subtasks, no rule. `detached` (the user's defaults) makes a todo copy that
+ * task cover A14; its goal, so a repeating step's completions count, goals spec §4.3) and live tags, no subtasks, no rule. `detached` (the user's defaults) makes a todo copy that
  * keeps the series' reminders, converted when `schedule` is of the other kind (M5c A9, A2); `null`
  * a closed copy with the status `closed` (done, or won't do: Won't do 2026-11-22), which has none (a
  * closed task never fires, O2). `headerSortKey`: the copy's header key (ADR 0021).
@@ -310,6 +310,7 @@ function copyOf(
     sortKey: endSortKey(parent === "" ? e.tasksIn(t.listId) : e.childrenOf(parent)),
     schedule,
     headerSortKey,
+    goalId: t.goalId,
     ...(done ? { status: closed } : {}),
     ...(reminders === undefined ? {} : { reminders }),
   });
