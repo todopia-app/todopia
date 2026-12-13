@@ -155,6 +155,15 @@ func (q *Queries) CreateAssistantToken(ctx context.Context, arg CreateAssistantT
 	return err
 }
 
+const deleteAssistantAccessChildren = `-- name: DeleteAssistantAccessChildren :exec
+DELETE FROM assistant_token WHERE parent_id = $1 AND kind = 1
+`
+
+func (q *Queries) DeleteAssistantAccessChildren(ctx context.Context, parentID pgtype.UUID) error {
+	_, err := q.db.Exec(ctx, deleteAssistantAccessChildren, parentID)
+	return err
+}
+
 const deleteAssistantGrant = `-- name: DeleteAssistantGrant :exec
 DELETE FROM assistant_grant WHERE id = $1
 `
@@ -162,35 +171,6 @@ DELETE FROM assistant_grant WHERE id = $1
 func (q *Queries) DeleteAssistantGrant(ctx context.Context, id pgtype.UUID) error {
 	_, err := q.db.Exec(ctx, deleteAssistantGrant, id)
 	return err
-}
-
-const deleteAssistantTokenChildren = `-- name: DeleteAssistantTokenChildren :many
-DELETE FROM assistant_token WHERE parent_id = $1 RETURNING kind, rotated_at
-`
-
-type DeleteAssistantTokenChildrenRow struct {
-	Kind      int16
-	RotatedAt pgtype.Timestamptz
-}
-
-func (q *Queries) DeleteAssistantTokenChildren(ctx context.Context, parentID pgtype.UUID) ([]DeleteAssistantTokenChildrenRow, error) {
-	rows, err := q.db.Query(ctx, deleteAssistantTokenChildren, parentID)
-	if err != nil {
-		return nil, err
-	}
-	defer rows.Close()
-	var items []DeleteAssistantTokenChildrenRow
-	for rows.Next() {
-		var i DeleteAssistantTokenChildrenRow
-		if err := rows.Scan(&i.Kind, &i.RotatedAt); err != nil {
-			return nil, err
-		}
-		items = append(items, i)
-	}
-	if err := rows.Err(); err != nil {
-		return nil, err
-	}
-	return items, nil
 }
 
 const deleteHostedAssistantGrant = `-- name: DeleteHostedAssistantGrant :exec
@@ -274,19 +254,25 @@ func (q *Queries) GetAssistantAccess(ctx context.Context, hash []byte) (GetAssis
 }
 
 const getAssistantRefresh = `-- name: GetAssistantRefresh :one
-SELECT id, expires_at, rotated_at FROM assistant_token WHERE hash = $1 AND kind = 2
+SELECT id, expires_at, rotated_at, superseded_at FROM assistant_token WHERE hash = $1 AND kind = 2
 `
 
 type GetAssistantRefreshRow struct {
-	ID        pgtype.UUID
-	ExpiresAt pgtype.Timestamptz
-	RotatedAt pgtype.Timestamptz
+	ID           pgtype.UUID
+	ExpiresAt    pgtype.Timestamptz
+	RotatedAt    pgtype.Timestamptz
+	SupersededAt pgtype.Timestamptz
 }
 
 func (q *Queries) GetAssistantRefresh(ctx context.Context, hash []byte) (GetAssistantRefreshRow, error) {
 	row := q.db.QueryRow(ctx, getAssistantRefresh, hash)
 	var i GetAssistantRefreshRow
-	err := row.Scan(&i.ID, &i.ExpiresAt, &i.RotatedAt)
+	err := row.Scan(
+		&i.ID,
+		&i.ExpiresAt,
+		&i.RotatedAt,
+		&i.SupersededAt,
+	)
 	return i, err
 }
 
@@ -391,6 +377,39 @@ type RotateAssistantTokenParams struct {
 func (q *Queries) RotateAssistantToken(ctx context.Context, arg RotateAssistantTokenParams) error {
 	_, err := q.db.Exec(ctx, rotateAssistantToken, arg.ID, arg.RotatedAt)
 	return err
+}
+
+const supersedeAssistantRefreshChildren = `-- name: SupersedeAssistantRefreshChildren :many
+UPDATE assistant_token SET superseded_at = $2
+WHERE parent_id = $1 AND kind = 2 AND superseded_at IS NULL
+RETURNING rotated_at
+`
+
+type SupersedeAssistantRefreshChildrenParams struct {
+	ParentID     pgtype.UUID
+	SupersededAt pgtype.Timestamptz
+}
+
+// A retry of the refresh token parent within the grace: the refresh token its rotation minted (not yet superseded)
+// becomes a revoked marker. Returns each one's rotated_at: a rotated one was used by another holder.
+func (q *Queries) SupersedeAssistantRefreshChildren(ctx context.Context, arg SupersedeAssistantRefreshChildrenParams) ([]pgtype.Timestamptz, error) {
+	rows, err := q.db.Query(ctx, supersedeAssistantRefreshChildren, arg.ParentID, arg.SupersededAt)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	var items []pgtype.Timestamptz
+	for rows.Next() {
+		var rotated_at pgtype.Timestamptz
+		if err := rows.Scan(&rotated_at); err != nil {
+			return nil, err
+		}
+		items = append(items, rotated_at)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
 }
 
 const takeAssistantCode = `-- name: TakeAssistantCode :one

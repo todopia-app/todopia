@@ -1,8 +1,6 @@
 package grant
 
 import (
-	"bytes"
-	"crypto/sha256"
 	"encoding/base64"
 	"strings"
 	"testing"
@@ -53,37 +51,6 @@ func TestTokenPrefixes(t *testing.T) {
 		strings.TrimPrefix(good, prefixAccess), "TPA_" + strings.TrimPrefix(good, prefixAccess)} {
 		if wellFormed(bad, prefixAccess) {
 			t.Fatalf("wellFormed(%q) = true", bad)
-		}
-	}
-}
-
-func TestHashIsOfWholeString(t *testing.T) {
-	tok, err := newToken(prefixRefresh)
-	if err != nil {
-		t.Fatal(err)
-	}
-	whole := sha256.Sum256([]byte(tok))
-	if got := hashToken(tok); !bytes.Equal(got, whole[:]) {
-		t.Fatalf("hash = %x, want sha256 of the whole string %x", got, whole)
-	}
-	body := sha256.Sum256([]byte(strings.TrimPrefix(tok, prefixRefresh)))
-	if bytes.Equal(hashToken(tok), body[:]) {
-		t.Fatal("hash covers only the part after the prefix")
-	}
-}
-
-func TestVerifierForm(t *testing.T) {
-	for v, want := range map[string]bool{
-		strings.Repeat("a", 42):          false,
-		strings.Repeat("a", 43):          true,
-		strings.Repeat("a", 128):         true,
-		strings.Repeat("a", 129):         false,
-		strings.Repeat("A", 40) + "-._~": true,
-		strings.Repeat("a", 42) + "+":    false,
-		strings.Repeat("a", 42) + "=":    false,
-	} {
-		if got := verifierOK(v); got != want {
-			t.Errorf("verifierOK(%q) = %v, want %v", v, got, want)
 		}
 	}
 }

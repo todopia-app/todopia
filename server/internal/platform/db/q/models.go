@@ -83,13 +83,14 @@ type AssistantRequest struct {
 }
 
 type AssistantToken struct {
-	ID        pgtype.UUID
-	Hash      []byte
-	GrantID   pgtype.UUID
-	Kind      int16
-	ParentID  pgtype.UUID
-	ExpiresAt pgtype.Timestamptz
-	RotatedAt pgtype.Timestamptz
+	ID           pgtype.UUID
+	Hash         []byte
+	GrantID      pgtype.UUID
+	Kind         int16
+	ParentID     pgtype.UUID
+	ExpiresAt    pgtype.Timestamptz
+	RotatedAt    pgtype.Timestamptz
+	SupersededAt pgtype.Timestamptz
 }
 
 type Attachment struct {

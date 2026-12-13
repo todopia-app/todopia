@@ -3,7 +3,6 @@ package grant
 import (
 	"context"
 	"crypto/sha256"
-	"crypto/subtle"
 	"errors"
 	"fmt"
 	"slices"
@@ -14,6 +13,7 @@ import (
 	"github.com/jackc/pgx/v5/pgtype"
 	"github.com/jackc/pgx/v5/pgxpool"
 
+	"todopia/server/internal/identity/secret"
 	"todopia/server/internal/platform/db/q"
 )
 
@@ -170,7 +170,7 @@ func (s *Store) Approve(ctx context.Context, id uuid.UUID, a Approval) (code str
 			return fmt.Errorf("grant: code id: %w", err)
 		}
 		err = qs.CreateAssistantCode(ctx, q.CreateAssistantCodeParams{
-			ID: pgUUID(codeID), Hash: hashToken(code), UserID: pgUUID(a.User), WorkspaceID: pgUUID(a.Workspace),
+			ID: pgUUID(codeID), Hash: secret.Hash(code), UserID: pgUUID(a.User), WorkspaceID: pgUUID(a.Workspace),
 			ClientID: r.ClientID, ClientName: a.ClientName, Hosted: a.Hosted, Scopes: strs(granted(r.Scopes, a.Write)),
 			Zone: a.Zone, RedirectUri: r.RedirectURI, Challenge: r.Challenge, ExpiresAt: ts(now.Add(CodeTTL)),
 		})
@@ -212,7 +212,7 @@ func (s *Store) Exchange(ctx context.Context, code, verifier, clientID, redirect
 	var tok Tokens
 	var g Grant
 	err := s.inTx(ctx, func(qs *q.Queries) error {
-		row, err := qs.TakeAssistantCode(ctx, hashToken(code))
+		row, err := qs.TakeAssistantCode(ctx, secret.Hash(code))
 		if errors.Is(err, pgx.ErrNoRows) {
 			return ErrInvalidGrant
 		}
@@ -226,8 +226,7 @@ func (s *Store) Exchange(ctx context.Context, code, verifier, clientID, redirect
 		if row.ClientID != clientID || row.RedirectUri != redirectURI {
 			return ErrInvalidGrant
 		}
-		sum := sha256.Sum256([]byte(verifier))
-		if !verifierOK(verifier) || subtle.ConstantTimeCompare(sum[:], row.Challenge) != 1 {
+		if !secret.VerifierMatches(verifier, row.Challenge) {
 			return ErrInvalidGrant
 		}
 		if row.Hosted {
@@ -259,15 +258,17 @@ func (s *Store) Exchange(ctx context.Context, code, verifier, clientID, redirect
 
 // Refresh rotates refresh, presented by clientID: it is marked rotated and a new pair is minted; the old access
 // token lives out its TTL. Presenting a rotated refresh token again within RefreshGrace of its rotation (a client's
-// retry) revokes the pair minted at that rotation and mints another; later, or when that pair's refresh token was
-// itself used (two holders), it revokes the whole grant. Every refusal is ErrInvalidGrant.
+// retry of a lost answer) mints another pair and supersedes the one that rotation minted: its access token is
+// deleted and its refresh token kept as a revoked marker. Presenting a rotated refresh token after the grace, a
+// superseded one, or retrying once the superseded pair's refresh token was itself used means two holders: the whole
+// grant is revoked. Every refusal is ErrInvalidGrant.
 func (s *Store) Refresh(ctx context.Context, refresh, clientID string) (Tokens, error) {
 	if !wellFormed(refresh, prefixRefresh) {
 		return Tokens{}, ErrInvalidGrant
 	}
 	var tok Tokens
 	err := s.inTx(ctx, func(qs *q.Queries) error {
-		hash := hashToken(refresh)
+		hash := secret.Hash(refresh)
 		g, err := qs.LockAssistantGrantOfRefresh(ctx, hash)
 		if errors.Is(err, pgx.ErrNoRows) {
 			return ErrInvalidGrant
@@ -287,18 +288,25 @@ func (s *Store) Refresh(ctx context.Context, refresh, clientID string) (Tokens, 
 		if g.ClientID != clientID || !g.ExpiresAt.Time.After(now) || !row.ExpiresAt.Time.After(now) {
 			return ErrInvalidGrant
 		}
+		if row.SupersededAt.Valid {
+			// Its pair was replaced by a retry of its parent: whoever presents it is the other holder.
+			return revokeReused(ctx, qs, g.ID)
+		}
 		if row.RotatedAt.Valid {
 			if now.Sub(row.RotatedAt.Time) > RefreshGrace {
 				return revokeReused(ctx, qs, g.ID)
 			}
-			minted, err := qs.DeleteAssistantTokenChildren(ctx, row.ID)
+			superseded, err := qs.SupersedeAssistantRefreshChildren(ctx, q.SupersedeAssistantRefreshChildrenParams{ParentID: row.ID, SupersededAt: ts(now)})
 			if err != nil {
-				return fmt.Errorf("grant: revoke the rotation's pair: %w", err)
+				return fmt.Errorf("grant: supersede the rotation's refresh token: %w", err)
 			}
-			for _, t := range minted {
-				if t.Kind == kindRefresh && t.RotatedAt.Valid {
+			for _, rotated := range superseded {
+				if rotated.Valid {
 					return revokeReused(ctx, qs, g.ID)
 				}
+			}
+			if err := qs.DeleteAssistantAccessChildren(ctx, row.ID); err != nil {
+				return fmt.Errorf("grant: revoke the rotation's access token: %w", err)
 			}
 		} else if err := qs.RotateAssistantToken(ctx, q.RotateAssistantTokenParams{ID: row.ID, RotatedAt: ts(now)}); err != nil {
 			return fmt.Errorf("grant: rotate refresh token: %w", err)
@@ -330,7 +338,7 @@ func (s *Store) Verify(ctx context.Context, access string) (Grant, error) {
 	if !wellFormed(access, prefixAccess) {
 		return Grant{}, ErrInvalidToken
 	}
-	row, err := s.q.GetAssistantAccess(ctx, hashToken(access))
+	row, err := s.q.GetAssistantAccess(ctx, secret.Hash(access))
 	if errors.Is(err, pgx.ErrNoRows) {
 		return Grant{}, ErrInvalidToken
 	}
@@ -396,7 +404,7 @@ func (s *Store) RevokeAll(ctx context.Context, db q.DBTX, user uuid.UUID) error 
 func mint(ctx context.Context, qs *q.Queries, g Grant, parent uuid.UUID, now time.Time) (Tokens, error) {
 	tok := Tokens{ExpiresIn: AccessTTL, Scopes: g.Scopes}
 	for _, t := range []struct {
-		raw     *string
+		out     *string
 		prefix  string
 		kind    int16
 		expires time.Time
@@ -404,7 +412,7 @@ func mint(ctx context.Context, qs *q.Queries, g Grant, parent uuid.UUID, now tim
 		{&tok.Access, prefixAccess, kindAccess, now.Add(AccessTTL)},
 		{&tok.Refresh, prefixRefresh, kindRefresh, now.Add(GrantIdle)},
 	} {
-		secret, err := newToken(t.prefix)
+		raw, err := newToken(t.prefix)
 		if err != nil {
 			return Tokens{}, err
 		}
@@ -413,13 +421,13 @@ func mint(ctx context.Context, qs *q.Queries, g Grant, parent uuid.UUID, now tim
 			return Tokens{}, fmt.Errorf("grant: token id: %w", err)
 		}
 		err = qs.CreateAssistantToken(ctx, q.CreateAssistantTokenParams{
-			ID: pgUUID(id), Hash: hashToken(secret), GrantID: pgUUID(g.ID), Kind: t.kind,
+			ID: pgUUID(id), Hash: secret.Hash(raw), GrantID: pgUUID(g.ID), Kind: t.kind,
 			ParentID: pgtype.UUID{Bytes: parent, Valid: parent != uuid.Nil}, ExpiresAt: ts(t.expires),
 		})
 		if err != nil {
 			return Tokens{}, fmt.Errorf("grant: create token: %w", err)
 		}
-		*t.raw = secret
+		*t.out = raw
 	}
 	return tok, nil
 }

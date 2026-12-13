@@ -24,13 +24,16 @@ separately revocable right to one endpoint, shown to the person as a connection 
    token's shape).
 2. **Opaque, prefixed tokens, hashed.** Access `tpa_`, refresh `tpr_`, code `tpc_` (and the registered client id
    `tpcl_`): 32 random bytes base64url behind the prefix, so a leaked string says what it is; only the sha256 of the
-   whole string is stored, as sessions. Not JWTs: each `/mcp` request reads the grant, so a revocation takes effect at
+   whole string is stored, as sessions. Sessions, handoff codes and grants share one implementation of the token and
+   of PKCE (`identity/secret`). Not JWTs: each `/mcp` request reads the grant, so a revocation takes effect at
    once, and there are no signing keys to manage.
 3. **Lifetimes.** Access 1 hour; the refresh token rotates on every use; a grant unused for 90 days expires (as a
    session); a code lives 60 seconds and a pending request 10 minutes. Presenting a rotated refresh token again
    revokes the whole grant (theft detection), except within 30 seconds of its rotation, a client's retry of a lost
-   answer, which replaces the pair that rotation minted — unless that pair was already used, which means two holders
-   and revokes the grant.
+   answer: it gets a new pair, and the pair that rotation minted is superseded (its access token deleted, its refresh
+   token kept as a revoked marker). A genuine retry never presents the lost pair, so presenting a superseded refresh
+   token, or a retry after that pair was already used, means two holders and revokes the grant: a thief who replays a
+   stolen token within the 30 seconds is caught when the real client presents its pair.
 4. **PKCE S256 only, public clients.** The code is bound to the client, the exact redirect and the challenge; the
    verifier must have RFC 7636's form and match in constant time. A code is tried once: every refused exchange
    deletes it.

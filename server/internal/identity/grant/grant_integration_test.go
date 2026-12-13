@@ -178,9 +178,6 @@ func TestExchangeMintsTokensOnce(t *testing.T) {
 	if !strings.HasPrefix(code, "tpc_") {
 		t.Fatalf("code %q lacks tpc_", code)
 	}
-	if n := e.count(t, `SELECT count(*) FROM assistant_code WHERE hash = $1`, sum(code)); n != 1 {
-		t.Fatalf("code rows by sha256 of the whole code = %d, want 1", n)
-	}
 
 	tok, g, err := e.store.Exchange(e.ctx, code, verifier, hostedClient, hostedRedirect)
 	if err != nil {
@@ -191,11 +188,6 @@ func TestExchangeMintsTokensOnce(t *testing.T) {
 	}
 	if tok.ExpiresIn != grant.AccessTTL || !slices.Equal(tok.Scopes, both) {
 		t.Fatalf("tokens expire in %v with scopes %v", tok.ExpiresIn, tok.Scopes)
-	}
-	for _, s := range []string{tok.Access, tok.Refresh} {
-		if n := e.count(t, `SELECT count(*) FROM assistant_token WHERE hash = $1`, sum(s)); n != 1 {
-			t.Fatalf("token rows by sha256 of the whole token = %d, want 1", n)
-		}
 	}
 	want := grant.Grant{ID: g.ID, UserID: e.user, WorkspaceID: e.ws, ClientID: hostedClient, ClientName: "Claude", Hosted: true,
 		Scopes: both, Zone: "Europe/Chisinau", CreatedAt: e.clk.t, LastUsedAt: e.clk.t}
@@ -219,6 +211,28 @@ func TestExchangeMintsTokensOnce(t *testing.T) {
 	if gs := e.list(t, e.user); len(gs) != 1 {
 		t.Fatalf("a second exchange changed the grants: %+v", gs)
 	}
+}
+
+// Only the sha256 of the whole prefixed string is stored, for codes and both tokens.
+func TestHashIsOfWholeString(t *testing.T) {
+	e := setup(t)
+	stored := func(table, s, prefix string) {
+		t.Helper()
+		if n := e.count(t, `SELECT count(*) FROM `+table+` WHERE hash = $1`, sum(s)); n != 1 {
+			t.Fatalf("%s rows by sha256 of the whole %q = %d, want 1", table, s, n)
+		}
+		if n := e.count(t, `SELECT count(*) FROM `+table+` WHERE hash = $1 OR hash = $2`, sum(strings.TrimPrefix(s, prefix)), []byte(s)); n != 0 {
+			t.Fatalf("%s holds the bare body's hash or the raw string of %q", table, s)
+		}
+	}
+	code := e.code(t, request(hostedClient, hostedRedirect), e.allow(true, true))
+	stored("assistant_code", code, "tpc_")
+	tok, _, err := e.store.Exchange(e.ctx, code, verifier, hostedClient, hostedRedirect)
+	if err != nil {
+		t.Fatal(err)
+	}
+	stored("assistant_token", tok.Access, "tpa_")
+	stored("assistant_token", tok.Refresh, "tpr_")
 }
 
 func TestExchangeChecksVerifier(t *testing.T) {
@@ -435,24 +449,47 @@ func TestRefreshRotates(t *testing.T) {
 	e.refresh(t, next.Refresh, hostedClient)
 }
 
+// A client's retry of a lost answer within the grace gets a new pair, again and again; the pair each retry supersedes
+// stops working, and the grant lives on.
 func TestRefreshReuseWithinGrace(t *testing.T) {
 	e := setup(t)
 	tok, _ := e.connect(t, hostedClient, hostedRedirect, true)
 	first := e.refresh(t, tok.Refresh, hostedClient)
 	e.clk.advance(10 * time.Second)
-
 	again := e.refresh(t, tok.Refresh, hostedClient)
-	if again.Access == first.Access || again.Refresh == first.Refresh {
-		t.Fatal("the retry returned the first rotation's pair")
+	e.clk.advance(10 * time.Second)
+	last := e.refresh(t, tok.Refresh, hostedClient)
+
+	if again.Access == first.Access || again.Refresh == first.Refresh || last.Access == again.Access || last.Refresh == again.Refresh {
+		t.Fatal("a retry returned a pair already minted")
 	}
 	e.refused(t, first.Access)
-	_, err := e.store.Refresh(e.ctx, first.Refresh, hostedClient)
-	wantErr(t, err, grant.ErrInvalidGrant)
+	e.refused(t, again.Access)
 	e.verifies(t, tok.Access)
-	e.verifies(t, again.Access)
-	e.refresh(t, again.Refresh, hostedClient)
+	e.verifies(t, last.Access)
+	e.refresh(t, last.Refresh, hostedClient)
 	if gs := e.list(t, e.user); len(gs) != 1 {
 		t.Fatalf("a retry within the grace revoked the grant: %+v", gs)
+	}
+}
+
+// A stolen refresh token replayed within the grace of the real client's rotation supersedes the real client's pair;
+// when the real client presents its superseded refresh token, both holders are known and the grant goes.
+func TestRefreshSupersededRevokesGrant(t *testing.T) {
+	e := setup(t)
+	tok, _ := e.connect(t, hostedClient, hostedRedirect, true)
+	owner := e.refresh(t, tok.Refresh, hostedClient)
+	e.clk.advance(10 * time.Second)
+	stolen := e.refresh(t, tok.Refresh, hostedClient)
+	e.clk.advance(30 * time.Minute) // within the thief's access token's hour: only a revocation refuses it
+
+	_, err := e.store.Refresh(e.ctx, owner.Refresh, hostedClient)
+	wantErr(t, err, grant.ErrInvalidGrant)
+	e.refused(t, stolen.Access)
+	_, err = e.store.Refresh(e.ctx, stolen.Refresh, hostedClient)
+	wantErr(t, err, grant.ErrInvalidGrant)
+	if gs := e.list(t, e.user); len(gs) != 0 {
+		t.Fatalf("grants after a superseded refresh token came back = %+v", gs)
 	}
 }
 

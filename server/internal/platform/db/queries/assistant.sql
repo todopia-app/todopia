@@ -60,10 +60,17 @@ WHERE id = (SELECT grant_id FROM assistant_token WHERE hash = $1 AND kind = 2)
 FOR UPDATE;
 
 -- name: GetAssistantRefresh :one
-SELECT id, expires_at, rotated_at FROM assistant_token WHERE hash = $1 AND kind = 2;
+SELECT id, expires_at, rotated_at, superseded_at FROM assistant_token WHERE hash = $1 AND kind = 2;
 
 -- name: RotateAssistantToken :exec
 UPDATE assistant_token SET rotated_at = $2 WHERE id = $1;
 
--- name: DeleteAssistantTokenChildren :many
-DELETE FROM assistant_token WHERE parent_id = $1 RETURNING kind, rotated_at;
+-- name: SupersedeAssistantRefreshChildren :many
+-- A retry of the refresh token parent within the grace: the refresh token its rotation minted (not yet superseded)
+-- becomes a revoked marker. Returns each one's rotated_at: a rotated one was used by another holder.
+UPDATE assistant_token SET superseded_at = $2
+WHERE parent_id = $1 AND kind = 2 AND superseded_at IS NULL
+RETURNING rotated_at;
+
+-- name: DeleteAssistantAccessChildren :exec
+DELETE FROM assistant_token WHERE parent_id = $1 AND kind = 1;

@@ -74,15 +74,17 @@ CREATE INDEX assistant_code_expires_idx ON assistant_code (expires_at);
 -- A grant's access (kind 1, 1 hour) and refresh (kind 2) tokens. A refresh token rotates on every use: rotated_at is
 -- set and the row stays until expires_at so its reuse is detected. parent_id is the refresh token whose rotation
 -- minted this one (NULL for the exchange's pair); no foreign key, since a rotated parent may be pruned before its
--- live children.
+-- live children. superseded_at marks a refresh token whose pair a retry of its parent (within the grace) replaced:
+-- its access token is deleted, the refresh token stays as a revoked marker, and presenting it revokes the grant.
 CREATE TABLE assistant_token (
-    id         uuid        PRIMARY KEY,
-    hash       bytea       NOT NULL UNIQUE,
-    grant_id   uuid        NOT NULL REFERENCES assistant_grant (id) ON DELETE CASCADE,
-    kind       smallint    NOT NULL CHECK (kind IN (1, 2)), -- 1 access, 2 refresh
-    parent_id  uuid,
-    expires_at timestamptz NOT NULL,
-    rotated_at timestamptz
+    id            uuid        PRIMARY KEY,
+    hash          bytea       NOT NULL UNIQUE,
+    grant_id      uuid        NOT NULL REFERENCES assistant_grant (id) ON DELETE CASCADE,
+    kind          smallint    NOT NULL CHECK (kind IN (1, 2)), -- 1 access, 2 refresh
+    parent_id     uuid,
+    expires_at    timestamptz NOT NULL,
+    rotated_at    timestamptz,
+    superseded_at timestamptz
 );
 CREATE INDEX assistant_token_grant_idx ON assistant_token (grant_id);
 CREATE INDEX assistant_token_parent_idx ON assistant_token (parent_id);
