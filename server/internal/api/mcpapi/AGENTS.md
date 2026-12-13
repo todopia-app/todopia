@@ -1,0 +1,88 @@
+# api/mcpapi
+
+- **What:** the HTTP surface of the AI assistants (spec `docs/specs/2026-12-13-ai-assistants-design.md` §3.1, §1.2,
+  ADR 0069): todopia as the OAuth 2.1 authorization server of its one protected resource, `{TP_PUBLIC_ORIGIN}/mcp`, and
+  the consent page's API. `Register(mux, Deps{Grants, Origin, DB, Limits, Log, Now, Tools})`; `router.New` mounts it
+  when `router.Deps.Assistants` is set (`cmd/server` always does, with the one `grant.Store` the account flows revoke
+  through). `Tools` will serve `/mcp` itself; it is not mounted yet. Routes:
+  - `GET /.well-known/oauth-protected-resource` and `GET /.well-known/oauth-protected-resource/mcp` (RFC 9728: the
+    root form and the path-inserted form of §3.1; clients try both): `resource` = `Origin + "/mcp"`,
+    `authorization_servers` = `[Origin]`, `scopes_supported`, `bearer_methods_supported: ["header"]`.
+  - `GET /.well-known/oauth-authorization-server` (RFC 8414): `issuer` = `Origin`, the three endpoints,
+    `response_types_supported: ["code"]`, `grant_types_supported: ["authorization_code","refresh_token"]`,
+    `code_challenge_methods_supported: ["S256"]`, `token_endpoint_auth_methods_supported: ["none"]` (every client is
+    public), `client_id_metadata_document_supported: true`, `authorization_response_iss_parameter_supported: true`.
+    Both documents are encoded once at `Register`.
+  - `GET /oauth/authorize`: see the invariants. Success is `302` to `/app/connect/<request>` (the SPA's consent route).
+  - `POST /oauth/token` (form-encoded): `authorization_code` (`client_id`, `code`, `code_verifier`, `redirect_uri`) →
+    `grant.Exchange`; `refresh_token` (`client_id`, `refresh_token`) → `grant.Refresh`. Answers RFC 6749 §5.1
+    `{"access_token","token_type":"Bearer","expires_in":3600,"refresh_token","scope":"tasks:read tasks:write"}`.
+  - `POST /oauth/register` (RFC 7591, JSON `client_name`, `redirect_uris`, `logo_uri`; anything else ignored) →
+    `grant.Register` → `201` with `client_id`, `client_id_issued_at` (`Deps.Now`), the stored metadata,
+    `token_endpoint_auth_method: "none"`, our grant and response types, whatever the client asked.
+  - `GET /api/assistants/requests/{id}` → `{"client":{"name","host","known","native","selfDeclared"},"scopes":[…]}`.
+  - `POST /api/assistants/requests/{id}` body `{"allow":bool,"write":bool,"zone":"Europe/Chisinau"}` →
+    `{"redirect":"<redirect_uri>?code=tpc_…&iss=…&state=…"}` (Allow) or `…?error=access_denied&iss=…&state=…` (Cancel);
+    the SPA sends the browser there.
+- **Layer:** 6 (api).
+- **May import:** `identity/grant`, `identity/secret` (`DecodeChallenge`), `identity/session`, `api/authapi`
+  (`ClientIP`), `planner` (`LoadZone`), `platform/db/q` (`GetPersonalWorkspaceForUser`), `platform/ratelimit`. Tests
+  also import `api/router`, `sync/engine`, `sync/entity` (a personal workspace) and `platform/db/*`.
+- **Must not import:** nothing imports it except `api/router` and `cmd/server`. No SQL or OAuth rules of its own
+  beyond the request checks: the grant store owns codes, tokens, expiry, redirect matching and the known assistants.
+- **Invariants:**
+  - **Authorize order (spec §3.1):** the per-address limit first (`assistants.authorize`, 30 a minute per
+    `authapi.ClientIP`: an unknown `https` client id costs an outbound fetch; over it → `429` page with `Retry-After`,
+    no fetch), then `client_id` and `redirect_uri` (each exactly once) → `grant.Client` (an unknown, malformed or
+    unfetchable client is `ErrNotFound`: its reason — which may name the URL and the address dialed — is logged at Warn,
+    never shown) → `grant.MatchRedirect`. Until the redirect is verified nothing is ever sent to it: a missing,
+    repeated or unknown client or redirect answers `400` with the plain page "This sign-in link is not valid. Start
+    again from your assistant." (no `Location`; a client id that is not text Postgres stores — invalid UTF-8, a NUL: `storable` — too, so bad input is never a `500`; a read failure is a `500` page). After it, every refusal is a `302` to
+    the redirect with `error`, `error_description`, `state` (when given) and `iss` = `Origin` (RFC 9207): a repeated
+    parameter, a missing `response_type`, `code_challenge_method` other than `S256`, a `code_challenge` that
+    `secret.DecodeChallenge` refuses, a `state` over 2048 bytes or not `storable` (sent back without it) → `invalid_request`;
+    `response_type` other than `code` → `unsupported_response_type`; a `resource` other than `Origin + "/mcp"` (or more
+    than one) → `invalid_target` (none is that resource: RFC 8707 §2's default); a scope other than `tasks:read` /
+    `tasks:write` → `invalid_scope` (no `scope` asks for both: the consent switch decides `tasks:write`); a failing
+    `CreateRequest` → `server_error`. The pending request stores the client id, the redirect as sent (a loopback port
+    included: the token request must repeat it), the state, the resource and the decoded challenge.
+  - **The pages** (authorize only) are plain semantic HTML, no style, no script, no inline anything (Caddy's CSP), no
+    text from the request, in plain words without "OAuth", "token", "server" (Global Constraints' copy rule).
+  - **Token:** `Content-Type` must be `application/x-www-form-urlencoded`; the parameters are read from the body only
+    (`PostForm`; a query is ignored), 32 KB at most; any repeated parameter, a missing one or a missing `grant_type` →
+    `invalid_request`, checked **before** the code or the refresh token is touched (so a malformed request never spends
+    a code); a `resource`, when given, must be `Origin + "/mcp"` (`invalid_target`); another grant type →
+    `unsupported_grant_type`; `grant.ErrInvalidGrant` and `grant.ErrExpired` → `400 invalid_grant` (the store already
+    committed the spent code or the revoked grant); anything else → logged, `500 server_error`. Errors are RFC 6749 §5.2
+    JSON `{"error","error_description"?}`; every answer carries `Pragma: no-cache` too. Limit `assistants.token`, 60 a
+    minute per `ClientIP` → `429 {"error":"rate_limited"}` with `Retry-After`.
+  - **Register:** 64 KB at most; a body that is not a JSON object of the expected types → `invalid_client_metadata`;
+    `grant.ErrInvalidRedirectURI` → `invalid_redirect_uri`, `grant.ErrInvalidMetadata` → `invalid_client_metadata`,
+    each with the store's reason as `error_description` (it names only the client's own input). Limit
+    `assistants.register`, 10 an hour per `ClientIP`.
+  - **Consent API:** `session.Require` (`401`), and for the POST the exact `Origin == Deps.Origin` check
+    (`403 forbidden_origin`, a missing Origin too: no bearer exemption, only the web app's consent page answers). An id
+    that is not a UUID, an unknown or answered request → `404 not_found`; an expired one → `404 not_found` on GET,
+    `410 expired` on POST (Allow and Cancel: the page says "This request has expired. Start again from your
+    assistant."). A body that is not JSON or has no `allow` → `400 bad_request` (nothing answered). Allow reads the
+    request and its client again (the name is the client view's `name`), the person's personal workspace
+    (`GetPersonalWorkspaceForUser`), keeps `zone` only when `planner.LoadZone` loads it (as `user_settings.timezone`
+    is validated; else `""`), and calls `grant.Approve` with `Hosted = !grant.IsNative(redirect)` (never from client
+    metadata); Cancel calls `grant.Deny`. A failure → logged, `500 connect_failed`.
+  - **The client view:** `name` is the known assistant's (`grant.KnownOf`) else the client's own; `host` is the
+    redirect's host, lowercased, with a non-default port, `""` when `native`; `known` is the `KnownOf` key, omitted
+    when none matched (the page then shows its caution line); `native` = `grant.IsNative(redirect)` ("an app on this
+    computer"); `selfDeclared` = a dynamically registered client (`KindDCR`) that no known assistant matched.
+  - **The code's redirect** appends `code` / `error`, `iss` and `state` to the redirect exactly as registered
+    (`withQuery`: its own query kept, never re-encoded).
+  - **Headers:** `Cache-Control: no-store` on every answer of every route (the `401` of `session.Require` included).
+    `Access-Control-Allow-Origin: *`, never with credentials, on the two discovery documents, `/oauth/token` and
+    `/oauth/register` (their errors and `429`s included), each with an `OPTIONS` preflight (`204`, its method,
+    `Authorization, Content-Type, MCP-Protocol-Version`, a day's `Max-Age`); none on `/oauth/authorize` (a browser
+    navigation) or the consent API (the app's own).
+  - **Logs** carry no token, code, verifier or state; a client refusal is a Warn with the store's reason.
+- **Non-obvious:**
+  - Caddy proxies `/mcp`, `/oauth/*` and `/.well-known/oauth-*` (`deploy/Caddyfile`, `selfhost/Caddyfile`; asserted
+    by `deploy/test-caddy.sh`); Vite proxies `/oauth` and the two `/.well-known/oauth-*` documents in dev.
+  - `TestAuthorizeRateLimited` proves a limited authorize costs no fetch; `TestTokenEndpoint` sends a whole good
+    exchange in the query of every malformed request (ignored) and then spends the code with a wrong verifier.

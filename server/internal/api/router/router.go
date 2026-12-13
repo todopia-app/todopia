@@ -14,6 +14,7 @@ import (
 	"todopia/server/internal/api/coverapi"
 	"todopia/server/internal/api/importapi"
 	"todopia/server/internal/api/mailapi"
+	"todopia/server/internal/api/mcpapi"
 	"todopia/server/internal/api/pushapi"
 	"todopia/server/internal/api/statsapi"
 	"todopia/server/internal/api/syncapi"
@@ -68,6 +69,9 @@ type Deps struct {
 	// Stats mounts POST /api/e, the browser's analytics collector (funnel analytics spec §5.2), and
 	// GET /try/<code> and /lifetime/<code>, the social posts' short links (§5.9), when non-nil.
 	Stats *statsapi.Deps
+	// Assistants mounts the AI assistants' authorization server (/.well-known/oauth-*, /oauth/*) and the consent
+	// page's API (/api/assistants/requests/*) when non-nil.
+	Assistants *mcpapi.Deps
 }
 
 // New returns the root handler.
@@ -112,6 +116,9 @@ func New(d Deps) http.Handler {
 	}
 	if d.Stats != nil {
 		statsapi.Register(mux, *d.Stats)
+	}
+	if d.Assistants != nil {
+		mcpapi.Register(mux, *d.Assistants)
 	}
 	var h http.Handler = mux
 	if d.Sessions != nil {

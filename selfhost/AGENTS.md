@@ -14,7 +14,7 @@ The self-host: todopia in one `docker compose up` (open-source release spec §5)
   `origin/main`). The `Dockerfile` builds the web app and the Go binaries on the builder's platform (`$BUILDPLATFORM`,
   Go cross-compiles), so a multi-platform build emulates only the two final stages.
 - `.env.example` — the only settings a self-hoster sets (origin, site, SMTP, the weekly report's daily cap, optional keys; each passed to the server in `compose.yaml`'s `x-todopia-env`). No secret goes here.
-- `Caddyfile` — the web front: the app, `/api` `/sync` `/healthz` to `server`, the bucket path `/todopia-files/*` to
+- `Caddyfile` — the web front: the app, `/api` `/sync` `/healthz` and the AI assistants' `/mcp` `/oauth/*` `/.well-known/oauth-*` to `server`, the bucket path `/todopia-files/*` to
   `s3` with the Host header kept, `/`, the legal pages and the compare pages (`/alternatives`, `/vs/*`) redirected to `/app/`; production's CSP with the instance's own
   host for the socket (`wss://{host}`). Uploads share the app's origin here (production's R2 is another), so the bucket
   path has its own policy: `sandbox` (a file opened on its own runs nothing as the app) and a JavaScript

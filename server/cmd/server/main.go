@@ -29,6 +29,7 @@ import (
 	"todopia/server/internal/api/coverapi"
 	"todopia/server/internal/api/importapi"
 	"todopia/server/internal/api/mailapi"
+	"todopia/server/internal/api/mcpapi"
 	"todopia/server/internal/api/pushapi"
 	"todopia/server/internal/api/router"
 	"todopia/server/internal/api/statsapi"
@@ -336,8 +337,10 @@ func run(ctx context.Context, getenv func(string) string, stdout io.Writer) erro
 		billDeps.Paddle = billing.PaddleClient(cfg.Billing)
 	}
 	bill := billing.New(billDeps)
+	// The AI assistants' grants (ADR 0069): revoked with the sessions by the account flows, served by api/mcpapi.
+	grants := grant.NewStore(pool, time.Now)
 	accounts := account.New(account.Deps{
-		Pool: pool, Sessions: sessions, Grants: grant.NewStore(pool, time.Now), Codes: emailcode.New(pool, time.Now), Mail: sender, Limits: limits,
+		Pool: pool, Sessions: sessions, Grants: grants, Codes: emailcode.New(pool, time.Now), Mail: sender, Limits: limits,
 		Sockets: h, PublicOrigin: cfg.PublicOrigin, Log: logger,
 		CreateWorkspace: func(ctx context.Context, tx pgx.Tx, u uuid.UUID) (uuid.UUID, error) {
 			ws, err := eng.CreatePersonalWorkspaceTx(ctx, tx, u)
@@ -401,6 +404,8 @@ func run(ctx context.Context, getenv func(string) string, stdout io.Writer) erro
 			Mail:      &mailapi.Deps{Engine: eng, DB: pool, Key: cfg.MailUnsubscribeKey, Limits: limits, Log: logger},
 			// Always mounted: with Umami off it answers 204 and sends nothing.
 			Stats: &statsapi.Deps{Tracker: funnelRec, Limits: limits, Log: logger},
+			// Always mounted: the assistants' authorization server and the consent page's API.
+			Assistants: &mcpapi.Deps{Grants: grants, Origin: cfg.PublicOrigin, DB: pool, Limits: limits, Log: logger, Now: time.Now},
 		}),
 		ReadHeaderTimeout: 5 * time.Second,
 	}

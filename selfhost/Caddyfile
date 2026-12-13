@@ -35,7 +35,8 @@
 	}
 	header @revalidate Cache-Control "no-cache"
 
-	@backend path /api/* /sync/* /healthz
+	# /mcp, /oauth/* and /.well-known/oauth-*: the AI assistants' endpoint and its authorization server.
+	@backend path /api/* /sync/* /healthz /mcp /oauth/* /.well-known/oauth-*
 	handle @backend {
 		reverse_proxy server:8080
 	}
