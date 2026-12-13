@@ -83,6 +83,7 @@
   import EventPopoverHost from "./EventPopoverHost.svelte";
   import { createHeadingFolds } from "./heading-folds";
   import { loadTrash } from "./trash-chunk";
+  import { loadGoals } from "./goal-chunk";
   import { loadBillingBar } from "./billing-chunk";
 
   // The signed-in app (spec M1c §4.4): top bar, the main area (the calendar, M3a) with the
@@ -177,6 +178,7 @@
     mountResizer,
     loadSettings,
     loadTrash,
+    loadGoals,
   ]);
 
   // The motto line (Motto 2026-11-20) is a lazy chunk too, loaded at once (not at idle: it is always in view),
@@ -261,14 +263,14 @@
 
   type QuestionHost = { confirm(o: ConfirmOptions): Promise<boolean>; ask(o: AskOptions): Promise<string | undefined> };
   let confirmHost = $state<QuestionHost>();
-  // The secondary dialog and panel hosts (`ConfirmHost`, `ListPickerHost`, `SettingsHost`, `TrashHost`)
+  // The secondary dialog and panel hosts (`ConfirmHost`, `ListPickerHost`, `SettingsHost`, `TrashHost`, `GoalHost`)
   // live in one lazy chunk: preloaded when idle, mounted once loaded; a dialog request before that
-  // awaits it, and visiting settings or trash loads it immediately.
+  // awaits it, and visiting settings, trash or a goal page loads it immediately.
   let Hosts = $state<typeof import("./hosts")>();
   const mountHosts = () => loadHosts().then((m) => (Hosts ??= m));
   preloadWhenIdle(mountHosts);
   $effect(() => {
-    if ((route.name === "settings" || panel.current === "trash") && !Hosts) void mountHosts().catch(() => {});
+    if ((route.name === "settings" || panel.current === "trash" || openedGoal !== undefined) && !Hosts) void mountHosts().catch(() => {});
   });
   async function ensureHosts(): Promise<boolean> {
     if (Hosts) return true;
@@ -328,8 +330,11 @@
   // The open overlay (the palette or the shortcut sheet): one at a time, showing one replaces the
   // other. `OverlayHost` renders it; it closes on a route change and on an engine change (below).
   let overlay = $state<Overlay | null>(null);
-  // The open goal page's goal (goals spec §6.2); the goal host (Task 7) shows it in the calendar's area.
+  // The open goal page's goal (goals spec §6.2): `GoalHost` shows it in the calendar's area, the calendar stays mounted
+  // under it, hidden. `logAsk` is the last `ui.logProgress` request (a new object each time), the page's to answer;
+  // opening or closing a page drops it, so a later page never answers an old one.
   let openedGoal = $state<string | undefined>();
+  let logAsk = $state.raw<{ goalId: string }>();
   // The external event whose popover is open (`openEvent`, spec 2026-11-27 §5.4); the task editor opening closes it.
   const events = createEventPort();
   $effect(() => {
@@ -496,12 +501,18 @@
     },
     overlay: () => overlay,
     showOverlay: (o) => (overlay = o),
-    openGoal: (id) => void (openedGoal = id),
-    closeGoal: () => void (openedGoal = undefined),
+    openGoal: (id) => {
+      openedGoal = id;
+      logAsk = undefined;
+    },
+    closeGoal: () => {
+      openedGoal = undefined;
+      logAsk = undefined;
+    },
     goal: () => openedGoal,
-    // The goal dialog and the log popover are the goal chunk's (goals plan Tasks 7 and 9): wired there.
+    // The goal dialog is the goals chunk's (goals plan Task 9): wired there.
     goalDialog: () => {},
-    logProgress: () => {},
+    logProgress: (goalId) => (logAsk = { goalId }),
     openPaywall: (plan) => {
       paywallPlan = plan;
       paywallOpens++;
@@ -911,9 +922,15 @@
     }
     if (commands.handleKey(e)) return;
     // `Esc` is a command only over a multi-set or a marked item (`selection.clear`, ADR 0023: it ran above, R12). Otherwise it closes
-    // the backlog or the trash in view through its command (M5a A3, R16; the settings dialog closes itself) — unless the compact editor is open (its `Esc` closes it). A calendar
-    // gesture's and a lifted card's `Esc` prevent the default, so they never reach here.
+    // the goal page in view (goals spec §6.2), else the backlog or the trash in view, through its command (M5a A3, R16; the settings dialog closes itself) — unless the compact editor is open (its `Esc` closes it). A calendar
+    // gesture's and a lifted card's `Esc` prevent the default, so they never reach here. A popover on the goal page
+    // takes `Esc` on the window too, after this listener (registered later): an open one keeps the page.
     if (e.key !== "Escape" || e.isComposing || ownsEscape(e.target)) return;
+    if (openedGoal !== undefined && (!narrow || pane === "calendar") && !popoverOpen() && !document.querySelector("[data-popover]")) {
+      e.preventDefault();
+      commands.run("goal.close");
+      return;
+    }
     if (panel.current !== "lists" && (!narrow || pane === "lists") && !slotHidden && !popoverOpen()) {
       e.preventDefault();
       commands.run(panel.current === "backlog" ? "nav.backlog" : "nav.trash");
@@ -1042,25 +1059,32 @@
           {#snippet mottoCenter()}
             {#if Motto}<Motto bind:this={mottoLine} text={motto} {commands} />{/if}
           {/snippet}
-          <Calendar
-            bind:this={calendarHost}
-            {engine}
-            {commands}
-            view={calendar}
-            userId={account.account?.userId}
-            editorOpen={popoverOpen}
-            {zones}
-            selected={calendarSelected}
-            marked={selection.marked}
-            {group}
-            onpick={pick}
-            calendarsOpen={overlay === "calendars"}
-            {calendarsNotice}
-            oncloseCalendars={closeCalendars}
-            toolbarTarget={narrow ? undefined : barCalendar}
-            center={Motto && showMotto ? mottoCenter : undefined}
-            openOn={calendarOpenOn}
-          />
+          <!-- The goal page takes the calendar's area (goals spec §6.2): the calendar stays mounted, hidden (its toolbar,
+               in the top bar on a wide screen, stays: its views and Today close the page). -->
+          <div class="calendar-slot" hidden={openedGoal !== undefined}>
+            <Calendar
+              bind:this={calendarHost}
+              {engine}
+              {commands}
+              view={calendar}
+              userId={account.account?.userId}
+              editorOpen={popoverOpen}
+              {zones}
+              selected={calendarSelected}
+              marked={selection.marked}
+              {group}
+              onpick={pick}
+              calendarsOpen={overlay === "calendars"}
+              {calendarsNotice}
+              oncloseCalendars={closeCalendars}
+              toolbarTarget={narrow ? undefined : barCalendar}
+              center={Motto && showMotto ? mottoCenter : undefined}
+              openOn={calendarOpenOn}
+            />
+          </div>
+          {#if Hosts && openedGoal !== undefined}
+            <Hosts.GoalHost {engine} {commands} goalId={openedGoal} {logAsk} onclose={ui.closeGoal} />
+          {/if}
         </main>
         {#if Resizer && !narrow && !view.hidden}
           <Resizer {commands} width={liveWidth ?? view.width} onlive={(px) => (liveWidth = px)} />
@@ -1304,6 +1328,13 @@
     min-width: 0;
   }
   .main[hidden] {
+    display: none;
+  }
+  /* No box of its own: the calendar lays out in the main area as before. */
+  .calendar-slot {
+    display: contents;
+  }
+  .calendar-slot[hidden] {
     display: none;
   }
 </style>

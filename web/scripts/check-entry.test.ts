@@ -10,6 +10,7 @@ import {
   editorSources,
   importSources,
   entryProblems,
+  goalsSources,
   lazyPartSources,
   floatingSources,
   listPickerSources,
@@ -150,6 +151,24 @@ describe("check-entry", () => {
   it("finds the welcome tour's modules among the sources, not the shell's loader or rule", () => {
     const sources = ["../../src/lib/features/onboarding/WelcomeTour.svelte", "../../src/lib/features/onboarding/cards.ts", "../../src/app/onboarding-chunk.ts", "../../src/app/tour-rule.ts"];
     expect(onboardingSources(sources)).toEqual(["../../src/lib/features/onboarding/WelcomeTour.svelte", "../../src/lib/features/onboarding/cards.ts"]);
+  });
+
+  it("finds the goal page's modules among the sources, not the model, the commands or the shell's loader and host", () => {
+    const sources = [
+      "../../src/lib/features/goals/GoalPage.svelte",
+      "../../src/lib/features/goals/index.ts",
+      "../../src/lib/model/goal.ts",
+      "../../src/lib/model/goal-math.ts",
+      "../../src/lib/commands/defs/goal.ts",
+      "../../src/app/goal-chunk.ts",
+      "../../src/app/GoalHost.svelte",
+    ];
+    expect(goalsSources(sources)).toEqual(["../../src/lib/features/goals/GoalPage.svelte", "../../src/lib/features/goals/index.ts"]);
+  });
+
+  it("fails an entry with a goal page module", () => {
+    const p = entryProblems([{ name: "app-1.js.map", sources: ["../../src/app/main.ts", "../../src/lib/features/goals/GoalPage.svelte"] }]);
+    expect(p).toEqual(["app-1.js.map: goal page module in the entry chunk: ../../src/lib/features/goals/GoalPage.svelte"]);
   });
 
   it("fails an entry with a trash module", () => {

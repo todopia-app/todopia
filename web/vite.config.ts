@@ -251,6 +251,8 @@ export default defineConfig({
           if (facade.endsWith("/src/lib/features/account/settings-screen.ts")) return "assets/settings-[hash].js";
           if (facade.endsWith("/src/lib/features/auth/index.ts")) return "assets/auth-[hash].js";
           if (facade.endsWith("/src/lib/features/trash/index.ts")) return "assets/trash-[hash].js";
+          // The goal page (goals spec §8, `app/goal-chunk.ts`).
+          if (facade.endsWith("/src/lib/features/goals/index.ts")) return "assets/goals-[hash].js";
           if (facade.endsWith("/src/lib/widgets/task-editor.ts")) return "assets/task-editor-[hash].js";
           if (facade.endsWith("/src/lib/widgets/list-picker.ts")) return "assets/list-picker-[hash].js";
           if (facade.endsWith("/src/lib/widgets/cover-picker.ts")) return "assets/cover-picker-[hash].js";

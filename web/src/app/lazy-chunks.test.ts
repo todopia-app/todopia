@@ -1,5 +1,6 @@
 import { describe, expect, it, vi } from "vitest";
 import { loadAuth, loadedAuth } from "./auth-chunk";
+import { loadedGoals, loadGoals } from "./goal-chunk";
 import { loadCoverPicker, loadedCoverPicker } from "./cover-picker-chunk";
 import { createLazyChunk } from "./editor-chunk";
 import { loadedListPicker, loadListPicker } from "./list-picker-chunk";
@@ -70,6 +71,14 @@ describe("the chunk loaders", () => {
     expect(m.Trash).toBeDefined();
     expect(loadedTrash()).toBe(m);
     expect(await loadTrash()).toBe(m);
+  });
+
+  it("the goal page: unloaded, then the module, memoised", async () => {
+    expect(loadedGoals()).toBeUndefined();
+    const m = await loadGoals();
+    expect(m.GoalPage).toBeDefined();
+    expect(loadedGoals()).toBe(m);
+    expect(await loadGoals()).toBe(m);
   });
 
   it("the palette: unloaded, then the module", async () => {
