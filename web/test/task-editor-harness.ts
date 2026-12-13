@@ -2,7 +2,7 @@ import { expect, vi } from "vitest";
 import { userEvent } from "vitest/browser";
 import { render } from "vitest-browser-svelte";
 import "../src/lib/ui/tokens.css";
-import { ListKind, TimeFormat, type Tag, type TaskCover, type Task, type TaskTag, type UserSettings } from "../src/lib/core/pb/todopia/sync/v1/entities_pb";
+import { ListKind, TimeFormat, type Goal, type Tag, type TaskCover, type Task, type TaskTag, type UserSettings } from "../src/lib/core/pb/todopia/sync/v1/entities_pb";
 import { uuidv7 } from "../src/lib/core/id";
 import { commandDefs, createCommands, createRegistry, isApplePlatform, type CommandContext, type EditorMode } from "../src/lib/commands";
 import type { DragItem } from "../src/lib/model/drop";
@@ -26,6 +26,8 @@ export async function setup(
     tasks?: Task[];
     tags?: Tag[];
     taskTags?: TaskTag[];
+    /** The workspace's goals (goals spec §6.7), trashed ones included. */
+    goals?: Goal[];
     id?: string;
     mode?: EditorMode;
     settings?: UserSettings[];
@@ -51,6 +53,7 @@ export async function setup(
     tasks: o.tasks ?? [task("t1", { title: "Buy a gift", listId: "l1" })],
     tags: o.tags,
     taskTags: o.taskTags,
+    goals: o.goals,
     settings: o.settings ?? [settingsRow("s1", "u1", { weekStart: 1, timeFormat: TimeFormat.H24 })],
   });
   const ctx = fakeContext(engine, { inboxId: () => "l1", ...(o.access ? { access: o.access } : {}) });

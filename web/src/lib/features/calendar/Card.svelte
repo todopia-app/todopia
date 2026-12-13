@@ -7,6 +7,7 @@
   import type { SyncEngine } from "../../sync";
   import { subtaskProgress } from "../../model/tasks";
   import { celebrating, Checkbox, Icon, ProgressRing } from "../../ui";
+  import { GoalRing } from "../../widgets";
   import { lookOf } from "./calendar-state.svelte";
   import CardTime from "./CardTime.svelte";
 
@@ -156,6 +157,22 @@
   </button>
   {#if thumbnails && look.cover}<span class="cover-thumb" aria-hidden="true"></span>{/if}
   {#if subtasks}<span class="subtasks" class:idle={subtasks.done === 0}><ProgressRing done={subtasks.done} total={subtasks.total} label="{subtasks.done} of {subtasks.total} subtasks done" title="{subtasks.done} of {subtasks.total} subtasks done" /></span>{/if}
+  {#if look.goal}
+    <!-- The goal mark (goals spec §6.7): a control of its own, so no press on it starts a gesture (`data-no-gesture`). -->
+    <button
+      type="button"
+      class="goal-mark"
+      data-no-gesture
+      data-goal-id={look.goal.id}
+      data-progress={Math.round(look.goal.progress * 100)}
+      aria-label="Goal: {look.goal.title}"
+      title={look.goal.title}
+      tabindex={-1}
+      onclick={() => commands.run("goal.open", { id: look.goal!.id })}
+    >
+      <GoalRing progress={look.goal.progress} color={look.goal.hue} size={12} />{look.goal.target}
+    </button>
+  {/if}
   <span class="check">
     <Checkbox
       checked={item.done || item.wontDo}
@@ -406,6 +423,39 @@
   .card:hover .subtasks.idle,
   :global(:where(html:not([data-input="pointer"]))) .card:focus-within .subtasks.idle {
     visibility: visible;
+  }
+  /* The goal mark (goals spec §6.7), in the bottom right corner (the subtask ring has the top one): a ring and the target's
+     compact value on a line of its own under the title. Shown from 3 rem, the card that holds the title's line, the time's
+     and this one; on a shorter card the goal's page and the editor say it. */
+  .goal-mark {
+    position: absolute;
+    right: 0.25rem;
+    bottom: 0.25rem;
+    display: inline-flex;
+    align-items: center;
+    gap: 0.25rem;
+    height: 1rem;
+    padding: 0;
+    border: 0;
+    background: transparent;
+    color: var(--time-color, var(--card-text-muted));
+    font: inherit;
+    font-size: var(--text-12);
+    font-variant-numeric: tabular-nums;
+    line-height: 1;
+    cursor: var(--cursor-hand);
+  }
+  @container card (height < 3rem) {
+    .goal-mark {
+      display: none;
+    }
+  }
+  /* On a photo: the light ink on a dark tile, as the subtask ring's disc. */
+  .cover .goal-mark {
+    padding: 0 0.25rem;
+    border-radius: var(--radius-control);
+    background: rgb(0 0 0 / 0.55);
+    color: #fff;
   }
   /* Only the title keeps clear of the ring: the time line runs under it. */
   .ringed .title {
