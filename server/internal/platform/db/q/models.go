@@ -30,6 +30,21 @@ type AppliedMutation struct {
 	CreatedAt     pgtype.Timestamptz
 }
 
+type AssistantAction struct {
+	ID          pgtype.UUID
+	UserID      pgtype.UUID
+	WorkspaceID pgtype.UUID
+	GrantID     pgtype.UUID
+	ClientID    string
+	ClientName  string
+	Tool        string
+	Summary     string
+	Titles      []string
+	Steps       []byte
+	CreatedAt   pgtype.Timestamptz
+	UndoneAt    pgtype.Timestamptz
+}
+
 type AssistantClient struct {
 	ID           pgtype.UUID
 	ClientID     string

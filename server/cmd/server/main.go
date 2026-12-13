@@ -35,6 +35,7 @@ import (
 	"todopia/server/internal/api/statsapi"
 	"todopia/server/internal/api/syncapi"
 	"todopia/server/internal/api/weatherapi"
+	"todopia/server/internal/assistants/actions"
 	"todopia/server/internal/billing"
 	"todopia/server/internal/billing/lifecycle"
 	"todopia/server/internal/calendars/connect"
@@ -284,7 +285,8 @@ func run(ctx context.Context, getenv func(string) string, stdout io.Writer) erro
 		return fmt.Errorf("listen: %w", err)
 	}
 	h := hub.New(hubBufferFrames)
-	eng := engine.New(pool, entity.Default(entity.Options{StorageQuotaDefault: cfg.StorageQuotaBytes, StorageQuotaPaid: cfg.StorageQuotaPaidBytes}), h, time.Now).WithLogger(logger)
+	reg := entity.Default(entity.Options{StorageQuotaDefault: cfg.StorageQuotaBytes, StorageQuotaPaid: cfg.StorageQuotaPaidBytes})
+	eng := engine.New(pool, reg, h, time.Now).WithLogger(logger)
 	// The queue is kept current whether or not push is on (spec §5.7): rows that come due while no
 	// loop runs are skipped as late once one does.
 	eng.OnApply((&queue.Queue{Now: time.Now, Log: logger}).Hook)
@@ -294,6 +296,9 @@ func run(ctx context.Context, getenv func(string) string, stdout io.Writer) erro
 	defer stats.Close(statsDrain)
 	funnelRec := funnel.New(pool, stats, logger, time.Now)
 	eng.OnApply(funnelRec.Hook)
+	// The AI assistants' action log (ADR 0070): a push carrying an actions.Meta (an assistant's write tool) is recorded
+	// in its own transaction, so it can be undone; any other push only passes through.
+	eng.OnApply(actions.NewRecorder(reg).Hook)
 	calLoop, calConnect, err := newCalendars(cfg, pool, eng, logger)
 	if err != nil {
 		return err

@@ -29,6 +29,8 @@ linters:
               desc: "platform is layer 1; planner is layer 3. A block imports only blocks strictly below it."
             - pkg: todopia/server/internal/sync
               desc: "platform is layer 1; sync is layer 4. A block imports only blocks strictly below it."
+            - pkg: todopia/server/internal/assistants
+              desc: "platform is layer 1; assistants is layer 5. A block imports only blocks strictly below it."
             - pkg: todopia/server/internal/billing
               desc: "platform is layer 1; billing is layer 5. A block imports only blocks strictly below it."
             - pkg: todopia/server/internal/calendars
@@ -48,6 +50,8 @@ linters:
               desc: "identity is layer 2; planner is layer 3. A block imports only blocks strictly below it."
             - pkg: todopia/server/internal/sync
               desc: "identity is layer 2; sync is layer 4. A block imports only blocks strictly below it."
+            - pkg: todopia/server/internal/assistants
+              desc: "identity is layer 2; assistants is layer 5. A block imports only blocks strictly below it."
             - pkg: todopia/server/internal/billing
               desc: "identity is layer 2; billing is layer 5. A block imports only blocks strictly below it."
             - pkg: todopia/server/internal/calendars
@@ -65,6 +69,8 @@ linters:
           deny:
             - pkg: todopia/server/internal/sync
               desc: "planner is layer 3; sync is layer 4. A block imports only blocks strictly below it."
+            - pkg: todopia/server/internal/assistants
+              desc: "planner is layer 3; assistants is layer 5. A block imports only blocks strictly below it."
             - pkg: todopia/server/internal/billing
               desc: "planner is layer 3; billing is layer 5. A block imports only blocks strictly below it."
             - pkg: todopia/server/internal/calendars
@@ -80,6 +86,8 @@ linters:
         block-sync:
           files: ["**/internal/sync/**"]
           deny:
+            - pkg: todopia/server/internal/assistants
+              desc: "sync is layer 4; assistants is layer 5. A block imports only blocks strictly below it."
             - pkg: todopia/server/internal/billing
               desc: "sync is layer 4; billing is layer 5. A block imports only blocks strictly below it."
             - pkg: todopia/server/internal/calendars
@@ -92,9 +100,26 @@ linters:
               desc: "sync is layer 4; notify is layer 5. A block imports only blocks strictly below it."
             - pkg: todopia/server/internal/api
               desc: "sync is layer 4; api is layer 6. A block imports only blocks strictly below it."
+        block-assistants:
+          files: ["**/internal/assistants/**"]
+          deny:
+            - pkg: todopia/server/internal/billing
+              desc: "assistants is layer 5; billing is layer 5. A block imports only blocks strictly below it."
+            - pkg: todopia/server/internal/calendars
+              desc: "assistants is layer 5; calendars is layer 5. A block imports only blocks strictly below it."
+            - pkg: todopia/server/internal/growth
+              desc: "assistants is layer 5; growth is layer 5. A block imports only blocks strictly below it."
+            - pkg: todopia/server/internal/imports
+              desc: "assistants is layer 5; imports is layer 5. A block imports only blocks strictly below it."
+            - pkg: todopia/server/internal/notify
+              desc: "assistants is layer 5; notify is layer 5. A block imports only blocks strictly below it."
+            - pkg: todopia/server/internal/api
+              desc: "assistants is layer 5; api is layer 6. A block imports only blocks strictly below it."
         block-billing:
           files: ["**/internal/billing/**"]
           deny:
+            - pkg: todopia/server/internal/assistants
+              desc: "billing is layer 5; assistants is layer 5. A block imports only blocks strictly below it."
             - pkg: todopia/server/internal/calendars
               desc: "billing is layer 5; calendars is layer 5. A block imports only blocks strictly below it."
             - pkg: todopia/server/internal/growth
@@ -108,6 +133,8 @@ linters:
         block-calendars:
           files: ["**/internal/calendars/**"]
           deny:
+            - pkg: todopia/server/internal/assistants
+              desc: "calendars is layer 5; assistants is layer 5. A block imports only blocks strictly below it."
             - pkg: todopia/server/internal/billing
               desc: "calendars is layer 5; billing is layer 5. A block imports only blocks strictly below it."
             - pkg: todopia/server/internal/growth
@@ -121,6 +148,8 @@ linters:
         block-growth:
           files: ["**/internal/growth/**"]
           deny:
+            - pkg: todopia/server/internal/assistants
+              desc: "growth is layer 5; assistants is layer 5. A block imports only blocks strictly below it."
             - pkg: todopia/server/internal/billing
               desc: "growth is layer 5; billing is layer 5. A block imports only blocks strictly below it."
             - pkg: todopia/server/internal/calendars
@@ -134,6 +163,8 @@ linters:
         block-imports:
           files: ["**/internal/imports/**"]
           deny:
+            - pkg: todopia/server/internal/assistants
+              desc: "imports is layer 5; assistants is layer 5. A block imports only blocks strictly below it."
             - pkg: todopia/server/internal/billing
               desc: "imports is layer 5; billing is layer 5. A block imports only blocks strictly below it."
             - pkg: todopia/server/internal/calendars
@@ -147,6 +178,8 @@ linters:
         block-notify:
           files: ["**/internal/notify/**"]
           deny:
+            - pkg: todopia/server/internal/assistants
+              desc: "notify is layer 5; assistants is layer 5. A block imports only blocks strictly below it."
             - pkg: todopia/server/internal/billing
               desc: "notify is layer 5; billing is layer 5. A block imports only blocks strictly below it."
             - pkg: todopia/server/internal/calendars

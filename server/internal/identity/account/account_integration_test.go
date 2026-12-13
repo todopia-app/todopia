@@ -1736,7 +1736,8 @@ func TestConfirmResetRevokesGrants(t *testing.T) {
 	wantDisconnected(t, e, tok)
 }
 
-// seedAssistants gives r's account an assistant connection (grant, two tokens), and a code not yet exchanged.
+// seedAssistants gives r's account an assistant connection (grant, two tokens), a code not yet exchanged, and an
+// action the assistant took through that grant.
 func seedAssistants(t *testing.T, e *env, r account.Result) {
 	t.Helper()
 	connectAssistant(t, e, r)
@@ -1746,6 +1747,9 @@ func seedAssistants(t *testing.T, e *env, r account.Result) {
 	}{
 		{`INSERT INTO assistant_code (id, hash, user_id, workspace_id, client_id, client_name, hosted, scopes, redirect_uri, challenge, expires_at)
 			VALUES (gen_random_uuid(), decode(md5($1::uuid::text), 'hex'), $1, $2, 'c', 'Claude', true, '{tasks:read}', 'https://x/cb', '\x00', now() + interval '1 minute')`, []any{r.Me.UserID, r.Me.WorkspaceID}},
+		{`INSERT INTO assistant_action (id, user_id, workspace_id, grant_id, client_id, client_name, tool, summary, titles, steps, created_at)
+			SELECT gen_random_uuid(), $1, $2, g.id, g.client_id, g.client_name, 'add_tasks', 'Created 1 task', '{t}', '[]', now()
+			FROM assistant_grant g WHERE g.user_id = $1`, []any{r.Me.UserID, r.Me.WorkspaceID}},
 	} {
 		if _, err := e.pool.Exec(e.ctx, st.sql, st.args...); err != nil {
 			t.Fatalf("%s: %v", st.sql, err)

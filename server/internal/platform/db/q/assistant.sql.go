@@ -11,6 +11,44 @@ import (
 	"github.com/jackc/pgx/v5/pgtype"
 )
 
+const createAssistantAction = `-- name: CreateAssistantAction :exec
+INSERT INTO assistant_action (id, user_id, workspace_id, grant_id, client_id, client_name, tool, summary, titles, steps, created_at)
+VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11)
+`
+
+type CreateAssistantActionParams struct {
+	ID          pgtype.UUID
+	UserID      pgtype.UUID
+	WorkspaceID pgtype.UUID
+	GrantID     pgtype.UUID
+	ClientID    string
+	ClientName  string
+	Tool        string
+	Summary     string
+	Titles      []string
+	Steps       []byte
+	CreatedAt   pgtype.Timestamptz
+}
+
+// The assistants' action log (assistants/actions, migration 00050, ADR 0070): one row per assistant push that changed
+// something, written in the push's transaction.
+func (q *Queries) CreateAssistantAction(ctx context.Context, arg CreateAssistantActionParams) error {
+	_, err := q.db.Exec(ctx, createAssistantAction,
+		arg.ID,
+		arg.UserID,
+		arg.WorkspaceID,
+		arg.GrantID,
+		arg.ClientID,
+		arg.ClientName,
+		arg.Tool,
+		arg.Summary,
+		arg.Titles,
+		arg.Steps,
+		arg.CreatedAt,
+	)
+	return err
+}
+
 const createAssistantCode = `-- name: CreateAssistantCode :exec
 INSERT INTO assistant_code (id, hash, user_id, workspace_id, client_id, client_name, hosted, scopes, zone, redirect_uri, challenge, expires_at)
 VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12)
@@ -278,6 +316,35 @@ func (q *Queries) GetAssistantAccess(ctx context.Context, hash []byte) (GetAssis
 	return i, err
 }
 
+const getAssistantAction = `-- name: GetAssistantAction :one
+SELECT id, user_id, workspace_id, grant_id, client_id, client_name, tool, summary, titles, steps, created_at, undone_at FROM assistant_action WHERE id = $1 AND user_id = $2
+`
+
+type GetAssistantActionParams struct {
+	ID     pgtype.UUID
+	UserID pgtype.UUID
+}
+
+func (q *Queries) GetAssistantAction(ctx context.Context, arg GetAssistantActionParams) (AssistantAction, error) {
+	row := q.db.QueryRow(ctx, getAssistantAction, arg.ID, arg.UserID)
+	var i AssistantAction
+	err := row.Scan(
+		&i.ID,
+		&i.UserID,
+		&i.WorkspaceID,
+		&i.GrantID,
+		&i.ClientID,
+		&i.ClientName,
+		&i.Tool,
+		&i.Summary,
+		&i.Titles,
+		&i.Steps,
+		&i.CreatedAt,
+		&i.UndoneAt,
+	)
+	return i, err
+}
+
 const getAssistantClient = `-- name: GetAssistantClient :one
 
 SELECT id, client_id, kind, name, redirect_uris, logo_uri, fetched_at, expires_at, created_at FROM assistant_client WHERE client_id = $1
@@ -342,6 +409,56 @@ func (q *Queries) GetAssistantRequest(ctx context.Context, id pgtype.UUID) (Assi
 		&i.ExpiresAt,
 	)
 	return i, err
+}
+
+const listAssistantActions = `-- name: ListAssistantActions :many
+SELECT id, user_id, workspace_id, grant_id, client_id, client_name, tool, summary, titles, steps, created_at, undone_at FROM assistant_action a
+WHERE a.user_id = $1
+  AND ($2::uuid IS NULL
+       OR (a.created_at, a.id) < (SELECT b.created_at, b.id FROM assistant_action b
+                                  WHERE b.id = $2 AND b.user_id = $1))
+ORDER BY a.created_at DESC, a.id DESC
+LIMIT $3
+`
+
+type ListAssistantActionsParams struct {
+	UserID pgtype.UUID
+	Before pgtype.UUID
+	Lim    int32
+}
+
+// An account's actions, newest first; a page after `before` (an action of the account) starts below it.
+func (q *Queries) ListAssistantActions(ctx context.Context, arg ListAssistantActionsParams) ([]AssistantAction, error) {
+	rows, err := q.db.Query(ctx, listAssistantActions, arg.UserID, arg.Before, arg.Lim)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	var items []AssistantAction
+	for rows.Next() {
+		var i AssistantAction
+		if err := rows.Scan(
+			&i.ID,
+			&i.UserID,
+			&i.WorkspaceID,
+			&i.GrantID,
+			&i.ClientID,
+			&i.ClientName,
+			&i.Tool,
+			&i.Summary,
+			&i.Titles,
+			&i.Steps,
+			&i.CreatedAt,
+			&i.UndoneAt,
+		); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
 }
 
 const listAssistantGrants = `-- name: ListAssistantGrants :many
