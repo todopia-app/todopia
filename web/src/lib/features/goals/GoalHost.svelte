@@ -1,7 +1,7 @@
 <script lang="ts">
   import { untrack } from "svelte";
   import type { Commands } from "../../commands";
-  import { deviceZone, isoOfEpochDay, wallClock } from "../../core/time";
+  import { atWallTime, dateOfEpochDay, deviceZone, isoOfEpochDay, wallClock } from "../../core/time";
   import { liveGoal } from "../../model/goal";
   import type { SyncEngine } from "../../sync";
   import GoalPage from "./GoalPage.svelte";
@@ -39,9 +39,16 @@
     if (!live) untrack(onclose);
   });
 
-  // The device's today, read again when the tab comes back (a page left open overnight).
+  // The device's today, read again at the next local midnight (a page left open overnight) and when the tab comes back
+  // (a sleeping laptop's timer may be late). One timer, re-armed by each read and cleared with the host.
   let now = $state(Date.now());
   const today = $derived(isoOfEpochDay(wallClock(now, deviceZone()).day));
+  $effect(() => {
+    const zone = deviceZone();
+    const midnight = atWallTime(dateOfEpochDay(wallClock(now, zone).day + 1), 0, zone).epochMilliseconds;
+    const timer = setTimeout(() => (now = Date.now()), Math.max(0, midnight - Date.now()) + 20);
+    return () => clearTimeout(timer);
+  });
 
   // The page hands its Log progress opener over at mount (`onlog`); each request for this goal opens it once, also one
   // made before the page mounted.

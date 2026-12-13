@@ -47,6 +47,26 @@ describe("GoalHost", () => {
     await expect.element(probe()).toHaveAttribute("data-today", isoOfEpochDay(wallClock(Date.now(), deviceZone()).day));
   });
 
+  it("a page left open past midnight moves to the new day at the next local midnight; unmounted, no timer is left", async () => {
+    vi.useFakeTimers({ toFake: ["Date", "setTimeout", "clearTimeout"] });
+    try {
+      vi.setSystemTime(new Date(2026, 11, 13, 23, 59, 30));
+      const { screen } = await setup();
+      const today = () => probe().element().getAttribute("data-today");
+      expect(today()).toBe("2026-12-13");
+      await vi.advanceTimersByTimeAsync(20_000);
+      expect(today()).toBe("2026-12-13");
+      await vi.advanceTimersByTimeAsync(20_000);
+      expect(today()).toBe("2026-12-14");
+      // Re-armed for the night after: one timer, gone with the host.
+      expect(vi.getTimerCount()).toBe(1);
+      screen.unmount();
+      expect(vi.getTimerCount()).toBe(0);
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
   it("a trashed goal's id shows nothing and closes the page", async () => {
     const { screen, onclose } = await setup({ goalId: "gt" });
     await expect.poll(() => onclose.mock.calls.length).toBe(1);
