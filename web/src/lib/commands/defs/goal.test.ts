@@ -94,6 +94,15 @@ describe("goal.log", () => {
     expect(m!.patch.case === "goalCheckin" && [m!.patch.value.date, m!.patch.value.value, m!.patch.value.goalId]).toEqual([TODAY, 90, "g1"]);
   });
 
+  it("a goal that starts after today is logged on its start date", () => {
+    const f = setup({ goals: [goal("g2", { startDate: "2099-01-01" })] });
+    f.cmds.run("goal.log", { goalId: "g2", value: 5 });
+    const m = f.engine.calls[0]![0]!;
+    expect(m.patch.case === "goalCheckin" && m.patch.value.date).toBe("2099-01-01");
+    f.cmds.run("goal.log", { goalId: "g2", value: 6 });
+    expect(f.engine.calls[1]!.map((x) => x.op)).toEqual([Op.UPDATE]);
+  });
+
   it("a non-finite value, a missing goal or a trashed goal does nothing", () => {
     const f = setup({ goals: [g, goal("gt", { deletedAt: at(5) })] });
     f.cmds.run("goal.log", { goalId: "g1", value: NaN });
@@ -119,20 +128,23 @@ describe("goal.editCheckin and goal.deleteCheckin", () => {
     expect(f.engine.calls).toHaveLength(1);
   });
 
-  it("deleteCheckin purges every row of that goal and date, one undo step; undo re-creates them in createdAt order", () => {
-    const f = setup({ goals: [goal("g1")], checkins: rows });
-    f.cmds.run("goal.deleteCheckin", { id: "c2" });
-    expect(f.engine.calls[0]!.map((m) => [m.op, m.entity]).every(([op, e]) => op === Op.PURGE && e === EntityKind.GOAL_CHECKIN)).toBe(true);
-    expect(f.engine.calls[0]!.map((m) => m.id).sort()).toEqual(["c1", "c2"]);
+  it("deleteCheckin purges every row of that goal and date, one undo step; undo re-creates only the row that was read", () => {
+    // ids sort opposite to createdAt: c2 ("a2") is the later row, so it is the read one.
+    const dup = [
+      goalCheckin("z1", "g1", { date: "2026-12-05", value: 1, createdAt: at(10) }),
+      goalCheckin("a2", "g1", { date: "2026-12-05", value: 2, createdAt: at(20) }),
+      rows[2]!,
+    ];
+    const f = setup({ goals: [goal("g1")], checkins: dup });
+    f.cmds.run("goal.deleteCheckin", { id: "z1" });
+    expect(f.engine.calls[0]!.every((m) => m.op === Op.PURGE && m.entity === EntityKind.GOAL_CHECKIN)).toBe(true);
+    expect(f.engine.calls[0]!.map((m) => m.id).sort()).toEqual(["a2", "z1"]);
     f.cmds.undo();
-    expect(f.engine.calls[1]!.map((m) => [m.op, m.id])).toEqual([[Op.CREATE, "c1"], [Op.CREATE, "c2"]]);
-  });
-
-  it("a pending row (no createdAt) is re-created last", () => {
-    const f = setup({ goals: [goal("g1")], checkins: [goalCheckin("p", "g1", { date: "2026-12-05" }), rows[0]!] });
-    f.cmds.run("goal.deleteCheckin", { id: "p" });
-    f.cmds.undo();
-    expect(f.engine.calls[1]!.map((m) => m.id)).toEqual(["c1", "p"]);
+    expect(f.engine.calls[1]!.map((m) => [m.op, m.id])).toEqual([[Op.CREATE, "a2"]]);
+    expect(f.engine.calls[1]![0]!.patch.case === "goalCheckin" && f.engine.calls[1]![0]!.patch.value.value).toBe(2);
+    expect([...f.engine.checkins.keys()].sort()).toEqual(["a2", "c3"]);
+    f.cmds.redo();
+    expect([...f.engine.checkins.keys()]).toEqual(["c3"]);
   });
 });
 
@@ -155,6 +167,13 @@ describe("goal.delete, goal.pin, goal.reorder, goal.edit", () => {
     expect(f.engine.calls).toHaveLength(1);
     f.cmds.run("goal.pin", { id: "" });
     expect(f.engine.calls).toHaveLength(2);
+    // Nothing is pinned now (after the unpin): "Unpin" offers no row, a goal does; the pinned goal offers none.
+    const p = f.cmds as unknown as { available(id: string, a: unknown): boolean };
+    expect(p.available("goal.pin", { id: "g1" })).toBe(true);
+    expect(p.available("goal.pin", { id: "" })).toBe(false);
+    f.cmds.run("goal.pin", { id: "g1" });
+    expect(p.available("goal.pin", { id: "g1" })).toBe(false);
+    expect(p.available("goal.pin", { id: "" })).toBe(true);
     expect(f.cmds.variants("goal.pin")).toEqual([{ id: "g1" }, { id: "" }]);
   });
 

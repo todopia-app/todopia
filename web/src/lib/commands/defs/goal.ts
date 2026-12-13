@@ -162,7 +162,10 @@ export const log: Command<"goal.log"> = {
   when: (ctx, a) => Number.isFinite(a.value) && liveGoal(ctx.engine, a.goalId) !== undefined,
   run: (ctx, a) => {
     if (!Number.isFinite(a.value) || liveGoal(ctx.engine, a.goalId) === undefined) return null;
-    const date = today(ctx);
+    // A goal that starts after this device's today (another zone made it) is logged on its start date.
+    const g = liveGoal(ctx.engine, a.goalId)!;
+    const t = today(ctx);
+    const date = g.startDate > t ? g.startDate : t;
     const existing = readRow(ctx, a.goalId, date);
     const m = existing !== undefined ? updateCheckin(existing, a.value) : createCheckin({ goalId: a.goalId, date, value: a.value });
     return { kind: "data", mutations: [m] };
@@ -191,13 +194,16 @@ export const deleteCheckin: Command<"goal.deleteCheckin"> = {
   run: (ctx, a) => {
     const day = dayOf(ctx, a.id);
     if (day === undefined) return null;
-    // The whole day goes (a hidden duplicate would otherwise show through). Undo re-creates the rows in their
-    // `createdAt` order (pending rows last) so the same one reads as latest once the server stamps them again;
-    // the runner inverts a step in reverse, so the purges go in the opposite order.
+    // The whole day goes (a hidden duplicate would otherwise show through). Undo re-creates only the row that was
+    // read: rows of one push share the server's `created_at`, so re-creating several would let the id order pick the
+    // value. The hidden duplicates never showed and stay deleted.
     const rows = ctx.engine.checkinsOf(day.goalId).filter((c) => c.date === day.date);
-    const stamp = (c: (typeof rows)[number]) => (c.createdAt === undefined ? Infinity : Number(c.createdAt.seconds) * 1000 + c.createdAt.nanos / 1e6);
-    rows.sort((x, y) => (stamp(x) !== stamp(y) ? (stamp(x) < stamp(y) ? -1 : 1) : x.id < y.id ? -1 : 1));
-    return { kind: "data", mutations: rows.reverse().map(purgeCheckin) };
+    const shown = readRows(rows)[0];
+    return {
+      kind: "data",
+      mutations: rows.map(purgeCheckin),
+      ...(shown === undefined ? {} : { inverse: [createCheckin({ id: shown.id, goalId: shown.goalId, date: shown.date, value: shown.value })] }),
+    };
   },
 };
 
@@ -206,7 +212,10 @@ export const pin: Command<"goal.pin"> = {
   title: (ctx, a) => (a.id === "" ? "Unpin goal" : `Pin goal: ${liveGoal(ctx.engine, a.id)?.title ?? ""}`.trimEnd()),
   keywords: ["top bar", "goal"],
   variants: (ctx) => [...goalsInOrder(ctx.engine).map((g) => ({ id: g.id })), { id: "" }],
-  when: (ctx, a) => row(ctx) !== undefined && (a.id === "" || liveGoal(ctx.engine, a.id) !== undefined),
+  when: (ctx, a) => {
+    const s = row(ctx);
+    return s !== undefined && s.pinnedGoalId !== a.id && (a.id === "" || liveGoal(ctx.engine, a.id) !== undefined);
+  },
   // A preference (ADR 0011): no undo step.
   run: (ctx, a) => {
     const s = row(ctx);
