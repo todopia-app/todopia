@@ -459,7 +459,7 @@ export interface CommandArgs {
    * `id` (M4c A20): a client-made UUIDv7 (invariant 5), so the caller can focus what it created; refused when taken.
    * `backlog` (M5a A16): created in the backlog (the backlog's add rows and drafts); refused with a `schedule`.
    */
-  "task.create": { id?: string; title: string; listId?: string; parentId?: string; schedule?: Schedule; group?: AddTarget; backlog?: true; top?: true };
+  "task.create": { id?: string; title: string; listId?: string; parentId?: string; schedule?: Schedule; group?: AddTarget; backlog?: true; top?: true; goalId?: string };
   "task.startRename": { id: string };
   "task.rename": { id: string; title: string };
   /**

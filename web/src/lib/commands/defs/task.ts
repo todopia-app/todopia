@@ -473,14 +473,16 @@ function createTarget(
  * What `task.create` writes besides the task: the target, the parent chain's reopen (a new open
  * subtask under a done parent reopens it, in the same step) and the new task's status: backlog when
  * asked (A16) or under a parent that is, or reopens as, backlog (A9, C2). `undefined` when nothing
- * can be created: no target, an empty title, a taken id, or a schedule that is invalid or on a
- * backlog task (a backlog task has no date).
+ * can be created: no target, an empty title, a taken id, a `goalId` that is not a live goal, or a
+ * schedule that is invalid or on a backlog task (a backlog task has no date).
  */
 function createPlan(ctx: CommandContext, a: CommandArgs["task.create"]) {
   const target = createTarget(ctx, a);
   const title = cleanTitle(a.title);
   // A client-made `id` (M4c A20) must be new: the store holds every task it knows, trashed or done.
   if (target === undefined || title === "" || (a.id !== undefined && ctx.engine.tasks.has(a.id))) return undefined;
+  // A step of a goal (the goal page's "+ Add a step") links to a live goal only.
+  if (a.goalId !== undefined && liveGoal(ctx.engine, a.goalId) === undefined) return undefined;
   const up = target.parent ? reopenUnder(ctx.engine, target.parent.id) : undefined;
   const backlog = a.backlog === true || up?.status === TaskStatus.BACKLOG;
   if (a.schedule !== undefined && (backlog || !validSchedule(a.schedule))) return undefined;
@@ -508,6 +510,7 @@ export const create: Command<"task.create"> = {
       parentTaskId: parent?.id,
       schedule: a.schedule,
       status: plan.backlog ? TaskStatus.BACKLOG : undefined,
+      goalId: a.goalId,
       // O3: the default of the schedule's kind (`createTask` writes it only with a schedule).
       ...(a.schedule !== undefined && a.schedule.kind !== "none" ? { reminders: defaultsOf(ctx)[a.schedule.kind] } : {}),
     });

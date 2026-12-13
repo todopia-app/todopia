@@ -1,5 +1,6 @@
 import type { Goal, GoalCheckin } from "../core/pb/todopia/sync/v1/entities_pb";
 import { epochDayOfIso, isoOfEpochDay } from "../core/time";
+import { readRows } from "./goal";
 
 // The numbers of a goal (goals spec §5): pure, over day numbers (`core/time`'s epoch days from
 // `YYYY-MM-DD`, never a `Date` with a zone). `proto/testdata/goals/` is the corpus the phones' ports read.
@@ -39,28 +40,7 @@ const DAYS_PER_MONTH = 30.44;
 /** `iso` as a day number; a date the model never stores (a corrupt row) reads as `fallback`. */
 const dayOf = (iso: string, fallback: number): number => epochDayOfIso(iso) ?? fallback;
 
-const createdMillis = (c: GoalCheckin): number | undefined => (c.createdAt === undefined ? undefined : Number(c.createdAt.seconds) * 1000 + c.createdAt.nanos / 1e6);
-
-/** Whether `a` outranks `b` for the same date (spec §4.2 read rule, R8a): a row not yet confirmed by the server (no
- * `createdAt`, a pending local one) is the latest; among confirmed rows the later `createdAt`; a tie by id. */
-function outranks(a: GoalCheckin, b: GoalCheckin): boolean {
-  const ta = createdMillis(a);
-  const tb = createdMillis(b);
-  if (ta !== tb) return ta === undefined || (tb !== undefined && ta > tb);
-  return a.id > b.id;
-}
-
-/** The goal's check-in rows as read: per date the row that outranks the others, sorted by date. */
-export function readRows(rows: readonly GoalCheckin[]): GoalCheckin[] {
-  const byDate = new Map<string, GoalCheckin>();
-  for (const r of rows) {
-    const prev = byDate.get(r.date);
-    if (prev === undefined || outranks(r, prev)) byDate.set(r.date, r);
-  }
-  return [...byDate.values()].sort((a, b) => (a.date < b.date ? -1 : a.date > b.date ? 1 : 0));
-}
-
-/** The goal's check-in rows as points: one per date (`readRows`). */
+/** The goal's check-in rows as points: one per date (`model/goal` `readRows`, the read rule). */
 export function readCheckins(rows: readonly GoalCheckin[]): Point[] {
   return readRows(rows).map((r) => ({ date: r.date, value: r.value }));
 }

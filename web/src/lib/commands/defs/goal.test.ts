@@ -273,6 +273,26 @@ describe("the goal page effects", () => {
   });
 });
 
+describe("task.create with a goal", () => {
+  it("links the new task to a live goal in the same CREATE (a step, goals spec §6.2); undo removes it", () => {
+    const f = setup({ goals: [goal("g1")] });
+    expect(f.cmds.run("task.create", { title: "Film it", listId: "inbox", goalId: "g1" })).toBe("ran");
+    const [m] = f.engine.calls[0]!;
+    expect(m!.mask!.paths).toContain("goal_id");
+    expect(f.engine.tasks.get(m!.id)).toMatchObject({ listId: "inbox", title: "Film it", goalId: "g1" });
+    f.cmds.undo();
+    expect(f.engine.tasks.has(m!.id)).toBe(false);
+  });
+
+  it("is unavailable for a trashed or missing goal; without one the CREATE masks no goal", () => {
+    const f = setup({ goals: [goal("gt", { deletedAt: at(5) })] });
+    expect(f.cmds.available("task.create", { title: "x", goalId: "gt" })).toBe(false);
+    expect(f.cmds.available("task.create", { title: "x", goalId: "nope" })).toBe(false);
+    f.cmds.run("task.create", { title: "x" });
+    expect(f.engine.calls[0]![0]!.mask!.paths).not.toContain("goal_id");
+  });
+});
+
 describe("task.setGoal", () => {
   it("over three tasks is one undo step; tasks already linked are skipped", () => {
     const f = setup({ goals: [goal("g1")], tasks: [task("a"), task("b"), task("c", { goalId: "g1" }), task("d")] });

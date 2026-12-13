@@ -6,11 +6,11 @@ import {
   goalsInOrder,
   liveGoal,
   purgeCheckin,
+  readRows,
   trashGoal,
   updateCheckin,
   updateGoal,
 } from "../../model/goal";
-import { readRows } from "../../model/goal-math";
 import { setPinnedGoal } from "../../model/settings";
 import { endSortKey } from "../../model/task";
 import type { Command, CommandContext } from "../types";
