@@ -19,7 +19,9 @@ https://developer.paddle.com/build/checkout/build-branded-inline-checkout); `clo
 `checkout.loaded | updated | completed | closed | error`, each with `totalsOf(data)`: `{currency, subtotal, discount,
 tax, total, product, interval}` from the event's numbers in major units
 (https://developer.paddle.com/paddlejs/general/checkout-loaded), undefined when the data has no totals) and `export.ts` (`buildExport(source, fetchArchive, now)`: the JSON file
-`{schema: 1, exportedAt, complete, lists, tasks, tags, taskTags, settings, attachments}`, `archivePages(ws, protocol)`,
+`{schema: 1, exportedAt, complete, lists, tasks, tags, taskTags, settings, goals, goalCheckins, attachments}` (goals
+added under schema 1, additive: the live goals and those in the trash, read through `trashBatches` / `inBatch` since
+the engine's `goals` holds live goals only; every check-in, trashed included), `archivePages(ws, protocol)`,
 `exportFileName(now)` = `todopia-export-YYYY-MM-DD.json`, `download(blob, name)`, which revokes the object URL `REVOKE_AFTER_MS` = 10 s after the click: Safari drops a download whose URL is revoked early).
 **Layer:** billing/ — rank 2 in `scripts/layers.mjs` (`LAYERS`), beside `sync`, `auth`, `ui`, `push`, `blob`,
 `imports`, `calendars`, `mascot`, `weather`.

@@ -1,12 +1,16 @@
 import { fromBinary, toJson, type JsonValue } from "@bufbuild/protobuf";
 import {
   AttachmentSchema,
+  GoalCheckinSchema,
+  GoalSchema,
   ListSchema,
   TagSchema,
   TaskSchema,
   TaskTagSchema,
   UserSettingsSchema,
   type Attachment,
+  type Goal,
+  type GoalCheckin,
   type List,
   type Tag,
   type Task,
@@ -16,8 +20,8 @@ import {
 import { ArchivePageSchema } from "../core/pb/todopia/sync/v1/sync_pb";
 
 // The account's data as one JSON file (billing spec §5.4, "Export"), for every account at any time: with or without
-// access, offline too. It reads what the device holds — the store (every list, task, tag, link, setting and
-// attachment's metadata, the trash included) and the device archive of old done tasks — and then the server's archive
+// access, offline too. It reads what the device holds — the store (every list, task, tag, link, setting, goal, goal
+// check-in and attachment's metadata, the trash included) and the device archive of old done tasks — and then the server's archive
 // page by page (`GET /sync/archive`, ADR 0014), so a fresh sign-in exports everything. A failed archive read (the
 // device's or the server's) is no failed export: the file holds what could be read and `complete` says it lacks the
 // rest. Attachment bytes stay out (one by one from the editor). The UI never freezes: the conversion yields to a
@@ -40,6 +44,12 @@ export interface ExportSource {
   readonly tags: ReadonlyMap<string, Tag>;
   readonly taskTags: ReadonlyMap<string, TaskTag>;
   readonly settings: ReadonlyMap<string, UserSettings>;
+  /** The live goals: a trashed goal is not here, so the export reads it through its trash batch. */
+  readonly goals: ReadonlyMap<string, Goal>;
+  /** Every check-in, those trashed with their goal included. */
+  readonly checkins: ReadonlyMap<string, GoalCheckin>;
+  trashBatches(): readonly string[];
+  inBatch(batch: string): { readonly goals: readonly Goal[] };
   attachments(): Iterable<Attachment>;
   archived(after: unknown, limit: number): Promise<{ tasks: Task[]; links: TaskTag[]; next?: unknown }>;
 }
@@ -132,10 +142,19 @@ export async function buildExport(
     tags: await json(TagSchema, source.tags.values()),
     taskTags: await json(TaskTagSchema, links.values()),
     settings: await json(UserSettingsSchema, source.settings.values()),
+    goals: await json(GoalSchema, goalsOf(source)),
+    goalCheckins: await json(GoalCheckinSchema, source.checkins.values()),
     // Metadata only: the waveform is a drawing aid, not data.
     attachments: await json(AttachmentSchema, source.attachments() as Iterable<Attachment>, (j) => delete j.waveform),
   };
   return { blob: new Blob([JSON.stringify(data)], { type: "application/json" }), complete, tasks: tasks.size };
+}
+
+/** Every goal the store holds: the live ones, then those in the trash, batch by batch. */
+function goalsOf(source: ExportSource): Goal[] {
+  const out = new Map<string, Goal>(source.goals);
+  for (const b of source.trashBatches()) for (const g of source.inBatch(b).goals) if (!out.has(g.id)) out.set(g.id, g);
+  return [...out.values()];
 }
 
 /**

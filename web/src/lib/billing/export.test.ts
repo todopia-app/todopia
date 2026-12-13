@@ -2,19 +2,28 @@ import { describe, expect, it, vi } from "vitest";
 import { create, toBinary } from "@bufbuild/protobuf";
 import { TaskStatus, type Task, type TaskTag } from "../core/pb/todopia/sync/v1/entities_pb";
 import { ArchivePageSchema } from "../core/pb/todopia/sync/v1/sync_pb";
-import { attachment, list, settings, tag, task, taskTag } from "../../../test/sync-fixtures";
+import { attachment, goal, goalCheckin, list, settings, tag, task, taskTag, ts } from "../../../test/sync-fixtures";
 import { archivePages, buildExport, download, exportFileName, EXPORT_SCHEMA, REVOKE_AFTER_MS, YIELD_EVERY, type ArchivePageLike, type ExportSource } from "./export";
 
 // The JSON export (billing spec §5.4): the store, the device archive and the server's archive pages, one file.
 
 function source(o: { tasks?: Task[]; archived?: { tasks: Task[]; links: TaskTag[] }[] } = {}): ExportSource {
   const pages = o.archived ?? [];
+  const trashed = goal("goal-old", { title: "Old goal", deletedAt: ts(5), trashBatchId: "b1" });
   return {
     lists: new Map([["l1", list("l1", { name: "Inbox" })]]),
     tasks: new Map((o.tasks ?? [task("t1", { listId: "l1", title: "Buy milk" })]).map((t) => [t.id, t])),
     tags: new Map([["g1", tag("g1", { name: "home" })]]),
     taskTags: new Map([["k1", taskTag("t1", "g1", { id: "k1" })]]),
     settings: new Map([["s1", settings("s1", "u1", { weekStart: 1 })]]),
+    // Live goals only, as the engine's `goals`; a trashed goal is read through its batch.
+    goals: new Map([["goal-1", goal("goal-1", { title: "50k subscribers" })]]),
+    checkins: new Map([
+      ["c1", goalCheckin("c1", "goal-1", { value: 120 })],
+      ["c2", goalCheckin("c2", "goal-old", { value: 3, deletedAt: ts(5), trashBatchId: "b1" })],
+    ]),
+    trashBatches: () => ["b1"],
+    inBatch: (b: string) => ({ goals: b === "b1" ? [trashed] : [] }),
     attachments: () => [attachment("a1", { taskId: "t1", name: "photo.png", mime: "image/png", sizeBytes: 1234n, waveform: new Uint8Array([1, 2]) })],
     archived: vi.fn(async (after: unknown) => {
       const i = (after as number | undefined) ?? 0;
@@ -28,7 +37,7 @@ const read = async (blob: Blob) => JSON.parse(await blob.text()) as Record<strin
 const noArchive = async (): Promise<ArchivePageLike> => ({ tasks: [], taskTags: [], nextCursor: "" });
 
 describe("buildExport", () => {
-  it("writes the schema-versioned shape: lists, tasks, tags, links, settings and attachments' metadata", async () => {
+  it("writes the schema-versioned shape: lists, tasks, tags, links, settings, goals, check-ins and attachments' metadata", async () => {
     const now = new Date(2026, 11, 4, 9, 30);
     const r = await buildExport(source(), noArchive, now);
     const data = await read(r.blob);
@@ -36,12 +45,15 @@ describe("buildExport", () => {
     expect(data.schema).toBe(EXPORT_SCHEMA);
     expect(data.exportedAt).toBe(now.toISOString());
     expect(data.complete).toBe(true);
-    expect(Object.keys(data)).toEqual(["schema", "exportedAt", "complete", "lists", "tasks", "tags", "taskTags", "settings", "attachments"]);
+    expect(Object.keys(data)).toEqual(["schema", "exportedAt", "complete", "lists", "tasks", "tags", "taskTags", "settings", "goals", "goalCheckins", "attachments"]);
     expect(data.tasks).toEqual([expect.objectContaining({ id: "t1", title: "Buy milk", listId: "l1" })]);
     expect(data.lists).toEqual([expect.objectContaining({ id: "l1", name: "Inbox" })]);
     expect(data.tags).toEqual([expect.objectContaining({ id: "g1", name: "home" })]);
     expect(data.taskTags).toEqual([expect.objectContaining({ id: "k1", taskId: "t1", tagId: "g1" })]);
     expect(data.settings).toEqual([expect.objectContaining({ id: "s1", userId: "u1" })]);
+    // Goals and their check-ins, the trash included (ADR 0064: an account without access stays exportable).
+    expect(data.goals).toEqual([expect.objectContaining({ id: "goal-1", title: "50k subscribers" }), expect.objectContaining({ id: "goal-old", title: "Old goal", trashBatchId: "b1" })]);
+    expect(data.goalCheckins).toEqual([expect.objectContaining({ id: "c1", goalId: "goal-1", value: 120 }), expect.objectContaining({ id: "c2", goalId: "goal-old", value: 3 })]);
     // Metadata only: the name, type, size and ids; no bytes and no waveform.
     expect(data.attachments).toEqual([expect.objectContaining({ id: "a1", taskId: "t1", name: "photo.png", mime: "image/png", sizeBytes: "1234" })]);
     expect((data.attachments as Record<string, unknown>[])[0]).not.toHaveProperty("waveform");
