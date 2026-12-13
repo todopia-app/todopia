@@ -740,7 +740,9 @@ func TestNormalizeClosedAt(t *testing.T) {
 }
 
 // Task.goal_id (goals spec §4.3) is checked only when it is set on a create or changes on an update: an unchanged
-// link to a goal trashed since is never re-checked (Review Focus 2), and "" is always valid.
+// link to a goal trashed since is never re-checked (Review Focus 2), and "" is always valid. A create never loses its
+// task over its goal (Ruling R7): a trashed goal of the workspace is accepted (the link dangles) and a missing one is
+// dropped by NormalizeGoal; only a goal of another workspace is refused.
 func TestTaskGoal(t *testing.T) {
 	g, other := uuid.New(), uuid.New()
 	linked := func() task.Task { x := base(); x.GoalID = &g; return x }
@@ -760,10 +762,14 @@ func TestTaskGoal(t *testing.T) {
 	}{
 		{"create without a goal", base(), planner.OpCreate, okList, nil},
 		{"create with a live goal", linked(), planner.OpCreate, okGoal(okList), nil},
-		{"create with a trashed goal", linked(), planner.OpCreate, func() task.Facts { f := okGoal(okList); f.GoalLive = false; return f }(), invalid},
-		{"create with a missing goal", linked(), planner.OpCreate, func() task.Facts { f := okList; f.GoalChecked = true; return f }(), invalid},
+		{"create with a trashed goal", linked(), planner.OpCreate, func() task.Facts { f := okGoal(okList); f.GoalLive = false; return f }(), nil},
 		{"create with a goal of another workspace", linked(), planner.OpCreate, func() task.Facts { f := okGoal(okList); f.GoalSameWS = false; return f }(), invalid},
-		{"create with a goal not checked", linked(), planner.OpCreate, okList, invalid},
+		{"update linking a missing goal", linked(), planner.OpUpdate, func() task.Facts {
+			f := withPrev(okList, base())
+			f.GoalChecked = true
+			return f
+		}(), invalid},
+		{"update linking a goal of another workspace", linked(), planner.OpUpdate, func() task.Facts { f := okGoal(withPrev(okList, base())); f.GoalSameWS = false; return f }(), invalid},
 		{"update linking a live goal", linked(), planner.OpUpdate, okGoal(withPrev(okList, base())), nil},
 		{"update linking a trashed goal", linked(), planner.OpUpdate, func() task.Facts { f := okGoal(withPrev(okList, base())); f.GoalLive = false; return f }(), invalid},
 		{"update moving to another goal, trashed", linked(), planner.OpUpdate, func() task.Facts {
@@ -804,6 +810,30 @@ func TestTaskGoal(t *testing.T) {
 	} {
 		if got := task.GoalChanged(tc.prev, tc.next); got != tc.want {
 			t.Errorf("GoalChanged %s = %v, want %v", tc.name, got, tc.want)
+		}
+	}
+}
+
+// NormalizeGoal drops the link of a create whose goal does not exist at all (Ruling R7: the task lands, its link reads as
+// none anyway); a found goal, an update and unloaded facts are left alone.
+func TestNormalizeGoal(t *testing.T) {
+	g := uuid.New()
+	for _, tc := range []struct {
+		name string
+		f    task.Facts
+		keep bool
+	}{
+		{"create, goal missing", task.Facts{GoalChecked: true}, false},
+		{"create, goal trashed", task.Facts{GoalChecked: true, GoalFound: true, GoalSameWS: true}, true},
+		{"create, goal of another workspace", task.Facts{GoalChecked: true, GoalFound: true}, true},
+		{"create, facts not loaded", task.Facts{}, true},
+		{"update, goal missing", task.Facts{Prev: &task.Task{}, GoalChecked: true}, true},
+	} {
+		x := base()
+		x.GoalID = &g
+		task.NormalizeGoal(&x, tc.f)
+		if (x.GoalID != nil) != tc.keep {
+			t.Errorf("%s: goal kept = %v, want %v", tc.name, x.GoalID != nil, tc.keep)
 		}
 	}
 }

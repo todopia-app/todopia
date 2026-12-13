@@ -6,7 +6,7 @@
 - **Must not import:** notify, api.
 - **Invariants:** Mutations apply atomically in one transaction and are appended to the change log.
 - **Non-obvious:** sync exposes OnApply(func(ctx, tx, []Change) error), which runs inside the apply transaction, before commit; its context carries the push's clock (`entity.NowFrom`: the engine's clock, for a client's `Apply` and every system path alike; `TestOnApplyHookSeesThePushClock`). cmd/server registers notify's reminder recomputation there (`queue.New(clock).Hook`, M5c), so sync never imports notify; and growth/funnel's activation hook (`Recorder.Hook`, funnel analytics), which `cmd/worker trash-purge` does not need (a purge never activates).
-- **Packages:** `sync` (doc only so far), `sync/entity` (Entity interface, registry (`Default(Options)`), actor and system context, list, task, tag, task_tag, user_settings, attachment, goal and goal check-in codecs, the external calendar codecs `CalendarAccountCodec`, `ExternalCalendarCodec`, `ExternalEventCodec` (ADR 0045, below), the server-written `EntitlementCodec` (ADR 0064, below), `PurgeSet`), `sync/engine` (generic apply engine, workspace creation, bootstrap, pull, archive), `sync/hub` (in-process fan-out), `sync/attachments` (the server side of an attachment's life, M5d: the GC, the blob deletion loop and `Uploads` for `api/attachmentapi`, see its `AGENTS.md`), `sync/protocol` (WebSocket frame codec, version constants: `Version` = 9 (the entitlement kind and `PAYMENT_REQUIRED`, ADR 0064; 8: external calendars, ADR 0045) and `MinVersion` = 7 (a version-7 client skips the external kinds), `HeaderName` = `X-TP-Protocol`, the version on HTTP sync requests).
+- **Packages:** `sync` (doc only so far), `sync/entity` (Entity interface, registry (`Default(Options)`), actor and system context, list, task, tag, task_tag, user_settings, attachment, goal and goal check-in codecs, the external calendar codecs `CalendarAccountCodec`, `ExternalCalendarCodec`, `ExternalEventCodec` (ADR 0045, below), the server-written `EntitlementCodec` (ADR 0064, below), `PurgeSet`), `sync/engine` (generic apply engine, workspace creation, bootstrap, pull, archive), `sync/hub` (in-process fan-out), `sync/attachments` (the server side of an attachment's life, M5d: the GC, the blob deletion loop and `Uploads` for `api/attachmentapi`, see its `AGENTS.md`), `sync/protocol` (WebSocket frame codec, version constants: `Version` = 10 (the goal and goal check-in kinds, ADR 0069; 9: the entitlement kind and `PAYMENT_REQUIRED`, ADR 0064; 8: external calendars, ADR 0045) and `MinVersion` = 7 (a version-7 client skips the external kinds), `HeaderName` = `X-TP-Protocol`, the version on HTTP sync requests).
 
 ## Known limits
 - A push with more than 64 mutations overflows Postgres' per-transaction subtransaction cache (every mutation runs in a SAVEPOINT). Acceptable: pushes are short (clients send at most 100 mutations; the server cap is `MaxMutations`).
@@ -115,16 +115,22 @@ writes before the goal every check-in of it (OpPurge: `goal_checkin.goal_id` has
 one fails the purge) and every task linked to it, live or trashed (`TasksByGoal`), with `goal_id` cleared and
 `updated_at` = the push's clock (OpUpdate), so the change log carries an UPDATE per link; `WritePurgeBatch` falls back
 to per-row writes for these mixed sets. `TaskCodec` loads the goal (`GetGoal`, batched into the create fast path) only
-when `task.GoalChanged(prev, next)`: an unchanged link to a goal trashed since is never re-checked (a rename lands).
+when `task.GoalChanged(prev, next)`: an unchanged link to a goal trashed since is never re-checked (a rename lands); a
+changed link whose facts were not loaded is an infrastructure error. A CREATE never loses its task over its goal
+(Ruling R7): `task.NormalizeGoal` drops a goal that does not exist (the post-image carries `goal_id` ""), a trashed goal
+of the workspace stays linked, only another workspace's goal is INVALID; an UPDATE may not link a missing, trashed or
+foreign goal.
 `user_settings.pinned_goal_id` (UUID or `""`; a malformed id is INVALID in Merge) is never looked up. Bootstrap sends
 every check-in, live and trashed (`GoalCheckinsForBootstrap`, `GoalCheckinToPB` through the domain value); the
 change-row (`changeFromRecord`) and patch (`patchOf`) fast paths know the goal and check-in arms. The convergence test
 (`convergence_goals_integration_test.go`) draws the goal family on its own beat (`i%9 == 5`): goals created, renamed,
 trashed, restored, purged with and without their batch; check-ins logged (two on one date too), edited and purged; tasks
-linked and unlinked; the oracle (`checkGoalPurge`) checks a goal purge's task UPDATEs and check-in PURGEs, the
-invariants that no task links a missing goal and a check-in shares its goal's trash; a check-in or link refused because
-its goal was trashed or purged meanwhile is the one allowed INVALID (`goalGoneRace`). Two explicit two-device tests:
-`TestConvergenceGoalsSameDayOffline`, `TestConvergenceGoalsPurgeVersusLink`.
+linked (an UPDATE) and unlinked, steps created linked; the oracle (`checkGoalPurge`) checks a goal purge's task UPDATEs
+and check-in PURGEs, `checkMaskedGoal` a linked create's `goal_id` (kept, or "" when the goal does not exist), the
+invariants that no task links a missing goal and a check-in shares its goal's trash; a check-in CREATE or a link UPDATE
+refused because its goal was purged or trashed at the change-log head it was applied on is the one allowed INVALID
+(`goalGoneRace`; `doFlush` tracks each mutation's head). Explicit two-device tests: `TestConvergenceGoalsSameDayOffline`,
+`TestConvergenceGoalsPurgeVersusLink`, `TestConvergenceGoalsCreateLinkedOffline`.
 
 **Tags and links (ADR 0007).** The tag codec calls `tag.Normalize` before `tag.Validate`; DELETE is soft with a fresh batch, PURGE hard-deletes its links first. `task_tag` rows are immutable and never trashed: `SetTrash` and `Restore` are `CodeInvalid`, UPDATE/DELETE are rejected by the planner, removal is a PURGE. Rule 1: a CREATE of a link id that exists in the same workspace is an idempotent ack (create rules still apply; `Validate` keeps the stored `created_at`; `Write` upserts, bumping `updated_at`; the change is a CREATE with the full stored row); an id in another workspace is `INVALID`. A link's `workspace_id` comes from the mutation. Trashing a task, list or tag leaves links untouched. A stored link of another workspace found by a purge or restore cascade is an infrastructure error (never skipped: skipped, `ON DELETE CASCADE` would remove it without a change).
 

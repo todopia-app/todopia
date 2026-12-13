@@ -106,8 +106,15 @@ The goal's current value is the value of the check-in read for the latest `date`
 ### 4.3 Task.goal_id
 
 `Task.goal_id = 27` (string, "" = none). One goal per task. Any task may be linked (a subtask, a repeating series;
-an occurrence shows its series' goal). The server rejects a link to a goal that does not exist in the workspace or is
-trashed (`REJECT_CODE_INVALID`, as for a bad `list_id`).
+an occurrence shows its series' goal). The server checks `goal_id` only on a task's CREATE and when an UPDATE changes it;
+an UPDATE that links a goal that does not exist, is trashed or is of another workspace is rejected
+(`REJECT_CODE_INVALID`; only the link is lost).
+
+Ruling R7, 2026-12-13: never lose a task. A CREATE is never refused over its goal unless the goal is of another
+workspace (`REJECT_CODE_INVALID`): a trashed goal of the workspace is linked as asked (the link dangles and reads as no
+goal; restoring the goal brings it back; its purge clears it), and a goal id that does not exist at all is normalized to
+"" by the server, which acks the create. An offline step added to a goal another device purged, a copy of a step of a
+trashed goal and a redo of a create all land.
 
 ### 4.4 Trash and delete
 

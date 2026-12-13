@@ -376,6 +376,7 @@ func (TaskCodec) Validate(ctx context.Context, tx pgx.Tx, ws uuid.UUID, prev, ne
 					if err := goalFacts(gr, goalErr, ws, &f); err != nil {
 						return nil, err
 					}
+					task.NormalizeGoal(n, f)
 				}
 				break
 			}
@@ -414,6 +415,7 @@ func (TaskCodec) Validate(ctx context.Context, tx pgx.Tx, ws uuid.UUID, prev, ne
 			if err := goalFacts(gr, goalErr, ws, &f); err != nil {
 				return nil, err
 			}
+			task.NormalizeGoal(n, f)
 		}
 	case planner.OpPurge:
 		c, err := qs.CountTaskChildren(ctx, pgUUID(n.ID))
@@ -421,6 +423,10 @@ func (TaskCodec) Validate(ctx context.Context, tx pgx.Tx, ws uuid.UUID, prev, ne
 			return nil, fmt.Errorf("count task children: %w", err)
 		}
 		f.HasChildren = c > 0
+	}
+	live := op == planner.OpCreate || (op == planner.OpUpdate && p != nil && p.DeletedAt == nil)
+	if live && task.GoalChanged(p, n) && !f.GoalChecked {
+		return nil, fmt.Errorf("entity: task %s links goal %s whose facts were not loaded", n.ID, *n.GoalID)
 	}
 	if e := task.Validate(*n, op, f); e != nil {
 		return nil, e
@@ -435,7 +441,8 @@ func (TaskCodec) Validate(ctx context.Context, tx pgx.Tx, ws uuid.UUID, prev, ne
 	return TaskRow{Task: *n}, nil
 }
 
-// goalFacts fills the facts of a task's goal from its lookup (GetGoal's row and error).
+// goalFacts fills the facts of a task's goal from its lookup (GetGoal's row and error); the caller then runs
+// task.NormalizeGoal (a create drops a goal that does not exist, Ruling R7).
 func goalFacts(gr q.Goal, err error, ws uuid.UUID, f *task.Facts) error {
 	f.GoalChecked = true
 	switch {

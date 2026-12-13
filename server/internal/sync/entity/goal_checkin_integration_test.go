@@ -262,7 +262,10 @@ func TestGoalPurgeClearsLinks(t *testing.T) {
 	}
 }
 
-// Task.goal_id is checked on CREATE and when it changes, never when an unchanged link dangles (Review Focus 2).
+// Task.goal_id is checked on CREATE and when it changes, never when an unchanged link dangles (Review Focus 2). A
+// CREATE never loses its task over its goal (Ruling R7): a trashed goal of the workspace is linked (dangling), a goal
+// that does not exist is dropped (goal_id ""), only another workspace's goal is refused. An UPDATE may not link a
+// missing, trashed or foreign goal.
 func TestTaskGoalLink(t *testing.T) {
 	e := newAttEnv(t)
 	g := e.mkLiveGoal()
@@ -275,16 +278,33 @@ func TestTaskGoalLink(t *testing.T) {
 			Patch: &pb.Mutation_Task{Task: &pb.Task{ListId: snap.Lists[0].Id, Title: "step", Status: pb.TaskStatus_TASK_STATUS_TODO,
 				SortKey: "a3", ScheduleKind: pb.ScheduleKind_SCHEDULE_KIND_NONE, GoalId: goalID}}}
 	}
-	e.ack(e.apply(create(g.String()))[0])
-	e.ack(e.apply(create(""))[0])
-	e.reject(e.apply(create(gone.String()))[0], pb.RejectCode_REJECT_CODE_INVALID)
-	e.reject(e.apply(create(uuid.NewString()))[0], pb.RejectCode_REJECT_CODE_INVALID)
+	created := func(m *pb.Mutation) *pb.Task {
+		t.Helper()
+		e.ack(e.apply(m)[0])
+		return e.snapTask(uuid.MustParse(m.Id))
+	}
+	if got := created(create(g.String())); got.GoalId != g.String() {
+		t.Fatalf("create linked to a live goal: %q", got.GoalId)
+	}
+	if got := created(create("")); got.GoalId != "" {
+		t.Fatalf("create without a goal: %q", got.GoalId)
+	}
+	if got := created(create(gone.String())); got.GoalId != gone.String() {
+		t.Fatalf("create linked to a trashed goal keeps the dangling link: %q", got.GoalId)
+	}
+	missing := create(uuid.NewString())
+	s := e.ack(e.apply(missing)[0])
+	if c := e.lastChange(s - 1); c.GetTask().GetGoalId() != "" || c.EntityId != missing.Id {
+		t.Fatalf("create linked to a missing goal lands unlinked: %v", c)
+	}
 	e.reject(e.apply(create("x"))[0], pb.RejectCode_REJECT_CODE_INVALID)
 	user2, ws2, _ := e.newAccount()
 	other := uuid.Must(uuid.NewV7())
 	e.ack(e.applyAs(ws2, user2, goalCreate(other, &pb.Goal{Title: "theirs", Color: "red", StartDate: "2026-11-01", TargetValue: 1, SortKey: "a1"}))[0])
 	e.reject(e.apply(create(other.String()))[0], pb.RejectCode_REJECT_CODE_INVALID)
 	e.reject(e.apply(taskUpdate(e.task, &pb.Task{GoalId: gone.String()}, "goal_id"))[0], pb.RejectCode_REJECT_CODE_INVALID)
+	e.reject(e.apply(taskUpdate(e.task, &pb.Task{GoalId: uuid.NewString()}, "goal_id"))[0], pb.RejectCode_REJECT_CODE_INVALID)
+	e.reject(e.apply(taskUpdate(e.task, &pb.Task{GoalId: other.String()}, "goal_id"))[0], pb.RejectCode_REJECT_CODE_INVALID)
 
 	// Linked, then the goal is trashed on another device: renaming and completing the task are accepted.
 	e.ack(e.apply(taskUpdate(e.task, &pb.Task{GoalId: g.String()}, "goal_id"))[0])

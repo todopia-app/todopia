@@ -4,6 +4,7 @@ package sync_test
 
 import (
 	"context"
+	"errors"
 	"sort"
 	"testing"
 	"time"
@@ -36,11 +37,14 @@ const (
 	hitGoalPurgeIns   = "goal purge removed its check-ins"
 	hitGoalSameDay    = "two check-ins of one goal on one date"
 	hitGoalGoneRace   = "goal: a check-in or link refused, its goal trashed or purged meanwhile"
+	hitGoalLinkDrop   = "goal: a linked create landed unlinked, its goal purged meanwhile"
+	hitGoalDangling   = "goal: a linked create landed on a trashed goal"
 )
 
 // goalOps is the goal family, drawn on its own beat.
 var goalOps = []string{"goalScenario", "createGoal", "logCheckin", "goalScenario", "editCheckin", "linkGoal", "goalScenario", "purgeCheckin",
-	"updateGoal", "deleteGoal", "goalScenario", "restoreGoal", "purgeGoal", "goalScenario", "purgeGoalBatch", "unlinkGoal", "logCheckin"}
+	"updateGoal", "createStep", "deleteGoal", "goalScenario", "restoreGoal", "purgeGoal", "goalScenario", "purgeGoalBatch", "unlinkGoal",
+	"createStep", "logCheckin"}
 
 // goalDays are the dates the generators use: the world's clock is 2026-11-12 (UTC), so the latest client today is
 // 2026-11-13. A goal starts on one of the first three; its check-ins are dated on or after its start.
@@ -144,6 +148,16 @@ func (w *world) linkTask(c *simClient, task, goal string) {
 	w.enqueue(c, withTask(w.newMut(kindTask, task, pb.Op_OP_UPDATE), &pb.Task{GoalId: goal}, "goal_id"))
 }
 
+// createStep creates a task linked to goal in list (a step added from the goal's page).
+func (w *world) createStep(rt *rapid.T, c *simClient, list, goal string) {
+	id := w.id()
+	t := &pb.Task{ListId: list, Title: drawName(rt), Status: pb.TaskStatus_TASK_STATUS_TODO, SortKey: sortKey(rt),
+		ScheduleKind: pb.ScheduleKind_SCHEDULE_KIND_NONE, GoalId: goal}
+	w.enqueue(c, withTask(w.newMut(kindTask, id, pb.Op_OP_CREATE), t, "list_id", "title", "status", "sort_key", "schedule_kind", "goal_id"))
+	c.created[id] = true
+	c.recentT = append(c.recentT, id)
+}
+
 func (w *world) trashGoal(c *simClient, id string) string {
 	m := w.newMut(kindGoal, id, pb.Op_OP_DELETE)
 	m.TrashBatchId = w.id()
@@ -158,7 +172,7 @@ func (w *world) batchOp(c *simClient, op pb.Op, id, batch string) {
 }
 
 // goalStep runs one op of the goal family.
-func (w *world) goalStep(rt *rapid.T, c *simClient, rows map[string]proto.Message, tasks []string, op string) {
+func (w *world) goalStep(rt *rapid.T, c *simClient, rows map[string]proto.Message, lists, tasks []string, op string) {
 	live := goalsOf(rows, true)
 	var trashedGoals []string
 	for _, id := range goalsOf(rows, false) {
@@ -186,6 +200,10 @@ func (w *world) goalStep(rt *rapid.T, c *simClient, rows map[string]proto.Messag
 		if len(live) > 0 {
 			g := &pb.Goal{Title: drawName(rt), Unit: rapid.SampledFrom([]string{"", "km"}).Draw(rt, "uunit"), SortKey: sortKey(rt)}
 			w.enqueue(c, withGoal(w.newMut(kindGoal, pick(rt, "ugoal", live), pb.Op_OP_UPDATE), g, "title", "unit", "sort_key"))
+		}
+	case "createStep":
+		if len(live) > 0 && len(lists) > 0 {
+			w.createStep(rt, c, pick(rt, "slist", lists), pick(rt, "sgoal", live))
 		}
 	case "linkGoal":
 		if len(live) > 0 && len(tasks) > 0 {
@@ -219,7 +237,7 @@ func (w *world) goalStep(rt *rapid.T, c *simClient, rows map[string]proto.Messag
 			w.enqueue(c, w.newMut(kindGoal, pick(rt, "pgoal", ids), pb.Op_OP_PURGE))
 		}
 	case "goalScenario":
-		w.goalScenario(rt, c, tasks)
+		w.goalScenario(rt, c, lists, tasks)
 	}
 }
 
@@ -227,7 +245,7 @@ func (w *world) goalStep(rt *rapid.T, c *simClient, rows map[string]proto.Messag
 // when there is a live task, a step linked to it; then one of: the goal trashed and restored, trashed and its batch
 // purged (Delete forever), purged at once (the undo of its create), a check-in purged, the goal renamed, a check-in
 // edited.
-func (w *world) goalScenario(rt *rapid.T, c *simClient, tasks []string) {
+func (w *world) goalScenario(rt *rapid.T, c *simClient, lists, tasks []string) {
 	g := w.createGoal(rt, c)
 	start := c.pending[len(c.pending)-1].GetGoal().StartDate
 	first := w.logCheckin(rt, c, g, start, "")
@@ -238,6 +256,9 @@ func (w *world) goalScenario(rt *rapid.T, c *simClient, tasks []string) {
 	w.logCheckin(rt, c, g, start, date)
 	if len(tasks) > 0 {
 		w.linkTask(c, pick(rt, "stask", tasks), g)
+	}
+	if len(lists) > 0 && rapid.Bool().Draw(rt, "sstep") {
+		w.createStep(rt, c, pick(rt, "sslist", lists), g)
 	}
 	switch rapid.IntRange(0, 5).Draw(rt, "goalscenario") {
 	case 0:
@@ -255,15 +276,16 @@ func (w *world) goalScenario(rt *rapid.T, c *simClient, tasks []string) {
 	}
 }
 
-// goalGoneRace reports whether an INVALID reject of a check-in CREATE, or of a task mutation that sets goal_id, is
-// the race of its goal trashed or purged by another mutation (any DELETE or PURGE of it in the log); the generators
-// only name goals the device sees live.
-func (w *world) goalGoneRace(rt *rapid.T, m *pb.Mutation) bool {
+// goalGoneRace reports whether an INVALID reject of a check-in CREATE, or of a task UPDATE that links a goal, is the
+// race of its goal trashed or purged by another device: the goal's last change at head (the change-log head the
+// mutation was applied on) is a PURGE or a trashed row. The generators only name goals the device sees live; a task
+// CREATE is never refused over its goal (Ruling R7).
+func (w *world) goalGoneRace(rt *rapid.T, m *pb.Mutation, head int64) bool {
 	var goal string
 	switch {
 	case m.Entity == kindCheckin && m.Op == pb.Op_OP_CREATE:
 		goal = m.GetGoalCheckin().GetGoalId()
-	case m.Entity == kindTask && (m.Op == pb.Op_OP_CREATE || m.Op == pb.Op_OP_UPDATE):
+	case m.Entity == kindTask && m.Op == pb.Op_OP_UPDATE:
 		for _, p := range m.GetMask().GetPaths() {
 			if p == "goal_id" {
 				goal = m.GetTask().GetGoalId()
@@ -273,8 +295,45 @@ func (w *world) goalGoneRace(rt *rapid.T, m *pb.Mutation) bool {
 	if goal == "" {
 		return false
 	}
-	return w.scalar(rt, "goal gone", `SELECT count(*) FROM changes WHERE workspace_id = $1 AND entity_id = $2 AND op IN ($3, $4)`,
-		pgtype.UUID{Bytes: w.ws, Valid: true}, mustUUID(rt, goal), int16(pb.Op_OP_DELETE), int16(pb.Op_OP_PURGE)) > 0
+	var op int16
+	var raw []byte
+	err := w.pool.QueryRow(w.ctx, `SELECT op, row FROM changes WHERE workspace_id = $1 AND entity_id = $2 AND sync_id <= $3
+		ORDER BY sync_id DESC LIMIT 1`, pgtype.UUID{Bytes: w.ws, Valid: true}, mustUUID(rt, goal), head).Scan(&op, &raw)
+	if errors.Is(err, pgx.ErrNoRows) {
+		return false
+	}
+	if err != nil {
+		rt.Fatalf("goal %s at %d: %v", goal, head, err)
+	}
+	if pb.Op(op) == pb.Op_OP_PURGE {
+		return true
+	}
+	var g pb.Goal
+	if err := proto.Unmarshal(raw, &g); err != nil {
+		rt.Fatalf("goal %s at %d: %v", goal, head, err)
+	}
+	return g.DeletedAt != nil
+}
+
+// checkMaskedGoal checks the goal_id of an acked task CREATE (Ruling R7): the patch's, or "" when that goal does not
+// exist (it was purged before the create landed; the generators never recreate a goal). A link to a trashed goal is
+// kept. It reports whether path was goal_id of a create.
+func (w *world) checkMaskedGoal(rt *rapid.T, m *pb.Mutation, post *pb.Task, path, desc string) bool {
+	if path != "goal_id" || m.Op != pb.Op_OP_CREATE {
+		return false
+	}
+	want := patchOf(m).(*pb.Task).GoalId
+	switch {
+	case post.GoalId == want:
+		if want != "" && w.scalar(rt, "trashed goal", `SELECT count(*) FROM goal WHERE id = $1 AND deleted_at IS NOT NULL`, mustUUID(rt, want)) > 0 {
+			w.hits[hitGoalDangling] = true
+		}
+	case post.GoalId == "" && w.scalar(rt, "goal exists", `SELECT count(*) FROM goal WHERE id = $1`, mustUUID(rt, want)) == 0:
+		w.hits[hitGoalLinkDrop] = true
+	default:
+		rt.Fatalf("acked task CREATE: goal_id %q, patch %q (only a missing goal is dropped): %s", post.GoalId, want, desc)
+	}
+	return true
 }
 
 // checkGoalPurge is the oracle of an acked goal PURGE (goals spec §4.4): before the goal's own change, an UPDATE of
@@ -549,6 +608,55 @@ func TestConvergenceGoalsPurgeVersusLink(t *testing.T) {
 				if isGoalRow(r) {
 					t.Fatalf("goal row %s survived the purge", id)
 				}
+			}
+		})
+	}
+}
+
+// Ruling R7 (never lose a task): device A adds a step to a goal offline while device B trashes or purges that goal.
+// Whatever lands first, the task is kept: linked to the trashed goal (the link reads as none until a restore), or with
+// goal_id "" once the goal is purged.
+func TestConvergenceGoalsCreateLinkedOffline(t *testing.T) {
+	for _, tc := range []struct {
+		name        string
+		purge       bool // B purges (else trashes) the goal
+		createFirst bool // A's create lands before B's mutation
+		linked      bool // the task ends linked
+	}{
+		{"purge lands first", true, false, false},
+		{"create lands before the purge", true, true, false},
+		{"trash lands first", false, false, true},
+		{"create lands before the trash", false, true, true},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			p := newGoalPair(t)
+			g := p.goal()
+			p.sync(p.a)
+			p.a.online, p.b.online = false, false
+			task := uuid.NewString()
+			create := p.mut(p.a, kindTask, task, pb.Op_OP_CREATE, &pb.Task{ListId: p.inbox, Title: "step", Status: pb.TaskStatus_TASK_STATUS_TODO,
+				SortKey: "a1", ScheduleKind: pb.ScheduleKind_SCHEDULE_KIND_NONE, GoalId: g}, "list_id", "title", "status", "sort_key", "schedule_kind", "goal_id")
+			if tc.purge {
+				p.mut(p.b, kindGoal, g, pb.Op_OP_PURGE, nil)
+			} else {
+				m := p.mut(p.b, kindGoal, g, pb.Op_OP_DELETE, nil)
+				m.TrashBatchId = uuid.NewString()
+			}
+			if tc.createFirst {
+				p.sync(p.a, p.b)
+			} else {
+				p.sync(p.b, p.a)
+			}
+			if code, rejected := p.reject[create.ClientMutId]; rejected {
+				t.Fatalf("the linked create was refused: %v", code)
+			}
+			p.converged()
+			x, ok := p.a.confirmed[task].(*pb.Task)
+			if !ok {
+				t.Fatal("the task was lost")
+			}
+			if want := map[bool]string{true: g, false: ""}[tc.linked]; x.GoalId != want {
+				t.Fatalf("task goal_id = %q, want %q", x.GoalId, want)
 			}
 		})
 	}

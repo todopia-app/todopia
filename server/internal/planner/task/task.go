@@ -128,7 +128,7 @@ type Facts struct {
 	// source's history, ADR 0037); Normalize uses it instead of now for a closed create.
 	ClosedAt *time.Time
 	// GoalChecked says the caller loaded the next goal's facts (GoalFound, GoalLive, GoalSameWS). Load them exactly
-	// when GoalChanged(Prev, next): an unchanged link is never re-checked.
+	// when GoalChanged(Prev, next) (an unchanged link is never re-checked), then run NormalizeGoal.
 	GoalChecked, GoalFound, GoalLive, GoalSameWS bool
 }
 
@@ -194,6 +194,15 @@ func Normalize(next *Task, prev *Task, f Facts, now time.Time) {
 		n = *f.ClosedAt
 	}
 	next.CompletedAt = &n
+}
+
+// NormalizeGoal drops the goal of a create whose goal does not exist at all (Ruling R7, goals spec §4.3: a create never
+// loses its task over its goal; the link would read as none anyway). Run it once the goal's facts are loaded, before
+// Validate. A trashed goal of the workspace stays linked (restoring the goal brings the link back).
+func NormalizeGoal(next *Task, f Facts) {
+	if f.Prev == nil && f.GoalChecked && !f.GoalFound {
+		next.GoalID = nil
+	}
 }
 
 // GoalChanged reports whether next links a goal that must be checked: one set on a create, or a link an update
@@ -273,13 +282,13 @@ func validateFields(next Task, f Facts) *planner.Error {
 			return e
 		}
 	}
-	if GoalChanged(f.Prev, &next) {
+	if GoalChanged(f.Prev, &next) { // the caller loaded the goal's facts (its codec refuses to validate without them)
 		switch {
-		case !f.GoalChecked:
-			return planner.Reject(planner.CodeInvalid, "goal %s was not checked", *next.GoalID)
-		case !f.GoalFound || !f.GoalSameWS:
+		case !f.GoalFound:
 			return planner.Reject(planner.CodeInvalid, "goal %s not found", *next.GoalID)
-		case !f.GoalLive:
+		case !f.GoalSameWS:
+			return planner.Reject(planner.CodeInvalid, "goal %s is in another workspace", *next.GoalID)
+		case !f.GoalLive && f.Prev != nil: // a create keeps a dangling link (Ruling R7); an update may not make one
 			return planner.Reject(planner.CodeInvalid, "goal %s is in the trash", *next.GoalID)
 		}
 	}

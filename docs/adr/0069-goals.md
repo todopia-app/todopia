@@ -25,7 +25,10 @@ server arrival; a repeated field is replaced as a whole.
    DELETE trashes its check-ins in its batch; RESTORE brings them back.
 4. **A goal's purge hard-deletes its check-ins and clears `goal_id` on its tasks** (UPDATE change rows) in the same
    transaction. While a goal is trashed its tasks keep `goal_id` and every client reads it as "no goal"; the server
-   checks `goal_id` only on a task's CREATE and when the value changes, so a dangling link never blocks an update.
+   checks `goal_id` only on a task's CREATE and when the value changes, so a dangling link never blocks an update. A
+   CREATE is never lost over its goal (Ruling R7): a trashed goal of the workspace is linked as asked, a goal that does
+   not exist is normalized to "", and only a goal of another workspace is refused; an UPDATE linking a missing, trashed
+   or foreign goal is refused (only the link is lost).
 
 ## Consequences
 

@@ -789,6 +789,7 @@ func (w *world) purge(rt *rapid.T, c *simClient, rows map[string]proto.Message) 
 // mutation and records statistics. lose is as in simClient.flush.
 func (w *world) doFlush(rt *rapid.T, c *simClient, lose int) {
 	before := len(c.pending)
+	pre := w.scalar(rt, "head", `SELECT last_sync_id FROM workspace WHERE id = $1`, pgtype.UUID{Bytes: w.ws, Valid: true})
 	r, err := c.flush(w.ctx, w.eng, w.user, lose, w.seen)
 	if err != nil {
 		rt.Fatalf("%s flush: %v", c.name, err)
@@ -803,6 +804,14 @@ func (w *world) doFlush(rt *rapid.T, c *simClient, lose int) {
 	if !r.applied {
 		return
 	}
+	// heads[i] is the change-log head mutation i was applied on: the push's start, then each earlier ack.
+	heads, head := make([]int64, len(r.res)), int64(pre)
+	for i, res := range r.res {
+		heads[i] = head
+		if a := res.GetAck(); a != nil {
+			head = max(head, int64(a.GetSyncId()))
+		}
+	}
 	for i, res := range r.res {
 		m := r.sent[i]
 		if w.counted[m.ClientMutId] {
@@ -816,7 +825,7 @@ func (w *world) doFlush(rt *rapid.T, c *simClient, lose int) {
 			case rj.Code == pb.RejectCode_REJECT_CODE_INVALID && w.attachmentOwnerRace(rt, m, rj):
 				code += " (attachment owner race)"
 				w.hits[hitAttOwnerRace] = true
-			case rj.Code == pb.RejectCode_REJECT_CODE_INVALID && w.goalGoneRace(rt, m):
+			case rj.Code == pb.RejectCode_REJECT_CODE_INVALID && w.goalGoneRace(rt, m, heads[i]):
 				code += " (goal trashed or purged meanwhile)"
 				w.hits[hitGoalGoneRace] = true
 			case rj.Code == pb.RejectCode_REJECT_CODE_INVALID:
@@ -923,7 +932,7 @@ func TestConvergence(t *testing.T) {
 			rows := c.visible()
 			lists, tasks := liveIDs(rows)
 			if g, ok := strings.CutPrefix(op, "goal:"); ok {
-				w.goalStep(rt, c, rows, tasks, g)
+				w.goalStep(rt, c, rows, lists, tasks, g)
 				continue
 			}
 			switch op {
@@ -1460,7 +1469,8 @@ func mustUUID(rt *rapid.T, s string) pgtype.UUID {
 // checkMasked asserts the post-image carries the patch on every masked field,
 // except for what the server legitimately normalizes: a subtask's list_id
 // follows its parent, a backlog task or a note with a schedule becomes todo, a
-// note keeps no priority and no header key (checkMaskedNote), an
+// note keeps no priority and no header key (checkMaskedNote), a create
+// linked to a goal that does not exist lands unlinked (checkMaskedGoal), an
 // unscheduled task has no repeat and a task without a rule no exdates, and a
 // task keeps only the reminders of its schedule's kind (none unscheduled).
 func (w *world) checkMasked(rt *rapid.T, m *pb.Mutation, post proto.Message, desc string) {
@@ -1479,6 +1489,9 @@ func (w *world) checkMasked(rt *rapid.T, m *pb.Mutation, post proto.Message, des
 				continue
 			}
 			if w.checkMaskedReminders(rt, m, t, p, desc) {
+				continue
+			}
+			if w.checkMaskedGoal(rt, m, t, p, desc) {
 				continue
 			}
 			if w.checkMaskedNote(rt, m, t, p, desc) {
