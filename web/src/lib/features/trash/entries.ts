@@ -1,6 +1,6 @@
 import { plainTitle } from "../../core/title-links";
 import { isNote, isWontDo } from "../../model/task";
-import type { List, Tag, Task } from "../../core/pb/todopia/sync/v1/entities_pb";
+import type { Goal, List, Tag, Task } from "../../core/pb/todopia/sync/v1/entities_pb";
 import { batchInfo, type TrashRoot, type TrashTree } from "../../model/trash";
 
 // The trash panel's entries (M5a spec §7.1, A19, A20, A35): one per batch with a single root and a
@@ -38,10 +38,16 @@ const plural = (n: number, one: string, many: string) => `${n} ${n === 1 ? one :
 const quoted = (name: string, kind: TrashRoot["kind"]) => (name === "" ? `Untitled ${kind}` : `“${name}”`);
 
 /** The entry's title from the root's own row (`BatchInfo.row`, the store's object: nothing is looked up again). */
-function title(r: TrashRoot, row: List | Task | Tag, rows: { lists: number; tasks: number }): string {
+function title(r: TrashRoot, row: List | Task | Tag | Goal, rows: { lists: number; tasks: number; checkins: number }): string {
   if (r.kind === "tag") {
     const name = (row as Tag).name;
     return name === "" ? "Untitled tag" : `Tag ${quoted(name, "tag")}`;
+  }
+  if (r.kind === "goal") {
+    // Goals spec §4.4: `Goal “Run”` and N check-ins (none named while the delete is pending: the server trashes them).
+    const name = (row as Goal).title;
+    const base = name === "" ? "Untitled goal" : `Goal ${quoted(name, "goal")}`;
+    return rows.checkins > 0 ? `${base} and ${plural(rows.checkins, "check-in", "check-ins")}` : base;
   }
   if (r.kind === "task") {
     const base = quoted(plainTitle((row as Task).title), "task");
@@ -81,7 +87,7 @@ export function trashEntries(e: TrashTree, nowMs: number): TrashEntry[] {
     const rootTask = info.root.kind === "task" ? (info.row as Task) : undefined;
     out.push({
       root: info.root,
-      title: title(info.root, info.row, { lists: info.rows.lists.length, tasks: info.rows.tasks.length }),
+      title: title(info.root, info.row, { lists: info.rows.lists.length, tasks: info.rows.tasks.length, checkins: info.rows.goalCheckins.length }),
       meta: `${deleted(info.deletedAt, nowMs)} · ${tail}`,
       ...(blockedBy === undefined ? {} : { blockedBy }),
       ...(rootTask !== undefined && isNote(rootTask) ? { note: true as const } : {}),

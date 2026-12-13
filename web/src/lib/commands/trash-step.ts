@@ -8,7 +8,7 @@ import type { CommandContext, CommandResult } from "./types";
 // predicate (the panel, a lazy chunk, is the only caller with arguments); once loaded it is the exact check
 // below. It imports nothing of `defs/` (which loads it: a cycle), only `model` and `./types` (types).
 
-const KIND = { list: "List", task: "Task", tag: "Tag" } as const;
+const KIND = { list: "List", task: "Task", tag: "Tag", goal: "Goal" } as const;
 
 const UNDO = { label: "Undo", command: "app.undo" } as const;
 

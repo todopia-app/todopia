@@ -22,7 +22,7 @@ afterEach(async () => {
   vi.useRealTimers();
 });
 
-const KINDS = "attachment,calendar_account,entitlement,external_calendar,external_event,list,tag,task,task_tag,user_settings+trash";
+const KINDS = "attachment,calendar_account,entitlement,external_calendar,external_event,goal,goal_checkin,list,tag,task,task_tag,user_settings+trash";
 const ids = (rows: readonly { id: string }[]) => rows.map((r) => r.id);
 
 const attChange = (syncId: bigint, id: string, over: Parameters<typeof attachment>[1] = {}, clientMutId = "", op = Op.CREATE) => ({

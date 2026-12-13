@@ -6,6 +6,8 @@ import {
   RepeatMode,
   ScheduleKind,
   TaskStatus,
+  type Goal,
+  type GoalCheckin,
   type List,
   type Tag,
   type Task,
@@ -14,6 +16,8 @@ import {
 } from "../core/pb/todopia/sync/v1/entities_pb";
 import type { Mutation } from "../sync";
 import {
+  GOAL_CHECKIN_CREATE_FIELDS,
+  GOAL_CREATE_FIELDS,
   LIST_CREATE_FIELDS,
   TAG_CREATE_FIELDS,
   TASK_CREATE_FIELDS,
@@ -21,7 +25,8 @@ import {
   invertStep,
   type PreImage,
 } from "./invert";
-import { cover, covered, list, mut, reminders, settings, tag, task, taskTag, ts } from "../../../test/sync-fixtures";
+import { createCheckin, purgeCheckin, setTaskGoal, trashGoal, updateCheckin } from "../model/goal";
+import { cover, covered, goal, goalCheckin, list, mut, reminders, settings, tag, task, taskTag, ts } from "../../../test/sync-fixtures";
 
 const TASK_OWNED = [
   "id",
@@ -38,14 +43,28 @@ const LIST_OWNED = TASK_OWNED.filter((f) => f !== "completed_at");
 const M1 = "018f0000-0000-7000-8000-000000000001";
 const M2 = "018f0000-0000-7000-8000-000000000002";
 
-function pre(tasks: Task[] = [], lists: List[] = [], tags: Tag[] = [], links: TaskTag[] = [], rows: UserSettings[] = []): PreImage {
+function pre(tasks: Task[] = [], lists: List[] = [], tags: Tag[] = [], links: TaskTag[] = [], rows: UserSettings[] = [], goals: Goal[] = [], checkins: GoalCheckin[] = []): PreImage {
   const t = new Map(tasks.map((x) => [x.id, x]));
   const l = new Map(lists.map((x) => [x.id, x]));
   const g = new Map(tags.map((x) => [x.id, x]));
   const k = new Map(links.map((x) => [x.id, x]));
   const u = new Map(rows.map((x) => [x.id, x]));
-  return { task: (id) => t.get(id), list: (id) => l.get(id), tag: (id) => g.get(id), taskTag: (id) => k.get(id), userSettings: (id) => u.get(id) };
+  const o = new Map(goals.map((x) => [x.id, x]));
+  const c = new Map(checkins.map((x) => [x.id, x]));
+  return {
+    task: (id) => t.get(id),
+    list: (id) => l.get(id),
+    tag: (id) => g.get(id),
+    taskTag: (id) => k.get(id),
+    userSettings: (id) => u.get(id),
+    goal: (id) => o.get(id),
+    goalCheckin: (id) => c.get(id),
+  };
 }
+/** Goals and check-ins only. */
+const preGoals = (goals: Goal[], checkins: GoalCheckin[] = [], tasks: Task[] = []) => pre(tasks, [], [], [], [], goals, checkins);
+/** A builder's mutation as the runner sends it: a UUIDv7 `clientMutId` and, on a DELETE, its batch. */
+const sent = (m: Mutation, batch = "b") => ({ ...m, clientMutId: M1, ...(m.op === Op.DELETE ? { trashBatchId: batch } : {}) }) as Mutation;
 
 const patchTask = (m: Mutation) => {
   expect(m.patch.case).toBe("task");
@@ -74,11 +93,15 @@ describe("create-field lists", () => {
       "reminders",
       "header_sort_key",
       "cover",
+      "goal_id",
     ]);
     expect(LIST_CREATE_FIELDS).toEqual(["parent_id", "name", "color", "emoji", "sort_key", "kind"]);
     // Mirror of `server/internal/sync/entity/{tag,task_tag}.go`.
     expect(TAG_CREATE_FIELDS).toEqual(["name", "color", "sort_key"]);
     expect(TASK_TAG_CREATE_FIELDS).toEqual(["task_id", "tag_id"]);
+    // Mirror of `server/internal/sync/entity/{goal,goal_checkin}.go` (a check-in's goal_id is create-only).
+    expect(GOAL_CREATE_FIELDS).toEqual(["title", "color", "unit", "prefix", "start_value", "start_date", "target_value", "deadline", "milestones", "sort_key"]);
+    expect(GOAL_CHECKIN_CREATE_FIELDS).toEqual(["goal_id", "date", "value", "source"]);
   });
 });
 
@@ -532,5 +555,64 @@ describe("invertStep: attachments (M5d A22)", () => {
     const inv = invertStep([create, rename], pre([task("t1", { title: "old" })]));
     expect(inv).toHaveLength(1);
     expect(inv[0]!.entity).toBe(EntityKind.TASK);
+  });
+});
+
+describe("invertStep: goals and check-ins (goals spec §4, ADR 0069)", () => {
+  const G = goal("g1", { title: "Run", color: "green", unit: "km", prefix: "$", startValue: 3, startDate: "2026-12-01", targetValue: 9, deadline: "2027-01-01", milestones: [5, 7], sortKey: "b" });
+  const C = goalCheckin("c1", "g1", { date: "2026-12-10", value: 4, createdAt: ts(5) });
+
+  it("createCheckin → PURGE of the check-in", () => {
+    const inv = invertStep([sent(createCheckin({ id: "c1", goalId: "g1", date: "2026-12-10", value: 4 }))], preGoals([G]));
+    expect(inv).toEqual([expect.objectContaining({ op: Op.PURGE, id: "c1", entity: EntityKind.GOAL_CHECKIN, trashBatchId: "" })]);
+  });
+
+  it("updateCheckin → UPDATE back to the old value, masking value alone (goal_id is create-only)", () => {
+    const inv = invertStep([sent(updateCheckin(C, 6))], preGoals([G], [C]));
+    expect(inv).toHaveLength(1);
+    expect(inv[0]).toMatchObject({ op: Op.UPDATE, id: "c1", entity: EntityKind.GOAL_CHECKIN });
+    expect(inv[0]!.mask?.paths).toEqual(["value"]);
+    expect(inv[0]!.patch.value).toMatchObject({ id: "c1", value: 4 });
+  });
+
+  it("purgeCheckin → CREATE with every create field and the same id", () => {
+    const inv = invertStep([sent(purgeCheckin(C))], preGoals([G], [C]));
+    expect(inv).toHaveLength(1);
+    expect(inv[0]).toMatchObject({ op: Op.CREATE, id: "c1", entity: EntityKind.GOAL_CHECKIN });
+    expect(inv[0]!.mask?.paths).toEqual(GOAL_CHECKIN_CREATE_FIELDS);
+    expect(inv[0]!.patch.case).toBe("goalCheckin");
+    expect(inv[0]!.patch.value).toMatchObject({ id: "c1", goalId: "g1", date: "2026-12-10", value: 4, source: C.source });
+    expect((inv[0]!.patch.value as GoalCheckin).createdAt).toBeUndefined();
+  });
+
+  it("no inverse for a DELETE or RESTORE of a check-in itself (the server refuses both: it is trashed only with its goal)", () => {
+    const trashed = goalCheckin("c2", "g1", { deletedAt: ts(5), trashBatchId: "b" });
+    expect(invertStep([mut(M1, Op.DELETE, "c1", { entity: EntityKind.GOAL_CHECKIN, trashBatchId: "b" })], preGoals([G], [C]))).toEqual([]);
+    expect(invertStep([mut(M1, Op.RESTORE, "c2", { entity: EntityKind.GOAL_CHECKIN, trashBatchId: "b" })], preGoals([G], [trashed]))).toEqual([]);
+  });
+
+  it("trashGoal (batch b) → RESTORE b; RESTORE b of a goal trashed in b → DELETE b", () => {
+    expect(invertStep([sent(trashGoal(G))], preGoals([G]))).toEqual([expect.objectContaining({ op: Op.RESTORE, id: "g1", entity: EntityKind.GOAL, trashBatchId: "b" })]);
+    const gone = goal("g1", { deletedAt: ts(5), trashBatchId: "b" });
+    const restore = mut(M1, Op.RESTORE, "g1", { entity: EntityKind.GOAL, trashBatchId: "b" });
+    expect(invertStep([restore], preGoals([gone]))).toEqual([expect.objectContaining({ op: Op.DELETE, id: "g1", entity: EntityKind.GOAL, trashBatchId: "b" })]);
+  });
+
+  it("goal PURGE → CREATE of every goal create field; goal UPDATE → UPDATE of the old values", () => {
+    const purged = invertStep([mut(M1, Op.PURGE, "g1", { entity: EntityKind.GOAL })], preGoals([G]));
+    expect(purged[0]!.mask?.paths).toEqual(GOAL_CREATE_FIELDS);
+    expect(purged[0]!.patch.value).toMatchObject({ id: "g1", title: "Run", color: "green", unit: "km", prefix: "$", startValue: 3, startDate: "2026-12-01", targetValue: 9, deadline: "2027-01-01", milestones: [5, 7], sortKey: "b" });
+    const edited = invertStep([mut(M1, Op.UPDATE, "g1", { goal: { milestones: [6] }, paths: ["milestones"] })], preGoals([G]));
+    expect(edited[0]!.patch.value).toMatchObject({ id: "g1", milestones: [5, 7] });
+    expect(edited[0]!.mask?.paths).toEqual(["milestones"]);
+  });
+
+  it("setTaskGoal → UPDATE back to the old goal_id", () => {
+    const t = task("t1", { goalId: "g0" });
+    const inv = invertStep([sent(setTaskGoal(t, "g1"))], preGoals([G], [], [t]));
+    expect(inv).toHaveLength(1);
+    expect(inv[0]).toMatchObject({ op: Op.UPDATE, id: "t1", entity: EntityKind.TASK });
+    expect(inv[0]!.mask?.paths).toEqual(["goal_id"]);
+    expect(patchTask(inv[0]!).goalId).toBe("g0");
   });
 });

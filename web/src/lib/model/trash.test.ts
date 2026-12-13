@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { EntityKind, Op, ScheduleKind, TaskStatus } from "../core/pb/todopia/sync/v1/entities_pb";
 import { fakeEngine } from "../../../test/commands-fixtures";
-import { list, tag, task, ts } from "../../../test/sync-fixtures";
+import { goal, goalCheckin, list, tag, task, ts } from "../../../test/sync-fixtures";
 import { SCHEDULE_PATHS } from "./schedule";
 import { batchInfo, hasNested, purgeBatch, restoreStep, rootName, topRoots } from "./trash";
 
@@ -254,5 +254,35 @@ describe("purgeBatch", () => {
     expect(purgeBatch({ kind: "list", id: "work", batch: "bl" })).toMatchObject({ op: Op.PURGE, entity: EntityKind.LIST, id: "work", trashBatchId: "bl", clientMutId: "" });
     expect(purgeBatch({ kind: "task", id: "t", batch: "b" }).entity).toBe(EntityKind.TASK);
     expect(purgeBatch({ kind: "tag", id: "g", batch: "b" }).entity).toBe(EntityKind.TAG);
+    expect(purgeBatch({ kind: "goal", id: "g", batch: "b" }).entity).toBe(EntityKind.GOAL);
+  });
+});
+
+describe("a goal's batch (goals spec §4.4)", () => {
+  // Batch "bg": the goal Run with its three check-ins; batch "bt": a tag and a goal (two roots, corrupt).
+  const e = fakeEngine({
+    goals: [goal("run", { title: "Run", ...gone(80, "bg") }), goal("", { ...gone(1, "x") }), goal("two", gone(9, "bt")), goal("live")],
+    goalCheckins: ["c1", "c2", "c3"].map((id) => goalCheckin(id, "run", gone(80, "bg"))),
+    tags: [tag("t", gone(9, "bt"))],
+  });
+  const RUN = { kind: "goal" as const, id: "run", batch: "bg" };
+
+  it("batchInfo: the goal is the root, its container live; the check-ins are rows of the batch, not roots", () => {
+    const info = batchInfo(e, "bg");
+    expect(info).toMatchObject({ root: RUN, container: "live", deletedAt: 80 });
+    expect(info.row?.id).toBe("run");
+    expect(info.rows.goals.map((g) => g.id)).toEqual(["run"]);
+    expect(info.rows.goalCheckins.map((c) => c.id).sort()).toEqual(["c1", "c2", "c3"]);
+    expect(batchInfo(e, "bt").root).toBeUndefined();
+  });
+
+  it("topRoots lists it; rootName names it, 'Untitled goal' when empty", () => {
+    expect(topRoots(e)).toContainEqual(RUN);
+    expect(rootName(e, RUN)).toBe("Run");
+    expect(rootName(e, { kind: "goal", id: "", batch: "x" })).toBe("Untitled goal");
+  });
+
+  it("restoreStep: one batch RESTORE of the goal (its check-ins come back with the batch)", () => {
+    expect(restoreStep(e, RUN)).toEqual([expect.objectContaining({ op: Op.RESTORE, entity: EntityKind.GOAL, id: "run", trashBatchId: "bg" })]);
   });
 });

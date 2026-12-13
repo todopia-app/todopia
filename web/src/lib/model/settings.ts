@@ -12,7 +12,7 @@ import { canonical, remindersOf, sameReminders, toPb, type Reminder, type Remind
 // with the locale defaults filling what it leaves unspecified. Builders mirror
 // `server/internal/planner/settings` (bounds) and `server/internal/sync/entity/user_settings.go`
 // (mask paths `week_start, time_format, default_duration_min, title_case, hide_completed, completion_sound, highlight_weekends, celebrations_off, day_progress_today_only, motto, motto_hidden, hide_notes, hide_completed_subtasks, theme, theme_light, theme_dark, cursor_size, sidebar_covers, app_icon, mascot_off, mascot_sounds_off, mascot_lighting, night_hidden, night_start_min, night_end_min, weather, weather_place, weather_lat, weather_lon, temperature_unit, onboarding_pending, done_keeps_date, delete_needs_mod, weekly_report_off`,
-// and M5c's `timezone, default_reminders_timed, default_reminders_all_day`; the row is created by the server
+// then M5c's `timezone, default_reminders_timed, default_reminders_all_day` and the goals' `pinned_goal_id`; the row is created by the server
 // and only updated by clients) and leave `clientMutId` empty for the command runner.
 
 export interface Preferences {
@@ -406,6 +406,11 @@ export function setMotto(s: UserSettings, text: string): Mutation | null {
   const motto = normalizeMotto(text);
   if (motto === s.motto) return null;
   return update(s, { motto }, ["motto"]);
+}
+
+/** The goal pinned to the top bar (goals spec §4.5, a preference: `goal.pin` is `undo: false`); "" unpins. */
+export function setPinnedGoal(s: UserSettings, goalId: string): Mutation {
+  return update(s, { pinnedGoalId: goalId }, ["pinned_goal_id"]);
 }
 
 /** Nothing when unchanged or not a known sound. */

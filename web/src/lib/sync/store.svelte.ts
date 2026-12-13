@@ -6,6 +6,8 @@ import {
   type Entitlement,
   type ExternalCalendar,
   type ExternalEvent,
+  type Goal,
+  type GoalCheckin,
   type List,
   type Tag,
   type Task,
@@ -376,8 +378,56 @@ export class EntityStore<T extends Entity> {
   }
 }
 
+/**
+ * A read-only view of a store's visible rows without the trashed ones (`deletedAt` set): `get` and `has` read one key
+ * (reactive per key, as `SvelteMap.get`, plus the row's `deletedAt`); `size` and iteration walk every row, so it suits a
+ * kind with few rows (goals).
+ */
+export class LiveRows<T extends { deletedAt?: unknown }> implements ReadonlyMap<string, T> {
+  readonly #rows: ReadonlyMap<string, T>;
+
+  constructor(rows: ReadonlyMap<string, T>) {
+    this.#rows = rows;
+  }
+
+  get(id: string): T | undefined {
+    const r = this.#rows.get(id);
+    return r !== undefined && r.deletedAt === undefined ? r : undefined;
+  }
+  has(id: string): boolean {
+    return this.get(id) !== undefined;
+  }
+  get size(): number {
+    let n = 0;
+    for (const r of this.#rows.values()) if (r.deletedAt === undefined) n++;
+    return n;
+  }
+  entries(): MapIterator<[string, T]> {
+    return this.#live().entries();
+  }
+  keys(): MapIterator<string> {
+    return this.#live().keys();
+  }
+  values(): MapIterator<T> {
+    return this.#live().values();
+  }
+  [Symbol.iterator](): MapIterator<[string, T]> {
+    return this.#live().entries();
+  }
+  forEach(cb: (value: T, key: string, map: ReadonlyMap<string, T>) => void, thisArg?: unknown): void {
+    for (const [id, r] of this.#live()) cb.call(thisArg, r, id, this);
+  }
+
+  /** A throwaway snapshot of the live rows (iteration reads every row, so every row is a dependency). */
+  #live(): Map<string, T> {
+    const out = new Map<string, T>(); // eslint-disable-line svelte/prefer-svelte-reactivity
+    for (const [id, r] of this.#rows) if (r.deletedAt === undefined) out.set(id, r);
+    return out;
+  }
+}
+
 /** The `batch` index (ADR 0016): a trashed row under its trash batch id; a live row nowhere. */
-const trashBatch = (e: List | Task | Tag): string | readonly string[] =>
+const trashBatch = (e: List | Task | Tag | Goal | GoalCheckin): string | readonly string[] =>
   e.deletedAt !== undefined && e.trashBatchId !== "" ? e.trashBatchId : EMPTY;
 
 /** The `repeat` index (M5b, plan R9): every task with a rule under one key, trashed and done rows included. */
@@ -395,6 +445,9 @@ export const listStore = () => new EntityStore<List>({ parent: (l) => l.parentId
 export const taskStore = () =>
   new EntityStore<Task>({ list: (t) => t.listId, parent: (t) => t.parentTaskId, day: dayBuckets, batch: trashBatch, repeat: repeatKey, scheduled: scheduledIn });
 export const tagStore = () => new EntityStore<Tag>({ batch: trashBatch });
+export const goalStore = () => new EntityStore<Goal>({ batch: trashBatch });
+// A check-in under its goal and, trashed with its goal, under the goal's batch (`inBatch`: the trash counts them).
+export const goalCheckinStore = () => new EntityStore<GoalCheckin>({ goal: (c) => c.goalId, batch: trashBatch });
 export const taskTagStore = () => new EntityStore<TaskTag>({ task: (l) => l.taskId, tag: (l) => l.tagId });
 export const settingsStore = () => new EntityStore<UserSettings>({ user: (s) => s.userId });
 export const attachmentStore = () => new EntityStore<Attachment>({ task: (a) => a.taskId });

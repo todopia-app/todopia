@@ -9,6 +9,8 @@ import {
   type Entitlement,
   type ExternalCalendar,
   type ExternalEvent,
+  type Goal,
+  type GoalCheckin,
   type List,
   type Tag,
   type Task,
@@ -39,7 +41,10 @@ import {
   entitlementStore,
   externalCalendarStore,
   externalEventStore,
+  goalCheckinStore,
+  goalStore,
   listStore,
+  LiveRows,
   settingsStore,
   tagStore,
   taskStore,
@@ -168,6 +173,22 @@ export interface SyncEngine {
    */
   tagsOf(taskId: string): readonly TaskTag[];
   taggedWith(tagId: string): readonly TaskTag[];
+  /**
+   * The goals that are not in the trash, by id (ADR 0069). Unlike `lists` and `tags`, a trashed goal is NOT here: its
+   * readers are `goalRow` and `inBatch`. Same proxy rules as `lists`; `get` / `has` are reactive per key, `size` and
+   * iteration read every goal.
+   */
+  readonly goals: ReadonlyMap<string, Goal>;
+  /** Reactive: a goal's row whatever its state, trashed included (the undo's pre-image, the trash's names); undefined when absent. */
+  goalRow(id: string): Goal | undefined;
+  /**
+   * Every check-in this device has received, INCLUDING those trashed with their goal (`deletedAt` set). A check-in is
+   * never trashed on its own: a client CREATEs, UPDATEs (its value) and PURGEs one; it goes to the trash and back with
+   * its goal's batch. Same proxy rules as `lists`.
+   */
+  readonly checkins: ReadonlyMap<string, GoalCheckin>;
+  /** Reactive index read: the live check-ins of a goal (those trashed with it left out), in no particular order. Fresh array per call. */
+  checkinsOf(goalId: string): readonly GoalCheckin[];
   /**
    * Every settings row this device has received (the member's own, one per workspace). Same proxy
    * rules as `lists`. Settings rows are created by the server and only updated by clients.
@@ -300,7 +321,7 @@ export interface SyncEngine {
   /** Called when the pull stores new archive rows, or a bootstrap replace clears the archive. */
   onArchive(cb: (e: ArchiveEvent) => void): () => void;
   /**
-   * Reactive: the trash batch ids of every trashed list, task and tag the store holds (visible
+   * Reactive: the trash batch ids of every trashed list, task, tag and goal the store holds (visible
    * state: a pending DELETE adds its batch, a pending batch RESTORE or PURGE removes it), each
    * once, sorted. The store holds the whole trash (ADR 0016: the bootstrap sends it). A reader
    * re-runs only when a batch appears or disappears.
@@ -308,9 +329,16 @@ export interface SyncEngine {
   trashBatches(): readonly string[];
   /**
    * Reactive index read: the visible trashed rows of one batch, each kind ordered by sort key,
-   * then id. Fresh arrays per call; empty for an unknown batch.
+   * then id. Fresh arrays per call; empty for an unknown batch. A goal's batch holds the goal and, once the server's
+   * rows have arrived (the client does not cascade), its check-ins (`goalCheckins`: never a root, ordered by id).
    */
-  inBatch(batch: string): { lists: readonly List[]; tasks: readonly Task[]; tags: readonly Tag[] };
+  inBatch(batch: string): {
+    lists: readonly List[];
+    tasks: readonly Task[];
+    tags: readonly Tag[];
+    goals: readonly Goal[];
+    goalCheckins: readonly GoalCheckin[];
+  };
   /** Close the connection, flush persistence, release IndexedDB. */
   stop(): Promise<void>;
 }
@@ -345,8 +373,8 @@ const KNOWN_KINDS = [...KIND_NAMES].sort().join(",");
 // it (and so lacks the trash it did not watch being made) re-bootstraps once.
 const SNAPSHOT_SHAPE = KNOWN_KINDS + "+trash";
 
-/** The kinds whose rows have trash fields: the members of a trash batch. */
-const TRASHABLE = ["list", "task", "tag"] as const satisfies readonly Kind[];
+/** The kinds whose trashed rows make a batch (`trashBatches`); a goal's check-ins are in their goal's batch. */
+const TRASHABLE = ["list", "task", "tag", "goal"] as const satisfies readonly Kind[];
 const EMPTY_MUTATIONS: readonly Mutation[] = [];
 
 /**
@@ -367,6 +395,8 @@ const SNAPSHOT_ROWS: Readonly<Record<Kind, (s: Snapshot) => readonly Entity[]>> 
   list: (s) => s.lists,
   task: (s) => s.tasks,
   tag: (s) => s.tags,
+  goal: (s) => s.goals,
+  goal_checkin: (s) => s.goalCheckins,
   task_tag: (s) => s.taskTags,
   user_settings: (s) => s.userSettings,
   attachment: (s) => s.attachments,
@@ -386,6 +416,9 @@ class Engine implements SyncEngine {
   readonly #lists = listStore();
   readonly #tasks = taskStore();
   readonly #tags = tagStore();
+  readonly #goals = goalStore();
+  readonly #liveGoals = new LiveRows(this.#goals.visible);
+  readonly #goalCheckins = goalCheckinStore();
   readonly #taskTags = taskTagStore();
   readonly #settings = settingsStore();
   readonly #attachments = attachmentStore();
@@ -397,6 +430,8 @@ class Engine implements SyncEngine {
     list: this.#lists,
     task: this.#tasks,
     tag: this.#tags,
+    goal: this.#goals,
+    goal_checkin: this.#goalCheckins,
     task_tag: this.#taskTags,
     user_settings: this.#settings,
     attachment: this.#attachments,
@@ -422,7 +457,7 @@ class Engine implements SyncEngine {
   // Mutations whose own change (Change.client_mut_id) reached us; they no longer mask the row.
   readonly #applied = new Set<string>();
   readonly #ackedById = new Map<string, Acked>();
-  // Confirmed trashed rows of trashable kinds (`list`, `task`, `tag`) indexed by `trashBatchId`,
+  // Confirmed trashed rows (any kind with trash fields: a goal's check-ins too) indexed by `trashBatchId`,
   // so batch ops touch O(batchSize) rows instead of scanning every confirmed row of the workspace.
   readonly #confirmedByBatch = new Map<string, Map<string, Kind>>();
   #link: SyncStatus = "offline"; // what the transport reports; `status` refines it
@@ -552,6 +587,18 @@ class Engine implements SyncEngine {
   taggedWith(tagId: string): readonly TaskTag[] {
     return this.#taskTags.in("tag", tagId);
   }
+  get goals(): ReadonlyMap<string, Goal> {
+    return this.#liveGoals;
+  }
+  goalRow(id: string): Goal | undefined {
+    return this.#goals.visible.get(id);
+  }
+  get checkins(): ReadonlyMap<string, GoalCheckin> {
+    return this.#goalCheckins.visible;
+  }
+  checkinsOf(goalId: string): readonly GoalCheckin[] {
+    return this.#goalCheckins.in("goal", goalId).filter((c) => c.deletedAt === undefined);
+  }
   get settings(): ReadonlyMap<string, UserSettings> {
     return this.#settings.visible;
   }
@@ -631,11 +678,13 @@ class Engine implements SyncEngine {
     for (const kind of TRASHABLE) for (const b of this.#store(kind).keysOf("batch")) all.add(b);
     return [...all].sort();
   }
-  inBatch(batch: string): { lists: readonly List[]; tasks: readonly Task[]; tags: readonly Tag[] } {
+  inBatch(batch: string): ReturnType<SyncEngine["inBatch"]> {
     return {
       lists: this.#lists.in("batch", batch),
       tasks: this.#tasks.in("batch", batch),
       tags: this.#tags.in("batch", batch),
+      goals: this.#goals.in("batch", batch),
+      goalCheckins: this.#goalCheckins.in("batch", batch),
     };
   }
 

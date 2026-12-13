@@ -5,7 +5,7 @@ import "../../ui/tokens.css";
 import { ListKind, TaskStatus } from "../../core/pb/todopia/sync/v1/entities_pb";
 import { commandDefs, createCommands, createRegistry, loadRareSteps } from "../../commands";
 import { fakeContext, fakeEngine, type FakeContext } from "../../../../test/commands-fixtures";
-import { list, tag, task, ts } from "../../../../test/sync-fixtures";
+import { goal, goalCheckin, list, tag, task, ts } from "../../../../test/sync-fixtures";
 import Trash from "./Trash.svelte";
 
 // The trash panel (M5a spec §7, A19-A25): a fake engine (reactive) and the real commands. Entries,
@@ -126,6 +126,21 @@ describe("Trash", () => {
     await expect.element(restore(s, LIST)).toBeEnabled();
     await expect.element(restore(s, OLD)).toBeDisabled();
     await expect.element(purge(s, OLD)).toBeEnabled();
+  });
+
+  it("a trashed goal's entry counts its check-ins and shows Feather's target; Restore brings the goal back (goals spec §4.4)", async () => {
+    const s = await mount();
+    s.engine.goalRows.set("run", goal("run", { title: "Run", ...gone("bgo", 1) }));
+    for (const id of ["c1", "c2"]) s.engine.checkins.set(id, goalCheckin(id, "run", gone("bgo", 1)));
+    s.engine.change({ goal: ["run"], goal_checkin: ["c1", "c2"] });
+    const title = "Goal “Run” and 2 check-ins";
+    await expect.element(restore(s, title)).toBeEnabled();
+    await expect.element(purge(s, title)).toBeEnabled();
+    expect(target.querySelectorAll('[data-batch="bgo"] .kind svg circle')).toHaveLength(3);
+    await userEvent.click(restore(s, title));
+    expect(s.run).toHaveBeenCalledWith("trash.restore", { kind: "goal", id: "run", batch: "bgo" });
+    await expect.element(restore(s, title)).not.toBeInTheDocument();
+    expect(s.engine.goals.get("run")?.title).toBe("Run");
   });
 
   it("Restore runs trash.restore on the entry's root and the entry leaves", async () => {

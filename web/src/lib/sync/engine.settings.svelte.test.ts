@@ -154,7 +154,7 @@ describe("user settings", () => {
     const rows = loaded.entities.filter((x) => x.kind === "user_settings");
     expect(rows.map((x) => x.row.id)).toEqual(["s1"]);
     expect(rows[0]!.row).toEqual(settings("s1", "u1", { weekStart: 1, timeFormat: TimeFormat.H24 }));
-    expect(loaded.meta.get("kinds:w")).toBe("attachment,calendar_account,entitlement,external_calendar,external_event,list,tag,task,task_tag,user_settings+trash");
+    expect(loaded.meta.get("kinds:w")).toBe("attachment,calendar_account,entitlement,external_calendar,external_event,goal,goal_checkin,list,tag,task,task_tag,user_settings+trash");
 
     // Offline restart: the row is hydrated from IndexedDB without any request.
     env = makeEnv({ storage });
@@ -177,7 +177,7 @@ describe("user settings", () => {
     expect(engine.settingsOf("u1")?.weekStart).toBe(1);
     await engine.stop();
     const loaded = await (await openPersistence(storage)).load("w");
-    expect(loaded.meta.get("kinds:w")).toBe("attachment,calendar_account,entitlement,external_calendar,external_event,list,tag,task,task_tag,user_settings+trash");
+    expect(loaded.meta.get("kinds:w")).toBe("attachment,calendar_account,entitlement,external_calendar,external_event,goal,goal_checkin,list,tag,task,task_tag,user_settings+trash");
     env = undefined;
   });
 });

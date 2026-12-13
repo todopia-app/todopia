@@ -12,7 +12,7 @@ import { list, mut, tag, task, taskTag, ts } from "../../../test/sync-fixtures";
 // M5a (ADR 0016, spec §9): the trash in the snapshot, batch RESTORE / PURGE over the whole batch,
 // the visible batch index.
 
-const SHAPE = "attachment,calendar_account,entitlement,external_calendar,external_event,list,tag,task,task_tag,user_settings+trash";
+const SHAPE = "attachment,calendar_account,entitlement,external_calendar,external_event,goal,goal_checkin,list,tag,task,task_tag,user_settings+trash";
 
 let env: Env | undefined;
 
@@ -361,7 +361,7 @@ describe("trashBatches / inBatch", () => {
     expect(ids(b.tasks)).toEqual(["t1", "t2", "t3"]);
     expect(ids(b.tags)).toEqual([]);
     expect(ids(engine.inBatch("G").tags)).toEqual(["g1"]);
-    expect(engine.inBatch("nope")).toEqual({ lists: [], tasks: [], tags: [] });
+    expect(engine.inBatch("nope")).toEqual({ lists: [], tasks: [], tags: [], goals: [], goalCheckins: [] });
   });
 
   it("re-run on a delete, an optimistic restore and a purge; not on an unrelated edit", async () => {
