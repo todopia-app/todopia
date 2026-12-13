@@ -3,7 +3,7 @@ import { page, userEvent } from "vitest/browser";
 import { render } from "vitest-browser-svelte";
 import "../lib/ui/tokens.css";
 import "./app.css";
-import { isApplePlatform } from "../lib/commands";
+import { isApplePlatform, loadGoalStep } from "../lib/commands";
 import { uuidv7 } from "../lib/core/id";
 import { deviceZone, localDay, nowInstant } from "../lib/core/time";
 import type * as GoalsModule from "../lib/features/goals";
@@ -256,5 +256,44 @@ describe("the goal page in the shell", () => {
     await openGoal();
     expect(heading().element().closest("[hidden]")).toBeNull();
     expect(calendar()!.closest("[hidden]")).not.toBeNull();
+  });
+});
+
+describe("the goal dialog in the shell", () => {
+  it("⌘K New goal opens the dialog without the page; Create opens the new goal's page", async () => {
+    await mountShell();
+    await loadGoalStep();
+    await palette("New goal");
+    await userEvent.keyboard("{Enter}");
+    await expect.element(page.getByRole("dialog", { name: "New goal" })).toBeVisible();
+    expect(calendar()!.closest("[hidden]")).toBeNull();
+    await userEvent.fill(page.getByRole("textbox", { name: "What do you want to reach?" }), "Run 500 km");
+    await userEvent.fill(page.getByRole("textbox", { name: "Where you are now" }), "0");
+    await userEvent.fill(page.getByRole("textbox", { name: "Target" }), "500");
+    await userEvent.click(page.getByRole("button", { name: "Create goal" }));
+    await expect.element(page.getByRole("heading", { name: "Run 500 km" })).toBeVisible();
+    expect(page.getByRole("dialog", { name: "New goal" }).query()).toBeNull();
+    expect(calendar()!.closest("[hidden]")).not.toBeNull();
+  });
+
+  it("Esc closes it and nothing is created", async () => {
+    await mountShell();
+    await palette("New goal");
+    await userEvent.keyboard("{Enter}");
+    await expect.element(page.getByRole("dialog", { name: "New goal" })).toBeVisible();
+    await userEvent.keyboard("{Escape}");
+    expect(page.getByRole("dialog", { name: "New goal" }).query()).toBeNull();
+    expect(engine!.goals.size).toBe(1);
+  });
+
+  it("a chunk that fails to load says so and opens no dialog", async () => {
+    held = true;
+    await mountShell();
+    await palette("New goal");
+    await userEvent.keyboard("{Enter}");
+    await expect.poll(() => pending).toBeDefined();
+    pending!.reject();
+    await expect.element(page.getByText("The goal dialog could not load.")).toBeVisible();
+    expect(page.getByRole("dialog", { name: "New goal" }).query()).toBeNull();
   });
 });

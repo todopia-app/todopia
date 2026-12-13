@@ -341,6 +341,9 @@
   let logAsk = $state.raw<{ goalId: string }>();
   let Goals = $state.raw<typeof import("../lib/features/goals")>();
   let goalsFailed = $state(false);
+  // The goal dialog (goals plan Task 9): the chunk's `GoalDialog`, asked for by `ui.goalDialog` with or without the page
+  // open; the chunk loads first when it is not in (a failed load says so).
+  let goalAsk = $state.raw<{ id?: string }>();
   function mountGoals() {
     goalsFailed = false;
     loadGoals().then(
@@ -536,8 +539,10 @@
       logAsk = undefined;
     },
     goal: () => openedGoal,
-    // The goal dialog is the goals chunk's (goals plan Task 9): wired there.
-    goalDialog: () => {},
+    goalDialog: (o) => {
+      goalAsk = o;
+      if (!Goals && !loadedGoals()) mountGoals();
+    },
     logProgress: (goalId) => (logAsk = { goalId }),
     openPaywall: (plan) => {
       paywallPlan = plan;
@@ -884,7 +889,14 @@
   $effect.pre(() => {
     void route;
     void engine;
-    untrack(() => (overlay = null));
+    untrack(() => ((overlay = null), (goalAsk = undefined)));
+  });
+  // A failed load of the chunk the dialog waits for: say so instead of waiting for ever.
+  $effect(() => {
+    if (goalsFailed && goalAsk !== undefined && !Goals && !loadedGoals()) {
+      goalAsk = undefined;
+      notices.push({ message: "The goal dialog could not load.", tone: "error" });
+    }
   });
   guardSelection(selection, () => route, () => engine);
   guardPanel(panel, () => route, () => engine);
@@ -1178,6 +1190,14 @@
   {/if}
   {#if runtime && engine}
     <OverlayHost bind:this={overlayHost} {ui} commands={runtime.commands} {engine} search={runtime.search} userId={account.account?.userId} storage={device} />
+  {/if}
+  {#if goalAsk !== undefined && engine && commands}
+    {@const G = Goals ?? loadedGoals()}
+    {#if G}
+      {#key goalAsk}
+        <G.GoalDialog {engine} {commands} id={goalAsk.id} userId={account.account?.userId} onclose={() => (goalAsk = undefined)} />
+      {/key}
+    {/if}
   {/if}
   {#if Bill && overlay === "paywall" && runtime}
     {#key paywallOpens}
