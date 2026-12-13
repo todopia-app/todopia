@@ -1,6 +1,6 @@
 # Goals — design
 
-Status: draft for the owner's approval (2026-12-13). Brainstormed in chat; the owner approved a clickable prototype
+Status: approved by the owner (2026-12-13). Brainstormed in chat; the owner approved a clickable prototype
 (a throwaway HTML page, not in the repository) and picked approach A (§3).
 
 ## 1. Intent and why
@@ -36,7 +36,7 @@ the end.
 - Goals without a number ("publish a book" as a checklist of steps). A user can model it as "0 → 12 chapters".
 - Sub-goals, goal hierarchies, OKRs, shared or team goals.
 - Notes on a check-in, reminders to log, streaks.
-- Android and iOS screens: their ports are later milestones on the same proto (§9).
+- Android and iOS screens in the first step: they follow the web, in order (§9).
 
 **Anti-goals** (a failure even if it works)
 
@@ -289,9 +289,16 @@ Each with a title in `⌘K`:
 
 ## 9. Rollout
 
-1. Web and server (this spec): proto, migrations, server apply, web model, commands, UI.
-2. Android port, then iOS port: later milestones with their own specs, test-for-test against `proto/testdata/goals/`.
-   Until then the phones ignore goals and keep links intact (§4.6).
+Owner, 2026-12-13: all of it on one branch, `feat/goals`, never on `main`; the web first, then Android, then iOS.
+
+1. Web and server (this spec): proto, migrations, server apply, web model, commands, UI. Until the phone steps land
+   the phones ignore goals and keep links intact (§4.6).
+2. Android port, test-for-test against `proto/testdata/goals/`, after the web step is done and seen by the owner.
+3. iOS port, the same, after Android.
+
+Each phone step starts with a short addendum to this spec for its screens (where the goals live on a phone, the
+road at phone width, log progress by touch), shown to the owner before it is built; the model, the derived numbers
+and the sync rules are this spec's.
 
 An ADR records the two new entity kinds, the "latest per day by arrival" read of check-ins and their hard delete.
 
