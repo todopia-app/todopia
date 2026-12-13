@@ -36,7 +36,7 @@ const data = (...mutations: Mutation[]): CommandResult => ({ kind: "data", mutat
 export const steps: { [K in GoalStepId]: (ctx: CommandContext, a: CommandArgs[K]) => CommandResult | null } = {
   // The goal at the end of the order, then its first check-in when given.
   "goal.create": (ctx, a) => {
-    const g = createGoal({ ...rounded(a.fields), title: a.fields.title.trim(), sortKey: endSortKey(goalsInOrder(ctx.engine)) });
+    const g = createGoal({ ...rounded(a.fields), id: a.id, title: a.fields.title.trim(), sortKey: endSortKey(goalsInOrder(ctx.engine)) });
     const first = a.firstCheckin;
     return first === undefined ? data(g) : data(g, createCheckin({ goalId: g.id, date: first.date, value: roundValue(first.value) }));
   },
@@ -46,9 +46,9 @@ export const steps: { [K in GoalStepId]: (ctx: CommandContext, a: CommandArgs[K]
     return g === undefined ? null : data(updateGoal(g, rounded(a.fields)));
   },
 
-  // A pure DELETE: the app's goal host closes the page when its goal is no longer live.
+  // A pure DELETE: the app's goal host closes the page when its goal is no longer live. No id: the open page's (⌘K).
   "goal.delete": (ctx, a) => {
-    const g = liveGoal(ctx.engine, a.id);
+    const g = liveGoal(ctx.engine, a?.id ?? ctx.ui.goal());
     return g === undefined ? null : data(trashGoal(g));
   },
 

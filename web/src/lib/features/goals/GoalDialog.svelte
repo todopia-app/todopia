@@ -1,8 +1,9 @@
 <script lang="ts">
   import { untrack } from "svelte";
   import type { Commands } from "../../commands";
+  import { uuidv7 } from "../../core/id";
   import { deviceZone, isoOfEpochDay, wallClock } from "../../core/time";
-  import { goalsInOrder, liveGoal, type GoalFields } from "../../model/goal";
+  import { liveGoal, type GoalFields } from "../../model/goal";
   import { roundValue } from "../../model/goal-edit";
   import { formatCompact, suggestMilestones } from "../../model/goal-math";
   import { HUES, type Hue } from "../../model/list";
@@ -13,7 +14,8 @@
 
   // The create / edit dialog (goals spec §6.4), the `goals` chunk's: `app`'s shell mounts it for `ui.goalDialog` (the
   // sidebar's `+`, `⌘K` "New goal…", "Edit goal…") without the page being open. Create runs `goal.create` (one undo
-  // step), pins the goal when none is pinned, and opens it; Edit runs `goal.edit` with only the fields that changed.
+  // step) with an id made here, then pins that goal when none is pinned and opens it (after the step's lazy chunk when
+  // the run waits for it); a refused run keeps the dialog open. Edit runs `goal.edit` with only the fields that changed.
   // Every number is judged as the goal step stores it, rounded to 2 decimals. "Started earlier?" starts collapsed: the
   // goal starts today at "where you are now"; expanded, the start comes from its two fields and "now" becomes the first
   // check-in. Milestones are suggested until the user touches them; a change of start or target keeps the ones that
@@ -68,6 +70,9 @@
   // The user's milestone list once they touched it (or the goal's own in Edit); before, Create suggests.
   let userMs = $state<number[] | undefined>(goal ? [...goal.milestones] : undefined);
   let msText = $state("");
+  // The new goal's id, one per dialog: a second submit while the first waits for the lazy step names the same goal, which
+  // `goal.create` then refuses (the id is taken), so one dialog never makes two goals.
+  const newId = uuidv7();
 
   const num = (t: string) => parseValue(t, prefix, locale);
   const nowValue = $derived(num(nowText));
@@ -78,10 +83,21 @@
     startValue !== undefined && targetValue !== undefined && roundValue(startValue) !== roundValue(targetValue) ? { start: startValue, target: targetValue } : undefined,
   );
 
+  // The latest start: today, or a goal's own start when another zone made it "tomorrow" (the server allows today + 1),
+  // so its Edit is never blocked by the date it already has; and never after the earliest check-in.
+  const latestStart = goal !== undefined && goal.startDate > today ? goal.startDate : today;
   const earliest = $derived(goal === undefined ? undefined : engine.checkinsOf(goal.id).map((c) => c.date).sort()[0]);
-  const startMax = $derived(earliest !== undefined && earliest < today ? earliest : today);
+  const startMax = $derived(earliest !== undefined && earliest < latestStart ? earliest : latestStart);
   const startError = $derived(
-    !startOpen ? undefined : !/^\d{4}-\d{2}-\d{2}$/.test(startDate) ? "Pick the day it started" : startDate > today ? "The start can't be in the future" : startDate > startMax ? "The start can't be after the first check-in" : undefined,
+    !startOpen
+      ? undefined
+      : !/^\d{4}-\d{2}-\d{2}$/.test(startDate)
+        ? "Pick the day it started"
+        : startDate > latestStart
+          ? "The start can't be in the future"
+          : startDate > startMax
+            ? "The start can't be after the first check-in"
+            : undefined,
   );
   const deadlineError = $derived(deadline !== "" && /^\d{4}-\d{2}-\d{2}$/.test(startDay) && deadline <= startDay ? "The deadline must come after the start" : undefined);
 
@@ -133,7 +149,6 @@
       return;
     }
     if (nowValue === undefined) return;
-    const before = new Set(engine.goals.keys());
     const fields: GoalFields = {
       title: titleText.trim(),
       color,
@@ -145,12 +160,16 @@
       deadline,
       milestones,
     };
-    const ran = commands.run("goal.create", { fields, ...(startOpen ? { firstCheckin: { date: today, value: nowValue } } : {}) });
-    if (ran !== "ran") return;
-    const made = goalsInOrder(engine).find((g) => !before.has(g.id));
-    if (made !== undefined) {
-      if (liveGoal(engine, userId === undefined ? undefined : engine.settingsOf(userId)?.pinnedGoalId) === undefined) commands.run("goal.pin", { id: made.id });
-      commands.run("goal.open", { id: made.id });
+    const id = newId;
+    const ran = commands.run("goal.create", { id, fields, ...(startOpen ? { firstCheckin: { date: today, value: nowValue } } : {}) });
+    if (ran === "ran") created(id);
+    else if (ran instanceof Promise) void ran.then((o) => o.ok && created(id));
+  }
+
+  function created(id: string) {
+    if (liveGoal(engine, id) !== undefined) {
+      if (liveGoal(engine, userId === undefined ? undefined : engine.settingsOf(userId)?.pinnedGoalId) === undefined) commands.run("goal.pin", { id });
+      commands.run("goal.open", { id });
     }
     onclose();
   }

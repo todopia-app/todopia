@@ -5,7 +5,7 @@ import "../../ui/tokens.css";
 import { EntityKind, ListKind, Op, type Goal, type GoalCheckin } from "../../core/pb/todopia/sync/v1/entities_pb";
 import { commandDefs, createCommands, createRegistry, loadGoalStep } from "../../commands";
 import type { CommandContext } from "../../commands";
-import { fakeContext, fakeEngine } from "../../../../test/commands-fixtures";
+import { fakeAccess, fakeContext, fakeEngine } from "../../../../test/commands-fixtures";
 import { goal, goalCheckin, list, settings } from "../../../../test/sync-fixtures";
 import GoalDialog from "./GoalDialog.svelte";
 
@@ -17,7 +17,7 @@ const NOW = new Date(2026, 11, 13, 12);
 
 afterEach(() => vi.restoreAllMocks());
 
-async function mountDialog(o: { id?: string; goals?: Goal[]; checkins?: GoalCheckin[]; pinned?: string } = {}) {
+async function mountDialog(o: { id?: string; goals?: Goal[]; checkins?: GoalCheckin[]; pinned?: string; canEdit?: boolean } = {}) {
   const engine = fakeEngine({
     reactive: true,
     lists: [list("inbox", { kind: ListKind.INBOX, name: "Inbox", sortKey: "A" })],
@@ -29,6 +29,7 @@ async function mountDialog(o: { id?: string; goals?: Goal[]; checkins?: GoalChec
     inboxId: () => "inbox",
     now: () => NOW,
     account: { account: { userId: "u1" } } as unknown as CommandContext["account"],
+    access: fakeAccess({ canEdit: o.canEdit ?? true }),
   });
   const commands = createCommands(ctx, createRegistry(commandDefs));
   await loadGoalStep();
@@ -100,6 +101,47 @@ describe("New goal", () => {
     expect(pin.patch.case === "userSettings" && pin.patch.value.pinnedGoalId).toBe(g!.id);
     expect(ctx.ui.openGoal).toHaveBeenCalledWith(g!.id);
     expect(onclose).toHaveBeenCalledOnce();
+  });
+
+  it("names the goal it creates (a client-made id) and pins and opens that one", async () => {
+    // Another goal arriving from the server meanwhile must not be taken for the new one.
+    const { engine, ctx } = await mountDialog({ goals: [goal("g0")] });
+    await fillValid();
+    await userEvent.click(create());
+    const g = engine.calls[0]![0]!;
+    expect(g.id).toMatch(/^[0-9a-f]{8}-[0-9a-f]{4}-7/);
+    expect(engine.goals.has(g.id)).toBe(true);
+    expect(ctx.ui.openGoal).toHaveBeenCalledWith(g.id);
+  });
+
+  it("a run that waits for the goal step's chunk pins and opens the goal once it lands, then closes", async () => {
+    const { engine, ctx, commands, onclose } = await mountDialog();
+    const real = commands.run.bind(commands);
+    let landed: (() => void) | undefined;
+    // The lazy path (`viaGoalStep`): the run answers a Promise; the step runs when the chunk lands.
+    vi.spyOn(commands, "run").mockImplementation(((id: string, ...a: unknown[]) =>
+      id === "goal.create"
+        ? new Promise((resolve) => (landed = () => resolve(real(id as "goal.create", a[0] as never) === "ran" ? { ok: true } : { ok: false, error: "cancelled" })))
+        : real(id as never, ...(a as []))) as typeof commands.run);
+    await fillValid();
+    await userEvent.click(create());
+    expect(onclose).not.toHaveBeenCalled();
+    expect(ctx.ui.openGoal).not.toHaveBeenCalled();
+    landed!();
+    await expect.poll(() => onclose.mock.calls.length).toBe(1);
+    const g = engine.calls[0]![0]!;
+    expect(ctx.ui.openGoal).toHaveBeenCalledWith(g.id);
+    expect(engine.calls[1]![0]!.patch.case === "userSettings" && engine.calls[1]![0]!.patch.value.pinnedGoalId).toBe(g.id);
+  });
+
+  it("a refused create (no access: the paywall) keeps the dialog open", async () => {
+    const { engine, ctx, onclose } = await mountDialog({ canEdit: false });
+    await fillValid();
+    await userEvent.click(create());
+    expect(engine.calls).toEqual([]);
+    expect(onclose).not.toHaveBeenCalled();
+    expect(ctx.ui.openGoal).not.toHaveBeenCalled();
+    await expect.element(title()).toHaveValue("Reach 10k");
   });
 
   it("does not pin when a goal is pinned already", async () => {
@@ -215,6 +257,58 @@ describe("Edit goal", () => {
     expect(msValues()).toEqual([5000, 10000, 25000]);
     expect(page.getByRole("status").elements()).toEqual([]);
     await expect.element(save()).toBeDisabled();
+  });
+
+  it("a goal another zone started 'tomorrow' (the server allows today + 1) still edits; only a changed date is judged", async () => {
+    const tomorrow = "2026-12-14";
+    const { engine, onclose } = await mountDialog({ id: "yt", goals: [goal("yt", { title: "YouTube", startDate: tomorrow, targetValue: 50000 })], checkins: [goalCheckin("c1", "yt", { date: tomorrow, value: 10 })] });
+    expect((page.getByLabelText("Started on").element() as HTMLInputElement).max).toBe(tomorrow);
+    await userEvent.fill(title(), "YouTube subscribers");
+    await expect.element(save()).toBeEnabled();
+    expect(page.getByRole("alert").elements()).toEqual([]);
+    await userEvent.fill(page.getByLabelText("Started on"), "2026-12-15");
+    await expect.element(page.getByText("The start can't be in the future")).toBeVisible();
+    await expect.element(save()).toBeDisabled();
+    await userEvent.fill(page.getByLabelText("Started on"), tomorrow);
+    await userEvent.click(save());
+    expect(engine.calls[0]![0]!.mask?.paths).toEqual(["title"]);
+    expect(onclose).toHaveBeenCalledOnce();
+  });
+
+  it("a start value past a milestone drops it and says so; a start date change keeps the milestones", async () => {
+    const { engine } = await mountDialog({ id: "yt", goals: [yt()], checkins: log() });
+    await userEvent.fill(page.getByRole("textbox", { name: "Value then" }), "6,000");
+    expect(msValues()).toEqual([10000, 25000]);
+    await expect.element(page.getByText("1 milestone no longer fits and will be removed")).toBeVisible();
+    await userEvent.click(save());
+    const [m] = engine.calls[0]!;
+    expect(m!.mask?.paths).toEqual(["start_value", "milestones"]);
+    expect(m!.patch.case === "goal" && [m!.patch.value.startValue, m!.patch.value.milestones]).toEqual([6000, [10000, 25000]]);
+  });
+
+  it("a start date change alone sends only the date", async () => {
+    const { engine } = await mountDialog({ id: "yt", goals: [yt()], checkins: log() });
+    await userEvent.fill(page.getByLabelText("Started on"), "2025-08-01");
+    expect(msValues()).toEqual([5000, 10000, 25000]);
+    await userEvent.click(save());
+    expect(engine.calls[0]![0]!.mask?.paths).toEqual(["start_date"]);
+  });
+
+  it("Save stays off for a change that rounds to the same value (50,000 → 50,000.004)", async () => {
+    await mountDialog({ id: "yt", goals: [yt()], checkins: log() });
+    await userEvent.fill(target(), "50,000.004");
+    await expect.element(save()).toBeDisabled();
+    await userEvent.fill(page.getByRole("textbox", { name: "Value then" }), "1,200.001");
+    await expect.element(save()).toBeDisabled();
+  });
+
+  it("a refused edit (no access: the paywall) keeps the dialog open", async () => {
+    const { engine, onclose } = await mountDialog({ id: "yt", goals: [yt()], checkins: log(), canEdit: false });
+    await userEvent.fill(title(), "YouTube subscribers");
+    await userEvent.click(save());
+    expect(engine.calls).toEqual([]);
+    expect(onclose).not.toHaveBeenCalled();
+    await expect.element(title()).toHaveValue("YouTube subscribers");
   });
 
   it("closes when its goal is trashed", async () => {

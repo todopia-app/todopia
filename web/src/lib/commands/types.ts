@@ -577,13 +577,14 @@ export interface CommandArgs {
   /** Goals (goals spec §6.8): `goal.new` opens the dialog; the dialog's Save runs `goal.create`, then `goal.pin` when none is pinned. */
   "goal.new": void;
   /** Data, one undo step: the goal and, with `firstCheckin`, its first check-in. Does not pin. */
-  "goal.create": { fields: GoalFields; firstCheckin?: { date: string; value: number } };
+  "goal.create": { /** A client-made id (the dialog pins and opens it); default a fresh UUIDv7. */ id?: string; fields: GoalFields; firstCheckin?: { date: string; value: number } };
   "goal.edit": { id: string; fields: Partial<GoalFields> };
-  "goal.editDialog": { id: string };
+  /** `id` defaults to the open goal page's (⌘K). */
+  "goal.editDialog": { id?: string };
   "goal.open": { id: string };
   "goal.close": void;
-  /** A pure DELETE (trash): the app's goal host closes the page when its goal is no longer live. */
-  "goal.delete": { id: string };
+  /** A pure DELETE (trash): the app's goal host closes the page when its goal is no longer live. `id` defaults to the open page's (⌘K). */
+  "goal.delete": { id?: string };
   "goal.reorder": { id: string; sortKey: string; /** The neighbours a rebalance renumbers (ADR 0006), written in the same undo step. */ changed?: { id: string; sortKey: string }[] };
   /** `l`: opens Log progress on the open goal page (`id` defaults to it). */
   "goal.startLog": { id?: string };

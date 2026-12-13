@@ -60,7 +60,9 @@ export const create: Command<"goal.create"> = {
   id: "goal.create",
   title: "Create goal",
   internal: true,
-  when: (_ctx, a) => a.fields.title.trim() !== "" && (a.firstCheckin === undefined || Number.isFinite(a.firstCheckin.value)),
+  // A client-made id must be new (as `task.create`'s): a trashed goal keeps its row.
+  when: (ctx, a) =>
+    a.fields.title.trim() !== "" && (a.id === undefined || ctx.engine.goalRow(a.id) === undefined) && (a.firstCheckin === undefined || Number.isFinite(a.firstCheckin.value)),
   run: viaGoalStep("goal.create"),
 };
 
@@ -72,13 +74,25 @@ export const edit: Command<"goal.edit"> = {
   run: viaGoalStep("goal.edit"),
 };
 
+/**
+ * The goal a page command acts on: the one named (a row's menu), else the open page's (`l`, ⌘K, which calls a command
+ * without variants with no arguments).
+ */
+const targetGoal = (ctx: CommandContext, a: { id?: string } | undefined): Goal | undefined => liveGoal(ctx.engine, a?.id ?? ctx.ui.goal());
+
+/** A row's menu names its goal already; ⌘K names the open page's: "Edit goal: Weight…". */
+const pageTitle = (verb: string, ellipsis: string) => (ctx: CommandContext, a: { id?: string } | undefined) =>
+  a?.id !== undefined ? `${verb}${ellipsis}` : `${verb}: ${targetGoal(ctx, a)?.title ?? ""}${ellipsis}`;
+
 export const editDialog: Command<"goal.editDialog"> = {
   id: "goal.editDialog",
   input: true,
-  title: "Edit goal…",
-  when: (ctx, a) => liveGoal(ctx.engine, a.id) !== undefined,
+  title: pageTitle("Edit goal", "…"),
+  when: (ctx, a) => targetGoal(ctx, a) !== undefined,
   run: (ctx, a) => {
-    ctx.ui.goalDialog({ id: a.id });
+    const g = targetGoal(ctx, a);
+    if (g === undefined) return null;
+    ctx.ui.goalDialog({ id: g.id });
     return done;
   },
 };
@@ -111,9 +125,9 @@ export const close: Command<"goal.close"> = {
 
 export const remove: Command<"goal.delete"> = {
   id: "goal.delete",
-  title: "Delete goal",
+  title: pageTitle("Delete goal", ""),
   danger: true,
-  when: (ctx, a) => liveGoal(ctx.engine, a.id) !== undefined,
+  when: (ctx, a) => targetGoal(ctx, a) !== undefined,
   run: viaGoalStep("goal.delete"),
 };
 
@@ -125,9 +139,6 @@ export const reorder: Command<"goal.reorder"> = {
   run: viaGoalStep("goal.reorder"),
 };
 
-/** The goal `l` and the palette act on: the one named, else the open page's. */
-const logTarget = (ctx: CommandContext, a: { id?: string } | undefined): Goal | undefined => liveGoal(ctx.engine, a?.id ?? ctx.ui.goal());
-
 export const startLog: Command<"goal.startLog"> = {
   id: "goal.startLog",
   input: true,
@@ -135,9 +146,9 @@ export const startLog: Command<"goal.startLog"> = {
   keywords: ["goal", "check-in", "value"],
   // `l` is a goal-page key: with no page open the binding answers nothing and the key falls through.
   keys: [{ shortcut: "l", title: "Log progress", args: (ctx) => (ctx.ui.goal() === undefined ? undefined : {}) }],
-  when: (ctx, a) => logTarget(ctx, a) !== undefined,
+  when: (ctx, a) => targetGoal(ctx, a) !== undefined,
   run: (ctx, a) => {
-    const g = logTarget(ctx, a);
+    const g = targetGoal(ctx, a);
     if (g === undefined) return null;
     ctx.ui.logProgress(g.id);
     return done;

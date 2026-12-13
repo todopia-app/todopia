@@ -64,6 +64,23 @@ describe("goal.create", () => {
     expect(f.engine.calls[0]!.map((m) => m.entity)).toEqual([EntityKind.GOAL]);
   });
 
+  it("a client-made id (the dialog's) is the goal's and its first check-in's goal id", () => {
+    const f = setup();
+    const id = "0193a1b2-c3d4-7e5f-8a9b-00000000abcd";
+    f.cmds.run("goal.create", { id, fields: FIELDS, firstCheckin: { date: "2026-12-02", value: 90 } });
+    const [g, c] = f.engine.calls[0]!;
+    expect(g!.id).toBe(id);
+    expect(c!.patch.case === "goalCheckin" && c!.patch.value.goalId).toBe(id);
+    expect(f.engine.goals.has(id)).toBe(true);
+  });
+
+  it("a taken id, a trashed goal's too, is refused: one dialog never makes two goals", () => {
+    const f = setup({ goals: [goal("g1"), goal("gt", { deletedAt: at(5) })] });
+    expect(f.cmds.run("goal.create", { id: "g1", fields: FIELDS })).toBe("unavailable");
+    expect(f.cmds.run("goal.create", { id: "gt", fields: FIELDS })).toBe("unavailable");
+    expect(f.engine.calls).toEqual([]);
+  });
+
   it("a blank title or a non-finite first value does nothing", () => {
     const f = setup();
     f.cmds.run("goal.create", { fields: { ...FIELDS, title: "  " } });
@@ -238,6 +255,25 @@ describe("the goal page effects", () => {
     expect(f.ui.goalDialog).toHaveBeenLastCalledWith({});
     f.cmds.run("goal.editDialog", { id: "g1" });
     expect(f.ui.goalDialog).toHaveBeenLastCalledWith({ id: "g1" });
+  });
+
+  it("⌘K's Edit goal and Delete goal act on the open page's goal and name it; a row's menu names neither", () => {
+    const f = setup({ goals: [goal("g1", { title: "Weight" })] });
+    // The palette calls an argful command without variants with no arguments.
+    const p = f.cmds as unknown as { available(id: string, a?: unknown): boolean; title(id: string, a?: unknown): string; run(id: string, a?: unknown): unknown };
+    // No page open: nothing to act on, so the palette offers neither.
+    expect(p.available("goal.editDialog")).toBe(false);
+    expect(p.available("goal.delete")).toBe(false);
+    f.ui.openGoal("g1");
+    expect(p.available("goal.editDialog")).toBe(true);
+    expect(p.title("goal.editDialog")).toBe("Edit goal: Weight…");
+    expect(p.title("goal.delete")).toBe("Delete goal: Weight");
+    expect(p.title("goal.editDialog", { id: "g1" })).toBe("Edit goal…");
+    expect(p.title("goal.delete", { id: "g1" })).toBe("Delete goal");
+    p.run("goal.editDialog");
+    expect(f.ui.goalDialog).toHaveBeenLastCalledWith({ id: "g1" });
+    p.run("goal.delete");
+    expect(f.engine.calls[0]!.map((m) => [m.op, m.id])).toEqual([[Op.DELETE, "g1"]]);
   });
 
   it("goal.open opens a live goal; its variants list live goals only, titled", () => {
