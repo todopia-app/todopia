@@ -83,7 +83,7 @@
   import EventPopoverHost from "./EventPopoverHost.svelte";
   import { createHeadingFolds } from "./heading-folds";
   import { loadTrash } from "./trash-chunk";
-  import { loadGoals } from "./goal-chunk";
+  import { loadedGoals, loadGoals } from "./goal-chunk";
   import { loadBillingBar } from "./billing-chunk";
 
   // The signed-in app (spec M1c §4.4): top bar, the main area (the calendar, M3a) with the
@@ -263,14 +263,14 @@
 
   type QuestionHost = { confirm(o: ConfirmOptions): Promise<boolean>; ask(o: AskOptions): Promise<string | undefined> };
   let confirmHost = $state<QuestionHost>();
-  // The secondary dialog and panel hosts (`ConfirmHost`, `ListPickerHost`, `SettingsHost`, `TrashHost`, `GoalHost`)
+  // The secondary dialog and panel hosts (`ConfirmHost`, `ListPickerHost`, `SettingsHost`, `TrashHost`)
   // live in one lazy chunk: preloaded when idle, mounted once loaded; a dialog request before that
-  // awaits it, and visiting settings, trash or a goal page loads it immediately.
+  // awaits it, and visiting settings or trash loads it immediately.
   let Hosts = $state<typeof import("./hosts")>();
   const mountHosts = () => loadHosts().then((m) => (Hosts ??= m));
   preloadWhenIdle(mountHosts);
   $effect(() => {
-    if ((route.name === "settings" || panel.current === "trash" || openedGoal !== undefined) && !Hosts) void mountHosts().catch(() => {});
+    if ((route.name === "settings" || panel.current === "trash") && !Hosts) void mountHosts().catch(() => {});
   });
   async function ensureHosts(): Promise<boolean> {
     if (Hosts) return true;
@@ -322,6 +322,7 @@
 
   let editorHost = $state<{
     focusTitle(id: string): boolean;
+    inCalendar(): boolean;
     selectedImage(): ReturnType<UiPorts["selectedImage"]>;
     selectedAttachment(): ReturnType<UiPorts["selectedAttachment"]>;
     attach: UiPorts["attach"];
@@ -330,11 +331,24 @@
   // The open overlay (the palette or the shortcut sheet): one at a time, showing one replaces the
   // other. `OverlayHost` renders it; it closes on a route change and on an engine change (below).
   let overlay = $state<Overlay | null>(null);
-  // The open goal page's goal (goals spec §6.2): `GoalHost` shows it in the calendar's area, the calendar stays mounted
-  // under it, hidden. `logAsk` is the last `ui.logProgress` request (a new object each time), the page's to answer;
-  // opening or closing a page drops it, so a later page never answers an old one.
+  // The open goal page's goal (goals spec §6.2): the `goals` chunk's `GoalHost` shows it in the calendar's area, the
+  // calendar stays mounted under it, hidden. `logAsk` is the last `ui.logProgress` request (a new object each time),
+  // the page's to answer; opening or closing a page drops it, so a later page never answers an old one. The chunk is
+  // preloaded when idle and loaded when a goal opens (R13); until it arrives the area says so, with Retry after a failure.
   let openedGoal = $state<string | undefined>();
   let logAsk = $state.raw<{ goalId: string }>();
+  let Goals = $state.raw<typeof import("../lib/features/goals")>();
+  let goalsFailed = $state(false);
+  function mountGoals() {
+    goalsFailed = false;
+    loadGoals().then(
+      (m) => (Goals = m),
+      () => (goalsFailed = true),
+    );
+  }
+  $effect(() => {
+    if (openedGoal !== undefined && !Goals && !loadedGoals()) untrack(mountGoals);
+  });
   // The external event whose popover is open (`openEvent`, spec 2026-11-27 §5.4); the task editor opening closes it.
   const events = createEventPort();
   $effect(() => {
@@ -501,7 +515,9 @@
     },
     overlay: () => overlay,
     showOverlay: (o) => (overlay = o),
+    // The compact editor hanging on a calendar card goes with the calendar it is anchored in (R12).
     openGoal: (id) => {
+      if (editorHost?.inCalendar()) editor.port.closeEditor();
       openedGoal = id;
       logAsk = undefined;
     },
@@ -535,8 +551,9 @@
         (s && onScreen(s) ? s.surface : null) ??
         surfaceOf(document.activeElement) ??
         ((narrow && pane === "calendar") || slotHidden ? "calendar" : "sidebar");
-      // The trash is no selection surface (A6): `j` / `k` aimed at the sidebar do nothing while it shows.
-      if (surface === "sidebar" && panel.current === "trash") return undefined;
+      // The trash is no selection surface (A6): `j` / `k` aimed at the sidebar do nothing while it shows; nor is the
+      // calendar under a goal page (R12).
+      if (surface === "sidebar" ? panel.current === "trash" : openedGoal !== undefined) return undefined;
       // The step focuses its item: that `focusin` is the step's (`selection.step`).
       const next = selection.step(() => (surface === "calendar" ? calendarHost?.stepSelection(by) : sidebar?.stepSelection(by)), extend && s !== null);
       return next?.id;
@@ -564,7 +581,7 @@
 
   /** Whether an item's surface is on screen (A30; the sidebar's not while the panel is hidden); surface null always is. */
   function onScreen(s: SelectionItem): boolean {
-    if (s.surface === "sidebar" && slotHidden) return false;
+    if (s.surface === "sidebar" ? slotHidden : s.surface === "calendar" && openedGoal !== undefined) return false;
     return !narrow || s.surface === null || s.surface === (pane === "lists" ? "sidebar" : "calendar");
   }
 
@@ -1082,8 +1099,15 @@
               openOn={calendarOpenOn}
             />
           </div>
-          {#if Hosts && openedGoal !== undefined}
-            <Hosts.GoalHost {engine} {commands} goalId={openedGoal} {logAsk} onclose={ui.closeGoal} />
+          {#if openedGoal !== undefined}
+            {@const G = Goals ?? loadedGoals()}
+            {#if G}
+              <G.GoalHost {engine} {commands} goalId={openedGoal} {logAsk} onclose={ui.closeGoal} />
+            {:else if goalsFailed}
+              <p class="goal-wait" role="alert">Goal could not load. <button type="button" onclick={mountGoals}>Retry</button></p>
+            {:else}
+              <p class="goal-wait" role="status">Loading…</p>
+            {/if}
           {/if}
         </main>
         {#if Resizer && !narrow && !view.hidden}
@@ -1336,5 +1360,11 @@
   }
   .calendar-slot[hidden] {
     display: none;
+  }
+  .goal-wait {
+    flex: 1;
+    margin: 0;
+    padding: var(--space-4);
+    color: var(--muted-foreground);
   }
 </style>

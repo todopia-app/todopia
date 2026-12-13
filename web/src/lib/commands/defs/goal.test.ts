@@ -237,6 +237,34 @@ describe("the goal page effects", () => {
     expect(f.ui.closeGoal).toHaveBeenCalledTimes(3);
   });
 
+  it("the commands that move the view close the page first, then act (R12)", () => {
+    const f = setup({ goals: [goal("g1")], tasks: [task("t1")] });
+    const run = f.cmds.run as (id: string, args?: unknown) => unknown;
+    const runs: [string, unknown?][] = [
+      ["calendar.prev"],
+      ["calendar.next"],
+      ["calendar.setDays", { n: 5 }],
+      ["calendar.goToDate", { day: 20_000 }],
+      ["calendar.newTask"],
+      ["task.reveal", { id: "t1" }],
+    ];
+    for (const [id, args] of runs) {
+      f.ui.openGoal("g1");
+      f.ui.closeGoal.mockClear();
+      expect(run(id, args), id).not.toBe("unavailable");
+      expect(f.ui.closeGoal, id).toHaveBeenCalledTimes(1);
+    }
+  });
+
+  it("zoom and the all-day lane are unavailable while a page is open (R12)", () => {
+    const f = setup({ goals: [goal("g1")] });
+    f.ui.openGoal("g1");
+    for (const id of ["calendar.zoomIn", "calendar.zoomOut", "calendar.zoomReset", "calendar.toggleHeader"] as const) expect(f.cmds.run(id), id).toBe("unavailable");
+    expect(f.cmds.run("calendar.setHeaderLanes", { n: 3 })).toBe("unavailable");
+    f.ui.closeGoal();
+    expect(f.cmds.run("calendar.zoomIn")).not.toBe("unavailable");
+  });
+
   it("they do not close anything when no page is open", () => {
     const f = setup();
     f.cmds.run("calendar.view", { view: "day" });

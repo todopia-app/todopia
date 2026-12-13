@@ -76,6 +76,7 @@ describe("the chunk loaders", () => {
   it("the goal page: unloaded, then the module, memoised", async () => {
     expect(loadedGoals()).toBeUndefined();
     const m = await loadGoals();
+    expect(m.GoalHost).toBeDefined();
     expect(m.GoalPage).toBeDefined();
     expect(loadedGoals()).toBe(m);
     expect(await loadGoals()).toBe(m);

@@ -153,17 +153,21 @@ describe("check-entry", () => {
     expect(onboardingSources(sources)).toEqual(["../../src/lib/features/onboarding/WelcomeTour.svelte", "../../src/lib/features/onboarding/cards.ts"]);
   });
 
-  it("finds the goal page's modules among the sources, not the model, the commands or the shell's loader and host", () => {
+  it("finds the goal page's modules (with its host) among the sources, not the model, the commands or the shell's loader", () => {
     const sources = [
+      "../../src/lib/features/goals/GoalHost.svelte",
       "../../src/lib/features/goals/GoalPage.svelte",
       "../../src/lib/features/goals/index.ts",
       "../../src/lib/model/goal.ts",
       "../../src/lib/model/goal-math.ts",
       "../../src/lib/commands/defs/goal.ts",
       "../../src/app/goal-chunk.ts",
-      "../../src/app/GoalHost.svelte",
     ];
-    expect(goalsSources(sources)).toEqual(["../../src/lib/features/goals/GoalPage.svelte", "../../src/lib/features/goals/index.ts"]);
+    expect(goalsSources(sources)).toEqual([
+      "../../src/lib/features/goals/GoalHost.svelte",
+      "../../src/lib/features/goals/GoalPage.svelte",
+      "../../src/lib/features/goals/index.ts",
+    ]);
   });
 
   it("fails an entry with a goal page module", () => {

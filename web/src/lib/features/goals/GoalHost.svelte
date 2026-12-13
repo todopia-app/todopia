@@ -1,0 +1,57 @@
+<script lang="ts">
+  import { untrack } from "svelte";
+  import type { Commands } from "../../commands";
+  import { deviceZone, isoOfEpochDay, wallClock } from "../../core/time";
+  import { liveGoal } from "../../model/goal";
+  import type { SyncEngine } from "../../sync";
+  import GoalPage from "./GoalPage.svelte";
+
+  // The goal page's host (goals spec §6.2), the entry of the lazy `goals` chunk: `app`'s shell mounts it in the
+  // calendar's area while a goal is open, once the chunk has loaded (the shell shows "Loading…" / Retry until then).
+  // It closes the page when its goal is no longer live (deleted, purged, missing, another account's engine: R1),
+  // whoever deleted it, and hands `ui.logProgress` requests to the page.
+  let {
+    engine,
+    commands,
+    goalId,
+    logAsk,
+    onclose,
+  }: {
+    engine: SyncEngine;
+    commands: Commands;
+    goalId: string;
+    /** The last `ui.logProgress` request, a new object each time; one for another goal is not this page's. */
+    logAsk?: { goalId: string };
+    onclose: () => void;
+  } = $props();
+
+  const live = $derived(liveGoal(engine, goalId) !== undefined);
+
+  $effect(() => {
+    if (!live) untrack(onclose);
+  });
+
+  // The device's today, read again when the tab comes back (a page left open overnight).
+  let now = $state(Date.now());
+  const today = $derived(isoOfEpochDay(wallClock(now, deviceZone()).day));
+
+  // The page hands its Log progress opener over at mount (`onlog`); each request for this goal opens it once, also one
+  // made before the page mounted.
+  let opener = $state.raw<() => void>();
+  let answered: object | undefined;
+  $effect(() => {
+    const ask = logAsk;
+    const open = opener;
+    if (ask === undefined || open === undefined || ask === answered || ask.goalId !== goalId) return;
+    answered = ask;
+    untrack(open);
+  });
+</script>
+
+<svelte:document onvisibilitychange={() => document.visibilityState === "visible" && (now = Date.now())} />
+
+{#if live}
+  {#key goalId}
+    <GoalPage {engine} {commands} {goalId} {today} onlog={(open) => (opener = open)} />
+  {/key}
+{/if}

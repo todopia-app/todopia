@@ -321,6 +321,9 @@
    * `app`'s focus port for `{kind: "taskTitle", id}` (⋯ → Rename) while the editor is open on that
    * task: its title, not the sidebar row's inline input. False when it is not open on `id`.
    */
+  /** Whether the compact popover hangs on a calendar item (a goal page hides the calendar: `Shell` closes it then, R12). */
+  export const inCalendar = () => !!(anchor ?? heldFrom)?.closest('[data-surface="calendar"]');
+
   export function focusTitle(id: string): boolean {
     if (target?.id !== id || !task || !instance) return false;
     const el = document.getElementById(titleId);

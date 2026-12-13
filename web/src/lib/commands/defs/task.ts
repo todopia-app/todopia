@@ -25,6 +25,7 @@ import {
 } from "../../model/repeat";
 import { preset, sameSchedule, scheduleCtx, scheduleOf, setSchedule, shiftSchedule, validSchedule, wallOf, type Schedule } from "../../model/schedule";
 import { liveGoal, setTaskGoal } from "../../model/goal";
+import { leaveGoal } from "./goal";
 import { preferences, type DeleteKeyChoice } from "../../model/settings";
 import { axisOf, hiddenWhole, isIdentity } from "../../model/time-axis";
 import { hiddenInSidebar, placeable as placeableIn, priorityKey, shownOpen, tagGroupKey, underNote, type AddTarget } from "../../model/sidebar";
@@ -1601,6 +1602,7 @@ export const reveal: Command<"task.reveal"> = {
       ctx.ui.notify({ message: "This task is no longer here" });
       return { kind: "effect" };
     }
+    leaveGoal(ctx);
     if (ctx.ui.route().name !== "home") ctx.ui.navigate({ name: "home" });
     if (ctx.ui.layout().narrow) ctx.ui.showPane("calendar");
     const occurrence = a.occurrence !== undefined && isOccurrence(t, a.occurrence) ? a.occurrence : undefined;

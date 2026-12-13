@@ -11,11 +11,17 @@ import { row } from "./settings";
 /** One zoom step (the pinch changes `pxPerMin` continuously; these are for the palette). */
 const ZOOM_STEP = 1.25;
 
-/** R6: on the home route, with the calendar on screen, and the task editor not full-screen over it. */
-const calendarShown = (ctx: CommandContext): boolean =>
+/**
+ * R6: on the home route, with the calendar's area on screen (the calendar, or a goal page over it), and the task
+ * editor not full-screen over it. The commands that move the view need only this: they close a goal page first (R12).
+ */
+const calendarArea = (ctx: CommandContext): boolean =>
   ctx.ui.route().name === "home" &&
   (!ctx.ui.layout().narrow || ctx.ui.layout().pane === "calendar") &&
   ctx.ui.editor()?.mode !== "full";
+
+/** The calendar itself on screen: its area, with no goal page over it (R12: zoom and the lane act on what is seen). */
+const calendarShown = (ctx: CommandContext): boolean => calendarArea(ctx) && ctx.ui.goal() === undefined;
 
 const done = { kind: "effect" } as const;
 
@@ -32,7 +38,7 @@ export const view: Command<"calendar.view"> = {
     { shortcut: "w", title: "Week view", args: () => ({ view: "week" }) },
     { shortcut: "m", title: "Several days view", args: () => ({ view: "days" }) },
   ],
-  when: (ctx, a) => calendarShown(ctx) && a !== undefined && VIEWS.includes(a.view),
+  when: (ctx, a) => calendarArea(ctx) && a !== undefined && VIEWS.includes(a.view),
   run: (ctx, a) => {
     leaveGoal(ctx);
     ctx.calendar.setView(a.view);
@@ -46,8 +52,9 @@ export const setDays: Command<"calendar.setDays"> = {
   // Every N but the current one: that row is `calendar.view {view: "days"}` ("3 days view" listed once).
   variants: (ctx) =>
     Array.from({ length: MAX_DAYS - MIN_DAYS + 1 }, (_, i) => ({ n: MIN_DAYS + i })).filter((v) => v.n !== ctx.calendar.days),
-  when: (ctx, a) => calendarShown(ctx) && isValidDays(a.n),
+  when: (ctx, a) => calendarArea(ctx) && isValidDays(a.n),
   run: (ctx, a) => {
+    leaveGoal(ctx);
     ctx.calendar.setDays(a.n);
     ctx.calendar.setView("days");
     return done;
@@ -58,7 +65,7 @@ export const today: Command<"calendar.today"> = {
   id: "calendar.today",
   title: "Go to today",
   shortcut: "t",
-  when: calendarShown,
+  when: calendarArea,
   run: (ctx) => {
     leaveGoal(ctx);
     ctx.calendar.scrollTo({ today: true });
@@ -77,6 +84,7 @@ export const goToDate: Command<"calendar.goToDate"> = {
   // A picked day must be a whole epoch day; nothing runs otherwise (no route or pane change either).
   when: (_ctx, a) => a === undefined || Number.isInteger(a.day),
   run: (ctx, a) => {
+    leaveGoal(ctx);
     if (ctx.ui.route().name !== "home") ctx.ui.navigate({ name: "home" });
     if (ctx.ui.layout().narrow) ctx.ui.showPane("calendar");
     // A day already picked (the month label's dropdown, UX polish 4): no dialog. The calendar takes
@@ -109,6 +117,7 @@ export const newTask: Command<"calendar.newTask"> = {
   keywords: ["create", "add", "schedule", "slot"],
   when: (ctx) => ctx.ui.route().name === "home" && ctx.inboxId() !== undefined,
   run: (ctx) => {
+    leaveGoal(ctx);
     if (ctx.ui.layout().narrow) ctx.ui.showPane("calendar");
     ctx.ui.focus({ kind: "calendarDraft" });
     return done;
@@ -124,8 +133,9 @@ export const prev: Command<"calendar.prev"> = {
   shortcut: "ArrowLeft",
   // A held arrow keeps jumping (the calendar accumulates the jumps, R8).
   repeat: true,
-  when: calendarShown,
+  when: calendarArea,
   run: (ctx) => {
+    leaveGoal(ctx);
     ctx.calendar.scrollTo({ by: -1 });
     return done;
   },
@@ -136,8 +146,9 @@ export const next: Command<"calendar.next"> = {
   title: "Next period",
   shortcut: "ArrowRight",
   repeat: true,
-  when: calendarShown,
+  when: calendarArea,
   run: (ctx) => {
+    leaveGoal(ctx);
     ctx.calendar.scrollTo({ by: 1 });
     return done;
   },
