@@ -1,0 +1,69 @@
+-- AI assistants' OAuth grant store (identity/grant, migration 00049, ADR 0069).
+
+-- name: CreateAssistantRequest :exec
+INSERT INTO assistant_request (id, client_id, redirect_uri, state, resource, challenge, scopes, expires_at)
+VALUES ($1, $2, $3, $4, $5, $6, $7, $8);
+
+-- name: GetAssistantRequest :one
+SELECT * FROM assistant_request WHERE id = $1;
+
+-- name: TakeAssistantRequest :one
+DELETE FROM assistant_request WHERE id = $1 RETURNING *;
+
+-- name: CreateAssistantCode :exec
+INSERT INTO assistant_code (id, hash, user_id, workspace_id, client_id, client_name, hosted, scopes, zone, redirect_uri, challenge, expires_at)
+VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12);
+
+-- name: TakeAssistantCode :one
+DELETE FROM assistant_code WHERE hash = $1 RETURNING *;
+
+-- name: DeleteUserAssistantCodes :exec
+DELETE FROM assistant_code WHERE user_id = $1;
+
+-- name: CreateAssistantGrant :one
+INSERT INTO assistant_grant (id, user_id, workspace_id, client_id, client_name, hosted, scopes, zone, created_at, last_used_at, expires_at)
+VALUES ($1, $2, $3, $4, $5, $6, $7, $8, sqlc.arg(now), sqlc.arg(now), $9)
+RETURNING *;
+
+-- name: TouchAssistantGrant :exec
+UPDATE assistant_grant SET last_used_at = $2, expires_at = $3 WHERE id = $1;
+
+-- name: ListAssistantGrants :many
+SELECT * FROM assistant_grant WHERE user_id = $1 AND expires_at > $2 ORDER BY created_at DESC, id;
+
+-- name: DeleteAssistantGrant :exec
+DELETE FROM assistant_grant WHERE id = $1;
+
+-- name: DeleteUserAssistantGrant :execrows
+DELETE FROM assistant_grant WHERE id = $1 AND user_id = $2;
+
+-- name: DeleteHostedAssistantGrant :exec
+DELETE FROM assistant_grant WHERE user_id = $1 AND client_id = $2 AND hosted;
+
+-- name: DeleteUserAssistantGrants :exec
+DELETE FROM assistant_grant WHERE user_id = $1;
+
+-- name: CreateAssistantToken :exec
+INSERT INTO assistant_token (id, hash, grant_id, kind, parent_id, expires_at) VALUES ($1, $2, $3, $4, $5, $6);
+
+-- name: GetAssistantAccess :one
+SELECT t.expires_at AS token_expires_at, sqlc.embed(g)
+FROM assistant_token t JOIN assistant_grant g ON g.id = t.grant_id
+WHERE t.hash = $1 AND t.kind = 1;
+
+-- name: LockAssistantGrantOfRefresh :one
+-- The grant of a refresh token, locked: every change to a grant's tokens holds its grant's row first (a revocation
+-- deletes the grant, then its tokens cascade), so a refresh never deadlocks a revocation and concurrent refreshes of
+-- one grant run one at a time.
+SELECT * FROM assistant_grant
+WHERE id = (SELECT grant_id FROM assistant_token WHERE hash = $1 AND kind = 2)
+FOR UPDATE;
+
+-- name: GetAssistantRefresh :one
+SELECT id, expires_at, rotated_at FROM assistant_token WHERE hash = $1 AND kind = 2;
+
+-- name: RotateAssistantToken :exec
+UPDATE assistant_token SET rotated_at = $2 WHERE id = $1;
+
+-- name: DeleteAssistantTokenChildren :many
+DELETE FROM assistant_token WHERE parent_id = $1 RETURNING kind, rotated_at;
