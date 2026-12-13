@@ -162,6 +162,8 @@ FROM (
     SELECT workspace_id, trash_batch_id, deleted_at AS trashed_at FROM task WHERE trash_batch_id IS NOT NULL
     UNION ALL
     SELECT workspace_id, trash_batch_id, deleted_at AS trashed_at FROM tag WHERE trash_batch_id IS NOT NULL
+    UNION ALL
+    SELECT workspace_id, trash_batch_id, deleted_at AS trashed_at FROM goal WHERE trash_batch_id IS NOT NULL
 ) trashed
 WHERE trashed_at < @cutoff::timestamptz
   AND NOT EXISTS (SELECT 1 FROM entitlement e WHERE e.workspace_id = trashed.workspace_id

@@ -165,6 +165,8 @@ func deleteAccount(ctx context.Context, qs *q.Queries, user pgtype.UUID, email s
 			{"external calendars", qs.DeleteWorkspaceExternalCalendars},
 			{"calendar accounts", qs.DeleteWorkspaceCalendarAccounts},
 			{"tasks", qs.DeleteWorkspaceTasks},
+			{"goal check-ins", qs.DeleteWorkspaceGoalCheckins},
+			{"goals", qs.DeleteWorkspaceGoals},
 			{"tags", qs.DeleteWorkspaceTags},
 			{"lists", qs.DeleteWorkspaceLists},
 			{"members", qs.DeleteWorkspaceMembers},

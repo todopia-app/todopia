@@ -15,6 +15,7 @@ import (
 
 	"todopia/server/internal/planner"
 	"todopia/server/internal/planner/attachment"
+	"todopia/server/internal/planner/goal"
 	"todopia/server/internal/planner/list"
 	"todopia/server/internal/planner/tag"
 	"todopia/server/internal/planner/task"
@@ -308,6 +309,7 @@ type trashBatch struct {
 	lists []list.List
 	tasks []task.Task
 	tags  []tag.Tag
+	goals []goal.Goal
 }
 
 func loadBatch(ctx context.Context, tx pgx.Tx, ws, batch uuid.UUID) (trashBatch, error) {
@@ -316,6 +318,7 @@ func loadBatch(ctx context.Context, tx pgx.Tx, ws, batch uuid.UUID) (trashBatch,
 		lrows []q.List
 		trows []q.Task
 		grows []q.Tag
+		orows []q.Goal
 	)
 	wsID, batchID := pgUUID(ws), pgUUID(batch)
 	err := db.RunBatch(ctx, tx,
@@ -343,6 +346,14 @@ func loadBatch(ctx context.Context, tx pgx.Tx, ws, batch uuid.UUID) (trashBatch,
 			}
 			return nil
 		},
+		func(qs *q.Queries) error {
+			var err error
+			orows, err = qs.GoalsByTrashBatch(ctx, q.GoalsByTrashBatchParams{WorkspaceID: wsID, TrashBatchID: batchID})
+			if err != nil {
+				return fmt.Errorf("goals by trash batch: %w", err)
+			}
+			return nil
+		},
 	)
 	if err != nil {
 		return b, err
@@ -364,14 +375,17 @@ func loadBatch(ctx context.Context, tx pgx.Tx, ws, batch uuid.UUID) (trashBatch,
 	for _, r := range grows {
 		b.tags = append(b.tags, tagFromDB(r))
 	}
+	for _, r := range orows {
+		b.goals = append(b.goals, goalFromDB(r))
+	}
 	return b, nil
 }
 
-func (b trashBatch) empty() bool { return len(b.lists)+len(b.tasks)+len(b.tags) == 0 }
+func (b trashBatch) empty() bool { return len(b.lists)+len(b.tasks)+len(b.tags)+len(b.goals) == 0 }
 
 // roots returns the ids of the batch rows whose parent/list reference is not
-// itself in the batch, across every kind (a tag has no parent, so it is always
-// a root). A well-formed batch (one DELETE) has exactly one root.
+// itself in the batch, across every kind (a tag or a goal has no parent, so it is
+// always a root). A well-formed batch (one DELETE) has exactly one root.
 func (b trashBatch) roots() []uuid.UUID {
 	listIn := make(map[uuid.UUID]bool, len(b.lists))
 	for _, l := range b.lists {
@@ -393,6 +407,9 @@ func (b trashBatch) roots() []uuid.UUID {
 		}
 	}
 	for _, g := range b.tags {
+		roots = append(roots, g.ID)
+	}
+	for _, g := range b.goals {
 		roots = append(roots, g.ID)
 	}
 	return roots

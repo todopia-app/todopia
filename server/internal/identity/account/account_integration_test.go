@@ -811,6 +811,8 @@ func accountRows(t *testing.T, e *env, uid, ws uuid.UUID, email string) map[stri
 		"applied_mutation": {`SELECT count(*) FROM applied_mutation WHERE workspace_id = $1`, ws},
 		"task":             {`SELECT count(*) FROM task WHERE workspace_id = $1`, ws},
 		"tag":              {`SELECT count(*) FROM tag WHERE workspace_id = $1`, ws},
+		"goal":             {`SELECT count(*) FROM goal WHERE workspace_id = $1`, ws},
+		"goal_checkin":     {`SELECT count(*) FROM goal_checkin WHERE workspace_id = $1`, ws},
 		"task_tag":         {`SELECT count(*) FROM task_tag WHERE workspace_id = $1`, ws},
 		"list":             {`SELECT count(*) FROM list WHERE workspace_id = $1`, ws},
 		"user_settings":    {`SELECT count(*) FROM user_settings WHERE workspace_id = $1`, ws},
@@ -848,6 +850,12 @@ func fillAccount(t *testing.T, e *env, r account.Result, subject string) {
 			SELECT gen_random_uuid(), $1::uuid, token_hash, 'https://fcm.googleapis.com/fcm/send/' || $1::uuid::text, '\x04', '\x00' FROM session WHERE user_id = $1::uuid LIMIT 1`,
 			[]any{r.Me.UserID}},
 		{`INSERT INTO applied_mutation (workspace_id, client_mut_id, sync_id) VALUES ($1, gen_random_uuid(), 1)`, []any{r.Me.WorkspaceID}},
+		// ADR 0069: a goal with a check-in, and a task linked to it.
+		{`WITH g AS (INSERT INTO goal (id, workspace_id, title, color, start_value, start_date, target_value, sort_key)
+			VALUES (gen_random_uuid(), $1, 'g', 'blue', 0, '2026-01-01', 10, 'a') RETURNING id)
+			INSERT INTO goal_checkin (id, workspace_id, goal_id, date, value) SELECT gen_random_uuid(), $1, id, '2026-01-02', 1 FROM g`,
+			[]any{r.Me.WorkspaceID}},
+		{`UPDATE task SET goal_id = (SELECT id FROM goal WHERE workspace_id = $1) WHERE workspace_id = $1`, []any{r.Me.WorkspaceID}},
 		{`INSERT INTO oauth_identity (provider, subject, user_id, email) VALUES ('github', $1, $2, $3)`, []any{subject, r.Me.UserID, r.Me.Email}},
 		{`INSERT INTO email_token (email, purpose, code_hash, salt, sent_at, expires_at) VALUES ($1, 'reset', '\x00', '\x00', now(), now() + interval '1 hour')`, []any{r.Me.Email}},
 		// ADR 0044: a pending native OAuth handoff.

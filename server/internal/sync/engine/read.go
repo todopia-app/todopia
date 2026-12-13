@@ -18,8 +18,8 @@ import (
 
 var readTx = pgx.TxOptions{IsoLevel: pgx.RepeatableRead, AccessMode: pgx.ReadOnly}
 
-// Bootstrap returns a consistent snapshot of the workspace: every list and tag,
-// live and trashed; trashed tasks, live tasks and done tasks completed within the
+// Bootstrap returns a consistent snapshot of the workspace: every list, tag and
+// goal, live and trashed; trashed tasks, live tasks and done tasks completed within the
 // last 90 days (plus their live ancestors); the task_tag links of the included
 // tasks; the workspace's user_settings rows; every attachment of the workspace
 // (M5d A24); every external calendar account, calendar and event (ADR 0045: the events
@@ -36,6 +36,7 @@ func (e *Engine) Bootstrap(ctx context.Context, ws uuid.UUID) (*pb.Snapshot, err
 			lists []q.List
 			tasks []q.Task
 			tags  []q.Tag
+			goals []q.Goal
 			prefs []q.UserSetting
 			atts  []q.Attachment
 			accs  []q.CalendarAccount
@@ -77,6 +78,14 @@ func (e *Engine) Bootstrap(ctx context.Context, ws uuid.UUID) (*pb.Snapshot, err
 				tags, err = qs.TagsForBootstrap(ctx, wsID)
 				if err != nil {
 					return fmt.Errorf("bootstrap tags: %w", err)
+				}
+				return nil
+			},
+			func(qs *q.Queries) error {
+				var err error
+				goals, err = qs.GoalsForBootstrap(ctx, wsID)
+				if err != nil {
+					return fmt.Errorf("bootstrap goals: %w", err)
 				}
 				return nil
 			},
@@ -152,6 +161,7 @@ func (e *Engine) Bootstrap(ctx context.Context, ws uuid.UUID) (*pb.Snapshot, err
 			UserSettings: make([]*pb.UserSettings, len(prefs)), Attachments: make([]*pb.Attachment, len(atts)),
 			CalendarAccounts: make([]*pb.CalendarAccount, len(accs)), ExternalCalendars: make([]*pb.ExternalCalendar, len(cals)),
 			ExternalEvents: make([]*pb.ExternalEvent, len(evs)), Entitlements: make([]*pb.Entitlement, len(ents)),
+			Goals: make([]*pb.Goal, len(goals)),
 		}
 		var err error
 		for i, l := range lists {
@@ -166,6 +176,9 @@ func (e *Engine) Bootstrap(ctx context.Context, ws uuid.UUID) (*pb.Snapshot, err
 		}
 		for i, g := range tags {
 			snap.Tags[i] = entity.TagToPB(g)
+		}
+		for i, g := range goals {
+			snap.Goals[i] = entity.GoalToPB(g)
 		}
 		for i, p := range prefs {
 			if snap.UserSettings[i], err = entity.UserSettingsToPB(p); err != nil {

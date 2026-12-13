@@ -455,6 +455,11 @@ func TestTrashPurge(t *testing.T) {
 	exec(ins, d.WorkspaceID, inbox, 31)
 	exec(ins, d.WorkspaceID, inbox, 45)
 	exec(ins, d.WorkspaceID, inbox, 29)
+	// A goal batch (ADR 0069) is purged by the same rule: one trashed 31 days ago goes, one trashed 29 days ago stays.
+	goal := `INSERT INTO goal (id, workspace_id, title, color, start_value, start_date, target_value, sort_key, created_at, updated_at, deleted_at, trash_batch_id)
+		VALUES (gen_random_uuid(), $1, 'g', 'blue', 0, '2026-01-01', 10, 'a1', now() - interval '60 days', now() - interval '60 days', now() - make_interval(days => $2::int), gen_random_uuid())`
+	exec(goal, d.WorkspaceID, 31)
+	exec(goal, d.WorkspaceID, 29)
 	// Every task has a queue row (written here directly): the purged tasks' rows go with them. Outcome
 	// only: the FK cascade removes them with or without the queue hook (a PURGE carries no post-image).
 	exec(`INSERT INTO reminder_queue (task_id, reminder, workspace_id, occurrence, fire_at)
@@ -465,17 +470,20 @@ func TestTrashPurge(t *testing.T) {
 	if code != 0 {
 		t.Fatalf("trash-purge: %d %q", code, errb.String())
 	}
-	if got, want := out.String(), "purged workspaces=1 batches=2 rows=2\n"; got != want {
+	if got, want := out.String(), "purged workspaces=1 batches=3 rows=3\n"; got != want {
 		t.Fatalf("stdout = %q, want %q", got, want)
 	}
 	var n int
 	if err := pool.QueryRow(ctx, "SELECT count(*) FROM task WHERE deleted_at IS NOT NULL").Scan(&n); err != nil || n != 1 {
 		t.Fatalf("trashed tasks left = %d, err = %v", n, err)
 	}
+	if err := pool.QueryRow(ctx, "SELECT count(*) FROM goal WHERE deleted_at IS NOT NULL").Scan(&n); err != nil || n != 1 {
+		t.Fatalf("trashed goals left = %d, err = %v", n, err)
+	}
 	if err := pool.QueryRow(ctx, "SELECT count(*) FROM changes WHERE workspace_id = $1 AND op = 5", d.WorkspaceID).Scan(&n); err != nil {
 		t.Fatal(err)
 	}
-	if n != 2 {
+	if n != 3 {
 		t.Fatalf("purge changes = %d", n)
 	}
 	if err := pool.QueryRow(ctx, "SELECT count(*) FROM reminder_queue q JOIN task t ON t.id = q.task_id").Scan(&n); err != nil || n != 1 {

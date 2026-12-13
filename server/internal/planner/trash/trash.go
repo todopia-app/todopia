@@ -17,6 +17,7 @@ const (
 	KindList Kind = iota + 1
 	KindTask
 	KindTag
+	KindGoal
 )
 
 // Node is one candidate row of a batch purge.
@@ -29,7 +30,7 @@ type Node struct {
 }
 
 // PurgeOrder returns the rows a PURGE of the batch rooted at root hard-deletes,
-// leaf first: tasks deepest first, then lists deepest first, then tags; ties by
+// leaf first: tasks deepest first, then lists deepest first, then tags, then goals; ties by
 // id. nodes are the candidate rows: the batch's rows and every row nested under
 // its lists and tasks (a list's sublists, the tasks of every list of the set,
 // the subtasks of every task of the set), in any order and possibly repeated;
@@ -39,10 +40,10 @@ type Node struct {
 //
 // Rejects: no row of batch (CodeNotFound); root not a row of the batch of kind,
 // or not the batch's only root (CodeInvalid; roots are the batch rows whose
-// parent or list is not in the batch, a tag always one); a live row nested under
+// parent or list is not in the batch, a tag or a goal always one); a live row nested under
 // the set (CodeHasChildren, a corrupt state: a trashed container has no live child).
 func PurgeOrder(kind Kind, root, batch uuid.UUID, nodes []Node) ([]Node, *planner.Error) {
-	if kind < KindList || kind > KindTag {
+	if kind < KindList || kind > KindGoal {
 		return nil, planner.Reject(planner.CodeInvalid, "kind %d has no trash", kind)
 	}
 	byID := make(map[uuid.UUID]Node, len(nodes))
@@ -167,15 +168,17 @@ func PurgeOrder(kind Kind, root, batch uuid.UUID, nodes []Node) ([]Node, *planne
 	return out, nil
 }
 
-// rank orders the kinds of a purge: tasks before the lists that hold them, tags last.
+// rank orders the kinds of a purge: tasks before the lists that hold them, then tags, then goals.
 func rank(k Kind) int {
 	switch k {
 	case KindTask:
 		return 0
 	case KindList:
 		return 1
+	case KindTag:
+		return 2
 	}
-	return 2
+	return 3
 }
 
 func kindName(k Kind) string {
@@ -186,6 +189,8 @@ func kindName(k Kind) string {
 		return "task"
 	case KindTag:
 		return "tag"
+	case KindGoal:
+		return "goal"
 	}
 	return "row"
 }

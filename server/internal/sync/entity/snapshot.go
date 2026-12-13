@@ -77,6 +77,10 @@ func TagToPB(r q.Tag) *pb.Tag {
 	}
 }
 
+// GoalToPB converts a stored goal row to its protocol message (bootstrap). Through the domain value: a workspace has
+// few goals, and one path keeps the bootstrap equal to the change log.
+func GoalToPB(r q.Goal) *pb.Goal { return ToPBGoal(goalFromDB(r)) }
+
 // TaskTagToPB converts a stored link row to its protocol message (bootstrap, archive).
 func TaskTagToPB(r q.TaskTag) *pb.TaskTag {
 	return &pb.TaskTag{

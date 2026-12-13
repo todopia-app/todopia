@@ -124,6 +124,20 @@ func TestTagBatch(t *testing.T) {
 	wantOrder(t, got, pe, x[0])
 }
 
+// A goal is always a root (it has no parent) and is purged after tags.
+func TestGoalBatch(t *testing.T) {
+	x := ids(5)
+	b := p(x[3])
+	nodes := []Node{{Kind: KindGoal, ID: x[0], Batch: b}, {Kind: KindGoal, ID: x[1]}, {Kind: KindTag, ID: x[2], Batch: p(x[2])}}
+	got, pe := PurgeOrder(KindGoal, x[0], *b, nodes)
+	wantOrder(t, got, pe, x[0])
+	_, pe = PurgeOrder(KindTag, x[0], *b, nodes)
+	wantCode(t, pe, planner.CodeInvalid)
+	two := append(slices.Clone(nodes), Node{Kind: KindGoal, ID: x[4], Batch: b})
+	_, pe = PurgeOrder(KindGoal, x[0], *b, two)
+	wantCode(t, pe, planner.CodeInvalid)
+}
+
 // Rows the caller loaded that are not nested under the set are ignored, live or not.
 func TestUnrelatedRowsIgnored(t *testing.T) {
 	x := ids(9)
