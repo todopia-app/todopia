@@ -227,6 +227,6 @@ make deploy NOTE="…"                                      # a release, then th
 ```
 
 Dev ports: Postgres `127.0.0.1:5433` (`TP_PG_PORT`), Go server `127.0.0.1:8180`
-(`TP_HTTP_ADDR`), Vite `5173` (proxies `/api`, `/sync`, `/oauth` and `/.well-known/oauth-*` to the Go server).
+(`TP_HTTP_ADDR`), Vite `5173` (proxies `/api`, `/sync`, `/mcp`, `/oauth` and `/.well-known/oauth-*` to the Go server).
 Before committing Go: `gofmt` + `go vet -tags=integration ./...`. Run `lefthook install` once
 per clone to enable the fast pre-commit checks.

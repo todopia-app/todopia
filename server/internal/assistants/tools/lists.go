@@ -14,13 +14,13 @@ import (
 type getListsIn struct{}
 
 type listOut struct {
-	ID        string `json:"id"`
-	Name      string `json:"name"`
-	Color     string `json:"color,omitempty" jsonschema:"The list's colour: blue, green, red, orange, purple, pink, amber or neutral; absent when it has none."`
-	ParentID  string `json:"parent_id,omitempty" jsonschema:"The list it is nested in; absent at the top level."`
-	Depth     int    `json:"depth" jsonschema:"0 at the top level, one more for each level of nesting."`
-	OpenTasks int64  `json:"open_tasks" jsonschema:"Its tasks to do, subtasks included; done, won't do, backlog tasks, notes and Trash are not counted."`
-	Inbox     bool   `json:"inbox,omitempty" jsonschema:"True for the Inbox, where tasks without a list go. It cannot be renamed, nested or moved to Trash."`
+	ID                    string `json:"id"`
+	Name                  string `json:"name"`
+	Color                 string `json:"color,omitempty" jsonschema:"The list's colour: blue, green, red, orange, purple, pink, amber or neutral; absent when it has none."`
+	ParentID              string `json:"parent_id,omitempty" jsonschema:"The list it is nested in; absent at the top level."`
+	Depth                 int    `json:"depth" jsonschema:"0 at the top level, one more for each level of nesting."`
+	OpenTasksWithSubtasks int64  `json:"open_tasks_with_subtasks" jsonschema:"Its tasks to do, subtasks included, so it can be more than the number the app shows next to the list (top-level tasks only); done, won't do, backlog tasks, notes and Trash are not counted."`
+	Inbox                 bool   `json:"inbox,omitempty" jsonschema:"True for the Inbox, where tasks without a list go. It cannot be renamed, nested or moved to Trash."`
 }
 
 type tagOut struct {
@@ -38,8 +38,9 @@ func addGetLists(s *mcp.Server, t *toolset) {
 	mcp.AddTool(s, &mcp.Tool{
 		Name:  "get_lists",
 		Title: "Lists and tags",
-		Description: "The person's lists as a tree, the Inbox first, each with its colour and how many tasks it has to do, " +
-			"and their tags. Use the ids it returns to name a list or a tag to the other tools.",
+		Description: "The person's lists as a tree, the Inbox first, each with its colour and how many tasks it has to do " +
+			"(subtasks included, so it can be more than the number the app shows next to the list), and their tags. " +
+			"Use the ids it returns to name a list or a tag to the other tools.",
 		Annotations: readOnly("Lists and tags"),
 	}, handler(t, "get_lists", t.getLists))
 }
@@ -91,7 +92,7 @@ func listTree(rows []q.AssistantListsRow) []listOut {
 			return
 		}
 		seen[id] = true
-		l := listOut{ID: id.String(), Name: r.Name, Color: r.Color, Depth: depth, OpenTasks: r.OpenTasks, Inbox: r.Kind == "inbox"}
+		l := listOut{ID: id.String(), Name: r.Name, Color: r.Color, Depth: depth, OpenTasksWithSubtasks: r.OpenTasks, Inbox: r.Kind == "inbox"}
 		if depth > 0 {
 			l.ParentID = uuid.UUID(r.ParentID.Bytes).String()
 		}

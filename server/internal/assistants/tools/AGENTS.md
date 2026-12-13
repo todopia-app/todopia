@@ -15,10 +15,11 @@
   tests also import `sync/engine`, `sync/entity`, `platform/db/dbtest` and the go-sdk's `auth`.
 - **Must not import:** `api` (tests included: the layering check reads test imports), another layer-5 block.
 - **Tools:**
-  - `get_lists` (`lists.go`, read): no input. Answers `{"lists":[{"id","name","color"?,"parent_id"?,"depth","open_tasks","inbox"?}],"tags":[{"id","name","color"?}]}`:
+  - `get_lists` (`lists.go`, read): no input. Answers `{"lists":[{"id","name","color"?,"parent_id"?,"depth","open_tasks_with_subtasks","inbox"?}],"tags":[{"id","name","color"?}]}`:
     the live lists in the person's tree order — the Inbox first, then each top-level list (by `sort_key`, then id)
-    followed by its subtree, children by `sort_key` — `depth` 0 at the top level; `open_tasks` = the list's tasks with
-    status `todo` not in Trash, subtasks included (the app's badge counts top-level ones only); the live tags by
+    followed by its subtree, children by `sort_key` — `depth` 0 at the top level; `open_tasks_with_subtasks` = the
+    list's tasks with status `todo` not in Trash, subtasks included (the app's badge counts top-level ones only, so the
+    name and the tool's description say so: an assistant must not report it as the badge's number); the live tags by
     `sort_key`. Trashed lists and tags are absent. A list whose parent is not live (bad synced data) stands at the top
     level; a cycle (which the planner never lets in) is never entered. Queries `AssistantLists` (one aggregate over the
     workspace's live tasks) and `AssistantTags` (`queries/assistant.sql`).

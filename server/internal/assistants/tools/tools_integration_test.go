@@ -200,7 +200,7 @@ type listOut struct {
 	Color     string `json:"color"`
 	ParentID  string `json:"parent_id"`
 	Depth     int    `json:"depth"`
-	OpenTasks int    `json:"open_tasks"`
+	OpenTasks int    `json:"open_tasks_with_subtasks"`
 	Inbox     bool   `json:"inbox"`
 }
 
