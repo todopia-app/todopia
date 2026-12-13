@@ -41,16 +41,16 @@ const MINUTE_MS = 60_000;
  * How a task's card or bar looks: its title ("Untitled task" when empty, as in every label), its
  * list's hue (a list without a colour, the Inbox by default, is `neutral`) and whether it is a
  * repeating series (the repeat icon, A11; a done copy or a completed series is not) and its cover
- * (task cover spec §6.3: a series' occurrences show the series'; `shownCover`: the task's own photo, else its list's, list covers spec §4.3) and its goal's mark (`GoalMark`). Read per card, so a rename, a
+ * (task cover spec §6.3: a series' occurrences show the series'; `shownCover`: the task's own photo, else its list's, list covers spec §4.3). Read per card, so a rename, a
  * recolour or a new cover re-renders that card alone.
  */
-export function lookOf(engine: SyncEngine, id: string): { title: string; hue: Hue; repeats: boolean; cover: TaskCover | undefined; goal: GoalMark | undefined } {
+export function lookOf(engine: SyncEngine, id: string): { title: string; hue: Hue; repeats: boolean; cover: TaskCover | undefined } {
   const task = engine.tasks.get(id);
   const clean = task ? plainTitle(task.title) : "";
   const title = clean.trim() !== "" ? clean : "Untitled task";
   const repeats = task !== undefined && task.rrule !== "" && seriesOf(task) !== undefined;
   const list = task ? engine.lists.get(task.listId) : undefined;
-  return { title, hue: hueOf(list?.color ?? ""), repeats, cover: task ? shownCover(task, list) : undefined, goal: task ? goalMarkOf(engine, task.goalId) : undefined };
+  return { title, hue: hueOf(list?.color ?? ""), repeats, cover: task ? shownCover(task, list) : undefined };
 }
 
 /** What a card's goal mark draws (goals spec §6.7): the live goal's id, title, hue, the target's compact value and how far it is. */
@@ -64,9 +64,9 @@ export interface GoalMark {
 
 const locale = typeof navigator === "undefined" ? "en" : navigator.language;
 
-/** The mark of a task's goal; none for no link, a trashed or a missing goal (a dangling link is never an error). Read per card, on a store change. */
-function goalMarkOf(engine: SyncEngine, goalId: string): GoalMark | undefined {
-  const g = liveGoal(engine, goalId);
+/** The mark of a task's goal; none for no link, a trashed or a missing goal (a dangling link is never an error). Read by `Card` only (not by `lookOf`: bars and ghosts never draw it), per card, on a store change. */
+export function goalMarkOf(engine: SyncEngine, taskId: string): GoalMark | undefined {
+  const g = liveGoal(engine, engine.tasks.get(taskId)?.goalId);
   return g === undefined ? undefined : { id: g.id, title: g.title, hue: hueOf(g.color), target: formatCompact(g.targetValue, g.prefix, locale), progress: goalProgress(engine, g).progress };
 }
 

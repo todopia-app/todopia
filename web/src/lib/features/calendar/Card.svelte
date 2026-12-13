@@ -8,7 +8,7 @@
   import { subtaskProgress } from "../../model/tasks";
   import { celebrating, Checkbox, Icon, ProgressRing } from "../../ui";
   import { GoalRing } from "../../widgets";
-  import { lookOf } from "./calendar-state.svelte";
+  import { goalMarkOf, lookOf } from "./calendar-state.svelte";
   import CardTime from "./CardTime.svelte";
 
   // A timed card in its day column (spec M3a §6.3): placed by `--start-min` / `--dur-min` in % of
@@ -91,6 +91,7 @@
   } = $props();
 
   const look = $derived(lookOf(engine, item.task));
+  const goal = $derived(goalMarkOf(engine, item.task));
   const subtasks = $derived(rings ? subtaskProgress(engine, item.task) : undefined);
   const ends = $derived(item.endMin > item.startMin ? formatTimeRange(item.startMin, item.endMin, hour12) : undefined);
   const start = $derived(ends?.start ?? formatTime(item.startMin, hour12));
@@ -157,20 +158,20 @@
   </button>
   {#if thumbnails && look.cover}<span class="cover-thumb" aria-hidden="true"></span>{/if}
   {#if subtasks}<span class="subtasks" class:idle={subtasks.done === 0}><ProgressRing done={subtasks.done} total={subtasks.total} label="{subtasks.done} of {subtasks.total} subtasks done" title="{subtasks.done} of {subtasks.total} subtasks done" /></span>{/if}
-  {#if look.goal}
+  {#if goal}
     <!-- The goal mark (goals spec §6.7): a control of its own, so no press on it starts a gesture (`data-no-gesture`). -->
     <button
       type="button"
       class="goal-mark"
       data-no-gesture
-      data-goal-id={look.goal.id}
-      data-progress={Math.round(look.goal.progress * 100)}
-      aria-label="Goal: {look.goal.title}"
-      title={look.goal.title}
+      data-goal-id={goal.id}
+      data-progress={Math.round(goal.progress * 100)}
+      aria-label="Goal: {goal.title}"
+      title={goal.title}
       tabindex={-1}
-      onclick={() => commands.run("goal.open", { id: look.goal!.id })}
+      onclick={() => commands.run("goal.open", { id: goal.id })}
     >
-      <GoalRing progress={look.goal.progress} color={look.goal.hue} size={12} />{look.goal.target}
+      <GoalRing progress={goal.progress} color={goal.hue} size={12} />{goal.target}
     </button>
   {/if}
   <span class="check">
@@ -425,8 +426,9 @@
     visibility: visible;
   }
   /* The goal mark (goals spec §6.7), in the bottom right corner (the subtask ring has the top one): a ring and the target's
-     compact value on a line of its own under the title. Shown from 3 rem, the card that holds the title's line, the time's
-     and this one; on a shorter card the goal's page and the editor say it. */
+     compact value. Shown from 4.25 rem tall (the title's line, the time's two lines it may wrap onto, then this one) and
+     10 rem wide (the time's range runs from the checkbox toward it); a smaller card omits it, the goal's page and the
+     editor say it. */
   .goal-mark {
     position: absolute;
     right: 0.25rem;
@@ -445,7 +447,7 @@
     line-height: 1;
     cursor: var(--cursor-hand);
   }
-  @container card (height < 3rem) {
+  @container card (height < 4.25rem) or (width < 10rem) {
     .goal-mark {
       display: none;
     }

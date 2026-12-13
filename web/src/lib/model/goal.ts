@@ -75,6 +75,15 @@ const SUFFIXES = ["", "k", "M", "B"];
 
 const MINUS = "−";
 
+// One formatter per locale, digits and grouping: a card's mark formats on every store change of its goal.
+const formatters = new Map<string, Intl.NumberFormat>();
+function formatter(locale: string, digits: number, grouping: boolean): Intl.NumberFormat {
+  const key = `${locale}|${digits}|${grouping}`;
+  let f = formatters.get(key);
+  if (f === undefined) formatters.set(key, (f = new Intl.NumberFormat(locale, { maximumFractionDigits: digits, useGrouping: grouping })));
+  return f;
+}
+
 /** `prefix` and a sign on a formatted body (the page's full form shares it). */
 export function withSign(negative: boolean, prefix: string, body: string): string {
   return `${negative ? MINUS : ""}${prefix}${body}`;
@@ -89,7 +98,7 @@ export function formatCompact(v: number, prefix: string, locale: string): string
   const rounded = (t: number) => Math.round((abs / 1000 ** t) * 10 ** digits(t)) / 10 ** digits(t);
   while (tier < SUFFIXES.length - 1 && rounded(tier) >= 1000) tier++;
   const n = abs / 1000 ** tier;
-  const fmt = new Intl.NumberFormat(locale, { maximumFractionDigits: digits(tier), useGrouping: tier === SUFFIXES.length - 1 });
+  const fmt = formatter(locale, digits(tier), tier === SUFFIXES.length - 1);
   const body = fmt.format(n);
   return withSign(v < 0 && rounded(tier) !== 0, prefix, `${body}${SUFFIXES[tier]!}`);
 }

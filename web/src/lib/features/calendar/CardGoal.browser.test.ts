@@ -8,6 +8,7 @@ import { fakeContext, fakeEngine } from "../../../../test/commands-fixtures";
 import { goal, goalCheckin, task, ts } from "../../../../test/sync-fixtures";
 import type { GridItem } from "../../model/calendar";
 import Card from "./Card.svelte";
+import { pressSink } from "./press";
 
 // The goal mark on a calendar card (goals spec §6.7): a ring and the target's compact value in the bottom right corner,
 // for a task linked to a live goal, when the card is tall enough; a click opens the goal and starts no gesture.
@@ -17,7 +18,7 @@ afterEach(() => vi.restoreAllMocks());
 const item: GridItem = { id: "t1", task: "t1", startMin: 600, endMin: 660, done: false, wontDo: false };
 
 /** A card of `px` pixels in a day column of 1440 px (one pixel a minute). */
-async function setup(o: { px: number; goalId?: string; trashed?: true }) {
+async function setup(o: { px: number; goalId?: string; trashed?: true; width?: number }) {
   const engine = fakeEngine({
     reactive: true,
     tasks: [task("t1", { title: "Write", ...(o.goalId === undefined ? {} : { goalId: o.goalId }) })],
@@ -30,7 +31,7 @@ async function setup(o: { px: number; goalId?: string; trashed?: true }) {
     props: { engine, commands, item: { ...item, endMin: item.startMin + o.px }, column: 0, columns: 1, dayLabel: "Mon 14 Dec", tabbable: true, hour12: false },
   });
   const day = screen.container as HTMLElement;
-  day.style.cssText = "position: relative; width: 240px; height: 1440px; font-family: var(--font-sans)";
+  day.style.cssText = `position: relative; width: ${o.width ?? 240}px; height: 1440px; font-family: var(--font-sans)`;
   return { run, screen, engine, mark: () => day.querySelector<HTMLElement>("[data-goal-id]") };
 }
 
@@ -63,6 +64,38 @@ describe("Card goal mark", () => {
       expect(s.mark()).toBeNull();
       await s.screen.unmount();
     }
+  });
+
+  it("never lies over the time line, whatever the card's size", async () => {
+    const overlaps = (a: DOMRect, b: DOMRect) => a.left < b.right && b.left < a.right && a.top < b.bottom && b.top < a.bottom;
+    for (const width of [96, 130, 160, 240]) {
+      for (const px of [40, 56, 64, 72, 80, 100]) {
+        const s = await setup({ px, goalId: "g", width });
+        const mark = s.mark()!;
+        const time = mark.closest(".card")!.querySelector<HTMLElement>(".time")!;
+        if (shown(mark) && getComputedStyle(time).display !== "none") {
+          expect(overlaps(mark.getBoundingClientRect(), time.getBoundingClientRect()), `${width} x ${px}`).toBe(false);
+        }
+        await s.screen.unmount();
+      }
+    }
+  });
+
+  it("is omitted on a narrow card of any height", async () => {
+    const s = await setup({ px: 120, goalId: "g", width: 96 });
+    expect(shown(s.mark())).toBe(false);
+  });
+
+  it("a press on the mark does not sink the card", async () => {
+    const s = await setup({ px: 120, goalId: "g" });
+    const box = s.screen.container as HTMLElement;
+    const stop = pressSink(box) as () => void;
+    const card = box.querySelector<HTMLElement>(".card")!;
+    s.mark()!.dispatchEvent(new PointerEvent("pointerdown", { bubbles: true }));
+    expect(card.style.getPropertyValue("--sink-x")).toBe("1");
+    card.querySelector(".open")!.dispatchEvent(new PointerEvent("pointerdown", { bubbles: true }));
+    expect(Number(card.style.getPropertyValue("--sink-x"))).toBeLessThan(1);
+    stop();
   });
 
   it("a click runs goal.open, opens no task, and the control is one no press turns into a gesture", async () => {
