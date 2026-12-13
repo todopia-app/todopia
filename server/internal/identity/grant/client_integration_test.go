@@ -89,14 +89,35 @@ func TestRegisterStoresDCRClient(t *testing.T) {
 	if _, err := store.Register(e.ctx, grant.Registration{Name: "Evil", RedirectURIs: []string{"javascript:alert(1)"}}); !errors.Is(err, grant.ErrInvalidRedirectURI) {
 		t.Fatalf("a script redirect: Register = %v, want ErrInvalidRedirectURI", err)
 	}
-	if _, err := store.Register(e.ctx, grant.Registration{RedirectURIs: []string{"http://127.0.0.1/cb"}}); !errors.Is(err, grant.ErrInvalidMetadata) {
-		t.Fatalf("no name: Register = %v, want ErrInvalidMetadata", err)
+	if _, err := store.Register(e.ctx, grant.Registration{Name: "Claude\u202e", RedirectURIs: []string{"http://127.0.0.1/cb"}}); !errors.Is(err, grant.ErrInvalidMetadata) {
+		t.Fatalf("a name with a bidi override: Register = %v, want ErrInvalidMetadata", err)
 	}
 	if _, err := store.Register(e.ctx, grant.Registration{Name: "No redirect"}); !errors.Is(err, grant.ErrInvalidMetadata) {
 		t.Fatalf("no redirect: Register = %v, want ErrInvalidMetadata", err)
 	}
 	if n := countClients(t, e); n != before {
 		t.Fatalf("refused registrations stored %d rows", n-before)
+	}
+
+	// client_name is optional (RFC 7591 §2): a registration without one is named after its first redirect's https
+	// host, or "Unknown app" when that redirect is an app on the device.
+	for _, tc := range []struct {
+		name      string
+		redirects []string
+		want      string
+	}{
+		{"", []string{"https://App.Example/cb", "http://127.0.0.1/cb"}, "app.example"},
+		{"   ", []string{"http://127.0.0.1:33418/callback"}, "Unknown app"},
+		{"", []string{"com.example.app:/oauth", "https://app.example/cb"}, "Unknown app"},
+	} {
+		c, err := store.Register(e.ctx, grant.Registration{Name: tc.name, RedirectURIs: tc.redirects})
+		if err != nil {
+			t.Fatalf("no name, %v: Register = %v", tc.redirects, err)
+		}
+		got, err := store.Client(e.ctx, c.ID)
+		if err != nil || got.Name != tc.want || c.Name != tc.want {
+			t.Fatalf("no name, %v: stored %q (%v), returned %q; want %q", tc.redirects, got.Name, err, c.Name, tc.want)
+		}
 	}
 
 	// Unknown, malformed and other ids are not found, and never fetched.

@@ -30,6 +30,10 @@ func TestMatchRedirect(t *testing.T) {
 		{"https://claude.ai:8443/api/mcp/auth_callback", false},
 		{"https://CLAUDE.AI/api/mcp/auth_callback", false},
 		{"cursor://anysphere.cursor-mcp/oauth/callback", true},
+		{"cursor://anysphere.cursor-mcp/oauth/callback/", false},
+		{"cursor://anysphere.cursor-mcp:1/oauth/callback", false}, // a private-use scheme is never port-agnostic
+		{"cursor://anysphere.cursor-mcp/oauth/other", false},
+		{"vscode://anysphere.cursor-mcp/oauth/callback", false},
 		// A loopback http redirect matches on any port, same host and path (RFC 8252 §7.3).
 		{"http://127.0.0.1:33418/callback", true},
 		{"http://127.0.0.1:51234/callback", true},
@@ -86,6 +90,34 @@ func TestIsLoopback(t *testing.T) {
 	}
 }
 
+func TestIsNative(t *testing.T) {
+	for _, tc := range []struct {
+		redirect string
+		want     bool
+	}{
+		{"http://127.0.0.1:33418/callback", true},
+		{"http://localhost/cb", true},
+		{"http://[::1]:9000/cb", true},
+		{"cursor://anysphere.cursor-mcp/oauth/callback", true},
+		{"vscode://vscode.github-authentication/did-authenticate", true},
+		{"vscode-insiders://vscode.github-authentication/did-authenticate", true},
+		{"com.example.app:/oauth", true},
+		{"https://claude.ai/api/mcp/auth_callback", false},
+		{"https://127.0.0.1/cb", false},
+		{"http://app.example/cb", false},
+		{"myapp://cb", false}, // a scheme without a "." that is no known app's
+		{"javascript:alert(1)", false},
+		{"data:text/html,x", false},
+		{"file:///etc/passwd", false},
+		{"about:blank", false},
+		{"", false},
+	} {
+		if got := IsNative(tc.redirect); got != tc.want {
+			t.Errorf("IsNative(%q) = %v, want %v", tc.redirect, got, tc.want)
+		}
+	}
+}
+
 func TestRedirectURIChecks(t *testing.T) {
 	for _, ok := range []string{
 		"https://claude.ai/api/mcp/auth_callback",
@@ -94,7 +126,10 @@ func TestRedirectURIChecks(t *testing.T) {
 		"http://localhost/cb",
 		"http://[::1]:9000/cb",
 		"cursor://anysphere.cursor-mcp/oauth/callback",
+		"vscode://vscode.github-authentication/did-authenticate",
+		"vscode-insiders://vscode.github-authentication/did-authenticate",
 		"com.example.app:/oauth",
+		"com.example.app://oauth/callback",
 	} {
 		if err := checkRedirectURI(ok); err != nil {
 			t.Errorf("checkRedirectURI(%q) = %v", ok, err)
@@ -111,6 +146,9 @@ func TestRedirectURIChecks(t *testing.T) {
 		"blob:https://app.example/1",
 		"file:///etc/passwd",
 		"about:blank",
+		"view-source:https://app.example/",
+		"myapp://cb",              // a private-use scheme is a reverse domain name (RFC 8252 §7.1)
+		"ms-settings:privacy",     // the same
 		"http://app.example/cb",   // http only on loopback
 		"http://127.0.0.2/cb",     // not a loopback name RFC 8252 lists
 		"https:///cb",             // no host
@@ -269,7 +307,14 @@ func TestKnownOf(t *testing.T) {
 		{"a subdomain", dcr("Claude"), "https://www.claude.ai/cb", ""},
 		{"a host that ends in another", dcr("Claude"), "https://claude.ai.example/cb", ""},
 		{"a known host over http", dcr("Claude"), "http://claude.ai/cb", ""},
-		{"a private-use scheme", dcr("Cursor"), "cursor://anysphere.cursor-mcp/oauth/callback", ""},
+		// A private-use scheme is an app on the device, as loopback: known by its scheme, else by its name.
+		{"Cursor's scheme", dcr("Cursor"), "cursor://anysphere.cursor-mcp/oauth/callback", "cursor"},
+		{"Cursor's scheme, another name", dcr("Some MCP client"), "cursor://anysphere.cursor-mcp/oauth/callback", "cursor"},
+		{"VS Code's scheme", dcr("Visual Studio Code"), "vscode://vscode.github-authentication/did-authenticate", "vscode"},
+		{"VS Code Insiders' scheme", cimd("https://vscode.dev/oauth/client-metadata.json", "VS Code Insiders"), "vscode-insiders://vscode.github-authentication/did-authenticate", "vscode"},
+		{"a known name on an app's scheme", dcr("Claude Code"), "com.example.app:/oauth", "claude-code"},
+		{"an unknown app's scheme", dcr("Example"), "com.example.app:/oauth", ""},
+		{"a hosted assistant's name on an app's scheme", dcr("Claude"), "com.example.app:/oauth", ""},
 	} {
 		k, ok := KnownOf(tc.client, tc.redirect)
 		if ok != (tc.want != "") || k.Key != tc.want {

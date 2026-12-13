@@ -70,7 +70,8 @@ type Request struct {
 type Grant struct {
 	ID, UserID, WorkspaceID uuid.UUID
 	ClientID, ClientName    string
-	// Hosted is a non-loopback redirect: at most one such grant per account and client, replaced on reconnect.
+	// Hosted is a redirect that is not native (IsNative): at most one such grant per account and client, replaced on
+	// reconnect.
 	Hosted bool
 	Scopes []Scope
 	// Zone is the browser's IANA zone at Allow, "" when unknown.

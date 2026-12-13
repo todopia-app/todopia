@@ -138,11 +138,18 @@ func (s *Store) documentClient(ctx context.Context, id string) (Client, error) {
 	return c, nil
 }
 
+// unknownApp names a registration that declares no name and redirects to an app on the device.
+const unknownApp = "Unknown app"
+
 // Register stores an RFC 7591 registration under a fresh tpcl_ id. Refused metadata is ErrInvalidMetadata, a refused
 // redirect URI ErrInvalidRedirectURI; neither stores anything. The name is self-declared: anyone can register any
-// name.
+// name. It is optional (RFC 7591 §2): without one, the client is named after its first redirect (unnamed).
 func (s *Store) Register(ctx context.Context, r Registration) (Client, error) {
-	c, err := checkMetadata(r.Name, r.RedirectURIs, r.LogoURI)
+	name := r.Name
+	if strings.TrimSpace(name) == "" && len(r.RedirectURIs) > 0 {
+		name = unnamed(r.RedirectURIs[0])
+	}
+	c, err := checkMetadata(name, r.RedirectURIs, r.LogoURI)
 	if err != nil {
 		return Client{}, err
 	}
@@ -189,10 +196,36 @@ func MatchRedirect(registered []string, got string) bool {
 }
 
 // IsLoopback reports whether redirect is a loopback http redirect (RFC 8252 §7.3: 127.0.0.1, [::1] or localhost),
-// an app on the person's computer: its grant is one per approval, never replacing another (spec §1.2).
+// the one form MatchRedirect matches on any port.
 func IsLoopback(redirect string) bool {
 	_, ok := loopbackURL(redirect)
 	return ok
+}
+
+// IsNative reports whether redirect hands the code to an app on the person's device (RFC 8252 §7): a loopback http
+// redirect or a private-use URI scheme (cursor://…, com.example.app:/…). Any app on the device can claim either, so
+// a native grant is one per approval, never replacing another; a grant is hosted only when its redirect is not native
+// (spec §1.2).
+func IsNative(redirect string) bool {
+	if IsLoopback(redirect) {
+		return true
+	}
+	u, err := url.Parse(redirect)
+	return err == nil && privateUseScheme(u.Scheme)
+}
+
+// privateUseScheme reports whether scheme is a private-use URI scheme a redirect may use: a reverse domain name, so it
+// has a "." (RFC 8252 §7.1), or a known app's own scheme without one (cursor, vscode); never http or https, nor a
+// scheme a browser runs or loads itself.
+func privateUseScheme(scheme string) bool {
+	switch {
+	case scheme == "" || scheme == "http" || scheme == "https" || slices.Contains(nonAppSchemes, scheme):
+		return false
+	case strings.Contains(scheme, "."):
+		return true
+	}
+	_, known := knownScheme(scheme)
+	return known
 }
 
 // loopbackURL parses redirect when it is a loopback http URL without user info.
@@ -240,18 +273,12 @@ func parseDocument(id string, body []byte) (Client, error) {
 	return c, nil
 }
 
-// checkMetadata checks a client's metadata, a registration's or a document's: a name (trimmed; no control or format
-// characters, so it cannot reorder or hide text on the consent page), 1 to maxRedirectURIs redirect URIs
-// (checkRedirectURI). A logo that is not an https URL is dropped: it is decoration.
+// checkMetadata checks a client's metadata, a registration's or a document's: a name (checkName), 1 to
+// maxRedirectURIs redirect URIs (checkRedirectURI). A logo that is not an https URL is dropped: it is decoration.
 func checkMetadata(name string, redirects []string, logo string) (Client, error) {
-	name = strings.TrimSpace(name)
-	switch n := utf8.RuneCountInString(name); {
-	case n == 0:
-		return Client{}, fmt.Errorf("%w: client_name is required", ErrInvalidMetadata)
-	case n > maxClientName:
-		return Client{}, fmt.Errorf("%w: client_name is over %d characters", ErrInvalidMetadata, maxClientName)
-	case !utf8.ValidString(name) || strings.ContainsFunc(name, func(r rune) bool { return unicode.IsControl(r) || unicode.Is(unicode.Cf, r) }):
-		return Client{}, fmt.Errorf("%w: client_name has a control or format character", ErrInvalidMetadata)
+	name, err := checkName(name)
+	if err != nil {
+		return Client{}, err
 	}
 	if len(redirects) == 0 || len(redirects) > maxRedirectURIs {
 		return Client{}, fmt.Errorf("%w: redirect_uris must list 1 to %d URIs", ErrInvalidMetadata, maxRedirectURIs)
@@ -267,13 +294,43 @@ func checkMetadata(name string, redirects []string, logo string) (Client, error)
 	return Client{Name: name, RedirectURIs: slices.Clone(redirects), LogoURI: logo}, nil
 }
 
+// checkName returns a client's name trimmed, or ErrInvalidMetadata when it is empty, over maxClientName runes, or has
+// a control or format character (so it cannot reorder or hide text on the consent page).
+func checkName(name string) (string, error) {
+	name = strings.TrimSpace(name)
+	switch n := utf8.RuneCountInString(name); {
+	case n == 0:
+		return "", fmt.Errorf("%w: client_name is required", ErrInvalidMetadata)
+	case n > maxClientName:
+		return "", fmt.Errorf("%w: client_name is over %d characters", ErrInvalidMetadata, maxClientName)
+	case !utf8.ValidString(name) || strings.ContainsFunc(name, func(r rune) bool { return unicode.IsControl(r) || unicode.Is(unicode.Cf, r) }):
+		return "", fmt.Errorf("%w: client_name has a control or format character", ErrInvalidMetadata)
+	}
+	return name, nil
+}
+
+// unnamed is the name of a registration that declares none: its first redirect's https host, or unknownApp for an app
+// on the device (or a host checkName refuses). The redirect itself is checked after.
+func unnamed(redirect string) string {
+	u, err := url.Parse(redirect)
+	if err != nil || u.Scheme != "https" {
+		return unknownApp
+	}
+	host, err := checkName(strings.ToLower(u.Hostname()))
+	if err != nil {
+		return unknownApp
+	}
+	return host
+}
+
 // nonAppSchemes are the URI schemes a browser runs or loads itself rather than handing to an app: never a redirect,
-// since the consent page sends the browser there.
+// since the consent page sends the browser there. privateUseScheme's "." rule refuses them as well; the list keeps
+// them refused should that rule be relaxed.
 var nonAppSchemes = []string{"javascript", "vbscript", "data", "blob", "filesystem", "file", "about", "view-source"}
 
 // checkRedirectURI checks one redirect URI (OAuth 2.1 §2.3.1, RFC 8252 §7): absolute, at most maxURI bytes, without
 // a fragment or user info, and either https with a host, http on loopback, or a private-use scheme handing the code
-// to an app (cursor://…, com.example.app:/…).
+// to an app (privateUseScheme: cursor://…, com.example.app:/…).
 func checkRedirectURI(redirect string) error {
 	refuse := func(why string) error { return fmt.Errorf("%w: %s", ErrInvalidRedirectURI, why) }
 	if len(redirect) > maxURI {
@@ -297,8 +354,8 @@ func checkRedirectURI(redirect string) error {
 		if !IsLoopback(redirect) {
 			return refuse("http only on loopback (127.0.0.1, [::1], localhost)")
 		}
-	case slices.Contains(nonAppSchemes, u.Scheme):
-		return refuse("the " + u.Scheme + " scheme")
+	case !privateUseScheme(u.Scheme):
+		return refuse("the " + u.Scheme + " scheme: an app's scheme is a reverse domain name (RFC 8252 §7.1)")
 	}
 	return nil
 }

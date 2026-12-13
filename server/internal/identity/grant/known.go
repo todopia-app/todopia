@@ -21,25 +21,33 @@ var hostedAssistants = []struct {
 	{Known{"gemini", "Gemini"}, []string{"gemini.google.com"}},
 }
 
-// localAssistants are known by their self-declared name (any case) on a loopback redirect. Any app on the computer
-// can claim such a name, so it only picks a mark: the consent page still says "an app on this computer".
+// localAssistants are apps on the device (a native redirect), known by their private-use scheme, else by their
+// self-declared name (any case). Any app on the device can claim either, so it only picks a mark: the consent page
+// still says "an app on this computer".
 var localAssistants = []struct {
 	Known
-	names []string
+	names, schemes []string
 }{
-	{Known{"claude-code", "Claude Code"}, []string{"claude code"}},
-	{Known{"codex", "Codex"}, []string{"codex", "openai codex"}},
-	{Known{"gemini-cli", "Gemini CLI"}, []string{"gemini cli"}},
-	{Known{"antigravity", "Antigravity"}, []string{"antigravity"}},
-	{Known{"cursor", "Cursor"}, []string{"cursor"}},
-	{Known{"vscode", "VS Code"}, []string{"visual studio code", "vs code"}},
+	{Known{"claude-code", "Claude Code"}, []string{"claude code"}, nil},
+	{Known{"codex", "Codex"}, []string{"codex", "openai codex"}, nil},
+	{Known{"gemini-cli", "Gemini CLI"}, []string{"gemini cli"}, nil},
+	{Known{"antigravity", "Antigravity"}, []string{"antigravity"}, nil},
+	{Known{"cursor", "Cursor"}, []string{"cursor"}, []string{"cursor"}},
+	{Known{"vscode", "VS Code"}, []string{"visual studio code", "vs code"}, []string{"vscode", "vscode-insiders"}},
 }
 
 // KnownOf returns the known assistant c is when it redirects to redirect (a redirect MatchRedirect accepted): on a
-// loopback redirect by c's name, otherwise by the redirect's https host. A client id's host alone never makes a
-// client known: the redirect decides who receives the code.
+// native redirect (IsNative) by its scheme, else by c's name; otherwise by the redirect's https host. A client id's
+// host alone never makes a client known: the redirect decides who receives the code.
 func KnownOf(c Client, redirect string) (Known, bool) {
-	if IsLoopback(redirect) {
+	u, err := url.Parse(redirect)
+	if err != nil {
+		return Known{}, false
+	}
+	if IsNative(redirect) {
+		if k, ok := knownScheme(u.Scheme); ok {
+			return k, true
+		}
 		name := strings.ToLower(strings.TrimSpace(c.Name))
 		for _, a := range localAssistants {
 			if slices.Contains(a.names, name) {
@@ -48,13 +56,22 @@ func KnownOf(c Client, redirect string) (Known, bool) {
 		}
 		return Known{}, false
 	}
-	u, err := url.Parse(redirect)
-	if err != nil || u.Scheme != "https" {
+	if u.Scheme != "https" {
 		return Known{}, false
 	}
 	host := strings.ToLower(u.Hostname())
 	for _, a := range hostedAssistants {
 		if slices.Contains(a.hosts, host) {
+			return a.Known, true
+		}
+	}
+	return Known{}, false
+}
+
+// knownScheme returns the local assistant whose private-use scheme is scheme.
+func knownScheme(scheme string) (Known, bool) {
+	for _, a := range localAssistants {
+		if slices.Contains(a.schemes, scheme) {
 			return a.Known, true
 		}
 	}
