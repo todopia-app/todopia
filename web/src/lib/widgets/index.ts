@@ -1,4 +1,5 @@
 export { default as CommandMenu } from "./CommandMenu.svelte";
+export { default as GoalPill } from "./GoalPill.svelte";
 export { default as ListRow } from "./ListRow.svelte";
 export { default as TaskRow, markSegments, setMenuEntries, taskMenuEntries } from "./TaskRow.svelte";
 export type { ListEntry } from "./list-filter";

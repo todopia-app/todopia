@@ -1,6 +1,7 @@
 import type { Goal, GoalCheckin } from "../core/pb/todopia/sync/v1/entities_pb";
 import { epochDayOfIso, isoOfEpochDay } from "../core/time";
 import { readRows } from "./goal-edit";
+import { formatCompact, withSign } from "./goal";
 
 // The numbers of a goal (goals spec §5): pure, over day numbers (`core/time`'s epoch days from
 // `YYYY-MM-DD`, never a `Date` with a zone). `proto/testdata/goals/` is the corpus the phones' ports read.
@@ -171,26 +172,7 @@ export function suggestMilestones(start: number, target: number): number[] {
   return Array.from({ length: MAX_SUGGESTED }, (_, i) => found[Math.round((i * (found.length - 1)) / (MAX_SUGGESTED - 1))]!);
 }
 
-const MINUS = "−";
-const SUFFIXES = ["", "k", "M", "B"];
-
-function withSign(negative: boolean, prefix: string, body: string): string {
-  return `${negative ? MINUS : ""}${prefix}${body}`;
-}
-
-/** A short form for the road, the sidebar and the pill: "23.4k", "$1.2k", "50k", "1.2M", "−3". */
-export function formatCompact(v: number, prefix: string, locale: string): string {
-  const abs = Math.abs(v);
-  let tier = 0;
-  // Round at the tier's own precision first, so 999 950 reads "1M" and not "1,000k".
-  const digits = (t: number) => (t === 0 ? 2 : 1);
-  const rounded = (t: number) => Math.round((abs / 1000 ** t) * 10 ** digits(t)) / 10 ** digits(t);
-  while (tier < SUFFIXES.length - 1 && rounded(tier) >= 1000) tier++;
-  const n = abs / 1000 ** tier;
-  const fmt = new Intl.NumberFormat(locale, { maximumFractionDigits: digits(tier), useGrouping: tier === SUFFIXES.length - 1 });
-  const body = fmt.format(n);
-  return withSign(v < 0 && rounded(tier) !== 0, prefix, `${body}${SUFFIXES[tier]!}`);
-}
+export { formatCompact };
 
 /** The full form for the page: "23,400", "$1,234.5" (up to two decimals, trailing zeros trimmed). */
 export function formatFull(v: number, prefix: string, locale: string): string {

@@ -2,7 +2,7 @@ import { afterEach, beforeEach, vi } from "vitest";
 import { page } from "vitest/browser";
 import { render } from "vitest-browser-svelte";
 import "../src/lib/ui/tokens.css";
-import { ListKind, TaskStatus, type List, type Tag, type TaskTag } from "../src/lib/core/pb/todopia/sync/v1/entities_pb";
+import { ListKind, TaskStatus, type Goal, type List, type Tag, type TaskTag } from "../src/lib/core/pb/todopia/sync/v1/entities_pb";
 import { commandDefs, createCommands, createRegistry, loadDuplicate, loadListSet, type FocusTarget, type SelectionGroup } from "../src/lib/commands";
 import type { DragItem } from "../src/lib/model/drop";
 import type { AddTarget } from "../src/lib/model/sidebar";
@@ -30,7 +30,8 @@ export function useSidebarHooks(mockedLoaders: Array<(...args: never[]) => unkno
   beforeEach(async () => {
     await page.viewport(1280, 800);
     target = document.body.appendChild(document.createElement("div"));
-    target.style.cssText = "display: flex; height: 400px";
+    // The tree keeps the 400 px it was tested in: the Goals section above it (goals spec §6.1) takes the rest.
+    target.style.cssText = "display: flex; height: 500px";
     // `app` preloads these at idle; tests that hold one pending say so.
     await Promise.all([keysChunk.loadTreeKeys(), tagChunk.loadTagGroupRow(), loadDuplicate(), loadListSet(), loadOutsideZone()]);
   });
@@ -54,6 +55,8 @@ export async function setup(
     selectedId?: string;
     selectedKey?: string;
     group?: SelectionGroup;
+    /** The live goals the Goals section lists (goals spec §6.1). */
+    goals?: Goal[];
     /** The app's list set (ADR 0039): the sidebar's `lists` prop. */
     listSet?: ReadonlySet<string>;
     /** The sidebar's `onlistsgone` prop. */
@@ -75,6 +78,7 @@ export async function setup(
     tasks,
     tags: o.tags,
     taskTags: o.taskTags,
+    goals: o.goals,
     settings:
       o.showCompleted || o.hideCompletedSubtasks
         ? [settings("s1", "u1", { hideCompleted: !o.showCompleted, hideCompletedSubtasks: o.hideCompletedSubtasks === true })]

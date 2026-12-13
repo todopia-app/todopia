@@ -2,7 +2,7 @@ import { create } from "@bufbuild/protobuf";
 import { CheckinSource, EntityKind, GoalCheckinSchema, GoalSchema, Op, TaskSchema, type Goal, type GoalCheckin, type Task } from "../core/pb/todopia/sync/v1/entities_pb";
 import { MutationSchema, type Mutation } from "../core/pb/todopia/sync/v1/sync_pb";
 import { uuidv7 } from "../core/id";
-import type { GoalFields } from "./goal";
+import { outranks, type GoalFields } from "./goal";
 
 // Goal and check-in builders and the read rule (goals spec §4, ADR 0069). Builders mirror
 // `server/internal/sync/entity/goal.go` (mask paths `title, color, unit, prefix, start_value, start_date, target_value,
@@ -118,17 +118,6 @@ export function setTaskGoal(t: Task, goalId: string): Mutation {
 
 // The read rule (spec §4.2) lives here, not in `goal-math`: the goal step picks the row it edits by it, and `goal-math`
 // (the page's numbers) stays in the lazy `goals` chunk.
-const createdMillis = (c: GoalCheckin): number | undefined => (c.createdAt === undefined ? undefined : Number(c.createdAt.seconds) * 1000 + c.createdAt.nanos / 1e6);
-
-/** Whether `a` outranks `b` for the same date (spec §4.2 read rule, R8a): a row not yet confirmed by the server (no
- * `createdAt`, a pending local one) is the latest; among confirmed rows the later `createdAt`; a tie by id. */
-function outranks(a: GoalCheckin, b: GoalCheckin): boolean {
-  const ta = createdMillis(a);
-  const tb = createdMillis(b);
-  if (ta !== tb) return ta === undefined || (tb !== undefined && ta > tb);
-  return a.id > b.id;
-}
-
 /** The goal's check-in rows as read: per date the row that outranks the others, sorted by date. */
 export function readRows(rows: readonly GoalCheckin[]): GoalCheckin[] {
   const byDate = new Map<string, GoalCheckin>();

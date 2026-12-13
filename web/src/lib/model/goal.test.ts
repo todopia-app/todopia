@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { fakeEngine } from "../../../test/commands-fixtures";
-import { goal, ts } from "../../../test/sync-fixtures";
-import { goalsInOrder, liveGoal } from "./goal";
+import { goal, goalCheckin, ts } from "../../../test/sync-fixtures";
+import { currentValue, formatCompact, goalProgress, goalsInOrder, liveGoal } from "./goal";
 
 // The goal reads the shell's commands make (goals spec §4); the builders are `goal-edit.test.ts`'s.
 
@@ -22,5 +22,32 @@ describe("reads", () => {
     expect(liveGoal(e, undefined)).toBeUndefined();
     expect(liveGoal(e, "gone")).toBeUndefined();
     expect(liveGoal(e, "nope")).toBeUndefined();
+  });
+});
+
+describe("progress", () => {
+  const g = goal("g", { startValue: 100, targetValue: 0 });
+  const withRows = (...rows: ReturnType<typeof goalCheckin>[]) => fakeEngine({ goals: [g], goalCheckins: rows });
+
+  it("currentValue: the row of the latest date; among that date's rows the later createdAt; undefined with none", () => {
+    expect(currentValue(withRows(), "g")).toBeUndefined();
+    const e = withRows(
+      goalCheckin("a", "g", { date: "2026-12-10", value: 80 }),
+      goalCheckin("b", "g", { date: "2026-12-12", value: 70, createdAt: ts(1) }),
+      goalCheckin("c", "g", { date: "2026-12-12", value: 60, createdAt: ts(2) }),
+      goalCheckin("d", "g", { date: "2026-12-11", value: 90 }),
+    );
+    expect(currentValue(e, "g")).toBe(60);
+  });
+
+  it("goalProgress: 0 with no check-in; a goal that goes down moves toward its target; clamped to 0..1", () => {
+    expect(goalProgress(withRows(), g)).toEqual({ current: 100, progress: 0 });
+    expect(goalProgress(withRows(goalCheckin("a", "g", { value: 80 })), g).progress).toBeCloseTo(0.2);
+    expect(goalProgress(withRows(goalCheckin("a", "g", { value: -5 })), g).progress).toBe(1);
+    expect(goalProgress(withRows(goalCheckin("a", "g", { value: 130 })), g).progress).toBe(0);
+  });
+
+  it("formatCompact is reachable from the shell's side", () => {
+    expect(formatCompact(23400, "", "en")).toBe("23.4k");
   });
 });

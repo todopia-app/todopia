@@ -38,6 +38,7 @@
   import type { Account } from "../lib/model/account.svelte";
   import { createAttachments } from "../lib/model/attachments.svelte";
   import type { DragItem } from "../lib/model/drop";
+  import { liveGoal } from "../lib/model/goal";
   import { createNotifications } from "../lib/model/notifications.svelte";
   import { preferences } from "../lib/model/settings";
   import type { AddTarget } from "../lib/model/sidebar";
@@ -46,7 +47,7 @@
   import { createSearch } from "../lib/search";
   import type { SyncEngine } from "../lib/sync";
   import { Icon, IconButton, Segmented, ToastHost, inputMode, loadFloating, loadTabOrder, loadTooltips, onDayClosed, trackInputMode, type SegmentedOption } from "../lib/ui";
-  import { createDropZones, formatShortcut } from "../lib/widgets";
+  import { GoalPill, createDropZones, formatShortcut } from "../lib/widgets";
   import { createCalendarView } from "./calendar-view.svelte";
   import { loadHosts } from "./confirm-chunk";
   import { createEditorPort } from "./editor-port.svelte";
@@ -620,6 +621,8 @@
   const motto = $derived(engine ? preferences(engine, account.account?.userId).motto : "");
   // Hidden by its × or the settings (top bar polish 2026-11-20): no centre, the toolbar as before the motto.
   const showMotto = $derived(engine ? preferences(engine, account.account?.userId).showMotto : true);
+  // The pinned goal's pill beside the motto (goals spec §6.6): only while that goal is live, motto or none.
+  const pinnedGoal = $derived(engine ? liveGoal(engine, engine.settingsOf(account.account?.userId ?? "")?.pinnedGoalId)?.id : undefined);
   // The 3D theme mascot in the logo's place (app mascot spec): on, sounds on and Classic until the row says otherwise.
   const mascotPrefs = $derived(engine ? preferences(engine, account.account?.userId) : undefined);
   let mascotSlot = $state<{ play(): Promise<void> }>();
@@ -1096,7 +1099,8 @@
       <div class="body" class:resizing={liveWidth !== undefined} style:--sidebar-w={slotWidth}>
         <main class="main" hidden={narrow && pane !== "calendar"}>
           {#snippet mottoCenter()}
-            {#if Motto}<Motto bind:this={mottoLine} text={motto} {commands} />{/if}
+            {#if Motto && showMotto}<Motto bind:this={mottoLine} text={motto} {commands} />{/if}
+            <GoalPill {engine} {commands} goalId={pinnedGoal} />
           {/snippet}
           <!-- The goal page takes the calendar's area (goals spec §6.2): the calendar stays mounted, hidden (its toolbar,
                in the top bar on a wide screen, stays: its views and Today close the page). -->
@@ -1117,7 +1121,7 @@
               {calendarsNotice}
               oncloseCalendars={closeCalendars}
               toolbarTarget={narrow ? undefined : barCalendar}
-              center={Motto && showMotto ? mottoCenter : undefined}
+              center={(Motto && showMotto) || pinnedGoal !== undefined ? mottoCenter : undefined}
               openOn={calendarOpenOn}
             />
           </div>
