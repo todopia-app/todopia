@@ -115,9 +115,17 @@ func TestGoalPBAndEncode(t *testing.T) {
 		t.Fatalf("GoalToPB: %v, want %v", got, wantRow)
 	}
 
-	// A goal is trashable; SetTrash stamps the trash fields.
-	n, err := entity.GoalCodec{}.SetTrash(entity.GoalRow{Goal: g}, nil, nil, at.Add(time.Hour))
-	if gr := n.(entity.GoalRow); err != nil || gr.DeletedAt != nil || gr.TrashBatchID != nil || !gr.UpdatedAt.Equal(at.Add(time.Hour)) {
+	// A goal is trashable: SetTrash stamps the trash fields (truncated to microseconds, the batch kept) and clears them.
+	live := g
+	live.DeletedAt, live.TrashBatchID = nil, nil
+	trashAt, batch2 := at.Add(time.Hour+999), uuid.New()
+	n, err := entity.GoalCodec{}.SetTrash(entity.GoalRow{Goal: live}, &trashAt, &batch2, trashAt)
+	if gr := n.(entity.GoalRow); err != nil || gr.DeletedAt == nil || !gr.DeletedAt.Equal(at.Add(time.Hour)) ||
+		gr.TrashBatchID == nil || *gr.TrashBatchID != batch2 || !gr.UpdatedAt.Equal(at.Add(time.Hour)) {
 		t.Fatalf("set trash: %+v %v", n, err)
+	}
+	n, err = entity.GoalCodec{}.SetTrash(n, nil, nil, at.Add(2*time.Hour))
+	if gr := n.(entity.GoalRow); err != nil || gr.DeletedAt != nil || gr.TrashBatchID != nil || !gr.UpdatedAt.Equal(at.Add(2*time.Hour)) {
+		t.Fatalf("clear trash: %+v %v", n, err)
 	}
 }

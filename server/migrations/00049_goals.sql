@@ -36,6 +36,8 @@ CREATE TABLE goal_checkin (
     deleted_at     timestamptz,
     trash_batch_id uuid
 );
+-- A workspace's check-ins (the bootstrap, account deletion, the workspace foreign key).
+CREATE INDEX goal_checkin_workspace_idx ON goal_checkin (workspace_id);
 -- A goal's check-ins by date (its earliest live one, its purge and its trash), live and trashed.
 CREATE INDEX goal_checkin_goal_date_idx ON goal_checkin (goal_id, date);
 CREATE INDEX goal_checkin_trash_batch_idx ON goal_checkin (trash_batch_id) WHERE trash_batch_id IS NOT NULL;
