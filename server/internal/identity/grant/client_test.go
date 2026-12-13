@@ -105,7 +105,8 @@ func TestIsNative(t *testing.T) {
 		{"https://claude.ai/api/mcp/auth_callback", false},
 		{"https://127.0.0.1/cb", false},
 		{"http://app.example/cb", false},
-		{"myapp://cb", false}, // a scheme without a "." that is no known app's
+		{"windsurf://codeium.windsurf/oauth/callback", true}, // an app's scheme without a "."
+		{"zed://oauth/callback", true},
 		{"javascript:alert(1)", false},
 		{"data:text/html,x", false},
 		{"file:///etc/passwd", false},
@@ -130,6 +131,8 @@ func TestRedirectURIChecks(t *testing.T) {
 		"vscode-insiders://vscode.github-authentication/did-authenticate",
 		"com.example.app:/oauth",
 		"com.example.app://oauth/callback",
+		"windsurf://codeium.windsurf/oauth/callback", // an app's scheme needs no "."
+		"zed://oauth/callback",
 	} {
 		if err := checkRedirectURI(ok); err != nil {
 			t.Errorf("checkRedirectURI(%q) = %v", ok, err)
@@ -147,8 +150,6 @@ func TestRedirectURIChecks(t *testing.T) {
 		"file:///etc/passwd",
 		"about:blank",
 		"view-source:https://app.example/",
-		"myapp://cb",              // a private-use scheme is a reverse domain name (RFC 8252 §7.1)
-		"ms-settings:privacy",     // the same
 		"http://app.example/cb",   // http only on loopback
 		"http://127.0.0.2/cb",     // not a loopback name RFC 8252 lists
 		"https:///cb",             // no host

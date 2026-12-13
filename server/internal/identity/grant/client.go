@@ -214,18 +214,11 @@ func IsNative(redirect string) bool {
 	return err == nil && privateUseScheme(u.Scheme)
 }
 
-// privateUseScheme reports whether scheme is a private-use URI scheme a redirect may use: a reverse domain name, so it
-// has a "." (RFC 8252 §7.1), or a known app's own scheme without one (cursor, vscode); never http or https, nor a
-// scheme a browser runs or loads itself.
+// privateUseScheme reports whether scheme is a private-use URI scheme a redirect may use, an app's (RFC 8252 §7.1;
+// a reverse domain name is recommended there but not required here, so cursor://, windsurf:// and zed:// connect):
+// any scheme but http, https and the ones a browser runs or loads itself.
 func privateUseScheme(scheme string) bool {
-	switch {
-	case scheme == "" || scheme == "http" || scheme == "https" || slices.Contains(nonAppSchemes, scheme):
-		return false
-	case strings.Contains(scheme, "."):
-		return true
-	}
-	_, known := knownScheme(scheme)
-	return known
+	return scheme != "" && scheme != "http" && scheme != "https" && !slices.Contains(nonAppSchemes, scheme)
 }
 
 // loopbackURL parses redirect when it is a loopback http URL without user info.
@@ -324,8 +317,7 @@ func unnamed(redirect string) string {
 }
 
 // nonAppSchemes are the URI schemes a browser runs or loads itself rather than handing to an app: never a redirect,
-// since the consent page sends the browser there. privateUseScheme's "." rule refuses them as well; the list keeps
-// them refused should that rule be relaxed.
+// since the consent page sends the browser there.
 var nonAppSchemes = []string{"javascript", "vbscript", "data", "blob", "filesystem", "file", "about", "view-source"}
 
 // checkRedirectURI checks one redirect URI (OAuth 2.1 §2.3.1, RFC 8252 §7): absolute, at most maxURI bytes, without
@@ -355,7 +347,7 @@ func checkRedirectURI(redirect string) error {
 			return refuse("http only on loopback (127.0.0.1, [::1], localhost)")
 		}
 	case !privateUseScheme(u.Scheme):
-		return refuse("the " + u.Scheme + " scheme: an app's scheme is a reverse domain name (RFC 8252 §7.1)")
+		return refuse("the " + u.Scheme + " scheme")
 	}
 	return nil
 }
