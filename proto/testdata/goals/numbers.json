@@ -1,0 +1,856 @@
+{
+  "$comment": "Numbers corpus (goals spec §5): a goal and its check-ins (the points as read: one per date) with the user's local `today` -> every derived number. Dates are YYYY-MM-DD; numbers compare within `tolerance` (absolute); `status` and `forecast` compare exactly. A key missing from `expect` is absent from the result (undefined): `plan`, `monthsLeft`, `neededPerMonth` only with a deadline (the last two not after it, `neededPerMonth` neither on it nor once reached), `avgPerMonth` only without one, `per30` / `forecast` only with 7 days of history (`forecast` also not once reached), `forecast: null` = the pace is zero or away from the target. Signs follow the value, not the goal: on a goal that goes down `per30` and `neededPerMonth` are negative; `status` days / weeks and `progress` always point toward the target. The start counts as a check-in; the pace window is the last 30 days (a shorter history is scaled to 30), the value 30 days ago interpolated; months = days / 30.44; the status is the gap in days to the plan along the plan's own rate (> 3 days: behind / ahead, `weeks = round(days / 7)`; the UI shows days under 14). Values were computed by model/goal-math and checked by hand against the spec's formulas (up-behind against the prototype's YouTube goal: plan 28,037, needed 2,114 a month, about 12 weeks behind).",
+  "tolerance": 0.001,
+  "cases": [
+    {
+      "name": "up-behind",
+      "note": "the prototype's YouTube goal: 1,200 -> 50,000 by 2027-12-31, last 23,400 on 2026-12-08",
+      "goal": {
+        "startValue": 1200,
+        "startDate": "2025-09-01",
+        "targetValue": 50000,
+        "deadline": "2027-12-31",
+        "milestones": [
+          5000,
+          10000,
+          25000
+        ]
+      },
+      "checkins": [
+        {
+          "date": "2025-12-01",
+          "value": 3000
+        },
+        {
+          "date": "2026-03-01",
+          "value": 7500
+        },
+        {
+          "date": "2026-06-01",
+          "value": 12000
+        },
+        {
+          "date": "2026-09-15",
+          "value": 17500
+        },
+        {
+          "date": "2026-11-03",
+          "value": 20900
+        },
+        {
+          "date": "2026-11-23",
+          "value": 22250
+        },
+        {
+          "date": "2026-12-08",
+          "value": 23400
+        }
+      ],
+      "today": "2026-12-13",
+      "expect": {
+        "current": 23400,
+        "progress": 0.4549,
+        "reached": false,
+        "status": {
+          "kind": "behind",
+          "days": 81,
+          "weeks": 12
+        },
+        "plan": 28037.1328,
+        "monthsLeft": 12.5821,
+        "neededPerMonth": 2114.1097,
+        "per30": 1825,
+        "forecast": "2028-02-24"
+      }
+    },
+    {
+      "name": "up-ahead",
+      "goal": {
+        "startValue": 0,
+        "startDate": "2026-01-01",
+        "targetValue": 1000,
+        "deadline": "2026-12-31",
+        "milestones": []
+      },
+      "checkins": [
+        {
+          "date": "2026-05-01",
+          "value": 400
+        },
+        {
+          "date": "2026-06-20",
+          "value": 700
+        }
+      ],
+      "today": "2026-07-01",
+      "expect": {
+        "current": 700,
+        "progress": 0.7,
+        "reached": false,
+        "status": {
+          "kind": "ahead",
+          "days": 74,
+          "weeks": 11
+        },
+        "plan": 497.2527,
+        "monthsLeft": 6.0118,
+        "neededPerMonth": 49.9016,
+        "per30": 114,
+        "forecast": "2026-09-18"
+      }
+    },
+    {
+      "name": "on-track",
+      "note": "one day ahead of the plan is within the 3 days",
+      "goal": {
+        "startValue": 0,
+        "startDate": "2026-01-01",
+        "targetValue": 1000,
+        "deadline": "2026-12-31",
+        "milestones": []
+      },
+      "checkins": [
+        {
+          "date": "2026-06-25",
+          "value": 500
+        }
+      ],
+      "today": "2026-07-01",
+      "expect": {
+        "current": 500,
+        "progress": 0.5,
+        "reached": false,
+        "status": {
+          "kind": "on-track"
+        },
+        "plan": 497.2527,
+        "monthsLeft": 6.0118,
+        "neededPerMonth": 83.1694,
+        "per30": 68.5714,
+        "forecast": "2027-02-05"
+      }
+    },
+    {
+      "name": "down-behind",
+      "note": "a goal that goes down: 92 -> 80",
+      "goal": {
+        "startValue": 92,
+        "startDate": "2026-01-01",
+        "targetValue": 80,
+        "deadline": "2026-12-31",
+        "milestones": [
+          88,
+          84
+        ]
+      },
+      "checkins": [
+        {
+          "date": "2026-03-01",
+          "value": 91
+        },
+        {
+          "date": "2026-06-20",
+          "value": 90
+        }
+      ],
+      "today": "2026-07-01",
+      "expect": {
+        "current": 90,
+        "progress": 0.1667,
+        "reached": false,
+        "status": {
+          "kind": "behind",
+          "days": 120,
+          "weeks": 17
+        },
+        "plan": 86.033,
+        "monthsLeft": 6.0118,
+        "neededPerMonth": -1.6634,
+        "per30": -0.1712,
+        "forecast": "2031-04-19"
+      }
+    },
+    {
+      "name": "down-ahead",
+      "goal": {
+        "startValue": 92,
+        "startDate": "2026-01-01",
+        "targetValue": 80,
+        "deadline": "2026-12-31",
+        "milestones": [
+          88,
+          84
+        ]
+      },
+      "checkins": [
+        {
+          "date": "2026-03-01",
+          "value": 90
+        },
+        {
+          "date": "2026-06-20",
+          "value": 84.5
+        }
+      ],
+      "today": "2026-07-01",
+      "expect": {
+        "current": 84.5,
+        "progress": 0.625,
+        "reached": false,
+        "status": {
+          "kind": "ahead",
+          "days": 47,
+          "weeks": 7
+        },
+        "plan": 86.033,
+        "monthsLeft": 6.0118,
+        "neededPerMonth": -0.7485,
+        "per30": -0.9414,
+        "forecast": "2026-11-22"
+      }
+    },
+    {
+      "name": "no-deadline",
+      "note": "no status; the average per month since the start",
+      "goal": {
+        "startValue": 0,
+        "startDate": "2026-11-01",
+        "targetValue": 100,
+        "deadline": "",
+        "milestones": []
+      },
+      "checkins": [
+        {
+          "date": "2026-11-15",
+          "value": 20
+        },
+        {
+          "date": "2026-12-01",
+          "value": 45
+        }
+      ],
+      "today": "2026-12-13",
+      "expect": {
+        "current": 45,
+        "progress": 0.45,
+        "reached": false,
+        "status": {
+          "kind": "none"
+        },
+        "per30": 27.8571,
+        "forecast": "2027-02-11",
+        "avgPerMonth": 32.6143
+      }
+    },
+    {
+      "name": "deadline-today",
+      "note": "monthsLeft 0, so no needed-per-month and no division by zero",
+      "goal": {
+        "startValue": 0,
+        "startDate": "2026-01-01",
+        "targetValue": 100,
+        "deadline": "2026-12-13",
+        "milestones": []
+      },
+      "checkins": [
+        {
+          "date": "2026-12-01",
+          "value": 80
+        }
+      ],
+      "today": "2026-12-13",
+      "expect": {
+        "current": 80,
+        "progress": 0.8,
+        "reached": false,
+        "status": {
+          "kind": "behind",
+          "days": 69,
+          "weeks": 10
+        },
+        "plan": 100,
+        "monthsLeft": 0,
+        "per30": 4.3114,
+        "forecast": "2027-05-02"
+      }
+    },
+    {
+      "name": "deadline-passed",
+      "goal": {
+        "startValue": 0,
+        "startDate": "2026-01-01",
+        "targetValue": 100,
+        "deadline": "2026-11-30",
+        "milestones": []
+      },
+      "checkins": [
+        {
+          "date": "2026-10-01",
+          "value": 50
+        },
+        {
+          "date": "2026-12-01",
+          "value": 80
+        }
+      ],
+      "today": "2026-12-13",
+      "expect": {
+        "current": 80,
+        "progress": 0.8,
+        "reached": false,
+        "status": {
+          "kind": "deadline-passed"
+        },
+        "plan": 100,
+        "per30": 8.8525,
+        "forecast": "2027-02-19"
+      }
+    },
+    {
+      "name": "created-today",
+      "note": "no check-ins, no history: no pace, no forecast, no NaN",
+      "goal": {
+        "startValue": 0,
+        "startDate": "2026-12-13",
+        "targetValue": 100,
+        "deadline": "2027-12-13",
+        "milestones": []
+      },
+      "checkins": [],
+      "today": "2026-12-13",
+      "expect": {
+        "current": 0,
+        "progress": 0,
+        "reached": false,
+        "status": {
+          "kind": "on-track"
+        },
+        "plan": 0,
+        "monthsLeft": 11.9908,
+        "neededPerMonth": 8.3397
+      }
+    },
+    {
+      "name": "created-today-no-deadline",
+      "goal": {
+        "startValue": 5,
+        "startDate": "2026-12-13",
+        "targetValue": 100,
+        "deadline": "",
+        "milestones": []
+      },
+      "checkins": [],
+      "today": "2026-12-13",
+      "expect": {
+        "current": 5,
+        "progress": 0,
+        "reached": false,
+        "status": {
+          "kind": "none"
+        }
+      }
+    },
+    {
+      "name": "pace-away",
+      "note": "the value moves away from the target: forecast null",
+      "goal": {
+        "startValue": 0,
+        "startDate": "2026-10-01",
+        "targetValue": 100,
+        "deadline": "",
+        "milestones": []
+      },
+      "checkins": [
+        {
+          "date": "2026-11-01",
+          "value": 10
+        },
+        {
+          "date": "2026-12-10",
+          "value": 5
+        }
+      ],
+      "today": "2026-12-13",
+      "expect": {
+        "current": 5,
+        "progress": 0.05,
+        "reached": false,
+        "status": {
+          "kind": "none"
+        },
+        "per30": -3.4615,
+        "forecast": null,
+        "avgPerMonth": 2.0849
+      }
+    },
+    {
+      "name": "pace-flat",
+      "note": "no change over the window: pace zero, forecast null",
+      "goal": {
+        "startValue": 0,
+        "startDate": "2026-10-01",
+        "targetValue": 100,
+        "deadline": "",
+        "milestones": []
+      },
+      "checkins": [
+        {
+          "date": "2026-10-15",
+          "value": 10
+        }
+      ],
+      "today": "2026-12-13",
+      "expect": {
+        "current": 10,
+        "progress": 0.1,
+        "reached": false,
+        "status": {
+          "kind": "none"
+        },
+        "per30": 0,
+        "forecast": null,
+        "avgPerMonth": 4.1699
+      }
+    },
+    {
+      "name": "reached",
+      "note": "current past the target: progress 1, reached, nothing left to need or forecast",
+      "goal": {
+        "startValue": 0,
+        "startDate": "2026-01-01",
+        "targetValue": 100,
+        "deadline": "2026-12-31",
+        "milestones": [
+          50
+        ]
+      },
+      "checkins": [
+        {
+          "date": "2026-03-01",
+          "value": 60
+        },
+        {
+          "date": "2026-06-01",
+          "value": 120
+        }
+      ],
+      "today": "2026-07-01",
+      "expect": {
+        "current": 120,
+        "progress": 1,
+        "reached": true,
+        "status": {
+          "kind": "ahead",
+          "days": 256,
+          "weeks": 37
+        },
+        "plan": 49.7253,
+        "monthsLeft": 6.0118,
+        "per30": 0
+      }
+    },
+    {
+      "name": "reached-down",
+      "goal": {
+        "startValue": 92,
+        "startDate": "2026-01-01",
+        "targetValue": 80,
+        "deadline": "",
+        "milestones": []
+      },
+      "checkins": [
+        {
+          "date": "2026-05-01",
+          "value": 79
+        }
+      ],
+      "today": "2026-07-01",
+      "expect": {
+        "current": 79,
+        "progress": 1,
+        "reached": true,
+        "status": {
+          "kind": "none"
+        },
+        "per30": 0,
+        "avgPerMonth": -2.1863
+      }
+    },
+    {
+      "name": "short-history",
+      "note": "8 days of history: the change over those days, scaled to 30",
+      "goal": {
+        "startValue": 0,
+        "startDate": "2026-12-05",
+        "targetValue": 100,
+        "deadline": "",
+        "milestones": []
+      },
+      "checkins": [
+        {
+          "date": "2026-12-12",
+          "value": 16
+        }
+      ],
+      "today": "2026-12-13",
+      "expect": {
+        "current": 16,
+        "progress": 0.16,
+        "reached": false,
+        "status": {
+          "kind": "none"
+        },
+        "per30": 60,
+        "forecast": "2027-01-24",
+        "avgPerMonth": 60.88
+      }
+    },
+    {
+      "name": "no-pace-six-days",
+      "note": "under 7 days of history: no pace yet",
+      "goal": {
+        "startValue": 0,
+        "startDate": "2026-12-07",
+        "targetValue": 100,
+        "deadline": "",
+        "milestones": []
+      },
+      "checkins": [
+        {
+          "date": "2026-12-10",
+          "value": 16
+        }
+      ],
+      "today": "2026-12-13",
+      "expect": {
+        "current": 16,
+        "progress": 0.16,
+        "reached": false,
+        "status": {
+          "kind": "none"
+        },
+        "avgPerMonth": 81.1733
+      }
+    },
+    {
+      "name": "future-checkin",
+      "note": "a check-in dated tomorrow (a client ahead of the server's zone) is current",
+      "goal": {
+        "startValue": 0,
+        "startDate": "2026-12-01",
+        "targetValue": 100,
+        "deadline": "",
+        "milestones": []
+      },
+      "checkins": [
+        {
+          "date": "2026-12-14",
+          "value": 30
+        }
+      ],
+      "today": "2026-12-13",
+      "expect": {
+        "current": 30,
+        "progress": 0.3,
+        "reached": false,
+        "status": {
+          "kind": "none"
+        },
+        "per30": 69.2308,
+        "forecast": "2027-01-13",
+        "avgPerMonth": 76.1
+      }
+    },
+    {
+      "name": "checkin-on-start-day",
+      "goal": {
+        "startValue": 10,
+        "startDate": "2026-12-01",
+        "targetValue": 110,
+        "deadline": "",
+        "milestones": []
+      },
+      "checkins": [
+        {
+          "date": "2026-12-01",
+          "value": 20
+        },
+        {
+          "date": "2026-12-11",
+          "value": 40
+        }
+      ],
+      "today": "2026-12-13",
+      "expect": {
+        "current": 40,
+        "progress": 0.3,
+        "reached": false,
+        "status": {
+          "kind": "none"
+        },
+        "per30": 50,
+        "forecast": "2027-01-24",
+        "avgPerMonth": 76.1
+      }
+    },
+    {
+      "name": "before-start",
+      "note": "today before the start date: the plan is the start value",
+      "goal": {
+        "startValue": 0,
+        "startDate": "2026-12-20",
+        "targetValue": 100,
+        "deadline": "2027-03-20",
+        "milestones": []
+      },
+      "checkins": [],
+      "today": "2026-12-13",
+      "expect": {
+        "current": 0,
+        "progress": 0,
+        "reached": false,
+        "status": {
+          "kind": "on-track"
+        },
+        "plan": 0,
+        "monthsLeft": 3.1866,
+        "neededPerMonth": 31.3814
+      }
+    }
+  ],
+  "readCheckins": [
+    {
+      "name": "per date the latest createdAt wins",
+      "rows": [
+        {
+          "id": "c",
+          "date": "2026-12-02",
+          "value": 5,
+          "createdAt": "2026-12-02T10:00:00Z"
+        },
+        {
+          "id": "a",
+          "date": "2026-12-01",
+          "value": 1,
+          "createdAt": "2026-12-01T20:00:00Z"
+        },
+        {
+          "id": "b",
+          "date": "2026-12-01",
+          "value": 2,
+          "createdAt": "2026-12-01T21:00:00Z"
+        }
+      ],
+      "points": [
+        {
+          "date": "2026-12-01",
+          "value": 2
+        },
+        {
+          "date": "2026-12-02",
+          "value": 5
+        }
+      ]
+    },
+    {
+      "name": "same-day-two-rows: a pending row (no createdAt) is the latest of its date (R8a)",
+      "rows": [
+        {
+          "id": "a",
+          "date": "2026-12-01",
+          "value": 1,
+          "createdAt": "2026-12-01T23:59:59Z"
+        },
+        {
+          "id": "z",
+          "date": "2026-12-01",
+          "value": 7
+        }
+      ],
+      "points": [
+        {
+          "date": "2026-12-01",
+          "value": 7
+        }
+      ]
+    },
+    {
+      "name": "two pending rows: the larger id wins",
+      "rows": [
+        {
+          "id": "a",
+          "date": "2026-12-01",
+          "value": 1
+        },
+        {
+          "id": "b",
+          "date": "2026-12-01",
+          "value": 2
+        }
+      ],
+      "points": [
+        {
+          "date": "2026-12-01",
+          "value": 2
+        }
+      ]
+    },
+    {
+      "name": "equal createdAt: the larger id wins",
+      "rows": [
+        {
+          "id": "b",
+          "date": "2026-12-01",
+          "value": 2,
+          "createdAt": "2026-12-01T10:00:00Z"
+        },
+        {
+          "id": "a",
+          "date": "2026-12-01",
+          "value": 1,
+          "createdAt": "2026-12-01T10:00:00Z"
+        }
+      ],
+      "points": [
+        {
+          "date": "2026-12-01",
+          "value": 2
+        }
+      ]
+    },
+    {
+      "name": "no rows",
+      "rows": [],
+      "points": []
+    }
+  ],
+  "crossed": [
+    {
+      "name": "23,400 -> 51,000 passes 25k and the target",
+      "goal": {
+        "startValue": 1200,
+        "startDate": "2025-09-01",
+        "targetValue": 50000,
+        "deadline": "2027-12-31",
+        "milestones": [
+          5000,
+          10000,
+          25000
+        ]
+      },
+      "from": 23400,
+      "to": 51000,
+      "is": [
+        25000,
+        50000
+      ]
+    },
+    {
+      "name": "25,100 -> 23,000 (backwards) passes nothing",
+      "goal": {
+        "startValue": 1200,
+        "startDate": "2025-09-01",
+        "targetValue": 50000,
+        "deadline": "2027-12-31",
+        "milestones": [
+          5000,
+          10000,
+          25000
+        ]
+      },
+      "from": 25100,
+      "to": 23000,
+      "is": []
+    },
+    {
+      "name": "a milestone exactly at the new value counts, at the old one does not",
+      "goal": {
+        "startValue": 1200,
+        "startDate": "2025-09-01",
+        "targetValue": 50000,
+        "deadline": "2027-12-31",
+        "milestones": [
+          5000,
+          10000,
+          25000
+        ]
+      },
+      "from": 10000,
+      "to": 25000,
+      "is": [
+        25000
+      ]
+    },
+    {
+      "name": "no move",
+      "goal": {
+        "startValue": 1200,
+        "startDate": "2025-09-01",
+        "targetValue": 50000,
+        "deadline": "2027-12-31",
+        "milestones": [
+          5000,
+          10000,
+          25000
+        ]
+      },
+      "from": 23400,
+      "to": 23400,
+      "is": []
+    },
+    {
+      "name": "down: 90 -> 83 passes 88 and 84",
+      "goal": {
+        "startValue": 92,
+        "startDate": "2026-01-01",
+        "targetValue": 80,
+        "deadline": "2026-12-31",
+        "milestones": [
+          88,
+          84
+        ]
+      },
+      "from": 90,
+      "to": 83,
+      "is": [
+        88,
+        84
+      ]
+    },
+    {
+      "name": "down: 83 -> 90 (backwards) passes nothing",
+      "goal": {
+        "startValue": 92,
+        "startDate": "2026-01-01",
+        "targetValue": 80,
+        "deadline": "2026-12-31",
+        "milestones": [
+          88,
+          84
+        ]
+      },
+      "from": 83,
+      "to": 90,
+      "is": []
+    },
+    {
+      "name": "down: past the target wins last",
+      "goal": {
+        "startValue": 92,
+        "startDate": "2026-01-01",
+        "targetValue": 80,
+        "deadline": "2026-12-31",
+        "milestones": [
+          88,
+          84
+        ]
+      },
+      "from": 85,
+      "to": 70,
+      "is": [
+        84,
+        80
+      ]
+    }
+  ]
+}
