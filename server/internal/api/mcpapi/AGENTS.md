@@ -26,13 +26,13 @@
     the SPA sends the browser there.
 - **Layer:** 6 (api).
 - **May import:** `identity/grant`, `identity/secret` (`DecodeChallenge`), `identity/session`, `api/authapi`
-  (`ClientIP`), `planner` (`LoadZone`), `platform/db/q` (`GetPersonalWorkspaceForUser`), `platform/ratelimit`. Tests
+  (`ClientIP`, `LimitKey`), `planner` (`LoadZone`), `platform/db/q` (`GetPersonalWorkspaceForUser`), `platform/ratelimit`. Tests
   also import `api/router`, `sync/engine`, `sync/entity` (a personal workspace) and `platform/db/*`.
 - **Must not import:** nothing imports it except `api/router` and `cmd/server`. No SQL or OAuth rules of its own
   beyond the request checks: the grant store owns codes, tokens, expiry, redirect matching and the known assistants.
 - **Invariants:**
   - **Authorize order (spec §3.1):** the per-address limit first (`assistants.authorize`, 30 a minute per
-    `authapi.ClientIP`: an unknown `https` client id costs an outbound fetch; over it → `429` page with `Retry-After`,
+    address — see Rate limits: an unknown `https` client id costs an outbound fetch; over it → `429` page with `Retry-After`,
     no fetch), then `client_id` and `redirect_uri` (each exactly once) → `grant.Client` (an unknown, malformed or
     unfetchable client is `ErrNotFound`: its reason — which may name the URL and the address dialed — is logged at Warn,
     never shown) → `grant.MatchRedirect`. Until the redirect is verified nothing is ever sent to it: a missing,
@@ -54,12 +54,11 @@
     a code); a `resource`, when given, must be `Origin + "/mcp"` (`invalid_target`); another grant type →
     `unsupported_grant_type`; `grant.ErrInvalidGrant` and `grant.ErrExpired` → `400 invalid_grant` (the store already
     committed the spent code or the revoked grant); anything else → logged, `500 server_error`. Errors are RFC 6749 §5.2
-    JSON `{"error","error_description"?}`; every answer carries `Pragma: no-cache` too. Limit `assistants.token`, 60 a
-    minute per `ClientIP` → `429 {"error":"rate_limited"}` with `Retry-After`.
+    JSON `{"error","error_description"?}`; every answer carries `Pragma: no-cache` too. Limit `assistants.token`: see Rate limits.
   - **Register:** 64 KB at most; a body that is not a JSON object of the expected types → `invalid_client_metadata`;
     `grant.ErrInvalidRedirectURI` → `invalid_redirect_uri`, `grant.ErrInvalidMetadata` → `invalid_client_metadata`,
     each with the store's reason as `error_description` (it names only the client's own input). Limit
-    `assistants.register`, 10 an hour per `ClientIP`.
+    `assistants.register`: see Rate limits.
   - **Consent API:** `session.Require` (`401`), and for the POST the exact `Origin == Deps.Origin` check
     (`403 forbidden_origin`, a missing Origin too: no bearer exemption, only the web app's consent page answers). An id
     that is not a UUID, an unknown or answered request → `404 not_found`; an expired one → `404 not_found` on GET,
@@ -75,6 +74,20 @@
     computer"); `selfDeclared` = a dynamically registered client (`KindDCR`) that no known assistant matched.
   - **The code's redirect** appends `code` / `error`, `iss` and `state` to the redirect exactly as registered
     (`withQuery`: its own query kept, never re-encoded).
+  - **Rate limits (R15),** per address = `authapi.LimitKey(authapi.ClientIP(r))` (`addressCheck`: an IPv4 address,
+    an IPv6 address by its `/64`, as `authapi`'s own limits; per-address IPv6 buckets would give one subscriber
+    unlimited requests and grow the limiter without bound). `Deps.Limits == nil` disables them. Over a limit:
+    `429` with `Retry-After` in whole seconds (at least 1), `{"error":"rate_limited"}` (the authorize page for
+    authorize).
+    - `assistants.authorize` 30 a minute (browsers, spread out); every request spends, before the client is read.
+    - `assistants.register` 60 a minute; every registration spends (hosted assistants register from a few shared
+      addresses for all their users).
+    - `assistants.token` 60 **refusals** a minute (`refusals`): a request runs only while the address has budget
+      (`Limiter.Has`, else `429` whatever it carries), and spends a token only when it is refused (any `4xx`:
+      `invalid_request`, `invalid_grant`, `invalid_target`, `unsupported_grant_type`…); a successful exchange or
+      refresh needs a valid 256-bit secret and spends nothing, so a hosted assistant redeeming every user's codes
+      from one address is never limited for working (`TestTokenRateLimited`: 61 refreshes pass, the 61st refusal is
+      `429`). A `500` spends nothing either: it is ours.
   - **Headers:** `Cache-Control: no-store` on every answer of every route (the `401` of `session.Require` included).
     `Access-Control-Allow-Origin: *`, never with credentials, on the two discovery documents, `/oauth/token` and
     `/oauth/register` (their errors and `429`s included), each with an `OPTIONS` preflight (`204`, its method,
@@ -84,5 +97,8 @@
 - **Non-obvious:**
   - Caddy proxies `/mcp`, `/oauth/*` and `/.well-known/oauth-*` (`deploy/Caddyfile`, `selfhost/Caddyfile`; asserted
     by `deploy/test-caddy.sh`); Vite proxies `/oauth` and the two `/.well-known/oauth-*` documents in dev.
-  - `TestAuthorizeRateLimited` proves a limited authorize costs no fetch; `TestTokenEndpoint` sends a whole good
+  - `TestConsentShowsUnknownClient` completes Allow and the exchange for an app scheme (`someeditor://`): its grant
+    is not hosted (`IsNative`, not `IsLoopback`), and a second approval keeps both grants.
+  - `TestAuthorizeRateLimited` proves a limited authorize costs no fetch, and every limit test spends from two
+    addresses of one `/64` and passes from another; `TestTokenEndpoint` sends a whole good
     exchange in the query of every malformed request (ignored) and then spends the code with a wrong verifier.

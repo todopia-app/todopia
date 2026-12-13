@@ -11,6 +11,7 @@ import (
 	"encoding/json"
 	"errors"
 	"log/slog"
+	"net"
 	"net/http"
 	"net/http/httptest"
 	"net/url"
@@ -164,7 +165,7 @@ func newEnv(t *testing.T, opts ...option) *env {
 func (e *env) serve(req *http.Request, ip string) *httptest.ResponseRecorder {
 	e.t.Helper()
 	if ip != "" {
-		req.RemoteAddr = ip + ":40000"
+		req.RemoteAddr = net.JoinHostPort(ip, "40000")
 	}
 	rec := httptest.NewRecorder()
 	e.h.ServeHTTP(rec, req)
@@ -620,6 +621,36 @@ func TestConsentShowsUnknownClient(t *testing.T) {
 	if got, want := rec.Body.String(), `{"client":{"name":"Some Editor","host":"","native":true,"selfDeclared":true},"scopes":["tasks:read","tasks:write"]}`+"\n"; got != want {
 		t.Fatalf("GET request = %s, want %s", got, want)
 	}
+	if rec := e.answer(id, map[string]any{"allow": false}, origin, e.tok); rec.Code != http.StatusOK {
+		t.Fatalf("Cancel = %d", rec.Code)
+	}
+
+	// Its grant is not hosted (an app on the device: grant.IsNative, not only loopback), so a second approval of
+	// the same client keeps the first: each device is its own connection.
+	for range 2 {
+		code, verifier := e.connect(reg.ClientID, "someeditor://oauth/callback", map[string]any{"allow": true, "write": true})
+		tok := tokensOf(t, e.form("/oauth/token", exchangeForm(code, verifier, reg.ClientID, "someeditor://oauth/callback"), ""))
+		g, err := e.grants.Verify(e.ctx, tok.AccessToken)
+		if err != nil {
+			t.Fatal(err)
+		}
+		if g.Hosted {
+			t.Fatalf("an app scheme's grant is hosted: %+v", g)
+		}
+	}
+	grants, err := e.grants.List(e.ctx, e.user)
+	if err != nil {
+		t.Fatal(err)
+	}
+	n := 0
+	for _, g := range grants {
+		if g.ClientID == reg.ClientID {
+			n++
+		}
+	}
+	if n != 2 {
+		t.Fatalf("%d grants of the app after two approvals, want 2 (none replaced)", n)
+	}
 }
 
 func TestAuthorizeNeverRedirectsToUnverifiedURI(t *testing.T) {
@@ -936,41 +967,76 @@ func TestRegisterRefusesBadMetadata(t *testing.T) {
 	}
 }
 
+// The per-address limits key IPv6 by its /64 (authapi.LimitKey): one subscriber holds a whole /64.
+const (
+	addrA      = "2001:db8:1:2::1"
+	addrA2     = "2001:db8:1:2:abcd::9" // the same /64
+	addrOther  = "2001:db8:1:3::1"      // another /64
+	refreshing = "refresh_token"
+)
+
+// sameNet alternates the two addresses of one /64.
+func sameNet(i int) string {
+	if i%2 == 0 {
+		return addrA
+	}
+	return addrA2
+}
+
 func TestRegisterRateLimited(t *testing.T) {
 	e := newEnv(t, withLimits)
 	body := `{"client_name":"Bot","redirect_uris":["https://bot.example/cb"]}`
-	for i := range 10 {
-		if rec := e.register(body, "203.0.113.7"); rec.Code != http.StatusCreated {
+	for i := range 60 {
+		if rec := e.register(body, sameNet(i)); rec.Code != http.StatusCreated {
 			t.Fatalf("registration %d = %d", i+1, rec.Code)
 		}
 	}
-	rec := e.register(body, "203.0.113.7")
+	rec := e.register(body, addrA2)
 	if rec.Code != http.StatusTooManyRequests || rec.Header().Get("Retry-After") == "" {
-		t.Fatalf("11th registration = %d Retry-After %q, want 429", rec.Code, rec.Header().Get("Retry-After"))
+		t.Fatalf("61st registration from the /64 = %d Retry-After %q, want 429", rec.Code, rec.Header().Get("Retry-After"))
 	}
 	anyOrigin(t, rec)
 	noStore(t, rec)
-	if rec := e.register(body, "203.0.113.8"); rec.Code != http.StatusCreated {
-		t.Fatalf("another address = %d", rec.Code)
+	if rec := e.register(body, addrOther); rec.Code != http.StatusCreated {
+		t.Fatalf("another /64 = %d", rec.Code)
 	}
 }
 
+// R15: a hosted assistant redeems every user's codes and refresh tokens from a few addresses, so only refusals
+// count (60 a minute per /64); a successful exchange or refresh needs a valid secret and spends nothing.
 func TestTokenRateLimited(t *testing.T) {
 	e := newEnv(t, withLimits)
-	bad := url.Values{"grant_type": {"refresh_token"}, "client_id": {claudeID}, "refresh_token": {"tpr_x"}}
+	code, verifier := e.connect(claudeID, claudeRedirect, map[string]any{"allow": true, "write": true})
+	tok := tokensOf(t, e.form("/oauth/token", exchangeForm(code, verifier, claudeID, claudeRedirect), addrA))
+	refresh := func() url.Values {
+		return url.Values{"grant_type": {refreshing}, "client_id": {claudeID}, "refresh_token": {tok.RefreshToken}}
+	}
+	for i := range 61 {
+		rec := e.form("/oauth/token", refresh(), sameNet(i))
+		if rec.Code != http.StatusOK {
+			t.Fatalf("refresh %d = %d %s, want 200 (a success spends nothing)", i+1, rec.Code, rec.Body)
+		}
+		tok = tokensOf(t, rec)
+	}
+
+	bad := url.Values{"grant_type": {refreshing}, "client_id": {claudeID}, "refresh_token": {"tpr_x"}}
 	for i := range 60 {
-		if rec := e.form("/oauth/token", bad, "203.0.113.7"); rec.Code != http.StatusBadRequest {
-			t.Fatalf("token %d = %d", i+1, rec.Code)
+		if rec := e.form("/oauth/token", bad, sameNet(i)); rec.Code != http.StatusBadRequest {
+			t.Fatalf("refused token %d = %d", i+1, rec.Code)
 		}
 	}
-	rec := e.form("/oauth/token", bad, "203.0.113.7")
+	rec := e.form("/oauth/token", bad, addrA2)
 	if rec.Code != http.StatusTooManyRequests || rec.Header().Get("Retry-After") == "" {
-		t.Fatalf("61st token = %d Retry-After %q, want 429", rec.Code, rec.Header().Get("Retry-After"))
+		t.Fatalf("61st refusal from the /64 = %d Retry-After %q, want 429", rec.Code, rec.Header().Get("Retry-After"))
 	}
 	anyOrigin(t, rec)
 	noStore(t, rec)
-	if rec := e.form("/oauth/token", bad, "203.0.113.8"); rec.Code != http.StatusBadRequest {
-		t.Fatalf("another address = %d", rec.Code)
+	// The budget is checked before the request is handled: a /64 that spent it waits, whatever it sends.
+	if rec := e.form("/oauth/token", refresh(), addrA); rec.Code != http.StatusTooManyRequests {
+		t.Fatalf("a good refresh from a /64 over its refusals = %d, want 429", rec.Code)
+	}
+	if rec := e.form("/oauth/token", bad, addrOther); rec.Code != http.StatusBadRequest {
+		t.Fatalf("another /64 = %d", rec.Code)
 	}
 }
 
@@ -980,21 +1046,21 @@ func TestAuthorizeRateLimited(t *testing.T) {
 	_, challenge := pkce(t)
 	v := params("https://evil.example/client.json", "https://evil.example/cb", challenge)
 	for i := range 30 {
-		if rec := e.authorize(v, "203.0.113.7"); rec.Code != http.StatusBadRequest {
+		if rec := e.authorize(v, sameNet(i)); rec.Code != http.StatusBadRequest {
 			t.Fatalf("authorize %d = %d", i+1, rec.Code)
 		}
 	}
 	fetches := e.fetch.count()
-	rec := e.authorize(v, "203.0.113.7")
+	rec := e.authorize(v, addrA2)
 	if rec.Code != http.StatusTooManyRequests || rec.Header().Get("Retry-After") == "" || rec.Header().Get("Location") != "" ||
 		!strings.HasPrefix(rec.Header().Get("Content-Type"), "text/html") {
-		t.Fatalf("31st authorize = %d Retry-After %q Location %q", rec.Code, rec.Header().Get("Retry-After"), rec.Header().Get("Location"))
+		t.Fatalf("31st authorize from the /64 = %d Retry-After %q Location %q", rec.Code, rec.Header().Get("Retry-After"), rec.Header().Get("Location"))
 	}
 	noStore(t, rec)
 	if e.fetch.count() != fetches {
 		t.Fatal("a limited request fetched the document")
 	}
-	if rec := e.authorize(v, "203.0.113.8"); rec.Code != http.StatusBadRequest {
-		t.Fatalf("another address = %d", rec.Code)
+	if rec := e.authorize(v, addrOther); rec.Code != http.StatusBadRequest {
+		t.Fatalf("another /64 = %d", rec.Code)
 	}
 }
