@@ -26,6 +26,8 @@
 // (`commands/duplicate-chunk.ts`), convert's step (`commands/convert-step.ts` with `model/note.ts`, notes) only through the
 // lazy `convert` chunk (`commands/convert-chunk.ts`), the list set forms' step (`commands/list-set-step.ts` with
 // `model/list-set.ts`, list multi-selection) only through the lazy `list-set` chunk (`commands/list-set-chunk.ts`), the
+// goal commands' step (`commands/goal-step.ts` with `model/goal-edit.ts`) only through the lazy `goal-step` chunk
+// (`commands/goal-chunk.ts`) and the goal numbers (`model/goal-math.ts`) only through it or the `goals` chunk, the
 // trash commands' steps (`commands/trash-step.ts` with `model/trash.ts`) and `task.deleteRepeat`'s step
 // (`commands/repeat-delete-step.ts`) only through the lazy `rare-steps` chunk (`commands/rare-steps-chunk.ts`), the
 // UUIDv5 with its SHA-1 (`core/uuid5.ts`) only through the lazy `uuid5` chunk (`core/uuid5-chunk.ts`), the
@@ -215,6 +217,15 @@ export function listSetSources(/** @type {string[]} */ sources) {
 }
 
 /**
+ * The goal commands' step (goals spec §8) among a sourcemap's `sources`: the step (`commands/goal-step.ts`), the
+ * builders and read rule it imports (`model/goal-edit.ts`), which reach the app only through the lazy `goal-step` chunk
+ * (`commands/goal-chunk.ts`), and the goal numbers (`model/goal-math.ts`), the `goals` chunk's.
+ */
+export function goalStepSources(/** @type {string[]} */ sources) {
+  return sources.filter((s) => /src\/lib\/(commands\/goal-step|model\/goal-edit|model\/goal-math)\.ts$/.test(s));
+}
+
+/**
  * The rare command steps (shell cuts 2026-11-23) among a sourcemap's `sources`: the trash commands' steps
  * (`commands/trash-step.ts`) with the batch model they alone use in the shell (`model/trash.ts`) and
  * `task.deleteRepeat`'s step (`commands/repeat-delete-step.ts`), which reach the app only through the lazy
@@ -336,6 +347,7 @@ export function entryProblems(maps) {
       ...duplicateSources(sources).map((s) => `${name}: duplicate tasks' copy step in the entry chunk: ${s}`),
       ...convertSources(sources).map((s) => `${name}: convert's step in the entry chunk: ${s}`),
       ...listSetSources(sources).map((s) => `${name}: the list set step in the entry chunk: ${s}`),
+      ...goalStepSources(sources).map((s) => `${name}: the goal step or the goal numbers in the entry chunk: ${s}`),
       ...rareStepsSources(sources).map((s) => `${name}: the rare command steps in the entry chunk: ${s}`),
       ...uuid5Sources(sources).map((s) => `${name}: UUIDv5 and its SHA-1 in the entry chunk: ${s}`),
       ...questionsSources(sources).map((s) => `${name}: ask-first questions in the entry chunk: ${s}`),
@@ -357,5 +369,5 @@ if (process.argv[1] === fileURLToPath(import.meta.url)) {
   const problems = [...entryProblems(maps), ...swBuildProblems(sw)];
   for (const p of problems) console.error(`error ${p}`);
   if (problems.length) process.exit(1);
-  console.log(`entry chunk has no editor, Temporal polyfill, Floating UI, MiniSearch, palette, settings, auth, trash, goal page, task editor, list picker, cover picker, push, attachments effects, editor attachments, tree keys, tag group row, calendar draft, calendar band, calendar month menu, calendar task menu, calendar night strip, popover tab order, selection bar, full error messages, duplicate copy step, convert step, list set step, rare command steps, UUIDv5, ask-first questions, TickTick import, billing UI or service worker modules (${maps.map((m) => m.sources.length).join(", ")} sources); dist/app/sw.js is a classic script`);
+  console.log(`entry chunk has no editor, Temporal polyfill, Floating UI, MiniSearch, palette, settings, auth, trash, goal page, task editor, list picker, cover picker, push, attachments effects, editor attachments, tree keys, tag group row, calendar draft, calendar band, calendar month menu, calendar task menu, calendar night strip, popover tab order, selection bar, full error messages, duplicate copy step, convert step, list set step, goal step, goal numbers, rare command steps, UUIDv5, ask-first questions, TickTick import, billing UI or service worker modules (${maps.map((m) => m.sources.length).join(", ")} sources); dist/app/sw.js is a classic script`);
 }

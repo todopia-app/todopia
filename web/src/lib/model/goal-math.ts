@@ -1,6 +1,6 @@
 import type { Goal, GoalCheckin } from "../core/pb/todopia/sync/v1/entities_pb";
 import { epochDayOfIso, isoOfEpochDay } from "../core/time";
-import { readRows } from "./goal";
+import { readRows } from "./goal-edit";
 
 // The numbers of a goal (goals spec §5): pure, over day numbers (`core/time`'s epoch days from
 // `YYYY-MM-DD`, never a `Date` with a zone). `proto/testdata/goals/` is the corpus the phones' ports read.

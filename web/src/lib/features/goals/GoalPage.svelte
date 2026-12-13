@@ -2,7 +2,8 @@
   import { onDestroy, untrack } from "svelte";
   import type { Commands } from "../../commands";
   import { deviceZone, epochDayOfIso } from "../../core/time";
-  import { liveGoal, readRows } from "../../model/goal";
+  import { liveGoal } from "../../model/goal";
+  import { readRows } from "../../model/goal-edit";
   import { crossed, formatFull, goalNumbers, progress } from "../../model/goal-math";
   import { hueOf } from "../../model/list";
   import { preferences } from "../../model/settings";

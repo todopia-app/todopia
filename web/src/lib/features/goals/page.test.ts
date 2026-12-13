@@ -129,6 +129,13 @@ describe("parseValue", () => {
     expect(editableValue(92.5, "de-DE")).toBe("92,5");
   });
 
+  it("round-trips a negative value where the field shows it after a bidi mark (ar-EG, he-IL, fa-IR: U+200E before the minus)", () => {
+    for (const locale of ["ar-EG", "he-IL", "fa-IR"]) {
+      for (const v of [-0.9, -12.5, -23400]) expect(PV(editableValue(v, locale), "", locale), `${locale} ${JSON.stringify(editableValue(v, locale))}`).toBe(v);
+    }
+    expect(PV("‏-3؜", "", "ar-EG")).toBe(-3);
+  });
+
   it("nothing for an empty or a non-number", () => {
     expect(PV("", "")).toBeUndefined();
     expect(PV("  ", "")).toBeUndefined();

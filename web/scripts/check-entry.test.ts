@@ -11,6 +11,7 @@ import {
   importSources,
   entryProblems,
   goalsSources,
+  goalStepSources,
   lazyPartSources,
   floatingSources,
   listPickerSources,
@@ -442,6 +443,20 @@ describe("check-entry", () => {
     expect(listSetSources(sources)).toEqual(sources.slice(0, 2));
     const p = entryProblems([{ name: "app-1.js.map", sources: ["../../src/app/main.ts", sources[1]!] }]);
     expect(p).toEqual(["app-1.js.map: the list set step in the entry chunk: ../../src/lib/model/list-set.ts"]);
+  });
+
+  it("finds the goal commands' step (`commands/goal-step.ts`, `model/goal-edit.ts`) and the goal numbers (`model/goal-math.ts`) among the sources, not the loader, the reads or the defs (goals spec §8)", () => {
+    const sources = [
+      "../../src/lib/commands/goal-step.ts",
+      "../../src/lib/model/goal-edit.ts",
+      "../../src/lib/model/goal-math.ts",
+      "../../src/lib/commands/goal-chunk.ts",
+      "../../src/lib/model/goal.ts",
+      "../../src/lib/commands/defs/goal.ts",
+    ];
+    expect(goalStepSources(sources)).toEqual(sources.slice(0, 3));
+    const p = entryProblems([{ name: "app-1.js.map", sources: ["../../src/app/main.ts", sources[1]!] }]);
+    expect(p).toEqual(["app-1.js.map: the goal step or the goal numbers in the entry chunk: ../../src/lib/model/goal-edit.ts"]);
   });
 
   it("finds the rare steps (`commands/trash-step.ts`, `repeat-delete-step.ts`, `model/trash.ts`) among the sources, not their loader or the panel", () => {

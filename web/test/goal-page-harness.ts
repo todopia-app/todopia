@@ -3,7 +3,7 @@ import { TimestampSchema } from "@bufbuild/protobuf/wkt";
 import { vi } from "vitest";
 import { render } from "vitest-browser-svelte";
 import { ListKind, ScheduleKind, TaskStatus, type Goal, type GoalCheckin, type Task, type UserSettings } from "../src/lib/core/pb/todopia/sync/v1/entities_pb";
-import { commandDefs, createCommands, createRegistry } from "../src/lib/commands";
+import { commandDefs, createCommands, createRegistry, loadGoalStep } from "../src/lib/commands";
 import type { CommandContext } from "../src/lib/commands";
 import GoalPage from "../src/lib/features/goals/GoalPage.svelte";
 import { fakeContext, fakeEngine } from "./commands-fixtures";
@@ -52,6 +52,7 @@ export const youtubeSteps = (): Task[] => [
   task("t1", { listId: "inbox", title: "Not a step" }),
 ];
 
+/** The page mounted with the goal commands' step loaded, as `app/goal-chunk.ts` loads it with the page. */
 export async function mountGoalPage(o: { goal?: Goal; checkins?: GoalCheckin[]; tasks?: Task[]; settings?: Partial<UserSettings>; target?: HTMLElement } = {}) {
   const engine = fakeEngine({
     reactive: true,
@@ -67,6 +68,7 @@ export async function mountGoalPage(o: { goal?: Goal; checkins?: GoalCheckin[]; 
     account: { account: { userId: "u1" } } as unknown as CommandContext["account"],
   });
   const commands = createCommands(ctx, createRegistry(commandDefs));
+  await loadGoalStep();
   const fanfare = vi.fn();
   let opener: (() => void) | undefined;
   const screen = await render(GoalPage, {

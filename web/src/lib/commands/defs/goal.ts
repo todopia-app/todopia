@@ -1,45 +1,48 @@
 import type { Goal } from "../../core/pb/todopia/sync/v1/entities_pb";
-import { deviceZone, isoOfEpochDay, wallClock } from "../../core/time";
-import {
-  createCheckin,
-  createGoal,
-  goalsInOrder,
-  liveGoal,
-  purgeCheckin,
-  readRows,
-  trashGoal,
-  updateCheckin,
-  updateGoal,
-} from "../../model/goal";
+import { checkinDay, goalsInOrder, liveGoal } from "../../model/goal";
 import { setPinnedGoal } from "../../model/settings";
-import { endSortKey } from "../../model/task";
-import type { Command, CommandContext } from "../types";
+import { loadedGoalStep, loadGoalStep } from "../goal-chunk";
+import type { GoalStepId } from "../goal-step";
+import type { Args, Command, CommandArgs, CommandContext, CommandResult, EffectOutcome, RunOutcome } from "../types";
 import { row } from "./settings";
 
 // Goal commands (goals spec §6.8): data commands only describe mutations (the check-in rows are the
 // goal's numbers, so every log goes through `goal.log`); the effects reach the goal page and its dialogs
 // through `UiPorts`. `goal.delete` is a pure DELETE: the app's goal host closes the page when its goal
-// is no longer live.
+// is no longer live. The data commands' steps are the lazy `goal-step` chunk's (`goal-step.ts` with
+// `model/goal-edit`, preloaded at idle, goals spec §8): the shell keeps their titles, `when` and the lookups
+// `when` makes.
 
 const done = { kind: "effect" } as const;
 
-/** Today's `YYYY-MM-DD` on the device's clock, the way the calendar's today is (a check-in dates by it). */
-const today = (ctx: CommandContext): string => isoOfEpochDay(wallClock(ctx.now().getTime(), deviceZone()).day);
+const cancelled: EffectOutcome = { ok: false, error: "cancelled" };
 
-/** The goal's live check-ins of one date, as the read rule ranks them: the row that is read first. */
-const readRow = (ctx: CommandContext, goalId: string, date: string) =>
-  readRows(ctx.engine.checkinsOf(goalId).filter((c) => c.date === date))[0];
+/**
+ * The run of a data command whose step is the lazy `goal-step` chunk's (`goal-step.ts` `steps`): once it has loaded, the
+ * step; before, an effect that loads it and runs the command again (ADR 0005: after a real await, `when` re-checked), so
+ * it stays one command and one undo step. A failed load writes nothing and resolves cancelled, and so does a run that
+ * throws after it, reported to the console (callers drop the promise: a rejection would be unhandled).
+ */
+export function viaGoalStep<K extends GoalStepId>(id: K): (ctx: CommandContext, a: CommandArgs[K]) => CommandResult | null {
+  return (ctx, a) => {
+    const m = loadedGoalStep();
+    if (m !== undefined) return m.steps[id](ctx, a);
+    const outcome = (o: RunOutcome): EffectOutcome | Promise<EffectOutcome> => (o === "ran" ? { ok: true } : o === "unavailable" || o === "paywall" ? cancelled : o);
+    const again = () => ctx.run(id as GoalStepId, ...([a] as Args<GoalStepId>));
+    const ran = loadGoalStep()
+      .then(() => outcome(again()), () => cancelled)
+      .catch((e: unknown) => {
+        // Only the rerun can reject here (a failed load is handled above): a genuine error is reported, not swallowed.
+        console.error(e);
+        return cancelled;
+      });
+    return { kind: "effect", done: ran };
+  };
+}
 
 /** The goal page's closing is the shell's: the views and Today leave it (`calendar.view`, `calendar.today`, `nav.calendar`). */
 export function leaveGoal(ctx: CommandContext): void {
   if (ctx.ui.goal() !== undefined) ctx.ui.closeGoal();
-}
-
-/** A live check-in with its live goal: the day it belongs to. */
-function dayOf(ctx: CommandContext, id: string) {
-  const c = ctx.engine.checkins.get(id);
-  if (c === undefined || c.deletedAt || liveGoal(ctx.engine, c.goalId) === undefined) return undefined;
-  return { goalId: c.goalId, date: c.date };
 }
 
 export const newGoal: Command<"goal.new"> = {
@@ -58,12 +61,7 @@ export const create: Command<"goal.create"> = {
   title: "Create goal",
   internal: true,
   when: (_ctx, a) => a.fields.title.trim() !== "" && (a.firstCheckin === undefined || Number.isFinite(a.firstCheckin.value)),
-  run: (ctx, a) => {
-    const g = createGoal({ ...a.fields, title: a.fields.title.trim(), sortKey: endSortKey(goalsInOrder(ctx.engine)) });
-    const mutations = [g];
-    if (a.firstCheckin !== undefined) mutations.push(createCheckin({ goalId: g.id, ...a.firstCheckin }));
-    return { kind: "data", mutations };
-  },
+  run: viaGoalStep("goal.create"),
 };
 
 export const edit: Command<"goal.edit"> = {
@@ -71,10 +69,7 @@ export const edit: Command<"goal.edit"> = {
   title: "Edit goal",
   internal: true,
   when: (ctx, a) => liveGoal(ctx.engine, a.id) !== undefined && Object.keys(a.fields).length > 0,
-  run: (ctx, a) => {
-    const g = liveGoal(ctx.engine, a.id);
-    return g === undefined ? null : { kind: "data", mutations: [updateGoal(g, a.fields)] };
-  },
+  run: viaGoalStep("goal.edit"),
 };
 
 export const editDialog: Command<"goal.editDialog"> = {
@@ -119,10 +114,7 @@ export const remove: Command<"goal.delete"> = {
   title: "Delete goal",
   danger: true,
   when: (ctx, a) => liveGoal(ctx.engine, a.id) !== undefined,
-  run: (ctx, a) => {
-    const g = liveGoal(ctx.engine, a.id);
-    return g === undefined ? null : { kind: "data", mutations: [trashGoal(g)] };
-  },
+  run: viaGoalStep("goal.delete"),
 };
 
 export const reorder: Command<"goal.reorder"> = {
@@ -130,10 +122,7 @@ export const reorder: Command<"goal.reorder"> = {
   title: "Reorder goal",
   internal: true,
   when: (ctx, a) => liveGoal(ctx.engine, a.id) !== undefined && a.sortKey !== "",
-  run: (ctx, a) => {
-    const g = liveGoal(ctx.engine, a.id);
-    return g === undefined ? null : { kind: "data", mutations: [updateGoal(g, { sortKey: a.sortKey })] };
-  },
+  run: viaGoalStep("goal.reorder"),
 };
 
 /** The goal `l` and the palette act on: the one named, else the open page's. */
@@ -160,29 +149,15 @@ export const log: Command<"goal.log"> = {
   title: "Log progress",
   internal: true,
   when: (ctx, a) => Number.isFinite(a.value) && liveGoal(ctx.engine, a.goalId) !== undefined,
-  run: (ctx, a) => {
-    if (!Number.isFinite(a.value) || liveGoal(ctx.engine, a.goalId) === undefined) return null;
-    // A goal that starts after this device's today (another zone made it) is logged on its start date.
-    const g = liveGoal(ctx.engine, a.goalId)!;
-    const t = today(ctx);
-    const date = g.startDate > t ? g.startDate : t;
-    const existing = readRow(ctx, a.goalId, date);
-    const m = existing !== undefined ? updateCheckin(existing, a.value) : createCheckin({ goalId: a.goalId, date, value: a.value });
-    return { kind: "data", mutations: [m] };
-  },
+  run: viaGoalStep("goal.log"),
 };
 
 export const editCheckin: Command<"goal.editCheckin"> = {
   id: "goal.editCheckin",
   title: "Edit check-in",
   internal: true,
-  when: (ctx, a) => Number.isFinite(a.value) && dayOf(ctx, a.id) !== undefined,
-  run: (ctx, a) => {
-    const day = Number.isFinite(a.value) ? dayOf(ctx, a.id) : undefined;
-    // The row that is read for the day takes the value: `id` may be a hidden duplicate of it.
-    const target = day === undefined ? undefined : readRow(ctx, day.goalId, day.date);
-    return target === undefined ? null : { kind: "data", mutations: [updateCheckin(target, a.value)] };
-  },
+  when: (ctx, a) => Number.isFinite(a.value) && checkinDay(ctx.engine, a.id) !== undefined,
+  run: viaGoalStep("goal.editCheckin"),
 };
 
 export const deleteCheckin: Command<"goal.deleteCheckin"> = {
@@ -190,21 +165,8 @@ export const deleteCheckin: Command<"goal.deleteCheckin"> = {
   title: "Delete check-in",
   internal: true,
   danger: true,
-  when: (ctx, a) => dayOf(ctx, a.id) !== undefined,
-  run: (ctx, a) => {
-    const day = dayOf(ctx, a.id);
-    if (day === undefined) return null;
-    // The whole day goes (a hidden duplicate would otherwise show through). Undo re-creates only the row that was
-    // read: rows of one push share the server's `created_at`, so re-creating several would let the id order pick the
-    // value. The hidden duplicates never showed and stay deleted.
-    const rows = ctx.engine.checkinsOf(day.goalId).filter((c) => c.date === day.date);
-    const shown = readRows(rows)[0];
-    return {
-      kind: "data",
-      mutations: rows.map(purgeCheckin),
-      ...(shown === undefined ? {} : { inverse: [createCheckin({ id: shown.id, goalId: shown.goalId, date: shown.date, value: shown.value })] }),
-    };
-  },
+  when: (ctx, a) => checkinDay(ctx.engine, a.id) !== undefined,
+  run: viaGoalStep("goal.deleteCheckin"),
 };
 
 export const pin: Command<"goal.pin"> = {

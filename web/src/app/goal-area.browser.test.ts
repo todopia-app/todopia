@@ -7,7 +7,7 @@ import { isApplePlatform } from "../lib/commands";
 import { uuidv7 } from "../lib/core/id";
 import { deviceZone, localDay, nowInstant } from "../lib/core/time";
 import type * as GoalsModule from "../lib/features/goals";
-import { trashGoal } from "../lib/model/goal";
+import { trashGoal } from "../lib/model/goal-edit";
 import { createSyncEngine, type SyncEngine } from "../lib/sync";
 import { goal } from "../../test/sync-fixtures";
 import DemoApp from "./demo/DemoApp.svelte";

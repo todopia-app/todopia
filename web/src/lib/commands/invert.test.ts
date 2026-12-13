@@ -25,7 +25,7 @@ import {
   invertStep,
   type PreImage,
 } from "./invert";
-import { createCheckin, purgeCheckin, setTaskGoal, trashGoal, updateCheckin } from "../model/goal";
+import { createCheckin, purgeCheckin, setTaskGoal, trashGoal, updateCheckin } from "../model/goal-edit";
 import { cover, covered, goal, goalCheckin, list, mut, reminders, settings, tag, task, taskTag, ts } from "../../../test/sync-fixtures";
 
 const TASK_OWNED = [

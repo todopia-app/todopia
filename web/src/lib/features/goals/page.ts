@@ -109,8 +109,11 @@ function separators(locale: string): { group: string; decimal: string } {
 }
 
 const escape = (c: string): string => c.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
-/** Spaces (U+00A0 and U+202F included: fr-FR, ru-RU group with them), apostrophes (de-CH) and underscores. */
-const FILLER = /[\s'’_]/g;
+/**
+ * Spaces (U+00A0 and U+202F included: fr-FR, ru-RU group with them), apostrophes (de-CH), underscores and the bidi
+ * marks (U+200E, U+200F, U+061C: ar-*, he-IL and fa-IR put one before a minus, so `editableValue` of a negative has it).
+ */
+const FILLER = /[\s'’_\u200e\u200f\u061c]/g;
 
 /** A value as the Log field shows it to edit: the locale's decimal separator, no grouping, Latin digits. */
 export function editableValue(v: number, locale: string): string {

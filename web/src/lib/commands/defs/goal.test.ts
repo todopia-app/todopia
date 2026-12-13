@@ -1,6 +1,6 @@
 import { create } from "@bufbuild/protobuf";
 import { TimestampSchema } from "@bufbuild/protobuf/wkt";
-import { beforeEach, describe, expect, it } from "vitest";
+import { beforeAll, beforeEach, describe, expect, it } from "vitest";
 import { resetUuidv7ForTest } from "../../core/id";
 import { EntityKind, Op, type Goal, type GoalCheckin, type Task, type UserSettings } from "../../core/pb/todopia/sync/v1/entities_pb";
 import { isoOfEpochDay, deviceZone, wallClock } from "../../core/time";
@@ -8,6 +8,7 @@ import type { GoalFields } from "../../model/goal";
 import { goal, goalCheckin, list, settings, task } from "../../../../test/sync-fixtures";
 import { fakeCalendar, fakeContext, fakeEngine, fakeView } from "../../../../test/commands-fixtures";
 import { ListKind } from "../../core/pb/todopia/sync/v1/entities_pb";
+import { loadGoalStep } from "../goal-chunk";
 import { createCommands } from "../runner.svelte";
 import { createRegistry } from "../registry";
 import type { CommandContext } from "../types";
@@ -39,6 +40,9 @@ function setup(o: { goals?: Goal[]; checkins?: GoalCheckin[]; tasks?: Task[]; se
 
 const FIELDS: GoalFields = { title: "Weight", color: "blue", unit: "kg", prefix: "", startValue: 92, startDate: "2026-12-01", targetValue: 80, deadline: "", milestones: [] };
 
+// The data commands' step is a lazy chunk (`goal-chunk.ts`): loaded, a run is the synchronous step
+// (`goal-chunk.test.ts` runs them before it lands).
+beforeAll(() => loadGoalStep());
 beforeEach(() => resetUuidv7ForTest());
 
 describe("goal.create", () => {
@@ -110,6 +114,34 @@ describe("goal.log", () => {
     f.cmds.run("goal.log", { goalId: "nope", value: 1 });
     f.cmds.run("goal.log", { goalId: "gt", value: 1 });
     expect(f.engine.calls).toEqual([]);
+  });
+});
+
+describe("values keep at most 2 decimals (goals spec §5)", () => {
+  const valueOf = (m: { patch: { case?: string; value?: unknown } }) => (m.patch.case === "goalCheckin" ? (m.patch.value as GoalCheckin).value : undefined);
+  const goalOf = (m: { patch: { case?: string; value?: unknown } }) => (m.patch.value as Goal);
+
+  it("goal.log stores 1.2345 as 1.23, and 1.005 as 1.01: half away from zero on the value as written, not on its binary double", () => {
+    const f = setup({ goals: [goal("g1")] });
+    f.cmds.run("goal.log", { goalId: "g1", value: 1.2345 });
+    expect(valueOf(f.engine.calls[0]![0]!)).toBe(1.23);
+    f.cmds.run("goal.log", { goalId: "g1", value: 1.005 });
+    expect(valueOf(f.engine.calls[1]![0]!)).toBe(1.01);
+    f.cmds.run("goal.log", { goalId: "g1", value: -1.005 });
+    expect(valueOf(f.engine.calls[2]![0]!)).toBe(-1.01);
+  });
+
+  it("goal.editCheckin, goal.create and goal.edit round the values and the milestones", () => {
+    const f = setup({ goals: [goal("g1")], checkins: [goalCheckin("c1", "g1", { date: "2026-12-05", value: 1 })] });
+    f.cmds.run("goal.editCheckin", { id: "c1", value: 7.777 });
+    expect(valueOf(f.engine.calls[0]![0]!)).toBe(7.78);
+    f.cmds.run("goal.create", { fields: { ...FIELDS, startValue: 92.004, targetValue: 79.996, milestones: [88.123, 84.5] }, firstCheckin: { date: "2026-12-02", value: 90.555 } });
+    const [g, c] = f.engine.calls[1]!;
+    expect([goalOf(g!).startValue, goalOf(g!).targetValue, goalOf(g!).milestones]).toEqual([92, 80, [88.12, 84.5]]);
+    expect(valueOf(c!)).toBe(90.56);
+    f.cmds.run("goal.edit", { id: "g1", fields: { targetValue: 10.001, milestones: [3.333] } });
+    const e = goalOf(f.engine.calls[2]![0]!);
+    expect([e.targetValue, e.milestones]).toEqual([10, [3.33]]);
   });
 });
 

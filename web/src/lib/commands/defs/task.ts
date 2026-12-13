@@ -24,8 +24,8 @@ import {
   skipOccurrence,
 } from "../../model/repeat";
 import { preset, sameSchedule, scheduleCtx, scheduleOf, setSchedule, shiftSchedule, validSchedule, wallOf, type Schedule } from "../../model/schedule";
-import { liveGoal, setTaskGoal } from "../../model/goal";
-import { leaveGoal } from "./goal";
+import { liveGoal } from "../../model/goal";
+import { leaveGoal, viaGoalStep } from "./goal";
 import { preferences, type DeleteKeyChoice } from "../../model/settings";
 import { axisOf, hiddenWhole, isIdentity } from "../../model/time-axis";
 import { hiddenInSidebar, placeable as placeableIn, priorityKey, shownOpen, tagGroupKey, underNote, type AddTarget } from "../../model/sidebar";
@@ -2019,12 +2019,6 @@ export const setGoal: Command<"task.setGoal"> = {
   title: (ctx, a) => (a.goalId === "" ? "Unlink from goal" : `Link to goal: ${liveGoal(ctx.engine, a.goalId)?.title ?? ""}`.trimEnd()),
   keywords: ["goal", "step"],
   when: (ctx, a) => (a.goalId === "" || liveGoal(ctx.engine, a.goalId) !== undefined) && a.taskIds.some((id) => liveTask(ctx, id) !== undefined),
-  run: (ctx, a) => {
-    if (a.goalId !== "" && liveGoal(ctx.engine, a.goalId) === undefined) return null;
-    const mutations = a.taskIds.flatMap((id) => {
-      const t = liveTask(ctx, id);
-      return t !== undefined && t.goalId !== a.goalId ? [setTaskGoal(t, a.goalId)] : [];
-    });
-    return mutations.length === 0 ? null : { kind: "data", mutations };
-  },
+  // The step is the lazy `goal-step` chunk's.
+  run: viaGoalStep("task.setGoal"),
 };
