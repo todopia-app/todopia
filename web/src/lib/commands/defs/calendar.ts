@@ -1,6 +1,7 @@
 import { DEFAULT_PX_PER_MIN, isValidDays, MAX_DAYS, MIN_DAYS, type CalendarViewKind } from "../../model/calendar-view";
 import { setDayProgressTodayOnly, setHighlightWeekends, setNightHidden, setNightHours } from "../../model/settings";
 import type { Command, CommandContext, EffectOutcome } from "../types";
+import { leaveGoal } from "./goal";
 import { row } from "./settings";
 
 // Calendar commands (M3a spec §6.6): settings of the per-device view state (`ctx.calendar`) and
@@ -33,6 +34,7 @@ export const view: Command<"calendar.view"> = {
   ],
   when: (ctx, a) => calendarShown(ctx) && a !== undefined && VIEWS.includes(a.view),
   run: (ctx, a) => {
+    leaveGoal(ctx);
     ctx.calendar.setView(a.view);
     return done;
   },
@@ -58,6 +60,7 @@ export const today: Command<"calendar.today"> = {
   shortcut: "t",
   when: calendarShown,
   run: (ctx) => {
+    leaveGoal(ctx);
     ctx.calendar.scrollTo({ today: true });
     return done;
   },

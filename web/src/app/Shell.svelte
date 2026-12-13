@@ -328,6 +328,8 @@
   // The open overlay (the palette or the shortcut sheet): one at a time, showing one replaces the
   // other. `OverlayHost` renders it; it closes on a route change and on an engine change (below).
   let overlay = $state<Overlay | null>(null);
+  // The open goal page's goal (goals spec §6.2); the goal host (Task 7) shows it in the calendar's area.
+  let openedGoal = $state<string | undefined>();
   // The external event whose popover is open (`openEvent`, spec 2026-11-27 §5.4); the task editor opening closes it.
   const events = createEventPort();
   $effect(() => {
@@ -494,6 +496,12 @@
     },
     overlay: () => overlay,
     showOverlay: (o) => (overlay = o),
+    openGoal: (id) => void (openedGoal = id),
+    closeGoal: () => void (openedGoal = undefined),
+    goal: () => openedGoal,
+    // The goal dialog and the log popover are the goal chunk's (goals plan Tasks 7 and 9): wired there.
+    goalDialog: () => {},
+    logProgress: () => {},
     openPaywall: (plan) => {
       paywallPlan = plan;
       paywallOpens++;

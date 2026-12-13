@@ -131,7 +131,7 @@ describe("registry", () => {
     // commands may share a key (ADR 0039: `task.delete` and `list.delete` share Backspace / Delete).
     const bound = commandDefs.flatMap((c) => (c.keys ?? []).map((k) => normalizeShortcut(k.shortcut)));
     expect(bound.sort()).toEqual(
-      ["0", "1", "2", "3", "Backspace", "Backspace", "Delete", "Delete", "Enter", "Space", "alt+ArrowDown", "alt+ArrowUp", "b", "d", "m", "mod+Backspace", "mod+Delete", "mod+d", "shift+ArrowDown", "shift+ArrowLeft", "shift+ArrowRight", "shift+ArrowUp", "shift+x", "w", "x"].sort(),
+      ["0", "1", "2", "3", "Backspace", "Backspace", "Delete", "Delete", "Enter", "Space", "alt+ArrowDown", "alt+ArrowUp", "b", "d", "l", "m", "mod+Backspace", "mod+Delete", "mod+d", "shift+ArrowDown", "shift+ArrowLeft", "shift+ArrowRight", "shift+ArrowUp", "shift+x", "w", "x"].sort(),
     );
     const every = [...plain, ...new Set(bound)];
     expect(new Set(every).size).toBe(every.length);
@@ -207,6 +207,20 @@ describe("registry", () => {
         "tag.setColor",
         "tag.delete",
         "tag.trash",
+        "goal.new",
+        "goal.create",
+        "goal.edit",
+        "goal.editDialog",
+        "goal.open",
+        "goal.close",
+        "goal.delete",
+        "goal.reorder",
+        "goal.startLog",
+        "goal.log",
+        "goal.editCheckin",
+        "goal.deleteCheckin",
+        "goal.pin",
+        "task.setGoal",
         "list.new",
         "list.create",
         "list.startRename",
@@ -4333,6 +4347,8 @@ describe("M4a: palette, shortcuts and navigation commands", () => {
         "attachment.download": true,
         "attachment.retry": true,
         "weather.setPlace": true,
+        "goal.new": true,
+        "goal.close": true,
       };
       // Every state that makes a void command available: the calendar shown, a settings row, an
       // open editor; an argful command must still refuse (or throw on) missing arguments.

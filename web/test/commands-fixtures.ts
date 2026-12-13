@@ -390,6 +390,7 @@ export function fakeUi(): FakeUi {
   let overlay: Overlay | null = null;
   let selected: Selection | null = null;
   let selectedLists: readonly string[] | null = null;
+  let openedGoal: string | undefined;
   const ui: FakeUi = {
     route: vi.fn<UiPorts["route"]>(() => ({ name: "home" })),
     navigate: vi.fn<UiPorts["navigate"]>(),
@@ -446,6 +447,12 @@ export function fakeUi(): FakeUi {
     // No attachment block is selected; a test answers with `mockReturnValue`.
     selectedAttachment: vi.fn<UiPorts["selectedAttachment"]>(() => null),
     attach: vi.fn<UiPorts["attach"]>(),
+    // The goal page port keeps its state, like the app's: `goal()` answers what `openGoal` set last.
+    openGoal: vi.fn<UiPorts["openGoal"]>((id) => void (openedGoal = id)),
+    closeGoal: vi.fn<UiPorts["closeGoal"]>(() => void (openedGoal = undefined)),
+    goal: vi.fn<UiPorts["goal"]>(() => openedGoal),
+    goalDialog: vi.fn<UiPorts["goalDialog"]>(),
+    logProgress: vi.fn<UiPorts["logProgress"]>(),
   };
   return ui;
 }

@@ -1,0 +1,245 @@
+import { create } from "@bufbuild/protobuf";
+import { TimestampSchema } from "@bufbuild/protobuf/wkt";
+import { beforeEach, describe, expect, it } from "vitest";
+import { resetUuidv7ForTest } from "../../core/id";
+import { EntityKind, Op, type Goal, type GoalCheckin, type Task, type UserSettings } from "../../core/pb/todopia/sync/v1/entities_pb";
+import { isoOfEpochDay, deviceZone, wallClock } from "../../core/time";
+import type { GoalFields } from "../../model/goal";
+import { goal, goalCheckin, list, settings, task } from "../../../../test/sync-fixtures";
+import { fakeCalendar, fakeContext, fakeEngine, fakeView } from "../../../../test/commands-fixtures";
+import { ListKind } from "../../core/pb/todopia/sync/v1/entities_pb";
+import { createCommands } from "../runner.svelte";
+import { createRegistry } from "../registry";
+import type { CommandContext } from "../types";
+import { commandDefs } from ".";
+
+const NOW = new Date("2026-12-13T12:00:00Z");
+const TODAY = isoOfEpochDay(wallClock(NOW.getTime(), deviceZone()).day);
+const at = (s: number) => create(TimestampSchema, { seconds: BigInt(s) });
+
+function setup(o: { goals?: Goal[]; checkins?: GoalCheckin[]; tasks?: Task[]; settings?: UserSettings[] } = {}) {
+  const engine = fakeEngine({
+    goals: o.goals,
+    goalCheckins: o.checkins,
+    tasks: o.tasks,
+    settings: o.settings,
+    lists: [list("inbox", { kind: ListKind.INBOX, sortKey: "A" })],
+    reactive: true,
+  });
+  const ctx = fakeContext(engine, {
+    inboxId: () => "inbox",
+    account: { account: { userId: "u1" } } as unknown as CommandContext["account"],
+    view: fakeView(),
+    calendar: fakeCalendar(),
+    now: () => NOW,
+  });
+  const cmds = createCommands(ctx, createRegistry(commandDefs), { apple: false });
+  return { engine, ctx, cmds, ui: ctx.ui, cal: ctx.calendar };
+}
+
+const FIELDS: GoalFields = { title: "Weight", color: "blue", unit: "kg", prefix: "", startValue: 92, startDate: "2026-12-01", targetValue: 80, deadline: "", milestones: [] };
+
+beforeEach(() => resetUuidv7ForTest());
+
+describe("goal.create", () => {
+  it("is one data result: the goal, then the first check-in; undo removes both", () => {
+    const f = setup({ goals: [goal("g0", { sortKey: "a" })] });
+    f.cmds.run("goal.create", { fields: FIELDS, firstCheckin: { date: "2026-12-02", value: 90 } });
+    const [call] = f.engine.calls;
+    expect(call!.map((m) => [m.entity, m.op])).toEqual([[EntityKind.GOAL, Op.CREATE], [EntityKind.GOAL_CHECKIN, Op.CREATE]]);
+    const g = call![0]!;
+    expect(call![1]!.patch.case === "goalCheckin" && call![1]!.patch.value.goalId).toBe(g.id);
+    expect(g.patch.case === "goal" && g.patch.value.sortKey > "a").toBe(true);
+    f.cmds.undo();
+    expect(f.engine.calls[1]!.map((m) => [m.entity, m.op])).toEqual([[EntityKind.GOAL_CHECKIN, Op.PURGE], [EntityKind.GOAL, Op.PURGE]]);
+  });
+
+  it("without a first check-in is one mutation and does not pin", () => {
+    const f = setup({ settings: [settings("s1", "u1")] });
+    f.cmds.run("goal.create", { fields: FIELDS });
+    expect(f.engine.calls[0]!.map((m) => m.entity)).toEqual([EntityKind.GOAL]);
+  });
+
+  it("a blank title or a non-finite first value does nothing", () => {
+    const f = setup();
+    f.cmds.run("goal.create", { fields: { ...FIELDS, title: "  " } });
+    f.cmds.run("goal.create", { fields: FIELDS, firstCheckin: { date: "2026-12-02", value: NaN } });
+    expect(f.engine.calls).toEqual([]);
+  });
+});
+
+describe("goal.log", () => {
+  const g = goal("g1", { startValue: 92, targetValue: 80 });
+
+  it("on a day with a row is one UPDATE of the read row", () => {
+    const f = setup({ goals: [g], checkins: [goalCheckin("c1", "g1", { date: TODAY, value: 91, createdAt: at(10) })] });
+    f.cmds.run("goal.log", { goalId: "g1", value: 90 });
+    expect(f.engine.calls[0]!.map((m) => [m.op, m.id])).toEqual([[Op.UPDATE, "c1"]]);
+  });
+
+  it("updates the latest of two rows of the day", () => {
+    const f = setup({
+      goals: [g],
+      checkins: [goalCheckin("c1", "g1", { date: TODAY, createdAt: at(10) }), goalCheckin("c2", "g1", { date: TODAY, createdAt: at(20) })],
+    });
+    f.cmds.run("goal.log", { goalId: "g1", value: 90 });
+    expect(f.engine.calls[0]!.map((m) => m.id)).toEqual(["c2"]);
+  });
+
+  it("on a new day is one CREATE dated today", () => {
+    const f = setup({ goals: [g], checkins: [goalCheckin("c1", "g1", { date: "2026-12-05" })] });
+    f.cmds.run("goal.log", { goalId: "g1", value: 90 });
+    const [m] = f.engine.calls[0]!;
+    expect([m!.op, m!.entity]).toEqual([Op.CREATE, EntityKind.GOAL_CHECKIN]);
+    expect(m!.patch.case === "goalCheckin" && [m!.patch.value.date, m!.patch.value.value, m!.patch.value.goalId]).toEqual([TODAY, 90, "g1"]);
+  });
+
+  it("a non-finite value, a missing goal or a trashed goal does nothing", () => {
+    const f = setup({ goals: [g, goal("gt", { deletedAt: at(5) })] });
+    f.cmds.run("goal.log", { goalId: "g1", value: NaN });
+    f.cmds.run("goal.log", { goalId: "g1", value: Infinity });
+    f.cmds.run("goal.log", { goalId: "nope", value: 1 });
+    f.cmds.run("goal.log", { goalId: "gt", value: 1 });
+    expect(f.engine.calls).toEqual([]);
+  });
+});
+
+describe("goal.editCheckin and goal.deleteCheckin", () => {
+  const rows = [
+    goalCheckin("c1", "g1", { date: "2026-12-05", value: 1, createdAt: at(10) }),
+    goalCheckin("c2", "g1", { date: "2026-12-05", value: 2, createdAt: at(20) }),
+    goalCheckin("c3", "g1", { date: "2026-12-06", value: 3, createdAt: at(30) }),
+  ];
+
+  it("editCheckin updates the read row of the date, even when given a hidden duplicate", () => {
+    const f = setup({ goals: [goal("g1")], checkins: rows });
+    f.cmds.run("goal.editCheckin", { id: "c1", value: 7 });
+    expect(f.engine.calls[0]!.map((m) => [m.op, m.id])).toEqual([[Op.UPDATE, "c2"]]);
+    f.cmds.run("goal.editCheckin", { id: "c3", value: NaN });
+    expect(f.engine.calls).toHaveLength(1);
+  });
+
+  it("deleteCheckin purges every row of that goal and date, one undo step; undo re-creates them in createdAt order", () => {
+    const f = setup({ goals: [goal("g1")], checkins: rows });
+    f.cmds.run("goal.deleteCheckin", { id: "c2" });
+    expect(f.engine.calls[0]!.map((m) => [m.op, m.entity]).every(([op, e]) => op === Op.PURGE && e === EntityKind.GOAL_CHECKIN)).toBe(true);
+    expect(f.engine.calls[0]!.map((m) => m.id).sort()).toEqual(["c1", "c2"]);
+    f.cmds.undo();
+    expect(f.engine.calls[1]!.map((m) => [m.op, m.id])).toEqual([[Op.CREATE, "c1"], [Op.CREATE, "c2"]]);
+  });
+
+  it("a pending row (no createdAt) is re-created last", () => {
+    const f = setup({ goals: [goal("g1")], checkins: [goalCheckin("p", "g1", { date: "2026-12-05" }), rows[0]!] });
+    f.cmds.run("goal.deleteCheckin", { id: "p" });
+    f.cmds.undo();
+    expect(f.engine.calls[1]!.map((m) => m.id)).toEqual(["c1", "p"]);
+  });
+});
+
+describe("goal.delete, goal.pin, goal.reorder, goal.edit", () => {
+  it("goal.delete returns only the DELETE and touches no UI port", () => {
+    const f = setup({ goals: [goal("g1")] });
+    f.ui.openGoal("g1");
+    f.cmds.run("goal.delete", { id: "g1" });
+    expect(f.engine.calls[0]!.map((m) => [m.op, m.entity, m.id])).toEqual([[Op.DELETE, EntityKind.GOAL, "g1"]]);
+    expect(f.ui.closeGoal).not.toHaveBeenCalled();
+    expect(f.ui.navigate).not.toHaveBeenCalled();
+  });
+
+  it("goal.pin is a preference: no undo step; empty id unpins; a trashed goal cannot be pinned", () => {
+    const f = setup({ goals: [goal("g1"), goal("gt", { deletedAt: at(5) })], settings: [settings("s1", "u1")] });
+    f.cmds.run("goal.pin", { id: "g1" });
+    expect(f.engine.calls[0]![0]!.mask?.paths).toEqual(["pinned_goal_id"]);
+    expect(f.cmds.canUndo).toBe(false);
+    f.cmds.run("goal.pin", { id: "gt" });
+    expect(f.engine.calls).toHaveLength(1);
+    f.cmds.run("goal.pin", { id: "" });
+    expect(f.engine.calls).toHaveLength(2);
+    expect(f.cmds.variants("goal.pin")).toEqual([{ id: "g1" }, { id: "" }]);
+  });
+
+  it("goal.reorder and goal.edit are one UPDATE each", () => {
+    const f = setup({ goals: [goal("g1")] });
+    f.cmds.run("goal.reorder", { id: "g1", sortKey: "b" });
+    f.cmds.run("goal.edit", { id: "g1", fields: { title: "Run", unit: "km" } });
+    expect(f.engine.calls.map((c) => c[0]!.mask?.paths)).toEqual([["sort_key"], ["title", "unit"]]);
+    f.cmds.run("goal.edit", { id: "g1", fields: {} });
+    expect(f.engine.calls).toHaveLength(2);
+  });
+});
+
+describe("the goal page effects", () => {
+  it("goal.new and goal.editDialog open the dialog", () => {
+    const f = setup({ goals: [goal("g1")] });
+    f.cmds.run("goal.new");
+    expect(f.ui.goalDialog).toHaveBeenLastCalledWith({});
+    f.cmds.run("goal.editDialog", { id: "g1" });
+    expect(f.ui.goalDialog).toHaveBeenLastCalledWith({ id: "g1" });
+  });
+
+  it("goal.open opens a live goal; its variants list live goals only, titled", () => {
+    const f = setup({ goals: [goal("g1", { title: "Weight", sortKey: "a" }), goal("g2", { title: "Run", sortKey: "b" }), goal("gt", { deletedAt: at(5) })] });
+    expect(f.cmds.variants("goal.open")).toEqual([{ id: "g1" }, { id: "g2" }]);
+    expect(f.cmds.title("goal.open", { id: "g2" })).toBe("Open goal: Run");
+    f.cmds.run("goal.open", { id: "g1" });
+    expect(f.ui.openGoal).toHaveBeenCalledWith("g1");
+    expect(f.cmds.run("goal.open", { id: "gt" })).toBe("unavailable");
+  });
+
+  it("goal.close is available only while a page is open", () => {
+    const f = setup({ goals: [goal("g1")] });
+    expect(f.cmds.run("goal.close")).toBe("unavailable");
+    f.ui.openGoal("g1");
+    f.cmds.run("goal.close");
+    expect(f.ui.closeGoal).toHaveBeenCalled();
+  });
+
+  it("goal.startLog is bound to l only while a page is open, so l falls through otherwise", () => {
+    const f = setup({ goals: [goal("g1")] });
+    const key = () => f.cmds.handleKey({ key: "l", metaKey: false, ctrlKey: false, altKey: false, shiftKey: false, preventDefault() {} } as never);
+    expect(key()).toBe(false);
+    expect(f.ui.logProgress).not.toHaveBeenCalled();
+    f.ui.openGoal("g1");
+    expect(key()).toBe(true);
+    expect(f.ui.logProgress).toHaveBeenCalledWith("g1");
+  });
+
+  it("calendar.view, calendar.today and nav.calendar close an open goal page", () => {
+    const f = setup({ goals: [goal("g1")] });
+    f.ui.openGoal("g1");
+    f.cmds.run("calendar.view", { view: "day" });
+    expect(f.ui.closeGoal).toHaveBeenCalledTimes(1);
+    expect(f.cal.view).toBe("day");
+    f.ui.openGoal("g1");
+    f.cmds.run("calendar.today");
+    expect(f.ui.closeGoal).toHaveBeenCalledTimes(2);
+    f.ui.openGoal("g1");
+    f.cmds.run("nav.calendar");
+    expect(f.ui.closeGoal).toHaveBeenCalledTimes(3);
+  });
+
+  it("they do not close anything when no page is open", () => {
+    const f = setup();
+    f.cmds.run("calendar.view", { view: "day" });
+    f.cmds.run("nav.calendar");
+    expect(f.ui.closeGoal).not.toHaveBeenCalled();
+  });
+});
+
+describe("task.setGoal", () => {
+  it("over three tasks is one undo step; tasks already linked are skipped", () => {
+    const f = setup({ goals: [goal("g1")], tasks: [task("a"), task("b"), task("c", { goalId: "g1" }), task("d")] });
+    f.cmds.run("task.setGoal", { taskIds: ["a", "b", "c", "d"], goalId: "g1" });
+    expect(f.engine.calls[0]!.map((m) => m.id)).toEqual(["a", "b", "d"]);
+    f.cmds.undo();
+    expect(f.engine.calls[1]!.map((m) => m.id).sort()).toEqual(["a", "b", "d"]);
+    expect(f.cmds.canUndo).toBe(false);
+  });
+
+  it("unlinks with an empty goal id; a trashed goal is refused", () => {
+    const f = setup({ goals: [goal("g1"), goal("gt", { deletedAt: at(5) })], tasks: [task("a", { goalId: "g1" })] });
+    expect(f.cmds.run("task.setGoal", { taskIds: ["a"], goalId: "gt" })).toBe("unavailable");
+    f.cmds.run("task.setGoal", { taskIds: ["a"], goalId: "" });
+    expect(f.engine.calls[0]!.map((m) => m.id)).toEqual(["a"]);
+  });
+});

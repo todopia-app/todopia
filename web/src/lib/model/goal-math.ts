@@ -50,14 +50,19 @@ function outranks(a: GoalCheckin, b: GoalCheckin): boolean {
   return a.id > b.id;
 }
 
-/** The goal's check-in rows as points: per date the row that outranks the others, sorted by date. */
-export function readCheckins(rows: readonly GoalCheckin[]): Point[] {
+/** The goal's check-in rows as read: per date the row that outranks the others, sorted by date. */
+export function readRows(rows: readonly GoalCheckin[]): GoalCheckin[] {
   const byDate = new Map<string, GoalCheckin>();
   for (const r of rows) {
     const prev = byDate.get(r.date);
     if (prev === undefined || outranks(r, prev)) byDate.set(r.date, r);
   }
-  return [...byDate.values()].sort((a, b) => (a.date < b.date ? -1 : a.date > b.date ? 1 : 0)).map((r) => ({ date: r.date, value: r.value }));
+  return [...byDate.values()].sort((a, b) => (a.date < b.date ? -1 : a.date > b.date ? 1 : 0));
+}
+
+/** The goal's check-in rows as points: one per date (`readRows`). */
+export function readCheckins(rows: readonly GoalCheckin[]): Point[] {
+  return readRows(rows).map((r) => ({ date: r.date, value: r.value }));
 }
 
 /** The last point's value, else the start. */

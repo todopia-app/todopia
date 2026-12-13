@@ -5,6 +5,7 @@ import * as attachment from "./attachment";
 import * as billing from "./billing";
 import * as calendar from "./calendar";
 import * as calendars from "./calendars";
+import * as goal from "./goal";
 import * as imports from "./import";
 import * as list from "./list";
 import * as notifications from "./notifications";
@@ -77,6 +78,7 @@ export const commandDefs: readonly AnyCommand[] = [
   task.outdent,
   task.moveUp,
   task.moveDown,
+  task.setGoal,
   tag.add,
   tag.unlink,
   tag.retag,
@@ -85,6 +87,19 @@ export const commandDefs: readonly AnyCommand[] = [
   tag.setColor,
   tag.remove,
   tag.trash,
+  goal.newGoal,
+  goal.create,
+  goal.edit,
+  goal.editDialog,
+  goal.open,
+  goal.close,
+  goal.remove,
+  goal.reorder,
+  goal.startLog,
+  goal.log,
+  goal.editCheckin,
+  goal.deleteCheckin,
+  goal.pin,
   list.newList,
   list.create,
   list.startRename,
