@@ -1,7 +1,8 @@
 // Package mcpapi is the HTTP surface of the AI assistants (spec docs/specs/2026-12-13-ai-assistants-design.md §3):
 // todopia as the OAuth 2.1 authorization server of its one protected resource, {origin}/mcp — the discovery documents
-// (RFC 9728, RFC 8414), /oauth/authorize, /oauth/token and /oauth/register (RFC 7591) — and the consent page's API,
-// /api/assistants/requests/{id}. The clients, requests, codes, grants and tokens live in identity/grant.
+// (RFC 9728, RFC 8414), /oauth/authorize, /oauth/token and /oauth/register (RFC 7591) — the consent page's API,
+// /api/assistants/requests/{id}, and the resource itself, /mcp (MCP: the tools behind an access token). The clients,
+// requests, codes, grants and tokens live in identity/grant; the tools in assistants/tools.
 package mcpapi
 
 import (
@@ -12,6 +13,7 @@ import (
 	"time"
 
 	"github.com/jackc/pgx/v5/pgxpool"
+	"github.com/modelcontextprotocol/go-sdk/mcp"
 
 	"todopia/server/internal/api/authapi"
 	"todopia/server/internal/identity/grant"
@@ -33,8 +35,9 @@ type Deps struct {
 	Log    *slog.Logger
 	// Now dates a registration (client_id_issued_at); time.Now when nil.
 	Now func() time.Time
-	// Tools is the handler of /mcp, the assistants' tools; not mounted yet.
-	Tools http.Handler
+	// Tools is the assistants' tool server (assistants/tools.NewServer), served at /mcp by MCP; api/router mounts
+	// /mcp when it is set.
+	Tools *mcp.Server
 }
 
 // Per-address limits, keyed by authapi.LimitKey(authapi.ClientIP(r)) (an IPv6 address by its /64). An authorization

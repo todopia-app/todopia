@@ -70,7 +70,7 @@ type Deps struct {
 	// GET /try/<code> and /lifetime/<code>, the social posts' short links (§5.9), when non-nil.
 	Stats *statsapi.Deps
 	// Assistants mounts the AI assistants' authorization server (/.well-known/oauth-*, /oauth/*) and the consent
-	// page's API (/api/assistants/requests/*) when non-nil.
+	// page's API (/api/assistants/requests/*) when non-nil, and /mcp, their tools, when its Tools is set.
 	Assistants *mcpapi.Deps
 }
 
@@ -123,6 +123,14 @@ func New(d Deps) http.Handler {
 	var h http.Handler = mux
 	if d.Sessions != nil {
 		h = session.Middleware(d.Sessions, d.Secure)(h)
+	}
+	if d.Assistants != nil && d.Assistants.Tools != nil {
+		// /mcp answers an assistant's access token only, outside the session middleware (which reads any bearer as a
+		// session token); everything else goes through the wrapped mux as before.
+		outer := http.NewServeMux()
+		outer.Handle("/mcp", mcpapi.MCP(*d.Assistants))
+		outer.Handle("/", h)
+		h = outer
 	}
 	return visitor(h)
 }

@@ -1,10 +1,11 @@
 # api/mcpapi
 
 - **What:** the HTTP surface of the AI assistants (spec `docs/specs/2026-12-13-ai-assistants-design.md` §3.1, §1.2,
-  ADR 0069): todopia as the OAuth 2.1 authorization server of its one protected resource, `{TP_PUBLIC_ORIGIN}/mcp`, and
-  the consent page's API. `Register(mux, Deps{Grants, Origin, DB, Limits, Log, Now, Tools})`; `router.New` mounts it
-  when `router.Deps.Assistants` is set (`cmd/server` always does, with the one `grant.Store` the account flows revoke
-  through). `Tools` will serve `/mcp` itself; it is not mounted yet. Routes:
+  §2, ADR 0069): todopia as the OAuth 2.1 authorization server of its one protected resource, `{TP_PUBLIC_ORIGIN}/mcp`,
+  the consent page's API, and the resource itself. `Register(mux, Deps{Grants, Origin, DB, Limits, Log, Now, Tools})`;
+  `router.New` mounts it when `router.Deps.Assistants` is set (`cmd/server` always does, with the one `grant.Store` the
+  account flows revoke through), and `/mcp` = `MCP(deps)` when `Deps.Tools` (`*mcp.Server`,
+  `assistants/tools.NewServer`; `cmd/server` always sets it) is set, outside the session middleware. Routes:
   - `GET /.well-known/oauth-protected-resource` and `GET /.well-known/oauth-protected-resource/mcp` (RFC 9728: the
     root form and the path-inserted form of §3.1; clients try both): `resource` = `Origin + "/mcp"`,
     `authorization_servers` = `[Origin]`, `scopes_supported`, `bearer_methods_supported: ["header"]`.
@@ -24,10 +25,14 @@
   - `POST /api/assistants/requests/{id}` body `{"allow":bool,"write":bool,"zone":"Europe/Chisinau"}` →
     `{"redirect":"<redirect_uri>?code=tpc_…&iss=…&state=…"}` (Allow) or `…?error=access_denied&iss=…&state=…` (Cancel);
     the SPA sends the browser there.
+  - `/mcp` (`mcp.go`, every method): the tools (`assistants/tools`) over the go-sdk's streamable HTTP transport,
+    `Stateless` and `JSONResponse` (a `POST` per message answered `application/json`; `GET` and `DELETE` are `405`
+    with `Allow: POST`), behind `auth.RequireBearerToken` (see the invariants).
 - **Layer:** 6 (api).
 - **May import:** `identity/grant`, `identity/secret` (`DecodeChallenge`), `identity/session`, `api/authapi`
-  (`ClientIP`, `LimitKey`), `planner` (`LoadZone`), `platform/db/q` (`GetPersonalWorkspaceForUser`), `platform/ratelimit`. Tests
-  also import `api/router`, `sync/engine`, `sync/entity` (a personal workspace) and `platform/db/*`.
+  (`ClientIP`, `LimitKey`), `assistants/tools` (`Caller`, `CallerKey`), `planner` (`LoadZone`), `platform/db/q`
+  (`GetPersonalWorkspaceForUser`), `platform/ratelimit`, the go-sdk's `mcp` and `auth`. Tests also import `api/router`,
+  `sync/engine`, `sync/entity` (a personal workspace) and `platform/db/*`.
 - **Must not import:** nothing imports it except `api/router` and `cmd/server`. No SQL or OAuth rules of its own
   beyond the request checks: the grant store owns codes, tokens, expiry, redirect matching and the known assistants.
 - **Invariants:**
@@ -97,9 +102,28 @@
     `Authorization, Content-Type, MCP-Protocol-Version`, a day's `Max-Age`); none on `/oauth/authorize` (a browser
     navigation) or the consent API (the app's own).
   - **Logs** carry no token, code, verifier or state; a client refusal is a Warn with the store's reason.
+  - **`/mcp`** (spec §3.1, §3.2): `verify` calls `grant.Verify` on every request, so a revoked grant (Disconnect,
+    reuse detection, Sign out everywhere…) stops at the next one (`TestRevokedGrantStopsAtOnce`).
+    `grant.ErrInvalidToken` → `auth.ErrInvalidToken` → `401` with
+    `WWW-Authenticate: Bearer resource_metadata="{Origin}/.well-known/oauth-protected-resource/mcp"` (RFC 9728 §5.1);
+    any other error is logged and a `500` "temporarily unavailable" (the SDK writes the verifier's error as the body).
+    The challenge names no `scope`: a client that follows it would ask for `tasks:read` alone, and the consent's write
+    switch grants `tasks:write` only when asked. `AllowMissingExpiration`: `Verify` decides the access token's and the
+    grant's expiry on the store's clock; the middleware's own check would be a second, wall clock. The token's info
+    carries the grant's scopes, `UserID` = the account and `Extra[tools.CallerKey]` = the `tools.Caller` (grant,
+    account, workspace, client id and name, `Write` = `tasks:write`, zone). Every answer is `no-store`.
+  - **A token is not a session** (spec §3.1): `/mcp` sits outside `session.Middleware` (an outer mux in `router.New`),
+    so neither the person's session (bearer or cookie) nor anything but a live access token passes it, and a session
+    route refuses an access token (`TestMCPRequiresToken`: no token, another scheme, a malformed token, the refresh
+    token, a session token, a session cookie, an expired access token → each the `401` above).
+  - **`DisableLocalhostProtection`:** the SDK's DNS-rebinding guard refuses (`403`) a request that reaches a loopback
+    listener with a public `Host` — every request in production, where Caddy proxies to `127.0.0.1` with
+    `todopia.app`. It guards local servers a web page can reach; `/mcp` answers only a bearer token, which a page never
+    holds (`TestMCPServesTheGrantsAccount` connects through a loopback listener with the public host).
 - **Non-obvious:**
   - Caddy proxies `/mcp`, `/oauth/*` and `/.well-known/oauth-*` (`deploy/Caddyfile`, `selfhost/Caddyfile`; asserted
-    by `deploy/test-caddy.sh`); Vite proxies `/oauth` and the two `/.well-known/oauth-*` documents in dev.
+    by `deploy/test-caddy.sh`); Vite proxies `/mcp`, `/oauth` and the two `/.well-known/oauth-*` documents in dev.
+  - `/mcp` sends no CORS headers: the assistants call it from their servers or their apps, not from a web page.
   - `TestConsentShowsUnknownClient` completes Allow and the exchange for an app scheme (`someeditor://`): its grant
     is not hosted (`IsNative`, not `IsLoopback`), and a second approval keeps both grants.
   - `TestAuthorizeRateLimited` proves a limited authorize costs no fetch, and every limit test spends from two

@@ -115,8 +115,9 @@ export default defineConfig({
     proxy: {
       "/api": apiTarget,
       "/sync": { target: apiTarget, ws: true },
-      // The AI assistants' authorization server and its discovery documents (spec 2026-12-13-ai-assistants-design.md
-      // §3.1); the consent page `/app/connect/<request>` is the app's.
+      // The AI assistants' tools, their authorization server and its discovery documents (spec
+      // 2026-12-13-ai-assistants-design.md §3.1); the consent page `/app/connect/<request>` is the app's.
+      "/mcp": apiTarget,
       "/oauth": apiTarget,
       "/.well-known/oauth-authorization-server": apiTarget,
       "/.well-known/oauth-protected-resource": apiTarget,

@@ -95,7 +95,7 @@ docs/      specs/ (one per milestone/feature), adr/ (decisions after the foundat
 5 imports   readers of other tools' data (the TickTick backup, …) → a source-neutral snapshot; a planner and a runner write it (ADR 0037)
 5 billing   access (the synced entitlement), the trial, Paddle, the Founding Lifetime ladder (ADR 0064)
 5 growth    funnel analytics: the goals per channel sent to the self-hosted Umami (spec 2026-12-04-funnel-analytics-design.md)
-5 assistants the AI assistants' work on the plan: the action log their changes are undone from (ADR 0070)
+5 assistants the AI assistants' work on the plan: their tools (served at /mcp) and the action log their changes are undone from (ADR 0070)
 4 sync      mutation apply, change log, hub, bootstrap
 3 planner   pure domain: workspace, list, task, tag, attachment, schedule, recurrence, series, reminder, trash
 2 identity  accounts, passwords, OAuth, sessions

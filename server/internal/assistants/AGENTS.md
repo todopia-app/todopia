@@ -1,8 +1,9 @@
 # assistants
 
-- **What:** the AI assistants' work on a person's plan (spec `docs/specs/2026-12-13-ai-assistants-design.md` §4–§5,
-  ADR 0069, ADR 0070): the action log an assistant's changes are undone from (`assistants/actions`). The access
-  itself (grants, tokens) is `identity/grant`; the HTTP side `api/mcpapi`.
+- **What:** the AI assistants' work on a person's plan (spec `docs/specs/2026-12-13-ai-assistants-design.md` §2,
+  §4–§5, ADR 0069, ADR 0070): the tools an assistant calls (`assistants/tools`) and the action log its changes are
+  undone from (`assistants/actions`). The access itself (grants, tokens) is `identity/grant`; the HTTP side
+  `api/mcpapi`.
 - **Layer:** 5, beside notify, imports, calendars, billing and growth.
 - **May import:** sync (`sync/engine`, `sync/entity`), planner, identity, platform.
 - **Must not import:** api, or another layer-5 block (growth, billing, imports, notify, calendars).
@@ -12,7 +13,7 @@
     push (at most `engine.MaxMutations`).
   - What the tools create gets ids the tools mint as a client does (UUIDv7; a `task_tag` the UUIDv5 of its pair):
     root invariant 5's exception.
-- **Packages:** `assistants/actions`.
+- **Packages:** `assistants/tools` (the MCP tool server; its own [AGENTS.md](tools/AGENTS.md)), `assistants/actions`.
 
 ## assistants/actions
 

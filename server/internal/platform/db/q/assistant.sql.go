@@ -11,6 +11,85 @@ import (
 	"github.com/jackc/pgx/v5/pgtype"
 )
 
+const assistantLists = `-- name: AssistantLists :many
+SELECT l.id, l.parent_id, l.name, l.color, l.kind, coalesce(o.n, 0)::bigint AS open_tasks
+FROM list l
+LEFT JOIN (SELECT t.list_id, count(*) AS n FROM task t
+           WHERE t.workspace_id = $1 AND t.status = 'todo' AND t.deleted_at IS NULL
+           GROUP BY t.list_id) o ON o.list_id = l.id
+WHERE l.workspace_id = $1 AND l.deleted_at IS NULL
+ORDER BY l.sort_key, l.id
+`
+
+type AssistantListsRow struct {
+	ID        pgtype.UUID
+	ParentID  pgtype.UUID
+	Name      string
+	Color     string
+	Kind      string
+	OpenTasks int64
+}
+
+// get_lists (assistants/tools): the workspace's live lists in sort order, each with its open tasks (to do, not in
+// Trash, subtasks included).
+func (q *Queries) AssistantLists(ctx context.Context, workspaceID pgtype.UUID) ([]AssistantListsRow, error) {
+	rows, err := q.db.Query(ctx, assistantLists, workspaceID)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	var items []AssistantListsRow
+	for rows.Next() {
+		var i AssistantListsRow
+		if err := rows.Scan(
+			&i.ID,
+			&i.ParentID,
+			&i.Name,
+			&i.Color,
+			&i.Kind,
+			&i.OpenTasks,
+		); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
+const assistantTags = `-- name: AssistantTags :many
+SELECT id, name, color FROM tag WHERE workspace_id = $1 AND deleted_at IS NULL ORDER BY sort_key, id
+`
+
+type AssistantTagsRow struct {
+	ID    pgtype.UUID
+	Name  string
+	Color string
+}
+
+// get_lists (assistants/tools): the workspace's live tags in sort order.
+func (q *Queries) AssistantTags(ctx context.Context, workspaceID pgtype.UUID) ([]AssistantTagsRow, error) {
+	rows, err := q.db.Query(ctx, assistantTags, workspaceID)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	var items []AssistantTagsRow
+	for rows.Next() {
+		var i AssistantTagsRow
+		if err := rows.Scan(&i.ID, &i.Name, &i.Color); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
 const createAssistantAction = `-- name: CreateAssistantAction :exec
 INSERT INTO assistant_action (id, user_id, workspace_id, grant_id, client_id, client_name, tool, summary, titles, steps, created_at)
 VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11)

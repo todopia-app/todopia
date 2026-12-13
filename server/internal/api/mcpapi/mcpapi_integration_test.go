@@ -28,6 +28,7 @@ import (
 
 	"todopia/server/internal/api/mcpapi"
 	"todopia/server/internal/api/router"
+	"todopia/server/internal/assistants/tools"
 	"todopia/server/internal/identity/grant"
 	"todopia/server/internal/identity/session"
 	"todopia/server/internal/platform/db/dbtest"
@@ -139,14 +140,17 @@ func newEnv(t *testing.T, opts ...option) *env {
 		claudeID: `{"client_id":"` + claudeID + `","client_name":"Claude","redirect_uris":["` + claudeRedirect + `"]}`,
 	}}
 	e.grants = grant.NewStore(pool, e.clk.now).WithFetcher(e.fetch)
-	d := &mcpapi.Deps{Grants: e.grants, Origin: origin, DB: pool, Now: e.clk.now, Log: slog.New(slog.NewTextHandler(e.logs, nil))}
+	eng := engine.New(pool, entity.Default(entity.Options{}), nil, e.clk.now)
+	logger := slog.New(slog.NewTextHandler(e.logs, nil))
+	// As cmd/server: the tool server served at /mcp.
+	srv := tools.NewServer(tools.Deps{DB: pool, Engine: eng, Log: logger, Now: e.clk.now})
+	d := &mcpapi.Deps{Grants: e.grants, Origin: origin, DB: pool, Now: e.clk.now, Log: logger, Tools: srv}
 	for _, o := range opts {
 		o(d, e)
 	}
 	sessions := session.NewStore(pool, e.clk.now)
 	e.h = router.New(router.Deps{Sessions: sessions, Assistants: d})
 
-	eng := engine.New(pool, entity.Default(entity.Options{}), nil, e.clk.now)
 	e.user = uuid.New()
 	if _, err := q.New(pool).CreateUser(e.ctx, q.CreateUserParams{ID: pgtype.UUID{Bytes: e.user, Valid: true}, Email: e.user.String() + "@example.test"}); err != nil {
 		t.Fatal(err)

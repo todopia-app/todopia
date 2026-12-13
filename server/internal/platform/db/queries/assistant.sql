@@ -132,3 +132,18 @@ WHERE a.user_id = sqlc.arg(user_id)
                                   WHERE b.id = sqlc.narg(before) AND b.user_id = sqlc.arg(user_id)))
 ORDER BY a.created_at DESC, a.id DESC
 LIMIT sqlc.arg(lim);
+
+-- name: AssistantLists :many
+-- get_lists (assistants/tools): the workspace's live lists in sort order, each with its open tasks (to do, not in
+-- Trash, subtasks included).
+SELECT l.id, l.parent_id, l.name, l.color, l.kind, coalesce(o.n, 0)::bigint AS open_tasks
+FROM list l
+LEFT JOIN (SELECT t.list_id, count(*) AS n FROM task t
+           WHERE t.workspace_id = $1 AND t.status = 'todo' AND t.deleted_at IS NULL
+           GROUP BY t.list_id) o ON o.list_id = l.id
+WHERE l.workspace_id = $1 AND l.deleted_at IS NULL
+ORDER BY l.sort_key, l.id;
+
+-- name: AssistantTags :many
+-- get_lists (assistants/tools): the workspace's live tags in sort order.
+SELECT id, name, color FROM tag WHERE workspace_id = $1 AND deleted_at IS NULL ORDER BY sort_key, id;

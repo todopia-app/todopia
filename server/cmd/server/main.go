@@ -36,6 +36,7 @@ import (
 	"todopia/server/internal/api/syncapi"
 	"todopia/server/internal/api/weatherapi"
 	"todopia/server/internal/assistants/actions"
+	"todopia/server/internal/assistants/tools"
 	"todopia/server/internal/billing"
 	"todopia/server/internal/billing/lifecycle"
 	"todopia/server/internal/calendars/connect"
@@ -409,8 +410,10 @@ func run(ctx context.Context, getenv func(string) string, stdout io.Writer) erro
 			Mail:      &mailapi.Deps{Engine: eng, DB: pool, Key: cfg.MailUnsubscribeKey, Limits: limits, Log: logger},
 			// Always mounted: with Umami off it answers 204 and sends nothing.
 			Stats: &statsapi.Deps{Tracker: funnelRec, Limits: limits, Log: logger},
-			// Always mounted: the assistants' authorization server and the consent page's API.
-			Assistants: &mcpapi.Deps{Grants: grants, Origin: cfg.PublicOrigin, DB: pool, Limits: limits, Log: logger, Now: time.Now},
+			// Always mounted: the assistants' authorization server, the consent page's API and /mcp, their tools (which
+			// write through the engine as the person).
+			Assistants: &mcpapi.Deps{Grants: grants, Origin: cfg.PublicOrigin, DB: pool, Limits: limits, Log: logger, Now: time.Now,
+				Tools: tools.NewServer(tools.Deps{DB: pool, Engine: eng, Limits: limits, Log: logger, Now: time.Now})},
 		}),
 		ReadHeaderTimeout: 5 * time.Second,
 	}
