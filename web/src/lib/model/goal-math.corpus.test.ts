@@ -4,7 +4,7 @@ import { readFileSync } from "node:fs";
 import { resolve } from "node:path";
 import { describe, expect, it } from "vitest";
 import { goal, goalCheckin } from "../../../test/sync-fixtures";
-import { crossed, formatCompact, formatFull, goalNumbers, readCheckins, suggestMilestones, type GoalNumbers } from "./goal-math";
+import { crossed, formatCompact, formatFull, goalNumbers, readCheckins, suggestMilestones } from "./goal-math";
 
 // The shared corpus (goals spec §5): `numbers.json` binds `goalNumbers`, `readCheckins` and `crossed`,
 // `milestones.json` `suggestMilestones` and the two formatters; the phones' ports read the same files.
@@ -37,10 +37,8 @@ describe("numbers.json", () => {
   it.each(numbers.cases.map((c) => [c.name, c] as const))("%s", (_n, c) => {
     const n = goalNumbers(goalOf(c.goal), readCheckins(c.checkins.map((k, i) => goalCheckin(`c${i}`, "g", { ...k, createdAt: ts("2026-01-01T00:00:00Z") }))), c.today) as unknown as Record<string, unknown>;
     for (const [k, v] of Object.entries(c.expect)) {
-      if (k === "status") {
-        const s = n.status as GoalNumbers["status"] & Record<string, unknown>;
-        for (const [sk, sv] of Object.entries(v as Record<string, unknown>)) expect(s[sk], `status.${sk}`).toEqual(sv);
-      } else near(n[k], v, k);
+      if (k === "status") expect(n.status, "status").toEqual(v);
+      else near(n[k], v, k);
     }
     for (const k of Object.keys(n)) if (!(k in c.expect) && typeof n[k] === "number") expect(Number.isFinite(n[k]), k).toBe(true);
     for (const k of ["per30", "neededPerMonth", "avgPerMonth", "plan", "monthsLeft", "forecast"]) if (!(k in c.expect)) expect(n[k], `${k} absent`).toBeUndefined();

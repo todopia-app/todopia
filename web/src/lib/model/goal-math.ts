@@ -137,8 +137,10 @@ export function goalNumbers(g: Goal, pts: readonly Point[], today: string): Goal
   const history = endDay - startDay;
   if (history >= MIN_HISTORY_DAYS) {
     const window = Math.min(PACE_WINDOW_DAYS, history);
-    const perDay = (valueAt(l, endDay) - valueAt(l, endDay - window)) / window;
-    out.per30 = perDay * PACE_WINDOW_DAYS;
+    // R9: `per30` is the literal change over the last 30 days; with 7-29 days of history, the change since the start.
+    const change = valueAt(l, endDay) - valueAt(l, endDay - window);
+    const perDay = change / window;
+    out.per30 = change;
     if (!reached) {
       const remaining = g.targetValue - current;
       out.forecast = perDay * remaining <= 0 ? null : isoOfEpochDay(todayDay + Math.ceil(remaining / perDay));
@@ -160,16 +162,16 @@ export function crossed(g: Goal, from: number, to: number): number[] {
 const MAX_SUGGESTED = 4;
 const round2 = (v: number): number => Math.round(v * 100) / 100;
 
-/** Round numbers `{1, 2.5, 5} × 10^k` (as they are, else as a distance from `start`) that fall 8 %–92 % of the way
- * (whole percents) from `start` to `target`, at most four, evenly spread, in the order of the road. */
+/** Round numbers `{1, 2.5, 5} × 10^k` (as they are, else as a distance from `start`) that fall at a fraction f of the way
+ * from `start` to `target` with 0.075 <= f < 0.925, at most four, evenly spread, in the order of the road. */
 export function suggestMilestones(start: number, target: number): number[] {
   const span = target - start;
   if (span === 0 || !Number.isFinite(span)) return [];
   const inside = (v: number) => {
-    const pct = Math.round(((v - start) / span) * 100);
-    return pct >= 8 && pct <= 92;
+    const f = (v - start) / span;
+    return f >= 0.075 && f < 0.925;
   };
-  // Never finer than a tenth of the span, so a goal across zero is not offered 0.1 and 0.5.
+  // k from max(-1, floor(log10(|span|)) - 1): a goal across zero is not offered 0.1 and 0.5.
   const minK = Math.max(-1, Math.floor(Math.log10(Math.abs(span))) - 1); // values keep two decimals
   const roundNumbers = (): number[] => {
     const out: number[] = [];
@@ -202,13 +204,11 @@ export function formatCompact(v: number, prefix: string, locale: string): string
   const n = abs / 1000 ** tier;
   const fmt = new Intl.NumberFormat(locale, { maximumFractionDigits: digits(tier), useGrouping: tier === SUFFIXES.length - 1 });
   const body = fmt.format(n);
-  const isZero = Number(body.replace(/[^0-9]/g, "")) === 0;
-  return withSign(v < 0 && !isZero, prefix, `${body}${SUFFIXES[tier]!}`);
+  return withSign(v < 0 && rounded(tier) !== 0, prefix, `${body}${SUFFIXES[tier]!}`);
 }
 
 /** The full form for the page: "23,400", "$1,234.5" (up to two decimals, trailing zeros trimmed). */
 export function formatFull(v: number, prefix: string, locale: string): string {
   const body = new Intl.NumberFormat(locale, { maximumFractionDigits: 2 }).format(Math.abs(v));
-  const isZero = Number(body.replace(/[^0-9]/g, "")) === 0;
-  return withSign(v < 0 && !isZero, prefix, body);
+  return withSign(v < 0 && Math.round(Math.abs(v) * 100) !== 0, prefix, body);
 }

@@ -40,14 +40,15 @@ describe("numbers", () => {
     expect(progress(g, 250)).toBe(1);
   });
 
-  it("a goal with a bad date never produces NaN", () => {
+  it("a deadline on the start day never produces NaN", () => {
     const n = goalNumbers(goal("g", { startValue: 0, startDate: "2026-12-13", targetValue: 10, deadline: "2026-12-13" }), [], "2026-12-13");
     expect(Object.values(n).every((v) => typeof v !== "number" || Number.isFinite(v))).toBe(true);
   });
 
-  it("scales a short history to a 30-day pace", () => {
+  it("with 7-29 days of history per30 is the change since the start, unscaled; the forecast uses the daily rate (R9)", () => {
     const n = goalNumbers(g, [{ date: "2026-01-11", value: 110 }], "2026-01-11");
-    expect(n.per30).toBeCloseTo(30);
+    expect(n.per30).toBeCloseTo(10);
+    expect(n.forecast).toBe("2026-04-11"); // 90 left at 1 a day
   });
 
   it("has no pace under 7 days of history", () => {
@@ -81,11 +82,13 @@ describe("format", () => {
     expect(formatCompact(-3, "", "en")).toBe("−3");
     expect(formatCompact(-0.001, "", "en")).toBe("0");
     expect(formatCompact(1500, "", "de")).toBe("1,5k");
+    expect(formatCompact(-3, "", "ar-EG")).toBe("−٣");
   });
   it("full", () => {
     expect(formatFull(23400, "", "en")).toBe("23,400");
     expect(formatFull(1234.5, "$", "en")).toBe("$1,234.5");
     expect(formatFull(1.005, "", "en")).toBe("1.01");
     expect(formatFull(-2.5, "", "en")).toBe("−2.5");
+    expect(formatFull(-3, "", "ar-EG")).toBe("−٣");
   });
 });

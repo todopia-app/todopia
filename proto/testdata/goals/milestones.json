@@ -1,5 +1,5 @@
 {
-  "$comment": "Milestone and format corpus (goals spec §5). `suggest`: the round numbers {1, 2.5, 5} x 10^k (never finer than a tenth of the span or 0.1) whose distance from `start` toward `target` rounds to 8 %-92 % (whole percents: 5,000 of the YouTube goal is 7.8 % and counts), at most 4, evenly spread over the candidates, in the order of the road; when no round number qualifies as it is, the same set taken as distances from `start`. `format`: `compact` (one decimal at most for k / M / B, up to two below 1,000, the prefix before the number, a negative as U+2212 before the prefix) and `full` (up to two decimals, trailing zeros trimmed, grouping by locale) through Intl.NumberFormat(`locale`); the suffixes k / M / B are not localised. Locale separators come from the platform's CLDR, so a port checks them against its own.",
+  "$comment": "Milestone and format corpus (goals spec §5). `suggest`: the round numbers {1, 2.5, 5} x 10^k at a fraction f of the way from `start` to `target` with 0.075 <= f < 0.925 (5,000 of the YouTube goal is f = 0.0779 and counts), for k from max(-1, floor(log10(|target - start|)) - 1) (so 0 -> 3 starts at 0.25 and 0.1 is skipped across zero; values keep 2 decimals), at most 4, evenly spread over the candidates, in the order of the road; when no round number qualifies as it is, the same set taken as distances from `start`. `format`: `compact` (one decimal at most for k / M / B, up to two below 1,000, the prefix before the number, a negative as U+2212 before the prefix) and `full` (up to two decimals, trailing zeros trimmed, grouping by locale) through Intl.NumberFormat(`locale`); the suffixes k / M / B are not localised. Locale separators come from the platform's CLDR, so a port checks them against its own.",
   "suggest": [
     {
       "name": "YouTube: 1,200 -> 50,000",
@@ -63,7 +63,7 @@
       ]
     },
     {
-      "name": "across zero: not finer than a tenth of the span",
+      "name": "across zero: k starts at floor(log10(100)) - 1 = 1",
       "start": -50,
       "target": 50,
       "is": [
@@ -72,7 +72,7 @@
       ]
     },
     {
-      "name": "0 -> 3: two decimals at most",
+      "name": "0 -> 3: from k = -1, two decimals at most",
       "start": 0,
       "target": 3,
       "is": [
@@ -183,6 +183,13 @@
       "locale": "en",
       "compact": "1M",
       "full": "999,950"
+    },
+    {
+      "value": -3,
+      "prefix": "",
+      "locale": "ar-EG",
+      "compact": "−٣",
+      "full": "−٣"
     },
     {
       "value": 1500,
