@@ -7,14 +7,27 @@
   import { keyForDrop } from "../../model/order";
   import type { SyncEngine } from "../../sync";
   import { Icon, IconButton } from "../../ui";
-  import { CommandMenu, DragGhost, createDrag } from "../../widgets";
-  import GoalRing from "../../widgets/GoalRing.svelte";
-
+  import { CommandMenu, DragGhost, GoalRing, createDrag } from "../../widgets";
+  
   // The Goals section above the lists (goals spec §6.1): a ring in the goal's colour, the title and the percent per goal;
   // reached goals fold under "Reached" (collapsed, local state). A click opens the goal; the context menu, `Shift+F10` and
   // `⋯` hold Edit, Pin to top bar and Delete; a drag reorders (one `goal.reorder`). No goals: one quiet row "Add a goal".
   // It sits outside the tree's scroller, so the tree's windowing is untouched. Every change is a command.
-  let { engine, commands, userId }: { engine: SyncEngine; commands: Commands; userId?: string } = $props();
+  let {
+    engine,
+    commands,
+    userId,
+    collapsed = false,
+    synced = true,
+  }: {
+    engine: SyncEngine;
+    commands: Commands;
+    userId?: string;
+    /** Folded to its header (the sidebar view's `collapsed` holds the key `goals`, so it persists like a list's fold). */
+    collapsed?: boolean;
+    /** The sidebar has its data (as the tree's "Syncing…" gate): before, no "Add a goal" row. */
+    synced?: boolean;
+  } = $props();
 
   const items = $derived(
     goalsInOrder(engine).map((g) => {
@@ -49,7 +62,7 @@
   let root = $state<HTMLElement>();
   function toggleMore(id: string) {
     const anchor = root?.querySelector<HTMLElement>(`[data-goal-id="${CSS.escape(id)}"] .more button`) ?? undefined;
-    menu = menu ? undefined : { id, anchor };
+    menu = menu?.id === id ? undefined : { id, anchor };
   }
 
   // Reordering: the rows of the open goals are the drag's scroller, each one row tall; the line shows where the goal lands.
@@ -60,16 +73,15 @@
     resolve: (item, y) => {
       const at = open.findIndex((i) => i.g.id === item.id);
       const index = Math.max(0, Math.min(open.length, Math.round(y / rowHeight())));
-      // Dropped where it already is (above or below itself): no target.
-      if (at < 0 || index === at || index === at + 1) return { target: { kind: "none" }, indicator: { kind: "none" } };
+      // Dropped where it already is (above or below itself), or outside the rows: no target.
+      if (at < 0 || y < 0 || y > (box?.scrollHeight ?? 0) || index === at || index === at + 1) return { target: { kind: "none" }, indicator: { kind: "none" } };
       return { target: { kind: "goal-move", index: index > at ? index - 1 : index }, indicator: { kind: "line", beforeRow: index, depth: 0 } };
     },
     drop: (item, t) => {
       if (t.kind !== "goal-move") return;
       const keys = keyForDrop(open.map((i) => ({ id: i.g.id, sortKey: i.g.sortKey })), item.id, t.index);
-      // A rebalance (equal or over-long keys, ADR 0006) renumbers the neighbours first, as lists do.
-      if (keys.kind === "rebalance") for (const c of keys.changed) commands.run("goal.reorder", { id: c.id, sortKey: c.sortKey });
-      commands.run("goal.reorder", { id: item.id, sortKey: keys.sortKey });
+      // A rebalance (equal or over-long keys, ADR 0006) renumbers the neighbours in the same run: one undo step.
+      commands.run("goal.reorder", keys.kind === "rebalance" ? { id: item.id, sortKey: keys.sortKey, changed: keys.changed } : { id: item.id, sortKey: keys.sortKey });
     },
   });
   const lineAt = $derived(drag.indicator.kind === "line" ? drag.indicator.beforeRow : undefined);
@@ -103,11 +115,17 @@
 
 <section bind:this={root} class="goals" aria-labelledby="goals-title">
   <header class="head">
-    <h3 id="goals-title" class="heading">Goals</h3>
+    <h3 id="goals-title" class="heading">
+      <button type="button" class="toggle" aria-expanded={!collapsed} onclick={() => commands.run("sidebar.toggleCollapsed", { key: "goals" })}>
+        <Icon name={collapsed ? "chevron-right" : "chevron-down"} size={16} />Goals
+      </button>
+    </h3>
     <IconButton label="New goal" onclick={() => commands.run("goal.new")}><Icon name="plus" /></IconButton>
   </header>
-  {#if items.length === 0}
-    <button type="button" class="empty" onclick={() => commands.run("goal.new")}>Add a goal</button>
+  {#if collapsed}
+    <!-- Folded to its header. -->
+  {:else if items.length === 0}
+    {#if synced}<button type="button" class="empty" onclick={() => commands.run("goal.new")}>Add a goal</button>{/if}
   {:else}
     {#if open.length > 0}
       <div bind:this={box} class="rows" role="list" aria-label="Goals">
@@ -149,13 +167,29 @@
     display: flex;
     align-items: center;
     justify-content: space-between;
-    padding: 0 var(--space-1) 0 var(--space-3);
+    padding: 0 var(--space-1) 0 var(--space-2);
   }
   .heading {
     margin: 0;
-    color: var(--muted-foreground);
     font-size: var(--text-15);
     font-weight: 600;
+  }
+  .toggle {
+    display: inline-flex;
+    align-items: center;
+    gap: var(--space-1);
+    height: 1.75rem;
+    padding: 0 var(--space-1);
+    border: 0;
+    border-radius: var(--radius-control);
+    background: transparent;
+    color: var(--muted-foreground);
+    font: inherit;
+    cursor: var(--cursor-hand);
+  }
+  .toggle:hover {
+    background: var(--accent);
+    color: var(--secondary-foreground);
   }
   /* A scroller of its own once the goals outgrow their share, so the tree below keeps its room. */
   .rows {

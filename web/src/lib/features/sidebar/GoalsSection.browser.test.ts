@@ -21,7 +21,7 @@ afterEach(() => {
   target.remove();
 });
 
-async function setup(o: { goals?: ReturnType<typeof goal>[]; checkins?: ReturnType<typeof goalCheckin>[]; pinned?: string } = {}) {
+async function setup(o: { collapsed?: boolean; synced?: false; goals?: ReturnType<typeof goal>[]; checkins?: ReturnType<typeof goalCheckin>[]; pinned?: string } = {}) {
   const engine = fakeEngine({
     reactive: true,
     goals: o.goals,
@@ -31,7 +31,7 @@ async function setup(o: { goals?: ReturnType<typeof goal>[]; checkins?: ReturnTy
   const ctx = { ...fakeContext(engine), account: { account: { userId: "u1" } } as unknown as CommandContext["account"] };
   const commands = createCommands(ctx, createRegistry(commandDefs));
   const run = vi.spyOn(commands, "run");
-  const screen = await render(GoalsSection, { props: { engine, commands, userId: o.pinned === undefined ? undefined : "u1" }, target });
+  const screen = await render(GoalsSection, { props: { engine, commands, collapsed: o.collapsed === true, synced: o.synced !== false, userId: o.pinned === undefined ? undefined : "u1" }, target });
   return { engine, ctx, run, screen };
 }
 const rowIds = () => [...target.querySelectorAll<HTMLElement>(".rows [data-goal-id]")].map((el) => el.dataset.goalId);
@@ -129,6 +129,69 @@ describe("GoalsSection", () => {
     const key = (reorders[0]![1] as { sortKey: string }).sortKey;
     expect(key > "b" && key < "c").toBe(true);
     expect(reorders[0]![1]).toMatchObject({ id: "a" });
+  });
+
+  it("a goal released outside the rows cancels instead of moving to the end", async () => {
+    const s = await setup({ goals: [goal("a", { sortKey: "a" }), goal("b", { sortKey: "b" })] });
+    const r = rowOf("a").getBoundingClientRect();
+    const x = r.left + 60;
+    rowOf("a").querySelector("button")!.dispatchEvent(pointer("pointerdown", x, r.top + 5));
+    await sweep(x, r.top + 5, r.top + 400);
+    window.dispatchEvent(pointer("pointerup", x, r.top + 400));
+    await frame();
+    expect(s.run.mock.calls.filter((c) => c[0] === "goal.reorder")).toHaveLength(0);
+  });
+
+  it("a rebalance (equal keys) is still one goal.reorder run, carrying the renumbered neighbours", async () => {
+    const s = await setup({ goals: [goal("a", { sortKey: "m" }), goal("b", { sortKey: "m" }), goal("c", { sortKey: "m" })] });
+    const r = rowOf("a").getBoundingClientRect();
+    const x = r.left + 60;
+    const y0 = r.top + r.height / 2;
+    rowOf("a").querySelector("button")!.dispatchEvent(pointer("pointerdown", x, y0));
+    await sweep(x, y0, r.top + 1.9 * r.height);
+    window.dispatchEvent(pointer("pointerup", x, r.top + 1.9 * r.height));
+    await frame();
+    const reorders = s.run.mock.calls.filter((c) => c[0] === "goal.reorder");
+    expect(reorders).toHaveLength(1);
+    expect((reorders[0]![1] as { changed?: unknown[] }).changed?.length).toBe(2);
+  });
+
+  it("the header toggle folds the section (aria-expanded) through sidebar.toggleCollapsed", async () => {
+    const s = await setup({ goals: [goal("g", { title: "Read" })] });
+    const toggle = s.screen.getByRole("button", { name: "Goals", exact: true });
+    await expect.element(toggle).toHaveAttribute("aria-expanded", "true");
+    await userEvent.click(toggle);
+    expect(s.run).toHaveBeenLastCalledWith("sidebar.toggleCollapsed", { key: "goals" });
+  });
+
+  it("collapsed: the rows are not shown, the header and + stay", async () => {
+    const s = await setup({ goals: [goal("g", { title: "Read" })], collapsed: true });
+    await expect.element(s.screen.getByRole("button", { name: "Goals", exact: true })).toHaveAttribute("aria-expanded", "false");
+    expect(target.querySelector("[data-goal-id]")).toBeNull();
+    await expect.element(s.screen.getByRole("button", { name: "New goal" })).toBeInTheDocument();
+  });
+
+  it("tapping another row's ⋯ with a menu open opens that row's menu", async () => {
+    const s = await setup({ goals: [goal("a", { title: "Alpha", sortKey: "a" }), goal("b", { title: "Beta", sortKey: "b" })], pinned: "" });
+    const more = (id: string) => rowOf(id).querySelector<HTMLElement>(".more button")!;
+    more("a").click();
+    await expect.poll(menuItems).toContain("Delete goal");
+    more("b").click();
+    await expect.poll(() => document.querySelectorAll('[role="menu"]').length).toBe(1);
+    await userEvent.click(page.getByRole("menuitem", { name: "Pin to top bar" }));
+    expect(s.run).toHaveBeenLastCalledWith("goal.pin", { id: "b" });
+  });
+
+  it("while the sidebar is still syncing there is no Add a goal row", async () => {
+    const s = await setup({ synced: false });
+    expect(s.screen.getByRole("button", { name: "Add a goal" }).query()).toBeNull();
+  });
+
+  it("a goal that goes nowhere (target = start) shows 0% and a finite ring", async () => {
+    await setup({ goals: [goal("bad", { startValue: 5, targetValue: 5 })], checkins: [goalCheckin("c", "bad", { value: 9 })] });
+    expect(rowOf("bad").dataset.progress).toBe("0");
+    expect(rowOf("bad").textContent).toContain("0%");
+    expect(rowOf("bad").querySelector("circle:last-of-type")!.getAttribute("stroke-dasharray")).not.toContain("NaN");
   });
 
   it("a drop where the goal already is runs nothing", async () => {

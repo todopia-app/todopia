@@ -219,6 +219,18 @@ describe("goal.delete, goal.pin, goal.reorder, goal.edit", () => {
   });
 });
 
+describe("goal.reorder with a rebalance", () => {
+  it("the moved goal and the renumbered neighbours are one data result: one undo step restores every key", () => {
+    const f = setup({ goals: [goal("a", { sortKey: "m" }), goal("b", { sortKey: "m" }), goal("c", { sortKey: "m" })] });
+    f.cmds.run("goal.reorder", { id: "c", sortKey: "k", changed: [{ id: "a", sortKey: "j" }, { id: "b", sortKey: "l" }] });
+    expect(f.engine.calls).toHaveLength(1);
+    expect(f.engine.calls[0]!.map((m) => m.id).sort()).toEqual(["a", "b", "c"]);
+    expect([...f.engine.goals.values()].map((g) => g.sortKey).sort()).toEqual(["j", "k", "l"]);
+    f.cmds.undo();
+    expect([...f.engine.goals.values()].map((g) => g.sortKey)).toEqual(["m", "m", "m"]);
+  });
+});
+
 describe("the goal page effects", () => {
   it("goal.new and goal.editDialog open the dialog", () => {
     const f = setup({ goals: [goal("g1")] });

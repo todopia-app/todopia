@@ -49,7 +49,7 @@ export function outranks(a: GoalCheckin, b: GoalCheckin): boolean {
 }
 
 /** The goal's current value: its check-in of the latest date as read (spec §4.2); undefined with no check-in. */
-export function currentValue(engine: Pick<SyncEngine, "checkinsOf">, goalId: string): number | undefined {
+export function latestValue(engine: Pick<SyncEngine, "checkinsOf">, goalId: string): number | undefined {
   let best: GoalCheckin | undefined;
   for (const c of engine.checkinsOf(goalId)) if (best === undefined || c.date > best.date || (c.date === best.date && outranks(c, best))) best = c;
   return best?.value;
@@ -58,8 +58,16 @@ export function currentValue(engine: Pick<SyncEngine, "checkinsOf">, goalId: str
 /** A goal's progress for the shell's ring and pill: its current value (the start with no check-in) and how far it is from
  * start to target, 0 to 1 (a goal that goes down too). */
 export function goalProgress(engine: Pick<SyncEngine, "checkinsOf">, g: Goal): { current: number; progress: number } {
-  const current = currentValue(engine, g.id) ?? g.startValue;
-  return { current, progress: Math.min(1, Math.max(0, (current - g.startValue) / (g.targetValue - g.startValue))) };
+  const current = latestValue(engine, g.id) ?? g.startValue;
+  return { current, progress: progress(g, current) };
+}
+
+/** How far from the start to the target `value` is, clamped to 0..1, in either direction (0 for a goal with no span).
+ * The corpus binds it through `goal-math`, which re-exports it. */
+export function progress(g: Goal, value: number): number {
+  const span = g.targetValue - g.startValue;
+  if (span === 0) return 0;
+  return Math.min(1, Math.max(0, (value - g.startValue) / span));
 }
 
 const SUFFIXES = ["", "k", "M", "B"];

@@ -584,7 +584,7 @@ export interface CommandArgs {
   "goal.close": void;
   /** A pure DELETE (trash): the app's goal host closes the page when its goal is no longer live. */
   "goal.delete": { id: string };
-  "goal.reorder": { id: string; sortKey: string };
+  "goal.reorder": { id: string; sortKey: string; /** The neighbours a rebalance renumbers (ADR 0006), written in the same undo step. */ changed?: { id: string; sortKey: string }[] };
   /** `l`: opens Log progress on the open goal page (`id` defaults to it). */
   "goal.startLog": { id?: string };
   /** Today's value: updates the read row of today's date, else creates one. */

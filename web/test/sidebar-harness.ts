@@ -30,8 +30,8 @@ export function useSidebarHooks(mockedLoaders: Array<(...args: never[]) => unkno
   beforeEach(async () => {
     await page.viewport(1280, 800);
     target = document.body.appendChild(document.createElement("div"));
-    // The tree keeps the 400 px it was tested in: the Goals section above it (goals spec §6.1) takes the rest.
-    target.style.cssText = "display: flex; height: 500px";
+    // Tall enough for the Goals section above the tree (goals spec §6.1); the tree's own height (304 px: what the 400 px stage left it before the Goals section) is fixed in `setup`.
+    target.style.cssText = "display: flex; height: 800px";
     // `app` preloads these at idle; tests that hold one pending say so.
     await Promise.all([keysChunk.loadTreeKeys(), tagChunk.loadTagGroupRow(), loadDuplicate(), loadListSet(), loadOutsideZone()]);
   });
@@ -130,6 +130,9 @@ export async function setup(
   });
   const field = screen.getByRole("searchbox", { name: "Search tasks" });
   const scroller = () => target.querySelector<HTMLElement>(".list")!;
+  // The tree keeps the height it was tested in whatever sits above it (the Goals section, search field), so no row moves.
+  scroller().style.cssText += "flex: none; height: 304px";
+  await frame(); // the sidebar measures its scroller (a ResizeObserver) before the test looks
   return { engine, ctx, commands, run, screen, sidebar, field, scroller, zones };
 }
 

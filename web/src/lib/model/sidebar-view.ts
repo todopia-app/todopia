@@ -38,7 +38,7 @@ export const SIDEBAR_VIEW_KEY = "tp.sidebar";
  */
 export const MAX_COLLAPSED = 500;
 
-const GROUPS = new Set(["p0", "p1", "p2", "p3"]);
+const GROUPS = new Set(["p0", "p1", "p2", "p3", "goals"]);
 const GROUPINGS = new Set<unknown>(["list", "priority", "tag"] satisfies GroupBy[]);
 
 /** The newest `MAX_COLLAPSED` keys. */

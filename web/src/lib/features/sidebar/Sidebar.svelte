@@ -933,7 +933,7 @@
     />
   </div>
   <!-- The goals (spec §6.1): above the tree, outside its scroller; not while the results show, nor in the backlog. -->
-  {#if !backlog && !searching}<GoalsSection engine={e} {commands} {userId} />{/if}
+  {#if !backlog && !searching}<GoalsSection engine={e} {commands} {userId} collapsed={v.collapsed.has("goals")} synced={inbox !== undefined} />{/if}
   <!-- Before the tree: the editor host anchors to the first `[data-task-id]` it finds. -->
   {#if searching}
     {#if Results}

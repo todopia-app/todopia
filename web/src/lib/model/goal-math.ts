@@ -1,7 +1,7 @@
 import type { Goal, GoalCheckin } from "../core/pb/todopia/sync/v1/entities_pb";
 import { epochDayOfIso, isoOfEpochDay } from "../core/time";
 import { readRows } from "./goal-edit";
-import { formatCompact, withSign } from "./goal";
+import { formatCompact, progress, withSign } from "./goal";
 
 // The numbers of a goal (goals spec §5): pure, over day numbers (`core/time`'s epoch days from
 // `YYYY-MM-DD`, never a `Date` with a zone). `proto/testdata/goals/` is the corpus the phones' ports read.
@@ -49,13 +49,6 @@ export function readCheckins(rows: readonly GoalCheckin[]): Point[] {
 /** The last point's value, else the start. */
 export function currentValue(g: Goal, pts: readonly Point[]): number {
   return pts.length === 0 ? g.startValue : pts[pts.length - 1]!.value;
-}
-
-/** How far from the start to the target `value` is, clamped to 0..1, in either direction. */
-export function progress(g: Goal, value: number): number {
-  const span = g.targetValue - g.startValue;
-  if (span === 0) return 0;
-  return Math.min(1, Math.max(0, (value - g.startValue) / span));
 }
 
 /** The user's line as (day, value) pairs: the start counts as a check-in (a check-in on its day replaces it). */
@@ -172,7 +165,7 @@ export function suggestMilestones(start: number, target: number): number[] {
   return Array.from({ length: MAX_SUGGESTED }, (_, i) => found[Math.round((i * (found.length - 1)) / (MAX_SUGGESTED - 1))]!);
 }
 
-export { formatCompact };
+export { formatCompact, progress };
 
 /** The full form for the page: "23,400", "$1,234.5" (up to two decimals, trailing zeros trimmed). */
 export function formatFull(v: number, prefix: string, locale: string): string {

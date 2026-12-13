@@ -54,7 +54,13 @@ export const steps: { [K in GoalStepId]: (ctx: CommandContext, a: CommandArgs[K]
 
   "goal.reorder": (ctx, a) => {
     const g = liveGoal(ctx.engine, a.id);
-    return g === undefined ? null : data(updateGoal(g, { sortKey: a.sortKey }));
+    if (g === undefined) return null;
+    // A rebalance (ADR 0006): the moved goal and the renumbered neighbours are one result, one undo step (as `list.move`).
+    const moved = (a.changed ?? []).flatMap((c) => {
+      const n = liveGoal(ctx.engine, c.id);
+      return n === undefined ? [] : [updateGoal(n, { sortKey: c.sortKey })];
+    });
+    return data(updateGoal(g, { sortKey: a.sortKey }), ...moved);
   },
 
   // Today's value: an UPDATE of the day's read row, or a CREATE. A goal that starts after this device's today (another
