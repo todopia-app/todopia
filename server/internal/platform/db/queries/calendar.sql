@@ -282,3 +282,15 @@ SELECT pg_notify('tp_calendar_jobs', '');
 -- after it settles the same state.
 UPDATE changes SET row = NULL
 WHERE workspace_id = @workspace_id AND entity = ANY(@entities::smallint[]) AND entity_id = ANY(@ids::uuid[]) AND row IS NOT NULL;
+
+-- name: ExternalEventsBetween :many
+-- get_agenda (assistants/tools): the workspace's events on its visible calendars that overlap a range (all-day dates
+-- overlapping from..to; timed instants overlapping [start_at, end_at), a zero-length one at its start), with their
+-- calendar's name.
+SELECT e.title, e.schedule_kind, e.start_date, e.end_date, e.start_at, e.end_at, e.busy_only, c.name AS calendar_name
+FROM external_event e JOIN external_calendar c ON c.id = e.calendar_id
+WHERE e.workspace_id = @workspace_id AND c.workspace_id = @workspace_id AND NOT c.hidden
+  AND ((e.schedule_kind = 'all_day' AND e.start_date <= @to_date::date AND e.end_date >= @from_date::date)
+    OR (e.schedule_kind = 'timed' AND e.start_at < @end_at::timestamptz
+        AND (e.end_at > @start_at::timestamptz OR e.start_at >= @start_at::timestamptz)))
+ORDER BY e.id;

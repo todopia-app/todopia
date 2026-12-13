@@ -258,7 +258,7 @@ func (e *env) getLists(cs *mcp.ClientSession) listsAnswer {
 func TestMCPToolAnnotations(t *testing.T) {
 	e := newEnv(t)
 	a := e.account()
-	reads := []string{"get_lists"}
+	reads := []string{"get_lists", "get_agenda", "find_tasks", "get_task", "get_trash"}
 	res, err := e.connect(a.token, "").ListTools(e.ctx, nil)
 	if err != nil {
 		t.Fatal(err)

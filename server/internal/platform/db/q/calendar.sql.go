@@ -555,6 +555,73 @@ func (q *Queries) ExternalEventIDsOfCalendars(ctx context.Context, calendarIds [
 	return items, nil
 }
 
+const externalEventsBetween = `-- name: ExternalEventsBetween :many
+SELECT e.title, e.schedule_kind, e.start_date, e.end_date, e.start_at, e.end_at, e.busy_only, c.name AS calendar_name
+FROM external_event e JOIN external_calendar c ON c.id = e.calendar_id
+WHERE e.workspace_id = $1 AND c.workspace_id = $1 AND NOT c.hidden
+  AND ((e.schedule_kind = 'all_day' AND e.start_date <= $2::date AND e.end_date >= $3::date)
+    OR (e.schedule_kind = 'timed' AND e.start_at < $4::timestamptz
+        AND (e.end_at > $5::timestamptz OR e.start_at >= $5::timestamptz)))
+ORDER BY e.id
+`
+
+type ExternalEventsBetweenParams struct {
+	WorkspaceID pgtype.UUID
+	ToDate      pgtype.Date
+	FromDate    pgtype.Date
+	EndAt       pgtype.Timestamptz
+	StartAt     pgtype.Timestamptz
+}
+
+type ExternalEventsBetweenRow struct {
+	Title        string
+	ScheduleKind string
+	StartDate    pgtype.Date
+	EndDate      pgtype.Date
+	StartAt      pgtype.Timestamptz
+	EndAt        pgtype.Timestamptz
+	BusyOnly     bool
+	CalendarName string
+}
+
+// get_agenda (assistants/tools): the workspace's events on its visible calendars that overlap a range (all-day dates
+// overlapping from..to; timed instants overlapping [start_at, end_at), a zero-length one at its start), with their
+// calendar's name.
+func (q *Queries) ExternalEventsBetween(ctx context.Context, arg ExternalEventsBetweenParams) ([]ExternalEventsBetweenRow, error) {
+	rows, err := q.db.Query(ctx, externalEventsBetween,
+		arg.WorkspaceID,
+		arg.ToDate,
+		arg.FromDate,
+		arg.EndAt,
+		arg.StartAt,
+	)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	var items []ExternalEventsBetweenRow
+	for rows.Next() {
+		var i ExternalEventsBetweenRow
+		if err := rows.Scan(
+			&i.Title,
+			&i.ScheduleKind,
+			&i.StartDate,
+			&i.EndDate,
+			&i.StartAt,
+			&i.EndAt,
+			&i.BusyOnly,
+			&i.CalendarName,
+		); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
 const externalEventsForBootstrap = `-- name: ExternalEventsForBootstrap :many
 SELECT id, workspace_id, calendar_id, title, schedule_kind, start_date, end_date, start_at, end_at, tz, location, description, conference_url, html_link, response, busy_only, kind, color, recurring, created_at, updated_at FROM external_event WHERE workspace_id = $1 ORDER BY calendar_id, id
 `

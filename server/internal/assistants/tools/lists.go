@@ -35,14 +35,10 @@ type getListsOut struct {
 }
 
 func addGetLists(s *mcp.Server, t *toolset) {
-	mcp.AddTool(s, &mcp.Tool{
-		Name:  "get_lists",
-		Title: "Lists and tags",
-		Description: "The person's lists as a tree, the Inbox first, each with its colour and how many tasks it has to do " +
-			"(subtasks included, so it can be more than the number the app shows next to the list), and their tags. " +
-			"Use the ids it returns to name a list or a tag to the other tools.",
-		Annotations: readOnly("Lists and tags"),
-	}, handler(t, "get_lists", t.getLists))
+	add(s, t, readTool("get_lists", "Lists and tags",
+		"The person's lists as a tree, the Inbox first, each with its colour and how many tasks it has to do "+
+			"(subtasks included, so it can be more than the number the app shows next to the list), and their tags. "+
+			"Use the ids it returns to name a list or a tag to the other tools."), t.getLists)
 }
 
 func (t *toolset) getLists(ctx context.Context, c Caller, _ getListsIn) (getListsOut, error) {

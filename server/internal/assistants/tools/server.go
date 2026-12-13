@@ -67,7 +67,21 @@ func NewServer(d Deps) *mcp.Server {
 	s := mcp.NewServer(&mcp.Implementation{Name: "todopia", Title: "todopia", Version: "1.0.0"}, &mcp.ServerOptions{Instructions: Instructions})
 	t := &toolset{d: d, q: q.New(d.DB)}
 	addGetLists(s, t)
+	addGetAgenda(s, t)
+	addFindTasks(s, t)
+	addGetTask(s, t)
+	addGetTrash(s, t)
 	return s
+}
+
+// add registers tool with h as its work, wrapped by handler under the tool's own name.
+func add[In, Out any](s *mcp.Server, t *toolset, tool *mcp.Tool, h func(context.Context, Caller, In) (Out, error)) {
+	mcp.AddTool(s, tool, handler(t, tool.Name, h))
+}
+
+// readTool is a read tool: its name, title and description, and readOnly's annotations under the same title.
+func readTool(name, title, description string) *mcp.Tool {
+	return &mcp.Tool{Name: name, Title: title, Description: description, Annotations: readOnly(title)}
 }
 
 // readOnly is a read tool's annotations: it changes nothing, and its world is the person's plan alone.

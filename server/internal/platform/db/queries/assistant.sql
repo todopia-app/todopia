@@ -147,3 +147,114 @@ ORDER BY l.sort_key, l.id;
 -- name: AssistantTags :many
 -- get_lists (assistants/tools): the workspace's live tags in sort order.
 SELECT id, name, color FROM tag WHERE workspace_id = $1 AND deleted_at IS NULL ORDER BY sort_key, id;
+
+-- name: AssistantSettingsZone :one
+-- The read and write tools' zone (assistants/tools, spec §2 "Time zone"): the person's user_settings.timezone, empty
+-- when they have none.
+SELECT coalesce((SELECT s.timezone FROM user_settings s WHERE s.workspace_id = $1 AND s.user_id = $2), '')::text;
+
+-- name: AssistantLatestTaskZone :one
+-- The zone of the workspace's most recently updated live timed task, empty when it has none: the tools' last choice of
+-- zone, read only when no other is known.
+SELECT coalesce((SELECT t.tz FROM task t WHERE t.workspace_id = $1 AND t.schedule_kind = 'timed' AND t.deleted_at IS NULL
+                 ORDER BY t.updated_at DESC, t.id DESC LIMIT 1), '')::text;
+
+-- name: AssistantAgendaTasks :many
+-- get_agenda: the workspace's live tasks whose schedule overlaps a range (all-day dates overlapping from..to; timed
+-- instants overlapping [start_at, end_at), a zero-length one at its start), and its open repeating tasks that start
+-- before the range ends (assistants/tools expands their occurrences), each with its list's name and live subtasks.
+SELECT sqlc.embed(t), l.name AS list_name,
+       (SELECT count(*) FROM task c WHERE c.parent_task_id = t.id AND c.deleted_at IS NULL)::bigint AS subtasks
+FROM task t JOIN list l ON l.id = t.list_id
+WHERE t.workspace_id = @workspace_id AND t.deleted_at IS NULL
+  AND ((t.schedule_kind = 'all_day' AND t.start_date <= @to_date::date
+        AND (t.end_date >= @from_date::date OR (t.rrule <> '' AND t.status NOT IN ('done', 'wont_do'))))
+    OR (t.schedule_kind = 'timed' AND t.start_at < @end_at::timestamptz
+        AND (t.end_at > @start_at::timestamptz OR (t.rrule <> '' AND t.status NOT IN ('done', 'wont_do')))))
+ORDER BY t.id;
+
+-- name: AssistantFindTasks :many
+-- find_tasks: one page of the workspace's live tasks, newest first, each filter applied when given: text in the title
+-- or the description (an ILIKE pattern), lists, tags, a status, a priority, with or without a schedule, a schedule
+-- overlapping a range (as AssistantAgendaTasks, without the repeating rule's occurrences).
+SELECT sqlc.embed(t), l.name AS list_name,
+       (SELECT count(*) FROM task c WHERE c.parent_task_id = t.id AND c.deleted_at IS NULL)::bigint AS subtasks
+FROM task t JOIN list l ON l.id = t.list_id
+WHERE t.workspace_id = @workspace_id AND t.deleted_at IS NULL
+  AND (sqlc.narg(pattern)::text IS NULL OR t.title ILIKE sqlc.narg(pattern) OR t.description_md ILIKE sqlc.narg(pattern))
+  AND (cardinality(@list_ids::uuid[]) = 0 OR t.list_id = ANY(@list_ids::uuid[]))
+  AND (cardinality(@tag_ids::uuid[]) = 0
+       OR EXISTS (SELECT 1 FROM task_tag tt WHERE tt.task_id = t.id AND tt.tag_id = ANY(@tag_ids::uuid[])))
+  AND (sqlc.narg(status)::text IS NULL OR t.status = sqlc.narg(status))
+  AND (sqlc.narg(priority)::smallint IS NULL OR t.priority = sqlc.narg(priority))
+  AND (sqlc.narg(scheduled)::boolean IS NULL OR (t.schedule_kind <> 'none') = sqlc.narg(scheduled))
+  AND (NOT @in_range::boolean
+       OR (t.schedule_kind = 'all_day' AND t.start_date <= @to_date::date AND t.end_date >= @from_date::date)
+       OR (t.schedule_kind = 'timed' AND t.start_at < @end_at::timestamptz
+           AND (t.end_at > @start_at::timestamptz OR t.start_at >= @start_at::timestamptz)))
+ORDER BY t.created_at DESC, t.id DESC
+LIMIT @row_limit OFFSET @row_offset;
+
+-- name: AssistantTask :one
+-- get_task: a task of the workspace (in Trash or not), with its list's name and live subtasks.
+SELECT sqlc.embed(t), l.name AS list_name,
+       (SELECT count(*) FROM task c WHERE c.parent_task_id = t.id AND c.deleted_at IS NULL)::bigint AS subtasks
+FROM task t JOIN list l ON l.id = t.list_id
+WHERE t.id = @id AND t.workspace_id = @workspace_id;
+
+-- name: AssistantSubtasks :many
+-- get_task: a task's live subtasks in the person's order, each with its list's name and own live subtasks.
+SELECT sqlc.embed(t), l.name AS list_name,
+       (SELECT count(*) FROM task c WHERE c.parent_task_id = t.id AND c.deleted_at IS NULL)::bigint AS subtasks
+FROM task t JOIN list l ON l.id = t.list_id
+WHERE t.parent_task_id = @parent_id AND t.workspace_id = @workspace_id AND t.deleted_at IS NULL
+ORDER BY t.sort_key, t.id;
+
+-- name: AssistantTaskTags :many
+-- The live tags of the tasks, in the person's tag order.
+SELECT tt.task_id, g.name FROM task_tag tt JOIN tag g ON g.id = tt.tag_id
+WHERE tt.workspace_id = @workspace_id AND tt.task_id = ANY(@task_ids::uuid[]) AND g.deleted_at IS NULL
+ORDER BY g.sort_key, g.id;
+
+-- name: AssistantListNames :many
+-- find_tasks: the workspace's live lists, to match a list filter by id or name.
+SELECT id, name FROM list WHERE workspace_id = $1 AND deleted_at IS NULL ORDER BY sort_key, id;
+
+-- name: AssistantAttachmentNames :many
+-- get_task: the names of the workspace's attachments among @ids (those a description refers to).
+SELECT id, name FROM attachment WHERE workspace_id = @workspace_id AND id = ANY(@ids::uuid[]);
+
+-- name: AssistantTrashRoots :many
+-- get_trash: the root of each of the workspace's trash batches (ADR 0016, as the web's model/trash batchInfo: a list
+-- whose parent, a task whose container — its parent task, else its list — is not in its batch; a tag), newest first,
+-- with how many rows its batch holds and its container when that is in Trash itself (restored first). A batch with
+-- several roots is corrupt; the tool leaves it out.
+WITH counts AS (
+    SELECT b.batch, count(*)::bigint AS items FROM (
+        SELECT x.trash_batch_id AS batch FROM list x WHERE x.workspace_id = @workspace_id AND x.trash_batch_id IS NOT NULL
+        UNION ALL
+        SELECT y.trash_batch_id FROM task y WHERE y.workspace_id = @workspace_id AND y.trash_batch_id IS NOT NULL
+        UNION ALL
+        SELECT z.trash_batch_id FROM tag z WHERE z.workspace_id = @workspace_id AND z.trash_batch_id IS NOT NULL
+    ) b GROUP BY b.batch
+), roots AS (
+    SELECT 'list'::text AS kind, l.id, l.trash_batch_id AS batch, l.name AS title, l.deleted_at,
+           (p.deleted_at IS NOT NULL)::boolean AS container_trashed, coalesce(p.name, '')::text AS container
+    FROM list l LEFT JOIN list p ON p.id = l.parent_id
+    WHERE l.workspace_id = @workspace_id AND l.trash_batch_id IS NOT NULL
+      AND p.trash_batch_id IS DISTINCT FROM l.trash_batch_id
+    UNION ALL
+    SELECT 'task'::text, t.id, t.trash_batch_id, t.title, t.deleted_at,
+           CASE WHEN t.parent_task_id IS NULL THEN pl.deleted_at IS NOT NULL ELSE pt.deleted_at IS NOT NULL END,
+           CASE WHEN t.parent_task_id IS NULL THEN pl.name ELSE coalesce(pt.title, '') END
+    FROM task t JOIN list pl ON pl.id = t.list_id LEFT JOIN task pt ON pt.id = t.parent_task_id
+    WHERE t.workspace_id = @workspace_id AND t.trash_batch_id IS NOT NULL
+      AND CASE WHEN t.parent_task_id IS NULL THEN pl.trash_batch_id IS DISTINCT FROM t.trash_batch_id
+               ELSE pt.trash_batch_id IS DISTINCT FROM t.trash_batch_id END
+    UNION ALL
+    SELECT 'tag'::text, g.id, g.trash_batch_id, g.name, g.deleted_at, false, ''::text
+    FROM tag g WHERE g.workspace_id = @workspace_id AND g.trash_batch_id IS NOT NULL
+)
+SELECT r.kind, r.id, r.batch, r.title, r.deleted_at, r.container_trashed, r.container, c.items
+FROM roots r JOIN counts c ON c.batch = r.batch
+ORDER BY r.deleted_at DESC, r.batch DESC, r.id;
