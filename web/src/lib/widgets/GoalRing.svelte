@@ -10,7 +10,7 @@
   const c = $derived(2 * Math.PI * r);
 </script>
 
-<svg class="ring" width={size} height={size} viewBox="0 0 {size} {size}" aria-hidden="true" data-progress={progress}>
+<svg class="goal-ring" width={size} height={size} viewBox="0 0 {size} {size}" aria-hidden="true" data-progress={progress}>
   <circle cx={size / 2} cy={size / 2} r={r} fill="none" stroke="var(--muted)" stroke-width={stroke} />
   <circle
     cx={size / 2}
@@ -26,7 +26,7 @@
 </svg>
 
 <style>
-  .ring {
+  .goal-ring {
     flex: none;
   }
 </style>

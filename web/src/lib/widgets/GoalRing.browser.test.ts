@@ -23,4 +23,10 @@ describe("GoalRing", () => {
     expect(bar.getAttribute("stroke")).toBe("var(--pop-green-ink)");
     expect(track.getAttribute("stroke")).toBe("var(--muted)");
   });
+
+  it("carries no Tailwind utility name, whose global rule would draw a square around the circle", async () => {
+    const { svg } = await arc(0.5);
+    // `ring` is Tailwind's 1px box-shadow utility: a scoped `.ring` class also picks it up.
+    expect(svg.classList.contains("ring")).toBe(false);
+  });
 });
