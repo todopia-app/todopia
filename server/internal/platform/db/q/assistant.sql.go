@@ -365,6 +365,76 @@ func (q *Queries) LockAssistantGrantOfRefresh(ctx context.Context, hash []byte) 
 	return i, err
 }
 
+const pruneAssistantClients = `-- name: PruneAssistantClients :execrows
+DELETE FROM assistant_client c
+WHERE (c.kind = 2 AND c.created_at < $1
+       AND NOT EXISTS (SELECT 1 FROM assistant_grant g WHERE g.client_id = c.client_id))
+   OR (c.kind = 1 AND c.expires_at < $2)
+`
+
+type PruneAssistantClientsParams struct {
+	RegisteredBefore pgtype.Timestamptz
+	Now              pgtype.Timestamptz
+}
+
+// A dynamically registered client no grant uses and registered over 30 days before now, and a CIMD cache row past its expiry.
+func (q *Queries) PruneAssistantClients(ctx context.Context, arg PruneAssistantClientsParams) (int64, error) {
+	result, err := q.db.Exec(ctx, pruneAssistantClients, arg.RegisteredBefore, arg.Now)
+	if err != nil {
+		return 0, err
+	}
+	return result.RowsAffected(), nil
+}
+
+const pruneAssistantCodes = `-- name: PruneAssistantCodes :execrows
+DELETE FROM assistant_code WHERE expires_at < $1
+`
+
+func (q *Queries) PruneAssistantCodes(ctx context.Context, expiresAt pgtype.Timestamptz) (int64, error) {
+	result, err := q.db.Exec(ctx, pruneAssistantCodes, expiresAt)
+	if err != nil {
+		return 0, err
+	}
+	return result.RowsAffected(), nil
+}
+
+const pruneAssistantGrants = `-- name: PruneAssistantGrants :execrows
+DELETE FROM assistant_grant WHERE expires_at < $1
+`
+
+func (q *Queries) PruneAssistantGrants(ctx context.Context, expiresAt pgtype.Timestamptz) (int64, error) {
+	result, err := q.db.Exec(ctx, pruneAssistantGrants, expiresAt)
+	if err != nil {
+		return 0, err
+	}
+	return result.RowsAffected(), nil
+}
+
+const pruneAssistantRequests = `-- name: PruneAssistantRequests :execrows
+DELETE FROM assistant_request WHERE expires_at < $1
+`
+
+func (q *Queries) PruneAssistantRequests(ctx context.Context, expiresAt pgtype.Timestamptz) (int64, error) {
+	result, err := q.db.Exec(ctx, pruneAssistantRequests, expiresAt)
+	if err != nil {
+		return 0, err
+	}
+	return result.RowsAffected(), nil
+}
+
+const pruneAssistantTokens = `-- name: PruneAssistantTokens :execrows
+DELETE FROM assistant_token WHERE expires_at < $1
+`
+
+// A token row past its own expires_at, rotated and superseded refresh markers included (they are kept until then).
+func (q *Queries) PruneAssistantTokens(ctx context.Context, expiresAt pgtype.Timestamptz) (int64, error) {
+	result, err := q.db.Exec(ctx, pruneAssistantTokens, expiresAt)
+	if err != nil {
+		return 0, err
+	}
+	return result.RowsAffected(), nil
+}
+
 const rotateAssistantToken = `-- name: RotateAssistantToken :exec
 UPDATE assistant_token SET rotated_at = $2 WHERE id = $1
 `

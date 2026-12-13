@@ -42,6 +42,7 @@ import (
 	"todopia/server/internal/growth/funnel"
 	"todopia/server/internal/identity/account"
 	"todopia/server/internal/identity/emailcode"
+	"todopia/server/internal/identity/grant"
 	"todopia/server/internal/identity/oauth"
 	"todopia/server/internal/identity/session"
 	importrun "todopia/server/internal/imports/run"
@@ -336,7 +337,7 @@ func run(ctx context.Context, getenv func(string) string, stdout io.Writer) erro
 	}
 	bill := billing.New(billDeps)
 	accounts := account.New(account.Deps{
-		Pool: pool, Sessions: sessions, Codes: emailcode.New(pool, time.Now), Mail: sender, Limits: limits,
+		Pool: pool, Sessions: sessions, Grants: grant.NewStore(pool, time.Now), Codes: emailcode.New(pool, time.Now), Mail: sender, Limits: limits,
 		Sockets: h, PublicOrigin: cfg.PublicOrigin, Log: logger,
 		CreateWorkspace: func(ctx context.Context, tx pgx.Tx, u uuid.UUID) (uuid.UUID, error) {
 			ws, err := eng.CreatePersonalWorkspaceTx(ctx, tx, u)

@@ -74,3 +74,23 @@ RETURNING rotated_at;
 
 -- name: DeleteAssistantAccessChildren :exec
 DELETE FROM assistant_token WHERE parent_id = $1 AND kind = 1;
+
+-- name: PruneAssistantRequests :execrows
+DELETE FROM assistant_request WHERE expires_at < $1;
+
+-- name: PruneAssistantCodes :execrows
+DELETE FROM assistant_code WHERE expires_at < $1;
+
+-- A token row past its own expires_at, rotated and superseded refresh markers included (they are kept until then).
+-- name: PruneAssistantTokens :execrows
+DELETE FROM assistant_token WHERE expires_at < $1;
+
+-- name: PruneAssistantGrants :execrows
+DELETE FROM assistant_grant WHERE expires_at < $1;
+
+-- A dynamically registered client no grant uses and registered over 30 days before now, and a CIMD cache row past its expiry.
+-- name: PruneAssistantClients :execrows
+DELETE FROM assistant_client c
+WHERE (c.kind = 2 AND c.created_at < sqlc.arg(registered_before)
+       AND NOT EXISTS (SELECT 1 FROM assistant_grant g WHERE g.client_id = c.client_id))
+   OR (c.kind = 1 AND c.expires_at < sqlc.arg(now));
