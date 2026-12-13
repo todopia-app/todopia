@@ -111,6 +111,8 @@ func TestIsNative(t *testing.T) {
 		{"data:text/html,x", false},
 		{"file:///etc/passwd", false},
 		{"about:blank", false},
+		{"microsoft-edge:https://evil.example/cb", false}, // opens a web address in a browser
+		{"googlechromes://evil.example/cb", false},
 		{"", false},
 	} {
 		if got := IsNative(tc.redirect); got != tc.want {
@@ -162,6 +164,23 @@ func TestRedirectURIChecks(t *testing.T) {
 	} {
 		if err := checkRedirectURI(bad); !errors.Is(err, ErrInvalidRedirectURI) {
 			t.Errorf("checkRedirectURI(%q) = %v, want ErrInvalidRedirectURI", bad, err)
+		}
+	}
+	// The schemes that open a browser at a web address would hand the code to a web site as if to an app.
+	for _, scheme := range []string{
+		"microsoft-edge", "microsoft-edge-http", "microsoft-edge-https", "x-safari-http", "x-safari-https",
+		"googlechrome", "googlechromes", "firefox", "firefox-focus", "opera-http", "opera-https", "brave", "intent",
+		"x-web-search", "duckduckgo", "edge",
+		// Any scheme beginning with http, or ending with http or https.
+		"httpx", "http-alt", "arc-https", "vivaldi-http",
+	} {
+		for _, bad := range []string{scheme + "://evil.example/cb", scheme + ":https://evil.example/cb"} {
+			if err := checkRedirectURI(bad); !errors.Is(err, ErrInvalidRedirectURI) {
+				t.Errorf("checkRedirectURI(%q) = %v, want ErrInvalidRedirectURI", bad, err)
+			}
+			if IsNative(bad) {
+				t.Errorf("IsNative(%q) = true", bad)
+			}
 		}
 	}
 }
@@ -313,7 +332,12 @@ func TestKnownOf(t *testing.T) {
 		{"Cursor's scheme, another name", dcr("Some MCP client"), "cursor://anysphere.cursor-mcp/oauth/callback", "cursor"},
 		{"VS Code's scheme", dcr("Visual Studio Code"), "vscode://vscode.github-authentication/did-authenticate", "vscode"},
 		{"VS Code Insiders' scheme", cimd("https://vscode.dev/oauth/client-metadata.json", "VS Code Insiders"), "vscode-insiders://vscode.github-authentication/did-authenticate", "vscode"},
-		{"a known name on an app's scheme", dcr("Claude Code"), "com.example.app:/oauth", "claude-code"},
+		// On an app's scheme only the scheme marks: a name there could open a browser at the attacker's site.
+		{"a known name on an app's scheme", dcr("Claude Code"), "com.example.app:/oauth", ""},
+		{"Cursor's name on another app's scheme", dcr("Cursor"), "com.evil.app:/cb", ""},
+		{"Cursor's name on Edge's scheme", dcr("Cursor"), "microsoft-edge:https://evil.example/cb", ""},
+		{"Cursor's name on Safari's scheme", dcr("Cursor"), "x-safari-https://evil.example/cb", ""},
+		{"Cursor's name on Chrome's scheme", dcr("Cursor"), "googlechromes://evil.example/cb", ""},
 		{"an unknown app's scheme", dcr("Example"), "com.example.app:/oauth", ""},
 		{"a hosted assistant's name on an app's scheme", dcr("Claude"), "com.example.app:/oauth", ""},
 	} {

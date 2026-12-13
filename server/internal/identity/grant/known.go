@@ -21,9 +21,10 @@ var hostedAssistants = []struct {
 	{Known{"gemini", "Gemini"}, []string{"gemini.google.com"}},
 }
 
-// localAssistants are apps on the device (a native redirect), known by their private-use scheme, else by their
-// self-declared name (any case). Any app on the device can claim either, so it only picks a mark: the consent page
-// still says "an app on this computer".
+// localAssistants are apps on the device (a native redirect): on a private-use scheme known by that scheme only, on
+// loopback by their self-declared name (any case). Any app on the device can claim either, so it only picks a mark:
+// the consent page still says "an app on this computer". A name never marks a private-use scheme's redirect: such a
+// scheme may open a browser at the client's own web address, the code going to a web site.
 var localAssistants = []struct {
 	Known
 	names, schemes []string
@@ -37,25 +38,30 @@ var localAssistants = []struct {
 }
 
 // KnownOf returns the known assistant c is when it redirects to redirect (a redirect MatchRedirect accepted): on a
-// native redirect (IsNative) by its scheme, else by c's name; otherwise by the redirect's https host. A client id's
-// host alone never makes a client known: the redirect decides who receives the code.
+// loopback redirect by c's name, on a private-use scheme by that scheme alone, otherwise by the redirect's https
+// host. A client id's host alone never makes a client known: the redirect decides who receives the code.
 func KnownOf(c Client, redirect string) (Known, bool) {
 	u, err := url.Parse(redirect)
 	if err != nil {
 		return Known{}, false
 	}
-	if IsNative(redirect) {
-		if k, ok := knownScheme(u.Scheme); ok {
-			return k, true
-		}
-		name := strings.ToLower(strings.TrimSpace(c.Name))
-		for _, a := range localAssistants {
-			if slices.Contains(a.names, name) {
-				return a.Known, true
-			}
-		}
-		return Known{}, false
+	if !IsNative(redirect) {
+		return hostedKnown(u)
 	}
+	if !IsLoopback(redirect) {
+		return knownScheme(u.Scheme)
+	}
+	name := strings.ToLower(strings.TrimSpace(c.Name))
+	for _, a := range localAssistants {
+		if slices.Contains(a.names, name) {
+			return a.Known, true
+		}
+	}
+	return Known{}, false
+}
+
+// hostedKnown returns the hosted assistant whose host u, an https redirect, is.
+func hostedKnown(u *url.URL) (Known, bool) {
 	if u.Scheme != "https" {
 		return Known{}, false
 	}

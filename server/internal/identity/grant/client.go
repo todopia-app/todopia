@@ -216,9 +216,11 @@ func IsNative(redirect string) bool {
 
 // privateUseScheme reports whether scheme is a private-use URI scheme a redirect may use, an app's (RFC 8252 §7.1;
 // a reverse domain name is recommended there but not required here, so cursor://, windsurf:// and zed:// connect):
-// any scheme but http, https and the ones a browser runs or loads itself.
+// any scheme but http, https and the browser schemes (nonAppSchemes, and any scheme that begins with "http" or ends
+// with "http" or "https").
 func privateUseScheme(scheme string) bool {
-	return scheme != "" && scheme != "http" && scheme != "https" && !slices.Contains(nonAppSchemes, scheme)
+	return scheme != "" && !slices.Contains(nonAppSchemes, scheme) &&
+		!strings.HasPrefix(scheme, "http") && !strings.HasSuffix(scheme, "http") && !strings.HasSuffix(scheme, "https")
 }
 
 // loopbackURL parses redirect when it is a loopback http URL without user info.
@@ -316,9 +318,19 @@ func unnamed(redirect string) string {
 	return host
 }
 
-// nonAppSchemes are the URI schemes a browser runs or loads itself rather than handing to an app: never a redirect,
-// since the consent page sends the browser there.
-var nonAppSchemes = []string{"javascript", "vbscript", "data", "blob", "filesystem", "file", "about", "view-source"}
+// nonAppSchemes are the browser schemes, never a redirect's: those a browser runs or loads itself (the consent page
+// sends the browser there), and those that open a browser at a web address (microsoft-edge:https://…), which would
+// hand the code to a web site while the page says "an app on this computer". It is a denylist and cannot be complete
+// (privateUseScheme also refuses any scheme that begins with "http" or ends with "http" or "https"): the real defence
+// is that KnownOf marks a private-use scheme's redirect only by an app's own scheme, never by a self-declared name.
+var nonAppSchemes = []string{
+	// Run or loaded by the browser.
+	"javascript", "vbscript", "data", "blob", "filesystem", "file", "about", "view-source",
+	// Opening a browser at a web address.
+	"microsoft-edge", "microsoft-edge-http", "microsoft-edge-https", "x-safari-http", "x-safari-https",
+	"googlechrome", "googlechromes", "firefox", "firefox-focus", "opera-http", "opera-https", "brave", "intent",
+	"x-web-search", "duckduckgo", "edge",
+}
 
 // checkRedirectURI checks one redirect URI (OAuth 2.1 §2.3.1, RFC 8252 §7): absolute, at most maxURI bytes, without
 // a fragment or user info, and either https with a host, http on loopback, or a private-use scheme handing the code
