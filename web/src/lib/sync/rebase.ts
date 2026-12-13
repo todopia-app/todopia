@@ -16,6 +16,8 @@ import {
   type Attachment,
   type CalendarAccount,
   type Entitlement,
+  type Goal,
+  type GoalCheckin,
   type ExternalCalendar,
   type ExternalEvent,
   type List,
@@ -27,7 +29,7 @@ import {
 import { uuidv7Time } from "../core/id";
 import type { Mutation } from "../core/pb/todopia/sync/v1/sync_pb";
 
-export type Entity = List | Task | Tag | TaskTag | UserSettings | Attachment | CalendarAccount | ExternalCalendar | ExternalEvent | Entitlement;
+export type Entity = List | Task | Tag | Goal | GoalCheckin | TaskTag | UserSettings | Attachment | CalendarAccount | ExternalCalendar | ExternalEvent | Entitlement;
 /** Entity kind name: the IndexedDB `kind` and the stored kind set (`kinds:<ws>`). */
 export type Kind =
   | "list"

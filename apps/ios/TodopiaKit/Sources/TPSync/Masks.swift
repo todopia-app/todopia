@@ -56,7 +56,7 @@ enum Masks {
         "id", "workspace_id", "list_id", "parent_task_id", "title", "description_md", "status", "priority",
         "sort_key", "completed_at", "schedule_kind", "start_date", "end_date", "start_at", "end_at", "tz",
         "created_at", "updated_at", "deleted_at", "trash_batch_id", "rrule", "repeat_mode", "exdates",
-        "reminders", "cover", "header_sort_key",
+        "reminders", "cover", "header_sort_key", "goal_id",
     ]
 
     private static func task(_ c: inout PbTask, _ p: PbTask, _ path: String) {
@@ -87,6 +87,7 @@ enum Masks {
         case "reminders": c.reminders = p.reminders
         case "cover": if p.hasCover { c.cover = p.cover } else { c.clearCover() }
         case "header_sort_key": c.headerSortKey = p.headerSortKey
+        case "goal_id": c.goalID = p.goalID
         default: break
         }
     }
@@ -118,7 +119,7 @@ enum Masks {
         "sidebar_covers", "hide_completed_subtasks", "app_icon", "mascot_off", "mascot_sounds_off",
         "mascot_lighting", "night_hidden", "night_start_min", "night_end_min", "weather", "weather_place",
         "weather_lat", "weather_lon", "temperature_unit", "onboarding_pending", "done_keeps_date",
-        "delete_needs_mod", "weekly_report_off",
+        "delete_needs_mod", "weekly_report_off", "pinned_goal_id",
     ]
 
     private static func settings(_ c: inout PbUserSettings, _ p: PbUserSettings, _ path: String) {
@@ -165,6 +166,7 @@ enum Masks {
         case "done_keeps_date": c.doneKeepsDate = p.doneKeepsDate
         case "delete_needs_mod": c.deleteNeedsMod = p.deleteNeedsMod
         case "weekly_report_off": c.weeklyReportOff = p.weeklyReportOff
+        case "pinned_goal_id": c.pinnedGoalID = p.pinnedGoalID
         default: break
         }
     }

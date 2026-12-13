@@ -113,17 +113,17 @@ describe("archivePages", () => {
   it("GETs /sync/archive with the cursor and the protocol, and decodes the page", async () => {
     const body = toBinary(ArchivePageSchema, create(ArchivePageSchema, { tasks: [task("d1")], nextCursor: "n" }));
     const doFetch = vi.fn(async () => new Response(body, { status: 200 }));
-    const page = await archivePages("w 1", 9, doFetch as unknown as typeof fetch)("c/1");
+    const page = await archivePages("w 1", 10, doFetch as unknown as typeof fetch)("c/1");
     expect(page.nextCursor).toBe("n");
     expect(page.tasks.map((t) => t.id)).toEqual(["d1"]);
     const [url, init] = doFetch.mock.calls[0] as unknown as [string, RequestInit];
     expect(url).toBe("/sync/archive?ws=w%201&kind=done&cursor=c%2F1");
-    expect((init.headers as Record<string, string>)["X-TP-Protocol"]).toBe("9");
+    expect((init.headers as Record<string, string>)["X-TP-Protocol"]).toBe("10");
   });
 
   it("throws on a refusal, so the export reports itself incomplete", async () => {
     const doFetch = vi.fn(async () => new Response("", { status: 429 }));
-    await expect(archivePages("w", 9, doFetch as unknown as typeof fetch)("")).rejects.toThrow("429");
+    await expect(archivePages("w", 10, doFetch as unknown as typeof fetch)("")).rejects.toThrow("429");
   });
 });
 
