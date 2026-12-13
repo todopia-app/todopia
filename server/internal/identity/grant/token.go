@@ -14,6 +14,10 @@ const (
 	prefixCode    = "tpc_"
 )
 
+// prefixClient prefixes a dynamically registered client's id, minted as a token is. A client id is public (it travels
+// in addresses), so it is stored as it is.
+const prefixClient = "tpcl_"
+
 // The kinds of assistant_token rows.
 const (
 	kindAccess  int16 = 1

@@ -1,0 +1,342 @@
+package grant
+
+import (
+	"context"
+	"encoding/json"
+	"errors"
+	"fmt"
+	"net/url"
+	"slices"
+	"strings"
+	"time"
+	"unicode"
+	"unicode/utf8"
+
+	"github.com/google/uuid"
+	"github.com/jackc/pgx/v5"
+
+	"todopia/server/internal/platform/db/q"
+)
+
+// ClientKind is how a client identified itself: the kind column of assistant_client.
+type ClientKind int16
+
+// The kinds of client.
+const (
+	// KindCIMD is a client whose id is the https URL of its Client ID Metadata Document, fetched and cached.
+	KindCIMD ClientKind = 1
+	// KindDCR is a client registered here by RFC 7591 dynamic registration, its id minted here (tpcl_).
+	KindDCR ClientKind = 2
+)
+
+// Client is an assistant's identity: its id, its self-declared name and logo, the redirect URIs it may use.
+type Client struct {
+	ID, Name, LogoURI string
+	RedirectURIs      []string
+	Kind              ClientKind
+}
+
+// Registration is an RFC 7591 registration request's metadata.
+type Registration struct {
+	Name         string
+	RedirectURIs []string
+	LogoURI      string
+}
+
+// The limits on client metadata, a registration's or a document's.
+const (
+	maxClientName   = 100  // runes
+	maxRedirectURIs = 20   // per client
+	maxURI          = 2048 // bytes: a client id, a redirect URI, a logo URI
+)
+
+// The lifetime of a cached Client ID Metadata Document: its Cache-Control max-age, capped; the default without one.
+const (
+	cimdDefaultTTL = time.Hour
+	cimdMaxTTL     = 24 * time.Hour
+)
+
+var (
+	// ErrInvalidMetadata is client metadata refused, a registration's or a fetched document's (RFC 7591's
+	// invalid_client_metadata).
+	ErrInvalidMetadata = errors.New("grant: invalid client metadata")
+	// ErrInvalidRedirectURI is a redirect URI refused, a registration's or a document's (RFC 7591's
+	// invalid_redirect_uri).
+	ErrInvalidRedirectURI = errors.New("grant: invalid redirect uri")
+)
+
+// WithFetcher returns a copy of s that fetches Client ID Metadata Documents with f (tests reach an httptest server).
+func (s *Store) WithFetcher(f Fetcher) *Store {
+	c := *s
+	c.fetch = f
+	return &c
+}
+
+// Client returns the client clientID names: for an https URL, its Client ID Metadata Document, fetched (and then
+// cached for its max-age, capped at 24 h, 1 h without one); for a tpcl_ id, its registration. An unknown or malformed
+// id is ErrNotFound, and so is a document that cannot be fetched or is refused (the error also wraps the reason —
+// ErrInvalidMetadata, ErrInvalidRedirectURI or the fetch's — for the log, never for the page).
+func (s *Store) Client(ctx context.Context, clientID string) (Client, error) {
+	switch {
+	case strings.HasPrefix(clientID, prefixClient):
+		if !wellFormed(clientID, prefixClient) {
+			return Client{}, ErrNotFound
+		}
+		row, err := s.q.GetAssistantClient(ctx, clientID)
+		if errors.Is(err, pgx.ErrNoRows) {
+			return Client{}, ErrNotFound
+		}
+		if err != nil {
+			return Client{}, fmt.Errorf("grant: get client: %w", err)
+		}
+		if ClientKind(row.Kind) != KindDCR {
+			return Client{}, ErrNotFound
+		}
+		return clientOf(row), nil
+	case strings.HasPrefix(clientID, "https://"):
+		return s.documentClient(ctx, clientID)
+	default:
+		return Client{}, ErrNotFound
+	}
+}
+
+// documentClient is Client for a Client ID Metadata Document's URL.
+func (s *Store) documentClient(ctx context.Context, id string) (Client, error) {
+	if err := checkClientIDURL(id); err != nil {
+		return Client{}, fmt.Errorf("%w: %w", ErrNotFound, err)
+	}
+	row, err := s.q.GetAssistantClient(ctx, id)
+	if err != nil && !errors.Is(err, pgx.ErrNoRows) {
+		return Client{}, fmt.Errorf("grant: get client: %w", err)
+	}
+	if err == nil && ClientKind(row.Kind) == KindCIMD && row.ExpiresAt.Valid && row.ExpiresAt.Time.After(s.now()) {
+		return clientOf(row), nil
+	}
+	body, maxAge, err := s.fetch.Fetch(ctx, id)
+	if err != nil {
+		if ctx.Err() != nil {
+			return Client{}, fmt.Errorf("grant: fetch client metadata: %w", ctx.Err())
+		}
+		return Client{}, fmt.Errorf("%w: %w", ErrNotFound, err)
+	}
+	c, err := parseDocument(id, body)
+	if err != nil {
+		return Client{}, fmt.Errorf("%w: %w", ErrNotFound, err)
+	}
+	rowID, err := uuid.NewV7()
+	if err != nil {
+		return Client{}, fmt.Errorf("grant: client row id: %w", err)
+	}
+	now := s.now()
+	err = s.q.UpsertAssistantCIMDClient(ctx, q.UpsertAssistantCIMDClientParams{
+		ID: pgUUID(rowID), ClientID: id, Name: c.Name, RedirectUris: c.RedirectURIs, LogoUri: c.LogoURI,
+		FetchedAt: ts(now), ExpiresAt: ts(now.Add(cimdTTL(maxAge))),
+	})
+	if err != nil {
+		return Client{}, fmt.Errorf("grant: cache client metadata: %w", err)
+	}
+	return c, nil
+}
+
+// Register stores an RFC 7591 registration under a fresh tpcl_ id. Refused metadata is ErrInvalidMetadata, a refused
+// redirect URI ErrInvalidRedirectURI; neither stores anything. The name is self-declared: anyone can register any
+// name.
+func (s *Store) Register(ctx context.Context, r Registration) (Client, error) {
+	c, err := checkMetadata(r.Name, r.RedirectURIs, r.LogoURI)
+	if err != nil {
+		return Client{}, err
+	}
+	if c.ID, err = newToken(prefixClient); err != nil {
+		return Client{}, err
+	}
+	c.Kind = KindDCR
+	rowID, err := uuid.NewV7()
+	if err != nil {
+		return Client{}, fmt.Errorf("grant: client row id: %w", err)
+	}
+	err = s.q.CreateAssistantDCRClient(ctx, q.CreateAssistantDCRClientParams{
+		ID: pgUUID(rowID), ClientID: c.ID, Name: c.Name, RedirectUris: c.RedirectURIs, LogoUri: c.LogoURI,
+		CreatedAt: ts(s.now()),
+	})
+	if err != nil {
+		return Client{}, fmt.Errorf("grant: register client: %w", err)
+	}
+	return c, nil
+}
+
+// MatchRedirect reports whether got is one of a client's registered redirect URIs: the same string, except that a
+// loopback http redirect (RFC 8252 §7.3) matches on any port when its host, path and query are a registered one's.
+// A redirect with a fragment never matches.
+func MatchRedirect(registered []string, got string) bool {
+	if got == "" || strings.Contains(got, "#") {
+		return false
+	}
+	if slices.Contains(registered, got) {
+		return true
+	}
+	g, ok := loopbackURL(got)
+	if !ok {
+		return false
+	}
+	for _, r := range registered {
+		u, ok := loopbackURL(r)
+		if ok && strings.EqualFold(u.Hostname(), g.Hostname()) && pathOf(u) == pathOf(g) && u.RawQuery == g.RawQuery &&
+			u.ForceQuery == g.ForceQuery {
+			return true
+		}
+	}
+	return false
+}
+
+// IsLoopback reports whether redirect is a loopback http redirect (RFC 8252 §7.3: 127.0.0.1, [::1] or localhost),
+// an app on the person's computer: its grant is one per approval, never replacing another (spec §1.2).
+func IsLoopback(redirect string) bool {
+	_, ok := loopbackURL(redirect)
+	return ok
+}
+
+// loopbackURL parses redirect when it is a loopback http URL without user info.
+func loopbackURL(redirect string) (*url.URL, bool) {
+	u, err := url.Parse(redirect)
+	if err != nil || u.Scheme != "http" || u.User != nil || u.Opaque != "" {
+		return nil, false
+	}
+	switch strings.ToLower(u.Hostname()) {
+	case "127.0.0.1", "::1", "localhost":
+		return u, true
+	}
+	return nil, false
+}
+
+// pathOf is u's escaped path, an empty one being "/" (RFC 3986 §6.2.3).
+func pathOf(u *url.URL) string {
+	if p := u.EscapedPath(); p != "" {
+		return p
+	}
+	return "/"
+}
+
+// parseDocument checks a fetched Client ID Metadata Document: a JSON object whose client_id is exactly its URL id,
+// with a client_name and redirect_uris (and an optional logo_uri), checked as a registration's.
+func parseDocument(id string, body []byte) (Client, error) {
+	var doc struct {
+		ClientID     string   `json:"client_id"`
+		ClientName   string   `json:"client_name"`
+		RedirectURIs []string `json:"redirect_uris"`
+		LogoURI      string   `json:"logo_uri"`
+	}
+	if err := json.Unmarshal(body, &doc); err != nil {
+		// The decoder's message is kept out: it can quote the document.
+		return Client{}, fmt.Errorf("%w: the document is not a JSON object of client metadata", ErrInvalidMetadata)
+	}
+	if doc.ClientID != id {
+		return Client{}, fmt.Errorf("%w: the document's client_id is not its URL", ErrInvalidMetadata)
+	}
+	c, err := checkMetadata(doc.ClientName, doc.RedirectURIs, doc.LogoURI)
+	if err != nil {
+		return Client{}, err
+	}
+	c.ID, c.Kind = id, KindCIMD
+	return c, nil
+}
+
+// checkMetadata checks a client's metadata, a registration's or a document's: a name (trimmed; no control or format
+// characters, so it cannot reorder or hide text on the consent page), 1 to maxRedirectURIs redirect URIs
+// (checkRedirectURI). A logo that is not an https URL is dropped: it is decoration.
+func checkMetadata(name string, redirects []string, logo string) (Client, error) {
+	name = strings.TrimSpace(name)
+	switch n := utf8.RuneCountInString(name); {
+	case n == 0:
+		return Client{}, fmt.Errorf("%w: client_name is required", ErrInvalidMetadata)
+	case n > maxClientName:
+		return Client{}, fmt.Errorf("%w: client_name is over %d characters", ErrInvalidMetadata, maxClientName)
+	case !utf8.ValidString(name) || strings.ContainsFunc(name, func(r rune) bool { return unicode.IsControl(r) || unicode.Is(unicode.Cf, r) }):
+		return Client{}, fmt.Errorf("%w: client_name has a control or format character", ErrInvalidMetadata)
+	}
+	if len(redirects) == 0 || len(redirects) > maxRedirectURIs {
+		return Client{}, fmt.Errorf("%w: redirect_uris must list 1 to %d URIs", ErrInvalidMetadata, maxRedirectURIs)
+	}
+	for _, r := range redirects {
+		if err := checkRedirectURI(r); err != nil {
+			return Client{}, err
+		}
+	}
+	if u, err := url.Parse(logo); err != nil || len(logo) > maxURI || u.Scheme != "https" || u.Host == "" || u.User != nil {
+		logo = ""
+	}
+	return Client{Name: name, RedirectURIs: slices.Clone(redirects), LogoURI: logo}, nil
+}
+
+// nonAppSchemes are the URI schemes a browser runs or loads itself rather than handing to an app: never a redirect,
+// since the consent page sends the browser there.
+var nonAppSchemes = []string{"javascript", "vbscript", "data", "blob", "filesystem", "file", "about", "view-source"}
+
+// checkRedirectURI checks one redirect URI (OAuth 2.1 §2.3.1, RFC 8252 §7): absolute, at most maxURI bytes, without
+// a fragment or user info, and either https with a host, http on loopback, or a private-use scheme handing the code
+// to an app (cursor://…, com.example.app:/…).
+func checkRedirectURI(redirect string) error {
+	refuse := func(why string) error { return fmt.Errorf("%w: %s", ErrInvalidRedirectURI, why) }
+	if len(redirect) > maxURI {
+		return refuse("over 2048 bytes")
+	}
+	u, err := url.Parse(redirect)
+	switch {
+	case err != nil || u.Scheme == "" || strings.ContainsRune(redirect, ' '):
+		return refuse("not an absolute URI")
+	case strings.Contains(redirect, "#"):
+		return refuse("it has a fragment")
+	case u.User != nil:
+		return refuse("it has user info")
+	}
+	switch {
+	case u.Scheme == "https":
+		if u.Host == "" {
+			return refuse("an https URI without a host")
+		}
+	case u.Scheme == "http":
+		if !IsLoopback(redirect) {
+			return refuse("http only on loopback (127.0.0.1, [::1], localhost)")
+		}
+	case slices.Contains(nonAppSchemes, u.Scheme):
+		return refuse("the " + u.Scheme + " scheme")
+	}
+	return nil
+}
+
+// checkClientIDURL checks a Client ID Metadata Document's URL before it is fetched: https, a host, a path other than
+// "/" without dot segments, no fragment or user info, at most maxURI bytes.
+func checkClientIDURL(id string) error {
+	u, err := url.Parse(id)
+	switch {
+	case len(id) > maxURI:
+		return errors.New("grant: client id over 2048 bytes")
+	case err != nil || u.Scheme != "https" || u.Host == "" || u.Opaque != "":
+		return errors.New("grant: client id is not an https URL")
+	case u.User != nil || strings.Contains(id, "#"):
+		return errors.New("grant: client id has user info or a fragment")
+	case u.Path == "" || u.Path == "/":
+		return errors.New("grant: client id has no path")
+	}
+	for seg := range strings.SplitSeq(u.Path, "/") {
+		if seg == "." || seg == ".." {
+			return errors.New("grant: client id has a dot segment")
+		}
+	}
+	return nil
+}
+
+// cimdTTL is how long a fetched document is cached: its max-age, capped at cimdMaxTTL; cimdDefaultTTL without one
+// (or with max-age=0, no-store, no-cache: a floor, so an authorization request never costs a fetch every time).
+func cimdTTL(maxAge time.Duration) time.Duration {
+	switch {
+	case maxAge <= 0:
+		return cimdDefaultTTL
+	case maxAge > cimdMaxTTL:
+		return cimdMaxTTL
+	}
+	return maxAge
+}
+
+func clientOf(r q.AssistantClient) Client {
+	return Client{ID: r.ClientID, Name: r.Name, LogoURI: r.LogoUri, RedirectURIs: r.RedirectUris, Kind: ClientKind(r.Kind)}
+}

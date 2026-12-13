@@ -1,5 +1,24 @@
 -- AI assistants' OAuth grant store (identity/grant, migration 00049, ADR 0069).
 
+-- name: GetAssistantClient :one
+SELECT * FROM assistant_client WHERE client_id = $1;
+
+-- name: CreateAssistantDCRClient :exec
+-- A dynamically registered client (RFC 7591, kind 2): no expiry; prune deletes it once unused for 30 days.
+INSERT INTO assistant_client (id, client_id, kind, name, redirect_uris, logo_uri, created_at)
+VALUES (sqlc.arg(id), sqlc.arg(client_id), 2, sqlc.arg(name), sqlc.arg(redirect_uris), sqlc.arg(logo_uri), sqlc.arg(created_at));
+
+-- name: UpsertAssistantCIMDClient :exec
+-- A fetched Client ID Metadata Document (kind 1), cached until expires_at (prune deletes it after). Never overwrites
+-- a registered client's row.
+INSERT INTO assistant_client (id, client_id, kind, name, redirect_uris, logo_uri, fetched_at, expires_at, created_at)
+VALUES (sqlc.arg(id), sqlc.arg(client_id), 1, sqlc.arg(name), sqlc.arg(redirect_uris), sqlc.arg(logo_uri),
+        sqlc.arg(fetched_at), sqlc.arg(expires_at), sqlc.arg(fetched_at))
+ON CONFLICT (client_id) DO UPDATE
+SET name = EXCLUDED.name, redirect_uris = EXCLUDED.redirect_uris, logo_uri = EXCLUDED.logo_uri,
+    fetched_at = EXCLUDED.fetched_at, expires_at = EXCLUDED.expires_at
+WHERE assistant_client.kind = 1;
+
 -- name: CreateAssistantRequest :exec
 INSERT INTO assistant_request (id, client_id, redirect_uri, state, resource, challenge, scopes, expires_at)
 VALUES ($1, $2, $3, $4, $5, $6, $7, $8);

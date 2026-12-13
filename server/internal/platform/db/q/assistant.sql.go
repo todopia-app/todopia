@@ -49,6 +49,33 @@ func (q *Queries) CreateAssistantCode(ctx context.Context, arg CreateAssistantCo
 	return err
 }
 
+const createAssistantDCRClient = `-- name: CreateAssistantDCRClient :exec
+INSERT INTO assistant_client (id, client_id, kind, name, redirect_uris, logo_uri, created_at)
+VALUES ($1, $2, 2, $3, $4, $5, $6)
+`
+
+type CreateAssistantDCRClientParams struct {
+	ID           pgtype.UUID
+	ClientID     string
+	Name         string
+	RedirectUris []string
+	LogoUri      string
+	CreatedAt    pgtype.Timestamptz
+}
+
+// A dynamically registered client (RFC 7591, kind 2): no expiry; prune deletes it once unused for 30 days.
+func (q *Queries) CreateAssistantDCRClient(ctx context.Context, arg CreateAssistantDCRClientParams) error {
+	_, err := q.db.Exec(ctx, createAssistantDCRClient,
+		arg.ID,
+		arg.ClientID,
+		arg.Name,
+		arg.RedirectUris,
+		arg.LogoUri,
+		arg.CreatedAt,
+	)
+	return err
+}
+
 const createAssistantGrant = `-- name: CreateAssistantGrant :one
 INSERT INTO assistant_grant (id, user_id, workspace_id, client_id, client_name, hosted, scopes, zone, created_at, last_used_at, expires_at)
 VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $10, $10, $9)
@@ -99,7 +126,6 @@ func (q *Queries) CreateAssistantGrant(ctx context.Context, arg CreateAssistantG
 }
 
 const createAssistantRequest = `-- name: CreateAssistantRequest :exec
-
 INSERT INTO assistant_request (id, client_id, redirect_uri, state, resource, challenge, scopes, expires_at)
 VALUES ($1, $2, $3, $4, $5, $6, $7, $8)
 `
@@ -115,7 +141,6 @@ type CreateAssistantRequestParams struct {
 	ExpiresAt   pgtype.Timestamptz
 }
 
-// AI assistants' OAuth grant store (identity/grant, migration 00049, ADR 0069).
 func (q *Queries) CreateAssistantRequest(ctx context.Context, arg CreateAssistantRequestParams) error {
 	_, err := q.db.Exec(ctx, createAssistantRequest,
 		arg.ID,
@@ -249,6 +274,29 @@ func (q *Queries) GetAssistantAccess(ctx context.Context, hash []byte) (GetAssis
 		&i.AssistantGrant.CreatedAt,
 		&i.AssistantGrant.LastUsedAt,
 		&i.AssistantGrant.ExpiresAt,
+	)
+	return i, err
+}
+
+const getAssistantClient = `-- name: GetAssistantClient :one
+
+SELECT id, client_id, kind, name, redirect_uris, logo_uri, fetched_at, expires_at, created_at FROM assistant_client WHERE client_id = $1
+`
+
+// AI assistants' OAuth grant store (identity/grant, migration 00049, ADR 0069).
+func (q *Queries) GetAssistantClient(ctx context.Context, clientID string) (AssistantClient, error) {
+	row := q.db.QueryRow(ctx, getAssistantClient, clientID)
+	var i AssistantClient
+	err := row.Scan(
+		&i.ID,
+		&i.ClientID,
+		&i.Kind,
+		&i.Name,
+		&i.RedirectUris,
+		&i.LogoUri,
+		&i.FetchedAt,
+		&i.ExpiresAt,
+		&i.CreatedAt,
 	)
 	return i, err
 }
@@ -538,5 +586,40 @@ type TouchAssistantGrantParams struct {
 
 func (q *Queries) TouchAssistantGrant(ctx context.Context, arg TouchAssistantGrantParams) error {
 	_, err := q.db.Exec(ctx, touchAssistantGrant, arg.ID, arg.LastUsedAt, arg.ExpiresAt)
+	return err
+}
+
+const upsertAssistantCIMDClient = `-- name: UpsertAssistantCIMDClient :exec
+INSERT INTO assistant_client (id, client_id, kind, name, redirect_uris, logo_uri, fetched_at, expires_at, created_at)
+VALUES ($1, $2, 1, $3, $4, $5,
+        $6, $7, $6)
+ON CONFLICT (client_id) DO UPDATE
+SET name = EXCLUDED.name, redirect_uris = EXCLUDED.redirect_uris, logo_uri = EXCLUDED.logo_uri,
+    fetched_at = EXCLUDED.fetched_at, expires_at = EXCLUDED.expires_at
+WHERE assistant_client.kind = 1
+`
+
+type UpsertAssistantCIMDClientParams struct {
+	ID           pgtype.UUID
+	ClientID     string
+	Name         string
+	RedirectUris []string
+	LogoUri      string
+	FetchedAt    pgtype.Timestamptz
+	ExpiresAt    pgtype.Timestamptz
+}
+
+// A fetched Client ID Metadata Document (kind 1), cached until expires_at (prune deletes it after). Never overwrites
+// a registered client's row.
+func (q *Queries) UpsertAssistantCIMDClient(ctx context.Context, arg UpsertAssistantCIMDClientParams) error {
+	_, err := q.db.Exec(ctx, upsertAssistantCIMDClient,
+		arg.ID,
+		arg.ClientID,
+		arg.Name,
+		arg.RedirectUris,
+		arg.LogoUri,
+		arg.FetchedAt,
+		arg.ExpiresAt,
+	)
 	return err
 }

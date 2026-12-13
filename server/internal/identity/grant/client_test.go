@@ -1,0 +1,282 @@
+package grant
+
+import (
+	"errors"
+	"slices"
+	"strings"
+	"testing"
+	"time"
+)
+
+func TestMatchRedirect(t *testing.T) {
+	registered := []string{
+		"https://claude.ai/api/mcp/auth_callback",
+		"http://127.0.0.1:33418/callback",
+		"http://localhost/cb",
+		"http://[::1]:9000/cb",
+		"https://localhost:8443/cb",
+		"http://127.0.0.1:5000",
+		"cursor://anysphere.cursor-mcp/oauth/callback",
+	}
+	for _, tc := range []struct {
+		got  string
+		want bool
+	}{
+		// Exact.
+		{"https://claude.ai/api/mcp/auth_callback", true},
+		{"https://claude.ai/api/mcp/auth_callback/", false},
+		{"https://claude.ai/api/mcp/auth_callback?x=1", false},
+		{"https://claude.ai:443/api/mcp/auth_callback", false},
+		{"https://claude.ai:8443/api/mcp/auth_callback", false},
+		{"https://CLAUDE.AI/api/mcp/auth_callback", false},
+		{"cursor://anysphere.cursor-mcp/oauth/callback", true},
+		// A loopback http redirect matches on any port, same host and path (RFC 8252 §7.3).
+		{"http://127.0.0.1:33418/callback", true},
+		{"http://127.0.0.1:51234/callback", true},
+		{"http://127.0.0.1/callback", true},
+		{"http://localhost:51234/cb", true},
+		{"http://LOCALHOST:51234/cb", true},
+		{"http://[::1]:1234/cb", true},
+		{"http://127.0.0.1:6000/", true}, // registered without a path: the same as "/"
+		{"http://127.0.0.1:51234/other", false},
+		{"http://127.0.0.1:51234/callback/", false},
+		{"http://127.0.0.1:51234/callback?a=1", false},
+		{"http://localhost:51234/callback", false}, // registered on 127.0.0.1, not localhost
+		{"http://127.0.0.1:1234/cb", false},        // registered on localhost and ::1 only
+		{"http://user@127.0.0.1:1234/callback", false},
+		// https is never port-agnostic, even on loopback.
+		{"https://localhost:8443/cb", true},
+		{"https://localhost:9443/cb", false},
+		{"https://127.0.0.1:33418/callback", false},
+		// Fragments are refused.
+		{"https://claude.ai/api/mcp/auth_callback#x", false},
+		{"http://127.0.0.1:51234/callback#x", false},
+		{"http://127.0.0.1:51234/callback#", false},
+		{"", false},
+	} {
+		if got := MatchRedirect(registered, tc.got); got != tc.want {
+			t.Errorf("MatchRedirect(%q) = %v, want %v", tc.got, got, tc.want)
+		}
+	}
+	if MatchRedirect(nil, "http://127.0.0.1:1/cb") {
+		t.Error("a client without redirects matched")
+	}
+}
+
+func TestIsLoopback(t *testing.T) {
+	for _, tc := range []struct {
+		redirect string
+		want     bool
+	}{
+		{"http://127.0.0.1:33418/callback", true},
+		{"http://localhost/cb", true},
+		{"http://LocalHost:1/cb", true},
+		{"http://[::1]:9000/cb", true},
+		{"https://127.0.0.1/cb", false},
+		{"http://127.0.0.2/cb", false},
+		{"http://localhost.example/cb", false},
+		{"https://claude.ai/api/mcp/auth_callback", false},
+		{"cursor://anysphere.cursor-mcp/oauth/callback", false},
+		{"", false},
+		{"::", false},
+	} {
+		if got := IsLoopback(tc.redirect); got != tc.want {
+			t.Errorf("IsLoopback(%q) = %v, want %v", tc.redirect, got, tc.want)
+		}
+	}
+}
+
+func TestRedirectURIChecks(t *testing.T) {
+	for _, ok := range []string{
+		"https://claude.ai/api/mcp/auth_callback",
+		"https://app.example/cb?client=1",
+		"http://127.0.0.1:33418/callback",
+		"http://localhost/cb",
+		"http://[::1]:9000/cb",
+		"cursor://anysphere.cursor-mcp/oauth/callback",
+		"com.example.app:/oauth",
+	} {
+		if err := checkRedirectURI(ok); err != nil {
+			t.Errorf("checkRedirectURI(%q) = %v", ok, err)
+		}
+	}
+	for _, bad := range []string{
+		"",
+		"/cb",
+		"app.example/cb",
+		"javascript:alert(1)",
+		"JavaScript:alert(1)",
+		"data:text/html,<script>alert(1)</script>",
+		"vbscript:msgbox(1)",
+		"blob:https://app.example/1",
+		"file:///etc/passwd",
+		"about:blank",
+		"http://app.example/cb",   // http only on loopback
+		"http://127.0.0.2/cb",     // not a loopback name RFC 8252 lists
+		"https:///cb",             // no host
+		"https:app.example/cb",    // opaque, no host
+		"https://app.example/cb#", // fragment
+		"https://app.example/cb#x",
+		"https://user:pw@app.example/cb",
+		"https://app.example/" + strings.Repeat("a", maxURI),
+		"https://app.example/c b",
+	} {
+		if err := checkRedirectURI(bad); !errors.Is(err, ErrInvalidRedirectURI) {
+			t.Errorf("checkRedirectURI(%q) = %v, want ErrInvalidRedirectURI", bad, err)
+		}
+	}
+}
+
+func TestCIMDDocumentChecks(t *testing.T) {
+	const id = "https://app.example/oauth/client.json"
+	doc := func(fields ...string) []byte { return []byte("{" + strings.Join(fields, ",") + "}") }
+	const (
+		cid   = `"client_id":"https://app.example/oauth/client.json"`
+		name  = `"client_name":"Example"`
+		redir = `"redirect_uris":["https://app.example/cb","http://127.0.0.1/cb"]`
+	)
+
+	c, err := parseDocument(id, doc(cid, name, redir, `"logo_uri":"https://app.example/logo.png"`, `"scope":"tasks:read"`))
+	if err != nil {
+		t.Fatal(err)
+	}
+	want := Client{ID: id, Name: "Example", LogoURI: "https://app.example/logo.png", Kind: KindCIMD,
+		RedirectURIs: []string{"https://app.example/cb", "http://127.0.0.1/cb"}}
+	if c.ID != want.ID || c.Name != want.Name || c.LogoURI != want.LogoURI || c.Kind != want.Kind || !slices.Equal(c.RedirectURIs, want.RedirectURIs) {
+		t.Fatalf("parseDocument = %+v, want %+v", c, want)
+	}
+	// A logo that is not an https URL is dropped, not a refusal: it is decoration.
+	c, err = parseDocument(id, doc(cid, `"client_name":"  Example  "`, redir, `"logo_uri":"javascript:alert(1)"`))
+	if err != nil || c.LogoURI != "" || c.Name != "Example" {
+		t.Fatalf("parseDocument = %+v, %v; want the name trimmed and the logo dropped", c, err)
+	}
+
+	for _, tc := range []struct {
+		name string
+		body []byte
+		want error
+	}{
+		{"client_id of another URL", doc(`"client_id":"https://app.example/oauth/other.json"`, name, redir), ErrInvalidMetadata},
+		{"client_id with a trailing slash", doc(`"client_id":"https://app.example/oauth/client.json/"`, name, redir), ErrInvalidMetadata},
+		{"no client_id", doc(name, redir), ErrInvalidMetadata},
+		{"no redirect_uris", doc(cid, name), ErrInvalidMetadata},
+		{"empty redirect_uris", doc(cid, name, `"redirect_uris":[]`), ErrInvalidMetadata},
+		{"a redirect that is not a string", doc(cid, name, `"redirect_uris":[1]`), ErrInvalidMetadata},
+		{"too many redirects", doc(cid, name, `"redirect_uris":["https://app.example/cb"`+strings.Repeat(`,"https://app.example/cb"`, maxRedirectURIs)+`]`), ErrInvalidMetadata},
+		{"a script redirect", doc(cid, name, `"redirect_uris":["javascript:alert(1)"]`), ErrInvalidRedirectURI},
+		{"an http redirect off loopback", doc(cid, name, `"redirect_uris":["http://app.example/cb"]`), ErrInvalidRedirectURI},
+		{"a redirect with a fragment", doc(cid, name, `"redirect_uris":["https://app.example/cb#x"]`), ErrInvalidRedirectURI},
+		{"no client_name", doc(cid, redir), ErrInvalidMetadata},
+		{"a blank client_name", doc(cid, `"client_name":"   "`, redir), ErrInvalidMetadata},
+		{"a client_name that is not a string", doc(cid, `"client_name":7`, redir), ErrInvalidMetadata},
+		{"a client_name with a bidi override", doc(cid, "\"client_name\":\"Claude\u202e\"", redir), ErrInvalidMetadata},
+		{"a client_name with a newline", doc(cid, `"client_name":"Claude\nCode"`, redir), ErrInvalidMetadata},
+		{"a client_name too long", doc(cid, `"client_name":"`+strings.Repeat("é", maxClientName+1)+`"`, redir), ErrInvalidMetadata},
+		{"not JSON", []byte("<html>"), ErrInvalidMetadata},
+		{"an array", []byte(`[` + string(doc(cid, name, redir)) + `]`), ErrInvalidMetadata},
+		{"null", []byte(`null`), ErrInvalidMetadata},
+	} {
+		if _, err := parseDocument(id, tc.body); !errors.Is(err, tc.want) {
+			t.Errorf("%s: parseDocument = %v, want %v", tc.name, err, tc.want)
+		}
+	}
+}
+
+func TestCIMDClientIDChecks(t *testing.T) {
+	for _, ok := range []string{
+		"https://claude.ai/oauth/mcp-oauth-client-metadata",
+		"https://app.example/client.json?v=2",
+		"https://app.example:8443/client.json",
+	} {
+		if err := checkClientIDURL(ok); err != nil {
+			t.Errorf("checkClientIDURL(%q) = %v", ok, err)
+		}
+	}
+	for _, bad := range []string{
+		"http://app.example/client.json",
+		"https://app.example",
+		"https://app.example/",
+		"https://app.example/a/../client.json",
+		"https://app.example/a/%2e%2e/client.json",
+		"https://app.example/./client.json",
+		"https://app.example/client.json#x",
+		"https://user@app.example/client.json",
+		"https:///client.json",
+		"https://app.example/" + strings.Repeat("a", maxURI),
+	} {
+		if err := checkClientIDURL(bad); err == nil {
+			t.Errorf("checkClientIDURL(%q) = nil, want a refusal", bad)
+		}
+	}
+}
+
+func TestCIMDCacheLifetime(t *testing.T) {
+	for _, tc := range []struct{ maxAge, want time.Duration }{
+		{0, time.Hour},
+		{-time.Second, time.Hour},
+		{10 * time.Minute, 10 * time.Minute},
+		{24 * time.Hour, 24 * time.Hour},
+		{48 * time.Hour, 24 * time.Hour},
+	} {
+		if got := cimdTTL(tc.maxAge); got != tc.want {
+			t.Errorf("cimdTTL(%v) = %v, want %v", tc.maxAge, got, tc.want)
+		}
+	}
+}
+
+func TestClientPrefix(t *testing.T) {
+	if prefixClient != "tpcl_" {
+		t.Fatalf("client id prefix = %q, want tpcl_", prefixClient)
+	}
+	for _, other := range []string{prefixAccess, prefixRefresh, prefixCode} {
+		if strings.HasPrefix(prefixClient, other) || strings.HasPrefix(other, prefixClient) {
+			t.Fatalf("client id prefix %q overlaps %q", prefixClient, other)
+		}
+	}
+}
+
+func TestKnownOf(t *testing.T) {
+	cimd := func(id, name string) Client { return Client{ID: id, Name: name, Kind: KindCIMD} }
+	dcr := func(name string) Client { return Client{ID: "tpcl_x", Name: name, Kind: KindDCR} }
+	const loopback = "http://127.0.0.1:51234/callback"
+	for _, tc := range []struct {
+		name     string
+		client   Client
+		redirect string
+		want     string // a Known key, "" for not known
+	}{
+		{"Claude's document", cimd("https://claude.ai/oauth/mcp-oauth-client-metadata", "Claude"), "https://claude.ai/api/mcp/auth_callback", "claude"},
+		{"Claude on claude.com", cimd("https://claude.ai/oauth/mcp-oauth-client-metadata", "Claude"), "https://claude.com/api/mcp/auth_callback", "claude"},
+		{"ChatGPT registered", dcr("ChatGPT"), "https://chatgpt.com/connector_platform_oauth_redirect", "chatgpt"},
+		{"Gemini", cimd("https://gemini.google.com/oauth/client", "Gemini"), "https://gemini.google.com/oauth/callback", "gemini"},
+		{"Claude Code on loopback", dcr("Claude Code"), loopback, "claude-code"},
+		{"a name in another case", dcr("claude code"), "http://localhost:1/cb", "claude-code"},
+		{"Claude Code's document", cimd("https://claude.ai/oauth/claude-code-client-metadata", "Claude Code"), loopback, "claude-code"},
+		{"Codex", dcr("Codex"), loopback, "codex"},
+		{"OpenAI Codex", dcr("OpenAI Codex"), loopback, "codex"},
+		{"Gemini CLI", dcr(" Gemini CLI "), loopback, "gemini-cli"},
+		{"Antigravity", dcr("Antigravity"), loopback, "antigravity"},
+		{"Cursor", dcr("Cursor"), loopback, "cursor"},
+		{"Visual Studio Code", dcr("Visual Studio Code"), "http://[::1]:33418/", "vscode"},
+		{"VS Code", dcr("VS Code"), loopback, "vscode"},
+		// Not known.
+		{"an unknown https host", cimd("https://app.example/client.json", "Example"), "https://app.example/cb", ""},
+		{"a known name off loopback", dcr("Claude Code"), "https://app.example/cb", ""},
+		{"a hosted name on another host", dcr("Claude"), "https://app.example/cb", ""},
+		{"Claude's id with a redirect elsewhere", cimd("https://claude.ai/oauth/x", "Claude"), "https://app.example/cb", ""},
+		{"a hosted assistant's name on loopback", dcr("Claude"), loopback, ""},
+		{"a longer local name", dcr("Claude Code Helper"), loopback, ""},
+		{"a subdomain", dcr("Claude"), "https://www.claude.ai/cb", ""},
+		{"a host that ends in another", dcr("Claude"), "https://claude.ai.example/cb", ""},
+		{"a known host over http", dcr("Claude"), "http://claude.ai/cb", ""},
+		{"a private-use scheme", dcr("Cursor"), "cursor://anysphere.cursor-mcp/oauth/callback", ""},
+	} {
+		k, ok := KnownOf(tc.client, tc.redirect)
+		if ok != (tc.want != "") || k.Key != tc.want {
+			t.Errorf("%s: KnownOf = %+v, %v; want %q", tc.name, k, ok, tc.want)
+		}
+		if ok && k.Name == "" {
+			t.Errorf("%s: known %q has no name", tc.name, k.Key)
+		}
+	}
+}

@@ -94,16 +94,18 @@ type Approval struct {
 	Zone          string
 }
 
-// Store persists requests, codes, grants and tokens.
+// Store persists clients, requests, codes, grants and tokens.
 type Store struct {
-	pool *pgxpool.Pool
-	q    *q.Queries
-	now  func() time.Time
+	pool  *pgxpool.Pool
+	q     *q.Queries
+	now   func() time.Time
+	fetch Fetcher
 }
 
-// NewStore returns a Store; now supplies the clock for every expiry decision.
+// NewStore returns a Store that fetches client metadata with NewFetcher; now supplies the clock for every expiry
+// decision.
 func NewStore(pool *pgxpool.Pool, now func() time.Time) *Store {
-	return &Store{pool: pool, q: q.New(pool), now: now}
+	return &Store{pool: pool, q: q.New(pool), now: now, fetch: NewFetcher()}
 }
 
 // CreateRequest stores a checked authorization request for RequestTTL and returns its id (random: it appears in the
