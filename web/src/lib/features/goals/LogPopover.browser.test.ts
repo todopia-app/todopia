@@ -135,6 +135,24 @@ describe("Log progress", () => {
     expect(engine.calls).toHaveLength(0);
   });
 
+  it("a refused log (no access: the paywall) keeps the popover open with the typed value", async () => {
+    const { openLog, engine } = await mountGoalPage({ canEdit: false });
+    openLog();
+    await log("25100");
+    expect(engine.calls).toHaveLength(0);
+    await expect.element(page.getByRole("dialog", { name: "Log progress" })).toBeVisible();
+    await expect.element(field()).toHaveValue("25100");
+  });
+
+  it("a refused edit of a check-in keeps its popover open with the typed value", async () => {
+    const { engine } = await mountGoalPage({ canEdit: false });
+    await userEvent.click(page.getByRole("button", { name: "Check-in Nov 15: 21,700" }));
+    await userEvent.click(page.getByRole("menuitem", { name: "Edit" }));
+    await log("21900");
+    expect(engine.calls).toHaveLength(0);
+    await expect.element(field()).toHaveValue("21900");
+  });
+
   it("Save is off while the field holds no number", async () => {
     const { openLog, engine } = await mountGoalPage();
     openLog();

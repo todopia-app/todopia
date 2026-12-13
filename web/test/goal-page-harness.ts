@@ -6,7 +6,7 @@ import { ListKind, ScheduleKind, TaskStatus, type Goal, type GoalCheckin, type T
 import { commandDefs, createCommands, createRegistry, loadGoalStep } from "../src/lib/commands";
 import type { CommandContext } from "../src/lib/commands";
 import GoalPage from "../src/lib/features/goals/GoalPage.svelte";
-import { fakeContext, fakeEngine } from "./commands-fixtures";
+import { fakeAccess, fakeContext, fakeEngine } from "./commands-fixtures";
 import { goal, goalCheckin, list, settings, task } from "./sync-fixtures";
 
 // The goal page on a reactive fake engine (goals plan Task 8): the prototype's YouTube goal (1,200 → 50,000 from Sep
@@ -52,8 +52,8 @@ export const youtubeSteps = (): Task[] => [
   task("t1", { listId: "inbox", title: "Not a step" }),
 ];
 
-/** The page mounted with the goal commands' step loaded, as `app/goal-chunk.ts` loads it with the page. */
-export async function mountGoalPage(o: { goal?: Goal; checkins?: GoalCheckin[]; tasks?: Task[]; settings?: Partial<UserSettings>; target?: HTMLElement } = {}) {
+/** The page mounted with the goal commands' step loaded, as `app/goal-chunk.ts` loads it with the page; `canEdit: false` is an account without access (the paywall). */
+export async function mountGoalPage(o: { goal?: Goal; checkins?: GoalCheckin[]; tasks?: Task[]; settings?: Partial<UserSettings>; target?: HTMLElement; canEdit?: boolean } = {}) {
   const engine = fakeEngine({
     reactive: true,
     lists: [list("inbox", { kind: ListKind.INBOX, name: "Inbox", sortKey: "A" })],
@@ -66,6 +66,7 @@ export async function mountGoalPage(o: { goal?: Goal; checkins?: GoalCheckin[]; 
     inboxId: () => "inbox",
     now: () => NOW,
     account: { account: { userId: "u1" } } as unknown as CommandContext["account"],
+    access: fakeAccess({ canEdit: o.canEdit ?? true }),
   });
   const commands = createCommands(ctx, createRegistry(commandDefs));
   await loadGoalStep();

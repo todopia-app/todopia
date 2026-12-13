@@ -88,10 +88,14 @@
     else editing = m;
   }
 
+  // The popover closes once the edit ran (also after the step's lazy chunk lands): a refused one keeps the typed value.
   function saveEdit(value: number) {
     const e = editing;
-    editing = undefined;
-    if (e !== undefined) commands.run("goal.editCheckin", { id: e.row.id, value });
+    if (e === undefined) return;
+    const done = () => editing === e && (editing = undefined);
+    const ran = commands.run("goal.editCheckin", { id: e.row.id, value });
+    if (ran === "ran") done();
+    else if (ran instanceof Promise) void ran.then((o) => o.ok && done());
   }
 </script>
 

@@ -77,12 +77,19 @@
 
   const reducedMotion = () => matchMedia("(prefers-reduced-motion: reduce)").matches;
 
+  // The popover closes once the log ran (also after the step's lazy chunk lands): a refused one (the paywall) keeps it
+  // open with the typed value.
   function save(value: number) {
-    logOpen = false;
     // A log during a travel starts from where the marker is, not from the store's value.
     const from = travel?.value ?? numbers?.current;
-    if (from === undefined || commands.run("goal.log", { goalId, value }) !== "ran") return;
-    arrive(from, numbers?.current ?? value);
+    if (from === undefined) return;
+    const logged = () => {
+      logOpen = false;
+      arrive(from, numbers?.current ?? value);
+    };
+    const ran = commands.run("goal.log", { goalId, value });
+    if (ran === "ran") logged();
+    else if (ran instanceof Promise) void ran.then((o) => o.ok && logged());
   }
 
   /** The marker's travel from `from` to `to`, then the celebration of the furthest stop passed, if any. */
