@@ -24,9 +24,10 @@ type taskAnswer struct {
 	ID          string   `json:"id"`
 	Title       string   `json:"title"`
 	List        string   `json:"list"`
+	ListID      string   `json:"list_id"`
 	Status      string   `json:"status"`
 	Priority    string   `json:"priority"`
-	Parent      string   `json:"parent"`
+	Parent      string   `json:"parent_id"`
 	Tags        []string `json:"tags"`
 	AllDay      bool     `json:"all_day"`
 	Date        string   `json:"date"`
@@ -34,6 +35,7 @@ type taskAnswer struct {
 	Start       string   `json:"start"`
 	End         string   `json:"end"`
 	Occurrence  string   `json:"occurrence"`
+	Continues   bool     `json:"continues"`
 	Repeat      string   `json:"repeat"`
 	RepeatRule  string   `json:"repeat_rule"`
 	Reminders   []string `json:"reminders"`
@@ -42,11 +44,12 @@ type taskAnswer struct {
 }
 
 type eventAnswer struct {
-	Title    string `json:"title"`
-	Calendar string `json:"calendar"`
-	Start    string `json:"start"`
-	End      string `json:"end"`
-	AllDay   bool   `json:"all_day"`
+	Title     string `json:"title"`
+	Calendar  string `json:"calendar"`
+	Start     string `json:"start"`
+	End       string `json:"end"`
+	AllDay    bool   `json:"all_day"`
+	Continues bool   `json:"continues"`
 }
 
 type dayAnswer struct {
@@ -244,8 +247,8 @@ func trashIn(kind pb.EntityKind, id, batch uuid.UUID) *pb.Mutation {
 	return &pb.Mutation{ClientMutId: uuid.NewString(), Entity: kind, Id: id.String(), Op: pb.Op_OP_DELETE, TrashBatchId: batch.String()}
 }
 
-// lines flattens an agenda, one line per item in its order: "date title when [occ date]" for a task, "date event
-// title (calendar) when" for an event.
+// lines flattens an agenda, one line per item in its order: "date title when [occ date] [continues]" for a task, "date
+// event title (calendar) when [continues]" for an event.
 func (a agendaAnswer) lines() []string {
 	var out []string
 	for _, d := range a.Days {
@@ -261,10 +264,17 @@ func (a agendaAnswer) lines() []string {
 			if t.Occurrence != "" {
 				l += " occ " + t.Occurrence
 			}
+			if t.Continues {
+				l += " continues"
+			}
 			out = append(out, l)
 		}
 		for _, ev := range d.Events {
-			out = append(out, fmt.Sprintf("%s event %s (%s) %s-%s", d.Date, ev.Title, ev.Calendar, ev.Start, ev.End))
+			l := fmt.Sprintf("%s event %s (%s) %s-%s", d.Date, ev.Title, ev.Calendar, ev.Start, ev.End)
+			if ev.Continues {
+				l += " continues"
+			}
+			out = append(out, l)
 		}
 	}
 	return out
@@ -331,6 +341,7 @@ func TestAgendaExpandsRepeats(t *testing.T) {
 		"2026-12-22 Choir 2026-12-22T18:00-2026-12-22T19:00 occ 2026-12-22",
 		"2026-12-23 Gym 2026-12-23 occ 2026-12-23",
 		"2026-12-26 Trip 2026-12-26..2026-12-29",
+		"2026-12-27 Trip 2026-12-26..2026-12-29 continues",
 	}
 	if l := got.lines(); !slices.Equal(l, want) {
 		t.Fatalf("agenda\n got %q\nwant %q", l, want)
@@ -342,7 +353,7 @@ func TestAgendaExpandsRepeats(t *testing.T) {
 		t.Fatalf("2026-12-14 weekday %q, want Monday", got.Days[0].Weekday)
 	}
 	occ := got.task("2026-12-21", "Gym")
-	if occ.ID != gym.String() || occ.Repeat != "every week on Mon, Wed" || occ.RepeatRule != "FREQ=WEEKLY;BYDAY=MO,WE" || !occ.AllDay ||
+	if occ.ID != gym.String() || occ.ListID != a.inbox.String() || occ.Continues || occ.Repeat != "every week on Mon, Wed" || occ.RepeatRule != "FREQ=WEEKLY;BYDAY=MO,WE" || !occ.AllDay ||
 		occ.Date != "2026-12-21" || occ.List != "Inbox" || occ.Status != "todo" || occ.Priority != "none" || occ.Reminders == nil {
 		t.Fatalf("an occurrence %+v", occ)
 	}
@@ -362,6 +373,48 @@ func TestAgendaExpandsRepeats(t *testing.T) {
 	logs := e.logs.String()
 	if !strings.Contains(logs, "tool=get_agenda") || !strings.Contains(logs, "outcome=ok") || strings.Contains(logs, "Gym") {
 		t.Fatalf("log:\n%s", logs)
+	}
+}
+
+// An item spanning several days — an all-day task over Mon-Wed, a timed one crossing midnight in the read's zone, a
+// series' multi-day occurrence — is on every day it covers in the range, the same item, with continues on each day after
+// its own first (a range that starts inside it included); an end at midnight closes the day before.
+func TestAgendaListsMultiDayItemsOnEveryDay(t *testing.T) {
+	e := newEnv(t)
+	a := e.account()
+	camp := uuid.New()
+	e.apply(a,
+		task(camp, a.inbox, "Camp", onDays("2026-12-14", "2026-12-16")),
+		// 22:00-02:00 in Chisinau (UTC+2).
+		task(uuid.New(), a.inbox, "Night shift", at("2026-12-14T20:00:00Z", "2026-12-15T00:00:00Z", "Europe/Chisinau")),
+		// 20:00-midnight: it ends with the 15th, it does not start the 16th.
+		task(uuid.New(), a.inbox, "Party", at("2026-12-15T18:00:00Z", "2026-12-15T22:00:00Z", "Europe/Chisinau")),
+		task(uuid.New(), a.inbox, "Retreat", onDays("2026-12-16", "2026-12-17"), repeating("FREQ=WEEKLY", pb.RepeatMode_REPEAT_MODE_DUE)),
+	)
+	cs := e.connect(a.token, "")
+	got := e.agenda(cs, map[string]any{"from": "2026-12-14", "to": "2026-12-17"})
+	want := []string{
+		"2026-12-14 Camp 2026-12-14..2026-12-16",
+		"2026-12-14 Night shift 2026-12-14T22:00-2026-12-15T02:00",
+		"2026-12-15 Camp 2026-12-14..2026-12-16 continues",
+		"2026-12-15 Night shift 2026-12-14T22:00-2026-12-15T02:00 continues",
+		"2026-12-15 Party 2026-12-15T20:00-2026-12-16T00:00",
+		"2026-12-16 Camp 2026-12-14..2026-12-16 continues",
+		"2026-12-16 Retreat 2026-12-16..2026-12-17 occ 2026-12-16",
+		"2026-12-17 Retreat 2026-12-16..2026-12-17 occ 2026-12-16 continues",
+	}
+	if l := got.lines(); !slices.Equal(l, want) {
+		t.Fatalf("agenda\n got %q\nwant %q", l, want)
+	}
+	if c := got.task("2026-12-16", "Camp"); c.ID != camp.String() {
+		t.Fatalf("a continued day names the task itself: %+v", c)
+	}
+	if got := e.agenda(cs, map[string]any{"from": "2026-12-15"}).lines(); !slices.Equal(got, []string{
+		"2026-12-15 Camp 2026-12-14..2026-12-16 continues",
+		"2026-12-15 Night shift 2026-12-14T22:00-2026-12-15T02:00 continues",
+		"2026-12-15 Party 2026-12-15T20:00-2026-12-16T00:00",
+	}) {
+		t.Fatalf("a range starting inside the items: %q", got)
 	}
 }
 
@@ -471,7 +524,7 @@ func TestAgendaVisibleEventsOnly(t *testing.T) {
 	got := e.agenda(e.connect(a.token, ""), map[string]any{"from": "2026-12-15"})
 	want := []string{
 		"2026-12-15 event Conference (Work) 2026-12-15-2026-12-16",
-		"2026-12-15 event Offsite (Work) 2026-12-14-2026-12-15",
+		"2026-12-15 event Offsite (Work) 2026-12-14-2026-12-15 continues",
 		"2026-12-15 event Standup (Work) 2026-12-15T10:00-2026-12-15T10:15",
 		"2026-12-15 event Busy (Work) 2026-12-15T14:00-2026-12-15T15:00",
 	}
@@ -646,7 +699,7 @@ func TestFindTasksByTextAndFilters(t *testing.T) {
 	}
 
 	got := e.find(cs, map[string]any{"text": "report"})
-	want := taskAnswer{ID: report.String(), Title: "Write report", List: "Work", Status: "done", Priority: "medium", Tags: []string{"deep"},
+	want := taskAnswer{ID: report.String(), Title: "Write report", List: "Work", ListID: work.String(), Status: "done", Priority: "medium", Tags: []string{"deep"},
 		Start: "2026-12-16T10:00", End: "2026-12-16T11:00", Reminders: []string{}, Subtasks: 1}
 	if len(got.Tasks) != 1 || !equalTask(got.Tasks[0], want) || got.Zone != "Europe/Chisinau" {
 		t.Fatalf("find report: %+v (zone %q), want %+v", got.Tasks, got.Zone, want)
@@ -670,7 +723,7 @@ func TestFindTasksByTextAndFilters(t *testing.T) {
 }
 
 func equalTask(a, b taskAnswer) bool {
-	return a.ID == b.ID && a.Title == b.Title && a.List == b.List && a.Status == b.Status && a.Priority == b.Priority &&
+	return a.ID == b.ID && a.Title == b.Title && a.List == b.List && a.ListID == b.ListID && a.Continues == b.Continues && a.Status == b.Status && a.Priority == b.Priority &&
 		a.Parent == b.Parent && slices.Equal(a.Tags, b.Tags) && a.AllDay == b.AllDay && a.Date == b.Date && a.EndDate == b.EndDate &&
 		a.Start == b.Start && a.End == b.End && a.Occurrence == b.Occurrence && a.Repeat == b.Repeat && a.RepeatRule == b.RepeatRule &&
 		slices.Equal(a.Reminders, b.Reminders) && (a.Reminders == nil) == (b.Reminders == nil) && a.Subtasks == b.Subtasks &&
@@ -782,7 +835,7 @@ func TestGetTaskDetails(t *testing.T) {
 
 	var got taskDetail
 	e.read(e.connect(a.token, ""), "get_task", map[string]any{"id": trip.String()}, &got)
-	want := taskAnswer{ID: trip.String(), Title: "Plan trip", List: "Work", Status: "todo", Priority: "high", Tags: []string{"deep", "errand"},
+	want := taskAnswer{ID: trip.String(), Title: "Plan trip", List: "Work", ListID: work.String(), Status: "todo", Priority: "high", Tags: []string{"deep", "errand"},
 		Start: "2026-12-18T09:00", End: "2026-12-18T10:30", Repeat: "every week on Fri", RepeatRule: "FREQ=WEEKLY;BYDAY=FR",
 		Reminders: []string{"1 hour before", "at the start"}, Subtasks: 2, Description: md}
 	if !equalTask(got.Task, want) {

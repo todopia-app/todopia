@@ -25,9 +25,10 @@ type TaskOut struct {
 	ID       string   `json:"id"`
 	Title    string   `json:"title"`
 	List     string   `json:"list" jsonschema:"The name of its list."`
+	ListID   string   `json:"list_id" jsonschema:"The id of its list (list names can repeat)."`
 	Status   string   `json:"status" jsonschema:"todo, done, wont_do (closed without being done), note (no checkbox and no date) or backlog."`
 	Priority string   `json:"priority" jsonschema:"high, medium, low or none."`
-	Parent   string   `json:"parent,omitempty" jsonschema:"The id of the task it is a subtask of; absent for a top-level task."`
+	Parent   string   `json:"parent_id,omitempty" jsonschema:"The id of the task it is a subtask of; absent for a top-level task."`
 	Tags     []string `json:"tags" jsonschema:"The names of its tags."`
 	AllDay   bool     `json:"all_day" jsonschema:"True for a task on whole days (date, end_date); false for one at a time (start, end) or without a date."`
 	Date     string   `json:"date,omitempty" jsonschema:"An all-day task's day, YYYY-MM-DD."`
@@ -35,7 +36,9 @@ type TaskOut struct {
 	Start    string   `json:"start,omitempty" jsonschema:"A timed task's start, local time in the result's zone, as 2026-12-14T18:00."`
 	End      string   `json:"end,omitempty" jsonschema:"A timed task's end, as start."`
 	// Occurrence is set on a repeating task's occurrence in an agenda.
-	Occurrence string   `json:"occurrence,omitempty" jsonschema:"On an occurrence of a repeating task: its date (YYYY-MM-DD, on the task's own clock), which names this occurrence to the other tools; date or start says when it is."`
+	Occurrence string `json:"occurrence,omitempty" jsonschema:"On an occurrence of a repeating task: its date (YYYY-MM-DD, on the task's own clock), which names this occurrence to the other tools; date or start says when it is."`
+	// Continues is set in an agenda on the days after an item's first.
+	Continues  bool     `json:"continues,omitempty" jsonschema:"In an agenda: true on each day after the first of a task that spans several days; the same task, with its whole start and end."`
 	Repeat     string   `json:"repeat,omitempty" jsonschema:"How it repeats, in words; absent when it does not repeat."`
 	RepeatRule string   `json:"repeat_rule,omitempty" jsonschema:"Its repeat rule (an RRULE)."`
 	Reminders  []string `json:"reminders" jsonschema:"Its reminders, in words."`
@@ -51,6 +54,8 @@ type EventOut struct {
 	Start    string `json:"start" jsonschema:"An all-day event's first day (YYYY-MM-DD); a timed one's start, local time in the result's zone."`
 	End      string `json:"end" jsonschema:"An all-day event's last day; a timed one's end."`
 	AllDay   bool   `json:"all_day"`
+	// Continues is set in an agenda on the days after an event's first.
+	Continues bool `json:"continues,omitempty" jsonschema:"True on each day after the first of an event that spans several days."`
 }
 
 // AgendaOut is get_agenda's answer.
@@ -67,7 +72,7 @@ type AgendaOut struct {
 type DayOut struct {
 	Date    string     `json:"date"`
 	Weekday string     `json:"weekday"`
-	Tasks   []TaskOut  `json:"tasks" jsonschema:"All-day tasks first, then timed ones by start. A task or an occurrence that spans several days is listed once, on its first day in the range."`
+	Tasks   []TaskOut  `json:"tasks" jsonschema:"All-day tasks first, then timed ones by start. A task or an occurrence that spans several days is on every day it covers, with continues on the days after its first."`
 	Events  []EventOut `json:"events" jsonschema:"Calendar events, as tasks are ordered and listed."`
 }
 
@@ -76,7 +81,7 @@ var priorities = [...]string{"none", "low", "medium", "high"}
 // newTaskOut is t, decoded from its row, with its own schedule in loc (a repeating task's: its current occurrence)
 // and no tags (withTags fills them).
 func newTaskOut(t task.Task, list string, subtasks int64, loc *time.Location) TaskOut {
-	o := TaskOut{ID: t.ID.String(), Title: t.Title, List: list, Status: string(t.Status), Priority: "none",
+	o := TaskOut{ID: t.ID.String(), Title: t.Title, List: list, ListID: t.ListID.String(), Status: string(t.Status), Priority: "none",
 		Tags: []string{}, Reminders: make([]string, 0, len(t.Reminders)), Subtasks: int(subtasks)}
 	if t.Priority >= 0 && t.Priority < len(priorities) {
 		o.Priority = priorities[t.Priority]

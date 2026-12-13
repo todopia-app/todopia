@@ -36,13 +36,15 @@ func addGetAgenda(s *mcp.Server, t *toolset) {
 			"Tasks in Trash are not shown. The result names the time zone its times are in and the person's current time."), t.getAgenda)
 }
 
-// agendaItem is a task, an occurrence or an event placed in the range: its first day there and its order.
+// agendaItem is one day's appearance of a task, an occurrence or an event in the range, and its order.
 type agendaItem struct {
 	day   recurrence.Day
 	timed bool
 	at    time.Time
-	task  *TaskOut
-	event *EventOut
+	// continues is set on the days after the item's own first.
+	continues bool
+	task      *TaskOut
+	event     *EventOut
 }
 
 func (t *toolset) getAgenda(ctx context.Context, c Caller, in agendaIn) (AgendaOut, error) {
@@ -82,18 +84,11 @@ func (t *toolset) getAgenda(ctx context.Context, c Caller, in agendaIn) (AgendaO
 			// A plain task, a closed series (its own schedule) or one whose rule or zone cannot be read: the
 			// query matched an open repeating one by its rule, so its own schedule is checked here.
 			if own, span, ok := ownStart(tk); ok {
-				if it, ok := w.place(own, span); ok {
-					it.task = &base
-					items = append(items, it)
-				}
+				items = w.spread(items, own, span, &base, nil)
 			}
 			continue
 		}
 		w.occurrences(tk, s, func(d recurrence.Day, st series.Start) {
-			it, ok := w.place(st, s.SpanDays)
-			if !ok {
-				return
-			}
 			o := base
 			o.Occurrence = d.String()
 			if st.AllDay {
@@ -101,8 +96,7 @@ func (t *toolset) getAgenda(ctx context.Context, c Caller, in agendaIn) (AgendaO
 			} else {
 				o.setTimes(st.At, st.End, z.Loc)
 			}
-			it.task = &o
-			items = append(items, it)
+			items = w.spread(items, st, s.SpanDays, &o, nil)
 		})
 	}
 	for _, r := range events {
@@ -120,10 +114,7 @@ func (t *toolset) getAgenda(ctx context.Context, c Caller, in agendaIn) (AgendaO
 			st = series.Start{At: r.StartAt.Time, End: r.EndAt.Time}
 			ev.Start, ev.End = r.StartAt.Time.In(z.Loc).Format(localTime), r.EndAt.Time.In(z.Loc).Format(localTime)
 		}
-		if it, ok := w.place(st, span); ok {
-			it.event = &ev
-			items = append(items, it)
-		}
+		items = w.spread(items, st, span, nil, &ev)
 	}
 
 	slices.SortStableFunc(items, func(a, b agendaItem) int {
@@ -140,9 +131,13 @@ func (t *toolset) getAgenda(ctx context.Context, c Caller, in agendaIn) (AgendaO
 		}
 		d := &out.Days[len(out.Days)-1]
 		if it.task != nil {
-			d.Tasks = append(d.Tasks, *it.task)
+			o := *it.task
+			o.Continues = it.continues
+			d.Tasks = append(d.Tasks, o)
 		} else {
-			d.Events = append(d.Events, *it.event)
+			ev := *it.event
+			ev.Continues = it.continues
+			d.Events = append(d.Events, ev)
 		}
 	}
 	// Pointers into the days only once they are built: an append may move a day's tasks.
@@ -221,25 +216,30 @@ type window struct {
 	loc        *time.Location
 }
 
-// place puts an item starting at st (span whole days after its first, all-day) in the window: false when it does not
-// overlap it; else its first day there (a timed one's in the window's zone). A zero-length timed item at the window's
-// start is in it.
-func (w window) place(st series.Start, span int) (agendaItem, bool) {
+// spread appends an item starting at st (span whole days after its first, all-day) — a task or an event — once for
+// each day it covers in the window, continues on the days after its own first; nothing when it does not overlap the
+// window. A timed one covers the days of its instants in the window's zone, an end at midnight closing the day before;
+// a zero-length one at the window's start is in it.
+func (w window) spread(items []agendaItem, st series.Start, span int, task *TaskOut, event *EventOut) []agendaItem {
+	var first, last recurrence.Day
 	if st.AllDay {
-		last := st.Day + recurrence.Day(span)
-		if st.Day > w.to || last < w.from {
-			return agendaItem{}, false
+		first, last = st.Day, st.Day+recurrence.Day(span)
+		if first > w.to || last < w.from {
+			return items
 		}
-		return agendaItem{day: max(st.Day, w.from)}, true
+	} else {
+		if !st.At.Before(w.end) || (!st.End.After(w.start) && st.At.Before(w.start)) {
+			return items
+		}
+		first, last = dayOf(st.At.In(w.loc)), dayOf(st.At.In(w.loc))
+		if st.End.After(st.At) {
+			last = dayOf(st.End.Add(-time.Nanosecond).In(w.loc))
+		}
 	}
-	if !st.At.Before(w.end) || (!st.End.After(w.start) && st.At.Before(w.start)) {
-		return agendaItem{}, false
+	for d := max(first, w.from); d <= min(last, w.to); d++ {
+		items = append(items, agendaItem{day: d, timed: !st.AllDay, at: st.At, continues: d > first, task: task, event: event})
 	}
-	first := st.At
-	if first.Before(w.start) {
-		first = w.start
-	}
-	return agendaItem{day: dayOf(first.In(w.loc)), timed: true, at: st.At}, true
+	return items
 }
 
 // occurrences calls emit for each occurrence of t's series s that can reach the window, in order, walking from the

@@ -44,9 +44,13 @@
     (`Series.Start`); anything else (a plain task, a closed series, a rule or zone that does not read) is placed by
     its own schedule (instants: no known zone needed). Events: `ExternalEventsBetween` (`queries/calendar.sql`: the
     workspace's events on calendars not hidden; another account's never), a `busy_only` one without a title is "Busy".
-    An item is listed once, on its first day in the range (a timed one's in the read's zone: 23:30 UTC is the next day
-    in Chisinau, `TestAgendaInZone`); a day lists all-day items first, then timed ones by start, then by title. At most
-    500 items (`agendaCap`), the earliest; more sets `truncated` (`TestAgendaCapsAt500`). Trashed tasks never appear
+    An item (a task, an occurrence, an event) is on every day it covers in the range (`window.spread`): an all-day one
+    its dates, a timed one the days of its instants in the read's zone (23:30 UTC is the next day in Chisinau,
+    `TestAgendaInZone`; 22:00-02:00 is on both days; an end at midnight closes the day before), each day after its own
+    first with `"continues": true` (the same id and the whole start and end; a range that starts inside it included),
+    so "what's on Wednesday" sees a Monday-Friday item (`TestAgendaListsMultiDayItemsOnEveryDay`). A day lists all-day
+    items first, then timed ones by start (a continued one by its own, earlier start), then by title. At most 500
+    appearances (`agendaCap`, a continued day counts), the earliest; more sets `truncated` (`TestAgendaCapsAt500`). Trashed tasks never appear
     (`TestTrashedTasksNotInAgendaOrFind`).
   - `find_tasks` (`find.go`, read): `{text?, list?, tag?, status?, priority?, scheduled?, from?, to?, page?, limit?,
     zone?}`, each filter applied when given (`AssistantFindTasks`): `text` (trimmed, at most 200 characters) in the
@@ -56,7 +60,7 @@
     low none`; `scheduled` with or without a date; `from` / `to` a range (one open end allowed) matched against the
     task's own schedule, so a series by its current occurrence. Newest first (`created_at`, then id), `limit` 1-100
     (50), `page` from 1; answers `{"zone","zone_note"?,"tasks":[TaskOut],"page","next_page"?}` (`next_page` from one
-    extra row: `TestFindTasksPages`). Live tasks only, subtasks included with `parent`.
+    extra row: `TestFindTasksPages`). Live tasks only, subtasks included with `parent_id`.
   - `get_task` (`task.go`, read): `{id, zone?}`. Answers `{"zone","zone_note"?,"task":TaskOut (with "description"),
     "subtasks":[TaskOut],"attachments":[names]}`: the live subtasks in `sort_key` order, the names of the attachments
     its description refers to (`attachment.Refs`, ADR 0022), the workspace's only. An id that is malformed, made up or
@@ -69,11 +73,13 @@
     `trashed` the root's `deleted_at` in the zone, `days_left` ⌈(deleted + 30 d − now) / 1 d⌉ in 0-30 (the web's
     `daysLeft`), `inside_trashed` the name of the trashed list or task it was in (restore that first). A corrupt batch
     with several roots is left out, as the app does.
-- **Output shapes (`out.go`, reused by the write tools):** `TaskOut` `{"id","title","list" (its name),"status"
-  (todo|done|wont_do|note|backlog),"priority" (high|medium|low|none from 3..0),"parent"?,"tags" (names, tag order),
-  "all_day","date"?,"end_date"? (all-day; `end_date` only when it spans days),"start"?,"end"? (timed),"occurrence"?,
-  "repeat"? (`Describe`),"repeat_rule"?,"reminders" (`DescribeReminder`),"subtasks" (live ones),"description"? (get_task
-  only)}`; `EventOut` `{"title","calendar","start","end","all_day"}` (all-day: dates, end inclusive); `AgendaOut`,
+- **Output shapes (`out.go`, reused by the write tools):** `TaskOut` `{"id","title","list" (its name),"list_id"
+  (names can repeat),"status" (todo|done|wont_do|note|backlog),"priority" (high|medium|low|none from 3..0),"parent_id"?
+  (the parent task's id),"tags" (names, tag order),"all_day","date"?,"end_date"? (all-day; `end_date` only when it
+  spans days),"start"?,"end"? (timed),"occurrence"?,"continues"? (agenda),"repeat"? (`Describe`),"repeat_rule"?,
+  "reminders" (`DescribeReminder`),"subtasks" (live ones),"description"? (get_task only)}` — an id is always under an
+  `_id` key or `id`; `EventOut` `{"title","calendar","start","end","all_day","continues"?}` (all-day: dates, end
+  inclusive); `AgendaOut`,
   `DayOut` (with `weekday`, "Monday": assistants misname weekdays). Times are local ISO without an offset in the
   result's `zone` (`2026-12-14T18:00`), dates `YYYY-MM-DD`; JSON keys snake_case. `Describe(rule, pb mode)`
   (`describe.go`): the web's repeat-rules `describe` in lower case — "every day", "every 2 weeks on Mon, Wed",
