@@ -1,0 +1,167 @@
+import type { Goal, Task } from "../../core/pb/todopia/sync/v1/entities_pb";
+import { TaskStatus } from "../../core/pb/todopia/sync/v1/entities_pb";
+import { wallClock } from "../../core/time";
+import { crossed, formatCompact, formatFull, type GoalNumbers } from "../../model/goal-math";
+import { startDayOf } from "../../model/header-order";
+import { weekStartDay } from "../../model/ribbon";
+import { scheduleOf } from "../../model/schedule";
+import { isClosed } from "../../model/task";
+
+// The goal page's words and lists (goals spec §6.2-§6.3), pure: the dates, the status, the three numbers, the log
+// hint and the typed value, the steps. Numbers follow the value's sign (a goal that goes down has a negative pace);
+// dates are English, as the rest of the app's (`core/time`).
+
+const DAYS_PER_MONTH = 30.44;
+const STEPS_DONE_DAYS = 7;
+const NO_PACE = "Log progress a few times to see your pace";
+
+const utc = (iso: string): number => Date.parse(`${iso}T00:00:00Z`);
+const MONTH_YEAR = new Intl.DateTimeFormat("en", { month: "short", year: "numeric", timeZone: "UTC" });
+const DAY_MONTH = new Intl.DateTimeFormat("en", { month: "short", day: "numeric", timeZone: "UTC" });
+const FULL_DATE = new Intl.DateTimeFormat("en", { month: "short", day: "numeric", year: "numeric", timeZone: "UTC" });
+
+/** "Sep 2025". */
+export const monthYear = (iso: string): string => MONTH_YEAR.format(utc(iso));
+/** "Dec 8". */
+export const dayMonth = (iso: string): string => DAY_MONTH.format(utc(iso));
+/** "Dec 31, 2027". */
+export const fullDate = (iso: string): string => FULL_DATE.format(utc(iso));
+
+/** A change with its sign: "+800", "−0.9", "+$1,234.5", "0". */
+export function signed(v: number, prefix: string, locale: string): string {
+  const s = formatFull(v, prefix, locale);
+  return v > 0 && Math.round(v * 100) !== 0 ? `+${s}` : s;
+}
+
+const plural = (n: number, word: string): string => `${n} ${word}${n === 1 ? "" : "s"}`;
+
+/** The status chip's words; none without a deadline (a reached goal says so whatever its status). */
+export function statusText(n: GoalNumbers): string | undefined {
+  if (n.reached) return "Goal reached";
+  const s = n.status;
+  switch (s.kind) {
+    case "none":
+      return undefined;
+    case "on-track":
+      return "On track";
+    case "deadline-passed":
+      return "Deadline passed";
+    default: {
+      const gap = s.days < 14 ? plural(s.days, "day") : plural(s.weeks, "week");
+      return s.kind === "behind" ? `${gap} behind plan` : `${gap} ahead`;
+    }
+  }
+}
+
+/** One of the page's three numbers. */
+export interface NumberCard {
+  label: string;
+  value: string;
+  hint?: string;
+}
+
+/** Last 30 days; needed per month (or, with no deadline, the average per month since the start); the forecast. */
+export function numberCards(g: Goal, n: GoalNumbers, locale: string): NumberCard[] {
+  const unit = (v: string) => (g.unit === "" ? v : `${v} ${g.unit}`);
+  const pace: NumberCard = n.per30 === undefined ? { label: "Last 30 days", value: "—", hint: NO_PACE } : { label: "Last 30 days", value: unit(signed(n.per30, g.prefix, locale)) };
+  return [pace, need(g, n, unit, locale), forecast(g, n)];
+}
+
+function need(g: Goal, n: GoalNumbers, unit: (v: string) => string, locale: string): NumberCard {
+  if (g.deadline === "") {
+    const label = "Average per month";
+    const hint = `since ${monthYear(g.startDate)}`;
+    return n.avgPerMonth === undefined ? { label, value: "—", hint } : { label, value: unit(signed(n.avgPerMonth, g.prefix, locale)), hint };
+  }
+  const label = "Needed per month";
+  if (n.reached) return { label, value: "—", hint: "Goal reached" };
+  if (n.neededPerMonth === undefined || n.monthsLeft === undefined) {
+    return { label, value: "—", hint: n.monthsLeft === 0 ? "The deadline is today" : "Deadline passed" };
+  }
+  const months = Math.round(n.monthsLeft);
+  const left = months < 1 ? "less than a month left" : `${plural(months, "month")} left`;
+  return { label, value: unit(signed(n.neededPerMonth, g.prefix, locale)), hint: `to finish by ${monthYear(g.deadline)} · ${left}` };
+}
+
+function forecast(g: Goal, n: GoalNumbers): NumberCard {
+  const label = "At this pace you finish";
+  if (n.reached) return { label, value: "—", hint: "Goal reached" };
+  if (n.forecast === null) return { label, value: "—", hint: "At this pace you don't get closer" };
+  if (n.forecast === undefined) return { label, value: "—", hint: NO_PACE };
+  if (g.deadline === "") return { label, value: monthYear(n.forecast) };
+  const late = Math.round((utc(n.forecast) - utc(g.deadline)) / 86_400_000 / DAYS_PER_MONTH);
+  return { label, value: monthYear(n.forecast), hint: n.forecast <= g.deadline ? "before the deadline" : `${plural(Math.max(1, late), "month")} after the deadline` };
+}
+
+/**
+ * A typed value: digits with a minus (`-` or `−`), the goal's prefix, spaces and a grouping comma or point; the last
+ * of a comma and a point is the decimal one, and a lone comma is decimal unless it groups thousands ("25,100").
+ */
+export function parseValue(text: string, prefix: string): number | undefined {
+  let s = text.trim().replace(/−/g, "-");
+  if (prefix !== "") s = s.replace(prefix, "");
+  s = s.replace(/[\s'’_]/g, "");
+  if (s === "") return undefined;
+  const comma = s.lastIndexOf(",");
+  const point = s.lastIndexOf(".");
+  if (comma >= 0 && point >= 0) s = comma > point ? s.replace(/\./g, "").replace(",", ".") : s.replace(/,/g, "");
+  else if (comma >= 0) s = /^-?\d{1,3}(,\d{3})+$/.test(s) ? s.replace(/,/g, "") : s.replace(",", ".");
+  if (!/^-?(\d+\.?\d*|\.\d+)$/.test(s)) return undefined;
+  const v = Number(s);
+  return Number.isFinite(v) ? v : undefined;
+}
+
+/** The Log progress hint: the change since the last log, then what it passes or how far the next stop is. */
+export interface LogHint {
+  change: string;
+  passes?: string;
+  next?: string;
+}
+
+/** The hint for logging `v` on a goal at `current`, last logged (or started) on `since`; none for no value. */
+export function logHint(g: Goal, current: number, since: string, v: number | undefined, locale: string): LogHint | undefined {
+  if (v === undefined) return undefined;
+  const diff = v - current;
+  const change = diff === 0 ? "Same as now" : `${signed(diff, g.prefix, locale)} since ${dayMonth(since)}`;
+  const passed = crossed(g, current, v);
+  const furthest = passed[passed.length - 1];
+  if (furthest !== undefined) return { change, passes: furthest === g.targetValue ? "reaches the goal!" : `passes ${formatCompact(furthest, g.prefix, locale)}!` };
+  const dir = Math.sign(g.targetValue - g.startValue);
+  const stops = [...g.milestones, g.targetValue].filter((m) => dir * m > dir * current).sort((a, b) => dir * (a - b));
+  const next = stops[0];
+  return next === undefined ? { change } : { change, next: `${formatFull(Math.abs(next - v), g.prefix, locale)} to ${formatCompact(next, g.prefix, locale)}` };
+}
+
+/** The day a closed task was completed in `zone`; one completed here whose delta has not arrived is today's. */
+const completedDay = (t: Task, today: number, zone: string): number =>
+  t.completedAt === undefined ? today : wallClock(Number(t.completedAt.seconds) * 1000 + t.completedAt.nanos / 1e6, zone).day;
+
+/** The goal's live steps: open ones by start day (unscheduled last), then those done in the last 7 days, newest first. */
+export function stepsOf(tasks: Iterable<Task>, goalId: string, today: number, zone: string): { open: Task[]; done: Task[] } {
+  const open: { t: Task; day: number }[] = [];
+  const done: { t: Task; day: number }[] = [];
+  for (const t of tasks) {
+    if (t.goalId !== goalId || t.deletedAt !== undefined) continue;
+    if (!isClosed(t)) open.push({ t, day: startDayOf(scheduleOf(t), zone) ?? Infinity });
+    else if (t.status === TaskStatus.DONE) {
+      const day = completedDay(t, today, zone);
+      if (day > today - STEPS_DONE_DAYS) done.push({ t, day: t.completedAt === undefined ? Infinity : Number(t.completedAt.seconds) });
+    }
+  }
+  const byId = (a: Task, b: Task) => (a.id < b.id ? -1 : a.id > b.id ? 1 : 0);
+  open.sort((a, b) => a.day - b.day || (a.t.sortKey < b.t.sortKey ? -1 : a.t.sortKey > b.t.sortKey ? 1 : byId(a.t, b.t)));
+  done.sort((a, b) => b.day - a.day || byId(a.t, b.t));
+  return { open: open.map((o) => o.t), done: done.map((o) => o.t) };
+}
+
+/** "This week: N steps done": the goal's tasks done from the week's first day (`weekStart`, ISO 1-7) to today. */
+export function weekDone(tasks: Iterable<Task>, goalId: string, today: number, weekStart: number, zone: string): number {
+  const from = weekStartDay(today, weekStart);
+  let n = 0;
+  for (const t of tasks) {
+    if (t.goalId !== goalId || t.deletedAt !== undefined || t.status !== TaskStatus.DONE) continue;
+    const day = completedDay(t, today, zone);
+    if (day >= from && day <= today) n++;
+  }
+  return n;
+}

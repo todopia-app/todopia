@@ -15,6 +15,9 @@
     commands,
     goalId,
     logAsk,
+    userId,
+    theme,
+    fanfare,
     onclose,
   }: {
     engine: SyncEngine;
@@ -22,6 +25,11 @@
     goalId: string;
     /** The last `ui.logProgress` request, a new object each time; one for another goal is not this page's. */
     logAsk?: { goalId: string };
+    /** The signed-in user (the page follows their settings), the theme on screen (its icon is the road's mascot) and
+     * the milestone fanfare in the completion sound's voice: the shell's, handed to the page. */
+    userId?: string;
+    theme?: string;
+    fanfare?: () => void;
     onclose: () => void;
   } = $props();
 
@@ -52,6 +60,6 @@
 
 {#if live}
   {#key goalId}
-    <GoalPage {engine} {commands} {goalId} {today} onlog={(open) => (opener = open)} />
+    <GoalPage {engine} {commands} {goalId} {today} {userId} {theme} {fanfare} onlog={(open) => (opener = open)} />
   {/key}
 {/if}

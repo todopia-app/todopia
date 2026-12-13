@@ -192,18 +192,20 @@ describe("the goal page in the shell", () => {
     await expect.element(heading()).toBeVisible();
   });
 
-  it("Esc with a popover open on the page is the popover's: the page stays", async () => {
+  it("l opens Log progress on the page; with focus on its button, Esc closes only the popover, a second Esc the page", async () => {
     await mountShell();
     await openGoal();
-    const popover = document.body.appendChild(Object.assign(document.createElement("div"), { tabIndex: -1 }));
-    popover.setAttribute("data-popover", "");
-    try {
-      blur();
-      await userEvent.keyboard("{Escape}");
-      await expect.element(heading()).toBeVisible();
-    } finally {
-      popover.remove();
-    }
+    blur();
+    await userEvent.keyboard("l");
+    const log = page.getByRole("dialog", { name: "Log progress" });
+    await expect.element(log).toBeVisible();
+    await expect.element(page.getByRole("textbox", { name: "Value" })).toHaveFocus();
+    page.getByRole("button", { name: "Log progress" }).element().focus();
+    await userEvent.keyboard("{Escape}");
+    await expect.element(log).not.toBeInTheDocument();
+    await expect.element(heading()).toBeVisible();
+    await userEvent.keyboard("{Escape}");
+    await expectCalendarBack();
   });
 
   it("deleting the shown goal shows the calendar again (R1)", async () => {
