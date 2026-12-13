@@ -478,7 +478,7 @@
     },
     {
       "name": "short-history",
-      "note": "8 days of history: the change over those days, scaled to 30",
+      "note": "8 days of history: the change since the start, unscaled (per30); the forecast uses the daily rate",
       "goal": {
         "startValue": 0,
         "startDate": "2026-12-05",

@@ -68,7 +68,7 @@ the end.
 | `unit` | string | 0–24 characters, free text ("subscribers", "per month", "kg") |
 | `prefix` | string | 0–3 characters, written before the number ("$"); "" = none |
 | `start_value` | double | finite |
-| `start_date` | string | `YYYY-MM-DD`, floating local date (invariant 10, like all-day), ≤ the client's today; may be in the past (§6.4) |
+| `start_date` | string | `YYYY-MM-DD`, floating local date (invariant 10, like all-day), ≤ the client's today + 1 day (UTC today + 1 on the server, which cannot know the client's zone: R3, §12); may be in the past (§6.4) |
 | `target_value` | double | finite, ≠ `start_value`; below the start is allowed (a weight goal goes down) |
 | `deadline` | string | `YYYY-MM-DD` > `start_date`, or "" = no deadline |
 | `milestones` | repeated double | ≤ 10, unique, strictly between start and target, sorted from start toward target |
@@ -326,3 +326,34 @@ An ADR records the two new entity kinds, the "latest per day by arrival" read of
 The road's exact shape and how it scales with width; the chart's axis ticks; the copy within the tone of §2; the
 celebration's timing within ~3 s; the sidebar section's collapse key; where in the task editor the Goal field sits;
 the migration numbers.
+
+## 12. As built (2026-12-13)
+
+Where the build differs from the text above, in short; the rest stands.
+
+- **§4.1 / §4.2 dates.** The server bounds `start_date` and a check-in's `date` by UTC today + 1 day (no zone's today
+  is later), not by the client's own today. A task CREATE naming a trashed goal of the workspace is accepted (a dangling
+  link reads as none; restore brings it back); a goal that does not exist is normalized to `goal_id` "" and the create
+  is acked; a goal of another workspace is `INVALID` (§4.3, so a new task is never lost to an offline race).
+- **§5 numbers.** `per30` is the literal change over the last 30 days; with 7–29 days of history it is the change since
+  the start, unscaled (the label "Last 30 days" stays true), while the forecast uses the rate change / days of history.
+  Milestone suggestions are logarithmic, `{1, 2.5, 5} × 10^k` inside 8 %–92 % of the way (whole percents), not spread
+  evenly. A check-in row without a server `created_at` yet ranks as the latest of its date. Values are rounded to 2
+  decimals before a mutation is built, and the dialog judges rounded values.
+- **§6.1 Sidebar.** The section folds from its header (a toggle with `aria-expanded`, persisted like a list's fold).
+  The row menu reads "Edit goal", "Pin to top bar" / "Unpin from top bar", "Delete goal".
+- **§6.2 / §6.3 History.** "Delete" on a history row deletes the day: every live row of that goal and date is purged,
+  and undo restores only the row that was read for that date.
+- **§6.4 Started on** accepts today as well as an earlier day.
+- **§6.8 Commands.** `goal.pin` has per-variant titles, "Pin goal: <title>" and "Unpin goal" (no entry for the goal
+  already pinned). `goal.log` dates its check-in max(today, the goal's `start_date`), so a goal started "tomorrow" in
+  another zone never rejects a log. `l` is the plain key `l`. `goal.delete` is a pure data command; the page closes
+  when its goal is no longer live. The calendar commands that move the view (previous / next, go to date, view,
+  Today, the calendar nav) close an open goal page first and then act; zoom and `j` / `k` are unavailable on it.
+  Opening a goal closes a compact editor anchored to a calendar card.
+- **§8 Size.** The shell loads the `goals` chunk itself when a goal opens (and at idle), with the page's lazy goal
+  step; the goal commands' builders live in a lazy step. The shell grew past the planned +1.0 KB; ADR 0070 records the
+  figures and the new limit.
+- **§8 Card mark.** It also reads progress (the check-ins), not only `goal_id`, colour and target; it hides under a
+  minimum card height and width.
+- **§6.7 All-day header bars** show no goal mark; that is left for the owner to decide.
