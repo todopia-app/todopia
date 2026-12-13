@@ -513,6 +513,53 @@ func TestOAuthFlowWithDCR(t *testing.T) {
 	}
 }
 
+// offline_access (asked by clients that want a refresh token, which every grant gets) is accepted and ignored: the
+// request goes on to the consent page and the grant holds the task scopes only. Alone, it asks for no task scope,
+// as a missing scope does: both.
+func TestAuthorizeIgnoresOfflineAccess(t *testing.T) {
+	e := newEnv(t)
+	for scope, asked := range map[string]string{
+		"tasks:read tasks:write offline_access": `["tasks:read","tasks:write"]`,
+		"offline_access tasks:read":             `["tasks:read"]`,
+		"offline_access":                        `["tasks:read","tasks:write"]`,
+	} {
+		verifier, challenge := pkce(t)
+		v := params(claudeID, claudeRedirect, challenge)
+		v.Set("scope", scope)
+		id := requestID(t, e.authorize(v, ""))
+		rec := e.get("/api/assistants/requests/"+id, e.tok)
+		if want := `"scopes":` + asked + "}\n"; rec.Code != http.StatusOK || !strings.HasSuffix(rec.Body.String(), want) {
+			t.Fatalf("scope %q: GET request = %d %s, want …%s", scope, rec.Code, rec.Body, want)
+		}
+		back := redirectOf(t, e.answer(id, map[string]any{"allow": true, "write": true}, origin, e.tok), claudeRedirect)
+		tok := tokensOf(t, e.form("/oauth/token", exchangeForm(back.Get("code"), verifier, claudeID, claudeRedirect), ""))
+		want := strings.NewReplacer(`[`, ``, `]`, ``, `"`, ``, `,`, ` `).Replace(asked)
+		if tok.Scope != want {
+			t.Fatalf("scope %q: granted %q, want %q", scope, tok.Scope, want)
+		}
+		g, err := e.grants.Verify(e.ctx, tok.AccessToken)
+		if err != nil {
+			t.Fatal(err)
+		}
+		for _, sc := range g.Scopes {
+			if sc != grant.ScopeRead && sc != grant.ScopeWrite {
+				t.Fatalf("scope %q: grant holds %q", scope, sc)
+			}
+		}
+	}
+	// Not in the documents: the task scopes only.
+	if body := e.get("/.well-known/oauth-authorization-server", "").Body.String(); strings.Contains(body, "offline_access") {
+		t.Fatalf("authorization server metadata lists offline_access: %s", body)
+	}
+	// Any other unknown scope is still refused.
+	_, challenge := pkce(t)
+	v := params(claudeID, claudeRedirect, challenge)
+	v.Set("scope", "tasks:read offline_access openid")
+	if got := backTo(t, e.authorize(v, "").Header().Get("Location"), claudeRedirect).Get("error"); got != "invalid_scope" {
+		t.Fatalf("openid: error %q, want invalid_scope", got)
+	}
+}
+
 func TestOAuthFlowWithCIMD(t *testing.T) {
 	e := newEnv(t)
 	verifier, challenge := pkce(t)

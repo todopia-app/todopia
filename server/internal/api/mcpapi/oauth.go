@@ -125,22 +125,27 @@ func single(v url.Values, name string) (string, bool) {
 // without NUL, which Postgres refuses): a malformed request is refused here, not answered as a server error.
 func storable(s string) bool { return utf8.ValidString(s) && !strings.ContainsRune(s, 0) }
 
-// parseScopes reads a space-delimited scope parameter. None asks for both scopes (the consent switch then decides
-// whether to grant tasks:write); any scope but tasks:read and tasks:write is refused.
+// offlineAccess is the OpenID Connect scope a client asks for to get a refresh token (ChatGPT may send it). Every
+// grant has rotating refresh tokens, so it is accepted and ignored: never stored, never listed in the documents.
+const offlineAccess = "offline_access"
+
+// parseScopes reads a space-delimited scope parameter, offline_access ignored. No task scope asks for both (the
+// consent switch then decides whether to grant tasks:write); any other scope but tasks:read and tasks:write is
+// refused.
 func parseScopes(s string) ([]grant.Scope, bool) {
-	fields := strings.Fields(s)
-	if len(fields) == 0 {
-		return []grant.Scope{grant.ScopeRead, grant.ScopeWrite}, true
-	}
 	var out []grant.Scope
-	for _, f := range fields {
+	for _, f := range strings.Fields(s) {
 		sc := grant.Scope(f)
-		if sc != grant.ScopeRead && sc != grant.ScopeWrite {
+		switch {
+		case f == offlineAccess:
+		case sc != grant.ScopeRead && sc != grant.ScopeWrite:
 			return nil, false
-		}
-		if !slices.Contains(out, sc) {
+		case !slices.Contains(out, sc):
 			out = append(out, sc)
 		}
+	}
+	if len(out) == 0 {
+		return []grant.Scope{grant.ScopeRead, grant.ScopeWrite}, true
 	}
 	return out, true
 }

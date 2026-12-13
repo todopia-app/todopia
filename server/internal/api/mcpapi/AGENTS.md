@@ -43,7 +43,7 @@
     `secret.DecodeChallenge` refuses, a `state` over 2048 bytes or not `storable` (sent back without it) → `invalid_request`;
     `response_type` other than `code` → `unsupported_response_type`; a `resource` other than `Origin + "/mcp"` (or more
     than one) → `invalid_target` (none is that resource: RFC 8707 §2's default); a scope other than `tasks:read` /
-    `tasks:write` → `invalid_scope` (no `scope` asks for both: the consent switch decides `tasks:write`); a failing
+    `tasks:write` → `invalid_scope`, except `offline_access`, accepted and ignored (a client's ask for a refresh token, which every grant has; never stored, not in `scopes_supported`) (no task scope asks for both: the consent switch decides `tasks:write`); a failing
     `CreateRequest` → `server_error`. The pending request stores the client id, the redirect as sent (a loopback port
     included: the token request must repeat it), the state, the resource and the decoded challenge.
   - **The pages** (authorize only) are plain semantic HTML, no style, no script, no inline anything (Caddy's CSP), no
