@@ -63,7 +63,7 @@ func TaskToPB(r q.Task) (*pb.Task, error) {
 		DeletedAt: pbTSpg(r.DeletedAt), TrashBatchId: pbUUIDpg(r.TrashBatchID),
 		Rrule: r.Rrule, RepeatMode: repeatModeToPB(task.RepeatMode(r.RepeatMode)),
 		Exdates: exdates, HeaderSortKey: r.HeaderSortKey,
-		Reminders: remindersToPB(rs), Cover: coverToPB(cover),
+		Reminders: remindersToPB(rs), Cover: coverToPB(cover), GoalId: pbUUIDpg(r.GoalID),
 	}, nil
 }
 
@@ -80,6 +80,10 @@ func TagToPB(r q.Tag) *pb.Tag {
 // GoalToPB converts a stored goal row to its protocol message (bootstrap). Through the domain value: a workspace has
 // few goals, and one path keeps the bootstrap equal to the change log.
 func GoalToPB(r q.Goal) *pb.Goal { return ToPBGoal(goalFromDB(r)) }
+
+// GoalCheckinToPB converts a stored check-in row to its protocol message (bootstrap), through the domain value as
+// GoalToPB.
+func GoalCheckinToPB(r q.GoalCheckin) *pb.GoalCheckin { return ToPBGoalCheckin(goalCheckinFromDB(r)) }
 
 // TaskTagToPB converts a stored link row to its protocol message (bootstrap, archive).
 func TaskTagToPB(r q.TaskTag) *pb.TaskTag {

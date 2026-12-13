@@ -18,8 +18,8 @@ import (
 
 var readTx = pgx.TxOptions{IsoLevel: pgx.RepeatableRead, AccessMode: pgx.ReadOnly}
 
-// Bootstrap returns a consistent snapshot of the workspace: every list, tag and
-// goal, live and trashed; trashed tasks, live tasks and done tasks completed within the
+// Bootstrap returns a consistent snapshot of the workspace: every list, tag,
+// goal and goal check-in, live and trashed; trashed tasks, live tasks and done tasks completed within the
 // last 90 days (plus their live ancestors); the task_tag links of the included
 // tasks; the workspace's user_settings rows; every attachment of the workspace
 // (M5d A24); every external calendar account, calendar and event (ADR 0045: the events
@@ -37,6 +37,7 @@ func (e *Engine) Bootstrap(ctx context.Context, ws uuid.UUID) (*pb.Snapshot, err
 			tasks []q.Task
 			tags  []q.Tag
 			goals []q.Goal
+			ins   []q.GoalCheckin
 			prefs []q.UserSetting
 			atts  []q.Attachment
 			accs  []q.CalendarAccount
@@ -86,6 +87,14 @@ func (e *Engine) Bootstrap(ctx context.Context, ws uuid.UUID) (*pb.Snapshot, err
 				goals, err = qs.GoalsForBootstrap(ctx, wsID)
 				if err != nil {
 					return fmt.Errorf("bootstrap goals: %w", err)
+				}
+				return nil
+			},
+			func(qs *q.Queries) error {
+				var err error
+				ins, err = qs.GoalCheckinsForBootstrap(ctx, wsID)
+				if err != nil {
+					return fmt.Errorf("bootstrap goal check-ins: %w", err)
 				}
 				return nil
 			},
@@ -161,7 +170,7 @@ func (e *Engine) Bootstrap(ctx context.Context, ws uuid.UUID) (*pb.Snapshot, err
 			UserSettings: make([]*pb.UserSettings, len(prefs)), Attachments: make([]*pb.Attachment, len(atts)),
 			CalendarAccounts: make([]*pb.CalendarAccount, len(accs)), ExternalCalendars: make([]*pb.ExternalCalendar, len(cals)),
 			ExternalEvents: make([]*pb.ExternalEvent, len(evs)), Entitlements: make([]*pb.Entitlement, len(ents)),
-			Goals: make([]*pb.Goal, len(goals)),
+			Goals: make([]*pb.Goal, len(goals)), GoalCheckins: make([]*pb.GoalCheckin, len(ins)),
 		}
 		var err error
 		for i, l := range lists {
@@ -179,6 +188,9 @@ func (e *Engine) Bootstrap(ctx context.Context, ws uuid.UUID) (*pb.Snapshot, err
 		}
 		for i, g := range goals {
 			snap.Goals[i] = entity.GoalToPB(g)
+		}
+		for i, c := range ins {
+			snap.GoalCheckins[i] = entity.GoalCheckinToPB(c)
 		}
 		for i, p := range prefs {
 			if snap.UserSettings[i], err = entity.UserSettingsToPB(p); err != nil {

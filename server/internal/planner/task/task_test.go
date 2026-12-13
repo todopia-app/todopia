@@ -738,3 +738,72 @@ func TestNormalizeClosedAt(t *testing.T) {
 		t.Fatalf("an open create keeps completed_at %v", open.CompletedAt)
 	}
 }
+
+// Task.goal_id (goals spec §4.3) is checked only when it is set on a create or changes on an update: an unchanged
+// link to a goal trashed since is never re-checked (Review Focus 2), and "" is always valid.
+func TestTaskGoal(t *testing.T) {
+	g, other := uuid.New(), uuid.New()
+	linked := func() task.Task { x := base(); x.GoalID = &g; return x }
+	okGoal := func(f task.Facts) task.Facts {
+		f.GoalChecked, f.GoalFound, f.GoalLive, f.GoalSameWS = true, true, true, true
+		return f
+	}
+	withPrev := func(f task.Facts, p task.Task) task.Facts { f.Prev = &p; return f }
+	invalidCode := planner.CodeInvalid
+	invalid := &invalidCode
+	tests := []struct {
+		name string
+		next task.Task
+		op   planner.Op
+		f    task.Facts
+		want *planner.Code
+	}{
+		{"create without a goal", base(), planner.OpCreate, okList, nil},
+		{"create with a live goal", linked(), planner.OpCreate, okGoal(okList), nil},
+		{"create with a trashed goal", linked(), planner.OpCreate, func() task.Facts { f := okGoal(okList); f.GoalLive = false; return f }(), invalid},
+		{"create with a missing goal", linked(), planner.OpCreate, func() task.Facts { f := okList; f.GoalChecked = true; return f }(), invalid},
+		{"create with a goal of another workspace", linked(), planner.OpCreate, func() task.Facts { f := okGoal(okList); f.GoalSameWS = false; return f }(), invalid},
+		{"create with a goal not checked", linked(), planner.OpCreate, okList, invalid},
+		{"update linking a live goal", linked(), planner.OpUpdate, okGoal(withPrev(okList, base())), nil},
+		{"update linking a trashed goal", linked(), planner.OpUpdate, func() task.Facts { f := okGoal(withPrev(okList, base())); f.GoalLive = false; return f }(), invalid},
+		{"update moving to another goal, trashed", linked(), planner.OpUpdate, func() task.Facts {
+			p := base()
+			p.GoalID = &other
+			f := okGoal(withPrev(okList, p))
+			f.GoalLive = false
+			return f
+		}(), invalid},
+		{"update keeping a dangling link", linked(), planner.OpUpdate, withPrev(okList, linked()), nil},
+		{"update clearing a dangling link", base(), planner.OpUpdate, withPrev(okList, linked()), nil},
+	}
+	for _, tc := range tests {
+		t.Run(tc.name, func(t *testing.T) {
+			e := task.Validate(tc.next, tc.op, tc.f)
+			switch {
+			case tc.want == nil && e != nil:
+				t.Fatalf("want accepted, got %v", e)
+			case tc.want != nil && (e == nil || e.Code != *tc.want):
+				t.Fatalf("want code %d, got %v", *tc.want, e)
+			}
+		})
+	}
+	same := linked()
+	moved := linked()
+	moved.GoalID = &other
+	for _, tc := range []struct {
+		name       string
+		prev, next *task.Task
+		want       bool
+	}{
+		{"create without a goal", nil, func() *task.Task { x := base(); return &x }(), false},
+		{"create with a goal", nil, &same, true},
+		{"unchanged", &same, &same, false},
+		{"changed", &same, &moved, true},
+		{"set", func() *task.Task { x := base(); return &x }(), &same, true},
+		{"cleared", &same, func() *task.Task { x := base(); return &x }(), false},
+	} {
+		if got := task.GoalChanged(tc.prev, tc.next); got != tc.want {
+			t.Errorf("GoalChanged %s = %v, want %v", tc.name, got, tc.want)
+		}
+	}
+}

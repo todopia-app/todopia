@@ -91,8 +91,9 @@ INSERT INTO user_settings (id, workspace_id, user_id, week_start, time_format, d
     timezone, default_reminders_timed, default_reminders_all_day, highlight_weekends, celebrations_off, day_progress_today_only, motto, motto_hidden, hide_notes,
     theme, theme_light, theme_dark, cursor_size, sidebar_covers, hide_completed_subtasks, app_icon, mascot_off, mascot_sounds_off, mascot_lighting,
     night_hidden, night_start_min, night_end_min,
-    weather, weather_place, weather_lat, weather_lon, temperature_unit, onboarding_pending, done_keeps_date, delete_needs_mod, weekly_report_off)
-VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, $15, $16, $17, $18, $19, $20, $21, $22, $23, $24, $25, $26, $27, $28, $29, $30, $31, $32, $33, $34, $35, $36, $37, $38, $39, $40, $41, $42)
+    weather, weather_place, weather_lat, weather_lon, temperature_unit, onboarding_pending, done_keeps_date, delete_needs_mod, weekly_report_off,
+    pinned_goal_id)
+VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, $15, $16, $17, $18, $19, $20, $21, $22, $23, $24, $25, $26, $27, $28, $29, $30, $31, $32, $33, $34, $35, $36, $37, $38, $39, $40, $41, $42, $43)
 `
 
 type InsertUserSettingsParams struct {
@@ -138,6 +139,7 @@ type InsertUserSettingsParams struct {
 	DoneKeepsDate          bool
 	DeleteNeedsMod         bool
 	WeeklyReportOff        bool
+	PinnedGoalID           pgtype.UUID
 }
 
 func (q *Queries) InsertUserSettings(ctx context.Context, arg InsertUserSettingsParams) error {
@@ -184,6 +186,7 @@ func (q *Queries) InsertUserSettings(ctx context.Context, arg InsertUserSettings
 		arg.DoneKeepsDate,
 		arg.DeleteNeedsMod,
 		arg.WeeklyReportOff,
+		arg.PinnedGoalID,
 	)
 	return err
 }
@@ -227,7 +230,8 @@ UPDATE user_settings SET
     onboarding_pending            = $36,
     done_keeps_date            = $37,
     delete_needs_mod           = $38,
-    weekly_report_off          = $39
+    weekly_report_off          = $39,
+    pinned_goal_id             = $40
 WHERE id = $1
 `
 
@@ -271,6 +275,7 @@ type UpdateUserSettingsParams struct {
 	DoneKeepsDate          bool
 	DeleteNeedsMod         bool
 	WeeklyReportOff        bool
+	PinnedGoalID           pgtype.UUID
 }
 
 func (q *Queries) UpdateUserSettings(ctx context.Context, arg UpdateUserSettingsParams) error {
@@ -314,6 +319,7 @@ func (q *Queries) UpdateUserSettings(ctx context.Context, arg UpdateUserSettings
 		arg.DoneKeepsDate,
 		arg.DeleteNeedsMod,
 		arg.WeeklyReportOff,
+		arg.PinnedGoalID,
 	)
 	return err
 }

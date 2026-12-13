@@ -82,7 +82,10 @@ type Settings struct {
 	// the day, the range wraps midnight when start > end.
 	NightHidden                bool
 	NightStartMin, NightEndMin int32
-	CreatedAt, UpdatedAt       time.Time
+	// PinnedGoalID is the goal shown in the top bar (goals spec §4.5); nil = none. Never looked up: a missing or
+	// trashed goal reads as none on the clients.
+	PinnedGoalID         *uuid.UUID
+	CreatedAt, UpdatedAt time.Time
 }
 
 // Defaults returns the settings row a new member starts with: follow the
@@ -142,6 +145,9 @@ func Validate(s Settings, op planner.Op, f Facts) *planner.Error {
 	}
 	if e := validateWeatherPlace(s); e != nil {
 		return e
+	}
+	if s.PinnedGoalID != nil && *s.PinnedGoalID == uuid.Nil {
+		return planner.Reject(planner.CodeInvalid, "pinned_goal_id must be a goal id or empty")
 	}
 	if strings.ContainsAny(s.Motto, "\r\n") {
 		return planner.Reject(planner.CodeInvalid, "motto must be one line")

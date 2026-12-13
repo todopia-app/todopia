@@ -103,7 +103,10 @@ type Task struct {
 	// Reminders are relative to the start, of the schedule's kind, canonical (M5c, ADR 0018).
 	Reminders []reminder.Reminder
 	// Cover is the task's background photo; nil = none.
-	Cover                *cover.Cover
+	Cover *cover.Cover
+	// GoalID is the goal the task is a step of (goals spec §4.3); nil = none. A link to a goal trashed since stays
+	// and reads as no goal; the goal's purge clears it.
+	GoalID               *uuid.UUID
 	CreatedAt, UpdatedAt time.Time
 	DeletedAt            *time.Time
 	TrashBatchID         *uuid.UUID
@@ -124,6 +127,9 @@ type Facts struct {
 	// ClosedAt is the closing time a create by the system actor supplies (an import keeps the
 	// source's history, ADR 0037); Normalize uses it instead of now for a closed create.
 	ClosedAt *time.Time
+	// GoalChecked says the caller loaded the next goal's facts (GoalFound, GoalLive, GoalSameWS). Load them exactly
+	// when GoalChanged(Prev, next): an unchanged link is never re-checked.
+	GoalChecked, GoalFound, GoalLive, GoalSameWS bool
 }
 
 func hasSchedule(t *Task) bool {
@@ -190,6 +196,17 @@ func Normalize(next *Task, prev *Task, f Facts, now time.Time) {
 	next.CompletedAt = &n
 }
 
+// GoalChanged reports whether next links a goal that must be checked: one set on a create, or a link an update
+// changes to another goal. Clearing a link, and keeping one (even to a goal trashed since), needs no check.
+func GoalChanged(prev, next *Task) bool {
+	if next == nil || next.GoalID == nil {
+		return false
+	}
+	return prev == nil || !sameID(prev.GoalID, next.GoalID)
+}
+
+func sameID(a, b *uuid.UUID) bool { return (a == nil) == (b == nil) && (a == nil || *a == *b) }
+
 // ListMoved reports whether the task changed list, so the caller cascades to descendants.
 func ListMoved(prev, next *Task) bool {
 	return prev != nil && next != nil && prev.ListID != next.ListID
@@ -254,6 +271,16 @@ func validateFields(next Task, f Facts) *planner.Error {
 		}
 		if e := planner.CheckAncestry(next.ID, f.AncestorIDs, f.SubtreeHeight); e != nil {
 			return e
+		}
+	}
+	if GoalChanged(f.Prev, &next) {
+		switch {
+		case !f.GoalChecked:
+			return planner.Reject(planner.CodeInvalid, "goal %s was not checked", *next.GoalID)
+		case !f.GoalFound || !f.GoalSameWS:
+			return planner.Reject(planner.CodeInvalid, "goal %s not found", *next.GoalID)
+		case !f.GoalLive:
+			return planner.Reject(planner.CodeInvalid, "goal %s is in the trash", *next.GoalID)
 		}
 	}
 	if planner.HasNUL(next.Title) || planner.HasNUL(next.DescriptionMD) || planner.HasNUL(next.TZ) || planner.HasNUL(next.SortKey) || planner.HasNUL(next.HeaderSortKey) {

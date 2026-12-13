@@ -39,9 +39,10 @@ type Options struct {
 }
 
 // Default is the registry with every shipped entity kind (list, task, tag, task_tag, user_settings,
-// attachment, the external calendar kinds of ADR 0045, the entitlement of ADR 0064 and the goal of ADR 0069).
+// attachment, the external calendar kinds of ADR 0045, the entitlement of ADR 0064 and the goal and its check-in of
+// ADR 0069).
 func Default(o Options) *Registry {
-	return NewRegistry(ListCodec{}, TaskCodec{}, TagCodec{}, TaskTagCodec{}, UserSettingsCodec{}, GoalCodec{},
+	return NewRegistry(ListCodec{}, TaskCodec{}, TagCodec{}, TaskTagCodec{}, UserSettingsCodec{}, GoalCodec{}, GoalCheckinCodec{},
 		AttachmentCodec{DefaultQuota: o.StorageQuotaDefault, PaidQuota: o.StorageQuotaPaid},
 		CalendarAccountCodec{}, ExternalCalendarCodec{}, ExternalEventCodec{}, EntitlementCodec{})
 }

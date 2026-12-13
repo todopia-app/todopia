@@ -31,8 +31,9 @@ var trashKinds = map[pb.EntityKind]trash.Kind{
 // the purged tasks (OpUpdate), and just before each purged task (after its
 // links) its attachments, re-homed to the oldest task outside the purge that
 // refers to them (OpUpdate) or purged (OpPurge). The push's clock is in ctx
-// (WithNow). Domain rejections are the second value: a kind that is never trashed
-// or a root that is not the batch's only root (CodeInvalid), an empty or foreign
+// (WithNow). A goal's check-ins (OpPurge) and its linked tasks with goal_id
+// cleared (OpUpdate, goals spec §4.4) go just before it. Domain rejections
+// are the second value: a kind that is never trashed or a root that is not the batch's only root (CodeInvalid), an empty or foreign
 // batch (CodeNotFound), a live row nested under the set (CodeHasChildren). A
 // nested row or link of another workspace is corrupt data: an infrastructure
 // error, as in Restore (skipped, ON DELETE CASCADE or a foreign key would act
@@ -223,6 +224,15 @@ func PurgeSet(ctx context.Context, tx pgx.Tx, ws uuid.UUID, kind pb.EntityKind, 
 		case trash.KindTag:
 			out = append(out, Out{Row: tags[n.ID], Op: planner.OpPurge})
 		case trash.KindGoal:
+			now, err := pushNow(ctx)
+			if err != nil {
+				return nil, nil, err
+			}
+			rows, err := goalPurgeRows(ctx, qs, ws, n.ID, micro(now))
+			if err != nil {
+				return nil, nil, err
+			}
+			out = append(out, rows...)
 			out = append(out, Out{Row: goals[n.ID], Op: planner.OpPurge})
 		}
 	}

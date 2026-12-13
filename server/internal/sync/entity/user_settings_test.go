@@ -46,9 +46,11 @@ func TestUserSettingsMergeMask(t *testing.T) {
 	}}
 
 	patch.Timezone = "Europe/Berlin"
+	pinned := uuid.New()
+	patch.PinnedGoalId = pinned.String()
 	patch.DefaultRemindersTimed = []*pb.Reminder{pbBefore(15)}
 	patch.DefaultRemindersAllDay = []*pb.Reminder{pbDay(1, 540), pbDay(0, 540)}
-	for _, path := range []string{"week_start", "time_format", "default_duration_min", "title_case", "hide_completed", "completion_sound", "highlight_weekends", "celebrations_off", "day_progress_today_only", "motto", "motto_hidden", "hide_notes", "hide_completed_subtasks", "theme", "theme_light", "theme_dark", "cursor_size", "sidebar_covers", "app_icon", "mascot_off", "mascot_sounds_off", "mascot_lighting", "night_hidden", "night_start_min", "night_end_min", "weather", "weather_place", "weather_lat", "weather_lon", "temperature_unit", "onboarding_pending", "done_keeps_date", "delete_needs_mod", "weekly_report_off", "timezone", "default_reminders_timed", "default_reminders_all_day"} {
+	for _, path := range []string{"week_start", "time_format", "default_duration_min", "title_case", "hide_completed", "completion_sound", "highlight_weekends", "celebrations_off", "day_progress_today_only", "motto", "motto_hidden", "hide_notes", "hide_completed_subtasks", "theme", "theme_light", "theme_dark", "cursor_size", "sidebar_covers", "app_icon", "mascot_off", "mascot_sounds_off", "mascot_lighting", "night_hidden", "night_start_min", "night_end_min", "weather", "weather_place", "weather_lat", "weather_lon", "temperature_unit", "onboarding_pending", "done_keeps_date", "delete_needs_mod", "weekly_report_off", "timezone", "default_reminders_timed", "default_reminders_all_day", "pinned_goal_id"} {
 		got, err := c.Merge(cur, patch, []string{path}, ws, id)
 		if err != nil {
 			t.Fatalf("%s: %v", path, err)
@@ -129,6 +131,8 @@ func TestUserSettingsMergeMask(t *testing.T) {
 			want.TemperatureUnit = 3
 		case "onboarding_pending":
 			want.OnboardingPending = true
+		case "pinned_goal_id":
+			want.PinnedGoalID = &pinned
 		}
 		if g := got.(entity.UserSettingsRow).Settings; !reflect.DeepEqual(g, want) {
 			t.Fatalf("%s: got %+v want %+v", path, g, want)
@@ -159,6 +163,7 @@ func TestUserSettingsMergeMask(t *testing.T) {
 		{"default_reminders_all_day", &pb.UserSettings{DefaultRemindersAllDay: []*pb.Reminder{pbDay(0, 540), {}}}},
 		{"completion_sound", &pb.UserSettings{CompletionSound: pb.CompletionSound(300)}},
 		{"completion_sound", &pb.UserSettings{CompletionSound: pb.CompletionSound(-1)}},
+		{"pinned_goal_id", &pb.UserSettings{PinnedGoalId: "x"}},
 	} {
 		_, err := c.Merge(cur, bad.p, []string{bad.path}, ws, id)
 		wantInvalid(t, err, bad.path)
@@ -186,6 +191,8 @@ func TestUserSettingsPBRoundTrip(t *testing.T) {
 		Timezone: "America/New_York", DefaultTimed: []reminder.Reminder{{Kind: reminder.Timed, BeforeMin: 60}},
 		DefaultAllDay: []reminder.Reminder{{Kind: reminder.AllDay, Minute: 540}},
 	}
+	pinned := uuid.New()
+	s.PinnedGoalID = &pinned
 	back, err := entity.FromPBUserSettings(entity.ToPBUserSettings(s))
 	if err != nil || !reflect.DeepEqual(back, s) {
 		t.Fatalf("round trip: %+v %v", back, err)

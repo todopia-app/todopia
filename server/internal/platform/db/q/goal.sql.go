@@ -20,6 +20,15 @@ func (q *Queries) DeleteGoal(ctx context.Context, id pgtype.UUID) error {
 	return err
 }
 
+const deleteGoalCheckin = `-- name: DeleteGoalCheckin :exec
+DELETE FROM goal_checkin WHERE id = $1
+`
+
+func (q *Queries) DeleteGoalCheckin(ctx context.Context, id pgtype.UUID) error {
+	_, err := q.db.Exec(ctx, deleteGoalCheckin, id)
+	return err
+}
+
 const earliestLiveCheckinDate = `-- name: EarliestLiveCheckinDate :one
 SELECT min(date)::date AS earliest FROM goal_checkin WHERE goal_id = $1 AND deleted_at IS NULL
 `
@@ -59,6 +68,141 @@ func (q *Queries) GetGoal(ctx context.Context, id pgtype.UUID) (Goal, error) {
 		&i.TrashBatchID,
 	)
 	return i, err
+}
+
+const getGoalCheckin = `-- name: GetGoalCheckin :one
+SELECT id, workspace_id, goal_id, date, value, source, created_at, updated_at, deleted_at, trash_batch_id FROM goal_checkin WHERE id = $1
+`
+
+func (q *Queries) GetGoalCheckin(ctx context.Context, id pgtype.UUID) (GoalCheckin, error) {
+	row := q.db.QueryRow(ctx, getGoalCheckin, id)
+	var i GoalCheckin
+	err := row.Scan(
+		&i.ID,
+		&i.WorkspaceID,
+		&i.GoalID,
+		&i.Date,
+		&i.Value,
+		&i.Source,
+		&i.CreatedAt,
+		&i.UpdatedAt,
+		&i.DeletedAt,
+		&i.TrashBatchID,
+	)
+	return i, err
+}
+
+const goalCheckinsByGoal = `-- name: GoalCheckinsByGoal :many
+SELECT id, workspace_id, goal_id, date, value, source, created_at, updated_at, deleted_at, trash_batch_id FROM goal_checkin WHERE goal_id = $1 ORDER BY date, id
+`
+
+// Every check-in of a goal, live and trashed (a goal's purge hard-deletes them before the goal).
+func (q *Queries) GoalCheckinsByGoal(ctx context.Context, goalID pgtype.UUID) ([]GoalCheckin, error) {
+	rows, err := q.db.Query(ctx, goalCheckinsByGoal, goalID)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	var items []GoalCheckin
+	for rows.Next() {
+		var i GoalCheckin
+		if err := rows.Scan(
+			&i.ID,
+			&i.WorkspaceID,
+			&i.GoalID,
+			&i.Date,
+			&i.Value,
+			&i.Source,
+			&i.CreatedAt,
+			&i.UpdatedAt,
+			&i.DeletedAt,
+			&i.TrashBatchID,
+		); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
+const goalCheckinsByTrashBatch = `-- name: GoalCheckinsByTrashBatch :many
+SELECT id, workspace_id, goal_id, date, value, source, created_at, updated_at, deleted_at, trash_batch_id FROM goal_checkin WHERE workspace_id = $1 AND trash_batch_id = $2
+`
+
+type GoalCheckinsByTrashBatchParams struct {
+	WorkspaceID  pgtype.UUID
+	TrashBatchID pgtype.UUID
+}
+
+func (q *Queries) GoalCheckinsByTrashBatch(ctx context.Context, arg GoalCheckinsByTrashBatchParams) ([]GoalCheckin, error) {
+	rows, err := q.db.Query(ctx, goalCheckinsByTrashBatch, arg.WorkspaceID, arg.TrashBatchID)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	var items []GoalCheckin
+	for rows.Next() {
+		var i GoalCheckin
+		if err := rows.Scan(
+			&i.ID,
+			&i.WorkspaceID,
+			&i.GoalID,
+			&i.Date,
+			&i.Value,
+			&i.Source,
+			&i.CreatedAt,
+			&i.UpdatedAt,
+			&i.DeletedAt,
+			&i.TrashBatchID,
+		); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
+const goalCheckinsForBootstrap = `-- name: GoalCheckinsForBootstrap :many
+SELECT id, workspace_id, goal_id, date, value, source, created_at, updated_at, deleted_at, trash_batch_id FROM goal_checkin WHERE workspace_id = $1
+ORDER BY goal_id, date, created_at, id
+`
+
+// Every check-in of the workspace, live and trashed (the trash rides along whole, ADR 0016).
+func (q *Queries) GoalCheckinsForBootstrap(ctx context.Context, workspaceID pgtype.UUID) ([]GoalCheckin, error) {
+	rows, err := q.db.Query(ctx, goalCheckinsForBootstrap, workspaceID)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	var items []GoalCheckin
+	for rows.Next() {
+		var i GoalCheckin
+		if err := rows.Scan(
+			&i.ID,
+			&i.WorkspaceID,
+			&i.GoalID,
+			&i.Date,
+			&i.Value,
+			&i.Source,
+			&i.CreatedAt,
+			&i.UpdatedAt,
+			&i.DeletedAt,
+			&i.TrashBatchID,
+		); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
 }
 
 const goalsByTrashBatch = `-- name: GoalsByTrashBatch :many
@@ -193,6 +337,72 @@ func (q *Queries) InsertGoal(ctx context.Context, arg InsertGoalParams) error {
 	return err
 }
 
+const insertGoalCheckin = `-- name: InsertGoalCheckin :exec
+INSERT INTO goal_checkin (id, workspace_id, goal_id, date, value, source, created_at, updated_at)
+VALUES ($1, $2, $3, $4, $5, $6, $7, $8)
+`
+
+type InsertGoalCheckinParams struct {
+	ID          pgtype.UUID
+	WorkspaceID pgtype.UUID
+	GoalID      pgtype.UUID
+	Date        pgtype.Date
+	Value       float64
+	Source      string
+	CreatedAt   pgtype.Timestamptz
+	UpdatedAt   pgtype.Timestamptz
+}
+
+func (q *Queries) InsertGoalCheckin(ctx context.Context, arg InsertGoalCheckinParams) error {
+	_, err := q.db.Exec(ctx, insertGoalCheckin,
+		arg.ID,
+		arg.WorkspaceID,
+		arg.GoalID,
+		arg.Date,
+		arg.Value,
+		arg.Source,
+		arg.CreatedAt,
+		arg.UpdatedAt,
+	)
+	return err
+}
+
+const liveGoalCheckinsByGoal = `-- name: LiveGoalCheckinsByGoal :many
+SELECT id, workspace_id, goal_id, date, value, source, created_at, updated_at, deleted_at, trash_batch_id FROM goal_checkin WHERE goal_id = $1 AND deleted_at IS NULL ORDER BY date, id
+`
+
+// The live check-ins of a goal (a goal's DELETE trashes them in its batch).
+func (q *Queries) LiveGoalCheckinsByGoal(ctx context.Context, goalID pgtype.UUID) ([]GoalCheckin, error) {
+	rows, err := q.db.Query(ctx, liveGoalCheckinsByGoal, goalID)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	var items []GoalCheckin
+	for rows.Next() {
+		var i GoalCheckin
+		if err := rows.Scan(
+			&i.ID,
+			&i.WorkspaceID,
+			&i.GoalID,
+			&i.Date,
+			&i.Value,
+			&i.Source,
+			&i.CreatedAt,
+			&i.UpdatedAt,
+			&i.DeletedAt,
+			&i.TrashBatchID,
+		); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
 const updateGoal = `-- name: UpdateGoal :exec
 UPDATE goal SET
     title          = $2,
@@ -241,6 +451,41 @@ func (q *Queries) UpdateGoal(ctx context.Context, arg UpdateGoalParams) error {
 		arg.Deadline,
 		arg.Milestones,
 		arg.SortKey,
+		arg.UpdatedAt,
+		arg.DeletedAt,
+		arg.TrashBatchID,
+	)
+	return err
+}
+
+const updateGoalCheckin = `-- name: UpdateGoalCheckin :exec
+UPDATE goal_checkin SET
+    date           = $2,
+    value          = $3,
+    source         = $4,
+    updated_at     = $5,
+    deleted_at     = $6,
+    trash_batch_id = $7
+WHERE id = $1
+`
+
+type UpdateGoalCheckinParams struct {
+	ID           pgtype.UUID
+	Date         pgtype.Date
+	Value        float64
+	Source       string
+	UpdatedAt    pgtype.Timestamptz
+	DeletedAt    pgtype.Timestamptz
+	TrashBatchID pgtype.UUID
+}
+
+// goal_id is create-only.
+func (q *Queries) UpdateGoalCheckin(ctx context.Context, arg UpdateGoalCheckinParams) error {
+	_, err := q.db.Exec(ctx, updateGoalCheckin,
+		arg.ID,
+		arg.Date,
+		arg.Value,
+		arg.Source,
 		arg.UpdatedAt,
 		arg.DeletedAt,
 		arg.TrashBatchID,

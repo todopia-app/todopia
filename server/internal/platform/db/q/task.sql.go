@@ -279,11 +279,11 @@ const insertTask = `-- name: InsertTask :exec
 INSERT INTO task (
     id, workspace_id, list_id, parent_task_id, title, description_md, status, priority, sort_key,
     completed_at, schedule_kind, start_date, end_date, start_at, end_at, tz, created_at, updated_at,
-    rrule, repeat_mode, exdates, header_sort_key, reminders, cover
+    rrule, repeat_mode, exdates, header_sort_key, reminders, cover, goal_id
 ) VALUES (
     $1, $2, $3, $4, $5, $6, $7, $8, $9,
     $10, $11, $12, $13, $14, $15, $16, $17, $18,
-    $19, $20, $21, $22, $23, $24
+    $19, $20, $21, $22, $23, $24, $25
 )
 `
 
@@ -312,6 +312,7 @@ type InsertTaskParams struct {
 	HeaderSortKey string
 	Reminders     []byte
 	Cover         []byte
+	GoalID        pgtype.UUID
 }
 
 func (q *Queries) InsertTask(ctx context.Context, arg InsertTaskParams) error {
@@ -340,6 +341,7 @@ func (q *Queries) InsertTask(ctx context.Context, arg InsertTaskParams) error {
 		arg.HeaderSortKey,
 		arg.Reminders,
 		arg.Cover,
+		arg.GoalID,
 	)
 	return err
 }
@@ -454,6 +456,59 @@ ORDER BY t.id
 // those tasks unless they descend from another of them. Depth-bounded.
 func (q *Queries) TaskSubtrees(ctx context.Context, ids []pgtype.UUID) ([]Task, error) {
 	rows, err := q.db.Query(ctx, taskSubtrees, ids)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	var items []Task
+	for rows.Next() {
+		var i Task
+		if err := rows.Scan(
+			&i.ID,
+			&i.WorkspaceID,
+			&i.ListID,
+			&i.ParentTaskID,
+			&i.Title,
+			&i.DescriptionMd,
+			&i.Status,
+			&i.Priority,
+			&i.SortKey,
+			&i.CompletedAt,
+			&i.ScheduleKind,
+			&i.StartDate,
+			&i.EndDate,
+			&i.StartAt,
+			&i.EndAt,
+			&i.Tz,
+			&i.CreatedAt,
+			&i.UpdatedAt,
+			&i.DeletedAt,
+			&i.TrashBatchID,
+			&i.Rrule,
+			&i.RepeatMode,
+			&i.Exdates,
+			&i.Reminders,
+			&i.Cover,
+			&i.HeaderSortKey,
+			&i.GoalID,
+		); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
+const tasksByGoal = `-- name: TasksByGoal :many
+SELECT id, workspace_id, list_id, parent_task_id, title, description_md, status, priority, sort_key, completed_at, schedule_kind, start_date, end_date, start_at, end_at, tz, created_at, updated_at, deleted_at, trash_batch_id, rrule, repeat_mode, exdates, reminders, cover, header_sort_key, goal_id FROM task WHERE goal_id = $1 ORDER BY id
+`
+
+// The tasks linked to a goal, live and trashed (a goal's purge clears their goal_id, goals spec §4.4).
+func (q *Queries) TasksByGoal(ctx context.Context, goalID pgtype.UUID) ([]Task, error) {
+	rows, err := q.db.Query(ctx, tasksByGoal, goalID)
 	if err != nil {
 		return nil, err
 	}
@@ -827,7 +882,8 @@ UPDATE task SET
     exdates        = $21,
     header_sort_key = $22,
     reminders      = $23,
-    cover          = $24
+    cover          = $24,
+    goal_id        = $25
 WHERE id = $1
 `
 
@@ -856,6 +912,7 @@ type UpdateTaskParams struct {
 	HeaderSortKey string
 	Reminders     []byte
 	Cover         []byte
+	GoalID        pgtype.UUID
 }
 
 func (q *Queries) UpdateTask(ctx context.Context, arg UpdateTaskParams) error {
@@ -884,6 +941,7 @@ func (q *Queries) UpdateTask(ctx context.Context, arg UpdateTaskParams) error {
 		arg.HeaderSortKey,
 		arg.Reminders,
 		arg.Cover,
+		arg.GoalID,
 	)
 	return err
 }

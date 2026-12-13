@@ -558,6 +558,10 @@ func kindOf(m proto.Message) pb.EntityKind {
 		return pb.EntityKind_ENTITY_KIND_TAG
 	case *pb.TaskTag:
 		return pb.EntityKind_ENTITY_KIND_TASK_TAG
+	case *pb.Goal:
+		return pb.EntityKind_ENTITY_KIND_GOAL
+	case *pb.GoalCheckin:
+		return pb.EntityKind_ENTITY_KIND_GOAL_CHECKIN
 	}
 	return pb.EntityKind_ENTITY_KIND_TASK
 }
@@ -567,7 +571,8 @@ func (w *world) del(rt *rapid.T, c *simClient, rows map[string]proto.Message, li
 	if len(ids) == 0 || rapid.IntRange(0, 99).Draw(rt, "anytarget") < 5 {
 		ids = nil
 		for _, id := range allIDs(rows) {
-			if trashable(rows[id]) { // a link is never trashed: its DELETE is INVALID
+			// A link is never trashed, and a check-in only with its goal: their DELETE is INVALID.
+			if _, checkin := rows[id].(*pb.GoalCheckin); trashable(rows[id]) && !checkin {
 				ids = append(ids, id)
 			}
 		}
@@ -655,7 +660,7 @@ func (w *world) trashScenario(rt *rapid.T, c *simClient, lists []string) {
 func batchRoot(rt *rapid.T, rows map[string]proto.Message, tags bool, batchLabel, targetLabel string) (id, batch string) {
 	batches := map[string][]string{}
 	for _, id := range allIDs(rows) {
-		if _, tag := rows[id].(*pb.Tag); tag != tags {
+		if _, tag := rows[id].(*pb.Tag); tag != tags || isGoalRow(rows[id]) {
 			continue
 		}
 		if b := str(rows[id], "trash_batch_id"); b != "" {
@@ -720,7 +725,10 @@ func (w *world) scenarioRecreate(rt *rapid.T, c *simClient, rows map[string]prot
 // is reusable only after PURGE).
 func (w *world) recreate(rt *rapid.T, c *simClient, rows map[string]proto.Message, lists, tasks []string) {
 	var ids []string
-	for id := range c.purged {
+	for id, kind := range c.purged {
+		if kind == pb.EntityKind_ENTITY_KIND_GOAL || kind == pb.EntityKind_ENTITY_KIND_GOAL_CHECKIN {
+			continue // the goal family draws fresh ids
+		}
 		if _, inUse := rows[id]; !inUse { // not re-created by a pending CREATE
 			ids = append(ids, id)
 		}
@@ -808,6 +816,9 @@ func (w *world) doFlush(rt *rapid.T, c *simClient, lose int) {
 			case rj.Code == pb.RejectCode_REJECT_CODE_INVALID && w.attachmentOwnerRace(rt, m, rj):
 				code += " (attachment owner race)"
 				w.hits[hitAttOwnerRace] = true
+			case rj.Code == pb.RejectCode_REJECT_CODE_INVALID && w.goalGoneRace(rt, m):
+				code += " (goal trashed or purged meanwhile)"
+				w.hits[hitGoalGoneRace] = true
 			case rj.Code == pb.RejectCode_REJECT_CODE_INVALID:
 				rt.Fatalf("the generator emitted an invalid shape: %s %s %s: %s", m.Op, m.Entity, m.Id, rj.Message)
 			}
@@ -904,11 +915,17 @@ func TestConvergence(t *testing.T) {
 				op = rapid.SampledFrom(coverOps).Draw(rt, "coverop")
 			case i%11 == 1: // its own beat, clear of the settings' i%11 == 6
 				op = rapid.SampledFrom(attOps).Draw(rt, "attop")
+			case i%9 == 5: // the goal family (ADR 0069)
+				op = "goal:" + rapid.SampledFrom(goalOps).Draw(rt, "goalop")
 			default:
 				op = rapid.SampledFrom(ops).Draw(rt, "op")
 			}
 			rows := c.visible()
 			lists, tasks := liveIDs(rows)
+			if g, ok := strings.CutPrefix(op, "goal:"); ok {
+				w.goalStep(rt, c, rows, tasks, g)
+				continue
+			}
 			switch op {
 			case "chainList":
 				w.chain(rt, c, lists, false)
@@ -1079,6 +1096,12 @@ func TestConvergence(t *testing.T) {
 			t.Errorf("coverage: no acked %s TASK_TAG in the whole run", op)
 		}
 	}
+	for _, k := range []string{"OP_CREATE/ENTITY_KIND_GOAL", "OP_UPDATE/ENTITY_KIND_GOAL", "OP_DELETE/ENTITY_KIND_GOAL", "OP_RESTORE/ENTITY_KIND_GOAL",
+		"OP_PURGE/ENTITY_KIND_GOAL", "OP_CREATE/ENTITY_KIND_GOAL_CHECKIN", "OP_UPDATE/ENTITY_KIND_GOAL_CHECKIN", "OP_PURGE/ENTITY_KIND_GOAL_CHECKIN"} {
+		if stats.acked[k] == 0 { // a check-in is never trashed or restored on its own
+			t.Errorf("coverage: no acked %s in the whole run", k)
+		}
+	}
 	if stats.acked["OP_CREATE/ENTITY_KIND_ATTACHMENT"] == 0 { // a client only CREATEs an attachment
 		t.Errorf("coverage: no acked CREATE ATTACHMENT in the whole run")
 	}
@@ -1089,7 +1112,8 @@ func TestConvergence(t *testing.T) {
 	for _, k := range []string{hitAttRefFirst, hitAttFlipOn, hitAttFlipOff, hitAttRehomed, hitAttPurged, hitAttPurgeFlip, hitAttReady,
 		hitNoteToTodo, hitNoteCleared, hitCoverCreate, hitCoverSet, hitCoverReplace, hitCoverClear, hitCoverRace, hitCoverNone, hitListCover, hitRepeatSet, hitRepeatNormalized, hitRepeatNested, hitRepeatExdates, hitRepeatPartial, hitRemindersSet, hitRemindersNormalized, hitSettingsSameField, hitSettingsOtherField, hitIdempotentLink, hitIdempotentLater, hitCascade + "ENTITY_KIND_TASK", hitCascade + "ENTITY_KIND_TAG",
 		hitRestoreLinks + "ENTITY_KIND_TASK", hitRestoreLinks + "ENTITY_KIND_TAG",
-		hitBatchPurge + "ENTITY_KIND_LIST", hitBatchPurge + "ENTITY_KIND_TASK", hitBatchPurge + "ENTITY_KIND_TAG", hitBatchPurgeNested, hitBatchPurgeLinks} {
+		hitBatchPurge + "ENTITY_KIND_LIST", hitBatchPurge + "ENTITY_KIND_TASK", hitBatchPurge + "ENTITY_KIND_TAG", hitBatchPurgeNested, hitBatchPurgeLinks,
+		hitBatchPurge + "ENTITY_KIND_GOAL", hitGoalPurgeLinks, hitGoalPurgeIns, hitGoalSameDay} {
 		if stats.checkHits[k] == 0 {
 			t.Errorf("coverage: no %s in the whole run", k)
 		}
@@ -1139,6 +1163,10 @@ func newRow(rt *rapid.T, kind pb.EntityKind) proto.Message {
 		return &pb.UserSettings{}
 	case pb.EntityKind_ENTITY_KIND_ATTACHMENT:
 		return &pb.Attachment{}
+	case pb.EntityKind_ENTITY_KIND_GOAL:
+		return &pb.Goal{}
+	case pb.EntityKind_ENTITY_KIND_GOAL_CHECKIN:
+		return &pb.GoalCheckin{}
 	}
 	rt.Fatalf("change of unknown kind %d", kind)
 	return nil
@@ -1202,6 +1230,9 @@ func (w *world) verifyEffects(rt *rapid.T, sent []*pb.Mutation, res []*pb.Mutati
 		// purges, ADR 0022) carry their own op; checkAttachmentEffects checks them, the generic
 		// checks below see the rest.
 		chs = w.checkAttachmentEffects(rt, m, chs, desc)
+		// A goal's purge clears goal_id on its tasks (UPDATE rows) and purges its check-ins: checkGoalPurge checks
+		// them and leaves the rest.
+		chs = w.checkGoalPurge(rt, m, chs, desc)
 		var own *effect // the last change of the entity the mutation names
 		for j := range chs {
 			if chs[j].entityID == m.Id {
@@ -1243,7 +1274,9 @@ func (w *world) verifyEffects(rt *rapid.T, sent []*pb.Mutation, res []*pb.Mutati
 			}
 			if n := w.scalar(rt, "batch rows", `SELECT (SELECT count(*) FROM list WHERE workspace_id = $1 AND trash_batch_id = $2)
 				+ (SELECT count(*) FROM task WHERE workspace_id = $1 AND trash_batch_id = $2)
-				+ (SELECT count(*) FROM tag WHERE workspace_id = $1 AND trash_batch_id = $2)`, pgtype.UUID{Bytes: w.ws, Valid: true}, mustUUID(rt, m.TrashBatchId)); n != 0 {
+				+ (SELECT count(*) FROM tag WHERE workspace_id = $1 AND trash_batch_id = $2)
+				+ (SELECT count(*) FROM goal WHERE workspace_id = $1 AND trash_batch_id = $2)
+				+ (SELECT count(*) FROM goal_checkin WHERE workspace_id = $1 AND trash_batch_id = $2)`, pgtype.UUID{Bytes: w.ws, Valid: true}, mustUUID(rt, m.TrashBatchId)); n != 0 {
 				rt.Fatalf("acked RESTORE but %d rows of batch %s are still trashed: %s", n, m.TrashBatchId, desc)
 			}
 			w.checkRestoreLinks(rt, m, chs, desc)
@@ -1278,7 +1311,8 @@ func (w *world) checkBatchPurge(rt *rapid.T, m *pb.Mutation, chs []effect, own *
 		rt.Fatalf("acked batch PURGE: the root's change is not the last: %s", desc)
 	}
 	state := map[string]proto.Message{}
-	for _, k := range []pb.EntityKind{pb.EntityKind_ENTITY_KIND_LIST, pb.EntityKind_ENTITY_KIND_TASK, pb.EntityKind_ENTITY_KIND_TAG, pb.EntityKind_ENTITY_KIND_TASK_TAG} {
+	for _, k := range []pb.EntityKind{pb.EntityKind_ENTITY_KIND_LIST, pb.EntityKind_ENTITY_KIND_TASK, pb.EntityKind_ENTITY_KIND_TAG, pb.EntityKind_ENTITY_KIND_TASK_TAG,
+		pb.EntityKind_ENTITY_KIND_GOAL, pb.EntityKind_ENTITY_KIND_GOAL_CHECKIN} {
 		for id, e := range w.lastRows(rt, k, chs[0].syncID) {
 			if e.op != pb.Op_OP_PURGE && e.row != nil {
 				state[id] = e.row
@@ -1348,6 +1382,8 @@ func (w *world) checkBatchPurge(rt *rapid.T, m *pb.Mutation, chs []effect, own *
 			after(id, x.ListId, "task")
 		case *pb.List:
 			after(id, x.ParentId, "list")
+		case *pb.GoalCheckin:
+			after(id, x.GoalId, "check-in")
 		}
 	}
 	w.hits[hitBatchPurge+m.Entity.String()] = true
@@ -1561,6 +1597,7 @@ func (w *world) dbRows(rt *rapid.T) map[string]proto.Message {
 		}
 		out[m.Id] = m
 	}
+	w.dbGoalRows(rt, out)
 	return out
 }
 
@@ -1629,7 +1666,9 @@ func (w *world) assertInvariants(rt *rapid.T) {
 		OR rrule <> '' OR exdates <> '{}' OR reminders <> '[]'::jsonb OR header_sort_key <> '')`)
 	zero("deleted_at / trash_batch_id out of step", `SELECT (SELECT count(*) FROM list WHERE workspace_id = $1 AND (deleted_at IS NULL) <> (trash_batch_id IS NULL))
 		+ (SELECT count(*) FROM task WHERE workspace_id = $1 AND (deleted_at IS NULL) <> (trash_batch_id IS NULL))
-		+ (SELECT count(*) FROM tag WHERE workspace_id = $1 AND (deleted_at IS NULL) <> (trash_batch_id IS NULL))`)
+		+ (SELECT count(*) FROM tag WHERE workspace_id = $1 AND (deleted_at IS NULL) <> (trash_batch_id IS NULL))
+		+ (SELECT count(*) FROM goal WHERE workspace_id = $1 AND (deleted_at IS NULL) <> (trash_batch_id IS NULL))
+		+ (SELECT count(*) FROM goal_checkin WHERE workspace_id = $1 AND (deleted_at IS NULL) <> (trash_batch_id IS NULL))`)
 	zero("completed_at / status out of step", `SELECT count(*) FROM task WHERE workspace_id = $1 AND (status IN ('done', 'wont_do')) <> (completed_at IS NOT NULL)`)
 	// The table's constraint guarantees it: guards against a migration that drops it.
 	zero("repeat without a schedule or exdates without a rule", `SELECT count(*) FROM task WHERE workspace_id = $1
@@ -1648,6 +1687,7 @@ func (w *world) assertInvariants(rt *rapid.T) {
 	zero("link to a missing task or tag", `SELECT count(*) FROM task_tag l WHERE l.workspace_id = $1
 		AND (NOT EXISTS (SELECT 1 FROM task t WHERE t.id = l.task_id) OR NOT EXISTS (SELECT 1 FROM tag g WHERE g.id = l.tag_id))`)
 	w.assertLinkIDs(rt, ws)
+	w.assertGoalInvariants(rt, zero)
 
 	for _, tree := range []struct{ table, parent string }{{"list", "parent_id"}, {"task", "parent_task_id"}} {
 		cte := fmt.Sprintf(`WITH RECURSIVE r(id, depth, path) AS (

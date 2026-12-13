@@ -189,12 +189,78 @@ func (GoalCodec) Validate(ctx context.Context, tx pgx.Tx, ws uuid.UUID, prev, ne
 	return GoalRow{*n}, nil
 }
 
-// MayCascade implements CascadeChecker: a goal cascades nothing.
-func (GoalCodec) MayCascade(_, _ Row, _ planner.Op) bool { return false }
+// MayCascade implements CascadeChecker: a DELETE trashes the goal's check-ins, a PURGE removes them and the links.
+func (GoalCodec) MayCascade(_, _ Row, op planner.Op) bool {
+	return op == planner.OpDelete || op == planner.OpPurge
+}
 
-// Cascade implements Entity: a goal cascades nothing.
-func (GoalCodec) Cascade(context.Context, pgx.Tx, uuid.UUID, Row, Row, planner.Op) ([]Out, error) {
+// Cascade implements Entity (goals spec §4.4). A DELETE trashes the goal's live check-ins in its batch (OpDelete); its
+// tasks keep goal_id. A PURGE hard-deletes every check-in of the goal (before it: goal_checkin.goal_id has no ON DELETE
+// action) and clears goal_id on every task linked to it, live or trashed (OpUpdate), so no link dangles forever.
+func (GoalCodec) Cascade(ctx context.Context, tx pgx.Tx, ws uuid.UUID, _, next Row, op planner.Op) ([]Out, error) {
+	n, err := asGoal(next)
+	if err != nil || n == nil {
+		return nil, errors.Join(err, errors.New("entity: Cascade needs a goal row"))
+	}
+	qs := q.New(tx)
+	switch op {
+	case planner.OpDelete:
+		if n.DeletedAt == nil {
+			return nil, errors.New("entity: goal delete cascade needs a trashed goal row")
+		}
+		live, err := qs.LiveGoalCheckinsByGoal(ctx, pgUUID(n.ID))
+		if err != nil {
+			return nil, fmt.Errorf("live check-ins of goal: %w", err)
+		}
+		rows, err := checkinRows(live, ws)
+		if err != nil {
+			return nil, err
+		}
+		for i, r := range rows {
+			c := r.(GoalCheckinRow)
+			c.DeletedAt, c.TrashBatchID, c.UpdatedAt = n.DeletedAt, n.TrashBatchID, n.UpdatedAt
+			rows[i] = c
+		}
+		return outs(rows, planner.OpDelete), nil
+	case planner.OpPurge:
+		now, err := pushNow(ctx)
+		if err != nil {
+			return nil, err
+		}
+		return goalPurgeRows(ctx, qs, ws, n.ID, micro(now))
+	}
 	return nil, nil
+}
+
+// goalPurgeRows returns what a goal's purge writes before the goal itself: every check-in of the goal (OpPurge) and
+// every task linked to it with goal_id cleared and updated_at = now (OpUpdate). A row of another workspace is corrupt
+// data and an infrastructure error.
+func goalPurgeRows(ctx context.Context, qs *q.Queries, ws, id uuid.UUID, now time.Time) ([]Out, error) {
+	stored, err := qs.GoalCheckinsByGoal(ctx, pgUUID(id))
+	if err != nil {
+		return nil, fmt.Errorf("check-ins of goal: %w", err)
+	}
+	checkins, err := checkinRows(stored, ws)
+	if err != nil {
+		return nil, err
+	}
+	linked, err := qs.TasksByGoal(ctx, pgUUID(id))
+	if err != nil {
+		return nil, fmt.Errorf("tasks of goal: %w", err)
+	}
+	out := outs(checkins, planner.OpPurge)
+	for _, r := range linked {
+		if goUUID(r.WorkspaceID) != ws {
+			return nil, fmt.Errorf("task %s of workspace %s is linked to goal %s of workspace %s", goUUID(r.ID), goUUID(r.WorkspaceID), id, ws)
+		}
+		t, err := TaskFromDB(r)
+		if err != nil {
+			return nil, err
+		}
+		t.GoalID, t.UpdatedAt = nil, now
+		out = append(out, Out{Row: TaskRow{Task: t}, Op: planner.OpUpdate})
+	}
+	return out, nil
 }
 
 // Write implements Entity.
@@ -284,7 +350,8 @@ func (GoalCodec) EncodeChange(r Row, into *pb.Change) ([]byte, error) {
 	return b, nil
 }
 
-// Restore implements Entity. A goal batch holds the one goal (it has no parent and its DELETE cascades nothing).
+// Restore implements Entity. A goal batch holds the one goal and the check-ins its DELETE trashed; the restore returns
+// the goal, then its check-ins. Its tasks kept goal_id, so their links come back as they were.
 func (GoalCodec) Restore(ctx context.Context, tx pgx.Tx, ws, id, batch uuid.UUID, now time.Time) ([]Row, *planner.Error, error) {
 	b, err := loadBatch(ctx, tx, ws, batch)
 	if err != nil {
@@ -305,9 +372,18 @@ func (GoalCodec) Restore(ctx context.Context, tx pgx.Tx, ws, id, batch uuid.UUID
 	if roots := b.roots(); len(roots) != 1 || roots[0] != id {
 		return nil, planner.Reject(planner.CodeInvalid, "goal %s is not the only root of trash batch %s", id, batch), nil
 	}
+	now = micro(now)
 	g := *root
-	g.DeletedAt, g.TrashBatchID, g.UpdatedAt = nil, nil, micro(now)
-	return []Row{GoalRow{g}}, nil, nil
+	g.DeletedAt, g.TrashBatchID, g.UpdatedAt = nil, nil, now
+	out := []Row{GoalRow{g}}
+	for _, c := range b.checkins {
+		if c.GoalID != id {
+			return nil, nil, fmt.Errorf("trash batch %s holds check-in %s of another goal %s", batch, c.ID, c.GoalID)
+		}
+		c.DeletedAt, c.TrashBatchID, c.UpdatedAt = nil, nil, now
+		out = append(out, GoalCheckinRow{c})
+	}
+	return out, nil, nil
 }
 
 // ToPBGoal converts a domain goal to its protocol message.

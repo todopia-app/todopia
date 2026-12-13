@@ -31,7 +31,7 @@ func (e *env) mkGoal(ws uuid.UUID, title string) goal.Goal {
 	return g
 }
 
-// mkCheckin inserts a check-in of g dated date directly (the check-in codec is Task 3's).
+// mkCheckin inserts a check-in of g dated date directly (a trashed one in a batch of its own).
 func (e *env) mkCheckin(g goal.Goal, date string, trashed bool) {
 	e.t.Helper()
 	if _, err := e.tx.Exec(e.ctx, `INSERT INTO goal_checkin (id, workspace_id, goal_id, date, value, deleted_at, trash_batch_id)
@@ -108,7 +108,9 @@ func TestGoalRestore(t *testing.T) {
 	c := entity.GoalCodec{}
 	g := e.mkGoal(e.ws, "run")
 	row := entity.GoalRow{Goal: g}
-	for _, op := range []planner.Op{planner.OpUpdate, planner.OpDelete, planner.OpPurge} {
+	// Without check-ins or linked tasks an UPDATE and a PURGE cascade nothing (TestGoalCheckinsTrashWithTheirGoal and
+	// TestGoalPurgeClearsLinks cover the cascades).
+	for _, op := range []planner.Op{planner.OpUpdate, planner.OpPurge} {
 		if rows, err := c.Cascade(e.ctx, e.tx, e.ws, row, row, op); err != nil || len(rows) != 0 {
 			t.Fatalf("%v cascade: %v %v", op, rows, err)
 		}
