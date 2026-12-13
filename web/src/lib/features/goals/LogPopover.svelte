@@ -1,7 +1,7 @@
 <script lang="ts">
   import { onMount, untrack } from "svelte";
   import { Button, Popover } from "../../ui";
-  import { parseValue, type LogHint } from "./page";
+  import { editableValue, parseValue, type LogHint } from "./page";
 
   // A value in a popover under `anchor` (goals spec §6.3): Log progress ("<goal> — now", a live hint) and a history
   // row's Edit. The field starts with `initial`, selected; `Enter` or Save hands a parsed number to `onsave` (Save is
@@ -13,6 +13,7 @@
     label,
     initial,
     prefix,
+    locale,
     hint,
     onsave,
     onclose,
@@ -24,15 +25,17 @@
     label: string;
     initial: number;
     prefix: string;
+    /** The page's number locale: the field shows `initial` in it and reads the typing by it. */
+    locale: string;
     hint?: (value: number | undefined) => LogHint | undefined;
     onsave: (value: number) => void;
     onclose: () => void;
   } = $props();
 
   // The field starts from the value at opening; a later change of `initial` (a sync) does not overwrite the typing.
-  let text = $state(untrack(() => String(initial)));
+  let text = $state(untrack(() => editableValue(initial, locale)));
   let input = $state<HTMLInputElement>();
-  const value = $derived(parseValue(text, prefix));
+  const value = $derived(parseValue(text, prefix, locale));
   const shown = $derived(hint?.(value));
 
   onMount(() => {

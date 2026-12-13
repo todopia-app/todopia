@@ -82,3 +82,27 @@ export function reducedMotion(on: boolean) {
   const stub = (q: string) => ({ matches: on, media: q, onchange: null, addEventListener() {}, removeEventListener() {}, addListener() {}, removeListener() {}, dispatchEvent: () => false }) as MediaQueryList;
   return vi.spyOn(window, "matchMedia").mockImplementation((q: string) => (q.includes("prefers-reduced-motion") ? stub(q) : real(q)));
 }
+
+/**
+ * Frames by hand: `requestAnimationFrame` queues and `performance.now` reads a clock that only `advance(ms)` moves,
+ * running the frames queued so far at the new time (a cancelled one does not run).
+ */
+export function manualFrames() {
+  let clock = 1000;
+  let next = 1;
+  const queue = new Map<number, FrameRequestCallback>();
+  vi.spyOn(performance, "now").mockImplementation(() => clock);
+  vi.spyOn(window, "requestAnimationFrame").mockImplementation((cb) => {
+    queue.set(next, cb);
+    return next++;
+  });
+  vi.spyOn(window, "cancelAnimationFrame").mockImplementation((id) => void queue.delete(id));
+  return {
+    advance(ms: number) {
+      clock += ms;
+      const due = [...queue.values()];
+      queue.clear();
+      for (const cb of due) cb(clock);
+    },
+  };
+}

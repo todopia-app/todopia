@@ -162,6 +162,7 @@
     label="{dayMonth(editing.row.date)} — value"
     initial={editing.row.value}
     prefix={goal.prefix}
+    {locale}
     onsave={saveEdit}
     onclose={() => (editing = undefined)}
   />

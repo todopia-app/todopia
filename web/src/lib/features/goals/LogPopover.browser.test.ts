@@ -2,7 +2,7 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import { page, userEvent } from "vitest/browser";
 import "../../ui/tokens.css";
 import { EntityKind, Op } from "../../core/pb/todopia/sync/v1/entities_pb";
-import { mountGoalPage, reducedMotion } from "../../../../test/goal-page-harness";
+import { manualFrames, mountGoalPage, reducedMotion } from "../../../../test/goal-page-harness";
 
 // Log progress (goals spec §6.3, §6.5; Review Focus 4): the popover under the button, prefilled with the current value
 // and selected, its live hint; Enter logs today's value through `goal.log`, the mascot travels to it, the passed
@@ -72,8 +72,41 @@ describe("Log progress", () => {
     await expect.poll(() => marker().getAttribute("data-value")).toBe("23000");
     expect(passed(25000)).toBe(false);
     expect(passed(10000)).toBe(true);
-    await new Promise((r) => setTimeout(r, 400));
+    // Under reduced motion a celebration would be up in the same flush as the marker: none is.
     expect(card().query()).toBeNull();
+  });
+
+  it("a lower value logged under an open card closes it", async () => {
+    reducedMotion(true);
+    const { openLog } = await mountGoalPage();
+    openLog();
+    await log("25100");
+    await expect.element(card()).toBeVisible();
+    openLog();
+    // Typed over the selected value, so nothing presses the card (a press would close it by itself).
+    await expect.element(field()).toHaveFocus();
+    await userEvent.keyboard("23000{Enter}");
+    await expect.poll(() => marker().getAttribute("data-value")).toBe("23000");
+    expect(card().query()).toBeNull();
+  });
+
+  it("a log during a travel starts from where the marker is", async () => {
+    reducedMotion(false);
+    const frames = manualFrames();
+    const { openLog } = await mountGoalPage();
+    openLog();
+    await log("24000");
+    frames.advance(550); // half way, ease-out: 23,400 + 600 × 0.875 = 23,925
+    await expect.poll(() => Number(marker().getAttribute("data-value"))).toBeCloseTo(23925, 0);
+    openLog();
+    await log("23000");
+    // No jump: the marker is still where the first travel left it, then moves on from there.
+    expect(Number(marker().getAttribute("data-value"))).toBeCloseTo(23925, 0);
+    frames.advance(1);
+    await expect.poll(() => Number(marker().getAttribute("data-value"))).toBeLessThan(23925);
+    expect(Number(marker().getAttribute("data-value"))).toBeGreaterThan(23900);
+    frames.advance(1100);
+    await expect.poll(() => marker().getAttribute("data-value")).toBe("23000");
   });
 
   it("past several milestones and the target, only the goal is celebrated", async () => {

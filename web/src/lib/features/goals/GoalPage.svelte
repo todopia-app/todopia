@@ -78,7 +78,8 @@
 
   function save(value: number) {
     logOpen = false;
-    const from = numbers?.current;
+    // A log during a travel starts from where the marker is, not from the store's value.
+    const from = travel?.value ?? numbers?.current;
     if (from === undefined || commands.run("goal.log", { goalId, value }) !== "ran") return;
     arrive(from, numbers?.current ?? value);
   }
@@ -88,6 +89,8 @@
     cancelAnimationFrame(frame);
     clearTimeout(timer);
     travel = undefined;
+    // A new log closes a card still open from the last one (a lower value must not leave "Milestone reached" up).
+    celebration = undefined;
     const g = goal;
     if (g === undefined) return;
     const stop = crossed(g, from, to).at(-1);
@@ -96,6 +99,8 @@
       if (stop !== undefined) celebrate(stop, !still);
       return;
     }
+    // The marker stays at `from` until the first frame (no frame shows the store's value before the travel).
+    travel = { from, value: from };
     const t0 = performance.now();
     const step = (now: number) => {
       const t = Math.min(1, (now - t0) / TRAVEL_MS);
@@ -155,7 +160,7 @@
       <Road {goal} value={shown} from={travel?.from} plan={numbers.plan} {mascot} {locale} />
     </div>
 
-    <Numbers cards={numberCards(goal, numbers, locale)} />
+    <div class="numbers-row"><Numbers cards={numberCards(goal, numbers, locale)} /></div>
 
     <div class="cols">
       <History {goal} {rows} {numbers} {today} {locale} {commands} />
@@ -169,6 +174,7 @@
         label="{goal.title} — now"
         initial={numbers.current}
         prefix={goal.prefix}
+        {locale}
         hint={(v) => logHint(goal, numbers.current, since, v, locale)}
         onsave={save}
         onclose={() => (logOpen = false)}
@@ -191,7 +197,11 @@
     background: var(--background);
     color: var(--foreground);
   }
-  .goal-page > :not(.back) {
+  /* The page's column: each row is the page's own element (a child component's root would not match a scoped rule). */
+  .head,
+  .road-panel,
+  .numbers-row,
+  .cols {
     max-width: 62.5rem;
     margin-inline: auto;
   }
@@ -303,7 +313,7 @@
     background: var(--card);
     box-shadow: var(--shadow);
   }
-  .goal-page > :global(.numbers) {
+  .numbers-row {
     margin-top: var(--space-4);
   }
   .cols {

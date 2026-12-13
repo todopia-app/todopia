@@ -5,7 +5,8 @@ import { ScheduleKind, TaskStatus } from "../../core/pb/todopia/sync/v1/entities
 import { epochDayOfIso } from "../../core/time";
 import type { GoalNumbers } from "../../model/goal-math";
 import { goal, task } from "../../../../test/sync-fixtures";
-import { dayMonth, fullDate, logHint, monthYear, numberCards, parseValue, signed, statusText, stepsOf, weekDone } from "./page";
+import { formatFull } from "../../model/goal-math";
+import { dayMonth, editableValue, fullDate, logHint, monthYear, numberCards, parseValue, signed, statusText, stepsOf, weekDone } from "./page";
 
 // The goal page's words and lists (goals spec §6.2-§6.3), pure: the numbers' cards, the status, the log hint, the
 // parsing of a typed value, the steps.
@@ -57,6 +58,9 @@ describe("numberCards", () => {
     expect(cards[1]!.hint).toBe("to finish by Dec 2027 · 13 months left");
     expect(cards[2]!.hint).toBe("1 month after the deadline");
     expect(numberCards(yt, base({ forecast: "2027-06-01" }), L)[2]!.hint).toBe("before the deadline");
+    expect(numberCards(yt, base({ forecast: "2028-01-09" }), L)[2]!.hint).toBe("9 days after the deadline");
+    expect(numberCards(yt, base({ forecast: "2028-01-01" }), L)[2]!.hint).toBe("1 day after the deadline");
+    expect(numberCards(yt, base({ forecast: "2028-04-30" }), L)[2]!.hint).toBe("4 months after the deadline");
   });
 
   it("a goal that goes down signs its pace and its need negative", () => {
@@ -88,23 +92,48 @@ describe("numberCards", () => {
   });
 });
 
+const PV = (text: string, prefix: string, locale = L) => parseValue(text, prefix, locale);
+
 describe("parseValue", () => {
   it("reads grouped and decimal numbers, a minus and the goal's prefix", () => {
-    expect(parseValue("25100", "")).toBe(25100);
-    expect(parseValue(" 25,100 ", "")).toBe(25100);
-    expect(parseValue("1,234,567.5", "")).toBe(1234567.5);
-    expect(parseValue("92,5", "")).toBe(92.5);
-    expect(parseValue("1.234,5", "")).toBe(1234.5);
-    expect(parseValue("−3", "")).toBe(-3);
-    expect(parseValue("$1,200", "$")).toBe(1200);
-    expect(parseValue("25 100", "")).toBe(25100);
+    expect(PV("25100", "")).toBe(25100);
+    expect(PV(" 25,100 ", "")).toBe(25100);
+    expect(PV("1,234,567.5", "")).toBe(1234567.5);
+    expect(PV("92,5", "")).toBe(92.5);
+    expect(PV("1.234,5", "")).toBe(1234.5);
+    expect(PV("−3", "")).toBe(-3);
+    expect(PV("$1,200", "$")).toBe(1200);
+    expect(PV("25 100", "")).toBe(25100);
+  });
+
+  it("reads the locale's grouping and decimal separator first: de-DE groups with a point, ru-RU and fr-FR with spaces", () => {
+    expect(PV("25.100", "", "de-DE")).toBe(25100);
+    expect(PV("1.234.567,5", "", "de-DE")).toBe(1234567.5);
+    expect(PV("92,5", "", "de-DE")).toBe(92.5);
+    expect(PV("92.5", "", "de-DE")).toBe(92.5); // not a grouping: the other convention's decimal
+    expect(PV("1,234", "", "ru-RU")).toBe(1.234);
+    expect(PV("1\u00a0234,5", "", "ru-RU")).toBe(1234.5);
+    expect(PV("25\u202f100", "", "fr-FR")).toBe(25100);
+    expect(PV("1’234.5", "", "de-CH")).toBe(1234.5);
+    expect(PV("25.100", "", "en-US")).toBe(25.1);
+  });
+
+  it("round-trips what the field shows and what the page shows, in each locale", () => {
+    for (const locale of ["en-US", "de-DE", "ru-RU", "fr-FR", "de-CH", "hi-IN"]) {
+      for (const v of [23400, 92.5, -0.9, 1234567.25, 0, 0.05]) {
+        expect(PV(editableValue(v, locale), "", locale), `${locale} ${editableValue(v, locale)}`).toBe(v);
+        expect(PV(formatFull(v, "", locale), "", locale), `${locale} ${formatFull(v, "", locale)}`).toBe(v);
+      }
+    }
+    expect(editableValue(23400, "de-DE")).toBe("23400");
+    expect(editableValue(92.5, "de-DE")).toBe("92,5");
   });
 
   it("nothing for an empty or a non-number", () => {
-    expect(parseValue("", "")).toBeUndefined();
-    expect(parseValue("  ", "")).toBeUndefined();
-    expect(parseValue("abc", "")).toBeUndefined();
-    expect(parseValue("1e999", "")).toBeUndefined();
+    expect(PV("", "")).toBeUndefined();
+    expect(PV("  ", "")).toBeUndefined();
+    expect(PV("abc", "")).toBeUndefined();
+    expect(PV("1e999", "")).toBeUndefined();
   });
 });
 

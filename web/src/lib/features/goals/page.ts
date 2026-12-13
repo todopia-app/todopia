@@ -89,23 +89,57 @@ function forecast(g: Goal, n: GoalNumbers): NumberCard {
   if (n.forecast === null) return { label, value: "—", hint: "At this pace you don't get closer" };
   if (n.forecast === undefined) return { label, value: "—", hint: NO_PACE };
   if (g.deadline === "") return { label, value: monthYear(n.forecast) };
-  const late = Math.round((utc(n.forecast) - utc(g.deadline)) / 86_400_000 / DAYS_PER_MONTH);
-  return { label, value: monthYear(n.forecast), hint: n.forecast <= g.deadline ? "before the deadline" : `${plural(Math.max(1, late), "month")} after the deadline` };
+  if (n.forecast <= g.deadline) return { label, value: monthYear(n.forecast), hint: "before the deadline" };
+  // Days under a month, then months.
+  const days = Math.round((utc(n.forecast) - utc(g.deadline)) / 86_400_000);
+  const late = days < DAYS_PER_MONTH ? plural(days, "day") : plural(Math.round(days / DAYS_PER_MONTH), "month");
+  return { label, value: monthYear(n.forecast), hint: `${late} after the deadline` };
+}
+
+/** The locale's group and decimal separators (cached per locale). */
+const separatorCache = new Map<string, { group: string; decimal: string }>();
+function separators(locale: string): { group: string; decimal: string } {
+  let sep = separatorCache.get(locale);
+  if (sep === undefined) {
+    const parts = new Intl.NumberFormat(locale).formatToParts(12345.6);
+    sep = { group: parts.find((p) => p.type === "group")?.value ?? "", decimal: parts.find((p) => p.type === "decimal")?.value ?? "." };
+    separatorCache.set(locale, sep);
+  }
+  return sep;
+}
+
+const escape = (c: string): string => c.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+/** Spaces (U+00A0 and U+202F included: fr-FR, ru-RU group with them), apostrophes (de-CH) and underscores. */
+const FILLER = /[\s'’_]/g;
+
+/** A value as the Log field shows it to edit: the locale's decimal separator, no grouping, Latin digits. */
+export function editableValue(v: number, locale: string): string {
+  return new Intl.NumberFormat(locale, { maximumFractionDigits: 2, useGrouping: false, numberingSystem: "latn" }).format(v).replace(/−/g, "-");
 }
 
 /**
- * A typed value: digits with a minus (`-` or `−`), the goal's prefix, spaces and a grouping comma or point; the last
- * of a comma and a point is the decimal one, and a lone comma is decimal unless it groups thousands ("25,100").
+ * A typed value in `locale`: digits with a minus (`-` or `−`), the goal's prefix, spaces. The locale decides first: its
+ * grouping ("25.100" is 25,100 in de-DE) and its decimal separator ("1,234" is 1.234 in ru-RU). Text that is neither
+ * (the other convention) falls back: of a comma and a point the last is decimal, and a lone one is decimal unless it
+ * groups thousands. `editableValue` and `formatFull` round-trip through it.
  */
-export function parseValue(text: string, prefix: string): number | undefined {
+export function parseValue(text: string, prefix: string, locale: string): number | undefined {
   let s = text.trim().replace(/−/g, "-");
   if (prefix !== "") s = s.replace(prefix, "");
-  s = s.replace(/[\s'’_]/g, "");
+  s = s.replace(FILLER, "");
   if (s === "") return undefined;
-  const comma = s.lastIndexOf(",");
-  const point = s.lastIndexOf(".");
-  if (comma >= 0 && point >= 0) s = comma > point ? s.replace(/\./g, "").replace(",", ".") : s.replace(/,/g, "");
-  else if (comma >= 0) s = /^-?\d{1,3}(,\d{3})+$/.test(s) ? s.replace(/,/g, "") : s.replace(",", ".");
+  const { group, decimal } = separators(locale);
+  const g = group.replace(FILLER, "");
+  const d = escape(decimal);
+  if (g !== "" && new RegExp(`^-?\\d{1,3}(${escape(g)}\\d{3})+(${d}\\d+)?$`).test(s)) s = s.split(g).join("").replace(decimal, ".");
+  else if (new RegExp(`^-?\\d*${d}\\d+$`).test(s)) s = s.replace(decimal, ".");
+  else {
+    const comma = s.lastIndexOf(",");
+    const point = s.lastIndexOf(".");
+    if (comma >= 0 && point >= 0) s = comma > point ? s.replace(/\./g, "").replace(",", ".") : s.replace(/,/g, "");
+    else if (comma >= 0) s = /^-?\d{1,3}(,\d{3})+$/.test(s) ? s.replace(/,/g, "") : s.replace(",", ".");
+    else if (point >= 0 && /^-?\d{1,3}(\.\d{3}){2,}$/.test(s)) s = s.replace(/\./g, "");
+  }
   if (!/^-?(\d+\.?\d*|\.\d+)$/.test(s)) return undefined;
   const v = Number(s);
   return Number.isFinite(v) ? v : undefined;

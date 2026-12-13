@@ -53,6 +53,28 @@ describe("GoalPage", () => {
     expect(cards[0]!.textContent).toContain("+");
   });
 
+  it("on a wide area every row keeps the page's column: the numbers line up with the header and the columns", async () => {
+    await page.viewport(1800, 900);
+    const target = document.body.appendChild(document.createElement("div"));
+    target.style.cssText = "position: fixed; inset: 0; display: flex";
+    try {
+      await mountGoalPage({ target });
+      await expect.element(page.getByRole("region", { name: "Numbers" })).toBeVisible();
+      const box = (el: Element) => el.getBoundingClientRect();
+      const numbers = box(page.getByRole("region", { name: "Numbers" }).element());
+      const head = box(document.querySelector("header")!);
+      const history = box(page.getByRole("region", { name: "History" }).element());
+      const steps = box(page.getByRole("region", { name: "Steps" }).element());
+      const road = box(document.querySelector("[data-marker]")!.closest("svg")!);
+      expect(numbers.width).toBeLessThan(target.getBoundingClientRect().width - 200);
+      for (const r of [head, road, history]) expect(Math.abs(r.left - numbers.left)).toBeLessThan(24);
+      expect(Math.abs(steps.right - numbers.right)).toBeLessThan(24);
+    } finally {
+      target.remove();
+      await page.viewport(1280, 800);
+    }
+  });
+
   it("the history lists the last four check-ins with their deltas, newest first", async () => {
     await mountGoalPage();
     await expect.poll(async () => (await historyRows()).length).toBe(4);
