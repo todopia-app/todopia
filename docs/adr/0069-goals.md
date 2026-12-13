@@ -32,6 +32,8 @@ server arrival; a repeated field is replaced as a whole.
 
 ## Consequences
 
-- One re-bootstrap per device (the snapshot shape changes); old tabs reload on the protocol bump.
+- One re-bootstrap per device on the new build (its kind set changes, so the stored snapshot's shape does). The
+  protocol is 10 but the server's minimum stays 7, so an old tab is not made to reload: it keeps syncing, skips the
+  unknown kinds and leaves the unknown fields alone (its updates are masked), and sees goals once it reloads.
 - Android and iOS skip the unknown kinds until their ports; their mask tables learn `goal_id` and `pinned_goal_id` now.
 - The trash readers, the daily `trash-purge` and account deletion include goals.

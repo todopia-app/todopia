@@ -341,19 +341,29 @@ Where the build differs from the text above, in short; the rest stands.
   evenly. A check-in row without a server `created_at` yet ranks as the latest of its date. Values are rounded to 2
   decimals before a mutation is built, and the dialog judges rounded values.
 - **§6.1 Sidebar.** The section folds from its header (a toggle with `aria-expanded`, persisted like a list's fold).
-  The row menu reads "Edit goal", "Pin to top bar" / "Unpin from top bar", "Delete goal".
+  The row menu reads "Edit goal…", "Pin to top bar" / "Unpin from top bar", "Delete goal".
 - **§6.2 / §6.3 History.** "Delete" on a history row deletes the day: every live row of that goal and date is purged,
   and undo restores only the row that was read for that date.
-- **§6.4 Started on** accepts today as well as an earlier day.
+- **§4.2 Several check-ins of one day** are not listed in an edit view of that day (not built): the history shows the
+  day's read value, Edit changes that row and Delete deletes the whole day (R10).
+- **§6.4 Started on** accepts today as well as an earlier day; Edit also accepts the goal's own start when another
+  zone made it "tomorrow" (the date is judged against max(today, that start)), so such a goal still edits.
 - **§6.8 Commands.** `goal.pin` has per-variant titles, "Pin goal: <title>" and "Unpin goal" (no entry for the goal
   already pinned). `goal.log` dates its check-in max(today, the goal's `start_date`), so a goal started "tomorrow" in
   another zone never rejects a log. `l` is the plain key `l`. `goal.delete` is a pure data command; the page closes
   when its goal is no longer live. The calendar commands that move the view (previous / next, go to date, view,
   Today, the calendar nav) close an open goal page first and then act; zoom and `j` / `k` are unavailable on it.
   Opening a goal closes a compact editor anchored to a calendar card.
+  `goal.editDialog` and `goal.delete` default to the open page's goal: ⌘K offers "Edit goal: <title>…" and "Delete goal:
+  <title>" there; a sidebar row's menu reads "Edit goal…" and "Delete goal". `goal.create` takes the dialog's id.
 - **§8 Size.** The shell loads the `goals` chunk itself when a goal opens (and at idle), with the page's lazy goal
   step; the goal commands' builders live in a lazy step. The shell grew past the planned +1.0 KB; ADR 0070 records the
   figures and the new limit.
 - **§8 Card mark.** It also reads progress (the check-ins), not only `goal_id`, colour and target; it hides under a
   minimum card height and width.
 - **§6.7 All-day header bars** show no goal mark; that is left for the owner to decide.
+- **Copies keep the link.** A repeating step's done, won't-do or detached occurrence copy and a duplicate (⌥-drag copy
+  included, every copied subtask too) carry the original's `goal_id`, so a repeating step's completions count on the
+  goal page and show the card mark.
+- **Export.** The data export (billing spec §5.4) holds `goals` and `goalCheckins`, the trash included (schema 1,
+  additive), so an account without access keeps its goals exportable (ADR 0064).

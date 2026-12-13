@@ -7,8 +7,8 @@ import { createLazyChunk } from "./editor-chunk";
 const chunk = createLazyChunk(() => Promise.all([import("../lib/features/goals"), loadGoalStep()]).then(([m]) => m));
 
 /**
- * The goal page's chunk (`features/goals`, goals spec §8), preloaded when the shell is idle (`Shell`) and loaded by
- * `GoalHost` at the first open otherwise.
+ * The goal page's chunk (`features/goals`, goals spec §8, R13), preloaded when the shell is idle and loaded by `Shell`'s
+ * `mountGoals` when a goal opens (or the goal dialog is asked for) before that; `GoalHost` is in the chunk.
  */
 export const loadGoals: () => Promise<typeof import("../lib/features/goals")> = chunk.load;
 
