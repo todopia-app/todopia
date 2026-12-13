@@ -159,6 +159,11 @@ func restoreTask(id, batch uuid.UUID) *pb.Mutation {
 		TrashBatchId: batch.String()}
 }
 
+func purgeBatch(id, batch uuid.UUID) *pb.Mutation {
+	return &pb.Mutation{ClientMutId: uuid.NewString(), Entity: pb.EntityKind_ENTITY_KIND_TASK, Id: id.String(), Op: pb.Op_OP_PURGE,
+		TrashBatchId: batch.String()}
+}
+
 func wantAcks(t *testing.T, res []*pb.MutationResult) {
 	t.Helper()
 	for i, r := range res {
@@ -300,6 +305,26 @@ func TestHookWritesNothingWhenPushRollsBack(t *testing.T) {
 	var tasks int
 	if err := e.pool.QueryRow(e.ctx, `SELECT count(*) FROM task WHERE id = $1`, id).Scan(&tasks); err != nil || tasks != 0 {
 		t.Fatalf("tasks after a rolled back push = %d (%v), want 0", tasks, err)
+	}
+}
+
+// A batch purge's rows carry no pre-image and none is a mutation's own row: such a push would change rows with no step
+// to undo them by, so a recorded one is refused and rolls back, the batch untouched.
+func TestHookRefusesAPushWithoutSteps(t *testing.T) {
+	e := newEnv(t)
+	parent, child, batch := uuid.New(), uuid.New(), uuid.New()
+	wantAcks(t, e.apply(e.ctx, createTask(parent, e.inbox, "Parent"), createSubtask(child, parent, e.inbox, "Child")))
+	wantAcks(t, e.apply(e.ctx, trashTask(parent, batch)))
+	if _, err := e.eng.Apply(actions.WithMeta(e.ctx, e.meta("move_to_trash", "")), e.ws, e.user,
+		[]*pb.Mutation{purgeBatch(parent, batch)}); err == nil {
+		t.Fatal("a recorded batch purge applied, want an error")
+	}
+	if n := e.actionCount(); n != 0 {
+		t.Fatalf("assistant_action rows after a refused push = %d, want 0", n)
+	}
+	var rows int
+	if err := e.pool.QueryRow(e.ctx, `SELECT count(*) FROM task WHERE trash_batch_id = $1`, batch).Scan(&rows); err != nil || rows != 2 {
+		t.Fatalf("rows of the batch after a refused purge = %d (%v), want 2", rows, err)
 	}
 }
 
