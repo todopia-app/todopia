@@ -45,7 +45,7 @@ export const THEMES: readonly ThemeInfo[] = [
     id: DEFAULT_DARK,
     title: "Default Dark",
     scheme: "dark",
-    background: "oklch(0.2 0.009 70)",
+    background: "oklch(0.182 0 0)",
   },
   // Paper (themes round 1): ivory paper, ink, Literata.
   { id: "paper", title: "Paper", scheme: "light", background: "oklch(0.951 0.017 85)", load: () => import("./paper.css"), voice: "drop" },
