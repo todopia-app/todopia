@@ -79,7 +79,7 @@
     gap: var(--space-1);
   }
   .label {
-    font-size: var(--text-15);
+    font-size: var(--text-13);
     font-weight: 500;
     color: var(--foreground);
   }
@@ -97,7 +97,7 @@
     color: var(--foreground);
     box-shadow: var(--shadow-2xs);
     font: inherit;
-    font-size: var(--text-15);
+    font-size: var(--text-13);
     transition:
       border-color var(--transition-duration-fast) var(--ease-out),
       box-shadow var(--transition-duration-fast) var(--ease-out);

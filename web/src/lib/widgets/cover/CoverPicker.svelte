@@ -318,7 +318,7 @@
     border-radius: var(--radius-control);
     background: var(--primary);
     color: var(--primary-foreground);
-    font-size: var(--text-15);
+    font-size: var(--text-13);
   }
   .remove {
     height: 1.75rem;
@@ -328,7 +328,7 @@
     background: transparent;
     color: var(--muted-foreground);
     font: inherit;
-    font-size: var(--text-15);
+    font-size: var(--text-13);
     cursor: var(--cursor-hand);
   }
   @media (hover: hover) and (pointer: fine) {
@@ -360,7 +360,7 @@
     background: transparent;
     color: var(--foreground);
     font: inherit;
-    font-size: var(--text-15);
+    font-size: var(--text-13);
   }
   .search input::-webkit-search-cancel-button {
     display: none;
@@ -420,7 +420,7 @@
     border-radius: 0 0 0.5rem 0.5rem;
     background: linear-gradient(transparent, rgb(0 0 0 / 0.6));
     color: #fff;
-    font-size: var(--text-15);
+    font-size: var(--text-13);
     line-height: 1.3;
     text-overflow: ellipsis;
     white-space: nowrap;
@@ -446,11 +446,11 @@
     margin: 0;
     padding: var(--space-3) var(--space-1);
     color: var(--muted-foreground);
-    font-size: var(--text-15);
+    font-size: var(--text-13);
   }
   .foot {
     align-self: flex-start;
     color: var(--muted-foreground);
-    font-size: var(--text-15);
+    font-size: var(--text-13);
   }
 </style>

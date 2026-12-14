@@ -32,7 +32,7 @@
     border: 1px solid transparent;
     border-radius: var(--radius-control);
     font: inherit;
-    font-size: var(--text-15);
+    font-size: var(--text-13);
     font-weight: 600;
     line-height: 1;
     white-space: nowrap;

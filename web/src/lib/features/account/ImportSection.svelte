@@ -239,7 +239,7 @@
     flex-direction: column;
     gap: var(--space-2);
     padding: var(--space-3) 0;
-    font-size: var(--text-15);
+    font-size: var(--text-13);
   }
   .actions,
   .run {
@@ -256,7 +256,7 @@
   .note,
   .alert {
     margin: 0;
-    font-size: var(--text-15);
+    font-size: var(--text-13);
     overflow-wrap: anywhere;
   }
   .note {
@@ -271,7 +271,7 @@
   .title {
     margin: 0 0 calc(var(--space-2) * -1);
     color: var(--muted-foreground);
-    font-size: var(--text-15);
+    font-size: var(--text-13);
     font-weight: 500;
   }
   /* Read, not seen: the live region, and each Undo's run. */

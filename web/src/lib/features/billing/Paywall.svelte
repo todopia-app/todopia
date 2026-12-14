@@ -417,7 +417,7 @@
   }
   p {
     margin: 0;
-    font-size: var(--text-15);
+    font-size: var(--text-13);
   }
   .lead,
   .fine,
@@ -468,7 +468,7 @@
   }
   h3 {
     margin: 0;
-    font-size: var(--text-15);
+    font-size: var(--text-13);
     font-weight: 600;
   }
   .price {

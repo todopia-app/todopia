@@ -1177,7 +1177,7 @@
     display: flex;
     align-items: center;
     gap: var(--space-2);
-    font-size: var(--text-15);
+    font-size: var(--text-13);
     font-weight: 600;
   }
   .bar-calendar {
@@ -1274,7 +1274,7 @@
   }
   .sync {
     color: var(--muted-foreground);
-    font-size: var(--text-15);
+    font-size: var(--text-13);
     white-space: nowrap;
   }
   .sync.warn {

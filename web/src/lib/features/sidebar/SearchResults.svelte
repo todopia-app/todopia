@@ -416,11 +416,11 @@
   .more {
     margin: var(--space-3) var(--space-4);
     color: var(--muted-foreground);
-    font-size: var(--text-15);
+    font-size: var(--text-13);
   }
   .note,
   .more {
-    font-size: var(--text-15);
+    font-size: var(--text-13);
   }
   .more {
     margin: 0;
@@ -437,7 +437,7 @@
     border-radius: var(--radius-control);
     background: var(--secondary);
     color: var(--secondary-foreground);
-    font-size: var(--text-15);
+    font-size: var(--text-13);
   }
   .dot {
     flex: none;
@@ -450,7 +450,7 @@
   .backlog {
     flex: none;
     color: var(--muted-foreground);
-    font-size: var(--text-15);
+    font-size: var(--text-13);
     font-weight: 600;
     letter-spacing: 0.04em;
     text-transform: uppercase;
@@ -479,7 +479,7 @@
     background: transparent;
     color: var(--muted-foreground);
     font: inherit;
-    font-size: var(--text-15);
+    font-size: var(--text-13);
     text-align: left;
     cursor: var(--cursor-hand);
     transition: background-color var(--transition-duration-fast) var(--ease-out);

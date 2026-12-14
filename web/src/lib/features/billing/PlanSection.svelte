@@ -175,7 +175,7 @@
   }
   p {
     margin: 0;
-    font-size: var(--text-15);
+    font-size: var(--text-13);
   }
   .head {
     display: flex;
@@ -193,7 +193,7 @@
   }
   .period {
     color: var(--muted-foreground);
-    font-size: var(--text-15);
+    font-size: var(--text-13);
     font-weight: 400;
   }
   /* The welcome tour's and the account menu's PRO mark. */

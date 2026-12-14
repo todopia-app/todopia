@@ -21,7 +21,7 @@
     margin: 0;
     padding: 0;
     list-style: none;
-    font-size: var(--text-15);
+    font-size: var(--text-13);
   }
   @media (max-width: 400px) {
     .perks {

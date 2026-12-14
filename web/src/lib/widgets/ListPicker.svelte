@@ -219,7 +219,7 @@
     min-height: 2.375rem;
     padding: 0 var(--space-3) 0 calc(var(--space-3) + var(--depth, 0) * var(--step));
     border-radius: var(--radius-control);
-    font-size: var(--text-15);
+    font-size: var(--text-13);
     cursor: var(--cursor-hand);
   }
   @media (pointer: coarse) {
@@ -264,7 +264,7 @@
     min-width: 0;
     overflow: hidden;
     color: var(--muted-foreground);
-    font-size: var(--text-15);
+    font-size: var(--text-13);
     text-overflow: ellipsis;
     white-space: nowrap;
   }
@@ -285,6 +285,6 @@
   .empty {
     padding: var(--space-4) var(--space-3);
     color: var(--muted-foreground);
-    font-size: var(--text-15);
+    font-size: var(--text-13);
   }
 </style>

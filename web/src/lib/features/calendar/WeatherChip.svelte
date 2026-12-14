@@ -15,7 +15,7 @@
 </script>
 
 <span class="weather-chip" role="img" aria-label={text} data-tip={text} data-weather-day={day.date}>
-  <Icon paths={skyIcon(day.sky, true)} size={16} />
+  <Icon paths={skyIcon(day.sky, true)} size={13} />
   <span class="temp">{high}</span>
 </span>
 
@@ -28,8 +28,9 @@
     right: var(--space-2);
     display: inline-flex;
     align-items: center;
-    gap: 0.25rem;
-    font-size: 0.75rem;
+    gap: 0.1875rem;
+    color: color-mix(in oklch, var(--muted-foreground) 80%, transparent);
+    font-size: var(--text-11);
     font-variant-numeric: tabular-nums lining-nums;
     letter-spacing: var(--tracking-figures);
     line-height: 1rem;

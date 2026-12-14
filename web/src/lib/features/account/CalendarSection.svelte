@@ -243,7 +243,7 @@
     color: var(--secondary-foreground);
     box-shadow: var(--shadow-2xs);
     font: inherit;
-    font-size: var(--text-15);
+    font-size: var(--text-13);
     font-weight: 600;
     white-space: nowrap;
     cursor: var(--cursor-hand);
@@ -275,6 +275,6 @@
   .note {
     margin: var(--space-3) 0 0;
     color: var(--muted-foreground);
-    font-size: var(--text-15);
+    font-size: var(--text-13);
   }
 </style>

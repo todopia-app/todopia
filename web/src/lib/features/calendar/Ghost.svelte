@@ -300,7 +300,7 @@
     border-radius: var(--radius-control);
     background: var(--edge);
     color: var(--background);
-    font-size: var(--text-15);
+    font-size: var(--text-13);
     line-height: 1.25rem;
     text-align: center;
   }
@@ -334,7 +334,7 @@
   .time {
     flex: none;
     color: var(--card-accent, var(--edge));
-    font-size: var(--text-15);
+    font-size: var(--text-13);
     font-variant-numeric: tabular-nums;
   }
   /* The empty checkbox drawn (no input: the draft's one field stays its only input), in the box's own tokens

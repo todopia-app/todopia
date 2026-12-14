@@ -286,7 +286,7 @@
   .hint {
     margin: 0;
     color: var(--muted-foreground);
-    font-size: var(--text-15);
+    font-size: var(--text-13);
   }
   .grid.off {
     opacity: 0.5;
@@ -308,7 +308,7 @@
     align-items: center;
     justify-content: space-between;
     min-height: 2rem;
-    font-size: var(--text-15);
+    font-size: var(--text-13);
   }
   @media (pointer: coarse) {
     .row {
@@ -351,7 +351,7 @@
     grid-template-columns: auto 1fr;
     align-items: start;
     gap: var(--space-2) var(--space-3);
-    font-size: var(--text-15);
+    font-size: var(--text-13);
   }
   .name {
     display: flex;
@@ -373,7 +373,7 @@
     align-items: center;
     min-height: 2rem;
     color: var(--muted-foreground);
-    font-size: var(--text-15);
+    font-size: var(--text-13);
     white-space: nowrap;
   }
   .foot {
@@ -385,6 +385,6 @@
   .note {
     margin-right: auto;
     color: var(--muted-foreground);
-    font-size: var(--text-15);
+    font-size: var(--text-13);
   }
 </style>

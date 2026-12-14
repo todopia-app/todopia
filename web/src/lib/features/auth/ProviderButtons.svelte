@@ -121,7 +121,7 @@
     gap: var(--space-3);
     margin: var(--space-1) 0 0;
     color: var(--muted-foreground);
-    font-size: var(--text-15);
+    font-size: var(--text-13);
   }
   .divider::before,
   .divider::after {

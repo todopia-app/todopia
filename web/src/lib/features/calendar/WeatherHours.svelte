@@ -41,7 +41,7 @@
 
 {#each marks as { h, minute, hh, y } (h.t)}
   <span class="weather-hour" style:--mark-min={minute} style:--y-vis={y?.vis} style:--y-strips={y?.strips} data-weather-hour={String(hh).padStart(2, "0")} aria-hidden="true">
-    <Icon paths={skyIcon(h.sky, h.day)} size={14} />
+    <Icon paths={skyIcon(h.sky, h.day)} size={12} />
     <span class="temp">{formatTemp(h.temp, u)}</span>
   </span>
 {/each}
@@ -56,11 +56,11 @@
     display: inline-flex;
     align-items: center;
     gap: 0.25rem;
-    color: var(--muted-foreground);
-    font-size: 0.8125rem;
+    color: color-mix(in oklch, var(--muted-foreground) 68%, transparent);
+    font-size: var(--text-11);
     font-variant-numeric: tabular-nums lining-nums;
     letter-spacing: var(--tracking-figures);
-    line-height: 14px;
+    line-height: 12px;
     pointer-events: none;
     white-space: nowrap;
   }

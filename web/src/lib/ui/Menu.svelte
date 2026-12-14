@@ -184,7 +184,9 @@
 
   .header {
     padding: var(--space-2) var(--space-3) var(--space-1);
-    font-size: var(--text-15);
+    font-size: var(--text-11);
+    font-weight: 500;
+    letter-spacing: 0.02em;
     color: var(--muted-foreground);
     overflow-wrap: anywhere;
   }
@@ -202,7 +204,7 @@
     background: transparent;
     color: inherit;
     font: inherit;
-    font-size: var(--text-15);
+    font-size: var(--text-13);
     text-align: left;
     cursor: var(--cursor-hand);
     touch-action: manipulation;
@@ -269,7 +271,8 @@
   }
   .hint {
     color: var(--muted-foreground);
-    font-size: var(--text-15);
+    font-family: var(--font-mono);
+    font-size: var(--text-11);
   }
   /* On the --accent surface of the active row, --muted-foreground is 4.47:1 (light): use the first Loam token that passes. */
   .row:focus .hint {

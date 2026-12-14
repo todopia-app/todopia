@@ -82,7 +82,7 @@
     gap: var(--space-2);
     padding-top: var(--space-3);
     border-top: 1px solid var(--border);
-    font-size: var(--text-15);
+    font-size: var(--text-13);
   }
   .name {
     color: var(--muted-foreground);
@@ -90,7 +90,7 @@
   .note {
     margin: 0;
     color: var(--muted-foreground);
-    font-size: var(--text-15);
+    font-size: var(--text-13);
   }
   .link {
     padding: 0;

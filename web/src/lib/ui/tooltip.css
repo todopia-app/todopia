@@ -15,7 +15,7 @@
   background: var(--popover);
   color: var(--popover-foreground);
   box-shadow: var(--shadow-md);
-  font-size: var(--text-15);
+  font-size: var(--text-13);
   line-height: 1.4;
   pointer-events: none;
   opacity: 0;

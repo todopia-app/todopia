@@ -52,7 +52,7 @@
   margin: 0;
   padding: var(--space-2) var(--space-3);
   color: var(--muted-foreground);
-  font-size: var(--text-15);
+  font-size: var(--text-13);
   text-align: center;
 }
 .att-box > .att-img + .att-note {
@@ -155,7 +155,7 @@
   height: 2rem;
   padding: 0 var(--space-3);
   border-radius: var(--radius-control);
-  font-size: var(--text-15);
+  font-size: var(--text-13);
 }
 @media (hover: hover) and (pointer: fine) {
   .att-btn:hover,
@@ -205,7 +205,7 @@
   background: var(--card, var(--background));
   color: var(--foreground);
   font: inherit;
-  font-size: var(--text-15);
+  font-size: var(--text-13);
   text-align: left;
   cursor: var(--cursor-hand);
 }
@@ -243,7 +243,7 @@
 .att-time,
 .att-meta {
   color: var(--muted-foreground);
-  font-size: var(--text-15);
+  font-size: var(--text-13);
   font-variant-numeric: tabular-nums;
 }
 /* The description wraps "anywhere"; a clock never breaks, and its width holds while it counts. */
@@ -299,7 +299,7 @@
   background: var(--muted);
   color: var(--muted-foreground);
   font: inherit;
-  font-size: var(--text-15);
+  font-size: var(--text-13);
   font-weight: 500;
   font-variant-numeric: tabular-nums;
   white-space: nowrap;
@@ -435,7 +435,7 @@ div.scrim .panel[data-att-viewer] > .body {
 }
 .att-count {
   color: var(--muted-foreground);
-  font-size: var(--text-15);
+  font-size: var(--text-13);
   font-variant-numeric: tabular-nums;
 }
 .att-vbtn {
@@ -449,7 +449,7 @@ div.scrim .panel[data-att-viewer] > .body {
   background: transparent;
   color: inherit;
   font: inherit;
-  font-size: var(--text-15);
+  font-size: var(--text-13);
   cursor: var(--cursor-hand);
   touch-action: manipulation;
 }

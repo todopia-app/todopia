@@ -88,7 +88,7 @@
     flex-wrap: wrap;
     align-items: flex-start;
     gap: var(--space-2);
-    font-size: var(--text-15);
+    font-size: var(--text-13);
   }
   .number {
     width: 4rem;
@@ -106,6 +106,6 @@
     flex-basis: 100%;
     margin: 0;
     color: var(--muted-foreground);
-    font-size: var(--text-15);
+    font-size: var(--text-13);
   }
 </style>

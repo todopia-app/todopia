@@ -22,7 +22,7 @@
 <style>
   .text {
     margin: 0 0 var(--space-5);
-    font-size: var(--text-15);
+    font-size: var(--text-13);
   }
   .buttons {
     display: flex;

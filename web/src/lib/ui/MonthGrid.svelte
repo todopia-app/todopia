@@ -228,7 +228,7 @@
     justify-content: space-between;
   }
   .title {
-    font-size: var(--text-15);
+    font-size: var(--text-13);
     font-weight: 600;
     color: var(--foreground);
   }
@@ -244,7 +244,7 @@
   .head {
     padding: var(--space-1) 0;
     text-align: center;
-    font-size: var(--text-15);
+    font-size: var(--text-13);
     font-weight: 500;
     color: var(--muted-foreground);
   }
@@ -254,7 +254,7 @@
     justify-content: center;
     height: 2rem;
     color: var(--foreground);
-    font-size: var(--text-15);
+    font-size: var(--text-13);
     cursor: var(--cursor-hand);
     touch-action: manipulation;
     outline: none;

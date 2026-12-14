@@ -59,7 +59,7 @@
     background: var(--primary);
     color: var(--primary-foreground);
     box-shadow: var(--shadow-sm);
-    font-size: var(--text-15);
+    font-size: var(--text-13);
     font-weight: 600;
     font-variant-numeric: tabular-nums;
     line-height: 20px;

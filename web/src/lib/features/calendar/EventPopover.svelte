@@ -138,7 +138,7 @@
     max-height: min(32rem, 80vh);
     padding: 1rem;
     overflow-y: auto;
-    font-size: var(--text-15);
+    font-size: var(--text-13);
     line-height: 1.375rem;
   }
   .title {

@@ -1440,13 +1440,13 @@
     border-radius: var(--radius-control);
     background: var(--background);
     color: var(--muted-foreground);
-    font-size: var(--text-15);
+    font-size: var(--text-13);
     text-align: center;
     pointer-events: none;
     transform: translate(-50%, -50%);
   }
   .first-run-keys {
-    font-size: var(--text-15);
+    font-size: var(--text-12);
   }
   .first-run kbd {
     padding: 0 var(--space-1);

@@ -227,7 +227,7 @@
     border-color: var(--pop-red-ink);
   }
   .message {
-    font-size: var(--text-15);
+    font-size: var(--text-13);
     color: var(--pop-red-ink);
   }
   .list {
@@ -257,7 +257,7 @@
     height: 2rem;
     padding: 0 var(--space-3);
     border-radius: var(--radius-control);
-    font-size: var(--text-15);
+    font-size: var(--text-13);
     font-variant-numeric: tabular-nums;
     cursor: var(--cursor-hand);
     touch-action: manipulation;

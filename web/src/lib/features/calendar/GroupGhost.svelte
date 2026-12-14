@@ -70,7 +70,7 @@
     border-radius: var(--radius-control);
     background: var(--selection-ring);
     color: var(--background);
-    font-size: var(--text-15);
+    font-size: var(--text-13);
     line-height: 1.25rem;
     text-align: center;
   }

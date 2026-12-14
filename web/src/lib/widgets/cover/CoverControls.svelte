@@ -222,7 +222,7 @@
     background: rgb(0 0 0 / 0.32);
     color: #fff;
     font: inherit;
-    font-size: var(--text-15);
+    font-size: var(--text-13);
     cursor: var(--cursor-hand);
     touch-action: manipulation;
   }
@@ -249,7 +249,7 @@
     margin: 0;
     overflow: hidden;
     color: rgb(255 255 255 / 0.9);
-    font-size: var(--text-15);
+    font-size: var(--text-13);
     text-overflow: ellipsis;
     text-shadow: 0 1px 2px rgb(0 0 0 / 0.5);
     white-space: nowrap;

@@ -23,12 +23,12 @@
   }
   .heading {
     margin: 0;
-    font-size: var(--text-15);
+    font-size: var(--text-13);
     font-weight: var(--weight-title);
   }
   .note {
     margin: 0;
     color: var(--muted-foreground);
-    font-size: var(--text-15);
+    font-size: var(--text-13);
   }
 </style>

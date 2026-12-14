@@ -756,7 +756,7 @@
     padding: 0;
     list-style: none;
     color: var(--muted-foreground);
-    font-size: var(--text-15);
+    font-size: var(--text-13);
   }
   .crumb-item {
     display: inline-flex;
@@ -778,7 +778,7 @@
     background: var(--muted);
     color: var(--foreground);
     font: inherit;
-    font-size: var(--text-15);
+    font-size: var(--text-13);
     cursor: var(--cursor-hand);
     touch-action: manipulation;
     transition:
@@ -851,7 +851,7 @@
   .chip.when {
     min-width: 0;
     margin-left: calc(-1 * var(--space-1));
-    font-size: var(--text-15);
+    font-size: var(--text-13);
   }
   .when-text {
     overflow: hidden;
@@ -1020,7 +1020,7 @@
     background: transparent;
     color: var(--foreground);
     font: inherit;
-    font-size: var(--text-15);
+    font-size: var(--text-13);
     cursor: var(--cursor-hand);
     touch-action: manipulation;
   }
@@ -1044,7 +1044,7 @@
   .occurrence {
     margin: 0;
     color: var(--muted-foreground);
-    font-size: var(--text-15);
+    font-size: var(--text-13);
   }
   .chip .dot {
     width: 0.5rem;
@@ -1066,7 +1066,7 @@
     margin: -0.375rem calc(-1 * var(--space-4));
   }
   .readonly {
-    font-size: var(--text-15);
+    font-size: var(--text-13);
     line-height: 1.5;
     overflow-wrap: anywhere;
     white-space: pre-wrap;
@@ -1077,6 +1077,6 @@
   .error {
     margin: 0;
     color: var(--pop-red-ink);
-    font-size: var(--text-15);
+    font-size: var(--text-13);
   }
 </style>

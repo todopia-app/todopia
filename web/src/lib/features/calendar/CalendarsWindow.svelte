@@ -110,7 +110,7 @@
   }
   .title {
     margin: 0;
-    font-size: var(--text-15);
+    font-size: var(--text-13);
     font-weight: var(--weight-title);
   }
   .notice {
@@ -118,7 +118,7 @@
     padding: 0.5rem 0.625rem;
     border-radius: var(--radius-control);
     background: var(--accent);
-    font-size: var(--text-15);
+    font-size: var(--text-13);
   }
   .notice.error {
     color: var(--destructive);

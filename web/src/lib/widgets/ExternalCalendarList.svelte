@@ -128,7 +128,7 @@
     display: flex;
     flex-direction: column;
     gap: 0.75rem;
-    font-size: var(--text-15);
+    font-size: var(--text-13);
   }
   .account {
     display: flex;
@@ -295,7 +295,7 @@
   .help {
     align-self: center;
     color: var(--muted-foreground);
-    font-size: var(--text-15);
+    font-size: var(--text-13);
     text-decoration: none;
   }
   .help:hover {

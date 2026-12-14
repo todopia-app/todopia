@@ -199,7 +199,7 @@
     gap: var(--space-3);
   }
   .place {
-    font-size: var(--text-15);
+    font-size: var(--text-13);
   }
   .search {
     display: flex;
@@ -220,7 +220,7 @@
     background: none;
     color: var(--foreground);
     font: inherit;
-    font-size: var(--text-15);
+    font-size: var(--text-13);
     text-align: left;
     cursor: pointer;
   }
@@ -243,12 +243,12 @@
   .note {
     margin: 0;
     color: var(--muted-foreground);
-    font-size: var(--text-15);
+    font-size: var(--text-13);
   }
   .attribution {
     margin: 0;
     color: var(--muted-foreground);
-    font-size: var(--text-15);
+    font-size: var(--text-13);
   }
   .attribution a {
     color: inherit;

@@ -210,7 +210,7 @@
     border-radius: var(--radius-control);
     background: var(--popover);
     color: var(--popover-foreground);
-    font-size: var(--text-15);
+    font-size: var(--text-13);
     box-shadow: var(--shadow-lg);
     opacity: 0;
     visibility: hidden;

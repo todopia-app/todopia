@@ -344,8 +344,8 @@
   .md :global(.ProseMirror) {
     min-height: 1.5rem;
     outline: none;
-    font-size: var(--text-15);
-    line-height: 1.5;
+    font-size: var(--text-14);
+    line-height: 1.55;
     overflow-wrap: anywhere;
     white-space: pre-wrap;
   }
@@ -371,7 +371,7 @@
     font-weight: 600;
   }
   .md :global(h3) {
-    font-size: var(--text-15);
+    font-size: var(--text-14);
     font-weight: 600;
   }
   /* Folded headings (`folds.ts`): the chevron sits in the gutter at the heading's left, shown on
@@ -711,7 +711,7 @@
     background: transparent;
     color: inherit;
     font: inherit;
-    font-size: var(--text-15);
+    font-size: var(--text-13);
     text-align: left;
     cursor: var(--cursor-hand);
     outline: none;
@@ -758,7 +758,7 @@
   /* The stored text, read-only while the table chunk loads (`createMarkdownEditor`). */
   .md :global(.md-waiting) {
     min-height: 1.5rem;
-    font-size: var(--text-15);
+    font-size: var(--text-13);
     line-height: 1.5;
     overflow-wrap: anywhere;
     white-space: pre-wrap;
@@ -799,7 +799,7 @@
     height: 2rem;
     padding: 0 var(--space-3);
     border-radius: var(--radius-control);
-    font-size: var(--text-15);
+    font-size: var(--text-13);
     cursor: var(--cursor-hand);
   }
   .option[aria-selected="true"] {
@@ -840,7 +840,7 @@
     background: transparent;
     color: var(--popover-foreground);
     font: inherit;
-    font-size: var(--text-15);
+    font-size: var(--text-13);
     line-height: 1;
     cursor: var(--cursor-hand);
     touch-action: manipulation;

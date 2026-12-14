@@ -239,12 +239,12 @@
   .note {
     margin: 0;
     color: var(--muted-foreground);
-    font-size: var(--text-15);
+    font-size: var(--text-13);
   }
   .status {
     margin: var(--space-3) var(--space-4);
     color: var(--muted-foreground);
-    font-size: var(--text-15);
+    font-size: var(--text-13);
   }
   .entries {
     flex: 1;
@@ -277,13 +277,13 @@
   }
   .name {
     overflow: hidden;
-    font-size: var(--text-15);
+    font-size: var(--text-13);
     text-overflow: ellipsis;
     white-space: nowrap;
   }
   .meta {
     color: var(--muted-foreground);
-    font-size: var(--text-15);
+    font-size: var(--text-13);
   }
   .buttons {
     display: flex;
@@ -300,7 +300,7 @@
     background: var(--secondary);
     color: var(--secondary-foreground);
     font: inherit;
-    font-size: var(--text-15);
+    font-size: var(--text-13);
     font-weight: 600;
     white-space: nowrap;
     cursor: var(--cursor-hand);

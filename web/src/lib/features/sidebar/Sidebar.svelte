@@ -1300,7 +1300,7 @@
   .status {
     margin: var(--space-3) var(--space-2);
     color: var(--muted-foreground);
-    font-size: var(--text-15);
+    font-size: var(--text-13);
   }
   .slot-note {
     display: inline-flex;
@@ -1308,7 +1308,7 @@
     height: 100%;
     padding: 0 var(--space-2);
     color: var(--muted-foreground);
-    font-size: var(--text-15);
+    font-size: var(--text-13);
   }
   .slot-note.retry {
     border: 0;

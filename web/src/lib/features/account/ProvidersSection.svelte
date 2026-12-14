@@ -56,10 +56,10 @@
   }
   .name {
     flex: 1;
-    font-size: var(--text-15);
+    font-size: var(--text-13);
   }
   .state {
     color: var(--muted-foreground);
-    font-size: var(--text-15);
+    font-size: var(--text-13);
   }
 </style>

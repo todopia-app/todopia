@@ -80,7 +80,7 @@
     border-radius: var(--radius-lg);
     background: var(--popover);
     color: var(--popover-foreground);
-    font-size: var(--text-15);
+    font-size: var(--text-13);
     box-shadow: var(--shadow-lg);
   }
   /* --destructive is only ever a border or fill, never behind text (white on it fails AA). */

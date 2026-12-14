@@ -56,7 +56,7 @@
   .group {
     margin: 0 0 var(--space-2);
     color: var(--muted-foreground);
-    font-size: var(--text-15);
+    font-size: var(--text-13);
     font-weight: 500;
   }
   .rows {
@@ -72,7 +72,7 @@
     justify-content: space-between;
     gap: var(--space-4);
     min-height: 2rem;
-    font-size: var(--text-15);
+    font-size: var(--text-13);
   }
   .title {
     min-width: 0;
@@ -93,7 +93,7 @@
     background: var(--secondary);
     color: var(--secondary-foreground);
     font: inherit;
-    font-size: var(--text-15);
+    font-size: var(--text-13);
   }
   .footer {
     display: flex;
@@ -112,7 +112,7 @@
     background: transparent;
     color: var(--foreground);
     font: inherit;
-    font-size: var(--text-15);
+    font-size: var(--text-13);
     cursor: var(--cursor-hand);
   }
   @media (hover: hover) and (pointer: fine) {

@@ -208,7 +208,7 @@
     border-radius: var(--radius-control);
     background: var(--hue-surface);
     color: var(--hue-ink);
-    font-size: var(--text-15);
+    font-size: var(--text-13);
   }
   .name::before {
     content: "#";
@@ -272,7 +272,7 @@
     background: var(--input);
     color: var(--foreground);
     font: inherit;
-    font-size: var(--text-15);
+    font-size: var(--text-13);
   }
   .input:focus {
     border-color: var(--ring);
@@ -289,7 +289,7 @@
   .error {
     margin-top: 0.125rem;
     color: var(--pop-red-ink);
-    font-size: var(--text-15);
+    font-size: var(--text-13);
   }
   .options {
     margin: 0;
@@ -316,7 +316,7 @@
     height: 2rem;
     padding: 0 var(--space-3);
     border-radius: var(--radius-control);
-    font-size: var(--text-15);
+    font-size: var(--text-13);
     white-space: nowrap;
     cursor: var(--cursor-hand);
   }

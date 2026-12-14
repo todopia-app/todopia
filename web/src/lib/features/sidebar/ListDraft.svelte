@@ -106,7 +106,7 @@
     background: var(--input);
     color: inherit;
     font: inherit;
-    font-size: var(--text-15);
+    font-size: var(--text-13);
   }
   /* iOS Safari zooms into inputs under 16px. */
   @media (pointer: coarse) {

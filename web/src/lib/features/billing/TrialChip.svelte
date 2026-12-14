@@ -27,7 +27,7 @@
     background: transparent;
     color: var(--muted-foreground);
     font: inherit;
-    font-size: var(--text-15);
+    font-size: var(--text-13);
     white-space: nowrap;
     cursor: var(--cursor-hand);
   }

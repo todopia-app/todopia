@@ -314,7 +314,7 @@
     gap: var(--space-3);
     padding-top: var(--space-3);
     border-top: 1px solid var(--border);
-    font-size: var(--text-15);
+    font-size: var(--text-13);
   }
   .row {
     display: flex;
@@ -339,7 +339,7 @@
     background: transparent;
     color: var(--foreground);
     font: inherit;
-    font-size: var(--text-15);
+    font-size: var(--text-13);
     cursor: var(--cursor-hand);
     touch-action: manipulation;
   }
@@ -398,7 +398,7 @@
     background: transparent;
     color: var(--foreground);
     font: inherit;
-    font-size: var(--text-15);
+    font-size: var(--text-13);
     cursor: var(--cursor-hand);
     touch-action: manipulation;
   }
@@ -431,6 +431,6 @@
   .preview {
     margin: 0;
     color: var(--muted-foreground);
-    font-size: var(--text-15);
+    font-size: var(--text-13);
   }
 </style>

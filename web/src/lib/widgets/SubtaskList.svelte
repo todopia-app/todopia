@@ -337,7 +337,7 @@
     align-items: baseline;
     margin: 0;
     color: var(--muted-foreground);
-    font-size: var(--text-15);
+    font-size: var(--text-13);
     font-weight: 500;
   }
   .count {
@@ -412,7 +412,7 @@
     background: transparent;
     color: var(--foreground);
     font: inherit;
-    font-size: var(--text-15);
+    font-size: var(--text-13);
     text-align: left;
     text-overflow: ellipsis;
     white-space: nowrap;
@@ -454,7 +454,7 @@
     background: transparent;
     color: var(--foreground);
     font: inherit;
-    font-size: var(--text-15);
+    font-size: var(--text-13);
   }
   .add-input:focus {
     outline: 1px solid var(--ring);

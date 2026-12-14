@@ -72,7 +72,7 @@
     background: transparent;
     color: var(--secondary-foreground);
     font: inherit;
-    font-size: var(--text-15);
+    font-size: var(--text-13);
     cursor: var(--cursor-hand);
     touch-action: manipulation;
     transition:

@@ -190,7 +190,7 @@
     border-radius: var(--radius-control);
     color: var(--foreground);
     font: inherit;
-    font-size: var(--text-15);
+    font-size: var(--text-13);
   }
   .chip {
     padding: 0 var(--space-1) 0 var(--space-3);
@@ -244,7 +244,7 @@
     background: none;
     color: var(--muted-foreground);
     font: inherit;
-    font-size: var(--text-15);
+    font-size: var(--text-13);
     text-decoration: underline;
     cursor: var(--cursor-hand);
     touch-action: manipulation;
@@ -253,6 +253,6 @@
     flex-basis: 100%;
     margin: 0;
     color: var(--muted-foreground);
-    font-size: var(--text-15);
+    font-size: var(--text-13);
   }
 </style>

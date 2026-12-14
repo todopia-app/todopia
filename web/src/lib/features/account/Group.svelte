@@ -30,7 +30,7 @@
   .title {
     margin: 0;
     color: var(--muted-foreground);
-    font-size: var(--text-15);
+    font-size: var(--text-12);
     font-weight: 500;
   }
   .group {

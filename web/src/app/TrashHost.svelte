@@ -69,7 +69,7 @@
     border-left: 1px solid var(--sidebar-border);
     background: var(--sidebar);
     color: var(--muted-foreground);
-    font-size: var(--text-15);
+    font-size: var(--text-13);
   }
   .slot[hidden] {
     display: none;

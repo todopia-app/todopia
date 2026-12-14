@@ -113,12 +113,12 @@
     white-space: nowrap;
   }
   .name {
-    font-size: var(--text-15);
+    font-size: var(--text-13);
     font-weight: 600;
     color: var(--popover-foreground);
   }
   .email {
-    font-size: var(--text-15);
+    font-size: var(--text-13);
     color: var(--muted-foreground);
   }
 </style>

@@ -296,7 +296,9 @@
   .header {
     padding: var(--space-3) var(--space-3) var(--space-1);
     color: var(--muted-foreground);
-    font-size: var(--text-15);
+    font-size: var(--text-11);
+    font-weight: 500;
+    letter-spacing: 0.02em;
   }
   .row {
     display: flex;
@@ -306,7 +308,7 @@
     min-height: 2.375rem;
     padding: 0 var(--space-3);
     border-radius: var(--radius-control);
-    font-size: var(--text-15);
+    font-size: var(--text-13);
     cursor: var(--cursor-hand);
     outline: none;
   }
@@ -369,7 +371,7 @@
     min-width: 0;
     overflow: hidden;
     color: var(--muted-foreground);
-    font-size: var(--text-15);
+    font-size: var(--text-12);
     text-overflow: ellipsis;
     white-space: nowrap;
   }
@@ -377,7 +379,7 @@
   .backlog {
     flex: none;
     color: var(--muted-foreground);
-    font-size: var(--text-15);
+    font-size: var(--text-11);
     font-weight: 600;
     letter-spacing: 0.04em;
     text-transform: uppercase;
@@ -386,8 +388,8 @@
     flex: none;
     margin-left: auto;
     color: var(--muted-foreground);
-    font: inherit;
-    font-size: var(--text-15);
+    font-family: var(--font-mono);
+    font-size: var(--text-11);
   }
   /* On the --accent surface of the active row, --muted-foreground is 4.47:1 (light): use the first Loam token that passes. */
   .row.active .context,
@@ -400,7 +402,7 @@
   .empty {
     padding: var(--space-4) var(--space-3);
     color: var(--muted-foreground);
-    font-size: var(--text-15);
+    font-size: var(--text-13);
   }
   .footer {
     display: flex;
@@ -420,7 +422,7 @@
     background: transparent;
     color: var(--muted-foreground);
     font: inherit;
-    font-size: var(--text-15);
+    font-size: var(--text-13);
     cursor: var(--cursor-hand);
   }
   @media (hover: hover) and (pointer: fine) {

@@ -131,7 +131,7 @@
   }
   p {
     margin: 0;
-    font-size: var(--text-15);
+    font-size: var(--text-13);
   }
   .back {
     display: inline-flex;
@@ -145,7 +145,7 @@
     background: transparent;
     color: var(--muted-foreground);
     font: inherit;
-    font-size: var(--text-15);
+    font-size: var(--text-13);
     cursor: var(--cursor-hand);
   }
   .back:hover {
@@ -177,7 +177,7 @@
     margin: 0;
     padding: var(--space-3) 0;
     border-block: 1px solid var(--border);
-    font-size: var(--text-15);
+    font-size: var(--text-13);
   }
   .totals div {
     display: flex;

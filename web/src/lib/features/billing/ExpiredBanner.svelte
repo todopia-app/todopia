@@ -36,7 +36,7 @@
     border-bottom: 1px solid color-mix(in oklch, var(--border) 50%, transparent);
     background: var(--muted);
     color: var(--foreground);
-    font-size: var(--text-15);
+    font-size: var(--text-13);
   }
   .text {
     display: flex;

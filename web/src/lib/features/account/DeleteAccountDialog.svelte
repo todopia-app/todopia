@@ -52,6 +52,6 @@
   .error {
     margin: 0;
     color: var(--pop-red-ink);
-    font-size: var(--text-15);
+    font-size: var(--text-13);
   }
 </style>

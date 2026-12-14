@@ -55,7 +55,7 @@
 <style>
   .body {
     margin: 0 0 var(--space-4);
-    font-size: var(--text-15);
+    font-size: var(--text-13);
   }
   .actions {
     display: flex;

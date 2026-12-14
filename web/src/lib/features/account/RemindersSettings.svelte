@@ -89,7 +89,7 @@
   }
   .value {
     color: var(--muted-foreground);
-    font-size: var(--text-15);
+    font-size: var(--text-13);
     overflow-wrap: anywhere;
   }
 </style>

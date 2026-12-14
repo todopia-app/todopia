@@ -293,7 +293,7 @@
     min-height: 2rem;
     margin: 0 0 var(--space-3);
     padding: 0 var(--space-3);
-    font-size: var(--text-18);
+    font-size: var(--text-16);
     font-weight: 600;
     letter-spacing: -0.01em;
   }
@@ -310,7 +310,7 @@
     background: transparent;
     color: var(--sidebar-foreground);
     font: inherit;
-    font-size: var(--text-15);
+    font-size: var(--text-13);
     text-align: left;
     cursor: var(--cursor-hand);
   }
@@ -343,7 +343,7 @@
   }
   .content-title {
     margin: 0;
-    font-size: var(--text-18);
+    font-size: var(--text-16);
     font-weight: 600;
     letter-spacing: -0.01em;
   }
@@ -367,7 +367,7 @@
   }
   .heading {
     margin: 0;
-    font-size: var(--text-15);
+    font-size: var(--text-13);
     font-weight: 600;
   }
   .danger {
@@ -376,13 +376,13 @@
   .value {
     margin: 0;
     color: var(--muted-foreground);
-    font-size: var(--text-15);
+    font-size: var(--text-13);
     overflow-wrap: anywhere;
   }
   .note {
     margin: 0;
     color: var(--muted-foreground);
-    font-size: var(--text-15);
+    font-size: var(--text-13);
   }
   /* Below 768 px the dialog is a full-screen sheet: the nav is a row of sections over the content. */
   @media (max-width: 47.9375rem) {

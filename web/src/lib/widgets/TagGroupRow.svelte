@@ -217,7 +217,7 @@
     background: transparent;
     color: inherit;
     font: inherit;
-    font-size: var(--text-15);
+    font-size: var(--text-13);
     font-weight: 500;
     text-align: left;
   }
@@ -245,7 +245,7 @@
   .count {
     flex: none;
     color: var(--muted-foreground);
-    font-size: var(--text-15);
+    font-size: var(--text-13);
     font-variant-numeric: tabular-nums;
   }
   /* On the --accent row, --muted-foreground is 4.47:1 (light): the first Loam token that passes. */

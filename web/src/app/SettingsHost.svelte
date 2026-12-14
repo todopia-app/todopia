@@ -90,6 +90,6 @@
     margin: 0;
     padding: var(--space-5);
     color: var(--muted-foreground);
-    font-size: var(--text-15);
+    font-size: var(--text-13);
   }
 </style>
