@@ -147,7 +147,7 @@ const unknownApp = "Unknown app"
 func (s *Store) Register(ctx context.Context, r Registration) (Client, error) {
 	name := r.Name
 	if strings.TrimSpace(name) == "" && len(r.RedirectURIs) > 0 {
-		name = unnamed(r.RedirectURIs[0])
+		name = unnamed(r.RedirectURIs)
 	}
 	c, err := checkMetadata(name, r.RedirectURIs, r.LogoURI)
 	if err != nil {
@@ -299,26 +299,38 @@ func checkName(name string) (string, error) {
 	case n > maxClientName:
 		return "", fmt.Errorf("%w: client_name is over %d characters", ErrInvalidMetadata, maxClientName)
 	case !utf8.ValidString(name) || strings.ContainsFunc(name, hiddenRune):
-		return "", fmt.Errorf("%w: client_name has a control, format, separator or private-use character", ErrInvalidMetadata)
+		return "", fmt.Errorf("%w: client_name has a control, format, separator, private-use or invisible character", ErrInvalidMetadata)
 	}
 	return name, nil
 }
 
 // hiddenRune is a character a name may not carry: a control (Cc) or format character (Cf: a bidi override, a
-// zero-width joiner), a line or paragraph separator (Zl, Zp: U+2028, U+2029) or a private-use one (Co: drawn as
-// anything a font chooses).
+// zero-width joiner), a line or paragraph separator (Zl, Zp: U+2028, U+2029), a private-use one (Co: drawn as
+// anything a font chooses) or any other default-ignorable code point (defaultIgnorable: variation selectors, the
+// combining grapheme joiner, Hangul fillers — drawn as nothing).
 func hiddenRune(r rune) bool {
-	return unicode.IsControl(r) || unicode.In(r, unicode.Cf, unicode.Zl, unicode.Zp, unicode.Co)
+	return unicode.IsControl(r) || unicode.In(r, unicode.Cf, unicode.Zl, unicode.Zp, unicode.Co) || defaultIgnorable(r)
 }
 
-// unnamed is the name of a registration that declares none: its first redirect's https host, or unknownApp for an app
-// on the device (or a host checkName refuses). The redirect itself is checked after.
-func unnamed(redirect string) string {
-	u, err := url.Parse(redirect)
-	if err != nil || u.Scheme != "https" {
+// unnamed is the name of a registration that declares none: the host of its redirects when every one is https on
+// that same host (a label the person can trust: the code goes only there), else unknownApp — several hosts, or any
+// app on the device or a host checkName refuses. Labelling by the first redirect alone would let a client list
+// "https://claude.ai/cb" first and authorize with another. The redirects themselves are checked after.
+func unnamed(redirects []string) string {
+	var first *url.URL
+	for _, redirect := range redirects {
+		u, err := url.Parse(redirect)
+		if err != nil || u.Scheme != "https" || u.Host == "" || (first != nil && !strings.EqualFold(u.Host, first.Host)) {
+			return unknownApp
+		}
+		if first == nil {
+			first = u
+		}
+	}
+	if first == nil {
 		return unknownApp
 	}
-	host, err := checkName(strings.ToLower(u.Hostname()))
+	host, err := checkName(strings.ToLower(first.Hostname()))
 	if err != nil {
 		return unknownApp
 	}

@@ -99,14 +99,16 @@ func TestRegisterStoresDCRClient(t *testing.T) {
 		t.Fatalf("refused registrations stored %d rows", n-before)
 	}
 
-	// client_name is optional (RFC 7591 §2): a registration without one is named after its first redirect's https
-	// host, or "Unknown app" when that redirect is an app on the device.
+	// client_name is optional (RFC 7591 §2): a registration without one is named after its redirects' https
+	// host when every redirect is https on that one host, else "Unknown app" (an app on the device, several hosts).
 	for _, tc := range []struct {
 		name      string
 		redirects []string
 		want      string
 	}{
-		{"", []string{"https://App.Example/cb", "http://127.0.0.1/cb"}, "app.example"},
+		{"", []string{"https://App.Example/cb", "https://app.example/other"}, "app.example"},
+		{"", []string{"https://claude.ai/cb", "https://evil.example/cb"}, "Unknown app"},
+		{"", []string{"https://App.Example/cb", "http://127.0.0.1/cb"}, "Unknown app"},
 		{"   ", []string{"http://127.0.0.1:33418/callback"}, "Unknown app"},
 		{"", []string{"com.example.app:/oauth", "https://app.example/cb"}, "Unknown app"},
 	} {

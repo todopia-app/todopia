@@ -4,8 +4,6 @@ import (
 	"net/url"
 	"slices"
 	"strings"
-
-	"golang.org/x/text/unicode/norm"
 )
 
 // Known is an assistant the consent page names with its own name and mark (spec §1.2). Key is one of claude,
@@ -87,23 +85,23 @@ func knownScheme(scheme string) (Known, bool) {
 	return Known{}, false
 }
 
-// ClaimsKnownName reports whether a client's self-declared name is a known assistant's name or another name a local
-// assistant goes by, compared trimmed, its spaces collapsed, NFKC-normalised and case-folded (so "CLAUDE", " claude "
-// and a fullwidth "Ｃｌａｕｄｅ" all claim Claude's). The consent page names a client KnownOf does not know that claims
-// one "an app calling itself “…”" (ruling R52): a fork may carry an assistant's name, but never passes for it.
+// ClaimsKnownName reports whether a client's self-declared name reads as a known assistant's name or another name a
+// local assistant goes by: its skeleton (skeleton) is one of theirs. So "CLAUDE", " claude ", a fullwidth "Ｃｌａｕｄｅ",
+// "Cĺaude", "Cla\ufe0fude", a Cyrillic "Сlаudе", a Greek "Cοdex" and "C1aude" all claim one. The consent page names a
+// client KnownOf does not know that claims one "an app calling itself “…”" (ruling R52): a fork may carry an
+// assistant's name, but never passes for it.
 func ClaimsKnownName(name string) bool {
-	folded := strings.Join(strings.Fields(norm.NFKC.String(name)), " ")
-	if folded == "" {
+	sk := skeleton(name)
+	if sk == "" {
 		return false
 	}
-	is := func(n string) bool { return strings.EqualFold(folded, n) }
 	for _, a := range hostedAssistants {
-		if is(a.Name) {
+		if sk == skeleton(a.Name) {
 			return true
 		}
 	}
 	for _, a := range localAssistants {
-		if is(a.Name) || slices.ContainsFunc(a.names, is) {
+		if sk == skeleton(a.Name) || slices.ContainsFunc(a.names, func(n string) bool { return sk == skeleton(n) }) {
 			return true
 		}
 	}

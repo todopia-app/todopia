@@ -381,3 +381,87 @@ func TestClaimsKnownName(t *testing.T) {
 		}
 	}
 }
+
+// A name that hides a known assistant's behind characters that render as nothing, marks over its letters or
+// look-alike letters of another script still claims it (ledger M3).
+func TestClaimsKnownNameSkeleton(t *testing.T) {
+	for _, tc := range []struct{ what, name string }{
+		{"variation selector", "Cla\ufe0fude"},
+		{"supplementary variation selector", "Cla\U000e0100ude"},
+		{"combining grapheme joiner", "Cla\u034fude"},
+		{"Hangul filler", "Cla\u3164ude"},
+		{"halfwidth Hangul filler", "Cla\uffa0ude"},
+		{"Hangul choseong filler", "Cla\u115fude"},
+		{"combining acute over a letter", "C\u0301laude"},
+		{"precomposed acute", "C\u013aaude"},
+		{"Cyrillic a", "Cl\u0430ude"},
+		{"Cyrillic look-alikes", "\u0421l\u0430ud\u0435"},
+		{"Cyrillic Codex", "C\u043ed\u0435x"},
+		{"Greek omicron", "C\u03bfdex"},
+		{"Greek capital omicron", "C\u039fdex"},
+		{"Armenian o", "C\u0585dex"},
+		{"Cherokee C", "\u13dflaude"},
+		{"Latin small capital", "Claud\u1d07"},
+		{"digit one for l", "C1aude"},
+		{"capital i for l", "CIaude"},
+		{"zero for o", "C0dex"},
+		{"I for i in OpenAI", "OpenAl Codex"},
+		{"Cyrillic Gemini CLI", "G\u0435m\u0456n\u0456 CLI"},
+		{"Cyrillic Cursor", "Curs\u043er"},
+		{"marks and fullwidth", "\uff23\u0301laude"},
+	} {
+		if !ClaimsKnownName(tc.name) {
+			t.Errorf("%s: ClaimsKnownName(%q) = false", tc.what, tc.name)
+		}
+	}
+	for _, name := range []string{
+		"\u0410\u0441\u0441\u0438\u0441\u0442\u0435\u043d\u0442", // "Ассистент"
+		"\u65e5\u7a0b\u52a9\u624b",                               // "日程助手"
+		"Clawd", "Claudia", "Codec", "\u0391\u03b8\u03ae\u03bd\u03b1", "Gemin", "Cursors",
+	} {
+		if ClaimsKnownName(name) {
+			t.Errorf("ClaimsKnownName(%q) = true", name)
+		}
+	}
+}
+
+// checkName refuses every default-ignorable code point, not only the format characters.
+func TestCheckNameRefusesDefaultIgnorables(t *testing.T) {
+	for _, r := range []rune{
+		0xfe00, 0xfe0f, 0xe0100, 0xe01ef, 0x034f, 0x115f, 0x1160, 0x3164, 0xffa0, 0x180b, 0x180f, 0x2064, 0x206f,
+		0xe0001, 0x200b, 0x202e, 0x00ad, 0x061c,
+	} {
+		name := "Cla" + string(r) + "ude"
+		if _, err := checkName(name); !errors.Is(err, ErrInvalidMetadata) {
+			t.Errorf("checkName(%q) = %v, want ErrInvalidMetadata", name, err)
+		}
+	}
+	for _, name := range []string{"Claude", "Caf\u00e9", "\u65e5\u7a0b\u52a9\u624b", "\u0410\u0441\u0441\u0438\u0441\u0442\u0435\u043d\u0442", "Claude\u00a0Code"} {
+		if _, err := checkName(name); err != nil {
+			t.Errorf("checkName(%q) = %v", name, err)
+		}
+	}
+}
+
+// An unnamed registration is labelled with a host only when every redirect is https on that one host.
+func TestUnnamed(t *testing.T) {
+	for _, tc := range []struct {
+		redirects []string
+		want      string
+	}{
+		{[]string{"https://App.Example/cb"}, "app.example"},
+		{[]string{"https://app.example/a", "https://APP.example/b"}, "app.example"},
+		{[]string{"https://claude.ai/cb", "https://evil.example/cb"}, unknownApp},
+		{[]string{"https://evil.example/cb", "https://claude.ai/cb"}, unknownApp},
+		{[]string{"https://app.example/cb", "http://127.0.0.1/cb"}, unknownApp},
+		{[]string{"https://app.example/cb", "com.example.app:/oauth"}, unknownApp},
+		{[]string{"https://app.example/cb", "https://app.example:8443/cb"}, unknownApp},
+		{[]string{"http://127.0.0.1/cb"}, unknownApp},
+		{[]string{"cursor://x/cb"}, unknownApp},
+		{nil, unknownApp},
+	} {
+		if got := unnamed(tc.redirects); got != tc.want {
+			t.Errorf("unnamed(%v) = %q, want %q", tc.redirects, got, tc.want)
+		}
+	}
+}

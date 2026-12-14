@@ -144,7 +144,7 @@ up there first (the existing auth screens, returning to the route). Then:
 - The name and mark come from a list of known assistants matched by their client id / redirect host (Claude,
   ChatGPT, Gemini, the known CLIs and editors). Any other client shows its self-declared name with "an app at
   example.com" and a caution line ("Only allow apps you trust."); a loopback redirect shows "an app on this
-  computer". A client not known whose own name is a known assistant's (any case or width) is "an app calling itself
+  computer". A client not known whose own name reads as a known assistant's (any case or width, marks, invisible characters, look-alike letters) is "an app calling itself
   “Claude”"; an https redirect's host must be ASCII (an internationalised one in its punycode form), so a look-alike
   host never reads as a known one (R52).
 - Allow returns the browser to the assistant with a code; Cancel returns an `access_denied`. The page then says

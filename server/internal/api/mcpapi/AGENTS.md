@@ -91,7 +91,7 @@
     is validated; else `""`), and calls `grant.Approve` with `Hosted = !grant.IsNative(redirect)` (never from client
     metadata); Cancel calls `grant.Deny`. A failure → logged, `500 connect_failed`.
   - **The client view:** `name` is the known assistant's (`grant.KnownOf`) else the client's own — and when that own
-    name claims a known assistant's (`grant.ClaimsKnownName`: trimmed, NFKC, case-folded), "an app calling itself
+    name claims a known assistant's (`grant.ClaimsKnownName`: compared by skeleton — NFKC, marks and invisible characters dropped, case-folded, look-alike letters mapped), "an app calling itself
     “{name}”" (ruling R52: a fork never passes for the assistant; the name Allow stores on the grant, so Settings agrees
     with the page); `host` is the
     redirect's host, lowercased, with a non-default port, `""` when `native`; `known` is the `KnownOf` key, omitted
