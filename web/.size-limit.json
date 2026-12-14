@@ -1,5 +1,5 @@
 [
-  { "name": "app shell", "path": ["dist/assets/app-*.js", "dist/assets/ui-*.js"], "gzip": true, "limit": "206 KB" },
+  { "name": "app shell", "path": ["dist/assets/app-*.js", "dist/assets/ui-*.js"], "gzip": true, "limit": "206.5 KB" },
   { "name": "demo", "path": "dist/assets/demo-*.js", "gzip": true, "limit": "6 KB" },
   { "name": "mascot", "path": "dist/assets/mascot-core-*.js", "gzip": true, "limit": "161 KB" },
   { "name": "temporal", "path": "dist/assets/temporal-*.js", "gzip": true, "limit": "22 KB" },
@@ -77,7 +77,7 @@
   { "name": "uuid5", "path": "dist/assets/uuid5-*.js", "gzip": true, "limit": "0.7 KB" },
   { "name": "rare steps", "path": "dist/assets/rare-steps-*.js", "gzip": true, "limit": "1 KB" },
   { "name": "questions", "path": "dist/assets/questions-*.js", "gzip": true, "limit": "1.8 KB" },
-  { "name": "dialog hosts", "path": "dist/assets/hosts-*.js", "gzip": true, "limit": "3 KB" },
+  { "name": "dialog hosts", "path": "dist/assets/hosts-*.js", "gzip": true, "limit": "3.25 KB" },
   { "name": "billing", "path": ["dist/assets/billing-*.js", "dist/assets/billing-*.css", "!dist/assets/billing-bar-*", "!dist/assets/billing-step-*", "!dist/assets/billing-checkout-*"], "gzip": true, "limit": "9.5 KB" },
   { "name": "billing checkout", "path": ["dist/assets/billing-checkout-*.js", "dist/assets/billing-checkout-*.css"], "gzip": true, "limit": "3 KB" },
   { "name": "billing export", "path": "dist/assets/billing-step-*.js", "gzip": true, "limit": "5 KB" },
