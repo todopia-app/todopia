@@ -100,7 +100,7 @@
     height: calc(var(--dur-min) / 1440 * 100% - 1px);
     box-sizing: border-box;
     overflow: hidden;
-    --card-r: calc(var(--radius-card) / 3);
+    --card-r: min(0.5rem, var(--radius-card));
     --edge-r: calc(var(--card-edge) + (1 - sign(var(--card-edge))) * var(--card-r));
     border-left: var(--card-edge) solid var(--edge);
     border-radius:

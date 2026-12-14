@@ -74,7 +74,7 @@
     padding-right: 2.25rem;
     padding-left: 1.875rem;
     border-color: transparent;
-    border-radius: min(var(--radius-lg), 0.5rem);
+    border-radius: min(var(--radius-md), 0.625rem);
     background: color-mix(in oklch, var(--muted) 70%, transparent);
     box-shadow: none;
     font-size: var(--text-13);

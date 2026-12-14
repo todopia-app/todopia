@@ -295,7 +295,7 @@
     width: calc(var(--span) * var(--col-w) - 2 * var(--inset));
     height: calc(var(--lane-px) - 4px);
     border-left: var(--card-edge) solid var(--edge);
-    border-radius: calc(var(--radius-card) / 4);
+    border-radius: min(0.375rem, var(--radius-card));
     box-shadow: var(--card-shadow);
     background: var(--surface);
     color: var(--card-text);

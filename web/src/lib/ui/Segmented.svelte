@@ -58,7 +58,7 @@
     display: inline-flex;
     flex: none;
     padding: 0.125rem;
-    border-radius: var(--radius-control);
+    border-radius: calc(var(--radius-control) + 0.125rem);
     background: var(--muted);
   }
   .option {

@@ -232,7 +232,7 @@
     box-sizing: border-box;
     overflow: hidden;
     /* The theme's edge width (0 in quiet UI / Blossom: flat Google Calendar style, surface alone carries the colour). */
-    --card-r: calc(var(--radius-card) / 3);
+    --card-r: min(0.5rem, var(--radius-card));
     --edge-r: calc(var(--card-edge) + (1 - sign(var(--card-edge))) * var(--card-r));
     border-left: var(--card-edge) solid var(--edge);
     border-radius:

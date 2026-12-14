@@ -1548,7 +1548,7 @@
     height: 2rem;
     box-sizing: border-box;
     padding: 0 0.25rem;
-    border-radius: var(--radius-control);
+    border-radius: var(--radius-full);
     color: var(--foreground);
     font-size: var(--text-18);
     font-weight: 400;

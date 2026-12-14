@@ -92,7 +92,7 @@
     height: 2rem;
     padding: 0 var(--space-3);
     border: 1px solid var(--border);
-    border-radius: var(--radius-lg);
+    border-radius: var(--radius-md);
     background: var(--input);
     color: var(--foreground);
     box-shadow: var(--shadow-2xs);

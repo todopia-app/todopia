@@ -194,7 +194,7 @@
     overflow: hidden;
     /* The card it becomes (`Card.svelte`): the list's colour edge and surface, the card's shadow and checkbox, the
        title and time where the card has them; outlined in the card's focus ring, the field being focused. */
-    --card-r: calc(var(--radius-card) / 3);
+    --card-r: min(0.5rem, var(--radius-card));
     --edge-r: calc(var(--card-edge) + (1 - sign(var(--card-edge))) * var(--card-r));
     padding: 0.3125rem 0.5rem 0.3125rem 1.6875rem;
     border-left: var(--card-edge) solid var(--hue-edge);
@@ -244,7 +244,7 @@
     align-items: center;
     gap: 0.25rem;
     padding: 0 0.25rem 0 0.375rem;
-    border-radius: calc(var(--radius-card) / 4);
+    border-radius: min(0.375rem, var(--radius-card));
   }
   .draft:not(.bar) .check {
     position: absolute;

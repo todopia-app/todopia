@@ -45,7 +45,7 @@
     display: inline-flex;
     flex: none;
     /* Concentric with the drawn ring (its corner plus the 1.5 px margin): an owner's backdrop disc follows the shape. */
-    border-radius: calc(var(--radius-control) / 2 + 1.5px);
+    border-radius: var(--radius-full);
   }
   svg {
     overflow: visible;
@@ -64,7 +64,7 @@
   rect {
     fill: none;
     stroke-width: 1.75;
-    rx: calc(var(--radius-control) / 2);
+    rx: 50%;
   }
   .ring-track {
     stroke: var(--border);

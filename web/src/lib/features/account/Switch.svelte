@@ -26,7 +26,7 @@
     width: 2.25rem;
     height: 1.25rem;
     margin: 0;
-    border-radius: var(--radius-control);
+    border-radius: var(--radius-full);
     background: var(--border);
     cursor: var(--cursor-hand);
     transition: background-color var(--transition-duration-fast) var(--ease-out);
@@ -41,7 +41,7 @@
     left: 0.125rem;
     width: 1rem;
     height: 1rem;
-    border-radius: max(0px, calc(var(--radius-control) - 0.125rem)); /* concentric with the track */
+    border-radius: var(--radius-full);
     background: var(--background);
     box-shadow: var(--shadow-xs);
     transition: translate var(--transition-duration-fast) var(--ease-out);

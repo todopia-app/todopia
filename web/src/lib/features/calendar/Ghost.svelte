@@ -161,7 +161,7 @@
     overflow: hidden;
     padding: 0.125rem 0.25rem;
     border: 1.5px dashed var(--edge);
-    border-radius: calc(var(--radius-card) / 4);
+    border-radius: min(0.5rem, var(--radius-card));
     background: color-mix(in oklab, var(--surface) 80%, transparent);
     color: var(--card-text);
     font-size: var(--text-13);
@@ -210,13 +210,14 @@
      the corner. The release only puts the caret in. */
   .ghost.create {
     --lift: 1;
-    --edge-r: calc(var(--card-edge) + (1 - sign(var(--card-edge))) * var(--radius-card) / 4);
+    --card-r: min(0.5rem, var(--radius-card));
+    --edge-r: calc(var(--card-edge) + (1 - sign(var(--card-edge))) * var(--card-r));
     padding: 0 0.25rem 0 1.625rem;
     border: 0;
     border-left: var(--card-edge) solid var(--edge);
     border-radius:
-      var(--edge-r) calc(var(--radius-card) / 4) calc(var(--radius-card) / 4) var(--edge-r) /
-      min(calc(var(--radius-card) / 4), 15%);
+      var(--edge-r) var(--card-r) var(--card-r) var(--edge-r) /
+      min(var(--card-r), 15%);
     outline: 1.5px dashed var(--card-ring);
     outline-offset: -1.5px;
     background: var(--surface);
@@ -226,7 +227,7 @@
   }
   .ghost.create.bar {
     padding: 0 0.25rem 0 0.375rem;
-    border-radius: calc(var(--radius-card) / 4);
+    border-radius: min(0.375rem, var(--radius-card));
   }
   .create .text {
     padding-block: 0.25rem;
