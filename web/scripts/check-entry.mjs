@@ -143,7 +143,7 @@ export function blobSources(/** @type {string[]} */ sources) {
  * (`features/sidebar/tree-keys.ts`), the sidebar's outside drop zone (`features/sidebar/outside-zone.ts`, notes 2026-11-21), `widgets/TagGroupRow.svelte`, `features/calendar/Draft.svelte` and the
  * calendar's rubber band (`features/calendar/band.ts`, multi-selection §6.2) with its group drag ghosts
  * (`features/calendar/GroupGhost.svelte`, §6.1), the sidebar's inline drafts (`features/sidebar/TaskDraft.svelte`,
- * `ListDraft.svelte`, Motto 2026-11-20), the month label's dropdown (`features/calendar/MonthMenu.svelte`, UX polish 4), the
+ * `ListDraft.svelte`, Motto 2026-11-20), the sidebar's goal rows (`features/sidebar/GoalRows.svelte`, ADR 0070), the month label's dropdown (`features/calendar/MonthMenu.svelte`, UX polish 4), the
  * task menu of a calendar card or bar (`features/calendar/TaskMenu.svelte`, owner 2026-11-22), the night strip's UI
  * (`features/calendar/night/`: `night.ts`, `NightStrip`, `NightChips`, `NightGutter`, `night-counts.ts`; hide the night,
  * spec 2026-11-30 §10), a popover's place in the Tab order (`ui/tab-order.ts`, owner 2026-11-22) and the tooltip
@@ -151,7 +151,7 @@ export function blobSources(/** @type {string[]} */ sources) {
  */
 export function lazyPartSources(/** @type {string[]} */ sources) {
   return sources.filter((s) =>
-    /src\/lib\/(features\/sidebar\/(tree-keys\.ts|outside-zone\.ts|TaskDraft\.svelte|ListDraft\.svelte)|widgets\/TagGroupRow\.svelte|features\/calendar\/(Draft\.svelte|band\.ts|GroupGhost\.svelte|MonthMenu\.svelte|TaskMenu\.svelte|night\/(night\.ts|Night(Strip|Chips|Gutter)\.svelte|night-counts\.ts))|ui\/(tab-order|tooltip)\.ts)$/.test(s),
+    /src\/lib\/(features\/sidebar\/(tree-keys\.ts|outside-zone\.ts|TaskDraft\.svelte|ListDraft\.svelte|GoalRows\.svelte)|widgets\/TagGroupRow\.svelte|features\/calendar\/(Draft\.svelte|band\.ts|GroupGhost\.svelte|MonthMenu\.svelte|TaskMenu\.svelte|night\/(night\.ts|Night(Strip|Chips|Gutter)\.svelte|night-counts\.ts))|ui\/(tab-order|tooltip)\.ts)$/.test(s),
   );
 }
 

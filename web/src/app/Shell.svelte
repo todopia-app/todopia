@@ -33,7 +33,7 @@
   import { loadUuid5 } from "../lib/core/uuid5-chunk";
   import { AccountMenu } from "../lib/features/account";
   import { Calendar, loadBand, loadDraft, loadNight, loadTaskMenu } from "../lib/features/calendar";
-  import { Sidebar, loadOutsideZone, loadTagGroupRow, loadTreeKeys, preloadSearch } from "../lib/features/sidebar";
+  import { Sidebar, loadGoalRows, loadOutsideZone, loadTagGroupRow, loadTreeKeys, preloadSearch } from "../lib/features/sidebar";
   import { createAccess } from "../lib/model/access.svelte";
   import type { Account } from "../lib/model/account.svelte";
   import { createAttachments } from "../lib/model/attachments.svelte";
@@ -165,6 +165,7 @@
     loadDraft,
     loadTreeKeys,
     loadTagGroupRow,
+    loadGoalRows,
     loadOutsideZone,
     loadBand,
     loadTaskMenu,

@@ -6,7 +6,13 @@ import { commandDefs, createCommands, createRegistry, type CommandContext } from
 import { fakeContext, fakeEngine } from "../../../../test/commands-fixtures";
 import { frame, pointer, sweep } from "../../../../test/sidebar-harness";
 import { goal, goalCheckin, settings } from "../../../../test/sync-fixtures";
+import * as rowsChunk from "./goal-rows-chunk";
 import GoalsSection from "./GoalsSection.svelte";
+
+vi.mock("./goal-rows-chunk", async (importOriginal) => {
+  const real = await importOriginal<typeof import("./goal-rows-chunk")>();
+  return { ...real, loadGoalRows: vi.fn(real.loadGoalRows), loadedGoalRows: vi.fn(real.loadedGoalRows) };
+});
 
 // The Goals section (goals spec §6.1): rows by sort key with ring, title and percent; Reached folds; the menu; the drag.
 
@@ -15,6 +21,8 @@ beforeEach(async () => {
   await page.viewport(400, 800);
   target = document.body.appendChild(document.createElement("div"));
   target.style.cssText = "width: 300px";
+  // `app` preloads the rows' chunk at idle; the tests that hold it pending say so.
+  await rowsChunk.loadGoalRows();
 });
 afterEach(() => {
   vi.restoreAllMocks();
@@ -36,6 +44,7 @@ async function setup(o: { collapsed?: boolean; synced?: false; goals?: ReturnTyp
 }
 const rowIds = () => [...target.querySelectorAll<HTMLElement>(".rows [data-goal-id]")].map((el) => el.dataset.goalId);
 const rowOf = (id: string) => target.querySelector<HTMLElement>(`[data-goal-id="${id}"]`)!;
+const sectionHeight = () => target.querySelector("section")!.getBoundingClientRect().height;
 const menuItems = () => [...document.querySelectorAll('[role="menuitem"] .label')].map((el) => el.textContent?.trim() ?? "");
 
 describe("GoalsSection", () => {
@@ -203,5 +212,28 @@ describe("GoalsSection", () => {
     window.dispatchEvent(pointer("pointerup", x, r.top + 20));
     await frame();
     expect(s.run.mock.calls.filter((c) => c[0] === "goal.reorder")).toHaveLength(0);
+  });
+
+  it("holds the rows' room while their chunk loads, so nothing below moves when they land", async () => {
+    let land!: (m: Awaited<ReturnType<typeof rowsChunk.loadGoalRows>>) => void;
+    vi.mocked(rowsChunk.loadedGoalRows).mockReturnValueOnce(undefined);
+    vi.mocked(rowsChunk.loadGoalRows).mockReturnValueOnce(new Promise((r) => (land = r)));
+    await setup({
+      goals: [goal("a", { sortKey: "a" }), goal("b", { sortKey: "b" }), goal("done", { sortKey: "c" })],
+      checkins: [goalCheckin("c", "done", { value: 100 })],
+    });
+    expect(target.querySelectorAll("[data-goal-id]")).toHaveLength(0);
+    const held = sectionHeight();
+    land(await import("./GoalRows.svelte"));
+    await expect.poll(rowIds).toEqual(["a", "b"]);
+    expect(sectionHeight()).toBeCloseTo(held, 0);
+  });
+
+  it("a failed load of the rows says so; Retry loads them again", async () => {
+    vi.mocked(rowsChunk.loadedGoalRows).mockReturnValueOnce(undefined);
+    vi.mocked(rowsChunk.loadGoalRows).mockRejectedValueOnce(new Error("offline"));
+    const s = await setup({ goals: [goal("g", { title: "Read" })] });
+    await userEvent.click(s.screen.getByRole("button", { name: /could not load/ }));
+    await expect.poll(rowIds).toEqual(["g"]);
   });
 });

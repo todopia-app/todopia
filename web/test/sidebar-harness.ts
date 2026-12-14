@@ -13,6 +13,7 @@ import Sidebar from "../src/lib/features/sidebar/Sidebar.svelte";
 import * as tagChunk from "../src/lib/features/sidebar/tag-group-chunk";
 import * as keysChunk from "../src/lib/features/sidebar/tree-keys-chunk";
 import { loadOutsideZone } from "../src/lib/features/sidebar/outside-zone-chunk";
+import { loadGoalRows } from "../src/lib/features/sidebar/goal-rows-chunk";
 import { fakeContext, fakeEngine, fakeView } from "./commands-fixtures";
 import { wireSelection, type WiredSelection } from "./selection-harness";
 import { list, settings, task } from "./sync-fixtures";
@@ -33,7 +34,7 @@ export function useSidebarHooks(mockedLoaders: Array<(...args: never[]) => unkno
     // Tall enough for the Goals section above the tree (goals spec §6.1); the tree's own height (304 px: what the 400 px stage left it before the Goals section) is fixed in `setup`.
     target.style.cssText = "display: flex; height: 800px";
     // `app` preloads these at idle; tests that hold one pending say so.
-    await Promise.all([keysChunk.loadTreeKeys(), tagChunk.loadTagGroupRow(), loadDuplicate(), loadListSet(), loadOutsideZone()]);
+    await Promise.all([keysChunk.loadTreeKeys(), tagChunk.loadTagGroupRow(), loadDuplicate(), loadListSet(), loadOutsideZone(), loadGoalRows()]);
   });
   afterEach(() => {
     wired?.dispose();
