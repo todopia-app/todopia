@@ -64,8 +64,8 @@ type AgendaOut struct {
 	Zone     string   `json:"zone" jsonschema:"The IANA time zone every time in this result is in."`
 	ZoneNote string   `json:"zone_note,omitempty" jsonschema:"Set when the person's time zone is not known."`
 	Days     []DayOut `json:"days" jsonschema:"The days of the range that have something, in order."`
-	// Truncated is true when the range held more than agendaCap items.
-	Truncated bool `json:"truncated" jsonschema:"True when the range held more than 500 items: only the first 500 are here; ask again from the day after the last one."`
+	// Truncated is true when the range held more than agendaCap items: the listed days are whole (capWholeDays).
+	Truncated bool `json:"truncated" jsonschema:"True when the range held more than 500 items: only whole days up to 500 items are here, so ask again from the day after the last one listed (when the first day alone holds more, it is listed in part and marked incomplete)."`
 }
 
 // DayOut is one day of an agenda.
@@ -74,6 +74,8 @@ type DayOut struct {
 	Weekday string     `json:"weekday"`
 	Tasks   []TaskOut  `json:"tasks" jsonschema:"All-day tasks first, then timed ones by start. A task or an occurrence that spans several days is on every day it covers, with continues on the days after its first."`
 	Events  []EventOut `json:"events" jsonschema:"Calendar events, as tasks are ordered and listed."`
+	// Incomplete marks a single day that held more than agendaCap items: only its first ones are listed.
+	Incomplete bool `json:"incomplete,omitempty" jsonschema:"True when this day alone holds more than 500 items: only its first 500 are here."`
 }
 
 var priorities = [...]string{"none", "low", "medium", "high"}

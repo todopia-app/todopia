@@ -53,10 +53,11 @@ type eventAnswer struct {
 }
 
 type dayAnswer struct {
-	Date    string        `json:"date"`
-	Weekday string        `json:"weekday"`
-	Tasks   []taskAnswer  `json:"tasks"`
-	Events  []eventAnswer `json:"events"`
+	Date       string        `json:"date"`
+	Weekday    string        `json:"weekday"`
+	Tasks      []taskAnswer  `json:"tasks"`
+	Events     []eventAnswer `json:"events"`
+	Incomplete bool          `json:"incomplete"`
 }
 
 type agendaAnswer struct {
@@ -593,6 +594,49 @@ func TestAgendaCapsAt500(t *testing.T) {
 	}
 	if week := e.agenda(cs, map[string]any{"from": "2026-12-14", "to": "2026-12-20"}); week.Truncated || len(week.Days) != 7 {
 		t.Fatalf("a week: %d days, truncated %v", len(week.Days), week.Truncated)
+	}
+}
+
+// When the cap falls partway through a day, that day is left out whole: every listed day is complete, so asking again
+// from the day after the last one listed misses nothing. A single day over the cap is listed in part and says so.
+func TestAgendaCapKeepsWholeDays(t *testing.T) {
+	e := newEnv(t)
+	a := e.account()
+	due := pb.RepeatMode_REPEAT_MODE_DUE
+	e.apply(a,
+		task(uuid.New(), a.inbox, "A", onDays("2026-12-14", "2026-12-14"), repeating("FREQ=DAILY", due)),
+		task(uuid.New(), a.inbox, "B", onDays("2026-12-14", "2026-12-14"), repeating("FREQ=DAILY", due)),
+		task(uuid.New(), a.inbox, "C", onDays("2026-12-14", "2026-12-14"), repeating("FREQ=DAILY", due)),
+	)
+	cs := e.connect(a.token, "")
+	// 3 a day: the 500th item is the second of the 167th day (2027-05-29), so 166 whole days are listed.
+	got := e.agenda(cs, map[string]any{"from": "2026-12-14", "to": "2027-10-09"})
+	if !got.Truncated || len(got.Days) != 166 || got.Days[165].Date != "2027-05-28" {
+		t.Fatalf("truncated %v, %d days, last %q; want 166 whole days to 2027-05-28", got.Truncated, len(got.Days), got.Days[len(got.Days)-1].Date)
+	}
+	for _, d := range got.Days {
+		if len(d.Tasks) != 3 || d.Incomplete {
+			t.Fatalf("%s: %d tasks, incomplete %v; want every listed day whole", d.Date, len(d.Tasks), d.Incomplete)
+		}
+	}
+	next := e.agenda(cs, map[string]any{"from": "2027-05-29", "to": "2027-05-29"})
+	if len(next.Days) != 1 || len(next.Days[0].Tasks) != 3 || next.Truncated {
+		t.Fatalf("the day after the last one listed: %+v", next.Days)
+	}
+
+	// One day with more than 500 items: its first 500, marked incomplete.
+	day := "2026-12-31"
+	for range 6 {
+		muts := make([]*pb.Mutation, 0, 84)
+		for i := range cap(muts) {
+			muts = append(muts, task(uuid.New(), a.inbox, fmt.Sprintf("Party %03d", i), onDays(day, day)))
+		}
+		e.apply(a, muts...)
+	}
+	full := e.agenda(cs, map[string]any{"from": day, "to": "2027-01-01"}) // 504 + 3 on the 31st, 3 on the 1st
+	if !full.Truncated || len(full.Days) != 1 || full.Days[0].Date != day || len(full.Days[0].Tasks) != 500 || !full.Days[0].Incomplete {
+		t.Fatalf("a day over the cap: truncated %v, %d days, first %q with %d tasks, incomplete %v", full.Truncated, len(full.Days),
+			full.Days[0].Date, len(full.Days[0].Tasks), full.Days[0].Incomplete)
 	}
 }
 

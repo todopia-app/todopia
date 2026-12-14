@@ -34,7 +34,7 @@
     workspace's live tasks) and `AssistantTags` (`queries/assistant.sql`).
   - `get_agenda` (`agenda.go`, read): `{from?, to?, zone?}` (days `YYYY-MM-DD`; `from` defaults to today in the zone,
     `to` to `from`; at most 366 days, `to` not before `from`, else a refusal). Answers `AgendaOut`
-    `{"now","zone","zone_note"?,"days":[{"date","weekday","tasks":[TaskOut],"events":[EventOut]}],"truncated"}`: only
+    `{"now","zone","zone_note"?,"days":[{"date","weekday","tasks":[TaskOut],"events":[EventOut],"incomplete"?}],"truncated"}`: only
     the days that have something, in order. The range is midnight to midnight on the zone's wall clock
     (`series.AtWall`, so a midnight in a DST gap resolves as the calendar's). Tasks: `AssistantAgendaTasks` (live tasks
     overlapping the range, any status, subtasks included, plus open repeating ones starting before its end); a series
@@ -50,7 +50,10 @@
     first with `"continues": true` (the same id and the whole start and end; a range that starts inside it included),
     so "what's on Wednesday" sees a Monday-Friday item (`TestAgendaListsMultiDayItemsOnEveryDay`). A day lists all-day
     items first, then timed ones by start (a continued one by its own, earlier start), then by title. At most 500
-    appearances (`agendaCap`, a continued day counts), the earliest; more sets `truncated` (`TestAgendaCapsAt500`). Trashed tasks never appear
+    appearances (`agendaCap`, a continued day counts), the earliest, in whole days (`capWholeDays`): the day the cap
+    falls in is left out, so every listed day is complete and "ask again from the day after the last one" misses
+    nothing; only when the first day alone holds more than 500 are its first 500 listed, with `"incomplete": true`
+    on it; either way `truncated` is set (`TestAgendaCapsAt500`, `TestAgendaCapKeepsWholeDays`). Trashed tasks never appear
     (`TestTrashedTasksNotInAgendaOrFind`).
   - `find_tasks` (`find.go`, read): `{text?, list?, tag?, status?, priority?, scheduled?, from?, to?, page?, limit?,
     zone?}`, each filter applied when given (`AssistantFindTasks`): `text` (trimmed, at most 200 characters) in the

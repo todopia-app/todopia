@@ -122,9 +122,8 @@ func (t *toolset) getAgenda(ctx context.Context, c Caller, in agendaIn) (AgendaO
 			compareBool(a.task == nil, b.task == nil), cmp.Compare(a.title(), b.title()), cmp.Compare(a.id(), b.id()))
 	})
 	out := AgendaOut{Now: now.Format(localTime), Zone: z.Name, ZoneNote: z.Note, Days: []DayOut{}}
-	if len(items) > agendaCap {
-		items, out.Truncated = items[:agendaCap], true
-	}
+	var cut bool
+	items, out.Truncated, cut = capWholeDays(items, agendaCap)
 	for _, it := range items {
 		if n := len(out.Days); n == 0 || out.Days[n-1].Date != it.day.String() {
 			out.Days = append(out.Days, DayOut{Date: it.day.String(), Weekday: weekdayLong[it.day.Weekday()], Tasks: []TaskOut{}, Events: []EventOut{}})
@@ -140,6 +139,9 @@ func (t *toolset) getAgenda(ctx context.Context, c Caller, in agendaIn) (AgendaO
 			d.Events = append(d.Events, ev)
 		}
 	}
+	if cut {
+		out.Days[0].Incomplete = true
+	}
 	// Pointers into the days only once they are built: an append may move a day's tasks.
 	var tasks []*TaskOut
 	for i := range out.Days {
@@ -151,6 +153,23 @@ func (t *toolset) getAgenda(ctx context.Context, c Caller, in agendaIn) (AgendaO
 		return AgendaOut{}, fmt.Errorf("get_agenda: %w", err)
 	}
 	return out, nil
+}
+
+// capWholeDays keeps at most limit of the sorted items, whole days only, so that every listed day is complete and the
+// range can go on from the day after the last one: the day the limit falls in is left out. When that is the first
+// day (one day alone holds more than limit), its first limit items are kept and cut reports it.
+func capWholeDays(items []agendaItem, limit int) (kept []agendaItem, truncated, cut bool) {
+	if len(items) <= limit {
+		return items, false, false
+	}
+	end := limit
+	for end > 0 && items[end-1].day == items[limit].day {
+		end--
+	}
+	if end == 0 {
+		return items[:limit], true, true
+	}
+	return items[:end], true, false
 }
 
 func (it agendaItem) title() string {
