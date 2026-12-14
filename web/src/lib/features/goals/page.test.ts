@@ -6,7 +6,7 @@ import { epochDayOfIso } from "../../core/time";
 import type { GoalNumbers } from "../../model/goal-math";
 import { goal, task } from "../../../../test/sync-fixtures";
 import { formatFull } from "../../model/goal-math";
-import { dayMonth, editableValue, fullDate, logHint, monthYear, numberCards, parseValue, signed, statusText, stepsOf, weekDone } from "./page";
+import { dayMonth, editableValue, fullDate, linkable, logHint, monthYear, numberCards, parseValue, signed, statusText, stepsOf, weekDone } from "./page";
 
 // The goal page's words and lists (goals spec §6.2-§6.3), pure: the numbers' cards, the status, the log hint, the
 // parsing of a typed value, the steps.
@@ -214,5 +214,23 @@ describe("steps", () => {
     expect(weekDone(tasks, "yt", today, 1, ZONE)).toBe(3); // Mon Dec 7: d10, d12, now (just done here), not d6
     expect(weekDone(tasks, "yt", today, 7, ZONE)).toBe(1); // Sun Dec 13: only the one just done
     expect(weekDone(tasks, "yt", today, 6, ZONE)).toBe(2); // Sat Dec 12
+  });
+});
+
+describe("linkable", () => {
+  const ts = create(TimestampSchema, { seconds: 1n });
+
+  it("offers a live open task, unlinked or a step of another goal, backlog included", () => {
+    expect(linkable(task("a", {}), "yt")).toBe(true);
+    expect(linkable(task("b", { goalId: "other" }), "yt")).toBe(true);
+    expect(linkable(task("c", { status: TaskStatus.BACKLOG }), "yt")).toBe(true);
+  });
+
+  it("never offers a step of this goal, a closed task, a note or a deleted task", () => {
+    expect(linkable(task("a", { goalId: "yt" }), "yt")).toBe(false);
+    expect(linkable(task("b", { status: TaskStatus.DONE }), "yt")).toBe(false);
+    expect(linkable(task("c", { status: TaskStatus.WONT_DO }), "yt")).toBe(false);
+    expect(linkable(task("d", { status: TaskStatus.NOTE }), "yt")).toBe(false);
+    expect(linkable(task("e", { deletedAt: ts }), "yt")).toBe(false);
   });
 });

@@ -195,6 +195,14 @@ export function logHint(g: Goal, current: number, since: string, v: number | und
 const completedDay = (t: Task, today: number, zone: string): number =>
   t.completedAt === undefined ? today : wallClock(Number(t.completedAt.seconds) * 1000 + t.completedAt.nanos / 1e6, zone).day;
 
+/**
+ * A task the step field may offer to link to goal `goalId` (a search hit): live, open (not done, won't do or a note) and
+ * not already one of its steps.
+ */
+export function linkable(t: Task, goalId: string): boolean {
+  return t.deletedAt === undefined && t.goalId !== goalId && !isClosed(t) && t.status !== TaskStatus.NOTE;
+}
+
 /** The goal's live steps: open ones by start day (unscheduled last), then those done in the last 7 days, newest first. */
 export function stepsOf(tasks: Iterable<Task>, goalId: string, today: number, zone: string): { open: Task[]; done: Task[] } {
   const open: { t: Task; day: number }[] = [];

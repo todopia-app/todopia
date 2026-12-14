@@ -8,6 +8,7 @@
   import { crossed, formatFull, goalNumbers, progress } from "../../model/goal-math";
   import { hueOf } from "../../model/list";
   import { preferences } from "../../model/settings";
+  import type { Search } from "../../search";
   import type { SyncEngine } from "../../sync";
   import { Icon } from "../../ui";
   import { themeMascotIconUrl } from "../../ui/themes/catalog";
@@ -31,6 +32,7 @@
   let {
     engine,
     commands,
+    search,
     goalId,
     today,
     userId,
@@ -40,6 +42,8 @@
   }: {
     engine: SyncEngine;
     commands: Commands;
+    /** The app's task search, for the steps' field. */
+    search?: Search;
     goalId: string;
     /** The device's today, `YYYY-MM-DD` (the page's numbers are as of it). */
     today: string;
@@ -245,6 +249,7 @@
         <Steps
           {engine}
           {commands}
+          {search}
           {goalId}
           today={todayDay}
           weekStart={prefs.weekStart}

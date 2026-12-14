@@ -335,11 +335,11 @@
           <path class="flag" d="M 1 -40 L 26 -33 L 1 -25 Z" />
           <circle class="foot" r="5" />
         </g>
-        <text class="value summit-val halo anchor-start" x={q.x + 32} y={q.y - 28}>
+        <text class="value halo anchor-start" x={q.x + 32} y={q.y - 28}>
           {formatCompact(s.value, goal.prefix, locale)}
         </text>
         {#if deadline}
-          <text class="cap summit-cap halo anchor-start" x={q.x + 32} y={q.y - 13}>{deadline}</text>
+          <text class="cap halo anchor-start" x={q.x + 32} y={q.y - 13}>{deadline}</text>
         {/if}
       {:else}
         <g class="camp" transform="translate({q.x} {q.y})">
@@ -364,8 +364,6 @@
         <!-- svelte-ignore a11y_click_events_have_key_events, a11y_no_static_element_interactions -->
         <g
           class="step-marker"
-          class:is-done={st.done}
-          class:is-open={!st.done}
           class:active
           data-step-marker={st.task.id}
           data-step-done={st.done || undefined}
@@ -487,10 +485,7 @@
     );
   }
   .fore {
-    fill: light-dark(
-      color-mix(in oklab, var(--goal-ink) 14%, var(--muted)),
-      color-mix(in oklab, var(--goal-ink) 14%, var(--muted))
-    );
+    fill: color-mix(in oklab, var(--goal-ink) 14%, var(--muted));
   }
   .fore-shade {
     fill: light-dark(
@@ -575,18 +570,12 @@
     font-size: 15px;
     font-weight: 600;
   }
-  .summit-val {
-    font-size: 15px;
-  }
   .small {
     font-size: 13px;
   }
   .cap {
     font-size: 12px;
     fill: var(--muted-foreground);
-  }
-  .summit-cap {
-    font-size: 12px;
   }
 
   .tent-lit {

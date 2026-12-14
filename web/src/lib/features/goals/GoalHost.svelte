@@ -3,6 +3,7 @@
   import type { Commands } from "../../commands";
   import { atWallTime, dateOfEpochDay, deviceZone, isoOfEpochDay, wallClock } from "../../core/time";
   import { liveGoal } from "../../model/goal";
+  import type { Search } from "../../search";
   import type { SyncEngine } from "../../sync";
   import GoalPage from "./GoalPage.svelte";
 
@@ -13,6 +14,7 @@
   let {
     engine,
     commands,
+    search,
     goalId,
     logAsk,
     userId,
@@ -22,6 +24,8 @@
   }: {
     engine: SyncEngine;
     commands: Commands;
+    /** The app's task search (the steps' field offers open tasks to link). */
+    search?: Search;
     goalId: string;
     /** The last `ui.logProgress` request, a new object each time; one for another goal is not this page's. */
     logAsk?: { goalId: string };
@@ -67,6 +71,6 @@
 
 {#if live}
   {#key goalId}
-    <GoalPage {engine} {commands} {goalId} {today} {userId} {theme} {fanfare} onlog={(open) => (opener = open)} />
+    <GoalPage {engine} {commands} {search} {goalId} {today} {userId} {theme} {fanfare} onlog={(open) => (opener = open)} />
   {/key}
 {/if}

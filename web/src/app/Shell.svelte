@@ -1129,7 +1129,7 @@
           {#if openedGoal !== undefined}
             {@const G = Goals ?? loadedGoals()}
             {#if G}
-              <G.GoalHost {engine} {commands} goalId={openedGoal} {logAsk} userId={account.account?.userId} theme={themeId} fanfare={goalFanfare} onclose={ui.closeGoal} />
+              <G.GoalHost {engine} {commands} search={runtime.search} goalId={openedGoal} {logAsk} userId={account.account?.userId} theme={themeId} fanfare={goalFanfare} onclose={ui.closeGoal} />
             {:else if goalsFailed}
               <p class="goal-wait" role="alert">Goal could not load. <button type="button" onclick={mountGoals}>Retry</button></p>
             {:else}

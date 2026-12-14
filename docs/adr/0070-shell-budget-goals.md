@@ -39,7 +39,7 @@ top bar, so it stays in the shell. The command definitions are thin
 
 1. **The app shell budget is 206 KB gz** (`web/.size-limit.json` "app shell", 201 KB before): the final 205.57 KB
    rounded up to the next 0.5 KB.
-2. **New lazy budgets:** `goals` (the page, the dialog, the road, the chart, the celebration) 19.5 KB (14.87 KB after the dialog's polish: its live head, number fields and quick deadlines; 19.16 KB with the mountain road, owner 2026-12-14: the ridge scene with its sky, camps and the steps as stones, and the hero card; a lazy chunk, so the shell and the cold start are unchanged), `goal step` (the
+2. **New lazy budgets:** `goals` (the page, the dialog, the road, the chart, the celebration) 20.5 KB (14.87 KB after the dialog's polish: its live head, number fields and quick deadlines; 19.16 KB with the mountain road, owner 2026-12-14: the ridge scene with its sky, camps and the steps as stones, and the hero card; a lazy chunk, so the shell and the cold start are unchanged; 20.05 KB with the steps' field that links a task found by the search, owner 2026-12-14), `goal step` (the
    goal commands' run bodies) 2 KB, `goal rows` (the sidebar's goal rows) 2.5 KB. The `task editor` chunk's budget
    grows from 11.5 KB to 11.75 KB for the Goal chip and its menu (11.57 KB).
 3. **The lazy-chunk discipline stays:** goal UI never enters the shell; shell code never imports `model/goal-math`.

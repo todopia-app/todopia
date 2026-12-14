@@ -189,7 +189,7 @@ describe("GoalPage", () => {
   it("+ Add a step creates a task in the Inbox linked to the goal", async () => {
     const { engine } = await mountGoalPage();
     await userEvent.click(page.getByRole("button", { name: "Add a step" }));
-    const field = page.getByRole("textbox", { name: "New step" });
+    const field = page.getByRole("combobox", { name: "New step" });
     await expect.element(field).toHaveFocus();
     await userEvent.keyboard("Cut three Shorts{Enter}");
     await expect.element(page.getByRole("region", { name: "Steps" }).getByText("Cut three Shorts")).toBeVisible();
