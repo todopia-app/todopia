@@ -31,13 +31,14 @@ const (
 
 // authorize checks an authorization request (spec §3.1) and sends the browser to the consent page. The client is
 // read first and the redirect URI checked against it: until then nothing is sent anywhere but a plain page here
-// (an unknown client or redirect could be anyone's). After that every refusal goes back to the redirect URI with an
+// (an unknown client or redirect could be anyone's; a client id or a redirect that is not storable text too — a
+// loopback path's raw byte can match a registered escape, and Postgres refuses it). After that every refusal goes back to the redirect URI with an
 // OAuth error, the state and the issuer (RFC 6749 §4.1.2.1, RFC 9207).
 func (a *api) authorize(w http.ResponseWriter, r *http.Request) {
 	query := r.URL.Query()
 	clientID, ok1 := single(query, "client_id")
 	redirect, ok2 := single(query, "redirect_uri")
-	if !ok1 || !ok2 || clientID == "" || redirect == "" || !storable(clientID) {
+	if !ok1 || !ok2 || clientID == "" || redirect == "" || !storable(clientID) || !storable(redirect) {
 		invalidLinkPage(w)
 		return
 	}

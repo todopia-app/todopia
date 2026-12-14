@@ -59,7 +59,7 @@
     unfetchable client is `ErrNotFound`: its reason — which may name the URL and the address dialed — is logged at Warn,
     never shown) → `grant.MatchRedirect`. Until the redirect is verified nothing is ever sent to it: a missing,
     repeated or unknown client or redirect answers `400` with the plain page "This sign-in link is not valid. Start
-    again from your assistant." (no `Location`; a client id that is not text Postgres stores — invalid UTF-8, a NUL: `storable` — too, so bad input is never a `500`; a read failure is a `500` page). After it, every refusal is a `302` to
+    again from your assistant." (no `Location`; a client id or a redirect that is not text Postgres stores — invalid UTF-8, a NUL: `storable`; a loopback path's raw byte can match a registered escape — too, so bad input is never a `500`; a read failure is a `500` page). After it, every refusal is a `302` to
     the redirect with `error`, `error_description`, `state` (when given) and `iss` = `Origin` (RFC 9207): a repeated
     parameter, a missing `response_type`, `code_challenge_method` other than `S256`, a `code_challenge` that
     `secret.DecodeChallenge` refuses, a `state` over 2048 bytes or not `storable` (sent back without it) → `invalid_request`;

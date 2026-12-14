@@ -724,18 +724,27 @@ func TestAuthorizeNeverRedirectsToUnverifiedURI(t *testing.T) {
 	if err := json.Unmarshal(rec.Body.Bytes(), &reg); err != nil {
 		t.Fatal(err)
 	}
+	// A loopback redirect registered with an escaped byte that is not UTF-8: the same path sent raw matches it.
+	rec = e.register(`{"client_name":"Some CLI","redirect_uris":["http://127.0.0.1/c%FFb"]}`, "")
+	var raw struct {
+		ClientID string `json:"client_id"`
+	}
+	if err := json.Unmarshal(rec.Body.Bytes(), &raw); err != nil || raw.ClientID == "" {
+		t.Fatalf("register = %d %s", rec.Code, rec.Body)
+	}
 	_, challenge := pkce(t)
 	evil := "https://evil.example/cb"
 	for name, v := range map[string]url.Values{
-		"no client":              params("", evil, challenge),
-		"unknown client":         params("tpcl_"+strings.Repeat("a", 43), evil, challenge),
-		"malformed client":       params("evil", evil, challenge),
-		"document not fetched":   params("https://evil.example/client.json", evil, challenge),
-		"unregistered redirect":  params(claudeID, evil, challenge),
-		"no redirect":            params(claudeID, "", challenge),
-		"loopback, another path": params(reg.ClientID, "http://127.0.0.1:5000/other", challenge),
-		"https for loopback":     params(reg.ClientID, "https://127.0.0.1/callback", challenge),
-		"client not UTF-8":       params("https://evil.example/\xff", evil, challenge),
+		"loopback path not UTF-8": params(raw.ClientID, "http://127.0.0.1:5000/c\xffb", challenge),
+		"no client":               params("", evil, challenge),
+		"unknown client":          params("tpcl_"+strings.Repeat("a", 43), evil, challenge),
+		"malformed client":        params("evil", evil, challenge),
+		"document not fetched":    params("https://evil.example/client.json", evil, challenge),
+		"unregistered redirect":   params(claudeID, evil, challenge),
+		"no redirect":             params(claudeID, "", challenge),
+		"loopback, another path":  params(reg.ClientID, "http://127.0.0.1:5000/other", challenge),
+		"https for loopback":      params(reg.ClientID, "https://127.0.0.1/callback", challenge),
+		"client not UTF-8":        params("https://evil.example/\xff", evil, challenge),
 		"repeated redirect": func() url.Values {
 			v := params(claudeID, claudeRedirect, challenge)
 			v.Add("redirect_uri", evil)
