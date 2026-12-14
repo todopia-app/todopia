@@ -485,11 +485,7 @@
     box-shadow: inset 0 0 0 1px var(--border);
   }
   .done {
-    opacity: 0.52;
-  }
-  .done:not(.cover) {
-    --primary: color-mix(in oklch, var(--edge) 48%, var(--surface));
-    --primary-foreground: var(--card-text);
+    opacity: 0.55;
   }
   /* Won't do (Won't do 2026-11-22, spec §5.4): the theme's grey for the surface, the list's colour edge kept (inline, above), and fainter than done. */
   .wont-do {

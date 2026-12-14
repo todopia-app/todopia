@@ -529,11 +529,7 @@
     }
   }
   .done {
-    opacity: 0.52;
-  }
-  .done:not(.cover) {
-    --primary: color-mix(in oklch, var(--edge) 48%, var(--surface));
-    --primary-foreground: var(--card-text);
+    opacity: 0.55;
   }
   .wont-do {
     opacity: var(--wont-do-opacity);
