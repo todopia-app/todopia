@@ -77,6 +77,13 @@ describe("catalog", () => {
     for (const e of all) if (e.command !== undefined) expect(e.command, e.key).toContain(ADDRESS);
   });
 
+  it("VS Code's sign-in step says who asks and what to do, in full", () => {
+    expect(by("vscode").steps).toEqual([
+      "Press Add to VS Code and choose Install in the panel that opens.",
+      "When VS Code asks to start todopia or to sign in, agree. Then sign in to todopia in the browser and press Allow.",
+    ]);
+  });
+
   it("the origin decides the address (a self-host)", () => {
     const e = catalog("https://plan.example.org").find((x) => x.key === "claude")!;
     expect(e.steps.join(" ")).toContain("https://plan.example.org/mcp");

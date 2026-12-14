@@ -233,6 +233,11 @@ export default defineConfig({
             // the bar.
             { name: "billing-api", test: /\/src\/lib\/billing\/api\.ts$/ },
             { name: "billing-bar", test: /\/src\/lib\/features\/billing\/(?:bar\.ts|TrialChip\.svelte|ExpiredBanner\.svelte|PaywallHost\.svelte|plan-text\.ts)/ },
+            // AI assistants (AI assistants spec §6): the client (`lib/assistants/client.ts`), shared by Settings → AI assistants'
+            // chunk and the commands' step (`commands/assistants-step.ts`), one chunk with a name of ours (a default name,
+            // `client-*.js`, would join the glob of "attachments effects"); `.size-limit.json` "settings assistants" counts the
+            // section, the client and the step.
+            { name: "assistants-client", test: /\/src\/lib\/assistants\/client\.ts$/ },
             { name: "editor", test: EDITOR_MODULES },
             // The 3D theme mascot's core (`src/lib/mascot/` excl. lazy themes + `three`), shared by the landing's hero and the
             // app's top bar, loads lazily on both. Non-default themes stay in per-theme lazy chunks so the default mascot
@@ -279,6 +284,8 @@ export default defineConfig({
           if (facade.endsWith("/src/lib/features/billing/index.ts")) return "assets/billing-[hash].js";
           if (facade.endsWith("/src/lib/features/billing/billing-checkout.ts")) return "assets/billing-checkout-[hash].js";
           if (facade.endsWith("/src/lib/commands/billing-step.ts")) return "assets/billing-step-[hash].js";
+          if (facade.endsWith("/src/lib/features/assistants/index.ts")) return "assets/assistants-[hash].js";
+          if (facade.endsWith("/src/lib/commands/assistants-step.ts")) return "assets/assistants-step-[hash].js";
           // The preview renderer on the page (no worker): not `preview-worker-*`, the worker's own file.
           if (facade.endsWith("/src/lib/blob/preview-worker.ts")) return "assets/preview-render-[hash].js";
           if (facade.includes("/node_modules/temporal-polyfill/")) return "assets/temporal-[hash].js";

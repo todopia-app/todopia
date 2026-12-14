@@ -21,7 +21,7 @@ import type { Access, Mutation, SyncEngine } from "../sync";
 // the store.
 
 /** The sections of the settings dialog (settings polish 2026-11-21); a route may name the one to show. */
-export type SettingsSection = "appearance" | "calendar" | "calendars" | "tasks" | "reminders" | "account" | "storage" | "import" | "weather" | "plan";
+export type SettingsSection = "appearance" | "calendar" | "calendars" | "tasks" | "reminders" | "account" | "storage" | "import" | "assistants" | "weather" | "plan";
 
 export type Route = { name: "home" } | { name: "settings"; section?: SettingsSection; dialog?: "deleteAccount" };
 
@@ -687,6 +687,12 @@ export interface CommandArgs {
   "import.open": void;
   /** Deletes for good what an import run created, after a confirm (§5.7); `counts` are the run's, for the confirm's sentence. */
   "import.undo": { runId: string; counts: { tasks: number; lists: number; tags: number } };
+  /** AI assistants (spec 2026-12-13 §1.1, §6): Settings → AI assistants, "Connect an AI assistant…" in `⌘K`. */
+  "assistants.open": void;
+  /** Asks first, then ends a connection on the server (`grantId`); `name` is the assistant's, for the question. */
+  "assistants.disconnect": { grantId: string; name: string };
+  /** Undoes an assistant's change on the server (`actionId`), without a question; `summary` is its line, for the title. */
+  "assistants.undo": { actionId: string; summary: string };
   /** The paywall (billing spec §5.4): "Choose a plan…", optionally on one plan's checkout (the landing's `?plan=`). */
   "billing.open": { plan?: CheckoutPlan } | void;
   /** The Paddle customer portal of a Pro subscription (billing spec §5.4). */

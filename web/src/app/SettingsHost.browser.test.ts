@@ -1,4 +1,4 @@
-import { beforeEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { page } from "vitest/browser";
 import { render } from "vitest-browser-svelte";
 import "../lib/ui/tokens.css";
@@ -26,13 +26,14 @@ vi.mock("./settings-chunk", () => ({ loadSettings: () => loadSettings(), loadedS
 import SettingsHost from "./SettingsHost.svelte";
 
 
-async function setup() {
+/** `section`: the route's section, shown with an engine (every section but Account needs one). */
+async function setup(section?: "assistants") {
   const engine = fakeEngine({ reactive: true });
   const ctx = fakeContext(engine);
   const commands = createCommands(ctx, createRegistry(commandDefs));
-  const account = { account: { email: "a@b.c", userId: "u1" }, engine: undefined, refreshMe: () => Promise.resolve({ ok: false, error: "network" }) } as never;
+  const account = { account: { email: "a@b.c", userId: "u1" }, engine: section ? engine : undefined, refreshMe: () => Promise.resolve({ ok: false, error: "network" }) } as never;
   const auth = { providers: () => Promise.resolve({ ok: true, value: [] }) } as never;
-  return render(SettingsHost, { props: { account, auth, commands, notifications: ctx.notifications, calendar: ctx.calendar, view: ctx.view, onsection: () => {}, themeChoice: { theme: "", light: "", dark: "" }, systemDark: false, onpreviewtheme: () => {}, onclosedialog: () => {}, access: ctx.access } });
+  return render(SettingsHost, { props: { account, auth, commands, notifications: ctx.notifications, calendar: ctx.calendar, view: ctx.view, section, onsection: () => {}, themeChoice: { theme: "", light: "", dark: "" }, systemDark: false, onpreviewtheme: () => {}, onclosedialog: () => {}, access: ctx.access } });
 }
 
 const actualScreen = () => vi.importActual<typeof SettingsModule>("../lib/features/account/settings-screen");
@@ -41,6 +42,9 @@ beforeEach(async () => {
   await page.viewport(1280, 800);
   loadedModule = undefined;
   loadSettings.mockClear();
+});
+afterEach(() => {
+  vi.unstubAllGlobals();
 });
 
 describe("SettingsHost", () => {
@@ -71,5 +75,17 @@ describe("SettingsHost", () => {
     await expect.poll(() => loadSettings.mock.calls.length).toBe(2);
     await expect.element(page.getByRole("status")).toHaveTextContent("Loading…");
     second.unmount();
+  });
+
+  it("hands Settings → AI assistants its section from the assistants chunk", async () => {
+    const f = vi.fn(async (url: string) => new Response(JSON.stringify(url.endsWith("/grants") ? [] : { actions: [], next: "" }), { status: 200 }));
+    vi.stubGlobal("fetch", f);
+    loadedModule = await actualScreen();
+    const screen = await setup("assistants");
+    await expect.element(page.getByRole("heading", { name: "AI assistants" })).toBeVisible();
+    await expect.element(page.getByRole("heading", { name: "Connect", exact: true })).toBeVisible();
+    await expect.element(page.getByText("No assistant connected yet.")).toBeVisible();
+    expect(f).toHaveBeenCalledWith("/api/assistants/grants", expect.objectContaining({ method: "GET" }));
+    screen.unmount();
   });
 });

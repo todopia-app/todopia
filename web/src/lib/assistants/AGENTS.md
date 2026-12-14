@@ -18,6 +18,9 @@ widgets, features, app, `src/sw/` (rank-2 layers never import each other). `comm
   (`AssistantErrorCode`, a `Record` of sentences: a code without one does not compile). `refused` carries the server's
   `reasons` (`{title, reason}`), `rate_limited` the `Retry-After` seconds as `retryAfter`. The server's own `error` field
   wins over the status. `fetch` is resolved at call time.
+- **Bundling:** `client.ts` is its own chunk (`assets/assistants-client-[hash].js`, `vite.config.ts`), shared by Settings →
+  AI assistants' chunk (with `catalog.ts` and `marks.ts`) and the commands' step; never in the shell
+  (`scripts/check-entry.mjs` `assistantsSources`).
 - **Methods:** `request(id)`, `decide(id, {allow, write, zone})`, `grants()`, `disconnect(id)` (a 204, value `undefined`),
   `actions(cursor?)` (20 a page, `next` is `""` at the end), `undo(id)`.
 - **`catalog.ts` imports nothing and uses only erasable TypeScript** (types: no enums, namespaces or parameter
@@ -42,8 +45,11 @@ widgets, features, app, `src/sw/` (rank-2 layers never import each other). `comm
   Organization settings). ChatGPT: help.openai.com/en/articles/12584461 (Plugins › plus › custom connection, web only,
   workspace plans need an admin's permission). Gemini: support.google.com/gemini/answer/17209137 (Settings › Connected
   Apps › Custom apps; web, US, English, personal account). Claude Code: code.claude.com/docs/en/mcp
-  (`claude mcp add --transport http`, `claude mcp login`). Codex: learn.chatgpt.com/docs/extend/mcp
+  (`claude mcp add --transport http`; `claude mcp login <name>` runs the sign-in from the shell, "Authenticate from the
+  command line", rechecked 2026-12-14; `/mcp` in a session is the other way). Codex: learn.chatgpt.com/docs/extend/mcp
   (`codex mcp add --url`, `codex mcp login`). Gemini CLI: geminicli.com/docs/tools/mcp-server (`gemini mcp add
   --transport http`, sign-in inside a session). Antigravity: antigravity.google/docs/mcp (`agy mcp add --type http`;
   the IDE's raw config file is left to the pasted message). Cursor: the install-link page of its docs. VS Code:
-  code.visualstudio.com/api/extension-guides/ai/mcp (`vscode:mcp/install`).
+  code.visualstudio.com/api/extension-guides/ai/mcp (`vscode:mcp/install`); its user guide
+  (code.visualstudio.com/docs/copilot/customization/mcp-servers) says only that VS Code asks to trust, start and sign in
+  as it goes, so the second step says "When VS Code asks to start todopia or to sign in, agree."

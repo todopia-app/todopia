@@ -15,6 +15,7 @@
   { "name": "auth", "path": ["dist/assets/auth-*.js", "dist/assets/CodeStep-*.js"], "gzip": true, "limit": "6 KB" },
   { "name": "settings storage", "path": "dist/assets/StorageSection-*.js", "gzip": true, "limit": "1.5 KB" },
   { "name": "import", "path": ["dist/assets/ImportSection-*.js", "dist/assets/import-shared-*.js", "dist/assets/import-step-*.js"], "gzip": true, "limit": "8 KB" },
+  { "name": "settings assistants", "path": ["dist/assets/assistants-*.js", "dist/assets/assistants-*.css"], "gzip": true, "limit": "8.25 KB" },
   { "name": "error messages", "path": "dist/assets/messages-*.js", "gzip": true, "limit": "1.25 KB" },
   { "name": "trash", "path": "dist/assets/trash-*.js", "gzip": true, "limit": "6 KB" },
   { "name": "task editor", "path": "dist/assets/task-editor-*.js", "gzip": true, "limit": "11.5 KB" },

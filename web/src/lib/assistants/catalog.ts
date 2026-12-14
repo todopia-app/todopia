@@ -110,7 +110,7 @@ export function catalog(origin: string): CatalogEntry[] {
       name: "VS Code",
       kind: "agent",
       oneClick: { label: "Add to VS Code", href: vscode },
-      steps: ["Press Add to VS Code and choose Install in the panel that opens.", `Start it, then ${allow.charAt(0).toLowerCase()}${allow.slice(1)}`],
+      steps: ["Press Add to VS Code and choose Install in the panel that opens.", `When VS Code asks to start ${NAME} or to sign in, agree. Then ${allow.charAt(0).toLowerCase()}${allow.slice(1)}`],
       agentMessage: message,
     },
     {
