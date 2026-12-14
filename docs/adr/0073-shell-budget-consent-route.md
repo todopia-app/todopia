@@ -1,4 +1,4 @@
-# ADR 0071 — The app shell budget is 201.5 KB gz (the AI assistants' consent route)
+# ADR 0073 — The app shell budget is 201.5 KB gz (the AI assistants' consent route)
 
 - **Status:** Proposed (AI assistants, Task 17; the limit in `web/.size-limit.json` is 201.5 KB on `feat/ai-assistants`,
   for the owner's yes at the merge). Amends [ADR 0067](0067-shell-budget-tour-catch-up.md) and the 201 KB that `main`
@@ -7,8 +7,8 @@
 - **Context:** the consent page of the AI assistants
   ([spec](../specs/2026-12-13-ai-assistants-design.md) §1.2): `/oauth/authorize` sends the browser to
   `/app/connect/<request>`, and a person who is signed out signs in or signs up there first and must come back to it
-  (Review Focus 1). `main` also gained ADRs 0069 and 0070 (goals; 0070 sets the shell to 206 KB): this ADR and the
-  branch's 0069 and 0070 are renumbered at the merge, and the shell's limit is measured again on the merged tree.
+  (Review Focus 1). `main` also gained ADRs 0069 and 0070 (goals; 0070 sets the shell to 206 KB): the branch's ADRs
+  are renumbered 0071–0073 at the merge, and the shell's limit is measured again on the merged tree.
 
 ## Context
 

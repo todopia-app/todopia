@@ -1,8 +1,8 @@
-# ADR 0070 — Assistant writes and undo: the server writes as the person, an engine hook keeps the rows before
+# ADR 0072 — Assistant writes and undo: the server writes as the person, an engine hook keeps the rows before
 
 - **Status:** Accepted (owner approved the AI assistants spec 2026-12-13).
 - **Context:** [AI assistants spec](../specs/2026-12-13-ai-assistants-design.md) §4 (Undo) and §5 (Server). Follows
-  [ADR 0069](0069-assistant-access.md) (the access). Adds an exception to root invariants 5 and 11 and sits beside
+  [ADR 0071](0071-assistant-access.md) (the access). Adds an exception to root invariants 5 and 11 and sits beside
   [ADR 0004](0004-command-results.md) (the client computes a command's inverse) and
   [ADR 0037](0037-server-imports.md) (the import, the other server writer of a person's data).
 
@@ -88,7 +88,7 @@ person's other devices; the engine already loads each mutation's own row under t
 
 ## Consequences
 
-- One migration (`00050_assistant_action.sql`), server-only, never synced.
+- One migration (`00051_assistant_action.sql`), server-only, never synced.
 - A recorded push costs one INSERT more: 0.62 ms p50 for a one-mutation push against the engine's 0.52 ms
   (`TestRecordedApplyBudget`, `TestApplyBudget`), inside the 5 ms budget.
 - An action row holds a before and an after per root row of one push: its size is bounded by a push.

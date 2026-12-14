@@ -297,7 +297,7 @@ func run(ctx context.Context, getenv func(string) string, stdout io.Writer) erro
 	defer stats.Close(statsDrain)
 	funnelRec := funnel.New(pool, stats, logger, time.Now)
 	eng.OnApply(funnelRec.Hook)
-	// The AI assistants' action log (ADR 0070): a push carrying an actions.Meta (an assistant's write tool) is recorded
+	// The AI assistants' action log (ADR 0072): a push carrying an actions.Meta (an assistant's write tool) is recorded
 	// in its own transaction, so it can be undone; any other push only passes through.
 	eng.OnApply(actions.NewRecorder(reg).Hook)
 	calLoop, calConnect, err := newCalendars(cfg, pool, eng, logger)
@@ -343,7 +343,7 @@ func run(ctx context.Context, getenv func(string) string, stdout io.Writer) erro
 		billDeps.Paddle = billing.PaddleClient(cfg.Billing)
 	}
 	bill := billing.New(billDeps)
-	// The AI assistants' grants (ADR 0069): revoked with the sessions by the account flows, served by api/mcpapi.
+	// The AI assistants' grants (ADR 0071): revoked with the sessions by the account flows, served by api/mcpapi.
 	grants := grant.NewStore(pool, time.Now)
 	accounts := account.New(account.Deps{
 		Pool: pool, Sessions: sessions, Grants: grants, Codes: emailcode.New(pool, time.Now), Mail: sender, Limits: limits,

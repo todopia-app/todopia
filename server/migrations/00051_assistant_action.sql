@@ -1,4 +1,4 @@
--- The AI assistants' action log (spec 2026-12-13-ai-assistants-design.md §4, ADR 0070): one row per write tool call
+-- The AI assistants' action log (spec 2026-12-13-ai-assistants-design.md §4, ADR 0072): one row per write tool call
 -- that changed something, written by an engine hook (assistants/actions) in the push's own transaction. Server-only
 -- (never synced). steps is the JSON list of the call's root rows, each with its row before (none for a create or a
 -- restore) and after as protojson of a sync.v1.Change. Kept 30 days (`worker prune`), deleted with the account.

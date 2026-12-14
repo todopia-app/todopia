@@ -1,7 +1,7 @@
 # assistants
 
 - **What:** the AI assistants' work on a person's plan (spec `docs/specs/2026-12-13-ai-assistants-design.md` §2,
-  §4–§5, ADR 0069, ADR 0070): the tools an assistant calls (`assistants/tools`) and the action log its changes are
+  §4–§5, ADR 0071, ADR 0072): the tools an assistant calls (`assistants/tools`) and the action log its changes are
   undone from (`assistants/actions`). The access itself (grants, tokens) is `identity/grant`; the HTTP side
   `api/mcpapi`.
 - **Layer:** 5, beside notify, imports, calendars, billing and growth.
@@ -20,7 +20,7 @@
 
 ## assistants/actions
 
-- **What:** the action log (`assistant_action`, migration 00050, queries in `queries/assistant.sql`) and its undo
+- **What:** the action log (`assistant_action`, migration 00051, queries in `queries/assistant.sql`) and its undo
   (spec §4). `Recorder.Hook` (an `engine.Hook`; cmd/server registers `actions.NewRecorder(reg).Hook` with
   `eng.OnApply`, `reg` the engine's registry) writes one row per push whose context carries a `Meta` (`WithMeta`): the
   action id (minted by the tool), the account (the push's actor, `entity.ActorFrom`), the workspace, the grant, the

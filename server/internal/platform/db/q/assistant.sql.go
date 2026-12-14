@@ -1079,7 +1079,7 @@ type CreateAssistantActionParams struct {
 	CreatedAt   pgtype.Timestamptz
 }
 
-// The assistants' action log (assistants/actions, migration 00050, ADR 0070): one row per assistant push that changed
+// The assistants' action log (assistants/actions, migration 00051, ADR 0072): one row per assistant push that changed
 // something, written in the push's transaction.
 func (q *Queries) CreateAssistantAction(ctx context.Context, arg CreateAssistantActionParams) error {
 	_, err := q.db.Exec(ctx, createAssistantAction,
@@ -1407,7 +1407,7 @@ const getAssistantClient = `-- name: GetAssistantClient :one
 SELECT id, client_id, kind, name, redirect_uris, logo_uri, fetched_at, expires_at, created_at FROM assistant_client WHERE client_id = $1
 `
 
-// AI assistants' OAuth grant store (identity/grant, migration 00049, ADR 0069).
+// AI assistants' OAuth grant store (identity/grant, migration 00050, ADR 0071).
 func (q *Queries) GetAssistantClient(ctx context.Context, clientID string) (AssistantClient, error) {
 	row := q.db.QueryRow(ctx, getAssistantClient, clientID)
 	var i AssistantClient

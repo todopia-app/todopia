@@ -1,4 +1,4 @@
-// Package actions is the AI assistants' action log (spec 2026-12-13-ai-assistants-design.md §4, ADR 0070): an engine
+// Package actions is the AI assistants' action log (spec 2026-12-13-ai-assistants-design.md §4, ADR 0072): an engine
 // hook (Recorder.Hook) writes one assistant_action row per assistant push that changed something, with every root
 // row's before and after, in the push's own transaction; Load and List read the rows back; Undo reverts an action
 // through the engine as the person, by field group (Inverse), keeping what was changed since.

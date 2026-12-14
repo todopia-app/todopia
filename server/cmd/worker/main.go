@@ -100,7 +100,7 @@ const (
 	appliedRetention = 365 * 24 * time.Hour
 	// trashRetention is how long a deleted batch stays restorable (foundation §5.2).
 	trashRetention = 30 * 24 * time.Hour
-	// assistantClientRetention is how long a dynamically registered assistant client no grant uses is kept (ADR 0069).
+	// assistantClientRetention is how long a dynamically registered assistant client no grant uses is kept (ADR 0071).
 	assistantClientRetention = 30 * 24 * time.Hour
 )
 
@@ -492,7 +492,7 @@ func runPrune(ctx context.Context, cfg config.Config, _ []string, stdout, stderr
 		if connects, err = qs.PruneCalendarConnect(ctx, pgtype.Timestamptz{Time: now, Valid: true}); err != nil {
 			return fmt.Errorf("prune calendar connects: %w", err)
 		}
-		// The assistants' access (ADR 0069). Tokens go before grants so a grant's own cascade is not counted, and a
+		// The assistants' access (ADR 0071). Tokens go before grants so a grant's own cascade is not counted, and a
 		// rotated or superseded refresh marker goes only past its own expires_at.
 		nowTS := pgtype.Timestamptz{Time: now, Valid: true}
 		if aReqs, err = qs.PruneAssistantRequests(ctx, nowTS); err != nil {
@@ -510,7 +510,7 @@ func runPrune(ctx context.Context, cfg config.Config, _ []string, stdout, stderr
 		if aClients, err = qs.PruneAssistantClients(ctx, q.PruneAssistantClientsParams{RegisteredBefore: pgtype.Timestamptz{Time: now.Add(-assistantClientRetention), Valid: true}, Now: nowTS}); err != nil {
 			return fmt.Errorf("prune assistant clients: %w", err)
 		}
-		// The action log keeps 30 days (ADR 0070), as long as an action can be undone.
+		// The action log keeps 30 days (ADR 0072), as long as an action can be undone.
 		if aActions, err = qs.PruneAssistantActions(ctx, pgtype.Timestamptz{Time: now.Add(-actions.Window), Valid: true}); err != nil {
 			return fmt.Errorf("prune assistant actions: %w", err)
 		}

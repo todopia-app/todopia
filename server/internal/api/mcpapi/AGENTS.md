@@ -1,7 +1,7 @@
 # api/mcpapi
 
 - **What:** the HTTP surface of the AI assistants (spec `docs/specs/2026-12-13-ai-assistants-design.md` §3.1, §1.2,
-  §2, ADR 0069): todopia as the OAuth 2.1 authorization server of its one protected resource, `{TP_PUBLIC_ORIGIN}/mcp`,
+  §2, ADR 0071): todopia as the OAuth 2.1 authorization server of its one protected resource, `{TP_PUBLIC_ORIGIN}/mcp`,
   the consent page's API, and the resource itself. `Register(mux, Deps{Grants, Origin, DB, Limits, Log, Now, Tools, Engine, Activation})`;
   `router.New` mounts it when `router.Deps.Assistants` is set (`cmd/server` always does, with the one `grant.Store` the
   account flows revoke through), and `/mcp` = `MCP(deps)` when `Deps.Tools` (`*mcp.Server`,

@@ -1,4 +1,4 @@
--- AI assistants' OAuth grant store (identity/grant, migration 00049, ADR 0069).
+-- AI assistants' OAuth grant store (identity/grant, migration 00050, ADR 0071).
 
 -- name: GetAssistantClient :one
 SELECT * FROM assistant_client WHERE client_id = $1;
@@ -115,7 +115,7 @@ WHERE (c.kind = 2 AND c.created_at < sqlc.arg(registered_before)
    OR (c.kind = 1 AND c.expires_at < sqlc.arg(now));
 
 -- name: CreateAssistantAction :exec
--- The assistants' action log (assistants/actions, migration 00050, ADR 0070): one row per assistant push that changed
+-- The assistants' action log (assistants/actions, migration 00051, ADR 0072): one row per assistant push that changed
 -- something, written in the push's transaction.
 INSERT INTO assistant_action (id, user_id, workspace_id, grant_id, client_id, client_name, known, tool, summary, titles, steps, created_at)
 VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12);

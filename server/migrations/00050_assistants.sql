@@ -1,4 +1,4 @@
--- AI assistants' access (spec 2026-12-13-ai-assistants-design.md §3, ADR 0069): todopia is an OAuth 2.1
+-- AI assistants' access (spec 2026-12-13-ai-assistants-design.md §3, ADR 0071): todopia is an OAuth 2.1
 -- authorization server for its MCP endpoint. Server-only tables (never synced). Every secret (code, access and
 -- refresh token) is stored as the sha256 of the whole prefixed string only. A grant and its tokens go with the
 -- account (ON DELETE CASCADE from app_user and workspace); `worker prune` deletes the expired rows.

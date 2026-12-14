@@ -1,4 +1,4 @@
-# ADR 0069 — Assistant access: OAuth grants, a credential separate from sessions
+# ADR 0071 — Assistant access: OAuth grants, a credential separate from sessions
 
 - **Status:** Accepted (owner approved the AI assistants spec 2026-12-13).
 - **Context:** [AI assistants spec](../specs/2026-12-13-ai-assistants-design.md) §3 and §1.2 ("One connection per
@@ -48,7 +48,7 @@ separately revocable right to one endpoint, shown to the person as a connection 
 
 ## Consequences
 
-- One migration (`00049_assistants.sql`: clients, requests, codes, grants, tokens), server-only, never synced;
+- One migration (`00050_assistants.sql`: clients, requests, codes, grants, tokens), server-only, never synced;
   `worker prune` deletes expired rows.
 - Rotated refresh tokens are kept until they expire so their reuse is detected; their rows grow with refreshes until
   pruned.
