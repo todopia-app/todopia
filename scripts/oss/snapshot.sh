@@ -138,13 +138,19 @@ done
 
 section "Generic: IPv4 addresses"
 # Allowed: documentation (192.0.2/24, 198.51.100/24, 203.0.113/24), private, loopback, link-local, unspecified,
+# carrier-grade NAT (100.64/10) and benchmarking (198.18/15) — reserved, never a host's address on the internet —,
 # the public resolvers tests use, network addresses (x.0.0.0, also a browser version in a User-Agent such as
-# Chrome/140.0.0.0), and version-like quads in lock files and changelogs (excluded by path).
+# Chrome/140.0.0.0), a section number (§4.1.2.1), an inline SVG's path data (` d="…"`, as the .svg files are), and
+# version-like quads in lock files and changelogs (excluded by path).
 while IFS= read -r line; do
-	ip="$(echo "$line" | grep -oE '(^|[^0-9.])([0-9]{1,3}\.){3}[0-9]{1,3}([^0-9.]|$)' | grep -oE '([0-9]{1,3}\.){3}[0-9]{1,3}' | head -1)"
+	text="$(echo "$line" | sed -E 's/ d="[^"]*"//g')"
+	ip="$(echo "$text" | grep -oE '(^|[^0-9.])([0-9]{1,3}\.){3}[0-9]{1,3}([^0-9.]|$)' | grep -oE '([0-9]{1,3}\.){3}[0-9]{1,3}' | head -1 || true)"
+	[ -n "$ip" ] || continue # only path data or a section number held it
+	case "$text" in *"§$ip"*) continue ;; esac
 	case "$ip" in
 		192.0.2.* | 198.51.100.* | 203.0.113.* | 10.* | 127.* | 0.0.0.0 | *.0.0.0 | 169.254.* | 192.168.* | 255.255.* | 1.1.1.1 | 8.8.8.8 | 8.8.4.4 | 1.0.0.1 | 1.2.3.4) continue ;;
 		172.1[6-9].* | 172.2[0-9].* | 172.3[01].*) continue ;;
+		100.6[4-9].* | 100.[7-9][0-9].* | 100.1[01][0-9].* | 100.12[0-7].* | 198.1[89].*) continue ;;
 	esac
 	hit "ipv4 $ip: ${line%%:*}:$(echo "$line" | cut -d: -f2)"
 done < <(scan --exclude='*.lock' --exclude='pnpm-lock.yaml' --exclude='go.sum' --exclude='Package.resolved' --exclude='*.svg' \
