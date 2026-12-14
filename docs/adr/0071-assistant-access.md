@@ -38,7 +38,9 @@ separately revocable right to one endpoint, shown to the person as a connection 
    verifier must have RFC 7636's form and match in constant time. A code is tried once: every refused exchange
    deletes it.
 5. **One connection per what.** A hosted assistant (a non-loopback redirect) has at most one grant per account and
-   client (a partial unique index), replaced on reconnect; an assistant on a computer (a loopback redirect) gets a
+   client (a partial unique index), replaced on reconnect — and a hosted grant also replaces the account's earlier
+   hosted grant of the same known assistant (Claude, ChatGPT, Gemini), whatever its client id, since a hosted vendor
+   may register a new client per connection; an assistant on a computer (a loopback redirect) gets a
    grant per approval. The code carries the approval itself and the exchange creates the grant (or replaces the hosted
    one) in one transaction, so no pending grant ever exists to collide with the index.
 6. **Revoked with sessions.** Every path that revokes all of an account's sessions — Sign out everywhere, a password

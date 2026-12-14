@@ -1367,16 +1367,20 @@ func (q *Queries) DeleteAssistantGrant(ctx context.Context, id pgtype.UUID) erro
 }
 
 const deleteHostedAssistantGrant = `-- name: DeleteHostedAssistantGrant :exec
-DELETE FROM assistant_grant WHERE user_id = $1 AND client_id = $2 AND hosted
+DELETE FROM assistant_grant
+WHERE user_id = $1 AND hosted AND (client_id = $2 OR ($3::text <> '' AND known = $3::text))
 `
 
 type DeleteHostedAssistantGrantParams struct {
 	UserID   pgtype.UUID
 	ClientID string
+	Known    string
 }
 
+// A hosted grant's exchange: the account's earlier hosted grant of the same client, or of the same known assistant (a
+// non-empty key: a hosted vendor that registers a client per connection, ruling R51), goes with its tokens.
 func (q *Queries) DeleteHostedAssistantGrant(ctx context.Context, arg DeleteHostedAssistantGrantParams) error {
-	_, err := q.db.Exec(ctx, deleteHostedAssistantGrant, arg.UserID, arg.ClientID)
+	_, err := q.db.Exec(ctx, deleteHostedAssistantGrant, arg.UserID, arg.ClientID, arg.Known)
 	return err
 }
 

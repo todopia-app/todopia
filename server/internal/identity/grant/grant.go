@@ -210,7 +210,8 @@ func (s *Store) Deny(ctx context.Context, id uuid.UUID) (Request, error) {
 
 // Exchange consumes code and, when it is unexpired, bound to clientID and redirectURI, and sha256(verifier) is its
 // challenge, creates the grant and mints its first token pair, all in one transaction. A hosted client's grant
-// replaces the account's earlier grant of the same client (and its tokens). The code is deleted on every outcome that
+// replaces the account's earlier hosted grant of the same client, or of the same known assistant (its non-empty
+// Known: a hosted vendor may register a client per connection, ruling R51), and its tokens. The code is deleted on every outcome that
 // reaches the database, so it is tried once: a refused code is ErrInvalidGrant, an expired one ErrExpired.
 func (s *Store) Exchange(ctx context.Context, code, verifier, clientID, redirectURI string) (Tokens, Grant, error) {
 	if !wellFormed(code, prefixCode) {
@@ -237,7 +238,8 @@ func (s *Store) Exchange(ctx context.Context, code, verifier, clientID, redirect
 			return ErrInvalidGrant
 		}
 		if row.Hosted {
-			if err := qs.DeleteHostedAssistantGrant(ctx, q.DeleteHostedAssistantGrantParams{UserID: row.UserID, ClientID: row.ClientID}); err != nil {
+			err := qs.DeleteHostedAssistantGrant(ctx, q.DeleteHostedAssistantGrantParams{UserID: row.UserID, ClientID: row.ClientID, Known: row.Known})
+			if err != nil {
 				return fmt.Errorf("grant: replace hosted grant: %w", err)
 			}
 		}

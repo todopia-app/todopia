@@ -396,6 +396,42 @@ func TestHostedGrantReplacedOnReconnect(t *testing.T) {
 	}
 }
 
+// A hosted assistant that registers a new client per connection (dynamic registration) still has one connection per
+// account: a hosted grant replaces the account's earlier hosted grant of the same known assistant, whatever its client
+// id (ruling R51). Unknown hosted clients, assistants on a computer and another account's grants are untouched.
+func TestHostedGrantReplacedByKnownAssistant(t *testing.T) {
+	e := setup(t)
+	connect := func(user, ws uuid.UUID, client, redirect, known string, hosted bool) (grant.Tokens, grant.Grant) {
+		t.Helper()
+		code := e.code(t, request(client, redirect), grant.Approval{User: user, Workspace: ws, ClientName: "ChatGPT", Known: known, Hosted: hosted, Write: true})
+		tok, g, err := e.store.Exchange(e.ctx, code, verifier, client, redirect)
+		if err != nil {
+			t.Fatal(err)
+		}
+		return tok, g
+	}
+	const chatgpt = "https://chatgpt.com/connector_platform_oauth_redirect"
+	first, _ := connect(e.user, e.ws, "tpcl_first", chatgpt, "chatgpt", true)
+	other, ows := e.account(t)
+	theirs, _ := connect(other, ows, "tpcl_theirs", chatgpt, "chatgpt", true)
+	stranger, _ := connect(e.user, e.ws, "tpcl_stranger", "https://app.example/cb", "", true)
+	strange2, _ := connect(e.user, e.ws, "tpcl_stranger2", "https://app.example/cb", "", true)
+	laptop, _ := connect(e.user, e.ws, "tpcl_cli1", localRedirect, "claude-code", false)
+	laptop2, _ := connect(e.user, e.ws, "tpcl_cli2", localRedirect, "claude-code", false)
+
+	second, g2 := connect(e.user, e.ws, "tpcl_second", chatgpt, "chatgpt", true)
+	e.refused(t, first.Access)
+	if g := e.verifies(t, second.Access); g.ID != g2.ID {
+		t.Fatalf("Verify = %v, want the new grant %v", g.ID, g2.ID)
+	}
+	for _, tok := range []grant.Tokens{theirs, stranger, strange2, laptop, laptop2} {
+		e.verifies(t, tok.Access)
+	}
+	if gs := e.list(t, e.user); len(gs) != 5 {
+		t.Fatalf("List = %+v, want ChatGPT's new grant, the two unknown apps and the two computers", gs)
+	}
+}
+
 func TestLoopbackGrantsCoexist(t *testing.T) {
 	e := setup(t)
 	a, ga := e.connect(t, localClient, localRedirect, false)

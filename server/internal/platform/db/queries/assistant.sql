@@ -57,7 +57,10 @@ DELETE FROM assistant_grant WHERE id = $1;
 DELETE FROM assistant_grant WHERE id = $1 AND user_id = $2;
 
 -- name: DeleteHostedAssistantGrant :exec
-DELETE FROM assistant_grant WHERE user_id = $1 AND client_id = $2 AND hosted;
+-- A hosted grant's exchange: the account's earlier hosted grant of the same client, or of the same known assistant (a
+-- non-empty key: a hosted vendor that registers a client per connection, ruling R51), goes with its tokens.
+DELETE FROM assistant_grant
+WHERE user_id = @user_id AND hosted AND (client_id = @client_id OR (@known::text <> '' AND known = @known::text));
 
 -- name: DeleteUserAssistantGrants :exec
 DELETE FROM assistant_grant WHERE user_id = $1;
