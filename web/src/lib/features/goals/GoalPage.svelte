@@ -15,6 +15,11 @@
   import Numbers from "./Numbers.svelte";
   import { fullDate, logHint, numberCards, statusText } from "./page";
   import Road from "./Road.svelte";
+  // SPIKE (branch spike/goals-mountain): mountain visualization variants.
+  import RoadMountain from "./RoadMountain.svelte";
+  import RoadMountainRidge from "./RoadMountainRidge.svelte";
+  import RoadMountainSwitchback from "./RoadMountainSwitchback.svelte";
+  import RoadMountainTopo from "./RoadMountainTopo.svelte";
   import Steps from "./Steps.svelte";
 
   // The goal page (goals spec §6.2-§6.5) in the calendar's area, mounted by `GoalHost` while its goal is live: the
@@ -60,9 +65,44 @@
   const mascot = $derived(prefs.mascot ? themeMascotIconUrl(theme, prefs.appIcon) : undefined);
   const todayDay = $derived(epochDayOfIso(today) ?? 0);
 
+  // SPIKE (branch spike/goals-mountain): variant switcher and optional progress scrubber.
+  type RoadKind = "ridge" | "topo" | "switchback" | "mountain-v0" | "now";
+  const ROAD_KINDS: [RoadKind, string][] = [
+    ["ridge", "Ridge"],
+    ["topo", "Topo"],
+    ["switchback", "Switchback"],
+    ["mountain-v0", "Mountain v0"],
+    ["now", "Current"],
+  ];
+  function initialRoadKind(): RoadKind {
+    try {
+      const saved = localStorage.getItem("tp.xp.mountain");
+      if (ROAD_KINDS.some(([k]) => k === saved)) return saved as RoadKind;
+    } catch {
+      // Ignore storage access failures in private browsing.
+    }
+    return "ridge";
+  }
+  let roadKind = $state<RoadKind>(initialRoadKind());
+  function setRoadKind(v: RoadKind) {
+    roadKind = v;
+    try {
+      localStorage.setItem("tp.xp.mountain", v);
+    } catch {
+      // Ignore storage access failures in private browsing.
+    }
+  }
+  // Optional 0..100 preview scrubber override; undefined uses the live goal value.
+  let previewPct = $state<number | undefined>(undefined);
+
   // A travel along the road after a log: the value it shows now and where it started; undefined at rest.
   let travel = $state<{ from: number; value: number }>();
-  const shown = $derived(travel?.value ?? numbers?.current ?? 0);
+  const shown = $derived.by(() => {
+    if (previewPct !== undefined && goal !== undefined) {
+      return goal.startValue + (goal.targetValue - goal.startValue) * (previewPct / 100);
+    }
+    return travel?.value ?? numbers?.current ?? 0;
+  });
   let celebration = $state<{ heading: string; value: string; detail: string; motion: boolean }>();
   let frame = 0;
   let timer: ReturnType<typeof setTimeout> | undefined;
@@ -165,7 +205,45 @@
     </header>
 
     <div class="road-panel">
-      <Road {goal} value={shown} from={travel?.from} plan={numbers.plan} {mascot} {locale} />
+      <!-- SPIKE (branch spike/goals-mountain): variant switcher + preview progress scrubber. -->
+      <div class="xp-bar">
+        <div class="xp" role="tablist" aria-label="Mountain visualization variants">
+          {#each ROAD_KINDS as [v, name] (v)}
+            <button type="button" role="tab" aria-selected={roadKind === v} class:on={roadKind === v} onclick={() => setRoadKind(v)}>
+              {name}
+            </button>
+          {/each}
+        </div>
+        <div class="xp-preview">
+          <label class="xp-scrub">
+            <span>Preview</span>
+            <input
+              type="range"
+              min="0"
+              max="100"
+              step="1"
+              value={previewPct ?? Math.round(progress(goal, shown) * 100)}
+              oninput={(e) => (previewPct = Number(e.currentTarget.value))}
+            />
+            <span class="xp-pct">{previewPct ?? Math.round(progress(goal, shown) * 100)}%</span>
+          </label>
+          {#if previewPct !== undefined}
+            <button type="button" class="xp-reset" onclick={() => (previewPct = undefined)}>Live</button>
+          {/if}
+        </div>
+      </div>
+
+      {#if roadKind === "ridge"}
+        <RoadMountainRidge {goal} value={shown} from={travel?.from} plan={numbers.plan} {mascot} {locale} />
+      {:else if roadKind === "topo"}
+        <RoadMountainTopo {goal} value={shown} from={travel?.from} plan={numbers.plan} {mascot} {locale} />
+      {:else if roadKind === "switchback"}
+        <RoadMountainSwitchback {goal} value={shown} from={travel?.from} plan={numbers.plan} {mascot} {locale} />
+      {:else if roadKind === "mountain-v0"}
+        <RoadMountain {goal} value={shown} {mascot} {locale} />
+      {:else}
+        <Road {goal} value={shown} from={travel?.from} plan={numbers.plan} {mascot} {locale} />
+      {/if}
     </div>
 
     <div class="numbers-row"><Numbers cards={numberCards(goal, numbers, locale)} /></div>
@@ -315,11 +393,74 @@
     opacity: 0.6;
   }
   .road-panel {
+    position: relative;
     margin-top: 1.25rem;
-    padding: 0.875rem 0.625rem 0.375rem;
+    padding: 0.625rem 0.625rem 0.375rem;
     border-radius: var(--radius-card);
     background: var(--card);
     box-shadow: var(--shadow);
+  }
+  .xp-bar {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.5rem;
+    margin-bottom: 0.375rem;
+  }
+  .xp {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 2px;
+    padding: 2px;
+    border-radius: 8px;
+    background: var(--muted);
+    font-size: 12px;
+  }
+  .xp button {
+    padding: 3px 9px;
+    border: 0;
+    border-radius: 6px;
+    background: transparent;
+    color: var(--muted-foreground);
+    font: inherit;
+    cursor: pointer;
+  }
+  .xp button.on {
+    background: var(--card);
+    color: var(--foreground);
+    box-shadow: var(--shadow-2xs);
+  }
+  .xp-preview {
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+    font-size: 12px;
+    color: var(--muted-foreground);
+  }
+  .xp-scrub {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.375rem;
+    font-variant-numeric: tabular-nums;
+  }
+  .xp-scrub input[type="range"] {
+    width: 6rem;
+    accent-color: var(--goal-ink);
+  }
+  .xp-pct {
+    min-width: 2.25rem;
+    text-align: right;
+  }
+  .xp-reset {
+    padding: 2px 8px;
+    border: 1px solid var(--border);
+    border-radius: 6px;
+    background: transparent;
+    color: var(--foreground);
+    font: inherit;
+    font-size: 11px;
+    cursor: pointer;
   }
   .numbers-row {
     margin-top: var(--space-4);
