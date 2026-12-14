@@ -3477,7 +3477,7 @@ describe("sign out", () => {
     const f = setup();
     f.ctx.attachments.pending = 4;
     await done(f.cmds.run("account.signOutAll"));
-    expect(f.ctx.ui.confirm.mock.calls[0]![0].body).toBe("You will be signed out on every device. 4 files have not uploaded yet and will be lost.");
+    expect(f.ctx.ui.confirm.mock.calls[0]![0].body).toBe("You will be signed out on every device, and AI assistants will be disconnected. 4 files have not uploaded yet and will be lost.");
   });
 
   it("signOutAll always confirms", async () => {
@@ -3485,7 +3485,7 @@ describe("sign out", () => {
     expect(await done(f.cmds.run("account.signOutAll"))).toEqual({ ok: true });
     expect(f.ctx.ui.confirm).toHaveBeenCalledWith({
       title: "Sign out of all devices?",
-      body: "You will be signed out on every device.",
+      body: "You will be signed out on every device, and AI assistants will be disconnected.",
       confirmLabel: "Sign out everywhere",
       danger: true,
     });
@@ -3498,7 +3498,7 @@ describe("sign out", () => {
     f.ctx.ui.confirm.mockResolvedValue(false);
     expect(await done(f.cmds.run("account.signOutAll"))).toEqual({ ok: false, error: "cancelled" });
     expect(f.ctx.ui.confirm.mock.calls[0]![0].body).toBe(
-      "You will be signed out on every device. 3 changes haven't synced yet and will be lost. Stay online until they sync to keep them.",
+      "You will be signed out on every device, and AI assistants will be disconnected. 3 changes haven't synced yet and will be lost. Stay online until they sync to keep them.",
     );
     expect(f.signOutAll).not.toHaveBeenCalled();
   });

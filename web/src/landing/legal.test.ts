@@ -59,6 +59,24 @@ describe("the pages' claims", () => {
     expect(html).not.toMatch(/No ads, no trackers/);
   });
 
+  it("/privacy explains AI assistants: what they read, only on use, the vendor the person chose, how to disconnect, no ads or tracking", () => {
+    const html = read("privacy/index.html");
+    expect(html).toMatch(/<h2>AI assistants<\/h2>/);
+    expect(html).toMatch(/disconnect/);
+    expect(html).toMatch(/only when you use/);
+    expect(html).toMatch(/company you chose/);
+    expect(html).toMatch(/Sign out everywhere/);
+    expect(html).toMatch(/never use assistant connections for ads or tracking/);
+    expect(html).toMatch(/no third-party trackers/);
+    expect(html).toContain("Effective 2026-12-14");
+  });
+
+  it("/terms says an assistant acts with the person's access and that they answer for it", () => {
+    const html = read("terms/index.html");
+    expect(html).toMatch(/AI assistant/);
+    expect(html).toMatch(/disconnect/);
+  });
+
   it("/privacy has a 'Delete your account' section for the Play listing's deletion link", () => {
     const html = read("privacy/index.html");
     expect(html).toMatch(/<h2 id="delete-account">Delete your account<\/h2>/);
