@@ -356,31 +356,32 @@ func TestInverseMovedInSubtaskLeavesWithItsParent(t *testing.T) {
 	wantOutcome(t, out, actions.Outcome{Undone: 3})
 }
 
-// A task the action moved under a task it created goes back out only while the parent it had is live: one the person
-// moved to Trash since refuses it (the engine's CodeDeleted), so the task stays under the created one, counted kept,
-// and the created task stays with it (review I-1). Its revert is still sent: refused, it leaves the action undoable
-// (ruling R35).
+// A task the action moved under a task it created (and renamed) goes back out only while the parent it had is live:
+// one the person moved to Trash since would refuse it (the engine's CodeDeleted), so its place is kept — no move back
+// is sent —, the task counts kept and stays under the created one, which stays with it; its title still goes back
+// (review I-1).
 func TestInverseKeepsAMovedTaskWhoseParentIsInTrash(t *testing.T) {
 	n := names{}
 	plan := task(n.id("Plan"), "Plan")
 	report := subtask(n.id("Report"), uuid.MustParse(plan.Id), "Report")
 	trip := task(n.id("Trip"), "Trip")
-	moved := with(report, func(t *pb.Task) { t.ParentTaskId, t.SortKey = trip.Id, "a5" })
+	moved := with(report, func(t *pb.Task) { t.ParentTaskId, t.SortKey, t.Title = trip.Id, "a5", "Final report" })
 	act := action(create(trip), update(report, moved))
 
 	muts, out := inverse(t, act, now(inboxList(), plan, trip, moved))
-	wantLines(t, n, muts, "TASK UPDATE Report [list_id parent_task_id sort_key]", "TASK DELETE Trip")
+	wantLines(t, n, muts, "TASK UPDATE Report [list_id parent_task_id sort_key title]", "TASK DELETE Trip")
 	wantOutcome(t, out, actions.Outcome{Undone: 2})
 
 	muts, out = inverse(t, act, now(inboxList(), inTrash(plan, n.id("b")), trip, moved))
-	wantLines(t, n, muts, "TASK UPDATE Report [list_id parent_task_id sort_key]")
-	wantOutcome(t, out, actions.Outcome{Kept: 2, KeptTitles: []string{"Trip", "Report"}, KeptKind: pb.EntityKind_ENTITY_KIND_TASK})
+	wantLines(t, n, muts, "TASK UPDATE Report [title]")
+	wantOutcome(t, out, actions.Outcome{Kept: 2, KeptTitles: []string{"Trip", "Final report"}, KeptKind: pb.EntityKind_ENTITY_KIND_TASK})
 }
 
 // A row the action moved into a list it created goes back only where the engine takes it — the planner's own rule
 // (planner.CheckAncestry): no deeper than 10 levels with its live subtree (heights, Undo reads them). Projects came from
-// the eighth level; with two levels of its own it fits back there and Work goes to Trash; with three the engine refuses
-// the move, so Projects stays in Work, counted kept, and Work stays with it (review I-1).
+// the eighth level; with two levels of its own it fits back there and Work goes to Trash; with three the engine would
+// refuse the move, so its place is kept (nothing sent), Projects stays in Work, counted kept, and Work stays with it
+// (review I-1).
 func TestInverseKeepsAMovedRowTheEngineWouldNotTakeBack(t *testing.T) {
 	n := names{}
 	var chain []proto.Message
@@ -408,7 +409,7 @@ func TestInverseKeepsAMovedRowTheEngineWouldNotTakeBack(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	wantLines(t, n, muts, "LIST UPDATE Projects [parent_id sort_key]")
+	wantLines(t, n, muts)
 	wantOutcome(t, out, actions.Outcome{Kept: 2, KeptTitles: []string{"Work", "Projects"}, KeptKind: pb.EntityKind_ENTITY_KIND_LIST})
 }
 

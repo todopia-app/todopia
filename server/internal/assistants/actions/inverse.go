@@ -47,8 +47,8 @@ type Outcome struct {
 //     wrote; a group changed since is kept, one already back counts as undone; a row in Trash or purged keeps them all
 //     (delete beats update: nothing in Trash is changed or brought back). A place the engine would not take the row
 //     back to (returns: the container it was in gone, in Trash, below the row now, or too deep for its subtree) is
-//     still written, so the engine refuses it (ruling R35: the person can undo again once that is fixed), but the row
-//     counts kept and stays where it is, holding the container it is in;
+//     kept as the person's change since: no move back is sent, the row counts kept and stays where it is, holding the
+//     container it is in, and its other groups go back;
 //   - a create goes to Trash even if edited since (a DELETE with no batch: Undo mints one per root); a row it created
 //     under another one it created goes with that one (no batch of its own) unless the person moved it out since; the
 //     links it made on what it created go to Trash with their task; a row in Trash or purged already is left as it is;
@@ -510,8 +510,8 @@ func (p *plan) emit(m *pb.Mutation, owner uuid.UUID) {
 
 // revert puts back the groups of a run of a row's UPDATE steps (see Inverse), one UPDATE for them all: the groups
 // choose picks, less those the planner's normalization would not keep or that would make it change what the person
-// owns now (settle, ruling R37) — revertOf. A place the engine will not take the row back to is still written (it
-// refuses the UPDATE: ruling R35), but the row counts kept and stays where it is in the undo's view.
+// owns now (settle, ruling R37), and less a place the engine would not take the row back to (kept: the row stays
+// where it is) — revertOf.
 func (p *plan) revert(kind pb.EntityKind, id uuid.UUID, run []int) {
 	before, after := rowOf(p.a.Steps[run[0]].Before), rowOf(p.a.Steps[run[len(run)-1]].After)
 	if before == nil || after == nil {
@@ -531,7 +531,7 @@ func (p *plan) revert(kind pb.EntityKind, id uuid.UUID, run []int) {
 	}
 	write := r.write
 	// A subtask its unit's kept reopening leaves as it is counts with the series.
-	if (r.kept || len(r.unsafe) > 0 || r.refused) && (reopened == nil || reopened.holds) {
+	if (r.kept || len(r.unsafe) > 0) && (reopened == nil || reopened.holds) {
 		p.kept(id)
 	}
 	p.undone(id)
@@ -554,9 +554,7 @@ func (p *plan) revert(kind pb.EntityKind, id uuid.UUID, run []int) {
 	case *pb.Tag:
 		m.Patch = &pb.Mutation_Tag{Tag: r}
 	}
-	if !r.refused {
-		setFields(cur, before, compared)
-	}
+	setFields(cur, before, compared)
 	p.emit(m, id)
 }
 
@@ -564,17 +562,15 @@ func (p *plan) revert(kind pb.EntityKind, id uuid.UUID, run []int) {
 func (p *plan) row(id uuid.UUID) protoreflect.Message { return p.sim[id] }
 
 // reversal is what reverting a run of a row's UPDATE steps does (revertOf): the groups it writes back (write), whether
-// a group the run changed is kept as it is now (kept: changed since, or the row not live) or cannot go back as the
-// planner normalizes it (unsafe), and refused: the write moves the row (the place group among write) where the engine
-// will not take it (returns), so the engine refuses the whole UPDATE and the row stays as it is.
+// a group the run changed is kept as it is now (kept: changed since, the row not live, or a place the engine would not
+// take the row back to) and the groups that cannot go back as the planner normalizes them (unsafe).
 type reversal struct {
 	write, unsafe [][]string
-	kept, refused bool
+	kept          bool
 }
 
-// leaves reports whether the reversal takes the row (kind) back to its place before: the place group among its write
-// and the engine taking the row there.
-func (r reversal) leaves(kind pb.EntityKind) bool { return writesPlace(kind, r.write) && !r.refused }
+// leaves reports whether the reversal takes the row (kind) back to its place before: the place group among its write.
+func (r reversal) leaves(kind pb.EntityKind) bool { return writesPlace(kind, r.write) }
 
 // writesPlace reports whether groups hold kind's place group.
 func writesPlace(kind pb.EntityKind, groups [][]string) bool {
@@ -583,20 +579,24 @@ func writesPlace(kind pb.EntityKind, groups [][]string) bool {
 }
 
 // revertOf is the revert of row id's run (its row before and after the run, cur the row now, series and reopened its
-// repeat units): the groups choose picks less those settle keeps (ruling R37), and whether the engine takes the row
-// back to its place before (returns, over rows — the other rows as they are now, or as the inverse so far leaves
-// them — with height, its live subtree's). revert sends it and movedBack reads it: one decision, so the undo's query
-// and its inverse never disagree on which rows leave their container.
+// repeat units): the groups choose picks, less the place when the engine would not take the row back there (returns,
+// over rows — the other rows as they are now, or as the inverse so far leaves them — with height, its live subtree's:
+// the place is kept, as a change since, review I-1), less those settle keeps (ruling R37). revert sends it and
+// movedBack reads it: one decision, so the undo's query and its inverse never disagree on which rows leave their
+// container.
 func revertOf(kind pb.EntityKind, id uuid.UUID, before, after, cur protoreflect.Message, series, reopened *unit,
 	rows func(uuid.UUID) protoreflect.Message, height int) (reversal, error) {
 	write, kept := choose(kind, before, after, cur, series, reopened)
+	if writesPlace(kind, write) && !returns(id, before, rows, height) {
+		place := placePaths[kind]
+		write = slices.DeleteFunc(write, func(g []string) bool { return g[0] == place[0] })
+		kept = true
+	}
 	write, unsafe, err := settle(kind, cur, before, write)
 	if err != nil {
 		return reversal{}, err
 	}
-	r := reversal{write: write, unsafe: unsafe, kept: kept}
-	r.refused = writesPlace(kind, write) && !returns(id, before, rows, height)
-	return r, nil
+	return reversal{write: write, unsafe: unsafe, kept: kept}, nil
 }
 
 // returns reports whether the engine takes row id (a task or a list) to its place in before, over rows (the rows by

@@ -53,6 +53,17 @@ func (p *pushes) Apply(ctx context.Context, ws, user uuid.UUID, muts []*pb.Mutat
 	return p.eng.Apply(ctx, ws, user, muts)
 }
 
+// sent records every mutation the undo sends on its way to the engine.
+type sent struct {
+	eng  *engine.Engine
+	muts []*pb.Mutation
+}
+
+func (s *sent) Apply(ctx context.Context, ws, user uuid.UUID, muts []*pb.Mutation) ([]*pb.MutationResult, error) {
+	s.muts = append(s.muts, muts...)
+	return s.eng.Apply(ctx, ws, user, muts)
+}
+
 // undo undoes action id as the account from Settings (any of its actions).
 func (e *env) undo(id uuid.UUID) (actions.Outcome, error) {
 	return actions.Undo(e.ctx, e.pool, e.eng, e.clk.now(), e.user, id, actions.Only{})
@@ -545,46 +556,40 @@ func TestUndoMovedInRowsLeaveTheirContainer(t *testing.T) {
 	})
 }
 
-// wantRefusedWhole checks that undo was refused whole (ruling R35) for its one item, title, with code.
-func wantRefusedWhole(t *testing.T, err error, title string, code pb.RejectCode) {
-	t.Helper()
-	var refused *actions.RefusedError
-	if !errors.As(err, &refused) || len(refused.Refused) != 1 || refused.Refused[0].Title != title || refused.Refused[0].Code != code {
-		t.Fatalf("undo: %v, want %s refused whole with %s", err, title, code)
-	}
-}
-
 // A row the action moved into a container it created whose move back the engine would refuse — the container it was
-// in is in Trash since, or below the row now (a cycle) — stays where it is, and so does the container: it is never
-// moved to Trash with the person's rows in it (review I-1). Refused whole, the undo changes nothing and the action stays
-// undoable (ruling R35): once the person restores the old container, it goes through.
+// in is in Trash since, below the row now (a cycle), or too deep for it — keeps its place: no move back is sent, the
+// row counts kept with its title, the container holds it and is kept, and the rest of the action is undone (review
+// I-1, the coordinator's ruling: what the person changed since stays as they made it). It is never moved to Trash with
+// the person's rows in it.
 func TestUndoMovedInRowWhoseMoveBackIsRefused(t *testing.T) {
+	trashList := func(id uuid.UUID) *pb.Mutation {
+		return &pb.Mutation{ClientMutId: uuid.NewString(), Entity: pb.EntityKind_ENTITY_KIND_LIST, Id: id.String(), Op: pb.Op_OP_DELETE,
+			TrashBatchId: uuid.NewString()}
+	}
+	// stays checks Work live with Projects in it and the action marked undone.
+	stays := func(e *env, id, work, projects uuid.UUID) {
+		t.Helper()
+		_, workDeleted := e.listAt(work)
+		if parent, deleted := e.listAt(projects); workDeleted || deleted || parent != work || e.undoneAt(id) == nil {
+			t.Fatalf("Work deleted %v, Projects under %s deleted %v: want both live, Projects in Work, the action undone", workDeleted, parent, deleted)
+		}
+	}
+
 	t.Run("old container in Trash since", func(t *testing.T) {
 		e := newEnv(t)
 		old, projects, spec, work := uuid.New(), uuid.New(), uuid.New(), uuid.New()
 		wantAcks(t, e.apply(e.ctx, newList(old, "Old"), listUnder(projects, old, "Projects"), createTask(spec, projects, "Spec")))
 		id := e.record(newList(work, "Work"), moveList(projects, work, "a1"))
-		oldBatch := uuid.New()
-		wantAcks(t, e.apply(e.ctx, &pb.Mutation{ClientMutId: uuid.NewString(), Entity: pb.EntityKind_ENTITY_KIND_LIST, Id: old.String(),
-			Op: pb.Op_OP_DELETE, TrashBatchId: oldBatch.String()}))
+		wantAcks(t, e.apply(e.ctx, trashList(old)))
 
-		_, err := e.undo(id)
-		wantRefusedWhole(t, err, "Projects", pb.RejectCode_REJECT_CODE_DELETED)
-		_, workDeleted := e.listAt(work)
-		if parent, deleted := e.listAt(projects); workDeleted || deleted || parent != work || e.mustTask(spec).deleted || e.undoneAt(id) != nil {
-			t.Fatal("want Work, Projects in Work and its task live, the action not undone")
-		}
-
-		wantAcks(t, e.apply(e.ctx, &pb.Mutation{ClientMutId: uuid.NewString(), Entity: pb.EntityKind_ENTITY_KIND_LIST, Id: old.String(),
-			Op: pb.Op_OP_RESTORE, TrashBatchId: oldBatch.String()}))
 		out, err := e.undo(id)
 		if err != nil {
-			t.Fatalf("the undo once Old is back: %v", err)
+			t.Fatal(err)
 		}
-		wantOutcomeIs(t, out, 2, 0)
-		_, workDeleted = e.listAt(work)
-		if parent, deleted := e.listAt(projects); !workDeleted || deleted || parent != old || e.mustTask(spec).deleted {
-			t.Fatal("want Work in Trash, Projects back in Old with its task live")
+		wantOutcomeIs(t, out, 0, 2, "Work", "Projects")
+		stays(e, id, work, projects)
+		if e.mustTask(spec).deleted {
+			t.Fatal("want the person's task live")
 		}
 	})
 
@@ -595,12 +600,14 @@ func TestUndoMovedInRowWhoseMoveBackIsRefused(t *testing.T) {
 		id := e.record(newList(work, "Work"), moveList(projects, work, "a1"))
 		wantAcks(t, e.apply(e.ctx, moveList(old, projects, "a2")))
 
-		_, err := e.undo(id)
-		wantRefusedWhole(t, err, "Projects", pb.RejectCode_REJECT_CODE_CYCLE)
-		_, workDeleted := e.listAt(work)
-		_, oldDeleted := e.listAt(old)
-		if parent, deleted := e.listAt(projects); workDeleted || deleted || oldDeleted || parent != work || e.mustTask(spec).deleted || e.undoneAt(id) != nil {
-			t.Fatal("want Work, Projects in Work, Old and the task live, the action not undone")
+		out, err := e.undo(id)
+		if err != nil {
+			t.Fatal(err)
+		}
+		wantOutcomeIs(t, out, 0, 2, "Work", "Projects")
+		stays(e, id, work, projects)
+		if parent, deleted := e.listAt(old); deleted || parent != projects || e.mustTask(spec).deleted {
+			t.Fatal("want Old live in Projects and the person's task live")
 		}
 	})
 
@@ -623,12 +630,14 @@ func TestUndoMovedInRowWhoseMoveBackIsRefused(t *testing.T) {
 		id := e.record(newList(work, "Work"), moveList(projects, work, "a1"))
 		wantAcks(t, e.apply(e.ctx, listUnder(deeper, sub, "Deeper")))
 
-		_, err := e.undo(id)
-		wantRefusedWhole(t, err, "Projects", pb.RejectCode_REJECT_CODE_DEPTH_EXCEEDED)
-		_, workDeleted := e.listAt(work)
-		_, deeperDeleted := e.listAt(deeper)
-		if p, deleted := e.listAt(projects); workDeleted || deleted || deeperDeleted || p != work || e.undoneAt(id) != nil {
-			t.Fatal("want Work, Projects in Work and its lists live, the action not undone")
+		out, err := e.undo(id)
+		if err != nil {
+			t.Fatal(err)
+		}
+		wantOutcomeIs(t, out, 0, 2, "Work", "Projects")
+		stays(e, id, work, projects)
+		if _, deleted := e.listAt(deeper); deleted {
+			t.Fatal("want the person's lists live")
 		}
 	})
 
@@ -640,10 +649,37 @@ func TestUndoMovedInRowWhoseMoveBackIsRefused(t *testing.T) {
 		id := e.record(createTask(trip, e.inbox, "Trip"), moveTask(report, e.inbox, trip, "a2"))
 		wantAcks(t, e.apply(e.ctx, trashTask(plan, uuid.New())))
 
-		_, err := e.undo(id)
-		wantRefusedWhole(t, err, "Report", pb.RejectCode_REJECT_CODE_DELETED)
-		if e.mustTask(trip).deleted || e.mustTask(report).deleted || e.mustTask(draft).deleted || e.undoneAt(id) != nil {
-			t.Fatal("want Trip, Report and its subtask live, the action not undone")
+		out, err := e.undo(id)
+		if err != nil {
+			t.Fatal(err)
+		}
+		wantOutcomeIs(t, out, 0, 2, "Trip", "Report")
+		if _, parent := e.placeOf(report); e.mustTask(trip).deleted || e.mustTask(report).deleted || e.mustTask(draft).deleted || parent != trip ||
+			e.undoneAt(id) == nil {
+			t.Fatal("want Trip, Report under it and its subtask live, the action undone")
+		}
+	})
+
+	t.Run("the rest of the action is undone", func(t *testing.T) {
+		// The same call also created a task in the Inbox: it goes to Trash, while Projects keeps its place in Work.
+		e := newEnv(t)
+		old, projects, spec, work, note := uuid.New(), uuid.New(), uuid.New(), uuid.New(), uuid.New()
+		wantAcks(t, e.apply(e.ctx, newList(old, "Old"), listUnder(projects, old, "Projects"), createTask(spec, projects, "Spec")))
+		id := e.record(newList(work, "Work"), moveList(projects, work, "a1"), createTask(note, e.inbox, "Note"))
+		wantAcks(t, e.apply(e.ctx, trashList(old)))
+
+		rec := &sent{eng: e.eng}
+		out, err := actions.Undo(e.ctx, e.pool, rec, e.clk.now(), e.user, id, actions.Only{})
+		if err != nil {
+			t.Fatal(err)
+		}
+		wantOutcomeIs(t, out, 1, 2, "Work", "Projects")
+		stays(e, id, work, projects)
+		if len(rec.muts) != 1 || rec.muts[0].GetId() != note.String() || rec.muts[0].GetOp() != pb.Op_OP_DELETE {
+			t.Fatalf("sent %v: want only Note's move to Trash, no move back of Projects", rec.muts)
+		}
+		if !e.mustTask(note).deleted || e.mustTask(spec).deleted {
+			t.Fatal("want the assistant's Note in Trash and the person's task live")
 		}
 	})
 }

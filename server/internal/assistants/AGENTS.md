@@ -81,7 +81,7 @@
   task or list below one, any depth through live rows — a list's tasks from its top-level ones down —, or a link of a
   tag on a live task the action did not create — none of them a row of the action's steps or one its restores brought
   back; the descent stops at a row the action moved in that the undo moves back out, `movedBack`: a task or list,
-  neither created nor restored by the action, whose last run's revert takes it back to its place — `revertOf`, the one
+  neither created nor restored by the action, whose last run's revert writes its place back — `revertOf`, the one
   decision `revert` sends too, over the rows as they are now — its lists, tasks and subtasks leave with it, so a list
   created and filled by moving the person's list in goes to Trash empty, ledger I1,
   `TestUndoMovedInRowsLeaveTheirContainer`), computes `Inverse`,
@@ -113,10 +113,11 @@
     its place before — a task's parent task, else its list; a list's parent — there and live, and `planner.CheckAncestry`
     over that container's chain with the row's subtree height: no cycle, at most 10 levels; the chain as the inverse
     so far leaves the rows). Else — the person moved the old container to Trash or into the row since, or deepened it —
-    the UPDATE is still sent, so the engine refuses it and, refused whole, the action stays undoable (ruling R35: undone
-    once the person restores the container), but the row counts kept and stays where it is in the undo's view, so a
-    container it is in holds it and is never moved to Trash with it (`TestUndoMovedInRowWhoseMoveBackIsRefused`: in
-    Trash, below it, too deep, a task's parent in Trash; `TestInverseKeepsAMovedRowTheEngineWouldNotTakeBack`,
+    the place is kept as a change since (the coordinator's ruling: what the person changed stays, the rest is undone):
+    no move back is sent, the row counts kept with its title, its other groups go back, and a container it is in holds
+    it and is never moved to Trash with it. When that move was the action's only change, the action is marked undone
+    with the row kept: the person moves it by hand (`TestUndoMovedInRowWhoseMoveBackIsRefused`: in Trash, below it, too
+    deep, a task's parent in Trash, the rest of the action undone; `TestInverseKeepsAMovedRowTheEngineWouldNotTakeBack`,
     `TestInverseKeepsAMovedTaskWhoseParentIsInTrash`). A row in Trash or purged
     keeps everything (delete beats update: no UPDATE of a trashed row, no restore).
   - **Normalization (ruling R37, `settle`):** the groups chosen go back only as far as the planner's own
