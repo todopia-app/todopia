@@ -16,7 +16,7 @@
   import LogPopover from "./LogPopover.svelte";
   import Numbers from "./Numbers.svelte";
   import { fullDate, logHint, numberCards, statusText, stepsOf } from "./page";
-  import RoadMountainRidge, { type StepsMode } from "./RoadMountainRidge.svelte";
+  import RoadMountainRidge from "./RoadMountainRidge.svelte";
   import Steps from "./Steps.svelte";
 
   // The goal page (goals spec §6.2-§6.5) in the calendar's area, mounted by `GoalHost` while its goal is live:
@@ -59,31 +59,6 @@
   const mascot = $derived(prefs.mascot ? themeMascotIconUrl(theme, prefs.appIcon) : undefined);
   const todayDay = $derived(epochDayOfIso(today) ?? 0);
   const isPinned = $derived(userId !== undefined && engine.settingsOf(userId)?.pinnedGoalId === goalId);
-
-  // SPIKE: compare three ways of visualizing goal tasks on the Ridge mountain.
-  const STEPS_MODES: [StepsMode, string][] = [
-    ["stones", "1 · Stones"],
-    ["next-up", "2 · Next up"],
-    ["timeline", "3 · Timeline"],
-  ];
-  function initialStepsMode(): StepsMode {
-    try {
-      const saved = localStorage.getItem("tp.xp.ridgeSteps");
-      if (STEPS_MODES.some(([k]) => k === saved)) return saved as StepsMode;
-    } catch {
-      // Ignore storage access failures in private browsing.
-    }
-    return "stones";
-  }
-  let stepsMode = $state<StepsMode>(initialStepsMode());
-  function setStepsMode(m: StepsMode) {
-    stepsMode = m;
-    try {
-      localStorage.setItem("tp.xp.ridgeSteps", m);
-    } catch {
-      // Ignore storage access failures in private browsing.
-    }
-  }
   let hoveredTaskId = $state<string | undefined>(undefined);
 
   // All done tasks of this goal (chronological oldest -> newest) + open steps in Steps order.
@@ -201,13 +176,6 @@
   >
     <div class="topbar col">
       <button type="button" class="back" aria-label="Back to calendar" onclick={() => commands.run("goal.close")}>← Calendar</button>
-      <div class="xp" role="tablist" aria-label="Mountain task visualization variants">
-        {#each STEPS_MODES as [m, label] (m)}
-          <button type="button" role="tab" aria-selected={stepsMode === m} class:on={stepsMode === m} onclick={() => setStepsMode(m)}>
-            {label}
-          </button>
-        {/each}
-      </div>
     </div>
 
     <div class="col">
@@ -259,7 +227,6 @@
             openSteps={mountainSteps.open}
             checkins={rows}
             {zone}
-            {stepsMode}
             highlightedId={hoveredTaskId}
             onhover={(id) => (hoveredTaskId = id)}
             onopen={(id) => commands.run("task.open", { id, mode: "full" })}
@@ -334,33 +301,8 @@
 
   .topbar {
     display: flex;
-    flex-wrap: wrap;
     align-items: center;
-    justify-content: space-between;
-    gap: var(--space-3);
     margin-bottom: var(--space-3);
-  }
-  .xp {
-    display: flex;
-    gap: 2px;
-    padding: 2px;
-    border-radius: 8px;
-    background: var(--muted);
-    font-size: 13px;
-  }
-  .xp button {
-    padding: 3px 10px;
-    border: 0;
-    border-radius: 6px;
-    background: transparent;
-    color: var(--muted-foreground);
-    font: inherit;
-    cursor: var(--cursor-hand);
-  }
-  .xp button.on {
-    background: var(--card);
-    color: var(--foreground);
-    box-shadow: var(--shadow-2xs);
   }
   .back {
     padding: var(--space-1) var(--space-2);

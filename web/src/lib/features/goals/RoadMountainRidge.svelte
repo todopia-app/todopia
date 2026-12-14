@@ -5,22 +5,18 @@
   import { dayMonth, monthYear } from "./page";
   import { planMark, roadPoint, roadStops } from "./road";
 
-  export type StepsMode = "stones" | "next-up" | "timeline";
-
   interface PlacedStep {
     task: Task;
     done: boolean;
     x: number;
     y: number;
-    ridgeY: number;
     dateLabel: string;
-    isFirstOpen?: boolean;
-    isLastDone?: boolean;
+    valueLabel: string;
   }
 
-  // Panoramic left-to-right alpine traverse with interactive goal steps (Stones, Next up, Timeline):
-  // faceted sunlit/shadowed peaks, dynamic sky/sun light, atmospheric valley mist, base-camp milestones,
-  // and live task markers with hover tooltips, click-to-open, and bidirectional highlight with the Steps list.
+  // Panoramic left-to-right alpine traverse ("Ridge") with state-anchored stepping stones:
+  // completed tasks sit at the goal's metric value on the day they were finished (micro-spread when several share the
+  // same value), while upcoming open tasks appear as quiet hollow footholds ahead on the unclimbed ridge.
   let {
     goal,
     value,
@@ -32,7 +28,6 @@
     openSteps = [],
     checkins = [],
     zone = "UTC",
-    stepsMode = "stones",
     highlightedId,
     onhover,
     onopen,
@@ -47,17 +42,16 @@
     doneSteps?: Task[];
     /** Open tasks linked to this goal, in Steps order. */
     openSteps?: Task[];
-    /** Goal check-ins by date (used by Timeline mode to anchor done tasks to their altitude at completion). */
+    /** Goal check-ins by date (anchors each completed task to the goal's state when it was finished). */
     checkins?: GoalCheckin[];
     zone?: string;
-    stepsMode?: StepsMode;
     highlightedId?: string;
     onhover?: (id: string | undefined) => void;
     onopen?: (id: string) => void;
   } = $props();
 
   const uid = $props.id();
-  const MAX_DONE_STONES = 18;
+  const MAX_DONE_STONES = 24;
   const MAX_OPEN_STONES = 5;
 
   const TRAIL =
@@ -123,21 +117,21 @@
     return clean.length <= max ? clean : `${clean.slice(0, max - 1)}…`;
   }
 
-  /** Nudge a fraction gently away from milestone tents so stones never disappear behind a tent. */
+  /** Nudge a stone just past a milestone tent center so it stays visible and clickable right beside the camp. */
   function dodgeStops(f: number, stopFracs: number[], minF: number, maxF: number): number {
     let out = f;
     for (const sf of stopFracs) {
       const diff = out - sf;
-      if (Math.abs(diff) < 0.024) {
-        out = sf + (diff >= 0 ? 0.026 : -0.026);
+      if (Math.abs(diff) < 0.017) {
+        out = sf + (diff >= 0 ? 0.019 : -0.019);
       }
     }
     return Math.min(maxF, Math.max(minF, out));
   }
 
-  /** Estimate the goal's metric value on `isoDate` from check-in history (for Timeline mode). */
+  /** Goal value recorded as of `iso` (latest check-in on or before `iso`, else startValue; live `value` if unstamped). */
   function valueOnDate(iso: string): number {
-    if (iso === "" || checkins.length === 0) return value;
+    if (iso === "") return value;
     let v = goal.startValue;
     for (const c of checkins) {
       if (c.date <= iso) v = c.value;
@@ -155,76 +149,43 @@
     const milestoneFracs = stops.filter((s) => !s.finish).map((s) => s.at);
     const out: PlacedStep[] = [];
 
-    if (stepsMode === "timeline") {
-      // Anchor each completed task to the metric altitude when it was finished; fan out same-altitude bursts down the slope.
-      const buckets: { f: number; items: Task[] }[] = [];
-      for (const t of visibleDone) {
-        const iso = taskCompletedIso(t);
-        const valThen = valueOnDate(iso);
-        const rawF = Math.min(Math.max(0.035, p - 0.015), Math.max(0.035, progress(goal, valThen)));
-        const bucket = buckets.find((b) => Math.abs(b.f - rawF) < 0.026);
-        if (bucket) bucket.items.push(t);
-        else buckets.push({ f: rawF, items: [t] });
-      }
-      for (const b of buckets) {
-        const pt = at(b.f);
-        b.items.forEach((t, idx) => {
-          const iso = taskCompletedIso(t);
-          // Fan cleanly down the mountain slope below the ridge line (never collides with trail or tents).
-          const spreadX = b.items.length > 1 ? (idx - (b.items.length - 1) / 2) * 14 : 0;
-          const y = Math.min(226, pt.y + 20 + (idx % 3) * 11);
-          out.push({
-            task: t,
-            done: true,
-            x: Math.min(930, Math.max(40, pt.x + spreadX)),
-            y,
-            ridgeY: pt.y,
-            dateLabel: iso ? dayMonth(iso) : "",
-            isLastDone: t.id === visibleDone[visibleDone.length - 1]?.id,
-          });
-        });
-      }
-    } else {
-      // Stones & Next-up: evenly paced stepping stones along the climbed ridge (or base-camp cluster if at 0%).
-      const n = visibleDone.length;
-      if (n > 0) {
-        if (p < 0.085) {
-          visibleDone.forEach((t, i) => {
-            const iso = taskCompletedIso(t);
-            const pt = at(0.025 + i * 0.018);
-            out.push({
-              task: t,
-              done: true,
-              x: pt.x,
-              y: pt.y,
-              ridgeY: pt.y,
-              dateLabel: iso ? dayMonth(iso) : "",
-              isLastDone: i === n - 1,
-            });
-          });
-        } else {
-          const lo = 0.04;
-          const hi = Math.max(lo + 0.02, p - 0.042);
-          visibleDone.forEach((t, i) => {
-            const rawF = lo + ((hi - lo) * (i + 1)) / (n + 1);
-            const f = dodgeStops(rawF, milestoneFracs, lo, hi);
-            const pt = at(f);
-            const iso = taskCompletedIso(t);
-            out.push({
-              task: t,
-              done: true,
-              x: pt.x,
-              y: pt.y,
-              ridgeY: pt.y,
-              dateLabel: iso ? dayMonth(iso) : "",
-              isLastDone: i === n - 1,
-            });
-          });
-        }
-      }
+    // 1. Done steps anchored to the goal's metric progress at completion.
+    // Tasks completed at the exact same progress cluster tightly around their true anchor so every stone stays legible.
+    const clusters: { anchor: number; items: { task: Task; iso: string; val: number }[] }[] = [];
+    for (const t of visibleDone) {
+      const iso = taskCompletedIso(t);
+      const val = valueOnDate(iso);
+      const anchor = Math.min(0.97, Math.max(0.015, progress(goal, val)));
+      const hit = clusters.find((c) => Math.abs(c.anchor - anchor) < 0.014);
+      if (hit) hit.items.push({ task: t, iso, val });
+      else clusters.push({ anchor, items: [{ task: t, iso, val }] });
     }
 
-    // Open steps ahead of the mascot along the dashed unclimbed ridge.
+    const SPREAD = 0.016;
+    for (const c of clusters) {
+      const n = c.items.length;
+      c.items.forEach((item, idx) => {
+        // Keep stones anchored around `c.anchor`; near start (0%) fan slightly forward instead of clamping onto one pixel.
+        const offset = c.anchor < 0.04 ? idx * SPREAD : (idx - (n - 1) / 2) * SPREAD;
+        // Avoid sitting directly underneath the mascot when completed at the exact current value.
+        let rawF = Math.min(0.975, Math.max(0.018, c.anchor + offset));
+        if (Math.abs(rawF - p) < 0.022 && p > 0.05) {
+          rawF = Math.max(0.018, p - 0.032 - (n - 1 - idx) * SPREAD);
+        }
+        const f = dodgeStops(rawF, milestoneFracs, 0.018, 0.975);
+        const pt = at(f);
+        out.push({
+          task: item.task,
+          done: true,
+          x: pt.x,
+          y: pt.y,
+          dateLabel: item.iso ? dayMonth(item.iso) : "",
+          valueLabel: formatCompact(item.val, goal.prefix, locale),
+        });
+      });
+    }
+
+    // 2. Open steps ahead of the mascot along the dashed unclimbed ridge.
     const m = visibleOpen.length;
     if (m > 0 && p < 0.94) {
       const lo = Math.min(0.92, p + 0.065);
@@ -239,9 +200,8 @@
           done: false,
           x: pt.x,
           y: pt.y,
-          ridgeY: pt.y,
           dateLabel: "",
-          isFirstOpen: i === 0,
+          valueLabel: "",
         });
       });
     }
@@ -249,18 +209,14 @@
     return out;
   });
 
-  // Active hovered/focused step (either hovered on the SVG or highlighted from the Steps card below).
   const activeStep = $derived(highlightedId === undefined ? undefined : placedSteps.find((s) => s.task.id === highlightedId));
 
-  // In "next-up" mode, keep a subtle ambient signpost for the #1 open step (or latest done step if none open) when idle.
-  const ambientStep = $derived.by((): PlacedStep | undefined => {
-    if (stepsMode !== "next-up" || activeStep !== undefined) return undefined;
-    return placedSteps.find((s) => s.isFirstOpen) ?? placedSteps.find((s) => s.isLastDone);
-  });
-
-  function calloutGeometry(step: PlacedStep, prefix: string) {
-    const text = `${prefix}${truncate(step.task.title, 24)}${step.done && step.dateLabel ? ` · ${step.dateLabel}` : ""}`;
-    const width = Math.max(68, Math.min(248, 22 + text.length * 6.8));
+  function calloutGeometry(step: PlacedStep) {
+    const meta = step.done
+      ? [step.valueLabel, step.dateLabel].filter(Boolean).join(" · ")
+      : "";
+    const text = `${step.done ? "✓ " : "○ "}${truncate(step.task.title, 24)}${meta ? ` · ${meta}` : ""}`;
+    const width = Math.max(72, Math.min(280, 22 + text.length * 6.7));
     const cx = Math.min(986 - width / 2, Math.max(14 + width / 2, step.x));
     const nearMascot = Math.hypot(step.x - me.x, step.y - me.y) < 62;
     const placeBelow = step.y < 52 || nearMascot;
@@ -408,25 +364,21 @@
     </g>
   {/each}
 
-  <!-- Interactive task markers on the ridge / slope -->
+  <!-- State-anchored stepping stones on the ridge -->
   {#if placedSteps.length > 0}
     <g class="steps-layer" aria-label="Goal steps on the mountain">
       {#each placedSteps as st (st.task.id)}
         {@const active = highlightedId === st.task.id}
-        {#if stepsMode === "timeline" && st.done}
-          <line class="slope-tether" class:active x1={st.x} y1={st.ridgeY + 3} x2={st.x} y2={st.y - 4} />
-        {/if}
         <g
           class="step-marker"
           class:is-done={st.done}
           class:is-open={!st.done}
-          class:timeline-lantern={stepsMode === "timeline" && st.done}
           class:active
           data-step-marker={st.task.id}
           transform="translate({st.x} {st.y})"
           role="button"
           tabindex="0"
-          aria-label="{st.done ? 'Completed step' : 'Next step'}: {st.task.title}"
+          aria-label="{st.done ? `Completed step at ${st.valueLabel}` : 'Next step'}: {st.task.title}"
           onmouseenter={() => onhover?.(st.task.id)}
           onmouseleave={() => onhover?.(undefined)}
           onfocus={() => onhover?.(st.task.id)}
@@ -434,20 +386,13 @@
           onclick={() => onopen?.(st.task.id)}
           onkeydown={(e) => stepKeydown(e, st.task.id)}
         >
-          <!-- Generous invisible hit area for effortless hover & click -->
           <circle class="hit" r="11" />
           {#if active}
             <circle class="step-halo" r="9.5" />
           {/if}
-          {#if stepsMode === "timeline" && st.done}
-            <!-- Warm glowing alpine cairn lantern on the slope -->
-            <circle class="lantern-glow" r="7.5" />
-            <circle class="lantern-core" r="3.8" />
-          {:else if st.done}
-            <!-- Luminous stepping stone embedded in the climbed trail -->
+          {#if st.done}
             <circle class="stone-done" r={active ? 5 : 3.8} />
           {:else}
-            <!-- Hollow foothold ahead on the unclimbed ridge -->
             <rect
               class="stone-open"
               x={active ? -4.5 : -3.5}
@@ -479,19 +424,9 @@
     </g>
   </g>
 
-  <!-- Ambient signpost (Next up mode only, when not hovering another step) -->
-  {#if ambientStep}
-    {@const g = calloutGeometry(ambientStep, ambientStep.done ? "✓ " : "Next: ")}
-    <g class="callout ambient" pointer-events="none">
-      <line class="callout-stem" x1={ambientStep.x} y1={ambientStep.y + (g.placeBelow ? 6 : -6)} x2={ambientStep.x} y2={g.cy + (g.placeBelow ? -12 : 12)} />
-      <rect x={g.cx - g.width / 2} y={g.cy - 12} width={g.width} height="23" rx="7" />
-      <text x={g.cx} y={g.cy + 3.5}>{g.text}</text>
-    </g>
-  {/if}
-
-  <!-- Active hover/focus tooltip (all modes) -->
+  <!-- Active hover/focus tooltip -->
   {#if activeStep}
-    {@const g = calloutGeometry(activeStep, activeStep.done ? "✓ " : "○ ")}
+    {@const g = calloutGeometry(activeStep)}
     <g class="callout active" pointer-events="none">
       <line class="callout-stem" x1={activeStep.x} y1={activeStep.y + (g.placeBelow ? 7 : -7)} x2={activeStep.x} y2={g.cy + (g.placeBelow ? -13 : 13)} />
       <rect x={g.cx - g.width / 2} y={g.cy - 13} width={g.width} height="25" rx="7" />
@@ -666,7 +601,6 @@
     font-size: 12px;
   }
 
-  /* Two-tone faceted camp tents */
   .tent-lit {
     fill: var(--card);
   }
@@ -736,7 +670,6 @@
     stroke-dasharray: 3 2.5;
   }
 
-  /* Interactive step markers */
   .step-marker {
     cursor: var(--cursor-hand, pointer);
     outline: none;
@@ -769,40 +702,13 @@
     stroke-width: 2.25;
   }
 
-  /* Timeline mode slope cairn lanterns */
-  .slope-tether {
-    stroke: color-mix(in oklab, var(--goal-ink) 38%, transparent);
-    stroke-width: 1;
-    stroke-dasharray: 2 3;
-  }
-  .slope-tether.active {
-    stroke: var(--goal-ink);
-    stroke-width: 1.5;
-    stroke-dasharray: none;
-  }
-  .lantern-glow {
-    fill: var(--goal-ink);
-    opacity: 0.22;
-  }
-  .lantern-core {
-    fill: var(--goal-ink);
-    stroke: var(--card);
-    stroke-width: 1.5;
-  }
-  .step-marker.active .lantern-core {
-    fill: var(--foreground);
-    stroke: var(--goal-ink);
-    stroke-width: 2;
-  }
-
-  /* Floating SVG callouts (ambient Next-up & active hover tooltip) */
   .callout-stem {
     stroke: var(--border);
     stroke-width: 1.25;
   }
   .callout rect {
     fill: var(--popover);
-    stroke: var(--border);
+    stroke: var(--goal-ink);
     stroke-width: 1;
     filter: drop-shadow(0 3px 8px oklch(0 0 0 / 0.22));
   }
@@ -810,12 +716,6 @@
     fill: var(--popover-foreground);
     font-size: 12px;
     font-weight: 500;
-  }
-  .callout.ambient rect {
-    fill: color-mix(in oklab, var(--card) 92%, var(--foreground) 4%);
-  }
-  .callout.active rect {
-    stroke: var(--goal-ink);
   }
 
   .shadow {
