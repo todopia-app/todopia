@@ -938,6 +938,127 @@ func (q *Queries) AssistantTrashRoots(ctx context.Context, workspaceID pgtype.UU
 	return items, nil
 }
 
+const assistantUndoLinks = `-- name: AssistantUndoLinks :many
+SELECT id, workspace_id, task_id, tag_id, created_at, updated_at FROM task_tag WHERE workspace_id = $1 AND id = ANY($2::uuid[])
+`
+
+type AssistantUndoLinksParams struct {
+	WorkspaceID pgtype.UUID
+	Ids         []pgtype.UUID
+}
+
+// The undo: the workspace's task_tag links among @ids (a link absent was unlinked).
+func (q *Queries) AssistantUndoLinks(ctx context.Context, arg AssistantUndoLinksParams) ([]TaskTag, error) {
+	rows, err := q.db.Query(ctx, assistantUndoLinks, arg.WorkspaceID, arg.Ids)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	var items []TaskTag
+	for rows.Next() {
+		var i TaskTag
+		if err := rows.Scan(
+			&i.ID,
+			&i.WorkspaceID,
+			&i.TaskID,
+			&i.TagID,
+			&i.CreatedAt,
+			&i.UpdatedAt,
+		); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
+const assistantUndoLists = `-- name: AssistantUndoLists :many
+SELECT id, workspace_id, parent_id, name, color, emoji, sort_key, kind, created_at, updated_at, deleted_at, trash_batch_id, cover FROM list WHERE workspace_id = $1 AND id = ANY($2::uuid[])
+`
+
+type AssistantUndoListsParams struct {
+	WorkspaceID pgtype.UUID
+	Ids         []pgtype.UUID
+}
+
+// The undo: the workspace's lists among @ids, in Trash or not (the rows as they are now).
+func (q *Queries) AssistantUndoLists(ctx context.Context, arg AssistantUndoListsParams) ([]List, error) {
+	rows, err := q.db.Query(ctx, assistantUndoLists, arg.WorkspaceID, arg.Ids)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	var items []List
+	for rows.Next() {
+		var i List
+		if err := rows.Scan(
+			&i.ID,
+			&i.WorkspaceID,
+			&i.ParentID,
+			&i.Name,
+			&i.Color,
+			&i.Emoji,
+			&i.SortKey,
+			&i.Kind,
+			&i.CreatedAt,
+			&i.UpdatedAt,
+			&i.DeletedAt,
+			&i.TrashBatchID,
+			&i.Cover,
+		); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
+const assistantUndoTags = `-- name: AssistantUndoTags :many
+SELECT id, workspace_id, name, color, sort_key, created_at, updated_at, deleted_at, trash_batch_id FROM tag WHERE workspace_id = $1 AND id = ANY($2::uuid[])
+`
+
+type AssistantUndoTagsParams struct {
+	WorkspaceID pgtype.UUID
+	Ids         []pgtype.UUID
+}
+
+// The undo: the workspace's tags among @ids, in Trash or not.
+func (q *Queries) AssistantUndoTags(ctx context.Context, arg AssistantUndoTagsParams) ([]Tag, error) {
+	rows, err := q.db.Query(ctx, assistantUndoTags, arg.WorkspaceID, arg.Ids)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	var items []Tag
+	for rows.Next() {
+		var i Tag
+		if err := rows.Scan(
+			&i.ID,
+			&i.WorkspaceID,
+			&i.Name,
+			&i.Color,
+			&i.SortKey,
+			&i.CreatedAt,
+			&i.UpdatedAt,
+			&i.DeletedAt,
+			&i.TrashBatchID,
+		); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
 const createAssistantAction = `-- name: CreateAssistantAction :exec
 INSERT INTO assistant_action (id, user_id, workspace_id, grant_id, client_id, client_name, tool, summary, titles, steps, created_at)
 VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11)
@@ -1455,6 +1576,27 @@ func (q *Queries) LockAssistantGrantOfRefresh(ctx context.Context, hash []byte) 
 		&i.ExpiresAt,
 	)
 	return i, err
+}
+
+const markAssistantActionUndone = `-- name: MarkAssistantActionUndone :execrows
+UPDATE assistant_action SET undone_at = $1
+WHERE id = $2 AND user_id = $3 AND undone_at IS NULL
+`
+
+type MarkAssistantActionUndoneParams struct {
+	UndoneAt pgtype.Timestamptz
+	ID       pgtype.UUID
+	UserID   pgtype.UUID
+}
+
+// The undo (assistants/actions): marks the account's action undone unless it is already — 0 rows when it was, so two
+// undos of one action never both apply (run in the undo push's own transaction).
+func (q *Queries) MarkAssistantActionUndone(ctx context.Context, arg MarkAssistantActionUndoneParams) (int64, error) {
+	result, err := q.db.Exec(ctx, markAssistantActionUndone, arg.UndoneAt, arg.ID, arg.UserID)
+	if err != nil {
+		return 0, err
+	}
+	return result.RowsAffected(), nil
 }
 
 const pruneAssistantClients = `-- name: PruneAssistantClients :execrows

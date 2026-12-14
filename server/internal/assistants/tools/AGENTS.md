@@ -9,8 +9,9 @@
   `readTool(name, title, description)` is a read tool's definition, `writeTool(name, title, description,
   destructive)` a write tool's. Whether a tool writes is its own annotations' say (`toolHandler`: not
   `readOnlyHint`, or no annotations at all, is a write), never the way it is registered. `Caller` (`caller.go`) is the grant of the
-  request's access token, which `api/mcpapi`'s verifier puts in `auth.TokenInfo.Extra[CallerKey]`; `CallerFrom(req)`
-  reads it (an error when absent: the request did not pass the verifier).
+  request's access token, which `api/mcpapi`'s verifier puts in `auth.TokenInfo.Extra[CallerKey]` (grant, account,
+  workspace, client id and name, `Write`, `Hosted`, zone); `CallerFrom(req)` reads it (an error when absent: the request
+  did not pass the verifier).
 - **Zone (spec §2 "Time zone", `zone.go`):** `ResolveZone(call, settings, grant, latestTask)` (pure): the first of the
   four that `planner.LoadZone` loads (an offset, `Local`, a malformed or unknown name is skipped), `ok == false` when
   none. `zoneOf(ctx, caller, call)` feeds it lazily: the call's `zone` argument, else `user_settings.timezone`
@@ -23,7 +24,7 @@
 - **May import:** `planner` (`LoadZone`, `KeyBetween`), `planner/{recurrence,reminder,series,task,attachment}` (a
   series' occurrences, rules and reminders in words, attachment references, `series.AtWall`, the task rules),
   `planner/{list,repeat,settings,tag,tasktag}` (a new list's or tag's hue and the list and tag rules, the repeat builders — `SetRepeat`, `SetSchedule`, `CloseTree`, `CloseOccurrence`, `DetachOccurrence`, `EndBefore` —, the settings' defaults, link ids),
-  `assistants/actions` (`WithMeta`), `sync/engine` (`MaxMutations`), `sync/entity` (`TaskFromDB`, `ToPBTask`, the
+  `assistants/actions` (`WithMeta`, `Undo`, `Only`, `Window`), `sync/engine` (`MaxMutations`), `sync/entity` (`TaskFromDB`, `ToPBTask`, the
   settings row's decoding), `platform/db/q`, `platform/pb`, `platform/ratelimit`, the go-sdk's `mcp`. Its tests also
   import `sync/hub`, `platform/db/dbtest` and the go-sdk's `auth`.
 - **Must not import:** `api` (tests included: the layering check reads test imports), another layer-5 block.
@@ -257,9 +258,22 @@
     restore re-emits them), so a delete is one recorded step and needs no link PURGE. A tag named by a name two live
     tags share is refused, asking for the id; a tag created, or changed, earlier in the call is refused as a target.
     Summary: `summarize`'s `Created N tags, changed M tags and deleted K tags`.
+  - `undo_change` (`undo.go`, write, not destructive): `{action}` (an action id a write's answer gave). Undoes it with
+    `actions.Undo` (spec §4; that package's AGENTS.md section has the rules: by field group, what the person changed
+    since kept and counted, a create to Trash, a unit for a repeat's completed occurrence) as of `Deps.Now`, only the
+    caller's own: `Only{ClientID}` for a hosted assistant (`Caller.Hosted`: every connection of its client, a
+    reconnect's replaced grant included), `Only{ClientID, GrantID}` for one on a computer (its own connection only;
+    `TestUndoChangeOnlyOwnClient`). Answers `UndoOut` `{"summary","undone","kept","kept_titles"}`, `summary` from
+    `undoSummary`: "Undone." / "Undone. 2 tasks kept the changes you made afterwards." / "Nothing was undone: 1 task
+    kept …" (the noun the kept items' kind: task, list, tag, item when mixed). Refusals: a malformed, unknown, another
+    account's or another assistant's id alike `errNoAction` ("This assistant made no change with that id: each
+    change's answer gives its action_id."), `errUndone`, `errTooOld`, `errUndoPaid` (§3.3's message, "changes are
+    paused, undoing one too": nothing changed, the action stays undoable), `errTooLarge`. Its push is `actions.Undo`'s,
+    not `push`'s (no new action: there is no redo); the handler's write checks (`tasks:write`, the write limit) apply.
   - **None of the tools purges** a task, a list or a tag (spec §2 "Out of reach": Delete forever, Empty trash): every
-    removal is a DELETE into Trash; the one PURGE a tool sends is a link's (update_tasks' `remove_tags`, the web's
-    unlink), a recorded step (`TestNoPurgeReachable` walks every write tool's paths).
+    removal is a DELETE into Trash — an undo's of a create too; the one PURGE a tool sends is a link's (update_tasks'
+    `remove_tags`, the web's unlink; undo_change's of a link the action made), a recorded step of a change
+    (`TestNoPurgeReachable` walks every write tool's paths, then undoes each).
 - **The write path (`write.go`):**
   - A write tool's handler (`toolHandler`: a tool whose annotations are not read-only, or that has none — so the
     annotations `TestMCPToolAnnotations` polices decide, whatever registers it, `TestWriteChecksFollowTheAnnotations`)
@@ -342,8 +356,8 @@
     `readOnlyHint: true`, `openWorldHint: false` (its world is the person's plan); a write tool `writeTool` —
     `readOnlyHint: false`, `destructiveHint` always written (absent means true), `openWorldHint: false`; every tool a
     `Title` and a `Description`. `TestMCPToolAnnotations` lists every tool by kind (the writes with whether they are
-    destructive: `move_to_trash` and `manage_tags` are; `create_tasks`, `update_tasks`, `restore_from_trash` and
-    `manage_lists` are not): a new tool fails it until it is listed.
+    destructive: `move_to_trash` and `manage_tags` are; `create_tasks`, `update_tasks`, `restore_from_trash`,
+    `manage_lists` and `undo_change` are not): a new tool fails it until it is listed.
   - Results are short structured JSON (the SDK fills `structuredContent` and a text copy for older clients); an output
     slice is never nil (the output schema of an array refuses `null`).
 - **Non-obvious:**
@@ -366,7 +380,9 @@
     tags; update_tasks also the patched tasks' subtrees and links) plus the push, never one per task; manage_lists and
     manage_tags one each, move_to_trash two, restore_from_trash up to three.
   - The organize tools' tests (`organize_integration_test.go`) check with `covers` that each write's action has one
-    step per mutation of its push, in order (entity, id, op, a DELETE's batch): what Task 13's undo reverses. A restore
+    step per mutation of its push, in order (entity, id, op, a DELETE's batch): what the undo reverses
+    (`undo_integration_test.go` undoes the writes through undo_change: a create, a schedule the person changed since,
+    a task trashed since, a completed occurrence, without access, past 30 days). A restore
     the engine refuses (`TestRestoreRefusedByTheEngine`: a list batch that no longer fits 10 levels) answers the root in
     `failed`, `Nothing was changed` and records no action; a repeating task goes to Trash and back whole
     (`TestMoveToTrashTakesTheWholeSeries`).

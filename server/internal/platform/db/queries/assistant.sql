@@ -133,6 +133,24 @@ WHERE a.user_id = sqlc.arg(user_id)
 ORDER BY a.created_at DESC, a.id DESC
 LIMIT sqlc.arg(lim);
 
+-- name: MarkAssistantActionUndone :execrows
+-- The undo (assistants/actions): marks the account's action undone unless it is already — 0 rows when it was, so two
+-- undos of one action never both apply (run in the undo push's own transaction).
+UPDATE assistant_action SET undone_at = @undone_at
+WHERE id = @id AND user_id = @user_id AND undone_at IS NULL;
+
+-- name: AssistantUndoLists :many
+-- The undo: the workspace's lists among @ids, in Trash or not (the rows as they are now).
+SELECT * FROM list WHERE workspace_id = @workspace_id AND id = ANY(@ids::uuid[]);
+
+-- name: AssistantUndoTags :many
+-- The undo: the workspace's tags among @ids, in Trash or not.
+SELECT * FROM tag WHERE workspace_id = @workspace_id AND id = ANY(@ids::uuid[]);
+
+-- name: AssistantUndoLinks :many
+-- The undo: the workspace's task_tag links among @ids (a link absent was unlinked).
+SELECT * FROM task_tag WHERE workspace_id = @workspace_id AND id = ANY(@ids::uuid[]);
+
 -- name: AssistantLists :many
 -- get_lists (assistants/tools): the workspace's live lists in sort order, each with its open tasks (to do, not in
 -- Trash, subtasks included).

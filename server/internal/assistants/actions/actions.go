@@ -1,6 +1,7 @@
 // Package actions is the AI assistants' action log (spec 2026-12-13-ai-assistants-design.md §4, ADR 0070): an engine
 // hook (Recorder.Hook) writes one assistant_action row per assistant push that changed something, with every root
-// row's before and after, in the push's own transaction; Load and List read the rows back.
+// row's before and after, in the push's own transaction; Load and List read the rows back; Undo reverts an action
+// through the engine as the person, by field group (Inverse), keeping what was changed since.
 package actions
 
 import (
@@ -36,16 +37,32 @@ type Meta struct {
 	Tool, Summary string
 }
 
-type metaKey struct{}
+// recordKey is the context key of what a push is to the hook: one key, so a push is an action or an undo, never both
+// (the later of WithMeta and WithUndo wins), and a client's push costs one lookup.
+type recordKey struct{}
 
-// WithMeta returns ctx carrying m: an Engine.Apply with it is recorded as m's action.
-func WithMeta(ctx context.Context, m Meta) context.Context {
-	return context.WithValue(ctx, metaKey{}, m)
+// record is a push's part in the log: the action it is (meta), or the action it undoes (undo set).
+type record struct {
+	meta Meta
+	undo uuid.UUID
 }
 
-func metaFrom(ctx context.Context) (Meta, bool) {
-	m, ok := ctx.Value(metaKey{}).(Meta)
-	return m, ok
+// WithMeta returns ctx carrying m: an Engine.Apply with it is recorded as m's action. It replaces an undo the context
+// carried (WithUndo).
+func WithMeta(ctx context.Context, m Meta) context.Context {
+	return context.WithValue(ctx, recordKey{}, record{meta: m})
+}
+
+// WithUndo returns ctx carrying the undo of the action id (Undo's push): the hook marks that action undone in the push's
+// own transaction, and refuses — rolling the push back — when it already is (ErrAlreadyUndone), so two undos of one
+// action never both apply. The push itself is no action (there is no redo). It replaces a Meta the context carried.
+func WithUndo(ctx context.Context, id uuid.UUID) context.Context {
+	return context.WithValue(ctx, recordKey{}, record{undo: id})
+}
+
+func recordFrom(ctx context.Context) (record, bool) {
+	r, ok := ctx.Value(recordKey{}).(record)
+	return r, ok
 }
 
 // Step is one row an action changed as a mutation's own row: the root of a create, an update, a move to Trash or a

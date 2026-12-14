@@ -1,0 +1,232 @@
+package actions
+
+import (
+	"context"
+	"errors"
+	"fmt"
+	"time"
+
+	"github.com/google/uuid"
+	"github.com/jackc/pgx/v5/pgtype"
+	"github.com/jackc/pgx/v5/pgxpool"
+
+	"todopia/server/internal/platform/db/q"
+	pb "todopia/server/internal/platform/pb/todopia/sync/v1"
+	"todopia/server/internal/sync/engine"
+	"todopia/server/internal/sync/entity"
+)
+
+// Window is how long an action can be undone, from when it was made (spec §4): its row is kept as long.
+const Window = 30 * 24 * time.Hour
+
+var (
+	// ErrNotYours is an action Undo may not take: unknown, another account's, or outside its Only (another client's,
+	// another connection's).
+	ErrNotYours = errors.New("actions: no such action of this account and assistant")
+	// ErrAlreadyUndone is an action undone already: there is one undo per action and no redo.
+	ErrAlreadyUndone = errors.New("actions: the action is undone already")
+	// ErrTooOld is an action older than Window.
+	ErrTooOld = errors.New("actions: the action is older than 30 days")
+	// ErrPaymentRequired is an undo the account's entitlement pauses, as any change (billing spec §5.3, ADR 0064):
+	// nothing was applied and the action stays undoable.
+	ErrPaymentRequired = errors.New("actions: changes are paused without access")
+	// ErrTooLarge is an inverse that does not fit one push (engine.MaxMutations): refused whole, never applied in part.
+	ErrTooLarge = errors.New("actions: the undo needs more than one push")
+)
+
+// Applier applies a push as the person (sync/engine.Engine): the method set of tools.Applier, which this package cannot
+// import.
+type Applier interface {
+	Apply(ctx context.Context, ws, user uuid.UUID, muts []*pb.Mutation) ([]*pb.MutationResult, error)
+}
+
+// Only is whose actions an undo may take: the zero value any of the account's (Settings → AI assistants); ClientID only
+// that client's (undo_change: a hosted assistant's every connection, its reconnects included); GrantID as well only
+// that connection's (an assistant on a computer, each connection its own) — an action whose grant is gone (grant_id
+// NULL) is then undone from Settings only.
+type Only struct {
+	ClientID string
+	GrantID  uuid.UUID
+}
+
+func (o Only) takes(a Action) bool {
+	if o.ClientID != "" && a.ClientID != o.ClientID {
+		return false
+	}
+	return o.GrantID == uuid.Nil || (a.GrantID != nil && *a.GrantID == o.GrantID)
+}
+
+// Undo undoes user's action id (spec §4) as of now (the engine's clock: the 30 days are counted on it) and answers
+// what it did, counted by item: ErrNotYours, ErrAlreadyUndone, ErrTooOld, ErrPaymentRequired, ErrTooLarge refuse it
+// with nothing changed. It reads the action's rows as they are now (workspace-scoped), computes the Inverse and applies
+// it as the person in one Engine.Apply (the payment gate applies) under WithUndo, whose hook marks the action undone in
+// that push's transaction; an inverse with nothing to send, or whose every mutation the engine refused, marks it with
+// the same conditional UPDATE outside a push. A refused mutation counts its item kept. UUIDv7 client_mut_ids; each
+// DELETE (a create's or a restore's undo) goes into a trash batch of its own, minted here.
+//
+// The rows are read before the push, outside the workspace lock: a change of the person's that lands in the
+// milliseconds between the read and the push is overwritten where the inverse writes the same group, as with the app's
+// own undo, whose inverse is computed before its push too.
+func Undo(ctx context.Context, db *pgxpool.Pool, e Applier, now time.Time, user, id uuid.UUID, only Only) (Outcome, error) {
+	a, err := Load(ctx, db, user, id)
+	if errors.Is(err, ErrNotFound) {
+		return Outcome{}, ErrNotYours
+	}
+	if err != nil {
+		return Outcome{}, err
+	}
+	switch {
+	case !only.takes(a):
+		return Outcome{}, ErrNotYours
+	case a.UndoneAt != nil:
+		return Outcome{}, ErrAlreadyUndone
+	case now.Sub(a.CreatedAt) > Window:
+		return Outcome{}, ErrTooOld
+	}
+	current, err := readCurrent(ctx, q.New(db), a)
+	if err != nil {
+		return Outcome{}, fmt.Errorf("actions: undo %s: %w", id, err)
+	}
+	p := newPlan(a, current)
+	if len(p.muts) > engine.MaxMutations {
+		return Outcome{}, ErrTooLarge
+	}
+	if len(p.muts) == 0 {
+		if err := markUndone(ctx, q.New(db), id, user, now); err != nil {
+			return Outcome{}, err
+		}
+		return p.outcome(), nil
+	}
+	for _, m := range p.muts {
+		cmid, err := uuid.NewV7()
+		if err != nil {
+			return Outcome{}, fmt.Errorf("actions: undo %s: client_mut_id: %w", id, err)
+		}
+		m.ClientMutId = cmid.String()
+		if m.GetOp() == pb.Op_OP_DELETE {
+			b, err := uuid.NewV7()
+			if err != nil {
+				return Outcome{}, fmt.Errorf("actions: undo %s: trash batch: %w", id, err)
+			}
+			m.TrashBatchId = b.String()
+		}
+	}
+	res, err := e.Apply(WithUndo(ctx, id), a.WorkspaceID, user, p.muts)
+	if errors.Is(err, ErrAlreadyUndone) {
+		return Outcome{}, ErrAlreadyUndone
+	}
+	if err != nil {
+		return Outcome{}, fmt.Errorf("actions: undo %s: apply: %w", id, err)
+	}
+	applied := false
+	for i, r := range res {
+		switch {
+		case r.GetReject().GetCode() == pb.RejectCode_REJECT_CODE_PAYMENT_REQUIRED:
+			return Outcome{}, ErrPaymentRequired // the gate refuses every mutation of the push: nothing applied
+		case r.GetAck() != nil:
+			applied = true // an applied mutation emitted a change, so the hook marked the action in the push
+		default:
+			p.kept(p.owner[i])
+		}
+	}
+	if !applied {
+		if err := markUndone(ctx, q.New(db), id, user, now); err != nil {
+			return Outcome{}, err
+		}
+	}
+	return p.outcome(), nil
+}
+
+// markUndone marks user's action id undone at now unless it already is (ErrAlreadyUndone): in an undo's push (the hook)
+// or, for an undo that pushed nothing, alone.
+func markUndone(ctx context.Context, qs *q.Queries, id, user uuid.UUID, now time.Time) error {
+	n, err := qs.MarkAssistantActionUndone(ctx, q.MarkAssistantActionUndoneParams{UndoneAt: pgtype.Timestamptz{Time: now, Valid: true},
+		ID: pgID(id), UserID: pgID(user)})
+	if err != nil {
+		return fmt.Errorf("actions: mark %s undone: %w", id, err)
+	}
+	if n == 0 {
+		return fmt.Errorf("actions: action %s: %w", id, ErrAlreadyUndone)
+	}
+	return nil
+}
+
+// readCurrent reads the rows the action's inverse decides on, as they are now, from the action's workspace: its
+// tasks with their ancestors (whose parents place a reopened subtask under its series), lists, tags and links, and
+// every link's task and tag; trashed rows included, a purged row absent. Each is encoded as the change log encodes rows.
+func readCurrent(ctx context.Context, qs *q.Queries, a Action) (map[uuid.UUID]*pb.Change, error) {
+	var tasks, lists, tags, links []pgtype.UUID
+	seen := map[uuid.UUID]bool{}
+	add := func(to *[]pgtype.UUID, id uuid.UUID) {
+		if id != uuid.Nil && !seen[id] {
+			seen[id] = true
+			*to = append(*to, pgID(id))
+		}
+	}
+	for _, s := range a.Steps {
+		switch s.Entity {
+		case pb.EntityKind_ENTITY_KIND_TASK:
+			add(&tasks, s.ID)
+		case pb.EntityKind_ENTITY_KIND_LIST:
+			add(&lists, s.ID)
+		case pb.EntityKind_ENTITY_KIND_TAG:
+			add(&tags, s.ID)
+		case pb.EntityKind_ENTITY_KIND_TASK_TAG:
+			add(&links, s.ID)
+			t, g := linkEnds(s)
+			add(&tasks, t)
+			add(&tags, g)
+		}
+	}
+	ws := pgID(a.WorkspaceID)
+	out := map[uuid.UUID]*pb.Change{}
+	put := func(kind pb.EntityKind, id pgtype.UUID, c *pb.Change) {
+		c.Entity, c.EntityId = kind, uuid.UUID(id.Bytes).String()
+		out[id.Bytes] = c
+	}
+	if len(tasks) > 0 {
+		rows, err := qs.AssistantTaskChains(ctx, q.AssistantTaskChainsParams{WorkspaceID: ws, Ids: tasks})
+		if err != nil {
+			return nil, fmt.Errorf("tasks: %w", err)
+		}
+		for _, r := range rows {
+			t, err := entity.TaskToPB(r.Task)
+			if err != nil {
+				return nil, err
+			}
+			put(pb.EntityKind_ENTITY_KIND_TASK, r.Task.ID, &pb.Change{Row: &pb.Change_Task{Task: t}})
+		}
+	}
+	if len(lists) > 0 {
+		rows, err := qs.AssistantUndoLists(ctx, q.AssistantUndoListsParams{WorkspaceID: ws, Ids: lists})
+		if err != nil {
+			return nil, fmt.Errorf("lists: %w", err)
+		}
+		for _, r := range rows {
+			l, err := entity.ListToPB(r)
+			if err != nil {
+				return nil, err
+			}
+			put(pb.EntityKind_ENTITY_KIND_LIST, r.ID, &pb.Change{Row: &pb.Change_List{List: l}})
+		}
+	}
+	if len(tags) > 0 {
+		rows, err := qs.AssistantUndoTags(ctx, q.AssistantUndoTagsParams{WorkspaceID: ws, Ids: tags})
+		if err != nil {
+			return nil, fmt.Errorf("tags: %w", err)
+		}
+		for _, r := range rows {
+			put(pb.EntityKind_ENTITY_KIND_TAG, r.ID, &pb.Change{Row: &pb.Change_Tag{Tag: entity.TagToPB(r)}})
+		}
+	}
+	if len(links) > 0 {
+		rows, err := qs.AssistantUndoLinks(ctx, q.AssistantUndoLinksParams{WorkspaceID: ws, Ids: links})
+		if err != nil {
+			return nil, fmt.Errorf("links: %w", err)
+		}
+		for _, r := range rows {
+			put(pb.EntityKind_ENTITY_KIND_TASK_TAG, r.ID, &pb.Change{Row: &pb.Change_TaskTag{TaskTag: entity.TaskTagToPB(r)}})
+		}
+	}
+	return out, nil
+}

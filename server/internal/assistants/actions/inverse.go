@@ -1,0 +1,588 @@
+package actions
+
+import (
+	"cmp"
+	"slices"
+
+	"github.com/google/uuid"
+	"google.golang.org/protobuf/proto"
+	"google.golang.org/protobuf/reflect/protoreflect"
+	"google.golang.org/protobuf/types/known/fieldmaskpb"
+	"google.golang.org/protobuf/types/known/timestamppb"
+
+	pb "todopia/server/internal/platform/pb/todopia/sync/v1"
+)
+
+// Outcome is what an undo did, counted by item: a task, a list or a tag the action changed. A link counts as its
+// task; a repeating task's completed occurrence or "this and following" split (the copy and its subtasks, the series,
+// the subtasks its advance reopened) as the series.
+type Outcome struct {
+	// Undone counts the items wholly back as they were before the action (or already so: a create the person trashed
+	// since, a group the person put back).
+	Undone int
+	// Kept counts the items of which something stays as it was changed since: a group the person changed, a row moved
+	// to Trash or emptied from it, a batch restored, a link whose task or tag is in Trash, a change the engine refused.
+	Kept int
+	// KeptTitles are the kept items' titles (as they are now), in the action's order.
+	KeptTitles []string
+	// KeptKind is the kind every kept item shares (task, list or tag); ENTITY_KIND_UNSPECIFIED when they differ or
+	// nothing is kept.
+	KeptKind pb.EntityKind
+}
+
+// Inverse is the undo of action a over the rows as they are now (current, by id: tasks, lists, tags and links, trashed
+// ones included; a row absent was purged; the tasks' ancestors too), a pure function: the mutations to apply, in order,
+// and what they do, counted by item. It runs the action backwards, each step's inverse against the rows as the earlier
+// inverses leave them:
+//
+//   - the UPDATE steps of a row (consecutive, whatever other rows came between) go back as one UPDATE to the row as it
+//     was before the first of them: each group (Groups) the action changed whose values still are what the action
+//     wrote; a group changed since is kept, one already back counts as undone; a row in Trash or purged keeps them all
+//     (delete beats update: nothing in Trash is changed or brought back);
+//   - a create goes to Trash even if edited since (a DELETE with no batch: Undo mints one per root); a row it created
+//     under another one it created goes with that one (no batch of its own) unless the person moved it out since; the
+//     links it made on what it created go to Trash with their task; a row in Trash or purged already is left as it is;
+//   - a move to Trash restores its batch while the row is still in it; a restore moves its root to Trash again while it
+//     is live;
+//   - a link it made is unlinked while it is there, one it removed is made again (its own id) while it is absent, both
+//     only while its task and its tag are live (a link of a row in Trash is kept with it);
+//   - a repeating task's completed occurrence (a copy created by the action beside a series whose repeat or schedule
+//     it changed: the copy's list, parent and title are the series' as the series' next UPDATE step found it) is one
+//     unit with the series' repeat and schedule and the series' subtasks its advance reopened: undone together while
+//     the series is live and its repeat and schedule are still what the action wrote, else kept whole. A "this and
+//     following" split, whose new series is such a copy with its copied subtasks, is one unit likewise.
+func Inverse(a Action, current map[uuid.UUID]*pb.Change) ([]*pb.Mutation, Outcome) {
+	p := newPlan(a, current)
+	return p.muts, p.outcome()
+}
+
+// plan is an inverse being built: its mutations, the item each one is for, and the items' outcomes.
+type plan struct {
+	a       Action
+	current map[uuid.UUID]*pb.Change
+
+	logs    map[uuid.UUID]*rowLog
+	created map[uuid.UUID]bool
+	// series are the repeat units by series id, unitOf the unit of a copy (a created row whose creation root is a
+	// copy) and of a reopened subtask.
+	series map[uuid.UUID]*unit
+	unitOf map[uuid.UUID]*unit
+	// trashing are the created rows the undo moves to Trash (live, their unit undone).
+	trashing map[uuid.UUID]bool
+	// sim is each row as the inverse so far leaves it (a clone of current; nil = absent), links by presence.
+	sim   map[uuid.UUID]protoreflect.Message
+	links map[uuid.UUID]bool
+
+	muts  []*pb.Mutation
+	owner []uuid.UUID
+	items map[uuid.UUID]*item
+	order []uuid.UUID
+}
+
+// rowLog is a row's steps in the action, in order.
+type rowLog struct {
+	kind  pb.EntityKind
+	id    uuid.UUID
+	steps []int
+}
+
+// unit is a repeating task's completed occurrence or split: the series, the run of its steps whose repeat or schedule
+// it changed, and whether those still hold what the action wrote.
+type unit struct {
+	series uuid.UUID
+	run    []int
+	holds  bool
+}
+
+// item is an entity the outcome counts. A part (a subtask a unit reopened) counts only when it is kept: undone, it is
+// its unit's series.
+type item struct {
+	kind         pb.EntityKind
+	title        string
+	part         bool
+	undone, kept bool
+}
+
+func newPlan(a Action, current map[uuid.UUID]*pb.Change) *plan {
+	p := &plan{a: a, current: current, logs: map[uuid.UUID]*rowLog{}, created: map[uuid.UUID]bool{}, series: map[uuid.UUID]*unit{},
+		unitOf: map[uuid.UUID]*unit{}, trashing: map[uuid.UUID]bool{}, sim: map[uuid.UUID]protoreflect.Message{},
+		links: map[uuid.UUID]bool{}, items: map[uuid.UUID]*item{}}
+	for i, s := range a.Steps {
+		l, ok := p.logs[s.ID]
+		if !ok {
+			l = &rowLog{kind: s.Entity, id: s.ID}
+			p.logs[s.ID] = l
+			if s.Op == pb.Op_OP_CREATE && s.Entity != pb.EntityKind_ENTITY_KIND_TASK_TAG {
+				p.created[s.ID] = true
+			}
+		}
+		l.steps = append(l.steps, i)
+	}
+	for id, c := range current {
+		switch {
+		case c.GetTaskTag() != nil:
+			p.links[id] = true
+		case rowOf(c) != nil:
+			p.sim[id] = proto.Clone(rowOf(c).Interface()).ProtoReflect()
+		}
+	}
+	p.findUnits()
+	p.findTrashing()
+	p.registerItems()
+	p.run()
+	return p
+}
+
+// --- units ---
+
+// findUnits pairs each copy the action created with the series whose next UPDATE step follows it, and the series'
+// subtasks the same run reopened, then decides whether each unit holds.
+func (p *plan) findUnits() {
+	for i, s := range p.a.Steps {
+		if s.Op != pb.Op_OP_CREATE || s.Entity != pb.EntityKind_ENTITY_KIND_TASK || p.creationRoot(s.ID) != s.ID {
+			continue
+		}
+		cp := s.After.GetTask()
+		for j := i + 1; j < len(p.a.Steps); j++ {
+			u := p.a.Steps[j]
+			if u.Op != pb.Op_OP_UPDATE || u.Entity != pb.EntityKind_ENTITY_KIND_TASK || p.created[u.ID] {
+				continue
+			}
+			b := u.Before.GetTask()
+			if b.GetRrule() == "" || b.GetListId() != cp.GetListId() || b.GetParentTaskId() != cp.GetParentTaskId() || b.GetTitle() != cp.GetTitle() {
+				continue
+			}
+			un := p.series[u.ID]
+			if un == nil {
+				run := p.runAt(u.ID, j)
+				before, after := rowOf(p.a.Steps[run[0]].Before), rowOf(p.a.Steps[run[len(run)-1]].After)
+				if sameGroup(before, after, schedulePaths) && sameGroup(before, after, repeatPaths) {
+					break // a series whose occurrence the action did not change: no unit
+				}
+				un = &unit{series: u.ID, run: run}
+				p.series[u.ID] = un
+			}
+			p.unitOf[s.ID] = un
+			break
+		}
+	}
+	for _, un := range p.series {
+		after := rowOf(p.a.Steps[un.run[len(un.run)-1]].After)
+		cur := p.sim[un.series]
+		un.holds = live(cur) && sameGroup(cur, after, schedulePaths) && sameGroup(cur, after, repeatPaths)
+	}
+	// The subtasks a series' advance reopened: a run of the status alone, closed to to-do, after the series' step, of a
+	// task below it now (the nearest series above).
+	for id, l := range p.logs {
+		if l.kind != pb.EntityKind_ENTITY_KIND_TASK || p.created[id] || !p.reopens(l.steps) {
+			continue
+		}
+		if un := p.seriesAbove(id, l.steps[0]); un != nil {
+			p.unitOf[id] = un
+		}
+	}
+	// A created row whose creation root is a copy belongs to the copy's unit.
+	for id := range p.created {
+		if un, ok := p.unitOf[p.creationRoot(id)]; ok {
+			p.unitOf[id] = un
+		}
+	}
+}
+
+// runAt is the run of row id's UPDATE steps that holds step j: the UPDATE steps of the row next to it in the row's own
+// steps, until another op.
+func (p *plan) runAt(id uuid.UUID, j int) []int {
+	steps := p.logs[id].steps
+	k := slices.Index(steps, j)
+	lo, hi := k, k
+	for lo > 0 && p.a.Steps[steps[lo-1]].Op == pb.Op_OP_UPDATE {
+		lo--
+	}
+	for hi < len(steps)-1 && p.a.Steps[steps[hi+1]].Op == pb.Op_OP_UPDATE {
+		hi++
+	}
+	return steps[lo : hi+1]
+}
+
+// reopens reports whether steps are UPDATEs that changed the status alone, from done or won't do to to-do.
+func (p *plan) reopens(steps []int) bool {
+	for _, i := range steps {
+		if p.a.Steps[i].Op != pb.Op_OP_UPDATE {
+			return false
+		}
+	}
+	before, after := rowOf(p.a.Steps[steps[0]].Before), rowOf(p.a.Steps[steps[len(steps)-1]].After)
+	for _, g := range Groups[pb.EntityKind_ENTITY_KIND_TASK] {
+		if g[0] != "status" && !sameGroup(before, after, g) {
+			return false
+		}
+	}
+	from, to := p.a.Steps[steps[0]].Before.GetTask().GetStatus(), p.a.Steps[steps[len(steps)-1]].After.GetTask().GetStatus()
+	return (from == pb.TaskStatus_TASK_STATUS_DONE || from == pb.TaskStatus_TASK_STATUS_WONT_DO) && to == pb.TaskStatus_TASK_STATUS_TODO
+}
+
+// seriesAbove is the unit of the nearest series above task id now (by the current rows' parents) whose step came
+// before step first; nil when none.
+func (p *plan) seriesAbove(id uuid.UUID, first int) *unit {
+	for range 64 {
+		parent, err := uuid.Parse(p.current[id].GetTask().GetParentTaskId())
+		if err != nil {
+			return nil
+		}
+		if un := p.series[parent]; un != nil && un.run[0] < first {
+			return un
+		}
+		id = parent
+	}
+	return nil
+}
+
+// creationRoot is the topmost row the action created that created row id was created in (by the rows as created: a
+// subtask under a created task, a top-level task or a list in a created list); id itself when none.
+func (p *plan) creationRoot(id uuid.UUID) uuid.UUID {
+	seen := map[uuid.UUID]bool{id: true}
+	for {
+		parent, ok := p.createdParent(id)
+		if !ok || seen[parent] {
+			return id
+		}
+		seen[parent] = true
+		id = parent
+	}
+}
+
+// createdParent is the row created row id was created in, when the action created that one too.
+func (p *plan) createdParent(id uuid.UUID) (uuid.UUID, bool) {
+	l := p.logs[id]
+	if l == nil || !p.created[id] {
+		return uuid.Nil, false
+	}
+	parent, ok := containerOf(rowOf(p.a.Steps[l.steps[0]].After))
+	return parent, ok && p.created[parent]
+}
+
+// containerOf is the row a task, a list or a tag row is in: a task's parent task, else its list; a list's parent.
+func containerOf(r protoreflect.Message) (uuid.UUID, bool) {
+	if r == nil {
+		return uuid.Nil, false
+	}
+	var s string
+	switch m := r.Interface().(type) {
+	case *pb.Task:
+		s = cmp.Or(m.GetParentTaskId(), m.GetListId())
+	case *pb.List:
+		s = m.GetParentId()
+	}
+	id, err := uuid.Parse(s)
+	return id, err == nil
+}
+
+// findTrashing decides which created rows go to Trash: the live ones whose unit is undone (a plain create's always).
+func (p *plan) findTrashing() {
+	for id := range p.created {
+		if un, ok := p.unitOf[id]; ok && !un.holds {
+			continue
+		}
+		if live(p.sim[id]) {
+			p.trashing[id] = true
+		}
+	}
+}
+
+// --- items ---
+
+// registerItems lists the items in the action's order, each with its kind and its title (as it is now, else as the
+// action left it).
+func (p *plan) registerItems() {
+	for _, s := range p.a.Steps {
+		id, part := p.itemOf(s)
+		if id == uuid.Nil {
+			continue
+		}
+		it, ok := p.items[id]
+		if !ok {
+			kind := s.Entity
+			if kind == pb.EntityKind_ENTITY_KIND_TASK_TAG || p.unitOf[s.ID] != nil {
+				kind = pb.EntityKind_ENTITY_KIND_TASK
+			}
+			it = &item{kind: kind, part: part}
+			p.items[id] = it
+			p.order = append(p.order, id)
+		}
+		if t := title(p.current[id]); t != "" {
+			it.title = t
+		} else if t := cmp.Or(title(s.After), title(s.Before)); t != "" && id == s.ID {
+			it.title = t
+		}
+	}
+}
+
+// itemOf is the item step s counts for: its row's, a link's task's, a unit's copy's (and its subtasks') series; part
+// for a subtask the unit reopened. uuid.Nil for a link on a row the action created (it goes to Trash with it).
+func (p *plan) itemOf(s Step) (uuid.UUID, bool) {
+	if s.Entity == pb.EntityKind_ENTITY_KIND_TASK_TAG {
+		t, _ := linkEnds(s)
+		if p.created[t] {
+			return uuid.Nil, false
+		}
+		return t, false
+	}
+	if un, ok := p.unitOf[s.ID]; ok {
+		if p.created[s.ID] {
+			return un.series, false
+		}
+		return s.ID, true
+	}
+	return s.ID, false
+}
+
+func (p *plan) undone(id uuid.UUID) {
+	if it := p.items[id]; it != nil {
+		it.undone = true
+	}
+}
+
+func (p *plan) kept(id uuid.UUID) {
+	if it := p.items[id]; it != nil {
+		it.kept = true
+	}
+}
+
+func (p *plan) outcome() Outcome {
+	out := Outcome{KeptTitles: []string{}}
+	kinds := map[pb.EntityKind]bool{}
+	for _, id := range p.order {
+		it := p.items[id]
+		switch {
+		case it.kept:
+			out.Kept++
+			kinds[it.kind] = true
+			if it.title != "" {
+				out.KeptTitles = append(out.KeptTitles, it.title)
+			}
+		case !it.part:
+			out.Undone++
+		}
+	}
+	if len(kinds) == 1 {
+		for k := range kinds {
+			out.KeptKind = k
+		}
+	}
+	return out
+}
+
+// --- the inverse ---
+
+// event is one step's (or one run's) inverse, at the position of the action it undoes.
+type event struct {
+	pos int
+	do  func()
+}
+
+// run builds the inverse: every event, latest first.
+func (p *plan) run() {
+	var evs []event
+	for _, l := range p.logs {
+		switch {
+		case l.kind == pb.EntityKind_ENTITY_KIND_TASK_TAG:
+			evs = append(evs, event{pos: l.steps[len(l.steps)-1], do: func() { p.link(l) }})
+		case p.created[l.id]:
+			evs = append(evs, event{pos: l.steps[0], do: func() { p.uncreate(l.id) }})
+		default:
+			for k := 0; k < len(l.steps); {
+				i := l.steps[k]
+				switch p.a.Steps[i].Op {
+				case pb.Op_OP_UPDATE:
+					run := p.runAt(l.id, i)
+					evs = append(evs, event{pos: run[len(run)-1], do: func() { p.revert(l.kind, l.id, run) }})
+					k += len(run)
+					continue
+				case pb.Op_OP_DELETE:
+					evs = append(evs, event{pos: i, do: func() { p.untrash(p.a.Steps[i]) }})
+				case pb.Op_OP_RESTORE:
+					evs = append(evs, event{pos: i, do: func() { p.unrestore(p.a.Steps[i]) }})
+				default: // a row's purge (no tool sends one): gone for good
+					evs = append(evs, event{pos: i, do: func() { p.kept(l.id) }})
+				}
+				k++
+			}
+		}
+	}
+	slices.SortFunc(evs, func(x, y event) int { return cmp.Compare(y.pos, x.pos) })
+	for _, e := range evs {
+		e.do()
+	}
+}
+
+func (p *plan) emit(m *pb.Mutation, owner uuid.UUID) {
+	p.muts = append(p.muts, m)
+	p.owner = append(p.owner, owner)
+}
+
+// revert puts back the groups of a run of a row's UPDATE steps (see Inverse), one UPDATE for them all.
+func (p *plan) revert(kind pb.EntityKind, id uuid.UUID, run []int) {
+	before, after := rowOf(p.a.Steps[run[0]].Before), rowOf(p.a.Steps[run[len(run)-1]].After)
+	if before == nil || after == nil {
+		return
+	}
+	series := p.series[id]
+	if series != nil && series.run[0] != run[0] {
+		series = nil
+	}
+	reopened := p.unitOf[id]
+	cur := p.sim[id]
+	keep := func() {
+		if reopened != nil && !reopened.holds {
+			return // kept with its unit, counted by the series
+		}
+		p.kept(id)
+	}
+	var paths, compared []string
+	for _, g := range Groups[kind] {
+		if sameGroup(before, after, g) {
+			continue
+		}
+		switch {
+		case !live(cur):
+			keep()
+		case series != nil && (g[0] == schedulePaths[0] || g[0] == repeatPaths[0]):
+			if !series.holds {
+				p.kept(id)
+				continue
+			}
+			paths, compared = append(paths, written(g)...), append(compared, g...)
+		case reopened != nil && !reopened.holds:
+		case sameGroup(cur, after, g):
+			paths, compared = append(paths, written(g)...), append(compared, g...)
+		case !sameGroup(cur, before, g):
+			keep()
+		}
+	}
+	p.undone(id)
+	if reopened != nil {
+		p.undone(reopened.series)
+	}
+	if len(paths) == 0 {
+		return
+	}
+	m := &pb.Mutation{Entity: kind, Id: id.String(), Op: pb.Op_OP_UPDATE, Mask: &fieldmaskpb.FieldMask{Paths: paths}}
+	switch r := patchOf(before, paths).(type) {
+	case *pb.Task:
+		m.Patch = &pb.Mutation_Task{Task: r}
+	case *pb.List:
+		m.Patch = &pb.Mutation_List{List: r}
+	case *pb.Tag:
+		m.Patch = &pb.Mutation_Tag{Tag: r}
+	}
+	setFields(cur, before, compared)
+	p.emit(m, id)
+}
+
+// uncreate moves created row id to Trash when it goes (findTrashing) and the row it is in does not go with it.
+func (p *plan) uncreate(id uuid.UUID) {
+	owner := id
+	if un, ok := p.unitOf[id]; ok {
+		owner = un.series
+		if !un.holds {
+			p.kept(owner)
+			return
+		}
+	}
+	p.undone(owner)
+	if !p.trashing[id] {
+		return
+	}
+	if parent, ok := containerOf(p.sim[id]); ok && p.trashing[parent] {
+		return // goes to Trash with the row it is in
+	}
+	p.emit(&pb.Mutation{Entity: p.logs[id].kind, Id: id.String(), Op: pb.Op_OP_DELETE}, owner)
+	setTrashed(p.sim[id], "")
+}
+
+// untrash restores the batch a DELETE step trashed its row into, while the row is still in it.
+func (p *plan) untrash(s Step) {
+	cur := p.sim[s.ID]
+	if cur == nil || live(cur) || batch(cur) != s.TrashBatchID {
+		p.kept(s.ID)
+		return
+	}
+	p.undone(s.ID)
+	p.emit(&pb.Mutation{Entity: s.Entity, Id: s.ID.String(), Op: pb.Op_OP_RESTORE, TrashBatchId: s.TrashBatchID}, s.ID)
+	setLive(cur)
+}
+
+// unrestore moves the root a RESTORE step brought back to Trash again, into a new batch, while it is live.
+func (p *plan) unrestore(s Step) {
+	p.undone(s.ID)
+	cur := p.sim[s.ID]
+	if !live(cur) {
+		return
+	}
+	p.emit(&pb.Mutation{Entity: s.Entity, Id: s.ID.String(), Op: pb.Op_OP_DELETE}, s.ID)
+	setTrashed(cur, "")
+}
+
+// link undoes the action's net change of a link: made → unlinked while there; removed → made again while absent; both
+// only while its task and tag are live. A link on a task the action created goes to Trash with it.
+func (p *plan) link(l *rowLog) {
+	first, last := p.a.Steps[l.steps[0]], p.a.Steps[l.steps[len(l.steps)-1]]
+	made, existed := last.Op == pb.Op_OP_CREATE, first.Op != pb.Op_OP_CREATE
+	taskID, tagID := linkEnds(first)
+	if made == existed || p.created[taskID] {
+		return
+	}
+	switch present := p.links[l.id]; {
+	case made != present: // as it was before the action already
+	case !live(p.sim[taskID]) || !live(p.sim[tagID]):
+		p.kept(taskID)
+		return
+	case made:
+		p.emit(&pb.Mutation{Entity: pb.EntityKind_ENTITY_KIND_TASK_TAG, Id: l.id.String(), Op: pb.Op_OP_PURGE}, taskID)
+		p.links[l.id] = false
+	default:
+		p.emit(&pb.Mutation{Entity: pb.EntityKind_ENTITY_KIND_TASK_TAG, Id: l.id.String(), Op: pb.Op_OP_CREATE,
+			Patch: &pb.Mutation_TaskTag{TaskTag: &pb.TaskTag{Id: l.id.String(), TaskId: taskID.String(), TagId: tagID.String()}},
+			Mask:  &fieldmaskpb.FieldMask{Paths: []string{"task_id", "tag_id"}}}, taskID)
+		p.links[l.id] = true
+	}
+	p.undone(taskID)
+}
+
+// linkEnds are a link step's task and tag (from its row before or after).
+func linkEnds(s Step) (task, tag uuid.UUID) {
+	l := s.After.GetTaskTag()
+	if l == nil {
+		l = s.Before.GetTaskTag()
+	}
+	task, _ = uuid.Parse(l.GetTaskId())
+	tag, _ = uuid.Parse(l.GetTagId())
+	return task, tag
+}
+
+// --- rows' Trash fields ---
+
+func live(r protoreflect.Message) bool {
+	return r != nil && !r.Has(r.Descriptor().Fields().ByName("deleted_at"))
+}
+
+func batch(r protoreflect.Message) string {
+	return r.Get(r.Descriptor().Fields().ByName("trash_batch_id")).String()
+}
+
+// setTrashed marks the undo's view of a row as in Trash (in batch b: "" for one Undo mints); the time is a placeholder,
+// as only its presence is read.
+func setTrashed(r protoreflect.Message, b string) {
+	if r == nil {
+		return
+	}
+	fields := r.Descriptor().Fields()
+	r.Set(fields.ByName("deleted_at"), protoreflect.ValueOfMessage((&timestamppb.Timestamp{Seconds: 1}).ProtoReflect()))
+	r.Set(fields.ByName("trash_batch_id"), protoreflect.ValueOfString(b))
+}
+
+func setLive(r protoreflect.Message) {
+	fields := r.Descriptor().Fields()
+	r.Clear(fields.ByName("deleted_at"))
+	r.Clear(fields.ByName("trash_batch_id"))
+}

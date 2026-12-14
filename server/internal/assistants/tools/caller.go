@@ -15,6 +15,9 @@ type Caller struct {
 	ClientID, ClientName string
 	// Write is the grant's tasks:write scope.
 	Write bool
+	// Hosted is the grant's: a hosted assistant (one grant per account, replaced on reconnect) undoes the changes of
+	// every connection of its client; one on a computer only its own connection's (undo_change).
+	Hosted bool
 	// Zone is the browser's IANA zone at Allow, "" when unknown (ResolveZone's third choice).
 	Zone string
 }

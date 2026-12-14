@@ -21,16 +21,29 @@ type Recorder struct{ reg *entity.Registry }
 // NewRecorder returns a Recorder encoding the rows before with reg's codecs (the engine's registry).
 func NewRecorder(reg *entity.Registry) *Recorder { return &Recorder{reg: reg} }
 
-// Hook implements engine.Hook (cmd/server registers it with Engine.OnApply). A push whose context carries no Meta, any
-// client's, costs one context lookup and records nothing. Otherwise it writes the push as Meta's action, one INSERT in
+// Hook implements engine.Hook (cmd/server registers it with Engine.OnApply). A push whose context carries neither a
+// Meta nor an undo, any client's, costs one context lookup and records nothing. An undo's push (WithUndo) marks its
+// action undone (markUndone) and records nothing else. Otherwise it writes the push as Meta's action, one INSERT in
 // the push's transaction: the account is the push's actor, the time its clock, and every root row a Step. A push
 // that changed rows but has no root row (a batch purge) is an error: no assistant change may go unrecorded. An error
 // rolls the push back.
 func (r *Recorder) Hook(ctx context.Context, tx pgx.Tx, changes []engine.Change) error {
-	m, ok := metaFrom(ctx)
+	rec, ok := recordFrom(ctx)
 	if !ok || len(changes) == 0 {
 		return nil
 	}
+	if rec.undo != uuid.Nil {
+		user, ok := entity.ActorFrom(ctx)
+		if !ok {
+			return fmt.Errorf("actions: the undo of %s has no user", rec.undo)
+		}
+		now, ok := entity.NowFrom(ctx)
+		if !ok {
+			return fmt.Errorf("actions: the undo of %s has no clock", rec.undo)
+		}
+		return markUndone(ctx, q.New(tx), rec.undo, user, now)
+	}
+	m := rec.meta
 	if m.ID == uuid.Nil {
 		return errors.New("actions: a recorded push needs its action id")
 	}

@@ -8,23 +8,26 @@
 - **May import:** sync (`sync/engine`, `sync/entity`), planner, identity, platform.
 - **Must not import:** api, or another layer-5 block (growth, billing, imports, notify, calendars).
 - **Invariants:**
-  - An assistant changes data only through `Engine.Apply` as the person, its context carrying `actions.WithMeta`: the
-    payment gate, validation, conflicts, the change log and the publish are a client's. One write tool call is one
-    push (at most `engine.MaxMutations`), made by `tools`' `push` alone (`write.go`: the action id, the
-    `client_mut_id`s, the payment refusal), after the whole call was validated.
+  - An assistant changes data only through `Engine.Apply` as the person, its context carrying `actions.WithMeta` (a
+    change, recorded as an action) or `actions.WithUndo` (an undo, which marks its action undone): the payment gate,
+    validation, conflicts, the change log and the publish are a client's. One write tool call is one push (at most
+    `engine.MaxMutations`): a change's made by `tools`' `push` alone (`write.go`: the action id, the `client_mut_id`s,
+    the payment refusal), after the whole call was validated; an undo's by `actions.Undo` (undo_change and the
+    settings section alike), or none when it has nothing to send.
   - What the tools create gets ids the tools mint as a client does (UUIDv7; a `task_tag` the UUIDv5 of its pair):
     root invariant 5's exception.
 - **Packages:** `assistants/tools` (the MCP tool server; its own [AGENTS.md](tools/AGENTS.md)), `assistants/actions`.
 
 ## assistants/actions
 
-- **What:** the action log (`assistant_action`, migration 00050, queries in `queries/assistant.sql`). `Recorder.Hook`
-  (an `engine.Hook`; cmd/server registers `actions.NewRecorder(reg).Hook` with `eng.OnApply`, `reg` the engine's
-  registry) writes one row per push whose context carries a `Meta` (`WithMeta`): the action id (minted by the tool),
-  the account (the push's actor, `entity.ActorFrom`), the workspace, the grant, the client's id and name at the time,
-  the tool, the summary, the steps' titles, the steps and `created_at` (the push's clock, `entity.NowFrom`);
-  `undone_at` belongs to the undo. `Load(db, user, id)` (`ErrNotFound`, another account's action included) and
-  `List(db, user, before, limit)` (newest first by `(created_at, id)`; a page after `before`) read it back.
+- **What:** the action log (`assistant_action`, migration 00050, queries in `queries/assistant.sql`) and its undo
+  (spec §4). `Recorder.Hook` (an `engine.Hook`; cmd/server registers `actions.NewRecorder(reg).Hook` with
+  `eng.OnApply`, `reg` the engine's registry) writes one row per push whose context carries a `Meta` (`WithMeta`): the
+  action id (minted by the tool), the account (the push's actor, `entity.ActorFrom`), the workspace, the grant, the
+  client's id and name at the time, the tool, the summary, the steps' titles, the steps and `created_at` (the push's
+  clock, `entity.NowFrom`); a push whose context carries an undo (`WithUndo`) sets that action's `undone_at` instead.
+  `Load(db, user, id)` (`ErrNotFound`, another account's action included) and `List(db, user, before, limit)` (newest
+  first by `(created_at, id)`; a page after `before`) read it back.
 - **Steps:** one per root row of the push, in apply order — the row of a create, an update, a move to Trash or a purge
   (the engine sets `Change.Prev` or `Created` on a mutation's own row only) and the root of a restore (the first change
   of its `client_mut_id`: `Entity.Restore` returns the batch's single root first, its rows parent first). A cascade's
@@ -39,7 +42,7 @@
 - **Titles:** the steps' task titles and list and tag names, one per row (its last value), in step order; links and
   settings rows have none. Never NULL (`'{}'`).
 - **Invariants:**
-  - A push without `Meta` (every client's) costs one context lookup and writes nothing
+  - A push without `Meta` or an undo (every client's) costs one context lookup and writes nothing
     (`TestHookIgnoresPushesWithoutMeta`), so client pushes keep the §12.1 apply budget.
   - One INSERT in the push's own transaction: a rolled back push leaves no action
     (`TestHookWritesNothingWhenPushRollsBack`); a rejected mutation emits no change, so no step
@@ -49,11 +52,58 @@
   - The row outlives its grant: `grant_id` goes NULL (a hosted assistant's reconnect replaces its grant) and
     `client_id` / `client_name` stay, so the action is still shown and undoable by its client
     (`TestActionOutlivesItsGrant`).
+- **Undo (`undo.go`, `inverse.go`, `groups.go`):** `Undo(ctx, db, e Applier, now, user, id, only Only) (Outcome,
+  error)` — `Applier` is `tools.Applier`'s method set (this package cannot import tools); `now` the engine's clock;
+  `Only{}` any of the account's actions (Settings), `Only{ClientID}` only that client's (a hosted assistant: every
+  connection, its reconnects included), `Only{ClientID, GrantID}` only that connection's (an assistant on a computer;
+  an action whose grant is gone, `grant_id` NULL, is then undone from Settings only). Refusals, nothing changed:
+  `ErrNotYours` (unknown, another account's, outside `Only`), `ErrAlreadyUndone`, `ErrTooOld` (`Window`, 30 days from
+  `created_at`), `ErrPaymentRequired` (the engine's gate refused the push: the action stays undoable), `ErrTooLarge`
+  (an inverse over `engine.MaxMutations`, refused whole — never applied in part; no tool records one, every step's
+  inverse being at most one mutation). It reads the action's rows as they are now (`readCurrent`, workspace-scoped:
+  `AssistantTaskChains` — the tasks with their ancestors —, `AssistantUndoLists`, `AssistantUndoTags`,
+  `AssistantUndoLinks`; every link's task and tag too; encoded as the change log encodes rows), computes `Inverse`,
+  mints a UUIDv7 `client_mut_id` per mutation and a trash batch per DELETE, and applies it in one `Engine.Apply` under
+  `WithUndo`. The hook marks the action in that push's transaction (`MarkAssistantActionUndone`: `undone_at` set only
+  where NULL; 0 rows → `ErrAlreadyUndone`, the push rolls back), so two undos at once never both apply; an inverse with
+  nothing to send, or whose every mutation the engine refused (no change, so no hook), is marked by the same
+  conditional UPDATE alone. The undo is no action (no redo); `WithMeta` and `WithUndo` share one context key, the later
+  wins (`TestUndoAndMetaExclusive`). A refused mutation counts its item kept (`TestUndoRefusedMutationCountsKept`).
+  - `Inverse(a, current) ([]*pb.Mutation, Outcome)` is a pure function over the action and the rows now (unit tests in
+    `inverse_test.go` build both in memory). It runs the action backwards, each step's inverse on the rows as the
+    later steps' inverses leave them: a row's UPDATE steps (consecutive in its own steps) go back as **one** UPDATE to
+    the row before the first of them, group by group (`Groups`: the web's masks — a task's schedule `SCHEDULE_PATHS`,
+    repeat `REPEAT_PATHS`, `reminders`, place `list_id parent_task_id sort_key`, status `status completed_at`
+    (`completed_at` compared, never written: it follows the status), each other field alone; a list's place
+    `parent_id sort_key`; `TestGroupsCoverEveryField`), each group the action changed going back only while the whole
+    group still holds what it wrote (kept and counted otherwise; already back counts undone); a row in Trash or purged
+    keeps everything (delete beats update: no UPDATE of a trashed row, no restore). A create goes to Trash even if
+    edited since (a DELETE without a batch, Undo mints it), a row created under another created one going with it (no
+    batch of its own) unless the person moved it out since, the links made on what it created going to Trash with
+    their task; one already in Trash or purged is left. A DELETE restores its batch while the row is still in it; a
+    RESTORE trashes its root again while live; a link the action made is unlinked, one it removed made again (its id),
+    both only while the link's task and tag are live. A tag deletion is a soft DELETE with its links in place (ruling
+    R33), undone as a restore of its batch: no link is created again.
+  - **Repeat units:** a completed occurrence (update_tasks' done copy beside the series' exdate or advance) and a "this
+    and following" split (the new series, a copy given a rule, with its copied subtasks; the series ended) are one
+    unit: a task the action created whose list, parent and title are those of the next UPDATE step's repeating task
+    (its row before), that series' run of UPDATEs changing its schedule or repeat, and the series' subtasks whose run
+    only reopened them (closed → to do, below it now). The unit holds while the series is live and its schedule and
+    repeat are what the action wrote: then all goes back together (copies to Trash, schedule and repeat back,
+    subtasks closed again); else all is kept (`TestInverseCompletedOccurrenceIsOneUnit`). The series' other groups
+    go back on their own.
+  - **Outcome** counts items: a task, a list or a tag (a link counts as its task; a unit as its series). `Kept`: an
+    item of which something stays as changed since (a group, a row in Trash or emptied from it, a batch restored, a
+    link whose ends are not live, a refused mutation); `Undone` the others; `KeptTitles` the kept ones' titles now, in
+    the action's order; `KeptKind` their shared kind (none when they differ): the answer's noun.
+  - The rows are read before the push, outside the workspace lock: a change of the person's landing in the
+    milliseconds between is overwritten where the inverse writes the same group — the app's own undo has the same
+    window (its inverse is computed before its push too).
 - **Non-obvious:**
   - A restore step has no `Before` and no batch: the engine loads no pre-image for a restore and the restored rows'
     trash fields are cleared, so its inverse trashes the root into a new batch.
   - `cmd/worker` does not register the hook: its writes (the trash purge) carry no `Meta`.
   - Budget: an assistant's one-mutation push, recorded, stays within the 5 ms p50 apply budget
     (`TestRecordedApplyBudget`; 0.62 ms measured 2026-12-13 against the engine's 0.52 ms).
-  - Kept 30 days (spec §4) — pruning by `worker prune` is not wired yet — and deleted with the account (cascade from
-    `app_user` and `workspace`).
+  - Kept 30 days (spec §4, `Window`: an older action is refused `ErrTooOld`) — pruning by `worker prune` is not wired
+    yet — and deleted with the account (cascade from `app_user` and `workspace`).

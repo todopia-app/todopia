@@ -229,7 +229,7 @@ func (e *env) account() account {
 	}
 	e.mu.Lock()
 	e.callers[a.token] = tools.Caller{GrantID: a.grant, UserID: a.user, WorkspaceID: a.ws, ClientID: client,
-		ClientName: "Claude", Write: true, Zone: "Europe/Chisinau"}
+		ClientName: "Claude", Write: true, Hosted: true, Zone: "Europe/Chisinau"}
 	e.mu.Unlock()
 	return a
 }
@@ -371,7 +371,7 @@ func TestMCPToolAnnotations(t *testing.T) {
 	// The write tools, each with whether it is destructive (it can remove something: the assistant asks first; the
 	// annotation is per tool, so manage_tags, which deletes tags, is destructive as a whole).
 	writes := map[string]bool{"create_tasks": false, "update_tasks": false, "move_to_trash": true, "restore_from_trash": false,
-		"manage_lists": false, "manage_tags": true}
+		"manage_lists": false, "manage_tags": true, "undo_change": false}
 	res, err := e.connect(a.token, "").ListTools(e.ctx, nil)
 	if err != nil {
 		t.Fatal(err)

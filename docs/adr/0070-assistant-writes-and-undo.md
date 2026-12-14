@@ -41,6 +41,36 @@ person's other devices; the engine already loads each mutation's own row under t
 5. **The log outlives its grant.** `assistant_action.grant_id` is `ON DELETE SET NULL` and the row keeps the client's
    id and name, so a hosted assistant's reconnect (which replaces its grant) leaves its actions shown and undoable by
    the same client. The rows are kept 30 days and deleted with the account.
+6. **The undo as built** (`actions.Undo`, `actions.Inverse`; the settings section and `undo_change` share it):
+   - **The inverse is computed on the server**, a pure function of the recorded steps and the rows as they are now
+     (read just before the push, outside the workspace lock: a change of the person's in the milliseconds between is
+     overwritten where the inverse writes the same group, the window the app's own undo has). It runs the action
+     backwards. The field groups are the web's masks (`actions.Groups`): a task's schedule, repeat, reminders, place
+     (list, parent, order) and status (with its completion time, compared but never written), each other field alone;
+     a list's place (parent, order). A row's UPDATE steps go back as one UPDATE of the groups that still hold what the
+     action wrote; a group changed since is kept. Nothing in Trash is changed or brought back: a row the person
+     trashed after the assistant's change keeps it (delete beats update).
+   - **Creates, Trash and links:** a create goes to Trash in a new batch per root (what it created inside goes with
+     it); a move to Trash restores its batch while the row is still in it; a restore trashes its root again while live;
+     a link made is unlinked, a link removed made again with its id, while both ends are live. A tag's deletion is a
+     soft delete that keeps its links (the web's), so its undo restores the batch and creates no link — the spec's
+     "the tag and its links created again" is met by the restore.
+   - **A repeating task's completed occurrence is one unit** (the done copy, the series' advance or exdate, the
+     subtasks the advance reopened), and so is a "this and following" split (the new series with its copied subtasks,
+     the old one ended): undone together while the series' schedule and repeat still hold what the action wrote, else
+     kept whole. A copy is recognised as the task the action created with the list, parent and title of the repeating
+     task the next UPDATE step changed — what the repeat builders write; the action log records no link between them.
+   - **Once, atomically, no redo:** the undo's push carries `actions.WithUndo`; the hook marks the action undone in that
+     push's transaction only where it is not yet, and rolls the push back otherwise, so two undos at once never both
+     apply. An undo with nothing to send (everything kept), or whose every mutation the engine refused, is marked by the
+     same conditional UPDATE alone. The undo is no action of its own. `WithMeta` and `WithUndo` share one context key.
+   - **Refusals, nothing changed:** past 30 days from the action (on the engine's clock); undone already; without access
+     (the action stays undoable once access returns); an inverse over one push (refused whole — unreachable for the
+     tools' actions, each step's inverse being one mutation at most); another account's action, and for `undo_change`
+     another assistant's: a hosted assistant undoes its client's actions over every grant it has had, one on a computer
+     only its own grant's (an action whose grant is gone is undone from Settings).
+   - **The result is counted by item** (a task, a list or a tag; a link as its task, a repeat unit as its series):
+     undone, or kept when something of it stays as changed since or the engine refused its mutation.
 
 ## Consequences
 
@@ -48,6 +78,7 @@ person's other devices; the engine already loads each mutation's own row under t
 - A recorded push costs one INSERT more: 0.62 ms p50 for a one-mutation push against the engine's 0.52 ms
   (`TestRecordedApplyBudget`, `TestApplyBudget`), inside the 5 ms budget.
 - An action row holds a before and an after per root row of one push: its size is bounded by a push.
-- The inverse is computed on the server from the recorded steps and the rows as they are now, not by a client's runner.
+- The inverse is computed on the server from the recorded steps and the rows as they are now, not by a client's runner
+  (decision 6); an undo costs the action's read, up to four reads of its rows and one push.
 - A recorded push that changed rows but has no root row (a batch purge, which no tool sends) is refused: no assistant
   change goes unrecorded.

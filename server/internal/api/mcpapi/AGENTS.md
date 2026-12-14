@@ -111,7 +111,7 @@
     switch grants `tasks:write` only when asked. `AllowMissingExpiration`: `Verify` decides the access token's and the
     grant's expiry on the store's clock; the middleware's own check would be a second, wall clock. The token's info
     carries the grant's scopes, `UserID` = the account and `Extra[tools.CallerKey]` = the `tools.Caller` (grant,
-    account, workspace, client id and name, `Write` = `tasks:write`, zone). Every answer is `no-store`.
+    account, workspace, client id and name, `Write` = `tasks:write`, `Hosted`, zone). Every answer is `no-store`.
   - **A token is not a session** (spec §3.1): `/mcp` sits outside `session.Middleware` (an outer mux in `router.New`),
     so neither the person's session (bearer or cookie) nor anything but a live access token passes it, and a session
     route refuses an access token (`TestMCPRequiresToken`: no token, another scheme, a malformed token, the refresh

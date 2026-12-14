@@ -77,6 +77,7 @@ func NewServer(d Deps) *mcp.Server {
 	addRestoreFromTrash(s, t)
 	addManageLists(s, t)
 	addManageTags(s, t)
+	addUndoChange(s, t)
 	return s
 }
 

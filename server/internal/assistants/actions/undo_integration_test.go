@@ -1,0 +1,484 @@
+//go:build integration
+
+package actions_test
+
+import (
+	"context"
+	"errors"
+	"slices"
+	"sync"
+	"testing"
+	"time"
+
+	"github.com/google/uuid"
+	"github.com/jackc/pgx/v5"
+	"google.golang.org/protobuf/types/known/fieldmaskpb"
+	"google.golang.org/protobuf/types/known/timestamppb"
+
+	"todopia/server/internal/assistants/actions"
+	"todopia/server/internal/planner/tasktag"
+	pb "todopia/server/internal/platform/pb/todopia/sync/v1"
+	"todopia/server/internal/sync/engine"
+)
+
+// pushes counts the undo's pushes on its way to the engine.
+type pushes struct {
+	eng *engine.Engine
+	mu  sync.Mutex
+	n   int
+}
+
+func (p *pushes) Apply(ctx context.Context, ws, user uuid.UUID, muts []*pb.Mutation) ([]*pb.MutationResult, error) {
+	p.mu.Lock()
+	p.n++
+	p.mu.Unlock()
+	return p.eng.Apply(ctx, ws, user, muts)
+}
+
+// undo undoes action id as the account from Settings (any of its actions).
+func (e *env) undo(id uuid.UUID) (actions.Outcome, error) {
+	return actions.Undo(e.ctx, e.pool, e.eng, e.clk.now(), e.user, id, actions.Only{})
+}
+
+// record pushes muts as one assistant action and returns its id.
+func (e *env) record(muts ...*pb.Mutation) uuid.UUID {
+	e.t.Helper()
+	m := e.meta("update_tasks", "Changed tasks")
+	wantAcks(e.t, e.apply(actions.WithMeta(e.ctx, m), muts...))
+	return m.ID
+}
+
+// task reads a task's title, status, start date, deleted and trash batch.
+type taskState struct {
+	title, status string
+	start         *time.Time
+	deleted       bool
+	batch         *uuid.UUID
+}
+
+func (e *env) task(id uuid.UUID) (taskState, bool) {
+	e.t.Helper()
+	var s taskState
+	var deleted *time.Time
+	err := e.pool.QueryRow(e.ctx, `SELECT title, status, start_date, deleted_at, trash_batch_id FROM task WHERE id = $1`, id).
+		Scan(&s.title, &s.status, &s.start, &deleted, &s.batch)
+	if errors.Is(err, pgx.ErrNoRows) {
+		return s, false
+	}
+	if err != nil {
+		e.t.Fatal(err)
+	}
+	s.deleted = deleted != nil
+	return s, true
+}
+
+func (e *env) mustTask(id uuid.UUID) taskState {
+	e.t.Helper()
+	s, ok := e.task(id)
+	if !ok {
+		e.t.Fatalf("task %s is gone", id)
+	}
+	return s
+}
+
+func (e *env) undoneAt(id uuid.UUID) *time.Time { return e.load(id).UndoneAt }
+
+func (e *env) count(sql string, args ...any) int {
+	e.t.Helper()
+	var n int
+	if err := e.pool.QueryRow(e.ctx, sql, args...).Scan(&n); err != nil {
+		e.t.Fatal(err)
+	}
+	return n
+}
+
+func taskUpdate(id uuid.UUID, t *pb.Task, paths ...string) *pb.Mutation {
+	return &pb.Mutation{ClientMutId: uuid.NewString(), Entity: pb.EntityKind_ENTITY_KIND_TASK, Id: id.String(), Op: pb.Op_OP_UPDATE,
+		Mask: &fieldmaskpb.FieldMask{Paths: paths}, Patch: &pb.Mutation_Task{Task: t}}
+}
+
+func allDayOn(id uuid.UUID, day string) *pb.Mutation {
+	return taskUpdate(id, &pb.Task{ScheduleKind: pb.ScheduleKind_SCHEDULE_KIND_ALL_DAY, StartDate: day, EndDate: day},
+		"schedule_kind", "start_date", "end_date", "start_at", "end_at", "tz")
+}
+
+func newTag(id uuid.UUID, name string) *pb.Mutation {
+	return &pb.Mutation{ClientMutId: uuid.NewString(), Entity: pb.EntityKind_ENTITY_KIND_TAG, Id: id.String(), Op: pb.Op_OP_CREATE,
+		Mask: mask("name", "color", "sort_key"), Patch: &pb.Mutation_Tag{Tag: &pb.Tag{Name: name, Color: "red", SortKey: "a1"}}}
+}
+
+func linkOf(taskID, tagID uuid.UUID) *pb.Mutation {
+	id := tasktag.LinkID(taskID, tagID)
+	return &pb.Mutation{ClientMutId: uuid.NewString(), Entity: pb.EntityKind_ENTITY_KIND_TASK_TAG, Id: id.String(), Op: pb.Op_OP_CREATE,
+		Mask: mask("task_id", "tag_id"), Patch: &pb.Mutation_TaskTag{TaskTag: &pb.TaskTag{Id: id.String(), TaskId: taskID.String(), TagId: tagID.String()}}}
+}
+
+func unlinkOf(taskID, tagID uuid.UUID) *pb.Mutation {
+	return &pb.Mutation{ClientMutId: uuid.NewString(), Entity: pb.EntityKind_ENTITY_KIND_TASK_TAG, Id: tasktag.LinkID(taskID, tagID).String(),
+		Op: pb.Op_OP_PURGE}
+}
+
+func trashTag(id, batch uuid.UUID) *pb.Mutation {
+	return &pb.Mutation{ClientMutId: uuid.NewString(), Entity: pb.EntityKind_ENTITY_KIND_TAG, Id: id.String(), Op: pb.Op_OP_DELETE,
+		TrashBatchId: batch.String()}
+}
+
+func wantOutcomeIs(t *testing.T, got actions.Outcome, undone, kept int, titles ...string) {
+	t.Helper()
+	if titles == nil {
+		titles = []string{}
+	}
+	if got.Undone != undone || got.Kept != kept || !slices.Equal(got.KeptTitles, titles) {
+		t.Fatalf("outcome %+v, want undone %d, kept %d %v", got, undone, kept, titles)
+	}
+}
+
+// Each kind of change an assistant makes is undone through the engine, as the person: a create goes to Trash with
+// what it created inside it (one batch), an update's groups go back (one the person changed since is kept, counted), a
+// move to Trash is restored, a restore trashed again, a tag's deletion restored with its links, an unlink linked again.
+// The undo marks the action undone and is no action itself.
+func TestUndoEndToEnd(t *testing.T) {
+	t.Run("create", func(t *testing.T) {
+		e := newEnv(t)
+		trip, pack, travel := uuid.New(), uuid.New(), uuid.New()
+		id := e.record(newTag(travel, "travel"), createTask(trip, e.inbox, "Trip"), createSubtask(pack, trip, e.inbox, "Pack"), linkOf(pack, travel))
+		wantAcks(t, e.apply(e.ctx, renameTask(trip, "Trip to Rome"))) // the person's edit since
+		actionsBefore := e.actionCount()
+
+		out, err := e.undo(id)
+		if err != nil {
+			t.Fatal(err)
+		}
+		wantOutcomeIs(t, out, 3, 0)
+		tr, pk := e.mustTask(trip), e.mustTask(pack)
+		if !tr.deleted || !pk.deleted || tr.batch == nil || pk.batch == nil || *tr.batch != *pk.batch || tr.title != "Trip to Rome" {
+			t.Fatalf("trip %+v, pack %+v: want both in Trash in one batch, the person's title kept", tr, pk)
+		}
+		if e.count(`SELECT count(*) FROM tag WHERE id = $1 AND deleted_at IS NOT NULL`, travel) != 1 ||
+			e.count(`SELECT count(*) FROM task_tag WHERE id = $1`, tasktag.LinkID(pack, travel)) != 1 {
+			t.Fatal("want the tag in Trash and the link kept with its task")
+		}
+		if e.undoneAt(id) == nil || e.actionCount() != actionsBefore {
+			t.Fatal("want the action marked undone and no new action")
+		}
+	})
+
+	t.Run("update", func(t *testing.T) {
+		e := newEnv(t)
+		report, gym := uuid.New(), uuid.New()
+		wantAcks(t, e.apply(e.ctx, createTask(report, e.inbox, "Report"), createTask(gym, e.inbox, "Gym"), allDayOn(gym, "2026-12-14")))
+		id := e.record(taskUpdate(report, &pb.Task{Title: "Q4 report", Priority: 3}, "title", "priority"), allDayOn(gym, "2026-12-15"))
+		// The person stretches the gym day since: one field of the schedule.
+		wantAcks(t, e.apply(e.ctx, taskUpdate(gym, &pb.Task{EndDate: "2026-12-16"}, "end_date")))
+
+		out, err := e.undo(id)
+		if err != nil {
+			t.Fatal(err)
+		}
+		wantOutcomeIs(t, out, 1, 1, "Gym")
+		var title string
+		var priority int
+		if err := e.pool.QueryRow(e.ctx, `SELECT title, priority FROM task WHERE id = $1`, report).Scan(&title, &priority); err != nil {
+			t.Fatal(err)
+		}
+		if title != "Report" || priority != 0 {
+			t.Fatalf("report %q priority %d, want both back", title, priority)
+		}
+		var start, end time.Time
+		if err := e.pool.QueryRow(e.ctx, `SELECT start_date, end_date FROM task WHERE id = $1`, gym).Scan(&start, &end); err != nil {
+			t.Fatal(err)
+		}
+		if start.Format(time.DateOnly) != "2026-12-15" || end.Format(time.DateOnly) != "2026-12-16" {
+			t.Fatalf("gym %s..%s, want the person's schedule kept whole", start, end)
+		}
+	})
+
+	t.Run("trash and restore", func(t *testing.T) {
+		e := newEnv(t)
+		old, back := uuid.New(), uuid.New()
+		batch := uuid.New()
+		wantAcks(t, e.apply(e.ctx, createTask(old, e.inbox, "Old"), createTask(back, e.inbox, "Back"), trashTask(back, batch)))
+		trashed := e.record(trashTask(old, uuid.New()))
+		restored := e.record(restoreTask(back, batch))
+
+		if _, err := e.undo(trashed); err != nil {
+			t.Fatal(err)
+		}
+		if s := e.mustTask(old); s.deleted {
+			t.Fatalf("old %+v, want restored", s)
+		}
+		if _, err := e.undo(restored); err != nil {
+			t.Fatal(err)
+		}
+		if s := e.mustTask(back); !s.deleted || s.batch == nil || *s.batch == batch {
+			t.Fatalf("back %+v, want in Trash again, in a new batch", s)
+		}
+	})
+
+	t.Run("tags", func(t *testing.T) {
+		e := newEnv(t)
+		report, job, home := uuid.New(), uuid.New(), uuid.New()
+		wantAcks(t, e.apply(e.ctx, createTask(report, e.inbox, "Report"), newTag(job, "job"), newTag(home, "home"), linkOf(report, job), linkOf(report, home)))
+		id := e.record(trashTag(job, uuid.New()), unlinkOf(report, home))
+
+		out, err := e.undo(id)
+		if err != nil {
+			t.Fatal(err)
+		}
+		wantOutcomeIs(t, out, 2, 0)
+		if e.count(`SELECT count(*) FROM tag WHERE id = $1 AND deleted_at IS NULL`, job) != 1 ||
+			e.count(`SELECT count(*) FROM task_tag WHERE id = ANY($1)`, []uuid.UUID{tasktag.LinkID(report, job), tasktag.LinkID(report, home)}) != 2 {
+			t.Fatal("want the tag back with its link and the removed link made again")
+		}
+	})
+
+	// Review Focus 3: a task the person moved to Trash after the assistant changed it stays there, its change kept.
+	t.Run("trashed since", func(t *testing.T) {
+		e := newEnv(t)
+		draft := uuid.New()
+		wantAcks(t, e.apply(e.ctx, createTask(draft, e.inbox, "Draft")))
+		id := e.record(renameTask(draft, "Final"))
+		wantAcks(t, e.apply(e.ctx, trashTask(draft, uuid.New())))
+
+		out, err := e.undo(id)
+		if err != nil {
+			t.Fatal(err)
+		}
+		wantOutcomeIs(t, out, 0, 1, "Final")
+		if s := e.mustTask(draft); !s.deleted || s.title != "Final" {
+			t.Fatalf("draft %+v, want still in Trash as it was", s)
+		}
+		if e.undoneAt(id) == nil {
+			t.Fatal("an undo that kept everything still marks the action undone")
+		}
+	})
+}
+
+// An action is undone once: a second undo is refused, and of two at once exactly one applies — the hook marks the
+// action in the push's own transaction, so the other's push rolls back. An undo with nothing to send (everything
+// kept) marks the action the same way.
+func TestUndoTwiceRefused(t *testing.T) {
+	e := newEnv(t)
+	a, b := uuid.New(), uuid.New()
+	first := e.record(createTask(a, e.inbox, "A"))
+	if _, err := e.undo(first); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := e.undo(first); !errors.Is(err, actions.ErrAlreadyUndone) {
+		t.Fatalf("second undo: %v, want ErrAlreadyUndone", err)
+	}
+
+	second := e.record(createTask(b, e.inbox, "B"))
+	errs := make([]error, 2)
+	var wg sync.WaitGroup
+	for i := range errs {
+		wg.Go(func() { _, errs[i] = e.undo(second) })
+	}
+	wg.Wait()
+	if (errs[0] == nil) == (errs[1] == nil) || !errors.Is(errors.Join(errs...), actions.ErrAlreadyUndone) {
+		t.Fatalf("two undos at once: %v, want one applied and one ErrAlreadyUndone", errs)
+	}
+	if n := e.count(`SELECT count(DISTINCT trash_batch_id) FROM task WHERE id = $1 AND deleted_at IS NOT NULL`, b); n != 1 {
+		t.Fatalf("B in %d batches, want trashed once", n)
+	}
+
+	c := uuid.New()
+	wantAcks(t, e.apply(e.ctx, createTask(c, e.inbox, "C")))
+	kept := e.record(renameTask(c, "C2"))
+	wantAcks(t, e.apply(e.ctx, renameTask(c, "C3")))
+	counting := &pushes{eng: e.eng}
+	out, err := actions.Undo(e.ctx, e.pool, counting, e.clk.now(), e.user, kept, actions.Only{})
+	if err != nil {
+		t.Fatal(err)
+	}
+	wantOutcomeIs(t, out, 0, 1, "C3")
+	if counting.n != 0 || e.undoneAt(kept) == nil {
+		t.Fatalf("%d pushes, undone at %v: want no push and the action marked", counting.n, e.undoneAt(kept))
+	}
+	if _, err := e.undo(kept); !errors.Is(err, actions.ErrAlreadyUndone) {
+		t.Fatalf("second undo with nothing to send: %v, want ErrAlreadyUndone", err)
+	}
+}
+
+// An action can be undone for 30 days from when it was made, on the engine's clock.
+func TestUndoOlderThan30DaysRefused(t *testing.T) {
+	e := newEnv(t)
+	old, recent := uuid.New(), uuid.New()
+	oldID := e.record(createTask(old, e.inbox, "Old"))
+	e.clk.add(24 * time.Hour)
+	recentID := e.record(createTask(recent, e.inbox, "Recent"))
+	e.clk.add(actions.Window - 24*time.Hour + time.Minute)
+
+	if _, err := e.undo(oldID); !errors.Is(err, actions.ErrTooOld) {
+		t.Fatalf("undo after 30 days: %v, want ErrTooOld", err)
+	}
+	if s := e.mustTask(old); s.deleted || e.undoneAt(oldID) != nil {
+		t.Fatal("a refused undo changed something")
+	}
+	if _, err := e.undo(recentID); err != nil {
+		t.Fatalf("undo within 30 days: %v", err)
+	}
+}
+
+// Review Focus 4: without access (the trial over) the undo is paused like any change — nothing applied, the action
+// still undoable once access returns; with billing off (no entitlement row) the other tests undo.
+func TestUndoPaymentRequired(t *testing.T) {
+	e := newEnv(t)
+	tk := uuid.New()
+	id := e.record(createTask(tk, e.inbox, "Plan"))
+	until := e.clk.now().Add(-time.Hour)
+	setAccess := func(until time.Time) {
+		op, m := pb.Op_OP_CREATE, mask("user_id", "plan", "access_until", "trial_ends_at")
+		if e.count(`SELECT count(*) FROM entitlement WHERE id = $1`, e.user) == 1 {
+			op, m = pb.Op_OP_UPDATE, mask("access_until", "trial_ends_at")
+		}
+		if err := e.eng.ApplySystemFn(e.ctx, e.ws, func(ctx context.Context, tx *engine.SystemTx) error {
+			return tx.Apply(ctx, []*pb.Mutation{{ClientMutId: uuid.NewString(), Entity: pb.EntityKind_ENTITY_KIND_ENTITLEMENT, Id: e.user.String(),
+				Op: op, Mask: m, Patch: &pb.Mutation_Entitlement{Entitlement: &pb.Entitlement{
+					UserId: e.user.String(), Plan: pb.Plan_PLAN_TRIAL, AccessUntil: timestamppb.New(until), TrialEndsAt: timestamppb.New(until)}}}})
+		}); err != nil {
+			t.Fatal(err)
+		}
+	}
+	setAccess(until)
+	if _, err := e.undo(id); !errors.Is(err, actions.ErrPaymentRequired) {
+		t.Fatalf("undo without access: %v, want ErrPaymentRequired", err)
+	}
+	if s := e.mustTask(tk); s.deleted || e.undoneAt(id) != nil {
+		t.Fatal("an undo without access changed something")
+	}
+	setAccess(e.clk.now().Add(24 * time.Hour))
+	if _, err := e.undo(id); err != nil {
+		t.Fatalf("undo once access returned: %v", err)
+	}
+}
+
+// An inverse that would not fit one push is refused as a whole (ErrTooLarge), never applied in part. No tool records
+// one (every step's inverse is at most one mutation, a push at most 100), so the test joins two actions' steps.
+func TestUndoRefusesOver100(t *testing.T) {
+	e := newEnv(t)
+	ids := make([]uuid.UUID, engine.MaxMutations+1)
+	var creates, renames []*pb.Mutation
+	for i := range ids {
+		ids[i] = uuid.New()
+		creates = append(creates, createTask(ids[i], e.inbox, "Task"))
+		renames = append(renames, renameTask(ids[i], "Renamed"))
+	}
+	wantAcks(t, e.apply(e.ctx, creates[:engine.MaxMutations]...))
+	wantAcks(t, e.apply(e.ctx, creates[engine.MaxMutations:]...))
+	big := e.record(renames[:engine.MaxMutations]...)
+	one := e.record(renames[engine.MaxMutations:]...)
+	if _, err := e.pool.Exec(e.ctx, `UPDATE assistant_action SET steps = steps || (SELECT steps FROM assistant_action WHERE id = $2) WHERE id = $1`,
+		big, one); err != nil {
+		t.Fatal(err)
+	}
+
+	if _, err := e.undo(big); !errors.Is(err, actions.ErrTooLarge) {
+		t.Fatalf("an undo of 101 mutations: %v, want ErrTooLarge", err)
+	}
+	if n := e.count(`SELECT count(*) FROM task WHERE workspace_id = $1 AND title = 'Renamed'`, e.ws); n != len(ids) || e.undoneAt(big) != nil {
+		t.Fatalf("%d tasks still renamed, undone at %v: want nothing applied", n, e.undoneAt(big))
+	}
+}
+
+// Whose actions an undo takes: Settings any of the account's; an assistant only its client's — a hosted one any of its
+// grants, one on a computer only its own grant's (an action whose grant is gone is then undone from Settings). Another
+// account's action is not found.
+func TestUndoOnlyScope(t *testing.T) {
+	e := newEnv(t)
+	const client = "https://claude.ai/client.json"
+	mk := func() uuid.UUID { return e.record(createTask(uuid.New(), e.inbox, "T")) }
+
+	if _, err := actions.Undo(e.ctx, e.pool, e.eng, e.clk.now(), e.user, mk(), actions.Only{ClientID: "https://chatgpt.com/client.json"}); !errors.Is(err, actions.ErrNotYours) {
+		t.Fatalf("another client: %v, want ErrNotYours", err)
+	}
+	if _, err := actions.Undo(e.ctx, e.pool, e.eng, e.clk.now(), e.user, mk(), actions.Only{ClientID: client}); err != nil {
+		t.Fatalf("the same client: %v", err)
+	}
+	if _, err := actions.Undo(e.ctx, e.pool, e.eng, e.clk.now(), e.user, mk(), actions.Only{ClientID: client, GrantID: uuid.New()}); !errors.Is(err, actions.ErrNotYours) {
+		t.Fatalf("another grant of the client: %v, want ErrNotYours", err)
+	}
+	if _, err := actions.Undo(e.ctx, e.pool, e.eng, e.clk.now(), e.user, mk(), actions.Only{ClientID: client, GrantID: e.grant}); err != nil {
+		t.Fatalf("its own grant: %v", err)
+	}
+
+	orphan, foreign := mk(), mk()
+	if _, err := e.pool.Exec(e.ctx, `DELETE FROM assistant_grant WHERE id = $1`, e.grant); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := actions.Undo(e.ctx, e.pool, e.eng, e.clk.now(), e.user, orphan, actions.Only{ClientID: client, GrantID: e.grant}); !errors.Is(err, actions.ErrNotYours) {
+		t.Fatalf("a gone grant's action from its old connection: %v, want ErrNotYours", err)
+	}
+	if _, err := e.undo(orphan); err != nil {
+		t.Fatalf("a gone grant's action from Settings: %v", err)
+	}
+
+	other := e.newUser()
+	if _, err := actions.Undo(e.ctx, e.pool, e.eng, e.clk.now(), other, foreign, actions.Only{}); !errors.Is(err, actions.ErrNotYours) {
+		t.Fatalf("another account: %v, want ErrNotYours", err)
+	}
+	if _, err := e.undo(uuid.New()); !errors.Is(err, actions.ErrNotYours) {
+		t.Fatalf("an unknown id: %v, want ErrNotYours", err)
+	}
+}
+
+// A mutation of the undo the engine refuses (a subtask's restore while the person put its parent in Trash since)
+// changes nothing and counts its item kept; the action is undone all the same.
+func TestUndoRefusedMutationCountsKept(t *testing.T) {
+	e := newEnv(t)
+	parent, sub := uuid.New(), uuid.New()
+	wantAcks(t, e.apply(e.ctx, createTask(parent, e.inbox, "Project"), createSubtask(sub, parent, e.inbox, "Step")))
+	id := e.record(trashTask(sub, uuid.New()))
+	wantAcks(t, e.apply(e.ctx, trashTask(parent, uuid.New())))
+
+	out, err := e.undo(id)
+	if err != nil {
+		t.Fatal(err)
+	}
+	wantOutcomeIs(t, out, 0, 1, "Step")
+	if s := e.mustTask(sub); !s.deleted || e.undoneAt(id) == nil {
+		t.Fatalf("step %+v: want still in Trash, the action undone", s)
+	}
+}
+
+// A push is recorded as an action or marks one undone, never both: the context's latest says which.
+func TestUndoAndMetaExclusive(t *testing.T) {
+	e := newEnv(t)
+	a, b := uuid.New(), uuid.New()
+	first := e.record(createTask(a, e.inbox, "A"))
+
+	m := e.meta("create_tasks", "Created 1 task")
+	wantAcks(t, e.apply(actions.WithUndo(actions.WithMeta(e.ctx, m), first), createTask(b, e.inbox, "B")))
+	if e.undoneAt(first) == nil {
+		t.Fatal("WithUndo over WithMeta: want the action marked undone")
+	}
+	if _, err := actions.Load(e.ctx, e.pool, e.user, m.ID); !errors.Is(err, actions.ErrNotFound) {
+		t.Fatalf("WithUndo over WithMeta recorded the push as an action: %v", err)
+	}
+
+	second := e.record(createTask(uuid.New(), e.inbox, "C"))
+	m2 := e.meta("create_tasks", "Created 1 task")
+	wantAcks(t, e.apply(actions.WithMeta(actions.WithUndo(e.ctx, second), m2), createTask(uuid.New(), e.inbox, "D")))
+	if e.undoneAt(second) != nil {
+		t.Fatal("WithMeta over WithUndo marked the action undone")
+	}
+	e.load(m2.ID)
+}
+
+// The hook's own refusal, which makes two concurrent undos safe: an undo's push for an action undone already fails
+// with ErrAlreadyUndone and rolls back whole.
+func TestHookRefusesASecondUndo(t *testing.T) {
+	e := newEnv(t)
+	id := e.record(createTask(uuid.New(), e.inbox, "A"))
+	if _, err := e.undo(id); err != nil {
+		t.Fatal(err)
+	}
+	other := uuid.New()
+	before := e.count(`SELECT last_sync_id FROM workspace WHERE id = $1`, e.ws)
+	if _, err := e.eng.Apply(actions.WithUndo(e.ctx, id), e.ws, e.user, []*pb.Mutation{createTask(other, e.inbox, "B")}); !errors.Is(err, actions.ErrAlreadyUndone) {
+		t.Fatalf("a second undo's push: %v, want ErrAlreadyUndone", err)
+	}
+	if _, ok := e.task(other); ok || e.count(`SELECT last_sync_id FROM workspace WHERE id = $1`, e.ws) != before {
+		t.Fatal("the refused push left a change")
+	}
+}

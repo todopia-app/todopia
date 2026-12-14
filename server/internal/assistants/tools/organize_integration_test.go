@@ -741,8 +741,8 @@ func TestMoveToTrashTakesTheWholeSeries(t *testing.T) {
 }
 
 // No tool deletes anything for good (spec §2 "Out of reach": Delete forever, Empty trash): across every write tool's
-// paths no push carries a PURGE of a task, a list or a tag. A link's PURGE (update_tasks removing a tag, the web's
-// unlink) is the one purge a tool sends.
+// paths, undo_change's undo of each of them included, no push carries a PURGE of a task, a list or a tag. A link's
+// PURGE (update_tasks removing a tag, the web's unlink; the undo of a link it made) is the one purge a tool sends.
 func TestNoPurgeReachable(t *testing.T) {
 	e := newEnv(t)
 	a := e.account()
@@ -750,21 +750,30 @@ func TestNoPurgeReachable(t *testing.T) {
 	made := e.create(cs, []map[string]any{{"title": "Trip", "ref": "t", "tags": []string{"travel"}}, {"title": "Pack", "parent": "t"},
 		{"title": "Gym", "schedule": map[string]any{"date": "2026-12-14"}, "repeat": map[string]any{"rule": "FREQ=DAILY"}}})
 	trip, pack, gym := made.Done[0].ID, made.Done[1].ID, made.Done[2].ID
-	e.update(cs, []map[string]any{{"id": trip, "remove_tags": []string{"travel"}, "add_tags": []string{"fun"}}, {"id": gym, "status": "done"},
+	updated := e.update(cs, []map[string]any{{"id": trip, "remove_tags": []string{"travel"}, "add_tags": []string{"fun"}}, {"id": gym, "status": "done"},
 		{"id": pack, "status": "wont_do"}})
-	e.change(cs, "manage_lists", map[string]any{"create": []map[string]any{{"name": "Work", "ref": "w"}, {"name": "Sub", "parent": "w"}},
+	lists := e.change(cs, "manage_lists", map[string]any{"create": []map[string]any{{"name": "Work", "ref": "w"}, {"name": "Sub", "parent": "w"}},
 		"update": []map[string]any{{"list": "Inbox", "color": "red"}}})
 	tags := e.change(cs, "manage_tags", map[string]any{"create": []map[string]any{{"name": "deep"}}, "update": []map[string]any{{"tag": "fun", "name": "joy"}},
 		"delete": []string{"travel"}})
 	moved := e.change(cs, "move_to_trash", map[string]any{"tasks": []string{trip}, "lists": []string{"Work"}})
+	done := []string{made.ActionID, updated.ActionID, lists.ActionID, tags.ActionID, moved.ActionID}
 	for _, batch := range []string{moved.Done[0].Batch, moved.Done[1].Batch, tags.Done[2].Batch} {
-		e.change(cs, "restore_from_trash", map[string]any{"batch": batch})
+		done = append(done, e.change(cs, "restore_from_trash", map[string]any{"batch": batch}).ActionID)
+	}
+	if n := e.pushes(); n != 8 {
+		t.Fatalf("%d pushes, want one per write call", n)
+	}
+	for i := len(done) - 1; i >= 0; i-- {
+		if out := e.undoChange(cs, done[i]); out.Summary == "" {
+			t.Fatalf("undo of %s: %+v", done[i], out)
+		}
 	}
 
 	e.spy.mu.Lock()
 	defer e.spy.mu.Unlock()
-	if len(e.spy.pushes) != 8 {
-		t.Fatalf("%d pushes, want one per write call", len(e.spy.pushes))
+	if len(e.spy.pushes) <= 8 {
+		t.Fatalf("%d pushes: the undos pushed nothing", len(e.spy.pushes))
 	}
 	unlinked := false
 	for _, push := range e.spy.pushes {
