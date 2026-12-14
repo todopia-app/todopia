@@ -18,8 +18,8 @@ import (
 	"todopia/server/internal/sync/entity"
 )
 
-// The write tools' common path (spec §2 "Limits", §3.3, §4): a write tool is registered with addWrite, whose handler
-// refuses a view-only grant and spends the call and the write limit at once; its work validates the whole call, builds
+// The write tools' common path (spec §2 "Limits", §3.3, §4): a write tool's annotations (writeTool: not read-only) make
+// its handler refuse a view-only grant and spend the call and the write limit at once (toolHandler); its work validates the whole call, builds
 // the mutations and calls push once: one call, one push, one action.
 
 // writeRule limits an account's write calls (spec §2 "Limits"), spent with callRule.
@@ -62,15 +62,9 @@ func writeTool(name, title, description string, destructive bool) *mcp.Tool {
 		Annotations: &mcp.ToolAnnotations{Title: title, DestructiveHint: new(destructive), OpenWorldHint: new(false)}}
 }
 
-// addWrite registers a write tool: handler with the write checks (Caller.Write, then assistants.call and
-// assistants.write spent together), so no write tool can skip them.
-func addWrite[In, Out any](s *mcp.Server, t *toolset, tool *mcp.Tool, h func(context.Context, Caller, In) (Out, error)) {
-	mcp.AddTool(s, tool, handler(t, tool.Name, true, h))
-}
-
 // push applies muts as c's person in one Engine.Apply recorded as one action (actions.WithMeta): it mints the action id
-// and a UUIDv7 client_mut_id for every mutation. A view-only caller is refused (addWrite's handler already did: a
-// backstop). An account without access gets errPaymentRequired, nothing written. actionID is uuid.Nil when nothing was
+// and a UUIDv7 client_mut_id for every mutation. A view-only caller is refused (the write tool's handler already did:
+// a backstop). An account without access gets errPaymentRequired, nothing written. actionID is uuid.Nil when nothing was
 // applied (the hook records no action then); results are the engine's, one per mutation, partial rejects included.
 func (t *toolset) push(ctx context.Context, c Caller, tool, summary string, muts []*pb.Mutation) (actionID uuid.UUID, results []*pb.MutationResult, err error) {
 	if !c.Write {

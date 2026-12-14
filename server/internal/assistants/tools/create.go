@@ -54,7 +54,7 @@ type CreateIn struct {
 }
 
 func addCreateTasks(s *mcp.Server, t *toolset) {
-	addWrite(s, t, writeTool("create_tasks", "Create tasks",
+	add(s, t, writeTool("create_tasks", "Create tasks",
 		"Creates up to 50 tasks in one change the person can undo: each with a title and, as needed, a description, "+
 			"a list (the Inbox when absent), a parent (an existing task or a task earlier in the call), a schedule "+
 			"(a day, days, or a start with an end or a length), a repeat rule, reminders (the person's defaults when "+

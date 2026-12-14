@@ -75,9 +75,15 @@ func NewServer(d Deps) *mcp.Server {
 	return s
 }
 
-// add registers a read tool with h as its work, wrapped by handler under the tool's own name (addWrite: a write tool).
+// add registers every tool, h its work: toolHandler under the tool's own name.
 func add[In, Out any](s *mcp.Server, t *toolset, tool *mcp.Tool, h func(context.Context, Caller, In) (Out, error)) {
-	mcp.AddTool(s, tool, handler(t, tool.Name, false, h))
+	mcp.AddTool(s, tool, toolHandler(t, tool, h))
+}
+
+// toolHandler is tool's handler, a write tool's whenever its own annotations do not say read-only (none count as a
+// write): the annotations TestMCPToolAnnotations polices decide the write checks, not the way the tool is registered.
+func toolHandler[In, Out any](t *toolset, tool *mcp.Tool, h func(context.Context, Caller, In) (Out, error)) mcp.ToolHandlerFor[In, Out] {
+	return handler(t, tool.Name, tool.Annotations == nil || !tool.Annotations.ReadOnlyHint, h)
 }
 
 // readTool is a read tool: its name, title and description, and readOnly's annotations under the same title.

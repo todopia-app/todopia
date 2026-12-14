@@ -433,6 +433,11 @@ func TestCreateTasksRefusesBadInputBeforePush(t *testing.T) {
 	for i := range many {
 		many[i] = map[string]any{"title": "Task"}
 	}
+	// 40 tasks with two new tags each: 2 tags, 40 tasks and 80 links, more than one push takes.
+	tagged := make([]map[string]any, 40)
+	for i := range tagged {
+		tagged[i] = map[string]any{"title": "Task", "tags": []string{"alpha", "beta"}}
+	}
 	before := e.lastSync(a)
 	for _, c := range []struct {
 		name string
@@ -441,6 +446,8 @@ func TestCreateTasksRefusesBadInputBeforePush(t *testing.T) {
 	}{
 		{"51 tasks", createArgs(many), "At most 50 tasks in one call; this one has 51: send them in parts."},
 		{"none", createArgs([]map[string]any{}), "Give at least one task."},
+		{"over 100 changes with the tags and links", createArgs(tagged),
+			"These tasks with their tags make 122 changes; one call makes at most 100: send fewer tasks at once."},
 		{"a 10 000-character title", createArgs([]map[string]any{{"title": strings.Repeat("a", 10000)}}),
 			"Task 1 (“" + strings.Repeat("a", 40) + "…”): title must be at most 500 characters."},
 		{"a blank title", createArgs([]map[string]any{{"title": "Fine"}, {"title": " "}}), "Task 2: a task needs a title."},
@@ -504,6 +511,9 @@ func TestCreateTasksRefusesBadInputBeforePush(t *testing.T) {
 	}
 	if n := e.count(`SELECT count(*) FROM task WHERE workspace_id = $1`, a.ws); n != 9 {
 		t.Fatalf("%d tasks, want the 9 the test made", n)
+	}
+	if n := e.count(`SELECT count(*) FROM tag WHERE workspace_id = $1`, a.ws); n != 0 {
+		t.Fatalf("%d tags, want none", n)
 	}
 }
 
