@@ -3,7 +3,8 @@ import { resolve } from "node:path";
 import { describe, expect, it } from "vitest";
 import { LADDER } from "../../src/landing/founding-ladder";
 import * as data from "./pages.mjs";
-import { pairRows, pairSource, pairSourceNumbers, renderAll } from "./render.mjs";
+import { catalog } from "../../src/lib/assistants/catalog";
+import { esc, pairRows, pairSource, pairSourceNumbers, renderAll } from "./render.mjs";
 
 // The compare pages (spec docs/specs/2026-12-05-compare-pages-design.md): honest, sourced, in step with the landing's
 // prices, and the committed HTML always what the generator makes.
@@ -11,6 +12,8 @@ const web = resolve(import.meta.dirname, "../..");
 const read = (p: string) => readFileSync(resolve(web, p), "utf8");
 const { COMPETITORS, TODOPIA, INDEX, HEAD_TO_HEAD } = data;
 const pages = renderAll(data);
+const AI = "ai/index.html";
+const comparePages = pages.filter(([p]) => p !== AI);
 const dollars = (s: string) => Number(/\$([\d.]+)/.exec(s)?.[1]);
 
 describe("the generated pages", () => {
@@ -20,12 +23,15 @@ describe("the generated pages", () => {
     expect(read(path), `${path} is stale: run node scripts/compare/generate.mjs`).toBe(html);
   });
 
-  it.each(pages)("%s: one module script, no inline script or style (the CSP), its canonical address", (path, html) => {
-    expect(html.match(/<script\b[^>]*>/g)).toEqual(['<script type="module" src="/src/landing/compare.ts">']);
+  it.each(pages)("%s: no inline script or style (the CSP), its canonical address", (path, html) => {
     expect(html).not.toMatch(/<style/i);
     expect(html).not.toMatch(/\sstyle=/i);
     const at = "/" + path.replace(/\/index\.html$/, "");
     expect(html).toContain(`<link rel="canonical" href="https://todopia.app${at}" />`);
+  });
+
+  it.each(comparePages)("%s: one module script, a title about alternatives", (_path, html) => {
+    expect(html.match(/<script\b[^>]*>/g)).toEqual(['<script type="module" src="/src/landing/compare.ts">']);
     expect(html).toMatch(/<title>[^<]*alternative[^<]*<\/title>/i);
   });
 
@@ -33,6 +39,11 @@ describe("the generated pages", () => {
     const appLinks = [...html.matchAll(/href="(\/app\/[^"]*)"/g)].map((m) => m[1]);
     expect(appLinks.length).toBeGreaterThan(0);
     for (const href of appLinks) expect(href).not.toMatch(/utm_|ref=/);
+  });
+
+  it("the /ai page is in the list, with its own one script", () => {
+    const html = pages.find(([p]) => p === AI)?.[1] ?? "";
+    expect(html.match(/<script\b[^>]*>/g)).toEqual(['<script type="module" src="/src/landing/ai.ts">']);
   });
 
   it("the index links every comparison, and every comparison links the index and the others", () => {
@@ -186,5 +197,42 @@ describe("todopia's own column", () => {
 
   it("the index's columns are rows of every comparison", () => {
     for (const k of INDEX.columns) for (const c of COMPETITORS) expect(c.rows.some((r) => r.ours === k)).toBe(true);
+  });
+});
+
+// The public /ai page (docs/specs/2026-12-13-ai-assistants-design.md §1.3): the one catalogue Settings shows, plain words
+// above "For developers", the technical part last and collapsed.
+describe("the /ai page", () => {
+  const html = pages.find(([p]) => p === AI)?.[1] ?? "";
+  const at = html.indexOf('<details class="ai-dev"');
+  const above = html.slice(0, at);
+  const below = html.slice(at);
+  const prose = above.replace(/<pre\b[\s\S]*?<\/pre>/g, " ").replace(/<[^>]*>/g, " ");
+
+  it("ends in a collapsed For developers part", () => {
+    expect(at).toBeGreaterThan(0);
+    expect(html.slice(at, at + 200)).not.toContain(" open");
+    expect(below).toContain("For developers");
+    expect(below).toContain("https://todopia.app/mcp");
+    expect(below).toMatch(/OAuth 2\.1/);
+    expect(below).toMatch(/PKCE/);
+  });
+
+  it("keeps the technical words under For developers (a terminal command and the address in a step are the catalogue's)", () => {
+    expect(prose).not.toMatch(/\b(?:MCP|OAuth|JSON|PKCE)\b/);
+    expect(prose).not.toMatch(/\b(?:tokens?|endpoints?|servers?|transport|HTTP)\b/i);
+  });
+
+  it("has a tile and its steps for every assistant of the catalogue, and its commands under For developers", () => {
+    for (const e of catalog("https://todopia.app")) {
+      expect(above).toContain(`id="assistant-${e.key}"`);
+      expect(above).toContain(`>${e.name}<`);
+      for (const line of e.command?.split("\n") ?? []) expect(below).toContain(esc(line));
+    }
+  });
+
+  it("shows no asset that does not exist (no loop yet)", () => {
+    for (const m of html.matchAll(/(?:src|srcset|href)="(\/landing\/[^"]+)"/g)) expect(existsSync(resolve(web, "public", m[1].slice(1))), m[1]).toBe(true);
+    expect(html).not.toContain("<video");
   });
 });

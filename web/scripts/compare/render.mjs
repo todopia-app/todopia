@@ -8,6 +8,9 @@
 /** @typedef {import("./pages.mjs").HeadToHead} HeadToHead */
 /** @typedef {import("./pages.mjs").PairRow} PairRow */
 
+import { catalog } from "../../src/lib/assistants/catalog.ts";
+import { renderAi } from "./ai.mjs";
+
 const SITE = "https://todopia.app";
 
 /** HTML-escapes text for an element's content or a double-quoted attribute. */
@@ -41,7 +44,8 @@ function cell(/** @type {Cell} */ c, /** @type {Map<string, number>} */ srcNo) {
   return `${mark}<span class="cell-text">${esc(c.text)}</span>${refs ? `<sup>${refs}</sup>` : ""}`;
 }
 
-function head(/** @type {{title: string, description: string, path: string}} */ p) {
+/** The top of a page: the head and the bar. `css` is the page's one sheet (the compare pages' unless it names its own). */
+export function head(/** @type {{title: string, description: string, path: string, css?: string}} */ p) {
   return `<!doctype html>
 <html lang="en">
   <head>
@@ -62,7 +66,7 @@ function head(/** @type {{title: string, description: string, path: string}} */ 
     <meta property="og:image:width" content="1200" />
     <meta property="og:image:height" content="630" />
     <meta name="twitter:card" content="summary_large_image" />
-    <link rel="stylesheet" href="/src/landing/compare.css" />
+    <link rel="stylesheet" href="${p.css ?? "/src/landing/compare.css"}" />
   </head>
   <body>
     <header class="top">
@@ -82,7 +86,9 @@ function head(/** @type {{title: string, description: string, path: string}} */ 
 `;
 }
 
-const FOOT = `
+/** The foot of a page and its one script (`/src/landing/<script>.ts`: `compare` unless the page names its own). */
+export function foot(/** @type {string} */ script = "compare") {
+  return `
     <footer>
       <span>© 2026 todopia</span>
       <nav>
@@ -93,10 +99,13 @@ const FOOT = `
         <a href="mailto:hello@todopia.app">hello@todopia.app</a>
       </nav>
     </footer>
-    <script type="module" src="/src/landing/compare.ts"></script>
+    <script type="module" src="/src/landing/${script}.ts"></script>
   </body>
 </html>
 `;
+}
+
+export const FOOT = foot();
 
 /** A recorded picture of the landing (`public/landing/<name>-{dark,light}.webp`), by the visitor's scheme. */
 function picture(/** @type {{name: string, w: number, h: number, alt: string, cls: string, eager?: boolean, phone?: {name: string, w: number, h: number}}} */ p) {
@@ -615,5 +624,7 @@ export function renderAll(/** @type {typeof import("./pages.mjs")} */ data) {
   const out = data.COMPETITORS.map((c) => [`vs/${c.slug}/index.html`, renderCompare(c, data.TODOPIA, data.COMPETITORS, data.HEAD_TO_HEAD)]);
   for (const h of data.HEAD_TO_HEAD) out.push([`vs/${h.slug}/index.html`, renderHeadToHead(h, data.TODOPIA, data.COMPETITORS, data.HEAD_TO_HEAD)]);
   out.push(["alternatives/index.html", renderIndex(data.INDEX, data.TODOPIA, data.COMPETITORS, data.HEAD_TO_HEAD)]);
+  // The assistants' page: the one catalogue Settings shows, at the cloud's address.
+  out.push(["ai/index.html", renderAi(catalog(SITE))]);
   return out;
 }

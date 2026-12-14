@@ -150,6 +150,8 @@ export default defineConfig({
         refund: resolve(import.meta.dirname, "refund/index.html"),
         // The compare pages (`/vs/<slug>`, `/alternatives`), written by `scripts/compare/generate.mjs`.
         alternatives: resolve(import.meta.dirname, "alternatives/index.html"),
+        // The public assistants page (`/ai`), written by the same generator.
+        ai: resolve(import.meta.dirname, "ai/index.html"),
         ...Object.fromEntries(
           readdirSync(resolve(import.meta.dirname, "vs")).map((slug) => [`vs-${slug}`, resolve(import.meta.dirname, `vs/${slug}/index.html`)]),
         ),
@@ -205,11 +207,13 @@ export default defineConfig({
             { name: "legal", test: /\/src\/landing\/legal\.css/, priority: 2 },
             // The compare pages' sheet (`landing/compare.css`), shared by seven entries: its own chunk, for the same reason.
             { name: "compare", test: /\/src\/landing\/compare\.css/, priority: 2 },
+            // The /ai page's sheet (`landing/ai.css`, which inlines compare.css): its own chunk, so the compare pages never load its rules.
+            { name: "ai-sheet", test: /\/src\/landing\/ai\.css/, priority: 2 },
             // The landing's page scripts that the compare pages run too (the visit's touch, the loops) and the compare
             // pages' entry: shared by eight entries, so their own chunk, or the `ui` group would claim them and those
             // pages would load the app's `ui-*.js` / `ui-*.css`. Priority 1, below `tracker`: a group takes its modules'
             // dependencies, and `lib/stats` must stay in the tracker chunk the app also loads. `.size-limit.json` "page scripts".
-            { name: "page-scripts", test: /\/src\/landing\/(?:stats|loops|compare)\.ts$/, priority: 1 },
+            { name: "page-scripts", test: /\/src\/landing\/(?:stats|loops|compare|ai)\.ts$/, priority: 1 },
             // The first-party tracker (`lib/stats`, funnel analytics spec §5.3): shared by the landing, the app's lazy stats
             // chunk and the auth screens; its own chunk so the landing never loads `ui-*.js`. `.size-limit.json` "tracker".
             { name: "tracker", test: /\/src\/lib\/stats\//, priority: 2 },

@@ -104,7 +104,7 @@ has /privacy 'Privacy Policy' || fail "/privacy body lacks its title"
 
 # The compare pages (spec 2026-12-05-compare-pages-design.md): static like the legal pages, revalidated on every visit
 # (their facts change with the competitors' prices), and an unknown comparison is a 404, never the landing.
-for page in /alternatives /alternatives/ /vs/ticktick /vs/ticktick/ /vs/todoist /vs/sunsama /vs/akiflow /vs/motion /vs/morgen; do
+for page in /alternatives /alternatives/ /ai /ai/ /vs/ticktick /vs/ticktick/ /vs/todoist /vs/sunsama /vs/akiflow /vs/motion /vs/morgen; do
   [ "$(status "$page")" = 200 ] || fail "$page expected 200 (no redirect)"
   header "$page" content-type | grep -qi 'text/html' || fail "$page is not text/html"
   header "$page" cache-control | grep -qi 'no-cache' || fail "$page Cache-Control lacks no-cache"

@@ -54,6 +54,17 @@ landing's look, committed as `web/vs/<slug>/index.html` and `web/alternatives/in
   `/go/`, `/lifetime/` out of crawling; `/app/demo` (the landing's frame) stays allowed so the landing renders, and sends
   `X-Robots-Tag: noindex` (`deploy/Caddyfile`). A self-host never advertises the cloud's files (`selfhost/AGENTS.md`).
 
+## The /ai page
+
+`/ai` (spec `docs/specs/2026-12-13-ai-assistants-design.md` §1.3) is generated with the compare pages: `scripts/compare/ai.mjs`
+(`renderAi`) renders `web/ai/index.html` (committed, never edited by hand) from `catalog.ts` + `marks.ts` of
+`lib/assistants` (the same steps Settings shows; both import nothing, so Node strips their types) and is in the
+sitemap through `renderAll`. Its sheet is `ai.css` (inlines `compare.css`; own `ai-sheet` chunk, so compare pages never load
+its rules) and its script `ai.ts` (`stats.ts`, the tiles as a radio group with arrow keys, the Copy buttons with a selected-text
+fallback), in the `page-scripts` chunk. **Copy rule:** no "MCP", "OAuth", "token", "endpoint", "server", "JSON" or
+"transport" above the collapsed "For developers" `<details>` (`compare.test.ts` checks; a terminal command and the address in
+a step are the catalogue's). No loop yet (the owner records it, spec §9): reference no asset that does not exist.
+
 ## Goal
 
 A visitor scrolls once and wants Pro. The hero's one button (Continue with Google) is in the first screen, over the
