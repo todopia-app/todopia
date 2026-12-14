@@ -305,6 +305,15 @@
     font-size: var(--text-13);
     line-height: 1.125rem;
   }
+  .bar:not(.cover):not(.hollow) {
+    --input: transparent;
+    --tone: color-mix(in oklch, var(--card-text) 38%, transparent);
+  }
+  @media (hover: hover) and (pointer: fine) {
+    .bar:not(.cover):not(.hollow):hover {
+      background: color-mix(in oklch, var(--card-text) 5%, var(--surface));
+    }
+  }
   /* A plain bar is its list's tint alone, no colour edge (quiet UI 2026-12-13: a lane of stacked edges read as a second
      grid). A cover, a won't-do (its grey surface: the edge is its list's colour) and an unanswered event keep it. */
   .bar:not(.cover):not(.wont-do):not(.hollow) {
@@ -388,11 +397,11 @@
     left: var(--gutter-w);
     display: flex;
     align-items: center;
-    gap: 0.25rem;
+    gap: 0.375rem;
     min-width: 0;
     max-width: 100%;
     /* The left padding keeps the checkbox clear of the start zone. */
-    padding: 0 0.25rem 0 0.375rem;
+    padding: 0 0.4375rem;
     box-sizing: border-box;
     pointer-events: none;
   }
@@ -404,7 +413,17 @@
     display: flex;
     flex: none;
     pointer-events: auto;
-    transform: scale(0.889);
+  }
+  .check :global(.check) {
+    width: 0.875rem;
+    height: 0.875rem;
+    border-radius: calc(var(--radius-check) * 0.75);
+  }
+  @media (pointer: coarse) {
+    .check :global(.check) {
+      width: 1.125rem;
+      height: 1.125rem;
+    }
   }
   .time {
     flex: none;
@@ -466,7 +485,11 @@
     box-shadow: inset 0 0 0 1px var(--border);
   }
   .done {
-    opacity: 0.55;
+    opacity: 0.52;
+  }
+  .done:not(.cover) {
+    --primary: color-mix(in oklch, var(--edge) 48%, var(--surface));
+    --primary-foreground: var(--card-text);
   }
   /* Won't do (Won't do 2026-11-22, spec §5.4): the theme's grey for the surface, the list's colour edge kept (inline, above), and fainter than done. */
   .wont-do {

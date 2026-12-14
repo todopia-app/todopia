@@ -100,11 +100,12 @@
     height: calc(var(--dur-min) / 1440 * 100% - 1px);
     box-sizing: border-box;
     overflow: hidden;
-    --edge-r: calc(var(--card-edge) + (1 - sign(var(--card-edge))) * var(--radius-card) / 4);
+    --card-r: calc(var(--radius-card) / 3);
+    --edge-r: calc(var(--card-edge) + (1 - sign(var(--card-edge))) * var(--card-r));
     border-left: var(--card-edge) solid var(--edge);
     border-radius:
-      var(--edge-r) calc(var(--radius-card) / 4) calc(var(--radius-card) / 4) var(--edge-r) /
-      min(calc(var(--radius-card) / 4), 15%);
+      var(--edge-r) var(--card-r) var(--card-r) var(--edge-r) /
+      min(var(--card-r), 15%);
     box-shadow: var(--card-shadow);
     background: var(--surface);
     color: var(--card-text);
@@ -136,7 +137,7 @@
     flex-direction: column;
     box-sizing: border-box;
     width: 100%;
-    padding: 0 0.25rem 0 0.375rem;
+    padding: 0 0.5rem;
     border: 0;
     background: transparent;
     color: inherit;
@@ -154,7 +155,7 @@
     flex-direction: column;
     min-width: 0;
     min-height: 0;
-    padding-block: 0.25rem;
+    padding-block: 0.3125rem;
     overflow: hidden;
     container-type: size;
   }

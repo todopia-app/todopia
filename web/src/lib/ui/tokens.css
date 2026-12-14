@@ -178,7 +178,7 @@
   --cursor-hand: pointer;
   /* Ours: a calendar card's and bar's list-colour edge on the left (0: none, the surface alone carries the colour,
      Blossom), and a shadow under them (an empty shadow here, so it can join the stacked hairline). */
-  --card-edge: 3px;
+  --card-edge: 0px;
   --card-shadow: 0 0 #0000;
   /* Ours: the height of a collapsed night's strip on the calendar's grid, at every zoom ("Hide the night", spec
      2026-11-30 §2); `model/time-axis` STRIP_PX is the same value, which the ribbon's JS geometry uses. */

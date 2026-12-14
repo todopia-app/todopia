@@ -194,12 +194,13 @@
     overflow: hidden;
     /* The card it becomes (`Card.svelte`): the list's colour edge and surface, the card's shadow and checkbox, the
        title and time where the card has them; outlined in the card's focus ring, the field being focused. */
-    --edge-r: calc(var(--card-edge) + (1 - sign(var(--card-edge))) * var(--radius-card) / 4);
-    padding: 0.25rem 0.25rem 0.25rem 1.625rem;
+    --card-r: calc(var(--radius-card) / 3);
+    --edge-r: calc(var(--card-edge) + (1 - sign(var(--card-edge))) * var(--card-r));
+    padding: 0.3125rem 0.5rem 0.3125rem 1.6875rem;
     border-left: var(--card-edge) solid var(--hue-edge);
     border-radius:
-      var(--edge-r) calc(var(--radius-card) / 4) calc(var(--radius-card) / 4) var(--edge-r) /
-      min(calc(var(--radius-card) / 4), 15%);
+      var(--edge-r) var(--card-r) var(--card-r) var(--edge-r) /
+      min(var(--card-r), 15%);
     outline: 1.5px dashed var(--card-ring);
     outline-offset: -1.5px;
     box-shadow: var(--card-shadow);
@@ -247,16 +248,13 @@
   }
   .draft:not(.bar) .check {
     position: absolute;
-    top: 0.3125rem;
-    left: 0.25rem;
+    top: 0.4375rem;
+    left: 0.4375rem;
     display: flex;
-    transform: scale(0.889);
-    transform-origin: top left;
   }
   .draft.bar .check {
     display: flex;
     flex: none;
-    transform: scale(0.889);
   }
   /* The duration, always: on the title's line at the right while the card is short (the title keeps clear of it), in
      the bottom right corner once a line under the title and time is free. */
@@ -308,11 +306,11 @@
   .box {
     display: block;
     box-sizing: border-box;
-    width: 1.125rem;
-    height: 1.125rem;
-    border: 1.5px solid var(--muted-foreground);
-    border-radius: var(--radius-check);
-    background: var(--input);
+    width: 0.875rem;
+    height: 0.875rem;
+    border: 1.5px solid color-mix(in oklch, var(--card-text) 38%, transparent);
+    border-radius: calc(var(--radius-check) * 0.75);
+    background: transparent;
   }
   @media (pointer: coarse) {
     .box {

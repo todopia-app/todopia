@@ -231,16 +231,13 @@
     height: calc(var(--dur-min) / 1440 * 100% - 1px);
     box-sizing: border-box;
     overflow: hidden;
-    /* The theme's edge width (3 px; 0 in Blossom, whose cards carry their colour by the surface alone). */
-    --edge-r: calc(var(--card-edge) + (1 - sign(var(--card-edge))) * var(--radius-card) / 4);
+    /* The theme's edge width (0 in quiet UI / Blossom: flat Google Calendar style, surface alone carries the colour). */
+    --card-r: calc(var(--radius-card) / 3);
+    --edge-r: calc(var(--card-edge) + (1 - sign(var(--card-edge))) * var(--card-r));
     border-left: var(--card-edge) solid var(--edge);
-    /* UX polish 4: the edge is a straight bar, never a "(" on a short card: on the left the horizontal radius is the
-       edge's width, so the edge's inner side has none (outer radius minus border), and every vertical radius is at most
-       15 % of the card's height (a 15-minute card on a zoomed-out day); a taller card keeps its rounded corners.
-       Without an edge (`--card-edge: 0`) the left corners are the card's own. */
     border-radius:
-      var(--edge-r) calc(var(--radius-card) / 4) calc(var(--radius-card) / 4) var(--edge-r) /
-      min(calc(var(--radius-card) / 4), 15%);
+      var(--edge-r) var(--card-r) var(--card-r) var(--edge-r) /
+      min(var(--card-r), 15%);
     box-shadow: var(--card-shadow);
     background: var(--surface);
     color: var(--card-text);
@@ -269,7 +266,7 @@
     box-sizing: border-box;
     width: 100%;
     /* The vertical padding is the text box's: its clip then reaches the card's edges. */
-    padding: 0 0.25rem 0 1.625rem;
+    padding: 0 0.5rem 0 1.6875rem;
     border: 0;
     background: transparent;
     color: inherit;
@@ -289,7 +286,7 @@
     flex-direction: column;
     min-width: 0;
     min-height: 0;
-    padding-block: 0.25rem;
+    padding-block: 0.3125rem;
     overflow: hidden;
     container-type: size;
   }
@@ -324,6 +321,13 @@
   .card:not(.cover) {
     --ring: var(--card-ring);
     --selection-ring: var(--card-selection);
+    --input: transparent;
+    --tone: color-mix(in oklch, var(--card-text) 38%, transparent);
+  }
+  @media (hover: hover) and (pointer: fine) {
+    .card:not(.cover):hover {
+      background: color-mix(in oklch, var(--card-text) 5%, var(--surface));
+    }
   }
   .open:focus-visible {
     outline: none;
@@ -362,17 +366,33 @@
   }
   .check {
     position: absolute;
-    top: 0.3125rem;
-    left: 0.25rem;
+    top: 0.4375rem;
+    left: 0.4375rem;
     display: flex;
-    transform: scale(0.889);
-    transform-origin: top left;
+  }
+  .check :global(.check) {
+    width: 0.875rem;
+    height: 0.875rem;
+    border-radius: calc(var(--radius-check) * 0.75);
+  }
+  @media (pointer: coarse) {
+    .check {
+      top: 0.3125rem;
+      left: 0.25rem;
+    }
+    .check :global(.check) {
+      width: 1.125rem;
+      height: 1.125rem;
+    }
   }
   /* The title alone on a card too short for the time (`CardTime` hides it) stays centred on the checkbox; on a card of
      20–24 px it rises 2 px so its descenders stay inside. (After the base rules: the query overrides them.) */
   @container (height < 1.5rem) {
     .text {
       padding-top: 0.0625rem;
+    }
+    .check {
+      top: 0.25rem;
     }
   }
   /* UX polish 3: shorter than a line (a 15-minute card on a zoomed-out day): the title's line shrinks to the card,
@@ -509,7 +529,11 @@
     }
   }
   .done {
-    opacity: 0.55;
+    opacity: 0.52;
+  }
+  .done:not(.cover) {
+    --primary: color-mix(in oklch, var(--edge) 48%, var(--surface));
+    --primary-foreground: var(--card-text);
   }
   .wont-do {
     opacity: var(--wont-do-opacity);
