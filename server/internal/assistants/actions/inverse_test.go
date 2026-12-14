@@ -334,6 +334,23 @@ func TestInverseKeepsCreatedListAMovedRowStaysIn(t *testing.T) {
 	wantOutcome(t, out, actions.Outcome{Kept: 2, KeptTitles: []string{"Q1", "Report"}})
 }
 
+// A subtask of a task the action moved into a list it created is in that list now (the engine moved it with its
+// parent) and goes back out with its parent, though the undo's view of it keeps the list it has now: a subtask is in
+// its parent, never in a list of its own (ledger I1). The action's rename of it goes back too, and the list goes to
+// Trash.
+func TestInverseMovedInSubtaskLeavesWithItsParent(t *testing.T) {
+	n := names{}
+	q1 := &pb.List{Id: n.id("Q1").String(), Name: "Q1", Color: "blue", SortKey: "a1", Kind: pb.ListKind_LIST_KIND_CUSTOM}
+	report := task(n.id("Report"), "Report")
+	moved := with(report, func(t *pb.Task) { t.ListId, t.SortKey = q1.Id, "a5" })
+	draft := with(subtask(n.id("Draft"), uuid.MustParse(report.Id), "Draft"), func(t *pb.Task) { t.ListId = q1.Id })
+	renamed := with(draft, func(t *pb.Task) { t.Title = "Final draft" })
+
+	muts, out := inverse(t, action(create(q1), update(report, moved), update(draft, renamed)), now(q1, moved, renamed))
+	wantLines(t, n, muts, "TASK UPDATE Draft [title]", "TASK UPDATE Report [list_id parent_task_id sort_key]", "LIST DELETE Q1")
+	wantOutcome(t, out, actions.Outcome{Undone: 3})
+}
+
 // A restored container that now holds a live row the restore did not bring back (a subtask the person added since) is
 // kept, counted, not moved to Trash again (ruling R50).
 func TestInverseKeepsRestoredContainerThePersonFilled(t *testing.T) {

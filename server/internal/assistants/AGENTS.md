@@ -73,8 +73,12 @@
   `AssistantTaskChains` — the tasks with their ancestors —, `AssistantUndoLists`, `AssistantUndoTags`,
   `AssistantUndoLinks`; every link's task and tag too; encoded as the change log encodes rows) and which of the tasks,
   lists and tags it created or restored the person has filled since (`readHolding`, `AssistantUndoHolding`: a live
-  task or list below one, any depth through live rows, or a link of a tag on a live task the action did not create —
-  none of them a row of the action's steps or one its restores brought back), computes `Inverse`,
+  task or list below one, any depth through live rows — a list's tasks from its top-level ones down —, or a link of a
+  tag on a live task the action did not create — none of them a row of the action's steps or one its restores brought
+  back; the descent stops at a row the action moved in that the undo moves back out, `movedBack`: a task or list whose
+  place group the action changed, live and still where the action left it, neither created nor restored by it — its
+  lists, tasks and subtasks leave with it, so a list created and filled by moving the person's list in goes to Trash
+  empty, ledger I1, `TestUndoMovedInRowsLeaveTheirContainer`), computes `Inverse`,
   mints a UUIDv7 `client_mut_id` per mutation and a trash batch per DELETE, and applies it in one `Engine.Apply` under
   `WithUndo`. The hook marks the action in that push's transaction (`MarkAssistantActionUndone`: `undone_at` set only
   where NULL; 0 rows → `ErrAlreadyUndone`, the push rolls back: `TestHookRefusesASecondUndo`), so two undos at once
@@ -117,7 +121,9 @@
     both only while the link's task and tag are live. **A created or restored container the person filled (ruling
     R50):** a list, task or tag the action created or restored that holds a live row of the person's (`holds`: one
     `holding` names, or a row of the steps the inverse leaves inside it — a row of the person's whose move into it is
-    kept, a created or restored row kept itself) is kept, counted with its title, never trashed with the person's rows;
+    kept, a created or restored row kept itself; inside by its chain of containers as the inverse leaves them, a
+    subtask by its parent, never its own `list_id`, which the engine moves with the parent:
+    `TestInverseMovedInSubtaskLeavesWithItsParent`) is kept, counted with its title, never trashed with the person's rows;
     the rows the action created inside it, deferred to go with it (`deferred`; the rows inside are created later, so
     decided first), go to Trash each on its own. A completed occurrence's copy holding one keeps its unit whole
     (`TestInverseKeepsCreatedContainersThePersonFilled`, `TestInverseKeepsCreatedListAMovedRowStaysIn`,

@@ -620,17 +620,13 @@ func (p *plan) holds(c uuid.UUID) bool {
 	return false
 }
 
-// inside reports whether row id is below c as the inverse leaves the rows: a task in list c, or c on its chain of
-// containers (parent tasks, the list, parent lists) as far as the rows read go.
+// inside reports whether row id is below c as the inverse leaves the rows: c on its chain of containers (a task's
+// parent tasks, the top one's list, the list's parents) as far as the rows read go. A subtask is in its parent, never
+// in its own list_id: that follows its parent's (the engine moves a task's subtasks with it), which the undo's view of
+// the subtask does not when it moves the parent back out (ledger I1).
 func (p *plan) inside(id, c uuid.UUID) bool {
 	r := p.sim[id]
 	for range 64 {
-		if r == nil {
-			return false
-		}
-		if t, ok := r.Interface().(*pb.Task); ok && t.GetListId() == c.String() {
-			return true
-		}
 		parent, ok := containerOf(r)
 		if !ok {
 			return false

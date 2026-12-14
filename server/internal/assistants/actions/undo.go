@@ -118,7 +118,7 @@ func Undo(ctx context.Context, db *pgxpool.Pool, e Applier, now time.Time, user,
 	if err != nil {
 		return Outcome{}, fmt.Errorf("actions: undo %s: %w", id, err)
 	}
-	holding, err := readHolding(ctx, q.New(db), a)
+	holding, err := readHolding(ctx, q.New(db), a, current)
 	if err != nil {
 		return Outcome{}, fmt.Errorf("actions: undo %s: %w", id, err)
 	}
@@ -289,9 +289,14 @@ func readCurrent(ctx context.Context, qs *q.Queries, a Action) (map[uuid.UUID]*p
 
 // readHolding reads which of the tasks, lists and tags action a created or restored hold, now, a live row its steps
 // never touched and its restores did not bring back (Inverse's holding, ruling R50): a task or list below one (any
-// depth), a link of a tag on a live task a did not create. nil when a created and restored none.
-func readHolding(ctx context.Context, qs *q.Queries, a Action) (map[uuid.UUID]bool, error) {
-	var p q.AssistantUndoHoldingParams
+// depth), a link of a tag on a live task a did not create — not what is below a row a moved in that the undo moves back
+// out (movedBack, over current: the rows as they are now, readCurrent), which leaves with it (ledger I1). nil when a
+// created and restored none.
+func readHolding(ctx context.Context, qs *q.Queries, a Action, current map[uuid.UUID]*pb.Change) (map[uuid.UUID]bool, error) {
+	p := q.AssistantUndoHoldingParams{Moved: []pgtype.UUID{}, Created: []pgtype.UUID{}}
+	for _, id := range movedBack(a, current) {
+		p.Moved = append(p.Moved, pgID(id))
+	}
 	for _, s := range a.Steps {
 		p.Excluded = append(p.Excluded, pgID(s.ID))
 		for _, r := range s.Restored {
@@ -316,9 +321,6 @@ func readHolding(ctx context.Context, qs *q.Queries, a Action) (map[uuid.UUID]bo
 		return nil, nil
 	}
 	p.WorkspaceID = pgID(a.WorkspaceID)
-	if p.Created == nil {
-		p.Created = []pgtype.UUID{}
-	}
 	ids, err := qs.AssistantUndoHolding(ctx, p)
 	if err != nil {
 		return nil, fmt.Errorf("holding: %w", err)
@@ -328,4 +330,44 @@ func readHolding(ctx context.Context, qs *q.Queries, a Action) (map[uuid.UUID]bo
 		out[id.Bytes] = true
 	}
 	return out, nil
+}
+
+// movedBack is which rows of action a's steps the undo moves back where they were, with everything below them: the
+// tasks and lists a moved (their place group: a task's list, parent and order, a list's parent and order) that are
+// live and still where a left them, so the place goes back (Inverse's revert) — neither one a created (its create goes
+// to Trash) nor one its restores brought back (it was in the restored container before: its place goes back inside
+// it). Every other row of a container stays in it. Should the planner's normalization keep a place after all (settle),
+// the row stays where it is and holds its container itself (holds).
+func movedBack(a Action, current map[uuid.UUID]*pb.Change) []uuid.UUID {
+	skip := map[uuid.UUID]bool{}
+	first, last := map[uuid.UUID]Step{}, map[uuid.UUID]Step{}
+	var order []uuid.UUID
+	for _, s := range a.Steps {
+		if s.Op == pb.Op_OP_CREATE {
+			skip[s.ID] = true
+		}
+		for _, r := range s.Restored {
+			skip[r] = true
+		}
+		if s.Op != pb.Op_OP_UPDATE || placePaths[s.Entity] == nil {
+			continue
+		}
+		if _, ok := first[s.ID]; !ok {
+			first[s.ID] = s
+			order = append(order, s.ID)
+		}
+		last[s.ID] = s
+	}
+	var out []uuid.UUID
+	for _, id := range order {
+		place := placePaths[first[id].Entity]
+		before, after, cur := rowOf(first[id].Before), rowOf(last[id].After), rowOf(current[id])
+		if skip[id] || before == nil || after == nil || !live(cur) {
+			continue
+		}
+		if !sameGroup(before, after, place) && sameGroup(cur, after, place) {
+			out = append(out, id)
+		}
+	}
+	return out
 }

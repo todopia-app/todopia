@@ -379,6 +379,172 @@ func TestUndoKeepsContainersThePersonFilled(t *testing.T) {
 	})
 }
 
+// listUnder is newList nested in parent.
+func listUnder(id, parent uuid.UUID, name string) *pb.Mutation {
+	m := newList(id, name)
+	m.Mask.Paths = append(m.Mask.Paths, "parent_id")
+	m.GetList().ParentId = parent.String()
+	return m
+}
+
+// moveList nests list id in parent at sortKey: manage_lists' move, one UPDATE of the list's place.
+func moveList(id, parent uuid.UUID, sortKey string) *pb.Mutation {
+	return &pb.Mutation{ClientMutId: uuid.NewString(), Entity: pb.EntityKind_ENTITY_KIND_LIST, Id: id.String(), Op: pb.Op_OP_UPDATE,
+		Mask: mask("parent_id", "sort_key"), Patch: &pb.Mutation_List{List: &pb.List{ParentId: parent.String(), SortKey: sortKey}}}
+}
+
+// moveTask puts task id into list, under parent unless uuid.Nil, at sortKey: update_tasks' move, one UPDATE of the
+// task's place (the engine moves its subtasks to the list).
+func moveTask(id, list, parent uuid.UUID, sortKey string) *pb.Mutation {
+	t := &pb.Task{ListId: list.String(), SortKey: sortKey}
+	if parent != uuid.Nil {
+		t.ParentTaskId = parent.String()
+	}
+	return taskUpdate(id, t, "list_id", "parent_task_id", "sort_key")
+}
+
+// listAt reads a list's parent (uuid.Nil at the top level) and whether it is in Trash.
+func (e *env) listAt(id uuid.UUID) (parent uuid.UUID, deleted bool) {
+	e.t.Helper()
+	var p *uuid.UUID
+	var d *time.Time
+	if err := e.pool.QueryRow(e.ctx, `SELECT parent_id, deleted_at FROM list WHERE id = $1`, id).Scan(&p, &d); err != nil {
+		e.t.Fatal(err)
+	}
+	if p != nil {
+		parent = *p
+	}
+	return parent, d != nil
+}
+
+// placeOf reads a task's list and parent (uuid.Nil at its list's top level).
+func (e *env) placeOf(id uuid.UUID) (list, parent uuid.UUID) {
+	e.t.Helper()
+	var p *uuid.UUID
+	if err := e.pool.QueryRow(e.ctx, `SELECT list_id, parent_task_id FROM task WHERE id = $1`, id).Scan(&list, &p); err != nil {
+		e.t.Fatal(err)
+	}
+	if p != nil {
+		parent = *p
+	}
+	return list, parent
+}
+
+// A row of the person's the action moved into a list or a task it created goes back out with everything below it — a
+// list with its tasks and its own lists, a task with its subtasks (in the container's list since, the engine moving
+// them with it) —, so the container it leaves is empty and goes to Trash, nothing of the person's with it (ruling R50,
+// ledger I1). One the person moved within the container since stays there, with what is below it, and so does the
+// container.
+func TestUndoMovedInRowsLeaveTheirContainer(t *testing.T) {
+	t.Run("list", func(t *testing.T) {
+		// One manage_lists call: Work created, the person's Projects (its task and subtask, its own list) moved into it.
+		e := newEnv(t)
+		projects, archive, spec, detail, work := uuid.New(), uuid.New(), uuid.New(), uuid.New(), uuid.New()
+		wantAcks(t, e.apply(e.ctx, newList(projects, "Projects"), listUnder(archive, projects, "Archive"), createTask(spec, projects, "Spec"),
+			createSubtask(detail, spec, projects, "Detail")))
+		id := e.record(newList(work, "Work"), moveList(projects, work, "a1"))
+
+		out, err := e.undo(id)
+		if err != nil {
+			t.Fatal(err)
+		}
+		wantOutcomeIs(t, out, 2, 0)
+		if _, deleted := e.listAt(work); !deleted {
+			t.Fatal("want Work in Trash")
+		}
+		if parent, deleted := e.listAt(projects); deleted || parent != uuid.Nil {
+			t.Fatalf("Projects under %s, deleted %v: want it back at the top level", parent, deleted)
+		}
+		if parent, deleted := e.listAt(archive); deleted || parent != projects {
+			t.Fatalf("Archive under %s, deleted %v: want it live in Projects", parent, deleted)
+		}
+		if e.mustTask(spec).deleted || e.mustTask(detail).deleted {
+			t.Fatal("want the person's tasks live")
+		}
+	})
+
+	t.Run("task into a list", func(t *testing.T) {
+		e := newEnv(t)
+		report, draft, notes, work := uuid.New(), uuid.New(), uuid.New(), uuid.New()
+		wantAcks(t, e.apply(e.ctx, createTask(report, e.inbox, "Report"), createSubtask(draft, report, e.inbox, "Draft"),
+			createSubtask(notes, draft, e.inbox, "Notes")))
+		id := e.record(newList(work, "Work"), moveTask(report, work, uuid.Nil, "a2"))
+		if list, _ := e.placeOf(notes); list != work {
+			t.Fatalf("the moved task's sub-subtask in %s, want in Work with it", list)
+		}
+
+		out, err := e.undo(id)
+		if err != nil {
+			t.Fatal(err)
+		}
+		wantOutcomeIs(t, out, 2, 0)
+		if _, deleted := e.listAt(work); !deleted {
+			t.Fatal("want Work in Trash")
+		}
+		for _, x := range []uuid.UUID{report, draft, notes} {
+			if list, _ := e.placeOf(x); list != e.inbox || e.mustTask(x).deleted {
+				t.Fatalf("%s in %s, deleted %v: want it live in the Inbox", e.mustTask(x).title, list, e.mustTask(x).deleted)
+			}
+		}
+	})
+
+	t.Run("task under a task", func(t *testing.T) {
+		e := newEnv(t)
+		report, draft, trip := uuid.New(), uuid.New(), uuid.New()
+		wantAcks(t, e.apply(e.ctx, createTask(report, e.inbox, "Report"), createSubtask(draft, report, e.inbox, "Draft")))
+		id := e.record(createTask(trip, e.inbox, "Trip"), moveTask(report, e.inbox, trip, "a2"))
+
+		out, err := e.undo(id)
+		if err != nil {
+			t.Fatal(err)
+		}
+		wantOutcomeIs(t, out, 2, 0)
+		if !e.mustTask(trip).deleted || e.mustTask(report).deleted || e.mustTask(draft).deleted {
+			t.Fatal("want Trip in Trash, the person's Report and its subtask live")
+		}
+		if _, parent := e.placeOf(report); parent != uuid.Nil {
+			t.Fatalf("Report under %s, want it back at the top level", parent)
+		}
+	})
+
+	t.Run("moved within since", func(t *testing.T) {
+		// Work and Sub (in Work) created, Projects moved into Work; the person nests Projects in Sub since.
+		e := newEnv(t)
+		projects, spec, work, sub := uuid.New(), uuid.New(), uuid.New(), uuid.New()
+		wantAcks(t, e.apply(e.ctx, newList(projects, "Projects"), createTask(spec, projects, "Spec")))
+		id := e.record(newList(work, "Work"), listUnder(sub, work, "Sub"), moveList(projects, work, "a1"))
+		wantAcks(t, e.apply(e.ctx, moveList(projects, sub, "a1")))
+
+		out, err := e.undo(id)
+		if err != nil {
+			t.Fatal(err)
+		}
+		wantOutcomeIs(t, out, 0, 3, "Work", "Sub", "Projects")
+		_, workDeleted := e.listAt(work)
+		_, subDeleted := e.listAt(sub)
+		if parent, deleted := e.listAt(projects); workDeleted || subDeleted || deleted || parent != sub || e.mustTask(spec).deleted {
+			t.Fatal("want Work, Sub, Projects in Sub and its task live")
+		}
+
+		// A task with its subtask moved into Work, then under the assistant's task in Work by the person.
+		e2 := newEnv(t)
+		report, draft, plan := uuid.New(), uuid.New(), uuid.New()
+		wantAcks(t, e2.apply(e2.ctx, createTask(report, e2.inbox, "Report"), createSubtask(draft, report, e2.inbox, "Draft")))
+		id = e2.record(newList(work, "Work"), createTask(plan, work, "Plan"), moveTask(report, work, uuid.Nil, "a2"))
+		wantAcks(t, e2.apply(e2.ctx, moveTask(report, work, plan, "a1")))
+
+		out, err = e2.undo(id)
+		if err != nil {
+			t.Fatal(err)
+		}
+		wantOutcomeIs(t, out, 0, 3, "Work", "Plan", "Report")
+		_, workDeleted = e2.listAt(work)
+		if _, parent := e2.placeOf(report); workDeleted || e2.mustTask(plan).deleted || e2.mustTask(report).deleted || e2.mustTask(draft).deleted || parent != plan {
+			t.Fatal("want Work, Plan, Report under Plan and its subtask live")
+		}
+	})
+}
+
 // An action is undone once: a second undo is refused (two at once: TestUndoLoserOfARace). An undo with nothing to
 // send (everything kept) marks the action the same way.
 func TestUndoTwiceRefused(t *testing.T) {

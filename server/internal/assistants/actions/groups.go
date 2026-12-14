@@ -21,12 +21,12 @@ var Groups = map[pb.EntityKind][][]string{
 		schedulePaths,
 		repeatPaths,
 		{"reminders"},
-		{"list_id", "parent_task_id", "sort_key"},
+		taskPlacePaths,
 		{"status", "completed_at"},
 		{"title"}, {"description_md"}, {"priority"}, {"header_sort_key"}, {"cover"}, {"goal_id"},
 	},
 	pb.EntityKind_ENTITY_KIND_LIST: {
-		{"parent_id", "sort_key"},
+		listPlacePaths,
 		{"name"}, {"color"}, {"emoji"}, {"cover"},
 	},
 	pb.EntityKind_ENTITY_KIND_TAG: {
@@ -35,9 +35,14 @@ var Groups = map[pb.EntityKind][][]string{
 }
 
 var (
-	schedulePaths = []string{"schedule_kind", "start_date", "end_date", "start_at", "end_at", "tz"}
-	repeatPaths   = []string{"rrule", "repeat_mode", "exdates"}
+	schedulePaths  = []string{"schedule_kind", "start_date", "end_date", "start_at", "end_at", "tz"}
+	repeatPaths    = []string{"rrule", "repeat_mode", "exdates"}
+	taskPlacePaths = []string{"list_id", "parent_task_id", "sort_key"}
+	listPlacePaths = []string{"parent_id", "sort_key"}
 )
+
+// placePaths is the place group of each kind of row that has one: what a move changes.
+var placePaths = map[pb.EntityKind][]string{pb.EntityKind_ENTITY_KIND_TASK: taskPlacePaths, pb.EntityKind_ENTITY_KIND_LIST: listPlacePaths}
 
 // derived are the grouped fields a mutation cannot write: they follow another field of their group (completed_at
 // follows the status: the planner stamps or clears it), so they are compared, never sent.
