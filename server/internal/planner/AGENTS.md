@@ -46,6 +46,10 @@
   drops the goal of a create when it does not exist; a create linked to a trashed goal of the workspace is valid (the
   link dangles); a goal of another workspace is `CodeInvalid`; an update may not link a missing, foreign or trashed
   goal (`CodeInvalid`).
+- **Task.goal_sort_key (ADR 0069, owner 2026-12-14):** `Task.GoalSortKey` orders the open steps of the task's goal ("" =
+  never ordered); a valid fractional key or "" (`CodeInvalid`), no NUL. It belongs to the goal: `Normalize` clears it
+  without a goal and when an update changes the goal without changing the key (a key set in the same patch as a new goal
+  stays); `NormalizeGoal` clears it with a dropped goal. Tests: `TestNormalizeGoalSortKey`.
 - **TaskTag:** `ID` must equal `LinkID(task, tag)` = UUIDv5 over `task_id || tag_id` (32 raw bytes) in `tasktag.Namespace`, which must never change (stored ids depend on it); the web client mirrors the namespace and the test vector. Create needs the task and tag to exist (`CodeNotFound`), be in the same workspace (`CodeForbidden`), and be live (`CodeDeleted`), checked in that order. Update and delete are `CodeInvalid` (links are immutable and never trashed); purge has no rule. `Validate` does not reject an existing id: the codec makes a same-workspace re-create an idempotent upsert.
 - **Settings (onboarding, 2026-11-30):** `onboarding_pending` is a free bool (the welcome tour still to show; `Defaults` true, so only a new account's row is pending).
 - **Settings (weather, 2026-11-30):** `weather` 1-3 (1 off, 2 day, 3 day and hour; 0 refused), `temperature_unit` 1-3 (1 auto, 2 Celsius, 3 Fahrenheit; 0 refused), `weather_place` one line of at most 100 characters with `weather_lat` in -90..90 and `weather_lon` in -180..180, finite, and both 0 when the place is empty (the codec rounds them to 2 decimals; `Validate` never mutates).

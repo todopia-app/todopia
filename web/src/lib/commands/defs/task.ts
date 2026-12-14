@@ -2053,3 +2053,18 @@ export const setGoal: Command<"task.setGoal"> = {
   // The step is the lazy `goal-step` chunk's.
   run: viaGoalStep("task.setGoal"),
 };
+
+/** A step moved in its goal's own order (ADR 0069): the goal page's drag. */
+export const orderGoalStep: Command<"task.orderStep"> = {
+  id: "task.orderStep",
+  title: "Move step",
+  internal: true,
+  when: (ctx, a) => {
+    const open = (id: string) => {
+      const t = liveTask(ctx, id);
+      return t !== undefined && t.goalId === a.goalId && !isClosed(t);
+    };
+    return liveGoal(ctx.engine, a.goalId) !== undefined && a.id !== a.after && open(a.id) && (a.after === null || open(a.after));
+  },
+  run: viaGoalStep("task.orderStep"),
+};

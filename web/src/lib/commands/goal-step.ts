@@ -1,7 +1,7 @@
 import type { Mutation } from "../core/pb/todopia/sync/v1/sync_pb";
 import { deviceZone, isoOfEpochDay, wallClock } from "../core/time";
 import { checkinDay, goalsInOrder, liveGoal, type GoalFields } from "../model/goal";
-import { createCheckin, createGoal, purgeCheckin, readRows, roundValue, setTaskGoal, trashGoal, updateCheckin, updateGoal } from "../model/goal-edit";
+import { createCheckin, createGoal, openSteps, purgeCheckin, readRows, roundValue, setStepKey, setTaskGoal, stepDropKeys, trashGoal, updateCheckin, updateGoal } from "../model/goal-edit";
 import { endSortKey } from "../model/task";
 import type { CommandArgs, CommandContext, CommandResult } from "./types";
 
@@ -13,7 +13,7 @@ import type { CommandArgs, CommandContext, CommandResult } from "./types";
 // imports nothing of `defs/` (which loads it: a cycle), only `core`, `model` and `./types` (types).
 
 /** The commands whose run is a step of this chunk. */
-export type GoalStepId = "goal.create" | "goal.edit" | "goal.delete" | "goal.reorder" | "goal.log" | "goal.editCheckin" | "goal.deleteCheckin" | "task.setGoal";
+export type GoalStepId = "goal.create" | "goal.edit" | "goal.delete" | "goal.reorder" | "goal.log" | "goal.editCheckin" | "goal.deleteCheckin" | "task.setGoal" | "task.orderStep";
 
 /** Today's `YYYY-MM-DD` on the device's clock, the way the calendar's today is (a check-in dates by it). */
 const today = (ctx: CommandContext): string => isoOfEpochDay(wallClock(ctx.now().getTime(), deviceZone()).day);
@@ -105,5 +105,14 @@ export const steps: { [K in GoalStepId]: (ctx: CommandContext, a: CommandArgs[K]
       return t !== undefined && !t.deletedAt && t.goalId !== a.goalId ? [setTaskGoal(t, a.goalId)] : [];
     });
     return mutations.length === 0 ? null : data(...mutations);
+  },
+
+  // The keys `stepDropKeys` writes over the goal's open steps in the page's order (the device's zone, as the page's):
+  // the moved step's, and on a first reorder those of the never-ordered steps above it; one undo step.
+  "task.orderStep": (ctx, a) => {
+    const open = openSteps(ctx.engine.tasks.values(), a.goalId, deviceZone());
+    const keys = stepDropKeys(open, a.id, a.after);
+    if (keys === null) return null;
+    return data(...[...keys].map(([id, key]) => setStepKey(ctx.engine.tasks.get(id)!, key)));
   },
 };

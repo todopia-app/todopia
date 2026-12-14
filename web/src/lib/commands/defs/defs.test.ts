@@ -222,6 +222,7 @@ describe("registry", () => {
         "goal.deleteCheckin",
         "goal.pin",
         "task.setGoal",
+        "task.orderStep",
         "list.new",
         "list.create",
         "list.startRename",
@@ -7915,6 +7916,12 @@ describe("task.unlinkGoalTo (owner 2026-12-14: a goal's step dragged onto the si
     expect(f.cmds.run("task.unlinkGoalTo", { id: "a", to: toInbox(0) })).toBe("ran");
     expect(f.engine.calls[0]!.map((m) => m.mask?.paths)).toEqual([["goal_id"]]);
     expect(f.engine.tasks.get("a")).toMatchObject({ goalId: "", sortKey: "a" });
+    // An ordered step leaves its steps' order key with the goal (ADR 0069); undo brings it back.
+    const k = setup({ tasks: [top("b", "a", { goalId: "g1", goalSortKey: "a3" })] });
+    k.cmds.run("task.unlinkGoalTo", { id: "b", to: toInbox(0) });
+    expect(k.engine.calls[0]!.map((m) => m.mask?.paths)).toEqual([["goal_id", "goal_sort_key"]]);
+    k.cmds.undo();
+    expect(k.engine.tasks.get("b")).toMatchObject({ goalId: "g1", goalSortKey: "a3" });
   });
 
   it("onto a priority or a tag group: the link goes and the priority or tag changes", () => {

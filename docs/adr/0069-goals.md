@@ -29,6 +29,12 @@ server arrival; a repeated field is replaced as a whole.
    CREATE is never lost over its goal (Ruling R7): a trashed goal of the workspace is linked as asked, a goal that does
    not exist is normalized to "", and only a goal of another workspace is refused; an UPDATE linking a missing, trashed
    or foreign goal is refused (only the link is lost).
+5. **The steps have an order of their own** (owner 2026-12-14): `Task.goal_sort_key` (proto 28, additive), a fractional
+   key as `sort_key` and independent of it, since a step keeps its place in its list. "" = never ordered: such steps
+   follow the ordered ones by date; the first reorder keys the steps above the drop (ADR 0021's materialization), so a
+   step linked later lands last without a write. The key belongs to the goal: the server clears it with `goal_id` and
+   when an update moves the task to another goal without a key of its own; the web's builders clear it in the same
+   mutation, so the overlay agrees. The phones carry the field and its mask path until their goal ports.
 
 ## Consequences
 

@@ -2,9 +2,8 @@ import type { Goal, Task } from "../../core/pb/todopia/sync/v1/entities_pb";
 import { TaskStatus } from "../../core/pb/todopia/sync/v1/entities_pb";
 import { wallClock } from "../../core/time";
 import { crossed, formatCompact, formatFull, type GoalNumbers } from "../../model/goal-math";
-import { startDayOf } from "../../model/header-order";
+import { openSteps } from "../../model/goal-edit";
 import { weekStartDay } from "../../model/ribbon";
-import { scheduleOf } from "../../model/schedule";
 import { isClosed } from "../../model/task";
 
 // The goal page's words and lists (goals spec §6.2-§6.3), pure: the dates, the status, the three numbers, the log
@@ -203,22 +202,20 @@ export function linkable(t: Task, goalId: string): boolean {
   return t.deletedAt === undefined && t.goalId !== goalId && !isClosed(t) && t.status !== TaskStatus.NOTE;
 }
 
-/** The goal's live steps: open ones by start day (unscheduled last), then those done in the last 7 days, newest first. */
+/** The goal's live steps: the open ones in their order (`model/goal-edit` `openSteps`), then those done in the last 7 days, newest first. */
 export function stepsOf(tasks: Iterable<Task>, goalId: string, today: number, zone: string): { open: Task[]; done: Task[] } {
-  const open: { t: Task; day: number }[] = [];
+  const all = [...tasks];
   const done: { t: Task; day: number }[] = [];
-  for (const t of tasks) {
+  for (const t of all) {
     if (t.goalId !== goalId || t.deletedAt !== undefined) continue;
-    if (!isClosed(t)) open.push({ t, day: startDayOf(scheduleOf(t), zone) ?? Infinity });
-    else if (t.status === TaskStatus.DONE) {
+    if (t.status === TaskStatus.DONE) {
       const day = completedDay(t, today, zone);
       if (day > today - STEPS_DONE_DAYS) done.push({ t, day: t.completedAt === undefined ? Infinity : Number(t.completedAt.seconds) });
     }
   }
   const byId = (a: Task, b: Task) => (a.id < b.id ? -1 : a.id > b.id ? 1 : 0);
-  open.sort((a, b) => a.day - b.day || (a.t.sortKey < b.t.sortKey ? -1 : a.t.sortKey > b.t.sortKey ? 1 : byId(a.t, b.t)));
   done.sort((a, b) => b.day - a.day || byId(a.t, b.t));
-  return { open: open.map((o) => o.t), done: done.map((o) => o.t) };
+  return { open: openSteps(all, goalId, zone), done: done.map((o) => o.t) };
 }
 
 /** "This week: N steps done": the goal's tasks done from the week's first day (`weekStart`, ISO 1-7) to today. */

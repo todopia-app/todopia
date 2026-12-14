@@ -37,6 +37,7 @@ func TestTaskMergeMask(t *testing.T) {
 		HeaderSortKey: "b3",
 		Cover:         pbCover(),
 		GoalId:        goalID.String(),
+		GoalSortKey:   "b4",
 	}
 	cur := entity.TaskRow{Task: task.Task{ID: id, WorkspaceID: ws, ListID: uuid.New(), Title: "old", Status: task.StatusTodo,
 		SortKey: "a1", ScheduleKind: task.ScheduleNone, RepeatMode: task.RepeatDue}}
@@ -98,12 +99,14 @@ func TestTaskMergeMask(t *testing.T) {
 			rest.Cover = nil
 		case "goal_id":
 			rest.GoalID = nil
+		case "goal_sort_key":
+			rest.GoalSortKey = ""
 		}
 		if rest.ListID != rest2.ListID || rest.ParentTaskID != nil || rest.Title != rest2.Title || rest.DescriptionMD != "" ||
 			rest.Status != rest2.Status || rest.Priority != 0 || rest.SortKey != rest2.SortKey || rest.ScheduleKind != rest2.ScheduleKind ||
 			rest.StartDate != nil || rest.EndDate != nil || rest.StartAt != nil || rest.EndAt != nil || rest.TZ != "" ||
 			rest.RRule != "" || rest.RepeatMode != rest2.RepeatMode || rest.Exdates != nil || rest.Reminders != nil || rest.HeaderSortKey != "" ||
-			rest.Cover != nil || rest.GoalID != nil {
+			rest.Cover != nil || rest.GoalID != nil || rest.GoalSortKey != "" {
 			t.Fatalf("%s: other fields changed: %+v", path, x)
 		}
 	}
@@ -131,6 +134,7 @@ func TestTaskMergeMask(t *testing.T) {
 	})
 	check("cover", func(x task.Task) bool { return x.Cover != nil && *x.Cover == *domainCover() })
 	check("goal_id", func(x task.Task) bool { return x.GoalID != nil && *x.GoalID == goalID })
+	check("goal_sort_key", func(x task.Task) bool { return x.GoalSortKey == "b4" })
 	// "" unlinks; a malformed id is refused.
 	linked := cur
 	linked.GoalID = &goalID
@@ -215,7 +219,7 @@ func TestTaskPBRoundTrip(t *testing.T) {
 		{ID: uuid.New(), WorkspaceID: uuid.New(), ListID: l, Title: "a note", Status: task.StatusNote, SortKey: "a5",
 			ScheduleKind: task.ScheduleNone, CreatedAt: now, UpdatedAt: now},
 		{ID: uuid.New(), WorkspaceID: uuid.New(), ListID: l, Title: "a step", Status: task.StatusTodo, SortKey: "a6",
-			ScheduleKind: task.ScheduleNone, GoalID: &b, CreatedAt: now, UpdatedAt: now},
+			ScheduleKind: task.ScheduleNone, GoalID: &b, GoalSortKey: "a3", CreatedAt: now, UpdatedAt: now},
 		{ID: uuid.New(), WorkspaceID: uuid.New(), ListID: l, Title: "repeats", Status: task.StatusTodo, SortKey: "a4",
 			ScheduleKind: task.ScheduleAllDay, StartDate: &task.Date{Year: 2026, Month: 5, Day: 1}, EndDate: &task.Date{Year: 2026, Month: 5, Day: 1},
 			RRule: "FREQ=WEEKLY;BYDAY=FR", RepeatMode: task.RepeatCompletion,
@@ -231,7 +235,7 @@ func TestTaskPBRoundTrip(t *testing.T) {
 		}
 		if out.ID != in.ID || out.WorkspaceID != in.WorkspaceID || out.ListID != in.ListID || out.Title != in.Title ||
 			out.DescriptionMD != in.DescriptionMD || out.Status != in.Status || out.Priority != in.Priority ||
-			out.SortKey != in.SortKey || out.HeaderSortKey != in.HeaderSortKey || out.ScheduleKind != in.ScheduleKind || out.TZ != in.TZ ||
+			out.SortKey != in.SortKey || out.HeaderSortKey != in.HeaderSortKey || out.GoalSortKey != in.GoalSortKey || out.ScheduleKind != in.ScheduleKind || out.TZ != in.TZ ||
 			!out.CreatedAt.Equal(in.CreatedAt) || !out.UpdatedAt.Equal(in.UpdatedAt) {
 			t.Fatalf("round trip: %+v != %+v", out, in)
 		}

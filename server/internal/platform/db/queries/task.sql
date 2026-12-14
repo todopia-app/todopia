@@ -13,11 +13,11 @@ WHERE t.id = $1;
 INSERT INTO task (
     id, workspace_id, list_id, parent_task_id, title, description_md, status, priority, sort_key,
     completed_at, schedule_kind, start_date, end_date, start_at, end_at, tz, created_at, updated_at,
-    rrule, repeat_mode, exdates, header_sort_key, reminders, cover, goal_id
+    rrule, repeat_mode, exdates, header_sort_key, reminders, cover, goal_id, goal_sort_key
 ) VALUES (
     $1, $2, $3, $4, $5, $6, $7, $8, $9,
     $10, $11, $12, $13, $14, $15, $16, $17, $18,
-    $19, $20, $21, $22, $23, $24, $25
+    $19, $20, $21, $22, $23, $24, $25, $26
 );
 
 -- name: UpdateTask :exec
@@ -45,7 +45,8 @@ UPDATE task SET
     header_sort_key = $22,
     reminders      = $23,
     cover          = $24,
-    goal_id        = $25
+    goal_id        = $25,
+    goal_sort_key  = $26
 WHERE id = $1;
 
 -- name: DeleteTaskHard :exec

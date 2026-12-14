@@ -106,7 +106,10 @@ type Task struct {
 	Cover *cover.Cover
 	// GoalID is the goal the task is a step of (goals spec §4.3); nil = none. A link to a goal trashed since stays
 	// and reads as no goal; the goal's purge clears it.
-	GoalID               *uuid.UUID
+	GoalID *uuid.UUID
+	// GoalSortKey orders the open steps of the task's goal (ADR 0069); empty = never ordered. It belongs to the goal:
+	// Normalize clears it without a goal and when the goal changes without it.
+	GoalSortKey          string
 	CreatedAt, UpdatedAt time.Time
 	DeletedAt            *time.Time
 	TrashBatchID         *uuid.UUID
@@ -176,6 +179,11 @@ func Normalize(next *Task, prev *Task, f Facts, now time.Time) {
 	} else {
 		next.Reminders = nil
 	}
+	// The steps' order is its goal's: none without a goal, and a key carried over from another goal is dropped (an
+	// update that changes the goal and sets a key in one patch keeps that key).
+	if next.GoalID == nil || (prev != nil && !sameID(prev.GoalID, next.GoalID) && prev.GoalSortKey == next.GoalSortKey) {
+		next.GoalSortKey = ""
+	}
 	if next.Status == StatusNote { // a note carries no priority and no header order (ADR 0030)
 		next.Priority, next.HeaderSortKey = 0, ""
 	}
@@ -201,7 +209,7 @@ func Normalize(next *Task, prev *Task, f Facts, now time.Time) {
 // Validate. A trashed goal of the workspace stays linked (restoring the goal brings the link back).
 func NormalizeGoal(next *Task, f Facts) {
 	if f.Prev == nil && f.GoalChecked && !f.GoalFound {
-		next.GoalID = nil
+		next.GoalID, next.GoalSortKey = nil, ""
 	}
 }
 
@@ -292,7 +300,7 @@ func validateFields(next Task, f Facts) *planner.Error {
 			return planner.Reject(planner.CodeInvalid, "goal %s is in the trash", *next.GoalID)
 		}
 	}
-	if planner.HasNUL(next.Title) || planner.HasNUL(next.DescriptionMD) || planner.HasNUL(next.TZ) || planner.HasNUL(next.SortKey) || planner.HasNUL(next.HeaderSortKey) {
+	if planner.HasNUL(next.Title) || planner.HasNUL(next.DescriptionMD) || planner.HasNUL(next.TZ) || planner.HasNUL(next.SortKey) || planner.HasNUL(next.HeaderSortKey) || planner.HasNUL(next.GoalSortKey) {
 		return planner.Reject(planner.CodeInvalid, "text fields must not contain NUL characters")
 	}
 	if utf8.RuneCountInString(strings.TrimSpace(next.Title)) > maxTitleRunes {
@@ -314,6 +322,9 @@ func validateFields(next Task, f Facts) *planner.Error {
 	}
 	if next.HeaderSortKey != "" && !planner.IsValidSortKey(next.HeaderSortKey) {
 		return planner.Reject(planner.CodeInvalid, "invalid header sort key")
+	}
+	if next.GoalSortKey != "" && !planner.IsValidSortKey(next.GoalSortKey) {
+		return planner.Reject(planner.CodeInvalid, "invalid goal sort key")
 	}
 	if e := validateSchedule(next); e != nil {
 		return e

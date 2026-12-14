@@ -1,8 +1,8 @@
 import { describe, expect, it } from "vitest";
-import { CheckinSource, EntityKind, Op } from "../core/pb/todopia/sync/v1/entities_pb";
+import { CheckinSource, EntityKind, Op, ScheduleKind, TaskStatus } from "../core/pb/todopia/sync/v1/entities_pb";
 import { goal, goalCheckin, task } from "../../../test/sync-fixtures";
 import type { GoalFields } from "./goal";
-import { createCheckin, createGoal, purgeCheckin, roundValue, setTaskGoal, trashGoal, updateCheckin, updateGoal } from "./goal-edit";
+import { createCheckin, createGoal, openSteps, purgeCheckin, roundValue, setStepKey, setTaskGoal, stepDropKeys, trashGoal, updateCheckin, updateGoal } from "./goal-edit";
 
 // Goal and check-in builders (goals spec §4, ADR 0069). Masks mirror `server/internal/sync/entity/goal.go` and
 // `goal_checkin.go`; a check-in's `goal_id` is create-only. The read rule's cases are `goal-math.test.ts`'s
@@ -107,5 +107,63 @@ describe("setTaskGoal", () => {
     expect(m.patch.value).toMatchObject({ id: "t1", goalId: "g1" });
     expect(m.mask?.paths).toEqual(["goal_id"]);
     expect(setTaskGoal(task("t1", { goalId: "g1" }), "").patch.value).toMatchObject({ goalId: "" });
+  });
+
+  it("a step ordered in its goal leaves its order key with it (ADR 0069)", () => {
+    const m = setTaskGoal(task("t1", { goalId: "g1", goalSortKey: "a3" }), "g2");
+    expect(m.patch.value).toMatchObject({ goalId: "g2", goalSortKey: "" });
+    expect(m.mask?.paths).toEqual(["goal_id", "goal_sort_key"]);
+  });
+});
+
+describe("the steps' own order (ADR 0069)", () => {
+  const day = (d: string) => ({ scheduleKind: ScheduleKind.ALL_DAY, startDate: d, endDate: d });
+  const step = (id: string, over: Parameters<typeof task>[1] = {}) => task(id, { goalId: "g", listId: "l", ...over });
+
+  it("setStepKey is an UPDATE of goal_sort_key alone", () => {
+    const m = setStepKey(task("t1"), "a5");
+    expect(m).toMatchObject({ id: "t1", entity: EntityKind.TASK, op: Op.UPDATE });
+    expect(m.patch.value).toMatchObject({ id: "t1", goalSortKey: "a5" });
+    expect(m.mask?.paths).toEqual(["goal_sort_key"]);
+  });
+
+  it("openSteps: the ordered steps by key, then the others by start day (undated last), list order, id; live and open only", () => {
+    const tasks = [
+      step("u2", { sortKey: "b" }),
+      step("u1", { sortKey: "a" }),
+      step("d2", day("2026-12-20")),
+      step("d1", day("2026-12-15")),
+      step("k2", { goalSortKey: "a7" }),
+      step("k1", { goalSortKey: "a3", ...day("2026-12-30") }),
+      step("done", { status: TaskStatus.DONE, goalSortKey: "a1" }),
+      step("dropped", { status: TaskStatus.WONT_DO }),
+      step("gone", { deletedAt: { seconds: 1n, nanos: 0 } as never }),
+      task("other", { goalId: "g2" }),
+    ];
+    expect(openSteps(tasks, "g", "UTC").map((t) => t.id)).toEqual(["k1", "k2", "d1", "d2", "u1", "u2"]);
+  });
+
+  it("stepDropKeys: a first reorder keys the steps above the drop, in order; those below stay unkeyed", () => {
+    const open = openSteps([step("a", day("2026-12-15")), step("b", day("2026-12-16")), step("c", day("2026-12-17")), step("d")], "g", "UTC");
+    const keys = stepDropKeys(open, "d", "a")!;
+    expect([...keys.keys()]).toEqual(["a", "d"]);
+    expect(keys.get("a")! < keys.get("d")!).toBe(true);
+    const after = openSteps(
+      open.map((t) => ({ ...t, goalSortKey: keys.get(t.id) ?? "" })),
+      "g",
+      "UTC",
+    );
+    expect(after.map((t) => t.id)).toEqual(["a", "d", "b", "c"]);
+  });
+
+  it("stepDropKeys: once ordered, a move writes the moved step's key only; null where it already is or for no open step", () => {
+    const open = [step("a", { goalSortKey: "a1" }), step("b", { goalSortKey: "a2" }), step("c", { goalSortKey: "a3" })];
+    const keys = stepDropKeys(open, "c", null)!;
+    expect([...keys.keys()]).toEqual(["c"]);
+    expect(keys.get("c")! < "a1").toBe(true);
+    expect(stepDropKeys(open, "b", "a")).toBeNull();
+    expect(stepDropKeys(open, "a", null)).toBeNull();
+    expect(stepDropKeys(open, "x", null)).toBeNull();
+    expect(stepDropKeys(open, "a", "x")).toBeNull();
   });
 });

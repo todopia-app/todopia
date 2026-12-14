@@ -2,7 +2,7 @@ import { create } from "@bufbuild/protobuf";
 import { TimestampSchema } from "@bufbuild/protobuf/wkt";
 import { beforeAll, beforeEach, describe, expect, it } from "vitest";
 import { resetUuidv7ForTest } from "../../core/id";
-import { EntityKind, Op, type Goal, type GoalCheckin, type Task, type UserSettings } from "../../core/pb/todopia/sync/v1/entities_pb";
+import { EntityKind, Op, ScheduleKind, TaskStatus, type Goal, type GoalCheckin, type Task, type UserSettings } from "../../core/pb/todopia/sync/v1/entities_pb";
 import { isoOfEpochDay, deviceZone, wallClock } from "../../core/time";
 import type { GoalFields } from "../../model/goal";
 import { goal, goalCheckin, list, settings, task } from "../../../../test/sync-fixtures";
@@ -388,5 +388,60 @@ describe("task.setGoal", () => {
     expect(f.cmds.run("task.setGoal", { taskIds: ["a"], goalId: "gt" })).toBe("unavailable");
     f.cmds.run("task.setGoal", { taskIds: ["a"], goalId: "" });
     expect(f.engine.calls[0]!.map((m) => m.id)).toEqual(["a"]);
+  });
+
+  it("a step ordered in its goal moves to another without its key; undo brings both back", () => {
+    const f = setup({ goals: [goal("g1"), goal("g2")], tasks: [task("a", { goalId: "g1", goalSortKey: "a3" })] });
+    f.cmds.run("task.setGoal", { taskIds: ["a"], goalId: "g2" });
+    expect(f.engine.tasks.get("a")).toMatchObject({ goalId: "g2", goalSortKey: "" });
+    f.cmds.undo();
+    expect(f.engine.tasks.get("a")).toMatchObject({ goalId: "g1", goalSortKey: "a3" });
+  });
+});
+
+describe("task.orderStep (ADR 0069)", () => {
+  const day = (d: string) => ({ scheduleKind: ScheduleKind.ALL_DAY, startDate: d, endDate: d });
+  const steps = () => [
+    task("a", { goalId: "g1", ...day("2026-12-15") }),
+    task("b", { goalId: "g1", ...day("2026-12-16") }),
+    task("c", { goalId: "g1" }),
+    task("done", { goalId: "g1", status: TaskStatus.DONE }),
+    task("other", { goalId: "g2" }),
+  ];
+  const order = (f: ReturnType<typeof setup>) =>
+    [...f.engine.tasks.values()]
+      .filter((t) => t.goalId === "g1" && t.status !== TaskStatus.DONE)
+      .sort((x, y) => (x.goalSortKey === "" ? 1 : 0) - (y.goalSortKey === "" ? 1 : 0) || (x.goalSortKey < y.goalSortKey ? -1 : x.goalSortKey > y.goalSortKey ? 1 : 0))
+      .map((t) => t.id);
+
+  it("a first reorder keys the steps above the drop and the moved one: one undo step", () => {
+    const f = setup({ goals: [goal("g1"), goal("g2")], tasks: steps() });
+    expect(f.cmds.run("task.orderStep", { id: "c", goalId: "g1", after: "a" })).toBe("ran");
+    expect(f.engine.calls[0]!.map((m) => [m.id, m.mask!.paths])).toEqual([
+      ["a", ["goal_sort_key"]],
+      ["c", ["goal_sort_key"]],
+    ]);
+    expect(order(f).slice(0, 2)).toEqual(["a", "c"]);
+    f.cmds.undo();
+    expect(f.engine.tasks.get("a")!.goalSortKey).toBe("");
+    expect(f.engine.tasks.get("c")!.goalSortKey).toBe("");
+    expect(f.cmds.canUndo).toBe(false);
+  });
+
+  it("to the top it writes the moved step's key alone", () => {
+    const f = setup({ goals: [goal("g1"), goal("g2")], tasks: steps() });
+    f.cmds.run("task.orderStep", { id: "b", goalId: "g1", after: null });
+    expect(f.engine.calls[0]!.map((m) => m.id)).toEqual(["b"]);
+    expect(order(f)[0]).toBe("b");
+  });
+
+  it("is unavailable for a done step, another goal's step, a place it holds already, or after itself or a done step", () => {
+    const f = setup({ goals: [goal("g1"), goal("g2")], tasks: steps() });
+    expect(f.cmds.available("task.orderStep", { id: "done", goalId: "g1", after: null })).toBe(false);
+    expect(f.cmds.available("task.orderStep", { id: "other", goalId: "g1", after: null })).toBe(false);
+    expect(f.cmds.available("task.orderStep", { id: "a", goalId: "g1", after: "a" })).toBe(false);
+    expect(f.cmds.available("task.orderStep", { id: "a", goalId: "g1", after: "done" })).toBe(false);
+    expect(f.cmds.run("task.orderStep", { id: "a", goalId: "g1", after: null })).toBe("unavailable"); // first already
+    expect(f.engine.calls).toHaveLength(0);
   });
 });

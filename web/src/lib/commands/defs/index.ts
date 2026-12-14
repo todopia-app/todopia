@@ -80,6 +80,7 @@ export const commandDefs: readonly AnyCommand[] = [
   task.moveUp,
   task.moveDown,
   task.setGoal,
+  task.orderGoalStep,
   tag.add,
   tag.unlink,
   tag.retag,

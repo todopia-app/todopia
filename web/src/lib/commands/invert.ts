@@ -64,6 +64,7 @@ export const TASK_CREATE_FIELDS: readonly string[] = [
   "header_sort_key",
   "cover",
   "goal_id",
+  "goal_sort_key",
 ];
 export const LIST_CREATE_FIELDS: readonly string[] = [
   "parent_id",

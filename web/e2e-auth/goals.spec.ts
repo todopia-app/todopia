@@ -1,5 +1,5 @@
 import { expect, test, type Page } from "@playwright/test";
-import { addDays, blur, calendarControls, card, compactEditor, createAccount, createTimedTasks, openAccountPage, openTrash, sidebar, todayIso, trashEntry, trashPanel } from "./session";
+import { addDays, blur, calendarControls, card, compactEditor, createAccount, createTimedTasks, listRow, openAccountPage, openTrash, sidebar, todayIso, trashEntry, trashPanel } from "./session";
 
 // Goals through the real app (goals spec §6, §4.4, §8): a goal created from the dialog with "Started earlier?",
 // a log that crosses a milestone, a task linked from the editor (its Steps entry and its card mark), a reload,
@@ -21,6 +21,17 @@ const openCard = async (page: Page, task: string) => {
   return editor;
 };
 const goalMark = (page: Page, task: string) => card(page, task).getByRole("button", { name: `Goal: ${TITLE}` });
+/** The steps' titles in the page's order. */
+const stepOrder = (page: Page) => steps(page).locator("[data-task-id] [data-drag-handle]").allTextContents();
+/** A mouse drag from `task`'s step title to the point `f` of the way down `to`'s box, in steps (the drag's threshold). */
+const dragStep = async (page: Page, task: string, to: { boundingBox(): Promise<{ x: number; y: number; width: number; height: number } | null> }, f: number) => {
+  const a = (await step(page, task).boundingBox())!;
+  const b = (await to.boundingBox())!;
+  await page.mouse.move(a.x + 10, a.y + a.height / 2);
+  await page.mouse.down();
+  await page.mouse.move(b.x + 40, b.y + b.height * f, { steps: 12 });
+  await page.mouse.up();
+};
 
 test("a goal: create with a start, log past a milestone, link a task, reload, delete and restore, a second device", async ({ browser }) => {
   const account = await createAccount();
@@ -106,7 +117,7 @@ test("a goal: create with a start, log past a milestone, link a task, reload, de
   await page.context().close();
 });
 
-test("the steps' field links a task found by the app's search and creates a new step; both are steps after a reload", async ({ browser }) => {
+test("the steps' field links and creates; the steps keep a dragged order and one dragged to the sidebar leaves the goal, after reloads", async ({ browser }) => {
   const account = await createAccount();
   const page = await openAccountPage(browser, account);
   const today = await todayIso(page);
@@ -142,12 +153,28 @@ test("the steps' field links a task found by the app's search and creates a new 
   await field.press("Enter");
   await expect(step(page, "Design a new thumbnail style")).toBeVisible();
 
-  // Both are the goal's steps after a reload; the linked task kept its place on the calendar with the goal's mark.
+  // The steps' own order (ADR 0069): the undated new step dragged above the dated one stays there.
+  await field.press("Escape");
+  await expect.poll(() => stepOrder(page)).toEqual([existing, "Design a new thumbnail style"]);
+  await dragStep(page, "Design a new thumbnail style", steps(page).locator(`[data-task-id]`).first(), 0.2);
+  await expect.poll(() => stepOrder(page)).toEqual(["Design a new thumbnail style", existing]);
+
+  // Both are the goal's steps after a reload, in that order; the linked task kept its place on the calendar with the
+  // goal's mark.
+  await page.reload();
+  await expect(page.locator("[data-testid=shell]")).toBeVisible();
+  await goalRow(page).click();
+  await expect.poll(() => stepOrder(page)).toEqual(["Design a new thumbnail style", existing]);
+
+  // A step dragged onto the sidebar's Inbox leaves the goal (it stays in the Inbox); after a reload it is no step.
+  await dragStep(page, "Design a new thumbnail style", listRow(page, "Inbox"), 0.5);
+  await expect(step(page, "Design a new thumbnail style")).toHaveCount(0);
+  await expect(sidebar(page).getByRole("button", { name: "Design a new thumbnail style", exact: true })).toBeVisible();
   await page.reload();
   await expect(page.locator("[data-testid=shell]")).toBeVisible();
   await goalRow(page).click();
   await expect(step(page, existing)).toBeVisible();
-  await expect(step(page, "Design a new thumbnail style")).toBeVisible();
+  await expect(step(page, "Design a new thumbnail style")).toHaveCount(0);
   await view.getByRole("button", { name: "Back to calendar" }).click();
   await blur(page);
   await page.keyboard.press("d");

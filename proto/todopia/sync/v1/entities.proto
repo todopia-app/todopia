@@ -159,6 +159,9 @@ message Task {
   // workspace, else INVALID) on CREATE and only when the value changes; a link to a goal that is later trashed stays
   // and reads as "no goal"; the goal's PURGE clears it.
   string goal_id = 27;
+  // The order among its goal's steps (a fractional key, as sort_key, independent of it); empty = never ordered by the
+  // user (goals spec §6.2, ADR 0069). The server clears it with goal_id, and when goal_id changes without it.
+  string goal_sort_key = 28;
 }
 
 // Reminder is one reminder of a scheduled task, relative to its start (M5c, ADR 0018). Exactly one

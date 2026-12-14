@@ -7,7 +7,8 @@ import { list, task } from "../../../../test/sync-fixtures";
 
 // The steps and the sidebar's drags (owner 2026-12-14): the panel is a drop zone, so a task (or a selected set) dragged
 // from the sidebar becomes a step (`task.setGoal`, one undo step) and the panel rings meanwhile; an open step drags out
-// to the sidebar as an `offGoal` task (the sidebar's zone unlinks it there, SidebarDrag.browser.test.ts).
+// to the sidebar as an `offGoal` task (the sidebar's zone unlinks it there, SidebarDrag.browser.test.ts). Within the rows an
+// open step drags to a new place among the open ones, the drop line showing where (`task.orderStep`, ADR 0069).
 
 afterEach(() => vi.restoreAllMocks());
 
@@ -97,11 +98,14 @@ describe("Steps, a step dragged out", () => {
   }
   /** Presses `id`'s title and moves to the zone's centre in steps, a frame each; returns the release. */
   async function dragTo(panel: HTMLElement, id: string, to: Element, o: PointerEventInit = {}) {
+    const { x, y } = centre(to);
+    return dragToPoint(panel, id, x, y, o);
+  }
+  async function dragToPoint(panel: HTMLElement, id: string, x: number, y: number, o: PointerEventInit = {}) {
     const from = panel.querySelector<HTMLElement>(`[data-task-id="${id}"] [data-drag-handle]`)!;
     const r = from.getBoundingClientRect();
     const sx = r.left + 10;
     const sy = r.top + r.height / 2;
-    const { x, y } = centre(to);
     from.dispatchEvent(pointer("pointerdown", sx, sy, o));
     for (let i = 1; i <= 6; i++) {
       window.dispatchEvent(pointer("pointermove", sx + ((x - sx) * i) / 6, sy + ((y - sy) * i) / 6, o));
@@ -143,5 +147,60 @@ describe("Steps, a step dragged out", () => {
     expect(f.zone.over).not.toHaveBeenCalled();
     expect(f.zone.drop).not.toHaveBeenCalled();
     f.dispose();
+  });
+
+  /** A point a quarter into `id`'s row (`f` of its height). */
+  const into = (panel: HTMLElement, id: string, f: number) => {
+    const r = panel.querySelector(`[data-task-id="${id}"]`)!.getBoundingClientRect();
+    return { x: r.left + 40, y: r.top + r.height * f };
+  };
+  const openOrder = (panel: HTMLElement) => stepTitles(panel).filter((id) => id === "s4" || id === "s5" || id === "w1");
+
+  it("within the rows an open step moves among the open ones: the line on the way, one task.orderStep, one undo", async () => {
+    const s = await mount();
+    s.commands.run("task.setGoal", { taskIds: ["w1"], goalId: YT });
+    await frame();
+    expect(openOrder(s.panel)).toEqual(["s4", "s5", "w1"]);
+    s.run.mockClear();
+    const p = into(s.panel, "s4", 0.2);
+    const release = await dragToPoint(s.panel, "w1", p.x, p.y);
+    const line = s.panel.querySelector<HTMLElement>(".rows .line");
+    expect(line).not.toBeNull();
+    const top = s.panel.querySelector('[data-task-id="s4"]')!.getBoundingClientRect().top;
+    expect(Math.abs(line!.getBoundingClientRect().top + 1 - top)).toBeLessThan(2); // at the first row's top
+    await release();
+    expect(s.run).toHaveBeenCalledExactlyOnceWith("task.orderStep", { id: "w1", goalId: YT, after: null });
+    expect(s.panel.querySelector(".rows .line")).toBeNull();
+    await frame();
+    expect(openOrder(s.panel)).toEqual(["w1", "s4", "s5"]);
+    s.commands.undo();
+    await frame();
+    expect(openOrder(s.panel)).toEqual(["s4", "s5", "w1"]);
+  });
+
+  it("over the done steps it goes after the last open one; at its own place there is no line and no command", async () => {
+    const s = await mount();
+    s.run.mockClear();
+    const own = into(s.panel, "s5", 0.5);
+    let release = await dragToPoint(s.panel, "s5", own.x, own.y);
+    expect(s.panel.querySelector(".rows .line")).toBeNull();
+    await release();
+    const done = into(s.panel, "s1", 0.5);
+    release = await dragToPoint(s.panel, "s4", done.x, done.y);
+    expect(s.panel.querySelector(".rows .line")).not.toBeNull();
+    await release();
+    expect(s.run).toHaveBeenCalledExactlyOnceWith("task.orderStep", { id: "s4", goalId: YT, after: "s5" });
+    await frame();
+    expect(openOrder(s.panel)).toEqual(["s5", "s4"]);
+  });
+
+  it("with ⌥ a drag within the rows lands nothing", async () => {
+    const s = await mount();
+    s.run.mockClear();
+    const p = into(s.panel, "s4", 0.2);
+    const release = await dragToPoint(s.panel, "s5", p.x, p.y, { altKey: true });
+    expect(s.panel.querySelector(".rows .line")).toBeNull();
+    await release();
+    expect(s.run).not.toHaveBeenCalled();
   });
 });

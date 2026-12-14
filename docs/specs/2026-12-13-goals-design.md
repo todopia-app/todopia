@@ -206,9 +206,11 @@ bottom:
 4. **History** (small chart): the user's line with a soft fill, the plan's dashed line, the forecast's dotted line, a
    "today" rule; the last four check-ins listed under it with their deltas; a click on one edits or deletes it.
 5. **Steps**: "This week: N steps done for this goal" (tasks with this `goal_id` completed in the current week by
-   `week_start`), then the goal's tasks: open ones by date (unscheduled last), then those done in the last 7 days;
-   each row is a `TaskRow` (checkbox completes, click opens the editor). "+ Add a step" creates a task in Inbox
-   linked to the goal.
+   `week_start`), then the goal's tasks: open ones in the user's order (dragged within Steps; until the first drag, and
+   for steps linked since, by date, unscheduled last), then those done in the last 7 days; each row is a `TaskRow`
+   (checkbox completes, click opens the editor). "+ Add a step" creates a task in Inbox linked to the goal, or links a
+   task found by the search. A task dragged from the sidebar onto Steps becomes a step; an open step dragged onto a
+   sidebar list moves there and leaves the goal (owner 2026-12-14).
 
 On a narrow screen (< 768 px) the page is full width, the three numbers wrap to two columns, History and Steps stack.
 

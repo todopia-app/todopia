@@ -598,6 +598,8 @@ export interface CommandArgs {
   /** A preference, no undo step; "" unpins. */
   "goal.pin": { id: string };
   "task.setGoal": { taskIds: string[]; goalId: string };
+  /** Open step `id` of goal `goalId` right after open step `after` (`null`: first) in the steps' own order (ADR 0069). */
+  "task.orderStep": { id: string; goalId: string; after: string | null };
   "list.new": { parentId?: string };
   "list.create": { name: string; parentId?: string };
   "list.startRename": { id: string };

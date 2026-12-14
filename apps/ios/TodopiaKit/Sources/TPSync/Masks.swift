@@ -56,7 +56,7 @@ enum Masks {
         "id", "workspace_id", "list_id", "parent_task_id", "title", "description_md", "status", "priority",
         "sort_key", "completed_at", "schedule_kind", "start_date", "end_date", "start_at", "end_at", "tz",
         "created_at", "updated_at", "deleted_at", "trash_batch_id", "rrule", "repeat_mode", "exdates",
-        "reminders", "cover", "header_sort_key", "goal_id",
+        "reminders", "cover", "header_sort_key", "goal_id", "goal_sort_key",
     ]
 
     private static func task(_ c: inout PbTask, _ p: PbTask, _ path: String) {
@@ -88,6 +88,7 @@ enum Masks {
         case "cover": if p.hasCover { c.cover = p.cover } else { c.clearCover() }
         case "header_sort_key": c.headerSortKey = p.headerSortKey
         case "goal_id": c.goalID = p.goalID
+        case "goal_sort_key": c.goalSortKey = p.goalSortKey
         default: break
         }
     }

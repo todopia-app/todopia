@@ -49,7 +49,7 @@ internal object Masks {
             "id", "workspace_id", "list_id", "parent_task_id", "title", "description_md", "status", "priority",
             "sort_key", "completed_at", "schedule_kind", "start_date", "end_date", "start_at", "end_at", "tz",
             "created_at", "updated_at", "deleted_at", "trash_batch_id", "rrule", "repeat_mode", "exdates",
-            "reminders", "cover", "header_sort_key", "goal_id"
+            "reminders", "cover", "header_sort_key", "goal_id", "goal_sort_key"
         )
 
     private fun task(c: Task, p: Task, path: String): Task = when (path) {
@@ -80,6 +80,7 @@ internal object Masks {
         "cover" -> c.copy(cover = p.cover)
         "header_sort_key" -> c.copy(header_sort_key = p.header_sort_key)
         "goal_id" -> c.copy(goal_id = p.goal_id)
+        "goal_sort_key" -> c.copy(goal_sort_key = p.goal_sort_key)
         else -> c
     }
 

@@ -94,6 +94,7 @@ describe("create-field lists", () => {
       "header_sort_key",
       "cover",
       "goal_id",
+      "goal_sort_key",
     ]);
     expect(LIST_CREATE_FIELDS).toEqual(["parent_id", "name", "color", "emoji", "sort_key", "kind"]);
     // Mirror of `server/internal/sync/entity/{tag,task_tag}.go`.

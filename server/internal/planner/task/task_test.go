@@ -172,6 +172,9 @@ func TestTaskValidate(t *testing.T) {
 		{"header sort key ok", func(x *task.Task) { x.HeaderSortKey = "a1" }, planner.OpCreate, fOK, nil},
 		{"bad header sort key", func(x *task.Task) { x.HeaderSortKey = "a0" }, planner.OpCreate, fOK, c(planner.CodeInvalid)},
 		{"bad header sort key char", func(x *task.Task) { x.HeaderSortKey = "a-1" }, planner.OpCreate, fOK, c(planner.CodeInvalid)},
+		{"goal sort key empty ok", func(x *task.Task) { x.GoalSortKey = "" }, planner.OpCreate, fOK, nil},
+		{"goal sort key ok", func(x *task.Task) { x.GoalSortKey = "a1" }, planner.OpCreate, fOK, nil},
+		{"bad goal sort key", func(x *task.Task) { x.GoalSortKey = "a0" }, planner.OpCreate, fOK, c(planner.CodeInvalid)},
 
 		{"repeat all_day ok", func(x *task.Task) { allDay(x); x.RRule = "FREQ=DAILY" }, planner.OpCreate, fOK, nil},
 		{"repeat timed ok", func(x *task.Task) { timed(x); x.RRule = "FREQ=WEEKLY;BYDAY=MO,TH"; x.RepeatMode = task.RepeatDue }, planner.OpUpdate,
@@ -420,6 +423,7 @@ func TestTaskRejectsNUL(t *testing.T) {
 		"description_md":  func(x *task.Task) { x.DescriptionMD = "\x00" },
 		"sort_key":        func(x *task.Task) { x.SortKey = "a1\x00" },
 		"header_sort_key": func(x *task.Task) { x.HeaderSortKey = "a1\x00" },
+		"goal_sort_key":   func(x *task.Task) { x.GoalSortKey = "a1\x00" },
 		"tz": func(x *task.Task) {
 			x.ScheduleKind, x.StartAt, x.EndAt, x.TZ = task.ScheduleTimed, &start, &end, "Europe/Kyiv\x00"
 		},
@@ -831,9 +835,42 @@ func TestNormalizeGoal(t *testing.T) {
 	} {
 		x := base()
 		x.GoalID = &g
+		x.GoalSortKey = "a1"
 		task.NormalizeGoal(&x, tc.f)
-		if (x.GoalID != nil) != tc.keep {
-			t.Errorf("%s: goal kept = %v, want %v", tc.name, x.GoalID != nil, tc.keep)
+		if (x.GoalID != nil) != tc.keep || (x.GoalSortKey != "") != tc.keep {
+			t.Errorf("%s: goal kept = %v (key %q), want %v", tc.name, x.GoalID != nil, x.GoalSortKey, tc.keep)
 		}
 	}
 }
+
+// Task.goal_sort_key (ADR 0069) belongs to the task's goal: Normalize drops it without a goal, and when an update moves
+// the task to another goal (or unlinks it) without setting a key in the same patch; a key set with the new goal stays.
+func TestNormalizeGoalSortKey(t *testing.T) {
+	g, other := uuid.New(), uuid.New()
+	step := func(goal *uuid.UUID, key string) task.Task {
+		x := base()
+		x.GoalID, x.GoalSortKey = goal, key
+		return x
+	}
+	for _, tc := range []struct {
+		name       string
+		prev, next *task.Task
+		want       string
+	}{
+		{"create on a goal keeps its key", nil, ptr(step(&g, "a5")), "a5"},
+		{"create without a goal drops a key", nil, ptr(step(nil, "a5")), ""},
+		{"a reorder keeps the key", ptr(step(&g, "a1")), ptr(step(&g, "a5")), "a5"},
+		{"another field keeps the key", ptr(step(&g, "a1")), ptr(step(&g, "a1")), "a1"},
+		{"unlinked drops the key", ptr(step(&g, "a1")), ptr(step(nil, "a1")), ""},
+		{"another goal drops the key", ptr(step(&g, "a1")), ptr(step(&other, "a1")), ""},
+		{"another goal with a key of its own keeps that", ptr(step(&g, "a1")), ptr(step(&other, "a7")), "a7"},
+	} {
+		x := *tc.next
+		task.Normalize(&x, tc.prev, okList, t0)
+		if x.GoalSortKey != tc.want {
+			t.Errorf("%s: key %q, want %q", tc.name, x.GoalSortKey, tc.want)
+		}
+	}
+}
+
+func ptr[T any](v T) *T { return &v }

@@ -61,7 +61,7 @@ describe("goal step loader", () => {
     vi.resetModules();
     const l = await import("./goal-chunk");
     const m = await l.loadGoalStep();
-    expect(Object.keys(m.steps).sort()).toEqual(["goal.create", "goal.delete", "goal.deleteCheckin", "goal.edit", "goal.editCheckin", "goal.log", "goal.reorder", "task.setGoal"]);
+    expect(Object.keys(m.steps).sort()).toEqual(["goal.create", "goal.delete", "goal.deleteCheckin", "goal.edit", "goal.editCheckin", "goal.log", "goal.reorder", "task.orderStep", "task.setGoal"]);
   });
 
   it("before the chunk lands, goal.log is an effect that loads it and logs: one undo step", async () => {

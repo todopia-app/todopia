@@ -75,7 +75,7 @@ class MasksTest {
                     Reminder(before_min = 15)
                 ),
                 cover = TaskCover(source = CoverSource.COVER_SOURCE_UNSPLASH, ref = "r"),
-                header_sort_key = "h", goal_id = "g"
+                header_sort_key = "h", goal_id = "g", goal_sort_key = "k"
             )
         allPaths(p, Masks.TASK_PATHS, Task())
     }

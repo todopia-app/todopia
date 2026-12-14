@@ -1562,6 +1562,13 @@ public nonisolated struct Todopia_Sync_V1_Task: @unchecked Sendable {
     set {_uniqueStorage()._goalID = newValue}
   }
 
+  /// The order among its goal's steps (a fractional key, as sort_key, independent of it); empty = never ordered by the
+  /// user (goals spec §6.2, ADR 0069). The server clears it with goal_id, and when goal_id changes without it.
+  public var goalSortKey: String {
+    get {_storage._goalSortKey}
+    set {_uniqueStorage()._goalSortKey = newValue}
+  }
+
   public var unknownFields = SwiftProtobuf.UnknownStorage()
 
   public init() {}
@@ -2956,7 +2963,7 @@ nonisolated extension Todopia_Sync_V1_List: SwiftProtobuf.Message, SwiftProtobuf
 
 nonisolated extension Todopia_Sync_V1_Task: SwiftProtobuf.Message, SwiftProtobuf._MessageImplementationBase, SwiftProtobuf._ProtoNameProviding {
   public static let protoMessageName: String = _protobuf_package + ".Task"
-  public static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{1}id\0\u{3}workspace_id\0\u{3}list_id\0\u{3}parent_task_id\0\u{1}title\0\u{3}description_md\0\u{1}status\0\u{1}priority\0\u{3}sort_key\0\u{3}completed_at\0\u{3}schedule_kind\0\u{3}start_date\0\u{3}end_date\0\u{3}start_at\0\u{3}end_at\0\u{1}tz\0\u{3}created_at\0\u{3}updated_at\0\u{3}deleted_at\0\u{3}trash_batch_id\0\u{1}rrule\0\u{3}repeat_mode\0\u{1}exdates\0\u{1}reminders\0\u{1}cover\0\u{3}header_sort_key\0\u{3}goal_id\0")
+  public static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{1}id\0\u{3}workspace_id\0\u{3}list_id\0\u{3}parent_task_id\0\u{1}title\0\u{3}description_md\0\u{1}status\0\u{1}priority\0\u{3}sort_key\0\u{3}completed_at\0\u{3}schedule_kind\0\u{3}start_date\0\u{3}end_date\0\u{3}start_at\0\u{3}end_at\0\u{1}tz\0\u{3}created_at\0\u{3}updated_at\0\u{3}deleted_at\0\u{3}trash_batch_id\0\u{1}rrule\0\u{3}repeat_mode\0\u{1}exdates\0\u{1}reminders\0\u{1}cover\0\u{3}header_sort_key\0\u{3}goal_id\0\u{3}goal_sort_key\0")
 
   fileprivate class _StorageClass {
     var _id: String = String()
@@ -2986,6 +2993,7 @@ nonisolated extension Todopia_Sync_V1_Task: SwiftProtobuf.Message, SwiftProtobuf
     var _cover: Todopia_Sync_V1_TaskCover? = nil
     var _headerSortKey: String = String()
     var _goalID: String = String()
+    var _goalSortKey: String = String()
 
       // This property is used as the initial default value for new instances of the type.
       // The type itself is protecting the reference to its storage via CoW semantics.
@@ -3023,6 +3031,7 @@ nonisolated extension Todopia_Sync_V1_Task: SwiftProtobuf.Message, SwiftProtobuf
       _cover = source._cover
       _headerSortKey = source._headerSortKey
       _goalID = source._goalID
+      _goalSortKey = source._goalSortKey
     }
   }
 
@@ -3068,6 +3077,7 @@ nonisolated extension Todopia_Sync_V1_Task: SwiftProtobuf.Message, SwiftProtobuf
         case 25: try { try decoder.decodeSingularMessageField(value: &_storage._cover) }()
         case 26: try { try decoder.decodeSingularStringField(value: &_storage._headerSortKey) }()
         case 27: try { try decoder.decodeSingularStringField(value: &_storage._goalID) }()
+        case 28: try { try decoder.decodeSingularStringField(value: &_storage._goalSortKey) }()
         default: break
         }
       }
@@ -3161,6 +3171,9 @@ nonisolated extension Todopia_Sync_V1_Task: SwiftProtobuf.Message, SwiftProtobuf
       if !_storage._goalID.isEmpty {
         try visitor.visitSingularStringField(value: _storage._goalID, fieldNumber: 27)
       }
+      if !_storage._goalSortKey.isEmpty {
+        try visitor.visitSingularStringField(value: _storage._goalSortKey, fieldNumber: 28)
+      }
     }
     try unknownFields.traverse(visitor: &visitor)
   }
@@ -3197,6 +3210,7 @@ nonisolated extension Todopia_Sync_V1_Task: SwiftProtobuf.Message, SwiftProtobuf
         if _storage._cover != rhs_storage._cover {return false}
         if _storage._headerSortKey != rhs_storage._headerSortKey {return false}
         if _storage._goalID != rhs_storage._goalID {return false}
+        if _storage._goalSortKey != rhs_storage._goalSortKey {return false}
         return true
       }
       if !storagesAreEqual {return false}

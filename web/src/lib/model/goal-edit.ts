@@ -3,6 +3,10 @@ import { CheckinSource, EntityKind, GoalCheckinSchema, GoalSchema, Op, TaskSchem
 import { MutationSchema, type Mutation } from "../core/pb/todopia/sync/v1/sync_pb";
 import { uuidv7 } from "../core/id";
 import { outranks, type GoalFields } from "./goal";
+import { startDayOf } from "./header-order";
+import { orderDropKeys } from "./order";
+import { scheduleOf } from "./schedule";
+import { isClosed } from "./task";
 
 // Goal and check-in builders and the read rule (goals spec §4, ADR 0069). Builders mirror
 // `server/internal/sync/entity/goal.go` (mask paths `title, color, unit, prefix, start_value, start_date, target_value,
@@ -104,16 +108,63 @@ export function purgeCheckin(c: GoalCheckin): Mutation {
   return create(MutationSchema, { clientMutId: "", id: c.id, entity: EntityKind.GOAL_CHECKIN, op: Op.PURGE });
 }
 
-/** Links a task to a goal; "" unlinks. */
+/** Links a task to a goal; "" unlinks. A steps' order key of the goal it leaves goes with it (ADR 0069). */
 export function setTaskGoal(t: Task, goalId: string): Mutation {
+  const keyed = t.goalSortKey !== "";
   return create(MutationSchema, {
     clientMutId: "",
     id: t.id,
     entity: EntityKind.TASK,
     op: Op.UPDATE,
     patch: { case: "task", value: create(TaskSchema, { id: t.id, goalId }) },
-    mask: { paths: ["goal_id"] },
+    mask: { paths: keyed ? ["goal_id", "goal_sort_key"] : ["goal_id"] },
   });
+}
+
+/** A step's place among its goal's open steps (ADR 0069). */
+export function setStepKey(t: Task, key: string): Mutation {
+  return create(MutationSchema, {
+    clientMutId: "",
+    id: t.id,
+    entity: EntityKind.TASK,
+    op: Op.UPDATE,
+    patch: { case: "task", value: create(TaskSchema, { id: t.id, goalSortKey: key }) },
+    mask: { paths: ["goal_sort_key"] },
+  });
+}
+
+const cmp = (a: string, b: string) => (a < b ? -1 : a > b ? 1 : 0);
+
+/**
+ * The goal's live open steps in their order (goals spec §6.2, ADR 0069): those the user ordered, by `goal_sort_key`;
+ * then the never-ordered ones by start day in `zone` (unscheduled last), list order, id.
+ */
+export function openSteps(tasks: Iterable<Task>, goalId: string, zone: string): Task[] {
+  const open: { t: Task; day: number }[] = [];
+  for (const t of tasks) {
+    if (t.goalId === goalId && t.deletedAt === undefined && !isClosed(t)) open.push({ t, day: startDayOf(scheduleOf(t), zone) ?? Infinity });
+  }
+  open.sort((a, b) => {
+    const ka = a.t.goalSortKey;
+    const kb = b.t.goalSortKey;
+    if (ka !== "" || kb !== "") return ka === "" ? 1 : kb === "" ? -1 : cmp(ka, kb) || cmp(a.t.id, b.t.id);
+    return a.day - b.day || cmp(a.t.sortKey, b.t.sortKey) || cmp(a.t.id, b.t.id);
+  });
+  return open.map((o) => o.t);
+}
+
+/**
+ * The keys (task id → key) that put open step `moved` right after open step `after` (`null`: first) among `open` (the
+ * goal's open steps in their order, `openSteps`): `model/order` `orderDropKeys`. Null when it is there already, or
+ * `moved` or `after` is no open step.
+ */
+export function stepDropKeys(open: readonly Task[], moved: string, after: string | null): Map<string, string> | null {
+  if (!open.some((t) => t.id === moved) || (after !== null && !open.some((t) => t.id === after))) return null;
+  return orderDropKeys(
+    open.map((t) => ({ id: t.id, key: t.goalSortKey === "" ? undefined : t.goalSortKey })),
+    moved,
+    after,
+  );
 }
 
 // The read rule (spec §4.2) lives here, not in `goal-math`: the goal step picks the row it edits by it, and `goal-math`

@@ -465,6 +465,31 @@ func TestTaskHeaderSortKey(t *testing.T) {
 	}
 }
 
+// goal_sort_key (ADR 0069) is stored and loaded as written, ” for a task created without one.
+func TestTaskGoalSortKey(t *testing.T) {
+	e := newEnv(t)
+	l := e.mkList(e.ws, nil, "L")
+	g := uuid.New()
+	x := task.Task{ID: uuid.New(), WorkspaceID: e.ws, ListID: l.ID, Title: "s", Status: task.StatusTodo, SortKey: "a1",
+		GoalID: &g, GoalSortKey: "a5", ScheduleKind: task.ScheduleNone, CreatedAt: e.now, UpdatedAt: e.now}
+	if err := e.tasksC.Write(e.ctx, e.tx, entity.TaskRow{Task: x}, planner.OpCreate, false); err != nil {
+		t.Fatal(err)
+	}
+	if got := e.loadTask(x.ID); got.GoalSortKey != "a5" || got.SortKey != "a1" {
+		t.Fatalf("loaded %+v", got)
+	}
+	x.GoalSortKey = "a7"
+	if err := e.tasksC.Write(e.ctx, e.tx, entity.TaskRow{Task: x}, planner.OpUpdate, true); err != nil {
+		t.Fatal(err)
+	}
+	if got := e.loadTask(x.ID); got.GoalSortKey != "a7" {
+		t.Fatalf("updated %+v", got)
+	}
+	if got := e.loadTask(e.mkTask(e.ws, l.ID, nil, "plain").ID); got.GoalSortKey != "" {
+		t.Fatalf("plain %+v", got)
+	}
+}
+
 func coverOf(photo string) *cover.Cover {
 	return &cover.Cover{Source: cover.Unsplash, Ref: "https://images.unsplash.com/photo-" + photo + "?ixid=abc&ixlib=rb-4.0.3",
 		Color: "#c98a5a", FocusX: 50, FocusY: 40, PhotoID: photo, AuthorName: "Ana María", AuthorUsername: "ana_m"}

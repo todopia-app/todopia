@@ -1701,7 +1701,10 @@ type Task struct {
 	// The goal this task is a step of (goals spec §4.3); "" = none. Checked on the server (a live goal of the
 	// workspace, else INVALID) on CREATE and only when the value changes; a link to a goal that is later trashed stays
 	// and reads as "no goal"; the goal's PURGE clears it.
-	GoalId        string `protobuf:"bytes,27,opt,name=goal_id,json=goalId,proto3" json:"goal_id,omitempty"`
+	GoalId string `protobuf:"bytes,27,opt,name=goal_id,json=goalId,proto3" json:"goal_id,omitempty"`
+	// The order among its goal's steps (a fractional key, as sort_key, independent of it); empty = never ordered by the
+	// user (goals spec §6.2, ADR 0069). The server clears it with goal_id, and when goal_id changes without it.
+	GoalSortKey   string `protobuf:"bytes,28,opt,name=goal_sort_key,json=goalSortKey,proto3" json:"goal_sort_key,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -1921,6 +1924,13 @@ func (x *Task) GetHeaderSortKey() string {
 func (x *Task) GetGoalId() string {
 	if x != nil {
 		return x.GoalId
+	}
+	return ""
+}
+
+func (x *Task) GetGoalSortKey() string {
+	if x != nil {
+		return x.GoalSortKey
 	}
 	return ""
 }
@@ -3862,7 +3872,7 @@ const file_todopia_sync_v1_entities_proto_rawDesc = "" +
 	"\n" +
 	"deleted_at\x18\v \x01(\v2\x1a.google.protobuf.TimestampR\tdeletedAt\x12$\n" +
 	"\x0etrash_batch_id\x18\f \x01(\tR\ftrashBatchId\x120\n" +
-	"\x05cover\x18\r \x01(\v2\x1a.todopia.sync.v1.TaskCoverR\x05cover\"\xc9\b\n" +
+	"\x05cover\x18\r \x01(\v2\x1a.todopia.sync.v1.TaskCoverR\x05cover\"\xed\b\n" +
 	"\x04Task\x12\x0e\n" +
 	"\x02id\x18\x01 \x01(\tR\x02id\x12!\n" +
 	"\fworkspace_id\x18\x02 \x01(\tR\vworkspaceId\x12\x17\n" +
@@ -3896,7 +3906,8 @@ const file_todopia_sync_v1_entities_proto_rawDesc = "" +
 	"\treminders\x18\x18 \x03(\v2\x19.todopia.sync.v1.ReminderR\treminders\x120\n" +
 	"\x05cover\x18\x19 \x01(\v2\x1a.todopia.sync.v1.TaskCoverR\x05cover\x12&\n" +
 	"\x0fheader_sort_key\x18\x1a \x01(\tR\rheaderSortKey\x12\x17\n" +
-	"\agoal_id\x18\x1b \x01(\tR\x06goalId\"e\n" +
+	"\agoal_id\x18\x1b \x01(\tR\x06goalId\x12\"\n" +
+	"\rgoal_sort_key\x18\x1c \x01(\tR\vgoalSortKey\"e\n" +
 	"\bReminder\x12\x1f\n" +
 	"\n" +
 	"before_min\x18\x01 \x01(\rH\x00R\tbeforeMin\x120\n" +

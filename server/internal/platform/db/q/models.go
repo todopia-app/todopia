@@ -454,6 +454,7 @@ type Task struct {
 	Cover         []byte
 	HeaderSortKey string
 	GoalID        pgtype.UUID
+	GoalSortKey   string
 }
 
 type TaskTag struct {

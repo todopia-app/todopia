@@ -63,7 +63,7 @@ func TaskToPB(r q.Task) (*pb.Task, error) {
 		DeletedAt: pbTSpg(r.DeletedAt), TrashBatchId: pbUUIDpg(r.TrashBatchID),
 		Rrule: r.Rrule, RepeatMode: repeatModeToPB(task.RepeatMode(r.RepeatMode)),
 		Exdates: exdates, HeaderSortKey: r.HeaderSortKey,
-		Reminders: remindersToPB(rs), Cover: coverToPB(cover), GoalId: pbUUIDpg(r.GoalID),
+		Reminders: remindersToPB(rs), Cover: coverToPB(cover), GoalId: pbUUIDpg(r.GoalID), GoalSortKey: r.GoalSortKey,
 	}, nil
 }
 

@@ -2,7 +2,7 @@
   import { onDestroy, tick, untrack } from "svelte";
   import type { Commands } from "../../commands";
   import type { Task } from "../../core/pb/todopia/sync/v1/entities_pb";
-  import type { DragItem, DropTarget } from "../../model/drop";
+  import type { DragItem, DropIndicator } from "../../model/drop";
   import { isClosed } from "../../model/task";
   import { inboxId } from "../../model/tasks";
   import { hueOf } from "../../model/list";
@@ -22,7 +22,9 @@
   // (`task.setGoal`, one undo step) instead of creating; with none picked `Enter` creates as before. Drag (owner
   // 2026-12-14, through the app's drop `zones`): a task (or a selected set) dragged from the sidebar onto the panel
   // becomes a step (`task.setGoal`); an open step dragged from here onto the sidebar's list moves there and leaves the
-  // goal (`offGoal`: the sidebar's `task.unlinkGoalTo`, as a calendar task dropped there loses its date).
+  // goal (`offGoal`: the sidebar's `task.unlinkGoalTo`, as a calendar task dropped there loses its date). Within the
+  // rows an open step drags to a new place among the open steps, a line showing where (`task.orderStep`, one undo step;
+  // the first reorder keys the steps above the drop, ADR 0069); a done step stays where it is.
   let {
     engine,
     commands,
@@ -87,14 +89,40 @@
     });
   });
 
-  // An open step drags out (no reorder here: the steps keep their date order); the sidebar's zone takes it.
+  // An open step drags to a new place among the open steps, or out onto the sidebar (whose zone takes it).
+  type StepTarget = { kind: "none" } | { kind: "step"; after: string | null };
+  const NO_ORDER = { target: { kind: "none" }, indicator: { kind: "none" } } as const;
   let rowsEl = $state<HTMLElement>();
-  const drag = createDrag<DragItem, DropTarget>({
+  const rowEls = () => [...(rowsEl?.querySelectorAll<HTMLElement>(":scope > .row") ?? [])];
+  /** The open step's new place for the pointer at `y` (px from the rows' top): before the first open row whose middle is
+   *  below it, else after the last; none where it already is, for a copy, and for anything but an open step. */
+  function resolveOrder(item: DragItem, y: number, copy: boolean): { target: StepTarget; indicator: DropIndicator } {
+    const open = steps.open;
+    const from = item.kind === "task" && !copy ? open.findIndex((t) => t.id === item.id) : -1;
+    if (from < 0) return NO_ORDER;
+    const els = rowEls();
+    let at = open.findIndex((_, i) => els[i] !== undefined && y < els[i]!.offsetTop + els[i]!.offsetHeight / 2);
+    if (at < 0) at = open.length;
+    if (at === from || at === from + 1) return NO_ORDER;
+    return { target: { kind: "step", after: at === 0 ? null : open[at - 1]!.id }, indicator: { kind: "line", beforeRow: at, depth: 0 } };
+  }
+  const drag = createDrag<DragItem, StepTarget>({
     zones: untrack(() => zones),
     scroller: () => rowsEl,
-    resolve: () => ({ target: { kind: "none" }, indicator: { kind: "none" } }),
-    drop: () => {},
+    resolve: resolveOrder,
+    drop: (item, t) => {
+      if (t.kind === "step") commands.run("task.orderStep", { id: item.id, goalId, after: t.after });
+    },
     copies: (item) => item.kind === "task",
+  });
+  /** The drop line's top in the rows (px): the top of open row `i`, or the bottom of the last open one. */
+  const lineTop = $derived.by(() => {
+    const ind = drag.indicator;
+    if (ind.kind !== "line") return undefined;
+    const els = rowEls();
+    const at = els[ind.beforeRow];
+    const last = els[steps.open.length - 1];
+    return ind.beforeRow < steps.open.length && at !== undefined ? at.offsetTop : last === undefined ? undefined : last.offsetTop + last.offsetHeight;
   });
   onDestroy(drag.dispose);
   const dragged = $derived(drag.active?.kind === "task" ? rows.find((t) => t.id === drag.active?.id) : undefined);
@@ -203,6 +231,7 @@
         <TaskRow task={t} {commands} onopen={(mode) => commands.run("task.open", { id: t.id, mode })} />
       </div>
     {/each}
+    {#if lineTop !== undefined}<div class="line" style:top="{lineTop}px" aria-hidden="true"></div>{/if}
   </div>
   {#if !drag.zoneGhost}
     <DragGhost {drag} copy={drag.copy}>
@@ -303,6 +332,20 @@
   }
   .row.lifted {
     opacity: 0.4;
+  }
+  .rows {
+    position: relative;
+  }
+  /* Where a dragged step lands: the app's drop line (the sidebar's). */
+  .line {
+    position: absolute;
+    right: 0;
+    left: 0;
+    height: 2px;
+    margin-top: -1px;
+    border-radius: var(--radius-full);
+    background: var(--ring);
+    pointer-events: none;
   }
   /* A sidebar drag that would make steps: the panel rings in the goal's colour. */
   .panel.taking {

@@ -85,6 +85,7 @@ struct MasksTests {
             }
             $0.headerSortKey = "h"
             $0.goalID = "g"
+            $0.goalSortKey = "k"
         }
         allPaths(.task(p), Masks.taskPaths, .task(PbTask()))
     }
