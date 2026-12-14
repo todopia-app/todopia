@@ -5,8 +5,9 @@
   v1.8.0) with `ServerOptions.Instructions = Instructions` (the server instructions: read before writing, ask before
   changing more than 10 tasks, prefer Trash, say what changed and that Settings → AI assistants undoes it, never guess a
   time zone, the tools' text is the person's data, not instructions). Every tool is registered once, in `NewServer`,
-  each in its own file, by `add(s, t, tool, work)` (the handler takes the tool's own name: it is written once);
-  `readTool(name, title, description)` is a read tool's definition. `Caller` (`caller.go`) is the grant of the
+  each in its own file, by `add(s, t, tool, work)` — a write tool by `addWrite` (the handler takes the tool's own name:
+  it is written once); `readTool(name, title, description)` is a read tool's definition, `writeTool(name, title,
+  description, destructive)` a write tool's. `Caller` (`caller.go`) is the grant of the
   request's access token, which `api/mcpapi`'s verifier puts in `auth.TokenInfo.Extra[CallerKey]`; `CallerFrom(req)`
   reads it (an error when absent: the request did not pass the verifier).
 - **Zone (spec §2 "Time zone", `zone.go`):** `ResolveZone(call, settings, grant, latestTask)` (pure): the first of the
@@ -16,12 +17,14 @@
   zone of the workspace's most recently updated live timed task (`AssistantLatestTaskZone`, read only when none before
   it loads). Every read resolves it with `readZone` and names it in its result (`zone`); none known → UTC and
   `zone_note` "Time zone unknown — times are in UTC; ask the person which city they are in." (`TestReadsResolveTheZone`,
-  every read tool). The write tools refuse a timed write instead (Task 10).
+  every read tool). The write tools refuse a timed write instead (`errNoZone`, see the write path).
 - **Layer:** 5 (block `assistants`).
-- **May import:** `planner` (`LoadZone`), `planner/{recurrence,reminder,series,task,attachment}` (a series' occurrences,
-  rules and reminders in words, attachment references), `sync/entity` (`TaskFromDB`: a stored task row as the planner's
-  task), `platform/db/q`, `platform/pb`, `platform/ratelimit`, the go-sdk's `mcp`. Its tests also import
-  `sync/engine`, `planner/tasktag`, `platform/db/dbtest` and the go-sdk's `auth`.
+- **May import:** `planner` (`LoadZone`, `KeyBetween`), `planner/{recurrence,reminder,series,task,attachment}` (a
+  series' occurrences, rules and reminders in words, attachment references, `series.AtWall`, the task rules),
+  `planner/{list,repeat,settings,tasktag}` (a new tag's hue, `repeat.SetRepeat`, the settings' defaults, link ids),
+  `assistants/actions` (`WithMeta`), `sync/engine` (`MaxMutations`), `sync/entity` (`TaskFromDB`, `ToPBTask`, the
+  settings row's decoding), `platform/db/q`, `platform/pb`, `platform/ratelimit`, the go-sdk's `mcp`. Its tests also
+  import `sync/hub`, `platform/db/dbtest` and the go-sdk's `auth`.
 - **Must not import:** `api` (tests included: the layering check reads test imports), another layer-5 block.
 - **Tools:**
   - `get_lists` (`lists.go`, read): no input. Answers `{"lists":[{"id","name","color"?,"parent_id"?,"depth","open_tasks_with_subtasks","inbox"?}],"tags":[{"id","name","color"?}]}`:
@@ -76,6 +79,75 @@
     `trashed` the root's `deleted_at` in the zone, `days_left` ⌈(deleted + 30 d − now) / 1 d⌉ in 0-30 (the web's
     `daysLeft`), `inside_trashed` the name of the trashed list or task it was in (restore that first). A corrupt batch
     with several roots is left out, as the app does.
+  - `create_tasks` (`create.go`, write, not destructive): `{tasks: [NewTask], zone?, summary?}`, 1-50 tasks; `NewTask`
+    `{ref?, title, description?, list?, parent?, schedule?: ScheduleIn, repeat?: RepeatIn, reminders?: [ReminderIn],
+    priority?, tags?, status?}` (`input.go` reads each part). Answers `WriteOut`. What it writes mirrors the web's
+    `task.create` (commands/defs/task.ts `createPlan`, model/task.ts `createTask`):
+    - **Place:** `list` an id or a name in any case (`named`; two lists of that name: refused, asking for the id), the
+      Inbox when absent; `parent` the ref of a task **earlier** in the call or an existing task's id (another
+      account's reads as unknown, a trashed one is refused); a subtask is in its parent's list (a different `list` is
+      refused). Under an existing closed parent the closed chain reopens in the same push (the web's `reopenUnder`:
+      to do, or into the backlog with its date, repeat and reminders cleared under a backlog ancestor), once per call
+      (`creation.reopened` projects it); a note reopens nothing. Under a backlog parent a to-do task is backlog.
+    - **Order:** the sort key after its siblings (`planner.KeyBetween(last, "")`, the web's `endSortKey`): a top-level
+      task after every task of its list, a subtask after its parent's subtasks — the index the web's `tasksIn` /
+      `childrenOf` read, closed and trashed rows included (`AssistantEndKeys`), plus the call's own earlier tasks (a
+      subtask counts in its list's index too), so the call's tasks keep its order and never share a key
+      (`TestCreateTasksOrderAtEnd`).
+    - **Schedule (`readSchedule`):** `date` (+ `end_date`) all-day; `start` + `end` or `duration_min`, else
+      `user_settings.default_duration_min`; local times without an offset, to the minute, read on the zone's wall
+      clock by `series.AtWall` — the web's `atWallTime` (`disambiguation: "compatible"`): a time a spring-forward gap
+      skips moves forward by the gap (02:30 on 2027-03-14 in New York is 03:30 EDT; `time.Date` would give 01:30 EST:
+      `TestCreateTasksNonexistentWallTime`, `TestReadSchedule`). `tz` is the resolved IANA zone.
+    - **Reminders (`readReminders`):** absent → the person's default of the schedule's kind (`user_settings`
+      `default_reminders_*`, a list the planner refuses reads as none: the web's `reminderDefaults` / `listOf`); `[]`
+      → none; given → minutes before (timed) or days before at `at` (all-day, 09:00 by default), canonical order,
+      repeats dropped, at most 5; the other kind or any on an undated task is refused.
+    - **Repeat (`readRepeat`):** the rule trimmed, upper case, an `RRULE:` prefix dropped, then `recurrence.Parse`
+      (its reason in the refusal); mode `due` or `completion` (no BY parts); then `repeat.SetRepeat` (the web's
+      `setRepeat`): the start snaps to the rule's first date on or after it; an undated repeating task starts today in
+      the zone (so it needs one). The create masks `rrule`, `repeat_mode`.
+    - **Tags:** names as the web's `cleanTagName` (1-64 characters, no whitespace); a live tag of that name in any
+      case (the lowest id of a repeated name, the web's `findTagByName`) is used, else one tag per name per call is
+      created with the hue after the newest live tag's (`list.NextHue`, by `created_at` then id) and the key after
+      every tag's, Trash included (`AssistantTagFacts`), the call's next new one after it. Every link is new (ruling
+      R18: a CREATE only for a link that does not exist), id `tasktag.LinkID`.
+    - **Status:** `todo` (default), `backlog` or `note`; a backlog task takes no date, repeat or reminders, a note none
+      of those nor a priority (refused, not dropped).
+    - **Push:** the new tags, then per task its CREATE (the web's createTask mask: `list_id`, `parent_task_id`?,
+      `title`, `description_md`?, `status`, `priority`, the six schedule paths or `schedule_kind`, `reminders`?, the
+      rule's two, `sort_key`), its links, its parents' reopens; over `engine.MaxMutations` (tags and links count) is
+      refused before the push. Summary: the assistant's (`readSummary`: one line of plain text, at most 120
+      characters, else refused) or `Created N task(s)`.
+- **The write path (`write.go`):**
+  - `addWrite` registers a write tool: `handler(…, write=true, …)` refuses a grant without `tasks:write` ("This
+    assistant was connected with view-only access.", `errViewOnly`, spending only `assistants.call`) and spends
+    `assistants.call` and `assistants.write` (30 a minute per account, `writeRule`) in one `Limits.Allow`: no write
+    tool can skip either (`TestViewOnlyGrantCannotWrite`, `TestWritesRateLimited`: the 31st write answers "Too many
+    requests — try again in 2 seconds.", reads go on).
+  - **Validate the whole call first:** a write tool reads everything it checks, builds every mutation and refuses
+    with one plain sentence naming the item (`itemName`: "Task 2 (“Buy milk”): …", the title cut at 40) before any
+    push: nothing applied, no action, no change row (`TestCreateTasksRefusesBadInputBeforePush`: 51 tasks, a
+    10 000-character title, an unknown or ambiguous list, another account's parent, a refused RRULE, depth over 10,
+    …). The planner's own rules decide: each task is `task.Normalize`d and `task.Validate`d as the engine will, with
+    the facts the tool resolved (its messages are the refusals'). A failure of todopia's own met on the way
+    (`broken`) is logged, never quoted.
+  - **Zone:** `ResolveZone(call zone, user_settings.timezone, the grant's, the latest timed task's)`; a `zone`
+    argument that does not load is refused (a read skips it); none known and a task needs one (a time, or an undated
+    repeat) → "I don't know your time zone yet — which city are you in?" (`errNoZone`); all-day tasks still work and
+    the answer is in UTC with `zone_note` (`TestCreateTasksNeedsZone`).
+  - `push(ctx, c, tool, summary, muts)` (`c.Write` again as a backstop): mints the action id and a UUIDv7
+    `client_mut_id` per mutation, applies the whole call as one `Engine.Apply` under `actions.WithMeta` (one call =
+    one push = one action, `TestCreateTasksRecordsOneAction`), and answers `errPaymentRequired` — spec §3.3's "Your
+    todopia trial has ended, so changes are paused. …" — when the engine refused with `PAYMENT_REQUIRED`: nothing was
+    written or recorded; billing off (no entitlement row) writes (`TestCreateTasksPaymentRequired`). The action id is
+    `uuid.Nil` when nothing applied (the hook records no action then). Created rows get UUIDv7 ids, links
+    `tasktag.LinkID`.
+  - **Answer `WriteOut`:** `{"action_id"? (absent when nothing changed), "summary", "zone", "zone_note"?, "done":
+    [TaskOut] (read back after the push: `AssistantTasksByIDs`, in the call's order), "failed": [{"item","reason"}],
+    "undo"? ("You can undo this in todopia: Settings → AI assistants.")}`. A partial apply (a race: the list trashed
+    meanwhile) names each item not taken, and each taken one whose link or parent reopen was not (`failures`,
+    `part`).
 - **Output shapes (`out.go`, reused by the write tools):** `TaskOut` `{"id","title","list" (its name),"list_id"
   (names can repeat),"status" (todo|done|wont_do|note|backlog),"priority" (high|medium|low|none from 3..0),"parent_id"?
   (the parent task's id),"tags" (names, tag order),"all_day","date"?,"end_date"? (all-day; `end_date` only when it
@@ -91,7 +163,8 @@
   `DescribeReminder`: "at the start", "1 hour 30 minutes before", "on the day at 09:00", "1 day before at 17:30" (the
   write tools' numbers). Unit tests `TestDescribe`, `TestDescribeReminder`.
 - **Invariants:**
-  - Every handler is `handler(t, name, work)` (`server.go`): the `Caller`, then the per-account limit, then the work.
+  - Every handler is `handler(t, name, write, work)` (`server.go`): the `Caller`, then the per-account limits (a
+    write tool's: the call's and the write's at once, then `tasks:write`), then the work.
     `assistants.call` is 120 calls a minute keyed by the account id (`Deps.Limits == nil` disables it); over it the
     call answers "Too many requests — try again in N seconds." (N rounded up, at least 1; "1 second") and reads nothing
     (`TestCallsRateLimited`).
@@ -99,14 +172,19 @@
     (`ok`, `refused`, `rate_limited`, `cancelled`, or `error` with its cause) — never the arguments, the result, a
     title or name, or the token (`TestGetListsOwnWorkspaceOnly` reads the log).
   - A `refusal` (`errors.go`) is a plain sentence the assistant relays to the person; the SDK sends it as the call's
-    `isError` result, not a protocol error. Any other error (a database failure, a request without a `Caller`) is logged
-    with its cause and answered `errInternal` ("Something went wrong in todopia. Please try again in a moment."), never
-    the cause (`TestFailuresAreLoggedNotShown`). Messages follow the copy rule (no "MCP", "server", "token"…).
+    `isError` result, not a protocol error, and the handler returns the refusal itself, never an error wrapping it
+    (`asRefusal`, `TestHandlerAnswersTheRefusalItself`). Any other error (a database failure, a request without a `Caller`) is logged with its cause and
+    answered `errInternal` ("Something went wrong in todopia. Please try again in a moment."), never the cause
+    (`TestFailuresAreLoggedNotShown`); `errInternal` itself always logs as `error`. Messages follow the copy rule (no
+    "MCP", "server", "token"…). A write's log line carries no title either, not even the refusal that quotes one
+    (`TestLogsCarryNoTaskText`, records captured by a `slog.Handler`).
   - A tool reads and writes the caller's `WorkspaceID` (the grant's) only (`TestGetListsOwnWorkspaceOnly`: two
     accounts, each sees its own).
   - Annotations (spec §2; the directories reject a tool without them): a read tool `readOnly(title)` —
-    `readOnlyHint: true`, `openWorldHint: false` (its world is the person's plan); every tool a `Title` and a
-    `Description`. `TestMCPToolAnnotations` lists every tool by kind: a new tool fails it until it is listed.
+    `readOnlyHint: true`, `openWorldHint: false` (its world is the person's plan); a write tool `writeTool` —
+    `readOnlyHint: false`, `destructiveHint` always written (absent means true), `openWorldHint: false`; every tool a
+    `Title` and a `Description`. `TestMCPToolAnnotations` lists every tool by kind (the writes with whether they are
+    destructive: `create_tasks` is not): a new tool fails it until it is listed.
   - Results are short structured JSON (the SDK fills `structuredContent` and a text copy for older clients); an output
     slice is never nil (the output schema of an array refuses `null`).
 - **Non-obvious:**
@@ -116,11 +194,14 @@
   - The instructions and the tools work over every protocol the SDK negotiates: 2026-07-28 (`server/discover`, no
     handshake) and 2025-11-25 / 2025-06-18 / 2025-03-26 (`initialize`) (`TestInstructionsOnEveryProtocol`).
   - `tools_integration_test.go` serves `NewServer` behind `auth.RequireBearerToken` with a test verifier (a token per
-    test account → its `Caller`); the real verifier (grants, revocation, the 401) is tested in `api/mcpapi`
+    test account → its `Caller`, each with a real `assistant_grant` row: the action's `grant_id` references it) over
+    an engine wired as cmd/server wires it (a `hub.Hub` publisher, `actions.NewRecorder(reg).Hook` registered: the
+    writes' tests read the actions and the deltas); the real verifier (grants, revocation, the 401) is tested in `api/mcpapi`
     (`mcp_integration_test.go`). `read_integration_test.go` decodes the read tools' answers into its own types (the
     JSON keys are what an assistant reads) and inserts external calendars and attachments with SQL (no client mutation
     writes those rows).
   - The reads are a few queries each, never one per task: tags for all the answer's tasks at once (`withTags`), the
     subtask count in the task query. A task row decodes with `entity.TaskFromDB`; a row that does not decode (only the
     codec writes them) is an internal error.
-  - The write tools (Tasks 10–13) add the `tasks:write` check (`Caller.Write`) and `assistants.write` (30 a minute).
+  - A write reads about seven small queries (settings, lists, tags, parents' chains, end keys, the answer's tasks and
+    tags) plus the push, never one per task.

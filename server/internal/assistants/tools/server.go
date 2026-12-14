@@ -71,12 +71,13 @@ func NewServer(d Deps) *mcp.Server {
 	addFindTasks(s, t)
 	addGetTask(s, t)
 	addGetTrash(s, t)
+	addCreateTasks(s, t)
 	return s
 }
 
-// add registers tool with h as its work, wrapped by handler under the tool's own name.
+// add registers a read tool with h as its work, wrapped by handler under the tool's own name (addWrite: a write tool).
 func add[In, Out any](s *mcp.Server, t *toolset, tool *mcp.Tool, h func(context.Context, Caller, In) (Out, error)) {
-	mcp.AddTool(s, tool, handler(t, tool.Name, h))
+	mcp.AddTool(s, tool, handler(t, tool.Name, false, h))
 }
 
 // readTool is a read tool: its name, title and description, and readOnly's annotations under the same title.
@@ -89,10 +90,12 @@ func readOnly(title string) *mcp.ToolAnnotations {
 	return &mcp.ToolAnnotations{Title: title, ReadOnlyHint: true, OpenWorldHint: new(false)}
 }
 
-// handler makes a tool's work h the SDK's handler: the caller from the access token, the account's call limit, then h.
-// A refusal reaches the assistant as it is; any other error is logged and answered as errInternal. Each call logs one
-// line: the tool, the account, the duration and the outcome — never the arguments or the result.
-func handler[In, Out any](t *toolset, tool string, h func(context.Context, Caller, In) (Out, error)) mcp.ToolHandlerFor[In, Out] {
+// handler makes a tool's work h the SDK's handler: the caller from the access token, the account's limits, then h. A
+// write tool's (write) spends assistants.call and assistants.write in one Allow and is refused to a grant without
+// tasks:write, which spends the call limit only. A refusal reaches the assistant as itself, never a wrapped cause; any
+// other error is logged and answered as errInternal. Each call logs one line: the tool, the account, the duration and
+// the outcome — never the arguments or the result.
+func handler[In, Out any](t *toolset, tool string, write bool, h func(context.Context, Caller, In) (Out, error)) mcp.ToolHandlerFor[In, Out] {
 	return func(ctx context.Context, req *mcp.CallToolRequest, in In) (*mcp.CallToolResult, Out, error) {
 		start := time.Now()
 		var zero Out
@@ -102,36 +105,52 @@ func handler[In, Out any](t *toolset, tool string, h func(context.Context, Calle
 			return nil, zero, errInternal
 		}
 		if t.d.Limits != nil {
-			if ok, wait := t.d.Limits.Allow(ratelimit.Check{Rule: callRule, Key: c.UserID.String()}); !ok {
+			checks := []ratelimit.Check{{Rule: callRule, Key: c.UserID.String()}}
+			if write && c.Write {
+				checks = append(checks, ratelimit.Check{Rule: writeRule, Key: c.UserID.String()})
+			}
+			if ok, wait := t.d.Limits.Allow(checks...); !ok {
 				err := tooMany(wait)
 				t.log(ctx, tool, c.UserID, start, err)
 				return nil, zero, err
 			}
+		}
+		if write && !c.Write {
+			t.log(ctx, tool, c.UserID, start, errViewOnly)
+			return nil, zero, errViewOnly
 		}
 		out, err := h(ctx, c, in)
 		t.log(ctx, tool, c.UserID, start, err)
 		if err == nil {
 			return nil, out, nil
 		}
-		var r *refusal
-		if errors.As(err, &r) {
-			return nil, zero, err
+		if r, ok := asRefusal(err); ok {
+			return nil, zero, r
 		}
 		return nil, zero, errInternal
 	}
+}
+
+// asRefusal is the refusal err is or wraps, errInternal excepted: that one stands for a failure, whose cause is logged.
+func asRefusal(err error) (*refusal, bool) {
+	var r *refusal
+	if !errors.As(err, &r) || r == errInternal {
+		return nil, false
+	}
+	return r, true
 }
 
 // log writes a call's one line: outcome ok, refused, rate_limited, cancelled or error (with its cause, which never
 // carries the person's data: a database or protocol failure).
 func (t *toolset) log(ctx context.Context, tool string, user uuid.UUID, start time.Time, err error) {
 	attrs := []any{"tool", tool, "user", user.String(), "duration", time.Since(start)}
-	var r *refusal
+	r, refused := asRefusal(err)
 	switch {
 	case err == nil:
 		t.d.Log.InfoContext(ctx, "assistants: tool call", append(attrs, "outcome", "ok")...)
-	case errors.As(err, &r) && r.limited:
+	case refused && r.limited:
 		t.d.Log.InfoContext(ctx, "assistants: tool call", append(attrs, "outcome", "rate_limited")...)
-	case errors.As(err, &r):
+	case refused:
 		t.d.Log.InfoContext(ctx, "assistants: tool call", append(attrs, "outcome", "refused")...)
 	case ctx.Err() != nil:
 		t.d.Log.InfoContext(ctx, "assistants: tool call", append(attrs, "outcome", "cancelled")...)

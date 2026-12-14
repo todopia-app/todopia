@@ -130,6 +130,49 @@ func (q *Queries) AssistantAttachmentNames(ctx context.Context, arg AssistantAtt
 	return items, nil
 }
 
+const assistantEndKeys = `-- name: AssistantEndKeys :many
+SELECT 'list'::text AS kind, t.list_id AS id, max(t.sort_key)::text AS last_key
+FROM task t WHERE t.workspace_id = $1 AND t.list_id = ANY($2::uuid[]) GROUP BY t.list_id
+UNION ALL
+SELECT 'parent'::text, t.parent_task_id, max(t.sort_key)::text
+FROM task t WHERE t.workspace_id = $1 AND t.parent_task_id = ANY($3::uuid[]) GROUP BY t.parent_task_id
+`
+
+type AssistantEndKeysParams struct {
+	WorkspaceID pgtype.UUID
+	ListIds     []pgtype.UUID
+	ParentIds   []pgtype.UUID
+}
+
+type AssistantEndKeysRow struct {
+	Kind    string
+	ID      pgtype.UUID
+	LastKey string
+}
+
+// create_tasks: the last sort key (byte order) of every task in each of @list_ids, subtasks included, and of the
+// subtasks of each of @parent_ids, closed and trashed rows included: the index the web's endSortKey reads
+// (engine.tasksIn and childrenOf), so a new task goes after all of them and never repeats a key.
+func (q *Queries) AssistantEndKeys(ctx context.Context, arg AssistantEndKeysParams) ([]AssistantEndKeysRow, error) {
+	rows, err := q.db.Query(ctx, assistantEndKeys, arg.WorkspaceID, arg.ListIds, arg.ParentIds)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	var items []AssistantEndKeysRow
+	for rows.Next() {
+		var i AssistantEndKeysRow
+		if err := rows.Scan(&i.Kind, &i.ID, &i.LastKey); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
 const assistantFindTasks = `-- name: AssistantFindTasks :many
 SELECT t.id, t.workspace_id, t.list_id, t.parent_task_id, t.title, t.description_md, t.status, t.priority, t.sort_key, t.completed_at, t.schedule_kind, t.start_date, t.end_date, t.start_at, t.end_at, t.tz, t.created_at, t.updated_at, t.deleted_at, t.trash_batch_id, t.rrule, t.repeat_mode, t.exdates, t.reminders, t.cover, t.header_sort_key, l.name AS list_name,
        (SELECT count(*) FROM task c WHERE c.parent_task_id = t.id AND c.deleted_at IS NULL)::bigint AS subtasks
@@ -255,15 +298,17 @@ func (q *Queries) AssistantLatestTaskZone(ctx context.Context, workspaceID pgtyp
 }
 
 const assistantListNames = `-- name: AssistantListNames :many
-SELECT id, name FROM list WHERE workspace_id = $1 AND deleted_at IS NULL ORDER BY sort_key, id
+SELECT id, name, kind FROM list WHERE workspace_id = $1 AND deleted_at IS NULL ORDER BY sort_key, id
 `
 
 type AssistantListNamesRow struct {
 	ID   pgtype.UUID
 	Name string
+	Kind string
 }
 
-// find_tasks: the workspace's live lists, to match a list filter by id or name.
+// find_tasks and create_tasks: the workspace's live lists, to match a list argument by id or name (create_tasks puts a
+// task without one in the Inbox, kind 'inbox').
 func (q *Queries) AssistantListNames(ctx context.Context, workspaceID pgtype.UUID) ([]AssistantListNamesRow, error) {
 	rows, err := q.db.Query(ctx, assistantListNames, workspaceID)
 	if err != nil {
@@ -273,7 +318,7 @@ func (q *Queries) AssistantListNames(ctx context.Context, workspaceID pgtype.UUI
 	var items []AssistantListNamesRow
 	for rows.Next() {
 		var i AssistantListNamesRow
-		if err := rows.Scan(&i.ID, &i.Name); err != nil {
+		if err := rows.Scan(&i.ID, &i.Name, &i.Kind); err != nil {
 			return nil, err
 		}
 		items = append(items, i)
@@ -330,6 +375,67 @@ func (q *Queries) AssistantLists(ctx context.Context, workspaceID pgtype.UUID) (
 		return nil, err
 	}
 	return items, nil
+}
+
+const assistantSettings = `-- name: AssistantSettings :one
+SELECT id, workspace_id, user_id, week_start, time_format, default_duration_min, created_at, updated_at, timezone, default_reminders_timed, default_reminders_all_day, title_case, hide_completed, completion_sound, highlight_weekends, celebrations_off, day_progress_today_only, motto, motto_hidden, hide_notes, theme, theme_light, theme_dark, cursor_size, sidebar_covers, hide_completed_subtasks, app_icon, mascot_off, mascot_sounds_off, mascot_lighting, night_hidden, night_start_min, night_end_min, weather, weather_place, weather_lat, weather_lon, temperature_unit, onboarding_pending, done_keeps_date, delete_needs_mod, weekly_report_off FROM user_settings WHERE workspace_id = $1 AND user_id = $2
+`
+
+type AssistantSettingsParams struct {
+	WorkspaceID pgtype.UUID
+	UserID      pgtype.UUID
+}
+
+// The write tools: the person's settings row (time zone, default task length, default reminders); none until the
+// workspace's first bootstrap wrote it.
+func (q *Queries) AssistantSettings(ctx context.Context, arg AssistantSettingsParams) (UserSetting, error) {
+	row := q.db.QueryRow(ctx, assistantSettings, arg.WorkspaceID, arg.UserID)
+	var i UserSetting
+	err := row.Scan(
+		&i.ID,
+		&i.WorkspaceID,
+		&i.UserID,
+		&i.WeekStart,
+		&i.TimeFormat,
+		&i.DefaultDurationMin,
+		&i.CreatedAt,
+		&i.UpdatedAt,
+		&i.Timezone,
+		&i.DefaultRemindersTimed,
+		&i.DefaultRemindersAllDay,
+		&i.TitleCase,
+		&i.HideCompleted,
+		&i.CompletionSound,
+		&i.HighlightWeekends,
+		&i.CelebrationsOff,
+		&i.DayProgressTodayOnly,
+		&i.Motto,
+		&i.MottoHidden,
+		&i.HideNotes,
+		&i.Theme,
+		&i.ThemeLight,
+		&i.ThemeDark,
+		&i.CursorSize,
+		&i.SidebarCovers,
+		&i.HideCompletedSubtasks,
+		&i.AppIcon,
+		&i.MascotOff,
+		&i.MascotSoundsOff,
+		&i.MascotLighting,
+		&i.NightHidden,
+		&i.NightStartMin,
+		&i.NightEndMin,
+		&i.Weather,
+		&i.WeatherPlace,
+		&i.WeatherLat,
+		&i.WeatherLon,
+		&i.TemperatureUnit,
+		&i.OnboardingPending,
+		&i.DoneKeepsDate,
+		&i.DeleteNeedsMod,
+		&i.WeeklyReportOff,
+	)
+	return i, err
 }
 
 const assistantSettingsZone = `-- name: AssistantSettingsZone :one
@@ -419,6 +525,26 @@ func (q *Queries) AssistantSubtasks(ctx context.Context, arg AssistantSubtasksPa
 	return items, nil
 }
 
+const assistantTagFacts = `-- name: AssistantTagFacts :one
+SELECT coalesce((SELECT max(g.sort_key) FROM tag g WHERE g.workspace_id = $1), '')::text AS last_key,
+       coalesce((SELECT g.color FROM tag g WHERE g.workspace_id = $1 AND g.deleted_at IS NULL
+                 ORDER BY g.created_at DESC, g.id DESC LIMIT 1), '')::text AS newest_color
+`
+
+type AssistantTagFactsRow struct {
+	LastKey     string
+	NewestColor string
+}
+
+// create_tasks: what a new tag's place and colour follow, as the web's tag create: the last sort key of the
+// workspace's tags (Trash included, byte order) and the colour of its newest live tag (by created_at, then id).
+func (q *Queries) AssistantTagFacts(ctx context.Context, workspaceID pgtype.UUID) (AssistantTagFactsRow, error) {
+	row := q.db.QueryRow(ctx, assistantTagFacts, workspaceID)
+	var i AssistantTagFactsRow
+	err := row.Scan(&i.LastKey, &i.NewestColor)
+	return i, err
+}
+
 const assistantTags = `-- name: AssistantTags :many
 SELECT id, name, color FROM tag WHERE workspace_id = $1 AND deleted_at IS NULL ORDER BY sort_key, id
 `
@@ -505,6 +631,79 @@ func (q *Queries) AssistantTask(ctx context.Context, arg AssistantTaskParams) (A
 	return i, err
 }
 
+const assistantTaskChains = `-- name: AssistantTaskChains :many
+WITH RECURSIVE chain AS (
+    SELECT t.id AS root, t.id, t.parent_task_id, 1 AS depth
+    FROM task t WHERE t.workspace_id = $1 AND t.id = ANY($2::uuid[])
+    UNION ALL
+    SELECT c.root, p.id, p.parent_task_id, c.depth + 1
+    FROM task p JOIN chain c ON p.id = c.parent_task_id
+    WHERE p.workspace_id = $1 AND c.depth < 64
+)
+SELECT c.root::uuid AS root, t.id, t.workspace_id, t.list_id, t.parent_task_id, t.title, t.description_md, t.status, t.priority, t.sort_key, t.completed_at, t.schedule_kind, t.start_date, t.end_date, t.start_at, t.end_at, t.tz, t.created_at, t.updated_at, t.deleted_at, t.trash_batch_id, t.rrule, t.repeat_mode, t.exdates, t.reminders, t.cover, t.header_sort_key FROM chain c JOIN task t ON t.id = c.id ORDER BY c.root, c.depth
+`
+
+type AssistantTaskChainsParams struct {
+	WorkspaceID pgtype.UUID
+	Ids         []pgtype.UUID
+}
+
+type AssistantTaskChainsRow struct {
+	Root pgtype.UUID
+	Task Task
+}
+
+// create_tasks: each task of the workspace among @ids (a new subtask's parent) and its ancestors up to the top, in Trash
+// or not, nearest first (depth 1 = the task itself), whole rows: the new subtask's depth, list and the closed chain
+// it reopens. Depth-bounded as TaskAncestors.
+func (q *Queries) AssistantTaskChains(ctx context.Context, arg AssistantTaskChainsParams) ([]AssistantTaskChainsRow, error) {
+	rows, err := q.db.Query(ctx, assistantTaskChains, arg.WorkspaceID, arg.Ids)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	var items []AssistantTaskChainsRow
+	for rows.Next() {
+		var i AssistantTaskChainsRow
+		if err := rows.Scan(
+			&i.Root,
+			&i.Task.ID,
+			&i.Task.WorkspaceID,
+			&i.Task.ListID,
+			&i.Task.ParentTaskID,
+			&i.Task.Title,
+			&i.Task.DescriptionMd,
+			&i.Task.Status,
+			&i.Task.Priority,
+			&i.Task.SortKey,
+			&i.Task.CompletedAt,
+			&i.Task.ScheduleKind,
+			&i.Task.StartDate,
+			&i.Task.EndDate,
+			&i.Task.StartAt,
+			&i.Task.EndAt,
+			&i.Task.Tz,
+			&i.Task.CreatedAt,
+			&i.Task.UpdatedAt,
+			&i.Task.DeletedAt,
+			&i.Task.TrashBatchID,
+			&i.Task.Rrule,
+			&i.Task.RepeatMode,
+			&i.Task.Exdates,
+			&i.Task.Reminders,
+			&i.Task.Cover,
+			&i.Task.HeaderSortKey,
+		); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
 const assistantTaskTags = `-- name: AssistantTaskTags :many
 SELECT tt.task_id, g.name FROM task_tag tt JOIN tag g ON g.id = tt.tag_id
 WHERE tt.workspace_id = $1 AND tt.task_id = ANY($2::uuid[]) AND g.deleted_at IS NULL
@@ -532,6 +731,75 @@ func (q *Queries) AssistantTaskTags(ctx context.Context, arg AssistantTaskTagsPa
 	for rows.Next() {
 		var i AssistantTaskTagsRow
 		if err := rows.Scan(&i.TaskID, &i.Name); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
+const assistantTasksByIDs = `-- name: AssistantTasksByIDs :many
+SELECT t.id, t.workspace_id, t.list_id, t.parent_task_id, t.title, t.description_md, t.status, t.priority, t.sort_key, t.completed_at, t.schedule_kind, t.start_date, t.end_date, t.start_at, t.end_at, t.tz, t.created_at, t.updated_at, t.deleted_at, t.trash_batch_id, t.rrule, t.repeat_mode, t.exdates, t.reminders, t.cover, t.header_sort_key, l.name AS list_name,
+       (SELECT count(*) FROM task c WHERE c.parent_task_id = t.id AND c.deleted_at IS NULL)::bigint AS subtasks
+FROM task t JOIN list l ON l.id = t.list_id
+WHERE t.workspace_id = $1 AND t.id = ANY($2::uuid[])
+`
+
+type AssistantTasksByIDsParams struct {
+	WorkspaceID pgtype.UUID
+	Ids         []pgtype.UUID
+}
+
+type AssistantTasksByIDsRow struct {
+	Task     Task
+	ListName string
+	Subtasks int64
+}
+
+// The write tools' answer: the workspace's tasks among @ids (in Trash or not), each with its list's name and live
+// subtasks.
+func (q *Queries) AssistantTasksByIDs(ctx context.Context, arg AssistantTasksByIDsParams) ([]AssistantTasksByIDsRow, error) {
+	rows, err := q.db.Query(ctx, assistantTasksByIDs, arg.WorkspaceID, arg.Ids)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	var items []AssistantTasksByIDsRow
+	for rows.Next() {
+		var i AssistantTasksByIDsRow
+		if err := rows.Scan(
+			&i.Task.ID,
+			&i.Task.WorkspaceID,
+			&i.Task.ListID,
+			&i.Task.ParentTaskID,
+			&i.Task.Title,
+			&i.Task.DescriptionMd,
+			&i.Task.Status,
+			&i.Task.Priority,
+			&i.Task.SortKey,
+			&i.Task.CompletedAt,
+			&i.Task.ScheduleKind,
+			&i.Task.StartDate,
+			&i.Task.EndDate,
+			&i.Task.StartAt,
+			&i.Task.EndAt,
+			&i.Task.Tz,
+			&i.Task.CreatedAt,
+			&i.Task.UpdatedAt,
+			&i.Task.DeletedAt,
+			&i.Task.TrashBatchID,
+			&i.Task.Rrule,
+			&i.Task.RepeatMode,
+			&i.Task.Exdates,
+			&i.Task.Reminders,
+			&i.Task.Cover,
+			&i.Task.HeaderSortKey,
+			&i.ListName,
+			&i.Subtasks,
+		); err != nil {
 			return nil, err
 		}
 		items = append(items, i)

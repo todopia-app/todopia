@@ -217,8 +217,9 @@ WHERE tt.workspace_id = @workspace_id AND tt.task_id = ANY(@task_ids::uuid[]) AN
 ORDER BY g.sort_key, g.id;
 
 -- name: AssistantListNames :many
--- find_tasks: the workspace's live lists, to match a list filter by id or name.
-SELECT id, name FROM list WHERE workspace_id = $1 AND deleted_at IS NULL ORDER BY sort_key, id;
+-- find_tasks and create_tasks: the workspace's live lists, to match a list argument by id or name (create_tasks puts a
+-- task without one in the Inbox, kind 'inbox').
+SELECT id, name, kind FROM list WHERE workspace_id = $1 AND deleted_at IS NULL ORDER BY sort_key, id;
 
 -- name: AssistantAttachmentNames :many
 -- get_task: the names of the workspace's attachments among @ids (those a description refers to).
@@ -258,3 +259,47 @@ WITH counts AS (
 SELECT r.kind, r.id, r.batch, r.title, r.deleted_at, r.container_trashed, r.container, c.items
 FROM roots r JOIN counts c ON c.batch = r.batch
 ORDER BY r.deleted_at DESC, r.batch DESC, r.id;
+
+-- name: AssistantSettings :one
+-- The write tools: the person's settings row (time zone, default task length, default reminders); none until the
+-- workspace's first bootstrap wrote it.
+SELECT * FROM user_settings WHERE workspace_id = $1 AND user_id = $2;
+
+-- name: AssistantTaskChains :many
+-- create_tasks: each task of the workspace among @ids (a new subtask's parent) and its ancestors up to the top, in Trash
+-- or not, nearest first (depth 1 = the task itself), whole rows: the new subtask's depth, list and the closed chain
+-- it reopens. Depth-bounded as TaskAncestors.
+WITH RECURSIVE chain AS (
+    SELECT t.id AS root, t.id, t.parent_task_id, 1 AS depth
+    FROM task t WHERE t.workspace_id = @workspace_id AND t.id = ANY(@ids::uuid[])
+    UNION ALL
+    SELECT c.root, p.id, p.parent_task_id, c.depth + 1
+    FROM task p JOIN chain c ON p.id = c.parent_task_id
+    WHERE p.workspace_id = @workspace_id AND c.depth < 64
+)
+SELECT c.root::uuid AS root, sqlc.embed(t) FROM chain c JOIN task t ON t.id = c.id ORDER BY c.root, c.depth;
+
+-- name: AssistantEndKeys :many
+-- create_tasks: the last sort key (byte order) of every task in each of @list_ids, subtasks included, and of the
+-- subtasks of each of @parent_ids, closed and trashed rows included: the index the web's endSortKey reads
+-- (engine.tasksIn and childrenOf), so a new task goes after all of them and never repeats a key.
+SELECT 'list'::text AS kind, t.list_id AS id, max(t.sort_key)::text AS last_key
+FROM task t WHERE t.workspace_id = @workspace_id AND t.list_id = ANY(@list_ids::uuid[]) GROUP BY t.list_id
+UNION ALL
+SELECT 'parent'::text, t.parent_task_id, max(t.sort_key)::text
+FROM task t WHERE t.workspace_id = @workspace_id AND t.parent_task_id = ANY(@parent_ids::uuid[]) GROUP BY t.parent_task_id;
+
+-- name: AssistantTagFacts :one
+-- create_tasks: what a new tag's place and colour follow, as the web's tag create: the last sort key of the
+-- workspace's tags (Trash included, byte order) and the colour of its newest live tag (by created_at, then id).
+SELECT coalesce((SELECT max(g.sort_key) FROM tag g WHERE g.workspace_id = @workspace_id), '')::text AS last_key,
+       coalesce((SELECT g.color FROM tag g WHERE g.workspace_id = @workspace_id AND g.deleted_at IS NULL
+                 ORDER BY g.created_at DESC, g.id DESC LIMIT 1), '')::text AS newest_color;
+
+-- name: AssistantTasksByIDs :many
+-- The write tools' answer: the workspace's tasks among @ids (in Trash or not), each with its list's name and live
+-- subtasks.
+SELECT sqlc.embed(t), l.name AS list_name,
+       (SELECT count(*) FROM task c WHERE c.parent_task_id = t.id AND c.deleted_at IS NULL)::bigint AS subtasks
+FROM task t JOIN list l ON l.id = t.list_id
+WHERE t.workspace_id = @workspace_id AND t.id = ANY(@ids::uuid[]);

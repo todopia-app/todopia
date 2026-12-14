@@ -10,7 +10,8 @@
 - **Invariants:**
   - An assistant changes data only through `Engine.Apply` as the person, its context carrying `actions.WithMeta`: the
     payment gate, validation, conflicts, the change log and the publish are a client's. One write tool call is one
-    push (at most `engine.MaxMutations`).
+    push (at most `engine.MaxMutations`), made by `tools`' `push` alone (`write.go`: the action id, the
+    `client_mut_id`s, the payment refusal), after the whole call was validated.
   - What the tools create gets ids the tools mint as a client does (UUIDv7; a `task_tag` the UUIDv5 of its pair):
     root invariant 5's exception.
 - **Packages:** `assistants/tools` (the MCP tool server; its own [AGENTS.md](tools/AGENTS.md)), `assistants/actions`.

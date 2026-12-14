@@ -22,12 +22,14 @@ import (
 	"github.com/modelcontextprotocol/go-sdk/mcp"
 	"google.golang.org/protobuf/types/known/fieldmaskpb"
 
+	"todopia/server/internal/assistants/actions"
 	"todopia/server/internal/assistants/tools"
 	"todopia/server/internal/platform/db/dbtest"
 	pb "todopia/server/internal/platform/pb/todopia/sync/v1"
 	"todopia/server/internal/platform/ratelimit"
 	"todopia/server/internal/sync/engine"
 	"todopia/server/internal/sync/entity"
+	"todopia/server/internal/sync/hub"
 )
 
 func TestMain(m *testing.M) { os.Exit(dbtest.Main(m)) }
@@ -53,6 +55,30 @@ type logBuf struct {
 func (l *logBuf) Write(p []byte) (int, error) { l.mu.Lock(); defer l.mu.Unlock(); return l.b.Write(p) }
 func (l *logBuf) String() string              { l.mu.Lock(); defer l.mu.Unlock(); return l.b.String() }
 
+// records captures the tools' log records (and writes them as text to a logBuf).
+type records struct {
+	mu   sync.Mutex
+	recs []slog.Record
+	text slog.Handler
+}
+
+func (r *records) Enabled(context.Context, slog.Level) bool { return true }
+func (r *records) Handle(ctx context.Context, rec slog.Record) error {
+	r.mu.Lock()
+	r.recs = append(r.recs, rec.Clone())
+	r.mu.Unlock()
+	return r.text.Handle(ctx, rec)
+}
+func (r *records) WithAttrs([]slog.Attr) slog.Handler { panic("the tools log without With") }
+func (r *records) WithGroup(string) slog.Handler      { panic("the tools log without groups") }
+
+// all is every record so far.
+func (r *records) all() []slog.Record {
+	r.mu.Lock()
+	defer r.mu.Unlock()
+	return slices.Clone(r.recs)
+}
+
 // env serves the tool server over streamable HTTP behind a bearer check whose tokens are the test's accounts (api/mcpapi
 // serves it behind the grants' check; its tests cover that one).
 type env struct {
@@ -61,7 +87,9 @@ type env struct {
 	pool *pgxpool.Pool
 	clk  *clock
 	eng  *engine.Engine
+	hub  *hub.Hub
 	logs *logBuf
+	recs *records
 	url  string
 
 	mu      sync.Mutex
@@ -71,20 +99,23 @@ type env struct {
 // noCaller is a token the test verifier passes without a Caller (a handler mounted behind another check).
 const noCaller = "no-caller"
 
-// account is a person with a personal workspace and an assistant's token.
+// account is a person with a personal workspace and an assistant's token (its grant: grant).
 type account struct {
-	user, ws, inbox uuid.UUID
-	token           string
+	user, ws, inbox, grant uuid.UUID
+	token                  string
 }
 
 func newEnv(t *testing.T) *env {
 	t.Helper()
 	pool := dbtest.Pool(t)
 	e := &env{t: t, ctx: context.Background(), pool: pool, clk: &clock{t: time.Date(2026, 12, 13, 10, 0, 0, 0, time.UTC)}, logs: &logBuf{},
-		callers: map[string]tools.Caller{}}
-	e.eng = engine.New(pool, entity.Default(entity.Options{}), nil, e.clk.now)
-	srv := tools.NewServer(tools.Deps{DB: pool, Engine: e.eng, Limits: ratelimit.New(e.clk.now),
-		Log: slog.New(slog.NewTextHandler(e.logs, nil)), Now: e.clk.now})
+		hub: hub.New(64), callers: map[string]tools.Caller{}}
+	e.recs = &records{text: slog.NewTextHandler(e.logs, nil)}
+	// As cmd/server wires it: the hub publishes the pushes, the action log's hook records the assistants'.
+	reg := entity.Default(entity.Options{})
+	e.eng = engine.New(pool, reg, e.hub, e.clk.now)
+	e.eng.OnApply(actions.NewRecorder(reg).Hook)
+	srv := tools.NewServer(tools.Deps{DB: pool, Engine: e.eng, Limits: ratelimit.New(e.clk.now), Log: slog.New(e.recs), Now: e.clk.now})
 	verify := func(_ context.Context, token string, _ *http.Request) (*auth.TokenInfo, error) {
 		if token == noCaller {
 			return &auth.TokenInfo{UserID: "someone"}, nil
@@ -117,9 +148,15 @@ func (e *env) account() account {
 	if err := e.pool.QueryRow(e.ctx, `SELECT id FROM list WHERE workspace_id = $1 AND kind = 'inbox'`, a.ws).Scan(&a.inbox); err != nil {
 		e.t.Fatal(err)
 	}
-	a.token = "test-token-" + a.user.String()
+	a.token, a.grant = "test-token-"+a.user.String(), uuid.New()
+	const client = "https://claude.ai/oauth/mcp-oauth-client-metadata"
+	if _, err := e.pool.Exec(e.ctx, `INSERT INTO assistant_grant (id, user_id, workspace_id, client_id, client_name, hosted, scopes, zone,
+		created_at, last_used_at, expires_at) VALUES ($1, $2, $3, $4, 'Claude', true, '{tasks:read,tasks:write}', 'Europe/Chisinau', now(), now(),
+		now() + interval '90 days')`, a.grant, a.user, a.ws, client); err != nil {
+		e.t.Fatal(err)
+	}
 	e.mu.Lock()
-	e.callers[a.token] = tools.Caller{GrantID: uuid.New(), UserID: a.user, WorkspaceID: a.ws, ClientID: "https://claude.ai/oauth/mcp-oauth-client-metadata",
+	e.callers[a.token] = tools.Caller{GrantID: a.grant, UserID: a.user, WorkspaceID: a.ws, ClientID: client,
 		ClientName: "Claude", Write: true, Zone: "Europe/Chisinau"}
 	e.mu.Unlock()
 	return a
@@ -259,6 +296,8 @@ func TestMCPToolAnnotations(t *testing.T) {
 	e := newEnv(t)
 	a := e.account()
 	reads := []string{"get_lists", "get_agenda", "find_tasks", "get_task", "get_trash"}
+	// The write tools, each with whether it is destructive (it can remove something: the assistant asks first).
+	writes := map[string]bool{"create_tasks": false}
 	res, err := e.connect(a.token, "").ListTools(e.ctx, nil)
 	if err != nil {
 		t.Fatal(err)
@@ -274,6 +313,15 @@ func TestMCPToolAnnotations(t *testing.T) {
 		if slices.Contains(reads, tool.Name) && !an.ReadOnlyHint {
 			t.Errorf("%s: readOnlyHint false, want true", tool.Name)
 		}
+		if destructive, ok := writes[tool.Name]; ok {
+			if an.ReadOnlyHint {
+				t.Errorf("%s: readOnlyHint true on a write tool", tool.Name)
+			}
+			// An absent destructiveHint means true (the MCP default): a write tool always says.
+			if an.DestructiveHint == nil || *an.DestructiveHint != destructive {
+				t.Errorf("%s: destructiveHint %v, want %v", tool.Name, an.DestructiveHint, destructive)
+			}
+		}
 		if an.OpenWorldHint == nil || *an.OpenWorldHint {
 			t.Errorf("%s: openWorldHint %v, want false", tool.Name, an.OpenWorldHint)
 		}
@@ -282,7 +330,11 @@ func TestMCPToolAnnotations(t *testing.T) {
 		}
 	}
 	slices.Sort(names)
-	if want := slices.Sorted(slices.Values(reads)); !slices.Equal(names, want) {
+	want := slices.Clone(reads)
+	for name := range writes {
+		want = append(want, name)
+	}
+	if slices.Sort(want); !slices.Equal(names, want) {
 		t.Fatalf("tools %v, want %v", names, want)
 	}
 }
