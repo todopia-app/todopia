@@ -24,9 +24,9 @@ func NewRecorder(reg *entity.Registry) *Recorder { return &Recorder{reg: reg} }
 // Hook implements engine.Hook (cmd/server registers it with Engine.OnApply). A push whose context carries neither a
 // Meta nor an undo, any client's, costs one context lookup and records nothing. An undo's push (WithUndo) marks its
 // action undone (markUndone) and records nothing else. Otherwise it writes the push as Meta's action, one INSERT in
-// the push's transaction: the account is the push's actor, the time its clock, and every root row a Step. A push
-// that changed rows but has no root row (a batch purge) is an error: no assistant change may go unrecorded. An error
-// rolls the push back.
+// the push's transaction: the account is the push's actor, the time its clock, and every root row a Step. A mutation
+// of the push that changed rows but has no root row (a batch purge) is an error, whatever the push's other mutations
+// recorded: no assistant change may go unrecorded. An error rolls the push back.
 func (r *Recorder) Hook(ctx context.Context, tx pgx.Tx, changes []engine.Change) error {
 	rec, ok := recordFrom(ctx)
 	if !ok || len(changes) == 0 {
@@ -59,8 +59,8 @@ func (r *Recorder) Hook(ctx context.Context, tx pgx.Tx, changes []engine.Change)
 	if err != nil {
 		return fmt.Errorf("actions: action %s: %w", m.ID, err)
 	}
-	if len(steps) == 0 {
-		return fmt.Errorf("actions: action %s changed %d rows and has no step", m.ID, len(changes))
+	if cmid, ok := unrecorded(changes, steps); ok {
+		return fmt.Errorf("actions: action %s: mutation %s changed rows and has no step", m.ID, cmid)
 	}
 	raw, err := encodeSteps(steps)
 	if err != nil {
@@ -138,6 +138,20 @@ func (r *Recorder) encode(row entity.Row) (*pb.Change, error) {
 		return nil, fmt.Errorf("encode %s %s before: %w", row.Kind(), row.ID(), err)
 	}
 	return out, nil
+}
+
+// unrecorded returns the client_mut_id of a mutation among changes that has no step (a batch purge: no root row).
+func unrecorded(changes []engine.Change, steps []Step) (string, bool) {
+	recorded := make(map[string]bool, len(steps))
+	for _, s := range steps {
+		recorded[s.After.GetClientMutId()] = true
+	}
+	for _, c := range changes {
+		if cmid := c.Msg.GetClientMutId(); !recorded[cmid] {
+			return cmid, true
+		}
+	}
+	return "", false
 }
 
 func trashBatch(c *pb.Change) string {

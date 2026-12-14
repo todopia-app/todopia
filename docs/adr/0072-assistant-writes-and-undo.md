@@ -100,5 +100,5 @@ person's other devices; the engine already loads each mutation's own row under t
 - An action row holds a before and an after per root row of one push: its size is bounded by a push.
 - The inverse is computed on the server from the recorded steps and the rows as they are now, not by a client's runner
   (decision 6); an undo costs the action's read, up to four reads of its rows and one push.
-- A recorded push that changed rows but has no root row (a batch purge, which no tool sends) is refused: no assistant
-  change goes unrecorded.
+- A recorded push with a mutation that changed rows but has no root row (a batch purge, which no tool sends) is
+  refused whole, whatever its other mutations recorded: no assistant change goes unrecorded.

@@ -50,8 +50,10 @@
   - One INSERT in the push's own transaction: a rolled back push leaves no action
     (`TestHookWritesNothingWhenPushRollsBack`); a rejected mutation emits no change, so no step
     (`TestHookSkipsRejectedMutations`); a push whose every mutation is refused changed nothing and is no action.
-  - A recorded push without its action id, actor or clock, or with changes but no step (a batch purge, which no tool
-    sends), is an error and rolls the push back: no assistant change goes unrecorded (`TestHookRefusesAPushWithoutSteps`).
+  - A recorded push without its action id, actor or clock, or with a mutation that changed rows but has no step (a
+    batch purge, which no tool sends — checked per `client_mut_id`, so a step of another mutation of the push does not
+    cover it), is an error and rolls the push back: no assistant change goes unrecorded
+    (`TestHookRefusesAPushWithoutSteps`, `TestHookRefusesAMutationWithoutSteps`).
   - The row outlives its grant: `grant_id` goes NULL (a hosted assistant's reconnect replaces its grant) and
     `client_id`, `client_name` and `known` (the grant's known assistant key at the time, ruling R42: Settings shows what the
     consent page showed, even after Disconnect) stay, so the action is still shown and undoable by its client

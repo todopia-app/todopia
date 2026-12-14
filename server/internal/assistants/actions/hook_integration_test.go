@@ -333,6 +333,29 @@ func TestHookRefusesAPushWithoutSteps(t *testing.T) {
 	}
 }
 
+// The guard is per mutation, not per push: a batch purge mixed with an update that does record a step still leaves
+// the purge unrecorded, so the whole push is refused and rolled back (ADR 0072: no assistant change goes unrecorded).
+func TestHookRefusesAMutationWithoutSteps(t *testing.T) {
+	e := newEnv(t)
+	parent, child, other, batch := uuid.New(), uuid.New(), uuid.New(), uuid.New()
+	wantAcks(t, e.apply(e.ctx, createTask(parent, e.inbox, "Parent"), createSubtask(child, parent, e.inbox, "Child"),
+		createTask(other, e.inbox, "Other")))
+	wantAcks(t, e.apply(e.ctx, trashTask(parent, batch)))
+	if _, err := e.eng.Apply(actions.WithMeta(e.ctx, e.meta("update_tasks", "")), e.ws, e.user,
+		[]*pb.Mutation{renameTask(other, "Renamed"), purgeBatch(parent, batch)}); err == nil {
+		t.Fatal("a recorded push with a batch purge applied, want an error")
+	}
+	if n := e.actionCount(); n != 0 {
+		t.Fatalf("assistant_action rows after a refused push = %d, want 0", n)
+	}
+	if s := e.mustTask(other); s.title != "Other" {
+		t.Fatalf("other %+v: want the rename rolled back", s)
+	}
+	if n := e.count(`SELECT count(*) FROM task WHERE trash_batch_id = $1`, batch); n != 2 {
+		t.Fatalf("rows of the batch after a refused purge = %d, want 2", n)
+	}
+}
+
 func TestHookSkipsRejectedMutations(t *testing.T) {
 	e := newEnv(t)
 	id := uuid.New()
