@@ -366,7 +366,10 @@
     tags; update_tasks also the patched tasks' subtrees and links) plus the push, never one per task; manage_lists and
     manage_tags one each, move_to_trash two, restore_from_trash up to three.
   - The organize tools' tests (`organize_integration_test.go`) check with `covers` that each write's action has one
-    step per mutation of its push, in order (entity, id, op, a DELETE's batch): what Task 13's undo reverses.
+    step per mutation of its push, in order (entity, id, op, a DELETE's batch): what Task 13's undo reverses. A restore
+    the engine refuses (`TestRestoreRefusedByTheEngine`: a list batch that no longer fits 10 levels) answers the root in
+    `failed`, `Nothing was changed` and records no action; a repeating task goes to Trash and back whole
+    (`TestMoveToTrashTakesTheWholeSeries`).
   - The writes' integration tests drive the tools through a `spy` engine (`tools_integration_test.go`): it records
     every push (the masks `TestUpdateFieldsWithMasks` asserts) and runs a hook before it (the person's change meanwhile)
     or after it (`withToolsPool`: the tools' own pool closed once the push committed).

@@ -509,6 +509,9 @@ func TestListsCreateNestReorder(t *testing.T) {
 		{map[string]any{"update": []map[string]any{{"list": "Work", "before": "Alpha", "after": "Gamma"}}}, "List change 1 (“Work”): give before or after, not both."},
 		{map[string]any{"update": []map[string]any{{"list": "Work", "parent": "Alpha", "after": "Gamma"}}}, "List change 1 (“Work”): “Gamma” is not in “Alpha”."},
 		{map[string]any{"update": []map[string]any{{"list": "Work"}}}, "List change 1 (“Work”): nothing to change: give a name, color, parent, before or after."},
+		// A list the call creates takes its name, colour and parent with it: an update of it is refused, nothing written.
+		{map[string]any{"create": []map[string]any{{"name": "Fresh"}}, "update": []map[string]any{{"list": "fresh", "color": "red"}}},
+			"List change 1 (“Fresh”): it is created in this call: give its name, color and parent with it."},
 		{map[string]any{"update": []map[string]any{{"list": "Work", "color": "teal"}}},
 			"List change 1 (“Work”): color must be blue, green, red, orange, purple, pink, amber or neutral."},
 		{map[string]any{"update": []map[string]any{{"list": "Work", "color": "red"}, {"list": "work", "color": "blue"}}},
@@ -525,6 +528,9 @@ func TestListsCreateNestReorder(t *testing.T) {
 	}
 	if e.pushes() != before {
 		t.Fatal("a refused call pushed")
+	}
+	if n := e.count(`SELECT count(*) FROM list WHERE workspace_id = $1 AND name = 'Fresh'`, a.ws); n != 0 {
+		t.Fatalf("%d lists Fresh after the refused call, want none", n)
 	}
 	out = e.change(cs, "manage_lists", map[string]any{"create": []map[string]any{{"name": "Tenth", "parent": "L9"}}})
 	e.covers(a, out, "manage_lists")
@@ -618,6 +624,11 @@ func TestTagsCreateRenameRecolourDelete(t *testing.T) {
 		{map[string]any{"update": []map[string]any{{"tag": "job", "color": "blue"}}, "delete": []string{"job"}},
 			"Tag to delete 1 (“job”): it is changed earlier in this call: give each tag once."},
 		{map[string]any{}, "Give at least one tag to create, change or delete."},
+		// A tag the call creates takes its name and colour with it: an update or a delete of it is refused, nothing written.
+		{map[string]any{"create": []map[string]any{{"name": "fresh"}}, "update": []map[string]any{{"tag": "FRESH", "color": "red"}}},
+			"Tag change 1 (“fresh”): it is created in this call: give its name and color there."},
+		{map[string]any{"create": []map[string]any{{"name": "fresh"}}, "delete": []string{"fresh"}},
+			"Tag to delete 1 (“fresh”): it is created in this call: give its name and color there."},
 	} {
 		if got := e.refusal(cs, "manage_tags", c.args); got != c.want {
 			t.Errorf("%v: %q, want %q", c.args, got, c.want)
@@ -625,6 +636,9 @@ func TestTagsCreateRenameRecolourDelete(t *testing.T) {
 	}
 	if e.pushes() != before {
 		t.Fatal("a refused call pushed")
+	}
+	if n := e.count(`SELECT count(*) FROM tag WHERE workspace_id = $1 AND name = 'fresh'`, a.ws); n != 0 {
+		t.Fatalf("%d tags fresh after the refused calls, want none", n)
 	}
 	out = e.change(cs, "manage_tags", map[string]any{"update": []map[string]any{{"tag": "job", "name": "job", "color": "red"}}})
 	if out.Summary != "Nothing was changed" || out.ActionID != "" || e.pushes() != before {
@@ -638,6 +652,91 @@ func TestTagsCreateRenameRecolourDelete(t *testing.T) {
 	if out = e.change(cs, "manage_tags", map[string]any{"update": []map[string]any{{"tag": "job", "name": "Job"}}}); out.Summary != "Changed 1 tag" ||
 		out.Done[0].Name != "Job" {
 		t.Fatalf("a rename in another case: %+v", out)
+	}
+}
+
+// A restore the engine refuses — a list's batch whose lists no longer fit under its parent, moved deeper since
+// (CodeDepthExceeded, a rule the tool leaves to the engine) — is answered as such: the root named in failed, nothing
+// changed, no action recorded, the batch still in Trash.
+func TestRestoreRefusedByTheEngine(t *testing.T) {
+	e := newEnv(t)
+	a := e.account()
+	var muts []*pb.Mutation
+	parent := uuid.Nil
+	for i := range 8 {
+		id := uuid.New()
+		muts = append(muts, newList(id, parent, fmt.Sprintf("L%d", i+1), "", "a1"))
+		parent = id
+	}
+	home, box, inner := uuid.New(), uuid.New(), uuid.New()
+	e.apply(a, append(muts, newList(home, uuid.Nil, "Home", "", "b"), newList(box, home, "Box", "", "a1"), newList(inner, box, "Inner", "", "a1"))...)
+	batch := uuid.New()
+	e.apply(a, trashIn(pb.EntityKind_ENTITY_KIND_LIST, box, batch))
+	// Home, without a live list in it now, goes to the ninth level, where Box with Inner would reach the eleventh.
+	e.apply(a, &pb.Mutation{ClientMutId: uuid.NewString(), Entity: pb.EntityKind_ENTITY_KIND_LIST, Id: home.String(), Op: pb.Op_OP_UPDATE,
+		Mask: mask("parent_id", "sort_key"), Patch: &pb.Mutation_List{List: &pb.List{ParentId: parent.String(), SortKey: "a1"}}})
+	cs := e.connect(a.token, "")
+	before := e.pushes()
+	out := e.change(cs, "restore_from_trash", map[string]any{"batch": batch.String()})
+	if e.pushes() != before+1 {
+		t.Fatal("no push: the engine decides this restore")
+	}
+	if out.Summary != "Nothing was changed" || out.ActionID != "" || out.Undo != "" || len(out.Done) != 0 || len(out.Failed) != 1 ||
+		out.Failed[0].Item != "List 1 (“Box”)" || !strings.HasPrefix(out.Failed[0].Reason, "todopia did not take it: ") {
+		t.Fatalf("answer %+v, want the root failed and nothing changed", out)
+	}
+	if n := e.count(`SELECT count(*) FROM assistant_action WHERE user_id = $1`, a.user); n != 0 {
+		t.Fatalf("%d actions after a refused restore, want none", n)
+	}
+	if e.batchOf("list", box) != batch.String() || e.batchOf("list", inner) != batch.String() {
+		t.Fatal("the refused batch left Trash")
+	}
+}
+
+// A repeating task goes to Trash whole — the series, so every occurrence (the web's "All unfinished recurrences") —
+// with its subtasks, in one batch, and the batch brings it back repeating.
+func TestMoveToTrashTakesTheWholeSeries(t *testing.T) {
+	e := newEnv(t)
+	a := e.account()
+	gym, warmup := uuid.New(), uuid.New()
+	e.apply(a, task(gym, a.inbox, "Gym", onDays("2026-12-14", "2026-12-14"), repeating("FREQ=DAILY", pb.RepeatMode_REPEAT_MODE_DUE)),
+		task(warmup, a.inbox, "Warm-up", under(gym)))
+	cs := e.connect(a.token, "")
+	week := map[string]any{"from": "2026-12-14", "to": "2026-12-20"}
+	occurrences := func() int {
+		n := 0
+		for _, d := range e.agenda(cs, week).Days {
+			for _, tk := range d.Tasks {
+				if tk.Title == "Gym" {
+					n++
+				}
+			}
+		}
+		return n
+	}
+	if n := occurrences(); n != 7 {
+		t.Fatalf("%d occurrences of Gym in the week, want 7", n)
+	}
+	out := e.change(cs, "move_to_trash", map[string]any{"tasks": ids(gym)})
+	push, _ := e.spy.last()
+	if got := pushed(push, map[string]string{gym.String(): "Gym"}); !slices.Equal(got, []string{"task delete Gym []"}) {
+		t.Fatalf("push %v, want the series' DELETE", got)
+	}
+	e.covers(a, out, "move_to_trash")
+	batch := out.Done[0].Batch
+	if n := occurrences(); n != 0 {
+		t.Fatalf("%d occurrences of Gym after its move to Trash, want none", n)
+	}
+	if e.batchOf("task", gym) != batch || e.batchOf("task", warmup) != batch {
+		t.Fatal("the series and its subtask are not in one batch")
+	}
+	back := e.change(cs, "restore_from_trash", map[string]any{"batch": batch})
+	e.covers(a, back, "restore_from_trash")
+	if n := occurrences(); n != 7 {
+		t.Fatalf("%d occurrences of Gym after the restore, want 7", n)
+	}
+	if s := e.stored(gym.String()); s.RRule != "FREQ=DAILY" || s.DeletedAt != nil || e.stored(warmup.String()).DeletedAt != nil {
+		t.Fatalf("Gym after the restore: %q in Trash %v", s.RRule, s.DeletedAt != nil)
 	}
 }
 
