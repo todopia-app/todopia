@@ -53,8 +53,9 @@ const pill = () => page.getByRole("button", { name: "Goal: Subscribers" });
 describe("the goals in the shell's chrome", () => {
   it("the sidebar lists the goal with its percent; a click opens the goal's page", async () => {
     await mountShell();
-    const row = document.querySelector<HTMLElement>(`[data-surface="sidebar"] [data-goal-id="${GOAL_ID}"]`)!;
-    expect(row.dataset.progress).toBe("47");
+    // The goal rows are a lazy chunk the shell preloads at idle: the row comes once it has landed.
+    const row = () => document.querySelector<HTMLElement>(`[data-surface="sidebar"] [data-goal-id="${GOAL_ID}"]`);
+    await expect.poll(() => row()?.dataset.progress).toBe("47");
     await userEvent.click(page.getByRole("button", { name: /Subscribers/ }).first());
     await expect.element(page.getByRole("heading", { name: "Subscribers" })).toBeVisible();
   });
