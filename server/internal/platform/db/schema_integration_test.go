@@ -205,3 +205,32 @@ func TestSortKeyByteOrder(t *testing.T) {
 		}
 	}
 }
+
+// Every foreign key of the assistants' tables leads an index, so deleting an account or a workspace (their cascades)
+// and the lookups by owner never scan a table.
+func TestAssistantForeignKeysIndexed(t *testing.T) {
+	pool := dbtest.Pool(t)
+	rows, err := pool.Query(context.Background(), `
+		SELECT c.conrelid::regclass::text || '.' || a.attname
+		FROM pg_constraint c JOIN pg_attribute a ON a.attrelid = c.conrelid AND a.attnum = c.conkey[1]
+		WHERE c.contype = 'f' AND c.conrelid::regclass::text LIKE 'assistant\_%'
+		  AND NOT EXISTS (SELECT 1 FROM pg_index i WHERE i.indrelid = c.conrelid AND i.indkey[0] = c.conkey[1])
+		ORDER BY 1`)
+	if err != nil {
+		t.Fatal(err)
+	}
+	var missing []string
+	for rows.Next() {
+		var col string
+		if err := rows.Scan(&col); err != nil {
+			t.Fatal(err)
+		}
+		missing = append(missing, col)
+	}
+	if err := rows.Err(); err != nil {
+		t.Fatal(err)
+	}
+	if len(missing) > 0 {
+		t.Fatalf("foreign keys without an index: %v", missing)
+	}
+}

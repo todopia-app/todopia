@@ -51,6 +51,7 @@ CREATE TABLE assistant_grant (
 );
 CREATE UNIQUE INDEX assistant_grant_hosted_idx ON assistant_grant (user_id, client_id) WHERE hosted;
 CREATE INDEX assistant_grant_user_idx ON assistant_grant (user_id);
+CREATE INDEX assistant_grant_workspace_idx ON assistant_grant (workspace_id);
 CREATE INDEX assistant_grant_expires_idx ON assistant_grant (expires_at);
 
 -- A single-use authorization code (60 seconds) carrying the approval itself: the token exchange creates the grant
@@ -71,6 +72,7 @@ CREATE TABLE assistant_code (
     expires_at   timestamptz NOT NULL
 );
 CREATE INDEX assistant_code_user_idx ON assistant_code (user_id);
+CREATE INDEX assistant_code_workspace_idx ON assistant_code (workspace_id);
 CREATE INDEX assistant_code_expires_idx ON assistant_code (expires_at);
 
 -- A grant's access (kind 1, 1 hour) and refresh (kind 2) tokens. A refresh token rotates on every use: rotated_at is

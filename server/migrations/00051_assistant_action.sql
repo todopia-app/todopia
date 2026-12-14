@@ -23,6 +23,7 @@ CREATE TABLE assistant_action (
 );
 CREATE INDEX assistant_action_user_idx ON assistant_action (user_id, created_at DESC, id DESC);
 CREATE INDEX assistant_action_grant_idx ON assistant_action (grant_id);
+CREATE INDEX assistant_action_workspace_idx ON assistant_action (workspace_id);
 CREATE INDEX assistant_action_created_idx ON assistant_action (created_at);
 
 -- +goose Down
