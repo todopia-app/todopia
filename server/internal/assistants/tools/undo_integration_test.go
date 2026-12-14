@@ -37,19 +37,20 @@ func (e *env) undoChange(cs *mcp.ClientSession, action string) undoAnswer {
 	return out
 }
 
-// connection gives a another connection of an assistant (client), hosted or on a computer: a grant row and its token.
-func (e *env) connection(a account, client, name string, hosted bool) string {
+// connection gives a another connection of an assistant (client, with its known assistant's key, "" for none), hosted
+// or on a computer: a grant row and its token.
+func (e *env) connection(a account, client, name, known string, hosted bool) string {
 	e.t.Helper()
 	g := uuid.New()
-	if _, err := e.pool.Exec(e.ctx, `INSERT INTO assistant_grant (id, user_id, workspace_id, client_id, client_name, hosted, scopes, zone,
-		created_at, last_used_at, expires_at) VALUES ($1, $2, $3, $4, $5, $6, '{tasks:read,tasks:write}', 'Europe/Chisinau', now(), now(),
-		now() + interval '90 days')`, g, a.user, a.ws, client, name, hosted); err != nil {
+	if _, err := e.pool.Exec(e.ctx, `INSERT INTO assistant_grant (id, user_id, workspace_id, client_id, client_name, known, hosted, scopes,
+		zone, created_at, last_used_at, expires_at) VALUES ($1, $2, $3, $4, $5, $6, $7, '{tasks:read,tasks:write}', 'Europe/Chisinau', now(),
+		now(), now() + interval '90 days')`, g, a.user, a.ws, client, name, known, hosted); err != nil {
 		e.t.Fatal(err)
 	}
 	token := "test-token-" + g.String()
 	e.mu.Lock()
-	e.callers[token] = tools.Caller{GrantID: g, UserID: a.user, WorkspaceID: a.ws, ClientID: client, ClientName: name, Write: true,
-		Hosted: hosted, Zone: "Europe/Chisinau"}
+	e.callers[token] = tools.Caller{GrantID: g, UserID: a.user, WorkspaceID: a.ws, ClientID: client, ClientName: name, Known: known,
+		Write: true, Hosted: hosted, Zone: "Europe/Chisinau"}
 	e.mu.Unlock()
 	return token
 }
@@ -63,7 +64,7 @@ func TestUndoChangeOnlyOwnClient(t *testing.T) {
 	claude := e.connect(a.token, "")
 	made := e.create(claude, []map[string]any{{"title": "Plan"}})
 
-	chatgpt := e.connection(a, "https://chatgpt.com/oauth/client.json", "ChatGPT", true)
+	chatgpt := e.connection(a, "https://chatgpt.com/oauth/client.json", "ChatGPT", "chatgpt", true)
 	if got := e.refusal(e.connect(chatgpt, ""), "undo_change", map[string]any{"action": made.ActionID}); got != noAction {
 		t.Fatalf("another assistant: %q", got)
 	}
@@ -78,13 +79,13 @@ func TestUndoChangeOnlyOwnClient(t *testing.T) {
 	if _, err := e.pool.Exec(e.ctx, `DELETE FROM assistant_grant WHERE id = $1`, a.grant); err != nil {
 		t.Fatal(err)
 	}
-	again := e.connection(a, "https://claude.ai/oauth/mcp-oauth-client-metadata", "Claude", true)
+	again := e.connection(a, "https://claude.ai/oauth/mcp-oauth-client-metadata", "Claude", "claude", true)
 	if out := e.undoChange(e.connect(again, ""), made.ActionID); out.Summary != "Undone." {
 		t.Fatalf("the reconnected assistant: %+v", out)
 	}
 
-	laptop, desktop := e.connection(a, "https://claude.ai/code-client.json", "Claude Code", false),
-		e.connection(a, "https://claude.ai/code-client.json", "Claude Code", false)
+	laptop, desktop := e.connection(a, "https://claude.ai/code-client.json", "Claude Code", "claude-code", false),
+		e.connection(a, "https://claude.ai/code-client.json", "Claude Code", "claude-code", false)
 	lc := e.connect(laptop, "")
 	mine := e.create(lc, []map[string]any{{"title": "Refactor"}})
 	if got := e.refusal(e.connect(desktop, ""), "undo_change", map[string]any{"action": mine.ActionID}); got != noAction {
@@ -92,6 +93,34 @@ func TestUndoChangeOnlyOwnClient(t *testing.T) {
 	}
 	if out := e.undoChange(lc, mine.ActionID); out.Summary != "Undone." {
 		t.Fatalf("its own connection: %+v", out)
+	}
+}
+
+// Ruling R51, spec §4: a hosted assistant's vendor may register a new client on each connection, so a hosted caller is
+// its assistant by the known key: it undoes, from the chat, what an earlier connection's client did. A hosted client
+// without a known key is its client id alone, and another known assistant is another assistant.
+func TestUndoChangeKnownAssistantEveryClient(t *testing.T) {
+	e := newEnv(t)
+	a := e.account() // Claude, known "claude"
+	made := e.create(e.connect(a.token, ""), []map[string]any{{"title": "Plan"}})
+	// The next connection registers a new client and replaces the grant (R51).
+	if _, err := e.pool.Exec(e.ctx, `DELETE FROM assistant_grant WHERE id = $1`, a.grant); err != nil {
+		t.Fatal(err)
+	}
+	unknown := e.connection(a, "https://assistant.example/client.json", "Claude", "", true)
+	if got := e.refusal(e.connect(unknown, ""), "undo_change", map[string]any{"action": made.ActionID}); got != noAction {
+		t.Fatalf("a hosted client without a known key: %q", got)
+	}
+	chatgpt := e.connection(a, "https://chatgpt.com/oauth/client-2.json", "ChatGPT", "chatgpt", true)
+	if got := e.refusal(e.connect(chatgpt, ""), "undo_change", map[string]any{"action": made.ActionID}); got != noAction {
+		t.Fatalf("another known assistant: %q", got)
+	}
+	again := e.connection(a, "https://claude.ai/oauth/registered-again", "Claude", "claude", true)
+	if out := e.undoChange(e.connect(again, ""), made.ActionID); out.Summary != "Undone." {
+		t.Fatalf("Claude's new client: %+v", out)
+	}
+	if s := e.stored(made.Done[0].ID); s.DeletedAt == nil {
+		t.Fatal("want Plan in Trash")
 	}
 }
 

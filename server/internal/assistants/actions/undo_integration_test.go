@@ -698,6 +698,43 @@ func TestUndoOnlyScope(t *testing.T) {
 	}
 }
 
+// A hosted assistant undoes the changes of every connection it has had (spec §4), and a vendor may register a new
+// client on each (ruling R51): Only{Known} takes the actions any client recorded under the same known assistant's key,
+// as well as its own client's; a key of another assistant, or none, does not.
+func TestUndoOnlyKnownAssistant(t *testing.T) {
+	e := newEnv(t)
+	const client, other = "https://claude.ai/client.json", "https://claude.ai/registered-again.json"
+	mk := func(known string) uuid.UUID {
+		m := e.meta("create_tasks", "Created 1 task")
+		m.Known = known
+		wantAcks(t, e.apply(actions.WithMeta(e.ctx, m), createTask(uuid.New(), e.inbox, "T")))
+		return m.ID
+	}
+	undo := func(id uuid.UUID, only actions.Only) error {
+		_, err := actions.Undo(e.ctx, e.pool, e.eng, e.clk.now(), e.user, id, only)
+		return err
+	}
+
+	if err := undo(mk("claude"), actions.Only{ClientID: other, Known: "claude"}); err != nil {
+		t.Fatalf("another client of the same known assistant: %v", err)
+	}
+	if err := undo(mk(""), actions.Only{ClientID: client, Known: "claude"}); err != nil {
+		t.Fatalf("its own client's action without a key: %v", err)
+	}
+	for name, c := range map[string]struct {
+		known string
+		only  actions.Only
+	}{
+		"another client without a key":    {"claude", actions.Only{ClientID: other}},
+		"another known assistant":         {"claude", actions.Only{ClientID: other, Known: "chatgpt"}},
+		"another client's action, no key": {"", actions.Only{ClientID: other, Known: "claude"}},
+	} {
+		if err := undo(mk(c.known), c.only); !errors.Is(err, actions.ErrNotYours) {
+			t.Fatalf("%s: %v, want ErrNotYours", name, err)
+		}
+	}
+}
+
 // Ruling R35: an undo whose every mutation the engine refuses (a subtask's restore while the person put its parent in
 // Trash since) changes nothing and leaves the action undoable, saying what was refused; once the person restores the
 // parent, the undo goes through.

@@ -48,15 +48,18 @@ func addUndoChange(s *mcp.Server, t *toolset) {
 			"within 30 days; there is no redo. Only this assistant's own changes.", false), t.undoChange)
 }
 
-// undoChange undoes the caller's action (actions.Undo): only its client's — a hosted assistant's every connection, one
-// on a computer its own connection's (spec §4).
+// undoChange undoes the caller's action (actions.Undo): only its assistant's — a hosted assistant's every connection
+// (its client's and, as a vendor may register a new client on each connection, ruling R51, any client's recorded under
+// its known assistant's key), one on a computer its own connection's (spec §4).
 func (t *toolset) undoChange(ctx context.Context, c Caller, in UndoIn) (UndoOut, error) {
 	id, err := uuid.Parse(strings.TrimSpace(in.Action))
 	if err != nil {
 		return UndoOut{}, errNoAction
 	}
 	only := actions.Only{ClientID: c.ClientID}
-	if !c.Hosted {
+	if c.Hosted {
+		only.Known = c.Known
+	} else {
 		only.GrantID = c.GrantID
 	}
 	out, err := actions.Undo(ctx, t.d.DB, t.d.Engine, t.d.Now(), c.UserID, id, only)

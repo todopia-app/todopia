@@ -60,8 +60,10 @@
     (`TestActionOutlivesItsGrant`).
 - **Undo (`undo.go`, `inverse.go`, `groups.go`, `normalize.go`):** `Undo(ctx, db, e Applier, now, user, id, only Only) (Outcome,
   error)` — `Applier` is `tools.Applier`'s method set (this package cannot import tools); `now` the engine's clock;
-  `Only{}` any of the account's actions (Settings), `Only{ClientID}` only that client's (a hosted assistant: every
-  connection, its reconnects included), `Only{ClientID, GrantID}` only that connection's (an assistant on a computer;
+  `Only{}` any of the account's actions (Settings), `Only{ClientID, Known}` that client's and, with a known assistant's
+  key, any client's that recorded the same `known` (a hosted assistant: every connection, its reconnects included — a
+  vendor may register a new client on each, ruling R51; `TestUndoOnlyKnownAssistant`), `Only{ClientID, GrantID}` only
+  that connection's (an assistant on a computer;
   an action whose grant is gone, `grant_id` NULL, is then undone from Settings only). Refusals, nothing changed:
   `ErrNotYours` (unknown, another account's, outside `Only`), `ErrAlreadyUndone`, `ErrTooOld` (`Window`, 30 days from
   `created_at`), `ErrPaymentRequired` (the engine's gate refused the push: the action stays undoable), `ErrTooLarge`

@@ -42,8 +42,9 @@ person's other devices; the engine already loads each mutation's own row under t
    assistant created or restored that the person has filled since (a task put into the list, a subtask added, their
    own task tagged) is kept instead, counted with its title: the person's rows never go to Trash with it (ruling R50).
 5. **The log outlives its grant.** `assistant_action.grant_id` is `ON DELETE SET NULL` and the row keeps the client's
-   id and name, so a hosted assistant's reconnect (which replaces its grant) leaves its actions shown and undoable by
-   the same client. The rows are kept 30 days and deleted with the account.
+   id and name (and its known assistant's key, R42), so a hosted assistant's reconnect (which replaces its grant) leaves
+   its actions shown and undoable by the same assistant — by its key when the vendor registers a new client on each
+   connection (R51). The rows are kept 30 days and deleted with the account.
 6. **The undo as built** (`actions.Undo`, `actions.Inverse`; the settings section and `undo_change` share it):
    - **The inverse is computed on the server**, a pure function of the recorded steps and the rows as they are now
      (read just before the push, outside the workspace lock: a change of the person's in the milliseconds between is
@@ -86,8 +87,10 @@ person's other devices; the engine already loads each mutation's own row under t
    - **Refusals, nothing changed:** past 30 days from the action (on the engine's clock); undone already; without access
      (the action stays undoable once access returns); an inverse over one push (refused whole — unreachable for the
      tools' actions, each step's inverse being one mutation at most); another account's action, and for `undo_change`
-     another assistant's: a hosted assistant undoes its client's actions over every grant it has had, one on a computer
-     only its own grant's (an action whose grant is gone is undone from Settings).
+     another assistant's: a hosted assistant undoes its client's actions over every grant it has had, and with a known
+     assistant's key (Claude, ChatGPT, Gemini) any client's recorded under that key, as a vendor may register a new
+     client on each connection (R51); one on a computer only its own grant's (an action whose grant is gone is undone
+     from Settings).
    - **The result is counted by item** (a task, a list or a tag; a link as its task, a repeat unit as its series):
      undone, or kept when something of it stays as changed since or the engine refused its mutation in a push it partly
      applied.

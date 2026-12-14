@@ -69,19 +69,19 @@ type Applier interface {
 }
 
 // Only is whose actions an undo may take: the zero value any of the account's (Settings → AI assistants); ClientID only
-// that client's (undo_change: a hosted assistant's every connection, its reconnects included); GrantID as well only
-// that connection's (an assistant on a computer, each connection its own) — an action whose grant is gone (grant_id
-// NULL) is then undone from Settings only.
+// that client's, and with Known as well any client's that recorded that known assistant's key (undo_change: a hosted
+// assistant's every connection, its reconnects included — a vendor may register a new client on each, ruling R51 —,
+// by its key when it has one); GrantID as well only that connection's (an assistant on a computer, each connection its
+// own) — an action whose grant is gone (grant_id NULL) is then undone from Settings only.
 type Only struct {
 	ClientID string
+	Known    string
 	GrantID  uuid.UUID
 }
 
 func (o Only) takes(a Action) bool {
-	if o.ClientID != "" && a.ClientID != o.ClientID {
-		return false
-	}
-	return o.GrantID == uuid.Nil || (a.GrantID != nil && *a.GrantID == o.GrantID)
+	client := (o.ClientID == "" && o.Known == "") || (o.ClientID != "" && a.ClientID == o.ClientID) || (o.Known != "" && a.Known == o.Known)
+	return client && (o.GrantID == uuid.Nil || (a.GrantID != nil && *a.GrantID == o.GrantID))
 }
 
 // Undo undoes user's action id (spec §4) as of now (the engine's clock: the 30 days are counted on it) and answers

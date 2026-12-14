@@ -274,9 +274,10 @@
   - `undo_change` (`undo.go`, write, not destructive): `{action}` (an action id a write's answer gave). Undoes it with
     `actions.Undo` (spec §4; that package's AGENTS.md section has the rules: by field group, what the person changed
     since kept and counted, a create to Trash, a unit for a repeat's completed occurrence) as of `Deps.Now`, only the
-    caller's own: `Only{ClientID}` for a hosted assistant (`Caller.Hosted`: every connection of its client, a
-    reconnect's replaced grant included), `Only{ClientID, GrantID}` for one on a computer (its own connection only;
-    `TestUndoChangeOnlyOwnClient`). Answers `UndoOut` `{"summary","undone","kept","kept_titles"}`, `summary` from
+    caller's own: `Only{ClientID, Known}` for a hosted assistant (`Caller.Hosted`: every connection of its client, a
+    reconnect's replaced grant included, and with `Caller.Known` any client's recorded under that known assistant's
+    key, as a vendor may register a new client on each connection, ruling R51: `TestUndoChangeKnownAssistantEveryClient`),
+    `Only{ClientID, GrantID}` for one on a computer (its own connection only; `TestUndoChangeOnlyOwnClient`). Answers `UndoOut` `{"summary","undone","kept","kept_titles"}`, `summary` from
     `undoSummary`: "Undone." / "Undone. 2 tasks kept the changes you made afterwards." / "Nothing was undone: 1 task
     kept …" (the noun the kept items' kind: task, list, tag, item when mixed). Refusals: a malformed, unknown, another
     account's or another assistant's id alike `errNoAction` ("This assistant made no change with that id: each
