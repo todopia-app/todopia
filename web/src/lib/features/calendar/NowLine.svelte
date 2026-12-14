@@ -32,25 +32,25 @@
   .line {
     right: 0;
     left: 0;
-    height: 2px;
-    margin-top: -1px;
+    height: 1.5px;
+    margin-top: -0.75px;
     background: color-mix(in oklch, var(--brand-line) 50%, transparent);
   }
   .line::before {
     position: absolute;
-    top: -3px;
-    left: -4px;
-    width: 8px;
-    height: 8px;
+    top: -2.25px;
+    left: -3px;
+    width: 6px;
+    height: 6px;
     border-radius: var(--radius-full);
     background: var(--brand-line);
     content: "";
   }
   .dot {
-    right: -3px;
-    width: 6px;
-    height: 6px;
-    margin-top: -3px;
+    right: -2.5px;
+    width: 5px;
+    height: 5px;
+    margin-top: -2.5px;
     border-radius: var(--radius-full);
     background: var(--brand-line);
   }

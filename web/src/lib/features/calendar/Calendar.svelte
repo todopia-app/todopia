@@ -1140,7 +1140,7 @@
             onpreview={(r) => (nightPreview = r)}
           />
         {/if}
-        <NowLine minute={cal.nowMin} kind="dot" axis={a} />
+        {#if todayAway}<NowLine minute={cal.nowMin} kind="dot" axis={a} />{/if}
         {#if gestures.ghost || draft}
           {@const Marks = loadedDraft()?.GutterMarks}
           {#if Marks}<Marks schedule={gestures.ghost?.proposal.schedule ?? draft?.schedule} zone={cal.zone} hour12={prefs.hour12} axis={a} />{/if}
