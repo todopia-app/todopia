@@ -59,7 +59,9 @@
     falls in is left out, so every listed day is complete and "ask again from the day after the last one" misses
     nothing; only when the first day alone holds more than 500 are its first 500 listed, with `"incomplete": true`
     on it; either way `truncated` is set (`TestAgendaCapsAt500`, `TestAgendaCapKeepsWholeDays`). Trashed tasks never appear
-    (`TestTrashedTasksNotInAgendaOrFind`).
+    (`TestTrashedTasksNotInAgendaOrFind`). Budget (foundation spec §12.1): a week over a 10 000-task workspace, the
+    whole call at the client, ≤ 25 ms p50 (`TestAgendaBudget`, `budget_integration_test.go`, run by `make check`'s
+    `go-budget`; 10–11 ms measured 2026-12-14, 249 items).
   - `find_tasks` (`find.go`, read): `{text?, list?, tag?, status?, priority?, scheduled?, from?, to?, page?, limit?,
     zone?}`, each filter applied when given (`AssistantFindTasks`): `text` (trimmed, at most 200 characters) in the
     title or the description, any case, `%` `_` `\` taken literally (escaped into the `ILIKE` pattern); `list` / `tag`

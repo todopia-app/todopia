@@ -53,6 +53,10 @@ foundation spec an ADR in `docs/adr/`; read the spec of the area you touch and t
 - **Goals** — a number moving from a start to a target (50,000 subscribers, $10k a month), logged by hand, drawn as
   a road with milestones; pace, plan and forecast; tasks link to a goal as its steps (ADR 0069; web first, the phones
   later).
+- **AI assistants** — Claude, ChatGPT, Gemini and the coding agents connect from Settings → AI assistants (`/ai` shows
+  the steps); the assistant reads and changes the plan through the sync engine as the person, and every change it
+  makes can be undone from Settings for 30 days ([spec](docs/specs/2026-12-13-ai-assistants-design.md), ADR 0071,
+  ADR 0072).
 - **Backlog** (as in Linear), **Trash** (30 days), **Search** (`⌘F`), **Command palette**
   (`⌘K` — every feature and setting), **Undo/Redo** (`⌘Z` / `⇧⌘Z`), new task (`c`).
 - **Accounts** — email + password, Google, GitHub, LinkedIn. A 14-day trial without a card, then Pro (monthly or yearly)

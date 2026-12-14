@@ -711,6 +711,7 @@ gitleaks.
 | Interaction → paint | ≤ 16 ms p95 |
 | Drag / zoom with 500 tasks in view | 60 fps (no frame > 20 ms) |
 | Server mutation apply | ≤ 5 ms p50 |
+| AI assistant read: `get_agenda`, one week of a 10 000-task workspace, the whole tool call | ≤ 25 ms p50 (`TestAgendaBudget`; AI assistants spec §5) |
 | Search, 10 000 tasks | < 10 ms |
 | Server idle RSS / with 1 000 WS clients | < 100 MB / < 250 MB |
 

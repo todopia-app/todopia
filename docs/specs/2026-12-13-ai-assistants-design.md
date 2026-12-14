@@ -1,6 +1,7 @@
 # AI assistants: plan with todopia from Claude, ChatGPT, Gemini and the coding agents (design, 2026-12-13)
 
-Status: design, awaiting the owner's approval. The owner asked for the feature on 2026-12-13 (screenshots of
+Status: built on feat/ai-assistants (2026-12-14); awaiting the owner's review on localhost (the design approved
+2026-12-13). The owner asked for the feature on 2026-12-13 (screenshots of
 freehire.me/mcp as the reference, "but for ordinary people"); the owner chose an Undo for every change an assistant
 makes and the approach "inside the Go server" (below, "Approaches").
 
@@ -321,7 +322,8 @@ working at once (each `/mcp` request checks the grant).
 - **Caddy:** `/mcp`, `/oauth/*` and `/.well-known/oauth-*` go to the server (`@backend`); `/app/connect/*` is the SPA.
 - **Analytics:** a funnel goal `assistant` (the account's first connection, with its channel) through `growth/funnel`.
 - **Budgets:** the mutation apply stays ≤ 5 ms p50 with the before-rows captured (measured); a read tool over a
-  10 000-task workspace is measured and given a budget in §12.1 by the builder; idle RSS unchanged.
+  10 000-task workspace is measured and given a budget in §12.1 by the builder (`get_agenda`, a week, ≤ 25 ms p50;
+  10–11 ms measured, `TestAgendaBudget`); idle RSS unchanged.
 
 ## 6. Web
 
