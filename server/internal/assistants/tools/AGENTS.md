@@ -172,7 +172,11 @@
       `all` it changes the series, and done or wont_do closes one occurrence (the given one, else the current: the app's
       row). Refused: `following` with done, backlog or note under `this` / `following` (they take the series whole), an
       occurrence without a date.
-    - **Fields, as the web's builders:** title (`renameTask`, cleaned, not empty), description (`setDescription`, NUL
+    - **Fields, as the web's builders**, applied in the order the web's commands would run (`fields`, ruling R30): the
+      place first (the move), then a status that opens the task (to do: a reopen, out of the backlog, a note made a
+      task — so a reopen reopens the new parent's closed chain, never the old one's), then the field groups (the row's
+      UPDATEs merged into one, R27, unless a status change of the row comes between), then a status that closes it or
+      puts it into the backlog or a note (so it keeps what the patch gave it). Each: title (`renameTask`, cleaned, not empty), description (`setDescription`, NUL
       dropped), priority (`setPriority`; a note takes none), tags (a link CREATE only for a link it lacks — R18 —, a
       missing tag created as create_tasks does; removal PURGEs each link to a live tag of that name, the web's
       `removeTag`: the planner refuses a link DELETE, and the PURGE is an action step with its row before), the move
@@ -185,7 +189,7 @@
       trashed parent refused, depth by the planner), the schedule (`repeat.SetSchedule` with the default reminders,
       plus `leavingBacklog`; a note, or a backlog subtask of a backlog parent, takes none), the repeat (`SetRepeat`; mode
       absent keeps the task's; an undated task starts today in the zone, so `errNoZone` without one; a closed task or a
-      note refused; an UNTIL before the start refused), the reminders (`setReminders`: of the schedule's kind), then the
+      note refused; an UNTIL before the start refused), the reminders (`setReminders`: of the schedule's kind), the
       status: done / wont_do `repeat.CloseTree` (or a series' occurrence), todo `reopenChain` / `fromBacklog` (a backlog
       subtask of a backlog parent refused) / a note's `toTask`, backlog `toBacklog` (a closed task or a note refused),
       note `noteFields` (+ `fromBacklog` of its subtree). A value the task already has writes nothing. clear_schedule
