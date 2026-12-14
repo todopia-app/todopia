@@ -9,16 +9,17 @@ import (
 )
 
 type AppUser struct {
-	ID                pgtype.UUID
-	Email             string
-	CreatedAt         pgtype.Timestamptz
-	PasswordHash      pgtype.Text
-	StorageQuotaBytes pgtype.Int8
-	SignupChannel     string
-	SignupUtm         []byte
-	ActivatedAt       pgtype.Timestamptz
-	SignupSource      pgtype.Text
-	LifecycleMailOff  bool
+	ID                   pgtype.UUID
+	Email                string
+	CreatedAt            pgtype.Timestamptz
+	PasswordHash         pgtype.Text
+	StorageQuotaBytes    pgtype.Int8
+	SignupChannel        string
+	SignupUtm            []byte
+	ActivatedAt          pgtype.Timestamptz
+	SignupSource         pgtype.Text
+	LifecycleMailOff     bool
+	AssistantConnectedAt pgtype.Timestamptz
 }
 
 type AppliedMutation struct {

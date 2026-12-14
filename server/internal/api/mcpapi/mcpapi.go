@@ -16,6 +16,7 @@ import (
 	"github.com/modelcontextprotocol/go-sdk/mcp"
 
 	"todopia/server/internal/api/authapi"
+	"todopia/server/internal/assistants/actions"
 	"todopia/server/internal/identity/grant"
 	"todopia/server/internal/identity/session"
 	"todopia/server/internal/platform/ratelimit"
@@ -38,6 +39,11 @@ type Deps struct {
 	// Tools is the assistants' tool server (assistants/tools.NewServer), served at /mcp by MCP; api/router mounts
 	// /mcp when it is set.
 	Tools *mcp.Server
+	// Engine applies Settings' undo as the person; the undo route is mounted only when it is set.
+	Engine actions.Applier
+	// Activation records the funnel goal of an account's first connected assistant after a successful
+	// authorization_code exchange; nil records nothing.
+	Activation Activation
 }
 
 // Per-address limits, keyed by authapi.LimitKey(authapi.ClientIP(r)) (an IPv6 address by its /64). An authorization
@@ -84,6 +90,7 @@ func Register(mux *http.ServeMux, d Deps) {
 	mux.Handle("OPTIONS /oauth/register", noStore(preflight("POST")))
 	mux.Handle("GET /api/assistants/requests/{id}", noStore(session.Require(http.HandlerFunc(a.request))))
 	mux.Handle("POST /api/assistants/requests/{id}", noStore(session.Require(a.origin(http.HandlerFunc(a.answer)))))
+	a.settings(mux)
 }
 
 // noStore marks every answer no-store: session.Require's 401 / 503 included.

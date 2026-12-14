@@ -432,3 +432,33 @@ func TestRecordedApplyBudget(t *testing.T) {
 		t.Fatalf("recorded apply p50 %v exceeds 5ms", p50)
 	}
 }
+
+func TestPageKeysetAndCutoff(t *testing.T) {
+	e := newEnv(t)
+	var ids []uuid.UUID
+	var times []time.Time
+	for _, title := range []string{"Old", "One", "Two", "Three"} {
+		m := e.meta("add_tasks", "")
+		wantAcks(t, e.apply(actions.WithMeta(e.ctx, m), createTask(uuid.New(), e.inbox, title)))
+		ids = append(ids, m.ID)
+		times = append(times, e.clk.now())
+		e.clk.add(time.Hour)
+	}
+	since := times[1] // "Old" is before the cutoff
+	first, err := actions.Page(e.ctx, e.pool, e.user, since, nil, 2)
+	if err != nil || len(first) != 2 || first[0].ID != ids[3] || first[1].ID != ids[2] || first[0].Titles[0] != "Three" {
+		t.Fatalf("first page = %+v (%v), want Three, Two", first, err)
+	}
+	cur := &actions.Cursor{CreatedAt: first[1].CreatedAt, ID: first[1].ID}
+	// The cursor's own action is pruned: the page after it is unchanged.
+	if _, err := e.pool.Exec(e.ctx, `DELETE FROM assistant_action WHERE id = $1`, first[1].ID); err != nil {
+		t.Fatal(err)
+	}
+	rest, err := actions.Page(e.ctx, e.pool, e.user, since, cur, 2)
+	if err != nil || len(rest) != 1 || rest[0].ID != ids[1] {
+		t.Fatalf("page after a pruned cursor = %+v (%v), want One only (Old is past the cutoff)", rest, err)
+	}
+	if got, err := actions.Page(e.ctx, e.pool, e.newUser(), since, nil, 5); err != nil || len(got) != 0 {
+		t.Fatalf("another account's page = %v (%v), want none", got, err)
+	}
+}

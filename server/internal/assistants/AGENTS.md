@@ -27,7 +27,10 @@
   client's id and name at the time, the tool, the summary, the steps' titles, the steps and `created_at` (the push's
   clock, `entity.NowFrom`); a push whose context carries an undo (`WithUndo`) sets that action's `undone_at` instead.
   `Load(db, user, id)` (`ErrNotFound`, another account's action included) and `List(db, user, before, limit)` (newest
-  first by `(created_at, id)`; a page after `before`) read it back.
+  first by `(created_at, id)`; a page after `before`) read it back. Settings' list is `Page(db, user, since, after
+  *Cursor, limit) []Entry` instead (ruling R40): newest first, no older than `since`, the page below the keyset
+  `Cursor{CreatedAt, ID}` (the last entry's own values, no lookup, so a pruned action never breaks paging), without
+  the steps (`Entry`); `worker prune` deletes the rows older than `Window` (`PruneAssistantActions`).
 - **Steps:** one per root row of the push, in apply order — the row of a create, an update, a move to Trash or a purge
   (the engine sets `Change.Prev` or `Created` on a mutation's own row only) and the root of a restore (the first change
   of its `client_mut_id`: `Entity.Restore` returns the batch's single root first, its rows parent first). A cascade's

@@ -232,7 +232,14 @@ func (a *api) redeem(w http.ResponseWriter, r *http.Request) (int, any) {
 		if clientID == "" || code == "" || verifier == "" || redirect == "" {
 			return refusal("invalid_request", "client_id, code, code_verifier and redirect_uri are required")
 		}
-		tok, _, err = a.d.Grants.Exchange(r.Context(), code, verifier, clientID, redirect)
+		var g grant.Grant
+		tok, g, err = a.d.Grants.Exchange(r.Context(), code, verifier, clientID, redirect)
+		if err == nil && a.d.Activation != nil {
+			// The funnel logs its own failures; analytics never fails the exchange.
+			if aerr := a.d.Activation.AssistantConnected(r.Context(), g.UserID); aerr != nil {
+				a.d.Log.WarnContext(r.Context(), "mcpapi: funnel: assistant connected", "error", aerr)
+			}
+		}
 	case "refresh_token":
 		refresh := form.Get("refresh_token")
 		if clientID == "" || refresh == "" {

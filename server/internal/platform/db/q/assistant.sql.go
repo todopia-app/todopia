@@ -1509,6 +1509,75 @@ func (q *Queries) ListAssistantActions(ctx context.Context, arg ListAssistantAct
 	return items, nil
 }
 
+const listAssistantActionsPage = `-- name: ListAssistantActionsPage :many
+SELECT id, grant_id, client_id, client_name, tool, summary, titles, created_at, undone_at
+FROM assistant_action a
+WHERE a.user_id = $1
+  AND a.created_at >= $2
+  AND ($3::timestamptz IS NULL OR (a.created_at, a.id) < ($3::timestamptz, $4::uuid))
+ORDER BY a.created_at DESC, a.id DESC
+LIMIT $5
+`
+
+type ListAssistantActionsPageParams struct {
+	UserID   pgtype.UUID
+	Since    pgtype.Timestamptz
+	BeforeAt pgtype.Timestamptz
+	BeforeID pgtype.UUID
+	Lim      int32
+}
+
+type ListAssistantActionsPageRow struct {
+	ID         pgtype.UUID
+	GrantID    pgtype.UUID
+	ClientID   string
+	ClientName string
+	Tool       string
+	Summary    string
+	Titles     []string
+	CreatedAt  pgtype.Timestamptz
+	UndoneAt   pgtype.Timestamptz
+}
+
+// Settings' page of an account's actions (ruling R40): newest first, no older than `since`, the page after the keyset
+// (before_at, before_id) when given — the cursor holds the last item's values, so a pruned action never breaks paging.
+// The steps are not read: a list shows none.
+func (q *Queries) ListAssistantActionsPage(ctx context.Context, arg ListAssistantActionsPageParams) ([]ListAssistantActionsPageRow, error) {
+	rows, err := q.db.Query(ctx, listAssistantActionsPage,
+		arg.UserID,
+		arg.Since,
+		arg.BeforeAt,
+		arg.BeforeID,
+		arg.Lim,
+	)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	var items []ListAssistantActionsPageRow
+	for rows.Next() {
+		var i ListAssistantActionsPageRow
+		if err := rows.Scan(
+			&i.ID,
+			&i.GrantID,
+			&i.ClientID,
+			&i.ClientName,
+			&i.Tool,
+			&i.Summary,
+			&i.Titles,
+			&i.CreatedAt,
+			&i.UndoneAt,
+		); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
 const listAssistantGrants = `-- name: ListAssistantGrants :many
 SELECT id, user_id, workspace_id, client_id, client_name, hosted, scopes, zone, created_at, last_used_at, expires_at FROM assistant_grant WHERE user_id = $1 AND expires_at > $2 ORDER BY created_at DESC, id
 `
@@ -1593,6 +1662,19 @@ type MarkAssistantActionUndoneParams struct {
 // undos of one action never both apply (run in the undo push's own transaction).
 func (q *Queries) MarkAssistantActionUndone(ctx context.Context, arg MarkAssistantActionUndoneParams) (int64, error) {
 	result, err := q.db.Exec(ctx, markAssistantActionUndone, arg.UndoneAt, arg.ID, arg.UserID)
+	if err != nil {
+		return 0, err
+	}
+	return result.RowsAffected(), nil
+}
+
+const pruneAssistantActions = `-- name: PruneAssistantActions :execrows
+DELETE FROM assistant_action WHERE created_at < $1
+`
+
+// worker prune: the actions older than their 30 days.
+func (q *Queries) PruneAssistantActions(ctx context.Context, createdAt pgtype.Timestamptz) (int64, error) {
+	result, err := q.db.Exec(ctx, pruneAssistantActions, createdAt)
 	if err != nil {
 		return 0, err
 	}

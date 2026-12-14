@@ -127,6 +127,55 @@ func List(ctx context.Context, db q.DBTX, user uuid.UUID, before *uuid.UUID, lim
 	return out, nil
 }
 
+// Entry is an action as Settings lists it: no steps, which a list does not show and an undo loads itself.
+type Entry struct {
+	ID uuid.UUID
+	// GrantID is nil once the grant is gone.
+	GrantID                             *uuid.UUID
+	ClientID, ClientName, Tool, Summary string
+	Titles                              []string
+	CreatedAt                           time.Time
+	UndoneAt                            *time.Time
+}
+
+// Cursor is a position in a user's action list: the (created_at, id) of the last entry of a page. A page after it
+// starts below that key, so an action pruned or undone since never breaks paging (ruling R40).
+type Cursor struct {
+	CreatedAt time.Time
+	ID        uuid.UUID
+}
+
+// Page returns at most limit of user's actions made at or after since, newest first by (created_at, id); with after,
+// those below that key.
+func Page(ctx context.Context, db q.DBTX, user uuid.UUID, since time.Time, after *Cursor, limit int) ([]Entry, error) {
+	p := q.ListAssistantActionsPageParams{UserID: pgID(user), Since: pgtype.Timestamptz{Time: since, Valid: true}, Lim: int32(limit)}
+	if after != nil {
+		p.BeforeAt = pgtype.Timestamptz{Time: after.CreatedAt, Valid: true}
+		p.BeforeID = pgID(after.ID)
+	}
+	rows, err := q.New(db).ListAssistantActionsPage(ctx, p)
+	if err != nil {
+		return nil, fmt.Errorf("actions: page: %w", err)
+	}
+	out := make([]Entry, len(rows))
+	for i, r := range rows {
+		e := Entry{
+			ID: uuid.UUID(r.ID.Bytes), ClientID: r.ClientID, ClientName: r.ClientName, Tool: r.Tool, Summary: r.Summary,
+			Titles: r.Titles, CreatedAt: r.CreatedAt.Time,
+		}
+		if r.GrantID.Valid {
+			g := uuid.UUID(r.GrantID.Bytes)
+			e.GrantID = &g
+		}
+		if r.UndoneAt.Valid {
+			t := r.UndoneAt.Time
+			e.UndoneAt = &t
+		}
+		out[i] = e
+	}
+	return out, nil
+}
+
 func fromRow(r q.AssistantAction) (Action, error) {
 	a := Action{
 		ID: uuid.UUID(r.ID.Bytes), UserID: uuid.UUID(r.UserID.Bytes), WorkspaceID: uuid.UUID(r.WorkspaceID.Bytes),

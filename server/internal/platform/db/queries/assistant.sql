@@ -133,6 +133,22 @@ WHERE a.user_id = sqlc.arg(user_id)
 ORDER BY a.created_at DESC, a.id DESC
 LIMIT sqlc.arg(lim);
 
+-- name: ListAssistantActionsPage :many
+-- Settings' page of an account's actions (ruling R40): newest first, no older than `since`, the page after the keyset
+-- (before_at, before_id) when given — the cursor holds the last item's values, so a pruned action never breaks paging.
+-- The steps are not read: a list shows none.
+SELECT id, grant_id, client_id, client_name, tool, summary, titles, created_at, undone_at
+FROM assistant_action a
+WHERE a.user_id = sqlc.arg(user_id)
+  AND a.created_at >= sqlc.arg(since)
+  AND (sqlc.narg(before_at)::timestamptz IS NULL OR (a.created_at, a.id) < (sqlc.narg(before_at)::timestamptz, sqlc.narg(before_id)::uuid))
+ORDER BY a.created_at DESC, a.id DESC
+LIMIT sqlc.arg(lim);
+
+-- name: PruneAssistantActions :execrows
+-- worker prune: the actions older than their 30 days.
+DELETE FROM assistant_action WHERE created_at < $1;
+
 -- name: MarkAssistantActionUndone :execrows
 -- The undo (assistants/actions): marks the account's action undone unless it is already — 0 rows when it was, so two
 -- undos of one action never both apply (run in the undo push's own transaction).

@@ -28,6 +28,7 @@ import (
 
 	"todopia/server/internal/api/mcpapi"
 	"todopia/server/internal/api/router"
+	"todopia/server/internal/assistants/actions"
 	"todopia/server/internal/assistants/tools"
 	"todopia/server/internal/identity/grant"
 	"todopia/server/internal/identity/session"
@@ -121,6 +122,7 @@ type env struct {
 	logs   *logBuf
 	fetch  *fakeFetcher
 	grants *grant.Store
+	eng    *engine.Engine
 	h      http.Handler
 	// The signed-in person: their account, personal workspace and session.
 	user, ws uuid.UUID
@@ -140,11 +142,14 @@ func newEnv(t *testing.T, opts ...option) *env {
 		claudeID: `{"client_id":"` + claudeID + `","client_name":"Claude","redirect_uris":["` + claudeRedirect + `"]}`,
 	}}
 	e.grants = grant.NewStore(pool, e.clk.now).WithFetcher(e.fetch)
-	eng := engine.New(pool, entity.Default(entity.Options{}), nil, e.clk.now)
+	reg := entity.Default(entity.Options{})
+	eng := engine.New(pool, reg, nil, e.clk.now)
+	eng.OnApply(actions.NewRecorder(reg).Hook)
+	e.eng = eng
 	logger := slog.New(slog.NewTextHandler(e.logs, nil))
 	// As cmd/server: the tool server served at /mcp.
 	srv := tools.NewServer(tools.Deps{DB: pool, Engine: eng, Log: logger, Now: e.clk.now})
-	d := &mcpapi.Deps{Grants: e.grants, Origin: origin, DB: pool, Now: e.clk.now, Log: logger, Tools: srv}
+	d := &mcpapi.Deps{Grants: e.grants, Origin: origin, DB: pool, Now: e.clk.now, Log: logger, Tools: srv, Engine: eng}
 	for _, o := range opts {
 		o(d, e)
 	}

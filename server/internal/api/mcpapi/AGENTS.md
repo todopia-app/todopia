@@ -2,7 +2,7 @@
 
 - **What:** the HTTP surface of the AI assistants (spec `docs/specs/2026-12-13-ai-assistants-design.md` §3.1, §1.2,
   §2, ADR 0069): todopia as the OAuth 2.1 authorization server of its one protected resource, `{TP_PUBLIC_ORIGIN}/mcp`,
-  the consent page's API, and the resource itself. `Register(mux, Deps{Grants, Origin, DB, Limits, Log, Now, Tools})`;
+  the consent page's API, and the resource itself. `Register(mux, Deps{Grants, Origin, DB, Limits, Log, Now, Tools, Engine, Activation})`;
   `router.New` mounts it when `router.Deps.Assistants` is set (`cmd/server` always does, with the one `grant.Store` the
   account flows revoke through), and `/mcp` = `MCP(deps)` when `Deps.Tools` (`*mcp.Server`,
   `assistants/tools.NewServer`; `cmd/server` always sets it) is set, outside the session middleware. Routes:
@@ -25,12 +25,28 @@
   - `POST /api/assistants/requests/{id}` body `{"allow":bool,"write":bool,"zone":"Europe/Chisinau"}` →
     `{"redirect":"<redirect_uri>?code=tpc_…&iss=…&state=…"}` (Allow) or `…?error=access_denied&iss=…&state=…` (Cancel);
     the SPA sends the browser there.
+  - **Settings → AI assistants** (`settings.go`; `session.Require`, `no-store`, the exact `Origin` on writes as the consent
+    POST): `GET /api/assistants/grants` → `[{"id","name","known","native","write","createdAt","lastUsedAt"}]` (newest
+    first; `native` = `!Grant.Hosted`; `name`/`known` from the known assistant `grant.KnownOf` finds among the client's
+    registered redirects of the grant's kind — the grant keeps no redirect — else the stored name, so a self-declared
+    "Claude" on another host is not known); `DELETE /api/assistants/grants/{id}` → `204` (`Grants.Revoke`; unknown or
+    another account's → `404 not_found`); `GET /api/assistants/actions?cursor=` → `{"actions":[{"id","client","known",
+    "tool","summary","titles","createdAt","undone"}],"next"}`, 20 a page, the last 30 days (`actions.Page`), `next` an
+    opaque base64url cursor of the last entry's `(created_at µs, id)` (`""` at the end), a malformed one `400
+    bad_cursor`; `POST /api/assistants/actions/{id}/undo` → `{"undone","kept","keptTitles","keptKind":"task|list|tag|"}`
+    (`actions.Undo` with `Only{}` and `Deps.Engine`; mounted only when it is set) or `404 not_found`, `409
+    already_undone`, `410 too_old`, `402 payment_required` (billingapi's body), `409 refused` with `"reasons":[{"title",
+    "reason"}]` in plain words by reject code (the engine's message names ids: logged), `409 too_large`. Limit
+    `assistants.undo`: 30 a minute per account (an undo is an engine push; a person clicks one at a time).
+    `Deps.Activation` (`AssistantConnected(ctx, user)`, the funnel) is called after each successful
+    `authorization_code` exchange (never a refresh); its failure is a Warn, the exchange still succeeds, and the
+    funnel records the goal once per account (`app_user.assistant_connected_at`).
   - `/mcp` (`mcp.go`, every method): the tools (`assistants/tools`) over the go-sdk's streamable HTTP transport,
     `Stateless` and `JSONResponse` (a `POST` per message answered `application/json`; `GET` and `DELETE` are `405`
     with `Allow: POST`), behind `auth.RequireBearerToken` (see the invariants).
 - **Layer:** 6 (api).
 - **May import:** `identity/grant`, `identity/secret` (`DecodeChallenge`), `identity/session`, `api/authapi`
-  (`ClientIP`, `LimitKey`), `assistants/tools` (`Caller`, `CallerKey`), `planner` (`LoadZone`), `platform/db/q`
+  (`ClientIP`, `LimitKey`), `assistants/tools` (`Caller`, `CallerKey`), `assistants/actions` (Settings' list and undo), `planner` (`LoadZone`), `platform/db/q`
   (`GetPersonalWorkspaceForUser`), `platform/ratelimit`, the go-sdk's `mcp` and `auth`. Tests also import `api/router`,
   `sync/engine`, `sync/entity` (a personal workspace) and `platform/db/*`.
 - **Must not import:** nothing imports it except `api/router` and `cmd/server`. No SQL or OAuth rules of its own

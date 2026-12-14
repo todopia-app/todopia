@@ -188,12 +188,17 @@ func TestPrune(t *testing.T) {
 		       (gen_random_uuid(), 'https://old.example/cimd', 1, 'D', '{https://old.example/cb}', now() - interval '1 second', now() - interval '60 days'),
 		       (gen_random_uuid(), 'https://fresh.example/cimd', 1, 'E', '{https://fresh.example/cb}', now() + interval '1 hour', now() - interval '60 days')`)
 
+	// The action log: one action past its 30 days goes, a fresh one stays.
+	exec(`INSERT INTO assistant_action (id, user_id, workspace_id, client_id, client_name, tool, summary, titles, steps, created_at)
+		VALUES ('00000000-0000-0000-0000-0000000000c1', $1, $2, 'c', 'C', 'add_tasks', '', '{}', '[]', now() - interval '31 days'),
+		       ('00000000-0000-0000-0000-0000000000c2', $1, $2, 'c', 'C', 'add_tasks', '', '{}', '[]', now() - interval '29 days')`, d.UserID, d.WorkspaceID)
+
 	var out, errb bytes.Buffer
 	code := run(ctx, []string{"prune"}, func(k string) string { return env[k] }, &out, &errb)
 	if code != 0 {
 		t.Fatalf("prune: %d %q", code, errb.String())
 	}
-	if got, want := out.String(), "pruned changes=1 applied_mutations=1 sessions=1 email_tokens=2 auth_handoffs=2 calendar_connects=1 assistant_requests=1 assistant_codes=1 assistant_tokens=2 assistant_grants=1 assistant_clients=2\n"; got != want {
+	if got, want := out.String(), "pruned changes=1 applied_mutations=1 sessions=1 email_tokens=2 auth_handoffs=2 calendar_connects=1 assistant_requests=1 assistant_codes=1 assistant_tokens=2 assistant_grants=1 assistant_clients=2 assistant_actions=1\n"; got != want {
 		t.Fatalf("stdout = %q, want %q", got, want)
 	}
 	var n int
@@ -231,6 +236,7 @@ func TestPrune(t *testing.T) {
 		{"codes", `SELECT string_agg(encode(hash, 'hex'), ',') FROM assistant_code`, "12"},
 		{"grants", `SELECT string_agg(client_id, ',') FROM assistant_grant`, "tpcl_used"},
 		{"tokens", `SELECT string_agg(encode(hash, 'hex'), ',' ORDER BY hash) FROM assistant_token`, "24,25,26"}, // the rotated and superseded markers stay
+		{"actions", `SELECT string_agg(id::text, ',') FROM assistant_action`, "00000000-0000-0000-0000-0000000000c2"},
 		{"clients", `SELECT string_agg(client_id, ',' ORDER BY client_id) FROM assistant_client`, "https://fresh.example/cimd,tpcl_fresh,tpcl_used"},
 	} {
 		var got string

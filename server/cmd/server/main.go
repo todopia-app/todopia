@@ -413,6 +413,7 @@ func run(ctx context.Context, getenv func(string) string, stdout io.Writer) erro
 			// Always mounted: the assistants' authorization server, the consent page's API and /mcp, their tools (which
 			// write through the engine as the person).
 			Assistants: &mcpapi.Deps{Grants: grants, Origin: cfg.PublicOrigin, DB: pool, Limits: limits, Log: logger, Now: time.Now,
+				Engine: eng, Activation: funnelRec,
 				Tools: tools.NewServer(tools.Deps{DB: pool, Engine: eng, Limits: limits, Log: logger, Now: time.Now})},
 		}),
 		ReadHeaderTimeout: 5 * time.Second,

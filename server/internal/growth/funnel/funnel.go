@@ -29,6 +29,8 @@ const (
 	GoalCheckout  = "checkout"
 	GoalPaid      = "paid"
 	GoalRefund    = "refund"
+	// GoalAssistant is an account's first connected AI assistant (AI assistants spec §5).
+	GoalAssistant = "assistant"
 )
 
 // ClientEvents are the event names the /api/e collector accepts from a browser; a pageview has none.
@@ -74,6 +76,20 @@ func (r *Recorder) Activated(ctx context.Context, userID uuid.UUID) error {
 		r.log.Warn("funnel: activate", "user", userID, "err", err)
 	default:
 		r.goal(ctx, r.db, userID, GoalActivated, nil)
+	}
+	return nil
+}
+
+// AssistantConnected records the goal `assistant` when userID connected an assistant for the first time (the token
+// endpoint's first authorization_code exchange): once per account, kept in app_user.assistant_connected_at.
+func (r *Recorder) AssistantConnected(ctx context.Context, userID uuid.UUID) error {
+	_, err := q.New(r.db).MarkAssistantConnected(ctx, q.MarkAssistantConnectedParams{ID: pgID(userID), AssistantConnectedAt: pgTime(r.now())})
+	switch {
+	case errors.Is(err, pgx.ErrNoRows): // connected before
+	case err != nil:
+		r.log.Warn("funnel: assistant connected", "user", userID, "err", err)
+	default:
+		r.goal(ctx, r.db, userID, GoalAssistant, nil)
 	}
 	return nil
 }

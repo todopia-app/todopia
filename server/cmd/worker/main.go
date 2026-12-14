@@ -27,6 +27,7 @@ import (
 	"github.com/jackc/pgx/v5"
 	"github.com/jackc/pgx/v5/pgtype"
 
+	"todopia/server/internal/assistants/actions"
 	"todopia/server/internal/billing"
 	"todopia/server/internal/billing/paddle"
 	"todopia/server/internal/growth/funnel"
@@ -469,7 +470,7 @@ func runPrune(ctx context.Context, cfg config.Config, _ []string, stdout, stderr
 	now := time.Now()
 	changesCutoff := pgtype.Timestamptz{Time: now.Add(-changesRetention), Valid: true}
 	appliedCutoff := pgtype.Timestamptz{Time: now.Add(-appliedRetention), Valid: true}
-	var changes, muts, sessions, tokens, handoffs, connects, aReqs, aCodes, aToks, aGrants, aClients int64
+	var changes, muts, sessions, tokens, handoffs, connects, aReqs, aCodes, aToks, aGrants, aClients, aActions int64
 	err = pgx.BeginFunc(ctx, pool, func(tx pgx.Tx) error {
 		qs := q.New(tx)
 		var err error
@@ -509,13 +510,17 @@ func runPrune(ctx context.Context, cfg config.Config, _ []string, stdout, stderr
 		if aClients, err = qs.PruneAssistantClients(ctx, q.PruneAssistantClientsParams{RegisteredBefore: pgtype.Timestamptz{Time: now.Add(-assistantClientRetention), Valid: true}, Now: nowTS}); err != nil {
 			return fmt.Errorf("prune assistant clients: %w", err)
 		}
+		// The action log keeps 30 days (ADR 0070), as long as an action can be undone.
+		if aActions, err = qs.PruneAssistantActions(ctx, pgtype.Timestamptz{Time: now.Add(-actions.Window), Valid: true}); err != nil {
+			return fmt.Errorf("prune assistant actions: %w", err)
+		}
 		return nil
 	})
 	if err != nil {
 		_, _ = fmt.Fprintln(stderr, err)
 		return 1
 	}
-	_, _ = fmt.Fprintf(stdout, "pruned changes=%d applied_mutations=%d sessions=%d email_tokens=%d auth_handoffs=%d calendar_connects=%d assistant_requests=%d assistant_codes=%d assistant_tokens=%d assistant_grants=%d assistant_clients=%d\n", changes, muts, sessions, tokens, handoffs, connects, aReqs, aCodes, aToks, aGrants, aClients)
+	_, _ = fmt.Fprintf(stdout, "pruned changes=%d applied_mutations=%d sessions=%d email_tokens=%d auth_handoffs=%d calendar_connects=%d assistant_requests=%d assistant_codes=%d assistant_tokens=%d assistant_grants=%d assistant_clients=%d assistant_actions=%d\n", changes, muts, sessions, tokens, handoffs, connects, aReqs, aCodes, aToks, aGrants, aClients, aActions)
 	return 0
 }
 
