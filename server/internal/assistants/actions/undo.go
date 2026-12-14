@@ -10,6 +10,7 @@ import (
 	"github.com/google/uuid"
 	"github.com/jackc/pgx/v5/pgtype"
 	"github.com/jackc/pgx/v5/pgxpool"
+	"google.golang.org/protobuf/reflect/protoreflect"
 
 	"todopia/server/internal/platform/db/q"
 	pb "todopia/server/internal/platform/pb/todopia/sync/v1"
@@ -118,11 +119,15 @@ func Undo(ctx context.Context, db *pgxpool.Pool, e Applier, now time.Time, user,
 	if err != nil {
 		return Outcome{}, fmt.Errorf("actions: undo %s: %w", id, err)
 	}
-	holding, err := readHolding(ctx, q.New(db), a, current)
+	heights, err := readHeights(ctx, q.New(db), a)
 	if err != nil {
 		return Outcome{}, fmt.Errorf("actions: undo %s: %w", id, err)
 	}
-	p, err := newPlan(a, current, holding)
+	holding, err := readHolding(ctx, q.New(db), a, current, heights)
+	if err != nil {
+		return Outcome{}, fmt.Errorf("actions: undo %s: %w", id, err)
+	}
+	p, err := newPlan(a, current, holding, heights)
 	if err != nil {
 		return Outcome{}, fmt.Errorf("actions: undo %s: %w", id, err)
 	}
@@ -208,8 +213,10 @@ func markUndone(ctx context.Context, qs *q.Queries, id, user uuid.UUID, now time
 }
 
 // readCurrent reads the rows the action's inverse decides on, as they are now, from the action's workspace: its
-// tasks with their ancestors (whose parents place a reopened subtask under its series), lists, tags and links, and
-// every link's task and tag; trashed rows included, a purged row absent. Each is encoded as the change log encodes rows.
+// tasks with their ancestors (whose parents place a reopened subtask under its series), lists with theirs, tags and
+// links, every link's task and tag, and the container each row the action moved was in before (a task's parent task
+// and list, a list's parent) with its ancestors: where a revert takes the row back to (returns); trashed rows included,
+// a purged row absent. Each is encoded as the change log encodes rows.
 func readCurrent(ctx context.Context, qs *q.Queries, a Action) (map[uuid.UUID]*pb.Change, error) {
 	var tasks, lists, tags, links []pgtype.UUID
 	seen := map[uuid.UUID]bool{}
@@ -219,12 +226,24 @@ func readCurrent(ctx context.Context, qs *q.Queries, a Action) (map[uuid.UUID]*p
 			*to = append(*to, pgID(id))
 		}
 	}
+	addID := func(to *[]pgtype.UUID, s string) {
+		if id, err := uuid.Parse(s); err == nil {
+			add(to, id)
+		}
+	}
 	for _, s := range a.Steps {
 		switch s.Entity {
 		case pb.EntityKind_ENTITY_KIND_TASK:
 			add(&tasks, s.ID)
+			if moves(s) {
+				addID(&tasks, s.Before.GetTask().GetParentTaskId())
+				addID(&lists, s.Before.GetTask().GetListId())
+			}
 		case pb.EntityKind_ENTITY_KIND_LIST:
 			add(&lists, s.ID)
+			if moves(s) {
+				addID(&lists, s.Before.GetList().GetParentId())
+			}
 		case pb.EntityKind_ENTITY_KIND_TAG:
 			add(&tags, s.ID)
 		case pb.EntityKind_ENTITY_KIND_TASK_TAG:
@@ -287,14 +306,58 @@ func readCurrent(ctx context.Context, qs *q.Queries, a Action) (map[uuid.UUID]*p
 	return out, nil
 }
 
+// moves reports whether step s moved its row: an UPDATE of a task's or a list's place group.
+func moves(s Step) bool {
+	before, after := rowOf(s.Before), rowOf(s.After)
+	return s.Op == pb.Op_OP_UPDATE && placePaths[s.Entity] != nil && before != nil && after != nil && !sameGroup(before, after, placePaths[s.Entity])
+}
+
+// readHeights reads the height of the live subtree of each row action a moved and did not create (1 for a leaf): how
+// deep it takes what is below it when the undo moves it back (Inverse's heights). nil when a moved none.
+func readHeights(ctx context.Context, qs *q.Queries, a Action) (map[uuid.UUID]int, error) {
+	p := q.AssistantUndoHeightsParams{Tasks: []pgtype.UUID{}, Lists: []pgtype.UUID{}}
+	created, seen := map[uuid.UUID]bool{}, map[uuid.UUID]bool{}
+	for _, s := range a.Steps {
+		if s.Op == pb.Op_OP_CREATE {
+			created[s.ID] = true
+		}
+		if !moves(s) || created[s.ID] || seen[s.ID] {
+			continue
+		}
+		seen[s.ID] = true
+		if s.Entity == pb.EntityKind_ENTITY_KIND_TASK {
+			p.Tasks = append(p.Tasks, pgID(s.ID))
+		} else {
+			p.Lists = append(p.Lists, pgID(s.ID))
+		}
+	}
+	if len(seen) == 0 {
+		return nil, nil
+	}
+	p.WorkspaceID = pgID(a.WorkspaceID)
+	rows, err := qs.AssistantUndoHeights(ctx, p)
+	if err != nil {
+		return nil, fmt.Errorf("heights: %w", err)
+	}
+	out := make(map[uuid.UUID]int, len(rows))
+	for _, r := range rows {
+		out[r.ID.Bytes] = int(r.Height)
+	}
+	return out, nil
+}
+
 // readHolding reads which of the tasks, lists and tags action a created or restored hold, now, a live row its steps
 // never touched and its restores did not bring back (Inverse's holding, ruling R50): a task or list below one (any
 // depth), a link of a tag on a live task a did not create — not what is below a row a moved in that the undo moves back
-// out (movedBack, over current: the rows as they are now, readCurrent), which leaves with it (ledger I1). nil when a
-// created and restored none.
-func readHolding(ctx context.Context, qs *q.Queries, a Action, current map[uuid.UUID]*pb.Change) (map[uuid.UUID]bool, error) {
+// out (movedBack, over current — the rows as they are now, readCurrent — and heights), which leaves with it (ledger
+// I1). nil when a created and restored none.
+func readHolding(ctx context.Context, qs *q.Queries, a Action, current map[uuid.UUID]*pb.Change, heights map[uuid.UUID]int) (map[uuid.UUID]bool, error) {
 	p := q.AssistantUndoHoldingParams{Moved: []pgtype.UUID{}, Created: []pgtype.UUID{}}
-	for _, id := range movedBack(a, current) {
+	moved, err := movedBack(a, current, heights)
+	if err != nil {
+		return nil, fmt.Errorf("holding: %w", err)
+	}
+	for _, id := range moved {
 		p.Moved = append(p.Moved, pgID(id))
 	}
 	for _, s := range a.Steps {
@@ -333,41 +396,39 @@ func readHolding(ctx context.Context, qs *q.Queries, a Action, current map[uuid.
 }
 
 // movedBack is which rows of action a's steps the undo moves back where they were, with everything below them: the
-// tasks and lists a moved (their place group: a task's list, parent and order, a list's parent and order) that are
-// live and still where a left them, so the place goes back (Inverse's revert) — neither one a created (its create goes
-// to Trash) nor one its restores brought back (it was in the restored container before: its place goes back inside
-// it). Every other row of a container stays in it. Should the planner's normalization keep a place after all (settle),
-// the row stays where it is and holds its container itself (holds).
-func movedBack(a Action, current map[uuid.UUID]*pb.Change) []uuid.UUID {
-	skip := map[uuid.UUID]bool{}
-	first, last := map[uuid.UUID]Step{}, map[uuid.UUID]Step{}
-	var order []uuid.UUID
-	for _, s := range a.Steps {
-		if s.Op == pb.Op_OP_CREATE {
-			skip[s.ID] = true
-		}
-		for _, r := range s.Restored {
-			skip[r] = true
-		}
-		if s.Op != pb.Op_OP_UPDATE || placePaths[s.Entity] == nil {
-			continue
-		}
-		if _, ok := first[s.ID]; !ok {
-			first[s.ID] = s
-			order = append(order, s.ID)
-		}
-		last[s.ID] = s
-	}
+// tasks and lists whose last run of UPDATE steps the inverse's revert takes back to their place before — revertOf, the
+// decision revert itself makes, over the rows as they are now (current) — neither one a created (its create goes to
+// Trash) nor one its restores brought back (it was in the restored container before: its place goes back inside it).
+// A row the engine will not take back (the container it was in gone, in Trash, below it now or too deep: returns)
+// stays, and so does what is below it. Where the inverse, running over the rows as its earlier steps leave them, ends
+// up deciding otherwise, holds() has the last word on the row itself, and a container is kept rather than trashed.
+func movedBack(a Action, current map[uuid.UUID]*pb.Change, heights map[uuid.UUID]int) ([]uuid.UUID, error) {
+	logs, created, restored := logsOf(a)
+	rows := func(id uuid.UUID) protoreflect.Message { return rowOf(current[id]) }
 	var out []uuid.UUID
-	for _, id := range order {
-		place := placePaths[first[id].Entity]
-		before, after, cur := rowOf(first[id].Before), rowOf(last[id].After), rowOf(current[id])
-		if skip[id] || before == nil || after == nil || !live(cur) {
+	seen := map[uuid.UUID]bool{}
+	for _, s := range a.Steps {
+		l := logs[s.ID]
+		if seen[s.ID] || created[s.ID] || restored[s.ID] || placePaths[l.kind] == nil {
 			continue
 		}
-		if !sameGroup(before, after, place) && sameGroup(cur, after, place) {
-			out = append(out, id)
+		seen[s.ID] = true
+		last := l.steps[len(l.steps)-1]
+		if a.Steps[last].Op != pb.Op_OP_UPDATE {
+			continue
+		}
+		run := runOf(a, l.steps, last)
+		before, after := rowOf(a.Steps[run[0]].Before), rowOf(a.Steps[run[len(run)-1]].After)
+		if before == nil || after == nil {
+			continue
+		}
+		r, err := revertOf(l.kind, s.ID, before, after, rows(s.ID), nil, nil, rows, heights[s.ID])
+		if err != nil {
+			return nil, err
+		}
+		if r.leaves(l.kind) {
+			out = append(out, s.ID)
 		}
 	}
-	return out
+	return out, nil
 }

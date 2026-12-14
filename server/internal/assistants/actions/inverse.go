@@ -11,6 +11,7 @@ import (
 	"google.golang.org/protobuf/types/known/fieldmaskpb"
 	"google.golang.org/protobuf/types/known/timestamppb"
 
+	"todopia/server/internal/planner"
 	pb "todopia/server/internal/platform/pb/todopia/sync/v1"
 )
 
@@ -36,14 +37,18 @@ type Outcome struct {
 // ones included; a row absent was purged; the tasks' ancestors too) and holding (the lists, tasks and tags a created
 // or restored that hold, now, a live row a's steps never touched and its restores did not bring back: a task the
 // person put into a created list, a subtask added under it, the person's own task tagged with a created tag — Undo
-// reads them), a pure function:
+// reads them) and heights (the height of the live subtree of each row whose place the action changed, 1 for a leaf, a
+// row absent 1 — Undo reads them), a pure function:
 // the mutations to apply, in order, and what they do, counted by item. It runs the action backwards, each step's
 // inverse against the rows as the earlier inverses leave them:
 //
 //   - the UPDATE steps of a row (consecutive, whatever other rows came between) go back as one UPDATE to the row as it
 //     was before the first of them: each group (Groups) the action changed whose values still are what the action
 //     wrote; a group changed since is kept, one already back counts as undone; a row in Trash or purged keeps them all
-//     (delete beats update: nothing in Trash is changed or brought back);
+//     (delete beats update: nothing in Trash is changed or brought back). A place the engine would not take the row
+//     back to (returns: the container it was in gone, in Trash, below the row now, or too deep for its subtree) is
+//     still written, so the engine refuses it (ruling R35: the person can undo again once that is fixed), but the row
+//     counts kept and stays where it is, holding the container it is in;
 //   - a create goes to Trash even if edited since (a DELETE with no batch: Undo mints one per root); a row it created
 //     under another one it created goes with that one (no batch of its own) unless the person moved it out since; the
 //     links it made on what it created go to Trash with their task; a row in Trash or purged already is left as it is;
@@ -63,8 +68,8 @@ type Outcome struct {
 //
 // err is a row that does not decode or encode on the way (bad stored data, named by its kind and id): the inverse is
 // then not to be applied.
-func Inverse(a Action, current map[uuid.UUID]*pb.Change, holding map[uuid.UUID]bool) ([]*pb.Mutation, Outcome, error) {
-	p, err := newPlan(a, current, holding)
+func Inverse(a Action, current map[uuid.UUID]*pb.Change, holding map[uuid.UUID]bool, heights map[uuid.UUID]int) ([]*pb.Mutation, Outcome, error) {
+	p, err := newPlan(a, current, holding, heights)
 	if err != nil {
 		return nil, Outcome{}, err
 	}
@@ -91,6 +96,8 @@ type plan struct {
 	trashing map[uuid.UUID]bool
 	holding  map[uuid.UUID]bool
 	deferred map[uuid.UUID][]uuid.UUID
+	// heights are the live subtree heights of the rows whose place the action changed (see Inverse).
+	heights map[uuid.UUID]int
 	// sim is each row as the inverse so far leaves it (a clone of current; nil = absent), links by presence.
 	sim   map[uuid.UUID]protoreflect.Message
 	links map[uuid.UUID]bool
@@ -117,6 +124,27 @@ type rowLog struct {
 	steps []int
 }
 
+// logsOf is each row's steps in action a, the rows it created (links aside: their own logs) and the rows its restores
+// brought back with their roots (Step.Restored).
+func logsOf(a Action) (logs map[uuid.UUID]*rowLog, created, restored map[uuid.UUID]bool) {
+	logs, created, restored = map[uuid.UUID]*rowLog{}, map[uuid.UUID]bool{}, map[uuid.UUID]bool{}
+	for i, s := range a.Steps {
+		for _, r := range s.Restored {
+			restored[r] = true
+		}
+		l, ok := logs[s.ID]
+		if !ok {
+			l = &rowLog{kind: s.Entity, id: s.ID}
+			logs[s.ID] = l
+			if s.Op == pb.Op_OP_CREATE && s.Entity != pb.EntityKind_ENTITY_KIND_TASK_TAG {
+				created[s.ID] = true
+			}
+		}
+		l.steps = append(l.steps, i)
+	}
+	return logs, created, restored
+}
+
 // unit is a repeating task's completed occurrence or split: the series, the run of its steps whose repeat or schedule
 // it changed, and whether those still hold what the action wrote.
 type unit struct {
@@ -134,25 +162,11 @@ type item struct {
 	undone, kept bool
 }
 
-func newPlan(a Action, current map[uuid.UUID]*pb.Change, holding map[uuid.UUID]bool) (*plan, error) {
-	p := &plan{a: a, current: current, logs: map[uuid.UUID]*rowLog{}, created: map[uuid.UUID]bool{}, restored: map[uuid.UUID]bool{},
-		series: map[uuid.UUID]*unit{}, unitOf: map[uuid.UUID]*unit{}, trashing: map[uuid.UUID]bool{}, holding: holding,
-		deferred: map[uuid.UUID][]uuid.UUID{}, sim: map[uuid.UUID]protoreflect.Message{}, links: map[uuid.UUID]bool{},
-		items: map[uuid.UUID]*item{}}
-	for i, s := range a.Steps {
-		for _, r := range s.Restored {
-			p.restored[r] = true
-		}
-		l, ok := p.logs[s.ID]
-		if !ok {
-			l = &rowLog{kind: s.Entity, id: s.ID}
-			p.logs[s.ID] = l
-			if s.Op == pb.Op_OP_CREATE && s.Entity != pb.EntityKind_ENTITY_KIND_TASK_TAG {
-				p.created[s.ID] = true
-			}
-		}
-		l.steps = append(l.steps, i)
-	}
+func newPlan(a Action, current map[uuid.UUID]*pb.Change, holding map[uuid.UUID]bool, heights map[uuid.UUID]int) (*plan, error) {
+	logs, created, restored := logsOf(a)
+	p := &plan{a: a, current: current, logs: logs, created: created, restored: restored, series: map[uuid.UUID]*unit{},
+		unitOf: map[uuid.UUID]*unit{}, trashing: map[uuid.UUID]bool{}, holding: holding, deferred: map[uuid.UUID][]uuid.UUID{},
+		heights: heights, sim: map[uuid.UUID]protoreflect.Message{}, links: map[uuid.UUID]bool{}, items: map[uuid.UUID]*item{}}
 	for id, c := range current {
 		switch {
 		case c.GetTaskTag() != nil:
@@ -225,7 +239,7 @@ func (p *plan) findUnits() {
 			continue
 		}
 		// The series' schedule and repeat must go back whole, the planner's normalization allowing (R37).
-		write, _ := p.choose(pb.EntityKind_ENTITY_KIND_TASK, before, after, cur, un, nil)
+		write, _ := choose(pb.EntityKind_ENTITY_KIND_TASK, before, after, cur, un, nil)
 		write, _, err := settle(pb.EntityKind_ENTITY_KIND_TASK, cur, before, write)
 		if err != nil {
 			p.fail(err)
@@ -255,16 +269,18 @@ func (p *plan) findUnits() {
 	}
 }
 
-// runAt is the run of row id's UPDATE steps that holds step j: the UPDATE steps of the row next to it in the row's own
-// steps, until another op.
-func (p *plan) runAt(id uuid.UUID, j int) []int {
-	steps := p.logs[id].steps
+// runAt is the run of row id's UPDATE steps that holds step j (runOf).
+func (p *plan) runAt(id uuid.UUID, j int) []int { return runOf(p.a, p.logs[id].steps, j) }
+
+// runOf is the run of UPDATE steps of action a that holds step j among a row's steps: the UPDATE steps next to it in
+// the row's own steps, until another op.
+func runOf(a Action, steps []int, j int) []int {
 	k := slices.Index(steps, j)
 	lo, hi := k, k
-	for lo > 0 && p.a.Steps[steps[lo-1]].Op == pb.Op_OP_UPDATE {
+	for lo > 0 && a.Steps[steps[lo-1]].Op == pb.Op_OP_UPDATE {
 		lo--
 	}
-	for hi < len(steps)-1 && p.a.Steps[steps[hi+1]].Op == pb.Op_OP_UPDATE {
+	for hi < len(steps)-1 && a.Steps[steps[hi+1]].Op == pb.Op_OP_UPDATE {
 		hi++
 	}
 	return steps[lo : hi+1]
@@ -494,7 +510,8 @@ func (p *plan) emit(m *pb.Mutation, owner uuid.UUID) {
 
 // revert puts back the groups of a run of a row's UPDATE steps (see Inverse), one UPDATE for them all: the groups
 // choose picks, less those the planner's normalization would not keep or that would make it change what the person
-// owns now (settle, ruling R37).
+// owns now (settle, ruling R37) — revertOf. A place the engine will not take the row back to is still written (it
+// refuses the UPDATE: ruling R35), but the row counts kept and stays where it is in the undo's view.
 func (p *plan) revert(kind pb.EntityKind, id uuid.UUID, run []int) {
 	before, after := rowOf(p.a.Steps[run[0]].Before), rowOf(p.a.Steps[run[len(run)-1]].After)
 	if before == nil || after == nil {
@@ -507,14 +524,14 @@ func (p *plan) revert(kind pb.EntityKind, id uuid.UUID, run []int) {
 	}
 	reopened := p.unitOf[id]
 	cur := p.sim[id]
-	write, kept := p.choose(kind, before, after, cur, series, reopened)
-	write, unsafe, err := settle(kind, cur, before, write)
+	r, err := revertOf(kind, id, before, after, cur, series, reopened, p.row, p.heights[id])
 	if err != nil {
 		p.fail(err)
 		return
 	}
+	write := r.write
 	// A subtask its unit's kept reopening leaves as it is counts with the series.
-	if (kept || len(unsafe) > 0) && (reopened == nil || reopened.holds) {
+	if (r.kept || len(r.unsafe) > 0 || r.refused) && (reopened == nil || reopened.holds) {
 		p.kept(id)
 	}
 	p.undone(id)
@@ -537,15 +554,111 @@ func (p *plan) revert(kind pb.EntityKind, id uuid.UUID, run []int) {
 	case *pb.Tag:
 		m.Patch = &pb.Mutation_Tag{Tag: r}
 	}
-	setFields(cur, before, compared)
+	if !r.refused {
+		setFields(cur, before, compared)
+	}
 	p.emit(m, id)
+}
+
+// row is a row as the inverse so far leaves it (nil: absent).
+func (p *plan) row(id uuid.UUID) protoreflect.Message { return p.sim[id] }
+
+// reversal is what reverting a run of a row's UPDATE steps does (revertOf): the groups it writes back (write), whether
+// a group the run changed is kept as it is now (kept: changed since, or the row not live) or cannot go back as the
+// planner normalizes it (unsafe), and refused: the write moves the row (the place group among write) where the engine
+// will not take it (returns), so the engine refuses the whole UPDATE and the row stays as it is.
+type reversal struct {
+	write, unsafe [][]string
+	kept, refused bool
+}
+
+// leaves reports whether the reversal takes the row (kind) back to its place before: the place group among its write
+// and the engine taking the row there.
+func (r reversal) leaves(kind pb.EntityKind) bool { return writesPlace(kind, r.write) && !r.refused }
+
+// writesPlace reports whether groups hold kind's place group.
+func writesPlace(kind pb.EntityKind, groups [][]string) bool {
+	place := placePaths[kind]
+	return place != nil && slices.ContainsFunc(groups, func(g []string) bool { return g[0] == place[0] })
+}
+
+// revertOf is the revert of row id's run (its row before and after the run, cur the row now, series and reopened its
+// repeat units): the groups choose picks less those settle keeps (ruling R37), and whether the engine takes the row
+// back to its place before (returns, over rows — the other rows as they are now, or as the inverse so far leaves
+// them — with height, its live subtree's). revert sends it and movedBack reads it: one decision, so the undo's query
+// and its inverse never disagree on which rows leave their container.
+func revertOf(kind pb.EntityKind, id uuid.UUID, before, after, cur protoreflect.Message, series, reopened *unit,
+	rows func(uuid.UUID) protoreflect.Message, height int) (reversal, error) {
+	write, kept := choose(kind, before, after, cur, series, reopened)
+	write, unsafe, err := settle(kind, cur, before, write)
+	if err != nil {
+		return reversal{}, err
+	}
+	r := reversal{write: write, unsafe: unsafe, kept: kept}
+	r.refused = writesPlace(kind, write) && !returns(id, before, rows, height)
+	return r, nil
+}
+
+// returns reports whether the engine takes row id (a task or a list) to its place in before, over rows (the rows by
+// id: as they are now, or as the inverse so far leaves them) with height, its live subtree's: the container of that
+// place — a task's parent task, else its list; a list's parent; none at the top level — is there and live, and the
+// planner's own rule allows the row under it (planner.CheckAncestry over the container's chain: the row not on it, no
+// deeper than planner.MaxDepth). Else the engine refuses the move (CodeNotFound, CodeDeleted, CodeCycle,
+// CodeDepthExceeded), as when the person moved the old container to Trash or into the row since. The chain goes as far
+// as the rows read: Undo reads every ancestor of the containers a revert returns to.
+func returns(id uuid.UUID, before protoreflect.Message, rows func(uuid.UUID) protoreflect.Message, height int) bool {
+	var container string
+	switch b := before.Interface().(type) {
+	case *pb.Task:
+		if b.GetParentTaskId() == "" {
+			l, err := uuid.Parse(b.GetListId())
+			return err == nil && live(rows(l))
+		}
+		container = b.GetParentTaskId()
+	case *pb.List:
+		if b.GetParentId() == "" {
+			return true
+		}
+		container = b.GetParentId()
+	default:
+		return true
+	}
+	c, err := uuid.Parse(container)
+	if err != nil || !live(rows(c)) {
+		return false
+	}
+	chain := []uuid.UUID{c}
+	for at := c; len(chain) < 64; {
+		next, ok := parentOf(rows(at))
+		if !ok {
+			break
+		}
+		chain, at = append(chain, next), next
+	}
+	return planner.CheckAncestry(id, chain, height) == nil
+}
+
+// parentOf is a task's parent task or a list's parent list (not a task's list): the chain the planner's depth counts.
+func parentOf(r protoreflect.Message) (uuid.UUID, bool) {
+	if r == nil {
+		return uuid.Nil, false
+	}
+	var s string
+	switch m := r.Interface().(type) {
+	case *pb.Task:
+		s = m.GetParentTaskId()
+	case *pb.List:
+		s = m.GetParentId()
+	}
+	id, err := uuid.Parse(s)
+	return id, err == nil
 }
 
 // choose is the groups of a run (its row before and after, the row now) that go back, in Groups' order, and whether
 // one is kept: each group the run changed, while it still holds what the run wrote (one already back needs nothing);
 // none of a row not live; a series' schedule and repeat with its unit; a reopened subtask's status only with its
 // unit holding.
-func (p *plan) choose(kind pb.EntityKind, before, after, cur protoreflect.Message, series, reopened *unit) (write [][]string, kept bool) {
+func choose(kind pb.EntityKind, before, after, cur protoreflect.Message, series, reopened *unit) (write [][]string, kept bool) {
 	for _, g := range Groups[kind] {
 		if sameGroup(before, after, g) {
 			continue

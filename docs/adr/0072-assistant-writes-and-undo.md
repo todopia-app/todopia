@@ -41,6 +41,9 @@ person's other devices; the engine already loads each mutation's own row under t
    edited it since, and Trash keeps it 30 days. Root invariant 11 names the exception. A list, a task or a tag the
    assistant created or restored that the person has filled since (a task put into the list, a subtask added, their
    own task tagged) is kept instead, counted with its title: the person's rows never go to Trash with it (ruling R50).
+   Nor does a row the assistant moved into it that the engine would not take back (the container it came from in Trash
+   since, below it now, or too deep for it: the planner's own rules), which stays there with the container; its move
+   back is sent and refused, so an undo refused whole changes nothing and can be done again once that is fixed (R35).
 5. **The log outlives its grant.** `assistant_action.grant_id` is `ON DELETE SET NULL` and the row keeps the client's
    id and name (and its known assistant's key, R42), so a hosted assistant's reconnect (which replaces its grant) leaves
    its actions shown and undoable by the same assistant — by its key when the vendor registers a new client on each

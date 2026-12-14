@@ -149,8 +149,35 @@ UPDATE assistant_action SET undone_at = @undone_at
 WHERE id = @id AND user_id = @user_id AND undone_at IS NULL;
 
 -- name: AssistantUndoLists :many
--- The undo: the workspace's lists among @ids, in Trash or not (the rows as they are now).
-SELECT * FROM list WHERE workspace_id = @workspace_id AND id = ANY(@ids::uuid[]);
+-- The undo: the workspace's lists among @ids and their ancestors, in Trash or not (the rows as they are now): the chain
+-- a list the undo moves back returns into (planner.CheckAncestry). Depth-bounded (64) against corrupt cycles.
+WITH RECURSIVE chain AS (
+    SELECT l.id, l.parent_id, 1 AS depth FROM list l WHERE l.workspace_id = @workspace_id AND l.id = ANY(@ids::uuid[])
+    UNION
+    SELECT p.id, p.parent_id, c.depth + 1 FROM list p JOIN chain c ON p.id = c.parent_id
+    WHERE p.workspace_id = @workspace_id AND c.depth < 64
+)
+SELECT * FROM list l WHERE l.workspace_id = @workspace_id AND l.id IN (SELECT c.id FROM chain c);
+
+-- name: AssistantUndoHeights :many
+-- The undo: the height of the live subtree of each of the tasks @tasks (by parent task) and the lists @lists (by
+-- parent list), 1 for a leaf: how deep a row the undo moves back takes what is below it (planner.CheckAncestry, the
+-- engine's liveSubtree). Depth-bounded (64) against corrupt cycles.
+WITH RECURSIVE tt AS (
+    SELECT r.id AS root, r.id, 1 AS depth FROM task r WHERE r.workspace_id = @workspace_id AND r.id = ANY(@tasks::uuid[])
+    UNION ALL
+    SELECT tt.root, c.id, tt.depth + 1 FROM tt JOIN task c ON c.parent_task_id = tt.id
+    WHERE c.workspace_id = @workspace_id AND c.deleted_at IS NULL AND tt.depth < 64
+),
+lt AS (
+    SELECT r.id AS root, r.id, 1 AS depth FROM list r WHERE r.workspace_id = @workspace_id AND r.id = ANY(@lists::uuid[])
+    UNION ALL
+    SELECT lt.root, c.id, lt.depth + 1 FROM lt JOIN list c ON c.parent_id = lt.id
+    WHERE c.workspace_id = @workspace_id AND c.deleted_at IS NULL AND lt.depth < 64
+)
+SELECT tt.root::uuid AS id, max(tt.depth)::int AS height FROM tt GROUP BY tt.root
+UNION ALL
+SELECT lt.root::uuid, max(lt.depth)::int FROM lt GROUP BY lt.root;
 
 -- name: AssistantUndoTags :many
 -- The undo: the workspace's tags among @ids, in Trash or not.

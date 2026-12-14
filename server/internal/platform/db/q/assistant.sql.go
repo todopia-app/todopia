@@ -945,6 +945,58 @@ func (q *Queries) AssistantTrashRoots(ctx context.Context, workspaceID pgtype.UU
 	return items, nil
 }
 
+const assistantUndoHeights = `-- name: AssistantUndoHeights :many
+WITH RECURSIVE tt AS (
+    SELECT r.id AS root, r.id, 1 AS depth FROM task r WHERE r.workspace_id = $1 AND r.id = ANY($2::uuid[])
+    UNION ALL
+    SELECT tt.root, c.id, tt.depth + 1 FROM tt JOIN task c ON c.parent_task_id = tt.id
+    WHERE c.workspace_id = $1 AND c.deleted_at IS NULL AND tt.depth < 64
+),
+lt AS (
+    SELECT r.id AS root, r.id, 1 AS depth FROM list r WHERE r.workspace_id = $1 AND r.id = ANY($3::uuid[])
+    UNION ALL
+    SELECT lt.root, c.id, lt.depth + 1 FROM lt JOIN list c ON c.parent_id = lt.id
+    WHERE c.workspace_id = $1 AND c.deleted_at IS NULL AND lt.depth < 64
+)
+SELECT tt.root::uuid AS id, max(tt.depth)::int AS height FROM tt GROUP BY tt.root
+UNION ALL
+SELECT lt.root::uuid, max(lt.depth)::int FROM lt GROUP BY lt.root
+`
+
+type AssistantUndoHeightsParams struct {
+	WorkspaceID pgtype.UUID
+	Tasks       []pgtype.UUID
+	Lists       []pgtype.UUID
+}
+
+type AssistantUndoHeightsRow struct {
+	ID     pgtype.UUID
+	Height int32
+}
+
+// The undo: the height of the live subtree of each of the tasks @tasks (by parent task) and the lists @lists (by
+// parent list), 1 for a leaf: how deep a row the undo moves back takes what is below it (planner.CheckAncestry, the
+// engine's liveSubtree). Depth-bounded (64) against corrupt cycles.
+func (q *Queries) AssistantUndoHeights(ctx context.Context, arg AssistantUndoHeightsParams) ([]AssistantUndoHeightsRow, error) {
+	rows, err := q.db.Query(ctx, assistantUndoHeights, arg.WorkspaceID, arg.Tasks, arg.Lists)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	var items []AssistantUndoHeightsRow
+	for rows.Next() {
+		var i AssistantUndoHeightsRow
+		if err := rows.Scan(&i.ID, &i.Height); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
 const assistantUndoHolding = `-- name: AssistantUndoHolding :many
 WITH RECURSIVE ex AS (SELECT unnest($1::uuid[]) AS id),
 list_tree AS (
@@ -1056,7 +1108,13 @@ func (q *Queries) AssistantUndoLinks(ctx context.Context, arg AssistantUndoLinks
 }
 
 const assistantUndoLists = `-- name: AssistantUndoLists :many
-SELECT id, workspace_id, parent_id, name, color, emoji, sort_key, kind, created_at, updated_at, deleted_at, trash_batch_id, cover FROM list WHERE workspace_id = $1 AND id = ANY($2::uuid[])
+WITH RECURSIVE chain AS (
+    SELECT l.id, l.parent_id, 1 AS depth FROM list l WHERE l.workspace_id = $1 AND l.id = ANY($2::uuid[])
+    UNION
+    SELECT p.id, p.parent_id, c.depth + 1 FROM list p JOIN chain c ON p.id = c.parent_id
+    WHERE p.workspace_id = $1 AND c.depth < 64
+)
+SELECT id, workspace_id, parent_id, name, color, emoji, sort_key, kind, created_at, updated_at, deleted_at, trash_batch_id, cover FROM list l WHERE l.workspace_id = $1 AND l.id IN (SELECT c.id FROM chain c)
 `
 
 type AssistantUndoListsParams struct {
@@ -1064,7 +1122,8 @@ type AssistantUndoListsParams struct {
 	Ids         []pgtype.UUID
 }
 
-// The undo: the workspace's lists among @ids, in Trash or not (the rows as they are now).
+// The undo: the workspace's lists among @ids and their ancestors, in Trash or not (the rows as they are now): the chain
+// a list the undo moves back returns into (planner.CheckAncestry). Depth-bounded (64) against corrupt cycles.
 func (q *Queries) AssistantUndoLists(ctx context.Context, arg AssistantUndoListsParams) ([]List, error) {
 	rows, err := q.db.Query(ctx, assistantUndoLists, arg.WorkspaceID, arg.Ids)
 	if err != nil {

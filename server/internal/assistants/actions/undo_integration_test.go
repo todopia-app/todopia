@@ -545,6 +545,109 @@ func TestUndoMovedInRowsLeaveTheirContainer(t *testing.T) {
 	})
 }
 
+// wantRefusedWhole checks that undo was refused whole (ruling R35) for its one item, title, with code.
+func wantRefusedWhole(t *testing.T, err error, title string, code pb.RejectCode) {
+	t.Helper()
+	var refused *actions.RefusedError
+	if !errors.As(err, &refused) || len(refused.Refused) != 1 || refused.Refused[0].Title != title || refused.Refused[0].Code != code {
+		t.Fatalf("undo: %v, want %s refused whole with %s", err, title, code)
+	}
+}
+
+// A row the action moved into a container it created whose move back the engine would refuse — the container it was
+// in is in Trash since, or below the row now (a cycle) — stays where it is, and so does the container: it is never
+// moved to Trash with the person's rows in it (review I-1). Refused whole, the undo changes nothing and the action stays
+// undoable (ruling R35): once the person restores the old container, it goes through.
+func TestUndoMovedInRowWhoseMoveBackIsRefused(t *testing.T) {
+	t.Run("old container in Trash since", func(t *testing.T) {
+		e := newEnv(t)
+		old, projects, spec, work := uuid.New(), uuid.New(), uuid.New(), uuid.New()
+		wantAcks(t, e.apply(e.ctx, newList(old, "Old"), listUnder(projects, old, "Projects"), createTask(spec, projects, "Spec")))
+		id := e.record(newList(work, "Work"), moveList(projects, work, "a1"))
+		oldBatch := uuid.New()
+		wantAcks(t, e.apply(e.ctx, &pb.Mutation{ClientMutId: uuid.NewString(), Entity: pb.EntityKind_ENTITY_KIND_LIST, Id: old.String(),
+			Op: pb.Op_OP_DELETE, TrashBatchId: oldBatch.String()}))
+
+		_, err := e.undo(id)
+		wantRefusedWhole(t, err, "Projects", pb.RejectCode_REJECT_CODE_DELETED)
+		_, workDeleted := e.listAt(work)
+		if parent, deleted := e.listAt(projects); workDeleted || deleted || parent != work || e.mustTask(spec).deleted || e.undoneAt(id) != nil {
+			t.Fatal("want Work, Projects in Work and its task live, the action not undone")
+		}
+
+		wantAcks(t, e.apply(e.ctx, &pb.Mutation{ClientMutId: uuid.NewString(), Entity: pb.EntityKind_ENTITY_KIND_LIST, Id: old.String(),
+			Op: pb.Op_OP_RESTORE, TrashBatchId: oldBatch.String()}))
+		out, err := e.undo(id)
+		if err != nil {
+			t.Fatalf("the undo once Old is back: %v", err)
+		}
+		wantOutcomeIs(t, out, 2, 0)
+		_, workDeleted = e.listAt(work)
+		if parent, deleted := e.listAt(projects); !workDeleted || deleted || parent != old || e.mustTask(spec).deleted {
+			t.Fatal("want Work in Trash, Projects back in Old with its task live")
+		}
+	})
+
+	t.Run("old container below it since", func(t *testing.T) {
+		e := newEnv(t)
+		old, projects, spec, work := uuid.New(), uuid.New(), uuid.New(), uuid.New()
+		wantAcks(t, e.apply(e.ctx, newList(old, "Old"), listUnder(projects, old, "Projects"), createTask(spec, projects, "Spec")))
+		id := e.record(newList(work, "Work"), moveList(projects, work, "a1"))
+		wantAcks(t, e.apply(e.ctx, moveList(old, projects, "a2")))
+
+		_, err := e.undo(id)
+		wantRefusedWhole(t, err, "Projects", pb.RejectCode_REJECT_CODE_CYCLE)
+		_, workDeleted := e.listAt(work)
+		_, oldDeleted := e.listAt(old)
+		if parent, deleted := e.listAt(projects); workDeleted || deleted || oldDeleted || parent != work || e.mustTask(spec).deleted || e.undoneAt(id) != nil {
+			t.Fatal("want Work, Projects in Work, Old and the task live, the action not undone")
+		}
+	})
+
+	t.Run("too deep for its old place since", func(t *testing.T) {
+		// Projects (with Sub) sat on the ninth level, as deep as two levels go; the person adds a level below Sub since.
+		e := newEnv(t)
+		var muts []*pb.Mutation
+		parent := uuid.Nil
+		for range 8 {
+			l := uuid.New()
+			if parent == uuid.Nil {
+				muts = append(muts, newList(l, "Level"))
+			} else {
+				muts = append(muts, listUnder(l, parent, "Level"))
+			}
+			parent = l
+		}
+		projects, sub, deeper, work := uuid.New(), uuid.New(), uuid.New(), uuid.New()
+		wantAcks(t, e.apply(e.ctx, append(muts, listUnder(projects, parent, "Projects"), listUnder(sub, projects, "Sub"))...))
+		id := e.record(newList(work, "Work"), moveList(projects, work, "a1"))
+		wantAcks(t, e.apply(e.ctx, listUnder(deeper, sub, "Deeper")))
+
+		_, err := e.undo(id)
+		wantRefusedWhole(t, err, "Projects", pb.RejectCode_REJECT_CODE_DEPTH_EXCEEDED)
+		_, workDeleted := e.listAt(work)
+		_, deeperDeleted := e.listAt(deeper)
+		if p, deleted := e.listAt(projects); workDeleted || deleted || deeperDeleted || p != work || e.undoneAt(id) != nil {
+			t.Fatal("want Work, Projects in Work and its lists live, the action not undone")
+		}
+	})
+
+	t.Run("task under a task in Trash since", func(t *testing.T) {
+		e := newEnv(t)
+		plan, report, draft, trip := uuid.New(), uuid.New(), uuid.New(), uuid.New()
+		wantAcks(t, e.apply(e.ctx, createTask(plan, e.inbox, "Plan"), createSubtask(report, plan, e.inbox, "Report"),
+			createSubtask(draft, report, e.inbox, "Draft")))
+		id := e.record(createTask(trip, e.inbox, "Trip"), moveTask(report, e.inbox, trip, "a2"))
+		wantAcks(t, e.apply(e.ctx, trashTask(plan, uuid.New())))
+
+		_, err := e.undo(id)
+		wantRefusedWhole(t, err, "Report", pb.RejectCode_REJECT_CODE_DELETED)
+		if e.mustTask(trip).deleted || e.mustTask(report).deleted || e.mustTask(draft).deleted || e.undoneAt(id) != nil {
+			t.Fatal("want Trip, Report and its subtask live, the action not undone")
+		}
+	})
+}
+
 // An action is undone once: a second undo is refused (two at once: TestUndoLoserOfARace). An undo with nothing to
 // send (everything kept) marks the action the same way.
 func TestUndoTwiceRefused(t *testing.T) {

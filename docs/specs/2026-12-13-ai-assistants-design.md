@@ -299,8 +299,9 @@ working at once (each `/mcp` request checks the grant).
   partially applied silently.
 - **Retention:** 30 days, then pruned by `worker prune`; deleted with the account.
 - Undo is open from the settings section (`assistants.undo`, any action) and from the assistant (`undo_change`: only
-  the actions of the same client — for a hosted assistant every connection it has had, for one on a computer that
-  connection's own).
+  the actions of the same assistant — for a hosted assistant every connection of that assistant, its own client's and,
+  as a vendor may register a new client on each connection, any client's with the same known assistant's key (R51);
+  for one on a computer that connection's own).
 
 ## 5. Server
 

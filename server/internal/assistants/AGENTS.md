@@ -72,15 +72,19 @@
   push — nothing changed, the action is **not** marked and stays undoable, ruling R35: the person retries once the
   blocker is gone, a parent restored from Trash, say; each `Refusal` its item's kind and title and the reject's code
   and message, the message naming ids: logged, never shown). It reads the action's rows as they are now (`readCurrent`, workspace-scoped:
-  `AssistantTaskChains` — the tasks with their ancestors —, `AssistantUndoLists`, `AssistantUndoTags`,
-  `AssistantUndoLinks`; every link's task and tag too; encoded as the change log encodes rows) and which of the tasks,
+  `AssistantTaskChains` — the tasks with their ancestors —, `AssistantUndoLists` — the lists with theirs —,
+  `AssistantUndoTags`, `AssistantUndoLinks`; every link's task and tag too, and the container each row a step moved was
+  in before — a task's parent task and list, a list's parent — with its ancestors; encoded as the change log encodes
+  rows), the live subtree height of each row the action moved and did not create (`readHeights`,
+  `AssistantUndoHeights`) and which of the tasks,
   lists and tags it created or restored the person has filled since (`readHolding`, `AssistantUndoHolding`: a live
   task or list below one, any depth through live rows — a list's tasks from its top-level ones down —, or a link of a
   tag on a live task the action did not create — none of them a row of the action's steps or one its restores brought
-  back; the descent stops at a row the action moved in that the undo moves back out, `movedBack`: a task or list whose
-  place group the action changed, live and still where the action left it, neither created nor restored by it — its
-  lists, tasks and subtasks leave with it, so a list created and filled by moving the person's list in goes to Trash
-  empty, ledger I1, `TestUndoMovedInRowsLeaveTheirContainer`), computes `Inverse`,
+  back; the descent stops at a row the action moved in that the undo moves back out, `movedBack`: a task or list,
+  neither created nor restored by the action, whose last run's revert takes it back to its place — `revertOf`, the one
+  decision `revert` sends too, over the rows as they are now — its lists, tasks and subtasks leave with it, so a list
+  created and filled by moving the person's list in goes to Trash empty, ledger I1,
+  `TestUndoMovedInRowsLeaveTheirContainer`), computes `Inverse`,
   mints a UUIDv7 `client_mut_id` per mutation and a trash batch per DELETE, and applies it in one `Engine.Apply` under
   `WithUndo`. The hook marks the action in that push's transaction (`MarkAssistantActionUndone`: `undone_at` set only
   where NULL; 0 rows → `ErrAlreadyUndone`, the push rolls back: `TestHookRefusesASecondUndo`), so two undos at once
@@ -91,8 +95,10 @@
   `TestUndoLoserOfARace`, a racer `Applier` that completes the other undo first); one refused in part is marked, its refused items counted kept — not undone —
   by title (`TestUndoPartlyRefusedReportsKept`). The undo is no action (no redo); `WithMeta` and `WithUndo` share one
   context key, the later wins (`TestUndoAndMetaExclusive`).
-  - `Inverse(a, current, holding) ([]*pb.Mutation, Outcome, error)` is a pure function over the action, the rows now and the containers holding a row of the person's (unit
-    tests in `inverse_test.go` build both in memory); its error is a row that does not decode or encode (bad stored
+  - `Inverse(a, current, holding, heights) ([]*pb.Mutation, Outcome, error)` is a pure function over the action, the
+    rows now, the containers holding a row of the person's and the moved rows' subtree heights (unit tests in
+    `inverse_test.go` build them in memory; a row absent from `current` was purged, so a test that moves a row includes
+    the container it came from); its error is a row that does not decode or encode (bad stored
     data, named by kind and id, never a title): Undo fails then rather than guess (`TestInverseFailsOnARowThatDoesNotDecode`);
     a stored UPDATE step without its row before or after is kept, counted, its row unwritten and in no repeat unit —
     never a panic (`TestInverseKeepsMalformedSteps`). It runs the action backwards, each step's inverse on the rows as the
@@ -102,7 +108,16 @@
     (`completed_at` compared, never written: it follows the status), each other field alone (`goal_id` too, as goals'
     `setTaskGoal` writes it); a list's place `parent_id sort_key`; `TestGroupsCoverEveryField`), each group the action
     changed going back only while the whole
-    group still holds what it wrote (kept and counted otherwise; already back counts undone); a row in Trash or purged
+    group still holds what it wrote (kept and counted otherwise; already back counts undone). **A move the engine would
+    refuse (review I-1):** a place group goes back only where the engine takes the row (`returns`: the container of
+    its place before — a task's parent task, else its list; a list's parent — there and live, and `planner.CheckAncestry`
+    over that container's chain with the row's subtree height: no cycle, at most 10 levels; the chain as the inverse
+    so far leaves the rows). Else — the person moved the old container to Trash or into the row since, or deepened it —
+    the UPDATE is still sent, so the engine refuses it and, refused whole, the action stays undoable (ruling R35: undone
+    once the person restores the container), but the row counts kept and stays where it is in the undo's view, so a
+    container it is in holds it and is never moved to Trash with it (`TestUndoMovedInRowWhoseMoveBackIsRefused`: in
+    Trash, below it, too deep, a task's parent in Trash; `TestInverseKeepsAMovedRowTheEngineWouldNotTakeBack`,
+    `TestInverseKeepsAMovedTaskWhoseParentIsInTrash`). A row in Trash or purged
     keeps everything (delete beats update: no UPDATE of a trashed row, no restore).
   - **Normalization (ruling R37, `settle`):** the groups chosen go back only as far as the planner's own
     normalization allows — the codec's merge (`entity.TaskCodec{}.Merge`, `TagCodec`) of the row now with them written,

@@ -84,6 +84,11 @@ func wantOutcome(t *testing.T, got, want actions.Outcome) {
 	}
 }
 
+// inboxList is the Inbox row: where a task the tests move came from (Undo reads the container a move goes back to).
+func inboxList() *pb.List {
+	return &pb.List{Id: inbox.String(), Name: "Inbox", SortKey: "a0", Kind: pb.ListKind_LIST_KIND_INBOX}
+}
+
 func task(id uuid.UUID, title string) *pb.Task {
 	return &pb.Task{Id: id.String(), ListId: inbox.String(), Title: title, Status: pb.TaskStatus_TASK_STATUS_TODO, SortKey: "a1",
 		ScheduleKind: pb.ScheduleKind_SCHEDULE_KIND_NONE}
@@ -194,7 +199,7 @@ func inverseHolding(t *testing.T, a actions.Action, current map[uuid.UUID]*pb.Ch
 	for _, id := range holding {
 		h[id] = true
 	}
-	muts, out, err := actions.Inverse(a, current, h)
+	muts, out, err := actions.Inverse(a, current, h, nil)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -325,7 +330,7 @@ func TestInverseKeepsCreatedListAMovedRowStaysIn(t *testing.T) {
 	moved := with(report, func(t *pb.Task) { t.ListId, t.SortKey = q1.Id, "a5" })
 	act := action(create(q1), update(report, moved))
 
-	muts, out := inverse(t, act, now(q1, moved))
+	muts, out := inverse(t, act, now(inboxList(), q1, moved))
 	wantLines(t, n, muts, "TASK UPDATE Report [list_id parent_task_id sort_key]", "LIST DELETE Q1")
 	wantOutcome(t, out, actions.Outcome{Undone: 2})
 
@@ -346,9 +351,65 @@ func TestInverseMovedInSubtaskLeavesWithItsParent(t *testing.T) {
 	draft := with(subtask(n.id("Draft"), uuid.MustParse(report.Id), "Draft"), func(t *pb.Task) { t.ListId = q1.Id })
 	renamed := with(draft, func(t *pb.Task) { t.Title = "Final draft" })
 
-	muts, out := inverse(t, action(create(q1), update(report, moved), update(draft, renamed)), now(q1, moved, renamed))
+	muts, out := inverse(t, action(create(q1), update(report, moved), update(draft, renamed)), now(inboxList(), q1, moved, renamed))
 	wantLines(t, n, muts, "TASK UPDATE Draft [title]", "TASK UPDATE Report [list_id parent_task_id sort_key]", "LIST DELETE Q1")
 	wantOutcome(t, out, actions.Outcome{Undone: 3})
+}
+
+// A task the action moved under a task it created goes back out only while the parent it had is live: one the person
+// moved to Trash since refuses it (the engine's CodeDeleted), so the task stays under the created one, counted kept,
+// and the created task stays with it (review I-1). Its revert is still sent: refused, it leaves the action undoable
+// (ruling R35).
+func TestInverseKeepsAMovedTaskWhoseParentIsInTrash(t *testing.T) {
+	n := names{}
+	plan := task(n.id("Plan"), "Plan")
+	report := subtask(n.id("Report"), uuid.MustParse(plan.Id), "Report")
+	trip := task(n.id("Trip"), "Trip")
+	moved := with(report, func(t *pb.Task) { t.ParentTaskId, t.SortKey = trip.Id, "a5" })
+	act := action(create(trip), update(report, moved))
+
+	muts, out := inverse(t, act, now(inboxList(), plan, trip, moved))
+	wantLines(t, n, muts, "TASK UPDATE Report [list_id parent_task_id sort_key]", "TASK DELETE Trip")
+	wantOutcome(t, out, actions.Outcome{Undone: 2})
+
+	muts, out = inverse(t, act, now(inboxList(), inTrash(plan, n.id("b")), trip, moved))
+	wantLines(t, n, muts, "TASK UPDATE Report [list_id parent_task_id sort_key]")
+	wantOutcome(t, out, actions.Outcome{Kept: 2, KeptTitles: []string{"Trip", "Report"}, KeptKind: pb.EntityKind_ENTITY_KIND_TASK})
+}
+
+// A row the action moved into a list it created goes back only where the engine takes it — the planner's own rule
+// (planner.CheckAncestry): no deeper than 10 levels with its live subtree (heights, Undo reads them). Projects came from
+// the eighth level; with two levels of its own it fits back there and Work goes to Trash; with three the engine refuses
+// the move, so Projects stays in Work, counted kept, and Work stays with it (review I-1).
+func TestInverseKeepsAMovedRowTheEngineWouldNotTakeBack(t *testing.T) {
+	n := names{}
+	var chain []proto.Message
+	parent := ""
+	for i := range 8 {
+		l := &pb.List{Id: n.id(fmt.Sprintf("L%d", i+1)).String(), ParentId: parent, Name: fmt.Sprintf("L%d", i+1), Color: "blue", SortKey: "a1",
+			Kind: pb.ListKind_LIST_KIND_CUSTOM}
+		chain, parent = append(chain, l), l.Id
+	}
+	work := &pb.List{Id: n.id("Work").String(), Name: "Work", Color: "blue", SortKey: "a2", Kind: pb.ListKind_LIST_KIND_CUSTOM}
+	projects := &pb.List{Id: n.id("Projects").String(), ParentId: parent, Name: "Projects", Color: "red", SortKey: "a1", Kind: pb.ListKind_LIST_KIND_CUSTOM}
+	moved := with(projects, func(l *pb.List) { l.ParentId, l.SortKey = work.Id, "a5" })
+	act := action(create(work), update(projects, moved))
+	rows := now(append(chain, work, moved)...)
+	id := uuid.MustParse(projects.Id)
+
+	muts, out, err := actions.Inverse(act, rows, nil, map[uuid.UUID]int{id: 2})
+	if err != nil {
+		t.Fatal(err)
+	}
+	wantLines(t, n, muts, "LIST UPDATE Projects [parent_id sort_key]", "LIST DELETE Work")
+	wantOutcome(t, out, actions.Outcome{Undone: 2})
+
+	muts, out, err = actions.Inverse(act, rows, nil, map[uuid.UUID]int{id: 3})
+	if err != nil {
+		t.Fatal(err)
+	}
+	wantLines(t, n, muts, "LIST UPDATE Projects [parent_id sort_key]")
+	wantOutcome(t, out, actions.Outcome{Kept: 2, KeptTitles: []string{"Work", "Projects"}, KeptKind: pb.EntityKind_ENTITY_KIND_LIST})
 }
 
 // A restored container that now holds a live row the restore did not bring back (a subtask the person added since) is
@@ -708,7 +769,7 @@ func TestInverseFailsOnARowThatDoesNotDecode(t *testing.T) {
 	n := names{}
 	tk := task(n.id("Report"), "Report")
 	renamed := with(tk, func(t *pb.Task) { t.Title = "Q4 report" })
-	muts, _, err := actions.Inverse(action(update(tk, renamed)), now(with(renamed, func(t *pb.Task) { t.ListId = "not-a-list-id" })), nil)
+	muts, _, err := actions.Inverse(action(update(tk, renamed)), now(with(renamed, func(t *pb.Task) { t.ListId = "not-a-list-id" })), nil, nil)
 	if err == nil || !strings.Contains(err.Error(), tk.Id) || muts != nil {
 		t.Fatalf("inverse of a row that does not decode: %v, %v; want an error naming %s and no mutation", n.lines(muts), err, tk.Id)
 	}
