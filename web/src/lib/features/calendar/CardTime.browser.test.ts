@@ -28,9 +28,9 @@ async function setup(width: number, height: number, props: Props = { start: "1:4
 }
 
 describe("CardTime", () => {
-  it("is 12 px and muted, one 14 px line: the whole range when it fits", async () => {
-    const { time, shown, lines } = await setup(200, 34);
-    expect(getComputedStyle(time).fontSize).toBe("12px");
+  it("is 11 px and muted, one 14 px line: the whole range when it fits", async () => {
+    const { time, shown, lines } = await setup(200, 32);
+    expect(getComputedStyle(time).fontSize).toBe("11px");
     expect(getComputedStyle(time).height).toBe("14px");
     expect(getComputedStyle(time).textOverflow).not.toBe("ellipsis");
     expect(shown()).toEqual(["1:45 PM", "–6:15 PM"]);
@@ -49,7 +49,7 @@ describe("CardTime", () => {
   });
 
   it("hides under the title's line when there is no room for its own", async () => {
-    const { time, shown } = await setup(200, 33);
+    const { time, shown } = await setup(200, 31);
     expect(getComputedStyle(time).display).toBe("none");
     expect(shown()).toEqual([]);
   });

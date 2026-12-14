@@ -41,7 +41,7 @@ describe("a covered card", () => {
     expect(c.children).toHaveLength(2); // the button and the checkbox, as an uncovered card
     expect(getComputedStyle(c, "::before").content).toBe("none");
     expect(getComputedStyle(c, "::after").content).toBe("none");
-    expect(getComputedStyle(c).borderLeftWidth).toBe("3px");
+    expect(getComputedStyle(c).borderLeftWidth).toBe("0px");
     // Layers: the dim and the scrim (gradients), the photo, then the colour.
     const bg = getComputedStyle(c);
     expect(bg.backgroundImage.match(/linear-gradient/g)).toHaveLength(2);
@@ -119,7 +119,7 @@ describe("a covered header bar", () => {
     expect(getComputedStyle(a, "::before").content).toBe("none");
     expect(getComputedStyle(a).backgroundImage.match(/linear-gradient/g)).toHaveLength(2);
     expect(getComputedStyle(a).backgroundImage).toMatch(/rgba\(0, 0, 0, 0\.56\)|color\(srgb 0 0 0 \/ 0\.56\)/);
-    expect(getComputedStyle(a).borderLeftWidth).toBe("3px");
+    expect(getComputedStyle(a).borderLeftWidth).toBe("0px");
     expect(getComputedStyle(a.querySelector(".title")!).color).toBe(WHITE);
     expect(getComputedStyle(a.querySelector("input.check")!).backgroundColor).toBe("rgba(255, 255, 255, 0.16)");
 

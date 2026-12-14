@@ -1,5 +1,5 @@
 import { expect, test, type Page } from "@playwright/test";
-import { modKey, signedInPage } from "./session";
+import { accountMenu, modKey, signedInPage } from "./session";
 
 // Themes (themes spec): the theme window in the top bar, its try-on and Esc, Match system following the OS
 // live, `⌘K`, and the boot: a chosen theme is on `<html>` before the app's first render, with no other theme
@@ -7,7 +7,6 @@ import { modKey, signedInPage } from "./session";
 // and applied before that render too.
 
 const theme = (page: Page) => page.evaluate(() => document.documentElement.dataset.theme);
-const themeButton = (page: Page) => page.getByRole("button", { name: "Theme", exact: true });
 const tile = (page: Page, title: string) => page.getByRole("button", { name: title, exact: true });
 
 /** Whether this device's stored settings row (IndexedDB `todopia`, store `entities`) carries `text` (a theme id). */
@@ -33,7 +32,7 @@ function storedSettingsHas(page: Page, text: string): Promise<boolean> {
 }
 
 async function openWindow(page: Page): Promise<void> {
-  await themeButton(page).click();
+  await accountMenu(page, "Theme");
   await expect(tile(page, "Default Dark")).toBeVisible();
 }
 

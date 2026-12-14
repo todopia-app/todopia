@@ -50,7 +50,8 @@ describe("AccountMenu", () => {
 
     await render(AccountMenu, { props: { email: "ann@example.test", commands } });
     await page.getByRole("button", { name: "Account menu" }).click();
+    await expect.element(page.getByRole("menuitem", { name: "Theme" })).toBeVisible();
     await expect.element(page.getByRole("menuitem", { name: "Settings" })).toBeVisible();
-    expect(page.getByRole("menuitem").elements()).toHaveLength(3);
+    expect(page.getByRole("menuitem").elements()).toHaveLength(4);
   });
 });

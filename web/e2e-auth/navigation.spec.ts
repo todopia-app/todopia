@@ -134,7 +134,7 @@ test("the settings dialog leaves the planner as it was: the sidebar keeps its pl
       account: await bar.getByRole("button", { name: "Account menu" }).boundingBox(),
     };
 
-    await bar.getByRole("button", { name: "Settings" }).click();
+    await accountMenu(page, "Settings");
     await expect(settings).toBeVisible();
     // Nothing under the dialog moves, and the toggle keeps its look (lit while the panel shows).
     await expect(toggle).toBeVisible();

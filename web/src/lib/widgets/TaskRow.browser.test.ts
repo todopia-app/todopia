@@ -152,20 +152,20 @@ describe("TaskRow", () => {
   });
 
   it("starts the pill a little before its content, the same room at every depth", async () => {
-    // Owner 2026-11-24: a full-width pill left a deep row's tint an empty strip on its left. A leaf's pill
-    // starts `--space-4` before its checkbox, a parent's `--space-3` before its chevron. Depth >= 3: outside the
-    // sidebar `--tree-task-base` falls back to 34 px, too little room at depth 2 for a parent's (clamped at the row's start).
+    // Owner 2026-11-24 / quiet-ui polish: a full-width pill left a deep row's tint an empty strip on its left.
+    // A leaf's pill starts `--space-3` before its checkbox, a parent's `--space-2` before its chevron. Depth >= 3:
+    // outside the sidebar `--tree-task-base` falls back to 24 px, too little room at depth 2 for a parent's (clamped at the row's start).
     const rem = parseFloat(getComputedStyle(document.documentElement).fontSize);
     for (const depth of [3, 5]) {
       const leaf = await setup({ depth });
       const pill = leaf.screen.container.querySelector(".row")!.getBoundingClientRect();
-      expect(leaf.screen.getByRole("checkbox").element().getBoundingClientRect().left - pill.left, `depth ${depth}`).toBe(rem);
+      expect(leaf.screen.getByRole("checkbox").element().getBoundingClientRect().left - pill.left, `depth ${depth}`).toBe(0.75 * rem);
       expect(pill.left, `depth ${depth}`).toBeGreaterThan(leaf.screen.container.getBoundingClientRect().left);
       await leaf.screen.unmount();
       const parent = await setup({ hasChildren: true, depth });
       const parentPill = parent.screen.container.querySelector(".row")!.getBoundingClientRect();
       const chevron = parent.screen.getByRole("button", { name: "Collapse Buy a gift" }).element().getBoundingClientRect();
-      expect(chevron.left - parentPill.left, `depth ${depth}`).toBe(0.75 * rem);
+      expect(chevron.left - parentPill.left, `depth ${depth}`).toBe(0.5 * rem);
       await parent.screen.unmount();
     }
   });

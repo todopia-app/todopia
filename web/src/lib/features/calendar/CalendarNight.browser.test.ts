@@ -156,6 +156,9 @@ describe("the grid on the night axis", () => {
     expect(y).toBeGreaterThan(yAt(axis, 60, px));
     expect(y).toBeLessThan(yAt(axis, 60, px) + STRIP_PX);
     expect(Math.abs(y - yAt(axis, 180, px))).toBeLessThanOrEqual(1);
+    expect(n.m.el.querySelector(".gutter .now.dot")).toBeNull();
+    n.m.commands.run("calendar.next");
+    await n.m.untilQuiet();
     expect(Math.abs(n.box(n.m.el.querySelector(".gutter .now.dot")!).mid - yAt(axis, 180, px))).toBeLessThanOrEqual(1);
   });
 

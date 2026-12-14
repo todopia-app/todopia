@@ -131,7 +131,7 @@ describe("external events on the calendar grid", () => {
     await expect.poll(label).toBe("1 of 2 tasks done");
   });
 
-  it("the toolbar's Calendars button opens the window, which stays open across toggles; a dot shows for a reconnect account", async () => {
+  it("the view menu's Calendars item opens the window, which stays open across toggles; a dot shows for a reconnect account", async () => {
     const engine = indexedEngine([], {
       accounts: [calendarAccount("a1", { email: "work@example.com", state: CalendarAccountState.OK })],
       calendars: [externalCalendar("c1", { accountId: "a1", name: "Meetings" }), externalCalendar("c2", { accountId: "a1", name: "Team", sortKey: "b" })],
@@ -139,9 +139,12 @@ describe("external events on the calendar grid", () => {
     const m = await mountCalendar(engine, reactiveView({ view: "week" }));
     mounted.unmount = m.unmount;
     await m.untilQuiet();
-    const button = document.querySelector<HTMLElement>('button[aria-label="Calendars"]')!;
+    const viewButton = document.querySelector<HTMLElement>('button[aria-label^="Calendar view:"]')!;
     expect(document.querySelector("[data-calendars-attention]")).toBeNull();
-    button.click();
+    viewButton.click();
+    const item = () => document.querySelector<HTMLElement>('[role="menuitem"][aria-label="Calendars"]') ?? [...document.querySelectorAll<HTMLElement>('[role="menuitem"]')].find((el) => el.textContent?.includes("Calendars"));
+    await expect.poll(item).toBeTruthy();
+    item()!.click();
     const win = () => document.querySelector<HTMLElement>('[role="dialog"][aria-label="Calendars"]');
     await expect.poll(win).not.toBeNull();
     win()!.querySelector<HTMLElement>('[data-calendar-id="c1"] [role="checkbox"]')!.click();
@@ -168,7 +171,7 @@ describe("external events on the calendar grid", () => {
     await expect.poll(() => document.activeElement === first() && first() !== null).toBe(true);
     await userEvent.keyboard("{Escape}");
     await expect.poll(() => document.querySelector('[role="dialog"][aria-label="Calendars"]')).toBeNull();
-    expect(document.activeElement?.getAttribute("aria-label")).toBe("Calendars");
+    expect(document.activeElement?.getAttribute("aria-label")).toBe("Calendar view: Week");
   });
 
   it("a task bar dropped between two others beside an all-day event lands where its preview showed; the event bar stays below the tasks", async () => {

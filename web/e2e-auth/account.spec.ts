@@ -87,8 +87,8 @@ test("the account menu opens on the account's card: its letter, the email's name
   await expect(menu.getByText(email, { exact: true })).toBeVisible();
   await expect(menu.getByText(email.split("@")[0]!, { exact: true })).toBeVisible();
   const names = await menu.getByRole("menuitem").evaluateAll((rows) => rows.map((r) => r.getAttribute("aria-label") ?? r.querySelector(".label")?.textContent));
-  expect(names).toEqual(["Settings", "Sign out", "Sign out of all devices"]);
-  await expect(menu.getByRole("menuitem", { name: "Settings", exact: true })).toBeFocused();
+  expect(names).toEqual(["Theme", "Settings", "Sign out", "Sign out of all devices"]);
+  await expect(menu.getByRole("menuitem", { name: "Theme", exact: true })).toBeFocused();
   await page.keyboard.press("Escape");
   await expect(menu).toHaveCount(0);
   await page.context().close();

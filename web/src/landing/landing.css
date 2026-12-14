@@ -1306,8 +1306,8 @@ section:not(.hero) > .lead {
 }
 
 .sw-dark {
-  --sw-page: oklch(0.2 0.009 70);
-  --sw-accent: oklch(0.86 0.008 85);
+  --sw-page: oklch(0.182 0 0);
+  --sw-accent: oklch(0.89 0 0);
 }
 
 .sw-paper {

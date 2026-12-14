@@ -32,7 +32,7 @@ describe("Calendar", () => {
       await m.untilQuiet();
       await document.fonts.load('20px "Literata Variable"');
       const mark = m.el.querySelector<HTMLElement>(".date-cell.today .day-num")!;
-      expect(getComputedStyle(mark).borderRadius).toBe("4px"); // Paper's control corner: a square
+      expect(getComputedStyle(document.body).fontFamily).toContain("Literata Variable");
       expect(Math.abs(inkOffset(mark, mark.querySelector<HTMLElement>(".digits")!))).toBeLessThan(0.75);
     } finally {
       document.documentElement.removeAttribute("data-theme");
@@ -144,7 +144,7 @@ describe("Calendar", () => {
     // The toggle ("+2": two bars below the set height) fits every lane and a free one (no scroll, no
     // fade), and collapses back to the set height.
     const toggle = m.el.querySelector<HTMLButtonElement>(".all-day .toggle")!;
-    expect(toggle.textContent?.trim()).toBe("All day");
+    expect(toggle.textContent?.trim()).toBe("all day");
     expect(toggle.getAttribute("aria-label")).toBe("Expand all-day lane: 2 more");
     toggle.click();
     await expect.poll(() => lanes.clientHeight).toBe(5 * 28 + 4);
@@ -173,7 +173,7 @@ describe("Calendar", () => {
     expect(corner.height).toBe(28 + 4);
     // The label and its chevron are the button; it fits the gutter (no overflow to the left) and its
     // content ends where the hour labels end.
-    expect(toggle.querySelector(".all-day-label")?.textContent).toBe("All day");
+    expect(toggle.querySelector(".all-day-label")?.textContent).toBe("all day");
     expect(toggle.querySelector("svg")).not.toBeNull();
     expect(r.left).toBeGreaterThanOrEqual(corner.left);
     expect(Math.abs(r.right - 4 - hour.right)).toBeLessThanOrEqual(1);
@@ -200,14 +200,14 @@ describe("Calendar", () => {
     expect(r3.right).toBe(r.right);
   });
 
-  it("with nothing hidden the corner is a plain \"All day\" label, no toggle; Saturday and Sunday carry the weekend wash while highlight_weekends is on (off by default); today's column has none", async () => {
+  it("with nothing hidden the corner shows no all-day label or toggle; Saturday and Sunday carry the weekend wash while highlight_weekends is on (off by default); today's column has none", async () => {
     const view = reactiveView({ view: "week" });
     const engine = indexedEngine([timed("t1", today(), 600, 60)]);
     const m = await mountCalendar(engine, view, { userId: "u1" });
     unmount = m.unmount;
     await m.untilQuiet();
     expect(m.el.querySelector(".all-day .toggle")).toBeNull();
-    expect(m.el.querySelector(".all-day .all-day-label")?.textContent).toBe("All day");
+    expect(m.el.querySelector(".all-day .all-day-label")).toBeNull();
     const days = () => [...m.el.querySelectorAll<HTMLElement>(".day[data-date]")];
     const isWeekend = (d: HTMLElement) => [0, 6].includes(new Date(`${d.dataset.date}T12:00:00Z`).getUTCDay());
     // No row yet (and a row with it off): no wash anywhere, today's column included.
@@ -458,7 +458,7 @@ describe("Calendar", () => {
     expect(bar("Short").classList.contains("cut-start")).toBe(false);
     expect(bar("Short").classList.contains("cut-end")).toBe(false);
     expect(getComputedStyle(bar("Long")).borderLeftWidth).toBe("0px");
-    expect(getComputedStyle(bar("Short")).borderLeftWidth).toBe("3px");
+    expect(getComputedStyle(bar("Short")).borderLeftWidth).toBe("0px");
     const night = bar("Night");
     expect([...night.querySelectorAll(".time, .title")].map((e) => e.textContent)).toEqual([formatTime(22 * 60, localeHour12()), "Night"]);
     expect(night.querySelector("button")!.getAttribute("aria-label")).toMatch(new RegExp(`^Night, .* – .*, from ${formatTime(22 * 60, localeHour12())}$`));

@@ -30,7 +30,7 @@ export function useSidebarHooks(mockedLoaders: Array<(...args: never[]) => unkno
   beforeEach(async () => {
     await page.viewport(1280, 800);
     target = document.body.appendChild(document.createElement("div"));
-    target.style.cssText = "display: flex; height: 400px";
+    target.style.cssText = "display: flex; height: 420px";
     // `app` preloads these at idle; tests that hold one pending say so.
     await Promise.all([keysChunk.loadTreeKeys(), tagChunk.loadTagGroupRow(), loadDuplicate(), loadListSet(), loadOutsideZone()]);
   });

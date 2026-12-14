@@ -15,7 +15,7 @@ describe("tree indent", () => {
 
   it("puts a list's tasks one level in: a task at depth d + 1 is offset like a list at depth d", () => {
     for (let d = 1; d <= 10; d++) {
-      expect(listIndent(d).replace("var(--space-1)", "B")).toBe(taskIndent(d + 1).replace("var(--tree-task-base, 34px)", "B"));
+      expect(listIndent(d).replace("var(--space-1)", "B")).toBe(taskIndent(d + 1).replace("var(--tree-task-base, 24px)", "B"));
     }
     expect(taskIndent(1)).toBe("var(--space-2)");
   });
@@ -30,7 +30,7 @@ describe("tree indent", () => {
 
   it("starts a row's pill at its indent less the room before its content, never left of the row", () => {
     for (let d = 1; d <= 10; d++) expect(`calc(var(--space-1) + ${listInset(d)})`).toBe(listIndent(d));
-    expect(taskInset(3)).toBe(`max(0px, ${taskIndent(3)} - (var(--space-4)))`);
-    expect(taskInset(3, true)).toBe(`max(0px, ${taskIndent(3)} - (var(--chevron-pull, 1.625rem) + var(--space-3)))`);
+    expect(taskInset(3)).toBe(`max(0px, ${taskIndent(3)} - (var(--space-3)))`);
+    expect(taskInset(3, true)).toBe(`max(0px, ${taskIndent(3)} - (var(--chevron-pull, 1.25rem) + var(--space-2)))`);
   });
 });
