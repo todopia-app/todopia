@@ -127,13 +127,15 @@
     left out stays; pointers tell "absent" from empty). Answers `WriteOut`, `done` per patch the copies it made, then
     its task. Each patch is the web's commands on a projection of the call (`world`, below), so a patch sees the
     ones before it; the same task may come twice (two occurrences of a series). Per patch, in this order (after a
-    repeating task's occurrence edit): a status that **opens** the task (`todo`: a note made a task, a closed task
-    reopened, a backlog task taken out), so the fields after it apply to an open task (`TestUpdateOpensBeforeFields`:
-    a note given a date, reminders and a priority, a done task a repeat); the field groups (title, description,
-    priority, tags, move, schedule, repeat, reminders), whose UPDATEs of the row go out as **one** masked UPDATE of the
-    union of their paths (R27, `field`: a status change or a backlog move of the row closes it, so the push keeps the
-    edits' order; 50 patches of a priority, a description and a tag fit one push, `TestUpdateCaps`); then a status that
-    closes the task or puts it in the backlog or a note, its own mutations apart.
+    repeating task's occurrence edit; R30): the move (list, parent); a status that **opens** the task (`todo`: a note
+    made a task, a closed task reopened, a backlog task taken out), so a reopen reopens the closed chain of its **new**
+    parent, never the old one's (`TestUpdateReopenMovesFirst`), and the fields after it apply to an open task
+    (`TestUpdateOpensBeforeFields`: a note given a date, reminders and a priority, a done task a repeat); the other
+    field groups (title, description, priority, tags, schedule, repeat, reminders), whose UPDATEs of the row, the move's
+    included, go out as **one** masked UPDATE of the union of their paths (R27, `field`: a status change or a backlog
+    move of the row closes it, so the push keeps the edits' order; 50 patches of a priority, a description and a tag fit
+    one push, `TestUpdateCaps`); then a status that closes the task or puts it in the backlog or a note, its own
+    mutations apart.
     - **Checks first (`readPatch`):** something to change besides the id ("nothing to change"), not schedule with
       clear_schedule nor repeat with clear_repeat, status `todo done wont_do backlog note` and scope `this following
       all` in any case, a note with no date, repeat, reminders or priority, a backlog task with no date, repeat or
@@ -150,7 +152,8 @@
       exdates after the occurrence) unless the patch gives or clears a repeat, and the series' live subtree copied
       under the copy (`copySubtree`: the checklist the copy would otherwise lack — copies carry no subtasks —, parents
       first, new UUIDv7 ids, titles, descriptions, priorities, sort keys and live tags, depth kept, each an open task: a
-      note stays a note, any other to do, undated; trashed ones left out; the old series keeps its own; counted in the
+      note stays a note, any other to do, undated — a repeating subtask is copied without its date and rule, as the
+      tool's description says —; trashed ones left out; the old series keeps its own; counted in the
       100-mutation cap) — "this and following" is the web's detach and end composed, no web command of its own; a
       schedule for the new series that starts on or before the old series' last kept occurrence is refused (R28: never
       two occurrences on one day); an UNTIL rule ends the old series earlier and stays the new one's;

@@ -45,7 +45,7 @@ type TaskPatch struct {
 	AddTags       []string      `json:"add_tags,omitempty" jsonschema:"Tag names to add, as create_tasks takes them: a missing tag is created."`
 	RemoveTags    []string      `json:"remove_tags,omitempty" jsonschema:"Tag names to remove, in any case."`
 	Occurrence    string        `json:"occurrence,omitempty" jsonschema:"For a repeating task: the occurrence the change is about, its date (YYYY-MM-DD, as get_agenda's occurrence gives it); the current one when absent."`
-	Scope         string        `json:"scope,omitempty" jsonschema:"For a repeating task: this (the occurrence alone becomes a task of its own and takes the change; the default with occurrence), following (the task ends before the occurrence, and from it on a new repeating task, with a copy of its subtasks as open ones, takes the change; a schedule for it must start after the occurrences the task keeps), all (the whole task; the default without occurrence)."`
+	Scope         string        `json:"scope,omitempty" jsonschema:"For a repeating task: this (the occurrence alone becomes a task of its own and takes the change; the default with occurrence), following (the task ends before the occurrence, and from it on a new repeating task, with a copy of its subtasks as open ones without dates (a repeating subtask is copied without its date and repeat), takes the change; a schedule for it must start after the occurrences the task keeps), all (the whole task; the default without occurrence)."`
 }
 
 // UpdateIn is update_tasks' input.
@@ -61,7 +61,8 @@ func addUpdateTasks(s *mcp.Server, t *toolset) {
 			"schedule, repeat rule, reminders, priority, tags (added or removed by name) and status (to do, done, won't "+
 			"do, backlog, note). A repeating task's change is about one occurrence (this, the default when one is "+
 			"given), that occurrence and the later ones (following: a new repeating task from it on, with a copy of its "+
-			"subtasks), or the whole task (all, the default); done or won't do completes one occurrence. Times are local, in the person's time zone. The whole call is checked "+
+			"subtasks as open ones without dates, so a repeating subtask is copied without its date and repeat), or the "+
+			"whole task (all, the default); done or won't do completes one occurrence. Times are local, in the person's time zone. The whole call is checked "+
 			"first: a problem with any task changes nothing and names the task. Answers the tasks as they are now and "+
 			"the change's id.", false), t.updateTasks)
 }
@@ -492,21 +493,28 @@ func (u *update) schedule(in *ScheduleIn) (*task.Task, error) {
 	return &s, nil
 }
 
-// fields applies the rest of patch p to the holder's task in the order the web's commands would run: a status that
-// opens it first (a note made a task, a closed task reopened, a backlog task taken out: the fields then apply to an
-// open task), then title, description, priority, tags, the move, the schedule, the repeat, the reminders — the row's
-// UPDATEs of these merged into one (R27) — then a status that closes it or puts it in the backlog or a note, so it
-// keeps what the patch gave it. occ is the occurrence a repeating task's completion closes ("" = its current one).
+// fields applies the rest of patch p to the holder's task in the order the web's commands would run (R30): the move
+// first (list, parent), then a status that opens the task (a note made a task, a closed task reopened, a backlog task
+// taken out), so a reopen reopens the closed chain of its new parent, never the old one's, and the fields after it
+// apply to an open task; then title, description, priority, tags, the schedule, the repeat, the reminders — the row's
+// UPDATEs of the field groups, the move's included, merged into one (R27) unless a status change of the row comes
+// between —; then a status that closes it or puts it in the backlog or a note, so it keeps what the patch gave it. occ
+// is the occurrence a repeating task's completion closes ("" = its current one).
 func (u *update) fields(ctx context.Context, i int, holder uuid.UUID, p TaskPatch, st task.Status, done consumed, occ string) error {
 	h := func() task.Task { return u.w.rows[holder] }
+	u.merge = -1
+	defer func() { u.merge = -1 }()
+	if p.List != nil || p.Parent != nil {
+		if err := u.move(i, h(), p.List, p.Parent); err != nil {
+			return err
+		}
+	}
 	opening := st == task.StatusTodo && !done.status
 	if opening {
 		if err := u.status(i, h(), st, occ); err != nil {
 			return err
 		}
 	}
-	u.merge = -1
-	defer func() { u.merge = -1 }()
 	if err := u.fieldGroups(ctx, i, holder, p, done); err != nil {
 		return err
 	}
@@ -517,7 +525,7 @@ func (u *update) fields(ctx context.Context, i int, holder uuid.UUID, p TaskPatc
 	return nil
 }
 
-// fieldGroups applies a patch's field groups to the holder's task, their UPDATEs of its row merged (field).
+// fieldGroups applies a patch's field groups but the move to the holder's task, their UPDATEs of its row merged (field).
 func (u *update) fieldGroups(ctx context.Context, i int, holder uuid.UUID, p TaskPatch, done consumed) error {
 	h := func() task.Task { return u.w.rows[holder] }
 	if p.Title != nil {
@@ -554,11 +562,6 @@ func (u *update) fieldGroups(ctx context.Context, i int, holder uuid.UUID, p Tas
 	}
 	if err := u.retag(ctx, i, holder, p.AddTags, p.RemoveTags); err != nil {
 		return err
-	}
-	if p.List != nil || p.Parent != nil {
-		if err := u.move(i, h(), p.List, p.Parent); err != nil {
-			return err
-		}
 	}
 	if !done.schedule && (p.Schedule != nil || p.ClearSchedule) {
 		if err := u.reschedule(i, h(), p.Schedule); err != nil {

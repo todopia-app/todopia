@@ -907,3 +907,37 @@ func TestUpdateCaps(t *testing.T) {
 		t.Fatal("a refused call changed something")
 	}
 }
+
+// A patch that reopens a task and moves it moves it first (R30): the reopen reopens the closed chain of its new
+// parent, as the web's placeTask and reopenUp would after the move, and never its old parent's.
+func TestUpdateReopenMovesFirst(t *testing.T) {
+	e := newEnv(t)
+	a := e.account()
+	release, ship, fix, project, launch, ops := uuid.New(), uuid.New(), uuid.New(), uuid.New(), uuid.New(), uuid.New()
+	done := status(pb.TaskStatus_TASK_STATUS_DONE)
+	e.apply(a, task(release, a.inbox, "Release", done), task(ship, a.inbox, "Ship", under(release), done), task(fix, a.inbox, "Fix", under(release), done),
+		task(project, a.inbox, "Project", done), task(launch, a.inbox, "Launch", under(project), done), task(ops, a.inbox, "Ops"))
+	cs := e.connect(a.token, "")
+	names := map[string]string{release.String(): "Release", ship.String(): "Ship", fix.String(): "Fix", project.String(): "Project",
+		launch.String(): "Launch", ops.String(): "Ops"}
+	e.update(cs, []map[string]any{
+		{"id": ship.String(), "status": "todo", "parent": launch.String()},
+		{"id": fix.String(), "status": "todo", "parent": ops.String()},
+	})
+	push, _ := e.spy.last()
+	if got, want := pushed(push, names), []string{
+		"task update Ship [list_id parent_task_id sort_key]", "task update Ship [status]", "task update Launch [status]", "task update Project [status]",
+		"task update Fix [list_id parent_task_id sort_key]", "task update Fix [status]",
+	}; !slices.Equal(got, want) {
+		t.Fatalf("push\n got %q\nwant %q", got, want)
+	}
+	for id, want := range map[uuid.UUID]ptask.Status{release: ptask.StatusDone, ship: ptask.StatusTodo, launch: ptask.StatusTodo,
+		project: ptask.StatusTodo, fix: ptask.StatusTodo, ops: ptask.StatusTodo} {
+		if got := e.stored(id.String()).Status; got != want {
+			t.Errorf("%s: %q, want %q", names[id.String()], got, want)
+		}
+	}
+	if p := e.stored(ship.String()).ParentTaskID; p == nil || *p != launch {
+		t.Fatalf("Ship's parent %v, want Launch", p)
+	}
+}
