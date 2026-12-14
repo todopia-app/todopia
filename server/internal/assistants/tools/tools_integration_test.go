@@ -368,8 +368,10 @@ func TestMCPToolAnnotations(t *testing.T) {
 	e := newEnv(t)
 	a := e.account()
 	reads := []string{"get_lists", "get_agenda", "find_tasks", "get_task", "get_trash"}
-	// The write tools, each with whether it is destructive (it can remove something: the assistant asks first).
-	writes := map[string]bool{"create_tasks": false, "update_tasks": false}
+	// The write tools, each with whether it is destructive (it can remove something: the assistant asks first; the
+	// annotation is per tool, so manage_tags, which deletes tags, is destructive as a whole).
+	writes := map[string]bool{"create_tasks": false, "update_tasks": false, "move_to_trash": true, "restore_from_trash": false,
+		"manage_lists": false, "manage_tags": true}
 	res, err := e.connect(a.token, "").ListTools(e.ctx, nil)
 	if err != nil {
 		t.Fatal(err)

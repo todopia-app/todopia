@@ -243,8 +243,53 @@ func TestSummary(t *testing.T) {
 	}
 }
 
+// A list's or a tag's colour is one of the list hues in any case; a list's name is the web's cleanName within the
+// planner's 200 characters.
+func TestReadHueAndListName(t *testing.T) {
+	if got, err := readHue(" Purple "); err != nil || got != "purple" {
+		t.Fatalf("readHue = %q %v", got, err)
+	}
+	for _, in := range []string{"", "teal", "#ff0000", "none"} {
+		if _, err := readHue(in); err == nil {
+			t.Fatalf("readHue(%q) accepted", in)
+		}
+	}
+	if got, err := readListName(" Work\x00 "); err != nil || got != "Work" {
+		t.Fatalf("readListName = %q %v", got, err)
+	}
+	if got, err := readListName(strings.Repeat("é", 200)); err != nil || got != strings.Repeat("é", 200) {
+		t.Fatalf("200 characters: %q %v", got, err)
+	}
+	for _, in := range []string{"", " \x00 ", strings.Repeat("x", 201)} {
+		if _, err := readListName(in); err == nil {
+			t.Fatalf("readListName(%q) accepted", in)
+		}
+	}
+}
+
+// The server's summary of a call doing several things names each count above zero, in order.
+func TestSummarize(t *testing.T) {
+	for _, c := range []struct {
+		ts   []tally
+		want string
+	}{
+		{[]tally{{"created", 2}, {"changed", 0}}, "Created 2 lists"},
+		{[]tally{{"created", 1}, {"changed", 1}}, "Created 1 list and changed 1 list"},
+		{[]tally{{"created", 0}, {"changed", 3}, {"deleted", 0}}, "Changed 3 lists"},
+		{[]tally{{"created", 1}, {"changed", 2}, {"deleted", 1}}, "Created 1 list, changed 2 lists and deleted 1 list"},
+		{[]tally{{"created", 0}}, ""},
+	} {
+		if got := summarize("list", c.ts...); got != c.want {
+			t.Errorf("summarize(%v) = %q, want %q", c.ts, got, c.want)
+		}
+	}
+}
+
 // itemName names an item of a call in a refusal or a failure: its place and its title, a long title cut.
 func TestItemName(t *testing.T) {
+	if got := numbered("List change", 0, "Work"); got != "List change 1 (“Work”)" {
+		t.Fatalf("numbered = %q", got)
+	}
 	if got := itemName(1, "Buy milk"); got != "Task 2 (“Buy milk”)" {
 		t.Fatalf("itemName = %q", got)
 	}

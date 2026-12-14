@@ -73,6 +73,47 @@ type Failure struct {
 	Reason string `json:"reason"`
 }
 
+// ChangeOut is the answer of the writes of Trash, lists and tags (move_to_trash, restore_from_trash, manage_lists,
+// manage_tags): the action they recorded and each item as the call left it.
+type ChangeOut struct {
+	ActionID string    `json:"action_id,omitempty" jsonschema:"The id of this change, which names it to undo it; absent when nothing changed."`
+	Summary  string    `json:"summary" jsonschema:"The change in one line, as the person sees it in todopia's Settings → AI assistants."`
+	Done     []ItemOut `json:"done" jsonschema:"The items as the call left them, in the call's order."`
+	Failed   []Failure `json:"failed" jsonschema:"What todopia did not take, by item, and why (it changed meanwhile, say)."`
+	Undo     string    `json:"undo,omitempty" jsonschema:"Where the person undoes the change; tell them."`
+}
+
+// ItemOut is a task, a list or a tag a write of Trash, lists or tags changed.
+type ItemOut struct {
+	Kind     string `json:"kind" jsonschema:"task, list or tag."`
+	ID       string `json:"id"`
+	Name     string `json:"name" jsonschema:"The task's title, or the list's or tag's name."`
+	Color    string `json:"color,omitempty" jsonschema:"A list's or a tag's colour; absent when it has none."`
+	ParentID string `json:"parent_id,omitempty" jsonschema:"The list a list is nested in; absent at the top level."`
+	Batch    string `json:"batch,omitempty" jsonschema:"Set when it went to Trash: the batch it went in, which brings it back as a whole."`
+}
+
+// changed completes a ChangeOut once its push is made (or none was needed): with actionID set the action and the
+// undo hint, else the summary nothingChanged.
+func changed(out ChangeOut, actionID uuid.UUID) ChangeOut {
+	if actionID == uuid.Nil {
+		out.Summary, out.ActionID, out.Undo = nothingChanged, "", ""
+	} else {
+		out.ActionID, out.Undo = actionID.String(), undoHint
+	}
+	return out
+}
+
+// itemRefusal is the input problem err of the item name as the call's refusal ("List change 2 (“Work”): …"); a
+// broken read passes on, to be logged and answered errInternal.
+func itemRefusal(tool, name string, err error) error {
+	var br broken
+	if errors.As(err, &br) {
+		return fmt.Errorf("%s: %w", tool, br.err)
+	}
+	return &refusal{msg: name + ": " + strings.TrimSuffix(err.Error(), ".") + "."}
+}
+
 // writeTool is a write tool's definition: not read-only, its world the person's plan alone, destructive when it can
 // remove something (the assistant then asks the person first).
 func writeTool(name, title, description string, destructive bool) *mcp.Tool {

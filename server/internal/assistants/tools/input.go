@@ -10,6 +10,7 @@ import (
 	"unicode"
 	"unicode/utf8"
 
+	"todopia/server/internal/planner/list"
 	"todopia/server/internal/planner/recurrence"
 	"todopia/server/internal/planner/reminder"
 	"todopia/server/internal/planner/series"
@@ -308,13 +309,67 @@ func readSummary(s string) (string, error) {
 // countSummary is the server's summary of a change: "Created 1 task", "Created 3 tasks".
 func countSummary(verb string, n int, unit string) string { return verb + " " + plural(n, unit) }
 
+// tally is one count of a write's summary: what was done ("created") and to how many.
+type tally struct {
+	verb string
+	n    int
+}
+
+// summarize is the server's summary of a call doing several things to units: each count above zero, in order,
+// "Created 1 list and changed 2 lists"; "" when every count is zero.
+func summarize(unit string, ts ...tally) string {
+	var parts []string
+	for _, t := range ts {
+		if t.n > 0 {
+			parts = append(parts, t.verb+" "+plural(t.n, unit))
+		}
+	}
+	if len(parts) == 0 {
+		return ""
+	}
+	s := parts[len(parts)-1]
+	if len(parts) > 1 {
+		s = strings.Join(parts[:len(parts)-1], ", ") + " and " + s
+	}
+	return strings.ToUpper(s[:1]) + s[1:]
+}
+
 // itemName names item i (from 0) of a call by its place and title, cut to 40 characters: "Task 2 (“Buy milk”)".
-func itemName(i int, title string) string {
-	name := fmt.Sprintf("Task %d", i+1)
+func itemName(i int, title string) string { return numbered("Task", i, title) }
+
+// numbered names item i (from 0) of a call's array of kind by its place and title, cut to 40 characters: "List change 2
+// (“Work”)"; its place alone without a title.
+func numbered(kind string, i int, title string) string {
+	name := fmt.Sprintf("%s %d", kind, i+1)
 	if t := cleanText(title); t != "" {
 		name += " (“" + clip(t) + "”)"
 	}
 	return name
+}
+
+// readHue reads a list's or a tag's colour: one of the list hues (list.Hues), in any case — the web's colour menus offer
+// those alone.
+func readHue(s string) (string, error) {
+	h := strings.ToLower(strings.TrimSpace(s))
+	if !slices.Contains(list.Hues, h) {
+		return "", errors.New("color must be " + strings.Join(list.Hues[:len(list.Hues)-1], ", ") + " or " + list.Hues[len(list.Hues)-1])
+	}
+	return h, nil
+}
+
+// maxListName is the planner's list-name limit, in characters (the web's MAX_LIST_NAME).
+const maxListName = 200
+
+// readListName is the web's cleanName within the planner's limit: NUL dropped, trimmed, 1-200 characters.
+func readListName(s string) (string, error) {
+	name := cleanText(s)
+	switch {
+	case name == "":
+		return "", errors.New("a list needs a name")
+	case utf8.RuneCountInString(name) > maxListName:
+		return "", fmt.Errorf("a list name is at most %d characters", maxListName)
+	}
+	return name, nil
 }
 
 // clip cuts s to 40 characters with an ellipsis: an argument quoted back to the assistant.

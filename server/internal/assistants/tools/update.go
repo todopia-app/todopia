@@ -1017,9 +1017,7 @@ func reopenEdit(t task.Task, s task.Status) repeat.Edit {
 	return repeat.Edit{Op: planner.OpUpdate, Task: x, Paths: paths}
 }
 
-// reopenUp is the web's reopenUp (backlog false) above parent: the UPDATEs reopening every live closed task of the
-// chain from parent up, nearest first, each as the open status under its own parent as it will be (backlog under a
-// backlog one, else to do), and the status an open task takes under parent once they apply (openStatusUnder).
+// reopenUp is reopenUpChain above parent, its chain read from the projection.
 func (u *update) reopenUp(parent *uuid.UUID) (task.Status, []repeat.Edit, error) {
 	var chain []task.Task // nearest first
 	seen := map[uuid.UUID]bool{}
@@ -1032,6 +1030,15 @@ func (u *update) reopenUp(parent *uuid.UUID) (task.Status, []repeat.Edit, error)
 		chain = append(chain, cur)
 		id = cur.ParentTaskID
 	}
+	under, edits := reopenUpChain(chain)
+	return under, edits, nil
+}
+
+// reopenUpChain is the web's reopenUp (backlog false) over chain, a parent and its ancestors nearest first: the
+// UPDATEs reopening every live closed task of it, nearest first, each as the open status under its own parent as it
+// will be (backlog under a backlog one, else to do), and the status an open task takes under the parent once they
+// apply (openStatusUnder; to do under no parent). update_tasks' moves and restore_from_trash share it.
+func reopenUpChain(chain []task.Task) (task.Status, []repeat.Edit) {
 	var edits []repeat.Edit
 	above := task.Status("")
 	for k := len(chain) - 1; k >= 0; k-- {
@@ -1045,7 +1052,7 @@ func (u *update) reopenUp(parent *uuid.UUID) (task.Status, []repeat.Edit, error)
 		above = next
 	}
 	slices.Reverse(edits)
-	return openUnder(above), edits, nil
+	return openUnder(above), edits
 }
 
 // openUnder is the web's openStatusUnder: backlog under a backlog parent, else to do.

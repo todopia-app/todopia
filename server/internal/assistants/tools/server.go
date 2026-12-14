@@ -73,6 +73,10 @@ func NewServer(d Deps) *mcp.Server {
 	addGetTrash(s, t)
 	addCreateTasks(s, t)
 	addUpdateTasks(s, t)
+	addMoveToTrash(s, t)
+	addRestoreFromTrash(s, t)
+	addManageLists(s, t)
+	addManageTags(s, t)
 	return s
 }
 
