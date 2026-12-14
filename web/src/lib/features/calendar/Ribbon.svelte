@@ -970,8 +970,8 @@
     /* The grid's lines (hours and days alike) at under half the border's strength (UX polish 3 had 70%; quiet UI
        2026-12-13), so the cards lead and the grid reads as a guide, not a lattice; the header's bottom keeps a stronger
        line (`--header-line`). `DayColumn` reads it for its hour lines. */
-    --grid-line: color-mix(in oklch, var(--border) 26%, transparent);
-    --header-line: color-mix(in oklch, var(--border) 55%, transparent);
+    --grid-line: var(--theme-grid-line, color-mix(in oklch, var(--border) 26%, transparent));
+    --header-line: var(--theme-header-line, color-mix(in oklch, var(--border) 55%, transparent));
     --date-row-h: 3.875rem;
     position: relative;
     height: 100%;

@@ -196,7 +196,7 @@
     width: var(--sidebar-w, 320px);
     height: calc(100% - var(--space-2));
     margin: 0 var(--space-2) var(--space-2) 0;
-    border: 1px solid color-mix(in oklch, var(--sidebar-border) 40%, transparent);
+    border: 1px solid var(--theme-sidebar-frame, color-mix(in oklch, var(--sidebar-border) 40%, transparent));
     border-radius: min(var(--radius-card), 0.75rem);
     overflow: hidden;
     background: color-mix(in oklch, var(--sidebar) 42%, var(--background));

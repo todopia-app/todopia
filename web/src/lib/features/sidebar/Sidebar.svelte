@@ -1177,7 +1177,7 @@
     margin: 0 var(--space-2) var(--space-2) 0;
     /* Floating panel (Linear / macOS style): blends each theme's `--sidebar` gently over `--background`
        (stays pure black on OLED/Neon where both are #000) and follows sharp themes' `--radius-card`. */
-    border: 1px solid color-mix(in oklch, var(--sidebar-border) 40%, transparent);
+    border: 1px solid var(--theme-sidebar-frame, color-mix(in oklch, var(--sidebar-border) 40%, transparent));
     border-radius: min(var(--radius-card), 0.75rem);
     overflow: hidden;
     background: color-mix(in oklch, var(--sidebar) 42%, var(--background));

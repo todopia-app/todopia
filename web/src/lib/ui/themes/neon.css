@@ -148,6 +148,10 @@
   --shadow-2xl: 0 0 0 0.0625rem oklch(1 0 0 / 0.16);
 
   --scrim: rgb(0 0 0 / 0.7);
+  /* Pure black needs white-alpha hairlines (the default border percentages vanish on #000). */
+  --theme-grid-line: oklch(1 0 0 / 0.08);
+  --theme-header-line: oklch(1 0 0 / 0.14);
+  --theme-sidebar-frame: oklch(1 0 0 / 0.14);
   --cover-dim: 0;
   --cover-mount: 0;
   /* The preview's 4 px checkbox corner. */
