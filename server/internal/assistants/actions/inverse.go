@@ -78,6 +78,9 @@ type plan struct {
 
 	logs    map[uuid.UUID]*rowLog
 	created map[uuid.UUID]bool
+	// restored are the rows the action's restores brought back with their roots (Step.Restored): they go back to
+	// Trash with their batch, so none of them makes a container hold.
+	restored map[uuid.UUID]bool
 	// series are the repeat units by series id, unitOf the unit of a copy (a created row whose creation root is a
 	// copy) and of a reopened subtask.
 	series map[uuid.UUID]*unit
@@ -132,10 +135,14 @@ type item struct {
 }
 
 func newPlan(a Action, current map[uuid.UUID]*pb.Change, holding map[uuid.UUID]bool) (*plan, error) {
-	p := &plan{a: a, current: current, logs: map[uuid.UUID]*rowLog{}, created: map[uuid.UUID]bool{}, series: map[uuid.UUID]*unit{},
-		unitOf: map[uuid.UUID]*unit{}, trashing: map[uuid.UUID]bool{}, holding: holding, deferred: map[uuid.UUID][]uuid.UUID{},
-		sim: map[uuid.UUID]protoreflect.Message{}, links: map[uuid.UUID]bool{}, items: map[uuid.UUID]*item{}}
+	p := &plan{a: a, current: current, logs: map[uuid.UUID]*rowLog{}, created: map[uuid.UUID]bool{}, restored: map[uuid.UUID]bool{},
+		series: map[uuid.UUID]*unit{}, unitOf: map[uuid.UUID]*unit{}, trashing: map[uuid.UUID]bool{}, holding: holding,
+		deferred: map[uuid.UUID][]uuid.UUID{}, sim: map[uuid.UUID]protoreflect.Message{}, links: map[uuid.UUID]bool{},
+		items: map[uuid.UUID]*item{}}
 	for i, s := range a.Steps {
+		for _, r := range s.Restored {
+			p.restored[r] = true
+		}
 		l, ok := p.logs[s.ID]
 		if !ok {
 			l = &rowLog{kind: s.Entity, id: s.ID}
@@ -607,13 +614,15 @@ func (p *plan) trash(id uuid.UUID) {
 // holds reports whether container c, a row the action created or restored, holds a live row of the person's as the
 // inverse so far leaves the rows: one Undo found (holding: a row the steps never touched, inside it now), or a row of
 // the steps that stays inside it — a row of the person's whose move into it is kept, a row the action created or
-// restored that is kept itself. A created row still going to Trash goes with c and holds nothing.
+// restored that is kept itself. A created row still going to Trash goes with c and holds nothing; nor does a row a
+// restore brought back with its root (restored), even one the action changed too: it goes back to Trash with its
+// batch (ledger M1; what the person added below one, Undo found).
 func (p *plan) holds(c uuid.UUID) bool {
 	if p.holding[c] {
 		return true
 	}
 	for id, r := range p.sim {
-		if id != c && live(r) && (!p.created[id] || !p.trashing[id]) && p.inside(id, c) {
+		if id != c && live(r) && !p.restored[id] && (!p.created[id] || !p.trashing[id]) && p.inside(id, c) {
 			return true
 		}
 	}

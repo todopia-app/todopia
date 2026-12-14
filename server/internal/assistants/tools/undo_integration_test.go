@@ -264,3 +264,33 @@ func TestUndoChangeRefusedWholeStaysUndoable(t *testing.T) {
 		t.Fatal("want Step back from Trash")
 	}
 }
+
+// Ledger M1, through the tools: restore_from_trash under a backlog parent puts the restored batch's to-do tasks into the
+// backlog, so a restored subtask is a step of the action too; it is the restore's own row, never what makes the restored
+// task hold: undo_change puts both back as they were and in Trash again.
+func TestUndoChangeRestoreUnderBacklogParent(t *testing.T) {
+	e := newEnv(t)
+	a := e.account()
+	cs := e.connect(a.token, "")
+	someday, idea, sub := uuid.New(), uuid.New(), uuid.New()
+	e.apply(a, task(someday, a.inbox, "Someday"), task(idea, a.inbox, "Idea", under(someday), onDays("2026-12-20", "2026-12-20")),
+		task(sub, a.inbox, "Sub", under(idea)))
+	batch := uuid.New()
+	e.apply(a, trashIn(pb.EntityKind_ENTITY_KIND_TASK, idea, batch), setStatus(someday, pb.TaskStatus_TASK_STATUS_BACKLOG))
+	restored := e.change(cs, "restore_from_trash", map[string]any{"batch": batch.String()})
+	if s := e.stored(sub.String()); s.Status != ptask.StatusBacklog || s.DeletedAt != nil {
+		t.Fatalf("Sub %s, deleted %v: want restored into the backlog", s.Status, s.DeletedAt)
+	}
+
+	if out := e.undoChange(cs, restored.ActionID); out.Summary != "Undone." || out.Undone != 2 || out.Kept != 0 {
+		t.Fatalf("answer %+v", out)
+	}
+	for _, id := range []uuid.UUID{idea, sub} {
+		if s := e.stored(id.String()); s.DeletedAt == nil || s.Status != ptask.StatusTodo {
+			t.Fatalf("%s %s, deleted %v: want to do and in Trash again", s.Title, s.Status, s.DeletedAt)
+		}
+	}
+	if s := e.stored(idea.String()); s.StartDate == nil || s.StartDate.String() != "2026-12-20" {
+		t.Fatalf("Idea on %v, want its date back", s.StartDate)
+	}
+}

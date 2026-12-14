@@ -361,6 +361,24 @@ func TestInverseKeepsRestoredContainerThePersonFilled(t *testing.T) {
 	wantOutcome(t, out, actions.Outcome{Kept: 1, KeptTitles: []string{"Project"}, KeptKind: pb.EntityKind_ENTITY_KIND_TASK})
 }
 
+// The rows a restore brought back are its own, even when the action changed them too (restore_from_trash under a
+// backlog parent puts the batch's to-do tasks into the backlog): they go back to Trash with their batch and never make
+// the restored container hold (ledger M1).
+func TestInverseRestoredRowsNeverHold(t *testing.T) {
+	n := names{}
+	someday := with(task(n.id("Someday"), "Someday"), func(t *pb.Task) { t.Status = pb.TaskStatus_TASK_STATUS_BACKLOG })
+	project := subtask(n.id("Project"), uuid.MustParse(someday.Id), "Project")
+	step := subtask(n.id("Step"), uuid.MustParse(project.Id), "Step")
+	backlog := func(t *pb.Task) { t.Status = pb.TaskStatus_TASK_STATUS_BACKLOG }
+	restored := restore(project)
+	restored.Restored = []uuid.UUID{uuid.MustParse(step.Id)}
+	act := action(restored, update(project, with(project, backlog)), update(step, with(step, backlog)))
+
+	muts, out := inverse(t, act, now(someday, with(project, backlog), with(step, backlog)))
+	wantLines(t, n, muts, "TASK UPDATE Step [status]", "TASK UPDATE Project [status]", "TASK DELETE Project")
+	wantOutcome(t, out, actions.Outcome{Undone: 2})
+}
+
 // A move to Trash is undone by restoring its batch, only while the row is still in that batch: one the person restored
 // since, or trashed again in another batch, or emptied from Trash, is kept, counted.
 func TestInverseTrashRestoresBatch(t *testing.T) {

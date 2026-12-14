@@ -403,7 +403,7 @@
   - The organize tools' tests (`organize_integration_test.go`) check with `covers` that each write's action has one
     step per mutation of its push, in order (entity, id, op, a DELETE's batch): what the undo reverses
     (`undo_integration_test.go` undoes the writes through undo_change: a create, a schedule the person changed since,
-    a task trashed since, a completed occurrence, without access, past 30 days). A restore
+    a task trashed since, a completed occurrence, a restore under a backlog parent, without access, past 30 days). A restore
     the engine refuses (`TestRestoreRefusedByTheEngine`: a list batch that no longer fits 10 levels) answers the root in
     `failed`, `Nothing was changed` and records no action; a repeating task goes to Trash and back whole
     (`TestMoveToTrashTakesTheWholeSeries`).

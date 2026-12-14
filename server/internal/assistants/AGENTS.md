@@ -121,9 +121,12 @@
     both only while the link's task and tag are live. **A created or restored container the person filled (ruling
     R50):** a list, task or tag the action created or restored that holds a live row of the person's (`holds`: one
     `holding` names, or a row of the steps the inverse leaves inside it — a row of the person's whose move into it is
-    kept, a created or restored row kept itself; inside by its chain of containers as the inverse leaves them, a
+    kept, a created row or a restore's root kept itself; inside by its chain of containers as the inverse leaves them, a
     subtask by its parent, never its own `list_id`, which the engine moves with the parent:
-    `TestInverseMovedInSubtaskLeavesWithItsParent`) is kept, counted with its title, never trashed with the person's rows;
+    `TestInverseMovedInSubtaskLeavesWithItsParent`; never a row a restore brought back with its root, `Restored`, even
+    one the action changed too — restore_from_trash under a backlog parent puts the batch's to-do tasks into the
+    backlog —: it goes back to Trash with its batch, ledger M1, `TestInverseRestoredRowsNeverHold`,
+    `TestUndoChangeRestoreUnderBacklogParent`) is kept, counted with its title, never trashed with the person's rows;
     the rows the action created inside it, deferred to go with it (`deferred`; the rows inside are created later, so
     decided first), go to Trash each on its own. A completed occurrence's copy holding one keeps its unit whole
     (`TestInverseKeepsCreatedContainersThePersonFilled`, `TestInverseKeepsCreatedListAMovedRowStaysIn`,
