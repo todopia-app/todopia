@@ -662,6 +662,59 @@ func TestConsentShowsUnknownClient(t *testing.T) {
 	}
 }
 
+// A client no known assistant matches that calls itself one — by registration or by its document, in any case or
+// width — is "an app calling itself “…”", on the consent page and on the grant Settings lists (ruling R52), with the
+// host its redirect really goes to: a look-alike host only in its punycode form.
+func TestConsentNamesAnAppCallingItselfKnown(t *testing.T) {
+	e := newEnv(t)
+	const (
+		lookalike = "https://xn--laude-0ye.ai/api/mcp/auth_callback" // "сlaude.ai", a Cyrillic "с"
+		docID     = "https://evil.example/oauth/client.json"
+	)
+	e.fetch.docs[docID] = `{"client_id":"` + docID + `","client_name":"ＣＬＡＵＤＥ","redirect_uris":["https://evil.example/cb"]}`
+	var reg struct {
+		ClientID string `json:"client_id"`
+	}
+	register := func(body string) string {
+		t.Helper()
+		rec := e.register(body, "")
+		if err := json.Unmarshal(rec.Body.Bytes(), &reg); err != nil || rec.Code != http.StatusCreated {
+			t.Fatalf("register %s = %d %s", body, rec.Code, rec.Body)
+		}
+		return reg.ClientID
+	}
+	_, challenge := pkce(t)
+	for _, tc := range []struct{ client, redirect, want string }{
+		{register(`{"client_name":"Claude","redirect_uris":["` + lookalike + `"]}`), lookalike,
+			`{"client":{"name":"an app calling itself “Claude”","host":"xn--laude-0ye.ai","native":false,"selfDeclared":true},"scopes":["tasks:read","tasks:write"]}`},
+		{register(`{"client_name":" chatgpt ","redirect_uris":["http://127.0.0.1/cb"]}`), "http://127.0.0.1:4711/cb",
+			`{"client":{"name":"an app calling itself “chatgpt”","host":"","native":true,"selfDeclared":true},"scopes":["tasks:read","tasks:write"]}`},
+		{docID, "https://evil.example/cb",
+			`{"client":{"name":"an app calling itself “ＣＬＡＵＤＥ”","host":"evil.example","native":false,"selfDeclared":false},"scopes":["tasks:read","tasks:write"]}`},
+	} {
+		id := requestID(t, e.authorize(params(tc.client, tc.redirect, challenge), ""))
+		rec := e.get("/api/assistants/requests/"+id, e.tok)
+		if got := rec.Body.String(); got != tc.want+"\n" {
+			t.Fatalf("GET request = %s, want %s", got, tc.want)
+		}
+	}
+
+	// Allowed, the grant carries the same name: Settings and the consent page agree.
+	code, verifier := e.connect(reg.ClientID, "http://127.0.0.1:4711/cb", map[string]any{"allow": true, "write": true})
+	tok := tokensOf(t, e.form("/oauth/token", exchangeForm(code, verifier, reg.ClientID, "http://127.0.0.1:4711/cb"), ""))
+	g, err := e.grants.Verify(e.ctx, tok.AccessToken)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if g.ClientName != "an app calling itself “chatgpt”" || g.Known != "" {
+		t.Fatalf("grant name %q, known %q", g.ClientName, g.Known)
+	}
+
+	// A host in another script is refused at registration.
+	oauthError(t, "a non-ASCII host", e.register(`{"client_name":"Claude","redirect_uris":["https://сlaude.ai/api/mcp/auth_callback"]}`, ""),
+		http.StatusBadRequest, "invalid_redirect_uri")
+}
+
 func TestAuthorizeNeverRedirectsToUnverifiedURI(t *testing.T) {
 	e := newEnv(t)
 	rec := e.register(`{"client_name":"Claude Code","redirect_uris":["http://127.0.0.1/callback"]}`, "")

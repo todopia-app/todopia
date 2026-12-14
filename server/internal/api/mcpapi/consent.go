@@ -21,7 +21,8 @@ const maxAnswer = 4 << 10
 
 // clientView is how the consent page names a client (spec §1.2).
 type clientView struct {
-	// Name is the known assistant's name when one matched, else the client's own.
+	// Name is the known assistant's name when one matched, else the client's own — or, when that own name claims a
+	// known assistant's (grant.ClaimsKnownName), "an app calling itself “<its name>”" (ruling R52).
 	Name string `json:"name"`
 	// Host is the host the redirect sends the code to; "" for an app on the person's device.
 	Host string `json:"host"`
@@ -33,7 +34,8 @@ type clientView struct {
 	SelfDeclared bool `json:"selfDeclared"`
 }
 
-// viewOf names client c redirecting to redirect, a redirect grant.MatchRedirect accepted.
+// viewOf names client c redirecting to redirect, a redirect grant.MatchRedirect accepted. Its Name is also the name
+// Allow stores on the grant, so Settings lists the connection as the consent page named it.
 func viewOf(c grant.Client, redirect string) clientView {
 	v := clientView{Name: c.Name, Native: grant.IsNative(redirect)}
 	if !v.Native {
@@ -43,6 +45,9 @@ func viewOf(c grant.Client, redirect string) clientView {
 	}
 	if k, ok := grant.KnownOf(c, redirect); ok {
 		v.Name, v.Known = k.Name, k.Key
+	} else if grant.ClaimsKnownName(c.Name) {
+		// A fork may carry an assistant's name; it never passes for the assistant (the page adds its caution line).
+		v.Name = "an app calling itself “" + c.Name + "”"
 	}
 	v.SelfDeclared = v.Known == "" && c.Kind == grant.KindDCR
 	return v

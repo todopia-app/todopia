@@ -4,6 +4,8 @@ import (
 	"net/url"
 	"slices"
 	"strings"
+
+	"golang.org/x/text/unicode/norm"
 )
 
 // Known is an assistant the consent page names with its own name and mark (spec §1.2). Key is one of claude,
@@ -11,7 +13,8 @@ import (
 type Known struct{ Key, Name string }
 
 // hostedAssistants are known by the host of their https redirect: the host that receives the code, so a client
-// cannot pass for one without sending the person's code to it.
+// cannot pass for one without sending the person's code to it. A redirect's host is ASCII (checkRedirectURI): a
+// look-alike in another script arrives in its punycode form (xn--…) and never matches one of these.
 var hostedAssistants = []struct {
 	Known
 	hosts []string
@@ -82,4 +85,27 @@ func knownScheme(scheme string) (Known, bool) {
 		}
 	}
 	return Known{}, false
+}
+
+// ClaimsKnownName reports whether a client's self-declared name is a known assistant's name or another name a local
+// assistant goes by, compared trimmed, its spaces collapsed, NFKC-normalised and case-folded (so "CLAUDE", " claude "
+// and a fullwidth "Ｃｌａｕｄｅ" all claim Claude's). The consent page names a client KnownOf does not know that claims
+// one "an app calling itself “…”" (ruling R52): a fork may carry an assistant's name, but never passes for it.
+func ClaimsKnownName(name string) bool {
+	folded := strings.Join(strings.Fields(norm.NFKC.String(name)), " ")
+	if folded == "" {
+		return false
+	}
+	is := func(n string) bool { return strings.EqualFold(folded, n) }
+	for _, a := range hostedAssistants {
+		if is(a.Name) {
+			return true
+		}
+	}
+	for _, a := range localAssistants {
+		if is(a.Name) || slices.ContainsFunc(a.names, is) {
+			return true
+		}
+	}
+	return false
 }

@@ -135,6 +135,7 @@ func TestRedirectURIChecks(t *testing.T) {
 		"com.example.app://oauth/callback",
 		"windsurf://codeium.windsurf/oauth/callback", // an app's scheme needs no "."
 		"zed://oauth/callback",
+		"https://xn--laude-0ye.ai/cb", // an internationalised host in its ASCII (punycode) form
 	} {
 		if err := checkRedirectURI(ok); err != nil {
 			t.Errorf("checkRedirectURI(%q) = %v", ok, err)
@@ -161,6 +162,12 @@ func TestRedirectURIChecks(t *testing.T) {
 		"https://user:pw@app.example/cb",
 		"https://app.example/" + strings.Repeat("a", maxURI),
 		"https://app.example/c b",
+		// A non-ASCII host could pass for a known one on the consent page (a Cyrillic "с" in "сlaude.ai"): an
+		// internationalised host arrives in its punycode form.
+		"https://\u0441laude.ai/api/mcp/auth_callback",
+		"https://%D1%81laude.ai/cb",
+		"https://claude.a\u0131/cb",
+		"https://b\u00fccher.example:8443/cb",
 	} {
 		if err := checkRedirectURI(bad); !errors.Is(err, ErrInvalidRedirectURI) {
 			t.Errorf("checkRedirectURI(%q) = %v, want ErrInvalidRedirectURI", bad, err)
@@ -224,11 +231,16 @@ func TestCIMDDocumentChecks(t *testing.T) {
 		{"a script redirect", doc(cid, name, `"redirect_uris":["javascript:alert(1)"]`), ErrInvalidRedirectURI},
 		{"an http redirect off loopback", doc(cid, name, `"redirect_uris":["http://app.example/cb"]`), ErrInvalidRedirectURI},
 		{"a redirect with a fragment", doc(cid, name, `"redirect_uris":["https://app.example/cb#x"]`), ErrInvalidRedirectURI},
+		{"a redirect with a non-ASCII host", doc(cid, name, "\"redirect_uris\":[\"https://\u0441laude.ai/cb\"]"), ErrInvalidRedirectURI},
 		{"no client_name", doc(cid, redir), ErrInvalidMetadata},
 		{"a blank client_name", doc(cid, `"client_name":"   "`, redir), ErrInvalidMetadata},
 		{"a client_name that is not a string", doc(cid, `"client_name":7`, redir), ErrInvalidMetadata},
 		{"a client_name with a bidi override", doc(cid, "\"client_name\":\"Claude\u202e\"", redir), ErrInvalidMetadata},
 		{"a client_name with a newline", doc(cid, `"client_name":"Claude\nCode"`, redir), ErrInvalidMetadata},
+		{"a client_name with a line separator", doc(cid, "\"client_name\":\"Claude\u2028Code\"", redir), ErrInvalidMetadata},
+		{"a client_name with a paragraph separator", doc(cid, "\"client_name\":\"Claude\u2029Code\"", redir), ErrInvalidMetadata},
+		{"a client_name with a private-use character", doc(cid, "\"client_name\":\"Claude\ue000\"", redir), ErrInvalidMetadata},
+		{"a client_name with a supplementary private-use character", doc(cid, "\"client_name\":\"\U000F0000Claude\"", redir), ErrInvalidMetadata},
 		{"a client_name too long", doc(cid, `"client_name":"`+strings.Repeat("é", maxClientName+1)+`"`, redir), ErrInvalidMetadata},
 		{"not JSON", []byte("<html>"), ErrInvalidMetadata},
 		{"an array", []byte(`[` + string(doc(cid, name, redir)) + `]`), ErrInvalidMetadata},
@@ -327,6 +339,7 @@ func TestKnownOf(t *testing.T) {
 		{"a subdomain", dcr("Claude"), "https://www.claude.ai/cb", ""},
 		{"a host that ends in another", dcr("Claude"), "https://claude.ai.example/cb", ""},
 		{"a known host over http", dcr("Claude"), "http://claude.ai/cb", ""},
+		{"a punycode look-alike of a known host", dcr("Claude"), "https://xn--laude-0ye.ai/cb", ""},
 		// A private-use scheme is an app on the device, as loopback: known by its scheme, else by its name.
 		{"Cursor's scheme", dcr("Cursor"), "cursor://anysphere.cursor-mcp/oauth/callback", "cursor"},
 		{"Cursor's scheme, another name", dcr("Some MCP client"), "cursor://anysphere.cursor-mcp/oauth/callback", "cursor"},
@@ -347,6 +360,24 @@ func TestKnownOf(t *testing.T) {
 		}
 		if ok && k.Name == "" {
 			t.Errorf("%s: known %q has no name", tc.name, k.Key)
+		}
+	}
+}
+
+func TestClaimsKnownName(t *testing.T) {
+	for _, name := range []string{
+		"Claude", "claude", "CLAUDE", " Claude ", "ChatGPT", "chatgpt", "Gemini", "Claude Code", "claude  code",
+		"Codex", "OpenAI Codex", "Gemini CLI", "Antigravity", "Cursor", "VS Code", "Visual Studio Code",
+		"\uff23\uff4c\uff41\uff55\uff44\uff45", // fullwidth "Claude"
+		"Claude\u00a0Code",                     // a no-break space
+	} {
+		if !ClaimsKnownName(name) {
+			t.Errorf("ClaimsKnownName(%q) = false", name)
+		}
+	}
+	for _, name := range []string{"", "Example", "Claude Helper", "My Claude", "Planner Bot", "Cursorial", "Unknown app"} {
+		if ClaimsKnownName(name) {
+			t.Errorf("ClaimsKnownName(%q) = true", name)
 		}
 	}
 }

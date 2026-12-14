@@ -47,7 +47,8 @@ by a groove of `--background`, muted 15 px titles), as `features/billing`'s `Pla
   and "Show more" tries again.
 - `ConsentPage {request, onclose, client?, zone?, assign?}` — the consent route's page, a `ui` `Dialog` over the planner
   (`labelledby` its own heading, no ×): loads `client.request(request)` on mount ("Loading…"). Loaded: the mark
-  (`markOf`), the heading "{name} wants to use your todopia", the host line (`host` for a known assistant, "an app at
+  (`markOf`), the heading "{name} wants to use your todopia" (the server's name: for an unknown app that claims a known
+  assistant's name, "an app calling itself “Claude”"), the host line (`host` for a known assistant, "an app at
   {host}" for another, "an app on this computer" when `native`), "Only allow apps you trust." when there is no `known`,
   "It will be able to see your tasks, lists, tags and calendar.", the write switch (a native checkbox, `role="switch"`,
   named by its label "Let it create and change tasks — every change can be undone in Settings.", on) only when the

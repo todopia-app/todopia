@@ -290,7 +290,7 @@ func checkMetadata(name string, redirects []string, logo string) (Client, error)
 }
 
 // checkName returns a client's name trimmed, or ErrInvalidMetadata when it is empty, over maxClientName runes, or has
-// a control or format character (so it cannot reorder or hide text on the consent page).
+// a hiddenRune (so it cannot reorder, break or hide text on the consent page).
 func checkName(name string) (string, error) {
 	name = strings.TrimSpace(name)
 	switch n := utf8.RuneCountInString(name); {
@@ -298,10 +298,17 @@ func checkName(name string) (string, error) {
 		return "", fmt.Errorf("%w: client_name is required", ErrInvalidMetadata)
 	case n > maxClientName:
 		return "", fmt.Errorf("%w: client_name is over %d characters", ErrInvalidMetadata, maxClientName)
-	case !utf8.ValidString(name) || strings.ContainsFunc(name, func(r rune) bool { return unicode.IsControl(r) || unicode.Is(unicode.Cf, r) }):
-		return "", fmt.Errorf("%w: client_name has a control or format character", ErrInvalidMetadata)
+	case !utf8.ValidString(name) || strings.ContainsFunc(name, hiddenRune):
+		return "", fmt.Errorf("%w: client_name has a control, format, separator or private-use character", ErrInvalidMetadata)
 	}
 	return name, nil
+}
+
+// hiddenRune is a character a name may not carry: a control (Cc) or format character (Cf: a bidi override, a
+// zero-width joiner), a line or paragraph separator (Zl, Zp: U+2028, U+2029) or a private-use one (Co: drawn as
+// anything a font chooses).
+func hiddenRune(r rune) bool {
+	return unicode.IsControl(r) || unicode.In(r, unicode.Cf, unicode.Zl, unicode.Zp, unicode.Co)
 }
 
 // unnamed is the name of a registration that declares none: its first redirect's https host, or unknownApp for an app
@@ -333,8 +340,8 @@ var nonAppSchemes = []string{
 }
 
 // checkRedirectURI checks one redirect URI (OAuth 2.1 §2.3.1, RFC 8252 §7): absolute, at most maxURI bytes, without
-// a fragment or user info, and either https with a host, http on loopback, or a private-use scheme handing the code
-// to an app (privateUseScheme: cursor://…, com.example.app:/…).
+// a fragment or user info, and either https with an ASCII host (asciiHost), http on loopback, or a private-use scheme
+// handing the code to an app (privateUseScheme: cursor://…, com.example.app:/…).
 func checkRedirectURI(redirect string) error {
 	refuse := func(why string) error { return fmt.Errorf("%w: %s", ErrInvalidRedirectURI, why) }
 	if len(redirect) > maxURI {
@@ -354,6 +361,10 @@ func checkRedirectURI(redirect string) error {
 		if u.Host == "" {
 			return refuse("an https URI without a host")
 		}
+		if !asciiHost(u.Hostname()) {
+			// The consent page shows this host: "сlaude.ai" with a Cyrillic "с" would read as Claude's (ruling R52).
+			return refuse("a host that is not ASCII (an internationalised host comes in its punycode form, xn--…)")
+		}
 	case u.Scheme == "http":
 		if !IsLoopback(redirect) {
 			return refuse("http only on loopback (127.0.0.1, [::1], localhost)")
@@ -362,6 +373,12 @@ func checkRedirectURI(redirect string) error {
 		return refuse("the " + u.Scheme + " scheme")
 	}
 	return nil
+}
+
+// asciiHost reports whether host (percent-decoded, as url.URL.Hostname gives it) is all ASCII: an internationalised
+// domain name arrives in its ASCII form (punycode, xn--…), which never matches a known assistant's host.
+func asciiHost(host string) bool {
+	return !strings.ContainsFunc(host, func(r rune) bool { return r >= utf8.RuneSelf })
 }
 
 // checkClientIDURL checks a Client ID Metadata Document's URL before it is fetched: https, a host, a path other than
