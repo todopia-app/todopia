@@ -250,6 +250,11 @@ export function setTaskList(task: Task, listId: string): Mutation {
   return updateTask(task, { listId }, ["list_id"]);
 }
 
+/** Unlinks the task from its goal (ADR 0069: `goal_id` ""); the goals' own edits live in `goal-edit`, out of the shell. */
+export function unlinkGoal(task: Task): Mutation {
+  return updateTask(task, { goalId: "" }, ["goal_id"]);
+}
+
 export function setPriority(task: Task, priority: Priority): Mutation {
   return updateTask(task, { priority }, ["priority"]);
 }

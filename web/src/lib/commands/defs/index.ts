@@ -69,6 +69,7 @@ export const commandDefs: readonly AnyCommand[] = [
   task.schedule,
   task.headerMove,
   task.unscheduleTo,
+  task.unlinkGoalTo,
   task.schedulePreset,
   task.setRepeatCmd,
   task.setRemindersCmd,

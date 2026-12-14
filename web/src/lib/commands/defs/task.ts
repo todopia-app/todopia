@@ -52,6 +52,7 @@ import {
   siblingsOf,
   taskDepth,
   trashTask,
+  unlinkGoal,
   type ClosedStatus,
   type Priority,
 } from "../../model/task";
@@ -1244,22 +1245,52 @@ function unscheduleStep(ctx: CommandContext, a: CommandArgs["task.unscheduleTo"]
   if (t === undefined || t.rrule !== "") return null;
   const clear = setSchedule(t, { kind: "none" });
   if (clear === null) return null;
-  const to = a.to;
+  const place = placeStep(ctx, t, a.to);
+  return place === null ? null : [clear, ...place];
+}
+
+/**
+ * A sidebar task target applied to `t` as it is (`task.unscheduleTo`, `task.unlinkGoalTo`): a move, a priority or a
+ * retag; none when it changes nothing; `null` for a refused target.
+ */
+function placeStep(ctx: CommandContext, t: Task, to: CommandArgs["task.unscheduleTo"]["to"]): Mutation[] | null {
   let place: Mutation[] | null | undefined;
   if (to.kind === "task-move") {
-    if (!validPlace(ctx, to.listId, to.parentTaskId, to.index, to.before, new Set([a.id])) || !canNest(ctx.engine, a.id, to.parentTaskId, to.listId)) return null;
+    if (!validPlace(ctx, to.listId, to.parentTaskId, to.index, to.before, new Set([t.id])) || !canNest(ctx.engine, t.id, to.parentTaskId, to.listId)) return null;
     place = [...moveStep(ctx, [t], to.listId, to.parentTaskId, to.index, to.before)];
   } else if (to.kind === "task-priority") {
     if (PRIORITY_TITLES[to.priority] === undefined) return null;
     place = t.priority === to.priority ? [] : [setPriority(t, to.priority)];
   } else if (to.kind === "task-retag") {
-    place = retagMutations(ctx, { id: a.id, from: to.from, to: to.to });
+    place = retagMutations(ctx, { id: t.id, from: to.from, to: to.to });
     if (place === undefined) return null;
   } else {
     return null;
   }
-  return [clear, ...(place ?? [])];
+  return place ?? [];
 }
+
+/**
+ * `task.unlinkGoalTo`'s step (owner 2026-12-14: a step dragged from the goal page's steps onto the sidebar, as a
+ * calendar task dropped there loses its date): the goal link cleared and the sidebar's target applied; a target that
+ * changes nothing leaves the unlinking alone. `null` for a trashed, missing or unlinked task and for a refused target.
+ */
+function unlinkGoalStep(ctx: CommandContext, a: CommandArgs["task.unlinkGoalTo"]): Mutation[] | null {
+  const t = liveTask(ctx, a.id);
+  if (t === undefined || t.goalId === "") return null;
+  const place = placeStep(ctx, t, a.to);
+  return place === null ? null : [unlinkGoal(t), ...place];
+}
+
+export const unlinkGoalTo: Command<"task.unlinkGoalTo"> = {
+  id: "task.unlinkGoalTo",
+  title: "Remove from goal and move",
+  when: (ctx, a) => unlinkGoalStep(ctx, a) !== null,
+  run: (ctx, a) => {
+    const mutations = unlinkGoalStep(ctx, a);
+    return mutations === null ? null : { kind: "data", mutations };
+  },
+};
 
 export const unscheduleTo: Command<"task.unscheduleTo"> = {
   id: "task.unscheduleTo",

@@ -16,7 +16,8 @@ import { autoScrollSpeed } from "../../widgets/drag";
 // auto-scrolls here. A task dragged off the calendar (`offCalendar`) also loses its date: its own place is a
 // target too (`samePlace`), the drop is one `task.unscheduleTo`, refused (blocked) when that is unavailable (a
 // repeating task), and any live task is taken (a done one is blocked), so a release over the list never lands
-// back on the calendar.
+// back on the calendar. A step dragged off a goal page (`offGoal`) likewise loses its goal: its own place is a target
+// too, the drop is one `task.unlinkGoalTo` (⌥ copies it as any outside drop does).
 
 export interface OutsideZoneDeps {
   engine: SyncEngine;
@@ -40,6 +41,7 @@ export interface OutsideZoneDeps {
 const NO_DROP = { target: { kind: "none" }, indicator: { kind: "none" } } as const;
 const BLOCKED_DROP = { target: { kind: "none" }, indicator: { kind: "blocked" } } as const;
 const offCalendar = (item: DragItem) => item.kind === "task" && item.offCalendar === true;
+const offGoal = (item: DragItem) => item.kind === "task" && item.offGoal === true && item.offCalendar !== true;
 
 export function createOutsideZone(d: OutsideZoneDeps): DropZone<DragItem> {
   const e = d.engine;
@@ -61,16 +63,24 @@ export function createOutsideZone(d: OutsideZoneDeps): DropZone<DragItem> {
     const args = { id: item.id, to: t };
     return d.commands.available("task.unscheduleTo", args) ? () => d.commands.run("task.unscheduleTo", args) : undefined;
   }
+  /** A goal step's drop at `t` without ⌥: `task.unlinkGoalTo`, when it is available. */
+  function unlinkDrop(item: DragItem, t: DropTarget): (() => unknown) | undefined {
+    if (t.kind !== "task-move" && t.kind !== "task-priority" && t.kind !== "task-retag") return undefined;
+    const args = { id: item.id, to: t };
+    return d.commands.available("task.unlinkGoalTo", args) ? () => d.commands.run("task.unlinkGoalTo", args) : undefined;
+  }
   let carry = 0;
   function resolve(item: DragItem, y: number, copy: boolean) {
     const el = d.list();
     if (!el || d.closed()) return NO_DROP;
     const rect = el.getBoundingClientRect();
     const off = offCalendar(item);
+    const unlink = offGoal(item) && !copy;
     if (off && taskPlace(e, item.id) === undefined) return BLOCKED_DROP; // done: no sidebar place
-    const base = off ? offCalendarRules : outsideRules;
+    const base = off || unlink ? offCalendarRules : outsideRules;
     const r = resolveDrop(d.rows(), item, y - rect.top - el.clientTop + el.scrollTop, d.rowHeight(), copy ? { ...base, copy: true } : base);
-    return off && r.target.kind !== "none" && !offDrop(item, r.target, copy) ? BLOCKED_DROP : r;
+    if (off) return r.target.kind !== "none" && !offDrop(item, r.target, copy) ? BLOCKED_DROP : r;
+    return unlink && r.target.kind !== "none" && !unlinkDrop(item, r.target) ? BLOCKED_DROP : r;
   }
   return {
     ghost: "source",
@@ -110,11 +120,9 @@ export function createOutsideZone(d: OutsideZoneDeps): DropZone<DragItem> {
       d.show({ kind: "none" });
       carry = 0;
       if (r.target.kind === "none") return;
-      if (!offCalendar(item)) {
-        d.runDrop(item, r.target, copy);
-        return;
-      }
-      offDrop(item, r.target, copy)?.();
+      if (offCalendar(item)) offDrop(item, r.target, copy)?.();
+      else if (offGoal(item) && !copy) unlinkDrop(item, r.target)?.();
+      else d.runDrop(item, r.target, copy);
     },
   };
 }

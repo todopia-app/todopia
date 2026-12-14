@@ -194,6 +194,7 @@ describe("registry", () => {
         "task.setSchedule",
         "task.headerMove",
         "task.unscheduleTo",
+        "task.unlinkGoalTo",
         "task.indent",
         "task.outdent",
         "task.moveUp",
@@ -8044,6 +8045,57 @@ describe("task.unscheduleTo (calendar-to-sidebar spec: a calendar task dropped o
     expect(f.cmds.available("task.unscheduleTo", { id: "ok", to: { kind: "task-move", listId: INBOX, parentTaskId: "child", index: 0 } })).toBe(false); // into its own child
     expect(f.cmds.available("task.unscheduleTo", { id: "ok", to: { kind: "task-move", listId: INBOX, parentTaskId: null, index: -1 } })).toBe(false);
     expect(f.cmds.run("task.unscheduleTo", { id: "r", to: toInbox() })).toBe("unavailable");
+    expect(f.engine.calls).toHaveLength(0);
+  });
+});
+
+describe("task.unlinkGoalTo (owner 2026-12-14: a goal's step dragged onto the sidebar)", () => {
+  const toInbox = (index = 0) => ({ kind: "task-move" as const, listId: INBOX, parentTaskId: null, index });
+
+  it("unlinks the goal and moves the task in one step; one undo puts both back", () => {
+    const f = setup({ lists: [cl("w", "a")], tasks: [top("t1", "a"), task("c", { listId: "w", sortKey: "a", status: T, goalId: "g1" })] });
+    const a = { id: "c", to: toInbox(1) };
+    expect(f.cmds.title("task.unlinkGoalTo", a)).toBe("Remove from goal and move");
+    expect(f.cmds.run("task.unlinkGoalTo", a)).toBe("ran");
+    expect(f.engine.calls).toHaveLength(1);
+    expect(f.engine.tasks.get("c")).toMatchObject({ goalId: "", listId: INBOX });
+    expect(taskIds(f, INBOX)).toEqual(["t1", "c"]);
+    f.cmds.undo();
+    expect(f.engine.tasks.get("c")).toMatchObject({ goalId: "g1", listId: "w" });
+    expect(f.cmds.canUndo).toBe(false);
+  });
+
+  it("at the place it already is, only the link goes", () => {
+    const f = setup({ tasks: [top("a", "a", { goalId: "g1" })] });
+    expect(f.cmds.run("task.unlinkGoalTo", { id: "a", to: toInbox(0) })).toBe("ran");
+    expect(f.engine.calls[0]!.map((m) => m.mask?.paths)).toEqual([["goal_id"]]);
+    expect(f.engine.tasks.get("a")).toMatchObject({ goalId: "", sortKey: "a" });
+  });
+
+  it("onto a priority or a tag group: the link goes and the priority or tag changes", () => {
+    const f = setup({ tags: [tg(GWORK, "Work")], tasks: [top("a", "a", { goalId: "g1" }), top(TA, "b", { goalId: "g1", priority: 3 })] });
+    f.cmds.run("task.unlinkGoalTo", { id: "a", to: { kind: "task-priority", priority: 2 } });
+    expect(f.engine.tasks.get("a")).toMatchObject({ goalId: "", priority: 2 });
+    f.cmds.run("task.unlinkGoalTo", { id: TA, to: { kind: "task-retag", from: null, to: GWORK } });
+    expect(f.engine.tasks.get(TA)).toMatchObject({ goalId: "", priority: 3 });
+    expect(tagIdsOf(f, TA)).toEqual([GWORK]);
+  });
+
+  it("is unavailable for a task with no goal, a trashed or missing one and a refused move", () => {
+    const f = setup({
+      tasks: [
+        top("ok", "a", { goalId: "g1" }),
+        top("free", "b"),
+        top("dead", "c", { goalId: "g1", deletedAt: ts(5) }),
+        task("child", { listId: INBOX, parentTaskId: "ok", sortKey: "a", status: T }),
+      ],
+    });
+    expect(f.cmds.available("task.unlinkGoalTo", { id: "ok", to: toInbox() })).toBe(true);
+    expect(f.cmds.available("task.unlinkGoalTo", { id: "free", to: toInbox() })).toBe(false);
+    expect(f.cmds.available("task.unlinkGoalTo", { id: "dead", to: toInbox() })).toBe(false);
+    expect(f.cmds.available("task.unlinkGoalTo", { id: "nope", to: toInbox() })).toBe(false);
+    expect(f.cmds.available("task.unlinkGoalTo", { id: "ok", to: { kind: "task-move", listId: INBOX, parentTaskId: "child", index: 0 } })).toBe(false);
+    expect(f.cmds.run("task.unlinkGoalTo", { id: "free", to: toInbox() })).toBe("unavailable");
     expect(f.engine.calls).toHaveLength(0);
   });
 });
