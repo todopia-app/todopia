@@ -21,6 +21,8 @@
     weekStart,
     zone,
     variant = "card",
+    highlightedId,
+    onhover,
   }: {
     engine: SyncEngine;
     commands: Commands;
@@ -30,6 +32,10 @@
     weekStart: number;
     zone: string;
     variant?: "card" | "flat";
+    /** Task id highlighted from the mountain visualization. */
+    highlightedId?: string;
+    /** Reports hover changes so the mountain can highlight the matching step. */
+    onhover?: (id: string | undefined) => void;
   } = $props();
 
   const steps = $derived(stepsOf(engine.tasks.values(), goalId, today, zone));
@@ -66,7 +72,14 @@
   {#if week > 0}<p class="week">This week: {week === 1 ? "1 step" : `${week} steps`} done for this goal</p>{/if}
   <div class="rows">
     {#each rows as t (t.id)}
-      <div class="row" data-task-id={t.id}>
+      <!-- svelte-ignore a11y_no_static_element_interactions -->
+      <div
+        class="row"
+        class:highlighted={highlightedId === t.id}
+        data-task-id={t.id}
+        onmouseenter={() => onhover?.(t.id)}
+        onmouseleave={() => onhover?.(undefined)}
+      >
         <TaskRow task={t} {commands} onopen={(mode) => commands.run("task.open", { id: t.id, mode })} />
       </div>
     {/each}
@@ -128,6 +141,11 @@
   }
   .row {
     position: relative;
+    border-radius: var(--radius-control);
+    transition: background var(--transition-duration-fast) var(--ease-out);
+  }
+  .row.highlighted {
+    background: var(--goal-surface);
   }
   .add,
   .add-field {

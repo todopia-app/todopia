@@ -1,6 +1,7 @@
 <script lang="ts">
   import { onDestroy, untrack } from "svelte";
   import type { Commands } from "../../commands";
+  import { TaskStatus, type Task } from "../../core/pb/todopia/sync/v1/entities_pb";
   import { deviceZone, epochDayOfIso } from "../../core/time";
   import { liveGoal } from "../../model/goal";
   import { readRows } from "../../model/goal-edit";
@@ -14,8 +15,8 @@
   import History from "./History.svelte";
   import LogPopover from "./LogPopover.svelte";
   import Numbers from "./Numbers.svelte";
-  import { fullDate, logHint, numberCards, statusText } from "./page";
-  import RoadMountainRidge from "./RoadMountainRidge.svelte";
+  import { fullDate, logHint, numberCards, statusText, stepsOf } from "./page";
+  import RoadMountainRidge, { type StepsMode } from "./RoadMountainRidge.svelte";
   import Steps from "./Steps.svelte";
 
   // The goal page (goals spec §6.2-§6.5) in the calendar's area, mounted by `GoalHost` while its goal is live:
@@ -58,6 +59,44 @@
   const mascot = $derived(prefs.mascot ? themeMascotIconUrl(theme, prefs.appIcon) : undefined);
   const todayDay = $derived(epochDayOfIso(today) ?? 0);
   const isPinned = $derived(userId !== undefined && engine.settingsOf(userId)?.pinnedGoalId === goalId);
+
+  // SPIKE: compare three ways of visualizing goal tasks on the Ridge mountain.
+  const STEPS_MODES: [StepsMode, string][] = [
+    ["stones", "1 · Stones"],
+    ["next-up", "2 · Next up"],
+    ["timeline", "3 · Timeline"],
+  ];
+  function initialStepsMode(): StepsMode {
+    try {
+      const saved = localStorage.getItem("tp.xp.ridgeSteps");
+      if (STEPS_MODES.some(([k]) => k === saved)) return saved as StepsMode;
+    } catch {
+      // Ignore storage access failures in private browsing.
+    }
+    return "stones";
+  }
+  let stepsMode = $state<StepsMode>(initialStepsMode());
+  function setStepsMode(m: StepsMode) {
+    stepsMode = m;
+    try {
+      localStorage.setItem("tp.xp.ridgeSteps", m);
+    } catch {
+      // Ignore storage access failures in private browsing.
+    }
+  }
+  let hoveredTaskId = $state<string | undefined>(undefined);
+
+  // All done tasks of this goal (chronological oldest -> newest) + open steps in Steps order.
+  const mountainSteps = $derived.by(() => {
+    const done: Task[] = [];
+    for (const t of engine.tasks.values()) {
+      if (t.goalId === goalId && t.deletedAt === undefined && t.status === TaskStatus.DONE) done.push(t);
+    }
+    const at = (t: Task) => (t.completedAt === undefined ? Infinity : Number(t.completedAt.seconds));
+    done.sort((a, b) => at(a) - at(b) || (a.id < b.id ? -1 : 1));
+    const { open } = stepsOf(engine.tasks.values(), goalId, todayDay, zone);
+    return { done, open };
+  });
 
   // A travel along the road after a log: the value it shows now and where it started; undefined at rest.
   let travel = $state<{ from: number; value: number }>();
@@ -162,6 +201,13 @@
   >
     <div class="topbar col">
       <button type="button" class="back" aria-label="Back to calendar" onclick={() => commands.run("goal.close")}>← Calendar</button>
+      <div class="xp" role="tablist" aria-label="Mountain task visualization variants">
+        {#each STEPS_MODES as [m, label] (m)}
+          <button type="button" role="tab" aria-selected={stepsMode === m} class:on={stepsMode === m} onclick={() => setStepsMode(m)}>
+            {label}
+          </button>
+        {/each}
+      </div>
     </div>
 
     <div class="col">
@@ -202,7 +248,22 @@
         </header>
 
         <div class="hero-visual">
-          <RoadMountainRidge {goal} value={shown} from={travel?.from} plan={numbers.plan} {mascot} {locale} />
+          <RoadMountainRidge
+            {goal}
+            value={shown}
+            from={travel?.from}
+            plan={numbers.plan}
+            {mascot}
+            {locale}
+            doneSteps={mountainSteps.done}
+            openSteps={mountainSteps.open}
+            checkins={rows}
+            {zone}
+            {stepsMode}
+            highlightedId={hoveredTaskId}
+            onhover={(id) => (hoveredTaskId = id)}
+            onopen={(id) => commands.run("task.open", { id, mode: "full" })}
+          />
         </div>
 
         <Numbers {cards} variant="strip" />
@@ -210,7 +271,16 @@
 
       <div class="cols">
         <History {goal} {rows} {numbers} {today} {locale} {commands} />
-        <Steps {engine} {commands} {goalId} today={todayDay} weekStart={prefs.weekStart} {zone} />
+        <Steps
+          {engine}
+          {commands}
+          {goalId}
+          today={todayDay}
+          weekStart={prefs.weekStart}
+          {zone}
+          highlightedId={hoveredTaskId}
+          onhover={(id) => (hoveredTaskId = id)}
+        />
       </div>
     </div>
 
@@ -264,8 +334,33 @@
 
   .topbar {
     display: flex;
+    flex-wrap: wrap;
     align-items: center;
+    justify-content: space-between;
+    gap: var(--space-3);
     margin-bottom: var(--space-3);
+  }
+  .xp {
+    display: flex;
+    gap: 2px;
+    padding: 2px;
+    border-radius: 8px;
+    background: var(--muted);
+    font-size: 13px;
+  }
+  .xp button {
+    padding: 3px 10px;
+    border: 0;
+    border-radius: 6px;
+    background: transparent;
+    color: var(--muted-foreground);
+    font: inherit;
+    cursor: var(--cursor-hand);
+  }
+  .xp button.on {
+    background: var(--card);
+    color: var(--foreground);
+    box-shadow: var(--shadow-2xs);
   }
   .back {
     padding: var(--space-1) var(--space-2);
