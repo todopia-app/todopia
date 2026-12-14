@@ -39,6 +39,10 @@ struct AboutSection: View {
                 ActionRowLabel(title: SettingsStrings.errorJournal, accessory: .chevronRight)
             }
             .buttonStyle(.pressFeedback)
+            if let url = about.aiAssistants {
+                RowDivider()
+                linkRow(SettingsStrings.aiAssistants, url)
+            }
             if let url = about.privacyPolicy {
                 RowDivider()
                 linkRow(SettingsStrings.privacyPolicy, url)

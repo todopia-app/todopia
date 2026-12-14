@@ -426,7 +426,7 @@ private struct SettingsPage: View {
             pendingChanges: { engine.pending },
             notifications: screens.notifications,
             journal: shell.journal.map { $0 as any SettingsJournal } ?? NoJournal(),
-            about: SettingsAbout(),
+            about: SettingsAbout(aiAssistants: URL(string: "https://todopia.app/ai")),
             systemIsDark: { theme.systemDark },
             previewSound: { [weak shell] voice in shell?.completionSound.preview(voice) }
         )

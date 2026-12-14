@@ -53,13 +53,15 @@ internal fun LockScreenSection(state: CaptureSettingsState, actions: SettingsAct
     }
 }
 
-/** About: the app's version and the error journal (every build: the owner's phone runs the release one). */
+/** About: the app's version, "AI assistants", the legal pages and the error journal (every build: the owner's phone runs the release one). */
 @Composable
 internal fun AboutSection(version: String, openErrorJournal: () -> Unit, openPage: (String) -> Unit) {
     SettingsGroup(null) {
         SettingsRow(stringResource(R.string.settings_version)) {
             Text(version, color = Dope.colors.mutedForeground)
         }
+        RowDivider()
+        ActionRow(stringResource(R.string.settings_ai_assistants), { openPage(LegalPages.AI) })
         RowDivider()
         ActionRow(stringResource(R.string.settings_privacy), { openPage(LegalPages.PRIVACY) })
         RowDivider()

@@ -47,7 +47,7 @@ struct AccountSectionModelTests {
         let (controller, model) = await make(f)
         model.signOutEverywhere()
         #expect(model.panel == .confirmSignOutEverywhere)
-        #expect(model.signOutEverywhereMessage == "You will be signed out on every device.")
+        #expect(model.signOutEverywhereMessage == "You will be signed out on every device, and AI assistants will be disconnected.")
         #expect(f.server.count("signout-all") == 0)
         await model.confirmSignOutEverywhere()
         await controller.settle()
@@ -60,7 +60,7 @@ struct AccountSectionModelTests {
         let f = Fixture()
         let (_, model) = await make(pending: 2, f)
         model.signOutEverywhere()
-        #expect(model.signOutEverywhereMessage.hasPrefix("You will be signed out on every device. 2 changes"))
+        #expect(model.signOutEverywhereMessage.hasPrefix("You will be signed out on every device, and AI assistants will be disconnected. 2 changes"))
     }
 
     @Test func deletingConfirmsThenAsksForTheMailedCodeAndSubmitsOnlyWhenPressed() async throws {

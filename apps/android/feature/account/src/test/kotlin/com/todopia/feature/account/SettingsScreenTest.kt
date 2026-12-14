@@ -260,6 +260,13 @@ class SettingsScreenTest : AccountFixture() {
     }
 
     @Test
+    fun aboutOpensTheAiAssistantsPage() {
+        show(at = SettingsPage.About)
+        click("AI assistants")
+        assertEquals(listOf("openPage:https://todopia.app/ai"), actions.calls)
+    }
+
+    @Test
     fun theAccountGroupHostsTheAccountSection() {
         show(at = SettingsPage.Account)
         node("Sign out").assertExists()

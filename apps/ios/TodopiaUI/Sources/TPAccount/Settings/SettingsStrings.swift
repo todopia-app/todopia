@@ -283,6 +283,7 @@ nonisolated enum SettingsStrings {
     static var account: String { String(localized: "settings.account", defaultValue: "Account") }
     static var about: String { String(localized: "settings.about", defaultValue: "About") }
     static var version: String { String(localized: "settings.version", defaultValue: "Version") }
+    static var aiAssistants: String { String(localized: "settings.aiAssistants", defaultValue: "AI assistants") }
     static var privacyPolicy: String { String(localized: "settings.privacyPolicy", defaultValue: "Privacy policy") }
     static var terms: String { String(localized: "settings.terms", defaultValue: "Terms of service") }
     static var errorJournal: String { String(localized: "settings.errorJournal", defaultValue: "Error journal") }

@@ -42,7 +42,7 @@
     <string name="account_sign_out_anyway">Всё равно выйти</string>
     <string name="account_sign_out_everywhere">Выйти на всех устройствах</string>
     <string name="account_sign_out_all_title">Выйти на всех устройствах?</string>
-    <string name="account_sign_out_all_body">Вы выйдете из аккаунта на каждом устройстве.</string>
+    <string name="account_sign_out_all_body">Вы выйдете из аккаунта на каждом устройстве, а AI-ассистенты будут отключены.</string>
     <plurals name="account_unsynced">
         <item quantity="one">%d изменение ещё не синхронизировано и будет потеряно. Оставайтесь в сети, пока оно не синхронизируется.</item>
         <item quantity="few">%d изменения ещё не синхронизированы и будут потеряны. Оставайтесь в сети, пока они не синхронизируются.</item>

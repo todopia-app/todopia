@@ -65,15 +65,16 @@ user's data; never when a session is merely lost.
 `SettingsView` is a scrolling page of titled groups on the theme's card — Appearance, Calendar, Tasks, Reminders (the
 notification permission, the two default lists, the all-day zone), Completion, Widgets and lock screen (how-to text: iOS
 has no API that adds a widget or a control), Account (`AccountSection`, while signed in), About (build, the error
-journal, the policy links the shell configured). It sits in the shell's `NavigationStack` (it pushes the journal) under
-`.dopeTheme(_:)`. Calendar holds Hide the night (spec 2026-11-30 §7): "Hide night hours" (`calendar.toggleNight`) and
+journal, the AI assistants page and the policy links the shell configured). It sits in the shell's
+`NavigationStack` (it pushes the journal) under `.dopeTheme(_:)`. Calendar holds Hide the night (spec 2026-11-30 §7): "Hide night hours" (`calendar.toggleNight`) and
 From / To menus of every quarter hour (`calendar.nightHours`, both ends in one step); a choice breaking the range rule
 (`validNight`) is refused with the rule's text under From (`SettingsModel.nightRefused`) and saves nothing.
 
 ```swift
 SettingsView(context: PlannerContext, account: AccountController, pendingChanges: { engine.unacknowledgedCount },
              notifications: any SettingsNotifications, journal: any SettingsJournal,
-             about: SettingsAbout(build: .current, privacyPolicy: URL?, termsOfService: URL?),
+             about: SettingsAbout(build: .current, privacyPolicy: URL?, termsOfService: URL?,
+                                aiAssistants: URL?),   // todopia.app/ai
              systemIsDark: { window.traitCollection.userInterfaceStyle == .dark },
              previewSound: { voice in sound.preview(voice) })  // TPComponents' CompletionSound; the default plays nothing
 ```

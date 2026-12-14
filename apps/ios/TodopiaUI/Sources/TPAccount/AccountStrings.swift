@@ -91,7 +91,10 @@ nonisolated enum AccountStrings {
         String(localized: "account.signOutEverywhere.title", defaultValue: "Sign out of all devices?")
     }
     static var signOutAllBody: String {
-        String(localized: "account.signOutEverywhere.body", defaultValue: "You will be signed out on every device.")
+        String(
+            localized: "account.signOutEverywhere.body",
+            defaultValue: "You will be signed out on every device, and AI assistants will be disconnected."
+        )
     }
     static func unsynced(_ count: Int) -> String {
         if count == 1 {

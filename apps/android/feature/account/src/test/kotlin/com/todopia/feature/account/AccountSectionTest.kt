@@ -132,7 +132,7 @@ class AccountSectionTest : AccountFixture() {
     fun signOutEverywhereAlwaysAsks() {
         show()
         button("Sign out everywhere").performClick()
-        waitForText("You will be signed out on every device.")
+        waitForText("You will be signed out on every device, and AI assistants will be disconnected.")
         assertEquals(0, server.count("signout-all"))
         button("Sign out everywhere").performClick()
         waitSignedOut()
@@ -146,7 +146,7 @@ class AccountSectionTest : AccountFixture() {
         show(queuedCaptures = 2)
         button("Sign out everywhere").performClick()
         waitForText(
-            "You will be signed out on every device. " +
+            "You will be signed out on every device, and AI assistants will be disconnected. " +
                 "2 captures saved on this phone haven't been added yet and will be lost."
         )
         assertEquals(0, server.count("signout-all"))
@@ -157,7 +157,7 @@ class AccountSectionTest : AccountFixture() {
         show(queuedCaptures = null)
         button("Sign out everywhere").performClick()
         waitForText(
-            "You will be signed out on every device. " +
+            "You will be signed out on every device, and AI assistants will be disconnected. " +
                 "Captures saved on this phone may not have been added yet and would be lost."
         )
     }
