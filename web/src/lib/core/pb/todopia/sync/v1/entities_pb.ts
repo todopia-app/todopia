@@ -12,7 +12,7 @@ import type { Message } from "@bufbuild/protobuf";
  * Describes the file todopia/sync/v1/entities.proto.
  */
 export const file_todopia_sync_v1_entities: GenFile = /*@__PURE__*/
-  fileDesc("Ch50b2RvcGlhL3N5bmMvdjEvZW50aXRpZXMucHJvdG8SD3RvZG9waWEuc3luYy52MSIzCglXb3Jrc3BhY2USCgoCaWQYASABKAkSDAoEbmFtZRgCIAEoCRIMCgRraW5kGAMgASgJIvUCCgRMaXN0EgoKAmlkGAEgASgJEhQKDHdvcmtzcGFjZV9pZBgCIAEoCRIRCglwYXJlbnRfaWQYAyABKAkSDAoEbmFtZRgEIAEoCRINCgVjb2xvchgFIAEoCRINCgVlbW9qaRgGIAEoCRIQCghzb3J0X2tleRgHIAEoCRInCgRraW5kGAggASgOMhkudG9kb3BpYS5zeW5jLnYxLkxpc3RLaW5kEi4KCmNyZWF0ZWRfYXQYCSABKAsyGi5nb29nbGUucHJvdG9idWYuVGltZXN0YW1wEi4KCnVwZGF0ZWRfYXQYCiABKAsyGi5nb29nbGUucHJvdG9idWYuVGltZXN0YW1wEi4KCmRlbGV0ZWRfYXQYCyABKAsyGi5nb29nbGUucHJvdG9idWYuVGltZXN0YW1wEhYKDnRyYXNoX2JhdGNoX2lkGAwgASgJEikKBWNvdmVyGA0gASgLMhoudG9kb3BpYS5zeW5jLnYxLlRhc2tDb3ZlciKpBgoEVGFzaxIKCgJpZBgBIAEoCRIUCgx3b3Jrc3BhY2VfaWQYAiABKAkSDwoHbGlzdF9pZBgDIAEoCRIWCg5wYXJlbnRfdGFza19pZBgEIAEoCRINCgV0aXRsZRgFIAEoCRIWCg5kZXNjcmlwdGlvbl9tZBgGIAEoCRIrCgZzdGF0dXMYByABKA4yGy50b2RvcGlhLnN5bmMudjEuVGFza1N0YXR1cxIQCghwcmlvcml0eRgIIAEoDRIQCghzb3J0X2tleRgJIAEoCRIwCgxjb21wbGV0ZWRfYXQYCiABKAsyGi5nb29nbGUucHJvdG9idWYuVGltZXN0YW1wEjQKDXNjaGVkdWxlX2tpbmQYCyABKA4yHS50b2RvcGlhLnN5bmMudjEuU2NoZWR1bGVLaW5kEhIKCnN0YXJ0X2RhdGUYDCABKAkSEAoIZW5kX2RhdGUYDSABKAkSLAoIc3RhcnRfYXQYDiABKAsyGi5nb29nbGUucHJvdG9idWYuVGltZXN0YW1wEioKBmVuZF9hdBgPIAEoCzIaLmdvb2dsZS5wcm90b2J1Zi5UaW1lc3RhbXASCgoCdHoYECABKAkSLgoKY3JlYXRlZF9hdBgRIAEoCzIaLmdvb2dsZS5wcm90b2J1Zi5UaW1lc3RhbXASLgoKdXBkYXRlZF9hdBgSIAEoCzIaLmdvb2dsZS5wcm90b2J1Zi5UaW1lc3RhbXASLgoKZGVsZXRlZF9hdBgTIAEoCzIaLmdvb2dsZS5wcm90b2J1Zi5UaW1lc3RhbXASFgoOdHJhc2hfYmF0Y2hfaWQYFCABKAkSDQoFcnJ1bGUYFSABKAkSMAoLcmVwZWF0X21vZGUYFiABKA4yGy50b2RvcGlhLnN5bmMudjEuUmVwZWF0TW9kZRIPCgdleGRhdGVzGBcgAygJEiwKCXJlbWluZGVycxgYIAMoCzIZLnRvZG9waWEuc3luYy52MS5SZW1pbmRlchIpCgVjb3ZlchgZIAEoCzIaLnRvZG9waWEuc3luYy52MS5UYXNrQ292ZXISFwoPaGVhZGVyX3NvcnRfa2V5GBogASgJIlUKCFJlbWluZGVyEhQKCmJlZm9yZV9taW4YASABKA1IABIrCgNkYXkYAiABKAsyHC50b2RvcGlhLnN5bmMudjEuRGF5UmVtaW5kZXJIAEIGCgRraW5kIjIKC0RheVJlbWluZGVyEhMKC2RheXNfYmVmb3JlGAEgASgNEg4KBm1pbnV0ZRgCIAEoDSK3AQoJVGFza0NvdmVyEiwKBnNvdXJjZRgBIAEoDjIcLnRvZG9waWEuc3luYy52MS5Db3ZlclNvdXJjZRILCgNyZWYYAiABKAkSDQoFY29sb3IYAyABKAkSDwoHZm9jdXNfeBgEIAEoDRIPCgdmb2N1c195GAUgASgNEhAKCHBob3RvX2lkGAYgASgJEhMKC2F1dGhvcl9uYW1lGAcgASgJEhcKD2F1dGhvcl91c2VybmFtZRgIIAEoCSL+AQoDVGFnEgoKAmlkGAEgASgJEhQKDHdvcmtzcGFjZV9pZBgCIAEoCRIMCgRuYW1lGAMgASgJEg0KBWNvbG9yGAQgASgJEhAKCHNvcnRfa2V5GAUgASgJEi4KCmNyZWF0ZWRfYXQYBiABKAsyGi5nb29nbGUucHJvdG9idWYuVGltZXN0YW1wEi4KCnVwZGF0ZWRfYXQYByABKAsyGi5nb29nbGUucHJvdG9idWYuVGltZXN0YW1wEi4KCmRlbGV0ZWRfYXQYCCABKAsyGi5nb29nbGUucHJvdG9idWYuVGltZXN0YW1wEhYKDnRyYXNoX2JhdGNoX2lkGAkgASgJIqwBCgdUYXNrVGFnEgoKAmlkGAEgASgJEhQKDHdvcmtzcGFjZV9pZBgCIAEoCRIPCgd0YXNrX2lkGAMgASgJEg4KBnRhZ19pZBgEIAEoCRIuCgpjcmVhdGVkX2F0GAUgASgLMhouZ29vZ2xlLnByb3RvYnVmLlRpbWVzdGFtcBIuCgp1cGRhdGVkX2F0GAYgASgLMhouZ29vZ2xlLnByb3RvYnVmLlRpbWVzdGFtcCK9CgoMVXNlclNldHRpbmdzEgoKAmlkGAEgASgJEhQKDHdvcmtzcGFjZV9pZBgCIAEoCRIPCgd1c2VyX2lkGAMgASgJEhIKCndlZWtfc3RhcnQYBCABKA0SMAoLdGltZV9mb3JtYXQYBSABKA4yGy50b2RvcGlhLnN5bmMudjEuVGltZUZvcm1hdBIcChRkZWZhdWx0X2R1cmF0aW9uX21pbhgGIAEoDRIuCgpjcmVhdGVkX2F0GAcgASgLMhouZ29vZ2xlLnByb3RvYnVmLlRpbWVzdGFtcBIuCgp1cGRhdGVkX2F0GAggASgLMhouZ29vZ2xlLnByb3RvYnVmLlRpbWVzdGFtcBIQCgh0aW1lem9uZRgJIAEoCRI6ChdkZWZhdWx0X3JlbWluZGVyc190aW1lZBgKIAMoCzIZLnRvZG9waWEuc3luYy52MS5SZW1pbmRlchI8ChlkZWZhdWx0X3JlbWluZGVyc19hbGxfZGF5GAsgAygLMhkudG9kb3BpYS5zeW5jLnYxLlJlbWluZGVyEhIKCnRpdGxlX2Nhc2UYDCABKAgSFgoOaGlkZV9jb21wbGV0ZWQYDSABKAgSOgoQY29tcGxldGlvbl9zb3VuZBgOIAEoDjIgLnRvZG9waWEuc3luYy52MS5Db21wbGV0aW9uU291bmQSGgoSaGlnaGxpZ2h0X3dlZWtlbmRzGA8gASgIEhgKEGNlbGVicmF0aW9uc19vZmYYECABKAgSHwoXZGF5X3Byb2dyZXNzX3RvZGF5X29ubHkYESABKAgSDQoFbW90dG8YEiABKAkSFAoMbW90dG9faGlkZGVuGBMgASgIEhIKCmhpZGVfbm90ZXMYFCABKAgSDQoFdGhlbWUYFSABKAkSEwoLdGhlbWVfbGlnaHQYFiABKAkSEgoKdGhlbWVfZGFyaxgXIAEoCRIwCgtjdXJzb3Jfc2l6ZRgYIAEoDjIbLnRvZG9waWEuc3luYy52MS5DdXJzb3JTaXplEjYKDnNpZGViYXJfY292ZXJzGBkgASgOMh4udG9kb3BpYS5zeW5jLnYxLlNpZGViYXJDb3ZlcnMSHwoXaGlkZV9jb21wbGV0ZWRfc3VidGFza3MYGiABKAgSKgoIYXBwX2ljb24YGyABKA4yGC50b2RvcGlhLnN5bmMudjEuQXBwSWNvbhISCgptYXNjb3Rfb2ZmGBwgASgIEhkKEW1hc2NvdF9zb3VuZHNfb2ZmGB0gASgIEjgKD21hc2NvdF9saWdodGluZxgeIAEoDjIfLnRvZG9waWEuc3luYy52MS5NYXNjb3RMaWdodGluZxIUCgxuaWdodF9oaWRkZW4YHyABKAgSFwoPbmlnaHRfc3RhcnRfbWluGCAgASgFEhUKDW5pZ2h0X2VuZF9taW4YISABKAUSLQoHd2VhdGhlchgiIAEoDjIcLnRvZG9waWEuc3luYy52MS5XZWF0aGVyTW9kZRIVCg13ZWF0aGVyX3BsYWNlGCMgASgJEhMKC3dlYXRoZXJfbGF0GCQgASgBEhMKC3dlYXRoZXJfbG9uGCUgASgBEjoKEHRlbXBlcmF0dXJlX3VuaXQYJiABKA4yIC50b2RvcGlhLnN5bmMudjEuVGVtcGVyYXR1cmVVbml0EhoKEm9uYm9hcmRpbmdfcGVuZGluZxgnIAEoCBIXCg9kb25lX2tlZXBzX2RhdGUYKCABKAgSGAoQZGVsZXRlX25lZWRzX21vZBgpIAEoCBIZChF3ZWVrbHlfcmVwb3J0X29mZhgqIAEoCCK5AwoKQXR0YWNobWVudBIKCgJpZBgBIAEoCRIUCgx3b3Jrc3BhY2VfaWQYAiABKAkSDwoHdGFza19pZBgDIAEoCRItCgRraW5kGAQgASgOMh8udG9kb3BpYS5zeW5jLnYxLkF0dGFjaG1lbnRLaW5kEgwKBG5hbWUYBSABKAkSDAoEbWltZRgGIAEoCRISCgpzaXplX2J5dGVzGAcgASgEEhMKC2R1cmF0aW9uX21zGAggASgNEhAKCHdhdmVmb3JtGAkgASgMEhQKDHByZXZpZXdfbWltZRgKIAEoCRIVCg1wcmV2aWV3X2J5dGVzGAsgASgEEg0KBXdpZHRoGAwgASgNEg4KBmhlaWdodBgNIAEoDRIyCgx1cGxvYWRfc3RhdGUYDiABKA4yHC50b2RvcGlhLnN5bmMudjEuVXBsb2FkU3RhdGUSEgoKcmVmZXJlbmNlZBgPIAEoCBIuCgpjcmVhdGVkX2F0GBAgASgLMhouZ29vZ2xlLnByb3RvYnVmLlRpbWVzdGFtcBIuCgp1cGRhdGVkX2F0GBEgASgLMhouZ29vZ2xlLnByb3RvYnVmLlRpbWVzdGFtcCLoAgoPQ2FsZW5kYXJBY2NvdW50EgoKAmlkGAEgASgJEhQKDHdvcmtzcGFjZV9pZBgCIAEoCRIPCgd1c2VyX2lkGAMgASgJEjMKCHByb3ZpZGVyGAQgASgOMiEudG9kb3BpYS5zeW5jLnYxLkNhbGVuZGFyUHJvdmlkZXISDQoFZW1haWwYBSABKAkSFAoMZGlzcGxheV9uYW1lGAYgASgJEjQKBXN0YXRlGAcgASgOMiUudG9kb3BpYS5zeW5jLnYxLkNhbGVuZGFyQWNjb3VudFN0YXRlEjIKDmxhc3Rfc3luY2VkX2F0GAggASgLMhouZ29vZ2xlLnByb3RvYnVmLlRpbWVzdGFtcBIuCgpjcmVhdGVkX2F0GAkgASgLMhouZ29vZ2xlLnByb3RvYnVmLlRpbWVzdGFtcBIuCgp1cGRhdGVkX2F0GAogASgLMhouZ29vZ2xlLnByb3RvYnVmLlRpbWVzdGFtcCLhAgoQRXh0ZXJuYWxDYWxlbmRhchIKCgJpZBgBIAEoCRIUCgx3b3Jrc3BhY2VfaWQYAiABKAkSEgoKYWNjb3VudF9pZBgDIAEoCRIMCgRuYW1lGAQgASgJEg0KBWNvbG9yGAUgASgJEg4KBmhpZGRlbhgGIAEoCBIPCgdwcmltYXJ5GAcgASgIEi8KBmFjY2VzcxgIIAEoDjIfLnRvZG9waWEuc3luYy52MS5DYWxlbmRhckFjY2VzcxI2Cgpsb2FkX3N0YXRlGAkgASgOMiIudG9kb3BpYS5zeW5jLnYxLkNhbGVuZGFyTG9hZFN0YXRlEhAKCHNvcnRfa2V5GAogASgJEi4KCmNyZWF0ZWRfYXQYCyABKAsyGi5nb29nbGUucHJvdG9idWYuVGltZXN0YW1wEi4KCnVwZGF0ZWRfYXQYDCABKAsyGi5nb29nbGUucHJvdG9idWYuVGltZXN0YW1wItoECg1FeHRlcm5hbEV2ZW50EgoKAmlkGAEgASgJEhQKDHdvcmtzcGFjZV9pZBgCIAEoCRITCgtjYWxlbmRhcl9pZBgDIAEoCRINCgV0aXRsZRgEIAEoCRI0Cg1zY2hlZHVsZV9raW5kGAUgASgOMh0udG9kb3BpYS5zeW5jLnYxLlNjaGVkdWxlS2luZBISCgpzdGFydF9kYXRlGAYgASgJEhAKCGVuZF9kYXRlGAcgASgJEiwKCHN0YXJ0X2F0GAggASgLMhouZ29vZ2xlLnByb3RvYnVmLlRpbWVzdGFtcBIqCgZlbmRfYXQYCSABKAsyGi5nb29nbGUucHJvdG9idWYuVGltZXN0YW1wEgoKAnR6GAogASgJEhAKCGxvY2F0aW9uGAsgASgJEhMKC2Rlc2NyaXB0aW9uGAwgASgJEhYKDmNvbmZlcmVuY2VfdXJsGA0gASgJEhEKCWh0bWxfbGluaxgOIAEoCRIwCghyZXNwb25zZRgPIAEoDjIeLnRvZG9waWEuc3luYy52MS5FdmVudFJlc3BvbnNlEhEKCWJ1c3lfb25seRgQIAEoCBIoCgRraW5kGBEgASgOMhoudG9kb3BpYS5zeW5jLnYxLkV2ZW50S2luZBINCgVjb2xvchgSIAEoCRIRCglyZWN1cnJpbmcYEyABKAgSLgoKY3JlYXRlZF9hdBgUIAEoCzIaLmdvb2dsZS5wcm90b2J1Zi5UaW1lc3RhbXASLgoKdXBkYXRlZF9hdBgVIAEoCzIaLmdvb2dsZS5wcm90b2J1Zi5UaW1lc3RhbXAiogIKC0VudGl0bGVtZW50EgoKAmlkGAEgASgJEhQKDHdvcmtzcGFjZV9pZBgCIAEoCRIPCgd1c2VyX2lkGAMgASgJEiMKBHBsYW4YBCABKA4yFS50b2RvcGlhLnN5bmMudjEuUGxhbhIwCgxhY2Nlc3NfdW50aWwYBSABKAsyGi5nb29nbGUucHJvdG9idWYuVGltZXN0YW1wEg4KBnJlbmV3cxgGIAEoCBIWCg5wYXltZW50X2ZhaWxlZBgHIAEoCBIxCg10cmlhbF9lbmRzX2F0GAggASgLMhouZ29vZ2xlLnByb3RvYnVmLlRpbWVzdGFtcBIuCgp1cGRhdGVkX2F0GAkgASgLMhouZ29vZ2xlLnByb3RvYnVmLlRpbWVzdGFtcCrBAgoKRW50aXR5S2luZBIbChdFTlRJVFlfS0lORF9VTlNQRUNJRklFRBAAEhQKEEVOVElUWV9LSU5EX0xJU1QQARIUChBFTlRJVFlfS0lORF9UQVNLEAISEwoPRU5USVRZX0tJTkRfVEFHEAMSGAoURU5USVRZX0tJTkRfVEFTS19UQUcQBBIdChlFTlRJVFlfS0lORF9VU0VSX1NFVFRJTkdTEAUSGgoWRU5USVRZX0tJTkRfQVRUQUNITUVOVBAGEiAKHEVOVElUWV9LSU5EX0NBTEVOREFSX0FDQ09VTlQQBxIhCh1FTlRJVFlfS0lORF9FWFRFUk5BTF9DQUxFTkRBUhAIEh4KGkVOVElUWV9LSU5EX0VYVEVSTkFMX0VWRU5UEAkSGwoXRU5USVRZX0tJTkRfRU5USVRMRU1FTlQQCipjCgJPcBISCg5PUF9VTlNQRUNJRklFRBAAEg0KCU9QX0NSRUFURRABEg0KCU9QX1VQREFURRACEg0KCU9QX0RFTEVURRADEg4KCk9QX1JFU1RPUkUQBBIMCghPUF9QVVJHRRAFKlAKCExpc3RLaW5kEhkKFUxJU1RfS0lORF9VTlNQRUNJRklFRBAAEhMKD0xJU1RfS0lORF9JTkJPWBABEhQKEExJU1RfS0lORF9DVVNUT00QAiqdAQoKVGFza1N0YXR1cxIbChdUQVNLX1NUQVRVU19VTlNQRUNJRklFRBAAEhcKE1RBU0tfU1RBVFVTX0JBQ0tMT0cQARIUChBUQVNLX1NUQVRVU19UT0RPEAISFAoQVEFTS19TVEFUVVNfRE9ORRADEhQKEFRBU0tfU1RBVFVTX05PVEUQBBIXChNUQVNLX1NUQVRVU19XT05UX0RPEAUqeQoMU2NoZWR1bGVLaW5kEh0KGVNDSEVEVUxFX0tJTkRfVU5TUEVDSUZJRUQQABIWChJTQ0hFRFVMRV9LSU5EX05PTkUQARIZChVTQ0hFRFVMRV9LSU5EX0FMTF9EQVkQAhIXChNTQ0hFRFVMRV9LSU5EX1RJTUVEEAMqWgoKUmVwZWF0TW9kZRIbChdSRVBFQVRfTU9ERV9VTlNQRUNJRklFRBAAEhMKD1JFUEVBVF9NT0RFX0RVRRABEhoKFlJFUEVBVF9NT0RFX0NPTVBMRVRJT04QAip2CgtDb3ZlclNvdXJjZRIcChhDT1ZFUl9TT1VSQ0VfVU5TUEVDSUZJRUQQABIZChVDT1ZFUl9TT1VSQ0VfVU5TUExBU0gQARIXChNDT1ZFUl9TT1VSQ0VfVVBMT0FEEAISFQoRQ09WRVJfU09VUkNFX05PTkUQAyrJAgoKUmVqZWN0Q29kZRIbChdSRUpFQ1RfQ09ERV9VTlNQRUNJRklFRBAAEhcKE1JFSkVDVF9DT0RFX0RFTEVURUQQARIZChVSRUpFQ1RfQ09ERV9OT1RfRk9VTkQQAhIXChNSRUpFQ1RfQ09ERV9JTlZBTElEEAMSHgoaUkVKRUNUX0NPREVfREVQVEhfRVhDRUVERUQQBBIVChFSRUpFQ1RfQ09ERV9DWUNMRRAFEh8KG1JFSkVDVF9DT0RFX0lOQk9YX0lNTVVUQUJMRRAGEhwKGFJFSkVDVF9DT0RFX0hBU19DSElMRFJFThAHEhkKFVJFSkVDVF9DT0RFX0ZPUkJJRERFThAIEh4KGlJFSkVDVF9DT0RFX1FVT1RBX0VYQ0VFREVEEAkSIAocUkVKRUNUX0NPREVfUEFZTUVOVF9SRVFVSVJFRBAKKlMKClRpbWVGb3JtYXQSGwoXVElNRV9GT1JNQVRfVU5TUEVDSUZJRUQQABITCg9USU1FX0ZPUk1BVF9IMjQQARITCg9USU1FX0ZPUk1BVF9IMTIQAiqGAQoPQ29tcGxldGlvblNvdW5kEiAKHENPTVBMRVRJT05fU09VTkRfVU5TUEVDSUZJRUQQABIbChdDT01QTEVUSU9OX1NPVU5EX0JVQkJMRRABEhoKFkNPTVBMRVRJT05fU09VTkRfR0xBU1MQAhIYChRDT01QTEVUSU9OX1NPVU5EX09GRhADKm0KCkN1cnNvclNpemUSGwoXQ1VSU09SX1NJWkVfVU5TUEVDSUZJRUQQABIVChFDVVJTT1JfU0laRV9TTUFMTBABEhYKEkNVUlNPUl9TSVpFX01FRElVTRACEhMKD0NVUlNPUl9TSVpFX0JJRxADKmcKDVNpZGViYXJDb3ZlcnMSHgoaU0lERUJBUl9DT1ZFUlNfVU5TUEVDSUZJRUQQABIYChRTSURFQkFSX0NPVkVSU19QSE9UTxABEhwKGFNJREVCQVJfQ09WRVJTX1RIVU1CTkFJTBACKmgKB0FwcEljb24SGAoUQVBQX0lDT05fVU5TUEVDSUZJRUQQABIUChBBUFBfSUNPTl9QTEFTVElDEAESFgoSQVBQX0lDT05fUkVBTElTVElDEAISFQoRQVBQX0lDT05fU1RBTkRBUkQQAyp2CgtXZWF0aGVyTW9kZRIcChhXRUFUSEVSX01PREVfVU5TUEVDSUZJRUQQABIUChBXRUFUSEVSX01PREVfT0ZGEAESFAoQV0VBVEhFUl9NT0RFX0RBWRACEh0KGVdFQVRIRVJfTU9ERV9EQVlfQU5EX0hPVVIQAyqNAQoPVGVtcGVyYXR1cmVVbml0EiAKHFRFTVBFUkFUVVJFX1VOSVRfVU5TUEVDSUZJRUQQABIZChVURU1QRVJBVFVSRV9VTklUX0FVVE8QARIcChhURU1QRVJBVFVSRV9VTklUX0NFTFNJVVMQAhIfChtURU1QRVJBVFVSRV9VTklUX0ZBSFJFTkhFSVQQAypoCg5NYXNjb3RMaWdodGluZxIfChtNQVNDT1RfTElHSFRJTkdfVU5TUEVDSUZJRUQQABIbChdNQVNDT1RfTElHSFRJTkdfQ0xBU1NJQxABEhgKFE1BU0NPVF9MSUdIVElOR19TT0ZUEAIqgQEKDkF0dGFjaG1lbnRLaW5kEh8KG0FUVEFDSE1FTlRfS0lORF9VTlNQRUNJRklFRBAAEhkKFUFUVEFDSE1FTlRfS0lORF9JTUFHRRABEhkKFUFUVEFDSE1FTlRfS0lORF9BVURJTxACEhgKFEFUVEFDSE1FTlRfS0lORF9GSUxFEAMqXQoLVXBsb2FkU3RhdGUSHAoYVVBMT0FEX1NUQVRFX1VOU1BFQ0lGSUVEEAASGAoUVVBMT0FEX1NUQVRFX1BFTkRJTkcQARIWChJVUExPQURfU1RBVEVfUkVBRFkQAipTChBDYWxlbmRhclByb3ZpZGVyEiEKHUNBTEVOREFSX1BST1ZJREVSX1VOU1BFQ0lGSUVEEAASHAoYQ0FMRU5EQVJfUFJPVklERVJfR09PR0xFEAEqqwEKFENhbGVuZGFyQWNjb3VudFN0YXRlEiYKIkNBTEVOREFSX0FDQ09VTlRfU1RBVEVfVU5TUEVDSUZJRUQQABIdChlDQUxFTkRBUl9BQ0NPVU5UX1NUQVRFX09LEAESJAogQ0FMRU5EQVJfQUNDT1VOVF9TVEFURV9SRUNPTk5FQ1QQAhImCiJDQUxFTkRBUl9BQ0NPVU5UX1NUQVRFX1VOUkVBQ0hBQkxFEAMqowEKDkNhbGVuZGFyQWNjZXNzEh8KG0NBTEVOREFSX0FDQ0VTU19VTlNQRUNJRklFRBAAEhkKFUNBTEVOREFSX0FDQ0VTU19PV05FUhABEhoKFkNBTEVOREFSX0FDQ0VTU19XUklURVIQAhIaChZDQUxFTkRBUl9BQ0NFU1NfUkVBREVSEAMSHQoZQ0FMRU5EQVJfQUNDRVNTX0ZSRUVfQlVTWRAEKrkBChFDYWxlbmRhckxvYWRTdGF0ZRIjCh9DQUxFTkRBUl9MT0FEX1NUQVRFX1VOU1BFQ0lGSUVEEAASGwoXQ0FMRU5EQVJfTE9BRF9TVEFURV9PRkYQARIfChtDQUxFTkRBUl9MT0FEX1NUQVRFX0xPQURJTkcQAhIeChpDQUxFTkRBUl9MT0FEX1NUQVRFX0xPQURFRBADEiEKHUNBTEVOREFSX0xPQURfU1RBVEVfVE9PX0xBUkdFEAQqpAEKDUV2ZW50UmVzcG9uc2USHgoaRVZFTlRfUkVTUE9OU0VfVU5TUEVDSUZJRUQQABIXChNFVkVOVF9SRVNQT05TRV9OT05FEAESGwoXRVZFTlRfUkVTUE9OU0VfQUNDRVBURUQQAhIcChhFVkVOVF9SRVNQT05TRV9URU5UQVRJVkUQAxIfChtFVkVOVF9SRVNQT05TRV9ORUVEU19BQ1RJT04QBCqRAQoJRXZlbnRLaW5kEhoKFkVWRU5UX0tJTkRfVU5TUEVDSUZJRUQQABIWChJFVkVOVF9LSU5EX0RFRkFVTFQQARIcChhFVkVOVF9LSU5EX09VVF9PRl9PRkZJQ0UQAhIZChVFVkVOVF9LSU5EX0ZPQ1VTX1RJTUUQAxIXChNFVkVOVF9LSU5EX0JJUlRIREFZEAQqfgoEUGxhbhIUChBQTEFOX1VOU1BFQ0lGSUVEEAASDgoKUExBTl9UUklBTBABEhQKEFBMQU5fUFJPX01PTlRITFkQAhITCg9QTEFOX1BST19ZRUFSTFkQAxIRCg1QTEFOX0xJRkVUSU1FEAQSEgoOUExBTl9VTkxJTUlURUQQBUI8Wjp0b2RvcGlhL3NlcnZlci9pbnRlcm5hbC9wbGF0Zm9ybS9wYi90b2RvcGlhL3N5bmMvdjE7c3luY3YxYgZwcm90bzM", [file_google_protobuf_timestamp]);
+  fileDesc("Ch50b2RvcGlhL3N5bmMvdjEvZW50aXRpZXMucHJvdG8SD3RvZG9waWEuc3luYy52MSIzCglXb3Jrc3BhY2USCgoCaWQYASABKAkSDAoEbmFtZRgCIAEoCRIMCgRraW5kGAMgASgJIvUCCgRMaXN0EgoKAmlkGAEgASgJEhQKDHdvcmtzcGFjZV9pZBgCIAEoCRIRCglwYXJlbnRfaWQYAyABKAkSDAoEbmFtZRgEIAEoCRINCgVjb2xvchgFIAEoCRINCgVlbW9qaRgGIAEoCRIQCghzb3J0X2tleRgHIAEoCRInCgRraW5kGAggASgOMhkudG9kb3BpYS5zeW5jLnYxLkxpc3RLaW5kEi4KCmNyZWF0ZWRfYXQYCSABKAsyGi5nb29nbGUucHJvdG9idWYuVGltZXN0YW1wEi4KCnVwZGF0ZWRfYXQYCiABKAsyGi5nb29nbGUucHJvdG9idWYuVGltZXN0YW1wEi4KCmRlbGV0ZWRfYXQYCyABKAsyGi5nb29nbGUucHJvdG9idWYuVGltZXN0YW1wEhYKDnRyYXNoX2JhdGNoX2lkGAwgASgJEikKBWNvdmVyGA0gASgLMhoudG9kb3BpYS5zeW5jLnYxLlRhc2tDb3ZlciK6BgoEVGFzaxIKCgJpZBgBIAEoCRIUCgx3b3Jrc3BhY2VfaWQYAiABKAkSDwoHbGlzdF9pZBgDIAEoCRIWCg5wYXJlbnRfdGFza19pZBgEIAEoCRINCgV0aXRsZRgFIAEoCRIWCg5kZXNjcmlwdGlvbl9tZBgGIAEoCRIrCgZzdGF0dXMYByABKA4yGy50b2RvcGlhLnN5bmMudjEuVGFza1N0YXR1cxIQCghwcmlvcml0eRgIIAEoDRIQCghzb3J0X2tleRgJIAEoCRIwCgxjb21wbGV0ZWRfYXQYCiABKAsyGi5nb29nbGUucHJvdG9idWYuVGltZXN0YW1wEjQKDXNjaGVkdWxlX2tpbmQYCyABKA4yHS50b2RvcGlhLnN5bmMudjEuU2NoZWR1bGVLaW5kEhIKCnN0YXJ0X2RhdGUYDCABKAkSEAoIZW5kX2RhdGUYDSABKAkSLAoIc3RhcnRfYXQYDiABKAsyGi5nb29nbGUucHJvdG9idWYuVGltZXN0YW1wEioKBmVuZF9hdBgPIAEoCzIaLmdvb2dsZS5wcm90b2J1Zi5UaW1lc3RhbXASCgoCdHoYECABKAkSLgoKY3JlYXRlZF9hdBgRIAEoCzIaLmdvb2dsZS5wcm90b2J1Zi5UaW1lc3RhbXASLgoKdXBkYXRlZF9hdBgSIAEoCzIaLmdvb2dsZS5wcm90b2J1Zi5UaW1lc3RhbXASLgoKZGVsZXRlZF9hdBgTIAEoCzIaLmdvb2dsZS5wcm90b2J1Zi5UaW1lc3RhbXASFgoOdHJhc2hfYmF0Y2hfaWQYFCABKAkSDQoFcnJ1bGUYFSABKAkSMAoLcmVwZWF0X21vZGUYFiABKA4yGy50b2RvcGlhLnN5bmMudjEuUmVwZWF0TW9kZRIPCgdleGRhdGVzGBcgAygJEiwKCXJlbWluZGVycxgYIAMoCzIZLnRvZG9waWEuc3luYy52MS5SZW1pbmRlchIpCgVjb3ZlchgZIAEoCzIaLnRvZG9waWEuc3luYy52MS5UYXNrQ292ZXISFwoPaGVhZGVyX3NvcnRfa2V5GBogASgJEg8KB2dvYWxfaWQYGyABKAkiVQoIUmVtaW5kZXISFAoKYmVmb3JlX21pbhgBIAEoDUgAEisKA2RheRgCIAEoCzIcLnRvZG9waWEuc3luYy52MS5EYXlSZW1pbmRlckgAQgYKBGtpbmQiMgoLRGF5UmVtaW5kZXISEwoLZGF5c19iZWZvcmUYASABKA0SDgoGbWludXRlGAIgASgNIrcBCglUYXNrQ292ZXISLAoGc291cmNlGAEgASgOMhwudG9kb3BpYS5zeW5jLnYxLkNvdmVyU291cmNlEgsKA3JlZhgCIAEoCRINCgVjb2xvchgDIAEoCRIPCgdmb2N1c194GAQgASgNEg8KB2ZvY3VzX3kYBSABKA0SEAoIcGhvdG9faWQYBiABKAkSEwoLYXV0aG9yX25hbWUYByABKAkSFwoPYXV0aG9yX3VzZXJuYW1lGAggASgJIv4BCgNUYWcSCgoCaWQYASABKAkSFAoMd29ya3NwYWNlX2lkGAIgASgJEgwKBG5hbWUYAyABKAkSDQoFY29sb3IYBCABKAkSEAoIc29ydF9rZXkYBSABKAkSLgoKY3JlYXRlZF9hdBgGIAEoCzIaLmdvb2dsZS5wcm90b2J1Zi5UaW1lc3RhbXASLgoKdXBkYXRlZF9hdBgHIAEoCzIaLmdvb2dsZS5wcm90b2J1Zi5UaW1lc3RhbXASLgoKZGVsZXRlZF9hdBgIIAEoCzIaLmdvb2dsZS5wcm90b2J1Zi5UaW1lc3RhbXASFgoOdHJhc2hfYmF0Y2hfaWQYCSABKAkigwMKBEdvYWwSCgoCaWQYASABKAkSFAoMd29ya3NwYWNlX2lkGAIgASgJEg0KBXRpdGxlGAMgASgJEg0KBWNvbG9yGAQgASgJEgwKBHVuaXQYBSABKAkSDgoGcHJlZml4GAYgASgJEhMKC3N0YXJ0X3ZhbHVlGAcgASgBEhIKCnN0YXJ0X2RhdGUYCCABKAkSFAoMdGFyZ2V0X3ZhbHVlGAkgASgBEhAKCGRlYWRsaW5lGAogASgJEhIKCm1pbGVzdG9uZXMYCyADKAESEAoIc29ydF9rZXkYDCABKAkSLgoKY3JlYXRlZF9hdBgNIAEoCzIaLmdvb2dsZS5wcm90b2J1Zi5UaW1lc3RhbXASLgoKdXBkYXRlZF9hdBgOIAEoCzIaLmdvb2dsZS5wcm90b2J1Zi5UaW1lc3RhbXASLgoKZGVsZXRlZF9hdBgPIAEoCzIaLmdvb2dsZS5wcm90b2J1Zi5UaW1lc3RhbXASFgoOdHJhc2hfYmF0Y2hfaWQYECABKAkitQIKC0dvYWxDaGVja2luEgoKAmlkGAEgASgJEhQKDHdvcmtzcGFjZV9pZBgCIAEoCRIPCgdnb2FsX2lkGAMgASgJEgwKBGRhdGUYBCABKAkSDQoFdmFsdWUYBSABKAESLgoGc291cmNlGAYgASgOMh4udG9kb3BpYS5zeW5jLnYxLkNoZWNraW5Tb3VyY2USLgoKY3JlYXRlZF9hdBgHIAEoCzIaLmdvb2dsZS5wcm90b2J1Zi5UaW1lc3RhbXASLgoKdXBkYXRlZF9hdBgIIAEoCzIaLmdvb2dsZS5wcm90b2J1Zi5UaW1lc3RhbXASLgoKZGVsZXRlZF9hdBgJIAEoCzIaLmdvb2dsZS5wcm90b2J1Zi5UaW1lc3RhbXASFgoOdHJhc2hfYmF0Y2hfaWQYCiABKAkirAEKB1Rhc2tUYWcSCgoCaWQYASABKAkSFAoMd29ya3NwYWNlX2lkGAIgASgJEg8KB3Rhc2tfaWQYAyABKAkSDgoGdGFnX2lkGAQgASgJEi4KCmNyZWF0ZWRfYXQYBSABKAsyGi5nb29nbGUucHJvdG9idWYuVGltZXN0YW1wEi4KCnVwZGF0ZWRfYXQYBiABKAsyGi5nb29nbGUucHJvdG9idWYuVGltZXN0YW1wItUKCgxVc2VyU2V0dGluZ3MSCgoCaWQYASABKAkSFAoMd29ya3NwYWNlX2lkGAIgASgJEg8KB3VzZXJfaWQYAyABKAkSEgoKd2Vla19zdGFydBgEIAEoDRIwCgt0aW1lX2Zvcm1hdBgFIAEoDjIbLnRvZG9waWEuc3luYy52MS5UaW1lRm9ybWF0EhwKFGRlZmF1bHRfZHVyYXRpb25fbWluGAYgASgNEi4KCmNyZWF0ZWRfYXQYByABKAsyGi5nb29nbGUucHJvdG9idWYuVGltZXN0YW1wEi4KCnVwZGF0ZWRfYXQYCCABKAsyGi5nb29nbGUucHJvdG9idWYuVGltZXN0YW1wEhAKCHRpbWV6b25lGAkgASgJEjoKF2RlZmF1bHRfcmVtaW5kZXJzX3RpbWVkGAogAygLMhkudG9kb3BpYS5zeW5jLnYxLlJlbWluZGVyEjwKGWRlZmF1bHRfcmVtaW5kZXJzX2FsbF9kYXkYCyADKAsyGS50b2RvcGlhLnN5bmMudjEuUmVtaW5kZXISEgoKdGl0bGVfY2FzZRgMIAEoCBIWCg5oaWRlX2NvbXBsZXRlZBgNIAEoCBI6ChBjb21wbGV0aW9uX3NvdW5kGA4gASgOMiAudG9kb3BpYS5zeW5jLnYxLkNvbXBsZXRpb25Tb3VuZBIaChJoaWdobGlnaHRfd2Vla2VuZHMYDyABKAgSGAoQY2VsZWJyYXRpb25zX29mZhgQIAEoCBIfChdkYXlfcHJvZ3Jlc3NfdG9kYXlfb25seRgRIAEoCBINCgVtb3R0bxgSIAEoCRIUCgxtb3R0b19oaWRkZW4YEyABKAgSEgoKaGlkZV9ub3RlcxgUIAEoCBINCgV0aGVtZRgVIAEoCRITCgt0aGVtZV9saWdodBgWIAEoCRISCgp0aGVtZV9kYXJrGBcgASgJEjAKC2N1cnNvcl9zaXplGBggASgOMhsudG9kb3BpYS5zeW5jLnYxLkN1cnNvclNpemUSNgoOc2lkZWJhcl9jb3ZlcnMYGSABKA4yHi50b2RvcGlhLnN5bmMudjEuU2lkZWJhckNvdmVycxIfChdoaWRlX2NvbXBsZXRlZF9zdWJ0YXNrcxgaIAEoCBIqCghhcHBfaWNvbhgbIAEoDjIYLnRvZG9waWEuc3luYy52MS5BcHBJY29uEhIKCm1hc2NvdF9vZmYYHCABKAgSGQoRbWFzY290X3NvdW5kc19vZmYYHSABKAgSOAoPbWFzY290X2xpZ2h0aW5nGB4gASgOMh8udG9kb3BpYS5zeW5jLnYxLk1hc2NvdExpZ2h0aW5nEhQKDG5pZ2h0X2hpZGRlbhgfIAEoCBIXCg9uaWdodF9zdGFydF9taW4YICABKAUSFQoNbmlnaHRfZW5kX21pbhghIAEoBRItCgd3ZWF0aGVyGCIgASgOMhwudG9kb3BpYS5zeW5jLnYxLldlYXRoZXJNb2RlEhUKDXdlYXRoZXJfcGxhY2UYIyABKAkSEwoLd2VhdGhlcl9sYXQYJCABKAESEwoLd2VhdGhlcl9sb24YJSABKAESOgoQdGVtcGVyYXR1cmVfdW5pdBgmIAEoDjIgLnRvZG9waWEuc3luYy52MS5UZW1wZXJhdHVyZVVuaXQSGgoSb25ib2FyZGluZ19wZW5kaW5nGCcgASgIEhcKD2RvbmVfa2VlcHNfZGF0ZRgoIAEoCBIYChBkZWxldGVfbmVlZHNfbW9kGCkgASgIEhkKEXdlZWtseV9yZXBvcnRfb2ZmGCogASgIEhYKDnBpbm5lZF9nb2FsX2lkGCsgASgJIrkDCgpBdHRhY2htZW50EgoKAmlkGAEgASgJEhQKDHdvcmtzcGFjZV9pZBgCIAEoCRIPCgd0YXNrX2lkGAMgASgJEi0KBGtpbmQYBCABKA4yHy50b2RvcGlhLnN5bmMudjEuQXR0YWNobWVudEtpbmQSDAoEbmFtZRgFIAEoCRIMCgRtaW1lGAYgASgJEhIKCnNpemVfYnl0ZXMYByABKAQSEwoLZHVyYXRpb25fbXMYCCABKA0SEAoId2F2ZWZvcm0YCSABKAwSFAoMcHJldmlld19taW1lGAogASgJEhUKDXByZXZpZXdfYnl0ZXMYCyABKAQSDQoFd2lkdGgYDCABKA0SDgoGaGVpZ2h0GA0gASgNEjIKDHVwbG9hZF9zdGF0ZRgOIAEoDjIcLnRvZG9waWEuc3luYy52MS5VcGxvYWRTdGF0ZRISCgpyZWZlcmVuY2VkGA8gASgIEi4KCmNyZWF0ZWRfYXQYECABKAsyGi5nb29nbGUucHJvdG9idWYuVGltZXN0YW1wEi4KCnVwZGF0ZWRfYXQYESABKAsyGi5nb29nbGUucHJvdG9idWYuVGltZXN0YW1wIugCCg9DYWxlbmRhckFjY291bnQSCgoCaWQYASABKAkSFAoMd29ya3NwYWNlX2lkGAIgASgJEg8KB3VzZXJfaWQYAyABKAkSMwoIcHJvdmlkZXIYBCABKA4yIS50b2RvcGlhLnN5bmMudjEuQ2FsZW5kYXJQcm92aWRlchINCgVlbWFpbBgFIAEoCRIUCgxkaXNwbGF5X25hbWUYBiABKAkSNAoFc3RhdGUYByABKA4yJS50b2RvcGlhLnN5bmMudjEuQ2FsZW5kYXJBY2NvdW50U3RhdGUSMgoObGFzdF9zeW5jZWRfYXQYCCABKAsyGi5nb29nbGUucHJvdG9idWYuVGltZXN0YW1wEi4KCmNyZWF0ZWRfYXQYCSABKAsyGi5nb29nbGUucHJvdG9idWYuVGltZXN0YW1wEi4KCnVwZGF0ZWRfYXQYCiABKAsyGi5nb29nbGUucHJvdG9idWYuVGltZXN0YW1wIuECChBFeHRlcm5hbENhbGVuZGFyEgoKAmlkGAEgASgJEhQKDHdvcmtzcGFjZV9pZBgCIAEoCRISCgphY2NvdW50X2lkGAMgASgJEgwKBG5hbWUYBCABKAkSDQoFY29sb3IYBSABKAkSDgoGaGlkZGVuGAYgASgIEg8KB3ByaW1hcnkYByABKAgSLwoGYWNjZXNzGAggASgOMh8udG9kb3BpYS5zeW5jLnYxLkNhbGVuZGFyQWNjZXNzEjYKCmxvYWRfc3RhdGUYCSABKA4yIi50b2RvcGlhLnN5bmMudjEuQ2FsZW5kYXJMb2FkU3RhdGUSEAoIc29ydF9rZXkYCiABKAkSLgoKY3JlYXRlZF9hdBgLIAEoCzIaLmdvb2dsZS5wcm90b2J1Zi5UaW1lc3RhbXASLgoKdXBkYXRlZF9hdBgMIAEoCzIaLmdvb2dsZS5wcm90b2J1Zi5UaW1lc3RhbXAi2gQKDUV4dGVybmFsRXZlbnQSCgoCaWQYASABKAkSFAoMd29ya3NwYWNlX2lkGAIgASgJEhMKC2NhbGVuZGFyX2lkGAMgASgJEg0KBXRpdGxlGAQgASgJEjQKDXNjaGVkdWxlX2tpbmQYBSABKA4yHS50b2RvcGlhLnN5bmMudjEuU2NoZWR1bGVLaW5kEhIKCnN0YXJ0X2RhdGUYBiABKAkSEAoIZW5kX2RhdGUYByABKAkSLAoIc3RhcnRfYXQYCCABKAsyGi5nb29nbGUucHJvdG9idWYuVGltZXN0YW1wEioKBmVuZF9hdBgJIAEoCzIaLmdvb2dsZS5wcm90b2J1Zi5UaW1lc3RhbXASCgoCdHoYCiABKAkSEAoIbG9jYXRpb24YCyABKAkSEwoLZGVzY3JpcHRpb24YDCABKAkSFgoOY29uZmVyZW5jZV91cmwYDSABKAkSEQoJaHRtbF9saW5rGA4gASgJEjAKCHJlc3BvbnNlGA8gASgOMh4udG9kb3BpYS5zeW5jLnYxLkV2ZW50UmVzcG9uc2USEQoJYnVzeV9vbmx5GBAgASgIEigKBGtpbmQYESABKA4yGi50b2RvcGlhLnN5bmMudjEuRXZlbnRLaW5kEg0KBWNvbG9yGBIgASgJEhEKCXJlY3VycmluZxgTIAEoCBIuCgpjcmVhdGVkX2F0GBQgASgLMhouZ29vZ2xlLnByb3RvYnVmLlRpbWVzdGFtcBIuCgp1cGRhdGVkX2F0GBUgASgLMhouZ29vZ2xlLnByb3RvYnVmLlRpbWVzdGFtcCKiAgoLRW50aXRsZW1lbnQSCgoCaWQYASABKAkSFAoMd29ya3NwYWNlX2lkGAIgASgJEg8KB3VzZXJfaWQYAyABKAkSIwoEcGxhbhgEIAEoDjIVLnRvZG9waWEuc3luYy52MS5QbGFuEjAKDGFjY2Vzc191bnRpbBgFIAEoCzIaLmdvb2dsZS5wcm90b2J1Zi5UaW1lc3RhbXASDgoGcmVuZXdzGAYgASgIEhYKDnBheW1lbnRfZmFpbGVkGAcgASgIEjEKDXRyaWFsX2VuZHNfYXQYCCABKAsyGi5nb29nbGUucHJvdG9idWYuVGltZXN0YW1wEi4KCnVwZGF0ZWRfYXQYCSABKAsyGi5nb29nbGUucHJvdG9idWYuVGltZXN0YW1wKvUCCgpFbnRpdHlLaW5kEhsKF0VOVElUWV9LSU5EX1VOU1BFQ0lGSUVEEAASFAoQRU5USVRZX0tJTkRfTElTVBABEhQKEEVOVElUWV9LSU5EX1RBU0sQAhITCg9FTlRJVFlfS0lORF9UQUcQAxIYChRFTlRJVFlfS0lORF9UQVNLX1RBRxAEEh0KGUVOVElUWV9LSU5EX1VTRVJfU0VUVElOR1MQBRIaChZFTlRJVFlfS0lORF9BVFRBQ0hNRU5UEAYSIAocRU5USVRZX0tJTkRfQ0FMRU5EQVJfQUNDT1VOVBAHEiEKHUVOVElUWV9LSU5EX0VYVEVSTkFMX0NBTEVOREFSEAgSHgoaRU5USVRZX0tJTkRfRVhURVJOQUxfRVZFTlQQCRIbChdFTlRJVFlfS0lORF9FTlRJVExFTUVOVBAKEhQKEEVOVElUWV9LSU5EX0dPQUwQCxIcChhFTlRJVFlfS0lORF9HT0FMX0NIRUNLSU4QDCpjCgJPcBISCg5PUF9VTlNQRUNJRklFRBAAEg0KCU9QX0NSRUFURRABEg0KCU9QX1VQREFURRACEg0KCU9QX0RFTEVURRADEg4KCk9QX1JFU1RPUkUQBBIMCghPUF9QVVJHRRAFKlAKCExpc3RLaW5kEhkKFUxJU1RfS0lORF9VTlNQRUNJRklFRBAAEhMKD0xJU1RfS0lORF9JTkJPWBABEhQKEExJU1RfS0lORF9DVVNUT00QAiqdAQoKVGFza1N0YXR1cxIbChdUQVNLX1NUQVRVU19VTlNQRUNJRklFRBAAEhcKE1RBU0tfU1RBVFVTX0JBQ0tMT0cQARIUChBUQVNLX1NUQVRVU19UT0RPEAISFAoQVEFTS19TVEFUVVNfRE9ORRADEhQKEFRBU0tfU1RBVFVTX05PVEUQBBIXChNUQVNLX1NUQVRVU19XT05UX0RPEAUqeQoMU2NoZWR1bGVLaW5kEh0KGVNDSEVEVUxFX0tJTkRfVU5TUEVDSUZJRUQQABIWChJTQ0hFRFVMRV9LSU5EX05PTkUQARIZChVTQ0hFRFVMRV9LSU5EX0FMTF9EQVkQAhIXChNTQ0hFRFVMRV9LSU5EX1RJTUVEEAMqWgoKUmVwZWF0TW9kZRIbChdSRVBFQVRfTU9ERV9VTlNQRUNJRklFRBAAEhMKD1JFUEVBVF9NT0RFX0RVRRABEhoKFlJFUEVBVF9NT0RFX0NPTVBMRVRJT04QAip2CgtDb3ZlclNvdXJjZRIcChhDT1ZFUl9TT1VSQ0VfVU5TUEVDSUZJRUQQABIZChVDT1ZFUl9TT1VSQ0VfVU5TUExBU0gQARIXChNDT1ZFUl9TT1VSQ0VfVVBMT0FEEAISFQoRQ09WRVJfU09VUkNFX05PTkUQAyrJAgoKUmVqZWN0Q29kZRIbChdSRUpFQ1RfQ09ERV9VTlNQRUNJRklFRBAAEhcKE1JFSkVDVF9DT0RFX0RFTEVURUQQARIZChVSRUpFQ1RfQ09ERV9OT1RfRk9VTkQQAhIXChNSRUpFQ1RfQ09ERV9JTlZBTElEEAMSHgoaUkVKRUNUX0NPREVfREVQVEhfRVhDRUVERUQQBBIVChFSRUpFQ1RfQ09ERV9DWUNMRRAFEh8KG1JFSkVDVF9DT0RFX0lOQk9YX0lNTVVUQUJMRRAGEhwKGFJFSkVDVF9DT0RFX0hBU19DSElMRFJFThAHEhkKFVJFSkVDVF9DT0RFX0ZPUkJJRERFThAIEh4KGlJFSkVDVF9DT0RFX1FVT1RBX0VYQ0VFREVEEAkSIAocUkVKRUNUX0NPREVfUEFZTUVOVF9SRVFVSVJFRBAKKkoKDUNoZWNraW5Tb3VyY2USHgoaQ0hFQ0tJTl9TT1VSQ0VfVU5TUEVDSUZJRUQQABIZChVDSEVDS0lOX1NPVVJDRV9NQU5VQUwQASpTCgpUaW1lRm9ybWF0EhsKF1RJTUVfRk9STUFUX1VOU1BFQ0lGSUVEEAASEwoPVElNRV9GT1JNQVRfSDI0EAESEwoPVElNRV9GT1JNQVRfSDEyEAIqhgEKD0NvbXBsZXRpb25Tb3VuZBIgChxDT01QTEVUSU9OX1NPVU5EX1VOU1BFQ0lGSUVEEAASGwoXQ09NUExFVElPTl9TT1VORF9CVUJCTEUQARIaChZDT01QTEVUSU9OX1NPVU5EX0dMQVNTEAISGAoUQ09NUExFVElPTl9TT1VORF9PRkYQAyptCgpDdXJzb3JTaXplEhsKF0NVUlNPUl9TSVpFX1VOU1BFQ0lGSUVEEAASFQoRQ1VSU09SX1NJWkVfU01BTEwQARIWChJDVVJTT1JfU0laRV9NRURJVU0QAhITCg9DVVJTT1JfU0laRV9CSUcQAypnCg1TaWRlYmFyQ292ZXJzEh4KGlNJREVCQVJfQ09WRVJTX1VOU1BFQ0lGSUVEEAASGAoUU0lERUJBUl9DT1ZFUlNfUEhPVE8QARIcChhTSURFQkFSX0NPVkVSU19USFVNQk5BSUwQAipoCgdBcHBJY29uEhgKFEFQUF9JQ09OX1VOU1BFQ0lGSUVEEAASFAoQQVBQX0lDT05fUExBU1RJQxABEhYKEkFQUF9JQ09OX1JFQUxJU1RJQxACEhUKEUFQUF9JQ09OX1NUQU5EQVJEEAMqdgoLV2VhdGhlck1vZGUSHAoYV0VBVEhFUl9NT0RFX1VOU1BFQ0lGSUVEEAASFAoQV0VBVEhFUl9NT0RFX09GRhABEhQKEFdFQVRIRVJfTU9ERV9EQVkQAhIdChlXRUFUSEVSX01PREVfREFZX0FORF9IT1VSEAMqjQEKD1RlbXBlcmF0dXJlVW5pdBIgChxURU1QRVJBVFVSRV9VTklUX1VOU1BFQ0lGSUVEEAASGQoVVEVNUEVSQVRVUkVfVU5JVF9BVVRPEAESHAoYVEVNUEVSQVRVUkVfVU5JVF9DRUxTSVVTEAISHwobVEVNUEVSQVRVUkVfVU5JVF9GQUhSRU5IRUlUEAMqaAoOTWFzY290TGlnaHRpbmcSHwobTUFTQ09UX0xJR0hUSU5HX1VOU1BFQ0lGSUVEEAASGwoXTUFTQ09UX0xJR0hUSU5HX0NMQVNTSUMQARIYChRNQVNDT1RfTElHSFRJTkdfU09GVBACKoEBCg5BdHRhY2htZW50S2luZBIfChtBVFRBQ0hNRU5UX0tJTkRfVU5TUEVDSUZJRUQQABIZChVBVFRBQ0hNRU5UX0tJTkRfSU1BR0UQARIZChVBVFRBQ0hNRU5UX0tJTkRfQVVESU8QAhIYChRBVFRBQ0hNRU5UX0tJTkRfRklMRRADKl0KC1VwbG9hZFN0YXRlEhwKGFVQTE9BRF9TVEFURV9VTlNQRUNJRklFRBAAEhgKFFVQTE9BRF9TVEFURV9QRU5ESU5HEAESFgoSVVBMT0FEX1NUQVRFX1JFQURZEAIqUwoQQ2FsZW5kYXJQcm92aWRlchIhCh1DQUxFTkRBUl9QUk9WSURFUl9VTlNQRUNJRklFRBAAEhwKGENBTEVOREFSX1BST1ZJREVSX0dPT0dMRRABKqsBChRDYWxlbmRhckFjY291bnRTdGF0ZRImCiJDQUxFTkRBUl9BQ0NPVU5UX1NUQVRFX1VOU1BFQ0lGSUVEEAASHQoZQ0FMRU5EQVJfQUNDT1VOVF9TVEFURV9PSxABEiQKIENBTEVOREFSX0FDQ09VTlRfU1RBVEVfUkVDT05ORUNUEAISJgoiQ0FMRU5EQVJfQUNDT1VOVF9TVEFURV9VTlJFQUNIQUJMRRADKqMBCg5DYWxlbmRhckFjY2VzcxIfChtDQUxFTkRBUl9BQ0NFU1NfVU5TUEVDSUZJRUQQABIZChVDQUxFTkRBUl9BQ0NFU1NfT1dORVIQARIaChZDQUxFTkRBUl9BQ0NFU1NfV1JJVEVSEAISGgoWQ0FMRU5EQVJfQUNDRVNTX1JFQURFUhADEh0KGUNBTEVOREFSX0FDQ0VTU19GUkVFX0JVU1kQBCq5AQoRQ2FsZW5kYXJMb2FkU3RhdGUSIwofQ0FMRU5EQVJfTE9BRF9TVEFURV9VTlNQRUNJRklFRBAAEhsKF0NBTEVOREFSX0xPQURfU1RBVEVfT0ZGEAESHwobQ0FMRU5EQVJfTE9BRF9TVEFURV9MT0FESU5HEAISHgoaQ0FMRU5EQVJfTE9BRF9TVEFURV9MT0FERUQQAxIhCh1DQUxFTkRBUl9MT0FEX1NUQVRFX1RPT19MQVJHRRAEKqQBCg1FdmVudFJlc3BvbnNlEh4KGkVWRU5UX1JFU1BPTlNFX1VOU1BFQ0lGSUVEEAASFwoTRVZFTlRfUkVTUE9OU0VfTk9ORRABEhsKF0VWRU5UX1JFU1BPTlNFX0FDQ0VQVEVEEAISHAoYRVZFTlRfUkVTUE9OU0VfVEVOVEFUSVZFEAMSHwobRVZFTlRfUkVTUE9OU0VfTkVFRFNfQUNUSU9OEAQqkQEKCUV2ZW50S2luZBIaChZFVkVOVF9LSU5EX1VOU1BFQ0lGSUVEEAASFgoSRVZFTlRfS0lORF9ERUZBVUxUEAESHAoYRVZFTlRfS0lORF9PVVRfT0ZfT0ZGSUNFEAISGQoVRVZFTlRfS0lORF9GT0NVU19USU1FEAMSFwoTRVZFTlRfS0lORF9CSVJUSERBWRAEKn4KBFBsYW4SFAoQUExBTl9VTlNQRUNJRklFRBAAEg4KClBMQU5fVFJJQUwQARIUChBQTEFOX1BST19NT05USExZEAISEwoPUExBTl9QUk9fWUVBUkxZEAMSEQoNUExBTl9MSUZFVElNRRAEEhIKDlBMQU5fVU5MSU1JVEVEEAVCPFo6dG9kb3BpYS9zZXJ2ZXIvaW50ZXJuYWwvcGxhdGZvcm0vcGIvdG9kb3BpYS9zeW5jL3YxO3N5bmN2MWIGcHJvdG8z", [file_google_protobuf_timestamp]);
 
 /**
  * @generated from message todopia.sync.v1.Workspace
@@ -264,6 +264,15 @@ export type Task = Message<"todopia.sync.v1.Task"> & {
    * @generated from field: string header_sort_key = 26;
    */
   headerSortKey: string;
+
+  /**
+   * The goal this task is a step of (goals spec §4.3); "" = none. Checked on the server (a live goal of the
+   * workspace, else INVALID) on CREATE and only when the value changes; a link to a goal that is later trashed stays
+   * and reads as "no goal"; the goal's PURGE clears it.
+   *
+   * @generated from field: string goal_id = 27;
+   */
+  goalId: string;
 };
 
 /**
@@ -459,6 +468,200 @@ export const TagSchema: GenMessage<Tag> = /*@__PURE__*/
   messageDesc(file_todopia_sync_v1_entities, 6);
 
 /**
+ * Goal is a number moving from a start to a target (ENTITY_KIND_GOAL = 11; goals spec §4.1). Trashable like a List.
+ *
+ * @generated from message todopia.sync.v1.Goal
+ */
+export type Goal = Message<"todopia.sync.v1.Goal"> & {
+  /**
+   * UUIDv7, client-generated
+   *
+   * @generated from field: string id = 1;
+   */
+  id: string;
+
+  /**
+   * @generated from field: string workspace_id = 2;
+   */
+  workspaceId: string;
+
+  /**
+   * 1-200 characters after trim
+   *
+   * @generated from field: string title = 3;
+   */
+  title: string;
+
+  /**
+   * one of the list palette's hues; required ("" is refused, unlike a list)
+   *
+   * @generated from field: string color = 4;
+   */
+  color: string;
+
+  /**
+   * 0-24 characters, free text ("subscribers", "kg")
+   *
+   * @generated from field: string unit = 5;
+   */
+  unit: string;
+
+  /**
+   * 0-3 characters written before the number ("$"); "" = none
+   *
+   * @generated from field: string prefix = 6;
+   */
+  prefix: string;
+
+  /**
+   * finite
+   *
+   * @generated from field: double start_value = 7;
+   */
+  startValue: number;
+
+  /**
+   * YYYY-MM-DD, a floating local date; at most the client's today + 1 day; may be in the past
+   *
+   * @generated from field: string start_date = 8;
+   */
+  startDate: string;
+
+  /**
+   * finite, not equal to start_value; below the start is allowed (a goal that goes down)
+   *
+   * @generated from field: double target_value = 9;
+   */
+  targetValue: number;
+
+  /**
+   * YYYY-MM-DD after start_date, or "" = no deadline
+   *
+   * @generated from field: string deadline = 10;
+   */
+  deadline: string;
+
+  /**
+   * At most 10, unique, strictly between start_value and target_value, sorted from the start toward the target;
+   * replaced as a whole.
+   *
+   * @generated from field: repeated double milestones = 11;
+   */
+  milestones: number[];
+
+  /**
+   * fractional order in the sidebar
+   *
+   * @generated from field: string sort_key = 12;
+   */
+  sortKey: string;
+
+  /**
+   * @generated from field: google.protobuf.Timestamp created_at = 13;
+   */
+  createdAt?: Timestamp | undefined;
+
+  /**
+   * @generated from field: google.protobuf.Timestamp updated_at = 14;
+   */
+  updatedAt?: Timestamp | undefined;
+
+  /**
+   * @generated from field: google.protobuf.Timestamp deleted_at = 15;
+   */
+  deletedAt?: Timestamp | undefined;
+
+  /**
+   * @generated from field: string trash_batch_id = 16;
+   */
+  trashBatchId: string;
+};
+
+/**
+ * Describes the message todopia.sync.v1.Goal.
+ * Use `create(GoalSchema)` to create a new message.
+ */
+export const GoalSchema: GenMessage<Goal> = /*@__PURE__*/
+  messageDesc(file_todopia_sync_v1_entities, 7);
+
+/**
+ * GoalCheckin is one logged value of a goal (ENTITY_KIND_GOAL_CHECKIN = 12; goals spec §4.2). Trashed and restored
+ * with its goal; a single delete is a hard PURGE of the row (like a task_tag link), never in the Trash.
+ *
+ * @generated from message todopia.sync.v1.GoalCheckin
+ */
+export type GoalCheckin = Message<"todopia.sync.v1.GoalCheckin"> & {
+  /**
+   * UUIDv7, client-generated
+   *
+   * @generated from field: string id = 1;
+   */
+  id: string;
+
+  /**
+   * @generated from field: string workspace_id = 2;
+   */
+  workspaceId: string;
+
+  /**
+   * a live goal of the workspace; a check-in of a trashed goal is INVALID
+   *
+   * @generated from field: string goal_id = 3;
+   */
+  goalId: string;
+
+  /**
+   * YYYY-MM-DD, a floating local date; at least the goal's start_date, at most the client's today + 1 day
+   *
+   * @generated from field: string date = 4;
+   */
+  date: string;
+
+  /**
+   * finite
+   *
+   * @generated from field: double value = 5;
+   */
+  value: number;
+
+  /**
+   * MANUAL
+   *
+   * @generated from field: todopia.sync.v1.CheckinSource source = 6;
+   */
+  source: CheckinSource;
+
+  /**
+   * server-stamped; per date the row with the latest created_at is the one read
+   *
+   * @generated from field: google.protobuf.Timestamp created_at = 7;
+   */
+  createdAt?: Timestamp | undefined;
+
+  /**
+   * @generated from field: google.protobuf.Timestamp updated_at = 8;
+   */
+  updatedAt?: Timestamp | undefined;
+
+  /**
+   * @generated from field: google.protobuf.Timestamp deleted_at = 9;
+   */
+  deletedAt?: Timestamp | undefined;
+
+  /**
+   * @generated from field: string trash_batch_id = 10;
+   */
+  trashBatchId: string;
+};
+
+/**
+ * Describes the message todopia.sync.v1.GoalCheckin.
+ * Use `create(GoalCheckinSchema)` to create a new message.
+ */
+export const GoalCheckinSchema: GenMessage<GoalCheckin> = /*@__PURE__*/
+  messageDesc(file_todopia_sync_v1_entities, 8);
+
+/**
  * TaskTag links a task to a tag. Its id is a deterministic UUIDv5 of
  * (task_id, tag_id); links are immutable and never trashed.
  *
@@ -501,7 +704,7 @@ export type TaskTag = Message<"todopia.sync.v1.TaskTag"> & {
  * Use `create(TaskTagSchema)` to create a new message.
  */
 export const TaskTagSchema: GenMessage<TaskTag> = /*@__PURE__*/
-  messageDesc(file_todopia_sync_v1_entities, 7);
+  messageDesc(file_todopia_sync_v1_entities, 9);
 
 /**
  * UserSettings are one member's calendar preferences in one workspace. The
@@ -797,6 +1000,14 @@ export type UserSettings = Message<"todopia.sync.v1.UserSettings"> & {
    * @generated from field: bool weekly_report_off = 42;
    */
   weeklyReportOff: boolean;
+
+  /**
+   * The goal shown in the top bar (goals spec §4.5); "" = none. A preference (undo: false); a trashed or missing goal
+   * reads as none.
+   *
+   * @generated from field: string pinned_goal_id = 43;
+   */
+  pinnedGoalId: string;
 };
 
 /**
@@ -804,7 +1015,7 @@ export type UserSettings = Message<"todopia.sync.v1.UserSettings"> & {
  * Use `create(UserSettingsSchema)` to create a new message.
  */
 export const UserSettingsSchema: GenMessage<UserSettings> = /*@__PURE__*/
-  messageDesc(file_todopia_sync_v1_entities, 8);
+  messageDesc(file_todopia_sync_v1_entities, 10);
 
 /**
  * Attachment is a file, picture or voice note added to a task (M5d, ADR 0022). A client only
@@ -928,7 +1139,7 @@ export type Attachment = Message<"todopia.sync.v1.Attachment"> & {
  * Use `create(AttachmentSchema)` to create a new message.
  */
 export const AttachmentSchema: GenMessage<Attachment> = /*@__PURE__*/
-  messageDesc(file_todopia_sync_v1_entities, 9);
+  messageDesc(file_todopia_sync_v1_entities, 11);
 
 /**
  * CalendarAccount is a connected provider account (spec 2026-11-27 §6.1, ADR 0045). Written by the
@@ -997,7 +1208,7 @@ export type CalendarAccount = Message<"todopia.sync.v1.CalendarAccount"> & {
  * Use `create(CalendarAccountSchema)` to create a new message.
  */
 export const CalendarAccountSchema: GenMessage<CalendarAccount> = /*@__PURE__*/
-  messageDesc(file_todopia_sync_v1_entities, 10);
+  messageDesc(file_todopia_sync_v1_entities, 12);
 
 /**
  * ExternalCalendar is one calendar of a connected account. The server writes it; a client may only
@@ -1076,7 +1287,7 @@ export type ExternalCalendar = Message<"todopia.sync.v1.ExternalCalendar"> & {
  * Use `create(ExternalCalendarSchema)` to create a new message.
  */
 export const ExternalCalendarSchema: GenMessage<ExternalCalendar> = /*@__PURE__*/
-  messageDesc(file_todopia_sync_v1_entities, 11);
+  messageDesc(file_todopia_sync_v1_entities, 13);
 
 /**
  * ExternalEvent is one occurrence of an external calendar's event inside the window (spec §5.9):
@@ -1209,7 +1420,7 @@ export type ExternalEvent = Message<"todopia.sync.v1.ExternalEvent"> & {
  * Use `create(ExternalEventSchema)` to create a new message.
  */
 export const ExternalEventSchema: GenMessage<ExternalEvent> = /*@__PURE__*/
-  messageDesc(file_todopia_sync_v1_entities, 12);
+  messageDesc(file_todopia_sync_v1_entities, 14);
 
 /**
  * Entitlement is one account's access (ENTITY_KIND_ENTITLEMENT = 10), written only by the
@@ -1278,7 +1489,7 @@ export type Entitlement = Message<"todopia.sync.v1.Entitlement"> & {
  * Use `create(EntitlementSchema)` to create a new message.
  */
 export const EntitlementSchema: GenMessage<Entitlement> = /*@__PURE__*/
-  messageDesc(file_todopia_sync_v1_entities, 13);
+  messageDesc(file_todopia_sync_v1_entities, 15);
 
 /**
  * EntityKind identifies which synced entity a mutation or change targets.
@@ -1345,6 +1556,18 @@ export enum EntityKind {
    * @generated from enum value: ENTITY_KIND_ENTITLEMENT = 10;
    */
   ENTITLEMENT = 10,
+
+  /**
+   * Goals (spec 2026-12-13-goals-design.md §4): a number moving from a start to a target, and its logged values.
+   *
+   * @generated from enum value: ENTITY_KIND_GOAL = 11;
+   */
+  GOAL = 11,
+
+  /**
+   * @generated from enum value: ENTITY_KIND_GOAL_CHECKIN = 12;
+   */
+  GOAL_CHECKIN = 12,
 }
 
 /**
@@ -1646,6 +1869,31 @@ export const RejectCodeSchema: GenEnum<RejectCode> = /*@__PURE__*/
   enumDesc(file_todopia_sync_v1_entities, 7);
 
 /**
+ * CheckinSource is where a check-in's value came from (goals spec §4.2).
+ *
+ * @generated from enum todopia.sync.v1.CheckinSource
+ */
+export enum CheckinSource {
+  /**
+   * @generated from enum value: CHECKIN_SOURCE_UNSPECIFIED = 0;
+   */
+  UNSPECIFIED = 0,
+
+  /**
+   * typed by the user; the seam for automatic sources later
+   *
+   * @generated from enum value: CHECKIN_SOURCE_MANUAL = 1;
+   */
+  MANUAL = 1,
+}
+
+/**
+ * Describes the enum todopia.sync.v1.CheckinSource.
+ */
+export const CheckinSourceSchema: GenEnum<CheckinSource> = /*@__PURE__*/
+  enumDesc(file_todopia_sync_v1_entities, 8);
+
+/**
  * TimeFormat is the clock style of the calendar.
  *
  * @generated from enum todopia.sync.v1.TimeFormat
@@ -1673,7 +1921,7 @@ export enum TimeFormat {
  * Describes the enum todopia.sync.v1.TimeFormat.
  */
 export const TimeFormatSchema: GenEnum<TimeFormat> = /*@__PURE__*/
-  enumDesc(file_todopia_sync_v1_entities, 8);
+  enumDesc(file_todopia_sync_v1_entities, 9);
 
 /**
  * CompletionSound is the sound a completed task plays (client-side).
@@ -1708,7 +1956,7 @@ export enum CompletionSound {
  * Describes the enum todopia.sync.v1.CompletionSound.
  */
 export const CompletionSoundSchema: GenEnum<CompletionSound> = /*@__PURE__*/
-  enumDesc(file_todopia_sync_v1_entities, 9);
+  enumDesc(file_todopia_sync_v1_entities, 10);
 
 /**
  * CursorSize is how big a theme's own pointer shows (client-side; a theme without one keeps the system's).
@@ -1743,7 +1991,7 @@ export enum CursorSize {
  * Describes the enum todopia.sync.v1.CursorSize.
  */
 export const CursorSizeSchema: GenEnum<CursorSize> = /*@__PURE__*/
-  enumDesc(file_todopia_sync_v1_entities, 10);
+  enumDesc(file_todopia_sync_v1_entities, 11);
 
 /**
  * SidebarCovers is how a list's or a task's cover shows in the sidebar's rows (client-side display preference).
@@ -1773,7 +2021,7 @@ export enum SidebarCovers {
  * Describes the enum todopia.sync.v1.SidebarCovers.
  */
 export const SidebarCoversSchema: GenEnum<SidebarCovers> = /*@__PURE__*/
-  enumDesc(file_todopia_sync_v1_entities, 11);
+  enumDesc(file_todopia_sync_v1_entities, 12);
 
 /**
  * AppIcon is the style of the app's icon (client-side): the chosen theme's icon in Plastic or Realistic, or the
@@ -1809,7 +2057,7 @@ export enum AppIcon {
  * Describes the enum todopia.sync.v1.AppIcon.
  */
 export const AppIconSchema: GenEnum<AppIcon> = /*@__PURE__*/
-  enumDesc(file_todopia_sync_v1_entities, 12);
+  enumDesc(file_todopia_sync_v1_entities, 13);
 
 /**
  * WeatherMode is how much weather the calendar shows (weather spec §6).
@@ -1848,7 +2096,7 @@ export enum WeatherMode {
  * Describes the enum todopia.sync.v1.WeatherMode.
  */
 export const WeatherModeSchema: GenEnum<WeatherMode> = /*@__PURE__*/
-  enumDesc(file_todopia_sync_v1_entities, 13);
+  enumDesc(file_todopia_sync_v1_entities, 14);
 
 /**
  * TemperatureUnit is the unit temperatures show in (weather spec §6).
@@ -1885,7 +2133,7 @@ export enum TemperatureUnit {
  * Describes the enum todopia.sync.v1.TemperatureUnit.
  */
 export const TemperatureUnitSchema: GenEnum<TemperatureUnit> = /*@__PURE__*/
-  enumDesc(file_todopia_sync_v1_entities, 14);
+  enumDesc(file_todopia_sync_v1_entities, 15);
 
 /**
  * MascotLighting is the 3D mascot's lighting rig (app mascot spec, Settings).
@@ -1919,7 +2167,7 @@ export enum MascotLighting {
  * Describes the enum todopia.sync.v1.MascotLighting.
  */
 export const MascotLightingSchema: GenEnum<MascotLighting> = /*@__PURE__*/
-  enumDesc(file_todopia_sync_v1_entities, 15);
+  enumDesc(file_todopia_sync_v1_entities, 16);
 
 /**
  * AttachmentKind is the client's classification of an attachment (M5d A14).
@@ -1956,7 +2204,7 @@ export enum AttachmentKind {
  * Describes the enum todopia.sync.v1.AttachmentKind.
  */
 export const AttachmentKindSchema: GenEnum<AttachmentKind> = /*@__PURE__*/
-  enumDesc(file_todopia_sync_v1_entities, 16);
+  enumDesc(file_todopia_sync_v1_entities, 17);
 
 /**
  * UploadState is whether an attachment's bytes are in the object store (M5d A11).
@@ -1984,7 +2232,7 @@ export enum UploadState {
  * Describes the enum todopia.sync.v1.UploadState.
  */
 export const UploadStateSchema: GenEnum<UploadState> = /*@__PURE__*/
-  enumDesc(file_todopia_sync_v1_entities, 17);
+  enumDesc(file_todopia_sync_v1_entities, 18);
 
 /**
  * CalendarProvider is where a connected calendar account lives (ADR 0045).
@@ -2007,7 +2255,7 @@ export enum CalendarProvider {
  * Describes the enum todopia.sync.v1.CalendarProvider.
  */
 export const CalendarProviderSchema: GenEnum<CalendarProvider> = /*@__PURE__*/
-  enumDesc(file_todopia_sync_v1_entities, 18);
+  enumDesc(file_todopia_sync_v1_entities, 19);
 
 /**
  * CalendarAccountState is the health of a calendar account's connection (spec 2026-11-27 §5.7).
@@ -2044,7 +2292,7 @@ export enum CalendarAccountState {
  * Describes the enum todopia.sync.v1.CalendarAccountState.
  */
 export const CalendarAccountStateSchema: GenEnum<CalendarAccountState> = /*@__PURE__*/
-  enumDesc(file_todopia_sync_v1_entities, 19);
+  enumDesc(file_todopia_sync_v1_entities, 20);
 
 /**
  * CalendarAccess is the person's access to an external calendar.
@@ -2084,7 +2332,7 @@ export enum CalendarAccess {
  * Describes the enum todopia.sync.v1.CalendarAccess.
  */
 export const CalendarAccessSchema: GenEnum<CalendarAccess> = /*@__PURE__*/
-  enumDesc(file_todopia_sync_v1_entities, 20);
+  enumDesc(file_todopia_sync_v1_entities, 21);
 
 /**
  * CalendarLoadState is whether an external calendar's events are on the devices (spec §5.9).
@@ -2128,7 +2376,7 @@ export enum CalendarLoadState {
  * Describes the enum todopia.sync.v1.CalendarLoadState.
  */
 export const CalendarLoadStateSchema: GenEnum<CalendarLoadState> = /*@__PURE__*/
-  enumDesc(file_todopia_sync_v1_entities, 21);
+  enumDesc(file_todopia_sync_v1_entities, 22);
 
 /**
  * EventResponse is the person's answer to an invitation; NONE when they are not an attendee.
@@ -2166,7 +2414,7 @@ export enum EventResponse {
  * Describes the enum todopia.sync.v1.EventResponse.
  */
 export const EventResponseSchema: GenEnum<EventResponse> = /*@__PURE__*/
-  enumDesc(file_todopia_sync_v1_entities, 22);
+  enumDesc(file_todopia_sync_v1_entities, 23);
 
 /**
  * EventKind is the provider's kind of an event.
@@ -2204,7 +2452,7 @@ export enum EventKind {
  * Describes the enum todopia.sync.v1.EventKind.
  */
 export const EventKindSchema: GenEnum<EventKind> = /*@__PURE__*/
-  enumDesc(file_todopia_sync_v1_entities, 23);
+  enumDesc(file_todopia_sync_v1_entities, 24);
 
 /**
  * Plan is what an account's access rests on (ADR 0064).
@@ -2247,5 +2495,5 @@ export enum Plan {
  * Describes the enum todopia.sync.v1.Plan.
  */
 export const PlanSchema: GenEnum<Plan> = /*@__PURE__*/
-  enumDesc(file_todopia_sync_v1_entities, 24);
+  enumDesc(file_todopia_sync_v1_entities, 25);
 

@@ -75,7 +75,7 @@ class MasksTest {
                     Reminder(before_min = 15)
                 ),
                 cover = TaskCover(source = CoverSource.COVER_SOURCE_UNSPLASH, ref = "r"),
-                header_sort_key = "h"
+                header_sort_key = "h", goal_id = "g"
             )
         allPaths(p, Masks.TASK_PATHS, Task())
     }
@@ -104,7 +104,8 @@ class MasksTest {
                 cursor_size = CursorSize.CURSOR_SIZE_BIG, sidebar_covers = SidebarCovers.SIDEBAR_COVERS_THUMBNAIL,
                 hide_completed_subtasks = true, app_icon = AppIcon.APP_ICON_REALISTIC, mascot_off = true,
                 mascot_sounds_off = true, mascot_lighting = MascotLighting.MASCOT_LIGHTING_SOFT, night_hidden = true,
-                night_start_min = 60, night_end_min = 420, weekly_report_off = true
+                night_start_min = 60, night_end_min = 420, weekly_report_off = true,
+                pinned_goal_id = "g"
             )
         allPaths(p, Masks.SETTINGS_PATHS, UserSettings())
     }

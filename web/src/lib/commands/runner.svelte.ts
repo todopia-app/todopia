@@ -160,6 +160,8 @@ export function createCommands(
     tag: (id) => engine.tags.get(id),
     taskTag: (id) => engine.taskTags.get(id),
     userSettings: (id) => engine.settings.get(id),
+    goal: (id) => engine.goalRow(id),
+    goalCheckin: (id) => engine.checkins.get(id),
   };
 
   // The stacks are plain arrays; only the counters behind `canUndo` / `canRedo` are reactive.

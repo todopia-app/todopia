@@ -12,7 +12,7 @@ import (
 )
 
 const assistantAgendaTasks = `-- name: AssistantAgendaTasks :many
-SELECT t.id, t.workspace_id, t.list_id, t.parent_task_id, t.title, t.description_md, t.status, t.priority, t.sort_key, t.completed_at, t.schedule_kind, t.start_date, t.end_date, t.start_at, t.end_at, t.tz, t.created_at, t.updated_at, t.deleted_at, t.trash_batch_id, t.rrule, t.repeat_mode, t.exdates, t.reminders, t.cover, t.header_sort_key, l.name AS list_name,
+SELECT t.id, t.workspace_id, t.list_id, t.parent_task_id, t.title, t.description_md, t.status, t.priority, t.sort_key, t.completed_at, t.schedule_kind, t.start_date, t.end_date, t.start_at, t.end_at, t.tz, t.created_at, t.updated_at, t.deleted_at, t.trash_batch_id, t.rrule, t.repeat_mode, t.exdates, t.reminders, t.cover, t.header_sort_key, t.goal_id, l.name AS list_name,
        (SELECT count(*) FROM task c WHERE c.parent_task_id = t.id AND c.deleted_at IS NULL)::bigint AS subtasks
 FROM task t JOIN list l ON l.id = t.list_id
 WHERE t.workspace_id = $1 AND t.deleted_at IS NULL
@@ -82,6 +82,7 @@ func (q *Queries) AssistantAgendaTasks(ctx context.Context, arg AssistantAgendaT
 			&i.Task.Reminders,
 			&i.Task.Cover,
 			&i.Task.HeaderSortKey,
+			&i.Task.GoalID,
 			&i.ListName,
 			&i.Subtasks,
 		); err != nil {
@@ -226,7 +227,7 @@ func (q *Queries) AssistantEndKeys(ctx context.Context, arg AssistantEndKeysPara
 }
 
 const assistantFindTasks = `-- name: AssistantFindTasks :many
-SELECT t.id, t.workspace_id, t.list_id, t.parent_task_id, t.title, t.description_md, t.status, t.priority, t.sort_key, t.completed_at, t.schedule_kind, t.start_date, t.end_date, t.start_at, t.end_at, t.tz, t.created_at, t.updated_at, t.deleted_at, t.trash_batch_id, t.rrule, t.repeat_mode, t.exdates, t.reminders, t.cover, t.header_sort_key, l.name AS list_name,
+SELECT t.id, t.workspace_id, t.list_id, t.parent_task_id, t.title, t.description_md, t.status, t.priority, t.sort_key, t.completed_at, t.schedule_kind, t.start_date, t.end_date, t.start_at, t.end_at, t.tz, t.created_at, t.updated_at, t.deleted_at, t.trash_batch_id, t.rrule, t.repeat_mode, t.exdates, t.reminders, t.cover, t.header_sort_key, t.goal_id, l.name AS list_name,
        (SELECT count(*) FROM task c WHERE c.parent_task_id = t.id AND c.deleted_at IS NULL)::bigint AS subtasks
 FROM task t JOIN list l ON l.id = t.list_id
 WHERE t.workspace_id = $1 AND t.deleted_at IS NULL
@@ -322,6 +323,7 @@ func (q *Queries) AssistantFindTasks(ctx context.Context, arg AssistantFindTasks
 			&i.Task.Reminders,
 			&i.Task.Cover,
 			&i.Task.HeaderSortKey,
+			&i.Task.GoalID,
 			&i.ListName,
 			&i.Subtasks,
 		); err != nil {
@@ -430,7 +432,7 @@ func (q *Queries) AssistantLists(ctx context.Context, workspaceID pgtype.UUID) (
 }
 
 const assistantSettings = `-- name: AssistantSettings :one
-SELECT id, workspace_id, user_id, week_start, time_format, default_duration_min, created_at, updated_at, timezone, default_reminders_timed, default_reminders_all_day, title_case, hide_completed, completion_sound, highlight_weekends, celebrations_off, day_progress_today_only, motto, motto_hidden, hide_notes, theme, theme_light, theme_dark, cursor_size, sidebar_covers, hide_completed_subtasks, app_icon, mascot_off, mascot_sounds_off, mascot_lighting, night_hidden, night_start_min, night_end_min, weather, weather_place, weather_lat, weather_lon, temperature_unit, onboarding_pending, done_keeps_date, delete_needs_mod, weekly_report_off FROM user_settings WHERE workspace_id = $1 AND user_id = $2
+SELECT id, workspace_id, user_id, week_start, time_format, default_duration_min, created_at, updated_at, timezone, default_reminders_timed, default_reminders_all_day, title_case, hide_completed, completion_sound, highlight_weekends, celebrations_off, day_progress_today_only, motto, motto_hidden, hide_notes, theme, theme_light, theme_dark, cursor_size, sidebar_covers, hide_completed_subtasks, app_icon, mascot_off, mascot_sounds_off, mascot_lighting, night_hidden, night_start_min, night_end_min, weather, weather_place, weather_lat, weather_lon, temperature_unit, onboarding_pending, done_keeps_date, delete_needs_mod, weekly_report_off, pinned_goal_id FROM user_settings WHERE workspace_id = $1 AND user_id = $2
 `
 
 type AssistantSettingsParams struct {
@@ -486,6 +488,7 @@ func (q *Queries) AssistantSettings(ctx context.Context, arg AssistantSettingsPa
 		&i.DoneKeepsDate,
 		&i.DeleteNeedsMod,
 		&i.WeeklyReportOff,
+		&i.PinnedGoalID,
 	)
 	return i, err
 }
@@ -509,7 +512,7 @@ func (q *Queries) AssistantSettingsZone(ctx context.Context, arg AssistantSettin
 }
 
 const assistantSubtasks = `-- name: AssistantSubtasks :many
-SELECT t.id, t.workspace_id, t.list_id, t.parent_task_id, t.title, t.description_md, t.status, t.priority, t.sort_key, t.completed_at, t.schedule_kind, t.start_date, t.end_date, t.start_at, t.end_at, t.tz, t.created_at, t.updated_at, t.deleted_at, t.trash_batch_id, t.rrule, t.repeat_mode, t.exdates, t.reminders, t.cover, t.header_sort_key, l.name AS list_name,
+SELECT t.id, t.workspace_id, t.list_id, t.parent_task_id, t.title, t.description_md, t.status, t.priority, t.sort_key, t.completed_at, t.schedule_kind, t.start_date, t.end_date, t.start_at, t.end_at, t.tz, t.created_at, t.updated_at, t.deleted_at, t.trash_batch_id, t.rrule, t.repeat_mode, t.exdates, t.reminders, t.cover, t.header_sort_key, t.goal_id, l.name AS list_name,
        (SELECT count(*) FROM task c WHERE c.parent_task_id = t.id AND c.deleted_at IS NULL)::bigint AS subtasks
 FROM task t JOIN list l ON l.id = t.list_id
 WHERE t.parent_task_id = $1 AND t.workspace_id = $2 AND t.deleted_at IS NULL
@@ -564,6 +567,7 @@ func (q *Queries) AssistantSubtasks(ctx context.Context, arg AssistantSubtasksPa
 			&i.Task.Reminders,
 			&i.Task.Cover,
 			&i.Task.HeaderSortKey,
+			&i.Task.GoalID,
 			&i.ListName,
 			&i.Subtasks,
 		); err != nil {
@@ -629,7 +633,7 @@ func (q *Queries) AssistantTags(ctx context.Context, workspaceID pgtype.UUID) ([
 }
 
 const assistantTask = `-- name: AssistantTask :one
-SELECT t.id, t.workspace_id, t.list_id, t.parent_task_id, t.title, t.description_md, t.status, t.priority, t.sort_key, t.completed_at, t.schedule_kind, t.start_date, t.end_date, t.start_at, t.end_at, t.tz, t.created_at, t.updated_at, t.deleted_at, t.trash_batch_id, t.rrule, t.repeat_mode, t.exdates, t.reminders, t.cover, t.header_sort_key, l.name AS list_name,
+SELECT t.id, t.workspace_id, t.list_id, t.parent_task_id, t.title, t.description_md, t.status, t.priority, t.sort_key, t.completed_at, t.schedule_kind, t.start_date, t.end_date, t.start_at, t.end_at, t.tz, t.created_at, t.updated_at, t.deleted_at, t.trash_batch_id, t.rrule, t.repeat_mode, t.exdates, t.reminders, t.cover, t.header_sort_key, t.goal_id, l.name AS list_name,
        (SELECT count(*) FROM task c WHERE c.parent_task_id = t.id AND c.deleted_at IS NULL)::bigint AS subtasks
 FROM task t JOIN list l ON l.id = t.list_id
 WHERE t.id = $1 AND t.workspace_id = $2
@@ -677,6 +681,7 @@ func (q *Queries) AssistantTask(ctx context.Context, arg AssistantTaskParams) (A
 		&i.Task.Reminders,
 		&i.Task.Cover,
 		&i.Task.HeaderSortKey,
+		&i.Task.GoalID,
 		&i.ListName,
 		&i.Subtasks,
 	)
@@ -692,7 +697,7 @@ WITH RECURSIVE chain AS (
     FROM task p JOIN chain c ON p.id = c.parent_task_id
     WHERE p.workspace_id = $1 AND c.depth < 64
 )
-SELECT c.root::uuid AS root, t.id, t.workspace_id, t.list_id, t.parent_task_id, t.title, t.description_md, t.status, t.priority, t.sort_key, t.completed_at, t.schedule_kind, t.start_date, t.end_date, t.start_at, t.end_at, t.tz, t.created_at, t.updated_at, t.deleted_at, t.trash_batch_id, t.rrule, t.repeat_mode, t.exdates, t.reminders, t.cover, t.header_sort_key FROM chain c JOIN task t ON t.id = c.id ORDER BY c.root, c.depth
+SELECT c.root::uuid AS root, t.id, t.workspace_id, t.list_id, t.parent_task_id, t.title, t.description_md, t.status, t.priority, t.sort_key, t.completed_at, t.schedule_kind, t.start_date, t.end_date, t.start_at, t.end_at, t.tz, t.created_at, t.updated_at, t.deleted_at, t.trash_batch_id, t.rrule, t.repeat_mode, t.exdates, t.reminders, t.cover, t.header_sort_key, t.goal_id FROM chain c JOIN task t ON t.id = c.id ORDER BY c.root, c.depth
 `
 
 type AssistantTaskChainsParams struct {
@@ -745,6 +750,7 @@ func (q *Queries) AssistantTaskChains(ctx context.Context, arg AssistantTaskChai
 			&i.Task.Reminders,
 			&i.Task.Cover,
 			&i.Task.HeaderSortKey,
+			&i.Task.GoalID,
 		); err != nil {
 			return nil, err
 		}
@@ -794,7 +800,7 @@ func (q *Queries) AssistantTaskTags(ctx context.Context, arg AssistantTaskTagsPa
 }
 
 const assistantTasksByIDs = `-- name: AssistantTasksByIDs :many
-SELECT t.id, t.workspace_id, t.list_id, t.parent_task_id, t.title, t.description_md, t.status, t.priority, t.sort_key, t.completed_at, t.schedule_kind, t.start_date, t.end_date, t.start_at, t.end_at, t.tz, t.created_at, t.updated_at, t.deleted_at, t.trash_batch_id, t.rrule, t.repeat_mode, t.exdates, t.reminders, t.cover, t.header_sort_key, l.name AS list_name,
+SELECT t.id, t.workspace_id, t.list_id, t.parent_task_id, t.title, t.description_md, t.status, t.priority, t.sort_key, t.completed_at, t.schedule_kind, t.start_date, t.end_date, t.start_at, t.end_at, t.tz, t.created_at, t.updated_at, t.deleted_at, t.trash_batch_id, t.rrule, t.repeat_mode, t.exdates, t.reminders, t.cover, t.header_sort_key, t.goal_id, l.name AS list_name,
        (SELECT count(*) FROM task c WHERE c.parent_task_id = t.id AND c.deleted_at IS NULL)::bigint AS subtasks
 FROM task t JOIN list l ON l.id = t.list_id
 WHERE t.workspace_id = $1 AND t.id = ANY($2::uuid[])
@@ -849,6 +855,7 @@ func (q *Queries) AssistantTasksByIDs(ctx context.Context, arg AssistantTasksByI
 			&i.Task.Reminders,
 			&i.Task.Cover,
 			&i.Task.HeaderSortKey,
+			&i.Task.GoalID,
 			&i.ListName,
 			&i.Subtasks,
 		); err != nil {

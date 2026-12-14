@@ -1,0 +1,109 @@
+import type { Mutation } from "../core/pb/todopia/sync/v1/sync_pb";
+import { deviceZone, isoOfEpochDay, wallClock } from "../core/time";
+import { checkinDay, goalsInOrder, liveGoal, type GoalFields } from "../model/goal";
+import { createCheckin, createGoal, purgeCheckin, readRows, roundValue, setTaskGoal, trashGoal, updateCheckin, updateGoal } from "../model/goal-edit";
+import { endSortKey } from "../model/task";
+import type { CommandArgs, CommandContext, CommandResult } from "./types";
+
+// The goal commands' steps (goals spec §6.8, §8), a lazy chunk of their own (`assets/goal-step-[hash].js`, with
+// `model/goal-edit`, as the list set step): the shell keeps the commands' ids, titles, `when` and keys, and loads this
+// module through `goal-chunk.ts` (preloaded at idle) before a run builds anything (`defs/goal.ts` `viaGoalStep`). The
+// runner has checked `when` (after the chunk's await too, ADR 0005); a step re-reads what it acts on, returns null when
+// it is gone, and otherwise one data result: one undo step. Values keep at most 2 decimals (spec §5, `roundValue`). It
+// imports nothing of `defs/` (which loads it: a cycle), only `core`, `model` and `./types` (types).
+
+/** The commands whose run is a step of this chunk. */
+export type GoalStepId = "goal.create" | "goal.edit" | "goal.delete" | "goal.reorder" | "goal.log" | "goal.editCheckin" | "goal.deleteCheckin" | "task.setGoal";
+
+/** Today's `YYYY-MM-DD` on the device's clock, the way the calendar's today is (a check-in dates by it). */
+const today = (ctx: CommandContext): string => isoOfEpochDay(wallClock(ctx.now().getTime(), deviceZone()).day);
+
+/** The goal's live check-ins of one date, as the read rule ranks them: the row that is read first. */
+const readRow = (ctx: CommandContext, goalId: string, date: string) => readRows(ctx.engine.checkinsOf(goalId).filter((c) => c.date === date))[0];
+
+/** The fields with their numbers rounded (start, target, milestones); the others as given. */
+function rounded<F extends Partial<GoalFields>>(f: F): F {
+  const r = { ...f };
+  if (r.startValue !== undefined) r.startValue = roundValue(r.startValue);
+  if (r.targetValue !== undefined) r.targetValue = roundValue(r.targetValue);
+  if (r.milestones !== undefined) r.milestones = r.milestones.map(roundValue);
+  return r;
+}
+
+const data = (...mutations: Mutation[]): CommandResult => ({ kind: "data", mutations });
+
+/** Each command's step, by its id. */
+export const steps: { [K in GoalStepId]: (ctx: CommandContext, a: CommandArgs[K]) => CommandResult | null } = {
+  // The goal at the end of the order, then its first check-in when given.
+  "goal.create": (ctx, a) => {
+    const g = createGoal({ ...rounded(a.fields), id: a.id, title: a.fields.title.trim(), sortKey: endSortKey(goalsInOrder(ctx.engine)) });
+    const first = a.firstCheckin;
+    return first === undefined ? data(g) : data(g, createCheckin({ goalId: g.id, date: first.date, value: roundValue(first.value) }));
+  },
+
+  "goal.edit": (ctx, a) => {
+    const g = liveGoal(ctx.engine, a.id);
+    return g === undefined ? null : data(updateGoal(g, rounded(a.fields)));
+  },
+
+  // A pure DELETE: the app's goal host closes the page when its goal is no longer live. No id: the open page's (⌘K).
+  "goal.delete": (ctx, a) => {
+    const g = liveGoal(ctx.engine, a?.id ?? ctx.ui.goal());
+    return g === undefined ? null : data(trashGoal(g));
+  },
+
+  "goal.reorder": (ctx, a) => {
+    const g = liveGoal(ctx.engine, a.id);
+    if (g === undefined) return null;
+    // A rebalance (ADR 0006): the moved goal and the renumbered neighbours are one result, one undo step (as `list.move`).
+    const moved = (a.changed ?? []).flatMap((c) => {
+      const n = liveGoal(ctx.engine, c.id);
+      return n === undefined ? [] : [updateGoal(n, { sortKey: c.sortKey })];
+    });
+    return data(updateGoal(g, { sortKey: a.sortKey }), ...moved);
+  },
+
+  // Today's value: an UPDATE of the day's read row, or a CREATE. A goal that starts after this device's today (another
+  // zone made it) is logged on its start date (R11).
+  "goal.log": (ctx, a) => {
+    const g = liveGoal(ctx.engine, a.goalId);
+    if (g === undefined) return null;
+    const value = roundValue(a.value);
+    const t = today(ctx);
+    const date = g.startDate > t ? g.startDate : t;
+    const existing = readRow(ctx, g.id, date);
+    return data(existing !== undefined ? updateCheckin(existing, value) : createCheckin({ goalId: g.id, date, value }));
+  },
+
+  // The row that is read for the day takes the value: `id` may be a hidden duplicate of it.
+  "goal.editCheckin": (ctx, a) => {
+    const day = checkinDay(ctx.engine, a.id);
+    const target = day === undefined ? undefined : readRow(ctx, day.goalId, day.date);
+    return target === undefined ? null : data(updateCheckin(target, roundValue(a.value)));
+  },
+
+  // The whole day goes (a hidden duplicate would otherwise show through). Undo re-creates only the row that was read
+  // (R10): rows of one push share the server's `created_at`, so re-creating several would let the id order pick the
+  // value. The hidden duplicates never showed and stay deleted.
+  "goal.deleteCheckin": (ctx, a) => {
+    const day = checkinDay(ctx.engine, a.id);
+    if (day === undefined) return null;
+    const rows = ctx.engine.checkinsOf(day.goalId).filter((c) => c.date === day.date);
+    const shown = readRows(rows)[0];
+    return {
+      kind: "data",
+      mutations: rows.map(purgeCheckin),
+      ...(shown === undefined ? {} : { inverse: [createCheckin({ id: shown.id, goalId: shown.goalId, date: shown.date, value: shown.value })] }),
+    };
+  },
+
+  // One UPDATE per live task not linked to the goal yet; null when none.
+  "task.setGoal": (ctx, a) => {
+    if (a.goalId !== "" && liveGoal(ctx.engine, a.goalId) === undefined) return null;
+    const mutations = a.taskIds.flatMap((id) => {
+      const t = ctx.engine.tasks.get(id);
+      return t !== undefined && !t.deletedAt && t.goalId !== a.goalId ? [setTaskGoal(t, a.goalId)] : [];
+    });
+    return mutations.length === 0 ? null : data(...mutations);
+  },
+};

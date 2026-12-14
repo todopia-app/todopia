@@ -1,0 +1,198 @@
+import type { Goal } from "../../core/pb/todopia/sync/v1/entities_pb";
+import { checkinDay, goalsInOrder, liveGoal } from "../../model/goal";
+import { setPinnedGoal } from "../../model/settings";
+import { loadedGoalStep, loadGoalStep } from "../goal-chunk";
+import type { GoalStepId } from "../goal-step";
+import type { Args, Command, CommandArgs, CommandContext, CommandResult, EffectOutcome, RunOutcome } from "../types";
+import { row } from "./settings";
+
+// Goal commands (goals spec §6.8): data commands only describe mutations (the check-in rows are the
+// goal's numbers, so every log goes through `goal.log`); the effects reach the goal page and its dialogs
+// through `UiPorts`. `goal.delete` is a pure DELETE: the app's goal host closes the page when its goal
+// is no longer live. The data commands' steps are the lazy `goal-step` chunk's (`goal-step.ts` with
+// `model/goal-edit`, preloaded at idle, goals spec §8): the shell keeps their titles, `when` and the lookups
+// `when` makes.
+
+const done = { kind: "effect" } as const;
+
+const cancelled: EffectOutcome = { ok: false, error: "cancelled" };
+
+/**
+ * The run of a data command whose step is the lazy `goal-step` chunk's (`goal-step.ts` `steps`): once it has loaded, the
+ * step; before, an effect that loads it and runs the command again (ADR 0005: after a real await, `when` re-checked), so
+ * it stays one command and one undo step. A failed load writes nothing and resolves cancelled, and so does a run that
+ * throws after it, reported to the console (callers drop the promise: a rejection would be unhandled).
+ */
+export function viaGoalStep<K extends GoalStepId>(id: K): (ctx: CommandContext, a: CommandArgs[K]) => CommandResult | null {
+  return (ctx, a) => {
+    const m = loadedGoalStep();
+    if (m !== undefined) return m.steps[id](ctx, a);
+    const outcome = (o: RunOutcome): EffectOutcome | Promise<EffectOutcome> => (o === "ran" ? { ok: true } : o === "unavailable" || o === "paywall" ? cancelled : o);
+    const again = () => ctx.run(id as GoalStepId, ...([a] as Args<GoalStepId>));
+    const ran = loadGoalStep()
+      .then(() => outcome(again()), () => cancelled)
+      .catch((e: unknown) => {
+        // Only the rerun can reject here (a failed load is handled above): a genuine error is reported, not swallowed.
+        console.error(e);
+        return cancelled;
+      });
+    return { kind: "effect", done: ran };
+  };
+}
+
+/** The goal page's closing is the shell's: the views and Today leave it (`calendar.view`, `calendar.today`, `nav.calendar`). */
+export function leaveGoal(ctx: CommandContext): void {
+  if (ctx.ui.goal() !== undefined) ctx.ui.closeGoal();
+}
+
+export const newGoal: Command<"goal.new"> = {
+  id: "goal.new",
+  input: true,
+  title: "New goal…",
+  keywords: ["target", "progress", "track"],
+  run: (ctx) => {
+    ctx.ui.goalDialog({});
+    return done;
+  },
+};
+
+export const create: Command<"goal.create"> = {
+  id: "goal.create",
+  title: "Create goal",
+  internal: true,
+  // A client-made id must be new (as `task.create`'s): a trashed goal keeps its row.
+  when: (ctx, a) =>
+    a.fields.title.trim() !== "" && (a.id === undefined || ctx.engine.goalRow(a.id) === undefined) && (a.firstCheckin === undefined || Number.isFinite(a.firstCheckin.value)),
+  run: viaGoalStep("goal.create"),
+};
+
+export const edit: Command<"goal.edit"> = {
+  id: "goal.edit",
+  title: "Edit goal",
+  internal: true,
+  when: (ctx, a) => liveGoal(ctx.engine, a.id) !== undefined && Object.keys(a.fields).length > 0,
+  run: viaGoalStep("goal.edit"),
+};
+
+/**
+ * The goal a page command acts on: the one named (a row's menu), else the open page's (`l`, ⌘K, which calls a command
+ * without variants with no arguments).
+ */
+const targetGoal = (ctx: CommandContext, a: { id?: string } | undefined): Goal | undefined => liveGoal(ctx.engine, a?.id ?? ctx.ui.goal());
+
+/** A row's menu names its goal already; ⌘K names the open page's: "Edit goal: Weight…". */
+const pageTitle = (verb: string, ellipsis: string) => (ctx: CommandContext, a: { id?: string } | undefined) =>
+  a?.id !== undefined ? `${verb}${ellipsis}` : `${verb}: ${targetGoal(ctx, a)?.title ?? ""}${ellipsis}`;
+
+export const editDialog: Command<"goal.editDialog"> = {
+  id: "goal.editDialog",
+  input: true,
+  title: pageTitle("Edit goal", "…"),
+  when: (ctx, a) => targetGoal(ctx, a) !== undefined,
+  run: (ctx, a) => {
+    const g = targetGoal(ctx, a);
+    if (g === undefined) return null;
+    ctx.ui.goalDialog({ id: g.id });
+    return done;
+  },
+};
+
+const openTitle = (ctx: CommandContext, a: { id: string }) => `Open goal: ${liveGoal(ctx.engine, a.id)?.title ?? ""}`.trimEnd();
+
+export const open: Command<"goal.open"> = {
+  id: "goal.open",
+  title: openTitle,
+  keywords: ["goal", "progress", "target"],
+  variants: (ctx) => goalsInOrder(ctx.engine).map((g) => ({ id: g.id })),
+  when: (ctx, a) => liveGoal(ctx.engine, a.id) !== undefined,
+  run: (ctx, a) => {
+    if (ctx.ui.route().name !== "home") ctx.ui.navigate({ name: "home" });
+    if (ctx.ui.layout().narrow) ctx.ui.showPane("calendar");
+    ctx.ui.openGoal(a.id);
+    return done;
+  },
+};
+
+export const close: Command<"goal.close"> = {
+  id: "goal.close",
+  title: "Close goal",
+  when: (ctx) => ctx.ui.goal() !== undefined,
+  run: (ctx) => {
+    ctx.ui.closeGoal();
+    return done;
+  },
+};
+
+export const remove: Command<"goal.delete"> = {
+  id: "goal.delete",
+  title: pageTitle("Delete goal", ""),
+  danger: true,
+  when: (ctx, a) => targetGoal(ctx, a) !== undefined,
+  run: viaGoalStep("goal.delete"),
+};
+
+export const reorder: Command<"goal.reorder"> = {
+  id: "goal.reorder",
+  title: "Reorder goal",
+  internal: true,
+  when: (ctx, a) => liveGoal(ctx.engine, a.id) !== undefined && a.sortKey !== "",
+  run: viaGoalStep("goal.reorder"),
+};
+
+export const startLog: Command<"goal.startLog"> = {
+  id: "goal.startLog",
+  input: true,
+  title: "Log progress",
+  keywords: ["goal", "check-in", "value"],
+  // `l` is a goal-page key: with no page open the binding answers nothing and the key falls through.
+  keys: [{ shortcut: "l", title: "Log progress", args: (ctx) => (ctx.ui.goal() === undefined ? undefined : {}) }],
+  when: (ctx, a) => targetGoal(ctx, a) !== undefined,
+  run: (ctx, a) => {
+    const g = targetGoal(ctx, a);
+    if (g === undefined) return null;
+    ctx.ui.logProgress(g.id);
+    return done;
+  },
+};
+
+export const log: Command<"goal.log"> = {
+  id: "goal.log",
+  title: "Log progress",
+  internal: true,
+  when: (ctx, a) => Number.isFinite(a.value) && liveGoal(ctx.engine, a.goalId) !== undefined,
+  run: viaGoalStep("goal.log"),
+};
+
+export const editCheckin: Command<"goal.editCheckin"> = {
+  id: "goal.editCheckin",
+  title: "Edit check-in",
+  internal: true,
+  when: (ctx, a) => Number.isFinite(a.value) && checkinDay(ctx.engine, a.id) !== undefined,
+  run: viaGoalStep("goal.editCheckin"),
+};
+
+export const deleteCheckin: Command<"goal.deleteCheckin"> = {
+  id: "goal.deleteCheckin",
+  title: "Delete check-in",
+  internal: true,
+  danger: true,
+  when: (ctx, a) => checkinDay(ctx.engine, a.id) !== undefined,
+  run: viaGoalStep("goal.deleteCheckin"),
+};
+
+export const pin: Command<"goal.pin"> = {
+  id: "goal.pin",
+  title: (ctx, a) => (a.id === "" ? "Unpin goal" : `Pin goal: ${liveGoal(ctx.engine, a.id)?.title ?? ""}`.trimEnd()),
+  keywords: ["top bar", "goal"],
+  variants: (ctx) => [...goalsInOrder(ctx.engine).map((g) => ({ id: g.id })), { id: "" }],
+  when: (ctx, a) => {
+    const s = row(ctx);
+    return s !== undefined && s.pinnedGoalId !== a.id && (a.id === "" || liveGoal(ctx.engine, a.id) !== undefined);
+  },
+  // A preference (ADR 0011): no undo step.
+  run: (ctx, a) => {
+    const s = row(ctx);
+    if (s === undefined || (a.id !== "" && liveGoal(ctx.engine, a.id) === undefined) || s.pinnedGoalId === a.id) return null;
+    return { kind: "data", mutations: [setPinnedGoal(s, a.id)], undo: false };
+  },
+};

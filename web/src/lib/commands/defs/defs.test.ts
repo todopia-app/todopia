@@ -2,7 +2,7 @@ import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from "vite
 import { clone, create } from "@bufbuild/protobuf";
 import { keyBetween } from "../../core/order";
 import { resetUuidv7ForTest } from "../../core/id";
-import { AttachmentKind, CalendarLoadState, CompletionSound, CoverSource, TaskCoverSchema, TaskSchema, EntityKind, ListKind, Op, RepeatMode, ScheduleKind, TaskStatus, TimeFormat, type CalendarAccount, type ExternalCalendar, type ExternalEvent, type List, type Tag, type Task, type TaskTag, type UserSettings } from "../../core/pb/todopia/sync/v1/entities_pb";
+import { AttachmentKind, CalendarLoadState, CompletionSound, CoverSource, TaskCoverSchema, TaskSchema, EntityKind, ListKind, Op, RepeatMode, ScheduleKind, TaskStatus, TimeFormat, type CalendarAccount, type ExternalCalendar, type ExternalEvent, type Goal, type GoalCheckin, type List, type Tag, type Task, type TaskTag, type UserSettings } from "../../core/pb/todopia/sync/v1/entities_pb";
 import type { AuthError, AuthErrorCode, Me, Result } from "../../auth";
 import { createCommands, type Commands } from "../runner.svelte";
 import { createRegistry, normalizeShortcut } from "../registry";
@@ -33,7 +33,7 @@ import { hiddenInSidebar } from "../../model/sidebar";
 import { isApplePlatform, type KeyEventLike } from "../keymap";
 import { liveTagsOf } from "../../model/tag";
 import { END_INDEX } from "../../model/drop";
-import { task, list, tag, taskTag, settings, attachment, ts, repeating, reminder, reminders, cover, covered, calendarAccount, externalCalendar, externalEvent } from "../../../../test/sync-fixtures";
+import { task, list, tag, taskTag, settings, attachment, ts, repeating, reminder, reminders, cover, covered, calendarAccount, externalCalendar, externalEvent, goal, goalCheckin } from "../../../../test/sync-fixtures";
 
 const INBOX = "inbox";
 const USER = "u1";
@@ -57,12 +57,14 @@ interface Fakes {
 }
 
 function setup(
-  over: { tasks?: Task[]; lists?: List[]; tags?: Tag[]; taskTags?: TaskTag[]; settings?: UserSettings[]; calendarAccounts?: CalendarAccount[]; externalCalendars?: ExternalCalendar[]; externalEvents?: ExternalEvent[]; inbox?: boolean; view?: Partial<Pick<FakeView, "groupBy" | "targetListId" | "targetPriority" | "targetTagId">>; calendar?: Partial<Pick<FakeCalendar, "view" | "days" | "pxPerMin" | "headerExpanded">>; now?: Date } = {},
+  over: { tasks?: Task[]; lists?: List[]; tags?: Tag[]; taskTags?: TaskTag[]; goals?: Goal[]; goalCheckins?: GoalCheckin[]; settings?: UserSettings[]; calendarAccounts?: CalendarAccount[]; externalCalendars?: ExternalCalendar[]; externalEvents?: ExternalEvent[]; inbox?: boolean; view?: Partial<Pick<FakeView, "groupBy" | "targetListId" | "targetPriority" | "targetTagId">>; calendar?: Partial<Pick<FakeCalendar, "view" | "days" | "pxPerMin" | "headerExpanded">>; now?: Date } = {},
 ): Fakes {
   const engine = fakeEngine({
     tasks: over.tasks,
     tags: over.tags,
     taskTags: over.taskTags,
+    goals: over.goals,
+    goalCheckins: over.goalCheckins,
     settings: over.settings,
     calendarAccounts: over.calendarAccounts,
     externalCalendars: over.externalCalendars,
@@ -129,7 +131,7 @@ describe("registry", () => {
     // commands may share a key (ADR 0039: `task.delete` and `list.delete` share Backspace / Delete).
     const bound = commandDefs.flatMap((c) => (c.keys ?? []).map((k) => normalizeShortcut(k.shortcut)));
     expect(bound.sort()).toEqual(
-      ["0", "1", "2", "3", "Backspace", "Backspace", "Delete", "Delete", "Enter", "Space", "alt+ArrowDown", "alt+ArrowUp", "b", "d", "m", "mod+Backspace", "mod+Delete", "mod+d", "shift+ArrowDown", "shift+ArrowLeft", "shift+ArrowRight", "shift+ArrowUp", "shift+x", "w", "x"].sort(),
+      ["0", "1", "2", "3", "Backspace", "Backspace", "Delete", "Delete", "Enter", "Space", "alt+ArrowDown", "alt+ArrowUp", "b", "d", "l", "m", "mod+Backspace", "mod+Delete", "mod+d", "shift+ArrowDown", "shift+ArrowLeft", "shift+ArrowRight", "shift+ArrowUp", "shift+x", "w", "x"].sort(),
     );
     const every = [...plain, ...new Set(bound)];
     expect(new Set(every).size).toBe(every.length);
@@ -205,6 +207,20 @@ describe("registry", () => {
         "tag.setColor",
         "tag.delete",
         "tag.trash",
+        "goal.new",
+        "goal.create",
+        "goal.edit",
+        "goal.editDialog",
+        "goal.open",
+        "goal.close",
+        "goal.delete",
+        "goal.reorder",
+        "goal.startLog",
+        "goal.log",
+        "goal.editCheckin",
+        "goal.deleteCheckin",
+        "goal.pin",
+        "task.setGoal",
         "list.new",
         "list.create",
         "list.startRename",
@@ -4486,6 +4502,8 @@ describe("M4a: palette, shortcuts and navigation commands", () => {
         "attachment.download": true,
         "attachment.retry": true,
         "weather.setPlace": true,
+        "goal.new": true,
+        "goal.close": true,
       };
       // Every state that makes a void command available: the calendar shown, a settings row, an
       // open editor; an argful command must still refuse (or throw on) missing arguments.
@@ -5622,6 +5640,20 @@ describe("M5a: the panels, the backlog toggle and the trash commands", () => {
       expect(f.engine.lists.get("work")!.deletedAt).toBeDefined();
       f.cmds.run("trash.restore", URGENT);
       expect(f.ctx.ui.notify).toHaveBeenLastCalledWith({ message: "Tag restored", action: { label: "Undo", command: "app.undo" } });
+    });
+
+    it("trash.restore of a goal: one RESTORE of its batch, its check-ins back with it, \"Goal restored\", undone by one undo (goals spec §4.4)", () => {
+      const f = setup({ goals: [goal("run", { title: "Run", ...gone(80, "bo") })], goalCheckins: [goalCheckin("c1", "run", gone(80, "bo"))] });
+      const RUN = { kind: "goal" as const, id: "run", batch: "bo" };
+      expect(f.cmds.available("trash.restore", RUN)).toBe(true);
+      expect(f.cmds.run("trash.restore", RUN)).toBe("ran");
+      expect(f.engine.calls).toEqual([[expect.objectContaining({ op: Op.RESTORE, entity: EntityKind.GOAL, id: "run", trashBatchId: "bo" })]]);
+      expect(f.engine.goals.get("run")?.title).toBe("Run");
+      expect(f.engine.checkinsOf("run").map((c) => c.id)).toEqual(["c1"]);
+      expect(f.ctx.ui.notify).toHaveBeenLastCalledWith({ message: "Goal restored", action: { label: "Undo", command: "app.undo" } });
+      f.cmds.undo();
+      expect(f.engine.calls[1]).toEqual([expect.objectContaining({ op: Op.DELETE, entity: EntityKind.GOAL, id: "run" })]);
+      expect(f.engine.goals.has("run")).toBe(false);
     });
 
     it("trash.restore of an open task under a done parent reopens the parent in the same step", () => {

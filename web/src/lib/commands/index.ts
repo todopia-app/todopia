@@ -15,6 +15,7 @@ export { commandDefs } from "./defs";
 export { loadConvert } from "./convert-chunk";
 export { loadDuplicate } from "./duplicate-chunk";
 export { loadListSet } from "./list-set-chunk";
+export { loadGoalStep } from "./goal-chunk";
 export { loadQuestions } from "./questions-chunk";
 export { loadRareSteps } from "./rare-steps-chunk";
 // The shell's messages only (OAuth and notification codes); the full `messageFor` is `./messages`, a lazy

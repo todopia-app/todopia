@@ -120,6 +120,13 @@ DELETE FROM calendar_account WHERE workspace_id = $1;
 -- name: DeleteWorkspaceTasks :exec
 DELETE FROM task WHERE workspace_id = $1;
 
+-- name: DeleteWorkspaceGoalCheckins :exec
+-- Before the goals (goal_checkin.goal_id references goal); after the tasks, as the tags.
+DELETE FROM goal_checkin WHERE workspace_id = $1;
+
+-- name: DeleteWorkspaceGoals :exec
+DELETE FROM goal WHERE workspace_id = $1;
+
 -- name: DeleteWorkspaceTags :exec
 DELETE FROM tag WHERE workspace_id = $1;
 

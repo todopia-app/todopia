@@ -271,6 +271,20 @@ func changeFromRecord(c q.Change) (*pb.Change, error) {
 		}
 		out.Row = &pb.Change_Attachment{Attachment: m}
 		return out, nil
+	case pb.EntityKind_ENTITY_KIND_GOAL:
+		m := new(pb.Goal)
+		if err := proto.Unmarshal(c.Row, m); err != nil {
+			return nil, fmt.Errorf("decode change row: %w", err)
+		}
+		out.Row = &pb.Change_Goal{Goal: m}
+		return out, nil
+	case pb.EntityKind_ENTITY_KIND_GOAL_CHECKIN:
+		m := new(pb.GoalCheckin)
+		if err := proto.Unmarshal(c.Row, m); err != nil {
+			return nil, fmt.Errorf("decode change row: %w", err)
+		}
+		out.Row = &pb.Change_GoalCheckin{GoalCheckin: m}
+		return out, nil
 	}
 	fd := oneofArm(out.ProtoReflect().Descriptor(), "row", out.Entity)
 	if fd == nil {

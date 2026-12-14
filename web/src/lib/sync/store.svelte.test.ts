@@ -1,9 +1,9 @@
 import { flushSync } from "svelte";
 import { describe, expect, it } from "vitest";
-import { Op, ScheduleKind, type List, type Task } from "../core/pb/todopia/sync/v1/entities_pb";
+import { EntityKind, Op, ScheduleKind, type List, type Task } from "../core/pb/todopia/sync/v1/entities_pb";
 import { LONG_BUCKET } from "./day-index";
-import { EntityStore, listStore, tagStore, taskStore } from "./store.svelte";
-import { list, mut, tag, task, ts } from "../../../test/sync-fixtures";
+import { EntityStore, goalStore, listStore, LiveRows, tagStore, taskStore } from "./store.svelte";
+import { goal, list, mut, tag, task, ts } from "../../../test/sync-fixtures";
 
 function put(store: ReturnType<typeof taskStore>, row: Task) {
   store.applyConfirmed(row, row.id);
@@ -492,5 +492,38 @@ describe("repeat index", () => {
     expect(s.in("repeat", "1").map((t) => t.id)).toEqual(["p", "r2", "r1"]);
     s.recompute("r1", [mut("c", Op.UPDATE, "r1", { task: { rrule: "" }, paths: ["rrule"] })]);
     expect(s.in("repeat", "1").map((t) => t.id)).toEqual(["p", "r2"]);
+  });
+});
+
+describe("LiveRows (goals, ADR 0069)", () => {
+  it("a view without the trashed rows; a reader of one key re-runs when that row is trashed or restored", () => {
+    const s = goalStore();
+    for (const g of [goal("a"), goal("b"), goal("x", { deletedAt: ts(1), trashBatchId: "B" })]) {
+      s.applyConfirmed(g, g.id);
+      s.recompute(g.id, []);
+    }
+    const live = new LiveRows(s.visible);
+    expect([...live.keys()].sort()).toEqual(["a", "b"]);
+    expect(live.size).toBe(2);
+    expect(live.has("x")).toBe(false);
+    const seen: string[] = [];
+    live.forEach((g, id, map) => seen.push(`${id}:${g.id}:${map === live}`));
+    expect(seen.sort()).toEqual(["a:a:true", "b:b:true"]);
+
+    const reads: (string | undefined)[] = [];
+    const stop = $effect.root(() => {
+      $effect(() => {
+        reads.push(live.get("a")?.id);
+      });
+    });
+    flushSync();
+    const trash = mut("018f0000-0000-7000-8000-000000000001", Op.DELETE, "a", { entity: EntityKind.GOAL, trashBatchId: "T" });
+    s.recompute("a", [trash]);
+    flushSync();
+    s.recompute("a", []);
+    flushSync();
+    expect(reads).toEqual(["a", undefined, "a"]);
+    expect([...live.values()].map((g) => g.id).sort()).toEqual(["a", "b"]);
+    stop();
   });
 });

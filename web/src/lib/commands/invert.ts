@@ -1,12 +1,16 @@
 import { create, type DescMessage } from "@bufbuild/protobuf";
 import {
   EntityKind,
+  GoalCheckinSchema,
+  GoalSchema,
   ListSchema,
   Op,
   TagSchema,
   TaskSchema,
   TaskTagSchema,
   UserSettingsSchema,
+  type Goal,
+  type GoalCheckin,
   type List,
   type Tag,
   type Task,
@@ -28,10 +32,13 @@ export interface PreImage {
   tag(id: string): Tag | undefined;
   taskTag(id: string): TaskTag | undefined;
   userSettings(id: string): UserSettings | undefined;
+  /** A goal whatever its state, trashed included (a RESTORE's pre-image). */
+  goal(id: string): Goal | undefined;
+  goalCheckin(id: string): GoalCheckin | undefined;
 }
 
 /**
- * Client-settable fields on CREATE (mirror of `server/internal/sync/entity/{task,list,tag,task_tag}.go`).
+ * Client-settable fields on CREATE (mirror of `server/internal/sync/entity/{task,list,tag,task_tag,goal,goal_checkin}.go`).
  * Everything else is server-owned and never sent: task `id, workspace_id, completed_at,
  * created_at, updated_at, deleted_at, trash_batch_id`; list and tag the same without
  * `completed_at`; link `id, workspace_id, created_at, updated_at`.
@@ -56,6 +63,7 @@ export const TASK_CREATE_FIELDS: readonly string[] = [
   "reminders",
   "header_sort_key",
   "cover",
+  "goal_id",
 ];
 export const LIST_CREATE_FIELDS: readonly string[] = [
   "parent_id",
@@ -67,6 +75,20 @@ export const LIST_CREATE_FIELDS: readonly string[] = [
 ];
 export const TAG_CREATE_FIELDS: readonly string[] = ["name", "color", "sort_key"];
 export const TASK_TAG_CREATE_FIELDS: readonly string[] = ["task_id", "tag_id"];
+export const GOAL_CREATE_FIELDS: readonly string[] = [
+  "title",
+  "color",
+  "unit",
+  "prefix",
+  "start_value",
+  "start_date",
+  "target_value",
+  "deadline",
+  "milestones",
+  "sort_key",
+];
+/** `goal_id` is create-only: an UPDATE never masks it, and a check-in's UPDATE inverts with its forward mask (`value`). */
+export const GOAL_CHECKIN_CREATE_FIELDS: readonly string[] = ["goal_id", "date", "value", "source"];
 
 interface KindInfo {
   schema: DescMessage;
@@ -74,6 +96,11 @@ interface KindInfo {
   createFields: readonly string[];
   /** Links (ADR 0007) have no trash state and are immutable: only CREATE and PURGE invert. */
   link: boolean;
+  /**
+   * Trashed and restored only with another row's batch (a goal's check-in, ADR 0069): the server refuses a DELETE or
+   * RESTORE of it (INVALID), so neither has an inverse.
+   */
+  batchOnly?: true;
   read(pre: PreImage, id: string): Entity | undefined;
 }
 
@@ -103,6 +130,21 @@ const INVERTIBLE: ReadonlyMap<EntityKind, KindInfo> = new Map<EntityKind, KindIn
       createFields: TASK_TAG_CREATE_FIELDS,
       link: true,
       read: (p, i) => p.taskTag(i),
+    },
+  ],
+  [
+    EntityKind.GOAL,
+    { schema: GoalSchema, arm: "goal", createFields: GOAL_CREATE_FIELDS, link: false, read: (p, i) => p.goal(i) },
+  ],
+  [
+    EntityKind.GOAL_CHECKIN,
+    {
+      schema: GoalCheckinSchema,
+      arm: "goalCheckin",
+      createFields: GOAL_CHECKIN_CREATE_FIELDS,
+      link: false,
+      batchOnly: true,
+      read: (p, i) => p.goalCheckin(i),
     },
   ],
   // The server only accepts an UPDATE of a settings row (create and delete are INVALID), so no
@@ -143,7 +185,7 @@ function patchFrom(k: KindInfo, p: Entity, paths: readonly string[]): Mutation["
 }
 
 /** A trashable entity (only after `k.link` was checked: a link has no trash fields). */
-const trashable = (p: Entity) => p as List | Task | Tag;
+const trashable = (p: Entity) => p as List | Task | Tag | Goal | GoalCheckin;
 
 function invertOne(k: KindInfo, m: Mutation, p: Entity | undefined): Mutation | undefined {
   const base = { clientMutId: "", id: m.id, entity: m.entity };
@@ -174,10 +216,10 @@ function invertOne(k: KindInfo, m: Mutation, p: Entity | undefined): Mutation | 
       });
     }
     case Op.DELETE:
-      if (k.link || !p || trashable(p).deletedAt) return undefined;
+      if (k.link || k.batchOnly || !p || trashable(p).deletedAt) return undefined;
       return create(MutationSchema, { ...base, op: Op.RESTORE, trashBatchId: m.trashBatchId });
     case Op.RESTORE:
-      if (k.link || !p || !trashable(p).deletedAt || trashable(p).trashBatchId !== m.trashBatchId) {
+      if (k.link || k.batchOnly || !p || !trashable(p).deletedAt || trashable(p).trashBatchId !== m.trashBatchId) {
         return undefined;
       }
       return create(MutationSchema, { ...base, op: Op.DELETE, trashBatchId: m.trashBatchId });

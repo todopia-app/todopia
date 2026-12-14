@@ -4,8 +4,8 @@ import { CoverSource, ScheduleKind, TaskStatus } from "../../core/pb/todopia/syn
 import { epochDayOfIso } from "../../core/time";
 import { fakeEngine, type FakeEngine } from "../../../../test/commands-fixtures";
 import { observe } from "../../../../test/reactive.svelte";
-import { cover, list, repeating, task, ts } from "../../../../test/sync-fixtures";
-import { createCalendarState, freeLane, lookOf, type CalendarHeader, type CalendarState, type VisibilitySource } from "./calendar-state.svelte";
+import { cover, goal, goalCheckin, list, repeating, task, ts } from "../../../../test/sync-fixtures";
+import { createCalendarState, freeLane, goalMarkOf, lookOf, type CalendarHeader, type CalendarState, type VisibilitySource } from "./calendar-state.svelte";
 
 // The calendar's reactive state (spec M3a §6.3, §6.4; ruling P16): per-day deriveds, the header
 // repacked at rest and on a change of its bars (kept while the window moves), the expanded header measured only at rest, the minute clock and the zone
@@ -257,6 +257,21 @@ describe("createCalendarState: repeating series (M5b)", () => {
     flushSync();
     expect(wed!.header).toEqual([]);
     expect(thu!.header.map((h) => h.id)).toEqual(["s/2026-11-19"]);
+  });
+});
+
+describe("lookOf goal", () => {
+  it("carries a live goal's id, title, hue, compact target and progress; none for no link, a trashed or a missing goal", () => {
+    const engine = fakeEngine({
+      reactive: true,
+      goals: [goal("g", { title: "Subs", color: "green", targetValue: 50000, prefix: "$" }), goal("gt", { deletedAt: ts(5), trashBatchId: "x" })],
+      goalCheckins: [goalCheckin("c", "g", { value: 25000 })],
+      tasks: [task("a", { goalId: "g" }), task("b"), task("c", { goalId: "gt" }), task("d", { goalId: "nope" })],
+    });
+    expect(goalMarkOf(engine, "a")).toEqual({ id: "g", title: "Subs", hue: "green", target: "$50k", progress: 0.5 });
+    for (const id of ["b", "c", "d"]) expect(goalMarkOf(engine, id)).toBeUndefined();
+    engine.checkins.set("c2", goalCheckin("c2", "g", { date: "2026-12-11", value: 50000 }));
+    expect(goalMarkOf(engine, "a")?.progress).toBe(1);
   });
 });
 

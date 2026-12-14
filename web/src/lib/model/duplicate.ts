@@ -59,7 +59,7 @@ export function copyStatus(
 
 /**
  * The copy of `t` and of every live descendant, depth-first in sibling order (parents first, each CREATE
- * followed by its tag links), and the map original id → copy id. A backlog copy is written undated with
+ * followed by its tag links; each keeps its goal link, goals spec §4.3), and the map original id → copy id. A backlog copy is written undated with
  * no reminders; a note's copy is a note written as the notes invariant has it (undated, no reminders,
  * priority 0, no header key; spec §4), and its subtasks copy as under a to-do parent (`openStatusUnder`). The root's reminders are what `setSchedule` would leave on `t` for `root.schedule`
  * (`remindersFor`: same kind kept, a kind change converted, a first date the defaults); a subtask keeps
@@ -104,6 +104,7 @@ export function copyTree(
         schedule: undated ? { kind: "none" } : schedule,
         ...(undated ? { status } : { reminders }),
         headerSortKey: note ? "" : rest.headerSortKey,
+        goalId: o.goalId,
       }),
       ...rest.tagIds.map((g) => addTag(id, g)),
     );

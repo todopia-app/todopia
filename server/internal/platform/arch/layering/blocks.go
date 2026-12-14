@@ -22,7 +22,7 @@ var Layers = map[string]int{
 var Blocks = map[string][]string{
 	"platform":   {"platform/config", "platform/ratelimit", "platform/mail", "platform/push", "platform/unsplash", "platform/metno", "platform/places", "platform/blob", "platform/blob/blobtest", "platform/secretbox", "platform/mailtoken", "platform/umami", "platform/log", "platform/db", "platform/db/q", "platform/db/dbtest", "platform/pb/todopia/sync/v1", "platform/arch/layering"},
 	"identity":   {"identity", "identity/session", "identity/password", "identity/emailcode", "identity/oauth", "identity/oauth/oauthtest", "identity/account", "identity/attribution", "identity/grant", "identity/secret"},
-	"planner":    {"planner", "planner/workspace", "planner/list", "planner/cover", "planner/task", "planner/recurrence", "planner/reminder", "planner/series", "planner/repeat", "planner/tag", "planner/tasktag", "planner/settings", "planner/trash", "planner/attachment", "planner/calendar"},
+	"planner":    {"planner", "planner/workspace", "planner/list", "planner/cover", "planner/task", "planner/recurrence", "planner/reminder", "planner/series", "planner/repeat", "planner/tag", "planner/goal", "planner/goalcheckin", "planner/tasktag", "planner/settings", "planner/trash", "planner/attachment", "planner/calendar"},
 	"sync":       {"sync", "sync/entity", "sync/engine", "sync/hub", "sync/protocol", "sync/attachments"},
 	"notify":     {"notify", "notify/queue", "notify/loop", "notify/device", "notify/weekly"},
 	"imports":    {"imports", "imports/model", "imports/ticktick", "imports/plan", "imports/run"},

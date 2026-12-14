@@ -12,7 +12,7 @@ import (
 )
 
 const allDayReminderTasks = `-- name: AllDayReminderTasks :many
-SELECT id, workspace_id, list_id, parent_task_id, title, description_md, status, priority, sort_key, completed_at, schedule_kind, start_date, end_date, start_at, end_at, tz, created_at, updated_at, deleted_at, trash_batch_id, rrule, repeat_mode, exdates, reminders, cover, header_sort_key FROM task
+SELECT id, workspace_id, list_id, parent_task_id, title, description_md, status, priority, sort_key, completed_at, schedule_kind, start_date, end_date, start_at, end_at, tz, created_at, updated_at, deleted_at, trash_batch_id, rrule, repeat_mode, exdates, reminders, cover, header_sort_key, goal_id FROM task
 WHERE workspace_id = $1 AND schedule_kind = 'all_day' AND reminders <> '[]'::jsonb AND deleted_at IS NULL
     AND status = 'todo'
 `
@@ -55,6 +55,7 @@ func (q *Queries) AllDayReminderTasks(ctx context.Context, workspaceID pgtype.UU
 			&i.Reminders,
 			&i.Cover,
 			&i.HeaderSortKey,
+			&i.GoalID,
 		); err != nil {
 			return nil, err
 		}
@@ -132,7 +133,7 @@ func (q *Queries) ClaimDueReminders(ctx context.Context, arg ClaimDueRemindersPa
 }
 
 const claimedReminderTask = `-- name: ClaimedReminderTask :one
-SELECT t.id, t.workspace_id, t.list_id, t.parent_task_id, t.title, t.description_md, t.status, t.priority, t.sort_key, t.completed_at, t.schedule_kind, t.start_date, t.end_date, t.start_at, t.end_at, t.tz, t.created_at, t.updated_at, t.deleted_at, t.trash_batch_id, t.rrule, t.repeat_mode, t.exdates, t.reminders, t.cover, t.header_sort_key, l.name AS list_name
+SELECT t.id, t.workspace_id, t.list_id, t.parent_task_id, t.title, t.description_md, t.status, t.priority, t.sort_key, t.completed_at, t.schedule_kind, t.start_date, t.end_date, t.start_at, t.end_at, t.tz, t.created_at, t.updated_at, t.deleted_at, t.trash_batch_id, t.rrule, t.repeat_mode, t.exdates, t.reminders, t.cover, t.header_sort_key, t.goal_id, l.name AS list_name
 FROM reminder_queue rq
 JOIN task t ON t.id = rq.task_id
 JOIN list l ON l.id = t.list_id
@@ -183,6 +184,7 @@ func (q *Queries) ClaimedReminderTask(ctx context.Context, arg ClaimedReminderTa
 		&i.Task.Reminders,
 		&i.Task.Cover,
 		&i.Task.HeaderSortKey,
+		&i.Task.GoalID,
 		&i.ListName,
 	)
 	return i, err

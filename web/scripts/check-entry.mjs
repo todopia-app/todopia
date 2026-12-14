@@ -7,7 +7,7 @@
 // the `search` worker chunk (`lib/search/worker.ts`), and the palette, the cheat sheet and the fuzzy
 // matcher only through the lazy `palette` chunk (`app/palette-chunk.ts`), the settings screen only through
 // the lazy `settings` chunk (`app/settings-chunk.ts`), the sign-in screens only through the lazy `auth`
-// chunk (`app/auth-chunk.ts`), the trash panel only through the lazy `trash` chunk (`app/trash-chunk.ts`), the welcome tour only through the lazy `onboarding` chunk (`app/onboarding-chunk.ts`), the task editor only through the lazy `task-editor` (its date panel through its own chunk under it)
+// chunk (`app/auth-chunk.ts`), the trash panel only through the lazy `trash` chunk (`app/trash-chunk.ts`), the goal page only through the lazy `goals` chunk (`app/goal-chunk.ts`, goals spec §8), the welcome tour only through the lazy `onboarding` chunk (`app/onboarding-chunk.ts`), the task editor only through the lazy `task-editor` (its date panel through its own chunk under it)
 // chunk (`app/task-editor-chunk.ts`), the list picker only through the lazy `list-picker` chunk
 // (`app/list-picker-chunk.ts`), the cover picker, its strip controls and the photos client only through
 // the lazy `cover-picker` chunk (`app/cover-picker-chunk.ts`), the push client (M5c R15) and the notifications
@@ -26,6 +26,8 @@
 // (`commands/duplicate-chunk.ts`), convert's step (`commands/convert-step.ts` with `model/note.ts`, notes) only through the
 // lazy `convert` chunk (`commands/convert-chunk.ts`), the list set forms' step (`commands/list-set-step.ts` with
 // `model/list-set.ts`, list multi-selection) only through the lazy `list-set` chunk (`commands/list-set-chunk.ts`), the
+// goal commands' step (`commands/goal-step.ts` with `model/goal-edit.ts`) only through the lazy `goal-step` chunk
+// (`commands/goal-chunk.ts`) and the goal numbers (`model/goal-math.ts`) only through it or the `goals` chunk, the
 // trash commands' steps (`commands/trash-step.ts` with `model/trash.ts`) and `task.deleteRepeat`'s step
 // (`commands/repeat-delete-step.ts`) only through the lazy `rare-steps` chunk (`commands/rare-steps-chunk.ts`), the
 // UUIDv5 with its SHA-1 (`core/uuid5.ts`) only through the lazy `uuid5` chunk (`core/uuid5-chunk.ts`), the
@@ -94,6 +96,11 @@ export function onboardingSources(/** @type {string[]} */ sources) {
   return sources.filter((s) => /src\/lib\/features\/onboarding\//.test(s));
 }
 
+/** The goal page's modules (`features/goals/`, goals spec §8) among a sourcemap's `sources`. */
+export function goalsSources(/** @type {string[]} */ sources) {
+  return sources.filter((s) => /src\/lib\/features\/goals\//.test(s));
+}
+
 /** The trash panel's modules (`features/trash/`) among a sourcemap's `sources`. */
 export function trashSources(/** @type {string[]} */ sources) {
   return sources.filter((s) => /src\/lib\/features\/trash\//.test(s));
@@ -136,7 +143,7 @@ export function blobSources(/** @type {string[]} */ sources) {
  * (`features/sidebar/tree-keys.ts`), the sidebar's outside drop zone (`features/sidebar/outside-zone.ts`, notes 2026-11-21), `widgets/TagGroupRow.svelte`, `features/calendar/Draft.svelte` and the
  * calendar's rubber band (`features/calendar/band.ts`, multi-selection §6.2) with its group drag ghosts
  * (`features/calendar/GroupGhost.svelte`, §6.1), the sidebar's inline drafts (`features/sidebar/TaskDraft.svelte`,
- * `ListDraft.svelte`, Motto 2026-11-20), the month label's dropdown (`features/calendar/MonthMenu.svelte`, UX polish 4), the
+ * `ListDraft.svelte`, Motto 2026-11-20), the sidebar's goal rows (`features/sidebar/GoalRows.svelte`, ADR 0070), the month label's dropdown (`features/calendar/MonthMenu.svelte`, UX polish 4), the
  * task menu of a calendar card or bar (`features/calendar/TaskMenu.svelte`, owner 2026-11-22), the night strip's UI
  * (`features/calendar/night/`: `night.ts`, `NightStrip`, `NightChips`, `NightGutter`, `night-counts.ts`; hide the night,
  * spec 2026-11-30 §10), a popover's place in the Tab order (`ui/tab-order.ts`, owner 2026-11-22) and the tooltip
@@ -144,7 +151,7 @@ export function blobSources(/** @type {string[]} */ sources) {
  */
 export function lazyPartSources(/** @type {string[]} */ sources) {
   return sources.filter((s) =>
-    /src\/lib\/(features\/sidebar\/(tree-keys\.ts|outside-zone\.ts|TaskDraft\.svelte|ListDraft\.svelte)|widgets\/TagGroupRow\.svelte|features\/calendar\/(Draft\.svelte|band\.ts|GroupGhost\.svelte|MonthMenu\.svelte|TaskMenu\.svelte|night\/(night\.ts|Night(Strip|Chips|Gutter)\.svelte|night-counts\.ts))|ui\/(tab-order|tooltip)\.ts)$/.test(s),
+    /src\/lib\/(features\/sidebar\/(tree-keys\.ts|outside-zone\.ts|TaskDraft\.svelte|ListDraft\.svelte|GoalRows\.svelte)|widgets\/TagGroupRow\.svelte|features\/calendar\/(Draft\.svelte|band\.ts|GroupGhost\.svelte|MonthMenu\.svelte|TaskMenu\.svelte|night\/(night\.ts|Night(Strip|Chips|Gutter)\.svelte|night-counts\.ts))|ui\/(tab-order|tooltip)\.ts)$/.test(s),
   );
 }
 
@@ -207,6 +214,15 @@ export function convertSources(/** @type {string[]} */ sources) {
  */
 export function listSetSources(/** @type {string[]} */ sources) {
   return sources.filter((s) => /src\/lib\/(commands\/list-set-step|model\/list-set)\.ts$/.test(s));
+}
+
+/**
+ * The goal commands' step (goals spec §8) among a sourcemap's `sources`: the step (`commands/goal-step.ts`), the
+ * builders and read rule it imports (`model/goal-edit.ts`), which reach the app only through the lazy `goal-step` chunk
+ * (`commands/goal-chunk.ts`), and the goal numbers (`model/goal-math.ts`), the `goals` chunk's.
+ */
+export function goalStepSources(/** @type {string[]} */ sources) {
+  return sources.filter((s) => /src\/lib\/(commands\/goal-step|model\/goal-edit|model\/goal-math)\.ts$/.test(s));
 }
 
 /**
@@ -318,7 +334,7 @@ export function coverPickerSources(/** @type {string[]} */ sources) {
 
 /**
  * Problems with the entry chunk's sourcemaps: none found, an empty one (the check would be a
- * no-op), or editor, Temporal polyfill, MiniSearch, palette, settings, auth, trash, task editor, list
+ * no-op), or editor, Temporal polyfill, MiniSearch, palette, settings, auth, trash, goal page, task editor, list
  * picker, cover picker, push, attachments effects, selection bar or service worker modules in it.
  * @param {{ name: string, sources: string[] }[]} maps
  * @returns {string[]}
@@ -336,6 +352,7 @@ export function entryProblems(maps) {
       ...settingsSources(sources).map((s) => `${name}: settings module in the entry chunk: ${s}`),
       ...authSources(sources).map((s) => `${name}: auth module in the entry chunk: ${s}`),
       ...trashSources(sources).map((s) => `${name}: trash module in the entry chunk: ${s}`),
+      ...goalsSources(sources).map((s) => `${name}: goal page module in the entry chunk: ${s}`),
       ...onboardingSources(sources).map((s) => `${name}: welcome tour module in the entry chunk: ${s}`),
       ...taskEditorSources(sources).map((s) => `${name}: task editor module in the entry chunk: ${s}`),
       ...listPickerSources(sources).map((s) => `${name}: list picker module in the entry chunk: ${s}`),
@@ -351,6 +368,7 @@ export function entryProblems(maps) {
       ...duplicateSources(sources).map((s) => `${name}: duplicate tasks' copy step in the entry chunk: ${s}`),
       ...convertSources(sources).map((s) => `${name}: convert's step in the entry chunk: ${s}`),
       ...listSetSources(sources).map((s) => `${name}: the list set step in the entry chunk: ${s}`),
+      ...goalStepSources(sources).map((s) => `${name}: the goal step or the goal numbers in the entry chunk: ${s}`),
       ...rareStepsSources(sources).map((s) => `${name}: the rare command steps in the entry chunk: ${s}`),
       ...uuid5Sources(sources).map((s) => `${name}: UUIDv5 and its SHA-1 in the entry chunk: ${s}`),
       ...questionsSources(sources).map((s) => `${name}: ask-first questions in the entry chunk: ${s}`),
@@ -374,5 +392,5 @@ if (process.argv[1] === fileURLToPath(import.meta.url)) {
   const problems = [...entryProblems(maps), ...swBuildProblems(sw)];
   for (const p of problems) console.error(`error ${p}`);
   if (problems.length) process.exit(1);
-  console.log(`entry chunk has no editor, Temporal polyfill, Floating UI, MiniSearch, palette, settings, auth, trash, task editor, list picker, cover picker, push, attachments effects, editor attachments, tree keys, tag group row, calendar draft, calendar band, calendar month menu, calendar task menu, calendar night strip, popover tab order, selection bar, full error messages, duplicate copy step, convert step, list set step, rare command steps, UUIDv5, ask-first questions, TickTick import, billing UI, AI assistants, consent route or service worker modules (${maps.map((m) => m.sources.length).join(", ")} sources); dist/app/sw.js is a classic script`);
+  console.log(`entry chunk has no editor, Temporal polyfill, Floating UI, MiniSearch, palette, settings, auth, trash, goal page, task editor, list picker, cover picker, push, attachments effects, editor attachments, tree keys, tag group row, calendar draft, calendar band, calendar month menu, calendar task menu, calendar night strip, popover tab order, selection bar, full error messages, duplicate copy step, convert step, list set step, goal step, goal numbers, rare command steps, UUIDv5, ask-first questions, TickTick import, billing UI, AI assistants, consent route or service worker modules (${maps.map((m) => m.sources.length).join(", ")} sources); dist/app/sw.js is a classic script`);
 }

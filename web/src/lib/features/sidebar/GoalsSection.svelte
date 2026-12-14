@@ -1,0 +1,159 @@
+<script lang="ts">
+  import type { Commands } from "../../commands";
+  import { goalProgress, goalsInOrder } from "../../model/goal";
+  import { hueOf } from "../../model/list";
+  import type { SyncEngine } from "../../sync";
+  import { Icon, IconButton } from "../../ui";
+  import type { GoalItem } from "./GoalRows.svelte";
+  import { loadedGoalRows, loadGoalRows } from "./goal-rows-chunk";
+
+  // The Goals section above the lists (goals spec §6.1): a ring in the goal's colour, the title and the percent per goal;
+  // reached goals fold under "Reached" (collapsed, local state). A click opens the goal; the context menu, `Shift+F10` and
+  // `⋯` hold Edit, Pin to top bar and Delete; a drag reorders (one `goal.reorder`). No goals: one quiet row "Add a goal".
+  // It sits outside the tree's scroller, so the tree's windowing is untouched. Every change is a command. The rows are
+  // the lazy `GoalRows` chunk's (ADR 0070); until it lands their room is held, so nothing below moves when they appear.
+  let {
+    engine,
+    commands,
+    userId,
+    collapsed = false,
+    synced = true,
+  }: {
+    engine: SyncEngine;
+    commands: Commands;
+    userId?: string;
+    /** Folded to its header (the sidebar view's `collapsed` holds the key `goals`, so it persists like a list's fold). */
+    collapsed?: boolean;
+    /** The sidebar has its data (as the tree's "Syncing…" gate): before, no "Add a goal" row. */
+    synced?: boolean;
+  } = $props();
+
+  const items = $derived(
+    goalsInOrder(engine).map((g): GoalItem => {
+      const { progress } = goalProgress(engine, g);
+      return { g, hue: hueOf(g.color), progress, percent: Math.round(progress * 100) };
+    }),
+  );
+  const open = $derived(items.filter((i) => i.progress < 1));
+  const reached = $derived(items.filter((i) => i.progress >= 1));
+  const pinned = $derived(userId === undefined ? "" : (engine.settingsOf(userId)?.pinnedGoalId ?? ""));
+
+  // The rows' chunk: taken at once when `app`'s idle preload has landed, else loaded once a goal shows. A failed load
+  // says so with a Retry button, which asks again.
+  let Rows = $state(loadedGoalRows()?.default);
+  let failed = $state(false);
+  const load = () => {
+    failed = false;
+    loadGoalRows().then(
+      (m) => (Rows = m.default),
+      () => (failed = true),
+    );
+  };
+  $effect(() => {
+    if (!Rows && !failed && !collapsed && items.length > 0) load();
+  });
+</script>
+
+<section class="goals" aria-labelledby="goals-title">
+  <header class="head">
+    <h3 id="goals-title" class="heading">
+      <button type="button" class="toggle" aria-expanded={!collapsed} onclick={() => commands.run("sidebar.toggleCollapsed", { key: "goals" })}>
+        <Icon name={collapsed ? "chevron-right" : "chevron-down"} size={16} />Goals
+      </button>
+    </h3>
+    <IconButton label="New goal" onclick={() => commands.run("goal.new")}><Icon name="plus" /></IconButton>
+  </header>
+  {#if collapsed}
+    <!-- Folded to its header. -->
+  {:else if items.length === 0}
+    {#if synced}<button type="button" class="quiet" onclick={() => commands.run("goal.new")}><Icon name="plus" size={16} />Add a goal</button>{/if}
+  {:else if Rows}
+    <Rows {engine} {commands} {open} {reached} {pinned} />
+  {:else if failed}
+    <button type="button" class="quiet" onclick={load}>Goals could not load · Retry</button>
+  {:else}
+    <!-- The rows' room while their chunk loads: one slot per open goal (as tall as a row) and one for "Reached". -->
+    <div class="slots" aria-hidden="true">
+      {#each open as it (it.g.id)}<div class="slot"></div>{/each}
+    </div>
+    {#if reached.length > 0}<div class="slot" aria-hidden="true"></div>{/if}
+  {/if}
+</section>
+
+<style>
+  /* The tree's inline padding (`.list`), so the rows' hover sits inset as the lists' does. */
+  .goals {
+    flex: none;
+    margin-bottom: var(--space-2);
+    padding: 0 var(--space-2);
+  }
+  .head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 0;
+  }
+  .heading {
+    margin: 0;
+    font-size: var(--text-15);
+    font-weight: 600;
+  }
+  .toggle {
+    display: inline-flex;
+    align-items: center;
+    gap: var(--space-1);
+    height: 1.75rem;
+    padding: 0 var(--space-1);
+    border: 0;
+    border-radius: var(--radius-control);
+    background: transparent;
+    color: var(--muted-foreground);
+    font: inherit;
+    cursor: var(--cursor-hand);
+  }
+  .toggle:hover {
+    background: var(--accent);
+    color: var(--secondary-foreground);
+  }
+  /* As the rows' box: a slot is a row's height, and the open goals' slots stop where the rows start to scroll. */
+  .slots {
+    max-height: 40vh;
+    overflow: hidden;
+  }
+  .slot {
+    height: 32px;
+  }
+  /* As the tree's "New list" row: muted, a plus, the sidebar's hover tint on a fine pointer. */
+  .quiet {
+    display: flex;
+    align-items: center;
+    gap: var(--space-2);
+    box-sizing: border-box;
+    width: 100%;
+    height: 32px;
+    padding: 0 var(--space-2);
+    border: 0;
+    border-radius: var(--radius-control);
+    background: transparent;
+    color: var(--muted-foreground);
+    font: inherit;
+    font-size: var(--text-15);
+    text-align: left;
+    cursor: var(--cursor-hand);
+    transition:
+      background-color var(--transition-duration-fast) var(--ease-out),
+      color var(--transition-duration-fast) var(--ease-out);
+  }
+  @media (hover: hover) and (pointer: fine) {
+    .quiet:hover {
+      background: var(--sidebar-accent);
+      color: var(--sidebar-accent-foreground);
+    }
+  }
+  @media (pointer: coarse) {
+    .slot,
+    .quiet {
+      height: 44px;
+    }
+  }
+</style>

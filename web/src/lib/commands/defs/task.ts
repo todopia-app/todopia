@@ -24,6 +24,8 @@ import {
   skipOccurrence,
 } from "../../model/repeat";
 import { preset, sameSchedule, scheduleCtx, scheduleOf, setSchedule, shiftSchedule, validSchedule, wallOf, type Schedule } from "../../model/schedule";
+import { liveGoal } from "../../model/goal";
+import { leaveGoal, viaGoalStep } from "./goal";
 import { preferences, type DeleteKeyChoice } from "../../model/settings";
 import { axisOf, hiddenWhole, isIdentity } from "../../model/time-axis";
 import { hiddenInSidebar, placeable as placeableIn, priorityKey, shownOpen, tagGroupKey, underNote, type AddTarget } from "../../model/sidebar";
@@ -471,14 +473,16 @@ function createTarget(
  * What `task.create` writes besides the task: the target, the parent chain's reopen (a new open
  * subtask under a done parent reopens it, in the same step) and the new task's status: backlog when
  * asked (A16) or under a parent that is, or reopens as, backlog (A9, C2). `undefined` when nothing
- * can be created: no target, an empty title, a taken id, or a schedule that is invalid or on a
- * backlog task (a backlog task has no date).
+ * can be created: no target, an empty title, a taken id, a `goalId` that is not a live goal, or a
+ * schedule that is invalid or on a backlog task (a backlog task has no date).
  */
 function createPlan(ctx: CommandContext, a: CommandArgs["task.create"]) {
   const target = createTarget(ctx, a);
   const title = cleanTitle(a.title);
   // A client-made `id` (M4c A20) must be new: the store holds every task it knows, trashed or done.
   if (target === undefined || title === "" || (a.id !== undefined && ctx.engine.tasks.has(a.id))) return undefined;
+  // A step of a goal (the goal page's "+ Add a step") links to a live goal only.
+  if (a.goalId !== undefined && liveGoal(ctx.engine, a.goalId) === undefined) return undefined;
   const up = target.parent ? reopenUnder(ctx.engine, target.parent.id) : undefined;
   const backlog = a.backlog === true || up?.status === TaskStatus.BACKLOG;
   if (a.schedule !== undefined && (backlog || !validSchedule(a.schedule))) return undefined;
@@ -506,6 +510,7 @@ export const create: Command<"task.create"> = {
       parentTaskId: parent?.id,
       schedule: a.schedule,
       status: plan.backlog ? TaskStatus.BACKLOG : undefined,
+      goalId: a.goalId,
       // O3: the default of the schedule's kind (`createTask` writes it only with a schedule).
       ...(a.schedule !== undefined && a.schedule.kind !== "none" ? { reminders: defaultsOf(ctx)[a.schedule.kind] } : {}),
     });
@@ -1600,6 +1605,7 @@ export const reveal: Command<"task.reveal"> = {
       ctx.ui.notify({ message: "This task is no longer here" });
       return { kind: "effect" };
     }
+    leaveGoal(ctx);
     if (ctx.ui.route().name !== "home") ctx.ui.navigate({ name: "home" });
     if (ctx.ui.layout().narrow) ctx.ui.showPane("calendar");
     const occurrence = a.occurrence !== undefined && isOccurrence(t, a.occurrence) ? a.occurrence : undefined;
@@ -2005,4 +2011,14 @@ export const detachOccurrenceCmd: Command<"task.detachOccurrence"> = {
     ctx.ui.select({ id: d.holder });
     return { kind: "data", mutations: d.mutations };
   },
+};
+
+/** Linking tasks to a goal (goals spec §6.8); the editor's Goal chip and the page's "Add a step" use it. */
+export const setGoal: Command<"task.setGoal"> = {
+  id: "task.setGoal",
+  title: (ctx, a) => (a.goalId === "" ? "Unlink from goal" : `Link to goal: ${liveGoal(ctx.engine, a.goalId)?.title ?? ""}`.trimEnd()),
+  keywords: ["goal", "step"],
+  when: (ctx, a) => (a.goalId === "" || liveGoal(ctx.engine, a.goalId) !== undefined) && a.taskIds.some((id) => liveTask(ctx, id) !== undefined),
+  // The step is the lazy `goal-step` chunk's.
+  run: viaGoalStep("task.setGoal"),
 };

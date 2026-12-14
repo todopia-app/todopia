@@ -1,7 +1,7 @@
 import { SvelteMap, SvelteSet } from "svelte/reactivity";
 import { vi, type Mock } from "vitest";
 import { compareOrder } from "../src/lib/core/order";
-import type { Attachment, CalendarAccount, Entitlement, ExternalCalendar, ExternalEvent, RejectCode } from "../src/lib/core/pb/todopia/sync/v1/entities_pb";
+import type { Attachment, CalendarAccount, Entitlement, ExternalCalendar, ExternalEvent, Goal, GoalCheckin, RejectCode } from "../src/lib/core/pb/todopia/sync/v1/entities_pb";
 import { EntityKind, Op, ScheduleKind } from "../src/lib/core/pb/todopia/sync/v1/entities_pb";
 import type {
   CalendarScrollTarget,
@@ -43,12 +43,13 @@ import {
   type UserSettings,
 } from "../src/lib/sync";
 import { dayBuckets, LONG_BUCKET } from "../src/lib/sync/day-index";
+import { LiveRows } from "../src/lib/sync/store.svelte";
 
 // Test doubles for the command layer: an in-memory engine and recording UI ports.
 
 /**
- * A `SyncEngine` without a server: `tasks` / `lists` / `tags` / `taskTags` are plain Maps the test may edit (a remote
- * change); `mutate` records each call and applies it with the sync layer's `rebase`; `reject`
+ * A `SyncEngine` without a server: `tasks` / `lists` / `tags` / `taskTags` / `goalRows` / `checkins` are plain Maps the test may edit (a remote
+ * change; `goals` is the live view of `goalRows`); `mutate` records each call and applies it with the sync layer's `rebase`; `reject`
  * calls the `onReject` subscribers (it does not roll anything back); `hide` calls the `onHide` hooks
  * like the real engine's `pagehide` (each in try/catch, no flush); `archive` is a device archive
  * that `archived` / `admit` read and `archiveEvent` reports nothing of by itself. `reactive: true` makes them
@@ -59,6 +60,9 @@ export interface FakeEngine extends SyncEngine {
   readonly lists: Map<string, List>;
   readonly tags: Map<string, Tag>;
   readonly taskTags: Map<string, TaskTag>;
+  /** Every goal, trashed ones included (`goals` and `goalRow` read it); the test may edit it. */
+  readonly goalRows: Map<string, Goal>;
+  readonly checkins: Map<string, GoalCheckin>;
   readonly settings: Map<string, UserSettings>;
   readonly attachmentRows: Map<string, Attachment>;
   readonly calendarAccountRows: Map<string, CalendarAccount>;
@@ -106,6 +110,8 @@ export function fakeEngine(
     lists?: List[];
     tags?: Tag[];
     taskTags?: TaskTag[];
+    goals?: Goal[];
+    goalCheckins?: GoalCheckin[];
     settings?: UserSettings[];
     attachments?: Attachment[];
     calendarAccounts?: CalendarAccount[];
@@ -122,6 +128,8 @@ export function fakeEngine(
   const lists: Map<string, List> = new MapOf((o.lists ?? []).map((l) => [l.id, l]));
   const tags: Map<string, Tag> = new MapOf((o.tags ?? []).map((g) => [g.id, g]));
   const taskTags: Map<string, TaskTag> = new MapOf((o.taskTags ?? []).map((l) => [l.id, l]));
+  const goalRows: Map<string, Goal> = new MapOf((o.goals ?? []).map((g) => [g.id, g]));
+  const checkins: Map<string, GoalCheckin> = new MapOf((o.goalCheckins ?? []).map((c) => [c.id, c]));
   const settings: Map<string, UserSettings> = new MapOf((o.settings ?? []).map((u) => [u.id, u]));
   const attachmentRows: Map<string, Attachment> = new MapOf((o.attachments ?? []).map((a) => [a.id, a]));
   const calendarAccountRows: Map<string, CalendarAccount> = new MapOf((o.calendarAccounts ?? []).map((a) => [a.id, a]));
@@ -134,6 +142,8 @@ export function fakeEngine(
     [EntityKind.TASK]: tasks,
     [EntityKind.TAG]: tags,
     [EntityKind.TASK_TAG]: taskTags,
+    [EntityKind.GOAL]: goalRows,
+    [EntityKind.GOAL_CHECKIN]: checkins,
     [EntityKind.USER_SETTINGS]: settings,
     [EntityKind.ATTACHMENT]: attachmentRows,
     [EntityKind.CALENDAR_ACCOUNT]: calendarAccountRows,
@@ -162,6 +172,11 @@ export function fakeEngine(
     lists,
     tags,
     taskTags,
+    goalRows,
+    goals: new LiveRows(goalRows),
+    goalRow: (id) => goalRows.get(id),
+    checkins,
+    checkinsOf: (goalId) => byId([...checkins.values()].filter((c) => c.goalId === goalId && !c.deletedAt)),
     settings,
     attachmentRows,
     calendarAccountRows,
@@ -189,7 +204,7 @@ export function fakeEngine(
         const batchOp = (m.op === Op.RESTORE || m.op === Op.PURGE) && m.trashBatchId !== "";
         const targets: [Map<string, Entity>, string][] = [[maps[m.entity]!, m.id]];
         if (batchOp) {
-          for (const map of [lists, tasks, tags] as Map<string, Entity>[]) {
+          for (const map of [lists, tasks, tags, goalRows, checkins] as Map<string, Entity>[]) {
             for (const [id, r] of map) if ((r as Task).deletedAt && (r as Task).trashBatchId === m.trashBatchId && id !== m.id) targets.push([map, id]);
           }
         }
@@ -205,12 +220,18 @@ export function fakeEngine(
     listsIn: (parentId) => sorted(lists.values(), (l) => l.parentId === (parentId ?? "")),
     trashBatches: () => {
       const all = new Set<string>();
-      for (const r of [...lists.values(), ...tasks.values(), ...tags.values()]) if (r.deletedAt && r.trashBatchId) all.add(r.trashBatchId);
+      for (const r of [...lists.values(), ...tasks.values(), ...tags.values(), ...goalRows.values()]) if (r.deletedAt && r.trashBatchId) all.add(r.trashBatchId);
       return [...all].sort();
     },
     inBatch: (batch) => {
-      const inIt = (r: List | Task | Tag) => r.deletedAt !== undefined && r.trashBatchId === batch;
-      return { lists: sorted(lists.values(), inIt), tasks: sorted(tasks.values(), inIt), tags: [...tags.values()].filter(inIt).sort(compareOrder) };
+      const inIt = (r: List | Task | Tag | Goal | GoalCheckin) => r.deletedAt !== undefined && r.trashBatchId === batch;
+      return {
+        lists: sorted(lists.values(), inIt),
+        tasks: sorted(tasks.values(), inIt),
+        tags: [...tags.values()].filter(inIt).sort(compareOrder),
+        goals: [...goalRows.values()].filter(inIt).sort(compareOrder),
+        goalCheckins: byId([...checkins.values()].filter(inIt)),
+      };
     },
     taskTagLink: (id) => taskTags.get(id),
     tagsOf: (taskId) => links((l) => l.taskId === taskId),
@@ -253,6 +274,8 @@ export function fakeEngine(
         task: [],
         list: [],
         tag: [],
+        goal: [],
+        goal_checkin: [],
         task_tag: [],
         user_settings: [],
         attachment: [],
@@ -367,6 +390,7 @@ export function fakeUi(): FakeUi {
   let overlay: Overlay | null = null;
   let selected: Selection | null = null;
   let selectedLists: readonly string[] | null = null;
+  let openedGoal: string | undefined;
   const ui: FakeUi = {
     route: vi.fn<UiPorts["route"]>(() => ({ name: "home" })),
     navigate: vi.fn<UiPorts["navigate"]>(),
@@ -423,6 +447,12 @@ export function fakeUi(): FakeUi {
     // No attachment block is selected; a test answers with `mockReturnValue`.
     selectedAttachment: vi.fn<UiPorts["selectedAttachment"]>(() => null),
     attach: vi.fn<UiPorts["attach"]>(),
+    // The goal page port keeps its state, like the app's: `goal()` answers what `openGoal` set last.
+    openGoal: vi.fn<UiPorts["openGoal"]>((id) => void (openedGoal = id)),
+    closeGoal: vi.fn<UiPorts["closeGoal"]>(() => void (openedGoal = undefined)),
+    goal: vi.fn<UiPorts["goal"]>(() => openedGoal),
+    goalDialog: vi.fn<UiPorts["goalDialog"]>(),
+    logProgress: vi.fn<UiPorts["logProgress"]>(),
   };
   return ui;
 }

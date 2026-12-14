@@ -205,6 +205,22 @@ public nonisolated struct Todopia_Sync_V1_Mutation: @unchecked Sendable {
     set {_uniqueStorage()._patch = .entitlement(newValue)}
   }
 
+  public var goal: Todopia_Sync_V1_Goal {
+    get {
+      if case .goal(let v)? = _storage._patch {return v}
+      return Todopia_Sync_V1_Goal()
+    }
+    set {_uniqueStorage()._patch = .goal(newValue)}
+  }
+
+  public var goalCheckin: Todopia_Sync_V1_GoalCheckin {
+    get {
+      if case .goalCheckin(let v)? = _storage._patch {return v}
+      return Todopia_Sync_V1_GoalCheckin()
+    }
+    set {_uniqueStorage()._patch = .goalCheckin(newValue)}
+  }
+
   public var unknownFields = SwiftProtobuf.UnknownStorage()
 
   public nonisolated enum OneOf_Patch: Equatable, Sendable {
@@ -218,6 +234,8 @@ public nonisolated struct Todopia_Sync_V1_Mutation: @unchecked Sendable {
     case externalCalendar(Todopia_Sync_V1_ExternalCalendar)
     case externalEvent(Todopia_Sync_V1_ExternalEvent)
     case entitlement(Todopia_Sync_V1_Entitlement)
+    case goal(Todopia_Sync_V1_Goal)
+    case goalCheckin(Todopia_Sync_V1_GoalCheckin)
 
   }
 
@@ -342,6 +360,22 @@ public nonisolated struct Todopia_Sync_V1_Change: @unchecked Sendable {
     set {_uniqueStorage()._row = .entitlement(newValue)}
   }
 
+  public var goal: Todopia_Sync_V1_Goal {
+    get {
+      if case .goal(let v)? = _storage._row {return v}
+      return Todopia_Sync_V1_Goal()
+    }
+    set {_uniqueStorage()._row = .goal(newValue)}
+  }
+
+  public var goalCheckin: Todopia_Sync_V1_GoalCheckin {
+    get {
+      if case .goalCheckin(let v)? = _storage._row {return v}
+      return Todopia_Sync_V1_GoalCheckin()
+    }
+    set {_uniqueStorage()._row = .goalCheckin(newValue)}
+  }
+
   public var unknownFields = SwiftProtobuf.UnknownStorage()
 
   public nonisolated enum OneOf_Row: Equatable, Sendable {
@@ -355,6 +389,8 @@ public nonisolated struct Todopia_Sync_V1_Change: @unchecked Sendable {
     case externalCalendar(Todopia_Sync_V1_ExternalCalendar)
     case externalEvent(Todopia_Sync_V1_ExternalEvent)
     case entitlement(Todopia_Sync_V1_Entitlement)
+    case goal(Todopia_Sync_V1_Goal)
+    case goalCheckin(Todopia_Sync_V1_GoalCheckin)
 
   }
 
@@ -549,6 +585,11 @@ public nonisolated struct Todopia_Sync_V1_Snapshot: Sendable {
 
   /// The account's entitlement (ADR 0064).
   public var entitlements: [Todopia_Sync_V1_Entitlement] = []
+
+  /// Goals (goals spec §4.6): every goal of the workspace, trashed ones included, and their check-ins.
+  public var goals: [Todopia_Sync_V1_Goal] = []
+
+  public var goalCheckins: [Todopia_Sync_V1_GoalCheckin] = []
 
   public var unknownFields = SwiftProtobuf.UnknownStorage()
 
@@ -848,7 +889,7 @@ nonisolated extension Todopia_Sync_V1_Subscription: SwiftProtobuf.Message, Swift
 
 nonisolated extension Todopia_Sync_V1_Mutation: SwiftProtobuf.Message, SwiftProtobuf._MessageImplementationBase, SwiftProtobuf._ProtoNameProviding {
   public static let protoMessageName: String = _protobuf_package + ".Mutation"
-  public static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{3}client_mut_id\0\u{1}entity\0\u{1}id\0\u{1}op\0\u{1}mask\0\u{3}trash_batch_id\0\u{2}\u{4}list\0\u{1}task\0\u{1}tag\0\u{3}task_tag\0\u{3}user_settings\0\u{1}attachment\0\u{3}calendar_account\0\u{3}external_calendar\0\u{3}external_event\0\u{1}entitlement\0")
+  public static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{3}client_mut_id\0\u{1}entity\0\u{1}id\0\u{1}op\0\u{1}mask\0\u{3}trash_batch_id\0\u{2}\u{4}list\0\u{1}task\0\u{1}tag\0\u{3}task_tag\0\u{3}user_settings\0\u{1}attachment\0\u{3}calendar_account\0\u{3}external_calendar\0\u{3}external_event\0\u{1}entitlement\0\u{1}goal\0\u{3}goal_checkin\0")
 
   fileprivate class _StorageClass {
     var _clientMutID: String = String()
@@ -1029,6 +1070,32 @@ nonisolated extension Todopia_Sync_V1_Mutation: SwiftProtobuf.Message, SwiftProt
             _storage._patch = .entitlement(v)
           }
         }()
+        case 20: try {
+          var v: Todopia_Sync_V1_Goal?
+          var hadOneofValue = false
+          if let current = _storage._patch {
+            hadOneofValue = true
+            if case .goal(let m) = current {v = m}
+          }
+          try decoder.decodeSingularMessageField(value: &v)
+          if let v = v {
+            if hadOneofValue {try decoder.handleConflictingOneOf()}
+            _storage._patch = .goal(v)
+          }
+        }()
+        case 21: try {
+          var v: Todopia_Sync_V1_GoalCheckin?
+          var hadOneofValue = false
+          if let current = _storage._patch {
+            hadOneofValue = true
+            if case .goalCheckin(let m) = current {v = m}
+          }
+          try decoder.decodeSingularMessageField(value: &v)
+          if let v = v {
+            if hadOneofValue {try decoder.handleConflictingOneOf()}
+            _storage._patch = .goalCheckin(v)
+          }
+        }()
         default: break
         }
       }
@@ -1100,6 +1167,14 @@ nonisolated extension Todopia_Sync_V1_Mutation: SwiftProtobuf.Message, SwiftProt
         guard case .entitlement(let v)? = _storage._patch else { preconditionFailure() }
         try visitor.visitSingularMessageField(value: v, fieldNumber: 19)
       }()
+      case .goal?: try {
+        guard case .goal(let v)? = _storage._patch else { preconditionFailure() }
+        try visitor.visitSingularMessageField(value: v, fieldNumber: 20)
+      }()
+      case .goalCheckin?: try {
+        guard case .goalCheckin(let v)? = _storage._patch else { preconditionFailure() }
+        try visitor.visitSingularMessageField(value: v, fieldNumber: 21)
+      }()
       case nil: break
       }
     }
@@ -1129,7 +1204,7 @@ nonisolated extension Todopia_Sync_V1_Mutation: SwiftProtobuf.Message, SwiftProt
 
 nonisolated extension Todopia_Sync_V1_Change: SwiftProtobuf.Message, SwiftProtobuf._MessageImplementationBase, SwiftProtobuf._ProtoNameProviding {
   public static let protoMessageName: String = _protobuf_package + ".Change"
-  public static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{3}sync_id\0\u{1}entity\0\u{3}entity_id\0\u{1}op\0\u{3}client_mut_id\0\u{2}\u{5}list\0\u{1}task\0\u{1}tag\0\u{3}task_tag\0\u{3}user_settings\0\u{1}attachment\0\u{3}calendar_account\0\u{3}external_calendar\0\u{3}external_event\0\u{1}entitlement\0")
+  public static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{3}sync_id\0\u{1}entity\0\u{3}entity_id\0\u{1}op\0\u{3}client_mut_id\0\u{2}\u{5}list\0\u{1}task\0\u{1}tag\0\u{3}task_tag\0\u{3}user_settings\0\u{1}attachment\0\u{3}calendar_account\0\u{3}external_calendar\0\u{3}external_event\0\u{1}entitlement\0\u{1}goal\0\u{3}goal_checkin\0")
 
   fileprivate class _StorageClass {
     var _syncID: UInt64 = 0
@@ -1307,6 +1382,32 @@ nonisolated extension Todopia_Sync_V1_Change: SwiftProtobuf.Message, SwiftProtob
             _storage._row = .entitlement(v)
           }
         }()
+        case 20: try {
+          var v: Todopia_Sync_V1_Goal?
+          var hadOneofValue = false
+          if let current = _storage._row {
+            hadOneofValue = true
+            if case .goal(let m) = current {v = m}
+          }
+          try decoder.decodeSingularMessageField(value: &v)
+          if let v = v {
+            if hadOneofValue {try decoder.handleConflictingOneOf()}
+            _storage._row = .goal(v)
+          }
+        }()
+        case 21: try {
+          var v: Todopia_Sync_V1_GoalCheckin?
+          var hadOneofValue = false
+          if let current = _storage._row {
+            hadOneofValue = true
+            if case .goalCheckin(let m) = current {v = m}
+          }
+          try decoder.decodeSingularMessageField(value: &v)
+          if let v = v {
+            if hadOneofValue {try decoder.handleConflictingOneOf()}
+            _storage._row = .goalCheckin(v)
+          }
+        }()
         default: break
         }
       }
@@ -1374,6 +1475,14 @@ nonisolated extension Todopia_Sync_V1_Change: SwiftProtobuf.Message, SwiftProtob
       case .entitlement?: try {
         guard case .entitlement(let v)? = _storage._row else { preconditionFailure() }
         try visitor.visitSingularMessageField(value: v, fieldNumber: 19)
+      }()
+      case .goal?: try {
+        guard case .goal(let v)? = _storage._row else { preconditionFailure() }
+        try visitor.visitSingularMessageField(value: v, fieldNumber: 20)
+      }()
+      case .goalCheckin?: try {
+        guard case .goalCheckin(let v)? = _storage._row else { preconditionFailure() }
+        try visitor.visitSingularMessageField(value: v, fieldNumber: 21)
       }()
       case nil: break
       }
@@ -1728,7 +1837,7 @@ nonisolated extension Todopia_Sync_V1_Pong: SwiftProtobuf.Message, SwiftProtobuf
 
 nonisolated extension Todopia_Sync_V1_Snapshot: SwiftProtobuf.Message, SwiftProtobuf._MessageImplementationBase, SwiftProtobuf._ProtoNameProviding {
   public static let protoMessageName: String = _protobuf_package + ".Snapshot"
-  public static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{1}workspace\0\u{1}lists\0\u{1}tasks\0\u{3}sync_id\0\u{1}tags\0\u{3}task_tags\0\u{3}user_settings\0\u{1}attachments\0\u{3}calendar_accounts\0\u{3}external_calendars\0\u{3}external_events\0\u{1}entitlements\0")
+  public static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{1}workspace\0\u{1}lists\0\u{1}tasks\0\u{3}sync_id\0\u{1}tags\0\u{3}task_tags\0\u{3}user_settings\0\u{1}attachments\0\u{3}calendar_accounts\0\u{3}external_calendars\0\u{3}external_events\0\u{1}entitlements\0\u{1}goals\0\u{3}goal_checkins\0")
 
   public mutating func decodeMessage<D: SwiftProtobuf.Decoder>(decoder: inout D) throws {
     while let fieldNumber = try decoder.nextFieldNumber() {
@@ -1748,6 +1857,8 @@ nonisolated extension Todopia_Sync_V1_Snapshot: SwiftProtobuf.Message, SwiftProt
       case 10: try { try decoder.decodeRepeatedMessageField(value: &self.externalCalendars) }()
       case 11: try { try decoder.decodeRepeatedMessageField(value: &self.externalEvents) }()
       case 12: try { try decoder.decodeRepeatedMessageField(value: &self.entitlements) }()
+      case 13: try { try decoder.decodeRepeatedMessageField(value: &self.goals) }()
+      case 14: try { try decoder.decodeRepeatedMessageField(value: &self.goalCheckins) }()
       default: break
       }
     }
@@ -1794,6 +1905,12 @@ nonisolated extension Todopia_Sync_V1_Snapshot: SwiftProtobuf.Message, SwiftProt
     if !self.entitlements.isEmpty {
       try visitor.visitRepeatedMessageField(value: self.entitlements, fieldNumber: 12)
     }
+    if !self.goals.isEmpty {
+      try visitor.visitRepeatedMessageField(value: self.goals, fieldNumber: 13)
+    }
+    if !self.goalCheckins.isEmpty {
+      try visitor.visitRepeatedMessageField(value: self.goalCheckins, fieldNumber: 14)
+    }
     try unknownFields.traverse(visitor: &visitor)
   }
 
@@ -1810,6 +1927,8 @@ nonisolated extension Todopia_Sync_V1_Snapshot: SwiftProtobuf.Message, SwiftProt
     if lhs.externalCalendars != rhs.externalCalendars {return false}
     if lhs.externalEvents != rhs.externalEvents {return false}
     if lhs.entitlements != rhs.entitlements {return false}
+    if lhs.goals != rhs.goals {return false}
+    if lhs.goalCheckins != rhs.goalCheckins {return false}
     if lhs.unknownFields != rhs.unknownFields {return false}
     return true
   }

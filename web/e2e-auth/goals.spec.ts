@@ -1,0 +1,107 @@
+import { expect, test, type Page } from "@playwright/test";
+import { addDays, blur, calendarControls, card, compactEditor, createAccount, createTimedTasks, openAccountPage, openTrash, sidebar, todayIso, trashEntry, trashPanel } from "./session";
+
+// Goals through the real app (goals spec §6, §4.4, §8): a goal created from the dialog with "Started earlier?",
+// a log that crosses a milestone, a task linked from the editor (its Steps entry and its card mark), a reload,
+// delete and restore from the Trash, and the same goal on the user's second device. The card mark is checked in Day
+// view: a week column at 1280 px is narrower than the card's minimum width for the mark (`Card.svelte`).
+
+const TITLE = "50,000 YouTube subscribers";
+const VALUE_25100 = /25\D?100/;
+
+const goalRow = (page: Page) => sidebar(page).getByRole("button", { name: new RegExp(`^${TITLE}`) });
+const goalPage = (page: Page) => page.getByRole("region", { name: TITLE });
+const steps = (page: Page) => goalPage(page).getByRole("region", { name: "Steps" });
+const step = (page: Page, task: string) => steps(page).getByRole("button", { name: task, exact: true });
+// A timed task lives on the calendar, not in the Inbox's rows: its card opens the compact editor.
+const openCard = async (page: Page, task: string) => {
+  await card(page, task).getByRole("button", { name: new RegExp(`^${task}`) }).click();
+  const editor = compactEditor(page);
+  await expect(editor.getByRole("textbox", { name: "Task title" })).toHaveValue(task);
+  return editor;
+};
+const goalMark = (page: Page, task: string) => card(page, task).getByRole("button", { name: `Goal: ${TITLE}` });
+
+test("a goal: create with a start, log past a milestone, link a task, reload, delete and restore, a second device", async ({ browser }) => {
+  const account = await createAccount();
+  const page = await openAccountPage(browser, account);
+
+  // Create: 20,000 thirty days ago, 24,000 now, the target 50,000; the milestone 25,000 is suggested.
+  const today = await todayIso(page);
+  await sidebar(page).getByRole("button", { name: "Add a goal" }).click();
+  const dialog = page.getByRole("dialog", { name: "New goal" });
+  await dialog.getByRole("textbox", { name: "What do you want to reach?" }).fill(TITLE);
+  await dialog.getByRole("textbox", { name: "Where you are now" }).fill("24000");
+  await dialog.getByRole("textbox", { name: "Target" }).fill("50000");
+  await dialog.getByRole("button", { name: "Started earlier?" }).click();
+  await dialog.getByLabel("Started on").fill(addDays(today, -30));
+  await dialog.getByRole("textbox", { name: "Value then" }).fill("20000");
+  await dialog.getByRole("button", { name: "subscribers", exact: true }).click();
+  await expect(dialog.getByRole("button", { name: "Remove 25k" })).toBeVisible();
+  await dialog.getByRole("button", { name: "Create goal" }).click();
+  await expect(dialog).toHaveCount(0);
+
+  // The page opens on the new goal: log 25,100, past the milestone.
+  const view = goalPage(page);
+  await expect(view).toBeVisible();
+  await view.getByRole("button", { name: "Log progress" }).click();
+  await page.getByRole("textbox", { name: "Value" }).fill("25100");
+  await page.getByRole("button", { name: "Save", exact: true }).click();
+  await expect(page.getByRole("status", { name: "Celebration" })).toContainText("Milestone reached");
+  await expect(view.locator("[data-current]")).toContainText(VALUE_25100);
+  await expect(view.getByRole("list", { name: "Last check-ins" }).locator("[aria-label^='Check-in']")).toHaveCount(1);
+
+  // Link a task from the editor's Goal chip: under Steps, and its card carries the mark.
+  await view.getByRole("button", { name: "Back to calendar" }).click();
+  await expect(view).toHaveCount(0);
+  await blur(page);
+  await page.keyboard.press("d");
+  await expect(calendarControls(page).getByRole("button", { name: /^Calendar view/ })).toHaveText("Day");
+  await createTimedTasks(page, account.workspaceId, [{ date: today, minute: 10 * 60, dur: 120 }], "Video");
+  const task = `Video ${today} #1`;
+  let editor = await openCard(page, task);
+  await editor.getByRole("button", { name: "Goal: None" }).click();
+  await page.getByRole("menuitemradio", { name: TITLE }).click();
+  await expect(editor.getByRole("button", { name: `Goal: ${TITLE}` })).toBeVisible();
+  await page.keyboard.press("Escape");
+  await expect(editor).toHaveCount(0);
+  await expect(goalMark(page, task)).toBeVisible();
+  await goalRow(page).click();
+  await expect(step(page, task)).toBeVisible();
+  await view.getByRole("button", { name: "Back to calendar" }).click();
+
+  // Reload: all of it is still there (the Day view too).
+  await page.reload();
+  await expect(page.locator("[data-testid=shell]")).toBeVisible();
+  await expect(goalRow(page)).toBeVisible();
+  await expect(goalMark(page, task)).toBeVisible();
+  await goalRow(page).click();
+  await expect(view.locator("[data-current]")).toContainText(VALUE_25100);
+  await expect(step(page, task)).toBeVisible();
+  await view.getByRole("button", { name: "Back to calendar" }).click();
+
+  // A second device sees the goal and the check-in.
+  const second = await openAccountPage(browser, account);
+  await expect(goalRow(second)).toBeVisible();
+  await goalRow(second).click();
+  await expect(goalPage(second).locator("[data-current]")).toContainText(VALUE_25100);
+  await second.context().close();
+
+  // Delete from the row's context menu (a fine pointer has no ⋯ on the row): the goal and the card's mark go; Trash
+  // restores both, the task's link is back.
+  await goalRow(page).click({ button: "right" });
+  await page.getByRole("menuitem", { name: "Delete goal" }).click();
+  await expect(goalRow(page)).toHaveCount(0);
+  await expect(goalMark(page, task)).toHaveCount(0);
+  await openTrash(page);
+  await expect(trashEntry(page, `Goal “${TITLE}”`)).toContainText("1 check-in");
+  await trashEntry(page, `Goal “${TITLE}”`).getByRole("button", { name: /^Restore / }).click();
+  await expect(trashEntry(page, `Goal “${TITLE}”`)).toHaveCount(0);
+  // Restore keeps the Trash open (it hides the lists' sidebar); closing it shows the goal back in its section.
+  await trashPanel(page).getByRole("button", { name: "Close trash" }).click();
+  await expect(goalRow(page)).toBeVisible();
+  await expect(goalMark(page, task)).toBeVisible();
+  editor = await openCard(page, task);
+  await expect(editor.getByRole("button", { name: `Goal: ${TITLE}` })).toBeVisible();
+  await page.context().close();
+});

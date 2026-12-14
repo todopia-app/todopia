@@ -181,8 +181,12 @@ func TestSortKeyByteOrder(t *testing.T) {
 		if _, err := pool.Exec(ctx, `INSERT INTO tag (id, workspace_id, name, sort_key) VALUES ($1, $2, 'g', $3)`, id, wid, k); err != nil {
 			t.Fatal(err)
 		}
+		if _, err := pool.Exec(ctx, `INSERT INTO goal (id, workspace_id, title, color, start_value, start_date, target_value, sort_key)
+			VALUES ($1, $2, 'g', 'blue', 0, '2026-01-01', 1, $3)`, id, wid, k); err != nil {
+			t.Fatal(err)
+		}
 	}
-	for _, tbl := range []string{"list", "task", "tag"} {
+	for _, tbl := range []string{"list", "task", "tag", "goal"} {
 		rows, err := pool.Query(ctx, `SELECT sort_key FROM `+tbl+` ORDER BY sort_key`)
 		if err != nil {
 			t.Fatal(err)

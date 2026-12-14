@@ -368,6 +368,38 @@ type ExternalEvent struct {
 	UpdatedAt     pgtype.Timestamptz
 }
 
+type Goal struct {
+	ID           pgtype.UUID
+	WorkspaceID  pgtype.UUID
+	Title        string
+	Color        string
+	Unit         string
+	Prefix       string
+	StartValue   float64
+	StartDate    pgtype.Date
+	TargetValue  float64
+	Deadline     pgtype.Date
+	Milestones   []float64
+	SortKey      string
+	CreatedAt    pgtype.Timestamptz
+	UpdatedAt    pgtype.Timestamptz
+	DeletedAt    pgtype.Timestamptz
+	TrashBatchID pgtype.UUID
+}
+
+type GoalCheckin struct {
+	ID           pgtype.UUID
+	WorkspaceID  pgtype.UUID
+	GoalID       pgtype.UUID
+	Date         pgtype.Date
+	Value        float64
+	Source       string
+	CreatedAt    pgtype.Timestamptz
+	UpdatedAt    pgtype.Timestamptz
+	DeletedAt    pgtype.Timestamptz
+	TrashBatchID pgtype.UUID
+}
+
 type ImportEntity struct {
 	RunID     pgtype.UUID
 	Kind      string
@@ -503,6 +535,7 @@ type Task struct {
 	Reminders     []byte
 	Cover         []byte
 	HeaderSortKey string
+	GoalID        pgtype.UUID
 }
 
 type TaskTag struct {
@@ -557,6 +590,7 @@ type UserSetting struct {
 	DoneKeepsDate          bool
 	DeleteNeedsMod         bool
 	WeeklyReportOff        bool
+	PinnedGoalID           pgtype.UUID
 }
 
 type WeeklyReport struct {

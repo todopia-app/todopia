@@ -50,6 +50,9 @@ foundation spec an ADR in `docs/adr/`; read the spec of the area you touch and t
 - **Tasks** — title, markdown description, attachments (screenshots, voice, files), reminders,
   repeat (by due date / by completion), priority (High/Medium/Low/None), tags, subtasks
   (≤ 10 levels), status `backlog | todo | done | wont_do | note` (won't do: closed without being done — ADR 0035; a note: no checkbox, no date, made by Convert to note — ADR 0030).
+- **Goals** — a number moving from a start to a target (50,000 subscribers, $10k a month), logged by hand, drawn as
+  a road with milestones; pace, plan and forecast; tasks link to a goal as its steps (ADR 0069; web first, the phones
+  later).
 - **Backlog** (as in Linear), **Trash** (30 days), **Search** (`⌘F`), **Command palette**
   (`⌘K` — every feature and setting), **Undo/Redo** (`⌘Z` / `⇧⌘Z`), new task (`c`).
 - **Accounts** — email + password, Google, GitHub, LinkedIn. A 14-day trial without a card, then Pro (monthly or yearly)
@@ -145,7 +148,8 @@ what it is · layer · may import · must not import · invariants · non-obviou
     create hard-delete (an AI assistant's undo moves what it created to Trash instead, ADR 0072); link rows such
     as `task_tag` are hard-deleted when unlinked (ADR 0007); attachments are not trashable and are hard-deleted by
     their owner task's purge, after 30 days unreferenced, or with the account (ADR 0022); "Undo import"
-    hard-deletes what the import created, after a confirm (ADR 0037).
+    hard-deletes what the import created, after a confirm (ADR 0037); a goal's single check-in is hard-deleted as a
+    link row, and a goal's purge hard-deletes its check-ins and clears its tasks' `goal_id` (ADR 0069).
 12. **Calendar gestures change the store once**, on commit — the ghost moves via `transform`;
     zoom changes only the `--px-per-min` CSS variable.
 

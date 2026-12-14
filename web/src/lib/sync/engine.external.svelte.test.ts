@@ -24,7 +24,7 @@ afterEach(async () => {
   vi.useRealTimers();
 });
 
-const SHAPE = "attachment,calendar_account,entitlement,external_calendar,external_event,list,tag,task,task_tag,user_settings+trash";
+const SHAPE = "attachment,calendar_account,entitlement,external_calendar,external_event,goal,goal_checkin,list,tag,task,task_tag,user_settings+trash";
 const ids = (rows: readonly { id: string }[]) => rows.map((r) => r.id);
 const day = (iso: string) => epochDayOfIso(iso)!;
 const at = (iso: string) => ts(Date.parse(iso));

@@ -114,6 +114,15 @@ describe("copyTree", () => {
     }
   });
 
+  it("the goal link is copied, a subtask's too; a task without one copies without one (goals spec §4.3)", () => {
+    const original = task("a", { goalId: "g1" });
+    const e = fakeEngine({ lists: [list("l1")], tasks: [original, task("s1", { parentTaskId: "a", goalId: "g2", sortKey: "b" }), task("s2", { parentTaskId: "a", sortKey: "c" })] });
+    const { mutations } = copyTree(e, original, root(original), NO_DEFAULTS, counter());
+    const made = creates(mutations);
+    expect(made.map((m) => v(m).goalId)).toEqual(["g1", "g2", ""]);
+    expect(made.map((m) => paths(m).includes("goal_id"))).toEqual([true, true, false]);
+  });
+
   it("the description is copied byte for byte, att: references and ?w= sizes included", () => {
     const md =
       "Before ![shot.png](att:0193a1b2-c3d4-7e5f-8a9b-0c1d2e3f4a5b?w=320) inline [memo.webm](att:0193a1b2-c3d4-7e5f-8a9b-0c1d2e3f4a5c)\n\n" +

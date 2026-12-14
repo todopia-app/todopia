@@ -5,6 +5,7 @@ import type { CalendarViewKind, CalendarViewState } from "../model/calendar-view
 import type { NewAttachment } from "../model/attachment-create";
 import type { DropTarget } from "../model/drop";
 import type { Hue } from "../model/list";
+import type { GoalFields } from "../model/goal";
 import type { Attachments } from "../model/attachments.svelte";
 import type { Notifications, NotifyError } from "../model/notifications.svelte";
 import type { Reminder, ReminderKind } from "../model/reminders";
@@ -207,6 +208,15 @@ export interface UiPorts {
   closeEditor(): void;
   /** The open editor's target, `null` when closed. */
   editor(): { id: string; mode: EditorMode; occurrence?: string } | null;
+  /** Opens the goal page (goals spec §6.2) in the calendar's area; `goal()` answers its goal while it shows. */
+  openGoal(id: string): void;
+  closeGoal(): void;
+  /** The open goal page's goal, `undefined` when none shows. */
+  goal(): string | undefined;
+  /** The goal dialog: create (no `id`) or edit. */
+  goalDialog(o: { id?: string }): void;
+  /** Opens the log popover (goals spec §6.5) on the goal page of `goalId`. */
+  logProgress(goalId: string): void;
   /** The open overlay, `null` when none. */
   overlay(): Overlay | null;
   /** Opens an overlay (closing the other one), or closes it with `null`. */
@@ -450,7 +460,7 @@ export interface CommandArgs {
    * `id` (M4c A20): a client-made UUIDv7 (invariant 5), so the caller can focus what it created; refused when taken.
    * `backlog` (M5a A16): created in the backlog (the backlog's add rows and drafts); refused with a `schedule`.
    */
-  "task.create": { id?: string; title: string; listId?: string; parentId?: string; schedule?: Schedule; group?: AddTarget; backlog?: true; top?: true };
+  "task.create": { id?: string; title: string; listId?: string; parentId?: string; schedule?: Schedule; group?: AddTarget; backlog?: true; top?: true; goalId?: string };
   "task.startRename": { id: string };
   "task.rename": { id: string; title: string };
   /**
@@ -565,6 +575,29 @@ export interface CommandArgs {
   "tag.setColor": { id: string; color: Hue };
   "tag.delete": { id: string };
   "tag.trash": { id: string };
+  /** Goals (goals spec §6.8): `goal.new` opens the dialog; the dialog's Save runs `goal.create`, then `goal.pin` when none is pinned. */
+  "goal.new": void;
+  /** Data, one undo step: the goal and, with `firstCheckin`, its first check-in. Does not pin. */
+  "goal.create": { /** A client-made id (the dialog pins and opens it); default a fresh UUIDv7. */ id?: string; fields: GoalFields; firstCheckin?: { date: string; value: number } };
+  "goal.edit": { id: string; fields: Partial<GoalFields> };
+  /** `id` defaults to the open goal page's (⌘K). */
+  "goal.editDialog": { id?: string };
+  "goal.open": { id: string };
+  "goal.close": void;
+  /** A pure DELETE (trash): the app's goal host closes the page when its goal is no longer live. `id` defaults to the open page's (⌘K). */
+  "goal.delete": { id?: string };
+  "goal.reorder": { id: string; sortKey: string; /** The neighbours a rebalance renumbers (ADR 0006), written in the same undo step. */ changed?: { id: string; sortKey: string }[] };
+  /** `l`: opens Log progress on the open goal page (`id` defaults to it). */
+  "goal.startLog": { id?: string };
+  /** Today's value: updates the read row of today's date, else creates one. */
+  "goal.log": { goalId: string; value: number };
+  /** The read row of `id`'s date takes the value (`id` may be a hidden duplicate of that day). */
+  "goal.editCheckin": { id: string; value: number };
+  /** Deletes the day: every live check-in of `id`'s goal and date, one undo step. */
+  "goal.deleteCheckin": { id: string };
+  /** A preference, no undo step; "" unpins. */
+  "goal.pin": { id: string };
+  "task.setGoal": { taskIds: string[]; goalId: string };
   "list.new": { parentId?: string };
   "list.create": { name: string; parentId?: string };
   "list.startRename": { id: string };

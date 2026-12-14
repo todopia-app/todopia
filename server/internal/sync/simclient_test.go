@@ -28,14 +28,15 @@ import (
 // unscheduled clears its repeat, as the web client's builders write it (M5b A5),
 // and keeps only the reminders of its schedule's kind (M5c O2, A2).
 // Like the web client (spec M2c §4), a pending PURGE of a task
-// or tag does not remove its links locally; the server's cascade changes do. A
+// or tag does not remove its links locally, nor a pending DELETE or PURGE of a
+// goal its check-ins or its tasks' goal_id; the server's cascade changes do. A
 // pending RESTORE, and a PURGE with a trash batch, apply to every row of the
 // batch (the web client's overlay, ADR 0016); rows nested under the batch from
 // older batches leave with the server's changes.
 type simClient struct {
 	name      string
 	ws        uuid.UUID
-	confirmed map[string]proto.Message // entity id -> *pb.List | *pb.Task | *pb.Tag | *pb.TaskTag
+	confirmed map[string]proto.Message // entity id -> *pb.List | *pb.Task | *pb.Tag | *pb.TaskTag | *pb.Goal | *pb.GoalCheckin | …
 	pending   []*pb.Mutation
 	cursor    uint64
 	online    bool
@@ -82,6 +83,12 @@ func (c *simClient) bootstrap(ctx context.Context, eng *engine.Engine) error {
 	}
 	for _, a := range snap.Attachments {
 		c.confirmed[a.Id] = a
+	}
+	for _, g := range snap.Goals {
+		c.confirmed[g.Id] = g
+	}
+	for _, x := range snap.GoalCheckins {
+		c.confirmed[x.Id] = x
 	}
 	c.cursor = snap.SyncId
 	return nil
@@ -177,6 +184,10 @@ func (c *simClient) pull(ctx context.Context, eng *engine.Engine, limit int) (mo
 			c.confirmed[ch.EntityId] = r.UserSettings
 		case *pb.Change_Attachment:
 			c.confirmed[ch.EntityId] = r.Attachment
+		case *pb.Change_Goal:
+			c.confirmed[ch.EntityId] = r.Goal
+		case *pb.Change_GoalCheckin:
+			c.confirmed[ch.EntityId] = r.GoalCheckin
 		default:
 			return false, errors.New("change without a row")
 		}
@@ -213,6 +224,10 @@ func patchOf(m *pb.Mutation) proto.Message {
 		return p.UserSettings
 	case *pb.Mutation_Attachment:
 		return p.Attachment
+	case *pb.Mutation_Goal:
+		return p.Goal
+	case *pb.Mutation_GoalCheckin:
+		return p.GoalCheckin
 	}
 	return nil
 }
@@ -236,6 +251,10 @@ func (c *simClient) applyPending(rows map[string]proto.Message, m *pb.Mutation) 
 			row = &pb.TaskTag{Id: m.Id, WorkspaceId: c.ws.String()}
 		case pb.EntityKind_ENTITY_KIND_ATTACHMENT:
 			row = &pb.Attachment{Id: m.Id, WorkspaceId: c.ws.String()}
+		case pb.EntityKind_ENTITY_KIND_GOAL:
+			row = &pb.Goal{Id: m.Id, WorkspaceId: c.ws.String()}
+		case pb.EntityKind_ENTITY_KIND_GOAL_CHECKIN:
+			row = &pb.GoalCheckin{Id: m.Id, WorkspaceId: c.ws.String()}
 		default:
 			return
 		}

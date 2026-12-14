@@ -13,11 +13,11 @@ WHERE t.id = $1;
 INSERT INTO task (
     id, workspace_id, list_id, parent_task_id, title, description_md, status, priority, sort_key,
     completed_at, schedule_kind, start_date, end_date, start_at, end_at, tz, created_at, updated_at,
-    rrule, repeat_mode, exdates, header_sort_key, reminders, cover
+    rrule, repeat_mode, exdates, header_sort_key, reminders, cover, goal_id
 ) VALUES (
     $1, $2, $3, $4, $5, $6, $7, $8, $9,
     $10, $11, $12, $13, $14, $15, $16, $17, $18,
-    $19, $20, $21, $22, $23, $24
+    $19, $20, $21, $22, $23, $24, $25
 );
 
 -- name: UpdateTask :exec
@@ -44,7 +44,8 @@ UPDATE task SET
     exdates        = $21,
     header_sort_key = $22,
     reminders      = $23,
-    cover          = $24
+    cover          = $24,
+    goal_id        = $25
 WHERE id = $1;
 
 -- name: DeleteTaskHard :exec
@@ -137,6 +138,10 @@ SELECT * FROM task WHERE workspace_id = $1 AND trash_batch_id = $2;
 -- name: TasksByIDs :many
 SELECT * FROM task WHERE id = ANY(@ids::uuid[]) ORDER BY id;
 
+-- name: TasksByGoal :many
+-- The tasks linked to a goal, live and trashed (a goal's purge clears their goal_id, goals spec §4.4).
+SELECT * FROM task WHERE goal_id = $1 ORDER BY id;
+
 -- name: ArchivedDoneTasks :many
 -- One page of GET /sync/archive: live closed (done or won't do) tasks completed before @cutoff, newest completion
 -- first, strictly after the keyset position (@after_at, @after_id).
@@ -162,6 +167,8 @@ FROM (
     SELECT workspace_id, trash_batch_id, deleted_at AS trashed_at FROM task WHERE trash_batch_id IS NOT NULL
     UNION ALL
     SELECT workspace_id, trash_batch_id, deleted_at AS trashed_at FROM tag WHERE trash_batch_id IS NOT NULL
+    UNION ALL
+    SELECT workspace_id, trash_batch_id, deleted_at AS trashed_at FROM goal WHERE trash_batch_id IS NOT NULL
 ) trashed
 WHERE trashed_at < @cutoff::timestamptz
   AND NOT EXISTS (SELECT 1 FROM entitlement e WHERE e.workspace_id = trashed.workspace_id

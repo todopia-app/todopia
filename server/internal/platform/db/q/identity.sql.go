@@ -306,6 +306,25 @@ func (q *Queries) DeleteWorkspaceExternalEvents(ctx context.Context, workspaceID
 	return err
 }
 
+const deleteWorkspaceGoalCheckins = `-- name: DeleteWorkspaceGoalCheckins :exec
+DELETE FROM goal_checkin WHERE workspace_id = $1
+`
+
+// Before the goals (goal_checkin.goal_id references goal); after the tasks, as the tags.
+func (q *Queries) DeleteWorkspaceGoalCheckins(ctx context.Context, workspaceID pgtype.UUID) error {
+	_, err := q.db.Exec(ctx, deleteWorkspaceGoalCheckins, workspaceID)
+	return err
+}
+
+const deleteWorkspaceGoals = `-- name: DeleteWorkspaceGoals :exec
+DELETE FROM goal WHERE workspace_id = $1
+`
+
+func (q *Queries) DeleteWorkspaceGoals(ctx context.Context, workspaceID pgtype.UUID) error {
+	_, err := q.db.Exec(ctx, deleteWorkspaceGoals, workspaceID)
+	return err
+}
+
 const deleteWorkspaceLists = `-- name: DeleteWorkspaceLists :exec
 DELETE FROM list WHERE workspace_id = $1
 `

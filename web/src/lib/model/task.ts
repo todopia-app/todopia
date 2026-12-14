@@ -137,6 +137,8 @@ export function createTask(o: {
   headerSortKey?: string;
   /** A cover (a repeat copy carries the series', task cover A14); copied, masked only when given. */
   cover?: TaskCover;
+  /** The goal it is a step of (goals spec §4.3, a step added on the goal page); written and masked only when not empty. */
+  goalId?: string;
 }): Mutation {
   const id = o.id ?? uuidv7();
   const scheduled = o.schedule !== undefined && o.schedule.kind !== "none";
@@ -165,6 +167,7 @@ export function createTask(o: {
         sortKey: o.sortKey,
         headerSortKey: headed ? o.headerSortKey : "",
         ...(o.cover === undefined ? {} : { cover: clone(TaskCoverSchema, o.cover) }),
+        ...(o.goalId ? { goalId: o.goalId } : {}),
       }),
     },
     mask: {
@@ -180,6 +183,7 @@ export function createTask(o: {
         "sort_key",
         ...(headed ? ["header_sort_key"] : []),
         ...(o.cover === undefined ? [] : ["cover"]),
+        ...(o.goalId ? ["goal_id"] : []),
       ],
     },
   });

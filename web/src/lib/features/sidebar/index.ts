@@ -4,3 +4,4 @@ export { preloadSearch } from "./search-chunk";
 export { loadTagGroupRow } from "./tag-group-chunk";
 export { loadTreeKeys } from "./tree-keys-chunk";
 export { loadOutsideZone } from "./outside-zone-chunk";
+export { loadGoalRows } from "./goal-rows-chunk";

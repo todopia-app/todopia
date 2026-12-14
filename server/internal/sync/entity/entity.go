@@ -15,6 +15,8 @@ import (
 
 	"todopia/server/internal/planner"
 	"todopia/server/internal/planner/attachment"
+	"todopia/server/internal/planner/goal"
+	"todopia/server/internal/planner/goalcheckin"
 	"todopia/server/internal/planner/list"
 	"todopia/server/internal/planner/tag"
 	"todopia/server/internal/planner/task"
@@ -93,7 +95,10 @@ type Entity interface {
 	// PURGE returns its task_tag links (OpPurge, ADR 0007); a task CREATE or a
 	// description change keeps attachment_ref and returns the attachments whose
 	// referenced state flips (OpUpdate); a task PURGE returns its attachments
-	// purged (OpPurge) or re-homed (OpUpdate) and the flips (ADR 0022). Rows may be
+	// purged (OpPurge) or re-homed (OpUpdate) and the flips (ADR 0022); a goal
+	// DELETE trashes its live check-ins (OpDelete), a goal PURGE returns all its
+	// check-ins (OpPurge) and its linked tasks with goal_id cleared (OpUpdate,
+	// ADR 0069). Rows may be
 	// of another kind (a list delete returns task rows): route them with
 	// row.Kind(). RESTORE never reaches Cascade (it goes through Restore). The
 	// push's clock is in ctx (WithNow).
@@ -308,6 +313,9 @@ type trashBatch struct {
 	lists []list.List
 	tasks []task.Task
 	tags  []tag.Tag
+	goals []goal.Goal
+	// checkins are trashed only with their goal, in its batch; never a root.
+	checkins []goalcheckin.Checkin
 }
 
 func loadBatch(ctx context.Context, tx pgx.Tx, ws, batch uuid.UUID) (trashBatch, error) {
@@ -316,6 +324,8 @@ func loadBatch(ctx context.Context, tx pgx.Tx, ws, batch uuid.UUID) (trashBatch,
 		lrows []q.List
 		trows []q.Task
 		grows []q.Tag
+		orows []q.Goal
+		crows []q.GoalCheckin
 	)
 	wsID, batchID := pgUUID(ws), pgUUID(batch)
 	err := db.RunBatch(ctx, tx,
@@ -343,6 +353,22 @@ func loadBatch(ctx context.Context, tx pgx.Tx, ws, batch uuid.UUID) (trashBatch,
 			}
 			return nil
 		},
+		func(qs *q.Queries) error {
+			var err error
+			orows, err = qs.GoalsByTrashBatch(ctx, q.GoalsByTrashBatchParams{WorkspaceID: wsID, TrashBatchID: batchID})
+			if err != nil {
+				return fmt.Errorf("goals by trash batch: %w", err)
+			}
+			return nil
+		},
+		func(qs *q.Queries) error {
+			var err error
+			crows, err = qs.GoalCheckinsByTrashBatch(ctx, q.GoalCheckinsByTrashBatchParams{WorkspaceID: wsID, TrashBatchID: batchID})
+			if err != nil {
+				return fmt.Errorf("check-ins by trash batch: %w", err)
+			}
+			return nil
+		},
 	)
 	if err != nil {
 		return b, err
@@ -364,14 +390,23 @@ func loadBatch(ctx context.Context, tx pgx.Tx, ws, batch uuid.UUID) (trashBatch,
 	for _, r := range grows {
 		b.tags = append(b.tags, tagFromDB(r))
 	}
+	for _, r := range orows {
+		b.goals = append(b.goals, goalFromDB(r))
+	}
+	for _, r := range crows {
+		b.checkins = append(b.checkins, goalCheckinFromDB(r))
+	}
 	return b, nil
 }
 
-func (b trashBatch) empty() bool { return len(b.lists)+len(b.tasks)+len(b.tags) == 0 }
+func (b trashBatch) empty() bool {
+	return len(b.lists)+len(b.tasks)+len(b.tags)+len(b.goals)+len(b.checkins) == 0
+}
 
 // roots returns the ids of the batch rows whose parent/list reference is not
-// itself in the batch, across every kind (a tag has no parent, so it is always
-// a root). A well-formed batch (one DELETE) has exactly one root.
+// itself in the batch, across every kind (a tag or a goal has no parent, so it is
+// always a root; a check-in is never one: it is trashed with its goal). A
+// well-formed batch (one DELETE) has exactly one root.
 func (b trashBatch) roots() []uuid.UUID {
 	listIn := make(map[uuid.UUID]bool, len(b.lists))
 	for _, l := range b.lists {
@@ -393,6 +428,9 @@ func (b trashBatch) roots() []uuid.UUID {
 		}
 	}
 	for _, g := range b.tags {
+		roots = append(roots, g.ID)
+	}
+	for _, g := range b.goals {
 		roots = append(roots, g.ID)
 	}
 	return roots

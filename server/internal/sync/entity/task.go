@@ -45,7 +45,7 @@ type TaskCodec struct{}
 
 var taskMask = maskRules{
 	allowed: set("list_id", "parent_task_id", "title", "description_md", "status", "priority", "sort_key",
-		"schedule_kind", "start_date", "end_date", "start_at", "end_at", "tz", "rrule", "repeat_mode", "exdates", "header_sort_key", "reminders", "cover"),
+		"schedule_kind", "start_date", "end_date", "start_at", "end_at", "tz", "rrule", "repeat_mode", "exdates", "header_sort_key", "reminders", "cover", "goal_id"),
 	// created_at and completed_at are create-only: only the system actor may supply them, on a create
 	// (an import keeps the source's history, ADR 0037); Validate refuses a client's.
 	createOnly: set("created_at", "completed_at"),
@@ -127,7 +127,7 @@ func TaskFromDB(r q.Task) (task.Task, error) {
 		StartDate: goDatep(r.StartDate), EndDate: goDatep(r.EndDate),
 		StartAt: goTSp(r.StartAt), EndAt: goTSp(r.EndAt), TZ: r.Tz.String,
 		RRule: r.Rrule, RepeatMode: task.RepeatMode(r.RepeatMode), Exdates: goDates(r.Exdates), HeaderSortKey: r.HeaderSortKey, Reminders: rs,
-		Cover:     cover,
+		Cover: cover, GoalID: goUUIDp(r.GoalID),
 		CreatedAt: goTS(r.CreatedAt), UpdatedAt: goTS(r.UpdatedAt),
 		DeletedAt: goTSp(r.DeletedAt), TrashBatchID: goUUIDp(r.TrashBatchID),
 	}, nil
@@ -270,6 +270,10 @@ func (TaskCodec) Merge(cur Row, patch proto.Message, mask []string, ws, id uuid.
 			if t.Cover, err = coverFromPB(p.GetCover()); err != nil {
 				return nil, bad(path, err)
 			}
+		case "goal_id": // "" unlinks
+			if t.GoalID, err = parseUUIDp(path, p.GetGoalId()); err != nil {
+				return nil, bad(path, err)
+			}
 		}
 	}
 	return TaskRow{Task: t, createdSupplied: createdSupplied, completedSupplied: completedSupplied}, nil
@@ -330,10 +334,11 @@ func (TaskCodec) Validate(ctx context.Context, tx pgx.Tx, ws uuid.UUID, prev, ne
 				// (Normalize never changes ListID when ParentTaskID is nil).
 				task.Normalize(n, p, f, now)
 				var (
-					idErr, listErr error
-					lr             q.List
+					idErr, listErr, goalErr error
+					lr                      q.List
+					gr                      q.Goal
 				)
-				err := db.RunBatch(ctx, tx,
+				fns := []func(*q.Queries) error{
 					func(bqs *q.Queries) error {
 						_, idErr = bqs.GetTask(ctx, pgUUID(n.ID))
 						return nil
@@ -342,7 +347,14 @@ func (TaskCodec) Validate(ctx context.Context, tx pgx.Tx, ws uuid.UUID, prev, ne
 						lr, listErr = bqs.GetList(ctx, pgUUID(n.ListID))
 						return nil
 					},
-				)
+				}
+				if task.GoalChanged(p, n) {
+					fns = append(fns, func(bqs *q.Queries) error {
+						gr, goalErr = bqs.GetGoal(ctx, pgUUID(*n.GoalID))
+						return nil
+					})
+				}
+				err := db.RunBatch(ctx, tx, fns...)
 				if err != nil {
 					return nil, fmt.Errorf("validate task create: %w", err)
 				}
@@ -359,6 +371,12 @@ func (TaskCodec) Validate(ctx context.Context, tx pgx.Tx, ws uuid.UUID, prev, ne
 					f.ListSameWS = goUUID(lr.WorkspaceID) == ws
 				case !errors.Is(listErr, pgx.ErrNoRows):
 					return nil, fmt.Errorf("load task list: %w", listErr)
+				}
+				if task.GoalChanged(p, n) {
+					if err := goalFacts(gr, goalErr, ws, &f); err != nil {
+						return nil, err
+					}
+					task.NormalizeGoal(n, f)
 				}
 				break
 			}
@@ -392,12 +410,23 @@ func (TaskCodec) Validate(ctx context.Context, tx pgx.Tx, ws uuid.UUID, prev, ne
 				return nil, fmt.Errorf("load task list: %w", err)
 			}
 		}
+		if task.GoalChanged(p, n) { // goals spec §4.3: an unchanged link is never re-checked
+			gr, goalErr := qs.GetGoal(ctx, pgUUID(*n.GoalID))
+			if err := goalFacts(gr, goalErr, ws, &f); err != nil {
+				return nil, err
+			}
+			task.NormalizeGoal(n, f)
+		}
 	case planner.OpPurge:
 		c, err := qs.CountTaskChildren(ctx, pgUUID(n.ID))
 		if err != nil {
 			return nil, fmt.Errorf("count task children: %w", err)
 		}
 		f.HasChildren = c > 0
+	}
+	live := op == planner.OpCreate || (op == planner.OpUpdate && p != nil && p.DeletedAt == nil)
+	if live && task.GoalChanged(p, n) && !f.GoalChecked {
+		return nil, fmt.Errorf("entity: task %s links goal %s whose facts were not loaded", n.ID, *n.GoalID)
 	}
 	if e := task.Validate(*n, op, f); e != nil {
 		return nil, e
@@ -410,6 +439,19 @@ func (TaskCodec) Validate(ctx context.Context, tx pgx.Tx, ws uuid.UUID, prev, ne
 		}
 	}
 	return TaskRow{Task: *n}, nil
+}
+
+// goalFacts fills the facts of a task's goal from its lookup (GetGoal's row and error); the caller then runs
+// task.NormalizeGoal (a create drops a goal that does not exist, Ruling R7).
+func goalFacts(gr q.Goal, err error, ws uuid.UUID, f *task.Facts) error {
+	f.GoalChecked = true
+	switch {
+	case err == nil:
+		f.GoalFound, f.GoalLive, f.GoalSameWS = true, !gr.DeletedAt.Valid, goUUID(gr.WorkspaceID) == ws
+	case !errors.Is(err, pgx.ErrNoRows):
+		return fmt.Errorf("load task goal: %w", err)
+	}
+	return nil
 }
 
 func loadTaskParentFacts(ctx context.Context, qs *q.Queries, ws uuid.UUID, n *task.Task, moved bool, f *task.Facts) error {
@@ -627,7 +669,7 @@ func (TaskCodec) WriteTo(ctx context.Context, qs *q.Queries, r Row, op planner.O
 			StartAt: pgTSp(t.StartAt), EndAt: pgTSp(t.EndAt), Tz: pgTextp(t.TZ),
 			CreatedAt: pgTS(t.CreatedAt), UpdatedAt: pgTS(t.UpdatedAt),
 			Rrule: t.RRule, RepeatMode: repeatModeDB(t.RepeatMode), Exdates: pgDates(t.Exdates), HeaderSortKey: t.HeaderSortKey, Reminders: rs,
-			Cover: cover,
+			Cover: cover, GoalID: pgUUIDp(t.GoalID),
 		})
 	} else {
 		err = qs.UpdateTask(ctx, q.UpdateTaskParams{
@@ -638,7 +680,7 @@ func (TaskCodec) WriteTo(ctx context.Context, qs *q.Queries, r Row, op planner.O
 			StartAt: pgTSp(t.StartAt), EndAt: pgTSp(t.EndAt), Tz: pgTextp(t.TZ),
 			UpdatedAt: pgTS(t.UpdatedAt), DeletedAt: pgTSp(t.DeletedAt), TrashBatchID: pgUUIDp(t.TrashBatchID),
 			Rrule: t.RRule, RepeatMode: repeatModeDB(t.RepeatMode), Exdates: pgDates(t.Exdates), HeaderSortKey: t.HeaderSortKey, Reminders: rs,
-			Cover: cover,
+			Cover: cover, GoalID: pgUUIDp(t.GoalID),
 		})
 	}
 	if err != nil {
@@ -996,7 +1038,7 @@ func ToPBTask(t task.Task) (*pb.Task, error) {
 		CreatedAt: pbTSv(t.CreatedAt), UpdatedAt: pbTSv(t.UpdatedAt),
 		DeletedAt: pbTS(t.DeletedAt), TrashBatchId: pbUUIDp(t.TrashBatchID),
 		Rrule: t.RRule, RepeatMode: repeatModeToPB(t.RepeatMode), Exdates: dateStrings(t.Exdates), HeaderSortKey: t.HeaderSortKey,
-		Reminders: remindersToPB(t.Reminders), Cover: coverToPB(t.Cover),
+		Reminders: remindersToPB(t.Reminders), Cover: coverToPB(t.Cover), GoalId: pbUUIDp(t.GoalID),
 	}, nil
 }
 
@@ -1019,6 +1061,9 @@ func FromPBTask(m *pb.Task) (task.Task, error) {
 		return fail(err)
 	}
 	if t.TrashBatchID, err = parseUUIDp("trash_batch_id", m.GetTrashBatchId()); err != nil {
+		return fail(err)
+	}
+	if t.GoalID, err = parseUUIDp("goal_id", m.GetGoalId()); err != nil {
 		return fail(err)
 	}
 	var ok bool

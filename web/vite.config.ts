@@ -181,7 +181,9 @@ export default defineConfig({
         // `assets/duplicate-[hash].js`, convert's step (`commands/convert-step.ts` with `model/note.ts`, loaded by
         // `commands/convert-chunk.ts`, notes) is `assets/convert-[hash].js`, the list set forms' step
         // (`commands/list-set-step.ts` with `model/list-set.ts`, loaded by `commands/list-set-chunk.ts`, list
-        // multi-selection) is `assets/list-set-[hash].js`, the rare command steps (`commands/rare-steps.ts`: the trash commands' steps with
+        // multi-selection) is `assets/list-set-[hash].js`, the goal commands' step (`commands/goal-step.ts` with
+        // `model/goal-edit.ts`, loaded by `commands/goal-chunk.ts`, goals spec §8) is `assets/goal-step-[hash].js` (the builders,
+        // shared with the goal page's chunk, stay `assets/goal-edit-[hash].js`, the module's own name), the rare command steps (`commands/rare-steps.ts`: the trash commands' steps with
         // `model/trash.ts`, and `task.deleteRepeat`'s; loaded by `commands/rare-steps-chunk.ts`) is `assets/rare-steps-[hash].js`, UUIDv5 with its SHA-1 (`core/uuid5.ts`, loaded by `core/uuid5-chunk.ts`, the task-tag link id) is `assets/uuid5-[hash].js`, the questions of the commands that always
         // ask first (`commands/questions.ts`, loaded by `commands/questions-chunk.ts`) is `assets/questions-[hash].js`,
         // and the Temporal
@@ -272,6 +274,8 @@ export default defineConfig({
           if (facade.endsWith("/src/lib/features/account/settings-screen.ts")) return "assets/settings-[hash].js";
           if (facade.endsWith("/src/lib/features/auth/index.ts")) return "assets/auth-[hash].js";
           if (facade.endsWith("/src/lib/features/trash/index.ts")) return "assets/trash-[hash].js";
+          // The goal page (goals spec §8, `app/goal-chunk.ts`).
+          if (facade.endsWith("/src/lib/features/goals/index.ts")) return "assets/goals-[hash].js";
           if (facade.endsWith("/src/lib/widgets/task-editor.ts")) return "assets/task-editor-[hash].js";
           if (facade.endsWith("/src/lib/widgets/list-picker.ts")) return "assets/list-picker-[hash].js";
           if (facade.endsWith("/src/lib/widgets/cover-picker.ts")) return "assets/cover-picker-[hash].js";
@@ -288,6 +292,7 @@ export default defineConfig({
           if (facade.endsWith("/src/lib/commands/duplicate-step.ts")) return "assets/duplicate-[hash].js";
           if (facade.endsWith("/src/lib/commands/convert-step.ts")) return "assets/convert-[hash].js";
           if (facade.endsWith("/src/lib/commands/list-set-step.ts")) return "assets/list-set-[hash].js";
+          if (facade.endsWith("/src/lib/commands/goal-step.ts")) return "assets/goal-step-[hash].js";
           if (facade.endsWith("/src/lib/commands/rare-steps.ts")) return "assets/rare-steps-[hash].js";
           if (facade.endsWith("/src/lib/core/uuid5.ts")) return "assets/uuid5-[hash].js";
           if (facade.endsWith("/src/lib/commands/questions.ts")) return "assets/questions-[hash].js";
