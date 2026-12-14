@@ -1,10 +1,13 @@
 package actions
 
 import (
+	"errors"
+	"fmt"
 	"time"
 
 	"google.golang.org/protobuf/reflect/protoreflect"
 
+	"todopia/server/internal/planner"
 	"todopia/server/internal/planner/tag"
 	"todopia/server/internal/planner/task"
 	pb "todopia/server/internal/platform/pb/todopia/sync/v1"
@@ -15,29 +18,54 @@ import (
 // without the planner's normalization undoing them or touching anything else (ruling R37). The engine merges an
 // UPDATE's masked fields and normalizes the row (task.Normalize: no schedule → no repeat (A5) and no reminders (O2), a
 // reminder of the other kind dropped (A2), a note's priority and header order cleared, a dated note made a task; a
-// tag's name trimmed): settle runs that same merge and normalization on the row as the write would leave it. A group
-// whose fields normalization would change cannot go back as written; a group whose write-back makes it change a field
-// of a group not written — one the person owns now — is its trigger (the group whose removal alone stops that change;
-// every written group when none alone does). Both are kept, and settle repeats until no written group is unsafe:
-// keeping one group can make another's write-back safe. A list has no normalization. What normalization would change
-// on the row as it stands (no stored row should need it) is nobody's write-back.
-func settle(kind pb.EntityKind, cur, before protoreflect.Message, groups [][]string) (write, kept [][]string) {
-	if kind != pb.EntityKind_ENTITY_KIND_TASK && kind != pb.EntityKind_ENTITY_KIND_TAG {
-		return groups, nil
+// tag's name trimmed): settle runs that same merge and normalization on the row as the write would leave it.
+//
+//   - A written group whose fields normalization would change cannot go back as written: it is kept.
+//   - When normalization changes only groups not written — fields the person owns now — the triggers are kept: each
+//     written group whose removal alone stops at least one of those changes; every written group when none does.
+//
+// It repeats until no written group is unsafe (keeping one group can make another's write-back safe). Nothing is
+// written when there is nothing to write or no row (purged: everything kept) or when the codec refuses the merge (the
+// candidate cannot go back). What normalization would change on the row as it stands (no stored row should need it)
+// is nobody's write-back. A list has no normalization. err is a row that does not decode or encode (bad stored data):
+// the undo fails rather than guess.
+//
+// The normalization runs without the codec's facts (task.Facts{}), so it skips one rule: a subtask's list follows its
+// parent's (Normalize's ParentFound). That rule only rewrites list_id, in the place group, to the parent's list: the
+// subtask going back under its parent lands in the parent's list as it is now, which is the place going back, not a
+// field the person owns elsewhere — so the engine applies it and settle leaves it out on purpose.
+func settle(kind pb.EntityKind, cur, before protoreflect.Message, groups [][]string) (write, kept [][]string, err error) {
+	if len(groups) == 0 {
+		return nil, nil, nil
 	}
-	base, _ := normalizes(kind, cur, before, nil)
-	changes := func(gs [][]string) (map[string]bool, bool) {
-		ch, ok := normalizes(kind, cur, before, gs)
+	if cur == nil || before == nil {
+		return nil, groups, nil
+	}
+	if kind != pb.EntityKind_ENTITY_KIND_TASK && kind != pb.EntityKind_ENTITY_KIND_TAG {
+		return groups, nil, nil
+	}
+	base, refused, err := normalizes(kind, cur, before, nil)
+	if err != nil {
+		return nil, nil, err
+	}
+	if refused { // the row as it stands does not merge: nothing can be written onto it
+		return nil, groups, nil
+	}
+	changes := func(gs [][]string) (map[string]bool, bool, error) {
+		ch, refused, err := normalizes(kind, cur, before, gs)
 		for g := range base {
 			delete(ch, g)
 		}
-		return ch, ok
+		return ch, refused, err
 	}
 	write = groups
 	for len(write) > 0 {
-		ch, ok := changes(write)
-		if !ok { // the codec refuses the merge: nothing of it can go back
-			return nil, append(kept, write...)
+		ch, refused, err := changes(write)
+		if err != nil {
+			return nil, nil, err
+		}
+		if refused {
+			return nil, append(kept, write...), nil
 		}
 		if len(ch) == 0 {
 			break
@@ -48,10 +76,13 @@ func settle(kind pb.EntityKind, cur, before protoreflect.Message, groups [][]str
 				drop[i] = true // normalization would not keep it as written
 			}
 		}
-		if len(drop) == 0 { // it changes groups not written: find the triggers
+		if len(drop) == 0 { // it changes groups not written: the triggers
 			for i := range write {
-				rest, ok := changes(without(write, i))
-				if ok && len(intersect(rest, ch)) < len(ch) {
+				rest, refused, err := changes(without(write, i))
+				if err != nil {
+					return nil, nil, err
+				}
+				if !refused && len(intersect(rest, ch)) < len(ch) {
 					drop[i] = true
 				}
 			}
@@ -71,13 +102,13 @@ func settle(kind pb.EntityKind, cur, before protoreflect.Message, groups [][]str
 		}
 		write = next
 	}
-	return write, kept
+	return write, kept, nil
 }
 
 // normalizes is the groups (by their first path) whose written fields the planner's normalization changes on row cur
-// with groups' fields written from before through the codec's merge; ok false when the codec refuses the merge or a
-// row does not decode.
-func normalizes(kind pb.EntityKind, cur, before protoreflect.Message, groups [][]string) (map[string]bool, bool) {
+// with groups' fields written from before through the codec's merge. refused is the codec refusing that merge (a
+// planner reject: the candidate cannot go back); err a row that does not decode or encode, named by kind and id.
+func normalizes(kind pb.EntityKind, cur, before protoreflect.Message, groups [][]string) (changed map[string]bool, refused bool, err error) {
 	var paths []string
 	for _, g := range groups {
 		paths = append(paths, written(g)...)
@@ -86,58 +117,72 @@ func normalizes(kind pb.EntityKind, cur, before protoreflect.Message, groups [][
 	var merged, norm protoreflect.Message
 	switch kind {
 	case pb.EntityKind_ENTITY_KIND_TASK:
-		prev, err := entity.FromPBTask(cur.Interface().(*pb.Task))
+		c, ok := cur.Interface().(*pb.Task)
+		if !ok {
+			return nil, false, fmt.Errorf("a task row of type %T", cur.Interface())
+		}
+		prev, err := entity.FromPBTask(c)
 		if err != nil {
-			return nil, false
+			return nil, false, fmt.Errorf("task %s as it is now: %w", c.GetId(), err)
 		}
 		r, err := entity.TaskCodec{}.Merge(entity.TaskRow{Task: prev}, patch, paths, prev.WorkspaceID, prev.ID)
+		if pe := (*planner.Error)(nil); errors.As(err, &pe) {
+			return nil, true, nil
+		}
 		if err != nil {
-			return nil, false
+			return nil, false, fmt.Errorf("task %s: merge: %w", c.GetId(), err)
 		}
 		row, ok := r.(entity.TaskRow)
 		if !ok {
-			return nil, false
+			return nil, false, fmt.Errorf("task %s: the merge made a %T", c.GetId(), r)
 		}
 		m, err := entity.ToPBTask(row.Task)
 		if err != nil {
-			return nil, false
+			return nil, false, fmt.Errorf("task %s merged: %w", c.GetId(), err)
 		}
 		n, err := entity.FromPBTask(m) // a copy: Normalize writes the row it is given
 		if err != nil {
-			return nil, false
+			return nil, false, fmt.Errorf("task %s merged: %w", c.GetId(), err)
 		}
 		task.Normalize(&n, &prev, task.Facts{}, time.Time{})
 		np, err := entity.ToPBTask(n)
 		if err != nil {
-			return nil, false
+			return nil, false, fmt.Errorf("task %s normalized: %w", c.GetId(), err)
 		}
 		merged, norm = m.ProtoReflect(), np.ProtoReflect()
 	case pb.EntityKind_ENTITY_KIND_TAG:
-		prev, err := entity.FromPBTag(cur.Interface().(*pb.Tag))
+		c, ok := cur.Interface().(*pb.Tag)
+		if !ok {
+			return nil, false, fmt.Errorf("a tag row of type %T", cur.Interface())
+		}
+		prev, err := entity.FromPBTag(c)
 		if err != nil {
-			return nil, false
+			return nil, false, fmt.Errorf("tag %s as it is now: %w", c.GetId(), err)
 		}
 		r, err := entity.TagCodec{}.Merge(entity.TagRow{Tag: prev}, patch, paths, prev.WorkspaceID, prev.ID)
+		if pe := (*planner.Error)(nil); errors.As(err, &pe) {
+			return nil, true, nil
+		}
 		if err != nil {
-			return nil, false
+			return nil, false, fmt.Errorf("tag %s: merge: %w", c.GetId(), err)
 		}
 		row, ok := r.(entity.TagRow)
 		if !ok {
-			return nil, false
+			return nil, false, fmt.Errorf("tag %s: the merge made a %T", c.GetId(), r)
 		}
 		n := row.Tag
 		tag.Normalize(&n)
 		merged, norm = entity.ToPBTag(row.Tag).ProtoReflect(), entity.ToPBTag(n).ProtoReflect()
 	default:
-		return map[string]bool{}, true
+		return map[string]bool{}, false, nil
 	}
-	out := map[string]bool{}
+	changed = map[string]bool{}
 	for _, g := range Groups[kind] {
 		if !sameGroup(merged, norm, written(g)) {
-			out[g[0]] = true
+			changed[g[0]] = true
 		}
 	}
-	return out, true
+	return changed, false, nil
 }
 
 func without(gs [][]string, i int) [][]string {

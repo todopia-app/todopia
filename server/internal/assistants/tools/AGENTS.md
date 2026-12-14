@@ -341,7 +341,11 @@
   write tools' numbers). Unit tests `TestDescribe`, `TestDescribeReminder`.
 - **Invariants:**
   - Every handler is `handler(t, name, write, work)` (`server.go`): the `Caller`, then the per-account limits (a
-    write tool's: the call's and the write's at once, then `tasks:write`), then the work.
+    write tool's: the call's and the write's at once, then `tasks:write`), then the work. A panic in a call fails that
+    call alone (ruling R38: the SDK runs a call in a goroutine without a recover, so it would end the server): recovered,
+    logged as the call's one line at error level with outcome `panic`, the tool, the account, the stack and
+    `panicText` (the runtime's own message, else the value's type only: a value might carry the person's text), and
+    answered `errInternal` (`TestHandlerRecoversAPanic`).
     `assistants.call` is 120 calls a minute keyed by the account id (`Deps.Limits == nil` disables it); over it the
     call answers "Too many requests — try again in N seconds." (N rounded up, at least 1; "1 second") and reads nothing
     (`TestCallsRateLimited`).

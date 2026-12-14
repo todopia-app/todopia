@@ -180,6 +180,16 @@ func now(rows ...proto.Message) map[uuid.UUID]*pb.Change {
 
 func action(steps ...actions.Step) actions.Action { return actions.Action{Steps: steps} }
 
+// inverse is actions.Inverse, failing the test on an error.
+func inverse(t *testing.T, a actions.Action, current map[uuid.UUID]*pb.Change) ([]*pb.Mutation, actions.Outcome) {
+	t.Helper()
+	muts, out, err := actions.Inverse(a, current)
+	if err != nil {
+		t.Fatal(err)
+	}
+	return muts, out
+}
+
 // An update's groups that still hold what the action wrote go back to the row before, in one UPDATE per row of the
 // groups the action changed (here two independent ones, a title and a priority): a field the person changed since that
 // the action did not write (the description) is no reason to keep anything.
@@ -190,7 +200,7 @@ func TestInverseRestoresUntouchedGroup(t *testing.T) {
 	l := &pb.List{Id: n.id("Work").String(), Name: "Work", Color: "blue", SortKey: "a1", Kind: pb.ListKind_LIST_KIND_CUSTOM}
 	renamed := with(l, func(l *pb.List) { l.Name = "Job" })
 
-	muts, out := actions.Inverse(action(update(tk, done), update(l, renamed)),
+	muts, out := inverse(t, action(update(tk, done), update(l, renamed)),
 		now(with(done, func(t *pb.Task) { t.DescriptionMd = "the person's notes" }), renamed))
 
 	wantLines(t, n, muts, "LIST UPDATE Work [name]", "TASK UPDATE Report [title priority]")
@@ -222,7 +232,7 @@ func TestInverseKeepsGroupChangedSince(t *testing.T) {
 	memo := task(n.id("Memo"), "Memo")
 	memoAfter := with(memo, func(t *pb.Task) { t.Priority = 2 })
 
-	muts, out := actions.Inverse(action(update(gym, gymAfter), update(call, callAfter), update(memo, memoAfter)), now(
+	muts, out := inverse(t, action(update(gym, gymAfter), update(call, callAfter), update(memo, memoAfter)), now(
 		with(gymAfter, func(t *pb.Task) { t.EndDate = "2026-12-16" }),
 		with(callAfter, func(t *pb.Task) { t.Tz = "Europe/Berlin" }),
 		memo, // the person set the priority back
@@ -249,7 +259,7 @@ func TestInverseCreateTrashesEvenIfEdited(t *testing.T) {
 	draft := task(n.id("Draft"), "Draft")
 	packTag, tripOld := link(n, uuid.MustParse(pack.Id), uuid.MustParse(tag.Id)), link(n, uuid.MustParse(trip.Id), uuid.MustParse(old.Id))
 
-	muts, out := actions.Inverse(action(create(tag), create(trip), create(pack), create(packTag), create(tripOld), create(book), create(draft)), now(
+	muts, out := inverse(t, action(create(tag), create(trip), create(pack), create(packTag), create(tripOld), create(book), create(draft)), now(
 		with(tag, func(g *pb.Tag) { g.Name = "travels" }),
 		with(trip, func(t *pb.Task) { t.Title = "Trip to Rome"; t.DescriptionMd = "the person's plan" }),
 		pack, packTag, tripOld, old,
@@ -275,7 +285,7 @@ func TestInverseTrashRestoresBatch(t *testing.T) {
 	old, again := task(n.id("Old"), "Old"), task(n.id("Again"), "Again")
 	b1, b2, b3, b4 := n.id("b1"), n.id("b2"), n.id("b3"), n.id("b4")
 
-	muts, out := actions.Inverse(action(trash(report, b1), trash(plan, b2), trash(old, b3), trash(again, b4)), now(
+	muts, out := inverse(t, action(trash(report, b1), trash(plan, b2), trash(old, b3), trash(again, b4)), now(
 		inTrash(report, b1),
 		plan, // restored by the person
 		// old: emptied from Trash
@@ -294,7 +304,7 @@ func TestInverseRestoreTrashesAgain(t *testing.T) {
 	reopened := with(parent, func(t *pb.Task) { t.Status = pb.TaskStatus_TASK_STATUS_TODO })
 	root := subtask(n.id("Step"), uuid.MustParse(parent.Id), "Step")
 
-	muts, out := actions.Inverse(action(restore(root), update(parent, reopened)), now(root, reopened))
+	muts, out := inverse(t, action(restore(root), update(parent, reopened)), now(root, reopened))
 	wantLines(t, n, muts, "TASK UPDATE Project [status]", "TASK DELETE Step")
 	if got := muts[0].GetTask().GetStatus(); got != pb.TaskStatus_TASK_STATUS_DONE {
 		t.Fatalf("status %v, want done again", got)
@@ -302,7 +312,7 @@ func TestInverseRestoreTrashesAgain(t *testing.T) {
 	wantOutcome(t, out, actions.Outcome{Undone: 2})
 
 	gone := task(n.id("Gone"), "Gone")
-	muts, out = actions.Inverse(action(restore(gone)), now(inTrash(gone, uuid.Must(uuid.NewV7()))))
+	muts, out = inverse(t, action(restore(gone)), now(inTrash(gone, uuid.Must(uuid.NewV7()))))
 	wantLines(t, n, muts)
 	wantOutcome(t, out, actions.Outcome{Undone: 1})
 }
@@ -316,7 +326,7 @@ func TestInverseTagDeleteRestoresItsBatch(t *testing.T) {
 	l := link(n, uuid.MustParse(tk.Id), uuid.MustParse(tag.Id))
 	b := n.id("b")
 
-	muts, out := actions.Inverse(action(trash(tag, b)), now(inTrash(tag, b), tk, l))
+	muts, out := inverse(t, action(trash(tag, b)), now(inTrash(tag, b), tk, l))
 	wantLines(t, n, muts, "TAG RESTORE job batch b")
 	wantOutcome(t, out, actions.Outcome{Undone: 1})
 }
@@ -343,7 +353,7 @@ func TestInverseCompletedOccurrenceIsOneUnit(t *testing.T) {
 	completed := action(create(copied), create(link(n, uuid.MustParse(copied.Id), tag)), update(series, advanced), update(notes, notesOpen))
 
 	t.Run("held", func(t *testing.T) {
-		muts, out := actions.Inverse(completed, now(advanced, notesOpen, copied))
+		muts, out := inverse(t, completed, now(advanced, notesOpen, copied))
 		wantLines(t, n, muts, "TASK UPDATE Notes [status]",
 			"TASK UPDATE Standup [schedule_kind start_date end_date start_at end_at tz]", "TASK DELETE copy")
 		if got := muts[1].GetTask().GetStartDate(); got != "2026-12-13" {
@@ -356,7 +366,7 @@ func TestInverseCompletedOccurrenceIsOneUnit(t *testing.T) {
 		"schedule moved": with(advanced, func(t *pb.Task) { allDay(t, "2026-12-20", "2026-12-20") }),
 	} {
 		t.Run(name, func(t *testing.T) {
-			muts, out := actions.Inverse(completed, now(since, notesOpen, copied))
+			muts, out := inverse(t, completed, now(since, notesOpen, copied))
 			wantLines(t, n, muts)
 			wantOutcome(t, out, actions.Outcome{Kept: 1, KeptTitles: []string{"Standup"}, KeptKind: pb.EntityKind_ENTITY_KIND_TASK})
 		})
@@ -370,14 +380,14 @@ func TestInverseCompletedOccurrenceIsOneUnit(t *testing.T) {
 		check := subtask(n.id("Notes copy"), uuid.MustParse(split.Id), "Notes")
 		following := action(create(split), update(series, exdated), update(exdated, ended), update(split, splitRule), create(check))
 
-		muts, out := actions.Inverse(following, now(ended, splitRule, check))
+		muts, out := inverse(t, following, now(ended, splitRule, check))
 		wantLines(t, n, muts, "TASK UPDATE Standup [rrule repeat_mode exdates]", "TASK DELETE new series")
 		if got := muts[0].GetTask(); got.GetRrule() != "FREQ=DAILY" || len(got.GetExdates()) != 0 {
 			t.Fatalf("series back to %q %v, want FREQ=DAILY without exdates", got.GetRrule(), got.GetExdates())
 		}
 		wantOutcome(t, out, actions.Outcome{Undone: 1})
 
-		muts, out = actions.Inverse(following, now(with(ended, func(t *pb.Task) { t.Exdates = nil }), splitRule, check))
+		muts, out = inverse(t, following, now(with(ended, func(t *pb.Task) { t.Exdates = nil }), splitRule, check))
 		wantLines(t, n, muts)
 		wantOutcome(t, out, actions.Outcome{Kept: 1, KeptTitles: []string{"Standup"}, KeptKind: pb.EntityKind_ENTITY_KIND_TASK})
 	})
@@ -392,7 +402,7 @@ func TestInverseSkipsRowsTrashedSince(t *testing.T) {
 	tag := &pb.Tag{Id: n.id("job").String(), Name: "job", Color: "red", SortKey: "a1"}
 	l := link(n, uuid.MustParse(tk.Id), uuid.MustParse(tag.Id))
 
-	muts, out := actions.Inverse(action(update(tk, renamed), unlink(l)), now(inTrash(renamed, uuid.Must(uuid.NewV7())), tag))
+	muts, out := inverse(t, action(update(tk, renamed), unlink(l)), now(inTrash(renamed, uuid.Must(uuid.NewV7())), tag))
 	wantLines(t, n, muts)
 	wantOutcome(t, out, actions.Outcome{Kept: 1, KeptTitles: []string{"Q4 report"}, KeptKind: pb.EntityKind_ENTITY_KIND_TASK})
 }
@@ -408,7 +418,7 @@ func TestInverseLinks(t *testing.T) {
 	aJob, aHome := link(n, uuid.MustParse(a.Id), uuid.MustParse(job.Id)), link(n, uuid.MustParse(a.Id), uuid.MustParse(home.Id))
 	bJob, cGone := link(n, uuid.MustParse(b.Id), uuid.MustParse(job.Id)), link(n, uuid.MustParse(c.Id), uuid.MustParse(gone.Id))
 
-	muts, out := actions.Inverse(action(create(aJob), create(aHome), unlink(bJob), unlink(cGone)),
+	muts, out := inverse(t, action(create(aJob), create(aHome), unlink(bJob), unlink(cGone)),
 		now(a, b, c, job, home, inTrash(gone, uuid.Must(uuid.NewV7())), aJob))
 	wantLines(t, n, muts, "TASK_TAG CREATE B-job [task_id tag_id] B-job", "TASK_TAG PURGE A-job")
 	wantOutcome(t, out, actions.Outcome{Undone: 2, Kept: 1, KeptTitles: []string{"C"}, KeptKind: pb.EntityKind_ENTITY_KIND_TASK})
@@ -426,7 +436,7 @@ func TestInverseReversesTheAction(t *testing.T) {
 	renamed := with(tk, func(t *pb.Task) { t.Title = "Q4 report" })
 	urgent := with(renamed, func(t *pb.Task) { t.Priority = 3 })
 
-	muts, out := actions.Inverse(action(create(sub), update(parent, reopened), update(tk, renamed), update(renamed, urgent)),
+	muts, out := inverse(t, action(create(sub), update(parent, reopened), update(tk, renamed), update(renamed, urgent)),
 		now(sub, reopened, urgent))
 	wantLines(t, n, muts, "TASK UPDATE Report [title priority]", "TASK UPDATE Project [status]", "TASK DELETE Step")
 	if got := muts[0].GetTask(); got.GetTitle() != "Report" || got.GetPriority() != 0 {
@@ -523,7 +533,7 @@ func TestInverseKeepsGroupsNormalizationWouldErase(t *testing.T) {
 	meet := task(n.id("Meet"), "Meet")
 	meetAfter := with(meet, func(t *pb.Task) { at(t); t.Reminders = remind(15) })
 
-	muts, out := actions.Inverse(action(update(water, waterAfter), update(plants, plantsAfter), update(call, callAfter),
+	muts, out := inverse(t, action(update(water, waterAfter), update(plants, plantsAfter), update(call, callAfter),
 		update(idea, ideaAfter), update(meet, meetAfter)),
 		now(waterNow, plantsNow, callNow, ideaNow, meetAfter))
 	wantLines(t, n, muts, "TASK UPDATE Meet [schedule_kind start_date end_date start_at end_at tz reminders]")
@@ -535,7 +545,51 @@ func TestInverseKeepsGroupsNormalizationWouldErase(t *testing.T) {
 	gym := task(n.id("Gym"), "Gym")
 	gymAfter := with(gym, func(t *pb.Task) { at(t); t.Reminders = remind(15) })
 	gymNow := with(gymAfter, func(t *pb.Task) { t.Rrule, t.RepeatMode = "FREQ=WEEKLY", pb.RepeatMode_REPEAT_MODE_DUE })
-	muts, out = actions.Inverse(action(update(gym, gymAfter)), now(gymNow))
+	muts, out = inverse(t, action(update(gym, gymAfter)), now(gymNow))
 	wantLines(t, n, muts, "TASK UPDATE Gym [reminders]")
 	wantOutcome(t, out, actions.Outcome{Kept: 1, KeptTitles: []string{"Gym"}, KeptKind: pb.EntityKind_ENTITY_KIND_TASK})
+}
+
+// A row purged since the assistant's UPDATE (the person moved it to Trash and emptied it, within the 30 days) is gone
+// for good: nothing goes back, it is counted kept — and nothing panics on its absence (a task, a tag, a subtask the
+// series' completed occurrence reopened).
+func TestInverseKeepsRowsPurgedSince(t *testing.T) {
+	n := names{}
+	tk := task(n.id("Report"), "Report")
+	renamed := with(tk, func(t *pb.Task) { t.Title = "Q4 report" })
+	tag := &pb.Tag{Id: n.id("job").String(), Name: "job", Color: "red", SortKey: "a1"}
+	recolored := with(tag, func(g *pb.Tag) { g.Color = "blue" })
+
+	muts, out := inverse(t, action(update(tk, renamed), update(tag, recolored)), now())
+	wantLines(t, n, muts)
+	wantOutcome(t, out, actions.Outcome{Kept: 2, KeptTitles: []string{"Q4 report", "job"}})
+
+	series := with(task(n.id("Standup"), "Standup"), func(t *pb.Task) {
+		allDay(t, "2026-12-13", "2026-12-13")
+		t.Rrule, t.RepeatMode = "FREQ=DAILY", pb.RepeatMode_REPEAT_MODE_DUE
+	})
+	advanced := with(series, func(t *pb.Task) { allDay(t, "2026-12-14", "2026-12-14") })
+	notes := with(subtask(n.id("Notes"), uuid.MustParse(series.Id), "Notes"), func(t *pb.Task) { t.Status = pb.TaskStatus_TASK_STATUS_DONE })
+	notesOpen := with(notes, func(t *pb.Task) { t.Status = pb.TaskStatus_TASK_STATUS_TODO })
+	copied := with(task(n.id("copy"), "Standup"), func(t *pb.Task) { allDay(t, "2026-12-13", "2026-12-13"); t.Status = pb.TaskStatus_TASK_STATUS_DONE })
+	// Notes is purged: it is no longer below the series, so it is no part of the unit, and kept on its own.
+	muts, out = inverse(t, action(create(copied), update(series, advanced), update(notes, notesOpen)), now(advanced, copied))
+	wantLines(t, n, muts, "TASK UPDATE Standup [schedule_kind start_date end_date start_at end_at tz]", "TASK DELETE copy")
+	wantOutcome(t, out, actions.Outcome{Undone: 1, Kept: 1, KeptTitles: []string{"Notes"}, KeptKind: pb.EntityKind_ENTITY_KIND_TASK})
+}
+
+// A row that does not decode (bad stored data) is no reason to guess: the inverse fails, naming the row by its id, and
+// nothing is to be applied. A candidate the codec refuses to merge is only kept (TestInverseKeepsGroupChangedSince
+// and the others).
+func TestInverseFailsOnARowThatDoesNotDecode(t *testing.T) {
+	n := names{}
+	tk := task(n.id("Report"), "Report")
+	renamed := with(tk, func(t *pb.Task) { t.Title = "Q4 report" })
+	muts, _, err := actions.Inverse(action(update(tk, renamed)), now(with(renamed, func(t *pb.Task) { t.ListId = "not-a-list-id" })))
+	if err == nil || !strings.Contains(err.Error(), tk.Id) || muts != nil {
+		t.Fatalf("inverse of a row that does not decode: %v, %v; want an error naming %s and no mutation", n.lines(muts), err, tk.Id)
+	}
+	if strings.Contains(err.Error(), "Report") {
+		t.Fatalf("the error %q carries the title: ids only", err)
+	}
 }

@@ -90,3 +90,40 @@ func TestWriteChecksFollowTheAnnotations(t *testing.T) {
 		})
 	}
 }
+
+// A tool's work that panics fails that call alone (ruling R38): the handler recovers it, logs one error record with
+// the tool, the account and the stack — the panic's value only when it is the runtime's own (a nil pointer, say),
+// never a value that might carry the person's text — and answers errInternal.
+func TestHandlerRecoversAPanic(t *testing.T) {
+	var log bytes.Buffer
+	ts := &toolset{d: Deps{Log: slog.New(slog.NewTextHandler(&log, nil)), Now: time.Now}}
+	user := uuid.New()
+	req := &mcp.CallToolRequest{Extra: &mcp.RequestExtra{TokenInfo: &auth.TokenInfo{Extra: map[string]any{
+		CallerKey: Caller{UserID: user, WorkspaceID: uuid.New(), Write: true}}}}}
+	for _, c := range []struct {
+		name, want, never string
+		work              func()
+	}{
+		{"a runtime panic", "nil pointer dereference", "", func() {
+			var m map[string]*struct{ x int }
+			_ = m["x"].x
+		}},
+		{"a panic with a value", "string", "Buy milk", func() { panic("Buy milk") }},
+	} {
+		log.Reset()
+		h := handler(ts, "undo_change", true, func(context.Context, Caller, struct{}) (struct{}, error) {
+			c.work()
+			return struct{}{}, nil
+		})
+		_, _, err := h(context.Background(), req, struct{}{})
+		if err != errInternal {
+			t.Errorf("%s: answered %v, want errInternal", c.name, err)
+		}
+		got := log.String()
+		if strings.Count(got, "level=ERROR") != 1 || strings.Count(got, "\n") != 1 || !strings.Contains(got, "tool=undo_change") ||
+			!strings.Contains(got, "user="+user.String()) || !strings.Contains(got, "outcome=panic") || !strings.Contains(got, "stack=") ||
+			!strings.Contains(got, c.want) || (c.never != "" && strings.Contains(got, c.never)) {
+			t.Errorf("%s: logged %q, want one error record with the tool, the account, %q and the stack", c.name, got, c.want)
+		}
+	}
+}

@@ -54,7 +54,8 @@ person's other devices; the engine already loads each mutation's own row under t
      note's priority. So a group goes back only if the planner's own merge and normalization of the row as it would be
      written change nothing else — a group that would erase a field the person owns now (their repeat, their reminder,
      their priority) is kept with the row counted kept, until no written group does (ruling R37); the planner's code
-     decides, never a copy of its rules.
+     decides, never a copy of its rules. A row that does not decode fails the undo rather than guess; a row purged since
+     keeps everything.
    - **Creates, Trash and links:** a create goes to Trash in a new batch per root (what it created inside goes with
      it); a move to Trash restores its batch while the row is still in it; a restore trashes its root again while live;
      a link made is unlinked, a link removed made again with its id, while both ends are live. A tag's deletion is a

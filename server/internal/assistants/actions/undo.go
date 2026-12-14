@@ -117,7 +117,10 @@ func Undo(ctx context.Context, db *pgxpool.Pool, e Applier, now time.Time, user,
 	if err != nil {
 		return Outcome{}, fmt.Errorf("actions: undo %s: %w", id, err)
 	}
-	p := newPlan(a, current)
+	p, err := newPlan(a, current)
+	if err != nil {
+		return Outcome{}, fmt.Errorf("actions: undo %s: %w", id, err)
+	}
 	if len(p.muts) > engine.MaxMutations {
 		return Outcome{}, ErrTooLarge
 	}

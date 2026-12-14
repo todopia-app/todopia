@@ -2,6 +2,7 @@ package actions
 
 import (
 	"cmp"
+	"fmt"
 	"slices"
 
 	"github.com/google/uuid"
@@ -51,9 +52,15 @@ type Outcome struct {
 //     unit with the series' repeat and schedule and the series' subtasks its advance reopened: undone together while
 //     the series is live and its repeat and schedule are still what the action wrote, else kept whole. A "this and
 //     following" split, whose new series is such a copy with its copied subtasks, is one unit likewise.
-func Inverse(a Action, current map[uuid.UUID]*pb.Change) ([]*pb.Mutation, Outcome) {
-	p := newPlan(a, current)
-	return p.muts, p.outcome()
+//
+// err is a row that does not decode or encode on the way (bad stored data, named by its kind and id): the inverse is
+// then not to be applied.
+func Inverse(a Action, current map[uuid.UUID]*pb.Change) ([]*pb.Mutation, Outcome, error) {
+	p, err := newPlan(a, current)
+	if err != nil {
+		return nil, Outcome{}, err
+	}
+	return p.muts, p.outcome(), nil
 }
 
 // plan is an inverse being built: its mutations, the item each one is for, and the items' outcomes.
@@ -77,6 +84,15 @@ type plan struct {
 	owner []uuid.UUID
 	items map[uuid.UUID]*item
 	order []uuid.UUID
+	// err is the first row that did not decode or encode: the plan stops there.
+	err error
+}
+
+// fail records err as the plan's (the first one stands).
+func (p *plan) fail(err error) {
+	if p.err == nil {
+		p.err = fmt.Errorf("actions: inverse: %w", err)
+	}
 }
 
 // rowLog is a row's steps in the action, in order.
@@ -103,7 +119,7 @@ type item struct {
 	undone, kept bool
 }
 
-func newPlan(a Action, current map[uuid.UUID]*pb.Change) *plan {
+func newPlan(a Action, current map[uuid.UUID]*pb.Change) (*plan, error) {
 	p := &plan{a: a, current: current, logs: map[uuid.UUID]*rowLog{}, created: map[uuid.UUID]bool{}, series: map[uuid.UUID]*unit{},
 		unitOf: map[uuid.UUID]*unit{}, trashing: map[uuid.UUID]bool{}, sim: map[uuid.UUID]protoreflect.Message{},
 		links: map[uuid.UUID]bool{}, items: map[uuid.UUID]*item{}}
@@ -127,10 +143,16 @@ func newPlan(a Action, current map[uuid.UUID]*pb.Change) *plan {
 		}
 	}
 	p.findUnits()
+	if p.err != nil {
+		return nil, p.err
+	}
 	p.findTrashing()
 	p.registerItems()
 	p.run()
-	return p
+	if p.err != nil {
+		return nil, p.err
+	}
+	return p, nil
 }
 
 // --- units ---
@@ -175,7 +197,11 @@ func (p *plan) findUnits() {
 		}
 		// The series' schedule and repeat must go back whole, the planner's normalization allowing (R37).
 		write, _ := p.choose(pb.EntityKind_ENTITY_KIND_TASK, before, after, cur, un, nil)
-		write, _ = settle(pb.EntityKind_ENTITY_KIND_TASK, cur, before, write)
+		write, _, err := settle(pb.EntityKind_ENTITY_KIND_TASK, cur, before, write)
+		if err != nil {
+			p.fail(err)
+			return
+		}
 		for _, g := range [][]string{schedulePaths, repeatPaths} {
 			if !sameGroup(before, after, g) && !slices.ContainsFunc(write, func(w []string) bool { return w[0] == g[0] }) {
 				un.holds = false
@@ -422,6 +448,9 @@ func (p *plan) run() {
 	}
 	slices.SortFunc(evs, func(x, y event) int { return cmp.Compare(y.pos, x.pos) })
 	for _, e := range evs {
+		if p.err != nil {
+			return
+		}
 		e.do()
 	}
 }
@@ -446,7 +475,11 @@ func (p *plan) revert(kind pb.EntityKind, id uuid.UUID, run []int) {
 	reopened := p.unitOf[id]
 	cur := p.sim[id]
 	write, kept := p.choose(kind, before, after, cur, series, reopened)
-	write, unsafe := settle(kind, cur, before, write)
+	write, unsafe, err := settle(kind, cur, before, write)
+	if err != nil {
+		p.fail(err)
+		return
+	}
 	// A subtask its unit's kept reopening leaves as it is counts with the series.
 	if (kept || len(unsafe) > 0) && (reopened == nil || reopened.holds) {
 		p.kept(id)

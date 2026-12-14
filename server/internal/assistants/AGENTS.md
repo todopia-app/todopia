@@ -76,8 +76,9 @@
   `TestUndoLoserOfARace`, a racer `Applier` that completes the other undo first); one refused in part is marked, its refused items counted kept — not undone —
   by title (`TestUndoPartlyRefusedReportsKept`). The undo is no action (no redo); `WithMeta` and `WithUndo` share one
   context key, the later wins (`TestUndoAndMetaExclusive`).
-  - `Inverse(a, current) ([]*pb.Mutation, Outcome)` is a pure function over the action and the rows now (unit tests in
-    `inverse_test.go` build both in memory). It runs the action backwards, each step's inverse on the rows as the
+  - `Inverse(a, current) ([]*pb.Mutation, Outcome, error)` is a pure function over the action and the rows now (unit
+    tests in `inverse_test.go` build both in memory); its error is a row that does not decode or encode (bad stored
+    data, named by kind and id, never a title): Undo fails then rather than guess (`TestInverseFailsOnARowThatDoesNotDecode`). It runs the action backwards, each step's inverse on the rows as the
     later steps' inverses leave them: a row's UPDATE steps (consecutive in its own steps) go back as **one** UPDATE to
     the row before the first of them, group by group (`Groups`: the web's masks — a task's schedule `SCHEDULE_PATHS`,
     repeat `REPEAT_PATHS`, `reminders`, place `list_id parent_task_id sort_key`, status `status completed_at`
@@ -93,7 +94,10 @@
     priority — is the trigger (the group whose removal alone stops it; all written when none alone does): both kept,
     the row counted kept, repeated until stable (keeping the schedule can let the action's default reminder go back:
     `TestInverseKeepsGroupsNormalizationWouldErase`, `TestUndoKeepsWhatNormalizationWouldErase`). A repeat unit holds
-    only if its series' schedule and repeat survive it. A create goes to Trash even if
+    only if its series' schedule and repeat survive it. A candidate the codec refuses to merge (a planner reject) is
+    kept; a row purged since (no row) keeps everything without a normalization run (`TestInverseKeepsRowsPurgedSince`).
+    It runs without the codec's facts (`task.Facts{}`), skipping one rule on purpose: a subtask's list following its
+    parent's only rewrites `list_id` inside the place group being put back, nothing the person owns elsewhere. A create goes to Trash even if
     edited since (a DELETE without a batch, Undo mints it), a row created under another created one going with it (no
     batch of its own) unless the person moved it out since, the links made on what it created going to Trash with
     their task; one already in Trash or purged is left. A DELETE restores its batch while the row is still in it; a

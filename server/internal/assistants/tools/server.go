@@ -6,7 +6,10 @@ package tools
 import (
 	"context"
 	"errors"
+	"fmt"
 	"log/slog"
+	"runtime"
+	"runtime/debug"
 	"time"
 
 	"github.com/google/uuid"
@@ -106,16 +109,27 @@ func readOnly(title string) *mcp.ToolAnnotations {
 // write tool's (write) spends assistants.call and assistants.write in one Allow and is refused to a grant without
 // tasks:write, which spends the call limit only. A refusal reaches the assistant as itself, never a wrapped cause; any
 // other error is logged and answered as errInternal. Each call logs one line: the tool, the account, the duration and
-// the outcome — never the arguments or the result.
+// the outcome — never the arguments or the result. A panic in the call fails that call alone (ruling R38: the SDK runs
+// a call in a goroutine without a recover, so it would end the server): recovered, logged as the call's line with
+// outcome panic and the stack, and answered errInternal.
 func handler[In, Out any](t *toolset, tool string, write bool, h func(context.Context, Caller, In) (Out, error)) mcp.ToolHandlerFor[In, Out] {
-	return func(ctx context.Context, req *mcp.CallToolRequest, in In) (*mcp.CallToolResult, Out, error) {
+	return func(ctx context.Context, req *mcp.CallToolRequest, in In) (res *mcp.CallToolResult, out Out, err error) {
 		start := time.Now()
 		var zero Out
+		user := uuid.Nil
+		defer func() {
+			if r := recover(); r != nil {
+				t.d.Log.ErrorContext(ctx, "assistants: tool call", "tool", tool, "user", user.String(), "duration", time.Since(start),
+					"outcome", "panic", "panic", panicText(r), "stack", string(debug.Stack()))
+				res, out, err = nil, zero, errInternal
+			}
+		}()
 		c, err := CallerFrom(req)
 		if err != nil {
 			t.log(ctx, tool, uuid.Nil, start, err)
 			return nil, zero, errInternal
 		}
+		user = c.UserID
 		if t.d.Limits != nil {
 			checks := []ratelimit.Check{{Rule: callRule, Key: c.UserID.String()}}
 			if write && c.Write {
@@ -131,16 +145,25 @@ func handler[In, Out any](t *toolset, tool string, write bool, h func(context.Co
 			t.log(ctx, tool, c.UserID, start, errViewOnly)
 			return nil, zero, errViewOnly
 		}
-		out, err := h(ctx, c, in)
+		got, err := h(ctx, c, in)
 		t.log(ctx, tool, c.UserID, start, err)
 		if err == nil {
-			return nil, out, nil
+			return nil, got, nil
 		}
 		if r, ok := asRefusal(err); ok {
 			return nil, zero, r
 		}
 		return nil, zero, errInternal
 	}
+}
+
+// panicText is what a recovered panic logs: the runtime's own message (a nil pointer, an index out of range), else
+// only the value's type — a panic's value might carry the person's text, which never goes to the log.
+func panicText(r any) string {
+	if re, ok := r.(runtime.Error); ok {
+		return re.Error()
+	}
+	return fmt.Sprintf("%T", r)
 }
 
 // asRefusal is the refusal err is or wraps, errInternal excepted: that one stands for a failure, whose cause is logged.
