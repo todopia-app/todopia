@@ -195,7 +195,7 @@
     /* The card it becomes (`Card.svelte`): the list's colour edge and surface, the card's shadow and checkbox, the
        title and time where the card has them; outlined in the card's focus ring, the field being focused. */
     --edge-r: calc(var(--card-edge) + (1 - sign(var(--card-edge))) * var(--radius-card) / 4);
-    padding: 0.1875rem 0.25rem 0.1875rem 1.625rem;
+    padding: 0.25rem 0.25rem 0.25rem 1.625rem;
     border-left: var(--card-edge) solid var(--hue-edge);
     border-radius:
       var(--edge-r) calc(var(--radius-card) / 4) calc(var(--radius-card) / 4) var(--edge-r) /
@@ -205,8 +205,9 @@
     box-shadow: var(--card-shadow);
     background: var(--hue-surface);
     color: var(--card-text);
-    font-size: var(--text-15);
-    line-height: 1.25rem;
+    font-size: var(--text-13);
+    line-height: 1.125rem;
+    letter-spacing: -0.006em;
     pointer-events: auto;
     /* A drag of its body, the field's included, moves it (the calendar's gestures); a click still puts the caret. */
     cursor: grab;
@@ -264,7 +265,7 @@
     top: 0.375rem;
     right: 0.375rem;
     color: var(--card-text-muted);
-    font-size: var(--text-12);
+    font-size: var(--text-11);
     line-height: 0.875rem;
     font-variant-numeric: tabular-nums;
     white-space: nowrap;
@@ -296,7 +297,7 @@
   /* On a card the field is the title's one line at the top, the time right under it (as `Card.svelte`). */
   .draft:not(.bar) .field {
     flex: none;
-    height: 1.25rem;
+    height: 1.125rem;
   }
   .field::placeholder {
     color: var(--card-text-muted);

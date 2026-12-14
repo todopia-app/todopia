@@ -1183,17 +1183,17 @@
     /* Where a list's task's checkbox starts, one level in: under the start of its list's name, as a
        subtask's under its parent's title (widgets/tree-indent; owner 2026-11-23). `ListRow`: padding
        + chevron + gap + dot with its margins + gap + the name's padding, per pointer size. */
-    --tree-task-base: 62px;
+    --tree-task-base: 42px;
     /* `TaskRow`'s chevron pull (its own `--chevron-pull`), for the drop indicators' `taskInset`. */
-    --chevron-pull: 1.625rem;
+    --chevron-pull: 1.25rem;
   }
   /* On a coarse pointer the tree's indent stops growing past `COARSE_TREE_LEVELS` (widgets/tree-indent; owner
      2026-11-23), so a deep row keeps its 44 px "+" and ⋯ on a phone. */
   @media (pointer: coarse) {
     .sidebar {
-      --tree-task-base: 70px;
+      --tree-task-base: 56px;
       --tree-deep-indent: 0;
-      --chevron-pull: 1.75rem;
+      --chevron-pull: 1.5rem;
     }
   }
   .sidebar[hidden] {
@@ -1230,8 +1230,9 @@
     align-items: center;
     min-height: var(--btn);
     margin: 0;
-    font-size: var(--text-16);
+    font-size: var(--text-14);
     font-weight: 600;
+    letter-spacing: -0.01em;
   }
   .tools {
     position: absolute;
@@ -1319,7 +1320,7 @@
   .toggle {
     display: flex;
     align-items: center;
-    gap: var(--space-2);
+    gap: 0.375rem;
     box-sizing: border-box;
     width: calc(100% - var(--inset, 0px));
     height: 100%;
@@ -1330,7 +1331,7 @@
     background: transparent;
     color: var(--muted-foreground);
     font: inherit;
-    font-size: var(--text-15);
+    font-size: var(--text-12);
     text-align: left;
     cursor: var(--cursor-hand);
     transition:
@@ -1339,8 +1340,8 @@
   }
   .toggle.group {
     color: var(--foreground);
-    font-size: var(--text-15);
-    font-weight: 500;
+    font-size: var(--text-13);
+    font-weight: 600;
   }
   .label {
     flex: 1;
@@ -1348,8 +1349,8 @@
   }
   .count {
     flex: none;
-    color: var(--muted-foreground);
-    font-size: var(--text-15);
+    color: color-mix(in oklch, var(--muted-foreground) 75%, transparent);
+    font-size: var(--text-12);
     font-weight: 400;
     font-variant-numeric: tabular-nums;
   }

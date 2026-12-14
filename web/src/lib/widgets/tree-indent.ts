@@ -6,7 +6,7 @@
 // (TaskRow: the 18 px checkbox + the 12 px gap + the title's 4 px padding).
 
 /** px per tree level (lists, subtasks) for the first `WIDE_LEVELS` levels below the top. */
-export const TREE_STEP = 34;
+export const TREE_STEP = 22;
 
 /**
  * Levels below the top that take the full `TREE_STEP`; deeper ones take `DEEP_STEP` (owner 2026-11-21,
@@ -14,7 +14,7 @@ export const TREE_STEP = 34;
  * sidebar and off a phone; the common shallow tree keeps its look.
  */
 export const WIDE_LEVELS = 3;
-export const DEEP_STEP = 16;
+export const DEEP_STEP = 12;
 
 /** The indent of `levels` steps below the top: `TREE_STEP` each for the first `WIDE_LEVELS`, then `DEEP_STEP`. */
 export function treeOffset(levels: number): number {
@@ -54,7 +54,7 @@ export function listIndent(depth: number): string {
  */
 export function taskIndent(depth: number): string {
   if (depth <= 1) return "var(--space-2)";
-  return `calc(var(--tree-task-base, 34px) + ${depthOffset(depth - 1)})`;
+  return `calc(var(--tree-task-base, 22px) + ${depthOffset(depth - 1)})`;
 }
 
 /**
@@ -74,6 +74,6 @@ export function listInset(depth: number): string {
  * left of the row's own start.
  */
 export function taskInset(depth: number, chevron = false): string {
-  const room = chevron ? "var(--chevron-pull, 1.625rem) + var(--space-3)" : "var(--space-4)";
+  const room = chevron ? "var(--chevron-pull, 1.25rem) + var(--space-2)" : "var(--space-3)";
   return `max(0px, ${taskIndent(depth)} - (${room}))`;
 }

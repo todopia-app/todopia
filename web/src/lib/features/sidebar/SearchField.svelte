@@ -73,6 +73,12 @@
   .search :global(input) {
     padding-right: 2.25rem;
     padding-left: 2rem;
+    font-size: var(--text-13);
+  }
+  @media (pointer: coarse) {
+    .search :global(input) {
+      font-size: var(--text-16);
+    }
   }
   /* The browser's own clear button: this field has its own. */
   .search :global(input::-webkit-search-cancel-button) {
@@ -103,8 +109,8 @@
     background: var(--muted);
     color: var(--foreground);
     font-family: var(--font-mono);
-    font-size: var(--text-15);
-    line-height: 1.4;
+    font-size: var(--text-11);
+    line-height: 1.3;
     pointer-events: none;
   }
 </style>

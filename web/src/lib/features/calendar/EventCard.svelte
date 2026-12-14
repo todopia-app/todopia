@@ -141,8 +141,9 @@
     background: transparent;
     color: inherit;
     font: inherit;
-    font-size: var(--text-15);
-    line-height: 1.25rem;
+    font-size: var(--text-13);
+    line-height: 1.125rem;
+    letter-spacing: -0.006em;
     text-align: left;
     cursor: var(--cursor-hand);
     touch-action: manipulation;
@@ -153,7 +154,7 @@
     flex-direction: column;
     min-width: 0;
     min-height: 0;
-    padding-block: 0.1875rem;
+    padding-block: 0.25rem;
     overflow: hidden;
     container-type: size;
   }

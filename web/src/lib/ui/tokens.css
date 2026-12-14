@@ -129,10 +129,11 @@
   --space-5: 1.5rem;
   --space-6: 2rem;
 
-  /* Font sizes: 12 / 15 / 16 / 18 px. One size, 15, for all interface text (owner, 2026-11-20); 12 the
-     time range under a calendar card's title (owner, 2026-11-21: as TickTick); 16 is the touch input
-     size (no iOS zoom), 18 a title */
+  /* Font sizes: 11 / 12 / 13 / 14 / 15 / 16 / 18 px. */
+  --text-11: 0.6875rem;
   --text-12: 0.75rem;
+  --text-13: 0.8125rem;
+  --text-14: 0.875rem;
   --text-15: 0.9375rem;
   --text-16: 1rem;
   --text-18: 1.125rem;

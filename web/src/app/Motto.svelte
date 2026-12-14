@@ -126,7 +126,7 @@
        leads; the pointer still brightens it to the full ink. */
     color: color-mix(in oklch, var(--muted-foreground) 75%, transparent);
     font: inherit;
-    font-size: 0.8125rem;
+    font-size: var(--text-12);
     text-align: center;
     transition: color var(--transition-duration-fast) var(--ease-out);
   }

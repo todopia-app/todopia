@@ -274,8 +274,9 @@
     background: transparent;
     color: inherit;
     font: inherit;
-    font-size: var(--text-15);
-    line-height: 1.25rem;
+    font-size: var(--text-13);
+    line-height: 1.125rem;
+    letter-spacing: -0.006em;
     text-align: left;
     cursor: var(--cursor-hand);
     touch-action: manipulation;
@@ -288,7 +289,7 @@
     flex-direction: column;
     min-width: 0;
     min-height: 0;
-    padding-block: 0.1875rem;
+    padding-block: 0.25rem;
     overflow: hidden;
     container-type: size;
   }
@@ -377,7 +378,7 @@
   /* UX polish 3: shorter than a line (a 15-minute card on a zoomed-out day): the title's line shrinks to the card,
      so it sits centred; under 15 px no text at all, only the card's colour and edge (the name and the editor still
      say it): a clipped half line was noise. The title stays 15 px (one size, owner 2026-11-20). */
-  @container (height < 1.25rem) {
+  @container (height < 1.125rem) {
     .open {
       line-height: 100cqh;
     }

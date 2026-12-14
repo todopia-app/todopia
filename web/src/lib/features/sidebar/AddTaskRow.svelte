@@ -41,7 +41,7 @@
   .add {
     display: flex;
     align-items: center;
-    gap: var(--space-3);
+    gap: 0.375rem;
     box-sizing: border-box;
     /* The pill starts where a task row's does (widgets/tree-indent `taskInset`). */
     width: calc(100% - var(--inset));
@@ -53,7 +53,7 @@
     background: transparent;
     color: var(--muted-foreground);
     font: inherit;
-    font-size: var(--text-15);
+    font-size: var(--text-12);
     text-align: left;
     cursor: var(--cursor-hand);
     opacity: 0;
@@ -76,7 +76,7 @@
   }
   .zero {
     margin-left: auto;
-    font-size: var(--text-15);
+    font-size: var(--text-12);
     white-space: nowrap;
   }
   /* Its focus tint only while the keyboard drives (`data-input`, `ui/input-modality.ts`); focused, it shows in every mode. */

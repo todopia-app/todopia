@@ -20,16 +20,18 @@
     height: 0.875rem;
     overflow: hidden;
     color: var(--time-color, var(--card-text-muted));
-    font-size: var(--text-12);
+    font-size: var(--text-11);
+    font-variant-numeric: tabular-nums;
     line-height: 0.875rem;
+    opacity: 0.82;
   }
   .gate,
   .range {
     display: inline-block;
     white-space: nowrap;
   }
-  /* Under the title's 20 px line there is no room for a 14 px time line (alone: no room for one at all). */
-  @container (height < 2.125rem) {
+  /* Under the title's 18 px line there is no room for a 14 px time line (alone: no room for one at all). */
+  @container (height < 2rem) {
     .time:not(.alone) {
       display: none;
     }

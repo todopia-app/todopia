@@ -158,7 +158,7 @@
     aria-label={collapsed ? `Expand ${list.name}` : `Collapse ${list.name}`}
     onclick={() => commands.run("sidebar.toggleCollapsed", { key: list.id })}
   >
-    <Icon name={collapsed ? "chevron-right" : "chevron-down"} size={16} />
+    <Icon name={collapsed ? "chevron-right" : "chevron-down"} size={14} />
   </button>
   <span class="dot" aria-hidden="true"></span>
   {#if editing}
@@ -201,7 +201,7 @@
   .row {
     display: flex;
     align-items: center;
-    gap: var(--space-2);
+    gap: var(--space-1);
     box-sizing: border-box;
     height: 32px;
     /* The pill starts at the list's indent (`listInset`, the margin), the chevron a `--space-1` in. */
@@ -226,7 +226,7 @@
     align-items: center;
     justify-content: center;
     flex: none;
-    width: 1.5rem;
+    width: 1.125rem;
     height: 1.75rem;
     padding: 0;
     border: 0;
@@ -245,12 +245,12 @@
   /* The hue's ink on a ring of its surface. */
   .dot {
     flex: none;
-    width: 0.625rem;
-    height: 0.625rem;
-    margin: 0 0.125rem;
+    width: 0.5rem;
+    height: 0.5rem;
+    margin: 0 0.0625rem;
     border-radius: var(--radius-full);
     background: var(--hue-ink);
-    box-shadow: 0 0 0 0.1875rem var(--hue-surface);
+    box-shadow: 0 0 0 0.125rem var(--hue-surface);
   }
   .name,
   .edit {
@@ -258,13 +258,14 @@
     min-width: 0;
     box-sizing: border-box;
     height: 1.75rem;
-    padding: 0 var(--space-1);
+    padding: 0 0.125rem;
     border: 0;
     background: transparent;
     color: inherit;
     font: inherit;
-    font-size: var(--text-15);
-    font-weight: 500;
+    font-size: var(--text-13);
+    font-weight: 600;
+    letter-spacing: -0.006em;
     text-align: left;
   }
   .name {
@@ -288,8 +289,8 @@
   }
   .count {
     flex: none;
-    color: var(--muted-foreground);
-    font-size: var(--text-15);
+    color: color-mix(in oklch, var(--muted-foreground) 75%, transparent);
+    font-size: var(--text-12);
     font-variant-numeric: tabular-nums;
   }
   /* On the hovered or focused (--accent) row, --muted-foreground is 4.47:1 (light): use the first Loam token that passes. */

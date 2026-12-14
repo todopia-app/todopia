@@ -282,7 +282,7 @@
       aria-label={collapsed ? `Expand ${name}` : `Collapse ${name}`}
       onclick={() => commands.run("sidebar.toggleCollapsed", { key: task.id })}
     >
-      <Icon name={collapsed ? "chevron-right" : "chevron-down"} size={16} />
+      <Icon name={collapsed ? "chevron-right" : "chevron-down"} size={14} />
     </button>
   {/if}
   {#if isNote(task)}
@@ -365,21 +365,31 @@
   .row {
     display: flex;
     align-items: center;
-    gap: var(--space-3);
+    gap: var(--space-1);
     box-sizing: border-box;
     height: 32px;
     /* The pill starts at `--inset` (`taskInset`: a little before the checkbox, or before the chevron), the
        checkbox still at `--indent`. */
-    --chevron-pull: 1.625rem;
+    --chevron-pull: 1.25rem;
     margin-left: var(--inset);
     padding: 0 var(--space-2) 0 calc(var(--indent) - var(--inset));
     border-radius: var(--radius-control);
     color: var(--foreground);
   }
+  .row :global(.check),
+  .row :global(.note-mark) {
+    width: 1rem;
+    height: 1rem;
+  }
   @media (pointer: coarse) {
     .row {
-      --chevron-pull: 1.75rem;
+      --chevron-pull: 1.5rem;
       height: 44px;
+    }
+    .row :global(.check),
+    .row :global(.note-mark) {
+      width: 1.375rem;
+      height: 1.375rem;
     }
   }
   .row.two {
@@ -509,7 +519,7 @@
     width: 1rem;
     height: 1.75rem;
     margin-left: calc(-1 * min(var(--chevron-pull), var(--indent)));
-    margin-right: calc(var(--chevron-pull) - 1rem - var(--space-3));
+    margin-right: calc(var(--chevron-pull) - 1rem - var(--space-1));
     padding: 0;
     border: 0;
     border-radius: var(--radius-control);
@@ -540,12 +550,13 @@
     min-width: 0;
     box-sizing: border-box;
     height: 1.75rem;
-    padding: 0 var(--space-1);
+    padding: 0 0.125rem;
     border: 0;
     background: transparent;
     color: inherit;
     font: inherit;
-    font-size: var(--text-15);
+    font-size: var(--text-13);
+    letter-spacing: -0.006em;
     text-align: left;
   }
   .title {
@@ -579,7 +590,7 @@
     padding: 0 var(--space-1);
     overflow: hidden;
     color: var(--muted-foreground);
-    font-size: var(--text-15);
+    font-size: var(--text-12);
     white-space: nowrap;
   }
   /* Matched words are bold, as in the palette (no highlight colour). */

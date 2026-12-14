@@ -259,8 +259,7 @@
     /* Plain, as the grid's strip (quiet UI 2026-12-13: no hatch). */
     background: var(--night-strip-bg);
     color: var(--muted-foreground);
-    /* 13 px, the hour labels' size. */
-    font-size: 0.8125rem;
+    font-size: var(--text-11);
     font-variant-numeric: tabular-nums;
     white-space: nowrap;
   }

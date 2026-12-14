@@ -1161,7 +1161,7 @@
               aria-expanded={v.headerExpanded}
               onclick={() => commands.run("calendar.toggleHeader")}
             >
-              <span class="all-day-label">All day</span>
+              <span class="all-day-label">all day</span>
               <Icon name={v.headerExpanded ? "chevron-up" : "chevron-down"} size={12} />
             </button>
           {/if}
@@ -1307,9 +1307,9 @@
     border: 0;
     border-radius: var(--radius-control);
     background: transparent;
-    color: var(--foreground);
+    color: var(--secondary-foreground);
     font: inherit;
-    font-size: var(--text-15);
+    font-size: var(--text-13);
     cursor: var(--cursor-hand);
   }
   .view-switch :global(svg) {
@@ -1347,6 +1347,7 @@
   .nav :global(.btn.ghost) {
     padding: 0 var(--space-2);
     color: var(--secondary-foreground);
+    font-size: var(--text-13);
     font-weight: 400;
   }
   @media (pointer: coarse) {
@@ -1390,8 +1391,8 @@
     color: var(--foreground);
     font: inherit;
     font-size: var(--text-15);
-    /* UX polish 3: medium, not semibold, so the period does not compete with the cards' titles. */
-    font-weight: 500;
+    font-weight: 600;
+    letter-spacing: -0.01em;
     white-space: nowrap;
     cursor: var(--cursor-hand);
     transition: background-color var(--transition-duration-fast) var(--ease-out);
@@ -1534,7 +1535,7 @@
     touch-action: manipulation;
   }
   .weekday {
-    font-size: 0.75rem;
+    font-size: var(--text-11);
     font-weight: 500;
     letter-spacing: 0.06em;
     line-height: 1rem;
@@ -1549,7 +1550,7 @@
     padding: 0 0.25rem;
     border-radius: var(--radius-control);
     color: var(--foreground);
-    font-size: 1.25rem;
+    font-size: var(--text-18);
     font-weight: 400;
     font-variant-numeric: tabular-nums lining-nums;
     line-height: 1;
@@ -1579,6 +1580,7 @@
   .date-cell.today .date-label:hover .day-num {
     background: var(--brand);
     color: var(--brand-foreground);
+    font-weight: 500;
   }
   /* A 44 px touch target on a coarse pointer (ui/AGENTS.md): an inset pseudo-element, no layout shift. */
   @media (pointer: coarse) {
@@ -1599,9 +1601,8 @@
     position: absolute;
     top: calc(var(--hour) / 24 * 100%);
     right: var(--space-2);
-    color: var(--muted-foreground);
-    /* 13 px (owner, top bar polish 2026-11-20): the hour labels step back from the cards' 15 px text. */
-    font-size: 0.8125rem;
+    color: color-mix(in oklch, var(--muted-foreground) 72%, transparent);
+    font-size: var(--text-11);
     font-variant-numeric: tabular-nums;
     line-height: 1;
     white-space: nowrap;
@@ -1633,9 +1634,8 @@
     box-sizing: border-box;
     height: var(--lane);
     padding-right: var(--space-2);
-    color: var(--muted-foreground);
-    /* 13 px like the hour labels (owner 2026-11-30), so the 64 px gutter holds "All day ⌄". */
-    font-size: 0.8125rem;
+    color: color-mix(in oklch, var(--muted-foreground) 72%, transparent);
+    font-size: var(--text-11);
     white-space: nowrap;
   }
   .toggle {

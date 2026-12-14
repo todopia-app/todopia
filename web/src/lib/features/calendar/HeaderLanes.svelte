@@ -302,9 +302,8 @@
     /* A checked box in the card's own colours (Neon's lit cards take a dark box). */
     --primary: var(--card-check);
     --primary-foreground: var(--card-check-foreground);
-    /* 13 px, a step under the timed cards' titles (quiet UI 2026-12-13): the lane is the day's notes, the grid its plan. */
-    font-size: 0.8125rem;
-    line-height: 1.25rem;
+    font-size: var(--text-13);
+    line-height: 1.125rem;
   }
   /* A plain bar is its list's tint alone, no colour edge (quiet UI 2026-12-13: a lane of stacked edges read as a second
      grid). A cover, a won't-do (its grey surface: the edge is its list's colour) and an unanswered event keep it. */

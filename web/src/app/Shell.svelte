@@ -1259,7 +1259,7 @@
   .palette-key kbd {
     color: inherit;
     font-family: var(--font-mono);
-    font-size: var(--text-15);
+    font-size: var(--text-12);
     line-height: 1.4;
   }
   @media (hover: hover) and (pointer: fine) {

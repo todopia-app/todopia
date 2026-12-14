@@ -164,8 +164,9 @@
     border-radius: calc(var(--radius-card) / 4);
     background: color-mix(in oklab, var(--surface) 80%, transparent);
     color: var(--card-text);
-    font-size: var(--text-15);
-    line-height: 1.25rem;
+    font-size: var(--text-13);
+    line-height: 1.125rem;
+    letter-spacing: -0.006em;
     pointer-events: none;
     will-change: transform;
     /* Lifted off the grid (UX polish 2026-11-19): raised by a shadow while it moves. */
@@ -228,7 +229,7 @@
     border-radius: calc(var(--radius-card) / 4);
   }
   .create .text {
-    padding-block: 0.1875rem;
+    padding-block: 0.25rem;
   }
   .create:not(.bar) .check {
     position: absolute;
@@ -258,7 +259,7 @@
     top: 0.375rem;
     right: 0.375rem;
     color: var(--card-text-muted);
-    font-size: var(--text-12);
+    font-size: var(--text-11);
     line-height: 0.875rem;
     font-variant-numeric: tabular-nums;
     white-space: nowrap;

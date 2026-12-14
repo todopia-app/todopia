@@ -38,7 +38,7 @@
     border-radius: var(--radius-control);
     background: var(--background);
     color: var(--foreground);
-    font-size: 0.8125rem;
+    font-size: var(--text-11);
     font-weight: 600;
     font-variant-numeric: tabular-nums;
     line-height: 1;
