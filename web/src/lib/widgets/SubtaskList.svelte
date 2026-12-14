@@ -418,7 +418,14 @@
     white-space: nowrap;
     cursor: var(--cursor-hand);
   }
+  .row :global(.box) {
+    --input: transparent;
+  }
   /* A closed subtask is muted, no strike (owner 2026-11-24), as its sidebar row. */
+  .done {
+    --primary: color-mix(in oklch, var(--muted-foreground) 24%, var(--card, var(--background)));
+    --primary-foreground: color-mix(in oklch, var(--foreground) 72%, transparent);
+  }
   .done .title {
     color: var(--muted-foreground);
   }

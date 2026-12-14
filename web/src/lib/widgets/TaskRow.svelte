@@ -376,6 +376,9 @@
     border-radius: var(--radius-control);
     color: var(--foreground);
   }
+  .row :global(.box) {
+    --input: transparent;
+  }
   .row :global(.check),
   .row :global(.note-mark) {
     width: 1rem;
@@ -612,7 +615,11 @@
     }
   }
   /* The completion moment (spec 2026-11-18-completion-moment §1): the title fades to muted. No strike (owner
-     2026-11-24, like the calendar's cards): a done row reads by its muted title and its checked box. */
+     2026-11-24, like the calendar's cards): a done row reads by its muted title and its quiet checked box. */
+  .done {
+    --primary: color-mix(in oklch, var(--muted-foreground) 24%, var(--sidebar, var(--background)));
+    --primary-foreground: color-mix(in oklch, var(--foreground) 72%, transparent);
+  }
   .done .title {
     color: var(--muted-foreground);
   }
