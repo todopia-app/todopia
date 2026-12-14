@@ -31,11 +31,11 @@ export const TILES: Readonly<Record<string, ThemeTile>> = {
     accent: "oklch(0.34 0.008 75)",
     onAccent: "oklch(0.97 0.006 86)",
     font: '"Inter Variable"',
-    control: "624.9375rem",
+    control: "0.625rem",
     ink: "oklch(0.31 0.006 75)",
-    radius: "1.5rem",
-    check: "calc(1.5rem / 4)",
-    edge: "3px",
+    radius: "1.125rem",
+    check: "0.375rem",
+    edge: "0px",
     list: "oklch(0.46 0.17 248)",
   },
   paper: {
@@ -48,7 +48,7 @@ export const TILES: Readonly<Record<string, ThemeTile>> = {
     ink: "oklch(0.257 0.022 64)",
     radius: "0.5rem",
     check: "calc(0.5rem / 4)",
-    edge: "3px",
+    edge: "0px",
     list: "oklch(0.480 0.080 255)",
   },
   blossom: {
@@ -74,7 +74,7 @@ export const TILES: Readonly<Record<string, ThemeTile>> = {
     ink: "oklch(0.324 0.036 175)",
     radius: "1.5rem",
     check: "calc(1.5rem / 4)",
-    edge: "3px",
+    edge: "0px",
     list: "oklch(0.5 0.12 240)",
   },
   lavender: {
@@ -87,7 +87,7 @@ export const TILES: Readonly<Record<string, ThemeTile>> = {
     ink: "oklch(0.303 0.048 292)",
     radius: "1.5rem",
     check: "calc(1.5rem / 4)",
-    edge: "3px",
+    edge: "0px",
     list: "oklch(0.5 0.12 255)",
   },
   nordic: {
@@ -100,7 +100,7 @@ export const TILES: Readonly<Record<string, ThemeTile>> = {
     ink: "oklch(0.245 0.01 248)",
     radius: "0.5rem",
     check: "0.125rem",
-    edge: "3px",
+    edge: "0px",
     list: "oklch(0.47 0.095 245)",
   },
   ann: {
@@ -113,7 +113,7 @@ export const TILES: Readonly<Record<string, ThemeTile>> = {
     ink: "oklch(0.43 0.012 330)",
     radius: "1.5rem",
     check: "calc(1.5rem / 4)",
-    edge: "3px",
+    edge: "0px",
     list: "oklch(0.45 0.13 245)",
   },
   dark: {
@@ -122,11 +122,11 @@ export const TILES: Readonly<Record<string, ThemeTile>> = {
     accent: "oklch(0.86 0.008 85)",
     onAccent: "oklch(0.22 0.006 70)",
     font: '"Inter Variable"',
-    control: "624.9375rem",
+    control: "0.625rem",
     ink: "oklch(0.94 0.009 85)",
-    radius: "1.5rem",
-    check: "calc(1.5rem / 4)",
-    edge: "3px",
+    radius: "1.125rem",
+    check: "0.375rem",
+    edge: "0px",
     list: "oklch(0.8 0.11 248)",
   },
   midnight: {
@@ -139,7 +139,7 @@ export const TILES: Readonly<Record<string, ThemeTile>> = {
     ink: "oklch(0.93 0.015 264)",
     radius: "1.5rem",
     check: "calc(1.5rem / 4)",
-    edge: "3px",
+    edge: "0px",
     list: "oklch(0.8 0.099 261.6)",
   },
   espresso: {
@@ -152,7 +152,7 @@ export const TILES: Readonly<Record<string, ThemeTile>> = {
     ink: "oklch(0.924 0.022 74)",
     radius: "0.5rem",
     check: "calc(0.5rem / 4)",
-    edge: "3px",
+    edge: "0px",
     list: "oklch(0.81 0.075 238)",
   },
   olive: {
@@ -165,7 +165,7 @@ export const TILES: Readonly<Record<string, ThemeTile>> = {
     ink: "oklch(0.965 0.04 108)",
     radius: "1.5rem",
     check: "calc(1.5rem / 4)",
-    edge: "3px",
+    edge: "0px",
     list: "oklch(0.88 0.085 238)",
   },
   forest: {
@@ -178,7 +178,7 @@ export const TILES: Readonly<Record<string, ThemeTile>> = {
     ink: "oklch(0.931 0.014 149)",
     radius: "0.5rem",
     check: "0.25rem",
-    edge: "3px",
+    edge: "0px",
     list: "oklch(0.8 0.085 235)",
   },
   oled: {
@@ -191,7 +191,7 @@ export const TILES: Readonly<Record<string, ThemeTile>> = {
     ink: "oklch(0.96 0 0)",
     radius: "0.5rem",
     check: "0.25rem",
-    edge: "3px",
+    edge: "0px",
     list: "oklch(0.86 0.15 210)",
   },
   neon: {
@@ -204,7 +204,7 @@ export const TILES: Readonly<Record<string, ThemeTile>> = {
     ink: "oklch(0.96 0 0)",
     radius: "0.5rem",
     check: "0.25rem",
-    edge: "3px",
+    edge: "0px",
     list: "oklch(0.86 0.15 210)",
   },
   christmas: {
@@ -217,7 +217,7 @@ export const TILES: Readonly<Record<string, ThemeTile>> = {
     ink: "oklch(0.95 0.025 90)",
     radius: "1.5rem",
     check: "calc(1.5rem / 4)",
-    edge: "3px",
+    edge: "0px",
     list: "oklch(0.84 0.095 230)",
   },
   halloween: {
@@ -230,7 +230,7 @@ export const TILES: Readonly<Record<string, ThemeTile>> = {
     ink: "oklch(0.93 0.025 95)",
     radius: "1.5rem",
     check: "calc(1.5rem / 4)",
-    edge: "3px",
+    edge: "0px",
     list: "oklch(0.84 0.1 210)",
   },
 };

@@ -122,7 +122,7 @@
   --cover-dim: 0;
   --cover-mount: 0;
   --radius-check: calc(var(--radius-card) / 4);
-  --card-edge: 3px;
+  --card-edge: 0px;
   --card-shadow: 0 0 #0000;
   --ring-cap: none;
   --ring-check: 1;
