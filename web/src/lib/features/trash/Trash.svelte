@@ -221,7 +221,7 @@
     align-items: center;
     justify-content: space-between;
     gap: var(--space-2);
-    padding: var(--space-4) var(--space-4) var(--space-2);
+    padding: 0.625rem var(--space-3) var(--space-2) var(--space-4);
   }
   .title {
     margin: 0;
