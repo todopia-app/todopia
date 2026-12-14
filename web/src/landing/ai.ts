@@ -19,7 +19,7 @@ function pick(tile: HTMLAnchorElement, focus: boolean): void {
 
 if (tiles.length > 0) {
   document.documentElement.classList.add("ai-js");
-  const group = tiles[0].parentElement;
+  const group = tiles[0]!.parentElement;
   group?.setAttribute("role", "radiogroup");
   for (const t of tiles) {
     t.setAttribute("role", "radio");
@@ -28,7 +28,7 @@ if (tiles.length > 0) {
     if (panel) t.setAttribute("aria-controls", panel.id);
   }
   /** The tile of the address's `#assistant-<key>`, else the first. */
-  const fromHash = () => tiles.find((t) => `#assistant-${t.dataset.key}` === location.hash) ?? tiles[0];
+  const fromHash = () => tiles.find((t) => `#assistant-${t.dataset.key}` === location.hash) ?? tiles[0]!;
   pick(fromHash(), false);
   window.addEventListener("hashchange", () => pick(fromHash(), false));
   group?.addEventListener("click", (e) => {
@@ -46,7 +46,7 @@ if (tiles.length > 0) {
       pick(tile, true);
     } else if (e.key === " " || e.key === "Enter") {
       e.preventDefault();
-      pick(tiles[at], false);
+      pick(tiles[at]!, false);
     }
   });
 }

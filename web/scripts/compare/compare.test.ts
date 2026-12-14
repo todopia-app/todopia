@@ -236,7 +236,7 @@ describe("the /ai page", () => {
   });
 
   it("shows no asset that does not exist (no loop yet)", () => {
-    for (const m of html.matchAll(/(?:src|srcset|href)="(\/landing\/[^"]+)"/g)) expect(existsSync(resolve(web, "public", m[1].slice(1))), m[1]).toBe(true);
+    for (const m of html.matchAll(/(?:src|srcset|href)="(\/landing\/[^"]+)"/g)) expect(existsSync(resolve(web, "public", (m[1] ?? "").slice(1))), m[1]).toBe(true);
     expect(html).not.toContain("<video");
   });
 });
