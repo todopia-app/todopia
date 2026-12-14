@@ -186,7 +186,7 @@
   /* Ours: the night's look (spec 2026-11-30 §9): the collapsed strip's ground and its hatch lines, the open night's
      faint wash, and a day's count chip on the strip. Derived from the theme's `--muted` / `--border` / `--foreground`,
      so every theme has them without a line of its own; a theme whose look needs other values sets them in its sheet. */
-  --night-strip-bg: color-mix(in oklch, var(--muted) 70%, transparent);
+  --night-strip-bg: transparent;
   --night-strip-line: var(--border);
   --night-wash: color-mix(in oklch, var(--muted) 45%, transparent);
   --night-chip-bg: var(--border);

@@ -271,9 +271,9 @@
     padding: 0 0.25rem;
     border: 0;
     border-radius: var(--radius-control);
-    color: var(--muted-foreground);
+    color: color-mix(in oklch, var(--muted-foreground) 72%, transparent);
     font: inherit;
-    font-size: 0.8125rem;
+    font-size: var(--text-11);
     font-variant-numeric: tabular-nums;
     line-height: 1.25rem;
     white-space: nowrap;
