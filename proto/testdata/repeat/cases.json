@@ -1,0 +1,2997 @@
+{
+ "$comment": "Occurrence edits of repeating tasks (ADR 0017, ADR 0068; Won't do ADR 0035): web/src/lib/model/repeat.ts and server/internal/planner/repeat read this file. `task`, `children` (the series' descendants), `list` (the list's other rows) are proto JSON tasks; the fake store orders `tasksIn` (every row of a list, closed and trashed included) and `childrenOf` by sort key then id. `tags`: the series' live tags in liveTagsOf order. `args`: `date` (absent = the current occurrence), `copyId`, `today`, `status`, `schedule` (a task's schedule fields), `defaults` (default reminders, proto JSON), `headerSortKey`, `rrule`, `mode`. `want`: every mutation in order, the task's masked fields (proto JSON, all of them, null for an unset message) or the link; null when the builder refuses. `next`: close and skip only. Inputs written by hand; `want` and `next` derived from the unchanged repeat.ts by a throwaway script.",
+ "cases": [
+  {
+   "name": "close the current occurrence as done: a done copy with the series' fields, cover and tags at the end of the list, then the advance",
+   "task": {
+    "id": "0193a1b2-c3d4-7e5f-8a9b-000000000005",
+    "listId": "0193a1b2-c3d4-7e5f-8a9b-000000000010",
+    "title": "Water the plants",
+    "status": "TASK_STATUS_TODO",
+    "sortKey": "a5",
+    "repeatMode": "REPEAT_MODE_DUE",
+    "scheduleKind": "SCHEDULE_KIND_ALL_DAY",
+    "startDate": "2026-11-16",
+    "endDate": "2026-11-16",
+    "rrule": "FREQ=DAILY",
+    "descriptionMd": "Both rooms",
+    "priority": 2,
+    "cover": {
+     "source": "COVER_SOURCE_UNSPLASH",
+     "ref": "https://images.unsplash.com/photo-1501004318641-b39e6451bec6?ixid=fixture",
+     "color": "#3a6ea5",
+     "focusX": 50,
+     "focusY": 40,
+     "photoId": "fixture",
+     "authorName": "Ada Lovelace",
+     "authorUsername": "ada"
+    },
+    "reminders": [
+     {
+      "day": {
+       "daysBefore": 0,
+       "minute": 540
+      }
+     }
+    ]
+   },
+   "list": [
+    {
+     "id": "0193a1b2-c3d4-7e5f-8a9b-0000000000a1",
+     "listId": "0193a1b2-c3d4-7e5f-8a9b-000000000010",
+     "title": "row a",
+     "status": "TASK_STATUS_TODO",
+     "sortKey": "a",
+     "scheduleKind": "SCHEDULE_KIND_NONE"
+    },
+    {
+     "id": "0193a1b2-c3d4-7e5f-8a9b-0000000000a2",
+     "listId": "0193a1b2-c3d4-7e5f-8a9b-000000000010",
+     "title": "row b",
+     "status": "TASK_STATUS_DONE",
+     "sortKey": "b",
+     "scheduleKind": "SCHEDULE_KIND_NONE"
+    },
+    {
+     "id": "0193a1b2-c3d4-7e5f-8a9b-0000000000a3",
+     "listId": "0193a1b2-c3d4-7e5f-8a9b-000000000010",
+     "title": "row c",
+     "status": "TASK_STATUS_TODO",
+     "sortKey": "c",
+     "scheduleKind": "SCHEDULE_KIND_NONE",
+     "deletedAt": "2026-11-10T10:00:00Z"
+    }
+   ],
+   "tags": [
+    {
+     "id": "0193a1b2-c3d4-7e5f-8a9b-0000000000e1",
+     "name": "errands"
+    },
+    {
+     "id": "0193a1b2-c3d4-7e5f-8a9b-0000000000e2",
+     "name": "home"
+    }
+   ],
+   "op": "close",
+   "args": {
+    "copyId": "0193a1b2-c3d4-7e5f-8a9b-0000000000c0",
+    "today": "2026-11-16",
+    "status": "TASK_STATUS_DONE"
+   },
+   "want": [
+    {
+     "op": "create",
+     "entity": "task",
+     "id": "0193a1b2-c3d4-7e5f-8a9b-0000000000c0",
+     "paths": [
+      "list_id",
+      "title",
+      "description_md",
+      "status",
+      "priority",
+      "schedule_kind",
+      "start_date",
+      "end_date",
+      "start_at",
+      "end_at",
+      "tz",
+      "sort_key",
+      "cover"
+     ],
+     "task": {
+      "listId": "0193a1b2-c3d4-7e5f-8a9b-000000000010",
+      "title": "Water the plants",
+      "descriptionMd": "Both rooms",
+      "status": "TASK_STATUS_DONE",
+      "priority": 2,
+      "scheduleKind": "SCHEDULE_KIND_ALL_DAY",
+      "startDate": "2026-11-16",
+      "endDate": "2026-11-16",
+      "startAt": null,
+      "endAt": null,
+      "tz": "",
+      "sortKey": "d",
+      "cover": {
+       "source": "COVER_SOURCE_UNSPLASH",
+       "ref": "https://images.unsplash.com/photo-1501004318641-b39e6451bec6?ixid=fixture",
+       "color": "#3a6ea5",
+       "focusX": 50,
+       "focusY": 40,
+       "photoId": "fixture",
+       "authorName": "Ada Lovelace",
+       "authorUsername": "ada"
+      }
+     }
+    },
+    {
+     "op": "create",
+     "entity": "task_tag",
+     "id": "0e30ad54-272b-50e3-9a85-0d37343451b7",
+     "paths": [
+      "task_id",
+      "tag_id"
+     ],
+     "link": {
+      "taskId": "0193a1b2-c3d4-7e5f-8a9b-0000000000c0",
+      "tagId": "0193a1b2-c3d4-7e5f-8a9b-0000000000e1"
+     }
+    },
+    {
+     "op": "create",
+     "entity": "task_tag",
+     "id": "bed7676b-5212-5090-b3c8-aa34756a07de",
+     "paths": [
+      "task_id",
+      "tag_id"
+     ],
+     "link": {
+      "taskId": "0193a1b2-c3d4-7e5f-8a9b-0000000000c0",
+      "tagId": "0193a1b2-c3d4-7e5f-8a9b-0000000000e2"
+     }
+    },
+    {
+     "op": "update",
+     "entity": "task",
+     "id": "0193a1b2-c3d4-7e5f-8a9b-000000000005",
+     "paths": [
+      "schedule_kind",
+      "start_date",
+      "end_date",
+      "start_at",
+      "end_at",
+      "tz"
+     ],
+     "task": {
+      "scheduleKind": "SCHEDULE_KIND_ALL_DAY",
+      "startDate": "2026-11-17",
+      "endDate": "2026-11-17",
+      "startAt": null,
+      "endAt": null,
+      "tz": ""
+     }
+    }
+   ],
+   "next": "2026-11-17"
+  },
+  {
+   "name": "close the current occurrence as won't do (timed, Berlin): the copy keeps the instants, the advance keeps the wall time",
+   "task": {
+    "id": "0193a1b2-c3d4-7e5f-8a9b-000000000005",
+    "listId": "0193a1b2-c3d4-7e5f-8a9b-000000000010",
+    "title": "Water the plants",
+    "status": "TASK_STATUS_TODO",
+    "sortKey": "a5",
+    "repeatMode": "REPEAT_MODE_DUE",
+    "scheduleKind": "SCHEDULE_KIND_TIMED",
+    "startAt": "2026-11-16T08:00:00Z",
+    "endAt": "2026-11-16T09:00:00Z",
+    "tz": "Europe/Berlin",
+    "rrule": "FREQ=WEEKLY;BYDAY=MO,WE",
+    "reminders": [
+     {
+      "beforeMin": 15
+     }
+    ]
+   },
+   "op": "close",
+   "args": {
+    "copyId": "0193a1b2-c3d4-7e5f-8a9b-0000000000c0",
+    "today": "2026-11-16",
+    "status": "TASK_STATUS_WONT_DO",
+    "date": "2026-11-16"
+   },
+   "want": [
+    {
+     "op": "create",
+     "entity": "task",
+     "id": "0193a1b2-c3d4-7e5f-8a9b-0000000000c0",
+     "paths": [
+      "list_id",
+      "title",
+      "status",
+      "priority",
+      "schedule_kind",
+      "start_date",
+      "end_date",
+      "start_at",
+      "end_at",
+      "tz",
+      "sort_key"
+     ],
+     "task": {
+      "listId": "0193a1b2-c3d4-7e5f-8a9b-000000000010",
+      "title": "Water the plants",
+      "status": "TASK_STATUS_WONT_DO",
+      "priority": 0,
+      "scheduleKind": "SCHEDULE_KIND_TIMED",
+      "startDate": "",
+      "endDate": "",
+      "startAt": "2026-11-16T08:00:00Z",
+      "endAt": "2026-11-16T09:00:00Z",
+      "tz": "Europe/Berlin",
+      "sortKey": "b"
+     }
+    },
+    {
+     "op": "update",
+     "entity": "task",
+     "id": "0193a1b2-c3d4-7e5f-8a9b-000000000005",
+     "paths": [
+      "schedule_kind",
+      "start_date",
+      "end_date",
+      "start_at",
+      "end_at",
+      "tz"
+     ],
+     "task": {
+      "scheduleKind": "SCHEDULE_KIND_TIMED",
+      "startDate": "",
+      "endDate": "",
+      "startAt": "2026-11-18T08:00:00Z",
+      "endAt": "2026-11-18T09:00:00Z",
+      "tz": "Europe/Berlin"
+     }
+    }
+   ],
+   "next": "2026-11-18"
+  },
+  {
+   "name": "close a virtual occurrence as done: a done copy on that date with the span, its exdate inserted in order; next skips an exdate",
+   "task": {
+    "id": "0193a1b2-c3d4-7e5f-8a9b-000000000005",
+    "listId": "0193a1b2-c3d4-7e5f-8a9b-000000000010",
+    "title": "Water the plants",
+    "status": "TASK_STATUS_TODO",
+    "sortKey": "a5",
+    "repeatMode": "REPEAT_MODE_DUE",
+    "scheduleKind": "SCHEDULE_KIND_ALL_DAY",
+    "startDate": "2026-11-16",
+    "endDate": "2026-11-17",
+    "rrule": "FREQ=WEEKLY;BYDAY=MO,TH",
+    "exdates": [
+     "2026-11-23"
+    ]
+   },
+   "tags": [
+    {
+     "id": "0193a1b2-c3d4-7e5f-8a9b-0000000000e2",
+     "name": "home"
+    }
+   ],
+   "op": "close",
+   "args": {
+    "copyId": "0193a1b2-c3d4-7e5f-8a9b-0000000000c0",
+    "today": "2026-11-16",
+    "status": "TASK_STATUS_DONE",
+    "date": "2026-11-19"
+   },
+   "want": [
+    {
+     "op": "create",
+     "entity": "task",
+     "id": "0193a1b2-c3d4-7e5f-8a9b-0000000000c0",
+     "paths": [
+      "list_id",
+      "title",
+      "status",
+      "priority",
+      "schedule_kind",
+      "start_date",
+      "end_date",
+      "start_at",
+      "end_at",
+      "tz",
+      "sort_key"
+     ],
+     "task": {
+      "listId": "0193a1b2-c3d4-7e5f-8a9b-000000000010",
+      "title": "Water the plants",
+      "status": "TASK_STATUS_DONE",
+      "priority": 0,
+      "scheduleKind": "SCHEDULE_KIND_ALL_DAY",
+      "startDate": "2026-11-19",
+      "endDate": "2026-11-20",
+      "startAt": null,
+      "endAt": null,
+      "tz": "",
+      "sortKey": "b"
+     }
+    },
+    {
+     "op": "create",
+     "entity": "task_tag",
+     "id": "bed7676b-5212-5090-b3c8-aa34756a07de",
+     "paths": [
+      "task_id",
+      "tag_id"
+     ],
+     "link": {
+      "taskId": "0193a1b2-c3d4-7e5f-8a9b-0000000000c0",
+      "tagId": "0193a1b2-c3d4-7e5f-8a9b-0000000000e2"
+     }
+    },
+    {
+     "op": "update",
+     "entity": "task",
+     "id": "0193a1b2-c3d4-7e5f-8a9b-000000000005",
+     "paths": [
+      "exdates"
+     ],
+     "task": {
+      "exdates": [
+       "2026-11-19",
+       "2026-11-23"
+      ]
+     }
+    }
+   ],
+   "next": "2026-11-26"
+  },
+  {
+   "name": "close a virtual occurrence as won't do (timed, New York, after the clocks go back): the copy at the same wall time",
+   "task": {
+    "id": "0193a1b2-c3d4-7e5f-8a9b-000000000005",
+    "listId": "0193a1b2-c3d4-7e5f-8a9b-000000000010",
+    "title": "Water the plants",
+    "status": "TASK_STATUS_TODO",
+    "sortKey": "a5",
+    "repeatMode": "REPEAT_MODE_DUE",
+    "scheduleKind": "SCHEDULE_KIND_TIMED",
+    "startAt": "2026-10-31T02:00:00Z",
+    "endAt": "2026-10-31T03:30:00Z",
+    "tz": "America/New_York",
+    "rrule": "FREQ=DAILY"
+   },
+   "tags": [
+    {
+     "id": "0193a1b2-c3d4-7e5f-8a9b-0000000000e1",
+     "name": "errands"
+    }
+   ],
+   "op": "close",
+   "args": {
+    "copyId": "0193a1b2-c3d4-7e5f-8a9b-0000000000c0",
+    "today": "2026-10-30",
+    "status": "TASK_STATUS_WONT_DO",
+    "date": "2026-11-02"
+   },
+   "want": [
+    {
+     "op": "create",
+     "entity": "task",
+     "id": "0193a1b2-c3d4-7e5f-8a9b-0000000000c0",
+     "paths": [
+      "list_id",
+      "title",
+      "status",
+      "priority",
+      "schedule_kind",
+      "start_date",
+      "end_date",
+      "start_at",
+      "end_at",
+      "tz",
+      "sort_key"
+     ],
+     "task": {
+      "listId": "0193a1b2-c3d4-7e5f-8a9b-000000000010",
+      "title": "Water the plants",
+      "status": "TASK_STATUS_WONT_DO",
+      "priority": 0,
+      "scheduleKind": "SCHEDULE_KIND_TIMED",
+      "startDate": "",
+      "endDate": "",
+      "startAt": "2026-11-03T03:00:00Z",
+      "endAt": "2026-11-03T04:30:00Z",
+      "tz": "America/New_York",
+      "sortKey": "b"
+     }
+    },
+    {
+     "op": "create",
+     "entity": "task_tag",
+     "id": "0e30ad54-272b-50e3-9a85-0d37343451b7",
+     "paths": [
+      "task_id",
+      "tag_id"
+     ],
+     "link": {
+      "taskId": "0193a1b2-c3d4-7e5f-8a9b-0000000000c0",
+      "tagId": "0193a1b2-c3d4-7e5f-8a9b-0000000000e1"
+     }
+    },
+    {
+     "op": "update",
+     "entity": "task",
+     "id": "0193a1b2-c3d4-7e5f-8a9b-000000000005",
+     "paths": [
+      "exdates"
+     ],
+     "task": {
+      "exdates": [
+       "2026-11-02"
+      ]
+     }
+    }
+   ],
+   "next": "2026-11-03"
+  },
+  {
+   "name": "close the last occurrence (COUNT=1): the series closes with its open live subtree, notes and closed ones kept",
+   "task": {
+    "id": "0193a1b2-c3d4-7e5f-8a9b-000000000005",
+    "listId": "0193a1b2-c3d4-7e5f-8a9b-000000000010",
+    "title": "Water the plants",
+    "status": "TASK_STATUS_TODO",
+    "sortKey": "a5",
+    "repeatMode": "REPEAT_MODE_DUE",
+    "scheduleKind": "SCHEDULE_KIND_ALL_DAY",
+    "startDate": "2026-11-16",
+    "endDate": "2026-11-16",
+    "rrule": "FREQ=DAILY;COUNT=1"
+   },
+   "children": [
+    {
+     "id": "0193a1b2-c3d4-7e5f-8a9b-0000000000f1",
+     "listId": "0193a1b2-c3d4-7e5f-8a9b-000000000010",
+     "title": "sub f1",
+     "status": "TASK_STATUS_TODO",
+     "sortKey": "a",
+     "scheduleKind": "SCHEDULE_KIND_NONE",
+     "parentTaskId": "0193a1b2-c3d4-7e5f-8a9b-000000000005"
+    },
+    {
+     "id": "0193a1b2-c3d4-7e5f-8a9b-0000000000f2",
+     "listId": "0193a1b2-c3d4-7e5f-8a9b-000000000010",
+     "title": "sub f2",
+     "status": "TASK_STATUS_DONE",
+     "sortKey": "b",
+     "scheduleKind": "SCHEDULE_KIND_NONE",
+     "parentTaskId": "0193a1b2-c3d4-7e5f-8a9b-000000000005"
+    },
+    {
+     "id": "0193a1b2-c3d4-7e5f-8a9b-0000000000f3",
+     "listId": "0193a1b2-c3d4-7e5f-8a9b-000000000010",
+     "title": "sub f3",
+     "status": "TASK_STATUS_WONT_DO",
+     "sortKey": "c",
+     "scheduleKind": "SCHEDULE_KIND_NONE",
+     "parentTaskId": "0193a1b2-c3d4-7e5f-8a9b-000000000005"
+    },
+    {
+     "id": "0193a1b2-c3d4-7e5f-8a9b-0000000000f4",
+     "listId": "0193a1b2-c3d4-7e5f-8a9b-000000000010",
+     "title": "sub f4",
+     "status": "TASK_STATUS_NOTE",
+     "sortKey": "d",
+     "scheduleKind": "SCHEDULE_KIND_NONE",
+     "parentTaskId": "0193a1b2-c3d4-7e5f-8a9b-000000000005"
+    },
+    {
+     "id": "0193a1b2-c3d4-7e5f-8a9b-0000000000f5",
+     "listId": "0193a1b2-c3d4-7e5f-8a9b-000000000010",
+     "title": "sub f5",
+     "status": "TASK_STATUS_BACKLOG",
+     "sortKey": "e",
+     "scheduleKind": "SCHEDULE_KIND_NONE",
+     "parentTaskId": "0193a1b2-c3d4-7e5f-8a9b-000000000005"
+    },
+    {
+     "id": "0193a1b2-c3d4-7e5f-8a9b-0000000000f6",
+     "listId": "0193a1b2-c3d4-7e5f-8a9b-000000000010",
+     "title": "sub f6",
+     "status": "TASK_STATUS_TODO",
+     "sortKey": "f",
+     "scheduleKind": "SCHEDULE_KIND_NONE",
+     "parentTaskId": "0193a1b2-c3d4-7e5f-8a9b-000000000005",
+     "deletedAt": "2026-11-10T10:00:00Z"
+    },
+    {
+     "id": "0193a1b2-c3d4-7e5f-8a9b-0000000000f7",
+     "listId": "0193a1b2-c3d4-7e5f-8a9b-000000000010",
+     "title": "sub f7",
+     "status": "TASK_STATUS_TODO",
+     "sortKey": "a",
+     "scheduleKind": "SCHEDULE_KIND_NONE",
+     "parentTaskId": "0193a1b2-c3d4-7e5f-8a9b-0000000000f6"
+    },
+    {
+     "id": "0193a1b2-c3d4-7e5f-8a9b-0000000000f8",
+     "listId": "0193a1b2-c3d4-7e5f-8a9b-000000000010",
+     "title": "sub f8",
+     "status": "TASK_STATUS_TODO",
+     "sortKey": "a",
+     "scheduleKind": "SCHEDULE_KIND_NONE",
+     "parentTaskId": "0193a1b2-c3d4-7e5f-8a9b-0000000000f2"
+    }
+   ],
+   "tags": [
+    {
+     "id": "0193a1b2-c3d4-7e5f-8a9b-0000000000e1",
+     "name": "errands"
+    }
+   ],
+   "op": "close",
+   "args": {
+    "copyId": "0193a1b2-c3d4-7e5f-8a9b-0000000000c0",
+    "today": "2026-11-16",
+    "status": "TASK_STATUS_DONE"
+   },
+   "want": [
+    {
+     "op": "update",
+     "entity": "task",
+     "id": "0193a1b2-c3d4-7e5f-8a9b-000000000005",
+     "paths": [
+      "status"
+     ],
+     "task": {
+      "status": "TASK_STATUS_DONE"
+     }
+    },
+    {
+     "op": "update",
+     "entity": "task",
+     "id": "0193a1b2-c3d4-7e5f-8a9b-0000000000f1",
+     "paths": [
+      "status"
+     ],
+     "task": {
+      "status": "TASK_STATUS_DONE"
+     }
+    },
+    {
+     "op": "update",
+     "entity": "task",
+     "id": "0193a1b2-c3d4-7e5f-8a9b-0000000000f8",
+     "paths": [
+      "status"
+     ],
+     "task": {
+      "status": "TASK_STATUS_DONE"
+     }
+    },
+    {
+     "op": "update",
+     "entity": "task",
+     "id": "0193a1b2-c3d4-7e5f-8a9b-0000000000f5",
+     "paths": [
+      "status"
+     ],
+     "task": {
+      "status": "TASK_STATUS_DONE"
+     }
+    }
+   ],
+   "next": null
+  },
+  {
+   "name": "close the last occurrence (UNTIL) as won't do: the series and its open subtasks become won't do",
+   "task": {
+    "id": "0193a1b2-c3d4-7e5f-8a9b-000000000005",
+    "listId": "0193a1b2-c3d4-7e5f-8a9b-000000000010",
+    "title": "Water the plants",
+    "status": "TASK_STATUS_TODO",
+    "sortKey": "a5",
+    "repeatMode": "REPEAT_MODE_DUE",
+    "scheduleKind": "SCHEDULE_KIND_ALL_DAY",
+    "startDate": "2026-11-16",
+    "endDate": "2026-11-16",
+    "rrule": "FREQ=DAILY;UNTIL=20261116"
+   },
+   "children": [
+    {
+     "id": "0193a1b2-c3d4-7e5f-8a9b-0000000000f1",
+     "listId": "0193a1b2-c3d4-7e5f-8a9b-000000000010",
+     "title": "sub f1",
+     "status": "TASK_STATUS_TODO",
+     "sortKey": "a",
+     "scheduleKind": "SCHEDULE_KIND_NONE",
+     "parentTaskId": "0193a1b2-c3d4-7e5f-8a9b-000000000005"
+    }
+   ],
+   "op": "close",
+   "args": {
+    "copyId": "0193a1b2-c3d4-7e5f-8a9b-0000000000c0",
+    "today": "2026-11-16",
+    "status": "TASK_STATUS_WONT_DO"
+   },
+   "want": [
+    {
+     "op": "update",
+     "entity": "task",
+     "id": "0193a1b2-c3d4-7e5f-8a9b-000000000005",
+     "paths": [
+      "status"
+     ],
+     "task": {
+      "status": "TASK_STATUS_WONT_DO"
+     }
+    },
+    {
+     "op": "update",
+     "entity": "task",
+     "id": "0193a1b2-c3d4-7e5f-8a9b-0000000000f1",
+     "paths": [
+      "status"
+     ],
+     "task": {
+      "status": "TASK_STATUS_WONT_DO"
+     }
+    }
+   ],
+   "next": null
+  },
+  {
+   "name": "close in completion mode: the next start is today plus the interval, COUNT minus one, exdates up to it dropped",
+   "task": {
+    "id": "0193a1b2-c3d4-7e5f-8a9b-000000000005",
+    "listId": "0193a1b2-c3d4-7e5f-8a9b-000000000010",
+    "title": "Water the plants",
+    "status": "TASK_STATUS_TODO",
+    "sortKey": "a5",
+    "repeatMode": "REPEAT_MODE_COMPLETION",
+    "scheduleKind": "SCHEDULE_KIND_ALL_DAY",
+    "startDate": "2026-11-10",
+    "endDate": "2026-11-10",
+    "rrule": "FREQ=DAILY;INTERVAL=3;COUNT=4",
+    "exdates": [
+     "2026-11-12",
+     "2026-11-19",
+     "2026-11-25"
+    ]
+   },
+   "op": "close",
+   "args": {
+    "copyId": "0193a1b2-c3d4-7e5f-8a9b-0000000000c0",
+    "today": "2026-11-16",
+    "status": "TASK_STATUS_DONE"
+   },
+   "want": [
+    {
+     "op": "create",
+     "entity": "task",
+     "id": "0193a1b2-c3d4-7e5f-8a9b-0000000000c0",
+     "paths": [
+      "list_id",
+      "title",
+      "status",
+      "priority",
+      "schedule_kind",
+      "start_date",
+      "end_date",
+      "start_at",
+      "end_at",
+      "tz",
+      "sort_key"
+     ],
+     "task": {
+      "listId": "0193a1b2-c3d4-7e5f-8a9b-000000000010",
+      "title": "Water the plants",
+      "status": "TASK_STATUS_DONE",
+      "priority": 0,
+      "scheduleKind": "SCHEDULE_KIND_ALL_DAY",
+      "startDate": "2026-11-10",
+      "endDate": "2026-11-10",
+      "startAt": null,
+      "endAt": null,
+      "tz": "",
+      "sortKey": "b"
+     }
+    },
+    {
+     "op": "update",
+     "entity": "task",
+     "id": "0193a1b2-c3d4-7e5f-8a9b-000000000005",
+     "paths": [
+      "schedule_kind",
+      "start_date",
+      "end_date",
+      "start_at",
+      "end_at",
+      "tz",
+      "rrule",
+      "repeat_mode",
+      "exdates"
+     ],
+     "task": {
+      "scheduleKind": "SCHEDULE_KIND_ALL_DAY",
+      "startDate": "2026-11-19",
+      "endDate": "2026-11-19",
+      "startAt": null,
+      "endAt": null,
+      "tz": "",
+      "rrule": "FREQ=DAILY;INTERVAL=3;COUNT=3",
+      "repeatMode": "REPEAT_MODE_COMPLETION",
+      "exdates": [
+       "2026-11-25"
+      ]
+     }
+    }
+   ],
+   "next": "2026-11-19"
+  },
+  {
+   "name": "close in completion mode past UNTIL: the series ends",
+   "task": {
+    "id": "0193a1b2-c3d4-7e5f-8a9b-000000000005",
+    "listId": "0193a1b2-c3d4-7e5f-8a9b-000000000010",
+    "title": "Water the plants",
+    "status": "TASK_STATUS_TODO",
+    "sortKey": "a5",
+    "repeatMode": "REPEAT_MODE_COMPLETION",
+    "scheduleKind": "SCHEDULE_KIND_ALL_DAY",
+    "startDate": "2026-11-16",
+    "endDate": "2026-11-16",
+    "rrule": "FREQ=WEEKLY;UNTIL=20261120"
+   },
+   "op": "close",
+   "args": {
+    "copyId": "0193a1b2-c3d4-7e5f-8a9b-0000000000c0",
+    "today": "2026-11-16",
+    "status": "TASK_STATUS_DONE"
+   },
+   "want": [
+    {
+     "op": "update",
+     "entity": "task",
+     "id": "0193a1b2-c3d4-7e5f-8a9b-000000000005",
+     "paths": [
+      "status"
+     ],
+     "task": {
+      "status": "TASK_STATUS_DONE"
+     }
+    }
+   ],
+   "next": null
+  },
+  {
+   "name": "close the current occurrence reopens the series' closed live subtasks, parents first, trashed subtrees skipped (ADR 0068)",
+   "task": {
+    "id": "0193a1b2-c3d4-7e5f-8a9b-000000000005",
+    "listId": "0193a1b2-c3d4-7e5f-8a9b-000000000010",
+    "title": "Water the plants",
+    "status": "TASK_STATUS_TODO",
+    "sortKey": "a5",
+    "repeatMode": "REPEAT_MODE_DUE",
+    "scheduleKind": "SCHEDULE_KIND_ALL_DAY",
+    "startDate": "2026-11-16",
+    "endDate": "2026-11-16",
+    "rrule": "FREQ=DAILY"
+   },
+   "children": [
+    {
+     "id": "0193a1b2-c3d4-7e5f-8a9b-0000000000d1",
+     "listId": "0193a1b2-c3d4-7e5f-8a9b-000000000010",
+     "title": "sub d1",
+     "status": "TASK_STATUS_DONE",
+     "sortKey": "a",
+     "scheduleKind": "SCHEDULE_KIND_NONE",
+     "parentTaskId": "0193a1b2-c3d4-7e5f-8a9b-000000000005"
+    },
+    {
+     "id": "0193a1b2-c3d4-7e5f-8a9b-0000000000d2",
+     "listId": "0193a1b2-c3d4-7e5f-8a9b-000000000010",
+     "title": "sub d2",
+     "status": "TASK_STATUS_WONT_DO",
+     "sortKey": "a",
+     "scheduleKind": "SCHEDULE_KIND_NONE",
+     "parentTaskId": "0193a1b2-c3d4-7e5f-8a9b-0000000000d1"
+    },
+    {
+     "id": "0193a1b2-c3d4-7e5f-8a9b-0000000000d3",
+     "listId": "0193a1b2-c3d4-7e5f-8a9b-000000000010",
+     "title": "sub d3",
+     "status": "TASK_STATUS_TODO",
+     "sortKey": "b",
+     "scheduleKind": "SCHEDULE_KIND_NONE",
+     "parentTaskId": "0193a1b2-c3d4-7e5f-8a9b-000000000005"
+    },
+    {
+     "id": "0193a1b2-c3d4-7e5f-8a9b-0000000000d4",
+     "listId": "0193a1b2-c3d4-7e5f-8a9b-000000000010",
+     "title": "sub d4",
+     "status": "TASK_STATUS_NOTE",
+     "sortKey": "c",
+     "scheduleKind": "SCHEDULE_KIND_NONE",
+     "parentTaskId": "0193a1b2-c3d4-7e5f-8a9b-000000000005"
+    },
+    {
+     "id": "0193a1b2-c3d4-7e5f-8a9b-0000000000d5",
+     "listId": "0193a1b2-c3d4-7e5f-8a9b-000000000010",
+     "title": "sub d5",
+     "status": "TASK_STATUS_DONE",
+     "sortKey": "d",
+     "scheduleKind": "SCHEDULE_KIND_NONE",
+     "parentTaskId": "0193a1b2-c3d4-7e5f-8a9b-000000000005",
+     "deletedAt": "2026-11-10T10:00:00Z"
+    },
+    {
+     "id": "0193a1b2-c3d4-7e5f-8a9b-0000000000d6",
+     "listId": "0193a1b2-c3d4-7e5f-8a9b-000000000010",
+     "title": "sub d6",
+     "status": "TASK_STATUS_DONE",
+     "sortKey": "a",
+     "scheduleKind": "SCHEDULE_KIND_NONE",
+     "parentTaskId": "0193a1b2-c3d4-7e5f-8a9b-0000000000d5"
+    },
+    {
+     "id": "0193a1b2-c3d4-7e5f-8a9b-0000000000d7",
+     "listId": "0193a1b2-c3d4-7e5f-8a9b-000000000010",
+     "title": "sub d7",
+     "status": "TASK_STATUS_WONT_DO",
+     "sortKey": "e",
+     "scheduleKind": "SCHEDULE_KIND_NONE",
+     "parentTaskId": "0193a1b2-c3d4-7e5f-8a9b-000000000005"
+    }
+   ],
+   "op": "close",
+   "args": {
+    "copyId": "0193a1b2-c3d4-7e5f-8a9b-0000000000c0",
+    "today": "2026-11-16",
+    "status": "TASK_STATUS_DONE"
+   },
+   "want": [
+    {
+     "op": "create",
+     "entity": "task",
+     "id": "0193a1b2-c3d4-7e5f-8a9b-0000000000c0",
+     "paths": [
+      "list_id",
+      "title",
+      "status",
+      "priority",
+      "schedule_kind",
+      "start_date",
+      "end_date",
+      "start_at",
+      "end_at",
+      "tz",
+      "sort_key"
+     ],
+     "task": {
+      "listId": "0193a1b2-c3d4-7e5f-8a9b-000000000010",
+      "title": "Water the plants",
+      "status": "TASK_STATUS_DONE",
+      "priority": 0,
+      "scheduleKind": "SCHEDULE_KIND_ALL_DAY",
+      "startDate": "2026-11-16",
+      "endDate": "2026-11-16",
+      "startAt": null,
+      "endAt": null,
+      "tz": "",
+      "sortKey": "f"
+     }
+    },
+    {
+     "op": "update",
+     "entity": "task",
+     "id": "0193a1b2-c3d4-7e5f-8a9b-000000000005",
+     "paths": [
+      "schedule_kind",
+      "start_date",
+      "end_date",
+      "start_at",
+      "end_at",
+      "tz"
+     ],
+     "task": {
+      "scheduleKind": "SCHEDULE_KIND_ALL_DAY",
+      "startDate": "2026-11-17",
+      "endDate": "2026-11-17",
+      "startAt": null,
+      "endAt": null,
+      "tz": ""
+     }
+    },
+    {
+     "op": "update",
+     "entity": "task",
+     "id": "0193a1b2-c3d4-7e5f-8a9b-0000000000d1",
+     "paths": [
+      "status"
+     ],
+     "task": {
+      "status": "TASK_STATUS_TODO"
+     }
+    },
+    {
+     "op": "update",
+     "entity": "task",
+     "id": "0193a1b2-c3d4-7e5f-8a9b-0000000000d2",
+     "paths": [
+      "status"
+     ],
+     "task": {
+      "status": "TASK_STATUS_TODO"
+     }
+    },
+    {
+     "op": "update",
+     "entity": "task",
+     "id": "0193a1b2-c3d4-7e5f-8a9b-0000000000d7",
+     "paths": [
+      "status"
+     ],
+     "task": {
+      "status": "TASK_STATUS_TODO"
+     }
+    }
+   ],
+   "next": "2026-11-17"
+  },
+  {
+   "name": "close a repeating subtask's occurrence: the copy is its sibling at the end of the parent's children (ADR 0068)",
+   "task": {
+    "id": "0193a1b2-c3d4-7e5f-8a9b-000000000005",
+    "listId": "0193a1b2-c3d4-7e5f-8a9b-000000000010",
+    "title": "Water the plants",
+    "status": "TASK_STATUS_TODO",
+    "sortKey": "f",
+    "repeatMode": "REPEAT_MODE_DUE",
+    "scheduleKind": "SCHEDULE_KIND_ALL_DAY",
+    "startDate": "2026-11-16",
+    "endDate": "2026-11-16",
+    "rrule": "FREQ=WEEKLY;BYDAY=MO",
+    "parentTaskId": "0193a1b2-c3d4-7e5f-8a9b-0000000000b0"
+   },
+   "list": [
+    {
+     "id": "0193a1b2-c3d4-7e5f-8a9b-0000000000b0",
+     "listId": "0193a1b2-c3d4-7e5f-8a9b-000000000010",
+     "title": "row a",
+     "status": "TASK_STATUS_TODO",
+     "sortKey": "a",
+     "scheduleKind": "SCHEDULE_KIND_NONE"
+    },
+    {
+     "id": "0193a1b2-c3d4-7e5f-8a9b-0000000000b1",
+     "listId": "0193a1b2-c3d4-7e5f-8a9b-000000000010",
+     "title": "sub b1",
+     "status": "TASK_STATUS_TODO",
+     "sortKey": "a",
+     "scheduleKind": "SCHEDULE_KIND_NONE",
+     "parentTaskId": "0193a1b2-c3d4-7e5f-8a9b-0000000000b0"
+    },
+    {
+     "id": "0193a1b2-c3d4-7e5f-8a9b-0000000000b2",
+     "listId": "0193a1b2-c3d4-7e5f-8a9b-000000000010",
+     "title": "sub b2",
+     "status": "TASK_STATUS_DONE",
+     "sortKey": "m",
+     "scheduleKind": "SCHEDULE_KIND_NONE",
+     "parentTaskId": "0193a1b2-c3d4-7e5f-8a9b-0000000000b0"
+    },
+    {
+     "id": "0193a1b2-c3d4-7e5f-8a9b-0000000000a1",
+     "listId": "0193a1b2-c3d4-7e5f-8a9b-000000000010",
+     "title": "row z",
+     "status": "TASK_STATUS_TODO",
+     "sortKey": "z",
+     "scheduleKind": "SCHEDULE_KIND_NONE"
+    }
+   ],
+   "tags": [
+    {
+     "id": "0193a1b2-c3d4-7e5f-8a9b-0000000000e2",
+     "name": "home"
+    }
+   ],
+   "op": "close",
+   "args": {
+    "copyId": "0193a1b2-c3d4-7e5f-8a9b-0000000000c0",
+    "today": "2026-11-16",
+    "status": "TASK_STATUS_DONE"
+   },
+   "want": [
+    {
+     "op": "create",
+     "entity": "task",
+     "id": "0193a1b2-c3d4-7e5f-8a9b-0000000000c0",
+     "paths": [
+      "list_id",
+      "parent_task_id",
+      "title",
+      "status",
+      "priority",
+      "schedule_kind",
+      "start_date",
+      "end_date",
+      "start_at",
+      "end_at",
+      "tz",
+      "sort_key"
+     ],
+     "task": {
+      "listId": "0193a1b2-c3d4-7e5f-8a9b-000000000010",
+      "parentTaskId": "0193a1b2-c3d4-7e5f-8a9b-0000000000b0",
+      "title": "Water the plants",
+      "status": "TASK_STATUS_DONE",
+      "priority": 0,
+      "scheduleKind": "SCHEDULE_KIND_ALL_DAY",
+      "startDate": "2026-11-16",
+      "endDate": "2026-11-16",
+      "startAt": null,
+      "endAt": null,
+      "tz": "",
+      "sortKey": "n"
+     }
+    },
+    {
+     "op": "create",
+     "entity": "task_tag",
+     "id": "bed7676b-5212-5090-b3c8-aa34756a07de",
+     "paths": [
+      "task_id",
+      "tag_id"
+     ],
+     "link": {
+      "taskId": "0193a1b2-c3d4-7e5f-8a9b-0000000000c0",
+      "tagId": "0193a1b2-c3d4-7e5f-8a9b-0000000000e2"
+     }
+    },
+    {
+     "op": "update",
+     "entity": "task",
+     "id": "0193a1b2-c3d4-7e5f-8a9b-000000000005",
+     "paths": [
+      "schedule_kind",
+      "start_date",
+      "end_date",
+      "start_at",
+      "end_at",
+      "tz"
+     ],
+     "task": {
+      "scheduleKind": "SCHEDULE_KIND_ALL_DAY",
+      "startDate": "2026-11-23",
+      "endDate": "2026-11-23",
+      "startAt": null,
+      "endAt": null,
+      "tz": ""
+     }
+    }
+   ],
+   "next": "2026-11-23"
+  },
+  {
+   "name": "close counts exdated rule dates against COUNT and drops the exdates up to the next occurrence",
+   "task": {
+    "id": "0193a1b2-c3d4-7e5f-8a9b-000000000005",
+    "listId": "0193a1b2-c3d4-7e5f-8a9b-000000000010",
+    "title": "Water the plants",
+    "status": "TASK_STATUS_TODO",
+    "sortKey": "a5",
+    "repeatMode": "REPEAT_MODE_DUE",
+    "scheduleKind": "SCHEDULE_KIND_ALL_DAY",
+    "startDate": "2026-11-16",
+    "endDate": "2026-11-16",
+    "rrule": "FREQ=DAILY;COUNT=5",
+    "exdates": [
+     "2026-11-17",
+     "2026-11-18",
+     "2026-11-21"
+    ]
+   },
+   "op": "close",
+   "args": {
+    "copyId": "0193a1b2-c3d4-7e5f-8a9b-0000000000c0",
+    "today": "2026-11-16",
+    "status": "TASK_STATUS_DONE"
+   },
+   "want": [
+    {
+     "op": "create",
+     "entity": "task",
+     "id": "0193a1b2-c3d4-7e5f-8a9b-0000000000c0",
+     "paths": [
+      "list_id",
+      "title",
+      "status",
+      "priority",
+      "schedule_kind",
+      "start_date",
+      "end_date",
+      "start_at",
+      "end_at",
+      "tz",
+      "sort_key"
+     ],
+     "task": {
+      "listId": "0193a1b2-c3d4-7e5f-8a9b-000000000010",
+      "title": "Water the plants",
+      "status": "TASK_STATUS_DONE",
+      "priority": 0,
+      "scheduleKind": "SCHEDULE_KIND_ALL_DAY",
+      "startDate": "2026-11-16",
+      "endDate": "2026-11-16",
+      "startAt": null,
+      "endAt": null,
+      "tz": "",
+      "sortKey": "b"
+     }
+    },
+    {
+     "op": "update",
+     "entity": "task",
+     "id": "0193a1b2-c3d4-7e5f-8a9b-000000000005",
+     "paths": [
+      "schedule_kind",
+      "start_date",
+      "end_date",
+      "start_at",
+      "end_at",
+      "tz",
+      "rrule",
+      "repeat_mode",
+      "exdates"
+     ],
+     "task": {
+      "scheduleKind": "SCHEDULE_KIND_ALL_DAY",
+      "startDate": "2026-11-19",
+      "endDate": "2026-11-19",
+      "startAt": null,
+      "endAt": null,
+      "tz": "",
+      "rrule": "FREQ=DAILY;COUNT=2",
+      "repeatMode": "REPEAT_MODE_DUE",
+      "exdates": [
+       "2026-11-21"
+      ]
+     }
+    }
+   ],
+   "next": "2026-11-19"
+  },
+  {
+   "name": "close a date that is not an occurrence: null",
+   "task": {
+    "id": "0193a1b2-c3d4-7e5f-8a9b-000000000005",
+    "listId": "0193a1b2-c3d4-7e5f-8a9b-000000000010",
+    "title": "Water the plants",
+    "status": "TASK_STATUS_TODO",
+    "sortKey": "a5",
+    "repeatMode": "REPEAT_MODE_DUE",
+    "scheduleKind": "SCHEDULE_KIND_ALL_DAY",
+    "startDate": "2026-11-16",
+    "endDate": "2026-11-16",
+    "rrule": "FREQ=WEEKLY;BYDAY=MO"
+   },
+   "op": "close",
+   "args": {
+    "copyId": "0193a1b2-c3d4-7e5f-8a9b-0000000000c0",
+    "today": "2026-11-16",
+    "status": "TASK_STATUS_DONE",
+    "date": "2026-11-17"
+   },
+   "want": null,
+   "next": null
+  },
+  {
+   "name": "close a done series: null (no series)",
+   "task": {
+    "id": "0193a1b2-c3d4-7e5f-8a9b-000000000005",
+    "listId": "0193a1b2-c3d4-7e5f-8a9b-000000000010",
+    "title": "Water the plants",
+    "status": "TASK_STATUS_DONE",
+    "sortKey": "a5",
+    "repeatMode": "REPEAT_MODE_DUE",
+    "scheduleKind": "SCHEDULE_KIND_ALL_DAY",
+    "startDate": "2026-11-16",
+    "endDate": "2026-11-16",
+    "rrule": "FREQ=DAILY"
+   },
+   "op": "close",
+   "args": {
+    "copyId": "0193a1b2-c3d4-7e5f-8a9b-0000000000c0",
+    "today": "2026-11-16",
+    "status": "TASK_STATUS_DONE"
+   },
+   "want": null,
+   "next": null
+  },
+  {
+   "name": "skip the current occurrence: the advance, with the closed subtasks reopened",
+   "task": {
+    "id": "0193a1b2-c3d4-7e5f-8a9b-000000000005",
+    "listId": "0193a1b2-c3d4-7e5f-8a9b-000000000010",
+    "title": "Water the plants",
+    "status": "TASK_STATUS_TODO",
+    "sortKey": "a5",
+    "repeatMode": "REPEAT_MODE_DUE",
+    "scheduleKind": "SCHEDULE_KIND_ALL_DAY",
+    "startDate": "2026-11-16",
+    "endDate": "2026-11-16",
+    "rrule": "FREQ=WEEKLY;BYDAY=MO",
+    "reminders": [
+     {
+      "day": {
+       "daysBefore": 1,
+       "minute": 1080
+      }
+     }
+    ]
+   },
+   "children": [
+    {
+     "id": "0193a1b2-c3d4-7e5f-8a9b-0000000000d1",
+     "listId": "0193a1b2-c3d4-7e5f-8a9b-000000000010",
+     "title": "sub d1",
+     "status": "TASK_STATUS_DONE",
+     "sortKey": "a",
+     "scheduleKind": "SCHEDULE_KIND_NONE",
+     "parentTaskId": "0193a1b2-c3d4-7e5f-8a9b-000000000005"
+    }
+   ],
+   "op": "skip",
+   "args": {
+    "today": "2026-11-16"
+   },
+   "want": [
+    {
+     "op": "update",
+     "entity": "task",
+     "id": "0193a1b2-c3d4-7e5f-8a9b-000000000005",
+     "paths": [
+      "schedule_kind",
+      "start_date",
+      "end_date",
+      "start_at",
+      "end_at",
+      "tz"
+     ],
+     "task": {
+      "scheduleKind": "SCHEDULE_KIND_ALL_DAY",
+      "startDate": "2026-11-23",
+      "endDate": "2026-11-23",
+      "startAt": null,
+      "endAt": null,
+      "tz": ""
+     }
+    },
+    {
+     "op": "update",
+     "entity": "task",
+     "id": "0193a1b2-c3d4-7e5f-8a9b-0000000000d1",
+     "paths": [
+      "status"
+     ],
+     "task": {
+      "status": "TASK_STATUS_TODO"
+     }
+    }
+   ],
+   "next": "2026-11-23"
+  },
+  {
+   "name": "skip a virtual occurrence: its exdate; next is the first occurrence after it",
+   "task": {
+    "id": "0193a1b2-c3d4-7e5f-8a9b-000000000005",
+    "listId": "0193a1b2-c3d4-7e5f-8a9b-000000000010",
+    "title": "Water the plants",
+    "status": "TASK_STATUS_TODO",
+    "sortKey": "a5",
+    "repeatMode": "REPEAT_MODE_DUE",
+    "scheduleKind": "SCHEDULE_KIND_ALL_DAY",
+    "startDate": "2026-11-16",
+    "endDate": "2026-11-16",
+    "rrule": "FREQ=DAILY",
+    "exdates": [
+     "2026-11-20"
+    ]
+   },
+   "op": "skip",
+   "args": {
+    "date": "2026-11-18",
+    "today": "2026-11-16"
+   },
+   "want": [
+    {
+     "op": "update",
+     "entity": "task",
+     "id": "0193a1b2-c3d4-7e5f-8a9b-000000000005",
+     "paths": [
+      "exdates"
+     ],
+     "task": {
+      "exdates": [
+       "2026-11-18",
+       "2026-11-20"
+      ]
+     }
+    }
+   ],
+   "next": "2026-11-19"
+  },
+  {
+   "name": "skip the last occurrence: null",
+   "task": {
+    "id": "0193a1b2-c3d4-7e5f-8a9b-000000000005",
+    "listId": "0193a1b2-c3d4-7e5f-8a9b-000000000010",
+    "title": "Water the plants",
+    "status": "TASK_STATUS_TODO",
+    "sortKey": "a5",
+    "repeatMode": "REPEAT_MODE_DUE",
+    "scheduleKind": "SCHEDULE_KIND_ALL_DAY",
+    "startDate": "2026-11-16",
+    "endDate": "2026-11-16",
+    "rrule": "FREQ=DAILY;COUNT=1"
+   },
+   "op": "skip",
+   "args": {
+    "today": "2026-11-16"
+   },
+   "want": null,
+   "next": null
+  },
+  {
+   "name": "skip in completion mode steps from the current occurrence when it lies ahead of today",
+   "task": {
+    "id": "0193a1b2-c3d4-7e5f-8a9b-000000000005",
+    "listId": "0193a1b2-c3d4-7e5f-8a9b-000000000010",
+    "title": "Water the plants",
+    "status": "TASK_STATUS_TODO",
+    "sortKey": "a5",
+    "repeatMode": "REPEAT_MODE_COMPLETION",
+    "scheduleKind": "SCHEDULE_KIND_ALL_DAY",
+    "startDate": "2026-11-20",
+    "endDate": "2026-11-20",
+    "rrule": "FREQ=WEEKLY"
+   },
+   "op": "skip",
+   "args": {
+    "today": "2026-11-16"
+   },
+   "want": [
+    {
+     "op": "update",
+     "entity": "task",
+     "id": "0193a1b2-c3d4-7e5f-8a9b-000000000005",
+     "paths": [
+      "schedule_kind",
+      "start_date",
+      "end_date",
+      "start_at",
+      "end_at",
+      "tz"
+     ],
+     "task": {
+      "scheduleKind": "SCHEDULE_KIND_ALL_DAY",
+      "startDate": "2026-11-27",
+      "endDate": "2026-11-27",
+      "startAt": null,
+      "endAt": null,
+      "tz": ""
+     }
+    }
+   ],
+   "next": "2026-11-27"
+  },
+  {
+   "name": "skip in completion mode steps from today when the current occurrence is past",
+   "task": {
+    "id": "0193a1b2-c3d4-7e5f-8a9b-000000000005",
+    "listId": "0193a1b2-c3d4-7e5f-8a9b-000000000010",
+    "title": "Water the plants",
+    "status": "TASK_STATUS_TODO",
+    "sortKey": "a5",
+    "repeatMode": "REPEAT_MODE_COMPLETION",
+    "scheduleKind": "SCHEDULE_KIND_ALL_DAY",
+    "startDate": "2026-11-10",
+    "endDate": "2026-11-10",
+    "rrule": "FREQ=WEEKLY;COUNT=3"
+   },
+   "op": "skip",
+   "args": {
+    "today": "2026-11-16"
+   },
+   "want": [
+    {
+     "op": "update",
+     "entity": "task",
+     "id": "0193a1b2-c3d4-7e5f-8a9b-000000000005",
+     "paths": [
+      "schedule_kind",
+      "start_date",
+      "end_date",
+      "start_at",
+      "end_at",
+      "tz",
+      "rrule",
+      "repeat_mode"
+     ],
+     "task": {
+      "scheduleKind": "SCHEDULE_KIND_ALL_DAY",
+      "startDate": "2026-11-23",
+      "endDate": "2026-11-23",
+      "startAt": null,
+      "endAt": null,
+      "tz": "",
+      "rrule": "FREQ=WEEKLY;COUNT=2",
+      "repeatMode": "REPEAT_MODE_COMPLETION"
+     }
+    }
+   ],
+   "next": "2026-11-23"
+  },
+  {
+   "name": "skip onto the spring-forward day (Berlin 02:30): the advance lands after the gap",
+   "task": {
+    "id": "0193a1b2-c3d4-7e5f-8a9b-000000000005",
+    "listId": "0193a1b2-c3d4-7e5f-8a9b-000000000010",
+    "title": "Water the plants",
+    "status": "TASK_STATUS_TODO",
+    "sortKey": "a5",
+    "repeatMode": "REPEAT_MODE_DUE",
+    "scheduleKind": "SCHEDULE_KIND_TIMED",
+    "startAt": "2026-03-28T01:30:00Z",
+    "endAt": "2026-03-28T02:30:00Z",
+    "tz": "Europe/Berlin",
+    "rrule": "FREQ=DAILY"
+   },
+   "op": "skip",
+   "args": {
+    "today": "2026-03-28"
+   },
+   "want": [
+    {
+     "op": "update",
+     "entity": "task",
+     "id": "0193a1b2-c3d4-7e5f-8a9b-000000000005",
+     "paths": [
+      "schedule_kind",
+      "start_date",
+      "end_date",
+      "start_at",
+      "end_at",
+      "tz"
+     ],
+     "task": {
+      "scheduleKind": "SCHEDULE_KIND_TIMED",
+      "startDate": "",
+      "endDate": "",
+      "startAt": "2026-03-29T01:30:00Z",
+      "endAt": "2026-03-29T02:30:00Z",
+      "tz": "Europe/Berlin"
+     }
+    }
+   ],
+   "next": "2026-03-29"
+  },
+  {
+   "name": "skip a date before the current occurrence: null",
+   "task": {
+    "id": "0193a1b2-c3d4-7e5f-8a9b-000000000005",
+    "listId": "0193a1b2-c3d4-7e5f-8a9b-000000000010",
+    "title": "Water the plants",
+    "status": "TASK_STATUS_TODO",
+    "sortKey": "a5",
+    "repeatMode": "REPEAT_MODE_DUE",
+    "scheduleKind": "SCHEDULE_KIND_ALL_DAY",
+    "startDate": "2026-11-16",
+    "endDate": "2026-11-16",
+    "rrule": "FREQ=DAILY"
+   },
+   "op": "skip",
+   "args": {
+    "date": "2026-11-15",
+    "today": "2026-11-16"
+   },
+   "want": null,
+   "next": null
+  },
+  {
+   "name": "detach a virtual occurrence on its own date: a to-do copy with the series' reminders, cover and tags, and its exdate",
+   "task": {
+    "id": "0193a1b2-c3d4-7e5f-8a9b-000000000005",
+    "listId": "0193a1b2-c3d4-7e5f-8a9b-000000000010",
+    "title": "Water the plants",
+    "status": "TASK_STATUS_TODO",
+    "sortKey": "a5",
+    "repeatMode": "REPEAT_MODE_DUE",
+    "scheduleKind": "SCHEDULE_KIND_ALL_DAY",
+    "startDate": "2026-11-16",
+    "endDate": "2026-11-16",
+    "rrule": "FREQ=WEEKLY;BYDAY=MO",
+    "reminders": [
+     {
+      "day": {
+       "daysBefore": 1,
+       "minute": 540
+      }
+     }
+    ],
+    "descriptionMd": "Bring the list",
+    "priority": 3,
+    "cover": {
+     "source": "COVER_SOURCE_UNSPLASH",
+     "ref": "https://images.unsplash.com/photo-1501004318641-b39e6451bec6?ixid=fixture",
+     "color": "#3a6ea5",
+     "focusX": 50,
+     "focusY": 40,
+     "photoId": "fixture",
+     "authorName": "Ada Lovelace",
+     "authorUsername": "ada"
+    }
+   },
+   "list": [
+    {
+     "id": "0193a1b2-c3d4-7e5f-8a9b-0000000000a1",
+     "listId": "0193a1b2-c3d4-7e5f-8a9b-000000000010",
+     "title": "row a",
+     "status": "TASK_STATUS_TODO",
+     "sortKey": "a",
+     "scheduleKind": "SCHEDULE_KIND_NONE"
+    }
+   ],
+   "tags": [
+    {
+     "id": "0193a1b2-c3d4-7e5f-8a9b-0000000000e1",
+     "name": "errands"
+    },
+    {
+     "id": "0193a1b2-c3d4-7e5f-8a9b-0000000000e2",
+     "name": "home"
+    }
+   ],
+   "op": "detach",
+   "args": {
+    "date": "2026-11-23",
+    "copyId": "0193a1b2-c3d4-7e5f-8a9b-0000000000c0",
+    "today": "2026-11-16"
+   },
+   "want": [
+    {
+     "op": "create",
+     "entity": "task",
+     "id": "0193a1b2-c3d4-7e5f-8a9b-0000000000c0",
+     "paths": [
+      "list_id",
+      "title",
+      "description_md",
+      "status",
+      "priority",
+      "schedule_kind",
+      "start_date",
+      "end_date",
+      "start_at",
+      "end_at",
+      "tz",
+      "reminders",
+      "sort_key",
+      "cover"
+     ],
+     "task": {
+      "listId": "0193a1b2-c3d4-7e5f-8a9b-000000000010",
+      "title": "Water the plants",
+      "descriptionMd": "Bring the list",
+      "status": "TASK_STATUS_TODO",
+      "priority": 3,
+      "scheduleKind": "SCHEDULE_KIND_ALL_DAY",
+      "startDate": "2026-11-23",
+      "endDate": "2026-11-23",
+      "startAt": null,
+      "endAt": null,
+      "tz": "",
+      "reminders": [
+       {
+        "day": {
+         "daysBefore": 1,
+         "minute": 540
+        }
+       }
+      ],
+      "sortKey": "b",
+      "cover": {
+       "source": "COVER_SOURCE_UNSPLASH",
+       "ref": "https://images.unsplash.com/photo-1501004318641-b39e6451bec6?ixid=fixture",
+       "color": "#3a6ea5",
+       "focusX": 50,
+       "focusY": 40,
+       "photoId": "fixture",
+       "authorName": "Ada Lovelace",
+       "authorUsername": "ada"
+      }
+     }
+    },
+    {
+     "op": "create",
+     "entity": "task_tag",
+     "id": "0e30ad54-272b-50e3-9a85-0d37343451b7",
+     "paths": [
+      "task_id",
+      "tag_id"
+     ],
+     "link": {
+      "taskId": "0193a1b2-c3d4-7e5f-8a9b-0000000000c0",
+      "tagId": "0193a1b2-c3d4-7e5f-8a9b-0000000000e1"
+     }
+    },
+    {
+     "op": "create",
+     "entity": "task_tag",
+     "id": "bed7676b-5212-5090-b3c8-aa34756a07de",
+     "paths": [
+      "task_id",
+      "tag_id"
+     ],
+     "link": {
+      "taskId": "0193a1b2-c3d4-7e5f-8a9b-0000000000c0",
+      "tagId": "0193a1b2-c3d4-7e5f-8a9b-0000000000e2"
+     }
+    },
+    {
+     "op": "update",
+     "entity": "task",
+     "id": "0193a1b2-c3d4-7e5f-8a9b-000000000005",
+     "paths": [
+      "exdates"
+     ],
+     "task": {
+      "exdates": [
+       "2026-11-23"
+      ]
+     }
+    }
+   ]
+  },
+  {
+   "name": "detach a virtual occurrence to a timed schedule: the reminders convert to the default timed ones, canonical; the header key written",
+   "task": {
+    "id": "0193a1b2-c3d4-7e5f-8a9b-000000000005",
+    "listId": "0193a1b2-c3d4-7e5f-8a9b-000000000010",
+    "title": "Water the plants",
+    "status": "TASK_STATUS_TODO",
+    "sortKey": "a5",
+    "repeatMode": "REPEAT_MODE_DUE",
+    "scheduleKind": "SCHEDULE_KIND_ALL_DAY",
+    "startDate": "2026-11-16",
+    "endDate": "2026-11-16",
+    "rrule": "FREQ=DAILY",
+    "reminders": [
+     {
+      "day": {
+       "daysBefore": 0,
+       "minute": 540
+      }
+     }
+    ]
+   },
+   "op": "detach",
+   "args": {
+    "date": "2026-11-18",
+    "copyId": "0193a1b2-c3d4-7e5f-8a9b-0000000000c0",
+    "today": "2026-11-16",
+    "schedule": {
+     "scheduleKind": "SCHEDULE_KIND_TIMED",
+     "startAt": "2026-11-24T13:00:00Z",
+     "endAt": "2026-11-24T14:00:00Z",
+     "tz": "Europe/Berlin"
+    },
+    "defaults": {
+     "timed": [
+      {
+       "beforeMin": 10
+      },
+      {
+       "beforeMin": 30
+      }
+     ],
+     "allDay": []
+    },
+    "headerSortKey": "V"
+   },
+   "want": [
+    {
+     "op": "create",
+     "entity": "task",
+     "id": "0193a1b2-c3d4-7e5f-8a9b-0000000000c0",
+     "paths": [
+      "list_id",
+      "title",
+      "status",
+      "priority",
+      "schedule_kind",
+      "start_date",
+      "end_date",
+      "start_at",
+      "end_at",
+      "tz",
+      "reminders",
+      "sort_key",
+      "header_sort_key"
+     ],
+     "task": {
+      "listId": "0193a1b2-c3d4-7e5f-8a9b-000000000010",
+      "title": "Water the plants",
+      "status": "TASK_STATUS_TODO",
+      "priority": 0,
+      "scheduleKind": "SCHEDULE_KIND_TIMED",
+      "startDate": "",
+      "endDate": "",
+      "startAt": "2026-11-24T13:00:00Z",
+      "endAt": "2026-11-24T14:00:00Z",
+      "tz": "Europe/Berlin",
+      "reminders": [
+       {
+        "beforeMin": 30
+       },
+       {
+        "beforeMin": 10
+       }
+      ],
+      "sortKey": "b",
+      "headerSortKey": "V"
+     }
+    },
+    {
+     "op": "update",
+     "entity": "task",
+     "id": "0193a1b2-c3d4-7e5f-8a9b-000000000005",
+     "paths": [
+      "exdates"
+     ],
+     "task": {
+      "exdates": [
+       "2026-11-18"
+      ]
+     }
+    }
+   ]
+  },
+  {
+   "name": "detach a virtual occurrence to a timed schedule without a default: the basic reminder at the start",
+   "task": {
+    "id": "0193a1b2-c3d4-7e5f-8a9b-000000000005",
+    "listId": "0193a1b2-c3d4-7e5f-8a9b-000000000010",
+    "title": "Water the plants",
+    "status": "TASK_STATUS_TODO",
+    "sortKey": "a5",
+    "repeatMode": "REPEAT_MODE_DUE",
+    "scheduleKind": "SCHEDULE_KIND_ALL_DAY",
+    "startDate": "2026-11-16",
+    "endDate": "2026-11-16",
+    "rrule": "FREQ=DAILY",
+    "reminders": [
+     {
+      "day": {
+       "daysBefore": 0,
+       "minute": 540
+      }
+     },
+     {
+      "day": {
+       "daysBefore": 1,
+       "minute": 600
+      }
+     }
+    ]
+   },
+   "op": "detach",
+   "args": {
+    "date": "2026-11-17",
+    "copyId": "0193a1b2-c3d4-7e5f-8a9b-0000000000c0",
+    "today": "2026-11-16",
+    "schedule": {
+     "scheduleKind": "SCHEDULE_KIND_TIMED",
+     "startAt": "2026-11-17T15:00:00Z",
+     "endAt": "2026-11-17T15:30:00Z",
+     "tz": "Europe/Berlin"
+    }
+   },
+   "want": [
+    {
+     "op": "create",
+     "entity": "task",
+     "id": "0193a1b2-c3d4-7e5f-8a9b-0000000000c0",
+     "paths": [
+      "list_id",
+      "title",
+      "status",
+      "priority",
+      "schedule_kind",
+      "start_date",
+      "end_date",
+      "start_at",
+      "end_at",
+      "tz",
+      "reminders",
+      "sort_key"
+     ],
+     "task": {
+      "listId": "0193a1b2-c3d4-7e5f-8a9b-000000000010",
+      "title": "Water the plants",
+      "status": "TASK_STATUS_TODO",
+      "priority": 0,
+      "scheduleKind": "SCHEDULE_KIND_TIMED",
+      "startDate": "",
+      "endDate": "",
+      "startAt": "2026-11-17T15:00:00Z",
+      "endAt": "2026-11-17T15:30:00Z",
+      "tz": "Europe/Berlin",
+      "reminders": [
+       {
+        "beforeMin": 0
+       }
+      ],
+      "sortKey": "b"
+     }
+    },
+    {
+     "op": "update",
+     "entity": "task",
+     "id": "0193a1b2-c3d4-7e5f-8a9b-000000000005",
+     "paths": [
+      "exdates"
+     ],
+     "task": {
+      "exdates": [
+       "2026-11-17"
+      ]
+     }
+    }
+   ]
+  },
+  {
+   "name": "detach a virtual occurrence of a series without reminders: the copy has none",
+   "task": {
+    "id": "0193a1b2-c3d4-7e5f-8a9b-000000000005",
+    "listId": "0193a1b2-c3d4-7e5f-8a9b-000000000010",
+    "title": "Water the plants",
+    "status": "TASK_STATUS_TODO",
+    "sortKey": "a5",
+    "repeatMode": "REPEAT_MODE_DUE",
+    "scheduleKind": "SCHEDULE_KIND_TIMED",
+    "startAt": "2026-11-16T08:00:00Z",
+    "endAt": "2026-11-16T09:00:00Z",
+    "tz": "Europe/Berlin",
+    "rrule": "FREQ=DAILY"
+   },
+   "op": "detach",
+   "args": {
+    "date": "2026-11-19",
+    "copyId": "0193a1b2-c3d4-7e5f-8a9b-0000000000c0",
+    "today": "2026-11-16",
+    "schedule": {
+     "scheduleKind": "SCHEDULE_KIND_ALL_DAY",
+     "startDate": "2026-11-20",
+     "endDate": "2026-11-20"
+    },
+    "defaults": {
+     "timed": [
+      {
+       "beforeMin": 15
+      }
+     ],
+     "allDay": [
+      {
+       "day": {
+        "daysBefore": 0,
+        "minute": 540
+       }
+      }
+     ]
+    }
+   },
+   "want": [
+    {
+     "op": "create",
+     "entity": "task",
+     "id": "0193a1b2-c3d4-7e5f-8a9b-0000000000c0",
+     "paths": [
+      "list_id",
+      "title",
+      "status",
+      "priority",
+      "schedule_kind",
+      "start_date",
+      "end_date",
+      "start_at",
+      "end_at",
+      "tz",
+      "sort_key"
+     ],
+     "task": {
+      "listId": "0193a1b2-c3d4-7e5f-8a9b-000000000010",
+      "title": "Water the plants",
+      "status": "TASK_STATUS_TODO",
+      "priority": 0,
+      "scheduleKind": "SCHEDULE_KIND_ALL_DAY",
+      "startDate": "2026-11-20",
+      "endDate": "2026-11-20",
+      "startAt": null,
+      "endAt": null,
+      "tz": "",
+      "sortKey": "b"
+     }
+    },
+    {
+     "op": "update",
+     "entity": "task",
+     "id": "0193a1b2-c3d4-7e5f-8a9b-000000000005",
+     "paths": [
+      "exdates"
+     ],
+     "task": {
+      "exdates": [
+       "2026-11-19"
+      ]
+     }
+    }
+   ]
+  },
+  {
+   "name": "detach the current occurrence in completion mode: a to-do copy at the new schedule, the advance from the later of today and the current one",
+   "task": {
+    "id": "0193a1b2-c3d4-7e5f-8a9b-000000000005",
+    "listId": "0193a1b2-c3d4-7e5f-8a9b-000000000010",
+    "title": "Water the plants",
+    "status": "TASK_STATUS_TODO",
+    "sortKey": "a5",
+    "repeatMode": "REPEAT_MODE_COMPLETION",
+    "scheduleKind": "SCHEDULE_KIND_TIMED",
+    "startAt": "2026-11-16T06:00:00Z",
+    "endAt": "2026-11-16T06:30:00Z",
+    "tz": "Europe/Berlin",
+    "rrule": "FREQ=DAILY;INTERVAL=2",
+    "reminders": [
+     {
+      "beforeMin": 15
+     }
+    ]
+   },
+   "op": "detach",
+   "args": {
+    "copyId": "0193a1b2-c3d4-7e5f-8a9b-0000000000c0",
+    "today": "2026-11-15",
+    "schedule": {
+     "scheduleKind": "SCHEDULE_KIND_ALL_DAY",
+     "startDate": "2026-11-17",
+     "endDate": "2026-11-17"
+    },
+    "defaults": {
+     "timed": [],
+     "allDay": [
+      {
+       "day": {
+        "daysBefore": 0,
+        "minute": 480
+       }
+      }
+     ]
+    }
+   },
+   "want": [
+    {
+     "op": "create",
+     "entity": "task",
+     "id": "0193a1b2-c3d4-7e5f-8a9b-0000000000c0",
+     "paths": [
+      "list_id",
+      "title",
+      "status",
+      "priority",
+      "schedule_kind",
+      "start_date",
+      "end_date",
+      "start_at",
+      "end_at",
+      "tz",
+      "reminders",
+      "sort_key"
+     ],
+     "task": {
+      "listId": "0193a1b2-c3d4-7e5f-8a9b-000000000010",
+      "title": "Water the plants",
+      "status": "TASK_STATUS_TODO",
+      "priority": 0,
+      "scheduleKind": "SCHEDULE_KIND_ALL_DAY",
+      "startDate": "2026-11-17",
+      "endDate": "2026-11-17",
+      "startAt": null,
+      "endAt": null,
+      "tz": "",
+      "reminders": [
+       {
+        "day": {
+         "daysBefore": 0,
+         "minute": 480
+        }
+       }
+      ],
+      "sortKey": "b"
+     }
+    },
+    {
+     "op": "update",
+     "entity": "task",
+     "id": "0193a1b2-c3d4-7e5f-8a9b-000000000005",
+     "paths": [
+      "schedule_kind",
+      "start_date",
+      "end_date",
+      "start_at",
+      "end_at",
+      "tz"
+     ],
+     "task": {
+      "scheduleKind": "SCHEDULE_KIND_TIMED",
+      "startDate": "",
+      "endDate": "",
+      "startAt": "2026-11-18T06:00:00Z",
+      "endAt": "2026-11-18T06:30:00Z",
+      "tz": "Europe/Berlin"
+     }
+    }
+   ]
+  },
+  {
+   "name": "detach the current occurrence of a repeating subtask: the copy is its sibling, the advance reopens its closed subtasks",
+   "task": {
+    "id": "0193a1b2-c3d4-7e5f-8a9b-000000000005",
+    "listId": "0193a1b2-c3d4-7e5f-8a9b-000000000010",
+    "title": "Water the plants",
+    "status": "TASK_STATUS_TODO",
+    "sortKey": "f",
+    "repeatMode": "REPEAT_MODE_DUE",
+    "scheduleKind": "SCHEDULE_KIND_ALL_DAY",
+    "startDate": "2026-11-16",
+    "endDate": "2026-11-16",
+    "rrule": "FREQ=WEEKLY;BYDAY=MO,FR",
+    "parentTaskId": "0193a1b2-c3d4-7e5f-8a9b-0000000000b0"
+   },
+   "children": [
+    {
+     "id": "0193a1b2-c3d4-7e5f-8a9b-0000000000d1",
+     "listId": "0193a1b2-c3d4-7e5f-8a9b-000000000010",
+     "title": "sub d1",
+     "status": "TASK_STATUS_DONE",
+     "sortKey": "a",
+     "scheduleKind": "SCHEDULE_KIND_NONE",
+     "parentTaskId": "0193a1b2-c3d4-7e5f-8a9b-000000000005"
+    }
+   ],
+   "list": [
+    {
+     "id": "0193a1b2-c3d4-7e5f-8a9b-0000000000b0",
+     "listId": "0193a1b2-c3d4-7e5f-8a9b-000000000010",
+     "title": "row a",
+     "status": "TASK_STATUS_TODO",
+     "sortKey": "a",
+     "scheduleKind": "SCHEDULE_KIND_NONE"
+    },
+    {
+     "id": "0193a1b2-c3d4-7e5f-8a9b-0000000000b1",
+     "listId": "0193a1b2-c3d4-7e5f-8a9b-000000000010",
+     "title": "sub b1",
+     "status": "TASK_STATUS_TODO",
+     "sortKey": "k",
+     "scheduleKind": "SCHEDULE_KIND_NONE",
+     "parentTaskId": "0193a1b2-c3d4-7e5f-8a9b-0000000000b0"
+    }
+   ],
+   "tags": [
+    {
+     "id": "0193a1b2-c3d4-7e5f-8a9b-0000000000e1",
+     "name": "errands"
+    }
+   ],
+   "op": "detach",
+   "args": {
+    "date": "2026-11-16",
+    "copyId": "0193a1b2-c3d4-7e5f-8a9b-0000000000c0",
+    "today": "2026-11-16"
+   },
+   "want": [
+    {
+     "op": "create",
+     "entity": "task",
+     "id": "0193a1b2-c3d4-7e5f-8a9b-0000000000c0",
+     "paths": [
+      "list_id",
+      "parent_task_id",
+      "title",
+      "status",
+      "priority",
+      "schedule_kind",
+      "start_date",
+      "end_date",
+      "start_at",
+      "end_at",
+      "tz",
+      "sort_key"
+     ],
+     "task": {
+      "listId": "0193a1b2-c3d4-7e5f-8a9b-000000000010",
+      "parentTaskId": "0193a1b2-c3d4-7e5f-8a9b-0000000000b0",
+      "title": "Water the plants",
+      "status": "TASK_STATUS_TODO",
+      "priority": 0,
+      "scheduleKind": "SCHEDULE_KIND_ALL_DAY",
+      "startDate": "2026-11-16",
+      "endDate": "2026-11-16",
+      "startAt": null,
+      "endAt": null,
+      "tz": "",
+      "sortKey": "l"
+     }
+    },
+    {
+     "op": "create",
+     "entity": "task_tag",
+     "id": "0e30ad54-272b-50e3-9a85-0d37343451b7",
+     "paths": [
+      "task_id",
+      "tag_id"
+     ],
+     "link": {
+      "taskId": "0193a1b2-c3d4-7e5f-8a9b-0000000000c0",
+      "tagId": "0193a1b2-c3d4-7e5f-8a9b-0000000000e1"
+     }
+    },
+    {
+     "op": "update",
+     "entity": "task",
+     "id": "0193a1b2-c3d4-7e5f-8a9b-000000000005",
+     "paths": [
+      "schedule_kind",
+      "start_date",
+      "end_date",
+      "start_at",
+      "end_at",
+      "tz"
+     ],
+     "task": {
+      "scheduleKind": "SCHEDULE_KIND_ALL_DAY",
+      "startDate": "2026-11-20",
+      "endDate": "2026-11-20",
+      "startAt": null,
+      "endAt": null,
+      "tz": ""
+     }
+    },
+    {
+     "op": "update",
+     "entity": "task",
+     "id": "0193a1b2-c3d4-7e5f-8a9b-0000000000d1",
+     "paths": [
+      "status"
+     ],
+     "task": {
+      "status": "TASK_STATUS_TODO"
+     }
+    }
+   ]
+  },
+  {
+   "name": "detach the last occurrence to a timed schedule: one update moving the task and dropping its repeat, reminders converted, the header key written",
+   "task": {
+    "id": "0193a1b2-c3d4-7e5f-8a9b-000000000005",
+    "listId": "0193a1b2-c3d4-7e5f-8a9b-000000000010",
+    "title": "Water the plants",
+    "status": "TASK_STATUS_TODO",
+    "sortKey": "a5",
+    "repeatMode": "REPEAT_MODE_DUE",
+    "scheduleKind": "SCHEDULE_KIND_ALL_DAY",
+    "startDate": "2026-11-16",
+    "endDate": "2026-11-16",
+    "rrule": "FREQ=DAILY;COUNT=1",
+    "reminders": [
+     {
+      "day": {
+       "daysBefore": 0,
+       "minute": 540
+      }
+     }
+    ]
+   },
+   "op": "detach",
+   "args": {
+    "copyId": "0193a1b2-c3d4-7e5f-8a9b-0000000000c0",
+    "today": "2026-11-16",
+    "schedule": {
+     "scheduleKind": "SCHEDULE_KIND_TIMED",
+     "startAt": "2026-11-17T09:00:00Z",
+     "endAt": "2026-11-17T10:00:00Z",
+     "tz": "Europe/Berlin"
+    },
+    "headerSortKey": "W"
+   },
+   "want": [
+    {
+     "op": "update",
+     "entity": "task",
+     "id": "0193a1b2-c3d4-7e5f-8a9b-000000000005",
+     "paths": [
+      "schedule_kind",
+      "start_date",
+      "end_date",
+      "start_at",
+      "end_at",
+      "tz",
+      "rrule",
+      "repeat_mode",
+      "exdates",
+      "reminders",
+      "header_sort_key"
+     ],
+     "task": {
+      "scheduleKind": "SCHEDULE_KIND_TIMED",
+      "startDate": "",
+      "endDate": "",
+      "startAt": "2026-11-17T09:00:00Z",
+      "endAt": "2026-11-17T10:00:00Z",
+      "tz": "Europe/Berlin",
+      "rrule": "",
+      "repeatMode": "REPEAT_MODE_DUE",
+      "exdates": [],
+      "reminders": [
+       {
+        "beforeMin": 0
+       }
+      ],
+      "headerSortKey": "W"
+     }
+    }
+   ]
+  },
+  {
+   "name": "detach the last occurrence on its own schedule: the repeat dropped, the reminders untouched",
+   "task": {
+    "id": "0193a1b2-c3d4-7e5f-8a9b-000000000005",
+    "listId": "0193a1b2-c3d4-7e5f-8a9b-000000000010",
+    "title": "Water the plants",
+    "status": "TASK_STATUS_TODO",
+    "sortKey": "a5",
+    "repeatMode": "REPEAT_MODE_DUE",
+    "scheduleKind": "SCHEDULE_KIND_ALL_DAY",
+    "startDate": "2026-11-16",
+    "endDate": "2026-11-16",
+    "rrule": "FREQ=DAILY;UNTIL=20261116",
+    "reminders": [
+     {
+      "day": {
+       "daysBefore": 0,
+       "minute": 540
+      }
+     }
+    ]
+   },
+   "op": "detach",
+   "args": {
+    "copyId": "0193a1b2-c3d4-7e5f-8a9b-0000000000c0",
+    "today": "2026-11-16"
+   },
+   "want": [
+    {
+     "op": "update",
+     "entity": "task",
+     "id": "0193a1b2-c3d4-7e5f-8a9b-000000000005",
+     "paths": [
+      "schedule_kind",
+      "start_date",
+      "end_date",
+      "start_at",
+      "end_at",
+      "tz",
+      "rrule",
+      "repeat_mode",
+      "exdates"
+     ],
+     "task": {
+      "scheduleKind": "SCHEDULE_KIND_ALL_DAY",
+      "startDate": "2026-11-16",
+      "endDate": "2026-11-16",
+      "startAt": null,
+      "endAt": null,
+      "tz": "",
+      "rrule": "",
+      "repeatMode": "REPEAT_MODE_DUE",
+      "exdates": []
+     }
+    }
+   ]
+  },
+  {
+   "name": "detach to no schedule: null",
+   "task": {
+    "id": "0193a1b2-c3d4-7e5f-8a9b-000000000005",
+    "listId": "0193a1b2-c3d4-7e5f-8a9b-000000000010",
+    "title": "Water the plants",
+    "status": "TASK_STATUS_TODO",
+    "sortKey": "a5",
+    "repeatMode": "REPEAT_MODE_DUE",
+    "scheduleKind": "SCHEDULE_KIND_ALL_DAY",
+    "startDate": "2026-11-16",
+    "endDate": "2026-11-16",
+    "rrule": "FREQ=DAILY"
+   },
+   "op": "detach",
+   "args": {
+    "date": "2026-11-17",
+    "copyId": "0193a1b2-c3d4-7e5f-8a9b-0000000000c0",
+    "today": "2026-11-16",
+    "schedule": {
+     "scheduleKind": "SCHEDULE_KIND_NONE"
+    }
+   },
+   "want": null
+  },
+  {
+   "name": "detach a date that is not an occurrence: null",
+   "task": {
+    "id": "0193a1b2-c3d4-7e5f-8a9b-000000000005",
+    "listId": "0193a1b2-c3d4-7e5f-8a9b-000000000010",
+    "title": "Water the plants",
+    "status": "TASK_STATUS_TODO",
+    "sortKey": "a5",
+    "repeatMode": "REPEAT_MODE_DUE",
+    "scheduleKind": "SCHEDULE_KIND_ALL_DAY",
+    "startDate": "2026-11-16",
+    "endDate": "2026-11-16",
+    "rrule": "FREQ=WEEKLY;BYDAY=MO"
+   },
+   "op": "detach",
+   "args": {
+    "date": "2026-11-17",
+    "copyId": "0193a1b2-c3d4-7e5f-8a9b-0000000000c0",
+    "today": "2026-11-16"
+   },
+   "want": null
+  },
+  {
+   "name": "end before a virtual occurrence: UNTIL the day before, COUNT dropped, the series' mode written",
+   "task": {
+    "id": "0193a1b2-c3d4-7e5f-8a9b-000000000005",
+    "listId": "0193a1b2-c3d4-7e5f-8a9b-000000000010",
+    "title": "Water the plants",
+    "status": "TASK_STATUS_TODO",
+    "sortKey": "a5",
+    "repeatMode": "REPEAT_MODE_DUE",
+    "scheduleKind": "SCHEDULE_KIND_ALL_DAY",
+    "startDate": "2026-11-16",
+    "endDate": "2026-11-16",
+    "rrule": "FREQ=WEEKLY;BYDAY=MO,WE;COUNT=10"
+   },
+   "op": "endBefore",
+   "args": {
+    "date": "2026-11-25"
+   },
+   "want": [
+    {
+     "op": "update",
+     "entity": "task",
+     "id": "0193a1b2-c3d4-7e5f-8a9b-000000000005",
+     "paths": [
+      "rrule",
+      "repeat_mode"
+     ],
+     "task": {
+      "rrule": "FREQ=WEEKLY;BYDAY=MO,WE;UNTIL=20261124",
+      "repeatMode": "REPEAT_MODE_DUE"
+     }
+    }
+   ]
+  },
+  {
+   "name": "end before a virtual occurrence of a timed series: the day before on its wall clock",
+   "task": {
+    "id": "0193a1b2-c3d4-7e5f-8a9b-000000000005",
+    "listId": "0193a1b2-c3d4-7e5f-8a9b-000000000010",
+    "title": "Water the plants",
+    "status": "TASK_STATUS_TODO",
+    "sortKey": "a5",
+    "repeatMode": "REPEAT_MODE_DUE",
+    "scheduleKind": "SCHEDULE_KIND_TIMED",
+    "startAt": "2026-10-31T02:00:00Z",
+    "endAt": "2026-10-31T03:30:00Z",
+    "tz": "America/New_York",
+    "rrule": "FREQ=DAILY;UNTIL=20261231"
+   },
+   "op": "endBefore",
+   "args": {
+    "date": "2026-11-02"
+   },
+   "want": [
+    {
+     "op": "update",
+     "entity": "task",
+     "id": "0193a1b2-c3d4-7e5f-8a9b-000000000005",
+     "paths": [
+      "rrule",
+      "repeat_mode"
+     ],
+     "task": {
+      "rrule": "FREQ=DAILY;UNTIL=20261101",
+      "repeatMode": "REPEAT_MODE_DUE"
+     }
+    }
+   ]
+  },
+  {
+   "name": "end before the current occurrence: null",
+   "task": {
+    "id": "0193a1b2-c3d4-7e5f-8a9b-000000000005",
+    "listId": "0193a1b2-c3d4-7e5f-8a9b-000000000010",
+    "title": "Water the plants",
+    "status": "TASK_STATUS_TODO",
+    "sortKey": "a5",
+    "repeatMode": "REPEAT_MODE_DUE",
+    "scheduleKind": "SCHEDULE_KIND_ALL_DAY",
+    "startDate": "2026-11-16",
+    "endDate": "2026-11-16",
+    "rrule": "FREQ=DAILY"
+   },
+   "op": "endBefore",
+   "args": {
+    "date": "2026-11-16"
+   },
+   "want": null
+  },
+  {
+   "name": "end before a date that is not an occurrence: null",
+   "task": {
+    "id": "0193a1b2-c3d4-7e5f-8a9b-000000000005",
+    "listId": "0193a1b2-c3d4-7e5f-8a9b-000000000010",
+    "title": "Water the plants",
+    "status": "TASK_STATUS_TODO",
+    "sortKey": "a5",
+    "repeatMode": "REPEAT_MODE_DUE",
+    "scheduleKind": "SCHEDULE_KIND_ALL_DAY",
+    "startDate": "2026-11-16",
+    "endDate": "2026-11-16",
+    "rrule": "FREQ=WEEKLY;BYDAY=MO",
+    "exdates": [
+     "2026-11-23"
+    ]
+   },
+   "op": "endBefore",
+   "args": {
+    "date": "2026-11-23"
+   },
+   "want": null
+  },
+  {
+   "name": "set a repeat on an undated backlog task: dated today all-day snapped to the rule, to-do, the default all-day reminders",
+   "task": {
+    "id": "0193a1b2-c3d4-7e5f-8a9b-000000000005",
+    "listId": "0193a1b2-c3d4-7e5f-8a9b-000000000010",
+    "title": "Call the bank",
+    "status": "TASK_STATUS_BACKLOG",
+    "sortKey": "a5",
+    "scheduleKind": "SCHEDULE_KIND_NONE"
+   },
+   "op": "setRepeat",
+   "args": {
+    "rrule": "FREQ=WEEKLY;BYDAY=WE",
+    "mode": "due",
+    "today": "2026-11-16",
+    "defaults": {
+     "timed": [
+      {
+       "beforeMin": 15
+      }
+     ],
+     "allDay": [
+      {
+       "day": {
+        "daysBefore": 0,
+        "minute": 540
+       }
+      }
+     ]
+    }
+   },
+   "want": [
+    {
+     "op": "update",
+     "entity": "task",
+     "id": "0193a1b2-c3d4-7e5f-8a9b-000000000005",
+     "paths": [
+      "schedule_kind",
+      "start_date",
+      "end_date",
+      "start_at",
+      "end_at",
+      "tz",
+      "status",
+      "reminders",
+      "rrule",
+      "repeat_mode",
+      "exdates"
+     ],
+     "task": {
+      "scheduleKind": "SCHEDULE_KIND_ALL_DAY",
+      "startDate": "2026-11-18",
+      "endDate": "2026-11-18",
+      "startAt": null,
+      "endAt": null,
+      "tz": "",
+      "status": "TASK_STATUS_TODO",
+      "reminders": [
+       {
+        "day": {
+         "daysBefore": 0,
+         "minute": 540
+        }
+       }
+      ],
+      "rrule": "FREQ=WEEKLY;BYDAY=WE",
+      "repeatMode": "REPEAT_MODE_DUE",
+      "exdates": []
+     }
+    }
+   ]
+  },
+  {
+   "name": "set a repeat on an undated to-do task without defaults: dated today, no reminders",
+   "task": {
+    "id": "0193a1b2-c3d4-7e5f-8a9b-000000000005",
+    "listId": "0193a1b2-c3d4-7e5f-8a9b-000000000010",
+    "title": "Call the bank",
+    "status": "TASK_STATUS_TODO",
+    "sortKey": "a5",
+    "scheduleKind": "SCHEDULE_KIND_NONE"
+   },
+   "op": "setRepeat",
+   "args": {
+    "rrule": "FREQ=DAILY",
+    "mode": "completion",
+    "today": "2026-11-16"
+   },
+   "want": [
+    {
+     "op": "update",
+     "entity": "task",
+     "id": "0193a1b2-c3d4-7e5f-8a9b-000000000005",
+     "paths": [
+      "schedule_kind",
+      "start_date",
+      "end_date",
+      "start_at",
+      "end_at",
+      "tz",
+      "rrule",
+      "repeat_mode",
+      "exdates"
+     ],
+     "task": {
+      "scheduleKind": "SCHEDULE_KIND_ALL_DAY",
+      "startDate": "2026-11-16",
+      "endDate": "2026-11-16",
+      "startAt": null,
+      "endAt": null,
+      "tz": "",
+      "rrule": "FREQ=DAILY",
+      "repeatMode": "REPEAT_MODE_COMPLETION",
+      "exdates": []
+     }
+    }
+   ]
+  },
+  {
+   "name": "set a repeat on a timed task snaps it to the first rule date keeping its wall time and duration; its reminders stay",
+   "task": {
+    "id": "0193a1b2-c3d4-7e5f-8a9b-000000000005",
+    "listId": "0193a1b2-c3d4-7e5f-8a9b-000000000010",
+    "title": "Call the bank",
+    "status": "TASK_STATUS_TODO",
+    "sortKey": "a5",
+    "scheduleKind": "SCHEDULE_KIND_TIMED",
+    "startAt": "2026-11-20T08:30:00Z",
+    "endAt": "2026-11-20T09:15:00Z",
+    "tz": "Europe/Berlin",
+    "reminders": [
+     {
+      "beforeMin": 15
+     }
+    ]
+   },
+   "op": "setRepeat",
+   "args": {
+    "rrule": "FREQ=MONTHLY;BYMONTHDAY=1",
+    "mode": "due",
+    "today": "2026-11-16",
+    "defaults": {
+     "timed": [
+      {
+       "beforeMin": 5
+      }
+     ],
+     "allDay": []
+    }
+   },
+   "want": [
+    {
+     "op": "update",
+     "entity": "task",
+     "id": "0193a1b2-c3d4-7e5f-8a9b-000000000005",
+     "paths": [
+      "schedule_kind",
+      "start_date",
+      "end_date",
+      "start_at",
+      "end_at",
+      "tz",
+      "rrule",
+      "repeat_mode",
+      "exdates"
+     ],
+     "task": {
+      "scheduleKind": "SCHEDULE_KIND_TIMED",
+      "startDate": "",
+      "endDate": "",
+      "startAt": "2026-12-01T08:30:00Z",
+      "endAt": "2026-12-01T09:15:00Z",
+      "tz": "Europe/Berlin",
+      "rrule": "FREQ=MONTHLY;BYMONTHDAY=1",
+      "repeatMode": "REPEAT_MODE_DUE",
+      "exdates": []
+     }
+    }
+   ]
+  },
+  {
+   "name": "set a repeat on a multi-day all-day task snaps it keeping its span",
+   "task": {
+    "id": "0193a1b2-c3d4-7e5f-8a9b-000000000005",
+    "listId": "0193a1b2-c3d4-7e5f-8a9b-000000000010",
+    "title": "Call the bank",
+    "status": "TASK_STATUS_TODO",
+    "sortKey": "a5",
+    "scheduleKind": "SCHEDULE_KIND_ALL_DAY",
+    "startDate": "2026-11-17",
+    "endDate": "2026-11-18"
+   },
+   "op": "setRepeat",
+   "args": {
+    "rrule": "FREQ=MONTHLY;BYDAY=1MO",
+    "mode": "due",
+    "today": "2026-11-16"
+   },
+   "want": [
+    {
+     "op": "update",
+     "entity": "task",
+     "id": "0193a1b2-c3d4-7e5f-8a9b-000000000005",
+     "paths": [
+      "schedule_kind",
+      "start_date",
+      "end_date",
+      "start_at",
+      "end_at",
+      "tz",
+      "rrule",
+      "repeat_mode",
+      "exdates"
+     ],
+     "task": {
+      "scheduleKind": "SCHEDULE_KIND_ALL_DAY",
+      "startDate": "2026-12-07",
+      "endDate": "2026-12-08",
+      "startAt": null,
+      "endAt": null,
+      "tz": "",
+      "rrule": "FREQ=MONTHLY;BYDAY=1MO",
+      "repeatMode": "REPEAT_MODE_DUE",
+      "exdates": []
+     }
+    }
+   ]
+  },
+  {
+   "name": "set a repeat on a dated task without reminders: no default (not a first date)",
+   "task": {
+    "id": "0193a1b2-c3d4-7e5f-8a9b-000000000005",
+    "listId": "0193a1b2-c3d4-7e5f-8a9b-000000000010",
+    "title": "Call the bank",
+    "status": "TASK_STATUS_TODO",
+    "sortKey": "a5",
+    "scheduleKind": "SCHEDULE_KIND_ALL_DAY",
+    "startDate": "2026-11-17",
+    "endDate": "2026-11-17"
+   },
+   "op": "setRepeat",
+   "args": {
+    "rrule": "FREQ=WEEKLY;BYDAY=MO",
+    "mode": "due",
+    "today": "2026-11-16",
+    "defaults": {
+     "timed": [],
+     "allDay": [
+      {
+       "day": {
+        "daysBefore": 0,
+        "minute": 540
+       }
+      }
+     ]
+    }
+   },
+   "want": [
+    {
+     "op": "update",
+     "entity": "task",
+     "id": "0193a1b2-c3d4-7e5f-8a9b-000000000005",
+     "paths": [
+      "schedule_kind",
+      "start_date",
+      "end_date",
+      "start_at",
+      "end_at",
+      "tz",
+      "rrule",
+      "repeat_mode",
+      "exdates"
+     ],
+     "task": {
+      "scheduleKind": "SCHEDULE_KIND_ALL_DAY",
+      "startDate": "2026-11-23",
+      "endDate": "2026-11-23",
+      "startAt": null,
+      "endAt": null,
+      "tz": "",
+      "rrule": "FREQ=WEEKLY;BYDAY=MO",
+      "repeatMode": "REPEAT_MODE_DUE",
+      "exdates": []
+     }
+    }
+   ]
+  },
+  {
+   "name": "set a repeat on a subtask (ADR 0068) whose start matches the rule: the rule fields only, exdates cleared",
+   "task": {
+    "id": "0193a1b2-c3d4-7e5f-8a9b-000000000005",
+    "listId": "0193a1b2-c3d4-7e5f-8a9b-000000000010",
+    "title": "Water the plants",
+    "status": "TASK_STATUS_TODO",
+    "sortKey": "a5",
+    "repeatMode": "REPEAT_MODE_DUE",
+    "scheduleKind": "SCHEDULE_KIND_ALL_DAY",
+    "startDate": "2026-11-16",
+    "endDate": "2026-11-16",
+    "rrule": "FREQ=DAILY",
+    "exdates": [
+     "2026-11-18"
+    ],
+    "parentTaskId": "0193a1b2-c3d4-7e5f-8a9b-0000000000b0"
+   },
+   "list": [
+    {
+     "id": "0193a1b2-c3d4-7e5f-8a9b-0000000000b0",
+     "listId": "0193a1b2-c3d4-7e5f-8a9b-000000000010",
+     "title": "row a",
+     "status": "TASK_STATUS_TODO",
+     "sortKey": "a",
+     "scheduleKind": "SCHEDULE_KIND_NONE"
+    }
+   ],
+   "op": "setRepeat",
+   "args": {
+    "rrule": "FREQ=WEEKLY;BYDAY=MO",
+    "mode": "due",
+    "today": "2026-11-16"
+   },
+   "want": [
+    {
+     "op": "update",
+     "entity": "task",
+     "id": "0193a1b2-c3d4-7e5f-8a9b-000000000005",
+     "paths": [
+      "rrule",
+      "repeat_mode",
+      "exdates"
+     ],
+     "task": {
+      "rrule": "FREQ=WEEKLY;BYDAY=MO",
+      "repeatMode": "REPEAT_MODE_DUE",
+      "exdates": []
+     }
+    }
+   ]
+  },
+  {
+   "name": "switch a series' mode alone: the rule fields with the new mode",
+   "task": {
+    "id": "0193a1b2-c3d4-7e5f-8a9b-000000000005",
+    "listId": "0193a1b2-c3d4-7e5f-8a9b-000000000010",
+    "title": "Water the plants",
+    "status": "TASK_STATUS_TODO",
+    "sortKey": "a5",
+    "repeatMode": "REPEAT_MODE_DUE",
+    "scheduleKind": "SCHEDULE_KIND_ALL_DAY",
+    "startDate": "2026-11-16",
+    "endDate": "2026-11-16",
+    "rrule": "FREQ=DAILY"
+   },
+   "op": "setRepeat",
+   "args": {
+    "rrule": "FREQ=DAILY",
+    "mode": "completion",
+    "today": "2026-11-16"
+   },
+   "want": [
+    {
+     "op": "update",
+     "entity": "task",
+     "id": "0193a1b2-c3d4-7e5f-8a9b-000000000005",
+     "paths": [
+      "rrule",
+      "repeat_mode",
+      "exdates"
+     ],
+     "task": {
+      "rrule": "FREQ=DAILY",
+      "repeatMode": "REPEAT_MODE_COMPLETION",
+      "exdates": []
+     }
+    }
+   ]
+  },
+  {
+   "name": "set the same rule and mode: null",
+   "task": {
+    "id": "0193a1b2-c3d4-7e5f-8a9b-000000000005",
+    "listId": "0193a1b2-c3d4-7e5f-8a9b-000000000010",
+    "title": "Water the plants",
+    "status": "TASK_STATUS_TODO",
+    "sortKey": "a5",
+    "repeatMode": "REPEAT_MODE_DUE",
+    "scheduleKind": "SCHEDULE_KIND_ALL_DAY",
+    "startDate": "2026-11-16",
+    "endDate": "2026-11-16",
+    "rrule": "FREQ=DAILY"
+   },
+   "op": "setRepeat",
+   "args": {
+    "rrule": "FREQ=DAILY",
+    "mode": "due",
+    "today": "2026-11-16"
+   },
+   "want": null
+  },
+  {
+   "name": "set a rule outside the subset: null",
+   "task": {
+    "id": "0193a1b2-c3d4-7e5f-8a9b-000000000005",
+    "listId": "0193a1b2-c3d4-7e5f-8a9b-000000000010",
+    "title": "Call the bank",
+    "status": "TASK_STATUS_TODO",
+    "sortKey": "a5",
+    "scheduleKind": "SCHEDULE_KIND_ALL_DAY",
+    "startDate": "2026-11-16",
+    "endDate": "2026-11-16"
+   },
+   "op": "setRepeat",
+   "args": {
+    "rrule": "FREQ=DAILY;INTERVAL=1",
+    "mode": "due",
+    "today": "2026-11-16"
+   },
+   "want": null
+  },
+  {
+   "name": "set completion mode with BY parts: null",
+   "task": {
+    "id": "0193a1b2-c3d4-7e5f-8a9b-000000000005",
+    "listId": "0193a1b2-c3d4-7e5f-8a9b-000000000010",
+    "title": "Call the bank",
+    "status": "TASK_STATUS_TODO",
+    "sortKey": "a5",
+    "scheduleKind": "SCHEDULE_KIND_ALL_DAY",
+    "startDate": "2026-11-16",
+    "endDate": "2026-11-16"
+   },
+   "op": "setRepeat",
+   "args": {
+    "rrule": "FREQ=WEEKLY;BYDAY=MO",
+    "mode": "completion",
+    "today": "2026-11-16"
+   },
+   "want": null
+  },
+  {
+   "name": "set a rule whose UNTIL is before the start: null",
+   "task": {
+    "id": "0193a1b2-c3d4-7e5f-8a9b-000000000005",
+    "listId": "0193a1b2-c3d4-7e5f-8a9b-000000000010",
+    "title": "Call the bank",
+    "status": "TASK_STATUS_TODO",
+    "sortKey": "a5",
+    "scheduleKind": "SCHEDULE_KIND_ALL_DAY",
+    "startDate": "2026-11-16",
+    "endDate": "2026-11-16"
+   },
+   "op": "setRepeat",
+   "args": {
+    "rrule": "FREQ=DAILY;UNTIL=20261101",
+    "mode": "due",
+    "today": "2026-11-16"
+   },
+   "want": null
+  },
+  {
+   "name": "clear the repeat: the three repeat fields cleared",
+   "task": {
+    "id": "0193a1b2-c3d4-7e5f-8a9b-000000000005",
+    "listId": "0193a1b2-c3d4-7e5f-8a9b-000000000010",
+    "title": "Water the plants",
+    "status": "TASK_STATUS_TODO",
+    "sortKey": "a5",
+    "repeatMode": "REPEAT_MODE_COMPLETION",
+    "scheduleKind": "SCHEDULE_KIND_ALL_DAY",
+    "startDate": "2026-11-16",
+    "endDate": "2026-11-16",
+    "rrule": "FREQ=DAILY;COUNT=3",
+    "exdates": [
+     "2026-11-18"
+    ]
+   },
+   "op": "setRepeat",
+   "args": {
+    "rrule": "",
+    "mode": "due",
+    "today": "2026-11-16"
+   },
+   "want": [
+    {
+     "op": "update",
+     "entity": "task",
+     "id": "0193a1b2-c3d4-7e5f-8a9b-000000000005",
+     "paths": [
+      "rrule",
+      "repeat_mode",
+      "exdates"
+     ],
+     "task": {
+      "rrule": "",
+      "repeatMode": "REPEAT_MODE_DUE",
+      "exdates": []
+     }
+    }
+   ]
+  },
+  {
+   "name": "clear the repeat of a task that does not repeat: null",
+   "task": {
+    "id": "0193a1b2-c3d4-7e5f-8a9b-000000000005",
+    "listId": "0193a1b2-c3d4-7e5f-8a9b-000000000010",
+    "title": "Call the bank",
+    "status": "TASK_STATUS_TODO",
+    "sortKey": "a5",
+    "scheduleKind": "SCHEDULE_KIND_ALL_DAY",
+    "startDate": "2026-11-16",
+    "endDate": "2026-11-16"
+   },
+   "op": "setRepeat",
+   "args": {
+    "rrule": "",
+    "mode": "due",
+    "today": "2026-11-16"
+   },
+   "want": null
+  }
+ ]
+}
