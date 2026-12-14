@@ -375,7 +375,7 @@
     height: 1.75rem;
     padding: 0 var(--space-3);
     border: 1px solid var(--border);
-    border-radius: var(--radius-full);
+    border-radius: var(--radius-control);
     background: none;
     color: var(--foreground);
     font: inherit;
@@ -404,7 +404,7 @@
     height: 1.5rem;
     padding: 0;
     border: 2px solid transparent;
-    border-radius: var(--radius-full);
+    border-radius: var(--radius-control);
     cursor: var(--cursor-hand);
   }
   .swatch[aria-pressed="true"] {
@@ -415,7 +415,7 @@
   .preview {
     position: relative;
     height: 0.5rem;
-    border-radius: var(--radius-full);
+    border-radius: var(--radius-control);
     background: var(--muted);
   }
   .preview i {
@@ -424,7 +424,7 @@
     width: 0.625rem;
     height: 0.625rem;
     border: 2px solid var(--muted-foreground);
-    border-radius: var(--radius-full);
+    border-radius: var(--radius-control);
     background: var(--card);
     transform: translate(-50%, -50%);
   }
@@ -437,7 +437,7 @@
     gap: var(--space-1);
     height: 1.75rem;
     padding: 0 var(--space-2) 0 var(--space-3);
-    border-radius: var(--radius-full);
+    border-radius: var(--radius-control);
     background: var(--muted);
     font-size: 13px;
     font-weight: 500;

@@ -132,7 +132,6 @@ export async function setup(
   const scroller = () => target.querySelector<HTMLElement>(".list")!;
   // The tree keeps the height it was tested in whatever sits above it (the Goals section, search field), so no row moves.
   scroller().style.cssText += "flex: none; height: 304px";
-  await frame(); // the sidebar measures its scroller (a ResizeObserver) before the test looks
   return { engine, ctx, commands, run, screen, sidebar, field, scroller, zones };
 }
 

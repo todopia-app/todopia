@@ -1,5 +1,5 @@
 import { expect, test, type Page } from "@playwright/test";
-import { addDays, blur, calendarControls, card, createAccount, createTimedTasks, openAccountPage, openEditor, openTrash, sidebar, todayIso, trashEntry, trashPanel } from "./session";
+import { addDays, blur, calendarControls, card, compactEditor, createAccount, createTimedTasks, openAccountPage, openTrash, sidebar, todayIso, trashEntry, trashPanel } from "./session";
 
 // Goals through the real app (goals spec §6, §4.4, §8): a goal created from the dialog with "Started earlier?",
 // a log that crosses a milestone, a task linked from the editor (its Steps entry and its card mark), a reload,
@@ -13,6 +13,13 @@ const goalRow = (page: Page) => sidebar(page).getByRole("button", { name: new Re
 const goalPage = (page: Page) => page.getByRole("region", { name: TITLE });
 const steps = (page: Page) => goalPage(page).getByRole("region", { name: "Steps" });
 const step = (page: Page, task: string) => steps(page).getByRole("button", { name: task, exact: true });
+// A timed task lives on the calendar, not in the Inbox's rows: its card opens the compact editor.
+const openCard = async (page: Page, task: string) => {
+  await card(page, task).getByRole("button", { name: new RegExp(`^${task}`) }).click();
+  const editor = compactEditor(page);
+  await expect(editor.getByRole("textbox", { name: "Task title" })).toHaveValue(task);
+  return editor;
+};
 const goalMark = (page: Page, task: string) => card(page, task).getByRole("button", { name: `Goal: ${TITLE}` });
 
 test("a goal: create with a start, log past a milestone, link a task, reload, delete and restore, a second device", async ({ browser }) => {
@@ -52,7 +59,7 @@ test("a goal: create with a start, log past a milestone, link a task, reload, de
   await expect(calendarControls(page).getByRole("button", { name: /^Calendar view/ })).toHaveText("Day");
   await createTimedTasks(page, account.workspaceId, [{ date: today, minute: 10 * 60, dur: 120 }], "Video");
   const task = `Video ${today} #1`;
-  let editor = await openEditor(page, task);
+  let editor = await openCard(page, task);
   await editor.getByRole("button", { name: "Goal: None" }).click();
   await page.getByRole("menuitemradio", { name: TITLE }).click();
   await expect(editor.getByRole("button", { name: `Goal: ${TITLE}` })).toBeVisible();
@@ -94,7 +101,7 @@ test("a goal: create with a start, log past a milestone, link a task, reload, de
   await trashPanel(page).getByRole("button", { name: "Close trash" }).click();
   await expect(goalRow(page)).toBeVisible();
   await expect(goalMark(page, task)).toBeVisible();
-  editor = await openEditor(page, task);
+  editor = await openCard(page, task);
   await expect(editor.getByRole("button", { name: `Goal: ${TITLE}` })).toBeVisible();
   await page.context().close();
 });

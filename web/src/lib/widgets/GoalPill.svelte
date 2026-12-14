@@ -30,7 +30,7 @@
     height: 1.75rem;
     padding: 0 var(--space-3) 0 var(--space-2);
     border: 1px solid var(--border);
-    border-radius: var(--radius-full);
+    border-radius: var(--radius-control);
     background: var(--card);
     color: var(--muted-foreground);
     font: inherit;
