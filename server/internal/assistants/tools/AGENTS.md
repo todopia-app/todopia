@@ -51,19 +51,23 @@
     its own schedule (instants: no known zone needed). The events of connected calendars are left out in this version
     and the description does not offer them (ruling R49: `/privacy` promises Google's Limited Use for them, and an
     assistant's vendor is a third party; `TestAgendaLeavesCalendarEventsOut`).
-    An item (a task, an occurrence) is on every day it covers in the range (`window.spread`): an all-day one
+    An item (a task, an occurrence) is on every day it covers in the range (`window.days`): an all-day one
     its dates, a timed one the days of its instants in the read's zone (23:30 UTC is the next day in Chisinau,
     `TestAgendaInZone`; 22:00-02:00 is on both days; an end at midnight closes the day before), each day after its own
     first with `"continues": true` (the same id and the whole start and end; a range that starts inside it included),
     so "what's on Wednesday" sees a Monday-Friday item (`TestAgendaListsMultiDayItemsOnEveryDay`). A day lists all-day
     items first, then timed ones by start (a continued one by its own, earlier start), then by title. At most 500
-    appearances (`agendaCap`, a continued day counts), the earliest, in whole days (`capWholeDays`): the day the cap
+    appearances (`agendaCap`, a continued day counts), the earliest, in whole days: the day the cap
     falls in is left out, so every listed day is complete and "ask again from the day after the last one" misses
     nothing; only when the first day alone holds more than 500 are its first 500 listed, with `"incomplete": true`
-    on it; either way `truncated` is set (`TestAgendaCapsAt500`, `TestAgendaCapKeepsWholeDays`). Trashed tasks never appear
+    on it; either way `truncated` is set (`TestAgendaCapsAt500`, `TestAgendaCapKeepsWholeDays`). The items are counted
+    per day first (`window.count`: a difference array over the range's ≤ 366 days, each task walked only up to the
+    earliest day the cap is known to fall in so far) and only the days listed are built (`window.agenda`), so a year of
+    long tasks never builds the days it leaves out (`TestAgendaBuildsOnlyWhatItLists`: 300 year-long tasks and 50 daily
+    series, under 1 MB; the answer is the whole build's cut to the cap, `TestAgendaCountsBeforeItBuilds`). Trashed tasks never appear
     (`TestTrashedTasksNotInAgendaOrFind`). Budget (foundation spec §12.1): a week over a 10 000-task workspace, the
     whole call at the client, ≤ 25 ms p50 (`TestAgendaBudget`, `budget_integration_test.go`, run by `make check`'s
-    `go-budget`; 10–11 ms measured 2026-12-14, 249 items).
+    `go-budget`; 10–11 ms measured 2026-12-14, 249 items; 10.4 ms with the counting pass).
   - `find_tasks` (`find.go`, read): `{text?, list?, tag?, status?, priority?, scheduled?, from?, to?, page?, limit?,
     zone?}`, each filter applied when given (`AssistantFindTasks`): `text` (trimmed, at most 200 characters) in the
     title or the description, any case, `%` `_` `\` taken literally (escaped into the `ILIKE` pattern); `list` / `tag`

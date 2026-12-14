@@ -66,41 +66,19 @@ func (t *toolset) getAgenda(ctx context.Context, c Caller, in agendaIn) (AgendaO
 		return AgendaOut{}, fmt.Errorf("get_agenda: tasks: %w", err)
 	}
 
-	w := window{from: from, to: to, start: start, end: end, loc: z.Loc}
-	var items []agendaItem
-	for _, r := range rows {
+	tasks := make([]agendaTask, len(rows))
+	for i, r := range rows {
 		tk, err := entity.TaskFromDB(r.Task)
 		if err != nil {
 			return AgendaOut{}, fmt.Errorf("get_agenda: %w", err)
 		}
-		base := newTaskOut(tk, r.ListName, r.Subtasks, z.Loc)
-		s, ok := series.Of(tk)
-		if !ok {
-			// A plain task, a closed series (its own schedule) or one whose rule or zone cannot be read: the
-			// query matched an open repeating one by its rule, so its own schedule is checked here.
-			if own, span, ok := ownStart(tk); ok {
-				items = w.spread(items, own, span, &base)
-			}
-			continue
-		}
-		w.occurrences(tk, s, func(d recurrence.Day, st series.Start) {
-			o := base
-			o.Occurrence = d.String()
-			if st.AllDay {
-				o.setDays(st.Day, st.Day+recurrence.Day(s.SpanDays))
-			} else {
-				o.setTimes(st.At, st.End, z.Loc)
-			}
-			items = w.spread(items, st, s.SpanDays, &o)
-		})
+		tasks[i] = agendaTask{t: tk, list: r.ListName, subtasks: r.Subtasks}
+		tasks[i].s, tasks[i].repeats = series.Of(tk)
 	}
-	slices.SortStableFunc(items, func(a, b agendaItem) int {
-		return cmp.Or(cmp.Compare(a.day, b.day), compareBool(a.timed, b.timed), a.at.Compare(b.at),
-			cmp.Compare(a.task.Title, b.task.Title), cmp.Compare(a.task.ID, b.task.ID))
-	})
+	w := window{from: from, to: to, start: start, end: end, loc: z.Loc}
 	out := AgendaOut{Now: now.Format(localTime), Zone: z.Name, ZoneNote: z.Note, Days: []DayOut{}}
-	var cut bool
-	items, out.Truncated, cut = capWholeDays(items, agendaCap)
+	items, truncated, cut := w.agenda(tasks, agendaCap)
+	out.Truncated = truncated
 	for _, it := range items {
 		if n := len(out.Days); n == 0 || out.Days[n-1].Date != it.day.String() {
 			out.Days = append(out.Days, DayOut{Date: it.day.String(), Weekday: weekdayLong[it.day.Weekday()], Tasks: []TaskOut{}})
@@ -114,33 +92,157 @@ func (t *toolset) getAgenda(ctx context.Context, c Caller, in agendaIn) (AgendaO
 		out.Days[0].Incomplete = true
 	}
 	// Pointers into the days only once they are built: an append may move a day's tasks.
-	var tasks []*TaskOut
+	var listed []*TaskOut
 	for i := range out.Days {
 		for j := range out.Days[i].Tasks {
-			tasks = append(tasks, &out.Days[i].Tasks[j])
+			listed = append(listed, &out.Days[i].Tasks[j])
 		}
 	}
-	if err := t.withTags(ctx, c.WorkspaceID, tasks...); err != nil {
+	if err := t.withTags(ctx, c.WorkspaceID, listed...); err != nil {
 		return AgendaOut{}, fmt.Errorf("get_agenda: %w", err)
 	}
 	return out, nil
 }
 
-// capWholeDays keeps at most limit of the sorted items, whole days only, so that every listed day is complete and the
-// range can go on from the day after the last one: the day the limit falls in is left out. When that is the first
-// day (one day alone holds more than limit), its first limit items are kept and cut reports it.
-func capWholeDays(items []agendaItem, limit int) (kept []agendaItem, truncated, cut bool) {
-	if len(items) <= limit {
-		return items, false, false
+// agendaTask is a task the agenda query matched, decoded: its list's name, its live subtasks and, open and repeating, its
+// series (repeats).
+type agendaTask struct {
+	t        task.Task
+	list     string
+	subtasks int64
+	s        series.Series
+	repeats  bool
+}
+
+// agenda is the items of tasks in w, sorted, at most limit of them in whole days: every listed day complete, the day
+// the limit falls in left out, so asking again from the day after the last one listed misses nothing — unless that day
+// is the first that holds anything, which is then listed in part, its first limit items (cut). truncated is set when
+// anything was left out. The items are counted per day first (count), and only the days listed are built: a year of
+// long tasks never builds the days it leaves out.
+func (w window) agenda(tasks []agendaTask, limit int) (items []agendaItem, truncated, cut bool) {
+	last, partial, truncated := w.count(tasks, limit)
+	b := w.until(last)
+	if partial {
+		b = w.only(last)
 	}
-	end := limit
-	for end > 0 && items[end-1].day == items[limit].day {
-		end--
+	for i := range tasks {
+		a := &tasks[i]
+		var base *TaskOut
+		b.each(a, func(st series.Start, span int, occ recurrence.Day) {
+			first, lo, hi, ok := b.days(st, span)
+			if !ok {
+				return
+			}
+			if base == nil {
+				o := newTaskOut(a.t, a.list, a.subtasks, w.loc)
+				base = &o
+			}
+			o := base
+			if a.repeats {
+				c := *base
+				c.Occurrence = occ.String()
+				if st.AllDay {
+					c.setDays(st.Day, st.Day+recurrence.Day(span))
+				} else {
+					c.setTimes(st.At, st.End, w.loc)
+				}
+				o = &c
+			}
+			for d := lo; d <= hi; d++ {
+				items = append(items, agendaItem{day: d, timed: !st.AllDay, at: st.At, continues: d > first, task: o})
+			}
+		})
 	}
-	if end == 0 {
+	sortItems(items)
+	if partial {
 		return items[:limit], true, true
 	}
-	return items[:end], true, false
+	return items, truncated, false
+}
+
+// count finds the days the agenda lists: through last (w.to when everything fits in limit; else the day before the
+// one the limit falls in), or last alone when partial — the day the limit falls in, when it is the first day holding
+// anything. It counts each day's items in a difference array over the range's days, walking each task only up to the
+// earliest day the limit is known to fall in so far: more items can only move that day earlier.
+func (w window) count(tasks []agendaTask, limit int) (last recurrence.Day, partial, truncated bool) {
+	diff := make([]int, int(w.to-w.from)+2)
+	total, bound := 0, w.to
+	b := w
+	for i := range tasks {
+		n := 0
+		b.each(&tasks[i], func(st series.Start, span int, _ recurrence.Day) {
+			if _, lo, hi, ok := b.days(st, span); ok {
+				diff[lo-w.from]++
+				diff[hi-w.from+1]--
+				n += int(hi-lo) + 1
+			}
+		})
+		if total += n; n > 0 && total > limit {
+			if d := capDay(diff, limit); w.from+recurrence.Day(d) < bound {
+				bound = w.from + recurrence.Day(d)
+				b = w.until(bound)
+			}
+		}
+	}
+	if total <= limit {
+		return w.to, false, false
+	}
+	// bound is the day the limit falls in; the items before it decide whether it is listed in part.
+	day, before := 0, 0
+	for k := 0; k < int(bound-w.from); k++ {
+		day += diff[k]
+		before += day
+	}
+	if before == 0 {
+		return bound, true, true
+	}
+	return bound - 1, false, true
+}
+
+// capDay is the index of the first day of a range whose items, with every earlier day's, number more than limit
+// (diff: the range's difference array of items per day); len(diff) when none.
+func capDay(diff []int, limit int) int {
+	day, cum := 0, 0
+	for k := range diff {
+		day += diff[k]
+		if cum += day; cum > limit {
+			return k
+		}
+	}
+	return len(diff)
+}
+
+// until is w ending with the day last (its instants to the midnight after it).
+func (w window) until(last recurrence.Day) window {
+	w.to, w.end = last, series.AtWall(last+1, 0, w.loc)
+	return w
+}
+
+// only is w narrowed to the day d.
+func (w window) only(d recurrence.Day) window {
+	w.from, w.start = d, series.AtWall(d, 0, w.loc)
+	return w.until(d)
+}
+
+// each calls f with every appearance of task a that can reach w, in order: its own schedule (a plain task, a closed
+// series, or one whose rule or zone cannot be read: the query matched an open repeating one by its rule, so its own
+// schedule is checked here), or each occurrence of its series (occ its date on the series' wall clock).
+func (w window) each(a *agendaTask, f func(st series.Start, span int, occ recurrence.Day)) {
+	if !a.repeats {
+		if own, span, ok := ownStart(a.t); ok {
+			f(own, span, 0)
+		}
+		return
+	}
+	w.occurrences(a.t, a.s, func(d recurrence.Day, st series.Start) { f(st, a.s.SpanDays, d) })
+}
+
+// sortItems orders an agenda's items: by day, all-day first, then by start, title and id.
+func sortItems(items []agendaItem) {
+	slices.SortStableFunc(items, func(a, b agendaItem) int {
+		return cmp.Or(cmp.Compare(a.day, b.day), compareBool(a.timed, b.timed), a.at.Compare(b.at),
+			cmp.Compare(a.task.Title, b.task.Title), cmp.Compare(a.task.ID, b.task.ID))
+	})
 }
 
 func compareBool(a, b bool) int {
@@ -192,30 +294,27 @@ type window struct {
 	loc        *time.Location
 }
 
-// spread appends task, starting at st (span whole days after its first, all-day), once for each day it covers in the
-// window, continues on the days after its own first; nothing when it does not overlap the
-// window. A timed one covers the days of its instants in the window's zone, an end at midnight closing the day before;
-// a zero-length one at the window's start is in it.
-func (w window) spread(items []agendaItem, st series.Start, span int, task *TaskOut) []agendaItem {
-	var first, last recurrence.Day
+// days are the days of w an appearance starting at st covers, lo..hi, and its own first day; ok false when it does not
+// overlap w. An all-day one covers its day and the span whole days after it; a timed one the days of its instants in
+// w's zone, an end at midnight closing the day before; a zero-length one at w's start is in it.
+func (w window) days(st series.Start, span int) (first, lo, hi recurrence.Day, ok bool) {
+	var last recurrence.Day
 	if st.AllDay {
 		first, last = st.Day, st.Day+recurrence.Day(span)
 		if first > w.to || last < w.from {
-			return items
+			return 0, 0, 0, false
 		}
 	} else {
 		if !st.At.Before(w.end) || (!st.End.After(w.start) && st.At.Before(w.start)) {
-			return items
+			return 0, 0, 0, false
 		}
 		first, last = dayOf(st.At.In(w.loc)), dayOf(st.At.In(w.loc))
 		if st.End.After(st.At) {
 			last = dayOf(st.End.Add(-time.Nanosecond).In(w.loc))
 		}
 	}
-	for d := max(first, w.from); d <= min(last, w.to); d++ {
-		items = append(items, agendaItem{day: d, timed: !st.AllDay, at: st.At, continues: d > first, task: task})
-	}
-	return items
+	lo, hi = max(first, w.from), min(last, w.to)
+	return first, lo, hi, lo <= hi
 }
 
 // occurrences calls emit for each occurrence of t's series s that can reach the window, in order, walking from the
