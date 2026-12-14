@@ -17,7 +17,7 @@
   import { inboxId } from "../../model/tasks";
   import { axisOf, hiddenWhole, isIdentity, nightPieces, place, sameAxis, yAt, type TimeAxis } from "../../model/time-axis";
   import type { SyncEngine } from "../../sync";
-  import { Button, ICONS, Icon, IconButton } from "../../ui";
+  import { Button, Icon, IconButton } from "../../ui";
   import { CommandMenu, DragGhost, TaskRow, type DropZones } from "../../widgets";
   import type { BandHit } from "./band";
   import { loadBand, loadedBand } from "./band-chunk";
@@ -70,6 +70,7 @@
     group,
     onpick,
     calendarsOpen = false,
+    calendarsAnchor,
     calendarsNotice,
     oncloseCalendars,
     toolbarTarget,
@@ -94,6 +95,8 @@
     onpick?: (items: readonly SelectionItem[], how: "replace" | "add" | "toggle") => void;
     /** The Calendars window is open (the app's overlay `calendars`, ADR 0045): the toolbar's button opens it, `calendars.open` too. */
     calendarsOpen?: boolean;
+    /** When the shell hosts the Calendars toggle in the top bar's right tools (wide screen), anchor the window there instead of rendering a button in `.view-group`. */
+    calendarsAnchor?: HTMLElement | null;
     /** The connect result the window opens with (`#calendars=<result>`), if any. */
     calendarsNotice?: ConnectNotice;
     /** Closes the window (`Esc`, a press outside, the button again). */
@@ -921,9 +924,6 @@
       args: { n: MIN_DAYS + i },
       checked: v.view === "days" && v.days === MIN_DAYS + i,
     })),
-    // The Calendars window (spec 2026-11-27 §5.2) under a hairline (quiet UI 2026-12-13: its own toolbar button went;
-    // both choose what the calendar shows); the destructive dot while an account needs the person.
-    { id: "calendars.open" as const, icon: ICONS.layers, divided: true, dot: calendarsAttention ? "var(--destructive)" : undefined },
   ]);
 
   // The task menu (owner 2026-11-22; the multi-selection spec's follow-up, §8): a right-click, `Shift+F10` or the menu
@@ -996,9 +996,9 @@
       <IconButton label="Next period" shortcut={commands.keyFor("calendar.next")} onclick={() => commands.run("calendar.next")}><Icon name="chevron-right" /></IconButton>
     </div>
     <!-- The view after ‹ Today › (owner, top bar polish 2026-11-20): it sets the period the arrows page by, so the
-         calendar's navigation is one group on the left; the right end holds the app's own controls. The Calendars window
-         opens from its menu and anchors here (quiet UI 2026-12-13); the switch carries the attention dot. -->
-    <div class="view-group" bind:this={calendarsButton}>
+         calendar's navigation is one group on the left; the right end holds the app's own controls. The Calendars
+         toggle sits beside it as a quiet icon button (no pill track). -->
+    <div class="view-group">
       <button
         bind:this={viewButton}
         type="button"
@@ -1012,11 +1012,26 @@
       >
         <span>{viewLabel}</span><Icon name="chevron-down" size={16} />
       </button>
-      <!-- An external calendar's account needs the person (reconnect, unreachable): its row in the menu says which. -->
-      {#if calendarsAttention}<span class="dot" data-calendars-attention aria-hidden="true"></span>{/if}
+      <!-- External calendars (spec 2026-11-27 §5.2): rendered in the calendar toolbar only when the shell does not host
+           its toggle in the top bar's right tools (narrow screens, isolated calendar mounts). -->
+      {#if calendarsAnchor === undefined}
+        <span class="calendars-anchor" bind:this={calendarsButton}>
+          <IconButton label="Calendars" shortcut={commands.keyFor("calendars.open")} active={calendarsOpen} onclick={() => (calendarsOpen ? oncloseCalendars?.() : commands.run("calendars.open"))}>
+            <Icon name="layers" size={15} />
+          </IconButton>
+          {#if calendarsAttention}<span class="dot" data-calendars-attention aria-hidden="true"></span>{/if}
+        </span>
+      {/if}
     </div>
     {#if calendarsOpen && CalendarsWindowView}
-      <CalendarsWindowView engine={e} {commands} anchor={calendarsButton ?? null} notice={calendarsNotice} onclose={() => oncloseCalendars?.()} />
+      <CalendarsWindowView
+        engine={e}
+        {commands}
+        anchor={calendarsAnchor ?? calendarsButton ?? null}
+        placement={calendarsAnchor ? "bottom-end" : "bottom-start"}
+        notice={calendarsNotice}
+        onclose={() => oncloseCalendars?.()}
+      />
     {/if}
     </div>
     {#if toolbarTarget !== undefined && center}<div class="center" bind:this={centerCell} style:--shift-before="{shiftBefore}px" style:--shift-after="{shiftAfter}px">
@@ -1233,11 +1248,15 @@
   .tail {
     display: contents;
   }
-  /* The attention dot on the view switch (an external account needs reconnecting or is unreachable). */
-  .view-group .dot {
+  /* The Calendars button's anchor and its attention dot (an account needs reconnecting or is unreachable). */
+  .calendars-anchor {
+    position: relative;
+    display: inline-flex;
+  }
+  .calendars-anchor .dot {
     position: absolute;
-    top: 0;
-    right: -0.125rem;
+    top: 0.25rem;
+    right: 0.25rem;
     width: 0.4375rem;
     height: 0.4375rem;
     border-radius: var(--radius-full);
@@ -1287,14 +1306,21 @@
     flex: 0 1 auto;
     min-width: 0;
   }
-  /* The view switch, plain text on the bar (quiet UI 2026-12-13: no track; a fill only under the pointer). It takes the
-     free space after it, so the row's end stays at the end. */
+  /* The view switch and quiet Calendars icon button, plain on the bar (no pill track). It takes the free space
+     after it, so the row's end stays at the end. */
   .view-group {
-    position: relative;
     display: flex;
     flex: none;
     align-items: center;
+    gap: var(--space-1);
     margin-inline-end: auto;
+  }
+  .calendars-anchor :global(.icon-btn) {
+    width: 1.75rem;
+    height: 1.75rem;
+  }
+  .calendars-anchor :global(.icon-btn:not(:hover):not(.active)) {
+    color: color-mix(in oklch, var(--muted-foreground) 72%, transparent);
   }
   /* The view switch (header polish): the view's name and a chevron. */
   .view-switch {
@@ -1325,8 +1351,12 @@
     outline-offset: 1px;
   }
   @media (pointer: coarse) {
-    .view-switch {
+    .view-switch,
+    .calendars-anchor :global(.icon-btn) {
       height: 2.5rem;
+    }
+    .calendars-anchor :global(.icon-btn) {
+      width: 2.5rem;
     }
   }
   /* ‹ Today ›, plain on the bar (quiet UI 2026-12-13: no track; a fill only under the pointer). */

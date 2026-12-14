@@ -29,6 +29,7 @@
     type SidePanel,
     type UiPorts,
   } from "../lib/commands";
+  import { CalendarAccountState } from "../lib/core/pb/todopia/sync/v1/entities_pb";
   import { loadUuid5 } from "../lib/core/uuid5-chunk";
   import { AccountMenu } from "../lib/features/account";
   import { Calendar, loadBand, loadDraft, loadNight, loadTaskMenu } from "../lib/features/calendar";
@@ -633,6 +634,8 @@
   }
   // The top bar's theme window (a lazy chunk, preloaded at idle): the Theme button toggles it.
   let themeAnchor = $state<HTMLElement | null>(null);
+  let calendarsAnchor = $state<HTMLElement | null>(null);
+  const calendarsAttention = $derived(engine ? engine.calendarAccounts().some((a) => a.state === CalendarAccountState.RECONNECT || a.state === CalendarAccountState.UNREACHABLE) : false);
   let ThemeWindow = $state<typeof import("./ThemeWindow.svelte").default>();
   const mountThemeWindow = () => loadThemeWindow().then((m) => (ThemeWindow ??= m.default));
   preloadWhenIdle(mountThemeWindow);
@@ -986,17 +989,34 @@
         {#if narrow}
           <IconButton label="Search or run a command" onclick={() => commands.run("app.palette")}><Icon name="search" /></IconButton>
         {:else}
-          <!-- The app's tools (quiet UI 2026-12-13): the palette alone; the theme and the settings live in the account menu
-               and ⌘K, so the bar's right end is the palette, the account and the sidebar. -->
+          <!-- The app's tools (quiet UI): the palette and settings; the theme window lives in the account menu (except
+               the demo, which has no account menu). -->
           <span class="tools">
             <!-- The palette's entry on a wide screen (top bar controls 2026-11-30): its shortcut as the button, so it says what
                  it is and teaches the key. Not a search field: the sidebar's field is the search. -->
             <button type="button" class="palette-key" aria-label="Commands and search" data-tip="Commands and search" onclick={() => commands.run("app.palette")}
               ><kbd>{paletteKeys}</kbd></button
             >
+            <!-- External calendars (spec 2026-11-27 §5.2): quiet layers icon beside ⌘K and Settings on wide screens
+                 so the left side stays purely date/time navigation; a dot shows while an account needs attention. -->
+            {#if engine}
+              <span class="calendars-anchor" bind:this={calendarsAnchor}>
+                <IconButton label="Calendars" shortcut={commands.keyFor("calendars.open")} active={overlay === "calendars"} onclick={() => (overlay === "calendars" ? closeCalendars() : commands.run("calendars.open"))}>
+                  <Icon name="layers" size={15} />
+                </IconButton>
+                {#if calendarsAttention}<span class="dot" data-calendars-attention aria-hidden="true"></span>{/if}
+              </span>
+            {/if}
             <!-- The demo has no account menu (ADR 0042): its theme window keeps its own button; the window anchors to this wrapper. -->
             {#if isDemo}
               <span class="theme-anchor" bind:this={themeAnchor}><IconButton label="Theme" onclick={toggleThemes}><Icon name="theme" /></IconButton></span>
+            {/if}
+            <!-- The gear opens the settings screen, as everyone expects (top bar controls 2026-11-30), and from there leads back. -->
+            {#if route.name === "settings" || commands.available("nav.settings")}
+              <IconButton label={route.name === "settings" ? "Back to planner" : "Settings"}
+                shortcut={route.name === "settings" ? undefined : commands.keyFor("nav.settings")} active={route.name === "settings"} onclick={() => commands.run(route.name === "settings" ? "nav.home" : "nav.settings")}
+                ><Icon name="settings" size={15} /></IconButton
+              >
             {/if}
           </span>
         {/if}
@@ -1048,6 +1068,7 @@
             {group}
             onpick={pick}
             calendarsOpen={overlay === "calendars"}
+            calendarsAnchor={narrow ? undefined : calendarsAnchor}
             {calendarsNotice}
             oncloseCalendars={closeCalendars}
             toolbarTarget={narrow ? undefined : barCalendar}
@@ -1235,15 +1256,30 @@
     align-items: center;
     gap: var(--space-2);
   }
-  /* Quiet top-right toggle: matches `⌘K` when open instead of glowing brighter than every other bar control. */
+  /* Quiet top-right icons: match `⌘K` and `Calendars` at rest instead of glowing brighter than other bar controls. */
+  .tools :global(.icon-btn:not(:hover):not(.active)) {
+    color: color-mix(in oklch, var(--muted-foreground) 72%, transparent);
+  }
   .mine :global(.icon-btn:not(:hover)) {
     color: color-mix(in oklch, var(--muted-foreground) 65%, transparent);
   }
   .mine :global(.icon-btn.active:not(:hover)) {
     color: var(--muted-foreground);
   }
-  .theme-anchor {
+  .theme-anchor,
+  .calendars-anchor {
+    position: relative;
     display: inline-flex;
+  }
+  .calendars-anchor .dot {
+    position: absolute;
+    top: 0.25rem;
+    right: 0.25rem;
+    width: 0.4375rem;
+    height: 0.4375rem;
+    border-radius: var(--radius-full);
+    background: var(--destructive);
+    pointer-events: none;
   }
   /* The palette's key as a button: a ghost button as tall as the icon buttons around it, the key in the icons' grey with
      no fill or border, so it is no louder than they are. */

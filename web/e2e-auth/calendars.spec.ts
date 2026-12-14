@@ -28,8 +28,7 @@ test("hiding a calendar hides it on a second page", async ({ browser }) => {
   const second = await openAccountPage(browser, account);
   await expect(standups(page).first()).toBeAttached({ timeout: 10_000 });
   await expect(standups(second).first()).toBeAttached({ timeout: 10_000 });
-  await page.getByRole("button", { name: /^Calendar view:/ }).click();
-  await page.getByRole("menuitem", { name: "Calendars" }).click();
+  await page.getByRole("button", { name: "Calendars", exact: true }).click();
   const win = page.getByRole("dialog", { name: "Calendars" });
   await win.locator("[data-calendar-id]").filter({ hasText: "Meetings" }).getByRole("checkbox").click();
   await expect(win).toBeVisible(); // the window stays open across toggles
