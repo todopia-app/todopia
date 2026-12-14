@@ -329,44 +329,44 @@
     </div>
     {#if deadlineError}<p class="error" role="alert">{deadlineError}</p>{/if}
 
-    {#if range}
-      <div class="fld" role="group" aria-labelledby="goal-ms">
-        <span id="goal-ms">Milestones on the way <span class="soft">— suggested, remove any</span></span>
-        <div class="preview" data-preview aria-hidden="true">
-          {#each milestones as m (m)}<i data-at={m} style:left={`${at(m)}%`}></i>{/each}
-          <i class="end" style:left="100%"></i>
-        </div>
-        <div class="chips">
-          {#each milestones as m (m)}
-            <span class="mchip num" data-milestone={m}>
-              {compact(m)}
-              <button type="button" aria-label={`Remove ${compact(m)}`} onclick={() => removeMilestone(m)}>×</button>
-            </span>
-          {:else}
-            <span class="soft">No milestones — just the finish</span>
-          {/each}
-        </div>
-        <div class="add">
-          <input
-            class="field num"
-            type="text"
-            inputmode="decimal"
-            autocomplete="off"
-            aria-label="Add a milestone"
-            placeholder="Add a milestone"
-            value={msText}
-            {...numeric((v) => (msText = v))}
-            onkeydown={(e) => {
-              if (e.key !== "Enter" || e.isComposing) return;
-              e.preventDefault();
-              add();
-            }}
-          />
-          <Button disabled={addable === undefined} onclick={add}>+ Add</Button>
-        </div>
-        {#if dropped > 0}<p class="note" role="status">{droppedNote(dropped)}</p>{/if}
+    <!-- Always laid out, so the dialog keeps its height when the numbers make the milestones possible. -->
+    <div class="fld" role="group" aria-labelledby="goal-ms">
+      <span id="goal-ms">Milestones on the way <span class="soft">— suggested, remove any</span></span>
+      <div class="preview" data-preview aria-hidden="true">
+        {#each milestones as m (m)}<i data-at={m} style:left={`${at(m)}%`}></i>{/each}
+        {#if range}<i class="end" style:left="100%"></i>{/if}
       </div>
-    {/if}
+      <div class="chips">
+        {#each milestones as m (m)}
+          <span class="mchip num" data-milestone={m}>
+            {compact(m)}
+            <button type="button" aria-label={`Remove ${compact(m)}`} onclick={() => removeMilestone(m)}>×</button>
+          </span>
+        {:else}
+          <span class="soft">{range ? "No milestones — just the finish" : "Set where you are and the target to see them"}</span>
+        {/each}
+      </div>
+      <div class="add">
+        <input
+          class="field num"
+          type="text"
+          inputmode="decimal"
+          autocomplete="off"
+          aria-label="Add a milestone"
+          placeholder="Add a milestone"
+          disabled={!range}
+          value={msText}
+          {...numeric((v) => (msText = v))}
+          onkeydown={(e) => {
+            if (e.key !== "Enter" || e.isComposing) return;
+            e.preventDefault();
+            add();
+          }}
+        />
+        <Button disabled={addable === undefined} onclick={add}>+ Add</Button>
+      </div>
+      {#if dropped > 0}<p class="note" role="status">{droppedNote(dropped)}</p>{/if}
+    </div>
 
     <div class="actions">
       {#if missing && !editing}<span class="hint" aria-live="polite">{missing}</span>{/if}
@@ -415,6 +415,9 @@
   }
   .field:focus-visible {
     border-color: var(--ring);
+  }
+  .field:disabled {
+    opacity: 0.5;
   }
   .field[aria-invalid="true"] {
     border-color: var(--pop-red-border);
@@ -482,7 +485,9 @@
   .chips {
     display: flex;
     flex-wrap: wrap;
+    align-items: center;
     gap: var(--space-2);
+    min-height: 1.75rem;
   }
   .chip {
     height: 1.75rem;

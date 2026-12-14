@@ -68,6 +68,16 @@ describe("New goal", () => {
     await expect.element(create()).toBeDisabled();
   });
 
+  it("keeps its height when the numbers make the milestones possible (the block is laid out from the start)", async () => {
+    await mountDialog();
+    const dialog = () => document.querySelector('[role="dialog"]')!.getBoundingClientRect().height;
+    await expect.element(page.getByRole("textbox", { name: "Add a milestone" })).toBeDisabled();
+    const before = dialog();
+    await fillValid();
+    await expect.element(page.getByRole("textbox", { name: "Add a milestone" })).toBeEnabled();
+    expect(dialog()).toBeCloseTo(before, 0);
+  });
+
   it("suggests 1k, 2.5k, 5k from 0 to 10,000; removing a chip and adding 7,500 keeps them sorted", async () => {
     await mountDialog();
     await fillValid();
