@@ -20,6 +20,7 @@
     today,
     weekStart,
     zone,
+    variant = "card",
   }: {
     engine: SyncEngine;
     commands: Commands;
@@ -28,6 +29,7 @@
     today: number;
     weekStart: number;
     zone: string;
+    variant?: "card" | "flat";
   } = $props();
 
   const steps = $derived(stepsOf(engine.tasks.values(), goalId, today, zone));
@@ -58,7 +60,7 @@
   }
 </script>
 
-<section class="panel" aria-labelledby="goal-steps">
+<section class="panel" data-variant={variant} aria-labelledby="goal-steps">
   <div class="title"><h2 id="goal-steps">Steps</h2><span>tasks for this goal</span></div>
   <!-- A week's done steps are news worth a band; none is not (a "0" band only scolds). -->
   {#if week > 0}<p class="week">This week: {week === 1 ? "1 step" : `${week} steps`} done for this goal</p>{/if}
@@ -93,6 +95,12 @@
     border-radius: var(--radius-card);
     background: var(--card);
     box-shadow: var(--shadow);
+  }
+  .panel[data-variant="flat"] {
+    padding: 0.25rem 0;
+    border-radius: 0;
+    background: transparent;
+    box-shadow: none;
   }
   .title {
     display: flex;
