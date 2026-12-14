@@ -2,10 +2,12 @@ import { create } from "@bufbuild/protobuf";
 import { TimestampSchema } from "@bufbuild/protobuf/wkt";
 import { vi } from "vitest";
 import { render } from "vitest-browser-svelte";
-import { ListKind, ScheduleKind, TaskStatus, type Goal, type GoalCheckin, type Task, type UserSettings } from "../src/lib/core/pb/todopia/sync/v1/entities_pb";
+import { ListKind, ScheduleKind, TaskStatus, type Goal, type GoalCheckin, type List, type Task, type UserSettings } from "../src/lib/core/pb/todopia/sync/v1/entities_pb";
 import { commandDefs, createCommands, createRegistry, loadGoalStep } from "../src/lib/commands";
 import type { CommandContext } from "../src/lib/commands";
 import GoalPage from "../src/lib/features/goals/GoalPage.svelte";
+import type { Search } from "../src/lib/search";
+import type { SyncEngine } from "../src/lib/sync";
 import { fakeAccess, fakeContext, fakeEngine } from "./commands-fixtures";
 import { goal, goalCheckin, list, settings, task } from "./sync-fixtures";
 
@@ -53,10 +55,23 @@ export const youtubeSteps = (): Task[] => [
 ];
 
 /** The page mounted with the goal commands' step loaded, as `app/goal-chunk.ts` loads it with the page; `canEdit: false` is an account without access (the paywall). */
-export async function mountGoalPage(o: { goal?: Goal; checkins?: GoalCheckin[]; tasks?: Task[]; settings?: Partial<UserSettings>; target?: HTMLElement; canEdit?: boolean } = {}) {
+export async function mountGoalPage(
+  o: {
+    goal?: Goal;
+    checkins?: GoalCheckin[];
+    tasks?: Task[];
+    /** Lists after the Inbox. */
+    lists?: List[];
+    /** The app's task search over the engine (the steps' field offers its hits to link). */
+    search?: (engine: SyncEngine) => Search;
+    settings?: Partial<UserSettings>;
+    target?: HTMLElement;
+    canEdit?: boolean;
+  } = {},
+) {
   const engine = fakeEngine({
     reactive: true,
-    lists: [list("inbox", { kind: ListKind.INBOX, name: "Inbox", sortKey: "A" })],
+    lists: [list("inbox", { kind: ListKind.INBOX, name: "Inbox", sortKey: "A" }), ...(o.lists ?? [])],
     goals: [o.goal ?? youtube()],
     goalCheckins: o.checkins ?? youtubeLog(),
     tasks: o.tasks ?? youtubeSteps(),
@@ -73,7 +88,7 @@ export async function mountGoalPage(o: { goal?: Goal; checkins?: GoalCheckin[]; 
   const fanfare = vi.fn();
   let opener: (() => void) | undefined;
   const screen = await render(GoalPage, {
-    props: { engine, commands, goalId: YT, today: TODAY, userId: "u1", theme: "light", fanfare, onlog: (open: () => void) => (opener = open) },
+    props: { engine, commands, search: o.search?.(engine), goalId: YT, today: TODAY, userId: "u1", theme: "light", fanfare, onlog: (open: () => void) => (opener = open) },
     ...(o.target ? { target: o.target } : {}),
   });
   return { engine, ctx, commands, screen, fanfare, openLog: () => opener!() };

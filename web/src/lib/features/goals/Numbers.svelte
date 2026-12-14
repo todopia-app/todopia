@@ -1,7 +1,8 @@
 <script lang="ts">
   import type { NumberCard } from "./page";
 
-  // The goal page's three numbers (goals spec §6.2): `numberCards` words them; three columns, two on a narrow screen.
+  // The goal page's three numbers (goals spec §6.2): `numberCards` words them; a strip at the foot of the hero card,
+  // its columns parted by hairlines (stacked on a narrow screen).
   let { cards }: { cards: NumberCard[] } = $props();
 </script>
 
@@ -19,13 +20,13 @@
   .numbers {
     display: grid;
     grid-template-columns: repeat(3, minmax(0, 1fr));
-    gap: var(--space-3);
+    border-top: 1px solid var(--border);
   }
   .stat {
-    padding: var(--space-4) var(--space-4);
-    border-radius: var(--radius-card);
-    background: var(--card);
-    box-shadow: var(--shadow);
+    padding: 0.875rem 1.25rem;
+  }
+  .stat + .stat {
+    border-left: 1px solid var(--border);
   }
   p {
     margin: 0;
@@ -36,10 +37,10 @@
     font-size: 13px;
   }
   .value {
-    margin-top: var(--space-1);
-    font-size: 24px;
+    margin-top: 3px;
+    font-size: 20px;
     font-weight: 650;
-    letter-spacing: -0.01em;
+    letter-spacing: -0.015em;
     font-variant-numeric: tabular-nums;
     overflow-wrap: anywhere;
   }
@@ -48,7 +49,11 @@
   }
   @media (max-width: 767px) {
     .numbers {
-      grid-template-columns: repeat(2, minmax(0, 1fr));
+      grid-template-columns: minmax(0, 1fr);
+    }
+    .stat + .stat {
+      border-left: 0;
+      border-top: 1px solid var(--border);
     }
   }
 </style>

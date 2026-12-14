@@ -2,7 +2,7 @@ import { afterEach, beforeEach, vi } from "vitest";
 import { page } from "vitest/browser";
 import { render } from "vitest-browser-svelte";
 import "../src/lib/ui/tokens.css";
-import { ListKind, TaskStatus, type Goal, type List, type Tag, type TaskTag } from "../src/lib/core/pb/todopia/sync/v1/entities_pb";
+import { ListKind, TaskStatus, type Goal, type GoalCheckin, type List, type Tag, type TaskTag } from "../src/lib/core/pb/todopia/sync/v1/entities_pb";
 import { commandDefs, createCommands, createRegistry, loadDuplicate, loadListSet, type FocusTarget, type SelectionGroup } from "../src/lib/commands";
 import type { DragItem } from "../src/lib/model/drop";
 import type { AddTarget } from "../src/lib/model/sidebar";
@@ -58,6 +58,8 @@ export async function setup(
     group?: SelectionGroup;
     /** The live goals the Goals section lists (goals spec §6.1). */
     goals?: Goal[];
+    /** Their check-ins (a goal's progress reads its latest). */
+    goalCheckins?: GoalCheckin[];
     /** The app's list set (ADR 0039): the sidebar's `lists` prop. */
     listSet?: ReadonlySet<string>;
     /** The sidebar's `onlistsgone` prop. */
@@ -80,6 +82,7 @@ export async function setup(
     tags: o.tags,
     taskTags: o.taskTags,
     goals: o.goals,
+    goalCheckins: o.goalCheckins,
     settings:
       o.showCompleted || o.hideCompletedSubtasks
         ? [settings("s1", "u1", { hideCompleted: !o.showCompleted, hideCompletedSubtasks: o.hideCompletedSubtasks === true })]

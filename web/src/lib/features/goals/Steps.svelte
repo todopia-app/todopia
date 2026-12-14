@@ -3,15 +3,20 @@
   import type { Commands } from "../../commands";
   import type { Task } from "../../core/pb/todopia/sync/v1/entities_pb";
   import { inboxId } from "../../model/tasks";
+  import { hueOf } from "../../model/list";
+  import type { Search } from "../../search";
   import type { SyncEngine } from "../../sync";
+  import { Icon } from "../../ui";
   import TaskRow from "../../widgets/TaskRow.svelte";
-  import { stepsOf, weekDone } from "./page";
+  import { linkable, stepsOf, weekDone } from "./page";
 
   // The goal's steps (goals spec §6.2): "This week: N steps done for this goal" (done from the week's first day by
   // `week_start`), the open steps by date (unscheduled last), then those done in the last 7 days; each a `TaskRow`
   // (its checkbox completes, a click opens the editor, which anchors to the row's `data-task-id`). "+ Add a step"
   // opens a field: each `Enter` creates a task in the Inbox linked to the goal (`task.create {goalId}`); `Esc` or
-  // leaving it empty closes it.
+  // leaving it empty closes it. While it holds text the app's search (`search`, the ⌘F index) offers up to 6 open tasks
+  // not yet steps of this goal (`linkable`) under it, a combobox's listbox: ↓ / ↑ pick one, `Enter` or a click links it
+  // (`task.setGoal`, one undo step) instead of creating; with none picked `Enter` creates as before.
   let {
     engine,
     commands,
@@ -19,6 +24,9 @@
     today,
     weekStart,
     zone,
+    search,
+    highlightedId,
+    onhover,
   }: {
     engine: SyncEngine;
     commands: Commands;
@@ -27,6 +35,12 @@
     today: number;
     weekStart: number;
     zone: string;
+    /** The app's task search: what the field offers to link. Absent, the field only creates. */
+    search?: Search;
+    /** The step the road's stones point at (hover): its row is tinted. */
+    highlightedId?: string;
+    /** A row's hover, so the road can light its stone. */
+    onhover?: (id: string | undefined) => void;
   } = $props();
 
   const steps = $derived(stepsOf(engine.tasks.values(), goalId, today, zone));
@@ -37,6 +51,57 @@
   let title = $state("");
   let field = $state<HTMLInputElement>();
 
+  // The tasks the field offers to link: the search's open hits for its text, best first, as the store holds them now
+  // (a hit linked meanwhile, closed or deleted drops out). A later answer replaces an earlier one; a stale one is dropped.
+  const uid = $props.id();
+  const MAX_LINKS = 6;
+  let hitIds = $state<string[]>([]);
+  let active = $state(-1);
+  let asked = 0;
+  $effect(() => {
+    const text = title.trim();
+    const s = search;
+    const mine = ++asked;
+    active = -1;
+    if (!adding || text === "" || s === undefined) {
+      hitIds = [];
+      return;
+    }
+    void s.query({ text }, { open: MAX_LINKS * 2, done: 0 }).then((r) => {
+      if (mine === asked) hitIds = r.open.map((h) => h.id);
+    });
+  });
+  const options = $derived(
+    hitIds
+      .map((id) => engine.tasks.get(id))
+      .filter((t): t is Task => t !== undefined && linkable(t, goalId))
+      .slice(0, MAX_LINKS),
+  );
+  const listOf = (t: Task) => engine.lists.get(t.listId);
+
+  // The offers open under the field, or over it when the window has no room below and more above (a menu's flip).
+  let offers = $state<HTMLUListElement>();
+  let above = $state(false);
+  $effect(() => {
+    if (offers === undefined || field === undefined || options.length === 0) return;
+    const box = field.getBoundingClientRect();
+    const need = offers.offsetHeight + 8;
+    const below = window.innerHeight - box.bottom;
+    above = below < need && box.top > below;
+  });
+
+  /** Links `t` to the goal; the field empties once the run ran (after the goal step's lazy chunk when it waits for it). */
+  function link(t: Task) {
+    const done = () => {
+      title = "";
+      hitIds = [];
+      field?.focus();
+    };
+    const ran = commands.run("task.setGoal", { taskIds: [t.id], goalId });
+    if (ran === "ran") done();
+    else if (ran instanceof Promise) void ran.then((o) => o.ok && done());
+  }
+
   async function startAdding() {
     adding = true;
     await tick();
@@ -45,7 +110,14 @@
 
   function onkeydown(e: KeyboardEvent) {
     if (e.isComposing) return;
-    if (e.key === "Enter") {
+    if ((e.key === "ArrowDown" || e.key === "ArrowUp") && options.length > 0) {
+      e.preventDefault();
+      const n = options.length;
+      active = e.key === "ArrowDown" ? (active + 1 >= n ? -1 : active + 1) : active <= -1 ? n - 1 : active - 1;
+    } else if (e.key === "Enter" && options[active] !== undefined) {
+      e.preventDefault();
+      link(options[active]!);
+    } else if (e.key === "Enter") {
       e.preventDefault();
       const listId = inboxId(engine);
       if (title.trim() !== "" && listId !== undefined && commands.run("task.create", { title, listId, goalId }) === "ran") title = "";
@@ -59,28 +131,69 @@
 
 <section class="panel" aria-labelledby="goal-steps">
   <div class="title"><h2 id="goal-steps">Steps</h2><span>tasks for this goal</span></div>
-  <p class="week">This week: {week === 1 ? "1 step" : `${week} steps`} done for this goal</p>
+  <!-- A week's done steps are news worth a band; none is not (a "0" band only scolds). -->
+  {#if week > 0}<p class="week">This week: {week === 1 ? "1 step" : `${week} steps`} done for this goal</p>{/if}
   <div class="rows">
     {#each rows as t (t.id)}
-      <div class="row" data-task-id={t.id}>
+      <!-- svelte-ignore a11y_no_static_element_interactions -->
+      <div
+        class="row"
+        class:highlighted={highlightedId === t.id}
+        data-task-id={t.id}
+        onmouseenter={() => onhover?.(t.id)}
+        onmouseleave={() => onhover?.(undefined)}
+      >
         <TaskRow task={t} {commands} onopen={(mode) => commands.run("task.open", { id: t.id, mode })} />
       </div>
     {/each}
   </div>
   {#if adding}
-    <input
-      bind:this={field}
-      bind:value={title}
-      class="add-field"
-      type="text"
-      aria-label="New step"
-      placeholder="New step"
-      data-task-title
-      {onkeydown}
-      onblur={() => title.trim() === "" && (adding = false)}
-    />
+    <!-- The offers float over the page as a menu does, so nothing below moves while they come and go. -->
+    <div class="adder">
+      <input
+        bind:this={field}
+        bind:value={title}
+        class="add-field"
+        type="text"
+        role="combobox"
+        aria-label="New step"
+        aria-autocomplete="list"
+        aria-expanded={options.length > 0}
+        aria-controls="{uid}-links"
+        aria-activedescendant={active >= 0 ? `${uid}-link-${active}` : undefined}
+        placeholder="Add a step or link a task…"
+        data-task-title
+        {onkeydown}
+        onblur={() => title.trim() === "" && (adding = false)}
+      />
+      {#if options.length > 0}
+        <ul id="{uid}-links" class="links" class:above bind:this={offers} role="listbox" aria-label="Link a task">
+          {#each options as t, i (t.id)}
+            {@const list = listOf(t)}
+            <!-- The field keeps focus (a press does not blur it) and its keys drive the list: ↓ / ↑ and Enter. -->
+            <!-- svelte-ignore a11y_click_events_have_key_events -->
+            <li
+              id="{uid}-link-{i}"
+              class="link"
+              class:active={i === active}
+              role="option"
+              aria-selected={i === active}
+              data-link-task={t.id}
+              onmousedown={(e) => e.preventDefault()}
+              onmouseenter={() => (active = i)}
+              onclick={() => link(t)}
+            >
+              <span class="dot" style:--hue-ink="var(--pop-{hueOf(list?.color ?? '')}-ink)" aria-hidden="true"></span>
+              <span class="name">{t.title}</span>
+              {#if list}<span class="where">{list.name}</span>{/if}
+            </li>
+          {/each}
+          <li class="hint" role="presentation" aria-hidden="true">{active >= 0 ? "↵ link to this goal" : "↵ new step · ↓ link a task"}</li>
+        </ul>
+      {/if}
+    </div>
   {:else}
-    <button type="button" class="add" onclick={startAdding}><span aria-hidden="true">+ </span>Add a step</button>
+    <button type="button" class="add" onclick={startAdding}><Icon name="plus" size={16} />Add a step</button>
   {/if}
 </section>
 
@@ -118,6 +231,11 @@
   }
   .row {
     position: relative;
+    border-radius: var(--radius-control);
+    transition: background var(--transition-duration-fast) var(--ease-out);
+  }
+  .row.highlighted {
+    background: var(--goal-surface);
   }
   .add,
   .add-field {
@@ -133,6 +251,9 @@
     text-align: left;
   }
   .add {
+    display: flex;
+    align-items: center;
+    gap: var(--space-2);
     cursor: var(--cursor-hand);
   }
   .add:hover {
@@ -142,5 +263,68 @@
     border: 1px solid var(--border);
     color: var(--foreground);
     outline: none;
+  }
+  .adder {
+    position: relative;
+  }
+  /* The app's menu surface (ui/Menu): its radius, border, shadow and padding. */
+  .links {
+    position: absolute;
+    z-index: 10;
+    top: calc(100% + var(--space-1));
+    right: 0;
+    left: 0;
+    margin: 0;
+    padding: var(--space-1);
+    border: 1px solid var(--border);
+    border-radius: var(--radius-menu);
+    background: var(--popover);
+    box-shadow: var(--shadow-lg);
+    list-style: none;
+  }
+  .links.above {
+    top: auto;
+    bottom: calc(100% + var(--space-1));
+  }
+  .link {
+    display: flex;
+    align-items: center;
+    gap: var(--space-2);
+    height: 2rem;
+    padding: 0 var(--space-2);
+    border-radius: var(--radius-control);
+    color: var(--popover-foreground);
+    cursor: var(--cursor-hand);
+  }
+  .link.active {
+    background: var(--accent);
+  }
+  .dot {
+    flex: none;
+    width: 0.5rem;
+    height: 0.5rem;
+    border-radius: var(--radius-full);
+    background: var(--hue-ink);
+  }
+  .name {
+    flex: 1;
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+  .where {
+    flex: none;
+    max-width: 40%;
+    overflow: hidden;
+    color: var(--muted-foreground);
+    font-size: 13px;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+  .hint {
+    padding: var(--space-1) var(--space-2) var(--space-1);
+    color: var(--muted-foreground);
+    font-size: 12px;
   }
 </style>

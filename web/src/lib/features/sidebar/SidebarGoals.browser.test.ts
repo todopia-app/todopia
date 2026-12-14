@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
+import { userEvent } from "vitest/browser";
 import { fakeView } from "../../../../test/commands-fixtures";
-import { goal } from "../../../../test/sync-fixtures";
+import { goal, goalCheckin } from "../../../../test/sync-fixtures";
 import { many, setup, slot, target, useSidebarHooks } from "../../../../test/sidebar-harness";
 
 useSidebarHooks();
@@ -21,6 +22,36 @@ describe("Sidebar, the Goals section", () => {
       expect(s.field.element().closest(".field")!.compareDocumentPosition(el) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
       s.screen.unmount();
     }
+  });
+
+  it("lines up with the tree; its header is a row's pill; Reached nests one level in, as a subgroup does", async () => {
+    const s = await setup([], {
+      goals: [goal("g1", { title: "Read 20 books", sortKey: "a" }), goal("g2", { title: "Finished", sortKey: "b" })],
+      goalCheckins: [goalCheckin("c", "g2", { value: 100 })],
+    });
+    await userEvent.click(s.screen.getByRole("button", { name: /Reached/ }));
+    const el = section()!;
+    await expect.poll(() => el.querySelector(".reached .goal-ring")).not.toBeNull();
+    const box = (e: Element | null) => e!.getBoundingClientRect();
+    const mid = (e: Element | null) => (box(e).left + box(e).right) / 2;
+    const textStart = (e: Element | null) => box(e).left + parseFloat(getComputedStyle(e!).paddingLeft);
+    const work = slot("l:w")!.querySelector(".row")!;
+    // The header: the list row's pill, its chevron in the tree's chevron column.
+    expect(box(el.querySelector(".head")).left).toBeCloseTo(box(work).left, 0);
+    expect(box(el.querySelector(".head")).right).toBeCloseTo(box(work).right, 0);
+    expect(mid(el.querySelector(".head svg"))).toBeCloseTo(mid(work.querySelector(".chevron svg")), 0);
+    // An open goal: its ring on a list's colour dot, its title where a list's name starts.
+    const open = el.querySelector('.rows [data-goal-id="g1"]')!;
+    expect(mid(open.querySelector(".goal-ring"))).toBeCloseTo(mid(work.querySelector(".dot")), 0);
+    expect(textStart(open.querySelector(".title"))).toBeCloseTo(textStart(work.querySelector(".name")), 0);
+    // Reached: its chevron in the rings' column, its label at the titles; a reached goal's ring starts under the label.
+    const fold = el.querySelector(".fold")!;
+    expect(mid(fold.querySelector("svg"))).toBeCloseTo(mid(open.querySelector(".goal-ring")), 0);
+    expect(textStart(fold.querySelector(".label"))).toBeCloseTo(textStart(open.querySelector(".title")), 0);
+    expect(box(el.querySelector(".reached .goal-ring")).left).toBeCloseTo(textStart(fold.querySelector(".label")), 0);
+    // Nested pills start inset, as the tree's do: Reached's after the open goal's, a reached goal's after Reached's.
+    expect(box(fold).left).toBeGreaterThan(box(open).left);
+    expect(box(el.querySelector(".reached .row")).left).toBeGreaterThan(box(fold).left);
   });
 
   it("is not in the Backlog mode", async () => {

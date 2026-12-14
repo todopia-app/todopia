@@ -28,6 +28,8 @@
     commands: Commands;
   } = $props();
 
+  const uid = $props.id();
+
   const W = 560;
   const H = 190;
   const PAD = { l: 44, r: 10, t: 14, b: 22 };
@@ -97,14 +99,16 @@
     if (ran === "ran") done();
     else if (ran instanceof Promise) void ran.then((o) => o.ok && done());
   }
+  // "today" stands beside its rule, inward; near the right edge it turns to the left.
+  const lateToday = $derived(chart.today > W - PAD.r - 40);
 </script>
 
 <section class="panel" aria-labelledby="goal-history">
   <div class="title"><h2 id="goal-history">History</h2><span>{rows.length === 1 ? "1 check-in" : `${rows.length} check-ins`}</span></div>
   <svg class="chart" viewBox="0 0 {W} {H}" aria-hidden="true">
     <defs>
-      <clipPath id="goal-chart-clip"><rect x={PAD.l} y="0" width={W - PAD.l - PAD.r} height={H} /></clipPath>
-      <linearGradient id="goal-chart-fill" x1="0" y1="0" x2="0" y2="1">
+      <clipPath id="{uid}-clip"><rect x={PAD.l} y="0" width={W - PAD.l - PAD.r} height={H} /></clipPath>
+      <linearGradient id="{uid}-fill" x1="0" y1="0" x2="0" y2="1">
         <stop class="fill-top" offset="0" />
         <stop class="fill-bottom" offset="1" />
       </linearGradient>
@@ -116,14 +120,15 @@
     {#each chart.years as y (y.label)}
       <text class="axis" x={y.x} y={H - 4} text-anchor="middle">{y.label}</text>
     {/each}
-    <g clip-path="url(#goal-chart-clip)">
+    <g clip-path="url(#{uid}-clip)">
       {#if chart.plan}<line class="plan" {...chart.plan} />{/if}
       {#if chart.ahead}<line class="ahead" {...chart.ahead} />{/if}
-      <path class="area" d={chart.area} />
+      <path class="area" d={chart.area} fill="url(#{uid}-fill)" />
       <path class="line" d={chart.line} />
     </g>
     <line class="today" x1={chart.today} x2={chart.today} y1={PAD.t} y2={H - PAD.b} />
-    <text class="axis today-label" x={chart.today} y={PAD.t - 4} text-anchor="middle">today</text>
+    <!-- Beside its rule, inward: centred on it, it ran into the value axis's top label when today is the start. -->
+    <text class="axis today-label" x={chart.today + (lateToday ? -4 : 4)} y={PAD.t - 4} text-anchor={lateToday ? "end" : "start"}>today</text>
     <circle class="dot" cx={chart.dot.x} cy={chart.dot.y} r="4.5" />
   </svg>
 
@@ -226,9 +231,6 @@
   .fill-bottom {
     stop-color: var(--goal-ink);
     stop-opacity: 0;
-  }
-  .area {
-    fill: url(#goal-chart-fill);
   }
   .line {
     fill: none;

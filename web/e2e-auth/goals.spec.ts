@@ -105,3 +105,53 @@ test("a goal: create with a start, log past a milestone, link a task, reload, de
   await expect(editor.getByRole("button", { name: `Goal: ${TITLE}` })).toBeVisible();
   await page.context().close();
 });
+
+test("the steps' field links a task found by the app's search and creates a new step; both are steps after a reload", async ({ browser }) => {
+  const account = await createAccount();
+  const page = await openAccountPage(browser, account);
+  const today = await todayIso(page);
+  // A task that already lives in the user's lists (timed, so on the calendar), found by the search worker's index.
+  // Two hours: a shorter card has no room for the goal's mark.
+  await createTimedTasks(page, account.workspaceId, [{ date: today, minute: 9 * 60, dur: 120 }], "Thumbnail");
+  const existing = `Thumbnail ${today} #1`;
+
+  await sidebar(page).getByRole("button", { name: "Add a goal" }).click();
+  const dialog = page.getByRole("dialog", { name: "New goal" });
+  await dialog.getByRole("textbox", { name: "What do you want to reach?" }).fill(TITLE);
+  await dialog.getByRole("textbox", { name: "Where you are now" }).fill("24000");
+  await dialog.getByRole("textbox", { name: "Target" }).fill("50000");
+  await dialog.getByRole("button", { name: "Create goal" }).click();
+  const view = goalPage(page);
+  await expect(view).toBeVisible();
+
+  // Link: the offer comes from the real search; ↓ picks it, Enter links it.
+  await steps(page).getByRole("button", { name: "Add a step" }).click();
+  const field = steps(page).getByRole("combobox", { name: "New step" });
+  await field.fill("thumbn");
+  const offer = page.getByRole("option", { name: new RegExp(existing) });
+  await expect(offer).toBeVisible();
+  await field.press("ArrowDown");
+  await expect(offer).toHaveAttribute("aria-selected", "true");
+  await field.press("Enter");
+  await expect(step(page, existing)).toBeVisible();
+  await expect(field).toHaveValue("");
+  await expect(page.getByRole("listbox", { name: "Link a task" })).toHaveCount(0);
+
+  // Create: nothing picked, Enter makes a new step.
+  await field.fill("Design a new thumbnail style");
+  await field.press("Enter");
+  await expect(step(page, "Design a new thumbnail style")).toBeVisible();
+
+  // Both are the goal's steps after a reload; the linked task kept its place on the calendar with the goal's mark.
+  await page.reload();
+  await expect(page.locator("[data-testid=shell]")).toBeVisible();
+  await goalRow(page).click();
+  await expect(step(page, existing)).toBeVisible();
+  await expect(step(page, "Design a new thumbnail style")).toBeVisible();
+  await view.getByRole("button", { name: "Back to calendar" }).click();
+  await blur(page);
+  await page.keyboard.press("d");
+  await expect(calendarControls(page).getByRole("button", { name: /^Calendar view/ })).toHaveText("Day");
+  await expect(goalMark(page, existing)).toBeVisible();
+  await page.context().close();
+});
