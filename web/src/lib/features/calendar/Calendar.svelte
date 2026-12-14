@@ -1521,7 +1521,7 @@
     display: flex;
     flex-direction: column;
     align-items: center;
-    gap: 0.375rem;
+    gap: 0.25rem;
     width: 100%;
     min-width: 0;
     overflow: hidden;
@@ -1535,6 +1535,7 @@
     touch-action: manipulation;
   }
   .weekday {
+    color: color-mix(in oklch, var(--muted-foreground) 72%, transparent);
     font-size: var(--text-11);
     font-weight: 500;
     letter-spacing: 0.06em;
@@ -1544,13 +1545,13 @@
   .day-num {
     display: grid;
     place-items: center;
-    min-width: 2rem;
-    height: 2rem;
+    min-width: 1.75rem;
+    height: 1.75rem;
     box-sizing: border-box;
     padding: 0 0.25rem;
     border-radius: var(--radius-full);
     color: var(--foreground);
-    font-size: var(--text-18);
+    font-size: var(--text-16);
     font-weight: 400;
     font-variant-numeric: tabular-nums lining-nums;
     line-height: 1;
@@ -1580,7 +1581,7 @@
   .date-cell.today .date-label:hover .day-num {
     background: var(--brand);
     color: var(--brand-foreground);
-    font-weight: 500;
+    font-weight: 600;
   }
   /* A 44 px touch target on a coarse pointer (ui/AGENTS.md): an inset pseudo-element, no layout shift. */
   @media (pointer: coarse) {
@@ -1601,7 +1602,7 @@
     position: absolute;
     top: calc(var(--hour) / 24 * 100%);
     right: var(--space-2);
-    color: color-mix(in oklch, var(--muted-foreground) 72%, transparent);
+    color: color-mix(in oklch, var(--muted-foreground) 52%, transparent);
     font-size: var(--text-11);
     font-variant-numeric: tabular-nums;
     line-height: 1;
@@ -1634,7 +1635,7 @@
     box-sizing: border-box;
     height: var(--lane);
     padding-right: var(--space-2);
-    color: color-mix(in oklch, var(--muted-foreground) 72%, transparent);
+    color: color-mix(in oklch, var(--muted-foreground) 55%, transparent);
     font-size: var(--text-11);
     white-space: nowrap;
   }
@@ -1649,7 +1650,7 @@
     border: 0;
     border-radius: var(--radius-control);
     background: transparent;
-    color: var(--muted-foreground);
+    color: inherit;
     font: inherit;
     cursor: var(--cursor-hand);
   }

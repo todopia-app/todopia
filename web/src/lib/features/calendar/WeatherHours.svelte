@@ -56,7 +56,7 @@
     display: inline-flex;
     align-items: center;
     gap: 0.25rem;
-    color: color-mix(in oklch, var(--muted-foreground) 68%, transparent);
+    color: color-mix(in oklch, var(--muted-foreground) 52%, transparent);
     font-size: var(--text-11);
     font-variant-numeric: tabular-nums lining-nums;
     letter-spacing: var(--tracking-figures);

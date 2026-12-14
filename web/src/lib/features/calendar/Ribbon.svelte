@@ -972,7 +972,7 @@
        line (`--header-line`). `DayColumn` reads it for its hour lines. */
     --grid-line: var(--theme-grid-line, color-mix(in oklch, var(--border) 26%, transparent));
     --header-line: var(--theme-header-line, color-mix(in oklch, var(--border) 55%, transparent));
-    --date-row-h: 3.875rem;
+    --date-row-h: 3.375rem;
     position: relative;
     height: 100%;
     overflow: auto;
