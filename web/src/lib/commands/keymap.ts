@@ -75,6 +75,8 @@ export const selecting = (e: ClickModifiers, apple: boolean = isApplePlatform())
 // digits. A checkbox, radio or button keeps its focus after a click and must not swallow shortcuts.
 const KEYLESS_INPUT_TYPES = new Set(["checkbox", "radio", "button", "submit", "reset", "file", "image", "hidden"]);
 const NATIVE_UNDO = new Set(["mod+z", "shift+mod+z"]);
+// Text editing keys with mod that a text field keeps: delete to the line's start / end (⌘⌫, ⌘⌦).
+const NATIVE_TEXT_EDIT = new Set(["mod+Backspace", "mod+Delete"]);
 
 function asElement(t: unknown): ElementLike | undefined {
   return typeof t === "object" && t !== null ? (t as ElementLike) : undefined;
@@ -198,7 +200,8 @@ export function createKeymap(
       const appUndo = typeof el.hasAttribute === "function" && el.hasAttribute("data-app-undo");
       return appUndo && el.value === "" ? hit : undefined;
     }
-    // Keys without `mod` type text there.
+    // Keys without `mod` type text there, and a text field keeps its own editing keys with `mod`.
+    if (field && NATIVE_TEXT_EDIT.has(combo)) return undefined;
     return combo.includes("mod+") ? hit : undefined;
   }
 

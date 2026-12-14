@@ -412,6 +412,18 @@ describe("keymap key bindings (ADR 0015)", () => {
     expect(km.match(key("1", { target: button }))).toEqual({ id: "task.setPriority", binding: 0 });
   });
 
+  it("a text field keeps mod+Backspace and mod+Delete (delete to the line's start / end); elsewhere they match", () => {
+    const keymap = createKeymap(createRegistry([bound("task.delete", "mod+Backspace", "mod+Delete")]), true);
+    for (const target of [el({ tagName: "INPUT" }), el({ tagName: "TEXTAREA", inside: ["[role=dialog]"] }), el({ isContentEditable: true })]) {
+      expect(keymap.match(key("Backspace", { metaKey: true, target }))).toBeUndefined();
+      expect(keymap.match(key("Delete", { metaKey: true, target }))).toBeUndefined();
+    }
+    for (const target of [body, el({ tagName: "BUTTON", is: ["button"], inside: ["[role=dialog]"] })]) {
+      expect(keymap.match(key("Backspace", { metaKey: true, target }))).toEqual({ id: "task.delete", binding: 0 });
+      expect(keymap.match(key("Delete", { metaKey: true, target }))).toEqual({ id: "task.delete", binding: 1 });
+    }
+  });
+
   it("a binding works on a non-Latin layout through the code", () => {
     expect(km.match(key("о", { code: "KeyJ" }))).toEqual({ id: "task.startRename", binding: 0 });
   });
