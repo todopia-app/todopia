@@ -24,11 +24,19 @@ export async function disconnectStep(ctx: CommandContext, a: CommandArgs["assist
   return unavailable;
 }
 
-/** Undoes the change on the server and says what was undone and what kept the person's later changes. */
+/**
+ * Undoes the change on the server and says what was undone and what kept the person's later changes. A change undone
+ * already (by the assistant's `undo_change`, in another tab) counts as done, as a disconnect's `not_found` does: the
+ * notice says so and the section's row reads "Undone" instead of offering an Undo that can only fail again.
+ */
 export async function undoStep(ctx: CommandContext, a: CommandArgs["assistants.undo"], client: AssistantsClient = createAssistantsClient()): Promise<EffectOutcome> {
   const r = await client.undo(a.actionId);
   if (r.ok) {
     ctx.ui.notify({ message: undoneText(r.value) });
+    return { ok: true };
+  }
+  if (r.code === "already_undone") {
+    ctx.ui.notify({ message: errorText(r.code) });
     return { ok: true };
   }
   ctx.ui.notify({ tone: "error", message: failureText(r) });

@@ -5,8 +5,9 @@
   // Settings → AI assistants, part 1: Connect (AI assistants spec §1.1). A tile per assistant of the catalogue (one data
   // module with the public /ai page); picking one shows its way in under the tiles: the one-click link when it has one,
   // its steps, a coding agent's command, the address with a large Copy, the sign-in line and, for a coding agent, "Copy a
-  // message for your agent". The note under it is always there. Local UI only: picking a tile and copying change no data.
-  // The copy's outcome is one live line, "Copied." or an alert when the clipboard refuses.
+  // message for your agent" with the message itself in a disclosure, opened when copying it fails (the person then selects
+  // it by hand). The note under it is always there. Local UI only: picking a tile and copying change no data. The copy's
+  // outcome is one live line, "Copied." or an alert when the clipboard refuses.
   let { origin, clipboard }: { origin: string; clipboard: { writeText(text: string): Promise<void> } | undefined } = $props();
 
   const entries = $derived(catalog(origin));
@@ -15,24 +16,35 @@
   const entry = $derived(entries.find((e) => e.key === picked));
   let copied = $state<"" | "Copied.">("");
   let copyFailed = $state(false);
+  /** The agent message's disclosure: open once copying the message failed, so its text can be selected. */
+  let messageOpen = $state(false);
 
   function pick(e: CatalogEntry) {
     picked = e.key;
     copied = "";
     copyFailed = false;
+    messageOpen = false;
   }
 
-  async function copy(text: string) {
+  /** Whether the text reached the clipboard. */
+  async function copy(text: string): Promise<boolean> {
     copied = "";
     copyFailed = false;
     try {
       if (!clipboard) throw new Error("no clipboard");
       await clipboard.writeText(text);
       copied = "Copied.";
+      return true;
     } catch {
-      // A page without the permission, or a browser without the API: the person copies the shown text by hand.
+      // A page without the permission, an unfocused document, or no clipboard API on an insecure origin: the person
+      // copies the shown text by hand.
       copyFailed = true;
+      return false;
     }
+  }
+
+  async function copyMessage(message: string) {
+    if (!(await copy(message))) messageOpen = true;
   }
 </script>
 
@@ -70,9 +82,14 @@
       {#if entry.agentMessage}
         {@const message = entry.agentMessage}
         <div class="agent">
-          <Button onclick={() => copy(message)}>Copy a message for your agent</Button>
+          <Button onclick={() => copyMessage(message)}>Copy a message for your agent</Button>
           <p class="note">Paste it into {entry.name}: it connects todopia itself and shows today's plan.</p>
         </div>
+        <!-- `open` + `ontoggle`, not `bind:open`: the binding's runtime helper would land in the shell's shared chunk. -->
+        <details class="message" open={messageOpen} ontoggle={(e) => (messageOpen = e.currentTarget.open)}>
+          <summary>Show the message</summary>
+          <pre class="code">{message}</pre>
+        </details>
       {/if}
       <!-- Always in the tree, so the live region announces; out of the layout while it is empty. -->
       <p class="note" class:sr={copied === ""} role="status">{copied}</p>
@@ -187,6 +204,14 @@
   }
   .address {
     font-weight: 600;
+  }
+  .message summary {
+    color: var(--muted-foreground);
+    font-size: var(--text-15);
+    cursor: var(--cursor-hand);
+  }
+  .message .code {
+    margin-top: var(--space-2);
   }
   .agent {
     display: flex;

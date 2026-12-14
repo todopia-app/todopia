@@ -529,14 +529,26 @@ describe("AI assistants commands (AI assistants spec §1.1, §4, §6)", () => {
     }
   });
 
+  it("a change undone already (by the assistant, another tab) counts as done: the row can read Undone", async () => {
+    const f = setup();
+    withEngine(f);
+    vi.stubGlobal("fetch", vi.fn(async () => json({ error: "already_undone" }, 409)));
+    try {
+      expect(await done(f.cmds.run("assistants.undo", undo))).toEqual({ ok: true });
+      expect(f.ctx.ui.notify).toHaveBeenLastCalledWith({ message: "This change was already undone." });
+    } finally {
+      vi.unstubAllGlobals();
+    }
+  });
+
   it("a failed undo says why, and a refused one lists what blocked it in plain words", async () => {
     const f = setup();
     withEngine(f);
-    const fetchStub = vi.fn(async () => json({ error: "already_undone" }, 409));
+    const fetchStub = vi.fn(async () => json({ error: "too_old" }, 410));
     vi.stubGlobal("fetch", fetchStub);
     try {
       expect(await done(f.cmds.run("assistants.undo", undo))).toEqual({ ok: false, error: "unavailable" });
-      expect(f.ctx.ui.notify).toHaveBeenLastCalledWith({ tone: "error", message: "This change was already undone." });
+      expect(f.ctx.ui.notify).toHaveBeenLastCalledWith({ tone: "error", message: "This change is too old to undo." });
       fetchStub.mockResolvedValueOnce(
         json({ error: "refused", reasons: [{ title: "Buy milk", reason: "It was removed since, or what it belongs to was." }, { title: "", reason: "It would sit too deep in its list." }] }, 409),
       );

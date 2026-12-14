@@ -164,6 +164,26 @@ describe("Connect", () => {
     }
   });
 
+  it("the agent message can be read and selected: its disclosure opens when the clipboard refuses it", async () => {
+    const s = setup();
+    const entry = catalog(ORIGIN).find((e) => e.key === "codex")!;
+    const screen = await mount(s);
+    await userEvent.click(screen.getByRole("button", { name: "Codex", exact: true }));
+    const details = screen.container.querySelector<HTMLDetailsElement>("details")!;
+    expect(details.open).toBe(false);
+    s.clipboard.writeText.mockRejectedValueOnce(new DOMException("denied", "NotAllowedError"));
+    await userEvent.click(screen.getByRole("button", { name: "Copy a message for your agent" }));
+    await expect.element(screen.getByRole("alert")).toHaveTextContent("Couldn't copy. Select the text and copy it yourself.");
+    await expect.element(screen.getByText(entry.agentMessage!, { exact: true })).toBeVisible();
+    expect(details.open).toBe(true);
+    // Another tile starts closed again; the disclosure also opens by hand.
+    await userEvent.click(screen.getByRole("button", { name: "Cursor", exact: true }));
+    await expect.element(screen.getByText("Show the message")).toBeVisible();
+    expect(screen.container.querySelector<HTMLDetailsElement>("details")!.open).toBe(false);
+    await userEvent.click(screen.getByText("Show the message"));
+    await expect.element(screen.getByText(entry.agentMessage!, { exact: true })).toBeVisible();
+  });
+
   it("Other shows the address and the browser sign-in", async () => {
     const s = setup();
     const screen = await mount(s);

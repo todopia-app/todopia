@@ -27,7 +27,8 @@ by a groove of `--background`, muted 15 px titles), as `features/billing`'s `Pla
   entry, its mark and name; none picked at first) and, under them, the picked entry: its one-click link ("Add to Cursor",
   "Add to VS Code"), its steps (`ol`), a coding agent's command (`pre`, "Copy" named "Copy the command(s)"), the address
   (`code`, the primary "Copy" named "Copy the address"), "You'll sign in to todopia and press Allow — no keys to copy.",
-  and for a coding agent "Copy a message for your agent" (its `agentMessage`). One `role="status"` line says "Copied."
+  and for a coding agent "Copy a message for your agent" (its `agentMessage`) with the message in a `details` "Show the
+  message", opened when copying it fails so the text can be selected by hand (closed again on another tile). One `role="status"` line says "Copied."
   (visually hidden while empty, so the live region is always in the tree); a clipboard that refuses shows a
   `role="alert"` "Couldn't copy. Select the text and copy it yourself.". The note under it is always there (what an
   assistant can and cannot do, spec §2; "Everything it changes shows up here and can be undone.").
@@ -53,11 +54,14 @@ by a groove of `--background`, muted 15 px titles), as `features/billing`'s `Pla
   `online` event loads them again.
 - **Commands say their own outcome** (a notice: "Undone. 2 tasks kept the changes you made afterwards.", a failure's
   sentence, a refused undo's reasons): an `EffectOutcome` carries no value, so the section only learns `ok`; a row whose
-  undo failed keeps its Undo.
+  undo failed keeps its Undo, but a change undone already (`already_undone`) counts as done and reads "Undone".
 - **Copy rule:** no "MCP", "OAuth", "token", "endpoint", "server", "JSON" or "transport" in the section's words; the address
   URL and a terminal command are exempt (ruling R43).
 
 ## Non-obvious facts
+
+- The message's `details` uses `open={…}` with `ontoggle`, not `bind:open`: the binding's runtime helper lands in the
+  shell's shared `ui` chunk (+73 B gz measured), the shell budget does not move.
 
 - A row's Disconnect and Undo carry the row's name or summary in a visually hidden span, so a test's text locator of a name
   or a summary matches twice: the tests take `.first()` (the visible text comes first).
