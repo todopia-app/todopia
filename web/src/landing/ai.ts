@@ -27,7 +27,10 @@ if (tiles.length > 0) {
     const panel = panels.get(t.dataset.key);
     if (panel) t.setAttribute("aria-controls", panel.id);
   }
-  pick(tiles[0], false);
+  /** The tile of the address's `#assistant-<key>`, else the first. */
+  const fromHash = () => tiles.find((t) => `#assistant-${t.dataset.key}` === location.hash) ?? tiles[0];
+  pick(fromHash(), false);
+  window.addEventListener("hashchange", () => pick(fromHash(), false));
   group?.addEventListener("click", (e) => {
     const tile = (e.target as Element).closest<HTMLAnchorElement>(".ai-tile");
     if (tile) pick(tile, false);
@@ -48,20 +51,31 @@ if (tiles.length > 0) {
   });
 }
 
-/** Where the clipboard is refused, the text is selected and the button says how to copy it. */
+const status = document.getElementById("ai-status");
+
+/** Where the clipboard is refused, the text is selected and the button says how to copy it. The result is also said in the page's polite status. */
 async function copy(button: HTMLButtonElement): Promise<void> {
   const text = button.dataset.copy ?? "";
-  const label = button.textContent;
+  const label = (button.dataset.label ??= button.textContent ?? "Copy");
+  const what = button.getAttribute("aria-label")?.replace(/^Copy /, "") ?? "the text";
+  let said: string;
   try {
     await navigator.clipboard.writeText(text);
     button.textContent = "Copied";
+    said = `Copied ${what}`;
   } catch {
     const code = button.closest(".ai-code")?.querySelector("code");
     if (code) getSelection()?.selectAllChildren(code);
-    button.textContent = /Mac|iPhone|iPad/.test(navigator.userAgent) ? "Press ⌘C" : "Press Ctrl+C";
+    const keys = /Mac|iPhone|iPad/.test(navigator.userAgent) ? "⌘C" : "Ctrl+C";
+    button.textContent = `Press ${keys}`;
+    said = `Selected ${what}. Press ${keys} to copy`;
   }
-  setTimeout(() => (button.textContent = label), 2000);
+  if (status) status.textContent = said;
+  clearTimeout(timers.get(button));
+  timers.set(button, window.setTimeout(() => (button.textContent = label), 2000));
 }
+
+const timers = new Map<HTMLButtonElement, number>();
 
 for (const b of document.querySelectorAll<HTMLButtonElement>(".ai-copy")) {
   b.hidden = false;

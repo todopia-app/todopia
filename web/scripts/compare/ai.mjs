@@ -81,6 +81,7 @@ export function renderAi(/** @type {CatalogEntry[]} */ entries) {
   const commands = entries.filter((e) => e.command).map((e) => `        <h3>${esc(e.name)}</h3>\n        ${terminal(/** @type {string} */ (e.command), `Commands for ${e.name}`)}`);
   return `${head({ title: p.title, description: p.description, path: "/ai", css: "/src/landing/ai.css" })}
     <main class="compare ai">
+      <p class="visually-hidden" id="ai-status" role="status"></p>
       <section class="hero">
         <p class="eyebrow">AI assistants</p>
         <h1>${esc(p.h1)}</h1>
@@ -141,7 +142,8 @@ ${list(p.cannot)}
       <section class="ai-developers">
         <details class="ai-dev">
           <summary>For developers</summary>
-          <p>Address: ${copyRow(url, "the address")}</p>
+          <p>The address:</p>
+          ${copyRow(url, "the address")}
           <p>${esc(p.developers)}</p>
 ${commands.join("\n")}
         </details>

@@ -77,3 +77,26 @@ test("the start link carries no tag of its own; stats.ts adds the visit's", asyn
   await page.goto("/ai?utm_source=reddit-ai");
   await expect(page.locator('a[href^="/app/signup"]').first()).toHaveAttribute("href", "/app/signup?utm_source=reddit-ai");
 });
+
+test("a second click while it says Copied does not stick the label, and the result is said in the status", async ({ page }) => {
+  await page.addInitScript(() => {
+    Object.defineProperty(navigator, "clipboard", { value: { writeText: () => Promise.resolve() } });
+  });
+  await page.goto("/ai");
+  const copy = page.locator("#assistant-claude").getByRole("button", { name: "Copy the address" });
+  await copy.click();
+  await copy.click();
+  await expect(page.getByRole("status")).toHaveText("Copied the address");
+  await expect(copy).toHaveText("Copied");
+  await expect(copy).toHaveText("Copy", { timeout: 4000 });
+});
+
+test("a link to one assistant opens it, and a later hash change switches", async ({ page }) => {
+  await page.goto("/ai#assistant-codex");
+  await expect(page.getByRole("radio", { name: "Codex" })).toBeChecked();
+  await expect(page.locator("#assistant-codex")).toBeVisible();
+  await expect(page.locator("#assistant-claude")).toBeHidden();
+  await page.evaluate(() => (location.hash = "#assistant-cursor"));
+  await expect(page.getByRole("radio", { name: "Cursor" })).toBeChecked();
+  await expect(page.locator("#assistant-cursor")).toBeVisible();
+});

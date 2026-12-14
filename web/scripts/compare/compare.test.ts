@@ -231,6 +231,10 @@ describe("the /ai page", () => {
     }
   });
 
+  it("is valid in one way a browser repairs silently: no block element inside a paragraph", () => {
+    for (const m of html.matchAll(/<p\b[^>]*>([\s\S]*?)<\/p>/g)) expect(m[1], m[0].slice(0, 60)).not.toMatch(/<(?:div|ul|ol|pre|p|h[1-6]|table|section)\b/);
+  });
+
   it("shows no asset that does not exist (no loop yet)", () => {
     for (const m of html.matchAll(/(?:src|srcset|href)="(\/landing\/[^"]+)"/g)) expect(existsSync(resolve(web, "public", m[1].slice(1))), m[1]).toBe(true);
     expect(html).not.toContain("<video");
