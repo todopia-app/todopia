@@ -69,12 +69,21 @@ describe("the pages' claims", () => {
     expect(html).toMatch(/never use assistant connections for ads or tracking/);
     expect(html).toMatch(/no third-party trackers/);
     expect(html).toContain("Effective 2026-12-14");
+    expect(html).toMatch(/press Allow/);
+    expect(html).toMatch(/do not sell it/);
+    expect(html).toMatch(/not one of the companies that help us run todopia/);
+    expect(html).toMatch(/whatever it asks to read/);
+    expect(html).toMatch(/record of what an assistant changed for 30 days/);
+    expect(html).toMatch(/connected assistants and the record of their changes/);
   });
 
   it("/terms says an assistant acts with the person's access and that they answer for it", () => {
     const html = read("terms/index.html");
     expect(html).toMatch(/AI assistant/);
     expect(html).toMatch(/disconnect/);
+    expect(html).toMatch(/you answer for it/);
+    expect(html).toMatch(/30 days/);
+    expect(html).toContain("Effective 2026-12-14");
   });
 
   it("/privacy has a 'Delete your account' section for the Play listing's deletion link", () => {
