@@ -10,6 +10,7 @@ export const LAYERS = {
   push: 2,
   blob: 2,
   imports: 2,
+  assistants: 2,
   calendars: 2,
   mascot: 2,
   weather: 2,

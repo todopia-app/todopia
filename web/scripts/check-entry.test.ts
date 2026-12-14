@@ -1,5 +1,7 @@
 import { describe, expect, it } from "vitest";
 import {
+  assistantsSources,
+  connectSources,
   authSources,
   billingSources,
   convertSources,
@@ -517,6 +519,32 @@ describe("check-entry", () => {
     expect(billingSources(sources)).toEqual(sources.slice(0, 3));
     const p = entryProblems([{ name: "ui-1.js.map", sources: ["../../src/app/main.ts", sources[1]!] }]);
     expect(p).toEqual(["ui-1.js.map: billing UI module in the entry chunk: ../../src/lib/features/billing/Paywall.svelte"]);
+  });
+
+  it("finds the AI assistants' client, catalogue, section and commands' step among the sources, not the loaders or the definitions", () => {
+    const sources = [
+      "../../src/lib/assistants/client.ts",
+      "../../src/lib/assistants/catalog.ts",
+      "../../src/lib/features/assistants/AssistantsSection.svelte",
+      "../../src/lib/commands/assistants-step.ts",
+      "../../src/lib/commands/assistants-chunk.ts",
+      "../../src/lib/commands/defs/assistants.ts",
+      "../../src/app/assistants-chunk.ts",
+      "../../src/lib/assistants/client.test.ts",
+    ];
+    expect(assistantsSources(sources)).toEqual(sources.slice(0, 4));
+    const p = entryProblems([{ name: "app-1.js.map", sources: ["../../src/app/main.ts", sources[2]!] }]);
+    expect(p).toEqual(["app-1.js.map: AI assistants module in the entry chunk: ../../src/lib/features/assistants/AssistantsSection.svelte"]);
+  });
+
+  it("finds the consent route's host among the sources, not the route's parse or the remembered request", () => {
+    const sources = ["../../src/app/ConnectHost.svelte", "../../src/app/Shell.svelte", "../../src/app/router.svelte.ts", "../../src/app/connect-intent.ts"];
+    expect(connectSources(sources)).toEqual(["../../src/app/ConnectHost.svelte"]);
+    const p = entryProblems([{ name: "ui-1.js.map", sources: ["../../src/app/main.ts", sources[0]!, "../../src/lib/features/assistants/ConsentPage.svelte"] }]);
+    expect(p).toEqual([
+      "ui-1.js.map: AI assistants module in the entry chunk: ../../src/lib/features/assistants/ConsentPage.svelte",
+      "ui-1.js.map: consent route module in the entry chunk: ../../src/app/ConnectHost.svelte",
+    ]);
   });
 
   it("finds the service worker's modules among the sources", () => {

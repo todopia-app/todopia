@@ -59,6 +59,42 @@ describe("the pages' claims", () => {
     expect(html).not.toMatch(/No ads, no trackers/);
   });
 
+  it("/privacy explains AI assistants: what they read, only on use, the vendor the person chose, how to disconnect, no ads or tracking", () => {
+    const html = read("privacy/index.html");
+    expect(html).toMatch(/<h2>AI assistants<\/h2>/);
+    expect(html).toMatch(/disconnect/);
+    expect(html).toMatch(/only when you use/);
+    expect(html).toMatch(/company you chose/);
+    expect(html).toMatch(/Sign out everywhere/);
+    expect(html).toMatch(/never use what an assistant reads for ads or tracking/);
+    expect(html).toMatch(/no third-party trackers/);
+    expect(html).toContain("Effective 2026-12-14");
+    expect(html).toMatch(/press Allow/);
+    // "it" after "assistant connections" read as the connections: the data is what is never sold.
+    expect(html).not.toMatch(/do not sell it/);
+    expect(html).toMatch(/we never sell your data/);
+    expect(html).toMatch(/not one of the companies that help us run todopia/);
+    expect(html).toMatch(/whatever it asks to read/);
+    expect(html).toMatch(/record of what an assistant changed for 30 days/);
+    expect(html).toMatch(/connected assistants and the record of their changes/);
+  });
+
+  it("/privacy says assistants do not receive connected Google calendars' events, and Google's data is shown only on the person's devices", () => {
+    const html = read("privacy/index.html");
+    const section = html.slice(html.indexOf("<h2>AI assistants</h2>"), html.indexOf("<h2>Google user data</h2>"));
+    expect(section).toMatch(/do not receive the events of your connected Google calendars/);
+    expect(html).toMatch(/We use this only to show your events beside your tasks in todopia, on your own devices/);
+  });
+
+  it("/terms says an assistant acts with the person's access and that they answer for it", () => {
+    const html = read("terms/index.html");
+    expect(html).toMatch(/AI assistant/);
+    expect(html).toMatch(/disconnect/);
+    expect(html).toMatch(/you answer for it/);
+    expect(html).toMatch(/30 days/);
+    expect(html).toContain("Effective 2026-12-14");
+  });
+
   it("/privacy has a 'Delete your account' section for the Play listing's deletion link", () => {
     const html = read("privacy/index.html");
     expect(html).toMatch(/<h2 id="delete-account">Delete your account<\/h2>/);

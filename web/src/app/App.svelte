@@ -2,6 +2,8 @@
   import { createAuthClient } from "../lib/auth";
   import { createAccount, createAccountEngine } from "../lib/model/account.svelte";
   import { loadAuth, loadedAuth } from "./auth-chunk";
+  import { remember } from "./connect-intent";
+  import { parseRoute } from "./router.svelte";
   import Shell from "./Shell.svelte";
 
   const auth = createAuthClient();
@@ -14,6 +16,13 @@
   let fetched = $state<ReturnType<typeof loadedAuth>>();
   let failed = $state(false);
   const screens = $derived(fetched ?? loadedAuth());
+  // Signed out on an assistant's consent page (`/app/connect/<request>`, AI assistants spec §1.2): the auth screens have
+  // no return-to, so the request is remembered before they show and the signed-in `Shell` takes it (`connect-intent.ts`).
+  $effect(() => {
+    if (account.status !== "signedOut") return;
+    const route = parseRoute(location.pathname);
+    if (route.name === "connect") remember(route.request);
+  });
   $effect(() => {
     if (account.status !== "signedOut" || screens) return;
     failed = false;

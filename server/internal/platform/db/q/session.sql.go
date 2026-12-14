@@ -37,7 +37,7 @@ func (q *Queries) CreateSession(ctx context.Context, arg CreateSessionParams) (S
 
 const createUser = `-- name: CreateUser :one
 INSERT INTO app_user (id, email) VALUES ($1, $2)
-RETURNING id, email, created_at, password_hash, storage_quota_bytes, signup_channel, signup_utm, activated_at, signup_source, lifecycle_mail_off
+RETURNING id, email, created_at, password_hash, storage_quota_bytes, signup_channel, signup_utm, activated_at, signup_source, lifecycle_mail_off, assistant_connected_at
 `
 
 type CreateUserParams struct {
@@ -59,6 +59,7 @@ func (q *Queries) CreateUser(ctx context.Context, arg CreateUserParams) (AppUser
 		&i.ActivatedAt,
 		&i.SignupSource,
 		&i.LifecycleMailOff,
+		&i.AssistantConnectedAt,
 	)
 	return i, err
 }
@@ -116,7 +117,7 @@ func (q *Queries) GetSession(ctx context.Context, tokenHash []byte) (Session, er
 }
 
 const getUserByEmail = `-- name: GetUserByEmail :one
-SELECT id, email, created_at, password_hash, storage_quota_bytes, signup_channel, signup_utm, activated_at, signup_source, lifecycle_mail_off FROM app_user WHERE email = $1
+SELECT id, email, created_at, password_hash, storage_quota_bytes, signup_channel, signup_utm, activated_at, signup_source, lifecycle_mail_off, assistant_connected_at FROM app_user WHERE email = $1
 `
 
 func (q *Queries) GetUserByEmail(ctx context.Context, email string) (AppUser, error) {
@@ -133,6 +134,7 @@ func (q *Queries) GetUserByEmail(ctx context.Context, email string) (AppUser, er
 		&i.ActivatedAt,
 		&i.SignupSource,
 		&i.LifecycleMailOff,
+		&i.AssistantConnectedAt,
 	)
 	return i, err
 }

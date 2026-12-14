@@ -121,6 +121,7 @@
     <string name="settings_sidebar_covers_hint">Если у списка или задачи есть обложка</string>
     <string name="settings_covers_photo">Фоном строки</string>
     <string name="settings_covers_thumbnail">Миниатюрой</string>
+    <string name="settings_ai_assistants">AI-ассистенты</string>
     <string name="settings_privacy">Политика конфиденциальности</string>
     <string name="settings_terms">Условия использования</string>
     <string name="settings_error_journal">Журнал ошибок</string>

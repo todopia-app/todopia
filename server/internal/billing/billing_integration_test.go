@@ -18,6 +18,7 @@ import (
 	"todopia/server/internal/billing"
 	"todopia/server/internal/identity/account"
 	"todopia/server/internal/identity/attribution"
+	"todopia/server/internal/identity/grant"
 	"todopia/server/internal/identity/oauth"
 	"todopia/server/internal/identity/session"
 	"todopia/server/internal/platform/config"
@@ -79,7 +80,7 @@ func newEnv(t *testing.T) *env {
 // workspace, then svc.StartTx, in the account's transaction.
 func (e *env) signUp(svc *billing.Service, email string) (user, ws uuid.UUID) {
 	e.t.Helper()
-	accounts := account.New(account.Deps{Pool: e.pool, Sessions: session.NewStore(e.pool, e.clk.now),
+	accounts := account.New(account.Deps{Pool: e.pool, Sessions: session.NewStore(e.pool, e.clk.now), Grants: grant.NewStore(e.pool, e.clk.now),
 		CreateWorkspace: func(ctx context.Context, tx pgx.Tx, u uuid.UUID) (uuid.UUID, error) {
 			ws, err := e.eng.CreatePersonalWorkspaceTx(ctx, tx, u)
 			if err != nil {

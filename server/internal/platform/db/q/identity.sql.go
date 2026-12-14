@@ -93,7 +93,7 @@ func (q *Queries) CreateIdentity(ctx context.Context, arg CreateIdentityParams) 
 
 const createUserWithPassword = `-- name: CreateUserWithPassword :one
 INSERT INTO app_user (id, email, password_hash, signup_channel, signup_utm, signup_source) VALUES ($1, $2, $3, $4, $5, $6)
-RETURNING id, email, created_at, password_hash, storage_quota_bytes, signup_channel, signup_utm, activated_at, signup_source, lifecycle_mail_off
+RETURNING id, email, created_at, password_hash, storage_quota_bytes, signup_channel, signup_utm, activated_at, signup_source, lifecycle_mail_off, assistant_connected_at
 `
 
 type CreateUserWithPasswordParams struct {
@@ -126,6 +126,7 @@ func (q *Queries) CreateUserWithPassword(ctx context.Context, arg CreateUserWith
 		&i.ActivatedAt,
 		&i.SignupSource,
 		&i.LifecycleMailOff,
+		&i.AssistantConnectedAt,
 	)
 	return i, err
 }
@@ -482,7 +483,7 @@ func (q *Queries) GetPersonalWorkspaceForUser(ctx context.Context, userID pgtype
 }
 
 const getUserByID = `-- name: GetUserByID :one
-SELECT id, email, created_at, password_hash, storage_quota_bytes, signup_channel, signup_utm, activated_at, signup_source, lifecycle_mail_off FROM app_user WHERE id = $1
+SELECT id, email, created_at, password_hash, storage_quota_bytes, signup_channel, signup_utm, activated_at, signup_source, lifecycle_mail_off, assistant_connected_at FROM app_user WHERE id = $1
 `
 
 func (q *Queries) GetUserByID(ctx context.Context, id pgtype.UUID) (AppUser, error) {
@@ -499,6 +500,7 @@ func (q *Queries) GetUserByID(ctx context.Context, id pgtype.UUID) (AppUser, err
 		&i.ActivatedAt,
 		&i.SignupSource,
 		&i.LifecycleMailOff,
+		&i.AssistantConnectedAt,
 	)
 	return i, err
 }
@@ -593,7 +595,7 @@ func (q *Queries) LockOwnedWorkspaces(ctx context.Context, ownerID pgtype.UUID) 
 }
 
 const lockUser = `-- name: LockUser :one
-SELECT id, email, created_at, password_hash, storage_quota_bytes, signup_channel, signup_utm, activated_at, signup_source, lifecycle_mail_off FROM app_user WHERE id = $1 FOR UPDATE
+SELECT id, email, created_at, password_hash, storage_quota_bytes, signup_channel, signup_utm, activated_at, signup_source, lifecycle_mail_off, assistant_connected_at FROM app_user WHERE id = $1 FOR UPDATE
 `
 
 func (q *Queries) LockUser(ctx context.Context, id pgtype.UUID) (AppUser, error) {
@@ -610,6 +612,7 @@ func (q *Queries) LockUser(ctx context.Context, id pgtype.UUID) (AppUser, error)
 		&i.ActivatedAt,
 		&i.SignupSource,
 		&i.LifecycleMailOff,
+		&i.AssistantConnectedAt,
 	)
 	return i, err
 }

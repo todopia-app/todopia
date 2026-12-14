@@ -35,7 +35,8 @@
 	}
 	header @revalidate Cache-Control "no-cache"
 
-	@backend path /api/* /sync/* /healthz
+	# /mcp, /oauth/* and /.well-known/oauth-*: the AI assistants' endpoint and its authorization server.
+	@backend path /api/* /sync/* /healthz /mcp /oauth/* /.well-known/oauth-*
 	handle @backend {
 		reverse_proxy server:8080
 	}
@@ -65,7 +66,7 @@
 	}
 
 	# The landing, the legal pages and the compare pages describe the todopia cloud: a self-hosted instance opens the app.
-	@landing path / /index.html /privacy /privacy/* /terms /terms/* /refund /refund/* /alternatives /alternatives/* /vs /vs/*
+	@landing path / /index.html /privacy /privacy/* /terms /terms/* /refund /refund/* /alternatives /alternatives/* /ai /ai/* /vs /vs/*
 	redir @landing /app/ 302
 
 	handle /app/* {

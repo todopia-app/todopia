@@ -45,15 +45,20 @@ public nonisolated protocol SettingsJournal: Sendable {
 
 nonisolated extension Journal: SettingsJournal {}
 
-/// What About shows of the build and the two documents it links. A link the shell has not configured is not shown (the
+/// What About shows of the build and the pages it links. A link the shell has not configured is not shown (the
 /// URLs are the product's, never invented here).
 public struct SettingsAbout {
     public var build: BuildInfo
     public var privacyPolicy: URL?
     public var termsOfService: URL?
+    /// The public "AI assistants" page (todopia.app/ai); the row is shown only when the shell configured it.
+    public var aiAssistants: URL?
 
-    public init(build: BuildInfo = .current, privacyPolicy: URL? = nil, termsOfService: URL? = nil) {
+    public init(
+        build: BuildInfo = .current, privacyPolicy: URL? = nil, termsOfService: URL? = nil, aiAssistants: URL? = nil
+    ) {
         self.build = build
+        self.aiAssistants = aiAssistants
         self.privacyPolicy = privacyPolicy
         self.termsOfService = termsOfService
     }

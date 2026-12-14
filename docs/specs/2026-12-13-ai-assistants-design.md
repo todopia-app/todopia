@@ -1,6 +1,7 @@
 # AI assistants: plan with todopia from Claude, ChatGPT, Gemini and the coding agents (design, 2026-12-13)
 
-Status: design, awaiting the owner's approval. The owner asked for the feature on 2026-12-13 (screenshots of
+Status: built on feat/ai-assistants (2026-12-14); awaiting the owner's review on localhost (the design approved
+2026-12-13). The owner asked for the feature on 2026-12-13 (screenshots of
 freehire.me/mcp as the reference, "but for ordinary people"); the owner chose an Undo for every change an assistant
 makes and the approach "inside the Go server" (below, "Approaches").
 
@@ -36,7 +37,7 @@ connected; todopia accepted in Anthropic's and OpenAI's directories.
 - **Non-goals (this version):** a public REST API or personal API keys (the tools layer is the seam a REST API or an
   `Authorization: Bearer <key>` fallback would sit on later); a CLI; an assistant changing preferences, themes,
   the account, the password, sign-in methods or billing; uploading attachments or choosing covers; connecting or
-  disconnecting external calendars (their events are readable); a notice in the open app when an assistant changes
+  disconnecting external calendars, or reading their events (R49); a notice in the open app when an assistant changes
   something (seam: an origin on the change); localisation (English only, as the app); native settings screens on
   Android and iOS; shared workspaces.
 - **Anti-goals (a failure even if it works):**
@@ -102,8 +103,8 @@ connected; todopia accepted in Anthropic's and OpenAI's directories.
 A new section of Settings, in the Account group, id `assistants`, its own lazy chunk; also reachable from `⌘K`
 ("Connect an AI assistant", `nav.settingsSection {section: "assistants"}`). Three parts:
 
-1. **Connect.** A row of tiles, each an assistant's name and mark: Claude, ChatGPT, Gemini, Claude Code, Codex,
-   Gemini CLI, Antigravity, Cursor, VS Code, Other. Picking one shows, under the tiles:
+1. **Connect.** A grid of tiles, each an assistant's logo and name: Claude, ChatGPT, Gemini, Claude Code, Codex,
+   Gemini CLI, Antigravity, Cursor, VS Code, and "Another app" (Other) under them. Picking one shows, under the tiles:
    - the one-click button when the assistant has one — "Add to Claude" and the ChatGPT directory link once listed,
      "Add to Cursor" and "Add to VS Code" (their install links) from day one;
    - two or three short steps in that assistant's own words ("Open Settings, then Connectors…"), the address
@@ -143,7 +144,9 @@ up there first (the existing auth screens, returning to the route). Then:
 - The name and mark come from a list of known assistants matched by their client id / redirect host (Claude,
   ChatGPT, Gemini, the known CLIs and editors). Any other client shows its self-declared name with "an app at
   example.com" and a caution line ("Only allow apps you trust."); a loopback redirect shows "an app on this
-  computer".
+  computer". A client not known whose own name reads as a known assistant's (any case or width, marks, invisible characters, look-alike letters) is "an app calling itself
+  “Claude”"; an https redirect's host must be ASCII (an internationalised one in its punycode form), so a look-alike
+  host never reads as a known one (R52).
 - Allow returns the browser to the assistant with a code; Cancel returns an `access_denied`. The page then says
   "Done — go back to Claude."
 - Allow also sends the browser's time zone (`Intl.DateTimeFormat().resolvedOptions().timeZone`), stored on the
@@ -180,7 +183,7 @@ capabilities and keeps the set small (assistants choose better among few tools):
 
 | Tool | Kind | What |
 |---|---|---|
-| `get_agenda` | read | Tasks and external calendar events between two dates (default today), repeating tasks expanded into occurrences, all-day and timed apart, with "now" and the person's zone in the result. |
+| `get_agenda` | read | Tasks between two dates (default today), repeating tasks expanded into occurrences, all-day and timed apart, with "now" and the person's zone in the result; events of connected calendars are not sent to assistants yet (R49). |
 | `find_tasks` | read | By text (title and description), list, tag, status (open, done, won't do, note, backlog), priority, with or without a date, date range; paged. |
 | `get_task` | read | One task: description, subtasks, tags, reminders, repeat in words, attachments' names. |
 | `get_lists` | read | The list tree with colours and open-task counts, and the tags. |
@@ -287,6 +290,8 @@ working at once (each `/mcp` request checks the grant).
   - a create → moved to Trash even if the person edited it since (not hard-deleted, unlike the app's undo of a create,
     invariant 11: Trash keeps it 30 days, so nothing the person added is lost);
   - a move to Trash → the batch restored; a restore → trashed again;
+  - a list, a task or a tag the assistant created or restored that the person has filled since (a task put into it, a
+    subtask added, their own task tagged) is kept and counted, never trashed with the person's rows (R50);
   - a tag deletion → the tag and its links created again (same ids).
   The result says what was undone and what was kept, counted by task: "Undone. 2 tasks kept the changes you made
   afterwards." An action is undone once; there is no redo; an action whose
@@ -294,8 +299,9 @@ working at once (each `/mcp` request checks the grant).
   partially applied silently.
 - **Retention:** 30 days, then pruned by `worker prune`; deleted with the account.
 - Undo is open from the settings section (`assistants.undo`, any action) and from the assistant (`undo_change`: only
-  the actions of the same client — for a hosted assistant every connection it has had, for one on a computer that
-  connection's own).
+  the actions of the same assistant — for a hosted assistant every connection of that assistant, its own client's and,
+  as a vendor may register a new client on each connection, any client's with the same known assistant's key (R51);
+  for one on a computer that connection's own).
 
 ## 5. Server
 
@@ -321,7 +327,8 @@ working at once (each `/mcp` request checks the grant).
 - **Caddy:** `/mcp`, `/oauth/*` and `/.well-known/oauth-*` go to the server (`@backend`); `/app/connect/*` is the SPA.
 - **Analytics:** a funnel goal `assistant` (the account's first connection, with its channel) through `growth/funnel`.
 - **Budgets:** the mutation apply stays ≤ 5 ms p50 with the before-rows captured (measured); a read tool over a
-  10 000-task workspace is measured and given a budget in §12.1 by the builder; idle RSS unchanged.
+  10 000-task workspace is measured and given a budget in §12.1 by the builder (`get_agenda`, a week, ≤ 25 ms p50;
+  10–11 ms measured, `TestAgendaBudget`); idle RSS unchanged.
 
 ## 6. Web
 

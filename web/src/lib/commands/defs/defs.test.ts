@@ -277,6 +277,9 @@ describe("registry", () => {
         "notifications.disable",
         "import.open",
         "import.undo",
+        "assistants.open",
+        "assistants.disconnect",
+        "assistants.undo",
         "calendars.open",
         "calendars.connect",
         "calendars.toggle",
@@ -376,15 +379,17 @@ describe("app and nav", () => {
 
   it("nav.settingsSection offers a search-only row per section, Storage only with attachments, found by its words", () => {
     const f = setup();
-    expect(f.cmds.variants("nav.settingsSection")).toEqual(["appearance", "calendar", "calendars", "tasks", "reminders", "weather", "account", "import"].map((section) => ({ section })));
+    expect(f.cmds.variants("nav.settingsSection")).toEqual(["appearance", "calendar", "calendars", "tasks", "reminders", "weather", "account", "import", "assistants"].map((section) => ({ section })));
     expect(f.cmds.meta("nav.settingsSection").searchOnly).toBe(true);
     expect(f.cmds.title("nav.settingsSection", { section: "account" })).toBe("Settings: Account");
     expect(f.cmds.keywords("nav.settingsSection", { section: "account" })).toContain("password");
     expect(f.cmds.keywords("nav.settingsSection", { section: "calendar" })).toEqual([]);
     (f.ctx.account as unknown as { account: object }).account = { userId: USER, attachments: true };
-    expect(f.cmds.variants("nav.settingsSection")?.map((v) => (v as { section: string }).section).slice(-2)).toEqual(["storage", "import"]);
+    expect(f.cmds.variants("nav.settingsSection")?.map((v) => (v as { section: string }).section).slice(-3)).toEqual(["storage", "import", "assistants"]);
     expect(f.cmds.title("nav.settingsSection", { section: "import" })).toBe("Settings: Import");
     expect(f.cmds.keywords("nav.settingsSection", { section: "import" })).toEqual(expect.arrayContaining(["ticktick", "backup", "csv"]));
+    expect(f.cmds.title("nav.settingsSection", { section: "assistants" })).toBe("Settings: AI assistants");
+    expect(f.cmds.keywords("nav.settingsSection", { section: "assistants" })).toEqual(["claude", "chatgpt", "gemini", "ai", "agent", "connect", "mcp"]);
     // Plan only with billing on (billing spec §5.4), last.
     expect(f.cmds.variants("nav.settingsSection")?.some((v) => (v as { section: string }).section === "plan")).toBe(false);
     (f.ctx.access as { current: CommandContext["access"]["current"] }).current = { ...f.ctx.access.current, billing: true };
@@ -444,6 +449,155 @@ describe("import commands (TickTick import spec §10)", () => {
     } finally {
       vi.unstubAllGlobals();
     }
+  });
+});
+
+describe("AI assistants commands (AI assistants spec §1.1, §4, §6)", () => {
+  const withEngine = (f: Fakes) => ((f.ctx.account as unknown as { engine: object }).engine = {});
+  const json = (body: unknown, status = 200) => new Response(JSON.stringify(body), { status });
+  const disconnect = { grantId: "g1", name: "Claude" };
+  const undo = { actionId: "a1", summary: "Moved 30 tasks to tomorrow" };
+
+  it("assistants.open is 'Connect an AI assistant…' in the palette, found by the assistants' names, and opens Settings → AI assistants", () => {
+    const f = setup();
+    expect(f.cmds.title("assistants.open")).toBe("Connect an AI assistant…");
+    expect(f.cmds.meta("assistants.open").searchOnly).toBeFalsy();
+    expect(f.cmds.keywords("assistants.open")).toEqual(expect.arrayContaining(["claude", "chatgpt", "gemini"]));
+    expect(f.cmds.bindings("assistants.open")).toEqual([]);
+    expect(f.cmds.available("assistants.open")).toBe(false); // no engine yet: the settings sections need one
+    withEngine(f);
+    expect(f.cmds.available("assistants.open")).toBe(true);
+    expect(f.cmds.run("assistants.open")).toBe("ran");
+    expect(f.ctx.ui.navigate).toHaveBeenLastCalledWith({ name: "settings", section: "assistants" });
+  });
+
+  it("assistants.disconnect and assistants.undo are server calls of the section's rows: they need its arguments and an engine", () => {
+    const f = setup();
+    expect(f.cmds.title("assistants.disconnect", disconnect)).toBe("Disconnect Claude…");
+    expect(f.cmds.meta("assistants.disconnect").danger).toBe(true);
+    expect(f.cmds.title("assistants.undo", undo)).toBe("Undo: Moved 30 tasks to tomorrow");
+    expect(f.cmds.meta("assistants.undo").danger).toBeFalsy();
+    expect(f.cmds.available("assistants.disconnect", disconnect)).toBe(false);
+    expect(f.cmds.available("assistants.undo", undo)).toBe(false);
+    withEngine(f);
+    expect(f.cmds.available("assistants.disconnect", disconnect)).toBe(true);
+    expect(f.cmds.available("assistants.undo", undo)).toBe(true);
+    expect(f.cmds.available("assistants.disconnect", undefined as never)).toBe(false);
+    expect(f.cmds.available("assistants.undo", undefined as never)).toBe(false);
+  });
+
+  it("assistants.disconnect asks first, then removes the connection; a connection gone already counts as done", async () => {
+    const f = setup();
+    withEngine(f);
+    const fetchStub = vi.fn(async () => new Response(null, { status: 204 }));
+    vi.stubGlobal("fetch", fetchStub);
+    try {
+      f.ctx.ui.confirm.mockResolvedValueOnce(false);
+      expect(await done(f.cmds.run("assistants.disconnect", disconnect))).toEqual({ ok: false, error: "cancelled" });
+      expect(fetchStub).not.toHaveBeenCalled();
+      expect(f.ctx.ui.confirm).toHaveBeenLastCalledWith({ title: "Disconnect Claude?", body: "It will no longer see or change your plan.", confirmLabel: "Disconnect", danger: true });
+      expect(await done(f.cmds.run("assistants.disconnect", disconnect))).toEqual({ ok: true });
+      expect(fetchStub).toHaveBeenCalledWith("/api/assistants/grants/g1", expect.objectContaining({ method: "DELETE" }));
+      fetchStub.mockResolvedValueOnce(json({ error: "not_found" }, 404));
+      expect(await done(f.cmds.run("assistants.disconnect", disconnect))).toEqual({ ok: true });
+      expect(f.ctx.ui.notify).not.toHaveBeenCalled();
+      expect(f.cmds.canUndo).toBe(false);
+    } finally {
+      vi.unstubAllGlobals();
+    }
+  });
+
+  it("a failed disconnect says why", async () => {
+    const f = setup();
+    withEngine(f);
+    vi.stubGlobal("fetch", vi.fn(async () => json({ error: "disconnect_failed" }, 500)));
+    try {
+      expect(await done(f.cmds.run("assistants.disconnect", disconnect))).toEqual({ ok: false, error: "unavailable" });
+      expect(f.ctx.ui.notify).toHaveBeenLastCalledWith({ tone: "error", message: "Something went wrong and nothing was changed — try again." });
+    } finally {
+      vi.unstubAllGlobals();
+    }
+  });
+
+  it("assistants.undo asks nothing, calls the server and says what was undone and what was kept; it is never an undo step", async () => {
+    const f = setup();
+    withEngine(f);
+    const outcome = (undone: number, kept: number, keptKind: string) => json({ undone, kept, keptTitles: [], keptKind });
+    const fetchStub = vi.fn(async () => outcome(3, 0, ""));
+    vi.stubGlobal("fetch", fetchStub);
+    try {
+      expect(await done(f.cmds.run("assistants.undo", undo))).toEqual({ ok: true });
+      expect(f.ctx.ui.confirm).not.toHaveBeenCalled();
+      expect(fetchStub).toHaveBeenCalledWith("/api/assistants/actions/a1/undo", expect.objectContaining({ method: "POST" }));
+      expect(f.ctx.ui.notify).toHaveBeenLastCalledWith({ message: "Undone." });
+      // The server's wording (spec §4), counted by kind.
+      for (const [o, text] of [
+        [outcome(5, 2, "task"), "Undone. 2 tasks kept the changes you made afterwards."],
+        [outcome(1, 1, "list"), "Undone. 1 list kept the changes you made afterwards."],
+        [outcome(2, 3, ""), "Undone. 3 items kept the changes you made afterwards."],
+        [outcome(0, 1, "tag"), "Nothing was undone: 1 tag kept the changes you made afterwards."],
+      ] as const) {
+        fetchStub.mockResolvedValueOnce(o);
+        expect(await done(f.cmds.run("assistants.undo", undo))).toEqual({ ok: true });
+        expect(f.ctx.ui.notify).toHaveBeenLastCalledWith({ message: text });
+      }
+      expect(f.cmds.canUndo).toBe(false);
+    } finally {
+      vi.unstubAllGlobals();
+    }
+  });
+
+  it("a change undone already (by the assistant, another tab) counts as done: the row can read Undone", async () => {
+    const f = setup();
+    withEngine(f);
+    vi.stubGlobal("fetch", vi.fn(async () => json({ error: "already_undone" }, 409)));
+    try {
+      expect(await done(f.cmds.run("assistants.undo", undo))).toEqual({ ok: true });
+      expect(f.ctx.ui.notify).toHaveBeenLastCalledWith({ message: "This change was already undone." });
+    } finally {
+      vi.unstubAllGlobals();
+    }
+  });
+
+  it("a failed undo says why, and a refused one lists what blocked it in plain words", async () => {
+    const f = setup();
+    withEngine(f);
+    const fetchStub = vi.fn(async () => json({ error: "too_old" }, 410));
+    vi.stubGlobal("fetch", fetchStub);
+    try {
+      expect(await done(f.cmds.run("assistants.undo", undo))).toEqual({ ok: false, error: "unavailable" });
+      expect(f.ctx.ui.notify).toHaveBeenLastCalledWith({ tone: "error", message: "This change is too old to undo." });
+      fetchStub.mockResolvedValueOnce(
+        json({ error: "refused", reasons: [{ title: "Buy milk", reason: "It was removed since, or what it belongs to was." }, { title: "", reason: "It would sit too deep in its list." }] }, 409),
+      );
+      expect(await done(f.cmds.run("assistants.undo", undo))).toEqual({ ok: false, error: "unavailable" });
+      expect(f.ctx.ui.notify).toHaveBeenLastCalledWith({
+        tone: "error",
+        message: "Some of it could not be undone, so nothing was changed. Buy milk: It was removed since, or what it belongs to was. Untitled: It would sit too deep in its list.",
+      });
+      // At most three reasons, then how many more.
+      const reasons = ["A", "B", "C", "D", "E"].map((title) => ({ title, reason: "It still holds other items." }));
+      fetchStub.mockResolvedValueOnce(json({ error: "refused", reasons }, 409));
+      await done(f.cmds.run("assistants.undo", undo));
+      expect(f.ctx.ui.notify).toHaveBeenLastCalledWith({
+        tone: "error",
+        message: "Some of it could not be undone, so nothing was changed. A: It still holds other items. B: It still holds other items. C: It still holds other items. And 2 more.",
+      });
+      fetchStub.mockRejectedValueOnce(new TypeError("offline"));
+      await done(f.cmds.run("assistants.undo", undo));
+      expect(f.ctx.ui.notify).toHaveBeenLastCalledWith({ tone: "error", message: "AI assistants need a connection — try again." });
+    } finally {
+      vi.unstubAllGlobals();
+    }
+  });
+
+  it("none of them runs in the live demo (they need the server)", () => {
+    const f = setup();
+    withEngine(f);
+    const demo = createCommands({ ...f.ctx, demo: true }, createRegistry(commandDefs), { apple: false });
+    expect(demo.available("assistants.open")).toBe(false);
+    expect(demo.available("assistants.disconnect", disconnect)).toBe(false);
+    expect(demo.available("assistants.undo", undo)).toBe(false);
   });
 });
 
@@ -3341,7 +3495,7 @@ describe("sign out", () => {
     const f = setup();
     f.ctx.attachments.pending = 4;
     await done(f.cmds.run("account.signOutAll"));
-    expect(f.ctx.ui.confirm.mock.calls[0]![0].body).toBe("You will be signed out on every device. 4 files have not uploaded yet and will be lost.");
+    expect(f.ctx.ui.confirm.mock.calls[0]![0].body).toBe("You will be signed out on every device, and AI assistants will be disconnected. 4 files have not uploaded yet and will be lost.");
   });
 
   it("signOutAll always confirms", async () => {
@@ -3349,7 +3503,7 @@ describe("sign out", () => {
     expect(await done(f.cmds.run("account.signOutAll"))).toEqual({ ok: true });
     expect(f.ctx.ui.confirm).toHaveBeenCalledWith({
       title: "Sign out of all devices?",
-      body: "You will be signed out on every device.",
+      body: "You will be signed out on every device, and AI assistants will be disconnected.",
       confirmLabel: "Sign out everywhere",
       danger: true,
     });
@@ -3362,7 +3516,7 @@ describe("sign out", () => {
     f.ctx.ui.confirm.mockResolvedValue(false);
     expect(await done(f.cmds.run("account.signOutAll"))).toEqual({ ok: false, error: "cancelled" });
     expect(f.ctx.ui.confirm.mock.calls[0]![0].body).toBe(
-      "You will be signed out on every device. 3 changes haven't synced yet and will be lost. Stay online until they sync to keep them.",
+      "You will be signed out on every device, and AI assistants will be disconnected. 3 changes haven't synced yet and will be lost. Stay online until they sync to keep them.",
     );
     expect(f.signOutAll).not.toHaveBeenCalled();
   });
@@ -4338,6 +4492,7 @@ describe("M4a: palette, shortcuts and navigation commands", () => {
         "notifications.enable": true,
         "notifications.disable": true,
         "import.open": true,
+        "assistants.open": true,
         "calendars.open": true,
         "calendars.connect": true,
         "calendars.showAll": true,

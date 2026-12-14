@@ -5,9 +5,6 @@ package session
 
 import (
 	"context"
-	"crypto/rand"
-	"crypto/sha256"
-	"encoding/base64"
 	"errors"
 	"fmt"
 	"log/slog"
@@ -19,6 +16,7 @@ import (
 	"github.com/jackc/pgx/v5/pgtype"
 	"github.com/jackc/pgx/v5/pgxpool"
 
+	"todopia/server/internal/identity/secret"
 	"todopia/server/internal/platform/db/q"
 )
 
@@ -40,31 +38,9 @@ type Store struct {
 	Log *slog.Logger
 }
 
-// tokenLen is the length of a base64url-encoded 32-byte token.
-const tokenLen = 43
-
-func wellFormed(token string) bool {
-	if len(token) != tokenLen {
-		return false
-	}
-	for i := 0; i < len(token); i++ {
-		c := token[i]
-		isAlpha := c >= 'A' && c <= 'Z' || c >= 'a' && c <= 'z' || c >= '0' && c <= '9' || c == '-' || c == '_'
-		if !isAlpha {
-			return false
-		}
-	}
-	return true
-}
-
 // NewStore returns a Store; now supplies the clock for all expiry decisions.
 func NewStore(pool *pgxpool.Pool, now func() time.Time) *Store {
 	return &Store{db: pool, q: q.New(pool), now: now}
-}
-
-func hashToken(token string) []byte {
-	h := sha256.Sum256([]byte(token))
-	return h[:]
 }
 
 func ts(t time.Time) pgtype.Timestamptz { return pgtype.Timestamptz{Time: t, Valid: true} }
@@ -77,13 +53,12 @@ func (s *Store) Create(ctx context.Context, userID uuid.UUID) (string, error) {
 // CreateIn is Create on db (the pool or the caller's transaction), so the
 // session commits together with the caller's other writes.
 func (s *Store) CreateIn(ctx context.Context, db q.DBTX, userID uuid.UUID) (string, error) {
-	raw := make([]byte, 32)
-	if _, err := rand.Read(raw); err != nil {
+	token, err := secret.New()
+	if err != nil {
 		return "", fmt.Errorf("session token: %w", err)
 	}
-	token := base64.RawURLEncoding.EncodeToString(raw)
-	_, err := q.New(db).CreateSession(ctx, q.CreateSessionParams{
-		TokenHash: hashToken(token),
+	_, err = q.New(db).CreateSession(ctx, q.CreateSessionParams{
+		TokenHash: secret.Hash(token),
 		UserID:    pgtype.UUID{Bytes: userID, Valid: true},
 		ExpiresAt: ts(s.now().Add(TTL)),
 	})
@@ -97,10 +72,10 @@ func (s *Store) CreateIn(ctx context.Context, db q.DBTX, userID uuid.UUID) (stri
 // older than touchEvery it extends expires_at to now+TTL and reports
 // refreshed=true so the caller can re-issue the cookie.
 func (s *Store) Resolve(ctx context.Context, token string) (userID uuid.UUID, refreshed, ok bool, err error) {
-	if !wellFormed(token) {
+	if !secret.WellFormed(token) {
 		return uuid.Nil, false, false, nil
 	}
-	hash := hashToken(token)
+	hash := secret.Hash(token)
 	row, err := s.q.GetSession(ctx, hash)
 	if errors.Is(err, pgx.ErrNoRows) {
 		return uuid.Nil, false, false, nil
@@ -128,7 +103,7 @@ func (s *Store) Resolve(ctx context.Context, token string) (userID uuid.UUID, re
 
 // Revoke deletes the session for token; unknown tokens are not an error.
 func (s *Store) Revoke(ctx context.Context, token string) error {
-	if err := s.q.DeleteSession(ctx, hashToken(token)); err != nil {
+	if err := s.q.DeleteSession(ctx, secret.Hash(token)); err != nil {
 		return fmt.Errorf("delete session: %w", err)
 	}
 	return nil

@@ -184,7 +184,8 @@ primary; `AppIcon-<name>` the 28 alternates, compiled by `ASSETCATALOG_COMPILER_
     `SidebarView.toMap()` as JSON) and `session.hideScheduled`; `panelChanged` → `session.panel`.
   - **Search**: `SearchScreen(model: screens.search)`; a result opens the editor over the sheet.
   - **Settings**: `SettingsView` with `ReminderSettings` (the session's `ReminderPermission` as `SettingsNotifications`),
-    the journal (or `NoJournal`), `SettingsAbout()`, `systemIsDark` = `ThemeState.systemDark` (the scene's traits).
+    the journal (or `NoJournal`), `SettingsAbout(aiAssistants:)` (`https://todopia.app/ai`: About's "AI assistants"
+    row; no privacy or terms links configured), `systemIsDark` = `ThemeState.systemDark` (the scene's traits).
   - **Editor** (`EditorPresenter`): `TaskEditor(context: session.planner, target:, actions:)` presented over the root
     while no search sheet is up and over the search sheet while it is (two presenters, never both active); a new target
     re-targets in place; the last target stays drawn while the sheet slides away. Actions: close → `closeEditor`,

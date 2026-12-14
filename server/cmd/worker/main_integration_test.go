@@ -161,13 +161,44 @@ func TestPrune(t *testing.T) {
 	exec(`INSERT INTO calendar_connect (state, user_id, workspace_id, verifier, expires_at)
 		VALUES ('old', $1, $2, 'v', now() - interval '1 second'),
 		       ('fresh', $1, $2, 'v', now() + interval '5 minutes')`, d.UserID, d.WorkspaceID)
+	// The assistants' rows: one expired and one fresh request and code; an idle-expired grant (its expired access token
+	// counts, its unexpired refresh token goes with it by cascade); a live grant whose expired access token goes while
+	// its rotated and superseded refresh markers stay until their own expiry; clients: an old DCR one no grant uses
+	// and an expired CIMD cache row go, a DCR one a grant uses, a fresh DCR one and a fresh CIMD row stay.
+	exec(`INSERT INTO assistant_request (id, client_id, redirect_uri, state, resource, challenge, scopes, expires_at)
+		VALUES ('00000000-0000-0000-0000-0000000000a1', 'c', 'https://x/cb', 's', 'r', '\x00', '{tasks:read}', now() - interval '1 second'),
+		       ('00000000-0000-0000-0000-0000000000a2', 'c', 'https://x/cb', 's', 'r', '\x00', '{tasks:read}', now() + interval '5 minutes')`)
+	exec(`INSERT INTO assistant_code (id, hash, user_id, workspace_id, client_id, client_name, hosted, scopes, redirect_uri, challenge, expires_at)
+		VALUES (gen_random_uuid(), '\x11', $1, $2, 'c', 'C', true, '{tasks:read}', 'https://x/cb', '\x00', now() - interval '1 second'),
+		       (gen_random_uuid(), '\x12', $1, $2, 'c', 'C', true, '{tasks:read}', 'https://x/cb', '\x00', now() + interval '1 minute')`, d.UserID, d.WorkspaceID)
+	exec(`INSERT INTO assistant_grant (id, user_id, workspace_id, client_id, client_name, hosted, scopes, created_at, last_used_at, expires_at)
+		VALUES ('00000000-0000-0000-0000-0000000000b1', $1, $2, 'tpcl_idle', 'Idle', false, '{tasks:read}', now() - interval '100 days', now() - interval '91 days', now() - interval '1 day'),
+		       ('00000000-0000-0000-0000-0000000000b2', $1, $2, 'tpcl_used', 'Used', false, '{tasks:read}', now() - interval '40 days', now(), now() + interval '90 days')`, d.UserID, d.WorkspaceID)
+	exec(`INSERT INTO assistant_token (id, hash, grant_id, kind, expires_at, rotated_at, superseded_at)
+		VALUES (gen_random_uuid(), '\x21', '00000000-0000-0000-0000-0000000000b1', 1, now() - interval '2 days', NULL, NULL),
+		       (gen_random_uuid(), '\x22', '00000000-0000-0000-0000-0000000000b1', 2, now() + interval '1 hour', NULL, NULL),
+		       (gen_random_uuid(), '\x23', '00000000-0000-0000-0000-0000000000b2', 1, now() - interval '1 minute', NULL, NULL),
+		       (gen_random_uuid(), '\x24', '00000000-0000-0000-0000-0000000000b2', 2, now() + interval '80 days', now() - interval '1 day', NULL),
+		       (gen_random_uuid(), '\x25', '00000000-0000-0000-0000-0000000000b2', 2, now() + interval '80 days', NULL, now() - interval '1 day'),
+		       (gen_random_uuid(), '\x26', '00000000-0000-0000-0000-0000000000b2', 2, now() + interval '90 days', NULL, NULL)`)
+	exec(`INSERT INTO assistant_client (id, client_id, kind, name, redirect_uris, expires_at, created_at)
+		VALUES (gen_random_uuid(), 'tpcl_old_unused', 2, 'A', '{http://127.0.0.1/cb}', NULL, now() - interval '31 days'),
+		       (gen_random_uuid(), 'tpcl_used', 2, 'B', '{http://127.0.0.1/cb}', NULL, now() - interval '60 days'),
+		       (gen_random_uuid(), 'tpcl_fresh', 2, 'C', '{http://127.0.0.1/cb}', NULL, now() - interval '29 days'),
+		       (gen_random_uuid(), 'https://old.example/cimd', 1, 'D', '{https://old.example/cb}', now() - interval '1 second', now() - interval '60 days'),
+		       (gen_random_uuid(), 'https://fresh.example/cimd', 1, 'E', '{https://fresh.example/cb}', now() + interval '1 hour', now() - interval '60 days')`)
+
+	// The action log: one action past its 30 days goes, a fresh one stays.
+	exec(`INSERT INTO assistant_action (id, user_id, workspace_id, client_id, client_name, tool, summary, titles, steps, created_at)
+		VALUES ('00000000-0000-0000-0000-0000000000c1', $1, $2, 'c', 'C', 'add_tasks', '', '{}', '[]', now() - interval '31 days'),
+		       ('00000000-0000-0000-0000-0000000000c2', $1, $2, 'c', 'C', 'add_tasks', '', '{}', '[]', now() - interval '29 days')`, d.UserID, d.WorkspaceID)
 
 	var out, errb bytes.Buffer
 	code := run(ctx, []string{"prune"}, func(k string) string { return env[k] }, &out, &errb)
 	if code != 0 {
 		t.Fatalf("prune: %d %q", code, errb.String())
 	}
-	if got, want := out.String(), "pruned changes=1 applied_mutations=1 sessions=1 email_tokens=2 auth_handoffs=2 calendar_connects=1\n"; got != want {
+	if got, want := out.String(), "pruned changes=1 applied_mutations=1 sessions=1 email_tokens=2 auth_handoffs=2 calendar_connects=1 assistant_requests=1 assistant_codes=1 assistant_tokens=2 assistant_grants=1 assistant_clients=2 assistant_actions=1\n"; got != want {
 		t.Fatalf("stdout = %q, want %q", got, want)
 	}
 	var n int
@@ -199,6 +230,19 @@ func TestPrune(t *testing.T) {
 	var connects string
 	if err := pool.QueryRow(ctx, "SELECT string_agg(state, ',') FROM calendar_connect").Scan(&connects); err != nil || connects != "fresh" {
 		t.Fatalf("calendar connects left = %q (%v), want the fresh one", connects, err)
+	}
+	for _, c := range []struct{ name, sql, want string }{
+		{"requests", `SELECT string_agg(id::text, ',') FROM assistant_request`, "00000000-0000-0000-0000-0000000000a2"},
+		{"codes", `SELECT string_agg(encode(hash, 'hex'), ',') FROM assistant_code`, "12"},
+		{"grants", `SELECT string_agg(client_id, ',') FROM assistant_grant`, "tpcl_used"},
+		{"tokens", `SELECT string_agg(encode(hash, 'hex'), ',' ORDER BY hash) FROM assistant_token`, "24,25,26"}, // the rotated and superseded markers stay
+		{"actions", `SELECT string_agg(id::text, ',') FROM assistant_action`, "00000000-0000-0000-0000-0000000000c2"},
+		{"clients", `SELECT string_agg(client_id, ',' ORDER BY client_id) FROM assistant_client`, "https://fresh.example/cimd,tpcl_fresh,tpcl_used"},
+	} {
+		var got string
+		if err := pool.QueryRow(ctx, c.sql).Scan(&got); err != nil || got != c.want {
+			t.Fatalf("assistant %s left = %q (%v), want %q", c.name, got, err, c.want)
+		}
 	}
 }
 

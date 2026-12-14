@@ -32,7 +32,7 @@
 // (`commands/repeat-delete-step.ts`) only through the lazy `rare-steps` chunk (`commands/rare-steps-chunk.ts`), the
 // UUIDv5 with its SHA-1 (`core/uuid5.ts`) only through the lazy `uuid5` chunk (`core/uuid5-chunk.ts`), the
 // questions of the commands that always ask first
-// (`commands/questions.ts`) only through the lazy `questions` chunk (`commands/questions-chunk.ts`), the TickTick import's client, wording and undo step (`lib/imports/`, `commands/import-step.ts`) only through the lazy `import` and `ImportSection` chunks (`commands/import-chunk.ts`, `SettingsScreen`); the service worker's modules
+// (`commands/questions.ts`) only through the lazy `questions` chunk (`commands/questions-chunk.ts`), the TickTick import's client, wording and undo step (`lib/imports/`, `commands/import-step.ts`) only through the lazy `import` and `ImportSection` chunks (`commands/import-chunk.ts`, `SettingsScreen`), the AI assistants' client, catalogue, Settings section and steps (`lib/assistants/`, `features/assistants/`, `commands/assistants-step.ts`) only through the lazy `assistants`, `assistants-client`, `assistants-words` and `assistants-step` chunks (`app/assistants-chunk.ts`, `commands/assistants-chunk.ts`), the consent route's host and page (`app/ConnectHost.svelte`, `features/assistants/ConsentPage.svelte`) only through the lazy `consent` chunk (`Shell`); the service worker's modules
 // (`src/sw/`, M5c R17) never reach the app at all. Reads the hidden sourcemaps
 // of the entry and of the `ui` chunk it loads statically (`build.sourcemap: "hidden"` in
 // vite.config.ts). It also checks the built service worker, `dist/app/sw.js`: present, and a classic
@@ -271,6 +271,27 @@ export function billingSources(/** @type {string[]} */ sources) {
   return sources.filter((s) => /src\/lib\/(billing\/|features\/billing\/|commands\/billing-step\.ts$)/.test(s) && !s.endsWith(".test.ts"));
 }
 
+/**
+ * The AI assistants' modules (AI assistants spec §6) among a sourcemap's `sources`: `lib/assistants/` (the client, the
+ * catalogue, the marks), `features/assistants/` (Settings → AI assistants, the consent page) and the commands' step
+ * (`commands/assistants-step.ts`), which reach the app only through the lazy `assistants`, `assistants-client`,
+ * `assistants-words`, `assistants-step` and `consent` chunks. `defs/assistants.ts` and the loaders
+ * (`commands/assistants-chunk.ts`, `app/assistants-chunk.ts`) stay in the shell.
+ */
+export function assistantsSources(/** @type {string[]} */ sources) {
+  return sources.filter((s) => /src\/lib\/(assistants\/|features\/assistants\/|commands\/assistants-step\.ts$)/.test(s) && !s.endsWith(".test.ts"));
+}
+
+/**
+ * The consent route's host (`app/ConnectHost.svelte`, AI assistants spec §1.2) among a sourcemap's `sources`: it and the
+ * consent page reach the app only through the lazy `consent` chunk, which `Shell` imports when the route opens (the page,
+ * `features/assistants/`, is `assistantsSources`'). The route's parse (`router.svelte.ts`) and the remembered request
+ * (`connect-intent.ts`) stay in the shell.
+ */
+export function connectSources(/** @type {string[]} */ sources) {
+  return sources.filter((s) => s.endsWith("src/app/ConnectHost.svelte"));
+}
+
 /** The service worker's modules (`src/sw/`) among a sourcemap's `sources`. */
 export function swSources(/** @type {string[]} */ sources) {
   return sources.filter((s) => /(^|\/)src\/sw\//.test(s));
@@ -353,6 +374,8 @@ export function entryProblems(maps) {
       ...questionsSources(sources).map((s) => `${name}: ask-first questions in the entry chunk: ${s}`),
       ...importSources(sources).map((s) => `${name}: TickTick import module in the entry chunk: ${s}`),
       ...billingSources(sources).map((s) => `${name}: billing UI module in the entry chunk: ${s}`),
+      ...assistantsSources(sources).map((s) => `${name}: AI assistants module in the entry chunk: ${s}`),
+      ...connectSources(sources).map((s) => `${name}: consent route module in the entry chunk: ${s}`),
       ...swSources(sources).map((s) => `${name}: service worker module in the entry chunk: ${s}`),
       ...landingMascotSources(sources).map((s) => `${name}: landing 3D mascot / three module in the entry chunk: ${s}`),
     ];
@@ -369,5 +392,5 @@ if (process.argv[1] === fileURLToPath(import.meta.url)) {
   const problems = [...entryProblems(maps), ...swBuildProblems(sw)];
   for (const p of problems) console.error(`error ${p}`);
   if (problems.length) process.exit(1);
-  console.log(`entry chunk has no editor, Temporal polyfill, Floating UI, MiniSearch, palette, settings, auth, trash, goal page, task editor, list picker, cover picker, push, attachments effects, editor attachments, tree keys, tag group row, calendar draft, calendar band, calendar month menu, calendar task menu, calendar night strip, popover tab order, selection bar, full error messages, duplicate copy step, convert step, list set step, goal step, goal numbers, rare command steps, UUIDv5, ask-first questions, TickTick import, billing UI or service worker modules (${maps.map((m) => m.sources.length).join(", ")} sources); dist/app/sw.js is a classic script`);
+  console.log(`entry chunk has no editor, Temporal polyfill, Floating UI, MiniSearch, palette, settings, auth, trash, goal page, task editor, list picker, cover picker, push, attachments effects, editor attachments, tree keys, tag group row, calendar draft, calendar band, calendar month menu, calendar task menu, calendar night strip, popover tab order, selection bar, full error messages, duplicate copy step, convert step, list set step, goal step, goal numbers, rare command steps, UUIDv5, ask-first questions, TickTick import, billing UI, AI assistants, consent route or service worker modules (${maps.map((m) => m.sources.length).join(", ")} sources); dist/app/sw.js is a classic script`);
 }

@@ -42,7 +42,7 @@
     <string name="account_sign_out_anyway">Sign out anyway</string>
     <string name="account_sign_out_everywhere">Sign out everywhere</string>
     <string name="account_sign_out_all_title">Sign out of all devices?</string>
-    <string name="account_sign_out_all_body">You will be signed out on every device.</string>
+    <string name="account_sign_out_all_body">You will be signed out on every device, and AI assistants will be disconnected.</string>
     <plurals name="account_unsynced">
         <item quantity="one">%d change hasn\'t synced yet and will be lost. Stay online until it syncs to keep it.</item>
         <item quantity="other">%d changes haven\'t synced yet and will be lost. Stay online until they sync to keep them.</item>

@@ -16,3 +16,9 @@ RETURNING u.id;
 UPDATE app_user SET activated_at = $2
 WHERE id = $1 AND activated_at IS NULL
 RETURNING id;
+
+-- name: MarkAssistantConnected :one
+-- Marks the account's first assistant connection, once: no row when it already was.
+UPDATE app_user SET assistant_connected_at = $2
+WHERE id = $1 AND assistant_connected_at IS NULL
+RETURNING id;

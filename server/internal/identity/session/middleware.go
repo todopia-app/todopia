@@ -8,6 +8,8 @@ import (
 	"strings"
 
 	"github.com/google/uuid"
+
+	"todopia/server/internal/identity/secret"
 )
 
 type ctxKey struct{}
@@ -73,7 +75,7 @@ func Middleware(s *Store, secure bool) func(http.Handler) http.Handler {
 			if refreshed && !bearer {
 				http.SetCookie(w, Cookie(token, secure))
 			}
-			info := Info{UserID: id, TokenHash: hashToken(token), Bearer: bearer}
+			info := Info{UserID: id, TokenHash: secret.Hash(token), Bearer: bearer}
 			next.ServeHTTP(w, r.WithContext(context.WithValue(r.Context(), ctxKey{}, info)))
 		})
 	}

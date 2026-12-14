@@ -104,7 +104,7 @@ has /privacy 'Privacy Policy' || fail "/privacy body lacks its title"
 
 # The compare pages (spec 2026-12-05-compare-pages-design.md): static like the legal pages, revalidated on every visit
 # (their facts change with the competitors' prices), and an unknown comparison is a 404, never the landing.
-for page in /alternatives /alternatives/ /vs/ticktick /vs/ticktick/ /vs/todoist /vs/sunsama /vs/akiflow /vs/motion /vs/morgen; do
+for page in /alternatives /alternatives/ /ai /ai/ /vs/ticktick /vs/ticktick/ /vs/todoist /vs/sunsama /vs/akiflow /vs/motion /vs/morgen; do
   [ "$(status "$page")" = 200 ] || fail "$page expected 200 (no redirect)"
   header "$page" content-type | grep -qi 'text/html' || fail "$page is not text/html"
   header "$page" cache-control | grep -qi 'no-cache' || fail "$page Cache-Control lacks no-cache"
@@ -145,6 +145,14 @@ header /app/demo x-robots-tag | grep -qi 'noindex' || fail "/app/demo lacks X-Ro
 for p in /try /try/ /try/li-1215 /try/fb-x /go /go/ /go/ig-bio /lifetime /lifetime/ /lifetime/li-1215; do
   [ "$(status "$p")" = 502 ] || fail "$p expected 502 (proxy, no upstream)"
 done
+# The AI assistants (spec 2026-12-13-ai-assistants-design.md §3.1): the endpoint, the authorization server and its
+# discovery documents come from the server; the consent page is the SPA's.
+for p in /mcp /oauth/authorize /oauth/token /oauth/register /.well-known/oauth-authorization-server \
+  /.well-known/oauth-protected-resource /.well-known/oauth-protected-resource/mcp; do
+  [ "$(status "$p")" = 502 ] || fail "$p expected 502 (proxy, no upstream)"
+done
+[ "$(curl -s "$base/app/connect/0193b7a2-5c3e-4f4e-9f3a-2b1c0d9e8f7a")" = "$(curl -s "$base/app/")" ] \
+  || fail "/app/connect/<request> is not the SPA"
 
 # Umami's dashboard (funnel analytics spec 5.7): proxied (502, no upstream) except every collection path, a 404, so
 # nothing reaches Umami from the internet except a signed-in dashboard.

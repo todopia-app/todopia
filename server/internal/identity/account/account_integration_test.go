@@ -26,6 +26,7 @@ import (
 	"todopia/server/internal/identity/account"
 	"todopia/server/internal/identity/attribution"
 	"todopia/server/internal/identity/emailcode"
+	"todopia/server/internal/identity/grant"
 	"todopia/server/internal/identity/password"
 	"todopia/server/internal/identity/session"
 	"todopia/server/internal/platform/db/dbtest"
@@ -185,6 +186,8 @@ type env struct {
 	mail *mailbox
 	sock *sockets
 	clk  *clock
+	// grants is the assistants' grant store the Service revokes through.
+	grants *grant.Store
 	// created records Deps.Created's calls.
 	created []uuid.UUID
 }
@@ -193,10 +196,11 @@ func setup(t *testing.T) *env {
 	t.Helper()
 	pool := dbtest.Pool(t)
 	clk := &clock{t: time.Date(2026, 3, 1, 12, 0, 0, 0, time.UTC)}
-	e := &env{ctx: context.Background(), pool: pool, mail: &mailbox{}, sock: &sockets{pool: pool, t: t}, clk: clk}
+	e := &env{ctx: context.Background(), pool: pool, mail: &mailbox{}, sock: &sockets{pool: pool, t: t}, clk: clk, grants: grant.NewStore(pool, clk.now)}
 	e.svc = account.New(account.Deps{
 		Pool:            pool,
 		Sessions:        session.NewStore(pool, clk.now),
+		Grants:          e.grants,
 		Codes:           emailcode.New(pool, clk.now),
 		Mail:            e.mail,
 		Limits:          ratelimit.New(clk.now),
@@ -1281,6 +1285,7 @@ func TestConfirmDeleteLeavesNoRowsInAnyTable(t *testing.T) {
 		seedImports(t, e, r)
 		seedCalendars(t, e, r)
 		seedBilling(t, e, r)
+		seedAssistants(t, e, r)
 		for _, sql := range []string{
 			`INSERT INTO fk_walk_fixture (id, task_tag_id) SELECT gen_random_uuid(), id FROM task_tag WHERE workspace_id = $1`,
 			`INSERT INTO fk_walk_fixture_child (id, parent_id) SELECT gen_random_uuid(), f.id FROM fk_walk_fixture f
@@ -1666,5 +1671,96 @@ func TestCodeEmailLimits(t *testing.T) {
 	var rl *account.RateLimitedError
 	if !errors.As(err, &rl) || rl.RetryAfter <= time.Minute {
 		t.Fatalf("sixth send in an hour = %v, want *RateLimitedError beyond a minute", err)
+	}
+}
+
+const (
+	assistantVerifier = "dBjftJeZ4CVP-mJ92K9ehRrj2yHqJR3w1vB6kQ4Q2iY.~_"
+	assistantClient   = "https://claude.ai/oauth/mcp-oauth-client-metadata"
+	assistantRedirect = "https://claude.ai/api/mcp/auth_callback"
+)
+
+// connectAssistant runs the whole connect flow for r's account and returns the grant's tokens.
+func connectAssistant(t *testing.T, e *env, r account.Result) grant.Tokens {
+	t.Helper()
+	ch := sha256.Sum256([]byte(assistantVerifier))
+	id, err := e.grants.CreateRequest(e.ctx, grant.Request{ClientID: assistantClient, RedirectURI: assistantRedirect, State: "s",
+		Resource: "https://todopia.app/mcp", Challenge: ch[:], Scopes: []grant.Scope{grant.ScopeRead, grant.ScopeWrite}})
+	if err != nil {
+		t.Fatal(err)
+	}
+	code, _, err := e.grants.Approve(e.ctx, id, grant.Approval{User: r.Me.UserID, Workspace: r.Me.WorkspaceID, ClientName: "Claude", Hosted: true, Write: true})
+	if err != nil {
+		t.Fatal(err)
+	}
+	tok, _, err := e.grants.Exchange(e.ctx, code, assistantVerifier, assistantClient, assistantRedirect)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if _, err := e.grants.Verify(e.ctx, tok.Access); err != nil {
+		t.Fatalf("grant must verify before: %v", err)
+	}
+	return tok
+}
+
+func wantDisconnected(t *testing.T, e *env, tok grant.Tokens) {
+	t.Helper()
+	if _, err := e.grants.Verify(e.ctx, tok.Access); !errors.Is(err, grant.ErrInvalidToken) {
+		t.Fatalf("Verify after = %v, want ErrInvalidToken", err)
+	}
+}
+
+func TestSignOutAllRevokesGrants(t *testing.T) {
+	e := setup(t)
+	r := e.signUp(t, "ada@example.com")
+	tok := connectAssistant(t, e, r)
+	if err := e.svc.SignOutAll(e.ctx, r.Me.UserID); err != nil {
+		t.Fatal(err)
+	}
+	wantDisconnected(t, e, tok)
+}
+
+func TestChangePasswordRevokesGrants(t *testing.T) {
+	e := setup(t)
+	r := e.signUp(t, "ada@example.com")
+	tok := connectAssistant(t, e, r)
+	cur := session.Info{UserID: r.Me.UserID, TokenHash: hashOf(r.Token)}
+	if err := e.svc.ChangePassword(e.ctx, cur, pw, "a brand new password"); err != nil {
+		t.Fatal(err)
+	}
+	wantDisconnected(t, e, tok)
+}
+
+func TestConfirmResetRevokesGrants(t *testing.T) {
+	e := setup(t)
+	r := e.signUp(t, "ada@example.com")
+	tok := connectAssistant(t, e, r)
+	if err := e.svc.RequestReset(e.ctx, "ada@example.com"); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := e.svc.ConfirmReset(e.ctx, "ada@example.com", e.mail.code(t), "a brand new password"); err != nil {
+		t.Fatal(err)
+	}
+	wantDisconnected(t, e, tok)
+}
+
+// seedAssistants gives r's account an assistant connection (grant, two tokens), a code not yet exchanged, and an
+// action the assistant took through that grant.
+func seedAssistants(t *testing.T, e *env, r account.Result) {
+	t.Helper()
+	connectAssistant(t, e, r)
+	for _, st := range []struct {
+		sql  string
+		args []any
+	}{
+		{`INSERT INTO assistant_code (id, hash, user_id, workspace_id, client_id, client_name, hosted, scopes, redirect_uri, challenge, expires_at)
+			VALUES (gen_random_uuid(), decode(md5($1::uuid::text), 'hex'), $1, $2, 'c', 'Claude', true, '{tasks:read}', 'https://x/cb', '\x00', now() + interval '1 minute')`, []any{r.Me.UserID, r.Me.WorkspaceID}},
+		{`INSERT INTO assistant_action (id, user_id, workspace_id, grant_id, client_id, client_name, tool, summary, titles, steps, created_at)
+			SELECT gen_random_uuid(), $1, $2, g.id, g.client_id, g.client_name, 'add_tasks', 'Created 1 task', '{t}', '[]', now()
+			FROM assistant_grant g WHERE g.user_id = $1`, []any{r.Me.UserID, r.Me.WorkspaceID}},
+	} {
+		if _, err := e.pool.Exec(e.ctx, st.sql, st.args...); err != nil {
+			t.Fatalf("%s: %v", st.sql, err)
+		}
 	}
 }
