@@ -66,7 +66,7 @@
   {#if collapsed}
     <!-- Folded to its header. -->
   {:else if items.length === 0}
-    {#if synced}<button type="button" class="quiet" onclick={() => commands.run("goal.new")}>Add a goal</button>{/if}
+    {#if synced}<button type="button" class="quiet" onclick={() => commands.run("goal.new")}><Icon name="plus" size={16} />Add a goal</button>{/if}
   {:else if Rows}
     <Rows {engine} {commands} {open} {reached} {pinned} />
   {:else if failed}
@@ -81,15 +81,17 @@
 </section>
 
 <style>
+  /* The tree's inline padding (`.list`), so the rows' hover sits inset as the lists' does. */
   .goals {
     flex: none;
     margin-bottom: var(--space-2);
+    padding: 0 var(--space-2);
   }
   .head {
     display: flex;
     align-items: center;
     justify-content: space-between;
-    padding: 0 var(--space-1) 0 var(--space-2);
+    padding: 0;
   }
   .heading {
     margin: 0;
@@ -121,13 +123,15 @@
   .slot {
     height: 32px;
   }
+  /* As the tree's "New list" row: muted, a plus, the sidebar's hover tint on a fine pointer. */
   .quiet {
     display: flex;
     align-items: center;
+    gap: var(--space-2);
     box-sizing: border-box;
     width: 100%;
     height: 32px;
-    padding: 0 var(--space-3);
+    padding: 0 var(--space-2);
     border: 0;
     border-radius: var(--radius-control);
     background: transparent;
@@ -136,10 +140,15 @@
     font-size: var(--text-15);
     text-align: left;
     cursor: var(--cursor-hand);
+    transition:
+      background-color var(--transition-duration-fast) var(--ease-out),
+      color var(--transition-duration-fast) var(--ease-out);
   }
-  .quiet:hover {
-    background: var(--accent);
-    color: var(--secondary-foreground);
+  @media (hover: hover) and (pointer: fine) {
+    .quiet:hover {
+      background: var(--sidebar-accent);
+      color: var(--sidebar-accent-foreground);
+    }
   }
   @media (pointer: coarse) {
     .slot,

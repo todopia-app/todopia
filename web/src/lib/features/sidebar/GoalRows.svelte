@@ -151,7 +151,7 @@
   }
   .row:hover,
   :global(:where(html:not([data-input="pointer"]))) .row:focus-within {
-    background: var(--accent);
+    background: var(--sidebar-accent);
   }
   .lifted {
     opacity: 0.4;
@@ -230,7 +230,7 @@
     margin-inline-start: auto;
   }
   .fold:hover {
-    background: var(--accent);
+    background: var(--sidebar-accent);
     color: var(--secondary-foreground);
   }
   @media (pointer: coarse) {
