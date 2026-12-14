@@ -106,8 +106,8 @@
   {/if}
   {#if reached.length > 0}
     <button type="button" class="fold" aria-expanded={foldOpen} onclick={() => (foldOpen = !foldOpen)}>
-      <Icon name={foldOpen ? "chevron-down" : "chevron-right"} size={16} />
-      <span>Reached</span>
+      <span class="chev"><Icon name={foldOpen ? "chevron-down" : "chevron-right"} size={16} /></span>
+      <span class="label">Reached</span>
       <span class="percent">{reached.length}</span>
     </button>
     {#if foldOpen}
@@ -141,17 +141,36 @@
     gap: var(--space-2);
     box-sizing: border-box;
     height: 32px;
-    padding: 0 var(--space-2) 0 var(--space-3);
+    /* On the list tree's grid (ListRow): the ring in the colour dot's column past an empty chevron column, the title
+       where a list's name starts. */
+    padding: 0 var(--space-2) 0 var(--lead);
     border-radius: var(--radius-control);
+  }
+  /* The list tree's columns (ListRow): `--lead` is where the colour dot's box starts past the chevron column; a fold
+     nested in the section takes the tree's subgroup shape (a task with subtasks): its chevron in that column, its label
+     where a list's name starts, its rows' rings under the label. */
+  .row,
+  .fold {
+    --chev: 1.5rem;
+    --lead: calc(var(--space-1) + var(--chev) + var(--space-2));
   }
   @media (pointer: coarse) {
     .row {
       height: 44px;
     }
+    .row,
+    .fold {
+      --chev: 2rem;
+    }
   }
   .row:hover,
   :global(:where(html:not([data-input="pointer"]))) .row:focus-within {
-    background: var(--sidebar-accent);
+    background: var(--accent);
+  }
+  /* The ring, 4 px wider than the colour dot's box, centred on it. */
+  .open :global(.goal-ring) {
+    flex: none;
+    margin: 0 -0.125rem;
   }
   .lifted {
     opacity: 0.4;
@@ -175,6 +194,7 @@
   }
   .title {
     flex: 1;
+    padding: 0 var(--space-1);
     min-width: 0;
     overflow: hidden;
     text-overflow: ellipsis;
@@ -216,7 +236,7 @@
     box-sizing: border-box;
     width: 100%;
     height: 32px;
-    padding: 0 var(--space-3) 0 var(--space-2);
+    padding: 0 var(--space-2) 0 var(--lead);
     border: 0;
     border-radius: var(--radius-control);
     background: transparent;
@@ -226,12 +246,37 @@
     text-align: left;
     cursor: var(--cursor-hand);
   }
+  /* Nested, the pills start inset as the tree's (`taskInset`): the fold's a `--space-3` before its chevron glyph (1 px
+     wider than the dot's box), a reached row's a `--space-4` before its ring (2 px wider than it, see below), whose
+     edge sits under the fold's label. */
+  .fold {
+    --inset: calc(var(--lead) - 0.0625rem - var(--space-3));
+    width: calc(100% - var(--inset));
+    margin-inline-start: var(--inset);
+    /* A little air between the open goals and the fold (owner, 2026-12-14). */
+    margin-top: var(--space-1);
+    padding-inline-start: calc(var(--space-3) + 0.0625rem);
+  }
+  .reached .row {
+    margin-inline-start: calc(var(--lead) + 0.875rem + var(--space-2) + var(--space-1) - var(--space-4));
+    padding-inline-start: calc(var(--space-4) + 0.125rem);
+  }
   .fold .percent {
     margin-inline-start: auto;
   }
   .fold:hover {
-    background: var(--sidebar-accent);
+    background: var(--accent);
     color: var(--secondary-foreground);
+  }
+  /* The colour dot's box (0.875rem); the 16 px glyph is centred on it. */
+  .chev {
+    display: inline-flex;
+    flex: none;
+    justify-content: center;
+    width: 0.875rem;
+  }
+  .fold .label {
+    padding: 0 var(--space-1);
   }
   @media (pointer: coarse) {
     .fold {

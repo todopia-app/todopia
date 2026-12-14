@@ -58,7 +58,7 @@
   <header class="head">
     <h3 id="goals-title" class="heading">
       <button type="button" class="toggle" aria-expanded={!collapsed} onclick={() => commands.run("sidebar.toggleCollapsed", { key: "goals" })}>
-        <Icon name={collapsed ? "chevron-right" : "chevron-down"} size={16} />Goals
+        <span class="chev"><Icon name={collapsed ? "chevron-right" : "chevron-down"} size={16} /></span>Goals
       </button>
     </h3>
     <IconButton label="New goal" onclick={() => commands.run("goal.new")}><Icon name="plus" /></IconButton>
@@ -76,7 +76,7 @@
     <div class="slots" aria-hidden="true">
       {#each open as it (it.g.id)}<div class="slot"></div>{/each}
     </div>
-    {#if reached.length > 0}<div class="slot" aria-hidden="true"></div>{/if}
+    {#if reached.length > 0}<div class="slot fold-slot" aria-hidden="true"></div>{/if}
   {/if}
 </section>
 
@@ -87,33 +87,52 @@
     margin-bottom: var(--space-2);
     padding: 0 var(--space-2);
   }
+  /* A list row's pill (ListRow): the chevron in the tree's chevron column, the whole row tinted on hover. */
   .head {
     display: flex;
     align-items: center;
-    justify-content: space-between;
-    padding: 0;
+    gap: var(--space-2);
+    box-sizing: border-box;
+    height: 32px;
+    padding: 0 var(--space-2) 0 var(--space-1);
+    border-radius: var(--radius-control);
+  }
+  .head:hover,
+  :global(:where(html:not([data-input="pointer"]))) .head:focus-within {
+    background: var(--accent);
   }
   .heading {
+    flex: 1;
+    min-width: 0;
+    height: 100%;
     margin: 0;
     font-size: var(--text-15);
     font-weight: 600;
   }
   .toggle {
-    display: inline-flex;
+    display: flex;
     align-items: center;
-    gap: var(--space-1);
-    height: 1.75rem;
-    padding: 0 var(--space-1);
+    gap: var(--space-2);
+    width: 100%;
+    height: 100%;
+    padding: 0;
     border: 0;
-    border-radius: var(--radius-control);
     background: transparent;
     color: var(--muted-foreground);
     font: inherit;
+    text-align: left;
     cursor: var(--cursor-hand);
   }
-  .toggle:hover {
-    background: var(--accent);
+  .head:hover .toggle,
+  :global(:where(html:not([data-input="pointer"]))) .head:focus-within .toggle {
     color: var(--secondary-foreground);
+  }
+  /* ListRow's chevron box. */
+  .chev {
+    display: inline-flex;
+    flex: none;
+    justify-content: center;
+    width: 1.5rem;
   }
   /* As the rows' box: a slot is a row's height, and the open goals' slots stop where the rows start to scroll. */
   .slots {
@@ -122,6 +141,10 @@
   }
   .slot {
     height: 32px;
+  }
+  /* The "Reached" fold's air above it (GoalRows). */
+  .fold-slot {
+    margin-top: var(--space-1);
   }
   /* As the tree's "New list" row: muted, a plus, the sidebar's hover tint on a fine pointer. */
   .quiet {
@@ -151,9 +174,13 @@
     }
   }
   @media (pointer: coarse) {
+    .head,
     .slot,
     .quiet {
       height: 44px;
+    }
+    .chev {
+      width: 2rem;
     }
   }
 </style>
