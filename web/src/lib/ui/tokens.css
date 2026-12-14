@@ -301,6 +301,7 @@
     --shadow-2xl: inset 0 0.0625rem 0 0 oklch(1 0 0 / 0.08), inset 0 0 0 0.0625rem oklch(1 0 0 / 0.04), 0 0 0 0.0625rem oklch(0 0 0 / 0.16), 0 2.5rem 6rem -2.25rem oklch(0 0 0 / 0.65);
     --scrim: rgb(0 0 0 / 0.6);
     --cover-dim: 0.15;
+    --theme-sidebar-bg: oklch(0.208 0.009 70);
   }
 }
 
@@ -377,4 +378,5 @@
   --shadow-2xl: inset 0 0.0625rem 0 0 oklch(1 0 0 / 0.08), inset 0 0 0 0.0625rem oklch(1 0 0 / 0.04), 0 0 0 0.0625rem oklch(0 0 0 / 0.16), 0 2.5rem 6rem -2.25rem oklch(0 0 0 / 0.65);
   --scrim: rgb(0 0 0 / 0.6);
   --cover-dim: 0.15;
+  --theme-sidebar-bg: oklch(0.208 0.009 70);
 }
