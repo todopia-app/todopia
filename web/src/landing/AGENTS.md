@@ -61,7 +61,7 @@ landing's look, committed as `web/vs/<slug>/index.html` and `web/alternatives/in
 `lib/assistants` (the same steps Settings shows; both import nothing, so Node strips their types) and is in the
 sitemap through `renderAll`. Its sheet is `ai.css` (inlines `compare.css`; own `ai-sheet` chunk, so compare pages never load
 its rules) and its script `ai.ts` (`stats.ts`, the tiles as a radio group with arrow keys, the Copy buttons with a selected-text
-fallback), in the `page-scripts` chunk. **Copy rule:** no "MCP", "OAuth", "token", "endpoint", "server", "JSON" or
+fallback), its own entry chunk (`ai-[hash].js`, no chunk group: a group would drag `stats` into it; `stats` stays in `page-scripts`, so compare pages never load `ai.ts`). **Copy rule:** no "MCP", "OAuth", "token", "endpoint", "server", "JSON" or
 "transport" above the collapsed "For developers" `<details>` (`compare.test.ts` checks; a terminal command and the address in
 a step are the catalogue's). No loop yet (the owner records it, spec §9): reference no asset that does not exist.
 
