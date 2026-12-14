@@ -194,12 +194,12 @@
     flex: none;
     box-sizing: border-box;
     width: var(--sidebar-w, 320px);
-    height: 100%;
-    /* The right panel on the calendar's ground (owner preview, settings polish 2026-11-21): its --sidebar is the page's
-       --background, so what draws on the panel's colour (a cover row's title halo) follows. */
-    --sidebar: var(--background);
-    border-left: 1px solid var(--sidebar-border);
-    background: var(--sidebar);
+    height: calc(100% - var(--space-2));
+    margin: 0 var(--space-2) var(--space-2) 0;
+    border: 1px solid color-mix(in oklch, var(--sidebar-border) 40%, transparent);
+    border-radius: min(var(--radius-card), 0.75rem);
+    overflow: hidden;
+    background: color-mix(in oklch, var(--sidebar) 42%, var(--background));
     color: var(--sidebar-foreground);
   }
   .trash[hidden] {
@@ -209,7 +209,11 @@
     .trash {
       flex: 1;
       width: 100%;
-      border-left: 0;
+      height: 100%;
+      margin: 0;
+      border: 0;
+      border-radius: 0;
+      background: var(--background);
     }
   }
   .head {
@@ -221,8 +225,9 @@
   }
   .title {
     margin: 0;
-    font-size: var(--text-16);
+    font-size: var(--text-14);
     font-weight: 600;
+    letter-spacing: -0.01em;
   }
   .actions {
     display: flex;

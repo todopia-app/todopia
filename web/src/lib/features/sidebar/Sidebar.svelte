@@ -1173,12 +1173,14 @@
     flex: none;
     box-sizing: border-box;
     width: var(--sidebar-w, 320px);
-    height: 100%;
-    /* The right panel on the calendar's ground (owner preview, settings polish 2026-11-21): its --sidebar is the page's
-       --background, so what draws on the panel's colour (a cover row's title halo) follows. */
-    --sidebar: var(--background);
-    border-left: 1px solid var(--sidebar-border);
-    background: var(--sidebar);
+    height: calc(100% - var(--space-2));
+    margin: 0 var(--space-2) var(--space-2) 0;
+    /* Floating panel (Linear / macOS style): blends each theme's `--sidebar` gently over `--background`
+       (stays pure black on OLED/Neon where both are #000) and follows sharp themes' `--radius-card`. */
+    border: 1px solid color-mix(in oklch, var(--sidebar-border) 40%, transparent);
+    border-radius: min(var(--radius-card), 0.75rem);
+    overflow: hidden;
+    background: color-mix(in oklch, var(--sidebar) 42%, var(--background));
     color: var(--sidebar-foreground);
     /* Where a list's task's checkbox starts, one level in: under the start of its list's name, as a
        subtask's under its parent's title (widgets/tree-indent; owner 2026-11-23). `ListRow`: padding
@@ -1204,7 +1206,11 @@
     .sidebar {
       flex: 1;
       width: 100%;
-      border-left: 0;
+      height: 100%;
+      margin: 0;
+      border: 0;
+      border-radius: 0;
+      background: var(--background);
     }
   }
   /* `--btn` is the IconButton's size; both Lists (Collapse all + More) and Backlog (More + Close) have two buttons.

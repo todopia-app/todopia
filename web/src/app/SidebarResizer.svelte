@@ -152,10 +152,11 @@
   .handle::after {
     content: "";
     position: absolute;
-    top: 0;
-    bottom: 0;
+    top: 0.75rem;
+    bottom: 1.25rem;
     left: var(--left);
     width: 2px;
+    border-radius: var(--radius-full);
     background: transparent;
     pointer-events: none;
     /* Off at once; on (below) only after the pointer rests 150 ms, so passing over the line never lights it (owner,
