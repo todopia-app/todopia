@@ -201,7 +201,7 @@
   .row {
     display: flex;
     align-items: center;
-    gap: var(--space-1);
+    gap: 0.375rem;
     box-sizing: border-box;
     height: 32px;
     /* The pill starts at the list's indent (`listInset`, the margin), the chevron a `--space-1` in. */

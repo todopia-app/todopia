@@ -365,7 +365,7 @@
   .row {
     display: flex;
     align-items: center;
-    gap: var(--space-1);
+    gap: 0.375rem;
     box-sizing: border-box;
     height: 32px;
     /* The pill starts at `--inset` (`taskInset`: a little before the checkbox, or before the chevron), the
@@ -522,7 +522,7 @@
     width: 1rem;
     height: 1.75rem;
     margin-left: calc(-1 * min(var(--chevron-pull), var(--indent)));
-    margin-right: calc(var(--chevron-pull) - 1rem - var(--space-1));
+    margin-right: calc(var(--chevron-pull) - 1rem - 0.375rem);
     padding: 0;
     border: 0;
     border-radius: var(--radius-control);

@@ -6,7 +6,7 @@
 // (TaskRow: the 18 px checkbox + the 12 px gap + the title's 4 px padding).
 
 /** px per tree level (lists, subtasks) for the first `WIDE_LEVELS` levels below the top. */
-export const TREE_STEP = 22;
+export const TREE_STEP = 24;
 
 /**
  * Levels below the top that take the full `TREE_STEP`; deeper ones take `DEEP_STEP` (owner 2026-11-21,
@@ -54,7 +54,7 @@ export function listIndent(depth: number): string {
  */
 export function taskIndent(depth: number): string {
   if (depth <= 1) return "var(--space-2)";
-  return `calc(var(--tree-task-base, 22px) + ${depthOffset(depth - 1)})`;
+  return `calc(var(--tree-task-base, 24px) + ${depthOffset(depth - 1)})`;
 }
 
 /**

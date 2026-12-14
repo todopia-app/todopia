@@ -1183,7 +1183,7 @@
     /* Where a list's task's checkbox starts, one level in: under the start of its list's name, as a
        subtask's under its parent's title (widgets/tree-indent; owner 2026-11-23). `ListRow`: padding
        + chevron + gap + dot with its margins + gap + the name's padding, per pointer size. */
-    --tree-task-base: 42px;
+    --tree-task-base: 46px;
     /* `TaskRow`'s chevron pull (its own `--chevron-pull`), for the drop indicators' `taskInset`. */
     --chevron-pull: 1.25rem;
   }
@@ -1191,7 +1191,7 @@
      2026-11-23), so a deep row keeps its 44 px "+" and ⋯ on a phone. */
   @media (pointer: coarse) {
     .sidebar {
-      --tree-task-base: 56px;
+      --tree-task-base: 60px;
       --tree-deep-indent: 0;
       --chevron-pull: 1.5rem;
     }
@@ -1320,7 +1320,7 @@
   .toggle {
     display: flex;
     align-items: center;
-    gap: 0.375rem;
+    gap: var(--space-2);
     box-sizing: border-box;
     width: calc(100% - var(--inset, 0px));
     height: 100%;

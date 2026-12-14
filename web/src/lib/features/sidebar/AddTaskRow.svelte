@@ -41,7 +41,7 @@
   .add {
     display: flex;
     align-items: center;
-    gap: 0.375rem;
+    gap: var(--space-2);
     box-sizing: border-box;
     /* The pill starts where a task row's does (widgets/tree-indent `taskInset`). */
     width: calc(100% - var(--inset));
