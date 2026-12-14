@@ -27,9 +27,9 @@
     the SPA sends the browser there.
   - **Settings → AI assistants** (`settings.go`; `session.Require`, `no-store`, the exact `Origin` on writes as the consent
     POST): `GET /api/assistants/grants` → `[{"id","name","known","native","write","createdAt","lastUsedAt"}]` (newest
-    first; `native` = `!Grant.Hosted`; `name`/`known` from the known assistant `grant.KnownOf` finds among the client's
-    registered redirects of the grant's kind — the grant keeps no redirect — else the stored name, so a self-declared
-    "Claude" on another host is not known); `DELETE /api/assistants/grants/{id}` → `204` (`Grants.Revoke`; unknown or
+    first; `native` = `!Grant.Hosted`; `name` and `known` are what the consent page showed, stored on the grant at approval
+    (`Approval.Known`, ruling R41: never re-derived from the client's registered redirects); an action's `known` is its
+    client's live grant's); `DELETE /api/assistants/grants/{id}` → `204` (`Grants.Revoke`; unknown or
     another account's → `404 not_found`); `GET /api/assistants/actions?cursor=` → `{"actions":[{"id","client","known",
     "tool","summary","titles","createdAt","undone"}],"next"}`, 20 a page, the last 30 days (`actions.Page`), `next` an
     opaque base64url cursor of the last entry's `(created_at µs, id)` (`""` at the end), a malformed one `400

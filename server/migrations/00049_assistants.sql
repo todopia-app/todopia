@@ -42,6 +42,7 @@ CREATE TABLE assistant_grant (
     client_id    text        NOT NULL,
     client_name  text        NOT NULL,
     hosted       boolean     NOT NULL,
+    known        text        NOT NULL DEFAULT '', -- the known assistant's key the consent page showed (R41)
     scopes       text[]      NOT NULL,
     zone         text        NOT NULL DEFAULT '',
     created_at   timestamptz NOT NULL,
@@ -62,6 +63,7 @@ CREATE TABLE assistant_code (
     client_id    text        NOT NULL,
     client_name  text        NOT NULL,
     hosted       boolean     NOT NULL,
+    known        text        NOT NULL DEFAULT '',
     scopes       text[]      NOT NULL, -- the scopes granted
     zone         text        NOT NULL DEFAULT '',
     redirect_uri text        NOT NULL,

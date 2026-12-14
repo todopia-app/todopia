@@ -33,7 +33,7 @@ const actionsPage = 20
 // grantView is a connected assistant as Settings lists it.
 type grantView struct {
 	ID string `json:"id"`
-	// Name is the known assistant's name when one matched, else the name the client gave.
+	// Name is the name the consent page showed (the known assistant's when one matched).
 	Name string `json:"name"`
 	// Known is the known assistant's key, "" when none matched.
 	Known string `json:"known"`
@@ -56,40 +56,6 @@ type actionView struct {
 	Undone    bool      `json:"undone"`
 }
 
-// knownLookup finds the known assistant a client id is, by the redirects the client registered (grant.KnownOf judges a
-// redirect, and a grant or an action keeps none): with native set, only those native or hosted as wanted. It reads each
-// client once. A client the store no longer knows (a document that cannot be fetched again) is none.
-type knownLookup struct {
-	a     *api
-	r     *http.Request
-	cache map[string]*grant.Client
-}
-
-func (k *knownLookup) of(clientID string, native *bool) (grant.Known, bool) {
-	c, seen := k.cache[clientID]
-	if !seen {
-		got, err := k.a.d.Grants.Client(k.r.Context(), clientID)
-		if err == nil {
-			c = &got
-		} else if !errors.Is(err, grant.ErrNotFound) {
-			k.a.fail(k.r, "settings: read client", err)
-		}
-		k.cache[clientID] = c
-	}
-	if c == nil {
-		return grant.Known{}, false
-	}
-	for _, redirect := range c.RedirectURIs {
-		if native != nil && grant.IsNative(redirect) != *native {
-			continue
-		}
-		if kn, ok := grant.KnownOf(*c, redirect); ok {
-			return kn, true
-		}
-	}
-	return grant.Known{}, false
-}
-
 // grants answers the account's connected assistants, newest first.
 func (a *api) grants(w http.ResponseWriter, r *http.Request) {
 	user, _ := session.UserID(r.Context())
@@ -99,16 +65,12 @@ func (a *api) grants(w http.ResponseWriter, r *http.Request) {
 		writeError(w, http.StatusInternalServerError, "list_failed")
 		return
 	}
-	k := &knownLookup{a: a, r: r, cache: map[string]*grant.Client{}}
 	out := make([]grantView, 0, len(list))
 	for _, g := range list {
-		native := !g.Hosted
+		// Exactly what the consent page showed (R41): the name and the known key were stored at approval.
 		v := grantView{
-			ID: g.ID.String(), Name: g.ClientName, Native: native, Write: slices.Contains(g.Scopes, grant.ScopeWrite),
+			ID: g.ID.String(), Name: g.ClientName, Known: g.Known, Native: !g.Hosted, Write: slices.Contains(g.Scopes, grant.ScopeWrite),
 			CreatedAt: g.CreatedAt, LastUsedAt: g.LastUsedAt,
-		}
-		if kn, ok := k.of(g.ClientID, &native); ok {
-			v.Name, v.Known = kn.Name, kn.Key
 		}
 		out = append(out, v)
 	}
@@ -181,7 +143,17 @@ func (a *api) actionsList(w http.ResponseWriter, r *http.Request) {
 		rows = rows[:actionsPage]
 		next = encodeCursor(rows[actionsPage-1])
 	}
-	k := &knownLookup{a: a, r: r, cache: map[string]*grant.Client{}}
+	// An action keeps no grant's view; the known key is the one of the account's live grant of the same client.
+	known := map[string]string{}
+	if gs, err := a.d.Grants.List(r.Context(), user); err == nil {
+		for _, g := range gs {
+			if g.Known != "" {
+				known[g.ClientID] = g.Known
+			}
+		}
+	} else {
+		a.fail(r, "settings: list grants", err)
+	}
 	out := make([]actionView, 0, len(rows))
 	for _, e := range rows {
 		v := actionView{
@@ -191,9 +163,7 @@ func (a *api) actionsList(w http.ResponseWriter, r *http.Request) {
 		if v.Titles == nil {
 			v.Titles = []string{}
 		}
-		if kn, ok := k.of(e.ClientID, nil); ok {
-			v.Client, v.Known = kn.Name, kn.Key
-		}
+		v.Known = known[e.ClientID]
 		out = append(out, v)
 	}
 	writeJSON(w, http.StatusOK, struct {

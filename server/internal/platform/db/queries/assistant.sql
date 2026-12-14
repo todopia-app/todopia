@@ -30,8 +30,8 @@ SELECT * FROM assistant_request WHERE id = $1;
 DELETE FROM assistant_request WHERE id = $1 RETURNING *;
 
 -- name: CreateAssistantCode :exec
-INSERT INTO assistant_code (id, hash, user_id, workspace_id, client_id, client_name, hosted, scopes, zone, redirect_uri, challenge, expires_at)
-VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12);
+INSERT INTO assistant_code (id, hash, user_id, workspace_id, client_id, client_name, hosted, known, scopes, zone, redirect_uri, challenge, expires_at)
+VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13);
 
 -- name: TakeAssistantCode :one
 DELETE FROM assistant_code WHERE hash = $1 RETURNING *;
@@ -40,8 +40,8 @@ DELETE FROM assistant_code WHERE hash = $1 RETURNING *;
 DELETE FROM assistant_code WHERE user_id = $1;
 
 -- name: CreateAssistantGrant :one
-INSERT INTO assistant_grant (id, user_id, workspace_id, client_id, client_name, hosted, scopes, zone, created_at, last_used_at, expires_at)
-VALUES ($1, $2, $3, $4, $5, $6, $7, $8, sqlc.arg(now), sqlc.arg(now), $9)
+INSERT INTO assistant_grant (id, user_id, workspace_id, client_id, client_name, hosted, known, scopes, zone, created_at, last_used_at, expires_at)
+VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, sqlc.arg(now), sqlc.arg(now), $10)
 RETURNING *;
 
 -- name: TouchAssistantGrant :exec

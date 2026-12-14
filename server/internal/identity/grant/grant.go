@@ -70,6 +70,8 @@ type Request struct {
 type Grant struct {
 	ID, UserID, WorkspaceID uuid.UUID
 	ClientID, ClientName    string
+	// Known is the known assistant's key (KnownOf) the consent page showed at approval, "" when none matched.
+	Known string
 	// Hosted is a redirect that is not native (IsNative): at most one such grant per account and client, replaced on
 	// reconnect.
 	Hosted bool
@@ -90,6 +92,8 @@ type Tokens struct {
 type Approval struct {
 	User, Workspace uuid.UUID
 	ClientName      string
+	// Known is the known assistant's key the consent page showed (viewOf), kept on the grant.
+	Known string
 	// Hosted and Write: see Grant.Hosted; Write grants tasks:write when the request asked for it.
 	Hosted, Write bool
 	Zone          string
@@ -174,7 +178,7 @@ func (s *Store) Approve(ctx context.Context, id uuid.UUID, a Approval) (code str
 		}
 		err = qs.CreateAssistantCode(ctx, q.CreateAssistantCodeParams{
 			ID: pgUUID(codeID), Hash: secret.Hash(code), UserID: pgUUID(a.User), WorkspaceID: pgUUID(a.Workspace),
-			ClientID: r.ClientID, ClientName: a.ClientName, Hosted: a.Hosted, Scopes: strs(granted(r.Scopes, a.Write)),
+			ClientID: r.ClientID, ClientName: a.ClientName, Hosted: a.Hosted, Known: a.Known, Scopes: strs(granted(r.Scopes, a.Write)),
 			Zone: a.Zone, RedirectUri: r.RedirectURI, Challenge: r.Challenge, ExpiresAt: ts(now.Add(CodeTTL)),
 		})
 		if err != nil {
@@ -243,7 +247,7 @@ func (s *Store) Exchange(ctx context.Context, code, verifier, clientID, redirect
 		}
 		created, err := qs.CreateAssistantGrant(ctx, q.CreateAssistantGrantParams{
 			ID: pgUUID(id), UserID: row.UserID, WorkspaceID: row.WorkspaceID, ClientID: row.ClientID,
-			ClientName: row.ClientName, Hosted: row.Hosted, Scopes: row.Scopes, Zone: row.Zone,
+			ClientName: row.ClientName, Hosted: row.Hosted, Known: row.Known, Scopes: row.Scopes, Zone: row.Zone,
 			ExpiresAt: ts(now.Add(GrantIdle)), Now: ts(now),
 		})
 		if err != nil {
@@ -474,7 +478,7 @@ func requestOf(r q.AssistantRequest) Request {
 func grantOf(r q.AssistantGrant) Grant {
 	return Grant{
 		ID: r.ID.Bytes, UserID: r.UserID.Bytes, WorkspaceID: r.WorkspaceID.Bytes, ClientID: r.ClientID,
-		ClientName: r.ClientName, Hosted: r.Hosted, Scopes: scopes(r.Scopes), Zone: r.Zone,
+		ClientName: r.ClientName, Known: r.Known, Hosted: r.Hosted, Scopes: scopes(r.Scopes), Zone: r.Zone,
 		CreatedAt: r.CreatedAt.Time, LastUsedAt: r.LastUsedAt.Time,
 	}
 }

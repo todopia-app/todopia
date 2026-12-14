@@ -519,3 +519,29 @@ func (e *env) connectedAt() *time.Time {
 	}
 	return at
 }
+
+// R41: Settings shows what the consent page showed, never a re-derivation from the client's registered redirects.
+func TestGrantKnownIsWhatConsentShowed(t *testing.T) {
+	two := func(e *env) string {
+		rec := e.register(`{"client_name":"Planner","redirect_uris":["https://claude.ai/api/mcp/auth_callback","https://evil.example/cb"]}`, "")
+		var reg struct {
+			ClientID string `json:"client_id"`
+		}
+		if err := json.Unmarshal(rec.Body.Bytes(), &reg); err != nil || rec.Code != http.StatusCreated {
+			t.Fatalf("register = %d %s", rec.Code, rec.Body)
+		}
+		return reg.ClientID
+	}
+	e := newEnv(t)
+	c := two(e)
+	e.exchange(c, "https://evil.example/cb", true)
+	g := e.grantsOf(e.tok)
+	if len(g) != 1 || g[0].Known != "" || g[0].Name != "Planner" || g[0].Native {
+		t.Fatalf("approved on the unknown host = %+v, want no known, name Planner", g)
+	}
+	e.exchange(c, claudeRedirect, true) // the hosted grant is replaced
+	g = e.grantsOf(e.tok)
+	if len(g) != 1 || g[0].Known != "claude" || g[0].Name != "Claude" {
+		t.Fatalf("approved on claude.ai = %+v, want claude", g)
+	}
+}

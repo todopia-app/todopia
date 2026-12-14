@@ -1098,8 +1098,8 @@ func (q *Queries) CreateAssistantAction(ctx context.Context, arg CreateAssistant
 }
 
 const createAssistantCode = `-- name: CreateAssistantCode :exec
-INSERT INTO assistant_code (id, hash, user_id, workspace_id, client_id, client_name, hosted, scopes, zone, redirect_uri, challenge, expires_at)
-VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12)
+INSERT INTO assistant_code (id, hash, user_id, workspace_id, client_id, client_name, hosted, known, scopes, zone, redirect_uri, challenge, expires_at)
+VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13)
 `
 
 type CreateAssistantCodeParams struct {
@@ -1110,6 +1110,7 @@ type CreateAssistantCodeParams struct {
 	ClientID    string
 	ClientName  string
 	Hosted      bool
+	Known       string
 	Scopes      []string
 	Zone        string
 	RedirectUri string
@@ -1126,6 +1127,7 @@ func (q *Queries) CreateAssistantCode(ctx context.Context, arg CreateAssistantCo
 		arg.ClientID,
 		arg.ClientName,
 		arg.Hosted,
+		arg.Known,
 		arg.Scopes,
 		arg.Zone,
 		arg.RedirectUri,
@@ -1163,9 +1165,9 @@ func (q *Queries) CreateAssistantDCRClient(ctx context.Context, arg CreateAssist
 }
 
 const createAssistantGrant = `-- name: CreateAssistantGrant :one
-INSERT INTO assistant_grant (id, user_id, workspace_id, client_id, client_name, hosted, scopes, zone, created_at, last_used_at, expires_at)
-VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $10, $10, $9)
-RETURNING id, user_id, workspace_id, client_id, client_name, hosted, scopes, zone, created_at, last_used_at, expires_at
+INSERT INTO assistant_grant (id, user_id, workspace_id, client_id, client_name, hosted, known, scopes, zone, created_at, last_used_at, expires_at)
+VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $11, $11, $10)
+RETURNING id, user_id, workspace_id, client_id, client_name, hosted, known, scopes, zone, created_at, last_used_at, expires_at
 `
 
 type CreateAssistantGrantParams struct {
@@ -1175,6 +1177,7 @@ type CreateAssistantGrantParams struct {
 	ClientID    string
 	ClientName  string
 	Hosted      bool
+	Known       string
 	Scopes      []string
 	Zone        string
 	ExpiresAt   pgtype.Timestamptz
@@ -1189,6 +1192,7 @@ func (q *Queries) CreateAssistantGrant(ctx context.Context, arg CreateAssistantG
 		arg.ClientID,
 		arg.ClientName,
 		arg.Hosted,
+		arg.Known,
 		arg.Scopes,
 		arg.Zone,
 		arg.ExpiresAt,
@@ -1202,6 +1206,7 @@ func (q *Queries) CreateAssistantGrant(ctx context.Context, arg CreateAssistantG
 		&i.ClientID,
 		&i.ClientName,
 		&i.Hosted,
+		&i.Known,
 		&i.Scopes,
 		&i.Zone,
 		&i.CreatedAt,
@@ -1334,7 +1339,7 @@ func (q *Queries) DeleteUserAssistantGrants(ctx context.Context, userID pgtype.U
 }
 
 const getAssistantAccess = `-- name: GetAssistantAccess :one
-SELECT t.expires_at AS token_expires_at, g.id, g.user_id, g.workspace_id, g.client_id, g.client_name, g.hosted, g.scopes, g.zone, g.created_at, g.last_used_at, g.expires_at
+SELECT t.expires_at AS token_expires_at, g.id, g.user_id, g.workspace_id, g.client_id, g.client_name, g.hosted, g.known, g.scopes, g.zone, g.created_at, g.last_used_at, g.expires_at
 FROM assistant_token t JOIN assistant_grant g ON g.id = t.grant_id
 WHERE t.hash = $1 AND t.kind = 1
 `
@@ -1355,6 +1360,7 @@ func (q *Queries) GetAssistantAccess(ctx context.Context, hash []byte) (GetAssis
 		&i.AssistantGrant.ClientID,
 		&i.AssistantGrant.ClientName,
 		&i.AssistantGrant.Hosted,
+		&i.AssistantGrant.Known,
 		&i.AssistantGrant.Scopes,
 		&i.AssistantGrant.Zone,
 		&i.AssistantGrant.CreatedAt,
@@ -1579,7 +1585,7 @@ func (q *Queries) ListAssistantActionsPage(ctx context.Context, arg ListAssistan
 }
 
 const listAssistantGrants = `-- name: ListAssistantGrants :many
-SELECT id, user_id, workspace_id, client_id, client_name, hosted, scopes, zone, created_at, last_used_at, expires_at FROM assistant_grant WHERE user_id = $1 AND expires_at > $2 ORDER BY created_at DESC, id
+SELECT id, user_id, workspace_id, client_id, client_name, hosted, known, scopes, zone, created_at, last_used_at, expires_at FROM assistant_grant WHERE user_id = $1 AND expires_at > $2 ORDER BY created_at DESC, id
 `
 
 type ListAssistantGrantsParams struct {
@@ -1603,6 +1609,7 @@ func (q *Queries) ListAssistantGrants(ctx context.Context, arg ListAssistantGran
 			&i.ClientID,
 			&i.ClientName,
 			&i.Hosted,
+			&i.Known,
 			&i.Scopes,
 			&i.Zone,
 			&i.CreatedAt,
@@ -1620,7 +1627,7 @@ func (q *Queries) ListAssistantGrants(ctx context.Context, arg ListAssistantGran
 }
 
 const lockAssistantGrantOfRefresh = `-- name: LockAssistantGrantOfRefresh :one
-SELECT id, user_id, workspace_id, client_id, client_name, hosted, scopes, zone, created_at, last_used_at, expires_at FROM assistant_grant
+SELECT id, user_id, workspace_id, client_id, client_name, hosted, known, scopes, zone, created_at, last_used_at, expires_at FROM assistant_grant
 WHERE id = (SELECT grant_id FROM assistant_token WHERE hash = $1 AND kind = 2)
 FOR UPDATE
 `
@@ -1638,6 +1645,7 @@ func (q *Queries) LockAssistantGrantOfRefresh(ctx context.Context, hash []byte) 
 		&i.ClientID,
 		&i.ClientName,
 		&i.Hosted,
+		&i.Known,
 		&i.Scopes,
 		&i.Zone,
 		&i.CreatedAt,
@@ -1799,7 +1807,7 @@ func (q *Queries) SupersedeAssistantRefreshChildren(ctx context.Context, arg Sup
 }
 
 const takeAssistantCode = `-- name: TakeAssistantCode :one
-DELETE FROM assistant_code WHERE hash = $1 RETURNING id, hash, user_id, workspace_id, client_id, client_name, hosted, scopes, zone, redirect_uri, challenge, expires_at
+DELETE FROM assistant_code WHERE hash = $1 RETURNING id, hash, user_id, workspace_id, client_id, client_name, hosted, known, scopes, zone, redirect_uri, challenge, expires_at
 `
 
 func (q *Queries) TakeAssistantCode(ctx context.Context, hash []byte) (AssistantCode, error) {
@@ -1813,6 +1821,7 @@ func (q *Queries) TakeAssistantCode(ctx context.Context, hash []byte) (Assistant
 		&i.ClientID,
 		&i.ClientName,
 		&i.Hosted,
+		&i.Known,
 		&i.Scopes,
 		&i.Zone,
 		&i.RedirectUri,

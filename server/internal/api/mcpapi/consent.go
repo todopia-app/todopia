@@ -95,8 +95,9 @@ func (a *api) answer(w http.ResponseWriter, r *http.Request) {
 	if _, ok := planner.LoadZone(zone); !ok {
 		zone = ""
 	}
+	view := viewOf(c, req.RedirectURI)
 	code, req, err := a.d.Grants.Approve(r.Context(), req.ID, grant.Approval{
-		User: user, Workspace: ws.ID.Bytes, ClientName: viewOf(c, req.RedirectURI).Name,
+		User: user, Workspace: ws.ID.Bytes, ClientName: view.Name, Known: view.Known,
 		Hosted: !grant.IsNative(req.RedirectURI), Write: body.Write, Zone: zone,
 	})
 	if !a.answered(w, r, err) {

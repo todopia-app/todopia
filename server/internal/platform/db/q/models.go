@@ -66,6 +66,7 @@ type AssistantCode struct {
 	ClientID    string
 	ClientName  string
 	Hosted      bool
+	Known       string
 	Scopes      []string
 	Zone        string
 	RedirectUri string
@@ -80,6 +81,7 @@ type AssistantGrant struct {
 	ClientID    string
 	ClientName  string
 	Hosted      bool
+	Known       string
 	Scopes      []string
 	Zone        string
 	CreatedAt   pgtype.Timestamptz
