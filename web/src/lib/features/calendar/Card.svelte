@@ -220,7 +220,7 @@
      covers it (above a later card's start) a card shows its title across the whole day. */
   .card {
     --inset-l: 2px;
-    --inset-r: 6px;
+    --inset-r: 4px;
     position: absolute;
     top: calc(var(--start-min) / 1440 * 100%);
     left: calc(var(--column) / var(--columns) * (100% - var(--inset-l) - var(--inset-r)) + var(--inset-l));
@@ -266,7 +266,7 @@
     box-sizing: border-box;
     width: 100%;
     /* The vertical padding is the text box's: its clip then reaches the card's edges. */
-    padding: 0 0.5rem 0 1.6875rem;
+    padding: 0 0.25rem 0 1.6875rem;
     border: 0;
     background: transparent;
     color: inherit;

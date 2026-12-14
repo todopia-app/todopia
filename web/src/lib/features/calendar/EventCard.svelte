@@ -92,7 +92,7 @@
   }
   .event {
     --inset-l: 2px;
-    --inset-r: 6px;
+    --inset-r: 4px;
     position: absolute;
     top: calc(var(--start-min) / 1440 * 100%);
     left: calc(var(--column) / var(--columns) * (100% - var(--inset-l) - var(--inset-r)) + var(--inset-l));
@@ -137,7 +137,7 @@
     flex-direction: column;
     box-sizing: border-box;
     width: 100%;
-    padding: 0 0.5rem;
+    padding: 0 0.25rem 0 0.4375rem;
     border: 0;
     background: transparent;
     color: inherit;

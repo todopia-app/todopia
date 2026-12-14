@@ -88,7 +88,7 @@
 
   /** The card's insets in its column (as `Card.svelte`): left, right, px. */
   const INSET_L = 2;
-  const INSET_R = 6;
+  const INSET_R = 4;
   /** A bar's inset in its lane (as `HeaderLanes.svelte`), px. */
   const INSET = 2;
 

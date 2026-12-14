@@ -196,7 +196,7 @@
        title and time where the card has them; outlined in the card's focus ring, the field being focused. */
     --card-r: min(0.5rem, var(--radius-card));
     --edge-r: calc(var(--card-edge) + (1 - sign(var(--card-edge))) * var(--card-r));
-    padding: 0.3125rem 0.5rem 0.3125rem 1.6875rem;
+    padding: 0.3125rem 0.25rem 0.3125rem 1.6875rem;
     border-left: var(--card-edge) solid var(--hue-edge);
     border-radius:
       var(--edge-r) var(--card-r) var(--card-r) var(--edge-r) /
@@ -222,7 +222,7 @@
   .draft:not(.bar) {
     top: calc(var(--start-min) / 1440 * 100%);
     left: calc(var(--day-index) * var(--col-w) + var(--inset));
-    width: calc(var(--col-w) - var(--inset) - 6px);
+    width: calc(var(--col-w) - var(--inset) - 4px);
     height: calc(var(--dur-min) / 1440 * 100% - 1px);
     min-height: 1.5rem;
   }
