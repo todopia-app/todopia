@@ -289,6 +289,11 @@ func TestHookRecordsRestoreRoot(t *testing.T) {
 	if !slices.Equal(a.Titles, []string{"Parent"}) {
 		t.Fatalf("titles = %q", a.Titles)
 	}
+	// The rows the restore brought back with its root are named on its step: its undo tells them from the person's
+	// rows added since (ruling R50).
+	if !slices.Equal(s.Restored, []uuid.UUID{child}) {
+		t.Fatalf("restored = %v, want the child", s.Restored)
+	}
 }
 
 func TestHookWritesNothingWhenPushRollsBack(t *testing.T) {

@@ -34,12 +34,13 @@
   (the engine sets `Change.Prev` or `Created` on a mutation's own row only) and the root of a restore (the first change
   of its `client_mut_id`: `Entity.Restore` returns the batch's single root first, its rows parent first). A cascade's
   rows (a trashed subtree, moved subtasks, a purge's links, attachment flips) and a restore's other rows are no steps:
-  the root's inverse (a restore, a re-trash) covers them.
+  the root's inverse (a restore, a re-trash) covers them. A restore's other rows are listed on its root's step
+  (`Restored`, the engine's order), so its undo tells them from the rows the person added since (ruling R50).
   - `Before` is the engine's pre-image encoded with the codec's `entity.ChangeEncoder`, the function that fills
     `Change.Msg`'s row (every shipped codec implements it: `TestEveryCodecEncodesChanges`); nil for a create and a
     restore.
   - `After` is the change the push emitted for the row (its post-image; no row on a purge).
-  - `TrashBatchID` is the batch of a DELETE; "" for every other op.
+  - `TrashBatchID` is the batch of a DELETE; "" for every other op. `Restored` the other rows of a RESTORE's batch.
   - Stored as a JSON list, the two changes as protojson; read with `DiscardUnknown` (a row a newer server wrote).
 - **Titles:** the steps' task titles and list and tag names, one per row (its last value), in step order; links and
   settings rows have none. Never NULL (`'{}'`).
@@ -68,7 +69,10 @@
   blocker is gone, a parent restored from Trash, say; each `Refusal` its item's kind and title and the reject's code
   and message, the message naming ids: logged, never shown). It reads the action's rows as they are now (`readCurrent`, workspace-scoped:
   `AssistantTaskChains` — the tasks with their ancestors —, `AssistantUndoLists`, `AssistantUndoTags`,
-  `AssistantUndoLinks`; every link's task and tag too; encoded as the change log encodes rows), computes `Inverse`,
+  `AssistantUndoLinks`; every link's task and tag too; encoded as the change log encodes rows) and which of the tasks,
+  lists and tags it created or restored the person has filled since (`readHolding`, `AssistantUndoHolding`: a live
+  task or list below one, any depth through live rows, or a link of a tag on a live task the action did not create —
+  none of them a row of the action's steps or one its restores brought back), computes `Inverse`,
   mints a UUIDv7 `client_mut_id` per mutation and a trash batch per DELETE, and applies it in one `Engine.Apply` under
   `WithUndo`. The hook marks the action in that push's transaction (`MarkAssistantActionUndone`: `undone_at` set only
   where NULL; 0 rows → `ErrAlreadyUndone`, the push rolls back: `TestHookRefusesASecondUndo`), so two undos at once
@@ -79,7 +83,7 @@
   `TestUndoLoserOfARace`, a racer `Applier` that completes the other undo first); one refused in part is marked, its refused items counted kept — not undone —
   by title (`TestUndoPartlyRefusedReportsKept`). The undo is no action (no redo); `WithMeta` and `WithUndo` share one
   context key, the later wins (`TestUndoAndMetaExclusive`).
-  - `Inverse(a, current) ([]*pb.Mutation, Outcome, error)` is a pure function over the action and the rows now (unit
+  - `Inverse(a, current, holding) ([]*pb.Mutation, Outcome, error)` is a pure function over the action, the rows now and the containers holding a row of the person's (unit
     tests in `inverse_test.go` build both in memory); its error is a row that does not decode or encode (bad stored
     data, named by kind and id, never a title): Undo fails then rather than guess (`TestInverseFailsOnARowThatDoesNotDecode`). It runs the action backwards, each step's inverse on the rows as the
     later steps' inverses leave them: a row's UPDATE steps (consecutive in its own steps) go back as **one** UPDATE to
@@ -106,7 +110,14 @@
     batch of its own) unless the person moved it out since, the links made on what it created going to Trash with
     their task; one already in Trash or purged is left. A DELETE restores its batch while the row is still in it; a
     RESTORE trashes its root again while live; a link the action made is unlinked, one it removed made again (its id),
-    both only while the link's task and tag are live. A tag deletion is a soft DELETE with its links in place (ruling
+    both only while the link's task and tag are live. **A created or restored container the person filled (ruling
+    R50):** a list, task or tag the action created or restored that holds a live row of the person's (`holds`: one
+    `holding` names, or a row of the steps the inverse leaves inside it — a row of the person's whose move into it is
+    kept, a created or restored row kept itself) is kept, counted with its title, never trashed with the person's rows;
+    the rows the action created inside it, deferred to go with it (`deferred`; the rows inside are created later, so
+    decided first), go to Trash each on its own. A completed occurrence's copy holding one keeps its unit whole
+    (`TestInverseKeepsCreatedContainersThePersonFilled`, `TestInverseKeepsCreatedListAMovedRowStaysIn`,
+    `TestInverseKeepsRestoredContainerThePersonFilled`, `TestUndoKeepsContainersThePersonFilled`). A tag deletion is a soft DELETE with its links in place (ruling
     R33), undone as a restore of its batch: no link is created again.
   - **Repeat units:** a completed occurrence (update_tasks' done copy beside the series' exdate or advance) and a "this
     and following" split (the new series, a copy given a rule, with its copied subtasks; the series ended) are one
@@ -120,7 +131,8 @@
     go back on their own.
   - **Outcome** counts items: a task, a list or a tag (a link counts as its task; a unit as its series). `Kept`: an
     item of which something stays as changed since (a group, a row in Trash or emptied from it, a batch restored, a
-    link whose ends are not live, a mutation the engine refused in a push it partly applied); `Undone` the others; `KeptTitles` the kept ones' titles now, in
+    link whose ends are not live, a mutation the engine refused in a push it partly applied, a created or restored
+    container the person filled); `Undone` the others; `KeptTitles` the kept ones' titles now, in
     the action's order; `KeptKind` their shared kind (none when they differ): the answer's noun.
   - The rows are read before the push, outside the workspace lock: a change of the person's landing in the
     milliseconds between is overwritten where the inverse writes the same group — the app's own undo has the same

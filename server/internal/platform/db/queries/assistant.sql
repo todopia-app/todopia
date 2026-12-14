@@ -157,6 +157,37 @@ SELECT * FROM tag WHERE workspace_id = @workspace_id AND id = ANY(@ids::uuid[]);
 -- The undo: the workspace's task_tag links among @ids (a link absent was unlinked).
 SELECT * FROM task_tag WHERE workspace_id = @workspace_id AND id = ANY(@ids::uuid[]);
 
+-- name: AssistantUndoHolding :many
+-- The undo (ruling R50): of the tasks @tasks, the lists @lists and the tags @tags an action created or restored, those
+-- that hold, now, a live row other than @excluded (the rows of the action's steps and those its restores brought back):
+-- a live task below one of @tasks, a live list or task below one of @lists (by parent, through live rows, any depth),
+-- a link of one of @tags on a live task the action did not create (@created).
+WITH RECURSIVE ex AS (SELECT unnest(@excluded::uuid[]) AS id),
+task_tree AS (
+    SELECT r.id AS root, r.id FROM task r WHERE r.workspace_id = @workspace_id AND r.id = ANY(@tasks::uuid[])
+    UNION
+    SELECT tt.root, c.id FROM task_tree tt JOIN task c ON c.parent_task_id = tt.id
+    WHERE c.workspace_id = @workspace_id AND c.deleted_at IS NULL
+),
+list_tree AS (
+    SELECT r.id AS root, r.id FROM list r WHERE r.workspace_id = @workspace_id AND r.id = ANY(@lists::uuid[])
+    UNION
+    SELECT lt.root, c.id FROM list_tree lt JOIN list c ON c.parent_id = lt.id
+    WHERE c.workspace_id = @workspace_id AND c.deleted_at IS NULL
+)
+SELECT tt.root AS id FROM task_tree tt
+WHERE tt.id <> tt.root AND NOT EXISTS (SELECT 1 FROM ex WHERE ex.id = tt.id)
+UNION
+SELECT lt.root FROM list_tree lt
+WHERE lt.id <> lt.root AND NOT EXISTS (SELECT 1 FROM ex WHERE ex.id = lt.id)
+UNION
+SELECT lt.root FROM list_tree lt JOIN task t ON t.list_id = lt.id
+WHERE t.workspace_id = @workspace_id AND t.deleted_at IS NULL AND NOT EXISTS (SELECT 1 FROM ex WHERE ex.id = t.id)
+UNION
+SELECT l.tag_id FROM task_tag l JOIN task t ON t.id = l.task_id
+WHERE l.workspace_id = @workspace_id AND l.tag_id = ANY(@tags::uuid[]) AND t.deleted_at IS NULL
+  AND NOT EXISTS (SELECT 1 FROM ex WHERE ex.id = l.id) AND NOT (t.id = ANY(@created::uuid[]));
+
 -- name: AssistantLists :many
 -- get_lists (assistants/tools): the workspace's live lists in sort order, each with its open tasks (to do, not in
 -- Trash, subtasks included).

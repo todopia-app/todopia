@@ -22,7 +22,8 @@ type Outcome struct {
 	// since, a group the person put back).
 	Undone int
 	// Kept counts the items of which something stays as it was changed since: a group the person changed, a row moved
-	// to Trash or emptied from it, a batch restored, a link whose task or tag is in Trash, a change the engine refused.
+	// to Trash or emptied from it, a batch restored, a link whose task or tag is in Trash, a change the engine refused,
+	// a list, task or tag the action created or restored that now holds a row of the person's (ruling R50).
 	Kept int
 	// KeptTitles are the kept items' titles (as they are now), in the action's order.
 	KeptTitles []string
@@ -32,9 +33,12 @@ type Outcome struct {
 }
 
 // Inverse is the undo of action a over the rows as they are now (current, by id: tasks, lists, tags and links, trashed
-// ones included; a row absent was purged; the tasks' ancestors too), a pure function: the mutations to apply, in order,
-// and what they do, counted by item. It runs the action backwards, each step's inverse against the rows as the earlier
-// inverses leave them:
+// ones included; a row absent was purged; the tasks' ancestors too) and holding (the lists, tasks and tags a created
+// or restored that hold, now, a live row a's steps never touched and its restores did not bring back: a task the
+// person put into a created list, a subtask added under it, the person's own task tagged with a created tag — Undo
+// reads them), a pure function:
+// the mutations to apply, in order, and what they do, counted by item. It runs the action backwards, each step's
+// inverse against the rows as the earlier inverses leave them:
 //
 //   - the UPDATE steps of a row (consecutive, whatever other rows came between) go back as one UPDATE to the row as it
 //     was before the first of them: each group (Groups) the action changed whose values still are what the action
@@ -45,6 +49,10 @@ type Outcome struct {
 //     links it made on what it created go to Trash with their task; a row in Trash or purged already is left as it is;
 //   - a move to Trash restores its batch while the row is still in it; a restore moves its root to Trash again while it
 //     is live;
+//   - a list, a task or a tag it created or restored that holds (holds) a live row of the person's — one holding names,
+//     or a row of the steps the inverse leaves inside it, a row of the person's whose move into it is kept — is kept,
+//     counted with its title, and what the action created inside it goes to Trash on its own (ruling R50: the person's
+//     rows never go to Trash with it);
 //   - a link it made is unlinked while it is there, one it removed is made again (its own id) while it is absent, both
 //     only while its task and its tag are live (a link of a row in Trash is kept with it);
 //   - a repeating task's completed occurrence (a copy created by the action beside a series whose repeat or schedule
@@ -55,8 +63,8 @@ type Outcome struct {
 //
 // err is a row that does not decode or encode on the way (bad stored data, named by its kind and id): the inverse is
 // then not to be applied.
-func Inverse(a Action, current map[uuid.UUID]*pb.Change) ([]*pb.Mutation, Outcome, error) {
-	p, err := newPlan(a, current)
+func Inverse(a Action, current map[uuid.UUID]*pb.Change, holding map[uuid.UUID]bool) ([]*pb.Mutation, Outcome, error) {
+	p, err := newPlan(a, current, holding)
 	if err != nil {
 		return nil, Outcome{}, err
 	}
@@ -74,8 +82,12 @@ type plan struct {
 	// copy) and of a reopened subtask.
 	series map[uuid.UUID]*unit
 	unitOf map[uuid.UUID]*unit
-	// trashing are the created rows the undo moves to Trash (live, their unit undone).
+	// trashing are the created rows the undo moves to Trash (live, their unit undone, not holding a row of the
+	// person's); holding the containers Undo found holding one (see Inverse); deferred, by container, the created rows
+	// that were to go to Trash with it, sent on their own when it turns out to hold one.
 	trashing map[uuid.UUID]bool
+	holding  map[uuid.UUID]bool
+	deferred map[uuid.UUID][]uuid.UUID
 	// sim is each row as the inverse so far leaves it (a clone of current; nil = absent), links by presence.
 	sim   map[uuid.UUID]protoreflect.Message
 	links map[uuid.UUID]bool
@@ -119,10 +131,10 @@ type item struct {
 	undone, kept bool
 }
 
-func newPlan(a Action, current map[uuid.UUID]*pb.Change) (*plan, error) {
+func newPlan(a Action, current map[uuid.UUID]*pb.Change, holding map[uuid.UUID]bool) (*plan, error) {
 	p := &plan{a: a, current: current, logs: map[uuid.UUID]*rowLog{}, created: map[uuid.UUID]bool{}, series: map[uuid.UUID]*unit{},
-		unitOf: map[uuid.UUID]*unit{}, trashing: map[uuid.UUID]bool{}, sim: map[uuid.UUID]protoreflect.Message{},
-		links: map[uuid.UUID]bool{}, items: map[uuid.UUID]*item{}}
+		unitOf: map[uuid.UUID]*unit{}, trashing: map[uuid.UUID]bool{}, holding: holding, deferred: map[uuid.UUID][]uuid.UUID{},
+		sim: map[uuid.UUID]protoreflect.Message{}, links: map[uuid.UUID]bool{}, items: map[uuid.UUID]*item{}}
 	for i, s := range a.Steps {
 		l, ok := p.logs[s.ID]
 		if !ok {
@@ -145,6 +157,13 @@ func newPlan(a Action, current map[uuid.UUID]*pb.Change) (*plan, error) {
 	p.findUnits()
 	if p.err != nil {
 		return nil, p.err
+	}
+	// A completed occurrence's copy that holds a row of the person's (a subtask added under it) keeps its unit whole:
+	// the copy cannot go to Trash, so the series does not go back either.
+	for id, un := range p.unitOf {
+		if p.created[id] && p.holding[id] {
+			un.holds = false
+		}
 	}
 	p.findTrashing()
 	p.registerItems()
@@ -536,25 +555,85 @@ func (p *plan) choose(kind pb.EntityKind, before, after, cur protoreflect.Messag
 	return write, kept
 }
 
-// uncreate moves created row id to Trash when it goes (findTrashing) and the row it is in does not go with it.
+// uncreate moves created row id to Trash when it goes (findTrashing) and the row it is in does not go with it. One that
+// holds a row of the person's stays, kept (ruling R50), and the created rows that were to go with it go on their own.
+// The rows created inside id were created after it, so they are decided before it (run goes latest first).
 func (p *plan) uncreate(id uuid.UUID) {
-	owner := id
-	if un, ok := p.unitOf[id]; ok {
-		owner = un.series
-		if !un.holds {
-			p.kept(owner)
-			return
+	owner := p.ownerOf(id)
+	if un, ok := p.unitOf[id]; ok && !un.holds {
+		p.kept(owner)
+		return
+	}
+	if p.trashing[id] && p.holds(id) {
+		p.trashing[id] = false
+		p.kept(owner)
+		for _, d := range p.deferred[id] {
+			p.trash(d)
 		}
+		return
 	}
 	p.undone(owner)
 	if !p.trashing[id] {
 		return
 	}
 	if parent, ok := containerOf(p.sim[id]); ok && p.trashing[parent] {
-		return // goes to Trash with the row it is in
+		p.deferred[parent] = append(p.deferred[parent], id) // goes to Trash with the row it is in
+		return
 	}
-	p.emit(&pb.Mutation{Entity: p.logs[id].kind, Id: id.String(), Op: pb.Op_OP_DELETE}, owner)
+	p.trash(id)
+}
+
+// ownerOf is the item a created row's inverse counts for: its unit's series, else itself.
+func (p *plan) ownerOf(id uuid.UUID) uuid.UUID {
+	if un, ok := p.unitOf[id]; ok {
+		return un.series
+	}
+	return id
+}
+
+// trash moves created row id to Trash (a DELETE with no batch: Undo mints one).
+func (p *plan) trash(id uuid.UUID) {
+	p.emit(&pb.Mutation{Entity: p.logs[id].kind, Id: id.String(), Op: pb.Op_OP_DELETE}, p.ownerOf(id))
 	setTrashed(p.sim[id], "")
+}
+
+// holds reports whether container c, a row the action created or restored, holds a live row of the person's as the
+// inverse so far leaves the rows: one Undo found (holding: a row the steps never touched, inside it now), or a row of
+// the steps that stays inside it — a row of the person's whose move into it is kept, a row the action created or
+// restored that is kept itself. A created row still going to Trash goes with c and holds nothing.
+func (p *plan) holds(c uuid.UUID) bool {
+	if p.holding[c] {
+		return true
+	}
+	for id, r := range p.sim {
+		if id != c && live(r) && (!p.created[id] || !p.trashing[id]) && p.inside(id, c) {
+			return true
+		}
+	}
+	return false
+}
+
+// inside reports whether row id is below c as the inverse leaves the rows: a task in list c, or c on its chain of
+// containers (parent tasks, the list, parent lists) as far as the rows read go.
+func (p *plan) inside(id, c uuid.UUID) bool {
+	r := p.sim[id]
+	for range 64 {
+		if r == nil {
+			return false
+		}
+		if t, ok := r.Interface().(*pb.Task); ok && t.GetListId() == c.String() {
+			return true
+		}
+		parent, ok := containerOf(r)
+		if !ok {
+			return false
+		}
+		if parent == c {
+			return true
+		}
+		r = p.sim[parent]
+	}
+	return false
 }
 
 // untrash restores the batch a DELETE step trashed its row into, while the row is still in it.
@@ -569,10 +648,15 @@ func (p *plan) untrash(s Step) {
 	setLive(cur)
 }
 
-// unrestore moves the root a RESTORE step brought back to Trash again, into a new batch, while it is live.
+// unrestore moves the root a RESTORE step brought back to Trash again, into a new batch, while it is live and holds no
+// row of the person's (holds: one it holds stays, kept, ruling R50).
 func (p *plan) unrestore(s Step) {
-	p.undone(s.ID)
 	cur := p.sim[s.ID]
+	if live(cur) && p.holds(s.ID) {
+		p.kept(s.ID)
+		return
+	}
+	p.undone(s.ID)
 	if !live(cur) {
 		return
 	}

@@ -82,27 +82,31 @@ func (r *Recorder) Hook(ctx context.Context, tx pgx.Tx, changes []engine.Change)
 
 // steps returns the push's root rows in apply order. The engine sets Prev (the row it loaded) or Created on a
 // mutation's own row only; a restore's rows carry neither, and its root is the first of them (Entity.Restore returns
-// the batch's single root first, its rows parent first).
+// the batch's single root first, its rows parent first): the others are listed on the root's step (Restored).
 func (r *Recorder) steps(changes []engine.Change) ([]Step, error) {
 	var (
 		steps    []Step
-		restores map[string]bool // client_mut_ids whose restore root is taken
+		restores map[string]int // client_mut_id → the step of its restore root
 	)
 	for _, c := range changes {
+		id, err := uuid.Parse(c.Msg.GetEntityId())
+		if err != nil {
+			return nil, fmt.Errorf("change %d: entity id: %w", c.Msg.GetSyncId(), err)
+		}
 		root := c.Prev != nil || c.Created
-		if !root && c.Msg.GetOp() == pb.Op_OP_RESTORE && !restores[c.Msg.GetClientMutId()] {
-			if restores == nil {
-				restores = map[string]bool{}
+		if !root && c.Msg.GetOp() == pb.Op_OP_RESTORE {
+			if at, ok := restores[c.Msg.GetClientMutId()]; ok {
+				steps[at].Restored = append(steps[at].Restored, id)
+				continue
 			}
-			restores[c.Msg.GetClientMutId()] = true
+			if restores == nil {
+				restores = map[string]int{}
+			}
+			restores[c.Msg.GetClientMutId()] = len(steps)
 			root = true
 		}
 		if !root {
 			continue
-		}
-		id, err := uuid.Parse(c.Msg.GetEntityId())
-		if err != nil {
-			return nil, fmt.Errorf("change %d: entity id: %w", c.Msg.GetSyncId(), err)
 		}
 		s := Step{Entity: c.Msg.GetEntity(), ID: id, Op: c.Msg.GetOp(), After: c.Msg}
 		if c.Prev != nil {

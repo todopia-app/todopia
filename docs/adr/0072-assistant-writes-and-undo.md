@@ -33,11 +33,14 @@ person's other devices; the engine already loads each mutation's own row under t
    A push without `Meta` — every client's — costs a context lookup. `Apply` is unchanged: no new engine API, no
    separate read, and a rolled back push leaves no action. A cascade's rows are not recorded: the root's inverse covers
    them (a trashed batch is restored, a restored root trashed again). A restore's root, the first row `Entity.Restore`
-   returns, is recorded without a row before (the engine loads none for a restore).
+   returns, is recorded without a row before (the engine loads none for a restore), with the ids of the other rows its
+   batch brought back (so its undo tells them from the rows the person added since).
 4. **Undo trashes what the assistant created.** The undo applies the inverse through `Engine.Apply` as the person (so
    the payment gate applies), restoring each field group only while it still holds what the action wrote (spec §4). A
    create is undone by moving it to Trash, never hard-deleted as the app's undo of a create is: the person may have
-   added to it since, and Trash keeps it 30 days. Root invariant 11 names the exception.
+   edited it since, and Trash keeps it 30 days. Root invariant 11 names the exception. A list, a task or a tag the
+   assistant created or restored that the person has filled since (a task put into the list, a subtask added, their
+   own task tagged) is kept instead, counted with its title: the person's rows never go to Trash with it (ruling R50).
 5. **The log outlives its grant.** `assistant_action.grant_id` is `ON DELETE SET NULL` and the row keeps the client's
    id and name, so a hosted assistant's reconnect (which replaces its grant) leaves its actions shown and undoable by
    the same client. The rows are kept 30 days and deleted with the account.
@@ -58,6 +61,9 @@ person's other devices; the engine already loads each mutation's own row under t
      keeps everything.
    - **Creates, Trash and links:** a create goes to Trash in a new batch per root (what it created inside goes with
      it); a move to Trash restores its batch while the row is still in it; a restore trashes its root again while live;
+     a created or restored list, task or tag that holds a live row of the person's — one the action neither touched
+     nor brought back, read just before the push, or one of its rows the inverse leaves inside it — is kept and
+     counted, and what the action created inside it goes to Trash on its own;
      a link made is unlinked, a link removed made again with its id, while both ends are live. A tag's deletion is a
      soft delete that keeps its links (the web's), so its undo restores the batch and creates no link — the spec's
      "the tag and its links created again" is met by the restore.

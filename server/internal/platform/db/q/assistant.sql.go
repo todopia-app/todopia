@@ -945,6 +945,74 @@ func (q *Queries) AssistantTrashRoots(ctx context.Context, workspaceID pgtype.UU
 	return items, nil
 }
 
+const assistantUndoHolding = `-- name: AssistantUndoHolding :many
+WITH RECURSIVE ex AS (SELECT unnest($1::uuid[]) AS id),
+task_tree AS (
+    SELECT r.id AS root, r.id FROM task r WHERE r.workspace_id = $2 AND r.id = ANY($3::uuid[])
+    UNION
+    SELECT tt.root, c.id FROM task_tree tt JOIN task c ON c.parent_task_id = tt.id
+    WHERE c.workspace_id = $2 AND c.deleted_at IS NULL
+),
+list_tree AS (
+    SELECT r.id AS root, r.id FROM list r WHERE r.workspace_id = $2 AND r.id = ANY($4::uuid[])
+    UNION
+    SELECT lt.root, c.id FROM list_tree lt JOIN list c ON c.parent_id = lt.id
+    WHERE c.workspace_id = $2 AND c.deleted_at IS NULL
+)
+SELECT tt.root AS id FROM task_tree tt
+WHERE tt.id <> tt.root AND NOT EXISTS (SELECT 1 FROM ex WHERE ex.id = tt.id)
+UNION
+SELECT lt.root FROM list_tree lt
+WHERE lt.id <> lt.root AND NOT EXISTS (SELECT 1 FROM ex WHERE ex.id = lt.id)
+UNION
+SELECT lt.root FROM list_tree lt JOIN task t ON t.list_id = lt.id
+WHERE t.workspace_id = $2 AND t.deleted_at IS NULL AND NOT EXISTS (SELECT 1 FROM ex WHERE ex.id = t.id)
+UNION
+SELECT l.tag_id FROM task_tag l JOIN task t ON t.id = l.task_id
+WHERE l.workspace_id = $2 AND l.tag_id = ANY($5::uuid[]) AND t.deleted_at IS NULL
+  AND NOT EXISTS (SELECT 1 FROM ex WHERE ex.id = l.id) AND NOT (t.id = ANY($6::uuid[]))
+`
+
+type AssistantUndoHoldingParams struct {
+	Excluded    []pgtype.UUID
+	WorkspaceID pgtype.UUID
+	Tasks       []pgtype.UUID
+	Lists       []pgtype.UUID
+	Tags        []pgtype.UUID
+	Created     []pgtype.UUID
+}
+
+// The undo (ruling R50): of the tasks @tasks, the lists @lists and the tags @tags an action created or restored, those
+// that hold, now, a live row other than @excluded (the rows of the action's steps and those its restores brought back):
+// a live task below one of @tasks, a live list or task below one of @lists (by parent, through live rows, any depth),
+// a link of one of @tags on a live task the action did not create (@created).
+func (q *Queries) AssistantUndoHolding(ctx context.Context, arg AssistantUndoHoldingParams) ([]pgtype.UUID, error) {
+	rows, err := q.db.Query(ctx, assistantUndoHolding,
+		arg.Excluded,
+		arg.WorkspaceID,
+		arg.Tasks,
+		arg.Lists,
+		arg.Tags,
+		arg.Created,
+	)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	var items []pgtype.UUID
+	for rows.Next() {
+		var id pgtype.UUID
+		if err := rows.Scan(&id); err != nil {
+			return nil, err
+		}
+		items = append(items, id)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
 const assistantUndoLinks = `-- name: AssistantUndoLinks :many
 SELECT id, workspace_id, task_id, tag_id, created_at, updated_at FROM task_tag WHERE workspace_id = $1 AND id = ANY($2::uuid[])
 `

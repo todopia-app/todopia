@@ -87,7 +87,8 @@ func (o Only) takes(a Action) bool {
 // Undo undoes user's action id (spec §4) as of now (the engine's clock: the 30 days are counted on it) and answers
 // what it did, counted by item: ErrNotYours, ErrAlreadyUndone, ErrTooOld, ErrPaymentRequired, ErrTooLarge and
 // ErrRefused (a *RefusedError) refuse it with nothing changed, the last three leaving the action undoable. It reads the
-// action's rows as they are now (workspace-scoped), computes the Inverse and applies it as the person in one
+// action's rows as they are now (workspace-scoped) and which of what it created or restored the person has filled
+// since (readHolding), computes the Inverse and applies it as the person in one
 // Engine.Apply (the payment gate applies) under WithUndo, whose hook marks the action undone in that push's
 // transaction. An inverse with nothing to send (everything kept: nothing left to undo) is marked with the same
 // conditional UPDATE outside a push; one whose every mutation the engine refused is not marked (ruling R35). In a push
@@ -117,7 +118,11 @@ func Undo(ctx context.Context, db *pgxpool.Pool, e Applier, now time.Time, user,
 	if err != nil {
 		return Outcome{}, fmt.Errorf("actions: undo %s: %w", id, err)
 	}
-	p, err := newPlan(a, current)
+	holding, err := readHolding(ctx, q.New(db), a)
+	if err != nil {
+		return Outcome{}, fmt.Errorf("actions: undo %s: %w", id, err)
+	}
+	p, err := newPlan(a, current, holding)
 	if err != nil {
 		return Outcome{}, fmt.Errorf("actions: undo %s: %w", id, err)
 	}
@@ -278,6 +283,49 @@ func readCurrent(ctx context.Context, qs *q.Queries, a Action) (map[uuid.UUID]*p
 		for _, r := range rows {
 			put(pb.EntityKind_ENTITY_KIND_TASK_TAG, r.ID, &pb.Change{Row: &pb.Change_TaskTag{TaskTag: entity.TaskTagToPB(r)}})
 		}
+	}
+	return out, nil
+}
+
+// readHolding reads which of the tasks, lists and tags action a created or restored hold, now, a live row its steps
+// never touched and its restores did not bring back (Inverse's holding, ruling R50): a task or list below one (any
+// depth), a link of a tag on a live task a did not create. nil when a created and restored none.
+func readHolding(ctx context.Context, qs *q.Queries, a Action) (map[uuid.UUID]bool, error) {
+	var p q.AssistantUndoHoldingParams
+	for _, s := range a.Steps {
+		p.Excluded = append(p.Excluded, pgID(s.ID))
+		for _, r := range s.Restored {
+			p.Excluded = append(p.Excluded, pgID(r))
+		}
+		if s.Op != pb.Op_OP_CREATE && s.Op != pb.Op_OP_RESTORE {
+			continue
+		}
+		switch s.Entity {
+		case pb.EntityKind_ENTITY_KIND_TASK:
+			p.Tasks = append(p.Tasks, pgID(s.ID))
+			if s.Op == pb.Op_OP_CREATE {
+				p.Created = append(p.Created, pgID(s.ID))
+			}
+		case pb.EntityKind_ENTITY_KIND_LIST:
+			p.Lists = append(p.Lists, pgID(s.ID))
+		case pb.EntityKind_ENTITY_KIND_TAG:
+			p.Tags = append(p.Tags, pgID(s.ID))
+		}
+	}
+	if len(p.Tasks)+len(p.Lists)+len(p.Tags) == 0 {
+		return nil, nil
+	}
+	p.WorkspaceID = pgID(a.WorkspaceID)
+	if p.Created == nil {
+		p.Created = []pgtype.UUID{}
+	}
+	ids, err := qs.AssistantUndoHolding(ctx, p)
+	if err != nil {
+		return nil, fmt.Errorf("holding: %w", err)
+	}
+	out := make(map[uuid.UUID]bool, len(ids))
+	for _, id := range ids {
+		out[id.Bytes] = true
 	}
 	return out, nil
 }

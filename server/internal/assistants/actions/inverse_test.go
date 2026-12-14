@@ -183,7 +183,18 @@ func action(steps ...actions.Step) actions.Action { return actions.Action{Steps:
 // inverse is actions.Inverse, failing the test on an error.
 func inverse(t *testing.T, a actions.Action, current map[uuid.UUID]*pb.Change) ([]*pb.Mutation, actions.Outcome) {
 	t.Helper()
-	muts, out, err := actions.Inverse(a, current)
+	return inverseHolding(t, a, current)
+}
+
+// inverseHolding is inverse with the containers that hold, now, a live row the action does not account for (Undo
+// reads them: AssistantUndoHolding).
+func inverseHolding(t *testing.T, a actions.Action, current map[uuid.UUID]*pb.Change, holding ...uuid.UUID) ([]*pb.Mutation, actions.Outcome) {
+	t.Helper()
+	h := map[uuid.UUID]bool{}
+	for _, id := range holding {
+		h[id] = true
+	}
+	muts, out, err := actions.Inverse(a, current, h)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -274,6 +285,63 @@ func TestInverseCreateTrashesEvenIfEdited(t *testing.T) {
 		}
 	}
 	wantOutcome(t, out, actions.Outcome{Undone: 5})
+}
+
+// A created container — a list, a parent task, a tag — that now holds a live row the action does not account for (a
+// task the person put into the list, a subtask the person added, the person's own task tagged with the tag: Undo reads
+// them, holding) is kept, counted with its title, not moved to Trash with the person's rows (ruling R50); what the
+// action created inside it still goes to Trash, each on its own.
+func TestInverseKeepsCreatedContainersThePersonFilled(t *testing.T) {
+	n := names{}
+	q1 := &pb.List{Id: n.id("Q1").String(), Name: "Q1", Color: "blue", SortKey: "a1", Kind: pb.ListKind_LIST_KIND_CUSTOM}
+	plan := with(task(n.id("Plan"), "Plan"), func(t *pb.Task) { t.ListId = q1.Id })
+	trip := task(n.id("Trip"), "Trip")
+	pack := subtask(n.id("Pack"), uuid.MustParse(trip.Id), "Pack")
+	travel := &pb.Tag{Id: n.id("travel").String(), Name: "travel", Color: "red", SortKey: "a1"}
+	act := action(create(q1), create(plan), create(trip), create(pack), create(travel))
+	rows := now(q1, plan, trip, pack, travel)
+
+	muts, out := inverseHolding(t, act, rows, uuid.MustParse(q1.Id), uuid.MustParse(trip.Id), uuid.MustParse(travel.Id))
+	wantLines(t, n, muts, "TASK DELETE Pack", "TASK DELETE Plan")
+	wantOutcome(t, out, actions.Outcome{Undone: 2, Kept: 3, KeptTitles: []string{"Q1", "Trip", "travel"}})
+
+	// The person's subtask under Pack: Pack holds it, and Trip holds Pack.
+	muts, out = inverseHolding(t, action(create(trip), create(pack)), now(trip, pack), uuid.MustParse(trip.Id), uuid.MustParse(pack.Id))
+	wantLines(t, n, muts)
+	wantOutcome(t, out, actions.Outcome{Kept: 2, KeptTitles: []string{"Trip", "Pack"}, KeptKind: pb.EntityKind_ENTITY_KIND_TASK})
+
+	// Nothing of the person's in them: everything the action created goes to Trash, inside its container.
+	muts, out = inverseHolding(t, act, rows)
+	wantLines(t, n, muts, "TAG DELETE travel", "TASK DELETE Trip", "LIST DELETE Q1")
+	wantOutcome(t, out, actions.Outcome{Undone: 5})
+}
+
+// A row of the person's the action moved into a list it created goes back out first, so the list goes to Trash; one
+// the person moved within the list since (its place kept) stays in it, and so does the list (ruling R50).
+func TestInverseKeepsCreatedListAMovedRowStaysIn(t *testing.T) {
+	n := names{}
+	q1 := &pb.List{Id: n.id("Q1").String(), Name: "Q1", Color: "blue", SortKey: "a1", Kind: pb.ListKind_LIST_KIND_CUSTOM}
+	report := task(n.id("Report"), "Report")
+	moved := with(report, func(t *pb.Task) { t.ListId, t.SortKey = q1.Id, "a5" })
+	act := action(create(q1), update(report, moved))
+
+	muts, out := inverse(t, act, now(q1, moved))
+	wantLines(t, n, muts, "TASK UPDATE Report [list_id parent_task_id sort_key]", "LIST DELETE Q1")
+	wantOutcome(t, out, actions.Outcome{Undone: 2})
+
+	muts, out = inverse(t, act, now(q1, with(moved, func(t *pb.Task) { t.SortKey = "a7" })))
+	wantLines(t, n, muts)
+	wantOutcome(t, out, actions.Outcome{Kept: 2, KeptTitles: []string{"Q1", "Report"}})
+}
+
+// A restored container that now holds a live row the restore did not bring back (a subtask the person added since) is
+// kept, counted, not moved to Trash again (ruling R50).
+func TestInverseKeepsRestoredContainerThePersonFilled(t *testing.T) {
+	n := names{}
+	project := task(n.id("Project"), "Project")
+	muts, out := inverseHolding(t, action(restore(project)), now(project), uuid.MustParse(project.Id))
+	wantLines(t, n, muts)
+	wantOutcome(t, out, actions.Outcome{Kept: 1, KeptTitles: []string{"Project"}, KeptKind: pb.EntityKind_ENTITY_KIND_TASK})
 }
 
 // A move to Trash is undone by restoring its batch, only while the row is still in that batch: one the person restored
@@ -585,7 +653,7 @@ func TestInverseFailsOnARowThatDoesNotDecode(t *testing.T) {
 	n := names{}
 	tk := task(n.id("Report"), "Report")
 	renamed := with(tk, func(t *pb.Task) { t.Title = "Q4 report" })
-	muts, _, err := actions.Inverse(action(update(tk, renamed)), now(with(renamed, func(t *pb.Task) { t.ListId = "not-a-list-id" })))
+	muts, _, err := actions.Inverse(action(update(tk, renamed)), now(with(renamed, func(t *pb.Task) { t.ListId = "not-a-list-id" })), nil)
 	if err == nil || !strings.Contains(err.Error(), tk.Id) || muts != nil {
 		t.Fatalf("inverse of a row that does not decode: %v, %v; want an error naming %s and no mutation", n.lines(muts), err, tk.Id)
 	}

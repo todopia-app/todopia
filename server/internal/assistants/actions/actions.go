@@ -84,6 +84,9 @@ type Step struct {
 	Before *pb.Change
 	// After is the change the push emitted for the row: its post-image (no row on a purge).
 	After *pb.Change
+	// Restored are the other rows a RESTORE step's batch brought back with its root (its subtree, a tag's links), in
+	// the engine's order; nil for every other op. Its undo tells them from the rows the person added since (R50).
+	Restored []uuid.UUID
 }
 
 // Action is one assistant push that changed something.
@@ -183,12 +186,13 @@ type stepJSON struct {
 	TrashBatchID string          `json:"trash_batch_id,omitempty"`
 	Before       json.RawMessage `json:"before,omitempty"`
 	After        json.RawMessage `json:"after,omitempty"`
+	Restored     []uuid.UUID     `json:"restored,omitempty"`
 }
 
 func encodeSteps(steps []Step) ([]byte, error) {
 	out := make([]stepJSON, len(steps))
 	for i, s := range steps {
-		out[i] = stepJSON{Entity: s.Entity, ID: s.ID, Op: s.Op, TrashBatchID: s.TrashBatchID}
+		out[i] = stepJSON{Entity: s.Entity, ID: s.ID, Op: s.Op, TrashBatchID: s.TrashBatchID, Restored: s.Restored}
 		var err error
 		if s.Before != nil {
 			if out[i].Before, err = protojson.Marshal(s.Before); err != nil {
@@ -213,7 +217,7 @@ func decodeSteps(raw []byte) ([]Step, error) {
 	opts := protojson.UnmarshalOptions{DiscardUnknown: true}
 	steps := make([]Step, len(in))
 	for i, s := range in {
-		steps[i] = Step{Entity: s.Entity, ID: s.ID, Op: s.Op, TrashBatchID: s.TrashBatchID}
+		steps[i] = Step{Entity: s.Entity, ID: s.ID, Op: s.Op, TrashBatchID: s.TrashBatchID, Restored: s.Restored}
 		if len(s.Before) > 0 {
 			steps[i].Before = new(pb.Change)
 			if err := opts.Unmarshal(s.Before, steps[i].Before); err != nil {

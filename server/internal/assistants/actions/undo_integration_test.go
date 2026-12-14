@@ -272,6 +272,113 @@ func TestUndoEndToEnd(t *testing.T) {
 	})
 }
 
+func newList(id uuid.UUID, name string) *pb.Mutation {
+	return &pb.Mutation{ClientMutId: uuid.NewString(), Entity: pb.EntityKind_ENTITY_KIND_LIST, Id: id.String(), Op: pb.Op_OP_CREATE,
+		Mask: mask("name", "color", "sort_key", "kind"), Patch: &pb.Mutation_List{List: &pb.List{Name: name, Color: "blue", SortKey: "a5",
+			Kind: pb.ListKind_LIST_KIND_CUSTOM}}}
+}
+
+// A list, a parent task or a tag the assistant created or restored that the person filled since — a task put into the
+// list, a subtask added, their own task tagged — is kept, counted with its title, never moved to Trash with the
+// person's rows; what the assistant created inside it still goes (ruling R50).
+func TestUndoKeepsContainersThePersonFilled(t *testing.T) {
+	t.Run("list", func(t *testing.T) {
+		e := newEnv(t)
+		q1, plan, mine := uuid.New(), uuid.New(), uuid.New()
+		id := e.record(newList(q1, "Q1"), createTask(plan, q1, "Plan"))
+		wantAcks(t, e.apply(e.ctx, createTask(mine, q1, "Mine")))
+
+		out, err := e.undo(id)
+		if err != nil {
+			t.Fatal(err)
+		}
+		wantOutcomeIs(t, out, 1, 1, "Q1")
+		if e.count(`SELECT count(*) FROM list WHERE id = $1 AND deleted_at IS NULL`, q1) != 1 || e.mustTask(mine).deleted || !e.mustTask(plan).deleted {
+			t.Fatal("want Q1 and the person's task live, the assistant's task in Trash")
+		}
+	})
+
+	t.Run("parent task", func(t *testing.T) {
+		e := newEnv(t)
+		trip, pack, tickets := uuid.New(), uuid.New(), uuid.New()
+		id := e.record(createTask(trip, e.inbox, "Trip"), createSubtask(pack, trip, e.inbox, "Pack"))
+		wantAcks(t, e.apply(e.ctx, createSubtask(tickets, pack, e.inbox, "Tickets"))) // under the assistant's subtask
+
+		out, err := e.undo(id)
+		if err != nil {
+			t.Fatal(err)
+		}
+		wantOutcomeIs(t, out, 0, 2, "Trip", "Pack")
+		if e.mustTask(trip).deleted || e.mustTask(pack).deleted || e.mustTask(tickets).deleted {
+			t.Fatal("want Trip, Pack and the person's subtask live")
+		}
+	})
+
+	t.Run("tag", func(t *testing.T) {
+		e := newEnv(t)
+		travel, report, mine := uuid.New(), uuid.New(), uuid.New()
+		wantAcks(t, e.apply(e.ctx, createTask(report, e.inbox, "Report"), createTask(mine, e.inbox, "Mine")))
+		// The assistant renames the person's task and tags it with the tag it creates; the person tags it too, since.
+		id := e.record(newTag(travel, "travel"), renameTask(report, "Q4 report"), linkOf(report, travel))
+		wantAcks(t, e.apply(e.ctx, linkOf(mine, travel)))
+
+		out, err := e.undo(id)
+		if err != nil {
+			t.Fatal(err)
+		}
+		wantOutcomeIs(t, out, 1, 1, "travel")
+		if e.count(`SELECT count(*) FROM tag WHERE id = $1 AND deleted_at IS NULL`, travel) != 1 ||
+			e.count(`SELECT count(*) FROM task_tag WHERE id = $1`, tasktag.LinkID(mine, travel)) != 1 ||
+			e.count(`SELECT count(*) FROM task_tag WHERE id = $1`, tasktag.LinkID(report, travel)) != 0 {
+			t.Fatal("want the tag live with the person's link, the assistant's link gone")
+		}
+
+		// Without the person's own link, the tag goes to Trash with the rest.
+		e2 := newEnv(t)
+		wantAcks(t, e2.apply(e2.ctx, createTask(report, e2.inbox, "Report")))
+		id = e2.record(newTag(travel, "travel"), linkOf(report, travel))
+		wantAcks(t, e2.apply(e2.ctx, linkOf(report, travel), renameTask(report, "Report!"))) // nothing new on the tag
+		out, err = e2.undo(id)
+		if err != nil {
+			t.Fatal(err)
+		}
+		if e2.count(`SELECT count(*) FROM tag WHERE id = $1 AND deleted_at IS NOT NULL`, travel) != 1 {
+			t.Fatalf("outcome %+v: want the tag in Trash", out)
+		}
+	})
+
+	t.Run("restored task", func(t *testing.T) {
+		e := newEnv(t)
+		project, step, added := uuid.New(), uuid.New(), uuid.New()
+		batch := uuid.New()
+		wantAcks(t, e.apply(e.ctx, createTask(project, e.inbox, "Project"), createSubtask(step, project, e.inbox, "Step"), trashTask(project, batch)))
+		id := e.record(restoreTask(project, batch))
+		wantAcks(t, e.apply(e.ctx, createSubtask(added, project, e.inbox, "Added")))
+
+		out, err := e.undo(id)
+		if err != nil {
+			t.Fatal(err)
+		}
+		wantOutcomeIs(t, out, 0, 1, "Project")
+		if e.mustTask(project).deleted || e.mustTask(step).deleted || e.mustTask(added).deleted {
+			t.Fatal("want the project, its restored step and the person's subtask live")
+		}
+
+		// The rows the restore brought back are its own: with nothing added, the project goes to Trash again with them.
+		e2 := newEnv(t)
+		wantAcks(t, e2.apply(e2.ctx, createTask(project, e2.inbox, "Project"), createSubtask(step, project, e2.inbox, "Step"), trashTask(project, batch)))
+		id = e2.record(restoreTask(project, batch))
+		out, err = e2.undo(id)
+		if err != nil {
+			t.Fatal(err)
+		}
+		wantOutcomeIs(t, out, 1, 0)
+		if !e2.mustTask(project).deleted || !e2.mustTask(step).deleted {
+			t.Fatal("want the project and its step in Trash again")
+		}
+	})
+}
+
 // An action is undone once: a second undo is refused (two at once: TestUndoLoserOfARace). An undo with nothing to
 // send (everything kept) marks the action the same way.
 func TestUndoTwiceRefused(t *testing.T) {

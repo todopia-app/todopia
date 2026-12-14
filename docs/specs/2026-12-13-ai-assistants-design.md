@@ -290,6 +290,8 @@ working at once (each `/mcp` request checks the grant).
   - a create → moved to Trash even if the person edited it since (not hard-deleted, unlike the app's undo of a create,
     invariant 11: Trash keeps it 30 days, so nothing the person added is lost);
   - a move to Trash → the batch restored; a restore → trashed again;
+  - a list, a task or a tag the assistant created or restored that the person has filled since (a task put into it, a
+    subtask added, their own task tagged) is kept and counted, never trashed with the person's rows (R50);
   - a tag deletion → the tag and its links created again (same ids).
   The result says what was undone and what was kept, counted by task: "Undone. 2 tasks kept the changes you made
   afterwards." An action is undone once; there is no redo; an action whose
