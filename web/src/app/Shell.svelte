@@ -1235,6 +1235,13 @@
     align-items: center;
     gap: var(--space-2);
   }
+  /* Quiet top-right toggle: matches `⌘K` when open instead of glowing brighter than every other bar control. */
+  .mine :global(.icon-btn:not(:hover)) {
+    color: color-mix(in oklch, var(--muted-foreground) 65%, transparent);
+  }
+  .mine :global(.icon-btn.active:not(:hover)) {
+    color: var(--muted-foreground);
+  }
   .theme-anchor {
     display: inline-flex;
   }
