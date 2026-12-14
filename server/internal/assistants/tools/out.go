@@ -47,17 +47,6 @@ type TaskOut struct {
 	Description string `json:"description,omitempty" jsonschema:"Its description (markdown); only get_task returns it."`
 }
 
-// EventOut is an event of one of the person's visible connected calendars (Google Calendar), read only.
-type EventOut struct {
-	Title    string `json:"title" jsonschema:"Busy when the calendar shows only that the time is taken."`
-	Calendar string `json:"calendar" jsonschema:"The name of its calendar."`
-	Start    string `json:"start" jsonschema:"An all-day event's first day (YYYY-MM-DD); a timed one's start, local time in the result's zone."`
-	End      string `json:"end" jsonschema:"An all-day event's last day; a timed one's end."`
-	AllDay   bool   `json:"all_day"`
-	// Continues is set in an agenda on the days after an event's first.
-	Continues bool `json:"continues,omitempty" jsonschema:"True on each day after the first of an event that spans several days."`
-}
-
 // AgendaOut is get_agenda's answer.
 type AgendaOut struct {
 	Now      string   `json:"now" jsonschema:"The person's current local time in zone."`
@@ -70,10 +59,9 @@ type AgendaOut struct {
 
 // DayOut is one day of an agenda.
 type DayOut struct {
-	Date    string     `json:"date"`
-	Weekday string     `json:"weekday"`
-	Tasks   []TaskOut  `json:"tasks" jsonschema:"All-day tasks first, then timed ones by start. A task or an occurrence that spans several days is on every day it covers, with continues on the days after its first."`
-	Events  []EventOut `json:"events" jsonschema:"Calendar events, as tasks are ordered and listed."`
+	Date    string    `json:"date"`
+	Weekday string    `json:"weekday"`
+	Tasks   []TaskOut `json:"tasks" jsonschema:"All-day tasks first, then timed ones by start. A task or an occurrence that spans several days is on every day it covers, with continues on the days after its first."`
 	// Incomplete marks a single day that held more than agendaCap items: only its first ones are listed.
 	Incomplete bool `json:"incomplete,omitempty" jsonschema:"True when this day alone holds more than 500 items: only its first 500 are here."`
 }
@@ -160,9 +148,6 @@ func dayOfDate(d task.Date) recurrence.Day { return recurrence.DayOf(d.Year, int
 
 // dayOf is the date t's own location shows.
 func dayOf(t time.Time) recurrence.Day { return recurrence.DayOf(t.Year(), int(t.Month()), t.Day()) }
-
-// dayOfPG is a stored date.
-func dayOfPG(d pgtype.Date) recurrence.Day { return dayOf(d.Time) }
 
 func pgDate(d recurrence.Day) pgtype.Date {
 	y, m, dd := d.Civil()

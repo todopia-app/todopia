@@ -66,15 +66,24 @@ describe("the pages' claims", () => {
     expect(html).toMatch(/only when you use/);
     expect(html).toMatch(/company you chose/);
     expect(html).toMatch(/Sign out everywhere/);
-    expect(html).toMatch(/never use assistant connections for ads or tracking/);
+    expect(html).toMatch(/never use what an assistant reads for ads or tracking/);
     expect(html).toMatch(/no third-party trackers/);
     expect(html).toContain("Effective 2026-12-14");
     expect(html).toMatch(/press Allow/);
-    expect(html).toMatch(/do not sell it/);
+    // "it" after "assistant connections" read as the connections: the data is what is never sold.
+    expect(html).not.toMatch(/do not sell it/);
+    expect(html).toMatch(/we never sell your data/);
     expect(html).toMatch(/not one of the companies that help us run todopia/);
     expect(html).toMatch(/whatever it asks to read/);
     expect(html).toMatch(/record of what an assistant changed for 30 days/);
     expect(html).toMatch(/connected assistants and the record of their changes/);
+  });
+
+  it("/privacy says assistants do not receive connected Google calendars' events, and Google's data is shown only on the person's devices", () => {
+    const html = read("privacy/index.html");
+    const section = html.slice(html.indexOf("<h2>AI assistants</h2>"), html.indexOf("<h2>Google user data</h2>"));
+    expect(section).toMatch(/do not receive the events of your connected Google calendars/);
+    expect(html).toMatch(/We use this only to show your events beside your tasks in todopia, on your own devices/);
   });
 
   it("/terms says an assistant acts with the person's access and that they answer for it", () => {

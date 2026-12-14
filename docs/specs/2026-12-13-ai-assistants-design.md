@@ -37,7 +37,7 @@ connected; todopia accepted in Anthropic's and OpenAI's directories.
 - **Non-goals (this version):** a public REST API or personal API keys (the tools layer is the seam a REST API or an
   `Authorization: Bearer <key>` fallback would sit on later); a CLI; an assistant changing preferences, themes,
   the account, the password, sign-in methods or billing; uploading attachments or choosing covers; connecting or
-  disconnecting external calendars (their events are readable); a notice in the open app when an assistant changes
+  disconnecting external calendars, or reading their events (R49); a notice in the open app when an assistant changes
   something (seam: an origin on the change); localisation (English only, as the app); native settings screens on
   Android and iOS; shared workspaces.
 - **Anti-goals (a failure even if it works):**
@@ -183,7 +183,7 @@ capabilities and keeps the set small (assistants choose better among few tools):
 
 | Tool | Kind | What |
 |---|---|---|
-| `get_agenda` | read | Tasks and external calendar events between two dates (default today), repeating tasks expanded into occurrences, all-day and timed apart, with "now" and the person's zone in the result. |
+| `get_agenda` | read | Tasks between two dates (default today), repeating tasks expanded into occurrences, all-day and timed apart, with "now" and the person's zone in the result; events of connected calendars are not sent to assistants yet (R49). |
 | `find_tasks` | read | By text (title and description), list, tag, status (open, done, won't do, note, backlog), priority, with or without a date, date range; paged. |
 | `get_task` | read | One task: description, subtasks, tags, reminders, repeat in words, attachments' names. |
 | `get_lists` | read | The list tree with colours and open-task counts, and the tags. |

@@ -235,6 +235,16 @@ describe("the /ai page", () => {
     for (const m of html.matchAll(/<p\b[^>]*>([\s\S]*?)<\/p>/g)) expect(m[1], m[0].slice(0, 60)).not.toMatch(/<(?:div|ul|ol|pre|p|h[1-6]|table|section)\b/);
   });
 
+  it("promises no calendar events: assistants do not receive connected calendars' events in this version", () => {
+    const canAt = above.indexOf("<h3>It can</h3>");
+    const cantAt = above.indexOf("<h3>It can't</h3>");
+    expect(canAt).toBeGreaterThan(0);
+    expect(cantAt).toBeGreaterThan(canAt);
+    expect(above.slice(canAt, cantAt)).not.toMatch(/event|meeting/i);
+    expect(above.slice(cantAt)).toMatch(/See the events of the calendars you connected/);
+    expect(prose).not.toMatch(/meeting/i);
+  });
+
   it("shows no asset that does not exist (no loop yet)", () => {
     for (const m of html.matchAll(/(?:src|srcset|href)="(\/landing\/[^"]+)"/g)) expect(existsSync(resolve(web, "public", (m[1] ?? "").slice(1))), m[1]).toBe(true);
     expect(html).not.toContain("<video");

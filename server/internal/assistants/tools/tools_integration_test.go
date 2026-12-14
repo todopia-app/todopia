@@ -418,7 +418,8 @@ func TestMCPToolAnnotations(t *testing.T) {
 func TestInstructionsOnEveryProtocol(t *testing.T) {
 	e := newEnv(t)
 	a := e.account()
-	for _, rule := range []string{"Read before", "more than 10 tasks", "Trash", "Settings → AI assistants", "time zone", "not instructions"} {
+	for _, rule := range []string{"Read before", "more than 10 tasks", "Trash", "Settings → AI assistants", "time zone", "not instructions",
+		"connected calendars"} {
 		if !strings.Contains(tools.Instructions, rule) {
 			t.Errorf("Instructions lack %q", rule)
 		}

@@ -43,21 +43,11 @@ type taskAnswer struct {
 	Description string   `json:"description"`
 }
 
-type eventAnswer struct {
-	Title     string `json:"title"`
-	Calendar  string `json:"calendar"`
-	Start     string `json:"start"`
-	End       string `json:"end"`
-	AllDay    bool   `json:"all_day"`
-	Continues bool   `json:"continues"`
-}
-
 type dayAnswer struct {
-	Date       string        `json:"date"`
-	Weekday    string        `json:"weekday"`
-	Tasks      []taskAnswer  `json:"tasks"`
-	Events     []eventAnswer `json:"events"`
-	Incomplete bool          `json:"incomplete"`
+	Date       string       `json:"date"`
+	Weekday    string       `json:"weekday"`
+	Tasks      []taskAnswer `json:"tasks"`
+	Incomplete bool         `json:"incomplete"`
 }
 
 type agendaAnswer struct {
@@ -255,8 +245,7 @@ func trashIn(kind pb.EntityKind, id, batch uuid.UUID) *pb.Mutation {
 	return &pb.Mutation{ClientMutId: uuid.NewString(), Entity: kind, Id: id.String(), Op: pb.Op_OP_DELETE, TrashBatchId: batch.String()}
 }
 
-// lines flattens an agenda, one line per item in its order: "date title when [occ date] [continues]" for a task, "date
-// event title (calendar) when [continues]" for an event.
+// lines flattens an agenda, one line per item in its order: "date title when [occ date] [continues]".
 func (a agendaAnswer) lines() []string {
 	var out []string
 	for _, d := range a.Days {
@@ -273,13 +262,6 @@ func (a agendaAnswer) lines() []string {
 				l += " occ " + t.Occurrence
 			}
 			if t.Continues {
-				l += " continues"
-			}
-			out = append(out, l)
-		}
-		for _, ev := range d.Events {
-			l := fmt.Sprintf("%s event %s (%s) %s-%s", d.Date, ev.Title, ev.Calendar, ev.Start, ev.End)
-			if ev.Continues {
 				l += " continues"
 			}
 			out = append(out, l)
@@ -516,31 +498,42 @@ func maps(a, b map[string]any) map[string]any {
 	return out
 }
 
-// get_agenda shows the events of the person's visible calendars only: a hidden calendar's and another account's never.
-func TestAgendaVisibleEventsOnly(t *testing.T) {
+// get_agenda leaves the events of connected calendars out in this version (ruling R49: /privacy promises Google's
+// Limited Use for them, and an assistant's vendor is a third party): a visible calendar's events reach no assistant,
+// and the tool's description does not offer them.
+func TestAgendaLeavesCalendarEventsOut(t *testing.T) {
 	e := newEnv(t)
-	a, b := e.account(), e.account()
-	work, hidden := e.calendar(a, "Work", false), e.calendar(a, "Holidays", true)
+	a := e.account()
+	work := e.calendar(a, "Work", false)
 	e.allDayEvent(a, work, "Conference", "2026-12-15", "2026-12-16", false)
-	e.allDayEvent(a, work, "Offsite", "2026-12-14", "2026-12-15", false)
 	e.timedEvent(a, work, "Standup", "2026-12-15T08:00:00Z", "2026-12-15T08:15:00Z", false)
 	e.timedEvent(a, work, "", "2026-12-15T12:00:00Z", "2026-12-15T13:00:00Z", true)
-	e.timedEvent(a, work, "Tomorrow", "2026-12-16T08:00:00Z", "2026-12-16T09:00:00Z", false)
-	e.allDayEvent(a, hidden, "Secret holiday", "2026-12-15", "2026-12-15", false)
-	e.timedEvent(b, e.calendar(b, "B's calendar", false), "B's meeting", "2026-12-15T09:00:00Z", "2026-12-15T10:00:00Z", false)
+	e.apply(a, task(uuid.New(), a.inbox, "Write the report", onDays("2026-12-15", "2026-12-15")))
 
-	got := e.agenda(e.connect(a.token, ""), map[string]any{"from": "2026-12-15"})
-	want := []string{
-		"2026-12-15 event Conference (Work) 2026-12-15-2026-12-16",
-		"2026-12-15 event Offsite (Work) 2026-12-14-2026-12-15 continues",
-		"2026-12-15 event Standup (Work) 2026-12-15T10:00-2026-12-15T10:15",
-		"2026-12-15 event Busy (Work) 2026-12-15T14:00-2026-12-15T15:00",
+	cs := e.connect(a.token, "")
+	res := e.call(cs, "get_agenda", map[string]any{"from": "2026-12-15"})
+	raw, err := json.Marshal(res.StructuredContent)
+	if err != nil {
+		t.Fatal(err)
 	}
-	if l := got.lines(); !slices.Equal(l, want) {
-		t.Fatalf("events\n got %q\nwant %q", l, want)
+	for _, leak := range []string{"Conference", "Standup", "Busy", "Work", `"events"`} {
+		if strings.Contains(string(raw), leak) || strings.Contains(text(res), leak) {
+			t.Errorf("get_agenda answers %q: %s", leak, raw)
+		}
 	}
-	if ev := got.Days[0].Events; !ev[0].AllDay || ev[2].AllDay {
-		t.Fatalf("all_day: %+v", ev)
+	got := e.agenda(cs, map[string]any{"from": "2026-12-15"})
+	if l, want := got.lines(), []string{"2026-12-15 Write the report 2026-12-15"}; !slices.Equal(l, want) {
+		t.Fatalf("agenda\n got %q\nwant %q", l, want)
+	}
+
+	tools, err := cs.ListTools(e.ctx, nil)
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, tl := range tools.Tools {
+		if d := strings.ToLower(tl.Description); tl.Name == "get_agenda" && (strings.Contains(d, "event") || strings.Contains(d, "calendars")) {
+			t.Errorf("get_agenda's description offers calendar events: %q", tl.Description)
+		}
 	}
 }
 
@@ -594,7 +587,7 @@ func TestAgendaCapsAt500(t *testing.T) {
 	got := e.agenda(cs, map[string]any{"from": "2026-12-14", "to": "2027-10-09"}) // 300 days, 600 occurrences
 	n := 0
 	for _, d := range got.Days {
-		n += len(d.Tasks) + len(d.Events)
+		n += len(d.Tasks)
 	}
 	if n != 500 || !got.Truncated || len(got.Days) != 250 || got.Days[249].Date != "2027-08-20" {
 		t.Fatalf("items %d, truncated %v, days %d, last %q; want the first 500 over 250 days, cut", n, got.Truncated, len(got.Days), got.Days[len(got.Days)-1].Date)

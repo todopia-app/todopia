@@ -17,7 +17,7 @@ import (
 )
 
 const (
-	// agendaCap is the most items (tasks and events) an agenda holds: the earliest.
+	// agendaCap is the most items (a task's or an occurrence's appearances on a day) an agenda holds: the earliest.
 	agendaCap = 500
 	// maxRangeDays is the longest range get_agenda reads, from and to included.
 	maxRangeDays = 366
@@ -31,12 +31,13 @@ type agendaIn struct {
 
 func addGetAgenda(s *mcp.Server, t *toolset) {
 	add(s, t, readTool("get_agenda", "Agenda",
-		"What the person has planned between two days (today when no day is given): the tasks with a date, every "+
-			"occurrence of a repeating task, and the events of their connected calendars, by day, all-day ones first. "+
-			"Tasks in Trash are not shown. The result names the time zone its times are in and the person's current time."), t.getAgenda)
+		"What the person has planned in todopia between two days (today when no day is given): the tasks with a date "+
+			"and every occurrence of a repeating task, by day, all-day ones first. Tasks in Trash are not shown. The "+
+			"result names the time zone its times are in and the person's current time."), t.getAgenda)
 }
 
-// agendaItem is one day's appearance of a task, an occurrence or an event in the range, and its order.
+// agendaItem is one day's appearance of a task or an occurrence in the range, and its order. The events of connected
+// calendars are left out in this version (ruling R49: /privacy promises Google's Limited Use for them).
 type agendaItem struct {
 	day   recurrence.Day
 	timed bool
@@ -44,7 +45,6 @@ type agendaItem struct {
 	// continues is set on the days after the item's own first.
 	continues bool
 	task      *TaskOut
-	event     *EventOut
 }
 
 func (t *toolset) getAgenda(ctx context.Context, c Caller, in agendaIn) (AgendaOut, error) {
@@ -65,11 +65,6 @@ func (t *toolset) getAgenda(ctx context.Context, c Caller, in agendaIn) (AgendaO
 	if err != nil {
 		return AgendaOut{}, fmt.Errorf("get_agenda: tasks: %w", err)
 	}
-	events, err := t.q.ExternalEventsBetween(ctx, q.ExternalEventsBetweenParams{WorkspaceID: ws, FromDate: pgDate(from), ToDate: pgDate(to),
-		StartAt: pgTime(start), EndAt: pgTime(end)})
-	if err != nil {
-		return AgendaOut{}, fmt.Errorf("get_agenda: events: %w", err)
-	}
 
 	w := window{from: from, to: to, start: start, end: end, loc: z.Loc}
 	var items []agendaItem
@@ -84,7 +79,7 @@ func (t *toolset) getAgenda(ctx context.Context, c Caller, in agendaIn) (AgendaO
 			// A plain task, a closed series (its own schedule) or one whose rule or zone cannot be read: the
 			// query matched an open repeating one by its rule, so its own schedule is checked here.
 			if own, span, ok := ownStart(tk); ok {
-				items = w.spread(items, own, span, &base, nil)
+				items = w.spread(items, own, span, &base)
 			}
 			continue
 		}
@@ -96,48 +91,24 @@ func (t *toolset) getAgenda(ctx context.Context, c Caller, in agendaIn) (AgendaO
 			} else {
 				o.setTimes(st.At, st.End, z.Loc)
 			}
-			items = w.spread(items, st, s.SpanDays, &o, nil)
+			items = w.spread(items, st, s.SpanDays, &o)
 		})
 	}
-	for _, r := range events {
-		ev := EventOut{Title: r.Title, Calendar: r.CalendarName, AllDay: r.ScheduleKind == string(task.ScheduleAllDay)}
-		if r.BusyOnly && ev.Title == "" {
-			ev.Title = "Busy"
-		}
-		var st series.Start
-		span := 0
-		if ev.AllDay {
-			st = series.Start{AllDay: true, Day: dayOfPG(r.StartDate)}
-			span = int(dayOfPG(r.EndDate) - st.Day)
-			ev.Start, ev.End = r.StartDate.Time.Format(time.DateOnly), r.EndDate.Time.Format(time.DateOnly)
-		} else {
-			st = series.Start{At: r.StartAt.Time, End: r.EndAt.Time}
-			ev.Start, ev.End = r.StartAt.Time.In(z.Loc).Format(localTime), r.EndAt.Time.In(z.Loc).Format(localTime)
-		}
-		items = w.spread(items, st, span, nil, &ev)
-	}
-
 	slices.SortStableFunc(items, func(a, b agendaItem) int {
 		return cmp.Or(cmp.Compare(a.day, b.day), compareBool(a.timed, b.timed), a.at.Compare(b.at),
-			compareBool(a.task == nil, b.task == nil), cmp.Compare(a.title(), b.title()), cmp.Compare(a.id(), b.id()))
+			cmp.Compare(a.task.Title, b.task.Title), cmp.Compare(a.task.ID, b.task.ID))
 	})
 	out := AgendaOut{Now: now.Format(localTime), Zone: z.Name, ZoneNote: z.Note, Days: []DayOut{}}
 	var cut bool
 	items, out.Truncated, cut = capWholeDays(items, agendaCap)
 	for _, it := range items {
 		if n := len(out.Days); n == 0 || out.Days[n-1].Date != it.day.String() {
-			out.Days = append(out.Days, DayOut{Date: it.day.String(), Weekday: weekdayLong[it.day.Weekday()], Tasks: []TaskOut{}, Events: []EventOut{}})
+			out.Days = append(out.Days, DayOut{Date: it.day.String(), Weekday: weekdayLong[it.day.Weekday()], Tasks: []TaskOut{}})
 		}
 		d := &out.Days[len(out.Days)-1]
-		if it.task != nil {
-			o := *it.task
-			o.Continues = it.continues
-			d.Tasks = append(d.Tasks, o)
-		} else {
-			ev := *it.event
-			ev.Continues = it.continues
-			d.Events = append(d.Events, ev)
-		}
+		o := *it.task
+		o.Continues = it.continues
+		d.Tasks = append(d.Tasks, o)
 	}
 	if cut {
 		out.Days[0].Incomplete = true
@@ -170,20 +141,6 @@ func capWholeDays(items []agendaItem, limit int) (kept []agendaItem, truncated, 
 		return items[:limit], true, true
 	}
 	return items[:end], true, false
-}
-
-func (it agendaItem) title() string {
-	if it.task != nil {
-		return it.task.Title
-	}
-	return it.event.Title
-}
-
-func (it agendaItem) id() string {
-	if it.task != nil {
-		return it.task.ID
-	}
-	return ""
 }
 
 func compareBool(a, b bool) int {
@@ -235,11 +192,11 @@ type window struct {
 	loc        *time.Location
 }
 
-// spread appends an item starting at st (span whole days after its first, all-day) — a task or an event — once for
-// each day it covers in the window, continues on the days after its own first; nothing when it does not overlap the
+// spread appends task, starting at st (span whole days after its first, all-day), once for each day it covers in the
+// window, continues on the days after its own first; nothing when it does not overlap the
 // window. A timed one covers the days of its instants in the window's zone, an end at midnight closing the day before;
 // a zero-length one at the window's start is in it.
-func (w window) spread(items []agendaItem, st series.Start, span int, task *TaskOut, event *EventOut) []agendaItem {
+func (w window) spread(items []agendaItem, st series.Start, span int, task *TaskOut) []agendaItem {
 	var first, last recurrence.Day
 	if st.AllDay {
 		first, last = st.Day, st.Day+recurrence.Day(span)
@@ -256,7 +213,7 @@ func (w window) spread(items []agendaItem, st series.Start, span int, task *Task
 		}
 	}
 	for d := max(first, w.from); d <= min(last, w.to); d++ {
-		items = append(items, agendaItem{day: d, timed: !st.AllDay, at: st.At, continues: d > first, task: task, event: event})
+		items = append(items, agendaItem{day: d, timed: !st.AllDay, at: st.At, continues: d > first, task: task})
 	}
 	return items
 }
