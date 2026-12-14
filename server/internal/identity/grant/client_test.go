@@ -452,6 +452,11 @@ func TestCheckNameRefusesDefaultIgnorables(t *testing.T) {
 			t.Errorf("checkName(%q) = %v, want ErrInvalidMetadata", name, err)
 		}
 	}
+	for _, name := range []string{"\ufe0f", "\ufe0e", " \ufe0f ", "\ufe0f \ufe0e"} {
+		if _, err := checkName(name); !errors.Is(err, ErrInvalidMetadata) {
+			t.Errorf("checkName(%q) = %v, want ErrInvalidMetadata (a blank name)", name, err)
+		}
+	}
 	for _, name := range []string{"Claude", "Caf\u00e9", "\u65e5\u7a0b\u52a9\u624b", "\u0410\u0441\u0441\u0438\u0441\u0442\u0435\u043d\u0442", "Claude\u00a0Code", "\u2764\ufe0f App", "\u2764\ufe0e App"} {
 		if _, err := checkName(name); err != nil {
 			t.Errorf("checkName(%q) = %v", name, err)

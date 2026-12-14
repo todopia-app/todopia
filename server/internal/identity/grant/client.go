@@ -148,7 +148,7 @@ const unknownApp = "Unknown app"
 // one, else unknownApp (unnamed).
 func (s *Store) Register(ctx context.Context, r Registration) (Client, error) {
 	name := r.Name
-	if strings.TrimSpace(name) == "" && len(r.RedirectURIs) > 0 {
+	if blankName(name) && len(r.RedirectURIs) > 0 {
 		name = unnamed(r.RedirectURIs)
 	}
 	c, err := checkMetadata(name, r.RedirectURIs, r.LogoURI)
@@ -296,7 +296,7 @@ func checkMetadata(name string, redirects []string, logo string) (Client, error)
 func checkName(name string) (string, error) {
 	name = strings.TrimSpace(name)
 	switch n := utf8.RuneCountInString(name); {
-	case n == 0:
+	case n == 0 || blankName(name):
 		return "", fmt.Errorf("%w: client_name is required", ErrInvalidMetadata)
 	case n > maxClientName:
 		return "", fmt.Errorf("%w: client_name is over %d characters", ErrInvalidMetadata, maxClientName)
@@ -304,6 +304,12 @@ func checkName(name string) (string, error) {
 		return "", fmt.Errorf("%w: client_name has a control, format, separator, private-use or invisible character", ErrInvalidMetadata)
 	}
 	return name, nil
+}
+
+// blankName reports whether name draws as nothing: empty once spaces and the presentation selectors U+FE0E / U+FE0F
+// (allowed in a name, but blank alone) are removed.
+func blankName(name string) bool {
+	return strings.TrimSpace(strings.NewReplacer("\ufe0e", "", "\ufe0f", "").Replace(name)) == ""
 }
 
 // hiddenRune is a character a name may not carry: a control (Cc) or format character (Cf: a bidi override, a
