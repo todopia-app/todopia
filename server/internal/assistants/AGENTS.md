@@ -60,15 +60,20 @@
   `ErrNotYours` (unknown, another account's, outside `Only`), `ErrAlreadyUndone`, `ErrTooOld` (`Window`, 30 days from
   `created_at`), `ErrPaymentRequired` (the engine's gate refused the push: the action stays undoable), `ErrTooLarge`
   (an inverse over `engine.MaxMutations`, refused whole — never applied in part; no tool records one, every step's
-  inverse being at most one mutation). It reads the action's rows as they are now (`readCurrent`, workspace-scoped:
+  inverse being at most one mutation), `ErrRefused` (a `*RefusedError`: the engine refused every mutation of the
+  push — nothing changed, the action is **not** marked and stays undoable, ruling R35: the person retries once the
+  blocker is gone, a parent restored from Trash, say; each `Refusal` its item's kind and title and the reject's code
+  and message, the message naming ids: logged, never shown). It reads the action's rows as they are now (`readCurrent`, workspace-scoped:
   `AssistantTaskChains` — the tasks with their ancestors —, `AssistantUndoLists`, `AssistantUndoTags`,
   `AssistantUndoLinks`; every link's task and tag too; encoded as the change log encodes rows), computes `Inverse`,
   mints a UUIDv7 `client_mut_id` per mutation and a trash batch per DELETE, and applies it in one `Engine.Apply` under
   `WithUndo`. The hook marks the action in that push's transaction (`MarkAssistantActionUndone`: `undone_at` set only
-  where NULL; 0 rows → `ErrAlreadyUndone`, the push rolls back), so two undos at once never both apply; an inverse with
-  nothing to send, or whose every mutation the engine refused (no change, so no hook), is marked by the same
-  conditional UPDATE alone. The undo is no action (no redo); `WithMeta` and `WithUndo` share one context key, the later
-  wins (`TestUndoAndMetaExclusive`). A refused mutation counts its item kept (`TestUndoRefusedMutationCountsKept`).
+  where NULL; 0 rows → `ErrAlreadyUndone`, the push rolls back: `TestHookRefusesASecondUndo`), so two undos at once
+  never both apply; an inverse with nothing to send (everything kept: nothing left to undo) is marked by the same
+  conditional UPDATE alone. A push the engine refuses whole marks nothing (`ErrRefused`,
+  `TestUndoRefusedWholeStaysUndoable`); one refused in part is marked, its refused items counted kept — not undone —
+  by title (`TestUndoPartlyRefusedReportsKept`). The undo is no action (no redo); `WithMeta` and `WithUndo` share one
+  context key, the later wins (`TestUndoAndMetaExclusive`).
   - `Inverse(a, current) ([]*pb.Mutation, Outcome)` is a pure function over the action and the rows now (unit tests in
     `inverse_test.go` build both in memory). It runs the action backwards, each step's inverse on the rows as the
     later steps' inverses leave them: a row's UPDATE steps (consecutive in its own steps) go back as **one** UPDATE to
@@ -88,13 +93,15 @@
     and following" split (the new series, a copy given a rule, with its copied subtasks; the series ended) are one
     unit: a task the action created whose list, parent and title are those of the next UPDATE step's repeating task
     (its row before), that series' run of UPDATEs changing its schedule or repeat, and the series' subtasks whose run
-    only reopened them (closed → to do, below it now). The unit holds while the series is live and its schedule and
+    only reopened them (closed → to do, below it now). The log records no link between a copy and its series: the
+    pairing depends on `planner/repeat`'s builders writing a copy with the series' list, parent and title, right
+    before the series' own edit (`copyOf` — its doc says so); a builder that writes copies otherwise must change it. The unit holds while the series is live and its schedule and
     repeat are what the action wrote: then all goes back together (copies to Trash, schedule and repeat back,
     subtasks closed again); else all is kept (`TestInverseCompletedOccurrenceIsOneUnit`). The series' other groups
     go back on their own.
   - **Outcome** counts items: a task, a list or a tag (a link counts as its task; a unit as its series). `Kept`: an
     item of which something stays as changed since (a group, a row in Trash or emptied from it, a batch restored, a
-    link whose ends are not live, a refused mutation); `Undone` the others; `KeptTitles` the kept ones' titles now, in
+    link whose ends are not live, a mutation the engine refused in a push it partly applied); `Undone` the others; `KeptTitles` the kept ones' titles now, in
     the action's order; `KeptKind` their shared kind (none when they differ): the answer's noun.
   - The rows are read before the push, outside the workspace lock: a change of the person's landing in the
     milliseconds between is overwritten where the inverse writes the same group — the app's own undo has the same

@@ -59,18 +59,24 @@ person's other devices; the engine already loads each mutation's own row under t
      subtasks the advance reopened), and so is a "this and following" split (the new series with its copied subtasks,
      the old one ended): undone together while the series' schedule and repeat still hold what the action wrote, else
      kept whole. A copy is recognised as the task the action created with the list, parent and title of the repeating
-     task the next UPDATE step changed — what the repeat builders write; the action log records no link between them.
+     task the next UPDATE step changed — what the repeat builders write (`planner/repeat`'s `copyOf`, emitted right
+     before the series' own edit); the action log records no link between them, so the pairing depends on the
+     builders: one that writes copies otherwise must change the pairing too (both docs say so).
    - **Once, atomically, no redo:** the undo's push carries `actions.WithUndo`; the hook marks the action undone in that
      push's transaction only where it is not yet, and rolls the push back otherwise, so two undos at once never both
-     apply. An undo with nothing to send (everything kept), or whose every mutation the engine refused, is marked by the
-     same conditional UPDATE alone. The undo is no action of its own. `WithMeta` and `WithUndo` share one context key.
+     apply. An undo with nothing to send (everything kept: nothing left to undo) is marked by the same conditional
+     UPDATE alone. One whose every mutation the engine refuses changes nothing and is not marked: the answer says why
+     in words (the engine's messages, which name ids, are logged), and the person can undo it once the blocker is gone
+     (a parent restored from Trash). One refused in part is marked, its refused items counted with the kept ones. The
+     undo is no action of its own. `WithMeta` and `WithUndo` share one context key.
    - **Refusals, nothing changed:** past 30 days from the action (on the engine's clock); undone already; without access
      (the action stays undoable once access returns); an inverse over one push (refused whole — unreachable for the
      tools' actions, each step's inverse being one mutation at most); another account's action, and for `undo_change`
      another assistant's: a hosted assistant undoes its client's actions over every grant it has had, one on a computer
      only its own grant's (an action whose grant is gone is undone from Settings).
    - **The result is counted by item** (a task, a list or a tag; a link as its task, a repeat unit as its series):
-     undone, or kept when something of it stays as changed since or the engine refused its mutation.
+     undone, or kept when something of it stays as changed since or the engine refused its mutation in a push it partly
+     applied.
 
 ## Consequences
 

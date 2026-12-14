@@ -8,4 +8,9 @@
 // tasksIn or childrenOf, and liveTagsOf); ids and days are passed in. Both sides are bound by the
 // shared corpus proto/testdata/repeat/cases.json. It is pure: it imports planner, planner/task,
 // planner/recurrence, planner/series, planner/reminder and planner/tasktag.
+//
+// The assistants' undo depends on the shape of a copy (copyOf): it recognises an occurrence's copy,
+// to undo it with its series as one unit, as the task created with the series' list, parent and
+// title right before the series' own edit (assistants/actions' Inverse; ADR 0070). A builder that
+// writes copies otherwise changes that pairing too (TestInverseCompletedOccurrenceIsOneUnit).
 package repeat

@@ -4,6 +4,7 @@ import (
 	"context"
 	"errors"
 	"fmt"
+	"strings"
 	"time"
 
 	"github.com/google/uuid"
@@ -32,7 +33,34 @@ var (
 	ErrPaymentRequired = errors.New("actions: changes are paused without access")
 	// ErrTooLarge is an inverse that does not fit one push (engine.MaxMutations): refused whole, never applied in part.
 	ErrTooLarge = errors.New("actions: the undo needs more than one push")
+	// ErrRefused is an undo whose every mutation the engine refused (ruling R35): nothing changed and the action stays
+	// undoable, so the person can try again once what blocked it is fixed (a parent restored from Trash, say). Undo
+	// returns it as a *RefusedError, which says what was refused.
+	ErrRefused = errors.New("actions: the engine refused every change of the undo")
 )
+
+// RefusedError is ErrRefused with what the engine refused: one Refusal per item, in the inverse's order.
+type RefusedError struct{ Refused []Refusal }
+
+// Refusal is an item an undo could not put back: its kind and title (as it is now) and the engine's reject. The
+// reject's message names ids, not words for the person: log it, never show it.
+type Refusal struct {
+	Kind    pb.EntityKind
+	Title   string
+	Code    pb.RejectCode
+	Message string
+}
+
+func (e *RefusedError) Error() string {
+	msgs := make([]string, len(e.Refused))
+	for i, r := range e.Refused {
+		msgs[i] = r.Code.String() + ": " + r.Message
+	}
+	return ErrRefused.Error() + " (" + strings.Join(msgs, "; ") + ")"
+}
+
+// Is makes a *RefusedError match ErrRefused.
+func (e *RefusedError) Is(target error) bool { return target == ErrRefused }
 
 // Applier applies a push as the person (sync/engine.Engine): the method set of tools.Applier, which this package cannot
 // import.
@@ -57,12 +85,14 @@ func (o Only) takes(a Action) bool {
 }
 
 // Undo undoes user's action id (spec §4) as of now (the engine's clock: the 30 days are counted on it) and answers
-// what it did, counted by item: ErrNotYours, ErrAlreadyUndone, ErrTooOld, ErrPaymentRequired, ErrTooLarge refuse it
-// with nothing changed. It reads the action's rows as they are now (workspace-scoped), computes the Inverse and applies
-// it as the person in one Engine.Apply (the payment gate applies) under WithUndo, whose hook marks the action undone in
-// that push's transaction; an inverse with nothing to send, or whose every mutation the engine refused, marks it with
-// the same conditional UPDATE outside a push. A refused mutation counts its item kept. UUIDv7 client_mut_ids; each
-// DELETE (a create's or a restore's undo) goes into a trash batch of its own, minted here.
+// what it did, counted by item: ErrNotYours, ErrAlreadyUndone, ErrTooOld, ErrPaymentRequired, ErrTooLarge and
+// ErrRefused (a *RefusedError) refuse it with nothing changed, the last three leaving the action undoable. It reads the
+// action's rows as they are now (workspace-scoped), computes the Inverse and applies it as the person in one
+// Engine.Apply (the payment gate applies) under WithUndo, whose hook marks the action undone in that push's
+// transaction. An inverse with nothing to send (everything kept: nothing left to undo) is marked with the same
+// conditional UPDATE outside a push; one whose every mutation the engine refused is not marked (ruling R35). In a push
+// partly refused, a refused mutation counts its item kept (not undone). UUIDv7 client_mut_ids; each DELETE (a create's
+// or a restore's undo) goes into a trash batch of its own, minted here.
 //
 // The rows are read before the push, outside the workspace lock: a change of the person's that lands in the
 // milliseconds between the read and the push is overwritten where the inverse writes the same group, as with the app's
@@ -119,6 +149,8 @@ func Undo(ctx context.Context, db *pgxpool.Pool, e Applier, now time.Time, user,
 		return Outcome{}, fmt.Errorf("actions: undo %s: apply: %w", id, err)
 	}
 	applied := false
+	var refused []Refusal
+	seen := map[uuid.UUID]bool{}
 	for i, r := range res {
 		switch {
 		case r.GetReject().GetCode() == pb.RejectCode_REJECT_CODE_PAYMENT_REQUIRED:
@@ -126,19 +158,26 @@ func Undo(ctx context.Context, db *pgxpool.Pool, e Applier, now time.Time, user,
 		case r.GetAck() != nil:
 			applied = true // an applied mutation emitted a change, so the hook marked the action in the push
 		default:
-			p.kept(p.owner[i])
+			owner := p.owner[i]
+			p.kept(owner)
+			if !seen[owner] {
+				seen[owner] = true
+				f := Refusal{Code: r.GetReject().GetCode(), Message: r.GetReject().GetMessage()}
+				if it := p.items[owner]; it != nil {
+					f.Kind, f.Title = it.kind, it.title
+				}
+				refused = append(refused, f)
+			}
 		}
 	}
 	if !applied {
-		if err := markUndone(ctx, q.New(db), id, user, now); err != nil {
-			return Outcome{}, err
-		}
+		return Outcome{}, &RefusedError{Refused: refused}
 	}
 	return p.outcome(), nil
 }
 
 // markUndone marks user's action id undone at now unless it already is (ErrAlreadyUndone): in an undo's push (the hook)
-// or, for an undo that pushed nothing, alone.
+// or, for an undo with nothing to send, alone.
 func markUndone(ctx context.Context, qs *q.Queries, id, user uuid.UUID, now time.Time) error {
 	n, err := qs.MarkAssistantActionUndone(ctx, q.MarkAssistantActionUndoneParams{UndoneAt: pgtype.Timestamptz{Time: now, Valid: true},
 		ID: pgID(id), UserID: pgID(user)})

@@ -422,22 +422,57 @@ func TestUndoOnlyScope(t *testing.T) {
 	}
 }
 
-// A mutation of the undo the engine refuses (a subtask's restore while the person put its parent in Trash since)
-// changes nothing and counts its item kept; the action is undone all the same.
-func TestUndoRefusedMutationCountsKept(t *testing.T) {
+// Ruling R35: an undo whose every mutation the engine refuses (a subtask's restore while the person put its parent in
+// Trash since) changes nothing and leaves the action undoable, saying what was refused; once the person restores the
+// parent, the undo goes through.
+func TestUndoRefusedWholeStaysUndoable(t *testing.T) {
 	e := newEnv(t)
 	parent, sub := uuid.New(), uuid.New()
 	wantAcks(t, e.apply(e.ctx, createTask(parent, e.inbox, "Project"), createSubtask(sub, parent, e.inbox, "Step")))
 	id := e.record(trashTask(sub, uuid.New()))
+	parentBatch := uuid.New()
+	wantAcks(t, e.apply(e.ctx, trashTask(parent, parentBatch)))
+
+	_, err := e.undo(id)
+	var refused *actions.RefusedError
+	if !errors.Is(err, actions.ErrRefused) || !errors.As(err, &refused) {
+		t.Fatalf("an undo refused whole: %v, want ErrRefused", err)
+	}
+	if len(refused.Refused) != 1 || refused.Refused[0].Title != "Step" || refused.Refused[0].Kind != pb.EntityKind_ENTITY_KIND_TASK ||
+		refused.Refused[0].Code != pb.RejectCode_REJECT_CODE_DELETED {
+		t.Fatalf("refused %+v, want Step's restore refused as deleted", refused.Refused)
+	}
+	if s := e.mustTask(sub); !s.deleted || e.undoneAt(id) != nil {
+		t.Fatalf("step %+v, undone at %v: want nothing changed and the action not undone", s, e.undoneAt(id))
+	}
+
+	wantAcks(t, e.apply(e.ctx, restoreTask(parent, parentBatch)))
+	out, err := e.undo(id)
+	if err != nil {
+		t.Fatalf("the undo once the parent is back: %v", err)
+	}
+	wantOutcomeIs(t, out, 1, 0)
+	if s := e.mustTask(sub); s.deleted || e.undoneAt(id) == nil {
+		t.Fatalf("step %+v: want restored and the action undone", s)
+	}
+}
+
+// Ruling R35: an undo the engine refuses in part applies the rest and marks the action undone; the refused item is
+// reported not undone, counted with the kept ones by its title.
+func TestUndoPartlyRefusedReportsKept(t *testing.T) {
+	e := newEnv(t)
+	parent, sub, other := uuid.New(), uuid.New(), uuid.New()
+	wantAcks(t, e.apply(e.ctx, createTask(parent, e.inbox, "Project"), createSubtask(sub, parent, e.inbox, "Step"), createTask(other, e.inbox, "Memo")))
+	id := e.record(trashTask(sub, uuid.New()), renameTask(other, "Memo 2"))
 	wantAcks(t, e.apply(e.ctx, trashTask(parent, uuid.New())))
 
 	out, err := e.undo(id)
 	if err != nil {
 		t.Fatal(err)
 	}
-	wantOutcomeIs(t, out, 0, 1, "Step")
-	if s := e.mustTask(sub); !s.deleted || e.undoneAt(id) == nil {
-		t.Fatalf("step %+v: want still in Trash, the action undone", s)
+	wantOutcomeIs(t, out, 1, 1, "Step")
+	if s, o := e.mustTask(sub), e.mustTask(other); !s.deleted || o.title != "Memo" || e.undoneAt(id) == nil {
+		t.Fatalf("step %+v, memo %+v: want Step still in Trash, Memo back, the action undone", s, o)
 	}
 }
 

@@ -5,6 +5,7 @@ package tools_test
 import (
 	"context"
 	"slices"
+	"strings"
 	"testing"
 	"time"
 
@@ -225,5 +226,41 @@ func TestUndoChangePausedAndTooOld(t *testing.T) {
 	e.clk.add(actions.Window + time.Minute)
 	if got := e.refusal(e.connect(b.token, ""), "undo_change", map[string]any{"action": old.ActionID}); got != "That change is more than 30 days old, so it can no longer be undone." {
 		t.Fatalf("after 30 days: %q", got)
+	}
+}
+
+// Ruling R35, through the tools: when todopia refuses every part of the undo (the subtask the assistant trashed cannot
+// come back while the person has its parent in Trash), nothing changes, the answer says why in words — the reject's ids
+// go to the log only — and the change stays undoable: once the parent is restored, the undo goes through.
+func TestUndoChangeRefusedWholeStaysUndoable(t *testing.T) {
+	e := newEnv(t)
+	a := e.account()
+	cs := e.connect(a.token, "")
+	project, step := uuid.New(), uuid.New()
+	e.apply(a, task(project, a.inbox, "Project"), task(step, a.inbox, "Step", under(project)))
+	moved := e.change(cs, "move_to_trash", map[string]any{"tasks": []string{step.String()}})
+	e.apply(a, trash(pb.EntityKind_ENTITY_KIND_TASK, project))
+	parentBatch := e.batchOf("task", project)
+	before := e.lastSync(a)
+
+	got := e.refusal(cs, "undo_change", map[string]any{"action": moved.ActionID})
+	if want := "todopia could not undo that change right now, so nothing was changed: “Step” is in a list or task that is in Trash now " +
+		"(restore that first). Once that is fixed, ask again: the change can still be undone."; got != want {
+		t.Fatalf("refused whole: %q\n want %q", got, want)
+	}
+	if e.lastSync(a) != before || e.count(`SELECT count(*) FROM assistant_action WHERE id = $1 AND undone_at IS NULL`, uuid.MustParse(moved.ActionID)) != 1 {
+		t.Fatal("a refused undo changed something or marked the action")
+	}
+	if logs := e.logs.String(); !strings.Contains(logs, "assistants: undo refused") || !strings.Contains(logs, project.String()) || strings.Contains(logs, "Step") {
+		t.Fatalf("log %s: want the refusal with the engine's ids and no title", logs)
+	}
+
+	e.apply(a, &pb.Mutation{ClientMutId: uuid.NewString(), Entity: pb.EntityKind_ENTITY_KIND_TASK, Id: project.String(), Op: pb.Op_OP_RESTORE,
+		TrashBatchId: parentBatch})
+	if out := e.undoChange(cs, moved.ActionID); out.Summary != "Undone." || out.Undone != 1 {
+		t.Fatalf("the undo once the parent is back: %+v", out)
+	}
+	if s := e.stored(step.String()); s.DeletedAt != nil {
+		t.Fatal("want Step back from Trash")
 	}
 }

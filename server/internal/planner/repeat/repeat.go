@@ -464,7 +464,8 @@ func walk(r Repo, root uuid.UUID, visit func(task.Task)) {
 // description, priority and cover, the schedule of sched, no rule and no subtasks, then one link
 // per live tag. detached (the user's defaults) makes a copy that keeps the series' reminders,
 // converted when sched is of the other kind; nil a closed copy, which has none. The web's copyOf
-// with createTask.
+// with createTask. The assistants' undo pairs a copy with its series by this shape (the series'
+// list, parent and title, the copy emitted before the series' own edit): see the package doc.
 func copyOf(r Repo, t task.Task, id uuid.UUID, sched task.Task, detached *Defaults, headerSortKey string, status task.Status) []Edit {
 	c := task.Task{
 		ID: id, WorkspaceID: t.WorkspaceID, ListID: t.ListID, Title: t.Title, Status: status, Priority: t.Priority,

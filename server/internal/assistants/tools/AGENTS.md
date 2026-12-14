@@ -268,7 +268,12 @@
     kept …" (the noun the kept items' kind: task, list, tag, item when mixed). Refusals: a malformed, unknown, another
     account's or another assistant's id alike `errNoAction` ("This assistant made no change with that id: each
     change's answer gives its action_id."), `errUndone`, `errTooOld`, `errUndoPaid` (§3.3's message, "changes are
-    paused, undoing one too": nothing changed, the action stays undoable), `errTooLarge`. Its push is `actions.Undo`'s,
+    paused, undoing one too": nothing changed, the action stays undoable), `errTooLarge`, and an undo the engine refused
+    whole (`actions.ErrRefused`, ruling R35: nothing changed, the change still undoable) as `refusedUndo` — "todopia
+    could not undo that change right now, so nothing was changed: “Step” is in a list or task that is in Trash now
+    (restore that first). Once that is fixed, ask again: …", each refused item by its title with `rejectWords(code)`;
+    the engine's messages, which carry ids, go to one log line `assistants: undo refused` (tool, user, `rejects`),
+    never to the answer, never a title (`TestUndoChangeRefusedWholeStaysUndoable`). Its push is `actions.Undo`'s,
     not `push`'s (no new action: there is no redo); the handler's write checks (`tasks:write`, the write limit) apply.
   - **None of the tools purges** a task, a list or a tag (spec §2 "Out of reach": Delete forever, Empty trash): every
     removal is a DELETE into Trash — an undo's of a create too; the one PURGE a tool sends is a link's (update_tasks'

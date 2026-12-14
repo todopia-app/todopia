@@ -60,6 +60,7 @@ func (t *toolset) undoChange(ctx context.Context, c Caller, in UndoIn) (UndoOut,
 		only.GrantID = c.GrantID
 	}
 	out, err := actions.Undo(ctx, t.d.DB, t.d.Engine, t.d.Now(), c.UserID, id, only)
+	var refused *actions.RefusedError
 	switch {
 	case errors.Is(err, actions.ErrNotYours):
 		return UndoOut{}, errNoAction
@@ -71,10 +72,53 @@ func (t *toolset) undoChange(ctx context.Context, c Caller, in UndoIn) (UndoOut,
 		return UndoOut{}, errUndoPaid
 	case errors.Is(err, actions.ErrTooLarge):
 		return UndoOut{}, errTooLarge
+	case errors.As(err, &refused):
+		rejects := make([]string, len(refused.Refused))
+		for i, r := range refused.Refused {
+			rejects[i] = r.Code.String() + ": " + r.Message // ids, never titles: the log may carry them
+		}
+		t.d.Log.InfoContext(ctx, "assistants: undo refused", "tool", toolUndo, "user", c.UserID.String(), "rejects", rejects)
+		return UndoOut{}, refusedUndo(refused)
 	case err != nil:
 		return UndoOut{}, fmt.Errorf("%s: %w", toolUndo, err)
 	}
 	return UndoOut{Summary: undoSummary(out), Undone: out.Undone, Kept: out.Kept, KeptTitles: out.KeptTitles}, nil
+}
+
+// refusedUndo answers an undo the engine refused whole (ruling R35): nothing changed, the change can be undone later,
+// each refused item named with why in words (the engine's messages, which carry ids, are logged instead).
+func refusedUndo(e *actions.RefusedError) error {
+	why := make([]string, 0, len(e.Refused))
+	for _, r := range e.Refused {
+		name := "it"
+		if r.Title != "" {
+			name = "“" + clip(r.Title) + "”"
+		}
+		why = append(why, name+" "+rejectWords(r.Code))
+	}
+	return &refusal{msg: "todopia could not undo that change right now, so nothing was changed: " + strings.Join(why, "; ") +
+		". Once that is fixed, ask again: the change can still be undone."}
+}
+
+// rejectWords says why the engine refused an undo's mutation, after the item's name.
+func rejectWords(code pb.RejectCode) string {
+	switch code {
+	case pb.RejectCode_REJECT_CODE_DELETED:
+		return "is in a list or task that is in Trash now (restore that first)"
+	case pb.RejectCode_REJECT_CODE_NOT_FOUND:
+		return "is no longer there"
+	case pb.RejectCode_REJECT_CODE_DEPTH_EXCEEDED:
+		return "would no longer fit within 10 levels"
+	case pb.RejectCode_REJECT_CODE_CYCLE:
+		return "would end up inside itself"
+	case pb.RejectCode_REJECT_CODE_INBOX_IMMUTABLE:
+		return "would change the Inbox, which stays as it is"
+	case pb.RejectCode_REJECT_CODE_HAS_CHILDREN:
+		return "has subtasks now"
+	case pb.RejectCode_REJECT_CODE_QUOTA_EXCEEDED:
+		return "needs more storage than the account has left"
+	}
+	return "no longer fits what changed since"
 }
 
 // undoSummary is the undo's line (spec §4): "Undone." and, when something was kept, how many kept the person's
