@@ -66,6 +66,7 @@ type jsonTask struct {
 	Exdates       []string       `json:"exdates"`
 	Reminders     []jsonReminder `json:"reminders"`
 	Cover         *jsonCover     `json:"cover"`
+	GoalID        string         `json:"goalId"`
 }
 
 type wantEdit struct {
@@ -233,6 +234,10 @@ func taskOf(t *testing.T, j jsonTask) task.Task {
 	for _, x := range j.Exdates {
 		out.Exdates = append(out.Exdates, *date(t, x))
 	}
+	if j.GoalID != "" {
+		g := id(t, j.GoalID)
+		out.GoalID = &g
+	}
 	if c := j.Cover; c != nil {
 		out.Cover = &cover.Cover{
 			Source: sources[c.Source], Ref: c.Ref, Color: c.Color, FocusX: uint8(c.FocusX), FocusY: uint8(c.FocusY),
@@ -354,6 +359,11 @@ func field(t *testing.T, x task.Task, path string) any {
 			}
 		}
 		return out
+	case "goal_id":
+		if x.GoalID == nil {
+			return ""
+		}
+		return x.GoalID.String()
 	case "cover":
 		if x.Cover == nil {
 			return nil

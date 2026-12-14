@@ -1393,6 +1393,11 @@ func (u *update) check(i int) error {
 				f.SubtreeHeight = u.w.height(id)
 			}
 		}
+		if task.GoalChanged(prev, &r) {
+			// Only a repeat copy links a goal here (planner/repeat copyOf, goals spec §4.3): its series' goal, a goal of
+			// this workspace (a goal's purge clears its tasks' links). A create keeps even a trashed goal's link.
+			f.GoalChecked, f.GoalFound, f.GoalSameWS = true, true, true
+		}
 		n := r
 		task.Normalize(&n, prev, f, u.now)
 		if e := task.Validate(n, op, f); e != nil {

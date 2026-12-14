@@ -461,7 +461,8 @@ func walk(r Repo, root uuid.UUID, visit func(task.Task)) {
 
 // copyOf is a copy of the occurrence (A14, A16): a new task beside the series (at the end of its
 // list, or for a repeating subtask at the end of its parent's subtasks, ADR 0068) with its title,
-// description, priority and cover, the schedule of sched, no rule and no subtasks, then one link
+// description, priority, cover and goal (so a repeating step's completions count on its goal, goals
+// spec §4.3), the schedule of sched, no rule and no subtasks, then one link
 // per live tag. detached (the user's defaults) makes a copy that keeps the series' reminders,
 // converted when sched is of the other kind; nil a closed copy, which has none. The web's copyOf
 // with createTask. The assistants' undo pairs a copy with its series by this shape (the series'
@@ -505,6 +506,11 @@ func copyOf(r Repo, t task.Task, id uuid.UUID, sched task.Task, detached *Defaul
 		cv := *t.Cover
 		c.Cover = &cv
 		p = append(p, "cover")
+	}
+	if t.GoalID != nil {
+		g := *t.GoalID
+		c.GoalID = &g
+		p = append(p, "goal_id")
 	}
 	out := []Edit{{Op: planner.OpCreate, Task: c, Paths: p}}
 	for _, tag := range r.LiveTagsOf(t.ID) {

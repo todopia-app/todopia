@@ -373,6 +373,36 @@ func TestUpdateStatus(t *testing.T) {
 	}
 }
 
+// A repeating step of a goal (goals spec §4.3): completing an occurrence makes a done copy that keeps the series' goal,
+// as the app's copy does, so the completion counts on the goal's page; the same for a detached occurrence.
+func TestUpdateRepeatingGoalStep(t *testing.T) {
+	e := newEnv(t)
+	a := e.account()
+	goal, walk := uuid.New(), uuid.New()
+	e.apply(a,
+		&pb.Mutation{ClientMutId: uuid.NewString(), Entity: pb.EntityKind_ENTITY_KIND_GOAL, Id: goal.String(), Op: pb.Op_OP_CREATE,
+			Mask:  mask("title", "color", "start_date", "target_value", "sort_key"),
+			Patch: &pb.Mutation_Goal{Goal: &pb.Goal{Title: "Walk 100 km", Color: "green", StartDate: "2026-12-01", TargetValue: 100, SortKey: "a"}}},
+		task(walk, a.inbox, "Walk", onDays("2026-12-14", "2026-12-14"), repeating("FREQ=DAILY", pb.RepeatMode_REPEAT_MODE_DUE), stepOf(goal)))
+	cs := e.connect(a.token, "")
+	for _, p := range []map[string]any{
+		{"id": walk.String(), "status": "done"},
+		{"id": walk.String(), "occurrence": "2026-12-17", "scope": "this", "title": "Walk (long)"},
+	} {
+		e.update(cs, []map[string]any{p})
+		push, _ := e.spy.last()
+		if len(push) == 0 || push[0].GetOp() != pb.Op_OP_CREATE || push[0].GetEntity() != pb.EntityKind_ENTITY_KIND_TASK {
+			t.Fatalf("%v: no copy first in %v", p, push)
+		}
+		if c := e.stored(push[0].GetId()); c.GoalID == nil || *c.GoalID != goal {
+			t.Fatalf("%v: the copy's goal %v, want %s", p, c.GoalID, goal)
+		}
+	}
+	if s := e.stored(walk.String()); s.GoalID == nil || *s.GoalID != goal {
+		t.Fatalf("the series' goal %v, want %s", s.GoalID, goal)
+	}
+}
+
 // A repeating task's occurrence edits are the web's (planner/repeat): completing an occurrence is CloseOccurrence (a
 // done copy, and the series' exdate or advance); scope "this" detaches the occurrence (DetachOccurrence) and the
 // patch changes the copy; "following" ends the series before the occurrence (EndBefore) and makes the copy a new

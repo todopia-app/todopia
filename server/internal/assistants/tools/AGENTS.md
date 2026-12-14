@@ -184,7 +184,8 @@
       clears the reminders and a series' repeat with the date (A5), clear_repeat keeps the date
       (`TestUpdateClearsAndKeeps`).
     - **Validation:** after each patch every row it wrote is `task.Normalize`d and `task.Validate`d as it stands, with
-      the projection's facts (list, parent, the ancestors of its place, a moved row's live subtree height): depth over
+      the projection's facts (list, parent, the ancestors of its place, a moved row's live subtree height; a repeat
+      copy's goal, its series' and so of this workspace, as found — `TestUpdateRepeatingGoalStep`): depth over
       10, a title over 500 characters, a detached occurrence's span over 14 days are refused naming the patch before
       the push. The push: the call's new tags, then each patch's mutations in order; over `engine.MaxMutations` refused.
       Summary: the assistant's or `Changed N task(s)` (N = patches that change something); a call with nothing to

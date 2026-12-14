@@ -174,6 +174,181 @@
    "next": "2026-11-17"
   },
   {
+   "name": "close the current occurrence of a goal's step: the done copy keeps the series' goal, so the completion counts on the goal (goals spec §4.3)",
+   "task": {
+    "id": "0193a1b2-c3d4-7e5f-8a9b-000000000005",
+    "listId": "0193a1b2-c3d4-7e5f-8a9b-000000000010",
+    "title": "Water the plants",
+    "status": "TASK_STATUS_TODO",
+    "sortKey": "a5",
+    "repeatMode": "REPEAT_MODE_DUE",
+    "scheduleKind": "SCHEDULE_KIND_ALL_DAY",
+    "startDate": "2026-11-16",
+    "endDate": "2026-11-16",
+    "rrule": "FREQ=DAILY",
+    "descriptionMd": "Both rooms",
+    "priority": 2,
+    "cover": {
+     "source": "COVER_SOURCE_UNSPLASH",
+     "ref": "https://images.unsplash.com/photo-1501004318641-b39e6451bec6?ixid=fixture",
+     "color": "#3a6ea5",
+     "focusX": 50,
+     "focusY": 40,
+     "photoId": "fixture",
+     "authorName": "Ada Lovelace",
+     "authorUsername": "ada"
+    },
+    "goalId": "0193a1b2-c3d4-7e5f-8a9b-0000000000f1",
+    "reminders": [
+     {
+      "day": {
+       "daysBefore": 0,
+       "minute": 540
+      }
+     }
+    ]
+   },
+   "list": [
+    {
+     "id": "0193a1b2-c3d4-7e5f-8a9b-0000000000a1",
+     "listId": "0193a1b2-c3d4-7e5f-8a9b-000000000010",
+     "title": "row a",
+     "status": "TASK_STATUS_TODO",
+     "sortKey": "a",
+     "scheduleKind": "SCHEDULE_KIND_NONE"
+    },
+    {
+     "id": "0193a1b2-c3d4-7e5f-8a9b-0000000000a2",
+     "listId": "0193a1b2-c3d4-7e5f-8a9b-000000000010",
+     "title": "row b",
+     "status": "TASK_STATUS_DONE",
+     "sortKey": "b",
+     "scheduleKind": "SCHEDULE_KIND_NONE"
+    },
+    {
+     "id": "0193a1b2-c3d4-7e5f-8a9b-0000000000a3",
+     "listId": "0193a1b2-c3d4-7e5f-8a9b-000000000010",
+     "title": "row c",
+     "status": "TASK_STATUS_TODO",
+     "sortKey": "c",
+     "scheduleKind": "SCHEDULE_KIND_NONE",
+     "deletedAt": "2026-11-10T10:00:00Z"
+    }
+   ],
+   "tags": [
+    {
+     "id": "0193a1b2-c3d4-7e5f-8a9b-0000000000e1",
+     "name": "errands"
+    },
+    {
+     "id": "0193a1b2-c3d4-7e5f-8a9b-0000000000e2",
+     "name": "home"
+    }
+   ],
+   "op": "close",
+   "args": {
+    "copyId": "0193a1b2-c3d4-7e5f-8a9b-0000000000c0",
+    "today": "2026-11-16",
+    "status": "TASK_STATUS_DONE"
+   },
+   "want": [
+    {
+     "op": "create",
+     "entity": "task",
+     "id": "0193a1b2-c3d4-7e5f-8a9b-0000000000c0",
+     "paths": [
+      "list_id",
+      "title",
+      "description_md",
+      "status",
+      "priority",
+      "schedule_kind",
+      "start_date",
+      "end_date",
+      "start_at",
+      "end_at",
+      "tz",
+      "sort_key",
+      "cover",
+      "goal_id"
+     ],
+     "task": {
+      "listId": "0193a1b2-c3d4-7e5f-8a9b-000000000010",
+      "title": "Water the plants",
+      "descriptionMd": "Both rooms",
+      "status": "TASK_STATUS_DONE",
+      "priority": 2,
+      "scheduleKind": "SCHEDULE_KIND_ALL_DAY",
+      "startDate": "2026-11-16",
+      "endDate": "2026-11-16",
+      "startAt": null,
+      "endAt": null,
+      "tz": "",
+      "sortKey": "d",
+      "cover": {
+       "source": "COVER_SOURCE_UNSPLASH",
+       "ref": "https://images.unsplash.com/photo-1501004318641-b39e6451bec6?ixid=fixture",
+       "color": "#3a6ea5",
+       "focusX": 50,
+       "focusY": 40,
+       "photoId": "fixture",
+       "authorName": "Ada Lovelace",
+       "authorUsername": "ada"
+      },
+      "goalId": "0193a1b2-c3d4-7e5f-8a9b-0000000000f1"
+     }
+    },
+    {
+     "op": "create",
+     "entity": "task_tag",
+     "id": "0e30ad54-272b-50e3-9a85-0d37343451b7",
+     "paths": [
+      "task_id",
+      "tag_id"
+     ],
+     "link": {
+      "taskId": "0193a1b2-c3d4-7e5f-8a9b-0000000000c0",
+      "tagId": "0193a1b2-c3d4-7e5f-8a9b-0000000000e1"
+     }
+    },
+    {
+     "op": "create",
+     "entity": "task_tag",
+     "id": "bed7676b-5212-5090-b3c8-aa34756a07de",
+     "paths": [
+      "task_id",
+      "tag_id"
+     ],
+     "link": {
+      "taskId": "0193a1b2-c3d4-7e5f-8a9b-0000000000c0",
+      "tagId": "0193a1b2-c3d4-7e5f-8a9b-0000000000e2"
+     }
+    },
+    {
+     "op": "update",
+     "entity": "task",
+     "id": "0193a1b2-c3d4-7e5f-8a9b-000000000005",
+     "paths": [
+      "schedule_kind",
+      "start_date",
+      "end_date",
+      "start_at",
+      "end_at",
+      "tz"
+     ],
+     "task": {
+      "scheduleKind": "SCHEDULE_KIND_ALL_DAY",
+      "startDate": "2026-11-17",
+      "endDate": "2026-11-17",
+      "startAt": null,
+      "endAt": null,
+      "tz": ""
+     }
+    }
+   ],
+   "next": "2026-11-17"
+  },
+  {
    "name": "close the current occurrence as won't do (timed, Berlin): the copy keeps the instants, the advance keeps the wall time",
    "task": {
     "id": "0193a1b2-c3d4-7e5f-8a9b-000000000005",

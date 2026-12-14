@@ -223,6 +223,13 @@ func described(md string) taskOpt {
 	}
 }
 
+func stepOf(goal uuid.UUID) taskOpt {
+	return func(t *pb.Task, m *fieldmaskpb.FieldMask) {
+		t.GoalId = goal.String()
+		m.Paths = append(m.Paths, "goal_id")
+	}
+}
+
 func sortKey(k string) taskOpt {
 	return func(t *pb.Task, _ *fieldmaskpb.FieldMask) { t.SortKey = k }
 }
