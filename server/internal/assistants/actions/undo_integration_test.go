@@ -21,6 +21,24 @@ import (
 	"todopia/server/internal/sync/engine"
 )
 
+// racer completes another undo of the same action right before it passes the push on: the undo it serves has read the
+// action and its rows already, as the loser of two undos at once has.
+type racer struct {
+	e    *env
+	id   uuid.UUID
+	done bool
+}
+
+func (r *racer) Apply(ctx context.Context, ws, user uuid.UUID, muts []*pb.Mutation) ([]*pb.MutationResult, error) {
+	if !r.done {
+		r.done = true
+		if _, err := r.e.undo(r.id); err != nil {
+			r.e.t.Fatalf("the winning undo: %v", err)
+		}
+	}
+	return r.e.eng.Apply(ctx, ws, user, muts)
+}
+
 // pushes counts the undo's pushes on its way to the engine.
 type pushes struct {
 	eng *engine.Engine
@@ -254,32 +272,17 @@ func TestUndoEndToEnd(t *testing.T) {
 	})
 }
 
-// An action is undone once: a second undo is refused, and of two at once exactly one applies — the hook marks the
-// action in the push's own transaction, so the other's push rolls back. An undo with nothing to send (everything
-// kept) marks the action the same way.
+// An action is undone once: a second undo is refused (two at once: TestUndoLoserOfARace). An undo with nothing to
+// send (everything kept) marks the action the same way.
 func TestUndoTwiceRefused(t *testing.T) {
 	e := newEnv(t)
-	a, b := uuid.New(), uuid.New()
+	a := uuid.New()
 	first := e.record(createTask(a, e.inbox, "A"))
 	if _, err := e.undo(first); err != nil {
 		t.Fatal(err)
 	}
 	if _, err := e.undo(first); !errors.Is(err, actions.ErrAlreadyUndone) {
 		t.Fatalf("second undo: %v, want ErrAlreadyUndone", err)
-	}
-
-	second := e.record(createTask(b, e.inbox, "B"))
-	errs := make([]error, 2)
-	var wg sync.WaitGroup
-	for i := range errs {
-		wg.Go(func() { _, errs[i] = e.undo(second) })
-	}
-	wg.Wait()
-	if (errs[0] == nil) == (errs[1] == nil) || !errors.Is(errors.Join(errs...), actions.ErrAlreadyUndone) {
-		t.Fatalf("two undos at once: %v, want one applied and one ErrAlreadyUndone", errs)
-	}
-	if n := e.count(`SELECT count(DISTINCT trash_batch_id) FROM task WHERE id = $1 AND deleted_at IS NOT NULL`, b); n != 1 {
-		t.Fatalf("B in %d batches, want trashed once", n)
 	}
 
 	c := uuid.New()
@@ -515,5 +518,128 @@ func TestHookRefusesASecondUndo(t *testing.T) {
 	}
 	if _, ok := e.task(other); ok || e.count(`SELECT last_sync_id FROM workspace WHERE id = $1`, e.ws) != before {
 		t.Fatal("the refused push left a change")
+	}
+}
+
+// Of two undos at once exactly one applies, and the other is told it was undone already — whether its push reaches the
+// hook (an UPDATE that still applies: the hook refuses it and the push rolls back) or the engine refuses all of it (the
+// create's row in Trash already, the batch restored already), in which case Undo reads the action again.
+func TestUndoLoserOfARace(t *testing.T) {
+	for name, act := range map[string]func(e *env) (uuid.UUID, func()){
+		"create": func(e *env) (uuid.UUID, func()) {
+			tk := uuid.New()
+			return e.record(createTask(tk, e.inbox, "A")), func() {
+				if n := e.count(`SELECT count(DISTINCT trash_batch_id) FROM task WHERE id = $1 AND deleted_at IS NOT NULL`, tk); n != 1 {
+					e.t.Fatalf("A in %d batches, want trashed once", n)
+				}
+			}
+		},
+		"trash": func(e *env) (uuid.UUID, func()) {
+			tk := uuid.New()
+			wantAcks(e.t, e.apply(e.ctx, createTask(tk, e.inbox, "B")))
+			return e.record(trashTask(tk, uuid.New())), func() {
+				if s := e.mustTask(tk); s.deleted {
+					e.t.Fatal("want B restored once")
+				}
+			}
+		},
+		"rename": func(e *env) (uuid.UUID, func()) {
+			tk := uuid.New()
+			wantAcks(e.t, e.apply(e.ctx, createTask(tk, e.inbox, "C")))
+			return e.record(renameTask(tk, "C2")), func() {
+				if s := e.mustTask(tk); s.title != "C" {
+					e.t.Fatalf("C is %q, want its title back", s.title)
+				}
+			}
+		},
+	} {
+		t.Run(name, func(t *testing.T) {
+			e := newEnv(t)
+			id, check := act(e)
+			_, err := actions.Undo(e.ctx, e.pool, &racer{e: e, id: id}, e.clk.now(), e.user, id, actions.Only{})
+			if !errors.Is(err, actions.ErrAlreadyUndone) {
+				t.Fatalf("the losing undo: %v, want ErrAlreadyUndone", err)
+			}
+			if e.undoneAt(id) == nil {
+				t.Fatal("want the action undone by the winner")
+			}
+			check() // undone once: the loser's push changed nothing
+		})
+	}
+}
+
+// Ruling R37, through the engine: an undo never erases what the person set since in another group. The schedule put
+// back to none would clear the repeat the person added (A5) or the one they changed; the reminder they added (O2);
+// a note put back would clear the priority they set (ADR 0030). Each keeps the group that would erase it, counted.
+func TestUndoKeepsWhatNormalizationWouldErase(t *testing.T) {
+	timed := func(id uuid.UUID, rs ...uint32) *pb.Mutation {
+		t := &pb.Task{ScheduleKind: pb.ScheduleKind_SCHEDULE_KIND_TIMED, Tz: "Europe/Chisinau",
+			StartAt: timestamppb.New(time.Date(2026, 12, 14, 8, 0, 0, 0, time.UTC)), EndAt: timestamppb.New(time.Date(2026, 12, 14, 9, 0, 0, 0, time.UTC))}
+		for _, m := range rs {
+			t.Reminders = append(t.Reminders, &pb.Reminder{Kind: &pb.Reminder_BeforeMin{BeforeMin: m}})
+		}
+		return taskUpdate(id, t, "schedule_kind", "start_date", "end_date", "start_at", "end_at", "tz", "reminders")
+	}
+	repeat := func(id uuid.UUID, rule string) *pb.Mutation {
+		return taskUpdate(id, &pb.Task{Rrule: rule, RepeatMode: pb.RepeatMode_REPEAT_MODE_DUE}, "rrule", "repeat_mode")
+	}
+	state := func(e *env, id uuid.UUID) (kind, rrule string, reminders int, status string, priority int) {
+		e.t.Helper()
+		if err := e.pool.QueryRow(e.ctx, `SELECT schedule_kind, rrule, jsonb_array_length(reminders), status, priority FROM task WHERE id = $1`, id).
+			Scan(&kind, &rrule, &reminders, &status, &priority); err != nil {
+			e.t.Fatal(err)
+		}
+		return
+	}
+	for _, c := range []struct {
+		name           string
+		action, person func(id uuid.UUID) []*pb.Mutation
+		note           bool
+		kind, rrule    string
+		reminders      int
+		status         string
+		priority       int
+	}{
+		{name: "a repeat added", action: func(id uuid.UUID) []*pb.Mutation { return []*pb.Mutation{allDayOn(id, "2026-12-14")} },
+			person: func(id uuid.UUID) []*pb.Mutation { return []*pb.Mutation{repeat(id, "FREQ=WEEKLY")} },
+			kind:   "all_day", rrule: "FREQ=WEEKLY", status: "todo"},
+		{name: "a repeat changed", action: func(id uuid.UUID) []*pb.Mutation {
+			return []*pb.Mutation{allDayOn(id, "2026-12-14"), repeat(id, "FREQ=DAILY")}
+		}, person: func(id uuid.UUID) []*pb.Mutation { return []*pb.Mutation{repeat(id, "FREQ=WEEKLY")} },
+			kind: "all_day", rrule: "FREQ=WEEKLY", status: "todo"},
+		{name: "a reminder added", action: func(id uuid.UUID) []*pb.Mutation { return []*pb.Mutation{timed(id, 15)} },
+			person: func(id uuid.UUID) []*pb.Mutation {
+				return []*pb.Mutation{taskUpdate(id, &pb.Task{Reminders: []*pb.Reminder{{Kind: &pb.Reminder_BeforeMin{BeforeMin: 60}},
+					{Kind: &pb.Reminder_BeforeMin{BeforeMin: 15}}}}, "reminders")}
+			}, kind: "timed", reminders: 2, status: "todo"},
+		{name: "a note's priority", note: true, action: func(id uuid.UUID) []*pb.Mutation {
+			return []*pb.Mutation{taskUpdate(id, &pb.Task{Status: pb.TaskStatus_TASK_STATUS_TODO}, "status")}
+		}, person: func(id uuid.UUID) []*pb.Mutation {
+			return []*pb.Mutation{taskUpdate(id, &pb.Task{Priority: 3}, "priority")}
+		},
+			kind: "none", status: "todo", priority: 3},
+	} {
+		t.Run(c.name, func(t *testing.T) {
+			e := newEnv(t)
+			id := uuid.New()
+			m := createTask(id, e.inbox, "Water")
+			if c.note {
+				m.GetTask().Status = pb.TaskStatus_TASK_STATUS_NOTE
+			}
+			wantAcks(t, e.apply(e.ctx, m))
+			act := e.record(c.action(id)...)
+			wantAcks(t, e.apply(e.ctx, c.person(id)...))
+
+			out, err := e.undo(act)
+			if err != nil {
+				t.Fatal(err)
+			}
+			wantOutcomeIs(t, out, 0, 1, "Water")
+			kind, rrule, reminders, status, priority := state(e, id)
+			if kind != c.kind || rrule != c.rrule || reminders != c.reminders || status != c.status || priority != c.priority {
+				t.Fatalf("task %s %q %d reminders %s priority %d, want %s %q %d %s %d: what the person set is kept", kind, rrule, reminders,
+					status, priority, c.kind, c.rrule, c.reminders, c.status, c.priority)
+			}
+		})
 	}
 }

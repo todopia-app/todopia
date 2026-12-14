@@ -267,7 +267,7 @@
     `undoSummary`: "Undone." / "Undone. 2 tasks kept the changes you made afterwards." / "Nothing was undone: 1 task
     kept …" (the noun the kept items' kind: task, list, tag, item when mixed). Refusals: a malformed, unknown, another
     account's or another assistant's id alike `errNoAction` ("This assistant made no change with that id: each
-    change's answer gives its action_id."), `errUndone`, `errTooOld`, `errUndoPaid` (§3.3's message, "changes are
+    change's answer gives its action_id."), `errUndone` (also the loser of two undos at once), `errTooOld`, `errUndoPaid` (§3.3's message, "changes are
     paused, undoing one too": nothing changed, the action stays undoable), `errTooLarge`, and an undo the engine refused
     whole (`actions.ErrRefused`, ruling R35: nothing changed, the change still undoable) as `refusedUndo` — "todopia
     could not undo that change right now, so nothing was changed: “Step” is in a list or task that is in Trash now

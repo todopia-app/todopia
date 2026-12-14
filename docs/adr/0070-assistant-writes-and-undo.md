@@ -49,7 +49,12 @@ person's other devices; the engine already loads each mutation's own row under t
      (list, parent, order) and status (with its completion time, compared but never written), each other field alone;
      a list's place (parent, order). A row's UPDATE steps go back as one UPDATE of the groups that still hold what the
      action wrote; a group changed since is kept. Nothing in Trash is changed or brought back: a row the person
-     trashed after the assistant's change keeps it (delete beats update).
+     trashed after the assistant's change keeps it (delete beats update). Groups are not independent in the planner:
+     its normalization clears a repeat and the reminders with the schedule, drops reminders of the other kind, clears a
+     note's priority. So a group goes back only if the planner's own merge and normalization of the row as it would be
+     written change nothing else — a group that would erase a field the person owns now (their repeat, their reminder,
+     their priority) is kept with the row counted kept, until no written group does (ruling R37); the planner's code
+     decides, never a copy of its rules.
    - **Creates, Trash and links:** a create goes to Trash in a new batch per root (what it created inside goes with
      it); a move to Trash restores its batch while the row is still in it; a restore trashes its root again while live;
      a link made is unlinked, a link removed made again with its id, while both ends are live. A tag's deletion is a
@@ -65,7 +70,9 @@ person's other devices; the engine already loads each mutation's own row under t
    - **Once, atomically, no redo:** the undo's push carries `actions.WithUndo`; the hook marks the action undone in that
      push's transaction only where it is not yet, and rolls the push back otherwise, so two undos at once never both
      apply. An undo with nothing to send (everything kept: nothing left to undo) is marked by the same conditional
-     UPDATE alone. One whose every mutation the engine refuses changes nothing and is not marked: the answer says why
+     UPDATE alone. One whose every mutation the engine refuses changes nothing and is not marked — unless another undo
+     won meanwhile (its stale inverse is then refused whole, no hook runs, so the action is read again: "undone
+     already"): the answer says why
      in words (the engine's messages, which name ids, are logged), and the person can undo it once the blocker is gone
      (a parent restored from Trash). One refused in part is marked, its refused items counted with the kept ones. The
      undo is no action of its own. `WithMeta` and `WithUndo` share one context key.

@@ -171,6 +171,15 @@ func Undo(ctx context.Context, db *pgxpool.Pool, e Applier, now time.Time, user,
 		}
 	}
 	if !applied {
+		// Refused whole, nothing changed and no hook ran: an undo that won a race against this one leaves the rows so
+		// that every mutation planned before it fails (the create's row in Trash already, the batch restored already).
+		again, err := Load(ctx, db, user, id)
+		if err != nil {
+			return Outcome{}, fmt.Errorf("actions: undo %s: read the action again: %w", id, err)
+		}
+		if again.UndoneAt != nil {
+			return Outcome{}, ErrAlreadyUndone
+		}
 		return Outcome{}, &RefusedError{Refused: refused}
 	}
 	return p.outcome(), nil

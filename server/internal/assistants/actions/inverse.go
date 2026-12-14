@@ -167,9 +167,20 @@ func (p *plan) findUnits() {
 		}
 	}
 	for _, un := range p.series {
-		after := rowOf(p.a.Steps[un.run[len(un.run)-1]].After)
+		before, after := rowOf(p.a.Steps[un.run[0]].Before), rowOf(p.a.Steps[un.run[len(un.run)-1]].After)
 		cur := p.sim[un.series]
 		un.holds = live(cur) && sameGroup(cur, after, schedulePaths) && sameGroup(cur, after, repeatPaths)
+		if !un.holds {
+			continue
+		}
+		// The series' schedule and repeat must go back whole, the planner's normalization allowing (R37).
+		write, _ := p.choose(pb.EntityKind_ENTITY_KIND_TASK, before, after, cur, un, nil)
+		write, _ = settle(pb.EntityKind_ENTITY_KIND_TASK, cur, before, write)
+		for _, g := range [][]string{schedulePaths, repeatPaths} {
+			if !sameGroup(before, after, g) && !slices.ContainsFunc(write, func(w []string) bool { return w[0] == g[0] }) {
+				un.holds = false
+			}
+		}
 	}
 	// The subtasks a series' advance reopened: a run of the status alone, closed to to-do, after the series' step, of a
 	// task below it now (the nearest series above).
@@ -420,7 +431,9 @@ func (p *plan) emit(m *pb.Mutation, owner uuid.UUID) {
 	p.owner = append(p.owner, owner)
 }
 
-// revert puts back the groups of a run of a row's UPDATE steps (see Inverse), one UPDATE for them all.
+// revert puts back the groups of a run of a row's UPDATE steps (see Inverse), one UPDATE for them all: the groups
+// choose picks, less those the planner's normalization would not keep or that would make it change what the person
+// owns now (settle, ruling R37).
 func (p *plan) revert(kind pb.EntityKind, id uuid.UUID, run []int) {
 	before, after := rowOf(p.a.Steps[run[0]].Before), rowOf(p.a.Steps[run[len(run)-1]].After)
 	if before == nil || after == nil {
@@ -432,39 +445,22 @@ func (p *plan) revert(kind pb.EntityKind, id uuid.UUID, run []int) {
 	}
 	reopened := p.unitOf[id]
 	cur := p.sim[id]
-	keep := func() {
-		if reopened != nil && !reopened.holds {
-			return // kept with its unit, counted by the series
-		}
+	write, kept := p.choose(kind, before, after, cur, series, reopened)
+	write, unsafe := settle(kind, cur, before, write)
+	// A subtask its unit's kept reopening leaves as it is counts with the series.
+	if (kept || len(unsafe) > 0) && (reopened == nil || reopened.holds) {
 		p.kept(id)
-	}
-	var paths, compared []string
-	for _, g := range Groups[kind] {
-		if sameGroup(before, after, g) {
-			continue
-		}
-		switch {
-		case !live(cur):
-			keep()
-		case series != nil && (g[0] == schedulePaths[0] || g[0] == repeatPaths[0]):
-			if !series.holds {
-				p.kept(id)
-				continue
-			}
-			paths, compared = append(paths, written(g)...), append(compared, g...)
-		case reopened != nil && !reopened.holds:
-		case sameGroup(cur, after, g):
-			paths, compared = append(paths, written(g)...), append(compared, g...)
-		case !sameGroup(cur, before, g):
-			keep()
-		}
 	}
 	p.undone(id)
 	if reopened != nil {
 		p.undone(reopened.series)
 	}
-	if len(paths) == 0 {
+	if len(write) == 0 {
 		return
+	}
+	var paths, compared []string
+	for _, g := range write {
+		paths, compared = append(paths, written(g)...), append(compared, g...)
 	}
 	m := &pb.Mutation{Entity: kind, Id: id.String(), Op: pb.Op_OP_UPDATE, Mask: &fieldmaskpb.FieldMask{Paths: paths}}
 	switch r := patchOf(before, paths).(type) {
@@ -477,6 +473,34 @@ func (p *plan) revert(kind pb.EntityKind, id uuid.UUID, run []int) {
 	}
 	setFields(cur, before, compared)
 	p.emit(m, id)
+}
+
+// choose is the groups of a run (its row before and after, the row now) that go back, in Groups' order, and whether
+// one is kept: each group the run changed, while it still holds what the run wrote (one already back needs nothing);
+// none of a row not live; a series' schedule and repeat with its unit; a reopened subtask's status only with its
+// unit holding.
+func (p *plan) choose(kind pb.EntityKind, before, after, cur protoreflect.Message, series, reopened *unit) (write [][]string, kept bool) {
+	for _, g := range Groups[kind] {
+		if sameGroup(before, after, g) {
+			continue
+		}
+		switch {
+		case !live(cur):
+			kept = true
+		case series != nil && (g[0] == schedulePaths[0] || g[0] == repeatPaths[0]):
+			if series.holds {
+				write = append(write, g)
+			} else {
+				kept = true
+			}
+		case reopened != nil && !reopened.holds:
+		case sameGroup(cur, after, g):
+			write = append(write, g)
+		case !sameGroup(cur, before, g):
+			kept = true
+		}
+	}
+	return write, kept
 }
 
 // uncreate moves created row id to Trash when it goes (findTrashing) and the row it is in does not go with it.

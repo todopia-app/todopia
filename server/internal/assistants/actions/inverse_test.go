@@ -480,3 +480,62 @@ func TestGroupsCoverEveryField(t *testing.T) {
 		t.Error("no list place group [parent_id sort_key]")
 	}
 }
+
+// Ruling R37: a group goes back only if the planner's own normalization, applied to the row as it would be written,
+// leaves every other field as it is — a field the person owns now is never erased by a group put back. Putting an
+// undated task's schedule back to none would clear a repeat the person added since (A5), a reminder the person added
+// (O2); putting a note back would clear the priority the person set since (ADR 0030): each such group is kept, and
+// the row counted kept. Where nothing of the person's is in the way, the same groups go back.
+func TestInverseKeepsGroupsNormalizationWouldErase(t *testing.T) {
+	n := names{}
+	at := func(t *pb.Task) {
+		t.ScheduleKind, t.Tz = pb.ScheduleKind_SCHEDULE_KIND_TIMED, "Europe/Chisinau"
+		t.StartAt = timestamppb.New(time.Date(2026, 12, 14, 8, 0, 0, 0, time.UTC))
+		t.EndAt = timestamppb.New(time.Date(2026, 12, 14, 9, 0, 0, 0, time.UTC))
+	}
+	remind := func(mins ...uint32) []*pb.Reminder {
+		var out []*pb.Reminder
+		for _, m := range mins {
+			out = append(out, &pb.Reminder{Kind: &pb.Reminder_BeforeMin{BeforeMin: m}})
+		}
+		return out
+	}
+
+	water := task(n.id("Water"), "Water")
+	waterAfter := with(water, func(t *pb.Task) { allDay(t, "2026-12-14", "2026-12-14") })
+	waterNow := with(waterAfter, func(t *pb.Task) { t.Rrule, t.RepeatMode = "FREQ=WEEKLY", pb.RepeatMode_REPEAT_MODE_DUE })
+
+	plants := task(n.id("Plants"), "Plants")
+	plantsAfter := with(plants, func(t *pb.Task) {
+		allDay(t, "2026-12-14", "2026-12-14")
+		t.Rrule, t.RepeatMode = "FREQ=DAILY", pb.RepeatMode_REPEAT_MODE_DUE
+	})
+	plantsNow := with(plantsAfter, func(t *pb.Task) { t.Rrule = "FREQ=WEEKLY" })
+
+	call := task(n.id("Call"), "Call")
+	callAfter := with(call, func(t *pb.Task) { at(t); t.Reminders = remind(15) })
+	callNow := with(callAfter, func(t *pb.Task) { t.Reminders = remind(15, 60) })
+
+	idea := with(task(n.id("Idea"), "Idea"), func(t *pb.Task) { t.Status = pb.TaskStatus_TASK_STATUS_NOTE })
+	ideaAfter := with(idea, func(t *pb.Task) { t.Status = pb.TaskStatus_TASK_STATUS_TODO })
+	ideaNow := with(ideaAfter, func(t *pb.Task) { t.Priority = 3 })
+
+	meet := task(n.id("Meet"), "Meet")
+	meetAfter := with(meet, func(t *pb.Task) { at(t); t.Reminders = remind(15) })
+
+	muts, out := actions.Inverse(action(update(water, waterAfter), update(plants, plantsAfter), update(call, callAfter),
+		update(idea, ideaAfter), update(meet, meetAfter)),
+		now(waterNow, plantsNow, callNow, ideaNow, meetAfter))
+	wantLines(t, n, muts, "TASK UPDATE Meet [schedule_kind start_date end_date start_at end_at tz reminders]")
+	wantOutcome(t, out, actions.Outcome{Undone: 1, Kept: 4, KeptTitles: []string{"Water", "Plants", "Call", "Idea"},
+		KeptKind: pb.EntityKind_ENTITY_KIND_TASK})
+
+	// Keeping the trigger can make another group safe: the schedule (and with it the person's repeat) stays, the
+	// default reminder the action added still goes.
+	gym := task(n.id("Gym"), "Gym")
+	gymAfter := with(gym, func(t *pb.Task) { at(t); t.Reminders = remind(15) })
+	gymNow := with(gymAfter, func(t *pb.Task) { t.Rrule, t.RepeatMode = "FREQ=WEEKLY", pb.RepeatMode_REPEAT_MODE_DUE })
+	muts, out = actions.Inverse(action(update(gym, gymAfter)), now(gymNow))
+	wantLines(t, n, muts, "TASK UPDATE Gym [reminders]")
+	wantOutcome(t, out, actions.Outcome{Kept: 1, KeptTitles: []string{"Gym"}, KeptKind: pb.EntityKind_ENTITY_KIND_TASK})
+}

@@ -52,7 +52,7 @@
   - The row outlives its grant: `grant_id` goes NULL (a hosted assistant's reconnect replaces its grant) and
     `client_id` / `client_name` stay, so the action is still shown and undoable by its client
     (`TestActionOutlivesItsGrant`).
-- **Undo (`undo.go`, `inverse.go`, `groups.go`):** `Undo(ctx, db, e Applier, now, user, id, only Only) (Outcome,
+- **Undo (`undo.go`, `inverse.go`, `groups.go`, `normalize.go`):** `Undo(ctx, db, e Applier, now, user, id, only Only) (Outcome,
   error)` — `Applier` is `tools.Applier`'s method set (this package cannot import tools); `now` the engine's clock;
   `Only{}` any of the account's actions (Settings), `Only{ClientID}` only that client's (a hosted assistant: every
   connection, its reconnects included), `Only{ClientID, GrantID}` only that connection's (an assistant on a computer;
@@ -71,7 +71,9 @@
   where NULL; 0 rows → `ErrAlreadyUndone`, the push rolls back: `TestHookRefusesASecondUndo`), so two undos at once
   never both apply; an inverse with nothing to send (everything kept: nothing left to undo) is marked by the same
   conditional UPDATE alone. A push the engine refuses whole marks nothing (`ErrRefused`,
-  `TestUndoRefusedWholeStaysUndoable`); one refused in part is marked, its refused items counted kept — not undone —
+  `TestUndoRefusedWholeStaysUndoable`) — unless the action was undone meanwhile: no hook ran, so Undo reads the action
+  again and answers `ErrAlreadyUndone` (the loser of two undos at once, whose stale inverse the engine refuses whole:
+  `TestUndoLoserOfARace`, a racer `Applier` that completes the other undo first); one refused in part is marked, its refused items counted kept — not undone —
   by title (`TestUndoPartlyRefusedReportsKept`). The undo is no action (no redo); `WithMeta` and `WithUndo` share one
   context key, the later wins (`TestUndoAndMetaExclusive`).
   - `Inverse(a, current) ([]*pb.Mutation, Outcome)` is a pure function over the action and the rows now (unit tests in
@@ -82,7 +84,16 @@
     (`completed_at` compared, never written: it follows the status), each other field alone; a list's place
     `parent_id sort_key`; `TestGroupsCoverEveryField`), each group the action changed going back only while the whole
     group still holds what it wrote (kept and counted otherwise; already back counts undone); a row in Trash or purged
-    keeps everything (delete beats update: no UPDATE of a trashed row, no restore). A create goes to Trash even if
+    keeps everything (delete beats update: no UPDATE of a trashed row, no restore).
+  - **Normalization (ruling R37, `settle`):** the groups chosen go back only as far as the planner's own
+    normalization allows — the codec's merge (`entity.TaskCodec{}.Merge`, `TagCodec`) of the row now with them written,
+    then `task.Normalize` (`tag.Normalize`; a list has none), never a copy of its rules. A group normalization would
+    change cannot go back as written; one whose write-back makes it change a group not written — a field the person
+    owns now: a schedule put back to none would clear their repeat (A5) or reminders (O2), a note put back their
+    priority — is the trigger (the group whose removal alone stops it; all written when none alone does): both kept,
+    the row counted kept, repeated until stable (keeping the schedule can let the action's default reminder go back:
+    `TestInverseKeepsGroupsNormalizationWouldErase`, `TestUndoKeepsWhatNormalizationWouldErase`). A repeat unit holds
+    only if its series' schedule and repeat survive it. A create goes to Trash even if
     edited since (a DELETE without a batch, Undo mints it), a row created under another created one going with it (no
     batch of its own) unless the person moved it out since, the links made on what it created going to Trash with
     their task; one already in Trash or purged is left. A DELETE restores its batch while the row is still in it; a
