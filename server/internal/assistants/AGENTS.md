@@ -85,8 +85,9 @@
     later steps' inverses leave them: a row's UPDATE steps (consecutive in its own steps) go back as **one** UPDATE to
     the row before the first of them, group by group (`Groups`: the web's masks — a task's schedule `SCHEDULE_PATHS`,
     repeat `REPEAT_PATHS`, `reminders`, place `list_id parent_task_id sort_key`, status `status completed_at`
-    (`completed_at` compared, never written: it follows the status), each other field alone; a list's place
-    `parent_id sort_key`; `TestGroupsCoverEveryField`), each group the action changed going back only while the whole
+    (`completed_at` compared, never written: it follows the status), each other field alone (`goal_id` too, as goals'
+    `setTaskGoal` writes it); a list's place `parent_id sort_key`; `TestGroupsCoverEveryField`), each group the action
+    changed going back only while the whole
     group still holds what it wrote (kept and counted otherwise; already back counts undone); a row in Trash or purged
     keeps everything (delete beats update: no UPDATE of a trashed row, no restore).
   - **Normalization (ruling R37, `settle`):** the groups chosen go back only as far as the planner's own

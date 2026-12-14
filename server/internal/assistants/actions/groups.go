@@ -23,7 +23,7 @@ var Groups = map[pb.EntityKind][][]string{
 		{"reminders"},
 		{"list_id", "parent_task_id", "sort_key"},
 		{"status", "completed_at"},
-		{"title"}, {"description_md"}, {"priority"}, {"header_sort_key"}, {"cover"},
+		{"title"}, {"description_md"}, {"priority"}, {"header_sort_key"}, {"cover"}, {"goal_id"},
 	},
 	pb.EntityKind_ENTITY_KIND_LIST: {
 		{"parent_id", "sort_key"},
