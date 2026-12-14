@@ -85,7 +85,9 @@
   context key, the later wins (`TestUndoAndMetaExclusive`).
   - `Inverse(a, current, holding) ([]*pb.Mutation, Outcome, error)` is a pure function over the action, the rows now and the containers holding a row of the person's (unit
     tests in `inverse_test.go` build both in memory); its error is a row that does not decode or encode (bad stored
-    data, named by kind and id, never a title): Undo fails then rather than guess (`TestInverseFailsOnARowThatDoesNotDecode`). It runs the action backwards, each step's inverse on the rows as the
+    data, named by kind and id, never a title): Undo fails then rather than guess (`TestInverseFailsOnARowThatDoesNotDecode`);
+    a stored UPDATE step without its row before or after is kept, counted, its row unwritten and in no repeat unit —
+    never a panic (`TestInverseKeepsMalformedSteps`). It runs the action backwards, each step's inverse on the rows as the
     later steps' inverses leave them: a row's UPDATE steps (consecutive in its own steps) go back as **one** UPDATE to
     the row before the first of them, group by group (`Groups`: the web's masks — a task's schedule `SCHEDULE_PATHS`,
     repeat `REPEAT_PATHS`, `reminders`, place `list_id parent_task_id sort_key`, status `status completed_at`

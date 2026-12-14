@@ -646,6 +646,26 @@ func TestInverseKeepsRowsPurgedSince(t *testing.T) {
 	wantOutcome(t, out, actions.Outcome{Undone: 1, Kept: 1, KeptTitles: []string{"Notes"}, KeptKind: pb.EntityKind_ENTITY_KIND_TASK})
 }
 
+// A stored step whose row before or after is missing (bad stored data) never panics the inverse: its row is kept,
+// counted, and nothing is written to it — a repeating task's run included (no unit), and a subtask's lone UPDATE.
+func TestInverseKeepsMalformedSteps(t *testing.T) {
+	n := names{}
+	series := with(task(n.id("Standup"), "Standup"), func(t *pb.Task) {
+		allDay(t, "2026-12-13", "2026-12-13")
+		t.Rrule, t.RepeatMode = "FREQ=DAILY", pb.RepeatMode_REPEAT_MODE_DUE
+	})
+	advanced := with(series, func(t *pb.Task) { allDay(t, "2026-12-14", "2026-12-14") })
+	copied := with(task(n.id("copy"), "Standup"), func(t *pb.Task) { allDay(t, "2026-12-13", "2026-12-13"); t.Status = pb.TaskStatus_TASK_STATUS_DONE })
+	noAfter := actions.Step{Entity: pb.EntityKind_ENTITY_KIND_TASK, ID: uuid.MustParse(series.Id), Op: pb.Op_OP_UPDATE, Before: row(advanced),
+		After: &pb.Change{Entity: pb.EntityKind_ENTITY_KIND_TASK, EntityId: series.Id}}
+	notes := subtask(n.id("Notes"), uuid.MustParse(series.Id), "Notes")
+	noBefore := actions.Step{Entity: pb.EntityKind_ENTITY_KIND_TASK, ID: uuid.MustParse(notes.Id), Op: pb.Op_OP_UPDATE, After: row(notes)}
+
+	muts, out := inverse(t, action(create(copied), update(series, advanced), noAfter, noBefore), now(advanced, copied, notes))
+	wantLines(t, n, muts, "TASK DELETE copy")
+	wantOutcome(t, out, actions.Outcome{Undone: 1, Kept: 2, KeptTitles: []string{"Standup", "Notes"}, KeptKind: pb.EntityKind_ENTITY_KIND_TASK})
+}
+
 // A row that does not decode (bad stored data) is no reason to guess: the inverse fails, naming the row by its id, and
 // nothing is to be applied. A candidate the codec refuses to merge is only kept (TestInverseKeepsGroupChangedSince
 // and the others).

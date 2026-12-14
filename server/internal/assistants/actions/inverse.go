@@ -197,6 +197,9 @@ func (p *plan) findUnits() {
 			if un == nil {
 				run := p.runAt(u.ID, j)
 				before, after := rowOf(p.a.Steps[run[0]].Before), rowOf(p.a.Steps[run[len(run)-1]].After)
+				if before == nil || after == nil {
+					break // a stored step without its row (bad data): no unit, the run is kept (revert)
+				}
 				if sameGroup(before, after, schedulePaths) && sameGroup(before, after, repeatPaths) {
 					break // a series whose occurrence the action did not change: no unit
 				}
@@ -268,6 +271,9 @@ func (p *plan) reopens(steps []int) bool {
 		}
 	}
 	before, after := rowOf(p.a.Steps[steps[0]].Before), rowOf(p.a.Steps[steps[len(steps)-1]].After)
+	if before == nil || after == nil {
+		return false // a stored step without its row (bad data): kept by its revert
+	}
 	for _, g := range Groups[pb.EntityKind_ENTITY_KIND_TASK] {
 		if g[0] != "status" && !sameGroup(before, after, g) {
 			return false
@@ -485,6 +491,7 @@ func (p *plan) emit(m *pb.Mutation, owner uuid.UUID) {
 func (p *plan) revert(kind pb.EntityKind, id uuid.UUID, run []int) {
 	before, after := rowOf(p.a.Steps[run[0]].Before), rowOf(p.a.Steps[run[len(run)-1]].After)
 	if before == nil || after == nil {
+		p.kept(id) // a stored step without its row (bad data): nothing to compare, nothing written
 		return
 	}
 	series := p.series[id]
