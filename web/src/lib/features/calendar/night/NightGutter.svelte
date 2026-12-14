@@ -284,6 +284,12 @@
     background: linear-gradient(var(--night-strip-bg), var(--night-strip-bg)), var(--background);
     cursor: var(--cursor-hand);
   }
+  .moon {
+    margin-left: auto;
+    padding-right: var(--space-2);
+    color: color-mix(in oklch, var(--muted-foreground) 52%, transparent);
+    line-height: 1;
+  }
   /* Open: the controls at their minutes on the linear day, at the gutter's left edge (a wide one runs right, over the
      wash). Centred on its line (a control is 1.25rem tall), a handle hangs inside the body instead where that would
      cross the body's top or bottom edge (`clamp`), its edge still on the line. The wake handle carries the collapse
