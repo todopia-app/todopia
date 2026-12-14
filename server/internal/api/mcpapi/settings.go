@@ -143,27 +143,15 @@ func (a *api) actionsList(w http.ResponseWriter, r *http.Request) {
 		rows = rows[:actionsPage]
 		next = encodeCursor(rows[actionsPage-1])
 	}
-	// An action keeps no grant's view; the known key is the one of the account's live grant of the same client.
-	known := map[string]string{}
-	if gs, err := a.d.Grants.List(r.Context(), user); err == nil {
-		for _, g := range gs {
-			if g.Known != "" {
-				known[g.ClientID] = g.Known
-			}
-		}
-	} else {
-		a.fail(r, "settings: list grants", err)
-	}
 	out := make([]actionView, 0, len(rows))
 	for _, e := range rows {
 		v := actionView{
-			ID: e.ID.String(), Client: e.ClientName, Tool: e.Tool, Summary: e.Summary, Titles: e.Titles,
+			ID: e.ID.String(), Client: e.ClientName, Known: e.Known, Tool: e.Tool, Summary: e.Summary, Titles: e.Titles,
 			CreatedAt: e.CreatedAt, Undone: e.UndoneAt != nil,
 		}
 		if v.Titles == nil {
 			v.Titles = []string{}
 		}
-		v.Known = known[e.ClientID]
 		out = append(out, v)
 	}
 	writeJSON(w, http.StatusOK, struct {

@@ -28,8 +28,9 @@
   - **Settings → AI assistants** (`settings.go`; `session.Require`, `no-store`, the exact `Origin` on writes as the consent
     POST): `GET /api/assistants/grants` → `[{"id","name","known","native","write","createdAt","lastUsedAt"}]` (newest
     first; `native` = `!Grant.Hosted`; `name` and `known` are what the consent page showed, stored on the grant at approval
-    (`Approval.Known`, ruling R41: never re-derived from the client's registered redirects); an action's `known` is its
-    client's live grant's); `DELETE /api/assistants/grants/{id}` → `204` (`Grants.Revoke`; unknown or
+    (`Approval.Known`, ruling R41: never re-derived from the client's registered redirects); an action's `known` is the one
+    stored with it, as the name is (R42: `Caller.Known` → `Meta.Known` → `assistant_action.known`, so it outlives
+    Disconnect); `DELETE /api/assistants/grants/{id}` → `204` (`Grants.Revoke`; unknown or
     another account's → `404 not_found`); `GET /api/assistants/actions?cursor=` → `{"actions":[{"id","client","known",
     "tool","summary","titles","createdAt","undone"}],"next"}`, 20 a page, the last 30 days (`actions.Page`), `next` an
     opaque base64url cursor of the last entry's `(created_at µs, id)` (`""` at the end), a malformed one `400
@@ -46,7 +47,7 @@
     with `Allow: POST`), behind `auth.RequireBearerToken` (see the invariants).
 - **Layer:** 6 (api).
 - **May import:** `identity/grant`, `identity/secret` (`DecodeChallenge`), `identity/session`, `api/authapi`
-  (`ClientIP`, `LimitKey`), `assistants/tools` (`Caller`, `CallerKey`), `assistants/actions` (Settings' list and undo), `planner` (`LoadZone`), `platform/db/q`
+  (`ClientIP`, `LimitKey`), `assistants/tools` (`Caller`, `CallerKey`), `assistants/actions` (Settings' list and undo), `planner` (`LoadZone`), `platform/pb` (reject codes, entity kinds), `platform/db/q`
   (`GetPersonalWorkspaceForUser`), `platform/ratelimit`, the go-sdk's `mcp` and `auth`. Tests also import `api/router`,
   `sync/engine`, `sync/entity` (a personal workspace) and `platform/db/*`.
 - **Must not import:** nothing imports it except `api/router` and `cmd/server`. No SQL or OAuth rules of its own

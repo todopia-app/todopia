@@ -72,7 +72,7 @@ func (r *Recorder) Hook(ctx context.Context, tx pgx.Tx, changes []engine.Change)
 	}
 	if err := q.New(tx).CreateAssistantAction(ctx, q.CreateAssistantActionParams{
 		ID: pgID(m.ID), UserID: pgID(user), WorkspaceID: pgID(changes[0].WorkspaceID), GrantID: grant,
-		ClientID: m.ClientID, ClientName: m.ClientName, Tool: m.Tool, Summary: m.Summary,
+		ClientID: m.ClientID, ClientName: m.ClientName, Known: m.Known, Tool: m.Tool, Summary: m.Summary,
 		Titles: titles(steps), Steps: raw, CreatedAt: pgtype.Timestamptz{Time: now, Valid: true},
 	}); err != nil {
 		return fmt.Errorf("actions: record action %s: %w", m.ID, err)

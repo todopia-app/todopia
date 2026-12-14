@@ -33,6 +33,9 @@ type Meta struct {
 	// ClientID and ClientName are the assistant's client id and its name at the time: the row keeps them when its
 	// grant goes (a hosted assistant's reconnect replaces it), so the action stays undoable by its client.
 	ClientID, ClientName string
+	// Known is the known assistant's key (grant.Known) at the time, "" when none: kept like ClientName, so the mark
+	// outlives the grant.
+	Known string
 	// Tool is the tool's name; Summary the one-line summary shown with the action.
 	Tool, Summary string
 }
@@ -87,8 +90,8 @@ type Step struct {
 type Action struct {
 	ID, UserID, WorkspaceID uuid.UUID
 	// GrantID is nil once the grant is gone.
-	GrantID                             *uuid.UUID
-	ClientID, ClientName, Tool, Summary string
+	GrantID                                    *uuid.UUID
+	ClientID, ClientName, Known, Tool, Summary string
 	// Titles are the steps' task titles and list and tag names, one per row, in step order.
 	Titles    []string
 	Steps     []Step
@@ -108,34 +111,13 @@ func Load(ctx context.Context, db q.DBTX, user, id uuid.UUID) (Action, error) {
 	return fromRow(row)
 }
 
-// List returns at most limit of user's actions, newest first; with before (an action of user), those after it.
-func List(ctx context.Context, db q.DBTX, user uuid.UUID, before *uuid.UUID, limit int) ([]Action, error) {
-	p := q.ListAssistantActionsParams{UserID: pgID(user), Lim: int32(limit)}
-	if before != nil {
-		p.Before = pgID(*before)
-	}
-	rows, err := q.New(db).ListAssistantActions(ctx, p)
-	if err != nil {
-		return nil, fmt.Errorf("actions: list: %w", err)
-	}
-	out := make([]Action, len(rows))
-	for i, r := range rows {
-		if out[i], err = fromRow(r); err != nil {
-			return nil, err
-		}
-	}
-	return out, nil
-}
-
 // Entry is an action as Settings lists it: no steps, which a list does not show and an undo loads itself.
 type Entry struct {
-	ID uuid.UUID
-	// GrantID is nil once the grant is gone.
-	GrantID                             *uuid.UUID
-	ClientID, ClientName, Tool, Summary string
-	Titles                              []string
-	CreatedAt                           time.Time
-	UndoneAt                            *time.Time
+	ID                                         uuid.UUID
+	ClientID, ClientName, Known, Tool, Summary string
+	Titles                                     []string
+	CreatedAt                                  time.Time
+	UndoneAt                                   *time.Time
 }
 
 // Cursor is a position in a user's action list: the (created_at, id) of the last entry of a page. A page after it
@@ -160,12 +142,8 @@ func Page(ctx context.Context, db q.DBTX, user uuid.UUID, since time.Time, after
 	out := make([]Entry, len(rows))
 	for i, r := range rows {
 		e := Entry{
-			ID: uuid.UUID(r.ID.Bytes), ClientID: r.ClientID, ClientName: r.ClientName, Tool: r.Tool, Summary: r.Summary,
+			ID: uuid.UUID(r.ID.Bytes), ClientID: r.ClientID, ClientName: r.ClientName, Known: r.Known, Tool: r.Tool, Summary: r.Summary,
 			Titles: r.Titles, CreatedAt: r.CreatedAt.Time,
-		}
-		if r.GrantID.Valid {
-			g := uuid.UUID(r.GrantID.Bytes)
-			e.GrantID = &g
 		}
 		if r.UndoneAt.Valid {
 			t := r.UndoneAt.Time
@@ -179,7 +157,7 @@ func Page(ctx context.Context, db q.DBTX, user uuid.UUID, since time.Time, after
 func fromRow(r q.AssistantAction) (Action, error) {
 	a := Action{
 		ID: uuid.UUID(r.ID.Bytes), UserID: uuid.UUID(r.UserID.Bytes), WorkspaceID: uuid.UUID(r.WorkspaceID.Bytes),
-		ClientID: r.ClientID, ClientName: r.ClientName, Tool: r.Tool, Summary: r.Summary, Titles: r.Titles,
+		ClientID: r.ClientID, ClientName: r.ClientName, Known: r.Known, Tool: r.Tool, Summary: r.Summary, Titles: r.Titles,
 		CreatedAt: r.CreatedAt.Time,
 	}
 	if r.GrantID.Valid {

@@ -364,7 +364,7 @@ func TestActionOutlivesItsGrant(t *testing.T) {
 	}
 }
 
-func TestLoadAndListAreTheAccountsOwn(t *testing.T) {
+func TestLoadIsTheAccountsOwn(t *testing.T) {
 	e := newEnv(t)
 	var ids []uuid.UUID
 	for _, title := range []string{"One", "Two", "Three"} {
@@ -376,25 +376,6 @@ func TestLoadAndListAreTheAccountsOwn(t *testing.T) {
 	other := e.newUser()
 	if _, err := actions.Load(e.ctx, e.pool, other, ids[0]); !errors.Is(err, actions.ErrNotFound) {
 		t.Fatalf("load of another account's action = %v, want ErrNotFound", err)
-	}
-	if got, err := actions.List(e.ctx, e.pool, other, nil, 10); err != nil || len(got) != 0 {
-		t.Fatalf("list of another account = %v (%v), want none", got, err)
-	}
-
-	first, err := actions.List(e.ctx, e.pool, e.user, nil, 2)
-	if err != nil {
-		t.Fatal(err)
-	}
-	if len(first) != 2 || first[0].ID != ids[2] || first[1].ID != ids[1] || !slices.Equal(first[0].Titles, []string{"Three"}) ||
-		len(first[0].Steps) != 1 {
-		t.Fatalf("first page = %+v, want the newest two", first)
-	}
-	rest, err := actions.List(e.ctx, e.pool, e.user, &first[1].ID, 2)
-	if err != nil {
-		t.Fatal(err)
-	}
-	if len(rest) != 1 || rest[0].ID != ids[0] {
-		t.Fatalf("second page = %+v, want the oldest", rest)
 	}
 }
 

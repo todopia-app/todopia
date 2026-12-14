@@ -38,6 +38,7 @@ type AssistantAction struct {
 	GrantID     pgtype.UUID
 	ClientID    string
 	ClientName  string
+	Known       string
 	Tool        string
 	Summary     string
 	Titles      []string

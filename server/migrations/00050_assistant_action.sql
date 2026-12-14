@@ -13,6 +13,7 @@ CREATE TABLE assistant_action (
     grant_id     uuid        REFERENCES assistant_grant (id) ON DELETE SET NULL,
     client_id    text        NOT NULL,
     client_name  text        NOT NULL,
+    known        text        NOT NULL DEFAULT '', -- the known assistant's key the grant carried at the time (R42)
     tool         text        NOT NULL,
     summary      text        NOT NULL,
     titles       text[]      NOT NULL,

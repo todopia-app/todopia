@@ -142,7 +142,7 @@ func (t *toolset) push(ctx context.Context, c Caller, tool, summary string, muts
 		}
 		m.ClientMutId = cmid.String()
 	}
-	actx := actions.WithMeta(ctx, actions.Meta{ID: actionID, GrantID: c.GrantID, ClientID: c.ClientID, ClientName: c.ClientName,
+	actx := actions.WithMeta(ctx, actions.Meta{ID: actionID, GrantID: c.GrantID, ClientID: c.ClientID, ClientName: c.ClientName, Known: c.Known,
 		Tool: tool, Summary: summary})
 	if results, err = t.d.Engine.Apply(actx, c.WorkspaceID, c.UserID, muts); err != nil {
 		return uuid.Nil, nil, fmt.Errorf("%s: apply: %w", tool, err)

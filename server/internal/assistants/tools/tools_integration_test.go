@@ -229,7 +229,7 @@ func (e *env) account() account {
 	}
 	e.mu.Lock()
 	e.callers[a.token] = tools.Caller{GrantID: a.grant, UserID: a.user, WorkspaceID: a.ws, ClientID: client,
-		ClientName: "Claude", Write: true, Hosted: true, Zone: "Europe/Chisinau"}
+		ClientName: "Claude", Known: "claude", Write: true, Hosted: true, Zone: "Europe/Chisinau"}
 	e.mu.Unlock()
 	return a
 }

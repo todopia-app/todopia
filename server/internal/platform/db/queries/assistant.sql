@@ -117,27 +117,17 @@ WHERE (c.kind = 2 AND c.created_at < sqlc.arg(registered_before)
 -- name: CreateAssistantAction :exec
 -- The assistants' action log (assistants/actions, migration 00050, ADR 0070): one row per assistant push that changed
 -- something, written in the push's transaction.
-INSERT INTO assistant_action (id, user_id, workspace_id, grant_id, client_id, client_name, tool, summary, titles, steps, created_at)
-VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11);
+INSERT INTO assistant_action (id, user_id, workspace_id, grant_id, client_id, client_name, known, tool, summary, titles, steps, created_at)
+VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12);
 
 -- name: GetAssistantAction :one
 SELECT * FROM assistant_action WHERE id = $1 AND user_id = $2;
-
--- name: ListAssistantActions :many
--- An account's actions, newest first; a page after `before` (an action of the account) starts below it.
-SELECT * FROM assistant_action a
-WHERE a.user_id = sqlc.arg(user_id)
-  AND (sqlc.narg(before)::uuid IS NULL
-       OR (a.created_at, a.id) < (SELECT b.created_at, b.id FROM assistant_action b
-                                  WHERE b.id = sqlc.narg(before) AND b.user_id = sqlc.arg(user_id)))
-ORDER BY a.created_at DESC, a.id DESC
-LIMIT sqlc.arg(lim);
 
 -- name: ListAssistantActionsPage :many
 -- Settings' page of an account's actions (ruling R40): newest first, no older than `since`, the page after the keyset
 -- (before_at, before_id) when given — the cursor holds the last item's values, so a pruned action never breaks paging.
 -- The steps are not read: a list shows none.
-SELECT id, grant_id, client_id, client_name, tool, summary, titles, created_at, undone_at
+SELECT id, client_id, client_name, known, tool, summary, titles, created_at, undone_at
 FROM assistant_action a
 WHERE a.user_id = sqlc.arg(user_id)
   AND a.created_at >= sqlc.arg(since)

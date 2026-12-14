@@ -216,12 +216,17 @@ func TestDisconnectRevokesGrant(t *testing.T) {
 
 // record pushes a task create as the assistant's action and returns its id; the action is made at the env's clock.
 func (e *env) record(client, clientName string, grantID *uuid.UUID, title string) uuid.UUID {
+	return e.recordKnown(client, clientName, "claude", grantID, title)
+}
+
+// recordKnown is record by an assistant with the known key.
+func (e *env) recordKnown(client, clientName, known string, grantID *uuid.UUID, title string) uuid.UUID {
 	e.t.Helper()
 	var inbox uuid.UUID
 	if err := e.pool.QueryRow(e.ctx, `SELECT id FROM list WHERE workspace_id = $1 AND kind = 'inbox'`, e.ws).Scan(&inbox); err != nil {
 		e.t.Fatal(err)
 	}
-	m := actions.Meta{ID: uuid.New(), ClientID: client, ClientName: clientName, Tool: "add_tasks", Summary: "Added " + title}
+	m := actions.Meta{ID: uuid.New(), ClientID: client, ClientName: clientName, Known: known, Tool: "add_tasks", Summary: "Added " + title}
 	if grantID != nil {
 		m.GrantID = *grantID
 	}
@@ -543,5 +548,24 @@ func TestGrantKnownIsWhatConsentShowed(t *testing.T) {
 	g = e.grantsOf(e.tok)
 	if len(g) != 1 || g[0].Known != "claude" || g[0].Name != "Claude" {
 		t.Fatalf("approved on claude.ai = %+v, want claude", g)
+	}
+}
+
+// R42: an action keeps the mark the consent page showed, as it keeps the name: Disconnect does not take it away, and
+// a reconnect elsewhere does not change it.
+func TestActionsKeepTheirMarkAfterDisconnect(t *testing.T) {
+	e := newEnv(t)
+	e.exchange(claudeID, claudeRedirect, true)
+	g := e.grantsOf(e.tok)[0]
+	gid := uuid.MustParse(g.ID)
+	e.recordKnown(claudeID, "Claude", "claude", &gid, "Before")
+	e.clk.add(time.Minute)
+	e.recordKnown("tpcl_other", "Planner", "", nil, "Unmarked")
+	if rec := e.send("DELETE", "/api/assistants/grants/"+g.ID, origin, e.tok); rec.Code != http.StatusNoContent {
+		t.Fatalf("Disconnect = %d", rec.Code)
+	}
+	p, _ := e.actionsOf(e.tok, "")
+	if len(p.Actions) != 2 || p.Actions[0].Known != "" || p.Actions[1].Known != "claude" || p.Actions[1].Client != "Claude" {
+		t.Fatalf("actions after Disconnect = %+v, want Claude's mark kept and the other unmarked", p.Actions)
 	}
 }

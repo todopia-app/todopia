@@ -49,7 +49,7 @@ func (a *api) verify(ctx context.Context, token string, r *http.Request) (*auth.
 		a.fail(r, "verify access", err)
 		return nil, errVerify
 	}
-	c := tools.Caller{GrantID: g.ID, UserID: g.UserID, WorkspaceID: g.WorkspaceID, ClientID: g.ClientID, ClientName: g.ClientName,
+	c := tools.Caller{GrantID: g.ID, UserID: g.UserID, WorkspaceID: g.WorkspaceID, ClientID: g.ClientID, ClientName: g.ClientName, Known: g.Known,
 		Hosted: g.Hosted, Zone: g.Zone}
 	scopes := make([]string, 0, len(g.Scopes))
 	for _, s := range g.Scopes {

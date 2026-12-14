@@ -622,6 +622,9 @@ func TestCreateTasksRecordsOneAction(t *testing.T) {
 	if n := e.count(`SELECT count(*) FROM assistant_action`); n != 1 {
 		t.Fatalf("%d actions, want 1", n)
 	}
+	if n := e.count(`SELECT count(*) FROM assistant_action WHERE known = 'claude'`); n != 1 {
+		t.Fatalf("the action does not carry the caller's known key (%d rows)", n)
+	}
 	var cmids int
 	if err := e.pool.QueryRow(e.ctx, `SELECT count(DISTINCT client_mut_id) FROM changes WHERE workspace_id = $1`, a.ws).Scan(&cmids); err != nil {
 		t.Fatal(err)

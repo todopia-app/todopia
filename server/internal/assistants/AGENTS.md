@@ -26,9 +26,8 @@
   action id (minted by the tool), the account (the push's actor, `entity.ActorFrom`), the workspace, the grant, the
   client's id and name at the time, the tool, the summary, the steps' titles, the steps and `created_at` (the push's
   clock, `entity.NowFrom`); a push whose context carries an undo (`WithUndo`) sets that action's `undone_at` instead.
-  `Load(db, user, id)` (`ErrNotFound`, another account's action included) and `List(db, user, before, limit)` (newest
-  first by `(created_at, id)`; a page after `before`) read it back. Settings' list is `Page(db, user, since, after
-  *Cursor, limit) []Entry` instead (ruling R40): newest first, no older than `since`, the page below the keyset
+  `Load(db, user, id)` (`ErrNotFound`, another account's action included) reads one back; Settings' list is `Page(db,
+  user, since, after *Cursor, limit) []Entry` (ruling R40): newest first, no older than `since`, the page below the keyset
   `Cursor{CreatedAt, ID}` (the last entry's own values, no lookup, so a pruned action never breaks paging), without
   the steps (`Entry`); `worker prune` deletes the rows older than `Window` (`PruneAssistantActions`).
 - **Steps:** one per root row of the push, in apply order — the row of a create, an update, a move to Trash or a purge
@@ -53,7 +52,8 @@
   - A recorded push without its action id, actor or clock, or with changes but no step (a batch purge, which no tool
     sends), is an error and rolls the push back: no assistant change goes unrecorded (`TestHookRefusesAPushWithoutSteps`).
   - The row outlives its grant: `grant_id` goes NULL (a hosted assistant's reconnect replaces its grant) and
-    `client_id` / `client_name` stay, so the action is still shown and undoable by its client
+    `client_id`, `client_name` and `known` (the grant's known assistant key at the time, ruling R42: Settings shows what the
+    consent page showed, even after Disconnect) stay, so the action is still shown and undoable by its client
     (`TestActionOutlivesItsGrant`).
 - **Undo (`undo.go`, `inverse.go`, `groups.go`, `normalize.go`):** `Undo(ctx, db, e Applier, now, user, id, only Only) (Outcome,
   error)` — `Applier` is `tools.Applier`'s method set (this package cannot import tools); `now` the engine's clock;

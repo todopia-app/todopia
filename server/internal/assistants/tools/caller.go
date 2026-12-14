@@ -13,6 +13,8 @@ type Caller struct {
 	GrantID, UserID, WorkspaceID uuid.UUID
 	// ClientID and ClientName are the assistant's, as the grant stores them.
 	ClientID, ClientName string
+	// Known is the known assistant's key the consent page showed (Grant.Known), "" when none.
+	Known string
 	// Write is the grant's tasks:write scope.
 	Write bool
 	// Hosted is the grant's: a hosted assistant (one grant per account, replaced on reconnect) undoes the changes of
