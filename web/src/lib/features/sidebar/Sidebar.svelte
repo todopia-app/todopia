@@ -1057,7 +1057,7 @@
                 aria-expanded={r.open}
                 onclick={() => commands.run("sidebar.toggleDone", { listId: r.listId })}
               >
-                <span class="chevron" class:open={r.open}><Icon name="chevron-right" size={16} /></span>
+                <span class="chevron" class:open={r.open}><Icon name="chevron-right" size={14} /></span>
                 Completed ({r.count})
               </button>
             </div>
@@ -1094,7 +1094,7 @@
                   aria-expanded={!r.collapsed}
                   onclick={() => commands.run("sidebar.toggleCollapsed", { key: priorityKey(g.priority) })}
                 >
-                  <span class="chevron" class:open={!r.collapsed}><Icon name="chevron-right" size={16} /></span>
+                  <span class="chevron" class:open={!r.collapsed}><Icon name="chevron-right" size={14} /></span>
                   <span class="label">{PRIORITY_LABELS[g.priority]}</span>
                   {#if r.openCount > 0}<span class="count">{r.openCount}<span class="sr-only"> open</span></span>{/if}
                 </button>
@@ -1129,7 +1129,7 @@
           {:else}
             <div class="slot" style:top="{s.index * rowHeight}px" style:translate={slideOf(s.index)} class:lifted={liftedOut(s.index)} style:height="{rowHeight}px" data-key={r.key}>
               <button type="button" class="toggle new-list" onclick={() => commands.run("list.new", {})}>
-                <Icon name="plus" size={16} />
+                <Icon name="plus" size={14} />
                 New list
               </button>
             </div>
@@ -1362,6 +1362,7 @@
   }
   .chevron {
     display: inline-flex;
+    color: color-mix(in oklch, var(--muted-foreground) 60%, transparent);
     transition: transform var(--transition-duration-fast) var(--ease-out);
   }
   .chevron.open {

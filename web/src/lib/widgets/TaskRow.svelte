@@ -527,7 +527,7 @@
     border: 0;
     border-radius: var(--radius-control);
     background: transparent;
-    color: var(--muted-foreground);
+    color: color-mix(in oklch, var(--muted-foreground) 60%, transparent);
     cursor: var(--cursor-hand);
     touch-action: manipulation;
   }

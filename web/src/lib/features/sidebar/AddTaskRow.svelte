@@ -31,7 +31,7 @@
   style:padding-left="calc({taskIndent(depth)} - var(--inset))"
   onclick={() => commands.run("task.new", { group })}
 >
-  <Icon name="plus" size={16} />
+  <Icon name="plus" size={14} />
   <span class="label">Add task</span>
   {#if inboxZero}<span class="zero">Inbox zero 🎉</span>{/if}
 </button>
