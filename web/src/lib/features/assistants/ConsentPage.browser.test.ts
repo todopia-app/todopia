@@ -24,8 +24,8 @@ const SWITCH = "Let it create and change tasks — every change can be undone in
 const CAUTION = "Only allow apps you trust.";
 const EXPIRED = "This request has expired. Start again from your assistant.";
 
-function setup(o: { client?: ClientInfo; request?: AssistantsClient["request"]; decide?: AssistantsClient["decide"] } = {}) {
-  const request = vi.fn(o.request ?? (async () => ok<ConsentRequest>({ client: o.client ?? CLAUDE, scopes: ["tasks:read", "tasks:write"] })));
+function setup(o: { client?: ClientInfo; scopes?: string[]; request?: AssistantsClient["request"]; decide?: AssistantsClient["decide"] } = {}) {
+  const request = vi.fn(o.request ?? (async () => ok<ConsentRequest>({ client: o.client ?? CLAUDE, scopes: o.scopes ?? ["tasks:read", "tasks:write"] })));
   const decide = vi.fn(o.decide ?? (async (_id: string, _d: Decision) => ok({ redirect: REDIRECT })));
   const client = { request, decide } as unknown as AssistantsClient;
   const assign = vi.fn((_url: string) => {});
@@ -35,6 +35,8 @@ function setup(o: { client?: ClientInfo; request?: AssistantsClient["request"]; 
 }
 
 const heading = (name: string) => page.getByRole("heading", { name: `${name} wants to use your todopia` });
+/** Focus is inside the consent dialog, where its own `Esc` and `Tab` handling sees the keys. */
+const focusInDialog = () => document.querySelector('[role="dialog"]')?.contains(document.activeElement) ?? false;
 const allow = () => page.getByRole("button", { name: "Allow", exact: true });
 const cancel = () => page.getByRole("button", { name: "Cancel", exact: true });
 
@@ -90,6 +92,51 @@ describe("ConsentPage", () => {
     expect(decide).toHaveBeenCalledWith(REQUEST, expect.objectContaining({ allow: true, write: false }));
   });
 
+  it("a request that asks only to read offers no switch and allows viewing only", async () => {
+    const { decide } = setup({ scopes: ["tasks:read"] });
+    await expect.element(heading("Claude")).toBeVisible();
+    await expect.element(page.getByText(SEES)).toBeVisible();
+    expect(page.getByRole("switch").elements()).toHaveLength(0);
+    expect(page.getByText(SWITCH).elements()).toHaveLength(0);
+    await allow().click();
+    expect(decide).toHaveBeenCalledWith(REQUEST, expect.objectContaining({ allow: true, write: false }));
+  });
+
+  it("after Done, focus is on its line in the dialog and Esc still closes it", async () => {
+    const { onclose } = setup();
+    await allow().click();
+    await expect.element(page.getByText("Done — go back to Claude.")).toHaveFocus();
+    await userEvent.keyboard("{Escape}");
+    expect(onclose).toHaveBeenCalledOnce();
+  });
+
+  it("after a failed answer, focus is on the alert in the dialog and Esc still closes it", async () => {
+    const { onclose } = setup({ decide: async () => ({ ok: false, code: "offline" }) });
+    await allow().click();
+    await expect.element(page.getByRole("alert")).toHaveFocus();
+    await userEvent.keyboard("{Escape}");
+    expect(onclose).toHaveBeenCalledOnce();
+  });
+
+  it("after an answer that came too late, focus is on the expired line and Esc still closes it", async () => {
+    const { onclose } = setup({ decide: async () => ({ ok: false, code: "expired" }) });
+    await allow().click();
+    await expect.element(page.getByText(EXPIRED)).toHaveFocus();
+    await userEvent.keyboard("{Escape}");
+    expect(onclose).toHaveBeenCalledOnce();
+  });
+
+  it("while the answer is in flight, focus stays in the dialog", async () => {
+    let answer!: (r: AssistantResult<{ redirect: string }>) => void;
+    const { onclose } = setup({ decide: () => new Promise((r) => (answer = r)) });
+    await allow().click();
+    await expect.element(allow()).toBeDisabled();
+    await expect.poll(focusInDialog).toBe(true);
+    await userEvent.keyboard("{Escape}");
+    expect(onclose).toHaveBeenCalledOnce();
+    answer(ok({ redirect: REDIRECT }));
+  });
+
   it("Cancel answers no and sends the browser back too", async () => {
     const denied = "https://claude.ai/api/mcp/auth_callback?error=access_denied&iss=x&state=s";
     const { decide, assign } = setup({ decide: async () => ok({ redirect: denied }) });
@@ -126,13 +173,23 @@ describe("ConsentPage", () => {
     expect(assign).not.toHaveBeenCalled();
   });
 
-  it("a request that could not load says why, and Try again asks again", async () => {
+  it("a request that could not load says why, and Try again asks again; focus stays in the dialog and Esc closes it", async () => {
     let calls = 0;
-    setup({ request: async () => (++calls === 1 ? { ok: false, code: "offline" } : ok({ client: CLAUDE, scopes: ["tasks:read"] })) });
+    const { onclose } = setup({ request: async () => (++calls === 1 ? { ok: false, code: "offline" } : ok({ client: CLAUDE, scopes: ["tasks:read", "tasks:write"] })) });
     await expect.element(page.getByRole("alert")).toHaveTextContent(errorText("offline"));
     await page.getByRole("button", { name: "Try again" }).click();
-    await expect.element(heading("Claude")).toBeVisible();
+    await expect.element(heading("Claude")).toHaveFocus();
     expect(calls).toBe(2);
+    await userEvent.keyboard("{Escape}");
+    expect(onclose).toHaveBeenCalledOnce();
+  });
+
+  it("a second failure to load keeps focus on its alert", async () => {
+    setup({ request: async () => ({ ok: false, code: "offline" }) });
+    await expect.element(page.getByRole("alert")).toBeVisible();
+    await page.getByRole("button", { name: "Try again" }).click();
+    await expect.element(page.getByRole("alert")).toHaveFocus();
+    expect(focusInDialog()).toBe(true);
   });
 
   it("Esc closes it without an answer", async () => {

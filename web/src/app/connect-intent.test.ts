@@ -64,6 +64,14 @@ describe("connect intent", () => {
     }
   });
 
+  it("a value that is not a consent request's id is no request (it is never navigated to)", () => {
+    for (const id of ["nope", "../settings", `${REQUEST}/x`, "", REQUEST.replaceAll("-", "")]) {
+      storage.items.set("tp.connect", JSON.stringify({ id, at: T0 }));
+      expect(take(T0)).toBeUndefined();
+      expect(storage.items.has("tp.connect")).toBe(false);
+    }
+  });
+
   it("a tab without storage (blocked or full) remembers nothing and never throws", () => {
     vi.stubGlobal("sessionStorage", {
       getItem() {

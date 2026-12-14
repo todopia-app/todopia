@@ -34,7 +34,8 @@ Measured with `size-limit` after `pnpm build` ("app shell", gz):
 | `Shell` takes it and navigates (with the intent's read) | 201.16 KB (+0.09) |
 | the host's lazy loader, its failure notice of its own | 201.33 KB (+0.17) |
 | the dialogs' failure notice shared with `ensureHosts` (`cantOpen`) | 201.28 KB (−0.05) |
-| **Final** (the shared marks' chunk named `assistants-words`) | **201.30 KB (+0.39)** |
+| the shared marks' chunk named `assistants-words` | 201.30 KB |
+| **Final** (a remembered request read as the route's path reads it, `parseRoute`) | **201.33 KB (+0.42)** |
 
 Tried and dropped: an `{#await import(…)}` block in the markup instead of the `$state` and `$effect` (+0.09 KB more);
 the marks and words in the client's chunk, one preload entry fewer (no gain beyond the ±0.08 KB that the hashed chunk
@@ -42,10 +43,10 @@ names move a build). The remaining bytes are the feature's floor.
 
 ## Decision
 
-1. **The app shell budget is 201.5 KB gz** (`web/.size-limit.json` "app shell"): the final 201.30 KB plus the ±0.08 KB
+1. **The app shell budget is 201.5 KB gz** (`web/.size-limit.json` "app shell"): the final 201.33 KB plus the ±0.08 KB
    jitter of the chunk names, rounded up to the next 0.25 KB.
 2. **New lazy budget:** `connect` (the consent chunk with its sheet, the marks' and the client's chunks) 4.5 KB
-   (3.81 KB).
+   (4.07 KB).
 3. **The lazy-chunk discipline stays:** the consent page and its host never enter the shell (`scripts/check-entry.mjs`
    `assistantsSources`, `connectSources`).
 

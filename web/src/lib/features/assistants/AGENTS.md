@@ -50,13 +50,18 @@ by a groove of `--background`, muted 15 px titles), as `features/billing`'s `Pla
   (`markOf`), the heading "{name} wants to use your todopia", the host line (`host` for a known assistant, "an app at
   {host}" for another, "an app on this computer" when `native`), "Only allow apps you trust." when there is no `known`,
   "It will be able to see your tasks, lists, tags and calendar.", the write switch (a native checkbox, `role="switch"`,
-  named by its label "Let it create and change tasks — every change can be undone in Settings.", on) and Allow (primary) /
-  Cancel. Each posts `client.decide(request, {allow, write, zone})` (both buttons and the switch disabled while in flight),
+  named by its label "Let it create and change tasks — every change can be undone in Settings.", on) only when the
+  request's `scopes` hold `tasks:write` (the server grants it only when asked and switched on; a read-only request sends
+  `write: false`), and Allow (primary) / Cancel. Each posts `client.decide(request, {allow, write, zone})` (both buttons
+  and the switch disabled while in flight, a second answer ignored),
   then `assign(redirect)` and "Done — go back to {name}." (`role="status"`); a failed answer is a `role="alert"` line
   (`errorText`) with the buttons offered again. A request the server no longer has (`not_found` on read — expired,
   answered or never one — or `expired` / `not_found` on answer) replaces the page with "This request has expired. Start
   again from your assistant."; any other failure to load is an alert with "Try again". `Esc` or a click outside calls
-  `onclose` without an answer (the request waits out its 10 minutes). Defaults: `createAssistantsClient()`,
+  `onclose` without an answer (the request waits out its 10 minutes). **Focus stays in the dialog:** `ui` `Dialog` handles
+  `Esc` and `Tab` on its panel only, so whenever the focused control is disabled or replaced — an answer in flight (the
+  heading), its outcome (the Done line, the expired line, the refusal's alert), "Try again" ("Loading…", then the heading
+  or the alert) — focus moves to the line that says what the page shows (`data-line`, `tabindex="-1"`, no ring). Defaults: `createAssistantsClient()`,
   `Intl.DateTimeFormat().resolvedOptions().timeZone`, `location.assign` (tests pass fakes). Its switch is drawn as
   `features/account`'s `Switch` (out of reach: `no-cross-feature`) and uses `checked` + `onchange`, not `bind:checked`
   (the binding's runtime helper would land in the shell's shared `ui` chunk, as `bind:open` did).

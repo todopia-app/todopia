@@ -4,6 +4,8 @@
 // `{id, at}`): it survives the password sign-in, the sign-up's code step and the OAuth round trip (a navigation away and
 // back in the same tab), and no other tab sees it. Dropped after 10 minutes, the pending request's own life.
 
+import { parseRoute } from "./router.svelte";
+
 const KEY = "tp.connect";
 const TTL = 10 * 60_000;
 
@@ -16,14 +18,19 @@ export function remember(id: string, now = Date.now()): void {
   }
 }
 
-/** The remembered request, once (it is removed), unless it is older than 10 minutes, from the future or not one. */
+/**
+ * The remembered request, once (it is removed), unless it is older than 10 minutes, from the future, or not a request's
+ * id as the consent route's path reads one (`parseRoute`): only that id is ever navigated to.
+ */
 export function take(now = Date.now()): string | undefined {
   try {
     const raw = sessionStorage.getItem(KEY);
     if (raw === null) return undefined;
     sessionStorage.removeItem(KEY);
     const { id, at } = (JSON.parse(raw) ?? {}) as { id?: unknown; at?: unknown };
-    return typeof id === "string" && typeof at === "number" && at <= now && now - at < TTL ? id : undefined;
+    if (typeof id !== "string" || typeof at !== "number" || at > now || now - at >= TTL) return undefined;
+    const route = parseRoute(`/app/connect/${id}`);
+    return route.name === "connect" && route.request === id ? id : undefined;
   } catch {
     // No storage, or not what `remember` wrote (it is gone already): no request.
     return undefined;
