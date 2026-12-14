@@ -553,6 +553,7 @@ export interface CommandArgs {
   "task.headerMove": { id: string; day: number; after: string | null; session: string; schedule?: Schedule; occurrence?: string };
   /** A calendar task dropped on the sidebar (calendar-to-sidebar spec): its date removed and the sidebar's target applied, one step. */
   "task.unscheduleTo": { id: string; to: Extract<DropTarget, { kind: "task-move" | "task-priority" | "task-retag" }> };
+  "task.unlinkGoalTo": { id: string; to: Extract<DropTarget, { kind: "task-move" | "task-priority" | "task-retag" }> };
   "task.indent": { id: string };
   "task.outdent": { id: string };
   /** One open sibling earlier / later in its list and parent (M4c A15); coalesce key `order:<id>`. */

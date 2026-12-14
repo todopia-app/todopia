@@ -6,8 +6,10 @@ import { ListKind, ScheduleKind, TaskStatus, type Goal, type GoalCheckin, type L
 import { commandDefs, createCommands, createRegistry, loadGoalStep } from "../src/lib/commands";
 import type { CommandContext } from "../src/lib/commands";
 import GoalPage from "../src/lib/features/goals/GoalPage.svelte";
+import type { DragItem } from "../src/lib/model/drop";
 import type { Search } from "../src/lib/search";
 import type { SyncEngine } from "../src/lib/sync";
+import type { DropZones } from "../src/lib/widgets";
 import { fakeAccess, fakeContext, fakeEngine } from "./commands-fixtures";
 import { goal, goalCheckin, list, settings, task } from "./sync-fixtures";
 
@@ -64,6 +66,8 @@ export async function mountGoalPage(
     lists?: List[];
     /** The app's task search over the engine (the steps' field offers its hits to link). */
     search?: (engine: SyncEngine) => Search;
+    /** The app's drop zones (the steps take the sidebar's drags and hand theirs over). */
+    zones?: DropZones<DragItem>;
     settings?: Partial<UserSettings>;
     target?: HTMLElement;
     canEdit?: boolean;
@@ -88,7 +92,7 @@ export async function mountGoalPage(
   const fanfare = vi.fn();
   let opener: (() => void) | undefined;
   const screen = await render(GoalPage, {
-    props: { engine, commands, search: o.search?.(engine), goalId: YT, today: TODAY, userId: "u1", theme: "light", fanfare, onlog: (open: () => void) => (opener = open) },
+    props: { engine, commands, search: o.search?.(engine), zones: o.zones, goalId: YT, today: TODAY, userId: "u1", theme: "light", fanfare, onlog: (open: () => void) => (opener = open) },
     ...(o.target ? { target: o.target } : {}),
   });
   return { engine, ctx, commands, screen, fanfare, openLog: () => opener!() };

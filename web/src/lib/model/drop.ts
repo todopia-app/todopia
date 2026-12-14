@@ -36,6 +36,11 @@ export type DragItem =
        * (`task.unscheduleTo`). Never with `group`: a set member dragged off the calendar goes alone.
        */
       offCalendar?: true;
+      /**
+       * Dragged off a goal page's steps (owner 2026-12-14): a sidebar drop also unlinks it from its goal
+       * (`task.unlinkGoalTo`), as `offCalendar` takes the date. Never with `group`.
+       */
+      offGoal?: true;
     }
   /**
    * `group`: the selected lists (list multi-selection spec §4.3), the grabbed `id` among them, in tree order, given

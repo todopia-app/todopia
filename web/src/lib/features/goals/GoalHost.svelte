@@ -3,8 +3,10 @@
   import type { Commands } from "../../commands";
   import { atWallTime, dateOfEpochDay, deviceZone, isoOfEpochDay, wallClock } from "../../core/time";
   import { liveGoal } from "../../model/goal";
+  import type { DragItem } from "../../model/drop";
   import type { Search } from "../../search";
   import type { SyncEngine } from "../../sync";
+  import type { DropZones } from "../../widgets";
   import GoalPage from "./GoalPage.svelte";
 
   // The goal page's host (goals spec §6.2), the entry of the lazy `goals` chunk: `app`'s shell mounts it in the
@@ -15,6 +17,7 @@
     engine,
     commands,
     search,
+    zones,
     goalId,
     logAsk,
     userId,
@@ -26,6 +29,8 @@
     commands: Commands;
     /** The app's task search (the steps' field offers open tasks to link). */
     search?: Search;
+    /** The app's drop zones: steps and the sidebar trade tasks by drag. */
+    zones?: DropZones<DragItem>;
     goalId: string;
     /** The last `ui.logProgress` request, a new object each time; one for another goal is not this page's. */
     logAsk?: { goalId: string };
@@ -71,6 +76,6 @@
 
 {#if live}
   {#key goalId}
-    <GoalPage {engine} {commands} {search} {goalId} {today} {userId} {theme} {fanfare} onlog={(open) => (opener = open)} />
+    <GoalPage {engine} {commands} {search} {zones} {goalId} {today} {userId} {theme} {fanfare} onlog={(open) => (opener = open)} />
   {/key}
 {/if}

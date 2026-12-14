@@ -1,12 +1,15 @@
 <script lang="ts">
-  import { tick } from "svelte";
+  import { onDestroy, tick, untrack } from "svelte";
   import type { Commands } from "../../commands";
   import type { Task } from "../../core/pb/todopia/sync/v1/entities_pb";
+  import type { DragItem, DropTarget } from "../../model/drop";
+  import { isClosed } from "../../model/task";
   import { inboxId } from "../../model/tasks";
   import { hueOf } from "../../model/list";
   import type { Search } from "../../search";
   import type { SyncEngine } from "../../sync";
   import { Icon } from "../../ui";
+  import { DragGhost, createDrag, type DropZones } from "../../widgets";
   import TaskRow from "../../widgets/TaskRow.svelte";
   import { linkable, stepsOf, weekDone } from "./page";
 
@@ -16,7 +19,10 @@
   // opens a field: each `Enter` creates a task in the Inbox linked to the goal (`task.create {goalId}`); `Esc` or
   // leaving it empty closes it. While it holds text the app's search (`search`, the ⌘F index) offers up to 6 open tasks
   // not yet steps of this goal (`linkable`) under it, a combobox's listbox: ↓ / ↑ pick one, `Enter` or a click links it
-  // (`task.setGoal`, one undo step) instead of creating; with none picked `Enter` creates as before.
+  // (`task.setGoal`, one undo step) instead of creating; with none picked `Enter` creates as before. Drag (owner
+  // 2026-12-14, through the app's drop `zones`): a task (or a selected set) dragged from the sidebar onto the panel
+  // becomes a step (`task.setGoal`); an open step dragged from here onto the sidebar's list moves there and leaves the
+  // goal (`offGoal`: the sidebar's `task.unlinkGoalTo`, as a calendar task dropped there loses its date).
   let {
     engine,
     commands,
@@ -25,6 +31,7 @@
     weekStart,
     zone,
     search,
+    zones,
     highlightedId,
     onhover,
   }: {
@@ -37,6 +44,8 @@
     zone: string;
     /** The app's task search: what the field offers to link. Absent, the field only creates. */
     search?: Search;
+    /** The app's drop zones: the sidebar's drags land here, and this panel's steps on the sidebar. */
+    zones?: DropZones<DragItem>;
     /** The step the road's stones point at (hover): its row is tinted. */
     highlightedId?: string;
     /** A row's hover, so the road can light its stone. */
@@ -46,6 +55,52 @@
   const steps = $derived(stepsOf(engine.tasks.values(), goalId, today, zone));
   const week = $derived(weekDone(engine.tasks.values(), goalId, today, weekStart, zone));
   const rows: Task[] = $derived([...steps.open, ...steps.done]);
+
+  // The panel takes a sidebar drag of tasks that are not this goal's steps (a selected set: those of its members).
+  let panel = $state<HTMLElement>();
+  let taking = $state(false);
+  const takes = (item: DragItem): string[] => {
+    if (item.kind !== "task" || item.offGoal === true) return [];
+    const ids = item.group === undefined ? [item.id] : item.group.map((m) => m.id);
+    return [...new Set(ids)].filter((id) => {
+      const t = engine.tasks.get(id);
+      return t !== undefined && linkable(t, goalId);
+    });
+  };
+  $effect(() => {
+    const z = zones;
+    if (z === undefined) return;
+    return z.register({
+      ghost: "source",
+      element: () => panel,
+      accepts: (item) => item.kind === "task",
+      over: (item) => {
+        taking = takes(item).length > 0;
+        return { allowed: taking };
+      },
+      leave: () => (taking = false),
+      drop: (item) => {
+        taking = false;
+        const taskIds = takes(item);
+        if (taskIds.length > 0) commands.run("task.setGoal", { taskIds, goalId });
+      },
+    });
+  });
+
+  // An open step drags out (no reorder here: the steps keep their date order); the sidebar's zone takes it.
+  let rowsEl = $state<HTMLElement>();
+  const drag = createDrag<DragItem, DropTarget>({
+    zones: untrack(() => zones),
+    scroller: () => rowsEl,
+    resolve: () => ({ target: { kind: "none" }, indicator: { kind: "none" } }),
+    drop: () => {},
+    copies: (item) => item.kind === "task",
+  });
+  onDestroy(drag.dispose);
+  const dragged = $derived(drag.active?.kind === "task" ? rows.find((t) => t.id === drag.active?.id) : undefined);
+  $effect(() => {
+    if (drag.active !== undefined && dragged === undefined) drag.cancel();
+  });
 
   let adding = $state(false);
   let title = $state("");
@@ -129,17 +184,19 @@
   }
 </script>
 
-<section class="panel" aria-labelledby="goal-steps">
+<section class="panel" class:taking bind:this={panel} aria-labelledby="goal-steps">
   <div class="title"><h2 id="goal-steps">Steps</h2><span>tasks for this goal</span></div>
   <!-- A week's done steps are news worth a band; none is not (a "0" band only scolds). -->
   {#if week > 0}<p class="week">This week: {week === 1 ? "1 step" : `${week} steps`} done for this goal</p>{/if}
-  <div class="rows">
+  <div class="rows" bind:this={rowsEl}>
     {#each rows as t (t.id)}
       <!-- svelte-ignore a11y_no_static_element_interactions -->
       <div
         class="row"
         class:highlighted={highlightedId === t.id}
+        class:lifted={!drag.copy && dragged?.id === t.id}
         data-task-id={t.id}
+        use:drag.source={{ item: { kind: "task", id: t.id, offGoal: true }, enabled: commands.canEdit && !isClosed(t) }}
         onmouseenter={() => onhover?.(t.id)}
         onmouseleave={() => onhover?.(undefined)}
       >
@@ -147,6 +204,13 @@
       </div>
     {/each}
   </div>
+  {#if !drag.zoneGhost}
+    <DragGhost {drag} copy={drag.copy}>
+      <div inert>
+        {#if dragged}<TaskRow task={dragged} {commands} onopen={() => {}} />{/if}
+      </div>
+    </DragGhost>
+  {/if}
   {#if adding}
     <!-- The offers float over the page as a menu does, so nothing below moves while they come and go. -->
     <div class="adder">
@@ -236,6 +300,14 @@
   }
   .row.highlighted {
     background: var(--goal-surface);
+  }
+  .row.lifted {
+    opacity: 0.4;
+  }
+  /* A sidebar drag that would make steps: the panel rings in the goal's colour. */
+  .panel.taking {
+    outline: 2px solid var(--goal-ink);
+    outline-offset: -2px;
   }
   .add,
   .add-field {

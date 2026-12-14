@@ -8,11 +8,12 @@
   import { crossed, formatFull, goalNumbers, progress } from "../../model/goal-math";
   import { hueOf } from "../../model/list";
   import { preferences } from "../../model/settings";
+  import type { DragItem } from "../../model/drop";
   import type { Search } from "../../search";
   import type { SyncEngine } from "../../sync";
   import { Icon } from "../../ui";
   import { themeMascotIconUrl } from "../../ui/themes/catalog";
-  import { CommandMenu } from "../../widgets";
+  import { CommandMenu, type DropZones } from "../../widgets";
   import Celebration from "./Celebration.svelte";
   import History from "./History.svelte";
   import LogPopover from "./LogPopover.svelte";
@@ -33,6 +34,7 @@
     engine,
     commands,
     search,
+    zones,
     goalId,
     today,
     userId,
@@ -44,6 +46,8 @@
     commands: Commands;
     /** The app's task search, for the steps' field. */
     search?: Search;
+    /** The app's drop zones, for the steps' drags. */
+    zones?: DropZones<DragItem>;
     goalId: string;
     /** The device's today, `YYYY-MM-DD` (the page's numbers are as of it). */
     today: string;
@@ -250,6 +254,7 @@
           {engine}
           {commands}
           {search}
+          {zones}
           {goalId}
           today={todayDay}
           weekStart={prefs.weekStart}
