@@ -43,7 +43,7 @@
 </script>
 
 <div class="search" bind:this={wrap}>
-  <span class="icon" aria-hidden="true"><Icon name="search" size={16} /></span>
+  <span class="icon" aria-hidden="true"><Icon name="search" size={14} /></span>
   <TextInput
     bind:value
     type="search"
@@ -72,8 +72,25 @@
   /* Room for the icon at the left and the hint or the clear button at the right. */
   .search :global(input) {
     padding-right: 2.25rem;
-    padding-left: 2rem;
+    padding-left: 1.875rem;
+    border-color: transparent;
+    border-radius: min(var(--radius-lg), 0.5rem);
+    background: color-mix(in oklch, var(--muted) 70%, transparent);
+    box-shadow: none;
     font-size: var(--text-13);
+  }
+  .search :global(input::placeholder) {
+    color: color-mix(in oklch, var(--muted-foreground) 75%, transparent);
+  }
+  @media (hover: hover) and (pointer: fine) {
+    .search :global(input:hover:not(:disabled):not(:focus-visible)) {
+      border-color: transparent;
+      background: var(--muted);
+    }
+  }
+  .search :global(input:focus-visible) {
+    border-color: var(--ring);
+    background: var(--input);
   }
   @media (pointer: coarse) {
     .search :global(input) {
@@ -87,9 +104,9 @@
   .icon {
     position: absolute;
     top: 50%;
-    left: var(--space-3);
+    left: 0.625rem;
     display: inline-flex;
-    color: var(--muted-foreground);
+    color: color-mix(in oklch, var(--muted-foreground) 72%, transparent);
     transform: translateY(-50%);
     pointer-events: none;
   }
@@ -100,17 +117,17 @@
     display: inline-flex;
     transform: translateY(-50%);
   }
-  /* Loam's keyboard key (components.css `ds-kbd`), inside the field's right edge. */
+  /* Quiet inline shortcut hint inside the field's right edge, matching `⌘K` in the top bar. */
   .hint {
-    right: var(--space-3);
-    padding: 0.0625rem 0.4rem;
-    border: 1px solid var(--border);
-    border-radius: var(--radius-sm);
-    background: var(--muted);
-    color: var(--foreground);
+    right: 0.625rem;
+    padding: 0;
+    border: 0;
+    background: transparent;
+    color: color-mix(in oklch, var(--muted-foreground) 65%, transparent);
     font-family: var(--font-mono);
     font-size: var(--text-11);
-    line-height: 1.3;
+    letter-spacing: 0.02em;
+    line-height: 1;
     pointer-events: none;
   }
 </style>
