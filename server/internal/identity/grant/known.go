@@ -96,7 +96,8 @@ func ClaimsKnownName(name string) bool {
 		return false
 	}
 	for _, a := range hostedAssistants {
-		if sk == skeleton(a.Name) {
+		// A name that reads as the host the assistant redirects to ("claude.ai") claims it too.
+		if sk == skeleton(a.Name) || slices.ContainsFunc(a.hosts, func(h string) bool { return sk == skeleton(h) }) {
 			return true
 		}
 	}

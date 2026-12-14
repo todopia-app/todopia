@@ -138,12 +138,14 @@ func (s *Store) documentClient(ctx context.Context, id string) (Client, error) {
 	return c, nil
 }
 
-// unknownApp names a registration that declares no name and redirects to an app on the device.
+// unknownApp names a registration that declares no name and whose redirects are not all https on one host (an app on
+// the device, or several hosts).
 const unknownApp = "Unknown app"
 
 // Register stores an RFC 7591 registration under a fresh tpcl_ id. Refused metadata is ErrInvalidMetadata, a refused
 // redirect URI ErrInvalidRedirectURI; neither stores anything. The name is self-declared: anyone can register any
-// name. It is optional (RFC 7591 §2): without one, the client is named after its first redirect (unnamed).
+// name. It is optional (RFC 7591 §2): without one, the client is named after its redirects' host when they all share
+// one, else unknownApp (unnamed).
 func (s *Store) Register(ctx context.Context, r Registration) (Client, error) {
 	name := r.Name
 	if strings.TrimSpace(name) == "" && len(r.RedirectURIs) > 0 {
@@ -306,10 +308,16 @@ func checkName(name string) (string, error) {
 
 // hiddenRune is a character a name may not carry: a control (Cc) or format character (Cf: a bidi override, a
 // zero-width joiner), a line or paragraph separator (Zl, Zp: U+2028, U+2029), a private-use one (Co: drawn as
-// anything a font chooses) or any other default-ignorable code point (defaultIgnorable: variation selectors, the
-// combining grapheme joiner, Hangul fillers — drawn as nothing).
+// anything a font chooses), the braille blank (U+2800, a blank that is not a space) or any other default-ignorable
+// code point (defaultIgnorable: variation selectors, the combining grapheme joiner, Hangul fillers — drawn as
+// nothing). The two presentation selectors U+FE0E and U+FE0F are allowed: an emoji ("❤️ App") is an ordinary name and
+// they hide nothing alone; the skeleton drops them.
 func hiddenRune(r rune) bool {
-	return unicode.IsControl(r) || unicode.In(r, unicode.Cf, unicode.Zl, unicode.Zp, unicode.Co) || defaultIgnorable(r)
+	if r == '\ufe0e' || r == '\ufe0f' {
+		return false
+	}
+	return unicode.IsControl(r) || unicode.In(r, unicode.Cf, unicode.Zl, unicode.Zp, unicode.Co) || r == brailleBlank ||
+		defaultIgnorable(r)
 }
 
 // unnamed is the name of a registration that declares none: the host of its redirects when every one is https on

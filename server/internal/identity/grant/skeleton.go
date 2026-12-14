@@ -31,24 +31,49 @@ func defaultIgnorable(r rune) bool {
 func skeleton(name string) string {
 	var b strings.Builder
 	for _, r := range norm.NFD.String(norm.NFKC.String(name)) {
-		if !unicode.In(r, unicode.Mn, unicode.Me) && !defaultIgnorable(r) {
+		switch {
+		case r == brailleBlank:
+			b.WriteRune(' ')
+		case unicode.In(r, unicode.Mn, unicode.Me) || defaultIgnorable(r):
+		default:
+			// A capital that imitates a letter other than its small form does (Greek Η is H, but η is n) is mapped
+			// before the fold; the rest after it.
+			if l, ok := capitalLookalikes[r]; ok {
+				r = l
+			}
 			b.WriteRune(r)
 		}
 	}
 	// Folding can bring a mark or a compatibility form back (U+0345 folds to iota), so a second normalisation.
 	folded := norm.NFKC.String(cases.Fold().String(b.String()))
 	folded = strings.Join(strings.Fields(folded), " ")
-	return strings.Map(func(r rune) rune {
+	mapped := strings.Map(func(r rune) rune {
 		if l, ok := lookalikes[r]; ok {
 			return l
 		}
 		return r
 	}, folded)
+	// Letter pairs that read as one: "rn" as m, "vv" as w.
+	return pairs.Replace(mapped)
+}
+
+// brailleBlank (U+2800) draws as a blank but is neither white space nor default-ignorable: checkName refuses it and
+// the skeleton reads it as a space.
+const brailleBlank = '\u2800'
+
+// pairs are the letter pairs the skeleton reads as one letter.
+var pairs = strings.NewReplacer("rn", "m", "vv", "w")
+
+// capitalLookalikes are the Greek capitals drawn as a Latin capital, mapped before the case fold (a fold would turn
+// Η into η, which the lookalikes read as n).
+var capitalLookalikes = map[rune]rune{
+	'\u0391': 'A', '\u0392': 'B', '\u0395': 'E', '\u0396': 'Z', '\u0397': 'H', '\u0399': 'I', '\u039a': 'K',
+	'\u039c': 'M', '\u039d': 'N', '\u039f': 'O', '\u03a1': 'P', '\u03a4': 'T', '\u03a5': 'Y', '\u03a7': 'X',
 }
 
 // lookalikes maps a (case-folded) letter or digit that is drawn like an ASCII one to the one it imitates, so
 // skeleton("Сlаudе") with Cyrillic С, а, е is skeleton("Claude"). Scope: the Cyrillic, Greek, Armenian, Cherokee
-// and Latin-extended (small capitals, IPA, stroked, dotless) letters that look like a Latin letter in a common sans
+// and Lisu and Latin-extended (small capitals, IPA, stroked, dotless) letters that look like a Latin letter in a common sans
 // face — enough for the known assistants' names (hostedAssistants, localAssistants), which are ASCII letters. It
 // is not UTS #39's whole table. The marks over letters (an acute, a dot) never reach it: skeleton strips them first.
 // Cherokee is keyed by both its forms. i, l, 1 and the bar-like letters all map to
@@ -91,5 +116,20 @@ var lookalikes = func() map[rune]rune {
 	add('x', "\u0445\u03c7\u04b3")
 	add('y', "\u0443\u03b3\u028f\u13a9\u04af")
 	add('z', "\u1d22\u13c3")
+	add('t', "\u13a2")
+	add('r', "\u0433")
+	// Lisu letters (no case) drawn as capitals: C L A U D E, I, B P T G Z S.
+	add('c', "\ua4da")
+	add('l', "\ua4e1\ua4f2")
+	add('a', "\ua4ee")
+	add('u', "\ua4f4")
+	add('d', "\ua4d3")
+	add('e', "\ua4f0")
+	add('b', "\ua4d0")
+	add('p', "\ua4d1")
+	add('t', "\ua4d4")
+	add('g', "\ua4d6")
+	add('z', "\ua4dc")
+	add('s', "\ua4e2")
 	return m
 }()

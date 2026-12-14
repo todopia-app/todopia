@@ -409,6 +409,22 @@ func TestClaimsKnownNameSkeleton(t *testing.T) {
 		{"Cyrillic Gemini CLI", "G\u0435m\u0456n\u0456 CLI"},
 		{"Cyrillic Cursor", "Curs\u043er"},
 		{"marks and fullwidth", "\uff23\u0301laude"},
+		{"Greek capital epsilon", "CLAUD\u0395"},
+		{"Greek capitals omicron, epsilon", "C\u039fD\u0395X"},
+		{"Greek capital eta", "C\u0397ATGPT"},
+		{"Greek capital nu", "GEMI\u039dI"},
+		{"Greek capital mu", "GE\u039cINI"},
+		{"Cherokee capital ta", "CHA\u13a2GPT"},
+		{"braille blank", "Claude\u2800"},
+		{"braille blank as the space", "Claude\u2800Code"},
+		{"Lisu capitals", "\ua4da\ua4e1\ua4ee\ua4f4\ua4d3\ua4f0"},
+		{"rn for m", "Gernini"},
+		{"Cyrillic ghe for r", "Curso\u0433"},
+		{"a hosted assistant's host", "claude.ai"},
+		{"a host in capitals", "ChatGPT.com"},
+		{"a look-alike host", "gemini.google.c\u043em"},
+		{"emoji presentation selector", "Claude\ufe0f"},
+		{"text presentation selector", "Claude\ufe0e"},
 	} {
 		if !ClaimsKnownName(tc.name) {
 			t.Errorf("%s: ClaimsKnownName(%q) = false", tc.what, tc.name)
@@ -428,15 +444,15 @@ func TestClaimsKnownNameSkeleton(t *testing.T) {
 // checkName refuses every default-ignorable code point, not only the format characters.
 func TestCheckNameRefusesDefaultIgnorables(t *testing.T) {
 	for _, r := range []rune{
-		0xfe00, 0xfe0f, 0xe0100, 0xe01ef, 0x034f, 0x115f, 0x1160, 0x3164, 0xffa0, 0x180b, 0x180f, 0x2064, 0x206f,
-		0xe0001, 0x200b, 0x202e, 0x00ad, 0x061c,
+		0xfe00, 0xfe01, 0xe0100, 0xe01ef, 0x034f, 0x115f, 0x1160, 0x3164, 0xffa0, 0x180b, 0x180f, 0x2064, 0x206f,
+		0xe0001, 0x200b, 0x202e, 0x00ad, 0x061c, 0x2800,
 	} {
 		name := "Cla" + string(r) + "ude"
 		if _, err := checkName(name); !errors.Is(err, ErrInvalidMetadata) {
 			t.Errorf("checkName(%q) = %v, want ErrInvalidMetadata", name, err)
 		}
 	}
-	for _, name := range []string{"Claude", "Caf\u00e9", "\u65e5\u7a0b\u52a9\u624b", "\u0410\u0441\u0441\u0438\u0441\u0442\u0435\u043d\u0442", "Claude\u00a0Code"} {
+	for _, name := range []string{"Claude", "Caf\u00e9", "\u65e5\u7a0b\u52a9\u624b", "\u0410\u0441\u0441\u0438\u0441\u0442\u0435\u043d\u0442", "Claude\u00a0Code", "\u2764\ufe0f App", "\u2764\ufe0e App"} {
 		if _, err := checkName(name); err != nil {
 			t.Errorf("checkName(%q) = %v", name, err)
 		}
