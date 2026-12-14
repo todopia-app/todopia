@@ -1,21 +1,10 @@
 import { describe, expect, it } from "vitest";
-import { ago, dayMonth, markOf } from "./words";
+import { ago, dayMonth } from "./words";
 
-// Settings → AI assistants' marks and times (AI assistants spec §1.1). Local dates at midday, so any zone reads the same day.
+// Settings → AI assistants' times (AI assistants spec §1.1). Local dates at midday, so any zone reads the same day.
 
 const NOW = new Date(2026, 11, 14, 12, 0).getTime();
 const MIN = 60_000;
-
-describe("markOf", () => {
-  it("a known assistant's tile letters, else the name's first two characters", () => {
-    expect(markOf("claude", "Claude")).toBe("Cl");
-    expect(markOf("claude-code", "Claude Code")).toBe("CC");
-    expect(markOf("", "Raycast")).toBe("Ra");
-    expect(markOf(undefined, "  Zed")).toBe("Ze");
-    expect(markOf("toString", "My app")).toBe("My"); // not a key of the marks
-    expect(markOf("", "")).toBe("?");
-  });
-});
 
 describe("dayMonth", () => {
   it("reads '13 Dec', with the year only when it is another year's", () => {

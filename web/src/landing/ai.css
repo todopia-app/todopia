@@ -54,6 +54,11 @@
   border: 1px solid var(--line);
   border-radius: 8px;
 }
+.ai-mark svg {
+  width: 20px;
+  height: 20px;
+  color: var(--foreground);
+}
 
 .ai-panels {
   margin: 32px auto 0;

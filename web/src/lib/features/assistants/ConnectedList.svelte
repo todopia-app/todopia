@@ -1,7 +1,8 @@
 <script lang="ts">
   import { errorText, type AssistantResult, type Grant } from "../../assistants";
   import { Button } from "../../ui";
-  import { ago, dayMonth, markOf } from "./words";
+  import AssistantMark from "./AssistantMark.svelte";
+  import { ago, dayMonth } from "./words";
 
   // Settings → AI assistants, part 2: Connected (AI assistants spec §1.1). One row per connection: its mark and name (an
   // assistant on a computer says so: each computer is its own connection, §1.2), what it may do, when it connected and
@@ -32,7 +33,7 @@
     <ul class="card" aria-label="Connected assistants">
       {#each result.value as g (g.id)}
         <li class="row" data-grant={g.id}>
-          <span class="mark" aria-hidden="true">{markOf(g.known, g.name)}</span>
+          <AssistantMark known={g.known} />
           <span class="text">
             <span class="name">{label(g)}</span>
             <span class="note">{g.write ? "Can view and change" : "Can view"}</span>
@@ -95,19 +96,6 @@
   }
   .alert {
     color: var(--pop-red-ink);
-  }
-  .mark {
-    display: inline-flex;
-    flex: none;
-    align-items: center;
-    justify-content: center;
-    width: 2rem;
-    height: 2rem;
-    border-radius: var(--radius-sm);
-    background: var(--muted);
-    color: var(--muted-foreground);
-    font-size: var(--text-12);
-    font-weight: 600;
   }
   .sr {
     position: absolute;

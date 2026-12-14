@@ -34,9 +34,11 @@ widgets, features, app, `src/sw/` (rank-2 layers never import each other). `comm
 - **One-click:** Cursor (`cursor://anysphere.cursor-deeplink/mcp/install?name=todopia&config=<base64 of {"url"}>`,
   config URL-encoded) and VS Code (`vscode:mcp/install?<URL-encoded {name,type:"http",url}>`) from day one. **Claude and
   ChatGPT have none yet:** their directory listings come later (the owner's steps after the build, spec §9); then their entries gain `oneClick`.
-- **Marks are neutral initial-letter tiles**, not the vendors' logos: a logo is a trademark with per-vendor usage rules
-  that cannot be checked here, and nothing is fetched from a remote address. A vendor whose guidelines allow a plain mark
-  may get a `path` later.
+- **Marks are the assistants' own logos** (the owner's call, 2026-12-14): SVG files in `marks/`, named by `marks.ts`
+  (`icon`, `mono` for a one-colour glyph drawn in the text colour), from @lobehub/icons (MIT) 1.107.0 and, for VS Code,
+  the file VS Code ships. Each is its owner's trademark, shown only to name the assistant. Settings loads them as image
+  files (`features/assistants/AssistantMark.svelte`), the static `/ai` page inlines them (`scripts/compare/logos.mjs`).
+  "Other" has none: its `initial`.
 
 ## Non-obvious facts
 

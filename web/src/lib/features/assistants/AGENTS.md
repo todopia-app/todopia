@@ -28,15 +28,19 @@ by a groove of `--background`, muted 15 px titles), as `features/billing`'s `Pla
   `assistants.undo {actionId, summary}` (disabled while in flight) and marks the row undone only on `{ok: true}`; "Show
   more" appends `client.actions(next)`. Defaults: `createAssistantsClient()`, `location.origin`, `Date.now`,
   `navigator.clipboard` (tests pass fakes).
-- `ConnectPanel {origin, clipboard}` — the tiles (`role="group"` "Assistants", one `aria-pressed` button per catalogue
-  entry, its mark and name; none picked at first) and, under them, the picked entry: its one-click link ("Add to Cursor",
+- `AssistantMark {known?, size?}` — an assistant's mark (decorative): its logo (an `img` of the file, or a CSS mask in
+  the text colour for a `mono` one; the files are never inlined, `?no-inline`, and the mask's `url()` is quoted),
+  "+" for Other, a plain app glyph for an app todopia does not know (never letters of its self-declared name).
+- `ConnectPanel {origin, clipboard}` — the intro (what an assistant can and cannot do), the tiles (`role="group"`
+  "Assistants", one `aria-pressed` button per named assistant, its logo over its name, three to a row at most; none picked
+  at first), "Another app" (Other) under them and, under them, the picked entry: its one-click link ("Add to Cursor",
   "Add to VS Code"), its steps (`ol`), a coding agent's command (`pre`, "Copy" named "Copy the command(s)"), the address
   (`code`, the primary "Copy" named "Copy the address"), "You'll sign in to todopia and press Allow — no keys to copy.",
   and for a coding agent "Copy a message for your agent" (its `agentMessage`) with the message in a `details` "Show the
   message", opened when copying it fails so the text can be selected by hand (closed again on another tile). One `role="status"` line says "Copied."
   (visually hidden while empty, so the live region is always in the tree); a clipboard that refuses shows a
-  `role="alert"` "Couldn't copy. Select the text and copy it yourself.". The note under it is always there (what an
-  assistant can and cannot do, spec §2; "Everything it changes shows up here and can be undone.").
+  `role="alert"` "Couldn't copy. Select the text and copy it yourself.". The intro is always there (what an assistant can and
+  cannot do, spec §2; "Everything it changes shows up here and can be undone.").
 - `ConnectedList {result, busy, now, ondisconnect}` — `ul` "Connected assistants": the mark, the name (" · on a computer"
   for a native connection, spec §1.2), "Can view" / "Can view and change", "Connected 13 Dec · last used 2 minutes ago",
   and Disconnect (named "Disconnect {name}"). Empty: "No assistant connected yet."; a failure: `role="alert"` `errorText`.
@@ -47,7 +51,7 @@ by a groove of `--background`, muted 15 px titles), as `features/billing`'s `Pla
   and "Show more" tries again.
 - `ConsentPage {request, onclose, client?, zone?, assign?}` — the consent route's page, a `ui` `Dialog` over the planner
   (`labelledby` its own heading, no ×): loads `client.request(request)` on mount ("Loading…"). Loaded: the mark
-  (`markOf`), the heading "{name} wants to use your todopia" (the server's name: for an unknown app that claims a known
+  (`AssistantMark`), the heading "{name} wants to use your todopia" (the server's name: for an unknown app that claims a known
   assistant's name, "an app calling itself “Claude”"), the host line (`host` for a known assistant, "an app at
   {host}" for another, "an app on this computer" when `native`), "Only allow apps you trust." when there is no `known`,
   "It will be able to see your tasks, lists, tags and calendar.", the write switch (a native checkbox, `role="switch"`,
@@ -66,7 +70,7 @@ by a groove of `--background`, muted 15 px titles), as `features/billing`'s `Pla
   `Intl.DateTimeFormat().resolvedOptions().timeZone`, `location.assign` (tests pass fakes). Its switch is drawn as
   `features/account`'s `Switch` (out of reach: `no-cross-feature`) and uses `checked` + `onchange`, not `bind:checked`
   (the binding's runtime helper would land in the shell's shared `ui` chunk, as `bind:open` did).
-- `words.ts` — `markOf(known, name)` (the catalogue's tile letters, else the name's first two characters), `dayMonth`
+- `words.ts` — `dayMonth`
   ("13 Dec", the year when not this year's) and `ago` ("just now", "2 minutes ago", "3 hours ago", "yesterday", then the
   date), in the device's zone. Unit-tested in `words.test.ts`.
 

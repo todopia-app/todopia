@@ -1,7 +1,8 @@
 <script lang="ts">
   import { errorText, type Action, type AssistantErrorCode } from "../../assistants";
   import { Button } from "../../ui";
-  import { ago, markOf } from "./words";
+  import AssistantMark from "./AssistantMark.svelte";
+  import { ago } from "./words";
 
   // Settings → AI assistants, part 3: Recent changes (AI assistants spec §1.1, §4). The assistants' changes of the last
   // 30 days, newest first, 20 a page with "Show more": the assistant's mark, its name and the time, the change's line, a
@@ -43,7 +44,7 @@
     <ul class="card" aria-label="Recent changes">
       {#each actions as a (a.id)}
         <li class="row" data-action={a.id}>
-          <span class="mark" aria-hidden="true">{markOf(a.known, a.client)}</span>
+          <AssistantMark known={a.known} />
           <span class="text">
             <span class="summary">{a.summary}</span>
             <span class="note">{`${a.client} · ${ago(Date.parse(a.createdAt), now)}`}</span>
@@ -131,19 +132,6 @@
     margin: var(--space-1) 0 0;
     padding-left: var(--space-5);
     list-style: disc;
-  }
-  .mark {
-    display: inline-flex;
-    flex: none;
-    align-items: center;
-    justify-content: center;
-    width: 2rem;
-    height: 2rem;
-    border-radius: var(--radius-sm);
-    background: var(--muted);
-    color: var(--muted-foreground);
-    font-size: var(--text-12);
-    font-weight: 600;
   }
   .sr {
     position: absolute;

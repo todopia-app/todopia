@@ -103,8 +103,8 @@ connected; todopia accepted in Anthropic's and OpenAI's directories.
 A new section of Settings, in the Account group, id `assistants`, its own lazy chunk; also reachable from `⌘K`
 ("Connect an AI assistant", `nav.settingsSection {section: "assistants"}`). Three parts:
 
-1. **Connect.** A row of tiles, each an assistant's name and mark: Claude, ChatGPT, Gemini, Claude Code, Codex,
-   Gemini CLI, Antigravity, Cursor, VS Code, Other. Picking one shows, under the tiles:
+1. **Connect.** A grid of tiles, each an assistant's logo and name: Claude, ChatGPT, Gemini, Claude Code, Codex,
+   Gemini CLI, Antigravity, Cursor, VS Code, and "Another app" (Other) under them. Picking one shows, under the tiles:
    - the one-click button when the assistant has one — "Add to Claude" and the ChatGPT directory link once listed,
      "Add to Cursor" and "Add to VS Code" (their install links) from day one;
    - two or three short steps in that assistant's own words ("Open Settings, then Connectors…"), the address

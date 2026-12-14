@@ -2,7 +2,7 @@
   import { onMount, tick } from "svelte";
   import { createAssistantsClient, errorText, type AssistantErrorCode, type AssistantsClient, type ClientInfo } from "../../assistants";
   import { Button, Dialog } from "../../ui";
-  import { markOf } from "./words";
+  import AssistantMark from "./AssistantMark.svelte";
 
   // The consent page (AI assistants spec §1.2, §3.1): the route `/app/connect/<request>` that `/oauth/authorize` sends
   // the browser to, a dialog over the planner (as the settings screen), loaded with `app`'s `ConnectHost` in a lazy
@@ -98,7 +98,7 @@
 <Dialog labelledby={titleId} {onclose}>
   <div class="consent" bind:this={box}>
     {#if asking && !gone(failure)}
-      <span class="mark" aria-hidden="true">{markOf(asking.known, asking.name)}</span>
+      <AssistantMark known={asking.known} size="lg" />
       <div class="who">
         <h2 class="title" id={titleId} tabindex="-1" data-line="title">{asking.name} wants to use your todopia</h2>
         <p class="note">{where(asking)}</p>
@@ -172,18 +172,6 @@
   }
   .alert {
     color: var(--pop-red-ink);
-  }
-  .mark {
-    display: inline-flex;
-    align-items: center;
-    justify-content: center;
-    width: 2.5rem;
-    height: 2.5rem;
-    border-radius: var(--radius-sm);
-    background: var(--muted);
-    color: var(--muted-foreground);
-    font-size: var(--text-15);
-    font-weight: 600;
   }
   .write {
     display: flex;

@@ -83,9 +83,13 @@ describe("Connect", () => {
     const s = setup();
     const screen = await mount(s);
     await expect.element(screen.getByRole("heading", { name: "Connect" })).toBeVisible();
-    for (const name of ["Claude", "ChatGPT", "Gemini", "Claude Code", "Codex", "Gemini CLI", "Antigravity", "Cursor", "VS Code", "Other"]) {
+    for (const name of ["Claude", "ChatGPT", "Gemini", "Claude Code", "Codex", "Gemini CLI", "Antigravity", "Cursor", "VS Code", "Another app"]) {
       await expect.element(screen.getByRole("button", { name, exact: true })).toHaveAttribute("aria-pressed", "false");
     }
+    // Each named assistant's tile carries its logo (an image, or a one-colour mask); "Another app" none.
+    const tiles = screen.container.querySelectorAll('[role="group"][aria-label="Assistants"] button');
+    expect(tiles).toHaveLength(9);
+    for (const tile of tiles) expect(tile.querySelector("img, .mono"), tile.textContent ?? "").not.toBeNull();
     await expect.element(screen.getByText("Everything it changes shows up here and can be undone.", { exact: false })).toBeVisible();
     await expect.element(screen.getByText("It can't delete anything for good", { exact: false })).toBeVisible();
     // Nothing picked yet: no steps, no address.
@@ -157,7 +161,8 @@ describe("Connect", () => {
     const screen = await mount(s);
     const banned = /\b(MCP|OAuth|tokens?|endpoints?|servers?|JSON|transport)\b/i;
     for (const e of catalog(ORIGIN)) {
-      await userEvent.click(screen.getByRole("button", { name: e.name, exact: true }));
+      const name = e.key === "other" ? "Another app" : e.name;
+      await userEvent.click(screen.getByRole("button", { name, exact: true }));
       let text = screen.container.textContent ?? "";
       for (const exempt of [e.command ?? "", ADDRESS]) text = text.split(exempt).join(" ");
       expect(text, e.key).not.toMatch(banned);
@@ -184,10 +189,10 @@ describe("Connect", () => {
     await expect.element(screen.getByText(entry.agentMessage!, { exact: true })).toBeVisible();
   });
 
-  it("Other shows the address and the browser sign-in", async () => {
+  it("Another app shows the address and the browser sign-in", async () => {
     const s = setup();
     const screen = await mount(s);
-    await userEvent.click(screen.getByRole("button", { name: "Other", exact: true }));
+    await userEvent.click(screen.getByRole("button", { name: "Another app", exact: true }));
     await expect.element(screen.getByText(ADDRESS, { exact: true })).toBeVisible();
     await expect.element(screen.getByText("If it asks how to sign in, choose the browser sign-in.")).toBeVisible();
   });

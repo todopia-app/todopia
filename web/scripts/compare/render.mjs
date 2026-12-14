@@ -1,7 +1,7 @@
 // The compare pages (`/vs/<slug>`, `/alternatives`; spec docs/specs/2026-12-05-compare-pages-design.md): static HTML
 // rendered from the facts in `pages.mjs`, so the pages share one look and todopia's own column is written once.
 // `generate.mjs` writes the files; `compare.test.ts` fails when a committed page differs from what this renders.
-// Pure functions: no file system, no clock (the date checked is part of the data).
+// Pure functions: no file system, no clock (the date checked is part of the data; the logos are read by logos.mjs).
 
 /** @typedef {import("./pages.mjs").Cell} Cell */
 /** @typedef {import("./pages.mjs").Competitor} Competitor */
@@ -10,6 +10,7 @@
 
 import { catalog } from "../../src/lib/assistants/catalog.ts";
 import { renderAi } from "./ai.mjs";
+import { LOGOS } from "./logos.mjs";
 
 const SITE = "https://todopia.app";
 
@@ -625,6 +626,6 @@ export function renderAll(/** @type {typeof import("./pages.mjs")} */ data) {
   for (const h of data.HEAD_TO_HEAD) out.push([`vs/${h.slug}/index.html`, renderHeadToHead(h, data.TODOPIA, data.COMPETITORS, data.HEAD_TO_HEAD)]);
   out.push(["alternatives/index.html", renderIndex(data.INDEX, data.TODOPIA, data.COMPETITORS, data.HEAD_TO_HEAD)]);
   // The assistants' page: the one catalogue Settings shows, at the cloud's address.
-  out.push(["ai/index.html", renderAi(catalog(SITE))]);
+  out.push(["ai/index.html", renderAi(catalog(SITE), LOGOS)]);
   return out;
 }

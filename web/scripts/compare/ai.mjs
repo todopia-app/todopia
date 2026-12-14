@@ -64,14 +64,14 @@ ${steps}
           </div>`;
 }
 
-/** The page: `catalog` is `catalog("https://todopia.app")`. */
-export function renderAi(/** @type {CatalogEntry[]} */ entries) {
+/** The page: `catalog` is `catalog("https://todopia.app")`, `logos` each assistant's SVG logo by key (logos.mjs). */
+export function renderAi(/** @type {CatalogEntry[]} */ entries, /** @type {Record<string, string>} */ logos = {}) {
   const p = AI_PAGE;
   const url = /\bhttps:\/\/[^\s]+\/mcp\b/.exec(entries[0]?.steps.join(" ") ?? "")?.[0] ?? "";
   if (!url) throw new Error("the catalogue names no address");
   const tiles = entries
     .map(
-      (e) => `          <a class="ai-tile" href="#assistant-${e.key}" data-key="${e.key}"><span class="ai-mark" aria-hidden="true">${esc(MARKS[e.key].initial)}</span><span>${esc(e.name)}</span></a>`,
+      (e) => `          <a class="ai-tile" href="#assistant-${e.key}" data-key="${e.key}"><span class="ai-mark" aria-hidden="true">${logos[e.key] ?? esc(MARKS[e.key].initial)}</span><span>${esc(e.name)}</span></a>`,
     )
     .join("\n");
   const asks = p.asks
