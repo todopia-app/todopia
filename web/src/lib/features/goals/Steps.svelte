@@ -4,6 +4,7 @@
   import type { Task } from "../../core/pb/todopia/sync/v1/entities_pb";
   import { inboxId } from "../../model/tasks";
   import type { SyncEngine } from "../../sync";
+  import { Icon } from "../../ui";
   import TaskRow from "../../widgets/TaskRow.svelte";
   import { stepsOf, weekDone } from "./page";
 
@@ -59,7 +60,8 @@
 
 <section class="panel" aria-labelledby="goal-steps">
   <div class="title"><h2 id="goal-steps">Steps</h2><span>tasks for this goal</span></div>
-  <p class="week">This week: {week === 1 ? "1 step" : `${week} steps`} done for this goal</p>
+  <!-- A week's done steps are news worth a band; none is not (a "0" band only scolds). -->
+  {#if week > 0}<p class="week">This week: {week === 1 ? "1 step" : `${week} steps`} done for this goal</p>{/if}
   <div class="rows">
     {#each rows as t (t.id)}
       <div class="row" data-task-id={t.id}>
@@ -80,7 +82,7 @@
       onblur={() => title.trim() === "" && (adding = false)}
     />
   {:else}
-    <button type="button" class="add" onclick={startAdding}><span aria-hidden="true">+ </span>Add a step</button>
+    <button type="button" class="add" onclick={startAdding}><Icon name="plus" size={16} />Add a step</button>
   {/if}
 </section>
 
@@ -133,6 +135,9 @@
     text-align: left;
   }
   .add {
+    display: flex;
+    align-items: center;
+    gap: var(--space-2);
     cursor: var(--cursor-hand);
   }
   .add:hover {

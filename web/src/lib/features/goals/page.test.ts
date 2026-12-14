@@ -70,10 +70,32 @@ describe("numberCards", () => {
     expect(cards[2]).toMatchObject({ value: "—", hint: "At this pace you don't get closer" });
   });
 
-  it("no pace yet asks for a few logs", () => {
-    const cards = numberCards(yt, base({ neededPerMonth: 100, monthsLeft: 20 }), L);
-    expect(cards[0]).toMatchObject({ value: "—", hint: "Log progress a few times to see your pace" });
+  it("no pace yet: how far is left and the need; the forecast's card alone asks for a few logs", () => {
+    const cards = numberCards(yt, base({ current: 23400, progress: 0.4549, neededPerMonth: 100, monthsLeft: 20 }), L);
+    expect(cards.map((c) => c.label)).toEqual(["To go", "Needed per month", "At this pace you finish"]);
+    expect(cards[0]).toEqual({ label: "To go", value: "26,600 subscribers", hint: "45% of the way" });
     expect(cards[2]).toMatchObject({ value: "—", hint: "Log progress a few times to see your pace" });
+  });
+
+  it("no pace and no deadline: the nearest milestone ahead, in either direction and any stored order", () => {
+    const open = goal("o", { unit: "kg", startValue: 0, startDate: "2026-12-14", targetValue: 95, milestones: [90, 85, 82.5] });
+    const cards = numberCards(open, base({ current: 80, progress: 80 / 95 }), L);
+    expect(cards.map((c) => c.label)).toEqual(["To go", "Next milestone", "At this pace you finish"]);
+    expect(cards[0]).toEqual({ label: "To go", value: "15 kg", hint: "84% of the way" });
+    expect(cards[1]).toEqual({ label: "Next milestone", value: "82.5 kg", hint: "2.5 to go" });
+    const down = goal("d", { unit: "kg", startValue: 92, startDate: "2026-12-14", targetValue: 80, milestones: [85, 90] });
+    expect(numberCards(down, base({ current: 91, progress: 1 / 12 }), L)[1]).toEqual({ label: "Next milestone", value: "90 kg", hint: "1 to go" });
+  });
+
+  it("no pace, no deadline, every milestone passed: how many, never the finish's distance twice; none: the start", () => {
+    const passed = goal("p", { unit: "", startValue: 0, startDate: "2026-12-14", targetValue: 100, milestones: [25, 50] });
+    expect(numberCards(passed, base({ current: 60, progress: 0.6 }), L)[1]).toEqual({ label: "Milestones", value: "2 of 2 passed", hint: "only the finish is left" });
+    const bare = goal("b", { unit: "", startValue: 0, startDate: "2026-12-14", targetValue: 100 });
+    expect(numberCards(bare, base({ current: 60, progress: 0.6 }), L)[1]).toEqual({ label: "Started", value: "Dec 14, 2026" });
+  });
+
+  it("a reached goal without a pace keeps the pace cards", () => {
+    expect(numberCards(yt, base({ current: 50000, progress: 1, reached: true }), L)[0]!.label).toBe("Last 30 days");
   });
 
   it("without a deadline the second number is the average per month since the start", () => {

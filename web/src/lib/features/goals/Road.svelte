@@ -67,7 +67,8 @@
       {:else}
         <circle class="ring" cx={q.x} cy={q.y} r="11" />
         {#if s.passed}<path class="check" d="M {q.x - 4.5} {q.y} l 3 3 l 6 -6.5" />{/if}
-        <text class="value" x={q.x} y={q.y + 36}>{formatCompact(s.value, goal.prefix, locale)}</text>
+        <!-- Under the marker its own pill says the value: a second label there would repeat it. -->
+        {#if Math.hypot(q.x - me.x, q.y - me.y) > 48}<text class="value" x={q.x} y={q.y + 36}>{formatCompact(s.value, goal.prefix, locale)}</text>{/if}
       {/if}
     </g>
   {/each}

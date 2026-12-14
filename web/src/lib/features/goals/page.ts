@@ -63,8 +63,30 @@ export interface NumberCard {
 /** Last 30 days; needed per month (or, with no deadline, the average per month since the start); the forecast. */
 export function numberCards(g: Goal, n: GoalNumbers, locale: string): NumberCard[] {
   const unit = (v: string) => (g.unit === "" ? v : `${v} ${g.unit}`);
+  // No pace yet (under a week of history): what is known instead of two dashes — how far is left and, with no
+  // deadline, the next stop; the forecast's card alone says to log a few times.
+  if (n.per30 === undefined && n.forecast === undefined && !n.reached) {
+    const toGo: NumberCard = { label: "To go", value: unit(formatFull(Math.abs(g.targetValue - n.current), g.prefix, locale)), hint: `${Math.round(n.progress * 100)}% of the way` };
+    return [toGo, g.deadline === "" ? nextStop(g, n, unit, locale) : need(g, n, unit, locale), forecast(g, n)];
+  }
   const pace: NumberCard = n.per30 === undefined ? { label: "Last 30 days", value: "—", hint: NO_PACE } : { label: "Last 30 days", value: unit(signed(n.per30, g.prefix, locale)) };
   return [pace, need(g, n, unit, locale), forecast(g, n)];
+}
+
+/**
+ * The next milestone ahead of the current value and how far it is; with every milestone passed, how many (the finish's
+ * distance is "To go"'s already), and with none, when the goal started.
+ */
+function nextStop(g: Goal, n: GoalNumbers, unit: (v: string) => string, locale: string): NumberCard {
+  const dir = Math.sign(g.targetValue - g.startValue);
+  // The nearest milestone ahead, whatever order the goal keeps them in.
+  const next = g.milestones.filter((m) => dir * (m - n.current) > 0).sort((a, b) => dir * (a - b))[0];
+  if (next !== undefined) {
+    return { label: "Next milestone", value: unit(formatFull(next, g.prefix, locale)), hint: `${formatFull(Math.abs(next - n.current), g.prefix, locale)} to go` };
+  }
+  const all = g.milestones.length;
+  if (all > 0) return { label: "Milestones", value: `${all} of ${all} passed`, hint: "only the finish is left" };
+  return { label: "Started", value: fullDate(g.startDate) };
 }
 
 function need(g: Goal, n: GoalNumbers, unit: (v: string) => string, locale: string): NumberCard {

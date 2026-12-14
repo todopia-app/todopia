@@ -97,6 +97,8 @@
     if (ran === "ran") done();
     else if (ran instanceof Promise) void ran.then((o) => o.ok && done());
   }
+  // "today" stands beside its rule, inward; near the right edge it turns to the left.
+  const lateToday = $derived(chart.today > W - PAD.r - 40);
 </script>
 
 <section class="panel" aria-labelledby="goal-history">
@@ -123,7 +125,8 @@
       <path class="line" d={chart.line} />
     </g>
     <line class="today" x1={chart.today} x2={chart.today} y1={PAD.t} y2={H - PAD.b} />
-    <text class="axis today-label" x={chart.today} y={PAD.t - 4} text-anchor="middle">today</text>
+    <!-- Beside its rule, inward: centred on it, it ran into the value axis's top label when today is the start. -->
+    <text class="axis today-label" x={chart.today + (lateToday ? -4 : 4)} y={PAD.t - 4} text-anchor={lateToday ? "end" : "start"}>today</text>
     <circle class="dot" cx={chart.dot.x} cy={chart.dot.y} r="4.5" />
   </svg>
 

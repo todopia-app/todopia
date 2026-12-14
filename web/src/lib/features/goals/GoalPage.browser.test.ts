@@ -18,7 +18,7 @@ describe("GoalPage", () => {
   it("shows where the goal is: the value, the target, the status and Log progress", async () => {
     await mountGoalPage();
     await expect.element(page.getByRole("heading", { level: 1, name: "50,000 YouTube subscribers" })).toBeVisible();
-    await expect.element(page.getByText("Started Sep 2025 at 1,200 · deadline Dec 31, 2027")).toBeVisible();
+    await expect.element(page.getByText("Started Sep 1, 2025 at 1,200 · deadline Dec 31, 2027")).toBeVisible();
     await expect.poll(() => document.querySelector("[data-current]")?.textContent).toBe("23,400");
     await expect.element(page.getByText("of 50,000 subscribers")).toBeVisible();
     await expect.element(page.getByRole("status", { name: "Status" })).toHaveTextContent("12 weeks behind plan");
@@ -33,6 +33,15 @@ describe("GoalPage", () => {
     expect(stop(50000)!.hasAttribute("data-passed")).toBe(false);
     expect(document.querySelector("[data-marker]")!.getAttribute("data-value")).toBe("23400");
     expect(document.querySelector("[data-plan]")!.textContent).toContain("plan: 28k");
+  });
+
+  it("a goal counted from zero says only when it started; a stop under the marker drops its label for the marker's pill", async () => {
+    const g = youtube({ startValue: 0, startDate: "2026-12-01", targetValue: 100, deadline: "", milestones: [25, 50] });
+    await mountGoalPage({ goal: g, checkins: [goalCheckin("a", YT, { date: TODAY, value: 25 })] });
+    await expect.element(page.getByText("Started Dec 1, 2026", { exact: true })).toBeVisible();
+    await expect.poll(() => stop(25)?.hasAttribute("data-passed")).toBe(true);
+    expect(stop(25)!.querySelector("text")).toBeNull();
+    expect(stop(50)!.querySelector("text")!.textContent).toBe("50");
   });
 
   it("hides the plan's ring within 1.5 % of the user", async () => {
@@ -116,6 +125,12 @@ describe("GoalPage", () => {
     await userEvent.click(steps.getByRole("checkbox", { name: /Thumbnail A\/B test/ }));
     await expect.poll(() => engine.tasks.get("s4")!.status).toBe(TaskStatus.DONE);
     await expect.element(steps.getByText("This week: 4 steps done for this goal")).toBeVisible();
+  });
+
+  it("no step done this week: no week band", async () => {
+    await mountGoalPage({ tasks: [] });
+    await expect.element(page.getByRole("button", { name: "Add a step" })).toBeVisible();
+    expect(page.getByRole("region", { name: "Steps" }).getByText(/This week/).query()).toBeNull();
   });
 
   it("+ Add a step creates a task in the Inbox linked to the goal", async () => {

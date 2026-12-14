@@ -13,7 +13,7 @@
   import History from "./History.svelte";
   import LogPopover from "./LogPopover.svelte";
   import Numbers from "./Numbers.svelte";
-  import { fullDate, logHint, monthYear, numberCards, statusText } from "./page";
+  import { fullDate, logHint, numberCards, statusText } from "./page";
   import Road from "./Road.svelte";
   import Steps from "./Steps.svelte";
 
@@ -149,7 +149,7 @@
       <div class="where">
         <h1 id="goal-page-title" class="title">{goal.title}</h1>
         <p class="sub">
-          Started {monthYear(goal.startDate)} at {formatFull(goal.startValue, goal.prefix, locale)}{goal.deadline ? ` · deadline ${fullDate(goal.deadline)}` : ""}
+          Started {fullDate(goal.startDate)}{goal.startValue !== 0 ? ` at ${formatFull(goal.startValue, goal.prefix, locale)}` : ""}{goal.deadline ? ` · deadline ${fullDate(goal.deadline)}` : ""}
         </p>
         <p class="big">
           <span class="now" data-current>{formatFull(shown, goal.prefix, locale)}</span>
