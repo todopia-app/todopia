@@ -64,8 +64,9 @@
     inset: 0;
     pointer-events: none;
   }
-  /* A quiet hatched band (the theme's `--night-strip-*`). Its top edge is drawn here: `HourLines` leaves out the line at
-     a piece's start and keeps the one at its end, which is the strip's bottom edge. */
+  /* A quiet plain band in the theme's `--night-strip-bg` (quiet UI 2026-12-13: the hatch, the loudest texture on the
+     screen for the hours where nothing happens, went). Its top edge is drawn here: `HourLines` leaves out the line at a
+     piece's start and keeps the one at its end, which is the strip's bottom edge. */
   .strip {
     position: absolute;
     top: calc(var(--y-vis) / var(--vis-min) * (100% - var(--strips) * var(--night-strip)) + var(--y-strips) * var(--night-strip));
@@ -74,12 +75,7 @@
     height: var(--night-strip);
     box-sizing: border-box;
     border-top: 1px solid var(--grid-line, var(--border));
-    /* The hatch as a fixed 17 px tile (four stripes 6 px apart on its diagonal, so it repeats seamlessly): drawn once
-       and repeated, it does not depend on the band's size or place, so a zoom or new columns repaint nothing of it (a
-       gradient across the whole band was re-rasterized on every zoom frame: spec 2026-11-30 §10). */
-    background:
-      repeating-linear-gradient(135deg, var(--night-strip-line) 0 1px, transparent 1px 25%) 0 0 / 17px 17px,
-      var(--night-strip-bg);
+    background: var(--night-strip-bg);
   }
   /* The hold (owner 2026-11-30): a drag resting on the strip marks it, and a fill grows left → right across the days on
      screen over `--hold-ms` (`NIGHT_HOLD_MS`); when it is full the night opens. Sticky at the grid's visible left edge

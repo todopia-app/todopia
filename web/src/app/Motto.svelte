@@ -122,9 +122,11 @@
     border: 0;
     border-radius: var(--radius-sm);
     background: none;
-    color: var(--muted-foreground);
+    /* Quiet UI 2026-12-13: a step under the bar's controls in size and ink, so it reads when looked at and the day
+       leads; the pointer still brightens it to the full ink. */
+    color: color-mix(in oklch, var(--muted-foreground) 75%, transparent);
     font: inherit;
-    font-size: var(--text-15);
+    font-size: 0.8125rem;
     text-align: center;
     transition: color var(--transition-duration-fast) var(--ease-out);
   }

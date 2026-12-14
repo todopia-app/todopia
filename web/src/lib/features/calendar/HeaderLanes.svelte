@@ -302,8 +302,14 @@
     /* A checked box in the card's own colours (Neon's lit cards take a dark box). */
     --primary: var(--card-check);
     --primary-foreground: var(--card-check-foreground);
-    font-size: var(--text-15);
+    /* 13 px, a step under the timed cards' titles (quiet UI 2026-12-13): the lane is the day's notes, the grid its plan. */
+    font-size: 0.8125rem;
     line-height: 1.25rem;
+  }
+  /* A plain bar is its list's tint alone, no colour edge (quiet UI 2026-12-13: a lane of stacked edges read as a second
+     grid). A cover, a won't-do (its grey surface: the edge is its list's colour) and an unanswered event keep it. */
+  .bar:not(.cover):not(.wont-do):not(.hollow) {
+    border-left-width: 0;
   }
   /* An external event (ADR 0045), not answered yet: the ground shows through, outlined in the hue's ink. */
   .event.hollow {
@@ -404,7 +410,7 @@
   .time {
     flex: none;
     color: var(--card-accent, var(--edge));
-    font-size: var(--text-15);
+    font-size: inherit;
     font-variant-numeric: tabular-nums;
   }
   .title {

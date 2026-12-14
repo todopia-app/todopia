@@ -5,8 +5,9 @@
 
   // The avatar button of the top bar (spec M1c §4.3): a menu with the account's card (its avatar, the email's name and
   // the email; owner 2026-11-30), the plan under it (billing UI polish: its words, mark and icon from the billing bar's
-  // chunk, so none with billing off or in the demo; it opens Settings → Plan), the settings screen and, under a
-  // hairline, the two sign-outs. Every item is a command.
+  // chunk, so none with billing off or in the demo; it opens Settings → Plan), the theme window and the settings screen
+  // (both left the top bar for this menu, quiet UI 2026-12-13) and, under a hairline, the two sign-outs. Every item is a
+  // command.
   let { email, commands, plan }: { email: string; commands: Commands; plan?: { label: string; mark?: string; icon: string } } = $props();
 
   // Feather's log-out and monitor (only this menu draws them: kept out of the shell's icon table).
@@ -47,6 +48,7 @@
     top={card}
     entries={[
       ...(plan ? [{ id: "nav.settingsSection" as const, args: { section: "plan" }, label: plan.label, hint: plan.mark, pill: true, icon: plan.icon }] : []),
+      { id: "theme.pick", icon: ICONS.theme, label: "Theme" },
       { id: "nav.settings", icon: ICONS.settings },
       { id: "account.signOut", icon: LOG_OUT, divided: true },
       { id: "account.signOutAll", icon: DEVICES },

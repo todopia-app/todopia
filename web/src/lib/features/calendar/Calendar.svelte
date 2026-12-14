@@ -17,7 +17,7 @@
   import { inboxId } from "../../model/tasks";
   import { axisOf, hiddenWhole, isIdentity, nightPieces, place, sameAxis, yAt, type TimeAxis } from "../../model/time-axis";
   import type { SyncEngine } from "../../sync";
-  import { Button, Icon, IconButton } from "../../ui";
+  import { Button, ICONS, Icon, IconButton } from "../../ui";
   import { CommandMenu, DragGhost, TaskRow, type DropZones } from "../../widgets";
   import type { BandHit } from "./band";
   import { loadBand, loadedBand } from "./band-chunk";
@@ -921,6 +921,9 @@
       args: { n: MIN_DAYS + i },
       checked: v.view === "days" && v.days === MIN_DAYS + i,
     })),
+    // The Calendars window (spec 2026-11-27 §5.2) under a hairline (quiet UI 2026-12-13: its own toolbar button went;
+    // both choose what the calendar shows); the destructive dot while an account needs the person.
+    { id: "calendars.open" as const, icon: ICONS.layers, divided: true, dot: calendarsAttention ? "var(--destructive)" : undefined },
   ]);
 
   // The task menu (owner 2026-11-22; the multi-selection spec's follow-up, §8): a right-click, `Shift+F10` or the menu
@@ -994,9 +997,8 @@
     </div>
     <!-- The view after ‹ Today › (owner, top bar polish 2026-11-20): it sets the period the arrows page by, so the
          calendar's navigation is one group on the left; the right end holds the app's own controls. The Calendars window
-         shares its pill (top bar controls 2026-11-30): both choose what the calendar shows; layers, since a calendar icon
-         read as "go to the calendar". -->
-    <div class="view-group">
+         opens from its menu and anchors here (quiet UI 2026-12-13); the switch carries the attention dot. -->
+    <div class="view-group" bind:this={calendarsButton}>
       <button
         bind:this={viewButton}
         type="button"
@@ -1010,14 +1012,8 @@
       >
         <span>{viewLabel}</span><Icon name="chevron-down" size={16} />
       </button>
-      <!-- External calendars (spec 2026-11-27 §5.2): the Calendars window under its button; a dot while an account needs
-           attention (reconnect, unreachable). -->
-      <span class="calendars-anchor" bind:this={calendarsButton}>
-        <IconButton label="Calendars" shortcut={commands.keyFor("calendars.open")} onclick={() => (calendarsOpen ? oncloseCalendars?.() : commands.run("calendars.open"))}>
-          <Icon name="layers" />
-        </IconButton>
-        {#if calendarsAttention}<span class="dot" data-calendars-attention aria-hidden="true"></span>{/if}
-      </span>
+      <!-- An external calendar's account needs the person (reconnect, unreachable): its row in the menu says which. -->
+      {#if calendarsAttention}<span class="dot" data-calendars-attention aria-hidden="true"></span>{/if}
     </div>
     {#if calendarsOpen && CalendarsWindowView}
       <CalendarsWindowView engine={e} {commands} anchor={calendarsButton ?? null} notice={calendarsNotice} onclose={() => oncloseCalendars?.()} />
@@ -1153,8 +1149,8 @@
       {#snippet corner()}
         <div class="all-day" style:--lane="{LANE_PX}px">
           {#if expandable}
-            <!-- The label is the disclosure (UX polish 2026-11-19): "All day ⌄" on the first lane, where
-                 the label always is; the count of hidden bars is for screen readers only. -->
+            <!-- The label is the disclosure (UX polish 2026-11-19): "All day ⌄" on the first lane, only while
+                 collapsing hides bars; the count of hidden bars is for screen readers only. -->
             <button
               type="button"
               class="toggle"
@@ -1168,9 +1164,8 @@
               <span class="all-day-label">All day</span>
               <Icon name={v.headerExpanded ? "chevron-up" : "chevron-down"} size={12} />
             </button>
-          {:else}
-            <span class="all-day-label">All day</span>
           {/if}
+          <!-- No label while every bar shows (quiet UI 2026-12-13): the lane says what it is by its bars. -->
         </div>
       {/snippet}
     </Ribbon>
@@ -1238,15 +1233,11 @@
   .tail {
     display: contents;
   }
-  /* The Calendars button's anchor and its attention dot (an account needs reconnecting or is unreachable). */
-  .calendars-anchor {
-    position: relative;
-    display: inline-flex;
-  }
-  .calendars-anchor .dot {
+  /* The attention dot on the view switch (an external account needs reconnecting or is unreachable). */
+  .view-group .dot {
     position: absolute;
-    top: 0.125rem;
-    right: 0.125rem;
+    top: 0;
+    right: -0.125rem;
     width: 0.4375rem;
     height: 0.4375rem;
     border-radius: var(--radius-full);
@@ -1296,20 +1287,14 @@
     flex: 0 1 auto;
     min-width: 0;
   }
-  /* The view switch and the Calendars button in one pill, as ‹ Today ›: the track in --muted, its buttons 1.5 rem tall.
-     It takes the free space after it, so the row's end stays at the end. */
+  /* The view switch, plain text on the bar (quiet UI 2026-12-13: no track; a fill only under the pointer). It takes the
+     free space after it, so the row's end stays at the end. */
   .view-group {
+    position: relative;
     display: flex;
     flex: none;
     align-items: center;
     margin-inline-end: auto;
-    padding: 0.125rem;
-    border-radius: var(--radius-control);
-    background: var(--muted);
-  }
-  .view-group :global(.icon-btn) {
-    width: 1.75rem;
-    height: 1.5rem;
   }
   /* The view switch (header polish): the view's name and a chevron. */
   .view-switch {
@@ -1317,7 +1302,7 @@
     flex: none;
     align-items: center;
     gap: var(--space-1);
-    height: 1.5rem;
+    height: 1.75rem;
     padding: 0 var(--space-1) 0 var(--space-2);
     border: 0;
     border-radius: var(--radius-control);
@@ -1340,26 +1325,19 @@
     outline-offset: 1px;
   }
   @media (pointer: coarse) {
-    .view-switch,
-    .view-group :global(.icon-btn) {
+    .view-switch {
       height: 2.5rem;
     }
-    .view-group :global(.icon-btn) {
-      width: 2.5rem;
-    }
   }
-  /* One pill, as the view switch: the track in --muted, its buttons 1.5 rem tall. */
+  /* ‹ Today ›, plain on the bar (quiet UI 2026-12-13: no track; a fill only under the pointer). */
   .nav {
     display: flex;
     flex: none;
     align-items: center;
-    padding: 0.125rem;
-    border-radius: var(--radius-control);
-    background: var(--muted);
   }
   .nav :global(.icon-btn),
   .nav :global(.btn) {
-    height: 1.5rem;
+    height: 1.75rem;
     border-radius: var(--radius-control);
   }
   .nav :global(.icon-btn) {
@@ -1521,9 +1499,9 @@
     box-sizing: border-box;
     height: 100%;
     padding: 0.25rem var(--space-2) 0;
-    /* Header lines polish 2026-11-21: the lines between dates as quiet as the top bar's; the date row's
-       bottom border keeps full strength. */
-    border-left: 1px solid color-mix(in oklch, var(--border) 50%, transparent);
+    /* No lines between dates (quiet UI 2026-12-13; header lines polish 2026-11-21 had them at half strength): the dates
+       float over their columns, whose own faint lines start under the header. Transparent, so the cell keeps its box. */
+    border-left: 1px solid transparent;
     color: var(--muted-foreground);
     white-space: nowrap;
   }

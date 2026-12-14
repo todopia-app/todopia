@@ -967,9 +967,11 @@
 
 <style>
   .ribbon {
-    /* UX polish 3: the grid's lines (hours and days alike) at about 70% of the border's strength, so the cards
-       lead; the date row keeps the full border. `DayColumn` reads it for its hour lines. */
-    --grid-line: color-mix(in oklch, var(--border) 70%, transparent);
+    /* The grid's lines (hours and days alike) at under half the border's strength (UX polish 3 had 70%; quiet UI
+       2026-12-13), so the cards lead and the grid reads as a guide, not a lattice; the header's bottom keeps a stronger
+       line (`--header-line`). `DayColumn` reads it for its hour lines. */
+    --grid-line: color-mix(in oklch, var(--border) 45%, transparent);
+    --header-line: color-mix(in oklch, var(--border) 75%, transparent);
     --date-row-h: 3.875rem;
     position: relative;
     height: 100%;
@@ -1018,7 +1020,7 @@
     box-sizing: content-box;
     height: calc(var(--date-row-h) + var(--header-h));
     background: var(--background);
-    border-bottom: 1px solid var(--border);
+    border-bottom: 1px solid var(--header-line);
   }
   /* The header's bottom border as a drag source (M3b §5.6): 6 px across its edge, in every pointer; the
      day columns keep their touch scrolling and taps. */

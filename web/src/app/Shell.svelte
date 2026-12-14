@@ -986,21 +986,17 @@
         {#if narrow}
           <IconButton label="Search or run a command" onclick={() => commands.run("app.palette")}><Icon name="search" /></IconButton>
         {:else}
-          <!-- The app's tools as one group (top bar controls 2026-11-30): the palette, the theme, the settings. -->
+          <!-- The app's tools (quiet UI 2026-12-13): the palette alone; the theme and the settings live in the account menu
+               and ⌘K, so the bar's right end is the palette, the account and the sidebar. -->
           <span class="tools">
             <!-- The palette's entry on a wide screen (top bar controls 2026-11-30): its shortcut as the button, so it says what
-                 it is and teaches the key; the gear no longer opens it. Not a search field: the sidebar's field is the search. -->
+                 it is and teaches the key. Not a search field: the sidebar's field is the search. -->
             <button type="button" class="palette-key" aria-label="Commands and search" data-tip="Commands and search" onclick={() => commands.run("app.palette")}
               ><kbd>{paletteKeys}</kbd></button
             >
-            <!-- The theme window's button (themes spec): a painter's palette; the window anchors to this wrapper. -->
-            <span class="theme-anchor" bind:this={themeAnchor}><IconButton label="Theme" onclick={toggleThemes}><Icon name="theme" /></IconButton></span>
-            <!-- The gear opens the settings screen, as everyone expects (top bar controls 2026-11-30), and from there leads back. -->
-            {#if route.name === "settings" || commands.available("nav.settings")}
-              <IconButton label={route.name === "settings" ? "Back to planner" : "Settings"}
-                shortcut={route.name === "settings" ? undefined : commands.keyFor("nav.settings")} active={route.name === "settings"} onclick={() => commands.run(route.name === "settings" ? "nav.home" : "nav.settings")}
-                ><Icon name="settings" /></IconButton
-              >
+            <!-- The demo has no account menu (ADR 0042): its theme window keeps its own button; the window anchors to this wrapper. -->
+            {#if isDemo}
+              <span class="theme-anchor" bind:this={themeAnchor}><IconButton label="Theme" onclick={toggleThemes}><Icon name="theme" /></IconButton></span>
             {/if}
           </span>
         {/if}
@@ -1011,7 +1007,12 @@
           <!-- The demo's way out (ADR 0042): the landing frames it, so the account opens in the whole tab. -->
           <!-- eslint-disable-next-line svelte/no-useless-mustaches -- the mustache keeps the space Svelte trims at a tag's start -->
           <a class="signup" href="/app/signup" target="_top">Sign up<span class="signup-free">{" free"}</span></a>
-        {:else if commands}<AccountMenu email={account.account?.email ?? ""} {commands} plan={Bill && access ? Bill.accountPlan(access) : undefined} />{/if}
+        {:else if commands}
+          <!-- The theme window anchors under the account menu, which opens it (quiet UI 2026-12-13). -->
+          <span class="theme-anchor" bind:this={themeAnchor}
+            ><AccountMenu email={account.account?.email ?? ""} {commands} plan={Bill && access ? Bill.accountPlan(access) : undefined} /></span
+          >
+        {/if}
         <!-- The sidebar's toggle at the bar's right edge, over the panel it shows (top bar controls 2026-11-30): drawn
              lit while the panel shows; none on a narrow screen (the Pane switch). It stays over the settings dialog, where the
              command is off, so the bar does not jump (owner 2026-11-30). -->
@@ -1158,9 +1159,8 @@
     gap: var(--space-3);
     height: 2.75rem;
     padding: 0 var(--space-3) 0 var(--space-4);
-    /* Header lines polish 2026-11-21: quieter than a full border (the calendar's header top), so the
-       date row's bottom border is the one strong line. */
-    border-bottom: 1px solid color-mix(in oklch, var(--border) 50%, transparent);
+    /* No line under the bar (quiet UI 2026-12-13; header lines polish 2026-11-21 had a half-strength one): the bar and
+       the calendar's date row read as one header, and the line under the all-day lane is the header's only one. */
   }
   /* The switch is a 44 px touch target on a coarse pointer: give it room in the bar, so the switch, the sync
      state, the palette's button and the account menu fit in 375 px. */

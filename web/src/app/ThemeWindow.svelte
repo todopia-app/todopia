@@ -32,12 +32,18 @@
 
   // While the window shows, its button says so (`aria-haspopup` + `aria-expanded`): screen readers hear it, and the app's
   // tooltip keeps off the button instead of covering the window (spec 2026-11-30-tooltips). Set here, in the lazy
-  // window, since the shell has no room for an `IconButton` prop (ADR 0053).
+  // window, since the shell has no room for an `IconButton` prop (ADR 0053). The anchor's button may be another popup's
+  // (the account menu's avatar opens this window, quiet UI 2026-12-13): its own `aria-haspopup` comes back on close.
   $effect(() => {
     const button = anchor?.querySelector("button");
+    const popup = button?.getAttribute("aria-haspopup");
     button?.setAttribute("aria-haspopup", "dialog");
     button?.setAttribute("aria-expanded", "true");
-    return () => button?.setAttribute("aria-expanded", "false");
+    return () => {
+      if (popup) button?.setAttribute("aria-haspopup", popup);
+      else button?.removeAttribute("aria-haspopup");
+      button?.setAttribute("aria-expanded", "false");
+    };
   });
 
   function close() {

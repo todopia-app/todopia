@@ -256,12 +256,8 @@
     box-sizing: border-box;
     padding-left: var(--space-1);
     border-top: 1px solid var(--grid-line, var(--border));
-    /* The hatch as a fixed 17 px tile (four stripes 6 px apart on its diagonal, so it repeats seamlessly): drawn once
-       and repeated, it does not depend on the band's size or place, so a zoom or new columns repaint nothing of it (a
-       gradient across the whole band was re-rasterized on every zoom frame: spec 2026-11-30 §10). */
-    background:
-      repeating-linear-gradient(135deg, var(--night-strip-line) 0 1px, transparent 1px 25%) 0 0 / 17px 17px,
-      var(--night-strip-bg);
+    /* Plain, as the grid's strip (quiet UI 2026-12-13: no hatch). */
+    background: var(--night-strip-bg);
     color: var(--muted-foreground);
     /* 13 px, the hour labels' size. */
     font-size: 0.8125rem;
