@@ -403,21 +403,21 @@
     stroke-linejoin: round;
   }
   .value {
-    font-size: 14px;
+    font-size: 15px;
     font-weight: 600;
   }
   .summit-val {
     font-size: 15px;
   }
   .small {
-    font-size: 12.5px;
+    font-size: 13px;
   }
   .cap {
-    font-size: 11.5px;
+    font-size: 12px;
     fill: var(--muted-foreground);
   }
   .summit-cap {
-    font-size: 11.5px;
+    font-size: 12px;
   }
 
   /* Two-tone faceted camp tents */

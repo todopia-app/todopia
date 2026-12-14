@@ -95,7 +95,7 @@
   .label,
   .hint {
     color: var(--muted-foreground);
-    font-size: 12.5px;
+    font-size: 13px;
   }
   .value {
     margin-top: 3px;

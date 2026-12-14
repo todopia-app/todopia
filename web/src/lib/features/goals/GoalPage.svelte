@@ -18,9 +18,9 @@
   import RoadMountainRidge from "./RoadMountainRidge.svelte";
   import Steps from "./Steps.svelte";
 
-  // The goal page (goals spec §6.2-§6.5) in the calendar's area, mounted by `GoalHost` while its goal is live.
-  // SPIKE (branch spike/goals-mountain): Hero Stage + Ridge with three balanced header compositions (A: Left Stack,
-  // B: Title Above Card, C: Two-Tier Card).
+  // The goal page (goals spec §6.2-§6.5) in the calendar's area, mounted by `GoalHost` while its goal is live:
+  // a unified Two-tier Hero Stage card (identity & actions bar, current value & Log progress, Ridge mountain climb,
+  // hairline-divided metrics strip) above the History and Steps cards.
   let {
     engine,
     commands,
@@ -59,41 +59,9 @@
   const todayDay = $derived(epochDayOfIso(today) ?? 0);
   const isPinned = $derived(userId !== undefined && engine.settingsOf(userId)?.pinnedGoalId === goalId);
 
-  // SPIKE: Hero Stage header variants + progress preview scrubber.
-  type HeroHeader = "left-stack" | "title-above" | "two-tier";
-  const HEADERS: [HeroHeader, string][] = [
-    ["left-stack", "A · Left stack"],
-    ["title-above", "B · Title above"],
-    ["two-tier", "C · Two-tier"],
-  ];
-  function initialHeader(): HeroHeader {
-    try {
-      const saved = localStorage.getItem("tp.xp.heroHeader");
-      if (HEADERS.some(([k]) => k === saved)) return saved as HeroHeader;
-    } catch {
-      // Ignore storage access failures in private browsing.
-    }
-    return "left-stack";
-  }
-  let headerKind = $state<HeroHeader>(initialHeader());
-  function setHeaderKind(v: HeroHeader) {
-    headerKind = v;
-    try {
-      localStorage.setItem("tp.xp.heroHeader", v);
-    } catch {
-      // Ignore storage access failures in private browsing.
-    }
-  }
-  let previewPct = $state<number | undefined>(undefined);
-
   // A travel along the road after a log: the value it shows now and where it started; undefined at rest.
   let travel = $state<{ from: number; value: number }>();
-  const shown = $derived.by(() => {
-    if (previewPct !== undefined && goal !== undefined) {
-      return goal.startValue + (goal.targetValue - goal.startValue) * (previewPct / 100);
-    }
-    return travel?.value ?? numbers?.current ?? 0;
-  });
+  const shown = $derived(travel?.value ?? numbers?.current ?? 0);
   const pct = $derived(goal === undefined ? 0 : Math.round(progress(goal, shown) * 100));
 
   let celebration = $state<{ heading: string; value: string; detail: string; motion: boolean }>();
@@ -115,7 +83,6 @@
   function save(value: number) {
     const from = travel?.value ?? numbers?.current;
     if (from === undefined) return;
-    previewPct = undefined;
     const logged = () => {
       logOpen = false;
       arrive(from, numbers?.current ?? value);
@@ -193,168 +160,53 @@
     style:--goal-ink="var(--pop-{hue}-ink)"
     style:--goal-surface="var(--pop-{hue}-surface)"
   >
-    <!-- Top bar aligned cleanly with the content column -->
     <div class="topbar col">
       <button type="button" class="back" aria-label="Back to calendar" onclick={() => commands.run("goal.close")}>← Calendar</button>
-
-      <!-- SPIKE: Hero header switcher + preview scrubber -->
-      <div class="xp-controls">
-        <div class="xp" role="tablist" aria-label="Hero header variants">
-          {#each HEADERS as [v, name] (v)}
-            <button type="button" role="tab" aria-selected={headerKind === v} class:on={headerKind === v} onclick={() => setHeaderKind(v)}>
-              {name}
-            </button>
-          {/each}
-        </div>
-        <label class="xp-scrub">
-          <input
-            type="range"
-            min="0"
-            max="100"
-            step="1"
-            aria-label="Preview progress"
-            value={previewPct ?? pct}
-            oninput={(e) => (previewPct = Number(e.currentTarget.value))}
-          />
-          <span class="xp-pct">{previewPct ?? pct}%</span>
-        </label>
-        {#if previewPct !== undefined}
-          <button type="button" class="xp-reset" onclick={() => (previewPct = undefined)}>Live</button>
-        {/if}
-      </div>
-
-      {#if headerKind !== "two-tier"}
-        <div class="topbar-right">
-          <button type="button" class="ghost-btn" onclick={() => commands.run("goal.editDialog", { id: goal.id })}>Edit</button>
-          <button
-            type="button"
-            class="icon-btn"
-            aria-label="Goal actions"
-            aria-haspopup="menu"
-            bind:this={moreAnchor}
-            onclick={() => (moreOpen = !moreOpen)}
-          >
-            <Icon name="more-horizontal" size={16} />
-          </button>
-        </div>
-      {:else}
-        <div class="topbar-spacer" aria-hidden="true"></div>
-      {/if}
     </div>
 
     <div class="col">
-      {#if headerKind === "left-stack"}
-        <!-- VARIANT A · LEFT STACK: title + expressive figure stacked cleanly on the left; CTA alone on the right -->
-        <div class="hero-card">
-          <header class="ha-head">
-            <div class="ha-left">
-              <div class="title-row">
-                <span class="dot" aria-hidden="true"></span>
-                <h1 id="goal-page-title" class="title">{goal.title}</h1>
-                {#if status}<span class="status" data-tone={tone} role="status" aria-label="Status">{status}</span>{/if}
-              </div>
-              <div class="ha-metric-row">
-                <span class="now-lg" data-current>{formatFull(shown, goal.prefix, locale)}</span>
-                <span class="of-md">of {formatFull(goal.targetValue, goal.prefix, locale)}{goal.unit ? ` ${goal.unit}` : ""}</span>
-                <span class="pct-pill">{pct}%</span>
-                <span class="sep" aria-hidden="true">·</span>
-                <span class="sub">{startedLine}</span>
-              </div>
+      <div class="hero-card">
+        <header class="hero-head">
+          <div class="hero-top">
+            <div class="hero-id">
+              <h1 id="goal-page-title" class="title">{goal.title}</h1>
+              {#if status}<span class="status" data-tone={tone} role="status" aria-label="Status">{status}</span>{/if}
+              <span class="sep" aria-hidden="true">·</span>
+              <span class="sub">{startedLine}</span>
             </div>
-            <div class="ha-right">
-              <button type="button" class="log" bind:this={logButton} aria-keyshortcuts="L" onclick={() => (logOpen = !logOpen)}>
-                <span aria-hidden="true">+</span> Log progress <kbd aria-hidden="true">L</kbd>
+            <div class="hero-tools">
+              <button type="button" class="ghost-btn" onclick={() => commands.run("goal.editDialog", { id: goal.id })}>Edit</button>
+              <button
+                type="button"
+                class="icon-btn"
+                aria-label="Goal actions"
+                aria-haspopup="menu"
+                bind:this={moreAnchor}
+                onclick={() => (moreOpen = !moreOpen)}
+              >
+                <Icon name="more-horizontal" size={16} />
               </button>
             </div>
-          </header>
-
-          <div class="hero-visual">
-            <RoadMountainRidge {goal} value={shown} from={travel?.from} plan={numbers.plan} {mascot} {locale} />
           </div>
 
-          <Numbers {cards} variant="strip" />
-        </div>
-
-      {:else if headerKind === "title-above"}
-        <!-- VARIANT B · TITLE ABOVE: page title + meta + CTA on canvas above; hero card opens with symmetric progress header -->
-        <header class="hb-page-head">
-          <div class="hb-id">
-            <div class="title-row">
-              <span class="dot" aria-hidden="true"></span>
-              <h1 id="goal-page-title" class="title hb-title">{goal.title}</h1>
-              {#if status}<span class="status" data-tone={tone} role="status" aria-label="Status">{status}</span>{/if}
+          <div class="hero-bottom">
+            <div class="hero-figure">
+              <span class="now" data-current>{formatFull(shown, goal.prefix, locale)}</span>
+              <span class="of">of {formatFull(goal.targetValue, goal.prefix, locale)}{goal.unit ? ` ${goal.unit}` : ""}</span>
+              <span class="pct-pill">{pct}%</span>
             </div>
-            <p class="sub">{startedLine}</p>
-          </div>
-          <div class="hb-actions">
             <button type="button" class="log" bind:this={logButton} aria-keyshortcuts="L" onclick={() => (logOpen = !logOpen)}>
               <span aria-hidden="true">+</span> Log progress <kbd aria-hidden="true">L</kbd>
             </button>
           </div>
         </header>
 
-        <div class="hero-card">
-          <div class="hb-card-bar">
-            <p class="hb-figure">
-              <span class="now-md" data-current>{formatFull(shown, goal.prefix, locale)}</span>
-              <span class="of-md">of {formatFull(goal.targetValue, goal.prefix, locale)}{goal.unit ? ` ${goal.unit}` : ""}</span>
-            </p>
-            <span class="hb-pct">{pct}%</span>
-          </div>
-
-          <div class="hero-visual">
-            <RoadMountainRidge {goal} value={shown} from={travel?.from} plan={numbers.plan} {mascot} {locale} />
-          </div>
-
-          <Numbers {cards} variant="strip" />
+        <div class="hero-visual">
+          <RoadMountainRidge {goal} value={shown} from={travel?.from} plan={numbers.plan} {mascot} {locale} />
         </div>
 
-      {:else}
-        <!-- VARIANT C · TWO-TIER CARD: slim identity + Edit/menu bar on top; balanced metric left + Log CTA right below -->
-        <div class="hero-card">
-          <header class="hc-head">
-            <div class="hc-top">
-              <div class="hc-id">
-                <span class="dot" aria-hidden="true"></span>
-                <h1 id="goal-page-title" class="title hc-title">{goal.title}</h1>
-                {#if status}<span class="status" data-tone={tone} role="status" aria-label="Status">{status}</span>{/if}
-                <span class="sep" aria-hidden="true">·</span>
-                <span class="sub hc-meta">{startedLine}</span>
-              </div>
-              <div class="topbar-right">
-                <button type="button" class="ghost-btn" onclick={() => commands.run("goal.editDialog", { id: goal.id })}>Edit</button>
-                <button
-                  type="button"
-                  class="icon-btn"
-                  aria-label="Goal actions"
-                  aria-haspopup="menu"
-                  bind:this={moreAnchor}
-                  onclick={() => (moreOpen = !moreOpen)}
-                >
-                  <Icon name="more-horizontal" size={16} />
-                </button>
-              </div>
-            </div>
-
-            <div class="hc-bottom">
-              <div class="hc-figure">
-                <span class="now-lg" data-current>{formatFull(shown, goal.prefix, locale)}</span>
-                <span class="of-md">of {formatFull(goal.targetValue, goal.prefix, locale)}{goal.unit ? ` ${goal.unit}` : ""}</span>
-                <span class="pct-pill">{pct}%</span>
-              </div>
-              <button type="button" class="log" bind:this={logButton} aria-keyshortcuts="L" onclick={() => (logOpen = !logOpen)}>
-                <span aria-hidden="true">+</span> Log progress <kbd aria-hidden="true">L</kbd>
-              </button>
-            </div>
-          </header>
-
-          <div class="hero-visual">
-            <RoadMountainRidge {goal} value={shown} from={travel?.from} plan={numbers.plan} {mascot} {locale} />
-          </div>
-
-          <Numbers {cards} variant="strip" />
-        </div>
-      {/if}
+        <Numbers {cards} variant="strip" />
+      </div>
 
       <div class="cols">
         <History {goal} {rows} {numbers} {today} {locale} {commands} />
@@ -409,26 +261,11 @@
     max-width: 62.5rem;
     margin-inline: auto;
   }
-  p {
-    margin: 0;
-  }
 
-  /* Aligned top bar */
   .topbar {
     display: flex;
-    flex-wrap: wrap;
     align-items: center;
-    justify-content: space-between;
-    gap: 0.75rem;
-    margin-bottom: 0.875rem;
-  }
-  .topbar-right {
-    display: flex;
-    align-items: center;
-    gap: 0.25rem;
-  }
-  .topbar-spacer {
-    width: 4.5rem;
+    margin-bottom: var(--space-3);
   }
   .back {
     padding: var(--space-1) var(--space-2);
@@ -438,11 +275,55 @@
     background: none;
     color: var(--muted-foreground);
     font: inherit;
-    font-size: 13.5px;
+    font-size: var(--text-15);
     cursor: var(--cursor-hand);
   }
   .back:hover {
     color: var(--foreground);
+  }
+
+  .hero-card {
+    border-radius: var(--radius-card);
+    background: var(--card);
+    box-shadow: var(--shadow);
+    overflow: hidden;
+  }
+  .hero-top {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: var(--space-3);
+    padding: 0.75rem 1rem 0.75rem 1.375rem;
+    border-bottom: 1px solid var(--border);
+  }
+  .hero-id {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: var(--space-2);
+    min-width: 0;
+  }
+  .title {
+    margin: 0;
+    font-size: var(--text-15);
+    font-weight: 600;
+    letter-spacing: -0.01em;
+    line-height: 1.3;
+  }
+  .sep {
+    color: var(--muted-foreground);
+    opacity: 0.55;
+    font-size: 13px;
+  }
+  .sub {
+    color: var(--muted-foreground);
+    font-size: 13px;
+  }
+  .hero-tools {
+    display: flex;
+    align-items: center;
+    gap: var(--space-1);
   }
   .ghost-btn,
   .icon-btn {
@@ -469,128 +350,53 @@
     color: var(--foreground);
   }
 
-  /* Spike controls */
-  .xp-controls {
+  .hero-bottom {
     display: flex;
     flex-wrap: wrap;
     align-items: center;
-    gap: 0.5rem;
+    justify-content: space-between;
+    gap: var(--space-4);
+    padding: 1rem 1.375rem 0.625rem;
   }
-  .xp {
+  .hero-figure {
     display: flex;
-    gap: 2px;
-    padding: 2px;
-    border-radius: 8px;
-    background: var(--muted);
-    font-size: 12px;
-  }
-  .xp button {
-    padding: 3px 9px;
-    border: 0;
-    border-radius: 6px;
-    background: transparent;
-    color: var(--muted-foreground);
-    font: inherit;
-    cursor: pointer;
-  }
-  .xp button.on {
-    background: var(--card);
-    color: var(--foreground);
-    box-shadow: var(--shadow-2xs);
-  }
-  .xp-scrub {
-    display: inline-flex;
-    align-items: center;
-    gap: 0.35rem;
-    font-size: 12px;
-    color: var(--muted-foreground);
+    flex-wrap: wrap;
+    align-items: baseline;
+    gap: var(--space-2);
     font-variant-numeric: tabular-nums;
   }
-  .xp-scrub input[type="range"] {
-    width: 4.75rem;
-    accent-color: var(--goal-ink);
-  }
-  .xp-pct {
-    min-width: 2.1rem;
-    text-align: right;
-  }
-  .xp-reset {
-    padding: 2px 7px;
-    border: 1px solid var(--border);
-    border-radius: 6px;
-    background: transparent;
-    color: var(--foreground);
-    font: inherit;
-    font-size: 11px;
-    cursor: pointer;
-  }
-
-  /* Shared typography & primitives */
-  .title-row {
-    display: flex;
-    flex-wrap: wrap;
-    align-items: center;
-    gap: 0.5rem;
-  }
-  .dot {
-    width: 0.5625rem;
-    height: 0.5625rem;
-    border-radius: 999px;
-    background: var(--goal-ink);
-    flex: none;
-  }
-  .title {
-    margin: 0;
-    font-size: 18px;
-    font-weight: 600;
-    letter-spacing: -0.01em;
-    line-height: 1.25;
-  }
-  .sub {
-    color: var(--muted-foreground);
-    font-size: 13px;
-  }
-  .now-lg {
+  .now {
     font-size: 36px;
     font-weight: 650;
     letter-spacing: -0.025em;
     line-height: 1;
-    font-variant-numeric: tabular-nums;
   }
-  .now-md {
-    font-size: 30px;
-    font-weight: 650;
-    letter-spacing: -0.02em;
-    line-height: 1;
-    font-variant-numeric: tabular-nums;
-  }
-  .of-md {
-    font-size: 15.5px;
+  .of {
+    font-size: var(--text-15);
     color: var(--muted-foreground);
-    font-variant-numeric: tabular-nums;
   }
   .pct-pill {
     display: inline-flex;
     align-items: center;
     height: 1.375rem;
-    padding: 0 0.5rem;
+    padding: 0 var(--space-2);
     border-radius: 999px;
     background: var(--goal-surface);
     color: var(--goal-ink);
-    font-size: 12px;
+    font-size: 13px;
     font-weight: 600;
     font-variant-numeric: tabular-nums;
   }
   .status {
     display: inline-flex;
     align-items: center;
-    height: 1.4375rem;
-    padding: 0 0.5625rem;
+    height: 1.5rem;
+    padding: 0 var(--space-2);
     border: 1px solid var(--pop-amber-border);
     border-radius: var(--radius-control);
     background: var(--pop-amber-surface);
     color: var(--pop-amber-ink);
-    font-size: 12px;
+    font-size: 13px;
     font-weight: 500;
   }
   .status[data-tone="good"] {
@@ -602,14 +408,14 @@
     display: inline-flex;
     align-items: center;
     gap: var(--space-2);
-    height: 2.125rem;
-    padding: 0 0.875rem;
+    height: 2.25rem;
+    padding: 0 var(--space-4);
     border: 0;
     border-radius: var(--radius-control);
     background: var(--primary);
     color: var(--primary-foreground);
     font: inherit;
-    font-size: 13.5px;
+    font-size: var(--text-15);
     font-weight: 550;
     white-space: nowrap;
     cursor: var(--cursor-hand);
@@ -622,139 +428,14 @@
     border: 1px solid currentColor;
     border-radius: 5px;
     font: inherit;
-    font-size: 11px;
+    font-size: 12px;
     opacity: 0.6;
   }
 
-  /* Unified Hero Card */
-  .hero-card {
-    border-radius: var(--radius-card);
-    background: var(--card);
-    box-shadow: var(--shadow);
-    overflow: hidden;
-  }
   .hero-visual {
     padding: 0.125rem 0.75rem 0.375rem;
   }
 
-  /* =========================================================================
-     VARIANT A · LEFT STACK
-     ========================================================================= */
-  .ha-head {
-    display: flex;
-    flex-wrap: wrap;
-    align-items: flex-end;
-    justify-content: space-between;
-    gap: 1rem;
-    padding: 1.25rem 1.375rem 0.875rem;
-  }
-  .ha-left {
-    min-width: 0;
-  }
-  .ha-metric-row {
-    display: flex;
-    flex-wrap: wrap;
-    align-items: baseline;
-    gap: 0.5rem;
-    margin-top: 0.5rem;
-  }
-  .sep {
-    color: var(--muted-foreground);
-    opacity: 0.55;
-    font-size: 13px;
-  }
-  .ha-right {
-    display: flex;
-    align-items: center;
-    padding-bottom: 2px;
-  }
-
-  /* =========================================================================
-     VARIANT B · TITLE ABOVE CARD
-     ========================================================================= */
-  .hb-page-head {
-    display: flex;
-    flex-wrap: wrap;
-    align-items: flex-end;
-    justify-content: space-between;
-    gap: 1rem;
-    margin-bottom: 0.875rem;
-  }
-  .hb-id .sub {
-    margin-top: 4px;
-  }
-  .hb-title {
-    font-size: 24px;
-    font-weight: 650;
-    letter-spacing: -0.015em;
-  }
-  .hb-actions {
-    display: flex;
-    align-items: center;
-  }
-  .hb-card-bar {
-    display: flex;
-    align-items: baseline;
-    justify-content: space-between;
-    gap: 1rem;
-    padding: 1.125rem 1.375rem 0.5rem;
-  }
-  .hb-figure {
-    display: flex;
-    flex-wrap: wrap;
-    align-items: baseline;
-    gap: 0.5rem;
-  }
-  .hb-pct {
-    font-size: 22px;
-    font-weight: 650;
-    letter-spacing: -0.02em;
-    color: var(--goal-ink);
-    font-variant-numeric: tabular-nums;
-  }
-
-  /* =========================================================================
-     VARIANT C · TWO-TIER CARD
-     ========================================================================= */
-  .hc-top {
-    display: flex;
-    flex-wrap: wrap;
-    align-items: center;
-    justify-content: space-between;
-    gap: 0.75rem;
-    padding: 0.75rem 1rem 0.75rem 1.375rem;
-    border-bottom: 1px solid var(--border);
-  }
-  .hc-id {
-    display: flex;
-    flex-wrap: wrap;
-    align-items: center;
-    gap: 0.5rem;
-    min-width: 0;
-  }
-  .hc-title {
-    font-size: 16px;
-    font-weight: 600;
-  }
-  .hc-meta {
-    font-size: 12.5px;
-  }
-  .hc-bottom {
-    display: flex;
-    flex-wrap: wrap;
-    align-items: center;
-    justify-content: space-between;
-    gap: 1rem;
-    padding: 1rem 1.375rem 0.625rem;
-  }
-  .hc-figure {
-    display: flex;
-    flex-wrap: wrap;
-    align-items: baseline;
-    gap: 0.5rem;
-  }
-
-  /* Bottom columns */
   .cols {
     display: grid;
     grid-template-columns: 1.25fr 1fr;
@@ -768,9 +449,6 @@
     }
     .cols {
       grid-template-columns: minmax(0, 1fr);
-    }
-    .topbar-spacer {
-      display: none;
     }
   }
 </style>
