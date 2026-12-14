@@ -213,7 +213,9 @@ func clockMinute(s string) (int, bool) {
 }
 
 // readRepeat reads r as a rule of planner/recurrence's subset and its mode: the rule trimmed, upper case, without an
-// "RRULE:" prefix, then as the planner parses it (its reason names what is wrong); completion mode takes no BY parts.
+// "RRULE:" prefix, then as the planner parses it (its reason names what is wrong); the mode in any case, "" when not
+// given (create_tasks writes due, update_tasks keeps the task's own, as the web's setRepeat command); completion mode
+// takes no BY parts.
 func readRepeat(r *RepeatIn) (string, task.RepeatMode, error) {
 	rule := strings.ToUpper(strings.TrimSpace(r.Rule))
 	rule = strings.TrimPrefix(rule, "RRULE:")
@@ -224,9 +226,11 @@ func readRepeat(r *RepeatIn) (string, task.RepeatMode, error) {
 	if err != nil {
 		return "", "", fmt.Errorf("repeat: todopia does not take the rule “%s”: %v", clip(r.Rule), err)
 	}
-	mode := task.RepeatDue
-	switch strings.TrimSpace(r.Mode) {
-	case "", "due":
+	var mode task.RepeatMode
+	switch strings.ToLower(strings.TrimSpace(r.Mode)) {
+	case "":
+	case "due":
+		mode = task.RepeatDue
 	case "completion":
 		mode = task.RepeatCompletion
 		if !parsed.Simple() {

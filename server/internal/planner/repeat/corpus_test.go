@@ -269,8 +269,18 @@ func (f fakeRepo) ChildrenOf(id uuid.UUID) []task.Task {
 	return f.ordered(func(x task.Task) bool { return x.ParentTaskID != nil && *x.ParentTaskID == id })
 }
 
-func (f fakeRepo) TasksIn(listID uuid.UUID) []task.Task {
-	return f.ordered(func(x task.Task) bool { return x.ListID == listID })
+// LastKey is the last row's key of the web's tasksIn or childrenOf, as copyOf reads it there.
+func (f fakeRepo) LastKey(listID uuid.UUID, parent *uuid.UUID) string {
+	var rows []task.Task
+	if parent == nil {
+		rows = f.ordered(func(x task.Task) bool { return x.ListID == listID })
+	} else {
+		rows = f.ChildrenOf(*parent)
+	}
+	if len(rows) == 0 {
+		return ""
+	}
+	return rows[len(rows)-1].SortKey
 }
 
 func (f fakeRepo) LiveTagsOf(taskID uuid.UUID) []uuid.UUID {
@@ -524,6 +534,14 @@ func runCase(t *testing.T, c corpusCase) {
 		if e, ok = repeat.SetRepeat(series, a.RRule, mode, a.Today, defaults); ok {
 			edits = []repeat.Edit{e}
 		}
+	case "setSchedule":
+		var e repeat.Edit
+		if e, ok = repeat.SetSchedule(series, taskOf(t, *a.Schedule), defaults); ok {
+			edits = []repeat.Edit{e}
+		}
+	case "closeTree":
+		status := map[string]repeat.Closed{"TASK_STATUS_DONE": repeat.Done, "TASK_STATUS_WONT_DO": repeat.WontDo}[a.Status]
+		edits, ok = repeat.CloseTree(repo, series, status)
 	default:
 		t.Fatalf("op %q", c.Op)
 	}

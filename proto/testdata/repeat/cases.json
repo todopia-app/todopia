@@ -1,5 +1,5 @@
 {
- "$comment": "Occurrence edits of repeating tasks (ADR 0017, ADR 0068; Won't do ADR 0035): web/src/lib/model/repeat.ts and server/internal/planner/repeat read this file. `task`, `children` (the series' descendants), `list` (the list's other rows) are proto JSON tasks; the fake store orders `tasksIn` (every row of a list, closed and trashed included) and `childrenOf` by sort key then id. `tags`: the series' live tags in liveTagsOf order. `args`: `date` (absent = the current occurrence), `copyId`, `today`, `status`, `schedule` (a task's schedule fields), `defaults` (default reminders, proto JSON), `headerSortKey`, `rrule`, `mode`. `want`: every mutation in order, the task's masked fields (proto JSON, all of them, null for an unset message) or the link; null when the builder refuses. `next`: close and skip only. Inputs written by hand; `want` and `next` derived from the unchanged repeat.ts by a throwaway script.",
+ "$comment": "Occurrence edits of repeating tasks (ADR 0017, ADR 0068; Won't do ADR 0035), with the schedule write and the subtree close they build on (op setSchedule: model/schedule.ts setSchedule; op closeTree: model/subtasks.ts closeTree): web/src/lib/model/repeat.ts and server/internal/planner/repeat read this file. `task`, `children` (the series' descendants), `list` (the list's other rows) are proto JSON tasks; the fake store orders `tasksIn` (every row of a list, closed and trashed included) and `childrenOf` by sort key then id. `tags`: the series' live tags in liveTagsOf order. `args`: `date` (absent = the current occurrence), `copyId`, `today`, `status`, `schedule` (a task's schedule fields), `defaults` (default reminders, proto JSON), `headerSortKey`, `rrule`, `mode`. `want`: every mutation in order, the task's masked fields (proto JSON, all of them, null for an unset message) or the link; null when the builder refuses. `next`: close and skip only. Inputs written by hand; `want` and `next` derived from the unchanged repeat.ts by a throwaway script.",
  "cases": [
   {
    "name": "close the current occurrence as done: a done copy with the series' fields, cover and tags at the end of the list, then the advance",
@@ -2992,6 +2992,710 @@
     "today": "2026-11-16"
    },
    "want": null
+  },
+  {
+   "name": "set the schedule of an undated task: the six schedule fields, the default all-day reminders on its first date",
+   "task": {
+    "id": "0193a1b2-c3d4-7e5f-8a9b-000000000005",
+    "listId": "0193a1b2-c3d4-7e5f-8a9b-000000000010",
+    "title": "Call the bank",
+    "status": "TASK_STATUS_TODO",
+    "sortKey": "a5",
+    "scheduleKind": "SCHEDULE_KIND_NONE"
+   },
+   "op": "setSchedule",
+   "args": {
+    "schedule": {
+     "scheduleKind": "SCHEDULE_KIND_ALL_DAY",
+     "startDate": "2026-11-20",
+     "endDate": "2026-11-20"
+    },
+    "defaults": {
+     "timed": [
+      {
+       "beforeMin": 30
+      },
+      {
+       "beforeMin": 0
+      }
+     ],
+     "allDay": [
+      {
+       "day": {
+        "daysBefore": 1,
+        "minute": 540
+       }
+      }
+     ]
+    }
+   },
+   "want": [
+    {
+     "op": "update",
+     "entity": "task",
+     "id": "0193a1b2-c3d4-7e5f-8a9b-000000000005",
+     "paths": [
+      "schedule_kind",
+      "start_date",
+      "end_date",
+      "start_at",
+      "end_at",
+      "tz",
+      "reminders"
+     ],
+     "task": {
+      "scheduleKind": "SCHEDULE_KIND_ALL_DAY",
+      "startDate": "2026-11-20",
+      "endDate": "2026-11-20",
+      "startAt": null,
+      "endAt": null,
+      "tz": "",
+      "reminders": [
+       {
+        "day": {
+         "daysBefore": 1,
+         "minute": 540
+        }
+       }
+      ]
+     }
+    }
+   ]
+  },
+  {
+   "name": "date an undated backlog task at a time: to-do; without defaults no reminders",
+   "task": {
+    "id": "0193a1b2-c3d4-7e5f-8a9b-000000000005",
+    "listId": "0193a1b2-c3d4-7e5f-8a9b-000000000010",
+    "title": "Call the bank",
+    "status": "TASK_STATUS_BACKLOG",
+    "sortKey": "a5",
+    "scheduleKind": "SCHEDULE_KIND_NONE"
+   },
+   "op": "setSchedule",
+   "args": {
+    "schedule": {
+     "scheduleKind": "SCHEDULE_KIND_TIMED",
+     "startAt": "2026-11-20T08:00:00Z",
+     "endAt": "2026-11-20T09:00:00Z",
+     "tz": "Europe/Berlin"
+    }
+   },
+   "want": [
+    {
+     "op": "update",
+     "entity": "task",
+     "id": "0193a1b2-c3d4-7e5f-8a9b-000000000005",
+     "paths": [
+      "schedule_kind",
+      "start_date",
+      "end_date",
+      "start_at",
+      "end_at",
+      "tz",
+      "status"
+     ],
+     "task": {
+      "scheduleKind": "SCHEDULE_KIND_TIMED",
+      "startDate": "",
+      "endDate": "",
+      "startAt": "2026-11-20T08:00:00Z",
+      "endAt": "2026-11-20T09:00:00Z",
+      "tz": "Europe/Berlin",
+      "status": "TASK_STATUS_TODO"
+     }
+    }
+   ]
+  },
+  {
+   "name": "move an all-day task to other days: the schedule fields alone, its reminders kept",
+   "task": {
+    "id": "0193a1b2-c3d4-7e5f-8a9b-000000000005",
+    "listId": "0193a1b2-c3d4-7e5f-8a9b-000000000010",
+    "title": "Call the bank",
+    "status": "TASK_STATUS_TODO",
+    "sortKey": "a5",
+    "scheduleKind": "SCHEDULE_KIND_ALL_DAY",
+    "startDate": "2026-11-16",
+    "endDate": "2026-11-16",
+    "reminders": [
+     {
+      "day": {
+       "daysBefore": 0,
+       "minute": 540
+      }
+     }
+    ]
+   },
+   "op": "setSchedule",
+   "args": {
+    "schedule": {
+     "scheduleKind": "SCHEDULE_KIND_ALL_DAY",
+     "startDate": "2026-11-18",
+     "endDate": "2026-11-19"
+    },
+    "defaults": {
+     "timed": [
+      {
+       "beforeMin": 30
+      },
+      {
+       "beforeMin": 0
+      }
+     ],
+     "allDay": [
+      {
+       "day": {
+        "daysBefore": 1,
+        "minute": 540
+       }
+      }
+     ]
+    }
+   },
+   "want": [
+    {
+     "op": "update",
+     "entity": "task",
+     "id": "0193a1b2-c3d4-7e5f-8a9b-000000000005",
+     "paths": [
+      "schedule_kind",
+      "start_date",
+      "end_date",
+      "start_at",
+      "end_at",
+      "tz"
+     ],
+     "task": {
+      "scheduleKind": "SCHEDULE_KIND_ALL_DAY",
+      "startDate": "2026-11-18",
+      "endDate": "2026-11-19",
+      "startAt": null,
+      "endAt": null,
+      "tz": ""
+     }
+    }
+   ]
+  },
+  {
+   "name": "give an all-day task with reminders a time: the reminders convert to the default timed ones",
+   "task": {
+    "id": "0193a1b2-c3d4-7e5f-8a9b-000000000005",
+    "listId": "0193a1b2-c3d4-7e5f-8a9b-000000000010",
+    "title": "Call the bank",
+    "status": "TASK_STATUS_TODO",
+    "sortKey": "a5",
+    "scheduleKind": "SCHEDULE_KIND_ALL_DAY",
+    "startDate": "2026-11-16",
+    "endDate": "2026-11-16",
+    "reminders": [
+     {
+      "day": {
+       "daysBefore": 0,
+       "minute": 540
+      }
+     }
+    ]
+   },
+   "op": "setSchedule",
+   "args": {
+    "schedule": {
+     "scheduleKind": "SCHEDULE_KIND_TIMED",
+     "startAt": "2026-11-16T08:00:00Z",
+     "endAt": "2026-11-16T08:30:00Z",
+     "tz": "Europe/Berlin"
+    },
+    "defaults": {
+     "timed": [
+      {
+       "beforeMin": 30
+      },
+      {
+       "beforeMin": 0
+      }
+     ],
+     "allDay": [
+      {
+       "day": {
+        "daysBefore": 1,
+        "minute": 540
+       }
+      }
+     ]
+    }
+   },
+   "want": [
+    {
+     "op": "update",
+     "entity": "task",
+     "id": "0193a1b2-c3d4-7e5f-8a9b-000000000005",
+     "paths": [
+      "schedule_kind",
+      "start_date",
+      "end_date",
+      "start_at",
+      "end_at",
+      "tz",
+      "reminders"
+     ],
+     "task": {
+      "scheduleKind": "SCHEDULE_KIND_TIMED",
+      "startDate": "",
+      "endDate": "",
+      "startAt": "2026-11-16T08:00:00Z",
+      "endAt": "2026-11-16T08:30:00Z",
+      "tz": "Europe/Berlin",
+      "reminders": [
+       {
+        "beforeMin": 30
+       },
+       {
+        "beforeMin": 0
+       }
+      ]
+     }
+    }
+   ]
+  },
+  {
+   "name": "clear the date of a repeating task with reminders: no date, no repeat (A5), no reminders",
+   "task": {
+    "id": "0193a1b2-c3d4-7e5f-8a9b-000000000005",
+    "listId": "0193a1b2-c3d4-7e5f-8a9b-000000000010",
+    "title": "Call the bank",
+    "status": "TASK_STATUS_TODO",
+    "sortKey": "a5",
+    "scheduleKind": "SCHEDULE_KIND_ALL_DAY",
+    "startDate": "2026-11-16",
+    "endDate": "2026-11-16",
+    "rrule": "FREQ=DAILY",
+    "repeatMode": "REPEAT_MODE_DUE",
+    "exdates": [
+     "2026-11-18"
+    ],
+    "reminders": [
+     {
+      "day": {
+       "daysBefore": 0,
+       "minute": 540
+      }
+     }
+    ]
+   },
+   "op": "setSchedule",
+   "args": {
+    "schedule": {
+     "scheduleKind": "SCHEDULE_KIND_NONE"
+    },
+    "defaults": {
+     "timed": [
+      {
+       "beforeMin": 30
+      },
+      {
+       "beforeMin": 0
+      }
+     ],
+     "allDay": [
+      {
+       "day": {
+        "daysBefore": 1,
+        "minute": 540
+       }
+      }
+     ]
+    }
+   },
+   "want": [
+    {
+     "op": "update",
+     "entity": "task",
+     "id": "0193a1b2-c3d4-7e5f-8a9b-000000000005",
+     "paths": [
+      "schedule_kind",
+      "start_date",
+      "end_date",
+      "start_at",
+      "end_at",
+      "tz",
+      "rrule",
+      "repeat_mode",
+      "exdates",
+      "reminders"
+     ],
+     "task": {
+      "scheduleKind": "SCHEDULE_KIND_NONE",
+      "startDate": "",
+      "endDate": "",
+      "startAt": null,
+      "endAt": null,
+      "tz": "",
+      "rrule": "",
+      "repeatMode": "REPEAT_MODE_DUE",
+      "exdates": [],
+      "reminders": []
+     }
+    }
+   ]
+  },
+  {
+   "name": "move a series to a new start: the schedule fields alone, the rule and exdates kept (A37)",
+   "task": {
+    "id": "0193a1b2-c3d4-7e5f-8a9b-000000000005",
+    "listId": "0193a1b2-c3d4-7e5f-8a9b-000000000010",
+    "title": "Call the bank",
+    "status": "TASK_STATUS_TODO",
+    "sortKey": "a5",
+    "scheduleKind": "SCHEDULE_KIND_ALL_DAY",
+    "startDate": "2026-11-16",
+    "endDate": "2026-11-16",
+    "rrule": "FREQ=WEEKLY;BYDAY=MO",
+    "repeatMode": "REPEAT_MODE_DUE",
+    "exdates": [
+     "2026-11-23"
+    ]
+   },
+   "op": "setSchedule",
+   "args": {
+    "schedule": {
+     "scheduleKind": "SCHEDULE_KIND_ALL_DAY",
+     "startDate": "2026-11-17",
+     "endDate": "2026-11-17"
+    }
+   },
+   "want": [
+    {
+     "op": "update",
+     "entity": "task",
+     "id": "0193a1b2-c3d4-7e5f-8a9b-000000000005",
+     "paths": [
+      "schedule_kind",
+      "start_date",
+      "end_date",
+      "start_at",
+      "end_at",
+      "tz"
+     ],
+     "task": {
+      "scheduleKind": "SCHEDULE_KIND_ALL_DAY",
+      "startDate": "2026-11-17",
+      "endDate": "2026-11-17",
+      "startAt": null,
+      "endAt": null,
+      "tz": ""
+     }
+    }
+   ]
+  },
+  {
+   "name": "the same instants in another zone are a change: the zone written",
+   "task": {
+    "id": "0193a1b2-c3d4-7e5f-8a9b-000000000005",
+    "listId": "0193a1b2-c3d4-7e5f-8a9b-000000000010",
+    "title": "Call the bank",
+    "status": "TASK_STATUS_TODO",
+    "sortKey": "a5",
+    "scheduleKind": "SCHEDULE_KIND_TIMED",
+    "startAt": "2026-11-20T08:00:00Z",
+    "endAt": "2026-11-20T09:00:00Z",
+    "tz": "Europe/Berlin"
+   },
+   "op": "setSchedule",
+   "args": {
+    "schedule": {
+     "scheduleKind": "SCHEDULE_KIND_TIMED",
+     "startAt": "2026-11-20T08:00:00Z",
+     "endAt": "2026-11-20T09:00:00Z",
+     "tz": "Europe/Paris"
+    },
+    "defaults": {
+     "timed": [
+      {
+       "beforeMin": 30
+      },
+      {
+       "beforeMin": 0
+      }
+     ],
+     "allDay": [
+      {
+       "day": {
+        "daysBefore": 1,
+        "minute": 540
+       }
+      }
+     ]
+    }
+   },
+   "want": [
+    {
+     "op": "update",
+     "entity": "task",
+     "id": "0193a1b2-c3d4-7e5f-8a9b-000000000005",
+     "paths": [
+      "schedule_kind",
+      "start_date",
+      "end_date",
+      "start_at",
+      "end_at",
+      "tz"
+     ],
+     "task": {
+      "scheduleKind": "SCHEDULE_KIND_TIMED",
+      "startDate": "",
+      "endDate": "",
+      "startAt": "2026-11-20T08:00:00Z",
+      "endAt": "2026-11-20T09:00:00Z",
+      "tz": "Europe/Paris"
+     }
+    }
+   ]
+  },
+  {
+   "name": "set the same schedule: null",
+   "task": {
+    "id": "0193a1b2-c3d4-7e5f-8a9b-000000000005",
+    "listId": "0193a1b2-c3d4-7e5f-8a9b-000000000010",
+    "title": "Call the bank",
+    "status": "TASK_STATUS_TODO",
+    "sortKey": "a5",
+    "scheduleKind": "SCHEDULE_KIND_TIMED",
+    "startAt": "2026-11-20T08:00:00Z",
+    "endAt": "2026-11-20T09:00:00Z",
+    "tz": "Europe/Berlin"
+   },
+   "op": "setSchedule",
+   "args": {
+    "schedule": {
+     "scheduleKind": "SCHEDULE_KIND_TIMED",
+     "startAt": "2026-11-20T08:00:00Z",
+     "endAt": "2026-11-20T09:00:00Z",
+     "tz": "Europe/Berlin"
+    }
+   },
+   "want": null
+  },
+  {
+   "name": "clear the date of an undated task: null",
+   "task": {
+    "id": "0193a1b2-c3d4-7e5f-8a9b-000000000005",
+    "listId": "0193a1b2-c3d4-7e5f-8a9b-000000000010",
+    "title": "Call the bank",
+    "status": "TASK_STATUS_TODO",
+    "sortKey": "a5",
+    "scheduleKind": "SCHEDULE_KIND_NONE"
+   },
+   "op": "setSchedule",
+   "args": {
+    "schedule": {
+     "scheduleKind": "SCHEDULE_KIND_NONE"
+    },
+    "defaults": {
+     "timed": [
+      {
+       "beforeMin": 30
+      },
+      {
+       "beforeMin": 0
+      }
+     ],
+     "allDay": [
+      {
+       "day": {
+        "daysBefore": 1,
+        "minute": 540
+       }
+      }
+     ]
+    }
+   },
+   "want": null
+  },
+  {
+   "name": "close a task as done with its subtree: its open subtasks close, parents first; a won't-do one, a note and a trashed subtree keep theirs",
+   "task": {
+    "id": "0193a1b2-c3d4-7e5f-8a9b-000000000005",
+    "listId": "0193a1b2-c3d4-7e5f-8a9b-000000000010",
+    "title": "Call the bank",
+    "status": "TASK_STATUS_TODO",
+    "sortKey": "a5",
+    "scheduleKind": "SCHEDULE_KIND_NONE"
+   },
+   "children": [
+    {
+     "id": "0193a1b2-c3d4-7e5f-8a9b-0000000000b1",
+     "listId": "0193a1b2-c3d4-7e5f-8a9b-000000000010",
+     "parentTaskId": "0193a1b2-c3d4-7e5f-8a9b-000000000005",
+     "title": "step 1",
+     "status": "TASK_STATUS_TODO",
+     "sortKey": "a",
+     "scheduleKind": "SCHEDULE_KIND_NONE"
+    },
+    {
+     "id": "0193a1b2-c3d4-7e5f-8a9b-0000000000b2",
+     "listId": "0193a1b2-c3d4-7e5f-8a9b-000000000010",
+     "parentTaskId": "0193a1b2-c3d4-7e5f-8a9b-0000000000b1",
+     "title": "step 2",
+     "status": "TASK_STATUS_BACKLOG",
+     "sortKey": "a",
+     "scheduleKind": "SCHEDULE_KIND_NONE"
+    },
+    {
+     "id": "0193a1b2-c3d4-7e5f-8a9b-0000000000b3",
+     "listId": "0193a1b2-c3d4-7e5f-8a9b-000000000010",
+     "parentTaskId": "0193a1b2-c3d4-7e5f-8a9b-000000000005",
+     "title": "step 3",
+     "status": "TASK_STATUS_WONT_DO",
+     "sortKey": "b",
+     "scheduleKind": "SCHEDULE_KIND_NONE"
+    },
+    {
+     "id": "0193a1b2-c3d4-7e5f-8a9b-0000000000b4",
+     "listId": "0193a1b2-c3d4-7e5f-8a9b-000000000010",
+     "parentTaskId": "0193a1b2-c3d4-7e5f-8a9b-000000000005",
+     "title": "step 4",
+     "status": "TASK_STATUS_NOTE",
+     "sortKey": "c",
+     "scheduleKind": "SCHEDULE_KIND_NONE"
+    },
+    {
+     "id": "0193a1b2-c3d4-7e5f-8a9b-0000000000b5",
+     "listId": "0193a1b2-c3d4-7e5f-8a9b-000000000010",
+     "parentTaskId": "0193a1b2-c3d4-7e5f-8a9b-0000000000b4",
+     "title": "step 5",
+     "status": "TASK_STATUS_TODO",
+     "sortKey": "a",
+     "scheduleKind": "SCHEDULE_KIND_NONE"
+    },
+    {
+     "id": "0193a1b2-c3d4-7e5f-8a9b-0000000000b6",
+     "listId": "0193a1b2-c3d4-7e5f-8a9b-000000000010",
+     "parentTaskId": "0193a1b2-c3d4-7e5f-8a9b-000000000005",
+     "title": "step 6",
+     "status": "TASK_STATUS_TODO",
+     "sortKey": "d",
+     "scheduleKind": "SCHEDULE_KIND_NONE",
+     "deletedAt": "2026-11-10T10:00:00Z"
+    },
+    {
+     "id": "0193a1b2-c3d4-7e5f-8a9b-0000000000b7",
+     "listId": "0193a1b2-c3d4-7e5f-8a9b-000000000010",
+     "parentTaskId": "0193a1b2-c3d4-7e5f-8a9b-0000000000b6",
+     "title": "step 7",
+     "status": "TASK_STATUS_TODO",
+     "sortKey": "a",
+     "scheduleKind": "SCHEDULE_KIND_NONE"
+    }
+   ],
+   "op": "closeTree",
+   "args": {
+    "status": "TASK_STATUS_DONE"
+   },
+   "want": [
+    {
+     "op": "update",
+     "entity": "task",
+     "id": "0193a1b2-c3d4-7e5f-8a9b-000000000005",
+     "paths": [
+      "status"
+     ],
+     "task": {
+      "status": "TASK_STATUS_DONE"
+     }
+    },
+    {
+     "op": "update",
+     "entity": "task",
+     "id": "0193a1b2-c3d4-7e5f-8a9b-0000000000b1",
+     "paths": [
+      "status"
+     ],
+     "task": {
+      "status": "TASK_STATUS_DONE"
+     }
+    },
+    {
+     "op": "update",
+     "entity": "task",
+     "id": "0193a1b2-c3d4-7e5f-8a9b-0000000000b2",
+     "paths": [
+      "status"
+     ],
+     "task": {
+      "status": "TASK_STATUS_DONE"
+     }
+    },
+    {
+     "op": "update",
+     "entity": "task",
+     "id": "0193a1b2-c3d4-7e5f-8a9b-0000000000b5",
+     "paths": [
+      "status"
+     ],
+     "task": {
+      "status": "TASK_STATUS_DONE"
+     }
+    }
+   ]
+  },
+  {
+   "name": "close a done task as won't do: it and its open subtask; a done subtask stays done",
+   "task": {
+    "id": "0193a1b2-c3d4-7e5f-8a9b-000000000005",
+    "listId": "0193a1b2-c3d4-7e5f-8a9b-000000000010",
+    "title": "Call the bank",
+    "status": "TASK_STATUS_DONE",
+    "sortKey": "a5",
+    "scheduleKind": "SCHEDULE_KIND_NONE"
+   },
+   "children": [
+    {
+     "id": "0193a1b2-c3d4-7e5f-8a9b-0000000000b1",
+     "listId": "0193a1b2-c3d4-7e5f-8a9b-000000000010",
+     "parentTaskId": "0193a1b2-c3d4-7e5f-8a9b-000000000005",
+     "title": "step 1",
+     "status": "TASK_STATUS_TODO",
+     "sortKey": "a",
+     "scheduleKind": "SCHEDULE_KIND_NONE"
+    },
+    {
+     "id": "0193a1b2-c3d4-7e5f-8a9b-0000000000b2",
+     "listId": "0193a1b2-c3d4-7e5f-8a9b-000000000010",
+     "parentTaskId": "0193a1b2-c3d4-7e5f-8a9b-000000000005",
+     "title": "step 2",
+     "status": "TASK_STATUS_DONE",
+     "sortKey": "b",
+     "scheduleKind": "SCHEDULE_KIND_NONE"
+    }
+   ],
+   "op": "closeTree",
+   "args": {
+    "status": "TASK_STATUS_WONT_DO"
+   },
+   "want": [
+    {
+     "op": "update",
+     "entity": "task",
+     "id": "0193a1b2-c3d4-7e5f-8a9b-000000000005",
+     "paths": [
+      "status"
+     ],
+     "task": {
+      "status": "TASK_STATUS_WONT_DO"
+     }
+    },
+    {
+     "op": "update",
+     "entity": "task",
+     "id": "0193a1b2-c3d4-7e5f-8a9b-0000000000b1",
+     "paths": [
+      "status"
+     ],
+     "task": {
+      "status": "TASK_STATUS_WONT_DO"
+     }
+    }
+   ]
   }
  ]
 }

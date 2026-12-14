@@ -22,7 +22,7 @@
 - **Layer:** 5 (block `assistants`).
 - **May import:** `planner` (`LoadZone`, `KeyBetween`), `planner/{recurrence,reminder,series,task,attachment}` (a
   series' occurrences, rules and reminders in words, attachment references, `series.AtWall`, the task rules),
-  `planner/{list,repeat,settings,tasktag}` (a new tag's hue, `repeat.SetRepeat`, the settings' defaults, link ids),
+  `planner/{list,repeat,settings,tasktag}` (a new tag's hue, the repeat builders — `SetRepeat`, `SetSchedule`, `CloseTree`, `CloseOccurrence`, `DetachOccurrence`, `EndBefore` —, the settings' defaults, link ids),
   `assistants/actions` (`WithMeta`), `sync/engine` (`MaxMutations`), `sync/entity` (`TaskFromDB`, `ToPBTask`, the
   settings row's decoding), `platform/db/q`, `platform/pb`, `platform/ratelimit`, the go-sdk's `mcp`. Its tests also
   import `sync/hub`, `platform/db/dbtest` and the go-sdk's `auth`.
@@ -105,7 +105,8 @@
       → none; given → minutes before (timed) or days before at `at` (all-day, 09:00 by default), canonical order,
       repeats dropped, at most 5; the other kind or any on an undated task is refused.
     - **Repeat (`readRepeat`):** the rule trimmed, upper case, an `RRULE:` prefix dropped, then `recurrence.Parse`
-      (its reason in the refusal); mode `due` or `completion` (no BY parts); then `repeat.SetRepeat` (the web's
+      (its reason in the refusal); mode `due` or `completion` in any case (no BY parts; `readRepeat` answers `""` for no
+      mode: create writes due, update keeps the task's own); then `repeat.SetRepeat` (the web's
       `setRepeat`): the start snaps to the rule's first date on or after it; an undated repeating task starts today in
       the zone (so it needs one). The create masks `rrule`, `repeat_mode`.
     - **Tags:** names as the web's `cleanTagName` (1-64 characters, no whitespace); a live tag of that name in any
@@ -120,6 +121,63 @@
       rule's two, `sort_key`), its links, its parents' reopens; over `engine.MaxMutations` (tags and links count) is
       refused before the push. Summary: the assistant's (`readSummary`: one line of plain text, at most 120
       characters, else refused) or `Created N task(s)`.
+  - `update_tasks` (`update.go`, write, not destructive): `{tasks: [TaskPatch], zone?, summary?}`, 1-50 patches;
+    `TaskPatch` `{id, title?, description?, list?, parent?, schedule?: ScheduleIn, clear_schedule?, repeat?: RepeatIn,
+    clear_repeat?, reminders?: [ReminderIn], priority?, status?, add_tags?, remove_tags?, occurrence?, scope?}` (a field
+    left out stays; pointers tell "absent" from empty). Answers `WriteOut`, `done` per patch the copies it made, then
+    its task. Each patch is the web's commands on a projection of the call (`world`, below), so a patch sees the
+    ones before it; the same task may come twice (two occurrences of a series). Per patch, in this order:
+    - **Checks first (`readPatch`):** something to change besides the id ("nothing to change"), not schedule with
+      clear_schedule nor repeat with clear_repeat, status `todo done wont_do backlog note` and scope `this following
+      all` in any case, a note with no date, repeat, reminders or priority, a backlog task with no date, repeat or
+      reminders. The id must be a task of the workspace: made up, malformed and another account's read alike
+      ("Task 2: no task has the id “…” (find_tasks and get_agenda give the ids).", before anything is built); a trashed
+      one is refused.
+    - **A repeating task (ADR 0017):** `occurrence` (its date, an occurrence of the series, else refused; absent = the
+      current one) and `scope` (default `this` with an occurrence, else `all`); neither on a task that does not
+      repeat. `this` + done or wont_do: `repeat.CloseOccurrence` (a closed copy, the series' exdate or advance; at the
+      last occurrence the task itself closes); `this` otherwise: `repeat.DetachOccurrence` at the patch's schedule (or
+      the occurrence's own); `following` at a later occurrence: the occurrence detached, `repeat.EndBefore` on the
+      series (both read the series as it was), and the copy given the rest of the rule (one UPDATE of the web's
+      `REPEAT_PATHS`: COUNT counted on from the current occurrence, exdated dates included; the series' mode; its
+      exdates after the occurrence) unless the patch gives or clears a repeat — "this and following" is the web's
+      detach and end composed, no web command of its own; `following` at the current occurrence is `all`. The rest of
+      the patch then changes the task holding the occurrence (the copy, or the series at its last occurrence). With
+      `all` it changes the series, and done or wont_do closes one occurrence (the given one, else the current: the app's
+      row). Refused: `following` with done, backlog or note under `this` / `following` (they take the series whole), an
+      occurrence without a date.
+    - **Fields, as the web's builders:** title (`renameTask`, cleaned, not empty), description (`setDescription`, NUL
+      dropped), priority (`setPriority`; a note takes none), tags (a link CREATE only for a link it lacks — R18 —, a
+      missing tag created as create_tasks does; removal PURGEs each link to a live tag of that name, the web's
+      `removeTag`: the planner refuses a link DELETE, and the PURGE is an action step with its row before), the move
+      (`placeTask` at the end: `list` = its top level, a subtask leaving its parent; `parent` = after its subtasks, the
+      list then the parent's (a contradicting `list` refused); `parent: ""` = out to its list's top level; the key after
+      the last **live sibling** (`keyForDrop`, `AssistantContainerEnds`' live key: a trashed row's does not count, unlike
+      a create's or a copy's); mask `list_id` with every list or parent change, `parent_task_id`, `sort_key`; a task not
+      closed reopens the new parent's closed chain (`reopenUnderTask`) and goes into the backlog under a backlog parent;
+      its subtasks follow it to another list by the task codec's cascade, not by mutations; a cycle, an unknown or
+      trashed parent refused, depth by the planner), the schedule (`repeat.SetSchedule` with the default reminders,
+      plus `leavingBacklog`; a note, or a backlog subtask of a backlog parent, takes none), the repeat (`SetRepeat`; mode
+      absent keeps the task's; an undated task starts today in the zone, so `errNoZone` without one; a closed task or a
+      note refused; an UNTIL before the start refused), the reminders (`setReminders`: of the schedule's kind), then the
+      status: done / wont_do `repeat.CloseTree` (or a series' occurrence), todo `reopenChain` / `fromBacklog` (a backlog
+      subtask of a backlog parent refused) / a note's `toTask`, backlog `toBacklog` (a closed task or a note refused),
+      note `noteFields` (+ `fromBacklog` of its subtree). A value the task already has writes nothing.
+    - **Validation:** after each patch every row it wrote is `task.Normalize`d and `task.Validate`d as it stands, with
+      the projection's facts (list, parent, the ancestors of its place, a moved row's live subtree height): depth over
+      10, a title over 500 characters, a detached occurrence's span over 14 days are refused naming the patch before
+      the push. The push: the call's new tags, then each patch's mutations in order; over `engine.MaxMutations` refused.
+      Summary: the assistant's or `Changed N task(s)` (N = patches that change something); a call with nothing to
+      change pushes nothing and answers `Nothing was changed` without an action.
+    - **Reads (`newUpdate`):** the write context, the live lists and tags, `AssistantTaskChains` (the patched tasks and
+      the new parents, with their ancestors), `TaskSubtrees` (the patched tasks' whole subtrees, Trash included),
+      `TaskTagsByTasks` (their links), `AssistantContainerEnds` (the last keys of every container a row can land in:
+      the patched tasks' lists and parents, the move targets).
+    - **`world`:** the rows read and made, as the call's edits leave them (an edit writes its masked fields; a list
+      change carries the live subtree), and `repeat.Repo`: `ChildrenOf` (the subtrees read), `LastKey` (the whole
+      index's last key, grown by the call's own rows, so two copies in one list never share a key), `LiveTagsOf` (live
+      links by name, then id: a stable order; the web's `localeCompare` is not reproduced, and the order changes only the
+      order of the copy's link CREATEs). A read of a row it did not load is recorded and fails the call as broken.
 - **The write path (`write.go`):**
   - A write tool's handler (`toolHandler`: a tool whose annotations are not read-only, or that has none — so the
     annotations `TestMCPToolAnnotations` polices decide, whatever registers it, `TestWriteChecksFollowTheAnnotations`)
@@ -145,11 +203,21 @@
     written or recorded; billing off (no entitlement row) writes (`TestCreateTasksPaymentRequired`). The action id is
     `uuid.Nil` when nothing applied (the hook records no action then). Created rows get UUIDv7 ids, links
     `tasktag.LinkID`.
-  - **Answer `WriteOut`:** `{"action_id"? (absent when nothing changed), "summary", "zone", "zone_note"?, "done":
-    [TaskOut] (read back after the push: `AssistantTasksByIDs`, in the call's order), "failed": [{"item","reason"}],
-    "undo"? ("You can undo this in todopia: Settings → AI assistants.")}`. A partial apply (a race: the list trashed
-    meanwhile) names each item not taken, and each taken one whose link or parent reopen was not (`failures`,
-    `part`).
+  - **Answer `WriteOut`** (`answer`, shared): `{"action_id"? (absent when nothing changed), "summary", "zone",
+    "zone_note"?, "done": [TaskOut] (read back after the push: `AssistantTasksByIDs`, in the call's order), "failed":
+    [{"item","reason"}], "undo"? ("You can undo this in todopia: Settings → AI assistants."), "note"?}`. A partial apply
+    (a race: the list trashed meanwhile) names each item not taken, and each taken one whose link, subtask or parent
+    reopen was not (`failures`, `part`: an item is done when every row of its own — its task, an occurrence's copy —
+    applied). When nothing applied (or nothing was to change) the summary is `Nothing was changed`, the assistant's
+    own included, with no action id and no undo (`TestWritesNothingAppliedClaimsNoChange`). A committed push whose tasks
+    cannot be read back is still answered as made: action id, summary, undo, `done` with the ids alone and `note` ("The
+    change was made, but its tasks could not be read back: get_task shows them."), the read's failure logged
+    (`assistants: read back`) — never `errInternal`'s "try again", which would make it twice
+    (`TestWritesAnswerIDsWhenReadBackFails`).
+  - **Shared reads:** `readWriteContext` (the settings row, the zone, the default length and reminders: `writeContext`,
+    embedded by both writes) and `tagBook` (`readTags`: the live tags by id and lower-case name; `id` creates a missing
+    one once; `mutations` the new tags' CREATEs, first in the push); `editMutation` turns a `repeat.Edit` into its
+    mutation, `reopenEdit` is the web's reopen / `intoBacklog` (create_tasks' parent reopens use it too).
 - **Output shapes (`out.go`, reused by the write tools):** `TaskOut` `{"id","title","list" (its name),"list_id"
   (names can repeat),"status" (todo|done|wont_do|note|backlog),"priority" (high|medium|low|none from 3..0),"parent_id"?
   (the parent task's id),"tags" (names, tag order),"all_day","date"?,"end_date"? (all-day; `end_date` only when it
@@ -186,7 +254,7 @@
     `readOnlyHint: true`, `openWorldHint: false` (its world is the person's plan); a write tool `writeTool` —
     `readOnlyHint: false`, `destructiveHint` always written (absent means true), `openWorldHint: false`; every tool a
     `Title` and a `Description`. `TestMCPToolAnnotations` lists every tool by kind (the writes with whether they are
-    destructive: `create_tasks` is not): a new tool fails it until it is listed.
+    destructive: `create_tasks` and `update_tasks` are not): a new tool fails it until it is listed.
   - Results are short structured JSON (the SDK fills `structuredContent` and a text copy for older clients); an output
     slice is never nil (the output schema of an array refuses `null`).
 - **Non-obvious:**
@@ -206,4 +274,7 @@
     subtask count in the task query. A task row decodes with `entity.TaskFromDB`; a row that does not decode (only the
     codec writes them) is an internal error.
   - A write reads about seven small queries (settings, lists, tags, parents' chains, end keys, the answer's tasks and
-    tags) plus the push, never one per task.
+    tags; update_tasks also the patched tasks' subtrees and links) plus the push, never one per task.
+  - The writes' integration tests drive the tools through a `spy` engine (`tools_integration_test.go`): it records
+    every push (the masks `TestUpdateFieldsWithMasks` asserts) and runs a hook before it (the person's change meanwhile)
+    or after it (`withToolsPool`: the tools' own pool closed once the push committed).

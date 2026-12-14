@@ -150,8 +150,9 @@ func TestReadReminders(t *testing.T) {
 	}
 }
 
-// readRepeat takes a rule of the planner's subset (an "RRULE:" prefix and lower case forgiven) and its mode; the
-// planner's reason names what is wrong with any other rule.
+// readRepeat takes a rule of the planner's subset (an "RRULE:" prefix and lower case forgiven) and its mode (any case;
+// "" when not given: create_tasks takes due, update_tasks the task's own); the planner's reason names what is wrong
+// with any other rule.
 func TestReadRepeat(t *testing.T) {
 	for _, tc := range []struct {
 		in       RepeatIn
@@ -159,9 +160,11 @@ func TestReadRepeat(t *testing.T) {
 		mode     task.RepeatMode
 		describe string
 	}{
-		{RepeatIn{Rule: "FREQ=WEEKLY;BYDAY=MO,WE"}, "FREQ=WEEKLY;BYDAY=MO,WE", task.RepeatDue, "every week on Mon, Wed"},
+		{RepeatIn{Rule: "FREQ=WEEKLY;BYDAY=MO,WE"}, "FREQ=WEEKLY;BYDAY=MO,WE", "", "every week on Mon, Wed"},
 		{RepeatIn{Rule: " rrule:freq=daily;interval=2 ", Mode: "due"}, "FREQ=DAILY;INTERVAL=2", task.RepeatDue, "every 2 days"},
 		{RepeatIn{Rule: "FREQ=MONTHLY", Mode: "completion"}, "FREQ=MONTHLY", task.RepeatCompletion, "every month after completion"},
+		{RepeatIn{Rule: "FREQ=DAILY", Mode: " Completion "}, "FREQ=DAILY", task.RepeatCompletion, "every day after completion"},
+		{RepeatIn{Rule: "FREQ=DAILY", Mode: "DUE"}, "FREQ=DAILY", task.RepeatDue, "every day"},
 	} {
 		rule, mode, err := readRepeat(&tc.in)
 		if err != nil || rule != tc.rule || mode != tc.mode {
@@ -254,7 +257,8 @@ func TestItemName(t *testing.T) {
 }
 
 // failures names each item a partially applied push did not take: the task's own reject, or a link's when the task
-// itself was created; a link of a refused task adds nothing.
+// itself was created; a link of a refused task adds nothing. An item with several rows of its own (an update's
+// fields, an occurrence's copy and series) is done only when every one applied; an item with none is done.
 func TestFailures(t *testing.T) {
 	ack := &pb.MutationResult{Result: &pb.MutationResult_Ack{Ack: &pb.Ack{SyncId: 1}}}
 	reject := func(msg string) *pb.MutationResult {
@@ -268,16 +272,20 @@ func TestFailures(t *testing.T) {
 		{item: 1, what: "Its tag “deep” was not added"},
 		{item: 2},
 		{item: 2, what: "Its parent “Plan” was not reopened"},
+		{item: 3},
+		{item: 3},
 	}
-	res := []*pb.MutationResult{reject("tag x exists"), ack, reject("tag y not found"), reject("list z is in the trash"), reject("task w not found"), ack, ack}
-	names := []string{"Task 1 (“A”)", "Task 2 (“B”)", "Task 3 (“C”)"}
+	res := []*pb.MutationResult{reject("tag x exists"), ack, reject("tag y not found"), reject("list z is in the trash"), reject("task w not found"), ack, ack,
+		reject("task v is in the trash"), ack}
+	names := []string{"Task 1 (“A”)", "Task 2 (“B”)", "Task 3 (“C”)", "Task 4 (“D”)", "Task 5 (“E”)"}
 	done, failed := failures(parts, res, names)
-	if want := []bool{true, false, true}; !slices.Equal(done, want) {
+	if want := []bool{true, false, true, false, true}; !slices.Equal(done, want) {
 		t.Fatalf("done %v, want %v", done, want)
 	}
 	wantFailed := []Failure{
 		{Item: "Task 1 (“A”)", Reason: "Its tag “deep” was not added: tag y not found."},
 		{Item: "Task 2 (“B”)", Reason: "todopia did not take it: list z is in the trash."},
+		{Item: "Task 4 (“D”)", Reason: "todopia did not take it: task v is in the trash."},
 	}
 	if !slices.Equal(failed, wantFailed) {
 		t.Fatalf("failed %+v, want %+v", failed, wantFailed)

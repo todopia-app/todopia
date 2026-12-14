@@ -7,14 +7,16 @@ import type { Mutation } from "../core/pb/todopia/sync/v1/sync_pb";
 import { epochDayOfIso, isoOfEpochDay } from "../core/time";
 import { remindersOf, type ReminderDefaults } from "./reminders";
 import { closeOccurrence, detachOccurrence, endBefore, setRepeat, skipOccurrence } from "./repeat";
-import { scheduleOf } from "./schedule";
+import { scheduleOf, setSchedule } from "./schedule";
+import { closeTree } from "./subtasks";
 import { liveTagsOf } from "./tag";
 import { linkId } from "./task-tag";
 
 // The shared corpus `proto/testdata/repeat/cases.json` binds this module's occurrence edits
-// (`closeOccurrence`, `skipOccurrence`, `detachOccurrence`, `endBefore`, `setRepeat`) to the
-// server's `planner/repeat` (server/internal/planner/repeat/corpus_test.go), so an assistant
-// completes, skips and edits an occurrence exactly as the app does. Tasks are proto JSON. The fake
+// (`closeOccurrence`, `skipOccurrence`, `detachOccurrence`, `endBefore`, `setRepeat`), and the
+// schedule write and subtree close they build on (`schedule.ts` `setSchedule`, `subtasks.ts`
+// `closeTree`), to the server's `planner/repeat` (server/internal/planner/repeat/corpus_test.go),
+// so an assistant completes, skips, reschedules and edits a task exactly as the app does. Tasks are proto JSON. The fake
 // store is the series (`task`), its descendants (`children`) and the list's other rows (`list`):
 // `tasksIn` and `childrenOf` order them by sort key then id, as the engine; `tags` are the
 // series' live tags in `liveTagsOf` order. `want` lists every mutation: op, entity, id, mask
@@ -49,7 +51,7 @@ interface Case {
   children?: JsonObject[];
   list?: JsonObject[];
   tags?: { id: string; name: string }[];
-  op: "close" | "skip" | "detach" | "endBefore" | "setRepeat";
+  op: "close" | "skip" | "detach" | "endBefore" | "setRepeat" | "setSchedule" | "closeTree";
   args: Args;
   want: Entry[] | null;
   next?: string | null;
@@ -131,13 +133,19 @@ function run(c: Case): { want: Entry[] | null; next?: string | null } {
       const r = setRepeat(t, { rrule: a.rrule!, mode: a.mode!, today: a.today!, ...(defaults === undefined ? {} : { defaults }) });
       return { want: r === null ? null : [entry(r)] };
     }
+    case "setSchedule": {
+      const r = setSchedule(t, scheduleOf(taskOf(a.schedule!)), defaultsOf(a.defaults));
+      return { want: r === null ? null : [entry(r)] };
+    }
+    case "closeTree":
+      return { want: closeTree(e, t, statusOf(a.status)).map(entry) };
   }
 }
 
 describe("repeat/cases.json", () => {
   it("has the corpus the plan asks for", () => {
     expect(cases.length).toBeGreaterThanOrEqual(30);
-    for (const op of ["close", "skip", "detach", "endBefore", "setRepeat"]) expect(cases.some((c) => c.op === op), op).toBe(true);
+    for (const op of ["close", "skip", "detach", "endBefore", "setRepeat", "setSchedule", "closeTree"]) expect(cases.some((c) => c.op === op), op).toBe(true);
     expect(new Set(cases.map((c) => c.name)).size).toBe(cases.length);
   });
 

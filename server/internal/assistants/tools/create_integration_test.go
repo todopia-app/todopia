@@ -41,6 +41,7 @@ type writeAnswer struct {
 	Done     []taskAnswer    `json:"done"`
 	Failed   []failureAnswer `json:"failed"`
 	Undo     string          `json:"undo"`
+	Note     string          `json:"note"`
 }
 
 const undoHint = "You can undo this in todopia: Settings → AI assistants."

@@ -1,7 +1,6 @@
 package tools
 
 import (
-	"bytes"
 	"context"
 	"errors"
 	"fmt"
@@ -10,16 +9,13 @@ import (
 	"time"
 
 	"github.com/google/uuid"
-	"github.com/jackc/pgx/v5"
 	"github.com/jackc/pgx/v5/pgtype"
 	"github.com/modelcontextprotocol/go-sdk/mcp"
 	"google.golang.org/protobuf/types/known/fieldmaskpb"
 
 	"todopia/server/internal/planner"
-	"todopia/server/internal/planner/list"
 	"todopia/server/internal/planner/reminder"
 	"todopia/server/internal/planner/repeat"
-	"todopia/server/internal/planner/settings"
 	"todopia/server/internal/planner/task"
 	"todopia/server/internal/planner/tasktag"
 	"todopia/server/internal/platform/db/q"
@@ -104,42 +100,28 @@ func (t *toolset) createTasks(ctx context.Context, c Caller, in CreateIn) (Write
 		names[i] = it.name
 	}
 	done, failed := failures(parts, results, names)
-	out := WriteOut{Summary: summary, Zone: b.zone.Name, ZoneNote: b.zone.Note, Failed: failed}
-	if actionID != uuid.Nil {
-		out.ActionID, out.Undo = actionID.String(), undoHint
-	}
 	var ids []uuid.UUID
 	for i, it := range b.items {
 		if done[i] {
 			ids = append(ids, it.t.ID)
 		}
 	}
-	if out.Done, err = t.tasksOut(ctx, c.WorkspaceID, ids, b.zone.Loc); err != nil {
-		return WriteOut{}, fmt.Errorf("create_tasks: %w", err)
-	}
-	return out, nil
+	out := WriteOut{Summary: summary, Zone: b.zone.Name, ZoneNote: b.zone.Note, Failed: failed}
+	return t.answer(ctx, c, "create_tasks", out, actionID, ids, b.zone.Loc), nil
 }
 
 // creation is a create_tasks call being validated and built: everything it reads before the push, the projection of
 // its own earlier items (keys, reopened parents, new tags), and the items.
 type creation struct {
-	t   *toolset
-	c   Caller
-	in  CreateIn
-	now time.Time
-
-	zone       readZone
-	zoneKnown  bool
-	defaultMin int
-	defaults   repeat.Defaults
+	t  *toolset
+	c  Caller
+	in CreateIn
+	writeContext
 
 	lists []q.AssistantListNamesRow
 	inbox uuid.UUID
-	// tags are the live tags by lower-case name, the lowest id of a name (the web's findTagByName); newTags the
-	// call's own, in the order of their first use.
-	tags      map[string]uuid.UUID
-	tagFacts  *q.AssistantTagFactsRow
-	newTags   []*pb.Tag
+	// tags is read when a task has tags.
+	tags      *tagBook
 	chains    map[uuid.UUID][]task.Task
 	refs      map[string]int
 	reopened  map[uuid.UUID]task.Status
@@ -159,7 +141,7 @@ type createItem struct {
 	ancestors  []uuid.UUID
 	tags       []uuid.UUID
 	tagNames   []string
-	reopens    []*pb.Mutation
+	reopens    []repeat.Edit
 	reopenWhat []string
 }
 
@@ -186,52 +168,15 @@ func (b *creation) refuse(i int, err error) error {
 // newCreation reads what the call's validation needs: the person's settings (zone, default length and reminders),
 // the zone, the live lists, the live tags (when a task has tags) and the existing parents with their ancestors.
 func (t *toolset) newCreation(ctx context.Context, c Caller, in CreateIn) (*creation, error) {
-	b := &creation{t: t, c: c, in: in, now: t.d.Now(), tags: map[string]uuid.UUID{}, chains: map[uuid.UUID][]task.Task{},
+	b := &creation{t: t, c: c, in: in, chains: map[uuid.UUID][]task.Task{},
 		refs: map[string]int{}, reopened: map[uuid.UUID]task.Status{}, lastList: map[uuid.UUID]string{}, lastChild: map[uuid.UUID]string{}}
 	ws := pgUUID(c.WorkspaceID)
 
-	if z := strings.TrimSpace(in.Zone); z != "" {
-		if _, ok := planner.LoadZone(z); !ok {
-			return nil, &refusal{msg: fmt.Sprintf("“%s” is not a time zone todopia knows: give an IANA name such as Europe/Berlin.", clip(z))}
-		}
+	var err error
+	if b.writeContext, err = t.readWriteContext(ctx, c, "create_tasks", in.Zone); err != nil {
+		return nil, err
 	}
-	def := settings.Defaults(c.WorkspaceID, c.UserID, uuid.Nil)
-	s := def
-	row, err := t.q.AssistantSettings(ctx, q.AssistantSettingsParams{WorkspaceID: ws, UserID: pgUUID(c.UserID)})
-	switch {
-	case errors.Is(err, pgx.ErrNoRows):
-	case err != nil:
-		return nil, fmt.Errorf("create_tasks: settings: %w", err)
-	default:
-		m, err := entity.UserSettingsToPB(row)
-		if err != nil {
-			return nil, fmt.Errorf("create_tasks: settings: %w", err)
-		}
-		if s, err = entity.FromPBUserSettings(m); err != nil {
-			return nil, fmt.Errorf("create_tasks: settings: %w", err)
-		}
-	}
-	b.defaultMin = int(s.DefaultDurationMin)
-	if b.defaultMin <= 0 { // a row the planner would refuse: the default length
-		b.defaultMin = int(def.DefaultDurationMin)
-	}
-	b.defaults = repeat.Defaults{Timed: defaultsOf(s.DefaultTimed, reminder.Timed), AllDay: defaultsOf(s.DefaultAllDay, reminder.AllDay)}
-
-	name, ok := ResolveZone(strings.TrimSpace(in.Zone), s.Timezone, c.Zone, "")
-	if !ok {
-		latest, err := t.q.AssistantLatestTaskZone(ctx, ws)
-		if err != nil {
-			return nil, fmt.Errorf("create_tasks: zone: %w", err)
-		}
-		name, ok = ResolveZone("", "", "", latest)
-	}
-	b.zoneKnown = ok
-	b.zone = readZone{Name: "UTC", Note: zoneUnknown, Loc: time.UTC}
-	if ok {
-		loc, _ := planner.LoadZone(name)
-		b.zone = readZone{Name: name, Loc: loc}
-	}
-	if !ok && needsZone(in.Tasks) {
+	if !b.zoneKnown && needsZone(in.Tasks) {
 		return nil, errNoZone
 	}
 
@@ -262,15 +207,8 @@ func (t *toolset) newCreation(ctx context.Context, c Caller, in CreateIn) (*crea
 		}
 	}
 	if tagged {
-		rows, err := t.q.AssistantTags(ctx, ws)
-		if err != nil {
-			return nil, fmt.Errorf("create_tasks: tags: %w", err)
-		}
-		for _, g := range rows {
-			key := strings.ToLower(g.Name)
-			if id, ok := b.tags[key]; !ok || bytes.Compare(g.ID.Bytes[:], id[:]) < 0 {
-				b.tags[key] = g.ID.Bytes
-			}
+		if b.tags, err = t.readTags(ctx, c.WorkspaceID); err != nil {
+			return nil, fmt.Errorf("create_tasks: %w", err)
 		}
 	}
 	if len(parents) > 0 {
@@ -299,15 +237,6 @@ func needsZone(tasks []NewTask) bool {
 		}
 	}
 	return false
-}
-
-// defaultsOf is a stored default list as reminders of kind k, else none: the web's listOf (a list the planner would
-// refuse reads as "no reminder").
-func defaultsOf(list []reminder.Reminder, k reminder.Kind) []reminder.Reminder {
-	if len(list) == 0 || reminder.Validate(list) != nil || list[0].Kind != k {
-		return nil
-	}
-	return list
 }
 
 // plan validates every item and builds it, in the call's order, then gives each its sort key: nothing is pushed until
@@ -428,7 +357,7 @@ func (b *creation) read(ctx context.Context, i int, nt NewTask) error {
 			continue
 		}
 		seen[key] = true
-		tag, err := b.tag(ctx, key, name)
+		tag, err := b.tags.id(ctx, key, name)
 		if err != nil {
 			return err
 		}
@@ -523,7 +452,7 @@ func (b *creation) statusOf(t task.Task) task.Status {
 // and to the call's projection, so a later item does not reopen it again. It returns the parent's status as it will be.
 func (b *creation) reopenChain(it *createItem, chain []task.Task) task.Status {
 	var above task.Status
-	var muts []*pb.Mutation
+	var edits []repeat.Edit
 	var whats []string
 	for i := len(chain) - 1; i >= 0; i-- {
 		cur := chain[i]
@@ -536,67 +465,18 @@ func (b *creation) reopenChain(it *createItem, chain []task.Task) task.Status {
 		if above == task.StatusBacklog {
 			next = task.StatusBacklog
 		}
-		muts = append(muts, reopenMutation(cur, next))
+		edits = append(edits, reopenEdit(cur, next))
 		whats = append(whats, "Its parent “"+clip(cur.Title)+"” was not reopened")
 		b.reopened[cur.ID], above = next, next
 	}
-	slices.Reverse(muts)
+	slices.Reverse(edits)
 	slices.Reverse(whats)
-	it.reopens, it.reopenWhat = muts, whats
+	it.reopens, it.reopenWhat = edits, whats
 	return above
-}
-
-// reopenMutation is the web's reopen: to do (the status alone), or into the backlog (intoBacklog: the date, the repeat
-// and the reminders cleared with it).
-func reopenMutation(t task.Task, s task.Status) *pb.Mutation {
-	p := &pb.Task{Id: t.ID.String(), Status: pb.TaskStatus_TASK_STATUS_TODO}
-	paths := []string{"status"}
-	if s == task.StatusBacklog {
-		p.Status = pb.TaskStatus_TASK_STATUS_BACKLOG
-		if t.RRule != "" || (t.ScheduleKind != task.ScheduleNone && t.ScheduleKind != "") {
-			p.ScheduleKind = pb.ScheduleKind_SCHEDULE_KIND_NONE
-			paths = append(paths, schedulePaths...)
-		}
-		if t.RRule != "" {
-			p.RepeatMode = pb.RepeatMode_REPEAT_MODE_DUE
-			paths = append(paths, "rrule", "repeat_mode", "exdates")
-		}
-		if len(t.Reminders) > 0 {
-			paths = append(paths, "reminders")
-		}
-	}
-	return &pb.Mutation{Entity: pb.EntityKind_ENTITY_KIND_TASK, Id: t.ID.String(), Op: pb.Op_OP_UPDATE,
-		Patch: &pb.Mutation_Task{Task: p}, Mask: &fieldmaskpb.FieldMask{Paths: paths}}
 }
 
 // schedulePaths are the web's SCHEDULE_PATHS: schedule_kind and the five fields it owns.
 var schedulePaths = []string{"schedule_kind", "start_date", "end_date", "start_at", "end_at", "tz"}
-
-// tag is the id of the tag called name (key in lower case): the live one of that name, else the call's new one,
-// created once with the hue after the newest tag's and the key after every tag's (the web's tag create).
-func (b *creation) tag(ctx context.Context, key, name string) (uuid.UUID, error) {
-	if id, ok := b.tags[key]; ok {
-		return id, nil
-	}
-	if b.tagFacts == nil {
-		f, err := b.t.q.AssistantTagFacts(ctx, pgUUID(b.c.WorkspaceID))
-		if err != nil {
-			return uuid.Nil, broken{fmt.Errorf("tags: %w", err)}
-		}
-		b.tagFacts = &f
-	}
-	id, err := uuid.NewV7()
-	if err != nil {
-		return uuid.Nil, broken{fmt.Errorf("tag id: %w", err)}
-	}
-	color, last := list.NextHue(b.tagFacts.NewestColor), b.tagFacts.LastKey
-	if n := len(b.newTags); n > 0 {
-		color, last = list.NextHue(b.newTags[n-1].Color), b.newTags[n-1].SortKey
-	}
-	b.newTags = append(b.newTags, &pb.Tag{Id: id.String(), Name: name, Color: color, SortKey: planner.KeyBetween(last, "")})
-	b.tags[key] = id
-	return id, nil
-}
 
 // loadEndKeys reads the last sort key of every list a top-level item goes to and of every existing parent's subtasks.
 func (b *creation) loadEndKeys(ctx context.Context) error {
@@ -652,13 +532,7 @@ func (b *creation) place(it *createItem) {
 // mutations is the call's push: the new tags, then each item's create (the web's createTask: its fields under their
 // mask), its links (every one new: R18) and the reopens of its closed parents; parts says what each one is for.
 func (b *creation) mutations() ([]*pb.Mutation, []part, error) {
-	var muts []*pb.Mutation
-	var parts []part
-	for _, g := range b.newTags {
-		muts = append(muts, &pb.Mutation{Entity: pb.EntityKind_ENTITY_KIND_TAG, Id: g.Id, Op: pb.Op_OP_CREATE,
-			Patch: &pb.Mutation_Tag{Tag: g}, Mask: &fieldmaskpb.FieldMask{Paths: []string{"name", "color", "sort_key"}}})
-		parts = append(parts, part{item: -1})
-	}
+	muts, parts := b.tags.mutations()
 	for i, it := range b.items {
 		m, err := createMutation(it.t)
 		if err != nil {
@@ -668,12 +542,14 @@ func (b *creation) mutations() ([]*pb.Mutation, []part, error) {
 		parts = append(parts, part{item: i})
 		for k, tag := range it.tags {
 			id := tasktag.LinkID(it.t.ID, tag)
-			muts = append(muts, &pb.Mutation{Entity: pb.EntityKind_ENTITY_KIND_TASK_TAG, Id: id.String(), Op: pb.Op_OP_CREATE,
-				Patch: &pb.Mutation_TaskTag{TaskTag: &pb.TaskTag{Id: id.String(), TaskId: it.t.ID.String(), TagId: tag.String()}},
-				Mask:  &fieldmaskpb.FieldMask{Paths: []string{"task_id", "tag_id"}}})
+			muts = append(muts, linkMutation(id, it.t.ID, tag))
 			parts = append(parts, part{item: i, what: "Its tag “" + clip(it.tagNames[k]) + "” was not added"})
 		}
-		for k, m := range it.reopens {
+		for k, e := range it.reopens {
+			m, err := editMutation(e)
+			if err != nil {
+				return nil, nil, fmt.Errorf("create_tasks: %w", err)
+			}
 			muts = append(muts, m)
 			parts = append(parts, part{item: i, what: it.reopenWhat[k]})
 		}

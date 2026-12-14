@@ -303,3 +303,16 @@ SELECT sqlc.embed(t), l.name AS list_name,
        (SELECT count(*) FROM task c WHERE c.parent_task_id = t.id AND c.deleted_at IS NULL)::bigint AS subtasks
 FROM task t JOIN list l ON l.id = t.list_id
 WHERE t.workspace_id = @workspace_id AND t.id = ANY(@ids::uuid[]);
+
+-- name: AssistantContainerEnds :many
+-- update_tasks: for each of @list_ids and @parent_ids, the last sort key (byte order) of its whole index — every task
+-- of the list, subtasks included, or every subtask of the parent, closed and trashed rows included: where the web's
+-- endSortKey puts a repeat's copy — and of its live siblings — the list's live top-level tasks, or the parent's live
+-- subtasks: where the web's move puts a moved task (siblingsOf). A container without rows has no row here.
+SELECT 'list'::text AS kind, t.list_id AS id, max(t.sort_key)::text AS last_key,
+       coalesce(max(t.sort_key) FILTER (WHERE t.parent_task_id IS NULL AND t.deleted_at IS NULL), '')::text AS last_live_key
+FROM task t WHERE t.workspace_id = @workspace_id AND t.list_id = ANY(@list_ids::uuid[]) GROUP BY t.list_id
+UNION ALL
+SELECT 'parent'::text, t.parent_task_id, max(t.sort_key)::text,
+       coalesce(max(t.sort_key) FILTER (WHERE t.deleted_at IS NULL), '')::text
+FROM task t WHERE t.workspace_id = @workspace_id AND t.parent_task_id = ANY(@parent_ids::uuid[]) GROUP BY t.parent_task_id;

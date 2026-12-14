@@ -36,8 +36,11 @@ type Edit struct {
 type Repo interface {
 	// ChildrenOf is the direct subtasks of a task, closed and trashed ones included, by sort key then id.
 	ChildrenOf(id uuid.UUID) []task.Task
-	// TasksIn is every task of a list, subtasks, closed and trashed ones included, by sort key then id.
-	TasksIn(listID uuid.UUID) []task.Task
+	// LastKey is the sort key of the last row of a copy's container ("" when it has none), which the web's
+	// endSortKey reads: with parent nil every task of the list (engine.tasksIn: subtasks, closed and trashed
+	// ones included), else the parent's subtasks (childrenOf, closed and trashed ones included). A copy goes
+	// after it; asking for the key alone spares a writer the list's whole index.
+	LastKey(listID uuid.UUID, parent *uuid.UUID) string
 	// LiveTagsOf is the ids of a task's live tags in the web's liveTagsOf order (name, then id).
 	LiveTagsOf(taskID uuid.UUID) []uuid.UUID
 }
@@ -257,6 +260,67 @@ func SetRepeat(t task.Task, rrule string, mode task.RepeatMode, today string, de
 	return Edit{Op: planner.OpUpdate, Task: u, Paths: append(p, repeatPaths...)}, true
 }
 
+// SetSchedule writes the schedule s (a task read for its six schedule fields: none, all-day or timed, as
+// SetRepeat's schedules) on t in one UPDATE of the six schedule fields: a backlog task given a date becomes
+// to-do, a repeating task losing its date loses its repeat (A5: written, so undo restores it), a new date of a
+// series moves its start and keeps the rule (A37); the reminders follow the web's remindersFor with defaults
+// (masked only when written). ok is false when the schedule is unchanged (every field, the zone included). The
+// caller checks that the schedule is one the planner accepts. The web's setSchedule (schedule.ts).
+func SetSchedule(t task.Task, s task.Task, defaults Defaults) (Edit, bool) {
+	if sameSchedule(t, s) {
+		return Edit{}, false
+	}
+	kind := kindOf(s)
+	u := t
+	writeSchedule(&u, s)
+	p := slices.Clone(schedulePaths)
+	if t.Status == task.StatusBacklog && kind != task.ScheduleNone {
+		u.Status = task.StatusTodo
+		p = append(p, "status")
+	}
+	if kind == task.ScheduleNone && t.RRule != "" {
+		u.RRule, u.RepeatMode, u.Exdates = "", task.RepeatDue, []task.Date{}
+		p = append(p, repeatPaths...)
+	}
+	if rem, ok := remindersFor(t, kind, defaults); ok {
+		u.Reminders = rem
+		p = append(p, "reminders")
+	}
+	return Edit{Op: planner.OpUpdate, Task: u, Paths: p}, true
+}
+
+// CloseTree closes t as status with its subtree, as completing a task that does not repeat (or a series' last
+// occurrence) does: t's status UPDATE, then one per open (to-do, backlog) live descendant, parents first; a
+// trashed subtree is skipped, a closed or note descendant keeps its status. ok is false for a status that is not
+// a Closed. The web's closeTree (subtasks.ts).
+func CloseTree(r Repo, t task.Task, status Closed) ([]Edit, bool) {
+	st, ok := status.status()
+	if !ok {
+		return nil, false
+	}
+	return closeTree(r, t, st), true
+}
+
+// sameSchedule is the web's sameSchedule(scheduleOf(a), scheduleOf(b)): equal in every stored field, the zone
+// included.
+func sameSchedule(a, b task.Task) bool {
+	k := kindOf(a)
+	if k != kindOf(b) {
+		return false
+	}
+	switch k {
+	case task.ScheduleAllDay:
+		return sameDate(a.StartDate, b.StartDate) && sameDate(a.EndDate, b.EndDate)
+	case task.ScheduleTimed:
+		return a.TZ == b.TZ && a.StartAt.Equal(*b.StartAt) && a.EndAt.Equal(*b.EndAt)
+	}
+	return true
+}
+
+func sameDate(a, b *task.Date) bool {
+	return (a == nil && b == nil) || (a != nil && b != nil && *a == *b)
+}
+
 func modeOf(t task.Task) task.RepeatMode {
 	if t.RepeatMode == task.RepeatCompletion {
 		return task.RepeatCompletion
@@ -402,19 +466,9 @@ func walk(r Repo, root uuid.UUID, visit func(task.Task)) {
 // converted when sched is of the other kind; nil a closed copy, which has none. The web's copyOf
 // with createTask.
 func copyOf(r Repo, t task.Task, id uuid.UUID, sched task.Task, detached *Defaults, headerSortKey string, status task.Status) []Edit {
-	var container []task.Task
-	if t.ParentTaskID == nil {
-		container = r.TasksIn(t.ListID)
-	} else {
-		container = r.ChildrenOf(*t.ParentTaskID)
-	}
-	last := ""
-	if n := len(container); n > 0 {
-		last = container[n-1].SortKey
-	}
 	c := task.Task{
 		ID: id, WorkspaceID: t.WorkspaceID, ListID: t.ListID, Title: t.Title, Status: status, Priority: t.Priority,
-		SortKey: planner.KeyBetween(last, ""), ScheduleKind: task.ScheduleNone,
+		SortKey: planner.KeyBetween(r.LastKey(t.ListID, t.ParentTaskID), ""), ScheduleKind: task.ScheduleNone,
 	}
 	p := []string{"list_id"}
 	if t.ParentTaskID != nil {

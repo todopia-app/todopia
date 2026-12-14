@@ -130,6 +130,58 @@ func (q *Queries) AssistantAttachmentNames(ctx context.Context, arg AssistantAtt
 	return items, nil
 }
 
+const assistantContainerEnds = `-- name: AssistantContainerEnds :many
+SELECT 'list'::text AS kind, t.list_id AS id, max(t.sort_key)::text AS last_key,
+       coalesce(max(t.sort_key) FILTER (WHERE t.parent_task_id IS NULL AND t.deleted_at IS NULL), '')::text AS last_live_key
+FROM task t WHERE t.workspace_id = $1 AND t.list_id = ANY($2::uuid[]) GROUP BY t.list_id
+UNION ALL
+SELECT 'parent'::text, t.parent_task_id, max(t.sort_key)::text,
+       coalesce(max(t.sort_key) FILTER (WHERE t.deleted_at IS NULL), '')::text
+FROM task t WHERE t.workspace_id = $1 AND t.parent_task_id = ANY($3::uuid[]) GROUP BY t.parent_task_id
+`
+
+type AssistantContainerEndsParams struct {
+	WorkspaceID pgtype.UUID
+	ListIds     []pgtype.UUID
+	ParentIds   []pgtype.UUID
+}
+
+type AssistantContainerEndsRow struct {
+	Kind        string
+	ID          pgtype.UUID
+	LastKey     string
+	LastLiveKey string
+}
+
+// update_tasks: for each of @list_ids and @parent_ids, the last sort key (byte order) of its whole index — every task
+// of the list, subtasks included, or every subtask of the parent, closed and trashed rows included: where the web's
+// endSortKey puts a repeat's copy — and of its live siblings — the list's live top-level tasks, or the parent's live
+// subtasks: where the web's move puts a moved task (siblingsOf). A container without rows has no row here.
+func (q *Queries) AssistantContainerEnds(ctx context.Context, arg AssistantContainerEndsParams) ([]AssistantContainerEndsRow, error) {
+	rows, err := q.db.Query(ctx, assistantContainerEnds, arg.WorkspaceID, arg.ListIds, arg.ParentIds)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	var items []AssistantContainerEndsRow
+	for rows.Next() {
+		var i AssistantContainerEndsRow
+		if err := rows.Scan(
+			&i.Kind,
+			&i.ID,
+			&i.LastKey,
+			&i.LastLiveKey,
+		); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
 const assistantEndKeys = `-- name: AssistantEndKeys :many
 SELECT 'list'::text AS kind, t.list_id AS id, max(t.sort_key)::text AS last_key
 FROM task t WHERE t.workspace_id = $1 AND t.list_id = ANY($2::uuid[]) GROUP BY t.list_id

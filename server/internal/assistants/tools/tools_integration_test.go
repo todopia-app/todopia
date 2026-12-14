@@ -24,6 +24,7 @@ import (
 
 	"todopia/server/internal/assistants/actions"
 	"todopia/server/internal/assistants/tools"
+	"todopia/server/internal/platform/db"
 	"todopia/server/internal/platform/db/dbtest"
 	pb "todopia/server/internal/platform/pb/todopia/sync/v1"
 	"todopia/server/internal/platform/ratelimit"
@@ -85,16 +86,70 @@ type env struct {
 	t    *testing.T
 	ctx  context.Context
 	pool *pgxpool.Pool
-	clk  *clock
-	eng  *engine.Engine
-	hub  *hub.Hub
-	logs *logBuf
-	recs *records
-	url  string
+	// toolsPool is the pool the tools read through: pool, or its own with withToolsPool.
+	toolsPool *pgxpool.Pool
+	clk       *clock
+	eng       *engine.Engine
+	spy       *spy
+	hub       *hub.Hub
+	logs      *logBuf
+	recs      *records
+	url       string
 
 	mu      sync.Mutex
 	callers map[string]tools.Caller
 }
+
+// spy is the tools' engine: it records every push the tools make and runs before (a change of the person's meanwhile)
+// and after (a failure once the push committed) around it.
+type spy struct {
+	eng *engine.Engine
+
+	mu            sync.Mutex
+	pushes        [][]*pb.Mutation
+	before, after func()
+}
+
+func (s *spy) Apply(ctx context.Context, ws, user uuid.UUID, muts []*pb.Mutation) ([]*pb.MutationResult, error) {
+	s.mu.Lock()
+	s.pushes = append(s.pushes, muts)
+	before, after := s.before, s.after
+	s.before, s.after = nil, nil
+	s.mu.Unlock()
+	if before != nil {
+		before()
+	}
+	res, err := s.eng.Apply(ctx, ws, user, muts)
+	if after != nil {
+		after()
+	}
+	return res, err
+}
+
+// last is the tools' latest push and how many they made.
+func (s *spy) last() ([]*pb.Mutation, int) {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	if len(s.pushes) == 0 {
+		return nil, 0
+	}
+	return s.pushes[len(s.pushes)-1], len(s.pushes)
+}
+
+// around runs before and after around the tools' next push (each once).
+func (s *spy) around(before, after func()) {
+	s.mu.Lock()
+	s.before, s.after = before, after
+	s.mu.Unlock()
+}
+
+// envOption changes how newEnv builds the env.
+type envOption func(*envConfig)
+
+type envConfig struct{ ownToolsPool bool }
+
+// withToolsPool gives the tools a pool of their own (env.toolsPool), which a test can close after a push.
+func withToolsPool() envOption { return func(c *envConfig) { c.ownToolsPool = true } }
 
 // noCaller is a token the test verifier passes without a Caller (a handler mounted behind another check).
 const noCaller = "no-caller"
@@ -105,17 +160,34 @@ type account struct {
 	token                  string
 }
 
-func newEnv(t *testing.T) *env {
+func newEnv(t *testing.T, opts ...envOption) *env {
 	t.Helper()
-	pool := dbtest.Pool(t)
-	e := &env{t: t, ctx: context.Background(), pool: pool, clk: &clock{t: time.Date(2026, 12, 13, 10, 0, 0, 0, time.UTC)}, logs: &logBuf{},
-		hub: hub.New(64), callers: map[string]tools.Caller{}}
+	var cfg envConfig
+	for _, o := range opts {
+		o(&cfg)
+	}
+	url := dbtest.MigratedURL(t)
+	open := func() *pgxpool.Pool {
+		p, err := db.Open(context.Background(), url)
+		if err != nil {
+			t.Fatalf("open: %v", err)
+		}
+		t.Cleanup(p.Close)
+		return p
+	}
+	pool := open()
+	e := &env{t: t, ctx: context.Background(), pool: pool, toolsPool: pool, clk: &clock{t: time.Date(2026, 12, 13, 10, 0, 0, 0, time.UTC)},
+		logs: &logBuf{}, hub: hub.New(64), callers: map[string]tools.Caller{}}
+	if cfg.ownToolsPool {
+		e.toolsPool = open()
+	}
 	e.recs = &records{text: slog.NewTextHandler(e.logs, nil)}
 	// As cmd/server wires it: the hub publishes the pushes, the action log's hook records the assistants'.
 	reg := entity.Default(entity.Options{})
 	e.eng = engine.New(pool, reg, e.hub, e.clk.now)
 	e.eng.OnApply(actions.NewRecorder(reg).Hook)
-	srv := tools.NewServer(tools.Deps{DB: pool, Engine: e.eng, Limits: ratelimit.New(e.clk.now), Log: slog.New(e.recs), Now: e.clk.now})
+	e.spy = &spy{eng: e.eng}
+	srv := tools.NewServer(tools.Deps{DB: e.toolsPool, Engine: e.spy, Limits: ratelimit.New(e.clk.now), Log: slog.New(e.recs), Now: e.clk.now})
 	verify := func(_ context.Context, token string, _ *http.Request) (*auth.TokenInfo, error) {
 		if token == noCaller {
 			return &auth.TokenInfo{UserID: "someone"}, nil
@@ -297,7 +369,7 @@ func TestMCPToolAnnotations(t *testing.T) {
 	a := e.account()
 	reads := []string{"get_lists", "get_agenda", "find_tasks", "get_task", "get_trash"}
 	// The write tools, each with whether it is destructive (it can remove something: the assistant asks first).
-	writes := map[string]bool{"create_tasks": false}
+	writes := map[string]bool{"create_tasks": false, "update_tasks": false}
 	res, err := e.connect(a.token, "").ListTools(e.ctx, nil)
 	if err != nil {
 		t.Fatal(err)
