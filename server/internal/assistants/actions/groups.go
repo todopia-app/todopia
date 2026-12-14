@@ -11,8 +11,8 @@ import (
 
 // Groups are the field groups an undo decides by (spec §4), per kind of row, by proto field name: the masks the web's
 // commands write together — a task's schedule (model/schedule.ts SCHEDULE_PATHS), its repeat (REPEAT_PATHS), its
-// reminders, its place (a move: list, parent and order), its status (with the completion time it implies) — and every
-// other field alone; a list's place is its parent and order. A group goes back to the row before only whole, and only
+// reminders, its place (a move: list, parent and order), its status (with the completion time it implies), its goal (with
+// the steps' order key, which goes with it) — and every other field alone; a list's place is its parent and order. A group goes back to the row before only whole, and only
 // while the whole group still holds what the action wrote, so a value that only makes sense whole is never half
 // restored. The server's own fields (id, workspace, times, Trash) and a list's kind, fixed at its create, are in none
 // (TestGroupsCoverEveryField).
@@ -23,7 +23,8 @@ var Groups = map[pb.EntityKind][][]string{
 		{"reminders"},
 		taskPlacePaths,
 		{"status", "completed_at"},
-		{"title"}, {"description_md"}, {"priority"}, {"header_sort_key"}, {"cover"}, {"goal_id"},
+		{"title"}, {"description_md"}, {"priority"}, {"header_sort_key"}, {"cover"},
+		{"goal_id", "goal_sort_key"}, // the steps' order key belongs to the goal: the server clears it with a new goal (ADR 0069)
 	},
 	pb.EntityKind_ENTITY_KIND_LIST: {
 		listPlacePaths,

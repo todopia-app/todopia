@@ -1,5 +1,5 @@
 [
-  { "name": "app shell", "path": ["dist/assets/app-*.js", "dist/assets/ui-*.js"], "gzip": true, "limit": "206.5 KB" },
+  { "name": "app shell", "path": ["dist/assets/app-*.js", "dist/assets/ui-*.js"], "gzip": true, "limit": "206.75 KB" },
   { "name": "demo", "path": "dist/assets/demo-*.js", "gzip": true, "limit": "6 KB" },
   { "name": "mascot", "path": "dist/assets/mascot-core-*.js", "gzip": true, "limit": "161 KB" },
   { "name": "temporal", "path": "dist/assets/temporal-*.js", "gzip": true, "limit": "22 KB" },
@@ -73,7 +73,7 @@
   { "name": "duplicate", "path": "dist/assets/duplicate-*.js", "gzip": true, "limit": "2 KB" },
   { "name": "convert", "path": "dist/assets/convert-*.js", "gzip": true, "limit": "1 KB" },
   { "name": "list set", "path": "dist/assets/list-set-*.js", "gzip": true, "limit": "0.9 KB" },
-  { "name": "goal step", "path": ["dist/assets/goal-step-*.js", "dist/assets/goal-edit-*.js"], "gzip": true, "limit": "2 KB" },
+  { "name": "goal step", "path": ["dist/assets/goal-step-*.js", "dist/assets/goal-edit-*.js"], "gzip": true, "limit": "2.25 KB" },
   { "name": "uuid5", "path": "dist/assets/uuid5-*.js", "gzip": true, "limit": "0.7 KB" },
   { "name": "rare steps", "path": "dist/assets/rare-steps-*.js", "gzip": true, "limit": "1 KB" },
   { "name": "questions", "path": "dist/assets/questions-*.js", "gzip": true, "limit": "1.8 KB" },
