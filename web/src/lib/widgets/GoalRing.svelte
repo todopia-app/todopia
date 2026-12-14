@@ -11,18 +11,21 @@
 </script>
 
 <svg class="goal-ring" width={size} height={size} viewBox="0 0 {size} {size}" aria-hidden="true" data-progress={progress}>
-  <circle cx={size / 2} cy={size / 2} r={r} fill="none" stroke="var(--muted)" stroke-width={stroke} />
-  <circle
-    cx={size / 2}
-    cy={size / 2}
-    r={r}
-    fill="none"
-    stroke="var(--pop-{color}-ink)"
-    stroke-width={stroke}
-    stroke-linecap="round"
-    stroke-dasharray="{c * progress} {c}"
-    transform="rotate(-90 {size / 2} {size / 2})"
-  />
+  <circle cx={size / 2} cy={size / 2} r={r} fill="none" stroke="color-mix(in oklab, var(--pop-{color}-ink) 28%, transparent)" stroke-width={stroke} />
+  <!-- No arc at 0: a round cap would draw a lone dot. -->
+  {#if progress > 0}
+    <circle
+      cx={size / 2}
+      cy={size / 2}
+      r={r}
+      fill="none"
+      stroke="var(--pop-{color}-ink)"
+      stroke-width={stroke}
+      stroke-linecap="round"
+      stroke-dasharray="{c * progress} {c}"
+      transform="rotate(-90 {size / 2} {size / 2})"
+    />
+  {/if}
 </svg>
 
 <style>

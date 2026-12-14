@@ -23,3 +23,18 @@ export function addMilestone(ms: readonly number[], v: number | undefined, start
 
 /** What the dialog says when a change of start or target leaves `n` milestones outside. */
 export const droppedNote = (n: number): string => `${n} milestone${n === 1 ? " no longer fits" : "s no longer fit"} and will be removed`;
+
+/** `iso` (`YYYY-MM-DD`) moved by `months`, the day clamped to the target month's last (Jan 31 + 1 month = Feb 28). */
+export function addMonths(iso: string, months: number): string {
+  const [y, m, d] = iso.split("-").map(Number) as [number, number, number];
+  const first = new Date(Date.UTC(y, m - 1 + months, 1));
+  const last = new Date(Date.UTC(first.getUTCFullYear(), first.getUTCMonth() + 1, 0)).getUTCDate();
+  first.setUTCDate(Math.min(d, last));
+  return first.toISOString().slice(0, 10);
+}
+
+/** A typed unit: a leading `$` is the number's prefix ("$ per hour" → `$` and "per hour"), the rest the unit. */
+export function splitUnit(text: string): { prefix: string; unit: string } {
+  const m = /^\s*\$\s*/.exec(text);
+  return m ? { prefix: "$", unit: text.slice(m[0].length) } : { prefix: "", unit: text };
+}

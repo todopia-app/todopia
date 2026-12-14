@@ -200,7 +200,7 @@ describe("GoalsSection", () => {
     await setup({ goals: [goal("bad", { startValue: 5, targetValue: 5 })], checkins: [goalCheckin("c", "bad", { value: 9 })] });
     expect(rowOf("bad").dataset.progress).toBe("0");
     expect(rowOf("bad").textContent).toContain("0%");
-    expect(rowOf("bad").querySelector("circle:last-of-type")!.getAttribute("stroke-dasharray")).not.toContain("NaN");
+    expect(rowOf("bad").querySelector("svg")!.outerHTML).not.toContain("NaN");
   });
 
   it("a drop where the goal already is runs nothing", async () => {

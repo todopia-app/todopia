@@ -152,6 +152,31 @@ describe("New goal", () => {
     expect(ctx.ui.openGoal).toHaveBeenCalledOnce();
   });
 
+  it("a growing goal counts from zero: now is the first check-in, the ring half full, milestones only ahead", async () => {
+    const { engine } = await mountDialog();
+    await userEvent.fill(title(), "1k subscribers");
+    await userEvent.fill(now(), "500");
+    await userEvent.fill(target(), "1000");
+    await expect.element(page.getByText("500 / 1k")).toBeVisible();
+    expect(document.querySelector(".hero .goal-ring")!.getAttribute("data-progress")).toBe("0.5");
+    expect(msValues().every((m) => m > 500)).toBe(true);
+    await userEvent.click(create());
+    const [g, c] = engine.calls[0]!;
+    expect(g!.patch.case === "goal" && [g!.patch.value.startValue, g!.patch.value.startDate]).toEqual([0, TODAY]);
+    expect(c!.patch.case === "goalCheckin" && [c!.patch.value.date, c!.patch.value.value]).toEqual([TODAY, 500]);
+  });
+
+  it("a goal that goes down starts where the user is now, with no first check-in", async () => {
+    const { engine } = await mountDialog();
+    await userEvent.fill(title(), "Weight");
+    await userEvent.fill(now(), "92");
+    await userEvent.fill(target(), "80");
+    await userEvent.click(create());
+    const [g, ...rest] = engine.calls[0]!;
+    expect(rest).toEqual([]);
+    expect(g!.patch.case === "goal" && g!.patch.value.startValue).toBe(92);
+  });
+
   it("expanded 'Started earlier?': the start from the fields, now as the first check-in dated today", async () => {
     const { engine } = await mountDialog();
     await userEvent.fill(title(), "Subscribers");
@@ -185,9 +210,9 @@ describe("New goal", () => {
   it("a deadline must come after the start", async () => {
     await mountDialog();
     await fillValid();
-    await userEvent.fill(page.getByLabelText("By (optional)"), "2026-12-13");
+    await userEvent.fill(page.getByRole("textbox", { name: "Deadline" }), "2026-12-13");
     await expect.element(create()).toBeDisabled();
-    await userEvent.fill(page.getByLabelText("By (optional)"), "2027-12-31");
+    await userEvent.fill(page.getByRole("textbox", { name: "Deadline" }), "2027-12-31");
     await expect.element(create()).toBeEnabled();
   });
 

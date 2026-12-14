@@ -8,8 +8,9 @@
   import { formatCompact, suggestMilestones } from "../../model/goal-math";
   import { HUES, type Hue } from "../../model/list";
   import type { SyncEngine } from "../../sync";
-  import { Button, Dialog } from "../../ui";
-  import { addMilestone, droppedNote, fitMilestones } from "./dialog";
+  import { Button, Dialog, Icon } from "../../ui";
+  import { GoalRing } from "../../widgets";
+  import { addMilestone, addMonths, droppedNote, fitMilestones, splitUnit } from "./dialog";
   import { editableValue, parseValue } from "./page";
 
   // The create / edit dialog (goals spec §6.4), the `goals` chunk's: `app`'s shell mounts it for `ui.goalDialog` (the
@@ -77,7 +78,10 @@
   const num = (t: string) => parseValue(t, prefix, locale);
   const nowValue = $derived(num(nowText));
   const targetValue = $derived(num(targetText));
-  const startValue = $derived(startOpen ? num(startText) : nowValue);
+  // A growing goal counts from zero unless "Started earlier?" says otherwise (owner 2026-12-14: "500 of 1,000" is half
+  // way, not a new start); its "now" becomes the first check-in. A goal that goes down starts where the user is now.
+  const fromZero = $derived(!editing && !startOpen && nowValue !== undefined && targetValue !== undefined && nowValue > 0 && roundValue(targetValue) > roundValue(nowValue));
+  const startValue = $derived(startOpen ? num(startText) : fromZero ? 0 : nowValue);
   const startDay = $derived(startOpen ? startDate : today);
   const range = $derived(
     startValue !== undefined && targetValue !== undefined && roundValue(startValue) !== roundValue(targetValue) ? { start: startValue, target: targetValue } : undefined,
@@ -101,7 +105,18 @@
   );
   const deadlineError = $derived(deadline !== "" && /^\d{4}-\d{2}-\d{2}$/.test(startDay) && deadline <= startDay ? "The deadline must come after the start" : undefined);
 
-  const raw = $derived(userMs ?? (range ? suggestMilestones(roundValue(range.start), roundValue(range.target)) : []));
+  // Suggestions lie ahead of where the user is now (the ones already passed say nothing): the start's that remain, else
+  // a fresh set from now.
+  const suggested = $derived.by(() => {
+    if (range === undefined) return [];
+    const all = suggestMilestones(roundValue(range.start), roundValue(range.target));
+    if (editing || nowValue === undefined) return all;
+    const now = roundValue(nowValue);
+    const dir = Math.sign(range.target - range.start);
+    const left = all.filter((m) => dir * (m - now) > 0);
+    return left.length > 0 ? left : suggestMilestones(now, roundValue(range.target));
+  });
+  const raw = $derived(userMs ?? suggested);
   const milestones = $derived(range ? fitMilestones(raw, range.start, range.target) : []);
   const dropped = $derived(range ? raw.length - milestones.length : 0);
   const addable = $derived(range ? addMilestone(milestones, num(msText), range.start, range.target) : undefined);
@@ -126,6 +141,55 @@
     return f;
   });
   const canSubmit = $derived(valid && (!editing || Object.keys(changes).length > 0));
+  // What still keeps Create disabled, said beside it, so a grey button is never a puzzle.
+  const missing = $derived(
+    !titleOk
+      ? "Name your goal"
+      : !editing && nowValue === undefined
+        ? "Enter where you are now"
+        : targetValue === undefined
+          ? "Enter a target"
+          : range === undefined
+            ? "The target must differ from the start"
+            : undefined,
+  );
+
+  // A number field takes digits, separators and a sign only; leaving it shows the number grouped ("50000" → "50,000").
+  const grouped = new Intl.NumberFormat(locale, { maximumFractionDigits: 2 });
+  const numeric = (set: (v: string) => void) => ({
+    oninput: (e: Event & { currentTarget: HTMLInputElement }) => {
+      const el = e.currentTarget;
+      const clean = el.value.replace(/[^\d\s.,'’\-−\u00a0\u202f]/g, "");
+      if (clean !== el.value) el.value = clean;
+      set(clean);
+    },
+    onblur: (e: Event & { currentTarget: HTMLInputElement }) => {
+      const v = num(e.currentTarget.value);
+      if (v !== undefined) set((e.currentTarget.value = grouped.format(v)));
+    },
+  });
+
+  // The typed unit shows its prefix ("$ per month"); typing a leading `$` sets it.
+  const unitText = () => (prefix ? `${prefix} ${unit}` : unit);
+  const setUnitText = (t: string) => ({ prefix, unit } = splitUnit(t));
+
+  const QUICK = [
+    { months: 3, label: "3 months" },
+    { months: 6, label: "6 months" },
+    { months: 12, label: "1 year" },
+  ] as const;
+  const dateLabel = (iso: string) => new Date(`${iso}T00:00:00`).toLocaleDateString(locale, { month: "short", day: "numeric", year: "numeric" });
+
+  // The goal as it will read, live: its ring in the chosen colour and "12k → 50k subscribers · by Jun 14, 2027".
+  const heroProgress = $derived(range && nowValue !== undefined ? Math.min(1, Math.max(0, (nowValue - range.start) / (range.target - range.start))) : 0);
+  const summary = $derived.by(() => {
+    const from = editing ? undefined : nowValue;
+    if (targetValue === undefined) return undefined;
+    const u = unit.trim() ? ` ${unit.trim()}` : "";
+    // Growing: "500 / 1k" (how much of it is done); going down: "92 → 80 kg" (from where to where).
+    const way = from === undefined ? `${compact(targetValue)}${u}` : targetValue > from ? `${compact(from)} / ${compact(targetValue)}${u}` : `${compact(from)} → ${compact(targetValue)}${u}`;
+    return deadline && deadlineError === undefined ? `${way} · by ${dateLabel(deadline)}` : way;
+  });
 
   function setUnit(u: (typeof UNITS)[number]) {
     unit = u.unit;
@@ -161,7 +225,7 @@
       milestones,
     };
     const id = newId;
-    const ran = commands.run("goal.create", { id, fields, ...(startOpen ? { firstCheckin: { date: today, value: nowValue } } : {}) });
+    const ran = commands.run("goal.create", { id, fields, ...(startOpen || fromZero ? { firstCheckin: { date: today, value: nowValue } } : {}) });
     if (ran === "ran") created(id);
     else if (ran instanceof Promise) void ran.then((o) => o.ok && created(id));
   }
@@ -178,6 +242,15 @@
   const compact = (v: number) => formatCompact(v, prefix, locale);
 </script>
 
+{#snippet amount(value: string, set: (v: string) => void, placeholder: string)}
+  <!-- The number reads as the goal does: "$ 10,000 per month", "50,000 subscribers". -->
+  <span class="field affix">
+    {#if prefix}<span class="soft" aria-hidden="true">{prefix}</span>{/if}
+    <input class="num" type="text" inputmode="decimal" autocomplete="off" {placeholder} {value} {...numeric(set)} />
+    {#if unit.trim()}<span class="soft unit" aria-hidden="true">{unit.trim()}</span>{/if}
+  </span>
+{/snippet}
+
 <Dialog title={editing ? "Edit goal" : "New goal"} size="md" {onclose}>
   <form
     class="form"
@@ -186,26 +259,40 @@
       submit();
     }}
   >
-    <label class="fld">
-      <span>What do you want to reach?</span>
-      <input class="field" type="text" maxlength="200" autocomplete="off" placeholder="e.g. Run a marathon under 4 hours" bind:value={titleText} />
-    </label>
+    <div class="hero">
+      <GoalRing progress={heroProgress} {color} size={40} />
+      <div class="hero-text">
+        <!-- svelte-ignore a11y_autofocus -->
+        <input class="title" type="text" maxlength="200" autocomplete="off" aria-label="What do you want to reach?" placeholder="What do you want to reach?" autofocus={!editing} bind:value={titleText} />
+        <span class="summary num" class:soft={summary === undefined}>{summary ?? "Where you are → where you want to be"}</span>
+      </div>
+    </div>
 
     <div class="grid">
       {#if !editing}
         <label class="fld">
           <span>Where you are now</span>
-          <input class="field num" type="text" inputmode="decimal" autocomplete="off" placeholder="0" bind:value={nowText} />
+          {@render amount(nowText, (v) => (nowText = v), "0")}
         </label>
       {/if}
       <label class="fld">
         <span>Target</span>
-        <input class="field num" type="text" inputmode="decimal" autocomplete="off" placeholder="10,000" bind:value={targetText} />
+        {@render amount(targetText, (v) => (targetText = v), "10,000")}
       </label>
     </div>
 
+    <div class="fld" role="group" aria-labelledby="goal-unit">
+      <span id="goal-unit">Measured in</span>
+      <div class="chips">
+        {#each UNITS as u (u.label)}
+          <button class="chip" type="button" aria-pressed={unit === u.unit && prefix === u.prefix} onclick={() => setUnit(u)}>{u.label}</button>
+        {/each}
+      </div>
+      <input class="field" type="text" maxlength="26" autocomplete="off" aria-label="Unit" placeholder="or type your own — “$ per hour”, “pages”" bind:value={unitText, setUnitText} />
+    </div>
+
     {#if !editing}
-      <button class="quiet" type="button" aria-expanded={startOpen} onclick={() => (startOpen = !startOpen)}>Started earlier?</button>
+      <button class="quiet" type="button" aria-expanded={startOpen} onclick={() => (startOpen = !startOpen)}><Icon name={startOpen ? "chevron-down" : "chevron-right"} size={16} />Started earlier?</button>
     {/if}
     {#if startOpen}
       <div class="grid">
@@ -215,44 +302,36 @@
         </label>
         <label class="fld">
           <span>Value then</span>
-          <input class="field num" type="text" inputmode="decimal" autocomplete="off" placeholder="0" bind:value={startText} />
+          <input class="field num" type="text" inputmode="decimal" autocomplete="off" placeholder="0" value={startText} {...numeric((v) => (startText = v))} />
         </label>
       </div>
       {#if startError}<p class="error" role="alert">{startError}</p>{/if}
     {/if}
 
-    <div class="fld" role="group" aria-labelledby="goal-unit">
-      <span id="goal-unit">Measured in</span>
+
+    <div class="fld" role="group" aria-labelledby="goal-deadline">
+      <span id="goal-deadline">Deadline <span class="soft">optional</span></span>
       <div class="chips">
-        {#each UNITS as u (u.label)}
-          <button class="chip" type="button" aria-pressed={unit === u.unit && prefix === u.prefix} onclick={() => setUnit(u)}>{u.label}</button>
+        {#each QUICK as q (q.months)}
+          {@const d = addMonths(today, q.months)}
+          <button class="chip" type="button" aria-pressed={deadline === d} onclick={() => (deadline = deadline === d ? "" : d)}>{q.label}</button>
         {/each}
-      </div>
-      <div class="unit-row">
-        <input class="field" type="text" maxlength="24" autocomplete="off" aria-label="Unit" placeholder="or type your own" bind:value={unit} />
-        <button class="chip" type="button" aria-pressed={prefix === "$"} onclick={() => (prefix = prefix === "$" ? "" : "$")}>$</button>
+        <input class="field date" type="date" aria-label="Deadline" bind:value={deadline} aria-invalid={deadlineError !== undefined} />
       </div>
     </div>
-
-    <div class="grid">
-      <label class="fld">
-        <span>By (optional)</span>
-        <input class="field" type="date" bind:value={deadline} aria-invalid={deadlineError !== undefined} />
-      </label>
-      <div class="fld" role="group" aria-labelledby="goal-colour">
-        <span id="goal-colour">Colour</span>
-        <div class="swatches">
-          {#each HUES as h (h)}
-            <button class="swatch" type="button" aria-label={h} aria-pressed={color === h} onclick={() => (color = h)} style:background={`var(--pop-${h}-ink)`}></button>
-          {/each}
-        </div>
+    <div class="fld" role="group" aria-labelledby="goal-colour">
+      <span id="goal-colour">Colour</span>
+      <div class="swatches">
+        {#each HUES as h (h)}
+          <button class="swatch" type="button" aria-label={h} aria-pressed={color === h} onclick={() => (color = h)} style:background={`var(--pop-${h}-ink)`}></button>
+        {/each}
       </div>
     </div>
     {#if deadlineError}<p class="error" role="alert">{deadlineError}</p>{/if}
 
-    <div class="fld" role="group" aria-labelledby="goal-ms">
-      <span id="goal-ms">Milestones on the way <span class="soft">— suggested, remove any</span></span>
-      {#if range}
+    {#if range}
+      <div class="fld" role="group" aria-labelledby="goal-ms">
+        <span id="goal-ms">Milestones on the way <span class="soft">— suggested, remove any</span></span>
         <div class="preview" data-preview aria-hidden="true">
           {#each milestones as m (m)}<i data-at={m} style:left={`${at(m)}%`}></i>{/each}
           <i class="end" style:left="100%"></i>
@@ -275,7 +354,8 @@
             autocomplete="off"
             aria-label="Add a milestone"
             placeholder="Add a milestone"
-            bind:value={msText}
+            value={msText}
+            {...numeric((v) => (msText = v))}
             onkeydown={(e) => {
               if (e.key !== "Enter" || e.isComposing) return;
               e.preventDefault();
@@ -285,12 +365,11 @@
           <Button disabled={addable === undefined} onclick={add}>+ Add</Button>
         </div>
         {#if dropped > 0}<p class="note" role="status">{droppedNote(dropped)}</p>{/if}
-      {:else}
-        <span class="soft">Enter where you are now and the target</span>
-      {/if}
-    </div>
+      </div>
+    {/if}
 
     <div class="actions">
+      {#if missing && !editing}<span class="hint" aria-live="polite">{missing}</span>{/if}
       <Button onclick={onclose}>Cancel</Button>
       <Button variant="primary" type="submit" disabled={!canSubmit}>{editing ? "Save" : "Create goal"}</Button>
     </div>
@@ -309,7 +388,7 @@
     gap: var(--space-2);
     min-width: 0;
     font-size: 13px;
-    font-weight: 600;
+    font-weight: 500;
   }
   .soft {
     color: var(--muted-foreground);
@@ -343,17 +422,51 @@
   .num {
     font-variant-numeric: tabular-nums;
   }
-  .quiet {
-    align-self: flex-start;
+  .affix {
+    display: flex;
+    align-items: center;
+    gap: var(--space-1);
+    cursor: text;
+  }
+  .affix:focus-within {
+    border-color: var(--ring);
+  }
+  .affix input {
+    flex: 1;
+    min-width: 0;
+    height: 100%;
     padding: 0;
     border: 0;
+    background: none;
+    color: inherit;
+    font: inherit;
+    outline: none;
+  }
+  .affix .unit {
+    flex: none;
+    max-width: 50%;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+  .quiet {
+    display: inline-flex;
+    align-self: flex-start;
+    align-items: center;
+    gap: var(--space-1);
+    margin-left: calc(-1 * var(--space-1));
+    padding: var(--space-1);
+    border: 0;
+    border-radius: var(--radius-control);
     background: none;
     color: var(--muted-foreground);
     font: inherit;
     font-size: 13px;
-    text-decoration: underline;
-    text-underline-offset: 2px;
+    font-weight: 500;
     cursor: var(--cursor-hand);
+  }
+  .quiet:hover {
+    color: var(--foreground);
   }
   .error,
   .note {
@@ -387,7 +500,50 @@
     border-color: var(--foreground);
     background: var(--accent);
   }
-  .unit-row,
+  .hero {
+    display: flex;
+    align-items: center;
+    gap: var(--space-3);
+    padding-bottom: var(--space-3);
+    border-bottom: 1px solid var(--border);
+  }
+  .hero-text {
+    display: flex;
+    flex: 1;
+    flex-direction: column;
+    gap: 2px;
+    min-width: 0;
+  }
+  .title {
+    width: 100%;
+    padding: 0;
+    border: 0;
+    background: none;
+    color: var(--foreground);
+    font: inherit;
+    font-size: var(--text-18);
+    font-weight: 600;
+    outline: none;
+  }
+  .title::placeholder {
+    color: var(--muted-foreground);
+    font-weight: 500;
+  }
+  .summary {
+    overflow: hidden;
+    color: var(--secondary-foreground);
+    font-size: 13px;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+  .summary.soft {
+    color: var(--muted-foreground);
+  }
+  .chips .date {
+    width: auto;
+    height: 1.75rem;
+    font-size: 13px;
+  }
   .add {
     display: flex;
     gap: var(--space-2);
@@ -452,7 +608,13 @@
   }
   .actions {
     display: flex;
+    align-items: center;
     justify-content: flex-end;
     gap: var(--space-2);
+  }
+  .hint {
+    margin-inline-end: auto;
+    color: var(--muted-foreground);
+    font-size: 13px;
   }
 </style>
