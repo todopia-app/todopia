@@ -19,8 +19,9 @@ widgets, features, app, `src/sw/` (rank-2 layers never import each other). `comm
   `reasons` (`{title, reason}`), `rate_limited` the `Retry-After` seconds as `retryAfter`. The server's own `error` field
   wins over the status. `fetch` is resolved at call time.
 - **Bundling:** `client.ts` is its own chunk (`assets/assistants-client-[hash].js`, `vite.config.ts`), shared by Settings →
-  AI assistants' chunk (with `catalog.ts` and `marks.ts`) and the commands' step; never in the shell
-  (`scripts/check-entry.mjs` `assistantsSources`).
+  AI assistants' chunk (with `catalog.ts`), the consent route's chunk (`consent`) and the commands' step; `marks.ts`, with
+  `features/assistants/words.ts`, is `assets/assistants-words-[hash].js`, shared by Settings' and the consent route's
+  chunks; none of it is ever in the shell (`scripts/check-entry.mjs` `assistantsSources`).
 - **Methods:** `request(id)`, `decide(id, {allow, write, zone})`, `grants()`, `disconnect(id)` (a 204, value `undefined`),
   `actions(cursor?)` (20 a page, `next` is `""` at the end), `undo(id)`.
 - **`catalog.ts` imports nothing and uses only erasable TypeScript** (types: no enums, namespaces or parameter

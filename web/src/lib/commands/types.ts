@@ -23,7 +23,8 @@ import type { Access, Mutation, SyncEngine } from "../sync";
 /** The sections of the settings dialog (settings polish 2026-11-21); a route may name the one to show. */
 export type SettingsSection = "appearance" | "calendar" | "calendars" | "tasks" | "reminders" | "account" | "storage" | "import" | "assistants" | "weather" | "plan";
 
-export type Route = { name: "home" } | { name: "settings"; section?: SettingsSection; dialog?: "deleteAccount" };
+/** `connect`: the consent page of an assistant's pending request (`/app/connect/<request>`, AI assistants spec §1.2). */
+export type Route = { name: "home" } | { name: "settings"; section?: SettingsSection; dialog?: "deleteAccount" } | { name: "connect"; request: string };
 
 export type FocusTarget =
   /** The draft of `group` (M4b spec §8.4); without a group, the sidebar's own target. */

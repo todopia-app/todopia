@@ -2,7 +2,8 @@
 
 **What it is:** Settings → AI assistants (spec `docs/specs/2026-12-13-ai-assistants-design.md` §1.1, §6): Connect (the
 assistants' tiles and the picked one's way in), Connected (the connections and their Disconnect) and Recent changes (the
-assistants' changes of the last 30 days and their Undo). The consent page joins it later, as a lazy chunk of its own.
+assistants' changes of the last 30 days and their Undo); and the consent page (§1.2, §3.1), the route
+`/app/connect/<request>`, a lazy chunk of its own.
 
 **Layer:** features (rank 6).
 **May import:** core, ui, assistants (`lib/assistants`: the client, the catalogue, the marks), commands (types only today).
@@ -12,11 +13,15 @@ by a groove of `--background`, muted 15 px titles), as `features/billing`'s `Pla
 
 ## Files
 
-- `index.ts` — the chunk's facade (`assets/assistants-[hash].js`, `vite.config.ts`): `AssistantsSection`. `app/assistants-chunk.ts`
-  loads it when the section shows; `app/SettingsHost` hands it to `features/account`'s `SettingsScreen` as the
-  `assistants` snippet. `.size-limit.json` "settings assistants" counts it with `lib/assistants`' client
-  (`assets/assistants-client-[hash].js`, shared with the commands' step) and the step (`assets/assistants-step-[hash].js`);
-  `scripts/check-entry.mjs` `assistantsSources` keeps all of it out of the shell.
+- `index.ts` — Settings' chunk's facade (`assets/assistants-[hash].js`, `vite.config.ts`): `AssistantsSection`.
+  `app/assistants-chunk.ts` loads it when the section shows; `app/SettingsHost` hands it to `features/account`'s
+  `SettingsScreen` as the `assistants` snippet. `.size-limit.json` "settings assistants" counts it with `lib/assistants`'
+  client (`assets/assistants-client-[hash].js`, shared with the commands' step and the consent page) and the step
+  (`assets/assistants-step-[hash].js`); `scripts/check-entry.mjs` `assistantsSources` keeps all of it out of the shell.
+  The consent page is not in it: `app/ConnectHost.svelte` imports `ConsentPage.svelte` itself, and the two are the lazy
+  `consent` chunk (`assets/consent-[hash].js` with its sheet `ConnectHost-[hash].css`, `.size-limit.json` "connect").
+  `words.ts` and `lib/assistants/marks.ts`, which both chunks use, are the shared `assets/assistants-words-[hash].js` (a
+  group of ours in `vite.config.ts`: the default name, `words-*.js`, would be in neither entry's glob).
 - `AssistantsSection {commands, client?, origin?, now?, clipboard?}` — loads the connections (`client.grants()`) and the first
   page of changes (`client.actions()`) on mount and holds them; Disconnect runs `assistants.disconnect {grantId, name}` (its
   button disabled while in flight), then reloads the connections whatever the outcome; Undo runs
@@ -40,6 +45,21 @@ by a groove of `--background`, muted 15 px titles), as `features/billing`'s `Pla
   the time ("Untitled" for an empty one), and Undo (named "Undo {summary}") or "Undone". "Show more" while `next` is not
   "". Empty: "No changes in the last 30 days."; the first page's failure replaces the list, a later page's shows under it
   and "Show more" tries again.
+- `ConsentPage {request, onclose, client?, zone?, assign?}` — the consent route's page, a `ui` `Dialog` over the planner
+  (`labelledby` its own heading, no ×): loads `client.request(request)` on mount ("Loading…"). Loaded: the mark
+  (`markOf`), the heading "{name} wants to use your todopia", the host line (`host` for a known assistant, "an app at
+  {host}" for another, "an app on this computer" when `native`), "Only allow apps you trust." when there is no `known`,
+  "It will be able to see your tasks, lists, tags and calendar.", the write switch (a native checkbox, `role="switch"`,
+  named by its label "Let it create and change tasks — every change can be undone in Settings.", on) and Allow (primary) /
+  Cancel. Each posts `client.decide(request, {allow, write, zone})` (both buttons and the switch disabled while in flight),
+  then `assign(redirect)` and "Done — go back to {name}." (`role="status"`); a failed answer is a `role="alert"` line
+  (`errorText`) with the buttons offered again. A request the server no longer has (`not_found` on read — expired,
+  answered or never one — or `expired` / `not_found` on answer) replaces the page with "This request has expired. Start
+  again from your assistant."; any other failure to load is an alert with "Try again". `Esc` or a click outside calls
+  `onclose` without an answer (the request waits out its 10 minutes). Defaults: `createAssistantsClient()`,
+  `Intl.DateTimeFormat().resolvedOptions().timeZone`, `location.assign` (tests pass fakes). Its switch is drawn as
+  `features/account`'s `Switch` (out of reach: `no-cross-feature`) and uses `checked` + `onchange`, not `bind:checked`
+  (the binding's runtime helper would land in the shell's shared `ui` chunk, as `bind:open` did).
 - `words.ts` — `markOf(known, name)` (the catalogue's tile letters, else the name's first two characters), `dayMonth`
   ("13 Dec", the year when not this year's) and `ago` ("just now", "2 minutes ago", "3 hours ago", "yesterday", then the
   date), in the device's zone. Unit-tested in `words.test.ts`.
@@ -48,6 +68,8 @@ by a groove of `--background`, muted 15 px titles), as `features/billing`'s `Pla
 
 - **Every data change is a command:** Disconnect and Undo run `assistants.disconnect` / `assistants.undo`; the section
   never calls `client.disconnect` or `client.undo` itself. Picking a tile and copying are local UI (no data changes).
+  The consent page's Allow and Cancel are the authorization flow's answer, not a planner action (as the auth screens'
+  sign-in is not a command): the page calls `client.decide` itself.
 - **The lists are server data the section awaits** (like the import's runs; invariant 1 is about the person's own data).
   Every failure of a list is an inline `role="alert"` line with `errorText(code)`. Offline (a load answers `offline`), one
   `role="alert"` line "AI assistants need a connection." stands for both lists (Connect stays: it is local), and the window's
@@ -55,8 +77,8 @@ by a groove of `--background`, muted 15 px titles), as `features/billing`'s `Pla
 - **Commands say their own outcome** (a notice: "Undone. 2 tasks kept the changes you made afterwards.", a failure's
   sentence, a refused undo's reasons): an `EffectOutcome` carries no value, so the section only learns `ok`; a row whose
   undo failed keeps its Undo, but a change undone already (`already_undone`) counts as done and reads "Undone".
-- **Copy rule:** no "MCP", "OAuth", "token", "endpoint", "server", "JSON" or "transport" in the section's words; the address
-  URL and a terminal command are exempt (ruling R43).
+- **Copy rule:** no "MCP", "OAuth", "token", "endpoint", "server", "JSON" or "transport" in the section's or the consent
+  page's words; the address URL and a terminal command are exempt (ruling R43).
 
 ## Non-obvious facts
 
@@ -66,4 +88,7 @@ by a groove of `--background`, muted 15 px titles), as `features/billing`'s `Pla
 - A row's Disconnect and Undo carry the row's name or summary in a visually hidden span, so a test's text locator of a name
   or a summary matches twice: the tests take `.first()` (the visible text comes first).
 - `AssistantsSection.browser.test.ts` covers the three parts with a fake client and fake `commands`; `SettingsHost.browser.test.ts`
-  covers the wiring through the real chunk; the server round trip is an e2e that comes with the consent page (`e2e-auth/assistants.spec.ts`).
+  covers the wiring through the real chunk. `ConsentPage.browser.test.ts` covers the page's copy and states with a fake
+  client and `assign`. The server round trip is `e2e-auth/assistants.spec.ts` (with `e2e-auth/fake-assistant.ts`, an
+  assistant on this computer: dynamic registration, PKCE, a loopback callback): connect, a tool's task in the open app,
+  Settings' lists, Undo, Disconnect (the next call is a 401); and a new account signing up from the consent page.

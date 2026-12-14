@@ -60,6 +60,7 @@
   import { loadMessages, rejectNotice } from "./reject";
   import { revealQuery } from "./reveal";
   import { createRouter } from "./router.svelte";
+  import { take } from "./connect-intent";
   import { loadSelectionBar } from "./selection-bar-chunk";
   import { loadMotto } from "./motto-chunk";
   import MascotSlot from "./MascotSlot.svelte";
@@ -123,6 +124,9 @@
   const router = createRouter(window, isDemo ? "/app/demo" : "/app/");
   onDestroy(router.dispose);
   if (location.search) history.replaceState(history.state, "", location.pathname + location.hash);
+  // A consent request remembered before the sign-in (`connect-intent.ts`, AI assistants spec §1.2) opens its route, once.
+  const asked = isDemo ? undefined : take();
+  if (asked) router.navigate({ name: "connect", request: asked });
 
   const notices = createNotices();
   onDestroy(notices.dispose);
@@ -270,14 +274,16 @@
   $effect(() => {
     if ((route.name === "settings" || panel.current === "trash") && !Hosts) void mountHosts().catch(() => {});
   });
+  // A dialog's chunk could not load (offline: before the hosts' idle preload, or the consent route's chunk): say so
+  // instead of doing nothing silently.
+  const cantOpen = () => notices.push({ message: "Couldn't open the dialog. Check your connection and try again.", tone: "error" });
   async function ensureHosts(): Promise<boolean> {
     if (Hosts) return true;
     try {
       await mountHosts();
     } catch {
-      // The chunk could not load (offline before the idle preload): the dialog is answered as
-      // cancelled, so say so instead of doing nothing silently.
-      notices.push({ message: "Couldn't open the dialog. Check your connection and try again.", tone: "error" });
+      // The dialog is answered as cancelled.
+      cantOpen();
       return false;
     }
     await tick();
@@ -675,6 +681,13 @@
     untrack(() => (overlay = "onboarding"));
   });
   const tourDark = $derived(THEMES.find((t) => t.id === themeId)?.scheme === "dark");
+  // The consent route's page (AI assistants spec §1.2): `ConnectHost`, a lazy chunk of its own, loaded when the route
+  // opens. The welcome tour waits meanwhile (`shouldAutoOpenTour` needs the home route) and may open once it closes.
+  let Connect = $state<typeof import("./ConnectHost.svelte").default>();
+  $effect(() => {
+    if (route.name === "connect" && !Connect)
+      void import("./ConnectHost.svelte").then((m) => (Connect = m.default), cantOpen);
+  });
 
   function toggleThemes() {
     if (overlay !== "themes") return void commands?.run("theme.pick");
@@ -1121,6 +1134,9 @@
   {/if}
   {#if WelcomeTour && overlay === "onboarding" && runtime}
     <WelcomeTour commands={runtime.commands} dark={tourDark} onclose={() => (overlay = null)} />
+  {/if}
+  {#if Connect && route.name === "connect"}
+    <Connect request={route.request} onclose={() => router.navigate({ name: "home" })} />
   {/if}
   {#if ThemeWindow && overlay === "themes" && runtime && !narrow}
     <ThemeWindow

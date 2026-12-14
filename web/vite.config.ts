@@ -238,6 +238,10 @@ export default defineConfig({
             // `client-*.js`, would join the glob of "attachments effects"); `.size-limit.json` "settings assistants" counts the
             // section, the client and the step.
             { name: "assistants-client", test: /\/src\/lib\/assistants\/client\.ts$/ },
+            // The assistants' marks and words (`lib/assistants/marks.ts`, `features/assistants/words.ts`): shared by Settings →
+            // AI assistants' chunk and the consent route's (`consent-[hash].js`), one chunk with a name of ours (a default name,
+            // `words-*.js`, would be in neither glob); `.size-limit.json` "settings assistants" and "connect" count it.
+            { name: "assistants-words", test: /\/src\/lib\/assistants\/marks\.ts$|\/src\/lib\/features\/assistants\/words\.ts$/ },
             { name: "editor", test: EDITOR_MODULES },
             // The 3D theme mascot's core (`src/lib/mascot/` excl. lazy themes + `three`), shared by the landing's hero and the
             // app's top bar, loads lazily on both. Non-default themes stay in per-theme lazy chunks so the default mascot
@@ -286,6 +290,9 @@ export default defineConfig({
           if (facade.endsWith("/src/lib/commands/billing-step.ts")) return "assets/billing-step-[hash].js";
           if (facade.endsWith("/src/lib/features/assistants/index.ts")) return "assets/assistants-[hash].js";
           if (facade.endsWith("/src/lib/commands/assistants-step.ts")) return "assets/assistants-step-[hash].js";
+          // The consent route (`app/ConnectHost.svelte` with `features/assistants/ConsentPage.svelte`, AI assistants spec §1.2):
+          // not `connect-*`, the glob would also take `model/connect-result`'s own chunk.
+          if (facade.endsWith("/src/app/ConnectHost.svelte")) return "assets/consent-[hash].js";
           // The preview renderer on the page (no worker): not `preview-worker-*`, the worker's own file.
           if (facade.endsWith("/src/lib/blob/preview-worker.ts")) return "assets/preview-render-[hash].js";
           if (facade.includes("/node_modules/temporal-polyfill/")) return "assets/temporal-[hash].js";
