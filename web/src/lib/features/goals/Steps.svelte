@@ -20,7 +20,6 @@
     today,
     weekStart,
     zone,
-    variant = "card",
     highlightedId,
     onhover,
   }: {
@@ -31,10 +30,9 @@
     today: number;
     weekStart: number;
     zone: string;
-    variant?: "card" | "flat";
-    /** Task id highlighted from the mountain visualization. */
+    /** The step the road's stones point at (hover): its row is tinted. */
     highlightedId?: string;
-    /** Reports hover changes so the mountain can highlight the matching step. */
+    /** A row's hover, so the road can light its stone. */
     onhover?: (id: string | undefined) => void;
   } = $props();
 
@@ -66,7 +64,7 @@
   }
 </script>
 
-<section class="panel" data-variant={variant} aria-labelledby="goal-steps">
+<section class="panel" aria-labelledby="goal-steps">
   <div class="title"><h2 id="goal-steps">Steps</h2><span>tasks for this goal</span></div>
   <!-- A week's done steps are news worth a band; none is not (a "0" band only scolds). -->
   {#if week > 0}<p class="week">This week: {week === 1 ? "1 step" : `${week} steps`} done for this goal</p>{/if}
@@ -108,12 +106,6 @@
     border-radius: var(--radius-card);
     background: var(--card);
     box-shadow: var(--shadow);
-  }
-  .panel[data-variant="flat"] {
-    padding: 0.25rem 0;
-    border-radius: 0;
-    background: transparent;
-    box-shadow: none;
   }
   .title {
     display: flex;

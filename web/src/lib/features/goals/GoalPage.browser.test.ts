@@ -127,6 +127,59 @@ describe("GoalPage", () => {
     await expect.element(steps.getByText("This week: 4 steps done for this goal")).toBeVisible();
   });
 
+  it("the road shows the goal's steps as stones: the done ones behind the user, the open ones ahead", async () => {
+    await mountGoalPage();
+    await expect.poll(() => document.querySelectorAll("[data-step-marker]").length).toBe(4 + 1);
+    const done = [...document.querySelectorAll("[data-step-done]")].map((e) => e.getAttribute("data-step-marker"));
+    expect(done.sort()).toEqual(["s1", "s2", "s3"]);
+    const midX = (el: Element) => {
+      const r = el.getBoundingClientRect();
+      return (r.left + r.right) / 2;
+    };
+    const me = midX(document.querySelector("[data-marker] .shadow")!);
+    for (const id of ["s1", "s2", "s3"]) expect(midX(document.querySelector(`[data-step-marker="${id}"]`)!)).toBeLessThan(me);
+    for (const id of ["s4", "s5"]) expect(midX(document.querySelector(`[data-step-marker="${id}"]`)!)).toBeGreaterThan(me);
+    expect(document.querySelector('[data-step-marker="t1"]')).toBeNull();
+  });
+
+  it("a stone and its step's row light together on hover; a click on a stone opens the step", async () => {
+    const { commands } = await mountGoalPage();
+    const run = vi.spyOn(commands, "run");
+    const stone = (id: string) => document.querySelector<SVGGElement>(`[data-step-marker="${id}"]`)!;
+    const row = (id: string) => document.querySelector(`[data-task-id="${id}"]`)!;
+    await expect.poll(() => stone("s4")).not.toBeNull();
+    await userEvent.hover(stone("s4"));
+    await expect.poll(() => row("s4").classList.contains("highlighted")).toBe(true);
+    await userEvent.hover(row("s5"));
+    await expect.poll(() => stone("s5").classList.contains("active")).toBe(true);
+    expect(row("s4").classList.contains("highlighted")).toBe(false);
+    await userEvent.click(stone("s1"));
+    expect(run).toHaveBeenCalledWith("task.open", { id: "s1", mode: "full" });
+  });
+
+  it("the stones stay out of the tab order: the steps list is the keyboard's way to a step", async () => {
+    await mountGoalPage();
+    await expect.poll(() => document.querySelectorAll("[data-step-marker]").length).toBeGreaterThan(0);
+    for (const el of document.querySelectorAll("[data-step-marker]")) expect(el.getAttribute("tabindex")).toBeNull();
+    expect(document.querySelector("[data-marker]")!.closest("svg")!.getAttribute("role")).toBe("img");
+  });
+
+  it("⋯ holds the goal's commands: Edit goal…, Pin to top bar, Delete goal", async () => {
+    const { commands } = await mountGoalPage();
+    const run = vi.spyOn(commands, "run");
+    await userEvent.click(page.getByRole("button", { name: "Goal actions" }));
+    const labels = () => [...document.querySelectorAll('[role="menuitem"] .label')].map((el) => el.textContent?.trim() ?? "");
+    await expect.poll(labels).toEqual(["Edit goal…", "Pin to top bar", "Delete goal"]);
+    await userEvent.click(page.getByRole("menuitem", { name: /Pin to top bar/ }));
+    expect(run).toHaveBeenCalledWith("goal.pin", { id: YT });
+  });
+
+  it("the value reads with its percent of the way", async () => {
+    await mountGoalPage();
+    await expect.poll(() => document.querySelector("[data-current]")?.textContent).toBe("23,400");
+    await expect.element(page.getByText("45%", { exact: true })).toBeVisible();
+  });
+
   it("no step done this week: no week band", async () => {
     await mountGoalPage({ tasks: [] });
     await expect.element(page.getByRole("button", { name: "Add a step" })).toBeVisible();

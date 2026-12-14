@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { goal } from "../../../../test/sync-fixtures";
-import { planMark, roadPoint, roadStops, ROAD_D } from "./road";
+import { planMark, roadPoint, roadStops, valueOnDay } from "./road";
 
 // The road (goals spec §6.2): where its stops sit along its length, which are passed, and whether the plan's ring shows.
 
@@ -14,10 +14,6 @@ describe("roadPoint", () => {
     expect(roadPoint(line, -1)).toEqual({ x: 0, y: 0 });
     expect(roadPoint(line, 2)).toEqual({ x: 100, y: 0 });
     expect(roadPoint(line, Number.NaN)).toEqual({ x: 0, y: 0 });
-  });
-
-  it("the road is one fixed path", () => {
-    expect(ROAD_D).toMatch(/^M /);
   });
 });
 
@@ -44,6 +40,23 @@ describe("roadStops", () => {
     expect(stops.map((s) => s.value)).toEqual([90, 85, 80]);
     expect(stops.map((s) => s.passed)).toEqual([true, false, false]);
     expect(stops[0]!.at).toBeCloseTo(2 / 12, 9);
+  });
+});
+
+describe("valueOnDay", () => {
+  const g = goal("g", { startValue: 100 });
+  const rows = [
+    { date: "2026-12-10", value: 300 },
+    { date: "2026-12-01", value: 200 },
+  ];
+
+  it("is the latest check-in on or before the day, in any order; before the first, the start", () => {
+    expect(valueOnDay(g, rows, "2026-12-01")).toBe(200);
+    expect(valueOnDay(g, rows, "2026-12-09")).toBe(200);
+    expect(valueOnDay(g, rows, "2026-12-10")).toBe(300);
+    expect(valueOnDay(g, rows, "2027-01-01")).toBe(300);
+    expect(valueOnDay(g, rows, "2026-11-30")).toBe(100);
+    expect(valueOnDay(g, [], "2026-12-05")).toBe(100);
   });
 });
 

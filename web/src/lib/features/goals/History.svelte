@@ -18,7 +18,6 @@
     today,
     locale,
     commands,
-    variant = "card",
   }: {
     goal: Goal;
     /** The check-ins as read (one per date), by date. */
@@ -27,7 +26,6 @@
     today: string;
     locale: string;
     commands: Commands;
-    variant?: "card" | "flat" | "compact";
   } = $props();
 
   const uid = $props.id();
@@ -105,7 +103,7 @@
   const lateToday = $derived(chart.today > W - PAD.r - 40);
 </script>
 
-<section class="panel" data-variant={variant} aria-labelledby="goal-history">
+<section class="panel" aria-labelledby="goal-history">
   <div class="title"><h2 id="goal-history">History</h2><span>{rows.length === 1 ? "1 check-in" : `${rows.length} check-ins`}</span></div>
   <svg class="chart" viewBox="0 0 {W} {H}" aria-hidden="true">
     <defs>
@@ -186,19 +184,6 @@
     border-radius: var(--radius-card);
     background: var(--card);
     box-shadow: var(--shadow);
-  }
-  .panel[data-variant="flat"] {
-    padding: 0.25rem 0;
-    border-radius: 0;
-    background: transparent;
-    box-shadow: none;
-  }
-  .panel[data-variant="compact"] {
-    padding: 1rem 0 0;
-    border-top: 1px solid var(--border);
-    border-radius: 0;
-    background: transparent;
-    box-shadow: none;
   }
   .title {
     display: flex;

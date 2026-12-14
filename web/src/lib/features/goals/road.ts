@@ -1,12 +1,9 @@
 import type { Goal } from "../../core/pb/todopia/sync/v1/entities_pb";
 import { progress } from "../../model/goal-math";
 
-// The road of the goal page (goals spec §6.2): one fixed winding path in a 1000 × 220 box; the start, the milestones,
-// the target, the plan's ring and the user sit along its length by progress (0 the start, 1 the target).
+// The road of the goal page (goals spec §6.2), pure: where the start, the milestones, the target, the plan's ring and the
+// user sit along the trail by progress (0 the start, 1 the target), and the goal's value on a day (a done step's place).
 
-/** The road's path, drawn three times (the bed, the dashed rest, the done part in the goal's colour). */
-export const ROAD_D = "M 40 150 C 170 150, 190 60, 330 64 S 520 176, 650 150 S 820 40, 960 58";
-export const ROAD_VIEWBOX = "0 0 1000 220";
 /** The plan's ring hides within this share of the road of the user (it would sit on the mascot). */
 const PLAN_HIDDEN_WITHIN = 0.015;
 
@@ -35,6 +32,16 @@ export function roadStops(g: Goal, value: number): RoadStop[] {
       return { ...s, at, passed: now >= at };
     })
     .sort((a, b) => a.at - b.at);
+}
+
+/**
+ * The goal's value as of day `iso` (`YYYY-MM-DD`): its latest check-in on or before that day, else its start value
+ * (where the road puts a step done that day). The rows need not be sorted.
+ */
+export function valueOnDay(g: Pick<Goal, "startValue">, rows: readonly { date: string; value: number }[], iso: string): number {
+  let best: { date: string; value: number } | undefined;
+  for (const r of rows) if (r.date <= iso && (best === undefined || r.date >= best.date)) best = r;
+  return best?.value ?? g.startValue;
 }
 
 /** Where the plan's ring sits (its progress), or undefined: no plan (no deadline), or within 1.5 % of the user. */

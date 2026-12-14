@@ -9,19 +9,25 @@
   import { hueOf } from "../../model/list";
   import { preferences } from "../../model/settings";
   import type { SyncEngine } from "../../sync";
-  import { Icon, Menu } from "../../ui";
+  import { Icon } from "../../ui";
   import { themeMascotIconUrl } from "../../ui/themes/catalog";
+  import { CommandMenu } from "../../widgets";
   import Celebration from "./Celebration.svelte";
   import History from "./History.svelte";
   import LogPopover from "./LogPopover.svelte";
   import Numbers from "./Numbers.svelte";
   import { fullDate, logHint, numberCards, statusText, stepsOf } from "./page";
-  import RoadMountainRidge from "./RoadMountainRidge.svelte";
+  import Road from "./Road.svelte";
   import Steps from "./Steps.svelte";
 
-  // The goal page (goals spec §6.2-§6.5) in the calendar's area, mounted by `GoalHost` while its goal is live:
-  // a unified Two-tier Hero Stage card (identity & actions bar, current value & Log progress, Ridge mountain climb,
-  // hairline-divided metrics strip) above the History and Steps cards.
+  // The goal page (goals spec §6.2-§6.5) in the calendar's area, mounted by `GoalHost` while its goal is live: one hero
+  // card (a bar with the title, the status, the start, Edit and ⋯; the current value with its percent and Log
+  // progress; the road, a climb up a ridge with the goal's steps as stones; the three numbers as a strip) above the
+  // history and the steps. Logging (the popover, `goal.log`) moves the road's marker from the old value to the new one
+  // (~1.1 s, ease-out; none under reduced motion) while the page's numbers already show the committed store; passing a
+  // milestone or the target then celebrates the furthest one passed. The settings come from `preferences(engine,
+  // userId)`: the mascot (the theme's icon, or a dot), the celebrations, the completion sound (`fanfare`, the shell's).
+  // A stone and a step's row light together on hover (`hoveredTaskId`).
   let {
     engine,
     commands,
@@ -61,7 +67,7 @@
   const isPinned = $derived(userId !== undefined && engine.settingsOf(userId)?.pinnedGoalId === goalId);
   let hoveredTaskId = $state<string | undefined>(undefined);
 
-  // All done tasks of this goal (chronological oldest -> newest) + open steps in Steps order.
+  // The road's stones: every done step of the goal, oldest first (by completion), and the open ones in the steps' order.
   const mountainSteps = $derived.by(() => {
     const done: Task[] = [];
     for (const t of engine.tasks.values()) {
@@ -94,7 +100,10 @@
 
   const reducedMotion = () => matchMedia("(prefers-reduced-motion: reduce)").matches;
 
+  // The popover closes once the log ran (also after the step's lazy chunk lands): a refused one (the paywall) keeps it
+  // open with the typed value.
   function save(value: number) {
+    // A log during a travel starts from where the marker is, not from the store's value.
     const from = travel?.value ?? numbers?.current;
     if (from === undefined) return;
     const logged = () => {
@@ -106,10 +115,12 @@
     else if (ran instanceof Promise) void ran.then((o) => o.ok && logged());
   }
 
+  /** The marker's travel from `from` to `to`, then the celebration of the furthest stop passed, if any. */
   function arrive(from: number, to: number) {
     cancelAnimationFrame(frame);
     clearTimeout(timer);
     travel = undefined;
+    // A new log closes a card still open from the last one (a lower value must not leave "Milestone reached" up).
     celebration = undefined;
     const g = goal;
     if (g === undefined) return;
@@ -119,6 +130,7 @@
       if (stop !== undefined) celebrate(stop, !still);
       return;
     }
+    // The marker stays at `from` until the first frame (no frame shows the store's value before the travel).
     travel = { from, value: from };
     const t0 = performance.now();
     const step = (now: number) => {
@@ -145,14 +157,6 @@
       motion: motion && prefs.celebrations,
     };
     if (prefs.completionSound !== "off") fanfare?.();
-  }
-
-  function onMoreSelect(id: string) {
-    moreOpen = false;
-    if (goal === undefined) return;
-    if (id === "edit") commands.run("goal.editDialog", { id: goal.id });
-    else if (id === "pin") commands.run("goal.pin", { id: isPinned ? "" : goal.id });
-    else if (id === "delete") commands.run("goal.delete", { id: goal.id });
   }
 
   const since = $derived(rows.at(-1)?.date ?? goal?.startDate ?? today);
@@ -216,7 +220,7 @@
         </header>
 
         <div class="hero-visual">
-          <RoadMountainRidge
+          <Road
             {goal}
             value={shown}
             from={travel?.from}
@@ -233,7 +237,7 @@
           />
         </div>
 
-        <Numbers {cards} variant="strip" />
+        <Numbers {cards} />
       </div>
 
       <div class="cols">
@@ -252,14 +256,15 @@
     </div>
 
     {#if moreOpen && moreAnchor}
-      <Menu
+      <!-- The goal's menu: the sidebar row's commands (`CommandMenu`: titles and keys from the registry). -->
+      <CommandMenu
+        {commands}
         anchor={moreAnchor}
-        items={[
-          { id: "edit", label: "Edit goal" },
-          { id: "pin", label: isPinned ? "Unpin from top bar" : "Pin to top bar" },
-          { id: "delete", label: "Delete goal", danger: true },
+        entries={[
+          { id: "goal.editDialog", args: { id: goal.id } },
+          isPinned ? { id: "goal.pin", args: { id: "" }, label: "Unpin from top bar" } : { id: "goal.pin", args: { id: goal.id }, label: "Pin to top bar" },
+          { id: "goal.delete", args: { id: goal.id } },
         ]}
-        onselect={onMoreSelect}
         onclose={() => (moreOpen = false)}
       />
     {/if}
