@@ -59,8 +59,8 @@ var (
 
 func paths(groups ...[]string) string { return fmt.Sprint(slices.Concat(groups...)) }
 
-// Each patch writes only the groups it gives, each with the web's mask: a title, a description and a priority their
-// own field; tags as links (a CREATE for a link that does not exist yet, the existing link's PURGE to remove one, a
+// Each patch writes only the groups it gives, each with the web's mask, a row's groups in one UPDATE of their union
+// (R27): a title, a description and a priority their own field; tags as links (a CREATE for a link that does not exist yet, the existing link's PURGE to remove one, a
 // missing tag created); a schedule the web's SCHEDULE_PATHS (its reminders kept within their kind); a repeat the web's
 // REPEAT_PATHS; reminders their field. A patch that changes nothing pushes nothing and claims no change.
 func TestUpdateFieldsWithMasks(t *testing.T) {
@@ -88,9 +88,7 @@ func TestUpdateFieldsWithMasks(t *testing.T) {
 	names[tasktag.LinkID(plan, uuid.MustParse(newTagID)).String()] = "plan+new"
 	want := []string{
 		"tag create new [name color sort_key]",
-		"task update plan [title]",
-		"task update plan [description_md]",
-		"task update plan [priority]",
+		"task update plan [title description_md priority]",
 		"task_tag create plan+errand [task_id tag_id]",
 		"task_tag create plan+new [task_id tag_id]",
 		"task_tag purge plan+home []",
@@ -118,7 +116,7 @@ func TestUpdateFieldsWithMasks(t *testing.T) {
 		purged = purged || (st.Entity == pb.EntityKind_ENTITY_KIND_TASK_TAG && st.Op == pb.Op_OP_PURGE && st.ID == tasktag.LinkID(plan, home) &&
 			st.Before.GetTaskTag().GetTagId() == home.String())
 	}
-	if !purged || len(act.Steps) != 7 {
+	if !purged || len(act.Steps) != 5 {
 		t.Fatalf("steps %d, the link's purge recorded %v", len(act.Steps), purged)
 	}
 
@@ -656,5 +654,256 @@ func TestWritesAnswerIDsWhenReadBackFails(t *testing.T) {
 				t.Fatalf("the action: %v", err)
 			}
 		})
+	}
+}
+
+// A patch that opens a task (a note made a task, a done task reopened, a backlog task taken out) opens it before its
+// other fields, so a note given a date, a repeat, reminders and a priority with status todo takes them; the field
+// groups of one row go out as one UPDATE (R27), the opening apart.
+func TestUpdateOpensBeforeFields(t *testing.T) {
+	e := newEnv(t)
+	a := e.account()
+	idea, memo, old, later := uuid.New(), uuid.New(), uuid.New(), uuid.New()
+	note := status(pb.TaskStatus_TASK_STATUS_NOTE)
+	e.apply(a, task(idea, a.inbox, "Idea", note), task(memo, a.inbox, "Memo", note),
+		task(old, a.inbox, "Old", onDays("2026-12-15", "2026-12-15"), status(pb.TaskStatus_TASK_STATUS_DONE)),
+		task(later, a.inbox, "Later", status(pb.TaskStatus_TASK_STATUS_BACKLOG)))
+	cs := e.connect(a.token, "")
+	names := map[string]string{idea.String(): "Idea", memo.String(): "Memo", old.String(): "Old", later.String(): "Later"}
+
+	e.update(cs, []map[string]any{
+		{"id": idea.String(), "status": "todo", "priority": "high", "schedule": map[string]any{"date": "2026-12-16"},
+			"reminders": []any{map[string]any{"days_before": 0}}},
+		{"id": memo.String(), "status": "todo", "repeat": map[string]any{"rule": "FREQ=DAILY"}},
+		{"id": old.String(), "status": "todo", "repeat": map[string]any{"rule": "FREQ=WEEKLY;BYDAY=TU"}},
+		{"id": later.String(), "status": "todo", "schedule": map[string]any{"date": "2026-12-17"}},
+	})
+	push, _ := e.spy.last()
+	if got, want := pushed(push, names), []string{
+		"task update Idea [status]", "task update Idea " + paths([]string{"priority"}, schedulePaths, []string{"reminders"}),
+		"task update Memo [status]", "task update Memo " + paths(schedulePaths, repeatPaths),
+		"task update Old [status]", "task update Old " + paths(repeatPaths),
+		"task update Later [status]", "task update Later " + paths(schedulePaths),
+	}; !slices.Equal(got, want) {
+		t.Fatalf("push\n got %q\nwant %q", got, want)
+	}
+	if got := e.stored(idea.String()); got.Status != ptask.StatusTodo || got.Priority != 3 || got.StartDate.String() != "2026-12-16" || len(got.Reminders) != 1 {
+		t.Fatalf("Idea %+v", got)
+	}
+	// Undated, it starts today in the person's zone (the 13th in Chisinau).
+	if got := e.stored(memo.String()); got.Status != ptask.StatusTodo || got.RRule != "FREQ=DAILY" || got.StartDate.String() != "2026-12-13" {
+		t.Fatalf("Memo %+v", got)
+	}
+	if got := e.stored(old.String()); got.Status != ptask.StatusTodo || got.RRule != "FREQ=WEEKLY;BYDAY=TU" {
+		t.Fatalf("Old %+v", got)
+	}
+	if got := e.stored(later.String()); got.Status != ptask.StatusTodo || got.StartDate.String() != "2026-12-17" {
+		t.Fatalf("Later %+v", got)
+	}
+}
+
+// "This and following" gives the new series the old one's checklist: its live subtree copied as open tasks (new ids,
+// the titles, descriptions, priorities, tags and order, the depth; a closed one to do again, a note a note, a trashed
+// one left out), while the old series keeps its own. A schedule anchors the new series off the split day, but never
+// on or before an occurrence the old series keeps (R28). An UNTIL rule ends the old series earlier and stays the new
+// one's.
+func TestUpdateFollowingCopiesSubtasks(t *testing.T) {
+	e := newEnv(t)
+	a := e.account()
+	review, inbox0, plan, budget, notes, gone, deep, daily := uuid.New(), uuid.New(), uuid.New(), uuid.New(), uuid.New(), uuid.New(), uuid.New(), uuid.New()
+	due := pb.RepeatMode_REPEAT_MODE_DUE
+	e.apply(a, newTag(deep, "deep", "", "a"),
+		task(review, a.inbox, "Review", onDays("2026-12-14", "2026-12-14"), repeating("FREQ=WEEKLY;BYDAY=MO", due)),
+		task(inbox0, a.inbox, "Inbox zero", under(review), sortKey("a1"), described("Empty it"), priority(2)),
+		task(plan, a.inbox, "Plan", under(review), sortKey("a2"), status(pb.TaskStatus_TASK_STATUS_DONE)),
+		task(budget, a.inbox, "Budget", under(plan), sortKey("a1")),
+		task(notes, a.inbox, "Notes", under(review), sortKey("a3"), status(pb.TaskStatus_TASK_STATUS_NOTE)),
+		task(gone, a.inbox, "Gone", under(review), sortKey("a4")),
+		link(plan, deep),
+		task(daily, a.inbox, "Daily", onDays("2026-12-14", "2026-12-14"), repeating("FREQ=DAILY;UNTIL=20261231", due)))
+	e.apply(a, trash(pb.EntityKind_ENTITY_KIND_TASK, gone))
+	cs := e.connect(a.token, "")
+
+	before := e.lastSync(a)
+	if got := e.refusal(cs, "update_tasks", updateArgs([]map[string]any{{"id": review.String(), "occurrence": "2026-12-28", "scope": "following",
+		"schedule": map[string]any{"date": "2026-12-21"}}})); got != "Task 1 (“Review”): the new schedule starts on or before 2026-12-21, "+
+		"an occurrence the task keeps: give it a later day." {
+		t.Fatalf("a new series on a kept occurrence: %q", got)
+	}
+	if e.lastSync(a) != before {
+		t.Fatal("a refused split changed something")
+	}
+
+	out := e.update(cs, []map[string]any{{"id": review.String(), "occurrence": "2026-12-28", "scope": "following", "title": "Review (Fri)",
+		"schedule": map[string]any{"date": "2026-12-25"}, "repeat": map[string]any{"rule": "FREQ=WEEKLY;BYDAY=FR"}}})
+	next := e.stored(out.Done[0].ID)
+	if next.Title != "Review (Fri)" || next.StartDate.String() != "2026-12-25" || next.RRule != "FREQ=WEEKLY;BYDAY=FR" {
+		t.Fatalf("the new series %+v", next)
+	}
+	if old := e.stored(review.String()); old.RRule != "FREQ=WEEKLY;UNTIL=20261227;BYDAY=MO" && old.RRule != "FREQ=WEEKLY;BYDAY=MO;UNTIL=20261227" {
+		t.Fatalf("the old series' rule %q", old.RRule)
+	}
+	type sub struct {
+		title, status, desc string
+		priority            int
+		tags                []string
+	}
+	children := func(parent uuid.UUID, copied bool) []sub {
+		var out []sub
+		rows, err := e.pool.Query(e.ctx, `SELECT t.id, t.title, t.status, t.description_md, t.priority FROM task t
+			WHERE t.parent_task_id = $1 AND t.deleted_at IS NULL ORDER BY t.sort_key, t.id`, parent)
+		if err != nil {
+			t.Fatal(err)
+		}
+		defer rows.Close()
+		var ids []uuid.UUID
+		for rows.Next() {
+			var id uuid.UUID
+			var s sub
+			if err := rows.Scan(&id, &s.title, &s.status, &s.desc, &s.priority); err != nil {
+				t.Fatal(err)
+			}
+			ids, out = append(ids, id), append(out, s)
+		}
+		rows.Close()
+		for k, id := range ids {
+			tr, err := e.pool.Query(e.ctx, `SELECT g.name FROM task_tag tt JOIN tag g ON g.id = tt.tag_id WHERE tt.task_id = $1 ORDER BY g.name`, id)
+			if err != nil {
+				t.Fatal(err)
+			}
+			for tr.Next() {
+				var n string
+				if err := tr.Scan(&n); err != nil {
+					t.Fatal(err)
+				}
+				out[k].tags = append(out[k].tags, n)
+			}
+			tr.Close()
+			if copied && (id == inbox0 || id == plan || id == notes || id == budget || id == gone) {
+				t.Fatalf("a copied subtask kept its original's id %s", id)
+			}
+		}
+		return out
+	}
+	got := children(next.ID, true)
+	want := []sub{{title: "Inbox zero", status: "todo", desc: "Empty it", priority: 2}, {title: "Plan", status: "todo", tags: []string{"deep"}},
+		{title: "Notes", status: "note"}}
+	if len(got) != len(want) {
+		t.Fatalf("the new series' subtasks %+v, want %+v", got, want)
+	}
+	for k := range want {
+		if got[k].title != want[k].title || got[k].status != want[k].status || got[k].desc != want[k].desc || got[k].priority != want[k].priority ||
+			!slices.Equal(got[k].tags, want[k].tags) {
+			t.Fatalf("subtask %d %+v, want %+v", k, got[k], want[k])
+		}
+	}
+	var planCopy uuid.UUID
+	if err := e.pool.QueryRow(e.ctx, `SELECT id FROM task WHERE parent_task_id = $1 AND title = 'Plan'`, next.ID).Scan(&planCopy); err != nil {
+		t.Fatal(err)
+	}
+	if g := children(planCopy, true); len(g) != 1 || g[0].title != "Budget" || g[0].status != "todo" {
+		t.Fatalf("Plan's copy's subtasks %+v", g)
+	}
+	if g := children(review, false); len(g) != 3 || g[1].title != "Plan" || g[1].status != "done" {
+		t.Fatalf("the old series' subtasks %+v", g)
+	}
+	if len(out.Done) != 2 || out.Done[0].Subtasks != 3 || out.Done[1].ID != review.String() {
+		t.Fatalf("done %+v", out.Done)
+	}
+
+	out = e.update(cs, []map[string]any{{"id": daily.String(), "occurrence": "2026-12-20", "scope": "following", "title": "Daily (new)"}})
+	if old, nd := e.stored(daily.String()), e.stored(out.Done[0].ID); old.RRule != "FREQ=DAILY;UNTIL=20261219" || nd.RRule != "FREQ=DAILY;UNTIL=20261231" ||
+		nd.StartDate.String() != "2026-12-20" || nd.Title != "Daily (new)" {
+		t.Fatalf("an UNTIL rule split: %q, new %q from %v", old.RRule, nd.RRule, nd.StartDate)
+	}
+}
+
+// clear_schedule removes a task's date with its reminders, and a series' repeat with it (A5); clear_repeat stops a
+// repeat and keeps the date; a repeat given without a mode keeps the task's own.
+func TestUpdateClearsAndKeeps(t *testing.T) {
+	e := newEnv(t)
+	a := e.account()
+	call, gym, run, water := uuid.New(), uuid.New(), uuid.New(), uuid.New()
+	due, completion := pb.RepeatMode_REPEAT_MODE_DUE, pb.RepeatMode_REPEAT_MODE_COMPLETION
+	day := reminding(&pb.Reminder{Kind: &pb.Reminder_Day{Day: &pb.DayReminder{DaysBefore: 0, Minute: 540}}})
+	e.apply(a, task(call, a.inbox, "Call", onDays("2026-12-15", "2026-12-15"), day),
+		task(gym, a.inbox, "Gym", onDays("2026-12-14", "2026-12-14"), repeating("FREQ=DAILY", due, "2026-12-16"), day),
+		task(run, a.inbox, "Run", onDays("2026-12-14", "2026-12-14"), repeating("FREQ=DAILY", due)),
+		task(water, a.inbox, "Water", onDays("2026-12-14", "2026-12-14"), repeating("FREQ=DAILY", completion)))
+	cs := e.connect(a.token, "")
+	names := map[string]string{call.String(): "Call", gym.String(): "Gym", run.String(): "Run", water.String(): "Water"}
+	e.update(cs, []map[string]any{
+		{"id": call.String(), "clear_schedule": true},
+		{"id": gym.String(), "clear_schedule": true},
+		{"id": run.String(), "clear_repeat": true},
+		{"id": water.String(), "repeat": map[string]any{"rule": "FREQ=WEEKLY"}},
+	})
+	push, _ := e.spy.last()
+	if got, want := pushed(push, names), []string{
+		"task update Call " + paths(schedulePaths, []string{"reminders"}),
+		"task update Gym " + paths(schedulePaths, repeatPaths, []string{"reminders"}),
+		"task update Run " + paths(repeatPaths),
+		"task update Water " + paths(repeatPaths),
+	}; !slices.Equal(got, want) {
+		t.Fatalf("push\n got %q\nwant %q", got, want)
+	}
+	if c := e.stored(call.String()); c.ScheduleKind != ptask.ScheduleNone || len(c.Reminders) != 0 {
+		t.Fatalf("Call %+v", c)
+	}
+	if g := e.stored(gym.String()); g.ScheduleKind != ptask.ScheduleNone || g.RRule != "" || len(g.Exdates) != 0 || len(g.Reminders) != 0 {
+		t.Fatalf("Gym %+v", g)
+	}
+	if r := e.stored(run.String()); r.RRule != "" || r.StartDate.String() != "2026-12-14" {
+		t.Fatalf("Run %+v", r)
+	}
+	if w := e.stored(water.String()); w.RRule != "FREQ=WEEKLY" || w.RepeatMode != ptask.RepeatCompletion {
+		t.Fatalf("Water %q %q, want its own completion mode kept", w.RRule, w.RepeatMode)
+	}
+}
+
+// One patch's field groups go out as one UPDATE of the row (R27), so 50 patches each with a priority, a description
+// and an existing tag fit one push of 100; a patch that takes more than 100 changes along (a task with 120 open
+// subtasks completed) is refused before the push.
+func TestUpdateCaps(t *testing.T) {
+	e := newEnv(t)
+	a := e.account()
+	errand := uuid.New()
+	ids := make([]uuid.UUID, 50)
+	setup := []*pb.Mutation{newTag(errand, "errand", "", "a")}
+	for i := range ids {
+		ids[i] = uuid.New()
+		setup = append(setup, task(ids[i], a.inbox, fmt.Sprintf("Task %d", i+1)))
+	}
+	e.apply(a, setup...)
+	cs := e.connect(a.token, "")
+	ps := make([]map[string]any, len(ids))
+	for i, id := range ids {
+		ps[i] = map[string]any{"id": id.String(), "priority": "low", "description": "Later", "add_tags": []string{"errand"}}
+	}
+	out := e.update(cs, ps)
+	if push, _ := e.spy.last(); len(push) != 100 || len(out.Done) != 50 || len(out.Failed) != 0 {
+		t.Fatalf("a push of %d, done %d, failed %+v", len(push), len(out.Done), out.Failed)
+	}
+	for _, id := range ids {
+		if got := e.stored(id.String()); got.Priority != 1 || got.DescriptionMD != "Later" ||
+			e.count(`SELECT count(*) FROM task_tag WHERE id = $1`, tasktag.LinkID(id, errand)) != 1 {
+			t.Fatalf("%s: %+v", id, got)
+		}
+	}
+
+	big := uuid.New()
+	subs := []*pb.Mutation{task(big, a.inbox, "Big")}
+	for i := range 120 {
+		subs = append(subs, task(uuid.New(), a.inbox, fmt.Sprintf("Step %d", i+1), under(big)))
+	}
+	e.apply(a, subs[:61]...)
+	e.apply(a, subs[61:]...)
+	before := e.lastSync(a)
+	if got := e.refusal(cs, "update_tasks", updateArgs([]map[string]any{{"id": big.String(), "status": "done"}})); got !=
+		"These changes, with the subtasks and tags they take along, make 121 changes; one call makes at most 100: send fewer tasks at once." {
+		t.Fatalf("over 100 changes: %q", got)
+	}
+	if e.lastSync(a) != before {
+		t.Fatal("a refused call changed something")
 	}
 }

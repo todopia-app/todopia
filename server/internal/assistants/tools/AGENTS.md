@@ -126,7 +126,14 @@
     clear_repeat?, reminders?: [ReminderIn], priority?, status?, add_tags?, remove_tags?, occurrence?, scope?}` (a field
     left out stays; pointers tell "absent" from empty). Answers `WriteOut`, `done` per patch the copies it made, then
     its task. Each patch is the web's commands on a projection of the call (`world`, below), so a patch sees the
-    ones before it; the same task may come twice (two occurrences of a series). Per patch, in this order:
+    ones before it; the same task may come twice (two occurrences of a series). Per patch, in this order (after a
+    repeating task's occurrence edit): a status that **opens** the task (`todo`: a note made a task, a closed task
+    reopened, a backlog task taken out), so the fields after it apply to an open task (`TestUpdateOpensBeforeFields`:
+    a note given a date, reminders and a priority, a done task a repeat); the field groups (title, description,
+    priority, tags, move, schedule, repeat, reminders), whose UPDATEs of the row go out as **one** masked UPDATE of the
+    union of their paths (R27, `field`: a status change or a backlog move of the row closes it, so the push keeps the
+    edits' order; 50 patches of a priority, a description and a tag fit one push, `TestUpdateCaps`); then a status that
+    closes the task or puts it in the backlog or a note, its own mutations apart.
     - **Checks first (`readPatch`):** something to change besides the id ("nothing to change"), not schedule with
       clear_schedule nor repeat with clear_repeat, status `todo done wont_do backlog note` and scope `this following
       all` in any case, a note with no date, repeat, reminders or priority, a backlog task with no date, repeat or
@@ -140,8 +147,14 @@
       the occurrence's own); `following` at a later occurrence: the occurrence detached, `repeat.EndBefore` on the
       series (both read the series as it was), and the copy given the rest of the rule (one UPDATE of the web's
       `REPEAT_PATHS`: COUNT counted on from the current occurrence, exdated dates included; the series' mode; its
-      exdates after the occurrence) unless the patch gives or clears a repeat — "this and following" is the web's
-      detach and end composed, no web command of its own; `following` at the current occurrence is `all`. The rest of
+      exdates after the occurrence) unless the patch gives or clears a repeat, and the series' live subtree copied
+      under the copy (`copySubtree`: the checklist the copy would otherwise lack — copies carry no subtasks —, parents
+      first, new UUIDv7 ids, titles, descriptions, priorities, sort keys and live tags, depth kept, each an open task: a
+      note stays a note, any other to do, undated; trashed ones left out; the old series keeps its own; counted in the
+      100-mutation cap) — "this and following" is the web's detach and end composed, no web command of its own; a
+      schedule for the new series that starts on or before the old series' last kept occurrence is refused (R28: never
+      two occurrences on one day); an UNTIL rule ends the old series earlier and stays the new one's;
+      `following` at the current occurrence is `all` (`TestUpdateFollowingCopiesSubtasks`). The rest of
       the patch then changes the task holding the occurrence (the copy, or the series at its last occurrence). With
       `all` it changes the series, and done or wont_do closes one occurrence (the given one, else the current: the app's
       row). Refused: `following` with done, backlog or note under `this` / `following` (they take the series whole), an
@@ -162,7 +175,9 @@
       note refused; an UNTIL before the start refused), the reminders (`setReminders`: of the schedule's kind), then the
       status: done / wont_do `repeat.CloseTree` (or a series' occurrence), todo `reopenChain` / `fromBacklog` (a backlog
       subtask of a backlog parent refused) / a note's `toTask`, backlog `toBacklog` (a closed task or a note refused),
-      note `noteFields` (+ `fromBacklog` of its subtree). A value the task already has writes nothing.
+      note `noteFields` (+ `fromBacklog` of its subtree). A value the task already has writes nothing. clear_schedule
+      clears the reminders and a series' repeat with the date (A5), clear_repeat keeps the date
+      (`TestUpdateClearsAndKeeps`).
     - **Validation:** after each patch every row it wrote is `task.Normalize`d and `task.Validate`d as it stands, with
       the projection's facts (list, parent, the ancestors of its place, a moved row's live subtree height): depth over
       10, a title over 500 characters, a detached occurrence's span over 14 days are refused naming the patch before
@@ -171,7 +186,7 @@
       change pushes nothing and answers `Nothing was changed` without an action.
     - **Reads (`newUpdate`):** the write context, the live lists and tags, `AssistantTaskChains` (the patched tasks and
       the new parents, with their ancestors), `TaskSubtrees` (the patched tasks' whole subtrees, Trash included),
-      `TaskTagsByTasks` (their links), `AssistantContainerEnds` (the last keys of every container a row can land in:
+      `TaskTagsByTasks` (their links and their subtrees', which a split copies), `AssistantContainerEnds` (the last keys of every container a row can land in:
       the patched tasks' lists and parents, the move targets).
     - **`world`:** the rows read and made, as the call's edits leave them (an edit writes its masked fields; a list
       change carries the live subtree), and `repeat.Repo`: `ChildrenOf` (the subtrees read), `LastKey` (the whole
