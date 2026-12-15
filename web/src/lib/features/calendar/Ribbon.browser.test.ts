@@ -254,7 +254,7 @@ describe("Ribbon gate", () => {
     /**
      * Scrolls `frac` of a day off the edge after a wheel of `dx` px (at the scroll's `scrollend`, in
      * its capture phase: the last momentum wheel right before a touch; `early`: 100 ms before the
-     * scroll) and returns how many ms after that `scrollend` the settle began and its target, in days
+     * scroll) and returns how many ms after that `scrollend` the settle began and its target, in px
      * from that edge.
      */
     const settle = async (frac: number, dx: number, early = false) => {
@@ -276,25 +276,25 @@ describe("Ribbon gate", () => {
       m.el.scrollLeft = edge + Math.round(frac * m.colW);
       await expect.poll(() => settles.length, { timeout: 3000 }).toBeGreaterThan(0);
       window.removeEventListener("scrollend", onEnd, { capture: true });
-      return { delay: settles[0]!.at - endedAt, to: (settles[0]!.left - edge) / m.colW };
+      return { delay: settles[0]!.at - endedAt, to: settles[0]!.left - edge };
     };
     // A caught fling past the nearest edge goes on to the next one in its direction (a long fast
     // scroll is a run of caught swipes: pulled back to the nearest edge, it jerks), either way.
-    // (In days from the edge the scroll was on: within `EDGE_PX` of it, ADR 0075.)
+    // (The target in px from the edge the scroll was on, a day's edge being within `EDGE_PX` of where it is stored, ADR 0075.)
     let s = await settle(0.4, 45);
     expect(s.delay).toBeLessThan(110);
-    expect(s.to).toBeCloseTo(1, 1);
+    expectAt(s.to, m.colW);
     s = await settle(0.6, -45);
     expect(s.delay).toBeLessThan(110);
-    expect(s.to).toBeCloseTo(0, 1);
+    expectAt(s.to, 0);
     // Toward the nearest edge, that one.
-    expect((await settle(0.4, -45)).to).toBeCloseTo(0, 1);
+    expectAt((await settle(0.4, -45)).to, 0);
     s = await settle(0.4, 1);
     expect(s.delay).toBeGreaterThanOrEqual(140);
-    expect(s.to).toBeCloseTo(0, 1);
+    expectAt(s.to, 0);
     s = await settle(0.4, 45, true);
     expect(s.delay).toBeGreaterThanOrEqual(140);
-    expect(s.to).toBeCloseTo(0, 1);
+    expectAt(s.to, 0);
   });
 
   it.runIf(!HAS_GESTURE_EVENT)("a wheel during a settle stops it where it is; the rest then settles on the nearest edge", async () => {

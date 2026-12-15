@@ -14,6 +14,7 @@ import {
   offEdge,
   restLefts,
   START,
+  target,
   untilQuiet,
 } from "../../../../test/ribbon-harness";
 
@@ -60,6 +61,23 @@ describe("Ribbon gesture API (M3b §5.5)", () => {
     m.el.scrollTop = 0;
     const low = gridPoint(m, m.colW / 2, 0);
     expect(m.ribbon.pointAt(low.x, low.y)).toEqual({ area: "grid", day: START, minute: 0 });
+  });
+
+  it("pointAt at any width: the grid's first px is the left day, its last px and beyond it the last day on screen (ADR 0075)", async () => {
+    // The column is a fraction of a px: the grid's last px is a hair before the next day's edge, which a scroll offset's
+    // tolerance (`EDGE_PX`) would have taken for that day, off screen (a drop past the edge landed there).
+    const m = await mountRibbon("visibleWeek");
+    for (const w of [1400, 1399, 1398, 1397, 1396, 1395, 1394, 1351, 1203]) {
+      target!.style.width = `${w}px`;
+      await frames(2);
+      await untilQuiet();
+      const box = m.el.getBoundingClientRect();
+      const y = box.top + m.axisTop() + 300;
+      const left = m.ribbon.leftDay();
+      expect(m.ribbon.pointAt(box.left + parseFloat(m.el.style.getPropertyValue("--gutter-w")), y).day, `${w} px, first`).toBe(left);
+      expect(m.ribbon.pointAt(box.left + m.el.clientWidth - 1, y).day, `${w} px, last`).toBe(left + DAYS - 1);
+      expect(m.ribbon.pointAt(box.right + 50, y).day, `${w} px, beyond`).toBe(left + DAYS - 1);
+    }
   });
 
   it("pointAt gives the same day for the same pixel across a re-anchoring", async () => {

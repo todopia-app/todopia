@@ -40,6 +40,7 @@
     CANVAS_RADIUS,
     dayAtX,
     EDGE_PX,
+    leftDayAt,
     renderWindow,
     reanchorShift,
     snapLeft,
@@ -335,7 +336,7 @@
     frame = 0;
     if (!el || !colW || boxless()) return;
     setWindow(el.scrollLeft);
-    lastLeft = dayAtX(geom(), el.scrollLeft);
+    lastLeft = leftDayAt(geom(), el.scrollLeft);
     lastTop = el.scrollTop;
   };
 
@@ -533,7 +534,7 @@
   /** The left visible day. */
   export function leftDay(): number {
     if (!el || !colW || hidden) return lastLeft;
-    return dayAtX(geom(), el.scrollLeft);
+    return leftDayAt(geom(), el.scrollLeft);
   }
 
   /**
@@ -663,7 +664,10 @@
     const w = el.clientWidth;
     const h = el.clientHeight;
     const top = rowsPx + hdr; // the grid's top edge, below the sticky rows
-    const dayAt = (vx: number) => dayAtX(geom(), el!.scrollLeft + vx - GUTTER_PX);
+    // A point's day, on screen: a scroll offset stored a hair short of a day's edge shows a sliver of the day before
+    // (`EDGE_PX`), which is no day of the grid.
+    const shownDays = visibleRange(geom(), el.scrollLeft);
+    const dayAt = (vx: number) => Math.min(shownDays.to, Math.max(shownDays.from, dayAtX(geom(), el!.scrollLeft + vx - GUTTER_PX)));
     const at = (area: "grid" | "outside", vx: number, vy: number): RibbonPoint => {
       const by = el!.scrollTop + vy - top;
       if (isIdentity(shown)) return { area, day: dayAt(vx), minute: Math.min(1440, Math.max(0, by / px)) };

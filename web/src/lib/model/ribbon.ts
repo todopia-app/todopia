@@ -37,16 +37,27 @@ export function xOfDay(g: Geometry, day: number): number {
   return (day - firstDay(g)) * g.colW;
 }
 
-/** The day whose column contains canvas px `x` (within `EDGE_PX` before a day's edge: that day). */
+/**
+ * A hair of a column added before flooring a position in columns: a fractional column puts an x computed as `k · colW`
+ * a rounding error below `k`, which must not read as the column before.
+ */
+const HAIR = 1e-9;
+
+/** The day whose column contains canvas px `x`: a point (a pointer's), no tolerance. */
 export function dayAtX(g: Geometry, x: number): number {
-  return firstDay(g) + Math.floor((x + EDGE_PX) / g.colW);
+  return firstDay(g) + Math.floor(x / g.colW + HAIR);
+}
+
+/** The day on the left edge at scroll offset `scrollLeft`: within `EDGE_PX` before a day's edge, that day. */
+export function leftDayAt(g: Geometry, scrollLeft: number): number {
+  return firstDay(g) + Math.floor((scrollLeft + EDGE_PX) / g.colW + HAIR);
 }
 
 /** The days the viewport shows at `scrollLeft`, partially visible ones included (inclusive; less than `EDGE_PX` of a day is none of it). */
 export function visibleRange(g: Geometry, scrollLeft: number): { from: number; to: number } {
   return {
-    from: dayAtX(g, scrollLeft),
-    to: firstDay(g) + Math.ceil((scrollLeft + g.viewportW - EDGE_PX) / g.colW) - 1,
+    from: leftDayAt(g, scrollLeft),
+    to: firstDay(g) + Math.ceil((scrollLeft + g.viewportW - EDGE_PX) / g.colW - HAIR) - 1,
   };
 }
 
@@ -67,7 +78,7 @@ export function snapLeft(g: Geometry, scrollLeft: number): number {
  * −shift × colW, which keeps the left day and its offset).
  */
 export function reanchorShift(g: Geometry, scrollLeft: number): number {
-  const k = dayAtX(g, scrollLeft) - g.origin;
+  const k = leftDayAt(g, scrollLeft) - g.origin;
   return Math.abs(k) > CANVAS_RADIUS / 2 ? k : 0;
 }
 

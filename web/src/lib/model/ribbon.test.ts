@@ -4,6 +4,7 @@ import {
   canvasWidth,
   dayAtX,
   EDGE_PX,
+  leftDayAt,
   isoWeekday,
   reanchorShift,
   renderWindow,
@@ -33,10 +34,15 @@ describe("xOfDay / dayAtX", () => {
     for (let day = ORIGIN - R; day <= ORIGIN + R; day++) expect(dayAtX(g, xOfDay(g, day))).toBe(day);
   });
 
-  it("dayAtX floors inside a column; a point within EDGE_PX before a day's edge is on it (an engine stores scroll offsets on device pixels)", () => {
-    expect(dayAtX(g, xOfDay(g, ORIGIN) + 198.9)).toBe(ORIGIN);
-    expect(dayAtX(g, xOfDay(g, ORIGIN) - EDGE_PX)).toBe(ORIGIN);
-    expect(dayAtX(g, xOfDay(g, ORIGIN) - EDGE_PX - 0.01)).toBe(ORIGIN - 1);
+  it("dayAtX floors inside a column (a point: no tolerance)", () => {
+    expect(dayAtX(g, xOfDay(g, ORIGIN) + 199.5)).toBe(ORIGIN);
+    expect(dayAtX(g, xOfDay(g, ORIGIN) - 0.5)).toBe(ORIGIN - 1);
+  });
+
+  it("leftDayAt: a scroll offset within EDGE_PX before a day's edge is on it (an engine stores scroll offsets on device pixels)", () => {
+    expect(leftDayAt(g, xOfDay(g, ORIGIN) + 198.9)).toBe(ORIGIN);
+    expect(leftDayAt(g, xOfDay(g, ORIGIN) - EDGE_PX)).toBe(ORIGIN);
+    expect(leftDayAt(g, xOfDay(g, ORIGIN) - EDGE_PX - 0.01)).toBe(ORIGIN - 1);
   });
 });
 
@@ -47,10 +53,22 @@ describe("fractional columns (the days share the width exactly: ADR 0075)", () =
   const stored = (x: number, dpr: number) => [Math.round(x * dpr) / dpr, Math.floor(x * dpr) / dpr];
   const DPRS = [1, 2, 1.25, 3];
 
-  it("every day's edge, as an engine stores it at 1x, 2x, 1.25x and 3x, is that day's", () => {
-    for (const dpr of DPRS)
-      for (let day = ORIGIN - R; day <= ORIGIN + R; day++)
-        for (const x of stored(xOfDay(f, day), dpr)) expect(dayAtX(f, x), `${day} at ${dpr}x`).toBe(day);
+  it("every day's edge, as an engine stores it at 1x, 2x, 1.25x and 3x, is that day's left day; exactly at it, that day's point", () => {
+    for (let day = ORIGIN - R; day <= ORIGIN + R; day++) {
+      expect(dayAtX(f, xOfDay(f, day)), `${day}`).toBe(day);
+      for (const dpr of DPRS) for (const x of stored(xOfDay(f, day), dpr)) expect(leftDayAt(f, x), `${day} at ${dpr}x`).toBe(day);
+    }
+  });
+
+  it("a scroll offset a whole EDGE_PX before an edge that is an integer is still on it (floating point at the boundary)", () => {
+    // Widths whose column puts some edge on an integer N: N − EDGE_PX must not read as the day before.
+    for (let w = 700; w <= 2600; w++) {
+      const c: Geometry = { origin: ORIGIN, colW: (w - 64) / 7, viewportW: w - 64, days: 7 };
+      for (let k = 1; k <= 2 * R; k++) {
+        const x = xOfDay(c, ORIGIN - R + k);
+        if (Number.isInteger(x)) expect(leftDayAt(c, x - EDGE_PX), `${w} px, column ${k}`).toBe(ORIGIN - R + k);
+      }
+    }
   });
 
   it("a stored edge shows exactly the view's days", () => {

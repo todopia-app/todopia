@@ -39,8 +39,10 @@ Three defects, measured in the real calendar (the browser harness, Chromium and 
    (the budget for 21 days is 0.5 ms); a year-long bar over a year of 10 cards a day costs no frame.
 2. **The days share the width exactly.** The gutter is a fixed 64 px and `colW = (width − gutter) / days`, a fraction
    of a px (as M3a §6.2 first specified). A day's edge is then a fractional scroll position, which engines store on a
-   device pixel, rounded (Chromium) or cut (WebKit: a whole px at 1x): `model/ribbon`'s `EDGE_PX` (1 px) counts an x
-   within it before an edge as on the edge, in `dayAtX`, `visibleRange` and the settle. A re-measure puts the left
+   device pixel, rounded (Chromium) or cut (WebKit: a whole px at 1x): `model/ribbon`'s `EDGE_PX` (1 px) counts a
+   scroll offset within it before an edge as on the edge (`leftDayAt`, `visibleRange`, `reanchorShift`, the settle). A
+   pointer is no scroll offset: `dayAtX` floors it, and `pointAt` keeps its day on the days on screen (with the
+   tolerance, the grid's last px read as the next day, off screen, at most widths: review of 2026-12-15). A re-measure puts the left
    day's edge on a device pixel: the column is a hair off the exact share (under a fiftieth of a px over a week), so the
    left day sits exactly at the gutter at every width (without it, a different sub-px fraction each frame).
 3. **A width change restyles nothing below the canvas.** No variable that changes with the width is set on the

@@ -2,7 +2,7 @@ import { afterEach, describe, expect, it } from "vitest";
 import { uuidv7 } from "../core/id";
 import { Op, ScheduleKind } from "../core/pb/todopia/sync/v1/entities_pb";
 import { atWallTime, dateOfEpochDay } from "../core/time";
-import { calendarSeries, dayItems, layoutDay, layoutHeader, mergeHeader, occurrenceItems } from "./calendar";
+import { calendarSeries, dayItems, headerPackStart, layoutDay, layoutHeader, mergeHeader, occurrenceItems, type HeaderItem } from "./calendar";
 import { makeEnv, type Env } from "../../../test/sync-harness";
 import { list, mut, repeating, task, ts } from "../../../test/sync-fixtures";
 
@@ -107,6 +107,38 @@ describe("calendar budgets", () => {
     const { p50, p95, max } = p(times);
     console.log(`[budget] mergeHeader + layoutHeader 21 days (${n} bars): p50=${p50.toFixed(3)} ms p95=${p95.toFixed(3)} ms max=${max.toFixed(3)} ms`);
     expect(n).toBeGreaterThan(0);
+    expect(p95).toBeLessThanOrEqual(0.5);
+  });
+
+  it("a header packed from a year back (a year-long bar and 6 bars a day, ADR 0075): headerPackStart + mergeHeader + layoutHeader <= 0.5 ms p95 (300 runs)", () => {
+    // The worst a window change costs: a 366-day bar takes the pack start back to its start, and every day of that year
+    // has 6 bars, every other one 3 days long, so the chain never breaks before it. The per-day lists are memoized by
+    // the calendar (not timed).
+    const start = FIRST;
+    const bar = (id: string, from: number, to: number): HeaderItem => ({ id, task: id, from, to, done: false, wontDo: false });
+    const bars: HeaderItem[] = [bar("year", start, start + 365)];
+    for (let d = start; d < start + 420; d++) for (let i = 0; i < 6; i++) bars.push(bar(`b${d}-${i}`, d, d + (i % 2 ? 2 : 0)));
+    const days = new Map<number, HeaderItem[]>();
+    for (const b of bars) for (let d = b.from; d <= b.to; d++) (days.get(d) ?? days.set(d, []).get(d)!).push(b);
+    const on = (d: number) => days.get(d) ?? [];
+    const times: number[] = [];
+    let n = 0;
+    let back = 0;
+    for (let i = 0; i < 330; i++) {
+      const from = start + 360 + (i % 40);
+      const t0 = performance.now();
+      const packFrom = headerPackStart(from, on);
+      const lists: (readonly HeaderItem[])[] = [];
+      for (let d = packFrom; d <= from + 20; d++) lists.push(on(d));
+      const r = layoutHeader({ from, to: from + 20 }, mergeHeader(lists));
+      const t = performance.now() - t0;
+      if (i >= 30) times.push(t);
+      n = r.lanes.length;
+      back = from - packFrom;
+    }
+    const { p50, p95, max } = p(times);
+    console.log(`[budget] a year's chain: pack ${back} days back, ${n} bars laid out: p50=${p50.toFixed(3)} ms p95=${p95.toFixed(3)} ms max=${max.toFixed(3)} ms`);
+    expect(back).toBeGreaterThan(360);
     expect(p95).toBeLessThanOrEqual(0.5);
   });
 });
