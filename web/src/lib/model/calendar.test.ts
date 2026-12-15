@@ -13,6 +13,7 @@ import {
   layoutHeader,
   headerOrder,
   headerPackStart,
+  PACK_BACK_DAYS,
   occurrenceItems,
   parseItemKey,
   readingCompare,
@@ -417,6 +418,14 @@ describe("headerPackStart", () => {
 
   it("a bar that starts on the day itself does not reach back", () => {
     expect(headerPackStart(day("2026-11-05"), on)).toBe(day("2026-11-05"));
+  });
+
+  it("reads back at most PACK_BACK_DAYS: a longer chain of bars is cut there", () => {
+    // A 300-day bar starting every 200 days: a chain with no end.
+    const chain = Array.from({ length: 20 }, (_, k): HeaderItem => ({ id: `c${k}`, task: `c${k}`, from: 20000 - 200 * k, to: 20300 - 200 * k, done: false, wontDo: false }));
+    const onChain = (d: number) => chain.filter((i) => i.from <= d && i.to >= d);
+    expect(headerPackStart(20050, onChain)).toBe(20050 - PACK_BACK_DAYS);
+    expect(PACK_BACK_DAYS).toBe(2 * 366);
   });
 });
 

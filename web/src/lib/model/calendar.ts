@@ -433,17 +433,26 @@ export interface Lane {
 }
 
 /**
+ * The most days `headerPackStart` reads back: two of the longest all-day bars (366 days each, `model/schedule`). A
+ * chain of bars that crosses every day boundary for longer is cut there (the calendar would otherwise keep every day of
+ * it alive), and only then may a bar's lane depend on where the window is.
+ */
+export const PACK_BACK_DAYS = 2 * 366;
+
+/**
  * The day the header must be packed from for every bar on `day` or later to get its lane (ADR 0075): `day` itself when
  * no bar crosses into it from an earlier day, else the earliest start among the bars that do, and so on back until none
- * does. A bar that starts before that day ends before it, so it can move no lane from there on. `headerOn(d)`: every
- * header bar on day `d` (a day's `dayItems` header and its occurrences).
+ * does, at most `PACK_BACK_DAYS` back. A bar that starts before that day ends before it, so it can move no lane from
+ * there on. `headerOn(d)`: every header bar on day `d` (a day's `dayItems` header and its occurrences).
  */
 export function headerPackStart(day: number, headerOn: (d: number) => readonly HeaderItem[]): number {
+  const floor = day - PACK_BACK_DAYS;
   let at = day;
   for (;;) {
     let from = at;
     for (const i of headerOn(at)) if (i.from < from) from = i.from;
     if (from === at) return at;
+    if (from <= floor) return floor;
     at = from;
   }
 }

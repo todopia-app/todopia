@@ -33,7 +33,10 @@ Three defects, measured in the real calendar (the browser harness, Chromium and 
    window that shows it: no lane memory (`prev`) and no repack at rest. A change of the bars themselves (a drop, a
    delete, a new bar) still packs at once, leaving no gap (owner 2026-11-18). The calendar keeps the days it reads
    before the window (`evict` keeps `packFrom … window.to`). The chain is usually empty (no bar crosses the window's
-   left edge); an all-day bar is at most 366 days long.
+   left edge); a long all-day bar (at most 366 days) takes it back to its start. It is read back at most
+   `PACK_BACK_DAYS` (two such bars, 732 days): a chain that crosses every day boundary for longer is cut there, the
+   one case where a lane may still depend on the window. Measured: merging and packing 390 days' bars is 0.26 ms p95
+   (the budget for 21 days is 0.5 ms); a year-long bar over a year of 10 cards a day costs no frame.
 2. **The days share the width exactly.** The gutter is a fixed 64 px and `colW = (width − gutter) / days`, a fraction
    of a px (as M3a §6.2 first specified). A day's edge is then a fractional scroll position, which engines store on a
    device pixel, rounded (Chromium) or cut (WebKit: a whole px at 1x): `model/ribbon`'s `EDGE_PX` (1 px) counts an x
