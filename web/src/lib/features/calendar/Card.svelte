@@ -444,7 +444,7 @@
     visibility: visible;
   }
   /* The goal mark (goals spec §6.7), in the bottom right corner (the subtask ring has the top one): a ring and the target's
-     compact value. Shown from 4.25 rem tall (the title's line, the time's two lines it may wrap onto, then this one) and
+     compact value. Shown from 4.5 rem tall (the title's line, the time's two lines it may wrap onto, then this one) and
      10 rem wide (the time's range runs from the checkbox toward it); a smaller card omits it, the goal's page and the
      editor say it. */
   .goal-mark {
@@ -465,7 +465,7 @@
     line-height: 1;
     cursor: var(--cursor-hand);
   }
-  @container card (height < 4.25rem) or (width < 10rem) {
+  @container card (height < 4.5rem) or (width < 10rem) {
     .goal-mark {
       display: none;
     }

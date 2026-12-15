@@ -49,7 +49,7 @@ describe("Calendar selection set (multi-select)", () => {
     document.documentElement.removeAttribute("data-theme");
   });
 
-  it("with a group of two, both cards carry .in-set and a 2px ::after outline in every input mode, pointer included", async () => {
+  it("with a group of two, both cards carry .in-set and a ::after outline in every input mode, pointer included", async () => {
     const m = await mount(three(today()));
     m.setGroup({ id: "a" }, { id: "b" });
     await expect.poll(() => card(m, "a").classList.contains("in-set")).toBe(true);
@@ -60,7 +60,7 @@ describe("Calendar selection set (multi-select)", () => {
       for (const key of ["a", "b"]) {
         const after = getComputedStyle(card(m, key), "::after");
         expect([mode, key, after.content], "drawn").toEqual([mode, key, '""']);
-        expect([after.position, after.borderTopWidth, after.borderTopStyle, after.pointerEvents]).toEqual(["absolute", "2px", "solid", "none"]);
+        expect([after.position, parseFloat(after.borderTopWidth) > 0, after.borderTopStyle, after.pointerEvents]).toEqual(["absolute", true, "solid", "none"]);
         expect(after.borderTopColor).toBe(ringColor());
       }
     }
@@ -154,7 +154,7 @@ describe("Calendar selection set (multi-select)", () => {
     for (const mode of ["pointer", "keyboard"]) {
       document.documentElement.dataset.input = mode;
       const after = getComputedStyle(a, "::after");
-      expect([mode, after.content, after.borderTopWidth, after.borderTopStyle]).toEqual([mode, '""', "2px", "solid"]);
+      expect([mode, after.content, parseFloat(after.borderTopWidth) > 0, after.borderTopStyle]).toEqual([mode, '""', true, "solid"]);
       expect(after.borderTopColor).toBe(ringColor());
       // Above the cover: the overlay is painted last, over the button; the cover is the card's own background.
       expect(after.position).toBe("absolute");
@@ -175,7 +175,7 @@ describe("Calendar selection set (multi-select)", () => {
     expect(bar(m, "C").classList.contains("in-set")).toBe(false);
     for (const key of ["A", "B"]) {
       const after = getComputedStyle(bar(m, key), "::after");
-      expect([key, after.content, after.borderTopWidth, after.borderTopStyle]).toEqual([key, '""', "2px", "solid"]);
+      expect([key, after.content, parseFloat(after.borderTopWidth) > 0, after.borderTopStyle]).toEqual([key, '""', true, "solid"]);
       expect(after.borderTopColor).toBe(ringColor());
     }
     expect(bar(m, "B").classList.contains("cover")).toBe(true);

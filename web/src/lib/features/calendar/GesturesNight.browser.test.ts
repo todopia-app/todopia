@@ -76,11 +76,14 @@ const ghostBox = () => {
   return { top: cy - el.offsetHeight / 2, bottom: cy + el.offsetHeight / 2 };
 };
 /** The ghost spans `start`–`end` on `axis`. */
+/** The gap a card's foot (and a create's ghost: `Ghost.svelte`'s `short`) keeps between cards back to back (`Card.svelte`'s height: … − 2px). */
+const FOOT_GAP = 2;
+
 function expectGhost(axis: TimeAxis, start: number, end: number) {
   const b = ghostBox();
   const top = rect(body()).top;
   expect(Math.abs(b.top - (top + yAt(axis, start, px())))).toBeLessThanOrEqual(1);
-  expect(Math.abs(b.bottom - (top + yAt(axis, end, px())))).toBeLessThanOrEqual(1);
+  expect(Math.abs(b.bottom - (top + yAt(axis, end, px())))).toBeLessThanOrEqual(FOOT_GAP);
 }
 const chipOf = (day: number) => document.querySelector<HTMLElement>(`.ribbon .column[data-day="${day}"] [data-night-chip]`)?.textContent?.trim();
 /** How far below its top the press grabbed the card of `id` (px), and the press point. */
@@ -157,7 +160,7 @@ describe("gestures across the night: hold to open (§8 cases 15, 17, 20)", () =>
     await frames(2);
     expect(collapsed()).toBe(true);
     // Its visible part (07:00–07:30) did not move on screen.
-    expect(Math.abs(rect(m.button("t1").closest("[data-task-item]")!).bottom - bottom)).toBeLessThanOrEqual(1.5);
+    expect(Math.abs(rect(m.button("t1").closest("[data-task-item]")!).bottom - bottom)).toBeLessThanOrEqual(FOOT_GAP + 0.5);
   });
 
   it("an Esc after the night opened cancels and collapses it; a night the user opened stays open", async () => {
@@ -467,8 +470,8 @@ describe("gestures across the night: a group (§8 cases 19, 22)", () => {
     expect(boxes()).toHaveLength(2);
     const top = rect(body()).top;
     const [ga, gb] = ["a", "b"].map((id) => rect(boxes().find((el) => Math.abs(rect(el).top - (top + yAt(SHUT, id === "a" ? 45 : 495, px()))) <= 1)!));
-    expect(Math.abs(ga!.bottom - (top + yAt(SHUT, 75, px())))).toBeLessThanOrEqual(1.5); // a card's foot keeps a 1 px gap
-    expect(Math.abs(gb!.bottom - (top + yAt(SHUT, 555, px())))).toBeLessThanOrEqual(1.5);
+    expect(Math.abs(ga!.bottom - (top + yAt(SHUT, 75, px())))).toBeLessThanOrEqual(FOOT_GAP + 0.5); // a card's foot keeps the FOOT_GAP
+    expect(Math.abs(gb!.bottom - (top + yAt(SHUT, 555, px())))).toBeLessThanOrEqual(FOOT_GAP + 0.5);
     p.up();
     expect(m.engine.calls).toHaveLength(1);
     expect(["a", "b"].map((id) => scheduleNow(m.engine, id))).toEqual([text(timedOn(d, 45, 75)), text(timedOn(d, 495, 555))]);

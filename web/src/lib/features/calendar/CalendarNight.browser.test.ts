@@ -74,12 +74,15 @@ async function mountNight(
 
 type Mounted = Awaited<ReturnType<typeof mountNight>>;
 
-/** The card spans `yAt(start)` … `yAt(end)` on `axis` (its foot keeps the 1 px gap between cards back to back). */
+/** The gap a card's foot keeps between cards back to back (`Card.svelte`'s height: … − 2px). */
+const FOOT_GAP = 2;
+
+/** The card spans `yAt(start)` … `yAt(end)` on `axis` (its foot keeps the `FOOT_GAP` between cards back to back). */
 function expectSpan(n: Mounted, el: Element, axis: TimeAxis, start: number, end: number) {
   const px = n.pxOn(axis);
   const b = n.box(el);
   expect(Math.abs(b.top - yAt(axis, start, px))).toBeLessThanOrEqual(1);
-  expect(Math.abs(b.bottom - yAt(axis, end, px))).toBeLessThanOrEqual(1.5);
+  expect(Math.abs(b.bottom - yAt(axis, end, px))).toBeLessThanOrEqual(FOOT_GAP + 0.5);
 }
 
 const night = (start: number, end: number) => axisOf({ hidden: true, start, end }, false);
@@ -213,7 +216,7 @@ describe("the grid on the night axis", () => {
     expect(Math.abs(b.top - yAt(axis, start, px))).toBeLessThanOrEqual(1);
     const floor = parseFloat(getComputedStyle(draft).minHeight) || 0;
     // Its foot 1 px short of the slot, as the card it becomes (`expectSpan`'s tolerance).
-    expect(Math.abs(b.bottom - Math.max(yAt(axis, end, px), yAt(axis, start, px) + floor))).toBeLessThanOrEqual(1.5);
+    expect(Math.abs(b.bottom - Math.max(yAt(axis, end, px), yAt(axis, start, px) + floor))).toBeLessThanOrEqual(FOOT_GAP + 0.5);
   });
 
   it("the gutter marks of the draft's start and end sit on the axis, as the hour labels do", async () => {

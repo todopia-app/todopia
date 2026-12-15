@@ -58,7 +58,7 @@
   <header class="head">
     <h3 id="goals-title" class="heading">
       <button type="button" class="toggle" aria-expanded={!collapsed} onclick={() => commands.run("sidebar.toggleCollapsed", { key: "goals" })}>
-        <span class="chev"><Icon name={collapsed ? "chevron-right" : "chevron-down"} size={16} /></span>Goals
+        <span class="chev"><Icon name={collapsed ? "chevron-right" : "chevron-down"} size={14} /></span>Goals
       </button>
     </h3>
     <IconButton label="New goal" onclick={() => commands.run("goal.new")}><Icon name="plus" /></IconButton>
@@ -66,7 +66,7 @@
   {#if collapsed}
     <!-- Folded to its header. -->
   {:else if items.length === 0}
-    {#if synced}<button type="button" class="quiet" onclick={() => commands.run("goal.new")}><Icon name="plus" size={16} />Add a goal</button>{/if}
+    {#if synced}<button type="button" class="quiet" onclick={() => commands.run("goal.new")}><Icon name="plus" size={14} />Add a goal</button>{/if}
   {:else if Rows}
     <Rows {engine} {commands} {open} {reached} {pinned} />
   {:else if failed}
@@ -91,7 +91,7 @@
   .head {
     display: flex;
     align-items: center;
-    gap: var(--space-2);
+    gap: 0.375rem;
     box-sizing: border-box;
     height: 32px;
     padding: 0 var(--space-2) 0 var(--space-1);
@@ -106,13 +106,14 @@
     min-width: 0;
     height: 100%;
     margin: 0;
-    font-size: var(--text-15);
+    font-size: var(--text-13);
     font-weight: 600;
+    letter-spacing: -0.006em;
   }
   .toggle {
     display: flex;
     align-items: center;
-    gap: var(--space-2);
+    gap: 0.375rem;
     width: 100%;
     height: 100%;
     padding: 0;
@@ -132,7 +133,8 @@
     display: inline-flex;
     flex: none;
     justify-content: center;
-    width: 1.5rem;
+    width: 1.125rem;
+    color: color-mix(in oklch, var(--muted-foreground) 60%, transparent);
   }
   /* As the rows' box: a slot is a row's height, and the open goals' slots stop where the rows start to scroll. */
   .slots {
@@ -153,7 +155,7 @@
     --inset: calc(var(--tree-task-base, 34px) - var(--space-4));
     display: flex;
     align-items: center;
-    gap: var(--space-3);
+    gap: var(--space-2);
     box-sizing: border-box;
     width: calc(100% - var(--inset));
     height: 32px;
@@ -164,7 +166,7 @@
     background: transparent;
     color: var(--muted-foreground);
     font: inherit;
-    font-size: var(--text-15);
+    font-size: var(--text-12);
     text-align: left;
     cursor: var(--cursor-hand);
     transition:

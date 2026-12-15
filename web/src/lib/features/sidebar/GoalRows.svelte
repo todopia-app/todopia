@@ -87,7 +87,7 @@
     onkeydown={(e) => onKeydown(e, it.g.id)}
   >
     <button type="button" class="open" data-drag-handle onclick={() => commands.run("goal.open", { id: it.g.id })}>
-      <GoalRing progress={it.progress} color={it.hue} size={18} />
+      <GoalRing progress={it.progress} color={it.hue} size={14} />
       <span class="title">{it.g.title}</span>
       <span class="percent">{it.percent}%</span>
     </button>
@@ -106,7 +106,7 @@
   {/if}
   {#if reached.length > 0}
     <button type="button" class="fold" aria-expanded={foldOpen} onclick={() => (foldOpen = !foldOpen)}>
-      <span class="chev"><Icon name={foldOpen ? "chevron-down" : "chevron-right"} size={16} /></span>
+      <span class="chev"><Icon name={foldOpen ? "chevron-down" : "chevron-right"} size={14} /></span>
       <span class="label">Reached</span>
       <span class="percent">{reached.length}</span>
     </button>
@@ -138,7 +138,7 @@
   .row {
     display: flex;
     align-items: center;
-    gap: var(--space-2);
+    gap: 0.375rem;
     box-sizing: border-box;
     height: 32px;
     /* On the list tree's grid (ListRow): the ring in the colour dot's column past an empty chevron column, the title
@@ -151,8 +151,8 @@
      where a list's name starts, its rows' rings under the label. */
   .row,
   .fold {
-    --chev: 1.5rem;
-    --lead: calc(var(--space-1) + var(--chev) + var(--space-2));
+    --chev: 1.125rem;
+    --lead: calc(var(--space-1) + var(--chev) + 0.375rem);
   }
   @media (pointer: coarse) {
     .row {
@@ -179,7 +179,7 @@
     display: flex;
     flex: 1;
     align-items: center;
-    gap: var(--space-2);
+    gap: 0.375rem;
     min-width: 0;
     height: 100%;
     padding: 0;
@@ -187,14 +187,15 @@
     background: transparent;
     color: var(--foreground);
     font: inherit;
-    font-size: var(--text-15);
-    font-weight: 500;
+    font-size: var(--text-13);
+    font-weight: 600;
+    letter-spacing: -0.006em;
     text-align: left;
     cursor: var(--cursor-hand);
   }
   .title {
     flex: 1;
-    padding: 0 var(--space-1);
+    padding: 0 0.125rem;
     min-width: 0;
     overflow: hidden;
     text-overflow: ellipsis;
@@ -202,8 +203,8 @@
   }
   .percent {
     flex: none;
-    color: var(--muted-foreground);
-    font-size: var(--text-15);
+    color: color-mix(in oklch, var(--muted-foreground) 75%, transparent);
+    font-size: var(--text-12);
     font-variant-numeric: tabular-nums;
   }
   .row:hover .percent,
@@ -232,7 +233,7 @@
   .fold {
     display: flex;
     align-items: center;
-    gap: var(--space-2);
+    gap: 0.375rem;
     box-sizing: border-box;
     width: 100%;
     height: 32px;
@@ -242,23 +243,23 @@
     background: transparent;
     color: var(--muted-foreground);
     font: inherit;
-    font-size: var(--text-15);
+    font-size: var(--text-13);
     text-align: left;
     cursor: var(--cursor-hand);
   }
-  /* Nested, the pills start inset as the tree's (`taskInset`): the fold's a `--space-3` before its chevron glyph (1 px
+  /* Nested, the pills start inset as the tree's (`taskInset`): the fold's a `--space-3` before its chevron glyph (2 px
      wider than the dot's box), a reached row's a `--space-4` before its ring (2 px wider than it, see below), whose
      edge sits under the fold's label. */
   .fold {
-    --inset: calc(var(--lead) - 0.0625rem - var(--space-3));
+    --inset: calc(var(--lead) - 0.125rem - var(--space-3));
     width: calc(100% - var(--inset));
     margin-inline-start: var(--inset);
     /* A little air between the open goals and the fold (owner, 2026-12-14). */
     margin-top: var(--space-1);
-    padding-inline-start: calc(var(--space-3) + 0.0625rem);
+    padding-inline-start: calc(var(--space-3) + 0.125rem);
   }
   .reached .row {
-    margin-inline-start: calc(var(--lead) + 0.875rem + var(--space-2) + var(--space-1) - var(--space-4));
+    margin-inline-start: calc(var(--lead) + 0.625rem + 0.375rem + 0.125rem - var(--space-4));
     padding-inline-start: calc(var(--space-4) + 0.125rem);
   }
   .fold .percent {
@@ -268,15 +269,15 @@
     background: var(--accent);
     color: var(--secondary-foreground);
   }
-  /* The colour dot's box (0.875rem); the 16 px glyph is centred on it. */
+  /* The colour dot's box (0.625rem); the 14 px glyph is centred on it. */
   .chev {
     display: inline-flex;
     flex: none;
     justify-content: center;
-    width: 0.875rem;
+    width: 0.625rem;
   }
   .fold .label {
-    padding: 0 var(--space-1);
+    padding: 0 0.125rem;
   }
   @media (pointer: coarse) {
     .fold {
