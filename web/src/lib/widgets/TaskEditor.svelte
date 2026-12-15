@@ -555,7 +555,7 @@
           aria-expanded={scheduleOpen}
           onclick={() => (scheduleOpen = !scheduleOpen)}
         >
-          <Icon name="calendar" size={16} /><span class="when-text">{scheduleText}</span>{#if repeatText !== ""}<span class="repeat">&#32;· <Icon name="repeat" size={16} />{repeatText}</span>{/if}{#if reminderCount > 0}<Icon paths={BELL} size={16} />{/if}
+          <Icon name="calendar" size={14} /><span class="when-text">{scheduleText}</span>{#if repeatText !== ""}<span class="repeat">&#32;· <Icon name="repeat" size={14} />{repeatText}</span>{/if}{#if reminderCount > 0}<Icon paths={BELL} size={14} />{/if}
         </button>
         <button
           bind:this={priorityChip}
@@ -568,11 +568,11 @@
           style:--tone={priority > 0 ? `var(--pop-${PRIORITY_TONES[priority as 1 | 2 | 3]}-ink)` : undefined}
           onclick={() => toggleMenu("priority", priorityChip)}
         >
-          <Icon paths={FLAG} size={16} />
+          <Icon paths={FLAG} size={15} />
         </button>
       {/if}
       {#if mode === "full"}
-        <IconButton label="Close" onclick={close}><Icon name="x" /></IconButton>
+        <IconButton label="Close" onclick={close}><Icon name="x" size={15} /></IconButton>
       {/if}
     </div>
 
@@ -581,7 +581,7 @@
         <ol class="crumb-list">
           {#each ancestors as a, i (a.id)}
             <li class="crumb-item">
-              {#if i > 0}<Icon name="chevron-right" size={16} />{/if}
+              {#if i > 0}<Icon name="chevron-right" size={12} />{/if}
               <button type="button" class="crumb" data-task-title onclick={() => navigate(a.id)}>
                 <span class="crumb-text">{plainTitle(a.title).trim() || "Untitled task"}</span>
               </button>
@@ -674,13 +674,13 @@
       <TagField {engine} {commands} taskId={task.id} />
       <span class="grow"></span>
       {#if mode === "compact"}
-        <IconButton label="Expand" onclick={expand}><Icon paths={MAXIMIZE_2} /></IconButton>
+        <IconButton label="Expand" onclick={expand}><Icon paths={MAXIMIZE_2} size={15} /></IconButton>
       {/if}
       <!-- Delete (owner 2026-12-11): at hand in both sizes, as `⌫` on a selected task; a repeating one asks which. -->
-      <IconButton label="Delete task" onclick={remove}><Icon name="trash-2" /></IconButton>
+      <IconButton label="Delete task" onclick={remove}><Icon name="trash-2" size={15} /></IconButton>
       <span bind:this={moreAnchor} class="anchor">
         <IconButton label="More actions" onclick={() => toggleMenu("more", moreAnchor?.querySelector("button") ?? undefined)}>
-          <Icon name="more-horizontal" />
+          <Icon name="more-horizontal" size={15} />
         </IconButton>
       </span>
     </footer>
@@ -742,26 +742,26 @@
       border-radius: var(--strip-r);
     }
   }
-  /* Parent breadcrumbs: under the bar in both sizes, filled pills with chevron dividers so each ancestor reads as clickable. */
+  /* Parent breadcrumbs: quiet ghost text aligned with the title, tinted only on hover. */
   .crumbs {
     min-width: 0;
-    margin-bottom: calc(-1 * var(--space-1));
+    margin: calc(-1 * var(--space-1)) 0 calc(-1 * var(--space-2));
   }
   .crumb-list {
     display: flex;
     flex-wrap: wrap;
     align-items: center;
-    gap: var(--space-1);
-    margin: 0;
+    gap: 0.125rem;
+    margin: 0 0 0 -0.375rem;
     padding: 0;
     list-style: none;
-    color: var(--muted-foreground);
-    font-size: var(--text-13);
+    color: color-mix(in oklch, var(--muted-foreground) 65%, transparent);
+    font-size: var(--text-12);
   }
   .crumb-item {
     display: inline-flex;
     align-items: center;
-    gap: var(--space-1);
+    gap: 0.125rem;
     min-width: 0;
     max-width: 100%;
   }
@@ -771,14 +771,14 @@
     box-sizing: border-box;
     min-width: 0;
     max-width: 100%;
-    height: 1.75rem;
-    padding: 0 0.625rem;
-    border: 1px solid transparent;
+    height: 1.5rem;
+    padding: 0 0.375rem;
+    border: 0;
     border-radius: var(--radius-control);
-    background: var(--muted);
-    color: var(--foreground);
+    background: transparent;
+    color: var(--muted-foreground);
     font: inherit;
-    font-size: var(--text-13);
+    font-size: var(--text-12);
     cursor: var(--cursor-hand);
     touch-action: manipulation;
   }
@@ -818,32 +818,31 @@
     display: flex;
     align-items: center;
     gap: var(--space-2);
-    margin: 0 calc(-1 * var(--pad));
-    padding: 0 var(--pad) var(--space-3);
-    border-bottom: 1px solid var(--border);
+    margin: 0 calc(-1 * var(--pad)) var(--space-1);
+    padding: 0 var(--pad) 0.5625rem;
+    border-bottom: 1px solid color-mix(in oklch, var(--border) 55%, transparent);
   }
   .bar > :last-child {
     margin-right: calc(-1 * var(--space-2));
   }
-  /* At the top of the box the bar is a band of its own: its row centred between the box's edge and the
-     hairline (12 px each way), and the box's padding (16 px) again under the hairline. */
   .bar:first-child {
     margin-top: calc(-1 * var(--pad));
-    padding-top: var(--space-3);
-  }
-  .bar {
-    margin-bottom: var(--space-1);
+    padding-top: 0.5625rem;
   }
   .sep {
     flex: none;
     width: 1px;
-    height: 1rem;
-    background: var(--border);
+    height: 0.875rem;
+    background: color-mix(in oklch, var(--border) 60%, transparent);
   }
   .chip.when {
     min-width: 0;
     margin-left: calc(-1 * var(--space-1));
+    color: color-mix(in oklch, var(--foreground) 84%, transparent);
     font-size: var(--text-13);
+  }
+  .chip.when :global(svg) {
+    color: var(--muted-foreground);
   }
   .when-text {
     overflow: hidden;
@@ -863,13 +862,14 @@
     border: 0;
     border-radius: var(--radius-control);
     background: transparent;
-    color: var(--tone, var(--muted-foreground));
+    color: var(--tone, color-mix(in oklch, var(--muted-foreground) 76%, transparent));
     cursor: var(--cursor-hand);
     touch-action: manipulation;
   }
   @media (hover: hover) and (pointer: fine) {
     .flag:hover {
       background: var(--accent);
+      color: var(--tone, var(--accent-foreground));
     }
   }
   @media (pointer: coarse) {
@@ -890,16 +890,16 @@
     background: transparent;
     color: inherit;
     font: inherit;
-    font-size: var(--text-18);
+    font-size: 1.0625rem;
     font-weight: 600;
-    line-height: 1.4;
+    letter-spacing: -0.015em;
+    line-height: 1.38;
     resize: none;
     overflow: hidden;
     field-sizing: content;
   }
   .title:focus {
-    background: var(--input);
-    box-shadow: 0 0 0 1px var(--ring);
+    background: color-mix(in oklch, var(--foreground) 4%, transparent);
   }
   .title.done,
   .title-view.done {
@@ -913,10 +913,16 @@
     margin: 0 calc(-1 * var(--space-1));
     padding: 0.125rem var(--space-1);
     border-radius: var(--radius-md);
-    font-size: var(--text-18);
+    font-size: 1.0625rem;
     font-weight: 600;
-    line-height: 1.4;
+    letter-spacing: -0.015em;
+    line-height: 1.38;
     overflow-wrap: anywhere;
+  }
+  .full .title,
+  .full .title-view {
+    font-size: 1.25rem;
+    letter-spacing: -0.02em;
   }
   .title-text {
     flex: 1;
@@ -978,15 +984,23 @@
       height: 2.75rem;
     }
   }
-  /* The footer: the list and the tags as ghost chips (pulled left by their padding, so the list's dot lines
-     up with the content's edge), expand and more at the end. */
+  /* The footer: docked under a soft hairline mirroring `.bar`, with quiet icons and list/tag chips. */
   .foot {
     display: flex;
     flex-wrap: wrap;
     align-items: center;
     gap: var(--space-1);
-    /* The buttons' glyphs 16 px from the box's bottom and right edge, as the content is from its sides. */
-    margin: var(--space-1) calc(-1 * var(--space-2)) calc(-1 * var(--space-2)) calc(-1 * var(--space-2) - 1px);
+    margin: var(--space-1) calc(-1 * var(--pad)) calc(-1 * var(--pad));
+    padding: 0.5rem calc(var(--pad) - var(--space-2)) 0.5rem calc(var(--pad) - var(--space-2) - 1px);
+    border-top: 1px solid color-mix(in oklch, var(--border) 50%, transparent);
+  }
+  .foot :global(.icon-btn:not(:hover)) {
+    opacity: 0.72;
+  }
+  .foot > .chip {
+    color: color-mix(in oklch, var(--foreground) 85%, transparent);
+    font-size: var(--text-12);
+    font-weight: 500;
   }
   .grow {
     flex: 1;
@@ -1045,8 +1059,12 @@
   .editor:not(.full) .description {
     max-height: 15rem;
     overflow-y: auto;
+    scrollbar-width: none;
     padding: 0.375rem var(--space-4);
     margin: -0.375rem calc(-1 * var(--space-4));
+  }
+  .editor:not(.full) .description::-webkit-scrollbar {
+    display: none;
   }
   .readonly {
     font-size: var(--text-13);

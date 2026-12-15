@@ -911,12 +911,12 @@
     <span bind:this={tools} class="tools">
       {#if !backlog}
         <IconButton label={collapseLabel} onclick={() => commands.run("sidebar.toggleCollapseAll")}>
-          <Icon name={collapseLabel === "Expand all" ? "chevrons-up-down" : "chevrons-down-up"} />
+          <Icon name={collapseLabel === "Expand all" ? "chevrons-up-down" : "chevrons-down-up"} size={14} />
         </IconButton>
       {/if}
-      <IconButton label="More" onclick={() => (moreOpen = !moreOpen)}><Icon name="more-horizontal" /></IconButton>
+      <IconButton label="More" onclick={() => (moreOpen = !moreOpen)}><Icon name="more-horizontal" size={14} /></IconButton>
       {#if backlog}
-        <IconButton label={commands.title("nav.backlog")} onclick={() => commands.run("nav.backlog")}><Icon name="x" /></IconButton>
+        <IconButton label={commands.title("nav.backlog")} onclick={() => commands.run("nav.backlog")}><Icon name="x" size={14} /></IconButton>
       {/if}
     </span>
   </header>

@@ -35,10 +35,7 @@ describe("TaskEditor layout", () => {
       expect([...navEl.querySelectorAll("ol > li button")].map((b) => b.textContent?.trim())).toEqual(["Q4", "Launch"]);
       expect(navEl.querySelectorAll("svg").length).toBe(1);
 
-      // Filled pill styling (background set, not transparent).
       const crumbBtn = nav.getByRole("button", { name: "Launch" });
-      expect(getComputedStyle(crumbBtn.element()).backgroundColor).not.toBe("rgba(0, 0, 0, 0)");
-
       await userEvent.click(crumbBtn);
       expect(s.onnavigate).toHaveBeenCalledExactlyOnceWith("p");
 

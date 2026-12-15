@@ -362,6 +362,10 @@
   .md :global(pre) {
     margin: 0;
   }
+  .md :global(h1),
+  .md :global(h2) {
+    letter-spacing: -0.015em;
+  }
   .md :global(h1) {
     font-size: var(--text-18);
     font-weight: 600;
@@ -384,7 +388,7 @@
     position: absolute;
     top: 0;
     /* Inside the editor's 16 px padding. */
-    left: -0.9375rem;
+    left: -0.875rem;
     display: flex;
     align-items: center;
     justify-content: center;
@@ -405,11 +409,11 @@
   /* The chevron: two borders of a small square turned 45° (no icon markup in the editor chunk). */
   .md :global(.fold-toggle)::after {
     content: "";
-    width: 0.375rem;
-    height: 0.375rem;
-    margin-top: -0.1875rem;
-    border-right: 2px solid currentColor;
-    border-bottom: 2px solid currentColor;
+    width: 0.3125rem;
+    height: 0.3125rem;
+    margin-top: -0.15rem;
+    border-right: 1.5px solid currentColor;
+    border-bottom: 1.5px solid currentColor;
     transform: rotate(45deg);
   }
   .md :global(.fold-toggle[aria-expanded="false"]) {
@@ -524,7 +528,6 @@
      through each theme's `color-scheme` without touching theme stylesheets. */
   .md :global(mark) {
     --hl: #ffe500;
-    background: color-mix(in srgb, var(--hl) 38%, transparent);
     background: light-dark(
       color-mix(in srgb, var(--hl) 48%, transparent),
       color-mix(in srgb, var(--hl) 34%, transparent)
@@ -777,28 +780,60 @@
     left: 0;
     z-index: var(--z-menu);
     box-sizing: border-box;
-    min-width: 12rem;
+    min-width: 12.5rem;
     max-height: 18rem;
     overflow-y: auto;
+    scrollbar-width: none;
     padding: var(--space-1);
-    border: 1px solid var(--border);
-    border-radius: var(--radius-lg);
+    border: 1px solid color-mix(in oklch, var(--border) 75%, transparent);
+    border-radius: var(--radius-menu);
     background: var(--popover);
     color: var(--popover-foreground);
     box-shadow: var(--shadow-lg);
   }
+  .slash::-webkit-scrollbar {
+    display: none;
+  }
   .option {
     display: flex;
     align-items: center;
-    height: 2rem;
-    padding: 0 var(--space-3);
+    gap: 0.5rem;
+    height: 1.875rem;
+    padding: 0 0.5rem;
     border-radius: var(--radius-control);
     font-size: var(--text-13);
     cursor: var(--cursor-hand);
   }
+  .option::before {
+    display: grid;
+    place-items: center;
+    flex: none;
+    width: 1.375rem;
+    height: 1.25rem;
+    border-radius: 4px;
+    background: color-mix(in oklch, var(--foreground) 6%, transparent);
+    color: var(--muted-foreground);
+    font: 500 10px/1 var(--font-mono);
+  }
+  .option[id$="-h1"]::before { content: "H1" / ""; }
+  .option[id$="-h2"]::before { content: "H2" / ""; }
+  .option[id$="-h3"]::before { content: "H3" / ""; }
+  .option[id$="-bullet"]::before { content: "•" / ""; }
+  .option[id$="-ordered"]::before { content: "1." / ""; }
+  .option[id$="-check"]::before { content: "☐" / ""; }
+  .option[id$="-quote"]::before { content: "“" / ""; }
+  .option[id$="-code"]::before { content: "{}" / ""; }
+  .option[id$="-rule"]::before { content: "—" / ""; }
+  .option[id$="-table"]::before { content: "⊞" / ""; }
+  .option[id$="-image"]::before { content: "◫" / ""; }
+  .option[id$="-file"]::before { content: "≡" / ""; }
+  .option[id$="-voice"]::before { content: "●" / ""; }
   .option[aria-selected="true"] {
     background: var(--accent);
     color: var(--accent-foreground);
+  }
+  .option[aria-selected="true"]::before {
+    color: var(--secondary-foreground);
   }
   /* Floating selection formatting toolbar (spec 2026-12-02-text-highlight-design.md). */
   .fmt {
@@ -874,7 +909,6 @@
     border-radius: 0.25rem;
     font-weight: 600;
     font-size: 0.8125rem;
-    background: color-mix(in srgb, var(--hl) 44%, transparent);
     background: light-dark(
       color-mix(in srgb, var(--hl) 58%, transparent),
       color-mix(in srgb, var(--hl) 42%, transparent)

@@ -129,10 +129,10 @@
     <h2 class="title">Trash</h2>
     <div class="actions">
       <span bind:this={moreWrap}>
-        <IconButton label="More" onclick={() => (menu = true)}><Icon name="more-horizontal" /></IconButton>
+        <IconButton label="More" onclick={() => (menu = true)}><Icon name="more-horizontal" size={14} /></IconButton>
       </span>
       <span bind:this={closeWrap}>
-        <IconButton label={closeLabel} onclick={() => commands.run("nav.trash")}><Icon name="x" /></IconButton>
+        <IconButton label={closeLabel} onclick={() => commands.run("nav.trash")}><Icon name="x" size={14} /></IconButton>
       </span>
     </div>
   </header>

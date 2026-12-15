@@ -275,7 +275,7 @@
   <!-- Without access (billing spec §5.4) no field to type into and no drag: the list reads only. -->
   {#if commands.canEdit}
     <div class="add">
-      <Icon name="plus" size={16} />
+      <Icon name="plus" size={14} />
       <input bind:this={addField} bind:value={draft} class="add-input" data-task-title aria-label="Add subtask" placeholder="Add subtask" onkeydown={onAddKeydown} />
     </div>
   {/if}
@@ -437,28 +437,23 @@
   .add {
     display: flex;
     align-items: center;
-    gap: var(--space-3);
+    gap: var(--space-2);
     box-sizing: border-box;
     height: 2rem;
-    padding: 0 var(--space-2);
-    color: var(--muted-foreground);
+    padding: 0;
+    color: color-mix(in oklch, var(--muted-foreground) 75%, transparent);
   }
   .add-input {
     flex: 1;
     min-width: 0;
     height: 1.75rem;
-    padding: 0 var(--space-1);
+    padding: 0;
     border: 0;
-    border-radius: var(--radius-control);
     outline: none;
     background: transparent;
     color: var(--foreground);
     font: inherit;
     font-size: var(--text-13);
-  }
-  .add-input:focus {
-    outline: 1px solid var(--ring);
-    background: var(--input);
   }
   @media (pointer: coarse) {
     .add {

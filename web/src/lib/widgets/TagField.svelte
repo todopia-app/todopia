@@ -192,7 +192,7 @@
   </span>
 {:else}
   <button bind:this={addButton} type="button" class="add" aria-label="Add tag" title="Add tag" onclick={show}>
-    <Icon paths={TAG} size={16} />
+    <Icon paths={TAG} size={15} />
   </button>
 {/if}
 
@@ -235,7 +235,7 @@
   .add {
     width: 1.75rem;
     height: 1.75rem;
-    color: var(--muted-foreground);
+    color: color-mix(in oklch, var(--muted-foreground) 72%, transparent);
   }
   @media (hover: hover) and (pointer: fine) {
     .remove:hover,
