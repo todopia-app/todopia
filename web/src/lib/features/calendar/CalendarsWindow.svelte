@@ -36,7 +36,9 @@
   // Show all / Hide all in the title's ⋯ (owner 2026-11-30): rare, so out of the list's way.
   let more = $state<HTMLElement>();
   let menuOpen = $state(false);
-  const hasCalendars = $derived(calendarGroups(engine).some((g) => g.calendars.length > 0));
+  const groups = $derived(calendarGroups(engine));
+  const hasAccounts = $derived(groups.length > 0);
+  const hasCalendars = $derived(groups.some((g) => g.calendars.length > 0));
   let box = $state<HTMLElement>();
   let focused = false;
   $effect(() => {
@@ -54,6 +56,8 @@
         <button bind:this={more} type="button" class="more" aria-label="Calendars options" aria-haspopup="menu" aria-expanded={menuOpen} onclick={() => (menuOpen = !menuOpen)}>
           <Icon name="more-horizontal" size={16} />
         </button>
+      {:else if !hasAccounts}
+        <span class="badge">Read-only</span>
       {/if}
     </div>
     {#if notice}
@@ -73,14 +77,14 @@
   .window {
     display: flex;
     flex-direction: column;
-    gap: 0.75rem;
+    gap: 0.625rem;
     box-sizing: border-box;
     /* As wide as its content (owner 2026-11-30): the offer alone is narrower than a list of calendars. */
     width: max-content;
-    min-width: 16rem;
+    min-width: 17.5rem;
     max-width: min(22rem, 90vw);
     max-height: min(32rem, 80vh);
-    padding: 0.875rem 1rem;
+    padding: 0.75rem 0.875rem;
     overflow-y: auto;
   }
   .head {
@@ -88,6 +92,16 @@
     align-items: center;
     justify-content: space-between;
     gap: 0.5rem;
+  }
+  .badge {
+    padding: 0.125rem 0.4375rem;
+    border-radius: var(--radius-control);
+    background: color-mix(in oklch, var(--foreground) 6%, transparent);
+    box-shadow: inset 0 0 0 1px color-mix(in oklch, var(--border) 55%, transparent);
+    color: var(--muted-foreground);
+    font-size: var(--text-11);
+    font-weight: 500;
+    line-height: 1.35;
   }
   .more {
     display: inline-flex;
@@ -106,7 +120,7 @@
   .title {
     margin: 0;
     font-size: var(--text-13);
-    font-weight: var(--weight-title);
+    font-weight: 500;
   }
   .notice {
     margin: 0;

@@ -7,6 +7,9 @@
   import { Icon } from "../ui";
   import CommandMenu from "./CommandMenu.svelte";
 
+  // Feather arrow-up-right: quiet external-link cue on the work-account help footer.
+  const ARROW_UP_RIGHT = '<line x1="7" y1="17" x2="17" y2="7"></line><polyline points="7 7 17 7 17 17"></polyline>';
+
   // The external calendars' rows (spec 2026-11-27 §5.2, ADR 0045), shared by the Calendars window (`compact`) and
   // Settings → Connected calendars: each account (its email, its state: "Reconnect needed" with a Reconnect button,
   // "Can't reach Google Calendar", "Loading…"; in Settings its last sync and Disconnect…) with its calendars, a row a
@@ -98,11 +101,20 @@
     </section>
   {/each}
   {#if groups.length === 0 && can("calendars.connect")}
-    <!-- No account yet (owner 2026-11-30): what the window is for, one offer, the work-account help quiet below it. -->
+    <!-- No account yet (quiet UI 2026-12-15): two clean lines, one high-contrast Google CTA, and a hairline-separated help footer. -->
     <div class="empty">
-      <p class="lead">See your Google Calendar events beside your tasks. Read-only: todopia never changes them.</p>
-      <button type="button" class="connect primary" onclick={() => run("calendars.connect")}><Icon name="calendar" size={16} />Connect Google Calendar</button>
-      <a class="help" href={WORK_ACCOUNT_HELP} target="_blank" rel="noopener noreferrer">Can't connect a work account?</a>
+      <p class="lead">See your Google Calendar events beside your tasks. Todopia never edits them.</p>
+      <button type="button" class="connect primary" onclick={() => run("calendars.connect")}>
+        <!-- Google's "G" in its four brand colours (Google's sign-in branding guidelines). -->
+        <svg class="google" viewBox="0 0 48 48" aria-hidden="true">
+          <path fill="#EA4335" d="M24 9.5c3.54 0 6.71 1.22 9.21 3.6l6.85-6.85C35.9 2.38 30.47 0 24 0 14.62 0 6.51 5.38 2.56 13.22l7.98 6.19C12.43 13.72 17.74 9.5 24 9.5z" />
+          <path fill="#4285F4" d="M46.98 24.55c0-1.57-.15-3.09-.38-4.55H24v9.02h12.94c-.58 2.96-2.26 5.48-4.78 7.18l7.73 6c4.51-4.18 7.09-10.36 7.09-17.65z" />
+          <path fill="#FBBC05" d="M10.53 28.59c-.48-1.45-.76-2.99-.76-4.59s.27-3.14.76-4.59l-7.98-6.19C.92 16.46 0 20.12 0 24c0 3.88.92 7.54 2.56 10.78l7.97-6.19z" />
+          <path fill="#34A853" d="M24 48c6.48 0 11.93-2.13 15.89-5.81l-7.73-6c-2.15 1.45-4.92 2.3-8.16 2.3-6.26 0-11.57-4.22-13.47-9.91l-7.98 6.19C6.51 42.62 14.62 48 24 48z" />
+        </svg>
+        Connect Google Calendar
+      </button>
+      <a class="help" href={WORK_ACCOUNT_HELP} target="_blank" rel="noopener noreferrer">Can't connect a work account?<Icon paths={ARROW_UP_RIGHT} size={12} /></a>
     </div>
   {:else}
   <div class="foot">
@@ -114,7 +126,7 @@
       </p>
     {/if}
     {#if can("calendars.connect")}
-      <button type="button" class="connect add" onclick={() => run("calendars.connect")}><Icon name="plus" size={16} />Add Google account</button>
+      <button type="button" class="connect add" onclick={() => run("calendars.connect")}><Icon name="plus" size={14} />Add Google account</button>
     {/if}
   </div>
   {/if}
@@ -135,16 +147,23 @@
     flex-direction: column;
     gap: 0.125rem;
   }
+  .account + .account {
+    padding-top: 0.5rem;
+    border-top: 1px solid color-mix(in oklch, var(--border) 45%, transparent);
+  }
   .account-head {
     display: flex;
     align-items: center;
     justify-content: space-between;
     gap: 0.5rem;
+    padding: 0 0.25rem;
   }
   .email {
     min-width: 0;
     overflow: hidden;
     color: var(--muted-foreground);
+    font-size: var(--text-11);
+    font-weight: 500;
     white-space: nowrap;
     text-overflow: ellipsis;
   }
@@ -224,21 +243,38 @@
   .foot {
     display: flex;
     flex-direction: column;
-    align-items: flex-start;
+    align-items: stretch;
     gap: 0.25rem;
+  }
+  .compact .foot {
+    padding-top: 0.5rem;
+    border-top: 1px solid color-mix(in oklch, var(--border) 45%, transparent);
   }
   .foot:empty {
     display: none;
   }
+  /* The offer (quiet UI 2026-12-15): two balanced muted lines, one crisp Google CTA, and a hairline-separated help row. */
   .empty {
     display: flex;
     flex-direction: column;
     align-items: stretch;
     gap: 0.75rem;
+    max-width: 18rem;
+  }
+  .compact .empty {
+    width: 15.75rem;
   }
   .lead {
     margin: 0;
     color: var(--muted-foreground);
+    font-size: var(--text-12);
+    line-height: 1.5;
+    text-wrap: pretty;
+  }
+  .google {
+    flex: none;
+    width: 0.9375rem;
+    height: 0.9375rem;
   }
   .connect {
     display: inline-flex;
@@ -247,21 +283,25 @@
   }
   .connect.primary {
     justify-content: center;
-    height: 2.25rem;
-    padding: 0 1rem;
+    height: 2.125rem;
+    padding: 0 0.75rem;
     border-radius: var(--radius-control);
-    background: var(--primary);
-    color: var(--primary-foreground);
-    font-weight: 600;
+    background: var(--foreground);
+    color: var(--background);
+    font-size: var(--text-13);
+    font-weight: 500;
   }
   .connect.add {
-    padding: 0.25rem 0.375rem;
+    width: 100%;
+    height: 1.875rem;
+    padding: 0 0.375rem;
     border-radius: var(--radius-control);
     color: var(--muted-foreground);
+    font-size: var(--text-12);
   }
   @media (hover: hover) and (pointer: fine) {
     .connect.primary:hover {
-      background: color-mix(in oklab, var(--primary) 88%, var(--background));
+      background: color-mix(in oklch, var(--foreground) 88%, var(--background));
     }
     .connect.add:hover {
       background: var(--accent);
@@ -293,13 +333,25 @@
     color: var(--destructive);
   }
   .help {
-    align-self: center;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.5rem;
+    padding-top: 0.625rem;
+    border-top: 1px solid color-mix(in oklch, var(--border) 45%, transparent);
     color: var(--muted-foreground);
-    font-size: var(--text-13);
+    font-size: var(--text-12);
     text-decoration: none;
   }
-  .help:hover {
-    color: var(--foreground);
-    text-decoration: underline;
+  .help :global(svg) {
+    opacity: 0.7;
+  }
+  @media (hover: hover) and (pointer: fine) {
+    .help:hover {
+      color: var(--foreground);
+    }
+    .help:hover :global(svg) {
+      opacity: 1;
+    }
   }
 </style>
