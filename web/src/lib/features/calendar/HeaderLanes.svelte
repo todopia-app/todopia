@@ -312,6 +312,7 @@
   @media (hover: hover) and (pointer: fine) {
     .bar:not(.cover):not(.hollow):hover {
       background: color-mix(in oklch, var(--card-text) 5%, var(--surface));
+      box-shadow: var(--shadow-sm);
     }
   }
   /* A plain bar is its list's tint alone, no colour edge (quiet UI 2026-12-13: a lane of stacked edges read as a second
@@ -523,9 +524,7 @@
   }
   @keyframes settle {
     from {
-      box-shadow:
-        var(--shadow-md),
-        0 0 0 3px color-mix(in oklch, var(--edge) 35%, transparent);
+      box-shadow: var(--shadow-md);
     }
   }
   .source {

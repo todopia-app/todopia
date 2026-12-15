@@ -667,12 +667,14 @@ describe("calendar gestures: cancel and edge cases", () => {
     expect(scheduleNow(m.engine, "t1")).toBe(text(timedOn(h + 2, 660, 720)));
     await frames(1);
 
-    // Away and back onto its own place: the last proposal is unchanged (none).
+    // Away and back onto its own place: the last proposal is unchanged (none), and the ghost snaps back onto its origin.
+    const origin = rect(m.button("t1"));
     const c2 = center(m.button("t1"));
     const back = press(c2.x, c2.y);
     await back.to(c2.x + m.colW, c2.y);
     await back.to(c2.x, c2.y);
     expect(ghostEl()!.classList.contains("blocked")).toBe(true);
+    expect(Math.abs(rect(ghostEl()!).left - origin.left)).toBeLessThan(6);
     back.up(toolbar.x, toolbar.y);
     expect(m.engine.calls).toHaveLength(1);
   });

@@ -74,9 +74,8 @@
     line-height: 1.25rem;
     text-align: center;
   }
-  /* Not allowed: greyed, as `Ghost`'s. */
+  /* Unchanged / no-op drop keeps the selection tint (quiet UI: returning a group to its origin shouldn't flash grey). */
   .blocked .box {
-    border-color: var(--muted-foreground);
-    background: color-mix(in oklab, var(--muted) 70%, transparent);
+    opacity: 1;
   }
 </style>

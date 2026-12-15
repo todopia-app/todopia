@@ -239,9 +239,10 @@
     height: calc(var(--lane-px) - 4px);
     flex-direction: row;
     align-items: center;
-    gap: 0.25rem;
-    padding: 0 0.25rem 0 0.375rem;
+    gap: 0.375rem;
+    padding: 0 0.4375rem;
     border-radius: min(0.375rem, var(--radius-card));
+    letter-spacing: 0;
   }
   .draft:not(.bar) .check {
     position: absolute;

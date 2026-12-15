@@ -327,6 +327,7 @@
   @media (hover: hover) and (pointer: fine) {
     .card:not(.cover):hover {
       background: color-mix(in oklch, var(--card-text) 5%, var(--surface));
+      box-shadow: var(--shadow-sm);
     }
   }
   .open:focus-visible {
@@ -559,6 +560,13 @@
   .stacked.selected:not(.in-set) {
     z-index: 9;
   }
+  @media (hover: hover) and (pointer: fine) {
+    .stacked:not(.cover):hover {
+      box-shadow:
+        0 0 0 1px var(--background),
+        var(--shadow-sm);
+    }
+  }
   /* Press (UX polish 2026-11-19; a micro-sink since 2026-11-21, owner: the 0.97 was too strong, and zoomed in it
      jumped far and lost the checkbox's click): a pressed card sinks in at most 1 px a side (`press.ts` measures it on
      the press into `--sink-x` / `--sink-y`; none on its checkbox) and eases back on release, no overshoot. Once a drag
@@ -583,9 +591,7 @@
   }
   @keyframes settle {
     from {
-      box-shadow:
-        var(--shadow-md),
-        0 0 0 3px color-mix(in oklch, var(--edge) 35%, transparent);
+      box-shadow: var(--shadow-md);
     }
   }
   .source {

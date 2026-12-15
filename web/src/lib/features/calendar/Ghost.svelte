@@ -76,8 +76,7 @@
   } = $props();
 
   const shape = $derived(shapeOf(ghost.proposal.schedule, zone));
-  const text = $derived(shape ? rangeText(shape, hour12) : "");
-  /** A card's time range, shown as the card shows it (`CardTime`); a bar keeps its one line of time and days. */
+  /** A card's time range, shown as the card shows it (`CardTime`); a bar keeps its own line without a date suffix. */
   const times = $derived(
     shape?.kind === "grid" && range === undefined ? formatTimeRange(shape.start, shape.end, hour12) : undefined,
   );
@@ -99,10 +98,18 @@
     if (range) {
       if (s.kind !== "header") return undefined;
       const place = ghost.proposal.kind === "change" ? ghost.proposal.place : undefined;
-      // A create: the lane its draft opens in, from the lanes' visible top (they may scroll).
-      // (The header overlay's ghost is the calendar's one: its header box is the document's.)
-      const free = create && header ? freeLane(header, s.from, s.to) * LANE_PX - (document.querySelector("[data-header-box]")?.scrollTop ?? 0) : 0;
-      const y = (place === undefined ? free : place.y) + INSET;
+      const scrolled = document.querySelector("[data-header-box]")?.scrollTop ?? 0;
+      let fallbackY = 0;
+      if (place === undefined && header) {
+        if (create) {
+          fallbackY = freeLane(header, s.from, s.to) * LANE_PX - scrolled;
+        } else if (ghost.proposal.kind === "change") {
+          const id = ghost.proposal.id;
+          const own = header.lanes.find((l) => l.itemId === id || header.items.get(l.itemId)?.task === id);
+          if (own) fallbackY = own.lane * LANE_PX - scrolled;
+        }
+      }
+      const y = (place === undefined ? fallbackY : place.y) + INSET;
       return { x: (s.from - range.from) * g.colW + INSET, y, w: (s.to - s.from + 1) * g.colW - 2 * INSET, h: LANE_PX - 2 * INSET };
     }
     if (s.kind !== "grid") return undefined;
@@ -140,11 +147,11 @@
       </span>
       {#if shape?.kind === "grid"}<span class="duration">{durationLabel(shape.end - shape.start)}</span>{/if}
     {:else}
+      {#if shape?.kind === "header" && shape.time !== undefined}
+        <span class="time">{formatTime(shape.time, hour12)}</span>
+      {/if}
       {#if ghost.title}<span class="title" data-task-title>{ghost.title}</span>
       {:else if create}<span class="title placeholder">New task</span>{/if}
-      {#if shape?.kind === "header" && (shape.to > shape.from || shape.time !== undefined)}
-        <span class="time">{text}</span>
-      {/if}
     {/if}
     {#if badge !== undefined}<span class="count" class:plus={badge === "+"} data-ghost-count>{badge}</span>{/if}
   </div>
@@ -191,12 +198,9 @@
     initial-value: 1;
   }
   @media (prefers-reduced-motion: no-preference) {
-    .ghost {
+    .ghost:not(.bar) {
       --lift: 1.02;
       animation: lift 100ms var(--ease-out);
-    }
-    .ghost.bar {
-      --lift: 1.015;
     }
   }
   @keyframes lift {
@@ -205,12 +209,15 @@
       box-shadow: var(--shadow-xs);
     }
   }
+  /* Header bar matches `HeaderLanes.svelte` pixel for pixel (same gap, padding, tracking, no scale jitter). */
   .bar {
     flex-direction: row;
     align-items: center;
-    gap: 0.25rem;
-    padding: 0 0.375rem;
+    gap: 0.375rem;
+    padding: 0 0.4375rem;
     border-radius: min(0.375rem, var(--radius-card));
+    letter-spacing: 0;
+    box-shadow: var(--shadow-md);
   }
   /* A header bar jumps between columns and places at once, as a card does (owner 2026-11-30: it glided, ADR 0021). */
   /* A create lies in the grid (no lift) with the exact geometry of `Draft.svelte`, so mouseup only puts the caret in. */
@@ -270,12 +277,9 @@
       bottom: 0.3125rem;
     }
   }
-  /* Not allowed (the proposal is `none`): the last allowed place, greyed. */
+  /* Unchanged / no-op drop keeps the card's own hue (quiet UI: returning a card to its origin shouldn't flash grey). */
   .blocked {
-    --edge: var(--muted-foreground);
-    --surface: var(--muted);
-    color: var(--foreground);
-    opacity: 0.7;
+    opacity: 1;
   }
   /* A sidebar set's size (multi-selection §7), a copy's "+": a small pill in the ghost's corner, a circle while it holds one character. */
   .count {
@@ -326,9 +330,8 @@
   }
   .time {
     flex: none;
-    margin-left: auto;
-    color: color-mix(in oklch, var(--card-text-muted) 78%, transparent);
-    font-size: var(--text-11);
+    color: var(--card-accent, var(--edge));
+    font-size: inherit;
     font-variant-numeric: tabular-nums;
   }
   /* The empty checkbox drawn (no input: the draft's one field stays its only input), matching `Draft.svelte` and

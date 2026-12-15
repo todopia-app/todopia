@@ -789,6 +789,16 @@ export function createGestures(o: GestureOptions): GestureController & { attach(
       if (next.kind !== "none" && (!s.shown || !sameShown(next, s.shown))) {
         s.shown = next;
         changed = true;
+      } else if (next.kind === "none" && !copy && (p.kind === "card" || p.kind === "bar")) {
+        // Returning the pointer to the task's own starting slot yields `none` from `propose` so dropping writes
+        // nothing; snap the ghost back to `standing(s)` instead of leaving it stranded one step away (which made
+        // dragging through the origin skip over it). `copy: true` still rejects genuinely invalid spots.
+        const back = propose(p, task, point, ctx(snap, false, true, s));
+        const home = back.kind === "change" ? standing(s) : undefined;
+        if (home && (!s.shown || !sameShown(home, s.shown))) {
+          s.shown = home;
+          changed = true;
+        }
       }
       if (allowed !== s.allowed) {
         s.allowed = allowed;
@@ -833,7 +843,7 @@ export function createGestures(o: GestureOptions): GestureController & { attach(
         g.ok = by !== null && groupMoves(g.members, by, o.zone(), copy) !== undefined;
       }
       s.allowed = g.ok;
-      if (s.allowed && by) g.offset = by;
+      if ((s.allowed || (by !== null && by.days === 0 && by.minutes === 0)) && by) g.offset = by;
     }
     // A collapsed night at the measure or now: the cards are placed per member (a uniform `dy` is wrong across a strip).
     const night = g.measured !== undefined && !(isIdentity(geo.axis) && isIdentity(g.measured)) ? { axis: geo.axis, pxPerMin: geo.pxPerMin, minutes: g.offset.minutes, spans: g.spans } : undefined;
