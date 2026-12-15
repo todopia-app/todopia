@@ -15,8 +15,9 @@ struct RemindersTests {
         let notifications = NotificationCenter()
         let reminders = Reminders(
             store: store, center: center, actionQueue: nil, isReady: { true }, clock: FixedClock(NOW), timers: timers,
-            environment: ReminderEnvironment(zone: { berlin }, locale: { Locale(identifier: "en_US") }, hour12: { true },
-                                              words: { .english }),
+            environment: ReminderEnvironment(
+                zone: { berlin }, locale: { Locale(identifier: "en_US") }, words: { .english }
+            ),
             notifications: notifications
         )
         return (reminders, center, store, timers, notifications)
@@ -68,6 +69,20 @@ struct RemindersTests {
         #expect(center.pending(.planned).count == 1)
         await reminders.clear()
         #expect(center.pending(.planned).isEmpty)
+    }
+
+    @Test func theWhenFollowsTheUsersTimeFormatNotTheDevicesClock() async {
+        // The synced time_format, as the server's push (owner 2026-12-15): 24-hour unless the user chose 12-hour, on an
+        // en_US device too. A pending request whose words changed is replaced.
+        let (reminders, center, store, _, _) = make(status: .authorized)
+        store.tasks = tasks(timedTask("t1"))
+        await reminders.replan()
+        #expect(center.pending(.planned).map(\.title) == ["Call mum · 12:00"])
+        var row = PbUserSettings()
+        row.timeFormat = .h12
+        store.settings = row
+        await reminders.replan()
+        #expect(center.pending(.planned).map(\.title) == ["Call mum · 12:00 PM"])
     }
 
     @Test func theHostIsTheRespondersAndHeldWeakly() async {

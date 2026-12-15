@@ -18,7 +18,7 @@
 | `ReminderScheduler` | `ReminderDiff` (pure) and the replan: debounce, triggers, coalescing, the snoozes, `clear()` |
 | `ReminderPermission` | `@Observable` authorization status; asks once at the start (`askAtStart`, `StartAsk`) and when the first reminder is set while never asked |
 | `ReminderResponder`, `ReminderNotificationDelegate` | what a tap / Complete / Snooze / a foreground notification does; the `UNUserNotificationCenterDelegate` shim |
-| `Reminders` | the module's object the shell makes; `ReminderEnvironment` (zone, locale, clock style, words) |
+| `Reminders` | the module's object the shell makes; `ReminderEnvironment` (zone, locale, words; the clock style is the settings row's) |
 
 ## Invariants
 
@@ -45,8 +45,10 @@
   the device is when it rings. An all-day reminder is read on the device zone at plan time (ADR 0018, Android's rule: the
   user's zone is the device's; the app writes it to `user_settings.timezone`), so a zone change replans.
 - **The "when" is read as of the fire instant** (a reminder a day ahead says "Tomorrow 9:00 AM" when it shows), in the
-  device's zone, locale and clock style. Content is baked at plan time: a rename, a list rename, a locale or clock change
-  re-adds the request (the diff compares content).
+  device's zone and locale and the user's synced clock style (`preferences(store.settings, locale).hour12`: 24-hour
+  unless `time_format` is 12-hour, owner 2026-12-15, as the server's push; never the device's clock). Content is baked at
+  plan time: a rename, a list rename, a locale or time format change re-adds the request (the diff compares content; a
+  settings change replans).
 - **The cap**: `ReminderPlanner.limit` = 60 of iOS's 64; `64 − (snoozes + foreign requests)` when less. A snooze is kept
   across replans while its target is open; it goes when the task is done, won't-do, trashed or gone, or its occurrence
   was completed, skipped or detached.

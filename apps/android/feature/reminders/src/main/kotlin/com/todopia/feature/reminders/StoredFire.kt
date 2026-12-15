@@ -9,8 +9,11 @@ import java.time.format.DateTimeParseException
 import org.json.JSONException
 import org.json.JSONObject
 
-/** A [fire] with its task's [title] and list name at the time it was stored. */
-internal data class StoredFire(val fire: Fire, val title: String, val list: String?) {
+/**
+ * A [fire] with its task's [title] and list name, and the user's clock style ([hour12]), at the time it was stored.
+ * A row stored before the clock style was kept reads 24-hour, the default.
+ */
+internal data class StoredFire(val fire: Fire, val title: String, val list: String?, val hour12: Boolean = false) {
     fun toJson(): JSONObject = JSONObject().apply {
         put("task", fire.taskId)
         put("code", fire.reminderCode)
@@ -28,6 +31,7 @@ internal data class StoredFire(val fire: Fire, val title: String, val list: Stri
         }
         put("title", title)
         if (list != null) put("list", list)
+        if (hour12) put("h12", true)
     }
 
     companion object {
@@ -54,7 +58,8 @@ internal data class StoredFire(val fire: Fire, val title: String, val list: Stri
                     dueSeries = json.getBoolean("due")
                 ),
                 title = json.getString("title"),
-                list = if (json.has("list")) json.getString("list") else null
+                list = if (json.has("list")) json.getString("list") else null,
+                hour12 = json.optBoolean("h12", false)
             )
         } catch (_: JSONException) {
             null

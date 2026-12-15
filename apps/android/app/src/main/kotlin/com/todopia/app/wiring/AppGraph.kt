@@ -200,6 +200,12 @@ class AppGraph(val app: Application, val journal: Journal) {
             val task = s.reader.tasks[taskId] ?: return null
             return TaskInfo(task.title, s.reader.lists[task.list_id]?.name)
         }
+
+        // The synced time format, as the server's push reads it: 24-hour unless the user chose 12-hour.
+        override fun hour12(): Boolean? {
+            val row = session.value?.engine?.settings ?: return null
+            return preferences(row, Locale.getDefault()).hour12
+        }
     }
 
     /** The signed-in session once its store is loaded; null while signed out. */

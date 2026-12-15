@@ -31,4 +31,10 @@ interface ReminderHook {
 
     /** The task's title and list name now, or null while the store is not loaded or the task is gone. Never suspends. */
     fun taskInfo(taskId: String): TaskInfo?
+
+    /**
+     * The user's clock style now (`Preferences.hour12`: 12-hour only when `user_settings.time_format` says so,
+     * 24-hour by default), or null while the store or its settings row is not loaded. Never suspends.
+     */
+    fun hour12(): Boolean?
 }

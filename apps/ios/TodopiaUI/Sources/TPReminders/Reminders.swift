@@ -4,24 +4,25 @@ public import Foundation
 public import TPShared
 public import TPSync
 import TPCore
+import TPModel
+import TPProto
 import UIKit
 
-/// The device's zone, locale and clock style, read afresh at every replan (the user changes them while the app lives).
+/// The device's zone and locale, read afresh at every replan (the user changes them while the app lives). The clock
+/// style is not the device's: it is the user's synced `time_format` (`Preferences.hour12`, 24-hour unless 12-hour was
+/// chosen, owner 2026-12-15), as the server's push reads it.
 public struct ReminderEnvironment {
     public let zone: () -> TimeZone
     public let locale: () -> Locale
-    public let hour12: () -> Bool
     public let words: () -> ReminderWords
 
     public init(
         zone: @escaping () -> TimeZone,
         locale: @escaping () -> Locale,
-        hour12: @escaping () -> Bool,
         words: @escaping () -> ReminderWords
     ) {
         self.zone = zone
         self.locale = locale
-        self.hour12 = hour12
         self.words = words
     }
 
@@ -33,12 +34,14 @@ public struct ReminderEnvironment {
             return Zones.zone(named: current.identifier) ?? current
         },
         locale: { Locale.autoupdatingCurrent },
-        hour12: { localeHour12(Locale.autoupdatingCurrent) },
         words: { ReminderWords.localized }
     )
 
-    var format: ReminderFormat {
-        ReminderFormat(zone: zone(), locale: locale(), hour12: hour12(), words: words())
+    /// The format of a plan for the user whose settings row is `settings` (nil before the bootstrap: the defaults).
+    func format(_ settings: PbUserSettings?) -> ReminderFormat {
+        let locale = locale()
+        let hour12 = preferences(settings, locale).hour12
+        return ReminderFormat(zone: zone(), locale: locale, hour12: hour12, words: words())
     }
 }
 
@@ -93,7 +96,7 @@ public final class Reminders {
             permission: permission,
             clock: clock,
             timers: timers,
-            format: { environment.format },
+            format: { [store] in environment.format(store.settings) },
             isReady: isReady,
             notifications: notifications
         )

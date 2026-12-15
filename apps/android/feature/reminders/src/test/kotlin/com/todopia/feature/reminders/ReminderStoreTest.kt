@@ -22,12 +22,20 @@ internal class ReminderStoreTest {
     fun firesRoundTripTimedAndAllDay() {
         val store = ReminderStore(file())
         val rows = listOf(
-            StoredFire(timedFire(dueSeries = true), "Call mum", "Family"),
+            StoredFire(timedFire(dueSeries = true), "Call mum", "Family", hour12 = true),
             StoredFire(allDayFire("t2"), "", null)
         )
         store.write(rows)
         assertEquals(rows, store.read())
         assertTrue(store.read()[0].fire.start is OccurrenceStart.Timed)
+    }
+
+    @Test
+    fun aRowStoredBeforeTheClockStyleWasKeptReads24Hour() {
+        val f = file()
+        ReminderStore(f).write(listOf(StoredFire(timedFire("t1"), "a", null, hour12 = true)))
+        f.writeText(f.readText().replace(",\"h12\":true", ""))
+        assertEquals(listOf(false), ReminderStore(f).read().map { it.hour12 })
     }
 
     @Test

@@ -18,6 +18,7 @@ Reminders.install(object : ReminderHook {
     override suspend fun computeFires(now: Instant): List<Fire> = /* await hydrated; every task: ReminderFires.next(task, ZoneId.systemDefault(), now); empty when signed out or while the account cannot edit at `now` (billing spec §5.4) */
     override suspend fun complete(taskId: String, occurrenceDate: LocalDate?): Boolean = /* await hydrated; the toggle-done command; false when refused (editing paused): the notification stays */
     override fun taskInfo(taskId: String): TaskInfo? = /* TaskInfo(title, list name) from the loaded store, else null */
+    override fun hour12(): Boolean? = /* preferences(settings row).hour12 from the loaded store, else null */
 })
 // After every store change (debounced), when the store hydrates, when a reminder or the zone changes:
 Reminders.reschedule(context)
@@ -35,7 +36,8 @@ Reminders.clear(context)
   A receiver `goAsync`s, runs under a 9 s budget, and the hook's suspending calls under 6 s; a hook that does not answer
   (store not hydrated, failing) leaves the alarm re-armed from the stored fires, never cancelled.
 - **Delivery needs no store.** `ReminderStore` (a file in `noBackupFilesDir`, atomic writes, the earliest 32 fires with
-  their task's title and list) feeds the alarm; the live words (`taskInfo`) win when the store is loaded.
+  their task's title and list and the user's clock style) feeds the alarm; the live words (`taskInfo`, `hour12`) win
+  when the store is loaded.
 - One alarm for the earliest stored fire strictly after now (`setExactAndAllowWhileIdle` when `canScheduleExact`, else
   the inexact `setAndAllowWhileIdle`: `setWindow` would wait for a Doze maintenance window and come more than an hour late, where a
   fire is dropped; `USE_EXACT_ALARM` is deliberately not requested, it is for alarm and calendar apps under Play's policy);
@@ -66,8 +68,9 @@ Reminders.clear(context)
   `activity-alias` that the app icon switches, app icons spec 2026-11-29 §5, so the intent names the alias's
   `targetActivity`, which stays; a posted notification naming a disabled alias would open nothing). `ReminderLauncherTest`.
 - The lock screen: channel and notification are `VISIBILITY_PRIVATE`, the public version reads "todopia — Reminder".
-- The "when" is in the device zone (the user zone on Android) and its 12 / 24-hour style follows the system's; the web's
-  `user_settings.time_format` is not read here (the hook carries no preferences).
+- The "when" is in the device zone (the user zone on Android) and its 12 / 24-hour style is the user's synced
+  `time_format` (`Preferences.hour12`: 24-hour unless 12-hour was chosen, owner 2026-12-15), as the server's push reads it,
+  never the system's clock. A fire stored without it (an older file) reads 24-hour.
 - The boot receiver also handles `TIME_SET`, `TIMEZONE_CHANGED` and `MY_PACKAGE_REPLACED`; it delivers what the device missed
   within the hour before re-arming.
 - A snooze alarm does not survive a reboot; Complete and sign-out (`Reminders.clear`) cancel it.

@@ -34,7 +34,7 @@ private struct LocaleNames: Sendable {
 }
 
 /// Whether the locale shows a 12-hour clock (its hour cycle, the user's 24-Hour Time setting included): the device's
-/// clock, for what shows apart from the user's settings (the signed-out widget, the local reminders). The synced
+/// clock, for what shows apart from the user's settings (the signed-out widget). The synced
 /// `time_format` has no locale default: unspecified is 24-hour (owner 2026-12-15).
 public func localeHour12(_ locale: Locale) -> Bool {
     switch locale.hourCycle {

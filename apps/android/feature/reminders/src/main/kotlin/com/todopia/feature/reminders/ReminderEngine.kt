@@ -12,8 +12,8 @@ import kotlinx.coroutines.withTimeoutOrNull
 
 /**
  * The reminders' behaviour, free of receivers. Delivery needs no store: it reads the stored fires and the app's
- * [hook] only to freshen their words; the re-arm asks the hook, and when the hook is absent, slow or fails it re-arms
- * from what was stored. Main thread.
+ * [hook] only to freshen their words and clock style; the re-arm asks the hook, and when the hook is absent, slow or
+ * fails it re-arms from what was stored. Main thread.
  */
 internal class ReminderEngine(
     private val store: ReminderStore,
@@ -38,7 +38,7 @@ internal class ReminderEngine(
         val posted = HashSet<String>()
         for (s in due.sortedBy { it.fire.fireAt }) {
             if (ReminderFires.isTooLate(s.fire, now)) continue
-            val content = notifier.contentOf(s, hook?.taskInfo(s.fire.taskId), now)
+            val content = notifier.contentOf(s, hook?.taskInfo(s.fire.taskId), hook?.hour12(), now)
             if (posted.add(content.tag)) notifier.post(content)
         }
         store.write(stored - due.toSet())
@@ -59,7 +59,7 @@ internal class ReminderEngine(
         }
         val infos = fires.map { it.taskId }.distinct().take(ReminderScheduler.MAX_STORED)
             .mapNotNull { id -> h.taskInfo(id)?.let { id to it } }.toMap()
-        scheduler.reschedule(fires, infos)
+        scheduler.reschedule(fires, infos, h.hour12())
     }
 
     /**

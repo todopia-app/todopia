@@ -8,7 +8,6 @@ import android.app.NotificationChannel
 import android.app.NotificationManager
 import android.app.PendingIntent
 import android.content.Context
-import android.text.format.DateFormat
 import androidx.core.app.NotificationCompat
 import androidx.core.app.NotificationManagerCompat
 import androidx.core.app.PendingIntentCompat
@@ -17,12 +16,14 @@ import java.time.Instant
 import java.time.ZoneId
 import java.util.Locale
 
-/** Builds and posts the reminders' notifications, in the device's zone, locale and clock style. Main thread. */
+/**
+ * Builds and posts the reminders' notifications, in the device's zone and locale and the user's clock style (the synced
+ * `time_format`, as the web's push). Main thread.
+ */
 internal class ReminderNotifier(
     private val context: Context,
     private val clock: Clock,
     private val zone: () -> ZoneId,
-    private val hour12: () -> Boolean = { !DateFormat.is24HourFormat(context) },
     private val locale: () -> Locale = { context.resources.configuration.locales[0] }
 ) {
     private val words: ReminderWords
@@ -32,10 +33,13 @@ internal class ReminderNotifier(
             untitled = context.getString(R.string.reminder_untitled)
         )
 
-    /** What the stored fire's notification shows at [now]: the live task's words when [info] knows it, else the stored ones. */
-    fun contentOf(stored: StoredFire, info: TaskInfo?, now: Instant): ReminderContent {
+    /**
+     * What the stored fire's notification shows at [now]: the live task's words when [info] knows it and the live clock
+     * style when [hour12] is known, else the stored ones.
+     */
+    fun contentOf(stored: StoredFire, info: TaskInfo?, hour12: Boolean?, now: Instant): ReminderContent {
         val fire = stored.fire
-        val whenLabel = ReminderText.whenLabel(fire.start, now, zone(), hour12(), locale(), words)
+        val whenLabel = ReminderText.whenLabel(fire.start, now, zone(), hour12 ?: stored.hour12, locale(), words)
         val occurrence = if (fire.dueSeries) fire.occurrence.toString() else null
         return ReminderContent(
             tag = ReminderIntents.tagOf(fire),

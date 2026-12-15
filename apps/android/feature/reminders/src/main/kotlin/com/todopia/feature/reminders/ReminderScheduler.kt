@@ -28,7 +28,7 @@ internal class ReminderScheduler(
      * Stores the earliest fires and arms the alarm for the first one after now; cancels it when there is none. [infos] gives
      * the words of the tasks it knows; a task it does not know keeps the words of its previously stored fires.
      */
-    fun reschedule(fires: List<Fire>, infos: Map<String, TaskInfo> = emptyMap()) {
+    fun reschedule(fires: List<Fire>, infos: Map<String, TaskInfo> = emptyMap(), hour12: Boolean? = null) {
         val previous = store.read().associateBy { it.fire.taskId }
         val kept = fires.sortedBy { it.fireAt }.take(MAX_STORED).map { fire ->
             val info = infos[fire.taskId]
@@ -42,7 +42,8 @@ internal class ReminderScheduler(
                     info.listName
                 } else {
                     old?.list
-                }
+                },
+                hour12 = hour12 ?: old?.hour12 ?: false
             )
         }
         store.write(kept)

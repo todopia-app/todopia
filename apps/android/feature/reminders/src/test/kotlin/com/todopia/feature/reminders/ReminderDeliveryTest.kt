@@ -26,8 +26,9 @@ internal class ReminderDeliveryTest : ReminderTestBase() {
         fireIso: String = "2026-11-23T09:55:00Z",
         due: Boolean = false,
         title: String = "Call mum",
-        list: String? = "Family"
-    ) = StoredFire(timedFire(task, fireIso = fireIso, dueSeries = due), title, list)
+        list: String? = "Family",
+        hour12: Boolean = false
+    ) = StoredFire(timedFire(task, fireIso = fireIso, dueSeries = due), title, list, hour12)
 
     @Test
     fun aDueFirePostsTheWebsNotification() = runTest {
@@ -192,7 +193,42 @@ internal class ReminderDeliveryTest : ReminderTestBase() {
 
         assertNotNull(shown("task:t1:"))
         assertEquals(at("2026-11-23T11:30:00Z").toEpochMilli(), assertNotNull(armed()).atMs)
-        assertEquals(listOf(StoredFire(hook.fires[0], "Standup", "Work")), store.read())
+        assertEquals(listOf(StoredFire(hook.fires[0], "Standup", "Work", hour12 = true)), store.read())
+    }
+
+    @Test
+    fun theTimeFollowsTheUsersTimeFormatNotTheDevicesClock() = runTest {
+        // The synced time_format, as the web's push (owner 2026-12-15): 24-hour unless the user chose 12-hour.
+        hook.userHour12 = false
+        store.write(listOf(stored(hour12 = true)))
+        engine.deliverDue()
+
+        assertEquals("Call mum · 12:00", titleOf(assertNotNull(shown("task:t1:"))))
+    }
+
+    @Test
+    fun beforeTheStoreLoadsTheTimeUsesTheStoredClockStyle() = runTest {
+        hook.userHour12 = null
+        store.write(listOf(stored("twelve", hour12 = true), stored("default")))
+        engine.deliverDue()
+
+        assertEquals("Call mum · 12:00 PM", titleOf(assertNotNull(shown("task:twelve:"))))
+        assertEquals("Call mum · 12:00", titleOf(assertNotNull(shown("task:default:"))))
+    }
+
+    @Test
+    fun aRearmStoresTheUsersClockStyleAndKeepsTheOldOneWhenTheAppDoesNotKnowIt() = runTest {
+        hook.fires = listOf(timedFire("t2", fireIso = "2026-11-23T11:30:00Z"))
+        engine.recompute()
+        assertEquals(listOf(true), store.read().map { it.hour12 })
+
+        hook.userHour12 = null
+        engine.recompute()
+        assertEquals(listOf(true), store.read().map { it.hour12 })
+
+        hook.userHour12 = false
+        engine.recompute()
+        assertEquals(listOf(false), store.read().map { it.hour12 })
     }
 
     @Test

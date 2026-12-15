@@ -77,9 +77,14 @@ internal class FakeHook : ReminderHook {
     }
 
     override fun taskInfo(taskId: String): TaskInfo? = infos[taskId]
+
+    /** The user's clock style the app answers: 12-hour (the tests read English 12-hour times); null = not loaded. */
+    var userHour12: Boolean? = true
+
+    override fun hour12(): Boolean? = userHour12
 }
 
-/** The app wiring, faked (fixed clock, zone, 12-hour English), over the module's real objects. */
+/** The app wiring, faked (fixed clock, zone, English; the hook's user on a 12-hour clock), over the real objects. */
 @OptIn(ExperimentalCoroutinesApi::class)
 internal abstract class ReminderTestBase {
     protected val app: Application get() = RuntimeEnvironment.getApplication()
@@ -105,7 +110,6 @@ internal abstract class ReminderTestBase {
         hook,
         Clock { now },
         { BERLIN },
-        { true },
         { Locale.US },
         CoroutineScope(UnconfinedTestDispatcher())
     )

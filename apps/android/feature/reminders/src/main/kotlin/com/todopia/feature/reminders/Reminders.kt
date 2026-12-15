@@ -2,7 +2,6 @@
 package com.todopia.feature.reminders
 
 import android.content.Context
-import android.text.format.DateFormat
 import com.todopia.core.Clock
 import com.todopia.core.Faults
 import java.time.ZoneId
@@ -36,7 +35,6 @@ object Reminders {
         val hook: ReminderHook?,
         val clock: Clock,
         val zone: () -> ZoneId,
-        val hour12: ((Context) -> Boolean)?,
         val locale: ((Context) -> Locale)?,
         val scope: CoroutineScope
     )
@@ -58,17 +56,16 @@ object Reminders {
     private var wiring: Wiring? = null
 
     /** Wires the app's [hook] in. Call it once, in `Application.onCreate`. */
-    fun install(hook: ReminderHook) = install(hook, Clock.System, ZoneId::systemDefault, null, null, mainScope)
+    fun install(hook: ReminderHook) = install(hook, Clock.System, ZoneId::systemDefault, null, mainScope)
 
     internal fun install(
         hook: ReminderHook?,
         clock: Clock,
         zone: () -> ZoneId,
-        hour12: ((Context) -> Boolean)?,
         locale: ((Context) -> Locale)?,
         scope: CoroutineScope
     ) {
-        config = Config(hook, clock, zone, hour12, locale, scope)
+        config = Config(hook, clock, zone, locale, scope)
         wiring = null
     }
 
@@ -97,14 +94,13 @@ object Reminders {
     internal fun wiring(context: Context): Wiring = wiring ?: build(context.applicationContext).also { wiring = it }
 
     private fun build(context: Context): Wiring {
-        val c = config ?: Config(null, Clock.System, ZoneId::systemDefault, null, null, mainScope)
+        val c = config ?: Config(null, Clock.System, ZoneId::systemDefault, null, mainScope)
         val store = ReminderStore(context)
         val scheduler = ReminderScheduler(context, c.clock, store)
         val notifier = ReminderNotifier(
             context,
             c.clock,
             c.zone,
-            hour12 = { c.hour12?.invoke(context) ?: !DateFormat.is24HourFormat(context) },
             locale = { c.locale?.invoke(context) ?: context.resources.configuration.locales[0] }
         )
         return Wiring(c.scope, store, scheduler, notifier, ReminderEngine(store, scheduler, notifier, c.clock, c.hook))

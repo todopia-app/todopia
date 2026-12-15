@@ -7,6 +7,6 @@
 - **Invariants:**
   - Pure: no wall clock or default zone read outside `SystemClock` / `Ids.uuidv7()`.
   - `Zones.zone(named:)` follows the server's grammar; Foundation lists some zones only under legacy names (`Asia/Calcutta`), so a region name Foundation resolves under the same spelling counts.
-  - `localeHour12` is the device's clock, only for what shows apart from the synced settings (the signed-out widget,
-    the local reminders); an unset `time_format` is 24-hour for everyone, not the locale's (owner 2026-12-15). There is
+  - `localeHour12` is the device's clock, only for what shows apart from the synced settings (the signed-out widget;
+    the local reminders read the synced `time_format`); an unset `time_format` is 24-hour for everyone, not the locale's (owner 2026-12-15). There is
     no `HourCycle` (Android and the web have none either).
