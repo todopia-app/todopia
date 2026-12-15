@@ -2,7 +2,7 @@
   import type { Goal, GoalCheckin, Task } from "../../core/pb/todopia/sync/v1/entities_pb";
   import { isoOfEpochDay, wallClock } from "../../core/time";
   import { formatCompact, progress } from "../../model/goal-math";
-  import { dayMonth, monthYear } from "./page";
+  import { completedMs, dayMonth, monthYear } from "./page";
   import { planMark, roadPoint, roadStops, valueOnDay } from "./road";
 
   interface PlacedStep {
@@ -115,7 +115,7 @@
 
   function taskCompletedIso(t: Task): string {
     if (t.completedAt === undefined) return "";
-    const ms = Number(t.completedAt.seconds) * 1000 + t.completedAt.nanos / 1e6;
+    const ms = completedMs(t.completedAt);
     return isoOfEpochDay(wallClock(ms, zone).day);
   }
 

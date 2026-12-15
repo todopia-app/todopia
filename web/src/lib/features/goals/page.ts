@@ -202,8 +202,10 @@ export function logHint(g: Goal, current: number, since: string, v: number | und
 }
 
 /** The day a closed task was completed in `zone`; one completed here whose delta has not arrived is today's. */
-const completedDay = (t: Task, today: number, zone: string): number =>
-  t.completedAt === undefined ? today : wallClock(Number(t.completedAt.seconds) * 1000 + t.completedAt.nanos / 1e6, zone).day;
+/** A step's completion in whole milliseconds (the server stamps microseconds, and a fraction of one is no instant). */
+export const completedMs = (at: { seconds: bigint; nanos: number }): number => Number(at.seconds) * 1000 + Math.floor(at.nanos / 1e6);
+
+const completedDay = (t: Task, today: number, zone: string): number => (t.completedAt === undefined ? today : wallClock(completedMs(t.completedAt), zone).day);
 
 /**
  * A task the step field may offer to link to goal `goalId` (a search hit): live, open (not done, won't do or a note) and
@@ -234,8 +236,10 @@ export function recentMomentum(g: Goal, rows: readonly GoalCheckin[], today: str
   if (rows.length === 0) return undefined;
   const dir = Math.sign(g.targetValue - g.startValue) || 1;
   const last = rows[rows.length - 1]!;
+  // The value the goal opened with (a check-in on its start day) is where the count begins, never a gain.
+  const opening = rows[0]!.date === g.startDate ? rows[0]!.value : g.startValue;
   if (last.date === today) {
-    const prev = rows.length > 1 ? rows[rows.length - 2]!.value : g.startValue;
+    const prev = rows.length > 1 ? rows[rows.length - 2]!.value : opening;
     const diff = last.value - prev;
     if (dir * diff > 0) return `${signed(diff, g.prefix, locale)} today`;
   }
@@ -243,7 +247,7 @@ export function recentMomentum(g: Goal, rows: readonly GoalCheckin[], today: str
   const lastDay = epochDayOfIso(last.date);
   if (todayDay === undefined || lastDay === undefined || todayDay - lastDay > 6) return undefined;
   const cutoff = todayDay - 6;
-  let baseline = g.startValue;
+  let baseline = opening;
   for (const r of rows) {
     const d = epochDayOfIso(r.date);
     if (d !== undefined && d < cutoff) baseline = r.value;

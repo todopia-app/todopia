@@ -209,6 +209,11 @@ describe("steps", () => {
     expect(s.open.map((t) => t.id)).toEqual(["soon", "later", "undated"]);
     expect(s.done.map((t) => t.id)).toEqual(["now", "d12", "d10"]);
   });
+
+  it("reads a completion the server stamped to the microsecond (a fraction of a millisecond is no instant)", () => {
+    const stamped = task("micro", { goalId: "yt", status: TaskStatus.DONE, completedAt: create(TimestampSchema, { seconds: BigInt(today * 86400 + 3600), nanos: 123456000 }) });
+    expect(stepsOf([stamped], "yt", today, ZONE).done.map((t) => t.id)).toEqual(["micro"]);
+  });
 });
 
 describe("linkable", () => {
@@ -238,6 +243,15 @@ describe("recentMomentum", () => {
     expect(recentMomentum(g, [goalCheckin("c1", "yt", { date: "2026-12-05", value: 100 }), goalCheckin("c2", "yt", { date: "2026-12-12", value: 250 })], "2026-12-15", L)).toBe("+150 this week");
     expect(recentMomentum(g, [goalCheckin("c1", "yt", { date: "2026-12-01", value: 100 })], "2026-12-15", L)).toBeUndefined();
     expect(recentMomentum(weight, [goalCheckin("w1", "w", { date: "2026-12-15", value: 90.5 })], "2026-12-15", L)).toBe("−1.5 today");
+  });
+
+  it("the value a goal opened with is no gain: a check-in on the start day is where the count begins", () => {
+    const g = goal("yt", { startValue: 0, startDate: "2026-12-15", targetValue: 5000 });
+    const opened = goalCheckin("c1", "yt", { date: "2026-12-15", value: 1200 });
+    expect(recentMomentum(g, [opened], "2026-12-15", L)).toBeUndefined();
+    expect(recentMomentum(g, [opened], "2026-12-17", L)).toBeUndefined();
+    expect(recentMomentum(g, [opened, goalCheckin("c2", "yt", { date: "2026-12-17", value: 1250 })], "2026-12-17", L)).toBe("+50 today");
+    expect(recentMomentum(g, [opened, goalCheckin("c2", "yt", { date: "2026-12-17", value: 1250 })], "2026-12-18", L)).toBe("+50 this week");
   });
 });
 
