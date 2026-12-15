@@ -205,6 +205,7 @@
     flex: none;
     color: color-mix(in oklch, var(--muted-foreground) 75%, transparent);
     font-size: var(--text-12);
+    font-weight: 400;
     font-variant-numeric: tabular-nums;
   }
   .row:hover .percent,

@@ -43,7 +43,15 @@ const now = () => page.getByRole("textbox", { name: "Where you are now" });
 const target = () => page.getByRole("textbox", { name: "Target" });
 const create = () => page.getByRole("button", { name: "Create goal" });
 const save = () => page.getByRole("button", { name: "Save" });
+const unitPill = () => page.getByRole("button", { name: "Unit" });
+const deadlinePill = () => page.getByRole("button", { name: "Deadline" });
+const milestonesPill = () => page.getByRole("button", { name: /milestone/i });
 const msValues = () => [...document.querySelectorAll("[data-milestone]")].map((e) => Number(e.getAttribute("data-milestone")));
+
+async function openMilestones() {
+  const pill = milestonesPill();
+  if (pill.element().getAttribute("aria-expanded") !== "true") await userEvent.click(pill);
+}
 
 async function fillValid() {
   await userEvent.fill(title(), "Reach 10k");
@@ -68,12 +76,18 @@ describe("New goal", () => {
     await expect.element(create()).toBeDisabled();
   });
 
-  it("keeps its height when the numbers make the milestones possible (the block is laid out from the start)", async () => {
+  it("keeps its height when the numbers make the milestones possible and when option popovers open (no modal jump)", async () => {
     await mountDialog();
     const dialog = () => document.querySelector('[role="dialog"]')!.getBoundingClientRect().height;
-    await expect.element(page.getByRole("textbox", { name: "Add a milestone" })).toBeDisabled();
     const before = dialog();
+    await openMilestones();
+    await expect.element(page.getByRole("textbox", { name: "Add a milestone" })).toBeDisabled();
+    expect(dialog()).toBeCloseTo(before, 0);
+    await userEvent.keyboard("{Escape}");
+    await expect.element(page.getByRole("textbox", { name: "Add a milestone" })).not.toBeInTheDocument();
     await fillValid();
+    expect(dialog()).toBeCloseTo(before, 0);
+    await openMilestones();
     await expect.element(page.getByRole("textbox", { name: "Add a milestone" })).toBeEnabled();
     expect(dialog()).toBeCloseTo(before, 0);
   });
@@ -81,6 +95,7 @@ describe("New goal", () => {
   it("suggests 1k, 2.5k, 5k from 0 to 10,000; removing a chip and adding 7,500 keeps them sorted", async () => {
     await mountDialog();
     await fillValid();
+    await openMilestones();
     expect(msValues()).toEqual([1000, 2500, 5000]);
     await userEvent.click(page.getByRole("button", { name: "Remove 2.5k" }));
     expect(msValues()).toEqual([1000, 5000]);
@@ -99,6 +114,7 @@ describe("New goal", () => {
     await expect.element(page.getByLabelText("Started on")).not.toBeInTheDocument();
     await fillValid();
     await userEvent.click(page.getByRole("button", { name: "green" }));
+    await userEvent.click(unitPill());
     await userEvent.click(page.getByRole("button", { name: "subscribers" }));
     await userEvent.click(create());
     const [g, ...rest] = engine.calls[0]!;
@@ -111,6 +127,15 @@ describe("New goal", () => {
     expect(pin.patch.case === "userSettings" && pin.patch.value.pinnedGoalId).toBe(g!.id);
     expect(ctx.ui.openGoal).toHaveBeenCalledWith(g!.id);
     expect(onclose).toHaveBeenCalledOnce();
+  });
+
+  it("peeking into 'Started earlier?' without entering a start date or value never disables Create", async () => {
+    await mountDialog();
+    await fillValid();
+    await userEvent.click(page.getByRole("button", { name: "Started earlier?" }));
+    await userEvent.click(unitPill());
+    await userEvent.click(page.getByRole("button", { name: "subscribers" }));
+    await expect.element(create()).toBeEnabled();
   });
 
   it("names the goal it creates (a client-made id) and pins and opens that one", async () => {
@@ -169,7 +194,9 @@ describe("New goal", () => {
     await userEvent.fill(target(), "1000");
     await expect.element(page.getByText("500 / 1k")).toBeVisible();
     expect(document.querySelector(".hero .goal-ring")!.getAttribute("data-progress")).toBe("0.5");
+    await openMilestones();
     expect(msValues().every((m) => m > 500)).toBe(true);
+    await userEvent.keyboard("{Escape}");
     await userEvent.click(create());
     const [g, c] = engine.calls[0]!;
     expect(g!.patch.case === "goal" && [g!.patch.value.startValue, g!.patch.value.startDate]).toEqual([0, TODAY]);
@@ -220,6 +247,7 @@ describe("New goal", () => {
   it("a deadline must come after the start", async () => {
     await mountDialog();
     await fillValid();
+    await userEvent.click(deadlinePill());
     await userEvent.fill(page.getByRole("textbox", { name: "Deadline" }), "2026-12-13");
     await expect.element(create()).toBeDisabled();
     await userEvent.fill(page.getByRole("textbox", { name: "Deadline" }), "2027-12-31");
@@ -231,6 +259,7 @@ describe("New goal", () => {
     await userEvent.fill(title(), "Weight");
     await userEvent.fill(now(), "92");
     await userEvent.fill(target(), "80");
+    await openMilestones();
     const ms = msValues();
     expect(ms.length).toBeGreaterThan(0);
     expect(ms).toEqual([...ms].sort((a, b) => b - a));
@@ -257,7 +286,9 @@ describe("Edit goal", () => {
     await expect.element(page.getByRole("textbox", { name: "Value then" })).toHaveValue("1200");
     expect((page.getByLabelText("Started on").element() as HTMLInputElement).max).toBe("2025-10-01");
     expect(page.getByRole("textbox", { name: "Where you are now" }).elements()).toEqual([]);
+    await openMilestones();
     expect(msValues()).toEqual([5000, 10000, 25000]);
+    await userEvent.keyboard("{Escape}");
     await expect.element(save()).toBeDisabled();
     await userEvent.fill(title(), "YouTube subscribers");
     await expect.element(save()).toBeEnabled();
@@ -275,8 +306,10 @@ describe("Edit goal", () => {
   it("changing the target drops the milestones outside and says so; Save sends only what changed", async () => {
     const { engine, onclose } = await mountDialog({ id: "yt", goals: [yt()], checkins: log() });
     await userEvent.fill(target(), "8,000");
-    expect(msValues()).toEqual([5000]);
     await expect.element(page.getByText("2 milestones no longer fit and will be removed")).toBeVisible();
+    await openMilestones();
+    expect(msValues()).toEqual([5000]);
+    await userEvent.keyboard("{Escape}");
     await userEvent.click(save());
     const [m] = engine.calls[0]!;
     expect(m).toMatchObject({ entity: EntityKind.GOAL, op: Op.UPDATE, id: "yt" });
@@ -289,6 +322,7 @@ describe("Edit goal", () => {
     await mountDialog({ id: "yt", goals: [yt()], checkins: log() });
     await userEvent.fill(target(), "8,000");
     await userEvent.fill(target(), "50,000");
+    await openMilestones();
     expect(msValues()).toEqual([5000, 10000, 25000]);
     expect(page.getByRole("status").elements()).toEqual([]);
     await expect.element(save()).toBeDisabled();
@@ -313,8 +347,10 @@ describe("Edit goal", () => {
   it("a start value past a milestone drops it and says so; a start date change keeps the milestones", async () => {
     const { engine } = await mountDialog({ id: "yt", goals: [yt()], checkins: log() });
     await userEvent.fill(page.getByRole("textbox", { name: "Value then" }), "6,000");
-    expect(msValues()).toEqual([10000, 25000]);
     await expect.element(page.getByText("1 milestone no longer fits and will be removed")).toBeVisible();
+    await openMilestones();
+    expect(msValues()).toEqual([10000, 25000]);
+    await userEvent.keyboard("{Escape}");
     await userEvent.click(save());
     const [m] = engine.calls[0]!;
     expect(m!.mask?.paths).toEqual(["start_value", "milestones"]);
@@ -324,7 +360,9 @@ describe("Edit goal", () => {
   it("a start date change alone sends only the date", async () => {
     const { engine } = await mountDialog({ id: "yt", goals: [yt()], checkins: log() });
     await userEvent.fill(page.getByLabelText("Started on"), "2025-08-01");
+    await openMilestones();
     expect(msValues()).toEqual([5000, 10000, 25000]);
+    await userEvent.keyboard("{Escape}");
     await userEvent.click(save());
     expect(engine.calls[0]![0]!.mask?.paths).toEqual(["start_date"]);
   });

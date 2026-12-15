@@ -16,7 +16,7 @@
 
 {#if goal && now}
   <button type="button" class="pill" aria-label="Goal: {goal.title}" title={goal.title} data-goal-id={goal.id} data-progress={Math.round(now.progress * 100)} onclick={() => commands.run("goal.open", { id: goal.id })}>
-    <GoalRing progress={now.progress} color={hueOf(goal.color)} size={18} />
+    <GoalRing progress={now.progress} color={hueOf(goal.color)} size={15} />
     <span class="text"><span class="now">{formatCompact(now.current, goal.prefix, locale)}</span> / {formatCompact(goal.targetValue, goal.prefix, locale)}</span>
   </button>
 {/if}
@@ -26,15 +26,15 @@
     display: inline-flex;
     flex: none;
     align-items: center;
-    gap: var(--space-2);
-    height: 1.75rem;
-    padding: 0 var(--space-3) 0 var(--space-2);
-    border: 1px solid var(--border);
+    gap: 0.375rem;
+    height: 1.625rem;
+    padding: 0 0.5625rem 0 0.375rem;
+    border: 1px solid color-mix(in oklch, var(--border) 55%, transparent);
     border-radius: var(--radius-control);
-    background: var(--card);
+    background: color-mix(in oklch, var(--foreground) 4%, transparent);
     color: var(--muted-foreground);
     font: inherit;
-    font-size: var(--text-15);
+    font-size: var(--text-12);
     font-variant-numeric: tabular-nums;
     white-space: nowrap;
     cursor: var(--cursor-hand);
@@ -43,11 +43,14 @@
   .pill:not(:first-child) {
     margin-inline-start: var(--space-3);
   }
-  .pill:hover {
-    background: var(--secondary);
+  @media (hover: hover) and (pointer: fine) {
+    .pill:hover {
+      background: var(--accent);
+      color: var(--accent-foreground);
+    }
   }
   .now {
-    color: var(--foreground);
-    font-weight: 600;
+    color: color-mix(in oklch, var(--foreground) 90%, transparent);
+    font-weight: 500;
   }
 </style>

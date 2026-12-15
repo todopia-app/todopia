@@ -47,8 +47,11 @@ test("a goal: create with a start, log past a milestone, link a task, reload, de
   await dialog.getByRole("button", { name: "Started earlier?" }).click();
   await dialog.getByLabel("Started on").fill(addDays(today, -30));
   await dialog.getByRole("textbox", { name: "Value then" }).fill("20000");
+  await dialog.getByRole("button", { name: "Unit" }).click();
   await dialog.getByRole("button", { name: "subscribers", exact: true }).click();
+  await dialog.getByRole("button", { name: /milestone/i }).click();
   await expect(dialog.getByRole("button", { name: "Remove 25k" })).toBeVisible();
+  await page.keyboard.press("Escape");
   await dialog.getByRole("button", { name: "Create goal" }).click();
   await expect(dialog).toHaveCount(0);
 

@@ -180,10 +180,10 @@
 <style>
   .panel {
     min-width: 0;
-    padding: 1.25rem 1.375rem;
-    border-radius: var(--radius-card);
-    background: var(--card);
-    box-shadow: var(--shadow);
+    padding: 1rem 1.25rem;
+    border: 1px solid color-mix(in oklch, var(--border) 48%, transparent);
+    border-radius: min(var(--radius-card), 0.75rem);
+    background: color-mix(in oklch, var(--card) 75%, var(--background));
   }
   .title {
     display: flex;
@@ -193,12 +193,13 @@
   }
   h2 {
     margin: 0;
-    font-size: 15px;
+    font-size: var(--text-14);
     font-weight: 600;
+    letter-spacing: -0.01em;
   }
   .title span {
-    color: var(--muted-foreground);
-    font-size: 13px;
+    color: color-mix(in oklch, var(--muted-foreground) 75%, transparent);
+    font-size: var(--text-12);
     font-weight: 400;
   }
   .chart {
@@ -211,7 +212,7 @@
     font-size: 11px;
   }
   .grid {
-    stroke: var(--border);
+    stroke: color-mix(in oklch, var(--border) 42%, transparent);
   }
   .plan {
     stroke: var(--muted-foreground);
@@ -254,25 +255,27 @@
   .log {
     margin: var(--space-3) 0 0;
     padding: var(--space-2) 0 0;
-    border-top: 1px solid var(--border);
+    border-top: 1px solid color-mix(in oklch, var(--border) 45%, transparent);
     list-style: none;
   }
   .log button {
     display: flex;
     justify-content: space-between;
     width: 100%;
-    padding: 3px var(--space-2);
+    padding: 0.25rem var(--space-2);
     border: 0;
     border-radius: var(--radius-control);
     background: none;
     color: var(--muted-foreground);
     font: inherit;
-    font-size: 13px;
+    font-size: var(--text-12);
     font-variant-numeric: tabular-nums;
     cursor: var(--cursor-hand);
   }
-  .log button:hover {
-    background: var(--secondary);
+  @media (hover: hover) and (pointer: fine) {
+    .log button:hover {
+      background: var(--accent);
+    }
   }
   .log b {
     color: var(--foreground);

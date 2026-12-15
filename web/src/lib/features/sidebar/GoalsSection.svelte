@@ -54,38 +54,44 @@
   });
 </script>
 
-<section class="goals" aria-labelledby="goals-title">
+<section class="goals" class:collapsed aria-labelledby="goals-title">
   <header class="head">
     <h3 id="goals-title" class="heading">
       <button type="button" class="toggle" aria-expanded={!collapsed} onclick={() => commands.run("sidebar.toggleCollapsed", { key: "goals" })}>
         <span class="chev"><Icon name={collapsed ? "chevron-right" : "chevron-down"} size={14} /></span>Goals
       </button>
     </h3>
-    <IconButton label="New goal" onclick={() => commands.run("goal.new")}><Icon name="plus" /></IconButton>
+    <IconButton label="New goal" onclick={() => commands.run("goal.new")}><Icon name="plus" size={14} /></IconButton>
   </header>
-  {#if collapsed}
-    <!-- Folded to its header. -->
-  {:else if items.length === 0}
-    {#if synced}<button type="button" class="quiet" onclick={() => commands.run("goal.new")}><Icon name="plus" size={14} />Add a goal</button>{/if}
-  {:else if Rows}
-    <Rows {engine} {commands} {open} {reached} {pinned} />
-  {:else if failed}
-    <button type="button" class="quiet" onclick={load}>Goals could not load · Retry</button>
-  {:else}
-    <!-- The rows' room while their chunk loads: one slot per open goal (as tall as a row) and one for "Reached". -->
-    <div class="slots" aria-hidden="true">
-      {#each open as it (it.g.id)}<div class="slot"></div>{/each}
-    </div>
-    {#if reached.length > 0}<div class="slot fold-slot" aria-hidden="true"></div>{/if}
+  {#if !collapsed}
+    {#if items.length > 0}
+      {#if Rows}
+        <Rows {engine} {commands} {open} {reached} {pinned} />
+      {:else if failed}
+        <button type="button" class="quiet empty" onclick={load}>Goals could not load · Retry</button>
+      {:else}
+        <!-- The rows' room while their chunk loads: one slot per open goal (as tall as a row) and one for "Reached". -->
+        <div class="slots" aria-hidden="true">
+          {#each open as it (it.g.id)}<div class="slot"></div>{/each}
+        </div>
+        {#if reached.length > 0}<div class="slot fold-slot" aria-hidden="true"></div>{/if}
+      {/if}
+    {/if}
+    {#if synced}
+      <button type="button" class="quiet" class:empty={items.length === 0} onclick={() => commands.run("goal.new")}><Icon name="plus" size={14} />Add a goal</button>
+    {/if}
   {/if}
 </section>
 
 <style>
-  /* The tree's inline padding (`.list`), so the rows' hover sits inset as the lists' does. */
+  /* The tree's inline padding (`.list`), so the rows' hover sits inset as the lists' does. When expanded, the
+     32 px quiet "+ Add a goal" row acts as the natural breathing divider before the lists (matching AddTaskRow). */
   .goals {
     flex: none;
-    margin-bottom: var(--space-2);
     padding: 0 var(--space-2);
+  }
+  .goals.collapsed {
+    margin-bottom: var(--space-1);
   }
   /* A list row's pill (ListRow): the chevron in the tree's chevron column, the whole row tinted on hover. */
   .head {
@@ -97,7 +103,14 @@
     padding: 0 var(--space-2) 0 var(--space-1);
     border-radius: var(--radius-control);
   }
-  .head:hover,
+  @media (hover: hover) and (pointer: fine) {
+    .head:hover {
+      background: var(--accent);
+    }
+    .head:hover .toggle {
+      color: var(--secondary-foreground);
+    }
+  }
   :global(:where(html:not([data-input="pointer"]))) .head:focus-within {
     background: var(--accent);
   }
@@ -124,7 +137,6 @@
     text-align: left;
     cursor: var(--cursor-hand);
   }
-  .head:hover .toggle,
   :global(:where(html:not([data-input="pointer"]))) .head:focus-within .toggle {
     color: var(--secondary-foreground);
   }
@@ -169,9 +181,12 @@
     font-size: var(--text-12);
     text-align: left;
     cursor: var(--cursor-hand);
-    transition:
-      background-color var(--transition-duration-fast) var(--ease-out),
-      color var(--transition-duration-fast) var(--ease-out);
+    opacity: 0;
+  }
+  .quiet:hover,
+  .quiet:focus,
+  .quiet.empty {
+    opacity: 1;
   }
   @media (hover: hover) and (pointer: fine) {
     .quiet:hover {
@@ -184,6 +199,9 @@
     .slot,
     .quiet {
       height: 44px;
+    }
+    .quiet {
+      opacity: 1;
     }
     .chev {
       width: 2rem;

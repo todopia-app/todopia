@@ -286,17 +286,17 @@
       {/if}
     </div>
   {:else}
-    <button type="button" class="add" onclick={startAdding}><Icon name="plus" size={16} />Add a step</button>
+    <button type="button" class="add" onclick={startAdding}><Icon name="plus" size={14} />Add a step</button>
   {/if}
 </section>
 
 <style>
   .panel {
     min-width: 0;
-    padding: 1.25rem 1.375rem;
-    border-radius: var(--radius-card);
-    background: var(--card);
-    box-shadow: var(--shadow);
+    padding: 1rem 1.25rem;
+    border: 1px solid color-mix(in oklch, var(--border) 48%, transparent);
+    border-radius: min(var(--radius-card), 0.75rem);
+    background: color-mix(in oklch, var(--card) 75%, var(--background));
   }
   .title {
     display: flex;
@@ -306,12 +306,13 @@
   }
   h2 {
     margin: 0;
-    font-size: 15px;
+    font-size: var(--text-14);
     font-weight: 600;
+    letter-spacing: -0.01em;
   }
   .title span {
-    color: var(--muted-foreground);
-    font-size: 13px;
+    color: color-mix(in oklch, var(--muted-foreground) 75%, transparent);
+    font-size: var(--text-12);
     font-weight: 400;
   }
   .week {
@@ -325,7 +326,6 @@
   .row {
     position: relative;
     border-radius: var(--radius-control);
-    transition: background var(--transition-duration-fast) var(--ease-out);
   }
   .row.highlighted {
     background: var(--goal-surface);
@@ -356,13 +356,14 @@
   .add-field {
     box-sizing: border-box;
     width: 100%;
-    height: 2.25rem;
+    height: 2rem;
     padding: 0 var(--space-2);
     border: 0;
     border-radius: var(--radius-control);
     background: none;
     color: var(--muted-foreground);
     font: inherit;
+    font-size: var(--text-13);
     text-align: left;
   }
   .add {
@@ -371,8 +372,11 @@
     gap: var(--space-2);
     cursor: var(--cursor-hand);
   }
-  .add:hover {
-    background: var(--secondary);
+  @media (hover: hover) and (pointer: fine) {
+    .add:hover {
+      background: var(--accent);
+      color: var(--accent-foreground);
+    }
   }
   .add-field {
     border: 1px solid var(--border);

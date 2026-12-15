@@ -180,7 +180,7 @@
   {#if !editing}
     <span class="add">
       <IconButton label={`Add task at the top of ${list.name}`} onclick={() => commands.run("task.new", { group: { by: "list", listId: list.id }, top: true })}>
-        <Icon name="plus" />
+        <Icon name="plus" size={14} />
       </IconButton>
     </span>
   {/if}
