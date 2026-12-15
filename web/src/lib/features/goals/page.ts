@@ -1,9 +1,8 @@
-import type { Goal, Task } from "../../core/pb/todopia/sync/v1/entities_pb";
+import type { Goal, GoalCheckin, Task } from "../../core/pb/todopia/sync/v1/entities_pb";
 import { TaskStatus } from "../../core/pb/todopia/sync/v1/entities_pb";
-import { wallClock } from "../../core/time";
+import { epochDayOfIso, wallClock } from "../../core/time";
 import { crossed, formatCompact, formatFull, type GoalNumbers } from "../../model/goal-math";
 import { openSteps } from "../../model/goal-edit";
-import { weekStartDay } from "../../model/ribbon";
 import { isClosed } from "../../model/task";
 
 // The goal page's words and lists (goals spec §6.2-§6.3), pure: the dates, the status, the three numbers, the log
@@ -13,6 +12,8 @@ import { isClosed } from "../../model/task";
 const DAYS_PER_MONTH = 30.44;
 const STEPS_DONE_DAYS = 7;
 const NO_PACE = "Log progress a few times to see your pace";
+/** A pace not known yet, said as the start of a climb rather than a dash (a dash reads as "nothing happens"). */
+const WARMING_UP = "Warming up";
 
 const utc = (iso: string): number => Date.parse(`${iso}T00:00:00Z`);
 const MONTH_YEAR = new Intl.DateTimeFormat("en", { month: "short", year: "numeric", timeZone: "UTC" });
@@ -60,15 +61,25 @@ export interface NumberCard {
 }
 
 /** Last 30 days; needed per month (or, with no deadline, the average per month since the start); the forecast. */
+/**
+ * A rate (per 30 days, per month) without false precision: whole from 100 up (1,828.57 subscribers reads 1,829), one
+ * decimal from 10, two below (a weight's −0.9 kg, a slow goal's 0.25 stay).
+ */
+export function rate(v: number): number {
+  const a = Math.abs(v);
+  const f = a >= 100 ? 1 : a >= 10 ? 10 : 100;
+  return Math.round(v * f) / f;
+}
+
 export function numberCards(g: Goal, n: GoalNumbers, locale: string): NumberCard[] {
   const unit = (v: string) => (g.unit === "" ? v : `${v} ${g.unit}`);
   // No pace yet (under a week of history): what is known instead of two dashes — how far is left and, with no
   // deadline, the next stop; the forecast's card alone says to log a few times.
   if (n.per30 === undefined && n.forecast === undefined && !n.reached) {
-    const toGo: NumberCard = { label: "To go", value: unit(formatFull(Math.abs(g.targetValue - n.current), g.prefix, locale)), hint: `${Math.round(n.progress * 100)}% of the way` };
+    const toGo: NumberCard = { label: "To go", value: unit(formatFull(Math.abs(g.targetValue - n.current), g.prefix, locale)), hint: `${percentLabel(n.progress)} of the way` };
     return [toGo, g.deadline === "" ? nextStop(g, n, unit, locale) : need(g, n, unit, locale), forecast(g, n)];
   }
-  const pace: NumberCard = n.per30 === undefined ? { label: "Last 30 days", value: "—", hint: NO_PACE } : { label: "Last 30 days", value: unit(signed(n.per30, g.prefix, locale)) };
+  const pace: NumberCard = n.per30 === undefined ? { label: "Last 30 days", value: WARMING_UP, hint: NO_PACE } : { label: "Last 30 days", value: unit(signed(rate(n.per30), g.prefix, locale)) };
   return [pace, need(g, n, unit, locale), forecast(g, n)];
 }
 
@@ -92,7 +103,7 @@ function need(g: Goal, n: GoalNumbers, unit: (v: string) => string, locale: stri
   if (g.deadline === "") {
     const label = "Average per month";
     const hint = `since ${monthYear(g.startDate)}`;
-    return n.avgPerMonth === undefined ? { label, value: "—", hint } : { label, value: unit(signed(n.avgPerMonth, g.prefix, locale)), hint };
+    return n.avgPerMonth === undefined ? { label, value: "—", hint } : { label, value: unit(signed(rate(n.avgPerMonth), g.prefix, locale)), hint };
   }
   const label = "Needed per month";
   if (n.reached) return { label, value: "—", hint: "Goal reached" };
@@ -101,14 +112,14 @@ function need(g: Goal, n: GoalNumbers, unit: (v: string) => string, locale: stri
   }
   const months = Math.round(n.monthsLeft);
   const left = months < 1 ? "less than a month left" : `${plural(months, "month")} left`;
-  return { label, value: unit(signed(n.neededPerMonth, g.prefix, locale)), hint: `to finish by ${monthYear(g.deadline)} · ${left}` };
+  return { label, value: unit(signed(rate(n.neededPerMonth), g.prefix, locale)), hint: `to finish by ${monthYear(g.deadline)} · ${left}` };
 }
 
 function forecast(g: Goal, n: GoalNumbers): NumberCard {
   const label = "At this pace you finish";
   if (n.reached) return { label, value: "—", hint: "Goal reached" };
   if (n.forecast === null) return { label, value: "—", hint: "At this pace you don't get closer" };
-  if (n.forecast === undefined) return { label, value: "—", hint: NO_PACE };
+  if (n.forecast === undefined) return { label, value: WARMING_UP, hint: NO_PACE };
   if (g.deadline === "") return { label, value: monthYear(n.forecast) };
   if (n.forecast <= g.deadline) return { label, value: monthYear(n.forecast), hint: "before the deadline" };
   // Days under a month, then months.
@@ -218,14 +229,31 @@ export function stepsOf(tasks: Iterable<Task>, goalId: string, today: number, zo
   return { open: openSteps(all, goalId, zone), done: done.map((o) => o.t) };
 }
 
-/** "This week: N steps done": the goal's tasks done from the week's first day (`weekStart`, ISO 1-7) to today. */
-export function weekDone(tasks: Iterable<Task>, goalId: string, today: number, weekStart: number, zone: string): number {
-  const from = weekStartDay(today, weekStart);
-  let n = 0;
-  for (const t of tasks) {
-    if (t.goalId !== goalId || t.deletedAt !== undefined || t.status !== TaskStatus.DONE) continue;
-    const day = completedDay(t, today, zone);
-    if (day >= from && day <= today) n++;
+/** A short positive momentum label ("+17 today" or "+420 this week"), or undefined when there is no recent gain. */
+export function recentMomentum(g: Goal, rows: readonly GoalCheckin[], today: string, locale: string): string | undefined {
+  if (rows.length === 0) return undefined;
+  const dir = Math.sign(g.targetValue - g.startValue) || 1;
+  const last = rows[rows.length - 1]!;
+  if (last.date === today) {
+    const prev = rows.length > 1 ? rows[rows.length - 2]!.value : g.startValue;
+    const diff = last.value - prev;
+    if (dir * diff > 0) return `${signed(diff, g.prefix, locale)} today`;
   }
-  return n;
+  const todayDay = epochDayOfIso(today);
+  const lastDay = epochDayOfIso(last.date);
+  if (todayDay === undefined || lastDay === undefined || todayDay - lastDay > 6) return undefined;
+  const cutoff = todayDay - 6;
+  let baseline = g.startValue;
+  for (const r of rows) {
+    const d = epochDayOfIso(r.date);
+    if (d !== undefined && d < cutoff) baseline = r.value;
+  }
+  const diff = last.value - baseline;
+  return dir * diff > 0 ? `${signed(diff, g.prefix, locale)} this week` : undefined;
+}
+
+/** The share of the way ("To go"'s hint): "<1%" for a start that moved but rounds to nothing ("0%" only scolds). */
+export function percentLabel(progress: number): string {
+  const pct = Math.round(progress * 100);
+  return pct === 0 && progress > 0 ? "<1%" : `${pct}%`;
 }

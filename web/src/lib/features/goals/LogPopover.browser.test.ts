@@ -2,7 +2,7 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import { page, userEvent } from "vitest/browser";
 import "../../ui/tokens.css";
 import { EntityKind, Op } from "../../core/pb/todopia/sync/v1/entities_pb";
-import { manualFrames, mountGoalPage, reducedMotion } from "../../../../test/goal-page-harness";
+import { manualFrames, mountGoalPage, reducedMotion, openHistory } from "../../../../test/goal-page-harness";
 
 // Log progress (goals spec §6.3, §6.5; Review Focus 4): the popover under the button, prefilled with the current value
 // and selected, its live hint; Enter logs today's value through `goal.log`, the mascot travels to it, the passed
@@ -146,6 +146,7 @@ describe("Log progress", () => {
 
   it("a refused edit of a check-in keeps its popover open with the typed value", async () => {
     const { engine } = await mountGoalPage({ canEdit: false });
+    await openHistory();
     await userEvent.click(page.getByRole("button", { name: "Check-in Nov 15: 21,700" }));
     await userEvent.click(page.getByRole("menuitem", { name: "Edit" }));
     await log("21900");

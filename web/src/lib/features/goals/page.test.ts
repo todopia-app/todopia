@@ -4,9 +4,9 @@ import { describe, expect, it } from "vitest";
 import { ScheduleKind, TaskStatus } from "../../core/pb/todopia/sync/v1/entities_pb";
 import { epochDayOfIso } from "../../core/time";
 import type { GoalNumbers } from "../../model/goal-math";
-import { goal, task } from "../../../../test/sync-fixtures";
+import { goal, goalCheckin, task } from "../../../../test/sync-fixtures";
 import { formatFull } from "../../model/goal-math";
-import { dayMonth, editableValue, fullDate, linkable, logHint, monthYear, numberCards, parseValue, signed, statusText, stepsOf, weekDone } from "./page";
+import { dayMonth, editableValue, fullDate, linkable, logHint, monthYear, numberCards, parseValue, percentLabel, rate, recentMomentum, signed, statusText, stepsOf } from "./page";
 
 // The goal page's words and lists (goals spec §6.2-§6.3), pure: the numbers' cards, the status, the log hint, the
 // parsing of a typed value, the steps.
@@ -54,7 +54,7 @@ describe("numberCards", () => {
   it("a goal with a deadline: last 30 days, needed per month, the forecast against the deadline", () => {
     const cards = numberCards(yt, base({ current: 23400, per30: 1700, neededPerMonth: 2077.3, monthsLeft: 12.6, forecast: "2028-02-10" }), L);
     expect(cards.map((c) => c.label)).toEqual(["Last 30 days", "Needed per month", "At this pace you finish"]);
-    expect(cards.map((c) => c.value)).toEqual(["+1,700 subscribers", "+2,077.3 subscribers", "Feb 2028"]);
+    expect(cards.map((c) => c.value)).toEqual(["+1,700 subscribers", "+2,077 subscribers", "Feb 2028"]);
     expect(cards[1]!.hint).toBe("to finish by Dec 2027 · 13 months left");
     expect(cards[2]!.hint).toBe("1 month after the deadline");
     expect(numberCards(yt, base({ forecast: "2027-06-01" }), L)[2]!.hint).toBe("before the deadline");
@@ -74,7 +74,7 @@ describe("numberCards", () => {
     const cards = numberCards(yt, base({ current: 23400, progress: 0.4549, neededPerMonth: 100, monthsLeft: 20 }), L);
     expect(cards.map((c) => c.label)).toEqual(["To go", "Needed per month", "At this pace you finish"]);
     expect(cards[0]).toEqual({ label: "To go", value: "26,600 subscribers", hint: "45% of the way" });
-    expect(cards[2]).toMatchObject({ value: "—", hint: "Log progress a few times to see your pace" });
+    expect(cards[2]).toMatchObject({ value: "Warming up", hint: "Log progress a few times to see your pace" });
   });
 
   it("no pace and no deadline: the nearest milestone ahead, in either direction and any stored order", () => {
@@ -209,12 +209,6 @@ describe("steps", () => {
     expect(s.open.map((t) => t.id)).toEqual(["soon", "later", "undated"]);
     expect(s.done.map((t) => t.id)).toEqual(["now", "d12", "d10"]);
   });
-
-  it("this week counts the goal's tasks done since the week's first day", () => {
-    expect(weekDone(tasks, "yt", today, 1, ZONE)).toBe(3); // Mon Dec 7: d10, d12, now (just done here), not d6
-    expect(weekDone(tasks, "yt", today, 7, ZONE)).toBe(1); // Sun Dec 13: only the one just done
-    expect(weekDone(tasks, "yt", today, 6, ZONE)).toBe(2); // Sat Dec 12
-  });
 });
 
 describe("linkable", () => {
@@ -232,5 +226,32 @@ describe("linkable", () => {
     expect(linkable(task("c", { status: TaskStatus.WONT_DO }), "yt")).toBe(false);
     expect(linkable(task("d", { status: TaskStatus.NOTE }), "yt")).toBe(false);
     expect(linkable(task("e", { deletedAt: ts }), "yt")).toBe(false);
+  });
+});
+
+describe("recentMomentum", () => {
+  it("reports today's gain, falls back to this week's gain, and hides on flat or negative movement", () => {
+    const g = goal("yt", { startValue: 0, startDate: "2026-12-01", targetValue: 10000 });
+    expect(recentMomentum(g, [], "2026-12-15", L)).toBeUndefined();
+    expect(recentMomentum(g, [goalCheckin("c1", "yt", { date: "2026-12-15", value: 17 })], "2026-12-15", L)).toBe("+17 today");
+    expect(recentMomentum(g, [goalCheckin("c1", "yt", { date: "2026-12-12", value: 100 }), goalCheckin("c2", "yt", { date: "2026-12-15", value: 140 })], "2026-12-15", L)).toBe("+40 today");
+    expect(recentMomentum(g, [goalCheckin("c1", "yt", { date: "2026-12-05", value: 100 }), goalCheckin("c2", "yt", { date: "2026-12-12", value: 250 })], "2026-12-15", L)).toBe("+150 this week");
+    expect(recentMomentum(g, [goalCheckin("c1", "yt", { date: "2026-12-01", value: 100 })], "2026-12-15", L)).toBeUndefined();
+    expect(recentMomentum(weight, [goalCheckin("w1", "w", { date: "2026-12-15", value: 90.5 })], "2026-12-15", L)).toBe("−1.5 today");
+  });
+});
+
+describe("percentLabel and rate", () => {
+  it("a start that moved but rounds to nothing is <1 %, not 0 %", () => {
+    expect(percentLabel(0)).toBe("0%");
+    expect(percentLabel(0.0017)).toBe("<1%");
+    expect(percentLabel(0.455)).toBe("46%");
+  });
+
+  it("a rate keeps no false precision: whole from 100, one decimal from 10, two below", () => {
+    expect(rate(1828.57)).toBe(1829);
+    expect(rate(-12.34)).toBe(-12.3);
+    expect(rate(-0.9)).toBe(-0.9);
+    expect(rate(0.254)).toBe(0.25);
   });
 });

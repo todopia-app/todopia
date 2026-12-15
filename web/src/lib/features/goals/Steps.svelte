@@ -11,10 +11,9 @@
   import { Icon } from "../../ui";
   import { DragGhost, createDrag, type DropZones } from "../../widgets";
   import TaskRow from "../../widgets/TaskRow.svelte";
-  import { linkable, stepsOf, weekDone } from "./page";
+  import { linkable, stepsOf } from "./page";
 
-  // The goal's steps (goals spec §6.2): "This week: N steps done for this goal" (done from the week's first day by
-  // `week_start`), the open steps by date (unscheduled last), then those done in the last 7 days; each a `TaskRow`
+  // The goal's steps (goals spec §6.2; the simple page, owner 2026-12-15: no week count): the open steps by date (unscheduled last), then those done in the last 7 days; each a `TaskRow`
   // (its checkbox completes, a click opens the editor, which anchors to the row's `data-task-id`). "+ Add a step"
   // opens a field: each `Enter` creates a task in the Inbox linked to the goal (`task.create {goalId}`); `Esc` or
   // leaving it empty closes it. While it holds text the app's search (`search`, the ⌘F index) offers up to 6 open tasks
@@ -30,7 +29,6 @@
     commands,
     goalId,
     today,
-    weekStart,
     zone,
     search,
     zones,
@@ -42,7 +40,6 @@
     goalId: string;
     /** Today's epoch day. */
     today: number;
-    weekStart: number;
     zone: string;
     /** The app's task search: what the field offers to link. Absent, the field only creates. */
     search?: Search;
@@ -55,7 +52,6 @@
   } = $props();
 
   const steps = $derived(stepsOf(engine.tasks.values(), goalId, today, zone));
-  const week = $derived(weekDone(engine.tasks.values(), goalId, today, weekStart, zone));
   const rows: Task[] = $derived([...steps.open, ...steps.done]);
 
   // The panel takes a sidebar drag of tasks that are not this goal's steps (a selected set: those of its members).
@@ -213,9 +209,7 @@
 </script>
 
 <section class="panel" class:taking bind:this={panel} aria-labelledby="goal-steps">
-  <div class="title"><h2 id="goal-steps">Steps</h2><span>tasks for this goal</span></div>
-  <!-- A week's done steps are news worth a band; none is not (a "0" band only scolds). -->
-  {#if week > 0}<p class="week">This week: {week === 1 ? "1 step" : `${week} steps`} done for this goal</p>{/if}
+  <div class="title"><h2 id="goal-steps">Steps</h2></div>
   <div class="rows" bind:this={rowsEl}>
     {#each rows as t (t.id)}
       <!-- svelte-ignore a11y_no_static_element_interactions -->
@@ -293,35 +287,19 @@
 <style>
   .panel {
     min-width: 0;
-    padding: 1rem 1.25rem;
-    border: 1px solid color-mix(in oklch, var(--border) 48%, transparent);
     border-radius: min(var(--radius-card), 0.75rem);
-    background: color-mix(in oklch, var(--card) 75%, var(--background));
   }
   .title {
     display: flex;
     align-items: baseline;
     justify-content: space-between;
-    margin: 0 0 var(--space-3);
+    margin: 0 0 0.625rem;
   }
   h2 {
     margin: 0;
-    font-size: var(--text-14);
+    font-size: var(--text-13);
     font-weight: 600;
     letter-spacing: -0.01em;
-  }
-  .title span {
-    color: color-mix(in oklch, var(--muted-foreground) 75%, transparent);
-    font-size: var(--text-12);
-    font-weight: 400;
-  }
-  .week {
-    margin: 2px 0 var(--space-2);
-    padding: var(--space-2) var(--space-3);
-    border-radius: var(--radius-md);
-    background: var(--goal-surface);
-    color: var(--goal-ink);
-    font-size: 13px;
   }
   .row {
     position: relative;

@@ -91,6 +91,7 @@
 
   const p = $derived(Math.min(1, Math.max(0, progress(goal, value))));
   const stops = $derived(roadStops(goal, value));
+  const nextStopValue = $derived(stops.find((s) => !s.passed)?.value);
   const fromAt = $derived(from === undefined ? undefined : progress(goal, from));
   const planAt = $derived(planMark(goal, value, plan));
   const me = $derived(at(p));
@@ -225,17 +226,17 @@
 
 <svg
   class="ridge"
-  viewBox="0 0 1000 264"
+  viewBox="0 0 1000 260"
   role="img"
   aria-label="Alpine ridge climb to {formatCompact(goal.targetValue, goal.prefix, locale)}"
 >
   <defs>
     <clipPath id="{uid}-frame">
-      <rect x="0" y="4" width="1000" height="232" rx="12" />
+      <rect x="0" y="0" width="1000" height="236" />
     </clipPath>
     <linearGradient id="{uid}-sky" x1="0" y1="0" x2="0" y2="1">
       <stop offset="0%" class="sky-top" />
-      <stop offset="68%" class="sky-mid" />
+      <stop offset="62%" class="sky-mid" />
       <stop offset="100%" class="sky-horizon" />
     </linearGradient>
     <radialGradient id="{uid}-sun-glow">
@@ -250,7 +251,7 @@
   </defs>
 
   <g clip-path="url(#{uid}-frame)">
-    <rect x="0" y="4" width="1000" height="232" fill="url(#{uid}-sky)" />
+    <rect x="0" y="0" width="1000" height="236" fill="url(#{uid}-sky)" />
 
     <g class="stars" opacity={Math.max(0.08, 0.55 * (1 - p * 0.75))}>
       {#each STARS as st, i (i)}
@@ -290,7 +291,7 @@
     </g>
   </g>
 
-  <line class="ground" x1="12" y1="236" x2="988" y2="236" />
+  <line class="ground" x1="0" y1="236" x2="1000" y2="236" />
 
   <!-- Trail -->
   <path class="bed" d={TRAIL} />
@@ -322,15 +323,18 @@
   <!-- Milestones as alpine camps & summit flag -->
   {#each stops as s (s.value)}
     {@const q = at(s.at)}
+    {@const isNext = s.value === nextStopValue}
     <g
       class="stop"
       class:passed={s.passed}
+      class:next={isNext}
       class:pop={fromAt !== undefined && s.passed && s.at > fromAt}
       data-stop={s.value}
       data-passed={s.passed || undefined}
     >
       {#if s.finish}
         <g transform="translate({q.x} {q.y})">
+          {#if isNext}<circle class="beacon" cy="-16" r="20" />{/if}
           <line class="pole" x1="0" y1="0" x2="0" y2="-40" />
           <path class="flag" d="M 1 -40 L 26 -33 L 1 -25 Z" />
           <circle class="foot" r="5" />
@@ -343,6 +347,7 @@
         {/if}
       {:else}
         <g class="camp" transform="translate({q.x} {q.y})">
+          {#if isNext}<circle class="beacon" cy="-4" r="15" />{/if}
           <path class="tent-lit" d="M -10 2 L 0 -13 L 0 2 Z" />
           <path class="tent-shade" d="M 0 -13 L 10 2 L 0 2 Z" />
           <path class="tent-outline" d="M -10 2 L 0 -13 L 10 2 Z" />
@@ -516,7 +521,7 @@
   }
 
   .ground {
-    stroke: var(--border);
+    stroke: color-mix(in oklab, var(--border) 48%, transparent);
     stroke-width: 1;
   }
 
@@ -536,9 +541,9 @@
   .done-glow {
     fill: none;
     stroke: var(--goal-ink);
-    stroke-width: 13;
+    stroke-width: 14;
     stroke-linecap: round;
-    opacity: 0.22;
+    opacity: 0.28;
   }
   path.done {
     fill: none;
@@ -607,6 +612,24 @@
   }
   .passed .door {
     stroke: var(--card);
+  }
+  .beacon {
+    fill: var(--goal-ink);
+    opacity: 0.16;
+  }
+  .next .beacon {
+    animation: beacon 3s ease-in-out infinite;
+    transform-box: fill-box;
+    transform-origin: center;
+  }
+  .next .tent-outline {
+    stroke: var(--goal-ink);
+  }
+  @keyframes beacon {
+    50% {
+      opacity: 0.28;
+      transform: scale(1.16);
+    }
   }
 
   .pole {
@@ -735,7 +758,8 @@
 
   @media (prefers-reduced-motion: reduce) {
     .pop,
-    .bob {
+    .bob,
+    .next .beacon {
       animation: none;
     }
   }

@@ -3,11 +3,12 @@ import { page, userEvent } from "vitest/browser";
 import "../../ui/tokens.css";
 import { EntityKind, Op, TaskStatus } from "../../core/pb/todopia/sync/v1/entities_pb";
 import { goalCheckin } from "../../../../test/sync-fixtures";
-import { mountGoalPage, TODAY, youtube, YT } from "../../../../test/goal-page-harness";
+import { mountGoalPage, openHistory, TODAY, youtube, YT } from "../../../../test/goal-page-harness";
 
-// The goal page (goals spec §6.2): the header with the current value and the status, the road with its passed
-// milestones and the plan's ring, the three numbers, the history's last check-ins (a click edits or deletes one), the
-// steps with this week's count and "+ Add a step".
+// The goal page (goals spec §6.2; the simple page, owner 2026-12-15): the name with its status, the current value and
+// Log progress, the road with its passed milestones and the plan's ring, the next camp's distance, the steps and
+// "+ Add a step"; one click under them opens the history (the three numbers, the chart, the last check-ins — a click
+// edits or deletes one).
 
 afterEach(() => vi.restoreAllMocks());
 
@@ -18,7 +19,6 @@ describe("GoalPage", () => {
   it("shows where the goal is: the value, the target, the status and Log progress", async () => {
     await mountGoalPage();
     await expect.element(page.getByRole("heading", { level: 1, name: "50,000 YouTube subscribers" })).toBeVisible();
-    await expect.element(page.getByText("Started Sep 1, 2025 at 1,200 · deadline Dec 31, 2027")).toBeVisible();
     await expect.poll(() => document.querySelector("[data-current]")?.textContent).toBe("23,400");
     await expect.element(page.getByText("of 50,000 subscribers")).toBeVisible();
     await expect.element(page.getByRole("status", { name: "Status" })).toHaveTextContent("12 weeks behind plan");
@@ -35,10 +35,9 @@ describe("GoalPage", () => {
     expect(document.querySelector("[data-plan]")!.textContent).toContain("plan: 28k");
   });
 
-  it("a goal counted from zero says only when it started; a stop under the marker drops its label for the marker's pill", async () => {
+  it("a stop under the marker drops its label for the marker's pill", async () => {
     const g = youtube({ startValue: 0, startDate: "2026-12-01", targetValue: 100, deadline: "", milestones: [25, 50] });
     await mountGoalPage({ goal: g, checkins: [goalCheckin("a", YT, { date: TODAY, value: 25 })] });
-    await expect.element(page.getByText("Started Dec 1, 2026", { exact: true })).toBeVisible();
     await expect.poll(() => stop(25)?.hasAttribute("data-passed")).toBe(true);
     expect(stop(25)!.querySelector("text")).toBeNull();
     expect(stop(50)!.querySelector("text")!.textContent).toBe("50");
@@ -53,8 +52,11 @@ describe("GoalPage", () => {
     expect(document.querySelector("[data-plan]")).toBeNull();
   });
 
-  it("three numbers: the last 30 days, needed per month, the forecast", async () => {
+  it("the history, one click away: three numbers — the last 30 days, needed per month, the forecast", async () => {
     await mountGoalPage();
+    expect(page.getByRole("region", { name: "Numbers" }).query()).toBeNull();
+    expect(page.getByRole("region", { name: "History" }).query()).toBeNull();
+    await openHistory();
     const numbers = page.getByRole("region", { name: "Numbers" });
     await expect.element(numbers).toBeVisible();
     const cards = numbers.element().querySelectorAll("[data-number]");
@@ -62,22 +64,20 @@ describe("GoalPage", () => {
     expect(cards[0]!.textContent).toContain("+");
   });
 
-  it("on a wide area every row keeps the page's column: the numbers line up with the header and the columns", async () => {
+  it("on a wide area the page keeps one narrow column: the header, the road and the steps share its edges", async () => {
     await page.viewport(1800, 900);
     const target = document.body.appendChild(document.createElement("div"));
     target.style.cssText = "position: fixed; inset: 0; display: flex";
     try {
       await mountGoalPage({ target });
-      await expect.element(page.getByRole("region", { name: "Numbers" })).toBeVisible();
+      await expect.element(page.getByRole("region", { name: "Steps" })).toBeVisible();
       const box = (el: Element) => el.getBoundingClientRect();
-      const numbers = box(page.getByRole("region", { name: "Numbers" }).element());
       const head = box(document.querySelector("header")!);
-      const history = box(page.getByRole("region", { name: "History" }).element());
       const steps = box(page.getByRole("region", { name: "Steps" }).element());
       const road = box(document.querySelector("[data-marker]")!.closest("svg")!);
-      expect(numbers.width).toBeLessThan(target.getBoundingClientRect().width - 200);
-      for (const r of [head, road, history]) expect(Math.abs(r.left - numbers.left)).toBeLessThan(24);
-      expect(Math.abs(steps.right - numbers.right)).toBeLessThan(24);
+      expect(road.width).toBeLessThan(target.getBoundingClientRect().width - 400);
+      for (const r of [head, steps]) expect(Math.abs(r.left - road.left)).toBeLessThan(2);
+      expect(Math.abs(head.right - road.right)).toBeLessThan(2);
     } finally {
       target.remove();
       await page.viewport(1280, 800);
@@ -86,6 +86,7 @@ describe("GoalPage", () => {
 
   it("the history lists the last four check-ins with their deltas, newest first", async () => {
     await mountGoalPage();
+    await openHistory();
     await expect.poll(async () => (await historyRows()).length).toBe(4);
     const rows = await historyRows();
     expect(rows.map((r) => r.element().textContent!.replace(/\s+/g, " ").trim())).toEqual([
@@ -98,6 +99,7 @@ describe("GoalPage", () => {
 
   it("a click on a check-in offers Edit and Delete; Delete removes that day, Edit changes its value", async () => {
     const { engine } = await mountGoalPage();
+    await openHistory();
     await userEvent.click(page.getByRole("button", { name: "Check-in Dec 1: 22,600" }));
     await expect.element(page.getByRole("menuitem", { name: "Edit" })).toBeVisible();
     await userEvent.click(page.getByRole("menuitem", { name: "Delete" }));
@@ -116,15 +118,13 @@ describe("GoalPage", () => {
     expect(engine.checkins.get("c14")!.value).toBe(21900);
   });
 
-  it("steps: this week's count, the open steps, and a step's checkbox completes it", async () => {
+  it("steps: the open steps, and a step's checkbox completes it", async () => {
     const { engine } = await mountGoalPage();
     const steps = page.getByRole("region", { name: "Steps" });
-    await expect.element(steps.getByText("This week: 3 steps done for this goal")).toBeVisible();
     await expect.element(steps.getByText("Thumbnail A/B test")).toBeVisible();
     expect(steps.getByText("Not a step").query()).toBeNull();
     await userEvent.click(steps.getByRole("checkbox", { name: /Thumbnail A\/B test/ }));
     await expect.poll(() => engine.tasks.get("s4")!.status).toBe(TaskStatus.DONE);
-    await expect.element(steps.getByText("This week: 4 steps done for this goal")).toBeVisible();
   });
 
   it("the road shows the goal's steps as stones: the done ones behind the user, the open ones ahead", async () => {
@@ -174,16 +174,22 @@ describe("GoalPage", () => {
     expect(run).toHaveBeenCalledWith("goal.pin", { id: YT });
   });
 
-  it("the value reads with its percent of the way", async () => {
+  it("under the road, the one number to chase: how far the next camp is, and the week's gain", async () => {
     await mountGoalPage();
-    await expect.poll(() => document.querySelector("[data-current]")?.textContent).toBe("23,400");
-    await expect.element(page.getByText("45%", { exact: true })).toBeVisible();
+    await expect.poll(() => document.querySelector("[data-next]")?.textContent?.replace(/\s+/g, " ").trim()).toBe("1.6k to the 25k camp +800 this week");
+    expect(page.getByText("45%", { exact: true }).query()).toBeNull();
   });
 
-  it("no step done this week: no week band", async () => {
-    await mountGoalPage({ tasks: [] });
-    await expect.element(page.getByRole("button", { name: "Add a step" })).toBeVisible();
-    expect(page.getByRole("region", { name: "Steps" }).getByText(/This week/).query()).toBeNull();
+  it("past the last camp the next line counts to the summit", async () => {
+    const g = youtube({ startValue: 0, startDate: "2026-12-01", targetValue: 100, deadline: "", milestones: [25] });
+    await mountGoalPage({ goal: g, checkins: [goalCheckin("a", "yt", { date: "2026-12-01", value: 40 })] });
+    await expect.poll(() => document.querySelector("[data-next]")?.textContent?.replace(/\s+/g, " ").trim()).toBe("60 to the summit");
+  });
+
+  it("a reached goal: the next line says the summit is reached", async () => {
+    const g = youtube({ startValue: 0, startDate: "2026-12-01", targetValue: 100, deadline: "", milestones: [25] });
+    await mountGoalPage({ goal: g, checkins: [goalCheckin("a", "yt", { date: "2026-12-01", value: 100 })] });
+    await expect.poll(() => document.querySelector("[data-next]")?.textContent?.trim()).toBe("Summit reached");
   });
 
   it("+ Add a step creates a task in the Inbox linked to the goal", async () => {

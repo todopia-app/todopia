@@ -1,6 +1,7 @@
 import { create } from "@bufbuild/protobuf";
 import { TimestampSchema } from "@bufbuild/protobuf/wkt";
 import { vi } from "vitest";
+import { page, userEvent } from "vitest/browser";
 import { render } from "vitest-browser-svelte";
 import { ListKind, ScheduleKind, TaskStatus, type Goal, type GoalCheckin, type List, type Task, type UserSettings } from "../src/lib/core/pb/todopia/sync/v1/entities_pb";
 import { commandDefs, createCommands, createRegistry, loadGoalStep } from "../src/lib/commands";
@@ -96,6 +97,11 @@ export async function mountGoalPage(
     ...(o.target ? { target: o.target } : {}),
   });
   return { engine, ctx, commands, screen, fanfare, openLog: () => opener!() };
+}
+
+/** Opens the page's history (the numbers, the chart, the last check-ins), one click under the steps. */
+export async function openHistory() {
+  await userEvent.click(page.getByRole("button", { name: /^History · / }));
 }
 
 /** `prefers-reduced-motion: reduce` on (`true`) or off for what the page asks from now on. */

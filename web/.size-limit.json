@@ -20,7 +20,7 @@
   { "name": "connect", "path": ["dist/assets/consent-*.js", "dist/assets/ConnectHost-*.css", "dist/assets/assistants-words-*.js", "dist/assets/assistants-client-*.js"], "gzip": true, "limit": "4.5 KB" },
   { "name": "error messages", "path": "dist/assets/messages-*.js", "gzip": true, "limit": "1.25 KB" },
   { "name": "trash", "path": "dist/assets/trash-*.js", "gzip": true, "limit": "6 KB" },
-  { "name": "goals", "path": "dist/assets/goals-*.js", "gzip": true, "limit": "22.25 KB" },
+  { "name": "goals", "path": "dist/assets/goals-*.js", "gzip": true, "limit": "22.5 KB" },
   { "name": "task editor", "path": "dist/assets/task-editor-*.js", "gzip": true, "limit": "11.75 KB" },
   { "name": "date panel", "path": ["dist/assets/SchedulePanel-*.js", "dist/assets/MonthGrid-*.js", "dist/assets/TimeField-*.js"], "gzip": true, "limit": "7 KB" },
   { "name": "repeat section", "path": "dist/assets/RepeatSection-*.js", "gzip": true, "limit": "5 KB" },

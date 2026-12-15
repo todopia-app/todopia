@@ -31,8 +31,9 @@
   const uid = $props.id();
 
   const W = 560;
-  const H = 190;
-  const PAD = { l: 44, r: 10, t: 14, b: 22 };
+  const early = $derived(rows.length < 2);
+  const H = $derived(early ? 112 : 176);
+  const PAD = { l: 44, r: 10, t: 14, b: 20 };
   /** A forecast further out than this many times the history so far is cut at the chart's edge. */
   const FORECAST_REACH = 2;
 
@@ -131,6 +132,9 @@
     <text class="axis today-label" x={chart.today + (lateToday ? -4 : 4)} y={PAD.t - 4} text-anchor={lateToday ? "end" : "start"}>today</text>
     <circle class="dot" cx={chart.dot.x} cy={chart.dot.y} r="4.5" />
   </svg>
+  {#if early}
+    <p class="early-note">Log another check-in to trace your curve.</p>
+  {/if}
 
   {#if recent.length > 0}
     <ul class="log" aria-label="Last check-ins">
@@ -180,20 +184,16 @@
 <style>
   .panel {
     min-width: 0;
-    padding: 1rem 1.25rem;
-    border: 1px solid color-mix(in oklch, var(--border) 48%, transparent);
-    border-radius: min(var(--radius-card), 0.75rem);
-    background: color-mix(in oklch, var(--card) 75%, var(--background));
   }
   .title {
     display: flex;
     align-items: baseline;
     justify-content: space-between;
-    margin: 0 0 var(--space-3);
+    margin: 0 0 0.625rem;
   }
   h2 {
     margin: 0;
-    font-size: var(--text-14);
+    font-size: var(--text-13);
     font-weight: 600;
     letter-spacing: -0.01em;
   }
@@ -201,6 +201,11 @@
     color: color-mix(in oklch, var(--muted-foreground) 75%, transparent);
     font-size: var(--text-12);
     font-weight: 400;
+  }
+  .early-note {
+    margin: 0.25rem 0 0;
+    color: color-mix(in oklch, var(--muted-foreground) 68%, transparent);
+    font-size: var(--text-12);
   }
   .chart {
     display: block;

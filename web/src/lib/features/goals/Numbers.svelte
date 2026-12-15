@@ -20,30 +20,33 @@
   .numbers {
     display: grid;
     grid-template-columns: repeat(3, minmax(0, 1fr));
-    border-top: 1px solid color-mix(in oklch, var(--border) 45%, transparent);
+    margin-top: 1rem;
   }
   .stat {
-    padding: 0.75rem 1.25rem;
+    padding: 0.25rem 1.25rem;
+  }
+  .stat:first-child {
+    padding-left: 0;
   }
   .stat + .stat {
-    border-left: 1px solid color-mix(in oklch, var(--border) 45%, transparent);
+    border-left: 1px solid color-mix(in oklch, var(--border) 42%, transparent);
   }
   p {
     margin: 0;
   }
   .label {
-    color: color-mix(in oklch, var(--muted-foreground) 82%, transparent);
+    color: color-mix(in oklch, var(--muted-foreground) 78%, transparent);
     font-size: var(--text-11);
     font-weight: 500;
   }
   .hint {
     margin-top: 2px;
-    color: color-mix(in oklch, var(--muted-foreground) 72%, transparent);
+    color: color-mix(in oklch, var(--muted-foreground) 68%, transparent);
     font-size: var(--text-12);
   }
   .value {
     margin-top: 0.25rem;
-    font-size: 1.1875rem;
+    font-size: 1.125rem;
     font-weight: 600;
     letter-spacing: -0.02em;
     font-variant-numeric: tabular-nums;
@@ -52,10 +55,15 @@
   @media (max-width: 767px) {
     .numbers {
       grid-template-columns: minmax(0, 1fr);
+      gap: 0.75rem;
+    }
+    .stat {
+      padding: 0;
     }
     .stat + .stat {
+      padding-top: 0.75rem;
       border-left: 0;
-      border-top: 1px solid color-mix(in oklch, var(--border) 45%, transparent);
+      border-top: 1px solid color-mix(in oklch, var(--border) 42%, transparent);
     }
   }
 </style>
