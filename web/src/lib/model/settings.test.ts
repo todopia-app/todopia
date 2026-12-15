@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { AppIcon, CompletionSound, CursorSize, EntityKind, MascotLighting, Op, SidebarCovers, TemperatureUnit, TimeFormat, WeatherMode, type UserSettings } from "../core/pb/todopia/sync/v1/entities_pb";
-import { localeHour12, localeWeekStart } from "../core/time";
+import { localeWeekStart } from "../core/time";
 import {
   DEFAULT_DURATION_MIN,
   durationLabel,
@@ -56,7 +56,7 @@ describe("preferences", () => {
     const e = fakeEngine();
     expect(preferences(e, "u1")).toEqual({
       weekStart: localeWeekStart(),
-      hour12: localeHour12(),
+      hour12: false,
       defaultDurationMin: DEFAULT_DURATION_MIN,
       titleCase: false,
       hideCompleted: true,
@@ -95,9 +95,9 @@ describe("preferences", () => {
     expect(preferences(h24, "u1")).toMatchObject({ weekStart: 3, hour12: false });
   });
 
-  it("fills an unspecified week start and time format from the locale", () => {
+  it("fills an unspecified week start from the locale; an unspecified time format is 24-hour", () => {
     const e = fakeEngine({ settings: [settings("s1", "u1", { weekStart: 0, timeFormat: TimeFormat.UNSPECIFIED })] });
-    expect(preferences(e, "u1")).toMatchObject({ weekStart: localeWeekStart(), hour12: localeHour12() });
+    expect(preferences(e, "u1")).toMatchObject({ weekStart: localeWeekStart(), hour12: false });
   });
 
   it("uses the default duration for a row whose value is not valid", () => {
@@ -162,15 +162,15 @@ describe("builders", () => {
     expect(paths(m)).toEqual(["time_format"]);
     expect(m.patch.case === "userSettings" && m.patch.value.timeFormat).toBe(TimeFormat.H12);
     expect(setTimeFormat(row, "24h")).toBeNull();
-    const l = setTimeFormat(row, "locale")!;
-    expect(l.patch.case === "userSettings" && l.patch.value.timeFormat).toBe(TimeFormat.UNSPECIFIED);
-    expect(setTimeFormat(settings("s2", "u1"), "locale")).toBeNull();
+    expect(setTimeFormat(settings("s2", "u1"), "24h")).toBeNull(); // UNSPECIFIED is already 24-hour
+    const back = setTimeFormat(settings("s3", "u1", { timeFormat: TimeFormat.H12 }), "24h")!;
+    expect(back.patch.case === "userSettings" && back.patch.value.timeFormat).toBe(TimeFormat.H24);
   });
 
   it("setTimeFormat rejects a value that is not a choice", () => {
-    for (const bad of ["toString", "constructor", "bogus", ""]) expect(setTimeFormat(row, bad as "24h")).toBeNull();
-    expect(isTimeFormatChoice("12h") && isTimeFormatChoice("locale") && isTimeFormatChoice("24h")).toBe(true);
-    expect(isTimeFormatChoice("toString") || isTimeFormatChoice(undefined) || isTimeFormatChoice(2)).toBe(false);
+    for (const bad of ["toString", "constructor", "bogus", "", "locale"]) expect(setTimeFormat(row, bad as "24h")).toBeNull();
+    expect(isTimeFormatChoice("12h") && isTimeFormatChoice("24h")).toBe(true);
+    expect(isTimeFormatChoice("locale") || isTimeFormatChoice("toString") || isTimeFormatChoice(undefined) || isTimeFormatChoice(2)).toBe(false);
   });
 
   it("setDefaultDuration needs 5-1440 in steps of 5", () => {

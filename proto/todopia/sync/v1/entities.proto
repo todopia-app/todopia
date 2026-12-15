@@ -264,7 +264,7 @@ message TaskTag {
 
 // TimeFormat is the clock style of the calendar.
 enum TimeFormat {
-  TIME_FORMAT_UNSPECIFIED = 0; // follow the locale
+  TIME_FORMAT_UNSPECIFIED = 0; // 24-hour, the default (owner 2026-12-15; it followed the locale before)
   TIME_FORMAT_H24 = 1;
   TIME_FORMAT_H12 = 2;
 }

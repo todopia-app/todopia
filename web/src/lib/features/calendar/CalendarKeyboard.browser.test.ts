@@ -2,7 +2,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import "../../ui/tokens.css";
 import { ScheduleKind } from "../../core/pb/todopia/sync/v1/entities_pb";
 import { server, userEvent } from "vitest/browser";
-import { atWallTime, dateOfEpochDay, formatDay, formatTime, localeHour12, localeWeekStart, wallClock } from "../../core/time";
+import { atWallTime, dateOfEpochDay, formatDay, formatTime, localeWeekStart, wallClock } from "../../core/time";
 import { weekStartDay } from "../../model/ribbon";
 import { scheduleOf } from "../../model/schedule";
 import { preferences } from "../../model/settings";
@@ -331,7 +331,7 @@ describe("Calendar keyboard (M4c)", () => {
     m.calendar.openDraftAtSlot();
     await expect.poll(() => document.activeElement?.closest("[data-draft]")).toBeTruthy();
     const field = document.activeElement as HTMLInputElement;
-    expect(field.getAttribute("aria-label")).toContain(formatTime(slot.minute, localeHour12()));
+    expect(field.getAttribute("aria-label")).toContain(formatTime(slot.minute, false));
     const r = field.closest("[data-draft]")!.getBoundingClientRect();
     const a = area(m);
     expect(r.top).toBeGreaterThanOrEqual(a.top - 1);
@@ -388,7 +388,7 @@ describe("Calendar keyboard (M4c)", () => {
     await m.untilQuiet();
     m.calendar.openDraftAtSlot();
     await expect.poll(() => document.activeElement?.closest("[data-draft]")).toBeTruthy();
-    expect(document.activeElement!.getAttribute("aria-label")).toContain(formatTime(9 * 60, localeHour12()));
+    expect(document.activeElement!.getAttribute("aria-label")).toContain(formatTime(9 * 60, false));
     expect(document.activeElement!.getAttribute("aria-label")).toContain(formatDay(dateOfEpochDay(left), "chip"));
   });
 
@@ -584,7 +584,7 @@ describe("Calendar keyboard with the night hidden", () => {
     await frames(1);
     m.calendar.openDraftAtSlot();
     await expect.poll(() => document.activeElement?.closest("[data-draft]")).toBeTruthy();
-    expect(document.activeElement!.getAttribute("aria-label")).toContain(`, ${formatTime(420, localeHour12())}–`);
+    expect(document.activeElement!.getAttribute("aria-label")).toContain(`, ${formatTime(420, false)}–`);
     await frames(2);
     expect(inView(m, document.activeElement!.closest("[data-draft]")!)).toBe(true);
     expect(view.nightOpen).toBe(false);
@@ -596,7 +596,7 @@ describe("Calendar keyboard with the night hidden", () => {
     await m.untilQuiet();
     m.calendar.openDraftAtSlot();
     await expect.poll(() => document.activeElement?.closest("[data-draft]")).toBeTruthy();
-    expect(document.activeElement!.getAttribute("aria-label")).toContain(`, ${formatTime(600, localeHour12())}–`);
+    expect(document.activeElement!.getAttribute("aria-label")).toContain(`, ${formatTime(600, false)}–`);
     await frames(2);
     expect(inView(m, document.activeElement!.closest("[data-draft]")!)).toBe(true);
   });

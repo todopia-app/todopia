@@ -3648,7 +3648,7 @@ describe("settings commands (ADR 0011)", () => {
     expect(cmds.title("settings.weekStart", { day: 0 })).toBe("Week start: locale default");
     expect(cmds.title("settings.timeFormat", { format: "24h" })).toBe("Time format: 24-hour");
     expect(cmds.title("settings.timeFormat", { format: "12h" })).toBe("Time format: 12-hour");
-    expect(cmds.title("settings.timeFormat", { format: "locale" })).toBe("Time format: locale default");
+    expect(cmds.title("settings.timeFormat", { format: "locale" as "24h" })).toBe("Time format"); // no Locale default since 2026-12-15
     expect(cmds.title("settings.defaultDuration", { min: 60 })).toBe("Default duration: 1 h");
     expect(cmds.title("settings.defaultDuration", { min: 90 })).toBe("Default duration: 1 h 30 min");
     expect(cmds.title("settings.titleCase", { on: true })).toBe("Title case: on");
@@ -3704,9 +3704,8 @@ describe("settings commands (ADR 0011)", () => {
     expect(f.engine.settings.get("s1")?.timeFormat).toBe(TimeFormat.H12);
     expect(f.cmds.run("settings.timeFormat", { format: "24h" })).toBe("ran");
     expect(f.engine.settings.get("s1")?.timeFormat).toBe(TimeFormat.H24);
-    expect(f.cmds.run("settings.timeFormat", { format: "locale" })).toBe("ran");
-    expect(f.engine.settings.get("s1")?.timeFormat).toBe(TimeFormat.UNSPECIFIED);
-    expect(f.engine.calls.map((c) => c[0]!.mask?.paths)).toEqual([["time_format"], ["time_format"], ["time_format"]]);
+    expect(f.cmds.available("settings.timeFormat", { format: "locale" as "24h" })).toBe(false);
+    expect(f.engine.calls.map((c) => c[0]!.mask?.paths)).toEqual([["time_format"], ["time_format"]]);
     expect(f.cmds.canUndo).toBe(false);
   });
 
@@ -4390,7 +4389,7 @@ describe("M4a: palette, shortcuts and navigation commands", () => {
 
     it("settings.timeFormat and settings.defaultDuration", () => {
       const f = setup({ settings: [settings("s1", USER)] });
-      expect(rows(f, "settings.timeFormat")).toEqual(["Time format: locale default", "Time format: 24-hour", "Time format: 12-hour"]);
+      expect(rows(f, "settings.timeFormat")).toEqual(["Time format: 24-hour", "Time format: 12-hour"]);
       expect(f.cmds.variants("settings.defaultDuration")).toEqual([15, 30, 45, 60, 90, 120].map((min) => ({ min })));
       expect(rows(f, "settings.defaultDuration")).toEqual([
         "Default duration: 15 min",

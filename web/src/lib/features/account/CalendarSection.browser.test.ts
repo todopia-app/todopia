@@ -3,7 +3,7 @@ import { userEvent } from "vitest/browser";
 import { render } from "vitest-browser-svelte";
 import "../../ui/tokens.css";
 import { commandDefs, createCommands, createRegistry, type CommandContext } from "../../commands";
-import { formatTime, localeHour12 } from "../../core/time";
+import { formatTime } from "../../core/time";
 import { TimeFormat } from "../../core/pb/todopia/sync/v1/entities_pb";
 import { fakeCalendar, fakeContext, fakeEngine } from "../../../../test/commands-fixtures";
 import { settings } from "../../../../test/sync-fixtures";
@@ -29,7 +29,8 @@ afterEach(() => {
 describe("CalendarSection", () => {
   it("the time format control runs settings.timeFormat", async () => {
     const s = await setup(true);
-    await expect.element(s.screen.getByRole("radio", { name: "Locale default" })).toHaveAttribute("aria-checked", "true");
+    await expect.element(s.screen.getByRole("radio", { name: "24-hour" })).toHaveAttribute("aria-checked", "true");
+    expect(s.screen.getByRole("radiogroup", { name: "Time format" }).elements()[0]!.querySelectorAll('[role="radio"]')).toHaveLength(2);
     await userEvent.click(s.screen.getByRole("radio", { name: "12-hour" }));
     expect(s.run).toHaveBeenCalledWith("settings.timeFormat", { format: "12h" });
     expect(s.engine.settings.get("s1")!.timeFormat).toBe(TimeFormat.H12);
@@ -69,7 +70,7 @@ describe("CalendarSection", () => {
     const s = await setup(false);
     await expect.element(s.screen.getByRole("button", { name: "Week starts on Locale default" })).toBeDisabled();
     await expect.element(s.screen.getByRole("button", { name: "Default duration 1 h" })).toBeDisabled();
-    await expect.element(s.screen.getByRole("radio", { name: "Locale default" })).toBeDisabled();
+    await expect.element(s.screen.getByRole("radio", { name: "24-hour" })).toBeDisabled();
     await expect.element(s.screen.getByText("Your preferences are still loading.")).toBeVisible();
   });
 
@@ -117,8 +118,8 @@ describe("CalendarSection", () => {
     const s = await setup(true);
     const from = s.screen.getByRole("combobox", { name: "From" });
     const to = s.screen.getByRole("combobox", { name: "To" });
-    await expect.element(from).toHaveValue(formatTime(1380, localeHour12()));
-    await expect.element(to).toHaveValue(formatTime(420, localeHour12()));
+    await expect.element(from).toHaveValue(formatTime(1380, false));
+    await expect.element(to).toHaveValue(formatTime(420, false));
     await from.fill("1:00");
     await userEvent.keyboard("{Enter}");
     expect(s.run).toHaveBeenCalledWith("calendar.nightHours", { start: 60, end: 420 });

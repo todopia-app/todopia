@@ -2,7 +2,7 @@ import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import "../../ui/tokens.css";
 import { RepeatMode, ScheduleKind, TaskStatus } from "../../core/pb/todopia/sync/v1/entities_pb";
 import { userEvent } from "vitest/browser";
-import { dateOfEpochDay, formatDay, formatTimeRange, localeHour12 } from "../../core/time";
+import { dateOfEpochDay, formatDay, formatTimeRange } from "../../core/time";
 import { scheduleOf } from "../../model/schedule";
 import { celebrate } from "../../ui";
 import { indexedEngine, isoOf, mountCalendar, reactiveView, timed, today } from "../../../../test/calendar-harness";
@@ -50,7 +50,7 @@ describe("Calendar occurrences (M5b)", () => {
       expect(icon.getAttribute("width")).toBe("16");
     }
     expect(cardOf(m, "t2")!.querySelector("svg:not(.check svg)")).toBeNull();
-    const ends = formatTimeRange(600, 660, localeHour12());
+    const ends = formatTimeRange(600, 660, false);
     const range = `${ends.start}–${ends.end}`;
     expect(openOf(m, "t1")!.getAttribute("aria-label")).toBe(`Stand-up, ${formatDay(dateOfEpochDay(now), "chip")}, ${range}, repeats`);
     expect(openOf(m, `t1/${isoOf(now + 1)}`)!.getAttribute("aria-label")).toBe(`Stand-up, ${formatDay(dateOfEpochDay(now + 1), "chip")}, ${range}, upcoming occurrence`);

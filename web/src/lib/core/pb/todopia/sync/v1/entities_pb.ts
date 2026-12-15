@@ -1908,7 +1908,7 @@ export const CheckinSourceSchema: GenEnum<CheckinSource> = /*@__PURE__*/
  */
 export enum TimeFormat {
   /**
-   * follow the locale
+   * 24-hour, the default (owner 2026-12-15; it followed the locale before)
    *
    * @generated from enum value: TIME_FORMAT_UNSPECIFIED = 0;
    */

@@ -275,7 +275,7 @@ func TestDueRowSentOnceAndRescheduled(t *testing.T) {
 	}
 	s := sends[0]
 	want := loop.Payload{V: 1, Task: id.String(), Occ: "2026-11-12", Title: "Stand-up", List: "Inbox", Kind: "timed",
-		Start: "2026-11-12T11:00:00Z", Clock: "locale", FireAt: "2026-11-12T10:45:00Z"}
+		Start: "2026-11-12T11:00:00Z", Clock: "24h", FireAt: "2026-11-12T10:45:00Z"}
 	if s.Payload != want || s.Sub != e.sub {
 		t.Fatalf("send %+v to %v\nwant %+v to %v", s.Payload, s.Sub, want, e.sub)
 	}

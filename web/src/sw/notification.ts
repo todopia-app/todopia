@@ -66,11 +66,10 @@ function read(p: unknown, nowMs: number, o: { locale?: string; zone?: string }):
   return { title: `${title.trim() === "" ? "Untitled task" : title} · ${when}`, options };
 }
 
-/** `clock` from the user's time format: 24h, 12h, or the locale's own (anything else). */
+/** `clock` from the user's time format: 12h, else 24h (the default for everyone, owner 2026-12-15). */
 function clockOptions(clock: unknown): Intl.DateTimeFormatOptions {
-  if (clock === "24h") return { hour: "2-digit", minute: "2-digit", hourCycle: "h23" };
   if (clock === "12h") return { hour: "numeric", minute: "2-digit", hour12: true };
-  return { hour: "numeric", minute: "2-digit" };
+  return { hour: "2-digit", minute: "2-digit", hourCycle: "h23" };
 }
 
 /** The civil date of an instant in a zone, as days since 1970-01-01. */

@@ -44,11 +44,8 @@ describe("notificationOf: a timed reminder", () => {
     expect(notificationOf({ ...timed, clock: "12h" }, FIRE, BERLIN).title).toBe("Stand-up · 10:00 AM");
   });
 
-  it("the locale clock leaves the hour cycle to the locale", () => {
+  it("a payload from before the 24-hour default (clock \"locale\") reads 24-hour, whatever the locale", () => {
     expect(notificationOf({ ...timed, clock: "locale" }, FIRE, { locale: "en-US", zone: "Europe/Berlin" }).title).toBe(
-      "Stand-up · 10:00 AM",
-    );
-    expect(notificationOf({ ...timed, clock: "locale" }, FIRE, { locale: "de-DE", zone: "Europe/Berlin" }).title).toBe(
       "Stand-up · 10:00",
     );
   });
@@ -82,8 +79,8 @@ describe("notificationOf: a timed reminder", () => {
     expect(notificationOf({ ...timed, list: "" }, FIRE, BERLIN).options).not.toHaveProperty("body");
   });
 
-  it("an unknown clock reads as the locale's", () => {
-    expect(notificationOf({ ...timed, clock: "36h" }, FIRE, { locale: "de-DE", zone: "Europe/Berlin" }).title).toBe(
+  it("an unknown clock reads 24-hour", () => {
+    expect(notificationOf({ ...timed, clock: "36h" }, FIRE, { locale: "en-US", zone: "Europe/Berlin" }).title).toBe(
       "Stand-up · 10:00",
     );
   });

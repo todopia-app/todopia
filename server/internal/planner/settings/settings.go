@@ -18,7 +18,7 @@ import (
 // Bounds of the preferences, mirrored by the migration's CHECK constraints.
 const (
 	maxWeekStart       = 7    // ISO weekday, 1 Monday ... 7 Sunday; 0 follows the locale
-	maxTimeFormat      = 2    // 0 follows the locale, 1 = 24-hour, 2 = 12-hour
+	maxTimeFormat      = 2    // 0 (unset) and 1 = 24-hour, 2 = 12-hour
 	maxCompletionSound = 3    // 1 = bubble, 2 = glass, 3 = off; 0 (unspecified) is refused
 	maxCursorSize      = 3    // 1 = small, 2 = medium, 3 = big; 0 (unspecified) is refused
 	maxSidebarCovers   = 2    // 1 = the photo, 2 = a thumbnail; 0 (unspecified) is refused

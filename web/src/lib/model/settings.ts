@@ -1,7 +1,7 @@
 import { create } from "@bufbuild/protobuf";
 import { AppIcon, CompletionSound, CursorSize, EntityKind, MascotLighting, Op, SidebarCovers, TemperatureUnit, TimeFormat, UserSettingsSchema, WeatherMode, type UserSettings } from "../core/pb/todopia/sync/v1/entities_pb";
 import { MutationSchema, type Mutation } from "../core/pb/todopia/sync/v1/sync_pb";
-import { isZoneName, localeHour12, localeWeekStart } from "../core/time";
+import { isZoneName, localeWeekStart } from "../core/time";
 import type { AppIconStyle } from "../ui/theme-icon";
 import type { ThemeChoice } from "../ui/themes/catalog";
 import type { SyncEngine } from "../sync";
@@ -94,11 +94,10 @@ const DURATION_STEP = 5;
 /** ISO weekday names, Monday first (`WEEKDAYS[weekStart - 1]`). */
 export const WEEKDAYS = ["Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday", "Sunday"] as const;
 
-/** The row's `time_format` as a choice: "locale" = follow the locale. */
-export type TimeFormatChoice = "locale" | "24h" | "12h";
+/** The row's `time_format` as a choice: UNSPECIFIED reads as 24-hour, the default for everyone (owner 2026-12-15). */
+export type TimeFormatChoice = "24h" | "12h";
 
 const FORMATS: Record<TimeFormatChoice, TimeFormat> = {
-  locale: TimeFormat.UNSPECIFIED,
   "24h": TimeFormat.H24,
   "12h": TimeFormat.H12,
 };
@@ -212,12 +211,12 @@ export function isTimeFormatChoice(v: unknown): v is TimeFormatChoice {
   return typeof v === "string" && Object.hasOwn(FORMATS, v);
 }
 
-/** The user's preferences; the locale defaults alone while there is no row (or no user) yet. */
+/** The user's preferences; the defaults (the week start from the locale) while there is no row (or no user) yet. */
 export function preferences(engine: Pick<SyncEngine, "settingsOf">, userId: string | undefined): Preferences {
   const s = userId === undefined ? undefined : engine.settingsOf(userId);
   return {
     weekStart: s && s.weekStart > 0 ? s.weekStart : localeWeekStart(),
-    hour12: s && s.timeFormat !== TimeFormat.UNSPECIFIED ? s.timeFormat === TimeFormat.H12 : localeHour12(),
+    hour12: s?.timeFormat === TimeFormat.H12, // 24-hour unless chosen otherwise
     defaultDurationMin: s && isDefaultDuration(s.defaultDurationMin) ? s.defaultDurationMin : DEFAULT_DURATION_MIN,
     titleCase: s?.titleCase ?? false,
     hideCompleted: s?.hideCompleted ?? true, // a new user's default, as the server's row (UX polish 4)
@@ -289,12 +288,11 @@ export function setWeekStart(s: UserSettings, day: number): Mutation | null {
   return update(s, { weekStart: day }, ["week_start"]);
 }
 
-/** Nothing when unchanged. */
+/** Nothing when unchanged (UNSPECIFIED is already 24-hour). */
 export function setTimeFormat(s: UserSettings, choice: TimeFormatChoice): Mutation | null {
   if (!isTimeFormatChoice(choice)) return null;
-  const timeFormat = FORMATS[choice];
-  if (s.timeFormat === timeFormat) return null;
-  return update(s, { timeFormat }, ["time_format"]);
+  if ((s.timeFormat === TimeFormat.H12) === (choice === "12h")) return null;
+  return update(s, { timeFormat: FORMATS[choice] }, ["time_format"]);
 }
 
 /** Nothing when unchanged or not 5-1440 in steps of 5. */

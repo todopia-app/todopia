@@ -58,7 +58,6 @@ import type { Command, CommandContext } from "../types";
 const FORMAT_TITLES: Record<TimeFormatChoice, string> = {
   "24h": "24-hour",
   "12h": "12-hour",
-  locale: "locale default",
 };
 
 const SOUND_TITLES: Record<CompletionSoundChoice, string> = { bubble: "Bubble", glass: "Glass", off: "Off" };
@@ -67,7 +66,7 @@ const CURSOR_TITLES: Record<CursorSizeChoice, string> = { small: "Small", medium
 
 // The argument sets the palette offers (ADR 0013); `when` stays the authority for what is valid.
 const WEEK_STARTS = [0, 1, 2, 3, 4, 5, 6, 7];
-const FORMAT_CHOICES: readonly TimeFormatChoice[] = ["locale", "24h", "12h"];
+const FORMAT_CHOICES: readonly TimeFormatChoice[] = ["24h", "12h"];
 const DURATIONS = [15, 30, 45, 60, 90, 120];
 const SOUND_CHOICES: readonly CompletionSoundChoice[] = ["bubble", "glass", "off"];
 const COVERS_TITLES: Record<SidebarCoversChoice, string> = { photo: "Photo", thumbnail: "Thumbnail" };

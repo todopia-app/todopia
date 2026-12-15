@@ -3,7 +3,7 @@ import "../../ui/tokens.css";
 import { ScheduleKind, TaskStatus } from "../../core/pb/todopia/sync/v1/entities_pb";
 import { page, userEvent } from "vitest/browser";
 import { createRawSnippet } from "svelte";
-import { dateOfEpochDay, formatMonthSpan, formatTime, localeHour12, localeWeekStart } from "../../core/time";
+import { dateOfEpochDay, formatMonthSpan, formatTime, localeWeekStart } from "../../core/time";
 import { weekStartDay } from "../../model/ribbon";
 import { sameSchedule, scheduleOf } from "../../model/schedule";
 import { celebrate, COMPLETE_MS, onDayClosed } from "../../ui";
@@ -463,8 +463,8 @@ describe("Calendar", () => {
     expect(getComputedStyle(bar("Long")).borderLeftWidth).toBe("0px");
     expect(getComputedStyle(bar("Short")).borderLeftWidth).toBe("0px");
     const night = bar("Night");
-    expect([...night.querySelectorAll(".time, .title")].map((e) => e.textContent)).toEqual([formatTime(22 * 60, localeHour12()), "Night"]);
-    expect(night.querySelector("button")!.getAttribute("aria-label")).toMatch(new RegExp(`^Night, .* – .*, from ${formatTime(22 * 60, localeHour12())}$`));
+    expect([...night.querySelectorAll(".time, .title")].map((e) => e.textContent)).toEqual([formatTime(22 * 60, false), "Night"]);
+    expect(night.querySelector("button")!.getAttribute("aria-label")).toMatch(new RegExp(`^Night, .* – .*, from ${formatTime(22 * 60, false)}$`));
   });
 
   it("a done card or bar keeps its title whole: no strike-through, mounted done or completed here (UX polish 3)", async () => {

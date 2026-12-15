@@ -505,7 +505,7 @@ public nonisolated enum Todopia_Sync_V1_CheckinSource: SwiftProtobuf.Enum, Swift
 public nonisolated enum Todopia_Sync_V1_TimeFormat: SwiftProtobuf.Enum, Swift.CaseIterable {
   public typealias RawValue = Int
 
-  /// follow the locale
+  /// 24-hour, the default (owner 2026-12-15; it followed the locale before)
   case unspecified // = 0
   case h24 // = 1
   case h12 // = 2

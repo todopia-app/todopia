@@ -191,12 +191,6 @@ export function localeWeekStart(locale?: string): number {
   return day !== undefined && day >= 1 && day <= 7 ? day : 1;
 }
 
-/** Whether the locale shows a 12-hour clock. */
-export function localeHour12(locale?: string): boolean {
-  const cycle = new Intl.DateTimeFormat(resolvedLocale(locale), { hour: "numeric" }).resolvedOptions().hourCycle;
-  return cycle === "h11" || cycle === "h12";
-}
-
 /**
  * A typed time as a minute of day: `9`, `930`, `9:30`, `21:30`, `9:30pm`, `12am`. Null when it is
  * not a time of day (`24:00`, `abc`, `9:60`, `13pm`).

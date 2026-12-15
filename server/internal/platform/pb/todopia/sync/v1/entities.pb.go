@@ -559,7 +559,7 @@ func (CheckinSource) EnumDescriptor() ([]byte, []int) {
 type TimeFormat int32
 
 const (
-	TimeFormat_TIME_FORMAT_UNSPECIFIED TimeFormat = 0 // follow the locale
+	TimeFormat_TIME_FORMAT_UNSPECIFIED TimeFormat = 0 // 24-hour, the default (owner 2026-12-15; it followed the locale before)
 	TimeFormat_TIME_FORMAT_H24         TimeFormat = 1
 	TimeFormat_TIME_FORMAT_H12         TimeFormat = 2
 )

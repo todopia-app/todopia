@@ -107,7 +107,7 @@ func TestPayloadOccurrenceAndStart(t *testing.T) {
 }
 
 func TestPayloadClock(t *testing.T) {
-	for format, want := range map[int16]string{0: "locale", 1: "24h", 2: "12h", 7: "locale"} {
+	for format, want := range map[int16]string{0: "24h", 1: "24h", 2: "12h", 7: "24h"} {
 		if got := loop.Clock(format); got != want {
 			t.Errorf("Clock(%d) = %q, want %q", format, got, want)
 		}

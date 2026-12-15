@@ -26,7 +26,6 @@
   /** The durations the menu offers; the command accepts any valid one. */
   const DURATIONS = [15, 30, 45, 60, 90, 120] as const;
   const FORMATS: { value: TimeFormatChoice; label: string }[] = [
-    { value: "locale", label: "Locale default" },
     { value: "24h", label: "24-hour" },
     { value: "12h", label: "12-hour" },
   ];

@@ -5,5 +5,5 @@ import type { TimeFormatChoice } from "../../model/settings";
 // settings chunk reads it, so it stays out of the shell (task cover R9 size lever).
 
 export function timeFormatChoice(s: UserSettings | undefined): TimeFormatChoice {
-  return s?.timeFormat === TimeFormat.H24 ? "24h" : s?.timeFormat === TimeFormat.H12 ? "12h" : "locale";
+  return s?.timeFormat === TimeFormat.H12 ? "12h" : "24h"; // UNSPECIFIED is 24-hour
 }

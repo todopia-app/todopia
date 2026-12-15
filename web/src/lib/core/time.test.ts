@@ -23,7 +23,6 @@ import {
   isZoneName,
   isoOfEpochDay,
   localDay,
-  localeHour12,
   localeWeekStart,
   minuteOfDay,
   nowInstant,
@@ -353,11 +352,6 @@ describe("locale", () => {
   it("week start of the default locale is an ISO weekday", () => {
     expect(localeWeekStart()).toBeGreaterThanOrEqual(1);
     expect(localeWeekStart()).toBeLessThanOrEqual(7);
-  });
-
-  it("hour cycle", () => {
-    expect(localeHour12("en-US")).toBe(true);
-    expect(localeHour12("de-DE")).toBe(false);
   });
 });
 

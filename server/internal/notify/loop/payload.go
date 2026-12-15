@@ -71,16 +71,13 @@ func NewPayload(t task.Task, occ recurrence.Day, fireAt time.Time, list string, 
 // Encode is the payload's JSON.
 func (p Payload) Encode() ([]byte, error) { return json.Marshal(p) }
 
-// Clock is the payload's clock for a user's time_format: 1 → 24h, 2 → 12h,
-// anything else follows the locale.
+// Clock is the payload's clock for a user's time_format: 2 → 12h, anything
+// else (0, unset, included) → 24h, the default for everyone (owner 2026-12-15).
 func Clock(timeFormat int16) string {
-	switch timeFormat {
-	case 1:
-		return "24h"
-	case 2:
+	if timeFormat == 2 {
 		return "12h"
 	}
-	return "locale"
+	return "24h"
 }
 
 // Topic is the push's Topic for (task, reminder code): base64url(SHA-256(task
