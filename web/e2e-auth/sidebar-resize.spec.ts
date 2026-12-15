@@ -109,7 +109,13 @@ test("a window too narrow for the widest panel keeps the calendar 360 px wide", 
   await page.keyboard.press("End");
   await expect(handle(page)).toHaveAttribute("aria-valuemax", "540");
   await expect.poll(() => widthOf(page)).toBe(540);
-  expect(Math.round((await calendar(page).boundingBox())!.width)).toBe(360);
+  // The calendar's slot (its framed box and the frame's margins: the inset canvas, quiet UI polish) keeps 360 px.
+  const slot = await calendar(page).evaluate((el) => {
+    const main = el.closest("main")!;
+    const s = getComputedStyle(main);
+    return main.getBoundingClientRect().width + parseFloat(s.marginLeft) + parseFloat(s.marginRight);
+  });
+  expect(Math.round(slot)).toBe(360);
 });
 
 test("] hides and shows the whole panel; the top bar's toggle does the same and stays in its place at the bar's end; it survives a reload", async ({ browser }) => {

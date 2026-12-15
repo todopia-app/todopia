@@ -58,11 +58,13 @@ test("the chip takes its colour from the theme", async ({ browser }) => {
   await page.getByRole("button", { name: /^Oslo/ }).first().click();
   await page.keyboard.press("Escape");
 
-  // The chip sets no colour of its own: it is the date cell's text colour (a token), in each scheme.
+  // The chip sets no colour of its own: it is the date cell's text colour (a token), in each scheme, at its own alpha
+  // (quiet UI polish: the token mixed toward transparent).
+  const opaque = (c: string) => c.replace(/ \/ [\d.]+\)$/, ")");
   const colours = async () => {
     const c = chip(page, today);
     await expect(c).toBeVisible();
-    return { chip: await c.evaluate((e) => getComputedStyle(e).color), cell: await page.locator(`.date-cell[data-date="${today}"]`).evaluate((e) => getComputedStyle(e).color) };
+    return { chip: opaque(await c.evaluate((e) => getComputedStyle(e).color)), cell: await page.locator(`.date-cell[data-date="${today}"]`).evaluate((e) => getComputedStyle(e).color) };
   };
   await page.emulateMedia({ colorScheme: "light" });
   const light = await colours();

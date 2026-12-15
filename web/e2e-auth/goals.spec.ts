@@ -68,6 +68,8 @@ test("a goal: create with a start, log past a milestone, link a task, reload, de
   await blur(page);
   await page.keyboard.press("d");
   await expect(calendarControls(page).getByRole("button", { name: /^Calendar view/ })).toHaveText("Day");
+  // The Day view opens on the week's first day; today (the tasks' day) is another day but on a Monday.
+  await page.keyboard.press("t");
   await createTimedTasks(page, account.workspaceId, [{ date: today, minute: 10 * 60, dur: 120 }], "Video");
   const task = `Video ${today} #1`;
   let editor = await openCard(page, task);
@@ -179,6 +181,8 @@ test("the steps' field links and creates; the steps keep a dragged order and one
   await blur(page);
   await page.keyboard.press("d");
   await expect(calendarControls(page).getByRole("button", { name: /^Calendar view/ })).toHaveText("Day");
+  // The Day view opens on the week's first day; today (the tasks' day) is another day but on a Monday.
+  await page.keyboard.press("t");
   await expect(goalMark(page, existing)).toBeVisible();
   await page.context().close();
 });
