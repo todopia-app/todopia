@@ -114,8 +114,9 @@ section ".env values"
 if [ -n "$envfile" ]; then
 	while IFS= read -r kv; do
 		key="${kv%%=*}" value="${kv#*=}"
-		# public by nature: an AWS region, the product's own contact and URLs
-		case "$key" in TP_SES_REGION | TP_VAPID_SUBJECT | TP_MAIL_FROM | TP_PUBLIC_ORIGIN | TP_NATIVE_REDIRECT_URI) continue ;; esac
+		# public by nature: an AWS region, the product's own contact and URLs, and the Google OAuth client id (it is in
+		# every sign-in's address, and /help/google-workspace prints it for a Workspace admin; its secret stays checked)
+		case "$key" in TP_SES_REGION | TP_VAPID_SUBJECT | TP_MAIL_FROM | TP_PUBLIC_ORIGIN | TP_NATIVE_REDIRECT_URI | TP_GOOGLE_CLIENT_ID) continue ;; esac
 		value="$(printf '%s' "$value" | sed -E 's/^"(.*)"$/\1/; s/^'"'"'(.*)'"'"'$/\1/')"
 		[ "${#value}" -ge 8 ] || continue
 		while IFS= read -r line; do hit ".env value of $key: ${line%%:*}:$(echo "$line" | cut -d: -f2)"; done < <(
