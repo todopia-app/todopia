@@ -772,7 +772,7 @@ describe("calendar gestures: the header's bottom border", () => {
     expect(headerH(m)).toBe(3 * LANE + PAD);
   });
 
-  it("stops at the lanes in use and a free one: a taller header would only add empty lanes", async () => {
+  it("allows setting a fixed header height up to 8 lanes regardless of current bar count", async () => {
     const h = home();
     const m = await mount([allDay("a", h + 1, h + 1), allDay("b", h + 1, h + 1)], { headerLanes: 1 });
     const run = vi.spyOn(m.commands, "run");
@@ -781,11 +781,11 @@ describe("calendar gestures: the header's bottom border", () => {
     const p = press(c.x, c.y);
     await p.to(c.x, c.y + 6);
     await p.to(c.x, c.y + 10 * LANE);
-    expect(headerH(m)).toBe(3 * LANE + PAD);
+    expect(headerH(m)).toBe(8 * LANE + PAD);
     p.up();
-    expect(runs(run)).toEqual([["calendar.setHeaderLanes", { n: 3 }]]);
+    expect(runs(run)).toEqual([["calendar.setHeaderLanes", { n: 8 }]]);
     await frames(2);
-    expect(headerH(m)).toBe(3 * LANE + PAD);
+    expect(headerH(m)).toBe(8 * LANE + PAD);
   });
 
   it("an expanded header stops at 8 lanes (the ninth scrolls); a drag of its border from there runs {n: 7}", async () => {

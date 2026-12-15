@@ -57,9 +57,6 @@
     text-align: left;
     cursor: var(--cursor-hand);
     opacity: 0;
-    transition:
-      opacity var(--transition-duration-fast) var(--ease-out),
-      background-color var(--transition-duration-fast) var(--ease-out);
   }
   .add:hover,
   .add:focus,
@@ -92,11 +89,6 @@
   @media (pointer: coarse) {
     .add {
       opacity: 1;
-    }
-  }
-  @media (prefers-reduced-motion: reduce) {
-    .add {
-      transition: none;
     }
   }
 </style>

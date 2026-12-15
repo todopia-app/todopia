@@ -1343,9 +1343,6 @@
     font-size: var(--text-12);
     text-align: left;
     cursor: var(--cursor-hand);
-    transition:
-      background-color var(--transition-duration-fast) var(--ease-out),
-      color var(--transition-duration-fast) var(--ease-out);
   }
   .toggle.group {
     color: var(--foreground);

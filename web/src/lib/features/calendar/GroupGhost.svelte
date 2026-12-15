@@ -74,8 +74,5 @@
     line-height: 1.25rem;
     text-align: center;
   }
-  /* Unchanged / no-op drop keeps the selection tint (quiet UI: returning a group to its origin shouldn't flash grey). */
-  .blocked .box {
-    opacity: 1;
-  }
+  /* Unchanged / no-op drop keeps the selection tint (class `.blocked` stays on the DOM for state/tests). */
 </style>

@@ -98,18 +98,14 @@
     if (range) {
       if (s.kind !== "header") return undefined;
       const place = ghost.proposal.kind === "change" ? ghost.proposal.place : undefined;
-      const scrolled = document.querySelector("[data-header-box]")?.scrollTop ?? 0;
-      let fallbackY = 0;
-      if (place === undefined && header) {
-        if (create) {
-          fallbackY = freeLane(header, s.from, s.to) * LANE_PX - scrolled;
-        } else if (ghost.proposal.kind === "change") {
-          const id = ghost.proposal.id;
-          const own = header.lanes.find((l) => l.itemId === id || header.items.get(l.itemId)?.task === id);
-          if (own) fallbackY = own.lane * LANE_PX - scrolled;
-        }
-      }
-      const y = (place === undefined ? fallbackY : place.y) + INSET;
+      const id = ghost.proposal.kind === "change" ? ghost.proposal.id : "";
+      const lane =
+        place !== undefined || !header
+          ? 0
+          : create
+            ? freeLane(header, s.from, s.to)
+            : (header.lanes.find((l) => l.id === id || header.items.get(l.id)?.task === id)?.lane ?? 0);
+      const y = (place ? place.y : header ? lane * LANE_PX - (document.querySelector("[data-header-box]")?.scrollTop ?? 0) : 0) + INSET;
       return { x: (s.from - range.from) * g.colW + INSET, y, w: (s.to - s.from + 1) * g.colW - 2 * INSET, h: LANE_PX - 2 * INSET };
     }
     if (s.kind !== "grid") return undefined;
@@ -277,10 +273,7 @@
       bottom: 0.3125rem;
     }
   }
-  /* Unchanged / no-op drop keeps the card's own hue (quiet UI: returning a card to its origin shouldn't flash grey). */
-  .blocked {
-    opacity: 1;
-  }
+  /* Unchanged / no-op drop keeps the card's own hue (class `.blocked` stays on the DOM for state/tests). */
   /* A sidebar set's size (multi-selection §7), a copy's "+": a small pill in the ghost's corner, a circle while it holds one character. */
   .count {
     position: absolute;

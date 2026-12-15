@@ -70,7 +70,7 @@
     group,
     onpick,
     calendarsOpen = false,
-    calendarsAnchor,
+    calendarsTarget,
     calendarsNotice,
     oncloseCalendars,
     toolbarTarget,
@@ -95,8 +95,8 @@
     onpick?: (items: readonly SelectionItem[], how: "replace" | "add" | "toggle") => void;
     /** The Calendars window is open (the app's overlay `calendars`, ADR 0045): the toolbar's button opens it, `calendars.open` too. */
     calendarsOpen?: boolean;
-    /** When the shell hosts the Calendars toggle in the top bar's right tools (wide screen), anchor the window there instead of rendering a button in `.view-group`. */
-    calendarsAnchor?: HTMLElement | null;
+    /** Optional top-bar slot (`Shell.svelte`) to portal the Calendars toggle into on wide screens (anchoring `bottom-end`). */
+    calendarsTarget?: HTMLElement;
     /** The connect result the window opens with (`#calendars=<result>`), if any. */
     calendarsNotice?: ConnectNotice;
     /** Closes the window (`Esc`, a press outside, the button again). */
@@ -258,7 +258,7 @@
     prefs: () => prefs,
     editorOpen: () => editorOpen(),
     header: () => cal.header,
-    headerMaxLanes: () => fitLanes,
+    headerMaxLanes: () => MAX_HEADER_LANES,
     onband: addBand,
     // A drag of a member's body moves the whole set (spec §6.1): its items and the keys its outline uses.
     group: () => (group === undefined ? undefined : { items: group.items, keys: groupKeys }),
@@ -771,10 +771,9 @@
   }
 
   /**
-   * The header's height (UX polish, 2026-11-19): the lanes the days on screen use (at the last rest,
-   * the ribbon's `visibleDays()`, so it changes with the period, never mid-scroll) plus one free lane
-   * (a click there creates an all-day task, a drop lands there), at most the user's cap (`headerLanes`,
-   * set by dragging the header's border) or, expanded, `MAX_HEADER_LANES`. Bars beyond it scroll.
+   * The header's height (quiet UI): collapsed, fixed at `v.headerLanes` (default 2, resizable 1–8 via the border) so
+   * horizontal scrolling across weeks never jumps the time grid below. Expanded (`all day ⌄`), grows dynamically to
+   * fit the visible days' bars plus one free lane (from `v.headerLanes` up to `MAX_HEADER_LANES`). Bars beyond it scroll.
    */
   const onScreen = $derived(ribbon?.visibleDays() ?? { from: initialDay, to: initialDay + days - 1 });
   /** Header bars on the days on screen, with their lanes. */
@@ -789,10 +788,10 @@
   });
   /** The lanes in use on the days on screen. */
   const usedLanes = $derived(screenBars.reduce((n, b) => Math.max(n, b.lane + 1), 0));
-  /** Every lane in use and the free one: the most the header ever needs. */
+  /** Every lane in use and one free lane for clicking/dropping, capped at `MAX_HEADER_LANES`. */
   const fitLanes = $derived(Math.min(MAX_HEADER_LANES, usedLanes + 1));
-  const shownLanes = $derived(Math.min(fitLanes, v.headerExpanded ? MAX_HEADER_LANES : v.headerLanes));
-  /** Bars on the days on screen that the collapsed header does not show (the corner's "+N"). */
+  const shownLanes = $derived(v.headerExpanded ? Math.max(v.headerLanes, fitLanes) : v.headerLanes);
+  /** Bars on the days on screen that the collapsed header does not show (the corner's disclosure). */
   const hiddenBars = $derived(screenBars.filter((b) => b.lane >= v.headerLanes).length);
   const headerPx = $derived(shownLanes * LANE_PX + HEADER_PAD);
   /** The header bars that slide aside while a drop on the header shows its place (ADR 0021): item key → px down. */
@@ -839,8 +838,8 @@
     };
   });
   $effect(() => weather?.store.use(prefs.weatherPlace, cal.zone));
-  /** The corner's toggle: only when collapsing hides bars on the days on screen ("+N" collapsed, a chevron expanded). */
-  const expandable = $derived(hiddenBars > 0);
+  /** The corner's toggle: shown when collapsing hides bars, or while expanded so the user can always collapse it back. */
+  const expandable = $derived(hiddenBars > 0 || v.headerExpanded);
   const month = $derived(formatMonthSpan(left, left + days - 1));
   // The month label's dropdown (UX polish 4): a lazy chunk, loaded at the first click; open while `monthOpen`.
   let monthButton = $state<HTMLElement>();
@@ -1012,23 +1011,21 @@
       >
         <span>{viewLabel}</span><Icon name="chevron-down" size={16} />
       </button>
-      <!-- External calendars (spec 2026-11-27 §5.2): rendered in the calendar toolbar only when the shell does not host
-           its toggle in the top bar's right tools (narrow screens, isolated calendar mounts). -->
-      {#if calendarsAnchor === undefined}
-        <span class="calendars-anchor" bind:this={calendarsButton}>
-          <IconButton label="Calendars" shortcut={commands.keyFor("calendars.open")} active={calendarsOpen} onclick={() => (calendarsOpen ? oncloseCalendars?.() : commands.run("calendars.open"))}>
-            <Icon name="layers" size={15} />
-          </IconButton>
-          {#if calendarsAttention}<span class="dot" data-calendars-attention aria-hidden="true"></span>{/if}
-        </span>
-      {/if}
+      <!-- External calendars (spec 2026-11-27 §5.2): portalled into the top bar's right tools on wide screens, kept
+           beside the view switch on narrow screens and isolated mounts. -->
+      <span class="calendars-anchor" bind:this={calendarsButton} {@attach portal(calendarsTarget)}>
+        <IconButton label="Calendars" shortcut={commands.keyFor("calendars.open")} active={calendarsOpen} onclick={() => (calendarsOpen ? oncloseCalendars?.() : commands.run("calendars.open"))}>
+          <Icon name="layers" size={15} />
+        </IconButton>
+        {#if calendarsAttention}<span class="dot" data-calendars-attention aria-hidden="true"></span>{/if}
+      </span>
     </div>
     {#if calendarsOpen && CalendarsWindowView}
       <CalendarsWindowView
         engine={e}
         {commands}
-        anchor={calendarsAnchor ?? calendarsButton ?? null}
-        placement={calendarsAnchor ? "bottom-end" : "bottom-start"}
+        anchor={calendarsButton ?? null}
+        placement={calendarsTarget ? "bottom-end" : "bottom-start"}
         notice={calendarsNotice}
         onclose={() => oncloseCalendars?.()}
       />
@@ -1164,23 +1161,22 @@
       {#snippet corner()}
         <div class="all-day" style:--lane="{LANE_PX}px">
           {#if expandable}
-            <!-- The label is the disclosure (UX polish 2026-11-19): "All day ⌄" on the first lane, only while
-                 collapsing hides bars; the count of hidden bars is for screen readers only. -->
+            {@const toggleTitle = commands.title("calendar.toggleHeader")}
+            <!-- Compact disclosure aligned with the hour labels' right edge: `+N ⌄` collapsed, `⌃` expanded. -->
             <button
               type="button"
               class="toggle"
               data-no-gesture
-              aria-label={v.headerExpanded ? commands.title("calendar.toggleHeader") : `${commands.title("calendar.toggleHeader")}: ${hiddenBars} more`}
-              data-tip={commands.title("calendar.toggleHeader")}
+              aria-label={v.headerExpanded ? toggleTitle : `${toggleTitle}: ${hiddenBars} more`}
+              data-tip={v.headerExpanded ? toggleTitle : `${toggleTitle} (${hiddenBars} more)`}
               data-tip-key={commands.keyFor("calendar.toggleHeader")}
               aria-expanded={v.headerExpanded}
               onclick={() => commands.run("calendar.toggleHeader")}
             >
-              <span class="all-day-label">all day</span>
+              {#if !v.headerExpanded}<span class="all-day-label">+{hiddenBars}</span>{/if}
               <Icon name={v.headerExpanded ? "chevron-up" : "chevron-down"} size={12} />
             </button>
           {/if}
-          <!-- No label while every bar shows (quiet UI 2026-12-13): the lane says what it is by its bars. -->
         </div>
       {/snippet}
     </Ribbon>
@@ -1315,10 +1311,6 @@
     gap: var(--space-1);
     margin-inline-end: auto;
   }
-  .calendars-anchor :global(.icon-btn) {
-    width: 1.75rem;
-    height: 1.75rem;
-  }
   .calendars-anchor :global(.icon-btn:not(:hover):not(.active)) {
     color: color-mix(in oklch, var(--muted-foreground) 72%, transparent);
   }
@@ -1351,12 +1343,8 @@
     outline-offset: 1px;
   }
   @media (pointer: coarse) {
-    .view-switch,
-    .calendars-anchor :global(.icon-btn) {
+    .view-switch {
       height: 2.5rem;
-    }
-    .calendars-anchor :global(.icon-btn) {
-      width: 2.5rem;
     }
   }
   /* ‹ Today ›, plain on the bar (quiet UI 2026-12-13: no track; a fill only under the pointer). */
@@ -1665,8 +1653,9 @@
     box-sizing: border-box;
     height: var(--lane);
     padding-right: var(--space-2);
-    color: color-mix(in oklch, var(--muted-foreground) 55%, transparent);
+    color: color-mix(in oklch, var(--muted-foreground) 68%, transparent);
     font-size: var(--text-11);
+    font-variant-numeric: tabular-nums;
     white-space: nowrap;
   }
   .toggle {

@@ -482,7 +482,6 @@
     font-size: var(--text-13);
     text-align: left;
     cursor: var(--cursor-hand);
-    transition: background-color var(--transition-duration-fast) var(--ease-out);
   }
   @media (hover: hover) and (pointer: fine) {
     .toggle:hover {

@@ -144,11 +144,12 @@ describe("Calendar", () => {
     // The toggle ("+2": two bars below the set height) fits every lane and a free one (no scroll, no
     // fade), and collapses back to the set height.
     const toggle = m.el.querySelector<HTMLButtonElement>(".all-day .toggle")!;
-    expect(toggle.textContent?.trim()).toBe("all day");
+    expect(toggle.textContent?.trim()).toBe("+2");
     expect(toggle.getAttribute("aria-label")).toBe("Expand all-day lane: 2 more");
     toggle.click();
     await expect.poll(() => lanes.clientHeight).toBe(5 * 28 + 4);
     expect(view.headerExpanded).toBe(true);
+    expect(m.el.querySelector(".all-day .all-day-label")).toBeNull();
     expect(lanes.classList.contains("scrolls")).toBe(false);
     expect(fade()).toBeNull();
     m.el.querySelector<HTMLButtonElement>(".all-day .toggle")!.click();
@@ -171,9 +172,9 @@ describe("Calendar", () => {
     const labelRight = () => m.el.querySelector<HTMLElement>(".all-day")!.getBoundingClientRect().right - 8; // its padding: the hour labels' right edge
     const hour = m.el.querySelector<HTMLElement>(".hour")!.getBoundingClientRect();
     expect(corner.height).toBe(28 + 4);
-    // The label and its chevron are the button; it fits the gutter (no overflow to the left) and its
+    // The compact "+N" label and its chevron are the button; it fits the gutter (no overflow to the left) and its
     // content ends where the hour labels end.
-    expect(toggle.querySelector(".all-day-label")?.textContent).toBe("all day");
+    expect(toggle.querySelector(".all-day-label")?.textContent).toBe("+2");
     expect(toggle.querySelector("svg")).not.toBeNull();
     expect(r.left).toBeGreaterThanOrEqual(corner.left);
     expect(Math.abs(r.right - 4 - hour.right)).toBeLessThanOrEqual(1);

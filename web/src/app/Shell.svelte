@@ -29,7 +29,6 @@
     type SidePanel,
     type UiPorts,
   } from "../lib/commands";
-  import { CalendarAccountState } from "../lib/core/pb/todopia/sync/v1/entities_pb";
   import { loadUuid5 } from "../lib/core/uuid5-chunk";
   import { AccountMenu } from "../lib/features/account";
   import { Calendar, loadBand, loadDraft, loadNight, loadTaskMenu } from "../lib/features/calendar";
@@ -634,8 +633,7 @@
   }
   // The top bar's theme window (a lazy chunk, preloaded at idle): the Theme button toggles it.
   let themeAnchor = $state<HTMLElement | null>(null);
-  let calendarsAnchor = $state<HTMLElement | null>(null);
-  const calendarsAttention = $derived(engine ? engine.calendarAccounts().some((a) => a.state === CalendarAccountState.RECONNECT || a.state === CalendarAccountState.UNREACHABLE) : false);
+  let calendarsSlot = $state<HTMLElement | undefined>(undefined);
   let ThemeWindow = $state<typeof import("./ThemeWindow.svelte").default>();
   const mountThemeWindow = () => loadThemeWindow().then((m) => (ThemeWindow ??= m.default));
   preloadWhenIdle(mountThemeWindow);
@@ -997,24 +995,18 @@
             <button type="button" class="palette-key" aria-label="Commands and search" data-tip="Commands and search" onclick={() => commands.run("app.palette")}
               ><kbd>{paletteKeys}</kbd></button
             >
-            <!-- External calendars (spec 2026-11-27 §5.2): quiet layers icon beside ⌘K and Settings on wide screens
-                 so the left side stays purely date/time navigation; a dot shows while an account needs attention. -->
-            {#if engine}
-              <span class="calendars-anchor" bind:this={calendarsAnchor}>
-                <IconButton label="Calendars" shortcut={commands.keyFor("calendars.open")} active={overlay === "calendars"} onclick={() => (overlay === "calendars" ? closeCalendars() : commands.run("calendars.open"))}>
-                  <Icon name="layers" size={15} />
-                </IconButton>
-                {#if calendarsAttention}<span class="dot" data-calendars-attention aria-hidden="true"></span>{/if}
-              </span>
-            {/if}
+            <!-- Wide-screen slot for the calendar's Calendars toggle (portalled from Calendar.svelte so the button,
+                 attention dot and popover anchor stay in one place). -->
+            <span class="calendars-slot" bind:this={calendarsSlot}></span>
             <!-- The demo has no account menu (ADR 0042): its theme window keeps its own button; the window anchors to this wrapper. -->
             {#if isDemo}
               <span class="theme-anchor" bind:this={themeAnchor}><IconButton label="Theme" onclick={toggleThemes}><Icon name="theme" /></IconButton></span>
             {/if}
             <!-- The gear opens the settings screen, as everyone expects (top bar controls 2026-11-30), and from there leads back. -->
             {#if route.name === "settings" || commands.available("nav.settings")}
-              <IconButton label={route.name === "settings" ? "Back to planner" : "Settings"}
-                shortcut={route.name === "settings" ? undefined : commands.keyFor("nav.settings")} active={route.name === "settings"} onclick={() => commands.run(route.name === "settings" ? "nav.home" : "nav.settings")}
+              {@const inSettings = route.name === "settings"}
+              <IconButton label={inSettings ? "Back to planner" : "Settings"}
+                shortcut={inSettings ? undefined : commands.keyFor("nav.settings")} active={inSettings} onclick={() => commands.run(inSettings ? "nav.home" : "nav.settings")}
                 ><Icon name="settings" size={15} /></IconButton
               >
             {/if}
@@ -1068,7 +1060,7 @@
             {group}
             onpick={pick}
             calendarsOpen={overlay === "calendars"}
-            calendarsAnchor={narrow ? undefined : calendarsAnchor}
+            calendarsTarget={narrow ? undefined : calendarsSlot}
             {calendarsNotice}
             oncloseCalendars={closeCalendars}
             toolbarTarget={narrow ? undefined : barCalendar}
@@ -1267,19 +1259,11 @@
     color: var(--muted-foreground);
   }
   .theme-anchor,
-  .calendars-anchor {
-    position: relative;
+  .calendars-slot {
     display: inline-flex;
   }
-  .calendars-anchor .dot {
-    position: absolute;
-    top: 0.25rem;
-    right: 0.25rem;
-    width: 0.4375rem;
-    height: 0.4375rem;
-    border-radius: var(--radius-full);
-    background: var(--destructive);
-    pointer-events: none;
+  .calendars-slot:empty {
+    display: none;
   }
   /* The palette's key as a button: a ghost button as tall as the icon buttons around it, the key in the icons' grey with
      no fill or border, so it is no louder than they are. */
