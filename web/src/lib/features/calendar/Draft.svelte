@@ -192,8 +192,7 @@
     flex-direction: column;
     box-sizing: border-box;
     overflow: hidden;
-    /* The card it becomes (`Card.svelte`): the list's colour edge and surface, the card's shadow and checkbox, the
-       title and time where the card has them; outlined in the card's focus ring, the field being focused. */
+    /* The card it becomes (`Card.svelte`): clean borderless flat surface with a soft lift shadow while drafting. */
     --card-r: min(0.5rem, var(--radius-card));
     --edge-r: calc(var(--card-edge) + (1 - sign(var(--card-edge))) * var(--card-r));
     padding: 0.3125rem 0.25rem 0.3125rem 1.6875rem;
@@ -201,9 +200,7 @@
     border-radius:
       var(--edge-r) var(--card-r) var(--card-r) var(--edge-r) /
       min(var(--card-r), 15%);
-    outline: 1.5px dashed var(--card-ring);
-    outline-offset: -1.5px;
-    box-shadow: var(--card-shadow);
+    box-shadow: var(--shadow-md);
     background: var(--hue-surface);
     color: var(--card-text);
     font-size: var(--text-13);
@@ -261,23 +258,23 @@
   .duration {
     position: absolute;
     top: 0.375rem;
-    right: 0.375rem;
-    color: var(--card-text-muted);
+    right: 0.4375rem;
+    color: color-mix(in oklch, var(--card-text-muted) 75%, transparent);
     font-size: var(--text-11);
     line-height: 0.875rem;
     font-variant-numeric: tabular-nums;
     white-space: nowrap;
     pointer-events: none;
   }
-  @container (height < 3.5rem) {
+  @container (height < 2.5rem) {
     .draft:not(.bar) .field {
-      margin-right: 4rem;
+      margin-right: 2.75rem;
     }
   }
-  @container (height >= 3.5rem) {
+  @container (height >= 2.5rem) {
     .duration {
       top: auto;
-      bottom: 0.1875rem;
+      bottom: 0.3125rem;
     }
   }
   .field {
@@ -290,6 +287,7 @@
     color: inherit;
     font: inherit;
     font-weight: var(--weight-title);
+    letter-spacing: inherit;
     cursor: inherit;
   }
   /* On a card the field is the title's one line at the top, the time right under it (as `Card.svelte`). */
@@ -300,6 +298,8 @@
   .field::placeholder {
     color: var(--card-text-muted);
     font-weight: 400;
+    letter-spacing: inherit;
+    opacity: 1;
   }
   /* The empty checkbox drawn (no input: the draft's one field stays its only input), in the box's own tokens
      (`ui/Checkbox.svelte`'s `.check`, unchecked). */

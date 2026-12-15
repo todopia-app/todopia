@@ -851,7 +851,8 @@ describe("the night strip", () => {
 
   it("the label follows a 12-hour clock", async () => {
     const n = await mountStrip([], { night: { ...NIGHT, timeFormat: TimeFormat.H12 } });
-    expect(n.label()!.textContent).toContain("1–7");
+    expect(n.label()!.textContent?.trim()).toBe("☾");
+    expect(n.label()!.dataset.tip).toContain("1–7");
     expect(n.label()!.getAttribute("aria-label")).toBe("Show night hours, 1:00 AM–7:00 AM, 0 items hidden");
   });
 

@@ -54,9 +54,9 @@
     top: 0;
     left: 0;
     box-sizing: border-box;
-    border: 1.5px dashed var(--selection-ring);
-    border-radius: calc(var(--radius-card) / 4);
-    background: color-mix(in oklab, var(--selection-ring) 14%, transparent);
+    border: 1.5px solid color-mix(in oklab, var(--selection-ring) 65%, transparent);
+    border-radius: min(0.5rem, var(--radius-card));
+    background: color-mix(in oklab, var(--selection-ring) 16%, transparent);
   }
   /* The copy badge: `Ghost`'s pill, in the selection's colour. */
   .count {

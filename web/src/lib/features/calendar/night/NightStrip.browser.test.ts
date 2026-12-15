@@ -290,7 +290,8 @@ describe("NightGutter", () => {
     const { px, box } = asBody(screen.container as HTMLElement, night(60, 420));
     const label = screen.container.querySelector<HTMLButtonElement>("button[data-night-label]")!;
     expect(label.getAttribute("aria-label")).toBe("Show night hours, 01:00–07:00, 3 items hidden");
-    expect(label.textContent).toContain("01:00–07:00");
+    expect(label.textContent?.trim()).toBe("☾");
+    expect(label.dataset.tip).toContain("01:00–07:00");
     const cell = label.closest<HTMLElement>("[data-piece]")!;
     expect(Math.abs(box(cell).top - yAt(night(60, 420), 60, px))).toBeLessThanOrEqual(1);
     label.click();
@@ -302,7 +303,8 @@ describe("NightGutter", () => {
     const screen = await render(NightGutter, { props: g.props });
     asBody(screen.container as HTMLElement, night(60, 420));
     const label = screen.container.querySelector<HTMLButtonElement>("button[data-night-label]")!;
-    expect(label.textContent).toContain("1–7");
+    expect(label.textContent?.trim()).toBe("☾");
+    expect(label.dataset.tip).toContain("1–7");
     expect(label.getAttribute("aria-label")).toBe("Show night hours, 1:00 AM–7:00 AM, 1 item hidden");
   });
 
@@ -315,8 +317,10 @@ describe("NightGutter", () => {
     expect(cells.map((c) => c.dataset.piece)).toEqual(["0", "1"]);
     expect(cells[0]!.querySelector("button")).toBeNull();
     expect(cells[0]!.textContent?.trim()).toBe("☾");
-    expect(cells[1]!.querySelector("button[data-night-label]")).not.toBeNull();
-    expect(cells[1]!.textContent).toContain("23:00–07:00");
+    const label = cells[1]!.querySelector<HTMLButtonElement>("button[data-night-label]")!;
+    expect(label).not.toBeNull();
+    expect(label.textContent?.trim()).toBe("☾");
+    expect(label.dataset.tip).toContain("23:00–07:00");
   });
 
   it("open: the two handles at the range's edges and the collapse icon on the wake handle, in Tab order", async () => {

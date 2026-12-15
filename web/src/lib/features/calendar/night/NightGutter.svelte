@@ -62,7 +62,9 @@
     for (let d = from; d <= to; d++) days.push([d, items(d)]);
     return totalHidden(hiddenCounts(days, axis));
   });
+  const rangeText = $derived(nightLabel(start, end, hour12));
   const name = $derived(`Show night hours, ${formatTime(start, hour12)}–${formatTime(end, hour12)}, ${hidden} ${hidden === 1 ? "item" : "items"} hidden`);
+  const tip = $derived(hidden > 0 ? `Show night hours · ${rangeText} (${hidden} hidden)` : `Show night hours · ${rangeText}`);
   /** The wake handle's line: a night ending at 00:00 wakes at the day's bottom line (24:00), not its top. */
   const wake = $derived(end === 0 && nightPieces(start, end).length === 1 ? 1440 : end);
 
@@ -188,8 +190,8 @@
   {#each cells as c (c.i)}
     <div class="cell" data-piece={c.i} style:--y-vis={c.vis} style:--y-strips={c.strips}>
       {#if c.i === labelled}
-        <button type="button" class="label" data-night-label data-no-gesture aria-label={name} title={name} onclick={toggle} {@attach takeFocus}>
-          <span aria-hidden="true">☾</span> {nightLabel(start, end, hour12)}
+        <button type="button" class="label" data-night-label data-no-gesture aria-label={name} data-tip={tip} onclick={toggle} {@attach takeFocus}>
+          <span aria-hidden="true">☾</span>
         </button>
       {:else}
         <span class="moon" aria-hidden="true">☾</span>
@@ -280,8 +282,14 @@
   }
   .label {
     flex: none;
-    /* The strip's ground made opaque: legible where it runs over a day's chip. */
-    background: linear-gradient(var(--night-strip-bg), var(--night-strip-bg)), var(--background);
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    margin-left: auto;
+    margin-right: var(--space-1);
+    padding: 0 var(--space-1);
+    background: transparent;
+    line-height: 1;
     cursor: var(--cursor-hand);
   }
   .moon {

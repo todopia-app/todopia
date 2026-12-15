@@ -28,3 +28,4 @@
   by the band (a repaint per zoom frame).
 **Files:** `night.ts` · `NightStrip.svelte` · `NightChips.svelte` · `NightGutter.svelte` · `night-counts.ts`
 (+ `night-counts.test.ts`) · `NightStrip.browser.test.ts`.
+- **Quiet UI polish (2026-12-14):** Collapsed strips render a right-aligned `☾` button (`button[data-night-label]`, aligned with the hour numbers and the secondary strip's `.moon`) with no text overflowing into the first day column; the time range and hidden count move to `data-tip` and `aria-label`.

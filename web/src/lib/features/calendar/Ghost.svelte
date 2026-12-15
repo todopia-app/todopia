@@ -131,7 +131,7 @@
     style:--hue-surface="var(--pop-{hue}-card)"
     style:--hue-edge="var(--pop-{hue}-ink)"
   >
-    {#if create}<span class="check" aria-hidden="true"><span class="box"></span></span>{/if}
+    <span class="check" aria-hidden="true"><span class="box"></span></span>
     {#if times}
       <span class="text">
         {#if ghost.title}<span class="title" data-task-title>{ghost.title}</span>
@@ -142,7 +142,9 @@
     {:else}
       {#if ghost.title}<span class="title" data-task-title>{ghost.title}</span>
       {:else if create}<span class="title placeholder">New task</span>{/if}
-      <span class="time">{text}</span>
+      {#if shape?.kind === "header" && (shape.to > shape.from || shape.time !== undefined)}
+        <span class="time">{text}</span>
+      {/if}
     {/if}
     {#if badge !== undefined}<span class="count" class:plus={badge === "+"} data-ghost-count>{badge}</span>{/if}
   </div>
@@ -152,6 +154,8 @@
   .ghost {
     --surface: var(--hue-surface);
     --edge: var(--hue-edge);
+    --card-r: min(0.5rem, var(--radius-card));
+    --edge-r: calc(var(--card-edge) + (1 - sign(var(--card-edge))) * var(--card-r));
     position: absolute;
     top: 0;
     left: 0;
@@ -159,18 +163,21 @@
     flex-direction: column;
     box-sizing: border-box;
     overflow: hidden;
-    padding: 0.125rem 0.25rem;
-    border: 1.5px dashed var(--edge);
-    border-radius: min(0.5rem, var(--radius-card));
-    background: color-mix(in oklab, var(--surface) 80%, transparent);
+    padding: 0 0.25rem 0 1.6875rem;
+    border: 0;
+    border-left: var(--card-edge) solid var(--edge);
+    border-radius:
+      var(--edge-r) var(--card-r) var(--card-r) var(--edge-r) /
+      min(var(--card-r), 15%);
+    background: var(--surface);
     color: var(--card-text);
     font-size: var(--text-13);
     line-height: 1.125rem;
     letter-spacing: -0.006em;
     pointer-events: none;
     will-change: transform;
-    /* Lifted off the grid (UX polish 2026-11-19): raised by a shadow while it moves. */
-    box-shadow: var(--shadow-md);
+    /* Lifted off the grid (quiet UI): solid flat card with a soft shadow, no dashed wireframe. */
+    box-shadow: var(--shadow-lg);
     transform-origin: center;
   }
   /* The lift: as the drag starts the ghost rises, a touch larger and raised, and stays so until the
@@ -185,7 +192,7 @@
   }
   @media (prefers-reduced-motion: no-preference) {
     .ghost {
-      --lift: 1.03;
+      --lift: 1.02;
       animation: lift 100ms var(--ease-out);
     }
     .ghost.bar {
@@ -202,84 +209,65 @@
     flex-direction: row;
     align-items: center;
     gap: 0.25rem;
-  }
-  /* A header bar jumps between columns and places at once, as a card does (owner 2026-11-30: it glided, ADR 0021). */
-  /* A create is drawn as the draft it becomes, and the draft as the card it becomes (`Card.svelte`, `HeaderLanes.svelte`):
-     the list's colour edge and surface, the card's shadow and an empty checkbox, outlined in the card's focus ring
-     (the field is focused at once); lying in the grid (no lift); "New task" as its placeholder and the duration in
-     the corner. The release only puts the caret in. */
-  .ghost.create {
-    --lift: 1;
-    --card-r: min(0.5rem, var(--radius-card));
-    --edge-r: calc(var(--card-edge) + (1 - sign(var(--card-edge))) * var(--card-r));
-    padding: 0 0.25rem 0 1.625rem;
-    border: 0;
-    border-left: var(--card-edge) solid var(--edge);
-    border-radius:
-      var(--edge-r) var(--card-r) var(--card-r) var(--edge-r) /
-      min(var(--card-r), 15%);
-    outline: 1.5px dashed var(--card-ring);
-    outline-offset: -1.5px;
-    background: var(--surface);
-    box-shadow: var(--card-shadow);
-    animation: none;
-    container-type: size;
-  }
-  .ghost.create.bar {
-    padding: 0 0.25rem 0 0.375rem;
+    padding: 0 0.375rem;
     border-radius: min(0.375rem, var(--radius-card));
   }
-  .create .text {
-    padding-block: 0.25rem;
+  /* A header bar jumps between columns and places at once, as a card does (owner 2026-11-30: it glided, ADR 0021). */
+  /* A create lies in the grid (no lift) with the exact geometry of `Draft.svelte`, so mouseup only puts the caret in. */
+  .ghost.create {
+    --lift: 1;
+    box-shadow: var(--shadow-md);
+    animation: none;
   }
-  .create:not(.bar) .check {
+  .ghost:not(.bar) .text {
+    padding-block: 0.3125rem;
+  }
+  .ghost:not(.bar) .check {
     position: absolute;
-    top: 0.3125rem;
-    left: 0.25rem;
+    top: 0.4375rem;
+    left: 0.4375rem;
     display: flex;
-    transform: scale(0.889);
-    transform-origin: top left;
   }
-  .create.bar .check {
+  .ghost.bar .check {
     display: flex;
     flex: none;
-    transform: scale(0.889);
   }
-  .placeholder {
-    color: var(--card-text-muted);
-    font-weight: 400;
-  }
-  /* The duration of a card being drawn, moved or resized, always: on the title's line at the right while the card is
-     short (the title keeps clear of it; left of a badge), in the bottom right corner once a line under the title and
-     time is free. The card ghost is its container. */
+  /* The duration of a card being drawn, moved or resized: in the bottom right corner whenever a second line fits
+     (>= 2.5rem, so the title always keeps its full width); on very short cards (< 2.5rem), shown on the title's line
+     only for `.create` drafts ("New task") and hidden on existing cards so their title never re-truncates mid-drag.
+     Named `ghost` so `.title` (inside `.text`, which is itself a size container for `CardTime`) queries the card's
+     own height, not `.text`'s smaller content box. */
   .ghost:not(.bar) {
-    container-type: size;
+    container: ghost / size;
   }
   .duration {
     position: absolute;
     top: 0.375rem;
-    right: 0.375rem;
-    color: var(--card-text-muted);
+    right: 0.4375rem;
+    color: color-mix(in oklch, var(--card-text-muted) 75%, transparent);
     font-size: var(--text-11);
     line-height: 0.875rem;
     font-variant-numeric: tabular-nums;
     white-space: nowrap;
   }
-  @container (height < 3.5rem) {
-    .ghost:not(.bar) .title {
-      margin-right: 4rem;
+  @container ghost (height < 2.5rem) {
+    .ghost:not(.create):not(.bar) .duration {
+      visibility: hidden;
+    }
+    .ghost.create:not(.bar) .title {
+      margin-right: 2.75rem;
     }
     .ghost:has(.count) .duration {
       right: 2.25rem;
     }
-    .ghost:not(.bar):has(.count) .title {
-      margin-right: 6rem;
+    .ghost.create:not(.bar):has(.count) .title {
+      margin-right: 4.75rem;
     }
   }
-  @container (height >= 3.5rem) {
+  @container ghost (height >= 2.5rem) {
     .duration {
       top: auto;
-      bottom: 0.1875rem;
+      bottom: 0.3125rem;
     }
   }
   /* Not allowed (the proposal is `none`): the last allowed place, greyed. */
@@ -332,22 +320,27 @@
   .title {
     font-weight: var(--weight-title);
   }
+  .title.placeholder {
+    color: var(--card-text-muted);
+    font-weight: 400;
+  }
   .time {
     flex: none;
-    color: var(--card-accent, var(--edge));
-    font-size: var(--text-13);
+    margin-left: auto;
+    color: color-mix(in oklch, var(--card-text-muted) 78%, transparent);
+    font-size: var(--text-11);
     font-variant-numeric: tabular-nums;
   }
-  /* The empty checkbox drawn (no input: the draft's one field stays its only input), in the box's own tokens
-     (`ui/Checkbox.svelte`'s `.check`, unchecked). */
+  /* The empty checkbox drawn (no input: the draft's one field stays its only input), matching `Draft.svelte` and
+     `Card.svelte` pixel for pixel so mouseup never jumps. */
   .box {
     display: block;
     box-sizing: border-box;
-    width: 1.125rem;
-    height: 1.125rem;
-    border: 1.5px solid var(--muted-foreground);
-    border-radius: var(--radius-check);
-    background: var(--input);
+    width: 0.875rem;
+    height: 0.875rem;
+    border: 1.5px solid color-mix(in oklch, var(--card-text) 38%, transparent);
+    border-radius: calc(var(--radius-check) * 0.75);
+    background: transparent;
   }
   @media (pointer: coarse) {
     .box {
