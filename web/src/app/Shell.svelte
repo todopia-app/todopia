@@ -1042,7 +1042,7 @@
 
   {#if engine && commands && zones && runtime}
     {#key commands}
-      <div class="body" class:resizing={liveWidth !== undefined} style:--sidebar-w={slotWidth}>
+      <div class="body" class:resizing={liveWidth !== undefined} class:sidebar-hidden={slotHidden} style:--sidebar-w={slotWidth}>
         <main class="main" hidden={narrow && pane !== "calendar"}>
           {#snippet mottoCenter()}
             {#if Motto}<Motto bind:this={mottoLine} text={motto} {commands} />{/if}
@@ -1162,6 +1162,7 @@
     display: flex;
     flex-direction: column;
     height: 100dvh;
+    background: var(--theme-sidebar-bg, color-mix(in oklch, var(--sidebar) 48%, var(--background)));
     color: var(--foreground);
   }
   .bar {
@@ -1279,9 +1280,6 @@
     color: var(--muted-foreground);
     font: inherit;
     cursor: var(--cursor-hand);
-    transition:
-      background-color var(--transition-duration-fast) var(--ease-out),
-      color var(--transition-duration-fast) var(--ease-out);
   }
   .palette-key kbd {
     color: inherit;
@@ -1321,8 +1319,26 @@
     display: flex;
     flex: 1;
     min-width: 0;
+    margin: 0 0 var(--space-2) var(--space-2);
+    border: 1px solid var(--theme-sidebar-frame, color-mix(in oklch, var(--sidebar-border) 42%, transparent));
+    border-radius: min(var(--radius-card), 0.875rem);
+    overflow: hidden;
+    background: var(--background);
+  }
+  .body.sidebar-hidden .main {
+    margin-right: var(--space-2);
   }
   .main[hidden] {
     display: none;
+  }
+  @media (max-width: 767px) {
+    .shell {
+      background: var(--background);
+    }
+    .main {
+      margin: 0;
+      border: 0;
+      border-radius: 0;
+    }
   }
 </style>

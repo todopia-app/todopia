@@ -364,13 +364,13 @@
   :global(html[data-input="keyboard"]) .bar.in-set.selected {
     outline-offset: 1px;
   }
-  /* The set's outline: 2 px inset on the bar's padding box, in every input mode, above the content, the
+  /* The set's outline: 1.5 px inset on the bar's padding box, in every input mode, above the content, the
      cover and its scrim (the bar's own background); the list's edge, the done and faded looks stay. */
   .in-set::after {
     position: absolute;
     inset: 0;
     box-sizing: border-box;
-    border: 2px solid var(--selection-ring);
+    border: 1.5px solid var(--selection-ring);
     border-radius: inherit;
     content: "";
     pointer-events: none;

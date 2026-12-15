@@ -87,9 +87,6 @@
     font-size: var(--text-16);
     font-weight: 600;
     text-decoration: none;
-    transition:
-      background-color var(--transition-duration-fast) var(--ease-out),
-      box-shadow var(--transition-duration-fast) var(--ease-out);
   }
   /* Every other provider: an outline button in the theme's own colours, so Google stays the one filled control. */
   .provider.quiet {

@@ -863,7 +863,7 @@ export function createGestures(o: GestureOptions): GestureController & { attach(
     const lanes = lanesAt(b, b.y);
     if (lanes === b.lanes) return;
     b.lanes = lanes;
-    r.previewHeader(lanes === undefined ? undefined : lanes * LANE_PX + HEADER_PAD);
+    r.previewHeader(lanes === undefined ? b.startPx : lanes * LANE_PX + HEADER_PAD);
   };
 
   /** The item a body move hands to another feature's zone (made once per session). */
@@ -1079,6 +1079,7 @@ export function createGestures(o: GestureOptions): GestureController & { attach(
     s.release = r.hold();
     getSelection()?.removeAllRanges();
     if (s.kind === "task") beginTask(s);
+    else r.previewHeader(s.startPx);
     update(s, r);
     s.frame = requestAnimationFrame(frame);
   };

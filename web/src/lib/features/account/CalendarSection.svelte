@@ -248,7 +248,6 @@
     white-space: nowrap;
     cursor: var(--cursor-hand);
     touch-action: manipulation;
-    transition: background-color var(--transition-duration-fast) var(--ease-out);
   }
   .trigger:disabled {
     cursor: var(--cursor-arrow);
@@ -265,11 +264,6 @@
   @media (pointer: coarse) {
     .trigger {
       height: 2.75rem;
-    }
-  }
-  @media (prefers-reduced-motion: reduce) {
-    .trigger {
-      transition: none;
     }
   }
   .note {

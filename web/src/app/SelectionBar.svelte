@@ -197,7 +197,7 @@
     z-index: var(--z-popover);
     left: 0;
     right: 0;
-    bottom: var(--space-4);
+    bottom: var(--space-5);
     box-sizing: border-box;
     width: max-content;
     max-width: calc(100% - 2 * var(--space-4));
@@ -206,8 +206,8 @@
     align-items: center;
     gap: var(--space-1);
     padding: var(--space-1);
-    border: 1px solid var(--border);
-    border-radius: var(--radius-control);
+    border: 1px solid var(--theme-sidebar-frame, color-mix(in oklch, var(--border) 60%, transparent));
+    border-radius: var(--radius-menu);
     background: var(--popover);
     color: var(--popover-foreground);
     font-size: var(--text-13);
@@ -229,6 +229,7 @@
   /* Narrow: the width minus the gutter; the actions wrap to a second row rather than hide (the toast lift follows the height). */
   @media (max-width: 767px) {
     .bar {
+      bottom: var(--space-4);
       width: auto;
       flex-wrap: wrap;
       justify-content: center;
@@ -238,8 +239,10 @@
   }
   .count {
     flex: none;
-    padding: 0 var(--space-3) 0 var(--space-3);
-    font-weight: 600;
+    padding: 0 var(--space-2) 0 var(--space-3);
+    color: var(--muted-foreground);
+    font-weight: 500;
+    font-variant-numeric: tabular-nums;
     white-space: nowrap;
   }
   /* Loam's ghost pill button: 32px, 44px on a coarse pointer. */
@@ -257,15 +260,13 @@
     background: transparent;
     color: inherit;
     font: inherit;
-    font-weight: 600;
+    font-weight: 500;
     line-height: 1;
     white-space: nowrap;
     cursor: var(--cursor-hand);
     user-select: none;
     touch-action: manipulation;
-    transition:
-      scale var(--transition-duration-fast) var(--ease-out),
-      background-color var(--transition-duration-fast) var(--ease-out);
+    transition: scale var(--transition-duration-fast) var(--ease-out);
   }
   .icon {
     width: 2rem;

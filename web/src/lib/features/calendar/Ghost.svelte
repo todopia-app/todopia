@@ -112,8 +112,8 @@
     // The overlay's left edge is canvas column 0, the day `origin − R`.
     const x = (s.day - (g.origin - CANVAS_RADIUS)) * g.colW + INSET_L;
     const w = g.colW - INSET_L - INSET_R;
-    // A create stands 1 px short of its slot, as the card it becomes.
-    const short = create ? 1 : 0;
+    // A create stands 2 px short of its slot, as the card it becomes.
+    const short = create ? 2 : 0;
     if (isIdentity(g.axis)) return { x, y: s.start * g.pxPerMin, w, h: Math.max(s.end - s.start, MIN_PACK_MIN) * g.pxPerMin - short };
     // A collapsed night (spec 2026-11-30 §3.2): the minutes' y on the axis shown, the strip's part proportional.
     const y = yAt(g.axis, s.start, g.pxPerMin);
@@ -169,9 +169,7 @@
     padding: 0 0.25rem 0 1.6875rem;
     border: 0;
     border-left: var(--card-edge) solid var(--edge);
-    border-radius:
-      var(--edge-r) var(--card-r) var(--card-r) var(--edge-r) /
-      min(var(--card-r), 15%);
+    border-radius: var(--edge-r) var(--card-r) var(--card-r) var(--edge-r);
     background: var(--surface);
     color: var(--card-text);
     font-size: var(--text-13);

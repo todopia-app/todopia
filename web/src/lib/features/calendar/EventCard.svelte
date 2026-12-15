@@ -97,15 +97,13 @@
     top: calc(var(--start-min) / 1440 * 100%);
     left: calc(var(--column) / var(--columns) * (100% - var(--inset-l) - var(--inset-r)) + var(--inset-l));
     width: calc((100% - var(--inset-l) - var(--inset-r)) * (var(--columns) - var(--column)) / var(--columns));
-    height: calc(var(--dur-min) / 1440 * 100% - 1px);
+    height: calc(var(--dur-min) / 1440 * 100% - 2px);
     box-sizing: border-box;
     overflow: hidden;
     --card-r: min(0.5rem, var(--radius-card));
     --edge-r: calc(var(--card-edge) + (1 - sign(var(--card-edge))) * var(--card-r));
     border-left: var(--card-edge) solid var(--edge);
-    border-radius:
-      var(--edge-r) var(--card-r) var(--card-r) var(--edge-r) /
-      min(var(--card-r), 15%);
+    border-radius: var(--edge-r) var(--card-r) var(--card-r) var(--edge-r);
     box-shadow: var(--card-shadow);
     background: var(--surface);
     color: var(--card-text);
@@ -116,7 +114,7 @@
     top: calc(var(--y-vis) / var(--vis-min) * (100% - var(--strips) * var(--night-strip)) + var(--y-strips) * var(--night-strip));
     height: calc(
       (var(--y2-vis) - var(--y-vis)) / var(--vis-min) * (100% - var(--strips) * var(--night-strip)) +
-        (var(--y2-strips) - var(--y-strips)) * var(--night-strip) - 1px
+        (var(--y2-strips) - var(--y-strips)) * var(--night-strip) - 2px
     );
   }
   /* Not answered yet: the ground shows through, outlined in the hue's ink. */

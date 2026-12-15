@@ -124,7 +124,6 @@
     background: transparent;
     color: var(--muted-foreground);
     cursor: var(--cursor-hand);
-    transition: color var(--transition-duration-fast) var(--ease-out);
   }
   .hidden-name {
     position: absolute;

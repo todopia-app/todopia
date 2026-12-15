@@ -70,7 +70,6 @@
     border-radius: var(--radius-full);
     background: transparent;
     cursor: var(--cursor-hand);
-    transition: box-shadow var(--transition-duration-fast) var(--ease-out);
   }
   /* Open or hovered: a ring around the avatar, not a fill behind it. */
   .avatar-trigger[aria-expanded="true"] {
@@ -86,11 +85,6 @@
     .avatar-trigger {
       min-width: 2.75rem;
       min-height: 2.75rem;
-    }
-  }
-  @media (prefers-reduced-motion: reduce) {
-    .avatar-trigger {
-      transition: none;
     }
   }
   .card {

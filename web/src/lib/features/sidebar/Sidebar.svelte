@@ -1173,14 +1173,11 @@
     flex: none;
     box-sizing: border-box;
     width: var(--sidebar-w, 320px);
-    height: calc(100% - var(--space-2));
-    margin: 0 var(--space-2) var(--space-2) 0;
-    /* Floating panel (Linear / macOS style): blends each theme's `--sidebar` gently over `--background`
-       (stays pure black on OLED/Neon where both are #000) and follows sharp themes' `--radius-card`. */
-    border: 1px solid var(--theme-sidebar-frame, color-mix(in oklch, var(--sidebar-border) 40%, transparent));
-    border-radius: min(var(--radius-card), 0.875rem);
+    height: 100%;
+    margin: 0;
+    border: 0;
     overflow: hidden;
-    background: var(--theme-sidebar-bg, color-mix(in oklch, var(--sidebar) 42%, var(--background)));
+    background: transparent;
     color: var(--sidebar-foreground);
     /* Where a list's task's checkbox starts, one level in: under the start of its list's name, as a
        subtask's under its parent's title (widgets/tree-indent; owner 2026-11-23). `ListRow`: padding
@@ -1223,7 +1220,7 @@
     align-items: center;
     justify-content: space-between;
     gap: var(--space-2);
-    padding: 0.625rem calc(var(--space-3) + var(--space-2) + 2 * var(--btn)) var(--space-2) var(--space-4);
+    padding: 0.625rem calc(var(--space-3) + var(--space-2) + 2 * var(--btn)) var(--space-2) var(--space-3);
   }
   @media (pointer: coarse) {
     .head {

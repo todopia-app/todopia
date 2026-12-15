@@ -552,7 +552,7 @@ describe("calendar gestures: create (the draft)", () => {
     };
     const before = place();
     expect(before.dy).toBeCloseTo(600, 0);
-    expect(before.h).toBeCloseTo(90 - 1, 0); // 1 px short of its slot, as the card it becomes
+    expect(before.h).toBeCloseTo(90 - 2, 0); // 2 px short of its slot, as the card it becomes
     m.commands.run("calendar.view", { view: "day" });
     await m.untilQuiet();
     m.commands.run("calendar.view", { view: "week" });
@@ -564,7 +564,7 @@ describe("calendar gestures: create (the draft)", () => {
     await expect.poll(m.px).toBe("2");
     const zoomed = place();
     expect(zoomed.dy).toBeCloseTo(1200, 0);
-    expect(zoomed.h).toBeCloseTo(180 - 1, 0);
+    expect(zoomed.h).toBeCloseTo(180 - 2, 0);
     m.view.setPxPerMin(1);
     await expect.poll(m.px).toBe("1");
 

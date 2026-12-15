@@ -919,6 +919,7 @@
   class:held
   style:--col-w="{colW}px"
   style:--gutter-w="{gutterW}px"
+  style:--days={days}
   style:--header-h="{hdr}px"
   {onscroll}
 >
@@ -974,8 +975,11 @@
       --theme-grid-line,
       light-dark(color-mix(in oklch, var(--border) 38%, transparent), color-mix(in oklch, var(--border) 26%, transparent))
     );
-    --header-line: var(--theme-header-line, color-mix(in oklch, var(--border) 55%, transparent));
-    --date-row-h: 3.375rem;
+    --header-line: var(
+      --theme-header-line,
+      light-dark(color-mix(in oklch, var(--border) 46%, transparent), color-mix(in oklch, var(--border) 36%, transparent))
+    );
+    --date-row-h: 3.75rem;
     position: relative;
     height: 100%;
     overflow: auto;
@@ -1075,33 +1079,39 @@
       background: var(--muted-foreground);
     }
   }
-  /* The highlight as on the sidebar's resize handle (owner, settings polish 2026-11-21): a 2 px line in --ring on
-     the border itself (3 px down the zone) and the pixel below it, on hover and through the drag. */
+  /* Antigravity-style resize highlight matching `SidebarResizer`: sticky to the visible ribbon width so
+     `clip-path: inset(0 50%)` reveals smoothly from the visible calendar's centre to both edges. */
   .border-zone::after {
+    --line: color-mix(in oklch, var(--ring) 55%, transparent);
     content: "";
-    position: absolute;
+    display: block;
+    position: sticky;
     left: 0;
-    right: 0;
-    top: 3px;
-    height: 2px;
-    background: transparent;
+    width: calc(var(--gutter-w) + var(--days) * var(--col-w));
+    margin-top: 3px;
+    height: 1.5px;
+    background: var(--line);
+    opacity: 0;
+    clip-path: inset(0 50%);
     pointer-events: none;
-    /* As the sidebar handle: on only after the pointer rests 150 ms, off at once, at once through a drag. */
-    transition: background-color var(--transition-duration-fast) var(--ease-out);
+    transition:
+      clip-path 240ms cubic-bezier(0.22, 1, 0.36, 1),
+      opacity 160ms var(--ease-out);
   }
   @media (hover: hover) and (pointer: fine) {
     .border-zone:hover::after {
-      background: var(--ring);
-      transition-delay: 150ms;
+      opacity: 1;
+      clip-path: inset(0 0);
     }
   }
   .border-zone.resizing::after {
-    background: var(--ring);
-    transition-delay: 0s;
+    --line: color-mix(in oklch, var(--ring) 78%, transparent);
+    opacity: 1;
+    clip-path: inset(0 0);
   }
   @media (prefers-reduced-motion: reduce) {
     .border-zone::after {
-      transition-duration: 0s;
+      transition: none;
     }
   }
   .corner {

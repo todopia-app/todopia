@@ -225,19 +225,15 @@
     top: calc(var(--start-min) / 1440 * 100%);
     left: calc(var(--column) / var(--columns) * (100% - var(--inset-l) - var(--inset-r)) + var(--inset-l));
     width: calc((100% - var(--inset-l) - var(--inset-r)) * (var(--columns) - var(--column)) / var(--columns));
-    /* UX polish 4: 1 px short of its slot, so cards back to back (two 15-minute tasks) read as two. A real gap, not a
-       strip of the page painted over the foot: that one left the colour edge (a border, outside the clip) 1 px below
-       the card and the rounded corners cut short. */
-    height: calc(var(--dur-min) / 1440 * 100% - 1px);
+    /* 2 px short of its slot, so back-to-back tasks read as distinct tiles with a clean breathing gap. */
+    height: calc(var(--dur-min) / 1440 * 100% - 2px);
     box-sizing: border-box;
     overflow: hidden;
     /* The theme's edge width (0 in quiet UI / Blossom: flat Google Calendar style, surface alone carries the colour). */
     --card-r: min(0.5rem, var(--radius-card));
     --edge-r: calc(var(--card-edge) + (1 - sign(var(--card-edge))) * var(--card-r));
     border-left: var(--card-edge) solid var(--edge);
-    border-radius:
-      var(--edge-r) var(--card-r) var(--card-r) var(--edge-r) /
-      min(var(--card-r), 15%);
+    border-radius: var(--edge-r) var(--card-r) var(--card-r) var(--edge-r);
     box-shadow: var(--card-shadow);
     background: var(--surface);
     color: var(--card-text);
@@ -249,12 +245,12 @@
     container: card / size;
   }
   /* A collapsed night (the ribbon's `.body.night`, spec 2026-11-30 §3.1): the start's and the end's `place()` in % of
-     the body less its strips, plus the strips before them; the same 1 px gap at the foot. */
+     the body less its strips, plus the strips before them; the same 2 px gap at the foot. */
   :global(.night) .card {
     top: calc(var(--y-vis) / var(--vis-min) * (100% - var(--strips) * var(--night-strip)) + var(--y-strips) * var(--night-strip));
     height: calc(
       (var(--y2-vis) - var(--y-vis)) / var(--vis-min) * (100% - var(--strips) * var(--night-strip)) +
-        (var(--y2-strips) - var(--y-strips)) * var(--night-strip) - 1px
+        (var(--y2-strips) - var(--y-strips)) * var(--night-strip) - 2px
     );
   }
   .open {
@@ -305,13 +301,13 @@
   :global(html[data-input="keyboard"]) .card.in-set.selected {
     outline-offset: 1px;
   }
-  /* The set's outline: 2 px inset on the card's padding box, in every input mode, above the content, the
+  /* The set's outline: 1.5 px inset on the card's padding box, in every input mode, above the content, the
      cover and its scrim (the card's own background); the list's edge, the done and faded looks stay. */
   .in-set::after {
     position: absolute;
     inset: 0;
     box-sizing: border-box;
-    border: 2px solid var(--selection-ring);
+    border: 1.5px solid var(--selection-ring);
     border-radius: inherit;
     content: "";
     pointer-events: none;

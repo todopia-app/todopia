@@ -781,9 +781,6 @@
     font-size: var(--text-13);
     cursor: var(--cursor-hand);
     touch-action: manipulation;
-    transition:
-      background-color var(--transition-duration-fast) var(--ease-out),
-      color var(--transition-duration-fast) var(--ease-out);
   }
   .crumb-text {
     min-width: 0;
@@ -810,11 +807,6 @@
   @media (forced-colors: active) {
     .crumb {
       border-color: ButtonBorder;
-    }
-  }
-  @media (prefers-reduced-motion: reduce) {
-    .crumb {
-      transition: none;
     }
   }
   .anchor {
@@ -962,10 +954,6 @@
     color: var(--muted-foreground);
     cursor: var(--cursor-hand);
     touch-action: manipulation;
-    transition:
-      opacity var(--transition-duration-fast) var(--ease-out),
-      background-color var(--transition-duration-fast) var(--ease-out),
-      color var(--transition-duration-fast) var(--ease-out);
   }
   .title-edit:focus-visible {
     outline: 2px solid var(--ring);
@@ -988,11 +976,6 @@
     .title-edit {
       width: 2.75rem;
       height: 2.75rem;
-    }
-  }
-  @media (prefers-reduced-motion: reduce) {
-    .title-edit {
-      transition: none;
     }
   }
   /* The footer: the list and the tags as ghost chips (pulled left by their padding, so the list's dot lines

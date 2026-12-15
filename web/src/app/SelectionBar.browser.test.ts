@@ -265,7 +265,7 @@ describe("SelectionBar", () => {
     const f = await setup([dated("a"), dated("b")]);
     const wide = f.bar.element().getBoundingClientRect();
     expect(Math.abs(wide.left + wide.width / 2 - 640)).toBeLessThan(2);
-    expect(Math.round(800 - wide.bottom)).toBe(16);
+    expect(Math.round(800 - wide.bottom)).toBe(24);
     await page.viewport(375, 700);
     const narrow = f.bar.element().getBoundingClientRect();
     expect(Math.round(narrow.left)).toBe(16);

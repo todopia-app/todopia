@@ -601,9 +601,6 @@
     cursor: var(--cursor-hand);
     opacity: 0;
     touch-action: manipulation;
-    transition:
-      opacity var(--transition-duration-fast) var(--ease-out),
-      background-color var(--transition-duration-fast) var(--ease-out);
   }
   .md :global(.table-add-col) {
     grid-area: 1 / 2;
@@ -658,9 +655,6 @@
     cursor: var(--cursor-hand);
     touch-action: manipulation;
     transform: translate(-50%, -50%);
-    transition:
-      background-color var(--transition-duration-fast) var(--ease-out),
-      color var(--transition-duration-fast) var(--ease-out);
   }
   .md :global(.table-grip[hidden]) {
     display: none;
@@ -844,7 +838,6 @@
     line-height: 1;
     cursor: var(--cursor-hand);
     touch-action: manipulation;
-    transition: background-color var(--transition-duration-fast) var(--ease-out);
   }
   .fmt-btn[aria-pressed="true"],
   .fmt-btn[aria-expanded="true"] {

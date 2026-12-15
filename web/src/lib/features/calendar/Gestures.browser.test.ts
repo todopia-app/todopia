@@ -222,7 +222,7 @@ describe("calendar gestures: move and resize", () => {
     const h = home();
     const twenty = await mount([timed("t1", h + 1, 600, 20)]);
     let r = rect(twenty.button("t1"));
-    expect(r.height).toBeCloseTo(19, 0); // 1 px short of its slot: the gap under a card
+    expect(r.height).toBeCloseTo(18, 0); // 2 px short of its slot: the gap under a card
     expect(at(r.right - 4, r.top + 2).closest("[data-part]")).toBeNull();
     expect(at(r.right - 4, r.bottom - 2).closest("[data-part]")?.getAttribute("data-part")).toBe("bottom");
     twenty.unmount();

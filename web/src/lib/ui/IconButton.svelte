@@ -32,9 +32,6 @@
     font: inherit;
     cursor: var(--cursor-hand);
     touch-action: manipulation;
-    transition:
-      background-color var(--transition-duration-fast) var(--ease-out),
-      color var(--transition-duration-fast) var(--ease-out);
   }
   .icon-btn.active {
     color: var(--foreground);
@@ -49,11 +46,6 @@
     .icon-btn {
       width: 2.75rem;
       height: 2.75rem;
-    }
-  }
-  @media (prefers-reduced-motion: reduce) {
-    .icon-btn {
-      transition: none;
     }
   }
 </style>

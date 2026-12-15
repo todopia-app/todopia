@@ -75,9 +75,6 @@
     font-size: var(--text-13);
     cursor: var(--cursor-hand);
     touch-action: manipulation;
-    transition:
-      background-color var(--transition-duration-fast) var(--ease-out),
-      color var(--transition-duration-fast) var(--ease-out);
   }
   .option[aria-checked="true"] {
     background: var(--background);
@@ -96,11 +93,6 @@
       content: "";
       position: absolute;
       inset: -0.125rem 0;
-    }
-  }
-  @media (prefers-reduced-motion: reduce) {
-    .option {
-      transition: none;
     }
   }
   @media (hover: hover) and (pointer: fine) {

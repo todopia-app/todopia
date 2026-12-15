@@ -1314,7 +1314,7 @@
   .calendars-anchor :global(.icon-btn:not(:hover):not(.active)) {
     color: color-mix(in oklch, var(--muted-foreground) 72%, transparent);
   }
-  /* The view switch (header polish): the view's name and a chevron. */
+  /* The view switch (header polish): the view's name and a chevron, quiet at rest to balance the top bar. */
   .view-switch {
     display: inline-flex;
     flex: none;
@@ -1325,17 +1325,18 @@
     border: 0;
     border-radius: var(--radius-control);
     background: transparent;
-    color: var(--secondary-foreground);
+    color: var(--muted-foreground);
     font: inherit;
     font-size: var(--text-13);
     cursor: var(--cursor-hand);
   }
   .view-switch :global(svg) {
-    color: var(--muted-foreground);
+    color: color-mix(in oklch, var(--muted-foreground) 72%, transparent);
   }
   @media (hover: hover) and (pointer: fine) {
     .view-switch:hover {
       background: var(--accent);
+      color: var(--accent-foreground);
     }
   }
   .view-switch:focus-visible {
@@ -1361,10 +1362,13 @@
   .nav :global(.icon-btn) {
     width: 1.75rem;
   }
-  /* Today as quiet as the arrows (weight 400, the secondary ink), so the pill reads as one control and the period leads. */
+  .nav :global(.icon-btn:not(:hover)) {
+    color: color-mix(in oklch, var(--muted-foreground) 75%, transparent);
+  }
+  /* Today as quiet as the arrows (weight 400, muted ink), so the top bar balances and the period leads. */
   .nav :global(.btn.ghost) {
     padding: 0 var(--space-2);
-    color: var(--secondary-foreground);
+    color: var(--muted-foreground);
     font-size: var(--text-13);
     font-weight: 400;
   }
@@ -1406,14 +1410,13 @@
     border: 0;
     border-radius: var(--radius-control);
     background: transparent;
-    color: var(--foreground);
+    color: color-mix(in oklch, var(--foreground) 86%, transparent);
     font: inherit;
-    font-size: var(--text-15);
-    font-weight: 600;
+    font-size: var(--text-14);
+    font-weight: 500;
     letter-spacing: -0.01em;
     white-space: nowrap;
     cursor: var(--cursor-hand);
-    transition: background-color var(--transition-duration-fast) var(--ease-out);
   }
   .month-text {
     min-width: 0;
@@ -1422,11 +1425,12 @@
   }
   .month :global(svg) {
     flex: none;
-    color: var(--muted-foreground);
+    color: color-mix(in oklch, var(--muted-foreground) 72%, transparent);
   }
   @media (hover: hover) and (pointer: fine) {
     .month:hover {
       background: var(--accent);
+      color: var(--foreground);
     }
   }
 
@@ -1517,7 +1521,7 @@
     position: relative;
     box-sizing: border-box;
     height: 100%;
-    padding: 0.25rem var(--space-2) 0;
+    padding: 0.625rem var(--space-2) 0;
     /* No lines between dates (quiet UI 2026-12-13; header lines polish 2026-11-21 had them at half strength): the dates
        float over their columns, whose own faint lines start under the header. Transparent, so the cell keeps its box. */
     border-left: 1px solid transparent;
@@ -1531,7 +1535,7 @@
   }
   .date-cell > :global(.day-progress) {
     position: absolute;
-    top: 0.3125rem;
+    top: 0.6875rem;
     right: var(--space-2);
   }
   /* The label selects its day (spec §6.3): a button out of the Tab stop, a quiet tint on hover. */

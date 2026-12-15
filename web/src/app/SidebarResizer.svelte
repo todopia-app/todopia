@@ -148,20 +148,27 @@
     cursor: col-resize;
     touch-action: none;
   }
-  /* The highlight line sits on the border itself (the panel's first pixel) and the one beside it. */
+  /* Antigravity-style resize highlight: traces `.main`'s right border all the way into both rounded corners
+     and reveals smoothly from the centre via `clip-path` (so the straight line never carries the corners along). */
   .handle::after {
+    --r: min(var(--radius-card), 0.875rem);
+    --line: color-mix(in oklch, var(--ring) 55%, transparent);
     content: "";
     position: absolute;
-    top: 0.75rem;
-    bottom: 1.25rem;
-    left: var(--left);
-    width: 2px;
-    border-radius: var(--radius-full);
-    background: transparent;
+    top: 0;
+    bottom: var(--space-2);
+    left: calc(var(--left) - var(--r));
+    width: var(--r);
+    box-sizing: border-box;
+    border-right: 1.5px solid var(--line);
+    border-top-right-radius: var(--r);
+    border-bottom-right-radius: var(--r);
+    opacity: 0;
+    clip-path: inset(50% 0);
     pointer-events: none;
-    /* Off at once; on (below) only after the pointer rests 150 ms, so passing over the line never lights it (owner,
-       settings polish 2026-11-21). A drag and keyboard focus light it at once. */
-    transition: background-color var(--transition-duration-fast) var(--ease-out);
+    transition:
+      clip-path 240ms cubic-bezier(0.22, 1, 0.36, 1),
+      opacity 160ms var(--ease-out);
   }
   @media (pointer: coarse) {
     .handle {
@@ -172,20 +179,20 @@
   }
   @media (hover: hover) and (pointer: fine) {
     .handle:hover::after {
-      background: var(--ring);
-      transition-delay: 150ms;
+      opacity: 1;
+      clip-path: inset(0 0);
     }
   }
   /* Keyboard focus lights it only while the keyboard drives (`data-input`, `ui/input-modality.ts`): `Esc` puts it out. */
   :global(:where(html:not([data-input="pointer"]))) .handle:focus-visible::after,
   .handle.dragging::after {
-    background: var(--ring);
-    transition-delay: 0s;
+    --line: color-mix(in oklch, var(--ring) 78%, transparent);
+    opacity: 1;
+    clip-path: inset(0 0);
   }
-  /* Reduced motion: no fade, the rest still waits. */
   @media (prefers-reduced-motion: reduce) {
     .handle::after {
-      transition-duration: 0s;
+      transition: none;
     }
   }
 </style>

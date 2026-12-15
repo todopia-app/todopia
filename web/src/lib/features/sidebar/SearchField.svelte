@@ -73,24 +73,24 @@
   .search :global(input) {
     padding-right: 2.25rem;
     padding-left: 1.875rem;
-    border-color: transparent;
+    border-color: var(--theme-sidebar-frame, color-mix(in oklch, var(--sidebar-border) 36%, transparent));
     border-radius: min(var(--radius-md), 0.625rem);
-    background: color-mix(in oklch, var(--muted) 70%, transparent);
+    background: var(--background);
     box-shadow: none;
     font-size: var(--text-13);
   }
   .search :global(input::placeholder) {
-    color: color-mix(in oklch, var(--muted-foreground) 75%, transparent);
+    color: color-mix(in oklch, var(--muted-foreground) 72%, transparent);
   }
   @media (hover: hover) and (pointer: fine) {
     .search :global(input:hover:not(:disabled):not(:focus-visible)) {
-      border-color: transparent;
-      background: var(--muted);
+      border-color: color-mix(in oklch, var(--sidebar-border) 55%, transparent);
+      background: var(--background);
     }
   }
   .search :global(input:focus-visible) {
     border-color: var(--ring);
-    background: var(--input);
+    background: var(--background);
   }
   @media (pointer: coarse) {
     .search :global(input) {

@@ -197,9 +197,7 @@
     --edge-r: calc(var(--card-edge) + (1 - sign(var(--card-edge))) * var(--card-r));
     padding: 0.3125rem 0.25rem 0.3125rem 1.6875rem;
     border-left: var(--card-edge) solid var(--hue-edge);
-    border-radius:
-      var(--edge-r) var(--card-r) var(--card-r) var(--edge-r) /
-      min(var(--card-r), 15%);
+    border-radius: var(--edge-r) var(--card-r) var(--card-r) var(--edge-r);
     box-shadow: var(--shadow-md);
     background: var(--hue-surface);
     color: var(--card-text);
@@ -220,15 +218,15 @@
     top: calc(var(--start-min) / 1440 * 100%);
     left: calc(var(--day-index) * var(--col-w) + var(--inset));
     width: calc(var(--col-w) - var(--inset) - 4px);
-    height: calc(var(--dur-min) / 1440 * 100% - 1px);
+    height: calc(var(--dur-min) / 1440 * 100% - 2px);
     min-height: 1.5rem;
   }
-  /* A collapsed night (the ribbon's `.body.night`): placed as `Card` is (spec 2026-11-30 §3.1), 1 px short as above. */
+  /* A collapsed night (the ribbon's `.body.night`): placed as `Card` is (spec 2026-11-30 §3.1), 2 px short as above. */
   :global(.night) .draft:not(.bar) {
     top: calc(var(--y-vis) / var(--vis-min) * (100% - var(--strips) * var(--night-strip)) + var(--y-strips) * var(--night-strip));
     height: calc(
       (var(--y2-vis) - var(--y-vis)) / var(--vis-min) * (100% - var(--strips) * var(--night-strip)) +
-        (var(--y2-strips) - var(--y-strips)) * var(--night-strip) - 1px
+        (var(--y2-strips) - var(--y-strips)) * var(--night-strip) - 2px
     );
   }
   /* A bar: its lane of the header, from the box's left edge (`range.from`), as `HeaderLanes.svelte`. */

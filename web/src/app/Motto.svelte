@@ -128,7 +128,6 @@
     font: inherit;
     font-size: var(--text-12);
     text-align: center;
-    transition: color var(--transition-duration-fast) var(--ease-out);
   }
   .motto:focus-visible {
     outline-offset: -2px;
@@ -162,7 +161,6 @@
     color: var(--muted-foreground);
     cursor: var(--cursor-hand);
     translate: 0 -50%;
-    transition: color var(--transition-duration-fast) var(--ease-out);
   }
   .hide:focus-visible {
     outline-offset: -2px;
@@ -190,11 +188,5 @@
      still edits it, the pointer still shows the ×. */
   .wrap .line[data-cut] {
     color: transparent;
-  }
-  @media (prefers-reduced-motion: reduce) {
-    .motto,
-    .hide {
-      transition: none;
-    }
   }
 </style>

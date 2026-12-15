@@ -39,11 +39,7 @@
     cursor: var(--cursor-hand);
     user-select: none;
     touch-action: manipulation;
-    transition:
-      scale var(--transition-duration-fast) var(--ease-out),
-      background-color var(--transition-duration-fast) var(--ease-out),
-      border-color var(--transition-duration-fast) var(--ease-out),
-      color var(--transition-duration-fast) var(--ease-out);
+    transition: scale var(--transition-duration-fast) var(--ease-out);
   }
   .btn:active:not(:disabled) {
     scale: 0.96;

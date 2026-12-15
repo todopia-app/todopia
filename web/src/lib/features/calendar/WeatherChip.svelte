@@ -24,7 +24,7 @@
      hint stays quieter than the date. */
   .weather-chip {
     position: absolute;
-    top: 1.875rem;
+    top: 2.25rem;
     right: var(--space-2);
     display: inline-flex;
     align-items: center;
