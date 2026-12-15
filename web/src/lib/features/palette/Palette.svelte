@@ -162,7 +162,7 @@
   <div class="palette" {onkeydown}>
     <span id="{uid}-label" class="sr-only">Command palette</span>
     <div class="field">
-      <Icon name="search" />
+      <Icon name="search" size={16} />
       <input
         bind:value={query}
         class="input"
@@ -207,7 +207,7 @@
                 {:else if row.kind === "task"}
                   <span class="check" class:done={row.done && !row.wontDo} data-mark={row.wontDo ? "cross" : "check"}>{#if row.wontDo}<Icon name="x" size={16} />{:else if row.done}<Icon name="check" size={16} />{/if}</span>
                 {:else}
-                  <Icon name="chevron-right" size={16} />
+                  <Icon name="chevron-right" size={13} />
                 {/if}
               </span>
               <span class="title" class:done={row.kind === "task" && row.done} data-task-title={row.kind === "task" ? "" : undefined}
@@ -215,7 +215,7 @@
               >
               {#if row.kind === "task" && row.backlog}<span class="backlog">Backlog</span>{/if}
               {#if row.context}<span class="context">{row.context}</span>{/if}
-              {#if row.kind === "command" && row.hint}<kbd class="hint">{row.hint}</kbd>{/if}
+              {#if row.kind === "command" && row.hint}<span class="hint">{#each row.hint.split(" ") as k, ki (ki)}<kbd class="key">{k}</kbd>{/each}</span>{/if}
             </div>
           {/each}
         </div>
@@ -224,7 +224,8 @@
       {/each}
     </div>
     <div class="footer">
-      <button type="button" class="link" onclick={onshortcuts}>Keyboard shortcuts <kbd class="hint">?</kbd></button>
+      <span class="tips" aria-hidden="true"><kbd class="key">↑↓</kbd> Navigate <kbd class="key">↵</kbd> Select</span>
+      <button type="button" class="link" onclick={onshortcuts}>Keyboard shortcuts <kbd class="key">?</kbd></button>
     </div>
   </div>
 </Dialog>
@@ -248,23 +249,22 @@
     display: flex;
     flex: none;
     align-items: center;
-    gap: var(--space-3);
-    /* The modal frame (ui Dialog's --dialog-pad): the icon 24 px in; the 56 px row puts it clear of the 32 px corner. */
-    padding: 0 var(--dialog-pad);
-    border-bottom: 1px solid var(--border);
+    gap: 0.625rem;
+    padding: 0 1.125rem;
+    border-bottom: 1px solid color-mix(in oklch, var(--border) 60%, transparent);
     color: var(--muted-foreground);
   }
   .input {
     flex: 1;
     min-width: 0;
-    height: 3.5rem;
+    height: 3rem;
     padding: 0;
     border: 0;
     outline: none;
     background: transparent;
     color: var(--foreground);
     font: inherit;
-    font-size: var(--text-16);
+    font-size: 0.9375rem;
   }
   .close {
     display: none;
@@ -284,8 +284,12 @@
     max-height: min(26rem, 60vh);
     overflow-y: auto;
     overscroll-behavior: contain;
-    /* Rows inset half the frame, their text (row padding 12 px) on the frame, as the settings nav. */
-    padding: var(--space-1) calc(var(--dialog-pad) / 2) calc(var(--dialog-pad) / 2);
+    scrollbar-width: none;
+    padding: 0.375rem var(--space-2) var(--space-3);
+    mask-image: linear-gradient(to bottom, #000 calc(100% - 14px), transparent);
+  }
+  .list::-webkit-scrollbar {
+    display: none;
   }
   /* The sheet below 768 px: the list takes the whole height. */
   @media (max-width: 47.9375rem) {
@@ -294,8 +298,8 @@
     }
   }
   .header {
-    padding: var(--space-3) var(--space-3) var(--space-1);
-    color: var(--muted-foreground);
+    padding: var(--space-2) 0.625rem var(--space-1);
+    color: color-mix(in oklch, var(--muted-foreground) 78%, transparent);
     font-size: var(--text-11);
     font-weight: 500;
     letter-spacing: 0.02em;
@@ -303,10 +307,10 @@
   .row {
     display: flex;
     align-items: center;
-    gap: var(--space-3);
+    gap: 0.625rem;
     box-sizing: border-box;
-    min-height: 2.375rem;
-    padding: 0 var(--space-3);
+    min-height: 2.125rem;
+    padding: 0 0.625rem;
     border-radius: var(--radius-control);
     font-size: var(--text-13);
     cursor: var(--cursor-hand);
@@ -327,11 +331,11 @@
     align-items: center;
     justify-content: center;
     width: 1rem;
-    color: var(--muted-foreground);
+    color: color-mix(in oklch, var(--muted-foreground) 68%, transparent);
   }
   .dot {
-    width: 0.625rem;
-    height: 0.625rem;
+    width: 0.5625rem;
+    height: 0.5625rem;
     border-radius: var(--radius-full);
   }
   .check {
@@ -370,8 +374,8 @@
     flex: 1 1 0;
     min-width: 0;
     overflow: hidden;
-    color: var(--muted-foreground);
-    font-size: var(--text-12);
+    color: color-mix(in oklch, var(--muted-foreground) 65%, transparent);
+    font-size: var(--text-11);
     text-overflow: ellipsis;
     white-space: nowrap;
   }
@@ -385,18 +389,38 @@
     text-transform: uppercase;
   }
   .hint {
+    display: inline-flex;
     flex: none;
+    align-items: center;
+    gap: 0.25rem;
     margin-left: auto;
+  }
+  .key {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    min-width: 1.25rem;
+    height: 1.25rem;
+    padding: 0 0.3125rem;
+    border-radius: min(var(--radius-sm), 0.3125rem);
+    background: color-mix(in oklch, var(--foreground) 7%, transparent);
+    box-shadow: inset 0 0 0 1px color-mix(in oklch, var(--foreground) 9%, transparent);
     color: var(--muted-foreground);
     font-family: var(--font-mono);
     font-size: var(--text-11);
+    line-height: 1;
   }
   /* On the --accent surface of the active row, --muted-foreground is 4.47:1 (light): use the first Loam token that passes. */
-  .row.active .context,
   .row.active .backlog,
-  .row.active .hint,
   .row.active .lead,
   .row.active .title.done {
+    color: var(--secondary-foreground);
+  }
+  .row.active .context {
+    color: color-mix(in oklch, var(--secondary-foreground) 70%, transparent);
+  }
+  .row.active .key {
+    background: color-mix(in oklch, var(--foreground) 10%, transparent);
     color: var(--secondary-foreground);
   }
   .empty {
@@ -407,22 +431,41 @@
   .footer {
     display: flex;
     flex: none;
-    justify-content: flex-end;
-    /* The link's text on the frame (the link pads 8 px itself). */
-    padding: var(--space-2) calc(var(--dialog-pad) - var(--space-2));
-    border-top: 1px solid var(--border);
+    align-items: center;
+    justify-content: space-between;
+    gap: var(--space-3);
+    padding: 0.4375rem var(--space-2) 0.4375rem 1.125rem;
+    border-top: 1px solid color-mix(in oklch, var(--border) 60%, transparent);
+  }
+  .tips {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.375rem;
+    color: color-mix(in oklch, var(--muted-foreground) 72%, transparent);
+    font-size: var(--text-11);
+  }
+  .tips .key + .key {
+    margin-left: 0.25rem;
+  }
+  @media (max-width: 480px) {
+    .tips {
+      display: none;
+    }
+    .footer {
+      justify-content: flex-end;
+    }
   }
   .link {
     display: inline-flex;
     align-items: center;
-    gap: var(--space-2);
+    gap: 0.375rem;
     padding: var(--space-1) var(--space-2);
     border: 0;
     border-radius: var(--radius-control);
     background: transparent;
     color: var(--muted-foreground);
     font: inherit;
-    font-size: var(--text-13);
+    font-size: var(--text-12);
     cursor: var(--cursor-hand);
   }
   @media (hover: hover) and (pointer: fine) {
