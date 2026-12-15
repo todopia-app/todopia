@@ -146,15 +146,19 @@
   .fold-slot {
     margin-top: var(--space-1);
   }
-  /* As the tree's "New list" row: muted, a plus, the sidebar's hover tint on a fine pointer. */
+  /* As a list's "Add task" row (AddTaskRow; owner, 2026-12-15: full width, it read apart from the tasks below): muted,
+     a plus where a list's task's checkbox starts (widgets/tree-indent `taskIndent(2)`, the sidebar's `--tree-task-base`),
+     its pill a `--space-4` before it (`taskInset(2)`), the sidebar's hover tint on a fine pointer. */
   .quiet {
+    --inset: calc(var(--tree-task-base, 34px) - var(--space-4));
     display: flex;
     align-items: center;
-    gap: var(--space-2);
+    gap: var(--space-3);
     box-sizing: border-box;
-    width: 100%;
+    width: calc(100% - var(--inset));
     height: 32px;
-    padding: 0 var(--space-2);
+    margin-left: var(--inset);
+    padding: 0 var(--space-2) 0 var(--space-4);
     border: 0;
     border-radius: var(--radius-control);
     background: transparent;
