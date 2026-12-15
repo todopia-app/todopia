@@ -1102,12 +1102,14 @@
     .border-zone:hover::after {
       opacity: 1;
       clip-path: inset(0 0);
+      transition-delay: 150ms;
     }
   }
   .border-zone.resizing::after {
     --line: color-mix(in oklch, var(--ring) 78%, transparent);
     opacity: 1;
     clip-path: inset(0 0);
+    transition-delay: 0ms;
   }
   @media (prefers-reduced-motion: reduce) {
     .border-zone::after {

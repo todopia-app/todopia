@@ -181,6 +181,7 @@
     .handle:hover::after {
       opacity: 1;
       clip-path: inset(0 0);
+      transition-delay: 150ms;
     }
   }
   /* Keyboard focus lights it only while the keyboard drives (`data-input`, `ui/input-modality.ts`): `Esc` puts it out. */
@@ -189,6 +190,7 @@
     --line: color-mix(in oklch, var(--ring) 78%, transparent);
     opacity: 1;
     clip-path: inset(0 0);
+    transition-delay: 0ms;
   }
   @media (prefers-reduced-motion: reduce) {
     .handle::after {

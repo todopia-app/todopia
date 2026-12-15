@@ -8,15 +8,14 @@
     '<circle cx="12" cy="12" r="5"></circle><line x1="12" y1="1" x2="12" y2="3"></line><line x1="12" y1="21" x2="12" y2="23"></line><line x1="4.22" y1="4.22" x2="5.64" y2="5.64"></line><line x1="18.36" y1="18.36" x2="19.78" y2="19.78"></line><line x1="1" y1="12" x2="3" y2="12"></line><line x1="21" y1="12" x2="23" y2="12"></line><line x1="4.22" y1="19.78" x2="5.64" y2="18.36"></line><line x1="18.36" y1="5.64" x2="19.78" y2="4.22"></line>';
   const MOON = '<path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"></path>';
 
-  // The theme picker (themes spec, The theme window): the top bar's popover and Settings → Appearance. A mode
-  // control (Match system | Single theme) over the catalog's tiles in two groups, Light and Dark, each drawn in
-  // its theme's own colours. Hovering or arrowing onto a tile tries the theme on the whole app (`onpreview`,
-  // nothing saved); leaving the grid ends the try-on. A tile is a sample of the theme in its own colours, font and
-  // corners: "Aa", today's mark and one card (`ui/themes/tiles.ts`, whose order the groups follow); the marked one
-  // carries a ring and a badge: a check in Single theme, a sun or a moon in Match system. A click, `Enter` or `Space`
-  // chooses it through its command (a preference: no undo step). In Match system each group marks its pick and the
-  // system's scheme says "on now"; a pick for the other scheme changes nothing on screen, so a note says when it turns
-  // on and offers "Turn on now" (Single theme with it). In Single theme the one theme is marked.
+  // The theme picker (themes spec, The theme window): the top bar's popover and Settings → Appearance. A compact
+  // mode switch (Match system | Single theme) over two side-by-side columns, Light and Dark. Hovering or arrowing
+  // onto a row tries the theme on the whole app (`onpreview`, nothing saved); leaving the list ends the try-on.
+  // Each row carries a dual-tone circular swatch (the theme's page and accent tokens from `ui/themes/tiles.ts`,
+  // whose order each column follows), the theme's title, and on the right a mark when chosen (check in Single theme,
+  // sun or moon in Match system). A click, `Enter` or `Space` chooses it through its command (a preference: no undo
+  // step). In Match system each column marks its pick and the system's scheme says "on now"; a pick for the other
+  // scheme changes nothing on screen, so a note below offers "Turn on now" (Single theme with it).
   let {
     commands,
     choice,
@@ -40,8 +39,6 @@
     const rank = Object.keys(TILES);
     return THEMES.filter((t) => t.scheme === scheme).sort((a, b) => rank.indexOf(a.id) - rank.indexOf(b.id));
   }
-  /** Today's day of the month, on every tile's today mark. */
-  const today = new Date().getDate();
   const order = groups.flatMap((g) => g.themes);
 
   /** The marked tiles: the Single theme, or Match system's pick of each scheme. */
@@ -118,7 +115,7 @@
     {#each groups as g (g.scheme)}
       <div class="group" role="group" aria-label={g.label}>
         <span class="group-label" aria-hidden="true">
-          <Icon paths={g.scheme === "light" ? SUN : MOON} size={14} />
+          <Icon paths={g.scheme === "light" ? SUN : MOON} size={12} />
           {g.label}
           {#if mode === "system" && g.scheme === active}<span class="now">· on now</span>{/if}
         </span>
@@ -143,124 +140,173 @@
               <span
                 class="swatch"
                 style:--tile-page={tile.page}
-                style:--tile-card={tile.card}
                 style:--tile-accent={tile.accent}
-                style:--tile-on-accent={tile.onAccent}
-                style:--tile-ink={tile.ink}
-                style:--tile-font={tile.font}
-                style:--tile-control={tile.control}
-                style:--radius-card={tile.radius}
-                style:--radius-check={tile.check}
-                style:--card-edge={tile.edge}
-                style:--list={tile.list}
                 aria-hidden="true"
-              >
-                <span class="top">
-                  <span class="aa">Aa</span>
-                  <span class="today">{today}</span>
-                </span>
-                <span class="mini"><span class="check"></span><span class="line"></span></span>
-                {#if marked.has(t.id)}
-                  <span class="badge">
-                    {#if mode === "single"}<Icon name="check" size={10} />{:else}<Icon paths={g.scheme === "light" ? SUN : MOON} size={10} />{/if}
-                  </span>
-                {/if}
-              </span>
+              ></span>
               <span class="name">{t.title}</span>
+              {#if marked.has(t.id)}
+                <span class="mark" aria-hidden="true">
+                  {#if mode === "single"}<Icon name="check" size={13} />{:else}<Icon paths={g.scheme === "light" ? SUN : MOON} size={12} />{/if}
+                </span>
+              {/if}
             </button>
           {/each}
         </div>
-        {#if waiting?.scheme === g.scheme}
-          <div class="note" role="status">
-            <span class="note-icon"><Icon paths={g.scheme === "light" ? SUN : MOON} size={16} /></span>
-            <span class="note-text">{waiting.title} turns on when your system switches to {g.scheme} mode.</span>
-            <Button variant="primary" onclick={() => turnOnNow(waiting!)}>Turn on now</Button>
-          </div>
-        {/if}
       </div>
     {/each}
   </div>
+  {#if waiting}
+    <div class="note" role="status">
+      <span class="note-icon"><Icon paths={waiting.scheme === "light" ? SUN : MOON} size={14} /></span>
+      <span class="note-text">{waiting.title} turns on when your system switches to {waiting.scheme} mode.</span>
+      <Button variant="primary" onclick={() => turnOnNow(waiting!)}>Turn on now</Button>
+    </div>
+  {/if}
 </div>
 
 <style>
   .picker {
     display: flex;
     flex-direction: column;
-    gap: var(--space-3);
+    gap: 0.625rem;
   }
-  /* The mode control: the whole width, two equal halves, a track with an edge and a raised thumb, so it reads as a
-     switch on every theme (the shared Segmented's muted track all but vanishes on a dark popover). */
   .mode {
     display: flex;
   }
   .mode :global(.segmented) {
     flex: 1;
-    padding: 0.1875rem;
-    background: color-mix(in oklch, var(--foreground) 7%, var(--popover));
-    box-shadow: inset 0 0 0 1px var(--border);
+    padding: 0.125rem;
+    border-radius: var(--radius-control);
+    background: color-mix(in oklch, var(--foreground) 5%, transparent);
+    box-shadow: inset 0 0 0 1px color-mix(in oklch, var(--border) 65%, transparent);
   }
   .mode :global(.option) {
     flex: 1;
     justify-content: center;
-    height: 2rem;
+    height: 1.75rem;
+    font-size: var(--text-12);
+    font-weight: 500;
     color: var(--muted-foreground);
   }
   .mode :global(.option[aria-checked="true"]) {
-    background: color-mix(in oklch, var(--foreground) 16%, var(--popover));
+    background: color-mix(in oklch, var(--foreground) 12%, var(--popover));
     color: var(--foreground);
-    font-weight: 600;
-    box-shadow:
-      inset 0 0 0 1px color-mix(in oklch, var(--foreground) 12%, transparent),
-      var(--shadow-xs);
+    box-shadow: inset 0 0 0 1px color-mix(in oklch, var(--foreground) 10%, transparent);
   }
   @media (hover: hover) and (pointer: fine) {
     .mode :global(.option:not([aria-checked="true"]):hover) {
       color: var(--foreground);
-      background: color-mix(in oklch, var(--foreground) 6%, transparent);
+      background: color-mix(in oklch, var(--foreground) 5%, transparent);
     }
   }
   .grid {
-    display: flex;
-    flex-direction: column;
-    gap: var(--space-6);
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 0.5rem;
   }
   .group {
     display: flex;
     flex-direction: column;
-    gap: var(--space-2);
+    gap: 0.125rem;
+    min-width: 0;
   }
-  /* In Match system the group on screen adds a quiet "· on now". */
+  .group + .group {
+    padding-left: 0.5rem;
+    border-left: 1px solid color-mix(in oklch, var(--border) 45%, transparent);
+  }
   .group-label {
     display: flex;
     align-items: center;
-    gap: var(--space-1);
+    gap: 0.3125rem;
+    padding: 0.125rem 0.5rem 0.3125rem;
+    font-size: var(--text-11);
+    font-weight: 500;
     color: var(--muted-foreground);
   }
   .now {
     opacity: 0.7;
   }
-  /* The note after a pick for the scheme not on screen: raised off the popover by its own ground and edge, the
-     scheme's icon in the highlight, a primary "Turn on now"; it slides in so the eye finds it. */
+  .tiles {
+    display: flex;
+    flex-direction: column;
+    gap: 1px;
+  }
+  .tile {
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+    width: 100%;
+    height: 2rem;
+    min-width: 0;
+    padding: 0 0.5rem;
+    border: 0;
+    border-radius: var(--radius-control);
+    background: none;
+    color: color-mix(in oklch, var(--foreground) 82%, transparent);
+    font: inherit;
+    font-size: var(--text-13);
+    text-align: left;
+    cursor: var(--cursor-hand);
+  }
+  .tile[aria-pressed="true"] {
+    background: color-mix(in oklch, var(--foreground) 8%, transparent);
+    color: var(--foreground);
+    font-weight: 500;
+  }
+  @media (hover: hover) and (pointer: fine) {
+    .tile:hover {
+      background: var(--accent);
+      color: var(--foreground);
+    }
+  }
+  .tile:focus-visible {
+    outline: none;
+  }
+  :global(:where(html:not([data-input="pointer"]))) .tile:focus-visible {
+    outline: 2px solid var(--ring);
+    outline-offset: -2px;
+  }
+  /* Dual-tone circular swatch: theme canvas (top-left) + theme accent (bottom-right) with a crisp hairline edge. */
+  .swatch {
+    flex: none;
+    width: 1.0625rem;
+    height: 1.0625rem;
+    border-radius: 50%;
+    background: linear-gradient(135deg, var(--tile-page) 56%, var(--tile-accent) 56%);
+    box-shadow: inset 0 0 0 1px color-mix(in oklch, var(--foreground) 18%, transparent);
+  }
+  .name {
+    flex: 1;
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+  .mark {
+    display: inline-flex;
+    flex: none;
+    color: var(--foreground);
+    opacity: 0.85;
+  }
   .note {
     display: flex;
     align-items: center;
-    gap: var(--space-3);
+    gap: var(--space-2);
     padding: var(--space-2) var(--space-2) var(--space-2) var(--space-3);
-    border-radius: var(--radius-sm);
-    background: color-mix(in oklch, var(--foreground) 9%, var(--popover));
-    box-shadow:
-      inset 0 0 0 1px color-mix(in oklch, var(--foreground) 18%, transparent),
-      var(--shadow-xs);
+    border-radius: var(--radius-control);
+    background: color-mix(in oklch, var(--foreground) 6%, var(--popover));
+    box-shadow: inset 0 0 0 1px color-mix(in oklch, var(--foreground) 12%, transparent);
     color: var(--foreground);
-    animation: note-in 220ms var(--ease-out);
+    font-size: var(--text-12);
+    animation: note-in 180ms var(--ease-out);
   }
   .note-icon {
     display: grid;
     flex: none;
     place-items: center;
-    width: 1.75rem;
-    height: 1.75rem;
-    border-radius: var(--radius-control);
+    width: 1.5rem;
+    height: 1.5rem;
+    border-radius: 50%;
     background: var(--brand);
     color: var(--brand-foreground);
   }
@@ -278,133 +324,14 @@
       animation: none;
     }
   }
-  .tiles {
-    display: grid;
-    grid-template-columns: repeat(auto-fill, minmax(6.5rem, 1fr));
-    gap: var(--space-3);
-  }
-  .tile {
-    display: flex;
-    flex-direction: column;
-    gap: var(--space-1);
-    min-width: 0;
-    padding: 0;
-    border: 0;
-    background: none;
-    color: var(--foreground);
-    font: inherit;
-    text-align: left;
-    cursor: var(--cursor-hand);
-  }
-  .tile[aria-pressed="true"] {
-    font-weight: 600;
-  }
-  /* A sample of the theme in its own tokens, set on the swatch: "Aa" in its font and ink, today's mark in its
-     highlight and control corner, one card in a list colour with its edge and checkbox. The tile's own corner is the
-     theme's too, whatever theme is on. */
-  .swatch {
-    position: relative;
-    display: flex;
-    flex-direction: column;
-    justify-content: space-between;
-    height: 4rem;
-    padding: 0.5rem;
-    border-radius: calc(var(--radius-card) / 2);
-    background: var(--tile-page);
-    box-shadow: inset 0 0 0 1px color-mix(in oklch, var(--tile-ink) 14%, transparent);
-    transition:
-      box-shadow var(--transition-duration-fast) var(--ease-out),
-      transform var(--transition-duration-fast) var(--ease-out);
-  }
-  .top {
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-  }
-  .aa {
-    color: var(--tile-ink);
-    font-family: var(--tile-font), var(--font-sans);
-    font-size: 1.25rem;
-    font-weight: 500;
-    line-height: 1;
-  }
-  .today {
-    display: grid;
-    place-items: center;
-    min-width: 1.125rem;
-    height: 1.125rem;
-    padding: 0 0.1875rem;
-    border-radius: min(var(--tile-control), 50%);
-    background: var(--tile-accent);
-    color: var(--tile-on-accent);
-    font-family: var(--tile-font), var(--font-sans);
-    font-size: 0.625rem;
-    font-weight: 600;
-    font-variant-numeric: tabular-nums;
-    line-height: 1;
-  }
-  .mini {
-    display: flex;
-    align-items: center;
-    gap: 0.25rem;
-    height: 1rem;
-    padding: 0 0.3125rem;
-    border-left: min(var(--card-edge), 2px) solid var(--list);
-    border-radius: calc(var(--radius-card) / 5);
-    background: color-mix(in oklch, var(--list) 20%, var(--tile-card));
-  }
-  .check {
-    flex: none;
-    width: 0.4375rem;
-    height: 0.4375rem;
-    border: 1px solid color-mix(in oklch, var(--tile-ink) 70%, transparent);
-    border-radius: min(calc(var(--radius-check) / 3), 50%);
-  }
-  .line {
-    flex: 1;
-    max-width: 2.75rem;
-    height: 0.1875rem;
-    border-radius: var(--radius-full);
-    background: color-mix(in oklch, var(--tile-ink) 55%, transparent);
-  }
-  .badge {
-    position: absolute;
-    top: -0.3125rem;
-    right: -0.3125rem;
-    display: grid;
-    place-items: center;
-    width: 1rem;
-    height: 1rem;
-    border-radius: var(--radius-control);
-    background: var(--brand);
-    color: var(--brand-foreground);
-    box-shadow: 0 0 0 2px var(--popover);
-  }
-  .name {
-    overflow: hidden;
-    text-overflow: ellipsis;
-    white-space: nowrap;
-  }
-  @media (hover: hover) and (pointer: fine) {
-    .tile:hover .swatch {
-      transform: translateY(-1px);
-      box-shadow:
-        inset 0 0 0 1px color-mix(in oklch, var(--tile-ink) 30%, transparent),
-        0 2px 6px oklch(0 0 0 / 0.12);
+  @media (max-width: 420px) {
+    .grid {
+      grid-template-columns: 1fr;
+      gap: var(--space-3);
     }
-  }
-  /* The mark: a ring outside the tile with a gap, so no edge of the little calendar shows through it. */
-  .tile[aria-pressed="true"] .swatch {
-    box-shadow:
-      0 0 0 2px var(--popover),
-      0 0 0 4px var(--brand);
-  }
-  .tile:focus-visible {
-    outline: none;
-  }
-  /* The ring only while the keyboard drives (`data-input`, `ui/input-modality.ts`). */
-  :global(:where(html:not([data-input="pointer"]))) .tile:focus-visible .swatch {
-    outline: 2px solid var(--ring);
-    outline-offset: 6px;
+    .group + .group {
+      padding-left: 0;
+      border-left: 0;
+    }
   }
 </style>

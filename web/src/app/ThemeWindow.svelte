@@ -60,9 +60,9 @@
 
 <style>
   .window {
-    /* Four tiles a row: the whole catalog fits without scrolling. */
-    width: 32rem;
+    /* Two side-by-side Light | Dark columns: compact enough that the calendar stays visible during live hover preview. */
+    width: 23.5rem;
     max-width: calc(100vw - 2 * var(--space-4));
-    padding: var(--space-4);
+    padding: 0.625rem;
   }
 </style>
