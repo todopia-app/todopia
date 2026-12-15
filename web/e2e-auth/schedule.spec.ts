@@ -22,14 +22,8 @@ function nextMonth(from = new Date()) {
   return { tenth: iso(y, m, 10), twelfth: iso(y, m, 12), monthName, tenthChip: `${weekday(10)} 10 ${monthName}`, twelfthChip: `${weekday(12)} 12 ${monthName}` };
 }
 
-/** Shows a time as the app does on this browser's clock (the locale's: no preference is set in these tests). */
-async function clockOf(page: Page): Promise<(hour: number, minute: number) => string> {
-  const hour12 = await page.evaluate(() => /^h1[12]$/.test(new Intl.DateTimeFormat(undefined, { hour: "numeric" }).resolvedOptions().hourCycle ?? ""));
-  return (hour, minute) => {
-    const mm = pad(minute);
-    return hour12 ? `${hour % 12 === 0 ? 12 : hour % 12}:${mm} ${hour < 12 ? "AM" : "PM"}` : `${pad(hour)}:${mm}`;
-  };
-}
+/** Shows a time as the app does with no preference set, as in these tests: on the 24-hour clock, the default for everyone. */
+const clock = (hour: number, minute: number): string => `${pad(hour)}:${pad(minute)}`;
 
 const synced = (page: Page) => expect(page.locator('[data-sync="synced"]')).toBeAttached();
 
@@ -41,7 +35,7 @@ test("schedules a task from the editor: today, a day, times and a timed range", 
   await expect(chip).toHaveAccessibleName("Schedule: No date");
 
   const d = nextMonth();
-  const t = await clockOf(page);
+  const t = clock;
   // Today, then a day of next month, All day off with typed times, then a range: each call is one panel session.
   await setSchedule(page, editor, { preset: "Today" });
   await expect(chip).toHaveAccessibleName("Schedule: Today");
@@ -88,7 +82,7 @@ test("a whole panel session (preset, day, range, All day, times) is undone by on
   const tomorrow = new Date();
   tomorrow.setDate(tomorrow.getDate() + 1);
   const d = nextMonth(tomorrow);
-  const t = await clockOf(page);
+  const t = clock;
 
   // Without closing the panel: its controls share one session.
   await scheduleChip(editor).click();
@@ -115,7 +109,7 @@ test("the schedule survives a reload, and Clear survives one too", async ({ brow
   await showScheduledTasks(page); // the task is reopened from its sidebar row once it has a date
   let editor = await openEditor(page, "Gift");
   const d = nextMonth();
-  const t = await clockOf(page);
+  const t = clock;
 
   await setSchedule(page, editor, { day: d.tenth, allDay: false, start: "10:00", end: "11:00" });
   const label = `Schedule: ${d.tenthChip} · ${t(10, 0)}–${t(11, 0)}`;
@@ -142,7 +136,7 @@ test("a time typed and left is applied when a press outside closes the panel; Es
   await showScheduledTasks(page);
   let editor = await openEditor(page, "Gift");
   const d = nextMonth();
-  const t = await clockOf(page);
+  const t = clock;
   await setSchedule(page, editor, { day: d.tenth, allDay: false, start: "10:00", end: "11:00" });
 
   await scheduleChip(editor).click();

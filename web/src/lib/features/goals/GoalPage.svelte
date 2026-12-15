@@ -525,7 +525,7 @@
     align-items: center;
     height: 1.25rem;
     padding: 0 0.4375rem;
-    border-radius: var(--radius-full);
+    border-radius: var(--radius-control);
     background: var(--secondary);
     color: var(--muted-foreground);
     font-size: var(--text-12);

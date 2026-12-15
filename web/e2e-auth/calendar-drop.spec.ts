@@ -97,9 +97,13 @@ test("a sidebar task dropped on the grid is a one-hour card at the slot under th
   await expect(calendarGhost(page).filter({ hasText: "Beta" })).toHaveCount(1); // the header overlay's bar; the body's draws nothing for it
   await drag.drop();
   await expect(bar(page, "Beta")).toHaveCount(1, { timeout: 10_000 });
-  const b = await box(bar(page, "Beta"));
-  expect(b.x).toBeGreaterThanOrEqual(col.x - 1);
-  expect(b.x + b.width).toBeLessThanOrEqual(col.x + col.width + 1);
+  // Its place once the drop has settled (the bars glide to their places for a moment after a gesture): inside its day.
+  await expect(async () => {
+    const b = await box(bar(page, "Beta"));
+    const day = await box(dayColumn(page, addDays(left, 2)));
+    expect(b.x).toBeGreaterThanOrEqual(day.x - 1);
+    expect(b.x + b.width).toBeLessThanOrEqual(day.x + day.width + 1);
+  }).toPass({ timeout: 5_000 });
 
   // One ⌘Z per drop, newest first.
   await undo(page);

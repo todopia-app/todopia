@@ -40,15 +40,12 @@ import {
 // own `signedInPage` (a fresh user).
 
 /**
- * Shows a card's time range (minutes of the day) as the app does on this browser's clock (the locale's: no preference
- * is set in these tests), through the app's own formatter, so the test follows its format (a repeated AM / PM dropped).
+ * Shows a card's time range (minutes of the day) as the app does with no preference set, as in these tests: on the
+ * 24-hour clock, the default for everyone, through the app's own formatter.
  */
-async function rangeOf(page: Page): Promise<(startMin: number, endMin: number) => string> {
-  const hour12 = await page.evaluate(() => /^h1[12]$/.test(new Intl.DateTimeFormat(undefined, { hour: "numeric" }).resolvedOptions().hourCycle ?? ""));
-  return (startMin, endMin) => {
-    const r = formatTimeRange(startMin, endMin, hour12);
-    return `${r.start}–${r.end}`;
-  };
+function range(startMin: number, endMin: number): string {
+  const r = formatTimeRange(startMin, endMin, false);
+  return `${r.start}–${r.end}`;
 }
 
 /**
@@ -461,7 +458,6 @@ test("a series in Europe/Berlin keeps 09:00 across the end of daylight saving ti
   await page.goto("/app/");
   await expect(page.locator("[data-testid=shell]")).toBeVisible();
   await expect(sidebar(page).getByRole("status")).toHaveCount(0);
-  const range = await rangeOf(page);
 
   // The last Sunday of October (the clocks go back) that is still ahead (past occurrences are not drawn).
   const today = await todayIso(page);
