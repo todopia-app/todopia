@@ -12,6 +12,7 @@ import {
   layoutDay,
   layoutHeader,
   headerOrder,
+  headerPackStart,
   occurrenceItems,
   parseItemKey,
   readingCompare,
@@ -338,25 +339,54 @@ describe("layoutHeader", () => {
     expect(r.lanes).toEqual([{ id: "wide", lane: 0, startCol: 0, span: 7 }]);
   });
 
-  it("with prev, a bar that is still there keeps its lane while a new earlier bar is added", () => {
-    const first = layoutHeader(RANGE, [h("a", "2026-11-17", "2026-11-18"), h("b", "2026-11-17", "2026-11-17")]);
-    const prev = new Map(first.lanes.map((l) => [l.id, l.lane]));
-    expect([prev.get("a"), prev.get("b")]).toEqual([0, 1]);
-    const next = layoutHeader(RANGE, [h("new", "2026-11-16", "2026-11-19"), h("a", "2026-11-17", "2026-11-18"), h("b", "2026-11-17", "2026-11-17")], prev);
-    const byId = new Map(next.lanes.map((l) => [l.id, l.lane]));
-    expect(byId.get("a")).toBe(0);
-    expect(byId.get("b")).toBe(1);
-    expect(byId.get("new")).toBe(2);
-    // without prev the new, earlier bar takes lane 0 and pushes the others down
-    const repacked = layoutHeader(RANGE, [h("new", "2026-11-16", "2026-11-19"), h("a", "2026-11-17", "2026-11-18"), h("b", "2026-11-17", "2026-11-17")]);
-    expect(repacked.lanes.find((l) => l.id === "a")?.lane).toBe(1);
+  it("packs a bar from its own start, not from the range's: the range's left edge moves no lane (ADR 0075)", () => {
+    // `long` started before the range and `short` before it on the same day: clipped at the range's edge, `long` (the
+    // longer) would pack first and take lane 0.
+    const items = [hk("short", "a1", "2026-11-14"), h("long", "2026-11-14", "2026-11-17"), h("tue", "2026-11-17")];
+    const lanes = (r: { from: number; to: number }) => Object.fromEntries(layoutHeader(r, items).lanes.map((l) => [l.id, l.lane]));
+    expect(lanes({ from: day("2026-11-14"), to: day("2026-11-20") })).toEqual({ short: 0, long: 1, tue: 0 });
+    expect(lanes(RANGE)).toEqual({ long: 1, tue: 0 });
+    expect(layoutHeader(RANGE, items).lanes.find((l) => l.id === "long")).toEqual({ id: "long", lane: 1, startCol: 0, span: 2 });
   });
 
-  it("a kept lane that is taken falls back to the lowest free one", () => {
-    const prev = new Map([["a", 0], ["b", 0]]);
-    const r = layoutHeader(RANGE, [h("a", "2026-11-16", "2026-11-18"), h("b", "2026-11-17")], prev);
-    expect(r.lanes.find((l) => l.id === "a")?.lane).toBe(0);
-    expect(r.lanes.find((l) => l.id === "b")?.lane).toBe(1);
+  it("lists only the bars in the range, and counts only their lanes", () => {
+    // Before the range, `a` and `b` stand below `c` (lanes 1 and 2); in it, `c` and `d` use two lanes.
+    const items = [hk("c", "a1", "2026-11-14", "2026-11-16"), h("a", "2026-11-14"), h("b", "2026-11-14"), h("d", "2026-11-16")];
+    const r = layoutHeader(RANGE, items);
+    expect(r.lanes.map((l) => [l.id, l.lane])).toEqual([["c", 0], ["d", 1]]);
+    expect(r.laneCount).toBe(2);
+  });
+
+  it("gives a bar the same lane in every range that shows it, given the bars from the range's pack start (ADR 0075)", () => {
+    // Bars of 0–6 a day over ten weeks, a third of them 2–6 days long (a seeded generator: the same each run).
+    let seed = 11;
+    const rand = () => (seed = (seed * 1103515245 + 12345) % 2147483648) / 2147483648;
+    const first = day("2026-11-01");
+    const bars: HeaderItem[] = [];
+    for (let d = first; d < first + 70; d++) {
+      for (let k = Math.floor(rand() * 7); k > 0; k--) {
+        const to = d + (rand() < 0.33 ? 1 + Math.floor(rand() * 5) : 0);
+        bars.push({ id: `b${bars.length}`, task: `b${bars.length}`, from: d, to, done: false, wontDo: false });
+      }
+    }
+    const on = (d: number) => bars.filter((b) => b.from <= d && b.to >= d);
+    const seen = new Map<string, number>();
+    let checked = 0;
+    // Every window a scroll can rest on: 21 days (the rendered window of a week), its left edge moved a day at a time.
+    for (let from = first + 10; from < first + 45; from++) {
+      const range = { from, to: from + 20 };
+      const start = headerPackStart(from, on);
+      const r = layoutHeader(range, bars.filter((b) => b.to >= start && b.from <= range.to));
+      for (const l of r.lanes) {
+        const was = seen.get(l.id);
+        if (was !== undefined) {
+          expect(l.lane, `${l.id} at ${from}`).toBe(was);
+          checked++;
+        }
+        seen.set(l.id, l.lane);
+      }
+    }
+    expect(checked).toBeGreaterThan(1000);
   });
 
   it("places every bar, however many lanes they need", () => {
@@ -368,6 +398,25 @@ describe("layoutHeader", () => {
 
   it("reports no lanes for no items", () => {
     expect(layoutHeader(RANGE, [])).toEqual({ lanes: [], laneCount: 0 });
+  });
+});
+
+describe("headerPackStart", () => {
+  const items = [h("x", "2026-11-10", "2026-11-12"), h("y", "2026-11-12", "2026-11-15"), h("z", "2026-11-14"), h("w", "2026-11-05", "2026-11-09")];
+  const on = (d: number) => items.filter((i) => i.from <= d && i.to >= d);
+
+  it("is the day itself when no bar crosses into it", () => {
+    expect(headerPackStart(day("2026-11-16"), on)).toBe(day("2026-11-16"));
+    expect(headerPackStart(day("2026-11-10"), on)).toBe(day("2026-11-10"));
+  });
+
+  it("follows the bars that cross in back to where none does: y crosses into the 14th from the 12th, x into the 12th from the 10th", () => {
+    expect(headerPackStart(day("2026-11-14"), on)).toBe(day("2026-11-10"));
+    expect(headerPackStart(day("2026-11-12"), on)).toBe(day("2026-11-10"));
+  });
+
+  it("a bar that starts on the day itself does not reach back", () => {
+    expect(headerPackStart(day("2026-11-05"), on)).toBe(day("2026-11-05"));
   });
 });
 
@@ -417,14 +466,10 @@ describe("layoutHeader with header keys", () => {
     expect([lane.get("mon"), lane.get("tue")]).toEqual([0, 1]);
   });
 
-  it("with prev, a key change keeps the lanes during a scroll; a fresh pack shows the new order", () => {
-    const first = layoutHeader(RANGE, [hk("a", "a1", "2026-11-16"), hk("b", "a2", "2026-11-16")]);
-    const prev = new Map(first.lanes.map((l) => [l.id, l.lane]));
+  it("a key change shows the new order at once", () => {
+    expect(layoutHeader(RANGE, [hk("a", "a1", "2026-11-16"), hk("b", "a2", "2026-11-16")]).lanes.map((l) => [l.id, l.lane])).toEqual([["a", 0], ["b", 1]]);
     const swapped = [hk("a", "a3", "2026-11-16"), hk("b", "a2", "2026-11-16")];
-    const kept = layoutHeader(RANGE, swapped, prev);
-    expect(kept.lanes.map((l) => [l.id, l.lane])).toEqual([["b", 1], ["a", 0]]);
-    const fresh = layoutHeader(RANGE, swapped);
-    expect(fresh.lanes.map((l) => [l.id, l.lane])).toEqual([["b", 0], ["a", 1]]);
+    expect(layoutHeader(RANGE, swapped).lanes.map((l) => [l.id, l.lane])).toEqual([["b", 0], ["a", 1]]);
   });
 
   it("mergeHeader orders the window by headerOrder", () => {

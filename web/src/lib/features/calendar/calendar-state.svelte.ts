@@ -5,6 +5,7 @@ import { plainTitle } from "../../core/title-links";
 import {
   calendarSeries,
   dayItems,
+  headerPackStart,
   keepUnchanged,
   layoutDay,
   layoutHeader,
@@ -23,7 +24,7 @@ import type { SyncEngine } from "../../sync";
 import type { DayRange } from "./Ribbon.svelte";
 
 // The calendar's reactive state below the components (spec M3a §6.2–§6.4): the per-day items and
-// layouts, the header of the rendered window and its repacks, the device zone and the
+// layouts, the header of the rendered window (each bar's lane independent of the window, ADR 0075), the device zone and the
 // minute clock. Every rendered day is a derived of its own, memoized here by epoch day (ruling
 // P16): a task change re-derives the days that read it, and the header is merged from the per-day
 // header lists, never from a read of the whole window (5–12 ms, over the frame budget). M5b (spec
@@ -152,11 +153,11 @@ export interface CalendarState {
   readonly nowMin: number;
   /** One day's derived items and layout (created on first use, dropped when the window leaves it). */
   day(d: number): CalendarDay;
-  /** The header of the rendered window; while the window moves bars keep their lanes, until the next rest or a change of the bars. */
+  /** The header of the rendered window: every bar's lane is the same wherever the window is (ADR 0075); a change of the bars packs them at once. */
   readonly header: CalendarHeader;
   /** The ribbon's rendered window changed. */
   setWindow(r: DayRange): void;
-  /** The scroll came to rest: the header repacks, far days are dropped. */
+  /** The scroll came to rest: the days neither the window nor its header reads are dropped. */
   rest(): void;
   /** Starts the minute clock and the `visibilitychange` listener; the returned function stops them and drops every day. */
   start(doc?: VisibilitySource): () => void;
@@ -170,10 +171,6 @@ export function createCalendarState(engine: SyncEngine, now: () => number = Date
   const clock = $derived(wallClock(nowMs, zone));
 
   let win = $state.raw<DayRange | undefined>();
-  /** The window at the last rest (the first window until then). */
-  let restWin = $state.raw<DayRange | undefined>();
-  /** Bumped at each rest: the next header layout is a full repack instead of keeping lanes. */
-  let repack = $state(0);
 
   // Plain: the memo itself is not reactive, each entry's deriveds are. Every entry lives in an
   // effect root of its own (its deriveds belong to no component effect, so they survive the
@@ -214,33 +211,30 @@ export function createCalendarState(engine: SyncEngine, now: () => number = Date
     return mergeHeader(lists);
   }
 
-  // The last assignment (id to lane), the rest it was packed after and its window. Only a layout for a
-  // moved window keeps the lanes (spec §6.4: bars entering or leaving at its edges never move the
-  // others while the user scrolls); a rest, and a change of the bars themselves (a drop, a delete, a
-  // new bar: owner 2026-11-18, no gaps between a day's bars), pack afresh.
-  let prev: Map<string, number> | undefined;
-  let packedAt = -1;
-  let packedWin: DayRange | undefined;
+  // The header is packed from where the chain of bars reaching into the window begins (`headerPackStart`, ADR 0075),
+  // so each bar's lane depends on the bars alone: a scroll, a rest or a resize moves none (spec §6.4), and a change of
+  // the bars themselves (a drop, a delete, a new bar) packs them at once, leaving no gap (owner 2026-11-18). The days
+  // before the window it reads are kept with the window's (`packFrom`, for `evict`).
+  let packFrom: number | undefined;
   const header = $derived.by((): CalendarHeader => {
     const r = win;
     if (r === undefined) return EMPTY;
-    const items = headerItemsOf(r);
-    const fresh = packedAt !== repack || r === packedWin;
-    packedAt = repack;
-    packedWin = r;
-    const out = layoutHeader(r, items, fresh ? undefined : prev);
-    // Snapshots, never mutated: each layout makes new ones (the derived is the reactivity).
-    prev = new Map(out.lanes.map((l) => [l.id, l.lane])); // eslint-disable-line svelte/prefer-svelte-reactivity
-    const byId = new Map(items.map((i) => [i.id, i])); // eslint-disable-line svelte/prefer-svelte-reactivity
+    const from = headerPackStart(r.from, (d) => day(d).header);
+    packFrom = from;
+    const items = headerItemsOf({ from, to: r.to });
+    const out = layoutHeader(r, items);
+    const byId = new Map<string, HeaderItem>(); // eslint-disable-line svelte/prefer-svelte-reactivity
+    for (const i of items) if (i.to >= r.from) byId.set(i.id, i);
     return { range: r, lanes: out.lanes, laneCount: out.laneCount, items: byId };
   });
 
-  /** Drops the days outside the window, once the DOM has followed it (no column reads them then). */
+  /** Drops the days outside the window and the days its header is packed from, once the DOM has followed it (no column reads them then). */
   function evict() {
     void tick().then(() => {
       const r = win;
+      const from = Math.min(packFrom ?? Infinity, r?.from ?? Infinity);
       for (const [d, entry] of days) {
-        if (r !== undefined && d >= r.from && d <= r.to) continue;
+        if (r !== undefined && d >= from && d <= r.to) continue;
         entry.destroy();
         days.delete(d);
       }
@@ -263,11 +257,8 @@ export function createCalendarState(engine: SyncEngine, now: () => number = Date
     },
     setWindow(r) {
       win = r;
-      restWin ??= r;
     },
     rest() {
-      restWin = win;
-      repack++;
       evict();
     },
     start(doc = document) {

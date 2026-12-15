@@ -9,7 +9,7 @@
   import type { DayRange } from "./Ribbon.svelte";
 
   // The header's bars (spec M3a §6.3, §6.4): all-day tasks and timed tasks crossing midnight, in
-  // the lanes `layoutHeader` gave them (`header`, kept between rests), positioned in the ribbon's
+  // the lanes `layoutHeader` gave them (`header`: a bar's lane is the same wherever the window is), positioned in the ribbon's
   // header box, which starts at `range.from`. A bar shows a checkbox and its title, a timed bar its
   // start time first; its content sticks to the left edge of the grid while the bar runs on past
   // it. Where the window clips a bar (it continues beyond the rendered days) its edge is cut:
@@ -138,7 +138,7 @@
   data-header-box
   style:--lane-px="{LANE_PX}px"
   style:--extent="{header.laneCount * LANE_PX + HEADER_PAD}px"
-  style:--stick-x={scrolls ? `calc(${visibleFrom - range.from} * var(--col-w))` : undefined}
+  style:--stick-x={scrolls ? `calc(${visibleFrom - range.from} * 100% / var(--header-days))` : undefined}
   onscroll={(e) => (scrolled = e.currentTarget.scrollTop)}
 >
   {#each bars as { lane, item } (lane.id)}
@@ -288,11 +288,11 @@
     --inset: 2px;
     position: absolute;
     top: calc(var(--lane) * var(--lane-px) + var(--inset));
-    left: calc(var(--col) * var(--col-w) + var(--inset));
+    left: calc(var(--col) * 100% / var(--header-days) + var(--inset));
     display: flex;
     align-items: center;
     box-sizing: border-box;
-    width: calc(var(--span) * var(--col-w) - 2 * var(--inset));
+    width: calc(var(--span) * 100% / var(--header-days) - 2 * var(--inset));
     height: calc(var(--lane-px) - 4px);
     border-left: var(--card-edge) solid var(--edge);
     border-radius: min(0.375rem, var(--radius-card));

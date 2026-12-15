@@ -7,11 +7,13 @@ import {
   installRibbonHarness,
   mountRibbon,
   nextFrame,
+  offEdge,
   recordFrames,
   START,
   untilQuiet,
   type Load,
 } from "../../../../test/ribbon-harness";
+import { EDGE_PX } from "../../model/ribbon";
 
 // The ribbon gate's frame budgets (spec M3a §9.1: criteria 1 and 2). Chromium only, where headless
 // frame timing is trustworthy, and alone: this file is the `browser-budget` project
@@ -46,7 +48,7 @@ describe("Ribbon frame budgets", () => {
     await untilQuiet();
     const scrolled = stop();
     expect(m.ribbon.leftDay()).toBe(START + 30);
-    expect(m.el.scrollLeft % m.colW).toBe(0);
+    expect(offEdge(m)).toBeLessThanOrEqual(EDGE_PX);
 
     const left = m.ribbon.leftDay();
     const stopJump = recordFrames();
@@ -54,7 +56,7 @@ describe("Ribbon frame budgets", () => {
     await untilQuiet();
     const jumped = stopJump();
     expect(m.ribbon.leftDay()).toBe(left + DAYS);
-    expect(m.el.scrollLeft % m.colW).toBe(0);
+    expect(offEdge(m)).toBeLessThanOrEqual(EDGE_PX);
 
     const max = Math.max(...scrolled, ...jumped);
     console.info(`${load} scroll: ${scrolled.length} frames, jump: ${jumped.length} frames, max ${max.toFixed(1)} ms`);

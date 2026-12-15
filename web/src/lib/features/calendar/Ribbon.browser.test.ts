@@ -1,16 +1,18 @@
 import { describe, expect, it, vi } from "vitest";
 import { userEvent } from "vitest/browser";
-import { CANVAS_RADIUS } from "../../model/ribbon";
+import { CANVAS_RADIUS, EDGE_PX } from "../../model/ribbon";
 import { axisOf, minuteAt, STRIP_PX, yAt } from "../../model/time-axis";
 import { HAS_GESTURE_EVENT } from "./platform";
 import {
   alignment,
   CARDS_PER_DAY,
   DAYS,
+  expectAt,
   frames,
   freeScroll,
   installRibbonHarness,
   mountRibbon,
+  offEdge,
   recordFrames,
   restLefts,
   rests,
@@ -34,7 +36,7 @@ describe("Ribbon gate", () => {
     const m = await mountRibbon();
     expect(m.colW).toBeGreaterThan(150);
     expect(m.ribbon.leftDay()).toBe(START);
-    expect(m.el.scrollLeft).toBe(CANVAS_RADIUS * m.colW);
+    expectAt(m.el.scrollLeft, CANVAS_RADIUS * m.colW);
     // The visible week plus one week on each side is rendered.
     expect(m.el.querySelectorAll(".column")).toHaveLength(3 * DAYS);
     expect(m.date(START - DAYS)).not.toBeNull();
@@ -42,7 +44,7 @@ describe("Ribbon gate", () => {
     expect(m.el.querySelectorAll(".card")).toHaveLength(3 * DAYS * CARDS_PER_DAY);
     const scroller = m.el.getBoundingClientRect();
     const startLeft = m.date(START)!.getBoundingClientRect().left;
-    expect(startLeft - scroller.left).toBe(m.el.clientWidth - DAYS * m.colW); // right of the gutter
+    expect(startLeft - scroller.left).toBeCloseTo(m.el.clientWidth - DAYS * m.colW, 1); // right of the gutter
   });
 
   it("(3) the date row never misaligns from the grid while scrolling", async () => {
@@ -87,9 +89,9 @@ describe("Ribbon gate", () => {
     // scroll is back at the canvas' middle column.
     const day = m.ribbon.leftDay();
     expect(day).toBe(far!.day);
-    expect(m.date(day)!.getBoundingClientRect().left).toBe(far!.left);
+    expectAt(m.date(day)!.getBoundingClientRect().left, far!.left);
     expect(m.col(day)!.style.getPropertyValue("--day-index")).toBe(String(CANVAS_RADIUS));
-    expect(m.el.scrollLeft).toBe(CANVAS_RADIUS * m.colW);
+    expectAt(m.el.scrollLeft, CANVAS_RADIUS * m.colW);
     expect(alignment(m)).toBe(0);
   });
 
@@ -199,11 +201,11 @@ describe("Ribbon gate", () => {
     // else on the nearest.
     await userEvent.wheel(m.el, { delta: { x: Math.round(2.4 * m.colW) } });
     await untilQuiet();
+    expect(offEdge(m)).toBeLessThanOrEqual(EDGE_PX);
     if (HAS_GESTURE_EVENT) {
       expect(m.el.scrollLeft).not.toBe(start);
-      expect(m.el.scrollLeft % m.colW).toBe(0);
     } else {
-      expect([start + 2 * m.colW, start + 3 * m.colW]).toContain(m.el.scrollLeft);
+      expect([2, 3]).toContain(Math.round((m.el.scrollLeft - start) / m.colW));
       expect(restLefts.slice(before)).toEqual([m.el.scrollLeft]);
     }
     expect(alignment(m)).toBe(0);
@@ -214,10 +216,10 @@ describe("Ribbon gate", () => {
     const start = m.el.scrollLeft;
     const before = restLefts.length;
     await freeScroll(m.el, 2.4 * m.colW, 12);
-    expect(m.el.scrollLeft % m.colW).not.toBe(0);
+    expect(offEdge(m)).toBeGreaterThan(EDGE_PX);
     await untilQuiet();
-    expect(m.el.scrollLeft).toBe(start + 2 * m.colW);
-    expect(restLefts.slice(before)).toEqual([start + 2 * m.colW]);
+    expectAt(m.el.scrollLeft, start + 2 * m.colW);
+    expect(restLefts.slice(before)).toEqual([m.el.scrollLeft]);
     expect(m.ribbon.leftDay()).toBe(START + 2);
     expect(alignment(m)).toBe(0);
   });
@@ -235,9 +237,9 @@ describe("Ribbon gate", () => {
     await freeScroll(m.el, 0.9 * m.colW, 6);
     const rested = m.el.scrollLeft; // between 2.9 and 3.3 days
     await untilQuiet();
-    expect(m.el.scrollLeft).toBe(Math.round(rested / m.colW) * m.colW);
-    expect(m.el.scrollLeft).toBe(start + 3 * m.colW);
-    expect(restLefts.slice(before)).toEqual([start + 3 * m.colW]);
+    expectAt(m.el.scrollLeft, Math.round(rested / m.colW) * m.colW);
+    expectAt(m.el.scrollLeft, start + 3 * m.colW);
+    expect(restLefts.slice(before)).toEqual([m.el.scrollLeft]);
     expect(alignment(m)).toBe(0);
   });
 
@@ -278,20 +280,21 @@ describe("Ribbon gate", () => {
     };
     // A caught fling past the nearest edge goes on to the next one in its direction (a long fast
     // scroll is a run of caught swipes: pulled back to the nearest edge, it jerks), either way.
+    // (In days from the edge the scroll was on: within `EDGE_PX` of it, ADR 0075.)
     let s = await settle(0.4, 45);
     expect(s.delay).toBeLessThan(110);
-    expect(s.to).toBe(1);
+    expect(s.to).toBeCloseTo(1, 1);
     s = await settle(0.6, -45);
     expect(s.delay).toBeLessThan(110);
-    expect(s.to).toBe(0);
+    expect(s.to).toBeCloseTo(0, 1);
     // Toward the nearest edge, that one.
-    expect((await settle(0.4, -45)).to).toBe(0);
+    expect((await settle(0.4, -45)).to).toBeCloseTo(0, 1);
     s = await settle(0.4, 1);
     expect(s.delay).toBeGreaterThanOrEqual(140);
-    expect(s.to).toBe(0);
+    expect(s.to).toBeCloseTo(0, 1);
     s = await settle(0.4, 45, true);
     expect(s.delay).toBeGreaterThanOrEqual(140);
-    expect(s.to).toBe(0);
+    expect(s.to).toBeCloseTo(0, 1);
   });
 
   it.runIf(!HAS_GESTURE_EVENT)("a wheel during a settle stops it where it is; the rest then settles on the nearest edge", async () => {
@@ -319,7 +322,8 @@ describe("Ribbon gate", () => {
     m.el.scrollLeft = off;
     // The settle toward the nearest edge starts at the rest.
     await expect.poll(() => wheeled, { timeout: 3000, interval: 5 }).toBe(true);
-    expect(smooth).toEqual([start + m.colW]);
+    expect(smooth).toHaveLength(1);
+    expectAt(smooth[0]!, start + m.colW);
     await frames(3); // the stopped scroll moves a frame or two more
     const held = m.el.scrollLeft;
     await frames(3); // well before the next rest, 150 ms after
@@ -328,9 +332,10 @@ describe("Ribbon gate", () => {
     expect(held).toBeLessThan(start + m.colW);
     expect(smooth).toHaveLength(1);
     await untilQuiet();
-    expect(smooth).toEqual([start + m.colW, start + m.colW]);
-    expect(m.el.scrollLeft).toBe(start + m.colW);
-    expect(restLefts.slice(before)).toEqual([start + m.colW]);
+    expect(smooth).toHaveLength(2);
+    for (const x of smooth) expectAt(x, start + m.colW);
+    expectAt(m.el.scrollLeft, start + m.colW);
+    expect(restLefts.slice(before)).toEqual([m.el.scrollLeft]);
     expect(alignment(m)).toBe(0);
   });
 

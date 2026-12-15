@@ -320,6 +320,8 @@ type Schedule =
   - with `prev` (the last assignment), bars that are still in range keep their lane while that
     lane is free and new bars take the lowest free lane;
   - a full repack happens only when the caller asks (§6.4).
+  - **Amendment (2026-12-15, ADR 0075):** no `prev`; every bar is packed from its own start, never clipped at the
+    range's left edge, given the bars from `headerPackStart(range.from)` on, so its lane does not depend on the range.
 - **DST:** a card's position is wall-clock minutes. On a fall-back day an item in the repeated
   hour overlaps its neighbour; on a spring-forward day the skipped hour is empty. Accepted, as
   in other calendars.
@@ -363,6 +365,10 @@ type Schedule =
   - The hour gutter is `position: sticky; left: 0`; the corner is sticky on both axes.
 - **Column width** is a CSS variable `--col-w = (scroller width − gutter) / days`. A
   `ResizeObserver` and a view change update it and keep the left visible day in place.
+  **Amendment (2026-12-15, ADR 0075):** as built the columns had been whole px with the remainder in the gutter, which
+  made a resize slide the grid back and forth; they are now the exact share (a fraction of a px) with a fixed 64 px
+  gutter, a day's edge counting as reached within a px (engines store scroll offsets on device pixels). The day boxes
+  are placed in % of the canvas, whose width alone is px, so a width change restyles none of the cards.
 - **Windowing.** Only the rendered window is in the DOM: the visible days plus one viewport
   of days on each side, one `DayColumn` per day keyed by its date. Each column is absolutely
   positioned at `left: calc(var(--day-index) * var(--col-w))`. The window is recomputed when
@@ -502,6 +508,13 @@ show more lanes. The lanes box is a scroll container only while it overflows: as
 sticky reference, so a bar's title then sticks at the left day of the last rest (it follows the
 scroll until the next rest) instead of the grid's edge live. Hit-testing is unchanged (the day comes
 from x; the ghost and the header draft stay in lane 0 of the header overlay, above the scroll).
+
+**Amendment (2026-12-15, owner: bars appeared and vanished as the calendar scrolled; ADR 0075).** The window's repack
+at rest is gone, and with it the lane memory while scrolling. Packed from the window's left edge, a bar's lane
+depended on the bars of the days off screen to the left, so a rest after a scroll of one day moved bars that stayed on
+screen, into the lanes the collapsed header hides and out of them. The header is now packed from where the chain of
+bars reaching into the window begins (`headerPackStart`): a bar has the same lane wherever the ribbon is, scrolling,
+at rest or resized. A change of the bars still packs at once (the amendment below).
 
 **Amendment (2026-11-18, owner: a day's bars follow one another, no gaps).** Bars keep their lanes
 only while the window moves (a scroll: bars entering or leaving at its edges). A change of the bars

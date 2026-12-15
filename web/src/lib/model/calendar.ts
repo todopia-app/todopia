@@ -433,22 +433,35 @@ export interface Lane {
 }
 
 /**
- * Packs header bars into lanes for the days `range.from` … `range.to` (epoch days, inclusive).
- * Bars are clipped to the range, ordered by `headerOrder`, and placed
- * greedily in the lowest free lane. With `prev` (the last assignment, id to lane), a bar that is
- * still there keeps its lane while that lane is free, so new bars never move it; the rest take
- * the lowest free lane. `lanes` holds every bar (the calendar renders them all and scrolls the
- * header when they need more lanes than it shows); `laneCount` counts the lanes used.
+ * The day the header must be packed from for every bar on `day` or later to get its lane (ADR 0075): `day` itself when
+ * no bar crosses into it from an earlier day, else the earliest start among the bars that do, and so on back until none
+ * does. A bar that starts before that day ends before it, so it can move no lane from there on. `headerOn(d)`: every
+ * header bar on day `d` (a day's `dayItems` header and its occurrences).
  */
-export function layoutHeader(
-  range: { from: number; to: number },
-  items: readonly HeaderItem[],
-  prev?: ReadonlyMap<string, number>,
-): { lanes: Lane[]; laneCount: number } {
-  const width = range.to - range.from + 1;
-  const bars = items
-    .filter((i) => i.to >= range.from && i.from <= range.to)
-    .sort(headerOrder);
+export function headerPackStart(day: number, headerOn: (d: number) => readonly HeaderItem[]): number {
+  let at = day;
+  for (;;) {
+    let from = at;
+    for (const i of headerOn(at)) if (i.from < from) from = i.from;
+    if (from === at) return at;
+    at = from;
+  }
+}
+
+/**
+ * Packs header bars into lanes and lays out the ones in `range.from` … `range.to` (epoch days, inclusive). Bars are
+ * ordered by `headerOrder` and placed greedily in the lowest free lane, each from its own start day, never clipped at
+ * the range's left edge (ADR 0075): a bar's lane depends on the bars alone, never on the range, so a scroll moves no
+ * bar. That needs every bar from `headerPackStart(range.from)` on in `items`: the bars before the range are packed but
+ * not laid out. `lanes` holds every bar in the range, clipped to it (`startCol`, `span`; the calendar renders them all
+ * and scrolls the header when they need more lanes than it shows); `laneCount` counts the lanes they use.
+ */
+export function layoutHeader(range: { from: number; to: number }, items: readonly HeaderItem[]): { lanes: Lane[]; laneCount: number } {
+  const bars = items.filter((i) => i.from <= range.to).sort(headerOrder);
+  // Columns from the earliest packed start: a bar's own days, before the range included.
+  let first = range.from;
+  for (const bar of bars) if (bar.from < first) first = bar.from;
+  const width = range.to - first + 1;
   const taken: Uint8Array[] = []; // per lane, the columns in use
   const fits = (lane: number, from: number, span: number) => {
     const cols = taken[lane];
@@ -456,27 +469,20 @@ export function layoutHeader(
     for (let c = from; c < from + span; c++) if (cols[c] === 1) return false;
     return true;
   };
-  const place = (lane: number, from: number, span: number) => {
-    const cols = (taken[lane] ??= new Uint8Array(width));
-    cols.fill(1, from, from + span);
-  };
-  const placed = new Map<string, Lane>();
-  const geometry = (i: HeaderItem) => {
-    const startCol = Math.max(i.from, range.from) - range.from;
-    return { startCol, span: Math.min(i.to, range.to) - range.from + 1 - startCol };
-  };
-  for (const pass of [true, false]) {
-    for (const bar of bars) {
-      const kept = prev?.get(bar.id);
-      if ((kept !== undefined) !== pass) continue;
-      const { startCol, span } = geometry(bar);
-      let lane = kept !== undefined && fits(kept, startCol, span) ? kept : 0;
-      while (!fits(lane, startCol, span)) lane++;
-      place(lane, startCol, span);
-      placed.set(bar.id, { id: bar.id, lane, startCol, span });
-    }
+  const lanes: Lane[] = [];
+  let laneCount = 0;
+  for (const bar of bars) {
+    const from = bar.from - first;
+    const span = Math.min(bar.to, range.to) - first + 1 - from;
+    let lane = 0;
+    while (!fits(lane, from, span)) lane++;
+    (taken[lane] ??= new Uint8Array(width)).fill(1, from, from + span);
+    if (bar.to < range.from) continue;
+    const startCol = Math.max(bar.from, range.from) - range.from;
+    lanes.push({ id: bar.id, lane, startCol, span: Math.min(bar.to, range.to) - range.from + 1 - startCol });
+    laneCount = Math.max(laneCount, lane + 1);
   }
-  return { lanes: bars.map((bar) => placed.get(bar.id)!), laneCount: taken.length };
+  return { lanes, laneCount };
 }
 
 /**

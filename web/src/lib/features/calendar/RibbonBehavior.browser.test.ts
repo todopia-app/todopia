@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from "vitest";
-import { CANVAS_RADIUS } from "../../model/ribbon";
+import { CANVAS_RADIUS, EDGE_PX } from "../../model/ribbon";
 import { axisOf, IDENTITY, STRIP_PX, yAt, type TimeAxis } from "../../model/time-axis";
 import { HAS_GESTURE_EVENT } from "./platform";
 import {
@@ -10,6 +10,7 @@ import {
   installRibbonHarness,
   mountRibbon,
   type Mounted,
+  offEdge,
   rests,
   START,
   target,
@@ -122,7 +123,7 @@ describe("Ribbon", () => {
     target!.style.display = "";
     await frames(3);
     expect(m.ribbon.leftDay()).toBe(START + 3);
-    expect(m.el.scrollLeft % m.colW).toBe(0);
+    expect(offEdge(m)).toBeLessThanOrEqual(EDGE_PX);
     expect(m.el.scrollTop).toBe(500);
     expect(alignment(m)).toBe(0);
   });
@@ -155,7 +156,7 @@ describe("Ribbon", () => {
     await frames(3);
     await untilQuiet();
     expect(m.ribbon.leftDay()).toBe(START + 2);
-    expect(m.el.scrollLeft % m.colW).toBe(0);
+    expect(offEdge(m)).toBeLessThanOrEqual(EDGE_PX);
     expect(alignment(m)).toBe(0);
   });
 

@@ -232,6 +232,49 @@ describe("Calendar jump frames", () => {
   }
 });
 
+// A width change a px a frame (the shell's sidebar resize; owner 2026-12-15, ADR 0075): only the canvas' width is px, the
+// day boxes are placed in % of it, so a frame restyles no card (it lays them out at their new width) and the columns
+// narrow in place. Before: every frame set the column width on the scroller as an inherited variable, so its every
+// descendant was restyled (~35 ms a frame at 40 cards a day). The stress load is printed, not asserted (its cards'
+// own relayout, the container queries of ~700 cards, is ~8 ms of each frame).
+describe("Calendar resize frames (ADR 0075)", () => {
+  /** Frames while the host narrows by 200 px and widens back, a px a frame. */
+  async function resize(perDay: number, bars: number, night: Night) {
+    const now = today();
+    const engine = indexedEngine([...seedDays(now - 30, now + 30, perDay), ...seedBars(now - 30, now + 30, bars)]);
+    const m = await mountCalendar(engine, reactiveView({ view: "week" }), await withNight(engine, night));
+    unmount = m.unmount;
+    await m.untilQuiet();
+    expectNight(m.el, night);
+    const left = m.leftDate();
+    const stop = recordFrames();
+    for (const step of [-1, 1])
+      for (let i = 0; i < 200; i++) {
+        m.host.style.width = `${parseFloat(m.host.style.width) + step}px`;
+        await nextFrame();
+      }
+    const deltas = stop();
+    await m.untilQuiet();
+    expect(m.leftDate()).toBe(left);
+    const sorted = [...deltas].sort((a, b) => a - b);
+    console.info(
+      `resize, ${perDay} cards and ${bars} bars a day${night ? ", the night hidden" : ""}: ${deltas.length} frames, p50 ${sorted[Math.floor(sorted.length / 2)]!.toFixed(1)}, p95 ${sorted[Math.ceil(sorted.length * 0.95) - 1]!.toFixed(1)}, max ${Math.max(...deltas).toFixed(1)} ms`,
+    );
+    return deltas;
+  }
+
+  for (const night of NIGHTS) {
+    it.runIf(CHROMIUM)(named("10 cards and 6 all-day bars a day: the width a px a frame keeps every frame ≤ 20 ms", night), async () => {
+      const deltas = await resize(10, 6, night);
+      expect(Math.max(...deltas.slice(2))).toBeLessThanOrEqual(MAX_FRAME_MS);
+    });
+  }
+
+  it.runIf(CHROMIUM)("500 cards a week: the width a px a frame (printed)", async () => {
+    await resize(72, 6, false);
+  });
+});
+
 describe("Calendar drag frames among external events (spec 2026-11-27 §10)", () => {
   // A card dragged 2 days right and 3 hours down in 120 per-frame steps with 37 events a day beside 10 cards: every frame
   // ≤ 20 ms, the store written once, on the release.

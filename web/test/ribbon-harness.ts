@@ -4,6 +4,7 @@ import { page } from "vitest/browser";
 import { render } from "vitest-browser-svelte";
 import Ribbon from "../src/lib/features/calendar/Ribbon.svelte";
 import { HAS_GESTURE_EVENT } from "../src/lib/features/calendar/platform";
+import { EDGE_PX } from "../src/lib/model/ribbon";
 import type { TimeAxis } from "../src/lib/model/time-axis";
 // The design tokens (custom properties only): the body's height with a night reads `--night-strip`.
 import "../src/lib/ui/tokens.css";
@@ -120,7 +121,7 @@ export async function mountRibbon(
       ...(o.axis === undefined ? {} : { axis: o.axis }),
       dateCell: createRawSnippet((day: () => number) => ({ render: () => `<div class="date-cell">Day ${day()}</div>` })),
       header: createRawSnippet((range: () => { from: number; to: number }) => ({
-        render: () => `<div class="bar" style="left:0;width:calc(2 * var(--col-w))">${range().from}</div>`,
+        render: () => `<div class="bar" style="left:0;width:calc(2 * 100% / var(--header-days))">${range().from}</div>`,
       })),
       column: createRawSnippet((day: () => number) => ({ render: () => cardsHtml(cardsOn(load, day()), day()) })),
       gutter: createRawSnippet(() => ({
@@ -145,7 +146,7 @@ export async function mountRibbon(
   el.addEventListener("scroll", () => (lastActivity = performance.now()));
   await untilQuiet();
   /** The column width now (0 while the ribbon has never been shown). */
-  const colWNow = () => parseFloat(el.style.getPropertyValue("--col-w"));
+  const colWNow = () => ribbon.geometry().colW;
   const colW = colWNow();
   const q = (sel: string) => el.querySelector<HTMLElement>(sel);
   const date = (day: number) => q(`.date[data-day="${day}"]`);
@@ -162,6 +163,20 @@ export async function mountRibbon(
 }
 
 export type Mounted = Awaited<ReturnType<typeof mountRibbon>>;
+
+/**
+ * A scroll position (or an edge's screen x) is `want`: within `EDGE_PX`, since a day's edge is a fraction of a px,
+ * which an engine stores on a device pixel, rounded or cut (ADR 0075).
+ */
+export function expectAt(actual: number, want: number): void {
+  expect(Math.abs(actual - want), `${actual} at ${want}`).toBeLessThanOrEqual(EDGE_PX);
+}
+
+/** `scrollLeft`'s distance from the nearest day edge (on an edge: at most `EDGE_PX`). */
+export function offEdge(m: Mounted): number {
+  const c = m.colWNow();
+  return Math.abs(m.el.scrollLeft - Math.round(m.el.scrollLeft / c) * c);
+}
 
 /** The left visible day's date cell and column: their left edges, and the misalignment. */
 export function alignment(m: Mounted): number {

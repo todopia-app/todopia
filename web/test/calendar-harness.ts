@@ -325,6 +325,8 @@ export async function mountCalendar(
   };
   return {
     el,
+    /** The box the calendar is mounted in (`WIDTH` × `HEIGHT`): a test sets its width as the shell's sidebar resize does. */
+    host: target,
     engine,
     commands,
     ui: ctx.ui,
@@ -352,3 +354,12 @@ export async function mountCalendar(
 }
 
 export const isoOf = (day: number) => dateOfEpochDay(day).toString();
+
+/**
+ * The ribbon's column width, px: its days area's width over its `--canvas-days` columns (a fraction of a px, ADR 0075;
+ * a day box's rect is rounded to the layout's 1/64 px, which a far offset multiplies).
+ */
+export function colWOf(ribbon: HTMLElement): number {
+  const canvas = ribbon.querySelector<HTMLElement>(".canvas")!;
+  return parseFloat(canvas.querySelector<HTMLElement>(".days")!.style.width) / parseFloat(canvas.style.getPropertyValue("--canvas-days"));
+}

@@ -216,8 +216,8 @@
   /* A card: the column's place, inset as `Card.svelte`. */
   .draft:not(.bar) {
     top: calc(var(--start-min) / 1440 * 100%);
-    left: calc(var(--day-index) * var(--col-w) + var(--inset));
-    width: calc(var(--col-w) - var(--inset) - 4px);
+    left: calc(var(--day-index) * 100% / var(--canvas-days) + var(--inset));
+    width: calc(100% / var(--canvas-days) - var(--inset) - 4px);
     height: calc(var(--dur-min) / 1440 * 100% - 2px);
     min-height: 1.5rem;
   }
@@ -232,8 +232,8 @@
   /* A bar: its lane of the header, from the box's left edge (`range.from`), as `HeaderLanes.svelte`. */
   .draft.bar {
     top: calc(var(--lane) * var(--lane-px) + var(--inset) - var(--lanes-top));
-    left: calc(var(--col) * var(--col-w) + var(--inset));
-    width: calc(var(--span) * var(--col-w) - 2 * var(--inset));
+    left: calc(var(--col) * 100% / var(--header-days) + var(--inset));
+    width: calc(var(--span) * 100% / var(--header-days) - 2 * var(--inset));
     height: calc(var(--lane-px) - 4px);
     flex-direction: row;
     align-items: center;

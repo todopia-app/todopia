@@ -1,15 +1,17 @@
 import { describe, expect, it } from "vitest";
-import { CANVAS_RADIUS } from "../../model/ribbon";
+import { CANVAS_RADIUS, EDGE_PX } from "../../model/ribbon";
 import { axisOf, STRIP_PX, yAt } from "../../model/time-axis";
 import { HAS_GESTURE_EVENT } from "./platform";
 import {
   alignment,
   DAYS,
+  expectAt,
   frames,
   freeScroll,
   installRibbonHarness,
   mountRibbon,
   type Mounted,
+  offEdge,
   restLefts,
   START,
   untilQuiet,
@@ -82,7 +84,7 @@ describe("Ribbon gesture API (M3b §5.5)", () => {
     await freeScroll(m.el, 2.4 * m.colW, 12);
     await untilQuiet();
     await new Promise((r) => setTimeout(r, 300));
-    expect(m.el.scrollLeft % m.colW).not.toBe(0); // no settle, no CSS snap
+    expect(offEdge(m)).toBeGreaterThan(EDGE_PX); // no settle, no CSS snap
     expect(restLefts.length).toBe(before);
     expect(columnDays(m)).toContain(START + 2 + 2 * DAYS); // the window followed the scroll
     if (HAS_GESTURE_EVENT) expect(getComputedStyle(m.el).scrollSnapType).toBe("none");
@@ -90,8 +92,8 @@ describe("Ribbon gesture API (M3b §5.5)", () => {
     release(); // idempotent
     if (HAS_GESTURE_EVENT) expect(getComputedStyle(m.el).scrollSnapType).toBe("x mandatory");
     await untilRest(before);
-    expect(m.el.scrollLeft % m.colW).toBe(0);
-    if (!HAS_GESTURE_EVENT) expect(m.el.scrollLeft).toBe(start + 2 * m.colW); // the nearest edge
+    expect(offEdge(m)).toBeLessThanOrEqual(EDGE_PX);
+    if (!HAS_GESTURE_EVENT) expectAt(m.el.scrollLeft, start + 2 * m.colW); // the nearest edge
     expect(restLefts.slice(before)).toEqual([m.el.scrollLeft]);
     expect(alignment(m)).toBe(0);
   });
@@ -123,12 +125,12 @@ describe("Ribbon gesture API (M3b §5.5)", () => {
     holds[a]();
     holds[a]();
     await new Promise((r) => setTimeout(r, 400));
-    expect(m.el.scrollLeft % m.colW).not.toBe(0);
+    expect(offEdge(m)).toBeGreaterThan(EDGE_PX);
     expect(restLefts.length).toBe(before);
     if (HAS_GESTURE_EVENT) expect(getComputedStyle(m.el).scrollSnapType).toBe("none");
     holds[b]();
     await untilRest(before);
-    expect(m.el.scrollLeft % m.colW).toBe(0);
+    expect(offEdge(m)).toBeLessThanOrEqual(EDGE_PX);
     expect(restLefts.slice(before)).toEqual([m.el.scrollLeft]);
   });
 
@@ -169,7 +171,7 @@ describe("Ribbon gesture API (M3b §5.5)", () => {
     m.el.scrollTop = 300;
     await frames(2);
     const box = m.el.getBoundingClientRect();
-    const gutterW = m.el.clientWidth - DAYS * m.colW;
+    const gutterW = parseFloat(m.el.style.getPropertyValue("--gutter-w"));
     const left = box.left + gutterW;
     const right = box.left + m.el.clientWidth;
     const top = box.top + m.axisTop();
@@ -227,14 +229,14 @@ describe("Ribbon gesture API (M3b §5.5)", () => {
     const m = await mountRibbon("dense", {
       bodyOverlay:
         `<div class="mark" style="position:absolute;--day-index:calc(${day} - var(--first-day));` +
-        `left:calc(var(--day-index) * var(--col-w));width:var(--col-w);top:calc(600 / 1440 * 100%);height:10px"></div>`,
+        `left:calc(var(--day-index) * 100% / var(--canvas-days));width:calc(100% / var(--canvas-days));top:calc(600 / 1440 * 100%);height:10px"></div>`,
       headerOverlay: () => `<div class="hmark" style="position:absolute;left:0;top:0;width:10px;height:10px"></div>`,
     });
     const mark = m.el.querySelector<HTMLElement>(".mark")!;
     const layer = mark.parentElement!;
     expect(getComputedStyle(layer).pointerEvents).toBe("none");
     // Above the columns, in the grid body: x by the day, y in % of the day.
-    expect(mark.getBoundingClientRect().left - m.date(START)!.getBoundingClientRect().left).toBe(252 * m.colW);
+    expect(mark.getBoundingClientRect().left - m.date(START)!.getBoundingClientRect().left).toBeCloseTo(252 * m.colW, 1);
     expect(mark.getBoundingClientRect().top - m.el.querySelector(".body")!.getBoundingClientRect().top).toBe(600);
     const hmark = m.el.querySelector<HTMLElement>(".hmark")!;
     expect(getComputedStyle(hmark.parentElement!).pointerEvents).toBe("none");

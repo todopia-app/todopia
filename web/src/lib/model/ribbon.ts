@@ -3,15 +3,23 @@
 // 1970-01-01). x is canvas px from the canvas' left edge, which is also the scroller's
 // `scrollLeft` of a day at the left edge of the days area (the sticky gutter is outside the
 // canvas). When the scroll comes to rest far from the origin, the origin moves (re-anchoring), so
-// the canvas never runs out.
+// the canvas never runs out. A column is the days area's width over the view's days, a fraction of
+// a px (ADR 0075): a day's edge is a fractional x, which an engine stores on a device pixel, so an x
+// within `EDGE_PX` before an edge is on it.
 
 /** Days on each side of the origin day. */
 export const CANVAS_RADIUS = 366;
 
+/**
+ * How far before a day's edge an x still counts as on it, px: an engine stores a scroll offset on a device pixel,
+ * rounded (Chromium) or cut (WebKit), so a day's fractional edge is reached within one (a px at 1x, half of one at 2x).
+ */
+export const EDGE_PX = 1;
+
 export interface Geometry {
   /** The canvas' middle day. */
   origin: number;
-  /** One day column's width, px. */
+  /** One day column's width, px: the days area's width over `days`, a fraction of a px. */
   colW: number;
   /** The days area's width (the scroller's width without the gutter), px. */
   viewportW: number;
@@ -29,16 +37,16 @@ export function xOfDay(g: Geometry, day: number): number {
   return (day - firstDay(g)) * g.colW;
 }
 
-/** The day whose column contains canvas px `x`. */
+/** The day whose column contains canvas px `x` (within `EDGE_PX` before a day's edge: that day). */
 export function dayAtX(g: Geometry, x: number): number {
-  return firstDay(g) + Math.floor(x / g.colW);
+  return firstDay(g) + Math.floor((x + EDGE_PX) / g.colW);
 }
 
-/** The days the viewport shows at `scrollLeft`, partially visible ones included (inclusive). */
+/** The days the viewport shows at `scrollLeft`, partially visible ones included (inclusive; less than `EDGE_PX` of a day is none of it). */
 export function visibleRange(g: Geometry, scrollLeft: number): { from: number; to: number } {
   return {
     from: dayAtX(g, scrollLeft),
-    to: firstDay(g) + Math.ceil((scrollLeft + g.viewportW) / g.colW) - 1,
+    to: firstDay(g) + Math.ceil((scrollLeft + g.viewportW - EDGE_PX) / g.colW) - 1,
   };
 }
 

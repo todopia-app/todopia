@@ -87,7 +87,7 @@
   .hold-fill {
     position: sticky;
     left: var(--gutter-w, 0px);
-    width: calc(var(--hold-days) * var(--col-w, 100%));
+    width: calc(var(--hold-days) * 100% / var(--canvas-days, var(--hold-days)));
     height: 100%;
     background: var(--night-hold-fill);
     transform-origin: left center;
@@ -139,7 +139,7 @@
     position: sticky;
     left: var(--gutter-w, 0px);
     display: none;
-    width: calc(var(--days) * var(--col-w, 100%));
+    width: calc(var(--days) * 100% / var(--canvas-days, var(--days)));
     height: 100%;
     background: var(--background);
     transform-origin: bottom;

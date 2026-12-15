@@ -7,7 +7,7 @@ import type { CommandContext } from "../src/lib/commands";
 import type { Task } from "../src/lib/sync";
 import * as bandChunk from "../src/lib/features/calendar/band-chunk";
 import * as draftChunk from "../src/lib/features/calendar/draft-chunk";
-import { indexedEngine, isoOf, mountCalendar, reactiveView, today, ZONE } from "./calendar-harness";
+import { colWOf, indexedEngine, isoOf, mountCalendar, reactiveView, today, ZONE } from "./calendar-harness";
 import type { FakeEngine } from "./commands-fixtures";
 import { settings, task } from "./sync-fixtures";
 
@@ -134,7 +134,7 @@ export async function mount(
   m.el.scrollTop = 480 * (init.pxPerMin ?? 1);
   await m.untilQuiet();
   const button = (id: string) => m.el.querySelector<HTMLElement>(`[data-task-id="${id}"]`)!;
-  const colW = rect(m.el.querySelector(".date-cell")!).width;
+  const colW = colWOf(m.el);
   const headerBox = () => m.el.querySelector<HTMLElement>("[data-header-box]")!;
   const px = () => m.el.querySelector<HTMLElement>(".body")!.style.getPropertyValue("--px-per-min");
   return { ...m, engine, view, button, colW, headerBox, px };

@@ -22,8 +22,9 @@
   // The calendar's endless ribbon of days (spec M3a §6.2, approach A): ONE native scroller on both
   // axes, so the sticky date row, header and hour gutter move with the grid in the same compositor
   // scroll. The days sit on a finite canvas of 2R + 1 columns around `origin` (`model/ribbon`);
-  // only the rendered window (the visible days ± one viewport) is in the DOM, each column at
-  // `left: calc(var(--day-index) * var(--col-w))`. A free scroll settles on a day edge (WebKit: CSS
+  // only the rendered window (the visible days ± one viewport) is in the DOM, each column at its
+  // index in % of the canvas, whose width alone is px (so a width change restyles no card, ADR 0075).
+  // A free scroll settles on a day edge (WebKit: CSS
   // snapping; Chromium, Firefox: a smooth scroll to the nearest edge at the rest, see `settle`); at
   // rest, a left day far from the origin moves the origin (re-anchoring) in one frame.
   // A calendar gesture holds it (`hold`: no settle, re-anchoring, `onrest` or zoom until the last
@@ -38,6 +39,7 @@
   import {
     CANVAS_RADIUS,
     dayAtX,
+    EDGE_PX,
     renderWindow,
     reanchorShift,
     snapLeft,
@@ -98,8 +100,9 @@
     dateCell: Snippet<[number]>;
     /**
      * The sticky header's content for the rendered window, in a box starting at `range.from`'s
-     * left edge: a bar of day `d` sits at `left: calc((d - range.from) * var(--col-w))`. The days on
-     * screen are `visibleDays()` (below).
+     * left edge and `--header-days` days wide: a bar of day `d` sits at
+     * `left: calc((d - range.from) * 100% / var(--header-days))` (in % of the box, so a width change
+     * restyles none of it, ADR 0075). The days on screen are `visibleDays()` (below).
      */
     header: Snippet<[DayRange]>;
     /**
@@ -118,9 +121,10 @@
      * One layer over the whole grid body, never windowed, above the columns (below the sticky rows
      * and gutter), as tall as the day; it takes no presses (`pointer-events: none`; content may opt
      * in). Place content like a card: in % of the day vertically, and by day as a column is,
-     * `--day-index: calc(<day> - var(--first-day)); left: calc(var(--day-index) * var(--col-w))`
+     * `--day-index: calc(<day> - var(--first-day)); left: calc(var(--day-index) * 100% / var(--canvas-days))`
      * (`--first-day`, set on the layer, is the epoch day of canvas column 0; it follows a
-     * re-anchoring), or by `transform` in px from `geometry()`. Its element is `[data-overlay="body"]`.
+     * re-anchoring; the layer spans the canvas' `--canvas-days` columns), or by `transform` in px from
+     * `geometry()`. Its element is `[data-overlay="body"]`.
      */
     bodyOverlay?: Snippet<[TimeAxis]>;
     /**
@@ -166,7 +170,7 @@
   // on the left made it walk a column left every frame, down to the canvas edge. The marks never
   // change (re-anchoring moves `scrollLeft`, not them), so the index keeps its position.
   const MARKS = CSS_SNAP ? Array.from({ length: 2 * R + 1 }, (_, i) => i) : [];
-  /** The gutter's minimum width (room for "10 AM" or the "All day ⌄" toggle with padding on both sides; UX polish 2026-11-19, was 68 for "10:00 AM"; 84 for the 15 px type, owner 2026-11-20; 64 once the hours lost AM / PM and "All day" took the labels' 13 px, owner 2026-11-30); it also takes the px left over by whole-pixel columns. */
+  /** The gutter's width (room for "10 AM" or the "All day ⌄" toggle with padding on both sides; UX polish 2026-11-19, was 68 for "10:00 AM"; 84 for the 15 px type, owner 2026-11-20; 64 once the hours lost AM / PM and "All day" took the labels' 13 px, owner 2026-11-30). Fixed: the days share the rest (ADR 0075). */
   const GUTTER_PX = 64;
   const ZOOM_MIN = 0.25;
   const ZOOM_MAX = 4;
@@ -187,9 +191,13 @@
   let shown = $state.raw<TimeAxis>(untrack(() => axis));
   const night = $derived(!isIdentity(shown));
   let origin = $state(untrack(() => initialDay));
-  /** Whole px, so day edges are exact scroll positions and snapping is exact. */
+  /**
+   * The days area's width over `days`: a fraction of a px (ADR 0075; whole px put the remainder in the gutter, so a
+   * width change slid every column a px at a time and back by up to a column's count of px). A day's edge is then a
+   * fractional scroll position, which an engine stores on a device pixel, rounded or cut: `model/ribbon`'s `EDGE_PX`
+   * takes it as on the edge.
+   */
   let colW = $state(0);
-  let gutterW = $state(GUTTER_PX);
   /**
    * The header's height while its border is dragged (M3b §5.6), px; the `headerPx` prop otherwise.
    * It is the only thing the drag changes: the variable moves the header and the grid in one frame.
@@ -226,6 +234,8 @@
   let lastTop = 0;
 
   const geom = (): Geometry => ({ origin, colW, viewportW: colW * days, days });
+  /** The days area of the canvas, px: its 2R + 1 columns. */
+  const canvasW = $derived((2 * R + 1) * colW);
   const windowDays = $derived(Array.from({ length: win.to - win.from + 1 }, (_, i) => win.from + i));
 
   /** The live px/min; the variable is written directly on the grid body, never through a re-render. */
@@ -393,14 +403,14 @@
    * Without CSS snapping (Chromium, Firefox): a rest off a day edge smooth-scrolls to the nearest one
    * (a caught fling's: the next one in its direction, see `armIdle`) and does nothing else; that
    * scroll's own rest, on the edge, does the rest's work. A user scroll meanwhile takes over (a
-   * wheel stops it). Within half a device pixel of the edge counts as on it (the nearest position
-   * an engine that rounds scroll offsets to device pixels can reach).
+   * wheel stops it). Within `EDGE_PX` of the edge counts as on it (a fractional edge, as near as an
+   * engine that rounds scroll offsets to device pixels or whole px can reach).
    */
   function settle(): boolean {
     if (CSS_SNAP || !el) return false;
     const left = el.scrollLeft;
     let x = snapLeft(geom(), left);
-    if (Math.abs(x - left) * devicePixelRatio < 0.5) return false;
+    if (Math.abs(x - left) <= EDGE_PX) return false;
     if ((x - left) * catchDir < 0) x += catchDir * colW;
     settling = true;
     el.scrollTo({ left: x, behavior: "smooth" });
@@ -455,13 +465,30 @@
     if (fingers === 0 && (deferred || !hasScrollEnd)) armIdle();
   };
 
-  /** Sizes the columns to the scroller's width, keeping `day` on the left edge. */
+  /**
+   * The scroller's layout width, px: a fraction of a px where the layout gives one (`clientWidth` rounds), and not
+   * scaled by a transform (a bounding rect is).
+   */
+  const widthOf = (node: HTMLElement): number => parseFloat(getComputedStyle(node).width) || node.clientWidth;
+  /** The width the columns were last sized to. */
+  let measuredW = 0;
+
+  /**
+   * Sizes the columns to the scroller's width, keeping `day` on the left edge: the gutter is fixed and the days share
+   * the rest (ADR 0075), so a width change narrows or widens every column a little and moves no day sideways. The
+   * column is a hair off the exact share (at most 1 / (2 · index · dpr) px: under a fiftieth of a px over a week) so
+   * that `day`'s edge, `index` columns into the canvas, is on a device pixel: an engine stores `scrollLeft` on one, and
+   * a fractional edge would put the left day up to a device pixel off the gutter, a different fraction at each width
+   * (a shimmer while the width changes). A `day` farther than R/2 from the origin (a re-measure mid-scroll, before the
+   * rest re-anchors) becomes the origin first, so the index is never under R/2.
+   */
   function measure(day: number) {
     if (!el) return;
-    const width = el.clientWidth;
-    const cw = Math.max(1, Math.floor((width - GUTTER_PX) / days));
-    colW = cw;
-    gutterW = width - cw * days;
+    measuredW = widthOf(el);
+    if (Math.abs(day - origin) > R / 2) origin = day;
+    const index = day - origin + R;
+    const dpr = devicePixelRatio || 1;
+    colW = Math.max(1, Math.round(((measuredW - GUTTER_PX) / days) * index * dpr) / (index * dpr));
     measuredDays = days;
     rested = undefined;
     lastLeft = day;
@@ -612,7 +639,7 @@
    * shown: a minute's y is `yAt(axis, minute, pxPerMin)`.
    */
   export function geometry(): { origin: number; colW: number; pxPerMin: number; gutterW: number; headerPx: number; axis: TimeAxis } {
-    return { origin, colW, pxPerMin: px, gutterW, headerPx: hdr, axis: shown };
+    return { origin, colW, pxPerMin: px, gutterW: GUTTER_PX, headerPx: hdr, axis: shown };
   }
 
   /**
@@ -636,7 +663,7 @@
     const w = el.clientWidth;
     const h = el.clientHeight;
     const top = rowsPx + hdr; // the grid's top edge, below the sticky rows
-    const dayAt = (vx: number) => dayAtX(geom(), el!.scrollLeft + vx - gutterW);
+    const dayAt = (vx: number) => dayAtX(geom(), el!.scrollLeft + vx - GUTTER_PX);
     const at = (area: "grid" | "outside", vx: number, vy: number): RibbonPoint => {
       const by = el!.scrollTop + vy - top;
       if (isIdentity(shown)) return { area, day: dayAt(vx), minute: Math.min(1440, Math.max(0, by / px)) };
@@ -644,10 +671,10 @@
       if (hit.piece === undefined) return { area, day: dayAt(vx), minute: hit.minute };
       return { area, day: dayAt(vx), minute: hit.minute, nightPiece: hit.piece };
     };
-    const inX = x >= gutterW && x < w;
+    const inX = x >= GUTTER_PX && x < w;
     if (inX && y >= top && y < h) return at("grid", x, y);
     if (inX && y >= 0 && y < top) return { area: "header", day: dayAt(x) };
-    const cx = Math.min(Math.max(x, gutterW), w - 1);
+    const cx = Math.min(Math.max(x, GUTTER_PX), w - 1);
     const cy = Math.min(Math.max(y, top), h);
     return at("outside", cx, cy);
   }
@@ -673,7 +700,7 @@
     const top = box.top + el.clientTop;
     const gridTop = top + rowsPx + hdr;
     const overX = clientX >= box.left && clientX < box.right;
-    const vx = overX ? autoScrollSpeed(clientX, left + gutterW, left + el.clientWidth) : 0;
+    const vx = overX ? autoScrollSpeed(clientX, left + GUTTER_PX, left + el.clientWidth) : 0;
     const vy = clientY >= gridTop ? autoScrollSpeed(clientY, gridTop, top + el.clientHeight) : 0;
     const step = (v: number, carry: number, get: () => number, set: (n: number) => void): [boolean, number] => {
       if (v === 0) return [false, 0];
@@ -720,7 +747,7 @@
         node.scrollTop = lastTop;
         fitToHeight();
       } else {
-        if (node.clientWidth !== gutterW + colW * days) measure(lastLeft);
+        if (widthOf(node) !== measuredW) measure(lastLeft);
         fitToHeight();
       }
       const waiting = measured;
@@ -917,26 +944,25 @@
   tabindex="-1"
   class:snapping={CSS_SNAP}
   class:held
-  style:--col-w="{colW}px"
-  style:--gutter-w="{gutterW}px"
+  style:--gutter-w="{GUTTER_PX}px"
   style:--days={days}
   style:--header-h="{hdr}px"
   {onscroll}
 >
-  <div class="canvas" style:--canvas-days={2 * R + 1}>
+  <div class="canvas" style:--canvas-days={2 * R + 1} style:width="{GUTTER_PX + canvasW}px">
     <div class="top">
-      <div class="border-zone" class:resizing={previewPx !== undefined} data-header-border></div>
+      <div class="border-zone" class:resizing={previewPx !== undefined} data-header-border style:--col-w="{colW}px"></div>
       <div class="corner">
         <div class="border-grip" data-header-border></div>
         {#if corner}<div class="corner-header">{@render corner()}</div>{/if}
       </div>
-      <div class="days">
+      <div class="days" style:width="{canvasW}px">
         {#each windowDays as day (day)}
           <div class="date" data-day={day} style:--day-index={day - origin + R}>
             {@render dateCell(day)}
           </div>
         {/each}
-        <div class="header" style:--day-index={win.from - origin + R} style:--span={win.to - win.from + 1}>
+        <div class="header" style:--day-index={win.from - origin + R} style:--header-days={win.to - win.from + 1}>
           {@render header(win)}
           {#if headerOverlay}<div class="overlay" data-overlay="header">{@render headerOverlay(win)}</div>{/if}
         </div>
@@ -950,7 +976,7 @@
       style:--strips={night ? stripCount(shown) : undefined}
     >
       <div class="gutter">{@render gutter(shown)}</div>
-      <div class="days grid">
+      <div class="days grid" style:width="{canvasW}px">
         {#if underlay}{@render underlay(shown)}{/if}
         {#each MARKS as i (i)}
           <div class="snap" style:--day-index={i}></div>
@@ -1013,9 +1039,13 @@
   .ribbon.snapping.held {
     scroll-snap-type: none;
   }
+  /* A width change restyles nothing below the canvas (ADR 0075): no variable that changes with the width is set on the
+     scroller, whose every descendant would inherit it (a resize restyled the ~14k elements of a dense week each frame,
+     25 fps). The canvas and its two day areas take their widths inline in px; the day boxes in them are placed in % of
+     those (`--canvas-days`, fixed), and what is in a day box in % of it (the header's bars: `--header-days`). Only the
+     border zone, a leaf, reads the column width (`--col-w`). */
   .canvas {
     position: relative;
-    width: calc(var(--gutter-w) + var(--canvas-days) * var(--col-w));
   }
   .top {
     position: sticky;
@@ -1134,14 +1164,13 @@
   .days {
     position: relative;
     flex: none;
-    width: calc(var(--canvas-days) * var(--col-w));
   }
   .date,
   .column {
     position: absolute;
     top: 0;
-    left: calc(var(--day-index) * var(--col-w));
-    width: var(--col-w);
+    left: calc(var(--day-index) * 100% / var(--canvas-days));
+    width: calc(100% / var(--canvas-days));
   }
   .date {
     height: var(--date-row-h);
@@ -1149,8 +1178,8 @@
   .header {
     position: absolute;
     top: var(--date-row-h);
-    left: calc(var(--day-index) * var(--col-w));
-    width: calc(var(--span) * var(--col-w));
+    left: calc(var(--day-index) * 100% / var(--canvas-days));
+    width: calc(var(--header-days) * 100% / var(--canvas-days));
     height: var(--header-h);
     /* Clips without being a scroll container, so the bars' content can stick to the ribbon's edge. */
     overflow: clip;
@@ -1205,8 +1234,8 @@
   .snap {
     position: absolute;
     top: 0;
-    left: calc(var(--day-index) * var(--col-w));
-    width: var(--col-w);
+    left: calc(var(--day-index) * 100% / var(--canvas-days));
+    width: calc(100% / var(--canvas-days));
     /* As tall as the day: an engine may snap only to areas that are visible in the other axis. */
     height: 100%;
     scroll-snap-align: start;

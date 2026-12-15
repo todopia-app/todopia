@@ -749,7 +749,9 @@ export const isoWeekday = (iso: string) => ((new Date(`${iso}T00:00:00Z`).getUTC
 export function ribbonState(page: Page): Promise<{ left: string | undefined; colW: number; days: number }> {
   return ribbon(page).evaluate((el) => {
     const gutter = parseFloat((el as HTMLElement).style.getPropertyValue("--gutter-w"));
-    const colW = parseFloat((el as HTMLElement).style.getPropertyValue("--col-w"));
+    // The days area's width over its columns (ADR 0075: a fraction of a px); 0 before the ribbon is first shown.
+    const canvas = el.querySelector<HTMLElement>(".canvas");
+    const colW = canvas ? parseFloat(canvas.querySelector<HTMLElement>(".days")!.style.width) / parseFloat(canvas.style.getPropertyValue("--canvas-days")) || 0 : 0;
     if (!(colW > 0)) return { left: undefined, colW: 0, days: 0 };
     const edge = el.getBoundingClientRect().left + gutter;
     const cell = [...el.querySelectorAll<HTMLElement>(".date-cell[data-date]")].find(

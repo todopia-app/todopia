@@ -3,6 +3,7 @@ import {
   CANVAS_RADIUS,
   canvasWidth,
   dayAtX,
+  EDGE_PX,
   isoWeekday,
   reanchorShift,
   renderWindow,
@@ -32,9 +33,35 @@ describe("xOfDay / dayAtX", () => {
     for (let day = ORIGIN - R; day <= ORIGIN + R; day++) expect(dayAtX(g, xOfDay(g, day))).toBe(day);
   });
 
-  it("dayAtX floors inside a column", () => {
-    expect(dayAtX(g, xOfDay(g, ORIGIN) + 199.5)).toBe(ORIGIN);
-    expect(dayAtX(g, xOfDay(g, ORIGIN) - 0.5)).toBe(ORIGIN - 1);
+  it("dayAtX floors inside a column; a point within EDGE_PX before a day's edge is on it (an engine stores scroll offsets on device pixels)", () => {
+    expect(dayAtX(g, xOfDay(g, ORIGIN) + 198.9)).toBe(ORIGIN);
+    expect(dayAtX(g, xOfDay(g, ORIGIN) - EDGE_PX)).toBe(ORIGIN);
+    expect(dayAtX(g, xOfDay(g, ORIGIN) - EDGE_PX - 0.01)).toBe(ORIGIN - 1);
+  });
+});
+
+describe("fractional columns (the days share the width exactly: ADR 0075)", () => {
+  // 1336 px of days over 7: 190.857… px a column.
+  const f: Geometry = { origin: ORIGIN, colW: 1336 / 7, viewportW: 1336, days: 7 };
+  /** Scroll offsets as engines store them on device pixels at `dpr`: rounded (Chromium) and cut (WebKit). */
+  const stored = (x: number, dpr: number) => [Math.round(x * dpr) / dpr, Math.floor(x * dpr) / dpr];
+  const DPRS = [1, 2, 1.25, 3];
+
+  it("every day's edge, as an engine stores it at 1x, 2x, 1.25x and 3x, is that day's", () => {
+    for (const dpr of DPRS)
+      for (let day = ORIGIN - R; day <= ORIGIN + R; day++)
+        for (const x of stored(xOfDay(f, day), dpr)) expect(dayAtX(f, x), `${day} at ${dpr}x`).toBe(day);
+  });
+
+  it("a stored edge shows exactly the view's days", () => {
+    for (const dpr of DPRS)
+      for (let day = ORIGIN - 20; day <= ORIGIN + 20; day++)
+        for (const x of stored(xOfDay(f, day), dpr)) expect(visibleRange(f, x)).toEqual({ from: day, to: day + 6 });
+  });
+
+  it("re-anchors from the left day of a stored edge", () => {
+    for (const x of stored(xOfDay(f, ORIGIN + 200), 1)) expect(reanchorShift(f, x)).toBe(200);
+    for (const x of stored(xOfDay(f, ORIGIN + 100), 2)) expect(reanchorShift(f, x)).toBe(0);
   });
 });
 

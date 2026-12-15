@@ -7,9 +7,9 @@ import { observe } from "../../../../test/reactive.svelte";
 import { cover, goal, goalCheckin, list, repeating, task, ts } from "../../../../test/sync-fixtures";
 import { createCalendarState, freeLane, goalMarkOf, lookOf, type CalendarHeader, type CalendarState, type VisibilitySource } from "./calendar-state.svelte";
 
-// The calendar's reactive state (spec M3a §6.3, §6.4; ruling P16): per-day deriveds, the header
-// repacked at rest and on a change of its bars (kept while the window moves), the expanded header measured only at rest, the minute clock and the zone
-// re-read on `visibilitychange`.
+// The calendar's reactive state (spec M3a §6.3, §6.4; ruling P16): per-day deriveds, the header packed from where its
+// bars' chain begins (each bar's lane the same wherever the window is, ADR 0075) and again on a change of its bars, the
+// minute clock and the zone re-read on `visibilitychange`.
 
 const d = (iso: string) => epochDayOfIso(iso)!;
 const allDay = (id: string, from: string, to = from) => task(id, { scheduleKind: ScheduleKind.ALL_DAY, startDate: from, endDate: to });
@@ -109,22 +109,46 @@ describe("createCalendarState", () => {
     expect(tue.cards).toBe(before);
   });
 
-  it("keeps the header's lanes while the window moves, then repacks once at rest", () => {
+  it("keeps every bar's lane wherever the window moves and rests: the header packs from where its bars' chain begins (ADR 0075)", () => {
     const engine = fakeEngine({
       reactive: true,
       tasks: [allDay("x", "2026-11-16", "2026-11-17"), allDay("y", "2026-11-17", "2026-11-18"), allDay("z", "2026-11-18")],
     });
     const { cal } = setup(engine);
     expect(lanesOf(cal)).toEqual({ x: 0, y: 1, z: 0 });
-    // The window moves (a scroll) and x leaves at its edge: the others keep their lanes, though a
-    // fresh pack would put y (it starts earlier) above z.
+    // The window moves (a scroll) and x leaves at its edge; packed from the window, y (it starts earlier) would go
+    // above z. It is packed from the 16th (x crosses into y's start), so nothing moves, at rest too.
     cal.setWindow({ from: d("2026-11-18"), to: d("2026-11-24") });
     flushSync();
     expect(lanesOf(cal)).toEqual({ y: 1, z: 0 });
     cal.rest();
     flushSync();
-    expect(lanesOf(cal)).toEqual({ y: 0, z: 1 });
+    expect(lanesOf(cal)).toEqual({ y: 1, z: 0 });
+    // The window holds only the bars in it.
+    expect([...cal.header.items.keys()].sort()).toEqual(["y", "z"]);
     expect(cal.header.items.get("z")!.from).toBe(d("2026-11-18"));
+    // Back (the other way) and at rest again: the same lanes.
+    cal.setWindow(WEEK);
+    cal.rest();
+    flushSync();
+    expect(lanesOf(cal)).toEqual({ x: 0, y: 1, z: 0 });
+  });
+
+  it("a bar's lane in a window is the one a window that starts before its bars' chain gives, whatever the window (ADR 0075)", () => {
+    // Four bars a day over five weeks, every third one three days long: the lanes chain across many days.
+    const tasks: ReturnType<typeof allDay>[] = [];
+    const iso = (n: number) => new Date(Date.UTC(2026, 10, 1 + n)).toISOString().slice(0, 10);
+    for (let n = 0; n < 35; n++) for (let k = 0; k < 4; k++) tasks.push(allDay(`t${n}-${k}`, iso(n), iso(n + ((n + k) % 3 === 0 ? 2 : 0))));
+    const engine = fakeEngine({ reactive: true, tasks });
+    const { cal } = setup(engine);
+    cal.setWindow({ from: d("2026-11-01"), to: d("2026-12-05") });
+    flushSync();
+    const whole = lanesOf(cal);
+    for (let from = d("2026-11-05"); from <= d("2026-11-15"); from++) {
+      cal.setWindow({ from, to: from + 20 });
+      flushSync();
+      for (const [id, lane] of Object.entries(lanesOf(cal))) expect(lane, `${id} from ${from}`).toBe(whole[id]);
+    }
   });
 
   it("repacks the header at once when its bars change in a window at rest: no gap is left (owner 2026-11-18)", () => {
@@ -140,10 +164,8 @@ describe("createCalendarState", () => {
     flushSync();
     expect(lanesOf(cal)).toEqual({ a: 0, c: 1, b: 0 });
     expect(cal.header.laneCount).toBe(2);
-    // A new bar that starts earlier goes where a fresh pack puts it, as after any rest.
+    // A new bar that starts earlier goes where the pack puts it, above the later ones.
     engine.tasks.set("e", allDay("e", "2026-11-15", "2026-11-16"));
-    cal.setWindow({ from: d("2026-11-15"), to: WEEK.to });
-    cal.rest();
     flushSync();
     expect(lanesOf(cal)).toEqual({ e: 0, a: 1, c: 2, b: 0 });
     engine.tasks.delete("a");
@@ -165,6 +187,24 @@ describe("createCalendarState", () => {
     cal.rest();
     await new Promise((r) => setTimeout(r, 0));
     expect(cal.day(d("2026-11-18"))).toBe(wed);
+  });
+
+  it("keeps the days before the window that its header is packed from, until no bar crosses in from them", async () => {
+    const engine = fakeEngine({ reactive: true, tasks: [allDay("a", "2026-11-17"), allDay("y", "2026-11-17", "2026-11-19")] });
+    const { cal } = setup(engine);
+    const tue = cal.day(d("2026-11-17"));
+    // y crosses into the 18th from the 17th: the header reads the 17th.
+    cal.setWindow({ from: d("2026-11-18"), to: d("2026-11-24") });
+    flushSync();
+    cal.rest();
+    await new Promise((r) => setTimeout(r, 0));
+    expect(cal.day(d("2026-11-17"))).toBe(tue);
+    // Nothing crosses into the 20th.
+    cal.setWindow({ from: d("2026-11-20"), to: d("2026-11-26") });
+    flushSync();
+    cal.rest();
+    await new Promise((r) => setTimeout(r, 0));
+    expect(cal.day(d("2026-11-17"))).not.toBe(tue);
   });
 
   it("ticks each minute, and on visibilitychange re-reads the clock and the device zone", () => {

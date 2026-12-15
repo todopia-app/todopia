@@ -320,7 +320,9 @@ test(named("a 30-day scroll across the week of 500 tasks and the period jumps ar
   // settles on the nearest day edge (its frames count).
   const scroll = await framesOf(page, () =>
     ribbon(page).evaluate(async (el) => {
-      const colW = parseFloat(el.style.getPropertyValue("--col-w"));
+      // The days area's width over its columns (ADR 0075: a fraction of a px).
+      const canvas = el.querySelector<HTMLElement>(".canvas")!;
+      const colW = parseFloat(canvas.querySelector<HTMLElement>(".days")!.style.width) / parseFloat(canvas.style.getPropertyValue("--canvas-days"));
       const dx = 30 * colW + colW / 3;
       const steps = 120;
       let carry = 0;
@@ -830,7 +832,9 @@ test("stress (recorded, not binding): every task of the week covered, a zoom 1 â
   const slow = (xs: number[]) => xs.filter((d) => d > MAX_FRAME_MS).length;
   const scroll = await framesOf(page, () =>
     ribbon(page).evaluate(async (el) => {
-      const colW = parseFloat(el.style.getPropertyValue("--col-w"));
+      // The days area's width over its columns (ADR 0075: a fraction of a px).
+      const canvas = el.querySelector<HTMLElement>(".canvas")!;
+      const colW = parseFloat(canvas.querySelector<HTMLElement>(".days")!.style.width) / parseFloat(canvas.style.getPropertyValue("--canvas-days"));
       const dx = 30 * colW + colW / 3;
       const steps = 120;
       let carry = 0;
