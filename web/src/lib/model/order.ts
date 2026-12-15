@@ -41,6 +41,39 @@ export function keyForDrop(siblings: readonly Keyed[], movedId: string, index: n
 }
 
 /**
+ * The keys a drop writes into an ordered group whose items may be unkeyed (item id → key; ADR 0021's materialization,
+ * the calendar's header order and a goal's steps): `group` in its shown order (the keyed items first, by key, then the
+ * never-ordered ones), `moved` (in the group or not yet) stands right after the item `after` (`null`: the top; an
+ * `after` not in the group: the bottom). The unkeyed items ABOVE the drop get keys after the last keyed one, in their
+ * order, so the group reads exactly as dropped; unkeyed items below it stay unkeyed (they already sort after every keyed
+ * one). Keyed items keep theirs unless `keyForDrop` rebalances the group (ADR 0006). `null` when `moved` is already there.
+ */
+export function orderDropKeys(group: readonly { id: string; key?: string }[], moved: string, after: string | null): Map<string, string> | null {
+  let last: string | null = null;
+  const unkeyed = new Map<string, string>();
+  const keyed: Keyed[] = group.map((i) => {
+    if (i.key !== undefined) return { id: i.id, sortKey: (last = i.key) };
+    last = keyBetween(last, null);
+    unkeyed.set(i.id, last);
+    return { id: i.id, sortKey: last };
+  });
+  const others = keyed.filter((k) => k.id !== moved);
+  const found = after === null ? -1 : others.findIndex((k) => k.id === after);
+  const index = after === null ? 0 : found < 0 ? others.length : found + 1;
+  // Among the others, the moved item stands at its own index in the group: there already.
+  if (keyed.findIndex((k) => k.id === moved) === index) return null;
+  const drop = keyForDrop(keyed, moved, index);
+  const out = new Map<string, string>();
+  for (const k of others.slice(0, index)) {
+    const key = unkeyed.get(k.id);
+    if (key !== undefined) out.set(k.id, key);
+  }
+  if (drop.kind === "rebalance") for (const c of drop.changed) out.set(c.id, c.sortKey);
+  out.set(moved, drop.sortKey);
+  return out;
+}
+
+/**
  * The live children of one task, order kept: the sibling set of a subtask drop (`childrenOf`
  * includes trashed rows, and a rebalance never writes one).
  */

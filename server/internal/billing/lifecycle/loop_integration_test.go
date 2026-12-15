@@ -21,6 +21,7 @@ import (
 	"todopia/server/internal/billing/lifecycle"
 	"todopia/server/internal/identity/account"
 	"todopia/server/internal/identity/attribution"
+	"todopia/server/internal/identity/grant"
 	"todopia/server/internal/identity/oauth"
 	"todopia/server/internal/identity/session"
 	"todopia/server/internal/platform/config"
@@ -117,7 +118,7 @@ func newEnv(t *testing.T) *env {
 // signUp creates an account the way identity does, with cmd/server's CreateWorkspace hook, at the clock's now.
 func (e *env) signUp(email string) (user, ws uuid.UUID) {
 	e.t.Helper()
-	accounts := account.New(account.Deps{Pool: e.pool, Sessions: session.NewStore(e.pool, e.clk.now),
+	accounts := account.New(account.Deps{Pool: e.pool, Sessions: session.NewStore(e.pool, e.clk.now), Grants: grant.NewStore(e.pool, e.clk.now),
 		CreateWorkspace: func(ctx context.Context, tx pgx.Tx, u uuid.UUID) (uuid.UUID, error) {
 			ws, err := e.eng.CreatePersonalWorkspaceTx(ctx, tx, u)
 			if err != nil {

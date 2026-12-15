@@ -1,0 +1,252 @@
+/* The /ai page (docs/specs/2026-12-13-ai-assistants-design.md §1.3): the compare pages' sheet, plus the assistant tiles
+   and their steps, the example requests, the can and can't lists and the developers' fold. Its own sheet, so a compare
+   page never loads these rules; `compare.css` is inlined here by the bundler (the landing's sheet along with it). */
+@import "./compare.css";
+
+.ai .hero {
+  padding-bottom: 0;
+}
+
+.ai #connect {
+  padding-top: 72px;
+}
+
+.ai-tiles {
+  margin: 48px auto 0;
+  max-width: 880px;
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 10px;
+}
+
+.ai-tile {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  padding: 10px 16px 10px 10px;
+  text-decoration: none;
+  font-weight: 500;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  cursor: pointer;
+  transition: border-color 150ms ease;
+}
+
+.ai-tile:hover,
+.ai-tile:focus-visible,
+.ai-tile[aria-checked="true"] {
+  border-color: color-mix(in oklab, var(--foreground) 45%, transparent);
+}
+
+.ai-tile[aria-checked="true"] {
+  background: var(--surface);
+}
+
+.ai-mark {
+  display: grid;
+  place-items: center;
+  width: 32px;
+  height: 32px;
+  font: 600 13px var(--mono);
+  color: var(--muted-foreground);
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: 8px;
+}
+.ai-mark svg {
+  width: 20px;
+  height: 20px;
+  color: var(--foreground);
+}
+
+.ai-panels {
+  margin: 32px auto 0;
+  max-width: 640px;
+  text-align: left;
+}
+
+.ai-panel {
+  padding: 24px;
+  border: 1px solid var(--line);
+  border-radius: 14px;
+}
+
+.ai-panel[hidden] {
+  display: none;
+}
+
+.ai-panel + .ai-panel {
+  margin-top: 16px;
+}
+
+.ai-panel h3 {
+  margin-bottom: 12px;
+}
+
+.ai-panel ol {
+  margin: 0;
+  padding-left: 1.4em;
+  display: grid;
+  gap: 8px;
+  color: var(--muted-foreground);
+}
+
+.ai-panel .button {
+  margin-top: 16px;
+}
+
+.ai-or {
+  margin-top: 20px;
+  font-size: 14px;
+  color: var(--muted-foreground);
+}
+
+.ai-code {
+  position: relative;
+  margin-top: 12px;
+  padding: 12px 84px 12px 16px;
+  text-align: left;
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: 12px;
+}
+
+.ai-code code {
+  display: block;
+  font-family: var(--mono);
+  font-size: 13px;
+  line-height: 1.6;
+  overflow-wrap: anywhere;
+}
+
+.ai-code .terminal {
+  margin: 0;
+  padding: 0;
+  max-width: none;
+  background: none;
+  border: 0;
+}
+
+.ai-copy {
+  position: absolute;
+  top: 8px;
+  right: 8px;
+  padding: 6px 12px;
+  font: 500 13px inherit;
+  color: var(--foreground);
+  background: transparent;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  cursor: pointer;
+}
+
+.ai-copy[hidden] {
+  display: none;
+}
+
+.ai-copy:hover,
+.ai-copy:focus-visible {
+  border-color: color-mix(in oklab, var(--foreground) 45%, transparent);
+}
+
+.ai-asks {
+  margin: 48px auto 0;
+  padding: 0;
+  max-width: 880px;
+  list-style: none;
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: 16px;
+  text-align: left;
+}
+
+.ai-asks li {
+  padding: 24px;
+  border: 1px solid var(--line);
+  border-radius: 14px;
+}
+
+.ai-asks h3 {
+  margin-bottom: 10px;
+  font: 500 12px var(--mono);
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  color: var(--eyebrow);
+}
+
+.ai-asks p {
+  font-size: 20px;
+  line-height: 1.4;
+  text-wrap: pretty;
+}
+
+.ai-limits {
+  margin: 48px auto 0;
+  max-width: 880px;
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: 16px;
+  text-align: left;
+}
+
+.ai-limits > div {
+  padding: 24px;
+  border: 1px solid var(--line);
+  border-radius: 14px;
+}
+
+.ai-limits h3 {
+  margin-bottom: 12px;
+}
+
+.ai-limits ul {
+  margin: 0;
+  padding-left: 1.2em;
+  display: grid;
+  gap: 8px;
+  color: var(--muted-foreground);
+}
+
+.ai .end {
+  padding-bottom: 0;
+}
+
+.ai .ai-developers {
+  max-width: 720px;
+  margin: 0 auto;
+  padding-top: 96px;
+  padding-bottom: 140px;
+  text-align: left;
+  font-size: 14px;
+  color: var(--muted-foreground);
+}
+
+.ai-dev summary {
+  cursor: pointer;
+  font-size: 18px;
+  font-weight: 600;
+  color: var(--foreground);
+}
+
+.ai-dev summary:focus-visible {
+  outline: 2px solid var(--foreground);
+  outline-offset: 4px;
+}
+
+.ai-dev h3 {
+  margin-top: 24px;
+  font-size: 15px;
+  color: var(--foreground);
+}
+
+.ai-dev p {
+  margin-top: 16px;
+}
+
+@media (max-width: 767px) {
+  .ai-asks,
+  .ai-limits {
+    grid-template-columns: 1fr;
+  }
+}

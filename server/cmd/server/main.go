@@ -29,11 +29,14 @@ import (
 	"todopia/server/internal/api/coverapi"
 	"todopia/server/internal/api/importapi"
 	"todopia/server/internal/api/mailapi"
+	"todopia/server/internal/api/mcpapi"
 	"todopia/server/internal/api/pushapi"
 	"todopia/server/internal/api/router"
 	"todopia/server/internal/api/statsapi"
 	"todopia/server/internal/api/syncapi"
 	"todopia/server/internal/api/weatherapi"
+	"todopia/server/internal/assistants/actions"
+	"todopia/server/internal/assistants/tools"
 	"todopia/server/internal/billing"
 	"todopia/server/internal/billing/lifecycle"
 	"todopia/server/internal/calendars/connect"
@@ -42,6 +45,7 @@ import (
 	"todopia/server/internal/growth/funnel"
 	"todopia/server/internal/identity/account"
 	"todopia/server/internal/identity/emailcode"
+	"todopia/server/internal/identity/grant"
 	"todopia/server/internal/identity/oauth"
 	"todopia/server/internal/identity/session"
 	importrun "todopia/server/internal/imports/run"
@@ -282,7 +286,8 @@ func run(ctx context.Context, getenv func(string) string, stdout io.Writer) erro
 		return fmt.Errorf("listen: %w", err)
 	}
 	h := hub.New(hubBufferFrames)
-	eng := engine.New(pool, entity.Default(entity.Options{StorageQuotaDefault: cfg.StorageQuotaBytes, StorageQuotaPaid: cfg.StorageQuotaPaidBytes}), h, time.Now).WithLogger(logger)
+	reg := entity.Default(entity.Options{StorageQuotaDefault: cfg.StorageQuotaBytes, StorageQuotaPaid: cfg.StorageQuotaPaidBytes})
+	eng := engine.New(pool, reg, h, time.Now).WithLogger(logger)
 	// The queue is kept current whether or not push is on (spec §5.7): rows that come due while no
 	// loop runs are skipped as late once one does.
 	eng.OnApply((&queue.Queue{Now: time.Now, Log: logger}).Hook)
@@ -292,6 +297,9 @@ func run(ctx context.Context, getenv func(string) string, stdout io.Writer) erro
 	defer stats.Close(statsDrain)
 	funnelRec := funnel.New(pool, stats, logger, time.Now)
 	eng.OnApply(funnelRec.Hook)
+	// The AI assistants' action log (ADR 0072): a push carrying an actions.Meta (an assistant's write tool) is recorded
+	// in its own transaction, so it can be undone; any other push only passes through.
+	eng.OnApply(actions.NewRecorder(reg).Hook)
 	calLoop, calConnect, err := newCalendars(cfg, pool, eng, logger)
 	if err != nil {
 		return err
@@ -335,8 +343,10 @@ func run(ctx context.Context, getenv func(string) string, stdout io.Writer) erro
 		billDeps.Paddle = billing.PaddleClient(cfg.Billing)
 	}
 	bill := billing.New(billDeps)
+	// The AI assistants' grants (ADR 0071): revoked with the sessions by the account flows, served by api/mcpapi.
+	grants := grant.NewStore(pool, time.Now)
 	accounts := account.New(account.Deps{
-		Pool: pool, Sessions: sessions, Codes: emailcode.New(pool, time.Now), Mail: sender, Limits: limits,
+		Pool: pool, Sessions: sessions, Grants: grants, Codes: emailcode.New(pool, time.Now), Mail: sender, Limits: limits,
 		Sockets: h, PublicOrigin: cfg.PublicOrigin, Log: logger,
 		CreateWorkspace: func(ctx context.Context, tx pgx.Tx, u uuid.UUID) (uuid.UUID, error) {
 			ws, err := eng.CreatePersonalWorkspaceTx(ctx, tx, u)
@@ -400,6 +410,11 @@ func run(ctx context.Context, getenv func(string) string, stdout io.Writer) erro
 			Mail:      &mailapi.Deps{Engine: eng, DB: pool, Key: cfg.MailUnsubscribeKey, Limits: limits, Log: logger},
 			// Always mounted: with Umami off it answers 204 and sends nothing.
 			Stats: &statsapi.Deps{Tracker: funnelRec, Limits: limits, Log: logger},
+			// Always mounted: the assistants' authorization server, the consent page's API and /mcp, their tools (which
+			// write through the engine as the person).
+			Assistants: &mcpapi.Deps{Grants: grants, Origin: cfg.PublicOrigin, DB: pool, Limits: limits, Log: logger, Now: time.Now,
+				Engine: eng, Activation: funnelRec,
+				Tools: tools.NewServer(tools.Deps{DB: pool, Engine: eng, Limits: limits, Log: logger, Now: time.Now})},
 		}),
 		ReadHeaderTimeout: 5 * time.Second,
 	}

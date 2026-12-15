@@ -1,10 +1,9 @@
-import { keyBetween } from "../core/order";
 import type { Task } from "../core/pb/todopia/sync/v1/entities_pb";
 import type { Mutation } from "../core/pb/todopia/sync/v1/sync_pb";
 import { epochDayOfIso, wallClock } from "../core/time";
 import type { SyncEngine } from "../sync";
 import { calendarSeries, dayItems, headerOrder, occurrenceItems, type HeaderItem } from "./calendar";
-import { keyForDrop, type Keyed } from "./order";
+import { orderDropKeys } from "./order";
 import type { TaskRepo } from "./projection";
 import { currentOccurrence } from "./repeat";
 import type { Schedule } from "./schedule";
@@ -27,35 +26,16 @@ export function startGroup(engine: SyncEngine, day: number, zone: string, todayI
 /**
  * The header keys a drop writes (task id → key): `moved` (a task id, in the group or not yet: a copy
  * to be created) stands directly below the bar of task `after` (`null`: the top; an `after` not in the
- * group: the bottom). The group's unkeyed bars ABOVE the drop get keys after the last keyed one, in
- * their order, so the group reads exactly as dropped (the materialization of ADR 0021); unkeyed bars
- * below it stay unkeyed (they already sort after every keyed bar), so a series bar there keeps its
- * other days as they were. Keyed bars keep theirs unless `keyForDrop` rebalances the group (ADR 0006).
- * `null` when the bar is already there.
+ * group: the bottom); `model/order` `orderDropKeys` over the group's bars (ADR 0021's materialization:
+ * the unkeyed bars above the drop get keys, those below stay unkeyed, so a series bar there keeps its
+ * other days as they were). `null` when the bar is already there.
  */
 export function headerDropKeys(group: readonly HeaderItem[], moved: string, after: string | null): Map<string, string> | null {
-  let last: string | null = null;
-  const unkeyed = new Map<string, string>();
-  const keyed: Keyed[] = group.map((i) => {
-    if (i.key !== undefined) return { id: i.task, sortKey: (last = i.key) };
-    last = keyBetween(last, null);
-    unkeyed.set(i.task, last);
-    return { id: i.task, sortKey: last };
-  });
-  const others = keyed.filter((k) => k.id !== moved);
-  const found = after === null ? -1 : others.findIndex((k) => k.id === after);
-  const index = after === null ? 0 : found < 0 ? others.length : found + 1;
-  // Among the others, the moved bar stands at its own index in the group: there already.
-  if (keyed.findIndex((k) => k.id === moved) === index) return null;
-  const drop = keyForDrop(keyed, moved, index);
-  const out = new Map<string, string>();
-  for (const k of others.slice(0, index)) {
-    const key = unkeyed.get(k.id);
-    if (key !== undefined) out.set(k.id, key);
-  }
-  if (drop.kind === "rebalance") for (const c of drop.changed) out.set(c.id, c.sortKey);
-  out.set(moved, drop.sortKey);
-  return out;
+  return orderDropKeys(
+    group.map((i) => ({ id: i.task, key: i.key })),
+    moved,
+    after,
+  );
 }
 
 /** One UPDATE of a task's header key. */

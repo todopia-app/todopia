@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { TaskStatus } from "../../core/pb/todopia/sync/v1/entities_pb";
 import { fakeEngine } from "../../../../test/commands-fixtures";
-import { list, tag, task, ts } from "../../../../test/sync-fixtures";
+import { goal, goalCheckin, list, tag, task, ts } from "../../../../test/sync-fixtures";
 import { daysLeft, trashEntries, TRASH_DAYS } from "./entries";
 
 // M5a spec §7.1, A19, A20, A35: the trash panel's entries, a pure function of the store and a clock.
@@ -101,6 +101,19 @@ describe("trashEntries: titles and counts (A19)", () => {
   it("a tag", () => {
     const e = fakeEngine({ lists: [list("inbox")], tags: [tag("u", { name: "urgent", ...gone("bu", 1) })] });
     expect(trashEntries(e, NOW)[0]).toMatchObject({ root: { kind: "tag", id: "u", batch: "bu" }, title: "Tag “urgent”" });
+  });
+
+  it("a goal, with its check-ins counted (goals spec §4.4); singular form; none while its delete is pending", () => {
+    const checkins = (goalId: string, batch: string, n: number) => Array.from({ length: n }, (_, i) => goalCheckin(`${goalId}-c${i}`, goalId, gone(batch, 1)));
+    const e = fakeEngine({
+      goals: [goal("a", { title: "Run", ...gone("ba", 1) }), goal("b", { title: "Read", ...gone("bb", 2) }), goal("c", { title: "Save", ...gone("bc", 3) })],
+      goalCheckins: [...checkins("a", "ba", 3), ...checkins("b", "bb", 1)],
+    });
+    expect(trashEntries(e, NOW).map((x) => [x.root, x.title])).toEqual([
+      [{ kind: "goal", id: "a", batch: "ba" }, "Goal “Run” and 3 check-ins"],
+      [{ kind: "goal", id: "b", batch: "bb" }, "Goal “Read” and 1 check-in"],
+      [{ kind: "goal", id: "c", batch: "bc" }, "Goal “Save”"],
+    ]);
   });
 
   it("an empty name reads Untitled list / task / tag", () => {

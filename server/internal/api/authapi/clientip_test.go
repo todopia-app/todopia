@@ -45,14 +45,14 @@ func TestLimitKey(t *testing.T) {
 		{"fe80::1%en0", "fe80::/64"},
 		{"not-an-ip", "not-an-ip"},
 	} {
-		if got := limitKey(tc.ip); got != tc.want {
-			t.Errorf("limitKey(%q) = %q, want %q", tc.ip, got, tc.want)
+		if got := LimitKey(tc.ip); got != tc.want {
+			t.Errorf("LimitKey(%q) = %q, want %q", tc.ip, got, tc.want)
 		}
 	}
-	if limitKey("2001:db8:1:2::1") != limitKey("2001:db8:1:2:abcd::9") {
+	if LimitKey("2001:db8:1:2::1") != LimitKey("2001:db8:1:2:abcd::9") {
 		t.Error("two addresses of one /64 got different keys")
 	}
-	if limitKey("2001:db8:1:2::1") == limitKey("2001:db8:1:3::1") {
+	if LimitKey("2001:db8:1:2::1") == LimitKey("2001:db8:1:3::1") {
 		t.Error("different /64s share a key")
 	}
 }

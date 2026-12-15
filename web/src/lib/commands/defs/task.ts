@@ -24,6 +24,8 @@ import {
   skipOccurrence,
 } from "../../model/repeat";
 import { preset, sameSchedule, scheduleCtx, scheduleOf, setSchedule, shiftSchedule, validSchedule, wallOf, type Schedule } from "../../model/schedule";
+import { liveGoal } from "../../model/goal";
+import { leaveGoal, viaGoalStep } from "./goal";
 import { preferences, type DeleteKeyChoice } from "../../model/settings";
 import { axisOf, hiddenWhole, isIdentity } from "../../model/time-axis";
 import { hiddenInSidebar, placeable as placeableIn, priorityKey, shownOpen, tagGroupKey, underNote, type AddTarget } from "../../model/sidebar";
@@ -50,6 +52,7 @@ import {
   siblingsOf,
   taskDepth,
   trashTask,
+  unlinkGoal,
   type ClosedStatus,
   type Priority,
 } from "../../model/task";
@@ -471,14 +474,16 @@ function createTarget(
  * What `task.create` writes besides the task: the target, the parent chain's reopen (a new open
  * subtask under a done parent reopens it, in the same step) and the new task's status: backlog when
  * asked (A16) or under a parent that is, or reopens as, backlog (A9, C2). `undefined` when nothing
- * can be created: no target, an empty title, a taken id, or a schedule that is invalid or on a
- * backlog task (a backlog task has no date).
+ * can be created: no target, an empty title, a taken id, a `goalId` that is not a live goal, or a
+ * schedule that is invalid or on a backlog task (a backlog task has no date).
  */
 function createPlan(ctx: CommandContext, a: CommandArgs["task.create"]) {
   const target = createTarget(ctx, a);
   const title = cleanTitle(a.title);
   // A client-made `id` (M4c A20) must be new: the store holds every task it knows, trashed or done.
   if (target === undefined || title === "" || (a.id !== undefined && ctx.engine.tasks.has(a.id))) return undefined;
+  // A step of a goal (the goal page's "+ Add a step") links to a live goal only.
+  if (a.goalId !== undefined && liveGoal(ctx.engine, a.goalId) === undefined) return undefined;
   const up = target.parent ? reopenUnder(ctx.engine, target.parent.id) : undefined;
   const backlog = a.backlog === true || up?.status === TaskStatus.BACKLOG;
   if (a.schedule !== undefined && (backlog || !validSchedule(a.schedule))) return undefined;
@@ -506,6 +511,7 @@ export const create: Command<"task.create"> = {
       parentTaskId: parent?.id,
       schedule: a.schedule,
       status: plan.backlog ? TaskStatus.BACKLOG : undefined,
+      goalId: a.goalId,
       // O3: the default of the schedule's kind (`createTask` writes it only with a schedule).
       ...(a.schedule !== undefined && a.schedule.kind !== "none" ? { reminders: defaultsOf(ctx)[a.schedule.kind] } : {}),
     });
@@ -1239,22 +1245,52 @@ function unscheduleStep(ctx: CommandContext, a: CommandArgs["task.unscheduleTo"]
   if (t === undefined || t.rrule !== "") return null;
   const clear = setSchedule(t, { kind: "none" });
   if (clear === null) return null;
-  const to = a.to;
+  const place = placeStep(ctx, t, a.to);
+  return place === null ? null : [clear, ...place];
+}
+
+/**
+ * A sidebar task target applied to `t` as it is (`task.unscheduleTo`, `task.unlinkGoalTo`): a move, a priority or a
+ * retag; none when it changes nothing; `null` for a refused target.
+ */
+function placeStep(ctx: CommandContext, t: Task, to: CommandArgs["task.unscheduleTo"]["to"]): Mutation[] | null {
   let place: Mutation[] | null | undefined;
   if (to.kind === "task-move") {
-    if (!validPlace(ctx, to.listId, to.parentTaskId, to.index, to.before, new Set([a.id])) || !canNest(ctx.engine, a.id, to.parentTaskId, to.listId)) return null;
+    if (!validPlace(ctx, to.listId, to.parentTaskId, to.index, to.before, new Set([t.id])) || !canNest(ctx.engine, t.id, to.parentTaskId, to.listId)) return null;
     place = [...moveStep(ctx, [t], to.listId, to.parentTaskId, to.index, to.before)];
   } else if (to.kind === "task-priority") {
     if (PRIORITY_TITLES[to.priority] === undefined) return null;
     place = t.priority === to.priority ? [] : [setPriority(t, to.priority)];
   } else if (to.kind === "task-retag") {
-    place = retagMutations(ctx, { id: a.id, from: to.from, to: to.to });
+    place = retagMutations(ctx, { id: t.id, from: to.from, to: to.to });
     if (place === undefined) return null;
   } else {
     return null;
   }
-  return [clear, ...(place ?? [])];
+  return place ?? [];
 }
+
+/**
+ * `task.unlinkGoalTo`'s step (owner 2026-12-14: a step dragged from the goal page's steps onto the sidebar, as a
+ * calendar task dropped there loses its date): the goal link cleared and the sidebar's target applied; a target that
+ * changes nothing leaves the unlinking alone. `null` for a trashed, missing or unlinked task and for a refused target.
+ */
+function unlinkGoalStep(ctx: CommandContext, a: CommandArgs["task.unlinkGoalTo"]): Mutation[] | null {
+  const t = liveTask(ctx, a.id);
+  if (t === undefined || t.goalId === "") return null;
+  const place = placeStep(ctx, t, a.to);
+  return place === null ? null : [unlinkGoal(t), ...place];
+}
+
+export const unlinkGoalTo: Command<"task.unlinkGoalTo"> = {
+  id: "task.unlinkGoalTo",
+  title: "Remove from goal and move",
+  when: (ctx, a) => unlinkGoalStep(ctx, a) !== null,
+  run: (ctx, a) => {
+    const mutations = unlinkGoalStep(ctx, a);
+    return mutations === null ? null : { kind: "data", mutations };
+  },
+};
 
 export const unscheduleTo: Command<"task.unscheduleTo"> = {
   id: "task.unscheduleTo",
@@ -1600,6 +1636,7 @@ export const reveal: Command<"task.reveal"> = {
       ctx.ui.notify({ message: "This task is no longer here" });
       return { kind: "effect" };
     }
+    leaveGoal(ctx);
     if (ctx.ui.route().name !== "home") ctx.ui.navigate({ name: "home" });
     if (ctx.ui.layout().narrow) ctx.ui.showPane("calendar");
     const occurrence = a.occurrence !== undefined && isOccurrence(t, a.occurrence) ? a.occurrence : undefined;
@@ -2005,4 +2042,29 @@ export const detachOccurrenceCmd: Command<"task.detachOccurrence"> = {
     ctx.ui.select({ id: d.holder });
     return { kind: "data", mutations: d.mutations };
   },
+};
+
+/** Linking tasks to a goal (goals spec §6.8); the editor's Goal chip and the page's "Add a step" use it. */
+export const setGoal: Command<"task.setGoal"> = {
+  id: "task.setGoal",
+  title: (ctx, a) => (a.goalId === "" ? "Unlink from goal" : `Link to goal: ${liveGoal(ctx.engine, a.goalId)?.title ?? ""}`.trimEnd()),
+  keywords: ["goal", "step"],
+  when: (ctx, a) => (a.goalId === "" || liveGoal(ctx.engine, a.goalId) !== undefined) && a.taskIds.some((id) => liveTask(ctx, id) !== undefined),
+  // The step is the lazy `goal-step` chunk's.
+  run: viaGoalStep("task.setGoal"),
+};
+
+/** A step moved in its goal's own order (ADR 0069): the goal page's drag. */
+export const orderGoalStep: Command<"task.orderStep"> = {
+  id: "task.orderStep",
+  title: "Move step",
+  internal: true,
+  when: (ctx, a) => {
+    const open = (id: string) => {
+      const t = liveTask(ctx, id);
+      return t !== undefined && t.goalId === a.goalId && !isClosed(t);
+    };
+    return liveGoal(ctx.engine, a.goalId) !== undefined && a.id !== a.after && open(a.id) && (a.after === null || open(a.after));
+  },
+  run: viaGoalStep("task.orderStep"),
 };

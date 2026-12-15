@@ -25,6 +25,9 @@ enum EntityKind {
   ENTITY_KIND_EXTERNAL_EVENT = 9;
   // Billing (ADR 0064): one row per account, written only by the server.
   ENTITY_KIND_ENTITLEMENT = 10;
+  // Goals (spec 2026-12-13-goals-design.md §4): a number moving from a start to a target, and its logged values.
+  ENTITY_KIND_GOAL = 11;
+  ENTITY_KIND_GOAL_CHECKIN = 12;
 }
 
 // Op is the operation a mutation requests or a change records.
@@ -152,6 +155,13 @@ message Task {
   // The order among the calendar header bars that start on the same day (a fractional key, as
   // sort_key, independent of it); empty = never ordered by the user (spec 2026-11-18 header order, ADR 0021).
   string header_sort_key = 26;
+  // The goal this task is a step of (goals spec §4.3); "" = none. Checked on the server (a live goal of the
+  // workspace, else INVALID) on CREATE and only when the value changes; a link to a goal that is later trashed stays
+  // and reads as "no goal"; the goal's PURGE clears it.
+  string goal_id = 27;
+  // The order among its goal's steps (a fractional key, as sort_key, independent of it); empty = never ordered by the
+  // user (goals spec §6.2, ADR 0069). The server clears it with goal_id, and when goal_id changes without it.
+  string goal_sort_key = 28;
 }
 
 // Reminder is one reminder of a scheduled task, relative to its start (M5c, ADR 0018). Exactly one
@@ -196,6 +206,49 @@ message Tag {
   google.protobuf.Timestamp updated_at = 7;
   google.protobuf.Timestamp deleted_at = 8;
   string trash_batch_id = 9;
+}
+
+// CheckinSource is where a check-in's value came from (goals spec §4.2).
+enum CheckinSource {
+  CHECKIN_SOURCE_UNSPECIFIED = 0;
+  CHECKIN_SOURCE_MANUAL = 1; // typed by the user; the seam for automatic sources later
+}
+
+// Goal is a number moving from a start to a target (ENTITY_KIND_GOAL = 11; goals spec §4.1). Trashable like a List.
+message Goal {
+  string id = 1; // UUIDv7, client-generated
+  string workspace_id = 2;
+  string title = 3; // 1-200 characters after trim
+  string color = 4; // one of the list palette's hues; required ("" is refused, unlike a list)
+  string unit = 5; // 0-24 characters, free text ("subscribers", "kg")
+  string prefix = 6; // 0-3 characters written before the number ("$"); "" = none
+  double start_value = 7; // finite
+  string start_date = 8; // YYYY-MM-DD, a floating local date; at most the client's today + 1 day; may be in the past
+  double target_value = 9; // finite, not equal to start_value; below the start is allowed (a goal that goes down)
+  string deadline = 10; // YYYY-MM-DD after start_date, or "" = no deadline
+  // At most 10, unique, strictly between start_value and target_value, sorted from the start toward the target;
+  // replaced as a whole.
+  repeated double milestones = 11;
+  string sort_key = 12; // fractional order in the sidebar
+  google.protobuf.Timestamp created_at = 13;
+  google.protobuf.Timestamp updated_at = 14;
+  google.protobuf.Timestamp deleted_at = 15;
+  string trash_batch_id = 16;
+}
+
+// GoalCheckin is one logged value of a goal (ENTITY_KIND_GOAL_CHECKIN = 12; goals spec §4.2). Trashed and restored
+// with its goal; a single delete is a hard PURGE of the row (like a task_tag link), never in the Trash.
+message GoalCheckin {
+  string id = 1; // UUIDv7, client-generated
+  string workspace_id = 2;
+  string goal_id = 3; // a live goal of the workspace; a check-in of a trashed goal is INVALID
+  string date = 4; // YYYY-MM-DD, a floating local date; at least the goal's start_date, at most the client's today + 1 day
+  double value = 5; // finite
+  CheckinSource source = 6; // MANUAL
+  google.protobuf.Timestamp created_at = 7; // server-stamped; per date the row with the latest created_at is the one read
+  google.protobuf.Timestamp updated_at = 8;
+  google.protobuf.Timestamp deleted_at = 9;
+  string trash_batch_id = 10;
 }
 
 // TaskTag links a task to a tag. Its id is a deterministic UUIDv5 of
@@ -336,6 +389,9 @@ message UserSettings {
   // No weekly report e-mail (retention e-mail spec 2026-12-11; false = the report is sent). The e-mail's
   // unsubscribe link and this setting are the same switch.
   bool weekly_report_off = 42;
+  // The goal shown in the top bar (goals spec §4.5); "" = none. A preference (undo: false); a trashed or missing goal
+  // reads as none.
+  string pinned_goal_id = 43;
 }
 
 // WeatherMode is how much weather the calendar shows (weather spec §6).

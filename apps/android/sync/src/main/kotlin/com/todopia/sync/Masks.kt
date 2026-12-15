@@ -49,7 +49,7 @@ internal object Masks {
             "id", "workspace_id", "list_id", "parent_task_id", "title", "description_md", "status", "priority",
             "sort_key", "completed_at", "schedule_kind", "start_date", "end_date", "start_at", "end_at", "tz",
             "created_at", "updated_at", "deleted_at", "trash_batch_id", "rrule", "repeat_mode", "exdates",
-            "reminders", "cover", "header_sort_key"
+            "reminders", "cover", "header_sort_key", "goal_id", "goal_sort_key"
         )
 
     private fun task(c: Task, p: Task, path: String): Task = when (path) {
@@ -79,6 +79,8 @@ internal object Masks {
         "reminders" -> c.copy(reminders = p.reminders)
         "cover" -> c.copy(cover = p.cover)
         "header_sort_key" -> c.copy(header_sort_key = p.header_sort_key)
+        "goal_id" -> c.copy(goal_id = p.goal_id)
+        "goal_sort_key" -> c.copy(goal_sort_key = p.goal_sort_key)
         else -> c
     }
 
@@ -110,7 +112,7 @@ internal object Masks {
             "sidebar_covers", "hide_completed_subtasks", "app_icon", "mascot_off", "mascot_sounds_off",
             "mascot_lighting", "night_hidden", "night_start_min", "night_end_min", "weather", "weather_place",
             "weather_lat", "weather_lon", "temperature_unit", "onboarding_pending", "done_keeps_date",
-            "delete_needs_mod", "weekly_report_off"
+            "delete_needs_mod", "weekly_report_off", "pinned_goal_id"
         )
 
     private fun settings(c: UserSettings, p: UserSettings, path: String): UserSettings = when (path) {
@@ -156,6 +158,7 @@ internal object Masks {
         "done_keeps_date" -> c.copy(done_keeps_date = p.done_keeps_date)
         "delete_needs_mod" -> c.copy(delete_needs_mod = p.delete_needs_mod)
         "weekly_report_off" -> c.copy(weekly_report_off = p.weekly_report_off)
+        "pinned_goal_id" -> c.copy(pinned_goal_id = p.pinned_goal_id)
         else -> c
     }
 }

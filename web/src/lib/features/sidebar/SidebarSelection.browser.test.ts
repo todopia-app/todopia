@@ -123,6 +123,7 @@ describe("Sidebar", () => {
 
     it("j changes the class of two slots only (the step, then the selection it returns)", async () => {
       const s = await setup(many(), { selectedId: "t003", selectedKey: "t:t003" });
+      await frame(); // the sidebar measures the harness's fixed tree height (a ResizeObserver) before the probe watches
       const changed = new Set<Node>();
       const probe = new MutationObserver((ms) => ms.forEach((m) => changed.add(m.target)));
       probe.observe(target.querySelector(".rows")!, { subtree: true, attributes: true, attributeFilter: ["class"], childList: true });

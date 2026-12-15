@@ -35,6 +35,7 @@ import {
   setShowMotto,
   setDayProgressTodayOnly,
   setMotto,
+  setPinnedGoal,
   normalizeMotto,
   MOTTO_MAX,
   setTitleCase,
@@ -323,6 +324,16 @@ describe("builders", () => {
     const cleared = setMotto(a, "")!;
     expect(cleared.patch.case === "userSettings" && cleared.patch.value.motto).toBe("");
     expect(setMotto(row, 7 as unknown as string)).toBeNull();
+  });
+
+  it("setPinnedGoal masks pinned_goal_id alone (goals spec §4.5); \"\" unpins", () => {
+    const s = settings("s2", "u1", { pinnedGoalId: "g1" });
+    const m = setPinnedGoal(s, "g2");
+    expect(m).toMatchObject({ id: "s2", entity: EntityKind.USER_SETTINGS, op: Op.UPDATE });
+    expect(paths(m)).toEqual(["pinned_goal_id"]);
+    expect(m.patch.case === "userSettings" && m.patch.value.pinnedGoalId).toBe("g2");
+    const none = setPinnedGoal(s, "");
+    expect(none.patch.case === "userSettings" && none.patch.value.pinnedGoalId).toBe("");
   });
 
   it("celebrations are on without a row and follow celebrations_off inverted; setCelebrations writes it, nothing when unchanged", () => {

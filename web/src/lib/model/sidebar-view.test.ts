@@ -91,7 +91,7 @@ describe("parseSidebarView", () => {
 
 describe("pruneCollapsed", () => {
   it("drops unknown ids and keeps the priority groups", () => {
-    expect(pruneCollapsed(["a", "gone", "p2", "p0", "p3", "p1"], new Set(["a", "b"]))).toEqual(["a", "p2", "p0", "p3", "p1"]);
+    expect(pruneCollapsed(["a", "gone", "p2", "p0", "p3", "p1", "goals"], new Set(["a", "b"]))).toEqual(["a", "p2", "p0", "p3", "p1", "goals"]);
   });
 
   it("keeps tag group keys, which are not list ids", () => {

@@ -34,11 +34,12 @@ func ClientIP(r *http.Request) string {
 	return addr.Unmap().String() // canonical, so one client has one bucket
 }
 
-// limitKey is the per-IP rate-limit key of a ClientIP result: an IPv4 address (IPv4-mapped
+// LimitKey is the per-IP rate-limit key of a ClientIP result: an IPv4 address (IPv4-mapped
 // IPv6 included) as itself, an IPv6 address as its /64 prefix, because one subscriber usually
 // holds a whole /64 and per-address buckets would give it unlimited attempts (and grow the
-// limiter without bound). A string that is not an address is used as is.
-func limitKey(ip string) string {
+// limiter without bound). A string that is not an address is used as is. api/mcpapi keys its
+// per-address limits by it too.
+func LimitKey(ip string) string {
 	addr, err := netip.ParseAddr(ip)
 	if err != nil {
 		return ip

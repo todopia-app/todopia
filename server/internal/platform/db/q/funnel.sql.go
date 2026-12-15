@@ -68,3 +68,22 @@ func (q *Queries) FunnelAccount(ctx context.Context, id pgtype.UUID) (FunnelAcco
 	err := row.Scan(&i.SignupChannel, &i.SignupUtm)
 	return i, err
 }
+
+const markAssistantConnected = `-- name: MarkAssistantConnected :one
+UPDATE app_user SET assistant_connected_at = $2
+WHERE id = $1 AND assistant_connected_at IS NULL
+RETURNING id
+`
+
+type MarkAssistantConnectedParams struct {
+	ID                   pgtype.UUID
+	AssistantConnectedAt pgtype.Timestamptz
+}
+
+// Marks the account's first assistant connection, once: no row when it already was.
+func (q *Queries) MarkAssistantConnected(ctx context.Context, arg MarkAssistantConnectedParams) (pgtype.UUID, error) {
+	row := q.db.QueryRow(ctx, markAssistantConnected, arg.ID, arg.AssistantConnectedAt)
+	var id pgtype.UUID
+	err := row.Scan(&id)
+	return id, err
+}

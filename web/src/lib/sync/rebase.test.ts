@@ -1,8 +1,8 @@
 import { describe, expect, it } from "vitest";
-import { EntityKind, Op, TaskStatus, type Attachment, type Tag, type Task, type TaskTag, type UserSettings } from "../core/pb/todopia/sync/v1/entities_pb";
+import { EntityKind, Op, TaskStatus, type Attachment, type Goal, type GoalCheckin, type Tag, type Task, type TaskTag, type UserSettings } from "../core/pb/todopia/sync/v1/entities_pb";
 import { uuidv7 } from "../core/id";
-import { KINDS, rebase } from "./rebase";
-import { attachment, list, mut, settings, tag, task, taskTag, ts } from "../../../test/sync-fixtures";
+import { KINDS, kindOf, rebase } from "./rebase";
+import { attachment, goal, goalCheckin, list, mut, settings, tag, task, taskTag, ts } from "../../../test/sync-fixtures";
 
 const V7 = uuidv7(1_700_000_000_000);
 
@@ -219,6 +219,46 @@ describe("rebase", () => {
       const c = tag("g1", { name: "work" });
       const out = rebase(c, [mut("m1", Op.UPDATE, "g1", { task: { title: "x" }, paths: ["name", "title"] })]) as Tag;
       expect(out.name).toBe("work");
+    });
+  });
+
+  describe("goal and goal_checkin (goals spec §4)", () => {
+    it("the kinds of a goal and a check-in", () => {
+      expect(kindOf(goal("g1"))).toBe("goal");
+      expect(kindOf(goalCheckin("c1", "g1"))).toBe("goal_checkin");
+    });
+
+    it("a goal is rebased like a tag: create, masked update, trash, restore", () => {
+      const created = rebase(undefined, [mut("m1", Op.CREATE, "g1", { goal: { title: "Run", milestones: [25, 50] } })]) as Goal;
+      expect(created).toMatchObject({ title: "Run", milestones: [25, 50] });
+      const edited = rebase(created, [mut("m2", Op.UPDATE, "g1", { goal: { title: "x", milestones: [40] }, paths: ["milestones"] })]) as Goal;
+      expect(edited).toMatchObject({ title: "Run", milestones: [40] });
+      const trashed = rebase(edited, [mut(V7, Op.DELETE, "g1", { entity: EntityKind.GOAL, trashBatchId: "b1" })]) as Goal;
+      expect(trashed).toMatchObject({ deletedAt: ts(1_700_000_000_000), trashBatchId: "b1" });
+      const restored = rebase(trashed, [mut("m4", Op.RESTORE, "g1", { entity: EntityKind.GOAL, trashBatchId: "b1" })]) as Goal;
+      expect(restored.deletedAt).toBeUndefined();
+    });
+
+    it("a check-in: CREATE, a value UPDATE and PURGE apply", () => {
+      const created = rebase(undefined, [mut("m1", Op.CREATE, "c1", { goalCheckin: { goalId: "g1", date: "2026-12-10", value: 5 } })]) as GoalCheckin;
+      expect(created).toMatchObject({ goalId: "g1", date: "2026-12-10", value: 5 });
+      const edited = rebase(created, [mut("m2", Op.UPDATE, "c1", { goalCheckin: { value: 7 }, paths: ["value"] })]) as GoalCheckin;
+      expect(edited.value).toBe(7);
+      expect(rebase(edited, [mut("m3", Op.PURGE, "c1", { entity: EntityKind.GOAL_CHECKIN })])).toBeUndefined();
+    });
+
+    it("a DELETE or RESTORE of a check-in itself is a no-op (the server refuses it: it is trashed only with its goal)", () => {
+      const live = goalCheckin("c1", "g1");
+      expect(rebase(live, [mut(V7, Op.DELETE, "c1", { entity: EntityKind.GOAL_CHECKIN, trashBatchId: "b1" })])).toEqual(live);
+      const trashed = goalCheckin("c2", "g1", { deletedAt: ts(5), trashBatchId: "b1" });
+      expect(rebase(trashed, [mut("m2", Op.RESTORE, "c2", { entity: EntityKind.GOAL_CHECKIN, trashBatchId: "b1" })])).toEqual(trashed);
+    });
+
+    it("a check-in trashed with its goal comes back with the goal's batch RESTORE; refuses an UPDATE while trashed", () => {
+      const trashed = goalCheckin("c1", "g1", { deletedAt: ts(5), trashBatchId: "b1" });
+      expect(rebase(trashed, [mut("m1", Op.UPDATE, "c1", { goalCheckin: { value: 7 }, paths: ["value"] })])).toEqual(trashed);
+      const back = rebase(trashed, [mut("m2", Op.RESTORE, "g1", { entity: EntityKind.GOAL, trashBatchId: "b1" })]) as GoalCheckin;
+      expect(back).toMatchObject({ deletedAt: undefined, trashBatchId: "" });
     });
   });
 

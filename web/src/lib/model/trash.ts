@@ -1,6 +1,6 @@
 import { create } from "@bufbuild/protobuf";
 import { timestampMs } from "@bufbuild/protobuf/wkt";
-import { EntityKind, Op, TaskStatus, type List, type Tag, type Task } from "../core/pb/todopia/sync/v1/entities_pb";
+import { EntityKind, Op, TaskStatus, type Goal, type GoalCheckin, type List, type Tag, type Task } from "../core/pb/todopia/sync/v1/entities_pb";
 import { MutationSchema, type Mutation } from "../core/pb/todopia/sync/v1/sync_pb";
 import type { SyncEngine } from "../sync";
 import { intoBacklog } from "./backlog";
@@ -11,7 +11,7 @@ import { isClosed } from "./task";
 // its container, the batch RESTORE and PURGE. Pure over the engine's batch index; titles, counts
 // and day labels live in `features/trash` (its lazy chunk).
 
-export type TrashKind = "list" | "task" | "tag";
+export type TrashKind = "list" | "task" | "tag" | "goal";
 
 /** A batch's root: what `trash.restore` / `trash.purge` act on. */
 export interface TrashRoot {
@@ -32,16 +32,17 @@ export interface BatchInfo {
    * `batchInfo` already holds, so a reader that names them (`trashEntries`) looks nothing up again (each `engine.lists` /
    * `tasks` / `tags` read is a `SvelteMap.get`, a sizeable part of the 1 ms budget over 200 batches).
    */
-  row?: List | Task | Tag;
+  row?: List | Task | Tag | Goal;
   containerRow?: { kind: "list"; row: List } | { kind: "task"; row: Task };
   /** `deleted_at` of the root, ms (0 without a root). */
   deletedAt: number;
-  rows: { lists: readonly List[]; tasks: readonly Task[]; tags: readonly Tag[] };
+  /** A goal's batch holds its check-ins too (never roots). */
+  rows: { lists: readonly List[]; tasks: readonly Task[]; tags: readonly Tag[]; goals: readonly Goal[]; goalCheckins: readonly GoalCheckin[] };
 }
 
 export type TrashTree = Pick<SyncEngine, "lists" | "tasks" | "tags" | "trashBatches" | "inBatch">;
 
-const ENTITY: Record<TrashKind, EntityKind> = { list: EntityKind.LIST, task: EntityKind.TASK, tag: EntityKind.TAG };
+const ENTITY: Record<TrashKind, EntityKind> = { list: EntityKind.LIST, task: EntityKind.TASK, tag: EntityKind.TAG, goal: EntityKind.GOAL };
 
 export function batchInfo(e: TrashTree, batch: string): BatchInfo {
   const rows = e.inBatch(batch);
@@ -51,14 +52,17 @@ export function batchInfo(e: TrashTree, batch: string): BatchInfo {
   const lists = new Set<List | Task | undefined>(rows.lists);
   const tasks = rows.tasks.length > 1 ? new Set<List | Task | undefined>(rows.tasks) : undefined;
   let root: TrashRoot | undefined;
-  let at: List | Task | Tag | undefined;
+  let at: List | Task | Tag | Goal | undefined;
   let top = false;
   let container: List | Task | undefined;
   let containerIsTask = false;
-  let roots = rows.tags.length;
+  // A tag and a goal are always roots (their own batch, nothing above them); a goal's check-ins never are.
+  let roots = rows.tags.length + rows.goals.length;
   if (roots === 1) {
-    const g = rows.tags[0] as Tag;
-    [root, at, top] = [{ kind: "tag", id: g.id, batch }, g, true];
+    const g = rows.tags[0];
+    const goal = rows.goals[0];
+    if (g !== undefined) [root, at, top] = [{ kind: "tag", id: g.id, batch }, g, true];
+    else if (goal !== undefined) [root, at, top] = [{ kind: "goal", id: goal.id, batch }, goal, true];
   }
   for (let i = 0; i < rows.lists.length && roots < 2; i++) {
     const l = rows.lists[i] as List;
@@ -76,7 +80,7 @@ export function batchInfo(e: TrashTree, batch: string): BatchInfo {
   }
   if (roots !== 1 || root === undefined || at === undefined) return { root: undefined, container: "missing", deletedAt: 0, rows };
   const deletedAt = at.deletedAt ? timestampMs(at.deletedAt) : 0;
-  // A tag and a top-level list sit in nothing: live.
+  // A tag, a goal and a top-level list sit in nothing: live.
   if (top) return { root, container: "live", deletedAt, rows, row: at };
   if (container === undefined) return { root, container: "missing", deletedAt, rows, row: at };
   if (container.deletedAt) {
@@ -111,9 +115,10 @@ export function hasNested(e: TrashTree, batch: string): boolean {
 }
 
 /** The root's name for the commands' texts: "Untitled list" / "Untitled task" when empty. */
-export function rootName(e: Pick<SyncEngine, "lists" | "tasks" | "tags">, r: TrashRoot): string {
+export function rootName(e: Pick<SyncEngine, "lists" | "tasks" | "tags" | "goalRow">, r: TrashRoot): string {
   if (r.kind === "list") return e.lists.get(r.id)?.name || "Untitled list";
   if (r.kind === "task") return e.tasks.get(r.id)?.title || "Untitled task";
+  if (r.kind === "goal") return e.goalRow(r.id)?.title || "Untitled goal";
   return e.tags.get(r.id)?.name || "Untitled tag";
 }
 

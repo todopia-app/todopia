@@ -22,6 +22,80 @@ func keyAfter(a string) string {
 	return a[:1] + keyAfter(a[1:])
 }
 
+// keyBefore is a valid key < b (b valid), stepping one digit at a time. The Go port of `before`.
+func keyBefore(b string) string {
+	d := indexDigit(b[0])
+	if d > 1 {
+		return string(keyDigits[d-1])
+	}
+	if d == 1 {
+		if len(b) > 1 {
+			return "1"
+		}
+		return "0z"
+	}
+	return "0" + keyBefore(b[1:]) // d == 0, so b has a nonzero tail
+}
+
+// keyMidpoint is the midpoint of fractions a < b; a is "" for the lower bound, hasB false for
+// the upper bound. The Go port of `midpoint`, after D. Greenspan.
+func keyMidpoint(a, b string, hasB bool) string {
+	if hasB {
+		// Strip the common prefix (a is implicitly padded with zeros).
+		n := 0
+		for n < len(b) && padDigit(a, n) == b[n] {
+			n++
+		}
+		if n > 0 {
+			return b[:n] + keyMidpoint(a[min(n, len(a)):], b[n:], true)
+		}
+	}
+	digitA, digitB := 0, keyBase
+	if a != "" {
+		digitA = indexDigit(a[0])
+	}
+	if hasB {
+		digitB = indexDigit(b[0])
+	}
+	if digitB-digitA > 1 {
+		// Math.round(0.5 * (digitA + digitB)) rounds half up.
+		return string(keyDigits[(digitA+digitB+1)/2])
+	}
+	if hasB && len(b) > 1 {
+		return b[:1]
+	}
+	return string(keyDigits[digitA]) + keyMidpoint(a[min(1, len(a)):], "", false)
+}
+
+func padDigit(a string, n int) byte {
+	if n < len(a) {
+		return a[n]
+	}
+	return '0'
+}
+
+// KeyBetween is a valid sort key strictly between a and b; "" stands for an open end (the
+// web's null): KeyBetween(last, "") appends, KeyBetween("", first) prepends. The Go port of
+// `keyBetween` in web/src/lib/core/order.ts, bound to it by proto/testdata/order/between.json.
+// Both ends must be valid sort keys with a < b when set; anything else is corrupt data, where
+// the web throws and this never panics: an end that is no valid key counts as open, and a >= b
+// gives a valid key, not necessarily between them (as KeysAfter does).
+func KeyBetween(a, b string) string {
+	if !IsValidSortKey(a) {
+		a = ""
+	}
+	if !IsValidSortKey(b) || (a != "" && b != "" && a >= b) {
+		b = ""
+	}
+	if b == "" {
+		return keyAfter(a)
+	}
+	if a == "" {
+		return keyBefore(b)
+	}
+	return keyMidpoint(a, b, true)
+}
+
 func indexDigit(c byte) int {
 	switch {
 	case c >= '0' && c <= '9':

@@ -9,16 +9,17 @@ import (
 )
 
 type AppUser struct {
-	ID                pgtype.UUID
-	Email             string
-	CreatedAt         pgtype.Timestamptz
-	PasswordHash      pgtype.Text
-	StorageQuotaBytes pgtype.Int8
-	SignupChannel     string
-	SignupUtm         []byte
-	ActivatedAt       pgtype.Timestamptz
-	SignupSource      pgtype.Text
-	LifecycleMailOff  bool
+	ID                   pgtype.UUID
+	Email                string
+	CreatedAt            pgtype.Timestamptz
+	PasswordHash         pgtype.Text
+	StorageQuotaBytes    pgtype.Int8
+	SignupChannel        string
+	SignupUtm            []byte
+	ActivatedAt          pgtype.Timestamptz
+	SignupSource         pgtype.Text
+	LifecycleMailOff     bool
+	AssistantConnectedAt pgtype.Timestamptz
 }
 
 type AppliedMutation struct {
@@ -28,6 +29,87 @@ type AppliedMutation struct {
 	RejectCode    pgtype.Int2
 	RejectMessage pgtype.Text
 	CreatedAt     pgtype.Timestamptz
+}
+
+type AssistantAction struct {
+	ID          pgtype.UUID
+	UserID      pgtype.UUID
+	WorkspaceID pgtype.UUID
+	GrantID     pgtype.UUID
+	ClientID    string
+	ClientName  string
+	Known       string
+	Tool        string
+	Summary     string
+	Titles      []string
+	Steps       []byte
+	CreatedAt   pgtype.Timestamptz
+	UndoneAt    pgtype.Timestamptz
+}
+
+type AssistantClient struct {
+	ID           pgtype.UUID
+	ClientID     string
+	Kind         int16
+	Name         string
+	RedirectUris []string
+	LogoUri      string
+	FetchedAt    pgtype.Timestamptz
+	ExpiresAt    pgtype.Timestamptz
+	CreatedAt    pgtype.Timestamptz
+}
+
+type AssistantCode struct {
+	ID          pgtype.UUID
+	Hash        []byte
+	UserID      pgtype.UUID
+	WorkspaceID pgtype.UUID
+	ClientID    string
+	ClientName  string
+	Hosted      bool
+	Known       string
+	Scopes      []string
+	Zone        string
+	RedirectUri string
+	Challenge   []byte
+	ExpiresAt   pgtype.Timestamptz
+}
+
+type AssistantGrant struct {
+	ID          pgtype.UUID
+	UserID      pgtype.UUID
+	WorkspaceID pgtype.UUID
+	ClientID    string
+	ClientName  string
+	Hosted      bool
+	Known       string
+	Scopes      []string
+	Zone        string
+	CreatedAt   pgtype.Timestamptz
+	LastUsedAt  pgtype.Timestamptz
+	ExpiresAt   pgtype.Timestamptz
+}
+
+type AssistantRequest struct {
+	ID          pgtype.UUID
+	ClientID    string
+	RedirectUri string
+	State       string
+	Resource    string
+	Challenge   []byte
+	Scopes      []string
+	ExpiresAt   pgtype.Timestamptz
+}
+
+type AssistantToken struct {
+	ID           pgtype.UUID
+	Hash         []byte
+	GrantID      pgtype.UUID
+	Kind         int16
+	ParentID     pgtype.UUID
+	ExpiresAt    pgtype.Timestamptz
+	RotatedAt    pgtype.Timestamptz
+	SupersededAt pgtype.Timestamptz
 }
 
 type Attachment struct {
@@ -286,6 +368,38 @@ type ExternalEvent struct {
 	UpdatedAt     pgtype.Timestamptz
 }
 
+type Goal struct {
+	ID           pgtype.UUID
+	WorkspaceID  pgtype.UUID
+	Title        string
+	Color        string
+	Unit         string
+	Prefix       string
+	StartValue   float64
+	StartDate    pgtype.Date
+	TargetValue  float64
+	Deadline     pgtype.Date
+	Milestones   []float64
+	SortKey      string
+	CreatedAt    pgtype.Timestamptz
+	UpdatedAt    pgtype.Timestamptz
+	DeletedAt    pgtype.Timestamptz
+	TrashBatchID pgtype.UUID
+}
+
+type GoalCheckin struct {
+	ID           pgtype.UUID
+	WorkspaceID  pgtype.UUID
+	GoalID       pgtype.UUID
+	Date         pgtype.Date
+	Value        float64
+	Source       string
+	CreatedAt    pgtype.Timestamptz
+	UpdatedAt    pgtype.Timestamptz
+	DeletedAt    pgtype.Timestamptz
+	TrashBatchID pgtype.UUID
+}
+
 type ImportEntity struct {
 	RunID     pgtype.UUID
 	Kind      string
@@ -421,6 +535,8 @@ type Task struct {
 	Reminders     []byte
 	Cover         []byte
 	HeaderSortKey string
+	GoalID        pgtype.UUID
+	GoalSortKey   string
 }
 
 type TaskTag struct {
@@ -475,6 +591,7 @@ type UserSetting struct {
 	DoneKeepsDate          bool
 	DeleteNeedsMod         bool
 	WeeklyReportOff        bool
+	PinnedGoalID           pgtype.UUID
 }
 
 type WeeklyReport struct {

@@ -103,7 +103,13 @@ type Task struct {
 	// Reminders are relative to the start, of the schedule's kind, canonical (M5c, ADR 0018).
 	Reminders []reminder.Reminder
 	// Cover is the task's background photo; nil = none.
-	Cover                *cover.Cover
+	Cover *cover.Cover
+	// GoalID is the goal the task is a step of (goals spec §4.3); nil = none. A link to a goal trashed since stays
+	// and reads as no goal; the goal's purge clears it.
+	GoalID *uuid.UUID
+	// GoalSortKey orders the open steps of the task's goal (ADR 0069); empty = never ordered. It belongs to the goal:
+	// Normalize clears it without a goal and when the goal changes without it.
+	GoalSortKey          string
 	CreatedAt, UpdatedAt time.Time
 	DeletedAt            *time.Time
 	TrashBatchID         *uuid.UUID
@@ -124,6 +130,9 @@ type Facts struct {
 	// ClosedAt is the closing time a create by the system actor supplies (an import keeps the
 	// source's history, ADR 0037); Normalize uses it instead of now for a closed create.
 	ClosedAt *time.Time
+	// GoalChecked says the caller loaded the next goal's facts (GoalFound, GoalLive, GoalSameWS). Load them exactly
+	// when GoalChanged(Prev, next) (an unchanged link is never re-checked), then run NormalizeGoal.
+	GoalChecked, GoalFound, GoalLive, GoalSameWS bool
 }
 
 func hasSchedule(t *Task) bool {
@@ -170,6 +179,11 @@ func Normalize(next *Task, prev *Task, f Facts, now time.Time) {
 	} else {
 		next.Reminders = nil
 	}
+	// The steps' order is its goal's: none without a goal, and a key carried over from another goal is dropped (an
+	// update that changes the goal and sets a key in one patch keeps that key).
+	if next.GoalID == nil || (prev != nil && !sameID(prev.GoalID, next.GoalID) && prev.GoalSortKey == next.GoalSortKey) {
+		next.GoalSortKey = ""
+	}
 	if next.Status == StatusNote { // a note carries no priority and no header order (ADR 0030)
 		next.Priority, next.HeaderSortKey = 0, ""
 	}
@@ -189,6 +203,26 @@ func Normalize(next *Task, prev *Task, f Facts, now time.Time) {
 	}
 	next.CompletedAt = &n
 }
+
+// NormalizeGoal drops the goal of a create whose goal does not exist at all (Ruling R7, goals spec §4.3: a create never
+// loses its task over its goal; the link would read as none anyway). Run it once the goal's facts are loaded, before
+// Validate. A trashed goal of the workspace stays linked (restoring the goal brings the link back).
+func NormalizeGoal(next *Task, f Facts) {
+	if f.Prev == nil && f.GoalChecked && !f.GoalFound {
+		next.GoalID, next.GoalSortKey = nil, ""
+	}
+}
+
+// GoalChanged reports whether next links a goal that must be checked: one set on a create, or a link an update
+// changes to another goal. Clearing a link, and keeping one (even to a goal trashed since), needs no check.
+func GoalChanged(prev, next *Task) bool {
+	if next == nil || next.GoalID == nil {
+		return false
+	}
+	return prev == nil || !sameID(prev.GoalID, next.GoalID)
+}
+
+func sameID(a, b *uuid.UUID) bool { return (a == nil) == (b == nil) && (a == nil || *a == *b) }
 
 // ListMoved reports whether the task changed list, so the caller cascades to descendants.
 func ListMoved(prev, next *Task) bool {
@@ -256,7 +290,17 @@ func validateFields(next Task, f Facts) *planner.Error {
 			return e
 		}
 	}
-	if planner.HasNUL(next.Title) || planner.HasNUL(next.DescriptionMD) || planner.HasNUL(next.TZ) || planner.HasNUL(next.SortKey) || planner.HasNUL(next.HeaderSortKey) {
+	if GoalChanged(f.Prev, &next) { // the caller loaded the goal's facts (its codec refuses to validate without them)
+		switch {
+		case !f.GoalFound:
+			return planner.Reject(planner.CodeInvalid, "goal %s not found", *next.GoalID)
+		case !f.GoalSameWS:
+			return planner.Reject(planner.CodeInvalid, "goal %s is in another workspace", *next.GoalID)
+		case !f.GoalLive && f.Prev != nil: // a create keeps a dangling link (Ruling R7); an update may not make one
+			return planner.Reject(planner.CodeInvalid, "goal %s is in the trash", *next.GoalID)
+		}
+	}
+	if planner.HasNUL(next.Title) || planner.HasNUL(next.DescriptionMD) || planner.HasNUL(next.TZ) || planner.HasNUL(next.SortKey) || planner.HasNUL(next.HeaderSortKey) || planner.HasNUL(next.GoalSortKey) {
 		return planner.Reject(planner.CodeInvalid, "text fields must not contain NUL characters")
 	}
 	if utf8.RuneCountInString(strings.TrimSpace(next.Title)) > maxTitleRunes {
@@ -278,6 +322,9 @@ func validateFields(next Task, f Facts) *planner.Error {
 	}
 	if next.HeaderSortKey != "" && !planner.IsValidSortKey(next.HeaderSortKey) {
 		return planner.Reject(planner.CodeInvalid, "invalid header sort key")
+	}
+	if next.GoalSortKey != "" && !planner.IsValidSortKey(next.GoalSortKey) {
+		return planner.Reject(planner.CodeInvalid, "invalid goal sort key")
 	}
 	if e := validateSchedule(next); e != nil {
 		return e

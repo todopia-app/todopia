@@ -254,6 +254,9 @@ func (s *Service) ConfirmReset(ctx context.Context, email, code, pw string) (Res
 		if err := s.d.Sessions.RevokeAll(ctx, tx, userID, nil); err != nil {
 			return err
 		}
+		if err := s.d.Grants.RevokeAll(ctx, tx, userID); err != nil {
+			return err
+		}
 		token, err := s.d.Sessions.CreateIn(ctx, tx, userID)
 		if err != nil {
 			return err

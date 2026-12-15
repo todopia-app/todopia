@@ -116,6 +116,20 @@ struct SettingsViewTests {
         #expect(linked.content.height > bare.content.height)
     }
 
+    @Test func theAiAssistantsRowShowsWhereTheShellConfiguredIt() async {
+        let account = await signedIn()
+        let bare = SettingsHosted(settings(SettingsFixture(), account: account))
+        let linked = SettingsHosted(
+            settings(
+                SettingsFixture(), account: account,
+                about: SettingsAbout(aiAssistants: URL(string: "https://example.test/ai"))
+            )
+        )
+        await bare.settle()
+        await linked.settle()
+        #expect(linked.content.height > bare.content.height)
+    }
+
     @Test func aPageWaitingForItsRowStillLaysOut() async {
         let host = SettingsHosted(settings(SettingsFixture(row: nil), account: await signedIn()))
         await host.settle()

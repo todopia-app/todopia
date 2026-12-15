@@ -166,7 +166,7 @@ export async function signOut(ctx: CommandContext): Promise<EffectOutcome> {
 /** `account.signOutAll`: asks (with what sign-out would lose, if anything), then signs out everywhere. */
 export async function signOutAll(ctx: CommandContext): Promise<EffectOutcome> {
   const loss = await lossSentence(ctx);
-  const base = "You will be signed out on every device.";
+  const base = "You will be signed out on every device, and AI assistants will be disconnected.";
   const yes = await ctx.ui.confirm({
     title: "Sign out of all devices?",
     body: loss !== "" ? `${base} ${loss}` : base,

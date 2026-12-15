@@ -13,6 +13,9 @@
 - **What:** `Recorder` records the funnel's goals per channel:
   - `SignedUp` (wired to identity/account's `Deps.Created`);
   - `Activated` (a TickTick import that created rows: `api/importapi`);
+  - `AssistantConnected` (the goal `assistant`: an account's first connected AI assistant, once, kept in
+    `app_user.assistant_connected_at`; `api/mcpapi` calls it after an `authorization_code` exchange through its own
+    `Activation` interface, which cmd/server satisfies with `*funnel.Recorder`);
   - `Checkout`, `Paid`, `Refunded` (billing's `FunnelRecorder`);
   - `Track` (browser events from `api/statsapi`, given the signed-in account's channel);
   - `Hook` (the `engine.OnApply` activation hook).
@@ -22,7 +25,7 @@
   `/lifetime/<src>-<slug>` → `/?<touch>#pricing` (`utm_term` `try`, `go` or `lifetime` tells a post's links apart); no code or a malformed one → the bare target.
 
   Each goal is an Umami event:
-  - its name is `signup | activated | checkout | paid | refund`;
+  - its name is `signup | activated | assistant | checkout | paid | refund`;
   - `data.channel` is `app_user.signup_channel`; `paid` and `refund` also carry `revenue` (in major units, negative for
     a refund), `currency` and `product`;
   - its URL is `/app` with the account's stored UTM tags, so Umami's UTM reports see it;

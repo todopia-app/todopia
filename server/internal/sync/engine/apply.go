@@ -974,6 +974,10 @@ func patchOf(m *pb.Mutation) (proto.Message, bool) {
 		return p.UserSettings, m.Entity == pb.EntityKind_ENTITY_KIND_USER_SETTINGS
 	case *pb.Mutation_Attachment:
 		return p.Attachment, m.Entity == pb.EntityKind_ENTITY_KIND_ATTACHMENT
+	case *pb.Mutation_Goal:
+		return p.Goal, m.Entity == pb.EntityKind_ENTITY_KIND_GOAL
+	case *pb.Mutation_GoalCheckin:
+		return p.GoalCheckin, m.Entity == pb.EntityKind_ENTITY_KIND_GOAL_CHECKIN
 	}
 	r := m.ProtoReflect()
 	od := r.Descriptor().Oneofs().ByName("patch")

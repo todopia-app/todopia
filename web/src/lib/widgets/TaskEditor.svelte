@@ -22,6 +22,7 @@
   import { plainTitle } from "../core/title-links";
   import { hasTitleLinks, parseTitleLinks } from "../core/title-links-parse";
   import { coverStyle, shownCover } from "../model/cover";
+  import { goalsInOrder, liveGoal } from "../model/goal";
   import { hueOf } from "../model/list";
   import type { Notifications } from "../model/notifications.svelte";
   import { repeatLabel } from "../model/recurrence";
@@ -184,9 +185,12 @@
     couldEdit = canEdit;
   });
   const cleanTitle = $derived(task ? plainTitle(task.title) : "");
-  let menu = $state<{ kind: "more" | "priority"; anchor: HTMLElement } | undefined>();
+  let menu = $state<{ kind: "more" | "priority" | "goal"; anchor: HTMLElement } | undefined>();
   let moreAnchor = $state<HTMLSpanElement>();
   let priorityChip = $state<HTMLButtonElement>();
+  let goalChip = $state<HTMLButtonElement>();
+  // A link to a trashed or missing goal reads as none (a dangling link is never an error).
+  const goal = $derived(liveGoal(engine, task?.goalId));
   let scheduleChip = $state<HTMLButtonElement>();
   let scheduleOpen = $state(false);
   let scheduleFor = "";
@@ -504,7 +508,7 @@
     close();
   }
 
-  function toggleMenu(kind: "more" | "priority", anchor: HTMLElement | undefined) {
+  function toggleMenu(kind: "more" | "priority" | "goal", anchor: HTMLElement | undefined) {
     if (kind === "more") void loadCover(); // its "Set cover…" opens the picker (A29)
     menu = menu?.kind === kind || !anchor ? undefined : { kind, anchor };
   }
@@ -513,6 +517,10 @@
   const menuEntries = $derived.by(() => {
     if (!task || !menu) return [];
     if (menu.kind === "more") return taskMenuEntries(task, occ);
+    if (menu.kind === "goal") {
+      const ids = [task.id];
+      return [...goalsInOrder(engine).map((g) => ({ id: "task.setGoal" as const, args: { taskIds: ids, goalId: g.id }, label: g.title, checked: goal?.id === g.id })), { id: "task.setGoal" as const, args: { taskIds: ids, goalId: "" }, label: "None", checked: goal === undefined }];
+    }
     return PRIORITIES.map((p) => ({ id: "task.setPriority" as const, args: { id: task.id, priority: p }, checked: priority === p }));
   });
 </script>
@@ -670,6 +678,18 @@
         onclick={() => commands.run("task.pickList", { id: task.id })}
       >
         <span class="dot" aria-hidden="true"></span>{list?.name ?? ""}
+      </button>
+      <button
+        bind:this={goalChip}
+        type="button"
+        class="chip"
+        aria-label={`Goal: ${goal?.title ?? "None"}`}
+        aria-haspopup="menu"
+        aria-expanded={menu?.kind === "goal"}
+        style:--hue-ink={goal ? `var(--pop-${hueOf(goal.color)}-ink)` : undefined}
+        onclick={() => toggleMenu("goal", goalChip)}
+      >
+        {#if goal}<span class="dot" aria-hidden="true"></span>{goal.title}{:else}<span class="none">Goal</span>{/if}
       </button>
       <TagField {engine} {commands} taskId={task.id} />
       <span class="grow"></span>
@@ -1048,6 +1068,9 @@
     height: 0.5rem;
     border-radius: var(--radius-full);
     background: var(--hue-ink);
+  }
+  .chip .none {
+    color: var(--muted-foreground);
   }
   .description {
     min-height: 1.5rem;

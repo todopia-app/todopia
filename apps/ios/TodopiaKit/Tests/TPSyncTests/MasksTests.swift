@@ -84,6 +84,8 @@ struct MasksTests {
                 $0.ref = "r"
             }
             $0.headerSortKey = "h"
+            $0.goalID = "g"
+            $0.goalSortKey = "k"
         }
         allPaths(.task(p), Masks.taskPaths, .task(PbTask()))
     }
@@ -144,6 +146,7 @@ struct MasksTests {
             $0.nightStartMin = 60
             $0.nightEndMin = 420
             $0.weeklyReportOff = true
+            $0.pinnedGoalID = "g"
         }
         allPaths(.userSettings(p), Masks.settingsPaths, .userSettings(PbUserSettings()))
     }

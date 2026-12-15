@@ -51,6 +51,8 @@ message Mutation {
     ExternalCalendar external_calendar = 17;
     ExternalEvent external_event = 18;
     Entitlement entitlement = 19;
+    Goal goal = 20;
+    GoalCheckin goal_checkin = 21;
   }
 }
 
@@ -72,6 +74,8 @@ message Change {
     ExternalCalendar external_calendar = 17;
     ExternalEvent external_event = 18;
     Entitlement entitlement = 19;
+    Goal goal = 20;
+    GoalCheckin goal_checkin = 21;
   }
 }
 
@@ -140,6 +144,9 @@ message Snapshot {
   repeated ExternalEvent external_events = 11;
   // The account's entitlement (ADR 0064).
   repeated Entitlement entitlements = 12;
+  // Goals (goals spec §4.6): every goal of the workspace, trashed ones included, and their check-ins.
+  repeated Goal goals = 13;
+  repeated GoalCheckin goal_checkins = 14;
 }
 
 // ArchivePage is one page of GET /sync/archive (M4b, ADR 0014): rows the bootstrap leaves out.

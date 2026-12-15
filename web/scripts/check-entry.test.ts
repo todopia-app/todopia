@@ -1,5 +1,7 @@
 import { describe, expect, it } from "vitest";
 import {
+  assistantsSources,
+  connectSources,
   authSources,
   billingSources,
   convertSources,
@@ -10,6 +12,8 @@ import {
   editorSources,
   importSources,
   entryProblems,
+  goalsSources,
+  goalStepSources,
   lazyPartSources,
   floatingSources,
   listPickerSources,
@@ -150,6 +154,28 @@ describe("check-entry", () => {
   it("finds the welcome tour's modules among the sources, not the shell's loader or rule", () => {
     const sources = ["../../src/lib/features/onboarding/WelcomeTour.svelte", "../../src/lib/features/onboarding/cards.ts", "../../src/app/onboarding-chunk.ts", "../../src/app/tour-rule.ts"];
     expect(onboardingSources(sources)).toEqual(["../../src/lib/features/onboarding/WelcomeTour.svelte", "../../src/lib/features/onboarding/cards.ts"]);
+  });
+
+  it("finds the goal page's modules (with its host) among the sources, not the model, the commands or the shell's loader", () => {
+    const sources = [
+      "../../src/lib/features/goals/GoalHost.svelte",
+      "../../src/lib/features/goals/GoalPage.svelte",
+      "../../src/lib/features/goals/index.ts",
+      "../../src/lib/model/goal.ts",
+      "../../src/lib/model/goal-math.ts",
+      "../../src/lib/commands/defs/goal.ts",
+      "../../src/app/goal-chunk.ts",
+    ];
+    expect(goalsSources(sources)).toEqual([
+      "../../src/lib/features/goals/GoalHost.svelte",
+      "../../src/lib/features/goals/GoalPage.svelte",
+      "../../src/lib/features/goals/index.ts",
+    ]);
+  });
+
+  it("fails an entry with a goal page module", () => {
+    const p = entryProblems([{ name: "app-1.js.map", sources: ["../../src/app/main.ts", "../../src/lib/features/goals/GoalPage.svelte"] }]);
+    expect(p).toEqual(["app-1.js.map: goal page module in the entry chunk: ../../src/lib/features/goals/GoalPage.svelte"]);
   });
 
   it("fails an entry with a trash module", () => {
@@ -421,6 +447,20 @@ describe("check-entry", () => {
     expect(p).toEqual(["app-1.js.map: the list set step in the entry chunk: ../../src/lib/model/list-set.ts"]);
   });
 
+  it("finds the goal commands' step (`commands/goal-step.ts`, `model/goal-edit.ts`) and the goal numbers (`model/goal-math.ts`) among the sources, not the loader, the reads or the defs (goals spec §8)", () => {
+    const sources = [
+      "../../src/lib/commands/goal-step.ts",
+      "../../src/lib/model/goal-edit.ts",
+      "../../src/lib/model/goal-math.ts",
+      "../../src/lib/commands/goal-chunk.ts",
+      "../../src/lib/model/goal.ts",
+      "../../src/lib/commands/defs/goal.ts",
+    ];
+    expect(goalStepSources(sources)).toEqual(sources.slice(0, 3));
+    const p = entryProblems([{ name: "app-1.js.map", sources: ["../../src/app/main.ts", sources[1]!] }]);
+    expect(p).toEqual(["app-1.js.map: the goal step or the goal numbers in the entry chunk: ../../src/lib/model/goal-edit.ts"]);
+  });
+
   it("finds the rare steps (`commands/trash-step.ts`, `repeat-delete-step.ts`, `model/trash.ts`) among the sources, not their loader or the panel", () => {
     const sources = [
       "../../src/lib/commands/trash-step.ts",
@@ -479,6 +519,32 @@ describe("check-entry", () => {
     expect(billingSources(sources)).toEqual(sources.slice(0, 3));
     const p = entryProblems([{ name: "ui-1.js.map", sources: ["../../src/app/main.ts", sources[1]!] }]);
     expect(p).toEqual(["ui-1.js.map: billing UI module in the entry chunk: ../../src/lib/features/billing/Paywall.svelte"]);
+  });
+
+  it("finds the AI assistants' client, catalogue, section and commands' step among the sources, not the loaders or the definitions", () => {
+    const sources = [
+      "../../src/lib/assistants/client.ts",
+      "../../src/lib/assistants/catalog.ts",
+      "../../src/lib/features/assistants/AssistantsSection.svelte",
+      "../../src/lib/commands/assistants-step.ts",
+      "../../src/lib/commands/assistants-chunk.ts",
+      "../../src/lib/commands/defs/assistants.ts",
+      "../../src/app/assistants-chunk.ts",
+      "../../src/lib/assistants/client.test.ts",
+    ];
+    expect(assistantsSources(sources)).toEqual(sources.slice(0, 4));
+    const p = entryProblems([{ name: "app-1.js.map", sources: ["../../src/app/main.ts", sources[2]!] }]);
+    expect(p).toEqual(["app-1.js.map: AI assistants module in the entry chunk: ../../src/lib/features/assistants/AssistantsSection.svelte"]);
+  });
+
+  it("finds the consent route's host among the sources, not the route's parse or the remembered request", () => {
+    const sources = ["../../src/app/ConnectHost.svelte", "../../src/app/Shell.svelte", "../../src/app/router.svelte.ts", "../../src/app/connect-intent.ts"];
+    expect(connectSources(sources)).toEqual(["../../src/app/ConnectHost.svelte"]);
+    const p = entryProblems([{ name: "ui-1.js.map", sources: ["../../src/app/main.ts", sources[0]!, "../../src/lib/features/assistants/ConsentPage.svelte"] }]);
+    expect(p).toEqual([
+      "ui-1.js.map: AI assistants module in the entry chunk: ../../src/lib/features/assistants/ConsentPage.svelte",
+      "ui-1.js.map: consent route module in the entry chunk: ../../src/app/ConnectHost.svelte",
+    ]);
   });
 
   it("finds the service worker's modules among the sources", () => {

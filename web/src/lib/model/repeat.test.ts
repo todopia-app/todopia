@@ -470,6 +470,28 @@ describe("a copy carries the series' cover (task cover A14)", () => {
   });
 });
 
+describe("a copy keeps the series' goal (goals spec §4.3: a repeating step's completions count)", () => {
+  it("a completed or won't-do occurrence's copy and a detached one link the goal, masked", () => {
+    const t = repeating("r", "FREQ=WEEKLY;BYDAY=MO", "2026-11-16", { goalId: "goal-1" });
+    for (const date of [undefined, "2026-11-23"]) {
+      for (const status of [TaskStatus.DONE, TaskStatus.WONT_DO] as const) {
+        const closed = closeOccurrence(workspace(t), t, { ...(date ? { date } : {}), copyId: COPY, today: TODAY, status })!.mutations[0]!;
+        expect(v(closed).goalId).toBe("goal-1");
+        expect(paths(closed)).toContain("goal_id");
+      }
+      const detached = detachOccurrence(workspace(t), t, { ...(date ? { date } : {}), copyId: COPY, today: TODAY })![0]!;
+      expect(v(detached).goalId).toBe("goal-1");
+      expect(paths(detached)).toContain("goal_id");
+    }
+  });
+
+  it("a series without a goal leaves the copy without one (no goal_id path)", () => {
+    const t = repeating("r", "FREQ=WEEKLY;BYDAY=MO", "2026-11-16");
+    const copy = closeOccurrence(workspace(t), t, { copyId: COPY, today: TODAY, status: TaskStatus.DONE })!.mutations[0]!;
+    expect(paths(copy)).not.toContain("goal_id");
+  });
+});
+
 describe("detachOccurrence", () => {
   const moved: Schedule = { kind: "allDay", start: "2026-11-19", end: "2026-11-19" };
 

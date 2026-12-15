@@ -40,10 +40,15 @@ type Sockets interface {
 type Deps struct {
 	Pool     *pgxpool.Pool
 	Sessions *session.Store
-	Codes    *emailcode.Store
-	Mail     pmail.Sender
-	Limits   *ratelimit.Limiter
-	Sockets  Sockets
+	// Grants disconnects the account's assistants (identity/grant's Store): everything that revokes every
+	// session revokes them too, in the same transaction.
+	Grants interface {
+		RevokeAll(ctx context.Context, db dbq.DBTX, user uuid.UUID) error
+	}
+	Codes   *emailcode.Store
+	Mail    pmail.Sender
+	Limits  *ratelimit.Limiter
+	Sockets Sockets
 	// CreateWorkspace creates the personal workspace (with its Inbox) inside the account's
 	// transaction; cmd/server wires the sync engine's CreatePersonalWorkspaceTx. identity may
 	// not import sync, hence a func value.

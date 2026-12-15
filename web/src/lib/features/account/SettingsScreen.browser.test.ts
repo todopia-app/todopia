@@ -106,7 +106,7 @@ describe("SettingsScreen storage section", () => {
   it("lists Storage in the Account group, after Account, and shows the usage there", async () => {
     const screen = await open({ attachments: true });
     const items = [...document.querySelectorAll("nav button")].map((b) => b.textContent?.trim());
-    expect(items).toEqual(["Appearance", "Calendar", "Connected calendars", "Tasks", "Reminders", "Weather", "Account", "Storage", "Import"]);
+    expect(items).toEqual(["Appearance", "Calendar", "Connected calendars", "Tasks", "Reminders", "Weather", "Account", "Storage", "Import", "AI assistants"]);
     await screen.getByRole("button", { name: "Storage" }).click();
     await expect.element(screen.getByRole("heading", { name: "Storage" })).toBeVisible();
     await expect.element(screen.getByText("120 MB of 1 GB used")).toBeVisible();
@@ -117,6 +117,27 @@ describe("SettingsScreen storage section", () => {
     const screen = await open({ attachments: false });
     await expect.element(screen.getByRole("button", { name: "Account" })).toBeVisible();
     expect(screen.getByRole("button", { name: "Storage" }).elements()).toHaveLength(0);
+    screen.unmount();
+  });
+});
+
+// Settings → AI assistants (AI assistants spec §1.1, §6): in the Account group after Import; its body is the snippet `app`
+// hands in (the assistants feature's lazy section: features never import each other). Before Plan's tests, whose last one
+// falls back to the first section, which the dialog's tests start from.
+describe("SettingsScreen assistants section", () => {
+  it("offers AI assistants after Import and renders the handed-in body", async () => {
+    await page.viewport(900, 800);
+    const engine = fakeEngine({ reactive: true });
+    const notifications = fakeNotifications();
+    const commands = createCommands(fakeContext(engine, { notifications }), createRegistry(commandDefs));
+    const account = { account: { email: "a@b.c", userId: "u1", attachments: false }, engine, refreshMe: () => Promise.resolve({ ok: false, error: { code: "network" } }) } as never;
+    const auth = { providers: () => Promise.resolve({ ok: true, value: [] }) } as never;
+    const assistants = createRawSnippet(() => ({ render: () => "<p>the assistants body</p>" }));
+    const screen = await mount({ account, auth, commands, notifications, assistants, section: "assistants" });
+    const items = [...document.querySelectorAll("nav button")].map((b) => b.textContent?.trim());
+    expect(items.slice(-2)).toEqual(["Import", "AI assistants"]);
+    await expect.element(screen.getByRole("heading", { name: "AI assistants" })).toBeVisible();
+    await expect.element(screen.getByText("the assistants body")).toBeVisible();
     screen.unmount();
   });
 });

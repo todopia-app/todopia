@@ -50,6 +50,13 @@ foundation spec an ADR in `docs/adr/`; read the spec of the area you touch and t
 - **Tasks** — title, markdown description, attachments (screenshots, voice, files), reminders,
   repeat (by due date / by completion), priority (High/Medium/Low/None), tags, subtasks
   (≤ 10 levels), status `backlog | todo | done | wont_do | note` (won't do: closed without being done — ADR 0035; a note: no checkbox, no date, made by Convert to note — ADR 0030).
+- **Goals** — a number moving from a start to a target (50,000 subscribers, $10k a month), logged by hand, drawn as
+  a road with milestones; pace, plan and forecast; tasks link to a goal as its steps (ADR 0069; web first, the phones
+  later).
+- **AI assistants** — Claude, ChatGPT, Gemini and the coding agents connect from Settings → AI assistants (`/ai` shows
+  the steps); the assistant reads and changes the plan through the sync engine as the person, and every change it
+  makes can be undone from Settings for 30 days ([spec](docs/specs/2026-12-13-ai-assistants-design.md), ADR 0071,
+  ADR 0072).
 - **Backlog** (as in Linear), **Trash** (30 days), **Search** (`⌘F`), **Command palette**
   (`⌘K` — every feature and setting), **Undo/Redo** (`⌘Z` / `⇧⌘Z`), new task (`c`).
 - **Accounts** — email + password, Google, GitHub, LinkedIn. A 14-day trial without a card, then Pro (monthly or yearly)
@@ -95,6 +102,7 @@ docs/      specs/ (one per milestone/feature), adr/ (decisions after the foundat
 5 imports   readers of other tools' data (the TickTick backup, …) → a source-neutral snapshot; a planner and a runner write it (ADR 0037)
 5 billing   access (the synced entitlement), the trial, Paddle, the Founding Lifetime ladder (ADR 0064)
 5 growth    funnel analytics: the goals per channel sent to the self-hosted Umami (spec 2026-12-04-funnel-analytics-design.md)
+5 assistants the AI assistants' work on the plan: their tools (served at /mcp) and the action log their changes are undone from (ADR 0072)
 4 sync      mutation apply, change log, hub, bootstrap
 3 planner   pure domain: workspace, list, task, tag, attachment, schedule, recurrence, series, reminder, trash
 2 identity  accounts, passwords, OAuth, sessions
@@ -104,7 +112,7 @@ docs/      specs/ (one per milestone/feature), adr/ (decisions after the foundat
 ### Web layers (a layer imports only layers below it; features never import each other)
 
 ```
-7 app · 6 features/* · 5 widgets · 4 commands · 3 model, search · 2 sync, auth, ui, push, blob, imports, calendars, weather, billing, stats · 1 core
+7 app · 6 features/* · 5 widgets · 4 commands · 3 model, search · 2 sync, auth, ui, push, blob, imports, assistants, calendars, weather, billing, stats · 1 core
 ```
 
 `src/sw/` (the service worker, built to `/app/sw.js`) is a standalone root: it imports nothing from `src/lib`,
@@ -129,7 +137,7 @@ what it is · layer · may import · must not import · invariants · non-obviou
    except consecutive runs with the same coalesce key, which share one (ADR 0008); a preference
    change (a data result with `undo: false`) is no undo step (ADR 0011), nor are Delete forever and Empty
    trash (`undo: false` after a confirm, ADR 0016), nor is `attachment.create` (ADR 0022).
-5. **Ids are client-generated** UUIDv7 (`task_tag` uses UUIDv5 of the pair), except the entities an import creates on the server (ADR 0037) and the external calendar rows the server mints (ADR 0045).
+5. **Ids are client-generated** UUIDv7 (`task_tag` uses UUIDv5 of the pair), except the entities an import creates on the server (ADR 0037), the external calendar rows the server mints (ADR 0045) and what an AI assistant's tools create, minted by the tools as a client mints them (ADR 0072).
 6. **Order is a fractional `sort_key`**; a reorder is a one-field update, never a renumbering — except a rebalance (ADR 0006) and the first reorder of a never-ordered calendar start group, which keys that group (ADR 0021).
 7. **Conflicts:** field-level last-writer-wins by server arrival; delete beats update;
    structural rules (depth ≤ 10, no cycles, Inbox immutable) are validated after merge.
@@ -141,9 +149,11 @@ what it is · layer · may import · must not import · invariants · non-obviou
     derived on the server; a task never stores an instant for it (ADR 0018).
 11. **Deletes are soft** (trash, 30 days, restored per batch); only a batch PURGE (Delete forever, Empty
     trash, the daily `trash-purge`: the batch and the older batches nested in it, ADR 0016) and undo of a
-    create hard-delete; link rows such as `task_tag` are hard-deleted when unlinked (ADR 0007); attachments are
-    not trashable and are hard-deleted by their owner task's purge, after 30 days unreferenced, or with the account
-    (ADR 0022); "Undo import" hard-deletes what the import created, after a confirm (ADR 0037).
+    create hard-delete (an AI assistant's undo moves what it created to Trash instead, ADR 0072); link rows such
+    as `task_tag` are hard-deleted when unlinked (ADR 0007); attachments are not trashable and are hard-deleted by
+    their owner task's purge, after 30 days unreferenced, or with the account (ADR 0022); "Undo import"
+    hard-deletes what the import created, after a confirm (ADR 0037); a goal's single check-in is hard-deleted as a
+    link row, and a goal's purge hard-deletes its check-ins and clears its tasks' `goal_id` (ADR 0069).
 12. **Calendar gestures change the store once**, on commit — the ghost moves via `transform`;
     zoom changes only the `--px-per-min` CSS variable.
 
@@ -225,6 +235,6 @@ make deploy NOTE="…"                                      # a release, then th
 ```
 
 Dev ports: Postgres `127.0.0.1:5433` (`TP_PG_PORT`), Go server `127.0.0.1:8180`
-(`TP_HTTP_ADDR`), Vite `5173` (proxies `/api` and `/sync` to the Go server).
+(`TP_HTTP_ADDR`), Vite `5173` (proxies `/api`, `/sync`, `/mcp`, `/oauth` and `/.well-known/oauth-*` to the Go server).
 Before committing Go: `gofmt` + `go vet -tags=integration ./...`. Run `lefthook install` once
 per clone to enable the fast pre-commit checks.

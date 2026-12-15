@@ -13,6 +13,15 @@ wire {
     }
 }
 
+// Wire's decoder for a packed repeated scalar (Goal.milestones, a repeated double) writes `list!!` on a list it has
+// just created, a warning that -Werror (todopia.jvm) would make fatal. This module is generated code only, so that one
+// diagnostic is off here; every other warning still fails the build.
+kotlin {
+    compilerOptions {
+        freeCompilerArgs.add("-Xwarning-level=UNNECESSARY_NOT_NULL_ASSERTION:disabled")
+    }
+}
+
 dependencies {
     "api"(libs.wire.runtime)
 }

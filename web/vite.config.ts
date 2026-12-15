@@ -115,6 +115,12 @@ export default defineConfig({
     proxy: {
       "/api": apiTarget,
       "/sync": { target: apiTarget, ws: true },
+      // The AI assistants' tools, their authorization server and its discovery documents (spec
+      // 2026-12-13-ai-assistants-design.md §3.1); the consent page `/app/connect/<request>` is the app's.
+      "/mcp": apiTarget,
+      "/oauth": apiTarget,
+      "/.well-known/oauth-authorization-server": apiTarget,
+      "/.well-known/oauth-protected-resource": apiTarget,
     },
   },
   // The workers, ES module format, one file each for size-limit: the search index worker
@@ -144,6 +150,8 @@ export default defineConfig({
         refund: resolve(import.meta.dirname, "refund/index.html"),
         // The compare pages (`/vs/<slug>`, `/alternatives`), written by `scripts/compare/generate.mjs`.
         alternatives: resolve(import.meta.dirname, "alternatives/index.html"),
+        // The public assistants page (`/ai`), written by the same generator.
+        ai: resolve(import.meta.dirname, "ai/index.html"),
         ...Object.fromEntries(
           readdirSync(resolve(import.meta.dirname, "vs")).map((slug) => [`vs-${slug}`, resolve(import.meta.dirname, `vs/${slug}/index.html`)]),
         ),
@@ -173,7 +181,9 @@ export default defineConfig({
         // `assets/duplicate-[hash].js`, convert's step (`commands/convert-step.ts` with `model/note.ts`, loaded by
         // `commands/convert-chunk.ts`, notes) is `assets/convert-[hash].js`, the list set forms' step
         // (`commands/list-set-step.ts` with `model/list-set.ts`, loaded by `commands/list-set-chunk.ts`, list
-        // multi-selection) is `assets/list-set-[hash].js`, the rare command steps (`commands/rare-steps.ts`: the trash commands' steps with
+        // multi-selection) is `assets/list-set-[hash].js`, the goal commands' step (`commands/goal-step.ts` with
+        // `model/goal-edit.ts`, loaded by `commands/goal-chunk.ts`, goals spec §8) is `assets/goal-step-[hash].js` (the builders,
+        // shared with the goal page's chunk, stay `assets/goal-edit-[hash].js`, the module's own name), the rare command steps (`commands/rare-steps.ts`: the trash commands' steps with
         // `model/trash.ts`, and `task.deleteRepeat`'s; loaded by `commands/rare-steps-chunk.ts`) is `assets/rare-steps-[hash].js`, UUIDv5 with its SHA-1 (`core/uuid5.ts`, loaded by `core/uuid5-chunk.ts`, the task-tag link id) is `assets/uuid5-[hash].js`, the questions of the commands that always
         // ask first (`commands/questions.ts`, loaded by `commands/questions-chunk.ts`) is `assets/questions-[hash].js`,
         // and the Temporal
@@ -199,6 +209,10 @@ export default defineConfig({
             { name: "legal", test: /\/src\/landing\/legal\.css/, priority: 2 },
             // The compare pages' sheet (`landing/compare.css`), shared by seven entries: its own chunk, for the same reason.
             { name: "compare", test: /\/src\/landing\/compare\.css/, priority: 2 },
+            // The /ai page's sheet (`landing/ai.css`, which inlines compare.css): its own chunk, so the compare pages never load its rules.
+            // The /ai page's script (`landing/ai.ts`) is no group: a single page's entry is its own chunk (`ai-[hash].js`, `.size-limit.json`
+            // "ai page"), and a group would claim `stats` and drag it into that chunk. Its `stats` import stays in page-scripts.
+            { name: "ai-sheet", test: /\/src\/landing\/ai\.css/, priority: 2 },
             // The landing's page scripts that the compare pages run too (the visit's touch, the loops) and the compare
             // pages' entry: shared by eight entries, so their own chunk, or the `ui` group would claim them and those
             // pages would load the app's `ui-*.js` / `ui-*.css`. Priority 1, below `tracker`: a group takes its modules'
@@ -227,6 +241,15 @@ export default defineConfig({
             // the bar.
             { name: "billing-api", test: /\/src\/lib\/billing\/api\.ts$/ },
             { name: "billing-bar", test: /\/src\/lib\/features\/billing\/(?:bar\.ts|TrialChip\.svelte|ExpiredBanner\.svelte|PaywallHost\.svelte|plan-text\.ts)/ },
+            // AI assistants (AI assistants spec §6): the client (`lib/assistants/client.ts`), shared by Settings → AI assistants'
+            // chunk and the commands' step (`commands/assistants-step.ts`), one chunk with a name of ours (a default name,
+            // `client-*.js`, would join the glob of "attachments effects"); `.size-limit.json` "settings assistants" counts the
+            // section, the client and the step.
+            { name: "assistants-client", test: /\/src\/lib\/assistants\/client\.ts$/ },
+            // The assistants' marks and words (`lib/assistants/marks.ts`, `features/assistants/words.ts`): shared by Settings →
+            // AI assistants' chunk and the consent route's (`consent-[hash].js`), one chunk with a name of ours (a default name,
+            // `words-*.js`, would be in neither glob); `.size-limit.json` "settings assistants" and "connect" count it.
+            { name: "assistants-words", test: /\/src\/lib\/assistants\/marks\.ts$|\/src\/lib\/features\/assistants\/words\.ts$/ },
             { name: "editor", test: EDITOR_MODULES },
             // The 3D theme mascot's core (`src/lib/mascot/` excl. lazy themes + `three`), shared by the landing's hero and the
             // app's top bar, loads lazily on both. Non-default themes stay in per-theme lazy chunks so the default mascot
@@ -251,6 +274,8 @@ export default defineConfig({
           if (facade.endsWith("/src/lib/features/account/settings-screen.ts")) return "assets/settings-[hash].js";
           if (facade.endsWith("/src/lib/features/auth/index.ts")) return "assets/auth-[hash].js";
           if (facade.endsWith("/src/lib/features/trash/index.ts")) return "assets/trash-[hash].js";
+          // The goal page (goals spec §8, `app/goal-chunk.ts`).
+          if (facade.endsWith("/src/lib/features/goals/index.ts")) return "assets/goals-[hash].js";
           if (facade.endsWith("/src/lib/widgets/task-editor.ts")) return "assets/task-editor-[hash].js";
           if (facade.endsWith("/src/lib/widgets/list-picker.ts")) return "assets/list-picker-[hash].js";
           if (facade.endsWith("/src/lib/widgets/cover-picker.ts")) return "assets/cover-picker-[hash].js";
@@ -267,12 +292,18 @@ export default defineConfig({
           if (facade.endsWith("/src/lib/commands/duplicate-step.ts")) return "assets/duplicate-[hash].js";
           if (facade.endsWith("/src/lib/commands/convert-step.ts")) return "assets/convert-[hash].js";
           if (facade.endsWith("/src/lib/commands/list-set-step.ts")) return "assets/list-set-[hash].js";
+          if (facade.endsWith("/src/lib/commands/goal-step.ts")) return "assets/goal-step-[hash].js";
           if (facade.endsWith("/src/lib/commands/rare-steps.ts")) return "assets/rare-steps-[hash].js";
           if (facade.endsWith("/src/lib/core/uuid5.ts")) return "assets/uuid5-[hash].js";
           if (facade.endsWith("/src/lib/commands/questions.ts")) return "assets/questions-[hash].js";
           if (facade.endsWith("/src/lib/features/billing/index.ts")) return "assets/billing-[hash].js";
           if (facade.endsWith("/src/lib/features/billing/billing-checkout.ts")) return "assets/billing-checkout-[hash].js";
           if (facade.endsWith("/src/lib/commands/billing-step.ts")) return "assets/billing-step-[hash].js";
+          if (facade.endsWith("/src/lib/features/assistants/index.ts")) return "assets/assistants-[hash].js";
+          if (facade.endsWith("/src/lib/commands/assistants-step.ts")) return "assets/assistants-step-[hash].js";
+          // The consent route (`app/ConnectHost.svelte` with `features/assistants/ConsentPage.svelte`, AI assistants spec §1.2):
+          // not `connect-*`, the glob would also take `model/connect-result`'s own chunk.
+          if (facade.endsWith("/src/app/ConnectHost.svelte")) return "assets/consent-[hash].js";
           // The preview renderer on the page (no worker): not `preview-worker-*`, the worker's own file.
           if (facade.endsWith("/src/lib/blob/preview-worker.ts")) return "assets/preview-render-[hash].js";
           if (facade.includes("/node_modules/temporal-polyfill/")) return "assets/temporal-[hash].js";

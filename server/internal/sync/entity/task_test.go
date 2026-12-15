@@ -24,7 +24,7 @@ import (
 func TestTaskMergeMask(t *testing.T) {
 	c := entity.TaskCodec{}
 	ws, id := uuid.New(), uuid.New()
-	list2, parent := uuid.New(), uuid.New()
+	list2, parent, goalID := uuid.New(), uuid.New(), uuid.New()
 	start := time.Date(2026, 5, 1, 10, 0, 0, 0, time.UTC)
 	patch := &pb.Task{
 		Id: uuid.NewString(), WorkspaceId: uuid.NewString(), CompletedAt: timestamppb.Now(),
@@ -36,6 +36,8 @@ func TestTaskMergeMask(t *testing.T) {
 		Reminders:     []*pb.Reminder{pbBefore(30), pbBefore(15)},
 		HeaderSortKey: "b3",
 		Cover:         pbCover(),
+		GoalId:        goalID.String(),
+		GoalSortKey:   "b4",
 	}
 	cur := entity.TaskRow{Task: task.Task{ID: id, WorkspaceID: ws, ListID: uuid.New(), Title: "old", Status: task.StatusTodo,
 		SortKey: "a1", ScheduleKind: task.ScheduleNone, RepeatMode: task.RepeatDue}}
@@ -95,12 +97,16 @@ func TestTaskMergeMask(t *testing.T) {
 			rest.HeaderSortKey = ""
 		case "cover":
 			rest.Cover = nil
+		case "goal_id":
+			rest.GoalID = nil
+		case "goal_sort_key":
+			rest.GoalSortKey = ""
 		}
 		if rest.ListID != rest2.ListID || rest.ParentTaskID != nil || rest.Title != rest2.Title || rest.DescriptionMD != "" ||
 			rest.Status != rest2.Status || rest.Priority != 0 || rest.SortKey != rest2.SortKey || rest.ScheduleKind != rest2.ScheduleKind ||
 			rest.StartDate != nil || rest.EndDate != nil || rest.StartAt != nil || rest.EndAt != nil || rest.TZ != "" ||
 			rest.RRule != "" || rest.RepeatMode != rest2.RepeatMode || rest.Exdates != nil || rest.Reminders != nil || rest.HeaderSortKey != "" ||
-			rest.Cover != nil {
+			rest.Cover != nil || rest.GoalID != nil || rest.GoalSortKey != "" {
 			t.Fatalf("%s: other fields changed: %+v", path, x)
 		}
 	}
@@ -127,6 +133,16 @@ func TestTaskMergeMask(t *testing.T) {
 		return reflect.DeepEqual(x.Reminders, []reminder.Reminder{{Kind: reminder.Timed, BeforeMin: 30}, {Kind: reminder.Timed, BeforeMin: 15}})
 	})
 	check("cover", func(x task.Task) bool { return x.Cover != nil && *x.Cover == *domainCover() })
+	check("goal_id", func(x task.Task) bool { return x.GoalID != nil && *x.GoalID == goalID })
+	check("goal_sort_key", func(x task.Task) bool { return x.GoalSortKey == "b4" })
+	// "" unlinks; a malformed id is refused.
+	linked := cur
+	linked.GoalID = &goalID
+	if got, err := c.Merge(linked, &pb.Task{}, []string{"goal_id"}, ws, id); err != nil || got.(entity.TaskRow).GoalID != nil {
+		t.Fatalf("goal_id cleared: %v %+v", err, got)
+	}
+	_, err := c.Merge(cur, &pb.Task{GoalId: "x"}, []string{"goal_id"}, ws, id)
+	wantInvalid(t, err, "goal_id")
 
 	// sub-microsecond instants are truncated to what Postgres stores
 	nano := time.Date(2026, 5, 1, 10, 0, 0, 123456789, time.UTC)
@@ -202,6 +218,8 @@ func TestTaskPBRoundTrip(t *testing.T) {
 			ScheduleKind: task.ScheduleTimed, StartAt: &now, EndAt: &end, TZ: "Europe/Kyiv", CreatedAt: now, UpdatedAt: now},
 		{ID: uuid.New(), WorkspaceID: uuid.New(), ListID: l, Title: "a note", Status: task.StatusNote, SortKey: "a5",
 			ScheduleKind: task.ScheduleNone, CreatedAt: now, UpdatedAt: now},
+		{ID: uuid.New(), WorkspaceID: uuid.New(), ListID: l, Title: "a step", Status: task.StatusTodo, SortKey: "a6",
+			ScheduleKind: task.ScheduleNone, GoalID: &b, GoalSortKey: "a3", CreatedAt: now, UpdatedAt: now},
 		{ID: uuid.New(), WorkspaceID: uuid.New(), ListID: l, Title: "repeats", Status: task.StatusTodo, SortKey: "a4",
 			ScheduleKind: task.ScheduleAllDay, StartDate: &task.Date{Year: 2026, Month: 5, Day: 1}, EndDate: &task.Date{Year: 2026, Month: 5, Day: 1},
 			RRule: "FREQ=WEEKLY;BYDAY=FR", RepeatMode: task.RepeatCompletion,
@@ -217,7 +235,7 @@ func TestTaskPBRoundTrip(t *testing.T) {
 		}
 		if out.ID != in.ID || out.WorkspaceID != in.WorkspaceID || out.ListID != in.ListID || out.Title != in.Title ||
 			out.DescriptionMD != in.DescriptionMD || out.Status != in.Status || out.Priority != in.Priority ||
-			out.SortKey != in.SortKey || out.HeaderSortKey != in.HeaderSortKey || out.ScheduleKind != in.ScheduleKind || out.TZ != in.TZ ||
+			out.SortKey != in.SortKey || out.HeaderSortKey != in.HeaderSortKey || out.GoalSortKey != in.GoalSortKey || out.ScheduleKind != in.ScheduleKind || out.TZ != in.TZ ||
 			!out.CreatedAt.Equal(in.CreatedAt) || !out.UpdatedAt.Equal(in.UpdatedAt) {
 			t.Fatalf("round trip: %+v != %+v", out, in)
 		}
@@ -225,7 +243,8 @@ func TestTaskPBRoundTrip(t *testing.T) {
 		eqD := func(a, b *task.Date) bool { return (a == nil) == (b == nil) && (a == nil || *a == *b) }
 		if !eqT(out.CompletedAt, in.CompletedAt) || !eqT(out.StartAt, in.StartAt) || !eqT(out.EndAt, in.EndAt) ||
 			!eqT(out.DeletedAt, in.DeletedAt) || !eqD(out.StartDate, in.StartDate) || !eqD(out.EndDate, in.EndDate) ||
-			!reflect.DeepEqual(out.ParentTaskID, in.ParentTaskID) || !reflect.DeepEqual(out.TrashBatchID, in.TrashBatchID) {
+			!reflect.DeepEqual(out.ParentTaskID, in.ParentTaskID) || !reflect.DeepEqual(out.TrashBatchID, in.TrashBatchID) ||
+			!reflect.DeepEqual(out.GoalID, in.GoalID) {
 			t.Fatalf("nil-ness/values lost: %+v vs %+v", out, in)
 		}
 		wantMode := in.RepeatMode

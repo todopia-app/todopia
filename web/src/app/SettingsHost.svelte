@@ -6,6 +6,7 @@
   import type { Notifications } from "../lib/model/notifications.svelte";
   import type { Access } from "../lib/sync";
   import { Dialog } from "../lib/ui";
+  import { loadAssistantsUi } from "./assistants-chunk";
   import { loadBillingUi } from "./plan-chunk";
   import { loadedSettings, loadSettings } from "./settings-chunk";
 
@@ -73,8 +74,19 @@
   {/await}
 {/snippet}
 
+<!-- Settings → AI assistants (AI assistants spec §1.1, §6): `features/assistants`' section, handed in the same way. -->
+{#snippet assistants()}
+  {#await loadAssistantsUi()}
+    <p class="note" role="status">Loading…</p>
+  {:then { AssistantsSection }}
+    <AssistantsSection {commands} />
+  {:catch}
+    <p class="note" role="alert">AI assistants could not load.</p>
+  {/await}
+{/snippet}
+
 {#if settings}
-  <settings.SettingsScreen {account} {auth} {commands} {notifications} {calendar} {view} {section} {onsection} {themeChoice} {systemDark} {onpreviewtheme} {dialog} {onclosedialog} billing={access.current.billing} {plan} />
+  <settings.SettingsScreen {account} {auth} {commands} {notifications} {calendar} {view} {section} {onsection} {themeChoice} {systemDark} {onpreviewtheme} {dialog} {onclosedialog} billing={access.current.billing} {plan} {assistants} />
 {:else}
   <Dialog title="Settings" size="xl" height="40rem" sheet dataAttrs={{ "data-settings": "" }} onclose={() => commands.run("nav.home")}>
     {#if failed}

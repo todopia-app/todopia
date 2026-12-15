@@ -90,10 +90,12 @@ describe("Sidebar", () => {
     if (server.browser !== "chromium") skip(); // touch emulation (pointer: coarse) through CDP
     const lists = Array.from({ length: 10 }, (_, i) => list(`d${i + 1}`, { name: `D${i + 1}`, sortKey: "z", parentId: i === 0 ? "" : `d${i}` }));
     target.style.height = "2000px"; // every row mounted
-    await setup(
+    const { scroller } = await setup(
       lists.map((l) => todo(`t${l.id}`, l.id, "a", `Task in ${l.name}`)),
       { lists },
     );
+    scroller().style.cssText += "flex: 1; height: auto"; // the harness's fixed tree height would leave rows unmounted
+    await frame();
     // From the slot's left edge, at model depth i + 1: a list row's chevron, a task row's checkbox.
     const left = (key: string, sel: string) => {
       const el = slot(key)!;

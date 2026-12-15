@@ -33,6 +33,7 @@ import (
 	"todopia/server/internal/api/syncapi"
 	"todopia/server/internal/identity/account"
 	"todopia/server/internal/identity/emailcode"
+	"todopia/server/internal/identity/grant"
 	"todopia/server/internal/identity/oauth"
 	"todopia/server/internal/identity/oauth/oauthtest"
 	"todopia/server/internal/identity/session"
@@ -149,7 +150,7 @@ func setupWith(t *testing.T, edit func(*authapi.Deps)) *fx {
 	sessions := session.NewStore(pool, time.Now)
 	limits := ratelimit.New(f.clk.now)
 	acct := account.New(account.Deps{
-		Pool: pool, Sessions: sessions, Codes: emailcode.New(pool, time.Now), Mail: f.mail, Limits: limits,
+		Pool: pool, Sessions: sessions, Grants: grant.NewStore(pool, time.Now), Codes: emailcode.New(pool, time.Now), Mail: f.mail, Limits: limits,
 		Sockets: h, CreateWorkspace: eng.CreatePersonalWorkspaceTx, Log: logger,
 	})
 	redirect := func(name string) string { return origin + "/api/auth/oauth/" + name + "/callback" }

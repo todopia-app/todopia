@@ -5,6 +5,7 @@ import type { CalendarViewKind, CalendarViewState } from "../model/calendar-view
 import type { NewAttachment } from "../model/attachment-create";
 import type { DropTarget } from "../model/drop";
 import type { Hue } from "../model/list";
+import type { GoalFields } from "../model/goal";
 import type { Attachments } from "../model/attachments.svelte";
 import type { Notifications, NotifyError } from "../model/notifications.svelte";
 import type { Reminder, ReminderKind } from "../model/reminders";
@@ -21,9 +22,10 @@ import type { Access, Mutation, SyncEngine } from "../sync";
 // the store.
 
 /** The sections of the settings dialog (settings polish 2026-11-21); a route may name the one to show. */
-export type SettingsSection = "appearance" | "calendar" | "calendars" | "tasks" | "reminders" | "account" | "storage" | "import" | "weather" | "plan";
+export type SettingsSection = "appearance" | "calendar" | "calendars" | "tasks" | "reminders" | "account" | "storage" | "import" | "assistants" | "weather" | "plan";
 
-export type Route = { name: "home" } | { name: "settings"; section?: SettingsSection; dialog?: "deleteAccount" };
+/** `connect`: the consent page of an assistant's pending request (`/app/connect/<request>`, AI assistants spec §1.2). */
+export type Route = { name: "home" } | { name: "settings"; section?: SettingsSection; dialog?: "deleteAccount" } | { name: "connect"; request: string };
 
 export type FocusTarget =
   /** The draft of `group` (M4b spec §8.4); without a group, the sidebar's own target. */
@@ -206,6 +208,15 @@ export interface UiPorts {
   closeEditor(): void;
   /** The open editor's target, `null` when closed. */
   editor(): { id: string; mode: EditorMode; occurrence?: string } | null;
+  /** Opens the goal page (goals spec §6.2) in the calendar's area; `goal()` answers its goal while it shows. */
+  openGoal(id: string): void;
+  closeGoal(): void;
+  /** The open goal page's goal, `undefined` when none shows. */
+  goal(): string | undefined;
+  /** The goal dialog: create (no `id`) or edit. */
+  goalDialog(o: { id?: string }): void;
+  /** Opens the log popover (goals spec §6.5) on the goal page of `goalId`. */
+  logProgress(goalId: string): void;
   /** The open overlay, `null` when none. */
   overlay(): Overlay | null;
   /** Opens an overlay (closing the other one), or closes it with `null`. */
@@ -449,7 +460,7 @@ export interface CommandArgs {
    * `id` (M4c A20): a client-made UUIDv7 (invariant 5), so the caller can focus what it created; refused when taken.
    * `backlog` (M5a A16): created in the backlog (the backlog's add rows and drafts); refused with a `schedule`.
    */
-  "task.create": { id?: string; title: string; listId?: string; parentId?: string; schedule?: Schedule; group?: AddTarget; backlog?: true; top?: true };
+  "task.create": { id?: string; title: string; listId?: string; parentId?: string; schedule?: Schedule; group?: AddTarget; backlog?: true; top?: true; goalId?: string };
   "task.startRename": { id: string };
   "task.rename": { id: string; title: string };
   /**
@@ -543,6 +554,7 @@ export interface CommandArgs {
   "task.headerMove": { id: string; day: number; after: string | null; session: string; schedule?: Schedule; occurrence?: string };
   /** A calendar task dropped on the sidebar (calendar-to-sidebar spec): its date removed and the sidebar's target applied, one step. */
   "task.unscheduleTo": { id: string; to: Extract<DropTarget, { kind: "task-move" | "task-priority" | "task-retag" }> };
+  "task.unlinkGoalTo": { id: string; to: Extract<DropTarget, { kind: "task-move" | "task-priority" | "task-retag" }> };
   "task.indent": { id: string };
   "task.outdent": { id: string };
   /** One open sibling earlier / later in its list and parent (M4c A15); coalesce key `order:<id>`. */
@@ -564,6 +576,31 @@ export interface CommandArgs {
   "tag.setColor": { id: string; color: Hue };
   "tag.delete": { id: string };
   "tag.trash": { id: string };
+  /** Goals (goals spec §6.8): `goal.new` opens the dialog; the dialog's Save runs `goal.create`, then `goal.pin` when none is pinned. */
+  "goal.new": void;
+  /** Data, one undo step: the goal and, with `firstCheckin`, its first check-in. Does not pin. */
+  "goal.create": { /** A client-made id (the dialog pins and opens it); default a fresh UUIDv7. */ id?: string; fields: GoalFields; firstCheckin?: { date: string; value: number } };
+  "goal.edit": { id: string; fields: Partial<GoalFields> };
+  /** `id` defaults to the open goal page's (⌘K). */
+  "goal.editDialog": { id?: string };
+  "goal.open": { id: string };
+  "goal.close": void;
+  /** A pure DELETE (trash): the app's goal host closes the page when its goal is no longer live. `id` defaults to the open page's (⌘K). */
+  "goal.delete": { id?: string };
+  "goal.reorder": { id: string; sortKey: string; /** The neighbours a rebalance renumbers (ADR 0006), written in the same undo step. */ changed?: { id: string; sortKey: string }[] };
+  /** `l`: opens Log progress on the open goal page (`id` defaults to it). */
+  "goal.startLog": { id?: string };
+  /** Today's value: updates the read row of today's date, else creates one. */
+  "goal.log": { goalId: string; value: number };
+  /** The read row of `id`'s date takes the value (`id` may be a hidden duplicate of that day). */
+  "goal.editCheckin": { id: string; value: number };
+  /** Deletes the day: every live check-in of `id`'s goal and date, one undo step. */
+  "goal.deleteCheckin": { id: string };
+  /** A preference, no undo step; "" unpins. */
+  "goal.pin": { id: string };
+  "task.setGoal": { taskIds: string[]; goalId: string };
+  /** Open step `id` of goal `goalId` right after open step `after` (`null`: first) in the steps' own order (ADR 0069). */
+  "task.orderStep": { id: string; goalId: string; after: string | null };
   "list.new": { parentId?: string };
   "list.create": { name: string; parentId?: string };
   "list.startRename": { id: string };
@@ -687,6 +724,12 @@ export interface CommandArgs {
   "import.open": void;
   /** Deletes for good what an import run created, after a confirm (§5.7); `counts` are the run's, for the confirm's sentence. */
   "import.undo": { runId: string; counts: { tasks: number; lists: number; tags: number } };
+  /** AI assistants (spec 2026-12-13 §1.1, §6): Settings → AI assistants, "Connect an AI assistant…" in `⌘K`. */
+  "assistants.open": void;
+  /** Asks first, then ends a connection on the server (`grantId`); `name` is the assistant's, for the question. */
+  "assistants.disconnect": { grantId: string; name: string };
+  /** Undoes an assistant's change on the server (`actionId`), without a question; `summary` is its line, for the title. */
+  "assistants.undo": { actionId: string; summary: string };
   /** The paywall (billing spec §5.4): "Choose a plan…", optionally on one plan's checkout (the landing's `?plan=`). */
   "billing.open": { plan?: CheckoutPlan } | void;
   /** The Paddle customer portal of a Pro subscription (billing spec §5.4). */

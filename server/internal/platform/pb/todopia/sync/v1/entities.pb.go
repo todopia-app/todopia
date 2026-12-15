@@ -40,6 +40,9 @@ const (
 	EntityKind_ENTITY_KIND_EXTERNAL_EVENT    EntityKind = 9
 	// Billing (ADR 0064): one row per account, written only by the server.
 	EntityKind_ENTITY_KIND_ENTITLEMENT EntityKind = 10
+	// Goals (spec 2026-12-13-goals-design.md §4): a number moving from a start to a target, and its logged values.
+	EntityKind_ENTITY_KIND_GOAL         EntityKind = 11
+	EntityKind_ENTITY_KIND_GOAL_CHECKIN EntityKind = 12
 )
 
 // Enum value maps for EntityKind.
@@ -56,6 +59,8 @@ var (
 		8:  "ENTITY_KIND_EXTERNAL_CALENDAR",
 		9:  "ENTITY_KIND_EXTERNAL_EVENT",
 		10: "ENTITY_KIND_ENTITLEMENT",
+		11: "ENTITY_KIND_GOAL",
+		12: "ENTITY_KIND_GOAL_CHECKIN",
 	}
 	EntityKind_value = map[string]int32{
 		"ENTITY_KIND_UNSPECIFIED":       0,
@@ -69,6 +74,8 @@ var (
 		"ENTITY_KIND_EXTERNAL_CALENDAR": 8,
 		"ENTITY_KIND_EXTERNAL_EVENT":    9,
 		"ENTITY_KIND_ENTITLEMENT":       10,
+		"ENTITY_KIND_GOAL":              11,
+		"ENTITY_KIND_GOAL_CHECKIN":      12,
 	}
 )
 
@@ -501,6 +508,53 @@ func (RejectCode) EnumDescriptor() ([]byte, []int) {
 	return file_todopia_sync_v1_entities_proto_rawDescGZIP(), []int{7}
 }
 
+// CheckinSource is where a check-in's value came from (goals spec §4.2).
+type CheckinSource int32
+
+const (
+	CheckinSource_CHECKIN_SOURCE_UNSPECIFIED CheckinSource = 0
+	CheckinSource_CHECKIN_SOURCE_MANUAL      CheckinSource = 1 // typed by the user; the seam for automatic sources later
+)
+
+// Enum value maps for CheckinSource.
+var (
+	CheckinSource_name = map[int32]string{
+		0: "CHECKIN_SOURCE_UNSPECIFIED",
+		1: "CHECKIN_SOURCE_MANUAL",
+	}
+	CheckinSource_value = map[string]int32{
+		"CHECKIN_SOURCE_UNSPECIFIED": 0,
+		"CHECKIN_SOURCE_MANUAL":      1,
+	}
+)
+
+func (x CheckinSource) Enum() *CheckinSource {
+	p := new(CheckinSource)
+	*p = x
+	return p
+}
+
+func (x CheckinSource) String() string {
+	return protoimpl.X.EnumStringOf(x.Descriptor(), protoreflect.EnumNumber(x))
+}
+
+func (CheckinSource) Descriptor() protoreflect.EnumDescriptor {
+	return file_todopia_sync_v1_entities_proto_enumTypes[8].Descriptor()
+}
+
+func (CheckinSource) Type() protoreflect.EnumType {
+	return &file_todopia_sync_v1_entities_proto_enumTypes[8]
+}
+
+func (x CheckinSource) Number() protoreflect.EnumNumber {
+	return protoreflect.EnumNumber(x)
+}
+
+// Deprecated: Use CheckinSource.Descriptor instead.
+func (CheckinSource) EnumDescriptor() ([]byte, []int) {
+	return file_todopia_sync_v1_entities_proto_rawDescGZIP(), []int{8}
+}
+
 // TimeFormat is the clock style of the calendar.
 type TimeFormat int32
 
@@ -535,11 +589,11 @@ func (x TimeFormat) String() string {
 }
 
 func (TimeFormat) Descriptor() protoreflect.EnumDescriptor {
-	return file_todopia_sync_v1_entities_proto_enumTypes[8].Descriptor()
+	return file_todopia_sync_v1_entities_proto_enumTypes[9].Descriptor()
 }
 
 func (TimeFormat) Type() protoreflect.EnumType {
-	return &file_todopia_sync_v1_entities_proto_enumTypes[8]
+	return &file_todopia_sync_v1_entities_proto_enumTypes[9]
 }
 
 func (x TimeFormat) Number() protoreflect.EnumNumber {
@@ -548,7 +602,7 @@ func (x TimeFormat) Number() protoreflect.EnumNumber {
 
 // Deprecated: Use TimeFormat.Descriptor instead.
 func (TimeFormat) EnumDescriptor() ([]byte, []int) {
-	return file_todopia_sync_v1_entities_proto_rawDescGZIP(), []int{8}
+	return file_todopia_sync_v1_entities_proto_rawDescGZIP(), []int{9}
 }
 
 // CompletionSound is the sound a completed task plays (client-side).
@@ -588,11 +642,11 @@ func (x CompletionSound) String() string {
 }
 
 func (CompletionSound) Descriptor() protoreflect.EnumDescriptor {
-	return file_todopia_sync_v1_entities_proto_enumTypes[9].Descriptor()
+	return file_todopia_sync_v1_entities_proto_enumTypes[10].Descriptor()
 }
 
 func (CompletionSound) Type() protoreflect.EnumType {
-	return &file_todopia_sync_v1_entities_proto_enumTypes[9]
+	return &file_todopia_sync_v1_entities_proto_enumTypes[10]
 }
 
 func (x CompletionSound) Number() protoreflect.EnumNumber {
@@ -601,7 +655,7 @@ func (x CompletionSound) Number() protoreflect.EnumNumber {
 
 // Deprecated: Use CompletionSound.Descriptor instead.
 func (CompletionSound) EnumDescriptor() ([]byte, []int) {
-	return file_todopia_sync_v1_entities_proto_rawDescGZIP(), []int{9}
+	return file_todopia_sync_v1_entities_proto_rawDescGZIP(), []int{10}
 }
 
 // CursorSize is how big a theme's own pointer shows (client-side; a theme without one keeps the system's).
@@ -641,11 +695,11 @@ func (x CursorSize) String() string {
 }
 
 func (CursorSize) Descriptor() protoreflect.EnumDescriptor {
-	return file_todopia_sync_v1_entities_proto_enumTypes[10].Descriptor()
+	return file_todopia_sync_v1_entities_proto_enumTypes[11].Descriptor()
 }
 
 func (CursorSize) Type() protoreflect.EnumType {
-	return &file_todopia_sync_v1_entities_proto_enumTypes[10]
+	return &file_todopia_sync_v1_entities_proto_enumTypes[11]
 }
 
 func (x CursorSize) Number() protoreflect.EnumNumber {
@@ -654,7 +708,7 @@ func (x CursorSize) Number() protoreflect.EnumNumber {
 
 // Deprecated: Use CursorSize.Descriptor instead.
 func (CursorSize) EnumDescriptor() ([]byte, []int) {
-	return file_todopia_sync_v1_entities_proto_rawDescGZIP(), []int{10}
+	return file_todopia_sync_v1_entities_proto_rawDescGZIP(), []int{11}
 }
 
 // SidebarCovers is how a list's or a task's cover shows in the sidebar's rows (client-side display preference).
@@ -691,11 +745,11 @@ func (x SidebarCovers) String() string {
 }
 
 func (SidebarCovers) Descriptor() protoreflect.EnumDescriptor {
-	return file_todopia_sync_v1_entities_proto_enumTypes[11].Descriptor()
+	return file_todopia_sync_v1_entities_proto_enumTypes[12].Descriptor()
 }
 
 func (SidebarCovers) Type() protoreflect.EnumType {
-	return &file_todopia_sync_v1_entities_proto_enumTypes[11]
+	return &file_todopia_sync_v1_entities_proto_enumTypes[12]
 }
 
 func (x SidebarCovers) Number() protoreflect.EnumNumber {
@@ -704,7 +758,7 @@ func (x SidebarCovers) Number() protoreflect.EnumNumber {
 
 // Deprecated: Use SidebarCovers.Descriptor instead.
 func (SidebarCovers) EnumDescriptor() ([]byte, []int) {
-	return file_todopia_sync_v1_entities_proto_rawDescGZIP(), []int{11}
+	return file_todopia_sync_v1_entities_proto_rawDescGZIP(), []int{12}
 }
 
 // AppIcon is the style of the app's icon (client-side): the chosen theme's icon in Plastic or Realistic, or the
@@ -745,11 +799,11 @@ func (x AppIcon) String() string {
 }
 
 func (AppIcon) Descriptor() protoreflect.EnumDescriptor {
-	return file_todopia_sync_v1_entities_proto_enumTypes[12].Descriptor()
+	return file_todopia_sync_v1_entities_proto_enumTypes[13].Descriptor()
 }
 
 func (AppIcon) Type() protoreflect.EnumType {
-	return &file_todopia_sync_v1_entities_proto_enumTypes[12]
+	return &file_todopia_sync_v1_entities_proto_enumTypes[13]
 }
 
 func (x AppIcon) Number() protoreflect.EnumNumber {
@@ -758,7 +812,7 @@ func (x AppIcon) Number() protoreflect.EnumNumber {
 
 // Deprecated: Use AppIcon.Descriptor instead.
 func (AppIcon) EnumDescriptor() ([]byte, []int) {
-	return file_todopia_sync_v1_entities_proto_rawDescGZIP(), []int{12}
+	return file_todopia_sync_v1_entities_proto_rawDescGZIP(), []int{13}
 }
 
 // WeatherMode is how much weather the calendar shows (weather spec §6).
@@ -798,11 +852,11 @@ func (x WeatherMode) String() string {
 }
 
 func (WeatherMode) Descriptor() protoreflect.EnumDescriptor {
-	return file_todopia_sync_v1_entities_proto_enumTypes[13].Descriptor()
+	return file_todopia_sync_v1_entities_proto_enumTypes[14].Descriptor()
 }
 
 func (WeatherMode) Type() protoreflect.EnumType {
-	return &file_todopia_sync_v1_entities_proto_enumTypes[13]
+	return &file_todopia_sync_v1_entities_proto_enumTypes[14]
 }
 
 func (x WeatherMode) Number() protoreflect.EnumNumber {
@@ -811,7 +865,7 @@ func (x WeatherMode) Number() protoreflect.EnumNumber {
 
 // Deprecated: Use WeatherMode.Descriptor instead.
 func (WeatherMode) EnumDescriptor() ([]byte, []int) {
-	return file_todopia_sync_v1_entities_proto_rawDescGZIP(), []int{13}
+	return file_todopia_sync_v1_entities_proto_rawDescGZIP(), []int{14}
 }
 
 // TemperatureUnit is the unit temperatures show in (weather spec §6).
@@ -851,11 +905,11 @@ func (x TemperatureUnit) String() string {
 }
 
 func (TemperatureUnit) Descriptor() protoreflect.EnumDescriptor {
-	return file_todopia_sync_v1_entities_proto_enumTypes[14].Descriptor()
+	return file_todopia_sync_v1_entities_proto_enumTypes[15].Descriptor()
 }
 
 func (TemperatureUnit) Type() protoreflect.EnumType {
-	return &file_todopia_sync_v1_entities_proto_enumTypes[14]
+	return &file_todopia_sync_v1_entities_proto_enumTypes[15]
 }
 
 func (x TemperatureUnit) Number() protoreflect.EnumNumber {
@@ -864,7 +918,7 @@ func (x TemperatureUnit) Number() protoreflect.EnumNumber {
 
 // Deprecated: Use TemperatureUnit.Descriptor instead.
 func (TemperatureUnit) EnumDescriptor() ([]byte, []int) {
-	return file_todopia_sync_v1_entities_proto_rawDescGZIP(), []int{14}
+	return file_todopia_sync_v1_entities_proto_rawDescGZIP(), []int{15}
 }
 
 // MascotLighting is the 3D mascot's lighting rig (app mascot spec, Settings).
@@ -901,11 +955,11 @@ func (x MascotLighting) String() string {
 }
 
 func (MascotLighting) Descriptor() protoreflect.EnumDescriptor {
-	return file_todopia_sync_v1_entities_proto_enumTypes[15].Descriptor()
+	return file_todopia_sync_v1_entities_proto_enumTypes[16].Descriptor()
 }
 
 func (MascotLighting) Type() protoreflect.EnumType {
-	return &file_todopia_sync_v1_entities_proto_enumTypes[15]
+	return &file_todopia_sync_v1_entities_proto_enumTypes[16]
 }
 
 func (x MascotLighting) Number() protoreflect.EnumNumber {
@@ -914,7 +968,7 @@ func (x MascotLighting) Number() protoreflect.EnumNumber {
 
 // Deprecated: Use MascotLighting.Descriptor instead.
 func (MascotLighting) EnumDescriptor() ([]byte, []int) {
-	return file_todopia_sync_v1_entities_proto_rawDescGZIP(), []int{15}
+	return file_todopia_sync_v1_entities_proto_rawDescGZIP(), []int{16}
 }
 
 // AttachmentKind is the client's classification of an attachment (M5d A14).
@@ -954,11 +1008,11 @@ func (x AttachmentKind) String() string {
 }
 
 func (AttachmentKind) Descriptor() protoreflect.EnumDescriptor {
-	return file_todopia_sync_v1_entities_proto_enumTypes[16].Descriptor()
+	return file_todopia_sync_v1_entities_proto_enumTypes[17].Descriptor()
 }
 
 func (AttachmentKind) Type() protoreflect.EnumType {
-	return &file_todopia_sync_v1_entities_proto_enumTypes[16]
+	return &file_todopia_sync_v1_entities_proto_enumTypes[17]
 }
 
 func (x AttachmentKind) Number() protoreflect.EnumNumber {
@@ -967,7 +1021,7 @@ func (x AttachmentKind) Number() protoreflect.EnumNumber {
 
 // Deprecated: Use AttachmentKind.Descriptor instead.
 func (AttachmentKind) EnumDescriptor() ([]byte, []int) {
-	return file_todopia_sync_v1_entities_proto_rawDescGZIP(), []int{16}
+	return file_todopia_sync_v1_entities_proto_rawDescGZIP(), []int{17}
 }
 
 // UploadState is whether an attachment's bytes are in the object store (M5d A11).
@@ -1004,11 +1058,11 @@ func (x UploadState) String() string {
 }
 
 func (UploadState) Descriptor() protoreflect.EnumDescriptor {
-	return file_todopia_sync_v1_entities_proto_enumTypes[17].Descriptor()
+	return file_todopia_sync_v1_entities_proto_enumTypes[18].Descriptor()
 }
 
 func (UploadState) Type() protoreflect.EnumType {
-	return &file_todopia_sync_v1_entities_proto_enumTypes[17]
+	return &file_todopia_sync_v1_entities_proto_enumTypes[18]
 }
 
 func (x UploadState) Number() protoreflect.EnumNumber {
@@ -1017,7 +1071,7 @@ func (x UploadState) Number() protoreflect.EnumNumber {
 
 // Deprecated: Use UploadState.Descriptor instead.
 func (UploadState) EnumDescriptor() ([]byte, []int) {
-	return file_todopia_sync_v1_entities_proto_rawDescGZIP(), []int{17}
+	return file_todopia_sync_v1_entities_proto_rawDescGZIP(), []int{18}
 }
 
 // CalendarProvider is where a connected calendar account lives (ADR 0045).
@@ -1051,11 +1105,11 @@ func (x CalendarProvider) String() string {
 }
 
 func (CalendarProvider) Descriptor() protoreflect.EnumDescriptor {
-	return file_todopia_sync_v1_entities_proto_enumTypes[18].Descriptor()
+	return file_todopia_sync_v1_entities_proto_enumTypes[19].Descriptor()
 }
 
 func (CalendarProvider) Type() protoreflect.EnumType {
-	return &file_todopia_sync_v1_entities_proto_enumTypes[18]
+	return &file_todopia_sync_v1_entities_proto_enumTypes[19]
 }
 
 func (x CalendarProvider) Number() protoreflect.EnumNumber {
@@ -1064,7 +1118,7 @@ func (x CalendarProvider) Number() protoreflect.EnumNumber {
 
 // Deprecated: Use CalendarProvider.Descriptor instead.
 func (CalendarProvider) EnumDescriptor() ([]byte, []int) {
-	return file_todopia_sync_v1_entities_proto_rawDescGZIP(), []int{18}
+	return file_todopia_sync_v1_entities_proto_rawDescGZIP(), []int{19}
 }
 
 // CalendarAccountState is the health of a calendar account's connection (spec 2026-11-27 §5.7).
@@ -1106,11 +1160,11 @@ func (x CalendarAccountState) String() string {
 }
 
 func (CalendarAccountState) Descriptor() protoreflect.EnumDescriptor {
-	return file_todopia_sync_v1_entities_proto_enumTypes[19].Descriptor()
+	return file_todopia_sync_v1_entities_proto_enumTypes[20].Descriptor()
 }
 
 func (CalendarAccountState) Type() protoreflect.EnumType {
-	return &file_todopia_sync_v1_entities_proto_enumTypes[19]
+	return &file_todopia_sync_v1_entities_proto_enumTypes[20]
 }
 
 func (x CalendarAccountState) Number() protoreflect.EnumNumber {
@@ -1119,7 +1173,7 @@ func (x CalendarAccountState) Number() protoreflect.EnumNumber {
 
 // Deprecated: Use CalendarAccountState.Descriptor instead.
 func (CalendarAccountState) EnumDescriptor() ([]byte, []int) {
-	return file_todopia_sync_v1_entities_proto_rawDescGZIP(), []int{19}
+	return file_todopia_sync_v1_entities_proto_rawDescGZIP(), []int{20}
 }
 
 // CalendarAccess is the person's access to an external calendar.
@@ -1163,11 +1217,11 @@ func (x CalendarAccess) String() string {
 }
 
 func (CalendarAccess) Descriptor() protoreflect.EnumDescriptor {
-	return file_todopia_sync_v1_entities_proto_enumTypes[20].Descriptor()
+	return file_todopia_sync_v1_entities_proto_enumTypes[21].Descriptor()
 }
 
 func (CalendarAccess) Type() protoreflect.EnumType {
-	return &file_todopia_sync_v1_entities_proto_enumTypes[20]
+	return &file_todopia_sync_v1_entities_proto_enumTypes[21]
 }
 
 func (x CalendarAccess) Number() protoreflect.EnumNumber {
@@ -1176,7 +1230,7 @@ func (x CalendarAccess) Number() protoreflect.EnumNumber {
 
 // Deprecated: Use CalendarAccess.Descriptor instead.
 func (CalendarAccess) EnumDescriptor() ([]byte, []int) {
-	return file_todopia_sync_v1_entities_proto_rawDescGZIP(), []int{20}
+	return file_todopia_sync_v1_entities_proto_rawDescGZIP(), []int{21}
 }
 
 // CalendarLoadState is whether an external calendar's events are on the devices (spec §5.9).
@@ -1222,11 +1276,11 @@ func (x CalendarLoadState) String() string {
 }
 
 func (CalendarLoadState) Descriptor() protoreflect.EnumDescriptor {
-	return file_todopia_sync_v1_entities_proto_enumTypes[21].Descriptor()
+	return file_todopia_sync_v1_entities_proto_enumTypes[22].Descriptor()
 }
 
 func (CalendarLoadState) Type() protoreflect.EnumType {
-	return &file_todopia_sync_v1_entities_proto_enumTypes[21]
+	return &file_todopia_sync_v1_entities_proto_enumTypes[22]
 }
 
 func (x CalendarLoadState) Number() protoreflect.EnumNumber {
@@ -1235,7 +1289,7 @@ func (x CalendarLoadState) Number() protoreflect.EnumNumber {
 
 // Deprecated: Use CalendarLoadState.Descriptor instead.
 func (CalendarLoadState) EnumDescriptor() ([]byte, []int) {
-	return file_todopia_sync_v1_entities_proto_rawDescGZIP(), []int{21}
+	return file_todopia_sync_v1_entities_proto_rawDescGZIP(), []int{22}
 }
 
 // EventResponse is the person's answer to an invitation; NONE when they are not an attendee.
@@ -1278,11 +1332,11 @@ func (x EventResponse) String() string {
 }
 
 func (EventResponse) Descriptor() protoreflect.EnumDescriptor {
-	return file_todopia_sync_v1_entities_proto_enumTypes[22].Descriptor()
+	return file_todopia_sync_v1_entities_proto_enumTypes[23].Descriptor()
 }
 
 func (EventResponse) Type() protoreflect.EnumType {
-	return &file_todopia_sync_v1_entities_proto_enumTypes[22]
+	return &file_todopia_sync_v1_entities_proto_enumTypes[23]
 }
 
 func (x EventResponse) Number() protoreflect.EnumNumber {
@@ -1291,7 +1345,7 @@ func (x EventResponse) Number() protoreflect.EnumNumber {
 
 // Deprecated: Use EventResponse.Descriptor instead.
 func (EventResponse) EnumDescriptor() ([]byte, []int) {
-	return file_todopia_sync_v1_entities_proto_rawDescGZIP(), []int{22}
+	return file_todopia_sync_v1_entities_proto_rawDescGZIP(), []int{23}
 }
 
 // EventKind is the provider's kind of an event.
@@ -1334,11 +1388,11 @@ func (x EventKind) String() string {
 }
 
 func (EventKind) Descriptor() protoreflect.EnumDescriptor {
-	return file_todopia_sync_v1_entities_proto_enumTypes[23].Descriptor()
+	return file_todopia_sync_v1_entities_proto_enumTypes[24].Descriptor()
 }
 
 func (EventKind) Type() protoreflect.EnumType {
-	return &file_todopia_sync_v1_entities_proto_enumTypes[23]
+	return &file_todopia_sync_v1_entities_proto_enumTypes[24]
 }
 
 func (x EventKind) Number() protoreflect.EnumNumber {
@@ -1347,7 +1401,7 @@ func (x EventKind) Number() protoreflect.EnumNumber {
 
 // Deprecated: Use EventKind.Descriptor instead.
 func (EventKind) EnumDescriptor() ([]byte, []int) {
-	return file_todopia_sync_v1_entities_proto_rawDescGZIP(), []int{23}
+	return file_todopia_sync_v1_entities_proto_rawDescGZIP(), []int{24}
 }
 
 // Plan is what an account's access rests on (ADR 0064).
@@ -1393,11 +1447,11 @@ func (x Plan) String() string {
 }
 
 func (Plan) Descriptor() protoreflect.EnumDescriptor {
-	return file_todopia_sync_v1_entities_proto_enumTypes[24].Descriptor()
+	return file_todopia_sync_v1_entities_proto_enumTypes[25].Descriptor()
 }
 
 func (Plan) Type() protoreflect.EnumType {
-	return &file_todopia_sync_v1_entities_proto_enumTypes[24]
+	return &file_todopia_sync_v1_entities_proto_enumTypes[25]
 }
 
 func (x Plan) Number() protoreflect.EnumNumber {
@@ -1406,7 +1460,7 @@ func (x Plan) Number() protoreflect.EnumNumber {
 
 // Deprecated: Use Plan.Descriptor instead.
 func (Plan) EnumDescriptor() ([]byte, []int) {
-	return file_todopia_sync_v1_entities_proto_rawDescGZIP(), []int{24}
+	return file_todopia_sync_v1_entities_proto_rawDescGZIP(), []int{25}
 }
 
 type Workspace struct {
@@ -1644,6 +1698,13 @@ type Task struct {
 	// The order among the calendar header bars that start on the same day (a fractional key, as
 	// sort_key, independent of it); empty = never ordered by the user (spec 2026-11-18 header order, ADR 0021).
 	HeaderSortKey string `protobuf:"bytes,26,opt,name=header_sort_key,json=headerSortKey,proto3" json:"header_sort_key,omitempty"`
+	// The goal this task is a step of (goals spec §4.3); "" = none. Checked on the server (a live goal of the
+	// workspace, else INVALID) on CREATE and only when the value changes; a link to a goal that is later trashed stays
+	// and reads as "no goal"; the goal's PURGE clears it.
+	GoalId string `protobuf:"bytes,27,opt,name=goal_id,json=goalId,proto3" json:"goal_id,omitempty"`
+	// The order among its goal's steps (a fractional key, as sort_key, independent of it); empty = never ordered by the
+	// user (goals spec §6.2, ADR 0069). The server clears it with goal_id, and when goal_id changes without it.
+	GoalSortKey   string `protobuf:"bytes,28,opt,name=goal_sort_key,json=goalSortKey,proto3" json:"goal_sort_key,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -1856,6 +1917,20 @@ func (x *Task) GetCover() *TaskCover {
 func (x *Task) GetHeaderSortKey() string {
 	if x != nil {
 		return x.HeaderSortKey
+	}
+	return ""
+}
+
+func (x *Task) GetGoalId() string {
+	if x != nil {
+		return x.GoalId
+	}
+	return ""
+}
+
+func (x *Task) GetGoalSortKey() string {
+	if x != nil {
+		return x.GoalSortKey
 	}
 	return ""
 }
@@ -2211,6 +2286,291 @@ func (x *Tag) GetTrashBatchId() string {
 	return ""
 }
 
+// Goal is a number moving from a start to a target (ENTITY_KIND_GOAL = 11; goals spec §4.1). Trashable like a List.
+type Goal struct {
+	state       protoimpl.MessageState `protogen:"open.v1"`
+	Id          string                 `protobuf:"bytes,1,opt,name=id,proto3" json:"id,omitempty"` // UUIDv7, client-generated
+	WorkspaceId string                 `protobuf:"bytes,2,opt,name=workspace_id,json=workspaceId,proto3" json:"workspace_id,omitempty"`
+	Title       string                 `protobuf:"bytes,3,opt,name=title,proto3" json:"title,omitempty"`                                  // 1-200 characters after trim
+	Color       string                 `protobuf:"bytes,4,opt,name=color,proto3" json:"color,omitempty"`                                  // one of the list palette's hues; required ("" is refused, unlike a list)
+	Unit        string                 `protobuf:"bytes,5,opt,name=unit,proto3" json:"unit,omitempty"`                                    // 0-24 characters, free text ("subscribers", "kg")
+	Prefix      string                 `protobuf:"bytes,6,opt,name=prefix,proto3" json:"prefix,omitempty"`                                // 0-3 characters written before the number ("$"); "" = none
+	StartValue  float64                `protobuf:"fixed64,7,opt,name=start_value,json=startValue,proto3" json:"start_value,omitempty"`    // finite
+	StartDate   string                 `protobuf:"bytes,8,opt,name=start_date,json=startDate,proto3" json:"start_date,omitempty"`         // YYYY-MM-DD, a floating local date; at most the client's today + 1 day; may be in the past
+	TargetValue float64                `protobuf:"fixed64,9,opt,name=target_value,json=targetValue,proto3" json:"target_value,omitempty"` // finite, not equal to start_value; below the start is allowed (a goal that goes down)
+	Deadline    string                 `protobuf:"bytes,10,opt,name=deadline,proto3" json:"deadline,omitempty"`                           // YYYY-MM-DD after start_date, or "" = no deadline
+	// At most 10, unique, strictly between start_value and target_value, sorted from the start toward the target;
+	// replaced as a whole.
+	Milestones    []float64              `protobuf:"fixed64,11,rep,packed,name=milestones,proto3" json:"milestones,omitempty"`
+	SortKey       string                 `protobuf:"bytes,12,opt,name=sort_key,json=sortKey,proto3" json:"sort_key,omitempty"` // fractional order in the sidebar
+	CreatedAt     *timestamppb.Timestamp `protobuf:"bytes,13,opt,name=created_at,json=createdAt,proto3" json:"created_at,omitempty"`
+	UpdatedAt     *timestamppb.Timestamp `protobuf:"bytes,14,opt,name=updated_at,json=updatedAt,proto3" json:"updated_at,omitempty"`
+	DeletedAt     *timestamppb.Timestamp `protobuf:"bytes,15,opt,name=deleted_at,json=deletedAt,proto3" json:"deleted_at,omitempty"`
+	TrashBatchId  string                 `protobuf:"bytes,16,opt,name=trash_batch_id,json=trashBatchId,proto3" json:"trash_batch_id,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *Goal) Reset() {
+	*x = Goal{}
+	mi := &file_todopia_sync_v1_entities_proto_msgTypes[7]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *Goal) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*Goal) ProtoMessage() {}
+
+func (x *Goal) ProtoReflect() protoreflect.Message {
+	mi := &file_todopia_sync_v1_entities_proto_msgTypes[7]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use Goal.ProtoReflect.Descriptor instead.
+func (*Goal) Descriptor() ([]byte, []int) {
+	return file_todopia_sync_v1_entities_proto_rawDescGZIP(), []int{7}
+}
+
+func (x *Goal) GetId() string {
+	if x != nil {
+		return x.Id
+	}
+	return ""
+}
+
+func (x *Goal) GetWorkspaceId() string {
+	if x != nil {
+		return x.WorkspaceId
+	}
+	return ""
+}
+
+func (x *Goal) GetTitle() string {
+	if x != nil {
+		return x.Title
+	}
+	return ""
+}
+
+func (x *Goal) GetColor() string {
+	if x != nil {
+		return x.Color
+	}
+	return ""
+}
+
+func (x *Goal) GetUnit() string {
+	if x != nil {
+		return x.Unit
+	}
+	return ""
+}
+
+func (x *Goal) GetPrefix() string {
+	if x != nil {
+		return x.Prefix
+	}
+	return ""
+}
+
+func (x *Goal) GetStartValue() float64 {
+	if x != nil {
+		return x.StartValue
+	}
+	return 0
+}
+
+func (x *Goal) GetStartDate() string {
+	if x != nil {
+		return x.StartDate
+	}
+	return ""
+}
+
+func (x *Goal) GetTargetValue() float64 {
+	if x != nil {
+		return x.TargetValue
+	}
+	return 0
+}
+
+func (x *Goal) GetDeadline() string {
+	if x != nil {
+		return x.Deadline
+	}
+	return ""
+}
+
+func (x *Goal) GetMilestones() []float64 {
+	if x != nil {
+		return x.Milestones
+	}
+	return nil
+}
+
+func (x *Goal) GetSortKey() string {
+	if x != nil {
+		return x.SortKey
+	}
+	return ""
+}
+
+func (x *Goal) GetCreatedAt() *timestamppb.Timestamp {
+	if x != nil {
+		return x.CreatedAt
+	}
+	return nil
+}
+
+func (x *Goal) GetUpdatedAt() *timestamppb.Timestamp {
+	if x != nil {
+		return x.UpdatedAt
+	}
+	return nil
+}
+
+func (x *Goal) GetDeletedAt() *timestamppb.Timestamp {
+	if x != nil {
+		return x.DeletedAt
+	}
+	return nil
+}
+
+func (x *Goal) GetTrashBatchId() string {
+	if x != nil {
+		return x.TrashBatchId
+	}
+	return ""
+}
+
+// GoalCheckin is one logged value of a goal (ENTITY_KIND_GOAL_CHECKIN = 12; goals spec §4.2). Trashed and restored
+// with its goal; a single delete is a hard PURGE of the row (like a task_tag link), never in the Trash.
+type GoalCheckin struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	Id            string                 `protobuf:"bytes,1,opt,name=id,proto3" json:"id,omitempty"` // UUIDv7, client-generated
+	WorkspaceId   string                 `protobuf:"bytes,2,opt,name=workspace_id,json=workspaceId,proto3" json:"workspace_id,omitempty"`
+	GoalId        string                 `protobuf:"bytes,3,opt,name=goal_id,json=goalId,proto3" json:"goal_id,omitempty"`                       // a live goal of the workspace; a check-in of a trashed goal is INVALID
+	Date          string                 `protobuf:"bytes,4,opt,name=date,proto3" json:"date,omitempty"`                                         // YYYY-MM-DD, a floating local date; at least the goal's start_date, at most the client's today + 1 day
+	Value         float64                `protobuf:"fixed64,5,opt,name=value,proto3" json:"value,omitempty"`                                     // finite
+	Source        CheckinSource          `protobuf:"varint,6,opt,name=source,proto3,enum=todopia.sync.v1.CheckinSource" json:"source,omitempty"` // MANUAL
+	CreatedAt     *timestamppb.Timestamp `protobuf:"bytes,7,opt,name=created_at,json=createdAt,proto3" json:"created_at,omitempty"`              // server-stamped; per date the row with the latest created_at is the one read
+	UpdatedAt     *timestamppb.Timestamp `protobuf:"bytes,8,opt,name=updated_at,json=updatedAt,proto3" json:"updated_at,omitempty"`
+	DeletedAt     *timestamppb.Timestamp `protobuf:"bytes,9,opt,name=deleted_at,json=deletedAt,proto3" json:"deleted_at,omitempty"`
+	TrashBatchId  string                 `protobuf:"bytes,10,opt,name=trash_batch_id,json=trashBatchId,proto3" json:"trash_batch_id,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *GoalCheckin) Reset() {
+	*x = GoalCheckin{}
+	mi := &file_todopia_sync_v1_entities_proto_msgTypes[8]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *GoalCheckin) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*GoalCheckin) ProtoMessage() {}
+
+func (x *GoalCheckin) ProtoReflect() protoreflect.Message {
+	mi := &file_todopia_sync_v1_entities_proto_msgTypes[8]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use GoalCheckin.ProtoReflect.Descriptor instead.
+func (*GoalCheckin) Descriptor() ([]byte, []int) {
+	return file_todopia_sync_v1_entities_proto_rawDescGZIP(), []int{8}
+}
+
+func (x *GoalCheckin) GetId() string {
+	if x != nil {
+		return x.Id
+	}
+	return ""
+}
+
+func (x *GoalCheckin) GetWorkspaceId() string {
+	if x != nil {
+		return x.WorkspaceId
+	}
+	return ""
+}
+
+func (x *GoalCheckin) GetGoalId() string {
+	if x != nil {
+		return x.GoalId
+	}
+	return ""
+}
+
+func (x *GoalCheckin) GetDate() string {
+	if x != nil {
+		return x.Date
+	}
+	return ""
+}
+
+func (x *GoalCheckin) GetValue() float64 {
+	if x != nil {
+		return x.Value
+	}
+	return 0
+}
+
+func (x *GoalCheckin) GetSource() CheckinSource {
+	if x != nil {
+		return x.Source
+	}
+	return CheckinSource_CHECKIN_SOURCE_UNSPECIFIED
+}
+
+func (x *GoalCheckin) GetCreatedAt() *timestamppb.Timestamp {
+	if x != nil {
+		return x.CreatedAt
+	}
+	return nil
+}
+
+func (x *GoalCheckin) GetUpdatedAt() *timestamppb.Timestamp {
+	if x != nil {
+		return x.UpdatedAt
+	}
+	return nil
+}
+
+func (x *GoalCheckin) GetDeletedAt() *timestamppb.Timestamp {
+	if x != nil {
+		return x.DeletedAt
+	}
+	return nil
+}
+
+func (x *GoalCheckin) GetTrashBatchId() string {
+	if x != nil {
+		return x.TrashBatchId
+	}
+	return ""
+}
+
 // TaskTag links a task to a tag. Its id is a deterministic UUIDv5 of
 // (task_id, tag_id); links are immutable and never trashed.
 type TaskTag struct {
@@ -2227,7 +2587,7 @@ type TaskTag struct {
 
 func (x *TaskTag) Reset() {
 	*x = TaskTag{}
-	mi := &file_todopia_sync_v1_entities_proto_msgTypes[7]
+	mi := &file_todopia_sync_v1_entities_proto_msgTypes[9]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -2239,7 +2599,7 @@ func (x *TaskTag) String() string {
 func (*TaskTag) ProtoMessage() {}
 
 func (x *TaskTag) ProtoReflect() protoreflect.Message {
-	mi := &file_todopia_sync_v1_entities_proto_msgTypes[7]
+	mi := &file_todopia_sync_v1_entities_proto_msgTypes[9]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -2252,7 +2612,7 @@ func (x *TaskTag) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use TaskTag.ProtoReflect.Descriptor instead.
 func (*TaskTag) Descriptor() ([]byte, []int) {
-	return file_todopia_sync_v1_entities_proto_rawDescGZIP(), []int{7}
+	return file_todopia_sync_v1_entities_proto_rawDescGZIP(), []int{9}
 }
 
 func (x *TaskTag) GetId() string {
@@ -2386,13 +2746,16 @@ type UserSettings struct {
 	// No weekly report e-mail (retention e-mail spec 2026-12-11; false = the report is sent). The e-mail's
 	// unsubscribe link and this setting are the same switch.
 	WeeklyReportOff bool `protobuf:"varint,42,opt,name=weekly_report_off,json=weeklyReportOff,proto3" json:"weekly_report_off,omitempty"`
-	unknownFields   protoimpl.UnknownFields
-	sizeCache       protoimpl.SizeCache
+	// The goal shown in the top bar (goals spec §4.5); "" = none. A preference (undo: false); a trashed or missing goal
+	// reads as none.
+	PinnedGoalId  string `protobuf:"bytes,43,opt,name=pinned_goal_id,json=pinnedGoalId,proto3" json:"pinned_goal_id,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
 }
 
 func (x *UserSettings) Reset() {
 	*x = UserSettings{}
-	mi := &file_todopia_sync_v1_entities_proto_msgTypes[8]
+	mi := &file_todopia_sync_v1_entities_proto_msgTypes[10]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -2404,7 +2767,7 @@ func (x *UserSettings) String() string {
 func (*UserSettings) ProtoMessage() {}
 
 func (x *UserSettings) ProtoReflect() protoreflect.Message {
-	mi := &file_todopia_sync_v1_entities_proto_msgTypes[8]
+	mi := &file_todopia_sync_v1_entities_proto_msgTypes[10]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -2417,7 +2780,7 @@ func (x *UserSettings) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use UserSettings.ProtoReflect.Descriptor instead.
 func (*UserSettings) Descriptor() ([]byte, []int) {
-	return file_todopia_sync_v1_entities_proto_rawDescGZIP(), []int{8}
+	return file_todopia_sync_v1_entities_proto_rawDescGZIP(), []int{10}
 }
 
 func (x *UserSettings) GetId() string {
@@ -2714,6 +3077,13 @@ func (x *UserSettings) GetWeeklyReportOff() bool {
 	return false
 }
 
+func (x *UserSettings) GetPinnedGoalId() string {
+	if x != nil {
+		return x.PinnedGoalId
+	}
+	return ""
+}
+
 // Attachment is a file, picture or voice note added to a task (M5d, ADR 0022). A client only
 // CREATEs it (task_id, kind, name, mime, size_bytes; duration_ms and waveform for audio) and never
 // changes it afterwards; every other field is written by the server. A description refers to it as
@@ -2745,7 +3115,7 @@ type Attachment struct {
 
 func (x *Attachment) Reset() {
 	*x = Attachment{}
-	mi := &file_todopia_sync_v1_entities_proto_msgTypes[9]
+	mi := &file_todopia_sync_v1_entities_proto_msgTypes[11]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -2757,7 +3127,7 @@ func (x *Attachment) String() string {
 func (*Attachment) ProtoMessage() {}
 
 func (x *Attachment) ProtoReflect() protoreflect.Message {
-	mi := &file_todopia_sync_v1_entities_proto_msgTypes[9]
+	mi := &file_todopia_sync_v1_entities_proto_msgTypes[11]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -2770,7 +3140,7 @@ func (x *Attachment) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use Attachment.ProtoReflect.Descriptor instead.
 func (*Attachment) Descriptor() ([]byte, []int) {
-	return file_todopia_sync_v1_entities_proto_rawDescGZIP(), []int{9}
+	return file_todopia_sync_v1_entities_proto_rawDescGZIP(), []int{11}
 }
 
 func (x *Attachment) GetId() string {
@@ -2914,7 +3284,7 @@ type CalendarAccount struct {
 
 func (x *CalendarAccount) Reset() {
 	*x = CalendarAccount{}
-	mi := &file_todopia_sync_v1_entities_proto_msgTypes[10]
+	mi := &file_todopia_sync_v1_entities_proto_msgTypes[12]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -2926,7 +3296,7 @@ func (x *CalendarAccount) String() string {
 func (*CalendarAccount) ProtoMessage() {}
 
 func (x *CalendarAccount) ProtoReflect() protoreflect.Message {
-	mi := &file_todopia_sync_v1_entities_proto_msgTypes[10]
+	mi := &file_todopia_sync_v1_entities_proto_msgTypes[12]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -2939,7 +3309,7 @@ func (x *CalendarAccount) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use CalendarAccount.ProtoReflect.Descriptor instead.
 func (*CalendarAccount) Descriptor() ([]byte, []int) {
-	return file_todopia_sync_v1_entities_proto_rawDescGZIP(), []int{10}
+	return file_todopia_sync_v1_entities_proto_rawDescGZIP(), []int{12}
 }
 
 func (x *CalendarAccount) GetId() string {
@@ -3036,7 +3406,7 @@ type ExternalCalendar struct {
 
 func (x *ExternalCalendar) Reset() {
 	*x = ExternalCalendar{}
-	mi := &file_todopia_sync_v1_entities_proto_msgTypes[11]
+	mi := &file_todopia_sync_v1_entities_proto_msgTypes[13]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -3048,7 +3418,7 @@ func (x *ExternalCalendar) String() string {
 func (*ExternalCalendar) ProtoMessage() {}
 
 func (x *ExternalCalendar) ProtoReflect() protoreflect.Message {
-	mi := &file_todopia_sync_v1_entities_proto_msgTypes[11]
+	mi := &file_todopia_sync_v1_entities_proto_msgTypes[13]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -3061,7 +3431,7 @@ func (x *ExternalCalendar) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ExternalCalendar.ProtoReflect.Descriptor instead.
 func (*ExternalCalendar) Descriptor() ([]byte, []int) {
-	return file_todopia_sync_v1_entities_proto_rawDescGZIP(), []int{11}
+	return file_todopia_sync_v1_entities_proto_rawDescGZIP(), []int{13}
 }
 
 func (x *ExternalCalendar) GetId() string {
@@ -3186,7 +3556,7 @@ type ExternalEvent struct {
 
 func (x *ExternalEvent) Reset() {
 	*x = ExternalEvent{}
-	mi := &file_todopia_sync_v1_entities_proto_msgTypes[12]
+	mi := &file_todopia_sync_v1_entities_proto_msgTypes[14]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -3198,7 +3568,7 @@ func (x *ExternalEvent) String() string {
 func (*ExternalEvent) ProtoMessage() {}
 
 func (x *ExternalEvent) ProtoReflect() protoreflect.Message {
-	mi := &file_todopia_sync_v1_entities_proto_msgTypes[12]
+	mi := &file_todopia_sync_v1_entities_proto_msgTypes[14]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -3211,7 +3581,7 @@ func (x *ExternalEvent) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ExternalEvent.ProtoReflect.Descriptor instead.
 func (*ExternalEvent) Descriptor() ([]byte, []int) {
-	return file_todopia_sync_v1_entities_proto_rawDescGZIP(), []int{12}
+	return file_todopia_sync_v1_entities_proto_rawDescGZIP(), []int{14}
 }
 
 func (x *ExternalEvent) GetId() string {
@@ -3385,7 +3755,7 @@ type Entitlement struct {
 
 func (x *Entitlement) Reset() {
 	*x = Entitlement{}
-	mi := &file_todopia_sync_v1_entities_proto_msgTypes[13]
+	mi := &file_todopia_sync_v1_entities_proto_msgTypes[15]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -3397,7 +3767,7 @@ func (x *Entitlement) String() string {
 func (*Entitlement) ProtoMessage() {}
 
 func (x *Entitlement) ProtoReflect() protoreflect.Message {
-	mi := &file_todopia_sync_v1_entities_proto_msgTypes[13]
+	mi := &file_todopia_sync_v1_entities_proto_msgTypes[15]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -3410,7 +3780,7 @@ func (x *Entitlement) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use Entitlement.ProtoReflect.Descriptor instead.
 func (*Entitlement) Descriptor() ([]byte, []int) {
-	return file_todopia_sync_v1_entities_proto_rawDescGZIP(), []int{13}
+	return file_todopia_sync_v1_entities_proto_rawDescGZIP(), []int{15}
 }
 
 func (x *Entitlement) GetId() string {
@@ -3502,7 +3872,7 @@ const file_todopia_sync_v1_entities_proto_rawDesc = "" +
 	"\n" +
 	"deleted_at\x18\v \x01(\v2\x1a.google.protobuf.TimestampR\tdeletedAt\x12$\n" +
 	"\x0etrash_batch_id\x18\f \x01(\tR\ftrashBatchId\x120\n" +
-	"\x05cover\x18\r \x01(\v2\x1a.todopia.sync.v1.TaskCoverR\x05cover\"\xb0\b\n" +
+	"\x05cover\x18\r \x01(\v2\x1a.todopia.sync.v1.TaskCoverR\x05cover\"\xed\b\n" +
 	"\x04Task\x12\x0e\n" +
 	"\x02id\x18\x01 \x01(\tR\x02id\x12!\n" +
 	"\fworkspace_id\x18\x02 \x01(\tR\vworkspaceId\x12\x17\n" +
@@ -3535,7 +3905,9 @@ const file_todopia_sync_v1_entities_proto_rawDesc = "" +
 	"\aexdates\x18\x17 \x03(\tR\aexdates\x127\n" +
 	"\treminders\x18\x18 \x03(\v2\x19.todopia.sync.v1.ReminderR\treminders\x120\n" +
 	"\x05cover\x18\x19 \x01(\v2\x1a.todopia.sync.v1.TaskCoverR\x05cover\x12&\n" +
-	"\x0fheader_sort_key\x18\x1a \x01(\tR\rheaderSortKey\"e\n" +
+	"\x0fheader_sort_key\x18\x1a \x01(\tR\rheaderSortKey\x12\x17\n" +
+	"\agoal_id\x18\x1b \x01(\tR\x06goalId\x12\"\n" +
+	"\rgoal_sort_key\x18\x1c \x01(\tR\vgoalSortKey\"e\n" +
 	"\bReminder\x12\x1f\n" +
 	"\n" +
 	"before_min\x18\x01 \x01(\rH\x00R\tbeforeMin\x120\n" +
@@ -3567,7 +3939,47 @@ const file_todopia_sync_v1_entities_proto_rawDesc = "" +
 	"updated_at\x18\a \x01(\v2\x1a.google.protobuf.TimestampR\tupdatedAt\x129\n" +
 	"\n" +
 	"deleted_at\x18\b \x01(\v2\x1a.google.protobuf.TimestampR\tdeletedAt\x12$\n" +
-	"\x0etrash_batch_id\x18\t \x01(\tR\ftrashBatchId\"\xe2\x01\n" +
+	"\x0etrash_batch_id\x18\t \x01(\tR\ftrashBatchId\"\xa2\x04\n" +
+	"\x04Goal\x12\x0e\n" +
+	"\x02id\x18\x01 \x01(\tR\x02id\x12!\n" +
+	"\fworkspace_id\x18\x02 \x01(\tR\vworkspaceId\x12\x14\n" +
+	"\x05title\x18\x03 \x01(\tR\x05title\x12\x14\n" +
+	"\x05color\x18\x04 \x01(\tR\x05color\x12\x12\n" +
+	"\x04unit\x18\x05 \x01(\tR\x04unit\x12\x16\n" +
+	"\x06prefix\x18\x06 \x01(\tR\x06prefix\x12\x1f\n" +
+	"\vstart_value\x18\a \x01(\x01R\n" +
+	"startValue\x12\x1d\n" +
+	"\n" +
+	"start_date\x18\b \x01(\tR\tstartDate\x12!\n" +
+	"\ftarget_value\x18\t \x01(\x01R\vtargetValue\x12\x1a\n" +
+	"\bdeadline\x18\n" +
+	" \x01(\tR\bdeadline\x12\x1e\n" +
+	"\n" +
+	"milestones\x18\v \x03(\x01R\n" +
+	"milestones\x12\x19\n" +
+	"\bsort_key\x18\f \x01(\tR\asortKey\x129\n" +
+	"\n" +
+	"created_at\x18\r \x01(\v2\x1a.google.protobuf.TimestampR\tcreatedAt\x129\n" +
+	"\n" +
+	"updated_at\x18\x0e \x01(\v2\x1a.google.protobuf.TimestampR\tupdatedAt\x129\n" +
+	"\n" +
+	"deleted_at\x18\x0f \x01(\v2\x1a.google.protobuf.TimestampR\tdeletedAt\x12$\n" +
+	"\x0etrash_batch_id\x18\x10 \x01(\tR\ftrashBatchId\"\x92\x03\n" +
+	"\vGoalCheckin\x12\x0e\n" +
+	"\x02id\x18\x01 \x01(\tR\x02id\x12!\n" +
+	"\fworkspace_id\x18\x02 \x01(\tR\vworkspaceId\x12\x17\n" +
+	"\agoal_id\x18\x03 \x01(\tR\x06goalId\x12\x12\n" +
+	"\x04date\x18\x04 \x01(\tR\x04date\x12\x14\n" +
+	"\x05value\x18\x05 \x01(\x01R\x05value\x126\n" +
+	"\x06source\x18\x06 \x01(\x0e2\x1e.todopia.sync.v1.CheckinSourceR\x06source\x129\n" +
+	"\n" +
+	"created_at\x18\a \x01(\v2\x1a.google.protobuf.TimestampR\tcreatedAt\x129\n" +
+	"\n" +
+	"updated_at\x18\b \x01(\v2\x1a.google.protobuf.TimestampR\tupdatedAt\x129\n" +
+	"\n" +
+	"deleted_at\x18\t \x01(\v2\x1a.google.protobuf.TimestampR\tdeletedAt\x12$\n" +
+	"\x0etrash_batch_id\x18\n" +
+	" \x01(\tR\ftrashBatchId\"\xe2\x01\n" +
 	"\aTaskTag\x12\x0e\n" +
 	"\x02id\x18\x01 \x01(\tR\x02id\x12!\n" +
 	"\fworkspace_id\x18\x02 \x01(\tR\vworkspaceId\x12\x17\n" +
@@ -3576,7 +3988,7 @@ const file_todopia_sync_v1_entities_proto_rawDesc = "" +
 	"\n" +
 	"created_at\x18\x05 \x01(\v2\x1a.google.protobuf.TimestampR\tcreatedAt\x129\n" +
 	"\n" +
-	"updated_at\x18\x06 \x01(\v2\x1a.google.protobuf.TimestampR\tupdatedAt\"\x85\x0f\n" +
+	"updated_at\x18\x06 \x01(\v2\x1a.google.protobuf.TimestampR\tupdatedAt\"\xab\x0f\n" +
 	"\fUserSettings\x12\x0e\n" +
 	"\x02id\x18\x01 \x01(\tR\x02id\x12!\n" +
 	"\fworkspace_id\x18\x02 \x01(\tR\vworkspaceId\x12\x17\n" +
@@ -3632,7 +4044,8 @@ const file_todopia_sync_v1_entities_proto_rawDesc = "" +
 	"\x12onboarding_pending\x18' \x01(\bR\x11onboardingPending\x12&\n" +
 	"\x0fdone_keeps_date\x18( \x01(\bR\rdoneKeepsDate\x12(\n" +
 	"\x10delete_needs_mod\x18) \x01(\bR\x0edeleteNeedsMod\x12*\n" +
-	"\x11weekly_report_off\x18* \x01(\bR\x0fweeklyReportOff\"\xde\x04\n" +
+	"\x11weekly_report_off\x18* \x01(\bR\x0fweeklyReportOff\x12$\n" +
+	"\x0epinned_goal_id\x18+ \x01(\tR\fpinnedGoalId\"\xde\x04\n" +
 	"\n" +
 	"Attachment\x12\x0e\n" +
 	"\x02id\x18\x01 \x01(\tR\x02id\x12!\n" +
@@ -3728,7 +4141,7 @@ const file_todopia_sync_v1_entities_proto_rawDesc = "" +
 	"\x0epayment_failed\x18\a \x01(\bR\rpaymentFailed\x12>\n" +
 	"\rtrial_ends_at\x18\b \x01(\v2\x1a.google.protobuf.TimestampR\vtrialEndsAt\x129\n" +
 	"\n" +
-	"updated_at\x18\t \x01(\v2\x1a.google.protobuf.TimestampR\tupdatedAt*\xc1\x02\n" +
+	"updated_at\x18\t \x01(\v2\x1a.google.protobuf.TimestampR\tupdatedAt*\xf5\x02\n" +
 	"\n" +
 	"EntityKind\x12\x1b\n" +
 	"\x17ENTITY_KIND_UNSPECIFIED\x10\x00\x12\x14\n" +
@@ -3742,7 +4155,9 @@ const file_todopia_sync_v1_entities_proto_rawDesc = "" +
 	"\x1dENTITY_KIND_EXTERNAL_CALENDAR\x10\b\x12\x1e\n" +
 	"\x1aENTITY_KIND_EXTERNAL_EVENT\x10\t\x12\x1b\n" +
 	"\x17ENTITY_KIND_ENTITLEMENT\x10\n" +
-	"*c\n" +
+	"\x12\x14\n" +
+	"\x10ENTITY_KIND_GOAL\x10\v\x12\x1c\n" +
+	"\x18ENTITY_KIND_GOAL_CHECKIN\x10\f*c\n" +
 	"\x02Op\x12\x12\n" +
 	"\x0eOP_UNSPECIFIED\x10\x00\x12\r\n" +
 	"\tOP_CREATE\x10\x01\x12\r\n" +
@@ -3791,7 +4206,10 @@ const file_todopia_sync_v1_entities_proto_rawDesc = "" +
 	"\x15REJECT_CODE_FORBIDDEN\x10\b\x12\x1e\n" +
 	"\x1aREJECT_CODE_QUOTA_EXCEEDED\x10\t\x12 \n" +
 	"\x1cREJECT_CODE_PAYMENT_REQUIRED\x10\n" +
-	"*S\n" +
+	"*J\n" +
+	"\rCheckinSource\x12\x1e\n" +
+	"\x1aCHECKIN_SOURCE_UNSPECIFIED\x10\x00\x12\x19\n" +
+	"\x15CHECKIN_SOURCE_MANUAL\x10\x01*S\n" +
 	"\n" +
 	"TimeFormat\x12\x1b\n" +
 	"\x17TIME_FORMAT_UNSPECIFIED\x10\x00\x12\x13\n" +
@@ -3893,8 +4311,8 @@ func file_todopia_sync_v1_entities_proto_rawDescGZIP() []byte {
 	return file_todopia_sync_v1_entities_proto_rawDescData
 }
 
-var file_todopia_sync_v1_entities_proto_enumTypes = make([]protoimpl.EnumInfo, 25)
-var file_todopia_sync_v1_entities_proto_msgTypes = make([]protoimpl.MessageInfo, 14)
+var file_todopia_sync_v1_entities_proto_enumTypes = make([]protoimpl.EnumInfo, 26)
+var file_todopia_sync_v1_entities_proto_msgTypes = make([]protoimpl.MessageInfo, 16)
 var file_todopia_sync_v1_entities_proto_goTypes = []any{
 	(EntityKind)(0),               // 0: todopia.sync.v1.EntityKind
 	(Op)(0),                       // 1: todopia.sync.v1.Op
@@ -3904,104 +4322,114 @@ var file_todopia_sync_v1_entities_proto_goTypes = []any{
 	(RepeatMode)(0),               // 5: todopia.sync.v1.RepeatMode
 	(CoverSource)(0),              // 6: todopia.sync.v1.CoverSource
 	(RejectCode)(0),               // 7: todopia.sync.v1.RejectCode
-	(TimeFormat)(0),               // 8: todopia.sync.v1.TimeFormat
-	(CompletionSound)(0),          // 9: todopia.sync.v1.CompletionSound
-	(CursorSize)(0),               // 10: todopia.sync.v1.CursorSize
-	(SidebarCovers)(0),            // 11: todopia.sync.v1.SidebarCovers
-	(AppIcon)(0),                  // 12: todopia.sync.v1.AppIcon
-	(WeatherMode)(0),              // 13: todopia.sync.v1.WeatherMode
-	(TemperatureUnit)(0),          // 14: todopia.sync.v1.TemperatureUnit
-	(MascotLighting)(0),           // 15: todopia.sync.v1.MascotLighting
-	(AttachmentKind)(0),           // 16: todopia.sync.v1.AttachmentKind
-	(UploadState)(0),              // 17: todopia.sync.v1.UploadState
-	(CalendarProvider)(0),         // 18: todopia.sync.v1.CalendarProvider
-	(CalendarAccountState)(0),     // 19: todopia.sync.v1.CalendarAccountState
-	(CalendarAccess)(0),           // 20: todopia.sync.v1.CalendarAccess
-	(CalendarLoadState)(0),        // 21: todopia.sync.v1.CalendarLoadState
-	(EventResponse)(0),            // 22: todopia.sync.v1.EventResponse
-	(EventKind)(0),                // 23: todopia.sync.v1.EventKind
-	(Plan)(0),                     // 24: todopia.sync.v1.Plan
-	(*Workspace)(nil),             // 25: todopia.sync.v1.Workspace
-	(*List)(nil),                  // 26: todopia.sync.v1.List
-	(*Task)(nil),                  // 27: todopia.sync.v1.Task
-	(*Reminder)(nil),              // 28: todopia.sync.v1.Reminder
-	(*DayReminder)(nil),           // 29: todopia.sync.v1.DayReminder
-	(*TaskCover)(nil),             // 30: todopia.sync.v1.TaskCover
-	(*Tag)(nil),                   // 31: todopia.sync.v1.Tag
-	(*TaskTag)(nil),               // 32: todopia.sync.v1.TaskTag
-	(*UserSettings)(nil),          // 33: todopia.sync.v1.UserSettings
-	(*Attachment)(nil),            // 34: todopia.sync.v1.Attachment
-	(*CalendarAccount)(nil),       // 35: todopia.sync.v1.CalendarAccount
-	(*ExternalCalendar)(nil),      // 36: todopia.sync.v1.ExternalCalendar
-	(*ExternalEvent)(nil),         // 37: todopia.sync.v1.ExternalEvent
-	(*Entitlement)(nil),           // 38: todopia.sync.v1.Entitlement
-	(*timestamppb.Timestamp)(nil), // 39: google.protobuf.Timestamp
+	(CheckinSource)(0),            // 8: todopia.sync.v1.CheckinSource
+	(TimeFormat)(0),               // 9: todopia.sync.v1.TimeFormat
+	(CompletionSound)(0),          // 10: todopia.sync.v1.CompletionSound
+	(CursorSize)(0),               // 11: todopia.sync.v1.CursorSize
+	(SidebarCovers)(0),            // 12: todopia.sync.v1.SidebarCovers
+	(AppIcon)(0),                  // 13: todopia.sync.v1.AppIcon
+	(WeatherMode)(0),              // 14: todopia.sync.v1.WeatherMode
+	(TemperatureUnit)(0),          // 15: todopia.sync.v1.TemperatureUnit
+	(MascotLighting)(0),           // 16: todopia.sync.v1.MascotLighting
+	(AttachmentKind)(0),           // 17: todopia.sync.v1.AttachmentKind
+	(UploadState)(0),              // 18: todopia.sync.v1.UploadState
+	(CalendarProvider)(0),         // 19: todopia.sync.v1.CalendarProvider
+	(CalendarAccountState)(0),     // 20: todopia.sync.v1.CalendarAccountState
+	(CalendarAccess)(0),           // 21: todopia.sync.v1.CalendarAccess
+	(CalendarLoadState)(0),        // 22: todopia.sync.v1.CalendarLoadState
+	(EventResponse)(0),            // 23: todopia.sync.v1.EventResponse
+	(EventKind)(0),                // 24: todopia.sync.v1.EventKind
+	(Plan)(0),                     // 25: todopia.sync.v1.Plan
+	(*Workspace)(nil),             // 26: todopia.sync.v1.Workspace
+	(*List)(nil),                  // 27: todopia.sync.v1.List
+	(*Task)(nil),                  // 28: todopia.sync.v1.Task
+	(*Reminder)(nil),              // 29: todopia.sync.v1.Reminder
+	(*DayReminder)(nil),           // 30: todopia.sync.v1.DayReminder
+	(*TaskCover)(nil),             // 31: todopia.sync.v1.TaskCover
+	(*Tag)(nil),                   // 32: todopia.sync.v1.Tag
+	(*Goal)(nil),                  // 33: todopia.sync.v1.Goal
+	(*GoalCheckin)(nil),           // 34: todopia.sync.v1.GoalCheckin
+	(*TaskTag)(nil),               // 35: todopia.sync.v1.TaskTag
+	(*UserSettings)(nil),          // 36: todopia.sync.v1.UserSettings
+	(*Attachment)(nil),            // 37: todopia.sync.v1.Attachment
+	(*CalendarAccount)(nil),       // 38: todopia.sync.v1.CalendarAccount
+	(*ExternalCalendar)(nil),      // 39: todopia.sync.v1.ExternalCalendar
+	(*ExternalEvent)(nil),         // 40: todopia.sync.v1.ExternalEvent
+	(*Entitlement)(nil),           // 41: todopia.sync.v1.Entitlement
+	(*timestamppb.Timestamp)(nil), // 42: google.protobuf.Timestamp
 }
 var file_todopia_sync_v1_entities_proto_depIdxs = []int32{
 	2,  // 0: todopia.sync.v1.List.kind:type_name -> todopia.sync.v1.ListKind
-	39, // 1: todopia.sync.v1.List.created_at:type_name -> google.protobuf.Timestamp
-	39, // 2: todopia.sync.v1.List.updated_at:type_name -> google.protobuf.Timestamp
-	39, // 3: todopia.sync.v1.List.deleted_at:type_name -> google.protobuf.Timestamp
-	30, // 4: todopia.sync.v1.List.cover:type_name -> todopia.sync.v1.TaskCover
+	42, // 1: todopia.sync.v1.List.created_at:type_name -> google.protobuf.Timestamp
+	42, // 2: todopia.sync.v1.List.updated_at:type_name -> google.protobuf.Timestamp
+	42, // 3: todopia.sync.v1.List.deleted_at:type_name -> google.protobuf.Timestamp
+	31, // 4: todopia.sync.v1.List.cover:type_name -> todopia.sync.v1.TaskCover
 	3,  // 5: todopia.sync.v1.Task.status:type_name -> todopia.sync.v1.TaskStatus
-	39, // 6: todopia.sync.v1.Task.completed_at:type_name -> google.protobuf.Timestamp
+	42, // 6: todopia.sync.v1.Task.completed_at:type_name -> google.protobuf.Timestamp
 	4,  // 7: todopia.sync.v1.Task.schedule_kind:type_name -> todopia.sync.v1.ScheduleKind
-	39, // 8: todopia.sync.v1.Task.start_at:type_name -> google.protobuf.Timestamp
-	39, // 9: todopia.sync.v1.Task.end_at:type_name -> google.protobuf.Timestamp
-	39, // 10: todopia.sync.v1.Task.created_at:type_name -> google.protobuf.Timestamp
-	39, // 11: todopia.sync.v1.Task.updated_at:type_name -> google.protobuf.Timestamp
-	39, // 12: todopia.sync.v1.Task.deleted_at:type_name -> google.protobuf.Timestamp
+	42, // 8: todopia.sync.v1.Task.start_at:type_name -> google.protobuf.Timestamp
+	42, // 9: todopia.sync.v1.Task.end_at:type_name -> google.protobuf.Timestamp
+	42, // 10: todopia.sync.v1.Task.created_at:type_name -> google.protobuf.Timestamp
+	42, // 11: todopia.sync.v1.Task.updated_at:type_name -> google.protobuf.Timestamp
+	42, // 12: todopia.sync.v1.Task.deleted_at:type_name -> google.protobuf.Timestamp
 	5,  // 13: todopia.sync.v1.Task.repeat_mode:type_name -> todopia.sync.v1.RepeatMode
-	28, // 14: todopia.sync.v1.Task.reminders:type_name -> todopia.sync.v1.Reminder
-	30, // 15: todopia.sync.v1.Task.cover:type_name -> todopia.sync.v1.TaskCover
-	29, // 16: todopia.sync.v1.Reminder.day:type_name -> todopia.sync.v1.DayReminder
+	29, // 14: todopia.sync.v1.Task.reminders:type_name -> todopia.sync.v1.Reminder
+	31, // 15: todopia.sync.v1.Task.cover:type_name -> todopia.sync.v1.TaskCover
+	30, // 16: todopia.sync.v1.Reminder.day:type_name -> todopia.sync.v1.DayReminder
 	6,  // 17: todopia.sync.v1.TaskCover.source:type_name -> todopia.sync.v1.CoverSource
-	39, // 18: todopia.sync.v1.Tag.created_at:type_name -> google.protobuf.Timestamp
-	39, // 19: todopia.sync.v1.Tag.updated_at:type_name -> google.protobuf.Timestamp
-	39, // 20: todopia.sync.v1.Tag.deleted_at:type_name -> google.protobuf.Timestamp
-	39, // 21: todopia.sync.v1.TaskTag.created_at:type_name -> google.protobuf.Timestamp
-	39, // 22: todopia.sync.v1.TaskTag.updated_at:type_name -> google.protobuf.Timestamp
-	8,  // 23: todopia.sync.v1.UserSettings.time_format:type_name -> todopia.sync.v1.TimeFormat
-	39, // 24: todopia.sync.v1.UserSettings.created_at:type_name -> google.protobuf.Timestamp
-	39, // 25: todopia.sync.v1.UserSettings.updated_at:type_name -> google.protobuf.Timestamp
-	28, // 26: todopia.sync.v1.UserSettings.default_reminders_timed:type_name -> todopia.sync.v1.Reminder
-	28, // 27: todopia.sync.v1.UserSettings.default_reminders_all_day:type_name -> todopia.sync.v1.Reminder
-	9,  // 28: todopia.sync.v1.UserSettings.completion_sound:type_name -> todopia.sync.v1.CompletionSound
-	10, // 29: todopia.sync.v1.UserSettings.cursor_size:type_name -> todopia.sync.v1.CursorSize
-	11, // 30: todopia.sync.v1.UserSettings.sidebar_covers:type_name -> todopia.sync.v1.SidebarCovers
-	12, // 31: todopia.sync.v1.UserSettings.app_icon:type_name -> todopia.sync.v1.AppIcon
-	15, // 32: todopia.sync.v1.UserSettings.mascot_lighting:type_name -> todopia.sync.v1.MascotLighting
-	13, // 33: todopia.sync.v1.UserSettings.weather:type_name -> todopia.sync.v1.WeatherMode
-	14, // 34: todopia.sync.v1.UserSettings.temperature_unit:type_name -> todopia.sync.v1.TemperatureUnit
-	16, // 35: todopia.sync.v1.Attachment.kind:type_name -> todopia.sync.v1.AttachmentKind
-	17, // 36: todopia.sync.v1.Attachment.upload_state:type_name -> todopia.sync.v1.UploadState
-	39, // 37: todopia.sync.v1.Attachment.created_at:type_name -> google.protobuf.Timestamp
-	39, // 38: todopia.sync.v1.Attachment.updated_at:type_name -> google.protobuf.Timestamp
-	18, // 39: todopia.sync.v1.CalendarAccount.provider:type_name -> todopia.sync.v1.CalendarProvider
-	19, // 40: todopia.sync.v1.CalendarAccount.state:type_name -> todopia.sync.v1.CalendarAccountState
-	39, // 41: todopia.sync.v1.CalendarAccount.last_synced_at:type_name -> google.protobuf.Timestamp
-	39, // 42: todopia.sync.v1.CalendarAccount.created_at:type_name -> google.protobuf.Timestamp
-	39, // 43: todopia.sync.v1.CalendarAccount.updated_at:type_name -> google.protobuf.Timestamp
-	20, // 44: todopia.sync.v1.ExternalCalendar.access:type_name -> todopia.sync.v1.CalendarAccess
-	21, // 45: todopia.sync.v1.ExternalCalendar.load_state:type_name -> todopia.sync.v1.CalendarLoadState
-	39, // 46: todopia.sync.v1.ExternalCalendar.created_at:type_name -> google.protobuf.Timestamp
-	39, // 47: todopia.sync.v1.ExternalCalendar.updated_at:type_name -> google.protobuf.Timestamp
-	4,  // 48: todopia.sync.v1.ExternalEvent.schedule_kind:type_name -> todopia.sync.v1.ScheduleKind
-	39, // 49: todopia.sync.v1.ExternalEvent.start_at:type_name -> google.protobuf.Timestamp
-	39, // 50: todopia.sync.v1.ExternalEvent.end_at:type_name -> google.protobuf.Timestamp
-	22, // 51: todopia.sync.v1.ExternalEvent.response:type_name -> todopia.sync.v1.EventResponse
-	23, // 52: todopia.sync.v1.ExternalEvent.kind:type_name -> todopia.sync.v1.EventKind
-	39, // 53: todopia.sync.v1.ExternalEvent.created_at:type_name -> google.protobuf.Timestamp
-	39, // 54: todopia.sync.v1.ExternalEvent.updated_at:type_name -> google.protobuf.Timestamp
-	24, // 55: todopia.sync.v1.Entitlement.plan:type_name -> todopia.sync.v1.Plan
-	39, // 56: todopia.sync.v1.Entitlement.access_until:type_name -> google.protobuf.Timestamp
-	39, // 57: todopia.sync.v1.Entitlement.trial_ends_at:type_name -> google.protobuf.Timestamp
-	39, // 58: todopia.sync.v1.Entitlement.updated_at:type_name -> google.protobuf.Timestamp
-	59, // [59:59] is the sub-list for method output_type
-	59, // [59:59] is the sub-list for method input_type
-	59, // [59:59] is the sub-list for extension type_name
-	59, // [59:59] is the sub-list for extension extendee
-	0,  // [0:59] is the sub-list for field type_name
+	42, // 18: todopia.sync.v1.Tag.created_at:type_name -> google.protobuf.Timestamp
+	42, // 19: todopia.sync.v1.Tag.updated_at:type_name -> google.protobuf.Timestamp
+	42, // 20: todopia.sync.v1.Tag.deleted_at:type_name -> google.protobuf.Timestamp
+	42, // 21: todopia.sync.v1.Goal.created_at:type_name -> google.protobuf.Timestamp
+	42, // 22: todopia.sync.v1.Goal.updated_at:type_name -> google.protobuf.Timestamp
+	42, // 23: todopia.sync.v1.Goal.deleted_at:type_name -> google.protobuf.Timestamp
+	8,  // 24: todopia.sync.v1.GoalCheckin.source:type_name -> todopia.sync.v1.CheckinSource
+	42, // 25: todopia.sync.v1.GoalCheckin.created_at:type_name -> google.protobuf.Timestamp
+	42, // 26: todopia.sync.v1.GoalCheckin.updated_at:type_name -> google.protobuf.Timestamp
+	42, // 27: todopia.sync.v1.GoalCheckin.deleted_at:type_name -> google.protobuf.Timestamp
+	42, // 28: todopia.sync.v1.TaskTag.created_at:type_name -> google.protobuf.Timestamp
+	42, // 29: todopia.sync.v1.TaskTag.updated_at:type_name -> google.protobuf.Timestamp
+	9,  // 30: todopia.sync.v1.UserSettings.time_format:type_name -> todopia.sync.v1.TimeFormat
+	42, // 31: todopia.sync.v1.UserSettings.created_at:type_name -> google.protobuf.Timestamp
+	42, // 32: todopia.sync.v1.UserSettings.updated_at:type_name -> google.protobuf.Timestamp
+	29, // 33: todopia.sync.v1.UserSettings.default_reminders_timed:type_name -> todopia.sync.v1.Reminder
+	29, // 34: todopia.sync.v1.UserSettings.default_reminders_all_day:type_name -> todopia.sync.v1.Reminder
+	10, // 35: todopia.sync.v1.UserSettings.completion_sound:type_name -> todopia.sync.v1.CompletionSound
+	11, // 36: todopia.sync.v1.UserSettings.cursor_size:type_name -> todopia.sync.v1.CursorSize
+	12, // 37: todopia.sync.v1.UserSettings.sidebar_covers:type_name -> todopia.sync.v1.SidebarCovers
+	13, // 38: todopia.sync.v1.UserSettings.app_icon:type_name -> todopia.sync.v1.AppIcon
+	16, // 39: todopia.sync.v1.UserSettings.mascot_lighting:type_name -> todopia.sync.v1.MascotLighting
+	14, // 40: todopia.sync.v1.UserSettings.weather:type_name -> todopia.sync.v1.WeatherMode
+	15, // 41: todopia.sync.v1.UserSettings.temperature_unit:type_name -> todopia.sync.v1.TemperatureUnit
+	17, // 42: todopia.sync.v1.Attachment.kind:type_name -> todopia.sync.v1.AttachmentKind
+	18, // 43: todopia.sync.v1.Attachment.upload_state:type_name -> todopia.sync.v1.UploadState
+	42, // 44: todopia.sync.v1.Attachment.created_at:type_name -> google.protobuf.Timestamp
+	42, // 45: todopia.sync.v1.Attachment.updated_at:type_name -> google.protobuf.Timestamp
+	19, // 46: todopia.sync.v1.CalendarAccount.provider:type_name -> todopia.sync.v1.CalendarProvider
+	20, // 47: todopia.sync.v1.CalendarAccount.state:type_name -> todopia.sync.v1.CalendarAccountState
+	42, // 48: todopia.sync.v1.CalendarAccount.last_synced_at:type_name -> google.protobuf.Timestamp
+	42, // 49: todopia.sync.v1.CalendarAccount.created_at:type_name -> google.protobuf.Timestamp
+	42, // 50: todopia.sync.v1.CalendarAccount.updated_at:type_name -> google.protobuf.Timestamp
+	21, // 51: todopia.sync.v1.ExternalCalendar.access:type_name -> todopia.sync.v1.CalendarAccess
+	22, // 52: todopia.sync.v1.ExternalCalendar.load_state:type_name -> todopia.sync.v1.CalendarLoadState
+	42, // 53: todopia.sync.v1.ExternalCalendar.created_at:type_name -> google.protobuf.Timestamp
+	42, // 54: todopia.sync.v1.ExternalCalendar.updated_at:type_name -> google.protobuf.Timestamp
+	4,  // 55: todopia.sync.v1.ExternalEvent.schedule_kind:type_name -> todopia.sync.v1.ScheduleKind
+	42, // 56: todopia.sync.v1.ExternalEvent.start_at:type_name -> google.protobuf.Timestamp
+	42, // 57: todopia.sync.v1.ExternalEvent.end_at:type_name -> google.protobuf.Timestamp
+	23, // 58: todopia.sync.v1.ExternalEvent.response:type_name -> todopia.sync.v1.EventResponse
+	24, // 59: todopia.sync.v1.ExternalEvent.kind:type_name -> todopia.sync.v1.EventKind
+	42, // 60: todopia.sync.v1.ExternalEvent.created_at:type_name -> google.protobuf.Timestamp
+	42, // 61: todopia.sync.v1.ExternalEvent.updated_at:type_name -> google.protobuf.Timestamp
+	25, // 62: todopia.sync.v1.Entitlement.plan:type_name -> todopia.sync.v1.Plan
+	42, // 63: todopia.sync.v1.Entitlement.access_until:type_name -> google.protobuf.Timestamp
+	42, // 64: todopia.sync.v1.Entitlement.trial_ends_at:type_name -> google.protobuf.Timestamp
+	42, // 65: todopia.sync.v1.Entitlement.updated_at:type_name -> google.protobuf.Timestamp
+	66, // [66:66] is the sub-list for method output_type
+	66, // [66:66] is the sub-list for method input_type
+	66, // [66:66] is the sub-list for extension type_name
+	66, // [66:66] is the sub-list for extension extendee
+	0,  // [0:66] is the sub-list for field type_name
 }
 
 func init() { file_todopia_sync_v1_entities_proto_init() }
@@ -4018,8 +4446,8 @@ func file_todopia_sync_v1_entities_proto_init() {
 		File: protoimpl.DescBuilder{
 			GoPackagePath: reflect.TypeOf(x{}).PkgPath(),
 			RawDescriptor: unsafe.Slice(unsafe.StringData(file_todopia_sync_v1_entities_proto_rawDesc), len(file_todopia_sync_v1_entities_proto_rawDesc)),
-			NumEnums:      25,
-			NumMessages:   14,
+			NumEnums:      26,
+			NumMessages:   16,
 			NumExtensions: 0,
 			NumServices:   0,
 		},

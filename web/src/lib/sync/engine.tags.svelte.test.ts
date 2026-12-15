@@ -11,7 +11,7 @@ import { list, mut, tag, task, taskTag, ts } from "../../../test/sync-fixtures";
 
 // M2c: the tag and task_tag kinds (spec §4, ADR 0007).
 
-const KINDS = "attachment,calendar_account,entitlement,external_calendar,external_event,list,tag,task,task_tag,user_settings+trash"; // meta `kinds:<ws>`: the kind set + the snapshot shape (ADR 0016)
+const KINDS = "attachment,calendar_account,entitlement,external_calendar,external_event,goal,goal_checkin,list,tag,task,task_tag,user_settings+trash"; // meta `kinds:<ws>`: the kind set + the snapshot shape (ADR 0016)
 
 let env: Env | undefined;
 

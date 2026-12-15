@@ -8,6 +8,7 @@ afterEach(() => {
   vi.doUnmock("./tree-keys");
   vi.doUnmock("../../widgets/TagGroupRow.svelte");
   vi.doUnmock("./drafts");
+  vi.doUnmock("./GoalRows.svelte");
   vi.resetModules();
 });
 
@@ -15,6 +16,7 @@ const cases = [
   { name: "tree keys", loader: "./tree-keys-chunk", load: "loadTreeKeys", loaded: "loadedTreeKeys", target: "./tree-keys" },
   { name: "tag group row", loader: "./tag-group-chunk", load: "loadTagGroupRow", loaded: "loadedTagGroupRow", target: "../../widgets/TagGroupRow.svelte" },
   { name: "inline drafts", loader: "./drafts-chunk", load: "loadDrafts", loaded: "loadedDrafts", target: "./drafts" },
+  { name: "goal rows", loader: "./goal-rows-chunk", load: "loadGoalRows", loaded: "loadedGoalRows", target: "./GoalRows.svelte" },
 ] as const;
 
 describe.each(cases)("$name loader", (c) => {

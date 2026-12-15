@@ -172,6 +172,9 @@ func TestTaskValidate(t *testing.T) {
 		{"header sort key ok", func(x *task.Task) { x.HeaderSortKey = "a1" }, planner.OpCreate, fOK, nil},
 		{"bad header sort key", func(x *task.Task) { x.HeaderSortKey = "a0" }, planner.OpCreate, fOK, c(planner.CodeInvalid)},
 		{"bad header sort key char", func(x *task.Task) { x.HeaderSortKey = "a-1" }, planner.OpCreate, fOK, c(planner.CodeInvalid)},
+		{"goal sort key empty ok", func(x *task.Task) { x.GoalSortKey = "" }, planner.OpCreate, fOK, nil},
+		{"goal sort key ok", func(x *task.Task) { x.GoalSortKey = "a1" }, planner.OpCreate, fOK, nil},
+		{"bad goal sort key", func(x *task.Task) { x.GoalSortKey = "a0" }, planner.OpCreate, fOK, c(planner.CodeInvalid)},
 
 		{"repeat all_day ok", func(x *task.Task) { allDay(x); x.RRule = "FREQ=DAILY" }, planner.OpCreate, fOK, nil},
 		{"repeat timed ok", func(x *task.Task) { timed(x); x.RRule = "FREQ=WEEKLY;BYDAY=MO,TH"; x.RepeatMode = task.RepeatDue }, planner.OpUpdate,
@@ -420,6 +423,7 @@ func TestTaskRejectsNUL(t *testing.T) {
 		"description_md":  func(x *task.Task) { x.DescriptionMD = "\x00" },
 		"sort_key":        func(x *task.Task) { x.SortKey = "a1\x00" },
 		"header_sort_key": func(x *task.Task) { x.HeaderSortKey = "a1\x00" },
+		"goal_sort_key":   func(x *task.Task) { x.GoalSortKey = "a1\x00" },
 		"tz": func(x *task.Task) {
 			x.ScheduleKind, x.StartAt, x.EndAt, x.TZ = task.ScheduleTimed, &start, &end, "Europe/Kyiv\x00"
 		},
@@ -738,3 +742,135 @@ func TestNormalizeClosedAt(t *testing.T) {
 		t.Fatalf("an open create keeps completed_at %v", open.CompletedAt)
 	}
 }
+
+// Task.goal_id (goals spec §4.3) is checked only when it is set on a create or changes on an update: an unchanged
+// link to a goal trashed since is never re-checked (Review Focus 2), and "" is always valid. A create never loses its
+// task over its goal (Ruling R7): a trashed goal of the workspace is accepted (the link dangles) and a missing one is
+// dropped by NormalizeGoal; only a goal of another workspace is refused.
+func TestTaskGoal(t *testing.T) {
+	g, other := uuid.New(), uuid.New()
+	linked := func() task.Task { x := base(); x.GoalID = &g; return x }
+	okGoal := func(f task.Facts) task.Facts {
+		f.GoalChecked, f.GoalFound, f.GoalLive, f.GoalSameWS = true, true, true, true
+		return f
+	}
+	withPrev := func(f task.Facts, p task.Task) task.Facts { f.Prev = &p; return f }
+	invalidCode := planner.CodeInvalid
+	invalid := &invalidCode
+	tests := []struct {
+		name string
+		next task.Task
+		op   planner.Op
+		f    task.Facts
+		want *planner.Code
+	}{
+		{"create without a goal", base(), planner.OpCreate, okList, nil},
+		{"create with a live goal", linked(), planner.OpCreate, okGoal(okList), nil},
+		{"create with a trashed goal", linked(), planner.OpCreate, func() task.Facts { f := okGoal(okList); f.GoalLive = false; return f }(), nil},
+		{"create with a goal of another workspace", linked(), planner.OpCreate, func() task.Facts { f := okGoal(okList); f.GoalSameWS = false; return f }(), invalid},
+		{"update linking a missing goal", linked(), planner.OpUpdate, func() task.Facts {
+			f := withPrev(okList, base())
+			f.GoalChecked = true
+			return f
+		}(), invalid},
+		{"update linking a goal of another workspace", linked(), planner.OpUpdate, func() task.Facts { f := okGoal(withPrev(okList, base())); f.GoalSameWS = false; return f }(), invalid},
+		{"update linking a live goal", linked(), planner.OpUpdate, okGoal(withPrev(okList, base())), nil},
+		{"update linking a trashed goal", linked(), planner.OpUpdate, func() task.Facts { f := okGoal(withPrev(okList, base())); f.GoalLive = false; return f }(), invalid},
+		{"update moving to another goal, trashed", linked(), planner.OpUpdate, func() task.Facts {
+			p := base()
+			p.GoalID = &other
+			f := okGoal(withPrev(okList, p))
+			f.GoalLive = false
+			return f
+		}(), invalid},
+		{"update keeping a dangling link", linked(), planner.OpUpdate, withPrev(okList, linked()), nil},
+		{"update clearing a dangling link", base(), planner.OpUpdate, withPrev(okList, linked()), nil},
+	}
+	for _, tc := range tests {
+		t.Run(tc.name, func(t *testing.T) {
+			e := task.Validate(tc.next, tc.op, tc.f)
+			switch {
+			case tc.want == nil && e != nil:
+				t.Fatalf("want accepted, got %v", e)
+			case tc.want != nil && (e == nil || e.Code != *tc.want):
+				t.Fatalf("want code %d, got %v", *tc.want, e)
+			}
+		})
+	}
+	same := linked()
+	moved := linked()
+	moved.GoalID = &other
+	for _, tc := range []struct {
+		name       string
+		prev, next *task.Task
+		want       bool
+	}{
+		{"create without a goal", nil, func() *task.Task { x := base(); return &x }(), false},
+		{"create with a goal", nil, &same, true},
+		{"unchanged", &same, &same, false},
+		{"changed", &same, &moved, true},
+		{"set", func() *task.Task { x := base(); return &x }(), &same, true},
+		{"cleared", &same, func() *task.Task { x := base(); return &x }(), false},
+	} {
+		if got := task.GoalChanged(tc.prev, tc.next); got != tc.want {
+			t.Errorf("GoalChanged %s = %v, want %v", tc.name, got, tc.want)
+		}
+	}
+}
+
+// NormalizeGoal drops the link of a create whose goal does not exist at all (Ruling R7: the task lands, its link reads as
+// none anyway); a found goal, an update and unloaded facts are left alone.
+func TestNormalizeGoal(t *testing.T) {
+	g := uuid.New()
+	for _, tc := range []struct {
+		name string
+		f    task.Facts
+		keep bool
+	}{
+		{"create, goal missing", task.Facts{GoalChecked: true}, false},
+		{"create, goal trashed", task.Facts{GoalChecked: true, GoalFound: true, GoalSameWS: true}, true},
+		{"create, goal of another workspace", task.Facts{GoalChecked: true, GoalFound: true}, true},
+		{"create, facts not loaded", task.Facts{}, true},
+		{"update, goal missing", task.Facts{Prev: &task.Task{}, GoalChecked: true}, true},
+	} {
+		x := base()
+		x.GoalID = &g
+		x.GoalSortKey = "a1"
+		task.NormalizeGoal(&x, tc.f)
+		if (x.GoalID != nil) != tc.keep || (x.GoalSortKey != "") != tc.keep {
+			t.Errorf("%s: goal kept = %v (key %q), want %v", tc.name, x.GoalID != nil, x.GoalSortKey, tc.keep)
+		}
+	}
+}
+
+// Task.goal_sort_key (ADR 0069) belongs to the task's goal: Normalize drops it without a goal, and when an update moves
+// the task to another goal (or unlinks it) without setting a key in the same patch; a key set with the new goal stays.
+func TestNormalizeGoalSortKey(t *testing.T) {
+	g, other := uuid.New(), uuid.New()
+	step := func(goal *uuid.UUID, key string) task.Task {
+		x := base()
+		x.GoalID, x.GoalSortKey = goal, key
+		return x
+	}
+	for _, tc := range []struct {
+		name       string
+		prev, next *task.Task
+		want       string
+	}{
+		{"create on a goal keeps its key", nil, ptr(step(&g, "a5")), "a5"},
+		{"create without a goal drops a key", nil, ptr(step(nil, "a5")), ""},
+		{"a reorder keeps the key", ptr(step(&g, "a1")), ptr(step(&g, "a5")), "a5"},
+		{"another field keeps the key", ptr(step(&g, "a1")), ptr(step(&g, "a1")), "a1"},
+		{"unlinked drops the key", ptr(step(&g, "a1")), ptr(step(nil, "a1")), ""},
+		{"another goal drops the key", ptr(step(&g, "a1")), ptr(step(&other, "a1")), ""},
+		{"another goal with a key of its own keeps that", ptr(step(&g, "a1")), ptr(step(&other, "a7")), "a7"},
+	} {
+		x := *tc.next
+		task.Normalize(&x, tc.prev, okList, t0)
+		if x.GoalSortKey != tc.want {
+			t.Errorf("%s: key %q, want %q", tc.name, x.GoalSortKey, tc.want)
+		}
+	}
+}
+
+func ptr[T any](v T) *T { return &v }

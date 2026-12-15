@@ -1,6 +1,7 @@
 import type { Command, CommandContext, SettingsSection, SidePanel } from "../types";
 import { SETTINGS_SECTIONS, settingsSections } from "../settings-sections";
 import { sidebarHidden } from "./sidebar";
+import { leaveGoal } from "./goal";
 
 // App-level commands: undo/redo, the overlays and navigation (spec M1c §2.4, M4a §4.2-§4.3).
 
@@ -180,6 +181,7 @@ export const calendar: Command<"nav.calendar"> = {
   keywords: ["week", "day", "schedule"],
   // Available everywhere: from settings it goes home first; narrow, it shows the calendar pane.
   run: (ctx) => {
+    leaveGoal(ctx);
     if (ctx.ui.route().name !== "home") ctx.ui.navigate({ name: "home" });
     if (ctx.ui.layout().narrow) ctx.ui.showPane("calendar");
     ctx.ui.focus({ kind: "calendar" });

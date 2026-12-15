@@ -181,8 +181,12 @@ func TestSortKeyByteOrder(t *testing.T) {
 		if _, err := pool.Exec(ctx, `INSERT INTO tag (id, workspace_id, name, sort_key) VALUES ($1, $2, 'g', $3)`, id, wid, k); err != nil {
 			t.Fatal(err)
 		}
+		if _, err := pool.Exec(ctx, `INSERT INTO goal (id, workspace_id, title, color, start_value, start_date, target_value, sort_key)
+			VALUES ($1, $2, 'g', 'blue', 0, '2026-01-01', 1, $3)`, id, wid, k); err != nil {
+			t.Fatal(err)
+		}
 	}
-	for _, tbl := range []string{"list", "task", "tag"} {
+	for _, tbl := range []string{"list", "task", "tag", "goal"} {
 		rows, err := pool.Query(ctx, `SELECT sort_key FROM `+tbl+` ORDER BY sort_key`)
 		if err != nil {
 			t.Fatal(err)
@@ -199,5 +203,34 @@ func TestSortKeyByteOrder(t *testing.T) {
 		if len(got) != 3 || got[0] != "B2" || got[1] != "Z1" || got[2] != "a1" {
 			t.Fatalf("%s order = %v, want [B2 Z1 a1]", tbl, got)
 		}
+	}
+}
+
+// Every foreign key of the assistants' tables leads an index, so deleting an account or a workspace (their cascades)
+// and the lookups by owner never scan a table.
+func TestAssistantForeignKeysIndexed(t *testing.T) {
+	pool := dbtest.Pool(t)
+	rows, err := pool.Query(context.Background(), `
+		SELECT c.conrelid::regclass::text || '.' || a.attname
+		FROM pg_constraint c JOIN pg_attribute a ON a.attrelid = c.conrelid AND a.attnum = c.conkey[1]
+		WHERE c.contype = 'f' AND c.conrelid::regclass::text LIKE 'assistant\_%'
+		  AND NOT EXISTS (SELECT 1 FROM pg_index i WHERE i.indrelid = c.conrelid AND i.indkey[0] = c.conkey[1])
+		ORDER BY 1`)
+	if err != nil {
+		t.Fatal(err)
+	}
+	var missing []string
+	for rows.Next() {
+		var col string
+		if err := rows.Scan(&col); err != nil {
+			t.Fatal(err)
+		}
+		missing = append(missing, col)
+	}
+	if err := rows.Err(); err != nil {
+		t.Fatal(err)
+	}
+	if len(missing) > 0 {
+		t.Fatalf("foreign keys without an index: %v", missing)
 	}
 }

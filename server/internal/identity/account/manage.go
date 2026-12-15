@@ -17,7 +17,7 @@ import (
 // ChangePassword replaces the password of cur's user (spec §2.5). The account must have a
 // password (ErrNoPassword: use reset) and current must match it (ErrInvalidCredentials;
 // wrong guesses spend the per-email sign-in-failure budget, *RateLimitedError when empty).
-// Every other session is deleted and its sockets closed; cur stays signed in.
+// Every other session is deleted and its sockets closed; cur stays signed in. Assistant connections are revoked too.
 func (s *Service) ChangePassword(ctx context.Context, cur session.Info, current, pw string) error {
 	if err := password.Check(pw); err != nil {
 		return err
@@ -53,7 +53,10 @@ func (s *Service) ChangePassword(ctx context.Context, cur session.Info, current,
 		if err := q.New(tx).SetUserPassword(ctx, q.SetUserPasswordParams{ID: u.ID, PasswordHash: pgtype.Text{String: hash, Valid: true}}); err != nil {
 			return fmt.Errorf("account: set password: %w", err)
 		}
-		return s.d.Sessions.RevokeAll(ctx, tx, cur.UserID, cur.TokenHash)
+		if err := s.d.Sessions.RevokeAll(ctx, tx, cur.UserID, cur.TokenHash); err != nil {
+			return err
+		}
+		return s.d.Grants.RevokeAll(ctx, tx, cur.UserID)
 	})
 	if err != nil {
 		return err
@@ -73,7 +76,13 @@ func (s *Service) SignOut(ctx context.Context, cur session.Info) error {
 
 // SignOutAll deletes every session of the user and closes all their sockets.
 func (s *Service) SignOutAll(ctx context.Context, userID uuid.UUID) error {
-	if err := s.d.Sessions.RevokeAll(ctx, s.d.Pool, userID, nil); err != nil {
+	err := s.inTx(ctx, func(tx pgx.Tx) error {
+		if err := s.d.Sessions.RevokeAll(ctx, tx, userID, nil); err != nil {
+			return err
+		}
+		return s.d.Grants.RevokeAll(ctx, tx, userID)
+	})
+	if err != nil {
 		return err
 	}
 	s.d.Sockets.CloseSessions(userID, nil)
@@ -165,6 +174,8 @@ func deleteAccount(ctx context.Context, qs *q.Queries, user pgtype.UUID, email s
 			{"external calendars", qs.DeleteWorkspaceExternalCalendars},
 			{"calendar accounts", qs.DeleteWorkspaceCalendarAccounts},
 			{"tasks", qs.DeleteWorkspaceTasks},
+			{"goal check-ins", qs.DeleteWorkspaceGoalCheckins},
+			{"goals", qs.DeleteWorkspaceGoals},
 			{"tags", qs.DeleteWorkspaceTags},
 			{"lists", qs.DeleteWorkspaceLists},
 			{"members", qs.DeleteWorkspaceMembers},

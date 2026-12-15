@@ -20,10 +20,10 @@ import {
 export type SyncStatus = "offline" | "connecting" | "syncing" | "synced";
 
 /**
- * Wire protocol version this client speaks (9: billing (entitlement, PAYMENT_REQUIRED), ADR 0064; 8: external calendars, ADR 0045; 7: list covers; 6: won't do, ADR 0035; 5: notes, ADR 0030; 4: attachments, ADR 0022). Sent in the WebSocket Hello and
+ * Wire protocol version this client speaks (10: goals (goal and goal_checkin kinds, Task.goal_id), spec 2026-12-13; 9: billing (entitlement, PAYMENT_REQUIRED), ADR 0064; 8: external calendars, ADR 0045; 7: list covers; 6: won't do, ADR 0035; 5: notes, ADR 0030; 4: attachments, ADR 0022). Sent in the WebSocket Hello and
  * as `X-TP-Protocol` on every HTTP sync request; an older one is refused (`UpgradeRequired`, or 426).
  */
-export const PROTOCOL_VERSION = 9;
+export const PROTOCOL_VERSION = 10;
 
 // Spec §4.5 / controller ruling 5. All durations in milliseconds.
 export const PING_MS = 25_000; // client Ping cadence (the server closes after 60 s of silence)

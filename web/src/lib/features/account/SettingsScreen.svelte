@@ -70,6 +70,7 @@
     onclosedialog,
     billing = false,
     plan,
+    assistants,
   }: {
     account: Account;
     auth: AuthClient;
@@ -91,6 +92,8 @@
     billing?: boolean;
     /** Settings → Plan's body (billing spec §5.4): the billing feature's lazy section, handed in by `app`. */
     plan?: Snippet;
+    /** Settings → AI assistants' body (AI assistants spec §1.1): the assistants feature's lazy section, handed in by `app`. */
+    assistants?: Snippet;
   } = $props();
 
   type View =
@@ -214,6 +217,8 @@
           {:catch}
             <p class="note" role="alert">Import could not load.</p>
           {/await}
+        {:else if shown.id === "assistants" && account.engine}
+          {@render assistants?.()}
         {:else if shown.id === "plan" && account.engine}
           {@render plan?.()}
         {:else if shown.id === "account"}

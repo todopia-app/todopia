@@ -177,10 +177,10 @@ func (a *api) nativeOnly(next http.Handler) http.Handler {
 	})
 }
 
-// limited spends one token of rule for the client (limitKey of ClientIP) before next runs.
+// limited spends one token of rule for the client (LimitKey of ClientIP) before next runs.
 func (a *api) limited(rule ratelimit.Rule, next http.HandlerFunc) http.HandlerFunc {
 	return func(w http.ResponseWriter, r *http.Request) {
-		if ok, wait := a.d.Limits.Allow(ratelimit.Check{Rule: rule, Key: limitKey(ClientIP(r))}); !ok {
+		if ok, wait := a.d.Limits.Allow(ratelimit.Check{Rule: rule, Key: LimitKey(ClientIP(r))}); !ok {
 			tooMany(w, wait)
 			return
 		}

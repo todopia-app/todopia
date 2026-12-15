@@ -86,6 +86,21 @@ describe("buildForbiddenRules", () => {
     }
   });
 
+  it("assistants (rank 2, the AI assistants' client and catalogue) may import only core, and commands and features may import it", () => {
+    expect(LAYERS.assistants).toBe(2);
+    const rules = buildForbiddenRules(LAYERS) as unknown as Rule[];
+    const assistants = new RegExp(rules.find((r) => r.name === "assistants-not-upward")!.to.path!);
+    for (const other of ["sync", "auth", "ui", "push", "blob", "imports", "calendars", "model", "commands", "widgets", "features/account"]) {
+      expect(assistants.test(`src/lib/${other}/x.ts`), other).toBe(true);
+    }
+    expect(assistants.test("src/lib/core/id.ts")).toBe(false);
+    expect(new RegExp(rules.find((r) => r.name === "commands-not-upward")!.to.path!).test("src/lib/assistants/client.ts")).toBe(false);
+    expect(new RegExp(rules.find((r) => r.name === "features-not-upward")!.to.path!).test("src/lib/assistants/client.ts")).toBe(false);
+    for (const name of ["sync-not-upward", "auth-not-upward", "push-not-upward", "blob-not-upward", "imports-not-upward"]) {
+      expect(new RegExp(rules.find((r) => r.name === name)!.to.path!).test("src/lib/assistants/client.ts"), name).toBe(true);
+    }
+  });
+
   it("calendars (rank 2, external calendars' HTTP client) may import only core, and commands may import it", () => {
     expect(LAYERS.calendars).toBe(2);
     const rules = buildForbiddenRules(LAYERS) as unknown as Rule[];

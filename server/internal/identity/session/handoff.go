@@ -2,10 +2,7 @@ package session
 
 import (
 	"context"
-	"crypto/rand"
 	"crypto/sha256"
-	"crypto/subtle"
-	"encoding/base64"
 	"errors"
 	"fmt"
 	"time"
@@ -14,6 +11,7 @@ import (
 	"github.com/jackc/pgx/v5"
 	"github.com/jackc/pgx/v5/pgtype"
 
+	"todopia/server/internal/identity/secret"
 	"todopia/server/internal/platform/db/q"
 )
 
@@ -28,34 +26,9 @@ var (
 	ErrHandoffExpired = errors.New("handoff code expired")
 )
 
-// DecodeChallenge decodes a PKCE S256 code_challenge (RFC 7636 §4.2): base64url without padding of a
-// sha256, so exactly 43 characters decoding to 32 bytes. ok is false for anything else.
-func DecodeChallenge(challenge string) ([]byte, bool) {
-	if !wellFormed(challenge) {
-		return nil, false
-	}
-	b, err := base64.RawURLEncoding.Strict().DecodeString(challenge)
-	if err != nil || len(b) != sha256.Size {
-		return nil, false
-	}
-	return b, true
-}
-
-// verifierOK reports whether v is a PKCE code_verifier of RFC 7636 §4.1: 43 to 128 characters of
-// [A-Za-z0-9-._~].
-func verifierOK(v string) bool {
-	if len(v) < 43 || len(v) > 128 {
-		return false
-	}
-	for i := 0; i < len(v); i++ {
-		c := v[i]
-		unreserved := c >= 'A' && c <= 'Z' || c >= 'a' && c <= 'z' || c >= '0' && c <= '9' || c == '-' || c == '.' || c == '_' || c == '~'
-		if !unreserved {
-			return false
-		}
-	}
-	return true
-}
+// DecodeChallenge decodes a PKCE S256 code_challenge: it is secret.DecodeChallenge, kept here for the native OAuth
+// start's callers.
+func DecodeChallenge(challenge string) ([]byte, bool) { return secret.DecodeChallenge(challenge) }
 
 // CreateHandoffIn stores a single-use handoff for userID bound to challenge (the decoded S256 challenge,
 // see DecodeChallenge) on db, valid for HandoffTTL, and returns its raw code (32 random bytes,
@@ -64,13 +37,12 @@ func (s *Store) CreateHandoffIn(ctx context.Context, db q.DBTX, userID uuid.UUID
 	if len(challenge) != sha256.Size {
 		return "", fmt.Errorf("handoff: challenge must be %d bytes", sha256.Size)
 	}
-	raw := make([]byte, 32)
-	if _, err := rand.Read(raw); err != nil {
+	code, err := secret.New()
+	if err != nil {
 		return "", fmt.Errorf("handoff code: %w", err)
 	}
-	code := base64.RawURLEncoding.EncodeToString(raw)
-	err := q.New(db).CreateAuthHandoff(ctx, q.CreateAuthHandoffParams{
-		CodeHash:  hashToken(code),
+	err = q.New(db).CreateAuthHandoff(ctx, q.CreateAuthHandoffParams{
+		CodeHash:  secret.Hash(code),
 		UserID:    pgtype.UUID{Bytes: userID, Valid: true},
 		Challenge: challenge,
 		ExpiresAt: ts(s.now().Add(HandoffTTL)),
@@ -87,10 +59,10 @@ func (s *Store) CreateHandoffIn(ctx context.Context, db q.DBTX, userID uuid.UUID
 // returns ErrHandoffInvalid or ErrHandoffExpired. A malformed code or verifier is ErrHandoffInvalid
 // (a malformed code queries nothing).
 func (s *Store) TakeHandoffIn(ctx context.Context, db q.DBTX, code, verifier string) (uuid.UUID, error) {
-	if !wellFormed(code) {
+	if !secret.WellFormed(code) {
 		return uuid.Nil, ErrHandoffInvalid
 	}
-	row, err := q.New(db).TakeAuthHandoff(ctx, hashToken(code))
+	row, err := q.New(db).TakeAuthHandoff(ctx, secret.Hash(code))
 	if errors.Is(err, pgx.ErrNoRows) {
 		return uuid.Nil, ErrHandoffInvalid
 	}
@@ -100,8 +72,7 @@ func (s *Store) TakeHandoffIn(ctx context.Context, db q.DBTX, code, verifier str
 	if !row.ExpiresAt.Time.After(s.now()) {
 		return uuid.Nil, ErrHandoffExpired
 	}
-	sum := sha256.Sum256([]byte(verifier))
-	if !verifierOK(verifier) || subtle.ConstantTimeCompare(sum[:], row.Challenge) != 1 {
+	if !secret.VerifierMatches(verifier, row.Challenge) {
 		return uuid.Nil, ErrHandoffInvalid
 	}
 	return uuid.UUID(row.UserID.Bytes), nil

@@ -19,6 +19,7 @@ var trashKinds = map[pb.EntityKind]trash.Kind{
 	pb.EntityKind_ENTITY_KIND_LIST: trash.KindList,
 	pb.EntityKind_ENTITY_KIND_TASK: trash.KindTask,
 	pb.EntityKind_ENTITY_KIND_TAG:  trash.KindTag,
+	pb.EntityKind_ENTITY_KIND_GOAL: trash.KindGoal,
 }
 
 // PurgeSet returns the rows a PURGE with a trash batch writes (ADR 0016), in
@@ -30,8 +31,9 @@ var trashKinds = map[pb.EntityKind]trash.Kind{
 // the purged tasks (OpUpdate), and just before each purged task (after its
 // links) its attachments, re-homed to the oldest task outside the purge that
 // refers to them (OpUpdate) or purged (OpPurge). The push's clock is in ctx
-// (WithNow). Domain rejections are the second value: a kind that is never trashed
-// or a root that is not the batch's only root (CodeInvalid), an empty or foreign
+// (WithNow). A goal's check-ins (OpPurge) and its linked tasks with goal_id
+// cleared (OpUpdate, goals spec §4.4) go just before it. Domain rejections
+// are the second value: a kind that is never trashed or a root that is not the batch's only root (CodeInvalid), an empty or foreign
 // batch (CodeNotFound), a live row nested under the set (CodeHasChildren). A
 // nested row or link of another workspace is corrupt data: an infrastructure
 // error, as in Restore (skipped, ON DELETE CASCADE or a foreign key would act
@@ -142,7 +144,8 @@ func PurgeSet(ctx context.Context, tx pgx.Tx, ws uuid.UUID, kind pb.EntityKind, 
 	}
 
 	tags := make(map[uuid.UUID]Row, len(b.tags))
-	nodes := make([]trash.Node, 0, len(lists)+len(tasks)+len(b.tags))
+	goals := make(map[uuid.UUID]Row, len(b.goals))
+	nodes := make([]trash.Node, 0, len(lists)+len(tasks)+len(b.tags)+len(b.goals))
 	for _, l := range lists {
 		nodes = append(nodes, trash.Node{Kind: trash.KindList, ID: l.ID, Parent: l.ParentID, Batch: l.TrashBatchID})
 	}
@@ -153,6 +156,10 @@ func PurgeSet(ctx context.Context, tx pgx.Tx, ws uuid.UUID, kind pb.EntityKind, 
 	for _, g := range b.tags {
 		tags[g.ID] = TagRow{g}
 		nodes = append(nodes, trash.Node{Kind: trash.KindTag, ID: g.ID, Batch: g.TrashBatchID})
+	}
+	for _, g := range b.goals {
+		goals[g.ID] = GoalRow{g}
+		nodes = append(nodes, trash.Node{Kind: trash.KindGoal, ID: g.ID, Batch: g.TrashBatchID})
 	}
 	order, pe := trash.PurgeOrder(tk, id, batch, nodes)
 	if pe != nil {
@@ -214,8 +221,19 @@ func PurgeSet(ctx context.Context, tx pgx.Tx, ws uuid.UUID, kind pb.EntityKind, 
 		case trash.KindTask:
 			out = append(out, att.byOwner[n.ID]...)
 			out = append(out, Out{Row: TaskRow{Task: tasks[n.ID]}, Op: planner.OpPurge})
-		default:
+		case trash.KindTag:
 			out = append(out, Out{Row: tags[n.ID], Op: planner.OpPurge})
+		case trash.KindGoal:
+			now, err := pushNow(ctx)
+			if err != nil {
+				return nil, nil, err
+			}
+			rows, err := goalPurgeRows(ctx, qs, ws, n.ID, micro(now))
+			if err != nil {
+				return nil, nil, err
+			}
+			out = append(out, rows...)
+			out = append(out, Out{Row: goals[n.ID], Op: planner.OpPurge})
 		}
 	}
 	return out, nil, nil
@@ -235,7 +253,7 @@ func BatchRoots(ctx context.Context, tx pgx.Tx, ws, batch uuid.UUID) ([]BatchRoo
 	if err != nil {
 		return nil, err
 	}
-	kinds := make(map[uuid.UUID]pb.EntityKind, len(b.lists)+len(b.tasks)+len(b.tags))
+	kinds := make(map[uuid.UUID]pb.EntityKind, len(b.lists)+len(b.tasks)+len(b.tags)+len(b.goals))
 	for _, l := range b.lists {
 		kinds[l.ID] = pb.EntityKind_ENTITY_KIND_LIST
 	}
@@ -244,6 +262,9 @@ func BatchRoots(ctx context.Context, tx pgx.Tx, ws, batch uuid.UUID) ([]BatchRoo
 	}
 	for _, g := range b.tags {
 		kinds[g.ID] = pb.EntityKind_ENTITY_KIND_TAG
+	}
+	for _, g := range b.goals {
+		kinds[g.ID] = pb.EntityKind_ENTITY_KIND_GOAL
 	}
 	var out []BatchRoot
 	for _, id := range b.roots() {

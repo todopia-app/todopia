@@ -7,6 +7,7 @@ import {
   CalendarAccountState,
   CalendarLoadState,
   CalendarProvider,
+  CheckinSource,
   CoverSource,
   EntitlementSchema,
   EntityKind,
@@ -14,6 +15,8 @@ import {
   EventResponse,
   ExternalCalendarSchema,
   ExternalEventSchema,
+  GoalCheckinSchema,
+  GoalSchema,
   ListSchema,
   Op,
   Plan,
@@ -30,6 +33,8 @@ import {
   type Entitlement,
   type ExternalCalendar,
   type ExternalEvent,
+  type Goal,
+  type GoalCheckin,
   type List,
   type Reminder as PbReminder,
   type Tag,
@@ -97,6 +102,16 @@ export function tag(id: string, over: Init<Tag> = {}): Tag {
   return create(TagSchema, { id, workspaceId: "w", name: id, sortKey: "a", ...over });
 }
 
+/** A goal (goals spec §4.1): 0 → 100 from 2026-12-01, blue, no deadline, unless `over` says otherwise. */
+export function goal(id: string, over: Init<Goal> = {}): Goal {
+  return create(GoalSchema, { id, workspaceId: "w", title: id, color: "blue", startValue: 0, startDate: "2026-12-01", targetValue: 100, sortKey: "a", ...over });
+}
+
+/** A check-in of `goalId` (goals spec §4.2): 10 on 2026-12-10, logged by hand, unless `over` says otherwise. */
+export function goalCheckin(id: string, goalId: string, over: Init<GoalCheckin> = {}): GoalCheckin {
+  return create(GoalCheckinSchema, { id, workspaceId: "w", goalId, date: "2026-12-10", value: 10, source: CheckinSource.MANUAL, ...over });
+}
+
 /** A link row; tests use readable ids (the server derives the real id from the pair). */
 export function taskTag(taskId: string, tagId: string, over: Init<TaskTag> = {}): TaskTag {
   return create(TaskTagSchema, { id: `${taskId}:${tagId}`, workspaceId: "w", taskId, tagId, ...over });
@@ -161,6 +176,8 @@ export function mut(
     task?: Init<Task>;
     list?: Init<List>;
     tag?: Init<Tag>;
+    goal?: Init<Goal>;
+    goalCheckin?: Init<GoalCheckin>;
     taskTag?: Init<TaskTag>;
     settings?: Init<UserSettings>;
     attachment?: Init<Attachment>;
@@ -190,6 +207,13 @@ export function mut(
       entity: EntityKind.TAG,
       patch: { case: "tag", value: tag(id, over.tag) },
     });
+  }
+  if (over.goal) {
+    return create(MutationSchema, { ...base, entity: EntityKind.GOAL, patch: { case: "goal", value: goal(id, over.goal) } });
+  }
+  if (over.goalCheckin) {
+    const value = create(GoalCheckinSchema, { id, workspaceId: "w", ...over.goalCheckin });
+    return create(MutationSchema, { ...base, entity: EntityKind.GOAL_CHECKIN, patch: { case: "goalCheckin", value } });
   }
   if (over.taskTag) {
     const value = create(TaskTagSchema, { id, workspaceId: "w", ...over.taskTag });

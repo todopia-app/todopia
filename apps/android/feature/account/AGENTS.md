@@ -27,7 +27,7 @@ controller.
 | `OAuthRedirects.kt` | the process-wide hand-off (`OAuthRedirects.deliver` -> `redirects`), `NativeRedirect.parse` (App Link and scheme forms) |
 | `OAuthRedirectActivity.kt`, `CustomTabs.kt` | the redirect receiver (finishes at once), `openCustomTab` |
 | `AccountFlow.kt`, `SignInScreen.kt`, `SignUpScreen.kt`, `ResetScreen.kt`, `CodeStep.kt`, `ProviderButtons.kt`, `Form.kt` | the signed-out screens and their shared pieces |
-| `LegalLinks.kt` | `LegalPages` (the production privacy and terms URLs) and the "Privacy · Terms" line under the sign-in and sign-up forms |
+| `LegalLinks.kt` | `LegalPages` (the production privacy, terms and /ai URLs) and the "Privacy · Terms" line under the sign-in and sign-up forms |
 | `AccountSection.kt` | email, Sign out, Sign out everywhere, Delete account (confirm -> mailed code -> Delete forever) as rows of the Account group; a question or the code step takes the action rows' place |
 | `SettingsScreen.kt` | `SettingsScreen`, `SettingsActions`, `SettingsDevice`; `SettingsBody` (the same with the sound preview injected): the top bar (the page's name, a back arrow on pages and, when `showBackOnHub`, on the hub) over the hub or one page, a short slide between them |
 | `SettingsHub.kt` | `SettingsPage` (the pages in the hub's order, each with its title) and the hub (android settings 2026-12-02): a `NavRow` per page with its icon and value — the theme's name or Match system, Reminders' Off while notifications are not allowed, the email (no Account row signed out), the version |
@@ -37,7 +37,7 @@ controller.
 | `SettingsPreferences.kt` | the Calendar page; the Tasks page (Title case, Completion sound, Celebrations; the web's "Delete tasks with" has no row: Android binds no key to delete a task; "Show in the lists": completed tasks, completed subtasks, notes — the web's Tasks section); `SidebarCoversRow` ("Photos in the task list", on Appearance as on the web); Calendar's "Hide night hours" switch and its From / To (hide the night, spec 2026-11-30 §7: every quarter hour, `calendar.nightHours` with both ends; the rule said under the rows; a time that would break `validNight` moves the other end keeping the length, `nightWithStart` / `nightWithEnd`, its menu row naming where) |
 | `SettingsReminders.kt` | Reminders (the permission rows) and Default reminders (the two lists, the all-day zone) and the E-mail group ("Weekly report e-mail", `settings.weeklyReport`, on by default, stored as `weekly_report_off`; retention e-mail spec 2026-12-11); `PermissionState`, `ReminderPermissions` |
 | `SettingsLanguage.kt` | App language (owner 2026-11-25; a row of Appearance since 2026-12-02, `LanguageRow`): `LanguageState` (available on Android 13+ only, the chosen tag or `""` for the system's, the shipped tags), a menu of the system's and each language named in itself; not synced, the app sets it through `SettingsActions.setLanguage` |
-| `SettingsDevice.kt` | Lock screen and widgets (`CaptureSettingsState`), About (the version, "Privacy policy", "Terms of service", "Error journal") |
+| `SettingsDevice.kt` | Lock screen and widgets (`CaptureSettingsState`), About (the version, "AI assistants" — opens todopia.app/ai, the page that explains connecting Claude, ChatGPT and the rest, "Privacy policy", "Terms of service", "Error journal") |
 | `SettingsJournal.kt` | the error journal screen (reliability spec §C): `ErrorJournalScreen(journal, onBack, zone, locale)`, `ErrorJournal` (the app's: `entries()`, `clear()`, off the main thread), `JournalEntry`; newest first, a row expands to the whole report, Copy all (the platform `ClipboardManager`), Clear |
 
 ## Invariants
@@ -95,7 +95,7 @@ controller.
   app) or `queuedCaptures()` (lock-screen captures still in the queue, e.g. held while editing is paused, billing spec §5.4;
   a suspend call the app answers from the IO thread) is above zero, naming each — or null (a queue that could not be
   read: "Captures saved on this phone may not have been added yet and would be lost."); Sign out everywhere always asks, naming the same unsynced changes and queued captures after "You will be signed out on
-  every device." (`signOutEverywhereNamesQueuedCaptures`); Delete
+  every device, and AI assistants will be disconnected." (`signOutEverywhereNamesQueuedCaptures`); Delete
   asks, mails the code, then asks for it.
 - The logo is a 192 px copy of `docs/design/brand/logo.webp` (6 KB, `res/drawable-nodpi/account_logo.webp`).
 - KDoc must not contain `/*` (a nested comment in Kotlin).

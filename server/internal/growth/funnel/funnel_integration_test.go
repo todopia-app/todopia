@@ -172,6 +172,24 @@ func TestActivatedOnce(t *testing.T) {
 	}
 }
 
+func TestAssistantConnectedOnce(t *testing.T) {
+	e := setup(t)
+	id, _ := e.user(t, "hn", "")
+	for range 2 {
+		if err := e.rec.AssistantConnected(e.ctx, id); err != nil {
+			t.Fatal(err)
+		}
+	}
+	ev := e.events(t)
+	if len(ev) != 1 || ev[0].Name != funnel.GoalAssistant || ev[0].Data["channel"] != "hn" {
+		t.Fatalf("events = %+v, want one assistant goal with the channel", ev)
+	}
+	var at *time.Time
+	if err := e.pool.QueryRow(e.ctx, `SELECT assistant_connected_at FROM app_user WHERE id = $1`, id).Scan(&at); err != nil || at == nil {
+		t.Fatalf("assistant_connected_at = %v (%v), want set", at, err)
+	}
+}
+
 func TestHookActivatesOnScheduledTask(t *testing.T) {
 	e := setup(t)
 	id, ws := e.user(t, "reddit", "")

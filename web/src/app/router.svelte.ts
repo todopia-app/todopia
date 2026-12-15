@@ -1,9 +1,9 @@
 import type { Route } from "../lib/commands";
 
-// The signed-in app's router (spec M1c §4.4): `/app/` (home) and `/app/settings`, with
-// `history.pushState` + `popstate`. The settings dialog is part of the route but not of the URL:
-// it is written to the entry's `history.state` and never read back, because browsers keep
-// `history.state` across a reload and on back/forward, and reopening the delete dialog would mail
+// The signed-in app's router (spec M1c §4.4): `/app/` (home), `/app/settings` and the consent page of an assistant's
+// request, `/app/connect/<request uuid>` (AI assistants spec §1.2), with `history.pushState` + `popstate`. The settings
+// dialog is part of the route but not of the URL: it is written to the entry's `history.state` and never read back,
+// because browsers keep `history.state` across a reload and on back/forward, and reopening the delete dialog would mail
 // another code. A reload or a history step therefore always lands on the plain screen. The settings section
 // (settings polish 2026-11-21) is part of the route only: switching it replaces the entry, and a reload or a
 // history step shows the screen's own choice.
@@ -11,15 +11,21 @@ import type { Route } from "../lib/commands";
 type Win = Pick<Window, "history" | "addEventListener" | "location">;
 
 const SETTINGS = "/app/settings";
+const CONNECT = /^\/app\/connect\/([0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12})$/i;
 
-/** `/app/settings` → settings; any other path (`/app/`, `/app/xyz`, an auth path) → home. */
+/**
+ * `/app/settings` → settings; `/app/connect/<uuid>` → the consent route of that request; any other path (`/app/`,
+ * `/app/xyz`, a connect path without a request id, an auth path) → home.
+ */
 export function parseRoute(pathname: string): Route {
-  return pathname.replace(/\/+$/, "") === SETTINGS ? { name: "settings" } : { name: "home" };
+  const path = pathname.replace(/\/+$/, "");
+  const request = CONNECT.exec(path)?.[1];
+  return path === SETTINGS ? { name: "settings" } : request ? { name: "connect", request } : { name: "home" };
 }
 
 /** The canonical path of a route (the dialog is not part of it). */
-export function routePath(r: Route): "/app/" | "/app/settings" {
-  return r.name === "settings" ? SETTINGS : "/app/";
+export function routePath(r: Route): "/app/" | "/app/settings" | `/app/connect/${string}` {
+  return r.name === "settings" ? SETTINGS : r.name === "connect" ? `/app/connect/${r.request}` : "/app/";
 }
 
 function stateOf(r: Route): { dialog: "deleteAccount" } | null {
@@ -27,8 +33,9 @@ function stateOf(r: Route): { dialog: "deleteAccount" } | null {
 }
 
 const sectionOf = (r: Route) => (r.name === "settings" ? r.section : undefined);
+// The path tells the routes and the consent requests apart.
 const same = (a: Route, b: Route) =>
-  a.name === b.name && stateOf(a)?.dialog === stateOf(b)?.dialog && sectionOf(a) === sectionOf(b);
+  routePath(a) === routePath(b) && stateOf(a)?.dialog === stateOf(b)?.dialog && sectionOf(a) === sectionOf(b);
 
 export interface Router {
   readonly route: Route;

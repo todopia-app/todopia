@@ -13,6 +13,7 @@
     isApplePlatform,
     loadConvert,
     loadDuplicate,
+    loadGoalStep,
     loadListSet,
     loadQuestions,
     loadRareSteps,
@@ -32,11 +33,12 @@
   import { loadUuid5 } from "../lib/core/uuid5-chunk";
   import { AccountMenu } from "../lib/features/account";
   import { Calendar, loadBand, loadDraft, loadNight, loadTaskMenu } from "../lib/features/calendar";
-  import { Sidebar, loadOutsideZone, loadTagGroupRow, loadTreeKeys, preloadSearch } from "../lib/features/sidebar";
+  import { Sidebar, loadGoalRows, loadOutsideZone, loadTagGroupRow, loadTreeKeys, preloadSearch } from "../lib/features/sidebar";
   import { createAccess } from "../lib/model/access.svelte";
   import type { Account } from "../lib/model/account.svelte";
   import { createAttachments } from "../lib/model/attachments.svelte";
   import type { DragItem } from "../lib/model/drop";
+  import { liveGoal } from "../lib/model/goal";
   import { createNotifications } from "../lib/model/notifications.svelte";
   import { preferences } from "../lib/model/settings";
   import type { AddTarget } from "../lib/model/sidebar";
@@ -45,7 +47,7 @@
   import { createSearch } from "../lib/search";
   import type { SyncEngine } from "../lib/sync";
   import { Icon, IconButton, Segmented, ToastHost, inputMode, loadFloating, loadTabOrder, loadTooltips, onDayClosed, trackInputMode, type SegmentedOption } from "../lib/ui";
-  import { createDropZones, formatShortcut } from "../lib/widgets";
+  import { GoalPill, createDropZones, formatShortcut } from "../lib/widgets";
   import { createCalendarView } from "./calendar-view.svelte";
   import { loadHosts } from "./confirm-chunk";
   import { createEditorPort } from "./editor-port.svelte";
@@ -60,6 +62,7 @@
   import { loadMessages, rejectNotice } from "./reject";
   import { revealQuery } from "./reveal";
   import { createRouter } from "./router.svelte";
+  import { take } from "./connect-intent";
   import { loadSelectionBar } from "./selection-bar-chunk";
   import { loadMotto } from "./motto-chunk";
   import MascotSlot from "./MascotSlot.svelte";
@@ -83,6 +86,7 @@
   import EventPopoverHost from "./EventPopoverHost.svelte";
   import { createHeadingFolds } from "./heading-folds";
   import { loadTrash } from "./trash-chunk";
+  import { loadedGoals, loadGoals } from "./goal-chunk";
   import { loadBillingBar } from "./billing-chunk";
 
   // The signed-in app (spec M1c §4.4): top bar, the main area (the calendar, M3a) with the
@@ -123,6 +127,9 @@
   const router = createRouter(window, isDemo ? "/app/demo" : "/app/");
   onDestroy(router.dispose);
   if (location.search) history.replaceState(history.state, "", location.pathname + location.hash);
+  // A consent request remembered before the sign-in (`connect-intent.ts`, AI assistants spec §1.2) opens its route, once.
+  const asked = isDemo ? undefined : take();
+  if (asked) router.navigate({ name: "connect", request: asked });
 
   const notices = createNotices();
   onDestroy(notices.dispose);
@@ -162,6 +169,7 @@
     loadDraft,
     loadTreeKeys,
     loadTagGroupRow,
+    loadGoalRows,
     loadOutsideZone,
     loadBand,
     loadTaskMenu,
@@ -170,6 +178,7 @@
     loadUuid5,
     loadConvert,
     loadListSet,
+    loadGoalStep,
     loadQuestions,
     loadRareSteps,
     loadMessages,
@@ -177,6 +186,7 @@
     mountResizer,
     loadSettings,
     loadTrash,
+    loadGoals,
   ]);
 
   // The motto line (Motto 2026-11-20) is a lazy chunk too, loaded at once (not at idle: it is always in view),
@@ -270,14 +280,16 @@
   $effect(() => {
     if ((route.name === "settings" || panel.current === "trash") && !Hosts) void mountHosts().catch(() => {});
   });
+  // A dialog's chunk could not load (offline: before the hosts' idle preload, or the consent route's chunk): say so
+  // instead of doing nothing silently.
+  const cantOpen = () => notices.push({ message: "Couldn't open the dialog. Check your connection and try again.", tone: "error" });
   async function ensureHosts(): Promise<boolean> {
     if (Hosts) return true;
     try {
       await mountHosts();
     } catch {
-      // The chunk could not load (offline before the idle preload): the dialog is answered as
-      // cancelled, so say so instead of doing nothing silently.
-      notices.push({ message: "Couldn't open the dialog. Check your connection and try again.", tone: "error" });
+      // The dialog is answered as cancelled.
+      cantOpen();
       return false;
     }
     await tick();
@@ -320,6 +332,7 @@
 
   let editorHost = $state<{
     focusTitle(id: string): boolean;
+    inCalendar(): boolean;
     selectedImage(): ReturnType<UiPorts["selectedImage"]>;
     selectedAttachment(): ReturnType<UiPorts["selectedAttachment"]>;
     attach: UiPorts["attach"];
@@ -328,6 +341,27 @@
   // The open overlay (the palette or the shortcut sheet): one at a time, showing one replaces the
   // other. `OverlayHost` renders it; it closes on a route change and on an engine change (below).
   let overlay = $state<Overlay | null>(null);
+  // The open goal page's goal (goals spec §6.2): the `goals` chunk's `GoalHost` shows it in the calendar's area, the
+  // calendar stays mounted under it, hidden. `logAsk` is the last `ui.logProgress` request (a new object each time),
+  // the page's to answer; opening or closing a page drops it, so a later page never answers an old one. The chunk is
+  // preloaded when idle and loaded when a goal opens (R13); until it arrives the area says so, with Retry after a failure.
+  let openedGoal = $state<string | undefined>();
+  let logAsk = $state.raw<{ goalId: string }>();
+  let Goals = $state.raw<typeof import("../lib/features/goals")>();
+  let goalsFailed = $state(false);
+  // The goal dialog (goals plan Task 9): the chunk's `GoalDialog`, asked for by `ui.goalDialog` with or without the page
+  // open; the chunk loads first when it is not in (a failed load says so).
+  let goalAsk = $state.raw<{ id?: string }>();
+  function mountGoals() {
+    goalsFailed = false;
+    loadGoals().then(
+      (m) => (Goals = m),
+      () => (goalsFailed = true),
+    );
+  }
+  $effect(() => {
+    if (openedGoal !== undefined && !Goals && !loadedGoals()) untrack(mountGoals);
+  });
   // The external event whose popover is open (`openEvent`, spec 2026-11-27 §5.4); the task editor opening closes it.
   const events = createEventPort();
   $effect(() => {
@@ -406,6 +440,14 @@
     now: () => performance.now(),
   });
   onMount(() => onDayClosed(dayClosedCue));
+  /** A goal's milestone or target passed on its page (goals spec §6.5): the day-closed fanfare in the completion voice; Off is silent. */
+  function goalFanfare() {
+    const sound = cueSound();
+    if (sound === "off") return;
+    const ready = loadedSound();
+    if (ready) ready.playDayClosed(sound);
+    else loadSound().then((m) => m.playDayClosed(sound), () => {});
+  }
   const previewCue = createPreviewCue({ load: loadSound, loaded: loadedSound, now: () => performance.now() });
 
   const ui: UiPorts = {
@@ -494,6 +536,22 @@
     },
     overlay: () => overlay,
     showOverlay: (o) => (overlay = o),
+    // The compact editor hanging on a calendar card goes with the calendar it is anchored in (R12).
+    openGoal: (id) => {
+      if (editorHost?.inCalendar()) editor.port.closeEditor();
+      openedGoal = id;
+      logAsk = undefined;
+    },
+    closeGoal: () => {
+      openedGoal = undefined;
+      logAsk = undefined;
+    },
+    goal: () => openedGoal,
+    goalDialog: (o) => {
+      goalAsk = o;
+      if (!Goals && !loadedGoals()) mountGoals();
+    },
+    logProgress: (goalId) => (logAsk = { goalId }),
     openPaywall: (plan) => {
       paywallPlan = plan;
       paywallOpens++;
@@ -516,8 +574,9 @@
         (s && onScreen(s) ? s.surface : null) ??
         surfaceOf(document.activeElement) ??
         ((narrow && pane === "calendar") || slotHidden ? "calendar" : "sidebar");
-      // The trash is no selection surface (A6): `j` / `k` aimed at the sidebar do nothing while it shows.
-      if (surface === "sidebar" && panel.current === "trash") return undefined;
+      // The trash is no selection surface (A6): `j` / `k` aimed at the sidebar do nothing while it shows; nor is the
+      // calendar under a goal page (R12).
+      if (surface === "sidebar" ? panel.current === "trash" : openedGoal !== undefined) return undefined;
       // The step focuses its item: that `focusin` is the step's (`selection.step`).
       const next = selection.step(() => (surface === "calendar" ? calendarHost?.stepSelection(by) : sidebar?.stepSelection(by)), extend && s !== null);
       return next?.id;
@@ -545,7 +604,7 @@
 
   /** Whether an item's surface is on screen (A30; the sidebar's not while the panel is hidden); surface null always is. */
   function onScreen(s: SelectionItem): boolean {
-    if (s.surface === "sidebar" && slotHidden) return false;
+    if (s.surface === "sidebar" ? slotHidden : s.surface === "calendar" && openedGoal !== undefined) return false;
     return !narrow || s.surface === null || s.surface === (pane === "lists" ? "sidebar" : "calendar");
   }
 
@@ -569,6 +628,8 @@
   const motto = $derived(engine ? preferences(engine, account.account?.userId).motto : "");
   // Hidden by its × or the settings (top bar polish 2026-11-20): no centre, the toolbar as before the motto.
   const showMotto = $derived(engine ? preferences(engine, account.account?.userId).showMotto : true);
+  // The pinned goal's pill beside the motto (goals spec §6.6): only while that goal is live, motto or none.
+  const pinnedGoal = $derived(engine ? liveGoal(engine, engine.settingsOf(account.account?.userId ?? "")?.pinnedGoalId)?.id : undefined);
   // The 3D theme mascot in the logo's place (app mascot spec): on, sounds on and Classic until the row says otherwise.
   const mascotPrefs = $derived(engine ? preferences(engine, account.account?.userId) : undefined);
   let mascotSlot = $state<{ play(): Promise<void> }>();
@@ -676,6 +737,13 @@
     untrack(() => (overlay = "onboarding"));
   });
   const tourDark = $derived(THEMES.find((t) => t.id === themeId)?.scheme === "dark");
+  // The consent route's page (AI assistants spec §1.2): `ConnectHost`, a lazy chunk of its own, loaded when the route
+  // opens. The welcome tour waits meanwhile (`shouldAutoOpenTour` needs the home route) and may open once it closes.
+  let Connect = $state<typeof import("./ConnectHost.svelte").default>();
+  $effect(() => {
+    if (route.name === "connect" && !Connect)
+      void import("./ConnectHost.svelte").then((m) => (Connect = m.default), cantOpen);
+  });
 
   function toggleThemes() {
     if (overlay !== "themes") return void commands?.run("theme.pick");
@@ -839,7 +907,14 @@
   $effect.pre(() => {
     void route;
     void engine;
-    untrack(() => (overlay = null));
+    untrack(() => ((overlay = null), (goalAsk = undefined)));
+  });
+  // A failed load of the chunk the dialog waits for: say so instead of waiting for ever.
+  $effect(() => {
+    if (goalsFailed && goalAsk !== undefined && !Goals && !loadedGoals()) {
+      goalAsk = undefined;
+      notices.push({ message: "The goal dialog could not load.", tone: "error" });
+    }
   });
   guardSelection(selection, () => route, () => engine);
   guardPanel(panel, () => route, () => engine);
@@ -904,9 +979,15 @@
     }
     if (commands.handleKey(e)) return;
     // `Esc` is a command only over a multi-set or a marked item (`selection.clear`, ADR 0023: it ran above, R12). Otherwise it closes
-    // the backlog or the trash in view through its command (M5a A3, R16; the settings dialog closes itself) — unless the compact editor is open (its `Esc` closes it). A calendar
-    // gesture's and a lifted card's `Esc` prevent the default, so they never reach here.
+    // the goal page in view (goals spec §6.2), else the backlog or the trash in view, through its command (M5a A3, R16; the settings dialog closes itself) — unless the compact editor is open (its `Esc` closes it). A calendar
+    // gesture's and a lifted card's `Esc` prevent the default, so they never reach here. A popover on the goal page
+    // takes `Esc` on the window too, after this listener (registered later): an open one keeps the page.
     if (e.key !== "Escape" || e.isComposing || ownsEscape(e.target)) return;
+    if (openedGoal !== undefined && (!narrow || pane === "calendar") && !popoverOpen() && !document.querySelector("[data-popover]")) {
+      e.preventDefault();
+      commands.run("goal.close");
+      return;
+    }
     if (panel.current !== "lists" && (!narrow || pane === "lists") && !slotHidden && !popoverOpen()) {
       e.preventDefault();
       commands.run(panel.current === "backlog" ? "nav.backlog" : "nav.trash");
@@ -1035,28 +1116,43 @@
       <div class="body" class:resizing={liveWidth !== undefined} class:sidebar-hidden={slotHidden} style:--sidebar-w={slotWidth}>
         <main class="main" hidden={narrow && pane !== "calendar"}>
           {#snippet mottoCenter()}
-            {#if Motto}<Motto bind:this={mottoLine} text={motto} {commands} />{/if}
+            {#if Motto && showMotto}<Motto bind:this={mottoLine} text={motto} {commands} />{/if}
+            <GoalPill {engine} {commands} goalId={pinnedGoal} />
           {/snippet}
-          <Calendar
-            bind:this={calendarHost}
-            {engine}
-            {commands}
-            view={calendar}
-            userId={account.account?.userId}
-            editorOpen={popoverOpen}
-            {zones}
-            selected={calendarSelected}
-            marked={selection.marked}
-            {group}
-            onpick={pick}
-            calendarsOpen={overlay === "calendars"}
-            calendarsTarget={narrow ? undefined : calendarsSlot}
-            {calendarsNotice}
-            oncloseCalendars={closeCalendars}
-            toolbarTarget={narrow ? undefined : barCalendar}
-            center={Motto && showMotto ? mottoCenter : undefined}
-            openOn={calendarOpenOn}
-          />
+          <!-- The goal page takes the calendar's area (goals spec §6.2): the calendar stays mounted, hidden (its toolbar,
+               in the top bar on a wide screen, stays: its views and Today close the page). -->
+          <div class="calendar-slot" hidden={openedGoal !== undefined}>
+            <Calendar
+              bind:this={calendarHost}
+              {engine}
+              {commands}
+              view={calendar}
+              userId={account.account?.userId}
+              editorOpen={popoverOpen}
+              {zones}
+              selected={calendarSelected}
+              marked={selection.marked}
+              {group}
+              onpick={pick}
+              calendarsOpen={overlay === "calendars"}
+              calendarsTarget={narrow ? undefined : calendarsSlot}
+              {calendarsNotice}
+              oncloseCalendars={closeCalendars}
+              toolbarTarget={narrow ? undefined : barCalendar}
+              center={(Motto && showMotto) || pinnedGoal !== undefined ? mottoCenter : undefined}
+              openOn={calendarOpenOn}
+            />
+          </div>
+          {#if openedGoal !== undefined}
+            {@const G = Goals ?? loadedGoals()}
+            {#if G}
+              <G.GoalHost {engine} {commands} search={runtime.search} {zones} goalId={openedGoal} {logAsk} userId={account.account?.userId} theme={themeId} fanfare={goalFanfare} onclose={ui.closeGoal} />
+            {:else if goalsFailed}
+              <p class="goal-wait" role="alert">Goal could not load. <button type="button" onclick={mountGoals}>Retry</button></p>
+            {:else}
+              <p class="goal-wait" role="status">Loading…</p>
+            {/if}
+          {/if}
         </main>
         {#if Resizer && !narrow && !view.hidden}
           <Resizer {commands} width={liveWidth ?? view.width} onlive={(px) => (liveWidth = px)} />
@@ -1117,6 +1213,14 @@
   {#if runtime && engine}
     <OverlayHost bind:this={overlayHost} {ui} commands={runtime.commands} {engine} search={runtime.search} userId={account.account?.userId} storage={device} />
   {/if}
+  {#if goalAsk !== undefined && engine && commands}
+    {@const G = Goals ?? loadedGoals()}
+    {#if G}
+      {#key goalAsk}
+        <G.GoalDialog {engine} {commands} id={goalAsk.id} userId={account.account?.userId} onclose={() => (goalAsk = undefined)} />
+      {/key}
+    {/if}
+  {/if}
   {#if Bill && overlay === "paywall" && runtime}
     {#key paywallOpens}
       <Bill.PaywallHost commands={runtime.commands} access={runtime.access} plan={paywallPlan} dark={tourDark} onclose={() => (overlay = null)}
@@ -1125,6 +1229,9 @@
   {/if}
   {#if WelcomeTour && overlay === "onboarding" && runtime}
     <WelcomeTour commands={runtime.commands} dark={tourDark} onclose={() => (overlay = null)} />
+  {/if}
+  {#if Connect && route.name === "connect"}
+    <Connect request={route.request} onclose={() => router.navigate({ name: "home" })} />
   {/if}
   {#if ThemeWindow && overlay === "themes" && runtime && !narrow}
     <ThemeWindow
@@ -1293,6 +1400,19 @@
   }
   .main[hidden] {
     display: none;
+  }
+  /* No box of its own: the calendar lays out in the main area as before. */
+  .calendar-slot {
+    display: contents;
+  }
+  .calendar-slot[hidden] {
+    display: none;
+  }
+  .goal-wait {
+    flex: 1;
+    margin: 0;
+    padding: var(--space-4);
+    color: var(--muted-foreground);
   }
   @media (max-width: 767px) {
     .shell {

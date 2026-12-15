@@ -117,7 +117,7 @@ describe("known entity kinds", () => {
     expect(hello.value.subscriptions[0]!.since).toBe(20n);
     await env.engine.stop();
     const loaded = await (await openPersistence(storage)).load();
-    expect(loaded.meta.get("kinds:w")).toBe("attachment,calendar_account,entitlement,external_calendar,external_event,list,tag,task,task_tag,user_settings+trash");
+    expect(loaded.meta.get("kinds:w")).toBe("attachment,calendar_account,entitlement,external_calendar,external_event,goal,goal_checkin,list,tag,task,task_tag,user_settings+trash");
     env = undefined;
   });
 
@@ -152,7 +152,7 @@ describe("known entity kinds", () => {
 
   it("the same set does not bootstrap again", async () => {
     const storage = new IDBFactory();
-    await seed(storage, "attachment,calendar_account,entitlement,external_calendar,external_event,list,tag,task,task_tag,user_settings+trash");
+    await seed(storage, "attachment,calendar_account,entitlement,external_calendar,external_event,goal,goal_checkin,list,tag,task,task_tag,user_settings+trash");
     env = makeEnv({ storage });
     await env.engine.start();
     const ws = await connectSocket(env);

@@ -25,7 +25,7 @@ export const pressSink: Attachment<HTMLElement> = (box) => {
     const target = e.target instanceof Element ? e.target : null;
     const item = target?.closest<HTMLElement>("[data-task-item]");
     if (!target || !item) return;
-    const still = target.closest("input") !== null;
+    const still = target.closest("input, [data-no-gesture]") !== null;
     // The layout size, not the transformed one (a release still easing back).
     item.style.setProperty("--sink-x", still ? "1" : String(sinkScale(item.offsetWidth)));
     item.style.setProperty("--sink-y", still ? "1" : String(sinkScale(item.offsetHeight)));

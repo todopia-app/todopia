@@ -2,6 +2,10 @@ import { describe, expect, it } from "vitest";
 import type { Route } from "../lib/commands";
 import { createRouter, parseRoute, routePath } from "./router.svelte";
 
+/** A consent request's id, as `/oauth/authorize` names it in `/app/connect/<request>` (AI assistants spec §1.2). */
+const REQUEST = "0193f5a2-7c1d-4b3e-9f00-1a2b3c4d5e6f";
+const OTHER = "0193f5a2-7c1d-4b3e-9f00-6f5e4d3c2b1a";
+
 describe("parseRoute", () => {
   it("maps /app/settings to settings and everything else to home", () => {
     expect(parseRoute("/app/settings")).toEqual({ name: "settings" });
@@ -11,13 +15,26 @@ describe("parseRoute", () => {
     expect(parseRoute("/app/xyz")).toEqual({ name: "home" });
     expect(parseRoute("/app/signin")).toEqual({ name: "home" });
   });
+
+  it("maps /app/connect/<request uuid> to the consent route; any other id is home", () => {
+    expect(parseRoute(`/app/connect/${REQUEST}`)).toEqual({ name: "connect", request: REQUEST });
+    expect(parseRoute(`/app/connect/${REQUEST}/`)).toEqual({ name: "connect", request: REQUEST });
+    expect(parseRoute(`/app/connect/${REQUEST.toUpperCase()}`)).toEqual({ name: "connect", request: REQUEST.toUpperCase() });
+    expect(parseRoute("/app/connect")).toEqual({ name: "home" });
+    expect(parseRoute("/app/connect/")).toEqual({ name: "home" });
+    expect(parseRoute("/app/connect/not-a-request")).toEqual({ name: "home" });
+    expect(parseRoute(`/app/connect/${REQUEST}0`)).toEqual({ name: "home" });
+    expect(parseRoute(`/app/connect/${REQUEST}/more`)).toEqual({ name: "home" });
+    expect(parseRoute(`/app/connect/${REQUEST.replaceAll("-", "")}`)).toEqual({ name: "home" });
+  });
 });
 
 describe("routePath", () => {
   it("round-trips through parseRoute; the dialog is not part of the path", () => {
-    const routes: Route[] = [{ name: "home" }, { name: "settings" }];
+    const routes: Route[] = [{ name: "home" }, { name: "settings" }, { name: "connect", request: REQUEST }];
     for (const r of routes) expect(parseRoute(routePath(r))).toEqual(r);
     expect(routePath({ name: "settings", dialog: "deleteAccount" })).toBe("/app/settings");
+    expect(routePath({ name: "connect", request: REQUEST })).toBe(`/app/connect/${REQUEST}`);
   });
 });
 
@@ -137,6 +154,32 @@ describe("createRouter", () => {
       { state: null, path: "/app/", search: "" },
       { state: null, path: "/app/settings", search: "" },
     ]);
+  });
+
+  it("starts on a consent path and keeps it; an invalid request id lands on /app/", () => {
+    const f = fakeWindow(`/app/connect/${REQUEST}/`);
+    const r = createRouter(f.win);
+    expect(r.route).toEqual({ name: "connect", request: REQUEST });
+    expect(f.entries).toEqual([{ state: null, path: `/app/connect/${REQUEST}`, search: "" }]);
+
+    const bad = fakeWindow("/app/connect/nope");
+    expect(createRouter(bad.win).route).toEqual({ name: "home" });
+    expect(bad.entries).toEqual([{ state: null, path: "/app/", search: "" }]);
+  });
+
+  it("navigate to a consent route pushes its path; the same request adds no entry, another one does", () => {
+    const f = fakeWindow("/app/");
+    const r = createRouter(f.win);
+    r.navigate({ name: "connect", request: REQUEST });
+    r.navigate({ name: "connect", request: REQUEST });
+    expect(r.route).toEqual({ name: "connect", request: REQUEST });
+    r.navigate({ name: "connect", request: OTHER });
+    expect(r.route).toEqual({ name: "connect", request: OTHER });
+    expect(f.entries.map((e) => e.path)).toEqual(["/app/", `/app/connect/${REQUEST}`, `/app/connect/${OTHER}`]);
+    f.go(-1);
+    expect(r.route).toEqual({ name: "connect", request: REQUEST });
+    f.go(-1);
+    expect(r.route).toEqual({ name: "home" });
   });
 
   it("navigate to the current route adds no history entry", () => {

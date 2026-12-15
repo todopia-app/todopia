@@ -1,10 +1,12 @@
 import type { AnyCommand } from "../types";
 import * as account from "./account";
 import * as app from "./app";
+import * as assistants from "./assistants";
 import * as attachment from "./attachment";
 import * as billing from "./billing";
 import * as calendar from "./calendar";
 import * as calendars from "./calendars";
+import * as goal from "./goal";
 import * as imports from "./import";
 import * as list from "./list";
 import * as notifications from "./notifications";
@@ -15,7 +17,7 @@ import * as tag from "./tag";
 import * as task from "./task";
 import * as trash from "./trash";
 
-/** Every command of spec M1c §2.4, M2b §5.1, M2c §6.1, M3a §6.6, M4a §4.2, M4b §9, M4c §5.3, M5a §5.1, M5b §5.1, M5c §6.3, M5d §6.5 and billing §5.4, in registration (menu) order. */
+/** Every command of spec M1c §2.4, M2b §5.1, M2c §6.1, M3a §6.6, M4a §4.2, M4b §9, M4c §5.3, M5a §5.1, M5b §5.1, M5c §6.3, M5d §6.5, billing §5.4 and AI assistants §6, in registration (menu) order. */
 export const commandDefs: readonly AnyCommand[] = [
   app.undo,
   app.redo,
@@ -67,6 +69,7 @@ export const commandDefs: readonly AnyCommand[] = [
   task.schedule,
   task.headerMove,
   task.unscheduleTo,
+  task.unlinkGoalTo,
   task.schedulePreset,
   task.setRepeatCmd,
   task.setRemindersCmd,
@@ -77,6 +80,8 @@ export const commandDefs: readonly AnyCommand[] = [
   task.outdent,
   task.moveUp,
   task.moveDown,
+  task.setGoal,
+  task.orderGoalStep,
   tag.add,
   tag.unlink,
   tag.retag,
@@ -85,6 +90,19 @@ export const commandDefs: readonly AnyCommand[] = [
   tag.setColor,
   tag.remove,
   tag.trash,
+  goal.newGoal,
+  goal.create,
+  goal.edit,
+  goal.editDialog,
+  goal.open,
+  goal.close,
+  goal.remove,
+  goal.reorder,
+  goal.startLog,
+  goal.log,
+  goal.editCheckin,
+  goal.deleteCheckin,
+  goal.pin,
   list.newList,
   list.create,
   list.startRename,
@@ -140,6 +158,9 @@ export const commandDefs: readonly AnyCommand[] = [
   notifications.disable,
   imports.open,
   imports.undo,
+  assistants.open,
+  assistants.disconnect,
+  assistants.undo,
   calendars.open,
   calendars.connect,
   calendars.toggle,

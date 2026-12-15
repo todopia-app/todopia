@@ -122,6 +122,62 @@ describe("outside drops: a task dragged off the calendar (calendar-to-sidebar sp
   });
 });
 
+describe("outside drops: a step dragged off a goal page (ADR 0069)", () => {
+  const item = (id: string) => ({ kind: "task", id, offGoal: true }) as const;
+  const step = (id: string, listId: string, sortKey: string, goalId = "g") => task(id, { title: id, listId, sortKey, status: TaskStatus.TODO, goalId });
+  function over(s: Awaited<ReturnType<typeof setup>>, key: string, f: number, id: string) {
+    const r = slot(key)!.getBoundingClientRect();
+    const x = r.left + r.width / 2;
+    const y = r.top + r.height * f;
+    return { zone: s.zones.at(item(id), x, y), x, y };
+  }
+
+  it("a step dropped on another list lands there and leaves its goal: one task.unlinkGoalTo, one undo", async () => {
+    const s = await setup([todo("a", "w", "a"), step("c", "inbox", "a")]);
+    const { zone, x, y } = over(s, "l:w", 0.5, "c");
+    expect(zone!.over(item("c"), x, y, false)).toEqual({ allowed: true });
+    await frame();
+    expect(target.querySelector(".inside")).not.toBeNull();
+    s.run.mockClear();
+    zone!.drop(item("c"), x, y, false);
+    expect(s.run).toHaveBeenCalledExactlyOnceWith("task.unlinkGoalTo", { id: "c", to: { kind: "task-move", listId: "w", parentTaskId: null, index: 1 } });
+    expect(s.engine.tasks.get("c")).toMatchObject({ listId: "w", goalId: "" });
+    s.commands.undo();
+    expect(s.engine.tasks.get("c")).toMatchObject({ listId: "inbox", goalId: "g", sortKey: "a" });
+  });
+
+  it("dropped on its own row it only leaves its goal", async () => {
+    const s = await setup([step("c", "w", "a")]);
+    const { zone, x, y } = over(s, "t:c", 0.5, "c");
+    expect(zone!.over(item("c"), x, y, false)).toEqual({ allowed: true });
+    zone!.drop(item("c"), x, y, false);
+    expect(s.engine.tasks.get("c")).toMatchObject({ listId: "w", sortKey: "a", goalId: "" });
+  });
+
+  it("with ⌥ it is a plain copy: the step stays on its goal", async () => {
+    const s = await setup([todo("a", "w", "a"), step("c", "inbox", "a")]);
+    const { zone, x, y } = over(s, "l:w", 0.5, "c");
+    expect(zone!.over(item("c"), x, y, true)).toEqual({ allowed: true });
+    s.run.mockClear();
+    zone!.drop(item("c"), x, y, true);
+    expect(s.run).not.toHaveBeenCalledWith("task.unlinkGoalTo", expect.anything());
+    await expect.poll(() => [...s.engine.tasks.values()].filter((t) => t.title === "c").length).toBe(2);
+    expect(s.engine.tasks.get("c")).toMatchObject({ listId: "inbox", goalId: "g" });
+  });
+
+  it("a task no longer on a goal is blocked and its drop does nothing", async () => {
+    const s = await setup([todo("a", "w", "a"), step("c", "inbox", "a", "")]);
+    const { zone, x, y } = over(s, "l:w", 0.5, "c");
+    expect(zone!.over(item("c"), x, y, false)).toEqual({ allowed: false });
+    await frame();
+    expect(target.querySelector(".list.blocked")).not.toBeNull();
+    s.run.mockClear();
+    zone!.drop(item("c"), x, y, false);
+    expect(s.run).not.toHaveBeenCalled();
+    expect(s.engine.tasks.get("c")!.listId).toBe("inbox");
+  });
+});
+
 // The completion moment in the sidebar (spec 2026-11-18 §1 "Occurrences"): completing a series flips nothing in its row,
 // so its box flashes while the series id is celebrating; the done copy's row and a plain task's play no second moment.
 

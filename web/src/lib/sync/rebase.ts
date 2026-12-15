@@ -7,6 +7,8 @@ import {
   EntityKind,
   ExternalCalendarSchema,
   ExternalEventSchema,
+  GoalCheckinSchema,
+  GoalSchema,
   ListSchema,
   Op,
   TagSchema,
@@ -18,6 +20,8 @@ import {
   type Entitlement,
   type ExternalCalendar,
   type ExternalEvent,
+  type Goal,
+  type GoalCheckin,
   type List,
   type Tag,
   type Task,
@@ -27,12 +31,14 @@ import {
 import { uuidv7Time } from "../core/id";
 import type { Mutation } from "../core/pb/todopia/sync/v1/sync_pb";
 
-export type Entity = List | Task | Tag | TaskTag | UserSettings | Attachment | CalendarAccount | ExternalCalendar | ExternalEvent | Entitlement;
+export type Entity = List | Task | Tag | Goal | GoalCheckin | TaskTag | UserSettings | Attachment | CalendarAccount | ExternalCalendar | ExternalEvent | Entitlement;
 /** Entity kind name: the IndexedDB `kind` and the stored kind set (`kinds:<ws>`). */
 export type Kind =
   | "list"
   | "task"
   | "tag"
+  | "goal"
+  | "goal_checkin"
   | "task_tag"
   | "user_settings"
   | "attachment"
@@ -55,6 +61,10 @@ export const KINDS: Readonly<Record<Kind, KindInfo>> = {
   list: { entity: EntityKind.LIST, schema: ListSchema, arm: "list" },
   task: { entity: EntityKind.TASK, schema: TaskSchema, arm: "task" },
   tag: { entity: EntityKind.TAG, schema: TagSchema, arm: "tag" },
+  // Goals (ADR 0069): a goal is trashable like a tag; a check-in is CREATEd, UPDATEd (its value) and PURGEd by a client,
+  // and trashed and restored only with its goal's batch (see `ownTrashOp`).
+  goal: { entity: EntityKind.GOAL, schema: GoalSchema, arm: "goal" },
+  goal_checkin: { entity: EntityKind.GOAL_CHECKIN, schema: GoalCheckinSchema, arm: "goalCheckin" },
   task_tag: { entity: EntityKind.TASK_TAG, schema: TaskTagSchema, arm: "taskTag", immutable: true },
   user_settings: { entity: EntityKind.USER_SETTINGS, schema: UserSettingsSchema, arm: "userSettings" },
   // A client only CREATEs an attachment; every other field is the server's (M5d, ADR 0022).
@@ -105,8 +115,12 @@ function cloneEntity<T extends Entity>(e: T): T {
 // them (`KINDS[..].immutable`; an attachment's server-written changes arrive as rows). A
 // settings row has no trash fields either (DELETE and RESTORE are no-ops) but accepts UPDATE.
 const immutable = (e: Entity): boolean => KINDS[kindOf(e)].immutable === true;
-const trashable = (e: Entity): e is List | Task | Tag => schemaOf(e).field.deletedAt !== undefined;
+const trashable = (e: Entity): e is List | Task | Tag | Goal | GoalCheckin => schemaOf(e).field.deletedAt !== undefined;
 const trashed = (e: Entity): boolean => trashable(e) && e.deletedAt !== undefined;
+// A goal's check-in has trash fields but goes to the trash and back only with its goal's batch (the server's change
+// rows; the visible state of a batch RESTORE or PURGE named by the goal): the server refuses a DELETE or RESTORE of a
+// check-in itself (INVALID), so rebase never applies one.
+const ownTrashOp = (m: Mutation): boolean => m.entity !== EntityKind.GOAL_CHECKIN;
 
 // snake_case proto field name -> camelCase property, derived from the schema (never hand-written).
 const localNames = new WeakMap<DescMessage, Map<string, string>>();
@@ -186,13 +200,13 @@ export function rebase(
         break;
       }
       case Op.DELETE:
-        if (cur && trashable(cur) && !cur.deletedAt) {
+        if (cur && trashable(cur) && ownTrashOp(m) && !cur.deletedAt) {
           cur.deletedAt = timestampFromDate(deleteTime(m, fallback));
           cur.trashBatchId = m.trashBatchId;
         }
         break;
       case Op.RESTORE:
-        if (cur && trashable(cur) && cur.deletedAt && cur.trashBatchId === m.trashBatchId) {
+        if (cur && trashable(cur) && ownTrashOp(m) && cur.deletedAt && cur.trashBatchId === m.trashBatchId) {
           cur.deletedAt = undefined;
           cur.trashBatchId = "";
         }

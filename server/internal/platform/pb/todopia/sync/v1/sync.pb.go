@@ -249,6 +249,8 @@ type Mutation struct {
 	//	*Mutation_ExternalCalendar
 	//	*Mutation_ExternalEvent
 	//	*Mutation_Entitlement
+	//	*Mutation_Goal
+	//	*Mutation_GoalCheckin
 	Patch         isMutation_Patch `protobuf_oneof:"patch"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
@@ -423,6 +425,24 @@ func (x *Mutation) GetEntitlement() *Entitlement {
 	return nil
 }
 
+func (x *Mutation) GetGoal() *Goal {
+	if x != nil {
+		if x, ok := x.Patch.(*Mutation_Goal); ok {
+			return x.Goal
+		}
+	}
+	return nil
+}
+
+func (x *Mutation) GetGoalCheckin() *GoalCheckin {
+	if x != nil {
+		if x, ok := x.Patch.(*Mutation_GoalCheckin); ok {
+			return x.GoalCheckin
+		}
+	}
+	return nil
+}
+
 type isMutation_Patch interface {
 	isMutation_Patch()
 }
@@ -467,6 +487,14 @@ type Mutation_Entitlement struct {
 	Entitlement *Entitlement `protobuf:"bytes,19,opt,name=entitlement,proto3,oneof"`
 }
 
+type Mutation_Goal struct {
+	Goal *Goal `protobuf:"bytes,20,opt,name=goal,proto3,oneof"`
+}
+
+type Mutation_GoalCheckin struct {
+	GoalCheckin *GoalCheckin `protobuf:"bytes,21,opt,name=goal_checkin,json=goalCheckin,proto3,oneof"`
+}
+
 func (*Mutation_List) isMutation_Patch() {}
 
 func (*Mutation_Task) isMutation_Patch() {}
@@ -486,6 +514,10 @@ func (*Mutation_ExternalCalendar) isMutation_Patch() {}
 func (*Mutation_ExternalEvent) isMutation_Patch() {}
 
 func (*Mutation_Entitlement) isMutation_Patch() {}
+
+func (*Mutation_Goal) isMutation_Patch() {}
+
+func (*Mutation_GoalCheckin) isMutation_Patch() {}
 
 // Change is one row change in a workspace's ordered change log.
 type Change struct {
@@ -507,6 +539,8 @@ type Change struct {
 	//	*Change_ExternalCalendar
 	//	*Change_ExternalEvent
 	//	*Change_Entitlement
+	//	*Change_Goal
+	//	*Change_GoalCheckin
 	Row           isChange_Row `protobuf_oneof:"row"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
@@ -674,6 +708,24 @@ func (x *Change) GetEntitlement() *Entitlement {
 	return nil
 }
 
+func (x *Change) GetGoal() *Goal {
+	if x != nil {
+		if x, ok := x.Row.(*Change_Goal); ok {
+			return x.Goal
+		}
+	}
+	return nil
+}
+
+func (x *Change) GetGoalCheckin() *GoalCheckin {
+	if x != nil {
+		if x, ok := x.Row.(*Change_GoalCheckin); ok {
+			return x.GoalCheckin
+		}
+	}
+	return nil
+}
+
 type isChange_Row interface {
 	isChange_Row()
 }
@@ -718,6 +770,14 @@ type Change_Entitlement struct {
 	Entitlement *Entitlement `protobuf:"bytes,19,opt,name=entitlement,proto3,oneof"`
 }
 
+type Change_Goal struct {
+	Goal *Goal `protobuf:"bytes,20,opt,name=goal,proto3,oneof"`
+}
+
+type Change_GoalCheckin struct {
+	GoalCheckin *GoalCheckin `protobuf:"bytes,21,opt,name=goal_checkin,json=goalCheckin,proto3,oneof"`
+}
+
 func (*Change_List) isChange_Row() {}
 
 func (*Change_Task) isChange_Row() {}
@@ -737,6 +797,10 @@ func (*Change_ExternalCalendar) isChange_Row() {}
 func (*Change_ExternalEvent) isChange_Row() {}
 
 func (*Change_Entitlement) isChange_Row() {}
+
+func (*Change_Goal) isChange_Row() {}
+
+func (*Change_GoalCheckin) isChange_Row() {}
 
 type Ack struct {
 	state         protoimpl.MessageState `protogen:"open.v1"`
@@ -1242,7 +1306,10 @@ type Snapshot struct {
 	ExternalCalendars []*ExternalCalendar `protobuf:"bytes,10,rep,name=external_calendars,json=externalCalendars,proto3" json:"external_calendars,omitempty"`
 	ExternalEvents    []*ExternalEvent    `protobuf:"bytes,11,rep,name=external_events,json=externalEvents,proto3" json:"external_events,omitempty"`
 	// The account's entitlement (ADR 0064).
-	Entitlements  []*Entitlement `protobuf:"bytes,12,rep,name=entitlements,proto3" json:"entitlements,omitempty"`
+	Entitlements []*Entitlement `protobuf:"bytes,12,rep,name=entitlements,proto3" json:"entitlements,omitempty"`
+	// Goals (goals spec §4.6): every goal of the workspace, trashed ones included, and their check-ins.
+	Goals         []*Goal        `protobuf:"bytes,13,rep,name=goals,proto3" json:"goals,omitempty"`
+	GoalCheckins  []*GoalCheckin `protobuf:"bytes,14,rep,name=goal_checkins,json=goalCheckins,proto3" json:"goal_checkins,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -1357,6 +1424,20 @@ func (x *Snapshot) GetExternalEvents() []*ExternalEvent {
 func (x *Snapshot) GetEntitlements() []*Entitlement {
 	if x != nil {
 		return x.Entitlements
+	}
+	return nil
+}
+
+func (x *Snapshot) GetGoals() []*Goal {
+	if x != nil {
+		return x.Goals
+	}
+	return nil
+}
+
+func (x *Snapshot) GetGoalCheckins() []*GoalCheckin {
+	if x != nil {
+		return x.GoalCheckins
 	}
 	return nil
 }
@@ -1751,7 +1832,7 @@ const file_todopia_sync_v1_sync_proto_rawDesc = "" +
 	"\x14min_protocol_version\x18\x01 \x01(\rR\x12minProtocolVersion\"G\n" +
 	"\fSubscription\x12!\n" +
 	"\fworkspace_id\x18\x01 \x01(\tR\vworkspaceId\x12\x14\n" +
-	"\x05since\x18\x02 \x01(\x04R\x05since\"\xe3\x06\n" +
+	"\x05since\x18\x02 \x01(\x04R\x05since\"\xd3\a\n" +
 	"\bMutation\x12\"\n" +
 	"\rclient_mut_id\x18\x01 \x01(\tR\vclientMutId\x123\n" +
 	"\x06entity\x18\x02 \x01(\x0e2\x1b.todopia.sync.v1.EntityKindR\x06entity\x12\x0e\n" +
@@ -1771,8 +1852,10 @@ const file_todopia_sync_v1_sync_proto_rawDesc = "" +
 	"\x10calendar_account\x18\x10 \x01(\v2 .todopia.sync.v1.CalendarAccountH\x00R\x0fcalendarAccount\x12P\n" +
 	"\x11external_calendar\x18\x11 \x01(\v2!.todopia.sync.v1.ExternalCalendarH\x00R\x10externalCalendar\x12G\n" +
 	"\x0eexternal_event\x18\x12 \x01(\v2\x1e.todopia.sync.v1.ExternalEventH\x00R\rexternalEvent\x12@\n" +
-	"\ventitlement\x18\x13 \x01(\v2\x1c.todopia.sync.v1.EntitlementH\x00R\ventitlementB\a\n" +
-	"\x05patch\"\xaf\x06\n" +
+	"\ventitlement\x18\x13 \x01(\v2\x1c.todopia.sync.v1.EntitlementH\x00R\ventitlement\x12+\n" +
+	"\x04goal\x18\x14 \x01(\v2\x15.todopia.sync.v1.GoalH\x00R\x04goal\x12A\n" +
+	"\fgoal_checkin\x18\x15 \x01(\v2\x1c.todopia.sync.v1.GoalCheckinH\x00R\vgoalCheckinB\a\n" +
+	"\x05patch\"\x9f\a\n" +
 	"\x06Change\x12\x17\n" +
 	"\async_id\x18\x01 \x01(\x04R\x06syncId\x123\n" +
 	"\x06entity\x18\x02 \x01(\x0e2\x1b.todopia.sync.v1.EntityKindR\x06entity\x12\x1b\n" +
@@ -1791,7 +1874,9 @@ const file_todopia_sync_v1_sync_proto_rawDesc = "" +
 	"\x10calendar_account\x18\x10 \x01(\v2 .todopia.sync.v1.CalendarAccountH\x00R\x0fcalendarAccount\x12P\n" +
 	"\x11external_calendar\x18\x11 \x01(\v2!.todopia.sync.v1.ExternalCalendarH\x00R\x10externalCalendar\x12G\n" +
 	"\x0eexternal_event\x18\x12 \x01(\v2\x1e.todopia.sync.v1.ExternalEventH\x00R\rexternalEvent\x12@\n" +
-	"\ventitlement\x18\x13 \x01(\v2\x1c.todopia.sync.v1.EntitlementH\x00R\ventitlementB\x05\n" +
+	"\ventitlement\x18\x13 \x01(\v2\x1c.todopia.sync.v1.EntitlementH\x00R\ventitlement\x12+\n" +
+	"\x04goal\x18\x14 \x01(\v2\x15.todopia.sync.v1.GoalH\x00R\x04goal\x12A\n" +
+	"\fgoal_checkin\x18\x15 \x01(\v2\x1c.todopia.sync.v1.GoalCheckinH\x00R\vgoalCheckinB\x05\n" +
 	"\x03row\"\x1e\n" +
 	"\x03Ack\x12\x17\n" +
 	"\async_id\x18\x01 \x01(\x04R\x06syncId\"S\n" +
@@ -1821,7 +1906,7 @@ const file_todopia_sync_v1_sync_proto_rawDesc = "" +
 	"\rResetRequired\x12!\n" +
 	"\fworkspace_id\x18\x01 \x01(\tR\vworkspaceId\"\x06\n" +
 	"\x04Ping\"\x06\n" +
-	"\x04Pong\"\xc7\x05\n" +
+	"\x04Pong\"\xb7\x06\n" +
 	"\bSnapshot\x128\n" +
 	"\tworkspace\x18\x01 \x01(\v2\x1a.todopia.sync.v1.WorkspaceR\tworkspace\x12+\n" +
 	"\x05lists\x18\x02 \x03(\v2\x15.todopia.sync.v1.ListR\x05lists\x12+\n" +
@@ -1835,7 +1920,9 @@ const file_todopia_sync_v1_sync_proto_rawDesc = "" +
 	"\x12external_calendars\x18\n" +
 	" \x03(\v2!.todopia.sync.v1.ExternalCalendarR\x11externalCalendars\x12G\n" +
 	"\x0fexternal_events\x18\v \x03(\v2\x1e.todopia.sync.v1.ExternalEventR\x0eexternalEvents\x12@\n" +
-	"\fentitlements\x18\f \x03(\v2\x1c.todopia.sync.v1.EntitlementR\fentitlements\"\xab\x01\n" +
+	"\fentitlements\x18\f \x03(\v2\x1c.todopia.sync.v1.EntitlementR\fentitlements\x12+\n" +
+	"\x05goals\x18\r \x03(\v2\x15.todopia.sync.v1.GoalR\x05goals\x12A\n" +
+	"\rgoal_checkins\x18\x0e \x03(\v2\x1c.todopia.sync.v1.GoalCheckinR\fgoalCheckins\"\xab\x01\n" +
 	"\vArchivePage\x12+\n" +
 	"\x05tasks\x18\x01 \x03(\v2\x15.todopia.sync.v1.TaskR\x05tasks\x125\n" +
 	"\ttask_tags\x18\x02 \x03(\v2\x18.todopia.sync.v1.TaskTagR\btaskTags\x12\x17\n" +
@@ -1909,8 +1996,10 @@ var file_todopia_sync_v1_sync_proto_goTypes = []any{
 	(*ExternalCalendar)(nil),      // 30: todopia.sync.v1.ExternalCalendar
 	(*ExternalEvent)(nil),         // 31: todopia.sync.v1.ExternalEvent
 	(*Entitlement)(nil),           // 32: todopia.sync.v1.Entitlement
-	(RejectCode)(0),               // 33: todopia.sync.v1.RejectCode
-	(*Workspace)(nil),             // 34: todopia.sync.v1.Workspace
+	(*Goal)(nil),                  // 33: todopia.sync.v1.Goal
+	(*GoalCheckin)(nil),           // 34: todopia.sync.v1.GoalCheckin
+	(RejectCode)(0),               // 35: todopia.sync.v1.RejectCode
+	(*Workspace)(nil),             // 36: todopia.sync.v1.Workspace
 }
 var file_todopia_sync_v1_sync_proto_depIdxs = []int32{
 	3,  // 0: todopia.sync.v1.Hello.subscriptions:type_name -> todopia.sync.v1.Subscription
@@ -1927,52 +2016,58 @@ var file_todopia_sync_v1_sync_proto_depIdxs = []int32{
 	30, // 11: todopia.sync.v1.Mutation.external_calendar:type_name -> todopia.sync.v1.ExternalCalendar
 	31, // 12: todopia.sync.v1.Mutation.external_event:type_name -> todopia.sync.v1.ExternalEvent
 	32, // 13: todopia.sync.v1.Mutation.entitlement:type_name -> todopia.sync.v1.Entitlement
-	20, // 14: todopia.sync.v1.Change.entity:type_name -> todopia.sync.v1.EntityKind
-	21, // 15: todopia.sync.v1.Change.op:type_name -> todopia.sync.v1.Op
-	23, // 16: todopia.sync.v1.Change.list:type_name -> todopia.sync.v1.List
-	24, // 17: todopia.sync.v1.Change.task:type_name -> todopia.sync.v1.Task
-	25, // 18: todopia.sync.v1.Change.tag:type_name -> todopia.sync.v1.Tag
-	26, // 19: todopia.sync.v1.Change.task_tag:type_name -> todopia.sync.v1.TaskTag
-	27, // 20: todopia.sync.v1.Change.user_settings:type_name -> todopia.sync.v1.UserSettings
-	28, // 21: todopia.sync.v1.Change.attachment:type_name -> todopia.sync.v1.Attachment
-	29, // 22: todopia.sync.v1.Change.calendar_account:type_name -> todopia.sync.v1.CalendarAccount
-	30, // 23: todopia.sync.v1.Change.external_calendar:type_name -> todopia.sync.v1.ExternalCalendar
-	31, // 24: todopia.sync.v1.Change.external_event:type_name -> todopia.sync.v1.ExternalEvent
-	32, // 25: todopia.sync.v1.Change.entitlement:type_name -> todopia.sync.v1.Entitlement
-	33, // 26: todopia.sync.v1.Reject.code:type_name -> todopia.sync.v1.RejectCode
-	6,  // 27: todopia.sync.v1.MutationResult.ack:type_name -> todopia.sync.v1.Ack
-	7,  // 28: todopia.sync.v1.MutationResult.reject:type_name -> todopia.sync.v1.Reject
-	4,  // 29: todopia.sync.v1.Push.mutations:type_name -> todopia.sync.v1.Mutation
-	8,  // 30: todopia.sync.v1.PushResult.results:type_name -> todopia.sync.v1.MutationResult
-	5,  // 31: todopia.sync.v1.Delta.changes:type_name -> todopia.sync.v1.Change
-	34, // 32: todopia.sync.v1.Snapshot.workspace:type_name -> todopia.sync.v1.Workspace
-	23, // 33: todopia.sync.v1.Snapshot.lists:type_name -> todopia.sync.v1.List
-	24, // 34: todopia.sync.v1.Snapshot.tasks:type_name -> todopia.sync.v1.Task
-	25, // 35: todopia.sync.v1.Snapshot.tags:type_name -> todopia.sync.v1.Tag
-	26, // 36: todopia.sync.v1.Snapshot.task_tags:type_name -> todopia.sync.v1.TaskTag
-	27, // 37: todopia.sync.v1.Snapshot.user_settings:type_name -> todopia.sync.v1.UserSettings
-	28, // 38: todopia.sync.v1.Snapshot.attachments:type_name -> todopia.sync.v1.Attachment
-	29, // 39: todopia.sync.v1.Snapshot.calendar_accounts:type_name -> todopia.sync.v1.CalendarAccount
-	30, // 40: todopia.sync.v1.Snapshot.external_calendars:type_name -> todopia.sync.v1.ExternalCalendar
-	31, // 41: todopia.sync.v1.Snapshot.external_events:type_name -> todopia.sync.v1.ExternalEvent
-	32, // 42: todopia.sync.v1.Snapshot.entitlements:type_name -> todopia.sync.v1.Entitlement
-	24, // 43: todopia.sync.v1.ArchivePage.tasks:type_name -> todopia.sync.v1.Task
-	26, // 44: todopia.sync.v1.ArchivePage.task_tags:type_name -> todopia.sync.v1.TaskTag
-	5,  // 45: todopia.sync.v1.PullResponse.changes:type_name -> todopia.sync.v1.Change
-	0,  // 46: todopia.sync.v1.ClientMessage.hello:type_name -> todopia.sync.v1.Hello
-	9,  // 47: todopia.sync.v1.ClientMessage.push:type_name -> todopia.sync.v1.Push
-	13, // 48: todopia.sync.v1.ClientMessage.ping:type_name -> todopia.sync.v1.Ping
-	1,  // 49: todopia.sync.v1.ServerMessage.hello_ack:type_name -> todopia.sync.v1.HelloAck
-	2,  // 50: todopia.sync.v1.ServerMessage.upgrade_required:type_name -> todopia.sync.v1.UpgradeRequired
-	12, // 51: todopia.sync.v1.ServerMessage.reset_required:type_name -> todopia.sync.v1.ResetRequired
-	11, // 52: todopia.sync.v1.ServerMessage.delta:type_name -> todopia.sync.v1.Delta
-	10, // 53: todopia.sync.v1.ServerMessage.push_result:type_name -> todopia.sync.v1.PushResult
-	14, // 54: todopia.sync.v1.ServerMessage.pong:type_name -> todopia.sync.v1.Pong
-	55, // [55:55] is the sub-list for method output_type
-	55, // [55:55] is the sub-list for method input_type
-	55, // [55:55] is the sub-list for extension type_name
-	55, // [55:55] is the sub-list for extension extendee
-	0,  // [0:55] is the sub-list for field type_name
+	33, // 14: todopia.sync.v1.Mutation.goal:type_name -> todopia.sync.v1.Goal
+	34, // 15: todopia.sync.v1.Mutation.goal_checkin:type_name -> todopia.sync.v1.GoalCheckin
+	20, // 16: todopia.sync.v1.Change.entity:type_name -> todopia.sync.v1.EntityKind
+	21, // 17: todopia.sync.v1.Change.op:type_name -> todopia.sync.v1.Op
+	23, // 18: todopia.sync.v1.Change.list:type_name -> todopia.sync.v1.List
+	24, // 19: todopia.sync.v1.Change.task:type_name -> todopia.sync.v1.Task
+	25, // 20: todopia.sync.v1.Change.tag:type_name -> todopia.sync.v1.Tag
+	26, // 21: todopia.sync.v1.Change.task_tag:type_name -> todopia.sync.v1.TaskTag
+	27, // 22: todopia.sync.v1.Change.user_settings:type_name -> todopia.sync.v1.UserSettings
+	28, // 23: todopia.sync.v1.Change.attachment:type_name -> todopia.sync.v1.Attachment
+	29, // 24: todopia.sync.v1.Change.calendar_account:type_name -> todopia.sync.v1.CalendarAccount
+	30, // 25: todopia.sync.v1.Change.external_calendar:type_name -> todopia.sync.v1.ExternalCalendar
+	31, // 26: todopia.sync.v1.Change.external_event:type_name -> todopia.sync.v1.ExternalEvent
+	32, // 27: todopia.sync.v1.Change.entitlement:type_name -> todopia.sync.v1.Entitlement
+	33, // 28: todopia.sync.v1.Change.goal:type_name -> todopia.sync.v1.Goal
+	34, // 29: todopia.sync.v1.Change.goal_checkin:type_name -> todopia.sync.v1.GoalCheckin
+	35, // 30: todopia.sync.v1.Reject.code:type_name -> todopia.sync.v1.RejectCode
+	6,  // 31: todopia.sync.v1.MutationResult.ack:type_name -> todopia.sync.v1.Ack
+	7,  // 32: todopia.sync.v1.MutationResult.reject:type_name -> todopia.sync.v1.Reject
+	4,  // 33: todopia.sync.v1.Push.mutations:type_name -> todopia.sync.v1.Mutation
+	8,  // 34: todopia.sync.v1.PushResult.results:type_name -> todopia.sync.v1.MutationResult
+	5,  // 35: todopia.sync.v1.Delta.changes:type_name -> todopia.sync.v1.Change
+	36, // 36: todopia.sync.v1.Snapshot.workspace:type_name -> todopia.sync.v1.Workspace
+	23, // 37: todopia.sync.v1.Snapshot.lists:type_name -> todopia.sync.v1.List
+	24, // 38: todopia.sync.v1.Snapshot.tasks:type_name -> todopia.sync.v1.Task
+	25, // 39: todopia.sync.v1.Snapshot.tags:type_name -> todopia.sync.v1.Tag
+	26, // 40: todopia.sync.v1.Snapshot.task_tags:type_name -> todopia.sync.v1.TaskTag
+	27, // 41: todopia.sync.v1.Snapshot.user_settings:type_name -> todopia.sync.v1.UserSettings
+	28, // 42: todopia.sync.v1.Snapshot.attachments:type_name -> todopia.sync.v1.Attachment
+	29, // 43: todopia.sync.v1.Snapshot.calendar_accounts:type_name -> todopia.sync.v1.CalendarAccount
+	30, // 44: todopia.sync.v1.Snapshot.external_calendars:type_name -> todopia.sync.v1.ExternalCalendar
+	31, // 45: todopia.sync.v1.Snapshot.external_events:type_name -> todopia.sync.v1.ExternalEvent
+	32, // 46: todopia.sync.v1.Snapshot.entitlements:type_name -> todopia.sync.v1.Entitlement
+	33, // 47: todopia.sync.v1.Snapshot.goals:type_name -> todopia.sync.v1.Goal
+	34, // 48: todopia.sync.v1.Snapshot.goal_checkins:type_name -> todopia.sync.v1.GoalCheckin
+	24, // 49: todopia.sync.v1.ArchivePage.tasks:type_name -> todopia.sync.v1.Task
+	26, // 50: todopia.sync.v1.ArchivePage.task_tags:type_name -> todopia.sync.v1.TaskTag
+	5,  // 51: todopia.sync.v1.PullResponse.changes:type_name -> todopia.sync.v1.Change
+	0,  // 52: todopia.sync.v1.ClientMessage.hello:type_name -> todopia.sync.v1.Hello
+	9,  // 53: todopia.sync.v1.ClientMessage.push:type_name -> todopia.sync.v1.Push
+	13, // 54: todopia.sync.v1.ClientMessage.ping:type_name -> todopia.sync.v1.Ping
+	1,  // 55: todopia.sync.v1.ServerMessage.hello_ack:type_name -> todopia.sync.v1.HelloAck
+	2,  // 56: todopia.sync.v1.ServerMessage.upgrade_required:type_name -> todopia.sync.v1.UpgradeRequired
+	12, // 57: todopia.sync.v1.ServerMessage.reset_required:type_name -> todopia.sync.v1.ResetRequired
+	11, // 58: todopia.sync.v1.ServerMessage.delta:type_name -> todopia.sync.v1.Delta
+	10, // 59: todopia.sync.v1.ServerMessage.push_result:type_name -> todopia.sync.v1.PushResult
+	14, // 60: todopia.sync.v1.ServerMessage.pong:type_name -> todopia.sync.v1.Pong
+	61, // [61:61] is the sub-list for method output_type
+	61, // [61:61] is the sub-list for method input_type
+	61, // [61:61] is the sub-list for extension type_name
+	61, // [61:61] is the sub-list for extension extendee
+	0,  // [0:61] is the sub-list for field type_name
 }
 
 func init() { file_todopia_sync_v1_sync_proto_init() }
@@ -1992,6 +2087,8 @@ func file_todopia_sync_v1_sync_proto_init() {
 		(*Mutation_ExternalCalendar)(nil),
 		(*Mutation_ExternalEvent)(nil),
 		(*Mutation_Entitlement)(nil),
+		(*Mutation_Goal)(nil),
+		(*Mutation_GoalCheckin)(nil),
 	}
 	file_todopia_sync_v1_sync_proto_msgTypes[5].OneofWrappers = []any{
 		(*Change_List)(nil),
@@ -2004,6 +2101,8 @@ func file_todopia_sync_v1_sync_proto_init() {
 		(*Change_ExternalCalendar)(nil),
 		(*Change_ExternalEvent)(nil),
 		(*Change_Entitlement)(nil),
+		(*Change_Goal)(nil),
+		(*Change_GoalCheckin)(nil),
 	}
 	file_todopia_sync_v1_sync_proto_msgTypes[8].OneofWrappers = []any{
 		(*MutationResult_Ack)(nil),

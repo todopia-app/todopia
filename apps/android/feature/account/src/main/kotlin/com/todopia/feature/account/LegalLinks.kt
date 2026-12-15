@@ -18,6 +18,9 @@ import com.todopia.ui.theme.Dope
 internal object LegalPages {
     const val PRIVACY = "https://todopia.app/privacy"
     const val TERMS = "https://todopia.app/terms"
+
+    /** Not a legal page: the public "AI assistants" page Settings → About links (spec 2026-12-13 §1.4). */
+    const val AI = "https://todopia.app/ai"
 }
 
 /** The quiet "Privacy · Terms" line under the sign-in and sign-up forms; [onOpen] gets the page's URL. */
