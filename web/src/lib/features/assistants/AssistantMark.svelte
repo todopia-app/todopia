@@ -39,7 +39,7 @@
     border-radius: var(--radius-md);
     background: var(--muted);
     color: var(--muted-foreground);
-    font-size: var(--text-15);
+    font-size: var(--text-13);
     font-weight: 500;
     line-height: 1;
   }

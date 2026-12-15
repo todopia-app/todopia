@@ -133,7 +133,7 @@
   .title {
     margin: 0;
     color: var(--muted-foreground);
-    font-size: var(--text-15);
+    font-size: var(--text-12);
     font-weight: 500;
   }
   /* Three to a row at most: the nine assistants make a square, whatever the pane's width. */
@@ -155,7 +155,7 @@
     background: var(--card);
     color: var(--card-foreground);
     font: inherit;
-    font-size: var(--text-15);
+    font-size: var(--text-13);
     cursor: var(--cursor-hand);
   }
   .name {
@@ -188,7 +188,7 @@
     background: transparent;
     color: var(--muted-foreground);
     font: inherit;
-    font-size: var(--text-15);
+    font-size: var(--text-13);
     cursor: var(--cursor-hand);
   }
   .plus {
@@ -216,7 +216,7 @@
     gap: var(--space-1);
     margin: 0;
     padding-left: var(--space-5);
-    font-size: var(--text-15);
+    font-size: var(--text-13);
     list-style: decimal;
   }
   .steps li::marker {
@@ -241,7 +241,7 @@
     border-radius: var(--radius-sm);
     background: var(--muted);
     font-family: var(--font-mono);
-    font-size: var(--text-15);
+    font-size: var(--text-12);
     white-space: pre-wrap;
     overflow-wrap: anywhere;
   }
@@ -277,7 +277,7 @@
   }
   .message summary {
     color: var(--muted-foreground);
-    font-size: var(--text-15);
+    font-size: var(--text-13);
     cursor: var(--cursor-hand);
   }
   .message .code {
@@ -292,14 +292,14 @@
     border-radius: var(--radius-control);
     background: var(--primary);
     color: var(--primary-foreground);
-    font-size: var(--text-15);
+    font-size: var(--text-13);
     font-weight: 600;
     text-decoration: none;
   }
   .note,
   .alert {
     margin: 0;
-    font-size: var(--text-15);
+    font-size: var(--text-13);
     overflow-wrap: anywhere;
   }
   .note {

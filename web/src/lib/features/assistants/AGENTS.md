@@ -9,7 +9,7 @@ assistants' changes of the last 30 days and their Undo); and the consent page (Â
 **May import:** core, ui, assistants (`lib/assistants`: the client, the catalogue, the marks), commands (types only today).
 **Must not import:** app, and any other feature (rule `no-cross-feature`): `features/account`'s `Group` / `Row` / `Switch`
 are out of reach, so the section draws its own cards in the settings' look (`--card` on the content's ground, rows divided
-by a groove of `--background`, muted 15 px titles), as `features/billing`'s `PlanSection` does.
+by a groove of `--background`, muted 12 px titles, 13 px text as the other settings sections), as `features/billing`'s `PlanSection` does.
 
 ## Files
 

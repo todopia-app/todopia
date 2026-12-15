@@ -55,7 +55,7 @@
   .title {
     margin: 0;
     color: var(--muted-foreground);
-    font-size: var(--text-15);
+    font-size: var(--text-12);
     font-weight: 500;
   }
   /* A settings group's card: rows on --card, divided by a groove of the ground. */
@@ -88,11 +88,15 @@
   .note,
   .alert {
     margin: 0;
-    font-size: var(--text-15);
+    font-size: var(--text-13);
     overflow-wrap: anywhere;
   }
   .note {
     color: var(--muted-foreground);
+  }
+  /* A row's details read as a settings row's hint (Row.svelte). */
+  .row .note {
+    font-size: var(--text-12);
   }
   .alert {
     color: var(--pop-red-ink);
