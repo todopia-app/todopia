@@ -159,7 +159,7 @@ describe("Calendar", () => {
     expect(m.el.querySelectorAll(".card")).toHaveLength(1);
   });
 
-  it("the corner's \"All day\" is the toggle when collapsing hides bars: on the first lane, right-aligned with the hour labels, at every height; a real click expands it", async () => {
+  it("the corner's disclosure is the toggle when collapsing hides bars: bottom-aligned with the last visible lane, right-aligned with the hour labels, at every height; a real click expands it", async () => {
     const now = today();
     const allDay = (id: string) => task(id, { title: id, scheduleKind: ScheduleKind.ALL_DAY, startDate: isoOf(now), endDate: isoOf(now) });
     const view = reactiveView({ view: "week", headerLanes: 1 });
@@ -179,7 +179,7 @@ describe("Calendar", () => {
     expect(r.left).toBeGreaterThanOrEqual(corner.left);
     expect(Math.abs(r.right - 4 - hour.right)).toBeLessThanOrEqual(1);
     expect(Math.abs(labelRight() - hour.right)).toBeLessThanOrEqual(1);
-    // Inside the first lane, clear of the border's resize zone.
+    // Inside the corner, bottom-aligned with the last visible lane and clear of the border's resize zone.
     expect(r.top).toBeGreaterThanOrEqual(corner.top);
     expect(r.bottom).toBeLessThanOrEqual(corner.bottom - 3);
     expect(document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2)?.closest("button")).toBe(toggle);
@@ -195,9 +195,11 @@ describe("Calendar", () => {
     await userEvent.click(toggle);
     await expect.poll(() => view.headerExpanded).toBe(true);
     await expect.poll(() => m.el.querySelector<HTMLElement>("[data-header-box]")!.clientHeight).toBe(4 * 28 + 4); // three lanes and a free one
-    // Taller, it stays on the first lane at the same place.
+    // Taller, it stays bottom-aligned with the last visible lane at the same offset from the bottom and right edges.
+    const corner3 = m.el.querySelector<HTMLElement>(".corner-header")!.getBoundingClientRect();
     const r3 = m.el.querySelector<HTMLElement>('button[aria-label="Collapse all-day lane"]')!.getBoundingClientRect();
-    expect(r3.top).toBe(r.top);
+    expect(corner3.bottom - r3.bottom).toBe(corner.bottom - r.bottom);
+    expect(r3.bottom).toBeLessThanOrEqual(corner3.bottom - 3);
     expect(r3.right).toBe(r.right);
   });
 

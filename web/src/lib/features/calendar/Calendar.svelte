@@ -1648,11 +1648,11 @@
      a separate "+N" or chevron on another lane read as stray). */
   .all-day {
     display: flex;
-    align-items: center;
+    align-items: flex-end;
     justify-content: flex-end;
     box-sizing: border-box;
-    height: var(--lane);
-    padding-right: var(--space-2);
+    height: 100%;
+    padding: 0 var(--space-2) 0.5rem 0;
     color: color-mix(in oklch, var(--muted-foreground) 68%, transparent);
     font-size: var(--text-11);
     font-variant-numeric: tabular-nums;
