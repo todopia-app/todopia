@@ -28,6 +28,8 @@ export interface OutsideZoneDeps {
   closed(): boolean;
   rows(): Row[];
   rowHeight(): number;
+  /** Px from the top of the scroller's content to the first row (the goals above the rows). */
+  rowsTop(): number;
   /** The sidebar's own drop rules (`canMoveList`, `canNest`). */
   rules: DropRules;
   /** The sidebar's "hide scheduled" and "hide notes" (a hidden task is in no count). */
@@ -78,7 +80,7 @@ export function createOutsideZone(d: OutsideZoneDeps): DropZone<DragItem> {
     const unlink = offGoal(item) && !copy;
     if (off && taskPlace(e, item.id) === undefined) return BLOCKED_DROP; // done: no sidebar place
     const base = off || unlink ? offCalendarRules : outsideRules;
-    const r = resolveDrop(d.rows(), item, y - rect.top - el.clientTop + el.scrollTop, d.rowHeight(), copy ? { ...base, copy: true } : base);
+    const r = resolveDrop(d.rows(), item, y - rect.top - el.clientTop + el.scrollTop - d.rowsTop(), d.rowHeight(), copy ? { ...base, copy: true } : base);
     if (off) return r.target.kind !== "none" && !offDrop(item, r.target, copy) ? BLOCKED_DROP : r;
     return unlink && r.target.kind !== "none" && !unlinkDrop(item, r.target) ? BLOCKED_DROP : r;
   }

@@ -129,11 +129,9 @@
 </DragGhost>
 
 <style>
-  /* A scroller of its own once the goals outgrow their share, so the tree below keeps its room. */
+  /* No scroller of its own: the goals scroll with the tree (`Sidebar`'s `.list`). */
   .rows {
     position: relative;
-    max-height: 40vh;
-    overflow-y: auto;
   }
   .row {
     display: flex;

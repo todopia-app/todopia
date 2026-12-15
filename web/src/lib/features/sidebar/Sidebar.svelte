@@ -209,6 +209,14 @@
 
   let list = $state<HTMLElement>();
   let scrollTop = $state(0);
+  // The goals scroll with the tree (owner 2026-12-15: pinned above it, they hid the rows passing under them): they sit
+  // at the top of the scroller's content, so the tree's rows start `rowsTop` px down; every row y (the window, a
+  // reveal, `j` / `k`, a drop) is `rowsTop + index × rowHeight`. No goals in the backlog: 0 there. The window follows
+  // the bound height; a reveal, a step and a drop read it live (the binding lands a frame after a change).
+  let goals = $state<HTMLElement>();
+  let goalsHeight = $state(0);
+  const rowsTop = $derived(backlog ? 0 : goalsHeight);
+  const rowsTopNow = () => (backlog || !goals ? 0 : goals.offsetHeight);
   let viewport = $state(typeof innerHeight === "number" ? innerHeight : 0);
   // Lazy O(1) row lookup maps, built on first lookup for the current `rows` array and reused across
   // focus / selection steps, tree keys and drafts without scanning 10k rows per keystroke.
@@ -245,7 +253,7 @@
     return firstTaskIndex(selectedId);
   });
   const pinnedIndex = $derived(focusedIndex >= 0 ? focusedIndex : selectedIndex >= 0 ? selectedIndex : undefined);
-  const range = $derived(visibleRange(scrollTop, viewport, rowHeight, rows.length, pinnedIndex));
+  const range = $derived(visibleRange(scrollTop - rowsTop, viewport, rowHeight, rows.length, pinnedIndex));
   // Separate numbers, so a scroll inside the same window re-renders nothing.
   const start = $derived(range.start);
   const end = $derived(range.end);
@@ -292,7 +300,8 @@
     // `viewport` follows a ResizeObserver and is 0 while the sidebar is hidden (narrow shell): after
     // a pane switch it is stale until the observer fires, so take the live height.
     if (list.clientHeight > 0) viewport = list.clientHeight;
-    const top = revealTop(list.scrollTop, list.clientHeight, rowHeight, index);
+    const above = rowsTopNow();
+    const top = above + revealTop(list.scrollTop - above, list.clientHeight, rowHeight, index);
     if (top === list.scrollTop) return;
     list.scrollTop = top;
     scrollTop = list.scrollTop;
@@ -344,7 +353,7 @@
     if (searching) return results?.step(by);
     let from = selectedIndex >= 0 ? selectedIndex : focusedIndex;
     if (from < 0) {
-      const top = list?.scrollTop ?? 0;
+      const top = (list?.scrollTop ?? 0) - rowsTopNow();
       const height = list?.clientHeight ?? 0;
       from = by === 1 ? Math.ceil(top / rowHeight) - 1 : Math.floor((top + height) / rowHeight);
     }
@@ -771,7 +780,8 @@
   const drag = createDrag<DragItem, DropTarget>({
     zones: untrack(() => zones),
     scroller: () => list,
-    resolve: (item, y, copy) => (backlog ? NO_DROP : resolveDrop(tree.rows, item, y, rowHeight, copy ? copyRules : rules)),
+    // Over the goals (above the rows) `resolveDrop` finds no row: no drop.
+    resolve: (item, y, copy) => (backlog ? NO_DROP : resolveDrop(tree.rows, item, y - rowsTopNow(), rowHeight, copy ? copyRules : rules)),
     drop: runDrop,
     copies: (item) => item.kind === "task",
     lift: (item, pointer) => liftGroup(item, group, pointer, lists, (ids) => listTreeOrder(e, [...ids]).map((l) => l.id)),
@@ -799,6 +809,7 @@
             closed: () => backlog || searching,
             rows: () => tree.rows,
             rowHeight: () => rowHeight,
+            rowsTop: rowsTopNow,
             rules,
             hidden: () => ({ scheduled: v.hideScheduled, notes: hideNotes }),
             runDrop,
@@ -932,8 +943,6 @@
       onenter={() => results?.openFirst()}
     />
   </div>
-  <!-- The goals (spec §6.1): above the tree, outside its scroller; not while the results show, nor in the backlog. -->
-  {#if !backlog && !searching}<GoalsSection engine={e} {commands} {userId} collapsed={v.collapsed.has("goals")} synced={inbox !== undefined} />{/if}
   <!-- Before the tree: the editor host anchors to the first `[data-task-id]` it finds. -->
   {#if searching}
     {#if Results}
@@ -972,6 +981,13 @@
     {onfocusin}
     {onfocusout}
   >
+    <!-- The goals (spec §6.1): at the top of the tree's scroller, so they scroll away with it; hidden with it while the
+         results show (its scroll survives); not in the backlog. -->
+    {#if !backlog}
+      <div bind:this={goals} class="goals" bind:offsetHeight={goalsHeight}>
+        <GoalsSection engine={e} {commands} {userId} collapsed={v.collapsed.has("goals")} synced={inbox !== undefined} />
+      </div>
+    {/if}
     {#if inbox === undefined}
       <p class="status" role="status">Syncing…</p>
     {:else if backlog && rows.length === 0}
@@ -1252,7 +1268,7 @@
   .field {
     padding: 0 var(--space-3) var(--space-2);
   }
-  /* The scroller: no padding at the top, so a row's y is `index × rowHeight` (the drop maths). */
+  /* The scroller: no padding at the top, so a row's y is `rowsTop + index × rowHeight` (the drop maths). */
   .list {
     flex: 1;
     min-height: 0;
@@ -1271,6 +1287,10 @@
   /* The rules refuse this list target (spec §5.4); a drop that would only do nothing keeps the grabbing cursor. */
   .list.blocked {
     cursor: not-allowed;
+  }
+  /* Holds the goals' bottom margin, so its height is all the room above the rows. */
+  .goals {
+    display: flow-root;
   }
   .rows {
     position: relative;

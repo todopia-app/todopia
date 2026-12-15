@@ -2,26 +2,57 @@ import { describe, expect, it } from "vitest";
 import { userEvent } from "vitest/browser";
 import { fakeView } from "../../../../test/commands-fixtures";
 import { goal, goalCheckin } from "../../../../test/sync-fixtures";
-import { many, setup, slot, target, todo, useSidebarHooks } from "../../../../test/sidebar-harness";
+import { frame, many, pointer, setup, slot, sweep, target, titleOf, todo, useSidebarHooks } from "../../../../test/sidebar-harness";
 
 useSidebarHooks();
 
-// The Goals section's place in the sidebar (goals spec §6.1): above the tree, outside its scroller, in the Lists mode only.
+// The Goals section's place in the sidebar (goals spec §6.1): at the top of the tree's scroller, above the rows, so it
+// scrolls away with them (owner 2026-12-15: pinned above the tree, it hid the rows passing under it); Lists mode only.
 
 const goals = () => [goal("g1", { title: "Read 20 books" })];
 const section = () => target.querySelector<HTMLElement>("section.goals");
 
 describe("Sidebar, the Goals section", () => {
-  it("sits between the search field and the tree's scroller, in the List, Tag and Priority groupings", async () => {
+  it("sits at the top of the tree's scroller, before the rows, in the List, Tag and Priority groupings", async () => {
     for (const groupBy of ["list", "tag", "priority"] as const) {
-      const s = await setup([], { goals: goals(), view: fakeView({ reactive: true, groupBy }) });
+      const s = await setup([todo("t1", "w", "a")], { goals: goals(), view: fakeView({ reactive: true, groupBy }) });
       const el = section()!;
       expect(el).not.toBeNull();
-      expect(el.contains(s.scroller())).toBe(false);
-      expect(el.compareDocumentPosition(s.scroller()) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
-      expect(s.field.element().closest(".field")!.compareDocumentPosition(el) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+      expect(s.scroller().contains(el)).toBe(true);
+      const first = s.scroller().querySelector<HTMLElement>(":scope > .rows > .slot")!;
+      expect(el.compareDocumentPosition(first) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+      expect(el.getBoundingClientRect().bottom).toBeLessThanOrEqual(first.getBoundingClientRect().top);
       s.screen.unmount();
     }
+  });
+
+  it("scrolls away with the tree", async () => {
+    const s = await setup(many(), { goals: goals() });
+    const el = s.scroller();
+    const top = el.getBoundingClientRect().top;
+    expect(section()!.getBoundingClientRect().top).toBeCloseTo(top, 0);
+    el.scrollTop = s.rowsTop();
+    el.dispatchEvent(new Event("scroll"));
+    await frame();
+    expect(section()!.getBoundingClientRect().bottom).toBeLessThanOrEqual(top + 1);
+    expect(slot("l:inbox")!.getBoundingClientRect().top).toBeCloseTo(top, 0);
+  });
+
+  it("takes no drop: a row dragged over it lands nowhere", async () => {
+    // A Work task: were the goals read as the rows, the pointer would be over the Inbox's row, a move.
+    const s = await setup([todo("w1", "w", "a"), todo("w2", "w", "b")], { goals: goals() });
+    const head = section()!.querySelector(".head")!.getBoundingClientRect();
+    const at = head.top + head.height / 2;
+    const r = slot("t:w2")!.getBoundingClientRect();
+    const x = r.left + 40;
+    titleOf("t:w2").dispatchEvent(pointer("pointerdown", x, r.top + 5));
+    await sweep(x, r.top + 5, at);
+    expect(slot("t:w2")!.classList.contains("dragged")).toBe(true);
+    expect(target.querySelector(".line, .inside")).toBeNull();
+    s.run.mockClear();
+    window.dispatchEvent(pointer("pointerup", x, at));
+    await frame();
+    expect(s.run).not.toHaveBeenCalled();
   });
 
   it("lines up with the tree; its header is a row's pill; a goal nests as a list's task does, Reached as a subgroup", async () => {
@@ -61,22 +92,23 @@ describe("Sidebar, the Goals section", () => {
     expect(section()).toBeNull();
   });
 
-  it("leaves the tree's windowing as it was: rows still start at the scroller's top", async () => {
+  it("offsets the tree's windowing by its height: the window follows the rows below it", async () => {
     const s = await setup(many(), { goals: goals() });
     expect(slot("l:inbox")!.style.top).toBe("0px");
     const el = s.scroller();
-    el.scrollTop = 3400;
+    el.scrollTop = s.rowsTop() + 34 * 250;
     el.dispatchEvent(new Event("scroll"));
-    await new Promise((r) => requestAnimationFrame(r));
-    expect(target.querySelector<HTMLElement>('[data-key="t:t099"]')?.style.top).toBe("3400px");
+    await frame();
+    // Row 250 (task 249) is at the scroller's top, mounted; the rows far above it are not.
+    expect(slot("t:t249")!.getBoundingClientRect().top).toBeCloseTo(el.getBoundingClientRect().top, 0);
+    expect(slot("t:t100")).toBeNull();
   });
 
-  it("goes while a search shows its results", async () => {
+  it("hides with the tree while a search shows its results", async () => {
     const s = await setup([], { goals: goals() });
-    expect(section()).not.toBeNull();
+    expect(section()!.checkVisibility()).toBe(true);
     s.field.element().focus();
-    const { userEvent } = await import("vitest/browser");
     await userEvent.fill(s.field, "x");
-    await expect.poll(section).toBeNull();
+    await expect.poll(() => section()!.checkVisibility()).toBe(false);
   });
 });

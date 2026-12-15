@@ -31,7 +31,7 @@ export function useSidebarHooks(mockedLoaders: Array<(...args: never[]) => unkno
   beforeEach(async () => {
     await page.viewport(1280, 800);
     target = document.body.appendChild(document.createElement("div"));
-    // Tall enough for the Goals section above the tree (goals spec §6.1); the tree's own height (304 px: what the 400 px stage left it before the Goals section) is fixed in `setup`.
+    // Tall enough for the tree with the Goals section at its top (goals spec §6.1); the rows' own room (304 px: what the 400 px stage left the tree before the Goals section) is fixed in `setup`.
     target.style.cssText = "display: flex; height: 800px";
     // `app` preloads these at idle; tests that hold one pending say so.
     await Promise.all([keysChunk.loadTreeKeys(), tagChunk.loadTagGroupRow(), loadDuplicate(), loadListSet(), loadOutsideZone(), loadGoalRows()]);
@@ -134,9 +134,12 @@ export async function setup(
   });
   const field = screen.getByRole("searchbox", { name: "Search tasks" });
   const scroller = () => target.querySelector<HTMLElement>(".list")!;
-  // The tree keeps the height it was tested in whatever sits above it (the Goals section, search field), so no row moves.
-  scroller().style.cssText += "flex: none; height: 304px";
-  return { engine, ctx, commands, run, screen, sidebar, field, scroller, zones };
+  /** Px from the top of the scroller's content to the first row: the Goals section's height (0 in the backlog). */
+  const rowsTop = () => scroller().querySelector<HTMLElement>(":scope > .goals")?.offsetHeight ?? 0;
+  // The rows keep the room they were tested in whatever sits above them (the Goals section at the scroller's top, the
+  // search field), so no row moves.
+  scroller().style.cssText += `flex: none; height: ${304 + rowsTop()}px`;
+  return { engine, ctx, commands, run, screen, sidebar, field, scroller, rowsTop, zones };
 }
 
 export const todo = (id: string, listId: string, sortKey: string, title = id) => task(id, { title, listId, sortKey, status: TaskStatus.TODO });

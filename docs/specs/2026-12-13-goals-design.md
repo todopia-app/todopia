@@ -185,7 +185,7 @@ tasks), in the Lists mode only (not in the Backlog mode). Header "Goals" with a 
 colour, the title, the percent. Reached goals fold under "Reached" (collapsed by default). Rows reorder by drag
 (`sort_key`); a click opens the goal page; the context menu holds Edit, Pin to top bar, Delete. With no goals the
 section shows one quiet row "Add a goal" (no empty-state art). The section can be collapsed like a list (local UI
-state).
+state). It scrolls with the lists, at the top of their scroller, not pinned above them (owner 2026-12-15).
 
 ### 6.2 Goal page
 

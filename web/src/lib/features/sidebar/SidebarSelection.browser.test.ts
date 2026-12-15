@@ -146,10 +146,10 @@ describe("Sidebar", () => {
     it("j from no selection starts at the first row in view, focuses its title and returns it", async () => {
       const s = await setup(many());
       const el = s.scroller();
-      el.scrollTop = 34 * 50;
+      el.scrollTop = s.rowsTop() + 34 * 50;
       el.dispatchEvent(new Event("scroll"));
       await frame();
-      // Row 50 is task 49 (the Inbox's row is 0).
+      // Row 50 is task 49 (the Inbox's row is 0); the Goals section sits above row 0.
       expect(s.sidebar.stepSelection(1)).toEqual({ id: "t049", surface: "sidebar", key: "t:t049" });
       await expect.poll(focusedKey).toBe("t:t049");
       expect(document.activeElement).toBe(titleOf("t:t049"));
@@ -164,8 +164,8 @@ describe("Sidebar", () => {
 
     it("k from no selection starts at the last row in view", async () => {
       const s = await setup(many());
-      // The last row wholly in view is row `floor(height / 34) - 1`, task `row - 1` (the Inbox's row is 0).
-      const last = Math.floor(s.scroller().clientHeight / 34) - 1;
+      // The last row wholly in view is row `floor((height - goals) / 34) - 1`, task `row - 1` (the Inbox's row is 0).
+      const last = Math.floor((s.scroller().clientHeight - s.rowsTop()) / 34) - 1;
       expect(s.sidebar.stepSelection(-1)).toMatchObject({ id: `t${String(last - 1).padStart(3, "0")}` });
     });
 

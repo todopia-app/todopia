@@ -10,7 +10,8 @@
   // The Goals section above the lists (goals spec §6.1): a ring in the goal's colour, the title and the percent per goal;
   // reached goals fold under "Reached" (collapsed, local state). A click opens the goal; the context menu, `Shift+F10` and
   // `⋯` hold Edit, Pin to top bar and Delete; a drag reorders (one `goal.reorder`). No goals: one quiet row "Add a goal".
-  // It sits outside the tree's scroller, so the tree's windowing is untouched. Every change is a command. The rows are
+  // It sits at the top of the tree's scroller and scrolls away with it (`Sidebar` offsets the rows by its height). Every
+  // change is a command. The rows are
   // the lazy `GoalRows` chunk's (ADR 0070); until it lands their room is held, so nothing below moves when they appear.
   let {
     engine,
@@ -84,12 +85,8 @@
 </section>
 
 <style>
-  /* The tree's inline padding (`.list`), so the rows' hover sits inset as the lists' does. When expanded, the
-     32 px quiet "+ Add a goal" row acts as the natural breathing divider before the lists (matching AddTaskRow). */
-  .goals {
-    flex: none;
-    padding: 0 var(--space-2);
-  }
+  /* Inside the tree's scroller, on its inline padding as the lists' rows. When expanded, the 32 px quiet "+ Add a goal"
+     row acts as the natural breathing divider before the lists (matching AddTaskRow). */
   .goals.collapsed {
     margin-bottom: var(--space-1);
   }
@@ -148,11 +145,7 @@
     width: 1.125rem;
     color: color-mix(in oklch, var(--muted-foreground) 60%, transparent);
   }
-  /* As the rows' box: a slot is a row's height, and the open goals' slots stop where the rows start to scroll. */
-  .slots {
-    max-height: 40vh;
-    overflow: hidden;
-  }
+  /* As the rows' box: a slot is a row's height. */
   .slot {
     height: 32px;
   }
