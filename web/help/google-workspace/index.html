@@ -1,0 +1,75 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="color-scheme" content="dark light" />
+    <title>Connect a work Google Calendar — todopia</title>
+    <meta name="description" content="Why a Google Workspace account can't connect its calendar to todopia, and how its admin allows it." />
+    <link rel="icon" type="image/png" sizes="64x64" href="/favicon.png" />
+    <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
+    <link rel="canonical" href="https://todopia.app/help/google-workspace" />
+    <link rel="stylesheet" href="/src/landing/legal.css" />
+  </head>
+  <body>
+    <header class="top">
+      <div class="bar">
+        <a class="brand" href="/">
+          <img src="/logo.webp" alt="" width="28" height="28" />
+          <span>todopia</span>
+        </a>
+        <nav>
+          <a href="/app/signin">Sign in</a>
+          <a class="button small" href="/app/signup">Start free</a>
+        </nav>
+      </div>
+    </header>
+
+    <main class="legal">
+      <h1>Connect a work Google Calendar</h1>
+
+      <p>
+        A Google account from your company or school is run by its Google Workspace admin. Many admins let only the apps
+        they have approved read their people's data. Until yours approves todopia, Google shows "Access blocked" or
+        "Your organization doesn't allow todopia" when you connect, and todopia can't show that calendar.
+      </p>
+
+      <h2>What todopia asks for</h2>
+      <ul>
+        <li>Read-only access to your calendars (<code>calendar.readonly</code>), to show their events beside your tasks.</li>
+        <li>todopia never creates, changes or deletes an event, and never shares your calendar with anyone.</li>
+        <li>You can disconnect at any time in todopia's Settings → Connected calendars, or in your Google account's security settings.</li>
+      </ul>
+
+      <h2>Ask your admin to allow todopia</h2>
+      <p>Send your Google Workspace admin this page. In the Google Admin console they:</p>
+      <ol>
+        <li>Open <strong>Security → Access and data control → API controls</strong>.</li>
+        <li>Under App access control, choose <strong>Manage third-party app access</strong>, then <strong>Configure new app</strong>.</li>
+        <li>
+          Search for todopia's client ID:
+          <code>89668586888-hq7hk548avtk29rdljoecmnkbr9rv8su.apps.googleusercontent.com</code>
+        </li>
+        <li>Pick who it applies to (everyone, or an organizational unit) and set the access to <strong>Trusted</strong>.</li>
+      </ol>
+      <p>The change can take a few minutes to reach your account. Then press Connect Google Calendar in todopia again.</p>
+
+      <h2>Still blocked?</h2>
+      <p>
+        Write to <a href="mailto:hello@todopia.app">hello@todopia.app</a> with the message Google showed you, and we'll
+        help you and your admin sort it out.
+      </p>
+      <div class="legal-end"></div>
+    </main>
+
+    <footer>
+      <span>© 2026 todopia</span>
+      <nav>
+        <a href="/privacy">Privacy</a>
+        <a href="/terms">Terms</a>
+        <a href="/refund">Refunds</a>
+        <a href="mailto:hello@todopia.app">hello@todopia.app</a>
+      </nav>
+    </footer>
+  </body>
+</html>

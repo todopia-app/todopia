@@ -37,7 +37,7 @@
 	header @assets Cache-Control "public, max-age=31536000, immutable"
 
 	@revalidate {
-		path / /app /app/* /privacy /privacy/ /terms /terms/ /refund /refund/ /alternatives /alternatives/ /ai /ai/ /vs/* /robots.txt /sitemap.xml *.html
+		path / /app /app/* /privacy /privacy/ /terms /terms/ /refund /refund/ /help/* /alternatives /alternatives/ /ai /ai/ /vs/* /robots.txt /sitemap.xml *.html
 	}
 	header @revalidate Cache-Control "no-cache"
 
@@ -58,7 +58,7 @@
 		file_server
 	}
 
-	# /privacy, /terms, /refund, /alternatives and /vs/<slug> are static pages (web/privacy/index.html, web/vs/ticktick/
+	# /privacy, /terms, /refund, /help/<topic>, /alternatives and /vs/<slug> are static pages (web/privacy/index.html, web/vs/ticktick/
 	# index.html, …): answered at once, no redirect to the slash.
 	handle {
 		try_files {path} {path}/index.html

@@ -12,9 +12,10 @@ export const HAND_WRITTEN = ["/"];
 
 /**
  * Pages the build takes as inputs that stay out of the sitemap on purpose, as URL paths: the app (robots.txt keeps
- * crawlers out of it) and the legal pages, which sellers and reviewers link to and no one searches for.
+ * crawlers out of it), the legal pages, which sellers and reviewers link to and no one searches for, and the help pages
+ * the app links to.
  */
-export const NOT_FOR_SEARCH = ["/app", "/privacy", "/terms", "/refund"];
+export const NOT_FOR_SEARCH = ["/app", "/privacy", "/terms", "/refund", "/help/google-workspace"];
 
 /** The URL path of a page file relative to `web/`: `vs/todoist/index.html` is `/vs/todoist`, `index.html` is `/`. */
 export function pageUrl(/** @type {string} */ file) {

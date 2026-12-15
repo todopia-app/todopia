@@ -22,6 +22,12 @@ the gitignored `.env` through `deploy/fill-legal.sh` and refuses to release with
 `legal.test.ts` keeps the pages and the script in step. Caddy answers them through `try_files {path} {path}/index.html` (no redirect to a slash). A change to what the
 service collects or where it keeps it is a change to `privacy/index.html` in the same commit.
 
+`web/help/<topic>/` are the help pages the app links to, served and styled as the legal pages but not in the footer and
+not in the sitemap (`NOT_FOR_SEARCH`). `help/google-workspace/` is `WORK_ACCOUNT_HELP` (the Calendars window's "Can't
+connect a work account?", external calendars spec §9 step 5): what todopia reads and the Workspace admin's steps with
+todopia's OAuth client id (the sign-in's Google client; public, it is in every consent URL). A new OAuth client is a
+change to this page in the same commit; `help.test.ts` keeps the page and the link in step.
+
 ## Compare pages
 
 `/vs/<slug>` (TickTick, Todoist, Sunsama, Akiflow, Motion, Morgen), the head-to-head `/vs/ticktick-vs-todoist` (two

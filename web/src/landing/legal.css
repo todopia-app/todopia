@@ -1,4 +1,4 @@
-/* The legal pages (/privacy, /terms, /refund): the landing's tokens and top bar, one calm column of plain text.
+/* The legal pages (/privacy, /terms, /refund) and the help pages (/help/…): the landing's tokens and top bar, one calm column of plain text.
    The landing's sheet is inlined here (an @import is resolved at build time), so the pages link this one file and
    the bundler never shares `landing.css` between entries (that would fold it into the app's `ui` chunk). */
 @import "./landing.css";
@@ -10,6 +10,10 @@
 
 .legal h1 {
   font-size: 44px;
+}
+
+.legal h1 + p {
+  margin-top: 16px;
 }
 
 .legal .effective {
@@ -29,12 +33,29 @@
 
 .legal p + p,
 .legal p + ul,
-.legal ul + p {
+.legal ul + p,
+.legal p + ol,
+.legal ol + p {
   margin-top: 12px;
 }
 
-.legal ul {
+.legal ul,
+.legal ol {
   padding-left: 1.25em;
+}
+
+.legal ol {
+  list-style: decimal;
+}
+
+/* An id or a scope to copy: mono, wrapping anywhere so a long client id never widens the column. */
+.legal code {
+  padding: 1px 5px;
+  border-radius: 5px;
+  background: var(--muted);
+  font-family: var(--font-mono, ui-monospace, monospace);
+  font-size: 0.875em;
+  overflow-wrap: anywhere;
 }
 
 .legal li + li {
