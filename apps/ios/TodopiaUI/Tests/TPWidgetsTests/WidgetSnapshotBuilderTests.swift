@@ -103,10 +103,10 @@ struct WidgetSnapshotBuilderTests {
         #expect(s.timeZone == "Europe/Berlin")
         #expect(s.weekStart == 1)
         #expect(s.highlightWeekends)
-        #expect(s.hour12) // en_US with no synced time format
+        #expect(!s.hour12) // no synced time format: 24-hour, not en_US's 12-hour (owner 2026-12-15)
         #expect(s.generatedAt == Fixture.now)
-        let h24 = Store.build(Store.reader { $0.timeFormat = .h24 })
-        #expect(!h24.hour12)
+        let h12 = Store.build(Store.reader { $0.timeFormat = .h12 })
+        #expect(h12.hour12)
     }
 
     @Test func timedCardsCarryTheCascadeInStartOrder() throws {

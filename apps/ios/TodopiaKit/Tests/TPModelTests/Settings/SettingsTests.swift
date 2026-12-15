@@ -18,12 +18,12 @@ private func row(_ id: String = "s1", _ over: (inout PbUserSettings) -> Void = {
 private func prefs(_ s: PbUserSettings?) -> Preferences { preferences(s, us) }
 
 struct PreferencesTests {
-    @Test func isTheLocaleDefaultsWhileNoRowIsLoaded() {
+    @Test func isTheDefaultsWhileNoRowIsLoaded() {
         #expect(
             prefs(nil) == Preferences(
                 weekStart: localeWeekStart(us),
-                hour12: localeHour12(us),
-                timeFormat: .locale,
+                hour12: false,
+                timeFormat: .h24,
                 defaultDurationMin: defaultDurationMin,
                 timezone: "",
                 titleCase: false,
@@ -57,9 +57,10 @@ struct PreferencesTests {
         #expect(h24.weekStart == 3 && !h24.hour12)
     }
 
-    @Test func fillsAnUnspecifiedWeekStartAndTimeFormatFromTheLocale() {
+    @Test func fillsAnUnspecifiedWeekStartFromTheLocaleAndReadsAnUnspecifiedTimeFormatAs24Hour() {
         let p = prefs(row())
-        #expect(p.weekStart == localeWeekStart(us) && p.hour12 == localeHour12(us))
+        #expect(p.weekStart == localeWeekStart(us) && !p.hour12) // en_US, yet 24-hour (owner 2026-12-15)
+        #expect(p.timeFormat == .h24)
         #expect(preferences(row(), Locale(identifier: "de_DE")).weekStart == 1)
         #expect(preferences(row(), us).weekStart == 7)
     }
@@ -181,8 +182,9 @@ struct SettingsBuildersTests {
         #expect(m.paths == ["time_format"])
         #expect(m.userSettings.timeFormat == .h12)
         #expect(setTimeFormat(base, .h24) == nil)
-        #expect(setTimeFormat(base, .locale)?.userSettings.timeFormat == .unspecified)
-        #expect(setTimeFormat(row("s2"), .locale) == nil)
+        #expect(setTimeFormat(row("s2"), .h24) == nil) // unspecified is already 24-hour
+        let h12 = row("s3") { $0.timeFormat = .h12 }
+        #expect(setTimeFormat(h12, .h24)?.userSettings.timeFormat == .h24)
     }
 
     @Test func setDefaultDurationNeeds5To1440InStepsOf5() throws {

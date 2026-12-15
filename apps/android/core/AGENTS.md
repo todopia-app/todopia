@@ -14,7 +14,7 @@ formatting. (`Ids` — UUIDv7 / UUIDv5 — is written by the sync task, A1.3, no
 | `SortKeys.kt` | `web/src/lib/core/order.ts` (`isValidKey`, `keyBetween`, `compareOrder`, `evenKeys`) |
 | `Dates.kt` | `web/src/lib/core/time.ts` civil helpers (`epochDayOfCivil`, `civilOfEpochDay`, `weekdayOfEpochDay`, `isoOfEpochDay`, `epochDayOfIso`, `daysInMonth`) |
 | `Wall.kt` | `time.ts` `atWallTime`, `localDay`, `minuteOfDay`, `wallClock`, `isZoneName`; `server/internal/planner/series/wall.go` `AtWall`; `planner/zone.go` `IsZoneName` / `LoadZone` (`zoneOf`) |
-| `TimeFormat.kt` | `time.ts` `parseTime`, `formatTime`, `formatTimeRange`, `formatHour`, `gutterHour` (the gutter's label: the period only at noon / midnight; web `Calendar.svelte` splits `formatHour` inline), `formatDay`, `formatWeekday`, `formatMonth`, `formatMonthSpan`, `localeWeekStart`, `localeHour12` |
+| `TimeFormat.kt` | `time.ts` `parseTime`, `formatTime`, `formatTimeRange`, `formatHour`, `gutterHour` (the gutter's label: the period only at noon / midnight; web `Calendar.svelte` splits `formatHour` inline), `formatDay`, `formatWeekday`, `formatMonth`, `formatMonthSpan`, `localeWeekStart` |
 | `Clock.kt` | the injected wall clock (no web twin) |
 | `Faults.kt` | the fault seam (no web twin; reliability spec §B): `FaultReporter`, `Faults.install / report / isFatal / isolate / guard` |
 
@@ -48,4 +48,5 @@ Not ported: `deviceZone`, `nowInstant`, `instantOf` / `timestampOf` (Wire's `Tim
 - Formatting names (weekday, month) come from `java.time` for the `Locale`; en-US equals the web's English `Intl`
   output. The AM / PM of `formatTime` / `formatHour` is the web's English one (a localisation of it is a UI concern).
   Other locales differ from the web only because the web is English-only.
-- `HourCycle.LOCALE` reads the locale's short time pattern for `h` / `K`.
+- The clock style is no locale default: an unset `time_format` is 24-hour for everyone (owner 2026-12-15), so there is
+  no `localeHour12` (the web dropped it too).

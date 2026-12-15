@@ -5,15 +5,13 @@ public import Foundation
 public import TPProto
 import TPCore
 
-/// The row's `time_format` as a choice: `.locale` follows the locale.
+/// The row's `time_format` as a choice: unspecified reads as `.h24`, the default for everyone (owner 2026-12-15).
 public enum TimeFormatChoice: Sendable, CaseIterable {
-    case locale
     case h24
     case h12
 
     public var pb: PbTimeFormat {
         switch self {
-        case .locale: .unspecified
         case .h24: .h24
         case .h12: .h12
         }
@@ -235,19 +233,16 @@ private func nightOf(_ s: PbUserSettings?) -> Night {
     return Night(hidden: s.nightHidden, start: ok ? start : defaultNightStart, end: ok ? end : defaultNightEnd)
 }
 
+/// Unspecified (and an unknown value) reads as 24-hour.
 private func timeFormatChoice(_ s: PbUserSettings?) -> TimeFormatChoice {
-    switch s?.timeFormat {
-    case .h24?: .h24
-    case .h12?: .h12
-    default: .locale
-    }
+    s?.timeFormat == .h12 ? .h12 : .h24
 }
 
-/// The user's preferences; the `locale`'s defaults alone while there is no row (or no user) yet.
+/// The user's preferences; the defaults (the week start from the `locale`) while there is no row (or no user) yet.
 public func preferences(_ s: PbUserSettings?, _ locale: Locale) -> Preferences {
     Preferences(
         weekStart: s.flatMap { $0.weekStart > 0 ? Int($0.weekStart) : nil } ?? localeWeekStart(locale),
-        hour12: s.flatMap { $0.timeFormat == .unspecified ? nil : $0.timeFormat == .h12 } ?? localeHour12(locale),
+        hour12: timeFormatChoice(s) == .h12, // 24-hour unless chosen otherwise
         timeFormat: timeFormatChoice(s),
         defaultDurationMin: s.flatMap { isDefaultDuration(Int($0.defaultDurationMin)) ? Int($0.defaultDurationMin) : nil }
             ?? defaultDurationMin,

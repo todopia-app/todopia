@@ -35,7 +35,7 @@ struct SettingsModelTests {
         #expect(!m.isLoaded)
         let p = m.preferences
         #expect(p.weekStart == 7, "en_US starts on Sunday")
-        #expect(p.hour12 && p.timeFormat == .locale)
+        #expect(!p.hour12 && p.timeFormat == .h24, "24-hour, not en_US's 12-hour (owner 2026-12-15)")
         #expect(p.defaultDurationMin == 60)
         #expect(p.hideCompleted, "a new user's default")
         #expect(!p.hideNotes && !p.hideCompletedSubtasks && !p.titleCase && !p.highlightWeekends)
@@ -97,18 +97,19 @@ struct SettingsModelTests {
         #expect(de.weekStartOptions[1].title == "Montag" && de.weekStartOptions[7].title == "Sonntag")
     }
 
-    @Test func timeFormatIsDeviceDefaultTwentyFourOrTwelveHour() throws {
+    @Test func timeFormatIsTwentyFourOrTwelveHour() throws {
         let f = SettingsFixture()
         let m = f.model()
-        #expect(m.timeFormatOptions.map(\.value) == [.locale, .h24, .h12])
-        #expect(m.timeFormatOptions.map(\.title) == ["Device default", "24-hour", "12-hour"])
+        #expect(m.timeFormatOptions.map(\.value) == [.h24, .h12])
+        #expect(m.timeFormatOptions.map(\.title) == ["24-hour", "12-hour"])
+        #expect(m.preferences.timeFormat == .h24 && !m.preferences.hour12, "an unset row is 24-hour")
         m.setTimeFormat(.h24)
-        #expect(try onlyStep(f, path: "time_format").userSettings.timeFormat == .h24)
-        #expect(!m.preferences.hour12)
+        #expect(f.store.calls.isEmpty, "24-hour is already the unset row's")
         m.setTimeFormat(.h12)
-        #expect(f.row?.timeFormat == .h12 && m.preferences.hour12)
-        m.setTimeFormat(.locale)
-        #expect(f.row?.timeFormat == .unspecified)
+        #expect(try onlyStep(f, path: "time_format").userSettings.timeFormat == .h12)
+        #expect(m.preferences.hour12)
+        m.setTimeFormat(.h24)
+        #expect(f.row?.timeFormat == .h24 && !m.preferences.hour12)
     }
 
     @Test func theDefaultDurationMenuKeepsAStoredValueOutsideItsList() throws {

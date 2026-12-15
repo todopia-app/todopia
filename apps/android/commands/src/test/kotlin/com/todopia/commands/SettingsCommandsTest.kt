@@ -112,6 +112,15 @@ class SettingsCommandsTest {
     }
 
     @Test
+    fun twentyFourHourOnAnUnspecifiedRowWritesNothing() {
+        // UNSPECIFIED is 24-hour for everyone (owner 2026-12-15); the choice is only 24-hour / 12-hour.
+        val h = on()
+        assertEquals(listOf(TimeFormatChoice.H24, TimeFormatChoice.H12), TimeFormatChoice.entries)
+        assertEquals(RunOutcome.Unavailable, h.run(SettingsCommands.timeFormat, TimeFormatChoice.H24))
+        assertTrue(h.store.calls.isEmpty())
+    }
+
+    @Test
     fun invalidValuesAreUnavailable() {
         val h = on()
         assertFalse(h.available(SettingsCommands.weekStart, 8))

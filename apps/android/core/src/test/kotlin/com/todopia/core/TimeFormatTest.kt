@@ -5,7 +5,6 @@ import java.util.Locale
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFailsWith
-import kotlin.test.assertFalse
 import kotlin.test.assertNull
 import kotlin.test.assertTrue
 
@@ -120,17 +119,6 @@ class TimeFormatTest {
             assertEquals(m, parseTime(formatTime(m, true)))
             assertEquals(m, parseTime(formatTime(m, false)))
         }
-    }
-
-    @Test
-    fun hourCycleFollowsThePreferenceOrTheLocale() {
-        assertTrue(HourCycle.H12.is12(Locale.GERMANY))
-        assertFalse(HourCycle.H24.is12(us))
-        assertTrue(HourCycle.LOCALE.is12(us))
-        assertFalse(HourCycle.LOCALE.is12(Locale.GERMANY))
-        assertFalse(HourCycle.LOCALE.is12(Locale.forLanguageTag("ru-RU")))
-        assertTrue(localeHour12(us))
-        assertFalse(localeHour12(Locale.GERMANY))
     }
 
     @Test

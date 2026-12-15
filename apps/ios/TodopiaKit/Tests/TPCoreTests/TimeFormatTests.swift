@@ -72,7 +72,5 @@ struct TimeFormatTests {
         #expect(localeWeekStart(Locale(identifier: "de_DE")) == 1)
         #expect(!localeHour12(Locale(identifier: "en_US@hours=h23"))) // the user's 24-Hour Time
         #expect(localeWeekStart(Locale(identifier: "en_US@fw=mon")) == 1) // the user's first weekday
-        #expect(HourCycle.h24.is12(us) == false)
-        #expect(HourCycle.locale.is12(us))
     }
 }

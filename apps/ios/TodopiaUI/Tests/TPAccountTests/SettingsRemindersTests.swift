@@ -71,7 +71,7 @@ struct SettingsRemindersTests {
         let f = SettingsFixture()
         let m = f.model()
         #expect(m.addableReminders(.allDay).map { m.reminderLabel($0) } == [
-            "On the day · 9:00 AM", "The day before · 9:00 AM", "2 days before · 9:00 AM", "1 week before · 9:00 AM",
+            "On the day · 09:00", "The day before · 09:00", "2 days before · 09:00", "1 week before · 09:00",
         ])
         await m.addDefaultReminder(.allDay, .allDay(daysBefore: 0, minute: 540))
         let added = f.row?.defaultRemindersAllDay

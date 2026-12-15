@@ -2,7 +2,6 @@
 // signed-in user with the locale defaults filling what it leaves unspecified.
 package com.todopia.model.settings
 
-import com.todopia.core.localeHour12
 import com.todopia.core.localeWeekStart
 import com.todopia.model.store.PlannerReader
 import com.todopia.model.view.Night
@@ -15,9 +14,8 @@ import todopia.sync.v1.SidebarCovers
 import todopia.sync.v1.TimeFormat
 import todopia.sync.v1.UserSettings
 
-/** The row's `time_format` as a choice: [LOCALE] follows the locale. */
+/** The row's `time_format` as a choice: UNSPECIFIED reads as [H24], the default for everyone (owner 2026-12-15). */
 enum class TimeFormatChoice(val pb: TimeFormat) {
-    LOCALE(TimeFormat.TIME_FORMAT_UNSPECIFIED),
     H24(TimeFormat.TIME_FORMAT_H24),
     H12(TimeFormat.TIME_FORMAT_H12)
 }
@@ -147,20 +145,14 @@ fun appIconChoice(s: UserSettings?): AppIconChoice = when (s?.app_icon) {
     else -> AppIconChoice.PLASTIC
 }
 
-private fun timeFormatChoice(s: UserSettings?): TimeFormatChoice = when (s?.time_format) {
-    TimeFormat.TIME_FORMAT_H24 -> TimeFormatChoice.H24
-    TimeFormat.TIME_FORMAT_H12 -> TimeFormatChoice.H12
-    else -> TimeFormatChoice.LOCALE
-}
+/** UNSPECIFIED (and an unknown value) reads as 24-hour. */
+private fun timeFormatChoice(s: UserSettings?): TimeFormatChoice =
+    if (s?.time_format == TimeFormat.TIME_FORMAT_H12) TimeFormatChoice.H12 else TimeFormatChoice.H24
 
-/** The user's preferences; the [locale]'s defaults alone while there is no row (or no user) yet. */
+/** The user's preferences; the defaults (the week start from the [locale]) while there is no row (or no user) yet. */
 fun preferences(s: UserSettings?, locale: Locale): Preferences = Preferences(
     weekStart = if (s != null && s.week_start > 0) s.week_start else localeWeekStart(locale),
-    hour12 = if (s != null && s.time_format != TimeFormat.TIME_FORMAT_UNSPECIFIED) {
-        s.time_format == TimeFormat.TIME_FORMAT_H12
-    } else {
-        localeHour12(locale)
-    },
+    hour12 = timeFormatChoice(s) == TimeFormatChoice.H12, // 24-hour unless chosen otherwise
     timeFormat = timeFormatChoice(s),
     defaultDurationMin = if (s != null &&
         isDefaultDuration(s.default_duration_min)

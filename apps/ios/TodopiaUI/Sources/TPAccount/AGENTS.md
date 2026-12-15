@@ -81,7 +81,7 @@ SettingsView(context: PlannerContext, account: AccountController, pendingChanges
 
 | File | Role |
 |---|---|
-| `SettingsModel` | `@Observable`: what every row shows and runs. Reads `preferences(reader.settings, locale)` after reading `revisions.settings`, so a view recomputes when the row changes; writes only `SettingsCommands.*` through `context.run` |
+| `SettingsModel` | `@Observable`: what every row shows and runs. Reads `preferences(reader.settings, locale)` after reading `revisions.settings`, so a view recomputes when the row changes; writes only `SettingsCommands.*` through `context.run`. "Time format" offers 24-hour / 12-hour, 24-hour on an unset row (no Device default since owner 2026-12-15, the web's) |
 | `SettingsPorts` | `SettingsNotifications` (the shell adapts `Reminders`), `SettingsJournal` (`Journal` conforms), `SettingsAbout` |
 | `SettingsControls` | `SettingsGroup`, `SettingsRow` (control beside the label, under it when it does not fit), `SwitchRow` + `DopeSwitchStyle`, `SegmentedChoice`, `ChoiceMenu` |
 | `SettingsAppearance`, `SettingsPreferences`, `SettingsReminders`, `SettingsDevice` | the groups (Appearance holds `ThemeSwatch` and `AppIconSwatch`) |

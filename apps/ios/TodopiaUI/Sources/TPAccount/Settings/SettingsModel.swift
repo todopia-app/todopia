@@ -92,7 +92,7 @@ final class SettingsModel {
         return context.reader.settings != nil
     }
 
-    /// The user's preferences: the row's values, the device's locale defaults where it is silent.
+    /// The user's preferences: the row's values, the defaults where it is silent (the week start: the device's locale).
     var preferences: Preferences {
         _ = context.revisions.settings
         return TPModel.preferences(context.reader.settings, locale)
@@ -186,7 +186,6 @@ final class SettingsModel {
 
     var timeFormatOptions: [ChoiceOption<TimeFormatChoice>] {
         [
-            ChoiceOption(value: .locale, title: SettingsStrings.deviceDefault),
             ChoiceOption(value: .h24, title: SettingsStrings.time24h),
             ChoiceOption(value: .h12, title: SettingsStrings.time12h),
         ]

@@ -22,6 +22,7 @@ import com.todopia.model.text.trimEndJs
 import com.todopia.model.text.trimJs
 import com.todopia.model.view.validNight
 import todopia.sync.v1.Mutation
+import todopia.sync.v1.TimeFormat
 import todopia.sync.v1.UserSettings
 
 /** The longest motto, in code points (the server's `maxMottoRunes`). */
@@ -36,9 +37,13 @@ private fun update(s: UserSettings, row: UserSettings, vararg paths: String): Mu
 fun setWeekStart(s: UserSettings, day: Int): Mutation? =
     if (!isWeekStart(day) || s.week_start == day) null else update(s, UserSettings(week_start = day), "week_start")
 
-/** Null when unchanged. */
+/** Null when unchanged (UNSPECIFIED is already 24-hour). */
 fun setTimeFormat(s: UserSettings, choice: TimeFormatChoice): Mutation? =
-    if (s.time_format == choice.pb) null else update(s, UserSettings(time_format = choice.pb), "time_format")
+    if ((s.time_format == TimeFormat.TIME_FORMAT_H12) == (choice == TimeFormatChoice.H12)) {
+        null
+    } else {
+        update(s, UserSettings(time_format = choice.pb), "time_format")
+    }
 
 /** Null when unchanged or not 5-1440 in steps of 5. */
 fun setDefaultDuration(s: UserSettings, min: Int): Mutation? = if (!isDefaultDuration(min) ||

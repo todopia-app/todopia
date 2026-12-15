@@ -54,7 +54,6 @@ internal fun CalendarSection(prefs: Preferences, weekStartRaw: Int, runner: Runn
             Segmented(
                 stringResource(R.string.settings_time_format),
                 listOf(
-                    Segment(TimeFormatChoice.LOCALE, localeDefault),
                     Segment(TimeFormatChoice.H24, stringResource(R.string.settings_time_24h)),
                     Segment(TimeFormatChoice.H12, stringResource(R.string.settings_time_12h))
                 ),

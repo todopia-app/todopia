@@ -4,21 +4,6 @@
 // Locale (en_US reads as the web: "Mon 16 Nov", "November 2026").
 public import Foundation
 
-/// The clock style: the preference `user_settings.time_format` (unspecified follows the locale).
-public enum HourCycle: Sendable, Hashable {
-    case h12
-    case h24
-    case locale
-
-    public func is12(_ locale: Locale) -> Bool {
-        switch self {
-        case .h12: true
-        case .h24: false
-        case .locale: localeHour12(locale)
-        }
-    }
-}
-
 /// The names of days and months of one locale, read once: a `DateFormatter` is expensive to make. Names depend only on
 /// the language and region (the identifier); the clock style and the first weekday are read from the `Locale` on every
 /// call, because the user's 24-Hour Time and first-day-of-week settings change them without changing the identifier.
@@ -48,7 +33,9 @@ private struct LocaleNames: Sendable {
     }
 }
 
-/// Whether the locale shows a 12-hour clock (its hour cycle, the user's 24-Hour Time setting included).
+/// Whether the locale shows a 12-hour clock (its hour cycle, the user's 24-Hour Time setting included): the device's
+/// clock, for what shows apart from the user's settings (the signed-out widget, the local reminders). The synced
+/// `time_format` has no locale default: unspecified is 24-hour (owner 2026-12-15).
 public func localeHour12(_ locale: Locale) -> Bool {
     switch locale.hourCycle {
     case .oneToTwelve, .zeroToEleven: true

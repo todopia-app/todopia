@@ -136,6 +136,8 @@ data class SettingsDevice(capture: CaptureSettingsState, reminders: ReminderPerm
   group's hide wording. A switch of a toggle command (`toggleWeekends`, `toggleCompleted`, `toggleNotes`,
   `toggleCompletedSubtasks`) runs it only when its new value differs
   from the preference, as the web does. The screen reads the preferences from the snapshot and never keeps its own copy.
+  "Time format" is two segments, 24-hour / 12-hour, 24-hour selected on an unset row (no Locale default since owner
+  2026-12-15, the web's).
 - **While the user's settings row has not arrived** (`reader.settings == null`) the controls show the defaults, disabled, with a
   note, as the web's.
 - **What only the platform can do is `SettingsActions`; what it currently is comes in as `SettingsDevice`** (the app

@@ -476,10 +476,15 @@ class SettingsScreenTest : AccountFixture() {
     @Test
     fun timeFormatDefaultDurationWeekendsAndDayProgressRunTheirCommands() {
         val store = show(at = SettingsPage.Calendar)
-        click("24-hour")
-        assertEquals(TimeFormat.TIME_FORMAT_H24, store.row?.time_format)
+        // UNSPECIFIED reads as 24-hour, and there is no Locale default (owner 2026-12-15).
+        node("24-hour").assertIsSelected()
+        val radio =
+            SemanticsMatcher.expectValue(SemanticsProperties.Role, androidx.compose.ui.semantics.Role.RadioButton)
+        assertTrue(rule.onAllNodes(radio and hasText("Locale default")).fetchSemanticsNodes().isEmpty())
         click("12-hour")
         assertEquals(TimeFormat.TIME_FORMAT_H12, store.row?.time_format)
+        click("24-hour")
+        assertEquals(TimeFormat.TIME_FORMAT_H24, store.row?.time_format)
         chooseFromMenu("Default duration: 1 h", "45 min")
         assertEquals(45, store.row?.default_duration_min)
         switchOf("Highlight weekends").assertIsOff().performClick()
@@ -499,11 +504,11 @@ class SettingsScreenTest : AccountFixture() {
         assertEquals(true, store.row?.night_hidden)
         rule.waitForIdle()
         switchOf("Hide night hours").assertIsOn()
-        // The row has no range yet: it shows the default 23:00–07:00 (here a 12-hour clock).
-        chooseFromMenu("From: 11:00 PM", "1:00 AM")
+        // The row has no range yet: it shows the default 23:00–07:00 (on the default 24-hour clock).
+        chooseFromMenu("From: 23:00", "01:00")
         assertEquals(60 to 420, store.row?.night_start_min to store.row?.night_end_min)
-        clickDescribed("To: 7:00 AM")
-        inMenu("8:00 AM").performScrollTo().performClick()
+        clickDescribed("To: 07:00")
+        inMenu("08:00").performScrollTo().performClick()
         rule.waitForIdle()
         assertEquals(60 to 480, store.row?.night_start_min to store.row?.night_end_min)
         assertTrue(exists("A night is 1 to 18 hours; a time outside that moves the other end and keeps the length"))
@@ -517,12 +522,12 @@ class SettingsScreenTest : AccountFixture() {
                 SettingsStore(UserSettings(id = "s1", user_id = "u1", night_start_min = 1380, night_end_min = 420)),
                 at = SettingsPage.Calendar
             )
-        clickDescribed("From: 11:00 PM")
-        inMenu("9:00 AM").performScrollTo().assertTextContains("→ 5:00 PM").performClick()
+        clickDescribed("From: 23:00")
+        inMenu("09:00").performScrollTo().assertTextContains("→ 17:00").performClick()
         rule.waitForIdle()
         assertEquals(540 to 1020, store.row?.night_start_min to store.row?.night_end_min)
-        clickDescribed("To: 5:00 PM")
-        inMenu("1:00 PM").performScrollTo().performClick()
+        clickDescribed("To: 17:00")
+        inMenu("13:00").performScrollTo().performClick()
         rule.waitForIdle()
         assertEquals(540 to 780, store.row?.night_start_min to store.row?.night_end_min)
     }
@@ -613,7 +618,7 @@ class SettingsScreenTest : AccountFixture() {
     @Test
     fun allDayDefaultsHaveTheirOwnPresets() {
         val store = show(at = SettingsPage.Reminders)
-        chooseFromMenu("Add reminder to Default reminders: all-day tasks", "On the day · 9:00 AM")
+        chooseFromMenu("Add reminder to Default reminders: all-day tasks", "On the day · 09:00")
         assertEquals(1, store.row?.default_reminders_all_day?.size)
         assertEquals(540, store.row?.default_reminders_all_day?.single()?.day?.minute)
     }

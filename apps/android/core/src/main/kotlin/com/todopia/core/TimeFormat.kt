@@ -1,48 +1,12 @@
 // Port of web/src/lib/core/time.ts (parseTime, formatTime, formatTimeRange, formatHour, formatDay, formatWeekday,
-// formatMonth, formatMonthSpan, localeWeekStart, localeHour12). The web names days and months in English from Intl;
+// formatMonth, formatMonthSpan, localeWeekStart). The web names days and months in English from Intl;
 // here they come from java.time for the given Locale (en-US reads as the web: "Mon 16 Nov", "November 2026").
 package com.todopia.core
 
 import java.time.LocalDate
-import java.time.chrono.IsoChronology
-import java.time.format.DateTimeFormatterBuilder
-import java.time.format.FormatStyle
 import java.time.format.TextStyle
 import java.time.temporal.WeekFields
 import java.util.Locale
-
-/** The clock style: the preference `user_settings.time_format` (UNSPECIFIED follows the locale). */
-enum class HourCycle {
-    H12,
-    H24,
-    LOCALE
-    ;
-
-    fun is12(locale: Locale): Boolean = when (this) {
-        H12 -> true
-        H24 -> false
-        LOCALE -> localeHour12(locale)
-    }
-}
-
-/** Whether the locale shows a 12-hour clock (its short time pattern uses `h` or `K`). */
-fun localeHour12(locale: Locale): Boolean {
-    val pattern = DateTimeFormatterBuilder.getLocalizedDateTimePattern(
-        null,
-        FormatStyle.SHORT,
-        IsoChronology.INSTANCE,
-        locale
-    )
-    var quoted = false
-    for (c in pattern) {
-        if (c == '\'') {
-            quoted = !quoted
-        } else if (!quoted && (c == 'h' || c == 'K')) {
-            return true
-        }
-    }
-    return false
-}
 
 /** First day of the week of the locale as an ISO weekday (1 Monday ... 7 Sunday). */
 fun localeWeekStart(locale: Locale): Int = WeekFields.of(locale).firstDayOfWeek.value

@@ -16,6 +16,7 @@ import todopia.sync.v1.RepeatMode
 import todopia.sync.v1.ScheduleKind
 import todopia.sync.v1.Task
 import todopia.sync.v1.TaskStatus
+import todopia.sync.v1.TimeFormat
 import todopia.sync.v1.UserSettings
 
 /**
@@ -90,6 +91,7 @@ object CalendarPreviewData {
             settings = UserSettings(
                 id = "settings",
                 week_start = 1,
+                time_format = TimeFormat.TIME_FORMAT_H12, // the preview week reads 12-hour (its tests assert "9:00 AM")
                 default_duration_min = 60,
                 highlight_weekends = true
             ),

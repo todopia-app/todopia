@@ -70,6 +70,7 @@ nonisolated public enum CalendarPreviewData {
         var settings = PbUserSettings()
         settings.id = "settings"
         settings.weekStart = 1
+        settings.timeFormat = .h12 // the preview week reads 12-hour (its tests assert "9:00 AM")
         settings.defaultDurationMin = 60
         settings.highlightWeekends = true
         return MapPlannerReader(lists: b.lists, tasks: b.tasks, settings: settings, revision: revision)

@@ -28,9 +28,9 @@ public func setWeekStart(_ s: PbUserSettings, _ day: Int) -> PbMutation? {
     return update(s, "week_start") { $0.weekStart = UInt32(day) }
 }
 
-/// Nil when unchanged.
+/// Nil when unchanged (unspecified is already 24-hour).
 public func setTimeFormat(_ s: PbUserSettings, _ choice: TimeFormatChoice) -> PbMutation? {
-    s.timeFormat == choice.pb ? nil : update(s, "time_format") { $0.timeFormat = choice.pb }
+    (s.timeFormat == .h12) == (choice == .h12) ? nil : update(s, "time_format") { $0.timeFormat = choice.pb }
 }
 
 /// Nil when unchanged or not 5-1440 in steps of 5.

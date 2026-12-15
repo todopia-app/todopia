@@ -89,6 +89,9 @@ re-expressed in `ReminderFiresTest`. A rule that changes in a corpus changes her
   between nested lists and none through a parent task (a subtask is in its parent's list). `coverUrl` is null for a
   `NONE` cover (and an upload): nothing draws it. A list never stores `NONE` (`setListCoverMutation` refuses it).
   `Preferences.sidebarCovers` (`SidebarCoversChoice`, `sidebar_covers`) reads unspecified as Photo.
+- **Time format:** `Preferences.hour12` is true only for `TIME_FORMAT_H12`; UNSPECIFIED is 24-hour, the default for everyone
+  (owner 2026-12-15, the web's `preferences`), so `TimeFormatChoice` is `H24 | H12` and `setTimeFormat` writes nothing
+  for 24-hour on an UNSPECIFIED row. Only the week start still comes from the locale.
 - **Weekly report e-mail (retention e-mail spec 2026-12-11):** `Preferences.weeklyReport` is `!weekly_report_off` (proto field 42;
   on by default, so an absent row means "sent"); `setWeeklyReport(settings, on)` writes the one path `weekly_report_off`
   and returns null when nothing changes. The server sends the mail; the client only holds the preference.

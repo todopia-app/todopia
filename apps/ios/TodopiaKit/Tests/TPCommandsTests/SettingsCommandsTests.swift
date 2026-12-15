@@ -100,6 +100,14 @@ struct SettingsCommandsTests {
         #expect(h.store.calls.isEmpty)
     }
 
+    @Test func twentyFourHourOnAnUnspecifiedRowWritesNothing() {
+        // Unspecified is 24-hour for everyone (owner 2026-12-15); the choice is only 24-hour / 12-hour.
+        let h = on()
+        #expect(TimeFormatChoice.allCases == [.h24, .h12])
+        #expect(h.run(SettingsCommands.timeFormat, .h24).isUnavailable)
+        #expect(h.store.calls.isEmpty)
+    }
+
     @Test func invalidValuesAreUnavailable() {
         let h = on()
         #expect(!h.available(SettingsCommands.weekStart, 8))

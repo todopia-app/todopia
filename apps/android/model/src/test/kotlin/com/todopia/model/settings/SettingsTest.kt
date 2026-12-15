@@ -1,6 +1,5 @@
 package com.todopia.model.settings
 
-import com.todopia.core.localeHour12
 import com.todopia.core.localeWeekStart
 import com.todopia.model.mutation.paths
 import com.todopia.model.pbReminders
@@ -39,12 +38,12 @@ private fun prefs(s: UserSettings?) = preferences(s, locale)
 
 class PreferencesTest {
     @Test
-    fun isTheLocaleDefaultsWhileNoRowIsLoaded() {
+    fun isTheDefaultsWhileNoRowIsLoaded() {
         assertEquals(
             Preferences(
                 weekStart = localeWeekStart(locale),
-                hour12 = localeHour12(locale),
-                timeFormat = TimeFormatChoice.LOCALE,
+                hour12 = false,
+                timeFormat = TimeFormatChoice.H24,
                 defaultDurationMin = DEFAULT_DURATION_MIN,
                 timezone = "",
                 titleCase = false,
@@ -74,9 +73,10 @@ class PreferencesTest {
     }
 
     @Test
-    fun fillsAnUnspecifiedWeekStartAndTimeFormatFromTheLocale() {
+    fun fillsAnUnspecifiedWeekStartFromTheLocaleAndReadsAnUnspecifiedTimeFormatAs24Hour() {
         val p = prefs(row())
-        assertEquals(localeWeekStart(locale) to localeHour12(locale), p.weekStart to p.hour12)
+        assertEquals(localeWeekStart(locale) to false, p.weekStart to p.hour12) // en-US, yet 24-hour (owner 2026-12-15)
+        assertEquals(TimeFormatChoice.H24, p.timeFormat)
         assertEquals(1, preferences(row(), Locale.GERMANY).weekStart)
         assertEquals(7, preferences(row(), Locale.US).weekStart)
     }
@@ -202,11 +202,9 @@ class SettingsBuildersTest {
         assertEquals(listOf("time_format"), m.paths)
         assertEquals(TimeFormat.TIME_FORMAT_H12, m.user_settings?.time_format)
         assertNull(setTimeFormat(base, TimeFormatChoice.H24))
-        assertEquals(
-            TimeFormat.TIME_FORMAT_UNSPECIFIED,
-            setTimeFormat(base, TimeFormatChoice.LOCALE)?.user_settings?.time_format
-        )
-        assertNull(setTimeFormat(row("s2"), TimeFormatChoice.LOCALE))
+        assertNull(setTimeFormat(row("s2"), TimeFormatChoice.H24)) // UNSPECIFIED is already 24-hour
+        val h12 = row("s3") { copy(time_format = TimeFormat.TIME_FORMAT_H12) }
+        assertEquals(TimeFormat.TIME_FORMAT_H24, setTimeFormat(h12, TimeFormatChoice.H24)?.user_settings?.time_format)
     }
 
     @Test

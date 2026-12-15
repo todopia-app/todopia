@@ -281,7 +281,7 @@ struct CalendarFeatureTests {
         #expect(s.prefs.weekStart == 1)
         #expect(s.prefs.highlightWeekends)
         #expect(s.prefs.defaultDurationMin == 60)
-        #expect(s.prefs.hour12) // en_US with no synced time format
+        #expect(s.prefs.hour12) // the preview row's 12-hour
         #expect(!s.prefs.ringsTodayOnly)
         #expect(s.progress(monday).total > 0)
     }
