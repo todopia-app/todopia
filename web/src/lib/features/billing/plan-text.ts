@@ -5,13 +5,17 @@ import { Plan, type Access } from "../../sync";
 // account menu's row, and prices. One place, so the chip, the banner and the menu never say different things
 // (Settings → Plan's card is `subscription.ts`, in the billing chunk).
 
-/** The top bar's chip, or none: a trial's days ("Trial · 9 days", accented in the last 3), or a failed payment. */
-export function chipOf(a: Access): { label: string; accent: boolean; command: "billing.open" | "billing.manage" } | null {
+/** The top bar's Pro CTA chip, or none: "Get Pro · Nd" during a trial (with days left in its tooltip), or a failed payment. */
+export function chipOf(a: Access): { label: string; tip?: string; command: "billing.open" | "billing.manage" } | null {
   if (!a.billing) return null;
-  if (a.paymentFailed) return { label: "Update payment", accent: true, command: "billing.manage" };
+  if (a.paymentFailed) return { label: "Update payment", command: "billing.manage" };
   if (a.plan !== Plan.TRIAL || a.trialDaysLeft === null) return null;
   const n = a.trialDaysLeft;
-  return { label: `Trial · ${n} ${n === 1 ? "day" : "days"}`, accent: n <= 3, command: "billing.open" };
+  return {
+    label: `Get Pro · ${n}d`,
+    tip: `${n} ${n === 1 ? "day" : "days"} left in your trial`,
+    command: "billing.open",
+  };
 }
 
 /**

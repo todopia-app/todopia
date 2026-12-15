@@ -19,7 +19,7 @@ describe("TrialChip", () => {
   it("shows the trial's days and opens the paywall", async () => {
     const c = commands();
     await render(TrialChip, { props: { access: acc({ trialDaysLeft: 9, accessUntilMs: Date.now() + 9 * 86_400_000 }), commands: c.commands } });
-    await page.getByRole("button", { name: "Trial · 9 days" }).click();
+    await page.getByRole("button", { name: "Get Pro · 9d" }).click();
     expect(c.run).toHaveBeenCalledWith("billing.open");
   });
 

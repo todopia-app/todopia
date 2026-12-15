@@ -20,7 +20,7 @@ const NAMES: IconName[] = [
   "sidebar",
   "settings",
   "theme",
-  "layers",
+  "command",
 ];
 
 describe("ICONS", () => {

@@ -1015,7 +1015,7 @@
            beside the view switch on narrow screens and isolated mounts. -->
       <span class="calendars-anchor" bind:this={calendarsButton} {@attach portal(calendarsTarget)}>
         <IconButton label="Calendars" shortcut={commands.keyFor("calendars.open")} active={calendarsOpen} onclick={() => (calendarsOpen ? oncloseCalendars?.() : commands.run("calendars.open"))}>
-          <Icon name="layers" size={15} />
+          <Icon name="calendar" size={15} />
         </IconButton>
         {#if calendarsAttention}<span class="dot" data-calendars-attention aria-hidden="true"></span>{/if}
       </span>

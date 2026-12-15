@@ -17,8 +17,7 @@ paywall's and the Plan page's own flows.
     `billing-checkout.ts` → `assets/billing-checkout-[hash].js` (`CheckoutView`), loaded by the paywall's `buy()` beside
     Paddle.js (`Promise.all`; a failed load is the same "Couldn't load the checkout." as Paddle.js's), loaded by `PaywallHost` when the paywall opens
     and by `app/SettingsHost`'s Plan snippet (`app/plan-chunk.ts`).
-- `plan-text.ts` holds every word computed from the access signal: `chipOf` ("Trial · 9 days", accented in the last 3
-  days, `billing.open`; "Update payment" with `paymentFailed`, `billing.manage`; none for Pro, Lifetime, billing off or
+- `plan-text.ts` holds every word computed from the access signal: `chipOf` ("Get Pro · Nd" + `"N days left in your trial"` tooltip, emerald-mint accented throughout the trial, `billing.open`; "Update payment" with `paymentFailed`, `billing.manage`; none for Pro, Lifetime, billing off or
   an ended trial), `showsBanner` (billing on and `!canEdit`), `heldLine(n)`, `money`, `isPro`, `paidAccess`,
   `accountPlan` (the account menu's row: "Pro · monthly", "Pro · yearly", "Lifetime" with the "PRO" mark, "Trial · N
   days left", "Plan ended", Feather's award icon; none with billing off; `app/Shell` hands it to `AccountMenu`), and `planOf(raw)` (the landing's `?plan=`: `lifetime`, `pro-yearly`, `pro-monthly`; `pro` is yearly).

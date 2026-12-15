@@ -9,14 +9,14 @@ const DAY = 86_400_000;
 const acc = (o: Partial<Access>): Access => ({ plan: Plan.TRIAL, accessUntilMs: NOW + 9 * DAY, renews: false, paymentFailed: false, canEdit: true, trialDaysLeft: 9, billing: true, ...o });
 
 describe("chipOf", () => {
-  it("shows a trial's days, accented in the last 3, opening the paywall", () => {
-    expect(chipOf(acc({}))).toEqual({ label: "Trial · 9 days", accent: false, command: "billing.open" });
-    expect(chipOf(acc({ trialDaysLeft: 3 }))?.accent).toBe(true);
-    expect(chipOf(acc({ trialDaysLeft: 1 }))?.label).toBe("Trial · 1 day");
+  it("shows a Pro CTA with the trial's days left, opening the paywall", () => {
+    expect(chipOf(acc({}))).toEqual({ label: "Get Pro · 9d", tip: "9 days left in your trial", command: "billing.open" });
+    expect(chipOf(acc({ trialDaysLeft: 3 }))).toEqual({ label: "Get Pro · 3d", tip: "3 days left in your trial", command: "billing.open" });
+    expect(chipOf(acc({ trialDaysLeft: 1 }))).toEqual({ label: "Get Pro · 1d", tip: "1 day left in your trial", command: "billing.open" });
   });
 
   it("reads 'Update payment' for a failed payment, opening the portal", () => {
-    expect(chipOf(acc({ plan: Plan.PRO_MONTHLY, paymentFailed: true, trialDaysLeft: null }))).toEqual({ label: "Update payment", accent: true, command: "billing.manage" });
+    expect(chipOf(acc({ plan: Plan.PRO_MONTHLY, paymentFailed: true, trialDaysLeft: null }))).toEqual({ label: "Update payment", command: "billing.manage" });
   });
 
   it("is none with Pro, Lifetime, billing off or an ended trial", () => {

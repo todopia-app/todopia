@@ -913,9 +913,6 @@
     }
   }
 
-  // The top bar's way into the palette (the only one on touch devices): its `⌘K` for this platform, drawn as the button.
-  const paletteKeys = formatShortcut("mod+k", isApplePlatform());
-
   function onaction(id: number) {
     const action = notices.list.find((n) => n.id === id)?.action;
     notices.dismiss(id);
@@ -987,21 +984,17 @@
         {#if narrow}
           <IconButton label="Search or run a command" onclick={() => commands.run("app.palette")}><Icon name="search" /></IconButton>
         {:else}
-          <!-- The app's tools (quiet UI): the palette and settings; the theme window lives in the account menu (except
-               the demo, which has no account menu). -->
+          <!-- The app's tools (quiet UI): uniform 15px icon buttons — command palette, calendars, theme, settings. -->
           <span class="tools">
-            <!-- The palette's entry on a wide screen (top bar controls 2026-11-30): its shortcut as the button, so it says what
-                 it is and teaches the key. Not a search field: the sidebar's field is the search. -->
-            <button type="button" class="palette-key" aria-label="Commands and search" data-tip="Commands and search" onclick={() => commands.run("app.palette")}
-              ><kbd>{paletteKeys}</kbd></button
+            <IconButton label="Commands and search" shortcut={commands.keyFor("app.palette")} onclick={() => commands.run("app.palette")}
+              ><Icon name="command" size={15} /></IconButton
             >
             <!-- Wide-screen slot for the calendar's Calendars toggle (portalled from Calendar.svelte so the button,
                  attention dot and popover anchor stay in one place). -->
             <span class="calendars-slot" bind:this={calendarsSlot}></span>
-            <!-- The demo has no account menu (ADR 0042): its theme window keeps its own button; the window anchors to this wrapper. -->
-            {#if isDemo}
-              <span class="theme-anchor" bind:this={themeAnchor}><IconButton label="Theme" onclick={toggleThemes}><Icon name="theme" /></IconButton></span>
-            {/if}
+            <span class="theme-anchor" bind:this={themeAnchor}
+              ><IconButton label="Theme" onclick={toggleThemes}><Icon name="theme" size={15} /></IconButton></span
+            >
             <!-- The gear opens the settings screen, as everyone expects (top bar controls 2026-11-30), and from there leads back. -->
             {#if route.name === "settings" || commands.available("nav.settings")}
               {@const inSettings = route.name === "settings"}
@@ -1020,10 +1013,7 @@
           <!-- eslint-disable-next-line svelte/no-useless-mustaches -- the mustache keeps the space Svelte trims at a tag's start -->
           <a class="signup" href="/app/signup" target="_top">Sign up<span class="signup-free">{" free"}</span></a>
         {:else if commands}
-          <!-- The theme window anchors under the account menu, which opens it (quiet UI 2026-12-13). -->
-          <span class="theme-anchor" bind:this={themeAnchor}
-            ><AccountMenu email={account.account?.email ?? ""} {commands} plan={Bill && access ? Bill.accountPlan(access) : undefined} /></span
-          >
+          <AccountMenu email={account.account?.email ?? ""} {commands} plan={Bill && access ? Bill.accountPlan(access) : undefined} />
         {/if}
         <!-- The sidebar's toggle at the bar's right edge, over the panel it shows (top bar controls 2026-11-30): drawn
              lit while the panel shows; none on a narrow screen (the Pane switch). It stays over the settings dialog, where the
@@ -1265,33 +1255,6 @@
   }
   .calendars-slot:empty {
     display: none;
-  }
-  /* The palette's key as a button: a ghost button as tall as the icon buttons around it, the key in the icons' grey with
-     no fill or border, so it is no louder than they are. */
-  .palette-key {
-    display: inline-flex;
-    flex: none;
-    align-items: center;
-    height: 2rem;
-    padding: 0 var(--space-2);
-    border: 0;
-    border-radius: var(--radius-control);
-    background: transparent;
-    color: var(--muted-foreground);
-    font: inherit;
-    cursor: var(--cursor-hand);
-  }
-  .palette-key kbd {
-    color: inherit;
-    font-family: var(--font-mono);
-    font-size: var(--text-12);
-    line-height: 1.4;
-  }
-  @media (hover: hover) and (pointer: fine) {
-    .palette-key:hover {
-      background: var(--accent);
-      color: var(--accent-foreground);
-    }
   }
 
   .sync:empty {

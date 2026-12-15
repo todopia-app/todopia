@@ -47,7 +47,7 @@ test.describe("billing on", () => {
     const a = stack.account();
     stack.setAccess(a.email, new Date(Date.now() + 9 * DAY - 3_600_000));
     const page = await stack.open(browser, a);
-    const chip = page.getByRole("button", { name: "Trial · 9 days" });
+    const chip = page.getByRole("button", { name: "Get Pro · 9d" });
     await expect(chip).toBeVisible();
     // The chip opens the paywall, its prices the server's offer (the ladder's first tier).
     await chip.click();
