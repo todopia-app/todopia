@@ -64,7 +64,7 @@ test("a goal: create with a start, log past a milestone, link a task, reload, de
   await expect(page.getByRole("status", { name: "Celebration" })).toContainText("Milestone reached");
   await expect(view.locator("[data-current]")).toContainText(VALUE_25100);
   // The history is one click under the steps.
-  await view.getByRole("button", { name: "History · 1 check-in" }).click();
+  await view.getByRole("button", { name: /^History/ }).click();
   await expect(view.getByRole("list", { name: "Last check-ins" }).locator("[aria-label^='Check-in']")).toHaveCount(1);
 
   // Link a task from the editor's Goal chip: under Steps, and its card carries the mark.

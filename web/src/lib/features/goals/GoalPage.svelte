@@ -18,7 +18,7 @@
   import History from "./History.svelte";
   import LogPopover from "./LogPopover.svelte";
   import Numbers from "./Numbers.svelte";
-  import { logHint, numberCards, recentMomentum, statusText, stepsOf } from "./page";
+  import { dayMonth, logHint, monthYear, numberCards, percentLabel, recentMomentum, signed, statusText } from "./page";
   import { roadStops } from "./road";
   import Road from "./Road.svelte";
   import Steps from "./Steps.svelte";
@@ -76,17 +76,22 @@
   const isPinned = $derived(userId !== undefined && engine.settingsOf(userId)?.pinnedGoalId === goalId);
   let hoveredTaskId = $state<string | undefined>(undefined);
   let historyOpen = $state(false);
+  const lastLog = $derived.by(() => {
+    const last = rows.at(-1);
+    if (goal === undefined || last === undefined) return undefined;
+    const before = rows.at(-2)?.value ?? goal.startValue;
+    return `${dayMonth(last.date)} · ${formatFull(last.value, goal.prefix, locale)} · ${signed(last.value - before, goal.prefix, locale)}`;
+  });
 
-  // The road's stones: every done step of the goal, oldest first (by completion), and the open ones in the steps' order.
-  const mountainSteps = $derived.by(() => {
+  // The road's stones: every done step of the goal, oldest first (by completion).
+  const doneSteps = $derived.by(() => {
     const done: Task[] = [];
     for (const t of engine.tasks.values()) {
       if (t.goalId === goalId && t.deletedAt === undefined && t.status === TaskStatus.DONE) done.push(t);
     }
     const at = (t: Task) => (t.completedAt === undefined ? Infinity : Number(t.completedAt.seconds));
     done.sort((a, b) => at(a) - at(b) || (a.id < b.id ? -1 : 1));
-    const { open } = stepsOf(engine.tasks.values(), goalId, todayDay, zone);
-    return { done, open };
+    return done;
   });
 
   // A travel along the road after a log: the value it shows now and where it started; undefined at rest.
@@ -209,15 +214,16 @@
         <div class="hero-id">
           <h1 id="goal-page-title" class="title">{goal.title}</h1>
           {#if status}<span class="status" data-tone={tone} role="status" aria-label="Status">{status}</span>{/if}
+          <button type="button" class="log" bind:this={logButton} aria-keyshortcuts="L" onclick={() => (logOpen = !logOpen)}>
+            <span class="log-plus" aria-hidden="true">+</span> Log progress <kbd aria-hidden="true">L</kbd>
+          </button>
         </div>
         <div class="hero-bottom">
           <div class="hero-figure">
             <span class="now" data-current>{formatFull(shown, goal.prefix, locale)}</span>
             <span class="of">of {formatFull(goal.targetValue, goal.prefix, locale)}{goal.unit ? ` ${goal.unit}` : ""}</span>
+            <span class="pct" data-percent>{percentLabel(progress(goal, shown))}</span>
           </div>
-          <button type="button" class="log" bind:this={logButton} aria-keyshortcuts="L" onclick={() => (logOpen = !logOpen)}>
-            <span class="log-plus" aria-hidden="true">+</span> Log progress <kbd aria-hidden="true">L</kbd>
-          </button>
         </div>
       </header>
 
@@ -229,8 +235,7 @@
           plan={numbers.plan}
           {mascot}
           {locale}
-          doneSteps={mountainSteps.done}
-          openSteps={mountainSteps.open}
+          {doneSteps}
           checkins={rows}
           {zone}
           highlightedId={hoveredTaskId}
@@ -247,7 +252,10 @@
           <strong>{formatCompact(Math.abs(c.value - shown), goal.prefix, locale)}</strong>
           {c.finish ? "to the summit" : `to the ${formatCompact(c.value, goal.prefix, locale)} camp`}
         {/if}
-        {#if momentum}<span class="momentum">{momentum}</span>{/if}
+        <span class="meta">
+          {#if momentum}<span class="momentum">{momentum}</span>{/if}
+          <span>{doneSteps.length > 0 ? `${doneSteps.length} ${doneSteps.length === 1 ? "step" : "steps"} done · ` : ""}since {monthYear(goal.startDate)}</span>
+        </span>
       </p>
 
       <Steps
@@ -264,7 +272,9 @@
 
       <div class="more-history">
         <button type="button" class="history-toggle" aria-expanded={historyOpen} onclick={() => (historyOpen = !historyOpen)}>
-          {historyOpen ? "Hide history" : `History · ${rows.length === 1 ? "1 check-in" : `${rows.length} check-ins`}`}
+          <span class="history-name">History</span>
+          {#if historyOpen}<span class="history-last">{rows.length === 1 ? "1 check-in" : `${rows.length} check-ins`}</span>{:else if lastLog}<span class="history-last">{lastLog}</span>{/if}
+          <span class="history-chev" aria-hidden="true"><Icon name={historyOpen ? "chevron-up" : "chevron-down"} size={13} /></span>
         </button>
         {#if historyOpen}
           <Numbers {cards} />
@@ -315,7 +325,7 @@
     overflow: auto;
     scrollbar-width: none;
     box-sizing: border-box;
-    padding: 0.875rem 1.75rem 4rem;
+    padding: 0.875rem 1.75rem 6rem;
     background: var(--background);
     color: var(--foreground);
   }
@@ -331,7 +341,7 @@
     display: flex;
     align-items: center;
     justify-content: space-between;
-    margin-bottom: 1.5rem;
+    margin-bottom: 1.25rem;
   }
   .back {
     padding: 0.25rem 0.5rem;
@@ -383,8 +393,8 @@
   .hero {
     display: flex;
     flex-direction: column;
-    gap: 0.75rem;
-    margin-bottom: 1.25rem;
+    gap: 1rem;
+    margin-bottom: 0;
   }
   .hero-id {
     display: flex;
@@ -395,11 +405,10 @@
   }
   .title {
     margin: 0;
-    color: var(--muted-foreground);
-    font-size: var(--text-14);
-    font-weight: 500;
-    letter-spacing: -0.01em;
-    line-height: 1.3;
+    font-size: 1.25rem;
+    font-weight: 600;
+    letter-spacing: -0.02em;
+    line-height: 1.25;
   }
   .status {
     color: var(--pop-amber-ink);
@@ -453,6 +462,7 @@
     font-weight: 600;
     white-space: nowrap;
     cursor: var(--cursor-hand);
+    margin-left: auto;
   }
   .log-plus {
     font-weight: 600;
@@ -479,8 +489,7 @@
 
   /* The mountain: the page's one picture, edge to edge of the column, rounded, nothing around it. */
   .stage {
-    border-radius: min(var(--radius-card), 0.875rem);
-    overflow: hidden;
+    margin-top: 3rem;
   }
 
   /* The next camp: the one number to chase, and today's gain beside it. */
@@ -490,40 +499,76 @@
     align-items: center;
     gap: 0.375rem;
     min-height: 1.25rem;
-    margin: 0.875rem 0 2.25rem;
+    margin: 0.75rem 0 3.5rem;
     color: var(--muted-foreground);
     font-size: var(--text-13);
     font-variant-numeric: tabular-nums;
   }
   .next strong {
-    color: var(--goal-ink);
+    color: var(--foreground);
     font-weight: 600;
   }
-  .momentum {
+  .meta {
+    display: inline-flex;
+    flex-wrap: wrap;
+    justify-content: flex-end;
+    gap: 0.75rem;
     margin-left: auto;
+    font-size: var(--text-12);
+  }
+  .momentum {
     color: var(--goal-ink);
+    font-weight: 500;
+  }
+  .pct {
+    display: inline-flex;
+    align-items: center;
+    height: 1.25rem;
+    padding: 0 0.4375rem;
+    border-radius: var(--radius-full);
+    background: var(--secondary);
+    color: var(--muted-foreground);
     font-size: var(--text-12);
     font-weight: 500;
+    align-self: center;
   }
 
   /* The full log, one click away. */
   .more-history {
     display: flex;
     flex-direction: column;
-    gap: 1.25rem;
-    margin-top: 2.5rem;
+    gap: 1.75rem;
+    margin-top: 3.5rem;
+    padding-top: 1.25rem;
+    border-top: 1px solid color-mix(in oklch, var(--border) 60%, transparent);
   }
   .history-toggle {
-    align-self: flex-start;
-    padding: 0.25rem 0.5rem;
-    margin-left: -0.5rem;
+    display: flex;
+    align-items: center;
+    gap: 0.625rem;
+    width: 100%;
+    padding: 0.375rem 0.5rem;
+    margin-inline: -0.5rem;
+    box-sizing: content-box;
     border: 0;
     border-radius: var(--radius-control);
     background: none;
-    color: color-mix(in oklch, var(--muted-foreground) 80%, transparent);
+    color: var(--muted-foreground);
     font: inherit;
-    font-size: var(--text-12);
+    font-size: var(--text-13);
+    text-align: left;
     cursor: var(--cursor-hand);
+  }
+  .history-name {
+    color: var(--foreground);
+    font-weight: 600;
+  }
+  .history-last {
+    font-variant-numeric: tabular-nums;
+  }
+  .history-chev {
+    display: inline-flex;
+    margin-left: auto;
   }
   @media (hover: hover) and (pointer: fine) {
     .history-toggle:hover {

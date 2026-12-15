@@ -141,9 +141,12 @@
     gap: 0.375rem;
     box-sizing: border-box;
     height: 32px;
-    /* On the list tree's grid (ListRow): the ring in the colour dot's column past an empty chevron column, the title
-       where a list's name starts. */
-    padding: 0 var(--space-2) 0 var(--lead);
+    /* A goal is a child of the Goals section, as a task is of its list (owner 2026-12-15): the ring where a list's
+       task's checkbox starts (`--tree-task-base`), the row's pill a `--space-4` before it, as "Add a goal" below. */
+    --row-inset: calc(var(--tree-task-base, 34px) - var(--space-4));
+    width: calc(100% - var(--row-inset));
+    margin-inline-start: var(--row-inset);
+    padding: 0 var(--space-2) 0 calc(var(--space-4) + 0.125rem);
     border-radius: var(--radius-control);
   }
   /* The list tree's columns (ListRow): `--lead` is where the colour dot's box starts past the chevron column; a fold
@@ -152,7 +155,8 @@
   .row,
   .fold {
     --chev: 1.125rem;
-    --lead: calc(var(--space-1) + var(--chev) + 0.375rem);
+    /* Where a goal's ring box starts: a list's task's checkbox column (the rows are the section's children). */
+    --lead: calc(var(--tree-task-base, 34px) + 0.125rem);
   }
   @media (pointer: coarse) {
     .row {
@@ -260,6 +264,7 @@
     padding-inline-start: calc(var(--space-3) + 0.125rem);
   }
   .reached .row {
+    width: auto;
     margin-inline-start: calc(var(--lead) + 0.625rem + 0.375rem + 0.125rem - var(--space-4));
     padding-inline-start: calc(var(--space-4) + 0.125rem);
   }

@@ -30,10 +30,12 @@
 
   const uid = $props.id();
 
-  const W = 560;
-  const early = $derived(rows.length < 2);
-  const H = $derived(early ? 112 : 176);
-  const PAD = { l: 44, r: 10, t: 14, b: 20 };
+  // Drawn at the panel's own width, never scaled: the type and the strokes keep their size on a wide page.
+  let W = $state(560);
+  const H = 160;
+  const PAD = { l: 36, r: 8, t: 18, b: 20 };
+  /** Nothing to trace yet: every point is on the start day. */
+  const flat = $derived(rows.every((r) => r.date === goal.startDate));
   /** A forecast further out than this many times the history so far is cut at the chart's edge. */
   const FORECAST_REACH = 2;
 
@@ -104,36 +106,38 @@
   const lateToday = $derived(chart.today > W - PAD.r - 40);
 </script>
 
-<section class="panel" aria-labelledby="goal-history">
-  <div class="title"><h2 id="goal-history">History</h2><span>{rows.length === 1 ? "1 check-in" : `${rows.length} check-ins`}</span></div>
-  <svg class="chart" viewBox="0 0 {W} {H}" aria-hidden="true">
-    <defs>
-      <clipPath id="{uid}-clip"><rect x={PAD.l} y="0" width={W - PAD.l - PAD.r} height={H} /></clipPath>
-      <linearGradient id="{uid}-fill" x1="0" y1="0" x2="0" y2="1">
-        <stop class="fill-top" offset="0" />
-        <stop class="fill-bottom" offset="1" />
-      </linearGradient>
-    </defs>
-    {#each chart.ticks as t, i (i)}
-      <line class="grid" x1={PAD.l} x2={W - PAD.r} y1={t.y} y2={t.y} />
-      <text class="axis" x={PAD.l - 6} y={t.y + 4} text-anchor="end">{t.label}</text>
-    {/each}
-    {#each chart.years as y (y.label)}
-      <text class="axis" x={y.x} y={H - 4} text-anchor="middle">{y.label}</text>
-    {/each}
-    <g clip-path="url(#{uid}-clip)">
-      {#if chart.plan}<line class="plan" {...chart.plan} />{/if}
-      {#if chart.ahead}<line class="ahead" {...chart.ahead} />{/if}
-      <path class="area" d={chart.area} fill="url(#{uid}-fill)" />
-      <path class="line" d={chart.line} />
-    </g>
-    <line class="today" x1={chart.today} x2={chart.today} y1={PAD.t} y2={H - PAD.b} />
-    <!-- Beside its rule, inward: centred on it, it ran into the value axis's top label when today is the start. -->
-    <text class="axis today-label" x={chart.today + (lateToday ? -4 : 4)} y={PAD.t - 4} text-anchor={lateToday ? "end" : "start"}>today</text>
-    <circle class="dot" cx={chart.dot.x} cy={chart.dot.y} r="4.5" />
-  </svg>
-  {#if early}
-    <p class="early-note">Log another check-in to trace your curve.</p>
+<section class="panel" aria-label="History">
+  {#if flat}
+    <p class="early-note">Log progress on another day to see your curve.</p>
+  {:else}
+    <div class="plot" bind:clientWidth={W}>
+      <svg class="chart" width={W} height={H} viewBox="0 0 {W} {H}" aria-hidden="true">
+        <defs>
+          <clipPath id="{uid}-clip"><rect x={PAD.l} y="0" width={W - PAD.l - PAD.r} height={H} /></clipPath>
+          <linearGradient id="{uid}-fill" x1="0" y1="0" x2="0" y2="1">
+            <stop class="fill-top" offset="0" />
+            <stop class="fill-bottom" offset="1" />
+          </linearGradient>
+        </defs>
+        {#each chart.ticks as t, i (i)}
+          <line class="grid" x1={PAD.l} x2={W - PAD.r} y1={t.y} y2={t.y} />
+          <text class="axis" x={PAD.l - 6} y={t.y + 4} text-anchor="end">{t.label}</text>
+        {/each}
+        {#each chart.years as y (y.label)}
+          <text class="axis" x={y.x} y={H - 4} text-anchor="middle">{y.label}</text>
+        {/each}
+        <g clip-path="url(#{uid}-clip)">
+          {#if chart.plan}<line class="plan" {...chart.plan} />{/if}
+          {#if chart.ahead}<line class="ahead" {...chart.ahead} />{/if}
+          <path class="area" d={chart.area} fill="url(#{uid}-fill)" />
+          <path class="line" d={chart.line} />
+        </g>
+        <line class="today" x1={chart.today} x2={chart.today} y1={PAD.t} y2={H - PAD.b} />
+        <!-- Beside its rule, inward: centred on it, it ran into the value axis's top label when today is the start. -->
+        <text class="axis today-label" x={chart.today + (lateToday ? -4 : 4)} y={PAD.t - 4} text-anchor={lateToday ? "end" : "start"}>today</text>
+        <circle class="dot" cx={chart.dot.x} cy={chart.dot.y} r="3.5" />
+      </svg>
+    </div>
   {/if}
 
   {#if recent.length > 0}
@@ -148,7 +152,7 @@
             onclick={(e) => (menu = { row, anchor: e.currentTarget })}
           >
             <span class="date">{dayMonth(row.date)}</span>
-            <span><b>{full}</b> <span class="delta">{signed(delta, goal.prefix, locale)}</span></span>
+            <span class="amount"><b>{full}</b> <span class="delta">{signed(delta, goal.prefix, locale)}</span></span>
           </button>
         </li>
       {/each}
@@ -183,56 +187,44 @@
 
 <style>
   .panel {
+    display: flex;
+    flex-direction: column;
+    gap: 1.5rem;
     min-width: 0;
   }
-  .title {
-    display: flex;
-    align-items: baseline;
-    justify-content: space-between;
-    margin: 0 0 0.625rem;
-  }
-  h2 {
-    margin: 0;
-    font-size: var(--text-13);
-    font-weight: 600;
-    letter-spacing: -0.01em;
-  }
-  .title span {
-    color: color-mix(in oklch, var(--muted-foreground) 75%, transparent);
-    font-size: var(--text-12);
-    font-weight: 400;
-  }
   .early-note {
-    margin: 0.25rem 0 0;
-    color: color-mix(in oklch, var(--muted-foreground) 68%, transparent);
-    font-size: var(--text-12);
+    margin: 0;
+    color: var(--muted-foreground);
+    font-size: var(--text-13);
+  }
+  .plot {
+    min-width: 0;
   }
   .chart {
     display: block;
-    width: 100%;
-    height: auto;
   }
   .axis {
-    fill: var(--muted-foreground);
+    fill: color-mix(in oklch, var(--muted-foreground) 80%, transparent);
     font-size: 11px;
+    font-variant-numeric: tabular-nums;
   }
   .grid {
-    stroke: color-mix(in oklch, var(--border) 42%, transparent);
+    stroke: color-mix(in oklch, var(--border) 40%, transparent);
   }
   .plan {
-    stroke: var(--muted-foreground);
-    stroke-width: 1.5;
-    stroke-dasharray: 5 5;
+    stroke: color-mix(in oklch, var(--muted-foreground) 70%, transparent);
+    stroke-width: 1;
+    stroke-dasharray: 4 5;
   }
   .ahead {
     stroke: var(--goal-ink);
-    stroke-width: 2;
+    stroke-width: 1.5;
     stroke-dasharray: 1 5;
     stroke-linecap: round;
   }
   .fill-top {
     stop-color: var(--goal-ink);
-    stop-opacity: 0.25;
+    stop-opacity: 0.14;
   }
   .fill-bottom {
     stop-color: var(--goal-ink);
@@ -241,39 +233,38 @@
   .line {
     fill: none;
     stroke: var(--goal-ink);
-    stroke-width: 2.5;
+    stroke-width: 2;
     stroke-linejoin: round;
     stroke-linecap: round;
   }
   .today {
     stroke: var(--foreground);
-    opacity: 0.35;
-  }
-  .today-label {
-    fill: var(--foreground);
+    opacity: 0.2;
   }
   .dot {
     fill: var(--goal-ink);
-    stroke: var(--card);
+    stroke: var(--background);
     stroke-width: 2;
   }
   .log {
-    margin: var(--space-3) 0 0;
-    padding: var(--space-2) 0 0;
-    border-top: 1px solid color-mix(in oklch, var(--border) 45%, transparent);
+    margin: 0 -0.5rem;
+    padding: 0;
     list-style: none;
   }
   .log button {
     display: flex;
+    align-items: center;
     justify-content: space-between;
+    box-sizing: border-box;
     width: 100%;
-    padding: 0.25rem var(--space-2);
+    height: 2rem;
+    padding: 0 0.5rem;
     border: 0;
     border-radius: var(--radius-control);
     background: none;
     color: var(--muted-foreground);
     font: inherit;
-    font-size: var(--text-12);
+    font-size: var(--text-13);
     font-variant-numeric: tabular-nums;
     cursor: var(--cursor-hand);
   }
@@ -282,11 +273,17 @@
       background: var(--accent);
     }
   }
+  .amount {
+    display: inline-flex;
+    gap: 0.75rem;
+  }
   .log b {
     color: var(--foreground);
-    font-weight: 550;
+    font-weight: 500;
   }
   .delta {
+    min-width: 3.5rem;
     color: var(--goal-ink);
+    text-align: right;
   }
 </style>

@@ -178,7 +178,7 @@ describe("Steps, a step dragged out", () => {
     expect(openOrder(s.panel)).toEqual(["s4", "s5", "w1"]);
   });
 
-  it("over the done steps it goes after the last open one; at its own place there is no line and no command", async () => {
+  it("below the open steps it goes after the last one; at its own place, and over the done column, no line and no command", async () => {
     const s = await mount();
     s.run.mockClear();
     const own = into(s.panel, "s5", 0.5);
@@ -187,6 +187,11 @@ describe("Steps, a step dragged out", () => {
     await release();
     const done = into(s.panel, "s1", 0.5);
     release = await dragToPoint(s.panel, "s4", done.x, done.y);
+    expect(s.panel.querySelector(".rows .line")).toBeNull();
+    await release();
+    expect(s.run).not.toHaveBeenCalled();
+    const below = into(s.panel, "s5", 0.9);
+    release = await dragToPoint(s.panel, "s4", below.x, below.y);
     expect(s.panel.querySelector(".rows .line")).not.toBeNull();
     await release();
     expect(s.run).toHaveBeenCalledExactlyOnceWith("task.orderStep", { id: "s4", goalId: YT, after: "s5" });

@@ -209,79 +209,102 @@
 </script>
 
 <section class="panel" class:taking bind:this={panel} aria-labelledby="goal-steps">
-  <div class="title"><h2 id="goal-steps">Steps</h2></div>
-  <div class="rows" bind:this={rowsEl}>
-    {#each rows as t (t.id)}
-      <!-- svelte-ignore a11y_no_static_element_interactions -->
-      <div
-        class="row"
-        class:highlighted={highlightedId === t.id}
-        class:lifted={!drag.copy && dragged?.id === t.id}
-        data-task-id={t.id}
-        use:drag.source={{ item: { kind: "task", id: t.id, offGoal: true }, enabled: commands.canEdit && !isClosed(t) }}
-        onmouseenter={() => onhover?.(t.id)}
-        onmouseleave={() => onhover?.(undefined)}
-      >
-        <TaskRow task={t} {commands} onopen={(mode) => commands.run("task.open", { id: t.id, mode })} />
+  <div class="cols" class:two={steps.done.length > 0}>
+    <div class="todo">
+      <div class="title"><h2 id="goal-steps">Steps</h2></div>
+      <div class="rows" bind:this={rowsEl}>
+        {#each steps.open as t (t.id)}
+          <!-- svelte-ignore a11y_no_static_element_interactions -->
+          <div
+            class="row"
+            class:highlighted={highlightedId === t.id}
+            class:lifted={!drag.copy && dragged?.id === t.id}
+            data-task-id={t.id}
+            use:drag.source={{ item: { kind: "task", id: t.id, offGoal: true }, enabled: commands.canEdit && !isClosed(t) }}
+            onmouseenter={() => onhover?.(t.id)}
+            onmouseleave={() => onhover?.(undefined)}
+          >
+            <TaskRow task={t} {commands} onopen={(mode) => commands.run("task.open", { id: t.id, mode })} />
+          </div>
+        {/each}
+        {#if lineTop !== undefined}<div class="line" style:top="{lineTop}px" aria-hidden="true"></div>{/if}
       </div>
-    {/each}
-    {#if lineTop !== undefined}<div class="line" style:top="{lineTop}px" aria-hidden="true"></div>{/if}
-  </div>
-  {#if !drag.zoneGhost}
-    <DragGhost {drag} copy={drag.copy}>
-      <div inert>
-        {#if dragged}<TaskRow task={dragged} {commands} onopen={() => {}} />{/if}
-      </div>
-    </DragGhost>
-  {/if}
-  {#if adding}
-    <!-- The offers float over the page as a menu does, so nothing below moves while they come and go. -->
-    <div class="adder">
-      <input
-        bind:this={field}
-        bind:value={title}
-        class="add-field"
-        type="text"
-        role="combobox"
-        aria-label="New step"
-        aria-autocomplete="list"
-        aria-expanded={options.length > 0}
-        aria-controls="{uid}-links"
-        aria-activedescendant={active >= 0 ? `${uid}-link-${active}` : undefined}
-        placeholder="Add a step or link a task…"
-        data-task-title
-        {onkeydown}
-        onblur={() => title.trim() === "" && (adding = false)}
-      />
-      {#if options.length > 0}
-        <ul id="{uid}-links" class="links" class:above bind:this={offers} role="listbox" aria-label="Link a task">
-          {#each options as t, i (t.id)}
-            {@const list = listOf(t)}
-            <!-- The field keeps focus (a press does not blur it) and its keys drive the list: ↓ / ↑ and Enter. -->
-            <!-- svelte-ignore a11y_click_events_have_key_events -->
-            <li
-              id="{uid}-link-{i}"
-              class="link"
-              class:active={i === active}
-              role="option"
-              aria-selected={i === active}
-              data-link-task={t.id}
-              onmousedown={(e) => e.preventDefault()}
-              onmouseenter={() => (active = i)}
-              onclick={() => link(t)}
-            >
-              <span class="dot" style:--hue-ink="var(--pop-{hueOf(list?.color ?? '')}-ink)" aria-hidden="true"></span>
-              <span class="name">{t.title}</span>
-              {#if list}<span class="where">{list.name}</span>{/if}
-            </li>
-          {/each}
-          <li class="hint" role="presentation" aria-hidden="true">{active >= 0 ? "↵ link to this goal" : "↵ new step · ↓ link a task"}</li>
-        </ul>
+      {#if !drag.zoneGhost}
+        <DragGhost {drag} copy={drag.copy}>
+          <div inert>
+            {#if dragged}<TaskRow task={dragged} {commands} onopen={() => {}} />{/if}
+          </div>
+        </DragGhost>
+      {/if}
+      {#if adding}
+        <!-- The offers float over the page as a menu does, so nothing below moves while they come and go. -->
+        <div class="adder">
+          <Icon name="plus" size={14} />
+          <input
+            bind:this={field}
+            bind:value={title}
+            class="add-field"
+            type="text"
+            role="combobox"
+            aria-label="New step"
+            aria-autocomplete="list"
+            aria-expanded={options.length > 0}
+            aria-controls="{uid}-links"
+            aria-activedescendant={active >= 0 ? `${uid}-link-${active}` : undefined}
+            placeholder="Add a step or link a task…"
+            data-task-title
+            {onkeydown}
+            onblur={() => title.trim() === "" && (adding = false)}
+          />
+          {#if options.length > 0}
+            <ul id="{uid}-links" class="links" class:above bind:this={offers} role="listbox" aria-label="Link a task">
+              {#each options as t, i (t.id)}
+                {@const list = listOf(t)}
+                <!-- The field keeps focus (a press does not blur it) and its keys drive the list: ↓ / ↑ and Enter. -->
+                <!-- svelte-ignore a11y_click_events_have_key_events -->
+                <li
+                  id="{uid}-link-{i}"
+                  class="link"
+                  class:active={i === active}
+                  role="option"
+                  aria-selected={i === active}
+                  data-link-task={t.id}
+                  onmousedown={(e) => e.preventDefault()}
+                  onmouseenter={() => (active = i)}
+                  onclick={() => link(t)}
+                >
+                  <span class="dot" style:--hue-ink="var(--pop-{hueOf(list?.color ?? '')}-ink)" aria-hidden="true"></span>
+                  <span class="name">{t.title}</span>
+                  {#if list}<span class="where">{list.name}</span>{/if}
+                </li>
+              {/each}
+              <li class="hint" role="presentation" aria-hidden="true">{active >= 0 ? "↵ link to this goal" : "↵ new step · ↓ link a task"}</li>
+            </ul>
+          {/if}
+        </div>
+      {:else}
+        <button type="button" class="add" onclick={startAdding}><Icon name="plus" size={14} />Add a step</button>
       {/if}
     </div>
-  {:else}
-    <button type="button" class="add" onclick={startAdding}><Icon name="plus" size={14} />Add a step</button>
-  {/if}
+    {#if steps.done.length > 0}
+      <!-- What is done stands beside what is left (owner 2026-12-15): the page's width put to use, the to-do column short. -->
+      <div class="done" role="group" aria-labelledby="{uid}-done">
+        <div class="title"><h3 id="{uid}-done">Done</h3><span class="count">{steps.done.length}</span></div>
+        {#each steps.done as t (t.id)}
+          <!-- svelte-ignore a11y_no_static_element_interactions -->
+          <div
+            class="row"
+            class:highlighted={highlightedId === t.id}
+            data-task-id={t.id}
+            onmouseenter={() => onhover?.(t.id)}
+            onmouseleave={() => onhover?.(undefined)}
+          >
+            <TaskRow task={t} {commands} onopen={(mode) => commands.run("task.open", { id: t.id, mode })} />
+          </div>
+        {/each}
+      </div>
+    {/if}
+  </div>
 </section>
 
 <style>
@@ -293,7 +316,7 @@
     display: flex;
     align-items: baseline;
     justify-content: space-between;
-    margin: 0 0 0.625rem;
+    margin: 0 0 0.875rem;
   }
   h2 {
     margin: 0;
@@ -304,6 +327,42 @@
   .row {
     position: relative;
     border-radius: var(--radius-control);
+  }
+  /* Two columns once a step is done: what is left on the left (it alone takes the drags and the field), the done
+     beside it; alone, the to-do column keeps a row's hover actions near its title. */
+  .cols {
+    display: grid;
+    grid-template-columns: minmax(0, 36rem);
+    align-items: start;
+    gap: 2.5rem;
+  }
+  .cols.two {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .todo,
+  .done {
+    min-width: 0;
+  }
+  .done .title {
+    justify-content: flex-start;
+    gap: var(--space-2);
+  }
+  h3 {
+    margin: 0;
+    color: var(--muted-foreground);
+    font-size: var(--text-13);
+    font-weight: 500;
+  }
+  .count {
+    color: color-mix(in oklch, var(--muted-foreground) 75%, transparent);
+    font-size: var(--text-12);
+    font-variant-numeric: tabular-nums;
+  }
+  @media (max-width: 767px) {
+    .cols.two {
+      grid-template-columns: minmax(0, 1fr);
+      gap: 1.5rem;
+    }
   }
   .row.highlighted {
     background: var(--goal-surface);
@@ -330,8 +389,13 @@
     outline: 2px solid var(--goal-ink);
     outline-offset: -2px;
   }
+  /* "Add a step" and the field it turns into share one row: the plus under the checkboxes, the text under the titles,
+     so opening the field moves nothing (the sidebar's inline draft: no box around the typing). */
   .add,
-  .add-field {
+  .adder {
+    display: flex;
+    align-items: center;
+    gap: var(--space-2);
     box-sizing: border-box;
     width: 100%;
     height: 2rem;
@@ -345,9 +409,6 @@
     text-align: left;
   }
   .add {
-    display: flex;
-    align-items: center;
-    gap: var(--space-2);
     cursor: var(--cursor-hand);
   }
   @media (hover: hover) and (pointer: fine) {
@@ -357,12 +418,22 @@
     }
   }
   .add-field {
-    border: 1px solid var(--border);
+    flex: 1;
+    min-width: 0;
+    height: 100%;
+    padding: 0;
+    border: 0;
+    background: none;
     color: var(--foreground);
+    font: inherit;
     outline: none;
+  }
+  .add-field::placeholder {
+    color: var(--muted-foreground);
   }
   .adder {
     position: relative;
+    background: var(--accent);
   }
   /* The app's menu surface (ui/Menu): its radius, border, shadow and padding. */
   .links {

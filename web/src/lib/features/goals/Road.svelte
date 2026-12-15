@@ -7,22 +7,23 @@
 
   interface PlacedStep {
     task: Task;
-    done: boolean;
     x: number;
     y: number;
     dateLabel: string;
     valueLabel: string;
   }
 
-  // The road (goals spec §6.2): a climb along a ridge from the start (its month) to the target's flag on the summit
-  // (with the deadline's month), under a sky whose sun rises and stars fade with the progress. The milestones are camps
-  // (`data-stop` the value, `data-passed`), the plan a dashed beacon (`data-plan`, hidden within 1.5 % of the user), the
-  // user the marker (`data-marker`, `data-value`, `data-progress`; the theme's mascot or a dot) with a pill of the
-  // compact value; a stop passed since `from` (a travel's start) pops. The goal's steps are stones: a done one sits where
-  // the goal's value stood on the day it was done (the latest check-in on or before it; several at one value fan out),
-  // the next open ones wait as hollow footholds ahead of the user. A stone is a pointer shortcut to its step (hover
-  // lights it and its row in the steps, a click opens it); the keyboard reaches the same steps in the steps list, so the
-  // stones stay out of the tab order and the picture stays one image.
+  // The road (goals spec §6.2): one rising line from the start to the target's flag (with the deadline's month), its
+  // left end under the page's title, nothing drawn around it (owner 2026-12-15: no sky, sun or ranges) but a wash of the
+  // goal's colour under it, strong under the walked part. The walked part is the line in the goal's colour, the rest
+  // dashed. The milestones are camps, rings on the line (`data-stop` the value, `data-passed`), the plan a dashed
+  // beacon (`data-plan`, hidden within 1.5 % of the user), the user the marker (`data-marker`, `data-value`,
+  // `data-progress`; the theme's mascot over its point on a short stem, or a dot), with a pill of the compact value
+  // only while it travels (`from`); a stop passed since `from` (a travel's start) pops. The goal's done steps are
+  // stones: each sits where the goal's value stood on the day it was done (the latest check-in on or before it; several
+  // at one value fan out), always on the walked part. A stone is a pointer shortcut to its step (hover lights it and
+  // its row in the steps, a click opens it); the keyboard reaches the same steps in the steps list, so the stones stay
+  // out of the tab order and the picture stays one image.
   let {
     goal,
     value,
@@ -31,7 +32,6 @@
     mascot,
     locale,
     doneSteps = [],
-    openSteps = [],
     checkins = [],
     zone = "UTC",
     highlightedId,
@@ -46,8 +46,6 @@
     locale: string;
     /** Completed tasks linked to this goal, chronological oldest first. */
     doneSteps?: Task[];
-    /** Open tasks linked to this goal, in Steps order. */
-    openSteps?: Task[];
     /** Goal check-ins by date (anchors each completed task to the goal's state when it was finished). */
     checkins?: GoalCheckin[];
     zone?: string;
@@ -58,32 +56,11 @@
 
   const uid = $props.id();
   const MAX_DONE_STONES = 24;
-  const MAX_OPEN_STONES = 5;
 
   const TRAIL =
-    "M 62 224 C 128 218, 174 190, 242 182 C 304 175, 344 186, 408 164 C 476 140, 524 114, 594 116 C 664 118, 712 88, 780 80 C 824 75, 854 72, 876 66";
-  const FORE_MASS = `${TRAIL} L 948 126 L 1000 166 L 1000 236 L 0 236 L 0 228 Z`;
-  const FORE_SHADE_MAIN = "M 876 66 L 892 114 L 916 154 L 944 236 L 1000 236 L 1000 166 L 948 126 Z";
-  const FORE_SHADE_MID = "M 594 116 L 618 156 L 656 196 L 688 236 L 636 236 L 604 182 Z";
-  const FORE_SHADE_LOW = "M 242 182 L 266 208 L 298 236 L 262 236 Z";
-  const SNOW_LIT = "M 876 66 L 818 76 L 838 92 L 854 84 L 868 96 L 882 88 Z";
-  const SNOW_SHADE = "M 876 66 L 882 88 L 896 96 L 912 88 L 932 112 L 914 96 Z";
-  const FAR_RANGE =
-    "M 0 236 L 0 184 L 98 136 L 172 164 L 288 104 L 386 152 L 502 84 L 618 138 L 742 64 L 840 122 L 938 82 L 1000 126 L 1000 236 Z";
-  const MID_RANGE =
-    "M 0 236 L 0 202 L 138 152 L 236 186 L 352 128 L 468 170 L 580 102 L 692 148 L 802 92 L 908 148 L 1000 120 L 1000 236 Z";
-  const MID_SHADE =
-    "M 352 128 L 380 170 L 424 236 L 468 170 Z M 580 102 L 616 154 L 664 236 L 692 148 Z M 802 92 L 842 148 L 884 236 L 908 148 Z";
-
-  const STARS = [
-    { x: 92, y: 34, r: 1.3 },
-    { x: 186, y: 24, r: 1.1 },
-    { x: 312, y: 42, r: 1.4 },
-    { x: 438, y: 26, r: 1.0 },
-    { x: 562, y: 36, r: 1.3 },
-    { x: 676, y: 22, r: 1.2 },
-    { x: 774, y: 38, r: 1.0 },
-  ];
+    "M 62 224 C 128 219.9, 174 200.9, 242 195.4 C 304 190.7, 344 198.2, 408 183.2 C 476 166.9, 524 149.2, 594 150.6 C 664 151.9, 712 131.5, 780 126.1 C 824 122.7, 854 120.6, 876 116.6";
+  // The ground under the trail: a soft wash of the goal's colour that fades out downward and at the edges.
+  const UNDER = `${TRAIL} L 948 157.4 L 1000 184.6 L 1000 236 L 0 236 L 0 228 Z`;
 
   let path = $state<SVGPathElement>();
   const length = $derived(path?.getTotalLength() ?? 0);
@@ -99,15 +76,10 @@
   const label = $derived(formatCompact(value, goal.prefix, locale));
   const deadline = $derived(goal.deadline === "" ? "" : monthYear(goal.deadline));
 
-  const sun = $derived({
-    x: 132 + 210 * p,
-    y: 162 - 110 * Math.sin(p * 1.15),
-  });
-
   const pillWidth = $derived(Math.max(36, 18 + label.length * 8.4));
   const pillDx = $derived.by(() => {
     const half = pillWidth / 2;
-    if (me.x - half < 12) return 12 - (me.x - half);
+    if (me.x - half < 60) return 60 - (me.x - half);
     if (p > 0.9) return -28;
     if (me.x + half > 988) return 988 - (me.x + half);
     return 0;
@@ -115,8 +87,7 @@
 
   function taskCompletedIso(t: Task): string {
     if (t.completedAt === undefined) return "";
-    const ms = completedMs(t.completedAt);
-    return isoOfEpochDay(wallClock(ms, zone).day);
+    return isoOfEpochDay(wallClock(completedMs(t.completedAt), zone).day);
   }
 
   function truncate(text: string, max: number): string {
@@ -140,8 +111,6 @@
   const valueOnDate = (iso: string) => (iso === "" ? value : valueOnDay(goal, checkins, iso));
 
   const visibleDone = $derived(doneSteps.slice(-MAX_DONE_STONES));
-  const extraDoneCount = $derived(Math.max(0, doneSteps.length - visibleDone.length));
-  const visibleOpen = $derived(openSteps.slice(0, MAX_OPEN_STONES));
 
   const placedSteps = $derived.by((): PlacedStep[] => {
     if (!path) return [];
@@ -160,47 +129,24 @@
       else clusters.push({ anchor, items: [{ task: t, iso, val }] });
     }
 
-    const SPREAD = 0.016;
+    const SPREAD = 0.03;
     for (const c of clusters) {
       const n = c.items.length;
       c.items.forEach((item, idx) => {
-        // Keep stones anchored around `c.anchor`; near start (0%) fan slightly forward instead of clamping onto one pixel.
+        // A stone belongs to the walked part: a cluster that would reach the marker (steps done at today's value) trails
+        // back from it instead, evenly, so none sits under the mascot or ahead of it on the unwalked line.
+        const reach = c.anchor + ((n - 1) / 2) * SPREAD;
+        const trailing = p > 0.05 && reach > p - 0.04;
         const offset = c.anchor < 0.04 ? idx * SPREAD : (idx - (n - 1) / 2) * SPREAD;
-        // Avoid sitting directly underneath the mascot when completed at the exact current value.
-        let rawF = Math.min(0.975, Math.max(0.018, c.anchor + offset));
-        if (Math.abs(rawF - p) < 0.022 && p > 0.05) {
-          rawF = Math.max(0.018, p - 0.032 - (n - 1 - idx) * SPREAD);
-        }
+        const rawF = trailing ? Math.max(0.018, p - 0.045 - (n - 1 - idx) * SPREAD) : Math.min(0.975, Math.max(0.018, c.anchor + offset));
         const f = dodgeStops(rawF, milestoneFracs, 0.018, 0.975);
         const pt = at(f);
         out.push({
           task: item.task,
-          done: true,
           x: pt.x,
           y: pt.y,
           dateLabel: item.iso ? dayMonth(item.iso) : "",
           valueLabel: formatCompact(item.val, goal.prefix, locale),
-        });
-      });
-    }
-
-    // 2. Open steps ahead of the mascot along the dashed unclimbed ridge.
-    const m = visibleOpen.length;
-    if (m > 0 && p < 0.94) {
-      const lo = Math.min(0.92, p + 0.065);
-      const span = Math.min(0.94 - lo, 0.08 + m * 0.075);
-      const hi = Math.min(0.94, lo + span);
-      visibleOpen.forEach((t, i) => {
-        const rawF = m === 1 ? lo : lo + ((hi - lo) * i) / (m - 1);
-        const f = dodgeStops(rawF, milestoneFracs, lo, 0.945);
-        const pt = at(f);
-        out.push({
-          task: t,
-          done: false,
-          x: pt.x,
-          y: pt.y,
-          dateLabel: "",
-          valueLabel: "",
         });
       });
     }
@@ -211,14 +157,12 @@
   const activeStep = $derived(highlightedId === undefined ? undefined : placedSteps.find((s) => s.task.id === highlightedId));
 
   function calloutGeometry(step: PlacedStep) {
-    const meta = step.done
-      ? [step.valueLabel, step.dateLabel].filter(Boolean).join(" · ")
-      : "";
-    const text = `${step.done ? "✓ " : "○ "}${truncate(step.task.title, 24)}${meta ? ` · ${meta}` : ""}`;
+    const meta = [step.valueLabel, step.dateLabel].filter(Boolean).join(" · ");
+    const text = `✓ ${truncate(step.task.title, 24)}${meta ? ` · ${meta}` : ""}`;
     const width = Math.max(72, Math.min(280, 22 + text.length * 6.7));
-    const cx = Math.min(986 - width / 2, Math.max(14 + width / 2, step.x));
+    const cx = Math.min(986 - width / 2, Math.max(60 + width / 2, step.x));
     const nearMascot = Math.hypot(step.x - me.x, step.y - me.y) < 62;
-    const placeBelow = step.y < 52 || nearMascot;
+    const placeBelow = step.y < 118 || nearMascot;
     const cy = placeBelow ? Math.min(222, step.y + 26) : step.y - 26;
     return { text, width, cx, cy, placeBelow };
   }
@@ -226,85 +170,46 @@
 
 <svg
   class="ridge"
-  viewBox="0 0 1000 260"
+  viewBox="58 78 942 164"
   role="img"
-  aria-label="Alpine ridge climb to {formatCompact(goal.targetValue, goal.prefix, locale)}"
+  aria-label="Road to {formatCompact(goal.targetValue, goal.prefix, locale)}"
 >
   <defs>
-    <clipPath id="{uid}-frame">
-      <rect x="0" y="0" width="1000" height="236" />
-    </clipPath>
-    <linearGradient id="{uid}-sky" x1="0" y1="0" x2="0" y2="1">
-      <stop offset="0%" class="sky-top" />
-      <stop offset="62%" class="sky-mid" />
-      <stop offset="100%" class="sky-horizon" />
+    <linearGradient id="{uid}-edges" x1="0" y1="0" x2="1" y2="0">
+      <stop offset="0%" stop-color="white" stop-opacity="1" />
+      <stop offset="91%" stop-color="white" stop-opacity="1" />
+      <stop offset="100%" stop-color="white" stop-opacity="0" />
     </linearGradient>
-    <radialGradient id="{uid}-sun-glow">
-      <stop offset="0%" stop-color="var(--pop-amber-ink)" stop-opacity="0.34" />
-      <stop offset="48%" stop-color="var(--pop-amber-ink)" stop-opacity="0.1" />
-      <stop offset="100%" stop-color="var(--pop-amber-ink)" stop-opacity="0" />
-    </radialGradient>
-    <linearGradient id="{uid}-mist" x1="0" y1="0" x2="0" y2="1">
-      <stop offset="0%" stop-color="var(--card)" stop-opacity="0" />
-      <stop offset="100%" stop-color="var(--card)" stop-opacity="0.55" />
+    <linearGradient id="{uid}-floor" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="black" stop-opacity="0" />
+      <stop offset="100%" stop-color="black" stop-opacity="1" />
+    </linearGradient>
+    <mask id="{uid}-fade" maskUnits="userSpaceOnUse" x="0" y="0" width="1000" height="240">
+      <rect x="0" y="0" width="1000" height="240" fill="url(#{uid}-edges)" />
+      <rect x="0" y="170" width="1000" height="70" fill="url(#{uid}-floor)" />
+    </mask>
+    <clipPath id="{uid}-walked"><rect x="62" y="0" width={Math.max(0, me.x - 62)} height="240" /></clipPath>
+    <linearGradient id="{uid}-under" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" class="under-top" />
+      <stop offset="100%" class="under-bottom" />
     </linearGradient>
   </defs>
 
-  <g clip-path="url(#{uid}-frame)">
-    <rect x="0" y="0" width="1000" height="236" fill="url(#{uid}-sky)" />
-
-    <g class="stars" opacity={Math.max(0.08, 0.55 * (1 - p * 0.75))}>
-      {#each STARS as st, i (i)}
-        <circle cx={st.x} cy={st.y} r={st.r} />
-      {/each}
-    </g>
-
-    <g class="clouds" opacity={0.18 + 0.14 * p}>
-      <path d="M 390 62 H 458 A 9 9 0 0 0 448 48 A 14 14 0 0 0 422 45 A 10 10 0 0 0 402 52 A 7 7 0 0 0 390 62 Z" />
-      <path d="M 654 44 H 710 A 7 7 0 0 0 702 34 A 11 11 0 0 0 680 32 A 8 8 0 0 0 654 44 Z" />
-    </g>
-
-    <circle cx={sun.x} cy={sun.y} r="108" fill="url(#{uid}-sun-glow)" />
-    <circle class="sun-ring" cx={sun.x} cy={sun.y} r="28" />
-    <circle class="sun" cx={sun.x} cy={sun.y} r="20" />
-
-    <path class="far" d={FAR_RANGE} />
-    <path class="mid" d={MID_RANGE} />
-    <path class="mid-shade" d={MID_SHADE} />
-    <rect x="0" y="132" width="1000" height="104" fill="url(#{uid}-mist)" />
-
-    <path class="fore" d={FORE_MASS} />
-    <path class="fore-shade" d={FORE_SHADE_MAIN} />
-    <path class="fore-shade" d={FORE_SHADE_MID} />
-    <path class="fore-shade" d={FORE_SHADE_LOW} />
-
-    <path class="snow-lit" d={SNOW_LIT} />
-    <path class="snow-shade" d={SNOW_SHADE} />
-
-    <g class="pines">
-      <path d="M 22 236 L 28 214 L 34 236 Z" />
-      <path d="M 35 236 L 40 220 L 45 236 Z" />
-      <path d="M 94 236 L 99 221 L 104 236 Z" />
-      <path d="M 106 236 L 110 225 L 114 236 Z" />
-      <path d="M 956 236 L 962 216 L 968 236 Z" />
-      <path d="M 970 236 L 975 222 L 980 236 Z" />
+  <!-- The wash: strong under what is walked (progress made visible), a trace of it under what is left. -->
+  <g mask="url(#{uid}-fade)">
+    <path class="ahead-wash" d={UNDER} fill="url(#{uid}-under)" />
+    <g clip-path="url(#{uid}-walked)">
+      <path d={UNDER} fill="url(#{uid}-under)" />
     </g>
   </g>
 
-  <line class="ground" x1="0" y1="236" x2="1000" y2="236" />
-
   <!-- Trail -->
-  <path class="bed" d={TRAIL} />
   <path class="rest" d={TRAIL} />
-  <path class="done-glow" d={TRAIL} stroke-dasharray="{length * p} {length}" />
   <path class="done" d={TRAIL} bind:this={path} stroke-dasharray="{length * p} {length}" />
 
   <!-- Start camp + quiet steps summary when steps exist -->
   <g class="start">
-    <circle cx={start.x} cy={start.y} r="5" />
-    <text class="cap anchor-start" x={start.x} y="254">
-      {monthYear(goal.startDate)}{extraDoneCount > 0 ? ` · +${extraDoneCount} earlier steps` : doneSteps.length > 0 ? ` · ${doneSteps.length} ${doneSteps.length === 1 ? "step" : "steps"} done` : ""}
-    </text>
+    <circle cx={start.x} cy={start.y} r="3" />
   </g>
 
   <!-- Plan pace beacon -->
@@ -334,26 +239,21 @@
     >
       {#if s.finish}
         <g transform="translate({q.x} {q.y})">
-          {#if isNext}<circle class="beacon" cy="-16" r="20" />{/if}
-          <line class="pole" x1="0" y1="0" x2="0" y2="-40" />
-          <path class="flag" d="M 1 -40 L 26 -33 L 1 -25 Z" />
-          <circle class="foot" r="5" />
+          <line class="pole" x1="0" y1="0" x2="0" y2="-30" />
+          <path class="flag" d="M 0.75 -30 L 18 -25 L 0.75 -20 Z" />
+          <circle class="foot" r="3.5" />
         </g>
-        <text class="value halo anchor-start" x={q.x + 32} y={q.y - 28}>
+        <text class="value halo anchor-start" x={q.x + 24} y={q.y - 21}>
           {formatCompact(s.value, goal.prefix, locale)}
         </text>
         {#if deadline}
-          <text class="cap halo anchor-start" x={q.x + 32} y={q.y - 13}>{deadline}</text>
+          <text class="cap halo anchor-start" x={q.x + 24} y={q.y - 6}>{deadline}</text>
         {/if}
       {:else}
         <g class="camp" transform="translate({q.x} {q.y})">
-          {#if isNext}<circle class="beacon" cy="-4" r="15" />{/if}
-          <path class="tent-lit" d="M -10 2 L 0 -13 L 0 2 Z" />
-          <path class="tent-shade" d="M 0 -13 L 10 2 L 0 2 Z" />
-          <path class="tent-outline" d="M -10 2 L 0 -13 L 10 2 Z" />
-          <path class="door" d="M -2.5 2 L 0 -4.5 L 2.5 2" />
+          <circle class="camp-dot" r="4.5" />
         </g>
-        {#if Math.hypot(q.x - me.x, q.y - me.y) > 42}
+        {#if from === undefined || Math.hypot(q.x - me.x, q.y - me.y) > 42}
           <text class="value small halo" x={q.x} y={q.y + 22}>{formatCompact(s.value, goal.prefix, locale)}</text>
         {/if}
       {/if}
@@ -371,7 +271,7 @@
           class="step-marker"
           class:active
           data-step-marker={st.task.id}
-          data-step-done={st.done || undefined}
+          data-step-done
           transform="translate({st.x} {st.y})"
           onmouseenter={() => onhover?.(st.task.id)}
           onmouseleave={() => onhover?.(undefined)}
@@ -381,19 +281,7 @@
           {#if active}
             <circle class="step-halo" r="9.5" />
           {/if}
-          {#if st.done}
-            <circle class="stone-done" r={active ? 5 : 3.8} />
-          {:else}
-            <rect
-              class="stone-open"
-              x={active ? -4.5 : -3.5}
-              y={active ? -4.5 : -3.5}
-              width={active ? 9 : 7}
-              height={active ? 9 : 7}
-              rx="1.5"
-              transform="rotate(45)"
-            />
-          {/if}
+          <circle class="stone-done" r={active ? 3.5 : 2} />
         </g>
       {/each}
     </g>
@@ -401,17 +289,23 @@
 
   <!-- Climber (mascot or dot) + value pill -->
   <g class="me" transform="translate({me.x} {me.y})" data-marker data-value={value} data-progress={p}>
-    <ellipse class="shadow" cx="0" cy="2" rx="13" ry="3.5" />
+    {#if mascot}
+      <!-- The mascot floats over its point on the line, on a short stem. -->
+      <line class="stem" x1="0" y1="-4" x2="0" y2="-9" />
+      <circle class="point" r="3" />
+    {/if}
     <g class="bob">
       {#if mascot}
-        <image data-mascot="icon" href={mascot} x="-18" y="-36" width="36" height="36" />
+        <image data-mascot="icon" href={mascot} x="-11.5" y="-32" width="23" height="23" />
       {:else}
-        <circle data-mascot="dot" cy="-10" r="9" />
+        <circle data-mascot="dot" r="5" />
       {/if}
-      <g class="pill" transform="translate({pillDx} -50)">
-        <rect x={-pillWidth / 2} y="-12" width={pillWidth} height="22" rx="11" />
-        <text y="3">{label}</text>
-      </g>
+      {#if from !== undefined}
+        <g class="pill" transform="translate({pillDx} -48)">
+          <rect x={-pillWidth / 2} y="-12" width={pillWidth} height="22" rx="11" />
+          <text y="3">{label}</text>
+        </g>
+      {/if}
     </g>
   </g>
 
@@ -435,127 +329,32 @@
     font-variant-numeric: tabular-nums;
   }
 
-  .sky-top {
-    stop-color: light-dark(
-      color-mix(in oklab, var(--goal-ink) 6%, var(--muted)),
-      color-mix(in oklab, var(--background) 78%, var(--card))
-    );
+  .under-top {
+    stop-color: color-mix(in oklab, var(--goal-ink) 22%, transparent);
   }
-  .sky-mid {
-    stop-color: light-dark(
-      color-mix(in oklab, var(--pop-amber-surface) 38%, var(--card)),
-      color-mix(in oklab, var(--card) 92%, var(--background))
-    );
+  .ahead-wash {
+    opacity: 0.3;
   }
-  .sky-horizon {
-    stop-color: light-dark(
-      color-mix(in oklab, var(--pop-amber-surface) 60%, var(--card)),
-      color-mix(in oklab, var(--pop-amber-ink) 12%, var(--card))
-    );
+  .under-bottom {
+    stop-color: transparent;
   }
 
-  .stars circle {
-    fill: light-dark(transparent, var(--foreground));
-  }
-  .clouds path {
-    fill: light-dark(var(--card), var(--foreground));
-  }
-
-  .sun-ring {
-    fill: color-mix(in oklab, var(--pop-amber-ink) 22%, transparent);
-  }
-  .sun {
-    fill: light-dark(
-      color-mix(in oklab, var(--pop-amber-ink) 65%, var(--pop-amber-surface)),
-      color-mix(in oklab, var(--pop-amber-ink) 80%, var(--foreground))
-    );
-  }
-
-  .far {
-    fill: light-dark(
-      color-mix(in oklab, var(--foreground) 8%, var(--card)),
-      color-mix(in oklab, var(--foreground) 7%, var(--card))
-    );
-  }
-  .mid {
-    fill: light-dark(
-      color-mix(in oklab, var(--foreground) 14%, var(--card)),
-      color-mix(in oklab, var(--foreground) 12%, var(--card))
-    );
-  }
-  .mid-shade {
-    fill: light-dark(
-      color-mix(in oklab, var(--foreground) 20%, var(--card)),
-      color-mix(in oklab, var(--background) 52%, var(--card))
-    );
-  }
-  .fore {
-    fill: color-mix(in oklab, var(--goal-ink) 14%, var(--muted));
-  }
-  .fore-shade {
-    fill: light-dark(
-      color-mix(in oklab, var(--foreground) 14%, var(--muted)),
-      color-mix(in oklab, var(--background) 62%, var(--muted))
-    );
-    opacity: 0.72;
-  }
-
-  .snow-lit {
-    fill: light-dark(
-      color-mix(in oklab, white 92%, var(--card)),
-      color-mix(in oklab, var(--foreground) 86%, var(--card))
-    );
-  }
-  .snow-shade {
-    fill: light-dark(
-      color-mix(in oklab, var(--border) 55%, white),
-      color-mix(in oklab, var(--foreground) 58%, var(--card))
-    );
-  }
-
-  .pines path {
-    fill: light-dark(
-      color-mix(in oklab, var(--foreground) 26%, var(--muted)),
-      color-mix(in oklab, var(--background) 70%, var(--muted))
-    );
-  }
-
-  .ground {
-    stroke: color-mix(in oklab, var(--border) 48%, transparent);
-    stroke-width: 1;
-  }
-
-  .bed {
-    fill: none;
-    stroke: color-mix(in oklab, var(--card) 55%, transparent);
-    stroke-width: 9;
-    stroke-linecap: round;
-  }
   .rest {
     fill: none;
-    stroke: color-mix(in oklab, var(--foreground) 28%, transparent);
-    stroke-width: 2.5;
-    stroke-dasharray: 4 7;
+    stroke: color-mix(in oklab, var(--foreground) 26%, transparent);
+    stroke-width: 1.5;
+    stroke-dasharray: 3 6;
     stroke-linecap: round;
-  }
-  .done-glow {
-    fill: none;
-    stroke: var(--goal-ink);
-    stroke-width: 14;
-    stroke-linecap: round;
-    opacity: 0.28;
   }
   path.done {
     fill: none;
     stroke: var(--goal-ink);
-    stroke-width: 5.5;
+    stroke-width: 2;
     stroke-linecap: round;
   }
 
   .start circle {
     fill: var(--goal-ink);
-    stroke: var(--card);
-    stroke-width: 2;
   }
 
   text {
@@ -567,80 +366,48 @@
   }
   .halo {
     paint-order: stroke;
-    stroke: var(--card);
+    stroke: var(--background);
     stroke-width: 4px;
     stroke-linejoin: round;
   }
   .value {
-    font-size: 15px;
+    font-size: 13px;
     font-weight: 600;
   }
   .small {
-    font-size: 13px;
+    font-size: 12px;
+    font-weight: 500;
+    fill: var(--muted-foreground);
   }
   .cap {
     font-size: 12px;
     fill: var(--muted-foreground);
   }
 
-  .tent-lit {
-    fill: var(--card);
+  .camp-dot {
+    fill: var(--background);
+    stroke: color-mix(in oklab, var(--foreground) 45%, var(--background));
+    stroke-width: 1.5;
   }
-  .tent-shade {
-    fill: var(--muted);
-  }
-  .tent-outline {
-    fill: none;
-    stroke: var(--foreground);
-    stroke-width: 1.75;
-    stroke-linejoin: round;
-  }
-  .door {
-    fill: none;
-    stroke: var(--foreground);
-    stroke-width: 1.4;
-    stroke-linecap: round;
-  }
-  .passed .tent-lit {
+  .passed .camp-dot {
     fill: var(--goal-ink);
+    stroke: var(--background);
   }
-  .passed .tent-shade {
-    fill: color-mix(in oklab, var(--goal-ink) 78%, var(--background));
+  .passed .small {
+    fill: var(--foreground);
   }
-  .passed .tent-outline {
+  .next .camp-dot {
     stroke: var(--goal-ink);
   }
-  .passed .door {
-    stroke: var(--card);
-  }
-  .beacon {
-    fill: var(--goal-ink);
-    opacity: 0.16;
-  }
-  .next .beacon {
-    animation: beacon 3s ease-in-out infinite;
-    transform-box: fill-box;
-    transform-origin: center;
-  }
-  .next .tent-outline {
-    stroke: var(--goal-ink);
-  }
-  @keyframes beacon {
-    50% {
-      opacity: 0.28;
-      transform: scale(1.16);
-    }
-  }
-
   .pole {
     stroke: var(--foreground);
-    stroke-width: 2.25;
+    stroke-width: 1.5;
     stroke-linecap: round;
   }
   .flag {
-    fill: var(--card);
+    fill: var(--background);
     stroke: var(--foreground);
-    stroke-width: 1.8;
+    stroke-width: 1.5;
     stroke-linejoin: round;
   }
   .passed .flag {
@@ -648,9 +415,9 @@
     stroke: var(--goal-ink);
   }
   .foot {
-    fill: var(--card);
+    fill: var(--background);
     stroke: var(--foreground);
-    stroke-width: 2;
+    stroke-width: 1.5;
   }
   .passed .foot {
     fill: var(--goal-ink);
@@ -682,25 +449,13 @@
     opacity: 0.28;
   }
   .stone-done {
-    fill: var(--card);
-    stroke: var(--goal-ink);
-    stroke-width: 2;
+    fill: var(--goal-ink);
+    stroke: var(--background);
+    stroke-width: 1;
   }
   .step-marker.active .stone-done {
     fill: var(--foreground);
-    stroke: var(--goal-ink);
-    stroke-width: 2.5;
   }
-  .stone-open {
-    fill: var(--card);
-    stroke: var(--muted-foreground);
-    stroke-width: 1.75;
-  }
-  .step-marker.active .stone-open {
-    stroke: var(--goal-ink);
-    stroke-width: 2.25;
-  }
-
   .callout-stem {
     stroke: var(--border);
     stroke-width: 1.25;
@@ -717,16 +472,23 @@
     font-weight: 500;
   }
 
-  .shadow {
-    fill: oklch(0 0 0 / 0.24);
+  .stem {
+    stroke: color-mix(in oklab, var(--foreground) 45%, transparent);
+    stroke-width: 1;
+    stroke-linecap: round;
+  }
+  .point {
+    fill: var(--goal-ink);
+    stroke: var(--background);
+    stroke-width: 1.5;
   }
   [data-mascot="icon"] {
-    filter: drop-shadow(0 3px 6px oklch(0 0 0 / 0.25));
+    filter: saturate(0.78);
   }
   [data-mascot="dot"] {
     fill: var(--goal-ink);
-    stroke: var(--card);
-    stroke-width: 3;
+    stroke: var(--background);
+    stroke-width: 1.5;
   }
   .bob {
     animation: bob 2.6s ease-in-out infinite;
@@ -758,8 +520,7 @@
 
   @media (prefers-reduced-motion: reduce) {
     .pop,
-    .bob,
-    .next .beacon {
+    .bob {
       animation: none;
     }
   }

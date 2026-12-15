@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 import { userEvent } from "vitest/browser";
 import { fakeView } from "../../../../test/commands-fixtures";
 import { goal, goalCheckin } from "../../../../test/sync-fixtures";
-import { many, setup, slot, target, useSidebarHooks } from "../../../../test/sidebar-harness";
+import { many, setup, slot, target, todo, useSidebarHooks } from "../../../../test/sidebar-harness";
 
 useSidebarHooks();
 
@@ -24,8 +24,8 @@ describe("Sidebar, the Goals section", () => {
     }
   });
 
-  it("lines up with the tree; its header is a row's pill; Reached nests one level in, as a subgroup does", async () => {
-    const s = await setup([], {
+  it("lines up with the tree; its header is a row's pill; a goal nests as a list's task does, Reached as a subgroup", async () => {
+    const s = await setup([todo("t1", "w", "a")], {
       goals: [goal("g1", { title: "Read 20 books", sortKey: "a" }), goal("g2", { title: "Finished", sortKey: "b" })],
       goalCheckins: [goalCheckin("c", "g2", { value: 100 })],
     });
@@ -40,10 +40,12 @@ describe("Sidebar, the Goals section", () => {
     expect(box(el.querySelector(".head")).left).toBeCloseTo(box(work).left, 0);
     expect(box(el.querySelector(".head")).right).toBeCloseTo(box(work).right, 0);
     expect(mid(el.querySelector(".head svg"))).toBeCloseTo(mid(work.querySelector(".chevron svg")), 0);
-    // An open goal: its ring on a list's colour dot, its title where a list's name starts.
+    // An open goal is the section's child, as a task is its list's: its pill starts inset from the header's, its ring in
+    // the checkbox column.
     const open = el.querySelector('.rows [data-goal-id="g1"]')!;
-    expect(mid(open.querySelector(".goal-ring"))).toBeCloseTo(mid(work.querySelector(".dot")), 0);
-    expect(textStart(open.querySelector(".title"))).toBeCloseTo(textStart(work.querySelector(".name")), 0);
+    const child = slot("t:t1")!.querySelector(".row")!;
+    expect(box(open).left).toBeGreaterThan(box(el.querySelector(".head")).left);
+    expect(Math.abs(mid(open.querySelector(".goal-ring")) - mid(child.querySelector('input[type="checkbox"]')))).toBeLessThanOrEqual(2);
     // Reached: its chevron in the rings' column, its label at the titles; a reached goal's ring starts under the label.
     const fold = el.querySelector(".fold")!;
     expect(mid(fold.querySelector("svg"))).toBeCloseTo(mid(open.querySelector(".goal-ring")), 0);

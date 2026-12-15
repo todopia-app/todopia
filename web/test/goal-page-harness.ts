@@ -101,7 +101,7 @@ export async function mountGoalPage(
 
 /** Opens the page's history (the numbers, the chart, the last check-ins), one click under the steps. */
 export async function openHistory() {
-  await userEvent.click(page.getByRole("button", { name: /^History · / }));
+  await userEvent.click(page.getByRole("button", { name: /^History/ }));
 }
 
 /** `prefers-reduced-motion: reduce` on (`true`) or off for what the page asks from now on. */
