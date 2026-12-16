@@ -171,7 +171,7 @@
     width: 1.125rem;
     height: 1.125rem;
     margin: 0;
-    border: 1.5px solid var(--tone, var(--muted-foreground));
+    border: 1.25px solid var(--tone, color-mix(in oklch, var(--muted-foreground) 48%, transparent));
     /* A rounded square (Loam's --radius-sm, 1rem, would make a circle of it), or the theme's own corner. */
     border-radius: var(--radius-check);
     background: var(--input);
@@ -215,7 +215,8 @@
   }
   @media (hover: hover) and (pointer: fine) {
     .check:not(:checked):hover {
-      border-color: var(--tone, var(--foreground));
+      border-color: var(--tone-hover, var(--tone, var(--foreground)));
+      background-color: color-mix(in oklab, var(--tone-hover, var(--tone, var(--foreground))) 10%, var(--input));
     }
   }
   /* The flash (after the hover rule, which it beats on a tie): an unchecked box shows filled and

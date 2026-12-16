@@ -211,7 +211,7 @@
 <section class="panel" class:taking bind:this={panel} aria-labelledby="goal-steps">
   <div class="cols" class:two={steps.done.length > 0}>
     <div class="todo">
-      <div class="title"><h2 id="goal-steps">Steps</h2></div>
+      <div class="title"><h2 id="goal-steps">Steps</h2>{#if steps.open.length > 0}<span class="count">{steps.open.length}</span>{/if}</div>
       <div class="rows" bind:this={rowsEl}>
         {#each steps.open as t (t.id)}
           <!-- svelte-ignore a11y_no_static_element_interactions -->
@@ -315,7 +315,8 @@
   .title {
     display: flex;
     align-items: baseline;
-    justify-content: space-between;
+    justify-content: flex-start;
+    gap: var(--space-2);
     margin: 0 0 0.875rem;
   }
   h2 {
@@ -354,7 +355,7 @@
     font-weight: 500;
   }
   .count {
-    color: color-mix(in oklch, var(--muted-foreground) 75%, transparent);
+    color: color-mix(in oklch, var(--muted-foreground) 55%, transparent);
     font-size: var(--text-12);
     font-variant-numeric: tabular-nums;
   }
@@ -365,7 +366,7 @@
     }
   }
   .row.highlighted {
-    background: var(--goal-surface);
+    background: color-mix(in oklab, var(--goal-ink) 12%, transparent);
   }
   .row.lifted {
     opacity: 0.4;

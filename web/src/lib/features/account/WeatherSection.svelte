@@ -156,7 +156,14 @@
       {/if}
       {#if showField}
         <div class="search" bind:this={field}>
-          <TextInput label="Search for a place" bind:value={query} placeholder="City" attrs={{ autocomplete: "off", oninput: onquery }} />
+          <div class="search-bar">
+            <div class="search-input">
+              <TextInput bind:value={query} placeholder="Search city…" attrs={{ "aria-label": "Search for a place", autocomplete: "off", oninput: onquery }} />
+            </div>
+            {#if canLocate}
+              <button type="button" class="loc-btn" disabled={locating} onclick={locate}>Use my location</button>
+            {/if}
+          </div>
           {#if hits.length > 0}
             <ul class="hits">
               {#each hits as h (`${h.lat},${h.lon},${h.name}`)}
@@ -165,9 +172,6 @@
             </ul>
           {/if}
         </div>
-        {#if canLocate}
-          <div class="locate"><button type="button" class="link" disabled={locating} onclick={locate}>Use my location</button></div>
-        {/if}
       {/if}
       {#if note}<p class="note" role="alert">{note}</p>{/if}
     </Row>
@@ -192,8 +196,7 @@
     flex-direction: column;
     gap: var(--space-4);
   }
-  .chosen,
-  .locate {
+  .chosen {
     display: flex;
     align-items: baseline;
     gap: var(--space-3);
@@ -205,6 +208,52 @@
     display: flex;
     flex-direction: column;
     gap: var(--space-2);
+    --input: var(--background);
+  }
+  .search-bar {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: var(--space-2);
+  }
+  .search-input {
+    flex: 1 1 12rem;
+    min-width: 0;
+  }
+  .search-input :global(.input) {
+    border-color: color-mix(in oklch, var(--border) 82%, transparent);
+  }
+  .loc-btn {
+    display: inline-flex;
+    flex: none;
+    align-items: center;
+    height: 2rem;
+    padding: 0 0.75rem;
+    border: 0;
+    border-radius: var(--radius-control);
+    background: var(--background);
+    color: var(--secondary-foreground);
+    font: inherit;
+    font-size: var(--text-12);
+    font-weight: 500;
+    white-space: nowrap;
+    cursor: var(--cursor-hand);
+    box-shadow:
+      inset 0 0 0 1px color-mix(in oklch, var(--border) 82%, transparent),
+      var(--shadow-xs);
+  }
+  .loc-btn:disabled {
+    cursor: default;
+    opacity: 0.5;
+  }
+  @media (hover: hover) and (pointer: fine) {
+    .loc-btn:not(:disabled):hover {
+      background: var(--accent);
+      color: var(--foreground);
+      box-shadow:
+        inset 0 0 0 1px color-mix(in oklch, var(--border) 95%, transparent),
+        var(--shadow-sm);
+    }
   }
   .hits {
     display: flex;

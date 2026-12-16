@@ -54,8 +54,10 @@
 
 {#if scheduled}
   <section class="reminders" aria-label="Reminders">
-    <span class="name">Reminders</span>
-    <ReminderEditor {kind} reminders={list} {hour12} label="Reminders" onchange={change} {canOpenCustom} />
+    <div class="head-row" class:stacked={list.length > 0}>
+      <span class="name">Reminders</span>
+      <ReminderEditor {kind} reminders={list} {hour12} label="Reminders" onchange={change} {canOpenCustom} />
+    </div>
     {#if done}
       <p class="note">Completed tasks don't remind you.</p>
     {:else}
@@ -79,27 +81,46 @@
   .reminders {
     display: flex;
     flex-direction: column;
-    gap: var(--space-2);
-    padding-top: var(--space-3);
-    border-top: 1px solid var(--border);
+    gap: 0.375rem;
+    padding-top: 0.5rem;
+    border-top: 1px solid color-mix(in oklch, var(--border) 42%, transparent);
     font-size: var(--text-13);
+  }
+  .head-row {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.375rem;
+    min-height: 1.75rem;
+  }
+  .head-row.stacked {
+    flex-direction: column;
+    align-items: stretch;
   }
   .name {
     color: var(--muted-foreground);
   }
   .note {
     margin: 0;
-    color: var(--muted-foreground);
-    font-size: var(--text-13);
+    color: color-mix(in oklch, var(--muted-foreground) 72%, transparent);
+    font-size: var(--text-11);
+    line-height: 1.35;
   }
   .link {
     padding: 0;
     border: 0;
     background: none;
-    color: var(--foreground);
+    color: var(--secondary-foreground);
     font: inherit;
-    text-decoration: underline;
+    font-weight: 500;
     cursor: var(--cursor-hand);
     touch-action: manipulation;
+  }
+  @media (hover: hover) and (pointer: fine) {
+    .link:hover {
+      color: var(--foreground);
+      text-decoration: underline;
+    }
   }
 </style>

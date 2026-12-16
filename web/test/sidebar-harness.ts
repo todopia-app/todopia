@@ -134,8 +134,10 @@ export async function setup(
   });
   const field = screen.getByRole("searchbox", { name: "Search tasks" });
   const scroller = () => target.querySelector<HTMLElement>(".list")!;
-  /** Px from the top of the scroller's content to the first row: the Goals section's height (0 in the backlog). */
-  const rowsTop = () => scroller().querySelector<HTMLElement>(":scope > .goals")?.offsetHeight ?? 0;
+  /** Px from the top of the scroller's content to the first row: the header + Goals section (0 in the backlog). */
+  const rowsTop = () =>
+    (scroller().querySelector<HTMLElement>(":scope > .head-box")?.offsetHeight ?? 0) +
+    (scroller().querySelector<HTMLElement>(":scope > .goals")?.offsetHeight ?? 0);
   // The rows keep the room they were tested in whatever sits above them (the Goals section at the scroller's top, the
   // search field), so no row moves.
   scroller().style.cssText += `flex: none; height: ${304 + rowsTop()}px`;

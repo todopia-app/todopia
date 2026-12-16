@@ -354,7 +354,8 @@ describe("Calendar", () => {
     const box = (id: string) => m.el.querySelector<HTMLElement>(`[data-task-id="${id}"]`)!.closest<HTMLElement>(".card")!.getBoundingClientRect();
     const a = box("a");
     const z = box("z");
-    expect(a.width).toBeGreaterThan(z.width * 1.5); // "a" runs under "z"
+    expect(a.width).toBeGreaterThan(z.width); // "a" runs under "z"
+    expect(z.left).toBeGreaterThan(a.left);
     const hit = document.elementFromPoint(z.left + z.width / 2, z.top + z.height / 2);
     expect(hit?.closest("[data-task-id]")?.getAttribute("data-task-id")).toBe("z");
   });

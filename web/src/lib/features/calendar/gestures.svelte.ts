@@ -19,14 +19,14 @@ import {
   type Proposal,
 } from "../../model/calendar-gesture";
 import type { DragItem, DragMember } from "../../model/drop";
-import { createGesture, HEADER_HOLD_MS, TOUCH_HOLD_MS, type GestureOutput } from "../../model/gesture";
+import { createGesture, TOUCH_HOLD_MS, type GestureOutput } from "../../model/gesture";
 import { clampHeaderLanes } from "../../model/calendar-view";
 import { hueOf, type Hue } from "../../model/list";
 import { currentOccurrence, isOccurrence, occurrenceTask, seriesOf, type Series } from "../../model/repeat";
 import { sameSchedule, scheduleOf, wallOf, type Schedule } from "../../model/schedule";
 import type { Preferences } from "../../model/settings";
 import { isNote } from "../../model/task";
-import { isIdentity, NIGHT_HOLD_MS, pieceOf, yAt, type TimeAxis } from "../../model/time-axis";
+import { isIdentity, NIGHT_HOLD_DELAY_MS, NIGHT_HOLD_MS, pieceOf, yAt, type TimeAxis } from "../../model/time-axis";
 import type { SyncEngine, Task } from "../../sync";
 import { swallowNextClick, type DropZone, type DropZones } from "../../widgets";
 import type { BandEnv, BandHit, BandSession, BandView, Box } from "./band";
@@ -340,9 +340,8 @@ interface TaskSession extends SessionBase {
   nightFrom?: number;
   /** The hold-to-open timer while the pointer rests on a strip. */
   nightTimer?: ReturnType<typeof setTimeout>;
-  /** The hold before a drag from the grid takes the header (`HEADER_HOLD_MS`), and whether it has passed. */
-  headerTimer?: ReturnType<typeof setTimeout>;
-  headerReady?: boolean;
+  /** Delays showing `nightHold` until the pointer actually rests on a strip, so passing through to the header never flashes it. */
+  nightVisualTimer?: ReturnType<typeof setTimeout>;
   /** This gesture's hold opened the night (it collapses again when the gesture ends), and the minute to anchor that at. */
   autoNight?: boolean;
   nightAnchor?: number;
@@ -676,56 +675,40 @@ export function createGestures(o: GestureOptions): GestureController & { attach(
   /** A ⌥-drag copies: a mouse move of a card's or bar's body (never a resize, a draw, a touch or a pen), or a zone visit with `copy` (the drag's `alt`). */
   const copies = (s: TaskSession) => s.alt && !s.touch && !s.pen && (s.press.kind === "sidebar" || ((s.press.kind === "card" || s.press.kind === "bar") && s.press.part === "body"));
 
-  /** The holds stop: the pointer left the strip (the header), the session was handed over or lost its capture, or it ended. */
+  /** The hold to open stops: the pointer left the strip, the session was handed over or lost its capture, or it ended. */
   const stopHold = (s: TaskSession) => {
     clearTimeout(s.nightTimer);
     s.nightTimer = undefined;
+    clearTimeout(s.nightVisualTimer);
+    s.nightVisualTimer = undefined;
     nightHold = undefined;
-    clearTimeout(s.headerTimer);
-    s.headerTimer = undefined;
-    s.headerReady = false;
-  };
-
-  /**
-   * A drag from the grid takes the header only after resting there for `HEADER_HOLD_MS` (owner 2026-12-16): lifting a
-   * card to the top of the day overshoots into the header, above all under a collapsed night, whose strip leaves no
-   * hours above to scroll to. Meanwhile nothing is proposed again (false): the ghost stays at its last grid place, the
-   * header's bars make no room, and a release drops there. Off the header the hold counts afresh.
-   */
-  const holdHeader = (s: TaskSession, at: RibbonPoint): boolean => {
-    if (at.area !== "header") {
-      if (s.headerTimer !== undefined || s.headerReady) {
-        clearTimeout(s.headerTimer);
-        s.headerTimer = undefined;
-        s.headerReady = false;
-      }
-      return true;
-    }
-    if (s.headerReady || s.point?.area !== "grid" || pointFor(s.group?.press ?? s.press, at).area !== "header") return true;
-    s.headerTimer ??= setTimeout(() => {
-      s.headerTimer = undefined;
-      const r = o.ribbon();
-      if (!r || session !== s || s.lost || s.away) return;
-      s.headerReady = true;
-      update(s, r);
-    }, HEADER_HOLD_MS);
-    return false;
   };
 
   /**
    * The night under a task gesture's pointer (spec 2026-11-30 §5): its last minute off the strips (`nightFrom`), the
-   * hold that opens the night while it rests on a strip in the grid (`nightHold` names that strip's piece while it
-   * counts: the strip's fill), and a press on a strip, which proposes nothing
-   * (false) until the pointer leaves the strip — then it draws from the edge it left by — or the night opens under it
-   * (then from where the pointer is).
+   * hold that opens the night while it rests on a strip in the grid (`nightHold` names that strip's piece after
+   * `NIGHT_HOLD_DELAY_MS`, so passing through a strip on the way to the all-day header never flashes it), and a press
+   * on a strip, which proposes nothing (false) until the pointer leaves the strip — then it draws from the edge it
+   * left by — or the night opens under it (then from where the pointer is).
    */
   const watchNight = (s: TaskSession, r: RibbonApi, at: RibbonPoint): boolean => {
     const resting = at.area !== "header" && at.nightPiece !== undefined;
     if (at.area !== "header" && !resting) s.nightFrom = at.minute;
     if (resting && at.area === "grid" && o.setNightOpen) {
-      s.nightTimer ??= setTimeout(() => holdOpen(s), NIGHT_HOLD_MS);
-      nightHold = at.nightPiece;
-    } else if (s.nightTimer !== undefined) stopHold(s);
+      if (s.nightTimer === undefined) {
+        const piece = at.nightPiece!;
+        s.nightTimer = setTimeout(() => holdOpen(s), NIGHT_HOLD_MS);
+        s.nightVisualTimer = setTimeout(() => {
+          s.nightVisualTimer = undefined;
+          if ((session !== s && zoned !== s) || s.lost || s.away) return;
+          nightHold = piece;
+        }, NIGHT_HOLD_DELAY_MS);
+      } else if (nightHold !== undefined && nightHold !== at.nightPiece) {
+        nightHold = at.nightPiece;
+      }
+    } else if (s.nightTimer !== undefined || s.nightVisualTimer !== undefined) {
+      stopHold(s);
+    }
     const p = s.press;
     if (!onStrip(p)) return true;
     if (resting) return false;
@@ -744,6 +727,8 @@ export function createGestures(o: GestureOptions): GestureController & { attach(
    */
   const holdOpen = (s: TaskSession) => {
     s.nightTimer = undefined;
+    clearTimeout(s.nightVisualTimer);
+    s.nightVisualTimer = undefined;
     nightHold = undefined;
     const r = o.ribbon();
     if (!r || (session !== s && zoned !== s) || s.lost || s.away) return;
@@ -794,7 +779,7 @@ export function createGestures(o: GestureOptions): GestureController & { attach(
   const update = (s: Session, r: RibbonApi): void => {
     if (s.kind === "border") return updateBorder(s, r);
     const at = r.pointAt(s.x, s.y);
-    if (!watchNight(s, r, at) || !holdHeader(s, at)) return;
+    if (!watchNight(s, r, at)) return;
     let p = s.press;
     const copy = (copying = copies(s));
     if (s.group) return updateGroup(s, s.group, r, copy, at);

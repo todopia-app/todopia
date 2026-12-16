@@ -311,9 +311,9 @@
   .repeat {
     display: flex;
     flex-direction: column;
-    gap: var(--space-3);
-    padding-top: var(--space-3);
-    border-top: 1px solid var(--border);
+    gap: 0.5rem;
+    padding-top: 0.5rem;
+    border-top: 1px solid color-mix(in oklch, var(--border) 42%, transparent);
     font-size: var(--text-13);
   }
   .row {
@@ -321,7 +321,7 @@
     align-items: center;
     justify-content: space-between;
     gap: var(--space-3);
-    min-height: 2rem;
+    min-height: 1.75rem;
   }
   .name {
     color: var(--muted-foreground);
@@ -332,14 +332,14 @@
     gap: var(--space-1);
     box-sizing: border-box;
     min-width: 0;
-    height: 2rem;
-    padding: 0 var(--space-3);
-    border: 1px solid var(--border);
+    height: 1.75rem;
+    padding: 0 0.5rem 0 0.625rem;
+    border: 1px solid color-mix(in oklch, var(--border) 68%, transparent);
     border-radius: var(--radius-control);
     background: transparent;
     color: var(--foreground);
     font: inherit;
-    font-size: var(--text-13);
+    font-size: var(--text-12);
     cursor: var(--cursor-hand);
     touch-action: manipulation;
   }

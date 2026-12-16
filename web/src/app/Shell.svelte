@@ -1041,7 +1041,7 @@
     >
     {#if !narrow}
       <!-- The calendar's toolbar on a wide screen (UX polish 2026-11-19: one row of chrome, not two). -->
-      <div class="bar-calendar" bind:this={barCalendar}></div>
+      <div class="bar-calendar" class:in-goal={openedGoal !== undefined} bind:this={barCalendar}></div>
     {/if}
     {#if narrow && commands}
       <Segmented
@@ -1176,6 +1176,7 @@
           selectedKey={sidebarKey}
           {group}
           lists={listSet}
+          activeGoalId={openedGoal}
           onlistsgone={selection.clearLists}
         />
         {#if Hosts && panel.current === "trash"}
@@ -1319,6 +1320,15 @@
     flex: 1;
     min-width: 0;
   }
+  .bar-calendar.in-goal :global(.start) {
+    opacity: 0.45;
+    transition: opacity 150ms var(--ease-out);
+  }
+  @media (hover: hover) and (pointer: fine) {
+    .bar-calendar.in-goal :global(.start:hover) {
+      opacity: 1;
+    }
+  }
   /* The app's own controls (UX polish 2): the sync state, the palette's gear and the account menu, close
      together (8 px). The quiet sync state takes no room (no stray gap beside the gear). */
   .signup {
@@ -1413,7 +1423,7 @@
     flex: 1;
     min-width: 0;
     margin: 0 0 var(--space-2) var(--space-2);
-    border: 1px solid var(--theme-sidebar-frame, color-mix(in oklch, var(--sidebar-border) 42%, transparent));
+    border: 1px solid var(--theme-sidebar-frame, color-mix(in oklch, var(--sidebar-border) 26%, transparent));
     border-radius: min(var(--radius-card), 0.875rem);
     overflow: hidden;
     background: var(--background);

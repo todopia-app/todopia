@@ -99,7 +99,9 @@ describe("TaskEditor layout", () => {
     const s = await setup({ tags: [tag("g1", { name: "home", color: "green" })], taskTags: [taskTag("t1", "g1")] });
 
     await userEvent.click(s.screen.getByRole("button", { name: "List: Inbox" }));
-    expect(s.run).toHaveBeenCalledWith("task.pickList", { id: "t1" });
+    await expect.element(s.screen.getByRole("combobox", { name: "Filter lists…" })).toBeVisible();
+    await userEvent.click(s.screen.getByRole("option", { name: "Work" }));
+    expect(s.run).toHaveBeenCalledWith("task.move", expect.objectContaining({ id: "t1", listId: "l2", parentId: null }));
 
     await userEvent.click(s.screen.getByRole("button", { name: "Priority: None" }));
     await userEvent.click(s.screen.getByRole("menuitemradio", { name: "Priority: High" }));

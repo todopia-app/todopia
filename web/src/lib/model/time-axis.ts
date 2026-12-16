@@ -23,6 +23,11 @@ const MAX_NIGHT = NIGHT_MAX;
  * all-day header — never opens it. The strip's fill grows over exactly this time.
  */
 export const NIGHT_HOLD_MS = 600;
+/**
+ * How long the pointer rests on a collapsed strip before its hold highlight appears (owner 2026-12-16): passing straight
+ * across the strip to the all-day header never flashes the strip; resting past it grows the fill over the remaining time.
+ */
+export const NIGHT_HOLD_DELAY_MS = 200;
 
 export type Piece = { readonly from: number; readonly to: number };
 

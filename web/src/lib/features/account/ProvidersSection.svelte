@@ -43,23 +43,28 @@
   .rows {
     display: flex;
     flex-direction: column;
-    gap: var(--space-2);
     margin: 0;
     padding: 0;
     list-style: none;
-    max-width: 28rem;
   }
   .row {
     display: flex;
     align-items: center;
     gap: var(--space-2);
+    min-height: 2.75rem;
+    padding: var(--space-2) 0;
+    box-sizing: border-box;
+  }
+  .row + .row {
+    border-top: 1px solid var(--background);
   }
   .name {
     flex: 1;
     font-size: var(--text-13);
+    font-weight: 500;
   }
   .state {
     color: var(--muted-foreground);
-    font-size: var(--text-13);
+    font-size: var(--text-12);
   }
 </style>

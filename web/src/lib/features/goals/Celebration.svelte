@@ -73,8 +73,15 @@
     z-index: var(--z-dialog);
     display: grid;
     place-items: center;
-    background: oklch(0 0 0 / 0.18);
+    background: oklch(0 0 0 / 0.28);
+    backdrop-filter: blur(4px);
     animation: fade 0.2s;
+  }
+  .confetti {
+    position: fixed;
+    inset: 0;
+    overflow: hidden;
+    pointer-events: none;
   }
   @keyframes fade {
     from {
@@ -84,16 +91,21 @@
   .card {
     position: relative;
     z-index: 1;
-    padding: 1.75rem 2.5rem 1.625rem;
+    min-width: 15.5rem;
+    padding: 1.75rem 2.25rem 1.625rem;
     border-radius: var(--radius-panel);
-    background: var(--card);
-    box-shadow: var(--shadow-xl);
+    background:
+      radial-gradient(ellipse 85% 60% at 50% 0%, color-mix(in oklab, var(--goal-ink) 13%, transparent), transparent 72%),
+      var(--card);
+    box-shadow:
+      inset 0 0 0 1px color-mix(in oklab, var(--goal-ink) 20%, var(--border)),
+      var(--shadow-xl);
     text-align: center;
-    animation: arrive 0.55s cubic-bezier(0.2, 1.6, 0.4, 1);
+    animation: arrive 0.45s cubic-bezier(0.2, 1.4, 0.4, 1);
   }
   @keyframes arrive {
     from {
-      transform: scale(0.6);
+      transform: scale(0.86);
       opacity: 0;
     }
   }
@@ -120,28 +132,33 @@
     margin: 0;
   }
   .heading {
-    margin-top: var(--space-2);
-    color: var(--muted-foreground);
+    margin-top: 0.75rem;
+    color: var(--goal-ink);
+    font-size: var(--text-12);
+    font-weight: 500;
+    letter-spacing: 0.01em;
   }
   .value {
-    margin: 2px 0 var(--space-1);
-    font-size: 30px;
-    font-weight: 700;
-    letter-spacing: -0.02em;
+    margin: 0.25rem 0 0.375rem;
+    font-size: 2rem;
+    font-weight: 600;
+    letter-spacing: -0.03em;
+    line-height: 1.1;
     font-variant-numeric: tabular-nums;
   }
   .detail {
     color: var(--muted-foreground);
-    font-size: 14px;
+    font-size: var(--text-13);
+    font-variant-numeric: tabular-nums;
   }
   .confetti i {
     position: fixed;
-    top: 45%;
+    top: 50%;
     left: 50%;
-    width: 9px;
-    height: 14px;
-    border-radius: 2px;
-    animation: fly 1.6s cubic-bezier(0.15, 0.6, 0.35, 1) forwards;
+    width: 6px;
+    height: 10px;
+    border-radius: 1.5px;
+    animation: fly 1.5s cubic-bezier(0.15, 0.6, 0.35, 1) forwards;
   }
   @keyframes fly {
     to {

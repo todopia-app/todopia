@@ -48,17 +48,19 @@
   const start = $derived(ends?.start ?? formatTime(item.startMin, hour12));
   const end = $derived(ends?.end);
   const range = $derived(end === undefined ? start : `${start}–${end}`);
+  const durMin = $derived(Math.max(item.endMin - item.startMin, MIN_PACK_MIN));
   const y = $derived(isIdentity(axis) ? undefined : place(axis, item.startMin));
-  const y2 = $derived(isIdentity(axis) ? undefined : place(axis, item.startMin + Math.max(item.endMin - item.startMin, MIN_PACK_MIN)));
+  const y2 = $derived(isIdentity(axis) ? undefined : place(axis, item.startMin + durMin));
 </script>
 
 <div
   class="event"
   class:hollow={look.hollow}
+  class:short={durMin <= 45}
   class:stacked={columns > 1}
   data-event-id={item.id}
   style:--start-min={item.startMin}
-  style:--dur-min={Math.max(item.endMin - item.startMin, MIN_PACK_MIN)}
+  style:--dur-min={durMin}
   style:--column={column}
   style:--columns={columns}
   style:--y-vis={y?.vis}
@@ -77,7 +79,7 @@
     onclick={() => commands.run("event.open", { id: item.id })}
   >
     <span class="text">
-      <span class="title">{#if event?.conferenceUrl}<span class="video"><Icon paths={VIDEO} size={16} /></span>{/if}{look.title}</span>
+      <span class="title">{#if event?.conferenceUrl}<span class="video"><Icon paths={VIDEO} size={13} /></span>{/if}{look.title}</span>
       <CardTime {start} {end} />
     </span>
   </button>
@@ -93,21 +95,45 @@
   .event {
     --inset-l: 2px;
     --inset-r: 4px;
+    --avail: calc(100% - var(--inset-l) - var(--inset-r));
+    --step: min(1.75rem, calc(var(--avail) * 0.65 / var(--columns)));
+    --offset: calc(var(--column) * var(--step));
     position: absolute;
     top: calc(var(--start-min) / 1440 * 100%);
-    left: calc(var(--column) / var(--columns) * (100% - var(--inset-l) - var(--inset-r)) + var(--inset-l));
-    width: calc((100% - var(--inset-l) - var(--inset-r)) * (var(--columns) - var(--column)) / var(--columns));
+    left: calc(var(--inset-l) + var(--offset));
+    width: calc(var(--avail) - var(--offset));
     height: calc(var(--dur-min) / 1440 * 100% - 2px);
+    min-height: 1rem;
     box-sizing: border-box;
     overflow: hidden;
-    --card-r: min(0.5rem, var(--radius-card));
+    --card-r: min(0.375rem, var(--radius-card));
     --edge-r: calc(var(--card-edge) + (1 - sign(var(--card-edge))) * var(--card-r));
     border-left: var(--card-edge) solid var(--edge);
     border-radius: var(--edge-r) var(--card-r) var(--card-r) var(--edge-r);
     box-shadow: var(--card-shadow);
     background: var(--surface);
     color: var(--card-text);
-    container-type: size;
+    container: event / size;
+  }
+  .event.short {
+    --card-r: min(0.25rem, var(--radius-card));
+  }
+  .stacked {
+    box-shadow:
+      0 0 0 1px var(--background),
+      var(--card-shadow);
+    z-index: calc(min(var(--column), 8));
+  }
+  @media (hover: hover) and (pointer: fine) {
+    .event:not(.hollow):hover {
+      background: color-mix(in oklab, var(--card-text) 5%, var(--surface));
+      box-shadow: var(--shadow-sm);
+    }
+    .stacked:not(.hollow):hover {
+      box-shadow:
+        0 0 0 1px var(--background),
+        var(--shadow-sm);
+    }
   }
   /* A collapsed night: placed as `Card` is (spec 2026-11-30 §3.1). */
   :global(.night) .event {
@@ -117,16 +143,43 @@
         (var(--y2-strips) - var(--y-strips)) * var(--night-strip) - 2px
     );
   }
-  /* Not answered yet: the ground shows through, outlined in the hue's ink. */
+  /* Not answered yet (tentative): subtle diagonal hatch over the ground with a quiet 1 px tinted hairline. */
   .hollow {
-    background: var(--background);
+    background:
+      repeating-linear-gradient(
+        -45deg,
+        color-mix(in oklch, var(--surface) 42%, transparent) 0 4px,
+        transparent 4px 8px
+      ),
+      var(--background);
     /* The page's text and time on the page, not a lit card's (Neon). */
-    color: var(--foreground);
+    color: color-mix(in oklch, var(--foreground) 86%, transparent);
     --card-text-muted: var(--muted-foreground);
     --card-accent: initial;
-    outline: 1px dashed var(--edge);
-    outline-offset: -1px;
-    box-shadow: none;
+    outline: none;
+    box-shadow: inset 0 0 0 1px color-mix(in oklch, var(--edge) 32%, transparent);
+  }
+  .hollow.stacked {
+    box-shadow:
+      0 0 0 1px var(--background),
+      inset 0 0 0 1px color-mix(in oklch, var(--edge) 32%, transparent);
+  }
+  @media (hover: hover) and (pointer: fine) {
+    .hollow:hover {
+      background:
+        repeating-linear-gradient(
+          -45deg,
+          color-mix(in oklch, var(--surface) 58%, transparent) 0 4px,
+          transparent 4px 8px
+        ),
+        var(--background);
+      box-shadow: inset 0 0 0 1px color-mix(in oklch, var(--edge) 50%, transparent);
+    }
+    .hollow.stacked:hover {
+      box-shadow:
+        0 0 0 1px var(--background),
+        inset 0 0 0 1px color-mix(in oklch, var(--edge) 50%, transparent);
+    }
   }
   .open {
     position: absolute;
@@ -141,7 +194,7 @@
     color: inherit;
     font: inherit;
     font-size: var(--text-13);
-    line-height: 1.125rem;
+    line-height: min(1.125rem, 100cqh);
     letter-spacing: -0.006em;
     text-align: left;
     cursor: var(--cursor-hand);
@@ -153,7 +206,7 @@
     flex-direction: column;
     min-width: 0;
     min-height: 0;
-    padding-block: 0.3125rem;
+    padding-block: clamp(0px, (100cqh - 1.125rem) / 2, 0.3125rem);
     overflow: hidden;
     container-type: size;
   }
@@ -167,8 +220,9 @@
   .video {
     display: inline-flex;
     margin-right: 0.25rem;
-    vertical-align: -0.1875rem;
+    vertical-align: -0.125rem;
     color: var(--card-accent, var(--edge));
+    opacity: 0.85;
   }
   .open:focus-visible {
     outline: 1.5px solid var(--ring);

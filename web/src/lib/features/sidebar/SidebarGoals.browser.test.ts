@@ -30,7 +30,8 @@ describe("Sidebar, the Goals section", () => {
     const s = await setup(many(), { goals: goals() });
     const el = s.scroller();
     const top = el.getBoundingClientRect().top;
-    expect(section()!.getBoundingClientRect().top).toBeCloseTo(top, 0);
+    const headBottom = el.querySelector<HTMLElement>(":scope > .head-box")!.getBoundingClientRect().bottom;
+    expect(section()!.getBoundingClientRect().top).toBeCloseTo(headBottom, 0);
     el.scrollTop = s.rowsTop();
     el.dispatchEvent(new Event("scroll"));
     await frame();

@@ -18,16 +18,16 @@
 />
 
 <style>
-  /* A native checkbox drawn as a track with a knob, as the date panel's All day switch: a pill, or the theme's control corners. */
+  /* A native checkbox drawn as a track with a knob, calm tone matching the date panel's All day switch. */
   .switch {
     appearance: none;
     position: relative;
     flex: none;
-    width: 2.25rem;
-    height: 1.25rem;
+    width: 2rem;
+    height: 1.125rem;
     margin: 0;
     border-radius: var(--radius-full);
-    background: var(--border);
+    background: color-mix(in oklch, var(--border) 95%, transparent);
     cursor: var(--cursor-hand);
     transition: background-color var(--transition-duration-fast) var(--ease-out);
   }
@@ -39,18 +39,18 @@
     position: absolute;
     top: 0.125rem;
     left: 0.125rem;
-    width: 1rem;
-    height: 1rem;
+    width: 0.875rem;
+    height: 0.875rem;
     border-radius: var(--radius-full);
     background: var(--background);
     box-shadow: var(--shadow-xs);
     transition: translate var(--transition-duration-fast) var(--ease-out);
   }
   .switch:checked {
-    background: var(--primary);
+    background: color-mix(in oklab, var(--foreground) 72%, var(--card));
   }
   .switch:checked::after {
-    translate: 1rem 0;
+    translate: 0.875rem 0;
   }
   @media (prefers-reduced-motion: reduce) {
     .switch,

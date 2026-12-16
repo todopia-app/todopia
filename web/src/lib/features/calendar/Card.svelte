@@ -104,14 +104,16 @@
   /** A card the 16 px minimum height (`.card`'s `min-height`, 1rem) can stretch past its slot at the farthest zoom, its
    *  2 px gap included: it lies over the next card of its column, so its own title stays whole (owner 2026-12-16). */
   const raised = $derived(columns === 1 && Math.max(item.endMin - item.startMin, MIN_PACK_MIN) * MIN_PX_PER_MIN < 18);
+  const durMin = $derived(Math.max(item.endMin - item.startMin, MIN_PACK_MIN));
   const y = $derived(isIdentity(axis) ? undefined : place(axis, item.startMin));
-  const y2 = $derived(isIdentity(axis) ? undefined : place(axis, item.startMin + Math.max(item.endMin - item.startMin, MIN_PACK_MIN)));
+  const y2 = $derived(isIdentity(axis) ? undefined : place(axis, item.startMin + durMin));
 </script>
 
 <div
   class="card"
   class:done={item.done}
   class:wont-do={item.wontDo}
+  class:short={durMin <= 45}
   class:source
   class:lifted
   class:settled
@@ -127,7 +129,7 @@
   data-key={item.id}
   data-wont-do={item.wontDo ? "" : undefined}
   style:--start-min={item.startMin}
-  style:--dur-min={Math.max(item.endMin - item.startMin, MIN_PACK_MIN)}
+  style:--dur-min={durMin}
   style:--column={column}
   style:--columns={columns}
   style:--y-vis={y?.vis}
@@ -239,15 +241,19 @@
   }
   /* Inset from the column's edges (the right one leaves room to press the empty slot, M3b), px.
      Overlapping cards cascade (UX polish 2026-11-19, as Google Calendar): a card starts at its column
-     and runs to the day's right inset, and the next column's card lies on top of it, so where nothing
-     covers it (above a later card's start) a card shows its title across the whole day. */
+     and runs to the day's right inset, and the next column's card lies on top of it. Each nested step
+     indents gently (~28 px, aligned with the parent's title column, capped by the cluster width) instead
+     of jumping to 50 %, so a task nested inside a longer task keeps most of the day's width. */
   .card {
     --inset-l: 2px;
     --inset-r: 4px;
+    --avail: calc(100% - var(--inset-l) - var(--inset-r));
+    --step: min(1.75rem, calc(var(--avail) * 0.65 / var(--columns)));
+    --offset: calc(var(--column) * var(--step));
     position: absolute;
     top: calc(var(--start-min) / 1440 * 100%);
-    left: calc(var(--column) / var(--columns) * (100% - var(--inset-l) - var(--inset-r)) + var(--inset-l));
-    width: calc((100% - var(--inset-l) - var(--inset-r)) * (var(--columns) - var(--column)) / var(--columns));
+    left: calc(var(--inset-l) + var(--offset));
+    width: calc(var(--avail) - var(--offset));
     /* 2 px short of its slot, so back-to-back tasks read as distinct tiles with a clean breathing gap. Never shorter than
        the title's line at its smallest (owner 2026-12-16: a 15-minute card zoomed out was a bare strip): drawn only, so
        the packing, the times and the zoom's restyle-only contract stay; a later card in the column lies over it. */
@@ -256,7 +262,7 @@
     box-sizing: border-box;
     overflow: hidden;
     /* The theme's edge width (0 in quiet UI / Blossom: flat Google Calendar style, surface alone carries the colour). */
-    --card-r: min(0.5rem, var(--radius-card));
+    --card-r: min(0.375rem, var(--radius-card));
     --edge-r: calc(var(--card-edge) + (1 - sign(var(--card-edge))) * var(--card-r));
     border-left: var(--card-edge) solid var(--edge);
     border-radius: var(--edge-r) var(--card-r) var(--card-r) var(--edge-r);
@@ -269,6 +275,10 @@
     /* The one-line form below is chosen by the card's own height (the zoom changes it); named for the rules of an
        element inside `.text` (itself a container) that ask the card. */
     container: card / size;
+  }
+  /* Short cards (<= 45 min): crisp 4 px corners so 16–22 px tiles stay sharp rectangles instead of pills at any zoom. */
+  .card.short {
+    --card-r: min(0.25rem, var(--radius-card));
   }
   /* A collapsed night (the ribbon's `.body.night`, spec 2026-11-30 §3.1): the start's and the end's `place()` in % of
      the body less its strips, plus the strips before them; the same 2 px gap at the foot. */
@@ -347,10 +357,12 @@
     --ring: var(--card-ring);
     --selection-ring: var(--card-selection);
     --input: transparent;
-    --tone: color-mix(in oklch, var(--card-text) 38%, transparent);
+    --tone: color-mix(in oklch, var(--card-accent, var(--edge)) 42%, transparent);
+    --tone-hover: var(--card-accent, var(--edge));
   }
   @media (hover: hover) and (pointer: fine) {
     .card:not(.cover):hover {
+      --tone: color-mix(in oklch, var(--card-accent, var(--edge)) 70%, transparent);
       background: color-mix(in oklch, var(--card-text) 5%, var(--surface));
       box-shadow: var(--shadow-sm);
     }
@@ -406,13 +418,18 @@
     }
   }
   /* The subtask ring (UX polish 2), in the top right corner, centred on the title's line as the checkbox; the title
-     keeps clear of it. */
+     keeps clear of it. Tinted to the card's own hue so it harmonizes with the quiet card checkboxes. */
   .subtasks {
     position: absolute;
     top: calc(clamp(0px, (100cqh - 1.125rem) / 2, 0.3125rem) + (min(1.125rem, 100cqh) - 1rem) / 2);
     right: 0.25rem;
     display: flex;
     pointer-events: none;
+  }
+  .card:not(.cover) .subtasks :global(.progress-ring) {
+    --border: color-mix(in oklch, var(--card-accent, var(--edge)) 26%, transparent);
+    --brand: color-mix(in oklch, var(--card-accent, var(--edge)) 72%, transparent);
+    --brand-foreground: var(--surface);
   }
   /* UX polish 4: an empty ring (none done) keeps its place but shows only while the card is hovered or focused. */
   .subtasks.idle {

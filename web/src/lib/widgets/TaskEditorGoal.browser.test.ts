@@ -16,20 +16,22 @@ describe("TaskEditor goal chip", () => {
     expect(listChip.compareDocumentPosition(chip.element()) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
   });
 
-  it("lists the live goals in order and None, checks the current one, and runs task.setGoal", async () => {
+  it("lists the live goals in order and None, filters by query, checks the current one, and runs task.setGoal", async () => {
     const s = await setup({ goals: goals(), tasks: [task("t1", { title: "Buy a gift", listId: "l1", goalId: "g2" })] });
     await userEvent.click(s.screen.getByRole("button", { name: "Goal: Run" }));
-    const items = s.screen.getByRole("menuitemradio");
-    expect([...items.elements()].map((e) => e.textContent?.trim())).toEqual(["Subscribers", "Run", "None"]);
-    await expect.element(s.screen.getByRole("menuitemradio", { name: "Run" })).toHaveAttribute("aria-checked", "true");
-    await expect.element(s.screen.getByRole("menuitemradio", { name: "Subscribers" })).toHaveAttribute("aria-checked", "false");
+    const items = s.screen.getByRole("option");
+    expect([...items.elements()].map((e) => e.querySelector(".name")?.textContent?.trim())).toEqual(["Subscribers", "Run", "None"]);
+    await expect.element(s.screen.getByRole("option", { name: /Run/ })).toHaveAttribute("aria-current", "true");
+    await expect.element(s.screen.getByRole("option", { name: /Subscribers/ })).not.toHaveAttribute("aria-current");
 
-    await userEvent.click(s.screen.getByRole("menuitemradio", { name: "Subscribers" }));
+    await userEvent.fill(s.screen.getByRole("combobox", { name: "Filter goals…" }), "sub");
+    expect([...s.screen.getByRole("option").elements()].map((e) => e.querySelector(".name")?.textContent?.trim())).toEqual(["Subscribers"]);
+    await userEvent.click(s.screen.getByRole("option", { name: /Subscribers/ }));
     expect(s.run).toHaveBeenCalledWith("task.setGoal", { taskIds: ["t1"], goalId: "g1" });
     await expect.element(s.screen.getByRole("button", { name: "Goal: Subscribers" })).toBeVisible();
 
     await userEvent.click(s.screen.getByRole("button", { name: "Goal: Subscribers" }));
-    await userEvent.click(s.screen.getByRole("menuitemradio", { name: "None" }));
+    await userEvent.click(s.screen.getByRole("option", { name: "None" }));
     expect(s.run).toHaveBeenCalledWith("task.setGoal", { taskIds: ["t1"], goalId: "" });
     await expect.element(s.screen.getByRole("button", { name: "Goal: None" })).toBeVisible();
   });

@@ -10,25 +10,29 @@
 </script>
 
 <section class="section" aria-labelledby="settings-calendars">
-  <h4 id="settings-calendars" class="heading">Connected calendars</h4>
+  <h4 id="settings-calendars" class="sr-only">Connected calendars</h4>
   <p class="note">Your Google calendars' events show beside your tasks, read-only. Changes stay in Google Calendar.</p>
   <ExternalCalendarList {engine} {commands} />
 </section>
 
 <style>
+  .sr-only {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+  }
   .section {
     display: flex;
     flex-direction: column;
-    gap: 0.75rem;
-  }
-  .heading {
-    margin: 0;
-    font-size: var(--text-13);
-    font-weight: var(--weight-title);
+    gap: var(--space-4);
   }
   .note {
     margin: 0;
     color: var(--muted-foreground);
     font-size: var(--text-13);
+    line-height: 1.45;
   }
 </style>

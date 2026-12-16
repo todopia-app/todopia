@@ -21,10 +21,10 @@ describe("TaskEditor subtasks", () => {
     const s = await setup({ tasks: family(), id: "p" });
     const section = s.screen.getByRole("region", { name: /Subtasks/ });
     await expect.poll(() => heading(section.element())).toBe("Subtasks 1/3");
-    const titles = [...section.element().querySelectorAll("li button")].map((b) => b.textContent?.trim());
+    const titles = [...section.element().querySelectorAll("li button[data-task-title]")].map((b) => b.textContent?.trim());
     expect(titles).toEqual(["Pick one", "Ask her size", "Wrap it"]);
     // A done subtask is muted, its title whole: no strike (owner 2026-11-24), as in the sidebar and the calendar.
-    const done = [...section.element().querySelectorAll<HTMLElement>("li button")].find((b) => b.textContent?.trim() === "Ask her size")!;
+    const done = [...section.element().querySelectorAll<HTMLElement>("li button[data-task-title]")].find((b) => b.textContent?.trim() === "Ask her size")!;
     expect(getComputedStyle(done).textDecorationLine).toBe("none");
   });
 
@@ -32,7 +32,7 @@ describe("TaskEditor subtasks", () => {
     const s = await setup({ tasks: [...family(), task("w", { title: "Skip it", parentTaskId: "p", sortKey: "0", status: TaskStatus.WONT_DO })], id: "p" });
     const section = s.screen.getByRole("region", { name: /Subtasks/ });
     await expect.poll(() => heading(section.element())).toBe("Subtasks 1/3");
-    const titles = [...section.element().querySelectorAll("li button")].map((b) => b.textContent?.trim());
+    const titles = [...section.element().querySelectorAll("li button[data-task-title]")].map((b) => b.textContent?.trim());
     expect(titles).toEqual(["Skip it", "Pick one", "Ask her size", "Wrap it"]);
     const box = s.screen.getByRole("checkbox", { name: "Reopen Skip it" });
     await expect.element(box).toBeChecked();
@@ -166,16 +166,19 @@ describe("TaskEditor subtasks", () => {
     });
     const section = s.screen.getByRole("region", { name: /Subtasks/ });
     await expect.poll(() => heading(section.element())).toBe("Subtasks 1/2");
-    const titles = [...section.element().querySelectorAll("li button")].map((b) => b.textContent?.trim());
+    const titles = [...section.element().querySelectorAll("li button[data-task-title]")].map((b) => b.textContent?.trim());
     expect(titles).toEqual(["Pick one", "Ask her size"]);
     await userEvent.type(s.screen.getByRole("textbox", { name: "Add subtask" }), "Card{Enter}");
     expect([...s.engine.tasks.values()].find((t) => t.title === "Card")?.status).toBe(TaskStatus.BACKLOG);
   });
 
-  it("a click on a subtask navigates to it", async () => {
+  it("a click on a subtask navigates to it, and its hover delete button runs task.delete", async () => {
     const s = await setup({ tasks: family(), id: "p" });
     await userEvent.click(s.screen.getByRole("button", { name: "Wrap it" }));
     expect(s.onnavigate).toHaveBeenCalledExactlyOnceWith("c");
+    await userEvent.hover(s.screen.getByRole("button", { name: "Wrap it" }));
+    await userEvent.click(s.screen.getByRole("button", { name: "Delete Wrap it" }));
+    expect(s.run).toHaveBeenCalledWith("task.delete", { id: "c" });
   });
 
   it("an untitled subtask still has accessible names", async () => {
@@ -263,7 +266,7 @@ describe("TaskEditor subtask drag (subtask-drag spec)", () => {
     expect(section.querySelector(".row.source")?.textContent).toContain("Wrap it");
     await release();
     expect(calls(s, "task.move")).toEqual([["task.move", { id: "c", listId: "l2", parentId: "p", index: 0, before: "a" }]]);
-    const titles = [...section.querySelectorAll("li button")].map((b) => b.textContent?.trim());
+    const titles = [...section.querySelectorAll("li button[data-task-title]")].map((b) => b.textContent?.trim());
     expect(titles).toEqual(["Wrap it", "Pick one", "Ask her size"]);
     expect(section.querySelector(".line")).toBeNull();
     expect(s.onnavigate).not.toHaveBeenCalled(); // the release's click is swallowed
@@ -281,7 +284,7 @@ describe("TaskEditor subtask drag (subtask-drag spec)", () => {
     await release();
     expect(calls(s, "task.move")).toEqual([]);
     expect(calls(s, "task.duplicate")).toEqual([["task.duplicate", { items: [{ id: "c" }], to: { kind: "task-move", listId: "l2", parentTaskId: "p", index: 0, before: "a" } }]]);
-    await expect.poll(() => [...section.querySelectorAll("li button")].map((b) => b.textContent?.trim())).toEqual(["Wrap it", "Pick one", "Ask her size", "Wrap it"]);
+    await expect.poll(() => [...section.querySelectorAll("li button[data-task-title]")].map((b) => b.textContent?.trim())).toEqual(["Wrap it", "Pick one", "Ask her size", "Wrap it"]);
     expect([...s.engine.tasks.values()].filter((t) => t.title === "Wrap it").map((t) => t.parentTaskId)).toEqual(["p", "p"]);
     expect(s.engine.tasks.get("c")).toMatchObject({ parentTaskId: "p", sortKey: "c" });
   });
@@ -294,7 +297,7 @@ describe("TaskEditor subtask drag (subtask-drag spec)", () => {
     expect(section.querySelector(".line")).not.toBeNull();
     await release();
     expect(calls(s, "task.move")).toEqual([["task.move", { id: "b", listId: "l2", parentId: "p", index: 2, before: null }]]);
-    expect([...section.querySelectorAll("li button")].map((b) => b.textContent?.trim())).toEqual(["Pick one", "Wrap it", "Ask her size"]);
+    expect([...section.querySelectorAll("li button[data-task-title]")].map((b) => b.textContent?.trim())).toEqual(["Pick one", "Wrap it", "Ask her size"]);
     expect(s.engine.tasks.get("b")!.status).toBe(TaskStatus.DONE); // moved, not reopened
   });
 
@@ -308,12 +311,12 @@ describe("TaskEditor subtask drag (subtask-drag spec)", () => {
       id: "p",
     });
     const section = s.screen.getByRole("region", { name: /Subtasks/ }).element();
-    expect([...section.querySelectorAll("li button")].map((b) => b.textContent?.trim())).toEqual(["Pick one", "Ask her size", "Order online", "Wrap it"]);
+    expect([...section.querySelectorAll("li button[data-task-title]")].map((b) => b.textContent?.trim())).toEqual(["Pick one", "Ask her size", "Order online", "Wrap it"]);
     const to = titleEl(s, "Order online").getBoundingClientRect();
     const release = await dragTo(titleEl(s, "Wrap it"), to.left + 10, to.top + 3);
     await release();
     expect(calls(s, "task.move")).toEqual([["task.move", { id: "c", listId: "l2", parentId: "p", index: 2, before: "x" }]]);
-    expect([...section.querySelectorAll("li button")].map((b) => b.textContent?.trim())).toEqual(["Pick one", "Ask her size", "Wrap it", "Order online"]);
+    expect([...section.querySelectorAll("li button[data-task-title]")].map((b) => b.textContent?.trim())).toEqual(["Pick one", "Ask her size", "Wrap it", "Order online"]);
   });
 
   it("dropping where it is runs nothing", async () => {

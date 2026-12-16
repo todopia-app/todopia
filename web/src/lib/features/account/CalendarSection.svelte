@@ -227,6 +227,10 @@
     display: flex;
     flex-direction: column;
     gap: var(--space-5);
+    --input: var(--background);
+  }
+  .groups :global(input) {
+    border-color: color-mix(in oklch, var(--border) 82%, transparent);
   }
   /* Loam's secondary pill (the `Button` look), as a menu trigger that carries the current value. */
   .trigger {

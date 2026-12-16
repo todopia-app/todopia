@@ -1,5 +1,5 @@
 <script lang="ts">
-  import { NIGHT_HOLD_MS, nightPieces, place, sameAxis, type TimeAxis } from "../../../model/time-axis";
+  import { NIGHT_HOLD_DELAY_MS, NIGHT_HOLD_MS, nightPieces, place, sameAxis, type TimeAxis } from "../../../model/time-axis";
 
   // The night across the grid ("Hide the night", spec 2026-11-30 §2), in the ribbon's `underlay` (under the columns, so
   // the cards are above it, after `HourLines`, so it is above the lines): collapsed, one strip per piece (at most two
@@ -45,7 +45,7 @@
       style:--y-vis={s.vis}
       style:--y-strips={s.strips}
     >
-      {#if hold === s.i}<div class="hold-fill" data-night-hold-fill style:--hold-ms="{NIGHT_HOLD_MS}ms" style:--hold-days={days}></div>{/if}
+      {#if hold === s.i}<div class="hold-fill" data-night-hold-fill style:--hold-ms="{NIGHT_HOLD_MS - NIGHT_HOLD_DELAY_MS}ms" style:--hold-days={days}></div>{/if}
     </div>
   {/each}
   {#each washes as w, i (i)}

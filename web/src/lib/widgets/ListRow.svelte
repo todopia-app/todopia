@@ -144,6 +144,8 @@
       checked: h === hue,
     })),
   ]);
+  // Hide the redundant colour dot when the list name already leads with an emoji (e.g. "👤 Personal").
+  const leadingEmoji = $derived(/^\p{Extended_Pictographic}/u.test(list.name.trimStart()));
   // A member of a set of lists: the set's two actions only (ADR 0039; the others act on one list).
   const entries = $derived(
     set
@@ -177,7 +179,7 @@
   >
     <Icon name={collapsed ? "chevron-right" : "chevron-down"} size={14} />
   </button>
-  <span class="dot" aria-hidden="true"></span>
+  {#if !leadingEmoji}<span class="dot" aria-hidden="true"></span>{/if}
   {#if editing}
     <input
       class="edit"
@@ -249,7 +251,7 @@
     border: 0;
     border-radius: var(--radius-control);
     background: transparent;
-    color: color-mix(in oklch, var(--muted-foreground) 60%, transparent);
+    color: color-mix(in oklch, var(--muted-foreground) 46%, transparent);
     cursor: var(--cursor-hand);
     touch-action: manipulation;
   }
@@ -306,7 +308,7 @@
   }
   .count {
     flex: none;
-    color: color-mix(in oklch, var(--muted-foreground) 75%, transparent);
+    color: color-mix(in oklch, var(--muted-foreground) 52%, transparent);
     font-size: var(--text-12);
     font-variant-numeric: tabular-nums;
   }

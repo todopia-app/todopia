@@ -170,7 +170,7 @@
     celebration = {
       heading: reached ? "Goal reached" : "Milestone reached",
       value: formatFull(stop, g.prefix, locale),
-      detail: reached ? g.title : `${formatFull(Math.abs(g.targetValue - stop), g.prefix, locale)} to go · ${Math.round(progress(g, stop) * 100)} % of the way`,
+      detail: reached ? g.title : `${formatFull(Math.abs(g.targetValue - stop), g.prefix, locale)} to go · ${Math.round(progress(g, stop) * 100)}% of the way`,
       motion: motion && prefs.celebrations,
     };
     if (prefs.completionSound !== "off") fanfare?.();
@@ -192,19 +192,6 @@
   >
     <div class="topbar col">
       <button type="button" class="back" aria-label="Back to calendar" onclick={() => commands.run("goal.close")}>← Calendar</button>
-      <div class="hero-tools">
-        <button type="button" class="ghost-btn" onclick={() => commands.run("goal.editDialog", { id: goal.id })}>Edit</button>
-        <button
-          type="button"
-          class="icon-btn"
-          aria-label="Goal actions"
-          aria-haspopup="menu"
-          bind:this={moreAnchor}
-          onclick={() => (moreOpen = !moreOpen)}
-        >
-          <Icon name="more-horizontal" size={16} />
-        </button>
-      </div>
     </div>
 
     <div class="col">
@@ -214,9 +201,22 @@
         <div class="hero-id">
           <h1 id="goal-page-title" class="title">{goal.title}</h1>
           {#if status}<span class="status" data-tone={tone} role="status" aria-label="Status">{status}</span>{/if}
-          <button type="button" class="log" bind:this={logButton} aria-keyshortcuts="L" onclick={() => (logOpen = !logOpen)}>
-            <span class="log-plus" aria-hidden="true">+</span> Log progress <kbd aria-hidden="true">L</kbd>
-          </button>
+          <div class="hero-actions">
+            <button type="button" class="log" bind:this={logButton} aria-keyshortcuts="L" onclick={() => (logOpen = !logOpen)}>
+              <span class="log-plus" aria-hidden="true">+</span> Log progress <kbd aria-hidden="true">L</kbd>
+            </button>
+            <button type="button" class="ghost-btn" onclick={() => commands.run("goal.editDialog", { id: goal.id })}>Edit</button>
+            <button
+              type="button"
+              class="icon-btn"
+              aria-label="Goal actions"
+              aria-haspopup="menu"
+              bind:this={moreAnchor}
+              onclick={() => (moreOpen = !moreOpen)}
+            >
+              <Icon name="more-horizontal" size={16} />
+            </button>
+          </div>
         </div>
         <div class="hero-bottom">
           <div class="hero-figure">
@@ -246,7 +246,7 @@
 
       <p class="next" data-next>
         {#if numbers.reached}
-          Summit reached
+          <span class="reached">Summit reached</span>
         {:else if nextCampIdx >= 0}
           {@const c = camps[nextCampIdx]!}
           <strong>{formatCompact(Math.abs(c.value - shown), goal.prefix, locale)}</strong>
@@ -304,6 +304,7 @@
         label="{goal.title} — now"
         initial={numbers.current}
         prefix={goal.prefix}
+        unit={goal.unit}
         {locale}
         hint={(v) => logHint(goal, numbers.current, since, v, locale)}
         onsave={save}
@@ -340,8 +341,7 @@
   .topbar {
     display: flex;
     align-items: center;
-    justify-content: space-between;
-    margin-bottom: 1.25rem;
+    margin-bottom: 1rem;
   }
   .back {
     padding: 0.25rem 0.5rem;
@@ -355,17 +355,18 @@
     font-weight: 500;
     cursor: var(--cursor-hand);
   }
-  .hero-tools {
+  .hero-actions {
     display: flex;
     align-items: center;
-    gap: 2px;
+    gap: 0.25rem;
+    margin-left: auto;
   }
   .ghost-btn,
   .icon-btn {
     display: inline-flex;
     align-items: center;
     justify-content: center;
-    height: 1.75rem;
+    height: 1.875rem;
     padding: 0 0.5625rem;
     border: 0;
     border-radius: var(--radius-control);
@@ -377,7 +378,7 @@
     cursor: var(--cursor-hand);
   }
   .icon-btn {
-    width: 1.75rem;
+    width: 1.875rem;
     padding: 0;
   }
   @media (hover: hover) and (pointer: fine) {
@@ -450,46 +451,50 @@
   .log {
     display: inline-flex;
     align-items: center;
-    gap: 0.4375rem;
-    height: 2.125rem;
-    padding: 0 0.875rem;
+    gap: 0.375rem;
+    height: 1.875rem;
+    padding: 0 0.75rem;
     border: 0;
     border-radius: var(--radius-control);
-    background: var(--foreground);
-    color: var(--background);
+    background: var(--card);
+    color: var(--foreground);
     font: inherit;
     font-size: var(--text-13);
-    font-weight: 600;
+    font-weight: 500;
     white-space: nowrap;
     cursor: var(--cursor-hand);
-    margin-left: auto;
+    box-shadow:
+      inset 0 0 0 1px color-mix(in oklch, var(--border) 72%, transparent),
+      var(--shadow-xs);
   }
   .log-plus {
+    color: var(--goal-ink);
     font-weight: 600;
   }
   @media (hover: hover) and (pointer: fine) {
     .log:hover {
-      background: color-mix(in oklch, var(--foreground) 88%, var(--background));
+      background: var(--accent);
+      color: var(--accent-foreground);
+      box-shadow:
+        inset 0 0 0 1px color-mix(in oklch, var(--border) 95%, transparent),
+        var(--shadow-sm);
     }
   }
   kbd {
     display: inline-flex;
     align-items: center;
     justify-content: center;
-    min-width: 1.125rem;
-    height: 1.125rem;
-    padding: 0 0.25rem;
-    border-radius: 4px;
-    background: color-mix(in oklch, currentColor 14%, transparent);
+    margin-left: 0.125rem;
+    color: color-mix(in oklch, var(--muted-foreground) 65%, transparent);
     font-family: var(--font-mono);
-    font-size: 0.625rem;
+    font-size: 0.6875rem;
+    font-weight: 500;
     line-height: 1;
-    opacity: 0.7;
   }
 
   /* The mountain: the page's one picture, edge to edge of the column, rounded, nothing around it. */
   .stage {
-    margin-top: 3rem;
+    margin-top: 2.75rem;
   }
 
   /* The next camp: the one number to chase, and today's gain beside it. */
@@ -499,7 +504,9 @@
     align-items: center;
     gap: 0.375rem;
     min-height: 1.25rem;
-    margin: 0.75rem 0 3.5rem;
+    margin: 0.75rem 0 2rem;
+    padding-bottom: 1.75rem;
+    border-bottom: 1px solid color-mix(in oklch, var(--border) 38%, transparent);
     color: var(--muted-foreground);
     font-size: var(--text-13);
     font-variant-numeric: tabular-nums;
@@ -507,6 +514,10 @@
   .next strong {
     color: var(--foreground);
     font-weight: 600;
+  }
+  .reached {
+    color: var(--foreground);
+    font-weight: 500;
   }
   .meta {
     display: inline-flex;
@@ -526,11 +537,10 @@
     height: 1.25rem;
     padding: 0 0.4375rem;
     border-radius: var(--radius-control);
-    background: var(--secondary);
-    color: var(--muted-foreground);
+    background: color-mix(in oklch, var(--goal-ink) 12%, transparent);
+    color: var(--goal-ink);
     font-size: var(--text-12);
     font-weight: 500;
-    align-self: center;
   }
 
   /* The full log, one click away. */
@@ -538,9 +548,9 @@
     display: flex;
     flex-direction: column;
     gap: 1.75rem;
-    margin-top: 3.5rem;
+    margin-top: 2.75rem;
     padding-top: 1.25rem;
-    border-top: 1px solid color-mix(in oklch, var(--border) 60%, transparent);
+    border-top: 1px solid color-mix(in oklch, var(--border) 38%, transparent);
   }
   .history-toggle {
     display: flex;

@@ -39,7 +39,7 @@
   {#if error}
     <p class="alert" role="alert">{errorText(error)}</p>
   {:else if actions.length === 0}
-    <p class="note">No changes in the last 30 days.</p>
+    <p class="empty-card">No changes in the last 30 days.</p>
   {:else}
     <ul class="card" aria-label="Recent changes">
       {#each actions as a (a.id)}
@@ -83,6 +83,14 @@
     color: var(--muted-foreground);
     font-size: var(--text-12);
     font-weight: 500;
+  }
+  .empty-card {
+    margin: 0;
+    padding: 0.875rem var(--space-4);
+    border-radius: var(--radius-lg);
+    background: var(--card);
+    color: var(--muted-foreground);
+    font-size: var(--text-13);
   }
   /* A settings group's card: rows on --card, divided by a groove of the ground. */
   .card {

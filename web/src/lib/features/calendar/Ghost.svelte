@@ -85,11 +85,11 @@
   const create = $derived(ghost.proposal.kind === "draft");
   const hue = $derived(create && createHue ? createHue : ghost.hue);
 
-  /** The card's insets in its column (as `Card.svelte`): left, right, px. */
-  const INSET_L = 2;
+  /** The card's insets in its column (as `Card.svelte`, plus 1 px for `.column`'s `border-left`), px. */
+  const INSET_L = 3;
   const INSET_R = 4;
   /** A bar's inset in its lane (as `HeaderLanes.svelte`), px. */
-  const INSET = 2;
+  const INSET = 3;
 
   const box = $derived.by(() => {
     const s = shape;
@@ -125,6 +125,7 @@
   <div
     class="ghost"
     class:bar={range !== undefined}
+    class:short={shape?.kind === "grid" && Math.max(shape.end - shape.start, MIN_PACK_MIN) <= 45}
     class:blocked={!ghost.allowed}
     class:create
     aria-hidden="true"
@@ -157,7 +158,7 @@
   .ghost {
     --surface: var(--hue-surface);
     --edge: var(--hue-edge);
-    --card-r: min(0.5rem, var(--radius-card));
+    --card-r: min(0.375rem, var(--radius-card));
     --edge-r: calc(var(--card-edge) + (1 - sign(var(--card-edge))) * var(--card-r));
     position: absolute;
     top: 0;
@@ -180,6 +181,9 @@
     /* Lifted off the grid (quiet UI): solid flat card with a soft shadow, no dashed wireframe. */
     box-shadow: var(--shadow-lg);
     transform-origin: center;
+  }
+  .ghost.short:not(.bar) {
+    --card-r: min(0.25rem, var(--radius-card));
   }
   /* The lift: as the drag starts the ghost rises, a touch larger and raised, and stays so until the
      drop (where the card settles back). The scale is `--lift` inside the placing `transform`, after
@@ -209,55 +213,49 @@
     align-items: center;
     gap: 0.375rem;
     padding: 0 0.4375rem;
-    border-radius: min(0.375rem, var(--radius-card));
+    border-radius: min(0.3125rem, var(--radius-card));
+    font-size: var(--text-12);
+    line-height: 1rem;
     letter-spacing: 0;
     box-shadow: var(--shadow-md);
   }
   /* A header bar jumps between columns and places at once, as a card does (owner 2026-11-30: it glided, ADR 0021). */
-  /* A create lies in the grid (no lift) with the exact geometry of `Draft.svelte`, so mouseup only puts the caret in. */
+  /* A create lies in the grid (no lift) with the exact geometry and quiet focus hairline of `Draft.svelte` and `Card.svelte`,
+     so drag → mouseup → Enter never jumps in height, padding or shadow. */
   .ghost.create {
     --lift: 1;
-    box-shadow: var(--shadow-md);
+    box-shadow: var(--card-shadow);
     animation: none;
   }
-  .ghost:not(.bar) .text {
-    padding-block: 0.3125rem;
-  }
-  .ghost:not(.bar) .check {
-    position: absolute;
-    top: 0.4375rem;
-    left: 0.4375rem;
-    display: flex;
-  }
-  /* A moved or resized card keeps `Card.svelte`'s short-card layout, so a press on a 15-minute card lifts it without a
-     jump: never shorter than 16 px, the title's line centred in it, shrinking evenly with it, the checkbox centred on
-     that line. (A create
-     keeps `Draft.svelte`'s geometry, which is never shorter than 24 px.) */
-  .ghost:not(.bar):not(.create) {
+  .ghost:not(.bar) {
     min-height: 1rem;
+    container: ghost / size;
   }
-  .ghost:not(.bar):not(.create) .text {
+  .ghost:not(.bar) .text {
     padding-block: clamp(0px, (100cqh - 1.125rem) / 2, 0.3125rem);
     line-height: min(1.125rem, 100cqh);
   }
-  .ghost:not(.bar):not(.create) .check {
-    top: calc(clamp(0px, (100cqh - 1.125rem) / 2, 0.3125rem) + (min(1.125rem, 100cqh) - 0.875rem) / 2);
+  .ghost:not(.bar) .check {
+    --box: min(0.875rem, 100cqh - 2px);
+    position: absolute;
+    top: calc(clamp(0px, (100cqh - 1.125rem) / 2, 0.3125rem) + (min(1.125rem, 100cqh) - var(--box)) / 2);
+    left: 0.4375rem;
+    display: flex;
+  }
+  .ghost:not(.bar) .box {
+    width: var(--box);
+    height: var(--box);
   }
   .ghost.bar .check {
     display: flex;
     flex: none;
   }
   /* The duration of a card being drawn, moved or resized: in the bottom right corner whenever a second line fits
-     (>= 2.5rem, so the title always keeps its full width); on very short cards (< 2.5rem), shown on the title's line
-     only for `.create` drafts ("New task") and hidden on existing cards so their title never re-truncates mid-drag.
-     Named `ghost` so `.title` (inside `.text`, which is itself a size container for `CardTime`) queries the card's
-     own height, not `.text`'s smaller content box. */
-  .ghost:not(.bar) {
-    container: ghost / size;
-  }
+     (>= 2.5rem, so the title always keeps its full width); on very short cards (< 2.5rem), centred on the title's line
+     only for `.create` drafts ("New task") and hidden on existing cards so their title never re-truncates mid-drag. */
   .duration {
     position: absolute;
-    top: 0.375rem;
+    top: calc(clamp(0px, (100cqh - 1.125rem) / 2, 0.3125rem) + (min(1.125rem, 100cqh) - 0.875rem) / 2);
     right: 0.4375rem;
     color: color-mix(in oklch, var(--card-text-muted) 75%, transparent);
     font-size: var(--text-11);
@@ -346,7 +344,7 @@
     box-sizing: border-box;
     width: 0.875rem;
     height: 0.875rem;
-    border: 1.5px solid color-mix(in oklch, var(--card-text) 38%, transparent);
+    border: 1.25px solid color-mix(in oklch, var(--card-accent, var(--edge)) 42%, transparent);
     border-radius: calc(var(--radius-check) * 0.75);
     background: transparent;
   }

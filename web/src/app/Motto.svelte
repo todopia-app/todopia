@@ -124,7 +124,7 @@
     background: none;
     /* Quiet UI 2026-12-13: a step under the bar's controls in size and ink, so it reads when looked at and the day
        leads; the pointer still brightens it to the full ink. */
-    color: color-mix(in oklch, var(--muted-foreground) 75%, transparent);
+    color: color-mix(in oklch, var(--muted-foreground) 54%, transparent);
     font: inherit;
     font-size: var(--text-12);
     text-align: center;

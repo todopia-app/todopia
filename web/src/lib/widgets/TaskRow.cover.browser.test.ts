@@ -125,12 +125,12 @@ describe("a covered sidebar row", () => {
     expect(el.style.getPropertyValue("--indent")).not.toBe(""); // the row's own `style:--indent` stays
   });
 
-  it("paints the photo as the row's ::before: a 112 px box at the right end, 3 px inset, over the colour, under the dim", async () => {
+  it("paints the photo as the row's ::before: a 96 px box at the right end, 3 px inset, over the colour, under the dim", async () => {
     const el = await row(covered("t1", { title: "Family dinner", listId: "l1" }));
     const b = before(el);
     expect(b.content).not.toBe("none");
     expect(b.position).toBe("absolute");
-    expect([b.width, b.top, b.bottom, b.right]).toEqual(["112px", "3px", "3px", "0px"]);
+    expect([b.width, b.top, b.bottom, b.right]).toEqual(["96px", "3px", "3px", "0px"]);
     expect(b.backgroundImage).toContain("/fixtures/cover.jpg");
     expect(b.backgroundImage).toContain("linear-gradient"); // the theme dim
     expect(b.backgroundColor).toBe("rgb(58, 110, 165)");
@@ -189,13 +189,13 @@ describe("a covered sidebar row", () => {
     expect(getComputedStyle(ring).boxShadow).toBe("none");
   });
 
-  it("the photo is 1 at rest; 0 while hovered or an action has focus; 30 % while focused; 45 % on a done row; 90 % on the selected slot", async () => {
+  it("the photo is 0.68 at rest; 0 while hovered or an action has focus; 30 % while focused; 45 % on a done row; 90 % on the selected slot", async () => {
     const el = await row(covered("t1", { title: "Family dinner", listId: "l1" }));
-    expect(before(el).opacity).toBe("1");
+    expect(before(el).opacity).toBe("0.68");
     await userEvent.hover(el);
     await expect.poll(() => before(el).opacity).toBe("0");
     await userEvent.unhover(el);
-    await expect.poll(() => before(el).opacity).toBe("1");
+    await expect.poll(() => before(el).opacity).toBe("0.68");
     el.querySelector<HTMLElement>(".title")!.focus();
     await expect.poll(() => before(el).opacity).toBe("0.3");
     el.querySelector<HTMLElement>(`.actions button[aria-label="Delete Family dinner"]`)!.focus();

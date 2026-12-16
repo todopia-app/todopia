@@ -3,7 +3,7 @@ import { cdp, server, userEvent } from "vitest/browser";
 import { render } from "vitest-browser-svelte";
 import "../../../ui/tokens.css";
 import type { Commands } from "../../../commands";
-import { axisOf, NIGHT_HOLD_MS, STRIP_PX, yAt, type TimeAxis } from "../../../model/time-axis";
+import { axisOf, NIGHT_HOLD_DELAY_MS, NIGHT_HOLD_MS, STRIP_PX, yAt, type TimeAxis } from "../../../model/time-axis";
 import NightChips from "./NightChips.svelte";
 import NightGutter from "./NightGutter.svelte";
 import NightStrip from "./NightStrip.svelte";
@@ -221,7 +221,7 @@ describe("NightStrip: the hold's fill", () => {
     const fill = strips[1]!.querySelector<HTMLElement>("[data-night-hold-fill]")!;
     expect(fill).not.toBeNull();
     expect(fadeOf(fill).name).not.toBe("none");
-    expect(fadeOf(fill).duration).toBe(`${NIGHT_HOLD_MS / 1000}s`);
+    expect(fadeOf(fill).duration).toBe(`${(NIGHT_HOLD_MS - NIGHT_HOLD_DELAY_MS) / 1000}s`);
     expect(new Set(animated(fill))).toEqual(new Set(["transform"]));
     // It grows from the strip's left edge.
     expect(getComputedStyle(fill).transformOrigin.split(" ")[0]).toBe("0px");

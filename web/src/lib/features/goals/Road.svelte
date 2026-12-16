@@ -73,6 +73,8 @@
   const planAt = $derived(planMark(goal, value, plan));
   const me = $derived(at(p));
   const start = $derived(at(0));
+  /** Step aside from the summit flagpole as the climber arrives so both the mascot and flag stay clear. */
+  const mascotDx = $derived(-18 * Math.min(1, Math.max(0, (p - 0.94) / 0.05)));
   const label = $derived(formatCompact(value, goal.prefix, locale));
   const deadline = $derived(goal.deadline === "" ? "" : monthYear(goal.deadline));
 
@@ -161,10 +163,11 @@
     const text = `✓ ${truncate(step.task.title, 24)}${meta ? ` · ${meta}` : ""}`;
     const width = Math.max(72, Math.min(280, 22 + text.length * 6.7));
     const cx = Math.min(986 - width / 2, Math.max(60 + width / 2, step.x));
-    const nearMascot = Math.hypot(step.x - me.x, step.y - me.y) < 62;
-    const placeBelow = step.y < 118 || nearMascot;
-    const cy = placeBelow ? Math.min(222, step.y + 26) : step.y - 26;
-    return { text, width, cx, cy, placeBelow };
+    // Always float above the stone so it never hides the dot or milestone labels below the curve;
+    // when near the mascot, lift clear of the mascot's head (`.ridge` has `overflow: visible`).
+    const nearMascot = mascot !== undefined && Math.abs(step.x - (me.x + mascotDx)) < 58 && Math.abs(step.y - me.y) < 42;
+    const cy = nearMascot ? Math.min(step.y - 30, me.y - 54) : step.y - 30;
+    return { text, width, cx, cy };
   }
 </script>
 
@@ -186,20 +189,35 @@
     </linearGradient>
     <mask id="{uid}-fade" maskUnits="userSpaceOnUse" x="0" y="0" width="1000" height="240">
       <rect x="0" y="0" width="1000" height="240" fill="url(#{uid}-edges)" />
-      <rect x="0" y="170" width="1000" height="70" fill="url(#{uid}-floor)" />
+      <rect x="0" y="204" width="1000" height="36" fill="url(#{uid}-floor)" />
     </mask>
-    <clipPath id="{uid}-walked"><rect x="62" y="0" width={Math.max(0, me.x - 62)} height="240" /></clipPath>
+    <linearGradient id="{uid}-walked-edge" gradientUnits="userSpaceOnUse" x1={me.x - 24} y1="0" x2={me.x + 12} y2="0">
+      <stop offset="0%" stop-color="white" stop-opacity="1" />
+      <stop offset="100%" stop-color="white" stop-opacity="0" />
+    </linearGradient>
+    <mask id="{uid}-walked" maskUnits="userSpaceOnUse" x="0" y="0" width="1000" height="240">
+      {#if p >= 1}
+        <rect x="0" y="0" width="1000" height="240" fill="white" />
+      {:else if p > 0}
+        <rect x="62" y="0" width="938" height="240" fill="url(#{uid}-walked-edge)" />
+      {/if}
+    </mask>
     <linearGradient id="{uid}-under" x1="0" y1="0" x2="0" y2="1">
       <stop offset="0%" class="under-top" />
       <stop offset="100%" class="under-bottom" />
     </linearGradient>
+    <linearGradient id="{uid}-walked-under" gradientUnits="userSpaceOnUse" x1="0" y1={Math.min(me.y - 10, 175)} x2="0" y2="236">
+      <stop offset="0%" class="walked-top" />
+      <stop offset="60%" class="walked-mid" />
+      <stop offset="100%" class="under-bottom" />
+    </linearGradient>
   </defs>
 
-  <!-- The wash: strong under what is walked (progress made visible), a trace of it under what is left. -->
+  <!-- The wash: a clear goal-tinted glow under what is walked, a whisper-quiet silhouette under what is left. -->
   <g mask="url(#{uid}-fade)">
     <path class="ahead-wash" d={UNDER} fill="url(#{uid}-under)" />
-    <g clip-path="url(#{uid}-walked)">
-      <path d={UNDER} fill="url(#{uid}-under)" />
+    <g mask="url(#{uid}-walked)">
+      <path d={UNDER} fill="url(#{uid}-walked-under)" />
     </g>
   </g>
 
@@ -217,9 +235,9 @@
     {@const q = at(planAt)}
     {@const nearStart = q.x < 120}
     <g class="plan" data-plan>
-      <line class="plan-stem" x1={q.x} y1={q.y - 8} x2={q.x} y2={q.y - 24} />
-      <circle cx={q.x} cy={q.y} r="7" />
-      <text class="cap halo" class:anchor-start={nearStart} x={nearStart ? q.x - 4 : q.x} y={q.y - 30}>
+      <line class="plan-stem" x1={q.x} y1={q.y - 6.5} x2={q.x} y2={q.y - 22} />
+      <circle cx={q.x} cy={q.y} r="5" />
+      <text class="cap halo" class:anchor-start={nearStart} x={nearStart ? q.x - 4 : q.x} y={q.y - 27}>
         plan: {formatCompact(plan, goal.prefix, locale)}
       </text>
     </g>
@@ -290,13 +308,13 @@
   <!-- Climber (mascot or dot) + value pill -->
   <g class="me" transform="translate({me.x} {me.y})" data-marker data-value={value} data-progress={p}>
     {#if mascot}
-      <!-- The mascot floats over its point on the line, on a short stem. -->
-      <line class="stem" x1="0" y1="-4" x2="0" y2="-9" />
-      <circle class="point" r="3" />
+      <!-- The mascot floats over its point on the line, on a short stem (stepping aside from the summit flagpole at 100%). -->
+      <line class="stem" x1={mascotDx} y1={mascotDx < -6 ? 0 : -4} x2={mascotDx} y2="-9" />
+      {#if p < 1}<circle class="point" r="3" />{/if}
     {/if}
     <g class="bob">
       {#if mascot}
-        <image data-mascot="icon" href={mascot} x="-11.5" y="-32" width="23" height="23" />
+        <image data-mascot="icon" href={mascot} x={-11.5 + mascotDx} y="-32" width="23" height="23" />
       {:else}
         <circle data-mascot="dot" r="5" />
       {/if}
@@ -313,7 +331,7 @@
   {#if activeStep}
     {@const g = calloutGeometry(activeStep)}
     <g class="callout active" pointer-events="none">
-      <line class="callout-stem" x1={activeStep.x} y1={activeStep.y + (g.placeBelow ? 7 : -7)} x2={activeStep.x} y2={g.cy + (g.placeBelow ? -13 : 13)} />
+      <line class="callout-stem" x1={activeStep.x} y1={activeStep.y - 7} x2={activeStep.x} y2={g.cy + 13} />
       <rect x={g.cx - g.width / 2} y={g.cy - 13} width={g.width} height="25" rx="7" />
       <text x={g.cx} y={g.cy + 3.5}>{g.text}</text>
     </g>
@@ -330,10 +348,13 @@
   }
 
   .under-top {
-    stop-color: color-mix(in oklab, var(--goal-ink) 22%, transparent);
+    stop-color: color-mix(in oklab, var(--foreground) 7%, transparent);
   }
-  .ahead-wash {
-    opacity: 0.3;
+  .walked-top {
+    stop-color: color-mix(in oklab, var(--goal-ink) 32%, transparent);
+  }
+  .walked-mid {
+    stop-color: color-mix(in oklab, var(--goal-ink) 12%, transparent);
   }
   .under-bottom {
     stop-color: transparent;
@@ -426,15 +447,15 @@
 
   .plan-stem {
     stroke: var(--muted-foreground);
-    stroke-width: 1.25;
-    stroke-dasharray: 3 3;
-    opacity: 0.65;
+    stroke-width: 1;
+    stroke-dasharray: 2 3;
+    opacity: 0.55;
   }
   .plan circle {
-    fill: var(--card);
-    stroke: var(--muted-foreground);
-    stroke-width: 2;
-    stroke-dasharray: 3 2.5;
+    fill: var(--background);
+    stroke: color-mix(in oklab, var(--muted-foreground) 72%, transparent);
+    stroke-width: 1.35;
+    stroke-dasharray: 2.5 2;
   }
 
   .step-marker {
@@ -462,7 +483,7 @@
   }
   .callout rect {
     fill: var(--popover);
-    stroke: var(--goal-ink);
+    stroke: color-mix(in oklab, var(--goal-ink) 38%, var(--border));
     stroke-width: 1;
     filter: drop-shadow(0 3px 8px oklch(0 0 0 / 0.22));
   }

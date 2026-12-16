@@ -3,8 +3,10 @@
   import type { Commands } from "../../commands";
   import { createImportClient, errorText, type ImportClient, type ImportErrorCode, type Run, type Summary } from "../../imports/client";
   import { groupIssues, LINE_CAP, overview, plural, previewHeadline, removedCounts, reportHeadline, runLine, summaryNotes } from "../../imports/summary";
-  import { Button } from "../../ui";
+  import { Button, Icon } from "../../ui";
   import Group from "./Group.svelte";
+
+  const UPLOAD = '<path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path><polyline points="17 8 12 3 7 8"></polyline><line x1="12" y1="3" x2="12" y2="15"></line>';
 
   // The Import section of the settings screen (TickTick import spec §5.2, §8, §10; its own lazy chunk, loaded by
   // `SettingsScreen` only where it shows): how to get the backup, a file picker that is also a drop zone, the
@@ -188,9 +190,9 @@
     <Group title="TickTick" disabled={busy !== undefined}>
       <div class="block">
         <ol class="steps">
-          <li>Open <a href="https://ticktick.com" target="_blank" rel="noopener noreferrer">ticktick.com</a> and sign in.</li>
-          <li>Settings → Backup → Generate backup.</li>
-          <li>Choose the downloaded .csv file here.</li>
+          <li><span class="step-num" aria-hidden="true">1</span><span>Open <a class="ext" href="https://ticktick.com" target="_blank" rel="noopener noreferrer">ticktick.com</a> and sign in.</span></li>
+          <li><span class="step-num" aria-hidden="true">2</span><span>Settings → Backup → Generate backup.</span></li>
+          <li><span class="step-num" aria-hidden="true">3</span><span>Choose the downloaded <code>.csv</code> file here.</span></li>
         </ol>
       </div>
       <div class="block">
@@ -204,8 +206,12 @@
             over = true;
           }}
           ondragleave={() => (over = false)}
-          ondrop={dropped}>Choose file <span class="note">or drop the .csv here</span></button
+          ondrop={dropped}
         >
+          <span class="drop-icon" aria-hidden="true"><Icon paths={UPLOAD} size={18} /></span>
+          <span class="drop-title">Choose file</span>
+          <span class="drop-sub">or drop the .csv here</span>
+        </button>
       </div>
     </Group>
   {/if}
@@ -249,8 +255,50 @@
     justify-content: space-between;
   }
   .steps {
+    display: flex;
+    flex-direction: column;
+    gap: 0.5rem;
     margin: 0;
-    padding-left: var(--space-5);
+    padding: 0;
+    list-style: none;
+    color: var(--muted-foreground);
+  }
+  .steps li {
+    display: flex;
+    align-items: center;
+    gap: 0.625rem;
+  }
+  .step-num {
+    display: inline-flex;
+    flex: none;
+    align-items: center;
+    justify-content: center;
+    width: 1.25rem;
+    height: 1.25rem;
+    border-radius: var(--radius-full);
+    background: color-mix(in oklch, var(--foreground) 8%, transparent);
+    color: var(--secondary-foreground);
+    font-size: var(--text-11);
+    font-weight: 600;
+    font-variant-numeric: tabular-nums;
+  }
+  .steps code {
+    padding: 0.0625rem 0.3125rem;
+    border-radius: 4px;
+    background: var(--background);
+    color: var(--foreground);
+    font-family: var(--font-mono);
+    font-size: var(--text-12);
+  }
+  .ext {
+    color: var(--foreground);
+    font-weight: 500;
+    text-decoration: none;
+  }
+  @media (hover: hover) and (pointer: fine) {
+    .ext:hover {
+      text-decoration: underline;
+    }
   }
   .line,
   .note,
@@ -297,20 +345,51 @@
   }
   /* The drop zone is a button: a dashed target that takes a file by click, key or drop. */
   .drop {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 0.25rem;
     box-sizing: border-box;
     width: 100%;
-    min-height: 5rem;
-    border: 1px dashed var(--border);
+    min-height: 6.5rem;
+    padding: var(--space-4);
+    border: 1px dashed color-mix(in oklch, var(--border) 90%, transparent);
     border-radius: var(--radius-lg);
-    background: transparent;
-    color: inherit;
+    background: color-mix(in oklab, var(--background) 65%, var(--card));
+    color: var(--foreground);
     font: inherit;
-    font-weight: 600;
     cursor: var(--cursor-hand);
+    transition: border-color 140ms var(--ease-out), background-color 140ms var(--ease-out);
+  }
+  .drop-icon {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 2.125rem;
+    height: 2.125rem;
+    margin-bottom: 0.125rem;
+    border-radius: var(--radius-control);
+    background: var(--card);
+    color: var(--muted-foreground);
+    box-shadow: inset 0 0 0 1px color-mix(in oklch, var(--border) 65%, transparent);
+  }
+  .drop-title {
+    font-size: var(--text-13);
+    font-weight: 500;
+  }
+  .drop-sub {
+    color: var(--muted-foreground);
+    font-size: var(--text-12);
   }
   .drop:hover,
   .drop.over {
+    border-color: color-mix(in oklch, var(--foreground) 32%, transparent);
     background: var(--accent);
+  }
+  .drop:hover .drop-icon,
+  .drop.over .drop-icon {
+    color: var(--foreground);
   }
   .drop:focus-visible {
     outline: 2px solid var(--ring);

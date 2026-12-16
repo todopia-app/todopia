@@ -43,8 +43,10 @@
   import AppearanceSection from "./AppearanceSection.svelte";
   import CalendarSection from "./CalendarSection.svelte";
   import DeleteAccountDialog from "./DeleteAccountDialog.svelte";
+  import Group from "./Group.svelte";
   import PasswordSection from "./PasswordSection.svelte";
   import ProvidersSection from "./ProvidersSection.svelte";
+  import Row from "./Row.svelte";
   import { providerRows } from "./settings";
   import TasksSection from "./TasksSection.svelte";
 
@@ -126,6 +128,20 @@
 
   const section = $derived<Section>(routeSection ?? lastSection);
   const ids = $props.id();
+  // Quiet Feather icon paths for the settings nav (kept inside the lazy hosts chunk so the shell stays small).
+  const NAV_ICONS: Record<Section, string> = {
+    appearance: '<circle cx="13.5" cy="6.5" r=".5" fill="currentColor"/><circle cx="17.5" cy="10.5" r=".5" fill="currentColor"/><circle cx="8.5" cy="7.5" r=".5" fill="currentColor"/><circle cx="6.5" cy="12.5" r=".5" fill="currentColor"/><path d="M12 2C6.5 2 2 6.5 2 12s4.5 10 10 10c.926 0 1.648-.746 1.648-1.688 0-.437-.18-.835-.437-1.125-.29-.289-.438-.652-.438-1.125a1.64 1.64 0 0 1 1.668-1.668h1.996c3.051 0 5.555-2.503 5.555-5.554C21.965 6.012 17.461 2 12 2z"/>',
+    calendar: '<rect x="3" y="4" width="18" height="18" rx="2" ry="2"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/>',
+    calendars: '<path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"/><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"/>',
+    tasks: '<polyline points="9 11 12 14 22 4"/><path d="M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11"/>',
+    reminders: '<path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.73 21a2 2 0 0 1-3.46 0"/>',
+    weather: '<path d="M18 10h-1.26A8 8 0 1 0 9 20h9a5 5 0 0 0 0-10z"/>',
+    account: '<path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/>',
+    plan: '<rect x="1" y="4" width="22" height="16" rx="2" ry="2"/><line x1="1" y1="10" x2="23" y2="10"/>',
+    storage: '<line x1="22" y1="12" x2="2" y2="12"/><path d="M5.45 5.11 2 12v6a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2v-6l-3.45-6.89A2 2 0 0 0 16.76 4H7.24a2 2 0 0 0-1.79 1.11z"/>',
+    import: '<path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/>',
+    assistants: '<path d="M12 3l1.9 5.1L19 10l-5.1 1.9L12 17l-1.9-5.1L5 10l5.1-1.9L12 3z"/>',
+  };
   // The account's sections (one source with `⌘K`, `commands`' `settingsSections`); all but Account need the engine.
   const sections = $derived(settingsSections(account.account?.attachments, billing).filter((s) => s.id === "account" || account.engine));
   const preferences = $derived(sections.filter((s) => !s.account));
@@ -150,7 +166,7 @@
             type="button"
             class="item"
             aria-current={shown.id === s.id ? "page" : undefined}
-            onclick={() => onsection(s.id)}>{s.title}</button
+            onclick={() => onsection(s.id)}><span class="nav-ico" aria-hidden="true"><Icon paths={NAV_ICONS[s.id]} size={14} /></span>{s.title}</button
           >
         {/each}
       {/if}
@@ -160,7 +176,7 @@
           class="item"
           class:split={i === 0 && preferences.length > 0}
           aria-current={shown.id === s.id ? "page" : undefined}
-          onclick={() => onsection(s.id)}>{s.title}</button
+          onclick={() => onsection(s.id)}><span class="nav-ico" aria-hidden="true"><Icon paths={NAV_ICONS[s.id]} size={14} /></span>{s.title}</button
         >
       {/each}
     </nav>
@@ -222,43 +238,42 @@
         {:else if shown.id === "plan" && account.engine}
           {@render plan?.()}
         {:else if shown.id === "account"}
-          <section class="section" aria-labelledby="settings-email">
-            <h4 id="settings-email" class="heading">Email</h4>
-            <p class="value">{email}</p>
-          </section>
+          <div class="account-stack">
+            <Group title="Profile">
+              <Row label="Email">
+                <span class="value">{email}</span>
+              </Row>
+            </Group>
 
-          {#if view.status === "error"}
-            <p role="status" class="note">{view.message}</p>
-          {:else if view.status === "ready"}
-            {@const me = view.me}
-            <section class="section" aria-labelledby="settings-password">
-              <h4 id="settings-password" class="heading">Password</h4>
-              <PasswordSection {commands} hasPassword={me.user.hasPassword} linked={me.user.providers} />
-            </section>
+            {#if view.status === "error"}
+              <p role="status" class="note">{view.message}</p>
+            {:else if view.status === "ready"}
+              {@const me = view.me}
+              <Group title="Password">
+                <PasswordSection {commands} hasPassword={me.user.hasPassword} linked={me.user.providers} />
+              </Group>
 
-            <section class="section" aria-labelledby="settings-providers">
-              <h4 id="settings-providers" class="heading">Sign-in methods</h4>
-              <ProvidersSection {commands} rows={providerRows(view.enabled, me.user.providers)} onunlinked={load} />
-            </section>
+              <Group title="Sign-in methods">
+                <ProvidersSection {commands} rows={providerRows(view.enabled, me.user.providers)} onunlinked={load} />
+              </Group>
 
-            <section class="section" aria-labelledby="settings-sessions">
-              <h4 id="settings-sessions" class="heading">Sessions</h4>
-              <div>
-                <Button onclick={() => commands.run("account.signOutAll")}>{commands.title("account.signOutAll")}</Button>
-              </div>
-            </section>
+              <Group title="Sessions">
+                <Row label="Active sessions" hint="Sign out on every browser and device.">
+                  <Button onclick={() => commands.run("account.signOutAll")}>{commands.title("account.signOutAll")}</Button>
+                </Row>
+              </Group>
 
-            <section class="section" aria-labelledby="settings-danger">
-              <h4 id="settings-danger" class="heading danger">Danger zone</h4>
-              <div>
-                <Button variant="danger" onclick={() => commands.run("account.requestDelete")}>
-                  {commands.title("account.requestDelete")}
-                </Button>
-              </div>
-            </section>
-          {:else}
-            <p class="note" role="status">Loading…</p>
-          {/if}
+              <Group title="Danger zone">
+                <Row label="Delete account" hint="Permanently removes your account and all data.">
+                  <Button variant="danger" onclick={() => commands.run("account.requestDelete")}>
+                    {commands.title("account.requestDelete")}
+                  </Button>
+                </Row>
+              </Group>
+            {:else}
+              <p class="note" role="status">Loading…</p>
+            {/if}
+          </div>
         {/if}
       </div>
     </div>
@@ -308,6 +323,7 @@
   .item {
     display: flex;
     align-items: center;
+    gap: 0.5625rem;
     min-height: 2rem;
     padding: 0 var(--space-3);
     border: 0;
@@ -318,6 +334,17 @@
     font-size: var(--text-13);
     text-align: left;
     cursor: var(--cursor-hand);
+  }
+  .nav-ico {
+    display: inline-flex;
+    flex: none;
+    color: var(--muted-foreground);
+    opacity: 0.7;
+  }
+  .item:hover .nav-ico,
+  .item[aria-current="page"] .nav-ico {
+    color: var(--sidebar-accent-foreground);
+    opacity: 0.95;
   }
   .item:hover {
     background: color-mix(in oklab, var(--sidebar-accent) 60%, transparent);
@@ -359,24 +386,10 @@
     overflow-y: auto;
     overscroll-behavior: contain;
   }
-  .section {
+  .account-stack {
     display: flex;
     flex-direction: column;
-    gap: var(--space-2);
-    padding: var(--space-4) 0;
-    border-top: 1px solid var(--border);
-  }
-  .section:first-child {
-    padding-top: 0;
-    border-top: 0;
-  }
-  .heading {
-    margin: 0;
-    font-size: var(--text-13);
-    font-weight: 600;
-  }
-  .danger {
-    color: var(--pop-red-ink);
+    gap: var(--space-5);
   }
   .value {
     margin: 0;

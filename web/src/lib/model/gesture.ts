@@ -35,8 +35,6 @@ export type GestureOutput =
 export const MOVE_THRESHOLD = 4;
 /** Touch: the press becomes a drag after being held this long (ms). */
 export const TOUCH_HOLD_MS = 300;
-/** How long a calendar drag from the grid rests on the header before it takes it (owner 2026-12-16): a lift that overshoots does not. */
-export const HEADER_HOLD_MS = 350;
 /** Touch: moving further than this (px) before the hold is a scroll. */
 export const TOUCH_SLOP = 8;
 

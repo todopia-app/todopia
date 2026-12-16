@@ -23,7 +23,8 @@
     open,
     reached,
     pinned,
-  }: { engine: SyncEngine; commands: Commands; open: GoalItem[]; reached: GoalItem[]; pinned: string } = $props();
+    activeGoalId,
+  }: { engine: SyncEngine; commands: Commands; open: GoalItem[]; reached: GoalItem[]; pinned: string; activeGoalId?: string } = $props();
   let foldOpen = $state(false);
   let menu = $state<{ id: string; at?: { x: number; y: number }; anchor?: HTMLElement } | undefined>();
 
@@ -78,6 +79,7 @@
   <!-- svelte-ignore a11y_no_noninteractive_element_interactions -->
   <div
     class="row"
+    class:active={activeGoalId === it.g.id}
     role="listitem"
     data-goal-id={it.g.id}
     data-progress={it.percent}
@@ -86,7 +88,7 @@
     oncontextmenu={(e) => onContextmenu(e, it.g.id)}
     onkeydown={(e) => onKeydown(e, it.g.id)}
   >
-    <button type="button" class="open" data-drag-handle onclick={() => commands.run("goal.open", { id: it.g.id })}>
+    <button type="button" class="open" data-drag-handle aria-current={activeGoalId === it.g.id ? "page" : undefined} onclick={() => commands.run("goal.open", { id: it.g.id })}>
       <GoalRing progress={it.progress} color={it.hue} size={14} />
       <span class="title">{it.g.title}</span>
       <span class="percent">{it.percent}%</span>
@@ -165,6 +167,7 @@
       --chev: 2rem;
     }
   }
+  .row.active,
   .row:hover,
   :global(:where(html:not([data-input="pointer"]))) .row:focus-within {
     background: var(--accent);
@@ -205,11 +208,12 @@
   }
   .percent {
     flex: none;
-    color: color-mix(in oklch, var(--muted-foreground) 75%, transparent);
+    color: color-mix(in oklch, var(--muted-foreground) 52%, transparent);
     font-size: var(--text-12);
     font-weight: 400;
     font-variant-numeric: tabular-nums;
   }
+  .row.active .percent,
   .row:hover .percent,
   :global(:where(html:not([data-input="pointer"]))) .row:focus-within .percent {
     color: var(--secondary-foreground);

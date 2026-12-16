@@ -69,23 +69,30 @@
   .search {
     position: relative;
   }
-  /* Room for the icon at the left and the hint or the clear button at the right. */
+  /* Ghost search field at rest: no heavy box cutout until hovered or focused. */
   .search :global(input) {
+    height: 2rem;
+    padding-top: 0;
     padding-right: 2.25rem;
-    padding-left: 1.875rem;
-    border-color: var(--theme-sidebar-frame, color-mix(in oklch, var(--sidebar-border) 36%, transparent));
-    border-radius: min(var(--radius-md), 0.625rem);
-    background: var(--background);
+    padding-bottom: 0;
+    padding-left: 1.75rem;
+    border-color: transparent;
+    border-radius: min(var(--radius-md), 0.5rem);
+    background: transparent;
     box-shadow: none;
     font-size: var(--text-13);
   }
+  .search :global(input:not(:placeholder-shown)) {
+    border-color: var(--theme-sidebar-frame, color-mix(in oklch, var(--sidebar-border) 36%, transparent));
+    background: var(--background);
+  }
   .search :global(input::placeholder) {
-    color: color-mix(in oklch, var(--muted-foreground) 72%, transparent);
+    color: color-mix(in oklch, var(--muted-foreground) 66%, transparent);
   }
   @media (hover: hover) and (pointer: fine) {
     .search :global(input:hover:not(:disabled):not(:focus-visible)) {
-      border-color: color-mix(in oklch, var(--sidebar-border) 55%, transparent);
-      background: var(--background);
+      border-color: transparent;
+      background: color-mix(in oklch, var(--foreground) 4.5%, transparent);
     }
   }
   .search :global(input:focus-visible) {
@@ -94,6 +101,7 @@
   }
   @media (pointer: coarse) {
     .search :global(input) {
+      height: 2.75rem;
       font-size: var(--text-16);
     }
   }
@@ -104,9 +112,9 @@
   .icon {
     position: absolute;
     top: 50%;
-    left: 0.625rem;
+    left: 0.5rem;
     display: inline-flex;
-    color: color-mix(in oklch, var(--muted-foreground) 72%, transparent);
+    color: color-mix(in oklch, var(--muted-foreground) 64%, transparent);
     transform: translateY(-50%);
     pointer-events: none;
   }

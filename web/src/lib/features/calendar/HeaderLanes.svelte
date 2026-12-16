@@ -279,7 +279,7 @@
     --selection-ring: var(--card-selection);
   }
   .bar {
-    --inset: 2px;
+    --inset: 3px;
     position: absolute;
     top: calc(var(--lane) * var(--lane-px) + var(--inset));
     left: calc(var(--col) * 100% / var(--header-days) + var(--inset));
@@ -287,25 +287,28 @@
     align-items: center;
     box-sizing: border-box;
     width: calc(var(--span) * 100% / var(--header-days) - 2 * var(--inset));
-    height: calc(var(--lane-px) - 4px);
+    height: calc(var(--lane-px) - 6px);
     border-left: var(--card-edge) solid var(--edge);
-    border-radius: min(0.375rem, var(--radius-card));
+    border-radius: min(0.3125rem, var(--radius-card));
     box-shadow: var(--card-shadow);
     background: var(--surface);
     color: var(--card-text);
     /* A checked box in the card's own colours (Neon's lit cards take a dark box). */
     --primary: var(--card-check);
     --primary-foreground: var(--card-check-foreground);
-    font-size: var(--text-13);
-    line-height: 1.125rem;
+    font-size: var(--text-12);
+    line-height: 1rem;
   }
-  .bar:not(.cover):not(.hollow) {
+  .bar:not(.cover):not(.hollow):not(.wont-do) {
+    background: color-mix(in oklab, var(--surface) 68%, var(--background));
     --input: transparent;
-    --tone: color-mix(in oklch, var(--card-text) 38%, transparent);
+    --tone: color-mix(in oklch, var(--card-accent, var(--edge)) 42%, transparent);
+    --tone-hover: var(--card-accent, var(--edge));
   }
   @media (hover: hover) and (pointer: fine) {
-    .bar:not(.cover):not(.hollow):hover {
-      background: color-mix(in oklch, var(--card-text) 5%, var(--surface));
+    .bar:not(.cover):not(.hollow):not(.wont-do):hover {
+      --tone: color-mix(in oklch, var(--card-accent, var(--edge)) 70%, transparent);
+      background: var(--surface);
       box-shadow: var(--shadow-sm);
     }
   }
@@ -314,16 +317,21 @@
   .bar:not(.cover):not(.wont-do):not(.hollow) {
     border-left-width: 0;
   }
-  /* An external event (ADR 0045), not answered yet: the ground shows through, outlined in the hue's ink. */
+  /* An external event (ADR 0045), not answered yet: subtle diagonal hatch over the ground with a quiet 1 px hairline. */
   .event.hollow {
-    background: var(--background);
+    background:
+      repeating-linear-gradient(
+        -45deg,
+        color-mix(in oklch, var(--surface) 42%, transparent) 0 4px,
+        transparent 4px 8px
+      ),
+      var(--background);
     /* The page's text and time on the page, not a lit card's (Neon). */
-    color: var(--foreground);
+    color: color-mix(in oklch, var(--foreground) 86%, transparent);
     --card-text-muted: var(--muted-foreground);
     --card-accent: initial;
-    outline: 1px dashed var(--edge);
-    outline-offset: -1px;
-    box-shadow: none;
+    outline: none;
+    box-shadow: inset 0 0 0 1px color-mix(in oklch, var(--edge) 32%, transparent);
   }
   .cut-start {
     border-left: 0;
@@ -404,8 +412,8 @@
     pointer-events: auto;
   }
   .check :global(.check) {
-    width: 0.875rem;
-    height: 0.875rem;
+    width: 0.8125rem;
+    height: 0.8125rem;
     border-radius: calc(var(--radius-check) * 0.75);
   }
   @media (pointer: coarse) {

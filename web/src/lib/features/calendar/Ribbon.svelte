@@ -1003,13 +1003,13 @@
        line (`--header-line`). `DayColumn` reads it for its hour lines. */
     --grid-line: var(
       --theme-grid-line,
-      light-dark(color-mix(in oklch, var(--border) 38%, transparent), color-mix(in oklch, var(--border) 26%, transparent))
+      light-dark(color-mix(in oklch, var(--border) 26%, transparent), color-mix(in oklch, var(--border) 15%, transparent))
     );
     --header-line: var(
       --theme-header-line,
-      light-dark(color-mix(in oklch, var(--border) 46%, transparent), color-mix(in oklch, var(--border) 36%, transparent))
+      light-dark(color-mix(in oklch, var(--border) 36%, transparent), color-mix(in oklch, var(--border) 24%, transparent))
     );
-    --date-row-h: 3.75rem;
+    --date-row-h: 4.125rem;
     position: relative;
     height: 100%;
     overflow: auto;

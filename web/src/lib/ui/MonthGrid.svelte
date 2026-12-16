@@ -216,9 +216,9 @@
   .month {
     display: flex;
     flex-direction: column;
-    gap: var(--space-2);
+    gap: 0.375rem;
     width: 100%;
-    min-width: 15rem;
+    min-width: 14.5rem;
     user-select: none;
     -webkit-user-select: none;
   }
@@ -227,40 +227,46 @@
     align-items: center;
     justify-content: space-between;
   }
+  .header :global(.icon-btn) {
+    width: 1.625rem;
+    height: 1.625rem;
+    color: color-mix(in oklch, var(--muted-foreground) 72%, transparent);
+  }
   .title {
     font-size: var(--text-13);
     font-weight: 600;
+    letter-spacing: -0.01em;
     color: var(--foreground);
   }
   .grid {
     display: flex;
     flex-direction: column;
-    gap: 2px;
+    gap: 1px;
   }
   .row {
     display: grid;
     grid-template-columns: repeat(7, 1fr);
   }
   .head {
-    padding: var(--space-1) 0;
+    padding: 0.125rem 0 0.25rem;
     text-align: center;
-    font-size: var(--text-13);
+    font-size: var(--text-11);
     font-weight: 500;
-    color: var(--muted-foreground);
+    color: color-mix(in oklch, var(--muted-foreground) 62%, transparent);
   }
   .cell {
     display: flex;
     align-items: center;
     justify-content: center;
-    height: 2rem;
+    height: 1.875rem;
     color: var(--foreground);
-    font-size: var(--text-13);
+    font-size: var(--text-12);
     cursor: var(--cursor-hand);
     touch-action: manipulation;
     outline: none;
   }
   .cell[data-outside="true"] {
-    color: var(--muted-foreground);
+    color: color-mix(in oklch, var(--muted-foreground) 42%, transparent);
   }
   /* The range is a band of --accent; the ends are --primary discs, rounded on the band's outer sides. */
   .cell.band {
@@ -270,20 +276,20 @@
     color: var(--secondary-foreground);
   }
   .cell.start {
-    border-start-start-radius: var(--radius-control);
-    border-end-start-radius: var(--radius-control);
+    border-start-start-radius: var(--radius-full);
+    border-end-start-radius: var(--radius-full);
   }
   .cell.end {
-    border-start-end-radius: var(--radius-control);
-    border-end-end-radius: var(--radius-control);
+    border-start-end-radius: var(--radius-full);
+    border-end-end-radius: var(--radius-full);
   }
   .num {
     display: inline-flex;
     align-items: center;
     justify-content: center;
-    width: 2rem;
-    height: 2rem;
-    border-radius: var(--radius-control);
+    width: 1.75rem;
+    height: 1.75rem;
+    border-radius: var(--radius-full);
     font-variant-numeric: tabular-nums lining-nums;
   }
   /* The digits' box trimmed to their cap height, so they sit in the middle of the mark in any font (a serif's tall
@@ -301,7 +307,7 @@
     font-weight: 600;
   }
   .cell.today .num {
-    box-shadow: inset 0 0 0 1px var(--primary);
+    box-shadow: inset 0 0 0 1px color-mix(in oklch, var(--foreground) 38%, transparent);
     font-weight: 600;
   }
   /* The ring only while the keyboard drives (`data-input`, `ui/input-modality.ts`). */

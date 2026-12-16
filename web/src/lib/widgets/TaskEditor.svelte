@@ -22,19 +22,21 @@
   import { plainTitle } from "../core/title-links";
   import { hasTitleLinks, parseTitleLinks } from "../core/title-links-parse";
   import { coverStyle, shownCover } from "../model/cover";
-  import { goalsInOrder, liveGoal } from "../model/goal";
+  import { END_INDEX, type DragItem } from "../model/drop";
+  import { goalProgress, goalsInOrder, liveGoal } from "../model/goal";
   import { hueOf } from "../model/list";
   import type { Notifications } from "../model/notifications.svelte";
   import { repeatLabel } from "../model/recurrence";
   import { currentOccurrence, isOccurrence, occurrenceDayIn, seriesOf } from "../model/repeat";
   import { scheduleLabel, scheduleOf } from "../model/schedule";
   import { preferences } from "../model/settings";
-  import type { DragItem } from "../model/drop";
   import type { HeadingFolds } from "../model/heading-folds";
   import { fitsDescription, isClosed, isNote, isWontDo, type Priority } from "../model/task";
   import type { SyncEngine, Task } from "../sync";
   import { celebrating, Checkbox, Icon, IconButton, NoteMark } from "../ui";
   import CommandMenu from "./CommandMenu.svelte";
+  import { filterLists, listEntries } from "./list-filter";
+  import PickerPopover, { type PickerOption } from "./PickerPopover.svelte";
   import SubtaskList from "./SubtaskList.svelte";
   import TagField from "./TagField.svelte";
   import { BELL, EDIT_2, EXTERNAL_LINK, FLAG, MAXIMIZE_2 } from "./task-editor-icons";
@@ -185,9 +187,13 @@
     couldEdit = canEdit;
   });
   const cleanTitle = $derived(task ? plainTitle(task.title) : "");
-  let menu = $state<{ kind: "more" | "priority" | "goal"; anchor: HTMLElement } | undefined>();
+  const startsWithEmoji = (s: string) => /^\p{Extended_Pictographic}/u.test(s.trimStart());
+  let menu = $state<{ kind: "more" | "priority"; anchor: HTMLElement } | undefined>();
+  let picker = $state<{ kind: "list" | "goal"; anchor: HTMLElement } | undefined>();
+  let pickerQuery = $state("");
   let moreAnchor = $state<HTMLSpanElement>();
   let priorityChip = $state<HTMLButtonElement>();
+  let listChip = $state<HTMLButtonElement>();
   let goalChip = $state<HTMLButtonElement>();
   // A link to a trashed or missing goal reads as none (a dangling link is never an error).
   const goal = $derived(liveGoal(engine, task?.goalId));
@@ -219,7 +225,10 @@
   $effect.pre(() => {
     const target = id;
     untrack(() => {
-      if (target !== scheduleFor) scheduleOpen = false;
+      if (target !== scheduleFor) {
+        scheduleOpen = false;
+        picker = undefined;
+      }
       scheduleFor = target;
     });
   });
@@ -508,19 +517,67 @@
     close();
   }
 
-  function toggleMenu(kind: "more" | "priority" | "goal", anchor: HTMLElement | undefined) {
+  function toggleMenu(kind: "more" | "priority", anchor: HTMLElement | undefined) {
     if (kind === "more") void loadCover(); // its "Set cover…" opens the picker (A29)
+    picker = undefined;
     menu = menu?.kind === kind || !anchor ? undefined : { kind, anchor };
+  }
+
+  function togglePicker(kind: "list" | "goal", anchor: HTMLElement | undefined) {
+    menu = undefined;
+    scheduleOpen = false;
+    pickerQuery = "";
+    picker = picker?.kind === kind || !anchor ? undefined : { kind, anchor };
+  }
+
+  const pickerOptions = $derived.by((): PickerOption[] => {
+    if (!task || !picker) return [];
+    const q = pickerQuery.trim().toLowerCase();
+    const filtering = q !== "";
+    if (picker.kind === "list") {
+      // A subtask picked here un-nests to top-level in the chosen list, so its parent's list is not marked current.
+      const currentId = task.parentTaskId === "" ? task.listId : undefined;
+      return filterLists(listEntries(engine), pickerQuery).map((e) => ({
+        id: e.id,
+        label: e.name,
+        meta: filtering ? e.path.join(" / ") : undefined,
+        depth: filtering ? 1 : e.depth,
+        dot: `var(--pop-${hueOf(engine.lists.get(e.id)?.color ?? "")}-ink)`,
+        current: e.id === currentId,
+      }));
+    }
+    const goals = goalsInOrder(engine).filter((g) => !filtering || g.title.toLowerCase().includes(q));
+    const out: PickerOption[] = goals.map((g) => {
+      const { progress } = goalProgress(engine, g);
+      return {
+        id: g.id,
+        label: g.title,
+        meta: `${Math.round(progress * 100)}%`,
+        ring: { progress, color: hueOf(g.color) },
+        current: goal?.id === g.id,
+      };
+    });
+    if (!filtering || "none".includes(q)) {
+      out.push({ id: "", label: "None", current: goal === undefined, separator: out.length > 0, muted: true });
+    }
+    return out;
+  });
+
+  function pickOption(pickedId: string) {
+    if (!task || !picker) return;
+    const kind = picker.kind;
+    picker = undefined;
+    if (kind === "list") {
+      commands.run("task.move", { id: task.id, listId: pickedId, parentId: null, index: END_INDEX });
+    } else {
+      commands.run("task.setGoal", { taskIds: [task.id], goalId: pickedId });
+    }
   }
 
   const PRIORITIES = [3, 2, 1, 0] as const;
   const menuEntries = $derived.by(() => {
     if (!task || !menu) return [];
     if (menu.kind === "more") return taskMenuEntries(task, occ);
-    if (menu.kind === "goal") {
-      const ids = [task.id];
-      return [...goalsInOrder(engine).map((g) => ({ id: "task.setGoal" as const, args: { taskIds: ids, goalId: g.id }, label: g.title, checked: goal?.id === g.id })), { id: "task.setGoal" as const, args: { taskIds: ids, goalId: "" }, label: "None", checked: goal === undefined }];
-    }
     return PRIORITIES.map((p) => ({ id: "task.setPriority" as const, args: { id: task.id, priority: p }, checked: priority === p }));
   });
 </script>
@@ -671,23 +728,26 @@
     <!-- The footer: where the task lives (its list and tags), then expand and more. -->
     <footer class="foot">
       <button
+        bind:this={listChip}
         type="button"
         class="chip"
         aria-label={`List: ${list?.name ?? ""}`}
+        aria-haspopup="dialog"
+        aria-expanded={picker?.kind === "list"}
         style:--hue-ink="var(--pop-{hueOf(list?.color ?? '')}-ink)"
-        onclick={() => commands.run("task.pickList", { id: task.id })}
+        onclick={() => togglePicker("list", listChip)}
       >
-        <span class="dot" aria-hidden="true"></span>{list?.name ?? ""}
+        {#if list && !startsWithEmoji(list.name)}<span class="dot" aria-hidden="true"></span>{/if}{list?.name ?? ""}
       </button>
       <button
         bind:this={goalChip}
         type="button"
         class="chip"
         aria-label={`Goal: ${goal?.title ?? "None"}`}
-        aria-haspopup="menu"
-        aria-expanded={menu?.kind === "goal"}
+        aria-haspopup="dialog"
+        aria-expanded={picker?.kind === "goal"}
         style:--hue-ink={goal ? `var(--pop-${hueOf(goal.color)}-ink)` : undefined}
-        onclick={() => toggleMenu("goal", goalChip)}
+        onclick={() => togglePicker("goal", goalChip)}
       >
         {#if goal}<span class="dot" aria-hidden="true"></span>{goal.title}{:else}<span class="none">Goal</span>{/if}
       </button>
@@ -708,6 +768,18 @@
 
   {#if menu}
     <CommandMenu {commands} anchor={menu.anchor} entries={menuEntries} onclose={() => (menu = undefined)} />
+  {/if}
+  {#if picker}
+    <PickerPopover
+      anchor={picker.anchor}
+      label={picker.kind === "list" ? "Move to list" : "Set goal"}
+      placeholder={picker.kind === "list" ? "Filter lists…" : "Filter goals…"}
+      emptyText={picker.kind === "list" ? "No matching lists" : "No matching goals"}
+      bind:query={pickerQuery}
+      options={pickerOptions}
+      onpick={pickOption}
+      onclose={() => (picker = undefined)}
+    />
   {/if}
 {/if}
 

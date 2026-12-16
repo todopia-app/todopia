@@ -62,6 +62,7 @@
     selectedKey,
     group,
     lists,
+    activeGoalId,
     onlistsgone,
     mode = "lists",
   }: {
@@ -83,6 +84,8 @@
     group?: SelectionGroup;
     /** The selection's list set (ADR 0039, from `app`): its custom list rows are tinted; a member's menu and drag are the set's. */
     lists?: ReadonlySet<string>;
+    /** The goal currently open in the main pane, highlighted in the Goals section. */
+    activeGoalId?: string;
     /** Called while a list set exists and the list rows are gone (a search, a grouping but List): `app` clears the set. */
     onlistsgone?: () => void;
     /** The panel shown (from `app`): the lists, or the backlog (the backlog tasks' tree, A10–A13). */
@@ -216,10 +219,12 @@
   // at the top of the scroller's content, so the tree's rows start `rowsTop` px down; every row y (the window, a
   // reveal, `j` / `k`, a drop) is `rowsTop + index × rowHeight`. No goals in the backlog: 0 there. The window follows
   // the bound height; a reveal, a step and a drop read it live (the binding lands a frame after a change).
+  let headBox = $state<HTMLElement>();
+  let headHeight = $state(0);
   let goals = $state<HTMLElement>();
   let goalsHeight = $state(0);
-  const rowsTop = $derived(backlog ? 0 : goalsHeight);
-  const rowsTopNow = () => (backlog || !goals ? 0 : goals.offsetHeight);
+  const rowsTop = $derived(backlog ? 0 : headHeight + goalsHeight);
+  const rowsTopNow = () => (backlog ? 0 : (headBox?.offsetHeight ?? 0) + (goals?.offsetHeight ?? 0));
   let viewport = $state(typeof innerHeight === "number" ? innerHeight : 0);
   // Lazy O(1) row lookup maps, built on first lookup for the current `rows` array and reused across
   // focus / selection steps, tree keys and drafts without scanning 10k rows per keystroke.
@@ -255,6 +260,11 @@
     }
     return firstTaskIndex(selectedId);
   });
+  const FADE_PX = 28;
+  const fadeTop = $derived(searching ? 0 : Math.min(FADE_PX, Math.max(0, Math.round(scrollTop))));
+  const fadeBottom = $derived(
+    searching || viewport <= 0 ? 0 : Math.min(FADE_PX, Math.max(0, Math.round(rowsTop + rows.length * rowHeight + 16 - (scrollTop + viewport)))),
+  );
   const pinnedIndex = $derived(focusedIndex >= 0 ? focusedIndex : selectedIndex >= 0 ? selectedIndex : undefined);
   const range = $derived(visibleRange(scrollTop - rowsTop, viewport, rowHeight, rows.length, pinnedIndex));
   // Separate numbers, so a scroll inside the same window re-renders nothing.
@@ -288,7 +298,9 @@
   $effect(() => {
     const s = searching;
     untrack(() => {
-      if (hiddenBySearch && !s && list) {
+      if (!hiddenBySearch && s && !backlog && list) {
+        list.scrollTop = 0;
+      } else if (hiddenBySearch && !s && list) {
         if (list.clientHeight > 0) viewport = list.clientHeight;
         list.scrollTop = scrollTop;
         scrollTop = list.scrollTop;
@@ -462,6 +474,7 @@
 
   /** `app`'s focus port for `{kind: "search"}` (`app.search`, `⌘F`): the field, its text selected. */
   export function focusSearch(): void {
+    if (!backlog && list) list.scrollTop = 0;
     field?.focus();
   }
 
@@ -920,34 +933,28 @@
 </script>
 
 <aside class="sidebar" aria-label={panelName} data-surface="sidebar" data-sidebar-covers={preferences(e, userId).sidebarCovers} {hidden}>
-  <!-- The buttons sit at the end of the row (absolute, their room reserved): Lists has Collapse all + More, Backlog has More + Close. -->
-  <header class="head">
-    <h2 class="title">{title}</h2>
-    <span bind:this={tools} class="tools">
-      {#if !backlog}
-        <IconButton label={collapseLabel} onclick={() => commands.run("sidebar.toggleCollapseAll")}>
-          <Icon name={collapseLabel === "Expand all" ? "chevrons-up-down" : "chevrons-down-up"} size={14} />
-        </IconButton>
-      {/if}
-      <IconButton label="More" onclick={() => (moreOpen = !moreOpen)}><Icon name="more-horizontal" size={14} /></IconButton>
-      {#if backlog}
+  {#if backlog}
+    <header class="head">
+      <h2 class="title">{title}</h2>
+      <span bind:this={tools} class="tools">
+        <IconButton label="More" onclick={() => (moreOpen = !moreOpen)}><Icon name="more-horizontal" size={14} /></IconButton>
         <IconButton label={commands.title("nav.backlog")} onclick={() => commands.run("nav.backlog")}><Icon name="x" size={14} /></IconButton>
-      {/if}
-    </span>
-  </header>
+      </span>
+    </header>
+    <div class="field">
+      <SearchField
+        bind:this={field}
+        bind:value={() => query, setQuery}
+        ondown={() => results?.focusFirst()}
+        onenter={() => results?.openFirst()}
+      />
+    </div>
+  {/if}
   {#if moreOpen}
     <CommandMenu {commands} anchor={moreButton()} entries={PANEL_MENU} onclose={() => (moreOpen = false)} />
   {/if}
-  <div class="field">
-    <SearchField
-      bind:this={field}
-      bind:value={() => query, setQuery}
-      ondown={() => results?.focusFirst()}
-      onenter={() => results?.openFirst()}
-    />
-  </div>
-  <!-- Before the tree: the editor host anchors to the first `[data-task-id]` it finds. -->
-  {#if searching}
+  <!-- Before the tree in Backlog mode; in Lists mode results render inside `.list` below the scrolling header. -->
+  {#if backlog && searching}
     {#if Results}
       <Results
         bind:this={results}
@@ -970,12 +977,13 @@
       <p class="status" role="status">Searching…</p>
     {/if}
   {/if}
-  <!-- Hidden, not unmounted, while the results show: its scroll, drafts and windowing survive. -->
+  <!-- Hidden, not unmounted, while Backlog results show; in Lists mode the tree and goals hide inside while the header stays mounted. -->
+  <div class="list-wrap" hidden={backlog && searching}>
   <div
     bind:this={list}
     bind:clientHeight={viewport}
     class="list"
-    hidden={searching}
+    class:searching={!backlog && searching}
     class:dragging={drag.active !== undefined}
     class:copying={drag.copy}
     class:blocked={indicator.kind === "blocked"}
@@ -984,15 +992,55 @@
     {onfocusin}
     {onfocusout}
   >
-    <!-- The goals (spec §6.1): at the top of the tree's scroller, so they scroll away with it; hidden with it while the
-         results show (its scroll survives); not in the backlog. -->
     {#if !backlog}
-      <div bind:this={goals} class="goals" bind:offsetHeight={goalsHeight}>
-        <GoalsSection engine={e} {commands} {userId} collapsed={v.collapsed.has("goals")} synced={inbox !== undefined} />
+      <div bind:this={headBox} class="head-box" bind:offsetHeight={headHeight}>
+        <header class="head compact">
+          <h2 class="sr-only">{title}</h2>
+          <div class="head-search">
+            <SearchField
+              bind:this={field}
+              bind:value={() => query, setQuery}
+              ondown={() => results?.focusFirst()}
+              onenter={() => results?.openFirst()}
+            />
+          </div>
+          <span bind:this={tools} class="tools">
+            <IconButton label={collapseLabel} onclick={() => commands.run("sidebar.toggleCollapseAll")}>
+              <Icon name={collapseLabel === "Expand all" ? "chevrons-up-down" : "chevrons-down-up"} size={14} />
+            </IconButton>
+            <IconButton label="More" onclick={() => (moreOpen = !moreOpen)}><Icon name="more-horizontal" size={14} /></IconButton>
+          </span>
+        </header>
+      </div>
+      {#if searching}
+        {#if Results}
+          <Results
+            bind:this={results}
+            bind:doneOpen
+            bind:answer
+            engine={e}
+            {commands}
+            {search}
+            {query}
+            {zones}
+            {userId}
+            {selectedId}
+            {selectedKey}
+            {group}
+            onfield={() => field?.focus()}
+          />
+        {:else if chunkFailed}
+          <p class="status" role="status">Search could not load. Type to try again.</p>
+        {:else}
+          <p class="status" role="status">Searching…</p>
+        {/if}
+      {/if}
+      <div bind:this={goals} class="goals" hidden={searching} bind:offsetHeight={goalsHeight}>
+        <GoalsSection engine={e} {commands} {userId} {activeGoalId} collapsed={v.collapsed.has("goals")} synced={inbox !== undefined} />
       </div>
     {/if}
     {#if inbox === undefined}
-      <p class="status" role="status">Syncing…</p>
+      <p class="status" role="status" hidden={!backlog && searching}>Syncing…</p>
     {:else if backlog && rows.length === 0}
       <p class="status" role="status">The backlog is empty</p>
       <p class="status">Press B on a task to move it here.</p>
@@ -1000,6 +1048,7 @@
       <div
         class="rows"
         class:gliding={drag.active !== undefined}
+        hidden={!backlog && searching}
         role="presentation"
         style:height="{rows.length * rowHeight}px"
         onpointerdown={noteTarget}
@@ -1173,6 +1222,9 @@
       </div>
     {/if}
   </div>
+  {#if fadeTop > 0}<div class="fade-edge top" style:height="{fadeTop}px" aria-hidden="true"></div>{/if}
+  {#if fadeBottom > 0}<div class="fade-edge bottom" style:height="{fadeBottom}px" aria-hidden="true"></div>{/if}
+  </div>
   <!-- Over a drop zone (the calendar) the zone draws the ghost, so this one hides (R8); `drag.indicator` is `none` there, so no row indicator shows. -->
   {#if !drag.zoneGhost}
     <DragGhost {drag} count={drag.active?.group?.length} copy={drag.copy}>
@@ -1260,6 +1312,36 @@
     font-weight: 600;
     letter-spacing: -0.01em;
   }
+  .head-box {
+    display: flow-root;
+    flex: none;
+  }
+  .head.compact {
+    flex-wrap: nowrap;
+    gap: var(--space-1);
+    padding: 0.5rem 0 var(--space-2);
+  }
+  .list.searching .head.compact {
+    padding: 0.5rem var(--space-2) var(--space-2);
+  }
+  .head-search {
+    flex: 1;
+    min-width: 0;
+  }
+  .head.compact .tools {
+    position: static;
+    flex: none;
+  }
+  .sr-only {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    margin: -1px;
+    padding: 0;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+  }
   .tools {
     position: absolute;
     top: 0.625rem;
@@ -1272,6 +1354,22 @@
   .field {
     padding: 0 var(--space-3) var(--space-2);
   }
+  .list-wrap {
+    --edge-bg: var(--theme-sidebar-bg, color-mix(in oklab, var(--sidebar) 48%, var(--background)));
+    position: relative;
+    display: flex;
+    flex: 1;
+    flex-direction: column;
+    min-height: 0;
+  }
+  .list-wrap[hidden] {
+    display: none;
+  }
+  @media (max-width: 767px) {
+    .list-wrap {
+      --edge-bg: var(--background);
+    }
+  }
   /* The scroller: no padding at the top, so a row's y is `rowsTop + index × rowHeight` (the drop maths). */
   .list {
     flex: 1;
@@ -1279,7 +1377,29 @@
     padding: 0 var(--space-2) var(--space-4);
     overflow-y: auto;
   }
-  .list[hidden] {
+  .fade-edge {
+    position: absolute;
+    right: 0;
+    left: 0;
+    z-index: 1;
+    pointer-events: none;
+  }
+  .fade-edge.top {
+    top: 0;
+    background: linear-gradient(to bottom, var(--edge-bg), transparent);
+  }
+  .fade-edge.bottom {
+    bottom: 0;
+    background: linear-gradient(to top, var(--edge-bg), transparent);
+  }
+  .list.searching {
+    display: flex;
+    flex-direction: column;
+    padding: 0;
+    overflow: hidden;
+  }
+  .goals[hidden],
+  .rows[hidden] {
     display: none;
   }
   .list.dragging {

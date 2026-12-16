@@ -329,6 +329,7 @@
   <div onkeydowncapture={onRootKeydown}>
   <form
     class="form"
+    style:--goal-ink="var(--pop-{color}-ink)"
     onsubmit={(e) => {
       e.preventDefault();
       submit();
@@ -391,7 +392,7 @@
       </div>
       <div class="actions">
         <Button variant="ghost" onclick={onclose}>Cancel</Button>
-        <Button variant="primary" type="submit" disabled={!canSubmit}>{editing ? "Save" : "Create goal"}</Button>
+        <button class="submit-btn" type="submit" disabled={!canSubmit}>{editing ? "Save" : "Create goal"}</button>
       </div>
     </div>
   </form>
@@ -600,7 +601,7 @@
     width: 100%;
     height: 2.25rem;
     padding: 0 0.6875rem;
-    border: 1px solid color-mix(in oklch, var(--border) 72%, transparent);
+    border: 1px solid color-mix(in oklch, var(--border) 92%, transparent);
     border-radius: var(--radius-control);
     background: var(--background);
     color: var(--foreground);
@@ -608,6 +609,7 @@
     font-size: var(--text-14);
     font-weight: 400;
     outline: none;
+    transition: border-color 120ms var(--ease-out), box-shadow 120ms var(--ease-out);
   }
   .field.compact {
     height: 2rem;
@@ -615,7 +617,8 @@
   }
   .field:focus-visible,
   .affix:focus-within {
-    border-color: var(--ring);
+    border-color: color-mix(in oklab, var(--goal-ink, var(--ring)) 55%, var(--border));
+    box-shadow: 0 0 0 3px color-mix(in oklab, var(--goal-ink, var(--ring)) 14%, transparent);
   }
   .field:disabled {
     opacity: 0.45;
@@ -866,6 +869,37 @@
     align-items: center;
     gap: var(--space-2);
     margin-left: auto;
+  }
+  .submit-btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    height: 2rem;
+    padding: 0 0.875rem;
+    border: 0;
+    border-radius: var(--radius-control);
+    background: var(--card);
+    color: var(--foreground);
+    font: inherit;
+    font-size: var(--text-13);
+    font-weight: 500;
+    cursor: var(--cursor-hand);
+    box-shadow:
+      inset 0 0 0 1px color-mix(in oklch, var(--border) 82%, transparent),
+      var(--shadow-xs);
+  }
+  .submit-btn:disabled {
+    opacity: 0.45;
+    cursor: default;
+  }
+  @media (hover: hover) and (pointer: fine) {
+    .submit-btn:not(:disabled):hover {
+      background: var(--accent);
+      color: var(--accent-foreground);
+      box-shadow:
+        inset 0 0 0 1px color-mix(in oklch, var(--border) 95%, transparent),
+        var(--shadow-sm);
+    }
   }
   @media (max-width: 480px) {
     .equation.edit {

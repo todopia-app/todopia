@@ -21,7 +21,7 @@
   under reduced motion). The chunk's budget is 4.5 KB gz (ADR 0055, amended).
 - The hold's fill (owner 2026-11-30, spec §5): `NightStrip`'s `hold` is the gesture controller's `nightHold`; it only
   draws (`data-holding` on the strip, `[data-night-hold-fill]` growing by one `transform: scaleX` animation over
-  `NIGHT_HOLD_MS`, declared under `prefers-reduced-motion: no-preference` only; standing full and still otherwise). The
+  `NIGHT_HOLD_MS - NIGHT_HOLD_DELAY_MS`, the hold's time left once it shows (owner 2026-12-16), declared under `prefers-reduced-motion: no-preference` only; standing full and still otherwise). The
   open is the controller's timer, never this chunk's: a late chunk changes nothing but the visual.
 - No class named like a Tailwind utility (`.collapse`, `.ring`, `.shadow`, …): the app's global Tailwind CSS styles it too
   (browser tests load no Tailwind, so only the built app shows it). The hatch is a fixed tile, never a gradient sized

@@ -4,13 +4,13 @@ import "../../ui/tokens.css";
 import { TaskStatus, type UserSettings } from "../../core/pb/todopia/sync/v1/entities_pb";
 import type { DragItem, DropTarget } from "../../model/drop";
 import type { Schedule } from "../../model/schedule";
-import { axisOf, NIGHT_HOLD_MS, STRIP_PX, yAt, type TimeAxis } from "../../model/time-axis";
+import { axisOf, NIGHT_HOLD_DELAY_MS, NIGHT_HOLD_MS, STRIP_PX, yAt, type TimeAxis } from "../../model/time-axis";
 import type { Task } from "../../sync";
 import { createDrag } from "../../widgets";
 import { isoOf, timed } from "../../../../test/calendar-harness";
 import { settings, task } from "../../../../test/sync-fixtures";
 import { fakeAccess } from "../../../../test/commands-fixtures";
-import { allDayOn, center, frames, ghostEl, home, mount, press, rect, restOnHeader, scheduleNow, text, timedOn, useGestureHooks } from "../../../../test/gestures-harness";
+import { allDayOn, center, frames, ghostEl, home, mount, press, rect, scheduleNow, text, timedOn, useGestureHooks } from "../../../../test/gestures-harness";
 import * as bandChunk from "./band-chunk";
 import { loadNight } from "./night-chunk";
 
@@ -810,16 +810,16 @@ describe("gestures across the night: only a hold opens it (owner 2026-11-30)", (
     const g = grabOf(m, "t1");
     const p = press(g.x, g.y);
     await p.to(g.x, g.y - 10);
-    // Over the strip, then above it (the proposal 00:15–01:15 crosses into it), then the header: no rest on the strip; on
-    // the header the rest that takes it (`HEADER_HOLD_MS`).
+    // Over the strip, then above it (the proposal 00:15–01:15 crosses into it), then the header: no rest anywhere,
+    // and passing straight across the strip never flashes its hold highlight either.
     await p.to(stripOf(d).x, stripOf(d).y);
+    expect(holding()).toBeNull();
     expect(collapsed()).toBe(true);
     const above = slotOn(SHUT, d, 50);
     await p.to(above.x, above.y);
     expect(collapsed()).toBe(true);
     const box = rect(m.headerBox());
     await p.to(above.x, box.top + box.height / 2);
-    await restOnHeader();
     expect(ghostEl()!.classList.contains("bar")).toBe(true);
     expect(collapsed()).toBe(true);
     expect(m.view.nightOpen).toBe(false);
@@ -896,7 +896,7 @@ describe("gestures across the night: only a hold opens it (owner 2026-11-30)", (
     }
   });
 
-  it("resting on the strip: the strip shows the hold's fill while it counts and clears it on leaving; open only after NIGHT_HOLD_MS of rest", async () => {
+  it("resting on the strip: the hold's fill waits NIGHT_HOLD_DELAY_MS before showing, clears on leaving, and opens only after NIGHT_HOLD_MS", async () => {
     const d = home() + 2;
     const m = await mountNight([timed("t1", d, 600, 60)]);
     const g = grabOf(m, "t1");
@@ -904,9 +904,13 @@ describe("gestures across the night: only a hold opens it (owner 2026-11-30)", (
     await p.to(g.x, g.y + 10);
     expect(holding()).toBeNull();
     await p.to(stripOf(d).x, stripOf(d).y);
+    // Passing straight across the strip never flashes the hold highlight.
+    expect(holding()).toBeNull();
+    expect(fill()).toBeNull();
+    await wait(NIGHT_HOLD_DELAY_MS + 40);
+    await frames(2);
     expect(holding()).not.toBeNull();
     expect(fill()).not.toBeNull();
-    await wait(NIGHT_HOLD_MS - 200);
     expect(collapsed()).toBe(true);
     // Off the strip: the fill goes at once, and the rest so far counts for nothing.
     const below = slotOn(SHUT, d, 540);
@@ -914,10 +918,12 @@ describe("gestures across the night: only a hold opens it (owner 2026-11-30)", (
     expect(holding()).toBeNull();
     expect(fill()).toBeNull();
     await p.to(stripOf(d).x, stripOf(d).y);
+    expect(fill()).toBeNull();
+    await wait(NIGHT_HOLD_DELAY_MS + 40);
+    await frames(2);
     expect(fill()).not.toBeNull();
-    await wait(NIGHT_HOLD_MS - 200);
     expect(collapsed()).toBe(true);
-    await wait(300);
+    await wait(NIGHT_HOLD_MS - NIGHT_HOLD_DELAY_MS + 100);
     await frames(2);
     expect(collapsed()).toBe(false);
     expect(m.view.nightOpen).toBe(true);
@@ -936,6 +942,8 @@ describe("gestures across the night: only a hold opens it (owner 2026-11-30)", (
     const p = press(g.x, g.y);
     await p.to(g.x, g.y + 10);
     await p.to(stripOf(d).x, stripOf(d).y);
+    await wait(NIGHT_HOLD_DELAY_MS + 40);
+    await frames(2);
     expect(fill()).not.toBeNull();
     p.up();
     await frames(2);
@@ -957,6 +965,8 @@ describe("gestures across the night: only a hold opens it (owner 2026-11-30)", (
     const p = press(g.x, g.y);
     await p.to(g.x, g.y + 10);
     await p.to(stripOf(d).x, stripOf(d).y);
+    await wait(NIGHT_HOLD_DELAY_MS + 40);
+    await frames(2);
     expect(holding()).not.toBeNull();
     expect(fill()!.getAnimations()).toHaveLength(0);
     await wait(HOLD);

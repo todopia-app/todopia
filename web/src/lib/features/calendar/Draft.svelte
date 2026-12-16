@@ -146,6 +146,7 @@
     }}
     class="draft"
     class:bar={placed.kind === "header"}
+    class:short={placed.kind === "grid" && Math.max(placed.end - placed.start, MIN_PACK_MIN) <= 45}
     class:moving
     data-draft
     style:--day-index={placed.kind === "grid" ? `calc(${placed.day} - var(--first-day))` : undefined}
@@ -164,22 +165,38 @@
     style:--hue-edge="var(--pop-{hue}-ink)"
   >
     <span class="check" aria-hidden="true"><span class="box"></span></span>
-    <input
-      bind:this={input}
-      bind:value={title}
-      type="text"
-      class="field"
-      data-task-title
-      aria-label={label}
-      placeholder="New task"
-      autocomplete="off"
-      spellcheck="false"
-      {onkeydown}
-      {onfocusout}
-    />
     {#if placed.kind === "grid"}
-      <CardTime {...formatTimeRange(placed.start, placed.end, hour12)} />
+      <span class="text">
+        <input
+          bind:this={input}
+          bind:value={title}
+          type="text"
+          class="field"
+          data-task-title
+          aria-label={label}
+          placeholder="New task"
+          autocomplete="off"
+          spellcheck="false"
+          {onkeydown}
+          {onfocusout}
+        />
+        <CardTime {...formatTimeRange(placed.start, placed.end, hour12)} />
+      </span>
       <span class="duration">{durationLabel(placed.end - placed.start)}</span>
+    {:else}
+      <input
+        bind:this={input}
+        bind:value={title}
+        type="text"
+        class="field"
+        data-task-title
+        aria-label={label}
+        placeholder="New task"
+        autocomplete="off"
+        spellcheck="false"
+        {onkeydown}
+        {onfocusout}
+      />
     {/if}
   </div>
 {/if}
@@ -192,13 +209,13 @@
     flex-direction: column;
     box-sizing: border-box;
     overflow: hidden;
-    /* The card it becomes (`Card.svelte`): clean borderless flat surface with a soft lift shadow while drafting. */
-    --card-r: min(0.5rem, var(--radius-card));
+    /* The card it becomes (`Card.svelte`): exact same geometry and flat surface with a quiet 1 px focus hairline so Enter never jumps. */
+    --card-r: min(0.375rem, var(--radius-card));
     --edge-r: calc(var(--card-edge) + (1 - sign(var(--card-edge))) * var(--card-r));
-    padding: 0.3125rem 0.25rem 0.3125rem 1.6875rem;
+    padding: 0 0.25rem 0 1.6875rem;
     border-left: var(--card-edge) solid var(--hue-edge);
     border-radius: var(--edge-r) var(--card-r) var(--card-r) var(--edge-r);
-    box-shadow: var(--shadow-md);
+    box-shadow: var(--card-shadow);
     background: var(--hue-surface);
     color: var(--card-text);
     font-size: var(--text-13);
@@ -207,19 +224,23 @@
     pointer-events: auto;
     /* A drag of its body, the field's included, moves it (the calendar's gestures); a click still puts the caret. */
     cursor: grab;
-    /* The card's own look (M3a §6.3): in % of the day; a short one still holds the field. */
-    container-type: size;
+    /* Named so descendants query the draft's own height while `.text` is its own container for `CardTime`. */
+    container: draft / size;
+  }
+  .draft.short:not(.bar) {
+    --card-r: min(0.25rem, var(--radius-card));
   }
   .moving {
     opacity: 0.4;
   }
-  /* A card: the column's place, inset as `Card.svelte`. */
+  /* A card: the column's place, inset and min-height as `Card.svelte` (1 rem) so Enter never jumps.
+     `+ 1px` accounts for `.column`'s `border-left: 1px` inside `border-box`. */
   .draft:not(.bar) {
     top: calc(var(--start-min) / 1440 * 100%);
-    left: calc(var(--day-index) * 100% / var(--canvas-days) + var(--inset));
-    width: calc(100% / var(--canvas-days) - var(--inset) - 4px);
+    left: calc(var(--day-index) * 100% / var(--canvas-days) + var(--inset) + 1px);
+    width: calc(100% / var(--canvas-days) - var(--inset) - 5px);
     height: calc(var(--dur-min) / 1440 * 100% - 2px);
-    min-height: 1.5rem;
+    min-height: 1rem;
   }
   /* A collapsed night (the ribbon's `.body.night`): placed as `Card` is (spec 2026-11-30 §3.1), 2 px short as above. */
   :global(.night) .draft:not(.bar) {
@@ -231,32 +252,51 @@
   }
   /* A bar: its lane of the header, from the box's left edge (`range.from`), as `HeaderLanes.svelte`. */
   .draft.bar {
+    --inset: 3px;
     top: calc(var(--lane) * var(--lane-px) + var(--inset) - var(--lanes-top));
     left: calc(var(--col) * 100% / var(--header-days) + var(--inset));
     width: calc(var(--span) * 100% / var(--header-days) - 2 * var(--inset));
-    height: calc(var(--lane-px) - 4px);
+    height: calc(var(--lane-px) - 6px);
     flex-direction: row;
     align-items: center;
     gap: 0.375rem;
     padding: 0 0.4375rem;
-    border-radius: min(0.375rem, var(--radius-card));
+    border-radius: min(0.3125rem, var(--radius-card));
+    font-size: var(--text-12);
+    line-height: 1rem;
     letter-spacing: 0;
   }
+  .draft:not(.bar) .text {
+    display: flex;
+    flex: 1 1 auto;
+    flex-direction: column;
+    min-width: 0;
+    min-height: 0;
+    padding-block: clamp(0px, (100cqh - 1.125rem) / 2, 0.3125rem);
+    overflow: hidden;
+    line-height: min(1.125rem, 100cqh);
+    container-type: size;
+  }
   .draft:not(.bar) .check {
+    --box: min(0.875rem, 100cqh - 2px);
     position: absolute;
-    top: 0.4375rem;
+    top: calc(clamp(0px, (100cqh - 1.125rem) / 2, 0.3125rem) + (min(1.125rem, 100cqh) - var(--box)) / 2);
     left: 0.4375rem;
     display: flex;
+  }
+  .draft:not(.bar) .box {
+    width: var(--box);
+    height: var(--box);
   }
   .draft.bar .check {
     display: flex;
     flex: none;
   }
-  /* The duration, always: on the title's line at the right while the card is short (the title keeps clear of it), in
-     the bottom right corner once a line under the title and time is free. */
+  /* The duration, always: centred on the title's line at the right while the card is short (the title keeps clear of it),
+     in the bottom right corner once a line under the title and time is free. */
   .duration {
     position: absolute;
-    top: 0.375rem;
+    top: calc(clamp(0px, (100cqh - 1.125rem) / 2, 0.3125rem) + (min(1.125rem, 100cqh) - 0.875rem) / 2);
     right: 0.4375rem;
     color: color-mix(in oklch, var(--card-text-muted) 75%, transparent);
     font-size: var(--text-11);
@@ -265,12 +305,12 @@
     white-space: nowrap;
     pointer-events: none;
   }
-  @container (height < 2.5rem) {
+  @container draft (height < 2.5rem) {
     .draft:not(.bar) .field {
       margin-right: 2.75rem;
     }
   }
-  @container (height >= 2.5rem) {
+  @container draft (height >= 2.5rem) {
     .duration {
       top: auto;
       bottom: 0.3125rem;
@@ -292,7 +332,8 @@
   /* On a card the field is the title's one line at the top, the time right under it (as `Card.svelte`). */
   .draft:not(.bar) .field {
     flex: none;
-    height: 1.125rem;
+    height: min(1.125rem, 100cqh);
+    line-height: inherit;
   }
   .field::placeholder {
     color: var(--card-text-muted);
@@ -307,7 +348,7 @@
     box-sizing: border-box;
     width: 0.875rem;
     height: 0.875rem;
-    border: 1.5px solid color-mix(in oklch, var(--card-text) 38%, transparent);
+    border: 1.25px solid color-mix(in oklch, var(--card-accent, var(--hue-edge)) 42%, transparent);
     border-radius: calc(var(--radius-check) * 0.75);
     background: transparent;
   }

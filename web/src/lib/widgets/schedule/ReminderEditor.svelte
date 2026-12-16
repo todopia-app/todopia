@@ -113,17 +113,19 @@
 
 <div bind:this={root} class="editor" role="group" aria-label={label}>
   <div class="line">
-    <ul class="chips" role="list">
-      {#each reminders as r, i (reminderCode(r))}
-        {@const name = reminderLabel(r, hour12)}
-        <li class="chip">
-          <span>{name}</span>
-          <button type="button" class="remove" aria-label={`Remove reminder: ${name}`} onclick={() => remove(i)}>
-            <Icon name="x" size={16} />
-          </button>
-        </li>
-      {/each}
-    </ul>
+    {#if reminders.length > 0}
+      <ul class="chips" role="list">
+        {#each reminders as r, i (reminderCode(r))}
+          {@const name = reminderLabel(r, hour12)}
+          <li class="chip">
+            <span>{name}</span>
+            <button type="button" class="remove" aria-label={`Remove reminder: ${name}`} onclick={() => remove(i)}>
+              <Icon name="x" size={14} />
+            </button>
+          </li>
+        {/each}
+      </ul>
+    {/if}
     <button
       bind:this={addButton}
       type="button"
@@ -185,19 +187,20 @@
     align-items: center;
     gap: var(--space-1);
     box-sizing: border-box;
-    height: 2rem;
-    border: 1px solid var(--border);
+    height: 1.75rem;
+    border: 1px solid color-mix(in oklch, var(--border) 68%, transparent);
     border-radius: var(--radius-control);
-    color: var(--foreground);
+    color: var(--secondary-foreground);
     font: inherit;
-    font-size: var(--text-13);
+    font-size: var(--text-12);
   }
   .chip {
-    padding: 0 var(--space-1) 0 var(--space-3);
+    padding: 0 0.25rem 0 0.5625rem;
     background: var(--secondary);
+    color: var(--foreground);
   }
   .add {
-    padding: 0 var(--space-3);
+    padding: 0 0.5625rem;
     background: transparent;
     cursor: var(--cursor-hand);
     touch-action: manipulation;

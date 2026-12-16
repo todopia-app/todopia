@@ -144,6 +144,7 @@
     <ul class="log" aria-label="Last check-ins">
       {#each recent as { row, delta } (row.id)}
         {@const full = formatFull(row.value, goal.prefix, locale)}
+        {@const setback = (goal.targetValue - goal.startValue) * delta < 0}
         <li>
           <button
             type="button"
@@ -152,7 +153,7 @@
             onclick={(e) => (menu = { row, anchor: e.currentTarget })}
           >
             <span class="date">{dayMonth(row.date)}</span>
-            <span class="amount"><b>{full}</b> <span class="delta">{signed(delta, goal.prefix, locale)}</span></span>
+            <span class="amount"><b>{full}</b> <span class="delta" class:setback>{signed(delta, goal.prefix, locale)}</span></span>
           </button>
         </li>
       {/each}
@@ -179,6 +180,7 @@
     label="{dayMonth(editing.row.date)} — value"
     initial={editing.row.value}
     prefix={goal.prefix}
+    unit={goal.unit}
     {locale}
     onsave={saveEdit}
     onclose={() => (editing = undefined)}
@@ -251,6 +253,9 @@
     padding: 0;
     list-style: none;
   }
+  .log li + li {
+    border-top: 1px solid color-mix(in oklch, var(--border) 28%, transparent);
+  }
   .log button {
     display: flex;
     align-items: center;
@@ -285,5 +290,8 @@
     min-width: 3.5rem;
     color: var(--goal-ink);
     text-align: right;
+  }
+  .delta.setback {
+    color: var(--muted-foreground);
   }
 </style>

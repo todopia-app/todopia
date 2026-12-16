@@ -44,7 +44,7 @@
   import { pickRange, setAllDay, setEnd, setStart } from "../model/schedule-panel";
   import { durationLabel, preferences } from "../model/settings";
   import type { SyncEngine } from "../sync";
-  import { Button, Popover } from "../ui";
+  import { Popover } from "../ui";
   import MonthGrid from "../ui/MonthGrid.svelte";
   import TimeField from "../ui/TimeField.svelte";
 
@@ -209,9 +209,9 @@
       <p class="hint">Move the parent task out of the backlog first</p>
     {/if}
     <div class="quick">
-      <Button variant="secondary" disabled={refused} onclick={() => quick("today")}>Today</Button>
-      <Button variant="secondary" disabled={refused} onclick={() => quick("tomorrow")}>Tomorrow</Button>
-      <Button variant="secondary" disabled={refused} onclick={() => quick("nextWeek")}>Next week</Button>
+      <button type="button" class="qbtn" disabled={refused} onclick={() => quick("today")}>Today</button>
+      <button type="button" class="qbtn" disabled={refused} onclick={() => quick("tomorrow")}>Tomorrow</button>
+      <button type="button" class="qbtn" disabled={refused} onclick={() => quick("nextWeek")}>Next week</button>
     </div>
     <!-- The grid has no disabled state of its own: `inert` takes its days out of reach. -->
     <div class="grid" class:off={refused} inert={refused}>
@@ -268,7 +268,7 @@
     {/if}
     <div class="foot">
       {#if task?.rrule}<span class="note">Removing the date stops the repeat.</span>{/if}
-      <Button variant="ghost" onclick={() => quick("clear")}>Clear</Button>
+      <button type="button" class="clear-btn" onclick={() => quick("clear")}>Clear</button>
     </div>
   </div>
 </Popover>
@@ -277,16 +277,16 @@
   .panel {
     display: flex;
     flex-direction: column;
-    gap: var(--space-3);
+    gap: 0.625rem;
     box-sizing: border-box;
-    width: min(20rem, calc(100vw - 1rem));
-    padding: var(--space-3);
+    width: min(17.5rem, calc(100vw - 1rem));
+    padding: 0.75rem;
     outline: none;
   }
   .hint {
     margin: 0;
     color: var(--muted-foreground);
-    font-size: var(--text-13);
+    font-size: var(--text-12);
   }
   .grid.off {
     opacity: 0.5;
@@ -297,17 +297,50 @@
   }
   .quick {
     display: flex;
-    gap: var(--space-2);
+    gap: 0.25rem;
   }
-  .quick :global(.btn) {
+  .qbtn {
     flex: 1;
-    padding: 0 var(--space-2);
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    height: 1.75rem;
+    padding: 0 0.375rem;
+    border: 1px solid color-mix(in oklch, var(--border) 62%, transparent);
+    border-radius: var(--radius-control);
+    background: color-mix(in oklch, var(--foreground) 3%, transparent);
+    color: var(--secondary-foreground);
+    font: inherit;
+    font-size: var(--text-12);
+    font-weight: 500;
+    white-space: nowrap;
+    cursor: var(--cursor-hand);
+    touch-action: manipulation;
+  }
+  .qbtn:disabled {
+    opacity: 0.45;
+    cursor: default;
+  }
+  @media (hover: hover) and (pointer: fine) {
+    .qbtn:not(:disabled):hover {
+      border-color: color-mix(in oklch, var(--border) 95%, transparent);
+      background: var(--accent);
+      color: var(--foreground);
+    }
+  }
+  @media (pointer: coarse) {
+    .qbtn {
+      height: 2.5rem;
+    }
   }
   .row {
     display: flex;
     align-items: center;
     justify-content: space-between;
-    min-height: 2rem;
+    min-height: 1.75rem;
+    padding-top: 0.5rem;
+    border-top: 1px solid color-mix(in oklch, var(--border) 42%, transparent);
+    color: var(--muted-foreground);
     font-size: var(--text-13);
   }
   @media (pointer: coarse) {
@@ -315,16 +348,16 @@
       min-height: 2.75rem;
     }
   }
-  /* The All day switch: a native checkbox drawn as a track with a knob (a pill, or the theme's control corners). */
+  /* The All day switch: compact track with a knob, calm tone on dark themes. */
   .switch input {
     appearance: none;
     position: relative;
     flex: none;
-    width: 2.25rem;
-    height: 1.25rem;
+    width: 1.875rem;
+    height: 1.0625rem;
     margin: 0;
     border-radius: var(--radius-full);
-    background: var(--border);
+    background: color-mix(in oklch, var(--border) 95%, transparent);
     cursor: var(--cursor-hand);
     transition: background-color var(--transition-duration-fast) var(--ease-out);
   }
@@ -333,24 +366,24 @@
     position: absolute;
     top: 0.125rem;
     left: 0.125rem;
-    width: 1rem;
-    height: 1rem;
+    width: 0.8125rem;
+    height: 0.8125rem;
     border-radius: var(--radius-full);
     background: var(--background);
     box-shadow: var(--shadow-xs);
     transition: translate var(--transition-duration-fast) var(--ease-out);
   }
   .switch input:checked {
-    background: var(--primary);
+    background: color-mix(in oklab, var(--foreground) 72%, var(--popover));
   }
   .switch input:checked::after {
-    translate: 1rem 0;
+    translate: 0.8125rem 0;
   }
   .times {
     display: grid;
     grid-template-columns: auto 1fr;
     align-items: start;
-    gap: var(--space-2) var(--space-3);
+    gap: 0.375rem var(--space-3);
     font-size: var(--text-13);
   }
   .name {
@@ -362,7 +395,7 @@
   .end {
     display: flex;
     align-items: flex-start;
-    gap: var(--space-3);
+    gap: var(--space-2);
   }
   .field {
     flex: 1;
@@ -373,18 +406,41 @@
     align-items: center;
     min-height: 2rem;
     color: var(--muted-foreground);
-    font-size: var(--text-13);
+    font-size: var(--text-12);
     white-space: nowrap;
   }
   .foot {
     display: flex;
     align-items: center;
     justify-content: flex-end;
-    gap: var(--space-3);
+    gap: var(--space-2);
+    padding-top: 0.5rem;
+    border-top: 1px solid color-mix(in oklch, var(--border) 42%, transparent);
+  }
+  .clear-btn {
+    display: inline-flex;
+    align-items: center;
+    height: 1.625rem;
+    padding: 0 0.5rem;
+    border: 0;
+    border-radius: var(--radius-control);
+    background: transparent;
+    color: var(--muted-foreground);
+    font: inherit;
+    font-size: var(--text-12);
+    font-weight: 500;
+    cursor: var(--cursor-hand);
+    touch-action: manipulation;
+  }
+  @media (hover: hover) and (pointer: fine) {
+    .clear-btn:hover {
+      background: var(--accent);
+      color: var(--foreground);
+    }
   }
   .note {
     margin-right: auto;
     color: var(--muted-foreground);
-    font-size: var(--text-13);
+    font-size: var(--text-11);
   }
 </style>

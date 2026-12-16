@@ -14,7 +14,7 @@
   import { subtaskRows } from "../model/subtask-list";
   import { isClosed, isNote, isWontDo } from "../model/task";
   import type { SyncEngine, Task } from "../sync";
-  import { Checkbox, Icon, NoteMark } from "../ui";
+  import { Checkbox, Icon, IconButton, NoteMark } from "../ui";
   import TaskRow from "./TaskRow.svelte";
   import { DragGhost, createDrag, type DropZones } from "./drag";
 
@@ -257,6 +257,13 @@
             onclick={(e) => !toggleKey(e) && !e.shiftKey && onnavigate(t.id)}
             onkeydown={(e) => onRowKeydown(e, t, i)}>{displayTitle}</button
           >
+          {#if commands.canEdit}
+            <span class="actions">
+              <IconButton label={`Delete ${name}`} onclick={() => commands.run("task.delete", { id: t.id })}>
+                <Icon name="trash-2" size={14} />
+              </IconButton>
+            </span>
+          {/if}
         </li>
       {/each}
       {#if drag.indicator.kind === "line"}
@@ -362,6 +369,7 @@
     list-style: none;
   }
   .row {
+    position: relative;
     display: flex;
     align-items: center;
     gap: var(--space-3);
@@ -369,6 +377,45 @@
     height: var(--subtask-row);
     padding: 0 var(--space-2) 0 calc(var(--space-2) + var(--depth, 0) * 1.5rem);
     border-radius: var(--radius-control);
+  }
+  .actions {
+    display: inline-flex;
+    flex: none;
+    align-items: center;
+  }
+  .actions :global(.icon-btn) {
+    width: 1.5rem;
+    height: 1.5rem;
+    color: color-mix(in oklch, var(--muted-foreground) 78%, transparent);
+  }
+  @media (hover: hover) {
+    .actions {
+      position: absolute;
+      top: 0;
+      right: 2px;
+      bottom: 0;
+      padding-left: var(--space-5);
+      border-radius: 0 var(--radius-control) var(--radius-control) 0;
+      background: linear-gradient(to right, transparent, var(--accent) var(--space-5));
+      opacity: 0;
+      pointer-events: none;
+    }
+    .rows:not(.dragging) .row:hover .actions,
+    .row .actions:focus-within {
+      opacity: 1;
+    }
+    .rows:not(.dragging) .row:hover .actions :global(button),
+    .row .actions:focus-within :global(button) {
+      pointer-events: auto;
+    }
+    .row.picked .actions {
+      background: transparent;
+    }
+  }
+  @media (hover: hover) and (pointer: fine) {
+    .actions :global(.icon-btn:hover) {
+      color: var(--foreground);
+    }
   }
   /* With parents in the list, the chevron's column sits before every checkbox, pulled into the row's padding. */
   .rows.nested .row {

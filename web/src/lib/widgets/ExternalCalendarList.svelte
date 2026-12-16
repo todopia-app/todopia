@@ -47,23 +47,30 @@
     {@const status = calendarStatus(g.account, g.calendars)}
     <section class="account" data-account-id={g.account.id} aria-label={g.account.email}>
       <div class="account-head">
-        <span class="email">{g.account.email}</span>
-        <!-- Only while the menu has an entry: the demo has neither Refresh nor Disconnect (server commands). -->
-        {#if can("calendars.refresh", { account: g.account.id }) || can("calendars.disconnect", { account: g.account.id })}
-          <button type="button" class="more" aria-label="{g.account.email} options" aria-haspopup="menu" onclick={(e) => (menu = { entries: accountMenu(g.account.id), anchor: e.currentTarget })}>
-            <Icon name="more-horizontal" size={16} />
-          </button>
-        {/if}
+        <div class="account-meta">
+          <span class="email">{g.account.email}</span>
+          {#if !compact}
+            <p class="state">{updatedAgo(ms(g.account.lastSyncedAt), now())}</p>
+          {/if}
+        </div>
+        <div class="account-actions">
+          {#if !compact}
+            <button type="button" class="disconnect" onclick={() => run("calendars.disconnect", { account: g.account.id })}>Disconnect…</button>
+          {/if}
+          <!-- Only while the menu has an entry: the demo has neither Refresh nor Disconnect (server commands). -->
+          {#if can("calendars.refresh", { account: g.account.id }) || can("calendars.disconnect", { account: g.account.id })}
+            <button type="button" class="more" aria-label="{g.account.email} options" aria-haspopup="menu" onclick={(e) => (menu = { entries: accountMenu(g.account.id), anchor: e.currentTarget })}>
+              <Icon name="more-horizontal" size={16} />
+            </button>
+          {/if}
+        </div>
       </div>
       {#if status === "reconnect"}
-        <p class="state">Reconnect needed <button type="button" class="link" onclick={() => run("calendars.connect")}>Reconnect</button></p>
+        <p class="state warn">Reconnect needed <button type="button" class="link" onclick={() => run("calendars.connect")}>Reconnect</button></p>
       {:else if status === "unreachable"}
-        <p class="state">Can't reach Google Calendar</p>
+        <p class="state warn">Can't reach Google Calendar</p>
       {:else if status === "loading"}
         <p class="state">Loading…</p>
-      {/if}
-      {#if !compact}
-        <p class="state">{updatedAgo(ms(g.account.lastSyncedAt), now())}</p>
       {/if}
       <ul class="rows">
         {#each g.calendars as c (c.id)}
@@ -95,9 +102,6 @@
           </li>
         {/each}
       </ul>
-      {#if !compact}
-        <button type="button" class="link danger" onclick={() => run("calendars.disconnect", { account: g.account.id })}>Disconnect…</button>
-      {/if}
     </section>
   {/each}
   {#if groups.length === 0 && can("calendars.connect")}
@@ -118,15 +122,15 @@
     </div>
   {:else}
   <div class="foot">
+    {#if can("calendars.connect")}
+      <button type="button" class="connect add" onclick={() => run("calendars.connect")}><Icon name="plus" size={14} />Add Google account</button>
+    {/if}
     {#if groups.length > 0 && !compact}
       <p class="all">
         <button type="button" class="link" disabled={!can("calendars.showAll")} onclick={() => run("calendars.showAll")}>Show all</button>
         <span aria-hidden="true">·</span>
         <button type="button" class="link" disabled={!can("calendars.hideAll")} onclick={() => run("calendars.hideAll")}>Hide all</button>
       </p>
-    {/if}
-    {#if can("calendars.connect")}
-      <button type="button" class="connect add" onclick={() => run("calendars.connect")}><Icon name="plus" size={14} />Add Google account</button>
     {/if}
   </div>
   {/if}
@@ -147,7 +151,13 @@
     flex-direction: column;
     gap: 0.125rem;
   }
-  .account + .account {
+  .calendars:not(.compact) .account {
+    gap: 0;
+    padding: 0.75rem var(--space-4) 0.5rem;
+    border-radius: var(--radius-lg);
+    background: var(--card);
+  }
+  .compact .account + .account {
     padding-top: 0.5rem;
     border-top: 1px solid color-mix(in oklch, var(--border) 45%, transparent);
   }
@@ -158,6 +168,21 @@
     gap: 0.5rem;
     padding: 0 0.25rem;
   }
+  .calendars:not(.compact) .account-head {
+    padding: 0 0 0.625rem;
+  }
+  .account-meta {
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+    min-width: 0;
+  }
+  .account-actions {
+    display: inline-flex;
+    flex: none;
+    align-items: center;
+    gap: 0.25rem;
+  }
   .email {
     min-width: 0;
     overflow: hidden;
@@ -167,14 +192,28 @@
     white-space: nowrap;
     text-overflow: ellipsis;
   }
+  .calendars:not(.compact) .email {
+    color: var(--foreground);
+    font-size: var(--text-13);
+  }
   .state {
     margin: 0;
     color: var(--muted-foreground);
+    font-size: var(--text-12);
+  }
+  .state.warn {
+    padding-bottom: 0.5rem;
+    color: var(--pop-amber-ink);
   }
   .rows {
     margin: 0;
     padding: 0;
     list-style: none;
+  }
+  .calendars:not(.compact) .rows {
+    margin-inline: -0.375rem;
+    padding-top: 0.375rem;
+    border-top: 1px solid var(--background);
   }
   .row {
     display: flex;
@@ -197,6 +236,9 @@
     font: inherit;
     text-align: left;
     cursor: var(--cursor-hand);
+  }
+  .calendars:not(.compact) .toggle {
+    padding: 0.375rem 0.375rem;
   }
   .box {
     display: inline-flex;
@@ -222,6 +264,7 @@
   .note {
     flex: none;
     color: var(--muted-foreground);
+    font-size: var(--text-12);
   }
   .more {
     display: inline-flex;
@@ -240,11 +283,41 @@
   .row .more:focus-visible {
     opacity: 1;
   }
+  .disconnect {
+    height: 1.625rem;
+    padding: 0 0.5rem;
+    border: 0;
+    border-radius: var(--radius-control);
+    background: transparent;
+    color: var(--muted-foreground);
+    font: inherit;
+    font-size: var(--text-12);
+    font-weight: 500;
+    cursor: var(--cursor-hand);
+  }
+  @media (hover: hover) and (pointer: fine) {
+    .disconnect:hover {
+      background: color-mix(in oklab, var(--pop-red-ink) 12%, transparent);
+      color: var(--pop-red-ink);
+    }
+    .more:hover {
+      background: var(--accent);
+      color: var(--foreground);
+    }
+  }
   .foot {
     display: flex;
     flex-direction: column;
     align-items: stretch;
     gap: 0.25rem;
+  }
+  .calendars:not(.compact) .foot {
+    flex-direction: row;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.75rem;
+    padding-top: 0.125rem;
   }
   .compact .foot {
     padding-top: 0.5rem;
@@ -260,6 +333,12 @@
     align-items: stretch;
     gap: 0.75rem;
     max-width: 18rem;
+  }
+  .calendars:not(.compact) .empty {
+    max-width: none;
+    padding: var(--space-4);
+    border-radius: var(--radius-lg);
+    background: var(--card);
   }
   .compact .empty {
     width: 15.75rem;
@@ -284,12 +363,18 @@
   .connect.primary {
     justify-content: center;
     height: 2.125rem;
-    padding: 0 0.75rem;
+    padding: 0 0.875rem;
     border-radius: var(--radius-control);
-    background: var(--foreground);
-    color: var(--background);
+    background: var(--background);
+    color: var(--foreground);
     font-size: var(--text-13);
     font-weight: 500;
+    box-shadow:
+      inset 0 0 0 1px color-mix(in oklch, var(--border) 82%, transparent),
+      var(--shadow-xs);
+  }
+  .calendars:not(.compact) .connect.primary {
+    align-self: flex-start;
   }
   .connect.add {
     width: 100%;
@@ -299,13 +384,33 @@
     color: var(--muted-foreground);
     font-size: var(--text-12);
   }
+  .calendars:not(.compact) .connect.add {
+    width: auto;
+    height: 2rem;
+    padding: 0 0.75rem;
+    background: var(--card);
+    color: var(--foreground);
+    font-size: var(--text-12);
+    font-weight: 500;
+    box-shadow:
+      inset 0 0 0 1px color-mix(in oklch, var(--border) 72%, transparent),
+      var(--shadow-xs);
+  }
   @media (hover: hover) and (pointer: fine) {
     .connect.primary:hover {
-      background: color-mix(in oklch, var(--foreground) 88%, var(--background));
+      background: var(--accent);
+      box-shadow:
+        inset 0 0 0 1px color-mix(in oklch, var(--border) 95%, transparent),
+        var(--shadow-sm);
     }
     .connect.add:hover {
       background: var(--accent);
       color: var(--foreground);
+    }
+    .calendars:not(.compact) .connect.add:hover {
+      box-shadow:
+        inset 0 0 0 1px color-mix(in oklch, var(--border) 95%, transparent),
+        var(--shadow-sm);
     }
   }
   .all {
@@ -313,6 +418,7 @@
     gap: 0.375rem;
     margin: 0;
     color: var(--muted-foreground);
+    font-size: var(--text-12);
   }
   .link,
   .connect {
@@ -323,14 +429,17 @@
     font: inherit;
     cursor: var(--cursor-hand);
   }
-  .link:disabled {
+  .all .link {
     color: var(--muted-foreground);
-    cursor: default;
   }
-  .danger {
-    align-self: flex-start;
-    margin-top: 0.25rem;
-    color: var(--destructive);
+  @media (hover: hover) and (pointer: fine) {
+    .all .link:not(:disabled):hover {
+      color: var(--foreground);
+    }
+  }
+  .link:disabled {
+    opacity: 0.45;
+    cursor: default;
   }
   .help {
     display: flex;

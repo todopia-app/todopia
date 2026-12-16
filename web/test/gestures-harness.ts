@@ -1,7 +1,6 @@
 import { afterEach, beforeEach, vi } from "vitest";
 import { atWallTime, dateOfEpochDay, epochDayOfIso, localeWeekStart } from "../src/lib/core/time";
 import { ScheduleKind, type ExternalCalendar, type ExternalEvent, type UserSettings } from "../src/lib/core/pb/todopia/sync/v1/entities_pb";
-import { HEADER_HOLD_MS } from "../src/lib/model/gesture";
 import { weekStartDay } from "../src/lib/model/ribbon";
 import { scheduleOf, type Schedule } from "../src/lib/model/schedule";
 import type { CommandContext } from "../src/lib/commands";
@@ -59,11 +58,6 @@ export const pointer = (type: string, x: number, y: number, o: PointerEventInit 
     ...o,
   });
 
-/** A drag from the grid rests on the header until it takes it (`HEADER_HOLD_MS`, owner 2026-12-16), then two frames. */
-export const restOnHeader = async () => {
-  await new Promise<void>((r) => setTimeout(r, HEADER_HOLD_MS + 50));
-  await frames(2);
-};
 export const at = (x: number, y: number) => document.elementFromPoint(x, y) ?? document.body;
 
 /** A mouse press at (x, y) on the element there; `to` moves (and waits two frames), `up` releases. */

@@ -379,6 +379,12 @@
   .row :global(.box) {
     --input: transparent;
   }
+  @media (hover: hover) and (pointer: fine) {
+    .row:hover :global(.box) {
+      --tone: color-mix(in oklch, var(--muted-foreground) 78%, transparent);
+      --tone-hover: var(--foreground);
+    }
+  }
   .row :global(.check),
   .row :global(.note-mark) {
     width: 1rem;
@@ -426,13 +432,15 @@
     top: 3px;
     right: 0;
     bottom: 3px;
-    width: 112px;
+    width: 96px;
     border-radius: 0 var(--radius-control) var(--radius-control) 0;
     background:
       linear-gradient(rgb(0 0 0 / var(--cover-dim)), rgb(0 0 0 / var(--cover-dim))),
       var(--cover-img) var(--cover-x) var(--cover-y) / cover no-repeat,
       var(--cover-color);
-    mask-image: linear-gradient(to right, transparent, #000 85%);
+    opacity: 0.68;
+    mask-image: linear-gradient(to right, transparent 0%, rgb(0 0 0 / 0.25) 38%, #000 100%);
+    transition: opacity var(--transition-duration-fast) var(--ease-out);
     content: "";
     pointer-events: none;
   }

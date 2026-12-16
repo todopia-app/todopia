@@ -2,7 +2,6 @@
   import type { ProviderName } from "../../auth";
   import { providerName, type Commands } from "../../commands";
   import { messageFor } from "../../commands/messages";
-  import { Button } from "../../ui";
   import Field from "../../ui/Field.svelte";
   import { joinNames, settle } from "./settings";
 
@@ -37,28 +36,30 @@
 
 {#if hasPassword}
   <form class="form" onsubmit={onSubmit}>
-    <Field
-      label="Current password"
-      type="password"
-      bind:value={current}
-      required
-      autocomplete="current-password"
-      aria-invalid={error ? "true" : undefined}
-      aria-describedby={error ? errorId : undefined}
-    />
-    <Field
-      label="New password"
-      type="password"
-      bind:value={password}
-      required
-      minlength={10}
-      autocomplete="new-password"
-      aria-invalid={error ? "true" : undefined}
-      aria-describedby={error ? errorId : undefined}
-    />
+    <div class="fields">
+      <Field
+        label="Current password"
+        type="password"
+        bind:value={current}
+        required
+        autocomplete="current-password"
+        aria-invalid={error ? "true" : undefined}
+        aria-describedby={error ? errorId : undefined}
+      />
+      <Field
+        label="New password"
+        type="password"
+        bind:value={password}
+        required
+        minlength={10}
+        autocomplete="new-password"
+        aria-invalid={error ? "true" : undefined}
+        aria-describedby={error ? errorId : undefined}
+      />
+    </div>
     {#if error}<p id={errorId} role="alert" class="error">{error}</p>{/if}
-    <div>
-      <Button type="submit" variant="primary" disabled={busy}>Change password</Button>
+    <div class="foot">
+      <button type="submit" class="submit" disabled={busy}>Change password</button>
     </div>
   </form>
 {:else}
@@ -73,10 +74,61 @@
     display: flex;
     flex-direction: column;
     gap: var(--space-3);
-    max-width: 28rem;
+    padding: var(--space-3) 0;
+  }
+  .fields {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: var(--space-3);
+  }
+  .fields :global(.field) {
+    --input: var(--background);
+  }
+  .fields :global(.label) {
+    color: var(--muted-foreground);
+    font-size: var(--text-12);
+  }
+  .fields :global(.input) {
+    border-color: color-mix(in oklch, var(--border) 82%, transparent);
+  }
+  .foot {
+    display: flex;
+    justify-content: flex-end;
+  }
+  .submit {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    height: 2rem;
+    padding: 0 0.875rem;
+    border: 0;
+    border-radius: var(--radius-control);
+    background: var(--background);
+    color: var(--foreground);
+    font: inherit;
+    font-size: var(--text-13);
+    font-weight: 500;
+    cursor: var(--cursor-hand);
+    box-shadow:
+      inset 0 0 0 1px color-mix(in oklch, var(--border) 82%, transparent),
+      var(--shadow-xs);
+  }
+  .submit:disabled {
+    opacity: 0.45;
+    cursor: default;
+  }
+  @media (hover: hover) and (pointer: fine) {
+    .submit:not(:disabled):hover {
+      background: var(--accent);
+      color: var(--accent-foreground);
+      box-shadow:
+        inset 0 0 0 1px color-mix(in oklch, var(--border) 95%, transparent),
+        var(--shadow-sm);
+    }
   }
   .note {
     margin: 0;
+    padding: var(--space-3) 0;
     color: var(--muted-foreground);
     font-size: var(--text-13);
   }
@@ -84,5 +136,10 @@
     margin: 0;
     color: var(--pop-red-ink);
     font-size: var(--text-13);
+  }
+  @media (max-width: 36rem) {
+    .fields {
+      grid-template-columns: 1fr;
+    }
   }
 </style>

@@ -190,12 +190,16 @@ describe("the steps' field: create or link", () => {
   });
 
   it("over the field when the window has no room below it", async () => {
-    await page.viewport(1280, 800);
-    const { field } = await openField();
-    field.element().scrollIntoView({ block: "end" });
-    await userEvent.type(field, "thumb");
-    await expect.poll(() => offers().length).toBe(6);
-    await expect.poll(() => listbox()!.getBoundingClientRect().bottom <= field.element().getBoundingClientRect().top).toBe(true);
+    await page.viewport(1280, 620);
+    try {
+      const { field } = await openField();
+      field.element().scrollIntoView({ block: "end" });
+      await userEvent.type(field, "thumb");
+      await expect.poll(() => offers().length).toBe(6);
+      await expect.poll(() => listbox()!.getBoundingClientRect().bottom <= field.element().getBoundingClientRect().top).toBe(true);
+    } finally {
+      await page.viewport(1280, 800);
+    }
   });
 
   it("a late answer for older text is dropped: the offers follow the latest text", async () => {

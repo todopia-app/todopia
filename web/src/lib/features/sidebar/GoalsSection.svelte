@@ -17,12 +17,15 @@
     engine,
     commands,
     userId,
+    activeGoalId,
     collapsed = false,
     synced = true,
   }: {
     engine: SyncEngine;
     commands: Commands;
     userId?: string;
+    /** The goal currently open in the main pane, highlighted in the list. */
+    activeGoalId?: string;
     /** Folded to its header (the sidebar view's `collapsed` holds the key `goals`, so it persists like a list's fold). */
     collapsed?: boolean;
     /** The sidebar has its data (as the tree's "Syncing…" gate): before, no "Add a goal" row. */
@@ -67,7 +70,7 @@
   {#if !collapsed}
     {#if items.length > 0}
       {#if Rows}
-        <Rows {engine} {commands} {open} {reached} {pinned} />
+        <Rows {engine} {commands} {open} {reached} {pinned} {activeGoalId} />
       {:else if failed}
         <button type="button" class="quiet empty" onclick={load}>Goals could not load · Retry</button>
       {:else}
@@ -129,7 +132,7 @@
     padding: 0;
     border: 0;
     background: transparent;
-    color: var(--muted-foreground);
+    color: color-mix(in oklch, var(--muted-foreground) 78%, transparent);
     font: inherit;
     text-align: left;
     cursor: var(--cursor-hand);
@@ -143,7 +146,7 @@
     flex: none;
     justify-content: center;
     width: 1.125rem;
-    color: color-mix(in oklch, var(--muted-foreground) 60%, transparent);
+    color: color-mix(in oklch, var(--muted-foreground) 46%, transparent);
   }
   /* As the rows' box: a slot is a row's height. */
   .slot {
@@ -169,7 +172,7 @@
     border: 0;
     border-radius: var(--radius-control);
     background: transparent;
-    color: var(--muted-foreground);
+    color: color-mix(in oklch, var(--muted-foreground) 78%, transparent);
     font: inherit;
     font-size: var(--text-12);
     text-align: left;

@@ -28,7 +28,7 @@
   {#if !result.ok}
     <p class="alert" role="alert">{errorText(result.code)}</p>
   {:else if result.value.length === 0}
-    <p class="note">No assistant connected yet.</p>
+    <p class="empty-card">No assistant connected yet.</p>
   {:else}
     <ul class="card" aria-label="Connected assistants">
       {#each result.value as g (g.id)}
@@ -57,6 +57,14 @@
     color: var(--muted-foreground);
     font-size: var(--text-12);
     font-weight: 500;
+  }
+  .empty-card {
+    margin: 0;
+    padding: 0.875rem var(--space-4);
+    border-radius: var(--radius-lg);
+    background: var(--card);
+    color: var(--muted-foreground);
+    font-size: var(--text-13);
   }
   /* A settings group's card: rows on --card, divided by a groove of the ground. */
   .card {

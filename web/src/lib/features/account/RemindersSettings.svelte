@@ -61,14 +61,17 @@
 
   <Group title="Default reminders" label="Reminder preferences" disabled={row === undefined}>
     {#each KINDS as { kind, label } (kind)}
-      <Row {label} stack>
+      <Row {label} stack={defaults[kind].length > 0}>
         <ReminderEditor {kind} reminders={defaults[kind]} {hour12} {label} onchange={(next) => change(kind, next)} />
       </Row>
     {/each}
-    <Row label="All-day reminders use" hint={stored === "" ? "Not set yet" : stored}>
-      {#if stored !== device && commands.available("settings.timeZone", { zone: device })}
-        <Button variant="secondary" onclick={() => commands.run("settings.timeZone", { zone: device })}>Use {device}</Button>
-      {/if}
+    <Row label="All-day reminders use">
+      <div class="zone">
+        <span class="value">{stored === "" ? "Not set yet" : stored}</span>
+        {#if stored !== device && commands.available("settings.timeZone", { zone: device })}
+          <Button variant="secondary" onclick={() => commands.run("settings.timeZone", { zone: device })}>Use {device}</Button>
+        {/if}
+      </div>
     </Row>
   </Group>
 
@@ -86,6 +89,11 @@
     display: flex;
     flex-direction: column;
     gap: var(--space-5);
+  }
+  .zone {
+    display: flex;
+    align-items: center;
+    gap: var(--space-3);
   }
   .value {
     color: var(--muted-foreground);

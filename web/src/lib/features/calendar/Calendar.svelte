@@ -4,7 +4,7 @@
   import { inTextField, toggleKey, type CalendarScrollTarget, type CalendarView, type Commands, type SelectionGroup, type SelectionItem } from "../../commands";
   import { uuidv7 } from "../../core/id";
   import { CalendarAccountState } from "../../core/pb/todopia/sync/v1/entities_pb";
-  import { dateOfEpochDay, formatDay, formatHour, formatMonthSpan, formatWeekday } from "../../core/time";
+  import { dateOfEpochDay, formatDay, formatHour, formatMonthSpan, formatTime, formatWeekday } from "../../core/time";
   import { headerOrder, itemKey, MIN_PACK_MIN, parseItemKey } from "../../model/calendar";
   import { MAX_DAYS, MAX_HEADER_LANES, MIN_DAYS, type CalendarViewKind } from "../../model/calendar-view";
   import type { DragItem } from "../../model/drop";
@@ -1151,7 +1151,11 @@
             onpreview={(r) => (nightPreview = r)}
           />
         {/if}
-        {#if todayAway}<NowLine minute={cal.nowMin} kind="dot" axis={a} />{/if}
+        {#if todayAway}
+          <NowLine minute={cal.nowMin} kind="dot" axis={a} />
+        {:else if !gestures.ghost && !draft}
+          <NowLine minute={cal.nowMin} kind="label" label={formatTime(cal.nowMin, prefs.hour12)} axis={a} />
+        {/if}
         {#if gestures.ghost || draft}
           {@const Marks = loadedDraft()?.GutterMarks}
           {#if Marks}<Marks schedule={gestures.ghost?.proposal.schedule ?? draft?.schedule} zone={cal.zone} hour12={prefs.hour12} axis={a} />{/if}
@@ -1213,7 +1217,7 @@
        default; ⌘K "Highlight weekends"): a step darker than the ground, quiet days (UX polish 2). Today's
        column has no wash (owner, UX polish 2: as in TickTick, only its date's highlight pill marks it, with the
        now line). */
-    --weekend-wash: light-dark(color-mix(in oklch, var(--foreground) 4%, transparent), color-mix(in oklch, black 22%, transparent));
+    --weekend-wash: light-dark(color-mix(in oklch, var(--foreground) 4%, transparent), color-mix(in oklch, var(--foreground) 1.6%, transparent));
     display: flex;
     flex: 1;
     flex-direction: column;
@@ -1386,13 +1390,20 @@
     display: contents;
   }
   .today-slot.away :global(.btn) {
-    background: var(--brand);
-    color: var(--brand-foreground);
+    background: var(--card);
+    color: var(--foreground);
+    font-weight: 500;
+    box-shadow:
+      inset 0 0 0 1px color-mix(in oklch, var(--border) 72%, transparent),
+      var(--shadow-xs);
   }
   @media (hover: hover) and (pointer: fine) {
     .today-slot.away :global(.btn:hover) {
-      background: color-mix(in oklab, var(--brand) 85%, var(--foreground));
-      color: var(--brand-foreground);
+      background: var(--accent);
+      color: var(--accent-foreground);
+      box-shadow:
+        inset 0 0 0 1px color-mix(in oklch, var(--border) 95%, transparent),
+        var(--shadow-sm);
     }
   }
   /* The period is also the way to jump (UX polish 4): a quiet button that opens "Go to date" (`g d`). */
@@ -1556,7 +1567,7 @@
     touch-action: manipulation;
   }
   .weekday {
-    color: color-mix(in oklch, var(--muted-foreground) 72%, transparent);
+    color: color-mix(in oklch, var(--muted-foreground) 60%, transparent);
     font-size: var(--text-11);
     font-weight: 500;
     letter-spacing: 0.06em;
@@ -1571,7 +1582,7 @@
     box-sizing: border-box;
     padding: 0 0.25rem;
     border-radius: var(--radius-full);
-    color: var(--foreground);
+    color: color-mix(in oklch, var(--foreground) 78%, transparent);
     font-size: var(--text-16);
     font-weight: 400;
     font-variant-numeric: tabular-nums lining-nums;
@@ -1591,8 +1602,9 @@
     }
   }
   /* Saturday and Sunday: the same faint wash as their columns. */
-  .date-cell.weekend {
-    background-color: var(--weekend-wash);
+  .date-cell.weekend:not(.today) .weekday,
+  .date-cell.weekend:not(.today) .day-num {
+    opacity: 0.72;
   }
   /* Today: the weekday in the text colour, the number in a highlight (`--brand`) mark: a circle, or the theme's control corners. */
   .date-cell.today .weekday {
@@ -1623,7 +1635,7 @@
     position: absolute;
     top: calc(var(--hour) / 24 * 100%);
     right: var(--space-2);
-    color: color-mix(in oklch, var(--muted-foreground) 52%, transparent);
+    color: color-mix(in oklch, var(--muted-foreground) 42%, transparent);
     font-size: var(--text-11);
     font-variant-numeric: tabular-nums;
     line-height: 1;

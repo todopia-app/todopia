@@ -1,6 +1,7 @@
 <script lang="ts">
+  import { onDestroy } from "svelte";
   import { address, catalog, type AssistantKey, type CatalogEntry } from "../../assistants";
-  import { Button } from "../../ui";
+  import { Button, Icon } from "../../ui";
   import AssistantMark from "./AssistantMark.svelte";
 
   // Settings → AI assistants, part 1: Connect (AI assistants spec §1.1). The intro (what an assistant can and cannot do),
@@ -18,25 +19,36 @@
   const entry = $derived(entries.find((e) => e.key === picked));
   const other = $derived(entries.find((e) => e.key === "other"));
   let copied = $state<"" | "Copied.">("");
+  let copiedKey = $state<"command" | "url" | "message">();
+  let copyTimer: ReturnType<typeof setTimeout> | undefined;
   let copyFailed = $state(false);
   /** The agent message's disclosure: open once copying the message failed, so its text can be selected. */
   let messageOpen = $state(false);
+  onDestroy(() => clearTimeout(copyTimer));
 
   function pick(e: CatalogEntry) {
     picked = e.key;
     copied = "";
+    copiedKey = undefined;
+    clearTimeout(copyTimer);
     copyFailed = false;
     messageOpen = false;
   }
 
   /** Whether the text reached the clipboard. */
-  async function copy(text: string): Promise<boolean> {
+  async function copy(text: string, key: "command" | "url" | "message"): Promise<boolean> {
     copied = "";
+    copiedKey = undefined;
+    clearTimeout(copyTimer);
     copyFailed = false;
     try {
       if (!clipboard) throw new Error("no clipboard");
       await clipboard.writeText(text);
       copied = "Copied.";
+      copiedKey = key;
+      copyTimer = setTimeout(() => {
+        copiedKey = undefined;
+      }, 1800);
       return true;
     } catch {
       // A page without the permission, an unfocused document, or no clipboard API on an insecure origin: the person
@@ -47,7 +59,7 @@
   }
 
   async function copyMessage(message: string) {
-    if (!(await copy(message))) messageOpen = true;
+    if (!(await copy(message, "message"))) messageOpen = true;
   }
 </script>
 
@@ -82,19 +94,23 @@
         <div><a class="cta" href={entry.oneClick.href}>{entry.oneClick.label}</a></div>
       {/if}
       <ol class="steps">
-        {#each entry.steps as step, i (i)}<li>{step}</li>{/each}
+        {#each entry.steps as step, i (i)}<li><span class="step-num" aria-hidden="true">{i + 1}</span><span>{step}</span></li>{/each}
       </ol>
       <div class="copies">
         {#if entry.command}
           {@const command = entry.command}
           <div class="copyable">
             <pre class="code commands">{#each command.split("\n") as line, i (i)}{i > 0 ? "\n" : ""}<span class="line">{line}</span>{/each}</pre>
-            <Button onclick={() => copy(command)}>Copy<span class="sr">{command.includes("\n") ? " the commands" : " the command"}</span></Button>
+            <button type="button" class="copy-btn" class:done={copiedKey === "command"} onclick={() => copy(command, "command")}>
+              {#if copiedKey === "command"}<Icon name="check" size={13} />Copied{:else}Copy<span class="sr">{command.includes("\n") ? " the commands" : " the command"}</span>{/if}
+            </button>
           </div>
         {/if}
         <div class="copyable">
           <code class="code address">{url}</code>
-          <Button variant="primary" onclick={() => copy(url)}>Copy<span class="sr"> the address</span></Button>
+          <button type="button" class="copy-btn" class:done={copiedKey === "url"} onclick={() => copy(url, "url")}>
+            {#if copiedKey === "url"}<Icon name="check" size={13} />Copied{:else}Copy<span class="sr"> the address</span>{/if}
+          </button>
         </div>
         <p class="note">You'll sign in to todopia and press Allow — no keys to copy.</p>
       </div>
@@ -102,7 +118,7 @@
         {@const message = entry.agentMessage}
         <div class="agent">
           <div class="agent-row">
-            <Button onclick={() => copyMessage(message)}>Copy a message for your agent</Button>
+            <Button onclick={() => copyMessage(message)}>{copiedKey === "message" ? "Copied ✓" : "Copy a message for your agent"}</Button>
             <p class="note">Paste it into {entry.name}: it connects todopia itself and shows today's plan.</p>
           </div>
           <!-- `open` + `ontoggle`, not `bind:open`: the binding's runtime helper would land in the shell's shared chunk. -->
@@ -112,8 +128,8 @@
           </details>
         </div>
       {/if}
-      <!-- Always in the tree, so the live region announces; out of the layout while it is empty. -->
-      <p class="note" class:sr={copied === ""} role="status">{copied}</p>
+      <!-- Screen-reader live announcement; visual feedback shows inline on the clicked button with zero layout shift. -->
+      <p class="sr" role="status">{copied}</p>
       {#if copyFailed}<p class="alert" role="alert">Couldn't copy. Select the text and copy it yourself.</p>{/if}
     </div>
   {/if}
@@ -147,16 +163,19 @@
     flex-direction: column;
     align-items: center;
     justify-content: center;
-    gap: var(--space-2);
+    gap: 0.4375rem;
     min-width: 0;
-    padding: var(--space-4) var(--space-2) var(--space-3);
+    padding: 0.875rem var(--space-2) 0.75rem;
     border: 0;
     border-radius: var(--radius-lg);
     background: var(--card);
     color: var(--card-foreground);
     font: inherit;
-    font-size: var(--text-13);
+    font-size: var(--text-12);
+    font-weight: 500;
     cursor: var(--cursor-hand);
+    box-shadow: inset 0 0 0 1px color-mix(in oklch, var(--border) 55%, transparent);
+    transition: background-color 120ms var(--ease-out), box-shadow 120ms var(--ease-out);
   }
   .name {
     max-width: 100%;
@@ -164,12 +183,22 @@
     text-overflow: ellipsis;
     white-space: nowrap;
   }
-  .tile:hover,
-  .another:hover {
-    background: color-mix(in oklab, var(--accent) 60%, var(--card));
+  .tile:hover {
+    background: color-mix(in oklab, var(--accent) 70%, var(--card));
+    box-shadow: inset 0 0 0 1px color-mix(in oklch, var(--border) 95%, transparent);
   }
-  .tile[aria-pressed="true"],
+  .another:hover {
+    border-color: color-mix(in oklch, var(--border) 95%, transparent);
+    background: var(--accent);
+    color: var(--foreground);
+  }
+  .tile[aria-pressed="true"] {
+    background: var(--accent);
+    color: var(--accent-foreground);
+    box-shadow: inset 0 0 0 1px color-mix(in oklch, var(--foreground) 32%, transparent);
+  }
   .another[aria-pressed="true"] {
+    border-color: color-mix(in oklch, var(--foreground) 32%, transparent);
     background: var(--accent);
     color: var(--accent-foreground);
     font-weight: 500;
@@ -179,20 +208,21 @@
     display: inline-flex;
     align-items: center;
     align-self: flex-start;
-    gap: var(--space-2);
-    height: 2rem;
-    margin-top: calc(var(--space-1) * -1);
-    padding: 0 var(--space-3) 0 var(--space-2);
-    border: 0;
+    gap: 0.375rem;
+    height: 1.875rem;
+    margin-top: 0;
+    padding: 0 0.6875rem 0 0.5625rem;
+    border: 1px solid color-mix(in oklch, var(--border) 55%, transparent);
     border-radius: var(--radius-control);
     background: transparent;
     color: var(--muted-foreground);
     font: inherit;
-    font-size: var(--text-13);
+    font-size: var(--text-12);
+    font-weight: 500;
     cursor: var(--cursor-hand);
   }
   .plus {
-    width: 1rem;
+    width: 0.875rem;
     text-align: center;
   }
   .tile:focus-visible,
@@ -209,44 +239,97 @@
     border-radius: var(--radius-lg);
     background: var(--card);
     color: var(--card-foreground);
+    box-shadow: inset 0 0 0 1px color-mix(in oklch, var(--border) 55%, transparent);
   }
   .steps {
     display: flex;
     flex-direction: column;
-    gap: var(--space-1);
+    gap: 0.5rem;
     margin: 0;
-    padding-left: var(--space-5);
+    padding: 0;
+    color: var(--secondary-foreground);
     font-size: var(--text-13);
-    list-style: decimal;
+    list-style: none;
   }
-  .steps li::marker {
-    color: var(--muted-foreground);
+  .steps li {
+    display: flex;
+    align-items: baseline;
+    gap: 0.625rem;
+  }
+  .step-num {
+    display: inline-flex;
+    flex: none;
+    align-items: center;
+    justify-content: center;
+    width: 1.25rem;
+    height: 1.25rem;
+    border-radius: var(--radius-full);
+    background: color-mix(in oklch, var(--foreground) 8%, transparent);
+    color: var(--secondary-foreground);
+    font-size: var(--text-11);
+    font-weight: 600;
+    font-variant-numeric: tabular-nums;
   }
   .copies {
     display: flex;
     flex-direction: column;
-    gap: var(--space-2);
+    gap: 0.5rem;
   }
   .copyable {
     display: flex;
     flex-wrap: wrap;
     align-items: center;
-    gap: var(--space-2);
+    gap: 0.5rem;
   }
   .code {
     flex: 1 1 14rem;
     min-width: 0;
     margin: 0;
-    padding: var(--space-2) var(--space-3);
-    border-radius: var(--radius-sm);
-    background: var(--muted);
+    padding: 0.4375rem 0.75rem;
+    border: 1px solid color-mix(in oklch, var(--border) 78%, transparent);
+    border-radius: var(--radius-control);
+    background: var(--background);
+    color: var(--foreground);
     font-family: var(--font-mono);
     font-size: var(--text-12);
     white-space: pre-wrap;
     overflow-wrap: anywhere;
   }
   .address {
-    font-weight: 600;
+    font-weight: 500;
+  }
+  .copy-btn {
+    display: inline-flex;
+    flex: none;
+    align-items: center;
+    justify-content: center;
+    gap: 0.25rem;
+    min-width: 4.5rem;
+    height: 2rem;
+    padding: 0 0.75rem;
+    border: 0;
+    border-radius: var(--radius-control);
+    background: var(--background);
+    color: var(--foreground);
+    font: inherit;
+    font-size: var(--text-12);
+    font-weight: 500;
+    cursor: var(--cursor-hand);
+    box-shadow:
+      inset 0 0 0 1px color-mix(in oklch, var(--border) 82%, transparent),
+      var(--shadow-xs);
+  }
+  .copy-btn.done {
+    color: var(--pop-green-ink);
+  }
+  @media (hover: hover) and (pointer: fine) {
+    .copy-btn:hover {
+      background: var(--accent);
+      color: var(--accent-foreground);
+      box-shadow:
+        inset 0 0 0 1px color-mix(in oklch, var(--border) 95%, transparent),
+        var(--shadow-sm);
+    }
   }
   /* One command a line; a long one wraps under its own start, indented, so it never reads as the next command. */
   .commands {
@@ -288,13 +371,24 @@
     display: inline-flex;
     align-items: center;
     height: 2rem;
-    padding: 0 var(--space-4);
+    padding: 0 0.875rem;
     border-radius: var(--radius-control);
-    background: var(--primary);
-    color: var(--primary-foreground);
+    background: var(--background);
+    color: var(--foreground);
     font-size: var(--text-13);
-    font-weight: 600;
+    font-weight: 500;
     text-decoration: none;
+    box-shadow:
+      inset 0 0 0 1px color-mix(in oklch, var(--border) 82%, transparent),
+      var(--shadow-xs);
+  }
+  @media (hover: hover) and (pointer: fine) {
+    .cta:hover {
+      background: var(--accent);
+      box-shadow:
+        inset 0 0 0 1px color-mix(in oklch, var(--border) 95%, transparent),
+        var(--shadow-sm);
+    }
   }
   .note,
   .alert {
