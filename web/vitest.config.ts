@@ -159,6 +159,8 @@ export default defineConfig({
           expect: { poll: { timeout: 5_000 } },
           include: [
             "src/lib/features/calendar/**/*.browser.test.ts",
+            // The sidebar resize handle: pointer capture, the release and the double-click (2026-12-16) in both engines.
+            "src/app/SidebarResizer.browser.test.ts",
             // The completion moment (2026-11-18): the rays' individual `rotate` and the flash on WebKit too.
             "src/lib/ui/Checkbox.browser.test.ts",
             "src/lib/ui/MonthGrid.browser.test.ts",

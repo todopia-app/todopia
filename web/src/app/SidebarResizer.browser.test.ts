@@ -140,32 +140,49 @@ describe("SidebarResizer", () => {
     expect(panelWidth()).toBe(240);
   });
 
+  /**
+   * The real mouse through CDP (Chromium only): `steps` are `[type, x]` in the test page's pixels, sent in order; the
+   * test runs in an iframe that may be offset and scaled, and CDP input is in the top page's pixels.
+   */
+  async function mouse(steps: [type: "mousePressed" | "mouseMoved" | "mouseReleased", x: number][], clickCount = 1) {
+    const frame = window.frameElement!.getBoundingClientRect();
+    const scale = frame.width / innerWidth;
+    const y = handle().element().getBoundingClientRect().top + 100;
+    for (const [type, x] of steps)
+      await cdp().send("Input.dispatchMouseEvent", {
+        type,
+        x: frame.left + x * scale,
+        y: frame.top + y * scale,
+        button: "left",
+        buttons: type === "mouseReleased" ? 0 : 1,
+        clickCount,
+      });
+  }
+  const centre = () => {
+    const box = handle().element().getBoundingClientRect();
+    return box.left + box.width / 2;
+  };
+
   // After a drag the handle sits under the pointer, so grabbing it again at once is the platform's second click
   // (clickCount 2): the browser ends that drag with a `dblclick`, which must not reset the width just committed.
   it.runIf(server.browser === "chromium")("a second drag straight after the first keeps its width (no double-click reset)", async () => {
     await setup();
-    // CDP input is in the top page's pixels: the test runs in an iframe that may be offset and scaled.
-    const frame = window.frameElement!.getBoundingClientRect();
-    const scale = frame.width / innerWidth;
-    const at = (x: number, y: number) => ({ x: frame.left + x * scale, y: frame.top + y * scale });
-    const box = handle().element().getBoundingClientRect();
-    const y = box.top + 100;
-    const press = async (x0: number, x1: number, clickCount: number) => {
-      const send = (type: "mousePressed" | "mouseMoved" | "mouseReleased", x: number, buttons: number) =>
-        cdp().send("Input.dispatchMouseEvent", { type, ...at(x, y), button: "left", buttons, clickCount });
-      await send("mousePressed", x0, 1);
-      for (let x = x0; x !== x1; x += Math.sign(x1 - x0) * 10) await send("mouseMoved", x, 1);
-      await send("mouseMoved", x1, 1);
-      await send("mouseReleased", x1, 0);
-    };
-    const x = box.left + box.width / 2;
-    await press(x, x - 80, 1);
+    const x = centre();
+    await mouse([["mousePressed", x], ["mouseMoved", x - 40], ["mouseMoved", x - 80], ["mouseReleased", x - 80]]);
     await expect.poll(() => view.width).toBe(400);
     // The handle moved with the panel: it is under the pointer again.
-    await press(x - 80, x - 120, 2);
+    await mouse([["mousePressed", x - 80], ["mouseMoved", x - 100], ["mouseMoved", x - 120], ["mouseReleased", x - 120]], 2);
     await expect.poll(() => view.width).toBe(440);
     await new Promise((r) => setTimeout(r, 50));
     expect(view.width).toBe(440);
   });
-});
 
+  // A quick flick: the release may come further on than the last move the page saw; the width is where it was let go.
+  it.runIf(server.browser === "chromium")("a release beyond the last move commits the release's place", async () => {
+    await setup();
+    const x = centre();
+    await mouse([["mousePressed", x], ["mouseMoved", x - 40], ["mouseReleased", x - 120]]);
+    await expect.poll(() => view.width).toBe(440);
+    expect(panelWidth()).toBe(440);
+  });
+});

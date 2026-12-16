@@ -79,6 +79,13 @@
     }
   }
 
+  // A quick flick can be let go further on than the last move the page saw: the width is where the pointer was released.
+  function onpointerup(e: PointerEvent) {
+    if (!drag || e.pointerId !== drag.id) return;
+    onpointermove(e);
+    end(true);
+  }
+
   function end(commitIt: boolean) {
     const d = drag;
     if (!d) return;
@@ -137,7 +144,7 @@
   title="Drag to resize, double-click to reset ({SIDEBAR_DEFAULT_WIDTH} px)"
   {onpointerdown}
   {onpointermove}
-  onpointerup={() => end(true)}
+  {onpointerup}
   onpointercancel={() => end(false)}
   onlostpointercapture={() => end(false)}
   ondblclick={() => {
