@@ -52,7 +52,7 @@ import {
   siblingsOf,
   taskDepth,
   trashTask,
-  unlinkGoal,
+  linkGoal,
   type ClosedStatus,
   type Priority,
 } from "../../model/task";
@@ -1083,8 +1083,10 @@ const placeable = (ctx: CommandContext, parentId: string | null, except?: string
  */
 function placeTask(e: TaskRepo, t: Task, listId: string, parentId: string | null, siblings: readonly Task[], at: number): Mutation[] {
   const drop = keyForDrop(siblings, t.id, at);
-  // Into another list without a live goal: a step of that list's goal, in the same mutation (ADR 0076).
-  const mutations = [moveTask(t, { listId, parentTaskId: parentId, sortKey: drop.sortKey, goalId: stampedGoal(e, t, listId) })];
+  // Into another list without a live goal: a step of that list's goal (ADR 0076), a link of its own beside the move, so
+  // a link the server refuses (the goal trashed elsewhere) never takes the move with it.
+  const goal = stampedGoal(e, t, listId);
+  const mutations = [moveTask(t, { listId, parentTaskId: parentId, sortKey: drop.sortKey }), ...(goal === undefined ? [] : [linkGoal(t, goal)])];
   if (drop.kind === "rebalance") {
     const byId = new Map(siblings.map((x) => [x.id, x]));
     for (const c of drop.changed) {
@@ -1284,7 +1286,7 @@ function unlinkGoalStep(ctx: CommandContext, a: CommandArgs["task.unlinkGoalTo"]
   if (place === null) return null;
   // Onto a list with a goal it leaves its goal for that one; onto its own goal's list it stays (ADR 0076).
   const next = a.to.kind === "task-move" ? listGoal(ctx.engine, a.to.listId) : "";
-  if (next !== t.goalId) return [unlinkGoal(t, next), ...place];
+  if (next !== t.goalId) return [linkGoal(t, next), ...place];
   return place.length > 0 ? place : null;
 }
 

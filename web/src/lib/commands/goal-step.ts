@@ -119,7 +119,8 @@ export const steps: { [K in GoalStepId]: (ctx: CommandContext, a: CommandArgs[K]
     const l = ctx.engine.lists.get(a.id);
     if (l === undefined || l.goalId === a.goalId) return null;
     const g = liveGoal(ctx.engine, a.goalId);
-    const n = g === undefined ? 0 : linkableTasks(ctx.engine, a.id).length;
+    // Only a list without a live goal is asked: changing one goal for another links nothing (spec §6).
+    const n = g === undefined || liveGoal(ctx.engine, l.goalId) !== undefined ? 0 : linkableTasks(ctx.engine, a.id).length;
     if (n === 0) return steps["list.applyGoal"](ctx, { ...a, link: false });
     const question = {
       title: `Link ${n} open ${n === 1 ? "task" : "tasks"} of “${l.name}” to “${g!.title}”?`,

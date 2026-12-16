@@ -791,11 +791,12 @@ func TestCreateTasksTakeTheListGoal(t *testing.T) {
 		{"title": "Post", "list": "Posts"},
 		{"title": "Calm", "list": "Quiet"},
 		{"title": "Elsewhere"},
+		{"title": "A note", "list": "Launch", "status": "note"},
 	})
-	if len(out.Done) != 5 {
+	if len(out.Done) != 6 {
 		t.Fatalf("done %+v", out.Done)
 	}
-	for i, want := range []*uuid.UUID{&goal, &goal, &goal, nil, nil} {
+	for i, want := range []*uuid.UUID{&goal, &goal, &goal, nil, nil, nil} {
 		got := e.stored(out.Done[i].ID).GoalID
 		if (got == nil) != (want == nil) || (got != nil && *got != *want) {
 			t.Errorf("%s: goal %v, want %v", out.Done[i].Title, got, want)

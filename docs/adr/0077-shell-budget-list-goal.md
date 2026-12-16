@@ -23,14 +23,14 @@ Measured with `size-limit` after `pnpm build` (gz):
 | Tree | App shell | Goal step |
 |---|---|---|
 | `main` (`804f8b5d`, limits 207.25 KB / 2.25 KB) | 207.17 KB | ≈ 2.0 KB |
-| `feat/list-goal` with the question moved into the goal step | **207.71 KB** | **2.55 KB** |
+| `feat/list-goal` with the question moved into the goal step | **207.67 KB** | **2.56 KB** |
 
 ## Decision
 
-1. **The app shell budget is 207.75 KB gz** (207.25 KB before): 207.71 KB, rounded up to the next 0.25 KB.
-2. **The goal step's budget is 2.75 KB** (2.25 KB before): 2.55 KB with the list goal's question and builders.
+1. **The app shell budget is 207.75 KB gz** (207.25 KB before): 207.67 KB, rounded up to the next 0.25 KB.
+2. **The goal step's budget is 2.75 KB** (2.25 KB before): 2.56 KB with the list goal's question and builders.
 
 ## Consequences
 
-- About 0.04 KB of shell headroom: the next shell feature needs a cut or its own ADR.
+- About 0.08 KB of shell headroom: the next shell feature needs a cut or its own ADR.
 - `connect` is over its 4.5 KB limit on `main` already (4.86 KB); not this change's, left to its owner.

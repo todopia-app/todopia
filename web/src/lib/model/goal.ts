@@ -1,4 +1,4 @@
-import type { Goal, GoalCheckin, Task } from "../core/pb/todopia/sync/v1/entities_pb";
+import { TaskStatus, type Goal, type GoalCheckin, type Task } from "../core/pb/todopia/sync/v1/entities_pb";
 import { compareOrder } from "../core/order";
 import type { SyncEngine } from "../sync";
 import type { Hue } from "./list";
@@ -48,10 +48,11 @@ export function listGoal(e: Pick<SyncEngine, "lists" | "goals">, listId: string)
 
 /**
  * The goal a task moved into `listId` is linked to in the same mutation (ADR 0076): its new list's goal when it changes
- * list and has no live goal of its own; undefined when nothing is written (a task keeps a goal it has).
+ * list and has no live goal of its own; undefined when nothing is written (a task keeps a goal it has, a note takes none).
  */
 export function stampedGoal(e: Pick<SyncEngine, "lists" | "goals">, t: Task, listId: string): string | undefined {
-  if (t.listId === listId || liveGoal(e, t.goalId) !== undefined) return undefined;
+  // A note is never a step (no checkbox): it takes no goal.
+  if (t.listId === listId || t.status === TaskStatus.NOTE || liveGoal(e, t.goalId) !== undefined) return undefined;
   return listGoal(e, listId) || undefined;
 }
 

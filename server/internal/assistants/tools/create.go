@@ -258,9 +258,12 @@ func (b *creation) plan(ctx context.Context) error {
 	for i, it := range b.items {
 		b.place(it)
 		f := task.Facts{ListFound: true, ListLive: true, ListSameWS: true, AncestorIDs: it.ancestors, SubtreeHeight: 1}
-		// A task put in a list with a goal is a step of it (ADR 0076), as the web's task.create: a live goal of this
-		// workspace, read with the lists.
-		if it.t.GoalID = b.goals.of(it.t.ListID); it.t.GoalID != nil {
+		// A task put in a list with a goal is a step of it (ADR 0076), as the web's task.create (a note takes none): a
+		// live goal of this workspace, read with the lists.
+		if it.t.Status != task.StatusNote { // a note is never a step
+			it.t.GoalID = b.goals.of(it.t.ListID)
+		}
+		if it.t.GoalID != nil {
 			f.GoalChecked, f.GoalFound, f.GoalLive, f.GoalSameWS = true, true, true, true
 		}
 		if it.t.ParentTaskID != nil {

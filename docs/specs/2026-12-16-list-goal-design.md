@@ -60,12 +60,15 @@ key, as `task.goal_id` (ADR 0069 §4 applies as written):
   an ⌥-drag copy whose original has no goal. A copy keeps its original's goal. "+ Add a step" passes its goal and is
   unchanged.
 - **Move.** Every command that changes a task's `list_id` links `listGoal(new list)` to each moved task that has no
-  live goal, in the same mutation. Subtasks that move with their parent are moved tasks. A task whose list does not
-  change (a reorder within the list) is untouched.
+  live goal, as an UPDATE of its own in the same step (one undo step): a link the server refuses — the goal trashed on
+  another device while this one was offline — never takes the move with it. Subtasks that move with their parent are
+  moved tasks. A task whose list does not change (a reorder within the list) is untouched.
+- **Notes.** A note is never a step (it has no checkbox): it takes no goal on create, move or copy.
 - **A step dragged from the goal page onto a list** (`task.unlinkGoalTo`, owner 2026-12-14) leaves its goal and then
   takes the target list's goal; onto a list without a goal it leaves the goal as today.
-- **The assistants' tools** (`create_tasks`, `update_tasks` moving a task) apply the same rule on the server, so a task
-  the owner asks Claude to add to Launch is a step too.
+- **The assistants' tools** (`create_tasks`, `update_tasks` moving a task, its live subtasks too) apply the same rule on
+  the server, so a task the owner asks Claude to add to Launch is a step too. Their push follows their read at once, so
+  the moved task's link rides in its move's UPDATE.
 
 ## 6. Commands and UI
 

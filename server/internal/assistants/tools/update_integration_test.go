@@ -1001,3 +1001,36 @@ func TestUpdateMoveTakesTheListGoal(t *testing.T) {
 		t.Fatalf("a task already in the list was linked: %v", g)
 	}
 }
+
+// A parent update_tasks moves into a list with a goal takes it, and so do its live subtasks without a live goal of
+// their own (they move with it); a note takes none (ADR 0076).
+func TestUpdateMoveLinksSubtasksButNotNotes(t *testing.T) {
+	e := newEnv(t)
+	a := e.account()
+	goal, other, launch, p, k1, k2, note := uuid.New(), uuid.New(), uuid.New(), uuid.New(), uuid.New(), uuid.New(), uuid.New()
+	mkGoal := func(id uuid.UUID, title string) *pb.Mutation {
+		return &pb.Mutation{ClientMutId: uuid.NewString(), Entity: pb.EntityKind_ENTITY_KIND_GOAL, Id: id.String(), Op: pb.Op_OP_CREATE,
+			Mask:  mask("title", "color", "start_date", "target_value", "sort_key"),
+			Patch: &pb.Mutation_Goal{Goal: &pb.Goal{Title: title, Color: "green", StartDate: "2026-12-01", TargetValue: 100, SortKey: "a" + title}}}
+	}
+	l := newList(launch, uuid.Nil, "Launch", "", "b")
+	l.GetList().GoalId = goal.String()
+	l.Mask.Paths = append(l.Mask.Paths, "goal_id")
+	e.apply(a, mkGoal(goal, "todopia"), mkGoal(other, "other"), l,
+		task(p, a.inbox, "Parent"), task(k1, a.inbox, "Kid", under(p)), task(k2, a.inbox, "Owned kid", under(p), stepOf(other)),
+		task(note, a.inbox, "A note", status(pb.TaskStatus_TASK_STATUS_NOTE)))
+	cs := e.connect(a.token, "")
+	e.update(cs, []map[string]any{{"id": p.String(), "list": "Launch"}, {"id": note.String(), "list": "Launch"}})
+	for _, c := range []struct {
+		id   uuid.UUID
+		want *uuid.UUID
+	}{{p, &goal}, {k1, &goal}, {k2, &other}, {note, nil}} {
+		got := e.stored(c.id.String())
+		if got.ListID != launch {
+			t.Fatalf("%s not moved: %v", got.Title, got.ListID)
+		}
+		if (got.GoalID == nil) != (c.want == nil) || (got.GoalID != nil && *got.GoalID != *c.want) {
+			t.Errorf("%s: goal %v, want %v", got.Title, got.GoalID, c.want)
+		}
+	}
+}

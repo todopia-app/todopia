@@ -16,8 +16,9 @@ one goal through `Task.goal_id`, read by the goal page, the calendar card, the s
    word for word: checked on CREATE and when it changes, a trashed goal reads as none, the goal's PURGE clears it on
    every list linked to it (UPDATE change rows). No protocol bump: an older client's list update is masked.
 2. **It is a default, not a live link.** A client links a task to its list's goal (the list's own, else the nearest
-   ancestor list's) when the task is created there without a goal or moved there without a live goal, in the same
-   mutation as the create or the move. Nothing ever reads a task's goal through its list. A task with a goal keeps it;
+   ancestor list's) when the task is created there without a goal (in its CREATE) or moved there without a live goal
+   (an UPDATE of its own beside the move, in the same undo step, so a link refused because the goal was trashed on
+   another device never rolls the move back). A note takes none. Nothing ever reads a task's goal through its list. A task with a goal keeps it;
    changing or clearing a list's goal changes no task; setting it may link the list's open tasks without a goal, after
    a question, in the same undo step.
 3. **The server never stamps a task by itself.** Its sync apply checks `Task.goal_id` as before; only the assistants'

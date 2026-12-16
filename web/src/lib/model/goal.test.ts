@@ -1,4 +1,5 @@
 import { describe, expect, it } from "vitest";
+import { TaskStatus } from "../core/pb/todopia/sync/v1/entities_pb";
 import { fakeEngine } from "../../../test/commands-fixtures";
 import { goal, goalCheckin, list, task, ts } from "../../../test/sync-fixtures";
 import { formatCompact, goalProgress, latestValue, progress, goalsInOrder, listGoal, liveGoal, stampedGoal } from "./goal";
@@ -95,5 +96,6 @@ describe("listGoal and stampedGoal (ADR 0076: a list's goal is the default goal 
     expect(stampedGoal(e, task("c", { listId: "plain", goalId: "g2" }), "leaf")).toBeUndefined();
     expect(stampedGoal(e, task("d", { listId: "leaf" }), "leaf")).toBeUndefined();
     expect(stampedGoal(e, task("e", { listId: "leaf" }), "plain")).toBeUndefined();
+    expect(stampedGoal(e, task("n", { listId: "plain", status: TaskStatus.NOTE }), "leaf")).toBeUndefined();
   });
 });

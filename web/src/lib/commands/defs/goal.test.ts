@@ -512,6 +512,13 @@ describe("list.setGoal (ADR 0076: a list's goal is the default goal of its tasks
     expect(c.engine.lists.get("launch")!.goalId).toBe("");
     expect(c.ui.ask).not.toHaveBeenCalled();
     expect(goalOf(c, "a")).toBe("");
+    // Changing it from one goal to another asks nothing and links nothing (spec §6).
+    const g = on();
+    g.engine.lists.set("launch", { ...g.engine.lists.get("launch")!, goalId: "g2" });
+    expect(g.cmds.run("list.setGoal", { id: "launch", goalId: "g1" })).toBe("ran");
+    expect(g.ui.ask).not.toHaveBeenCalled();
+    expect(g.engine.lists.get("launch")!.goalId).toBe("g1");
+    expect(goalOf(g, "a")).toBe("");
   });
 
   it("the list's own goal is a run that writes nothing (the menu's checked row); a trashed goal and a missing list are unavailable; ⌘K names the goal", () => {

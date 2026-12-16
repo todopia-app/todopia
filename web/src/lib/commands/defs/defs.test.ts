@@ -9540,6 +9540,27 @@ describe("a list's goal: tasks created in or moved into the list take it (ADR 00
     expect(f.engine.tasks.get("stale")!.goalId).toBe("g1");
   });
 
+  it("the link is an UPDATE of its own beside the move: a link refused (its goal trashed elsewhere) never takes the move with it", () => {
+    const f = setup({
+      goals,
+      lists,
+      tasks: [top("p", "a", { listId: "plain" }), task("k", { listId: "plain", parentTaskId: "p", sortKey: "a", status: T })],
+    });
+    f.cmds.run("task.move", { id: "p", listId: "launch", parentId: null, index: 0 });
+    const step = f.engine.calls.at(-1)!;
+    for (const m of step) {
+      const paths = [...(m.mask?.paths ?? [])];
+      expect(paths.includes("goal_id") && paths.includes("list_id")).toBe(false);
+    }
+    expect(step.filter((m) => m.mask?.paths.includes("goal_id")).map((m) => m.id).sort()).toEqual(["k", "p"]);
+  });
+
+  it("a note moved into the list takes no goal (a note is never a step)", () => {
+    const f = setup({ goals, lists, tasks: [top("n", "a", { listId: "plain", status: TaskStatus.NOTE })] });
+    f.cmds.run("task.move", { id: "n", listId: "launch", parentId: null, index: 0 });
+    expect(f.engine.tasks.get("n")).toMatchObject({ listId: "launch", goalId: "" });
+  });
+
   it("a reorder within the list writes no goal", () => {
     const f = setup({ goals, lists, tasks: [top("a", "a", { listId: "launch" }), top("b", "b", { listId: "launch" })] });
     f.cmds.run("task.move", { id: "b", listId: "launch", parentId: null, index: 0 });

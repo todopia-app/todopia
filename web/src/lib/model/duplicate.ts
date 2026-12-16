@@ -105,8 +105,8 @@ export function copyTree(
         schedule: undated ? { kind: "none" } : schedule,
         ...(undated ? { status } : { reminders }),
         headerSortKey: note ? "" : rest.headerSortKey,
-        // Its original's live goal, else its new list's (ADR 0076).
-        goalId: liveGoal(e, o.goalId) !== undefined ? o.goalId : listGoal(e, at.listId),
+        // Its original's live goal, else its new list's (ADR 0076); a note takes none.
+        goalId: liveGoal(e, o.goalId) !== undefined ? o.goalId : note ? "" : listGoal(e, at.listId),
       }),
       ...rest.tagIds.map((g) => addTag(id, g)),
     );

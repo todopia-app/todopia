@@ -97,7 +97,7 @@
     - **Place:** `list` an id or a name in any case (`named`; two lists of that name: refused, asking for the id), the
       Inbox when absent; `parent` the ref of a task **earlier** in the call or an existing task's id (another
       account's reads as unknown, a trashed one is refused); a subtask is in its parent's list (a different `list` is
-      refused). A task put in a list with a goal takes it (ADR 0076: the list's live goal, else the nearest ancestor
+      refused). A task put in a list with a goal takes it, a note excepted (ADR 0076: the list's live goal, else the nearest ancestor
       list's, `listgoal.go` over `AssistantListNames`' `live_goal_id`; `TestCreateTasksTakeTheListGoal`). Under an
       existing closed parent the closed chain reopens in the same push (the web's `reopenUnder`:
       to do, or into the backlog with its date, repeat and reminders cleared under a backlog ancestor), once per call
@@ -176,8 +176,9 @@
       occurrence without a date.
     - **Fields, as the web's builders**, applied in the order the web's commands would run (`fields`, ruling R30): the
       place first (the move; a task moved into another list without a live goal (`AssistantLiveGoalIDs`) takes that
-      list's goal in the same UPDATE, ADR 0076 — its subtasks follow on the server's cascade without one,
-      `TestUpdateMoveTakesTheListGoal`), then a status that opens the task (to do: a reopen, out of the backlog, a note made a
+      list's goal in the same UPDATE, ADR 0076, and its live subtasks without one take it by `goal_id` UPDATEs (their
+      list is the server's cascade); a note takes none — `TestUpdateMoveTakesTheListGoal`,
+      `TestUpdateMoveLinksSubtasksButNotNotes`), then a status that opens the task (to do: a reopen, out of the backlog, a note made a
       task — so a reopen reopens the new parent's closed chain, never the old one's), then the field groups (the row's
       UPDATEs merged into one, R27, unless a status change of the row comes between), then a status that closes it or
       puts it into the backlog or a note (so it keeps what the patch gave it). Each: title (`renameTask`, cleaned, not empty), description (`setDescription`, NUL

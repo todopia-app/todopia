@@ -770,14 +770,27 @@ func (u *update) move(i int, h task.Task, listArg, parentArg *string) error {
 	x := h
 	x.ListID, x.ParentTaskID, x.SortKey = listID, parent, key
 	// Moved into another list without a live goal: a step of that list's goal (ADR 0076), as the web's placeTask.
-	if listID != h.ListID && (h.GoalID == nil || !u.liveGoals[*h.GoalID]) {
-		if g := u.goals.of(listID); g != nil {
-			x.GoalID = g
-			paths = append(paths, "goal_id")
-		}
+	goal := u.goals.of(listID)
+	if listID != h.ListID && goal != nil && u.takesGoal(h) {
+		x.GoalID = goal
+		paths = append(paths, "goal_id")
 	}
 	if err := u.field(i, repeat.Edit{Op: planner.OpUpdate, Task: x, Paths: paths}); err != nil {
 		return err
+	}
+	// Its live subtasks follow it on the server's cascade; those without a live goal take the list's too, as the web's
+	// subtreeListMoves (their list_id is the cascade's, so only goal_id is written).
+	if listID != h.ListID && goal != nil {
+		var links []repeat.Edit
+		u.w.walk(h.ID, func(c task.Task) {
+			if u.takesGoal(c) {
+				c.GoalID = goal
+				links = append(links, repeat.Edit{Op: planner.OpUpdate, Task: c, Paths: []string{"goal_id"}})
+			}
+		})
+		if err := u.emitAll(i, links); err != nil {
+			return err
+		}
 	}
 	if h.Status.Closed() {
 		return nil
@@ -1641,6 +1654,12 @@ func (w *world) grow(id uuid.UUID, key string, live bool) {
 	if live && key > e.live {
 		e.live = key
 	}
+}
+
+// takesGoal reports whether a task moved into a list with a goal takes it (ADR 0076): it has no live goal of its own
+// and is no note (a note is never a step).
+func (u *update) takesGoal(t task.Task) bool {
+	return t.Status != task.StatusNote && (t.GoalID == nil || !u.liveGoals[*t.GoalID])
 }
 
 // writePaths writes src's fields at paths (a mutation's mask) into dst.

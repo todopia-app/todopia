@@ -480,6 +480,7 @@ describe("copyTree and a list's goal (ADR 0076)", () => {
         task("own", { listId: "plain", sortKey: "b", status: TaskStatus.TODO, goalId: "g2" }),
         task("stale", { listId: "plain", sortKey: "c", status: TaskStatus.TODO, goalId: "old" }),
         task("kid", { listId: "plain", parentTaskId: "free", sortKey: "a", status: TaskStatus.TODO }),
+        task("note", { listId: "plain", sortKey: "d", status: TaskStatus.NOTE }),
       ],
     });
     const into = (id: string, listId: string) => creates(copyTree(e, e.tasks.get(id)!, root(e.tasks.get(id)!, { listId, parentId: null }), NO_DEFAULTS, counter()).mutations).map((m) => v(m).goalId);
@@ -487,5 +488,6 @@ describe("copyTree and a list's goal (ADR 0076)", () => {
     expect(into("own", "launch")).toEqual(["g2"]);
     expect(into("stale", "launch")).toEqual(["g1"]);
     expect(into("free", "plain")).toEqual(["", ""]);
+    expect(into("note", "launch")).toEqual([""]);
   });
 });

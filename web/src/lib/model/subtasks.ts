@@ -4,7 +4,7 @@ import type { SyncEngine } from "../sync";
 import { intoBacklog, isScheduled, openStatusUnder } from "./backlog";
 import { stampedGoal } from "./goal";
 import { listTreeOrder } from "./sidebar";
-import { closeTask, isClosed, isNote, setDone, setTaskList, trashTask, type ClosedStatus } from "./task";
+import { closeTask, isClosed, isNote, linkGoal, setDone, setTaskList, trashTask, type ClosedStatus } from "./task";
 import { inboxId } from "./tasks";
 
 // Subtask completion rules (M2c spec §2, §5.1), pure over the engine. They only compute the
@@ -135,8 +135,11 @@ export function subtreeListMoves(e: Pick<SyncEngine, "childrenOf" | "lists" | "g
     for (const c of e.childrenOf(parent)) {
       if (c.deletedAt || seen.has(c.id)) continue;
       seen.add(c.id);
-      // A subtask without a live goal takes its new list's (ADR 0076), as its parent does.
-      if (c.listId !== listId) out.push(setTaskList(c, listId, stampedGoal(e, c, listId)));
+      if (c.listId !== listId) {
+        // A subtask without a live goal takes its new list's (ADR 0076), as its parent does: a link of its own.
+        const g = stampedGoal(e, c, listId);
+        out.push(setTaskList(c, listId), ...(g === undefined ? [] : [linkGoal(c, g)]));
+      }
       walk(c.id);
     }
   };
