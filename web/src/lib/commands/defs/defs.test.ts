@@ -231,6 +231,8 @@ describe("registry", () => {
         "list.pickCover",
         "list.setCover",
         "list.removeCover",
+        "list.setGoal",
+        "list.applyGoal",
         "list.move",
         "list.pickParent",
         "list.delete",

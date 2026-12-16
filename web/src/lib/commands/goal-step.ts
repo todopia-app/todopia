@@ -1,9 +1,9 @@
 import type { Mutation } from "../core/pb/todopia/sync/v1/sync_pb";
 import { deviceZone, isoOfEpochDay, wallClock } from "../core/time";
 import { checkinDay, goalsInOrder, liveGoal, type GoalFields } from "../model/goal";
-import { createCheckin, createGoal, openSteps, purgeCheckin, readRows, roundValue, setStepKey, setTaskGoal, stepDropKeys, trashGoal, updateCheckin, updateGoal } from "../model/goal-edit";
+import { createCheckin, createGoal, linkableTasks, openSteps, purgeCheckin, readRows, roundValue, setListGoal, setStepKey, setTaskGoal, stepDropKeys, trashGoal, updateCheckin, updateGoal } from "../model/goal-edit";
 import { endSortKey } from "../model/task";
-import type { CommandArgs, CommandContext, CommandResult } from "./types";
+import type { CommandArgs, CommandContext, CommandResult, EffectOutcome } from "./types";
 
 // The goal commands' steps (goals spec §6.8, §8), a lazy chunk of their own (`assets/goal-step-[hash].js`, with
 // `model/goal-edit`, as the list set step): the shell keeps the commands' ids, titles, `when` and keys, and loads this
@@ -13,7 +13,7 @@ import type { CommandArgs, CommandContext, CommandResult } from "./types";
 // imports nothing of `defs/` (which loads it: a cycle), only `core`, `model` and `./types` (types).
 
 /** The commands whose run is a step of this chunk. */
-export type GoalStepId = "goal.create" | "goal.edit" | "goal.delete" | "goal.reorder" | "goal.log" | "goal.editCheckin" | "goal.deleteCheckin" | "task.setGoal" | "task.orderStep";
+export type GoalStepId = "goal.create" | "goal.edit" | "goal.delete" | "goal.reorder" | "goal.log" | "goal.editCheckin" | "goal.deleteCheckin" | "task.setGoal" | "task.orderStep" | "list.setGoal" | "list.applyGoal";
 
 /** Today's `YYYY-MM-DD` on the device's clock, the way the calendar's today is (a check-in dates by it). */
 const today = (ctx: CommandContext): string => isoOfEpochDay(wallClock(ctx.now().getTime(), deviceZone()).day);
@@ -31,6 +31,12 @@ function rounded<F extends Partial<GoalFields>>(f: F): F {
 }
 
 const data = (...mutations: Mutation[]): CommandResult => ({ kind: "data", mutations });
+
+/** `list.setGoal`'s question's two answers (ADR 0075); Cancel is the dialog's. */
+const LINK_CHOICES = [
+  { value: "link", label: "Link tasks" },
+  { value: "new", label: "Only new tasks" },
+];
 
 /** Each command's step, by its id. */
 export const steps: { [K in GoalStepId]: (ctx: CommandContext, a: CommandArgs[K]) => CommandResult | null } = {
@@ -105,6 +111,35 @@ export const steps: { [K in GoalStepId]: (ctx: CommandContext, a: CommandArgs[K]
       return t !== undefined && !t.deletedAt && t.goalId !== a.goalId ? [setTaskGoal(t, a.goalId)] : [];
     });
     return mutations.length === 0 ? null : data(...mutations);
+  },
+
+  // Setting a live goal on a list whose open tasks (its own and its inheriting sublists') have none asks whether to link
+  // them, then runs `list.applyGoal` (one undo step); nothing to link, or clearing, applies at once (ADR 0075).
+  "list.setGoal": (ctx, a) => {
+    const l = ctx.engine.lists.get(a.id);
+    const g = liveGoal(ctx.engine, a.goalId);
+    const n = l === undefined || g === undefined ? 0 : linkableTasks(ctx.engine, a.id).length;
+    if (n === 0) return steps["list.applyGoal"](ctx, { ...a, link: false });
+    const question = {
+      title: `Link ${n} open ${n === 1 ? "task" : "tasks"} of “${l!.name}” to “${g!.title}”?`,
+      body: `New tasks in “${l!.name}” become its steps either way.`,
+      choices: LINK_CHOICES,
+    };
+    const done = (async (): Promise<EffectOutcome> => {
+      const answer = await ctx.ui.ask(question);
+      if (answer !== "link" && answer !== "new") return { ok: false, error: "cancelled" };
+      return ctx.run("list.applyGoal", { ...a, link: answer === "link" }) === "ran" ? { ok: true } : { ok: false, error: "cancelled" };
+    })();
+    return { kind: "effect", done };
+  },
+
+  // The list's goal (ADR 0075), and with `link` the open tasks that would take it, linked in the same step. The tasks
+  // are read before the list changes (they are the ones without a live goal under it).
+  "list.applyGoal": (ctx, a) => {
+    const l = ctx.engine.lists.get(a.id);
+    if (l === undefined || l.deletedAt || l.goalId === a.goalId || (a.goalId !== "" && liveGoal(ctx.engine, a.goalId) === undefined)) return null;
+    const linked = a.link && a.goalId !== "" ? linkableTasks(ctx.engine, a.id).map((t) => setTaskGoal(t, a.goalId)) : [];
+    return data(setListGoal(l, a.goalId), ...linked);
   },
 
   // The keys `stepDropKeys` writes over the goal's open steps in the page's order (the device's zone, as the page's):

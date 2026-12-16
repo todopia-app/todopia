@@ -18,12 +18,14 @@ import {
   trashList,
 } from "../../model/list";
 import { coversEqual } from "../../model/cover";
+import { goalsInOrder, liveGoal } from "../../model/goal";
 import { keyForDrop } from "../../model/order";
 import { endSortKey } from "../../model/task";
 import { loadListSet, loadedListSet } from "../list-set-chunk";
 import { loadQuestions } from "../questions-chunk";
 import type { Command, CommandArgs, CommandContext, CommandResult, EffectOutcome, ListSet, RunOutcome } from "../types";
 import { revealList } from "./app";
+import { viaGoalStep } from "./goal";
 
 // List commands (M2b spec §5.1). Data commands only describe mutations; the runner applies them.
 // The tree rules (`canMoveList`, depth) mirror the server's, which stays the authority.
@@ -190,6 +192,42 @@ export const setCoverCmd: Command<"list.setCover"> = {
     if (l === undefined || a.cover.source === CoverSource.NONE || coversEqual(l.cover, a.cover)) return null;
     return { kind: "data", mutations: [setListCover(l, a.cover)] };
   },
+};
+
+const applyGoal = viaGoalStep("list.applyGoal");
+
+/**
+ * A list's goal, the default goal of the tasks put in it (ADR 0075); "" clears. Setting a live goal while the list (and
+ * its sublists that would take it) holds open tasks without a goal asks whether to link them; the answer runs
+ * `list.applyGoal`, one undo step. Clearing or a list with nothing to link asks nothing. ⌘K: one variant per live goal
+ * for the selected list, and "Clear list goal" when it has one.
+ */
+export const setGoal: Command<"list.setGoal"> = {
+  id: "list.setGoal",
+  title: (ctx, a) => (a.goalId === "" ? "Clear list goal" : `Set list goal: ${liveGoal(ctx.engine, a.goalId)?.title ?? ""}`.trimEnd()),
+  keywords: ["goal", "step", "default"],
+  when: (ctx, a) => {
+    const l = liveList(ctx, a.id);
+    return l !== undefined && l.goalId !== a.goalId && (a.goalId === "" ? liveGoal(ctx.engine, l.goalId) !== undefined : liveGoal(ctx.engine, a.goalId) !== undefined);
+  },
+  variants: (ctx) =>
+    forOneList(ctx).flatMap(({ id }) => {
+      const own = liveGoal(ctx.engine, liveList(ctx, id)?.goalId)?.id;
+      return [...goalsInOrder(ctx.engine).filter((g) => g.id !== own).map((g) => ({ id, goalId: g.id })), ...(own === undefined ? [] : [{ id, goalId: "" }])];
+    }),
+  // The question and the step are the lazy goal chunk's.
+  run: viaGoalStep("list.setGoal"),
+};
+
+export const applyGoalCmd: Command<"list.applyGoal"> = {
+  id: "list.applyGoal",
+  title: "Set list goal",
+  internal: true,
+  when: (ctx, a) => {
+    const l = liveList(ctx, a.id);
+    return l !== undefined && l.goalId !== a.goalId && (a.goalId === "" || liveGoal(ctx.engine, a.goalId) !== undefined);
+  },
+  run: applyGoal,
 };
 
 export const removeCover: Command<"list.removeCover"> = {

@@ -1,8 +1,9 @@
 import { create } from "@bufbuild/protobuf";
-import { CheckinSource, EntityKind, GoalCheckinSchema, GoalSchema, Op, TaskSchema, type Goal, type GoalCheckin, type Task } from "../core/pb/todopia/sync/v1/entities_pb";
+import { CheckinSource, EntityKind, GoalCheckinSchema, GoalSchema, ListSchema, Op, TaskSchema, TaskStatus, type Goal, type GoalCheckin, type List, type Task } from "../core/pb/todopia/sync/v1/entities_pb";
 import { MutationSchema, type Mutation } from "../core/pb/todopia/sync/v1/sync_pb";
 import { uuidv7 } from "../core/id";
-import { outranks, type GoalFields } from "./goal";
+import type { SyncEngine } from "../sync";
+import { liveGoal, outranks, type GoalFields } from "./goal";
 import { startDayOf } from "./header-order";
 import { orderDropKeys } from "./order";
 import { scheduleOf } from "./schedule";
@@ -106,6 +107,38 @@ export function updateCheckin(c: GoalCheckin, value: number): Mutation {
 /** A hard delete of one check-in (never the trash); undo re-creates it with the same id and values. */
 export function purgeCheckin(c: GoalCheckin): Mutation {
   return create(MutationSchema, { clientMutId: "", id: c.id, entity: EntityKind.GOAL_CHECKIN, op: Op.PURGE });
+}
+
+/**
+ * The open tasks (to do or backlog, live) without a live goal in list `listId` and in its sublists that would take its
+ * goal (those without a live goal of their own, down the tree): what setting the list's goal offers to link (ADR 0075).
+ */
+export function linkableTasks(e: Pick<SyncEngine, "lists" | "goals" | "listsIn" | "tasks">, listId: string): Task[] {
+  const under = new Set<string>();
+  const walk = (id: string, depth: number) => {
+    under.add(id);
+    if (depth >= 10) return;
+    for (const c of e.listsIn(id)) if (!c.deletedAt && liveGoal(e, c.goalId) === undefined) walk(c.id, depth + 1);
+  };
+  walk(listId, 1);
+  const out: Task[] = [];
+  for (const t of e.tasks.values()) {
+    const open = t.status === TaskStatus.TODO || t.status === TaskStatus.BACKLOG;
+    if (open && !t.deletedAt && under.has(t.listId) && liveGoal(e, t.goalId) === undefined) out.push(t);
+  }
+  return out;
+}
+
+/** A list's goal, the default goal of its tasks (ADR 0075); "" clears. */
+export function setListGoal(l: List, goalId: string): Mutation {
+  return create(MutationSchema, {
+    clientMutId: "",
+    id: l.id,
+    entity: EntityKind.LIST,
+    op: Op.UPDATE,
+    patch: { case: "list", value: create(ListSchema, { id: l.id, goalId }) },
+    mask: { paths: ["goal_id"] },
+  });
 }
 
 /** Links a task to a goal; "" unlinks. A steps' order key of the goal it leaves goes with it (ADR 0069). */

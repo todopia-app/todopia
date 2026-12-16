@@ -611,6 +611,10 @@ export interface CommandArgs {
   /** Internal: the cover as a whole (`NONE` is not a list cover). */
   "list.setCover": { id: string; cover: TaskCover };
   "list.removeCover": { id: string };
+  /** A list's goal, the default goal of its tasks (ADR 0075); "" clears. Asks whether to link the open tasks without one. */
+  "list.setGoal": { id: string; goalId: string };
+  /** Internal: the list's goal, and with `link` the open tasks without a live goal that would take it, one undo step. */
+  "list.applyGoal": { id: string; goalId: string; link: boolean };
   "list.move": { id: string; parentId: string | null; index: number } | (ListSet & { parentId: string | null; index: number });
   "list.pickParent": { id: string } | ListSet;
   "list.delete": { id: string } | ListSet;

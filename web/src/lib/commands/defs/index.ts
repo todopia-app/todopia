@@ -111,6 +111,8 @@ export const commandDefs: readonly AnyCommand[] = [
   list.pickCover,
   list.setCoverCmd,
   list.removeCover,
+  list.setGoal,
+  list.applyGoalCmd,
   list.move,
   list.pickParent,
   list.remove,

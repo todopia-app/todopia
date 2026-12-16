@@ -2,7 +2,7 @@ import { create } from "@bufbuild/protobuf";
 import { TimestampSchema } from "@bufbuild/protobuf/wkt";
 import { beforeAll, beforeEach, describe, expect, it } from "vitest";
 import { resetUuidv7ForTest } from "../../core/id";
-import { EntityKind, Op, ScheduleKind, TaskStatus, type Goal, type GoalCheckin, type Task, type UserSettings } from "../../core/pb/todopia/sync/v1/entities_pb";
+import { EntityKind, Op, ScheduleKind, TaskStatus, type Goal, type GoalCheckin, type List, type Task, type UserSettings } from "../../core/pb/todopia/sync/v1/entities_pb";
 import { isoOfEpochDay, deviceZone, wallClock } from "../../core/time";
 import type { GoalFields } from "../../model/goal";
 import { goal, goalCheckin, list, settings, task } from "../../../../test/sync-fixtures";
@@ -18,13 +18,13 @@ const NOW = new Date("2026-12-13T12:00:00Z");
 const TODAY = isoOfEpochDay(wallClock(NOW.getTime(), deviceZone()).day);
 const at = (s: number) => create(TimestampSchema, { seconds: BigInt(s) });
 
-function setup(o: { goals?: Goal[]; checkins?: GoalCheckin[]; tasks?: Task[]; settings?: UserSettings[] } = {}) {
+function setup(o: { goals?: Goal[]; checkins?: GoalCheckin[]; tasks?: Task[]; settings?: UserSettings[]; lists?: List[] } = {}) {
   const engine = fakeEngine({
     goals: o.goals,
     goalCheckins: o.checkins,
     tasks: o.tasks,
     settings: o.settings,
-    lists: [list("inbox", { kind: ListKind.INBOX, sortKey: "A" })],
+    lists: [list("inbox", { kind: ListKind.INBOX, sortKey: "A" }), ...(o.lists ?? [])],
     reactive: true,
   });
   const ctx = fakeContext(engine, {
@@ -443,5 +443,85 @@ describe("task.orderStep (ADR 0069)", () => {
     expect(f.cmds.available("task.orderStep", { id: "a", goalId: "g1", after: "done" })).toBe(false);
     expect(f.cmds.run("task.orderStep", { id: "a", goalId: "g1", after: null })).toBe("unavailable"); // first already
     expect(f.engine.calls).toHaveLength(0);
+  });
+});
+
+describe("list.setGoal (ADR 0075: a list's goal is the default goal of its tasks)", () => {
+  const T = TaskStatus.TODO;
+  const lists = [
+    list("launch", { kind: ListKind.CUSTOM, name: "Launch", sortKey: "b" }),
+    list("posts", { kind: ListKind.CUSTOM, name: "Posts", sortKey: "a", parentId: "launch" }),
+    list("own", { kind: ListKind.CUSTOM, name: "Own", sortKey: "b", parentId: "launch", goalId: "g2" }),
+  ];
+  const tasks = [
+    task("a", { listId: "launch", sortKey: "a", status: T }),
+    task("b", { listId: "launch", sortKey: "b", status: TaskStatus.BACKLOG }),
+    task("done", { listId: "launch", sortKey: "c", status: TaskStatus.DONE }),
+    task("note", { listId: "launch", sortKey: "d", status: TaskStatus.NOTE }),
+    task("linked", { listId: "launch", sortKey: "e", status: T, goalId: "g2" }),
+    task("p", { listId: "posts", sortKey: "a", status: T }),
+    task("o", { listId: "own", sortKey: "a", status: T }),
+    task("gone", { listId: "launch", sortKey: "f", status: T, deletedAt: at(5) }),
+  ];
+  const on = () => setup({ goals: [goal("g1", { title: "todopia" }), goal("g2", { title: "Other" })], lists, tasks });
+  const ASK = {
+    title: "Link 3 open tasks of “Launch” to “todopia”?",
+    body: "New tasks in “Launch” become its steps either way.",
+    choices: [
+      { value: "link", label: "Link tasks" },
+      { value: "new", label: "Only new tasks" },
+    ],
+  };
+  const run = async (f: ReturnType<typeof setup>, answer: string | undefined, goalId = "g1") => {
+    f.ui.answer = answer;
+    const r = f.cmds.run("list.setGoal", { id: "launch", goalId });
+    return typeof r === "object" ? await r : r;
+  };
+  const goalOf = (f: ReturnType<typeof setup>, id: string) => f.engine.tasks.get(id)!.goalId;
+
+  it("asks about the open tasks without a goal, the inheriting sublist's included; Link tasks is one undo step", async () => {
+    const f = on();
+    expect(await run(f, "link")).toEqual({ ok: true });
+    expect(f.ui.ask).toHaveBeenCalledWith(ASK);
+    expect(f.engine.calls).toHaveLength(1);
+    expect(f.engine.lists.get("launch")!.goalId).toBe("g1");
+    expect(["a", "b", "p"].map((id) => goalOf(f, id))).toEqual(["g1", "g1", "g1"]);
+    expect(["done", "note", "linked", "o", "gone"].map((id) => goalOf(f, id))).toEqual(["", "", "g2", "", ""]);
+    f.cmds.undo();
+    expect(f.engine.lists.get("launch")!.goalId).toBe("");
+    expect(["a", "b", "p"].map((id) => goalOf(f, id))).toEqual(["", "", ""]);
+  });
+
+  it("Only new tasks sets the list's goal alone; Cancel changes nothing", async () => {
+    const f = on();
+    expect(await run(f, "new")).toEqual({ ok: true });
+    expect(f.engine.calls[0]!.map((m) => m.entity)).toEqual([EntityKind.LIST]);
+    expect(goalOf(f, "a")).toBe("");
+    const c = on();
+    expect(await run(c, undefined)).toEqual({ ok: false, error: "cancelled" });
+    expect(c.engine.calls).toHaveLength(0);
+  });
+
+  it("asks nothing with no open task to link, when clearing and when changing", async () => {
+    const f = setup({ goals: [goal("g1", { title: "todopia" }), goal("g2")], lists: [list("l", { kind: ListKind.CUSTOM, name: "L", sortKey: "b" })] });
+    expect(f.cmds.run("list.setGoal", { id: "l", goalId: "g1" })).toBe("ran");
+    expect(f.ui.ask).not.toHaveBeenCalled();
+    const c = on();
+    c.engine.lists.set("launch", { ...c.engine.lists.get("launch")!, goalId: "g1" });
+    expect(c.cmds.run("list.setGoal", { id: "launch", goalId: "" })).toBe("ran");
+    expect(c.engine.lists.get("launch")!.goalId).toBe("");
+    expect(c.ui.ask).not.toHaveBeenCalled();
+    expect(goalOf(c, "a")).toBe("");
+  });
+
+  it("is unavailable for the list's own goal, a trashed goal and a missing list; ⌘K names the goal", () => {
+    const f = setup({ goals: [goal("g1", { title: "todopia" }), goal("old", { deletedAt: at(5) })], lists: [list("l", { kind: ListKind.CUSTOM, name: "L", sortKey: "b", goalId: "g1" })] });
+    expect(f.cmds.available("list.setGoal", { id: "l", goalId: "g1" })).toBe(false);
+    expect(f.cmds.available("list.setGoal", { id: "l", goalId: "old" })).toBe(false);
+    expect(f.cmds.available("list.setGoal", { id: "nope", goalId: "g1" })).toBe(false);
+    expect(f.cmds.title("list.setGoal", { id: "l", goalId: "g1" })).toBe("Set list goal: todopia");
+    expect(f.cmds.title("list.setGoal", { id: "l", goalId: "" })).toBe("Clear list goal");
+    f.ui.selectLists(["l"]);
+    expect(f.cmds.variants("list.setGoal")).toEqual([{ id: "l", goalId: "" }]);
   });
 });
