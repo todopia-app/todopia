@@ -3,6 +3,8 @@ import {
   aiView,
   DOCKER_SELFHOST_CMD,
   GOAL_INITIAL,
+  GOAL_MILESTONES,
+  GOAL_TARGET,
   goalView,
   isAiScenarioId,
   nextGoalCheckin,
@@ -21,9 +23,25 @@ function initGoals(): void {
   const readout = stage.querySelector<HTMLElement>("[data-goal-readout]");
   const pace = stage.querySelector<HTMLElement>("[data-goal-pace]");
   const logBtn = stage.querySelector<HTMLButtonElement>("[data-goal-log]");
-  const milestones = [...stage.querySelectorAll<SVGElement>("[data-goal-milestone]")];
+  const milestones = [...stage.querySelectorAll<SVGCircleElement>("[data-goal-milestone]")];
+  const milestoneLabels = [...stage.querySelectorAll<SVGTextElement>("[data-goal-milestone-label]")];
 
   const totalLen = roadDone && typeof roadDone.getTotalLength === "function" ? roadDone.getTotalLength() : 0;
+  if (roadDone && totalLen > 0 && typeof roadDone.getPointAtLength === "function") {
+    milestones.forEach((circle, idx) => {
+      const m = GOAL_MILESTONES[idx];
+      if (m === undefined) return;
+      const pt = roadDone.getPointAtLength(totalLen * (m / GOAL_TARGET));
+      circle.setAttribute("cx", pt.x.toFixed(1));
+      circle.setAttribute("cy", pt.y.toFixed(1));
+      const label = milestoneLabels[idx];
+      if (label) {
+        label.setAttribute("x", pt.x.toFixed(1));
+        label.setAttribute("y", (m === GOAL_TARGET ? pt.y - 20 : pt.y + 28).toFixed(1));
+      }
+    });
+  }
+
   let current = Number(slider?.value ?? GOAL_INITIAL);
 
   const render = (raw: number) => {
@@ -33,8 +51,8 @@ function initGoals(): void {
     if (readout) readout.textContent = view.readout;
     if (pace) pace.textContent = view.pace;
     if (roadDone && totalLen > 0) {
-      roadDone.style.strokeDasharray = String(totalLen);
-      roadDone.style.strokeDashoffset = String(totalLen * (1 - view.ratio));
+      roadDone.setAttribute("pathLength", "100");
+      roadDone.setAttribute("stroke-dasharray", `${(view.ratio * 100).toFixed(1)} 100`);
       if (pin && typeof roadDone.getPointAtLength === "function") {
         const pt = roadDone.getPointAtLength(totalLen * view.ratio);
         pin.setAttribute("transform", `translate(${pt.x.toFixed(1)}, ${pt.y.toFixed(1)})`);
@@ -166,6 +184,7 @@ function initThemesMascot(): void {
 
   let activeTheme: ThemeShowcaseId = "blossom";
   let started = false;
+  let mountSeq = 0;
   let handle: MascotHandle | null = null;
   let observer: IntersectionObserver | null = null;
 
@@ -175,23 +194,27 @@ function initThemesMascot(): void {
   };
 
   const unmount = () => {
+    mountSeq += 1;
     stopObserver();
     started = false;
     handle?.dispose();
     handle = null;
+    stage.classList.remove("is-ready", "is-over-mascot", "is-over-prop", "is-grabbing");
+    stage.removeAttribute("data-mascot-theme");
   };
 
   const mount = () => {
     if (started || !desktop.matches) return;
     started = true;
+    const seq = ++mountSeq;
     stopObserver();
     void import("../lib/mascot/index")
       .then((mod) => {
-        if (!desktop.matches || !started) return;
+        if (seq !== mountSeq || !desktop.matches || !started) return;
         handle = mod.mountMascot3D(stage, activeTheme, undefined, { lighting: "classic" });
       })
       .catch(() => {
-        started = false;
+        if (seq === mountSeq) started = false;
       });
   };
 

@@ -585,11 +585,30 @@ test("a desktop theme tile switches the Themes 3D mascot, and Open in live demo 
   await tile.scrollIntoViewIfNeeded();
   const themesMascot = page.locator("[data-themes-mascot]");
   await expect(themesMascot).toHaveClass(/is-ready/, { timeout: 10000 });
+  const themesCanvas = themesMascot.locator("canvas.hero-mascot-canvas");
+  await expect(themesCanvas).toBeVisible();
+  await expect
+    .poll(() => themesCanvas.evaluate((el) => getComputedStyle(el).opacity), { timeout: 3000 })
+    .toBe("1");
   await tile.click();
   await expect(themesMascot).toHaveAttribute("data-mascot-theme", "paper", { timeout: 5000 });
   await expect(page.locator("[data-themes-name]")).toHaveText("Paper");
   const demoLink = page.locator("[data-themes-demo-link]");
   await expect(demoLink).toHaveAttribute("href", "/app/demo#theme=paper");
+
+  // Crossing mobile -> desktop clears .is-ready on mobile and remounts exactly one visible canvas on desktop.
+  await page.setViewportSize({ width: 375, height: 812 });
+  await expect(themesMascot).not.toHaveClass(/is-ready/);
+  await expect(themesCanvas).toHaveCount(0);
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await tile.scrollIntoViewIfNeeded();
+  await expect(themesMascot).toHaveClass(/is-ready/, { timeout: 10000 });
+  await expect(themesMascot.locator("canvas.hero-mascot-canvas")).toHaveCount(1);
+  await expect
+    .poll(() => themesMascot.locator("canvas.hero-mascot-canvas").evaluate((el) => getComputedStyle(el).opacity), {
+      timeout: 3000,
+    })
+    .toBe("1");
 
   await demoLink.click();
   await expect(demo.locator("html")).toHaveAttribute("data-theme", "paper");
@@ -617,12 +636,26 @@ test("v2 interactive showcases: Goals check-in, AI prompt Undo/Replay, Docker Co
 
   await page.goto("/");
 
-  // Goals interactive check-in
+  // Goals interactive check-in + milestone arc-length alignment
   const goals = page.locator("#goals");
   await goals.scrollIntoViewIfNeeded();
   await expect(goals.locator("[data-goal-readout]")).toHaveText("· 31,500 / 50,000");
+  const msDelta = await goals.evaluate((root) => {
+    const path = root.querySelector<SVGPathElement>("[data-goal-road-done]")!;
+    const ms1 = root.querySelector<SVGCircleElement>("[data-goal-milestone]")!;
+    const pt = path.getPointAtLength(path.getTotalLength() * 0.2);
+    return Math.hypot(Number(ms1.getAttribute("cx")) - pt.x, Number(ms1.getAttribute("cy")) - pt.y);
+  });
+  expect(msDelta).toBeLessThan(2);
   await goals.locator("[data-goal-log]").click();
   await expect(goals.locator("[data-goal-readout]")).toHaveText("· 34,000 / 50,000");
+
+  // Craft Bento keeps natural 4:3 loop aspect without cropping keycaps
+  const bentoFit = await page
+    .locator("#craft .bento-media .loop video")
+    .first()
+    .evaluate((el) => getComputedStyle(el).objectFit);
+  expect(bentoFit).not.toBe("cover");
 
   // AI playground prompt switch + Undo / Replay (never Redo)
   const ai = page.locator("#ai");
@@ -637,9 +670,10 @@ test("v2 interactive showcases: Goals check-in, AI prompt Undo/Replay, Docker Co
   await expect(ai.locator("[data-ai-slots] .ai-slot")).toHaveCount(3);
   await expect(ai.locator("[data-ai-undo]")).toHaveText("Undo");
 
-  // Open source Docker copy + GitHub link
+  // Open source Docker copy + GitHub link + privacy-compliant trust heading
   const oss = page.locator("#open-source");
   await oss.scrollIntoViewIfNeeded();
+  await expect(oss.getByRole("heading", { level: 3, name: "No ads, no third-party trackers" })).toBeVisible();
   await oss.locator("[data-copy-docker]").click();
   await expect(oss.locator("[data-copy-docker]")).toHaveText(/Copied|Copy failed/);
   await expect(oss.getByRole("link", { name: "GitHub →" })).toHaveAttribute(

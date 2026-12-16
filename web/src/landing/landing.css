@@ -1061,8 +1061,6 @@ section:not(.hero) > .lead {
 .bento-media .loop img {
   border: 0;
   border-radius: 0;
-  aspect-ratio: 16 / 10;
-  object-fit: cover;
 }
 
 .bento-graphic {
@@ -1078,6 +1076,7 @@ section:not(.hero) > .lead {
 }
 
 .bento-body {
+  margin-top: auto;
   padding: 20px 22px 22px;
 }
 
@@ -1195,11 +1194,42 @@ section:not(.hero) > .lead {
   place-items: center;
   cursor: default;
   touch-action: none;
+  user-select: none;
+  -webkit-user-select: none;
+}
+
+.themes-mascot.is-over-mascot {
+  cursor: grab;
+}
+
+.themes-mascot.is-over-prop {
+  cursor: pointer;
+}
+
+.themes-mascot.is-grabbing {
+  cursor: grabbing;
+}
+
+.themes-mascot .hero-mascot-canvas {
+  inset: -24px -32px;
+  width: calc(100% + 64px);
+  height: calc(100% + 48px);
+}
+
+.themes-mascot.is-ready .hero-mascot-canvas {
+  opacity: 1;
 }
 
 .themes-mascot.is-ready .hero-mascot-fallback {
   opacity: 0;
   pointer-events: none;
+}
+
+.mascot-caption,
+.mascot-sub,
+.mascot-demo-link {
+  position: relative;
+  z-index: 1;
 }
 
 .mascot-caption {

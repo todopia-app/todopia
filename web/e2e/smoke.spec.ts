@@ -22,6 +22,8 @@ test("landing renders without scripts", async ({ browser }) => {
   await expect(page.getByRole("link", { name: "Start free" }).first()).toBeVisible();
   await expect(page.locator("#goals").getByRole("heading", { level: 2, name: "See the whole road." })).toBeVisible();
   await expect(page.locator("[data-goal-readout]")).toContainText("31,500 / 50,000");
+  await expect(page.locator("[data-goal-road-done]")).toHaveAttribute("pathLength", "100");
+  await expect(page.locator("[data-goal-road-done]")).toHaveAttribute("stroke-dasharray", /^63\b/);
   await expect(page.locator("#ai").getByRole("heading", { level: 2, name: "Plan by talking to your own AI." })).toBeVisible();
   await expect(page.locator("[data-ai-slots] .ai-slot")).toHaveCount(5);
   await expect(page.locator("#open-source").getByRole("heading", { level: 2, name: "Open source. Yours to keep." })).toBeVisible();

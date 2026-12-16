@@ -634,22 +634,24 @@
                 class="road-done"
                 data-goal-road-done
                 d="M 32 108 C 190 108, 220 42, 370 48 C 520 54, 560 112, 710 92 C 815 78, 865 44, 928 42"
+                pathLength="100"
+                stroke-dasharray="63 100"
                 stroke-width="5"
                 stroke-linecap="round"
               />
               <g class="road-labels">
                 <circle class="road-start" cx="32" cy="108" r="5" />
                 <text x="32" y="134" text-anchor="middle">0</text>
-                <circle class="road-ms" data-goal-milestone data-reached="true" cx="255" cy="64" r="6" />
-                <text x="255" y="92" text-anchor="middle">10k</text>
-                <circle class="road-ms" data-goal-milestone data-reached="true" cx="495" cy="74" r="6" />
-                <text x="495" y="102" text-anchor="middle">25k</text>
-                <circle class="road-ms" data-goal-milestone data-reached="false" cx="745" cy="86" r="6" />
-                <text x="745" y="114" text-anchor="middle">40k</text>
+                <circle class="road-ms" data-goal-milestone data-reached="true" cx="212" cy="77" r="6" />
+                <text data-goal-milestone-label x="212" y="105" text-anchor="middle">10k</text>
+                <circle class="road-ms" data-goal-milestone data-reached="true" cx="486" cy="70" r="6" />
+                <text data-goal-milestone-label x="486" y="98" text-anchor="middle">25k</text>
+                <circle class="road-ms" data-goal-milestone data-reached="false" cx="755" cy="84" r="6" />
+                <text data-goal-milestone-label x="755" y="112" text-anchor="middle">40k</text>
                 <circle class="road-ms" data-goal-milestone data-reached="false" cx="928" cy="42" r="7" />
-                <text class="road-end-label" x="928" y="22" text-anchor="middle">50k</text>
+                <text class="road-end-label" data-goal-milestone-label x="928" y="22" text-anchor="middle">50k</text>
               </g>
-              <g class="road-pin" data-goal-pin transform="translate(595, 96)">
+              <g class="road-pin" data-goal-pin transform="translate(604, 95)">
                 <circle class="road-pin-halo" r="16" />
                 <circle class="road-pin-core" r="9" />
               </g>
@@ -1002,7 +1004,7 @@
               <p>Stop paying and your tasks stay readable and exportable on every device.</p>
             </div>
             <div class="trust-card">
-              <h3>No ads, no trackers</h3>
+              <h3>No ads, no third-party trackers</h3>
               <p>Zero third-party trackers, self-counted visits without cookies, encrypted in transit.</p>
             </div>
             <div class="trust-card">
