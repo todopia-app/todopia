@@ -24,8 +24,9 @@
    Chrome: "ограничемся белой обложкой", "we'll keep to the white cover"), 192 and 512 px, made by
    `scripts/app-icons/generate.py pwa` (also part of a full run) and committed. `any` is the whole object on a
    transparent square (the favicon's framing: Windows, Linux). `maskable` is the mark on an opaque white square
-   (`white_plate`: #ffffff to #f0f0f0 top to bottom, a soft shadow under the mark), the mark's farthest pixel at 40 % of
-   the side from the centre: the maskable safe zone, so Android's masks cut only white, and ~64 % of the plate high.
+   (`white_plate`: #ffffff to #f0f0f0 top to bottom, a soft shadow under the mark), the mark's farthest pixel at 47 % of
+   the side from the centre, ~76 % of the plate high like Chrome's own mark (the owner, 2026-12-16: at 40 %, the maskable
+   safe zone, it looked small in the Dock; an Android circle may now clip the tips of the rings).
    Chrome on macOS installs the `maskable` icon into the app shim's `app.icns` as it is, and macOS itself clips an opaque
    square to its squircle with the rim and shadow, as for Chrome's own icon (checked 2026-12-16 on the owner's install
    and on real installs in Chromium 158). A plate drawn in the file (824 of 1024 with a transparent margin) looks the
@@ -43,7 +44,10 @@
    top bar takes the title bar's place. Under `@media (display-mode: window-controls-overlay)` only, so a tab and a
    standalone window are unchanged: the bar pads its content by `env(titlebar-area-x / -width)` (the traffic lights,
    Chrome's buttons on the right), is at least `env(titlebar-area-height)` high, its empty space drags the window
-   (`app-region: drag`) and its controls do not (`no-drag`). Measured in Chromium 158 on macOS: the area starts at 86 px
+   (`app-region: drag`) and its controls do not (`no-drag`). `app-region` is inherited and Chrome ignores
+   `pointer-events` for it, so the mascot's slot and every floating layer in the bar are `no-drag` too: the mascot's fixed
+   scrim over the window once made the whole window a drag handle and froze every click (2026-12-16;
+   `e2e/pwa.spec.ts` checks that nothing drawn outside the bar drags). Measured in Chromium 158 on macOS: the area starts at 86 px
    and is 38 px high; the bar stays 44 px. The demo has the same bar.
    **The title bar's colour follows the theme.** `<meta name="theme-color">` (empty in `app/index.html`, so the
    manifest's colour until set) is the colour of the title bar with the overlay off, of Chrome's buttons' area with it

@@ -1286,7 +1286,10 @@
   }
   /* The installed app with the Window Controls Overlay (ADR 0079): the bar is the window's title bar. Its content keeps
      clear of the window's own controls (the traffic lights on macOS; Chrome's and the window's buttons elsewhere), its
-     empty space drags the window, its controls stay clickable. A tab and a standalone window never match. */
+     empty space drags the window, its controls stay clickable. A tab and a standalone window never match.
+     app-region is inherited and Chrome ignores pointer-events for it: a descendant drawn outside the bar turns its whole
+     box into a drag handle. The mascot's fixed scrim (the whole window) did, and swallowed every click on the calendar
+     and the sidebar (2026-12-16). So the mascot and any floating layer opt out, not only the controls. */
   @media (display-mode: window-controls-overlay) {
     .bar {
       height: max(2.75rem, env(titlebar-area-height, 0px));
@@ -1294,7 +1297,9 @@
       padding-right: calc(100vw - env(titlebar-area-x, 0px) - env(titlebar-area-width, 100vw) + var(--space-2));
       -webkit-app-region: drag;
     }
-    .bar :global(:is(button, a, input, select, canvas, [role="button"], [role="tab"], [role="radio"], [tabindex])) {
+    .bar :global(:is(button, a, input, select, canvas, [role="button"], [role="tab"], [role="radio"], [tabindex])),
+    .bar :global(:is(.wordmark, .wordmark *, [popover], dialog, [role="dialog"], [role="menu"], [role="listbox"])),
+    .bar :global(:is([role="dialog"], [role="menu"], [role="listbox"], [popover]) *) {
       -webkit-app-region: no-drag;
     }
   }

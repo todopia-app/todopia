@@ -129,3 +129,36 @@ test("the top bar is the window's title bar only in the Window Controls Overlay"
   // Inside it the bar keeps clear of the window's controls, its empty space drags the window, its controls stay clickable.
   expect(found).toMatchObject({ bar: ["drag"], button: ["no-drag"], padded: true });
 });
+
+// app-region is inherited and Chrome ignores pointer-events for it: a descendant of the bar drawn outside the bar (the
+// mascot's fixed scrim covers the window) would make the whole window a drag handle that swallows every click
+// (2026-12-16). Each such descendant must opt out with no-drag.
+test("nothing of the top bar drawn outside it drags the window in the overlay", async ({ page }) => {
+  await page.goto("/app/demo");
+  await expect(page.getByRole("region", { name: "Calendar" })).toBeVisible();
+  const draggingOutside = await page.evaluate(() => {
+    const bar = document.querySelector<HTMLElement>("[data-testid=shell] > header")!;
+    const b = bar.getBoundingClientRect();
+    // AppMascot's scrim (a fixed layer over the window) renders only with WebGL, which a headless run lacks: a stand-in
+    // in the mascot's slot, where the scrim lives.
+    const slot = bar.querySelector(".wordmark")!.firstElementChild ?? bar.querySelector(".wordmark")!;
+    const scrim = document.createElement("div");
+    scrim.className = "scrim";
+    scrim.style.cssText = "position: fixed; inset: 0; pointer-events: none";
+    slot.append(scrim);
+    const rules = [...document.styleSheets].flatMap((sheet) => [...sheet.cssRules]);
+    const overlay = rules.filter((r): r is CSSMediaRule => r instanceof CSSMediaRule && r.conditionText.includes("window-controls-overlay"));
+    const inner = overlay.flatMap((m) => [...m.cssRules]).filter((r): r is CSSStyleRule => r instanceof CSSStyleRule);
+    const noDrag = (el: Element) => inner.some((r) => r.style.getPropertyValue("-webkit-app-region") === "no-drag" && el.matches(r.selectorText));
+    // Inherited: an element drags unless it or an ancestor inside the bar opts out.
+    const drags = (el: Element | null): boolean => !el || el === bar ? true : !noDrag(el) && drags(el.parentElement);
+    return [...bar.querySelectorAll("*")]
+      .filter((el) => {
+        const r = el.getBoundingClientRect();
+        return r.width > 0 && r.height > 0 && (r.top < b.top - 1 || r.bottom > b.bottom + 1 || r.left < b.left - 1 || r.right > b.right + 1);
+      })
+      .filter((el) => drags(el))
+      .map((el) => `${el.tagName.toLowerCase()}.${[...el.classList].join(".")}`);
+  });
+  expect(draggingOutside).toEqual([]);
+});

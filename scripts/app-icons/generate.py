@@ -118,9 +118,11 @@ def favicon(im: Image.Image, size: int) -> Image.Image:
     return sq.resize((size, size), Image.LANCZOS)
 
 
-# The maskable PWA icon's mark: its farthest opaque pixel at this share of the side from the centre, the maskable spec's
-# safe zone (a circle of 80 % diameter). The mark is then ~64 % of the plate high, Apple's share for a mark on a plate.
-PWA_SAFE_RADIUS = 0.40
+# The maskable PWA icon's mark: its farthest opaque pixel at this share of the side from the centre. 0.40 is the maskable
+# spec's safe zone (a circle of 80 % diameter), but the mark was then ~64 % of the plate, visibly smaller than its
+# neighbours in the Dock; the owner asked for it bigger, as Chrome's own (~76 %), on 2026-12-16. At 0.47 an Android
+# launcher's circle may clip the tips of the mark's rings; macOS, where the PWA is installed today, clips nothing.
+PWA_SAFE_RADIUS = 0.47
 
 
 def radial_extent(im: Image.Image) -> float:
