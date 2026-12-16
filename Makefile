@@ -1,4 +1,4 @@
-.PHONY: android-smoke bench-android check-android play-upload test-android-sync check-ios gen-ios test-ios-sync test-sync dev dev-server blob-setup dev-web check check-go check-web check-repo test-go test-go-integration db-up db-down migrate test-web test-e2e gen check-gen proto-lint proto-breaking gitleaks deploy bootstrap test-deploy test-scripts test-selfhost stats-up
+.PHONY: android-smoke bench-android check-android check-raycast play-upload test-android-sync check-ios gen-ios test-ios-sync test-sync dev dev-server blob-setup dev-web check check-go check-web check-repo test-go test-go-integration db-up db-down migrate test-web test-e2e gen check-gen proto-lint proto-breaking gitleaks deploy bootstrap test-deploy test-scripts test-selfhost stats-up
 
 DB_URL := postgres://todopia:todopia@127.0.0.1:$${TP_PG_PORT:-5433}/todopia?sslmode=disable
 
@@ -71,6 +71,12 @@ play-upload:
 # The Android engine against the real server + Postgres (scripts/android-sync-it.sh; the dev Postgres by default).
 test-android-sync:
 	scripts/android-sync-it.sh
+
+# The Raycast extension's gate (integrations/raycast, ADR 0080): its unit tests, `ray build` and `ray lint` (which
+# checks the author against raycast.com, so it needs the network). Not part of `make check`; run it when
+# integrations/raycast changed and before a merge.
+check-raycast:
+	cd integrations/raycast && npm ci && npm test && npm run build && npm run lint
 
 # The iOS gate (apps/ios, ADR 0047): layering, the pure modules on the host, the iOS modules and the UI smoke tests on
 # the simulator, the app + widgets build. Not part of `make check`; run it when apps/ios changed and before a merge.

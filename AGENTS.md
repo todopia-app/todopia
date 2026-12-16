@@ -57,6 +57,9 @@ foundation spec an ADR in `docs/adr/`; read the spec of the area you touch and t
   the steps); the assistant reads and changes the plan through the sync engine as the person, and every change it
   makes can be undone from Settings for 30 days ([spec](docs/specs/2026-12-13-ai-assistants-design.md), ADR 0071,
   ADR 0072).
+- **Raycast quick add** — a Raycast extension (`integrations/raycast/`): a hotkey adds a task to the Inbox from any app on
+  the Mac, kept in Raycast until todopia has it; it signs in and writes as an AI assistant does
+  ([spec](docs/specs/2026-12-16-raycast-extension-design.md), ADR 0080).
 - **Backlog** (as in Linear), **Trash** (30 days), **Search** (`⌘F`), **Command palette**
   (`⌘K` — every feature and setting), **Undo/Redo** (`⌘Z` / `⇧⌘Z`), new task (`c`).
 - **Accounts** — email + password, Google, GitHub, LinkedIn. A 14-day trial without a card, then Pro (monthly or yearly)
@@ -91,6 +94,7 @@ apps/android/  the Android client (Gradle; its own layering table, apps/android/
 apps/ios/      the iOS client (two Swift packages + an Xcode project; its own layering table, apps/ios/AGENTS.md)
 deploy/    Caddy, systemd units, release scripts (Hetzner CX23, no Docker in prod)
 selfhost/  Docker Compose self-host in one command (Dockerfile at the root; selfhost/AGENTS.md)
+integrations/raycast/  the Raycast extension: Quick Add from any app (standalone npm package, MIT; its own AGENTS.md)
 docs/      specs/ (one per milestone/feature), adr/ (decisions after the foundation spec)
 ```
 
@@ -220,6 +224,7 @@ make check-web    # svelte-check, lint, layers, vitest, build, size budget, Play
 make check-repo   # check-gen, buf lint, buf breaking, gitleaks, test-deploy
 make check-android      # the Android gate (not part of make check): ktlint, Lint, JVM + Robolectric tests, R8 release
 make test-android-sync  # the Android sync engine against the real server + Postgres
+make check-raycast      # the Raycast extension's gate (not part of make check): unit tests, ray build, ray lint
 make check-ios          # the iOS gate (not part of make check): layering, host + simulator tests, the app build, UI smoke
 make gen-ios            # Swift wire types from proto/ (protoc-gen-swift pinned in apps/ios/Tools)
 make test-ios-sync      # the iOS sync engine against the real server + Postgres

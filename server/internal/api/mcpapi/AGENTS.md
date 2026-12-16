@@ -144,6 +144,10 @@
   - Caddy proxies `/mcp`, `/oauth/*` and `/.well-known/oauth-*` (`deploy/Caddyfile`, `selfhost/Caddyfile`; asserted
     by `deploy/test-caddy.sh`); Vite proxies `/mcp`, `/oauth` and the two `/.well-known/oauth-*` documents in dev.
   - `/mcp` sends no CORS headers: the assistants call it from their servers or their apps, not from a web page.
+  - `TestRaycastExtensionSignsInAndAdds` (`raycast_integration_test.go`) pins Raycast's Client ID Metadata Document
+    as raycast.com served it on 2026-12-16 (`com.raycast:/oauth`; the Raycast extension's sign-in, ADR 0080) and the
+    extension's own requests: a stateless `tools/call` with no `initialize`, `find_tasks` by title, a refresh with
+    the document's URL as client id. A change here that refuses any of them breaks the extension.
   - `TestConsentShowsUnknownClient` completes Allow and the exchange for an app scheme (`someeditor://`): its grant
     is not hosted (`IsNative`, not `IsLoopback`), and a second approval keeps both grants.
   - `TestAuthorizeRateLimited` proves a limited authorize costs no fetch, and every limit test spends from two

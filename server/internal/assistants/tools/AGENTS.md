@@ -416,3 +416,7 @@
   - The writes' integration tests drive the tools through a `spy` engine (`tools_integration_test.go`): it records
     every push (the masks `TestUpdateFieldsWithMasks` asserts) and runs a hook before it (the person's change meanwhile)
     or after it (`withToolsPool`: the tools' own pool closed once the push committed).
+  - The Raycast extension (`integrations/raycast/src/lib/send.ts`) tells the refusals that are not about its task
+    apart by their words: `errViewOnly` ("view-only access"), `errPaymentRequired` ("changes are paused"), `errInternal`
+    ("Something went wrong in todopia") and `tooMany` ("Too many requests"). Changing those words changes it too
+    (ADR 0080).
