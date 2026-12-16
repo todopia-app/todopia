@@ -2577,7 +2577,7 @@ body > footer nav {
 }
 
 /* Landing v2 4-column SEO/AEO footer (compare/legal pages keep the single-row `body > footer` above). */
-body > footer.site-footer {
+body > footer:has(.site-footer-grid) {
   display: block;
   padding: 56px var(--gutter) 64px;
 }
@@ -2788,7 +2788,7 @@ body > footer.site-footer {
     gap: 48px;
   }
 
-  body > footer:not(.site-footer) {
+  body > footer:not(:has(.site-footer-grid)) {
     flex-direction: column;
     gap: 12px;
   }

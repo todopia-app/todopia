@@ -1,7 +1,6 @@
 # landing/ — what the landing page is for
 
-The page is `web/index.html` + `landing.css` (+ `mascot.ts`, the hero's theme mascot from `src/lib/mascot/` (its own `AGENTS.md`; moved there to be shared with the app's top bar), supporting `data-mascot-lighting="classic" | "soft"` with `"classic"` as the default (owner 2026-11-30: the landing stays Classic; Soft is the app's and the demo's default only) and `"soft"` selecting spherical HDRI studio lighting + soft ring shadows, with lazy Web Audio soundscapes in `lib/mascot/themes/default-sound.ts`, `lib/mascot/themes/oled-sound.ts`, `lib/mascot/themes/christmas-sound.ts`, `lib/mascot/themes/paper-sound.ts`, `lib/mascot/themes/mint-sound.ts`, `lib/mascot/themes/sakura-sound.ts`, `lib/mascot/themes/olive-sound.ts`, `lib/mascot/themes/midnight-sound.ts`, `lib/mascot/themes/espresso-sound.ts`, `lib/mascot/themes/lavender-sound.ts`, `lib/mascot/themes/nordic-sound.ts`, and `lib/mascot/themes/ann-sound.ts`; every theme's `onVisibilityChange(visible)` hook fades out / silences audio whenever the hero mascot scrolls out of the viewport or the tab hides; `swatches.ts` (a plain swatch click also dispatches `tp:take-demo`: `demo-frame.ts` brings the framed demo fully into view with the keyboard focus, owner 2026-11-30, instead of the old scroll back up to the hero; the hero's mascot still takes the theme), the
-theme swatches' mark (Neon's swatch shows OLED's mascot: `lib/mascot/themes/index.ts` loads `oled` for `neon`) and the theme tiles that click them; `demo-frame.ts`, which lets the wheel over the window-wide
+The page is `web/index.html` + `landing.css` (+ `mascot.ts`, the hero's theme mascot from `src/lib/mascot/` (its own `AGENTS.md`; moved there to be shared with the app's top bar), supporting `data-mascot-lighting="classic" | "soft"` with `"classic"` as the default (owner 2026-11-30: the landing stays Classic; Soft is the app's and the demo's default only) and `"soft"` selecting spherical HDRI studio lighting + soft ring shadows, with lazy Web Audio soundscapes in `lib/mascot/themes/default-sound.ts`, `lib/mascot/themes/oled-sound.ts`, `lib/mascot/themes/christmas-sound.ts`, `lib/mascot/themes/paper-sound.ts`, `lib/mascot/themes/mint-sound.ts`, `lib/mascot/themes/sakura-sound.ts`, `lib/mascot/themes/olive-sound.ts`, `lib/mascot/themes/midnight-sound.ts`, `lib/mascot/themes/espresso-sound.ts`, `lib/mascot/themes/lavender-sound.ts`, `lib/mascot/themes/nordic-sound.ts`, and `lib/mascot/themes/ann-sound.ts`; every theme's `onVisibilityChange(visible)` hook fades out / silences audio whenever the hero mascot scrolls out of the viewport or the tab hides; `swatches.ts` (a plain swatch click also dispatches `tp:take-demo`: `demo-frame.ts` brings the framed demo fully into view with the keyboard focus, owner 2026-11-30, instead of the old scroll back up to the hero; the hero's mascot still takes the theme; `[data-themes-demo-link]` in the Themes section delegates to the matching swatch on desktop), `showcase.ts` + `showcase-state.ts` (the v2 landing's interactive Goals road, truthful MCP AI prompt-to-calendar preview with Undo / Replay, Docker Compose self-host Copy button, and the desktop-only `>= 768px` lazy WebGL `[data-themes-mascot]` stage — omitted on phones `< 768px` so mobile tiles navigate straight to `/app/demo#theme=<id>`), `demo-frame.ts`, which lets the wheel over the window-wide
 demo scroll the page until a press inside it or a sideways wheel, which also takes it (the press glides the frame fully into view once it ends, the sideways wheel at once; Esc or leaving it hands the wheel back, an Esc that finds a popup, a new task's draft or a text field in use in the demo only closes or cancels it; a cover on touch screens);
 `loops.ts`, which plays the `video[data-loop]` clips only
 near the screen and marks the root `loops`, without which the stills stand; and `stats.ts`, the visit's one pageview and
@@ -10,7 +9,7 @@ the touch (`utm_*` or `ref`) added to every link into the app and the OAuth star
 block from the server's offer, see Pricing). All of them are one module bundle in the build: the page has one script. Its pictures and loops
 (`public/landing/`: the steps, the week, the moments, the features, the themes, the phone picture and the link preview `og.jpg`) are
 recorded from the demo by `scripts/landing-media.mjs`. Specs:
-`docs/specs/2026-11-24-landing-design.md`, `docs/specs/2026-11-24-landing-demo-design.md` (ADR 0042).
+`docs/specs/2026-11-24-landing-design.md`, `docs/specs/2026-11-24-landing-demo-design.md` (ADR 0042), `docs/specs/2026-12-17-landing-redesign-design.md` (v2 below-the-hero redesign).
 
 ## Legal pages
 
@@ -73,12 +72,16 @@ a step are the catalogue's). No loop yet (the owner records it, spec §9): refer
 
 ## Goal
 
-A visitor scrolls once and wants Pro. The hero's one button (Continue with Google) is in the first screen, over the
+A visitor scrolls once and wants Pro (or self-hosts and shares it). The hero's one button (Continue with Google) is in the first screen, over the
 live demo; first action: touch the demo (drag a task, try a theme) within a minute; second: Continue with Google /
-Import from TickTick. The page names the visitor's pain (the hero, then their endless list with their own thoughts in
-its margins, pure HTML and CSS), turns it ("It's not you. It's the list."), shows the method, sells by moments of a
-life, shows the little things that set it apart (a loop of the demo each), earns trust, ends in prices, the doubts answered and the button again. Copy, the A/B headlines and why there
-are no testimonials yet: the spec's "conversion pass".
+Import from TickTick. Below the hero (v2 redesign, `docs/specs/2026-12-17-landing-redesign-design.md`), the page skips the old overdue-list pain block and flows through six focused visual chapters:
+1. `#method` — 3-step loop strip (Capture · Timeblock · Finish).
+2. `#goals` — interactive Goals road (milestones, `L` check-in, pace forecast, linked calendar steps).
+3. `#ai` — bring-your-own AI assistants over MCP (Claude, ChatGPT, Gemini, Claude Code, Cursor, Codex, Antigravity) with a truthful interactive prompt playground and 30-day Undo (`Replay` to reset; never claims Google Calendar reads per MCP R49 and `/privacy`).
+4. `#craft` — 12-column asymmetric 5-card Craft Bento (multi-select drag + `⌥`-copy, `⌘K`/`⌘Z` + Raycast `⌘⇧A`, Google Calendar up to 5 accounts, subtasks/voice/covers, `0 ms` local-first offline).
+5. `#themes` — 15 themes + desktop-only lazy WebGL 3D mascot stage (`[data-themes-mascot]`) with 6 theme video tiles and `Open in live demo →`.
+6. `#open-source` — AGPL-3.0 Docker Compose self-host terminal with Copy button, 4 trust cards, compact `#import` TickTick migration bar, and maker note.
+Then `#pricing` (founding ladder + trial/Pro), the expanded 15-item AEO FAQ (`<details>` with `::details-content` animation, synced 1:1 with `FAQPage` JSON-LD alongside `SoftwareApplication` `license`/`codeRepository`/`featureList`), `.end` closing CTA, and a 4-column SEO `footer` (`.site-footer-grid`) linking `/ai`, `/alternatives`, `/vs/*`, GitHub, and legal pages (compare/legal/ai pages keep the single-row `body > footer`).
 
 ## Owner's rules (2026-11-24)
 

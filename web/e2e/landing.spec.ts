@@ -30,7 +30,7 @@ test("the landing frames the live demo and lazily mounts the 3D hero mascot", as
   page.on("pageerror", (e) => errors.push(String(e)));
 
   await page.goto("/");
-  await expect(page.getByRole("heading", { level: 1, name: "Too busy? Plan your week" })).toBeVisible();
+  await expect(page.getByRole("heading", { level: 1, name: "Your to-do list, finally on your calendar" })).toBeVisible();
   const frame = page.locator('iframe[name="demo"]');
   await expect(frame).toBeVisible();
   await expect(frame).toHaveAttribute("src", "/app/demo#theme=oled");
@@ -573,26 +573,85 @@ test("desktop loads the OLED 3D mascot first and background-preloads the remaini
   await expect(mascot).toHaveAttribute("data-mascot-theme", "blossom", { timeout: 5000 });
 });
 
-test("a theme tile puts its theme on the framed demo, as its swatch does", async ({ page }) => {
+test("a desktop theme tile switches the Themes 3D mascot, and Open in live demo takes the framed demo", async ({
+  page,
+}) => {
   await page.setViewportSize({ width: 1440, height: 900 });
   await page.goto("/");
   const demo = page.frameLocator('iframe[name="demo"]');
   await expect(demo.getByRole("region", { name: "Calendar" })).toBeVisible();
-  const tile = page.getByRole("link", { name: "Try Sakura in the demo" });
+
+  const tile = page.getByRole("link", { name: "Try Paper in the demo" });
   await tile.scrollIntoViewIfNeeded();
+  const themesMascot = page.locator("[data-themes-mascot]");
+  await expect(themesMascot).toHaveClass(/is-ready/, { timeout: 10000 });
   await tile.click();
-  await expect(demo.locator("html")).toHaveAttribute("data-theme", "blossom");
-  await expect(page.getByRole("link", { name: "Sakura", exact: true })).toHaveAttribute("aria-current", "true");
+  await expect(themesMascot).toHaveAttribute("data-mascot-theme", "paper", { timeout: 5000 });
+  await expect(page.locator("[data-themes-name]")).toHaveText("Paper");
+  const demoLink = page.locator("[data-themes-demo-link]");
+  await expect(demoLink).toHaveAttribute("href", "/app/demo#theme=paper");
+
+  await demoLink.click();
+  await expect(demo.locator("html")).toHaveAttribute("data-theme", "paper");
+  await expect(page.getByRole("link", { name: "Paper", exact: true })).toHaveAttribute("aria-current", "true");
   await expect.poll(() => demoTaken(page), { timeout: 5000 }).toBe(true);
 });
 
-test("on a phone a theme tile opens the demo page in its theme", async ({ page }) => {
+test("on a phone the Themes 3D mascot is omitted and a theme tile opens the demo page in its theme", async ({ page }) => {
   await page.setViewportSize({ width: 375, height: 812 });
   await page.goto("/");
+  await expect(page.locator("[data-themes-mascot]")).toBeHidden();
+  await expect(page.locator("[data-themes-mascot] canvas")).toHaveCount(0);
   const tile = page.getByRole("link", { name: "Try Christmas in the demo" });
   await tile.scrollIntoViewIfNeeded();
   await tile.click();
   await expect(page).toHaveURL(/\/app\/demo#theme=christmas$/);
+});
+
+test("v2 interactive showcases: Goals check-in, AI prompt Undo/Replay, Docker Copy, and SEO footer links", async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 1440, height: 900 });
+  const errors: string[] = [];
+  page.on("pageerror", (e) => errors.push(String(e)));
+
+  await page.goto("/");
+
+  // Goals interactive check-in
+  const goals = page.locator("#goals");
+  await goals.scrollIntoViewIfNeeded();
+  await expect(goals.locator("[data-goal-readout]")).toHaveText("· 31,500 / 50,000");
+  await goals.locator("[data-goal-log]").click();
+  await expect(goals.locator("[data-goal-readout]")).toHaveText("· 34,000 / 50,000");
+
+  // AI playground prompt switch + Undo / Replay (never Redo)
+  const ai = page.locator("#ai");
+  await ai.scrollIntoViewIfNeeded();
+  await ai.locator('[data-ai-prompt="move"]').click();
+  await expect(ai.locator("[data-ai-day]")).toHaveText("Friday · Rescheduled");
+  await expect(ai.locator("[data-ai-slots] .ai-slot")).toHaveCount(3);
+  await ai.locator("[data-ai-undo]").click();
+  await expect(ai.locator("[data-ai-slots] .ai-slot")).toHaveCount(1);
+  await expect(ai.locator("[data-ai-undo]")).toHaveText("Replay");
+  await ai.locator("[data-ai-undo]").click();
+  await expect(ai.locator("[data-ai-slots] .ai-slot")).toHaveCount(3);
+  await expect(ai.locator("[data-ai-undo]")).toHaveText("Undo");
+
+  // Open source Docker copy + GitHub link
+  const oss = page.locator("#open-source");
+  await oss.scrollIntoViewIfNeeded();
+  await oss.locator("[data-copy-docker]").click();
+  await expect(oss.locator("[data-copy-docker]")).toHaveText(/Copied|Copy failed/);
+  await expect(oss.getByRole("link", { name: "GitHub →" })).toHaveAttribute(
+    "href",
+    "https://github.com/todopia-app/todopia",
+  );
+
+  // SEO/AEO footer links to /ai and /alternatives
+  const footer = page.locator("footer");
+  await expect(footer.getByRole("link", { name: "AI Assistants (MCP)" })).toHaveAttribute("href", "/ai");
+  await expect(footer.getByRole("link", { name: "All alternatives" })).toHaveAttribute("href", "/alternatives");
+  expect(errors).toEqual([]);
 });
 
 test("the loops load and play only near the screen", async ({ page }) => {
