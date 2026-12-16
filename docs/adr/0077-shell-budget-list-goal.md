@@ -1,7 +1,6 @@
 # ADR 0077 — The app shell budget is 207.75 KB gz (a list's goal)
 
-- **Status:** Proposed, awaiting the owner (2026-12-16). `.size-limit.json` holds the new limits meanwhile, so the
-  branch's checks pass. Amends [ADR 0074](0074-shell-budget-goal-steps.md) (the goal step's 2.25 KB) and `main`'s
+- **Status:** Accepted (owner, 2026-12-16). Amends [ADR 0074](0074-shell-budget-goal-steps.md) (the goal step's 2.25 KB) and `main`'s
   207.25 KB shell limit, and §12.1 of the [foundation design](../specs/2026-11-11-foundation-design.md) (the "App shell
   JS" row).
 - **Context:** a list's goal, the default goal of its tasks ([ADR 0076](0076-list-goal-default.md),
