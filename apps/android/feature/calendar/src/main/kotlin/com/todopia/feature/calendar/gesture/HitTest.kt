@@ -155,8 +155,11 @@ internal fun Metrics.barHandleAt(b: BarModel, colW: Float, x: Float, y: Float): 
     return null
 }
 
-/** Whether a touch on bar [b] at [x] is on its checkbox (the 16 dp box at its start, a 26 dp zone). */
-internal fun Metrics.onBarCheck(b: BarModel, colW: Float, x: Float, stickyShift: Float): Boolean {
-    val dx = x - barLeft(b, colW) - stickyShift
+/**
+ * Whether a touch on bar [b] at [x] is on its checkbox (the 16 dp box at its start, a 26 dp zone). The content sits at
+ * the bar's start and scrolls with it (owner 2026-12-16: nothing sticks to the days' edge).
+ */
+internal fun Metrics.onBarCheck(b: BarModel, colW: Float, x: Float): Boolean {
+    val dx = x - barLeft(b, colW)
     return dx >= 0 && dx < checkZone
 }

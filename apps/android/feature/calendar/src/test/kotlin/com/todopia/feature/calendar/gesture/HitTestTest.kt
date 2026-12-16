@@ -115,12 +115,11 @@ class HitTestTest {
     }
 
     @Test
-    fun aBarsCheckboxMovesWithItsStickyContent() {
+    fun aBarsCheckboxIsAtItsStartWhereverTheRibbonIs() {
+        // Owner 2026-12-16: nothing sticks; the checkbox stays at the bar's start, scrolled off screen with it.
         val b = bar("a", lane = 0, startCol = 0, span = 3)
-        assertTrue(m.onBarCheck(b, 100f, 10f, 0f))
-        assertTrue(!m.onBarCheck(b, 100f, 10f, 50f))
-        assertTrue(m.onBarCheck(b, 100f, 60f, 50f))
-        assertEquals(50f, stickyShift(m, b, 100f, 52f))
-        assertEquals(0f, stickyShift(m, b, 100f, -10f))
+        assertTrue(m.onBarCheck(b, 100f, 10f))
+        assertTrue(!m.onBarCheck(b, 100f, 110f))
+        assertTrue(!m.onBarCheck(b, 100f, -1f))
     }
 }

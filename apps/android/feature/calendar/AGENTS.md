@@ -116,7 +116,7 @@ the now line, zoom, and the touch gestures (tap, hold and lift, move, resize, st
   a checkbox's own toggle; the checkbox's touch target is `CHECK_HIT` = the check zone (26 dp), not its default 44 dp, so a
   tap is one thing: open or complete. A pointer the system cancelled (an up that is already consumed) is no tap, no drop and
   no draft: the drag ends through `abandon()` (also when its coroutine is cancelled), the header resize returns to its start.
-  The drop re-reads the screen's env (the ribbon may have paged). The checkbox's corner (and a bar's sticky checkbox) is left
+  The drop re-reads the screen's env (the ribbon may have paged). The checkbox's corner (and a bar's checkbox, at its start) is left
   to the `Checkbox`; the gutter is left to its children (the "All day" toggle). A touch that moves past the slop before
   the long-press timeout is left to the scrollables (horizontal ribbon on the date row + lanes + grid, vertical grid);
   after a hold every event is consumed, so the scrollables cancel. **The ribbon's horizontal scrollable is never an

@@ -63,7 +63,6 @@ import com.todopia.feature.calendar.gesture.Metrics
 import com.todopia.feature.calendar.gesture.barLeft
 import com.todopia.feature.calendar.gesture.barTop
 import com.todopia.feature.calendar.gesture.barWidth
-import com.todopia.feature.calendar.gesture.stickyShift
 import com.todopia.feature.calendar.ribbon.leftDay
 import com.todopia.feature.calendar.ribbon.rightDay
 import com.todopia.model.view.HEADER_PAD
@@ -222,10 +221,6 @@ private fun HeaderBars(
                     BarView(
                         bar,
                         checked,
-                        colW,
-                        metrics,
-                        controller,
-                        header.from,
                         gestures.source,
                         onToggle,
                         onOpen,
@@ -259,18 +254,14 @@ private fun HeaderBars(
 
 /**
  * A header bar (HeaderLanes.svelte): the card's fill (`--pop-<hue>-card`), inks, edge and corners (a side the window clips has no edge and a
- * square corner), the checkbox, a timed bar's start time in the edge's ink, the 600 title; the content stays at the
- * days' left edge while the bar starts off screen (read in layout). A covered bar paints the colour, the photo, a
+ * square corner), the checkbox, a timed bar's start time in the edge's ink, the 600 title; the content sits at the
+ * bar's start and scrolls with it (owner 2026-12-16: titles sliding along the days' edge while scrolling read as jitter). A covered bar paints the colour, the photo, a
  * uniform scrim (none on a theme's clear cover), the theme's vignette and the dim under white ink (or the theme's), in the same corners, and carries [CoverRef].
  */
 @Composable
 private fun BarView(
     bar: BarModel,
     checked: Boolean,
-    colW: Int,
-    metrics: Metrics,
-    controller: CalendarController,
-    windowFrom: Int,
     source: State<String?>,
     onToggle: (BarModel) -> Unit,
     onOpen: (BarModel) -> Unit,
@@ -377,15 +368,8 @@ private fun BarView(
         val textLeft = checkLeft + box + pad
         val text = measurables[1].measure(Constraints(maxWidth = (w - textLeft - pad).coerceAtLeast(0)))
         layout(w, h) {
-            val geo = controller.geometry
-            val shift = if (geo == null) {
-                0f
-            } else {
-                val visible = (controller.scrollLeft.doubleValue - geo.xOfDay(windowFrom)).toFloat()
-                stickyShift(metrics, bar, colW.toFloat(), visible)
-            }.roundToInt()
-            check.place(shift + checkLeft + (box - check.width) / 2, (h - check.height) / 2)
-            text.place(shift + textLeft, (h - text.height) / 2)
+            check.place(checkLeft + (box - check.width) / 2, (h - check.height) / 2)
+            text.place(textLeft, (h - text.height) / 2)
         }
     }
 }

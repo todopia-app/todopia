@@ -237,8 +237,7 @@ internal class GestureLayer(
             val i = m.barAt(h.bars, e.colW, hx, hy)
             if (i < 0) return Target.OnCell(day)
             val b = h.bars[i]
-            val visible = (c.scrollLeft.doubleValue - geo.xOfDay(h.from)).toFloat()
-            if (m.onBarCheck(b, e.colW, hx, stickyShift(m, b, e.colW, visible))) return Target.Ignore
+            if (m.onBarCheck(b, e.colW, hx)) return Target.Ignore
             return Target.OnBar(b, null)
         }
         val ppm = c.pxPerMin
@@ -1212,13 +1211,6 @@ internal fun scheduleOfItem(e: GestureEnv, task: String, occ: String?, virtual: 
         return series.occurrenceSchedule(epochDayOfIso(occ) ?: return null)
     }
     return scheduleOf(t).takeIf { it != Schedule.None }
-}
-
-/** How far a bar's content shifts right to stay at the days' left edge while the bar starts off screen. */
-internal fun stickyShift(m: Metrics, b: BarModel, colW: Float, visibleLeft: Float): Float {
-    val left = m.barLeft(b, colW)
-    val room = m.barWidth(b, colW) - m.checkZone * 2
-    return (visibleLeft - left).coerceIn(0f, maxOf(0f, room))
 }
 
 private const val DAY_MINUTES = 1440
