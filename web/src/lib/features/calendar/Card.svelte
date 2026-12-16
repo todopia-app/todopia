@@ -2,6 +2,7 @@
   import { selecting, type Commands } from "../../commands";
   import { formatTime, formatTimeRange } from "../../core/time";
   import { MIN_PACK_MIN, type GridItem } from "../../model/calendar";
+  import { MIN_PX_PER_MIN } from "../../model/calendar-view";
   import { coverStyle } from "../../model/cover";
   import { IDENTITY, isIdentity, place, type TimeAxis } from "../../model/time-axis";
   import type { SyncEngine } from "../../sync";
@@ -21,7 +22,7 @@
   // opens the editor compact, a double-click full; the checkbox completes the task. The whole card (`data-task-item`) counts as a task row for the
   // editor's outside-press rule. Done cards are faded and struck through. M3b: the top and bottom
   // 6 px of the button are resize zones (`data-part`, for the calendar's gesture controller; a
-  // container query drops the top one under 24 px and both under 12 px); `source` dims the card
+  // container query drops the top one under 24 px; a card is never under 16 px); `source` dims the card
   // while a gesture drags it. `lifted` (touch, M3b §5.3): raised, the button and two round handles
   // (`data-part`, `data-handle`: a 44 px target centred on the top and bottom edge; the top one only
   // from 24 px) take `touch-action: none`, so a new touch on them drags instead of scrolling. The
@@ -100,6 +101,9 @@
   /** The commands' subject: the task, and the occurrence a due-mode series' card is (A13). */
   const subject = $derived(item.occ === undefined ? { id: item.task } : { id: item.task, occurrence: item.occ });
   const kind = $derived(item.virtual ? ", upcoming occurrence" : look.repeats ? ", repeats" : "");
+  /** A card the 16 px minimum height (`.card`'s `min-height`, 1rem) can stretch past its slot at the farthest zoom, its
+   *  2 px gap included: it lies over the next card of its column, so its own title stays whole (owner 2026-12-16). */
+  const raised = $derived(columns === 1 && Math.max(item.endMin - item.startMin, MIN_PACK_MIN) * MIN_PX_PER_MIN < 18);
   const y = $derived(isIdentity(axis) ? undefined : place(axis, item.startMin));
   const y2 = $derived(isIdentity(axis) ? undefined : place(axis, item.startMin + Math.max(item.endMin - item.startMin, MIN_PACK_MIN)));
 </script>
@@ -113,6 +117,7 @@
   class:settled
   class:selected
   class:stacked={columns > 1}
+  class:raised
   class:in-set={inSet}
   class:virtual={item.virtual}
   class:cover={look.cover !== undefined && !thumbnails}
@@ -243,8 +248,11 @@
     top: calc(var(--start-min) / 1440 * 100%);
     left: calc(var(--column) / var(--columns) * (100% - var(--inset-l) - var(--inset-r)) + var(--inset-l));
     width: calc((100% - var(--inset-l) - var(--inset-r)) * (var(--columns) - var(--column)) / var(--columns));
-    /* 2 px short of its slot, so back-to-back tasks read as distinct tiles with a clean breathing gap. */
+    /* 2 px short of its slot, so back-to-back tasks read as distinct tiles with a clean breathing gap. Never shorter than
+       the title's line at its smallest (owner 2026-12-16: a 15-minute card zoomed out was a bare strip): drawn only, so
+       the packing, the times and the zoom's restyle-only contract stay; a later card in the column lies over it. */
     height: calc(var(--dur-min) / 1440 * 100% - 2px);
+    min-height: 1rem;
     box-sizing: border-box;
     overflow: hidden;
     /* The theme's edge width (0 in quiet UI / Blossom: flat Google Calendar style, surface alone carries the colour). */
@@ -286,7 +294,8 @@
     color: inherit;
     font: inherit;
     font-size: var(--text-13);
-    line-height: 1.125rem;
+    /* The title's line, or the card's whole height on a card shorter than it (a 15-minute card zoomed out). */
+    line-height: min(1.125rem, 100cqh);
     letter-spacing: -0.006em;
     text-align: left;
     cursor: var(--cursor-hand);
@@ -300,7 +309,9 @@
     flex-direction: column;
     min-width: 0;
     min-height: 0;
-    padding-block: 0.3125rem;
+    /* 5 px above and below the title, shrinking evenly on a card too short for them (28 px), so the title's line stays
+       whole and centred at every zoom instead of jumping between fixed layouts (owner 2026-12-16). */
+    padding-block: clamp(0px, (100cqh - 1.125rem) / 2, 0.3125rem);
     overflow: hidden;
     container-type: size;
   }
@@ -368,69 +379,37 @@
   .zone.bottom {
     bottom: 0;
   }
-  /* Too short for two zones: the bottom one only; too short for any: move only (zoom in to resize). */
+  /* Too short for two zones: the bottom one only. */
   @container (height < 24px) {
     .zone.top {
       display: none;
     }
   }
-  @container (height < 12px) {
-    .zone.bottom {
-      display: none;
-    }
-  }
+  /* The checkbox, centred on the title's line wherever that line sits (`.text`'s inset, `.open`'s line height); on a
+     card shorter than it with 1 px around (a touch box on a 16 px card), a little smaller, so it stays in place. */
   .check {
+    --box: min(0.875rem, 100cqh - 2px);
     position: absolute;
-    top: 0.4375rem;
+    top: calc(clamp(0px, (100cqh - 1.125rem) / 2, 0.3125rem) + (min(1.125rem, 100cqh) - var(--box)) / 2);
     left: 0.4375rem;
     display: flex;
   }
   .check :global(.check) {
-    width: 0.875rem;
-    height: 0.875rem;
+    width: var(--box);
+    height: var(--box);
     border-radius: calc(var(--radius-check) * 0.75);
   }
   @media (pointer: coarse) {
     .check {
-      top: 0.3125rem;
+      --box: min(1.125rem, 100cqh - 2px);
       left: 0.25rem;
     }
-    .check :global(.check) {
-      width: 1.125rem;
-      height: 1.125rem;
-    }
   }
-  /* The title alone on a card too short for the time (`CardTime` hides it) stays centred on the checkbox; on a card of
-     20–24 px it rises 2 px so its descenders stay inside. (After the base rules: the query overrides them.) */
-  @container (height < 1.5rem) {
-    .text {
-      padding-top: 0.0625rem;
-    }
-    .check {
-      top: 0.25rem;
-    }
-  }
-  /* UX polish 3: shorter than a line (a 15-minute card on a zoomed-out day): the title's line shrinks to the card,
-     so it sits centred; under 15 px no text at all, only the card's colour and edge (the name and the editor still
-     say it): a clipped half line was noise. The title stays 15 px (one size, owner 2026-11-20). */
-  @container (height < 1.125rem) {
-    .open {
-      line-height: 100cqh;
-    }
-    .text {
-      padding-block: 0;
-    }
-  }
-  @container (height < 0.9375rem) {
-    .text {
-      visibility: hidden;
-    }
-  }
-  /* The subtask ring (UX polish 2), in the top right corner; the title keeps clear of it. Not on a card too short
-     for the checkbox. */
+  /* The subtask ring (UX polish 2), in the top right corner, centred on the title's line as the checkbox; the title
+     keeps clear of it. */
   .subtasks {
     position: absolute;
-    top: 0.375rem;
+    top: calc(clamp(0px, (100cqh - 1.125rem) / 2, 0.3125rem) + (min(1.125rem, 100cqh) - 1rem) / 2);
     right: 0.25rem;
     display: flex;
     pointer-events: none;
@@ -529,16 +508,6 @@
     }
     .thumbed.ringed .title {
       margin-right: 1rem;
-    }
-  }
-  /* Too short for the checkbox: the editor completes it. */
-  @container (max-height: 1.125rem) {
-    .check,
-    .subtasks {
-      display: none;
-    }
-    .open {
-      padding-left: 0.25rem;
     }
   }
   /* A covered card (spec §4, A1, A5, A6, A8): from the bottom, the stored colour, the photo at its
@@ -644,6 +613,21 @@
   }
   .source {
     opacity: 0.4;
+  }
+  /* A short card (`raised`) over the next one of its column, which its minimum height may reach when zoomed out; a 2 px
+     band of the grid's colour under it keeps the gap between them where it does (owner 2026-12-16: they merged). */
+  .raised {
+    z-index: 1;
+    box-shadow:
+      0 2px 0 0 var(--background),
+      var(--card-shadow);
+  }
+  @media (hover: hover) and (pointer: fine) {
+    .raised:not(.cover):hover {
+      box-shadow:
+        0 2px 0 0 var(--background),
+        var(--shadow-sm);
+    }
   }
   /* Lifted (touch, M3b §5.3): raised above its neighbours, its handles may reach past its edges, and
      a touch on it never scrolls (the browser reads touch-action at touchstart). */

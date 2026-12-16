@@ -221,7 +221,7 @@ describe("calendar gestures: move and resize", () => {
     expect(marks()).toHaveLength(0);
   });
 
-  it("a 20 px card has only the bottom zone, a card under 12 px none", async () => {
+  it("a 20 px card has only the bottom zone, as the shortest card at the farthest zoom (its 1rem minimum)", async () => {
     const h = home();
     const twenty = await mount([timed("t1", h + 1, 600, 20)]);
     let r = rect(twenty.button("t1"));
@@ -230,12 +230,13 @@ describe("calendar gestures: move and resize", () => {
     expect(at(r.right - 4, r.bottom - 2).closest("[data-part]")?.getAttribute("data-part")).toBe("bottom");
     twenty.unmount();
 
-    // The smallest zoom (the floor: the day fills the grid, ~0.53 px/min here) and the shortest card (15 min): ~8 px.
+    // The smallest zoom (the floor: the day fills the grid, ~0.53 px/min here) and the shortest card (15 min): ~8 px of
+    // slot, drawn at its minimum, the title's line (owner 2026-12-16), so it resizes from the bottom as the 20 px card.
     const ten = await mount([timed("t1", h + 1, 600, 15)], { pxPerMin: 0.25 });
     r = rect(ten.button("t1"));
-    expect(r.height).toBeLessThan(12);
+    expect(r.height).toBeCloseTo(parseFloat(getComputedStyle(document.documentElement).fontSize), 0);
     expect(at(r.right - 4, r.top + 2).closest("[data-part]")).toBeNull();
-    expect(at(r.right - 4, r.bottom - 2).closest("[data-part]")).toBeNull();
+    expect(at(r.right - 4, r.bottom - 2).closest("[data-part]")?.getAttribute("data-part")).toBe("bottom");
   });
 
   it("a card moved into the header becomes all-day on that day", async () => {

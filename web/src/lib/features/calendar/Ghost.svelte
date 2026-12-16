@@ -229,6 +229,20 @@
     left: 0.4375rem;
     display: flex;
   }
+  /* A moved or resized card keeps `Card.svelte`'s short-card layout, so a press on a 15-minute card lifts it without a
+     jump: never shorter than 16 px, the title's line centred in it, shrinking evenly with it, the checkbox centred on
+     that line. (A create
+     keeps `Draft.svelte`'s geometry, which is never shorter than 24 px.) */
+  .ghost:not(.bar):not(.create) {
+    min-height: 1rem;
+  }
+  .ghost:not(.bar):not(.create) .text {
+    padding-block: clamp(0px, (100cqh - 1.125rem) / 2, 0.3125rem);
+    line-height: min(1.125rem, 100cqh);
+  }
+  .ghost:not(.bar):not(.create) .check {
+    top: calc(clamp(0px, (100cqh - 1.125rem) / 2, 0.3125rem) + (min(1.125rem, 100cqh) - 0.875rem) / 2);
+  }
   .ghost.bar .check {
     display: flex;
     flex: none;
