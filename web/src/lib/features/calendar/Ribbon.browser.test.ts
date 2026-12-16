@@ -37,8 +37,9 @@ describe("Ribbon gate", () => {
     expect(m.colW).toBeGreaterThan(150);
     expect(m.ribbon.leftDay()).toBe(START);
     expectAt(m.el.scrollLeft, CANVAS_RADIUS * m.colW);
-    // The visible week plus one week on each side is rendered.
-    expect(m.el.querySelectorAll(".column")).toHaveLength(3 * DAYS);
+    // The visible week plus one week on each side is rendered. The window grows by a day on each side per frame after
+    // the mount, which `untilQuiet` does not wait for: a loaded runner (Linux CI) reads it mid-growth.
+    await expect.poll(() => m.el.querySelectorAll(".column").length, { timeout: 5000 }).toBe(3 * DAYS);
     expect(m.date(START - DAYS)).not.toBeNull();
     expect(m.col(START + 2 * DAYS - 1)).not.toBeNull();
     expect(m.el.querySelectorAll(".card")).toHaveLength(3 * DAYS * CARDS_PER_DAY);
