@@ -29,16 +29,14 @@ if (swatches) {
     document.dispatchEvent(new Event("tp:take-demo"));
   });
 
-  // A theme tile further down ("Make it yours") clicks its swatch: the framed demo takes the theme, the swatch is
-  // marked, the hero's mascot changes and the demo is taken (it comes into view with the focus), as for the swatch itself. Where the
-  // demo is not framed (phones: a picture), the tile's own link opens the demo page.
+  // The Themes section's "Open in live demo" link clicks the matching swatch: the framed demo takes the theme, the
+  // swatch is marked, the hero's mascot changes and the demo glides into view. On phones (where the demo is a picture
+  // instead of a frame) the link opens the demo page directly.
   const frame = document.querySelector<HTMLIFrameElement>('iframe[name="demo"]');
-  document.querySelector<HTMLElement>(".theme-tiles")?.addEventListener("click", (event) => {
+  document.querySelector<HTMLAnchorElement>("[data-themes-demo-link]")?.addEventListener("click", (event) => {
     if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
-    const target = event.target;
-    if (!(target instanceof Element)) return;
-    const tile = target.closest<HTMLAnchorElement>(".theme-tile");
-    const swatch = tile && links.find((link) => link.hash === tile.hash);
+    const link = event.currentTarget as HTMLAnchorElement;
+    const swatch = links.find((s) => s.hash === link.hash);
     if (!swatch || !frame || frame.getClientRects().length === 0) return;
     event.preventDefault();
     swatch.click();
