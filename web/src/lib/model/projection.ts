@@ -9,10 +9,10 @@ import { rebase, type SyncEngine } from "../sync";
 // item's mutations are `add`ed here and the next reads go through the overlay. The base is never
 // touched; the overlay is `sync`'s `rebase` of the base row (or of nothing, for a CREATE) with the
 // mutations of that row, computed lazily on the first read after an `add`. Only task mutations
-// overlay: `lists`, `tags` and `tagsOf` pass through (a set step never reads a link or a list it wrote).
+// overlay: `lists`, `goals`, `tags` and `tagsOf` pass through (a set step never reads a link or a list it wrote).
 
 /** What the per-item helpers of a set step read: `ctx.engine` for a single item, a `Projection` for a set. */
-export type TaskRepo = Pick<SyncEngine, "tasks" | "lists" | "tasksIn" | "childrenOf" | "tagsOf" | "tags">;
+export type TaskRepo = Pick<SyncEngine, "tasks" | "lists" | "goals" | "tasksIn" | "childrenOf" | "tagsOf" | "tags">;
 
 export interface Projection extends TaskRepo {
   /** Lay mutations over the reads, in order. */
@@ -124,6 +124,7 @@ export function project(base: TaskRepo): Projection {
   return {
     tasks: view,
     lists: base.lists,
+    goals: base.goals,
     tags: base.tags,
     tagsOf: (id) => base.tagsOf(id),
     tasksIn: (listId) => indexed(`l:${listId}`, () => base.tasksIn(listId), (t) => t.listId === listId),

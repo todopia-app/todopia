@@ -4,7 +4,7 @@ import type { Mutation } from "../core/pb/todopia/sync/v1/sync_pb";
 import { atWallTime, parseIsoDate, timestampOf } from "../core/time";
 import { rebase } from "../sync";
 import { fakeEngine } from "../../../test/commands-fixtures";
-import { cover, list, reminders, repeating, tag, task, taskTag, ts } from "../../../test/sync-fixtures";
+import { cover, goal, list, reminders, repeating, tag, task, taskTag, ts } from "../../../test/sync-fixtures";
 import { copyStatus, copyTags, copyTree, insertKey, type CopyRoot } from "./duplicate";
 import { NO_DEFAULTS, remindersOf, type ReminderDefaults } from "./reminders";
 import { scheduleOf, SCHEDULE_PATHS, type Schedule } from "./schedule";
@@ -116,7 +116,7 @@ describe("copyTree", () => {
 
   it("the goal link is copied, a subtask's too; a task without one copies without one (goals spec §4.3)", () => {
     const original = task("a", { goalId: "g1" });
-    const e = fakeEngine({ lists: [list("l1")], tasks: [original, task("s1", { parentTaskId: "a", goalId: "g2", sortKey: "b" }), task("s2", { parentTaskId: "a", sortKey: "c" })] });
+    const e = fakeEngine({ goals: [goal("g1"), goal("g2")], lists: [list("l1")], tasks: [original, task("s1", { parentTaskId: "a", goalId: "g2", sortKey: "b" }), task("s2", { parentTaskId: "a", sortKey: "c" })] });
     const { mutations } = copyTree(e, original, root(original), NO_DEFAULTS, counter());
     const made = creates(mutations);
     expect(made.map((m) => v(m).goalId)).toEqual(["g1", "g2", ""]);
@@ -467,5 +467,25 @@ describe("copyTags", () => {
   });
   it("to null → []", () => {
     expect(copyTags([G1, G2], { from: G1, to: null })).toEqual([]);
+  });
+});
+
+describe("copyTree and a list's goal (ADR 0075)", () => {
+  it("a copy keeps its original's live goal, else takes its new list's", () => {
+    const e = fakeEngine({
+      goals: [goal("g1"), goal("g2"), goal("old", { deletedAt: ts(5) })],
+      lists: [list("launch", { goalId: "g1" }), list("plain")],
+      tasks: [
+        task("free", { listId: "plain", sortKey: "a", status: TaskStatus.TODO }),
+        task("own", { listId: "plain", sortKey: "b", status: TaskStatus.TODO, goalId: "g2" }),
+        task("stale", { listId: "plain", sortKey: "c", status: TaskStatus.TODO, goalId: "old" }),
+        task("kid", { listId: "plain", parentTaskId: "free", sortKey: "a", status: TaskStatus.TODO }),
+      ],
+    });
+    const into = (id: string, listId: string) => creates(copyTree(e, e.tasks.get(id)!, root(e.tasks.get(id)!, { listId, parentId: null }), NO_DEFAULTS, counter()).mutations).map((m) => v(m).goalId);
+    expect(into("free", "launch")).toEqual(["g1", "g1"]);
+    expect(into("own", "launch")).toEqual(["g2"]);
+    expect(into("stale", "launch")).toEqual(["g1"]);
+    expect(into("free", "plain")).toEqual(["", ""]);
   });
 });

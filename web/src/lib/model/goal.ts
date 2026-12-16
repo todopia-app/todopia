@@ -1,4 +1,4 @@
-import type { Goal, GoalCheckin } from "../core/pb/todopia/sync/v1/entities_pb";
+import type { Goal, GoalCheckin, Task } from "../core/pb/todopia/sync/v1/entities_pb";
 import { compareOrder } from "../core/order";
 import type { SyncEngine } from "../sync";
 import type { Hue } from "./list";
@@ -29,6 +29,30 @@ export function goalsInOrder(engine: Pick<SyncEngine, "goals">): Goal[] {
 /** The live goal of an id; undefined for "", a trashed or a missing goal (a dangling link reads as none). */
 export function liveGoal(engine: Pick<SyncEngine, "goals">, id: string | undefined): Goal | undefined {
   return id ? engine.goals.get(id) : undefined;
+}
+
+/**
+ * The default goal of the tasks put in a list (ADR 0075): the list's own live goal, else the nearest ancestor list's;
+ * "" for none. A trashed or missing list reads as none; the walk stops after the tree's 10 levels.
+ */
+export function listGoal(e: Pick<SyncEngine, "lists" | "goals">, listId: string): string {
+  let id = listId;
+  for (let depth = 0; depth < 10 && id !== ""; depth++) {
+    const l = e.lists.get(id);
+    if (l === undefined || l.deletedAt) return "";
+    if (liveGoal(e, l.goalId) !== undefined) return l.goalId;
+    id = l.parentId;
+  }
+  return "";
+}
+
+/**
+ * The goal a task moved into `listId` is linked to in the same mutation (ADR 0075): its new list's goal when it changes
+ * list and has no live goal of its own; undefined when nothing is written (a task keeps a goal it has).
+ */
+export function stampedGoal(e: Pick<SyncEngine, "lists" | "goals">, t: Task, listId: string): string | undefined {
+  if (t.listId === listId || liveGoal(e, t.goalId) !== undefined) return undefined;
+  return listGoal(e, listId) || undefined;
 }
 
 /** A live check-in of a live goal: its goal and date (a check-in's day); undefined otherwise. */

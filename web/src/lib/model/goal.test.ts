@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { fakeEngine } from "../../../test/commands-fixtures";
-import { goal, goalCheckin, ts } from "../../../test/sync-fixtures";
-import { formatCompact, goalProgress, latestValue, progress, goalsInOrder, liveGoal } from "./goal";
+import { goal, goalCheckin, list, task, ts } from "../../../test/sync-fixtures";
+import { formatCompact, goalProgress, latestValue, progress, goalsInOrder, listGoal, liveGoal, stampedGoal } from "./goal";
 
 // The goal reads the shell's commands make (goals spec §4); the builders are `goal-edit.test.ts`'s.
 
@@ -55,5 +55,45 @@ describe("progress", () => {
 
   it("formatCompact is reachable from the shell's side", () => {
     expect(formatCompact(23400, "", "en")).toBe("23.4k");
+  });
+});
+
+describe("listGoal and stampedGoal (ADR 0075: a list's goal is the default goal of its tasks)", () => {
+  const engine = () =>
+    fakeEngine({
+      goals: [goal("g1"), goal("g2"), goal("old", { deletedAt: ts(5) })],
+      lists: [
+        list("root", { goalId: "g1" }),
+        list("mid", { parentId: "root" }),
+        list("leaf", { parentId: "mid" }),
+        list("own", { parentId: "root", goalId: "g2" }),
+        list("stale", { goalId: "old" }),
+        list("plain"),
+        list("gone", { goalId: "g1", deletedAt: ts(5) }),
+      ],
+    });
+
+  it("is the list's own live goal, else the nearest ancestor list's, else none", () => {
+    const e = engine();
+    expect(listGoal(e, "root")).toBe("g1");
+    expect(listGoal(e, "leaf")).toBe("g1");
+    expect(listGoal(e, "own")).toBe("g2");
+    expect(listGoal(e, "plain")).toBe("");
+  });
+
+  it("reads a trashed goal, a trashed list and a missing list as none", () => {
+    const e = engine();
+    expect(listGoal(e, "stale")).toBe("");
+    expect(listGoal(e, "gone")).toBe("");
+    expect(listGoal(e, "nope")).toBe("");
+  });
+
+  it("stamps a task moved into another list without a live goal only", () => {
+    const e = engine();
+    expect(stampedGoal(e, task("a", { listId: "plain" }), "leaf")).toBe("g1");
+    expect(stampedGoal(e, task("b", { listId: "plain", goalId: "old" }), "leaf")).toBe("g1");
+    expect(stampedGoal(e, task("c", { listId: "plain", goalId: "g2" }), "leaf")).toBeUndefined();
+    expect(stampedGoal(e, task("d", { listId: "leaf" }), "leaf")).toBeUndefined();
+    expect(stampedGoal(e, task("e", { listId: "leaf" }), "plain")).toBeUndefined();
   });
 });

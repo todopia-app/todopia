@@ -2,6 +2,7 @@ import { TaskStatus, type Task } from "../core/pb/todopia/sync/v1/entities_pb";
 import type { Mutation } from "../core/pb/todopia/sync/v1/sync_pb";
 import type { SyncEngine } from "../sync";
 import { intoBacklog, isScheduled, openStatusUnder } from "./backlog";
+import { stampedGoal } from "./goal";
 import { listTreeOrder } from "./sidebar";
 import { closeTask, isClosed, isNote, setDone, setTaskList, trashTask, type ClosedStatus } from "./task";
 import { inboxId } from "./tasks";
@@ -127,14 +128,15 @@ export function reopenChain(e: Pick<SyncEngine, "tasks">, t: Task, o: { backlog?
  * applies the parent's own mutation, so the commands that move a task to another list append
  * these in the same step to keep the local view right (also offline).
  */
-export function subtreeListMoves(e: Pick<SyncEngine, "childrenOf">, id: string, listId: string): Mutation[] {
+export function subtreeListMoves(e: Pick<SyncEngine, "childrenOf" | "lists" | "goals">, id: string, listId: string): Mutation[] {
   const out: Mutation[] = [];
   const seen = new Set([id]);
   const walk = (parent: string) => {
     for (const c of e.childrenOf(parent)) {
       if (c.deletedAt || seen.has(c.id)) continue;
       seen.add(c.id);
-      if (c.listId !== listId) out.push(setTaskList(c, listId));
+      // A subtask without a live goal takes its new list's (ADR 0075), as its parent does.
+      if (c.listId !== listId) out.push(setTaskList(c, listId, stampedGoal(e, c, listId)));
       walk(c.id);
     }
   };

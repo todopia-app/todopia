@@ -41,6 +41,7 @@ function repoOf(engine: Awaited<ReturnType<typeof engineWith10kInOneList>>): Tas
   return {
     tasks: engine.tasks,
     lists: engine.lists,
+    goals: engine.goals,
     tags: engine.tags,
     tagsOf: (id) => engine.tagsOf(id),
     tasksIn: (id) => (id === "l1" ? l1 : engine.tasksIn(id)),

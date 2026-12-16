@@ -233,7 +233,7 @@ export function setDescription(task: Task, descriptionMd: string): Mutation {
  */
 export function moveTask(
   task: Task,
-  to: { listId: string; parentTaskId: string | null; sortKey: string },
+  to: { listId: string; parentTaskId: string | null; sortKey: string; goalId?: string },
 ): Mutation {
   const parent = to.parentTaskId ?? "";
   const parentChanged = parent !== task.parentTaskId;
@@ -242,17 +242,33 @@ export function moveTask(
     ...(parentChanged ? ["parent_task_id"] : []),
     ...(to.sortKey !== task.sortKey || (to.listId === task.listId && !parentChanged) ? ["sort_key"] : []),
   ];
-  return updateTask(task, { listId: to.listId, parentTaskId: parent, sortKey: to.sortKey }, paths);
+  return updateTask(task, { listId: to.listId, parentTaskId: parent, sortKey: to.sortKey, ...linkFields(task, to.goalId, paths) }, paths);
 }
 
-/** `list_id` alone: a subtask following its parent into another list (`subtreeListMoves`). */
-export function setTaskList(task: Task, listId: string): Mutation {
-  return updateTask(task, { listId }, ["list_id"]);
+/** `list_id` alone: a subtask following its parent into another list (`subtreeListMoves`), with its new list's goal when given. */
+export function setTaskList(task: Task, listId: string, goalId?: string): Mutation {
+  const paths = ["list_id"];
+  return updateTask(task, { listId, ...linkFields(task, goalId, paths) }, paths);
 }
 
-/** Unlinks the task from its goal (ADR 0069: `goal_id` "", its steps' order key with it); the goals' own edits live in `goal-edit`, out of the shell. */
-export function unlinkGoal(task: Task): Mutation {
-  return task.goalSortKey === "" ? updateTask(task, { goalId: "" }, ["goal_id"]) : updateTask(task, { goalId: "", goalSortKey: "" }, ["goal_id", "goal_sort_key"]);
+/**
+ * The fields (and their mask paths, pushed onto `paths`) that link `task` to its new list's goal (ADR 0075): `goal_id`,
+ * and an empty steps' order key when it has one (the key belongs to the old goal, ADR 0069). None without a goal.
+ */
+function linkFields(task: Task, goalId: string | undefined, paths: string[]): Partial<Task> {
+  if (goalId === undefined) return {};
+  paths.push("goal_id");
+  if (task.goalSortKey === "") return { goalId };
+  paths.push("goal_sort_key");
+  return { goalId, goalSortKey: "" };
+}
+
+/**
+ * Unlinks the task from its goal (ADR 0069: `goal_id` "", its steps' order key with it), or moves it to `goalId` (a
+ * step dropped on a list with another goal, ADR 0075); the goals' own edits live in `goal-edit`, out of the shell.
+ */
+export function unlinkGoal(task: Task, goalId = ""): Mutation {
+  return task.goalSortKey === "" ? updateTask(task, { goalId }, ["goal_id"]) : updateTask(task, { goalId, goalSortKey: "" }, ["goal_id", "goal_sort_key"]);
 }
 
 export function setPriority(task: Task, priority: Priority): Mutation {

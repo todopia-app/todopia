@@ -2,6 +2,7 @@ import { TaskStatus, type Task } from "../core/pb/todopia/sync/v1/entities_pb";
 import type { Mutation } from "../core/pb/todopia/sync/v1/sync_pb";
 import { uuidv7 } from "../core/id";
 import { openStatusUnder } from "./backlog";
+import { listGoal, liveGoal } from "./goal";
 import { keyForDrop } from "./order";
 import type { TaskRepo } from "./projection";
 import { remindersFor, remindersOf, type Reminder, type ReminderDefaults } from "./reminders";
@@ -104,7 +105,8 @@ export function copyTree(
         schedule: undated ? { kind: "none" } : schedule,
         ...(undated ? { status } : { reminders }),
         headerSortKey: note ? "" : rest.headerSortKey,
-        goalId: o.goalId,
+        // Its original's live goal, else its new list's (ADR 0075).
+        goalId: liveGoal(e, o.goalId) !== undefined ? o.goalId : listGoal(e, at.listId),
       }),
       ...rest.tagIds.map((g) => addTag(id, g)),
     );

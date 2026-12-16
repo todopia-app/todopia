@@ -9497,3 +9497,78 @@ describe("task.toggleWontDo", () => {
     });
   });
 });
+
+describe("a list's goal: tasks created in or moved into the list take it (ADR 0075)", () => {
+  const goals = [goal("g1"), goal("g2")];
+  const lists = [cl("launch", "b", { goalId: "g1" }), cl("posts", "c", { parentId: "launch" }), cl("plain", "d")];
+  const made = (f: Fakes) => f.engine.calls.at(-1)!.find((m) => m.op === Op.CREATE)!.patch.value as Task;
+  const pathsOf = (f: Fakes, id: string) => f.engine.calls.at(-1)!.filter((m) => m.id === id).flatMap((m) => [...(m.mask?.paths ?? [])]);
+
+  it("task.create in the list or a sublist links its goal; an explicit goal wins; another list links none", () => {
+    const f = setup({ goals, lists });
+    expect(f.cmds.run("task.create", { title: "Release", listId: "launch" })).toBe("ran");
+    expect(made(f).goalId).toBe("g1");
+    f.cmds.run("task.create", { title: "Post", listId: "posts" });
+    expect(made(f).goalId).toBe("g1");
+    f.cmds.run("task.create", { title: "Step", listId: "launch", goalId: "g2" });
+    expect(made(f).goalId).toBe("g2");
+    f.cmds.run("task.create", { title: "Milk", listId: "plain" });
+    expect(made(f).goalId).toBe("");
+    // A subtask is in its parent's list.
+    const p = made(f).id;
+    f.cmds.run("task.create", { title: "Child", parentId: p });
+    expect(made(f).goalId).toBe("");
+  });
+
+  it("task.move into the list links a task without a live goal; one with a goal keeps it; one undo puts it back", () => {
+    const f = setup({
+      goals,
+      lists,
+      tasks: [top("free", "a", { listId: "plain" }), top("own", "b", { listId: "plain", goalId: "g2" }), top("stale", "c", { listId: "plain", goalId: "gone" })],
+    });
+    f.cmds.run("task.move", { id: "free", listId: "launch", parentId: null, index: 0 });
+    expect(pathsOf(f, "free")).toContain("goal_id");
+    expect(f.engine.tasks.get("free")).toMatchObject({ listId: "launch", goalId: "g1" });
+    f.cmds.undo();
+    expect(f.engine.tasks.get("free")).toMatchObject({ listId: "plain", goalId: "" });
+    f.cmds.run("task.move", { id: "own", listId: "launch", parentId: null, index: 0 });
+    expect(pathsOf(f, "own")).not.toContain("goal_id");
+    expect(f.engine.tasks.get("own")!.goalId).toBe("g2");
+    f.cmds.run("task.move", { id: "stale", listId: "launch", parentId: null, index: 0 });
+    expect(f.engine.tasks.get("stale")!.goalId).toBe("g1");
+  });
+
+  it("a reorder within the list writes no goal", () => {
+    const f = setup({ goals, lists, tasks: [top("a", "a", { listId: "launch" }), top("b", "b", { listId: "launch" })] });
+    f.cmds.run("task.move", { id: "b", listId: "launch", parentId: null, index: 0 });
+    expect(pathsOf(f, "b")).not.toContain("goal_id");
+    expect(f.engine.tasks.get("b")!.goalId).toBe("");
+  });
+
+  it("a moved parent's subtasks without a goal take the list's; a subtask with one keeps it", () => {
+    const f = setup({
+      goals,
+      lists,
+      tasks: [
+        top("p", "a", { listId: "plain" }),
+        task("k1", { listId: "plain", parentTaskId: "p", sortKey: "a", status: T }),
+        task("k2", { listId: "plain", parentTaskId: "p", sortKey: "b", status: T, goalId: "g2" }),
+      ],
+    });
+    f.cmds.run("task.move", { id: "p", listId: "launch", parentId: null, index: 0 });
+    expect(f.engine.tasks.get("k1")).toMatchObject({ listId: "launch", goalId: "g1" });
+    expect(f.engine.tasks.get("k2")).toMatchObject({ listId: "launch", goalId: "g2" });
+  });
+
+  it("task.unlinkGoalTo onto a list with a goal: a step of another goal takes it; a step of the same goal stays", () => {
+    const f = setup({ goals, lists, tasks: [top("s", "a", { goalId: "g2" }), top("t", "b", { goalId: "g1" })] });
+    const to = { kind: "task-move" as const, listId: "launch", parentTaskId: null, index: 0 };
+    f.cmds.run("task.unlinkGoalTo", { id: "s", to });
+    expect(f.engine.tasks.get("s")).toMatchObject({ listId: "launch", goalId: "g1" });
+    f.cmds.undo();
+    expect(f.engine.tasks.get("s")).toMatchObject({ listId: INBOX, goalId: "g2" });
+    f.cmds.run("task.unlinkGoalTo", { id: "t", to });
+    expect(pathsOf(f, "t")).not.toContain("goal_id");
+    expect(f.engine.tasks.get("t")).toMatchObject({ listId: "launch", goalId: "g1" });
+  });
+});
