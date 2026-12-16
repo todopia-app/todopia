@@ -110,10 +110,12 @@ export function purgeCheckin(c: GoalCheckin): Mutation {
 }
 
 /**
- * The open tasks (to do or backlog, live) without a live goal in list `listId` and in its sublists that would take its
- * goal (those without a live goal of their own, down the tree): what setting the list's goal offers to link (ADR 0076).
+ * The open tasks (to do or backlog, live) of list `listId` and of its sublists that take its goal (those without a live
+ * goal of their own, down the tree) that setting the list's goal acts on (ADR 0076): with no `goalId`, those without a
+ * live goal (a goal set: link them); with one, its steps (the goal cleared or changed: unlink or move them). Done and
+ * won't-do tasks stay as they are (they count as the old goal's history), and a note is never a step.
  */
-export function linkableTasks(e: Pick<SyncEngine, "lists" | "goals" | "listsIn" | "tasks">, listId: string): Task[] {
+export function listGoalTasks(e: Pick<SyncEngine, "lists" | "goals" | "listsIn" | "tasks">, listId: string, goalId?: string): Task[] {
   const under = new Set<string>();
   const walk = (id: string, depth: number) => {
     under.add(id);
@@ -124,7 +126,8 @@ export function linkableTasks(e: Pick<SyncEngine, "lists" | "goals" | "listsIn" 
   const out: Task[] = [];
   for (const t of e.tasks.values()) {
     const open = t.status === TaskStatus.TODO || t.status === TaskStatus.BACKLOG;
-    if (open && !t.deletedAt && under.has(t.listId) && liveGoal(e, t.goalId) === undefined) out.push(t);
+    const acted = goalId === undefined ? liveGoal(e, t.goalId) === undefined : t.goalId === goalId;
+    if (open && !t.deletedAt && under.has(t.listId) && acted) out.push(t);
   }
   return out;
 }

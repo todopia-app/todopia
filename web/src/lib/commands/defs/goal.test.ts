@@ -502,7 +502,7 @@ describe("list.setGoal (ADR 0076: a list's goal is the default goal of its tasks
     expect(c.engine.calls).toHaveLength(0);
   });
 
-  it("asks nothing with no open task to link, when clearing and when changing", async () => {
+  it("asks nothing with no open task to link, nor when clearing or changing a goal no open task has", async () => {
     const f = setup({ goals: [goal("g1", { title: "todopia" }), goal("g2")], lists: [list("l", { kind: ListKind.CUSTOM, name: "L", sortKey: "b" })] });
     expect(f.cmds.run("list.setGoal", { id: "l", goalId: "g1" })).toBe("ran");
     expect(f.ui.ask).not.toHaveBeenCalled();
@@ -511,14 +511,66 @@ describe("list.setGoal (ADR 0076: a list's goal is the default goal of its tasks
     expect(c.cmds.run("list.setGoal", { id: "launch", goalId: "" })).toBe("ran");
     expect(c.engine.lists.get("launch")!.goalId).toBe("");
     expect(c.ui.ask).not.toHaveBeenCalled();
-    expect(goalOf(c, "a")).toBe("");
-    // Changing it from one goal to another asks nothing and links nothing (spec §6).
     const g = on();
-    g.engine.lists.set("launch", { ...g.engine.lists.get("launch")!, goalId: "g2" });
-    expect(g.cmds.run("list.setGoal", { id: "launch", goalId: "g1" })).toBe("ran");
+    g.engine.lists.set("launch", { ...g.engine.lists.get("launch")!, goalId: "g1" });
+    expect(g.cmds.run("list.setGoal", { id: "launch", goalId: "g2" })).toBe("ran");
     expect(g.ui.ask).not.toHaveBeenCalled();
-    expect(g.engine.lists.get("launch")!.goalId).toBe("g1");
-    expect(goalOf(g, "a")).toBe("");
+    expect(g.engine.lists.get("launch")!.goalId).toBe("g2");
+  });
+
+  // Launch has todopia; its open tasks a, b and the sublist's p are steps of it, a done one too; "linked" is Other's.
+  const linked = () => {
+    const f = on();
+    f.engine.lists.set("launch", { ...f.engine.lists.get("launch")!, goalId: "g1" });
+    for (const id of ["a", "b", "p", "done"]) f.engine.tasks.set(id, { ...f.engine.tasks.get(id)!, goalId: "g1" });
+    return f;
+  };
+
+  it("None asks to unlink its open steps (the inheriting sublist's too); Unlink tasks is one undo step; done ones stay steps", async () => {
+    const f = linked();
+    expect(await run(f, "link", "")).toEqual({ ok: true });
+    expect(f.ui.ask).toHaveBeenCalledWith({
+      title: "Unlink 3 open tasks of “Launch” from “todopia”?",
+      body: "Done tasks stay its steps.",
+      choices: [
+        { value: "link", label: "Unlink tasks" },
+        { value: "new", label: "Keep links" },
+      ],
+    });
+    expect(f.engine.calls).toHaveLength(1);
+    expect(f.engine.lists.get("launch")!.goalId).toBe("");
+    expect(["a", "b", "p", "done", "linked"].map((id) => goalOf(f, id))).toEqual(["", "", "", "g1", "g2"]);
+    f.cmds.undo();
+    expect(f.engine.lists.get("launch")!.goalId).toBe("g1");
+    expect(["a", "b", "p"].map((id) => goalOf(f, id))).toEqual(["g1", "g1", "g1"]);
+  });
+
+  it("Keep links clears the list's goal alone", async () => {
+    const f = linked();
+    expect(await run(f, "new", "")).toEqual({ ok: true });
+    expect(f.engine.calls[0]!.map((m) => m.entity)).toEqual([EntityKind.LIST]);
+    expect(["a", "b", "p"].map((id) => goalOf(f, id))).toEqual(["g1", "g1", "g1"]);
+  });
+
+  it("another goal asks to move its open steps; Move tasks is one undo step; Only new tasks moves none", async () => {
+    const f = linked();
+    expect(await run(f, "link", "g2")).toEqual({ ok: true });
+    expect(f.ui.ask).toHaveBeenCalledWith({
+      title: "Move 3 open tasks of “Launch” from “todopia” to “Other”?",
+      body: "Done tasks stay steps of “todopia”.",
+      choices: [
+        { value: "link", label: "Move tasks" },
+        { value: "new", label: "Only new tasks" },
+      ],
+    });
+    expect(f.engine.lists.get("launch")!.goalId).toBe("g2");
+    expect(["a", "b", "p", "done"].map((id) => goalOf(f, id))).toEqual(["g2", "g2", "g2", "g1"]);
+    f.cmds.undo();
+    expect(["a", "b", "p"].map((id) => goalOf(f, id))).toEqual(["g1", "g1", "g1"]);
+    const n = linked();
+    expect(await run(n, "new", "g2")).toEqual({ ok: true });
+    expect(n.engine.lists.get("launch")!.goalId).toBe("g2");
+    expect(["a", "b", "p"].map((id) => goalOf(n, id))).toEqual(["g1", "g1", "g1"]);
   });
 
   it("the list's own goal is a run that writes nothing (the menu's checked row); a trashed goal and a missing list are unavailable; ⌘K names the goal", () => {

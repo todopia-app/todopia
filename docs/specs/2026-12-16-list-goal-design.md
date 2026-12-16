@@ -20,7 +20,8 @@ steps done" and show on the goal page's Steps without a click per task.
 - **Non-goals.** The phones' stamping (they have no goal UI yet; they carry the field and stamp with their goal port).
   The AI assistants setting a list's goal (`manage_lists` stays as it is). A goal mark on the sidebar's list row.
 - **Anti-goals.** A task's goal is never changed behind the user's back: a task that has a goal keeps it when it is
-  moved into a list with another goal, and changing or clearing a list's goal touches no task. Removing a task from
+  moved into a list with another goal, and changing or clearing a list's goal touches a task only when the person
+  answers its question so (§6; owner 2026-12-16). Removing a task from
   the goal (the chip's None) is never undone by the list later, except when the task is moved into a list again.
 
 ## 3. Approaches
@@ -76,8 +77,13 @@ key, as `task.goal_id` (ADR 0069 §4 applies as written):
   "Clear list goal"). When the new goal is live and the list (and its sublists that inherit, §5) holds open tasks
   (todo or backlog) without a live goal, it asks:
   "Link 7 open tasks of “Launch” to “todopia”?" with **Link tasks**, **Only new tasks** and Cancel. The list's update
-  and the tasks' links are one data result: one undo step. Clearing or changing the goal asks nothing and touches no
-  task.
+  and the tasks' links are one data result: one undo step. Clearing it (None) while the list's open tasks (and its
+  inheriting sublists') are steps of its goal asks "Unlink 7 open tasks of “Launch” from “todopia”?" (body "Done
+  tasks stay its steps.") with **Unlink tasks**, **Keep links** and Cancel; changing it to another live goal asks
+  "Move 7 open tasks of “Launch” from “todopia” to “Run”?" (body "Done tasks stay steps of “todopia”.") with **Move
+  tasks**, **Only new tasks** and Cancel (owner 2026-12-16). Done and won't-do tasks keep their goal (they are its
+  history); a step linked by hand counts as one of the list's (there is no telling them apart). With nothing to act
+  on, it asks nothing. Each answer is one undo step.
 - **The list's menu** gets a **Goal** group (a header like Colour, placed before it): one item per live goal, in the
   goals' order, checked when it is the list's own goal, then **None**. With no goals the group is not shown. A set of
   lists (ADR 0039) shows no Goal group.

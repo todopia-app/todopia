@@ -19,8 +19,9 @@ one goal through `Task.goal_id`, read by the goal page, the calendar card, the s
    ancestor list's) when the task is created there without a goal (in its CREATE) or moved there without a live goal
    (an UPDATE of its own beside the move, in the same undo step, so a link refused because the goal was trashed on
    another device never rolls the move back). A note takes none. Nothing ever reads a task's goal through its list. A task with a goal keeps it;
-   changing or clearing a list's goal changes no task; setting it may link the list's open tasks without a goal, after
-   a question, in the same undo step.
+   setting a list's goal may link its open tasks without a goal, clearing it may unlink its open steps, and changing
+   it may move them to the new goal, each after a question and in the same undo step (owner 2026-12-16); done tasks
+   keep their goal.
 3. **The server never stamps a task by itself.** Its sync apply checks `Task.goal_id` as before; only the assistants'
    tools, which mint mutations as a client does (ADR 0072), apply the default on their creates and moves.
 
