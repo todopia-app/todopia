@@ -49,7 +49,7 @@
   --in-oklab: ;
   --gutter: 24px;
   --page: 1120px;
-  --h1: 64px;
+  --h1: clamp(38px, 7.2vw, 64px);
   --h2: 44px;
   --h3: 18px;
   --statement: 32px;
@@ -169,7 +169,10 @@ h3 {
   position: sticky;
   top: 0;
   z-index: 10;
-  background: var(--background);
+  background: color-mix(in oklab, var(--background) 86%, transparent);
+  backdrop-filter: blur(14px);
+  -webkit-backdrop-filter: blur(14px);
+  border-bottom: 1px solid color-mix(in oklab, var(--foreground) 6%, transparent);
 }
 
 .bar {
@@ -294,19 +297,23 @@ section:not(.hero) > .lead {
 }
 
 .hero {
-  padding-top: 44px;
+  padding-top: 28px;
 }
 
-/* The hero h1 in two tones: the visitor's problem quiet, what todopia does about it at full strength. */
+/* The hero h1 in two tones: line 1 gently softer, line 2 at full strength. */
 .hero-quiet {
-  color: var(--muted-foreground);
+  color: oklch(0.78 0 0);
+}
+
+:root[data-theme="light"] .hero-quiet {
+  color: oklch(0.46 0.008 75);
 }
 
 /* The line under the h1, then the button. Centred lines widen downwards: the h1's short line over its longer one, this
    line wider still; on a phone it breaks where `.narrow-break` stands, into two even halves. */
 .hero-lead {
   margin: 20px auto 0;
-  max-width: 560px;
+  max-width: 600px;
 }
 
 .narrow-break {
@@ -320,7 +327,7 @@ section:not(.hero) > .lead {
 }
 
 .hero .actions {
-  margin-top: 36px;
+  margin-top: 28px;
 }
 
 .hero-mascot {
@@ -397,7 +404,6 @@ section:not(.hero) > .lead {
 }
 
 .promise a {
-  margin-left: 6px;
   color: var(--foreground);
   text-decoration: underline;
   text-decoration-color: var(--line);
@@ -460,296 +466,967 @@ section:not(.hero) > .lead {
   }
 }
 
-/* "Busy all day. Still behind": the list the visitor lives with (no app's look, a plain list), three of their thoughts
-   in its margins, then the turn into the method. Rows past its end fade: the list never ends. Its count grows while the
-   page scrolls past it (a scroll-driven animation where supported; elsewhere it stands at 143). */
-@property --tasks {
-  syntax: "<integer>";
-  inherits: true;
-  initial-value: 143;
+/* "Plan the week in five minutes": one task through three steps, a loop over each step's line. */
+.steps {
+  margin-top: 56px;
+  padding: 0;
+  list-style: none;
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 20px;
 }
 
-@property --late {
-  syntax: "<integer>";
-  inherits: true;
-  initial-value: 27;
-}
-
-.endless {
-  position: relative;
-  margin: 64px auto 0;
-  max-width: 460px;
-}
-
-.todo {
-  height: 452px;
+.step-card {
+  min-width: 0;
+  border-radius: 20px;
+  border: 1px solid var(--line);
+  background: var(--surface);
   overflow: hidden;
   text-align: left;
-  border: 1px solid var(--line);
-  border-radius: 14px;
-  background: var(--surface);
-  mask-image: linear-gradient(to bottom, #000 58%, transparent);
 }
 
-.todo-head {
-  --tasks: 143;
-  --late: 27;
-  counter-reset: tasks var(--tasks) late var(--late);
-  display: flex;
+.step-card .loop video,
+.step-card .loop img {
+  border: 0;
+  border-radius: 0;
+  border-bottom: 1px solid var(--line);
+}
+
+.step-body {
+  padding: 18px 20px 20px;
+}
+
+.step-num {
+  display: block;
+  margin-bottom: 6px;
+  font-family: var(--mono);
+  font-size: 11px;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  color: var(--muted-foreground);
+}
+
+.steps h3 {
+  margin-top: 0;
+}
+
+.steps p {
+  margin-top: 6px;
+  font-size: 14px;
+  color: var(--muted-foreground);
+}
+
+/* Landing v2 chapters */
+.chapter {
+  padding-top: 120px;
+}
+
+.chapter-left {
+  text-align: left;
+}
+
+.chapter-left .lead {
+  margin-left: 0;
+  margin-right: 0;
+  max-width: 600px;
+}
+
+.inline-link {
+  color: var(--foreground);
+  font-weight: 500;
+  text-decoration: none;
+  border-bottom: 1px solid color-mix(in oklab, var(--foreground) 28%, transparent);
+  padding-bottom: 1px;
+}
+
+.inline-link:hover {
+  border-color: var(--foreground);
+}
+
+.kbd {
+  display: inline-flex;
   align-items: center;
-  gap: 10px;
-  height: 60px;
-  padding: 0 20px;
-  font-size: 17px;
-  font-weight: 600;
+  justify-content: center;
+  padding: 1px 6px;
+  border-radius: 5px;
+  font-family: var(--mono);
+  font-size: 11px;
+  background: color-mix(in oklab, var(--primary-foreground) 14%, transparent);
+  border: 1px solid color-mix(in oklab, var(--primary-foreground) 24%, transparent);
 }
 
-.todo-count {
-  padding: 1px 9px;
-  border-radius: 9999px;
-  background: var(--line);
-  font-size: 13px;
-  font-variant-numeric: tabular-nums;
+.kbd-dark {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  padding: 1px 7px;
+  border-radius: 6px;
+  font-family: var(--mono);
+  font-size: 11px;
+  color: var(--foreground);
+  background: color-mix(in oklab, var(--foreground) 7%, transparent);
+  border: 1px solid color-mix(in oklab, var(--foreground) 18%, transparent);
 }
 
-.todo-count::before {
-  content: counter(tasks);
-}
+/* Scroll-driven entry reveals (progressive enhancement, Modern Web Guidance) */
+@media (prefers-reduced-motion: no-preference) {
+  @supports ((animation-timeline: view()) and (animation-range: entry)) {
+    @keyframes reveal-up {
+      from {
+        opacity: 0;
+        transform: translateY(20px);
+      }
+      to {
+        opacity: 1;
+        transform: translateY(0);
+      }
+    }
 
-.todo-late {
-  margin-left: auto;
-  color: var(--destructive);
-  font-size: 13px;
-  font-variant-numeric: tabular-nums;
-}
-
-.todo-late::before {
-  content: counter(late) " overdue";
-}
-
-@supports (animation-timeline: view()) {
-  @media (prefers-reduced-motion: no-preference) {
-    .todo-head {
-      animation: todo-grows linear both;
+    .reveal {
+      animation: reveal-up auto cubic-bezier(0.22, 1, 0.36, 1) both;
       animation-timeline: view();
-      animation-range: entry 100% cover 75%;
+      animation-range: entry 0% entry 24%;
     }
   }
 }
 
-@keyframes todo-grows {
-  to {
-    --tasks: 158;
-    --late: 34;
-  }
+/* 2. Goals showcase */
+.goal-stage {
+  margin-top: 44px;
+  border-radius: 22px;
+  border: 1px solid var(--line);
+  background: var(--surface);
+  padding: 28px 30px;
 }
 
-.todo ul {
-  padding: 0;
-  list-style: none;
+.goal-top {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 14px;
 }
 
-.todo li {
+.goal-title-row {
   display: flex;
   align-items: center;
   gap: 12px;
-  height: 44px;
-  padding: 0 20px;
-  border-top: 1px solid var(--line);
+  min-width: 0;
 }
 
-.todo .box {
+.goal-dot {
+  width: 11px;
+  height: 11px;
+  border-radius: 50%;
   flex: none;
-  width: 16px;
-  height: 16px;
-  border: 1.5px solid color-mix(in oklch, var(--foreground) 35%, transparent);
-  border-radius: 5px;
+  background: var(--good);
+  box-shadow: 0 0 12px color-mix(in oklab, var(--good) 55%, transparent);
 }
 
-.todo .when {
-  margin-left: auto;
+.goal-title {
+  font-size: 19px;
+  font-weight: 600;
+  letter-spacing: -0.02em;
+}
+
+.goal-target {
+  color: var(--muted-foreground);
+  font-weight: 400;
+  font-variant-numeric: tabular-nums;
+}
+
+.goal-controls {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px;
+}
+
+.pace-pill {
+  padding: 6px 12px;
+  border-radius: 9999px;
+  background: color-mix(in oklab, var(--good) 12%, transparent);
+  border: 1px solid color-mix(in oklab, var(--good) 32%, transparent);
+  color: var(--good);
+  font-family: var(--mono);
+  font-size: 12px;
+}
+
+.log-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 7px 14px;
+  border-radius: 9999px;
+  border: 1px solid var(--primary);
+  background: var(--primary);
+  color: var(--primary-foreground);
+  font-family: inherit;
   font-size: 13px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: opacity 120ms ease;
+}
+
+.log-btn:hover {
+  opacity: 0.86;
+}
+
+.road-wrap {
+  margin-top: 24px;
+  padding: 22px 14px 16px;
+  border-radius: 16px;
+  border: 1px solid color-mix(in oklab, var(--foreground) 7%, transparent);
+  background: color-mix(in oklab, var(--foreground) 2%, transparent);
+}
+
+.road-svg {
+  width: 100%;
+  height: auto;
+  display: block;
+  overflow: visible;
+}
+
+.road-done {
+  stroke: var(--good);
+}
+
+.road-start {
+  fill: var(--good);
+}
+
+.road-ms {
+  fill: var(--background);
+  stroke: color-mix(in oklab, var(--foreground) 32%, transparent);
+  stroke-width: 2.5;
+}
+
+.road-ms[data-reached="true"] {
+  stroke: var(--good);
+}
+
+.road-labels text {
+  font-family: var(--mono);
+  font-size: 11px;
+  fill: var(--muted-foreground);
+}
+
+.road-labels .road-end-label {
+  fill: var(--foreground);
+  font-weight: 600;
+}
+
+.road-pin-halo {
+  fill: color-mix(in oklab, var(--good) 20%, transparent);
+}
+
+.road-pin-core {
+  fill: var(--good);
+  stroke: var(--background);
+  stroke-width: 3;
+}
+
+.goal-slider-row {
+  margin-top: 16px;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 14px;
+  font-size: 13px;
+  color: var(--muted-foreground);
+}
+
+.goal-slider {
+  flex: 1;
+  min-width: 160px;
+  max-width: 300px;
+  accent-color: var(--good);
+  cursor: pointer;
+}
+
+.goal-bottom {
+  margin-top: 20px;
+  padding-top: 18px;
+  border-top: 1px solid var(--line);
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 12px;
+}
+
+.goal-step-chip {
+  min-width: 0;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 11px 14px;
+  border-radius: 12px;
+  border: 1px solid var(--line);
+  background: color-mix(in oklab, var(--foreground) 2.5%, transparent);
+  font-size: 13.5px;
+}
+
+.goal-check {
+  width: 15px;
+  height: 15px;
+  border-radius: 4px;
+  border: 1.5px solid var(--good);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex: none;
+  font-size: 10px;
+  color: var(--background);
+}
+
+.goal-step-chip.done .goal-check {
+  background: var(--good);
+}
+
+.goal-step-chip.done .goal-step-label {
+  color: var(--muted-foreground);
+  text-decoration: line-through;
+}
+
+.goal-step-label {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.goal-step-time {
+  margin-left: auto;
+  font-family: var(--mono);
+  font-size: 11.5px;
   color: var(--muted-foreground);
   white-space: nowrap;
 }
 
-.todo .when.late {
-  color: var(--destructive);
-}
-
-/* The thoughts in the margins: hand-written like the demo's hints, each with an arrow to the line it is about. */
-.scrawl {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  font-family: "Shantell Sans Variable", "Comic Sans MS", cursive;
-  font-size: 17px;
-  line-height: 1.35;
-  color: var(--muted-foreground);
-  text-wrap: balance;
-}
-
-.scrawl svg {
-  flex: none;
-  opacity: 0.7;
-}
-
-@media (min-width: 1120px) {
-  .scrawl {
-    position: absolute;
-    width: max-content;
-    max-width: 280px;
-  }
-
-  .scrawl-start,
-  .scrawl-waits {
-    right: calc(100% + 12px);
-    justify-content: flex-end;
-    text-align: right;
-  }
-
-  .scrawl-start {
-    top: 14px;
-  }
-
-  .scrawl-again {
-    left: calc(100% + 12px);
-    top: 72px;
-  }
-
-  .scrawl-waits {
-    top: 196px;
-  }
-}
-
-/* Narrower: the thoughts stand under the list, one a line, without arrows. */
-@media (max-width: 1119px) {
-  .scrawl {
-    justify-content: center;
-    margin-top: 12px;
-  }
-
-  .todo + .scrawl {
-    margin-top: 28px;
-  }
-
-  .scrawl svg {
-    display: none;
-  }
-}
-
-/* The turn: not the visitor's fault, the list's. The method follows close under it. */
-.turn {
-  margin-top: 80px;
-}
-
-.pain + section {
-  padding-top: 96px;
-}
-
-/* "Plan the week in five minutes": one task through three steps, a loop over each step's line. */
-.steps {
-  margin-top: 64px;
-  padding: 0;
-  list-style: none;
+.facts-3 {
+  margin-top: 28px;
   display: grid;
   grid-template-columns: repeat(3, 1fr);
-  gap: 32px;
+  gap: 24px;
 }
 
-.steps h3 {
-  margin-top: 28px;
+.facts-3 h3 {
+  font-size: 15.5px;
+  margin-bottom: 5px;
 }
 
-.steps p {
-  margin-top: 8px;
+.facts-3 p {
+  font-size: 14px;
   color: var(--muted-foreground);
 }
 
-/* "A week that looks like your life": six days of the demo, the whole width. */
-.wide-shot {
-  display: block;
-  margin-top: 56px;
+/* 3. AI Assistants MCP playground */
+.ai-logos {
+  margin-top: 28px;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
 }
 
-.wide-shot img {
-  display: block;
-  width: 100%;
-  height: auto;
-  border-radius: 14px;
+.ai-logo-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 7px 14px;
+  border-radius: 9999px;
   border: 1px solid var(--line);
-}
-
-/* "Make it yours": a theme per tile, a task ticked off in it at the app's own scale; a tile opens its theme. */
-.theme-tiles {
-  margin-top: 56px;
-  padding: 0;
-  list-style: none;
-  display: grid;
-  grid-template-columns: repeat(2, 1fr);
-  gap: 40px 24px;
-}
-
-.theme-tile {
-  display: block;
-  color: inherit;
-  text-decoration: none;
-}
-
-.theme-tile .loop video,
-.theme-tile .loop img {
-  transition: border-color 0.15s;
-}
-
-.theme-tile:hover .loop video,
-.theme-tile:hover .loop img {
-  border-color: color-mix(in oklch, var(--foreground) 40%, transparent);
-}
-
-.theme-name {
-  display: block;
-  margin-top: 14px;
+  background: var(--surface);
+  font-size: 13.5px;
   font-weight: 500;
 }
 
-.theme-tile:hover .theme-name {
-  text-decoration: underline;
+.ai-logo-pill svg {
+  width: 16px;
+  height: 16px;
+  flex: none;
 }
 
-/* Three moments of the week: a line each over the task's own editor (its picture, on the landing's ground). */
-.moments {
-  margin-top: 96px;
-  padding: 0;
-  list-style: none;
+.ai-playground {
+  margin-top: 24px;
   display: grid;
-  grid-template-columns: repeat(3, 1fr);
-  gap: 32px;
+  grid-template-columns: 1fr 1.25fr;
+  gap: 20px;
+  align-items: stretch;
 }
 
-.moments p {
-  margin-top: 10px;
+.ai-prompts {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  min-width: 0;
+}
+
+.prompt-btn {
+  text-align: left;
+  padding: 16px 18px;
+  border-radius: 16px;
+  border: 1px solid var(--line);
+  background: var(--surface);
+  color: var(--foreground);
+  font-family: inherit;
+  cursor: pointer;
+  transition: border-color 140ms ease, background-color 140ms ease;
+}
+
+.prompt-btn:hover {
+  background: color-mix(in oklab, var(--foreground) 6%, transparent);
+}
+
+.prompt-btn[aria-pressed="true"] {
+  border-color: color-mix(in oklab, var(--foreground) 42%, transparent);
+  background: color-mix(in oklab, var(--foreground) 7%, transparent);
+}
+
+.prompt-agent {
+  display: block;
+  margin-bottom: 5px;
+  font-family: var(--mono);
+  font-size: 11px;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  color: var(--eyebrow);
+}
+
+.prompt-text {
+  display: block;
+  font-size: 14.5px;
+  line-height: 1.45;
+}
+
+.ai-calendar-panel {
+  min-width: 0;
+  border-radius: 20px;
+  border: 1px solid var(--line);
+  background: var(--surface);
+  padding: 20px;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  min-height: 310px;
+}
+
+.ai-cal-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding-bottom: 14px;
+  border-bottom: 1px solid var(--line);
+  font-size: 13.5px;
+}
+
+.ai-cal-header span {
+  font-family: var(--mono);
+  font-size: 12px;
   color: var(--muted-foreground);
-  text-wrap: balance;
 }
 
-.moments picture {
-  order: 3; /* the line first, then the picture under it */
-  display: block;
-  margin-top: 20px;
+.ai-slots {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin: 16px 0;
 }
 
-.moments img {
-  display: block;
-  width: 100%;
-  height: auto;
+.ai-slot {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 10px 14px;
+  border-radius: 12px;
+  border: 1px solid var(--line);
+  background: color-mix(in oklab, var(--foreground) 2.5%, transparent);
+  font-size: 13.5px;
 }
 
-.moments li {
+.ai-slot[data-kind="existing"] {
+  border-left: 3px solid color-mix(in oklab, var(--foreground) 35%, transparent);
+  color: var(--muted-foreground);
+}
+
+.ai-slot[data-kind="added"] {
+  border-left: 3px solid var(--good);
+  background: color-mix(in oklab, var(--good) 9%, transparent);
+  border-color: color-mix(in oklab, var(--good) 26%, transparent);
+}
+
+.ai-slot[data-kind="moved"] {
+  border-left: 3px solid var(--eyebrow);
+  background: color-mix(in oklab, var(--eyebrow) 9%, transparent);
+  border-color: color-mix(in oklab, var(--eyebrow) 28%, transparent);
+}
+
+.ai-slot-time {
+  font-family: var(--mono);
+  font-size: 11.5px;
+  color: var(--muted-foreground);
+  width: 90px;
+  flex: none;
+}
+
+.ai-slot-title {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.ai-slot-tag {
+  margin-left: auto;
+  font-family: var(--mono);
+  font-size: 11px;
+  color: var(--muted-foreground);
+  white-space: nowrap;
+}
+
+.ai-undo-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 10px 14px;
+  border-radius: 12px;
+  border: 1px solid var(--line);
+  background: color-mix(in oklab, var(--foreground) 4%, transparent);
+  font-size: 13px;
+}
+
+.ai-undo-btn {
+  padding: 5px 12px;
+  border-radius: 9999px;
+  border: 1px solid color-mix(in oklab, var(--foreground) 24%, transparent);
+  background: transparent;
+  color: var(--foreground);
+  font-family: inherit;
+  font-size: 12.5px;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.ai-undo-btn:hover {
+  background: color-mix(in oklab, var(--foreground) 7%, transparent);
+}
+
+.ai-foot {
+  margin-top: 18px;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 14px;
+  font-size: 14px;
+  color: var(--muted-foreground);
+}
+
+/* 4. Craft Bento */
+.bento {
+  margin-top: 44px;
+  display: grid;
+  grid-template-columns: repeat(12, 1fr);
+  gap: 18px;
+}
+
+.bento-card {
+  min-width: 0;
+  border-radius: 20px;
+  border: 1px solid var(--line);
+  background: var(--surface);
+  overflow: hidden;
   display: flex;
   flex-direction: column;
 }
 
-/* "Little things you'll love": a loop per feature, two to a row so the app reads at its own scale. */
+.span-7 {
+  grid-column: span 7;
+}
+
+.span-5 {
+  grid-column: span 5;
+}
+
+.span-4 {
+  grid-column: span 4;
+}
+
+.bento-media {
+  border-bottom: 1px solid var(--line);
+  overflow: hidden;
+}
+
+.bento-media .loop video,
+.bento-media .loop img {
+  border: 0;
+  border-radius: 0;
+  aspect-ratio: 16 / 10;
+  object-fit: cover;
+}
+
+.bento-graphic {
+  flex: 1;
+  min-height: 204px;
+  padding: 22px;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  gap: 10px;
+  background: color-mix(in oklab, var(--foreground) 2%, transparent);
+  border-bottom: 1px solid var(--line);
+}
+
+.bento-body {
+  padding: 20px 22px 22px;
+}
+
+.bento-body p {
+  margin-top: 6px;
+  font-size: 14px;
+  color: var(--muted-foreground);
+}
+
+.raycast-bar {
+  margin-top: 12px;
+  display: inline-flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  padding: 6px 11px;
+  border-radius: 10px;
+  border: 1px solid var(--line);
+  background: color-mix(in oklab, var(--foreground) 3%, transparent);
+  font-size: 12.5px;
+  color: var(--muted-foreground);
+}
+
+.gcal-row {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 9px 12px;
+  border-radius: 10px;
+  border: 1px solid var(--line);
+  background: color-mix(in oklab, var(--foreground) 3%, transparent);
+  font-size: 13px;
+}
+
+.gcal-task {
+  background: color-mix(in oklab, var(--good) 9%, transparent);
+  border-color: color-mix(in oklab, var(--good) 24%, transparent);
+}
+
+.gcal-stripe {
+  width: 3px;
+  height: 20px;
+  border-radius: 3px;
+  flex: none;
+}
+
+.gcal-work {
+  background: #60a5fa;
+}
+
+.gcal-todopia {
+  background: var(--good);
+}
+
+.gcal-personal {
+  background: #c084fc;
+}
+
+.gcal-time {
+  margin-left: auto;
+  font-family: var(--mono);
+  font-size: 11.5px;
+  color: var(--muted-foreground);
+}
+
+.metric-sub {
+  font-family: var(--mono);
+  font-size: 11.5px;
+  color: var(--good);
+  letter-spacing: 0.05em;
+}
+
+.metric-big {
+  font-size: 44px;
+  font-weight: 650;
+  letter-spacing: -0.04em;
+  line-height: 1;
+}
+
+.metric-copy {
+  font-size: 13px;
+  color: var(--muted-foreground);
+}
+
+/* 5. Themes & 3D Mascot showcase */
+.mascot-showcase {
+  margin-top: 40px;
+  border-radius: 24px;
+  border: 1px solid var(--line);
+  background: var(--surface);
+  padding: 24px;
+  display: grid;
+  grid-template-columns: 280px 1fr;
+  gap: 24px;
+  align-items: center;
+  transition: border-color 200ms ease;
+}
+
+.mascot-stage-col {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  text-align: center;
+  padding: 20px 16px 22px;
+  border-radius: 18px;
+  border: 1px solid var(--line);
+  background: color-mix(in oklab, var(--foreground) 2.5%, transparent);
+}
+
+.themes-mascot {
+  position: relative;
+  width: 220px;
+  height: 156px;
+  display: grid;
+  place-items: center;
+  cursor: default;
+  touch-action: none;
+}
+
+.themes-mascot.is-ready .hero-mascot-fallback {
+  opacity: 0;
+  pointer-events: none;
+}
+
+.mascot-caption {
+  margin-top: 8px;
+  font-size: 15px;
+  font-weight: 600;
+}
+
+.mascot-sub {
+  margin-top: 4px;
+  font-family: var(--mono);
+  font-size: 11.5px;
+  color: var(--muted-foreground);
+}
+
+.mascot-demo-link {
+  margin-top: 14px;
+  font-size: 13.5px;
+}
+
+.theme-grid {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 14px;
+}
+
+.theme-tile {
+  display: block;
+  min-width: 0;
+  border-radius: 14px;
+  border: 1px solid var(--line);
+  background: color-mix(in oklab, var(--foreground) 2%, transparent);
+  overflow: hidden;
+  color: inherit;
+  text-decoration: none;
+  transition: border-color 140ms ease, transform 140ms ease;
+}
+
+.theme-tile:hover {
+  border-color: color-mix(in oklab, var(--foreground) 32%, transparent);
+  transform: translateY(-2px);
+}
+
+.theme-tile[aria-current="true"] {
+  border-color: var(--foreground);
+}
+
+.theme-tile .loop video,
+.theme-tile .loop img {
+  border: 0;
+  border-radius: 0;
+  border-bottom: 1px solid var(--line);
+}
+
+.theme-tile-foot {
+  padding: 9px 12px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  font-size: 13px;
+}
+
+.theme-name {
+  font-weight: 550;
+}
+
+.theme-tile-foot span:last-child {
+  font-family: var(--mono);
+  font-size: 11px;
+  color: var(--muted-foreground);
+}
+
+/* 6. Open Source, Self-Host & Trust */
+.oss-grid {
+  margin-top: 40px;
+  display: grid;
+  grid-template-columns: 1.15fr 1fr;
+  gap: 20px;
+  align-items: stretch;
+}
+
+.terminal-card {
+  min-width: 0;
+  border-radius: 20px;
+  border: 1px solid var(--line);
+  background: color-mix(in oklab, var(--foreground) 3%, transparent);
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+}
+
+.terminal-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 12px 16px;
+  border-bottom: 1px solid var(--line);
+  font-family: var(--mono);
+  font-size: 12px;
+  color: var(--muted-foreground);
+}
+
+.copy-btn {
+  padding: 4px 11px;
+  border-radius: 8px;
+  border: 1px solid color-mix(in oklab, var(--foreground) 22%, transparent);
+  background: var(--surface);
+  color: var(--foreground);
+  font-family: var(--mono);
+  font-size: 11.5px;
+  cursor: pointer;
+}
+
+.copy-btn:hover {
+  background: color-mix(in oklab, var(--foreground) 8%, transparent);
+}
+
+.terminal-code {
+  margin: 0;
+  padding: 18px 20px 20px;
+  font-family: var(--mono);
+  font-size: 13px;
+  line-height: 1.75;
+  overflow-x: auto;
+}
+
+.prompt-char {
+  color: var(--muted-foreground);
+  user-select: none;
+}
+
+.terminal-foot {
+  margin-top: auto;
+  padding: 12px 20px;
+  border-top: 1px solid var(--line);
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  font-size: 13px;
+  color: var(--muted-foreground);
+}
+
+.trust-grid {
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: 14px;
+}
+
+.trust-card {
+  min-width: 0;
+  border-radius: 16px;
+  border: 1px solid var(--line);
+  background: var(--surface);
+  padding: 18px 20px;
+}
+
+.trust-card h3 {
+  font-size: 15.5px;
+  margin-bottom: 6px;
+}
+
+.trust-card p {
+  font-size: 13.5px;
+  color: var(--muted-foreground);
+}
+
+.migration-strip {
+  margin-top: 20px;
+  padding: 18px 22px;
+  border-radius: 16px;
+  border: 1px solid var(--line);
+  background: var(--surface);
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+}
+
+.migration-strip p {
+  font-size: 14px;
+  color: var(--muted-foreground);
+}
+
+.migration-strip strong {
+  color: var(--foreground);
+  font-weight: 600;
+}
+
+.maker-note {
+  margin: 24px 0 0;
+  padding: 22px 24px;
+  border-radius: 20px;
+  border: 1px solid var(--line);
+  background: var(--surface);
+  display: flex;
+  align-items: flex-start;
+  gap: 16px;
+}
+
+.maker-note img {
+  width: 40px;
+  height: 40px;
+  border-radius: 10px;
+  flex: none;
+}
+
+.maker-note blockquote {
+  margin: 0;
+  font-size: 15px;
+  line-height: 1.6;
+}
+
+.maker-by {
+  margin-top: 10px;
+  font-size: 13px;
+  color: var(--muted-foreground);
+}
+
+/* Shared compare-page feature list stays intact for `compare.css`. */
 .features {
   margin-top: 56px;
   padding: 0;
@@ -782,7 +1459,7 @@ section:not(.hero) > .lead {
    from; its opacity pulses so the eye finds it. */
 
 .demo-hint-row {
-  margin-top: 56px;
+  margin-top: 40px;
   display: flex;
   justify-content: flex-end;
   padding-right: 8px;
@@ -1795,10 +2472,10 @@ body > footer nav a:hover {
   margin-top: 8px;
 }
 
-/* FAQ: a question per row, its answer closed until asked. */
+/* FAQ: a question per row, its answer closed until asked (Modern Web Guidance ::details-content accordion). */
 .faq {
   margin: 56px auto 0;
-  max-width: 720px;
+  max-width: 760px;
   text-align: left;
   border-top: 1px solid var(--line);
 }
@@ -1809,9 +2486,9 @@ body > footer nav a:hover {
 
 .faq summary {
   display: flex;
-  justify-content: space-between;
-  gap: 24px;
-  padding: 20px 0;
+  align-items: center;
+  gap: 14px;
+  padding: 19px 4px;
   font-size: 16px;
   font-weight: 500;
   cursor: pointer;
@@ -1822,21 +2499,46 @@ body > footer nav a:hover {
   display: none;
 }
 
-.faq summary::after {
-  content: "+";
+.faq summary::before {
+  content: "";
+  width: 14px;
+  height: 14px;
   flex: none;
-  color: var(--muted-foreground);
-  font-weight: 400;
-  transition: transform 150ms ease;
+  background-color: var(--muted-foreground);
+  mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M4 6l4 4 4-4'/%3E%3C/svg%3E") no-repeat center / contain;
+  rotate: -90deg;
 }
 
-.faq details[open] summary::after {
-  transform: rotate(45deg);
+.faq details[open] > summary::before {
+  rotate: 0deg;
+  background-color: var(--foreground);
+}
+
+.faq details::details-content {
+  interpolate-size: allow-keywords;
+  overflow: clip;
+  contain: layout;
+}
+
+.faq details:not([open])::details-content {
+  block-size: 0;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .faq summary::before {
+    transition: rotate 200ms ease, background-color 200ms ease;
+  }
+
+  .faq details::details-content {
+    transition: block-size 260ms ease, content-visibility 260ms ease;
+    transition-behavior: allow-discrete;
+  }
 }
 
 .faq details p {
-  padding: 0 40px 24px 0;
+  padding: 0 16px 22px 32px;
   color: var(--muted-foreground);
+  line-height: 1.6;
 }
 
 /* A link in a quiet line (the themes' "demo", back up to the live demo): the hero's "Coming from TickTick?" look. */
@@ -1874,17 +2576,76 @@ body > footer nav {
   gap: 24px;
 }
 
+/* Landing v2 4-column SEO/AEO footer (compare/legal pages keep the single-row `body > footer` above). */
+body > footer.site-footer {
+  display: block;
+  padding: 56px var(--gutter) 64px;
+}
+
+.site-footer-grid {
+  display: grid;
+  grid-template-columns: 1.4fr 1fr 1fr 1fr;
+  gap: 32px;
+}
+
+.site-footer-brand p {
+  margin-top: 12px;
+  font-size: 13.5px;
+  color: var(--muted-foreground);
+  max-width: 260px;
+}
+
+.site-footer-copy {
+  display: block;
+  margin-top: 16px;
+  font-size: 12.5px;
+  color: var(--muted-foreground);
+}
+
+.site-footer-col h3 {
+  margin: 0 0 14px;
+  font-family: var(--mono);
+  font-size: 11.5px;
+  font-weight: 500;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: var(--muted-foreground);
+}
+
+.site-footer-col ul {
+  list-style: none;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 9px;
+  font-size: 14px;
+}
+
+.site-footer-col a:hover {
+  color: var(--foreground);
+}
+
 /* Phone: a calendar in a frame would trap the page's scroll and fight the touch gestures, so the frame is not shown
    (nor, `loading="lazy"` and `display: none`, loaded); the screenshot opens the demo as a page. A tablet gets the
-   frame, under its cover. */
+   frame, under its cover. Also omit the second WebGL mascot stage on phones. */
 
 @media (max-width: 767px) {
   .demo-stage,
   .demo,
   .demo-hint-row,
   .swatch-hint,
-  .swatches {
+  .swatches,
+  .mascot-stage-col {
     display: none;
+  }
+
+  .mascot-showcase {
+    grid-template-columns: 1fr;
+    padding: 16px;
+  }
+
+  .theme-grid {
+    grid-template-columns: repeat(2, 1fr);
   }
 
   .phone-demo {
@@ -1902,12 +2663,34 @@ body > footer nav {
   }
 }
 
-/* Tablet & narrow desktop: the founding offer's two columns and the Free / Pro row stack. */
+/* Tablet & narrow desktop: stack two-column sections and hide secondary top-bar links. */
 @media (max-width: 960px) {
+  .bar nav .nav-mid {
+    display: none;
+  }
+
   .founding-offer,
   .plan-row {
     max-inline-size: 560px;
     grid-template-columns: 1fr;
+  }
+
+  .ai-playground,
+  .oss-grid,
+  .mascot-showcase,
+  .site-footer-grid {
+    grid-template-columns: 1fr;
+  }
+
+  .goal-bottom,
+  .facts-3 {
+    grid-template-columns: 1fr;
+  }
+
+  .span-7,
+  .span-5,
+  .span-4 {
+    grid-column: span 12;
   }
 }
 
@@ -1916,7 +2699,7 @@ body > footer nav {
 @media (max-width: 720px) {
   :root {
     --gutter: 16px;
-    --h1: 40px;
+    --h1: clamp(26px, 7.2vw, 40px);
     --h2: 32px;
     --h3: 17px;
     --statement: 24px;
@@ -1928,6 +2711,10 @@ body > footer nav {
 
   section {
     padding-top: 96px;
+  }
+
+  .chapter {
+    padding-top: 88px;
   }
 
   .hero {
@@ -1966,55 +2753,44 @@ body > footer nav {
   .steps {
     margin-top: 40px;
     grid-template-columns: 1fr;
-    gap: 48px;
+    gap: 20px;
   }
 
   .loop video,
-  .loop img,
-  .wide-shot img {
+  .loop img {
     border-radius: 8px;
   }
 
-  .wide-shot,
-  .theme-tiles {
-    margin-top: 40px;
+  .step-card .loop video,
+  .step-card .loop img,
+  .bento-media .loop video,
+  .bento-media .loop img,
+  .theme-tile .loop video,
+  .theme-tile .loop img {
+    border-radius: 0;
   }
 
-  .moments,
+  .goal-stage {
+    padding: 20px 18px;
+  }
+
+  .trust-grid {
+    grid-template-columns: 1fr;
+  }
+
+  .maker-note {
+    flex-direction: column;
+  }
+
   .facts {
     margin-top: 56px;
     grid-template-columns: 1fr;
     gap: 48px;
   }
 
-  .maker {
-    margin-top: 64px;
-  }
-
-  .todo {
-    height: 400px;
-  }
-
-  .turn {
-    margin-top: 56px;
-  }
-
-  .pain + section {
-    padding-top: 72px;
-  }
-
-  body > footer {
+  body > footer:not(.site-footer) {
     flex-direction: column;
     gap: 12px;
-  }
-
-  .theme-tiles {
-    grid-template-columns: 1fr;
-    gap: 32px;
-  }
-
-  .steps h3 {
-    margin-top: 20px;
   }
 
   .features {

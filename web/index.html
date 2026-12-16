@@ -7,18 +7,18 @@
     <title>todopia — your to-do list on your calendar</title>
     <link rel="icon" type="image/png" sizes="64x64" href="/favicon.png" />
     <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
-    <meta name="description" content="Too busy? Plan your week: put every task on your calendar and get your life under control. Your to-do list and calendar in one place. Try it free for 14 days, no card." />
+    <meta name="description" content="Your to-do list, finally on your calendar. Drag every task onto a day or an hour, and finish what you planned. Try it free for 14 days, no card." />
     <link rel="canonical" href="https://todopia.app/" />
     <!-- The link preview where the page is shared (recorded by scripts/landing-media.mjs og). -->
     <meta property="og:type" content="website" />
     <meta property="og:site_name" content="todopia" />
     <meta property="og:url" content="https://todopia.app/" />
-    <meta property="og:title" content="todopia — too busy? Plan your week" />
-    <meta property="og:description" content="Put every task on your calendar and get your life under control. Your to-do list and calendar in one place. Try it free for 14 days, no card." />
+    <meta property="og:title" content="todopia — your to-do list, finally on your calendar" />
+    <meta property="og:description" content="Drag every task onto a day or an hour, and finish what you planned. Your to-do list and calendar in one place. Try it free for 14 days, no card." />
     <meta property="og:image" content="https://todopia.app/landing/og.jpg" />
     <meta property="og:image:width" content="1200" />
     <meta property="og:image:height" content="630" />
-    <meta property="og:image:alt" content="todopia: a week of tasks on the calendar, beside “Too busy? Plan your week”" />
+    <meta property="og:image:alt" content="todopia: a week of tasks on the calendar, beside “Your to-do list, finally on your calendar”" />
     <meta name="twitter:card" content="summary_large_image" />
     <!-- What the page is, for search engines and AI answers: the app and its offers, and the FAQ below word for word
          (e2e/landing.spec.ts keeps the two in step). A data block, never run, so the CSP does not apply to it. -->
@@ -30,9 +30,23 @@
             "@type": "SoftwareApplication",
             "name": "todopia",
             "url": "https://todopia.app/",
-            "description": "A calendar-first planner: your to-do list beside your week. Drag every task onto a day or an hour, know what's next, and end each day done.",
+            "description": "An open-source, local-first calendar planner: your to-do list beside your week, visual Goals with milestones, and your own AI assistant via MCP with 30-day undo.",
             "applicationCategory": "BusinessApplication",
             "operatingSystem": "Web",
+            "license": "https://www.gnu.org/licenses/agpl-3.0.en.html",
+            "codeRepository": "https://github.com/todopia-app/todopia",
+            "featureList": [
+              "Calendar-first timeblocking with drag, resize, multi-select and Option-drag copy",
+              "Nested lists up to 10 levels, subtasks, tags, backlog, notes and voice/photo attachments",
+              "Visual Goals road with milestones, pace forecasts and linked calendar tasks",
+              "Bring-your-own AI assistants (Claude, ChatGPT, Gemini, Cursor, Claude Code, Codex, Antigravity) over MCP with 30-day undo",
+              "Google Calendar live read-only sync for up to 5 accounts, cached offline",
+              "Official open-source Raycast Quick Add extension for macOS",
+              "15 handcrafted themes with custom typography, soundscapes and interactive 3D mascots",
+              "Local-first IndexedDB store with instant offline edits and WebSocket sync",
+              "Fast TickTick backup import with one-click undo",
+              "Self-hostable with Docker Compose under AGPL-3.0"
+            ],
             "offers": [
               { "@type": "Offer", "name": "Pro yearly", "price": "48", "priceCurrency": "USD", "description": "$48 a year — $4 a month, after a 14-day free trial with no card. Sync on every device, push reminders, Google Calendar, photo covers, nightly backups and 10 GB for files; the Android and iOS apps when they ship." },
               { "@type": "Offer", "name": "Pro monthly", "price": "5.99", "priceCurrency": "USD", "description": "$5.99 a month, after a 14-day free trial with no card. Everything in Pro yearly." },
@@ -44,10 +58,50 @@
             "mainEntity": [
               {
                 "@type": "Question",
+                "name": "Is todopia open source and can I self-host it?",
+                "acceptedAnswer": {
+                  "@type": "Answer",
+                  "text": "Yes. todopia is open source under AGPL-3.0 on GitHub. You can self-host the complete stack (Go server, PostgreSQL, S3-compatible attachments and Caddy) with Docker Compose using around 300 MB of RAM — every feature included for free on your own server."
+                }
+              },
+              {
+                "@type": "Question",
+                "name": "Can I connect Claude, ChatGPT, Gemini, or Cursor to todopia?",
+                "acceptedAnswer": {
+                  "@type": "Answer",
+                  "text": "Yes. todopia includes a Model Context Protocol (MCP) server at todopia.app/mcp. Connect Claude, ChatGPT, Gemini, Claude Code, Cursor, Codex or Antigravity in one minute. Every change your assistant makes is logged in Settings and can be undone for 30 days."
+                }
+              },
+              {
+                "@type": "Question",
+                "name": "How do Goals work in todopia?",
+                "acceptedAnswer": {
+                  "@type": "Answer",
+                  "text": "Track any measurable target — like 50,000 subscribers or $10k a month — as a visual road with milestones, pace calculations and projected finish dates. Press L to log progress in two keystrokes and link calendar tasks directly to your goal."
+                }
+              },
+              {
+                "@type": "Question",
+                "name": "How is todopia different from TickTick, Todoist, Sunsama, or Akiflow?",
+                "acceptedAnswer": {
+                  "@type": "Answer",
+                  "text": "Unlike TickTick or Todoist where the calendar is a side tab, todopia is calendar-first: your nested lists sit beside your week and you plan by dragging tasks onto days or hours. Unlike Sunsama or Akiflow, todopia is local-first, open source, includes visual Goals and MCP AI assistants, and costs $48 a year or Lifetime Pro."
+                }
+              },
+              {
+                "@type": "Question",
+                "name": "Does todopia have a Raycast extension?",
+                "acceptedAnswer": {
+                  "@type": "Answer",
+                  "text": "Yes. The official open-source Raycast extension lets you add a task straight to your Inbox from any app on macOS with a hotkey (⌘⇧A), keeping captures safe until synced."
+                }
+              },
+              {
+                "@type": "Question",
                 "name": "Is there a free plan?",
                 "acceptedAnswer": {
                   "@type": "Answer",
-                  "text": "No, but every account starts with a 14-day free trial: everything included, no card. Then Pro is $48 a year or $5.99 a month, or pay once for Lifetime Pro. Nothing is deleted when the trial ends."
+                  "text": "No cloud free plan, but every account starts with a 14-day free trial: everything included, no card. Then Pro is $48 a year or $5.99 a month, or pay once for Lifetime Pro — or self-host the open-source stack on your own server for free. Nothing is deleted when the trial ends."
                 }
               },
               {
@@ -72,14 +126,6 @@
                 "acceptedAnswer": {
                   "@type": "Answer",
                   "text": "Pay once and keep Pro forever — sync on every device, Google Calendar, push reminders, photo covers, 10 GB for files, and the Android and iOS apps as they launch. It starts at $49 and goes up $10 every 25 sales, up to $149. After 500 sales it closes and Pro is a subscription only. The same 30-day money-back guarantee applies."
-                }
-              },
-              {
-                "@type": "Question",
-                "name": "How is todopia different from TickTick or Todoist?",
-                "acceptedAnswer": {
-                  "@type": "Answer",
-                  "text": "The calendar is the main screen, not a tab. Your lists sit beside your week, and you plan by dragging a task onto a day or an hour. Move many tasks at once, undo any slip with ⌘Z, and do it all from the keyboard with ⌘K."
                 }
               },
               {
@@ -144,7 +190,12 @@
           <img src="/logo.webp" alt="" width="28" height="28" />
           <span>todopia</span>
         </a>
-        <nav>
+        <nav aria-label="Primary">
+          <a class="nav-mid" href="#goals">Goals</a>
+          <a class="nav-mid" href="/ai">AI</a>
+          <a class="nav-mid" href="#craft">Features</a>
+          <a class="nav-mid" href="/alternatives">Compare</a>
+          <a class="nav-mid" href="#open-source">Open source</a>
           <a href="#pricing">Pricing</a>
           <a href="#faq">FAQ</a>
           <a href="/app/signin">Sign in</a>
@@ -167,8 +218,8 @@
         <!-- The founding offer for a visitor who came to buy (a YouTube viewer): its live numbers, one click to the prices. -->
         <a class="offer-pill" href="#pricing" data-founding-offer><span class="live-dot" aria-hidden="true"></span><span><b>Lifetime Pro <span data-founding="price">$49</span></b> · <span data-founding="left">25</span> left<span class="offer-pill-then" data-founding-next-only> · then <span data-founding="next">$59</span></span></span><span class="offer-pill-arrow" aria-hidden="true">→</span></a>
         <!-- Centred lines widen downwards, a short line over a longer one, in the h1 and (on phones) the line under it. -->
-        <h1><span class="hero-quiet">Too busy?</span> <br />Plan your week</h1>
-        <p class="lead hero-lead">Put every task on your calendar <br class="narrow-break" />and get your life under control.</p>
+        <h1><span class="hero-quiet">Your to-do list,</span> <br />finally on your calendar</h1>
+        <p class="lead hero-lead">Drag every task onto a day or an hour, <br class="narrow-break" />and finish what you planned.</p>
         <div class="actions">
           <!-- The one call to action, one click instead of a form: the server redirects to Google and back to /app. -->
           <a class="button google" href="/api/auth/oauth/google/start?intent=signin">
@@ -491,66 +542,13 @@
         </ul>
       </section>
 
-      <!-- The pain, before the method: the list the visitor lives with, in plain sight, three thoughts they have about it
-           written in its margins, then the turn (not you: the list). The count grows as the page scrolls past it. -->
-      <section class="pain">
-        <p class="eyebrow">The problem</p>
-        <h2>Busy all day. Still behind</h2>
-        <div class="endless">
-          <div class="todo" role="img" aria-label="A to-do list of 143 tasks, 27 of them overdue: the report since yesterday, a call to Mom since last week">
-            <div class="todo-head" aria-hidden="true">
-              <span class="todo-title">To-do</span>
-              <span class="todo-count"></span>
-              <span class="todo-late"></span>
-            </div>
-            <ul aria-hidden="true">
-              <li><span class="box"></span>Finish the quarterly report<span class="when late">Yesterday</span></li>
-              <li><span class="box"></span>Reply to Anna's email<span class="when late">2 days ago</span></li>
-              <li><span class="box"></span>Go for a run<span class="when">Today</span></li>
-              <li><span class="box"></span>Call Mom back<span class="when late">Last week</span></li>
-              <li><span class="box"></span>Book the dentist<span class="when late">3 weeks ago</span></li>
-              <li><span class="box"></span>Send the invoice<span class="when late">Yesterday</span></li>
-              <li><span class="box"></span>Fix the kitchen tap<span class="when late">Last month</span></li>
-              <li><span class="box"></span>Read 20 pages<span class="when">Today</span></li>
-              <li><span class="box"></span>Renew the passport<span class="when late">Last month</span></li>
-              <li><span class="box"></span>Plan the weekend trip<span class="when"></span></li>
-              <li><span class="box"></span>Clean the garage<span class="when"></span></li>
-              <li><span class="box"></span>Learn Spanish<span class="when"></span></li>
-            </ul>
-          </div>
-          <p class="scrawl scrawl-start">
-            Where do I even start?
-            <svg viewBox="0 0 48 28" width="40" height="23" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-              <path d="M2 8 C 16 2, 32 4, 44 16" />
-              <path d="M36 17 L 44 16 L 43 8" />
-            </svg>
-          </p>
-          <p class="scrawl scrawl-again">
-            <svg viewBox="0 0 48 28" width="40" height="23" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-              <path d="M46 8 C 32 2, 16 4, 4 16" />
-              <path d="M12 17 L 4 16 L 5 8" />
-            </svg>
-            Moved to tomorrow. Again.
-          </p>
-          <p class="scrawl scrawl-waits">
-            What matters waits the longest
-            <svg viewBox="0 0 48 28" width="40" height="23" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-              <path d="M2 20 C 16 26, 32 24, 44 12" />
-              <path d="M36 11 L 44 12 L 44 20" />
-            </svg>
-          </p>
-        </div>
-        <p class="statement turn">It's not you. <br /><span class="quiet">It's the list.</span></p>
-      </section>
-
-      <section>
-        <p class="eyebrow">The method</p>
+      <!-- 1. HOW IT WORKS: straight from the live demo into three real loops (no overdue-list pain block, owner 2026-12-17). -->
+      <section id="method" class="chapter reveal">
+        <p class="eyebrow">How it works</p>
         <h2>Plan the week in five minutes</h2>
         <p class="lead">A list says what. A plan says when.</p>
-        <!-- The method, not features: one task through the three steps, a short loop of the demo per step (its last
-             frame instead for reduced motion). -->
         <ol class="steps">
-          <li>
+          <li class="step-card">
             <div class="loop">
               <video muted loop playsinline preload="none" disablepictureinpicture width="812" height="762" data-loop aria-label="“Buy Mom's gift” typed into the Inbox">
                 <source src="/landing/step-lists-dark.mp4" type="video/mp4" media="(prefers-color-scheme: dark)" />
@@ -561,10 +559,13 @@
                 <img src="/landing/step-lists-light.webp" alt="“Buy Mom's gift” typed into the Inbox" width="812" height="762" loading="lazy" decoding="async" />
               </picture>
             </div>
-            <h3>Write it all down</h3>
-            <p>Everything in your head goes into lists.</p>
+            <div class="step-body">
+              <span class="step-num">01 · Capture</span>
+              <h3>Dump everything into lists</h3>
+              <p>Clear your head without deciding when yet.</p>
+            </div>
           </li>
-          <li>
+          <li class="step-card">
             <div class="loop">
               <video muted loop playsinline preload="none" disablepictureinpicture width="812" height="762" data-loop aria-label="The task dragged from the Inbox onto today at 8:15 PM">
                 <source src="/landing/step-drag-dark.mp4" type="video/mp4" media="(prefers-color-scheme: dark)" />
@@ -575,10 +576,13 @@
                 <img src="/landing/step-drag-light.webp" alt="The task dragged from the Inbox onto today at 8:15 PM" width="812" height="762" loading="lazy" decoding="async" />
               </picture>
             </div>
-            <h3>Drag it onto the week</h3>
-            <p>Pick a day, or an hour of it.</p>
+            <div class="step-body">
+              <span class="step-num">02 · Timeblock</span>
+              <h3>Drag onto your week</h3>
+              <p>Give a task an hour, a day, or leave it for later.</p>
+            </div>
           </li>
-          <li>
+          <li class="step-card">
             <div class="loop">
               <video muted loop playsinline preload="none" disablepictureinpicture width="812" height="762" data-loop aria-label="Yoga and the gift ticked off, and the day marked done">
                 <source src="/landing/step-done-dark.mp4" type="video/mp4" media="(prefers-color-scheme: dark)" />
@@ -589,304 +593,440 @@
                 <img src="/landing/step-done-light.webp" alt="Yoga and the gift ticked off, and the day marked done" width="812" height="762" loading="lazy" decoding="async" />
               </picture>
             </div>
-            <h3>Tick it off</h3>
-            <p>One by one, until the day is done.</p>
+            <div class="step-body">
+              <span class="step-num">03 · Finish</span>
+              <h3>End the day done</h3>
+              <p>No leftover guilt. Just real hours finished.</p>
+            </div>
           </li>
         </ol>
       </section>
 
-      <!-- The life a planned week holds: every list in its colour, photos on the plans worth looking forward to
-           (covers are Pro: shown working, then named); then three moments of it, each a task's own editor. -->
-      <section class="life">
-        <p class="eyebrow">Your week</p>
-        <h2>A week that looks like your life</h2>
-        <p class="lead">Work, home, health, the people you love. Each in its own colour.</p>
-        <picture class="wide-shot">
-          <source srcset="/landing/life-week-dark.webp" media="(prefers-color-scheme: dark)" width="2080" height="1430" />
-          <img
-            src="/landing/life-week-light.webp"
-            alt="Six days in todopia: work, home, health and family in their colours, a forest walk, a farmers market and a lunch with photos"
-            width="2080"
-            height="1430"
-            loading="lazy"
-            decoding="async"
-          />
-        </picture>
-        <p class="note">Photo covers come with Pro.</p>
-        <ul class="moments">
-          <li>
-            <picture>
-              <source srcset="/landing/moment-people-dark.webp" media="(prefers-color-scheme: dark)" width="836" height="800" />
-              <img src="/landing/moment-people-light.webp" alt="Mom's birthday, tomorrow: “Call in the morning, she wakes up early.”" width="836" height="800" loading="lazy" decoding="async" />
-            </picture>
-            <h3>Never miss a birthday</h3>
-            <p>Birthdays and calls get their day, and a reminder before it.</p>
-          </li>
-          <li>
-            <picture>
-              <source srcset="/landing/moment-you-dark.webp" media="(prefers-color-scheme: dark)" width="836" height="800" />
-              <img src="/landing/moment-you-light.webp" alt="A long walk tomorrow at 12:45 PM, with a photo of a forest trail: “The forest trail, no headphones.”" width="836" height="800" loading="lazy" decoding="async" />
-            </picture>
-            <h3>Make time for yourself</h3>
-            <p>A walk, a run, an hour of yoga. On your week, not on someday.</p>
-          </li>
-          <li>
-            <picture>
-              <source srcset="/landing/moment-later-dark.webp" media="(prefers-color-scheme: dark)" width="836" height="800" />
-              <img src="/landing/moment-later-light.webp" alt="Fix the kitchen tap, Saturday at 10 AM: “Washer size 1/2 inch. Turn the water off first.”" width="836" height="800" loading="lazy" decoding="async" />
-            </picture>
-            <h3>Finally do what you put off</h3>
-            <p>The dripping tap gets Saturday at ten. Then it's done.</p>
-          </li>
-        </ul>
-      </section>
+      <!-- 2. GOALS: visual road, milestones, pace forecast, and linked calendar steps (`showcase.ts`). -->
+      <section id="goals" class="chapter chapter-left reveal">
+        <p class="eyebrow">Goals</p>
+        <h2>See the whole road.</h2>
+        <p class="lead">Track a real target with milestones, calm pace forecasts, and daily calendar tasks linked straight to the goal.</p>
 
-      <!-- The little things: what makes todopia feel different, each shown working in a short loop of the demo in a theme
-           of its own, light or dark by the visitor's scheme (its last frame instead for reduced motion), then named in one line. Two to a row, so the app reads
-           at its own scale. -->
-      <section id="features">
-        <p class="eyebrow">Details</p>
-        <h2>Little things you'll love</h2>
-        <ul class="features">
-          <li>
-            <div class="loop">
-              <video muted loop playsinline preload="none" disablepictureinpicture width="1040" height="780" data-loop aria-label="Saturday's farmers market and call to grandma selected together and dragged to Sunday">
-                <source src="/landing/feature-move-dark.mp4" type="video/mp4" media="(prefers-color-scheme: dark)" />
-                <source src="/landing/feature-move-light.mp4" type="video/mp4" />
-              </video>
-              <picture>
-                <source srcset="/landing/feature-move-dark.webp" media="(prefers-color-scheme: dark)" width="1040" height="780" />
-                <img src="/landing/feature-move-light.webp" alt="Saturday's farmers market and call to grandma moved to Sunday together" width="1040" height="780" loading="lazy" decoding="async" />
-              </picture>
+        <div class="goal-stage" data-goal-stage>
+          <div class="goal-top">
+            <div class="goal-title-row">
+              <span class="goal-dot" aria-hidden="true"></span>
+              <span class="goal-title">50,000 YouTube subscribers <span class="goal-target" data-goal-readout>· 31,500 / 50,000</span></span>
             </div>
-            <h3>Plans changed? Move it all</h3>
-            <p>Select the afternoon and drag it to another day, all at once.</p>
-          </li>
-          <li>
-            <div class="loop">
-              <video muted loop playsinline preload="none" disablepictureinpicture width="1040" height="780" data-loop aria-label="⌘K, “tomorrow”, Enter: the groceries move to tomorrow">
-                <source src="/landing/feature-palette-dark.mp4" type="video/mp4" media="(prefers-color-scheme: dark)" />
-                <source src="/landing/feature-palette-light.mp4" type="video/mp4" />
-              </video>
-              <picture>
-                <source srcset="/landing/feature-palette-dark.webp" media="(prefers-color-scheme: dark)" width="1040" height="780" />
-                <img src="/landing/feature-palette-light.webp" alt="The groceries moved to tomorrow from the keyboard" width="1040" height="780" loading="lazy" decoding="async" />
-              </picture>
+            <div class="goal-controls">
+              <span class="pace-pill" data-goal-pace>On pace · Est. Sep 14</span>
+              <button type="button" class="log-btn" data-goal-log>+2,500 check-in <kbd class="kbd">L</kbd></button>
             </div>
-            <h3>Do it all from the keyboard</h3>
-            <p>Press ⌘K, type what you want, press Enter.</p>
-          </li>
-          <li>
-            <div class="loop">
-              <video muted loop playsinline preload="none" disablepictureinpicture width="1040" height="780" data-loop aria-label="Lunch with Anna deleted, then brought back with ⌘Z">
-                <source src="/landing/feature-undo-dark.mp4" type="video/mp4" media="(prefers-color-scheme: dark)" />
-                <source src="/landing/feature-undo-light.mp4" type="video/mp4" />
-              </video>
-              <picture>
-                <source srcset="/landing/feature-undo-dark.webp" media="(prefers-color-scheme: dark)" width="1040" height="780" />
-                <img src="/landing/feature-undo-light.webp" alt="Lunch with Anna back on the week after ⌘Z" width="1040" height="780" loading="lazy" decoding="async" />
-              </picture>
-            </div>
-            <h3>Every slip, undone</h3>
-            <p>Deleted or moved the wrong task? ⌘Z brings it back.</p>
-          </li>
-          <li>
-            <div class="loop">
-              <video muted loop playsinline preload="none" disablepictureinpicture width="1040" height="780" data-loop aria-label="A voice note recorded into “Book flights to Lisbon”, then a photo of Lisbon pasted in">
-                <source src="/landing/feature-voice-dark.mp4" type="video/mp4" media="(prefers-color-scheme: dark)" />
-                <source src="/landing/feature-voice-light.mp4" type="video/mp4" />
-              </video>
-              <picture>
-                <source srcset="/landing/feature-voice-dark.webp" media="(prefers-color-scheme: dark)" width="1040" height="780" />
-                <img src="/landing/feature-voice-light.webp" alt="Book flights to Lisbon with a voice note and a photo of Lisbon in its notes" width="1040" height="780" loading="lazy" decoding="async" />
-              </picture>
-            </div>
-            <h3>Too tired to type? Say it</h3>
-            <p>Record a voice note or paste a photo right into the task.</p>
-          </li>
-          <li>
-            <div class="loop">
-              <video muted loop playsinline preload="none" disablepictureinpicture width="1040" height="780" data-loop aria-label="Book flights to Lisbon sent to the backlog, then the backlog holding it">
-                <source src="/landing/feature-backlog-dark.mp4" type="video/mp4" media="(prefers-color-scheme: dark)" />
-                <source src="/landing/feature-backlog-light.mp4" type="video/mp4" />
-              </video>
-              <picture>
-                <source srcset="/landing/feature-backlog-dark.webp" media="(prefers-color-scheme: dark)" width="1040" height="780" />
-                <img src="/landing/feature-backlog-light.webp" alt="The backlog holding Book flights to Lisbon" width="1040" height="780" loading="lazy" decoding="async" />
-              </picture>
-            </div>
-            <h3>Someday, out of sight</h3>
-            <p>Not this week? Send it to the backlog, off your list.</p>
-          </li>
-          <li>
-            <div class="loop">
-              <video muted loop playsinline preload="none" disablepictureinpicture width="1040" height="780" data-loop aria-label="The farmers market's three subtasks ticked, its ring filling, then the market ticked off">
-                <source src="/landing/feature-subtasks-dark.mp4" type="video/mp4" media="(prefers-color-scheme: dark)" />
-                <source src="/landing/feature-subtasks-light.mp4" type="video/mp4" />
-              </video>
-              <picture>
-                <source srcset="/landing/feature-subtasks-dark.webp" media="(prefers-color-scheme: dark)" width="1040" height="780" />
-                <img src="/landing/feature-subtasks-light.webp" alt="The farmers market done, its three subtasks ticked" width="1040" height="780" loading="lazy" decoding="async" />
-              </picture>
-            </div>
-            <h3>Big plans, small steps</h3>
-            <p>Break a task into steps and watch its ring fill.</p>
-          </li>
-          <li>
-            <div class="loop">
-              <video muted loop playsinline preload="none" disablepictureinpicture width="1040" height="780" data-loop aria-label="Yoga dragged with ⌥ held: a copy lands on Saturday evening">
-                <source src="/landing/feature-copy-dark.mp4" type="video/mp4" media="(prefers-color-scheme: dark)" />
-                <source src="/landing/feature-copy-light.mp4" type="video/mp4" />
-              </video>
-              <picture>
-                <source srcset="/landing/feature-copy-dark.webp" media="(prefers-color-scheme: dark)" width="1040" height="780" />
-                <img src="/landing/feature-copy-light.webp" alt="Yoga on Thursday and its copy on Saturday evening" width="1040" height="780" loading="lazy" decoding="async" />
-              </picture>
-            </div>
-            <h3>Same again? Drag a copy</h3>
-            <p>Hold ⌥ as you drag, and a copy lands where you drop it.</p>
-          </li>
-          <li>
-            <div class="loop">
-              <video muted loop playsinline preload="none" disablepictureinpicture width="960" height="720" data-loop aria-label="The motto in the top bar rewritten: “Be home for dinner.”">
-                <source src="/landing/feature-motto-dark.mp4" type="video/mp4" media="(prefers-color-scheme: dark)" />
-                <source src="/landing/feature-motto-light.mp4" type="video/mp4" />
-              </video>
-              <picture>
-                <source srcset="/landing/feature-motto-dark.webp" media="(prefers-color-scheme: dark)" width="960" height="720" />
-                <img src="/landing/feature-motto-light.webp" alt="The motto “Be home for dinner.” in the top bar" width="960" height="720" loading="lazy" decoding="async" />
-              </picture>
-            </div>
-            <h3>Remember why</h3>
-            <p>One line of your own, above every day.</p>
-          </li>
-        </ul>
-      </section>
+          </div>
 
-      <section id="import">
-        <p class="eyebrow">Import</p>
-        <h2>Leaving TickTick? Bring everything</h2>
-        <p class="lead">Upload your backup. Lists, tags, subtasks, dates, reminders and repeats come with it.</p>
-        <p class="stat">4,577 tasks in 1.5 seconds.</p>
-        <div class="actions">
-          <a class="button" href="/app/signup">Import from TickTick</a>
+          <div class="road-wrap">
+            <svg class="road-svg" viewBox="0 0 960 150" fill="none" role="img" aria-label="Visual goal road from 0 to 50,000 subscribers">
+              <path
+                d="M 32 108 C 190 108, 220 42, 370 48 C 520 54, 560 112, 710 92 C 815 78, 865 44, 928 42"
+                stroke="currentColor"
+                stroke-opacity="0.16"
+                stroke-width="5"
+                stroke-dasharray="8 8"
+                stroke-linecap="round"
+              />
+              <path
+                class="road-done"
+                data-goal-road-done
+                d="M 32 108 C 190 108, 220 42, 370 48 C 520 54, 560 112, 710 92 C 815 78, 865 44, 928 42"
+                stroke-width="5"
+                stroke-linecap="round"
+              />
+              <g class="road-labels">
+                <circle class="road-start" cx="32" cy="108" r="5" />
+                <text x="32" y="134" text-anchor="middle">0</text>
+                <circle class="road-ms" data-goal-milestone data-reached="true" cx="255" cy="64" r="6" />
+                <text x="255" y="92" text-anchor="middle">10k</text>
+                <circle class="road-ms" data-goal-milestone data-reached="true" cx="495" cy="74" r="6" />
+                <text x="495" y="102" text-anchor="middle">25k</text>
+                <circle class="road-ms" data-goal-milestone data-reached="false" cx="745" cy="86" r="6" />
+                <text x="745" y="114" text-anchor="middle">40k</text>
+                <circle class="road-ms" data-goal-milestone data-reached="false" cx="928" cy="42" r="7" />
+                <text class="road-end-label" x="928" y="22" text-anchor="middle">50k</text>
+              </g>
+              <g class="road-pin" data-goal-pin transform="translate(595, 96)">
+                <circle class="road-pin-halo" r="16" />
+                <circle class="road-pin-core" r="9" />
+              </g>
+            </svg>
+            <div class="goal-slider-row">
+              <span>Drag the road or click check-in to test how milestones and pace update.</span>
+              <input type="range" class="goal-slider" data-goal-slider min="0" max="50000" step="500" value="31500" aria-label="Goal progress" />
+            </div>
+          </div>
+
+          <div class="goal-bottom">
+            <div class="goal-step-chip done">
+              <span class="goal-check" aria-hidden="true">✓</span>
+              <span class="goal-step-label">Write launch script</span>
+              <span class="goal-step-time">Tue 10:00</span>
+            </div>
+            <div class="goal-step-chip">
+              <span class="goal-check" aria-hidden="true"></span>
+              <span class="goal-step-label">Film &amp; edit demo video</span>
+              <span class="goal-step-time">Thu 14:00</span>
+            </div>
+            <div class="goal-step-chip">
+              <span class="goal-check" aria-hidden="true"></span>
+              <span class="goal-step-label">Publish &amp; share on HN</span>
+              <span class="goal-step-time">Fri 11:00</span>
+            </div>
+          </div>
         </div>
-        <p class="note">Changed your mind? One click undoes the import.</p>
+
+        <div class="facts-3">
+          <div>
+            <h3>Two keystrokes to log</h3>
+            <p>Press <kbd class="kbd-dark">L</kbd>, type the number, hit Enter. Milestones celebrate automatically.</p>
+          </div>
+          <div>
+            <h3>Linked to your calendar</h3>
+            <p>Attach any task to a goal and see which blocks on your week actually move it forward.</p>
+          </div>
+          <div>
+            <h3>Calm pace, zero guilt</h3>
+            <p>See the pace you need and your projected finish date — pinned quietly in the top bar.</p>
+          </div>
+        </div>
       </section>
 
-      <!-- The doubts a stranger has before trusting a new app with their days: is anything lost if I stop paying, is my data safe,
-           is anyone behind it. Plain facts, then the maker in their own words. -->
-      <section id="trust">
-        <p class="eyebrow">Trust</p>
-        <h2>Your plan stays yours</h2>
-        <ul class="facts">
-          <li>
-            <h3>Open source</h3>
-            <p>All the code is on <a href="https://github.com/todopia-app/todopia">GitHub</a>.<br />Host it yourself for free.</p>
-          </li>
-          <li>
-            <h3>Nothing is deleted</h3>
-            <p>Stop paying and your tasks stay readable and exportable.</p>
-          </li>
-          <li>
-            <h3>No ads, no third-party trackers</h3>
-            <p>We never sell your data, and we count visits ourselves, without cookies.</p>
-          </li>
-          <li>
-            <h3>Works offline</h3>
-            <p>Your plan lives on your device too. It opens at once, with or without internet.</p>
-          </li>
-        </ul>
-        <figure class="maker">
-          <blockquote>
-            <p>
+      <!-- 3. AI ASSISTANTS: bring your own assistant over MCP with 30-day undo (`showcase.ts`, `/ai`). -->
+      <section id="ai" class="chapter chapter-left reveal">
+        <p class="eyebrow">AI assistants · MCP</p>
+        <h2>Plan by talking to your own AI.</h2>
+        <p class="lead">Connect Claude, ChatGPT, Gemini, or your coding agent in one minute. Every change is logged and undoable for 30 days.</p>
+
+        <div class="ai-logos" aria-label="Supported AI assistants">
+          <span class="ai-logo-pill">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4.709 15.955l4.72-2.647.08-.23-.08-.128H9.2l-.79-.048-2.698-.073-2.339-.097-2.266-.122-.571-.121L0 11.784l.055-.352.48-.321.686.06 1.52.103 2.278.158 1.652.097 2.449.255h.389l.055-.157-.134-.098-.103-.097-2.358-1.596-2.552-1.688-1.336-.972-.724-.491-.364-.462-.158-1.008.656-.722.881.06.225.061.893.686 1.908 1.476 2.491 1.833.365.304.145-.103.019-.073-.164-.274-1.355-2.446-1.446-2.49-.644-1.032-.17-.619a2.97 2.97 0 01-.104-.729L6.283.134 6.696 0l.996.134.42.364.62 1.414 1.002 2.229 1.555 3.03.456.898.243.832.091.255h.158V9.01l.128-1.706.237-2.095.23-2.695.08-.76.376-.91.747-.492.584.28.48.685-.067.444-.286 1.851-.559 2.903-.364 1.942h.212l.243-.242.985-1.306 1.652-2.064.73-.82.85-.904.547-.431h1.033l.76 1.129-.34 1.166-1.064 1.347-.881 1.142-1.264 1.7-.79 1.36.073.11.188-.02 2.856-.606 1.543-.28 1.841-.315.833.388.091.395-.328.807-1.969.486-2.309.462-3.439.813-.042.03.049.061 1.549.146.662.036h1.622l3.02.225.79.522.474.638-.079.485-1.215.62-1.64-.389-3.829-.91-1.312-.329h-.182v.11l1.093 1.068 2.006 1.81 2.509 2.33.127.578-.322.455-.34-.049-2.205-1.657-.851-.747-1.926-1.62h-.128v.17l.444.649 2.345 3.521.122 1.08-.17.353-.608.213-.668-.122-1.374-1.925-1.415-2.167-1.143-1.943-.14.08-.674 7.254-.316.37-.729.28-.607-.461-.322-.747.322-1.476.389-1.924.315-1.53.286-1.9.17-.632-.012-.042-.14.018-1.434 1.967-2.18 2.945-1.726 1.845-.414.164-.717-.37.067-.662.401-.589 2.388-3.036 1.44-1.882.93-1.086-.006-.158h-.055L4.132 18.56l-1.13.146-.487-.456.061-.746.231-.243 1.908-1.312-.006.006z" fill="#D97757" /></svg>
+            Claude
+          </span>
+          <span class="ai-logo-pill">
+            <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M9.205 8.658v-2.26c0-.19.072-.333.238-.428l4.543-2.616c.619-.357 1.356-.523 2.117-.523 2.854 0 4.662 2.212 4.662 4.566 0 .167 0 .357-.024.547l-4.71-2.759a.797.797 0 00-.856 0l-5.97 3.473zm10.609 8.8V12.06c0-.333-.143-.57-.429-.737l-5.97-3.473 1.95-1.118a.433.433 0 01.476 0l4.543 2.617c1.309.76 2.189 2.378 2.189 3.948 0 1.808-1.07 3.473-2.76 4.163zM7.802 12.703l-1.95-1.142c-.167-.095-.239-.238-.239-.428V5.899c0-2.545 1.95-4.472 4.591-4.472 1 0 1.927.333 2.712.928L8.23 5.067c-.285.166-.428.404-.428.737v6.898zM12 15.128l-2.795-1.57v-3.33L12 8.658l2.795 1.57v3.33L12 15.128zm1.796 7.23c-1 0-1.927-.332-2.712-.927l4.686-2.712c.285-.166.428-.404.428-.737v-6.898l1.974 1.142c.167.095.238.238.238.428v5.233c0 2.545-1.974 4.472-4.614 4.472zm-5.637-5.303l-4.544-2.617c-1.308-.761-2.188-2.378-2.188-3.948A4.482 4.482 0 014.21 6.327v5.423c0 .333.143.571.428.738l5.947 3.449-1.95 1.118a.432.432 0 01-.476 0zm-.262 3.9c-2.688 0-4.662-2.021-4.662-4.519 0-.19.024-.38.047-.57l4.686 2.71c.286.167.571.167.856 0l5.97-3.448v2.26c0 .19-.07.333-.237.428l-4.543 2.616c-.619.357-1.356.523-2.117.523zm5.899 2.83a5.947 5.947 0 005.827-4.756C22.287 18.339 24 15.84 24 13.296c0-1.665-.713-3.282-1.998-4.448.119-.5.19-.999.19-1.498 0-3.401-2.759-5.947-5.946-5.947-.642 0-1.26.095-1.88.31A5.962 5.962 0 0010.205 0a5.947 5.947 0 00-5.827 4.757C1.713 5.447 0 7.945 0 10.49c0 1.666.713 3.283 1.998 4.448-.119.5-.19 1-.19 1.499 0 3.401 2.759 5.946 5.946 5.946.642 0 1.26-.095 1.88-.309a5.96 5.96 0 004.162 1.713z" /></svg>
+            ChatGPT
+          </span>
+          <span class="ai-logo-pill">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20.616 10.835a14.147 14.147 0 01-4.45-3.001 14.111 14.111 0 01-3.678-6.452.503.503 0 00-.975 0 14.134 14.134 0 01-3.679 6.452 14.155 14.155 0 01-4.45 3.001c-.65.28-1.318.505-2.002.678a.502.502 0 000 .975c.684.172 1.35.397 2.002.677a14.147 14.147 0 014.45 3.001 14.112 14.112 0 013.679 6.453.502.502 0 00.975 0c.172-.685.397-1.351.677-2.003a14.145 14.145 0 013.001-4.45 14.113 14.113 0 016.453-3.678.503.503 0 000-.975 13.245 13.245 0 01-2.003-.678z" fill="#3186FF" /></svg>
+            Gemini
+          </span>
+          <span class="ai-logo-pill">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path clip-rule="evenodd" d="M20.998 10.949H24v3.102h-3v3.028h-1.487V20H18v-2.921h-1.487V20H15v-2.921H9V20H7.488v-2.921H6V20H4.487v-2.921H3V14.05H0V10.95h3V5h17.998v5.949zM6 10.949h1.488V8.102H6v2.847zm10.51 0H18V8.102h-1.49v2.847z" fill="#D97757" fill-rule="evenodd" /></svg>
+            Claude Code
+          </span>
+          <span class="ai-logo-pill">
+            <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M22.106 5.68L12.5.135a.998.998 0 00-.998 0L1.893 5.68a.84.84 0 00-.419.726v11.186c0 .3.16.577.42.727l9.607 5.547a.999.999 0 00.998 0l9.608-5.547a.84.84 0 00.42-.727V6.407a.84.84 0 00-.42-.726zm-.603 1.176L12.228 22.92c-.063.108-.228.064-.228-.061V12.34a.59.59 0 00-.295-.51l-9.11-5.26c-.107-.062-.063-.228.062-.228h18.55c.264 0 .428.286.296.514z" /></svg>
+            Cursor
+          </span>
+          <span class="ai-logo-pill">Codex</span>
+          <span class="ai-logo-pill">Antigravity</span>
+        </div>
+
+        <div class="ai-playground" data-ai-playground>
+          <div class="ai-prompts" role="group" aria-label="Try an AI prompt">
+            <button type="button" class="prompt-btn" data-ai-prompt="plan" aria-pressed="true">
+              <span class="prompt-agent">Ask Claude</span>
+              <span class="prompt-text">“Plan tomorrow from my Inbox — deep work in the morning, admin after lunch, workout at 6 PM.”</span>
+            </button>
+            <button type="button" class="prompt-btn" data-ai-prompt="move" aria-pressed="false">
+              <span class="prompt-agent">Ask ChatGPT</span>
+              <span class="prompt-text">“Today ran late. Move all unfinished afternoon tasks to Friday after 2 PM.”</span>
+            </button>
+            <button type="button" class="prompt-btn" data-ai-prompt="break" aria-pressed="false">
+              <span class="prompt-agent">Ask Cursor / Claude Code</span>
+              <span class="prompt-text">“Break ‘Ship v1 launch’ into three 45-minute blocks in my Launch list.”</span>
+            </button>
+          </div>
+
+          <div class="ai-calendar-panel">
+            <div>
+              <div class="ai-cal-header">
+                <strong data-ai-day>Tomorrow · Thu</strong>
+                <span>todopia.app/mcp · live sync</span>
+              </div>
+              <div class="ai-slots" data-ai-slots>
+                <div class="ai-slot" data-kind="added"><span class="ai-slot-time">09:00–10:45</span><span class="ai-slot-title">Deep work: landing copy</span><span class="ai-slot-tag">+ Added</span></div>
+                <div class="ai-slot" data-kind="existing"><span class="ai-slot-time">11:00–12:00</span><span class="ai-slot-title">Design review</span><span class="ai-slot-tag">Scheduled</span></div>
+                <div class="ai-slot" data-kind="existing"><span class="ai-slot-time">14:00–15:00</span><span class="ai-slot-title">User call · Sarah</span><span class="ai-slot-tag">Scheduled</span></div>
+                <div class="ai-slot" data-kind="added"><span class="ai-slot-time">15:15–16:30</span><span class="ai-slot-title">Review PRs &amp; metrics</span><span class="ai-slot-tag">+ Added</span></div>
+                <div class="ai-slot" data-kind="added"><span class="ai-slot-time">18:00–19:00</span><span class="ai-slot-title">Workout</span><span class="ai-slot-tag">+ Added</span></div>
+              </div>
+            </div>
+
+            <div class="ai-undo-bar">
+              <span data-ai-status>Claude scheduled 3 Inbox tasks · reversible for 30 days</span>
+              <button type="button" class="ai-undo-btn" data-ai-undo>Undo</button>
+            </div>
+          </div>
+        </div>
+
+        <div class="ai-foot">
+          <span>Runs over the standard Model Context Protocol (MCP) — works with your existing assistant subscription.</span>
+          <a class="inline-link" href="/ai">See 1-minute setup for 8 assistants →</a>
+        </div>
+      </section>
+
+      <!-- 4. CRAFT BENTO: 5-card asymmetric grid reusing the strongest recorded loops. -->
+      <section id="craft" class="chapter chapter-left reveal">
+        <p class="eyebrow">Craft</p>
+        <h2>Fast enough to think in.</h2>
+        <p class="lead">Every detail built for speed, calm, and zero friction.</p>
+
+        <div class="bento">
+          <article class="bento-card span-7">
+            <div class="bento-media">
+              <div class="loop">
+                <video muted loop playsinline preload="none" disablepictureinpicture width="1040" height="780" data-loop aria-label="Saturday's farmers market and call to grandma selected together and dragged to Sunday">
+                  <source src="/landing/feature-move-dark.mp4" type="video/mp4" media="(prefers-color-scheme: dark)" />
+                  <source src="/landing/feature-move-light.mp4" type="video/mp4" />
+                </video>
+                <picture>
+                  <source srcset="/landing/feature-move-dark.webp" media="(prefers-color-scheme: dark)" width="1040" height="780" />
+                  <img src="/landing/feature-move-light.webp" alt="Saturday's farmers market and call to grandma moved to Sunday together" width="1040" height="780" loading="lazy" decoding="async" />
+                </picture>
+              </div>
+            </div>
+            <div class="bento-body">
+              <h3>Plans changed? Move the whole afternoon.</h3>
+              <p>Select multiple tasks and drag them across days at once. Hold <kbd class="kbd-dark">⌥</kbd> while dragging to copy.</p>
+            </div>
+          </article>
+
+          <article class="bento-card span-5">
+            <div class="bento-media">
+              <div class="loop">
+                <video muted loop playsinline preload="none" disablepictureinpicture width="1040" height="780" data-loop aria-label="⌘K, “tomorrow”, Enter: the groceries move to tomorrow">
+                  <source src="/landing/feature-palette-dark.mp4" type="video/mp4" media="(prefers-color-scheme: dark)" />
+                  <source src="/landing/feature-palette-light.mp4" type="video/mp4" />
+                </video>
+                <picture>
+                  <source srcset="/landing/feature-palette-dark.webp" media="(prefers-color-scheme: dark)" width="1040" height="780" />
+                  <img src="/landing/feature-palette-light.webp" alt="The groceries moved to tomorrow from the keyboard" width="1040" height="780" loading="lazy" decoding="async" />
+                </picture>
+              </div>
+            </div>
+            <div class="bento-body">
+              <h3>Keyboard-first + Raycast.</h3>
+              <p>Every action in <kbd class="kbd-dark">⌘K</kbd>. Every slip undone with <kbd class="kbd-dark">⌘Z</kbd>.</p>
+              <div class="raycast-bar">
+                <span>Raycast Quick Add</span>
+                <kbd class="kbd-dark">⌘⇧A</kbd>
+                <span>from any Mac app</span>
+              </div>
+            </div>
+          </article>
+
+          <article class="bento-card span-4">
+            <div class="bento-graphic" aria-hidden="true">
+              <div class="gcal-row">
+                <span class="gcal-stripe gcal-work"></span>
+                <span>Design sync · Work</span>
+                <span class="gcal-time">10:00</span>
+              </div>
+              <div class="gcal-row gcal-task">
+                <span class="gcal-stripe gcal-todopia"></span>
+                <span>Write release notes</span>
+                <span class="gcal-time">11:00</span>
+              </div>
+              <div class="gcal-row">
+                <span class="gcal-stripe gcal-personal"></span>
+                <span>Dentist · Personal</span>
+                <span class="gcal-time">16:30</span>
+              </div>
+            </div>
+            <div class="bento-body">
+              <h3>Google Calendar beside tasks.</h3>
+              <p>Connect up to 5 work and personal accounts, live read-only and cached offline.</p>
+            </div>
+          </article>
+
+          <article class="bento-card span-4">
+            <div class="bento-media">
+              <div class="loop">
+                <video muted loop playsinline preload="none" disablepictureinpicture width="1040" height="780" data-loop aria-label="The farmers market's three subtasks ticked, its ring filling, then the market ticked off">
+                  <source src="/landing/feature-subtasks-dark.mp4" type="video/mp4" media="(prefers-color-scheme: dark)" />
+                  <source src="/landing/feature-subtasks-light.mp4" type="video/mp4" />
+                </video>
+                <picture>
+                  <source srcset="/landing/feature-subtasks-dark.webp" media="(prefers-color-scheme: dark)" width="1040" height="780" />
+                  <img src="/landing/feature-subtasks-light.webp" alt="The farmers market done, its three subtasks ticked" width="1040" height="780" loading="lazy" decoding="async" />
+                </picture>
+              </div>
+            </div>
+            <div class="bento-body">
+              <h3>Subtasks, voice notes &amp; covers.</h3>
+              <p>Nest up to 10 levels, record voice memos, or paste photos straight into a task.</p>
+            </div>
+          </article>
+
+          <article class="bento-card span-4">
+            <div class="bento-graphic">
+              <span class="metric-sub">● LOCAL-FIRST ENGINE</span>
+              <div class="metric-big">0 ms</div>
+              <p class="metric-copy">UI never waits on the network. Works offline and syncs cleanly over WebSockets.</p>
+            </div>
+            <div class="bento-body">
+              <h3>Instant &amp; offline-first.</h3>
+              <p>Your entire plan lives locally in IndexedDB so every gesture stays instant.</p>
+            </div>
+          </article>
+        </div>
+      </section>
+
+      <!-- 5. THEMES & 3D MASCOT: desktop mounts a lazy WebGL mascot (`showcase.ts`); phones jump straight to `/app/demo#theme=<id>`. -->
+      <section id="themes" class="chapter chapter-left reveal">
+        <p class="eyebrow">Themes &amp; 3D Mascot</p>
+        <h2>A planner you actually want to open.</h2>
+        <p class="lead">15 handcrafted themes — each with its own font, soundscape, completion moment, and interactive 3D mascot.</p>
+
+        <div class="mascot-showcase" data-themes-showcase data-active-theme="blossom">
+          <div class="mascot-stage-col">
+            <div
+              class="themes-mascot"
+              data-themes-mascot
+              role="button"
+              tabindex="0"
+              aria-label="Play with the theme 3D mascot — click to bounce or drag to spin"
+            >
+              <img class="hero-mascot-fallback" src="/logo.webp" alt="" width="96" height="96" loading="lazy" decoding="async" />
+            </div>
+            <div class="mascot-caption" data-themes-name>Sakura</div>
+            <div class="mascot-sub" data-themes-mood>Soft cherry blossom · gentle chime</div>
+            <a class="inline-link mascot-demo-link" data-themes-demo-link href="/app/demo#theme=blossom">Open in live demo →</a>
+          </div>
+
+          <ul class="theme-grid" aria-label="Themes: preview a theme">
+            <li>
+              <a class="theme-tile" data-theme-tile="blossom" href="/app/demo#theme=blossom" aria-label="Try Sakura in the demo" aria-current="true">
+                <span class="loop">
+                  <video muted loop playsinline preload="none" disablepictureinpicture width="960" height="720" poster="/landing/theme-blossom.webp" data-loop aria-hidden="true">
+                    <source src="/landing/theme-blossom.mp4" type="video/mp4" />
+                  </video>
+                  <img src="/landing/theme-blossom.webp" alt="" width="960" height="720" loading="lazy" decoding="async" />
+                </span>
+                <span class="theme-tile-foot"><span class="theme-name">Sakura</span><span>Petals</span></span>
+              </a>
+            </li>
+            <li>
+              <a class="theme-tile" data-theme-tile="paper" href="/app/demo#theme=paper" aria-label="Try Paper in the demo">
+                <span class="loop">
+                  <video muted loop playsinline preload="none" disablepictureinpicture width="960" height="720" poster="/landing/theme-paper.webp" data-loop aria-hidden="true">
+                    <source src="/landing/theme-paper.mp4" type="video/mp4" />
+                  </video>
+                  <img src="/landing/theme-paper.webp" alt="" width="960" height="720" loading="lazy" decoding="async" />
+                </span>
+                <span class="theme-tile-foot"><span class="theme-name">Paper</span><span>Editorial</span></span>
+              </a>
+            </li>
+            <li>
+              <a class="theme-tile" data-theme-tile="midnight" href="/app/demo#theme=midnight" aria-label="Try Midnight in the demo">
+                <span class="loop">
+                  <video muted loop playsinline preload="none" disablepictureinpicture width="960" height="720" poster="/landing/theme-midnight.webp" data-loop aria-hidden="true">
+                    <source src="/landing/theme-midnight.mp4" type="video/mp4" />
+                  </video>
+                  <img src="/landing/theme-midnight.webp" alt="" width="960" height="720" loading="lazy" decoding="async" />
+                </span>
+                <span class="theme-tile-foot"><span class="theme-name">Midnight</span><span>Calm dark</span></span>
+              </a>
+            </li>
+            <li>
+              <a class="theme-tile" data-theme-tile="forest" href="/app/demo#theme=forest" aria-label="Try Forest in the demo">
+                <span class="loop">
+                  <video muted loop playsinline preload="none" disablepictureinpicture width="960" height="720" poster="/landing/theme-forest.webp" data-loop aria-hidden="true">
+                    <source src="/landing/theme-forest.mp4" type="video/mp4" />
+                  </video>
+                  <img src="/landing/theme-forest.webp" alt="" width="960" height="720" loading="lazy" decoding="async" />
+                </span>
+                <span class="theme-tile-foot"><span class="theme-name">Forest</span><span>Deep green</span></span>
+              </a>
+            </li>
+            <li>
+              <a class="theme-tile" data-theme-tile="halloween" href="/app/demo#theme=halloween" aria-label="Try Halloween in the demo">
+                <span class="loop">
+                  <video muted loop playsinline preload="none" disablepictureinpicture width="960" height="720" poster="/landing/theme-halloween.webp" data-loop aria-hidden="true">
+                    <source src="/landing/theme-halloween.mp4" type="video/mp4" />
+                  </video>
+                  <img src="/landing/theme-halloween.webp" alt="" width="960" height="720" loading="lazy" decoding="async" />
+                </span>
+                <span class="theme-tile-foot"><span class="theme-name">Halloween</span><span>Playful</span></span>
+              </a>
+            </li>
+            <li>
+              <a class="theme-tile" data-theme-tile="christmas" href="/app/demo#theme=christmas" aria-label="Try Christmas in the demo">
+                <span class="loop">
+                  <video muted loop playsinline preload="none" disablepictureinpicture width="960" height="720" poster="/landing/theme-christmas.webp" data-loop aria-hidden="true">
+                    <source src="/landing/theme-christmas.mp4" type="video/mp4" />
+                  </video>
+                  <img src="/landing/theme-christmas.webp" alt="" width="960" height="720" loading="lazy" decoding="async" />
+                </span>
+                <span class="theme-tile-foot"><span class="theme-name">Christmas</span><span>Festive</span></span>
+              </a>
+            </li>
+          </ul>
+        </div>
+      </section>
+
+      <!-- 6. OPEN SOURCE, SELF-HOST, COMPACT TICKTICK MIGRATION & MAKER NOTE -->
+      <section id="open-source" class="chapter chapter-left reveal">
+        <p class="eyebrow">Open source &amp; trust</p>
+        <h2>Open source. Yours to keep.</h2>
+        <p class="lead">Use the hosted cloud in one click, or self-host the entire stack on your own server. Even if todopia disappears, your planner stays yours.</p>
+
+        <div class="oss-grid">
+          <div class="terminal-card">
+            <div class="terminal-bar">
+              <span>selfhost · Docker Compose · AGPL-3.0</span>
+              <button type="button" class="copy-btn" data-copy-docker>Copy</button>
+            </div>
+            <pre class="terminal-code" aria-label="Self-host todopia with Docker Compose"><code><span class="prompt-char">$ </span>git clone https://github.com/todopia-app/todopia.git
+<span class="prompt-char">$ </span>cd todopia/selfhost
+<span class="prompt-char">$ </span>docker compose pull
+<span class="prompt-char">$ </span>docker compose up -d</code></pre>
+            <div class="terminal-foot">
+              <span>~300 MB RAM · Go + Postgres + Caddy · All features included</span>
+              <a class="inline-link" href="https://github.com/todopia-app/todopia">GitHub →</a>
+            </div>
+          </div>
+
+          <div class="trust-grid">
+            <div class="trust-card">
+              <h3>Self-host for free</h3>
+              <p>Every theme, attachments, reminders, Goals, AI/MCP, and TickTick import on your own machine.</p>
+            </div>
+            <div class="trust-card">
+              <h3>Nothing is deleted</h3>
+              <p>Stop paying and your tasks stay readable and exportable on every device.</p>
+            </div>
+            <div class="trust-card">
+              <h3>No ads, no trackers</h3>
+              <p>Zero third-party trackers, self-counted visits without cookies, encrypted in transit.</p>
+            </div>
+            <div class="trust-card">
+              <h3>Built to last</h3>
+              <p>Protobuf, PostgreSQL, Svelte 5, and Go — clean source code you can inspect and audit.</p>
+            </div>
+          </div>
+        </div>
+
+        <div class="migration-strip" id="import">
+          <p><strong>Coming from TickTick?</strong> Bring lists, tags, subtasks, dates, reminders and repeats — <strong>4,577 tasks in 1.5s</strong>, with one-click undo.</p>
+          <a class="button outline small" href="/app/signup">Import from TickTick</a>
+        </div>
+
+        <figure class="maker-note">
+          <img src="/logo.webp" alt="" width="40" height="40" loading="lazy" decoding="async" />
+          <div>
+            <blockquote>
               “My to-do list had grown to thousands of tasks, and every evening the same ones moved to tomorrow. So I built
-              todopia to give every task its time on my week. Now planning the week takes five minutes, and most days end
-              done. I read every email, so write to me any time.”
-            </p>
-          </blockquote>
-          <figcaption>
-            <img src="/logo.webp" alt="" width="32" height="32" loading="lazy" decoding="async" />
-            <span>Dima, who makes todopia · <a href="mailto:hello@todopia.app">hello@todopia.app</a></span>
-          </figcaption>
+              todopia to give every task its time on my week — fast, calm, and open source. I read every email, so write to me any time.”
+            </blockquote>
+            <figcaption class="maker-by">Dima, who makes todopia · <a class="inline-link" href="mailto:hello@todopia.app">hello@todopia.app</a></figcaption>
+          </div>
         </figure>
-      </section>
-
-      <!-- Pro's heart, right before the prices: each theme shown at work (a task ticked off and the theme's moment),
-           a tile opens its theme in the live demo above (swatches.ts), on phones the demo itself. -->
-      <section id="themes">
-        <p class="eyebrow">Themes</p>
-        <h2>Make it yours</h2>
-        <p class="lead">You'll look at your planner every day. Make it a place you love.</p>
-        <ul class="theme-tiles" aria-label="Themes: try one in the demo">
-          <li>
-            <a class="theme-tile" href="/app/demo#theme=blossom" aria-label="Try Sakura in the demo">
-              <span class="loop">
-                <video muted loop playsinline preload="none" disablepictureinpicture width="960" height="720" poster="/landing/theme-blossom.webp" data-loop aria-hidden="true">
-                  <source src="/landing/theme-blossom.mp4" type="video/mp4" />
-                </video>
-                <img src="/landing/theme-blossom.webp" alt="" width="960" height="720" loading="lazy" decoding="async" />
-              </span>
-              <span class="theme-name">Sakura</span>
-            </a>
-          </li>
-          <li>
-            <a class="theme-tile" href="/app/demo#theme=christmas" aria-label="Try Christmas in the demo">
-              <span class="loop">
-                <video muted loop playsinline preload="none" disablepictureinpicture width="960" height="720" poster="/landing/theme-christmas.webp" data-loop aria-hidden="true">
-                  <source src="/landing/theme-christmas.mp4" type="video/mp4" />
-                </video>
-                <img src="/landing/theme-christmas.webp" alt="" width="960" height="720" loading="lazy" decoding="async" />
-              </span>
-              <span class="theme-name">Christmas</span>
-            </a>
-          </li>
-          <li>
-            <a class="theme-tile" href="/app/demo#theme=halloween" aria-label="Try Halloween in the demo">
-              <span class="loop">
-                <video muted loop playsinline preload="none" disablepictureinpicture width="960" height="720" poster="/landing/theme-halloween.webp" data-loop aria-hidden="true">
-                  <source src="/landing/theme-halloween.mp4" type="video/mp4" />
-                </video>
-                <img src="/landing/theme-halloween.webp" alt="" width="960" height="720" loading="lazy" decoding="async" />
-              </span>
-              <span class="theme-name">Halloween</span>
-            </a>
-          </li>
-          <li>
-            <a class="theme-tile" href="/app/demo#theme=paper" aria-label="Try Paper in the demo">
-              <span class="loop">
-                <video muted loop playsinline preload="none" disablepictureinpicture width="960" height="720" poster="/landing/theme-paper.webp" data-loop aria-hidden="true">
-                  <source src="/landing/theme-paper.mp4" type="video/mp4" />
-                </video>
-                <img src="/landing/theme-paper.webp" alt="" width="960" height="720" loading="lazy" decoding="async" />
-              </span>
-              <span class="theme-name">Paper</span>
-            </a>
-          </li>
-          <li>
-            <a class="theme-tile" href="/app/demo#theme=forest" aria-label="Try Forest in the demo">
-              <span class="loop">
-                <video muted loop playsinline preload="none" disablepictureinpicture width="960" height="720" poster="/landing/theme-forest.webp" data-loop aria-hidden="true">
-                  <source src="/landing/theme-forest.mp4" type="video/mp4" />
-                </video>
-                <img src="/landing/theme-forest.webp" alt="" width="960" height="720" loading="lazy" decoding="async" />
-              </span>
-              <span class="theme-name">Forest</span>
-            </a>
-          </li>
-          <li>
-            <a class="theme-tile" href="/app/demo#theme=midnight" aria-label="Try Midnight in the demo">
-              <span class="loop">
-                <video muted loop playsinline preload="none" disablepictureinpicture width="960" height="720" poster="/landing/theme-midnight.webp" data-loop aria-hidden="true">
-                  <source src="/landing/theme-midnight.mp4" type="video/mp4" />
-                </video>
-                <img src="/landing/theme-midnight.webp" alt="" width="960" height="720" loading="lazy" decoding="async" />
-              </span>
-              <span class="theme-name">Midnight</span>
-            </a>
-          </li>
-        </ul>
-        <p class="note">Every theme has its own font, pointer and sound, and a little moment for each task you finish.<br />Try all 15 free in the <a href="#top">demo</a>.</p>
       </section>
 
       <!-- Lifetime Pro as a price ladder (docs/specs/2026-12-01-founding-ladder-design.md): the earliest founders
@@ -982,16 +1122,56 @@
         <p class="note">After 14 days nothing is deleted: your tasks stay readable and exportable until you choose a plan.<br />Prices in USD. Sales tax is added at checkout where it applies.</p>
       </section>
 
-      <!-- The objections that stop a purchase, answered in a line each; closed until asked, so the page stays short. -->
-      <section id="faq">
+      <!-- The objections and AEO questions, closed until asked so the page stays calm; synced 1:1 with FAQPage JSON-LD. -->
+      <section id="faq" class="reveal" aria-labelledby="faq-heading">
         <p class="eyebrow">FAQ</p>
-        <h2>Questions, answered</h2>
+        <h2 id="faq-heading">Questions, answered</h2>
         <div class="faq">
+          <details>
+            <summary>Is todopia open source and can I self-host it?</summary>
+            <p>
+              Yes. todopia is open source under AGPL-3.0 on GitHub. You can self-host the complete stack (Go server,
+              PostgreSQL, S3-compatible attachments and Caddy) with Docker Compose using around 300 MB of RAM — every
+              feature included for free on your own server.
+            </p>
+          </details>
+          <details>
+            <summary>Can I connect Claude, ChatGPT, Gemini, or Cursor to todopia?</summary>
+            <p>
+              Yes. todopia includes a Model Context Protocol (MCP) server at todopia.app/mcp. Connect Claude, ChatGPT,
+              Gemini, Claude Code, Cursor, Codex or Antigravity in one minute. Every change your assistant makes is
+              logged in Settings and can be undone for 30 days.
+            </p>
+          </details>
+          <details>
+            <summary>How do Goals work in todopia?</summary>
+            <p>
+              Track any measurable target — like 50,000 subscribers or $10k a month — as a visual road with milestones,
+              pace calculations and projected finish dates. Press L to log progress in two keystrokes and link calendar
+              tasks directly to your goal.
+            </p>
+          </details>
+          <details>
+            <summary>How is todopia different from TickTick, Todoist, Sunsama, or Akiflow?</summary>
+            <p>
+              Unlike TickTick or Todoist where the calendar is a side tab, todopia is calendar-first: your nested lists
+              sit beside your week and you plan by dragging tasks onto days or hours. Unlike Sunsama or Akiflow, todopia
+              is local-first, open source, includes visual Goals and MCP AI assistants, and costs $48 a year or Lifetime Pro.
+            </p>
+          </details>
+          <details>
+            <summary>Does todopia have a Raycast extension?</summary>
+            <p>
+              Yes. The official open-source Raycast extension lets you add a task straight to your Inbox from any app on
+              macOS with a hotkey (⌘⇧A), keeping captures safe until synced.
+            </p>
+          </details>
           <details>
             <summary>Is there a free plan?</summary>
             <p>
-              No, but every account starts with a 14-day free trial: everything included, no card. Then Pro is $48 a year
-              or $5.99 a month, or pay once for Lifetime Pro. Nothing is deleted when the trial ends.
+              No cloud free plan, but every account starts with a 14-day free trial: everything included, no card. Then
+              Pro is $48 a year or $5.99 a month, or pay once for Lifetime Pro — or self-host the open-source stack on
+              your own server for free. Nothing is deleted when the trial ends.
             </p>
           </details>
           <details>
@@ -1015,14 +1195,6 @@
               for files, and the Android and iOS apps as they launch. It starts at $49 and goes up $10 every 25 sales, up
               to $149. After 500 sales it closes and Pro is a subscription only. The same 30-day money-back guarantee
               applies.
-            </p>
-          </details>
-          <details>
-            <summary>How is todopia different from TickTick or Todoist?</summary>
-            <p>
-              The calendar is the main screen, not a tab. Your lists sit beside your week, and you plan by dragging a task
-              onto a day or an hour. Move many tasks at once, undo any slip with ⌘Z, and do it all from the keyboard with
-              ⌘K.
             </p>
           </details>
           <details>
@@ -1070,8 +1242,8 @@
         </div>
       </section>
 
-      <section class="end">
-        <h2 class="statement">Plan tomorrow tonight. <br /><span class="quiet">Five minutes now, and tomorrow starts with a plan.</span></h2>
+      <section class="end reveal">
+        <h2 class="statement">Stop moving the same tasks to tomorrow. <br /><span class="quiet">Five minutes tonight, and tomorrow starts with a plan.</span></h2>
         <div class="actions">
           <a class="button google" href="/api/auth/oauth/google/start?intent=signin">
             <svg viewBox="0 0 18 18" width="18" height="18" aria-hidden="true">
@@ -1087,16 +1259,52 @@
       </section>
     </main>
 
-    <footer>
-      <span>© 2026 todopia</span>
-      <nav>
-        <a href="/privacy">Privacy</a>
-        <a href="/terms">Terms</a>
-        <a href="/refund">Refunds</a>
-        <a href="https://github.com/todopia-app/todopia">GitHub</a>
-        <a href="mailto:hello@todopia.app">hello@todopia.app</a>
-        <a href="/app/signin">Sign in</a>
-      </nav>
+    <footer class="site-footer">
+      <div class="site-footer-grid">
+        <div class="site-footer-brand">
+          <a class="brand" href="/">
+            <img src="/logo.webp" alt="" width="28" height="28" loading="lazy" decoding="async" />
+            <span>todopia</span>
+          </a>
+          <p>Open-source, local-first calendar planner. Your to-do list, goals, and AI assistant in one place.</p>
+          <span class="site-footer-copy">© 2026 todopia</span>
+        </div>
+        <div class="site-footer-col">
+          <h3>Product</h3>
+          <ul>
+            <li><a href="#goals">Goals</a></li>
+            <li><a href="/ai">AI Assistants (MCP)</a></li>
+            <li><a href="#craft">Features &amp; Raycast</a></li>
+            <li><a href="#pricing">Pricing</a></li>
+            <li><a href="/app/demo">Live Demo</a></li>
+            <li><a href="/app/signin">Sign in</a></li>
+          </ul>
+        </div>
+        <div class="site-footer-col">
+          <h3>Compare</h3>
+          <ul>
+            <li><a href="/alternatives">All alternatives</a></li>
+            <li><a href="/vs/ticktick">todopia vs TickTick</a></li>
+            <li><a href="/vs/todoist">todopia vs Todoist</a></li>
+            <li><a href="/vs/sunsama">todopia vs Sunsama</a></li>
+            <li><a href="/vs/akiflow">todopia vs Akiflow</a></li>
+            <li><a href="/vs/motion">todopia vs Motion</a></li>
+            <li><a href="/vs/morgen">todopia vs Morgen</a></li>
+            <li><a href="/vs/ticktick-vs-todoist">TickTick vs Todoist</a></li>
+          </ul>
+        </div>
+        <div class="site-footer-col">
+          <h3>Open Source</h3>
+          <ul>
+            <li><a href="https://github.com/todopia-app/todopia">GitHub (AGPL-3.0)</a></li>
+            <li><a href="#open-source">Self-host with Docker</a></li>
+            <li><a href="/privacy">Privacy</a></li>
+            <li><a href="/terms">Terms</a></li>
+            <li><a href="/refund">Refunds</a></li>
+            <li><a href="mailto:hello@todopia.app">hello@todopia.app</a></li>
+          </ul>
+        </div>
+      </div>
     </footer>
     <script type="module" src="/src/landing/swatches.ts"></script>
     <script type="module" src="/src/landing/loops.ts"></script>
@@ -1104,5 +1312,6 @@
     <script type="module" src="/src/landing/demo-frame.ts"></script>
     <script type="module" src="/src/landing/stats.ts"></script>
     <script type="module" src="/src/landing/founding-live.ts"></script>
+    <script type="module" src="/src/landing/showcase.ts"></script>
   </body>
 </html>
