@@ -36,7 +36,7 @@
   - The client id is Raycast's own document (`auth.ts` `CLIENT_ID` = `OAuth.clientIdMetadataDocument`), the same for
     every Raycast extension: todopia shows it as "Raycast", an app on this computer, and every sign-in is its own
     grant. `server/internal/api/mcpapi/raycast_integration_test.go` pins the document as served on 2026-12-16.
-  - `ray lint` checks `author` against raycast.com: it must be the owner's Raycast username. The title stays lowercase
+  - `ray lint` checks `author` against raycast.com: it is the owner's Raycast username (`dima_hinev`). The title stays lowercase
     "todopia" (its warning is expected: the Store allows lowercase brand names).
   - Store submission (`npm run publish`: a pull request to `raycast/extensions` from the owner's GitHub) and the
     screenshots (`metadata/`, 2000×1250, Raycast's Capture Window with "Save to Metadata") are the owner's steps.

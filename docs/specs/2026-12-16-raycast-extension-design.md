@@ -2,8 +2,8 @@
 
 Status: built on `claude/raycast-quick-add-55671c` (2026-12-16). The owner tried it against production on 2026-12-16
 ("все сделал работает"), then asked for one command instead of two and a hotkey hint like TickTick's (revision 2,
-below). Not published: the Raycast Store submission and the push wait for the owner's yes; `author` in
-`package.json` must become his Raycast username before `ray lint` passes.
+below). Not published: the Raycast Store submission and the push wait for the owner's yes. `author` is his
+Raycast username, `dima_hinev`.
 
 ## Why
 
