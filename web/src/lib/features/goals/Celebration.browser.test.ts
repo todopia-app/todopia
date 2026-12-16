@@ -24,7 +24,9 @@ describe("the celebration", () => {
     reducedMotion(false);
     const { openLog, fanfare } = await mountGoalPage();
     await pass25k(openLog);
-    await expect.element(card(), { timeout: 3000 }).toBeVisible();
+    // After the marker's travel (1.1 s of animation frames, then 0.25 s): a loaded CI runner stretches the frames, so the
+    // wait is generous (a red `main` on 2026-12-16 at 3 s); the card stays up 3.2 s once shown, so the poll still sees it.
+    await expect.element(card(), { timeout: 10_000 }).toBeVisible();
     const el = card().element();
     expect(el.querySelector("img")!.getAttribute("src")).toMatch(/^\/app-icons\/plastic-default-64\.png$/);
     expect(el.querySelector("img")!.hasAttribute("data-hop")).toBe(true);
