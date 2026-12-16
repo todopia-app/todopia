@@ -185,4 +185,30 @@ describe("SidebarResizer", () => {
     await expect.poll(() => view.width).toBe(440);
     expect(panelWidth()).toBe(440);
   });
+
+  // A fast flick in Chrome (owner's log, 2026-12-16): the browser learns of the release from a move with no button held,
+  // releases the capture itself and sends no `pointerup`. That `lostpointercapture` (no button held) is the release.
+  it.runIf(server.browser === "chromium")("a capture lost with the button up is the release: the width is kept", async () => {
+    await setup();
+    const x = centre();
+    await mouse([["mousePressed", x], ["mouseMoved", x - 40], ["mouseMoved", x - 80]]);
+    const el = handle().element();
+    el.dispatchEvent(new PointerEvent("lostpointercapture", { pointerId: 1, isPrimary: true, pointerType: "mouse", buttons: 0, clientX: x - 120 }));
+    await expect.poll(() => view.width).toBe(440);
+    await mouse([["mouseReleased", x - 120]]);
+    expect(view.width).toBe(440);
+    expect(panelWidth()).toBe(440);
+  });
+
+  it.runIf(server.browser === "chromium")("a capture lost while the button is held drops the drag", async () => {
+    await setup();
+    const x = centre();
+    await mouse([["mousePressed", x], ["mouseMoved", x - 40], ["mouseMoved", x - 80]]);
+    const el = handle().element();
+    el.dispatchEvent(new PointerEvent("lostpointercapture", { pointerId: 1, isPrimary: true, pointerType: "mouse", buttons: 1, clientX: x - 80 }));
+    await mouse([["mouseReleased", x - 80]]);
+    await new Promise((r) => setTimeout(r, 50));
+    expect(view.width).toBe(320);
+    expect(panelWidth()).toBe(320);
+  });
 });

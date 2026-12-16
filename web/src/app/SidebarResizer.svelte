@@ -13,7 +13,8 @@
   // right; 16 px a press), Home / End (the smallest / the widest), double-click (the default width; not when either press dragged).
   // While dragging only `onlive` moves (the app sets a CSS variable, once a frame; the calendar's
   // ribbon re-measures on its own); the width is committed once, on release, through
-  // `sidebar.setWidth` (a view-state command, no undo step). `Esc` drops the drag. A drag takes no
+  // `sidebar.setWidth` (a view-state command, no undo step), also when the capture is lost with the button up (no
+  // `pointerup` came). `Esc` drops the drag. A drag takes no
   // focus (owner, 2026-11-22: the handle kept it after a drag, lit, and took ←/→ from the calendar):
   // focus stays where it was and `Esc` is heard on the window while the drag runs. The panel may
   // take at most the window width less `CALENDAR_MIN_WIDTH`, so the calendar keeps its room.
@@ -86,6 +87,15 @@
     end(true);
   }
 
+  // A lost capture with no button held is a release whose `pointerup` never came: on a fast flick Chrome learns of the
+  // release from a move with no button down, drops the capture itself and sends no `pointerup` (owner's log,
+  // 2026-12-16: the width snapped back on every such release). Lost while a button is held (taken by another element),
+  // it drops the drag.
+  function onlostpointercapture(e: PointerEvent) {
+    if (drag && e.pointerId === drag.id && e.buttons === 0) onpointerup(e);
+    else end(false);
+  }
+
   function end(commitIt: boolean) {
     const d = drag;
     if (!d) return;
@@ -146,7 +156,7 @@
   {onpointermove}
   {onpointerup}
   onpointercancel={() => end(false)}
-  onlostpointercapture={() => end(false)}
+  {onlostpointercapture}
   ondblclick={() => {
     if (!movedBefore && !moved) commit(SIDEBAR_DEFAULT_WIDTH);
   }}
