@@ -11,8 +11,9 @@
   // The header's bars (spec M3a §6.3, §6.4): all-day tasks and timed tasks crossing midnight, in
   // the lanes `layoutHeader` gave them (`header`: a bar's lane is the same wherever the window is), positioned in the ribbon's
   // header box, which starts at `range.from`. A bar shows a checkbox and its title, a timed bar its
-  // start time first; its content sticks to the left edge of the grid while the bar runs on past
-  // it. Where the window clips a bar (it continues beyond the rendered days) its edge is cut:
+  // start time first, at the bar's own start: it scrolls with the bar and never sticks to the grid's
+  // edge (owner 2026-12-16: titles sliding along the edge while scrolling read as jitter; a bar begun
+  // off screen shows its colour, its title with its start). Where the window clips a bar (it continues beyond the rendered days) its edge is cut:
   // square, without the coloured edge. The body is a button with `data-task-id` (the editor opens
   // compact under it, `data-task-open`); the whole bar counts as a task item for the editor's
   // outside-press rule. M4c: only the `roving` bar's button is a Tab stop (the calendar is one, A13),
@@ -30,12 +31,7 @@
   // 2026-12-11) it is a plain bar with the photo small after its title (`.cover-thumb`), as a sidebar row's.
   // Owner 2026-11-17: every bar is rendered; when they need more lanes than the header shows
   // (`shownLanes`), the lanes box scrolls vertically (`overflow-y: auto`, `.scrolls`) and a fade at
-  // its bottom says more lanes are below. Only then is it a scroll container: that makes it the bars'
-  // sticky reference (it never scrolls sideways), so their content sticks at the days' left edge by
-  // the ribbon's scroll offset (`--scroll-x`, which `Ribbon` sets on the header on every scroll event)
-  // less the header's own place in the canvas; without overflow the box is plain and the content
-  // sticks to the grid's edge (`--gutter-w`) natively. (It stuck at the left day of the last rest until
-  // 2026-12-16: scrolled back, a title stood days to the right of the edge, at its bar's far end.)
+  // its bottom says more lanes are below. Only then is it a scroll container.
   let {
     engine,
     commands,
@@ -390,10 +386,8 @@
   .zone.end {
     right: 0;
   }
-  /* The checkbox and the title stay at the grid's left edge while the bar runs on past it. */
+  /* The checkbox and the title sit at the bar's start and scroll with it (owner 2026-12-16: nothing sticks). */
   .content {
-    position: sticky;
-    left: var(--gutter-w);
     display: flex;
     align-items: center;
     gap: 0.375rem;
@@ -403,11 +397,6 @@
     padding: 0 0.4375rem;
     box-sizing: border-box;
     pointer-events: none;
-  }
-  /* In a scrolling box, the sticky reference is the box, whose left edge is the window's first day: the days' left
-     edge is the scroll offset less the header's place in the canvas (`--day-index` days, from `Ribbon`). */
-  .scrolls .content {
-    left: calc(var(--scroll-x, 0px) - var(--day-index) * 100% / var(--header-days));
   }
   .check {
     display: flex;
@@ -471,7 +460,7 @@
     }
   }
   /* Covers as thumbnails (list covers spec §4.6, 2026-12-11): the sidebar's capsule, scaled to the bar (16 px of its
-     24), after the title in the sticky content, so it stays beside the title; the bar is otherwise a plain one. */
+     24), after the title in the content, so it stays beside the title; the bar is otherwise a plain one. */
   .cover-thumb {
     flex: none;
     width: 1.75rem;

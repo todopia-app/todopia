@@ -185,8 +185,6 @@
   let el = $state<HTMLDivElement>();
   /** The grid body (`.body`): the `--px-per-min` element; its `offsetTop` is minute 0's (the sticky rows above it). */
   let body = $state<HTMLDivElement>();
-  /** The sticky header (`.header`): carries `--scroll-x`, the scroller's `scrollLeft` (see `onscroll`). */
-  let headerEl = $state<HTMLDivElement>();
   /**
    * The axis shown and measured with (`geometry().axis`, `pointAt`, the floor, the zoom anchor): the
    * `axis` prop, except while held (`pendingAxis`, applied at the last release).
@@ -397,10 +395,6 @@
 
   function onscroll() {
     if (el?.scrollLeft !== jumpFrom) jumpFrom = undefined;
-    // The header's bars stick their titles at the days' left edge live (`HeaderLanes`, its lanes box a scroll
-    // container): one custom property on the header alone, so nothing else restyles. A scroll event comes before the
-    // frame that paints the new offset, a programmatic one too.
-    if (el) headerEl?.style.setProperty("--scroll-x", `${el.scrollLeft}px`);
     if (!frame) frame = requestAnimationFrame(update);
     if (hasScrollEnd && !stopped) clearTimeout(idle);
     else armIdle();
@@ -972,7 +966,7 @@
             {@render dateCell(day)}
           </div>
         {/each}
-        <div class="header" bind:this={headerEl} style:--day-index={win.from - origin + R} style:--header-days={win.to - win.from + 1}>
+        <div class="header" style:--day-index={win.from - origin + R} style:--header-days={win.to - win.from + 1}>
           {@render header(win)}
           {#if headerOverlay}<div class="overlay" data-overlay="header">{@render headerOverlay(win)}</div>{/if}
         </div>
@@ -1191,7 +1185,7 @@
     left: calc(var(--day-index) * 100% / var(--canvas-days));
     width: calc(var(--header-days) * 100% / var(--canvas-days));
     height: var(--header-h);
-    /* Clips without being a scroll container, so the bars' content can stick to the ribbon's edge. */
+    /* Clips without being a scroll container. */
     overflow: clip;
     /* Its overlay stays above whatever the bars stack. */
     isolation: isolate;

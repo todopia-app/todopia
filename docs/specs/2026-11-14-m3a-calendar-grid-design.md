@@ -508,7 +508,8 @@ show more lanes. The lanes box is a scroll container only while it overflows: as
 sticky reference, so a bar's title then sticks at the left day of the last rest (it follows the
 scroll until the next rest) instead of the grid's edge live. *(Superseded 2026-12-16, owner bug: scrolled back, a
 title stood at its bar's far end. The ribbon now gives the header its scroll offset on every scroll event and the
-title sticks at the grid's edge live in both cases.)* Hit-testing is unchanged (the day comes
+title sticks at the grid's edge live in both cases.) (Superseded again 2026-12-16, owner: titles sliding along the
+edge while scrolling read as jitter. Nothing sticks: a bar's title sits at its bar's start and scrolls with it.)* Hit-testing is unchanged (the day comes
 from x; the ghost and the header draft stay in lane 0 of the header overlay, above the scroll).
 
 **Amendment (2026-12-15, owner: bars appeared and vanished as the calendar scrolled; ADR 0075).** The window's repack

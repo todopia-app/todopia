@@ -396,53 +396,40 @@ describe("Calendar", () => {
     await expect.poll(hint).toBeNull();
   });
 
-  it("without overflow the lanes are no scroll container and a bar's title sticks to the grid's left edge; with overflow too, after a scroll's rest", async () => {
+  it("a bar's title sits at its bar's start and scrolls with it, without overflow and with it, mid-scroll and at rest (owner 2026-12-16: nothing sticks)", async () => {
     const now = today();
     const home = weekStartDay(now, localeWeekStart());
     const view = reactiveView({ view: "week" });
-    const long = (id: string) => task(id, { title: id, scheduleKind: ScheduleKind.ALL_DAY, startDate: isoOf(home - 10), endDate: isoOf(home + 10) });
+    const long = (id: string) => task(id, { title: id, scheduleKind: ScheduleKind.ALL_DAY, startDate: isoOf(home + 1), endDate: isoOf(home + 10) });
     const engine = indexedEngine([long("Long")]);
     const m = await mountCalendar(engine, view);
     unmount = m.unmount;
     await m.untilQuiet();
     const lanes = m.el.querySelector<HTMLElement>("[data-header-box]")!;
-    const edge = () => m.el.getBoundingClientRect().left + parseFloat(m.el.style.getPropertyValue("--gutter-w"));
-    const title = () => m.el.querySelector<HTMLElement>(".bar .content")!.getBoundingClientRect().left;
+    const bar = () => m.el.querySelector<HTMLElement>('.bar[data-key="Long"]')!;
+    // The content's offset in its bar: the same wherever the ribbon is scrolled.
+    const offset = () => bar().querySelector(".content")!.getBoundingClientRect().left - bar().getBoundingClientRect().left;
+    const colW = m.el.querySelector<HTMLElement>(".date")!.getBoundingClientRect().width;
+    const check = async () => {
+      const at = offset();
+      expect(at).toBeGreaterThanOrEqual(0);
+      expect(at).toBeLessThan(colW);
+      // Past the bar's start, before any rest: a sticky title would move off it.
+      for (const dx of [2.5 * colW, -colW]) {
+        m.el.scrollLeft += dx;
+        await new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r)));
+        expect(Math.abs(offset() - at)).toBeLessThan(1);
+      }
+      await m.untilQuiet();
+      expect(Math.abs(offset() - at)).toBeLessThan(1);
+    };
     expect(lanes.classList.contains("scrolls")).toBe(false);
-    expect(getComputedStyle(lanes).overflowY).toBe("visible");
-    await expect.poll(() => Math.abs(title() - edge())).toBeLessThan(1); // the sticky title settles a frame late under load
-    // Three more bars: the lanes scroll; at rest the title is still at the edge.
+    await check();
+    // Three more bars: the lanes scroll; the title still keeps to its bar.
     for (const id of ["L2", "L3", "L4"]) engine.tasks.set(id, long(id));
     await expect.poll(() => lanes.classList.contains("scrolls")).toBe(true);
     await m.untilQuiet();
-    await expect.poll(() => Math.abs(title() - edge())).toBeLessThan(1); // the sticky title settles a frame late under load
-    view.scrollTo({ by: 1 });
-    // Under load a scroll may start after a quiet spell: wait for the day itself (make check, 2026-11-30).
-    await expect.poll(() => m.leftDate()).toBe(isoOf(home + 7));
-    await m.untilQuiet();
-    await expect.poll(() => Math.abs(title() - edge())).toBeLessThan(1); // the sticky title settles a frame late under load
-  });
-
-  it("with overflow a bar's title stays at the grid's left edge while the ribbon scrolls, before any rest (owner bug 2026-12-16)", async () => {
-    const now = today();
-    const home = weekStartDay(now, localeWeekStart());
-    const view = reactiveView({ view: "week" });
-    const long = (id: string) => task(id, { title: id, scheduleKind: ScheduleKind.ALL_DAY, startDate: isoOf(home - 10), endDate: isoOf(home + 10) });
-    const engine = indexedEngine(["Long", "L2", "L3", "L4"].map(long));
-    const m = await mountCalendar(engine, view);
-    unmount = m.unmount;
-    await m.untilQuiet();
-    const lanes = m.el.querySelector<HTMLElement>("[data-header-box]")!;
-    await expect.poll(() => lanes.classList.contains("scrolls")).toBe(true);
-    const edge = () => m.el.getBoundingClientRect().left + parseFloat(m.el.style.getPropertyValue("--gutter-w"));
-    const title = () => m.el.querySelector<HTMLElement>(".bar .content")!.getBoundingClientRect().left;
-    const colW = m.el.querySelector<HTMLElement>(".date")!.getBoundingClientRect().width;
-    // Back by two and a half days, then forward by one, each read before the scroll can rest: the title follows the edge.
-    for (const dx of [-2.5 * colW, colW]) {
-      m.el.scrollLeft += dx;
-      await new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r)));
-      expect(Math.abs(title() - edge())).toBeLessThan(1);
-    }
+    await check();
   });
 
   it("quick period jumps accumulate when the last scroll's rest falls due before the jump's scroll starts", async () => {
