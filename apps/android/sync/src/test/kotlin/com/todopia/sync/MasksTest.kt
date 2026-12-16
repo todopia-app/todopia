@@ -56,7 +56,8 @@ class MasksTest {
             PbList(
                 id = "x", workspace_id = "w", parent_id = "p", name = "n", color = "c", emoji = "e", sort_key = "s",
                 kind = ListKind.LIST_KIND_CUSTOM, created_at = ts(1000), updated_at = ts(2000), deleted_at = ts(9000),
-                trash_batch_id = "b", cover = TaskCover(source = CoverSource.COVER_SOURCE_UNSPLASH, ref = "l")
+                trash_batch_id = "b", cover = TaskCover(source = CoverSource.COVER_SOURCE_UNSPLASH, ref = "l"),
+                goal_id = "g"
             )
         allPaths(p, Masks.LIST_PATHS, PbList())
     }

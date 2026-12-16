@@ -369,7 +369,7 @@ type AssistantListNamesRow struct {
 
 // find_tasks, create_tasks and update_tasks: the workspace's live lists, to match a list argument by id or name
 // (create_tasks puts a task without one in the Inbox, kind 'inbox'), with each list's parent and its goal when that
-// goal is live (the default goal of the tasks put there, ADR 0075).
+// goal is live (the default goal of the tasks put there, ADR 0076).
 func (q *Queries) AssistantListNames(ctx context.Context, workspaceID pgtype.UUID) ([]AssistantListNamesRow, error) {
 	rows, err := q.db.Query(ctx, assistantListNames, workspaceID)
 	if err != nil {
@@ -448,7 +448,7 @@ const assistantLiveGoalIDs = `-- name: AssistantLiveGoalIDs :many
 SELECT id FROM goal WHERE workspace_id = $1 AND deleted_at IS NULL
 `
 
-// update_tasks: the workspace's live goals (a task linked to none of them takes its new list's goal, ADR 0075).
+// update_tasks: the workspace's live goals (a task linked to none of them takes its new list's goal, ADR 0076).
 func (q *Queries) AssistantLiveGoalIDs(ctx context.Context, workspaceID pgtype.UUID) ([]pgtype.UUID, error) {
 	rows, err := q.db.Query(ctx, assistantLiveGoalIDs, workspaceID)
 	if err != nil {

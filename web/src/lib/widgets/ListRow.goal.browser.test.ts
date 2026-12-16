@@ -8,7 +8,7 @@ import { fakeContext, fakeEngine } from "../../../test/commands-fixtures";
 import { goal, list } from "../../../test/sync-fixtures";
 import ListRow from "./ListRow.svelte";
 
-// A list's goal from its row's menu (ADR 0075): a Goal group before Colour, one radio per live goal in the goals' order
+// A list's goal from its row's menu (ADR 0076): a Goal group before Colour, one radio per live goal in the goals' order
 // and None, the list's own checked; no group without goals or for a set of lists. A click runs `list.setGoal`.
 
 let cleanup: (() => void) | undefined;

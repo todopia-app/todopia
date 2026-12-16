@@ -49,6 +49,7 @@ struct MasksTests {
                 $0.source = .unsplash
                 $0.ref = "l"
             }
+            $0.goalID = "g"
         }
         allPaths(.list(p), Masks.listPaths, .list(PbList()))
     }

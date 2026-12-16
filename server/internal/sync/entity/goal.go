@@ -264,7 +264,7 @@ func goalPurgeRows(ctx context.Context, qs *q.Queries, ws, id uuid.UUID, now tim
 	if err != nil {
 		return nil, fmt.Errorf("lists of goal: %w", err)
 	}
-	for _, r := range lists { // a list's default goal (ADR 0075), live or trashed
+	for _, r := range lists { // a list's default goal (ADR 0076), live or trashed
 		if goUUID(r.WorkspaceID) != ws {
 			return nil, fmt.Errorf("list %s of workspace %s is linked to goal %s of workspace %s", goUUID(r.ID), goUUID(r.WorkspaceID), id, ws)
 		}

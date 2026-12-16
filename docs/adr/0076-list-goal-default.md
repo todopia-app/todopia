@@ -1,4 +1,4 @@
-# ADR 0075 — A list's goal is a default the clients write into its tasks
+# ADR 0076 — A list's goal is a default the clients write into its tasks
 
 - **Status:** accepted 2026-12-16 (the owner approved the [list goal spec](../specs/2026-12-16-list-goal-design.md),
   approach A).

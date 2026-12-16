@@ -197,7 +197,7 @@ export const setCoverCmd: Command<"list.setCover"> = {
 const applyGoal = viaGoalStep("list.applyGoal");
 
 /**
- * A list's goal, the default goal of the tasks put in it (ADR 0075); "" clears. Setting a live goal while the list (and
+ * A list's goal, the default goal of the tasks put in it (ADR 0076); "" clears. Setting a live goal while the list (and
  * its sublists that would take it) holds open tasks without a goal asks whether to link them; the answer runs
  * `list.applyGoal`, one undo step. Clearing or a list with nothing to link asks nothing; the list's own goal writes
  * nothing. ⌘K: one variant per live goal but the selected list's own, and "Clear list goal" when it has one.

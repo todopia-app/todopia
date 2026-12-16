@@ -192,7 +192,7 @@ test("the steps' field links and creates; the steps keep a dragged order and one
   await page.context().close();
 });
 
-// A list's goal (ADR 0075): set from the list's menu, the question answered "Link tasks", the list's open task becomes
+// A list's goal (ADR 0076): set from the list's menu, the question answered "Link tasks", the list's open task becomes
 // a step; a task added to the list afterwards is one at once; both stay steps after a reload.
 test("a list's goal: set from its menu, its open task linked, a new task in it a step at once, after a reload", async ({ browser }) => {
   const account = await createAccount();

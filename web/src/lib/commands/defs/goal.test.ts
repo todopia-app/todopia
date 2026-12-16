@@ -446,7 +446,7 @@ describe("task.orderStep (ADR 0069)", () => {
   });
 });
 
-describe("list.setGoal (ADR 0075: a list's goal is the default goal of its tasks)", () => {
+describe("list.setGoal (ADR 0076: a list's goal is the default goal of its tasks)", () => {
   const T = TaskStatus.TODO;
   const lists = [
     list("launch", { kind: ListKind.CUSTOM, name: "Launch", sortKey: "b" }),

@@ -511,7 +511,7 @@ export const create: Command<"task.create"> = {
       parentTaskId: parent?.id,
       schedule: a.schedule,
       status: plan.backlog ? TaskStatus.BACKLOG : undefined,
-      // A step of its list's goal unless given one (ADR 0075); a subtask's list is its parent's.
+      // A step of its list's goal unless given one (ADR 0076); a subtask's list is its parent's.
       goalId: a.goalId ?? (listGoal(ctx.engine, target.listId) || undefined),
       // O3: the default of the schedule's kind (`createTask` writes it only with a schedule).
       ...(a.schedule !== undefined && a.schedule.kind !== "none" ? { reminders: defaultsOf(ctx)[a.schedule.kind] } : {}),
@@ -1083,7 +1083,7 @@ const placeable = (ctx: CommandContext, parentId: string | null, except?: string
  */
 function placeTask(e: TaskRepo, t: Task, listId: string, parentId: string | null, siblings: readonly Task[], at: number): Mutation[] {
   const drop = keyForDrop(siblings, t.id, at);
-  // Into another list without a live goal: a step of that list's goal, in the same mutation (ADR 0075).
+  // Into another list without a live goal: a step of that list's goal, in the same mutation (ADR 0076).
   const mutations = [moveTask(t, { listId, parentTaskId: parentId, sortKey: drop.sortKey, goalId: stampedGoal(e, t, listId) })];
   if (drop.kind === "rebalance") {
     const byId = new Map(siblings.map((x) => [x.id, x]));
@@ -1274,7 +1274,7 @@ function placeStep(ctx: CommandContext, t: Task, to: CommandArgs["task.unschedul
 
 /**
  * `task.unlinkGoalTo`'s step (owner 2026-12-14: a step dragged from the goal page's steps onto the sidebar, as a
- * calendar task dropped there loses its date): the goal link cleared (or set to the target list's goal, ADR 0075) and
+ * calendar task dropped there loses its date): the goal link cleared (or set to the target list's goal, ADR 0076) and
  * the sidebar's target applied; a target that changes nothing leaves the unlinking alone. `null` for a trashed, missing or unlinked task and for a refused target.
  */
 function unlinkGoalStep(ctx: CommandContext, a: CommandArgs["task.unlinkGoalTo"]): Mutation[] | null {
@@ -1282,7 +1282,7 @@ function unlinkGoalStep(ctx: CommandContext, a: CommandArgs["task.unlinkGoalTo"]
   if (t === undefined || t.goalId === "") return null;
   const place = placeStep(ctx, t, a.to);
   if (place === null) return null;
-  // Onto a list with a goal it leaves its goal for that one; onto its own goal's list it stays (ADR 0075).
+  // Onto a list with a goal it leaves its goal for that one; onto its own goal's list it stays (ADR 0076).
   const next = a.to.kind === "task-move" ? listGoal(ctx.engine, a.to.listId) : "";
   if (next !== t.goalId) return [unlinkGoal(t, next), ...place];
   return place.length > 0 ? place : null;

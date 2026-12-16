@@ -111,7 +111,7 @@ export function purgeCheckin(c: GoalCheckin): Mutation {
 
 /**
  * The open tasks (to do or backlog, live) without a live goal in list `listId` and in its sublists that would take its
- * goal (those without a live goal of their own, down the tree): what setting the list's goal offers to link (ADR 0075).
+ * goal (those without a live goal of their own, down the tree): what setting the list's goal offers to link (ADR 0076).
  */
 export function linkableTasks(e: Pick<SyncEngine, "lists" | "goals" | "listsIn" | "tasks">, listId: string): Task[] {
   const under = new Set<string>();
@@ -129,7 +129,7 @@ export function linkableTasks(e: Pick<SyncEngine, "lists" | "goals" | "listsIn" 
   return out;
 }
 
-/** A list's goal, the default goal of its tasks (ADR 0075); "" clears. */
+/** A list's goal, the default goal of its tasks (ADR 0076); "" clears. */
 export function setListGoal(l: List, goalId: string): Mutation {
   return create(MutationSchema, {
     clientMutId: "",

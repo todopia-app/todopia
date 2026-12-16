@@ -20,7 +20,7 @@ UPDATE list SET
 WHERE id = $1;
 
 -- name: ListsByGoal :many
--- The lists linked to a goal, live and trashed (a goal's purge clears their goal_id, ADR 0075).
+-- The lists linked to a goal, live and trashed (a goal's purge clears their goal_id, ADR 0076).
 SELECT * FROM list WHERE goal_id = $1 ORDER BY id;
 
 -- name: DeleteListHard :exec

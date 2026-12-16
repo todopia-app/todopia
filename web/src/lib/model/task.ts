@@ -252,7 +252,7 @@ export function setTaskList(task: Task, listId: string, goalId?: string): Mutati
 }
 
 /**
- * The fields (and their mask paths, pushed onto `paths`) that link `task` to its new list's goal (ADR 0075): `goal_id`,
+ * The fields (and their mask paths, pushed onto `paths`) that link `task` to its new list's goal (ADR 0076): `goal_id`,
  * and an empty steps' order key when it has one (the key belongs to the old goal, ADR 0069). None without a goal.
  */
 function linkFields(task: Task, goalId: string | undefined, paths: string[]): Partial<Task> {
@@ -265,7 +265,7 @@ function linkFields(task: Task, goalId: string | undefined, paths: string[]): Pa
 
 /**
  * Unlinks the task from its goal (ADR 0069: `goal_id` "", its steps' order key with it), or moves it to `goalId` (a
- * step dropped on a list with another goal, ADR 0075); the goals' own edits live in `goal-edit`, out of the shell.
+ * step dropped on a list with another goal, ADR 0076); the goals' own edits live in `goal-edit`, out of the shell.
  */
 export function unlinkGoal(task: Task, goalId = ""): Mutation {
   return task.goalSortKey === "" ? updateTask(task, { goalId }, ["goal_id"]) : updateTask(task, { goalId, goalSortKey: "" }, ["goal_id", "goal_sort_key"]);

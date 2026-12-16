@@ -351,7 +351,7 @@ func TestPinnedGoal(t *testing.T) {
 	}
 }
 
-// A goal's PURGE clears goal_id on every list linked to it, live and trashed, with an UPDATE change each (ADR 0075),
+// A goal's PURGE clears goal_id on every list linked to it, live and trashed, with an UPDATE change each (ADR 0076),
 // as it does on its tasks.
 func TestGoalPurgeClearsListGoals(t *testing.T) {
 	e := newAttEnv(t)

@@ -113,7 +113,7 @@ export type List = Message<"todopia.sync.v1.List"> & {
   cover?: TaskCover | undefined;
 
   /**
-   * The default goal of the list's tasks (ADR 0075); "" = none. A client links a task created in the list, or moved
+   * The default goal of the list's tasks (ADR 0076); "" = none. A client links a task created in the list, or moved
    * into it without a goal, to it (its own, else the nearest ancestor list's); nothing reads a task's goal through
    * its list. Checked as Task.goal_id: on CREATE and when it changes; a trashed goal reads as none; the goal's PURGE
    * clears it.

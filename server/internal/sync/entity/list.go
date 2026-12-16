@@ -188,7 +188,7 @@ func (ListCodec) Validate(ctx context.Context, tx pgx.Tx, ws uuid.UUID, prev, ne
 				return nil, err
 			}
 		}
-		if list.GoalChanged(p, n) { // ADR 0075: checked as a task's link, only when it changes
+		if list.GoalChanged(p, n) { // ADR 0076: checked as a task's link, only when it changes
 			gr, err := qs.GetGoal(ctx, pgUUID(*n.GoalID))
 			f.GoalChecked = true
 			if f.GoalFound, f.GoalLive, f.GoalSameWS, err = goalLookup(gr, err, ws); err != nil {

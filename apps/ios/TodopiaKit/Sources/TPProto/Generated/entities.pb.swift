@@ -1378,6 +1378,15 @@ public nonisolated struct Todopia_Sync_V1_List: @unchecked Sendable {
   /// Clears the value of `cover`. Subsequent reads from it will return its default value.
   public mutating func clearCover() {_uniqueStorage()._cover = nil}
 
+  /// The default goal of the list's tasks (ADR 0076); "" = none. A client links a task created in the list, or moved
+  /// into it without a goal, to it (its own, else the nearest ancestor list's); nothing reads a task's goal through
+  /// its list. Checked as Task.goal_id: on CREATE and when it changes; a trashed goal reads as none; the goal's PURGE
+  /// clears it.
+  public var goalID: String {
+    get {_storage._goalID}
+    set {_uniqueStorage()._goalID = newValue}
+  }
+
   public var unknownFields = SwiftProtobuf.UnknownStorage()
 
   public init() {}
@@ -2809,7 +2818,7 @@ nonisolated extension Todopia_Sync_V1_Workspace: SwiftProtobuf.Message, SwiftPro
 
 nonisolated extension Todopia_Sync_V1_List: SwiftProtobuf.Message, SwiftProtobuf._MessageImplementationBase, SwiftProtobuf._ProtoNameProviding {
   public static let protoMessageName: String = _protobuf_package + ".List"
-  public static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{1}id\0\u{3}workspace_id\0\u{3}parent_id\0\u{1}name\0\u{1}color\0\u{1}emoji\0\u{3}sort_key\0\u{1}kind\0\u{3}created_at\0\u{3}updated_at\0\u{3}deleted_at\0\u{3}trash_batch_id\0\u{1}cover\0")
+  public static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{1}id\0\u{3}workspace_id\0\u{3}parent_id\0\u{1}name\0\u{1}color\0\u{1}emoji\0\u{3}sort_key\0\u{1}kind\0\u{3}created_at\0\u{3}updated_at\0\u{3}deleted_at\0\u{3}trash_batch_id\0\u{1}cover\0\u{3}goal_id\0")
 
   fileprivate class _StorageClass {
     var _id: String = String()
@@ -2825,6 +2834,7 @@ nonisolated extension Todopia_Sync_V1_List: SwiftProtobuf.Message, SwiftProtobuf
     var _deletedAt: SwiftProtobuf.Google_Protobuf_Timestamp? = nil
     var _trashBatchID: String = String()
     var _cover: Todopia_Sync_V1_TaskCover? = nil
+    var _goalID: String = String()
 
       // This property is used as the initial default value for new instances of the type.
       // The type itself is protecting the reference to its storage via CoW semantics.
@@ -2848,6 +2858,7 @@ nonisolated extension Todopia_Sync_V1_List: SwiftProtobuf.Message, SwiftProtobuf
       _deletedAt = source._deletedAt
       _trashBatchID = source._trashBatchID
       _cover = source._cover
+      _goalID = source._goalID
     }
   }
 
@@ -2879,6 +2890,7 @@ nonisolated extension Todopia_Sync_V1_List: SwiftProtobuf.Message, SwiftProtobuf
         case 11: try { try decoder.decodeSingularMessageField(value: &_storage._deletedAt) }()
         case 12: try { try decoder.decodeSingularStringField(value: &_storage._trashBatchID) }()
         case 13: try { try decoder.decodeSingularMessageField(value: &_storage._cover) }()
+        case 14: try { try decoder.decodeSingularStringField(value: &_storage._goalID) }()
         default: break
         }
       }
@@ -2930,6 +2942,9 @@ nonisolated extension Todopia_Sync_V1_List: SwiftProtobuf.Message, SwiftProtobuf
       try { if let v = _storage._cover {
         try visitor.visitSingularMessageField(value: v, fieldNumber: 13)
       } }()
+      if !_storage._goalID.isEmpty {
+        try visitor.visitSingularStringField(value: _storage._goalID, fieldNumber: 14)
+      }
     }
     try unknownFields.traverse(visitor: &visitor)
   }
@@ -2952,6 +2967,7 @@ nonisolated extension Todopia_Sync_V1_List: SwiftProtobuf.Message, SwiftProtobuf
         if _storage._deletedAt != rhs_storage._deletedAt {return false}
         if _storage._trashBatchID != rhs_storage._trashBatchID {return false}
         if _storage._cover != rhs_storage._cover {return false}
+        if _storage._goalID != rhs_storage._goalID {return false}
         return true
       }
       if !storagesAreEqual {return false}

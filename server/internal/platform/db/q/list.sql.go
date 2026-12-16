@@ -207,7 +207,7 @@ const listsByGoal = `-- name: ListsByGoal :many
 SELECT id, workspace_id, parent_id, name, color, emoji, sort_key, kind, created_at, updated_at, deleted_at, trash_batch_id, cover, goal_id FROM list WHERE goal_id = $1 ORDER BY id
 `
 
-// The lists linked to a goal, live and trashed (a goal's purge clears their goal_id, ADR 0075).
+// The lists linked to a goal, live and trashed (a goal's purge clears their goal_id, ADR 0076).
 func (q *Queries) ListsByGoal(ctx context.Context, goalID pgtype.UUID) ([]List, error) {
 	rows, err := q.db.Query(ctx, listsByGoal, goalID)
 	if err != nil {

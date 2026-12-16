@@ -120,7 +120,7 @@ type creation struct {
 
 	lists []q.AssistantListNamesRow
 	inbox uuid.UUID
-	// goals is each list's default goal (ADR 0075).
+	// goals is each list's default goal (ADR 0076).
 	goals listGoals
 	// tags is read when a task has tags.
 	tags      *tagBook
@@ -258,7 +258,7 @@ func (b *creation) plan(ctx context.Context) error {
 	for i, it := range b.items {
 		b.place(it)
 		f := task.Facts{ListFound: true, ListLive: true, ListSameWS: true, AncestorIDs: it.ancestors, SubtreeHeight: 1}
-		// A task put in a list with a goal is a step of it (ADR 0075), as the web's task.create: a live goal of this
+		// A task put in a list with a goal is a step of it (ADR 0076), as the web's task.create: a live goal of this
 		// workspace, read with the lists.
 		if it.t.GoalID = b.goals.of(it.t.ListID); it.t.GoalID != nil {
 			f.GoalChecked, f.GoalFound, f.GoalLive, f.GoalSameWS = true, true, true, true
@@ -593,7 +593,7 @@ func createMutation(t task.Task) (*pb.Mutation, error) {
 	if t.RRule != "" {
 		paths = append(paths, "rrule", "repeat_mode")
 	}
-	if t.GoalID != nil { // its list's goal (ADR 0075)
+	if t.GoalID != nil { // its list's goal (ADR 0076)
 		paths = append(paths, "goal_id")
 	}
 	paths = append(paths, "sort_key")

@@ -9500,7 +9500,7 @@ describe("task.toggleWontDo", () => {
   });
 });
 
-describe("a list's goal: tasks created in or moved into the list take it (ADR 0075)", () => {
+describe("a list's goal: tasks created in or moved into the list take it (ADR 0076)", () => {
   const goals = [goal("g1"), goal("g2")];
   const lists = [cl("launch", "b", { goalId: "g1" }), cl("posts", "c", { parentId: "launch" }), cl("plain", "d")];
   const made = (f: Fakes) => f.engine.calls.at(-1)!.find((m) => m.op === Op.CREATE)!.patch.value as Task;

@@ -470,7 +470,7 @@ describe("copyTags", () => {
   });
 });
 
-describe("copyTree and a list's goal (ADR 0075)", () => {
+describe("copyTree and a list's goal (ADR 0076)", () => {
   it("a copy keeps its original's live goal, else takes its new list's", () => {
     const e = fakeEngine({
       goals: [goal("g1"), goal("g2"), goal("old", { deletedAt: ts(5) })],

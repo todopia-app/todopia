@@ -24,7 +24,7 @@ internal object Masks {
     val LIST_PATHS =
         listOf(
             "id", "workspace_id", "parent_id", "name", "color", "emoji", "sort_key", "kind", "created_at",
-            "updated_at", "deleted_at", "trash_batch_id", "cover"
+            "updated_at", "deleted_at", "trash_batch_id", "cover", "goal_id"
         )
 
     private fun list(c: PbList, p: PbList, path: String): PbList = when (path) {
@@ -41,6 +41,7 @@ internal object Masks {
         "updated_at" -> c.copy(updated_at = p.updated_at)
         "deleted_at" -> c.copy(deleted_at = p.deleted_at)
         "trash_batch_id" -> c.copy(trash_batch_id = p.trash_batch_id)
+        "goal_id" -> c.copy(goal_id = p.goal_id)
         else -> c
     }
 

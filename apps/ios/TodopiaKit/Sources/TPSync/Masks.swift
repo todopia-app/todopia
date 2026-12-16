@@ -30,7 +30,7 @@ enum Masks {
 
     static let listPaths = [
         "id", "workspace_id", "parent_id", "name", "color", "emoji", "sort_key", "kind", "created_at",
-        "updated_at", "deleted_at", "trash_batch_id", "cover",
+        "updated_at", "deleted_at", "trash_batch_id", "cover", "goal_id",
     ]
 
     private static func list(_ c: inout PbList, _ p: PbList, _ path: String) {
@@ -48,6 +48,7 @@ enum Masks {
         case "updated_at": if p.hasUpdatedAt { c.updatedAt = p.updatedAt } else { c.clearUpdatedAt() }
         case "deleted_at": if p.hasDeletedAt { c.deletedAt = p.deletedAt } else { c.clearDeletedAt() }
         case "trash_batch_id": c.trashBatchID = p.trashBatchID
+        case "goal_id": c.goalID = p.goalID
         default: break
         }
     }

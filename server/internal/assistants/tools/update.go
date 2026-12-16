@@ -141,7 +141,7 @@ type update struct {
 
 	listRows []q.AssistantListNamesRow
 	lists    map[uuid.UUID]bool
-	// goals is each list's default goal and liveGoals the workspace's live goals (ADR 0075: a task moved into a list
+	// goals is each list's default goal and liveGoals the workspace's live goals (ADR 0076: a task moved into a list
 	// without a live goal takes the list's).
 	goals     listGoals
 	liveGoals map[uuid.UUID]bool
@@ -769,7 +769,7 @@ func (u *update) move(i int, h task.Task, listArg, parentArg *string) error {
 	}
 	x := h
 	x.ListID, x.ParentTaskID, x.SortKey = listID, parent, key
-	// Moved into another list without a live goal: a step of that list's goal (ADR 0075), as the web's placeTask.
+	// Moved into another list without a live goal: a step of that list's goal (ADR 0076), as the web's placeTask.
 	if listID != h.ListID && (h.GoalID == nil || !u.liveGoals[*h.GoalID]) {
 		if g := u.goals.of(listID); g != nil {
 			x.GoalID = g
@@ -1416,7 +1416,7 @@ func (u *update) check(i int) error {
 		if task.GoalChanged(prev, &r) {
 			// A repeat copy links its series' goal (planner/repeat copyOf, goals spec §4.3), a goal of this workspace (a
 			// goal's purge clears its tasks' links; a create keeps even a trashed goal's link); a move links its new
-			// list's live goal (ADR 0075).
+			// list's live goal (ADR 0076).
 			f.GoalChecked, f.GoalFound, f.GoalSameWS, f.GoalLive = true, true, true, u.liveGoals[*r.GoalID]
 		}
 		n := r

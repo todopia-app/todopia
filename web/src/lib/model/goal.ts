@@ -32,7 +32,7 @@ export function liveGoal(engine: Pick<SyncEngine, "goals">, id: string | undefin
 }
 
 /**
- * The default goal of the tasks put in a list (ADR 0075): the list's own live goal, else the nearest ancestor list's;
+ * The default goal of the tasks put in a list (ADR 0076): the list's own live goal, else the nearest ancestor list's;
  * "" for none. A trashed or missing list reads as none; the walk stops after the tree's 10 levels.
  */
 export function listGoal(e: Pick<SyncEngine, "lists" | "goals">, listId: string): string {
@@ -47,7 +47,7 @@ export function listGoal(e: Pick<SyncEngine, "lists" | "goals">, listId: string)
 }
 
 /**
- * The goal a task moved into `listId` is linked to in the same mutation (ADR 0075): its new list's goal when it changes
+ * The goal a task moved into `listId` is linked to in the same mutation (ADR 0076): its new list's goal when it changes
  * list and has no live goal of its own; undefined when nothing is written (a task keeps a goal it has).
  */
 export function stampedGoal(e: Pick<SyncEngine, "lists" | "goals">, t: Task, listId: string): string | undefined {

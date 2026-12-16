@@ -1539,7 +1539,7 @@ type List struct {
 	TrashBatchId string                 `protobuf:"bytes,12,opt,name=trash_batch_id,json=trashBatchId,proto3" json:"trash_batch_id,omitempty"`
 	// The list's cover; absent = none. The message keeps its name (proto is additive only).
 	Cover *TaskCover `protobuf:"bytes,13,opt,name=cover,proto3" json:"cover,omitempty"`
-	// The default goal of the list's tasks (ADR 0075); "" = none. A client links a task created in the list, or moved
+	// The default goal of the list's tasks (ADR 0076); "" = none. A client links a task created in the list, or moved
 	// into it without a goal, to it (its own, else the nearest ancestor list's); nothing reads a task's goal through
 	// its list. Checked as Task.goal_id: on CREATE and when it changes; a trashed goal reads as none; the goal's PURGE
 	// clears it.

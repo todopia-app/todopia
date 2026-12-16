@@ -664,7 +664,7 @@ func TestConvergenceGoalsCreateLinkedOffline(t *testing.T) {
 	}
 }
 
-// One device purges a goal while the other sets it as a list's goal (ADR 0075); whichever lands first, both converge
+// One device purges a goal while the other sets it as a list's goal (ADR 0076); whichever lands first, both converge
 // with the list's goal_id = "".
 func TestConvergenceGoalsPurgeVersusListGoal(t *testing.T) {
 	for _, linkFirst := range []bool{true, false} {

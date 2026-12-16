@@ -29,7 +29,7 @@ type List struct {
 	TrashBatchID                      *uuid.UUID
 	// Cover is the list's background photo; nil = none (never cover.None: that is a task's).
 	Cover *cover.Cover
-	// GoalID is the default goal of the list's tasks (ADR 0075); nil = none. A link to a goal trashed since stays and
+	// GoalID is the default goal of the list's tasks (ADR 0076); nil = none. A link to a goal trashed since stays and
 	// reads as none; the goal's PURGE clears it.
 	GoalID *uuid.UUID
 }
@@ -193,7 +193,7 @@ func sameID(a, b *uuid.UUID) bool {
 	return *a == *b
 }
 
-// DefaultGoal is the goal a task created in list id, or moved into it without a live goal, takes (ADR 0075): the
+// DefaultGoal is the goal a task created in list id, or moved into it without a live goal, takes (ADR 0076): the
 // list's own goal, else the nearest ancestor list's; nil for none. goal holds only the lists whose goal is live; parent
 // is each known list's parent (nil at the top). The walk stops at an unknown list and after planner.MaxDepth levels.
 func DefaultGoal(id uuid.UUID, parent map[uuid.UUID]*uuid.UUID, goal map[uuid.UUID]uuid.UUID) *uuid.UUID {

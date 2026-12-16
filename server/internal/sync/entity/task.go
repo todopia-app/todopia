@@ -454,7 +454,7 @@ func goalFacts(gr q.Goal, err error, ws uuid.UUID, f *task.Facts) error {
 	return nil
 }
 
-// goalLookup reads a linked goal's facts from GetGoal's row and error (a task's and a list's link, ADR 0075): not
+// goalLookup reads a linked goal's facts from GetGoal's row and error (a task's and a list's link, ADR 0076): not
 // found is no error.
 func goalLookup(gr q.Goal, err error, ws uuid.UUID) (found, live, sameWS bool, _ error) {
 	switch {

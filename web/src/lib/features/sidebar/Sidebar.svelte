@@ -92,7 +92,7 @@
 
   // The engine and the view are fixed for this instance (`app` re-creates the sidebar per engine).
   const e = untrack(() => engine);
-  // The live goals, for each list row's Goal group (ADR 0075).
+  // The live goals, for each list row's Goal group (ADR 0076).
   const liveGoals = $derived(goalsInOrder(e));
   // A multi-set of only won't-do tasks (notes aside): its rows' menus list one "Reopen N tasks" (Won't do 2026-11-22).
   const groupWontDo = $derived(group !== undefined && wontDoOnly(group.items.map((i) => e.tasks.get(i.id))));

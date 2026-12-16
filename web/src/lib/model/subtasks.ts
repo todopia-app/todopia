@@ -135,7 +135,7 @@ export function subtreeListMoves(e: Pick<SyncEngine, "childrenOf" | "lists" | "g
     for (const c of e.childrenOf(parent)) {
       if (c.deletedAt || seen.has(c.id)) continue;
       seen.add(c.id);
-      // A subtask without a live goal takes its new list's (ADR 0075), as its parent does.
+      // A subtask without a live goal takes its new list's (ADR 0076), as its parent does.
       if (c.listId !== listId) out.push(setTaskList(c, listId, stampedGoal(e, c, listId)));
       walk(c.id);
     }

@@ -28,7 +28,7 @@
     openCount: number;
     inbox: boolean;
     commands: Commands;
-    /** The live goals in their order: the menu's Goal group (ADR 0075), none without goals. */
+    /** The live goals in their order: the menu's Goal group (ADR 0076), none without goals. */
     goals?: readonly Goal[];
     /** The list set when this list is a member of one of ≥ 2 lists (ADR 0039): the menu is the set's. */
     set?: readonly string[];
@@ -122,7 +122,7 @@
     { id: "list.pickCover" as const, args: { id: list.id } },
     { id: "list.removeCover" as const, args: { id: list.id } },
     ...(inbox ? [] : [{ id: "list.delete" as const, args: { id: list.id } }]),
-    // The default goal of the list's tasks (ADR 0075): one radio per live goal, then None.
+    // The default goal of the list's tasks (ADR 0076): one radio per live goal, then None.
     ...(goals.length === 0
       ? []
       : [

@@ -58,7 +58,7 @@ describe("progress", () => {
   });
 });
 
-describe("listGoal and stampedGoal (ADR 0075: a list's goal is the default goal of its tasks)", () => {
+describe("listGoal and stampedGoal (ADR 0076: a list's goal is the default goal of its tasks)", () => {
   const engine = () =>
     fakeEngine({
       goals: [goal("g1"), goal("g2"), goal("old", { deletedAt: ts(5) })],

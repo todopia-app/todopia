@@ -973,7 +973,7 @@ func TestUpdateReopenMovesFirst(t *testing.T) {
 }
 
 // update_tasks moving a task into a list with a goal links it to the goal unless it has a live goal of its own; a
-// move within the list writes no goal (ADR 0075).
+// move within the list writes no goal (ADR 0076).
 func TestUpdateMoveTakesTheListGoal(t *testing.T) {
 	e := newEnv(t)
 	a := e.account()

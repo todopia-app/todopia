@@ -251,7 +251,7 @@ func TestListCover(t *testing.T) {
 
 func ptr(c planner.Code) *planner.Code { return &c }
 
-// The list's goal follows the task's goal rules (ADR 0075, ADR 0069 §4): checked on CREATE and when it changes.
+// The list's goal follows the task's goal rules (ADR 0076, ADR 0069 §4): checked on CREATE and when it changes.
 func TestValidateGoal(t *testing.T) {
 	gid := uuid.New()
 	withGoal := func() list.List { l := base(); l.GoalID = &gid; return l }
@@ -335,7 +335,7 @@ func TestValidateGoal(t *testing.T) {
 	})
 }
 
-// DefaultGoal is the goal a task created in or moved into a list takes (ADR 0075): the list's own, else the nearest
+// DefaultGoal is the goal a task created in or moved into a list takes (ADR 0076): the list's own, else the nearest
 // ancestor's; lists without a live goal are absent from goal.
 func TestDefaultGoal(t *testing.T) {
 	root, mid, leaf, other := uuid.New(), uuid.New(), uuid.New(), uuid.New()

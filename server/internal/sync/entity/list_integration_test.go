@@ -331,7 +331,7 @@ func TestListCoverRoundTrip(t *testing.T) {
 	}
 }
 
-// A list's goal (ADR 0075): merged from a goal_id mask, checked as a task's link (create keeps a trashed goal and drops
+// A list's goal (ADR 0076): merged from a goal_id mask, checked as a task's link (create keeps a trashed goal and drops
 // a missing one; an update refuses missing, trashed and foreign goals; clearing is free), written, loaded and carried by
 // both proto conversions.
 func TestListGoalLink(t *testing.T) {

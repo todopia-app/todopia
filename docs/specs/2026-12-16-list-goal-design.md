@@ -2,7 +2,7 @@
 
 - **Status:** approved by the owner 2026-12-16 (approach A, "a default goal").
 - **Builds on:** the [goals spec](2026-12-13-goals-design.md) (§4.3 the task's link, §6.2 Steps, §6.8 commands),
-  [ADR 0069](../adr/0069-goals.md), [ADR 0075](../adr/0075-list-goal-default.md).
+  [ADR 0069](../adr/0069-goals.md), [ADR 0076](../adr/0076-list-goal-default.md).
 
 ## 1. Intent
 

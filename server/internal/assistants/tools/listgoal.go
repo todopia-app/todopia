@@ -7,7 +7,7 @@ import (
 	"todopia/server/internal/platform/db/q"
 )
 
-// listGoals answers the default goal of the tasks a call puts in a list (ADR 0075): the list's own live goal, else
+// listGoals answers the default goal of the tasks a call puts in a list (ADR 0076): the list's own live goal, else
 // the nearest ancestor list's, as the web's listGoal.
 type listGoals struct {
 	parent map[uuid.UUID]*uuid.UUID

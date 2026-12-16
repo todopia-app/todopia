@@ -765,7 +765,7 @@ func TestCreateTasksRepeat(t *testing.T) {
 	}
 }
 
-// A task create_tasks puts in a list with a goal takes the goal (ADR 0075): the list's own or its parent list's; a
+// A task create_tasks puts in a list with a goal takes the goal (ADR 0076): the list's own or its parent list's; a
 // subtask too (it is in its parent's list); a list whose goal is in Trash links nothing.
 func TestCreateTasksTakeTheListGoal(t *testing.T) {
 	e := newEnv(t)

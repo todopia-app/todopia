@@ -32,7 +32,7 @@ function rounded<F extends Partial<GoalFields>>(f: F): F {
 
 const data = (...mutations: Mutation[]): CommandResult => ({ kind: "data", mutations });
 
-/** `list.setGoal`'s question's two answers (ADR 0075); Cancel is the dialog's. */
+/** `list.setGoal`'s question's two answers (ADR 0076); Cancel is the dialog's. */
 const LINK_CHOICES = [
   { value: "link", label: "Link tasks" },
   { value: "new", label: "Only new tasks" },
@@ -114,7 +114,7 @@ export const steps: { [K in GoalStepId]: (ctx: CommandContext, a: CommandArgs[K]
   },
 
   // Setting a live goal on a list whose open tasks (its own and its inheriting sublists') have none asks whether to link
-  // them, then runs `list.applyGoal` (one undo step); nothing to link, or clearing, applies at once (ADR 0075).
+  // them, then runs `list.applyGoal` (one undo step); nothing to link, or clearing, applies at once (ADR 0076).
   "list.setGoal": (ctx, a) => {
     const l = ctx.engine.lists.get(a.id);
     if (l === undefined || l.goalId === a.goalId) return null;
@@ -134,7 +134,7 @@ export const steps: { [K in GoalStepId]: (ctx: CommandContext, a: CommandArgs[K]
     return { kind: "effect", done };
   },
 
-  // The list's goal (ADR 0075), and with `link` the open tasks that would take it, linked in the same step. The tasks
+  // The list's goal (ADR 0076), and with `link` the open tasks that would take it, linked in the same step. The tasks
   // are read before the list changes (they are the ones without a live goal under it).
   "list.applyGoal": (ctx, a) => {
     const l = ctx.engine.lists.get(a.id);

@@ -611,7 +611,7 @@ export interface CommandArgs {
   /** Internal: the cover as a whole (`NONE` is not a list cover). */
   "list.setCover": { id: string; cover: TaskCover };
   "list.removeCover": { id: string };
-  /** A list's goal, the default goal of its tasks (ADR 0075); "" clears. Asks whether to link the open tasks without one. */
+  /** A list's goal, the default goal of its tasks (ADR 0076); "" clears. Asks whether to link the open tasks without one. */
   "list.setGoal": { id: string; goalId: string };
   /** Internal: the list's goal, and with `link` the open tasks without a live goal that would take it, one undo step. */
   "list.applyGoal": { id: string; goalId: string; link: boolean };
