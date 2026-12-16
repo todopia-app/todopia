@@ -130,7 +130,7 @@ list for timed tasks, one for all-day tasks; none unless you choose) are setting
 
 | # | Decision |
 |---|---|
-| O1 | **Web only, desktop browsers** (Chrome, Safari, Firefox on a computer). No PWA / home-screen work; `notify`'s delivery leaves a seam for APNs / FCM next to Web Push. |
+| O1 | **Web only, desktop browsers** (Chrome, Safari, Firefox on a computer). No PWA / home-screen work; `notify`'s delivery leaves a seam for APNs / FCM next to Web Push. Amended 2026-12-16 (ADR 0079): the web app is an installable PWA (a manifest, no fetch handler, no caching); reminders' scope is unchanged. |
 | O2 | **Reminders only for tasks on the calendar** (timed or all-day). Undated, backlog, done and trashed tasks never fire. Clearing a task's date clears its reminders (server `Normalize`; the client's builders write it explicitly so undo restores it). |
 | O3 | **Default reminders are a user setting, default "no reminder"**, applied when a task is created (the client writes them into the CREATE). Accepted proposal: **two defaults**, one for timed tasks, one for all-day tasks. |
 | O4 | **Several reminders per task, at most 5.** Timed: minutes before the start (0 = at the start). All-day: a day offset and a time of day. Relative to the start: moving the task moves them. |

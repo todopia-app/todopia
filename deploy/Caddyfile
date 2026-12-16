@@ -29,6 +29,11 @@
 
 	root * /srv/todopia/current/web
 
+	# The web app manifest (ADR 0079): its registered type, whatever MIME table the host's Caddy reads; revalidated as
+	# every /app path. The CSP's `default-src 'self'` covers `manifest-src`.
+	@manifest path /app/manifest.webmanifest
+	header @manifest Content-Type application/manifest+json
+
 	# immutable only for files that exist (a 404 must not be cached for a year)
 	@assets {
 		path /assets/*

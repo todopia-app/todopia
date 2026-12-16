@@ -25,7 +25,8 @@ Goals: every icon crisp and full in every mask (iOS squircle, Android circle / s
 setting on every device; a new theme gets its icon by dropping two masters in and running one script.
 
 Non-goals: dark / tinted iOS 18 variants of each icon (the art has one appearance) **[agent]**; changing an installed
-PWA's icon (the web has no manifest; an installed icon is fixed by the browser at install time); the landing's favicon
+PWA's icon (an installed icon is fixed by the browser at install time; amended 2026-12-16, ADR 0079: the web app now has a
+manifest, whose icons are the Standard brand mark); the landing's favicon
 (the landing is the brand: Standard); the push notification's icon and the top bar's logo (the service worker reads no
 settings; the logo is the brand) **[agent]**.
 

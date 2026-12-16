@@ -93,6 +93,20 @@ csp_demo="$(header /app/demo content-security-policy)"
 [ "${csp_demo/frame-ancestors \'self\'/}" = "${csp_app/frame-ancestors \'none\'/}" ] \
   || fail "/app/demo's CSP differs from /app/'s beyond frame-ancestors"
 
+# The web app manifest (ADR 0079): served with its type, revalidated, under a CSP whose `default-src 'self'` lets the
+# page load it (no `manifest-src` narrows it); the same file for the demo, whose start_url is the app's.
+[ "$(status /app/manifest.webmanifest)" = 200 ] || fail "/app/manifest.webmanifest expected 200"
+header /app/manifest.webmanifest content-type | grep -qi 'application/manifest+json' \
+  || fail "/app/manifest.webmanifest is not application/manifest+json"
+header /app/manifest.webmanifest cache-control | grep -qi no-cache || fail "/app/manifest.webmanifest Cache-Control lacks no-cache"
+has /app/manifest.webmanifest '"start_url": "/app/"' || fail "/app/manifest.webmanifest lacks start_url /app/"
+has /app/ '<link rel="manifest" href="/app/manifest.webmanifest"' || fail "/app/ does not link the manifest"
+grep -q "default-src 'self';" <<<"$(header /app/ content-security-policy)" || fail "/app/ CSP lacks default-src 'self'"
+if grep -q "manifest-src" <<<"$(header /app/ content-security-policy)"; then fail "/app/ CSP narrows manifest-src"; fi
+for icon in standard-192 standard-512 standard-maskable-192 standard-maskable-512; do
+  header "/app-icons/$icon.png" content-type | grep -qi 'image/png' || fail "/app-icons/$icon.png is not image/png"
+done
+
 # The legal pages (Paddle, Google's OAuth review and the Play listing link to them): 200 at once, with and without the
 # slash, as HTML under the CSP.
 for page in /privacy /privacy/ /terms /terms/ /refund /refund/; do

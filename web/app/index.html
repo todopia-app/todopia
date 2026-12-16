@@ -22,6 +22,12 @@
     <meta name="twitter:image" content="https://todopia.app/landing/og-demo.jpg" />
     <link rel="icon" type="image/png" sizes="64x64" href="/app-icons/plastic-default-64.png" />
     <link rel="apple-touch-icon" href="/app-icons/plastic-default-180.png" />
+    <!-- The web app is an installable PWA (ADR 0079): one manifest for every /app path, the demo's too; its id and
+         start_url are /app/, so an install from the demo opens the app. iOS reads the two meta tags on Add to Home Screen. -->
+    <link rel="manifest" href="/app/manifest.webmanifest" />
+    <meta name="apple-mobile-web-app-capable" content="yes" />
+    <meta name="mobile-web-app-capable" content="yes" />
+    <meta name="apple-mobile-web-app-title" content="todopia" />
   </head>
   <body>
     <div id="app"></div>
