@@ -1,5 +1,5 @@
 <script lang="ts">
-  import { ListKind } from "../core/pb/todopia/sync/v1/entities_pb";
+  import { ListKind, type Goal } from "../core/pb/todopia/sync/v1/entities_pb";
   import type { Commands } from "../commands";
   import { coverStyle } from "../model/cover";
   import { HUES, hueOf } from "../model/list";
@@ -19,6 +19,7 @@
     openCount,
     inbox,
     commands,
+    goals = [],
     set,
   }: {
     list: List;
@@ -27,6 +28,8 @@
     openCount: number;
     inbox: boolean;
     commands: Commands;
+    /** The live goals in their order: the menu's Goal group (ADR 0075), none without goals. */
+    goals?: readonly Goal[];
     /** The list set when this list is a member of one of ≥ 2 lists (ADR 0039): the menu is the set's. */
     set?: readonly string[];
   } = $props();
@@ -106,7 +109,7 @@
     menu = menu ? undefined : { anchor: moreAnchor?.querySelector("button") ?? undefined };
   }
 
-  // The Colour group goes last: a `Menu` header owns every item after it up to the next header. The cover's two
+  // The Goal and Colour groups go last: a `Menu` header owns every item after it up to the next header. The cover's two
   // (the Inbox's too, like its colour) before Delete; "Remove cover" is dropped while there is none.
   const own = $derived([
     ...(inbox
@@ -119,6 +122,20 @@
     { id: "list.pickCover" as const, args: { id: list.id } },
     { id: "list.removeCover" as const, args: { id: list.id } },
     ...(inbox ? [] : [{ id: "list.delete" as const, args: { id: list.id } }]),
+    // The default goal of the list's tasks (ADR 0075): one radio per live goal, then None.
+    ...(goals.length === 0
+      ? []
+      : [
+          { header: "Goal" },
+          ...goals.map((g) => ({
+            id: "list.setGoal" as const,
+            args: { id: list.id, goalId: g.id },
+            label: g.title,
+            dot: `var(--pop-${hueOf(g.color)}-ink)`,
+            checked: g.id === list.goalId,
+          })),
+          { id: "list.setGoal" as const, args: { id: list.id, goalId: "" }, label: "None", checked: !goals.some((g) => g.id === list.goalId) },
+        ]),
     { header: "Colour" },
     ...HUES.map((h) => ({
       id: "list.setColor" as const,

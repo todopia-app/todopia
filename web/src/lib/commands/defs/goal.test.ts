@@ -514,9 +514,12 @@ describe("list.setGoal (ADR 0075: a list's goal is the default goal of its tasks
     expect(goalOf(c, "a")).toBe("");
   });
 
-  it("is unavailable for the list's own goal, a trashed goal and a missing list; ⌘K names the goal", () => {
+  it("the list's own goal is a run that writes nothing (the menu's checked row); a trashed goal and a missing list are unavailable; ⌘K names the goal", () => {
     const f = setup({ goals: [goal("g1", { title: "todopia" }), goal("old", { deletedAt: at(5) })], lists: [list("l", { kind: ListKind.CUSTOM, name: "L", sortKey: "b", goalId: "g1" })] });
-    expect(f.cmds.available("list.setGoal", { id: "l", goalId: "g1" })).toBe(false);
+    expect(f.cmds.available("list.setGoal", { id: "l", goalId: "g1" })).toBe(true);
+    f.cmds.run("list.setGoal", { id: "l", goalId: "g1" });
+    expect(f.engine.calls).toHaveLength(0);
+    expect(f.ui.ask).not.toHaveBeenCalled();
     expect(f.cmds.available("list.setGoal", { id: "l", goalId: "old" })).toBe(false);
     expect(f.cmds.available("list.setGoal", { id: "nope", goalId: "g1" })).toBe(false);
     expect(f.cmds.title("list.setGoal", { id: "l", goalId: "g1" })).toBe("Set list goal: todopia");

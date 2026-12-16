@@ -19,6 +19,7 @@
   import type { Commands, SelectionGroup, SelectionItem } from "../../commands";
   import { deviceZone } from "../../core/time";
   import { groupItems, liftedRows, resolveDrop, type DragItem, type DropIndicator, type DropRules, type DropTarget } from "../../model/drop";
+  import { goalsInOrder } from "../../model/goal";
   import { canMoveList, listTreeOrder } from "../../model/list";
   import { addTargetKey, priorityKey, sameAddTarget, tagGroupKey, type AddTarget, type GroupBy, type Row } from "../../model/sidebar";
   import { preferences } from "../../model/settings";
@@ -91,6 +92,8 @@
 
   // The engine and the view are fixed for this instance (`app` re-creates the sidebar per engine).
   const e = untrack(() => engine);
+  // The live goals, for each list row's Goal group (ADR 0075).
+  const liveGoals = $derived(goalsInOrder(e));
   // A multi-set of only won't-do tasks (notes aside): its rows' menus list one "Reopen N tasks" (Won't do 2026-11-22).
   const groupWontDo = $derived(group !== undefined && wontDoOnly(group.items.map((i) => e.tasks.get(i.id))));
   const v = untrack(() => view);
@@ -1028,6 +1031,7 @@
                   openCount={r.openCount}
                   inbox={r.inbox}
                   {commands}
+                  goals={liveGoals}
                   set={lists?.has(r.id) ? listSet : undefined}
                 />
               {/if}

@@ -191,3 +191,49 @@ test("the steps' field links and creates; the steps keep a dragged order and one
   await expect(goalMark(page, existing)).toBeVisible();
   await page.context().close();
 });
+
+// A list's goal (ADR 0075): set from the list's menu, the question answered "Link tasks", the list's open task becomes
+// a step; a task added to the list afterwards is one at once; both stay steps after a reload.
+test("a list's goal: set from its menu, its open task linked, a new task in it a step at once, after a reload", async ({ browser }) => {
+  const account = await createAccount();
+  const page = await openAccountPage(browser, account);
+
+  await sidebar(page).getByRole("button", { name: "Add a goal" }).click();
+  const dialog = page.getByRole("dialog", { name: "New goal" });
+  await dialog.getByRole("textbox", { name: "What do you want to reach?" }).fill(TITLE);
+  await dialog.getByRole("textbox", { name: "Where you are now" }).fill("24000");
+  await dialog.getByRole("textbox", { name: "Target" }).fill("50000");
+  await dialog.getByRole("button", { name: "Create goal" }).click();
+  await expect(goalPage(page)).toBeVisible();
+
+  await sidebar(page).getByRole("button", { name: "New list", exact: true }).click();
+  await page.keyboard.type("Launch");
+  await page.keyboard.press("Enter");
+  const add = sidebar(page).getByRole("button", { name: "Add task to Launch", exact: true });
+  await add.click();
+  await page.keyboard.type("Film the trailer");
+  await page.keyboard.press("Enter");
+  await page.keyboard.press("Escape");
+  await expect(listRow(page, "Launch")).toBeVisible();
+
+  await listRow(page, "Launch").getByRole("button", { name: "Launch", exact: true }).click({ button: "right" });
+  const goalGroup = page.getByRole("group", { name: "Goal" });
+  await expect(goalGroup.getByRole("menuitemradio", { name: "None" })).toHaveAttribute("aria-checked", "true");
+  await goalGroup.getByRole("menuitemradio", { name: TITLE }).click();
+  await page.getByRole("button", { name: "Link tasks" }).click();
+  await expect(step(page, "Film the trailer")).toBeVisible();
+
+  await add.click();
+  await page.keyboard.type("Post the trailer");
+  await page.keyboard.press("Enter");
+  await page.keyboard.press("Escape");
+  await expect(step(page, "Post the trailer")).toBeVisible();
+
+  await page.reload();
+  await expect(page.locator("[data-testid=shell]")).toBeVisible();
+  await goalRow(page).click();
+  await expect(step(page, "Film the trailer")).toBeVisible();
+  await expect(step(page, "Post the trailer")).toBeVisible();
+  await listRow(page, "Launch").getByRole("button", { name: "Launch", exact: true }).click({ button: "right" });
+  await expect(page.getByRole("group", { name: "Goal" }).getByRole("menuitemradio", { name: TITLE })).toHaveAttribute("aria-checked", "true");
+});

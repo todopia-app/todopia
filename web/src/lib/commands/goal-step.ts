@@ -117,12 +117,13 @@ export const steps: { [K in GoalStepId]: (ctx: CommandContext, a: CommandArgs[K]
   // them, then runs `list.applyGoal` (one undo step); nothing to link, or clearing, applies at once (ADR 0075).
   "list.setGoal": (ctx, a) => {
     const l = ctx.engine.lists.get(a.id);
+    if (l === undefined || l.goalId === a.goalId) return null;
     const g = liveGoal(ctx.engine, a.goalId);
-    const n = l === undefined || g === undefined ? 0 : linkableTasks(ctx.engine, a.id).length;
+    const n = g === undefined ? 0 : linkableTasks(ctx.engine, a.id).length;
     if (n === 0) return steps["list.applyGoal"](ctx, { ...a, link: false });
     const question = {
-      title: `Link ${n} open ${n === 1 ? "task" : "tasks"} of “${l!.name}” to “${g!.title}”?`,
-      body: `New tasks in “${l!.name}” become its steps either way.`,
+      title: `Link ${n} open ${n === 1 ? "task" : "tasks"} of “${l.name}” to “${g!.title}”?`,
+      body: `New tasks in “${l.name}” become its steps either way.`,
       choices: LINK_CHOICES,
     };
     const done = (async (): Promise<EffectOutcome> => {

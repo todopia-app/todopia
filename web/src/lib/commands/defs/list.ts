@@ -199,17 +199,15 @@ const applyGoal = viaGoalStep("list.applyGoal");
 /**
  * A list's goal, the default goal of the tasks put in it (ADR 0075); "" clears. Setting a live goal while the list (and
  * its sublists that would take it) holds open tasks without a goal asks whether to link them; the answer runs
- * `list.applyGoal`, one undo step. Clearing or a list with nothing to link asks nothing. ⌘K: one variant per live goal
- * for the selected list, and "Clear list goal" when it has one.
+ * `list.applyGoal`, one undo step. Clearing or a list with nothing to link asks nothing; the list's own goal writes
+ * nothing. ⌘K: one variant per live goal but the selected list's own, and "Clear list goal" when it has one.
  */
 export const setGoal: Command<"list.setGoal"> = {
   id: "list.setGoal",
   title: (ctx, a) => (a.goalId === "" ? "Clear list goal" : `Set list goal: ${liveGoal(ctx.engine, a.goalId)?.title ?? ""}`.trimEnd()),
   keywords: ["goal", "step", "default"],
-  when: (ctx, a) => {
-    const l = liveList(ctx, a.id);
-    return l !== undefined && l.goalId !== a.goalId && (a.goalId === "" ? liveGoal(ctx.engine, l.goalId) !== undefined : liveGoal(ctx.engine, a.goalId) !== undefined);
-  },
+  // The list's own goal (and None while it has none) stays available: the menu's checked row, a run that changes nothing.
+  when: (ctx, a) => liveList(ctx, a.id) !== undefined && (a.goalId === "" || liveGoal(ctx.engine, a.goalId) !== undefined),
   variants: (ctx) =>
     forOneList(ctx).flatMap(({ id }) => {
       const own = liveGoal(ctx.engine, liveList(ctx, id)?.goalId)?.id;
