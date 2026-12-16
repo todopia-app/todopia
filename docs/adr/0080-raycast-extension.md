@@ -31,6 +31,12 @@ through.
    task's id and takes no idempotency key, so the extension never sends a capture twice by checking with `find_tasks`
    before resending one that may have arrived (the spec's "No lost captures").
 
+4. **One command** (owner, 2026-12-16, revision 2): Quick Add Task is a `view` command, a list whose search bar is
+   the input (↵ adds; a form would need ⌘↵). It sends the queue when it opens and shows what still waits; there is no
+   background command, so a saved task waits for the next time Quick Add opens. After the first task added it shows
+   once the hint to set a hotkey, recommending ⌘⇧A, TickTick's, so people moving from TickTick keep their habit
+   (Raycast cannot set a default hotkey).
+
 ## Consequences
 
 - If Raycast changes its document (drops `com.raycast:/oauth`, renames itself), sign-in from the extension breaks

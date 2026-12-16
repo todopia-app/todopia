@@ -1,10 +1,9 @@
 # Raycast extension: quick add from anywhere on the Mac (design, 2026-12-16)
 
-Status: built on `claude/raycast-quick-add-55671c` (2026-12-16). Not published: the Raycast Store submission and the
-push wait for the owner's yes. Checked against a local stand: the consent page for Raycast's real document, the
-exchange, an offline capture kept and sent later, the refresh, the duplicate check, the tasks in the Inbox and the
-log. Not yet checked: Raycast's own sign-in step (its window, the redirect it sends), which needs the owner at
-Raycast; and `author` in `package.json` must become his Raycast username before `ray lint` passes.
+Status: built on `claude/raycast-quick-add-55671c` (2026-12-16). The owner tried it against production on 2026-12-16
+("все сделал работает"), then asked for one command instead of two and a hotkey hint like TickTick's (revision 2,
+below). Not published: the Raycast Store submission and the push wait for the owner's yes; `author` in
+`package.json` must become his Raycast username before `ray lint` passes.
 
 ## Why
 
@@ -16,12 +15,24 @@ A native menu-bar app may come later; this is the first step.
 ## What a person does
 
 1. Installs "todopia" from the Raycast Store (or, until then, runs it from this repository: the README).
-2. Binds a hotkey to **Quick Add Task** in Raycast's settings (Raycast's own UI: Extensions → todopia → Hotkey).
-3. Presses the hotkey in any app. Raycast opens with two fields: **Task** (focused) and **Notes** (optional; Tab
-   reaches it). Types one line, presses Enter. Raycast closes and shows "Added to todopia". The task is in the Inbox.
+2. Opens **Quick Add Task** (its only command). Raycast cannot give a command a default hotkey, so after the first
+   task added the command shows, once: "Set a hotkey to add tasks from anywhere — ⌘⇧A, like TickTick", whose action
+   opens the command's settings (`openCommandPreferences`). ⌘⇧A is TickTick's Mac shortcut for adding a task, so a
+   person moving from TickTick keeps their habit. The README and the Store description recommend it too.
+3. Presses the hotkey in any app. Raycast opens Quick Add with the cursor in its search bar: types one line, presses
+   ↵. Raycast closes and shows "Added to todopia". The task is in the Inbox. ⌘↵ opens a small form with **Notes**
+   instead (submitted with ⌘↵, Raycast's key for a form).
 4. The first time, Raycast opens todopia's consent page in the browser: the person signs in and presses Allow with
    "Allow changes" switched on (the same page as for an AI assistant; it names the app "Raycast", "an app on this
    computer"). The task typed before the sign-in is kept and sent after it.
+
+**Revision 2 (owner, 2026-12-16): one command.** The first build had two commands, Quick Add Task (no-view, with two
+text arguments) and Send Pending Tasks (a 10-minute background command), and both showed in Raycast's root search,
+which looked odd to the owner. Now Quick Add Task is the only command, a `view` command: a list whose search bar is the
+input, because a list's primary action is ↵ while a form's is ⌘↵ (Raycast's ActionPanel rule), and a view can do work
+when it opens. Opening it sends what earlier runs left in the queue (quietly: no sign-in, nothing to the clipboard) and
+lists what still waits under "N tasks waiting to sync", with a Send Now action. A saved task now waits for the next
+time Quick Add opens instead of a timer; it is still never lost.
 
 No dates are parsed in v1: the server does not parse titles, and a date parser in the extension would be a second,
 different one from the web's. The title goes in as typed.
@@ -76,12 +87,13 @@ One capture is one call (the tool refuses a whole call for one bad item; a captu
 ## No lost captures
 
 Every capture is written to Raycast `LocalStorage` **before** any network, under its own key (`capture:<id>`, so a
-run that adds never races a run that removes), and removed only once todopia answered that it took it. Every run of
-Quick Add sends the whole queue, oldest first; **Send Pending Tasks** (a no-view command with a 10-minute interval,
-also runnable by hand) sends it in the background, never opening a sign-in.
+run that adds never races a run that removes), and removed only once todopia answered that it took it. Quick Add sends
+the whole queue, oldest first, when it opens (a quiet run: never a sign-in) and on every add and Send Now. A signed-in
+add closes Raycast after 4 s at most, saying the task is saved, rather than keep it open on a slow network; the send
+goes on, and the write-ahead mark below covers it being cut short.
 
 - A run holds a lease in `LocalStorage` (`lock`, 30 s, renewed per capture) while it sends, so two runs (the hotkey
-  pressed twice, the background command) never send the same capture at once. Quick Add waits up to 5 s for it;
+  pressed twice, an add while the opening run sends) never send the same capture at once. Quick Add waits up to 5 s for it;
   otherwise its capture stays queued for the holder or the next run.
 - **Never sent twice.** `create_tasks` mints the task's id on the server and takes no idempotency key. Before a
   capture is sent it is marked `sentAt` (write-ahead). An answer from todopia settles it; an error that proves nothing
@@ -91,22 +103,22 @@ also runnable by hand) sends it in the background, never opening a sign-in.
   arrived — the capture is removed, not resent. (The one blind spot: the person typing the very same title elsewhere
   in those minutes. A server-side idempotency key on `create_tasks` would close it; not built, as it would change the
   tool's contract the day before Show HN.)
-- **What the person is told:** "Added to todopia" when it went in; "Saved — will add to todopia when it's reachable"
-  when it is queued (offline, `5xx`, a rate limit, a paused trial, view-only access, not signed in), with the reason in
-  the HUD where it is the person's to fix. A capture todopia refuses for good (any other tool refusal, such as a title
+- **What the person is told:** "Added to todopia" when it went in; "Saved — no connection to todopia; it's sent next
+  time you open Quick Add" (or the reason: todopia busy, another send running) when it is queued, and the person's
+  step where one is theirs (sign in, reconnect with changes allowed, a paused trial). A capture todopia refuses for good (any other tool refusal, such as a title
   over 500 characters — the extension trims to 500 first) is copied to the clipboard, removed from the queue and the
   HUD says why: never dropped silently, never retried forever.
 
 ## UX
 
-- **Quick Add Task**: `mode: no-view`, two text arguments (`title` required, `notes` optional). Enter sends; Raycast
-  closes and shows a HUD. Nothing else to learn.
-- **Send Pending Tasks**: `mode: no-view`, `interval: 10m`. Silent in the background; by hand, a HUD with what it sent.
+- **Quick Add Task**, the one command: `mode: view`, a list. Typing shows one item, the task, whose ↵ adds it to the
+  Inbox and ⌘↵ adds it with notes; below, the tasks waiting to sync; once, after the first task added, the hotkey hint.
+  Raycast closes with a HUD after an add (the first add keeps it open, with a toast, to show the hint).
 - Preferences: **Server** (textfield, optional). Raycast adds "Log out" for the PKCE client's tokens itself.
 
 ## Tests
 
-- `integrations/raycast`: vitest unit tests of the queue (persist before send, removal only after an answer, the
+- `integrations/raycast`: vitest unit tests of the queue (the quiet run when Quick Add opens included) (persist before send, removal only after an answer, the
   lease, the write-ahead mark and the duplicate check, the error classes, the refusal path to the clipboard), the
   payload, the token refresh and the MCP call (against a fake `fetch`). `npm run build` and `npm run lint`
   (`ray lint`) green. `make check-raycast` runs them; like the Android and iOS gates it is not part of `make check`.
@@ -115,5 +127,6 @@ also runnable by hand) sends it in the background, never opening a sign-in.
 ## The owner's steps
 
 - `git push` of the branch (nothing on the server changes, so no deploy is needed for production sign-in).
-- Submitting to the Raycast Store: a pull request to `raycast/extensions` from his Raycast account (the `author` field
-  is his Raycast username), with screenshots made with Raycast's Capture Window.
+- Submitting to the Raycast Store (`npm run publish` in `integrations/raycast`: it asks for GitHub and opens a pull
+  request to `raycast/extensions`), after `author` is his Raycast username and 3-6 screenshots (2000×1250, Raycast's
+  Capture Window with "Save to Metadata") are in `metadata/`.

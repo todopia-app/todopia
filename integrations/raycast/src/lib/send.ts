@@ -41,8 +41,9 @@ export interface Deps {
   /** A run's random id, its lease's owner. */
   owner: string;
   /**
-   * interactive: a run the person started. Only it opens a sign-in or acts on a capture todopia refuses for good
-   * (onRefused copies it to the clipboard); a background run leaves such a capture queued for the next one.
+   * interactive: an add or a Send Now, which may open a sign-in and act on a capture todopia refuses for good
+   * (onRefused copies it to the clipboard). The quiet run when Quick Add opens does neither: it leaves such a capture
+   * queued for the next interactive one.
    */
   interactive: boolean;
   /** Keeps a refused capture where the person finds it (the clipboard) before it leaves the queue. */
@@ -135,7 +136,7 @@ class Sender {
     await this.refuse(c, out?.failed?.[0]?.reason ?? "todopia did not take it.", report);
   }
 
-  /** refuse drops a capture todopia refused for good, after onRefused kept it; a background run leaves it queued. */
+  /** refuse drops a capture todopia refused for good, after onRefused kept it; a quiet run leaves it queued. */
   private async refuse(c: Capture, reason: string, report: Report): Promise<void> {
     if (!this.d.interactive) return;
     await this.d.onRefused(c, reason);

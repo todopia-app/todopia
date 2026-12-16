@@ -2,5 +2,6 @@
 
 ## [Initial Version] - {PR_MERGE_DATE}
 
-- Quick Add Task: add a task to your todopia Inbox from any app, with optional notes.
-- Send Pending Tasks: tasks saved while todopia was out of reach are added in the background.
+- Quick Add Task: type a task and press ↵ to add it to your todopia Inbox; ⌘↵ adds it with notes.
+- Give it a hotkey (⌘⇧A, like TickTick) to add tasks from any app.
+- Tasks saved while todopia is out of reach are sent the next time you open Quick Add, never twice.

@@ -4,7 +4,7 @@ import { createArgs, MAX_TITLE, newCapture } from "./capture";
 import { authorizer, FakeTodopia, MemoryKV, MemoryTokens, SERVER } from "./fake.test-util";
 import { callTool, HttpError, mayHaveArrived } from "./mcp";
 import { LEASE_MS, Queue } from "./queue";
-import { pendingWords, quickAddWords } from "./words";
+import { quickAddWords, sendNowWords, waitingWords } from "./words";
 
 describe("newCapture", () => {
   it("trims the line and the notes, and makes runs of spaces one", () => {
@@ -189,11 +189,11 @@ describe("words", () => {
     );
   });
 
-  it("tells Send Pending Tasks' result, and nothing when there was nothing", () => {
-    expect(pendingWords({ added: [], refused: [] })).toBeUndefined();
-    expect(pendingWords({ added: [c("a"), c("b")], refused: [] })).toBe("Added 2 saved tasks to todopia");
-    expect(pendingWords({ added: [], refused: [], stop: "signin" })).toBe(
-      "Nothing sent — sign in to todopia to add it",
-    );
+  it("counts what waits, and tells Send Now's result", () => {
+    expect(waitingWords(1)).toBe("1 task waiting to sync");
+    expect(waitingWords(3)).toBe("3 tasks waiting to sync");
+    expect(sendNowWords({ added: [], refused: [] })).toBe("Nothing waiting — every task is in todopia");
+    expect(sendNowWords({ added: [c("a"), c("b")], refused: [] })).toBe("Added 2 tasks to todopia");
+    expect(sendNowWords({ added: [], refused: [], stop: "signin" })).toBe("Not sent — sign in to todopia to add it");
   });
 });

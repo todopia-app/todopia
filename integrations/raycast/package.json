@@ -2,7 +2,7 @@
   "$schema": "https://www.raycast.com/schemas/extension.json",
   "name": "todopia",
   "title": "todopia",
-  "description": "Add a task to your todopia Inbox from any app with one hotkey, even offline.",
+  "description": "Add tasks to your todopia Inbox from any app with a hotkey, like ⌘⇧A in TickTick, saved even when offline.",
   "icon": "icon.png",
   "author": "todopia",
   "categories": [
@@ -25,30 +25,8 @@
       "name": "quick-add-task",
       "title": "Quick Add Task",
       "subtitle": "todopia",
-      "description": "Add a task to your todopia Inbox. Give it a hotkey to add from any app.",
-      "mode": "no-view",
-      "arguments": [
-        {
-          "name": "title",
-          "placeholder": "Task",
-          "type": "text",
-          "required": true
-        },
-        {
-          "name": "notes",
-          "placeholder": "Notes",
-          "type": "text",
-          "required": false
-        }
-      ]
-    },
-    {
-      "name": "send-pending-tasks",
-      "title": "Send Pending Tasks",
-      "subtitle": "todopia",
-      "description": "Send the tasks saved while todopia was out of reach. Runs every 10 minutes by itself.",
-      "mode": "no-view",
-      "interval": "10m"
+      "description": "Add a task to your todopia Inbox. Give it a hotkey, such as ⌘⇧A like in TickTick, to add from any app.",
+      "mode": "view"
     }
   ],
   "preferences": [

@@ -116,7 +116,7 @@ describe("send", () => {
     expect(r.added).toHaveLength(1);
   });
 
-  it("never opens a sign-in in the background, and keeps the capture unmarked", async () => {
+  it("never opens a sign-in in a quiet run (Quick Add opening), and keeps the capture unmarked", async () => {
     const az = authorizer();
     const s = setup({ tokens: undefined, interactive: false, authorizer: az });
     const c = capture("A", s.server.now);
@@ -164,7 +164,7 @@ describe("send", () => {
     expect(await s.queue.list()).toEqual([]);
   });
 
-  it("leaves a refused capture queued in the background", async () => {
+  it("leaves a refused capture queued in a quiet run", async () => {
     const s = setup({ interactive: false });
     const c = capture("bad", s.server.now);
     await s.queue.put(c);
