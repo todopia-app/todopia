@@ -1082,7 +1082,6 @@
           {usedLanes}
           shifts={headerShifts}
           gliding={gestures.ghost !== undefined}
-          visibleFrom={ribbon?.visibleDays().from ?? initialDay}
         />
       {/snippet}
       {#snippet headerOverlay(range)}

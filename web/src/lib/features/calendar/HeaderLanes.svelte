@@ -31,9 +31,11 @@
   // Owner 2026-11-17: every bar is rendered; when they need more lanes than the header shows
   // (`shownLanes`), the lanes box scrolls vertically (`overflow-y: auto`, `.scrolls`) and a fade at
   // its bottom says more lanes are below. Only then is it a scroll container: that makes it the bars'
-  // sticky reference, so their content sticks at the left edge of the days on screen at the last
-  // rest (`--stick-x`, from `visibleFrom`) instead of following the ribbon's scroll live; without
-  // overflow the box is plain and the content sticks to the grid's edge (`--gutter-w`) as before.
+  // sticky reference (it never scrolls sideways), so their content sticks at the days' left edge by
+  // the ribbon's scroll offset (`--scroll-x`, which `Ribbon` sets on the header on every scroll event)
+  // less the header's own place in the canvas; without overflow the box is plain and the content
+  // sticks to the grid's edge (`--gutter-w`) natively. (It stuck at the left day of the last rest until
+  // 2026-12-16: scrolled back, a title stood days to the right of the edge, at its bar's far end.)
   let {
     engine,
     commands,
@@ -50,7 +52,6 @@
     thumbnails = false,
     shownLanes,
     usedLanes,
-    visibleFrom,
     shifts,
     gliding,
   }: {
@@ -82,8 +83,6 @@
      * than it shows (a deeper lane on a buffer day off screen is clipped, not scrolled to).
      */
     usedLanes: number;
-    /** The left day on screen at the last rest (`Ribbon.visibleDays().from`): the sticky edge while scrolling. */
-    visibleFrom: number;
     /**
      * While a drop on the header shows its place (ADR 0021): the bars that slide aside to make room
      * (item key → px down); the gesture's source is hidden (the ghost stands for it). Undefined otherwise.
@@ -138,7 +137,6 @@
   data-header-box
   style:--lane-px="{LANE_PX}px"
   style:--extent="{header.laneCount * LANE_PX + HEADER_PAD}px"
-  style:--stick-x={scrolls ? `calc(${visibleFrom - range.from} * 100% / var(--header-days))` : undefined}
   onscroll={(e) => (scrolled = e.currentTarget.scrollTop)}
 >
   {#each bars as { lane, item } (lane.id)}
@@ -406,9 +404,10 @@
     box-sizing: border-box;
     pointer-events: none;
   }
-  /* In a scrolling box, the sticky reference is the box: its left edge is the window's first day. */
+  /* In a scrolling box, the sticky reference is the box, whose left edge is the window's first day: the days' left
+     edge is the scroll offset less the header's place in the canvas (`--day-index` days, from `Ribbon`). */
   .scrolls .content {
-    left: var(--stick-x);
+    left: calc(var(--scroll-x, 0px) - var(--day-index) * 100% / var(--header-days));
   }
   .check {
     display: flex;

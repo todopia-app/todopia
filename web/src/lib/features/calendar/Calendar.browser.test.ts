@@ -396,7 +396,7 @@ describe("Calendar", () => {
     await expect.poll(hint).toBeNull();
   });
 
-  it("without overflow the lanes are no scroll container and a bar's title sticks to the grid's left edge; scrolling, it sticks at the left day of the last rest", async () => {
+  it("without overflow the lanes are no scroll container and a bar's title sticks to the grid's left edge; with overflow too, after a scroll's rest", async () => {
     const now = today();
     const home = weekStartDay(now, localeWeekStart());
     const view = reactiveView({ view: "week" });
@@ -421,6 +421,28 @@ describe("Calendar", () => {
     await expect.poll(() => m.leftDate()).toBe(isoOf(home + 7));
     await m.untilQuiet();
     await expect.poll(() => Math.abs(title() - edge())).toBeLessThan(1); // the sticky title settles a frame late under load
+  });
+
+  it("with overflow a bar's title stays at the grid's left edge while the ribbon scrolls, before any rest (owner bug 2026-12-16)", async () => {
+    const now = today();
+    const home = weekStartDay(now, localeWeekStart());
+    const view = reactiveView({ view: "week" });
+    const long = (id: string) => task(id, { title: id, scheduleKind: ScheduleKind.ALL_DAY, startDate: isoOf(home - 10), endDate: isoOf(home + 10) });
+    const engine = indexedEngine(["Long", "L2", "L3", "L4"].map(long));
+    const m = await mountCalendar(engine, view);
+    unmount = m.unmount;
+    await m.untilQuiet();
+    const lanes = m.el.querySelector<HTMLElement>("[data-header-box]")!;
+    await expect.poll(() => lanes.classList.contains("scrolls")).toBe(true);
+    const edge = () => m.el.getBoundingClientRect().left + parseFloat(m.el.style.getPropertyValue("--gutter-w"));
+    const title = () => m.el.querySelector<HTMLElement>(".bar .content")!.getBoundingClientRect().left;
+    const colW = m.el.querySelector<HTMLElement>(".date")!.getBoundingClientRect().width;
+    // Back by two and a half days, then forward by one, each read before the scroll can rest: the title follows the edge.
+    for (const dx of [-2.5 * colW, colW]) {
+      m.el.scrollLeft += dx;
+      await new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r)));
+      expect(Math.abs(title() - edge())).toBeLessThan(1);
+    }
   });
 
   it("quick period jumps accumulate when the last scroll's rest falls due before the jump's scroll starts", async () => {
