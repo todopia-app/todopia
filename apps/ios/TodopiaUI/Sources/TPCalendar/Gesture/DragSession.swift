@@ -140,8 +140,7 @@ nonisolated public func touchTarget(
         }
         guard let i = m.barAt(h.bars, colW: f.colW, x: hx, y: hy) else { return .cell(day: day) }
         let b = h.bars[i]
-        let visible = f.scrollLeft - f.geometry.xOfDay(h.from)
-        if m.onBarCheck(b, colW: f.colW, x: hx, stickyShift: m.stickyShift(b, colW: f.colW, visibleLeft: visible)) {
+        if m.onBarCheck(b, colW: f.colW, x: hx) {
             return .check(.bar(b))
         }
         return .bar(b, part: nil)

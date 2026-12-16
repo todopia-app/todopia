@@ -1,7 +1,7 @@
 // Port of BarView of apps/android/feature/calendar/src/main/kotlin/com/todopia/feature/calendar/ui/HeaderLanes.kt (web
 // HeaderLanes.svelte): a header bar with the card's surface, edge and corners (a side the window clips has no edge and
-// a square corner), the checkbox, a timed bar's start time in the edge's ink, the 600 title. The content stays at the
-// days' left edge while the bar starts off screen (`setShift`, per ribbon frame, only when it changes).
+// a square corner), the checkbox, a timed bar's start time in the edge's ink, the 600 title. The content sits at the
+// bar's start and scrolls with it (owner 2026-12-16: titles sliding along the days' edge while scrolling read as jitter).
 import UIKit
 
 final class BarView: UIView {
@@ -14,7 +14,6 @@ final class BarView: UIView {
     let checkLayer = StillLayer()
     /// The checkbox's box in the bar (a theme's moment starts there).
     var checkFrame: CGRect? { checkLayer.isHidden ? nil : checkLayer.frame }
-    private var shift: CGFloat = 0
     private var timeW: CGFloat = 0
     private weak var paint: CalendarPaint?
     private var baseOpacity: Float = 1
@@ -95,13 +94,6 @@ final class BarView: UIView {
         if sized { arrange() }
     }
 
-    /// The content's shift right (`CalendarMetrics.stickyShift`), so its start stays on screen.
-    func setShift(_ s: CGFloat) {
-        if s == shift { return }
-        shift = s
-        arrange()
-    }
-
     private func arrange() {
         guard let paint else { return }
         let style = paint.style
@@ -110,7 +102,7 @@ final class BarView: UIView {
         // The colour edge is drawn inside the bar (a clipped start has none): the content starts past it, as the web's
         // `border-left` and `.content` padding.
         let edge = style.cardEdge > 0 && bar?.clippedStart == false ? style.cardEdge : 0
-        let left = shift + edge + Self.contentPad
+        let left = edge + Self.contentPad
         checkLayer.frame = CGRect(x: left, y: ((h - box) / 2).rounded(), width: box, height: box)
         var x = left + box + Self.gap
         let right = bounds.width - Self.gap

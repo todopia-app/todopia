@@ -109,18 +109,14 @@ struct HitTestTests {
         #expect(m.barHandleAt(bar("c", lane: 0, startCol: 1, span: 2, clippedStart: true), colW: col, x: left + 1, y: cy) == nil)
     }
 
-    @Test func aBarsCheckboxMovesWithItsStickyContent() {
+    @Test func aBarsCheckboxIsAtItsStartWhereverTheRibbonIs() {
+        // Owner 2026-12-16: nothing sticks; the checkbox stays at the bar's start, scrolled off screen with it.
         let col = 100.0
         let b = bar("a", lane: 0, startCol: 0, span: 3)
         let left = m.barLeft(b, colW: col)
-        let shift = col / 2
-        #expect(m.onBarCheck(b, colW: col, x: left + m.checkZone / 2, stickyShift: 0))
-        #expect(!m.onBarCheck(b, colW: col, x: left + m.checkZone / 2, stickyShift: shift))
-        #expect(m.onBarCheck(b, colW: col, x: left + shift + m.checkZone / 2, stickyShift: shift))
-        #expect(m.stickyShift(b, colW: col, visibleLeft: left + shift) == shift)
-        #expect(m.stickyShift(b, colW: col, visibleLeft: left - 10) == 0)
-        // Never past the room the bar leaves for its content.
-        #expect(m.stickyShift(b, colW: col, visibleLeft: 10 * col) == m.barWidth(b, colW: col) - 2 * m.checkZone)
+        #expect(m.onBarCheck(b, colW: col, x: left + m.checkZone / 2))
+        #expect(!m.onBarCheck(b, colW: col, x: left + col + m.checkZone / 2))
+        #expect(!m.onBarCheck(b, colW: col, x: left - 1))
     }
 
     @Test func aHeaderIsItsLanesAndItsPaddingAndBarsGrowWithTheirTitleLine() {

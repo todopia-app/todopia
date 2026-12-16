@@ -147,17 +147,10 @@ nonisolated public struct CalendarMetrics: Sendable, Hashable {
     }
 
     /// Whether a touch on bar `b` at `x` is on its checkbox (the 16 pt box at its start, a 26 pt zone).
-    public func onBarCheck(_ b: CalendarBar, colW: Double, x: Double, stickyShift: Double) -> Bool {
-        let dx = x - barLeft(b, colW: colW) - stickyShift
+    /// The content sits at the bar's start and scrolls with it (owner 2026-12-16: nothing sticks to the days' edge).
+    public func onBarCheck(_ b: CalendarBar, colW: Double, x: Double) -> Bool {
+        let dx = x - barLeft(b, colW: colW)
         return dx >= 0 && dx < checkZone
-    }
-
-    /// How far a bar's content shifts right to stay at the days' left edge while the bar starts off screen
-    /// (`visibleLeft`: the visible left edge in points from the window's first column).
-    public func stickyShift(_ b: CalendarBar, colW: Double, visibleLeft: Double) -> Double {
-        let left = barLeft(b, colW: colW)
-        let room = barWidth(b, colW: colW) - checkZone * 2
-        return min(max(visibleLeft - left, 0), max(0, room))
     }
 }
 

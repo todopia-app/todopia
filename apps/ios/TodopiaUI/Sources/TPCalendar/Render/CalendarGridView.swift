@@ -799,13 +799,11 @@ public final class CalendarGridView: UIView, CalendarItemHost {
         placeOverlays()
     }
 
-    /// Everything that follows the ribbon's offset (per frame): the pinned grid, the bars' sticky content, the gutter's
-    /// now dot.
+    /// Everything that follows the ribbon's offset (per frame): the pinned grid, the gutter's now dot.
     func relayoutHorizontal() {
         let s = ribbon.contentOffset.x
         if grid.frame.origin.x != s { grid.frame.origin.x = s }
         if gridContent.bounds.origin.x != s { gridContent.bounds.origin.x = s }
-        updateStickyBars()
         updateGutterNow()
         if !nightBands.isEmpty { placeNightSticky() }
     }
@@ -1093,17 +1091,6 @@ public final class CalendarGridView: UIView, CalendarItemHost {
             }
         }
         layOutHeaderFrames()
-        updateStickyBars()
-    }
-
-    func updateStickyBars() {
-        guard let geo = geometry, !barViews.isEmpty else { return }
-        let visible = Double(ribbon.contentOffset.x) - geo.xOfDay(snapshot.header.from)
-        let m = metrics
-        for v in barViews.values {
-            guard let b = v.bar else { continue }
-            v.setShift(px(CGFloat(m.stickyShift(b, colW: Double(colW), visibleLeft: visible))))
-        }
     }
 
     // ---- The now line ----
