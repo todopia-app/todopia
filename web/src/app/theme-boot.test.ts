@@ -13,7 +13,7 @@ const caddyfiles = ["../../../deploy/Caddyfile", "../../../selfhost/Caddyfile"].
 const scripts = [...html.matchAll(/<script>([\s\S]*?)<\/script>/g)].map((m) => m[1]!);
 
 function run(o: { mirror?: string | null; dark?: boolean; throws?: boolean; path?: string }) {
-  const root = { dataset: {} as Record<string, string>, style: { background: "" } };
+  const root = { dataset: {} as Record<string, string>, style: { background: "" }, meta: { content: "" } };
   const localStorage = {
     getItem: () => {
       if (o.throws) throw new Error("blocked");
@@ -22,7 +22,13 @@ function run(o: { mirror?: string | null; dark?: boolean; throws?: boolean; path
   };
   const matchMedia = () => ({ matches: o.dark ?? false });
   const location = { pathname: o.path ?? "/app/" };
-  new Function("localStorage", "matchMedia", "document", "location", scripts[0]!)(localStorage, matchMedia, { documentElement: root }, location);
+  new Function("localStorage", "matchMedia", "document", "location", scripts[0]!)(
+    localStorage,
+    matchMedia,
+    // The page's `<meta name="theme-color">` (ADR 0079): the boot gives it the theme's page background.
+    { documentElement: root, querySelector: (q: string) => (q === "meta[name=theme-color]" ? root.meta : null) },
+    location,
+  );
   return root;
 }
 
@@ -57,6 +63,7 @@ describe("the inline boot script", () => {
     const root = run({ mirror: JSON.stringify({ theme: "dark", light: "light", dark: "dark", bg: { dark: "oklch(0.2 0.009 70)" } }) });
     expect(root.dataset.theme).toBe("dark");
     expect(root.style.background).toBe("oklch(0.2 0.009 70)");
+    expect(root.meta.content).toBe("oklch(0.2 0.009 70)");
   });
 
   it("Match system: the pick of the OS's scheme", () => {

@@ -16,7 +16,7 @@
 2. **Fields.** `id`, `start_url` and `scope` `/app/`; `name` and `short_name` `todopia`; `display` `standalone`;
    `background_color` and `theme_color` `#f3f0eb`, Default Light's `--background` (`oklch(0.957 0.008 85)`, the theme
    `:root` paints first). A manifest carries one colour; a window of another theme gets its own title-bar colour only
-   through a runtime `<meta name="theme-color">` (a seam, not built).
+   through the page's `<meta name="theme-color">` (item 5).
 3. **The live demo opens the app.** `/app/demo` (ADR 0042) is the same HTML, so it links the same manifest; its `id`
    and `start_url` are `/app/`, so an install from the demo is the app and opens `/app/`, never the demo (checked 2026-12-16 in Chromium 158: CDP
    `PWA.install` from `/app/demo`, then `PWA.launch`, opens `/app/`).
@@ -36,15 +36,29 @@
    when Chrome next re-reads it, after asking. The owner chose the one white plate (no per-theme manifest). The per-theme
    icon of the tab and of Add to Home Screen on iOS (`ui/theme-icon.ts`, which Safari reads when the page is added)
    stays as it is.
-5. **iOS.** Safari's Add to Home Screen reads the manifest's `display`, plus `apple-mobile-web-app-capable` and
+5. **The title bar is the app's top bar** (owner 2026-12-16, after the installed window showed Chrome's white title
+   bar over the dark app: "я бы хотел поставить наш header на этот верхний белый header чтобы было стильно";
+   approved from screenshots). `display_override: ["window-controls-overlay"]`: when the overlay is on (Chrome opens a
+   new install with it off; the user turns it on once with the title bar's chevron and Chrome keeps it), the shell's
+   top bar takes the title bar's place. Under `@media (display-mode: window-controls-overlay)` only, so a tab and a
+   standalone window are unchanged: the bar pads its content by `env(titlebar-area-x / -width)` (the traffic lights,
+   Chrome's buttons on the right), is at least `env(titlebar-area-height)` high, its empty space drags the window
+   (`app-region: drag`) and its controls do not (`no-drag`). Measured in Chromium 158 on macOS: the area starts at 86 px
+   and is 38 px high; the bar stays 44 px. The demo has the same bar.
+   **The title bar's colour follows the theme.** `<meta name="theme-color">` (empty in `app/index.html`, so the
+   manifest's colour until set) is the colour of the title bar with the overlay off, of Chrome's buttons' area with it
+   on, and of a phone's tab strip: the boot script sets the mirrored theme's page background before the first frame, and
+   `app/theme-color.ts` the shell's computed background (the top bar's colour, from the theme's tokens) each time a theme
+   lands. The boot script's sha256 in both Caddyfiles changed with it.
+6. **iOS.** Safari's Add to Home Screen reads the manifest's `display`, plus `apple-mobile-web-app-capable` and
    `apple-mobile-web-app-title` (and `mobile-web-app-capable`, which Chrome asks for next to the Apple one); its icon is
    the existing `apple-touch-icon`, the theme's, as the app icons spec decided.
-6. **No fetch handler, no caching.** Chromium no longer needs a service worker for installability (the manifest's
+7. **No fetch handler, no caching.** Chromium no longer needs a service worker for installability (the manifest's
    fields above, HTTPS and the engagement heuristic are enough): measured in Chromium 158 with CDP
    `Page.getInstallabilityErrors` on `/app/`, which answers no error with no service worker registered on the page
    (`/app/sw.js` is registered only when reminders ask for push). The service worker stays as A22 built it; offline
    work is a decision of its own.
-7. **Serving.** Production's and the self-host's Caddyfiles set `Content-Type: application/manifest+json` on the path
+8. **Serving.** Production's and the self-host's Caddyfiles set `Content-Type: application/manifest+json` on the path
    (whatever MIME table the host's Caddy reads); the CSP's `default-src 'self'` covers `manifest-src`, and no
    `manifest-src` narrows it. `deploy/test-caddy.sh` asserts the type, the revalidation, the link, the CSP and the
    icons; `scripts/oss/test-selfhost.sh` the type on the self-host.

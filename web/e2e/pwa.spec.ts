@@ -44,6 +44,8 @@ test("the app links a manifest Chromium parses with the app's fields", async ({ 
     start_url: "/app/",
     scope: "/app/",
     display: "standalone",
+    // The installed window's title bar is the app's own top bar (ADR 0079); `display` stays the fallback.
+    display_override: ["window-controls-overlay"],
   });
   expect(manifest.background_color).toMatch(/^#[0-9a-f]{6}$/i);
   expect(manifest.theme_color).toMatch(/^#[0-9a-f]{6}$/i);
@@ -89,4 +91,41 @@ test("installing from the live demo opens the app, not the demo", async ({ page 
   const { url, manifest } = await appManifest(page);
   expect(new URL(url).pathname).toBe("/app/manifest.webmanifest");
   expect(manifest).toMatchObject({ id: "/app/", start_url: "/app/" });
+});
+
+/** The page's `<meta name="theme-color">` and the shell's background, the top bar's colour. */
+const colours = (page: Page) =>
+  page.evaluate(() => ({
+    meta: document.querySelector<HTMLMetaElement>('meta[name="theme-color"]')?.content ?? "",
+    bar: getComputedStyle(document.querySelector("[data-testid=shell]")!).backgroundColor,
+  }));
+
+test("the title bar takes the top bar's colour and follows the theme", async ({ page }) => {
+  await page.goto("/app/demo#theme=light");
+  await expect(page.getByRole("region", { name: "Calendar" })).toBeVisible();
+  await expect.poll(async () => { const c = await colours(page); return c.meta !== "" && c.meta === c.bar; }).toBe(true);
+  const light = (await colours(page)).meta;
+  await page.evaluate(() => (location.hash = "#theme=dark"));
+  await expect.poll(async () => { const c = await colours(page); return c.meta === c.bar && c.meta !== light; }).toBe(true);
+});
+
+// The overlay's own rules, read from the page's sheets: CDP cannot emulate `display-mode: window-controls-overlay`, and
+// only an installed window matches it (checked by hand in Chromium on macOS, ADR 0079).
+test("the top bar is the window's title bar only in the Window Controls Overlay", async ({ page }) => {
+  await page.goto("/app/demo");
+  await expect(page.getByRole("region", { name: "Calendar" })).toBeVisible();
+  const found = await page.evaluate(() => {
+    const bar = document.querySelector<HTMLElement>("[data-testid=shell] > header")!;
+    const button = bar.querySelector("button")!;
+    const style = getComputedStyle(bar).getPropertyValue("-webkit-app-region");
+    const rules = [...document.styleSheets].flatMap((sheet) => [...sheet.cssRules]);
+    const overlay = rules.filter((r): r is CSSMediaRule => r instanceof CSSMediaRule && r.conditionText.includes("window-controls-overlay"));
+    const inner = overlay.flatMap((m) => [...m.cssRules]).filter((r): r is CSSStyleRule => r instanceof CSSStyleRule);
+    const region = (el: Element) => inner.filter((r) => el.matches(r.selectorText)).map((r) => r.style.getPropertyValue("-webkit-app-region")).filter(Boolean);
+    return { outside: style, bar: region(bar), button: region(button), padded: inner.some((r) => bar.matches(r.selectorText) && r.style.paddingLeft.includes("titlebar-area-x")) };
+  });
+  // Outside the overlay (a tab, a standalone window) nothing changes.
+  expect(found.outside).toBe("none");
+  // Inside it the bar keeps clear of the window's controls, its empty space drags the window, its controls stay clickable.
+  expect(found).toMatchObject({ bar: ["drag"], button: ["no-drag"], padded: true });
 });

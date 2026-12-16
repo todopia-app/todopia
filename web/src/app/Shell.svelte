@@ -69,6 +69,7 @@
   import { loadAppIcon } from "./theme-icon-chunk";
   import { THEMES } from "../lib/ui/themes/catalog";
   import { applyTheme } from "./theme-apply";
+  import { syncThemeColor } from "./theme-color";
   import { applyCursorSize } from "../lib/ui/cursor-size";
   import { loadThemeWindow } from "./theme-window-chunk";
   import { loadOnboarding } from "./onboarding-chunk";
@@ -657,9 +658,12 @@
   // time a theme lands (its sheet's pointer read afresh) and when the size changes.
   const cursorSize = $derived(engine ? preferences(engine, account.account?.userId).cursorSize : "medium");
   // A theme whose sheet failed to load is tried again on the next try-on and when the browser comes back online.
+  // The title bar's colour (ADR 0079) follows each theme that lands, from the shell's own background.
+  let shellEl = $state<HTMLElement | null>(null);
   const themeApplier = createThemeApplier((id) =>
     applyTheme(id).then((ok) => {
       if (ok) applyCursorSize(document.documentElement, untrack(() => cursorSize));
+      if (ok && shellEl) syncThemeColor(shellEl);
       return ok;
     }),
   );
@@ -1023,7 +1027,7 @@
   oncontextmenucapture={(e) => selection.menu(e.target)}
 />
 
-<div class="shell" data-testid="shell">
+<div class="shell" data-testid="shell" bind:this={shellEl}>
   <header class="bar" class:demo={isDemo}>
     <span class="wordmark"
       ><MascotSlot
@@ -1278,6 +1282,20 @@
   @media (max-width: 767px) {
     .bar {
       height: 3.25rem;
+    }
+  }
+  /* The installed app with the Window Controls Overlay (ADR 0079): the bar is the window's title bar. Its content keeps
+     clear of the window's own controls (the traffic lights on macOS; Chrome's and the window's buttons elsewhere), its
+     empty space drags the window, its controls stay clickable. A tab and a standalone window never match. */
+  @media (display-mode: window-controls-overlay) {
+    .bar {
+      height: max(2.75rem, env(titlebar-area-height, 0px));
+      padding-left: calc(env(titlebar-area-x, 0px) + var(--space-2));
+      padding-right: calc(100vw - env(titlebar-area-x, 0px) - env(titlebar-area-width, 100vw) + var(--space-2));
+      -webkit-app-region: drag;
+    }
+    .bar :global(:is(button, a, input, select, canvas, [role="button"], [role="tab"], [role="radio"], [tabindex])) {
+      -webkit-app-region: no-drag;
     }
   }
   /* The logo alone stands for the wordmark at every width (UX polish 3: inside the app the name is noise). */
