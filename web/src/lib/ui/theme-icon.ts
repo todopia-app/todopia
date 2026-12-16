@@ -31,10 +31,23 @@ export function appIconUrl(name: string, size: 64 | 180): string {
   return `/app-icons/${name}-${size}.png`;
 }
 
-/** Points the document's tab icon at `tab` and its touch icon at `touch` (Safari reads it when the page is added). */
-export function applyAppIcon(doc: Document, tab: string, touch = tab): void {
+/** The device key the boot script of `app/index.html` reads to link the app icon's manifest before the first paint. */
+export const APP_ICON_KEY = "tp.appIcon";
+
+/**
+ * Points the document's tab icon at `tab` and its touch icon at `touch` (Safari reads it when the page is added), and
+ * its web app manifest at `touch`'s (`/app/manifest-<name>.webmanifest`, the same app with that icon: Chrome offers the
+ * installed app the new icon, PROTOTYPE pwa-theme-icons), remembered in `storage` for the next start's boot script.
+ */
+export function applyAppIcon(doc: Document, tab: string, touch = tab, storage?: Pick<Storage, "setItem"> | null): void {
   setLink(doc, "icon", appIconUrl(tab, 64));
   setLink(doc, "apple-touch-icon", appIconUrl(touch, 180));
+  setLink(doc, "manifest", `/app/manifest-${touch}.webmanifest`);
+  try {
+    storage?.setItem(APP_ICON_KEY, touch);
+  } catch {
+    // Blocked or full storage: the next start links the default manifest until the app sets it again.
+  }
 }
 
 function setLink(doc: Document, rel: string, href: string): void {

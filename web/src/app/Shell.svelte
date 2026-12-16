@@ -679,7 +679,7 @@
     const choice = themeChoice ?? bootTheme;
     const dark = scheme.dark;
     void loadAppIcon()
-      .then((m) => m.applyAppIcon(document, m.tabIconName(style, choice, dark), m.appIconName(style, choice)))
+      .then((m) => m.applyAppIcon(document, m.tabIconName(style, choice, dark), m.appIconName(style, choice), device))
       .catch(() => {});
   });
   /** The shown theme's own completion voice (Christmas: snowball), readied before its first completion. */

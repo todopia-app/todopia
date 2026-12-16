@@ -163,6 +163,27 @@ def generate_pwa() -> None:
         print("pwa", px)
 
 
+def generate_pwa_themes() -> None:
+    """PROTOTYPE pwa-theme-icons: one manifest per app icon, `web/public/app/manifest-<name>.webmanifest`, the base
+    manifest with that icon's files (`<name>-pwa-{192,512}.png` as `any`, `<name>-pwa-maskable-{192,512}.png` the white
+    plate): the same app (`id`), so Chrome offers an installed app the icon of the manifest a page links."""
+    with open(os.path.join(ROOT, "web", "public", "app", "manifest.webmanifest")) as f:
+        base = json.load(f)
+    for name in names():
+        im = load(name)
+        icons = []
+        for px in (192, 512):
+            favicon(im, px).save(os.path.join(WEB, f"{name}-pwa-{px}.png"), optimize=True)
+            icons.append({"src": f"/app-icons/{name}-pwa-{px}.png", "sizes": f"{px}x{px}", "type": "image/png", "purpose": "any"})
+        for px in (192, 512):
+            white_plate(im, px).save(os.path.join(WEB, f"{name}-pwa-maskable-{px}.png"), optimize=True)
+            icons.append({"src": f"/app-icons/{name}-pwa-maskable-{px}.png", "sizes": f"{px}x{px}", "type": "image/png", "purpose": "maskable"})
+        with open(os.path.join(ROOT, "web", "public", "app", f"manifest-{name}.webmanifest"), "w") as f:
+            json.dump({**base, "icons": icons}, f, indent=2)
+            f.write("\n")
+        print("pwa theme", name)
+
+
 def res_name(name: str) -> str:
     return name.replace("-", "_")
 
@@ -258,5 +279,7 @@ if __name__ == "__main__":
         generate()
     elif sys.argv[1:] == ["pwa"]:
         generate_pwa()
+    elif sys.argv[1:] == ["pwa-themes"]:
+        generate_pwa_themes()
     else:
         sys.exit(__doc__)

@@ -7,9 +7,11 @@
     <!-- The installed app's title bar and a phone's tab strip (ADR 0079): the boot gives it the theme's page background,
          the shell its top bar's colour; empty (the manifest's colour) until then. -->
     <meta name="theme-color" />
+    <!-- Before the boot script, which points it at the app icon's own manifest (PROTOTYPE pwa-theme-icons). -->
+    <link rel="manifest" href="/app/manifest.webmanifest" />
     <!-- The theme before the first frame (themes spec, Boot): the device mirror `tp.theme` names it and its page
          background; the live demo (`/app/demo`, ADR 0042) skips it. Allowed by its sha256 in deploy/Caddyfile's CSP; src/app/theme-boot.test.ts keeps the two equal. -->
-    <script>try{if(/^\/app\/demo\/?$/.test(location.pathname))throw 0;var m=JSON.parse(localStorage.getItem("tp.theme")),e=document.documentElement,t=m.theme||(matchMedia("(prefers-color-scheme: dark)").matches?m.dark||"dark":m.light||"light");e.dataset.theme=t;if(m.bg&&m.bg[t]){e.style.background=m.bg[t];document.querySelector("meta[name=theme-color]").content=m.bg[t]}}catch(_){}</script>
+    <script>try{if(/^\/app\/demo\/?$/.test(location.pathname))throw 0;try{var i=localStorage.getItem("tp.appIcon");if(/^[a-z]+(-[a-z]+)?$/.test(i))document.querySelector("link[rel=manifest]").href="/app/manifest-"+i+".webmanifest"}catch(_){}var m=JSON.parse(localStorage.getItem("tp.theme")),e=document.documentElement,t=m.theme||(matchMedia("(prefers-color-scheme: dark)").matches?m.dark||"dark":m.light||"light");e.dataset.theme=t;if(m.bg&&m.bg[t]){e.style.background=m.bg[t];document.querySelector("meta[name=theme-color]").content=m.bg[t]}}catch(_){}</script>
     <title>todopia</title>
     <!-- The link preview of the live demo (`/app/demo`): scrapers run no script and every /app path is this one file, so
          there is no og:url. -->
@@ -27,7 +29,6 @@
     <link rel="apple-touch-icon" href="/app-icons/plastic-default-180.png" />
     <!-- The web app is an installable PWA (ADR 0079): one manifest for every /app path, the demo's too; its id and
          start_url are /app/, so an install from the demo opens the app. iOS reads the two meta tags on Add to Home Screen. -->
-    <link rel="manifest" href="/app/manifest.webmanifest" />
     <meta name="apple-mobile-web-app-capable" content="yes" />
     <meta name="mobile-web-app-capable" content="yes" />
     <meta name="apple-mobile-web-app-title" content="todopia" />

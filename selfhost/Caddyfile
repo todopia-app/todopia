@@ -20,7 +20,7 @@
 	# storage origin: attachments are served from this origin (below), which has its own policy. The sha256 is the
 	# theme boot script of web/app/index.html; web/src/app/theme-boot.test.ts checks it in both Caddyfiles.
 	@app not path /todopia-files/*
-	header @app Content-Security-Policy "default-src 'self'; script-src 'self' 'sha256-gOKl9qOyHGH6oeRsmQAlhXR2WsWEQlxYSkKgxczo4UI='; img-src 'self' https://images.unsplash.com blob: data:; media-src 'self' blob:; connect-src 'self' wss://{host} ws://{host}; frame-ancestors 'none'; base-uri 'self'; object-src 'none'; form-action 'self'"
+	header @app Content-Security-Policy "default-src 'self'; script-src 'self' 'sha256-uiIxXweCQ82kWqKRLo4B5Qnvc/dWWvg0XKQRdaMuQvM='; img-src 'self' https://images.unsplash.com blob: data:; media-src 'self' blob:; connect-src 'self' wss://{host} ws://{host}; frame-ancestors 'none'; base-uri 'self'; object-src 'none'; form-action 'self'"
 
 	root * /srv/web
 
