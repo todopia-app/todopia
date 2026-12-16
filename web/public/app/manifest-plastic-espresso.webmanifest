@@ -13,25 +13,25 @@
   "theme_color": "#f3f0eb",
   "icons": [
     {
-      "src": "/app-icons/plastic-espresso-pwa-192.png",
+      "src": "/app-icons/plastic-espresso-pwa-192.png?v=a992bf7e",
       "sizes": "192x192",
       "type": "image/png",
       "purpose": "any"
     },
     {
-      "src": "/app-icons/plastic-espresso-pwa-512.png",
+      "src": "/app-icons/plastic-espresso-pwa-512.png?v=336e3888",
       "sizes": "512x512",
       "type": "image/png",
       "purpose": "any"
     },
     {
-      "src": "/app-icons/plastic-espresso-pwa-maskable-192.png",
+      "src": "/app-icons/plastic-espresso-pwa-maskable-192.png?v=b246235e",
       "sizes": "192x192",
       "type": "image/png",
       "purpose": "maskable"
     },
     {
-      "src": "/app-icons/plastic-espresso-pwa-maskable-512.png",
+      "src": "/app-icons/plastic-espresso-pwa-maskable-512.png?v=4ad0a90f",
       "sizes": "512x512",
       "type": "image/png",
       "purpose": "maskable"

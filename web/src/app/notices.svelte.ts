@@ -62,7 +62,7 @@ export function createNotices(
       while (list.length > VISIBLE) dismiss(list[0]!.id);
       timers.set(
         id,
-        set(() => dismiss(id), LIFETIME[tone]),
+        set(() => dismiss(id), n.ms ?? LIFETIME[tone]),
       );
       return id;
     },

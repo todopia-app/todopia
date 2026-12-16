@@ -68,6 +68,8 @@ export interface AskOptions {
 export interface Notice {
   message: string;
   tone?: "info" | "error";
+  /** How long it shows, in ms; the tone's default otherwise (5 s info, 8 s error). */
+  ms?: number;
   action?: { label: string; command: VoidCommandId };
 }
 

@@ -30,6 +30,15 @@ describe("createNotices", () => {
     expect(n.list).toEqual([]);
   });
 
+  it("a notice may set its own lifetime (the installed app's icon hint, ADR 0079)", () => {
+    const n = make();
+    n.push({ message: "Read me", ms: 12_000 });
+    vi.advanceTimersByTime(11_999);
+    expect(n.list).toHaveLength(1);
+    vi.advanceTimersByTime(1);
+    expect(n.list).toHaveLength(0);
+  });
+
   it("shows at most three: a fourth push drops the oldest (and its timer)", () => {
     const n = make();
     const first = n.push({ message: "1" });

@@ -12,12 +12,12 @@ const html = readFileSync(join(here, "../../app/index.html"), "utf8");
 const caddyfiles = ["../../../deploy/Caddyfile", "../../../selfhost/Caddyfile"].map((p) => ({ p, text: readFileSync(join(here, p), "utf8") }));
 const scripts = [...html.matchAll(/<script>([\s\S]*?)<\/script>/g)].map((m) => m[1]!);
 
-function run(o: { mirror?: string | null; dark?: boolean; throws?: boolean; path?: string }) {
-  const root = { dataset: {} as Record<string, string>, style: { background: "" }, meta: { content: "" } };
+function run(o: { mirror?: string | null; icon?: string | null; dark?: boolean; throws?: boolean; path?: string }) {
+  const root = { dataset: {} as Record<string, string>, style: { background: "" }, meta: { content: "" }, manifest: { href: "/app/manifest.webmanifest" } };
   const localStorage = {
-    getItem: () => {
+    getItem: (key: string) => {
       if (o.throws) throw new Error("blocked");
-      return o.mirror ?? null;
+      return key === "tp.appIcon" ? (o.icon ?? null) : (o.mirror ?? null);
     },
   };
   const matchMedia = () => ({ matches: o.dark ?? false });
@@ -26,7 +26,7 @@ function run(o: { mirror?: string | null; dark?: boolean; throws?: boolean; path
     localStorage,
     matchMedia,
     // The page's `<meta name="theme-color">` (ADR 0079): the boot gives it the theme's page background.
-    { documentElement: root, querySelector: (q: string) => (q === "meta[name=theme-color]" ? root.meta : null) },
+    { documentElement: root, querySelector: (q: string) => (q === "meta[name=theme-color]" ? root.meta : q === "link[rel=manifest]" ? root.manifest : null) },
     location,
   );
   return root;
@@ -70,5 +70,18 @@ describe("the inline boot script", () => {
     const mirror = JSON.stringify({ theme: "", light: "light", dark: "dark", bg: {} });
     expect(run({ mirror, dark: true }).dataset.theme).toBe("dark");
     expect(run({ mirror, dark: false }).dataset.theme).toBe("light");
+  });
+
+  it("links the remembered app icon's manifest (ADR 0079), with or without a theme mirror", () => {
+    expect(run({ icon: "plastic-sakura" }).manifest.href).toBe("/app/manifest-plastic-sakura.webmanifest");
+    expect(run({ icon: "standard", mirror: JSON.stringify({ theme: "dark", light: "light", dark: "dark", bg: {} }) }).manifest.href).toBe(
+      "/app/manifest-standard.webmanifest",
+    );
+  });
+
+  it("keeps the base manifest without a remembered icon, for a name it does not trust, and on the demo", () => {
+    expect(run({}).manifest.href).toBe("/app/manifest.webmanifest");
+    expect(run({ icon: "../x" }).manifest.href).toBe("/app/manifest.webmanifest");
+    expect(run({ icon: "plastic-sakura", path: "/app/demo" }).manifest.href).toBe("/app/manifest.webmanifest");
   });
 });

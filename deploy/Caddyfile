@@ -20,19 +20,14 @@
 	# One CSP per response: every path's forbids framing, except the live demo's (ADR 0042), which the landing's hero
 	# frames from this same origin.
 	@demo path /app/demo /app/demo/
-	header @demo Content-Security-Policy "default-src 'self'; script-src 'self' 'sha256-uiIxXweCQ82kWqKRLo4B5Qnvc/dWWvg0XKQRdaMuQvM=' https://cdn.paddle.com {$TP_PADDLE_SANDBOX_ORIGINS}; style-src 'self' https://cdn.paddle.com {$TP_PADDLE_SANDBOX_ORIGINS}; img-src 'self' https://images.unsplash.com blob: data: {$TP_BLOB_ORIGIN} https://cdn.paddle.com {$TP_PADDLE_SANDBOX_ORIGINS}; media-src 'self' blob: {$TP_BLOB_ORIGIN}; connect-src 'self' wss://todopia.app {$TP_BLOB_ORIGIN} https://api.paddle.com {$TP_PADDLE_SANDBOX_ORIGINS}; frame-src 'self' https://buy.paddle.com https://cdn.paddle.com {$TP_PADDLE_SANDBOX_ORIGINS}; frame-ancestors 'self'; base-uri 'self'; object-src 'none'; form-action 'self'"
+	header @demo Content-Security-Policy "default-src 'self'; script-src 'self' 'sha256-oYrrq90DVyy28dMBLgU0qCsPtZWuW1G+rkMD6GH0ztY=' https://cdn.paddle.com {$TP_PADDLE_SANDBOX_ORIGINS}; style-src 'self' https://cdn.paddle.com {$TP_PADDLE_SANDBOX_ORIGINS}; img-src 'self' https://images.unsplash.com blob: data: {$TP_BLOB_ORIGIN} https://cdn.paddle.com {$TP_PADDLE_SANDBOX_ORIGINS}; media-src 'self' blob: {$TP_BLOB_ORIGIN}; connect-src 'self' wss://todopia.app {$TP_BLOB_ORIGIN} https://api.paddle.com {$TP_PADDLE_SANDBOX_ORIGINS}; frame-src 'self' https://buy.paddle.com https://cdn.paddle.com {$TP_PADDLE_SANDBOX_ORIGINS}; frame-ancestors 'self'; base-uri 'self'; object-src 'none'; form-action 'self'"
 	# robots.txt lets crawlers fetch the demo, so the landing renders with its frame; noindex keeps the frame itself (the
 	# app's shell) out of the results.
 	header @demo X-Robots-Tag "noindex"
 	@notdemo not path /app/demo /app/demo/
-	header @notdemo Content-Security-Policy "default-src 'self'; script-src 'self' 'sha256-uiIxXweCQ82kWqKRLo4B5Qnvc/dWWvg0XKQRdaMuQvM=' https://cdn.paddle.com {$TP_PADDLE_SANDBOX_ORIGINS}; style-src 'self' https://cdn.paddle.com {$TP_PADDLE_SANDBOX_ORIGINS}; img-src 'self' https://images.unsplash.com blob: data: {$TP_BLOB_ORIGIN} https://cdn.paddle.com {$TP_PADDLE_SANDBOX_ORIGINS}; media-src 'self' blob: {$TP_BLOB_ORIGIN}; connect-src 'self' wss://todopia.app {$TP_BLOB_ORIGIN} https://api.paddle.com {$TP_PADDLE_SANDBOX_ORIGINS}; frame-src 'self' https://buy.paddle.com https://cdn.paddle.com {$TP_PADDLE_SANDBOX_ORIGINS}; frame-ancestors 'none'; base-uri 'self'; object-src 'none'; form-action 'self'"
+	header @notdemo Content-Security-Policy "default-src 'self'; script-src 'self' 'sha256-oYrrq90DVyy28dMBLgU0qCsPtZWuW1G+rkMD6GH0ztY=' https://cdn.paddle.com {$TP_PADDLE_SANDBOX_ORIGINS}; style-src 'self' https://cdn.paddle.com {$TP_PADDLE_SANDBOX_ORIGINS}; img-src 'self' https://images.unsplash.com blob: data: {$TP_BLOB_ORIGIN} https://cdn.paddle.com {$TP_PADDLE_SANDBOX_ORIGINS}; media-src 'self' blob: {$TP_BLOB_ORIGIN}; connect-src 'self' wss://todopia.app {$TP_BLOB_ORIGIN} https://api.paddle.com {$TP_PADDLE_SANDBOX_ORIGINS}; frame-src 'self' https://buy.paddle.com https://cdn.paddle.com {$TP_PADDLE_SANDBOX_ORIGINS}; frame-ancestors 'none'; base-uri 'self'; object-src 'none'; form-action 'self'"
 
 	root * /srv/todopia/current/web
-
-	# The web app manifest (ADR 0079): its registered type, whatever MIME table the host's Caddy reads; revalidated as
-	# every /app path. The CSP's `default-src 'self'` covers `manifest-src`.
-	@manifest path /app/manifest.webmanifest
-	header @manifest Content-Type application/manifest+json
 
 	# immutable only for files that exist (a 404 must not be cached for a year)
 	@assets {
@@ -56,6 +51,15 @@
 	@backend path /api/* /sync/* /healthz /.well-known/assetlinks.json /.well-known/apple-app-site-association /try /try/* /go /go/* /lifetime /lifetime/* /mcp /oauth/* /.well-known/oauth-*
 	handle @backend {
 		reverse_proxy 127.0.0.1:8080
+	}
+
+	# The web app manifests (ADR 0079): the base one and one per app icon, the same app wearing that icon. Their own type
+	# (the host's MIME table may not know .webmanifest), revalidated as every /app path, and a 404 for a name that does
+	# not exist, never the SPA's HTML. The CSP's `default-src 'self'` covers `manifest-src`.
+	@manifest path /app/manifest.webmanifest /app/manifest-*.webmanifest
+	handle @manifest {
+		header Content-Type application/manifest+json
+		file_server
 	}
 
 	handle /app/* {

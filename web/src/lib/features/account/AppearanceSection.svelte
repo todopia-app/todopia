@@ -66,7 +66,7 @@
     <div class="picker"><ThemePicker {commands} {choice} {systemDark} {onpreview} /></div>
   </Group>
   <Group label="Icon" disabled={!loaded}>
-    <Row label="App icon" hint={choice.theme ? "The theme's icon in this tab and on your phone's home screen." : "The icon of the theme on screen in this tab, the light theme's on your phone's home screen."} stack>
+    <Row label="App icon" hint={choice.theme ? "The theme's icon in this tab, on your phone's home screen and on the installed app, where Chrome asks you to update it." : "The icon of the theme on screen in this tab, the light theme's on your phone's home screen and on the installed app, where Chrome asks you to update it."} stack>
       <AppIconPicker
         value={appIcon}
         {choice}

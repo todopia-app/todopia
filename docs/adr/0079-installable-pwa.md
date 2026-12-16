@@ -31,12 +31,32 @@
    square to its squircle with the rim and shadow, as for Chrome's own icon (checked 2026-12-16 on the owner's install
    and on real installs in Chromium 158). A plate drawn in the file (824 of 1024 with a transparent margin) looks the
    same on macOS but breaks Android, where a maskable icon must be opaque to its edge.
-   **The installed icon does not follow the theme.** A browser fixes an installed app's icon at install time and
-   refreshes it only from the manifest, which is one static file for everyone, never from the page; a per-user,
-   per-theme manifest would need the server to answer each account's theme and would change an installed icon only
-   when Chrome next re-reads it, after asking. The owner chose the one white plate (no per-theme manifest). The per-theme
-   icon of the tab and of Add to Home Screen on iOS (`ui/theme-icon.ts`, which Safari reads when the page is added)
-   stays as it is.
+   **The installed icon follows the app icon** (owner 2026-12-16, after trying a local prototype: "мне понравилось ...
+   давай попробуем затепловать эту версию в прод со сменной иконкой"; this reverses the same day's "one white plate").
+   A browser fixes an installed app's icon at install time and refreshes it only from a manifest a page links, so every
+   app icon (`appIconName`, the touch icon's: the Single theme or Match system's light pick, in the synced style) has
+   its own manifest, `/app/manifest-<name>.webmanifest`: the base manifest's fields (the same `id`, so the same app)
+   with that icon's files, `<name>-pwa-{192,512}.png` (`any`) and `<name>-pwa-maskable-{192,512}.png` (the white
+   plate), written by `generate.py pwa-themes`. The base `/app/manifest.webmanifest` (Standard) stays for a first
+   visit. The page links the icon's manifest:
+   - the boot script links the remembered one (`tp.appIcon`, a device key) before the first paint, so Chrome reads it
+     on every launch; the demo keeps the base one;
+   - the lazy app-icon chunk (`ui/theme-icon.ts` `linkAppManifest`) links a changed icon only once it has stayed the same
+     for 4 s (`ICON_SETTLE_MS`): trying themes one after another offers one update, and a first start links the
+     account's icon once its settings arrive, not the defaults' on the way. The demo, with no device store, links at once.
+   What Chrome (144+, checked in Chromium 158 on macOS) does with a changed manifest, with no throttle and no flag: an
+   icon that differs by 10 % or more turns the app window's ⋮ into "App update available"; its menu's Review app update
+   opens "Review logo update" (Ignore / Uninstall / Update), always with the latest linked icon (a second change before
+   the user answers replaces the first). A smaller difference (Mint after Default) is applied silently, at most once a
+   day (`--bypass-small-icon-diff-throttle` lifts that for testing). Update rewrites the shim's `app.icns` at once; the
+   Dock and ⌘Tab show it after the app is reopened. So in an installed window of desktop Chromium the chunk shows a
+   12 s toast when it links a new icon: "New app icon: if Chrome shows “App update available” at the top right, click
+   it, then Update. Your Dock shows it after you reopen todopia."; Settings → Appearance's App icon row says the
+   installed app follows it and that Chrome asks.
+   Icon URLs carry a version from their bytes (`?v=<sha256 prefix>`): Chrome treats an unchanged icon URL as immutable
+   and never fetches it again, so a redrawn icon reaches installed apps only under a new URL. The 29 icons' PWA files
+   add ~15 MB to the build (served by Caddy's file server as the other `public/` files, no Cache-Control of their own);
+   a browser fetches only the four files of the manifest it installs or updates to.
 5. **The title bar is the app's top bar** (owner 2026-12-16, after the installed window showed Chrome's white title
    bar over the dark app: "я бы хотел поставить наш header на этот верхний белый header чтобы было стильно";
    approved from screenshots). `display_override: ["window-controls-overlay"]`: when the overlay is on (Chrome opens a
@@ -62,7 +82,9 @@
    `Page.getInstallabilityErrors` on `/app/`, which answers no error with no service worker registered on the page
    (`/app/sw.js` is registered only when reminders ask for push). The service worker stays as A22 built it; offline
    work is a decision of its own.
-8. **Serving.** Production's and the self-host's Caddyfiles set `Content-Type: application/manifest+json` on the path
+8. **Serving.** Production's and the self-host's Caddyfiles serve the manifests (`/app/manifest.webmanifest`,
+   `/app/manifest-*.webmanifest`) in their own handler, a 404 for a name that does not exist (never the SPA), and set
+   `Content-Type: application/manifest+json` on the path
    (whatever MIME table the host's Caddy reads); the CSP's `default-src 'self'` covers `manifest-src`, and no
    `manifest-src` narrows it. `deploy/test-caddy.sh` asserts the type, the revalidation, the link, the CSP and the
    icons; `scripts/oss/test-selfhost.sh` the type on the self-host.

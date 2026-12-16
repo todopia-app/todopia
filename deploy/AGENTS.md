@@ -43,11 +43,12 @@ loader (`.paddle-loader`), so their rules are gone. The class name is Paddle.js'
   `text/xml`), so nothing sets them. The live demo (`/app/demo`) sends `X-Robots-Tag: noindex`: robots.txt lets crawlers
   fetch it so the landing renders, and the header keeps the frame itself out of the results. `test-caddy.sh` asserts both
   files, that every address the sitemap lists answers 200 here and sends no `X-Robots-Tag`, and the demo's header.
-- **The web app manifest** (`Caddyfile`, ADR 0079): `/app/manifest.webmanifest` is the build's file
-  (`web/public/app/`), served by `handle /app/*`'s `try_files` before the SPA fallback and revalidated with every `/app`
-  path; `@manifest` sets `Content-Type: application/manifest+json`, since the host's MIME table may not know
-  `.webmanifest`. The CSP's `default-src 'self'` covers `manifest-src`: never narrow it. `test-caddy.sh` asserts the type,
-  the revalidation, the app's link, the CSP and the four icons.
+- **The web app manifests** (`Caddyfile`, ADR 0079): `/app/manifest.webmanifest` and one per app icon,
+  `/app/manifest-<icon>.webmanifest`, the build's files (`web/public/app/`), served by their own `handle @manifest`
+  (before `handle /app/*`: a missing name is a 404, never the SPA's HTML) with `Content-Type: application/manifest+json`,
+  since the host's MIME table may not know `.webmanifest`, and revalidated with every `/app` path. The CSP's
+  `default-src 'self'` covers `manifest-src`: never narrow it. `test-caddy.sh` asserts the types, the revalidation, the
+  404, the app's link, the CSP and the icons (a per-icon manifest's versioned `?v=` icon too).
 - `fill-legal.sh <web-dist-dir>` — writes the seller's name, IDNO and address (`TP_LEGAL_NAME`, `TP_LEGAL_IDNO`, `TP_LEGAL_ADDRESS`; `scripts/deploy.sh` passes `.env`'s `LEGAL_*`) into the built `/privacy`, `/terms` and `/refund`, HTML-escaped, and fails if a `{{LEGAL_*}}` placeholder is left; `release.sh` checks the three values before the build and runs it on the release's `web/`. The repository never holds the values (open-source release spec §2.3); `web/src/landing/legal.test.ts` tests the script.
 - `todopia-server.service` — systemd unit (hardened, `MemoryMax=1G`).
 - `umami.service`, `umami.env.example` — Umami, the self-hosted visit statistics (hardened, `MemoryMax=512M`, `node

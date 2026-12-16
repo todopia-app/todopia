@@ -20,13 +20,9 @@
 	# storage origin: attachments are served from this origin (below), which has its own policy. The sha256 is the
 	# theme boot script of web/app/index.html; web/src/app/theme-boot.test.ts checks it in both Caddyfiles.
 	@app not path /todopia-files/*
-	header @app Content-Security-Policy "default-src 'self'; script-src 'self' 'sha256-uiIxXweCQ82kWqKRLo4B5Qnvc/dWWvg0XKQRdaMuQvM='; img-src 'self' https://images.unsplash.com blob: data:; media-src 'self' blob:; connect-src 'self' wss://{host} ws://{host}; frame-ancestors 'none'; base-uri 'self'; object-src 'none'; form-action 'self'"
+	header @app Content-Security-Policy "default-src 'self'; script-src 'self' 'sha256-oYrrq90DVyy28dMBLgU0qCsPtZWuW1G+rkMD6GH0ztY='; img-src 'self' https://images.unsplash.com blob: data:; media-src 'self' blob:; connect-src 'self' wss://{host} ws://{host}; frame-ancestors 'none'; base-uri 'self'; object-src 'none'; form-action 'self'"
 
 	root * /srv/web
-
-	# The web app manifest (ADR 0079), as production serves it; `default-src 'self'` covers `manifest-src`.
-	@manifest path /app/manifest.webmanifest
-	header @manifest Content-Type application/manifest+json
 
 	@assets {
 		path /assets/*
@@ -72,6 +68,15 @@
 	# The landing, the legal pages and the compare pages describe the todopia cloud: a self-hosted instance opens the app.
 	@landing path / /index.html /privacy /privacy/* /terms /terms/* /refund /refund/* /help /help/* /alternatives /alternatives/* /ai /ai/* /vs /vs/*
 	redir @landing /app/ 302
+
+	# The web app manifests (ADR 0079): the base one and one per app icon, the same app wearing that icon. Their own type
+	# (the host's MIME table may not know .webmanifest), revalidated as every /app path, and a 404 for a name that does
+	# not exist, never the SPA's HTML. The CSP's `default-src 'self'` covers `manifest-src`.
+	@manifest path /app/manifest.webmanifest /app/manifest-*.webmanifest
+	handle @manifest {
+		header Content-Type application/manifest+json
+		file_server
+	}
 
 	handle /app/* {
 		try_files {path} /app/index.html

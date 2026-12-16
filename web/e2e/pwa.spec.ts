@@ -35,7 +35,8 @@ test("the app links a manifest Chromium parses with the app's fields", async ({ 
   await expect(page.locator("[data-testid=shell]")).toBeVisible();
 
   const { url, errors, manifest } = await appManifest(page);
-  expect(new URL(url).pathname).toBe("/app/manifest.webmanifest");
+  // The base manifest or, once the app has mounted, its icon's own (ADR 0079): the same app either way.
+  expect(new URL(url).pathname).toMatch(/^\/app\/manifest(-[a-z]+(-[a-z]+)?)?\.webmanifest$/);
   expect(errors).toEqual([]);
   expect(manifest).toMatchObject({
     id: "/app/",
@@ -89,7 +90,8 @@ test("installing from the live demo opens the app, not the demo", async ({ page 
   await page.goto("/app/demo");
   await expect(page.getByRole("region", { name: "Calendar" })).toBeVisible();
   const { url, manifest } = await appManifest(page);
-  expect(new URL(url).pathname).toBe("/app/manifest.webmanifest");
+  // The base manifest or, once the app has mounted, its icon's own (ADR 0079): the same app either way.
+  expect(new URL(url).pathname).toMatch(/^\/app\/manifest(-[a-z]+(-[a-z]+)?)?\.webmanifest$/);
   expect(manifest).toMatchObject({ id: "/app/", start_url: "/app/" });
 });
 
@@ -161,4 +163,23 @@ test("nothing of the top bar drawn outside it drags the window in the overlay", 
       .map((el) => `${el.tagName.toLowerCase()}.${[...el.classList].join(".")}`);
   });
   expect(draggingOutside).toEqual([]);
+});
+
+test("the app links the remembered icon's manifest at boot, then the icon it wears once that has settled", async ({ page }) => {
+  await signedIn(page);
+  await page.addInitScript(() => {
+    if (!sessionStorage.getItem("seeded")) localStorage.setItem("tp.appIcon", "plastic-sakura");
+    sessionStorage.setItem("seeded", "1");
+  });
+  await page.goto("/app/");
+  await expect(page.locator("[data-testid=shell]")).toBeVisible();
+  // The boot script linked the remembered icon's manifest before the first paint: Chromium read that one.
+  expect(new URL((await appManifest(page)).url).pathname).toBe("/app/manifest-plastic-sakura.webmanifest");
+  const linked = () => page.evaluate(() => [document.querySelector("link[rel=manifest]")?.getAttribute("href"), localStorage.getItem("tp.appIcon")]);
+  // The account wears Plastic Default (the defaults): offered to the installed app only after the icon has settled.
+  expect(await linked()).toEqual(["/app/manifest-plastic-sakura.webmanifest", "plastic-sakura"]);
+  await expect.poll(linked, { timeout: 10_000 }).toEqual(["/app/manifest-plastic-default.webmanifest", "plastic-default"]);
+  await page.reload();
+  await expect(page.locator("[data-testid=shell]")).toBeVisible();
+  expect(new URL((await appManifest(page)).url).pathname).toBe("/app/manifest-plastic-default.webmanifest");
 });

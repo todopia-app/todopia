@@ -103,6 +103,16 @@ has /app/manifest.webmanifest '"start_url": "/app/"' || fail "/app/manifest.webm
 has /app/ '<link rel="manifest" href="/app/manifest.webmanifest"' || fail "/app/ does not link the manifest"
 grep -q "default-src 'self';" <<<"$(header /app/ content-security-policy)" || fail "/app/ CSP lacks default-src 'self'"
 if grep -q "manifest-src" <<<"$(header /app/ content-security-policy)"; then fail "/app/ CSP narrows manifest-src"; fi
+# One manifest per app icon (ADR 0079): the same type and revalidation; a name that does not exist is a 404, never the SPA.
+[ "$(status /app/manifest-plastic-sakura.webmanifest)" = 200 ] || fail "/app/manifest-plastic-sakura.webmanifest expected 200"
+header /app/manifest-plastic-sakura.webmanifest content-type | grep -qi 'application/manifest+json' \
+  || fail "/app/manifest-plastic-sakura.webmanifest is not application/manifest+json"
+header /app/manifest-plastic-sakura.webmanifest cache-control | grep -qi no-cache || fail "a per-icon manifest lacks no-cache"
+has /app/manifest-plastic-sakura.webmanifest '"id": "/app/"' || fail "a per-icon manifest is not the same app"
+[ "$(status /app/manifest-nope.webmanifest)" = 404 ] || fail "/app/manifest-nope.webmanifest expected 404"
+sakura_icon="$(curl -s "$base/app/manifest-plastic-sakura.webmanifest" | grep -o '/app-icons/plastic-sakura-pwa-maskable-512.png?v=[0-9a-f]*')"
+[ -n "$sakura_icon" ] || fail "the Sakura manifest lacks its versioned maskable icon"
+header "$sakura_icon" content-type | grep -qi 'image/png' || fail "$sakura_icon is not image/png"
 for icon in standard-192 standard-512 standard-maskable-192 standard-maskable-512; do
   header "/app-icons/$icon.png" content-type | grep -qi 'image/png' || fail "/app-icons/$icon.png is not image/png"
 done

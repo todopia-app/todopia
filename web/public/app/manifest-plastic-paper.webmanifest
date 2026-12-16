@@ -13,25 +13,25 @@
   "theme_color": "#f3f0eb",
   "icons": [
     {
-      "src": "/app-icons/plastic-paper-pwa-192.png",
+      "src": "/app-icons/plastic-paper-pwa-192.png?v=94e91c72",
       "sizes": "192x192",
       "type": "image/png",
       "purpose": "any"
     },
     {
-      "src": "/app-icons/plastic-paper-pwa-512.png",
+      "src": "/app-icons/plastic-paper-pwa-512.png?v=4df496ad",
       "sizes": "512x512",
       "type": "image/png",
       "purpose": "any"
     },
     {
-      "src": "/app-icons/plastic-paper-pwa-maskable-192.png",
+      "src": "/app-icons/plastic-paper-pwa-maskable-192.png?v=7a4fb2e8",
       "sizes": "192x192",
       "type": "image/png",
       "purpose": "maskable"
     },
     {
-      "src": "/app-icons/plastic-paper-pwa-maskable-512.png",
+      "src": "/app-icons/plastic-paper-pwa-maskable-512.png?v=12b03a4d",
       "sizes": "512x512",
       "type": "image/png",
       "purpose": "maskable"
