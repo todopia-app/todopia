@@ -354,17 +354,22 @@ func (q *Queries) AssistantLatestTaskZone(ctx context.Context, workspaceID pgtyp
 }
 
 const assistantListNames = `-- name: AssistantListNames :many
-SELECT id, name, kind FROM list WHERE workspace_id = $1 AND deleted_at IS NULL ORDER BY sort_key, id
+SELECT l.id, l.name, l.kind, l.parent_id, g.id AS live_goal_id
+FROM list l LEFT JOIN goal g ON g.id = l.goal_id AND g.deleted_at IS NULL
+WHERE l.workspace_id = $1 AND l.deleted_at IS NULL ORDER BY l.sort_key, l.id
 `
 
 type AssistantListNamesRow struct {
-	ID   pgtype.UUID
-	Name string
-	Kind string
+	ID         pgtype.UUID
+	Name       string
+	Kind       string
+	ParentID   pgtype.UUID
+	LiveGoalID pgtype.UUID
 }
 
-// find_tasks and create_tasks: the workspace's live lists, to match a list argument by id or name (create_tasks puts a
-// task without one in the Inbox, kind 'inbox').
+// find_tasks, create_tasks and update_tasks: the workspace's live lists, to match a list argument by id or name
+// (create_tasks puts a task without one in the Inbox, kind 'inbox'), with each list's parent and its goal when that
+// goal is live (the default goal of the tasks put there, ADR 0075).
 func (q *Queries) AssistantListNames(ctx context.Context, workspaceID pgtype.UUID) ([]AssistantListNamesRow, error) {
 	rows, err := q.db.Query(ctx, assistantListNames, workspaceID)
 	if err != nil {
@@ -374,7 +379,13 @@ func (q *Queries) AssistantListNames(ctx context.Context, workspaceID pgtype.UUI
 	var items []AssistantListNamesRow
 	for rows.Next() {
 		var i AssistantListNamesRow
-		if err := rows.Scan(&i.ID, &i.Name, &i.Kind); err != nil {
+		if err := rows.Scan(
+			&i.ID,
+			&i.Name,
+			&i.Kind,
+			&i.ParentID,
+			&i.LiveGoalID,
+		); err != nil {
 			return nil, err
 		}
 		items = append(items, i)
@@ -426,6 +437,31 @@ func (q *Queries) AssistantLists(ctx context.Context, workspaceID pgtype.UUID) (
 			return nil, err
 		}
 		items = append(items, i)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
+const assistantLiveGoalIDs = `-- name: AssistantLiveGoalIDs :many
+SELECT id FROM goal WHERE workspace_id = $1 AND deleted_at IS NULL
+`
+
+// update_tasks: the workspace's live goals (a task linked to none of them takes its new list's goal, ADR 0075).
+func (q *Queries) AssistantLiveGoalIDs(ctx context.Context, workspaceID pgtype.UUID) ([]pgtype.UUID, error) {
+	rows, err := q.db.Query(ctx, assistantLiveGoalIDs, workspaceID)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	var items []pgtype.UUID
+	for rows.Next() {
+		var id pgtype.UUID
+		if err := rows.Scan(&id); err != nil {
+			return nil, err
+		}
+		items = append(items, id)
 	}
 	if err := rows.Err(); err != nil {
 		return nil, err

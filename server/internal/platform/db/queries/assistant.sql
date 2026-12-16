@@ -305,9 +305,16 @@ WHERE tt.workspace_id = @workspace_id AND tt.task_id = ANY(@task_ids::uuid[]) AN
 ORDER BY g.sort_key, g.id;
 
 -- name: AssistantListNames :many
--- find_tasks and create_tasks: the workspace's live lists, to match a list argument by id or name (create_tasks puts a
--- task without one in the Inbox, kind 'inbox').
-SELECT id, name, kind FROM list WHERE workspace_id = $1 AND deleted_at IS NULL ORDER BY sort_key, id;
+-- find_tasks, create_tasks and update_tasks: the workspace's live lists, to match a list argument by id or name
+-- (create_tasks puts a task without one in the Inbox, kind 'inbox'), with each list's parent and its goal when that
+-- goal is live (the default goal of the tasks put there, ADR 0075).
+SELECT l.id, l.name, l.kind, l.parent_id, g.id AS live_goal_id
+FROM list l LEFT JOIN goal g ON g.id = l.goal_id AND g.deleted_at IS NULL
+WHERE l.workspace_id = $1 AND l.deleted_at IS NULL ORDER BY l.sort_key, l.id;
+
+-- name: AssistantLiveGoalIDs :many
+-- update_tasks: the workspace's live goals (a task linked to none of them takes its new list's goal, ADR 0075).
+SELECT id FROM goal WHERE workspace_id = $1 AND deleted_at IS NULL;
 
 -- name: AssistantAttachmentNames :many
 -- get_task: the names of the workspace's attachments among @ids (those a description refers to).

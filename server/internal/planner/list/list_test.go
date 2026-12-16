@@ -334,3 +334,29 @@ func TestValidateGoal(t *testing.T) {
 		}
 	})
 }
+
+// DefaultGoal is the goal a task created in or moved into a list takes (ADR 0075): the list's own, else the nearest
+// ancestor's; lists without a live goal are absent from goal.
+func TestDefaultGoal(t *testing.T) {
+	root, mid, leaf, other := uuid.New(), uuid.New(), uuid.New(), uuid.New()
+	g1, g2 := uuid.New(), uuid.New()
+	parent := map[uuid.UUID]*uuid.UUID{root: nil, mid: &root, leaf: &mid, other: nil}
+	cases := []struct {
+		name string
+		goal map[uuid.UUID]uuid.UUID
+		id   uuid.UUID
+		want *uuid.UUID
+	}{
+		{"own", map[uuid.UUID]uuid.UUID{leaf: g1}, leaf, &g1},
+		{"from the grandparent", map[uuid.UUID]uuid.UUID{root: g1}, leaf, &g1},
+		{"nearest wins", map[uuid.UUID]uuid.UUID{root: g1, mid: g2}, leaf, &g2},
+		{"none", map[uuid.UUID]uuid.UUID{root: g1}, other, nil},
+		{"an unknown list", map[uuid.UUID]uuid.UUID{root: g1}, uuid.New(), nil},
+	}
+	for _, c := range cases {
+		got := list.DefaultGoal(c.id, parent, c.goal)
+		if (got == nil) != (c.want == nil) || (got != nil && *got != *c.want) {
+			t.Errorf("%s: got %v, want %v", c.name, got, c.want)
+		}
+	}
+}

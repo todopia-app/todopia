@@ -28,7 +28,7 @@ var Groups = map[pb.EntityKind][][]string{
 	},
 	pb.EntityKind_ENTITY_KIND_LIST: {
 		listPlacePaths,
-		{"name"}, {"color"}, {"emoji"}, {"cover"},
+		{"name"}, {"color"}, {"emoji"}, {"cover"}, {"goal_id"},
 	},
 	pb.EntityKind_ENTITY_KIND_TAG: {
 		{"name"}, {"color"}, {"sort_key"},

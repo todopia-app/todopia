@@ -120,6 +120,8 @@ type creation struct {
 
 	lists []q.AssistantListNamesRow
 	inbox uuid.UUID
+	// goals is each list's default goal (ADR 0075).
+	goals listGoals
 	// tags is read when a task has tags.
 	tags      *tagBook
 	chains    map[uuid.UUID][]task.Task
@@ -188,6 +190,7 @@ func (t *toolset) newCreation(ctx context.Context, c Caller, in CreateIn) (*crea
 			b.inbox = l.ID.Bytes
 		}
 	}
+	b.goals = newListGoals(b.lists)
 	if b.inbox == uuid.Nil {
 		return nil, errors.New("create_tasks: the workspace has no Inbox")
 	}
@@ -255,6 +258,11 @@ func (b *creation) plan(ctx context.Context) error {
 	for i, it := range b.items {
 		b.place(it)
 		f := task.Facts{ListFound: true, ListLive: true, ListSameWS: true, AncestorIDs: it.ancestors, SubtreeHeight: 1}
+		// A task put in a list with a goal is a step of it (ADR 0075), as the web's task.create: a live goal of this
+		// workspace, read with the lists.
+		if it.t.GoalID = b.goals.of(it.t.ListID); it.t.GoalID != nil {
+			f.GoalChecked, f.GoalFound, f.GoalLive, f.GoalSameWS = true, true, true, true
+		}
 		if it.t.ParentTaskID != nil {
 			f.ParentFound, f.ParentLive, f.ParentSameWS, f.ParentListID = true, true, true, it.t.ListID
 		}
@@ -584,6 +592,9 @@ func createMutation(t task.Task) (*pb.Mutation, error) {
 	}
 	if t.RRule != "" {
 		paths = append(paths, "rrule", "repeat_mode")
+	}
+	if t.GoalID != nil { // its list's goal (ADR 0075)
+		paths = append(paths, "goal_id")
 	}
 	paths = append(paths, "sort_key")
 	return &pb.Mutation{Entity: pb.EntityKind_ENTITY_KIND_TASK, Id: p.Id, Op: pb.Op_OP_CREATE,

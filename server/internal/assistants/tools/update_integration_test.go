@@ -971,3 +971,33 @@ func TestUpdateReopenMovesFirst(t *testing.T) {
 		t.Fatalf("Ship's parent %v, want Launch", p)
 	}
 }
+
+// update_tasks moving a task into a list with a goal links it to the goal unless it has a live goal of its own; a
+// move within the list writes no goal (ADR 0075).
+func TestUpdateMoveTakesTheListGoal(t *testing.T) {
+	e := newEnv(t)
+	a := e.account()
+	goal, other, launch, plain, owned, stays := uuid.New(), uuid.New(), uuid.New(), uuid.New(), uuid.New(), uuid.New()
+	mkGoal := func(id uuid.UUID, title string) *pb.Mutation {
+		return &pb.Mutation{ClientMutId: uuid.NewString(), Entity: pb.EntityKind_ENTITY_KIND_GOAL, Id: id.String(), Op: pb.Op_OP_CREATE,
+			Mask:  mask("title", "color", "start_date", "target_value", "sort_key"),
+			Patch: &pb.Mutation_Goal{Goal: &pb.Goal{Title: title, Color: "green", StartDate: "2026-12-01", TargetValue: 100, SortKey: "a" + title}}}
+	}
+	l := newList(launch, uuid.Nil, "Launch", "", "b")
+	l.GetList().GoalId = goal.String()
+	l.Mask.Paths = append(l.Mask.Paths, "goal_id")
+	e.apply(a, mkGoal(goal, "todopia"), mkGoal(other, "other"), l,
+		task(plain, a.inbox, "Plain"), task(owned, a.inbox, "Owned", stepOf(other)), task(stays, launch, "Stays"))
+	cs := e.connect(a.token, "")
+	e.update(cs, []map[string]any{{"id": plain.String(), "list": "Launch"}, {"id": owned.String(), "list": "Launch"}})
+	if g := e.stored(plain.String()).GoalID; g == nil || *g != goal {
+		t.Fatalf("plain: goal %v, want the list's", g)
+	}
+	if g := e.stored(owned.String()).GoalID; g == nil || *g != other {
+		t.Fatalf("owned: goal %v, want its own", g)
+	}
+	e.update(cs, []map[string]any{{"id": stays.String(), "list": "Launch", "parent": ""}})
+	if g := e.stored(stays.String()).GoalID; g != nil {
+		t.Fatalf("a task already in the list was linked: %v", g)
+	}
+}

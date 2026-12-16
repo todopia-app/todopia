@@ -141,10 +141,14 @@ type update struct {
 
 	listRows []q.AssistantListNamesRow
 	lists    map[uuid.UUID]bool
-	tags     *tagBook
-	w        *world
-	items    []*updateItem
-	steps    []updateStep
+	// goals is each list's default goal and liveGoals the workspace's live goals (ADR 0075: a task moved into a list
+	// without a live goal takes the list's).
+	goals     listGoals
+	liveGoals map[uuid.UUID]bool
+	tags      *tagBook
+	w         *world
+	items     []*updateItem
+	steps     []updateStep
 	// merge is the step a patch's field groups write their row's UPDATE into (R27: one masked UPDATE of the union of
 	// their paths); -1 when none is open.
 	merge int
@@ -201,6 +205,15 @@ func (t *toolset) newUpdate(ctx context.Context, c Caller, in UpdateIn) (*update
 	}
 	for _, l := range u.listRows {
 		u.lists[l.ID.Bytes] = true
+	}
+	u.goals = newListGoals(u.listRows)
+	goals, err := t.q.AssistantLiveGoalIDs(ctx, ws)
+	if err != nil {
+		return nil, fmt.Errorf("update_tasks: goals: %w", err)
+	}
+	u.liveGoals = make(map[uuid.UUID]bool, len(goals))
+	for _, g := range goals {
+		u.liveGoals[g.Bytes] = true
 	}
 	if u.tags, err = t.readTags(ctx, c.WorkspaceID); err != nil {
 		return nil, fmt.Errorf("update_tasks: %w", err)
@@ -756,6 +769,13 @@ func (u *update) move(i int, h task.Task, listArg, parentArg *string) error {
 	}
 	x := h
 	x.ListID, x.ParentTaskID, x.SortKey = listID, parent, key
+	// Moved into another list without a live goal: a step of that list's goal (ADR 0075), as the web's placeTask.
+	if listID != h.ListID && (h.GoalID == nil || !u.liveGoals[*h.GoalID]) {
+		if g := u.goals.of(listID); g != nil {
+			x.GoalID = g
+			paths = append(paths, "goal_id")
+		}
+	}
 	if err := u.field(i, repeat.Edit{Op: planner.OpUpdate, Task: x, Paths: paths}); err != nil {
 		return err
 	}
@@ -1394,9 +1414,10 @@ func (u *update) check(i int) error {
 			}
 		}
 		if task.GoalChanged(prev, &r) {
-			// Only a repeat copy links a goal here (planner/repeat copyOf, goals spec §4.3): its series' goal, a goal of
-			// this workspace (a goal's purge clears its tasks' links). A create keeps even a trashed goal's link.
-			f.GoalChecked, f.GoalFound, f.GoalSameWS = true, true, true
+			// A repeat copy links its series' goal (planner/repeat copyOf, goals spec §4.3), a goal of this workspace (a
+			// goal's purge clears its tasks' links; a create keeps even a trashed goal's link); a move links its new
+			// list's live goal (ADR 0075).
+			f.GoalChecked, f.GoalFound, f.GoalSameWS, f.GoalLive = true, true, true, u.liveGoals[*r.GoalID]
 		}
 		n := r
 		task.Normalize(&n, prev, f, u.now)
@@ -1668,6 +1689,8 @@ func writePaths(dst *task.Task, src task.Task, paths []string) error {
 			dst.Reminders = slices.Clone(src.Reminders)
 		case "cover":
 			dst.Cover = src.Cover
+		case "goal_id":
+			dst.GoalID = src.GoalID
 		default:
 			return fmt.Errorf("no projection of the path %q", p)
 		}

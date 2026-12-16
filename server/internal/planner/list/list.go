@@ -192,3 +192,20 @@ func sameID(a, b *uuid.UUID) bool {
 	}
 	return *a == *b
 }
+
+// DefaultGoal is the goal a task created in list id, or moved into it without a live goal, takes (ADR 0075): the
+// list's own goal, else the nearest ancestor list's; nil for none. goal holds only the lists whose goal is live; parent
+// is each known list's parent (nil at the top). The walk stops at an unknown list and after planner.MaxDepth levels.
+func DefaultGoal(id uuid.UUID, parent map[uuid.UUID]*uuid.UUID, goal map[uuid.UUID]uuid.UUID) *uuid.UUID {
+	for range planner.MaxDepth {
+		if g, ok := goal[id]; ok {
+			return &g
+		}
+		p, ok := parent[id]
+		if !ok || p == nil {
+			return nil
+		}
+		id = *p
+	}
+	return nil
+}

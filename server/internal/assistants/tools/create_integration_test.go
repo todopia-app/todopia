@@ -764,3 +764,41 @@ func TestCreateTasksRepeat(t *testing.T) {
 		t.Fatalf("Water plants' mode %q", got.RepeatMode)
 	}
 }
+
+// A task create_tasks puts in a list with a goal takes the goal (ADR 0075): the list's own or its parent list's; a
+// subtask too (it is in its parent's list); a list whose goal is in Trash links nothing.
+func TestCreateTasksTakeTheListGoal(t *testing.T) {
+	e := newEnv(t)
+	a := e.account()
+	goal, old, launch, sub, quiet := uuid.New(), uuid.New(), uuid.New(), uuid.New(), uuid.New()
+	mkGoal := func(id uuid.UUID, title string) *pb.Mutation {
+		return &pb.Mutation{ClientMutId: uuid.NewString(), Entity: pb.EntityKind_ENTITY_KIND_GOAL, Id: id.String(), Op: pb.Op_OP_CREATE,
+			Mask:  mask("title", "color", "start_date", "target_value", "sort_key"),
+			Patch: &pb.Mutation_Goal{Goal: &pb.Goal{Title: title, Color: "green", StartDate: "2026-12-01", TargetValue: 100, SortKey: "a" + title}}}
+	}
+	withGoal := func(m *pb.Mutation, g uuid.UUID) *pb.Mutation {
+		m.GetList().GoalId = g.String()
+		m.Mask.Paths = append(m.Mask.Paths, "goal_id")
+		return m
+	}
+	e.apply(a, mkGoal(goal, "todopia"), mkGoal(old, "old"),
+		withGoal(newList(launch, uuid.Nil, "Launch", "", "b"), goal), newList(sub, launch, "Posts", "", "c"),
+		withGoal(newList(quiet, uuid.Nil, "Quiet", "", "d"), old),
+		&pb.Mutation{ClientMutId: uuid.NewString(), Entity: pb.EntityKind_ENTITY_KIND_GOAL, Id: old.String(), Op: pb.Op_OP_DELETE, TrashBatchId: uuid.NewString()})
+	out := e.create(e.connect(a.token, ""), []map[string]any{
+		{"ref": "p", "title": "Release", "list": "Launch"},
+		{"title": "Notes", "parent": "p"},
+		{"title": "Post", "list": "Posts"},
+		{"title": "Calm", "list": "Quiet"},
+		{"title": "Elsewhere"},
+	})
+	if len(out.Done) != 5 {
+		t.Fatalf("done %+v", out.Done)
+	}
+	for i, want := range []*uuid.UUID{&goal, &goal, &goal, nil, nil} {
+		got := e.stored(out.Done[i].ID).GoalID
+		if (got == nil) != (want == nil) || (got != nil && *got != *want) {
+			t.Errorf("%s: goal %v, want %v", out.Done[i].Title, got, want)
+		}
+	}
+}
