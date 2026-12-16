@@ -61,7 +61,7 @@ assistants' lazy section to the settings screen (+0.13 KB on the branch, at its 
 
 1. **The app shell budget is 206.5 KB gz** (`web/.size-limit.json` "app shell", 206 KB before): the merged 206.36 KB
    plus the ±0.08 KB jitter of the chunk names, rounded up to the next 0.25 KB.
-2. **Lazy budgets:** `connect` (the consent chunk with its sheet, the marks' and the client's chunks) 4.5 KB (4.08 KB);
+2. **Lazy budgets:** `connect` (the consent chunk with its sheet, the marks' and the client's chunks) 4.5 KB (4.08 KB; 5 KB since [ADR 0078](0078-connect-chunk-budget.md));
    `dialog hosts` 3 KB → 3.25 KB (3.01 KB merged).
 3. **The lazy-chunk discipline stays:** the assistants' section, steps and consent page never enter the shell
    (`scripts/check-entry.mjs` `assistantsSources`, `connectSources`).
