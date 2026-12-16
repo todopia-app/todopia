@@ -61,7 +61,7 @@
 
   /** The server no longer has the request: expired, answered already, or never one (spec §3.1: 404 on read, 410 on answer). */
   const gone = (code: AssistantErrorCode | undefined) => code === "expired" || code === "not_found";
-  const where = (c: ClientInfo) => (c.native ? "an app on this computer" : c.known ? c.host : `an app at ${c.host}`);
+  const where = (c: ClientInfo) => (c.native ? "An app on this computer" : c.known ? c.host : `An app at ${c.host}`);
 
   /** Loads the request; `again`: "Try again", whose button "Loading…" replaces (on mount the dialog places focus itself). */
   async function load(again = false) {
@@ -95,31 +95,47 @@
   }
 </script>
 
-<Dialog labelledby={titleId} {onclose}>
+<Dialog labelledby={titleId} size="xs" {onclose}>
   <div class="consent" bind:this={box}>
     {#if asking && !gone(failure)}
-      <AssistantMark known={asking.known} size="lg" />
+      <!-- Who connects to what: the assistant's mark, a dotted bridge, todopia's logo. -->
+      <div class="bridge" aria-hidden="true">
+        <AssistantMark known={asking.known} size="lg" />
+        <span class="dots"><i></i><i></i><i></i></span>
+        <span class="app"><img src="/logo.webp" alt="" draggable="false" /></span>
+      </div>
       <div class="who">
-        <h2 class="title" id={titleId} tabindex="-1" data-line="title">{asking.name} wants to use your todopia</h2>
+        <h2 class="title" id={titleId} tabindex="-1" data-line="title">Connect {asking.name} to todopia</h2>
         <p class="note">{where(asking)}</p>
       </div>
       {#if done}
-        <p class="line" role="status" tabindex="-1" data-line="done">Done — go back to {asking.name}.</p>
+        <p class="line done" role="status" tabindex="-1" data-line="done">Done — go back to {asking.name}.</p>
       {:else}
         {#if !asking.known}<p class="line caution">Only allow apps you trust.</p>{/if}
-        <p class="line">It will be able to see your tasks, lists, tags and calendar.</p>
-        {#if canWrite}
-          <label class="line write">
-            <!-- `checked` + `onchange`, not `bind:checked`: the binding's runtime helper would land in the shell's shared chunk. -->
-            <input type="checkbox" role="switch" class="switch" checked={write} disabled={busy} onchange={(e) => (write = e.currentTarget.checked)} />
-            Let it create and change tasks — every change can be undone in Settings.
-          </label>
-        {/if}
+        <ul class="grants">
+          <li class="grant">
+            <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12z" /><circle cx="12" cy="12" r="3" /></svg>
+            <span class="text"><span class="name">View tasks, lists, tags &amp; calendar</span></span>
+            <span class="badge">Always</span>
+          </li>
+          {#if canWrite}
+            <li class="grant">
+              <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 20h9" /><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4z" /></svg>
+              <label class="text" for="{titleId}-write">
+                <span class="name" id="{titleId}-write-name">Create and edit tasks</span>
+                <span class="hint" id="{titleId}-write-hint">Every change can be undone in Settings</span>
+              </label>
+              <!-- `checked` + `onchange`, not `bind:checked`: the binding's runtime helper would land in the shell's shared chunk. -->
+              <input id="{titleId}-write" type="checkbox" role="switch" class="switch" aria-labelledby="{titleId}-write-name" aria-describedby="{titleId}-write-hint" checked={write} disabled={busy} onchange={(e) => (write = e.currentTarget.checked)} />
+            </li>
+          {/if}
+        </ul>
         {#if refused}<p class="line alert" role="alert" tabindex="-1" data-line="refused">{errorText(refused)}</p>{/if}
         <div class="actions">
-          <Button variant="primary" disabled={busy} onclick={() => answer(true)}>Allow</Button>
           <Button disabled={busy} onclick={() => answer(false)}>Cancel</Button>
+          <Button variant="primary" disabled={busy} onclick={() => answer(true)}>Allow</Button>
         </div>
+        <p class="trust">You can disconnect it anytime in Settings → AI assistants.</p>
       {/if}
     {:else}
       <h2 class="title" id={titleId}>Connect an assistant</h2>
@@ -144,6 +160,43 @@
     display: flex;
     flex-direction: column;
     gap: var(--space-4);
+    text-align: center;
+  }
+  .bridge {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: var(--space-3);
+    padding-top: var(--space-1);
+  }
+  .bridge :global(.mark),
+  .app {
+    border: 1px solid var(--border);
+  }
+  .app {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 2.5rem;
+    height: 2.5rem;
+    border-radius: var(--radius-md);
+    background: var(--muted);
+  }
+  .app img {
+    width: 1.5rem;
+    height: 1.5rem;
+    object-fit: contain;
+  }
+  .dots {
+    display: inline-flex;
+    gap: 4px;
+  }
+  .dots i {
+    width: 3px;
+    height: 3px;
+    border-radius: 50%;
+    background: var(--muted-foreground);
+    opacity: 0.5;
   }
   .who {
     display: flex;
@@ -173,16 +226,78 @@
   .alert {
     color: var(--pop-red-ink);
   }
-  .write {
+  /* What it gets, one row a permission, in one inset box. */
+  .grants {
+    margin: 0;
+    padding: 0;
+    list-style: none;
+    border: 1px solid var(--border);
+    border-radius: var(--radius-lg);
+    background: color-mix(in oklab, var(--muted) 50%, transparent);
+    text-align: start;
+  }
+  .grant {
     display: flex;
-    align-items: flex-start;
+    align-items: center;
     gap: var(--space-3);
+    min-height: 2.75rem;
+    padding: var(--space-3) var(--space-4);
+  }
+  .grant + .grant {
+    border-top: 1px solid var(--border);
+  }
+  .icon {
+    flex: none;
+    width: 1rem;
+    height: 1rem;
+    fill: none;
+    stroke: var(--muted-foreground);
+    stroke-width: 2;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+  }
+  .text {
+    display: flex;
+    flex: 1;
+    flex-direction: column;
+    gap: 2px;
+    min-width: 0;
+  }
+  label.text {
     cursor: var(--cursor-hand);
   }
+  .name {
+    font-size: var(--text-14);
+    font-weight: 500;
+  }
+  .hint {
+    font-size: var(--text-12);
+    color: var(--muted-foreground);
+  }
+  .badge {
+    flex: none;
+    padding: 2px var(--space-2);
+    border-radius: var(--radius-sm);
+    background: var(--muted);
+    color: var(--muted-foreground);
+    font-size: var(--text-12);
+  }
   .actions {
-    display: flex;
-    flex-wrap: wrap;
+    display: grid;
+    grid-template-columns: 1fr 1fr;
     gap: var(--space-2);
+  }
+  .actions :global(.btn) {
+    width: 100%;
+    height: 2.25rem;
+  }
+  .actions:has(> :global(:only-child)) {
+    grid-template-columns: 1fr;
+  }
+  .trust {
+    margin: calc(-1 * var(--space-1)) 0 0;
+    font-size: var(--text-12);
+    color: var(--muted-foreground);
   }
   /* The settings' switch (`features/account/Switch`, out of reach of this feature): a native checkbox drawn as a track
      with a knob. */
@@ -190,7 +305,7 @@
     appearance: none;
     position: relative;
     flex: none;
-    width: 2.25rem;
+    width: 2.125rem;
     height: 1.25rem;
     margin: 0;
     border-radius: var(--radius-control);
@@ -217,7 +332,7 @@
     background: var(--primary);
   }
   .switch:checked::after {
-    translate: 1rem 0;
+    translate: 0.875rem 0;
   }
   @media (prefers-reduced-motion: reduce) {
     .switch,

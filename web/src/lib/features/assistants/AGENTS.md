@@ -50,14 +50,16 @@ by a groove of `--background`, muted 12 px titles, 13 px text as the other setti
   "". Empty: "No changes in the last 30 days."; the first page's failure replaces the list, a later page's shows under it
   and "Show more" tries again.
 - `ConsentPage {request, onclose, client?, zone?, assign?}` — the consent route's page, a `ui` `Dialog` over the planner
-  (`labelledby` its own heading, no ×): loads `client.request(request)` on mount ("Loading…"). Loaded: the mark
-  (`AssistantMark`), the heading "{name} wants to use your todopia" (the server's name: for an unknown app that claims a known
-  assistant's name, "an app calling itself “Claude”"), the host line (`host` for a known assistant, "an app at
-  {host}" for another, "an app on this computer" when `native`), "Only allow apps you trust." when there is no `known`,
-  "It will be able to see your tasks, lists, tags and calendar.", the write switch (a native checkbox, `role="switch"`,
-  named by its label "Let it create and change tasks — every change can be undone in Settings.", on) only when the
-  request's `scopes` hold `tasks:write` (the server grants it only when asked and switched on; a read-only request sends
-  `write: false`), and Allow (primary) / Cancel. Each posts `client.decide(request, {allow, write, zone})` (both buttons
+  (`labelledby` its own heading, no ×, `size="xs"`; centred, polish 2026-12-16): loads `client.request(request)` on mount
+  ("Loading…"). Loaded: the bridge (the assistant's `AssistantMark`, three dots, todopia's `/logo.webp` on a tile; decorative),
+  the heading "Connect {name} to todopia" (the server's name: for an unknown app that claims a known assistant's name, "an
+  app calling itself “Claude”"), the host line (`host` for a known assistant, "An app at {host}" for another, "An app on
+  this computer" when `native`), "Only allow apps you trust." when there is no `known`, the grants box (a list, one row a
+  permission): "View tasks, lists, tags & calendar" with an "Always" badge, and only when the request's `scopes` hold
+  `tasks:write` "Create and edit tasks" over "Every change can be undone in Settings" with the write switch at the row's
+  end (a native checkbox, `role="switch"`, named by the first line and described by the second, on; the server grants it
+  only when asked and switched on; a read-only request sends `write: false`), then Cancel / Allow (primary) as two equal
+  columns and "You can disconnect it anytime in Settings → AI assistants." Each posts `client.decide(request, {allow, write, zone})` (both buttons
   and the switch disabled while in flight, a second answer ignored),
   then `assign(redirect)` and "Done — go back to {name}." (`role="status"`); a failed answer is a `role="alert"` line
   (`errorText`) with the buttons offered again. A request the server no longer has (`not_found` on read — expired,

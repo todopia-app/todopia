@@ -13,7 +13,7 @@ import { AUTH_ORIGIN } from "./stack";
 // the whole authorization server and the tools.
 
 const NAME = "Test Agent";
-const consent = (page: Page) => page.getByRole("dialog", { name: `${NAME} wants to use your todopia` });
+const consent = (page: Page) => page.getByRole("dialog", { name: `Connect ${NAME} to todopia` });
 const settings = (page: Page) => page.getByRole("dialog", { name: "Settings" });
 const tour = (page: Page) => page.getByRole("dialog", { name: "Welcome to todopia" });
 
@@ -36,9 +36,9 @@ test("an assistant connects, creates a task, and its change is undone", async ({
   await expect(tab).toHaveURL(/\/app\/connect\/[0-9a-f-]{36}$/);
   const dialog = consent(tab);
   await expect(dialog).toBeVisible();
-  await expect(dialog.getByText("an app on this computer", { exact: true })).toBeVisible();
+  await expect(dialog.getByText("An app on this computer", { exact: true })).toBeVisible();
   await expect(dialog.getByText("Only allow apps you trust.")).toBeVisible();
-  await expect(dialog.getByRole("switch", { name: "Let it create and change tasks — every change can be undone in Settings." })).toBeChecked();
+  await expect(dialog.getByRole("switch", { name: "Create and edit tasks" })).toBeChecked();
   await dialog.getByRole("button", { name: "Allow", exact: true }).click();
 
   // The browser goes back to the assistant with the code.

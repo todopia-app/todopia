@@ -19,8 +19,8 @@ const STRANGER: ClientInfo = { name: "Planner Bot", host: "example.com", native:
 const CLAUDE_CODE: ClientInfo = { name: "Claude Code", host: "", known: "claude-code", native: true, selfDeclared: false };
 const LOCAL_TOOL: ClientInfo = { name: "my-script", host: "", native: true, selfDeclared: true };
 
-const SEES = "It will be able to see your tasks, lists, tags and calendar.";
-const SWITCH = "Let it create and change tasks — every change can be undone in Settings.";
+const SEES = "View tasks, lists, tags & calendar";
+const SWITCH = "Create and edit tasks";
 const CAUTION = "Only allow apps you trust.";
 const EXPIRED = "This request has expired. Start again from your assistant.";
 
@@ -34,7 +34,7 @@ function setup(o: { client?: ClientInfo; scopes?: string[]; request?: Assistants
   return { request, decide, assign, onclose, view };
 }
 
-const heading = (name: string) => page.getByRole("heading", { name: `${name} wants to use your todopia` });
+const heading = (name: string) => page.getByRole("heading", { name: `Connect ${name} to todopia` });
 /** Focus is inside the consent dialog, where its own `Esc` and `Tab` handling sees the keys. */
 const focusInDialog = () => document.querySelector('[role="dialog"]')?.contains(document.activeElement) ?? false;
 const allow = () => page.getByRole("button", { name: "Allow", exact: true });
@@ -43,7 +43,7 @@ const cancel = () => page.getByRole("button", { name: "Cancel", exact: true });
 describe("ConsentPage", () => {
   it("names a known assistant by its name and host, says what it will see, and offers the write switch on", async () => {
     const { request } = setup();
-    await expect.element(page.getByRole("dialog", { name: "Claude wants to use your todopia" })).toBeVisible();
+    await expect.element(page.getByRole("dialog", { name: "Connect Claude to todopia" })).toBeVisible();
     expect(request).toHaveBeenCalledWith(REQUEST);
     await expect.element(heading("Claude")).toBeVisible();
     await expect.element(page.getByText("claude.ai", { exact: true })).toBeVisible();
@@ -57,21 +57,21 @@ describe("ConsentPage", () => {
   it("an unknown app shows its own name, an app at its host, and the caution line", async () => {
     setup({ client: STRANGER });
     await expect.element(heading("Planner Bot")).toBeVisible();
-    await expect.element(page.getByText("an app at example.com", { exact: true })).toBeVisible();
+    await expect.element(page.getByText("An app at example.com", { exact: true })).toBeVisible();
     await expect.element(page.getByText(CAUTION)).toBeVisible();
   });
 
   it("an app on this computer says so: no host, and the caution line only when it is not a known assistant", async () => {
     setup({ client: CLAUDE_CODE });
     await expect.element(heading("Claude Code")).toBeVisible();
-    await expect.element(page.getByText("an app on this computer", { exact: true })).toBeVisible();
+    await expect.element(page.getByText("An app on this computer", { exact: true })).toBeVisible();
     expect(page.getByText(CAUTION).elements()).toHaveLength(0);
   });
 
   it("an unknown app on this computer gets the caution line too", async () => {
     setup({ client: LOCAL_TOOL });
     await expect.element(heading("my-script")).toBeVisible();
-    await expect.element(page.getByText("an app on this computer", { exact: true })).toBeVisible();
+    await expect.element(page.getByText("An app on this computer", { exact: true })).toBeVisible();
     await expect.element(page.getByText(CAUTION)).toBeVisible();
   });
 

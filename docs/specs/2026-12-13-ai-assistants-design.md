@@ -133,17 +133,22 @@ The assistant opens the browser at todopia's authorization address. The server c
 browser to `/app/connect/<request>` (a route of the app, its own lazy chunk). Signed out, the person signs in or signs
 up there first (the existing auth screens, returning to the route). Then:
 
-> **Claude wants to use your todopia**
+> [Claude] · · · [todopia]
+> **Connect Claude to todopia**
 > claude.ai
 >
-> It will be able to see your tasks, lists, tags and calendar.
-> [switch, on] Let it create and change tasks — every change can be undone in Settings.
+> | View tasks, lists, tags & calendar — *Always* |
+> | Create and edit tasks / Every change can be undone in Settings — [switch, on] |
 >
-> [Allow]  [Cancel]
+> [Cancel]  [Allow]
+> You can disconnect it anytime in Settings → AI assistants.
+
+(Layout polish 2026-12-16: a narrow centred card, the grants in one inset box; it was a heading "Claude wants to use your
+todopia", a sentence and a switch line.)
 
 - The name and mark come from a list of known assistants matched by their client id / redirect host (Claude,
-  ChatGPT, Gemini, the known CLIs and editors). Any other client shows its self-declared name with "an app at
-  example.com" and a caution line ("Only allow apps you trust."); a loopback redirect shows "an app on this
+  ChatGPT, Gemini, the known CLIs and editors). Any other client shows its self-declared name with "An app at
+  example.com" and a caution line ("Only allow apps you trust."); a loopback redirect shows "An app on this
   computer". A client not known whose own name reads as a known assistant's (any case or width, marks, invisible characters, look-alike letters) is "an app calling itself
   “Claude”"; an https redirect's host must be ASCII (an internationalised one in its punycode form), so a look-alike
   host never reads as a known one (R52).
@@ -379,7 +384,7 @@ current help pages on the day they are written.
 ## Calls the agent made (for the owner to check)
 
 - Settings → AI assistants in the Account group, plus `⌘K`; the consent page inside the app.
-- "Let it create and change tasks" on by default; view-only is the switch turned off.
+- "Create and edit tasks" on by default; view-only is the switch turned off.
 - One connection per account for a hosted assistant (Claude, ChatGPT, Gemini), replaced on reconnect; one per
   approval for an assistant on a computer, so each laptop is its own row.
 - The time zone: the call's, else the settings', else the browser's at Allow (stored on the connection), else the

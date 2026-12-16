@@ -10,7 +10,7 @@
   // it. Do not put a transform on a dialog ancestor: menus inside use `position: fixed`.
   //
   // Look, by props (settings polish 2026-11-21: generic props, not one size per screen):
-  // - `size`: the width on the scale `sm` 512 px (the default), `md` 640, `lg` 720, `xl` 880 (never wider than the
+  // - `size`: the width on the scale `xs` 416 px (a short confirmation card), `sm` 512 px (the default), `md` 640, `lg` 720, `xl` 880 (never wider than the
   //   viewport);
   // - `height`: a fixed height (a CSS length, never taller than the viewport), so switching content never moves the
   //   panel; without it the panel grows with its content;
@@ -42,7 +42,7 @@
     onclose,
     children,
   }: {
-    size?: "sm" | "md" | "lg" | "xl";
+    size?: "xs" | "sm" | "md" | "lg" | "xl";
     height?: string;
     placement?: "center" | "top";
     padding?: "frame" | "none";
@@ -175,6 +175,9 @@
     color: var(--card-foreground);
     box-shadow: var(--shadow-xl);
     outline: none;
+  }
+  .panel.xs {
+    width: min(26rem, 100%);
   }
   .panel.md {
     width: min(40rem, 100%);

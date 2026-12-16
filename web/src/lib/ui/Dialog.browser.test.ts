@@ -9,9 +9,9 @@ import NestedDialogHarness from "../../../test/NestedDialogHarness.svelte";
 const body = createRawSnippet(() => ({ render: () => `<p>Body</p>` }));
 
 describe("Dialog", () => {
-  it("sizes on one scale: sm 512 (the default), md 640, lg 720, xl 880 px, centred, at 1280 px", async () => {
+  it("sizes on one scale: xs 416, sm 512 (the default), md 640, lg 720, xl 880 px, centred, at 1280 px", async () => {
     await page.viewport(1280, 800);
-    for (const [size, width] of [[undefined, 512], ["md", 640], ["lg", 720], ["xl", 880]] as const) {
+    for (const [size, width] of [["xs", 416], [undefined, 512], ["md", 640], ["lg", 720], ["xl", 880]] as const) {
       const screen = await render(Dialog, { props: { title: "T", ...(size ? { size } : {}), onclose: () => {}, children: body } });
       const r = screen.getByRole("dialog").element().getBoundingClientRect();
       expect(r.width).toBe(width);
