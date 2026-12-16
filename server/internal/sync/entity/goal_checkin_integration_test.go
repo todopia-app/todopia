@@ -350,3 +350,41 @@ func TestPinnedGoal(t *testing.T) {
 		t.Fatalf("unpinned: %q", got)
 	}
 }
+
+// A goal's PURGE clears goal_id on every list linked to it, live and trashed, with an UPDATE change each (ADR 0075),
+// as it does on its tasks.
+func TestGoalPurgeClearsListGoals(t *testing.T) {
+	e := newAttEnv(t)
+	g := e.mkLiveGoal()
+	mkList := func(name, key string) uuid.UUID {
+		id := uuid.Must(uuid.NewV7())
+		e.ack(e.apply(&pb.Mutation{ClientMutId: uuid.NewString(), Entity: pb.EntityKind_ENTITY_KIND_LIST, Id: id.String(), Op: pb.Op_OP_CREATE,
+			Mask:  &fieldmaskpb.FieldMask{Paths: []string{"name", "sort_key", "kind", "goal_id"}},
+			Patch: &pb.Mutation_List{List: &pb.List{Name: name, SortKey: key, Kind: pb.ListKind_LIST_KIND_CUSTOM, GoalId: g.String()}}})[0])
+		return id
+	}
+	live, trashed := mkList("Launch", "a5"), mkList("Old", "a6")
+	before := e.ack(e.apply(&pb.Mutation{ClientMutId: uuid.NewString(), Entity: pb.EntityKind_ENTITY_KIND_LIST, Id: trashed.String(), Op: pb.Op_OP_DELETE,
+		TrashBatchId: uuid.NewString()})[0])
+
+	e.now = e.now.Add(time.Minute)
+	e.ack(e.apply(&pb.Mutation{ClientMutId: uuid.NewString(), Entity: kindGoal, Id: g.String(), Op: pb.Op_OP_PURGE})[0])
+	cleared := map[string]bool{}
+	for _, c := range e.changes(before) {
+		if c.Entity != pb.EntityKind_ENTITY_KIND_LIST {
+			continue
+		}
+		if c.Op != pb.Op_OP_UPDATE || c.GetList().GetGoalId() != "" || !c.GetList().GetUpdatedAt().AsTime().Equal(e.now) {
+			t.Fatalf("not a list update clearing goal_id: %v", c)
+		}
+		cleared[c.EntityId] = true
+	}
+	if !cleared[live.String()] || !cleared[trashed.String()] {
+		t.Fatalf("cleared %v, want the live and the trashed list", cleared)
+	}
+	for _, l := range e.snapshot().Lists {
+		if l.GoalId != "" {
+			t.Fatalf("list %s still links the purged goal", l.Id)
+		}
+	}
+}

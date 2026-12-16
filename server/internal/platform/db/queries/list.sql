@@ -2,8 +2,8 @@
 SELECT * FROM list WHERE id = $1;
 
 -- name: InsertList :exec
-INSERT INTO list (id, workspace_id, parent_id, name, color, emoji, sort_key, kind, created_at, updated_at, cover)
-VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11);
+INSERT INTO list (id, workspace_id, parent_id, name, color, emoji, sort_key, kind, created_at, updated_at, cover, goal_id)
+VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12);
 
 -- name: UpdateList :exec
 UPDATE list SET
@@ -15,8 +15,13 @@ UPDATE list SET
     updated_at     = $7,
     deleted_at     = $8,
     trash_batch_id = $9,
-    cover          = $10
+    cover          = $10,
+    goal_id        = $11
 WHERE id = $1;
+
+-- name: ListsByGoal :many
+-- The lists linked to a goal, live and trashed (a goal's purge clears their goal_id, ADR 0075).
+SELECT * FROM list WHERE goal_id = $1 ORDER BY id;
 
 -- name: DeleteListHard :exec
 DELETE FROM list WHERE id = $1;

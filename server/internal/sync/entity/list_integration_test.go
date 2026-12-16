@@ -330,3 +330,79 @@ func TestListCoverRoundTrip(t *testing.T) {
 		t.Fatal("a corrupt stored cover must fail the load")
 	}
 }
+
+// A list's goal (ADR 0075): merged from a goal_id mask, checked as a task's link (create keeps a trashed goal and drops
+// a missing one; an update refuses missing, trashed and foreign goals; clearing is free), written, loaded and carried by
+// both proto conversions.
+func TestListGoalLink(t *testing.T) {
+	e := newEnv(t)
+	l := e.mkList(e.ws, nil, "Launch")
+	g := e.mkGoal(e.ws, "todopia")
+	foreign := e.mkGoal(e.ws2, "foreign")
+	trashed := e.mkGoal(e.ws, "old")
+	e.del(entity.GoalRow{Goal: trashed})
+
+	load := func(id uuid.UUID) list.List {
+		t.Helper()
+		r, ok, err := e.listsC.Load(e.ctx, e.tx, e.ws, id)
+		if err != nil || !ok {
+			t.Fatal(err, ok)
+		}
+		return r.(entity.ListRow).List
+	}
+	update := func(goalID string) (list.List, error) {
+		t.Helper()
+		cur := load(l.ID)
+		m, err := e.listsC.Merge(entity.ListRow{List: cur}, &pb.List{GoalId: goalID}, []string{"goal_id"}, e.ws, l.ID)
+		if err != nil {
+			return list.List{}, err
+		}
+		v, err := e.validateList(&cur, m.(entity.ListRow).List, planner.OpUpdate)
+		if err != nil {
+			return list.List{}, err
+		}
+		if err := e.listsC.Write(e.ctx, e.tx, v, planner.OpUpdate, true); err != nil {
+			t.Fatal(err)
+		}
+		return load(l.ID), nil
+	}
+
+	got, err := update(g.ID.String())
+	if err != nil || got.GoalID == nil || *got.GoalID != g.ID {
+		t.Fatalf("link: %v %+v", err, got.GoalID)
+	}
+	row, err := e.queries.GetList(e.ctx, pgUUID(l.ID))
+	if err != nil {
+		t.Fatal(err)
+	}
+	m, err := entity.ListToPB(row)
+	if err != nil || m.GoalId != g.ID.String() || !proto.Equal(m, entity.ToPBList(got)) {
+		t.Fatalf("bootstrap: %v %v", err, m)
+	}
+	back, err := entity.FromPBList(m)
+	if err != nil || back.GoalID == nil || *back.GoalID != g.ID {
+		t.Fatalf("from pb: %v %+v", err, back.GoalID)
+	}
+	for _, bad := range []uuid.UUID{foreign.ID, trashed.ID, uuid.New()} {
+		if _, err := update(bad.String()); err == nil {
+			t.Fatalf("update to %s accepted", bad)
+		}
+	}
+	if got, err := update(""); err != nil || got.GoalID != nil {
+		t.Fatalf("clear: %v %+v", err, got.GoalID)
+	}
+
+	create := func(goalID uuid.UUID) (entity.Row, error) {
+		n := list.List{ID: uuid.New(), WorkspaceID: e.ws, Name: "New", SortKey: e.key(), Kind: list.KindCustom, GoalID: &goalID}
+		return e.validateList(nil, n, planner.OpCreate)
+	}
+	if r, err := create(trashed.ID); err != nil || r.(entity.ListRow).GoalID == nil || *r.(entity.ListRow).GoalID != trashed.ID {
+		t.Fatalf("create keeps a trashed goal: %v %+v", err, r)
+	}
+	if r, err := create(uuid.New()); err != nil || r.(entity.ListRow).GoalID != nil {
+		t.Fatalf("create drops a missing goal: %v %+v", err, r)
+	}
+	if _, err := create(foreign.ID); err == nil {
+		t.Fatal("create with a foreign goal accepted")
+	}
+}

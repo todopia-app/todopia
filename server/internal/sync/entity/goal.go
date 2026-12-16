@@ -196,7 +196,7 @@ func (GoalCodec) MayCascade(_, _ Row, op planner.Op) bool {
 
 // Cascade implements Entity (goals spec §4.4). A DELETE trashes the goal's live check-ins in its batch (OpDelete); its
 // tasks keep goal_id. A PURGE hard-deletes every check-in of the goal (before it: goal_checkin.goal_id has no ON DELETE
-// action) and clears goal_id on every task linked to it, live or trashed (OpUpdate), so no link dangles forever.
+// action) and clears goal_id on every task and list linked to it, live or trashed (OpUpdate), so no link dangles forever.
 func (GoalCodec) Cascade(ctx context.Context, tx pgx.Tx, ws uuid.UUID, _, next Row, op planner.Op) ([]Out, error) {
 	n, err := asGoal(next)
 	if err != nil || n == nil {
@@ -233,7 +233,7 @@ func (GoalCodec) Cascade(ctx context.Context, tx pgx.Tx, ws uuid.UUID, _, next R
 }
 
 // goalPurgeRows returns what a goal's purge writes before the goal itself: every check-in of the goal (OpPurge) and
-// every task linked to it with goal_id cleared and updated_at = now (OpUpdate). A row of another workspace is corrupt
+// every task and every list linked to it with goal_id cleared and updated_at = now (OpUpdate). A row of another workspace is corrupt
 // data and an infrastructure error.
 func goalPurgeRows(ctx context.Context, qs *q.Queries, ws, id uuid.UUID, now time.Time) ([]Out, error) {
 	stored, err := qs.GoalCheckinsByGoal(ctx, pgUUID(id))
@@ -259,6 +259,21 @@ func goalPurgeRows(ctx context.Context, qs *q.Queries, ws, id uuid.UUID, now tim
 		}
 		t.GoalID, t.UpdatedAt = nil, now
 		out = append(out, Out{Row: TaskRow{Task: t}, Op: planner.OpUpdate})
+	}
+	lists, err := qs.ListsByGoal(ctx, pgUUID(id))
+	if err != nil {
+		return nil, fmt.Errorf("lists of goal: %w", err)
+	}
+	for _, r := range lists { // a list's default goal (ADR 0075), live or trashed
+		if goUUID(r.WorkspaceID) != ws {
+			return nil, fmt.Errorf("list %s of workspace %s is linked to goal %s of workspace %s", goUUID(r.ID), goUUID(r.WorkspaceID), id, ws)
+		}
+		l, err := listFromDB(r)
+		if err != nil {
+			return nil, err
+		}
+		l.GoalID, l.UpdatedAt = nil, now
+		out = append(out, Out{Row: ListRow{List: l}, Op: planner.OpUpdate})
 	}
 	return out, nil
 }

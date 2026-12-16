@@ -447,13 +447,23 @@ func (TaskCodec) Validate(ctx context.Context, tx pgx.Tx, ws uuid.UUID, prev, ne
 // task.NormalizeGoal (a create drops a goal that does not exist, Ruling R7).
 func goalFacts(gr q.Goal, err error, ws uuid.UUID, f *task.Facts) error {
 	f.GoalChecked = true
-	switch {
-	case err == nil:
-		f.GoalFound, f.GoalLive, f.GoalSameWS = true, !gr.DeletedAt.Valid, goUUID(gr.WorkspaceID) == ws
-	case !errors.Is(err, pgx.ErrNoRows):
+	f.GoalFound, f.GoalLive, f.GoalSameWS, err = goalLookup(gr, err, ws)
+	if err != nil {
 		return fmt.Errorf("load task goal: %w", err)
 	}
 	return nil
+}
+
+// goalLookup reads a linked goal's facts from GetGoal's row and error (a task's and a list's link, ADR 0075): not
+// found is no error.
+func goalLookup(gr q.Goal, err error, ws uuid.UUID) (found, live, sameWS bool, _ error) {
+	switch {
+	case err == nil:
+		return true, !gr.DeletedAt.Valid, goUUID(gr.WorkspaceID) == ws, nil
+	case errors.Is(err, pgx.ErrNoRows):
+		return false, false, false, nil
+	}
+	return false, false, false, err
 }
 
 func loadTaskParentFacts(ctx context.Context, qs *q.Queries, ws uuid.UUID, n *task.Task, moved bool, f *task.Facts) error {

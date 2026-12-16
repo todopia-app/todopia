@@ -1538,7 +1538,12 @@ type List struct {
 	DeletedAt    *timestamppb.Timestamp `protobuf:"bytes,11,opt,name=deleted_at,json=deletedAt,proto3" json:"deleted_at,omitempty"`
 	TrashBatchId string                 `protobuf:"bytes,12,opt,name=trash_batch_id,json=trashBatchId,proto3" json:"trash_batch_id,omitempty"`
 	// The list's cover; absent = none. The message keeps its name (proto is additive only).
-	Cover         *TaskCover `protobuf:"bytes,13,opt,name=cover,proto3" json:"cover,omitempty"`
+	Cover *TaskCover `protobuf:"bytes,13,opt,name=cover,proto3" json:"cover,omitempty"`
+	// The default goal of the list's tasks (ADR 0075); "" = none. A client links a task created in the list, or moved
+	// into it without a goal, to it (its own, else the nearest ancestor list's); nothing reads a task's goal through
+	// its list. Checked as Task.goal_id: on CREATE and when it changes; a trashed goal reads as none; the goal's PURGE
+	// clears it.
+	GoalId        string `protobuf:"bytes,14,opt,name=goal_id,json=goalId,proto3" json:"goal_id,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -1662,6 +1667,13 @@ func (x *List) GetCover() *TaskCover {
 		return x.Cover
 	}
 	return nil
+}
+
+func (x *List) GetGoalId() string {
+	if x != nil {
+		return x.GoalId
+	}
+	return ""
 }
 
 type Task struct {
@@ -3854,7 +3866,7 @@ const file_todopia_sync_v1_entities_proto_rawDesc = "" +
 	"\tWorkspace\x12\x0e\n" +
 	"\x02id\x18\x01 \x01(\tR\x02id\x12\x12\n" +
 	"\x04name\x18\x02 \x01(\tR\x04name\x12\x12\n" +
-	"\x04kind\x18\x03 \x01(\tR\x04kind\"\xe9\x03\n" +
+	"\x04kind\x18\x03 \x01(\tR\x04kind\"\x82\x04\n" +
 	"\x04List\x12\x0e\n" +
 	"\x02id\x18\x01 \x01(\tR\x02id\x12!\n" +
 	"\fworkspace_id\x18\x02 \x01(\tR\vworkspaceId\x12\x1b\n" +
@@ -3872,7 +3884,8 @@ const file_todopia_sync_v1_entities_proto_rawDesc = "" +
 	"\n" +
 	"deleted_at\x18\v \x01(\v2\x1a.google.protobuf.TimestampR\tdeletedAt\x12$\n" +
 	"\x0etrash_batch_id\x18\f \x01(\tR\ftrashBatchId\x120\n" +
-	"\x05cover\x18\r \x01(\v2\x1a.todopia.sync.v1.TaskCoverR\x05cover\"\xed\b\n" +
+	"\x05cover\x18\r \x01(\v2\x1a.todopia.sync.v1.TaskCoverR\x05cover\x12\x17\n" +
+	"\agoal_id\x18\x0e \x01(\tR\x06goalId\"\xed\b\n" +
 	"\x04Task\x12\x0e\n" +
 	"\x02id\x18\x01 \x01(\tR\x02id\x12!\n" +
 	"\fworkspace_id\x18\x02 \x01(\tR\vworkspaceId\x12\x17\n" +

@@ -250,3 +250,87 @@ func TestListCover(t *testing.T) {
 }
 
 func ptr(c planner.Code) *planner.Code { return &c }
+
+// The list's goal follows the task's goal rules (ADR 0075, ADR 0069 §4): checked on CREATE and when it changes.
+func TestValidateGoal(t *testing.T) {
+	gid := uuid.New()
+	withGoal := func() list.List { l := base(); l.GoalID = &gid; return l }
+	ok := func(prev *list.List) list.Facts {
+		return list.Facts{Prev: prev, GoalChecked: true, GoalFound: true, GoalLive: true, GoalSameWS: true}
+	}
+	code := func(e *planner.Error) planner.Code {
+		if e == nil {
+			return -1
+		}
+		return e.Code
+	}
+
+	t.Run("create with a live goal", func(t *testing.T) {
+		if e := list.Validate(withGoal(), planner.OpCreate, ok(nil)); e != nil {
+			t.Fatalf("got %v", e)
+		}
+	})
+	t.Run("create keeps a trashed goal", func(t *testing.T) {
+		f := ok(nil)
+		f.GoalLive = false
+		if e := list.Validate(withGoal(), planner.OpCreate, f); e != nil {
+			t.Fatalf("got %v", e)
+		}
+	})
+	t.Run("create drops a goal that does not exist", func(t *testing.T) {
+		n := withGoal()
+		f := list.Facts{GoalChecked: true}
+		list.NormalizeGoal(&n, f)
+		if n.GoalID != nil {
+			t.Fatalf("goal kept: %v", *n.GoalID)
+		}
+		if e := list.Validate(n, planner.OpCreate, f); e != nil {
+			t.Fatalf("got %v", e)
+		}
+	})
+	t.Run("a goal of another workspace is refused", func(t *testing.T) {
+		f := ok(nil)
+		f.GoalSameWS = false
+		if c := code(list.Validate(withGoal(), planner.OpCreate, f)); c != planner.CodeInvalid {
+			t.Fatalf("got code %d", c)
+		}
+	})
+	t.Run("an update to a trashed goal is refused", func(t *testing.T) {
+		prev := base()
+		f := ok(&prev)
+		f.GoalLive = false
+		if c := code(list.Validate(withGoal(), planner.OpUpdate, f)); c != planner.CodeInvalid {
+			t.Fatalf("got code %d", c)
+		}
+	})
+	t.Run("an update to a missing goal is refused, not normalized", func(t *testing.T) {
+		prev := base()
+		n := withGoal()
+		f := list.Facts{Prev: &prev, GoalChecked: true}
+		list.NormalizeGoal(&n, f)
+		if n.GoalID == nil {
+			t.Fatal("an update's goal was dropped")
+		}
+		if c := code(list.Validate(n, planner.OpUpdate, f)); c != planner.CodeInvalid {
+			t.Fatalf("got code %d", c)
+		}
+	})
+	t.Run("an unchanged dangling link is never re-checked", func(t *testing.T) {
+		prev := withGoal()
+		n := withGoal()
+		n.Name = "Renamed"
+		if list.GoalChanged(&prev, &n) {
+			t.Fatal("unchanged link reported as changed")
+		}
+		if e := list.Validate(n, planner.OpUpdate, list.Facts{Prev: &prev}); e != nil {
+			t.Fatalf("got %v", e)
+		}
+	})
+	t.Run("clearing is not a change to check", func(t *testing.T) {
+		prev := withGoal()
+		n := base()
+		if list.GoalChanged(&prev, &n) {
+			t.Fatal("clearing reported as a link to check")
+		}
+	})
+}

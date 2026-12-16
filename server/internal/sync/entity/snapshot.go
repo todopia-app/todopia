@@ -24,7 +24,7 @@ func ListToPB(r q.List) (*pb.List, error) {
 		ParentId: pbUUIDpg(r.ParentID), Name: r.Name, Color: r.Color, Emoji: r.Emoji, SortKey: r.SortKey,
 		Kind: listKindToPB(r.Kind), CreatedAt: timestamppb.New(r.CreatedAt.Time.UTC()),
 		UpdatedAt: timestamppb.New(r.UpdatedAt.Time.UTC()), DeletedAt: pbTSpg(r.DeletedAt),
-		TrashBatchId: pbUUIDpg(r.TrashBatchID), Cover: coverToPB(cover),
+		TrashBatchId: pbUUIDpg(r.TrashBatchID), Cover: coverToPB(cover), GoalId: pbUUIDpg(r.GoalID),
 	}, nil
 }
 

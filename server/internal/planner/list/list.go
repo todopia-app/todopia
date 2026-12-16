@@ -29,6 +29,9 @@ type List struct {
 	TrashBatchID                      *uuid.UUID
 	// Cover is the list's background photo; nil = none (never cover.None: that is a task's).
 	Cover *cover.Cover
+	// GoalID is the default goal of the list's tasks (ADR 0075); nil = none. A link to a goal trashed since stays and
+	// reads as none; the goal's PURGE clears it.
+	GoalID *uuid.UUID
 }
 
 // Facts are the stored facts the caller loads for Validate to decide on.
@@ -41,6 +44,26 @@ type Facts struct {
 	// (1 = leaf, 0 is treated as 1). Load it when the parent reference changes.
 	SubtreeHeight int
 	HasChildren   bool
+	// GoalChecked says the caller loaded the next goal's facts (GoalFound, GoalLive, GoalSameWS). Load them exactly
+	// when GoalChanged(Prev, next), then run NormalizeGoal (the task's rules, ADR 0069 §4).
+	GoalChecked, GoalFound, GoalLive, GoalSameWS bool
+}
+
+// NormalizeGoal drops the goal of a create whose goal does not exist at all (as a task's, Ruling R7: a create is never
+// lost over its goal).
+func NormalizeGoal(next *List, f Facts) {
+	if f.Prev == nil && f.GoalChecked && !f.GoalFound {
+		next.GoalID = nil
+	}
+}
+
+// GoalChanged reports whether next links a goal that must be checked: one set on a create, or a link an update
+// changes. Clearing it is never checked.
+func GoalChanged(prev, next *List) bool {
+	if next == nil || next.GoalID == nil {
+		return false
+	}
+	return prev == nil || !sameID(prev.GoalID, next.GoalID)
 }
 
 // Validate checks next against the list rules for op, given facts f.
@@ -116,6 +139,16 @@ func validateFields(next List, f Facts) *planner.Error {
 	}
 	if e := cover.Validate(next.Cover, false); e != nil {
 		return e
+	}
+	if GoalChanged(f.Prev, &next) { // the caller loaded the goal's facts (its codec refuses to validate without them)
+		switch {
+		case !f.GoalFound:
+			return planner.Reject(planner.CodeInvalid, "goal %s not found", *next.GoalID)
+		case !f.GoalSameWS:
+			return planner.Reject(planner.CodeInvalid, "goal %s is in another workspace", *next.GoalID)
+		case !f.GoalLive && f.Prev != nil: // a create keeps a dangling link; an update may not make one
+			return planner.Reject(planner.CodeInvalid, "goal %s is in the trash", *next.GoalID)
+		}
 	}
 	if next.ParentID == nil {
 		return nil

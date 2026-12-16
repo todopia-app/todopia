@@ -31,7 +31,7 @@ func (ListRow) Kind() pb.EntityKind { return pb.EntityKind_ENTITY_KIND_LIST }
 type ListCodec struct{}
 
 var listMask = maskRules{
-	allowed:    set("parent_id", "name", "color", "emoji", "sort_key", "cover"),
+	allowed:    set("parent_id", "name", "color", "emoji", "sort_key", "cover", "goal_id"),
 	createOnly: set("kind"),
 	owned:      set("id", "workspace_id", "created_at", "updated_at", "deleted_at", "trash_batch_id"),
 }
@@ -61,7 +61,7 @@ func listFromDB(r q.List) (list.List, error) {
 		ID: goUUID(r.ID), WorkspaceID: goUUID(r.WorkspaceID), ParentID: goUUIDp(r.ParentID),
 		Name: r.Name, Color: r.Color, Emoji: r.Emoji, SortKey: r.SortKey, Kind: r.Kind,
 		CreatedAt: goTS(r.CreatedAt), UpdatedAt: goTS(r.UpdatedAt),
-		DeletedAt: goTSp(r.DeletedAt), TrashBatchID: goUUIDp(r.TrashBatchID), Cover: cv,
+		DeletedAt: goTSp(r.DeletedAt), TrashBatchID: goUUIDp(r.TrashBatchID), Cover: cv, GoalID: goUUIDp(r.GoalID),
 	}, nil
 }
 
@@ -124,6 +124,12 @@ func (ListCodec) Merge(cur Row, patch proto.Message, mask []string, ws, id uuid.
 				return nil, planner.Reject(planner.CodeInvalid, "list field %q: %v", path, err)
 			}
 			l.Cover = cv
+		case "goal_id": // "" clears
+			gid, err := parseUUIDp(path, p.GetGoalId())
+			if err != nil {
+				return nil, planner.Reject(planner.CodeInvalid, "%v", err)
+			}
+			l.GoalID = gid
 		case "kind":
 			k, ok := listKindFromPB(p.GetKind())
 			if !ok {
@@ -181,6 +187,14 @@ func (ListCodec) Validate(ctx context.Context, tx pgx.Tx, ws uuid.UUID, prev, ne
 			if err := loadListParentFacts(ctx, qs, ws, n, moved, &f); err != nil {
 				return nil, err
 			}
+		}
+		if list.GoalChanged(p, n) { // ADR 0075: checked as a task's link, only when it changes
+			gr, err := qs.GetGoal(ctx, pgUUID(*n.GoalID))
+			f.GoalChecked = true
+			if f.GoalFound, f.GoalLive, f.GoalSameWS, err = goalLookup(gr, err, ws); err != nil {
+				return nil, fmt.Errorf("load list goal: %w", err)
+			}
+			list.NormalizeGoal(n, f)
 		}
 	case planner.OpPurge:
 		c, err := qs.CountListChildren(ctx, pgUUID(n.ID))
@@ -334,13 +348,13 @@ func (ListCodec) WriteTo(ctx context.Context, qs *q.Queries, r Row, op planner.O
 		err = qs.InsertList(ctx, q.InsertListParams{
 			ID: pgUUID(l.ID), WorkspaceID: pgUUID(l.WorkspaceID), ParentID: pgUUIDp(l.ParentID),
 			Name: l.Name, Color: l.Color, Emoji: l.Emoji, SortKey: l.SortKey, Kind: l.Kind,
-			CreatedAt: pgTS(l.CreatedAt), UpdatedAt: pgTS(l.UpdatedAt), Cover: cv,
+			CreatedAt: pgTS(l.CreatedAt), UpdatedAt: pgTS(l.UpdatedAt), Cover: cv, GoalID: pgUUIDp(l.GoalID),
 		})
 	} else {
 		err = qs.UpdateList(ctx, q.UpdateListParams{
 			ID: pgUUID(l.ID), ParentID: pgUUIDp(l.ParentID), Name: l.Name, Color: l.Color, Emoji: l.Emoji,
 			SortKey: l.SortKey, UpdatedAt: pgTS(l.UpdatedAt), DeletedAt: pgTSp(l.DeletedAt),
-			TrashBatchID: pgUUIDp(l.TrashBatchID), Cover: cv,
+			TrashBatchID: pgUUIDp(l.TrashBatchID), Cover: cv, GoalID: pgUUIDp(l.GoalID),
 		})
 	}
 	if err != nil {
@@ -499,6 +513,7 @@ func ToPBList(l list.List) *pb.List {
 		Name: l.Name, Color: l.Color, Emoji: l.Emoji, SortKey: l.SortKey, Kind: listKindToPB(l.Kind),
 		CreatedAt: pbTSv(l.CreatedAt), UpdatedAt: pbTSv(l.UpdatedAt),
 		DeletedAt: pbTS(l.DeletedAt), TrashBatchId: pbUUIDp(l.TrashBatchID), Cover: coverToPB(l.Cover),
+		GoalId: pbUUIDp(l.GoalID),
 	}
 }
 
@@ -517,6 +532,9 @@ func FromPBList(m *pb.List) (list.List, error) {
 		return list.List{}, err
 	}
 	if l.TrashBatchID, err = parseUUIDp("trash_batch_id", m.GetTrashBatchId()); err != nil {
+		return list.List{}, err
+	}
+	if l.GoalID, err = parseUUIDp("goal_id", m.GetGoalId()); err != nil {
 		return list.List{}, err
 	}
 	var ok bool

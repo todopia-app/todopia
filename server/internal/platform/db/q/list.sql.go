@@ -45,7 +45,7 @@ func (q *Queries) DeleteListsHard(ctx context.Context, ids []pgtype.UUID) error 
 }
 
 const getList = `-- name: GetList :one
-SELECT id, workspace_id, parent_id, name, color, emoji, sort_key, kind, created_at, updated_at, deleted_at, trash_batch_id, cover FROM list WHERE id = $1
+SELECT id, workspace_id, parent_id, name, color, emoji, sort_key, kind, created_at, updated_at, deleted_at, trash_batch_id, cover, goal_id FROM list WHERE id = $1
 `
 
 func (q *Queries) GetList(ctx context.Context, id pgtype.UUID) (List, error) {
@@ -65,13 +65,14 @@ func (q *Queries) GetList(ctx context.Context, id pgtype.UUID) (List, error) {
 		&i.DeletedAt,
 		&i.TrashBatchID,
 		&i.Cover,
+		&i.GoalID,
 	)
 	return i, err
 }
 
 const insertList = `-- name: InsertList :exec
-INSERT INTO list (id, workspace_id, parent_id, name, color, emoji, sort_key, kind, created_at, updated_at, cover)
-VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11)
+INSERT INTO list (id, workspace_id, parent_id, name, color, emoji, sort_key, kind, created_at, updated_at, cover, goal_id)
+VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12)
 `
 
 type InsertListParams struct {
@@ -86,6 +87,7 @@ type InsertListParams struct {
 	CreatedAt   pgtype.Timestamptz
 	UpdatedAt   pgtype.Timestamptz
 	Cover       []byte
+	GoalID      pgtype.UUID
 }
 
 func (q *Queries) InsertList(ctx context.Context, arg InsertListParams) error {
@@ -101,6 +103,7 @@ func (q *Queries) InsertList(ctx context.Context, arg InsertListParams) error {
 		arg.CreatedAt,
 		arg.UpdatedAt,
 		arg.Cover,
+		arg.GoalID,
 	)
 	return err
 }
@@ -200,8 +203,48 @@ func (q *Queries) ListDescendants(ctx context.Context, parentID pgtype.UUID) ([]
 	return items, nil
 }
 
+const listsByGoal = `-- name: ListsByGoal :many
+SELECT id, workspace_id, parent_id, name, color, emoji, sort_key, kind, created_at, updated_at, deleted_at, trash_batch_id, cover, goal_id FROM list WHERE goal_id = $1 ORDER BY id
+`
+
+// The lists linked to a goal, live and trashed (a goal's purge clears their goal_id, ADR 0075).
+func (q *Queries) ListsByGoal(ctx context.Context, goalID pgtype.UUID) ([]List, error) {
+	rows, err := q.db.Query(ctx, listsByGoal, goalID)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	var items []List
+	for rows.Next() {
+		var i List
+		if err := rows.Scan(
+			&i.ID,
+			&i.WorkspaceID,
+			&i.ParentID,
+			&i.Name,
+			&i.Color,
+			&i.Emoji,
+			&i.SortKey,
+			&i.Kind,
+			&i.CreatedAt,
+			&i.UpdatedAt,
+			&i.DeletedAt,
+			&i.TrashBatchID,
+			&i.Cover,
+			&i.GoalID,
+		); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
 const listsByIDs = `-- name: ListsByIDs :many
-SELECT id, workspace_id, parent_id, name, color, emoji, sort_key, kind, created_at, updated_at, deleted_at, trash_batch_id, cover FROM list WHERE id = ANY($1::uuid[]) ORDER BY id
+SELECT id, workspace_id, parent_id, name, color, emoji, sort_key, kind, created_at, updated_at, deleted_at, trash_batch_id, cover, goal_id FROM list WHERE id = ANY($1::uuid[]) ORDER BY id
 `
 
 func (q *Queries) ListsByIDs(ctx context.Context, ids []pgtype.UUID) ([]List, error) {
@@ -227,6 +270,7 @@ func (q *Queries) ListsByIDs(ctx context.Context, ids []pgtype.UUID) ([]List, er
 			&i.DeletedAt,
 			&i.TrashBatchID,
 			&i.Cover,
+			&i.GoalID,
 		); err != nil {
 			return nil, err
 		}
@@ -239,7 +283,7 @@ func (q *Queries) ListsByIDs(ctx context.Context, ids []pgtype.UUID) ([]List, er
 }
 
 const listsByTrashBatch = `-- name: ListsByTrashBatch :many
-SELECT id, workspace_id, parent_id, name, color, emoji, sort_key, kind, created_at, updated_at, deleted_at, trash_batch_id, cover FROM list WHERE workspace_id = $1 AND trash_batch_id = $2
+SELECT id, workspace_id, parent_id, name, color, emoji, sort_key, kind, created_at, updated_at, deleted_at, trash_batch_id, cover, goal_id FROM list WHERE workspace_id = $1 AND trash_batch_id = $2
 `
 
 type ListsByTrashBatchParams struct {
@@ -270,6 +314,7 @@ func (q *Queries) ListsByTrashBatch(ctx context.Context, arg ListsByTrashBatchPa
 			&i.DeletedAt,
 			&i.TrashBatchID,
 			&i.Cover,
+			&i.GoalID,
 		); err != nil {
 			return nil, err
 		}
@@ -282,7 +327,7 @@ func (q *Queries) ListsByTrashBatch(ctx context.Context, arg ListsByTrashBatchPa
 }
 
 const listsForBootstrap = `-- name: ListsForBootstrap :many
-SELECT id, workspace_id, parent_id, name, color, emoji, sort_key, kind, created_at, updated_at, deleted_at, trash_batch_id, cover FROM list WHERE workspace_id = $1
+SELECT id, workspace_id, parent_id, name, color, emoji, sort_key, kind, created_at, updated_at, deleted_at, trash_batch_id, cover, goal_id FROM list WHERE workspace_id = $1
 ORDER BY sort_key, id
 `
 
@@ -310,6 +355,7 @@ func (q *Queries) ListsForBootstrap(ctx context.Context, workspaceID pgtype.UUID
 			&i.DeletedAt,
 			&i.TrashBatchID,
 			&i.Cover,
+			&i.GoalID,
 		); err != nil {
 			return nil, err
 		}
@@ -331,7 +377,8 @@ UPDATE list SET
     updated_at     = $7,
     deleted_at     = $8,
     trash_batch_id = $9,
-    cover          = $10
+    cover          = $10,
+    goal_id        = $11
 WHERE id = $1
 `
 
@@ -346,6 +393,7 @@ type UpdateListParams struct {
 	DeletedAt    pgtype.Timestamptz
 	TrashBatchID pgtype.UUID
 	Cover        []byte
+	GoalID       pgtype.UUID
 }
 
 func (q *Queries) UpdateList(ctx context.Context, arg UpdateListParams) error {
@@ -360,6 +408,7 @@ func (q *Queries) UpdateList(ctx context.Context, arg UpdateListParams) error {
 		arg.DeletedAt,
 		arg.TrashBatchID,
 		arg.Cover,
+		arg.GoalID,
 	)
 	return err
 }

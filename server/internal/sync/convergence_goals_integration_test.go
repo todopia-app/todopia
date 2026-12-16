@@ -492,6 +492,8 @@ func (p *goalPair) mut(c *simClient, kind pb.EntityKind, id string, op pb.Op, pa
 		withCheckin(m, x, paths...)
 	case *pb.Task:
 		withTask(m, x, paths...)
+	case *pb.List:
+		withList(m, x, paths...)
 	}
 	c.mutate(m)
 	return m
@@ -657,6 +659,36 @@ func TestConvergenceGoalsCreateLinkedOffline(t *testing.T) {
 			}
 			if want := map[bool]string{true: g, false: ""}[tc.linked]; x.GoalId != want {
 				t.Fatalf("task goal_id = %q, want %q", x.GoalId, want)
+			}
+		})
+	}
+}
+
+// One device purges a goal while the other sets it as a list's goal (ADR 0075); whichever lands first, both converge
+// with the list's goal_id = "".
+func TestConvergenceGoalsPurgeVersusListGoal(t *testing.T) {
+	for _, linkFirst := range []bool{true, false} {
+		t.Run(map[bool]string{true: "link lands first", false: "purge lands first"}[linkFirst], func(t *testing.T) {
+			p := newGoalPair(t)
+			g := p.goal()
+			l := uuid.NewString()
+			p.mut(p.a, pb.EntityKind_ENTITY_KIND_LIST, l, pb.Op_OP_CREATE, &pb.List{Name: "Launch", SortKey: "a5", Kind: pb.ListKind_LIST_KIND_CUSTOM},
+				"name", "sort_key", "kind")
+			p.sync(p.a)
+			p.a.online, p.b.online = false, false
+			p.mut(p.a, kindGoal, g, pb.Op_OP_PURGE, nil)
+			link := p.mut(p.b, pb.EntityKind_ENTITY_KIND_LIST, l, pb.Op_OP_UPDATE, &pb.List{GoalId: g}, "goal_id")
+			if linkFirst {
+				p.sync(p.b, p.a)
+			} else {
+				p.sync(p.a, p.b)
+				if p.reject[link.ClientMutId] != pb.RejectCode_REJECT_CODE_INVALID {
+					t.Fatalf("a link to a purged goal: %v", p.reject[link.ClientMutId])
+				}
+			}
+			p.converged()
+			if got := p.a.confirmed[l].(*pb.List).GoalId; got != "" {
+				t.Fatalf("list goal_id = %q, want cleared", got)
 			}
 		})
 	}

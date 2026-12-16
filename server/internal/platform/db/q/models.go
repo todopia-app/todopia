@@ -443,6 +443,7 @@ type List struct {
 	DeletedAt    pgtype.Timestamptz
 	TrashBatchID pgtype.UUID
 	Cover        []byte
+	GoalID       pgtype.UUID
 }
 
 type Member struct {

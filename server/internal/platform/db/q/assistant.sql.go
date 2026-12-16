@@ -1120,7 +1120,7 @@ WITH RECURSIVE chain AS (
     SELECT p.id, p.parent_id, c.depth + 1 FROM list p JOIN chain c ON p.id = c.parent_id
     WHERE p.workspace_id = $1 AND c.depth < 64
 )
-SELECT id, workspace_id, parent_id, name, color, emoji, sort_key, kind, created_at, updated_at, deleted_at, trash_batch_id, cover FROM list l WHERE l.workspace_id = $1 AND l.id IN (SELECT c.id FROM chain c)
+SELECT id, workspace_id, parent_id, name, color, emoji, sort_key, kind, created_at, updated_at, deleted_at, trash_batch_id, cover, goal_id FROM list l WHERE l.workspace_id = $1 AND l.id IN (SELECT c.id FROM chain c)
 `
 
 type AssistantUndoListsParams struct {
@@ -1153,6 +1153,7 @@ func (q *Queries) AssistantUndoLists(ctx context.Context, arg AssistantUndoLists
 			&i.DeletedAt,
 			&i.TrashBatchID,
 			&i.Cover,
+			&i.GoalID,
 		); err != nil {
 			return nil, err
 		}
