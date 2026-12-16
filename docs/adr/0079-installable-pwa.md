@@ -20,13 +20,22 @@
 3. **The live demo opens the app.** `/app/demo` (ADR 0042) is the same HTML, so it links the same manifest; its `id`
    and `start_url` are `/app/`, so an install from the demo is the app and opens `/app/`, never the demo (checked 2026-12-16 in Chromium 158: CDP
    `PWA.install` from `/app/demo`, then `PWA.launch`, opens `/app/`).
-4. **Icons: the Standard brand mark**, 192 and 512 px, made by `scripts/app-icons/generate.py pwa` (also part of a full
-   run) and committed: `any` is the whole object on a transparent square (the favicon's framing, for desktop
-   installs), `maskable` the whole 108 units on the page's edge colour (Android's launcher framing, the owner's
-   2026-11-28 rule), so any mask down to the 80 % circle cuts only background and the rings' tops. The per-theme icon
-   of the tab and of Add to Home Screen on iOS (`ui/theme-icon.ts`) stays as it is. **An installed icon is fixed by the
-   browser at install time**: the manifest's icons are the brand's, not the theme's, and a later theme change does not
-   touch an installed app's icon.
+4. **Icons: the Standard brand mark on a white plate** (owner 2026-12-16, after seeing the green tile in ⌘Tab next to
+   Chrome: "ограничемся белой обложкой", "we'll keep to the white cover"), 192 and 512 px, made by
+   `scripts/app-icons/generate.py pwa` (also part of a full run) and committed. `any` is the whole object on a
+   transparent square (the favicon's framing: Windows, Linux). `maskable` is the mark on an opaque white square
+   (`white_plate`: #ffffff to #f0f0f0 top to bottom, a soft shadow under the mark), the mark's farthest pixel at 40 % of
+   the side from the centre: the maskable safe zone, so Android's masks cut only white, and ~64 % of the plate high.
+   Chrome on macOS installs the `maskable` icon into the app shim's `app.icns` as it is, and macOS itself clips an opaque
+   square to its squircle with the rim and shadow, as for Chrome's own icon (checked 2026-12-16 on the owner's install
+   and on real installs in Chromium 158). A plate drawn in the file (824 of 1024 with a transparent margin) looks the
+   same on macOS but breaks Android, where a maskable icon must be opaque to its edge.
+   **The installed icon does not follow the theme.** A browser fixes an installed app's icon at install time and
+   refreshes it only from the manifest, which is one static file for everyone, never from the page; a per-user,
+   per-theme manifest would need the server to answer each account's theme and would change an installed icon only
+   when Chrome next re-reads it, after asking. The owner chose the one white plate (no per-theme manifest). The per-theme
+   icon of the tab and of Add to Home Screen on iOS (`ui/theme-icon.ts`, which Safari reads when the page is added)
+   stays as it is.
 5. **iOS.** Safari's Add to Home Screen reads the manifest's `display`, plus `apple-mobile-web-app-capable` and
    `apple-mobile-web-app-title` (and `mobile-web-app-capable`, which Chrome asks for next to the Apple one); its icon is
    the existing `apple-touch-icon`, the theme's, as the app icons spec decided.

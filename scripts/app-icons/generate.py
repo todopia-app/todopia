@@ -15,7 +15,7 @@ import os
 import sys
 
 import numpy as np
-from PIL import Image
+from PIL import Image, ImageFilter
 
 ROOT = os.path.abspath(os.path.join(os.path.dirname(__file__), "..", ".."))
 MASTERS = os.path.join(ROOT, "docs", "design", "brand", "app-icons")
@@ -118,14 +118,46 @@ def favicon(im: Image.Image, size: int) -> Image.Image:
     return sq.resize((size, size), Image.LANCZOS)
 
 
+# The maskable PWA icon's mark: its farthest opaque pixel at this share of the side from the centre, the maskable spec's
+# safe zone (a circle of 80 % diameter). The mark is then ~64 % of the plate high, Apple's share for a mark on a plate.
+PWA_SAFE_RADIUS = 0.40
+
+
+def radial_extent(im: Image.Image) -> float:
+    """The distance from the image's centre to its farthest opaque pixel, in px."""
+    a = np.asarray(im)[:, :, 3] > 8
+    ys, xs = np.nonzero(a)
+    h, w = a.shape
+    return float(np.sqrt((xs + 0.5 - w / 2) ** 2 + (ys + 0.5 - h / 2) ** 2).max())
+
+
+def white_plate(im: Image.Image, size: int) -> Image.Image:
+    """The mark on an opaque white square (#ffffff at the top to #f0f0f0 at the bottom) with a soft shadow under it,
+    the mark inside the safe zone. macOS clips Chrome's installed-app icon to its own squircle and draws the plate's rim
+    and shadow (as for Chrome's own icon); Android masks it to the launcher's shape."""
+    ramp = np.repeat(np.linspace(255, 240, size).astype(np.uint8)[:, None], size, 1)
+    canvas = Image.merge("RGBA", [Image.fromarray(ramp)] * 3 + [Image.new("L", (size, size), 255)])
+    mark = trim(im)
+    scale = PWA_SAFE_RADIUS * size / radial_extent(mark)
+    obj = mark.resize((max(1, round(mark.size[0] * scale)), max(1, round(mark.size[1] * scale))), Image.LANCZOS)
+    x, y = (size - obj.size[0]) // 2, (size - obj.size[1]) // 2
+    pad = round(size * 0.06)
+    shadow = Image.new("RGBA", (obj.size[0] + 2 * pad, obj.size[1] + 2 * pad), (0, 0, 0, 0))
+    shadow.paste((0, 0, 0, 255), (pad, pad), obj.split()[3].point(lambda v: round(v * 0.16)))
+    shadow = shadow.filter(ImageFilter.GaussianBlur(size * 0.018))
+    canvas.alpha_composite(shadow, (x - pad, y - pad + round(size * 0.015)))
+    canvas.alpha_composite(obj, (x, y))
+    return canvas.convert("RGB")
+
+
 def generate_pwa() -> None:
     """The web app manifest's icons (ADR 0079, web/public/app/manifest.webmanifest): the Standard brand mark at 192 and
-    512 px, `any` the whole object on a transparent square (as the favicon), `maskable` the whole 108 units on the edge
-    colour (as Android's launcher icon), so a mask down to the 80 % circle crops only the background and the rings' tops."""
+    512 px, `any` the whole object on a transparent square (as the favicon), `maskable` the mark on a white plate
+    (`white_plate`): Chrome on macOS installs the maskable icon, and macOS makes it a white squircle like Chrome's own."""
     im = load("standard")
     for px in (192, 512):
         favicon(im, px).save(os.path.join(WEB, f"standard-{px}.png"), optimize=True)
-        full_bleed(im, px).convert("RGB").save(os.path.join(WEB, f"standard-maskable-{px}.png"), optimize=True)
+        white_plate(im, px).save(os.path.join(WEB, f"standard-maskable-{px}.png"), optimize=True)
         print("pwa", px)
 
 
