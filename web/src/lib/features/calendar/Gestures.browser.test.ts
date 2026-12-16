@@ -3,11 +3,14 @@ import { userEvent } from "vitest/browser";
 import "../../ui/tokens.css";
 import { atWallTime, dateOfEpochDay, timestampOf } from "../../core/time";
 import { isApplePlatform, loadDuplicate, selecting } from "../../commands";
-import { type Schedule } from "../../model/schedule";
+import { HEADER_HOLD_MS } from "../../model/gesture";
+import { scheduleOf, type Schedule } from "../../model/schedule";
 import { isoOf, timed, ZONE } from "../../../../test/calendar-harness";
 import { loadDraft } from "./draft-chunk";
 import { fakeAccess } from "../../../../test/commands-fixtures";
-import { allDay, allDayOn, at, center, frames, ghostEl, ghostSlot, home, mount, mounted, pointer, press, rect, scheduleNow, text, timedOn, translate, useGestureHooks } from "../../../../test/gestures-harness";
+import { allDay, allDayOn, at, center, frames, ghostEl, ghostSlot, home, mount, mounted, pointer, press, rect, restOnHeader, scheduleNow, text, timedOn, translate, useGestureHooks } from "../../../../test/gestures-harness";
+
+const wait = (ms: number) => new Promise<void>((r) => setTimeout(r, ms));
 
 // The calendar's gesture controller (M3b spec §5.2, Task 5) on the real calendar over real commands: move and resize, header order, cancel and edge cases.
 // The harness and the other groups: `test/gestures-harness.ts`. Chromium and WebKit (`browser-webkit` takes every
@@ -243,9 +246,44 @@ describe("calendar gestures: move and resize", () => {
     const p = press(c.x, c.y);
     await p.to(c.x + 10, c.y);
     await p.to(c.x + m.colW, box.top + box.height / 2);
+    await restOnHeader();
     expect(ghostEl()!.classList.contains("bar")).toBe(true);
     p.up();
     expect(scheduleNow(m.engine, "t1")).toBe(text(allDayOn(h + 2, h + 2)));
+  });
+
+  it("a card lifted into the header takes it only after resting there; a quick release keeps it in the grid (owner 2026-12-16)", async () => {
+    const h = home();
+    const m = await mount([timed("t1", h + 1, 600, 60)]);
+    const c = center(m.button("t1"));
+    const box = rect(m.headerBox());
+    const p = press(c.x, c.y);
+    await p.to(c.x + 10, c.y);
+    await p.to(c.x, c.y - 30);
+    const before = ghostEl()!.getAttribute("style");
+    await p.to(c.x, box.top + box.height / 2);
+    // Still the grid's ghost where it was, and the header makes no room.
+    expect(ghostEl()!.classList.contains("bar")).toBe(false);
+    expect(ghostEl()!.getAttribute("style")).toBe(before);
+    expect(m.headerBox().classList.contains("placing")).toBe(false);
+    p.up();
+    expect(scheduleOf(m.engine.tasks.get("t1")!).kind).toBe("timed");
+
+    // Back into the grid before the hold ends, the hold counts afresh.
+    const c2 = center(m.button("t1"));
+    const q = press(c2.x, c2.y);
+    await q.to(c2.x + 10, c2.y);
+    await q.to(c2.x, box.top + box.height / 2);
+    await wait(HEADER_HOLD_MS / 2);
+    await q.to(c2.x, c2.y);
+    await q.to(c2.x, box.top + box.height / 2);
+    await wait(HEADER_HOLD_MS / 2 + 20);
+    expect(ghostEl()!.classList.contains("bar")).toBe(false);
+    await wait(HEADER_HOLD_MS / 2 + 50);
+    await frames(2);
+    expect(ghostEl()!.classList.contains("bar")).toBe(true);
+    q.up();
+    expect(scheduleNow(m.engine, "t1")).toBe(text(allDayOn(h + 1, h + 1)));
   });
 
   it("a bar moved into the grid becomes timed with the default duration at the slot under the pointer", async () => {
@@ -327,6 +365,7 @@ describe("calendar gestures: move and resize", () => {
     // Into the header: a move makes it all-day (a bottom-zone resize there would be invalid).
     const box = rect(m.headerBox());
     await bottom.to(x, box.top + box.height / 2);
+    await restOnHeader();
     bottom.up();
     expect(scheduleNow(m.engine, "t1")).toBe(text(allDayOn(h + 1, h + 1)));
     expect(m.engine.calls).toHaveLength(2);
@@ -421,6 +460,7 @@ describe("calendar gestures: header order", () => {
     const drag = press(c.x, c.y);
     await drag.to(c.x, c.y - 10);
     await drag.to(c.x, rb.top + 2); // just below the a / b line
+    await restOnHeader();
     expect(shiftOf("b")).toBe(`0px ${LANE}px`);
     expect(Math.abs(translate(ghostEl()!)!.y + rect(m.headerBox()).top - rb.top)).toBeLessThan(3);
     drag.up();
@@ -438,6 +478,7 @@ describe("calendar gestures: header order", () => {
     const drag = press(c.x, c.y);
     await drag.to(c.x, c.y - 10);
     await drag.to(c.x, rt.top + 4);
+    await restOnHeader();
     expect(Math.abs(translate(ghostEl()!)!.y + rect(m.headerBox()).top - rt.bottom)).toBeLessThan(5); // below trip, not over it
     drag.up();
     await frames(2);

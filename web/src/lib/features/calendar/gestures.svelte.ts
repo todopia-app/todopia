@@ -19,7 +19,7 @@ import {
   type Proposal,
 } from "../../model/calendar-gesture";
 import type { DragItem, DragMember } from "../../model/drop";
-import { createGesture, TOUCH_HOLD_MS, type GestureOutput } from "../../model/gesture";
+import { createGesture, HEADER_HOLD_MS, TOUCH_HOLD_MS, type GestureOutput } from "../../model/gesture";
 import { clampHeaderLanes } from "../../model/calendar-view";
 import { hueOf, type Hue } from "../../model/list";
 import { currentOccurrence, isOccurrence, occurrenceTask, seriesOf, type Series } from "../../model/repeat";
@@ -340,6 +340,9 @@ interface TaskSession extends SessionBase {
   nightFrom?: number;
   /** The hold-to-open timer while the pointer rests on a strip. */
   nightTimer?: ReturnType<typeof setTimeout>;
+  /** The hold before a drag from the grid takes the header (`HEADER_HOLD_MS`), and whether it has passed. */
+  headerTimer?: ReturnType<typeof setTimeout>;
+  headerReady?: boolean;
   /** This gesture's hold opened the night (it collapses again when the gesture ends), and the minute to anchor that at. */
   autoNight?: boolean;
   nightAnchor?: number;
@@ -673,11 +676,40 @@ export function createGestures(o: GestureOptions): GestureController & { attach(
   /** A ⌥-drag copies: a mouse move of a card's or bar's body (never a resize, a draw, a touch or a pen), or a zone visit with `copy` (the drag's `alt`). */
   const copies = (s: TaskSession) => s.alt && !s.touch && !s.pen && (s.press.kind === "sidebar" || ((s.press.kind === "card" || s.press.kind === "bar") && s.press.part === "body"));
 
-  /** The hold to open stops: the pointer left the strip, the session was handed over or lost its capture, or it ended. */
+  /** The holds stop: the pointer left the strip (the header), the session was handed over or lost its capture, or it ended. */
   const stopHold = (s: TaskSession) => {
     clearTimeout(s.nightTimer);
     s.nightTimer = undefined;
     nightHold = undefined;
+    clearTimeout(s.headerTimer);
+    s.headerTimer = undefined;
+    s.headerReady = false;
+  };
+
+  /**
+   * A drag from the grid takes the header only after resting there for `HEADER_HOLD_MS` (owner 2026-12-16): lifting a
+   * card to the top of the day overshoots into the header, above all under a collapsed night, whose strip leaves no
+   * hours above to scroll to. Meanwhile nothing is proposed again (false): the ghost stays at its last grid place, the
+   * header's bars make no room, and a release drops there. Off the header the hold counts afresh.
+   */
+  const holdHeader = (s: TaskSession, at: RibbonPoint): boolean => {
+    if (at.area !== "header") {
+      if (s.headerTimer !== undefined || s.headerReady) {
+        clearTimeout(s.headerTimer);
+        s.headerTimer = undefined;
+        s.headerReady = false;
+      }
+      return true;
+    }
+    if (s.headerReady || s.point?.area !== "grid" || pointFor(s.group?.press ?? s.press, at).area !== "header") return true;
+    s.headerTimer ??= setTimeout(() => {
+      s.headerTimer = undefined;
+      const r = o.ribbon();
+      if (!r || session !== s || s.lost || s.away) return;
+      s.headerReady = true;
+      update(s, r);
+    }, HEADER_HOLD_MS);
+    return false;
   };
 
   /**
@@ -762,7 +794,7 @@ export function createGestures(o: GestureOptions): GestureController & { attach(
   const update = (s: Session, r: RibbonApi): void => {
     if (s.kind === "border") return updateBorder(s, r);
     const at = r.pointAt(s.x, s.y);
-    if (!watchNight(s, r, at)) return;
+    if (!watchNight(s, r, at) || !holdHeader(s, at)) return;
     let p = s.press;
     const copy = (copying = copies(s));
     if (s.group) return updateGroup(s, s.group, r, copy, at);

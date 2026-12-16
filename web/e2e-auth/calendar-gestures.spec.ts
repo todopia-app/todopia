@@ -1,4 +1,5 @@
 import { expect, test, type Locator, type Page } from "@playwright/test";
+import { HEADER_HOLD_MS } from "../src/lib/model/gesture";
 import {
   addDays,
   bar,
@@ -46,6 +47,12 @@ async function drag(page: Page, x: number, y: number, dx: number, dy: number, re
   await frame(page);
   await release(page);
 }
+
+/** A release after resting on the header, which a drag from the grid needs to take it (`HEADER_HOLD_MS`, owner 2026-12-16). */
+const restThenRelease = async (p: Page) => {
+  await p.waitForTimeout(HEADER_HOLD_MS + 100);
+  await p.mouse.up();
+};
 
 /** The card `title` on the ISO `date`, starting at `minute` (its `--start-min`). */
 async function expectCard(page: Page, date: string, title: string, minute: number, dur: number) {
@@ -137,7 +144,7 @@ test("an all-day bar stretches; a card moved into the header turns all-day, a ba
   const c = await box(card(page, call));
   const header = await box(calendar(page).locator("[data-header-box]"));
   const target = await box(date(addDays(left, 3)));
-  await drag(page, c.x + c.width / 2, c.y + c.height / 2, target.x + target.width / 2 - (c.x + c.width / 2), header.y + header.height / 2 - (c.y + c.height / 2));
+  await drag(page, c.x + c.width / 2, c.y + c.height / 2, target.x + target.width / 2 - (c.x + c.width / 2), header.y + header.height / 2 - (c.y + c.height / 2), restThenRelease);
   await expect(bar(page, call)).toHaveCount(1);
   await expect(card(page, call)).toHaveCount(0);
   await expect.poll(() => span(page, call)).toEqual([addDays(left, 3), addDays(left, 3)]);
@@ -363,7 +370,7 @@ test("a card dragged into the header between two bars lands between them; one âŒ
   await prepare(page);
   const beta = await box(bar(page, "Beta"));
   const c = await box(card(page, call));
-  await drag(page, c.x + c.width / 2, c.y + c.height / 2, 0, beta.y + 3 - (c.y + c.height / 2));
+  await drag(page, c.x + c.width / 2, c.y + c.height / 2, 0, beta.y + 3 - (c.y + c.height / 2), restThenRelease);
   await expect(bar(page, call)).toHaveCount(1, { timeout: 10_000 });
   const y = async (title: string) => (await box(bar(page, title))).y;
   await expect.poll(async () => (await y("Alpha")) < (await y(call)) && (await y(call)) < (await y("Beta"))).toBe(true);

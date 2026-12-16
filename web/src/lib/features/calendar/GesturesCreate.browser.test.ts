@@ -6,7 +6,7 @@ import { scheduleOf } from "../../model/schedule";
 import type { Task } from "../../sync";
 import { isoOf, timed } from "../../../../test/calendar-harness";
 import type { FakeEngine } from "../../../../test/commands-fixtures";
-import { allDay, allDayOn, at, center, frames, ghostEl, home, mount, mounted, pointer, press, rect, scheduleNow, text, timedOn, useGestureHooks } from "../../../../test/gestures-harness";
+import { allDay, allDayOn, at, center, frames, ghostEl, home, mount, mounted, pointer, press, rect, restOnHeader, scheduleNow, text, timedOn, useGestureHooks } from "../../../../test/gestures-harness";
 
 // The calendar's gesture controller (M3b spec §5.2, Task 5) on the real calendar over real commands: create (the draft), the header's bottom border, the scrolling all-day lanes.
 // The harness and the other groups: `test/gestures-harness.ts`. Chromium and WebKit (`browser-webkit` takes every
@@ -525,6 +525,7 @@ describe("calendar gestures: create (the draft)", () => {
     await p.to(f.x + 2, f.y + 20);
     const day = headerAt(h + 4);
     await p.to(day.x, day.y);
+    await restOnHeader();
     expect(ghostEl()!.classList.contains("bar")).toBe(true);
     p.up();
     await expect.poll(() => draftEl()?.closest(".header") ?? null).not.toBeNull();
@@ -952,6 +953,7 @@ describe("calendar gestures: the scrolling all-day lanes (owner 2026-11-17)", ()
     const q = press(c.x, c.y);
     await q.to(c.x + 10, c.y);
     await q.to(c.x + m.colW, y);
+    await restOnHeader();
     expect(ghostEl()!.classList.contains("bar")).toBe(true);
     q.up();
     expect(scheduleNow(m.engine, "t1")).toBe(text(allDayOn(h + 3, h + 3)));

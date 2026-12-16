@@ -10,7 +10,7 @@ import { createDrag } from "../../widgets";
 import { isoOf, timed } from "../../../../test/calendar-harness";
 import { settings, task } from "../../../../test/sync-fixtures";
 import { fakeAccess } from "../../../../test/commands-fixtures";
-import { allDayOn, center, frames, ghostEl, home, mount, press, rect, scheduleNow, text, timedOn, useGestureHooks } from "../../../../test/gestures-harness";
+import { allDayOn, center, frames, ghostEl, home, mount, press, rect, restOnHeader, scheduleNow, text, timedOn, useGestureHooks } from "../../../../test/gestures-harness";
 import * as bandChunk from "./band-chunk";
 import { loadNight } from "./night-chunk";
 
@@ -810,7 +810,8 @@ describe("gestures across the night: only a hold opens it (owner 2026-11-30)", (
     const g = grabOf(m, "t1");
     const p = press(g.x, g.y);
     await p.to(g.x, g.y - 10);
-    // Over the strip, then above it (the proposal 00:15–01:15 crosses into it), then the header: no rest anywhere.
+    // Over the strip, then above it (the proposal 00:15–01:15 crosses into it), then the header: no rest on the strip; on
+    // the header the rest that takes it (`HEADER_HOLD_MS`).
     await p.to(stripOf(d).x, stripOf(d).y);
     expect(collapsed()).toBe(true);
     const above = slotOn(SHUT, d, 50);
@@ -818,6 +819,7 @@ describe("gestures across the night: only a hold opens it (owner 2026-11-30)", (
     expect(collapsed()).toBe(true);
     const box = rect(m.headerBox());
     await p.to(above.x, box.top + box.height / 2);
+    await restOnHeader();
     expect(ghostEl()!.classList.contains("bar")).toBe(true);
     expect(collapsed()).toBe(true);
     expect(m.view.nightOpen).toBe(false);
