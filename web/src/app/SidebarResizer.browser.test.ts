@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
-import { page, userEvent } from "vitest/browser";
+import { cdp, page, server, userEvent } from "vitest/browser";
 import { render } from "vitest-browser-svelte";
 import "../lib/ui/tokens.css";
 import { commandDefs, createCommands, createRegistry } from "../lib/commands";
@@ -138,6 +138,34 @@ describe("SidebarResizer", () => {
     await dragBy(700);
     expect(view.width).toBe(240);
     expect(panelWidth()).toBe(240);
+  });
+
+  // After a drag the handle sits under the pointer, so grabbing it again at once is the platform's second click
+  // (clickCount 2): the browser ends that drag with a `dblclick`, which must not reset the width just committed.
+  it.runIf(server.browser === "chromium")("a second drag straight after the first keeps its width (no double-click reset)", async () => {
+    await setup();
+    // CDP input is in the top page's pixels: the test runs in an iframe that may be offset and scaled.
+    const frame = window.frameElement!.getBoundingClientRect();
+    const scale = frame.width / innerWidth;
+    const at = (x: number, y: number) => ({ x: frame.left + x * scale, y: frame.top + y * scale });
+    const box = handle().element().getBoundingClientRect();
+    const y = box.top + 100;
+    const press = async (x0: number, x1: number, clickCount: number) => {
+      const send = (type: "mousePressed" | "mouseMoved" | "mouseReleased", x: number, buttons: number) =>
+        cdp().send("Input.dispatchMouseEvent", { type, ...at(x, y), button: "left", buttons, clickCount });
+      await send("mousePressed", x0, 1);
+      for (let x = x0; x !== x1; x += Math.sign(x1 - x0) * 10) await send("mouseMoved", x, 1);
+      await send("mouseMoved", x1, 1);
+      await send("mouseReleased", x1, 0);
+    };
+    const x = box.left + box.width / 2;
+    await press(x, x - 80, 1);
+    await expect.poll(() => view.width).toBe(400);
+    // The handle moved with the panel: it is under the pointer again.
+    await press(x - 80, x - 120, 2);
+    await expect.poll(() => view.width).toBe(440);
+    await new Promise((r) => setTimeout(r, 50));
+    expect(view.width).toBe(440);
   });
 });
 

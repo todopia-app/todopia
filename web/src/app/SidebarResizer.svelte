@@ -10,7 +10,7 @@
 
   // The drag handle on the right panel's left border (the sidebar, the backlog and the trash share
   // the slot). A vertical separator: drag it, or focus it and use ←/→ (← widens: the panel is on the
-  // right; 16 px a press), Home / End (the smallest / the widest), double-click (the default width).
+  // right; 16 px a press), Home / End (the smallest / the widest), double-click (the default width; not when either press dragged).
   // While dragging only `onlive` moves (the app sets a CSS variable, once a frame; the calendar's
   // ribbon re-measures on its own); the width is committed once, on release, through
   // `sidebar.setWidth` (a view-state command, no undo step). `Esc` drops the drag. A drag takes no
@@ -39,6 +39,13 @@
   let handle = $state<HTMLElement>();
   let dragging = $state(false);
   let drag: { id: number; x: number; from: number; to: number; frame: number } | undefined;
+  /**
+   * Whether the last two presses moved the width: a `dblclick` resets only when neither did. After a drag the handle
+   * sits under the pointer, so grabbing it again at once is the platform's second click, and the browser ends that
+   * drag with a `dblclick` (the width snapped back to the default on release).
+   */
+  let movedBefore = false;
+  let moved = false;
 
   function commit(px: number) {
     commands.run("sidebar.setWidth", { px });
@@ -50,6 +57,8 @@
     e.preventDefault();
     handle?.setPointerCapture(e.pointerId);
     drag = { id: e.pointerId, x: e.clientX, from: now, to: now, frame: 0 };
+    movedBefore = moved;
+    moved = false;
   }
 
   function onpointermove(e: PointerEvent) {
@@ -59,6 +68,7 @@
     if (to === drag.to) return;
     drag.to = to;
     dragging = true;
+    moved = true;
     // One update a frame, whatever the pointer's rate.
     if (drag.frame === 0) {
       const d = drag;
@@ -130,7 +140,9 @@
   onpointerup={() => end(true)}
   onpointercancel={() => end(false)}
   onlostpointercapture={() => end(false)}
-  ondblclick={() => commit(SIDEBAR_DEFAULT_WIDTH)}
+  ondblclick={() => {
+    if (!movedBefore && !moved) commit(SIDEBAR_DEFAULT_WIDTH);
+  }}
   {onkeydown}
 ></div>
 
