@@ -564,8 +564,11 @@ function createForestPlugin(host: MascotHost, initiallyActive: boolean): MascotT
       innerLayer: i % 4 === 0 ? -1 : 1,
     });
   }
-  outerFirefliesGroup.visible = initiallyActive;
-  innerChamberGroup.visible = initiallyActive;
+  let isCompact = host.isCompact();
+  let lastSurroundings = isCompact ? 0 : 1;
+  const showInitialExterior = initiallyActive && !isCompact;
+  outerFirefliesGroup.visible = showInitialExterior;
+  innerChamberGroup.visible = showInitialExterior;
 
   // 18 golden release-fountain sparks
   const sparksGroup = new Group();
@@ -591,7 +594,7 @@ function createForestPlugin(host: MascotHost, initiallyActive: boolean): MascotT
     sparkMeshes.push(m);
     sparksGroup.add(m);
   }
-  sparksGroup.visible = initiallyActive;
+  sparksGroup.visible = showInitialExterior;
 
   host.spinPivot.add(grove, acornGroup, innerChamberGroup);
   host.scene.add(outerFirefliesGroup, sparksGroup);
@@ -858,7 +861,7 @@ function createForestPlugin(host: MascotHost, initiallyActive: boolean): MascotT
   const raycaster = new Raycaster();
   const pointerNdc = new Vector2();
 
-  if (initiallyActive) updateAllFireflies(1, 0, 0, 0, 0, false, 0);
+  if (showInitialExterior) updateAllFireflies(1, 0, 0, 0, 0, false, 0);
 
   return {
     id: SPEC.id,
@@ -873,23 +876,30 @@ function createForestPlugin(host: MascotHost, initiallyActive: boolean): MascotT
         propsSpring.value = propsSpring.target;
         propsSpring.velocity = 0;
         const show = propsSpring.value > 0.02;
+        const showExt = show && lastSurroundings > 0.001;
         grove.visible = show;
         acornGroup.visible = show;
-        outerFirefliesGroup.visible = show;
-        innerChamberGroup.visible = show;
-        sparksGroup.visible = show;
+        outerFirefliesGroup.visible = showExt;
+        innerChamberGroup.visible = showExt;
+        sparksGroup.visible = showExt;
         grove.scale.setScalar(propsSpring.value);
         acornGroup.scale.setScalar(propsSpring.value);
-        if (show) updateAllFireflies(propsSpring.value, fireflyClock, 0, 0, 0, false, 0);
+        if (showExt) updateAllFireflies(propsSpring.value * lastSurroundings, fireflyClock, 0, 0, 0, false, 0);
       }
+    },
+    onCompactChange(compact) {
+      isCompact = compact;
+      if (compact) shakeEnergy = 0;
     },
     onActivateSpin() {
       groveBounceSpring.velocity = 11.0;
-      lanternPulseSpring.value = 0.9;
-      spawnReleaseSparks(false);
+      if (!isCompact) {
+        lanternPulseSpring.value = 0.9;
+        spawnReleaseSparks(false);
+      }
     },
     hitTestInteractive(clientX, clientY) {
-      if (!active || !outerFirefliesGroup.visible) return false;
+      if (isCompact || !active || !outerFirefliesGroup.visible) return false;
       const rect = host.canvas.getBoundingClientRect();
       if (rect.width <= 0 || rect.height <= 0) return false;
       pointerNdc.set(
@@ -904,12 +914,13 @@ function createForestPlugin(host: MascotHost, initiallyActive: boolean): MascotT
       return false;
     },
     onClick(_clickCount, now) {
+      if (isCompact) return false;
       catchNextFireflies(now);
       return true;
     },
     onPointerEnter() {
       groveBounceSpring.velocity += 4.5;
-      lanternPulseSpring.target = 0.28;
+      if (!isCompact) lanternPulseSpring.target = 0.28;
     },
     onPointerLeave() {
       lanternPulseSpring.target = 0;
@@ -917,6 +928,7 @@ function createForestPlugin(host: MascotHost, initiallyActive: boolean): MascotT
     },
     onDrag(mx, my) {
       groveBounceSpring.velocity += mx * 0.08;
+      if (isCompact) return;
       // Swirl caught fireflies inside the glass jar; shaking fast pops the lantern open to release them!
       const mag = Math.hypot(mx, my);
       if (countCaptured() > 0) {
@@ -928,7 +940,10 @@ function createForestPlugin(host: MascotHost, initiallyActive: boolean): MascotT
       }
     },
     onFrame(frame) {
-      const { now, t, dt, lookX, lookY, isHovered } = frame;
+      const { now, t, dt, lookX, lookY, isHovered, compact, surroundings } = frame;
+      isCompact = compact;
+      lastSurroundings = surroundings;
+
       const forestScale = Math.max(0, stepSpring(propsSpring, 190, 14, dt));
       const groveBounce = stepSpring(groveBounceSpring, 118, 7.6, dt);
       const pulse = Math.max(0, stepSpring(lanternPulseSpring, 72, 5.4, dt));
@@ -936,24 +951,15 @@ function createForestPlugin(host: MascotHost, initiallyActive: boolean): MascotT
       shakeEnergy *= Math.exp(-3.0 * dt);
 
       const show = forestScale > 0.015;
+      const showExt = show && surroundings > 0.001;
+      const extScale = forestScale * surroundings;
       grove.visible = show;
       acornGroup.visible = show;
-      outerFirefliesGroup.visible = show;
-      innerChamberGroup.visible = show;
-      sparksGroup.visible = show;
+      outerFirefliesGroup.visible = showExt;
+      innerChamberGroup.visible = showExt;
+      sparksGroup.visible = showExt;
 
       if (show) {
-        if (pendingHappyAt > 0 && now >= pendingHappyAt) {
-          pendingHappyAt = 0;
-          if (host.getExpression() === "surprised") {
-            host.setExpression("happy", 1250);
-          }
-        }
-
-        const capturedFrac = countCaptured() / fireflies.length;
-        chargeSpring.target = capturedFrac;
-        const charge = Math.max(0, Math.min(1, stepSpring(chargeSpring, 65, 8.5, dt)));
-
         grove.scale.set(
           forestScale * (1 + groveBounce * 0.03),
           forestScale * (1 - groveBounce * 0.025),
@@ -965,21 +971,34 @@ function createForestPlugin(host: MascotHost, initiallyActive: boolean): MascotT
           groveBaseRotZ + groveBounce * 0.07 + Math.sin(t * 1.75) * 0.035,
         );
 
-        acornGroup.scale.setScalar(forestScale * (1 + pulse * 0.04));
+        acornGroup.scale.setScalar(forestScale * (1 + (showExt ? pulse : 0) * 0.04));
         acornGroup.rotation.set(
           acornBaseRotX + Math.sin(t * 1.6) * 0.04,
           acornBaseRotY,
           acornBaseRotZ - groveBounce * 0.08 + Math.cos(t * 1.85) * 0.05,
         );
+      }
+
+      if (showExt) {
+        if (pendingHappyAt > 0 && now >= pendingHappyAt) {
+          pendingHappyAt = 0;
+          if (host.getExpression() === "surprised") {
+            host.setExpression("happy", 1250);
+          }
+        }
+
+        const capturedFrac = countCaptured() / fireflies.length;
+        chargeSpring.target = capturedFrac;
+        const charge = Math.max(0, Math.min(1, stepSpring(chargeSpring, 65, 8.5, dt)));
 
         fireflyClock += dt * (1 + pulse * 1.4 + charge * 0.45);
-        updateAllFireflies(forestScale, fireflyClock, pulse, lookX, lookY, isHovered, dt);
+        updateAllFireflies(extScale, fireflyClock, pulse, lookX, lookY, isHovered, dt);
 
         // As fireflies fill the crystal, it transforms into a warm glowing golden-emerald forest lantern!
-        const auraOpacity = Math.min(0.92, (charge * 0.8 + pulse * 0.25) * forestScale);
+        const auraOpacity = Math.min(0.92, (charge * 0.8 + pulse * 0.25) * extScale);
         lanternAura.visible = auraOpacity > 0.02;
         lanternAuraMat.opacity = auraOpacity;
-        lanternAura.scale.setScalar((2.45 + charge * 1.15 + Math.sin(t * 3.4) * 0.1 * charge) * forestScale);
+        lanternAura.scale.setScalar((2.45 + charge * 1.15 + Math.sin(t * 3.4) * 0.1 * charge) * extScale);
 
         if (active) {
           const breathe = 0.5 + 0.5 * Math.sin(t * (2.1 + charge * 1.8));
@@ -1010,12 +1029,23 @@ function createForestPlugin(host: MascotHost, initiallyActive: boolean): MascotT
           s.z += s.vz * dt;
           const twinkle = 0.72 + 0.28 * Math.sin(t * 18 + s.seed);
           m.position.set(s.x, s.y, s.z);
-          m.scale.setScalar(s.baseScale * Math.sin(u * Math.PI) * twinkle * forestScale);
+          m.scale.setScalar(s.baseScale * Math.sin(u * Math.PI) * twinkle * extScale);
         }
       } else {
         lanternAura.visible = false;
         pendingHappyAt = 0;
         shakeEnergy = 0;
+        chargeSpring.value = 0;
+        chargeSpring.velocity = 0;
+        chargeSpring.target = 0;
+        if (active) {
+          const breathe = 0.5 + 0.5 * Math.sin(t * 2.1);
+          host.coreMaterial.color.copy(baseCoreColor);
+          host.coreMaterial.emissive.copy(baseCoreEmissive);
+          host.coreMaterial.emissiveIntensity = SPEC.coreEmissiveIntensity * (1 + 0.1 * breathe);
+          host.eerieLight.intensity = 1.0 + 0.3 * breathe;
+          host.eerieLight.color.copy(fireflyLightColor);
+        }
         for (const ff of fireflies) {
           ff.state = "outside";
           ff.innerGroup.visible = false;
@@ -1025,6 +1055,27 @@ function createForestPlugin(host: MascotHost, initiallyActive: boolean): MascotT
           sparkStates[i]!.active = false;
           sparkMeshes[i]!.visible = false;
         }
+      }
+    },
+    snapToRest(_now, _activeExpression, surroundingsArg) {
+      const surr = surroundingsArg ?? (isCompact ? 0 : 1);
+      lastSurroundings = surr;
+      const show = propsSpring.target > 0.02;
+      const showExt = show && surr > 0.001;
+      propsSpring.value = propsSpring.target;
+      propsSpring.velocity = 0;
+      grove.visible = show;
+      acornGroup.visible = show;
+      outerFirefliesGroup.visible = showExt;
+      innerChamberGroup.visible = showExt;
+      sparksGroup.visible = false;
+      lanternAura.visible = false;
+      if (show) {
+        grove.scale.setScalar(propsSpring.value);
+        acornGroup.scale.setScalar(propsSpring.value);
+      }
+      if (showExt) {
+        updateAllFireflies(propsSpring.value * surr, fireflyClock, 0, 0, 0, false, 0);
       }
     },
     dispose() {

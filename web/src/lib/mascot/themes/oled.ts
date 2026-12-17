@@ -568,8 +568,12 @@ function createOledPlugin(host: MascotHost, initiallyActive: boolean): MascotThe
   // 5. Ambient floating OLED subpixel orbiters (8 crisp geometric cubes)
   const orbiterGeo = new BoxGeometry(0.056, 0.056, 0.056);
   disposables.push(orbiterGeo);
+  let isCompact = host.isCompact();
+  let lastSurroundings = isCompact ? 0 : 1;
+  const showInitialExterior = initiallyActive && !isCompact;
+
   const orbitersGroup = new Group();
-  orbitersGroup.visible = initiallyActive;
+  orbitersGroup.visible = showInitialExterior;
   host.mascotRoot.add(orbitersGroup);
 
   const orbiterMeshes: Mesh[] = [];
@@ -592,7 +596,7 @@ function createOledPlugin(host: MascotHost, initiallyActive: boolean): MascotThe
   disposables.push(particleVoxelGeo);
 
   const burstGroup = new Group();
-  burstGroup.visible = initiallyActive;
+  burstGroup.visible = showInitialExterior;
   host.scene.add(burstGroup);
 
   const burstPool: BurstVoxel[] = [];
@@ -625,7 +629,7 @@ function createOledPlugin(host: MascotHost, initiallyActive: boolean): MascotThe
   }
 
   const scatterGroup = new Group();
-  scatterGroup.visible = initiallyActive;
+  scatterGroup.visible = showInitialExterior;
   host.scene.add(scatterGroup);
 
   const scatterPool: ScatterVoxel[] = [];
@@ -890,7 +894,7 @@ function createOledPlugin(host: MascotHost, initiallyActive: boolean): MascotThe
     }
   }
 
-  function clearAllEphemeralState() {
+  function clearExteriorEphemeralState() {
     paintEnergy.fill(0);
     paintSaved.fill(0);
     streakEnergy.fill(0);
@@ -902,8 +906,6 @@ function createOledPlugin(host: MascotHost, initiallyActive: boolean): MascotThe
     overclockElapsed = -1;
     comboStreak = 0;
     starEyesUntilMs = 0;
-    oledDizzyUntilMs = 0;
-    oledSurprisedUntilMs = 0;
     hoverOnSurface = false;
     hoverStrength = 0;
     ghostCyanGroup.visible = false;
@@ -920,6 +922,12 @@ function createOledPlugin(host: MascotHost, initiallyActive: boolean): MascotThe
       sv.active = false;
       sv.mesh.visible = false;
     }
+  }
+
+  function clearAllEphemeralState() {
+    clearExteriorEphemeralState();
+    oledDizzyUntilMs = 0;
+    oledSurprisedUntilMs = 0;
   }
 
   function applyFaceExpression(
@@ -1012,7 +1020,7 @@ function createOledPlugin(host: MascotHost, initiallyActive: boolean): MascotThe
 
   if (initiallyActive) {
     applyFaceExpression("neutral", 1, performance.now(), 0, 1);
-    updateOrbiters(1, 0, 0);
+    if (showInitialExterior) updateOrbiters(1, 0, 0);
   }
 
   return {
@@ -1027,22 +1035,28 @@ function createOledPlugin(host: MascotHost, initiallyActive: boolean): MascotThe
         propsSpring.value = propsSpring.target;
         propsSpring.velocity = 0;
         const show = propsSpring.value > 0.02;
+        const showExt = show && lastSurroundings > 0.001;
         bezelGroup.visible = show;
         oledFace.visible = show;
-        orbitersGroup.visible = show;
-        burstGroup.visible = show;
-        scatterGroup.visible = show;
+        orbitersGroup.visible = showExt;
+        burstGroup.visible = showExt;
+        scatterGroup.visible = showExt;
         if (show) {
           bezelGroup.scale.setScalar(propsSpring.value);
           applyFaceExpression(host.getExpression(), 1, performance.now(), 0, propsSpring.value);
-          updateOrbiters(propsSpring.value, orbiterClock, 0);
+          if (showExt) updateOrbiters(propsSpring.value * lastSurroundings, orbiterClock, 0);
         } else {
           clearAllEphemeralState();
         }
       }
     },
+    onCompactChange(compact) {
+      isCompact = compact;
+      if (compact) hasHoverClient = false;
+    },
     onActivateSpin() {
       bezelPulseSpring.velocity = 8.5;
+      if (isCompact) return;
       accentColor.setHex(0x38e8ff);
       triggerGlitch(1.25, 0.28);
       spawnWave(new Vector3(0, PAD_Y, PAD_RZ), 0x38e8ff, 2.4, 0.78, 0.24);
@@ -1050,10 +1064,11 @@ function createOledPlugin(host: MascotHost, initiallyActive: boolean): MascotThe
     },
     onNudge() {
       bezelPulseSpring.velocity = 6.0;
-      triggerGlitch(0.85, 0.2);
+      if (!isCompact) triggerGlitch(0.85, 0.2);
       sound.playNudge();
     },
     onClick(_clickCount, now, clientX, clientY) {
+      if (isCompact) return false;
       cancelScanlineAndRevive();
 
       comboStreak = now - lastClickAtMs < 2200 ? comboStreak + 1 : 1;
@@ -1129,9 +1144,16 @@ function createOledPlugin(host: MascotHost, initiallyActive: boolean): MascotThe
       idleAfterLeaveS = 0;
     },
     onDrag(mx, my) {
+      const dragSpeed = Math.hypot(mx, my);
+      if (isCompact) {
+        if (dragSpeed > 4.5) {
+          bezelPulseSpring.velocity = Math.min(9.0, bezelPulseSpring.velocity + 2.4);
+          sound.playDragTick(dragSpeed, performance.now());
+        }
+        return;
+      }
       cancelScanlineAndRevive();
       wakeDragStreak(mx, my);
-      const dragSpeed = Math.hypot(mx, my);
       if (dragSpeed > 4.5) {
         flingScatterPixels(mx, my);
         bezelPulseSpring.velocity = Math.min(9.0, bezelPulseSpring.velocity + 2.4);
@@ -1142,22 +1164,30 @@ function createOledPlugin(host: MascotHost, initiallyActive: boolean): MascotThe
       sound.setViewportVisible(visible);
     },
     onFrame(frame, out) {
-      const { now, t, dt, rawDt, isHovered, isDragging, blinkScaleY, activeExpression, reducedMotion } = frame;
+      const { now, t, dt, rawDt, isHovered, isDragging, blinkScaleY, activeExpression, reducedMotion, compact, surroundings } = frame;
       reducedMotionActive = reducedMotion;
+      isCompact = compact;
+      lastSurroundings = surroundings;
 
       const scale = Math.max(0, stepSpring(propsSpring, 195, 14, dt));
       const bezelPulse = stepSpring(bezelPulseSpring, 110, 8.2, dt);
       const show = scale > 0.015;
+      const showExt = show && surroundings > 0.001;
+      const extScale = scale * surroundings;
 
       bezelGroup.visible = show;
       oledFace.visible = show;
-      orbitersGroup.visible = show;
-      burstGroup.visible = show;
-      scatterGroup.visible = show;
+      orbitersGroup.visible = showExt;
+      burstGroup.visible = showExt;
+      scatterGroup.visible = showExt;
 
       if (!show) {
         clearAllEphemeralState();
         return;
+      }
+
+      if (!showExt) {
+        clearExteriorEphemeralState();
       }
 
       // Intercept engine-triggered dizzy/surprised (from fast flicks/drags) onto the silent
@@ -1176,7 +1206,7 @@ function createOledPlugin(host: MascotHost, initiallyActive: boolean): MascotThe
       // 1. Step Overclock timer
       let inOverclock = false;
       let overclockPhase = 0;
-      if (overclockElapsed >= 0) {
+      if (showExt && overclockElapsed >= 0) {
         overclockElapsed += dt;
         if (overclockElapsed >= OLED_OVERCLOCK_DURATION_S) {
           overclockElapsed = -1;
@@ -1197,19 +1227,19 @@ function createOledPlugin(host: MascotHost, initiallyActive: boolean): MascotThe
 
       // 2. Step 4-step quantized 3D Cyan/Magenta RGB chromatic glitch shells
       let glitchSample = { active: false, step: -1, offsetX: 0, offsetY: 0, opacity: 0 };
-      if (glitchElapsed >= 0) {
+      if (showExt && glitchElapsed >= 0) {
         glitchElapsed += dt;
         glitchSample = sampleGlitchSplit(glitchElapsed, glitchDuration, glitchStrength);
         if (!glitchSample.active) glitchElapsed = -1;
       }
 
-      if (glitchSample.active && !reducedMotion) {
+      if (showExt && glitchSample.active && !reducedMotion) {
         ghostCyanGroup.visible = true;
         ghostMagentaGroup.visible = true;
         ghostCyanGroup.position.set(glitchSample.offsetX, glitchSample.offsetY, 0.02);
         ghostMagentaGroup.position.set(-glitchSample.offsetX, -glitchSample.offsetY, 0.02);
-        ghostCyanGroup.scale.setScalar(scale);
-        ghostMagentaGroup.scale.setScalar(scale);
+        ghostCyanGroup.scale.setScalar(extScale);
+        ghostMagentaGroup.scale.setScalar(extScale);
         ghostCyanShellMat.opacity = glitchSample.opacity * 0.34;
         ghostMagentaShellMat.opacity = glitchSample.opacity * 0.34;
         ghostCyanRimMat.opacity = Math.min(1, glitchSample.opacity * 1.55);
@@ -1229,10 +1259,12 @@ function createOledPlugin(host: MascotHost, initiallyActive: boolean): MascotThe
       }
 
       // 3. Hairline bezel & subtle inner OLED core glow
-      const excitement = Math.min(
-        1.4,
-        (now - lastClickAtMs < 2200 ? comboStreak / OLED_OVERCLOCK_CLICKS : 0) + (inOverclock ? 0.9 : 0),
-      );
+      const excitement = showExt
+        ? Math.min(
+            1.4,
+            (now - lastClickAtMs < 2200 ? comboStreak / OLED_OVERCLOCK_CLICKS : 0) + (inOverclock ? 0.9 : 0),
+          )
+        : 0;
       bezelGroup.scale.setScalar(scale * (1 + Math.max(-0.02, bezelPulse * 0.008)));
       const tintMix = Math.min(0.75, Math.max(0, bezelPulse * 0.18) + (inOverclock ? 0.55 : excitement * 0.25));
       outerBezelMat.color.copy(whiteColor).lerp(accentColor, tintMix);
@@ -1252,6 +1284,10 @@ function createOledPlugin(host: MascotHost, initiallyActive: boolean): MascotThe
 
       // 4. 3D Micro-LED pixel face
       applyFaceExpression(activeExpression, blinkScaleY, now, t, scale);
+
+      if (!showExt) {
+        return;
+      }
 
       // 5. Real-time hover spotlight raycast on the curved OLED glass
       if (active && isHovered && !isDragging && hasHoverClient && !reducedMotion) {
@@ -1427,7 +1463,7 @@ function createOledPlugin(host: MascotHost, initiallyActive: boolean): MascotThe
 
       // 9. Orbiters, burst sparks & magnetic spin-scatter pixels
       orbiterClock += dt * (1 + excitement * 1.85);
-      updateOrbiters(scale, orbiterClock, excitement);
+      updateOrbiters(extScale, orbiterClock, excitement);
 
       for (let i = 0; i < MAX_BURST_VOXELS; i++) {
         const v = burstPool[i]!;
@@ -1448,7 +1484,7 @@ function createOledPlugin(host: MascotHost, initiallyActive: boolean): MascotThe
         v.mesh.position.set(v.x, v.y, v.z);
         v.mesh.rotation.x += dt * 9;
         v.mesh.rotation.y += dt * 11;
-        v.mesh.scale.setScalar(v.baseScale * (1 - u * u) * scale);
+        v.mesh.scale.setScalar(v.baseScale * (1 - u * u) * extScale);
       }
 
       tmpLocal.set(0, PAD_Y, 0);
@@ -1477,7 +1513,7 @@ function createOledPlugin(host: MascotHost, initiallyActive: boolean): MascotThe
           sv.x += sv.vx * dt;
           sv.y += sv.vy * dt;
           sv.z += sv.vz * dt;
-          sv.mesh.scale.setScalar(sv.baseScale * Math.min(1, dist * 1.4) * scale);
+          sv.mesh.scale.setScalar(sv.baseScale * Math.min(1, dist * 1.4) * extScale);
         } else {
           sv.vx *= Math.exp(-2.2 * dt);
           sv.vy *= Math.exp(-2.2 * dt);
@@ -1485,28 +1521,35 @@ function createOledPlugin(host: MascotHost, initiallyActive: boolean): MascotThe
           sv.x += sv.vx * dt;
           sv.y += sv.vy * dt;
           sv.z += sv.vz * dt;
-          sv.mesh.scale.setScalar(sv.baseScale * scale);
+          sv.mesh.scale.setScalar(sv.baseScale * extScale);
         }
         sv.mesh.position.set(sv.x, sv.y, sv.z);
         sv.mesh.rotation.x += dt * 10;
         sv.mesh.rotation.y += dt * 8;
       }
     },
-    snapToRest(now, activeExpression) {
+    snapToRest(now, activeExpression, surroundingsArg) {
+      const surr = surroundingsArg ?? (isCompact ? 0 : 1);
+      lastSurroundings = surr;
       const show = propsSpring.target > 0.5;
+      const showExt = show && surr > 0.001;
       propsSpring.value = propsSpring.target;
       propsSpring.velocity = 0;
       bezelGroup.visible = show;
       oledFace.visible = show;
-      orbitersGroup.visible = show;
+      orbitersGroup.visible = showExt;
+      burstGroup.visible = false;
+      scatterGroup.visible = false;
       ghostCyanGroup.visible = false;
       ghostMagentaGroup.visible = false;
       eyeEchoCyan.visible = false;
       eyeEchoMagenta.visible = false;
       if (show) {
-        bezelGroup.scale.setScalar(1);
-        applyFaceExpression(activeExpression, 1, now, 0, 1);
-        updateOrbiters(1, orbiterClock, 0);
+        bezelGroup.scale.setScalar(propsSpring.value);
+        applyFaceExpression(activeExpression, 1, now, 0, propsSpring.value);
+        if (showExt) {
+          updateOrbiters(propsSpring.value * surr, orbiterClock, 0);
+        }
       }
     },
     dispose() {

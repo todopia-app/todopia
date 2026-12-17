@@ -690,8 +690,11 @@ function createHalloweenPlugin(host: MascotHost, initiallyActive: boolean): Masc
   });
   disposables.push(ghostLatheGeo, ghostEyeGeo, ghostMouthGeo, ghostEyeMat);
 
+  let isCompact = host.isCompact();
+  let lastSurroundings = isCompact ? 0 : 1;
+  const showInitialExterior = initiallyActive && !isCompact;
   const outerGhostsGroup = new Group();
-  outerGhostsGroup.visible = initiallyActive;
+  outerGhostsGroup.visible = showInitialExterior;
   host.scene.add(outerGhostsGroup);
 
   const ghosts: HauntedGhost[] = [];
@@ -765,7 +768,7 @@ function createHalloweenPlugin(host: MascotHost, initiallyActive: boolean): Masc
   disposables.push(shockRingGeo);
   const shockRings: ShockRing[] = [];
   const shockGroup = new Group();
-  shockGroup.visible = initiallyActive;
+  shockGroup.visible = showInitialExterior;
   host.spinPivot.add(shockGroup);
   for (let i = 0; i < MAX_SHOCK_RINGS; i++) {
     const mat = new MeshBasicMaterial({
@@ -787,7 +790,7 @@ function createHalloweenPlugin(host: MascotHost, initiallyActive: boolean): Masc
   //    - `burnBranchArc`: scorching orange-white lock-on arc directly onto a zapped ghost!
   //    - `burstArcs[0..2]`: click / bolt / Overcharge / chain-lightning burst arcs
   const lightningGroup = new Group();
-  lightningGroup.visible = initiallyActive;
+  lightningGroup.visible = showInitialExterior;
   host.scene.add(lightningGroup);
 
   const arcCoreGeo = new CylinderGeometry(0.015, 0.015, 1, 6);
@@ -849,7 +852,7 @@ function createHalloweenPlugin(host: MascotHost, initiallyActive: boolean): Masc
 
   // 7. Pre-allocated Sparks + Rising Vaporized Ghost Smoke Puffs
   const fxGroup = new Group();
-  fxGroup.visible = initiallyActive;
+  fxGroup.visible = showInitialExterior;
   host.scene.add(fxGroup);
 
   const sparkGeo = new OctahedronGeometry(0.036, 0);
@@ -1451,29 +1454,36 @@ function createHalloweenPlugin(host: MascotHost, initiallyActive: boolean): Masc
         propsSpring.value = propsSpring.target;
         propsSpring.velocity = 0;
         const show = propsSpring.value > 0.02;
+        const showExt = show && lastSurroundings > 0.001;
         leftBolt.visible = show;
         rightBolt.visible = show;
         stitches.visible = show;
-        outerGhostsGroup.visible = show;
-        shockGroup.visible = show;
-        lightningGroup.visible = show;
-        fxGroup.visible = show;
+        outerGhostsGroup.visible = showExt;
+        shockGroup.visible = showExt;
+        lightningGroup.visible = showExt;
+        fxGroup.visible = showExt;
         leftBolt.scale.setScalar(propsSpring.value);
         rightBolt.scale.setScalar(propsSpring.value);
         stitches.scale.setScalar(propsSpring.value);
       }
     },
+    onCompactChange(compact) {
+      isCompact = compact;
+    },
     onActivateSpin() {
       boltJoltSpring.value = 1.0;
       boltSpinVel = 18;
-      updateBoltWorldPositions();
-      fireBurstArc(0, leftBoltWorld, rightBoltWorld, 0.36, 0.2, 0.65, 0xc27dff, "left_to_right");
-      triggerXRay(0.28);
+      if (!isCompact) {
+        updateBoltWorldPositions();
+        fireBurstArc(0, leftBoltWorld, rightBoltWorld, 0.36, 0.2, 0.65, 0xc27dff, "left_to_right");
+        triggerXRay(0.28);
+      }
     },
     onNudge() {
       boltJoltSpring.velocity = 4.2;
     },
     hitTestInteractive(clientX, clientY) {
+      if (isCompact) return false;
       if (!setRayFromClient(clientX, clientY)) return false;
       updateBoltWorldPositions();
       for (const g of ghosts) {
@@ -1490,6 +1500,7 @@ function createHalloweenPlugin(host: MascotHost, initiallyActive: boolean): Masc
       return false;
     },
     onClick(_clickCount, now, clientX, clientY) {
+      if (isCompact) return false;
       const nowSec = now * 0.001;
       beamClickBoost = 1.0;
       updateBoltWorldPositions();
@@ -1643,6 +1654,7 @@ function createHalloweenPlugin(host: MascotHost, initiallyActive: boolean): Masc
     },
     onDrag(mx, my) {
       boltSpinVel += mx * 0.34;
+      if (isCompact) return;
       const flick = Math.hypot(mx, my);
       if (flick > 14 && !reducedMotionActive) {
         updateBoltWorldPositions();
@@ -1658,8 +1670,10 @@ function createHalloweenPlugin(host: MascotHost, initiallyActive: boolean): Masc
       }
     },
     onFrame(frame, out) {
-      const { now, t, dt, lookX, lookY, isDragging, blinkScaleY, activeExpression, reducedMotion } = frame;
+      const { now, t, dt, lookX, lookY, isDragging, blinkScaleY, activeExpression, reducedMotion, compact, surroundings } = frame;
       reducedMotionActive = reducedMotion;
+      isCompact = compact;
+      lastSurroundings = surroundings;
 
       // Spontaneous zombie shamble twitch
       if (active && now >= nextTwitchAt) {
@@ -1669,17 +1683,68 @@ function createHalloweenPlugin(host: MascotHost, initiallyActive: boolean): Masc
       twitchImpulse *= Math.exp(-12 * dt);
       beamClickBoost *= Math.exp(-9 * dt);
 
+      const zPropsScale = Math.max(0, stepSpring(propsSpring, 200, 14, dt));
+      const showProps = zPropsScale > 0.015;
+      const showExt = showProps && surroundings > 0.001;
+      const extScale = zPropsScale * surroundings;
+
+      if (!showExt) {
+        voltage = 0;
+        voltageDisplay = 0;
+        overchargeElapsed = -1;
+        xrayElapsed = -1;
+        selfZapElapsed = -1;
+        selfZapTier = 0;
+        overchargePendingCollapse = false;
+        hideLightningArc(liveBeamArc);
+        hideLightningArc(burnBranchArc);
+        for (const arc of burstArcs) hideLightningArc(arc);
+        cursorSparkSprite.visible = false;
+        xraySkullGroup.visible = false;
+        blushShell.visible = false;
+        auraSprite.visible = false;
+        for (const ring of shockRings) {
+          ring.active = false;
+          ring.mesh.visible = false;
+        }
+        for (const sp of sparks) {
+          sp.active = false;
+          sp.mesh.visible = false;
+        }
+        for (const p of smokePuffs) {
+          p.active = false;
+          p.sprite.visible = false;
+        }
+        for (const p of steamPuffs) {
+          p.active = false;
+          p.sprite.visible = false;
+        }
+        for (const g of ghosts) {
+          const home = GHOST_HOME_SPOTS[g.index]!;
+          g.state = "roaming";
+          g.x = home.x;
+          g.y = home.y;
+          g.z = home.z;
+          g.vx = 0;
+          g.vy = 0;
+          g.burnProgress = 0;
+          g.panic = 0;
+          g.fadeIn = 0;
+          g.outerGroup.visible = false;
+        }
+      }
+
       // Voltage decay + smooth display meter
-      if (active && overchargeElapsed < 0 && voltage > 0 && t - lastChargeAtS > HALLOWEEN_VOLTAGE_DECAY_WINDOW_S) {
+      if (active && showExt && overchargeElapsed < 0 && voltage > 0 && t - lastChargeAtS > HALLOWEEN_VOLTAGE_DECAY_WINDOW_S) {
         voltage = Math.max(0, voltage - dt * 1.6);
       }
-      const targetDisplayVoltage = overchargeElapsed >= 0 ? HALLOWEEN_OVERCHARGE_VOLTAGE : voltage;
+      const targetDisplayVoltage = showExt && overchargeElapsed >= 0 ? HALLOWEEN_OVERCHARGE_VOLTAGE : voltage;
       voltageDisplay += (targetDisplayVoltage - voltageDisplay) * (1 - Math.exp(-8 * dt));
-      const chargeFrac = Math.min(1, voltageDisplay / HALLOWEEN_OVERCHARGE_VOLTAGE);
+      const chargeFrac = showExt ? Math.min(1, voltageDisplay / HALLOWEEN_OVERCHARGE_VOLTAGE) : 0;
 
       // Overcharge ("IT'S ALIVE!") Tesla Storm timer
       let overchargeBoost = 0;
-      if (overchargeElapsed >= 0) {
+      if (showExt && overchargeElapsed >= 0) {
         const prevOver = overchargeElapsed;
         overchargeElapsed += dt;
         const progress = overchargeElapsed / HALLOWEEN_OVERCHARGE_DURATION_S;
@@ -1724,7 +1789,7 @@ function createHalloweenPlugin(host: MascotHost, initiallyActive: boolean): Masc
 
       // Self-zap comedy reaction timer (beet-red blush + rosy cheeks + steaming bolts!)
       let selfZap = evaluateSelfZapReaction(-1, 1);
-      if (active && selfZapElapsed >= 0) {
+      if (active && showExt && selfZapElapsed >= 0) {
         selfZapElapsed += dt;
         selfZap = evaluateSelfZapReaction(selfZapElapsed, selfZapTier, HALLOWEEN_SELF_ZAP_DURATION_S);
         if (!selfZap.active) {
@@ -1745,14 +1810,13 @@ function createHalloweenPlugin(host: MascotHost, initiallyActive: boolean): Masc
       updateFaceTargets(activeExpression);
       const deadTilt = stepSpring(playDeadTiltSpring, 120, 10, dt);
       if (active) {
-        const zapShiver = xrayElapsed >= 0 ? Math.sin(t * 46) * 0.075 : 0;
+        const zapShiver = showExt && xrayElapsed >= 0 ? Math.sin(t * 46) * 0.075 : 0;
         const selfShiver = selfZap.shiverAmp > 0 ? Math.sin(t * 54) * selfZap.shiverAmp : 0;
-        const overJitter = overchargeElapsed >= 0 ? Math.sin(t * 36) * 0.085 : 0;
+        const overJitter = showExt && overchargeElapsed >= 0 ? Math.sin(t * 36) * 0.085 : 0;
         out.shambleTilt = 0.1 + Math.sin(t * 1.25) * 0.068 + twitchImpulse + zapShiver + selfShiver + overJitter;
       }
       out.deadTilt = deadTilt;
 
-      const zPropsScale = Math.max(0, stepSpring(propsSpring, 200, 14, dt));
       const boltJolt = Math.max(0, stepSpring(boltJoltSpring, 120, 9, dt));
       const stitchJig = stepSpring(stitchJiggleSpring, 260, 12, dt);
       stepSpring(eyePopSpring, 210, 11, dt);
@@ -1762,14 +1826,13 @@ function createHalloweenPlugin(host: MascotHost, initiallyActive: boolean): Masc
       pupilSpinPhase += pupilSpinVel * dt;
       pupilSpinVel *= Math.exp(-3.4 * dt);
 
-      const showProps = zPropsScale > 0.015;
       leftBolt.visible = showProps;
       rightBolt.visible = showProps;
       stitches.visible = showProps;
-      outerGhostsGroup.visible = showProps;
-      shockGroup.visible = showProps;
-      lightningGroup.visible = showProps;
-      fxGroup.visible = showProps;
+      outerGhostsGroup.visible = showExt;
+      shockGroup.visible = showExt;
+      lightningGroup.visible = showExt;
+      fxGroup.visible = showExt;
 
       if (showProps) {
         const boltOut = boltJolt * 0.06 + chargeFrac * 0.025;
@@ -1798,7 +1861,7 @@ function createHalloweenPlugin(host: MascotHost, initiallyActive: boolean): Masc
       // Live Hover Tesla Lightning Beam (shoots from nearer neck bolt straight to the cursor!)
       let cursorActive = false;
       let beamStart: Vector3 | null = null;
-      if (active && showProps && pointerInside && hasHoverClient && !isDragging && !reducedMotion) {
+      if (active && showExt && pointerInside && hasHoverClient && !isDragging && !reducedMotion) {
         if (setRayFromClient(hoverClientX, hoverClientY) && raycaster.ray.intersectPlane(hoverPlane, hoverWorld)) {
           cursorActive = true;
           updateBoltWorldPositions();
@@ -1818,8 +1881,8 @@ function createHalloweenPlugin(host: MascotHost, initiallyActive: boolean): Masc
             updateLightningArcMesh(liveBeamArc, pts, 0.85, 0.64, thick);
             cursorSparkSprite.visible = true;
             cursorSparkSprite.position.set(hoverWorld.x, hoverWorld.y, hoverWorld.z + 0.03);
-            cursorSparkSprite.scale.setScalar(0.24 + 0.08 * Math.sin(t * 32) + beamClickBoost * 0.16);
-            cursorSparkMat.opacity = 0.82;
+            cursorSparkSprite.scale.setScalar((0.24 + 0.08 * Math.sin(t * 32) + beamClickBoost * 0.16) * surroundings);
+            cursorSparkMat.opacity = 0.82 * surroundings;
           } else {
             hideLightningArc(liveBeamArc);
             cursorSparkSprite.visible = false;
@@ -1833,7 +1896,7 @@ function createHalloweenPlugin(host: MascotHost, initiallyActive: boolean): Masc
 
       // Update 5 Elusive Dodging & Burnable Parchment Ghosts
       let burningTarget: HauntedGhost | null = null;
-      if (showProps) {
+      if (showExt) {
         const cursor2D = cursorActive ? { x: hoverWorld.x, y: hoverWorld.y } : null;
         for (const g of ghosts) {
           g.driftPhase += dt;
@@ -1918,7 +1981,7 @@ function createHalloweenPlugin(host: MascotHost, initiallyActive: boolean): Masc
 
           g.outerGroup.visible = true;
           g.outerGroup.position.set(g.x + shakeX, g.y + shakeY, g.z);
-          const sc = zPropsScale * g.fadeIn * (0.94 + hemFlutter * 0.04 + g.burnProgress * 0.14);
+          const sc = extScale * g.fadeIn * (0.94 + hemFlutter * 0.04 + g.burnProgress * 0.14);
           g.outerGroup.scale.set(sc, sc * (1 + hemFlutter * 0.06), sc);
           const tiltZ = Math.max(-0.42, Math.min(0.42, -g.vx * 0.14));
           g.outerGroup.rotation.set(0.06, Math.sin(g.driftPhase * 1.2) * 0.24, tiltZ);
@@ -1946,12 +2009,12 @@ function createHalloweenPlugin(host: MascotHost, initiallyActive: boolean): Masc
             g.bodyMat.emissiveIntensity = 0.32 + g.panic * 0.25;
           }
           g.bodyMat.opacity = 0.94 * g.fadeIn;
-          g.haloMat.opacity = (0.5 + 0.16 * (0.5 + 0.5 * hemFlutter) + g.burnProgress * 0.45) * zPropsScale * g.fadeIn;
+          g.haloMat.opacity = (0.5 + 0.16 * (0.5 + 0.5 * hemFlutter) + g.burnProgress * 0.45) * extScale * g.fadeIn;
         }
       }
 
       // Draw blazing orange-white lock-on burn arc straight onto the zapped ghost!
-      if (burningTarget && cursorActive && beamStart && !reducedMotion) {
+      if (showExt && burningTarget && cursorActive && beamStart && !reducedMotion) {
         tmpA.set(burningTarget.x, burningTarget.y, burningTarget.z);
         const seed = Math.floor(t * 32) + 303;
         const pts = sampleLightningPath(beamStart, tmpA, ARC_SEGMENTS, seed, 0.14, 0.08);
@@ -1963,7 +2026,7 @@ function createHalloweenPlugin(host: MascotHost, initiallyActive: boolean): Masc
       }
 
       // Ambient electric static snaps between bolts when Voltage >= 3
-      if (active && showProps && chargeFrac >= 0.42 && overchargeElapsed < 0 && !reducedMotion) {
+      if (active && showExt && chargeFrac >= 0.42 && overchargeElapsed < 0 && !reducedMotion) {
         if (Math.random() < dt * (1.2 + chargeFrac * 3.8)) {
           updateBoltWorldPositions();
           fireBurstArc(2, leftBoltWorld, rightBoltWorld, 0.18, 0.16, 0.46, 0x9bff4d, "left_to_right");
@@ -1972,12 +2035,12 @@ function createHalloweenPlugin(host: MascotHost, initiallyActive: boolean): Masc
 
       // Update X-Ray Skull flash inside the crystal pad
       let xrayFade = 0;
-      if (active && xrayElapsed >= 0) {
+      if (active && showExt && xrayElapsed >= 0) {
         xrayElapsed += dt;
         const sample = evaluateXRayFlash(xrayElapsed, xrayDuration);
         if (sample.active) {
           xraySkullGroup.visible = true;
-          xraySkullGroup.scale.setScalar(zPropsScale * sample.scale);
+          xraySkullGroup.scale.setScalar(extScale * sample.scale);
           xrayFade = sample.opacity;
           xrayBoneMat.color.setHex(sample.pulse > 0.78 ? 0xffffff : 0xdcffb8);
         } else {
@@ -1989,114 +2052,116 @@ function createHalloweenPlugin(host: MascotHost, initiallyActive: boolean): Masc
       }
 
       // Update transient electric shockwave rings on glass
-      for (const ring of shockRings) {
-        if (!ring.active) continue;
-        ring.age += dt;
-        if (ring.age >= ring.duration) {
-          ring.active = false;
-          ring.mesh.visible = false;
-          continue;
-        }
-        const u = ring.age / ring.duration;
-        const ease = 1 - Math.pow(1 - u, 2.5);
-        ring.mesh.scale.setScalar((0.35 + ease * 2.8) * zPropsScale);
-        ring.mat.opacity = (1 - u) * 0.9;
-      }
-
-      // Update burst 3D lightning arcs (bolt-to-bolt arcs stay magnetically locked to live bolt tips!)
-      let boltsSyncedForArcs = false;
-      for (const arc of burstArcs) {
-        if (!arc.active) continue;
-        arc.age += dt;
-        if (arc.age >= arc.duration) {
-          hideLightningArc(arc);
-          continue;
-        }
-        if (arc.followBolts !== "none") {
-          if (!boltsSyncedForArcs) {
-            updateBoltWorldPositions();
-            boltsSyncedForArcs = true;
+      if (showExt) {
+        for (const ring of shockRings) {
+          if (!ring.active) continue;
+          ring.age += dt;
+          if (ring.age >= ring.duration) {
+            ring.active = false;
+            ring.mesh.visible = false;
+            continue;
           }
-          if (arc.followBolts === "left_to_right") {
-            arc.start.copy(leftBoltWorld);
-            arc.end.copy(rightBoltWorld);
-          } else {
-            arc.start.copy(rightBoltWorld);
-            arc.end.copy(leftBoltWorld);
+          const u = ring.age / ring.duration;
+          const ease = 1 - Math.pow(1 - u, 2.5);
+          ring.mesh.scale.setScalar((0.35 + ease * 2.8) * extScale);
+          ring.mat.opacity = (1 - u) * 0.9;
+        }
+
+        // Update burst 3D lightning arcs (bolt-to-bolt arcs stay magnetically locked to live bolt tips!)
+        let boltsSyncedForArcs = false;
+        for (const arc of burstArcs) {
+          if (!arc.active) continue;
+          arc.age += dt;
+          if (arc.age >= arc.duration) {
+            hideLightningArc(arc);
+            continue;
           }
+          if (arc.followBolts !== "none") {
+            if (!boltsSyncedForArcs) {
+              updateBoltWorldPositions();
+              boltsSyncedForArcs = true;
+            }
+            if (arc.followBolts === "left_to_right") {
+              arc.start.copy(leftBoltWorld);
+              arc.end.copy(rightBoltWorld);
+            } else {
+              arc.start.copy(rightBoltWorld);
+              arc.end.copy(leftBoltWorld);
+            }
+          }
+          const u = arc.age / arc.duration;
+          const fade = u < 0.2 ? u / 0.2 : Math.max(0, 1 - (u - 0.2) / 0.8);
+          const crackleSeed = arc.seed + Math.floor(arc.age * 24);
+          const pts = sampleLightningPath(arc.start, arc.end, ARC_SEGMENTS, crackleSeed, arc.jitterAmp, arc.arcLift);
+          updateLightningArcMesh(arc, pts, Math.min(1, fade * 1.15), Math.min(0.85, fade * 0.8));
         }
-        const u = arc.age / arc.duration;
-        const fade = u < 0.2 ? u / 0.2 : Math.max(0, 1 - (u - 0.2) / 0.8);
-        const crackleSeed = arc.seed + Math.floor(arc.age * 24);
-        const pts = sampleLightningPath(arc.start, arc.end, ARC_SEGMENTS, crackleSeed, arc.jitterAmp, arc.arcLift);
-        updateLightningArcMesh(arc, pts, Math.min(1, fade * 1.15), Math.min(0.85, fade * 0.8));
-      }
 
-      // Update sparks
-      for (const sp of sparks) {
-        if (!sp.active) continue;
-        sp.age += dt;
-        if (sp.age >= sp.life) {
-          sp.active = false;
-          sp.mesh.visible = false;
-          continue;
+        // Update sparks
+        for (const sp of sparks) {
+          if (!sp.active) continue;
+          sp.age += dt;
+          if (sp.age >= sp.life) {
+            sp.active = false;
+            sp.mesh.visible = false;
+            continue;
+          }
+          sp.vy -= sp.gravity * dt;
+          sp.x += sp.vx * dt;
+          sp.y += sp.vy * dt;
+          sp.z += sp.vz * dt;
+          const remain = 1 - sp.age / sp.life;
+          sp.mesh.position.set(sp.x, sp.y, sp.z);
+          sp.mesh.rotation.x += dt * 9;
+          sp.mesh.rotation.y += dt * 7;
+          sp.mesh.scale.setScalar(sp.baseScale * Math.max(0.05, remain) * surroundings);
+          sp.mat.opacity = remain * 0.95;
         }
-        sp.vy -= sp.gravity * dt;
-        sp.x += sp.vx * dt;
-        sp.y += sp.vy * dt;
-        sp.z += sp.vz * dt;
-        const remain = 1 - sp.age / sp.life;
-        sp.mesh.position.set(sp.x, sp.y, sp.z);
-        sp.mesh.rotation.x += dt * 9;
-        sp.mesh.rotation.y += dt * 7;
-        sp.mesh.scale.setScalar(sp.baseScale * Math.max(0.05, remain));
-        sp.mat.opacity = remain * 0.95;
-      }
 
-      // Update rising ghost smoke puffs
-      for (const p of smokePuffs) {
-        if (!p.active) continue;
-        p.age += dt;
-        if (p.age >= p.life) {
-          p.active = false;
-          p.sprite.visible = false;
-          continue;
+        // Update rising ghost smoke puffs
+        for (const p of smokePuffs) {
+          if (!p.active) continue;
+          p.age += dt;
+          if (p.age >= p.life) {
+            p.active = false;
+            p.sprite.visible = false;
+            continue;
+          }
+          const u = p.age / p.life;
+          p.x += p.vx * dt;
+          p.y += p.vy * dt;
+          p.vx *= Math.exp(-2.2 * dt);
+          p.sprite.position.set(p.x, p.y, p.z);
+          p.sprite.scale.setScalar(p.baseScale * (1 + u * 1.45) * surroundings);
+          p.mat.opacity = (1 - u) * 0.72;
         }
-        const u = p.age / p.life;
-        p.x += p.vx * dt;
-        p.y += p.vy * dt;
-        p.vx *= Math.exp(-2.2 * dt);
-        p.sprite.position.set(p.x, p.y, p.z);
-        p.sprite.scale.setScalar(p.baseScale * (1 + u * 1.45));
-        p.mat.opacity = (1 - u) * 0.72;
-      }
 
-      // Update cartoon kettle steam puffs shooting sideways out of both neck bolts!
-      for (const p of steamPuffs) {
-        if (!p.active) continue;
-        p.age += dt;
-        if (p.age >= p.life) {
-          p.active = false;
-          p.sprite.visible = false;
-          continue;
+        // Update cartoon kettle steam puffs shooting sideways out of both neck bolts!
+        for (const p of steamPuffs) {
+          if (!p.active) continue;
+          p.age += dt;
+          if (p.age >= p.life) {
+            p.active = false;
+            p.sprite.visible = false;
+            continue;
+          }
+          const u = p.age / p.life;
+          p.x += p.vx * dt;
+          p.y += p.vy * dt;
+          p.vx *= Math.exp(-3.4 * dt);
+          p.vy += 0.85 * dt;
+          p.sprite.position.set(p.x, p.y, p.z);
+          p.sprite.scale.setScalar(p.baseScale * (0.85 + u * 1.8) * surroundings);
+          p.mat.opacity = (1 - u) * 0.86;
         }
-        const u = p.age / p.life;
-        p.x += p.vx * dt;
-        p.y += p.vy * dt;
-        p.vx *= Math.exp(-3.4 * dt);
-        p.vy += 0.85 * dt;
-        p.sprite.position.set(p.x, p.y, p.z);
-        p.sprite.scale.setScalar(p.baseScale * (0.85 + u * 1.8));
-        p.mat.opacity = (1 - u) * 0.86;
       }
 
       // Crimson overheat blush shell + glass/core/eerieLight color modulation
       if (active) {
-        const blush = selfZap.blushIntensity;
-        const showBlushShell = blush > 0.01 && showProps;
+        const blush = showExt ? selfZap.blushIntensity : 0;
+        const showBlushShell = blush > 0.01 && showExt;
         blushShell.visible = showBlushShell;
         if (showBlushShell) {
-          blushShell.scale.setScalar(zPropsScale);
+          blushShell.scale.setScalar(extScale);
           blushShellMat.opacity = Math.min(0.2, blush * 0.18) * (1 - xrayFade * 0.7);
           host.coreMaterial.color.copy(baseCoreColor).lerp(blushRed, blush * 0.96);
           host.coreMaterial.emissive.copy(baseCoreEmissive).lerp(blushCoreEmissive, blush * 0.98);
@@ -2107,30 +2172,36 @@ function createHalloweenPlugin(host: MascotHost, initiallyActive: boolean): Masc
         }
 
         const eerieWave = 0.12 * Math.sin(t * 3.1) + 0.06 * Math.sin(t * 7.7);
-        const burnBoost = burningTarget ? 0.65 : 0;
+        const burnBoost = showExt && burningTarget ? 0.65 : 0;
         const blushBoost = blush * 1.35;
-        const zap = boltJolt * 1.15 + chargeFrac * 0.85 + overchargeBoost * 1.4 + xrayFade * 1.3 + burnBoost + blushBoost;
+        const zap = showExt
+          ? boltJolt * 1.15 + chargeFrac * 0.85 + overchargeBoost * 1.4 + xrayFade * 1.3 + burnBoost + blushBoost
+          : 0;
         host.coreMaterial.emissiveIntensity = SPEC.coreEmissiveIntensity * (1 + eerieWave + zap);
         host.eerieLight.intensity = 1.85 * (1 + eerieWave + zap * 1.35);
 
         if (blush > 0.18 && xrayFade < 0.25) {
           host.eerieLight.color.lerp(blushRed, 1 - Math.exp(-14 * dt));
-        } else if (burningTarget) {
+        } else if (showExt && burningTarget) {
           host.eerieLight.color.lerp(scorchOrange, 1 - Math.exp(-12 * dt));
-        } else if (activeExpression === "dizzy" || boltJolt > 0.25 || overchargeElapsed >= 0 || xrayFade > 0.1) {
+        } else if (activeExpression === "dizzy" || (showExt && (boltJolt > 0.25 || overchargeElapsed >= 0 || xrayFade > 0.1))) {
           const flash = 0.5 + 0.5 * Math.sin(t * 24);
           host.eerieLight.color.copy(toxicLime).lerp(zapViolet, flash * 0.88);
         } else {
           host.eerieLight.color.lerp(toxicLime, 1 - Math.exp(-6 * dt));
         }
 
-        const auraTargetOp = Math.min(
-          0.85,
-          (0.14 + chargeFrac * 0.44 + overchargeBoost * 0.45 + burnBoost * 0.3 + blush * 0.38) * zPropsScale,
-        );
-        auraSprite.visible = auraTargetOp > 0.01;
-        auraMat.opacity = auraTargetOp;
-        auraSprite.scale.setScalar(2.35 + chargeFrac * 0.35 + overchargeBoost * 0.4 + blush * 0.25 + Math.sin(t * 3.2) * 0.08);
+        if (showExt) {
+          const auraTargetOp = Math.min(
+            0.85,
+            (0.14 + chargeFrac * 0.44 + overchargeBoost * 0.45 + burnBoost * 0.3 + blush * 0.38) * extScale,
+          );
+          auraSprite.visible = auraTargetOp > 0.01;
+          auraMat.opacity = auraTargetOp;
+          auraSprite.scale.setScalar((2.35 + chargeFrac * 0.35 + overchargeBoost * 0.4 + blush * 0.25 + Math.sin(t * 3.2) * 0.08) * surroundings);
+        } else {
+          auraSprite.visible = false;
+        }
       } else {
         blushShell.visible = false;
         auraSprite.visible = false;
@@ -2152,7 +2223,21 @@ function createHalloweenPlugin(host: MascotHost, initiallyActive: boolean): Masc
       stepSpring(zGrinSpring, 150, 14, dt);
       applyFaceScales(blinkScaleY, t, xrayFade, selfZap.cheekScale, selfZap.crossEyes);
     },
-    snapToRest(now, activeExpression) {
+    snapToRest(now, activeExpression, surroundingsArg) {
+      const surr = surroundingsArg ?? (isCompact ? 0 : 1);
+      lastSurroundings = surr;
+      const showProps = propsSpring.target > 0.02;
+      const showExt = showProps && surr > 0.001;
+      propsSpring.value = propsSpring.target;
+      propsSpring.velocity = 0;
+      leftBolt.visible = showProps;
+      rightBolt.visible = showProps;
+      stitches.visible = showProps;
+      outerGhostsGroup.visible = showExt;
+      shockGroup.visible = false;
+      lightningGroup.visible = false;
+      fxGroup.visible = false;
+      auraSprite.visible = false;
       updateFaceTargets(activeExpression);
       for (const s of [zEyesSpring, zXEyesSpring, zIdleMouthSpring, zGrinSpring, playDeadTiltSpring, eyePopSpring]) {
         s.value = s.target;
@@ -2166,7 +2251,7 @@ function createHalloweenPlugin(host: MascotHost, initiallyActive: boolean): Masc
       blushShell.visible = false;
       leftBlush.visible = false;
       rightBlush.visible = false;
-      if (active) {
+      if (active && showExt) {
         const t = now * 0.001;
         for (const g of ghosts) {
           const home = GHOST_HOME_SPOTS[g.index]!;
@@ -2181,10 +2266,13 @@ function createHalloweenPlugin(host: MascotHost, initiallyActive: boolean): Masc
           g.fadeIn = 1;
           g.outerGroup.visible = true;
           g.outerGroup.position.set(home.x, home.y, home.z);
-          g.outerGroup.scale.setScalar(0.95);
+          g.outerGroup.scale.setScalar(0.95 * surr);
         }
         applyFaceScales(1, t, 0, 0, 0);
       } else {
+        for (const g of ghosts) {
+          g.outerGroup.visible = false;
+        }
         applyFaceScales(1, now * 0.001, 0, 0, 0);
       }
     },
