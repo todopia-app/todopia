@@ -14,12 +14,45 @@ import { createSmoothSquircleGeometry, PAD_RX, PAD_RY, PAD_RZ, PAD_Y, superellip
 import { DEFAULT_DARK_SPEC } from "./default";
 import type { Expression, FrameEffects, FrameInput, MascotHost, Spring1D } from "../types";
 
+type Listener = (e: unknown) => void;
+
+const windowListeners = new Map<string, Set<Listener>>();
+
+function makeListenerTarget() {
+  const listeners = new Map<string, Set<Listener>>();
+  return {
+    addEventListener: (type: string, fn: Listener) => {
+      let set = listeners.get(type);
+      if (!set) {
+        set = new Set();
+        listeners.set(type, set);
+      }
+      set.add(fn);
+    },
+    removeEventListener: (type: string, fn: Listener) => {
+      listeners.get(type)?.delete(fn);
+    },
+    dispatch: (type: string, event: unknown) => {
+      for (const fn of listeners.get(type) ?? []) fn(event);
+    },
+  };
+}
+
 export function installCanvasStub(): void {
   const noop = () => {};
   if (typeof globalThis.window === "undefined") {
     (globalThis as { window?: unknown }).window = {
-      addEventListener: noop,
-      removeEventListener: noop,
+      addEventListener: (type: string, fn: Listener) => {
+        let set = windowListeners.get(type);
+        if (!set) {
+          set = new Set();
+          windowListeners.set(type, set);
+        }
+        set.add(fn);
+      },
+      removeEventListener: (type: string, fn: Listener) => {
+        windowListeners.get(type)?.delete(fn);
+      },
     };
   }
   if (typeof globalThis.document !== "undefined") return;
@@ -84,6 +117,7 @@ export interface MockHostBundle {
   setCompact: (next: boolean) => void;
   setExpressionState: (expr: Expression) => void;
   getClickResetCount: () => number;
+  dispatchPointerMove: (clientX: number, clientY: number) => void;
   cleanup: () => void;
 }
 
@@ -116,8 +150,13 @@ export function createMockHost(initialCompact: boolean): MockHostBundle {
   camera.lookAt(0, 0.01, 0);
   camera.updateMatrixWorld(true);
 
+  const canvasRect = { left: 0, top: 0, width: 320, height: 320, right: 320, bottom: 320 };
+  const parentTarget = Object.assign(makeListenerTarget(), {
+    getBoundingClientRect: () => canvasRect,
+  });
   const canvas = {
-    getBoundingClientRect: () => ({ left: 0, top: 0, width: 320, height: 320, right: 320, bottom: 320 }),
+    parentElement: parentTarget,
+    getBoundingClientRect: () => canvasRect,
     addEventListener: () => {},
     removeEventListener: () => {},
   } as unknown as HTMLCanvasElement;
@@ -171,6 +210,11 @@ export function createMockHost(initialCompact: boolean): MockHostBundle {
       expression = expr;
     },
     getClickResetCount: () => clickResets,
+    dispatchPointerMove: (clientX, clientY) => {
+      const event = { clientX, clientY, buttons: 0 };
+      parentTarget.dispatch("pointermove", event);
+      for (const fn of windowListeners.get("pointermove") ?? []) fn(event);
+    },
     cleanup: () => {
       padGeo.dispose();
       glassMaterial.dispose();

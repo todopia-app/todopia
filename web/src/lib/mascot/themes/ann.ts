@@ -1811,8 +1811,9 @@ function createAnnPlugin(host: MascotHost, initiallyActive: boolean): MascotThem
     }
   }
 
-  function applyFaceScales(smileWeight: number, activeExpression: Expression, t: number) {
+  function applyFaceScales(smileWeight: number, activeExpression: Expression, t: number, extFactor = 1) {
     const annW = Math.max(0, propsSpring.value);
+    const glamW = annW * Math.min(1, Math.max(0, extFactor));
     const petW = petState.energy;
     const bL = Math.max(0, blushLeftSpring.value);
     const bR = Math.max(0, blushRightSpring.value);
@@ -1835,51 +1836,51 @@ function createAnnPlugin(host: MascotHost, initiallyActive: boolean): MascotThem
     rightLashes.rotation.z = lashFlutter;
 
     // 2. Stage 2: Dedicated Razor-Sharp Winged Cat-Eye Eyeliner ("strelochki")!
-    leftWingLiner.visible = annW * eL > 0.02;
-    rightWingLiner.visible = annW * eR > 0.02;
+    leftWingLiner.visible = glamW * eL > 0.02;
+    rightWingLiner.visible = glamW * eR > 0.02;
     if (leftWingLiner.visible) {
-      const s = annW * eL;
+      const s = glamW * eL;
       leftWingLiner.scale.set(s, s, s);
     }
     if (rightWingLiner.visible) {
-      const s = annW * eR;
+      const s = glamW * eR;
       rightWingLiner.scale.set(s, s, s);
     }
 
     // 3. Stage 3: Iridescent Pink Eyeshadow + Lush Curled Lashes + Inner-Corner Starlight
-    leftEyeGlam.shadowLid.visible = annW * lL > 0.02;
-    rightEyeGlam.shadowLid.visible = annW * lR > 0.02;
+    leftEyeGlam.shadowLid.visible = glamW * lL > 0.02;
+    rightEyeGlam.shadowLid.visible = glamW * lR > 0.02;
     if (leftEyeGlam.shadowLid.visible) {
-      const s = annW * lL;
+      const s = glamW * lL;
       leftEyeGlam.shadowLid.scale.set(-s, s, s);
     }
     if (rightEyeGlam.shadowLid.visible) {
-      const s = annW * lR;
+      const s = glamW * lR;
       rightEyeGlam.shadowLid.scale.set(s, s, s);
     }
     eyeshadowMat.emissiveIntensity = 0.45 + Math.sin(t * 4.5) * 0.1 + angelBoost * 0.14;
 
-    leftEyeGlam.glamLashGroup.visible = annW * lL > 0.02;
-    rightEyeGlam.glamLashGroup.visible = annW * lR > 0.02;
+    leftEyeGlam.glamLashGroup.visible = glamW * lL > 0.02;
+    rightEyeGlam.glamLashGroup.visible = glamW * lR > 0.02;
     if (leftEyeGlam.glamLashGroup.visible) {
-      const s = annW * lL;
+      const s = glamW * lL;
       leftEyeGlam.glamLashGroup.scale.setScalar(s);
       leftEyeGlam.glamLashGroup.rotation.z = -lashFlutter * 1.25;
     }
     if (rightEyeGlam.glamLashGroup.visible) {
-      const s = annW * lR;
+      const s = glamW * lR;
       rightEyeGlam.glamLashGroup.scale.setScalar(s);
       rightEyeGlam.glamLashGroup.rotation.z = lashFlutter * 1.25;
     }
 
-    leftEyeGlam.cornerGlint.visible = annW * lL > 0.02;
-    rightEyeGlam.cornerGlint.visible = annW * lR > 0.02;
+    leftEyeGlam.cornerGlint.visible = glamW * lL > 0.02;
+    rightEyeGlam.cornerGlint.visible = glamW * lR > 0.02;
     if (leftEyeGlam.cornerGlint.visible) {
-      leftEyeGlam.cornerGlint.scale.setScalar(annW * lL * (0.8 + 0.25 * Math.sin(t * 7.5)));
+      leftEyeGlam.cornerGlint.scale.setScalar(glamW * lL * (0.8 + 0.25 * Math.sin(t * 7.5)));
       leftEyeGlam.cornerGlint.rotation.z = t * 1.8;
     }
     if (rightEyeGlam.cornerGlint.visible) {
-      rightEyeGlam.cornerGlint.scale.setScalar(annW * lR * (0.8 + 0.25 * Math.sin(t * 7.5)));
+      rightEyeGlam.cornerGlint.scale.setScalar(glamW * lR * (0.8 + 0.25 * Math.sin(t * 7.5)));
       rightEyeGlam.cornerGlint.rotation.z = -t * 1.8;
     }
 
@@ -1893,20 +1894,20 @@ function createAnnPlugin(host: MascotHost, initiallyActive: boolean): MascotThem
     leftBlush.scale.set(1.25 * lScale, 0.65 * lScale, 0.18 * lScale);
     rightBlush.scale.set(1.25 * rScale, 0.65 * rScale, 0.18 * rScale);
 
-    leftCheekGleam.visible = annW * bL > 0.04;
-    rightCheekGleam.visible = annW * bR > 0.04;
+    leftCheekGleam.visible = glamW * bL > 0.04;
+    rightCheekGleam.visible = glamW * bR > 0.04;
     if (leftCheekGleam.visible) {
-      const gs = annW * bL * (0.92 + 0.12 * Math.sin(t * 5));
+      const gs = glamW * bL * (0.92 + 0.12 * Math.sin(t * 5));
       leftCheekGleam.scale.set(1.3 * gs, 0.65 * gs, 0.22 * gs);
     }
     if (rightCheekGleam.visible) {
-      const gs = annW * bR * (0.92 + 0.12 * Math.sin(t * 5));
+      const gs = glamW * bR * (0.92 + 0.12 * Math.sin(t * 5));
       rightCheekGleam.scale.set(1.3 * gs, 0.65 * gs, 0.22 * gs);
     }
 
     // 5. Stage 4: Cute Sculpted 3D Glossy Bow-Lips
     const mouthAllowsLips = activeExpression !== "surprised" && activeExpression !== "dizzy";
-    const lipScale = annW * lipsW * (mouthAllowsLips ? 1 : 0);
+    const lipScale = glamW * lipsW * (mouthAllowsLips ? 1 : 0);
     glossLipsGroup.visible = lipScale > 0.02;
     if (glossLipsGroup.visible) {
       const smileStretch = 1 + smileWeight * 0.12;
@@ -1916,15 +1917,15 @@ function createAnnPlugin(host: MascotHost, initiallyActive: boolean): MascotThem
     }
 
     // 6. Stage 5: Diamond Highlighter Glow & Chic Heart Beauty Mark
-    leftHighGroup.visible = annW * hL > 0.02;
-    rightHighGroup.visible = annW * hR > 0.02;
+    leftHighGroup.visible = glamW * hL > 0.02;
+    rightHighGroup.visible = glamW * hR > 0.02;
     if (leftHighGroup.visible) {
-      leftHighGroup.scale.setScalar(annW * hL);
+      leftHighGroup.scale.setScalar(glamW * hL);
       leftBrowGleam.scale.setScalar(0.85 * (0.8 + 0.3 * Math.sin(t * 8.5)));
       leftBrowGleam.rotation.z = t * 2.0;
     }
     if (rightHighGroup.visible) {
-      rightHighGroup.scale.setScalar(annW * hR);
+      rightHighGroup.scale.setScalar(glamW * hR);
       rightBrowGleam.scale.setScalar(0.85 * (0.8 + 0.3 * Math.sin(t * 8.5)));
       rightBrowGleam.rotation.z = -t * 2.0;
     }
@@ -1960,8 +1961,10 @@ function createAnnPlugin(host: MascotHost, initiallyActive: boolean): MascotThem
     },
     onCompactChange(compact) {
       if (compact) {
+        isHoveringBow = false;
+        hoveredWingSide = 0;
+        hasLastPointer = false;
         sparkleBurstSpring.target = 0;
-        clearEphemeral();
       } else {
         sparklesGroup.scale.setScalar(1);
       }
@@ -2185,7 +2188,7 @@ function createAnnPlugin(host: MascotHost, initiallyActive: boolean): MascotThem
 
       if (!show) {
         clearEphemeral();
-        applyFaceScales(smileWeight, activeExpression, t);
+        applyFaceScales(smileWeight, activeExpression, t, 0);
         return;
       }
 
@@ -2224,7 +2227,7 @@ function createAnnPlugin(host: MascotHost, initiallyActive: boolean): MascotThem
         leftTailPivot.rotation.x = Math.abs(tailClamped) * 0.3;
         rightTailPivot.rotation.x = Math.abs(tailClamped) * 0.3;
         bowPin.scale.setScalar(0.85);
-        applyFaceScales(smileWeight, activeExpression, t);
+        applyFaceScales(smileWeight, activeExpression, t, 0);
         return;
       }
 
@@ -2508,7 +2511,7 @@ function createAnnPlugin(host: MascotHost, initiallyActive: boolean): MascotThem
         r.mat.opacity = Math.max(0, (1 - u) * 0.78);
       }
 
-      applyFaceScales(smileWeight, activeExpression, t);
+      applyFaceScales(smileWeight, activeExpression, t, surroundings);
     },
     snapToRest(now, activeExpression: Expression, surroundingsArg) {
       const ext = surroundingsArg ?? (host.isCompact() ? 0 : 1);
@@ -2534,7 +2537,7 @@ function createAnnPlugin(host: MascotHost, initiallyActive: boolean): MascotThem
         }
       }
       bow.scale.setScalar(show ? propsSpring.value * 0.9 : 0.001);
-      applyFaceScales(0, activeExpression, now * 0.001);
+      applyFaceScales(0, activeExpression, now * 0.001, ext);
     },
     dispose() {
       sound.dispose();

@@ -1453,7 +1453,7 @@ function createLavenderPlugin(host: MascotHost, initiallyActive: boolean): Masco
         candleBobSpring.value = 0;
         candleBobSpring.velocity = 0;
         const show = propsSpring.value > 0.02;
-        const showExt = show && lastSurroundings > 0.001;
+        const showExt = show && !isCompact && lastSurroundings > 0.001;
         bouquet.visible = show;
         blushGroup.visible = show;
         candleGroup.visible = showExt;
@@ -1463,7 +1463,7 @@ function createLavenderPlugin(host: MascotHost, initiallyActive: boolean): Masco
         mainButterfly.root.visible = showExt;
         ambientGroup.visible = showExt;
         sparksGroup.visible = showExt;
-        if (!nextActive) {
+        if (!nextActive || !showExt) {
           resetLavenderExteriorState();
         }
       }
@@ -1511,6 +1511,7 @@ function createLavenderPlugin(host: MascotHost, initiallyActive: boolean): Masco
     },
     onPointerEnter() {
       bouquetSpring.velocity += 3.6;
+      if (isCompact) return;
       candleBobSpring.velocity += 2.2;
       bloomIdleAfterLeave = 0;
       dissolveWaveMaxOrder = 0;
@@ -1944,10 +1945,11 @@ function createLavenderPlugin(host: MascotHost, initiallyActive: boolean): Masco
       ambientGroup.visible = showExt;
       sparksGroup.visible = false;
 
+      if (!showExt) {
+        resetLavenderExteriorState();
+      }
+
       if (!show) {
-        bloomCalyxMesh.visible = false;
-        bloomCrownMesh.visible = false;
-        bloomCenterMesh.visible = false;
         return;
       }
 

@@ -2156,7 +2156,7 @@ function createPaperPlugin(host: MascotHost, initiallyActive: boolean): MascotTh
         if (!m.active) continue;
         m.age += dt;
         const spread = evaluateBlotSpread(m.age, m.kind === "blot" ? 0.24 : 0.16);
-        m.mesh.scale.setScalar(paperScale * m.baseScale * spread.scale);
+        m.mesh.scale.setScalar(extScale * m.baseScale * spread.scale);
         // Subtle glossy wet-ink sheen fade
         tmpColor.copy(m.color).offsetHSL(0, 0, spread.wetSheen * 0.08);
         m.mat.color.copy(tmpColor);
@@ -2168,7 +2168,7 @@ function createPaperPlugin(host: MascotHost, initiallyActive: boolean): MascotTh
         w.age += dt;
         const u = Math.min(1, w.age / 0.18);
         const overshoot = u < 1 ? 1 + Math.sin(u * Math.PI) * 0.18 : 1;
-        const s = paperScale * w.baseScale * (0.25 + 0.75 * Math.min(1, u * 1.2)) * overshoot;
+        const s = extScale * w.baseScale * (0.25 + 0.75 * Math.min(1, u * 1.2)) * overshoot;
         w.group.scale.set(s, s, s * (u < 1 ? 1.35 - u * 0.35 : 1));
       }
 

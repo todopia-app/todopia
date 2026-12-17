@@ -1454,7 +1454,7 @@ function createHalloweenPlugin(host: MascotHost, initiallyActive: boolean): Masc
         propsSpring.value = propsSpring.target;
         propsSpring.velocity = 0;
         const show = propsSpring.value > 0.02;
-        const showExt = show && lastSurroundings > 0.001;
+        const showExt = show && !isCompact && lastSurroundings > 0.001;
         leftBolt.visible = show;
         rightBolt.visible = show;
         stitches.visible = show;
@@ -2251,6 +2251,30 @@ function createHalloweenPlugin(host: MascotHost, initiallyActive: boolean): Masc
       blushShell.visible = false;
       leftBlush.visible = false;
       rightBlush.visible = false;
+      if (!showExt) {
+        voltage = 0;
+        overchargeElapsed = -1;
+        xrayElapsed = -1;
+        selfZapElapsed = -1;
+        selfZapTier = 0;
+        overchargePendingCollapse = false;
+        for (const ring of shockRings) {
+          ring.active = false;
+          ring.mesh.visible = false;
+        }
+        for (const sp of sparks) {
+          sp.active = false;
+          sp.mesh.visible = false;
+        }
+        for (const p of smokePuffs) {
+          p.active = false;
+          p.sprite.visible = false;
+        }
+        for (const p of steamPuffs) {
+          p.active = false;
+          p.sprite.visible = false;
+        }
+      }
       if (active && showExt) {
         const t = now * 0.001;
         for (const g of ghosts) {

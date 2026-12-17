@@ -913,5 +913,318 @@ describe("mascot themes compact mode", () => {
         cleanup();
       }
     });
+
+    it("fades exterior sparkles down with surroundings instead of snapping off in onCompactChange(true)", () => {
+      const { host, setCompact, cleanup } = createMockHost(false);
+      const plugin = annTheme.createPlugin!(host, true);
+      try {
+        const sparklesGroup = host.mascotRoot.children[2]!;
+        plugin.onFrame(createFrameInput({ compact: false, surroundings: 1 }), createFrameEffects());
+        expect(sparklesGroup.visible).toBe(true);
+
+        setCompact(true);
+        plugin.onCompactChange?.(true);
+        plugin.onFrame(createFrameInput({ compact: true, surroundings: 0.5 }), createFrameEffects());
+        expect(sparklesGroup.visible).toBe(true);
+
+        plugin.onFrame(createFrameInput({ compact: true, surroundings: 0 }), createFrameEffects());
+        expect(sparklesGroup.visible).toBe(false);
+      } finally {
+        plugin.dispose();
+        cleanup();
+      }
+    });
+  });
+
+  describe("reduced-motion snapToRest, immediate setActive, and compact hover isolation", () => {
+    it("clears painted decals and mini-game state directly inside snapToRest(..., 0) without a compact onFrame", () => {
+      // OLED: painted pixels clear on snapToRest(..., 0) and stay clear on re-open
+      {
+        const { host, setCompact, cleanup } = createMockHost(false);
+        const plugin = oledTheme.createPlugin!(host, true);
+        try {
+          const pixelMesh = host.spinPivot.children[5]!;
+          expect(plugin.onClick?.(1, 1000, 160, 160)).toBe(true);
+          plugin.onFrame(createFrameInput({ now: 1016, compact: false, surroundings: 1, reducedMotion: true }), createFrameEffects());
+          expect(pixelMesh.visible).toBe(true);
+
+          setCompact(true);
+          plugin.onCompactChange?.(true);
+          plugin.snapToRest?.(2000, "neutral", 0);
+          expect(pixelMesh.visible).toBe(false);
+
+          setCompact(false);
+          plugin.onCompactChange?.(false);
+          plugin.snapToRest?.(2200, "neutral", 1);
+          expect(pixelMesh.visible).toBe(false);
+        } finally {
+          plugin.dispose();
+          cleanup();
+        }
+      }
+
+      // Sakura: painted surface blooms clear on snapToRest(..., 0) and stay clear on re-open
+      {
+        const { host, setCompact, cleanup } = createMockHost(false);
+        const plugin = sakuraTheme.createPlugin!(host, true);
+        try {
+          const surfaceBloomMesh = host.spinPivot.children[3]! as InstancedMesh;
+          expect(plugin.onClick?.(1, 1000)).toBe(true);
+          plugin.onFrame(createFrameInput({ now: 1016, compact: false, surroundings: 1 }), createFrameEffects());
+          expect(surfaceBloomMesh.visible).toBe(true);
+
+          setCompact(true);
+          plugin.onCompactChange?.(true);
+          plugin.snapToRest?.(2000, "neutral", 0);
+          expect(surfaceBloomMesh.visible).toBe(false);
+          expect(surfaceBloomMesh.count).toBe(0);
+
+          setCompact(false);
+          plugin.onCompactChange?.(false);
+          plugin.snapToRest?.(2200, "neutral", 1);
+          expect(surfaceBloomMesh.visible).toBe(false);
+        } finally {
+          plugin.dispose();
+          cleanup();
+        }
+      }
+
+      // Lavender: surface florets clear on snapToRest(..., 0) and stay clear on re-open
+      {
+        const { host, setCompact, cleanup } = createMockHost(false);
+        const plugin = lavenderTheme.createPlugin!(host, true);
+        try {
+          const bloomCrownMesh = host.spinPivot.children[4]! as InstancedMesh;
+          expect(plugin.onClick?.(1, 1000)).toBe(true);
+          plugin.onFrame(createFrameInput({ now: 1016, compact: false, surroundings: 1 }), createFrameEffects());
+          expect(bloomCrownMesh.visible).toBe(true);
+
+          setCompact(true);
+          plugin.onCompactChange?.(true);
+          plugin.snapToRest?.(2000, "neutral", 0);
+          expect(bloomCrownMesh.visible).toBe(false);
+          expect(bloomCrownMesh.count).toBe(0);
+
+          setCompact(false);
+          plugin.onCompactChange?.(false);
+          plugin.snapToRest?.(2200, "neutral", 1);
+          expect(bloomCrownMesh.visible).toBe(false);
+        } finally {
+          plugin.dispose();
+          cleanup();
+        }
+      }
+
+      // Christmas: splats clear on snapToRest(..., 0) and stay clear on re-open
+      {
+        const { host, setCompact, cleanup } = createMockHost(false);
+        const plugin = christmasTheme.createPlugin!(host, true);
+        try {
+          const splatMesh = host.spinPivot.children[4]! as InstancedMesh;
+          expect(plugin.onClick?.(1, 1000, 160, 160)).toBe(true);
+          for (let i = 0; i < 20; i++) {
+            plugin.onFrame(createFrameInput({ now: 1016 + i * 16, compact: false, surroundings: 1 }), createFrameEffects());
+          }
+          expect(splatMesh.count).toBeGreaterThan(0);
+
+          setCompact(true);
+          plugin.onCompactChange?.(true);
+          plugin.snapToRest?.(2000, "neutral", 0);
+          expect(splatMesh.visible).toBe(false);
+          expect(splatMesh.count).toBe(0);
+
+          setCompact(false);
+          plugin.onCompactChange?.(false);
+          plugin.snapToRest?.(2200, "neutral", 1);
+          expect(splatMesh.count).toBe(0);
+          expect(splatMesh.visible).toBe(false);
+        } finally {
+          plugin.dispose();
+          cleanup();
+        }
+      }
+
+      // Midnight: stars & links clear on snapToRest(..., 0) and stay clear on re-open
+      {
+        const { host, setCompact, cleanup } = createMockHost(false);
+        const plugin = midnightTheme.createPlugin!(host, true);
+        try {
+          const starInstanced = host.spinPivot.children[3]! as InstancedMesh;
+          const linkInstanced = host.spinPivot.children[4]! as InstancedMesh;
+          expect(plugin.onClick?.(1, 1000, 160, 160)).toBe(true);
+          plugin.onFrame(createFrameInput({ now: 1016, compact: false, surroundings: 1 }), createFrameEffects());
+          expect(starInstanced.count).toBeGreaterThan(0);
+
+          setCompact(true);
+          plugin.onCompactChange?.(true);
+          plugin.snapToRest?.(2000, "neutral", 0);
+          expect(starInstanced.visible).toBe(false);
+          expect(starInstanced.count).toBe(0);
+          expect(linkInstanced.count).toBe(0);
+
+          setCompact(false);
+          plugin.onCompactChange?.(false);
+          plugin.snapToRest?.(2200, "neutral", 1);
+          expect(starInstanced.count).toBe(0);
+        } finally {
+          plugin.dispose();
+          cleanup();
+        }
+      }
+
+      // Forest: caught fireflies reset on snapToRest(..., 0) and stay outside on re-open
+      {
+        const { host, setCompact, cleanup } = createMockHost(false);
+        const plugin = forestTheme.createPlugin!(host, true);
+        try {
+          const innerChamberGroup = host.spinPivot.children[4]!;
+          expect(plugin.onClick?.(1, 1000)).toBe(true);
+          for (let i = 0; i < 30; i++) {
+            plugin.onFrame(createFrameInput({ now: 1016 + i * 16, compact: false, surroundings: 1 }), createFrameEffects());
+          }
+          expect(innerChamberGroup.children.some((c) => c.visible)).toBe(true);
+
+          setCompact(true);
+          plugin.onCompactChange?.(true);
+          plugin.snapToRest?.(2000, "neutral", 0);
+          expect(innerChamberGroup.children.some((c) => c.visible)).toBe(false);
+
+          setCompact(false);
+          plugin.onCompactChange?.(false);
+          plugin.snapToRest?.(2200, "neutral", 1);
+          expect(innerChamberGroup.children.some((c) => c.visible)).toBe(false);
+        } finally {
+          plugin.dispose();
+          cleanup();
+        }
+      }
+
+      // Espresso: surface marks clear on snapToRest(..., 0) and stay clear on re-open
+      {
+        const { host, setCompact, cleanup } = createMockHost(false);
+        const plugin = espressoTheme.createPlugin!(host, true);
+        try {
+          const surfaceMarksGroup = host.spinPivot.children[7]!;
+          host.scene.updateMatrixWorld(true);
+          expect(plugin.onClick?.(1, 1000, 160, 160)).toBe(true);
+          plugin.onFrame(createFrameInput({ now: 1016, compact: false, surroundings: 1 }), createFrameEffects());
+          expect(surfaceMarksGroup.children.some((c) => c.visible)).toBe(true);
+
+          setCompact(true);
+          plugin.onCompactChange?.(true);
+          plugin.snapToRest?.(2000, "neutral", 0);
+          expect(surfaceMarksGroup.children.some((c) => c.visible)).toBe(false);
+
+          setCompact(false);
+          plugin.onCompactChange?.(false);
+          plugin.snapToRest?.(2200, "neutral", 1);
+          expect(surfaceMarksGroup.children.some((c) => c.visible)).toBe(false);
+        } finally {
+          plugin.dispose();
+          cleanup();
+        }
+      }
+    });
+
+    it("ignores compact pointermove sweeps in Sakura, Espresso, and Olive without mutating hover or exterior state", () => {
+      // Sakura: no chime waves on rapid sweep while compact
+      {
+        const { host, setCompact, dispatchPointerMove, cleanup } = createMockHost(true);
+        const plugin = sakuraTheme.createPlugin!(host, true);
+        try {
+          plugin.onFrame(createFrameInput({ compact: true, surroundings: 0 }), createFrameEffects());
+          // mascotRoot: [spinPivot, furinAnchor, windPetalMesh, ...chimeWaves, pollenGroup]
+          const chimeSprites = host.mascotRoot.children.slice(3, -1);
+          dispatchPointerMove(80, 60);
+          dispatchPointerMove(260, 140);
+          dispatchPointerMove(80, 80);
+
+          setCompact(false);
+          plugin.onCompactChange?.(false);
+          plugin.onFrame(createFrameInput({ compact: false, surroundings: 1 }), createFrameEffects());
+          expect(chimeSprites.some((s) => s.visible)).toBe(false);
+        } finally {
+          plugin.dispose();
+          cleanup();
+        }
+      }
+
+      // Olive: sweeping across bough/slosh zone in compact leaves boughPivot identical to unhovered baseline
+      {
+        const runOlive = (withHoverSweep: boolean): number => {
+          const { host, dispatchPointerMove, cleanup } = createMockHost(true);
+          const plugin = oliveTheme.createPlugin!(host, true);
+          try {
+            const boughAnchor = host.spinPivot.children[6]!;
+            const boughPivot = boughAnchor.children[0]!;
+            plugin.onFrame(createFrameInput({ now: 1000, t: 1, dt: 0.05, compact: true, surroundings: 0 }), createFrameEffects());
+            if (withHoverSweep) {
+              dispatchPointerMove(190, 90);
+              dispatchPointerMove(270, 90);
+            }
+            plugin.onFrame(createFrameInput({ now: 1050, t: 1.05, dt: 0.05, compact: true, surroundings: 0 }), createFrameEffects());
+            return boughPivot.rotation.z;
+          } finally {
+            plugin.dispose();
+            cleanup();
+          }
+        };
+        expect(runOlive(true)).toBeCloseTo(runOlive(false), 6);
+      }
+
+      // Espresso: sweeping in compact leaves pitcher hover scale at rest on reveal
+      {
+        const { host, setCompact, dispatchPointerMove, cleanup } = createMockHost(true);
+        const plugin = espressoTheme.createPlugin!(host, true);
+        try {
+          // spinPivot: [padMesh, faceGroup, cup, pitcher, pourStreamInstanced, steamGroup, internalBubblesMesh, surfaceMarksGroup]
+          const pitcher = host.spinPivot.children[3]!;
+          plugin.onFrame(createFrameInput({ compact: true, surroundings: 0 }), createFrameEffects());
+          dispatchPointerMove(220, 120);
+          dispatchPointerMove(235, 115);
+
+          setCompact(false);
+          plugin.onCompactChange?.(false);
+          plugin.onFrame(createFrameInput({ now: 1050, dt: 0.05, compact: false, surroundings: 1 }), createFrameEffects());
+          expect(pitcher.scale.x).toBeCloseTo(0.95, 2);
+        } finally {
+          plugin.dispose();
+          cleanup();
+        }
+      }
+    });
+
+    it("keeps exterior groups hidden on setActive(true, true) right after onCompactChange(true)", () => {
+      const themes = [
+        christmasTheme,
+        midnightTheme,
+        halloweenTheme,
+        oledTheme,
+        forestTheme,
+        nordicTheme,
+        oliveTheme,
+        espressoTheme,
+        sakuraTheme,
+        lavenderTheme,
+        mintTheme,
+        paperTheme,
+        annTheme,
+      ] as const;
+
+      for (const theme of themes) {
+        const { host, setCompact, cleanup } = createMockHost(false);
+        const plugin = theme.createPlugin!(host, true);
+        try {
+          setCompact(true);
+          plugin.onCompactChange?.(true);
+          plugin.setActive(false, true);
+          plugin.setActive(true, true);
+          expect(host.scene.children.slice(1).some((c) => c.visible), `${theme.spec.id} scene exterior`).toBe(false);
+        } finally {
+          plugin.dispose();
+          cleanup();
+        }
+      }
+    });
   });
 });
