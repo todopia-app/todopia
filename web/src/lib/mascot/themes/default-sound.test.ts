@@ -319,6 +319,8 @@ describe("default theme plugins (light & dark)", () => {
       squintWeight: 0,
       activeExpression: "neutral",
       reducedMotion: false,
+      compact: false,
+      surroundings: 1,
       ...overrides,
     };
   }

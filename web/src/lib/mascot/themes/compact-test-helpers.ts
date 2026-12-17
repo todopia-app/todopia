@@ -1,6 +1,7 @@
 import {
   Group,
   Mesh,
+  MeshBasicMaterial,
   MeshPhysicalMaterial,
   MeshStandardMaterial,
   PerspectiveCamera,
@@ -103,7 +104,7 @@ export function createMockHost(initialCompact: boolean): MockHostBundle {
   const inkMaterial = new MeshPhysicalMaterial({ color: 0x040b08, transparent: true, opacity: 1 });
   const mouthCavityMaterial = new MeshStandardMaterial({ color: 0x050e0b, transparent: true, opacity: 1 });
   const coreMaterial = new MeshStandardMaterial({ color: 0x206040, emissive: 0x104020, emissiveIntensity: 0.5 });
-  const catchlightMaterial = new MeshStandardMaterial({ color: 0xffffff });
+  const catchlightMaterial = new MeshBasicMaterial({ color: 0xffffff });
   const defaultFace = createDefaultFace(faceGroup, inkMaterial, mouthCavityMaterial, catchlightMaterial, DEFAULT_DARK_SPEC);
 
   spinPivot.add(padMesh, faceGroup);
