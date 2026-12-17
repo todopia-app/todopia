@@ -507,7 +507,7 @@ function createMintPlugin(host: MascotHost, initiallyActive: boolean): MascotThe
   disposables.push(bubbleSphereGeo, bubbleGlintGeo, bubbleCausticGeo);
 
   const bubblesGroup = new Group();
-  bubblesGroup.visible = initiallyActive;
+  bubblesGroup.visible = initiallyActive && !host.isCompact();
   host.scene.add(bubblesGroup);
 
   const bubbleTints = [0x4be3c4, 0x62edde, 0x3ad4b2, 0x7aeef5];
@@ -571,7 +571,7 @@ function createMintPlugin(host: MascotHost, initiallyActive: boolean): MascotThe
   disposables.push(popRingGeo);
 
   const ringsGroup = new Group();
-  ringsGroup.visible = initiallyActive;
+  ringsGroup.visible = initiallyActive && !host.isCompact();
   host.scene.add(ringsGroup);
 
   const popRings: PopRingState[] = [];
@@ -615,7 +615,7 @@ function createMintPlugin(host: MascotHost, initiallyActive: boolean): MascotThe
   disposables.push(miniLeafGeo);
 
   const leavesGroup = new Group();
-  leavesGroup.visible = initiallyActive;
+  leavesGroup.visible = initiallyActive && !host.isCompact();
   host.scene.add(leavesGroup);
 
   const leafParticles: MintLeafParticle[] = [];
@@ -946,7 +946,7 @@ function createMintPlugin(host: MascotHost, initiallyActive: boolean): MascotThe
   // Passive hover tracking on the mascot container for tactile bubble plump & cool mint breeze!
   const containerEl = host.canvas.parentElement;
   const onContainerPointerMove = (e: PointerEvent) => {
-    if (!active || reducedMotionActive) return;
+    if (!active || host.isCompact() || reducedMotionActive) return;
     if (!clientToNdc(e.clientX, e.clientY, pointerNdc)) return;
     pointerInside = true;
 
@@ -1010,7 +1010,7 @@ function createMintPlugin(host: MascotHost, initiallyActive: boolean): MascotThe
     internalPearlMesh.instanceMatrix.needsUpdate = true;
   }
 
-  function resetTransientState() {
+  function resetExteriorState() {
     fizzPressure = 0;
     geyserQueue = 0;
     geyserEmitTimer = 0;
@@ -1019,8 +1019,6 @@ function createMintPlugin(host: MascotHost, initiallyActive: boolean): MascotThe
     popCombo = 0;
     pendingPostShiverAt = 0;
     hoveredBubbleIdx = -1;
-    pointerInside = false;
-    hasPrevPointerWorld = false;
     for (const b of bubbles) {
       b.active = false;
       b.chainPopAt = 0;
@@ -1041,8 +1039,16 @@ function createMintPlugin(host: MascotHost, initiallyActive: boolean): MascotThe
     }
   }
 
+  function resetTransientState() {
+    resetExteriorState();
+    pointerInside = false;
+    hasPrevPointerWorld = false;
+  }
+
   if (initiallyActive) {
-    spawnRestingBubbles();
+    if (!host.isCompact()) {
+      spawnRestingBubbles();
+    }
     updateInternalPearls(1, 0, 0, false);
   }
 
@@ -1055,7 +1061,7 @@ function createMintPlugin(host: MascotHost, initiallyActive: boolean): MascotThe
       sound.setActive(nextActive);
       propsSpring.target = nextActive ? 1 : 0;
 
-      if (nextActive && !wasActive) {
+      if (nextActive && !wasActive && !host.isCompact()) {
         spawnRestingBubbles();
         fizzPressure = 0.22;
       }
@@ -1064,28 +1070,44 @@ function createMintPlugin(host: MascotHost, initiallyActive: boolean): MascotThe
         propsSpring.value = propsSpring.target;
         propsSpring.velocity = 0;
         const show = propsSpring.value > 0.02;
+        const showExt = show && !host.isCompact();
         mintSprig.visible = show;
         iceCubeGroup.visible = show;
         rimDewGroup.visible = show;
         internalPearlMesh.visible = show;
-        bubblesGroup.visible = show;
-        ringsGroup.visible = show;
-        leavesGroup.visible = show;
+        bubblesGroup.visible = showExt;
+        ringsGroup.visible = showExt;
+        leavesGroup.visible = showExt;
         mintSprig.scale.setScalar(propsSpring.value);
         iceCubeGroup.scale.setScalar(propsSpring.value);
         rimDewGroup.scale.setScalar(propsSpring.value);
         if (show) {
-          spawnRestingBubbles();
           updateInternalPearls(propsSpring.value, 0, 0, false);
+          if (showExt) {
+            spawnRestingBubbles();
+          } else {
+            resetExteriorState();
+          }
         } else {
           resetTransientState();
         }
       }
     },
 
+    onCompactChange(compact) {
+      if (compact) {
+        hoveredBubbleIdx = -1;
+        pointerInside = false;
+        hasPrevPointerWorld = false;
+      } else if (active && !bubbles.some((b) => b.active)) {
+        spawnRestingBubbles();
+      }
+    },
+
     onActivateSpin(now) {
       sprigBounceSpring.velocity = 13.5;
       iceSpinSpring.velocity = -11.5;
+      if (host.isCompact()) return;
       iceFlash = 0.85;
       fizzPressure = Math.max(fizzPressure, 0.35);
 
@@ -1114,6 +1136,7 @@ function createMintPlugin(host: MascotHost, initiallyActive: boolean): MascotThe
     onNudge() {
       sprigBounceSpring.velocity += 6.5;
       iceSpinSpring.velocity -= 5.2;
+      if (host.isCompact()) return;
       const a = Math.random() * Math.PI * 2;
       spawnBubble(
         Math.cos(a) * 1.15,
@@ -1127,7 +1150,7 @@ function createMintPlugin(host: MascotHost, initiallyActive: boolean): MascotThe
     },
 
     hitTestInteractive(clientX, clientY) {
-      if (!active || !clientToNdc(clientX, clientY, pointerNdc)) return false;
+      if (!active || host.isCompact() || !clientToNdc(clientX, clientY, pointerNdc)) return false;
       host.scene.updateMatrixWorld(true);
       if (findBubbleAtNdc(pointerNdc) >= 0) return true;
       raycaster.setFromCamera(pointerNdc, host.camera);
@@ -1135,6 +1158,7 @@ function createMintPlugin(host: MascotHost, initiallyActive: boolean): MascotThe
       return iceCubeGroup.visible && raycaster.intersectObject(iceMesh, false).length > 0;
     },
     onClick(clickCount, now, clientX, clientY) {
+      if (host.isCompact()) return false;
       // Reduced-motion fallback: crisp expression & refreshed static bubble halo without rapid motion
       if (reducedMotionActive) {
         sound.playBodyTap(clickCount, fizzPressure);
@@ -1352,6 +1376,7 @@ function createMintPlugin(host: MascotHost, initiallyActive: boolean): MascotThe
       const speed = Math.hypot(mx, my);
       sprigBounceSpring.velocity += mx * 0.14;
       iceSpinSpring.velocity -= my * 0.12;
+      if (host.isCompact()) return;
 
       // Shake-to-fizz: spinning or shaking the mascot charges carbonation pressure!
       const now = performance.now();
@@ -1382,7 +1407,7 @@ function createMintPlugin(host: MascotHost, initiallyActive: boolean): MascotThe
     },
 
     onFrame(frame) {
-      const { now, t, dt, lookX, isHovered, isDragging, reducedMotion } = frame;
+      const { now, t, dt, lookX, isHovered, isDragging, reducedMotion, surroundings } = frame;
       reducedMotionActive = reducedMotion;
 
       const mintScale = Math.max(0, stepSpring(propsSpring, 195, 14, dt));
@@ -1390,59 +1415,67 @@ function createMintPlugin(host: MascotHost, initiallyActive: boolean): MascotThe
       const iceSpin = stepSpring(iceSpinSpring, 95, 6.2, dt);
 
       const show = mintScale > 0.015;
+      const surroundFactor = Math.min(1, Math.max(0, surroundings));
+      const extScale = mintScale * surroundFactor;
+      const showExt = extScale > 0.015;
+
       mintSprig.visible = show;
       iceCubeGroup.visible = show;
       rimDewGroup.visible = show;
       internalPearlMesh.visible = show;
-      bubblesGroup.visible = show;
-      ringsGroup.visible = show;
-      leavesGroup.visible = show;
+      bubblesGroup.visible = showExt;
+      ringsGroup.visible = showExt;
+      leavesGroup.visible = showExt;
 
       if (!show) {
         resetTransientState();
         return;
       }
 
-      // 1. Pressure relaxation & staged Mint Geyser emission
-      if (!isDragging && geyserQueue === 0) {
-        const relaxRate = isHovered ? 0.16 : 0.32;
-        fizzPressure = Math.max(0, fizzPressure - relaxRate * dt);
-      }
-
-      if (pendingPostShiverAt > 0 && now >= pendingPostShiverAt) {
-        pendingPostShiverAt = 0;
-        if (host.getExpression() === "surprised") {
-          host.setExpression("happy", 1100);
+      if (!showExt) {
+        resetExteriorState();
+      } else {
+        // 1. Pressure relaxation & staged Mint Geyser emission
+        if (!isDragging && geyserQueue === 0) {
+          const relaxRate = isHovered ? 0.16 : 0.32;
+          fizzPressure = Math.max(0, fizzPressure - relaxRate * dt);
         }
-      }
 
-      if (geyserQueue > 0) {
-        geyserEmitTimer -= dt;
-        while (geyserQueue > 0 && geyserEmitTimer <= 0) {
-          geyserQueue--;
-          geyserEmitTimer += 0.016;
-          const a = (geyserQueue / 16) * Math.PI * 2 + Math.random() * 0.35;
-          const spd = 1.65 + Math.random() * 1.15;
-          spawnBubble(
-            Math.cos(a) * 0.42,
-            Math.sin(a) * 0.36 + 0.1,
-            0.42 + Math.random() * 0.25,
-            Math.cos(a) * spd,
-            Math.sin(a) * spd + 0.5,
-            0.25 + Math.random() * 0.35,
-            0.12 + Math.random() * 0.07,
-            10.5 + Math.random() * 4.0,
-          );
+        if (pendingPostShiverAt > 0 && now >= pendingPostShiverAt) {
+          pendingPostShiverAt = 0;
+          if (host.getExpression() === "surprised") {
+            host.setExpression("happy", 1100);
+          }
         }
-      }
 
-      // Vent playful fizz hiss-bubbles from top rings when carbonation pressure is high!
-      if (fizzPressure > 0.52 && geyserQueue === 0) {
-        ventBubbleTimer -= dt;
-        if (ventBubbleTimer <= 0) {
-          ventBubbleTimer = 0.14 + (1 - fizzPressure) * 0.22;
-          const rx = (Math.random() - 0.5) * 0.95;
-          spawnBubble(rx, 0.95, 0.36, rx * 0.9 + (Math.random() - 0.5) * 0.5, 1.2 + Math.random() * 0.6, 0.2, 0.095 + Math.random() * 0.035);
+        if (geyserQueue > 0) {
+          geyserEmitTimer -= dt;
+          while (geyserQueue > 0 && geyserEmitTimer <= 0) {
+            geyserQueue--;
+            geyserEmitTimer += 0.016;
+            const a = (geyserQueue / 16) * Math.PI * 2 + Math.random() * 0.35;
+            const spd = 1.65 + Math.random() * 1.15;
+            spawnBubble(
+              Math.cos(a) * 0.42,
+              Math.sin(a) * 0.36 + 0.1,
+              0.42 + Math.random() * 0.25,
+              Math.cos(a) * spd,
+              Math.sin(a) * spd + 0.5,
+              0.25 + Math.random() * 0.35,
+              0.12 + Math.random() * 0.07,
+              10.5 + Math.random() * 4.0,
+            );
+          }
+        }
+
+        // Vent playful fizz hiss-bubbles from top rings when carbonation pressure is high!
+        if (fizzPressure > 0.52 && geyserQueue === 0) {
+          ventBubbleTimer -= dt;
+          if (ventBubbleTimer <= 0) {
+            ventBubbleTimer = 0.14 + (1 - fizzPressure) * 0.22;
+            const rx = (Math.random() - 0.5) * 0.95;
+            spawnBubble(rx, 0.95, 0.36, rx * 0.9 + (Math.random() - 0.5) * 0.5, 1.2 + Math.random() * 0.6, 0.2, 0.095 + Math.random() * 0.035);
+          }
         }
       }
 
@@ -1492,6 +1525,10 @@ function createMintPlugin(host: MascotHost, initiallyActive: boolean): MascotThe
 
       // 4. Internal Rising Fizz Micro-Bubbles inside the crystal glass
       updateInternalPearls(mintScale, t, dt, true);
+
+      if (!showExt) {
+        return;
+      }
 
       // 5. Step Poppable Iridescent Bubbles (buoyancy, soft halo containment, breeze push, chain pops!)
       let activeBubbleCount = 0;
@@ -1605,14 +1642,14 @@ function createMintPlugin(host: MascotHost, initiallyActive: boolean): MascotThe
         const smoothIn = 1 - Math.pow(1 - popIn, 3);
         const fadeOut = b.age > b.life - 0.45 ? Math.max(0, (b.life - b.age) / 0.45) : 1;
 
-        const baseR = b.radius * smoothIn * fadeOut * mintScale * (1 + b.hoverAmount * 0.22 + chainBloat);
+        const baseR = b.radius * smoothIn * fadeOut * extScale * (1 + b.hoverAmount * 0.22 + chainBloat);
         const w = Math.sin(b.wobblePhase) * (b.wobbleAmp + b.hoverAmount * 0.06 + chainBloat * 0.35);
 
         b.group.visible = baseR > 0.004;
         b.group.position.copy(b.pos);
         b.group.scale.set(baseR * (1 + w), baseR * (1 - w * 0.85), baseR * (1 + w * 0.45));
         b.shellMat.emissiveIntensity = 0.2 + b.hoverAmount * 0.36 + chainBloat * 0.85;
-        b.shellMat.opacity = (0.56 + b.hoverAmount * 0.18) * fadeOut;
+        b.shellMat.opacity = (0.56 + b.hoverAmount * 0.18) * fadeOut * surroundFactor;
       }
 
       // Decay pointer breeze velocity smoothly between pointermove events
@@ -1648,11 +1685,11 @@ function createMintPlugin(host: MascotHost, initiallyActive: boolean): MascotThe
         }
         const u = r.age / r.life;
         const ease = 1 - Math.pow(1 - u, 3);
-        const s = r.baseRadius * (0.7 + ease * 1.45) * mintScale;
+        const s = r.baseRadius * (0.7 + ease * 1.45) * extScale;
         r.mesh.visible = s > 0.005;
         r.mesh.scale.setScalar(s);
         r.mesh.lookAt(host.camera.position);
-        r.mat.opacity = (1 - u) * (1 - u) * 0.85;
+        r.mat.opacity = (1 - u) * (1 - u) * 0.85 * surroundFactor;
       }
 
       // 7. Step Sparkling Dew Spray Droplets (InstancedMesh)
@@ -1669,7 +1706,7 @@ function createMintPlugin(host: MascotHost, initiallyActive: boolean): MascotThe
         d.vel.multiplyScalar(Math.exp(-2.2 * dt));
         d.pos.addScaledVector(d.vel, dt);
         const u = d.age / d.life;
-        const s = d.baseScale * (1 - u * u) * mintScale;
+        const s = d.baseScale * (1 - u * u) * extScale;
         tempQuat.identity();
         tempVec3.setScalar(Math.max(0.0001, s));
         tempMat.compose(d.pos, tempQuat, tempVec3);
@@ -1703,7 +1740,7 @@ function createMintPlugin(host: MascotHost, initiallyActive: boolean): MascotThe
         lf.rot.z += lf.rotVel.z * dt;
 
         const env = Math.sin(Math.min(1, u) * Math.PI);
-        const s = lf.baseScale * Math.pow(Math.max(0, env), 0.55) * mintScale;
+        const s = lf.baseScale * Math.pow(Math.max(0, env), 0.55) * extScale;
         lf.mesh.visible = s > 0.005;
         lf.mesh.position.copy(lf.pos);
         lf.mesh.rotation.set(lf.rot.x, lf.rot.y, lf.rot.z);
@@ -1711,17 +1748,22 @@ function createMintPlugin(host: MascotHost, initiallyActive: boolean): MascotThe
       }
     },
 
-    snapToRest() {
+    snapToRest(_now, _activeExpression, surroundingsArg) {
+      const ext = surroundingsArg ?? (host.isCompact() ? 0 : 1);
       const show = propsSpring.value > 0.02;
+      const showExt = show && ext > 0.02;
       mintSprig.visible = show;
       iceCubeGroup.visible = show;
       rimDewGroup.visible = show;
       internalPearlMesh.visible = show;
-      bubblesGroup.visible = show;
+      bubblesGroup.visible = showExt;
       ringsGroup.visible = false;
       leavesGroup.visible = false;
       dewSprayMesh.visible = false;
       if (!show) return;
+      if (!showExt) {
+        resetExteriorState();
+      }
 
       mintSprig.scale.setScalar(propsSpring.value);
       mintSprig.rotation.set(sprigBaseRotX, sprigBaseRotY, sprigBaseRotZ);
@@ -1729,6 +1771,8 @@ function createMintPlugin(host: MascotHost, initiallyActive: boolean): MascotThe
       iceCubeGroup.rotation.set(iceBaseRotX, iceBaseRotY, iceBaseRotZ);
       rimDewGroup.scale.setScalar(propsSpring.value);
       updateInternalPearls(propsSpring.value, 0, 0, false);
+
+      if (!showExt) return;
 
       // Keep crisp resting decorative bubbles visible in reduced-motion / static snapshot
       let anyBubble = false;
