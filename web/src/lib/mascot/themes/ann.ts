@@ -1162,11 +1162,12 @@ function createAnnPlugin(host: MascotHost, initiallyActive: boolean): MascotThem
       hoverCooldownS: 0,
     });
   }
-  sparklesGroup.visible = initiallyActive;
+  const initExt = initiallyActive && !host.isCompact();
+  sparklesGroup.visible = initExt;
   host.mascotRoot.add(sparklesGroup);
 
   const diamondGroup = new Group();
-  diamondGroup.visible = initiallyActive;
+  diamondGroup.visible = initExt;
   host.mascotRoot.add(diamondGroup);
 
   const diamondSparkles: DiamondSparkle[] = [];
@@ -1203,7 +1204,7 @@ function createAnnPlugin(host: MascotHost, initiallyActive: boolean): MascotThem
   }
 
   const powderGroup = new Group();
-  powderGroup.visible = initiallyActive;
+  powderGroup.visible = initExt;
   host.mascotRoot.add(powderGroup);
 
   const powderPuffs: PowderPuff[] = [];
@@ -1234,7 +1235,7 @@ function createAnnPlugin(host: MascotHost, initiallyActive: boolean): MascotThem
   }
 
   const trailGroup = new Group();
-  trailGroup.visible = initiallyActive;
+  trailGroup.visible = initExt;
   host.mascotRoot.add(trailGroup);
 
   const trailPool: TrailMote[] = [];
@@ -1262,7 +1263,7 @@ function createAnnPlugin(host: MascotHost, initiallyActive: boolean): MascotThem
   }
 
   const ringGroup = new Group();
-  ringGroup.visible = initiallyActive;
+  ringGroup.visible = initExt;
   host.mascotRoot.add(ringGroup);
 
   const shockRings: ShockRing[] = [];
@@ -1596,6 +1597,14 @@ function createAnnPlugin(host: MascotHost, initiallyActive: boolean): MascotThem
       s.value = 0;
       s.velocity = 0;
     }
+    for (const os of orbitSparkles) {
+      os.popSpring.target = 0;
+      os.popSpring.value = 0;
+      os.popSpring.velocity = 0;
+      os.spinBoost = 0;
+      os.flash = 0;
+      os.hoverCooldownS = 0;
+    }
     wingsRoot.visible = false;
     wingFlapElapsedS = -1;
     wingFlapSide = 0;
@@ -1607,7 +1616,7 @@ function createAnnPlugin(host: MascotHost, initiallyActive: boolean): MascotThem
   // Passive hover tracking: bow hover, white floral wing hover rustle, sparkle chime, petting & fairy-dust trail
   const hoverEl = host.canvas.parentElement ?? host.canvas;
   const onContainerPointerMove = (e: PointerEvent) => {
-    if (!active) return;
+    if (!active || host.isCompact()) return;
     makeup.idleResetS = 0;
 
     const dx = hasLastPointer ? e.clientX - lastPointerX : 0;
@@ -1935,19 +1944,32 @@ function createAnnPlugin(host: MascotHost, initiallyActive: boolean): MascotThem
         propsSpring.value = propsSpring.target;
         propsSpring.velocity = 0;
         const show = propsSpring.value > 0.02;
+        const showExt = show && !host.isCompact();
         bow.visible = show;
-        sparklesGroup.visible = show;
-        diamondGroup.visible = show;
-        powderGroup.visible = show;
-        trailGroup.visible = show;
-        ringGroup.visible = show;
+        sparklesGroup.visible = showExt;
+        diamondGroup.visible = showExt;
+        powderGroup.visible = showExt;
+        trailGroup.visible = showExt;
+        ringGroup.visible = showExt;
         bow.scale.setScalar(propsSpring.value * 0.9);
-        sparklesGroup.scale.setScalar(propsSpring.value);
+        sparklesGroup.scale.setScalar(showExt ? propsSpring.value : 0.001);
+        if (!showExt) {
+          clearEphemeral();
+        }
+      }
+    },
+    onCompactChange(compact) {
+      if (compact) {
+        sparkleBurstSpring.target = 0;
+        clearEphemeral();
+      } else {
+        sparklesGroup.scale.setScalar(1);
       }
     },
     onActivateSpin() {
       bowBounceSpring.velocity = 13.5;
       tailSwingSpring.velocity = 9.0;
+      if (host.isCompact()) return;
       sparkleBurstSpring.value = 1.0;
       tmpVec.set(0, 0, 0.38);
       for (let i = 0; i < 8; i++) {
@@ -1962,10 +1984,11 @@ function createAnnPlugin(host: MascotHost, initiallyActive: boolean): MascotThem
     onNudge() {
       bowBounceSpring.velocity += 7.5;
       tailSwingSpring.velocity += 5.5;
+      if (host.isCompact()) return;
       sparkleBurstSpring.value = Math.max(sparkleBurstSpring.value, 0.65);
     },
     hitTestInteractive(clientX, clientY) {
-      if (!active || !clientToNdc(clientX, clientY)) return false;
+      if (!active || host.isCompact() || !clientToNdc(clientX, clientY)) return false;
       host.scene.updateMatrixWorld(true);
       raycaster.setFromCamera(ndc, host.camera);
       if (bow.visible && raycaster.intersectObject(bow, true).length > 0) return true;
@@ -1983,6 +2006,7 @@ function createAnnPlugin(host: MascotHost, initiallyActive: boolean): MascotThem
       return false;
     },
     onClick(_clickCount, _now, clientX, clientY) {
+      if (host.isCompact()) return false;
       makeup.idleResetS = 0;
       const hasCoords = typeof clientX === "number" && typeof clientY === "number" && clientToNdc(clientX, clientY);
       if (hasCoords) {
@@ -2084,6 +2108,7 @@ function createAnnPlugin(host: MascotHost, initiallyActive: boolean): MascotThem
       return true;
     },
     onDrag(mx, my) {
+      if (host.isCompact()) return;
       makeup.idleResetS = 0;
       const speed = Math.hypot(mx, my);
       if (speed > 4.5) {
@@ -2120,6 +2145,7 @@ function createAnnPlugin(host: MascotHost, initiallyActive: boolean): MascotThem
       hasLastPointer = false;
       bowBounceSpring.velocity += 5.2;
       tailSwingSpring.velocity += 4.0;
+      if (host.isCompact()) return;
       sparkleBurstSpring.target = 0.35;
       sound.playHover(performance.now(), "enter");
     },
@@ -2133,7 +2159,7 @@ function createAnnPlugin(host: MascotHost, initiallyActive: boolean): MascotThem
       sound.setViewportVisible(visible);
     },
     onFrame(frame, out) {
-      const { t, dt, isHovered, isDragging, smileWeight, activeExpression, reducedMotion } = frame;
+      const { t, dt, isHovered, isDragging, smileWeight, activeExpression, reducedMotion, surroundings } = frame;
       reducedMotionActive = reducedMotion;
 
       const annScale = Math.max(0, stepSpring(propsSpring, 195, 14, dt));
@@ -2147,16 +2173,57 @@ function createAnnPlugin(host: MascotHost, initiallyActive: boolean): MascotThem
       dragSparkleCooldownS = Math.max(0, dragSparkleCooldownS - dt);
 
       const show = annScale > 0.015;
+      const extScale = annScale * Math.min(1, Math.max(0, surroundings));
+      const showExt = extScale > 0.015;
+
       bow.visible = show;
-      sparklesGroup.visible = show;
-      diamondGroup.visible = show;
-      powderGroup.visible = show;
-      trailGroup.visible = show;
-      ringGroup.visible = show;
+      sparklesGroup.visible = showExt;
+      diamondGroup.visible = showExt;
+      powderGroup.visible = showExt;
+      trailGroup.visible = showExt;
+      ringGroup.visible = showExt;
 
       if (!show) {
-        wingsRoot.visible = false;
-        toolsRoot.visible = false;
+        clearEphemeral();
+        applyFaceScales(smileWeight, activeExpression, t);
+        return;
+      }
+
+      if (!showExt) {
+        clearEphemeral();
+        if (active) {
+          const heartbeat = Math.sin(t * 3.0) * 0.5 + 0.5;
+          host.coreMaterial.emissive.lerp(coreBaseColor, 1 - Math.exp(-8 * dt));
+          host.coreMaterial.emissiveIntensity = SPEC.coreEmissiveIntensity + heartbeat * 0.08;
+          host.eerieLight.color.copy(auraColor);
+          host.eerieLight.intensity = 0.45 + heartbeat * 0.28;
+        }
+        const bowColorLerp = 1 - Math.exp(-10 * dt);
+        bowMat.color.lerp(targetBowColor, bowColorLerp);
+        bowMat.emissive.lerp(targetBowEmissive, bowColorLerp);
+        bowMat.emissiveIntensity = 0.24;
+        tailMat.color.lerp(targetTailColor, bowColorLerp);
+        tailMat.emissive.lerp(targetTailEmissive, bowColorLerp);
+        bow.scale.set(
+          annScale * 0.9 * (1 + bowBounce * 0.032),
+          annScale * 0.9 * (1 - bowBounce * 0.022),
+          annScale * 0.9,
+        );
+        bow.rotation.set(
+          bowBaseRotX - bowBounce * 0.04,
+          bowBaseRotY,
+          bowBaseRotZ + bowBounce * 0.055 + Math.sin(t * 2.4) * 0.035,
+        );
+        const loopFlap = bowBounce * 0.065 + Math.sin(t * 3.1) * 0.025;
+        leftLoopPivot.rotation.z = -loopFlap;
+        rightLoopPivot.rotation.z = loopFlap;
+        const tailClamped = Math.max(-0.65, Math.min(0.65, tailSwing * 0.085));
+        const tailFlutter = Math.sin(t * 3.6) * 0.045;
+        leftTailPivot.rotation.z = tailClamped - tailFlutter;
+        rightTailPivot.rotation.z = tailClamped + tailFlutter;
+        leftTailPivot.rotation.x = Math.abs(tailClamped) * 0.3;
+        rightTailPivot.rotation.x = Math.abs(tailClamped) * 0.3;
+        bowPin.scale.setScalar(0.85);
         applyFaceScales(smileWeight, activeExpression, t);
         return;
       }
@@ -2303,7 +2370,7 @@ function createAnnPlugin(host: MascotHost, initiallyActive: boolean): MascotThem
 
       wingsRoot.visible = wingUnfurl > 0.015;
       if (wingsRoot.visible) {
-        const wScale = annScale * Math.min(1.1, wingUnfurl);
+        const wScale = extScale * Math.min(1.1, wingUnfurl);
         wingsRoot.scale.setScalar(wScale);
 
         const breath = Math.sin(t * 2.3) * 0.07;
@@ -2351,7 +2418,7 @@ function createAnnPlugin(host: MascotHost, initiallyActive: boolean): MascotThem
 
         os.mesh.position.set(bp[0] * burst + bobX, bp[1] * burst + bobY, bp[2] + (makeup.angelUnlocked ? 0.22 : 0));
         const twinkle = 0.72 + 0.28 * Math.sin(t * (2.2 + i * 0.35) + phase);
-        const starScale = annScale * bp[3] * (twinkle + sparkleBurst * 0.34 + Math.max(0, popVal) * 0.45);
+        const starScale = extScale * bp[3] * (twinkle + sparkleBurst * 0.34 + Math.max(0, popVal) * 0.45);
         os.mesh.scale.setScalar(Math.max(0.01, starScale));
         os.spinAngle += (os.spinBoost + (finaleActive ? 4.0 : 0)) * dt;
         if (os.spinBoost < 0.25 && !finaleActive) {
@@ -2443,9 +2510,30 @@ function createAnnPlugin(host: MascotHost, initiallyActive: boolean): MascotThem
 
       applyFaceScales(smileWeight, activeExpression, t);
     },
-    snapToRest(now, activeExpression: Expression) {
+    snapToRest(now, activeExpression: Expression, surroundingsArg) {
+      const ext = surroundingsArg ?? (host.isCompact() ? 0 : 1);
+      const show = propsSpring.value > 0.02;
+      const showExt = show && ext > 0.02;
+      bow.visible = show;
+      sparklesGroup.visible = showExt;
+      diamondGroup.visible = false;
+      powderGroup.visible = false;
+      trailGroup.visible = false;
+      ringGroup.visible = false;
       wingsRoot.visible = false;
       toolsRoot.visible = false;
+      if (!showExt) {
+        clearEphemeral();
+      } else {
+        sparklesGroup.scale.setScalar(propsSpring.value);
+        for (let i = 0; i < orbitSparkles.length; i++) {
+          const os = orbitSparkles[i]!;
+          const bp = SPARKLE_POSITIONS[i]!;
+          os.mesh.position.set(bp[0], bp[1], bp[2]);
+          os.mesh.scale.setScalar(Math.max(0.01, propsSpring.value * bp[3]));
+        }
+      }
+      bow.scale.setScalar(show ? propsSpring.value * 0.9 : 0.001);
       applyFaceScales(0, activeExpression, now * 0.001);
     },
     dispose() {

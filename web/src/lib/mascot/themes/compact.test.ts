@@ -1,14 +1,17 @@
 import { Color, type InstancedMesh, type Object3D } from "three";
 import { describe, expect, it } from "vitest";
+import { annTheme } from "./ann";
 import { christmasTheme } from "./christmas";
 import { espressoTheme } from "./espresso";
 import { forestTheme } from "./forest";
 import { halloweenTheme } from "./halloween";
 import { lavenderTheme } from "./lavender";
 import { midnightTheme } from "./midnight";
+import { mintTheme } from "./mint";
 import { nordicTheme } from "./nordic";
 import { oledTheme } from "./oled";
 import { oliveTheme } from "./olive";
+import { paperTheme } from "./paper";
 import { sakuraTheme } from "./sakura";
 import { createFrameEffects, createFrameInput, createMockHost } from "./compact-test-helpers";
 
@@ -661,6 +664,250 @@ describe("mascot themes compact mode", () => {
         expect(bouquet.visible).toBe(true);
         plugin.snapToRest?.(2000, "neutral", 1);
         expect(exteriorScene[0]!.visible).toBe(true);
+      } finally {
+        plugin.dispose();
+        cleanup();
+      }
+    });
+  });
+
+  describe("mint", () => {
+    it("hides bubbles, pop rings, dew spray, and drifting leaves in compact while keeping sprig, ice cube, rim dew, and pearls", () => {
+      const { host, setCompact, cleanup } = createMockHost(true);
+      const plugin = mintTheme.createPlugin!(host, true);
+      try {
+        // spinPivot: [padMesh, faceGroup, mintSprig, iceCubeGroup, rimDewGroup, internalPearlMesh]
+        const mintSprig = host.spinPivot.children[2]!;
+        const iceCubeGroup = host.spinPivot.children[3]!;
+        const rimDewGroup = host.spinPivot.children[4]!;
+        const internalPearlMesh = host.spinPivot.children[5]!;
+        // scene: [mascotRoot, bubblesGroup, ringsGroup, dewSprayMesh, leavesGroup]
+        const bubblesGroup = host.scene.children[1]!;
+        const ringsGroup = host.scene.children[2]!;
+        const dewSprayMesh = host.scene.children[3]!;
+        const leavesGroup = host.scene.children[4]!;
+        const exteriorScene = host.scene.children.slice(1);
+
+        expect(mintSprig.visible).toBe(true);
+        expect(iceCubeGroup.visible).toBe(true);
+        expect(rimDewGroup.visible).toBe(true);
+        expect(internalPearlMesh.visible).toBe(true);
+        expect(anyChildVisible(exteriorScene)).toBe(false);
+
+        expect(plugin.onClick?.(1, 1000, 160, 160)).toBe(false);
+        plugin.onActivateSpin?.(1000);
+        plugin.onDrag?.(60, -40);
+        plugin.onFrame(createFrameInput({ compact: true, surroundings: 0 }), createFrameEffects());
+        expect(anyChildVisible(exteriorScene)).toBe(false);
+
+        // Reveal in big mode and click to spawn bubbles/rings/dew/leaves
+        setCompact(false);
+        plugin.onCompactChange?.(false);
+        plugin.onFrame(createFrameInput({ compact: false, surroundings: 1 }), createFrameEffects());
+        expect(bubblesGroup.visible).toBe(true);
+        host.scene.updateMatrixWorld(true);
+        expect(plugin.onClick?.(1, 1200, 160, 160)).toBe(true);
+        plugin.onFrame(createFrameInput({ now: 1216, compact: false, surroundings: 1 }), createFrameEffects());
+        expect(ringsGroup.children.some((c) => c.visible)).toBe(true);
+        expect(leavesGroup.children.some((c) => c.visible)).toBe(true);
+        expect(dewSprayMesh.visible).toBe(true);
+
+        // Return to compact hides exterior and resets active bubbles/rings/dew/leaves
+        setCompact(true);
+        plugin.onCompactChange?.(true);
+        plugin.onFrame(createFrameInput({ compact: true, surroundings: 0 }), createFrameEffects());
+        expect(anyChildVisible(exteriorScene)).toBe(false);
+        expect(bubblesGroup.children.some((c) => c.visible)).toBe(false);
+        expect(ringsGroup.children.some((c) => c.visible)).toBe(false);
+        expect(leavesGroup.children.some((c) => c.visible)).toBe(false);
+
+        // Re-open restores resting bubbles without stale pop rings/leaves
+        setCompact(false);
+        plugin.onCompactChange?.(false);
+        plugin.onFrame(createFrameInput({ compact: false, surroundings: 1 }), createFrameEffects());
+        expect(bubblesGroup.visible).toBe(true);
+        expect(bubblesGroup.children.some((c) => c.visible)).toBe(true);
+        expect(ringsGroup.children.some((c) => c.visible)).toBe(false);
+        expect(leavesGroup.children.some((c) => c.visible)).toBe(false);
+
+        plugin.snapToRest?.(2000, "neutral", 0);
+        expect(anyChildVisible(exteriorScene)).toBe(false);
+        expect(mintSprig.visible).toBe(true);
+        expect(iceCubeGroup.visible).toBe(true);
+        plugin.snapToRest?.(2000, "neutral", 1);
+        expect(bubblesGroup.visible).toBe(true);
+      } finally {
+        plugin.dispose();
+        cleanup();
+      }
+    });
+  });
+
+  describe("paper", () => {
+    it("hides pen, bookmark, orbiting ink drops, marks, wax seals, airplanes, and particles in compact while keeping ruled pad, dog-ear, and glasses", () => {
+      const { host, setCompact, cleanup } = createMockHost(true);
+      const faceBase = host.faceGroup.children.length;
+      const plugin = paperTheme.createPlugin!(host, true);
+      try {
+        // faceGroup appended: [glasses]
+        const glasses = host.faceGroup.children[faceBase]!;
+        // spinPivot: [padMesh, faceGroup, ruledOverlay, dogEarGroup, peelMesh, pen, nibCursor, bookmarkGroup, marksGroup, waxGroup]
+        const ruledOverlay = host.spinPivot.children[2]!;
+        const dogEarGroup = host.spinPivot.children[3]!;
+        const peelMesh = host.spinPivot.children[4]!;
+        const pen = host.spinPivot.children[5]!;
+        const nibCursor = host.spinPivot.children[6]!;
+        const bookmarkGroup = host.spinPivot.children[7]!;
+        const marksGroup = host.spinPivot.children[8]!;
+        const waxGroup = host.spinPivot.children[9]!;
+        // mascotRoot: [spinPivot, inkDropsGroup, airplanesGroup, particlesGroup]
+        const inkDropsGroup = host.mascotRoot.children[1]!;
+        const airplanesGroup = host.mascotRoot.children[2]!;
+        const particlesGroup = host.mascotRoot.children[3]!;
+        const exteriorGroups = [pen, nibCursor, bookmarkGroup, peelMesh, marksGroup, waxGroup, inkDropsGroup, airplanesGroup, particlesGroup];
+
+        expect(ruledOverlay.visible).toBe(true);
+        expect(dogEarGroup.visible).toBe(true);
+        expect(glasses.visible).toBe(true);
+        expect(anyChildVisible(exteriorGroups)).toBe(false);
+
+        expect(plugin.onClick?.(1, 1000, 160, 160)).toBe(false);
+        plugin.onActivateSpin?.(1000);
+        plugin.onDrag?.(90, 90);
+        plugin.onFrame(createFrameInput({ compact: true, surroundings: 0 }), createFrameEffects());
+        expect(anyChildVisible(exteriorGroups)).toBe(false);
+
+        // Reveal in big mode and click fallback page area to place an ink mark
+        setCompact(false);
+        plugin.onCompactChange?.(false);
+        plugin.onFrame(createFrameInput({ compact: false, surroundings: 1 }), createFrameEffects());
+        expect(pen.visible).toBe(true);
+        expect(bookmarkGroup.visible).toBe(true);
+        expect(inkDropsGroup.visible).toBe(true);
+        expect(plugin.onClick?.(1, 1200)).toBe(true);
+        plugin.onFrame(createFrameInput({ now: 1216, compact: false, surroundings: 1 }), createFrameEffects());
+        expect(marksGroup.children.some((c) => c.visible)).toBe(true);
+
+        // Return to compact hides exterior and clears surface marks
+        setCompact(true);
+        plugin.onCompactChange?.(true);
+        plugin.onFrame(createFrameInput({ compact: true, surroundings: 0 }), createFrameEffects());
+        expect(anyChildVisible(exteriorGroups)).toBe(false);
+        expect(marksGroup.children.some((c) => c.visible)).toBe(false);
+        expect(waxGroup.children.some((c) => c.visible)).toBe(false);
+
+        // Re-open restores pen, bookmark, and ink drops cleanly without stale marks
+        setCompact(false);
+        plugin.onCompactChange?.(false);
+        plugin.onFrame(createFrameInput({ compact: false, surroundings: 1 }), createFrameEffects());
+        expect(pen.visible).toBe(true);
+        expect(bookmarkGroup.visible).toBe(true);
+        expect(inkDropsGroup.visible).toBe(true);
+        expect(marksGroup.children.some((c) => c.visible)).toBe(false);
+
+        plugin.snapToRest?.(2000, "neutral", 0);
+        expect(anyChildVisible(exteriorGroups)).toBe(false);
+        expect(glasses.visible).toBe(true);
+        expect(ruledOverlay.visible).toBe(true);
+        expect(dogEarGroup.visible).toBe(true);
+        plugin.snapToRest?.(2000, "neutral", 1);
+        expect(pen.visible).toBe(true);
+        expect(bookmarkGroup.visible).toBe(true);
+        expect(inkDropsGroup.visible).toBe(true);
+      } finally {
+        plugin.dispose();
+        cleanup();
+      }
+    });
+  });
+
+  describe("ann", () => {
+    it("hides orbiting sparkles, diamond pools, cosmetic tools, staged makeup, and angel wings in compact while keeping bow, starter lashes, and blush", () => {
+      const { host, setCompact, cleanup } = createMockHost(true);
+      const eyeBase = host.leftEyeGroup.children.length;
+      const rightEyeBase = host.rightEyeGroup.children.length;
+      const faceBase = host.faceGroup.children.length;
+      const plugin = annTheme.createPlugin!(host, true);
+      try {
+        // leftEyeGroup/rightEyeGroup appended: starter lashes at eyeBase/rightEyeBase
+        const leftLashes = host.leftEyeGroup.children[eyeBase]!;
+        const rightLashes = host.rightEyeGroup.children[rightEyeBase]!;
+        // faceGroup appended: [leftWingLiner(0), rightWingLiner(1), ..., leftBlush(8), rightBlush(9), leftCheekGleam(10), rightCheekGleam(11), glossLipsGroup(12), ...]
+        const leftWingLiner = host.faceGroup.children[faceBase]!;
+        const leftBlush = host.faceGroup.children[faceBase + 8]!;
+        const rightBlush = host.faceGroup.children[faceBase + 9]!;
+        const glossLipsGroup = host.faceGroup.children[faceBase + 12]!;
+        // spinPivot: [padMesh, faceGroup, bow, wingsRoot]
+        const bow = host.spinPivot.children[2]!;
+        const wingsRoot = host.spinPivot.children[3]!;
+        // mascotRoot: [spinPivot, toolsRoot, sparklesGroup, diamondGroup, powderGroup, trailGroup, ringGroup]
+        const toolsRoot = host.mascotRoot.children[1]!;
+        const sparklesGroup = host.mascotRoot.children[2]!;
+        const diamondGroup = host.mascotRoot.children[3]!;
+        const powderGroup = host.mascotRoot.children[4]!;
+        const trailGroup = host.mascotRoot.children[5]!;
+        const ringGroup = host.mascotRoot.children[6]!;
+        const exteriorGroups = [wingsRoot, toolsRoot, sparklesGroup, diamondGroup, powderGroup, trailGroup, ringGroup];
+
+        expect(bow.visible).toBe(true);
+        expect(leftLashes.visible).toBe(true);
+        expect(rightLashes.visible).toBe(true);
+        expect(leftBlush.visible).toBe(true);
+        expect(rightBlush.visible).toBe(true);
+        expect(leftWingLiner.visible).toBe(false);
+        expect(glossLipsGroup.visible).toBe(false);
+        expect(anyChildVisible(exteriorGroups)).toBe(false);
+
+        expect(plugin.onClick?.(1, 1000, 160, 160)).toBe(false);
+        plugin.onActivateSpin?.(1000);
+        plugin.onDrag?.(60, 0);
+        plugin.onFrame(createFrameInput({ compact: true, surroundings: 0 }), createFrameEffects());
+        expect(anyChildVisible(exteriorGroups)).toBe(false);
+        expect(leftWingLiner.visible).toBe(false);
+
+        // Reveal in big mode and complete the 5-step makeup choreography to bloom angel wings
+        setCompact(false);
+        plugin.onCompactChange?.(false);
+        plugin.onFrame(createFrameInput({ compact: false, surroundings: 1 }), createFrameEffects());
+        expect(sparklesGroup.visible).toBe(true);
+        for (let step = 0; step < 5; step++) {
+          expect(plugin.onClick?.(step + 1, 1200 + step * 1800)).toBe(true);
+          for (let f = 0; f < 40; f++) {
+            plugin.onFrame(
+              createFrameInput({ now: 1200 + step * 1800 + f * 50, dt: 0.05, compact: false, surroundings: 1 }),
+              createFrameEffects(),
+            );
+          }
+        }
+        // Trigger wing finale if final stroke just finished
+        plugin.onFrame(createFrameInput({ now: 12000, dt: 0.1, compact: false, surroundings: 1 }), createFrameEffects());
+        expect(wingsRoot.visible).toBe(true);
+
+        // Return to compact folds wings & clears staged makeup and exterior sparkles
+        setCompact(true);
+        plugin.onCompactChange?.(true);
+        plugin.onFrame(createFrameInput({ compact: true, surroundings: 0 }), createFrameEffects());
+        expect(anyChildVisible(exteriorGroups)).toBe(false);
+        expect(leftWingLiner.visible).toBe(false);
+        expect(glossLipsGroup.visible).toBe(false);
+        expect(bow.visible).toBe(true);
+        expect(leftBlush.visible).toBe(true);
+
+        // Re-open restores orbiting sparkles cleanly without stale angel wings or makeup
+        setCompact(false);
+        plugin.onCompactChange?.(false);
+        plugin.onFrame(createFrameInput({ compact: false, surroundings: 1 }), createFrameEffects());
+        expect(sparklesGroup.visible).toBe(true);
+        expect(wingsRoot.visible).toBe(false);
+        expect(leftWingLiner.visible).toBe(false);
+
+        plugin.snapToRest?.(2000, "neutral", 0);
+        expect(anyChildVisible(exteriorGroups)).toBe(false);
+        expect(bow.visible).toBe(true);
+        expect(leftLashes.visible).toBe(true);
+        plugin.snapToRest?.(2000, "neutral", 1);
+        expect(sparklesGroup.visible).toBe(true);
+        expect(wingsRoot.visible).toBe(false);
       } finally {
         plugin.dispose();
         cleanup();

@@ -40,12 +40,14 @@ export function installCanvasStub(): void {
     strokeRect: noop,
     beginPath: noop,
     closePath: noop,
+    clip: noop,
     moveTo: noop,
     lineTo: noop,
     quadraticCurveTo: noop,
     bezierCurveTo: noop,
     arc: noop,
     ellipse: noop,
+    roundRect: noop,
     fill: noop,
     stroke: noop,
     save: noop,
@@ -111,6 +113,7 @@ export function createMockHost(initialCompact: boolean): MockHostBundle {
   const camera = new PerspectiveCamera(29, 1, 0.1, 40);
   camera.position.set(0, 0.06, 6.05);
   camera.lookAt(0, 0.01, 0);
+  camera.updateMatrixWorld(true);
 
   const canvas = {
     getBoundingClientRect: () => ({ left: 0, top: 0, width: 320, height: 320, right: 320, bottom: 320 }),

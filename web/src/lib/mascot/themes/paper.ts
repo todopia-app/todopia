@@ -911,7 +911,7 @@ function createPaperPlugin(host: MascotHost, initiallyActive: boolean): MascotTh
 
   pen.position.copy(penRestPos);
   pen.rotation.set(penRestRot.x, penRestRot.y, penRestRot.z);
-  pen.visible = initiallyActive;
+  pen.visible = initiallyActive && !host.isCompact();
   host.spinPivot.add(pen);
 
   // Tiny wet ink cursor dot on the curved surface underneath the hovering fountain pen nib
@@ -930,7 +930,7 @@ function createPaperPlugin(host: MascotHost, initiallyActive: boolean): MascotTh
   bookmarkCharm.position.set(0, -0.32, 0.01);
   bookmarkGroup.add(bookmarkMesh, bookmarkCharm);
   bookmarkGroup.position.set(0.44, PAD_Y - PAD_RY + 0.05, -0.02);
-  bookmarkGroup.visible = initiallyActive;
+  bookmarkGroup.visible = initiallyActive && !host.isCompact();
   disposables.push(ribbonData.geo, charmGeo);
   host.spinPivot.add(bookmarkGroup);
 
@@ -974,7 +974,7 @@ function createPaperPlugin(host: MascotHost, initiallyActive: boolean): MascotTh
     inkOrbs.push({ mesh, mat, inkColor, regrow: 1, hoverBoost: 0 });
     disposables.push(mat);
   }
-  inkDropsGroup.visible = initiallyActive;
+  inkDropsGroup.visible = initiallyActive && !host.isCompact();
   host.mascotRoot.add(inkDropsGroup);
 
   // ── 8. Pre-allocated Surface Ink Blots / Checkmarks / Stars Pool ──
@@ -982,6 +982,7 @@ function createPaperPlugin(host: MascotHost, initiallyActive: boolean): MascotTh
   disposables.push(markPlaneGeo);
   const surfaceMarks: SurfaceMarkState[] = [];
   const marksGroup = new Group();
+  marksGroup.visible = initiallyActive && !host.isCompact();
   host.spinPivot.add(marksGroup);
 
   for (let i = 0; i < MAX_SURFACE_MARKS; i++) {
@@ -1026,6 +1027,7 @@ function createPaperPlugin(host: MascotHost, initiallyActive: boolean): MascotTh
 
   const waxSeals: WaxSealState[] = [];
   const waxGroup = new Group();
+  waxGroup.visible = initiallyActive && !host.isCompact();
   host.spinPivot.add(waxGroup);
   for (let i = 0; i < MAX_WAX_SEALS; i++) {
     const g = new Group();
@@ -1057,6 +1059,7 @@ function createPaperPlugin(host: MascotHost, initiallyActive: boolean): MascotTh
   disposables.push(airplaneGeo);
   const airplanes: AirplaneState[] = [];
   const airplanesGroup = new Group();
+  airplanesGroup.visible = initiallyActive && !host.isCompact();
   host.mascotRoot.add(airplanesGroup);
   for (let i = 0; i < MAX_AIRPLANES; i++) {
     const mat = new MeshStandardMaterial({
@@ -1091,6 +1094,7 @@ function createPaperPlugin(host: MascotHost, initiallyActive: boolean): MascotTh
   disposables.push(particleGeo);
   const particles: ParticleState[] = [];
   const particlesGroup = new Group();
+  particlesGroup.visible = initiallyActive && !host.isCompact();
   host.mascotRoot.add(particlesGroup);
   for (let i = 0; i < MAX_PARTICLES; i++) {
     const mat = new MeshStandardMaterial({
@@ -1189,11 +1193,13 @@ function createPaperPlugin(host: MascotHost, initiallyActive: boolean): MascotTh
 
   const hoverTargetEl = host.canvas.parentElement ?? host.canvas;
   const onHoverPointerMove = (e: PointerEvent) => {
+    if (!isActive || host.isCompact()) return;
     hoverClientX = e.clientX;
     hoverClientY = e.clientY;
     hasHoverClient = true;
   };
   const onHoverPointerDown = (e: PointerEvent) => {
+    if (!isActive || host.isCompact()) return;
     hoverClientX = e.clientX;
     hoverClientY = e.clientY;
     hasHoverClient = true;
@@ -1539,7 +1545,59 @@ function createPaperPlugin(host: MascotHost, initiallyActive: boolean): MascotTh
     }
   }
 
-  if (initiallyActive) {
+  function resetExteriorState() {
+    clearAllMarks();
+    peelActive = false;
+    peelProgress = 0;
+    peelMesh.visible = false;
+    peelSheetMat.opacity = 0;
+    nibCursor.visible = false;
+    penStrokeAge = -1;
+    penLeaveGrace = 0;
+    eurekaRemaining = 0;
+    comboCount = 0;
+    inspirationGlow = 0;
+    idleSinceLeave = 0;
+    spinFlickAccum = 0;
+    spinShakeCooldown = 0;
+    glassesGlintAge = -1;
+    lensGlintMat.opacity = 0;
+    lensGlintTex.offset.x = 0;
+    hoverOnPad = false;
+    hoverOnBookmark = false;
+    hoverOnCorner = false;
+    hoverOnGlasses = false;
+    hoverOrbIndex = -1;
+    pointerDownActive = false;
+    dragMovedInGesture = false;
+    penFlourishSpring.value = 0;
+    penFlourishSpring.velocity = 0;
+    penFlourishSpring.target = 0;
+    inkSplashSpring.value = 0;
+    inkSplashSpring.velocity = 0;
+    inkSplashSpring.target = 0;
+    dogEarCurlSpring.value = 0;
+    dogEarCurlSpring.velocity = 0;
+    dogEarCurlSpring.target = 0;
+    for (const a of airplanes) {
+      a.active = false;
+      a.mesh.visible = false;
+    }
+    for (const p of particles) {
+      p.active = false;
+      p.mesh.visible = false;
+    }
+    penCurrentPos.copy(penRestPos);
+    penCurrentRot.copy(penRestRot);
+    pen.position.copy(penRestPos);
+    pen.rotation.set(penRestRot.x, penRestRot.y, penRestRot.z);
+    for (const orb of inkOrbs) {
+      orb.regrow = 1;
+      orb.hoverBoost = 0;
+    }
+  }
+
+  if (initiallyActive && !host.isCompact()) {
     updateInkOrbs(1, 0, 0, 0.016);
   }
 
@@ -1566,22 +1624,47 @@ function createPaperPlugin(host: MascotHost, initiallyActive: boolean): MascotTh
         propsSpring.value = propsSpring.target;
         propsSpring.velocity = 0;
         const show = propsSpring.value > 0.02;
+        const showExt = show && !host.isCompact();
         ruledOverlay.visible = show;
         dogEarGroup.visible = show;
         glasses.visible = show;
-        pen.visible = show;
-        bookmarkGroup.visible = show;
-        inkDropsGroup.visible = show;
-        marksGroup.visible = show;
-        waxGroup.visible = show;
+        pen.visible = showExt;
+        bookmarkGroup.visible = showExt;
+        inkDropsGroup.visible = showExt;
+        marksGroup.visible = showExt;
+        waxGroup.visible = showExt;
+        airplanesGroup.visible = showExt;
+        particlesGroup.visible = showExt;
         glasses.scale.setScalar(propsSpring.value);
-        pen.scale.setScalar(propsSpring.value);
-        bookmarkGroup.scale.setScalar(propsSpring.value);
         dogEarGroup.scale.setScalar(propsSpring.value);
-        if (show) updateInkOrbs(propsSpring.value, 0, 0, 0.016);
+        if (showExt) {
+          pen.scale.setScalar(propsSpring.value);
+          bookmarkGroup.scale.setScalar(propsSpring.value);
+          updateInkOrbs(propsSpring.value, 0, 0, 0.016);
+        } else {
+          resetExteriorState();
+        }
+      }
+    },
+    onCompactChange(compact) {
+      if (compact) {
+        hoverOnPad = false;
+        hoverOnBookmark = false;
+        hoverOnCorner = false;
+        hoverOnGlasses = false;
+        hoverOrbIndex = -1;
+        pointerDownActive = false;
+        dragMovedInGesture = false;
+        nibCursor.visible = false;
+        glassesGlintAge = -1;
+        lensGlintMat.opacity = 0;
+        lensGlintTex.offset.x = 0;
+      } else if (isActive) {
+        updateInkOrbs(propsSpring.value, 0, 0, 0.016);
       }
     },
     onActivateSpin() {
+      if (host.isCompact()) return;
       penFlourishSpring.velocity = 12.0;
       inkSplashSpring.value = 1.0;
       glassesGlintAge = 0;
@@ -1589,13 +1672,14 @@ function createPaperPlugin(host: MascotHost, initiallyActive: boolean): MascotTh
       sound.playActivate();
     },
     onNudge() {
+      if (host.isCompact()) return;
       penFlourishSpring.velocity += 7.5;
       inkSplashSpring.value = Math.max(inkSplashSpring.value, 0.65);
       glassesGlintAge = 0;
       sound.playNudge();
     },
     hitTestInteractive(clientX, clientY) {
-      if (!isActive || !setNdcFromClient(clientX, clientY)) return false;
+      if (!isActive || host.isCompact() || !setNdcFromClient(clientX, clientY)) return false;
       host.scene.updateMatrixWorld(true);
       raycaster.setFromCamera(pointerNdc, host.camera);
       const orbHits = raycaster.intersectObjects(inkOrbMeshes, false);
@@ -1608,6 +1692,7 @@ function createPaperPlugin(host: MascotHost, initiallyActive: boolean): MascotTh
       return bookmarkMesh.visible && raycaster.intersectObject(bookmarkMesh, false).length > 0;
     },
     onClick(_clickCount, now, clientX, clientY) {
+      if (host.isCompact()) return false;
       idleSinceLeave = 0;
       pointerDownActive = false;
       dragMovedInGesture = false;
@@ -1763,6 +1848,7 @@ function createPaperPlugin(host: MascotHost, initiallyActive: boolean): MascotTh
     onPointerEnter() {
       pointerIsInside = true;
       idleSinceLeave = 0;
+      if (host.isCompact()) return;
       penFlourishSpring.velocity += 4.2;
       inkSplashSpring.target = 0.24;
       sound.playHover(performance.now());
@@ -1780,6 +1866,7 @@ function createPaperPlugin(host: MascotHost, initiallyActive: boolean): MascotTh
     },
     onDrag(mx, my) {
       idleSinceLeave = 0;
+      if (host.isCompact()) return;
       dragMovedInGesture = true;
       penStrokeAge = -1;
       penLeaveGrace = 0;
@@ -1809,28 +1896,48 @@ function createPaperPlugin(host: MascotHost, initiallyActive: boolean): MascotTh
       sound.setViewportVisible(visible);
     },
     onFrame(frame) {
-      const { t, dt, isHovered, isDragging, reducedMotion } = frame;
+      const { t, dt, isHovered, isDragging, reducedMotion, surroundings } = frame;
       const paperScale = Math.max(0, stepSpring(propsSpring, 195, 14, dt));
+      const extScale = paperScale * Math.min(1, Math.max(0, surroundings));
+      const show = paperScale > 0.015;
+      const showExt = extScale > 0.015;
+
       const penFlourish = stepSpring(penFlourishSpring, 132, 8.2, dt);
       const nibTap = Math.max(0, stepSpring(nibTapSpring, 190, 13.5, dt));
       const inkSplash = Math.max(0, stepSpring(inkSplashSpring, 82, 6.4, dt));
       const dogEarCurl = Math.max(0, stepSpring(dogEarCurlSpring, 120, 8.5, dt));
 
-      const show = paperScale > 0.015;
       ruledOverlay.visible = show;
       dogEarGroup.visible = show;
       glasses.visible = show;
-      pen.visible = show;
-      bookmarkGroup.visible = show;
-      inkDropsGroup.visible = show;
-      marksGroup.visible = show;
-      waxGroup.visible = show;
-      airplanesGroup.visible = show;
-      particlesGroup.visible = show;
+      pen.visible = showExt;
+      bookmarkGroup.visible = showExt;
+      inkDropsGroup.visible = showExt;
+      marksGroup.visible = showExt;
+      waxGroup.visible = showExt;
+      airplanesGroup.visible = showExt;
+      particlesGroup.visible = showExt;
 
       if (!show) {
-        peelMesh.visible = false;
-        nibCursor.visible = false;
+        resetExteriorState();
+        return;
+      }
+
+      if (!showExt) {
+        resetExteriorState();
+        if (isActive) {
+          const pulse = Math.sin(t * 2.2) * 0.04;
+          const targetCoreIntensity = SPEC.coreEmissiveIntensity + pulse;
+          host.coreMaterial.emissiveIntensity +=
+            (targetCoreIntensity - host.coreMaterial.emissiveIntensity) * (1 - Math.exp(-8 * dt));
+          host.eerieLight.intensity += (0 - host.eerieLight.intensity) * (1 - Math.exp(-8 * dt));
+        }
+        dogEarGroup.scale.setScalar(paperScale);
+        dogEarFlap.rotation.set(0, 0, 0);
+        const hoverPerk = isHovered ? 0.014 : 0;
+        glasses.scale.setScalar(paperScale);
+        glasses.position.y = glassesBaseY + hoverPerk;
+        glasses.rotation.z = host.spinVel.y * 0.006;
         return;
       }
 
@@ -2034,15 +2141,15 @@ function createPaperPlugin(host: MascotHost, initiallyActive: boolean): MascotTh
       const penLerp = 1 - Math.exp(-penFollowSpeed * dt);
       penCurrentPos.lerp(penTargetPos, penLerp);
       penCurrentRot.lerp(penTargetRot, penLerp);
-      pen.scale.setScalar(paperScale);
+      pen.scale.setScalar(extScale);
       pen.position.copy(penCurrentPos);
       pen.rotation.set(penCurrentRot.x, penCurrentRot.y, penCurrentRot.z);
 
       // ── Articulated Ribbon Bookmark ──
-      updateArticulatedRibbon(t, dt, paperScale);
+      updateArticulatedRibbon(t, dt, extScale);
 
       // ── Orbiting Poppable Ink Reservoir Drops ──
-      updateInkOrbs(paperScale, t, inkSplash, dt);
+      updateInkOrbs(extScale, t, inkSplash, dt);
 
       // ── Update Surface Ink Blots / Checkmarks / Stars (capillary spread) ──
       for (const m of surfaceMarks) {
@@ -2082,7 +2189,7 @@ function createPaperPlugin(host: MascotHost, initiallyActive: boolean): MascotTh
         const pose = samplePaperAirplanePose(prog, a.lane);
         a.mesh.visible = pose.opacity > 0.02;
         a.mesh.position.set(a.origin.x + pose.x, a.origin.y + pose.y, a.origin.z + pose.z);
-        a.mesh.scale.setScalar(paperScale * pose.scale * 1.24);
+        a.mesh.scale.setScalar(extScale * pose.scale * 1.24);
         a.mat.opacity = pose.opacity;
 
         // Orient airplane nose (+Z) smoothly along its flight tangent with stable upright horizon + bank
@@ -2115,11 +2222,35 @@ function createPaperPlugin(host: MascotHost, initiallyActive: boolean): MascotTh
         const u = p.age / p.life;
         const fade = Math.max(0, 1 - u * u);
         p.mesh.position.set(p.x, p.y, p.z);
-        p.mesh.scale.setScalar(paperScale * p.baseScale * (0.4 + 0.6 * fade));
+        p.mesh.scale.setScalar(extScale * p.baseScale * (0.4 + 0.6 * fade));
         p.mat.opacity = fade;
       }
     },
-    snapToRest() {
+    snapToRest(_now, _activeExpression, surroundingsArg) {
+      const ext = surroundingsArg ?? (host.isCompact() ? 0 : 1);
+      const show = propsSpring.value > 0.02;
+      const showExt = show && ext > 0.02;
+      ruledOverlay.visible = show;
+      dogEarGroup.visible = show;
+      glasses.visible = show;
+      pen.visible = showExt;
+      bookmarkGroup.visible = showExt;
+      inkDropsGroup.visible = showExt;
+      marksGroup.visible = showExt;
+      waxGroup.visible = showExt;
+      airplanesGroup.visible = false;
+      particlesGroup.visible = false;
+      if (!showExt) {
+        resetExteriorState();
+        if (show) {
+          glasses.scale.setScalar(propsSpring.value);
+          glasses.position.y = glassesBaseY;
+          glasses.rotation.z = 0;
+          dogEarGroup.scale.setScalar(propsSpring.value);
+          dogEarFlap.rotation.set(0, 0, 0);
+        }
+        return;
+      }
       peelActive = false;
       peelProgress = 0;
       peelMesh.visible = false;
