@@ -1075,6 +1075,32 @@ function createMidnightPlugin(host: MascotHost, initiallyActive: boolean): Masco
   }
   if (showInitialExterior) updateAmbientStars(1, 0, 0, 0, 0, false, 0);
 
+  function resetMidnightExteriorState() {
+    skyIdleAfterLeave = 0;
+    nextStarOrder = 0;
+    dissolveWaveMaxOrder = 0;
+    lastChainStarIndex = -1;
+    chainStarCount = 0;
+    starNodes.length = 0;
+    starLinks.length = 0;
+    starInstanced.count = 0;
+    starInstanced.visible = false;
+    linkInstanced.count = 0;
+    linkInstanced.visible = false;
+    for (const m of meteors) {
+      m.active = false;
+      m.group.visible = false;
+    }
+    for (let i = 0; i < sparkStates.length; i++) {
+      sparkStates[i]!.active = false;
+      sparkMeshes[i]!.visible = false;
+    }
+    for (let i = 0; i < rippleStates.length; i++) {
+      rippleStates[i]!.active = false;
+      rippleStates[i]!.mesh.visible = false;
+    }
+  }
+
   return {
     id: SPEC.id,
     setActive(nextActive, immediate) {
@@ -1086,12 +1112,13 @@ function createMidnightPlugin(host: MascotHost, initiallyActive: boolean): Masco
         propsSpring.value = propsSpring.target;
         propsSpring.velocity = 0;
         const show = propsSpring.value > 0.02;
-        const showExt = show && lastSurroundings > 0.001;
+        const showExt = show && !isCompact && lastSurroundings > 0.001;
         owlGroup.visible = show;
         ambientStarsGroup.visible = showExt;
         meteorsGroup.visible = showExt;
         sparksGroup.visible = showExt;
         ripplesGroup.visible = showExt;
+        if (!showExt) resetMidnightExteriorState();
         starInstanced.visible = showExt && starNodes.length > 0;
         linkInstanced.visible = showExt && starLinks.length > 0;
         owlGroup.scale.setScalar(propsSpring.value);
@@ -1454,29 +1481,7 @@ function createMidnightPlugin(host: MascotHost, initiallyActive: boolean): Masco
           r.mat.opacity = Math.max(0, (1 - u) * (1 - u) * 0.88);
         }
       } else {
-        skyIdleAfterLeave = 0;
-        nextStarOrder = 0;
-        dissolveWaveMaxOrder = 0;
-        lastChainStarIndex = -1;
-        chainStarCount = 0;
-        starNodes.length = 0;
-        starLinks.length = 0;
-        starInstanced.count = 0;
-        starInstanced.visible = false;
-        linkInstanced.count = 0;
-        linkInstanced.visible = false;
-        for (const m of meteors) {
-          m.active = false;
-          m.group.visible = false;
-        }
-        for (let i = 0; i < sparkStates.length; i++) {
-          sparkStates[i]!.active = false;
-          sparkMeshes[i]!.visible = false;
-        }
-        for (let i = 0; i < rippleStates.length; i++) {
-          rippleStates[i]!.active = false;
-          rippleStates[i]!.mesh.visible = false;
-        }
+        resetMidnightExteriorState();
       }
     },
     snapToRest(_now, _activeExpression, surroundingsArg) {
@@ -1491,6 +1496,9 @@ function createMidnightPlugin(host: MascotHost, initiallyActive: boolean): Masco
       meteorsGroup.visible = false;
       sparksGroup.visible = false;
       ripplesGroup.visible = false;
+      if (!showExt) {
+        resetMidnightExteriorState();
+      }
       starInstanced.visible = showExt && starNodes.length > 0;
       linkInstanced.visible = showExt && starLinks.length > 0;
       if (show) {

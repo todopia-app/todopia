@@ -876,12 +876,26 @@ function createForestPlugin(host: MascotHost, initiallyActive: boolean): MascotT
         propsSpring.value = propsSpring.target;
         propsSpring.velocity = 0;
         const show = propsSpring.value > 0.02;
-        const showExt = show && lastSurroundings > 0.001;
+        const showExt = show && !isCompact && lastSurroundings > 0.001;
         grove.visible = show;
         acornGroup.visible = show;
         outerFirefliesGroup.visible = showExt;
         innerChamberGroup.visible = showExt;
         sparksGroup.visible = showExt;
+        if (!showExt) {
+          chargeSpring.target = 0;
+          chargeSpring.value = 0;
+          chargeSpring.velocity = 0;
+          for (const ff of fireflies) {
+            ff.state = "outside";
+            ff.innerGroup.visible = false;
+            ff.outerGroup.visible = false;
+          }
+          for (let i = 0; i < sparkStates.length; i++) {
+            sparkStates[i]!.active = false;
+            sparkMeshes[i]!.visible = false;
+          }
+        }
         grove.scale.setScalar(propsSpring.value);
         acornGroup.scale.setScalar(propsSpring.value);
         if (showExt) updateAllFireflies(propsSpring.value * lastSurroundings, fireflyClock, 0, 0, 0, false, 0);
@@ -1070,6 +1084,20 @@ function createForestPlugin(host: MascotHost, initiallyActive: boolean): MascotT
       innerChamberGroup.visible = showExt;
       sparksGroup.visible = false;
       lanternAura.visible = false;
+      if (!showExt) {
+        chargeSpring.target = 0;
+        chargeSpring.value = 0;
+        chargeSpring.velocity = 0;
+        for (const ff of fireflies) {
+          ff.state = "outside";
+          ff.innerGroup.visible = false;
+          ff.outerGroup.visible = false;
+        }
+        for (let i = 0; i < sparkStates.length; i++) {
+          sparkStates[i]!.active = false;
+          sparkMeshes[i]!.visible = false;
+        }
+      }
       if (show) {
         grove.scale.setScalar(propsSpring.value);
         acornGroup.scale.setScalar(propsSpring.value);

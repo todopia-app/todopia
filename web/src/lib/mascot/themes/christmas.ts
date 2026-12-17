@@ -536,6 +536,25 @@ function createChristmasPlugin(host: MascotHost, initiallyActive: boolean): Masc
   let nextSplatOrder = 0;
   let meltWaveMaxOrder = 0;
   let pendingSnowLaughAt = 0;
+  function clearChristmasExterior() {
+    pendingSnowLaughAt = 0;
+    snowIdleAfterLeave = 0;
+    nextSplatOrder = 0;
+    meltWaveMaxOrder = 0;
+    if (activeSplats.length > 0) {
+      activeSplats.length = 0;
+      splatMesh.count = 0;
+    }
+    splatMesh.visible = false;
+    for (let i = 0; i < snowballStates.length; i++) {
+      snowballStates[i]!.active = false;
+      snowballs[i]!.visible = false;
+    }
+    for (let i = 0; i < puffStates.length; i++) {
+      puffStates[i]!.active = false;
+      burstPuffs[i]!.visible = false;
+    }
+  }
   let pendingSnowLaughExpr: Expression = "happy";
   let nextSnowballIdx = 0;
   let snowballThrowSide = 1;
@@ -747,12 +766,13 @@ function createChristmasPlugin(host: MascotHost, initiallyActive: boolean): Masc
         propsSpring.value = propsSpring.target;
         propsSpring.velocity = 0;
         const show = propsSpring.value > 0.02;
-        const showExt = show && lastSurroundings > 0.001;
+        const showExt = show && !isCompact && lastSurroundings > 0.001;
         santaHat.visible = show;
         scarf.visible = show;
         snowGroup.visible = showExt;
         snowballsGroup.visible = showExt;
         burstGroup.visible = showExt;
+        if (!showExt) clearChristmasExterior();
         splatMesh.visible = showExt && activeSplats.length > 0;
         santaHat.scale.setScalar(propsSpring.value);
         scarf.scale.setScalar(propsSpring.value);
@@ -783,9 +803,11 @@ function createChristmasPlugin(host: MascotHost, initiallyActive: boolean): Masc
     onPointerEnter() {
       hatBounceSpring.velocity += 5.0;
       scarfSwingSpring.velocity += 4.2;
-      snowIdleAfterLeave = 0;
-      meltWaveMaxOrder = 0;
-      sound.notifyPointerEnter();
+      if (!isCompact) {
+        snowIdleAfterLeave = 0;
+        meltWaveMaxOrder = 0;
+        sound.notifyPointerEnter();
+      }
     },
     onPointerLeave() {
       snowIdleAfterLeave = 0;
@@ -965,22 +987,7 @@ function createChristmasPlugin(host: MascotHost, initiallyActive: boolean): Masc
           mesh.scale.setScalar(p.baseScale * (1 - u * u) * extScale);
         }
       } else {
-        pendingSnowLaughAt = 0;
-        snowIdleAfterLeave = 0;
-        nextSplatOrder = 0;
-        meltWaveMaxOrder = 0;
-        if (activeSplats.length > 0) {
-          activeSplats.length = 0;
-          splatMesh.count = 0;
-        }
-        for (let i = 0; i < snowballStates.length; i++) {
-          snowballStates[i]!.active = false;
-          snowballs[i]!.visible = false;
-        }
-        for (let i = 0; i < puffStates.length; i++) {
-          puffStates[i]!.active = false;
-          burstPuffs[i]!.visible = false;
-        }
+        clearChristmasExterior();
       }
     },
     snapToRest(_now, _activeExpression, surroundingsArg) {
@@ -995,6 +1002,9 @@ function createChristmasPlugin(host: MascotHost, initiallyActive: boolean): Masc
       snowGroup.visible = showExt;
       snowballsGroup.visible = false;
       burstGroup.visible = false;
+      if (!showExt) {
+        clearChristmasExterior();
+      }
       splatMesh.visible = showExt && activeSplats.length > 0;
       if (show) {
         santaHat.scale.setScalar(propsSpring.value);

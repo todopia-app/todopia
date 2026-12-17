@@ -1062,7 +1062,7 @@ function createSakuraPlugin(host: MascotHost, initiallyActive: boolean): MascotT
   }
 
   const onWindowPointerMove = (e: PointerEvent) => {
-    if (!active || reducedMotionActive) return;
+    if (!active || isCompact || reducedMotionActive) return;
     const rect = host.canvas.getBoundingClientRect();
     if (rect.width <= 0 || rect.height <= 0) return;
     // Quick proximity guard so pointer moves far down the page do zero work
@@ -1590,13 +1590,16 @@ function createSakuraPlugin(host: MascotHost, initiallyActive: boolean): MascotT
         propsSpring.value = propsSpring.target;
         propsSpring.velocity = 0;
         const show = propsSpring.value > 0.02;
-        const showExt = show && lastSurroundings > 0.001;
+        const showExt = show && !isCompact && lastSurroundings > 0.001;
         const extScale = propsSpring.value * lastSurroundings;
         boughAnchor.visible = show;
         furinAnchor.visible = showExt;
         windPetalMesh.visible = showExt;
         auraSprite.visible = showExt;
         pollenGroup.visible = showExt;
+        if (!showExt) {
+          resetSakuraExteriorState();
+        }
         surfaceBloomMesh.visible = showExt && surfaceBlooms.length > 0;
         surfaceCenterMesh.visible = showExt && surfaceBlooms.length > 0;
         if (show) {
@@ -2148,9 +2151,11 @@ function createSakuraPlugin(host: MascotHost, initiallyActive: boolean): MascotT
       rightEyeSparkle.visible = false;
       for (const cw of chimeWaves) cw.sprite.visible = false;
 
+      if (!showExt) {
+        resetSakuraExteriorState();
+      }
+
       if (!show) {
-        surfaceBloomMesh.visible = false;
-        surfaceCenterMesh.visible = false;
         leftBlush.visible = false;
         rightBlush.visible = false;
         return;

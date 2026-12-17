@@ -269,7 +269,7 @@ function createNordicPlugin(host: MascotHost, initiallyActive: boolean): MascotT
         propsSpring.value = propsSpring.target;
         propsSpring.velocity = 0;
         const show = propsSpring.value > 0.02;
-        const showExt = show && lastSurroundings > 0.001;
+        const showExt = show && !isCompact && lastSurroundings > 0.001;
         compass.visible = show;
         halo.visible = showExt;
         compass.scale.setScalar(propsSpring.value * 0.94);

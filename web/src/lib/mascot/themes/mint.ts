@@ -1358,10 +1358,11 @@ function createMintPlugin(host: MascotHost, initiallyActive: boolean): MascotThe
     },
 
     onPointerEnter() {
-      pointerInside = true;
-      hasPrevPointerWorld = false;
       sprigBounceSpring.velocity += 5.4;
       iceSpinSpring.velocity -= 3.6;
+      if (host.isCompact()) return;
+      pointerInside = true;
+      hasPrevPointerWorld = false;
       sound.playHover(performance.now(), false);
     },
 

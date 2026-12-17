@@ -1035,7 +1035,7 @@ function createOledPlugin(host: MascotHost, initiallyActive: boolean): MascotThe
         propsSpring.value = propsSpring.target;
         propsSpring.velocity = 0;
         const show = propsSpring.value > 0.02;
-        const showExt = show && lastSurroundings > 0.001;
+        const showExt = show && !isCompact && lastSurroundings > 0.001;
         bezelGroup.visible = show;
         oledFace.visible = show;
         orbitersGroup.visible = showExt;
@@ -1045,6 +1045,7 @@ function createOledPlugin(host: MascotHost, initiallyActive: boolean): MascotThe
           bezelGroup.scale.setScalar(propsSpring.value);
           applyFaceExpression(host.getExpression(), 1, performance.now(), 0, propsSpring.value);
           if (showExt) updateOrbiters(propsSpring.value * lastSurroundings, orbiterClock, 0);
+          else clearExteriorEphemeralState();
         } else {
           clearAllEphemeralState();
         }
@@ -1135,8 +1136,10 @@ function createOledPlugin(host: MascotHost, initiallyActive: boolean): MascotThe
     },
     onPointerEnter() {
       bezelPulseSpring.velocity += 4.5;
-      cancelScanlineAndRevive();
-      sound.playHover(performance.now());
+      if (!isCompact) {
+        cancelScanlineAndRevive();
+        sound.playHover(performance.now());
+      }
     },
     onPointerLeave() {
       hasHoverClient = false;
@@ -1446,9 +1449,10 @@ function createOledPlugin(host: MascotHost, initiallyActive: boolean): MascotThe
           if (lum < 0.02) {
             pixelMesh.setMatrixAt(i, zeroMatrix);
           } else {
-            const pScale = scale * (0.48 + 0.56 * Math.min(1, lum));
+            const pixScale = scale * Math.min(1, Math.max(0, surroundings));
+            const pScale = pixScale * (0.48 + 0.56 * Math.min(1, lum));
             tmpPos.set(c.x, c.y, c.z);
-            tmpScale.set(pScale, pScale, scale * (0.7 + 0.5 * Math.min(1, lum)));
+            tmpScale.set(pScale, pScale, pixScale * (0.7 + 0.5 * Math.min(1, lum)));
             tmpMat.compose(tmpPos, cellQuats[i]!, tmpScale);
             pixelMesh.setMatrixAt(i, tmpMat);
 
@@ -1544,6 +1548,9 @@ function createOledPlugin(host: MascotHost, initiallyActive: boolean): MascotThe
       ghostMagentaGroup.visible = false;
       eyeEchoCyan.visible = false;
       eyeEchoMagenta.visible = false;
+      if (!showExt) {
+        clearExteriorEphemeralState();
+      }
       if (show) {
         bezelGroup.scale.setScalar(propsSpring.value);
         applyFaceExpression(activeExpression, 1, now, 0, propsSpring.value);

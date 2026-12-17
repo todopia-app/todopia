@@ -1255,7 +1255,7 @@ function createEspressoPlugin(host: MascotHost, initiallyActive: boolean): Masco
   // Passive hover tracking on the mascot container for live steam wind & target plumping
   const containerEl = host.canvas.parentElement;
   const onContainerPointerMove = (e: PointerEvent) => {
-    if (!active || reducedMotionActive) return;
+    if (!active || isCompact || reducedMotionActive) return;
     if (!clientToNdc(e.clientX, e.clientY, pointerNdc)) return;
     pointerInside = true;
     idleAfterLeaveSec = 0;
@@ -1671,8 +1671,11 @@ function createEspressoPlugin(host: MascotHost, initiallyActive: boolean): Masco
   function applyReducedMotionRest(surr = lastSurroundings) {
     lastSurroundings = surr;
     const show = propsSpring.value > 0.02;
-    const showExt = show && surr > 0.001;
+    const showExt = show && !isCompact && surr > 0.001;
     const extScale = propsSpring.value * surr;
+    if (!showExt) {
+      resetEspressoExteriorState();
+    }
     cup.visible = show;
     internalBubblesMesh.visible = show;
     pitcher.visible = showExt;
@@ -1711,6 +1714,15 @@ function createEspressoPlugin(host: MascotHost, initiallyActive: boolean): Masco
     }
     updateInternalCremaBubbles(1, 0, 0, 0.016);
   }
+
+  const IDLE_RUSH = {
+    active: false,
+    phase: "idle" as const,
+    intensity: 0,
+    coreGlow: 0,
+    jitterAmp: 0,
+    orbitBoost: 0,
+  };
 
   return {
     id: SPEC.id,
@@ -1947,9 +1959,7 @@ function createEspressoPlugin(host: MascotHost, initiallyActive: boolean): Masco
 
       // Evaluate Double-Shot Barista Rush climax
       const rushAge = showExt ? (now - rushStartedAt) * 0.001 : 1e9;
-      const rush = showExt
-        ? evaluateBaristaRush(rushAge, ESPRESSO_RUSH_DURATION_S)
-        : { active: false, phase: "idle" as const, intensity: 0, coreGlow: 0, jitterAmp: 0, orbitBoost: 0 };
+      const rush = showExt ? evaluateBaristaRush(rushAge, ESPRESSO_RUSH_DURATION_S) : IDLE_RUSH;
       if (showExt && rush.active) {
         rushHeartCooldown -= dt;
         if (rushHeartCooldown <= 0) {

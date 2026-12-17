@@ -1762,7 +1762,7 @@ function createOlivePlugin(host: MascotHost, initiallyActive: boolean): MascotTh
   // 11. Passive Container Pointer Tracking (Viscous Orb Magnet + Gentle Breeze)
   // ---------------------------------------------------------------------------
   const onContainerPointerMove = (e: PointerEvent) => {
-    if (!active || reducedMotionActive) return;
+    if (!active || isCompact || reducedMotionActive) return;
     if (!clientToNdc(e.clientX, e.clientY, pointerNdc)) return;
     pointerInside = true;
     idleAfterLeaveSec = 0;
@@ -2541,8 +2541,12 @@ function createOlivePlugin(host: MascotHost, initiallyActive: boolean): MascotTh
     propsSpring.value = oliveScale;
     propsSpring.velocity = 0;
     const show = oliveScale > 0.015;
-    const showExt = show && surr > 0.001;
+    const showExt = show && !isCompact && surr > 0.001;
     const extScale = oliveScale * surr;
+
+    if (!showExt) {
+      resetOliveExteriorState();
+    }
 
     oilLiquidMesh.visible = show;
     internalBubblesMesh.visible = show;
@@ -2624,6 +2628,16 @@ function createOlivePlugin(host: MascotHost, initiallyActive: boolean): MascotTh
     applyReducedMotionRest(lastSurroundings);
     fxGroup.visible = showInitialExterior;
   }
+
+  const IDLE_CLIMAX = {
+    active: false,
+    phase: "idle" as const,
+    fillOverride: OLIVE_BASE_FILL,
+    intensity: 0,
+    sunGlow: 0,
+    swirlBoost: 0,
+    flowProgress: 0,
+  };
 
   return {
     id: SPEC.id,
@@ -2850,7 +2864,7 @@ function createOlivePlugin(host: MascotHost, initiallyActive: boolean): MascotTh
       const harvestAge = showExt ? (now - harvestStartedAt) * 0.001 : 1e9;
       const climax = showExt
         ? evaluateHarvestClimax(harvestAge, OLIVE_HARVEST_DURATION_S, OLIVE_BASE_FILL)
-        : { active: false, phase: "idle" as const, fillOverride: OLIVE_BASE_FILL, intensity: 0, sunGlow: 0, swirlBoost: 0, flowProgress: 0 };
+        : IDLE_CLIMAX;
       if (showExt) {
         if (climax.active) {
           oilFillSpring.target = climax.fillOverride;
