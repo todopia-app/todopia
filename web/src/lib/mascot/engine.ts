@@ -45,6 +45,7 @@ import {
 } from "./themes";
 import { setMascotSoundAllowed } from "./audio";
 import { isIdle } from "./idle";
+import { isSurroundingsSettled, stepSurroundings } from "./surroundings";
 import type {
   Expression,
   FrameEffects,
@@ -408,6 +409,8 @@ export function mountMascot3D(
 
   const hitRaycaster = new Raycaster();
   const hitNdc = new Vector2();
+  let compact = options?.compact ?? false;
+  let surroundings = compact ? 0 : 1;
 
   // Interaction & shared physics state
   let expression: Expression = "neutral";
@@ -469,6 +472,7 @@ export function mountMascot3D(
     resetClickCount() {
       clickCount = 0;
     },
+    isCompact: () => compact,
   };
 
   // Lazy per-theme plugins: instantiated only when a theme is first visited
@@ -556,7 +560,7 @@ export function mountMascot3D(
   }
 
   function classifyPointerTarget(clientX: number, clientY: number): PointerTarget {
-    if (activePlugin?.hitTestInteractive?.(clientX, clientY)) {
+    if (!compact && surroundings >= 0.5 && activePlugin?.hitTestInteractive?.(clientX, clientY)) {
       return "prop";
     }
     if (hitTestMascotBody(clientX, clientY)) {
@@ -697,6 +701,7 @@ export function mountMascot3D(
       still(faceXSpring) &&
       still(faceYSpring) &&
       spinVel.lengthSq() < 1e-4 &&
+      isSurroundingsSettled(surroundings, compact) &&
       expression === "neutral" &&
       !isDragging
     );
@@ -1045,11 +1050,12 @@ export function mountMascot3D(
 
   function renderSingleFrame() {
     if (disposed) return;
+    if (reducedMotion) surroundings = compact ? 0 : 1;
     const now = performance.now();
     const activeExpr = resolveActiveExpression(now);
     defaultFace.snap(activeExpr, currentTheme);
     for (const plugin of plugins.values()) {
-      plugin.snapToRest?.(now, activeExpr);
+      plugin.snapToRest?.(now, activeExpr, surroundings);
     }
     spinPivot.quaternion.copy(currentQuat);
     renderer.render(scene, camera);
@@ -1105,6 +1111,8 @@ export function mountMascot3D(
     frameEffects.shambleTilt = Math.sin(t * 1.45) * 0.048;
     frameEffects.deadTilt = 0;
 
+    surroundings = stepSurroundings(surroundings, compact, dt, reducedMotion);
+
     const frameInput = {
       now,
       t,
@@ -1119,6 +1127,8 @@ export function mountMascot3D(
       squintWeight: defaultFace.getSquintWeight(),
       activeExpression,
       reducedMotion,
+      compact,
+      surroundings,
     };
     for (const plugin of plugins.values()) {
       plugin.onFrame(frameInput, frameEffects);
@@ -1246,6 +1256,20 @@ export function mountMascot3D(
       setMascotSoundAllowed(allowed);
     },
     cancelPress,
+    setCompact(next: boolean) {
+      if (next === compact) return;
+      compact = next;
+      if (next && hoverTarget === "prop") setHoverTarget("none");
+      for (const plugin of plugins.values()) {
+        plugin.onCompactChange?.(next);
+      }
+      if (reducedMotion) {
+        surroundings = next ? 0 : 1;
+        renderSingleFrame();
+      } else {
+        wake();
+      }
+    },
     setPaused(next: boolean) {
       paused = next;
       if (next) stopLoop();

@@ -34,6 +34,7 @@ function fakeEngine(opts: { noWebGL?: boolean; software?: boolean } = {}): Fake 
     setSoundAllowed: vi.fn(),
     setPaused: vi.fn(),
     cancelPress: vi.fn(),
+    setCompact: vi.fn(),
   };
   const f: Fake = {
     handle,
@@ -510,5 +511,27 @@ describe("AppMascot", () => {
     await render(AppMascot, { target, props: { sounds: false, lighting: "classic", allowSoftwareGL: true } });
     await vi.waitFor(() => expect(logo()!.classList.contains("hidden")).toBe(true), { timeout: 8000 });
     expect(stage().querySelector("canvas")).not.toBeNull();
+  });
+
+  it("mounts compact, toggles setCompact(false/true) on open/close, and preserves compact state across lighting remounts", async () => {
+    const fake = fakeEngine();
+    const { r } = await mascot({ lighting: "classic" }, fake);
+    expect(fake.mounts[0]!.options).toMatchObject({ compact: true });
+    expect(fake.handle.setCompact).toHaveBeenLastCalledWith(true);
+
+    await longPress();
+    expect(isOpen()).toBe(true);
+    expect(fake.handle.setCompact).toHaveBeenLastCalledWith(false);
+
+    // Changing lighting while open remounts with compact: false
+    await r.rerender({ lighting: "soft" });
+    await vi.waitFor(() => expect(fake.mounts.length).toBe(2), { timeout: 5000 });
+    expect(fake.mounts[1]!.options).toMatchObject({ lighting: "soft", compact: false });
+
+    // Closing toggles back to compact: true
+    window.dispatchEvent(new KeyboardEvent("keydown", { key: "Escape", bubbles: true }));
+    await settle();
+    expect(isOpen()).toBe(false);
+    expect(fake.handle.setCompact).toHaveBeenLastCalledWith(true);
   });
 });

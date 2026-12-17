@@ -16,9 +16,9 @@ and `calendars`.
   import it with a dynamic `import()`.
 - The landing's look and behaviour are the defaults: every app-specific behaviour is a mount option or a handle method.
 - A theme never breaks the page: WebGL or Web Audio failures leave the caller's fallback (the logo) in place.
-- App options (`MascotMountOptions`): `fitHeight`, `idleStopMs` (the loop stops once still), `powerPreference`
+- App options (`MascotMountOptions`): `compact` (default `false`; when `true`, exterior particles and side-props start hidden and skip hit-testing/simulation until expanded), `fitHeight`, `idleStopMs` (the loop stops once still), `powerPreference`
   (default the landing's "high-performance"), `onContextLost` / `onContextRestored` (with the latter the caller
-  re-mounts); handle methods `setFitHeight`, `hush`, `setMusicAllowed`, `setSoundAllowed` (the gate in `audio.ts`),
+  re-mounts); handle methods `setCompact` (smoothly blooms `frame.surroundings` 0 ↔ 1; `host.isCompact()` exposes initial state to plugins), `setFitHeight`, `hush`, `setMusicAllowed`, `setSoundAllowed` (the gate in `audio.ts`),
   `setPaused`, `cancelPress` (drops the press under way: its release plays nothing — no hop, prop click or sound; the
   app's long press). A press anywhere (window, capture) turns the eyes to it, even while paused.
 - `webgl.ts` `isSoftwareWebGL()`: a CPU rasterizer (SwiftShader, llvmpipe, …) — the app keeps its logo there (the
