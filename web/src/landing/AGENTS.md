@@ -178,15 +178,18 @@ price) are listed in the spec's "selling pass" for the owner.
 
 ## The hero demo
 
-The real app at `/app/demo#theme=oled` in a frame (`web/src/app/demo/`; seed `seed.ts`), over a dark-first `#08090c`
-page with OLED's neutral white ink (`oklch(0.96 0 0)`), wrapped in `.demo-stage` with a smoked-glass bezel lit by cool
-ice-blue shoulders and `#EC35B8` neon-pink center sheen, a faint perimeter glow (`.demo-aura`), and four edge-anchored
-micro-starfield SVGs (`.demo-stars`, top/left/right/bottom, dark mode only). A week anyone recognises, not an IT team's: lists Work · Home ·
+The real app at `/app/demo` in a frame (`web/src/app/demo/`; seed `seed.ts`), following the visitor's OS color scheme
+(`prefers-color-scheme: light` → warm Default Light `oklch(0.957 0.008 85)` with a clean light bezel and no aura/stars;
+dark → pure `#000000` page with neutral white ink `oklch(0.96 0 0)` wrapped in `.demo-stage` with a smoked-glass bezel
+lit by cool ice-blue shoulders and `#EC35B8` neon-pink center sheen, a faint perimeter glow `.demo-aura`, and four
+edge-anchored micro-starfield SVGs `.demo-stars`). A week anyone recognises, not an IT team's: lists Work · Home ·
 Health · Family & friends; the frame spans the window and the demo opens on as many days as stay readable, from the
 week's Monday (`app/demo/view.ts`; a phone's demo page: three days, today on the left); motto "Small steps, every day.";
 notes, subtasks and Unsplash covers. Theme swatches are links into the frame's hash (`/app/demo#theme=<id>`), Default
 Dark first, the "Now try a theme" note pinned under Halloween; `swatches.ts` marks the one the demo shows (`aria-current`:
-OLED on load, then the last one clicked; the name bold in the text colour). Phones get a screenshot and "Try the demo".
+Default Light in light mode or Default Dark in dark mode on load, reacting to OS scheme changes until a swatch is
+clicked; the name bold in the text colour), and `mascot.ts` mirrors the same OS default on the hero 3D mascot. Phones
+get a screenshot and "Try the demo" (`/app/demo`).
 
 ## Recording the pictures and loops
 

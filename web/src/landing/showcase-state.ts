@@ -1,35 +1,5 @@
-// Pure state and copy tables for the landing v2 interactive showcases (Goals road, MCP AI playground,
+// Pure state and copy tables for the landing v2 interactive showcases (MCP AI playground,
 // Docker self-host command, and Themes 3D mascot showcase). Zero DOM or app imports.
-
-export const GOAL_TARGET = 50_000;
-export const GOAL_INITIAL = 31_500;
-export const GOAL_STEP = 2_500;
-export const GOAL_WRAP = 15_000;
-export const GOAL_MILESTONES = [10_000, 25_000, 40_000, 50_000] as const;
-
-export type GoalView = {
-  value: number;
-  ratio: number;
-  readout: string;
-  pace: string;
-  reached: boolean[];
-};
-
-export function goalView(raw: number): GoalView {
-  const finite = Number.isFinite(raw) ? raw : 0;
-  const value = Math.max(0, Math.min(GOAL_TARGET, Math.round(finite)));
-  const ratio = value / GOAL_TARGET;
-  const readout = `· ${value.toLocaleString("en-US")} / ${GOAL_TARGET.toLocaleString("en-US")}`;
-  const pace =
-    value >= GOAL_TARGET ? "Target reached" : value >= 30_000 ? "On pace · Est. Sep 14" : "Need +420 / day · Est. Nov 2";
-  const reached = GOAL_MILESTONES.map((m) => value >= m);
-  return { value, ratio, readout, pace, reached };
-}
-
-export function nextGoalCheckin(current: number): number {
-  const clamped = goalView(current).value;
-  return clamped >= GOAL_TARGET ? GOAL_WRAP : Math.min(GOAL_TARGET, clamped + GOAL_STEP);
-}
 
 export type AiScenarioId = "plan" | "move" | "break";
 
@@ -37,10 +7,18 @@ export type AiSlot = {
   time: string;
   title: string;
   kind: "existing" | "added" | "moved";
-  tag: string;
+  hue: "blue" | "green" | "amber" | "violet";
+  /** Minutes from 09:00 (0..630) for positioning on the 09:00–19:30 time grid. */
+  startMin: number;
+  endMin: number;
 };
 
 type AiScenario = {
+  agent: string;
+  prompt: string;
+  reply: string;
+  weekday: string;
+  dayNum: string;
   day: string;
   status: string;
   before: readonly AiSlot[];
@@ -49,6 +27,11 @@ type AiScenario = {
 
 export type AiView = {
   id: AiScenarioId;
+  agent: string;
+  prompt: string;
+  reply: string;
+  weekday: string;
+  dayNum: string;
   day: string;
   slots: readonly AiSlot[];
   status: string;
@@ -58,38 +41,53 @@ export type AiView = {
 
 const AI_SCENARIOS: Record<AiScenarioId, AiScenario> = {
   plan: {
+    agent: "Claude",
+    prompt: "Plan tomorrow from my Inbox — deep work in the morning, admin after lunch, workout at 6 PM.",
+    reply: "Scheduled 3 Inbox tasks around your existing blocks.",
+    weekday: "THU",
+    dayNum: "17",
     day: "Tomorrow · Thu",
-    status: "Claude scheduled 3 Inbox tasks · reversible for 30 days",
+    status: "Reversible for 30 days",
     before: [
-      { time: "11:00–12:00", title: "Design review", kind: "existing", tag: "Scheduled" },
-      { time: "14:00–15:00", title: "User call · Sarah", kind: "existing", tag: "Scheduled" },
+      { time: "11:00–12:00", title: "Design review", kind: "existing", hue: "blue", startMin: 120, endMin: 180 },
+      { time: "14:00–15:00", title: "User call · Sarah", kind: "existing", hue: "blue", startMin: 300, endMin: 360 },
     ],
     after: [
-      { time: "09:00–10:45", title: "Deep work: landing copy", kind: "added", tag: "+ Added" },
-      { time: "11:00–12:00", title: "Design review", kind: "existing", tag: "Scheduled" },
-      { time: "14:00–15:00", title: "User call · Sarah", kind: "existing", tag: "Scheduled" },
-      { time: "15:15–16:30", title: "Review PRs & metrics", kind: "added", tag: "+ Added" },
-      { time: "18:00–19:00", title: "Workout", kind: "added", tag: "+ Added" },
+      { time: "09:00–10:45", title: "Deep work: landing copy", kind: "added", hue: "green", startMin: 0, endMin: 105 },
+      { time: "11:00–12:00", title: "Design review", kind: "existing", hue: "blue", startMin: 120, endMin: 180 },
+      { time: "14:00–15:00", title: "User call · Sarah", kind: "existing", hue: "blue", startMin: 300, endMin: 360 },
+      { time: "15:15–16:30", title: "Review PRs & metrics", kind: "added", hue: "green", startMin: 375, endMin: 450 },
+      { time: "18:00–19:00", title: "Workout", kind: "added", hue: "violet", startMin: 540, endMin: 600 },
     ],
   },
   move: {
+    agent: "ChatGPT",
+    prompt: "Today ran late. Move all unfinished afternoon tasks to Friday after 2 PM.",
+    reply: "Moved 2 afternoon tasks cleanly to Friday 14:00–17:00.",
+    weekday: "FRI",
+    dayNum: "18",
     day: "Friday · Rescheduled",
-    status: "ChatGPT moved 2 afternoon tasks · reversible for 30 days",
-    before: [{ time: "10:00–11:00", title: "Weekly review", kind: "existing", tag: "Scheduled" }],
+    status: "Reversible for 30 days",
+    before: [{ time: "10:00–11:00", title: "Weekly review", kind: "existing", hue: "blue", startMin: 60, endMin: 120 }],
     after: [
-      { time: "10:00–11:00", title: "Weekly review", kind: "existing", tag: "Scheduled" },
-      { time: "14:00–15:30", title: "Record launch video", kind: "moved", tag: "→ Moved" },
-      { time: "15:45–16:45", title: "Reply to beta testers", kind: "moved", tag: "→ Moved" },
+      { time: "10:00–11:00", title: "Weekly review", kind: "existing", hue: "blue", startMin: 60, endMin: 120 },
+      { time: "14:00–15:30", title: "Record launch video", kind: "moved", hue: "amber", startMin: 300, endMin: 390 },
+      { time: "15:45–17:00", title: "Reply to beta testers", kind: "moved", hue: "amber", startMin: 405, endMin: 480 },
     ],
   },
   break: {
-    day: "This week · Launch list",
-    status: "Cursor created 3 blocks in Launch · reversible for 30 days",
-    before: [{ time: "All day", title: "Ship v1 launch", kind: "existing", tag: "Unscheduled" }],
+    agent: "Cursor",
+    prompt: "Break ‘Ship v1 launch’ into three 45-minute blocks in my Launch list.",
+    reply: "Created 3 focused blocks in Launch across the day.",
+    weekday: "THU",
+    dayNum: "17",
+    day: "Thursday · Launch list",
+    status: "Reversible for 30 days",
+    before: [{ time: "09:30–10:15", title: "Ship v1 launch", kind: "existing", hue: "blue", startMin: 30, endMin: 75 }],
     after: [
-      { time: "Thu 09:30", title: "1/3 Finalize landing & compare links", kind: "added", tag: "+ Launch" },
-      { time: "Thu 13:00", title: "2/3 Check tests & size budgets", kind: "added", tag: "+ Launch" },
-      { time: "Fri 10:00", title: "3/3 Deploy & post Show HN", kind: "added", tag: "+ Launch" },
+      { time: "09:30–10:15", title: "1/3 Finalize landing & compare links", kind: "added", hue: "green", startMin: 30, endMin: 75 },
+      { time: "13:00–13:45", title: "2/3 Check tests & size budgets", kind: "added", hue: "green", startMin: 240, endMin: 285 },
+      { time: "16:00–16:45", title: "3/3 Deploy & post Show HN", kind: "added", hue: "green", startMin: 420, endMin: 465 },
     ],
   },
 };
@@ -102,9 +100,14 @@ export function aiView(id: AiScenarioId, undone: boolean): AiView {
   const sc = AI_SCENARIOS[id];
   return {
     id,
+    agent: sc.agent,
+    prompt: sc.prompt,
+    reply: undone ? "Reverted cleanly — original schedule restored." : sc.reply,
+    weekday: sc.weekday,
+    dayNum: sc.dayNum,
     day: sc.day,
     slots: undone ? sc.before : sc.after,
-    status: undone ? "Reverted cleanly — original schedule restored." : sc.status,
+    status: undone ? "Undone" : sc.status,
     actionLabel: undone ? "Replay" : "Undo",
     undone,
   };

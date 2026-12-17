@@ -32,7 +32,7 @@ const args = process.argv.slice(2);
 const baseAt = args.indexOf("--base");
 const BASE = baseAt >= 0 ? args[baseAt + 1] : "http://localhost:5173";
 const jobs = args.filter((a, i) => !a.startsWith("--") && args[i - 1] !== "--base");
-const ALL = ["steps", "week", "themes", "phone", "moments", "features", "tour", "og"];
+const ALL = ["steps", "week", "themes", "phone", "moments", "features", "goals", "tour", "og"];
 const run = jobs.length ? jobs : ALL;
 const SCHEMES = ["light", "dark"];
 /** The themes whose moments the landing shows, in its order. */
@@ -1219,6 +1219,99 @@ async function phone(browser, scheme) {
   await page.close();
 }
 
+// Real Goals screen (`GoalPage.svelte`) in OLED dark / Default Light: open the goal, press L to log progress past a
+// milestone, and capture the road animation and milestone celebration at 2x.
+async function goals(browser, scheme) {
+  const theme = scheme === "dark" ? "oled" : "light";
+  const page = await openDemo(browser, theme, { width: 1220, height: 760 });
+  await page.keyboard.press("Meta+k");
+  await page.waitForTimeout(350);
+  await page.keyboard.type("New goal");
+  await page.waitForTimeout(350);
+  await page.keyboard.press("Enter");
+
+  const dialog = page.getByRole("dialog", { name: "New goal" });
+  await dialog.waitFor();
+  await dialog.getByLabel("What do you want to reach?").fill("50,000 YouTube subscribers");
+  await dialog.getByLabel("Where you are now").fill("38500");
+  await dialog.getByLabel("Target").fill("50000");
+
+  await dialog.getByRole("button", { name: "Unit" }).click();
+  await page.getByRole("textbox", { name: "Unit" }).fill("subscribers");
+  await page.keyboard.press("Enter");
+
+  await dialog.getByRole("button", { name: "Deadline" }).click();
+  const in3 = new Date();
+  in3.setMonth(in3.getMonth() + 3);
+  await page.getByRole("dialog", { name: "Deadline" }).locator('input[type="date"]').fill(in3.toISOString().slice(0, 10));
+  await page.keyboard.press("Escape");
+
+  await dialog.getByRole("button", { name: "Started earlier?" }).click();
+  const ago4 = new Date();
+  ago4.setMonth(ago4.getMonth() - 4);
+  const startPop = page.getByRole("dialog", { name: "Started earlier" });
+  await startPop.locator('input[type="date"]').fill(ago4.toISOString().slice(0, 10));
+  await startPop.locator('input[inputmode="decimal"]').fill("0");
+  await page.keyboard.press("Escape");
+
+  await dialog.getByRole("button", { name: "green", exact: true }).click();
+  await dialog.getByRole("button", { name: "Create goal" }).click();
+
+  const region = page.locator('[aria-labelledby="goal-page-title"]');
+  await region.waitFor();
+
+  // Add 3 real steps (1 completed) so the Steps panel reads like a real active goal.
+  await region.getByRole("button", { name: "Add a step" }).click();
+  const stepInput = region.getByRole("combobox", { name: "New step" });
+  for (const title of ["Write launch script", "Film & edit demo video", "Publish & share on HN"]) {
+    await stepInput.fill(title);
+    await page.keyboard.press("Enter");
+    await page.waitForTimeout(120);
+  }
+  await page.keyboard.press("Escape");
+  await region.getByRole("checkbox", { name: /Complete Write launch script/ }).click();
+  await region.evaluate((el) => {
+    el.scrollTop = 0;
+  });
+  await page.waitForTimeout(700);
+
+  // Frame the entire GoalPage pane from its top (title, road, steps) cleanly.
+  const box = await region.boundingBox();
+  const cam = {
+    x: Math.round(box.x),
+    y: Math.round(box.y),
+    width: Math.round(box.width),
+    height: Math.min(Math.round(box.height), Math.round(box.width * 0.66)),
+  };
+
+  const p = pointer(page, cam.x + cam.width - 80, cam.y + cam.height - 60);
+  await page.mouse.move(p.at.x, p.at.y);
+
+  const rec = await record(page, cam, async (mark) => {
+    mark("s");
+    await page.waitForTimeout(1300);
+    const logBtn = await region.getByRole("button", { name: /Log progress/ }).boundingBox();
+    await p.glide(logBtn.x + logBtn.width / 2, logBtn.y + logBtn.height / 2, 550);
+    await page.waitForTimeout(150);
+    await page.mouse.click(p.at.x, p.at.y);
+    const valInput = page.getByLabel("Value");
+    await valInput.waitFor();
+    await page.waitForTimeout(250);
+    await valInput.selectText();
+    await page.keyboard.type("41200", { delay: 90 });
+    await page.waitForTimeout(350);
+    await page.keyboard.press("Enter");
+    await p.jump(-200, -200);
+    // Let the road animate, the milestone celebration play (3.2 s), and auto-close cleanly onto the settled Goal page.
+    await page.waitForTimeout(5800);
+    mark("e");
+  });
+
+  encode(rec, rec.marks.s, rec.marks.e, `goals-${scheme}`, 1600, 22);
+  rmSync(rec.dir, { recursive: true, force: true });
+  await page.close();
+}
+
 mkdirSync(OUT, { recursive: true });
 const browser = await chromium.launch();
 // The tour runs in the full Chromium (new headless): the headless shell answers every Notification.permission with
@@ -1240,6 +1333,7 @@ try {
       const [, names, schemes] = job.split(":");
       for (const s of schemes ? schemes.split(",") : SCHEMES) await tour(await full(), s, names ? names.split(",") : []);
     }
+    else if (job === "goals") for (const s of SCHEMES) await goals(browser, s);
     else if (job === "og") await og(browser);
     else throw new Error(`unknown job ${job}: ${ALL.join(" | ")}`);
   }

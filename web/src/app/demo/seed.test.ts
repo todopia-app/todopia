@@ -128,19 +128,44 @@ describe("demoSnapshot", () => {
     expect(opening.length).toBeGreaterThanOrEqual(3);
   });
 
-  it("has one settings row for the user, hiding the Completed blocks; unique ids and sort keys", () => {
+  it("has one settings row for the user, hiding Completed blocks and night hours; unique ids and sort keys", () => {
     const s = snap();
     expect(s.userSettings).toHaveLength(1);
     expect(s.userSettings[0]!.userId).toBe(DEMO_USER_ID);
     expect(s.userSettings[0]!.hideCompleted).toBe(true);
+    expect(s.userSettings[0]!.nightHidden).toBe(true);
     expect(s.userSettings[0]!.hideCompletedSubtasks).toBe(false);
     expect(s.userSettings[0]!.motto).toBe("Small steps, every day."); // owner 2026-11-24
     expect(s.userSettings[0]!.mottoHidden).toBe(false);
-    const ids = [...s.lists, ...s.tasks].map((r) => r.id);
+    const ids = [...s.lists, ...s.tasks, ...s.goals, ...s.goalCheckins].map((r) => r.id);
     expect(new Set(ids).size).toBe(ids.length);
     const keys = s.tasks.map((t) => t.sortKey);
     expect(keys.every((k) => k !== "")).toBe(true);
     expect(new Set(keys).size).toBe(keys.length);
+  });
+
+  it("seeds two active goals with check-ins and completed steps, plus one brand-new 0% goal", () => {
+    const s = snap();
+    expect(s.goals.map((g) => [g.title, g.targetValue])).toEqual([
+      ["Save $10,000", 10000],
+      ["Read 24 books", 24],
+      ["Learn Spanish", 100],
+    ]);
+    expect(s.goalCheckins.length).toBeGreaterThanOrEqual(8);
+    const [savings, reading, spanish] = s.goals;
+    for (const g of [savings!, reading!]) {
+      const steps = s.tasks.filter((t) => t.goalId === g.id);
+      expect(steps.filter((t) => t.status === TaskStatus.DONE).length, g.title).toBeGreaterThanOrEqual(3);
+      expect(steps.some((t) => t.status === TaskStatus.TODO), g.title).toBe(true);
+    }
+    const spanishSteps = s.tasks.filter((t) => t.goalId === spanish!.id);
+    expect(spanishSteps.length).toBeGreaterThanOrEqual(5);
+    expect(spanishSteps.every((t) => t.status === TaskStatus.TODO)).toBe(true);
+    expect(s.goalCheckins.filter((c) => c.goalId === spanish!.id)).toEqual([]);
+
+    const clientMeeting = s.tasks.find((t) => t.title === "Client meeting")!;
+    expect(clientMeeting.goalId).toBe(savings!.id);
+    expect(clientMeeting.cover?.ref).toContain("photo-1554768804-50c1e2b50a6e");
   });
 });
 
@@ -153,12 +178,12 @@ describe("the demo's entitlement (ADR 0064)", () => {
 });
 
 describe("the demo's Work calendar (external calendars, ADR 0045)", () => {
-  it("connects a Work account with Meetings and Team OOO, both shown and loaded", () => {
+  it("connects a Work account with Meetings and Team OOO, both hidden by default and loaded", () => {
     const s = snap();
     expect(s.calendarAccounts.map((a) => a.email)).toEqual(["work@example.com"]);
     expect(s.externalCalendars.map((c) => [c.name, c.color, c.hidden, c.loadState, c.accountId])).toEqual([
-      ["Meetings", "blue", false, CalendarLoadState.LOADED, s.calendarAccounts[0]!.id],
-      ["Team OOO", "amber", false, CalendarLoadState.LOADED, s.calendarAccounts[0]!.id],
+      ["Meetings", "blue", true, CalendarLoadState.LOADED, s.calendarAccounts[0]!.id],
+      ["Team OOO", "amber", true, CalendarLoadState.LOADED, s.calendarAccounts[0]!.id],
     ]);
   });
 

@@ -36,7 +36,7 @@ demo week on every visit.
 **Tests:** `seed.test.ts`, `storage.test.ts`, `account.test.ts`, `view.test.ts`; `e2e/demo.spec.ts` (no account, no request to `/api` or `/sync`, drawing a task, `#theme=`
 without a reload, a reload stays, a real account's `tp.*` keys and IndexedDB untouched).
 - **The Work calendar** (external calendars, ADR 0045): `demoSnapshot` also connects a Google account `work@example.com`
-  with two shown, loaded calendars, Meetings (blue) and Team OOO (amber), and five events around today (a weekly sync
+  with two hidden-by-default, loaded calendars, Meetings (blue) and Team OOO (amber), and five events around today (a weekly sync
   with a Meet link, a tentative design review, a 1:1, an all-day team offsite, a day out): read-only cards and bars a
   visitor opens, shows, hides and recolours (the window, the switches and the popover work in the demo; connect,
   refresh and disconnect are `server` commands, off).

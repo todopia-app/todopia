@@ -11,14 +11,15 @@ function themeFromHref(href: string | null): string | null {
 }
 
 const narrowViewportQuery = window.matchMedia("(max-width: 900px)");
-
+const lightSchemeQuery = window.matchMedia("(prefers-color-scheme: light)");
 
 if (el) {
   let started = false;
   let scheduledFrame = 0;
   let handle: MascotHandle | null = null;
   let observer: IntersectionObserver | null = null;
-  let pendingTheme: string | null = "oled";
+  let userPicked = false;
+  let pendingTheme: string | null = lightSchemeQuery.matches ? "light" : "dark";
   let preloadController: AbortController | null = null;
   let preloadStarted = false;
   let startBackgroundPreload: (() => void) | null = null;
@@ -96,6 +97,19 @@ if (el) {
   };
   narrowViewportQuery.addEventListener("change", onViewportWidthChange);
 
+  const onSchemeChange = () => {
+    if (userPicked) return;
+    const themeId = lightSchemeQuery.matches ? "light" : "dark";
+    pendingTheme = themeId;
+    if (!handle) return;
+    requestAnimationFrame(() => {
+      if (!userPicked && pendingTheme === themeId) {
+        handle?.setTheme(themeId);
+      }
+    });
+  };
+  lightSchemeQuery.addEventListener("change", onSchemeChange);
+
   const swatches = document.querySelector<HTMLElement>(".swatches");
 
   const prefetchSwatchFromEvent = (event: Event) => {
@@ -122,6 +136,7 @@ if (el) {
     const link = target.closest<HTMLAnchorElement>(".sw");
     if (!link) return;
     const themeId = themeFromHref(link.getAttribute("href"));
+    userPicked = true;
     pendingTheme = themeId;
     if (!handle) {
       load();
@@ -140,6 +155,7 @@ if (el) {
   window.addEventListener("pagehide", () => {
     cancelScheduledLoad();
     narrowViewportQuery.removeEventListener("change", onViewportWidthChange);
+    lightSchemeQuery.removeEventListener("change", onSchemeChange);
     preloadController?.abort();
     preloadController = null;
     handle?.dispose();

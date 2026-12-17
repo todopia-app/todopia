@@ -2,88 +2,37 @@ import type { MascotHandle } from "../lib/mascot/index";
 import {
   aiView,
   DOCKER_SELFHOST_CMD,
-  GOAL_INITIAL,
-  GOAL_MILESTONES,
-  GOAL_TARGET,
-  goalView,
   isAiScenarioId,
-  nextGoalCheckin,
   themeShowcaseOf,
   type AiScenarioId,
   type ThemeShowcaseId,
 } from "./showcase-state";
-
-function initGoals(): void {
-  const stage = document.querySelector<HTMLElement>("[data-goal-stage]");
-  if (!stage) return;
-
-  const roadDone = stage.querySelector<SVGPathElement>("[data-goal-road-done]");
-  const pin = stage.querySelector<SVGGElement>("[data-goal-pin]");
-  const slider = stage.querySelector<HTMLInputElement>("[data-goal-slider]");
-  const readout = stage.querySelector<HTMLElement>("[data-goal-readout]");
-  const pace = stage.querySelector<HTMLElement>("[data-goal-pace]");
-  const logBtn = stage.querySelector<HTMLButtonElement>("[data-goal-log]");
-  const milestones = [...stage.querySelectorAll<SVGCircleElement>("[data-goal-milestone]")];
-  const milestoneLabels = [...stage.querySelectorAll<SVGTextElement>("[data-goal-milestone-label]")];
-
-  const totalLen = roadDone && typeof roadDone.getTotalLength === "function" ? roadDone.getTotalLength() : 0;
-  if (roadDone && totalLen > 0 && typeof roadDone.getPointAtLength === "function") {
-    milestones.forEach((circle, idx) => {
-      const m = GOAL_MILESTONES[idx];
-      if (m === undefined) return;
-      const pt = roadDone.getPointAtLength(totalLen * (m / GOAL_TARGET));
-      circle.setAttribute("cx", pt.x.toFixed(1));
-      circle.setAttribute("cy", pt.y.toFixed(1));
-      const label = milestoneLabels[idx];
-      if (label) {
-        label.setAttribute("x", pt.x.toFixed(1));
-        label.setAttribute("y", (m === GOAL_TARGET ? pt.y - 20 : pt.y + 28).toFixed(1));
-      }
-    });
-  }
-
-  let current = Number(slider?.value ?? GOAL_INITIAL);
-
-  const render = (raw: number) => {
-    const view = goalView(raw);
-    current = view.value;
-    if (slider) slider.value = String(view.value);
-    if (readout) readout.textContent = view.readout;
-    if (pace) pace.textContent = view.pace;
-    if (roadDone && totalLen > 0) {
-      roadDone.setAttribute("pathLength", "100");
-      roadDone.setAttribute("stroke-dasharray", `${(view.ratio * 100).toFixed(1)} 100`);
-      if (pin && typeof roadDone.getPointAtLength === "function") {
-        const pt = roadDone.getPointAtLength(totalLen * view.ratio);
-        pin.setAttribute("transform", `translate(${pt.x.toFixed(1)}, ${pt.y.toFixed(1)})`);
-      }
-    }
-    milestones.forEach((el, idx) => {
-      el.dataset.reached = view.reached[idx] ? "true" : "false";
-    });
-  };
-
-  slider?.addEventListener("input", () => render(Number(slider.value)));
-  logBtn?.addEventListener("click", () => render(nextGoalCheckin(current)));
-  render(current);
-}
 
 function initAiPlayground(): void {
   const root = document.querySelector<HTMLElement>("[data-ai-playground]");
   if (!root) return;
 
   const prompts = [...root.querySelectorAll<HTMLButtonElement>("[data-ai-prompt]")];
-  const dayEl = root.querySelector<HTMLElement>("[data-ai-day]");
+  const agentEl = root.querySelector<HTMLElement>("[data-ai-agent]");
+  const promptEl = root.querySelector<HTMLElement>("[data-ai-prompt-text]");
+  const replyEl = root.querySelector<HTMLElement>("[data-ai-reply]");
+  const weekdayEl = root.querySelector<HTMLElement>("[data-ai-weekday]");
+  const dayNumEl = root.querySelector<HTMLElement>("[data-ai-daynum]");
   const slotsEl = root.querySelector<HTMLElement>("[data-ai-slots]");
   const statusEl = root.querySelector<HTMLElement>("[data-ai-status]");
   const undoBtn = root.querySelector<HTMLButtonElement>("[data-ai-undo]");
 
+  const TOTAL_MIN = 660; // 09:00 to 20:00
   let activeId: AiScenarioId = "plan";
   let undone = false;
 
   const render = () => {
     const view = aiView(activeId, undone);
-    if (dayEl) dayEl.textContent = view.day;
+    if (agentEl) agentEl.textContent = view.agent;
+    if (promptEl) promptEl.textContent = view.prompt;
+    if (replyEl) replyEl.textContent = view.reply;
+    if (weekdayEl) weekdayEl.textContent = view.weekday;
+    if (dayNumEl) dayNumEl.textContent = view.dayNum;
     if (statusEl) statusEl.textContent = view.status;
     if (undoBtn) undoBtn.textContent = view.actionLabel;
     for (const btn of prompts) {
@@ -92,24 +41,31 @@ function initAiPlayground(): void {
     if (!slotsEl) return;
     const frag = document.createDocumentFragment();
     for (const slot of view.slots) {
-      const row = document.createElement("div");
-      row.className = "ai-slot";
-      row.dataset.kind = slot.kind;
+      const card = document.createElement("div");
+      card.className = "ai-slot";
+      card.dataset.kind = slot.kind;
+      card.dataset.hue = slot.hue;
+      card.style.top = `${((slot.startMin / TOTAL_MIN) * 100).toFixed(2)}%`;
+      card.style.height = `${(((slot.endMin - slot.startMin) / TOTAL_MIN) * 100).toFixed(2)}%`;
 
-      const time = document.createElement("span");
-      time.className = "ai-slot-time";
-      time.textContent = slot.time;
+      const box = document.createElement("span");
+      box.className = "ai-slot-check";
+      box.setAttribute("aria-hidden", "true");
+
+      const body = document.createElement("div");
+      body.className = "ai-slot-body";
 
       const title = document.createElement("span");
       title.className = "ai-slot-title";
       title.textContent = slot.title;
 
-      const tag = document.createElement("span");
-      tag.className = "ai-slot-tag";
-      tag.textContent = slot.tag;
+      const time = document.createElement("span");
+      time.className = "ai-slot-time";
+      time.textContent = slot.time;
 
-      row.append(time, title, tag);
-      frag.append(row);
+      body.append(title, time);
+      card.append(box, body);
+      frag.append(card);
     }
     slotsEl.replaceChildren(frag);
   };
@@ -285,7 +241,6 @@ function initThemesMascot(): void {
   observeDesktop();
 }
 
-initGoals();
 initAiPlayground();
 initDockerCopy();
 initThemesMascot();

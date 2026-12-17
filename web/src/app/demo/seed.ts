@@ -7,12 +7,15 @@ import {
   CalendarAccess,
   CalendarLoadState,
   CalendarProvider,
+  CheckinSource,
   CoverSource,
   EntitlementSchema,
   EventKind,
   EventResponse,
   ExternalCalendarSchema,
   ExternalEventSchema,
+  GoalCheckinSchema,
+  GoalSchema,
   ListKind,
   ListSchema,
   Plan,
@@ -22,6 +25,8 @@ import {
   TaskStatus,
   UserSettingsSchema,
   type ExternalEvent,
+  type Goal,
+  type GoalCheckin,
   type List,
   type Task,
   type TaskCover,
@@ -61,6 +66,9 @@ const FOREST = photo("EWzWAuS1WYs", "photo-1609625743823-f4960243e496", "M3wxMTM
 const DINNER = photo("fb0_wj2MZk4", "photo-1536392706976-e486e2ba97af", "M3wxMTM3NDMwfDB8MXxzZWFyY2h8Mnx8ZGlubmVyJTIwZnJpZW5kcyUyMHRhYmxlfGVufDF8MHx8fDE3OTU1MTUzODZ8MA", "#260c0c", "M F", "mfe1");
 const LISBON = photo("ljhCEaHYWJ8", "photo-1585208798174-6cedd86e019a", "M3wxMTM3NDMwfDB8MXxzZWFyY2h8MXx8bGlzYm9ufGVufDF8MHx8fDE3OTU1MTUzODd8MA", "#d9d9d9", "Aayush Gupta", "aayush_gupta");
 const SHOES = photo("XiZ7pRvCzro", "photo-1571008887538-b36bb32f4571", "M3wxMTM3NDMwfDB8MXxzZWFyY2h8Mnx8cnVubmluZyUyMHNob2VzfGVufDF8MHx8fDE3OTU1MTUzODd8MA", "#8ca6a6", "sporlab", "sporlab");
+const DOLLARS = photo("50c1e2b50a6e", "photo-1554768804-50c1e2b50a6e", "M3wxMTM3NDMwfDB8MXxzZWFyY2h8MXx8ZG9sbGFyJTIwYmlsbHN8ZW58MXwwfHx8MTc5NTUxNTM4N3ww", "#263329", "Unsplash", "unsplash");
+
+type GoalKey = "savings" | "reading" | "spanish";
 
 /** A subtask: its title, and whether it is done. */
 type Sub = readonly [string, boolean?];
@@ -72,6 +80,9 @@ interface Seed {
   priority?: number;
   subtasks?: readonly Sub[];
   cover?: Photo;
+  goal?: GoalKey;
+  /** For completed unscheduled goal steps: days before today it was completed (places its stone on the road). */
+  doneDaysAgo?: number;
 }
 
 /** A timed task: the day as an offset from today, start and end "HH:MM". */
@@ -91,7 +102,7 @@ interface AllDay extends Seed {
 // in the mornings and evenings, the home and the people around it.
 const TIMED: readonly Timed[] = [
   { day: -1, from: "09:00", to: "09:45", list: "Work", title: "Weekly planning", notes: "Three outcomes for the week, not thirty tasks." },
-  { day: -1, from: "10:30", to: "12:00", list: "Work", title: "Client meeting", priority: 2, notes: "Bring the **signed proposal** and two printed copies." },
+  { day: -1, from: "10:30", to: "13:00", list: "Work", title: "Client meeting", priority: 2, notes: "Bring the **signed proposal** and two printed copies.", cover: DOLLARS, goal: "savings" },
   { day: -1, from: "18:00", to: "19:00", list: "Health", title: "Gym", notes: "Legs day. 4 × 8 squats." },
   { day: 0, from: "09:00", to: "10:00", list: "Work", title: "Team meeting", notes: "Wins, blockers, one decision. *Keep it to an hour.*" },
   {
@@ -116,7 +127,7 @@ const TIMED: readonly Timed[] = [
     subtasks: [["Milk"], ["Eggs", true], ["Bread"], ["Coffee"]],
   },
   { day: 0, from: "19:00", to: "20:00", list: "Health", title: "Yoga", notes: "Slow flow. Mat is in the car." },
-  { day: 1, from: "10:00", to: "12:30", list: "Work", title: "Focus time: quarterly plan", priority: 2, notes: "Phone off, notifications off." },
+  { day: 1, from: "10:00", to: "12:30", list: "Work", title: "Focus time: quarterly plan", priority: 2, notes: "Phone off, notifications off.", goal: "savings" },
   { day: 1, from: "12:45", to: "14:30", list: "Health", title: "Long walk", notes: "The forest trail, no headphones.", cover: FOREST },
   { day: 1, from: "15:00", to: "15:45", list: "Health", title: "Dentist", notes: "Dr. Lee, 2nd floor. Bring the insurance card." },
   {
@@ -194,13 +205,25 @@ const ALL_DAY: readonly AllDay[] = [
 const LOOSE: readonly Seed[] = [
   { list: "Inbox", title: "Renew the passport", notes: "Expires in March. Photos first." },
   { list: "Inbox", title: "Book flights to Lisbon", notes: "Early May, **window seat**.", cover: LISBON },
-  { list: "Inbox", title: "Read 20 pages", notes: "Chapter 3 next." },
-  { list: "Inbox", title: "Call the bank", notes: "Ask about the card limit." },
+  { list: "Inbox", title: "Read 20 pages", notes: "Chapter 3 next.", goal: "reading" },
+  { list: "Inbox", title: "Call the bank", notes: "Ask about the card limit.", goal: "savings" },
   { list: "Work", title: "Reply to Anna's email", priority: 2, notes: "Short and kind: yes to Thursday." },
   { list: "Work", title: "Expense report", notes: "Receipts are in the blue folder." },
   { list: "Work", title: "Update my CV", notes: "Add the last project and the new course." },
+  { list: "Work", title: "Move $600 freelance invoice to savings", notes: "Transfer right after the client pays.", goal: "savings" },
+  { list: "Work", title: "Book a 30-min Spanish tutor call", notes: "Conversation practice, no textbook.", goal: "spanish" },
   { list: "Home", title: "Laundry", notes: "Whites on 40°." },
   { list: "Home", title: "Order a new lamp", notes: "Warm light for the living room." },
+  { list: "Home", title: "Set up automatic monthly transfer", notes: "$500 on the 1st of every month.", goal: "savings", doneDaysAgo: 5 },
+  { list: "Home", title: "Cancel unused subscriptions", notes: "Saved $68/month after a 15-minute audit.", goal: "savings", doneDaysAgo: 2 },
+  { list: "Home", title: "Compare high-yield savings accounts", notes: "Check APY and zero monthly fees.", goal: "savings" },
+  { list: "Home", title: "Finish \"Atomic Habits\"", notes: "Best takeaway: make the cue obvious.", goal: "reading", doneDaysAgo: 6 },
+  { list: "Home", title: "Finish \"Project Hail Mary\"", notes: "Couldn't put it down.", goal: "reading", doneDaysAgo: 3 },
+  { list: "Home", title: "Pick 3 books for December", notes: "One biography, one craft book, one novel.", goal: "reading", doneDaysAgo: 1 },
+  { list: "Home", title: "Finish \"Deep Work\" ch. 4", notes: "Notes on quitting social media.", goal: "reading" },
+  { list: "Home", title: "Order \"The Creative Act\"", notes: "Paperback edition from the local bookshop.", goal: "reading" },
+  { list: "Home", title: "Finish A1 verb drills", notes: "Present tense irregulars first.", goal: "spanish" },
+  { list: "Home", title: "20 min flashcards before bed", notes: "Anki deck: 500 most common words.", goal: "spanish" },
   { list: "Health", title: "Buy running shoes", notes: "Half a size up. Try them in the afternoon.", cover: SHOES },
   { list: "Health", title: "Meal prep for the week", notes: "Rice, roasted vegetables, chickpeas." },
   { list: "Health", title: "Book a blood test", notes: "Fasting, morning slot." },
@@ -212,6 +235,8 @@ const LOOSE: readonly Seed[] = [
     subtasks: [["Ask Dad for ideas", true], ["Order by Friday"]],
   },
   { list: "Family & friends", title: "Plan the weekend trip", notes: "Somewhere by the sea, two nights." },
+  { list: "Family & friends", title: "Watch one episode in Spanish", notes: "Spanish subtitles only, no English.", goal: "spanish" },
+  { list: "Family & friends", title: "Practice travel phrases for Lisbon", notes: "Ordering food, directions, small talk.", goal: "spanish" },
 ];
 
 const LISTS: readonly [ListName, string][] = [
@@ -267,6 +292,100 @@ export function demoSnapshot(o: DemoSeedOptions): Snapshot {
     lists.push(create(ListSchema, { id, workspaceId, name, color, kind: ListKind.CUSTOM, sortKey: listKeys[i]!, createdAt: stamp, updatedAt: stamp }));
   });
 
+  const goalKeys = evenKeys(3);
+  const goalIds = new Map<GoalKey, string>([
+    ["savings", uuidv7()],
+    ["reading", uuidv7()],
+    ["spanish", uuidv7()],
+  ]);
+  const goals: Goal[] = [
+    create(GoalSchema, {
+      id: goalIds.get("savings")!,
+      workspaceId,
+      title: "Save $10,000",
+      color: "green",
+      prefix: "$",
+      unit: "",
+      startValue: 0,
+      startDate: isoDate(day(-60)),
+      targetValue: 10000,
+      deadline: isoDate(day(60)),
+      milestones: [2500, 5000, 7500],
+      sortKey: goalKeys[0]!,
+      createdAt: stamp,
+      updatedAt: stamp,
+    }),
+    create(GoalSchema, {
+      id: goalIds.get("reading")!,
+      workspaceId,
+      title: "Read 24 books",
+      color: "blue",
+      prefix: "",
+      unit: "books",
+      startValue: 0,
+      startDate: isoDate(day(-90)),
+      targetValue: 24,
+      deadline: isoDate(day(90)),
+      milestones: [6, 12, 18],
+      sortKey: goalKeys[1]!,
+      createdAt: stamp,
+      updatedAt: stamp,
+    }),
+    create(GoalSchema, {
+      id: goalIds.get("spanish")!,
+      workspaceId,
+      title: "Learn Spanish",
+      color: "orange",
+      prefix: "",
+      unit: "hours",
+      startValue: 0,
+      startDate: isoDate(day(0)),
+      targetValue: 100,
+      deadline: isoDate(day(90)),
+      milestones: [25, 50, 75],
+      sortKey: goalKeys[2]!,
+      createdAt: stamp,
+      updatedAt: stamp,
+    }),
+  ];
+  const goalCheckins: GoalCheckin[] = [
+    ...[
+      [-50, 1200],
+      [-36, 2800],
+      [-22, 4400],
+      [-10, 5600],
+      [-1, 6800],
+    ].map(([offset, value]) =>
+      create(GoalCheckinSchema, {
+        id: uuidv7(),
+        workspaceId,
+        goalId: goalIds.get("savings")!,
+        date: isoDate(day(offset!)),
+        value: value!,
+        source: CheckinSource.MANUAL,
+        createdAt: stamp,
+        updatedAt: stamp,
+      }),
+    ),
+    ...[
+      [-72, 4],
+      [-48, 8],
+      [-24, 11],
+      [-3, 15],
+    ].map(([offset, value]) =>
+      create(GoalCheckinSchema, {
+        id: uuidv7(),
+        workspaceId,
+        goalId: goalIds.get("reading")!,
+        date: isoDate(day(offset!)),
+        value: value!,
+        source: CheckinSource.MANUAL,
+        createdAt: stamp,
+        updatedAt: stamp,
+      }),
+    ),
+  ];
+
   // The week from Monday: its days outside the story get a plain day, so the opening week is full.
   const monday = -(o.today.dayOfWeek - 1);
   const filled: Timed[] = [];
@@ -280,7 +399,7 @@ export function demoSnapshot(o: DemoSeedOptions): Snapshot {
   let next = 0;
   const tasks: Task[] = [];
 
-  function add(s: Seed, schedule: MessageInitShape<typeof TaskSchema>, done: boolean): void {
+  function add(s: Seed, schedule: MessageInitShape<typeof TaskSchema>, done: boolean, completedAt: Instant = o.now): void {
     const id = uuidv7();
     const listId = ids.get(s.list)!;
     const closed = (at: Instant) => ({ status: TaskStatus.DONE, completedAt: timestampOf(at) });
@@ -297,8 +416,9 @@ export function demoSnapshot(o: DemoSeedOptions): Snapshot {
         createdAt: stamp,
         updatedAt: stamp,
         ...(s.cover ? { cover: coverOf(s.cover) } : {}),
+        ...(s.goal ? { goalId: goalIds.get(s.goal)! } : {}),
         ...schedule,
-        ...(done ? closed(o.now) : {}),
+        ...(done ? closed(completedAt) : {}),
       }),
     );
     for (const [title, subDone] of s.subtasks ?? []) {
@@ -314,7 +434,7 @@ export function demoSnapshot(o: DemoSeedOptions): Snapshot {
           sortKey: keys[next++]!,
           createdAt: stamp,
           updatedAt: stamp,
-          ...(subDone || done ? closed(o.now) : {}),
+          ...(subDone || done ? closed(completedAt) : {}),
         }),
       );
     }
@@ -326,9 +446,12 @@ export function demoSnapshot(o: DemoSeedOptions): Snapshot {
     add(s, { scheduleKind: ScheduleKind.TIMED, startAt: timestampOf(start), endAt: timestampOf(end), tz: zone }, end.epochMilliseconds <= o.now.epochMilliseconds);
   }
   for (const s of ALL_DAY) add(s, { scheduleKind: ScheduleKind.ALL_DAY, startDate: isoDate(day(s.from)), endDate: isoDate(day(s.to)) }, false);
-  for (const s of LOOSE) add(s, { scheduleKind: ScheduleKind.NONE }, false);
+  for (const s of LOOSE) {
+    const doneAt = s.doneDaysAgo !== undefined ? atWallTime(day(-s.doneDaysAgo), 18 * 60, zone) : o.now;
+    add(s, { scheduleKind: ScheduleKind.NONE }, s.doneDaysAgo !== undefined, doneAt);
+  }
 
-  const settings = create(UserSettingsSchema, { id: uuidv7(), workspaceId, userId: o.userId, weekStart: 1, timezone: zone, hideCompleted: true, motto: "Small steps, every day.", createdAt: stamp, updatedAt: stamp });
+  const settings = create(UserSettingsSchema, { id: uuidv7(), workspaceId, userId: o.userId, weekStart: 1, timezone: zone, hideCompleted: true, nightHidden: true, motto: "Small steps, every day.", createdAt: stamp, updatedAt: stamp });
   const account = create(CalendarAccountSchema, {
     id: uuidv7(),
     workspaceId,
@@ -350,6 +473,7 @@ export function demoSnapshot(o: DemoSeedOptions): Snapshot {
       name,
       color: name === "Meetings" ? "blue" : "amber",
       primary: name === "Meetings",
+      hidden: true,
       access: name === "Meetings" ? CalendarAccess.OWNER : CalendarAccess.READER,
       loadState: CalendarLoadState.LOADED,
       sortKey: calendarKeys[i]!,
@@ -391,6 +515,8 @@ export function demoSnapshot(o: DemoSeedOptions): Snapshot {
     calendarAccounts: [account],
     externalCalendars: calendars,
     externalEvents: events,
+    goals,
+    goalCheckins,
     // Editing is never paused in the demo (ADR 0064): no billing, as a self-hosted server sends.
     entitlements: [create(EntitlementSchema, { id: o.userId, workspaceId, userId: o.userId, plan: Plan.UNLIMITED })],
   });

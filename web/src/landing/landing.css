@@ -13,12 +13,12 @@
 }
 
 :root {
-  color-scheme: dark;
-  --background: #08090c;
+  color-scheme: dark light;
+  --background: #000000;
   --foreground: oklch(0.96 0 0);
-  --muted-foreground: oklch(0.7 0 0);
-  --primary: oklch(0.96 0 0);
-  --primary-foreground: #08090c;
+  --muted-foreground: oklch(0.66 0 0);
+  --primary: #ffffff;
+  --primary-foreground: #000000;
   --destructive: oklch(0.68 0.21 32);
 }
 
@@ -32,35 +32,64 @@
   --destructive: oklch(0.63 0.235 32);
 }
 
+@media (prefers-color-scheme: light) {
+  :root:not([data-theme="dark"]) {
+    color-scheme: light;
+    --background: oklch(0.957 0.008 85);
+    --foreground: oklch(0.31 0.006 75);
+    --muted-foreground: oklch(0.51 0.009 80);
+    --primary: oklch(0.235 0.004 75);
+    --primary-foreground: oklch(0.985 0.003 90);
+    --destructive: oklch(0.63 0.235 32);
+  }
+}
+
 :root[data-theme="dark"] {
   color-scheme: dark;
-  --background: #08090c;
+  --background: #000000;
   --foreground: oklch(0.96 0 0);
-  --muted-foreground: oklch(0.7 0 0);
-  --primary: oklch(0.96 0 0);
-  --primary-foreground: #08090c;
+  --muted-foreground: oklch(0.66 0 0);
+  --primary: #ffffff;
+  --primary-foreground: #000000;
   --destructive: oklch(0.68 0.21 32);
 }
 
-/* The landing's own derived values (not app tokens): a hairline and a faint surface. */
+/* The landing's own derived values (not app tokens): soft obsidian surfaces and quiet hairlines. */
 :root {
-  --line: color-mix(in oklab, var(--foreground) 12%, transparent);
-  --surface: color-mix(in oklab, var(--foreground) 4%, transparent);
+  --line: color-mix(in oklab, var(--foreground) 8%, transparent);
+  --surface: color-mix(in oklab, var(--foreground) 4.5%, var(--background));
+  --stage-shadow: color-mix(in oklab, #000 32%, transparent);
   --in-oklab: ;
   --gutter: 24px;
   --page: 1120px;
   --h1: clamp(38px, 7.2vw, 64px);
-  --h2: 44px;
+  --h2: clamp(32px, 4.5vw, 44px);
   --h3: 18px;
-  --statement: 32px;
-  --eyebrow: oklch(0.72 0.15 28);
+  --statement: clamp(26px, 3.4vw, 34px);
+  --eyebrow: oklch(0.84 0.12 155); /* Mascot Mint */
   --good: oklch(0.78 0.15 150); /* a price that wins, a live count */
+  --serif: "Recoleta", "Recoleta Fallback", "Fraunces", "Iowan Old Style", Georgia, serif;
   --mono: ui-monospace, "SF Mono", "JetBrains Mono", Menlo, Consolas, monospace;
 }
 
+@font-face {
+  font-family: "Recoleta Fallback";
+  src: local("Fraunces"), local("Iowan Old Style"), local("Georgia");
+  font-display: swap;
+}
+
 :root[data-theme="light"] {
-  --eyebrow: oklch(0.58 0.19 30);
+  --eyebrow: oklch(0.48 0.13 155);
   --good: oklch(0.55 0.15 150);
+  --stage-shadow: color-mix(in oklab, #000 10%, transparent);
+}
+
+@media (prefers-color-scheme: light) {
+  :root:not([data-theme="dark"]) {
+    --eyebrow: oklch(0.48 0.13 155);
+    --good: oklch(0.55 0.15 150);
+    --stage-shadow: color-mix(in oklab, #000 10%, transparent);
+  }
 }
 
 @supports (background: linear-gradient(in oklab, white, black)) {
@@ -115,22 +144,19 @@ h2 {
   text-wrap: balance;
 }
 
-/* Section headings after the hero (owner 2026-11-28, after Raycast's): a small mono label in the accent over a calm
-   headline, the lead quieter and narrower under it. */
+/* Section headings: Recoleta for warm editorial character on pure black, paired with quiet sans body. */
 h2 {
-  font-weight: 600;
-  letter-spacing: -0.028em;
-  line-height: 1.1;
+  font-family: var(--serif);
+  font-size: var(--h2);
+  font-weight: 500;
+  letter-spacing: -0.02em;
+  line-height: 1.08;
 }
 
 h1 {
   font-size: var(--h1);
   letter-spacing: -0.025em;
   line-height: 1.08;
-}
-
-h2 {
-  font-size: var(--h2);
 }
 
 h3 {
@@ -141,21 +167,21 @@ h3 {
 }
 
 .eyebrow {
-  margin-bottom: 18px;
-  font-family: var(--mono);
-  font-size: 13px;
+  margin-bottom: 10px;
+  font-size: 12px;
   font-weight: 500;
-  letter-spacing: 0.16em;
+  letter-spacing: 0.12em;
   text-transform: uppercase;
   color: var(--eyebrow);
 }
 
 /* A statement in two tones (the turn, the closing line): the claim at full strength, its second line quiet. */
 .statement {
+  font-family: var(--serif);
   font-size: var(--statement);
-  font-weight: 600;
-  letter-spacing: -0.024em;
-  line-height: 1.2;
+  font-weight: 500;
+  letter-spacing: -0.02em;
+  line-height: 1.15;
   text-wrap: balance;
 }
 
@@ -307,6 +333,12 @@ section:not(.hero) > .lead {
 
 :root[data-theme="light"] .hero-quiet {
   color: oklch(0.46 0.008 75);
+}
+
+@media (prefers-color-scheme: light) {
+  :root:not([data-theme="dark"]) .hero-quiet {
+    color: oklch(0.46 0.008 75);
+  }
 }
 
 /* The line under the h1, then the button. Centred lines widen downwards: the h1's short line over its longer one, this
@@ -466,69 +498,18 @@ section:not(.hero) > .lead {
   }
 }
 
-/* "Plan the week in five minutes": one task through three steps, a loop over each step's line. */
-.steps {
-  margin-top: 56px;
-  padding: 0;
-  list-style: none;
-  display: grid;
-  grid-template-columns: repeat(3, 1fr);
-  gap: 20px;
-}
-
-.step-card {
-  min-width: 0;
-  border-radius: 20px;
-  border: 1px solid var(--line);
-  background: var(--surface);
-  overflow: hidden;
-  text-align: left;
-}
-
-.step-card .loop video,
-.step-card .loop img {
-  border: 0;
-  border-radius: 0;
-  border-bottom: 1px solid var(--line);
-}
-
-.step-body {
-  padding: 18px 20px 20px;
-}
-
-.step-num {
-  display: block;
-  margin-bottom: 6px;
-  font-family: var(--mono);
-  font-size: 11px;
-  letter-spacing: 0.1em;
-  text-transform: uppercase;
-  color: var(--muted-foreground);
-}
-
-.steps h3 {
-  margin-top: 0;
-}
-
-.steps p {
-  margin-top: 6px;
-  font-size: 14px;
-  color: var(--muted-foreground);
-}
-
 /* Landing v2 chapters */
 .chapter {
   padding-top: 120px;
 }
 
 .chapter-left {
-  text-align: left;
+  text-align: center;
 }
 
-.chapter-left .lead {
-  margin-left: 0;
-  margin-right: 0;
-  max-width: 600px;
+section.chapter-left > .lead {
+  margin-inline: auto;
+  max-width: 580px;
 }
 
 .inline-link {
@@ -590,223 +571,28 @@ section:not(.hero) > .lead {
   }
 }
 
-/* 2. Goals showcase */
-.goal-stage {
-  margin-top: 44px;
+/* 1. Goals showcase: real 2x GoalPage recording in a crisp minimal bezel */
+.goal-frame {
+  margin-top: 40px;
   border-radius: 22px;
   border: 1px solid var(--line);
   background: var(--surface);
-  padding: 28px 30px;
-}
-
-.goal-top {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  justify-content: space-between;
-  gap: 14px;
-}
-
-.goal-title-row {
-  display: flex;
-  align-items: center;
-  gap: 12px;
-  min-width: 0;
-}
-
-.goal-dot {
-  width: 11px;
-  height: 11px;
-  border-radius: 50%;
-  flex: none;
-  background: var(--good);
-  box-shadow: 0 0 12px color-mix(in oklab, var(--good) 55%, transparent);
-}
-
-.goal-title {
-  font-size: 19px;
-  font-weight: 600;
-  letter-spacing: -0.02em;
-}
-
-.goal-target {
-  color: var(--muted-foreground);
-  font-weight: 400;
-  font-variant-numeric: tabular-nums;
-}
-
-.goal-controls {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 10px;
-}
-
-.pace-pill {
-  padding: 6px 12px;
-  border-radius: 9999px;
-  background: color-mix(in oklab, var(--good) 12%, transparent);
-  border: 1px solid color-mix(in oklab, var(--good) 32%, transparent);
-  color: var(--good);
-  font-family: var(--mono);
-  font-size: 12px;
-}
-
-.log-btn {
-  display: inline-flex;
-  align-items: center;
-  gap: 8px;
-  padding: 7px 14px;
-  border-radius: 9999px;
-  border: 1px solid var(--primary);
-  background: var(--primary);
-  color: var(--primary-foreground);
-  font-family: inherit;
-  font-size: 13px;
-  font-weight: 600;
-  cursor: pointer;
-  transition: opacity 120ms ease;
-}
-
-.log-btn:hover {
-  opacity: 0.86;
-}
-
-.road-wrap {
-  margin-top: 24px;
-  padding: 22px 14px 16px;
-  border-radius: 16px;
-  border: 1px solid color-mix(in oklab, var(--foreground) 7%, transparent);
-  background: color-mix(in oklab, var(--foreground) 2%, transparent);
-}
-
-.road-svg {
-  width: 100%;
-  height: auto;
-  display: block;
-  overflow: visible;
-}
-
-.road-done {
-  stroke: var(--good);
-}
-
-.road-start {
-  fill: var(--good);
-}
-
-.road-ms {
-  fill: var(--background);
-  stroke: color-mix(in oklab, var(--foreground) 32%, transparent);
-  stroke-width: 2.5;
-}
-
-.road-ms[data-reached="true"] {
-  stroke: var(--good);
-}
-
-.road-labels text {
-  font-family: var(--mono);
-  font-size: 11px;
-  fill: var(--muted-foreground);
-}
-
-.road-labels .road-end-label {
-  fill: var(--foreground);
-  font-weight: 600;
-}
-
-.road-pin-halo {
-  fill: color-mix(in oklab, var(--good) 20%, transparent);
-}
-
-.road-pin-core {
-  fill: var(--good);
-  stroke: var(--background);
-  stroke-width: 3;
-}
-
-.goal-slider-row {
-  margin-top: 16px;
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  justify-content: space-between;
-  gap: 14px;
-  font-size: 13px;
-  color: var(--muted-foreground);
-}
-
-.goal-slider {
-  flex: 1;
-  min-width: 160px;
-  max-width: 300px;
-  accent-color: var(--good);
-  cursor: pointer;
-}
-
-.goal-bottom {
-  margin-top: 20px;
-  padding-top: 18px;
-  border-top: 1px solid var(--line);
-  display: grid;
-  grid-template-columns: repeat(3, 1fr);
-  gap: 12px;
-}
-
-.goal-step-chip {
-  min-width: 0;
-  display: flex;
-  align-items: center;
-  gap: 10px;
-  padding: 11px 14px;
-  border-radius: 12px;
-  border: 1px solid var(--line);
-  background: color-mix(in oklab, var(--foreground) 2.5%, transparent);
-  font-size: 13.5px;
-}
-
-.goal-check {
-  width: 15px;
-  height: 15px;
-  border-radius: 4px;
-  border: 1.5px solid var(--good);
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  flex: none;
-  font-size: 10px;
-  color: var(--background);
-}
-
-.goal-step-chip.done .goal-check {
-  background: var(--good);
-}
-
-.goal-step-chip.done .goal-step-label {
-  color: var(--muted-foreground);
-  text-decoration: line-through;
-}
-
-.goal-step-label {
   overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
+  box-shadow: 0 24px 64px var(--stage-shadow);
 }
 
-.goal-step-time {
-  margin-left: auto;
-  font-family: var(--mono);
-  font-size: 11.5px;
-  color: var(--muted-foreground);
-  white-space: nowrap;
+.goal-frame .loop video,
+.goal-frame .loop img {
+  border: 0;
+  border-radius: 0;
 }
 
 .facts-3 {
-  margin-top: 28px;
+  margin-top: 32px;
   display: grid;
   grid-template-columns: repeat(3, 1fr);
-  gap: 24px;
+  gap: 28px;
+  text-align: left;
 }
 
 .facts-3 h3 {
@@ -819,168 +605,140 @@ section:not(.hero) > .lead {
   color: var(--muted-foreground);
 }
 
-/* 3. AI Assistants MCP playground */
-.ai-logos {
+/* 2. AI Assistants: borderless brand strip + one unified chat/time-grid cinema stage */
+.ai-strip {
   margin-top: 28px;
   display: flex;
   flex-wrap: wrap;
-  gap: 10px;
+  align-items: center;
+  justify-content: center;
+  gap: 14px 24px;
 }
 
-.ai-logo-pill {
+.ai-strip-item {
   display: inline-flex;
   align-items: center;
   gap: 8px;
-  padding: 7px 14px;
-  border-radius: 9999px;
-  border: 1px solid var(--line);
-  background: var(--surface);
   font-size: 13.5px;
   font-weight: 500;
+  color: var(--muted-foreground);
 }
 
-.ai-logo-pill svg {
+.ai-strip-item svg {
   width: 16px;
   height: 16px;
   flex: none;
 }
 
-.ai-playground {
-  margin-top: 24px;
-  display: grid;
-  grid-template-columns: 1fr 1.25fr;
-  gap: 20px;
-  align-items: stretch;
+.ai-stage {
+  margin-top: 28px;
+  border-radius: 22px;
+  border: 1px solid var(--line);
+  background: color-mix(in oklab, var(--foreground) 2.2%, var(--background));
+  overflow: hidden;
+  text-align: left;
+  box-shadow: 0 24px 64px var(--stage-shadow);
 }
 
-.ai-prompts {
+.ai-stage-bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 0 24px;
+  border-bottom: 1px solid var(--line);
+}
+
+.ai-tabs {
+  display: flex;
+  align-items: center;
+  gap: 24px;
+}
+
+.ai-tab {
+  position: relative;
+  padding: 15px 0;
+  border: 0;
+  background: transparent;
+  color: var(--muted-foreground);
+  font-family: inherit;
+  font-size: 13.5px;
+  font-weight: 500;
+  cursor: pointer;
+  transition: color 140ms ease;
+}
+
+.ai-tab:hover {
+  color: var(--foreground);
+}
+
+.ai-tab[aria-pressed="true"] {
+  color: var(--foreground);
+}
+
+.ai-tab[aria-pressed="true"]::after {
+  content: "";
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: -1px;
+  height: 1.5px;
+  background: var(--foreground);
+}
+
+.ai-tab:focus-visible,
+.ai-undo-btn:focus-visible,
+.copy-btn:focus-visible {
+  outline: 2px solid var(--foreground);
+  outline-offset: 3px;
+}
+
+.ai-stage-body {
+  display: grid;
+  grid-template-columns: 0.78fr 1.22fr;
+  min-height: 440px;
+}
+
+.ai-chat-pane {
+  min-width: 0;
+  padding: 28px 26px 22px;
+  border-right: 1px solid var(--line);
   display: flex;
   flex-direction: column;
-  gap: 10px;
-  min-width: 0;
+  justify-content: space-between;
+  gap: 24px;
 }
 
-.prompt-btn {
-  text-align: left;
-  padding: 16px 18px;
-  border-radius: 16px;
-  border: 1px solid var(--line);
-  background: var(--surface);
-  color: var(--foreground);
-  font-family: inherit;
-  cursor: pointer;
-  transition: border-color 140ms ease, background-color 140ms ease;
+.ai-chat-thread {
+  display: flex;
+  flex-direction: column;
+  gap: 24px;
 }
 
-.prompt-btn:hover {
-  background: color-mix(in oklab, var(--foreground) 6%, transparent);
-}
-
-.prompt-btn[aria-pressed="true"] {
-  border-color: color-mix(in oklab, var(--foreground) 42%, transparent);
-  background: color-mix(in oklab, var(--foreground) 7%, transparent);
-}
-
-.prompt-agent {
+.ai-chat-label {
   display: block;
-  margin-bottom: 5px;
+  margin-bottom: 8px;
   font-family: var(--mono);
   font-size: 11px;
   letter-spacing: 0.1em;
   text-transform: uppercase;
-  color: var(--eyebrow);
+  color: var(--muted-foreground);
 }
 
-.prompt-text {
-  display: block;
+.ai-chat-user p {
+  padding: 14px 16px;
+  border-radius: 14px;
+  background: color-mix(in oklab, var(--foreground) 5%, transparent);
   font-size: 14.5px;
-  line-height: 1.45;
+  line-height: 1.55;
+  color: var(--foreground);
 }
 
-.ai-calendar-panel {
-  min-width: 0;
-  border-radius: 20px;
-  border: 1px solid var(--line);
-  background: var(--surface);
-  padding: 20px;
-  display: flex;
-  flex-direction: column;
-  justify-content: space-between;
-  min-height: 310px;
-}
-
-.ai-cal-header {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 12px;
-  padding-bottom: 14px;
-  border-bottom: 1px solid var(--line);
-  font-size: 13.5px;
-}
-
-.ai-cal-header span {
-  font-family: var(--mono);
-  font-size: 12px;
+.ai-chat-reply p {
+  font-size: 14.5px;
+  line-height: 1.55;
   color: var(--muted-foreground);
-}
-
-.ai-slots {
-  display: flex;
-  flex-direction: column;
-  gap: 8px;
-  margin: 16px 0;
-}
-
-.ai-slot {
-  display: flex;
-  align-items: center;
-  gap: 12px;
-  padding: 10px 14px;
-  border-radius: 12px;
-  border: 1px solid var(--line);
-  background: color-mix(in oklab, var(--foreground) 2.5%, transparent);
-  font-size: 13.5px;
-}
-
-.ai-slot[data-kind="existing"] {
-  border-left: 3px solid color-mix(in oklab, var(--foreground) 35%, transparent);
-  color: var(--muted-foreground);
-}
-
-.ai-slot[data-kind="added"] {
-  border-left: 3px solid var(--good);
-  background: color-mix(in oklab, var(--good) 9%, transparent);
-  border-color: color-mix(in oklab, var(--good) 26%, transparent);
-}
-
-.ai-slot[data-kind="moved"] {
-  border-left: 3px solid var(--eyebrow);
-  background: color-mix(in oklab, var(--eyebrow) 9%, transparent);
-  border-color: color-mix(in oklab, var(--eyebrow) 28%, transparent);
-}
-
-.ai-slot-time {
-  font-family: var(--mono);
-  font-size: 11.5px;
-  color: var(--muted-foreground);
-  width: 90px;
-  flex: none;
-}
-
-.ai-slot-title {
-  min-width: 0;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-
-.ai-slot-tag {
-  margin-left: auto;
-  font-family: var(--mono);
-  font-size: 11px;
-  color: var(--muted-foreground);
-  white-space: nowrap;
 }
 
 .ai-undo-bar {
@@ -988,22 +746,21 @@ section:not(.hero) > .lead {
   align-items: center;
   justify-content: space-between;
   gap: 12px;
-  padding: 10px 14px;
-  border-radius: 12px;
-  border: 1px solid var(--line);
-  background: color-mix(in oklab, var(--foreground) 4%, transparent);
+  padding-top: 16px;
+  border-top: 1px solid var(--line);
   font-size: 13px;
+  color: var(--muted-foreground);
 }
 
 .ai-undo-btn {
-  padding: 5px 12px;
+  padding: 5px 14px;
   border-radius: 9999px;
-  border: 1px solid color-mix(in oklab, var(--foreground) 24%, transparent);
+  border: 1px solid color-mix(in oklab, var(--foreground) 22%, transparent);
   background: transparent;
   color: var(--foreground);
   font-family: inherit;
   font-size: 12.5px;
-  font-weight: 600;
+  font-weight: 550;
   cursor: pointer;
 }
 
@@ -1011,15 +768,254 @@ section:not(.hero) > .lead {
   background: color-mix(in oklab, var(--foreground) 7%, transparent);
 }
 
-.ai-foot {
-  margin-top: 18px;
+/* Right pane: 1:1 todopia minimal OLED time-grid */
+.ai-grid-pane {
+  min-width: 0;
+  padding: 18px 24px 22px;
   display: flex;
-  flex-wrap: wrap;
+  flex-direction: column;
+  background: var(--background);
+}
+
+.ai-grid-head {
+  display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: 14px;
-  font-size: 14px;
+  padding-bottom: 14px;
+  border-bottom: 1px solid var(--line);
+}
+
+.ai-day-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.ai-weekday {
+  font-family: var(--mono);
+  font-size: 11px;
+  letter-spacing: 0.1em;
   color: var(--muted-foreground);
+}
+
+.ai-daynum {
+  width: 26px;
+  height: 26px;
+  border-radius: 50%;
+  background: var(--primary);
+  color: var(--primary-foreground);
+  font-size: 13px;
+  font-weight: 600;
+  display: grid;
+  place-items: center;
+}
+
+.ai-timegrid {
+  position: relative;
+  margin-top: 16px;
+  flex: 1;
+  min-height: 396px;
+  display: grid;
+  grid-template-columns: 30px 1fr;
+  gap: 10px;
+}
+
+.ai-hours {
+  display: grid;
+  grid-template-rows: repeat(11, 1fr);
+  font-family: var(--mono);
+  font-size: 11px;
+  font-variant-numeric: tabular-nums;
+  color: color-mix(in oklab, var(--foreground) 32%, transparent);
+  text-align: right;
+  line-height: 1;
+}
+
+.ai-hours span {
+  transform: translateY(-5px);
+}
+
+.ai-lane {
+  position: relative;
+  min-width: 0;
+}
+
+.ai-gridlines {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  grid-template-rows: repeat(11, 1fr);
+  pointer-events: none;
+}
+
+.ai-gridlines i {
+  display: block;
+  border-top: 1px solid color-mix(in oklab, var(--foreground) 6%, transparent);
+}
+
+.ai-slots {
+  position: absolute;
+  inset: 0;
+}
+
+@keyframes ai-slot-in {
+  from {
+    opacity: 0;
+    transform: translateY(5px) scale(0.985);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+
+/* 1:1 todopia minimal redesign card: flat tinted surface, 6px radius, 2px bottom gap, container-query inline row for short cards. */
+.ai-slot {
+  position: absolute;
+  left: 2px;
+  right: 4px;
+  margin-bottom: 2px;
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+  padding: 6px 10px;
+  border-radius: 6px;
+  border: 0;
+  background: var(--slot-bg, color-mix(in oklab, var(--foreground) 7%, transparent));
+  color: var(--slot-ink, var(--foreground));
+  overflow: hidden;
+  container: ai-card / size;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .ai-slot[data-kind="added"],
+  .ai-slot[data-kind="moved"] {
+    animation: ai-slot-in 240ms cubic-bezier(0.22, 1, 0.36, 1) both;
+  }
+}
+
+.ai-slot[data-hue="green"] {
+  --slot-bg: oklch(0.3 0.045 150);
+  --slot-ink: oklch(0.95 0.01 150);
+  --slot-check: oklch(0.82 0.13 150);
+}
+
+.ai-slot[data-hue="blue"] {
+  --slot-bg: oklch(0.3 0.055 248);
+  --slot-ink: oklch(0.95 0.01 248);
+  --slot-check: oklch(0.8 0.11 248);
+}
+
+.ai-slot[data-hue="amber"] {
+  --slot-bg: oklch(0.3 0.045 88);
+  --slot-ink: oklch(0.95 0.01 88);
+  --slot-check: oklch(0.85 0.12 88);
+}
+
+.ai-slot[data-hue="violet"] {
+  --slot-bg: oklch(0.3 0.055 300);
+  --slot-ink: oklch(0.95 0.01 300);
+  --slot-check: oklch(0.82 0.12 300);
+}
+
+:root[data-theme="light"] .ai-slot[data-hue="green"] {
+  --slot-bg: oklch(0.93 0.06 150);
+  --slot-ink: oklch(0.4 0.12 150);
+  --slot-check: oklch(0.4 0.12 150);
+}
+
+:root[data-theme="light"] .ai-slot[data-hue="blue"] {
+  --slot-bg: oklch(0.93 0.06 248);
+  --slot-ink: oklch(0.46 0.17 248);
+  --slot-check: oklch(0.46 0.17 248);
+}
+
+:root[data-theme="light"] .ai-slot[data-hue="amber"] {
+  --slot-bg: oklch(0.94 0.06 88);
+  --slot-ink: oklch(0.46 0.115 75);
+  --slot-check: oklch(0.46 0.115 75);
+}
+
+:root[data-theme="light"] .ai-slot[data-hue="violet"] {
+  --slot-bg: oklch(0.93 0.055 300);
+  --slot-ink: oklch(0.45 0.15 300);
+  --slot-check: oklch(0.45 0.15 300);
+}
+
+@media (prefers-color-scheme: light) {
+  :root:not([data-theme="dark"]) .ai-slot[data-hue="green"] {
+    --slot-bg: oklch(0.93 0.06 150);
+    --slot-ink: oklch(0.4 0.12 150);
+    --slot-check: oklch(0.4 0.12 150);
+  }
+
+  :root:not([data-theme="dark"]) .ai-slot[data-hue="blue"] {
+    --slot-bg: oklch(0.93 0.06 248);
+    --slot-ink: oklch(0.46 0.17 248);
+    --slot-check: oklch(0.46 0.17 248);
+  }
+
+  :root:not([data-theme="dark"]) .ai-slot[data-hue="amber"] {
+    --slot-bg: oklch(0.94 0.06 88);
+    --slot-ink: oklch(0.46 0.115 75);
+    --slot-check: oklch(0.46 0.115 75);
+  }
+
+  :root:not([data-theme="dark"]) .ai-slot[data-hue="violet"] {
+    --slot-bg: oklch(0.93 0.055 300);
+    --slot-ink: oklch(0.45 0.15 300);
+    --slot-check: oklch(0.45 0.15 300);
+  }
+}
+
+.ai-slot-check {
+  width: 13px;
+  height: 13px;
+  margin-top: 2px;
+  border-radius: 3.5px;
+  border: 1.5px solid var(--slot-check, color-mix(in oklab, var(--foreground) 40%, transparent));
+  flex: none;
+}
+
+.ai-slot-body {
+  min-width: 0;
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+  line-height: 1.25;
+}
+
+.ai-slot-title {
+  font-size: 12.5px;
+  font-weight: 550;
+  color: var(--slot-ink, var(--foreground));
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.ai-slot-time {
+  font-family: var(--mono);
+  font-size: 10.5px;
+  color: color-mix(in oklab, var(--slot-ink, var(--foreground)) 62%, transparent);
+  white-space: nowrap;
+}
+
+/* Short cards (<= 44px): inline title + time on one row, matching Card.svelte's container query. */
+@container ai-card (max-height: 44px) {
+  .ai-slot-check {
+    align-self: center;
+    margin-top: 0;
+  }
+
+  .ai-slot-body {
+    flex-direction: row;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    height: 100%;
+  }
 }
 
 /* 4. Craft Bento */
@@ -1038,6 +1034,7 @@ section:not(.hero) > .lead {
   overflow: hidden;
   display: flex;
   flex-direction: column;
+  text-align: left;
 }
 
 .span-7 {
@@ -1313,6 +1310,7 @@ section:not(.hero) > .lead {
   grid-template-columns: 1.15fr 1fr;
   gap: 20px;
   align-items: stretch;
+  text-align: left;
 }
 
 .terminal-card {
@@ -1414,6 +1412,7 @@ section:not(.hero) > .lead {
   align-items: center;
   justify-content: space-between;
   gap: 16px;
+  text-align: left;
 }
 
 .migration-strip p {
@@ -1435,6 +1434,7 @@ section:not(.hero) > .lead {
   display: flex;
   align-items: flex-start;
   gap: 16px;
+  text-align: left;
 }
 
 .maker-note img {
@@ -1784,6 +1784,13 @@ section:not(.hero) > .lead {
   display: none;
 }
 
+@media (prefers-color-scheme: light) {
+  :root:not([data-theme="dark"]) .demo-aura,
+  :root:not([data-theme="dark"]) .demo-stars {
+    display: none;
+  }
+}
+
 /* The frame is as tall as the screen under the top bar allows. `.engaged`: the visitor pressed inside, the wheel is the
    calendar's (demo-frame.ts). Owner 2026-11-27, after Raycast's: a smoked-glass bezel lit along its shoulders with cool
    ice-blue and softly tinted #EC35B8 neon pink across its top and bottom center. */
@@ -1832,6 +1839,42 @@ section:not(.hero) > .lead {
 
 :root[data-theme="light"] .demo::before {
   display: none;
+}
+
+:root[data-theme="light"] .demo {
+  border-color: color-mix(in oklab, var(--foreground) 12%, transparent);
+  background: color-mix(in oklab, var(--foreground) 4%, var(--background));
+  box-shadow:
+    0 20px 56px color-mix(in oklab, #000 10%, transparent),
+    0 2px 8px color-mix(in oklab, #000 5%, transparent),
+    inset 0 0.5px 0 rgb(255 255 255 / 0.7);
+}
+
+:root[data-theme="light"] .demo-screen {
+  border-color: color-mix(in oklab, var(--foreground) 10%, transparent);
+  background: var(--background);
+  box-shadow: none;
+}
+
+@media (prefers-color-scheme: light) {
+  :root:not([data-theme="dark"]) .demo::before {
+    display: none;
+  }
+
+  :root:not([data-theme="dark"]) .demo {
+    border-color: color-mix(in oklab, var(--foreground) 12%, transparent);
+    background: color-mix(in oklab, var(--foreground) 4%, var(--background));
+    box-shadow:
+      0 20px 56px color-mix(in oklab, #000 10%, transparent),
+      0 2px 8px color-mix(in oklab, #000 5%, transparent),
+      inset 0 0.5px 0 rgb(255 255 255 / 0.7);
+  }
+
+  :root:not([data-theme="dark"]) .demo-screen {
+    border-color: color-mix(in oklab, var(--foreground) 10%, transparent);
+    background: var(--background);
+    box-shadow: none;
+  }
 }
 
 .demo.engaged {
@@ -2693,26 +2736,26 @@ body > footer:has(.site-footer-grid) {
   }
 }
 
-/* Tablet & narrow desktop: stack two-column sections and hide secondary top-bar links. */
+/* Tablet & narrow desktop: stack two-column sections. */
 @media (max-width: 960px) {
-  .bar nav .nav-mid {
-    display: none;
-  }
-
   .founding-offer,
   .plan-row {
     max-inline-size: 560px;
     grid-template-columns: 1fr;
   }
 
-  .ai-playground,
+  .ai-stage-body,
   .oss-grid,
   .mascot-showcase,
   .site-footer-grid {
     grid-template-columns: 1fr;
   }
 
-  .goal-bottom,
+  .ai-chat-pane {
+    border-right: 0;
+    border-bottom: 1px solid var(--line);
+  }
+
   .facts-3 {
     grid-template-columns: 1fr;
   }
@@ -2780,28 +2823,16 @@ body > footer:has(.site-footer-grid) {
     border-radius: 8px;
   }
 
-  .steps {
-    margin-top: 40px;
-    grid-template-columns: 1fr;
-    gap: 20px;
-  }
-
   .loop video,
   .loop img {
     border-radius: 8px;
   }
 
-  .step-card .loop video,
-  .step-card .loop img,
   .bento-media .loop video,
   .bento-media .loop img,
   .theme-tile .loop video,
   .theme-tile .loop img {
     border-radius: 0;
-  }
-
-  .goal-stage {
-    padding: 20px 18px;
   }
 
   .trust-grid {

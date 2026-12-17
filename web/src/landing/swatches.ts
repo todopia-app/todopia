@@ -1,12 +1,15 @@
 // The theme swatches mark the theme the framed demo shows (`aria-current`), so a visitor sees they are a choice to
-// click; the theme tiles further down open their theme in the frame too. The demo starts on OLED, so the mark starts
-// on OLED and moves to whichever swatch or tile is clicked.
+// click; the theme tiles further down open their theme in the frame too. The demo follows the OS color scheme on load
+// (Default Light in light mode, Default Dark in dark mode), so the mark starts on the matching default swatch and moves
+// to whichever swatch or tile is clicked.
 // Independent of the mascot's script: the swatches never wait for it.
 
 const swatches = document.querySelector<HTMLElement>(".swatches");
 
 if (swatches) {
   const links = [...swatches.querySelectorAll<HTMLAnchorElement>(".sw")];
+  const lightQuery = window.matchMedia("(prefers-color-scheme: light)");
+  let userPicked = false;
 
   const mark = (current: Element | null) => {
     for (const link of links) {
@@ -15,7 +18,17 @@ if (swatches) {
     }
   };
 
-  mark(swatches.querySelector(".sw-oled"));
+  const defaultSwatch = () => swatches.querySelector(lightQuery.matches ? ".sw-light" : ".sw-dark");
+
+  mark(defaultSwatch());
+
+  const onSchemeChange = () => {
+    if (!userPicked) mark(defaultSwatch());
+  };
+  lightQuery.addEventListener("change", onSchemeChange);
+  window.addEventListener("pagehide", () => {
+    lightQuery.removeEventListener("change", onSchemeChange);
+  });
 
   swatches.addEventListener("click", (event) => {
     // A modified click opens the demo elsewhere (a new tab or window): the framed demo keeps its theme.
@@ -24,6 +37,7 @@ if (swatches) {
     if (!(target instanceof Element)) return;
     const link = target.closest(".sw");
     if (!link) return;
+    userPicked = true;
     mark(link);
     // The demo shows the theme and its mascot: it comes fully into view with the focus (`demo-frame.ts`).
     document.dispatchEvent(new Event("tp:take-demo"));

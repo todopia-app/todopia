@@ -33,7 +33,7 @@ test("the landing frames the live demo and lazily mounts the 3D hero mascot", as
   await expect(page.getByRole("heading", { level: 1, name: "Your to-do list, finally on your calendar" })).toBeVisible();
   const frame = page.locator('iframe[name="demo"]');
   await expect(frame).toBeVisible();
-  await expect(frame).toHaveAttribute("src", "/app/demo#theme=oled");
+  await expect(frame).toHaveAttribute("src", "/app/demo");
   await expect(page.frameLocator('iframe[name="demo"]').getByRole("region", { name: "Calendar" })).toBeVisible();
 
   // Only the lightweight landing loader script is in the HTML (beside the structured data, which never runs); the
@@ -402,6 +402,35 @@ test("clicking a theme swatch takes the demo: fully in view, with the focus, in 
   await expect(mascot).toHaveAttribute("data-mascot-theme", "lavender", { timeout: 5000 });
 });
 
+test("in light mode the landing, framed demo, and default swatch follow the OS scheme", async ({ page }) => {
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await page.emulateMedia({ colorScheme: "light" });
+  await page.goto("/");
+
+  const demo = page.frameLocator('iframe[name="demo"]');
+  await expect(demo.getByRole("region", { name: "Calendar" })).toBeVisible();
+  await expect(demo.locator("html")).toHaveAttribute("data-theme", "light");
+  await expect(page.locator(".sw-light")).toHaveAttribute("aria-current", "true");
+  await expect(page.locator(".sw-dark")).not.toHaveAttribute("aria-current", "true");
+  await expect(page.locator(".demo-aura")).toBeHidden();
+  await expect(page.locator(".demo-stars")).toBeHidden();
+
+  const lightStyles = await page.evaluate(() => ({
+    scheme: getComputedStyle(document.documentElement).colorScheme,
+    bg: getComputedStyle(document.body).backgroundColor,
+  }));
+  expect(lightStyles.scheme).toBe("light");
+  expect(lightStyles.bg).not.toBe("rgb(0, 0, 0)");
+
+  // Switching the OS scheme live updates the page, the default swatch, and the framed demo.
+  await page.emulateMedia({ colorScheme: "dark" });
+  await expect(demo.locator("html")).toHaveAttribute("data-theme", "dark");
+  await expect(page.locator(".sw-dark")).toHaveAttribute("aria-current", "true");
+  await expect(page.locator(".sw-light")).not.toHaveAttribute("aria-current", "true");
+  await expect(page.locator(".demo-aura")).toBeVisible();
+  expect(await page.evaluate(() => getComputedStyle(document.body).backgroundColor)).toBe("rgb(0, 0, 0)");
+});
+
 // The selling pass (landing spec): the promise and the one button stand in the first screen on a laptop and on a phone,
 // the top bar's way in stays on screen while the page scrolls, and the doubts' answers open when asked.
 for (const [device, size] of [
@@ -534,23 +563,23 @@ test("a phone gets the screenshot and a way into the demo, not the frame", async
   });
   await page.goto("/");
   await expect(page.locator('iframe[name="demo"]')).toBeHidden();
-  await expect(page.getByRole("link", { name: "Try the demo" })).toHaveAttribute("href", "/app/demo#theme=oled");
+  await expect(page.getByRole("link", { name: "Try the demo" })).toHaveAttribute("href", "/app/demo");
   const phoneShot = page.getByRole("img", { name: /A week in todopia/ });
   await expect(phoneShot).toBeVisible();
   await expect(phoneShot).toHaveAttribute("fetchpriority", "high");
   await expect(phoneShot).not.toHaveAttribute("loading", "lazy");
 
-  // OLED 3D mascot loads on mobile, and none of the other 12 non-default theme chunks are background-preloaded.
+  // Default 3D mascot loads on mobile, and none of the 13 non-default theme chunks are background-preloaded.
   const mascot = page.locator("[data-hero-mascot]");
   await expect(mascot).toHaveClass(/is-ready/, { timeout: 10000 });
   await page.waitForTimeout(900);
-  expect(themeChunks.every((u) => u.includes("mascot-theme-oled-"))).toBe(true);
+  expect(themeChunks).toEqual([]);
 
   const overflow = await page.evaluate(() => document.documentElement.scrollWidth - innerWidth);
   expect(overflow).toBe(0);
 });
 
-test("desktop loads the OLED 3D mascot first and background-preloads the remaining theme chunks", async ({
+test("desktop loads the default 3D mascot first and background-preloads the remaining theme chunks", async ({
   page,
 }) => {
   await page.setViewportSize({ width: 1440, height: 900 });
@@ -563,7 +592,7 @@ test("desktop loads the OLED 3D mascot first and background-preloads the remaini
   await page.goto("/");
   const mascot = page.locator("[data-hero-mascot]");
   await expect(mascot).toHaveClass(/is-ready/, { timeout: 10000 });
-  await expect(mascot).toHaveAttribute("data-mascot-theme", "oled");
+  await expect(mascot).toHaveAttribute("data-mascot-theme", /^(light|dark)$/);
 
   // Wait for background preloading to warm all 13 non-default mascot theme chunks.
   await expect.poll(() => themeChunks.size, { timeout: 10000 }).toBe(13);
@@ -627,7 +656,7 @@ test("on a phone the Themes 3D mascot is omitted and a theme tile opens the demo
   await expect(page).toHaveURL(/\/app\/demo#theme=christmas$/);
 });
 
-test("v2 interactive showcases: Goals check-in, AI prompt Undo/Replay, Docker Copy, and SEO footer links", async ({
+test("v2 interactive showcases: Goals loop, AI prompt Undo/Replay, Docker Copy, and SEO footer links", async ({
   page,
 }) => {
   await page.setViewportSize({ width: 1440, height: 900 });
@@ -636,19 +665,10 @@ test("v2 interactive showcases: Goals check-in, AI prompt Undo/Replay, Docker Co
 
   await page.goto("/");
 
-  // Goals interactive check-in + milestone arc-length alignment
+  // Goals real 2x capture plays when scrolled into view
   const goals = page.locator("#goals");
   await goals.scrollIntoViewIfNeeded();
-  await expect(goals.locator("[data-goal-readout]")).toHaveText("· 31,500 / 50,000");
-  const msDelta = await goals.evaluate((root) => {
-    const path = root.querySelector<SVGPathElement>("[data-goal-road-done]")!;
-    const ms1 = root.querySelector<SVGCircleElement>("[data-goal-milestone]")!;
-    const pt = path.getPointAtLength(path.getTotalLength() * 0.2);
-    return Math.hypot(Number(ms1.getAttribute("cx")) - pt.x, Number(ms1.getAttribute("cy")) - pt.y);
-  });
-  expect(msDelta).toBeLessThan(2);
-  await goals.locator("[data-goal-log]").click();
-  await expect(goals.locator("[data-goal-readout]")).toHaveText("· 34,000 / 50,000");
+  await expect(goals.locator(".goal-frame video[data-loop]")).toBeVisible();
 
   // Craft Bento keeps natural 4:3 loop aspect without cropping keycaps
   const bentoFit = await page
@@ -661,7 +681,7 @@ test("v2 interactive showcases: Goals check-in, AI prompt Undo/Replay, Docker Co
   const ai = page.locator("#ai");
   await ai.scrollIntoViewIfNeeded();
   await ai.locator('[data-ai-prompt="move"]').click();
-  await expect(ai.locator("[data-ai-day]")).toHaveText("Friday · Rescheduled");
+  await expect(ai.locator("[data-ai-weekday]")).toHaveText("FRI");
   await expect(ai.locator("[data-ai-slots] .ai-slot")).toHaveCount(3);
   await ai.locator("[data-ai-undo]").click();
   await expect(ai.locator("[data-ai-slots] .ai-slot")).toHaveCount(1);
@@ -718,9 +738,9 @@ test("with reduced motion the loops stand still as pictures", async ({ page }) =
   await expect(tile.locator("video")).toBeHidden();
   await expect(tile.locator("img")).toBeVisible();
   expect(await tile.locator("video").evaluate((v: HTMLVideoElement) => v.paused)).toBe(true);
-  const step = page.locator(".steps .loop").first();
-  await expect(step.locator("video")).toBeHidden();
-  await expect(step.locator("img")).toBeVisible();
+  const bentoLoop = page.locator("#craft .loop").first();
+  await expect(bentoLoop.locator("video")).toBeHidden();
+  await expect(bentoLoop.locator("img")).toBeVisible();
 });
 
 /** The demo's frame stands whole between the sticky top bar and the bottom of the window, and the page is at rest. */
