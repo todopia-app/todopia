@@ -233,8 +233,11 @@ function createNordicPlugin(host: MascotHost, initiallyActive: boolean): MascotT
   halo.add(northMark);
   disposables.push(haloRingGeo, majorTickGeo, minorTickGeo, northGeo);
 
+  let isCompact = host.isCompact();
+  let lastSurroundings = isCompact ? 0 : 1;
+
   halo.position.set(0, 0.04, -0.48);
-  halo.visible = initiallyActive;
+  halo.visible = initiallyActive && !isCompact;
   host.mascotRoot.add(halo);
 
   const propsSpring: Spring1D = { value: initiallyActive ? 1 : 0, velocity: 0, target: initiallyActive ? 1 : 0 };
@@ -266,20 +269,26 @@ function createNordicPlugin(host: MascotHost, initiallyActive: boolean): MascotT
         propsSpring.value = propsSpring.target;
         propsSpring.velocity = 0;
         const show = propsSpring.value > 0.02;
+        const showExt = show && lastSurroundings > 0.001;
         compass.visible = show;
-        halo.visible = show;
+        halo.visible = showExt;
         compass.scale.setScalar(propsSpring.value * 0.94);
-        halo.scale.setScalar(propsSpring.value);
+        halo.scale.setScalar(propsSpring.value * lastSurroundings);
       }
+    },
+    onCompactChange(compact) {
+      isCompact = compact;
     },
     onActivateSpin() {
       needleAngleSpring.velocity = -22;
-      haloAngleSpring.velocity = 8.5;
+      if (!isCompact) haloAngleSpring.velocity = 8.5;
     },
     hitTestInteractive(clientX, clientY) {
+      if (isCompact) return false;
       return hitTestCompass(clientX, clientY);
     },
     onClick(clickCount, _now, clientX, clientY) {
+      if (isCompact) return false;
       const dir = clickCount % 2 === 1 ? 1 : -1;
 
       if (clientX !== undefined && clientY !== undefined && hitTestCompass(clientX, clientY)) {
@@ -341,11 +350,15 @@ function createNordicPlugin(host: MascotHost, initiallyActive: boolean): MascotT
       sound.setViewportVisible(visible);
     },
     onFrame(frame) {
-      const { t, dt, lookX, lookY, isHovered, activeExpression } = frame;
+      const { t, dt, lookX, lookY, isHovered, activeExpression, compact, surroundings } = frame;
+      isCompact = compact;
+      lastSurroundings = surroundings;
+
       const nordicScale = Math.max(0, stepSpring(propsSpring, 195, 14, dt));
       const show = nordicScale > 0.015;
+      const showExt = show && surroundings > 0.001;
       compass.visible = show;
-      halo.visible = show;
+      halo.visible = showExt;
       if (show) {
         compass.scale.setScalar(nordicScale * 0.94);
         compass.rotation.set(
@@ -373,11 +386,25 @@ function createNordicPlugin(host: MascotHost, initiallyActive: boolean): MascotT
         }
         needle.rotation.z = needleAngleSpring.value;
 
-        haloAngleSpring.target = isHovered ? -lookX * 0.14 : Math.sin(t * 0.6) * 0.04;
-        const haloAngle = stepSpring(haloAngleSpring, 85, 7.2, dt);
-        halo.scale.setScalar(nordicScale);
-        halo.rotation.z = haloAngle;
+        if (showExt) {
+          haloAngleSpring.target = isHovered ? -lookX * 0.14 : Math.sin(t * 0.6) * 0.04;
+          const haloAngle = stepSpring(haloAngleSpring, 85, 7.2, dt);
+          halo.scale.setScalar(nordicScale * surroundings);
+          halo.rotation.z = haloAngle;
+        }
       }
+    },
+    snapToRest(_now, _activeExpression, surroundingsArg) {
+      const surr = surroundingsArg ?? (isCompact ? 0 : 1);
+      lastSurroundings = surr;
+      const show = propsSpring.target > 0.02;
+      const showExt = show && surr > 0.001;
+      propsSpring.value = propsSpring.target;
+      propsSpring.velocity = 0;
+      compass.visible = show;
+      halo.visible = showExt;
+      if (show) compass.scale.setScalar(propsSpring.value * 0.94);
+      if (showExt) halo.scale.setScalar(propsSpring.value * surr);
     },
     dispose() {
       sound.dispose();
