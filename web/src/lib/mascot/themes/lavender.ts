@@ -738,7 +738,10 @@ function createLavenderPlugin(host: MascotHost, initiallyActive: boolean): Masco
   candleGroup.add(cupMesh, waxMesh, wickMesh, rimBand, flamePivot, miniBud, miniBud2);
   const candleBasePos = new Vector3(1.16, 0.34, 0.24);
   candleGroup.position.copy(candleBasePos);
-  candleGroup.visible = initiallyActive;
+  let isCompact = host.isCompact();
+  let lastSurroundings = isCompact ? 0 : 1;
+  const showInitialExterior = initiallyActive && !isCompact;
+  candleGroup.visible = showInitialExterior;
 
   // Curling silk aroma incense wisps rising from the candle
   const incenseGroup = new Group();
@@ -765,7 +768,7 @@ function createLavenderPlugin(host: MascotHost, initiallyActive: boolean): Masco
       baseScale: 0.16 + (i % 4) * 0.035,
     });
   }
-  incenseGroup.visible = initiallyActive;
+  incenseGroup.visible = showInitialExterior;
 
   // ---------------------------------------------------------------------------
   // 4. Singing-Bowl Ambient Resonance Glow & Expanding Harmonic Aura Pulses
@@ -783,7 +786,7 @@ function createLavenderPlugin(host: MascotHost, initiallyActive: boolean): Masco
   auraSprite.position.set(0, 0, 0);
   auraSprite.scale.setScalar(2.6);
   haloGroup.add(auraSprite);
-  haloGroup.visible = initiallyActive;
+  haloGroup.visible = showInitialExterior;
 
   const ripplesGroup = new Group();
   const rippleWaves: RippleWaveState[] = [];
@@ -810,7 +813,7 @@ function createLavenderPlugin(host: MascotHost, initiallyActive: boolean): Masco
       glowMat,
     });
   }
-  ripplesGroup.visible = initiallyActive;
+  ripplesGroup.visible = showInitialExterior;
 
   // ---------------------------------------------------------------------------
   // 5. Living 3D Provence Butterflies (Main Butterfly + Nirvana Golden Twin)
@@ -945,7 +948,7 @@ function createLavenderPlugin(host: MascotHost, initiallyActive: boolean): Masco
   }
 
   const mainButterfly = buildButterfly(0xa972f5, 0xd9b8ff, 0x6232c4, 0xffe082);
-  mainButterfly.root.visible = initiallyActive;
+  mainButterfly.root.visible = showInitialExterior;
 
   const twinButterfly = buildButterfly(0xffd275, 0xe8b8ff, 0xc9851e, 0xfff9e6);
   twinButterfly.root.visible = false;
@@ -1021,7 +1024,7 @@ function createLavenderPlugin(host: MascotHost, initiallyActive: boolean): Masco
     ambientMeshes.push(m);
     ambientGroup.add(m);
   }
-  ambientGroup.visible = initiallyActive;
+  ambientGroup.visible = showInitialExterior;
 
   const sparksGroup = new Group();
   const sparkMeshes: Mesh[] = [];
@@ -1057,7 +1060,7 @@ function createLavenderPlugin(host: MascotHost, initiallyActive: boolean): Masco
       seed: i * 1.43,
     });
   }
-  sparksGroup.visible = initiallyActive;
+  sparksGroup.visible = showInitialExterior;
 
   // Attach everything to the engine's scene graph
   host.spinPivot.add(bouquet, bloomCalyxMesh, bloomCrownMesh, bloomCenterMesh);
@@ -1402,10 +1405,33 @@ function createLavenderPlugin(host: MascotHost, initiallyActive: boolean): Masco
   }
 
   // Place perched butterfly cleanly on initial build
-  if (initiallyActive) {
+  if (showInitialExterior) {
     updatePerchWorldPos();
     bflyPos.copy(perchWorldPos);
     mainButterfly.root.position.copy(perchWorldPos);
+  }
+
+  function resetLavenderExteriorState() {
+    resonanceCombo = 0;
+    nirvanaRemaining = 0;
+    twinTimer = 0;
+    bflyFlightTimer = 0;
+    bflyFlightBlend = 0;
+    resonanceSpring.target = 0;
+    activeBlooms.length = 0;
+    bloomCalyxMesh.count = 0;
+    bloomCrownMesh.count = 0;
+    bloomCenterMesh.count = 0;
+    bloomCalyxMesh.visible = false;
+    bloomCrownMesh.visible = false;
+    bloomCenterMesh.visible = false;
+    twinButterfly.root.visible = false;
+    for (const w of rippleWaves) {
+      w.active = false;
+      w.glowSprite.visible = false;
+    }
+    for (const s of sparkStates) s.active = false;
+    for (const m of sparkMeshes) m.visible = false;
   }
 
   return {
@@ -1426,41 +1452,48 @@ function createLavenderPlugin(host: MascotHost, initiallyActive: boolean): Masco
         chimePulseSpring.velocity = 0;
         candleBobSpring.value = 0;
         candleBobSpring.velocity = 0;
+        const show = propsSpring.value > 0.02;
+        const showExt = show && lastSurroundings > 0.001;
+        bouquet.visible = show;
+        blushGroup.visible = show;
+        candleGroup.visible = showExt;
+        incenseGroup.visible = showExt;
+        haloGroup.visible = showExt;
+        ripplesGroup.visible = showExt;
+        mainButterfly.root.visible = showExt;
+        ambientGroup.visible = showExt;
+        sparksGroup.visible = showExt;
         if (!nextActive) {
-          resonanceCombo = 0;
-          nirvanaRemaining = 0;
-          twinTimer = 0;
-          bflyFlightTimer = 0;
-          bflyFlightBlend = 0;
-          activeBlooms.length = 0;
-          bloomCalyxMesh.count = 0;
-          bloomCrownMesh.count = 0;
-          bloomCenterMesh.count = 0;
-          bloomCalyxMesh.visible = false;
-          bloomCrownMesh.visible = false;
-          bloomCenterMesh.visible = false;
+          resetLavenderExteriorState();
         }
       }
       if (!nextActive) {
         resonanceSpring.target = 0;
       }
     },
+    onCompactChange(compact) {
+      isCompact = compact;
+    },
     onActivateSpin() {
       bouquetSpring.velocity = 9.5;
-      candleBobSpring.velocity = 6.2;
-      chimePulseSpring.value = 0.85;
-      bflyFlightTimer = 2.6;
-      launchRipple(false, 1.85, 0, 1.15);
-      launchRipple(true, 2.05, 0.16, 1.2);
-      spawnBloomBurst(-0.6, 0.85, 0.3, 8, 0.9);
+      if (!isCompact) {
+        candleBobSpring.velocity = 6.2;
+        chimePulseSpring.value = 0.85;
+        bflyFlightTimer = 2.6;
+        launchRipple(false, 1.85, 0, 1.15);
+        launchRipple(true, 2.05, 0.16, 1.2);
+        spawnBloomBurst(-0.6, 0.85, 0.3, 8, 0.9);
+      }
     },
     onNudge() {
       bouquetSpring.velocity += 5.5;
-      chimePulseSpring.value = Math.min(1.1, chimePulseSpring.value + 0.55);
-      launchRipple(true, 1.75, 0, 1.0);
+      if (!isCompact) {
+        chimePulseSpring.value = Math.min(1.1, chimePulseSpring.value + 0.55);
+        launchRipple(true, 1.75, 0, 1.0);
+      }
     },
     hitTestInteractive(clientX, clientY) {
-      if (!active || !candleGroup.visible) return false;
+      if (isCompact || !active || !candleGroup.visible) return false;
       const cRect = host.canvas.getBoundingClientRect();
       if (cRect.width <= 0 || cRect.height <= 0) return false;
       pointerNdc.x = ((clientX - cRect.left) / cRect.width) * 2 - 1;
@@ -1472,6 +1505,7 @@ function createLavenderPlugin(host: MascotHost, initiallyActive: boolean): Masco
       return false;
     },
     onClick(_clickCount, now, clientX, clientY) {
+      if (isCompact) return false;
       strikeSingingBowl(now, clientX, clientY);
       return true;
     },
@@ -1490,6 +1524,7 @@ function createLavenderPlugin(host: MascotHost, initiallyActive: boolean): Masco
     },
     onDrag(mx, my) {
       bouquetSpring.velocity += mx * 0.065;
+      if (isCompact) return;
       candleBobSpring.velocity += my * 0.04;
       flameWindX = Math.max(-0.55, Math.min(0.55, flameWindX - mx * 0.022));
       flameWindZ = Math.max(-0.4, Math.min(0.4, flameWindZ + my * 0.015));
@@ -1520,42 +1555,49 @@ function createLavenderPlugin(host: MascotHost, initiallyActive: boolean): Masco
       sound.setViewportVisible(visible);
     },
     onFrame(frame) {
-      const { now, t, dt, rawDt, lookX, lookY, isHovered, isDragging, smileWeight, squintWeight } = frame;
+      const { now, t, dt, rawDt, lookX, lookY, isHovered, isDragging, smileWeight, squintWeight, compact, surroundings } = frame;
+      isCompact = compact;
+      lastSurroundings = surroundings;
+
       const lvScale = Math.max(0, stepSpring(propsSpring, 185, 14, dt));
       const bqBounce = stepSpring(bouquetSpring, 115, 7.8, dt);
       const chimePulse = Math.max(0, stepSpring(chimePulseSpring, 68, 5.2, dt));
       const candleBob = stepSpring(candleBobSpring, 95, 7.2, dt);
 
+      const show = lvScale > 0.015;
+      const showExt = show && surroundings > 0.001;
+      const extScale = lvScale * surroundings;
+
       // Slowly relax resonance toward calm when visitor stops striking
-      if (nirvanaRemaining > 0) {
+      if (showExt && nirvanaRemaining > 0) {
         nirvanaRemaining = Math.max(0, nirvanaRemaining - dt);
         resonanceSpring.target = 1.0;
-      } else if (now - lastStrikeMs > RESONANCE_WINDOW_MS) {
+      } else if (now - lastStrikeMs > RESONANCE_WINDOW_MS || !showExt) {
         resonanceSpring.target = Math.max(0, resonanceSpring.target - dt * 0.16);
       }
-      const resonance = Math.max(0, Math.min(1, stepSpring(resonanceSpring, 52, 7.5, dt)));
+      const resonance = showExt ? Math.max(0, Math.min(1, stepSpring(resonanceSpring, 52, 7.5, dt))) : 0;
 
       flameWindX *= Math.exp(-5.0 * dt);
       flameWindZ *= Math.exp(-5.0 * dt);
       swirlEnergy *= Math.exp(-2.8 * dt);
 
-      const show = lvScale > 0.015;
       bouquet.visible = show;
       blushGroup.visible = show;
-      candleGroup.visible = show;
-      incenseGroup.visible = show;
-      haloGroup.visible = show;
-      ripplesGroup.visible = show;
-      mainButterfly.root.visible = show;
-      ambientGroup.visible = show;
-      sparksGroup.visible = show;
+      candleGroup.visible = showExt;
+      incenseGroup.visible = showExt;
+      haloGroup.visible = showExt;
+      ripplesGroup.visible = showExt;
+      mainButterfly.root.visible = showExt;
+      ambientGroup.visible = showExt;
+      sparksGroup.visible = showExt;
 
       if (!show) {
-        twinButterfly.root.visible = false;
-        bloomCalyxMesh.visible = false;
-        bloomCrownMesh.visible = false;
-        bloomCenterMesh.visible = false;
+        resetLavenderExteriorState();
         return;
+      }
+
+      if (!showExt) {
+        resetLavenderExteriorState();
       }
 
       // 1. Bouquet gentle Provence breeze + chime tremble
@@ -1577,6 +1619,22 @@ function createLavenderPlugin(host: MascotHost, initiallyActive: boolean): Masco
       );
       blushMat.opacity = blushStrength * 0.65 * lvScale;
 
+      // 5. Core harmonic breathing glow (only while Lavender is the active theme)
+      if (active) {
+        const breathe = 0.5 + 0.5 * Math.sin(t * (1.85 + resonance * 1.4));
+        const glowAmt = Math.min(1, resonance * 0.85 + (showExt ? chimePulse * 0.45 : 0));
+        host.coreMaterial.color.copy(baseCoreColor).lerp(nirvanaCoreColor, glowAmt * 0.7);
+        host.coreMaterial.emissive.copy(baseCoreEmissive).lerp(nirvanaCoreEmissive, glowAmt * 0.82);
+        host.coreMaterial.emissiveIntensity =
+          SPEC.coreEmissiveIntensity * (1 + 0.14 * breathe + resonance * 1.35 + (showExt ? chimePulse * 0.85 : 0));
+        host.eerieLight.intensity = 0.75 + 0.28 * breathe + resonance * 2.1 + (showExt ? chimePulse * 1.4 : 0);
+        host.eerieLight.color.copy(baseLightColor).lerp(goldLightColor, Math.min(1, resonance * 0.72 + (showExt ? chimePulse * 0.42 : 0)));
+      }
+
+      if (!showExt) {
+        return;
+      }
+
       // 3. Levitating Brass Aroma Candle + Living Flame + Curling Incense Wisps
       const floatY = Math.sin(t * 1.75 + 0.6) * 0.068 + candleBob * 0.032;
       const swayX = Math.cos(t * 1.1) * 0.028 - lookX * 0.055;
@@ -1590,7 +1648,7 @@ function createLavenderPlugin(host: MascotHost, initiallyActive: boolean): Masco
         -0.28 + Math.cos(t * 0.95) * 0.08 - lookX * 0.14,
         -0.06 + Math.sin(t * 1.55) * 0.035 - candleBob * 0.03,
       );
-      candleGroup.scale.setScalar(lvScale * 0.92);
+      candleGroup.scale.setScalar(extScale * 0.92);
 
       // Multi-frequency organic candle flame flicker + cursor/drag wind bend
       const flickerA = Math.sin(t * 13.5) * 0.045 + Math.sin(t * 21.7 + 1.1) * 0.028;
@@ -1606,8 +1664,8 @@ function createLavenderPlugin(host: MascotHost, initiallyActive: boolean): Masco
         0,
         flameWindX - lookX * 0.22 + flickerA * 1.6,
       );
-      candleHaloMat.opacity = Math.min(0.92, (0.58 + resonance * 0.24 + chimePulse * 0.16 + flickerA) * lvScale);
-      candleHalo.scale.setScalar((0.64 + resonance * 0.26 + chimePulse * 0.18 + flickerA * 0.5) * lvScale);
+      candleHaloMat.opacity = Math.min(0.92, (0.58 + resonance * 0.24 + chimePulse * 0.16 + flickerA) * extScale);
+      candleHalo.scale.setScalar((0.64 + resonance * 0.26 + chimePulse * 0.18 + flickerA * 0.5) * extScale);
 
       // Curling silk aroma incense wisps rising above the candle flame
       candleGroup.updateWorldMatrix(true, false);
@@ -1630,18 +1688,18 @@ function createLavenderPlugin(host: MascotHost, initiallyActive: boolean): Masco
           candleFlameWorld.z + Math.cos(curlAngle) * swirlRad * 0.65,
         );
         const env = Math.sin(u * Math.PI);
-        const wispScale = (p.baseScale * (0.45 + u * 1.75)) * lvScale;
+        const wispScale = (p.baseScale * (0.45 + u * 1.75)) * extScale;
         p.mesh.scale.setScalar(wispScale);
-        p.mat.opacity = env * (0.36 + resonance * 0.22 + (isHovered ? 0.08 : 0)) * lvScale;
+        p.mat.opacity = env * (0.36 + resonance * 0.22 + (isHovered ? 0.08 : 0)) * extScale;
         p.mesh.visible = p.mat.opacity > 0.015;
       }
 
       // 4. Singing-Bowl Ambient Resonance Glow & Expanding Harmonic Aura Pulses
       haloGroup.position.set(0, PAD_Y + Math.sin(t * SPEC.floatSpeed) * SPEC.floatAmp * 0.4, -0.56);
-      const auraOpacity = Math.min(0.82, (0.16 + resonance * 0.54 + chimePulse * 0.32) * lvScale);
+      const auraOpacity = Math.min(0.82, (0.16 + resonance * 0.54 + chimePulse * 0.32) * extScale);
       auraSprite.visible = auraOpacity > 0.02;
       auraSpriteMat.opacity = auraOpacity;
-      auraSprite.scale.setScalar((2.35 + resonance * 0.72 + chimePulse * 0.38 + Math.sin(t * 2.2) * 0.08) * lvScale);
+      auraSprite.scale.setScalar((2.35 + resonance * 0.72 + chimePulse * 0.38 + Math.sin(t * 2.2) * 0.08) * extScale);
 
       // Step expanding soft singing-bowl glow pulses
       for (let i = 0; i < rippleWaves.length; i++) {
@@ -1659,24 +1717,12 @@ function createLavenderPlugin(host: MascotHost, initiallyActive: boolean): Masco
         }
         const u = w.age / w.duration;
         const ease = 1 - Math.pow(1 - u, 2.6);
-        const s = (0.76 + ease * (w.maxScale - 0.76)) * lvScale;
-        const alpha = Math.pow(1 - u, 1.45) * Math.min(1, u * 9.0) * lvScale;
+        const s = (0.76 + ease * (w.maxScale - 0.76)) * extScale;
+        const alpha = Math.pow(1 - u, 1.45) * Math.min(1, u * 9.0) * extScale;
         w.glowSprite.visible = alpha > 0.015;
         w.glowSprite.position.set(0, PAD_Y, -0.44);
         w.glowSprite.scale.setScalar(s * 2.32);
         w.glowMat.opacity = alpha * 0.78;
-      }
-
-      // 5. Core harmonic breathing glow (only while Lavender is the active theme)
-      if (active) {
-        const breathe = 0.5 + 0.5 * Math.sin(t * (1.85 + resonance * 1.4));
-        const glowAmt = Math.min(1, resonance * 0.85 + chimePulse * 0.45);
-        host.coreMaterial.color.copy(baseCoreColor).lerp(nirvanaCoreColor, glowAmt * 0.7);
-        host.coreMaterial.emissive.copy(baseCoreEmissive).lerp(nirvanaCoreEmissive, glowAmt * 0.82);
-        host.coreMaterial.emissiveIntensity =
-          SPEC.coreEmissiveIntensity * (1 + 0.14 * breathe + resonance * 1.35 + chimePulse * 0.85);
-        host.eerieLight.intensity = 0.75 + 0.28 * breathe + resonance * 2.1 + chimePulse * 1.4;
-        host.eerieLight.color.copy(baseLightColor).lerp(goldLightColor, Math.min(1, resonance * 0.72 + chimePulse * 0.42));
       }
 
       // 6. Living Provence Butterflies (perched on bouquet → soaring figure-8 flight → twin Nirvana duet!)
@@ -1726,7 +1772,7 @@ function createLavenderPlugin(host: MascotHost, initiallyActive: boolean): Masco
         bflyFlightBlend > 0.2
           ? 0.22 + Math.sin(bflyWingPhase) * 0.72
           : 0.34 + (0.5 + 0.5 * Math.sin(bflyWingPhase)) * (isHovered ? 0.58 : 0.42);
-      updateButterflyRig(mainButterfly, flapAngle, 1.15 * lvScale);
+      updateButterflyRig(mainButterfly, flapAngle, 1.15 * extScale);
 
       // Nirvana Twin Butterfly (mirrored champagne-gold duet!)
       if (twinTimer > 0) {
@@ -1734,7 +1780,7 @@ function createLavenderPlugin(host: MascotHost, initiallyActive: boolean): Masco
         twinOrbitPhase -= dt * (1.55 + resonance * 0.5);
         const fadeIn = Math.min(1, (4.6 - twinTimer) / 0.45);
         const fadeOut = Math.min(1, twinTimer / 0.65);
-        const twinScale = 1.04 * fadeIn * fadeOut * lvScale;
+        const twinScale = 1.04 * fadeIn * fadeOut * extScale;
         if (twinScale > 0.02) {
           const tx = Math.sin(twinOrbitPhase) * 1.44;
           const ty = 0.22 + Math.cos(twinOrbitPhase * 2.0) * 0.56;
@@ -1815,7 +1861,7 @@ function createLavenderPlugin(host: MascotHost, initiallyActive: boolean): Masco
         }
 
         for (let i = 0; i < activeBlooms.length; i++) {
-          writeBloomMatrix(i, activeBlooms[i]!, lvScale);
+          writeBloomMatrix(i, activeBlooms[i]!, extScale);
         }
         bloomCalyxMesh.count = activeBlooms.length;
         bloomCrownMesh.count = activeBlooms.length;
@@ -1849,10 +1895,10 @@ function createLavenderPlugin(host: MascotHost, initiallyActive: boolean): Masco
         m.position.set(x, y, z);
         if (isGold) {
           const twinkle = 0.72 + 0.32 * Math.sin(t * 3.4 + phase * 2.1);
-          m.scale.setScalar(baseScale * twinkle * lvScale);
+          m.scale.setScalar(baseScale * twinkle * extScale);
         } else {
           m.rotation.set(t * 0.8 + phase, t * 0.65, Math.sin(t * 1.1 + phase) * 0.6);
-          m.scale.setScalar(baseScale * lvScale);
+          m.scale.setScalar(baseScale * extScale);
         }
       }
 
@@ -1875,23 +1921,27 @@ function createLavenderPlugin(host: MascotHost, initiallyActive: boolean): Masco
         s.z += s.vz * dt;
         const twinkle = 0.75 + 0.25 * Math.sin(t * 16 + s.seed);
         m.position.set(s.x, s.y, s.z);
-        m.scale.setScalar(s.baseScale * Math.sin(u * Math.PI) * twinkle * lvScale);
+        m.scale.setScalar(s.baseScale * Math.sin(u * Math.PI) * twinkle * extScale);
       }
     },
-    snapToRest(_now: number, _activeExpression: Expression) {
+    snapToRest(_now: number, _activeExpression: Expression, surroundingsArg?: number) {
+      const surr = surroundingsArg ?? (isCompact ? 0 : 1);
+      lastSurroundings = surr;
       const lvScale = propsSpring.target;
       propsSpring.value = lvScale;
       propsSpring.velocity = 0;
       const show = lvScale > 0.015;
+      const showExt = show && surr > 0.001;
+      const extScale = lvScale * surr;
       bouquet.visible = show;
       blushGroup.visible = show;
-      candleGroup.visible = show;
+      candleGroup.visible = showExt;
       incenseGroup.visible = false;
-      haloGroup.visible = show;
+      haloGroup.visible = showExt;
       ripplesGroup.visible = false;
-      mainButterfly.root.visible = show;
+      mainButterfly.root.visible = showExt;
       twinButterfly.root.visible = false;
-      ambientGroup.visible = show;
+      ambientGroup.visible = showExt;
       sparksGroup.visible = false;
 
       if (!show) {
@@ -1905,32 +1955,34 @@ function createLavenderPlugin(host: MascotHost, initiallyActive: boolean): Masco
       bouquet.rotation.set(bouquetBaseRotX, bouquetBaseRotY, bouquetBaseRotZ);
       blushMat.opacity = 0.22 * lvScale;
 
-      candleGroup.position.copy(candleBasePos);
-      candleGroup.rotation.set(0.08, -0.28, -0.06);
-      candleGroup.scale.setScalar(lvScale * 0.92);
-      flamePivot.scale.setScalar(1);
-      flamePivot.rotation.set(0, 0, 0);
-      candleHaloMat.opacity = 0.62 * lvScale;
-      candleHalo.scale.setScalar(0.66 * lvScale);
+      if (showExt) {
+        candleGroup.position.copy(candleBasePos);
+        candleGroup.rotation.set(0.08, -0.28, -0.06);
+        candleGroup.scale.setScalar(extScale * 0.92);
+        flamePivot.scale.setScalar(1);
+        flamePivot.rotation.set(0, 0, 0);
+        candleHaloMat.opacity = 0.62 * extScale;
+        candleHalo.scale.setScalar(0.66 * extScale);
 
-      haloGroup.position.set(0, PAD_Y, -0.56);
-      auraSprite.visible = true;
-      auraSpriteMat.opacity = 0.22 * lvScale;
-      auraSprite.scale.setScalar(2.4 * lvScale);
+        haloGroup.position.set(0, PAD_Y, -0.56);
+        auraSprite.visible = true;
+        auraSpriteMat.opacity = 0.22 * extScale;
+        auraSprite.scale.setScalar(2.4 * extScale);
 
-      updatePerchWorldPos();
-      mainButterfly.root.position.copy(perchWorldPos);
-      mainButterfly.root.quaternion.copy(bouquetWorldQuat);
-      mainButterfly.root.rotateX(0.45);
-      mainButterfly.root.rotateY(0.28);
-      mainButterfly.root.rotateZ(-0.22);
-      updateButterflyRig(mainButterfly, 0.56, 1.15 * lvScale);
+        updatePerchWorldPos();
+        mainButterfly.root.position.copy(perchWorldPos);
+        mainButterfly.root.quaternion.copy(bouquetWorldQuat);
+        mainButterfly.root.rotateX(0.45);
+        mainButterfly.root.rotateY(0.28);
+        mainButterfly.root.rotateZ(-0.22);
+        updateButterflyRig(mainButterfly, 0.56, 1.15 * extScale);
 
-      for (let i = 0; i < AMBIENT_LANES.length; i++) {
-        const lane = AMBIENT_LANES[i]!;
-        const m = ambientMeshes[i]!;
-        m.position.set(lane[0], lane[1], lane[2]);
-        m.scale.setScalar(lane[8] * lvScale);
+        for (let i = 0; i < AMBIENT_LANES.length; i++) {
+          const lane = AMBIENT_LANES[i]!;
+          const m = ambientMeshes[i]!;
+          m.position.set(lane[0], lane[1], lane[2]);
+          m.scale.setScalar(lane[8] * extScale);
+        }
       }
 
       if (active) {

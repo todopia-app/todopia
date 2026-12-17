@@ -1,11 +1,15 @@
 import { Color, type InstancedMesh, type Object3D } from "three";
 import { describe, expect, it } from "vitest";
 import { christmasTheme } from "./christmas";
+import { espressoTheme } from "./espresso";
 import { forestTheme } from "./forest";
 import { halloweenTheme } from "./halloween";
+import { lavenderTheme } from "./lavender";
 import { midnightTheme } from "./midnight";
 import { nordicTheme } from "./nordic";
 import { oledTheme } from "./oled";
+import { oliveTheme } from "./olive";
+import { sakuraTheme } from "./sakura";
 import { createFrameEffects, createFrameInput, createMockHost } from "./compact-test-helpers";
 
 function luminance(hex: number): number {
@@ -375,6 +379,288 @@ describe("mascot themes compact mode", () => {
         expect(compass.visible).toBe(true);
         plugin.snapToRest?.(2000, "neutral", 1);
         expect(halo.visible).toBe(true);
+      } finally {
+        plugin.dispose();
+        cleanup();
+      }
+    });
+  });
+
+  describe("olive", () => {
+    it("hides cruet, pour, orbiting drops, belly olives, fx, aura, and rivulets in compact while keeping bough and baseline oil", () => {
+      const { host, setCompact, cleanup } = createMockHost(true);
+      const plugin = oliveTheme.createPlugin!(host, true);
+      try {
+        // spinPivot: [padMesh, faceGroup, oilLiquidMesh, internalBubblesMesh, bellyOlivesGroup, overflowRivuletsMesh, boughAnchor]
+        const oilLiquidMesh = host.spinPivot.children[2]!;
+        const internalBubblesMesh = host.spinPivot.children[3]!;
+        const bellyOlivesGroup = host.spinPivot.children[4]!;
+        const overflowRivuletsMesh = host.spinPivot.children[5]!;
+        const boughAnchor = host.spinPivot.children[6]!;
+        // mascotRoot: [spinPivot, cruetAnchor, pourStreamMesh, orbsGroup, fxGroup, auraSprite]
+        const cruetAnchor = host.mascotRoot.children[1]!;
+        const pourStreamMesh = host.mascotRoot.children[2]!;
+        const orbsGroup = host.mascotRoot.children[3]!;
+        const fxGroup = host.mascotRoot.children[4]!;
+        const auraSprite = host.mascotRoot.children[5]!;
+        const gulpMouthGroup = host.faceGroup.children[host.faceGroup.children.length - 5]!;
+
+        expect(boughAnchor.visible).toBe(true);
+        expect(oilLiquidMesh.visible).toBe(true);
+        expect(internalBubblesMesh.visible).toBe(true);
+        expect(bellyOlivesGroup.visible).toBe(false);
+        expect(overflowRivuletsMesh.visible).toBe(false);
+        expect(cruetAnchor.visible).toBe(false);
+        expect(pourStreamMesh.visible).toBe(false);
+        expect(orbsGroup.visible).toBe(false);
+        expect(fxGroup.visible).toBe(false);
+        expect(auraSprite.visible).toBe(false);
+        expect(gulpMouthGroup.visible).toBe(false);
+
+        expect(plugin.onClick?.(1, 1000, 160, 160)).toBe(false);
+        plugin.onActivateSpin?.(1000);
+        plugin.onFrame(createFrameInput({ compact: true, surroundings: 0 }), createFrameEffects());
+        expect(cruetAnchor.visible).toBe(false);
+        expect(orbsGroup.visible).toBe(false);
+        expect(bellyOlivesGroup.visible).toBe(false);
+
+        // Reveal in big mode and feed an olive (clickCount=2 keyboard olive toss)
+        setCompact(false);
+        plugin.onCompactChange?.(false);
+        plugin.onFrame(createFrameInput({ compact: false, surroundings: 1 }), createFrameEffects());
+        expect(cruetAnchor.visible).toBe(true);
+        expect(orbsGroup.visible).toBe(true);
+        expect(plugin.onClick?.(2, 1200)).toBe(true);
+        for (let i = 0; i < 40; i++) {
+          plugin.onFrame(createFrameInput({ now: 1200 + i * 16, compact: false, surroundings: 1 }), createFrameEffects());
+        }
+        expect(bellyOlivesGroup.visible).toBe(true);
+
+        // Return to compact resets eaten belly olives and hides exterior
+        setCompact(true);
+        plugin.onCompactChange?.(true);
+        plugin.onFrame(createFrameInput({ compact: true, surroundings: 0 }), createFrameEffects());
+        expect(bellyOlivesGroup.visible).toBe(false);
+        expect(cruetAnchor.visible).toBe(false);
+        expect(orbsGroup.visible).toBe(false);
+        expect(auraSprite.visible).toBe(false);
+
+        // Re-open restores cruet & orbs cleanly with empty belly olives
+        setCompact(false);
+        plugin.onCompactChange?.(false);
+        plugin.onFrame(createFrameInput({ compact: false, surroundings: 1 }), createFrameEffects());
+        expect(cruetAnchor.visible).toBe(true);
+        expect(orbsGroup.visible).toBe(true);
+        expect(bellyOlivesGroup.visible).toBe(false);
+
+        plugin.snapToRest?.(2000, "neutral", 0);
+        expect(cruetAnchor.visible).toBe(false);
+        expect(boughAnchor.visible).toBe(true);
+        plugin.snapToRest?.(2000, "neutral", 1);
+        expect(cruetAnchor.visible).toBe(true);
+      } finally {
+        plugin.dispose();
+        cleanup();
+      }
+    });
+  });
+
+  describe("espresso", () => {
+    it("hides pitcher, pour, orbiting beans, steam, fx, and surface marks in compact while keeping cup and crema bubbles", () => {
+      const { host, setCompact, cleanup } = createMockHost(true);
+      const plugin = espressoTheme.createPlugin!(host, true);
+      try {
+        // spinPivot: [padMesh, faceGroup, cup, pitcher, pourStreamInstanced, steamGroup, internalBubblesMesh, surfaceMarksGroup]
+        const cup = host.spinPivot.children[2]!;
+        const pitcher = host.spinPivot.children[3]!;
+        const pourStreamInstanced = host.spinPivot.children[4]!;
+        const steamGroup = host.spinPivot.children[5]!;
+        const internalBubblesMesh = host.spinPivot.children[6]!;
+        const surfaceMarksGroup = host.spinPivot.children[7]!;
+        // mascotRoot: [spinPivot, beansGroup, fxGroup]
+        const beansGroup = host.mascotRoot.children[1]!;
+        const fxGroup = host.mascotRoot.children[2]!;
+
+        expect(cup.visible).toBe(true);
+        expect(internalBubblesMesh.visible).toBe(true);
+        expect(pitcher.visible).toBe(false);
+        expect(pourStreamInstanced.visible).toBe(false);
+        expect(steamGroup.visible).toBe(false);
+        expect(surfaceMarksGroup.visible).toBe(false);
+        expect(beansGroup.visible).toBe(false);
+        expect(fxGroup.visible).toBe(false);
+
+        expect(plugin.onClick?.(1, 1000, 160, 160)).toBe(false);
+        plugin.onActivateSpin?.(1000);
+        plugin.onFrame(createFrameInput({ compact: true, surroundings: 0 }), createFrameEffects());
+        expect(pitcher.visible).toBe(false);
+        expect(beansGroup.visible).toBe(false);
+        expect(steamGroup.visible).toBe(false);
+
+        // Reveal in big mode and stamp body / crack bean
+        setCompact(false);
+        plugin.onCompactChange?.(false);
+        plugin.onFrame(createFrameInput({ compact: false, surroundings: 1 }), createFrameEffects());
+        expect(pitcher.visible).toBe(true);
+        expect(beansGroup.visible).toBe(true);
+        expect(steamGroup.visible).toBe(true);
+        expect(plugin.onClick?.(1, 1200, 160, 160)).toBe(true);
+        plugin.onFrame(createFrameInput({ now: 1216, compact: false, surroundings: 1 }), createFrameEffects());
+
+        // Return to compact clears marks/beans/FX and hides exterior
+        setCompact(true);
+        plugin.onCompactChange?.(true);
+        plugin.onFrame(createFrameInput({ compact: true, surroundings: 0 }), createFrameEffects());
+        expect(pitcher.visible).toBe(false);
+        expect(beansGroup.visible).toBe(false);
+        expect(steamGroup.visible).toBe(false);
+        expect(surfaceMarksGroup.visible).toBe(false);
+        expect(fxGroup.visible).toBe(false);
+
+        // Re-open restores pitcher, beans & steam cleanly
+        setCompact(false);
+        plugin.onCompactChange?.(false);
+        plugin.onFrame(createFrameInput({ compact: false, surroundings: 1 }), createFrameEffects());
+        expect(pitcher.visible).toBe(true);
+        expect(beansGroup.visible).toBe(true);
+        expect(steamGroup.visible).toBe(true);
+
+        plugin.snapToRest?.(2000, "neutral", 0);
+        expect(pitcher.visible).toBe(false);
+        expect(cup.visible).toBe(true);
+        plugin.snapToRest?.(2000, "neutral", 1);
+        expect(pitcher.visible).toBe(true);
+      } finally {
+        plugin.dispose();
+        cleanup();
+      }
+    });
+  });
+
+  describe("sakura", () => {
+    it("hides furin, wind petals, pollen, aura, and surface blooms in compact while keeping sakura bough", () => {
+      const { host, setCompact, cleanup } = createMockHost(true);
+      const plugin = sakuraTheme.createPlugin!(host, true);
+      try {
+        // spinPivot: [padMesh, faceGroup, boughAnchor, surfaceBloomMesh, surfaceCenterMesh]
+        const boughAnchor = host.spinPivot.children[2]!;
+        const surfaceBloomMesh = host.spinPivot.children[3]!;
+        const surfaceCenterMesh = host.spinPivot.children[4]!;
+        // mascotRoot: [spinPivot, furinAnchor, windPetalMesh, ...chimeWaves, pollenGroup]
+        const furinAnchor = host.mascotRoot.children[1]!;
+        const windPetalMesh = host.mascotRoot.children[2]!;
+        const pollenGroup = host.mascotRoot.children.at(-1)!;
+        const auraSprite = host.scene.children[1]!;
+
+        expect(boughAnchor.visible).toBe(true);
+        expect(furinAnchor.visible).toBe(false);
+        expect(windPetalMesh.visible).toBe(false);
+        expect(pollenGroup.visible).toBe(false);
+        expect(auraSprite.visible).toBe(false);
+        expect(surfaceBloomMesh.visible).toBe(false);
+        expect(surfaceCenterMesh.visible).toBe(false);
+
+        expect(plugin.onClick?.(1, 1000, 160, 160)).toBe(false);
+        plugin.onActivateSpin?.(1000);
+        plugin.onFrame(createFrameInput({ compact: true, surroundings: 0 }), createFrameEffects());
+        expect(furinAnchor.visible).toBe(false);
+        expect(windPetalMesh.visible).toBe(false);
+        expect(surfaceBloomMesh.visible).toBe(false);
+
+        // Reveal in big mode and bloom on crystal
+        setCompact(false);
+        plugin.onCompactChange?.(false);
+        plugin.onFrame(createFrameInput({ compact: false, surroundings: 1 }), createFrameEffects());
+        expect(furinAnchor.visible).toBe(true);
+        expect(windPetalMesh.visible).toBe(true);
+        expect(plugin.onClick?.(1, 1200)).toBe(true);
+        plugin.onFrame(createFrameInput({ now: 1216, compact: false, surroundings: 1 }), createFrameEffects());
+        expect(surfaceBloomMesh.visible).toBe(true);
+
+        // Return to compact clears surface blooms and hides exterior
+        setCompact(true);
+        plugin.onCompactChange?.(true);
+        plugin.onFrame(createFrameInput({ compact: true, surroundings: 0 }), createFrameEffects());
+        expect(furinAnchor.visible).toBe(false);
+        expect(windPetalMesh.visible).toBe(false);
+        expect(surfaceBloomMesh.visible).toBe(false);
+        expect(auraSprite.visible).toBe(false);
+
+        // Re-open restores wind petals & furin cleanly without stale blooms
+        setCompact(false);
+        plugin.onCompactChange?.(false);
+        plugin.onFrame(createFrameInput({ compact: false, surroundings: 1 }), createFrameEffects());
+        expect(furinAnchor.visible).toBe(true);
+        expect(windPetalMesh.visible).toBe(true);
+        expect(surfaceBloomMesh.visible).toBe(false);
+
+        plugin.snapToRest?.(2000, "neutral", 0);
+        expect(furinAnchor.visible).toBe(false);
+        expect(boughAnchor.visible).toBe(true);
+        plugin.snapToRest?.(2000, "neutral", 1);
+        expect(furinAnchor.visible).toBe(true);
+      } finally {
+        plugin.dispose();
+        cleanup();
+      }
+    });
+  });
+
+  describe("lavender", () => {
+    it("hides candle, incense, halo, ripples, butterflies, ambient motes, sparks, and surface florets in compact while keeping bouquet", () => {
+      const { host, setCompact, cleanup } = createMockHost(true);
+      const plugin = lavenderTheme.createPlugin!(host, true);
+      try {
+        // spinPivot: [padMesh, faceGroup, bouquet, bloomCalyxMesh, bloomCrownMesh, bloomCenterMesh]
+        const bouquet = host.spinPivot.children[2]!;
+        const bloomCalyxMesh = host.spinPivot.children[3]!;
+        const bloomCrownMesh = host.spinPivot.children[4]!;
+        const bloomCenterMesh = host.spinPivot.children[5]!;
+        // scene: [mascotRoot, candleGroup, incenseGroup, haloGroup, ripplesGroup, mainButterfly, twinButterfly, ambientGroup, sparksGroup]
+        const exteriorScene = host.scene.children.slice(1);
+
+        expect(bouquet.visible).toBe(true);
+        expect(bloomCalyxMesh.visible).toBe(false);
+        expect(bloomCrownMesh.visible).toBe(false);
+        expect(bloomCenterMesh.visible).toBe(false);
+        expect(anyChildVisible(exteriorScene)).toBe(false);
+
+        expect(plugin.onClick?.(1, 1000, 160, 160)).toBe(false);
+        plugin.onActivateSpin?.(1000);
+        plugin.onFrame(createFrameInput({ compact: true, surroundings: 0 }), createFrameEffects());
+        expect(anyChildVisible(exteriorScene)).toBe(false);
+        expect(bloomCrownMesh.visible).toBe(false);
+
+        // Reveal in big mode and click singing bowl to bloom florets
+        setCompact(false);
+        plugin.onCompactChange?.(false);
+        plugin.onFrame(createFrameInput({ compact: false, surroundings: 1 }), createFrameEffects());
+        expect(exteriorScene[0]!.visible).toBe(true); // candleGroup
+        expect(exteriorScene[4]!.visible).toBe(true); // mainButterfly
+        expect(plugin.onClick?.(1, 1200)).toBe(true);
+        plugin.onFrame(createFrameInput({ now: 1216, compact: false, surroundings: 1 }), createFrameEffects());
+        expect(bloomCrownMesh.visible).toBe(true);
+
+        // Return to compact clears florets and hides exterior
+        setCompact(true);
+        plugin.onCompactChange?.(true);
+        plugin.onFrame(createFrameInput({ compact: true, surroundings: 0 }), createFrameEffects());
+        expect(anyChildVisible(exteriorScene)).toBe(false);
+        expect(bloomCrownMesh.visible).toBe(false);
+
+        // Re-open restores candle & butterfly cleanly without stale florets
+        setCompact(false);
+        plugin.onCompactChange?.(false);
+        plugin.onFrame(createFrameInput({ compact: false, surroundings: 1 }), createFrameEffects());
+        expect(exteriorScene[0]!.visible).toBe(true);
+        expect(exteriorScene[4]!.visible).toBe(true);
+        expect(bloomCrownMesh.visible).toBe(false);
+
+        plugin.snapToRest?.(2000, "neutral", 0);
+        expect(anyChildVisible(exteriorScene)).toBe(false);
+        expect(bouquet.visible).toBe(true);
+        plugin.snapToRest?.(2000, "neutral", 1);
+        expect(exteriorScene[0]!.visible).toBe(true);
       } finally {
         plugin.dispose();
         cleanup();

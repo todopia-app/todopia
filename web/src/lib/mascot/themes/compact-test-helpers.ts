@@ -14,8 +14,14 @@ import { DEFAULT_DARK_SPEC } from "./default";
 import type { Expression, FrameEffects, FrameInput, MascotHost, Spring1D } from "../types";
 
 export function installCanvasStub(): void {
-  if (typeof globalThis.document !== "undefined") return;
   const noop = () => {};
+  if (typeof globalThis.window === "undefined") {
+    (globalThis as { window?: unknown }).window = {
+      addEventListener: noop,
+      removeEventListener: noop,
+    };
+  }
+  if (typeof globalThis.document !== "undefined") return;
   const grad = { addColorStop: noop };
   const ctx2d = {
     fillStyle: "",
@@ -108,6 +114,8 @@ export function createMockHost(initialCompact: boolean): MockHostBundle {
 
   const canvas = {
     getBoundingClientRect: () => ({ left: 0, top: 0, width: 320, height: 320, right: 320, bottom: 320 }),
+    addEventListener: () => {},
+    removeEventListener: () => {},
   } as unknown as HTMLCanvasElement;
 
   const eerieLight = new PointLight(0xffffff, 1, 5.5);

@@ -688,7 +688,10 @@ function createEspressoPlugin(host: MascotHost, initiallyActive: boolean): Masco
   pitcher.position.copy(pitcherRestPos);
   pitcher.rotation.set(pitcherRestRot.x, pitcherRestRot.y, pitcherRestRot.z);
   pitcher.scale.setScalar(0.95);
-  pitcher.visible = initiallyActive;
+  let isCompact = host.isCompact();
+  let lastSurroundings = isCompact ? 0 : 1;
+  const showInitialExterior = initiallyActive && !isCompact;
+  pitcher.visible = showInitialExterior;
 
   const pitcherHitTargets = [pitcherBodyMesh, pitcherHandle, pitcherSpout];
 
@@ -731,7 +734,7 @@ function createEspressoPlugin(host: MascotHost, initiallyActive: boolean): Masco
     steamGroup.add(mesh);
   }
   steamGroup.position.set(cupBaseX - 0.02, cupBaseY + 0.16, cupBaseZ);
-  steamGroup.visible = initiallyActive;
+  steamGroup.visible = showInitialExterior;
 
   // ---------------------------------------------------------------------------
   // 4. Internal rising golden crema micro-bubbles inside the crystal body
@@ -761,7 +764,7 @@ function createEspressoPlugin(host: MascotHost, initiallyActive: boolean): Masco
   disposables.push(stampHeartGeo, stampRingGeo);
 
   const surfaceMarksGroup = new Group();
-  surfaceMarksGroup.visible = initiallyActive;
+  surfaceMarksGroup.visible = showInitialExterior;
   const surfaceMarks: SurfaceMark[] = [];
   for (let i = 0; i < MAX_SURFACE_MARKS; i++) {
     const mat = new MeshStandardMaterial({
@@ -852,11 +855,11 @@ function createEspressoPlugin(host: MascotHost, initiallyActive: boolean): Masco
       worldPos: new Vector3(),
     });
   }
-  beansGroup.visible = initiallyActive;
+  beansGroup.visible = showInitialExterior;
 
   // Tumbling cracked bean halves pool
   const fxGroup = new Group();
-  fxGroup.visible = initiallyActive;
+  fxGroup.visible = showInitialExterior;
   const beanHalves: BeanHalfParticle[] = [];
   for (let i = 0; i < MAX_BEAN_HALVES; i++) {
     const mesh = new Mesh(beanHalfGeo, beanHalfMat);
@@ -926,7 +929,7 @@ function createEspressoPlugin(host: MascotHost, initiallyActive: boolean): Masco
   // Golden roast & aroma sparks (InstancedMesh)
   const sparksMesh = new InstancedMesh(sparkGeo, sparkMat, MAX_SPARKS);
   sparksMesh.frustumCulled = false;
-  sparksMesh.visible = initiallyActive;
+  sparksMesh.visible = showInitialExterior;
   const sparks: AromaSpark[] = [];
   for (let i = 0; i < MAX_SPARKS; i++) {
     sparks.push({
@@ -1629,15 +1632,54 @@ function createEspressoPlugin(host: MascotHost, initiallyActive: boolean): Masco
     }
   }
 
-  function applyReducedMotionRest() {
-    const show = propsSpring.value > 0.02;
-    cup.visible = show;
-    pitcher.visible = show;
-    steamGroup.visible = show;
-    beansGroup.visible = show;
-    internalBubblesMesh.visible = false;
+  function resetEspressoExteriorState() {
+    brewCharge = 0;
+    pourStartedAt = -10000;
+    pourArtSwitched = true;
+    rushStartedAt = -10000;
+    rushHeartCooldown = 0;
+    rushDizzyApplied = false;
     pourStreamInstanced.visible = false;
-    surfaceMarksGroup.visible = show;
+    cremaRippleMesh.visible = false;
+    for (const m of surfaceMarks) {
+      m.active = false;
+      m.mesh.visible = false;
+    }
+    for (const b of beans) {
+      b.crackedAt = 0;
+      b.hoverSpring.target = 0;
+      b.nudgeVel.set(0, 0, 0);
+      b.spinBoost = 0;
+      b.group.visible = true;
+    }
+    for (const h of beanHalves) {
+      h.active = false;
+      h.mesh.visible = false;
+    }
+    for (const arc of shotArcs) {
+      arc.active = false;
+      arc.mesh.visible = false;
+    }
+    for (const fh of floatingHearts) {
+      fh.active = false;
+      fh.mesh.visible = false;
+    }
+    for (const sp of sparks) sp.active = false;
+    sparksMesh.visible = false;
+  }
+
+  function applyReducedMotionRest(surr = lastSurroundings) {
+    lastSurroundings = surr;
+    const show = propsSpring.value > 0.02;
+    const showExt = show && surr > 0.001;
+    const extScale = propsSpring.value * surr;
+    cup.visible = show;
+    internalBubblesMesh.visible = show;
+    pitcher.visible = showExt;
+    steamGroup.visible = showExt;
+    beansGroup.visible = showExt;
+    pourStreamInstanced.visible = false;
+    surfaceMarksGroup.visible = showExt;
     fxGroup.visible = false;
     cremaRippleMesh.visible = false;
 
@@ -1649,19 +1691,24 @@ function createEspressoPlugin(host: MascotHost, initiallyActive: boolean): Masco
 
     pitcher.position.copy(pitcherRestPos);
     pitcher.rotation.set(pitcherRestRot.x, pitcherRestRot.y, pitcherRestRot.z);
-    pitcher.scale.setScalar(propsSpring.value * 0.95);
+    pitcher.scale.setScalar(extScale * 0.95);
     spoutBead.scale.setScalar(0);
 
     steamGroup.position.set(cupBaseX - 0.02, cupBaseY + 0.16, cupBaseZ);
     steamWindX = 0;
     steamWindY = 0;
     if (show) {
-      updateSteamAndBeans(propsSpring.value, 0.8, 0, 0, 0.016, performance.now());
+      updateInternalCremaBubbles(propsSpring.value, 0, 0, 0.016);
+    }
+    if (showExt) {
+      updateSteamAndBeans(extScale, 0.8, 0, 0, 0.016, performance.now());
     }
   }
 
   if (initiallyActive) {
-    updateSteamAndBeans(1, 0.4, 0, 0, 0.016, performance.now());
+    if (showInitialExterior) {
+      updateSteamAndBeans(1, 0.4, 0, 0, 0.016, performance.now());
+    }
     updateInternalCremaBubbles(1, 0, 0, 0.016);
   }
 
@@ -1685,12 +1732,20 @@ function createEspressoPlugin(host: MascotHost, initiallyActive: boolean): Masco
       if (immediate) {
         propsSpring.value = propsSpring.target;
         propsSpring.velocity = 0;
-        applyReducedMotionRest();
+        applyReducedMotionRest(lastSurroundings);
+      }
+    },
+    onCompactChange(compact) {
+      isCompact = compact;
+      if (compact) {
+        pitcherHoverSpring.target = 0;
+        hoveredBeanIdx = -1;
+        hoveredPitcher = false;
       }
     },
     onActivateSpin(now) {
       caffeineBuzzSpring.value = 1.0;
-      triggerPour(now, false);
+      if (!isCompact) triggerPour(now, false);
     },
     onNudge() {
       caffeineBuzzSpring.value = Math.min(1.1, caffeineBuzzSpring.value + 0.6);
@@ -1698,7 +1753,7 @@ function createEspressoPlugin(host: MascotHost, initiallyActive: boolean): Masco
       cupHopSpring.velocity += 2.2;
     },
     hitTestInteractive(clientX, clientY) {
-      if (!active || !clientToNdc(clientX, clientY, pointerNdc)) return false;
+      if (isCompact || !active || !clientToNdc(clientX, clientY, pointerNdc)) return false;
       host.scene.updateMatrixWorld(true);
       if (findBeanAtNdc(pointerNdc) >= 0) return true;
       raycaster.setFromCamera(pointerNdc, host.camera);
@@ -1708,6 +1763,7 @@ function createEspressoPlugin(host: MascotHost, initiallyActive: boolean): Masco
       );
     },
     onClick(clickCount, now, clientX, clientY) {
+      if (isCompact) return false;
       idleAfterLeaveSec = 0;
 
       const hasPointer =
@@ -1822,6 +1878,7 @@ function createEspressoPlugin(host: MascotHost, initiallyActive: boolean): Masco
       stirAngle += (mx - my * 0.5) * 0.08;
       caffeineBuzzSpring.value = Math.min(1.15, caffeineBuzzSpring.value + speed * 0.008);
 
+      if (isCompact) return;
       // Fast flicks sling coffee beans outward & release warm golden aroma sparks
       if (speed > 12) {
         const fling = Math.min(2.6, speed * 0.045);
@@ -1841,8 +1898,10 @@ function createEspressoPlugin(host: MascotHost, initiallyActive: boolean): Masco
       sound.setViewportVisible(visible);
     },
     onFrame(frame, out) {
-      const { now, t, dt, isHovered, isDragging, reducedMotion } = frame;
+      const { now, t, dt, isHovered, isDragging, reducedMotion, compact, surroundings } = frame;
       reducedMotionActive = reducedMotion;
+      isCompact = compact;
+      lastSurroundings = surroundings;
 
       const espressoScale = Math.max(0, stepSpring(propsSpring, 195, 14, dt));
       const caffeineBuzz = Math.max(0, stepSpring(caffeineBuzzSpring, 75, 6.2, dt));
@@ -1867,23 +1926,31 @@ function createEspressoPlugin(host: MascotHost, initiallyActive: boolean): Masco
       }
 
       const show = espressoScale > 0.015;
+      const showExt = show && surroundings > 0.001;
+      const extScale = espressoScale * surroundings;
       cup.visible = show;
-      pitcher.visible = show;
-      steamGroup.visible = show;
-      beansGroup.visible = show;
-      surfaceMarksGroup.visible = show;
-      fxGroup.visible = show;
+      internalBubblesMesh.visible = show;
+      pitcher.visible = showExt;
+      steamGroup.visible = showExt;
+      beansGroup.visible = showExt;
+      surfaceMarksGroup.visible = showExt;
+      fxGroup.visible = showExt;
 
       if (!show) {
-        internalBubblesMesh.visible = false;
-        pourStreamInstanced.visible = false;
+        resetEspressoExteriorState();
         return;
       }
 
+      if (!showExt) {
+        resetEspressoExteriorState();
+      }
+
       // Evaluate Double-Shot Barista Rush climax
-      const rushAge = (now - rushStartedAt) * 0.001;
-      const rush = evaluateBaristaRush(rushAge, ESPRESSO_RUSH_DURATION_S);
-      if (rush.active) {
+      const rushAge = showExt ? (now - rushStartedAt) * 0.001 : 1e9;
+      const rush = showExt
+        ? evaluateBaristaRush(rushAge, ESPRESSO_RUSH_DURATION_S)
+        : { active: false, phase: "idle" as const, intensity: 0, coreGlow: 0, jitterAmp: 0, orbitBoost: 0 };
+      if (showExt && rush.active) {
         rushHeartCooldown -= dt;
         if (rushHeartCooldown <= 0) {
           rushHeartCooldown = 0.16;
@@ -1897,7 +1964,7 @@ function createEspressoPlugin(host: MascotHost, initiallyActive: boolean): Masco
         }
       }
 
-      const brewNorm = rush.active ? 1 : brewCharge / ESPRESSO_RUSH_THRESHOLD;
+      const brewNorm = showExt ? (rush.active ? 1 : brewCharge / ESPRESSO_RUSH_THRESHOLD) : 0;
 
       // Subtle energetic caffeine buzz + Barista Rush turbo wiggle
       const totalJitter = Math.max(0, caffeineBuzz - 0.16) * 0.024 + rush.jitterAmp;
@@ -1957,17 +2024,20 @@ function createEspressoPlugin(host: MascotHost, initiallyActive: boolean): Masco
         );
       }
 
-      steamGroup.position.set(cupBaseX - 0.02, cup.position.y + 0.16, cupBaseZ);
-      steamClock += dt * (1 + caffeineBuzz * 2.2 + rush.intensity * 2.8 + effectiveStir * 1.2);
-      orbitClock += dt * (1 + rush.orbitBoost);
-
-      updatePourAndPitcher(espressoScale, t, now, rush.intensity, dt);
-      updateSteamAndBeans(espressoScale, steamClock, caffeineBuzz, rush.intensity, dt, now);
       updateInternalCremaBubbles(espressoScale, effectiveStir + rush.intensity * 1.4, brewNorm, dt);
-      updateParticles(espressoScale, dt, now);
+
+      if (showExt) {
+        steamGroup.position.set(cupBaseX - 0.02, cup.position.y + 0.16, cupBaseZ);
+        steamClock += dt * (1 + caffeineBuzz * 2.2 + rush.intensity * 2.8 + effectiveStir * 1.2);
+        orbitClock += dt * (1 + rush.orbitBoost);
+
+        updatePourAndPitcher(extScale, t, now, rush.intensity, dt);
+        updateSteamAndBeans(extScale, steamClock, caffeineBuzz, rush.intensity, dt, now);
+        updateParticles(extScale, dt, now);
+      }
     },
-    snapToRest() {
-      applyReducedMotionRest();
+    snapToRest(_now, _activeExpression, surroundingsArg) {
+      applyReducedMotionRest(surroundingsArg ?? (isCompact ? 0 : 1));
     },
     dispose() {
       sound.dispose();
