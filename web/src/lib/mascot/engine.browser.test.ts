@@ -164,3 +164,64 @@ describe("mascot engine, the final review's findings", () => {
   });
 });
 
+describe("mascot engine compact mode", () => {
+  const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
+  async function framesDuring(ms: number): Promise<number> {
+    const raf = window.requestAnimationFrame;
+    let n = 0;
+    window.requestAnimationFrame = (cb) => {
+      n++;
+      return raf.call(window, cb);
+    };
+    await sleep(ms);
+    window.requestAnimationFrame = raf;
+    return n;
+  }
+
+  it("mounts compact with idleStopMs, wakes on setCompact(false), settles, and reverses mid-reveal", async () => {
+    mount(120, "", { idleStopMs: 300, compact: true });
+    await sleep(1500);
+    expect(await framesDuring(300)).toBe(0);
+
+    handle!.setCompact(false);
+    expect(await framesDuring(180)).toBeGreaterThan(0);
+    await sleep(1200);
+    expect(await framesDuring(300)).toBe(0);
+
+    // Mid-reveal reversal back to compact settles cleanly too.
+    handle!.setCompact(false);
+    await sleep(60);
+    handle!.setCompact(true);
+    expect(await framesDuring(120)).toBeGreaterThan(0);
+    await sleep(1200);
+    expect(await framesDuring(300)).toBe(0);
+  });
+
+  it("under prefers-reduced-motion: reduce, setCompact renders immediately without starting a loop", async () => {
+    const matchMedia = window.matchMedia;
+    window.matchMedia = ((query: string) => {
+      if (query === "(prefers-reduced-motion: reduce)") {
+        return {
+          matches: true,
+          media: query,
+          onchange: null,
+          addEventListener: () => {},
+          removeEventListener: () => {},
+          addListener: () => {},
+          removeListener: () => {},
+          dispatchEvent: () => false,
+        } as unknown as MediaQueryList;
+      }
+      return matchMedia.call(window, query);
+    }) as typeof window.matchMedia;
+
+    try {
+      mount(120, "", { compact: true });
+      handle!.setCompact(false);
+      expect(await framesDuring(200)).toBe(0);
+    } finally {
+      window.matchMedia = matchMedia;
+    }
+  });
+});
+

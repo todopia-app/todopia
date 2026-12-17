@@ -16,6 +16,8 @@ export type MascotLighting = "classic" | "soft";
 export interface MascotMountOptions {
   /** Lighting rig preset: `"classic"` (default panel studio) or `"soft"` (spherical Gaussian HDRI + soft ring shadows). */
   lighting?: MascotLighting;
+  /** Compact silhouette mode for small app surfaces (top bar, Settings preview); default `false` (landing hero). */
+  compact?: boolean;
   /** The height (px) the mascot is framed for when the container is larger than its frame; default the container's. */
   fitHeight?: number;
   /** Stop drawing after this long (ms) still and settled; any activity wakes it. Undefined never stops (the landing). */
@@ -46,6 +48,8 @@ export interface MascotHandle {
   /** Ends the current press without its release's play (no hop, no prop click, no sound): the app's long press that
    *  opens the big mode is not a click. */
   cancelPress(): void;
+  /** Toggles compact mode (hiding exterior particles/side-props) with a smooth surroundings transition. */
+  setCompact(compact: boolean): void;
 }
 
 export interface Spring1D {
@@ -122,6 +126,7 @@ export interface MascotHost {
   getExpression(): Expression;
   setExpression(expr: Expression, durationMs: number): void;
   resetClickCount(): void;
+  isCompact(): boolean;
 }
 
 export interface FrameInput {
@@ -138,6 +143,8 @@ export interface FrameInput {
   squintWeight: number;
   activeExpression: Expression;
   reducedMotion: boolean;
+  compact: boolean;
+  surroundings: number;
 }
 
 export interface FrameEffects {
@@ -169,7 +176,8 @@ export interface MascotThemePlugin {
   /** Background music allowed or not (the app's small mascot keeps only the short sounds); themes without music ignore it. */
   onMusicAllowedChange?(allowed: boolean): void;
   onFrame(frame: FrameInput, out: FrameEffects): void;
-  snapToRest?(now: number, activeExpression: Expression): void;
+  onCompactChange?(compact: boolean): void;
+  snapToRest?(now: number, activeExpression: Expression, surroundings?: number): void;
   dispose(): void;
 }
 

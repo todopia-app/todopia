@@ -93,6 +93,7 @@
     handle = null;
     const h = m.mountMascot3D(stage, themeId(), () => (ready = true), {
       lighting,
+      compact: !open,
       idleStopMs: 2000,
       fitHeight: big ? frame.s : undefined,
       powerPreference: "low-power",
@@ -160,6 +161,7 @@
   $effect(() => handle?.setMusicAllowed(open));
   $effect(() => handle?.setSoundAllowed(sounds && (open || pressed)));
   $effect(() => handle?.setFitHeight(big ? frame.s : null));
+  $effect(() => handle?.setCompact(!open));
   $effect(() => handle?.setPaused(pausedByPress || pausedByFrame));
   $effect(() => {
     if (failed) onfallback?.();
