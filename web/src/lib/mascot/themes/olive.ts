@@ -695,7 +695,10 @@ function createOlivePlugin(host: MascotHost, initiallyActive: boolean): MascotTh
   // flattened Z half-thickness 0.057 so front stays >= 0.03 units BEHIND the outer glass wall!)
   const bellyOlivesGroup = new Group();
   bellyOlivesGroup.position.y = PAD_Y;
-  bellyOlivesGroup.visible = initiallyActive;
+  let isCompact = host.isCompact();
+  let lastSurroundings = isCompact ? 0 : 1;
+  const showInitialExterior = initiallyActive && !isCompact;
+  bellyOlivesGroup.visible = false;
   host.spinPivot.add(bellyOlivesGroup);
 
   const bellyOlives: BellyOlive[] = [];
@@ -942,7 +945,7 @@ function createOlivePlugin(host: MascotHost, initiallyActive: boolean): MascotTh
   const cruetBasePos = new Vector3(-1.54, 0.44, 0.36);
   const cruetAnchor = new Group();
   cruetAnchor.position.copy(cruetBasePos);
-  cruetAnchor.visible = initiallyActive;
+  cruetAnchor.visible = showInitialExterior;
   host.mascotRoot.add(cruetAnchor);
 
   const cruetTiltPivot = new Group();
@@ -1053,7 +1056,7 @@ function createOlivePlugin(host: MascotHost, initiallyActive: boolean): MascotTh
   disposables.push(orbGeo, orbCoreGeo, orbCoreMat);
 
   const orbsGroup = new Group();
-  orbsGroup.visible = initiallyActive;
+  orbsGroup.visible = showInitialExterior;
   host.mascotRoot.add(orbsGroup);
 
   const orbs: OrbState[] = [];
@@ -1101,7 +1104,7 @@ function createOlivePlugin(host: MascotHost, initiallyActive: boolean): MascotTh
   //    Overflow Spilled Olives, Orb Streaks, Ripple Halos, Sunbeam Aura
   // ---------------------------------------------------------------------------
   const fxGroup = new Group();
-  fxGroup.visible = initiallyActive;
+  fxGroup.visible = showInitialExterior;
   host.mascotRoot.add(fxGroup);
 
   const splashGeo = new SphereGeometry(0.036, 10, 8);
@@ -1285,7 +1288,7 @@ function createOlivePlugin(host: MascotHost, initiallyActive: boolean): MascotTh
   const auraSprite = new Sprite(auraMat);
   auraSprite.position.set(0, PAD_Y, -0.58);
   auraSprite.scale.setScalar(2.2);
-  auraSprite.visible = initiallyActive;
+  auraSprite.visible = showInitialExterior;
   host.mascotRoot.add(auraSprite);
 
   // Warm golden cheek blushes & eye-corner star sparkles (on `faceGroup`)
@@ -2486,11 +2489,60 @@ function createOlivePlugin(host: MascotHost, initiallyActive: boolean): MascotTh
     return anyMouthIncoming;
   }
 
-  function applyReducedMotionRest() {
+  function resetOliveExteriorState() {
+    harvestCharge = 0;
+    harvestStartedAt = -1e9;
+    climaxSpillFired = false;
+    pourStartedAt = -1e9;
+    pourHappyPending = false;
+    pourSplashCooldown = 0;
+    oilFillSpring.target = OLIVE_BASE_FILL;
+    for (const bo of bellyOlives) {
+      bo.active = false;
+      bo.group.visible = false;
+    }
+    for (const f of fruits) {
+      f.pluckedAt = 0;
+      f.hoverSpring.target = 0;
+      f.fruitGroup.visible = true;
+    }
+    for (const o of orbs) {
+      o.poppedAt = 0;
+      o.hoverSpring.target = 0;
+      o.offsetPos.set(0, 0, 0);
+      o.offsetVel.set(0, 0, 0);
+      o.group.visible = true;
+    }
+    for (const p of flyingOlives) {
+      p.active = false;
+      p.group.visible = false;
+    }
+    for (const sp of spilledOlives) {
+      sp.active = false;
+      sp.group.visible = false;
+    }
+    for (const st of orbStreaks) {
+      st.active = false;
+      st.mesh.visible = false;
+    }
+    for (const r of rippleRings) {
+      r.active = false;
+      r.sprite.visible = false;
+    }
+    for (const p of splashDrops) p.active = false;
+    for (const c of leafConfetti) c.active = false;
+    splashMesh.visible = false;
+    confettiMesh.visible = false;
+  }
+
+  function applyReducedMotionRest(surr = lastSurroundings) {
+    lastSurroundings = surr;
     const oliveScale = propsSpring.target;
     propsSpring.value = oliveScale;
     propsSpring.velocity = 0;
     const show = oliveScale > 0.015;
+    const showExt = show && surr > 0.001;
+    const extScale = oliveScale * surr;
 
     oilLiquidMesh.visible = show;
     internalBubblesMesh.visible = show;
@@ -2498,9 +2550,9 @@ function createOlivePlugin(host: MascotHost, initiallyActive: boolean): MascotTh
     overflowRivuletsMesh.visible = false;
     gulpMouthGroup.visible = false;
     boughAnchor.visible = show;
-    cruetAnchor.visible = show;
-    orbsGroup.visible = show;
-    auraSprite.visible = show;
+    cruetAnchor.visible = showExt;
+    orbsGroup.visible = showExt;
+    auraSprite.visible = showExt;
     fxGroup.visible = false;
     pourStreamMesh.visible = false;
     leftBlush.visible = false;
@@ -2533,29 +2585,31 @@ function createOlivePlugin(host: MascotHost, initiallyActive: boolean): MascotTh
       bo.group.visible = false;
     }
 
-    cruetAnchor.position.copy(cruetBasePos);
-    cruetAnchor.scale.setScalar(oliveScale * 1.06);
-    cruetTiltPivot.rotation.set(0.06, 0.24, -0.1);
-    brassMat.emissiveIntensity = 0.3;
-    spoutBeadMesh.scale.setScalar(0.85 * oliveScale);
+    if (showExt) {
+      cruetAnchor.position.copy(cruetBasePos);
+      cruetAnchor.scale.setScalar(extScale * 1.06);
+      cruetTiltPivot.rotation.set(0.06, 0.24, -0.1);
+      brassMat.emissiveIntensity = 0.3;
+      spoutBeadMesh.scale.setScalar(0.85 * extScale);
 
-    const spreadX = getOrbSpreadScale();
-    for (let i = 0; i < orbs.length; i++) {
-      const orb = orbs[i]!;
-      const [bx, by, bz, , , , baseScale] = OLIVE_ORB_SLOTS[i]!;
-      orb.poppedAt = 0;
-      orb.offsetPos.set(0, 0, 0);
-      orb.offsetVel.set(0, 0, 0);
-      orb.group.visible = true;
-      orb.group.position.set(bx * spreadX, by, bz);
-      orb.group.rotation.set(0, 0, 0);
-      orb.group.scale.setScalar(oliveScale * baseScale);
-      orb.bodyMat.emissiveIntensity = 0.55;
+      const spreadX = getOrbSpreadScale();
+      for (let i = 0; i < orbs.length; i++) {
+        const orb = orbs[i]!;
+        const [bx, by, bz, , , , baseScale] = OLIVE_ORB_SLOTS[i]!;
+        orb.poppedAt = 0;
+        orb.offsetPos.set(0, 0, 0);
+        orb.offsetVel.set(0, 0, 0);
+        orb.group.visible = true;
+        orb.group.position.set(bx * spreadX, by, bz);
+        orb.group.rotation.set(0, 0, 0);
+        orb.group.scale.setScalar(extScale * baseScale);
+        orb.bodyMat.emissiveIntensity = 0.55;
+      }
+
+      auraSprite.position.set(0, PAD_Y, -0.58);
+      auraMat.opacity = 0.2 * extScale;
+      auraSprite.scale.setScalar(2.2 * extScale);
     }
-
-    auraSprite.position.set(0, PAD_Y, -0.58);
-    auraMat.opacity = 0.2 * oliveScale;
-    auraSprite.scale.setScalar(2.2 * oliveScale);
 
     if (active) {
       host.coreMaterial.color.copy(baseCoreColor);
@@ -2567,8 +2621,8 @@ function createOlivePlugin(host: MascotHost, initiallyActive: boolean): MascotTh
   }
 
   if (initiallyActive) {
-    applyReducedMotionRest();
-    fxGroup.visible = true;
+    applyReducedMotionRest(lastSurroundings);
+    fxGroup.visible = showInitialExterior;
   }
 
   return {
@@ -2589,7 +2643,19 @@ function createOlivePlugin(host: MascotHost, initiallyActive: boolean): MascotTh
         for (const f of fruits) f.hoverSpring.target = 0;
       }
       if (immediate) {
-        applyReducedMotionRest();
+        applyReducedMotionRest(lastSurroundings);
+      }
+    },
+    onCompactChange(compact) {
+      isCompact = compact;
+      if (compact) {
+        hoveredOrbIdx = -1;
+        hoveredFruitIdx = -1;
+        hoveredCruet = false;
+        cruetHoverSpring.target = 0;
+        gulpMouthSpring.target = 0;
+        for (const o of orbs) o.hoverSpring.target = 0;
+        for (const f of fruits) f.hoverSpring.target = 0;
       }
     },
     onActivateSpin() {
@@ -2597,16 +2663,18 @@ function createOlivePlugin(host: MascotHost, initiallyActive: boolean): MascotTh
       sloshXSpring.velocity += 5.4;
       sloshZSpring.velocity += 2.6;
       boughShakeZ.velocity += 1.8;
-      oilGlowSpring.value = 0.55;
+      if (!isCompact) oilGlowSpring.value = 0.55;
     },
     onNudge() {
       sloshXSpring.velocity += 4.8;
       boughShakeZ.velocity += 2.0;
-      cruetHopSpring.velocity += 2.6;
-      oilGlowSpring.value = Math.min(1.0, oilGlowSpring.value + 0.4);
+      if (!isCompact) {
+        cruetHopSpring.velocity += 2.6;
+        oilGlowSpring.value = Math.min(1.0, oilGlowSpring.value + 0.4);
+      }
     },
     hitTestInteractive(clientX, clientY) {
-      if (!active || !clientToNdc(clientX, clientY, pointerNdc)) return false;
+      if (isCompact || !active || !clientToNdc(clientX, clientY, pointerNdc)) return false;
       host.scene.updateMatrixWorld(true);
       if (findOrbAtNdc(pointerNdc) >= 0) return true;
       if (findFruitAtNdc(pointerNdc) >= 0) return true;
@@ -2615,6 +2683,7 @@ function createOlivePlugin(host: MascotHost, initiallyActive: boolean): MascotTh
       return boughAnchor.visible && raycaster.intersectObjects(boughHitTargets, false).length > 0;
     },
     onClick(clickCount, now, clientX, clientY) {
+      if (isCompact) return false;
       idleAfterLeaveSec = 0;
       const hasPointer =
         typeof clientX === "number" && typeof clientY === "number" && clientToNdc(clientX, clientY, pointerNdc);
@@ -2732,20 +2801,25 @@ function createOlivePlugin(host: MascotHost, initiallyActive: boolean): MascotTh
       sound.setViewportVisible(visible);
     },
     onFrame(frame) {
-      const { now, t, dt, rawDt, isHovered, isDragging, smileWeight, squintWeight, reducedMotion } = frame;
+      const { now, t, dt, rawDt, isHovered, isDragging, smileWeight, squintWeight, reducedMotion, compact, surroundings } = frame;
       reducedMotionActive = reducedMotion;
+      isCompact = compact;
+      lastSurroundings = surroundings;
 
       const oliveScale = Math.max(0, stepSpring(propsSpring, 190, 14, dt));
       const show = oliveScale > 0.015;
+      const showExt = show && surroundings > 0.001;
+      const extScale = oliveScale * surroundings;
       oilLiquidMesh.visible = show;
       internalBubblesMesh.visible = show;
       boughAnchor.visible = show;
-      cruetAnchor.visible = show;
-      orbsGroup.visible = show;
-      auraSprite.visible = show;
-      fxGroup.visible = show;
+      cruetAnchor.visible = showExt;
+      orbsGroup.visible = showExt;
+      auraSprite.visible = showExt;
+      fxGroup.visible = showExt;
 
       if (!show) {
+        resetOliveExteriorState();
         bellyOlivesGroup.visible = false;
         overflowRivuletsMesh.visible = false;
         gulpMouthGroup.visible = false;
@@ -2757,37 +2831,52 @@ function createOlivePlugin(host: MascotHost, initiallyActive: boolean): MascotTh
         return;
       }
 
+      if (!showExt) {
+        resetOliveExteriorState();
+        bellyOlivesGroup.visible = false;
+        overflowRivuletsMesh.visible = false;
+        gulpMouthGroup.visible = false;
+        pourStreamMesh.visible = false;
+        auraSprite.visible = false;
+        leftEyeSparkle.visible = false;
+        rightEyeSparkle.visible = false;
+      }
+
       cursorVelX *= Math.exp(-8.5 * dt);
       cursorVelY *= Math.exp(-8.5 * dt);
       whirlpoolEnergy *= Math.exp(-1.85 * dt);
 
       // Evaluate Natural Golden Oil Overflow & Dripping Cascade Climax
-      const harvestAge = (now - harvestStartedAt) * 0.001;
-      const climax = evaluateHarvestClimax(harvestAge, OLIVE_HARVEST_DURATION_S, OLIVE_BASE_FILL);
-      if (climax.active) {
-        oilFillSpring.target = climax.fillOverride;
-        if (climax.phase === "overflow" && !climaxSpillFired) {
-          climaxSpillFired = true;
-          spillBellyOlivesOverRim();
-          tmpVec.set(0, PAD_Y + 0.78, 0.25);
-          spawnRipple(tmpVec, 1.4, 0.72);
-        }
-      } else if (!pointerInside && !isHovered && !isDragging) {
-        idleAfterLeaveSec += rawDt;
-        if (idleAfterLeaveSec >= OLIVE_IDLE_SETTLE_DELAY_S) {
-          if (harvestCharge > 0) {
-            harvestCharge = Math.max(0, harvestCharge - dt * 0.85);
-            oilFillSpring.target = evaluateOilFillLevel(harvestCharge, OLIVE_HARVEST_THRESHOLD, OLIVE_BASE_FILL);
+      const harvestAge = showExt ? (now - harvestStartedAt) * 0.001 : 1e9;
+      const climax = showExt
+        ? evaluateHarvestClimax(harvestAge, OLIVE_HARVEST_DURATION_S, OLIVE_BASE_FILL)
+        : { active: false, phase: "idle" as const, fillOverride: OLIVE_BASE_FILL, intensity: 0, sunGlow: 0, swirlBoost: 0, flowProgress: 0 };
+      if (showExt) {
+        if (climax.active) {
+          oilFillSpring.target = climax.fillOverride;
+          if (climax.phase === "overflow" && !climaxSpillFired) {
+            climaxSpillFired = true;
+            spillBellyOlivesOverRim();
+            tmpVec.set(0, PAD_Y + 0.78, 0.25);
+            spawnRipple(tmpVec, 1.4, 0.72);
           }
-          if (idleAfterLeaveSec >= OLIVE_IDLE_SETTLE_DELAY_S + 2.5) {
-            for (const bo of bellyOlives) {
-              bo.active = false;
-              bo.group.visible = false;
+        } else if (!pointerInside && !isHovered && !isDragging) {
+          idleAfterLeaveSec += rawDt;
+          if (idleAfterLeaveSec >= OLIVE_IDLE_SETTLE_DELAY_S) {
+            if (harvestCharge > 0) {
+              harvestCharge = Math.max(0, harvestCharge - dt * 0.85);
+              oilFillSpring.target = evaluateOilFillLevel(harvestCharge, OLIVE_HARVEST_THRESHOLD, OLIVE_BASE_FILL);
+            }
+            if (idleAfterLeaveSec >= OLIVE_IDLE_SETTLE_DELAY_S + 2.5) {
+              for (const bo of bellyOlives) {
+                bo.active = false;
+                bo.group.visible = false;
+              }
             }
           }
+        } else {
+          idleAfterLeaveSec = 0;
         }
-      } else {
-        idleAfterLeaveSec = 0;
       }
 
       const oilFill = Math.max(0.08, Math.min(1, stepSpring(oilFillSpring, 44, 7.6, dt)));
@@ -2802,9 +2891,11 @@ function createOlivePlugin(host: MascotHost, initiallyActive: boolean): MascotTh
       stepFluidGravityBasis(sloshX + Math.sin(t * 1.55) * 0.07, sloshZ + Math.cos(t * 1.35) * 0.055, dt);
       const waveAmp = 0.018 + Math.min(0.056, (Math.abs(sloshX) + Math.abs(sloshZ)) * 0.02 + swirlTotal * 0.016);
       updateInternalOilMesh(oilFill, t * 3.6, waveAmp);
-      updateBellyOlives(oliveScale, oilFill, sloshX, swirlTotal, dt);
       updateInternalBubbles(oliveScale, oilFill, swirlTotal, dt);
-      updateOverflowRivulets(oliveScale, climax.flowProgress, climax.active, dt);
+      if (showExt) {
+        updateBellyOlives(extScale, oilFill, sloshX, swirlTotal, dt);
+        updateOverflowRivulets(extScale, climax.flowProgress, climax.active, dt);
+      }
 
       // 2. Sunny golden glow & Tuscan sunbeam aura
       breatheClock += dt * (1.5 + climax.intensity * 0.9);
@@ -2822,26 +2913,29 @@ function createOlivePlugin(host: MascotHost, initiallyActive: boolean): MascotTh
         host.eerieLight.intensity = 0.48 + 0.16 * breathe + fillProgress * 1.1 + climax.sunGlow * 1.55 + (isHovered ? 0.18 : 0);
       }
 
-      auraSprite.position.set(0, PAD_Y + Math.sin(t * SPEC.floatSpeed) * SPEC.floatAmp * 0.38, -0.58);
-      const auraAlpha = Math.min(0.82, (0.18 + fillProgress * 0.24 + climax.sunGlow * 0.45 + oilGlow * 0.12) * oliveScale);
-      auraSprite.visible = auraAlpha > 0.02;
-      auraMat.opacity = auraAlpha;
-      auraSprite.scale.setScalar((2.15 + fillProgress * 0.38 + climax.sunGlow * 0.68 + Math.sin(breatheClock) * 0.06) * oliveScale);
-
       // 3. Update Tuscan glass cruet (mouth pour), olive bough (slow smooth leaves), edge-spread drops & FX
-      const pourMouthOpen = updateCruetAndPour(oliveScale, t, now, dt);
       updateBoughAndOlives(oliveScale, now, sloshX, climax.intensity, dt);
-      updateMagneticOrbs(oliveScale, t, now, swirlTotal, dt);
-      const anyIncomingToMouth = updateFxParticles(oliveScale, t, now, dt);
 
-      // 4. Cute open gulp mouth whenever drinking golden oil or catching a tossed olive!
-      gulpMouthSpring.target = Math.max(pourMouthOpen, anyIncomingToMouth ? 1 : 0);
-      const gulpOpen = Math.max(0, stepSpring(gulpMouthSpring, 230, 17, dt));
-      gulpMouthGroup.visible = gulpOpen > 0.04 && oliveScale > 0.05;
-      if (gulpMouthGroup.visible) {
-        const pulse = 1 + (pourMouthOpen > 0.4 ? Math.sin(t * 14) * 0.08 : 0);
-        gulpMouthGroup.scale.set(gulpOpen * pulse, gulpOpen * (0.9 + 0.18 * pulse), gulpOpen);
-        gulpLipShine.visible = pourMouthOpen > 0.25;
+      if (showExt) {
+        auraSprite.position.set(0, PAD_Y + Math.sin(t * SPEC.floatSpeed) * SPEC.floatAmp * 0.38, -0.58);
+        const auraAlpha = Math.min(0.82, (0.18 + fillProgress * 0.24 + climax.sunGlow * 0.45 + oilGlow * 0.12) * extScale);
+        auraSprite.visible = auraAlpha > 0.02;
+        auraMat.opacity = auraAlpha;
+        auraSprite.scale.setScalar((2.15 + fillProgress * 0.38 + climax.sunGlow * 0.68 + Math.sin(breatheClock) * 0.06) * extScale);
+
+        const pourMouthOpen = updateCruetAndPour(extScale, t, now, dt);
+        updateMagneticOrbs(extScale, t, now, swirlTotal, dt);
+        const anyIncomingToMouth = updateFxParticles(extScale, t, now, dt);
+
+        // 4. Cute open gulp mouth whenever drinking golden oil or catching a tossed olive!
+        gulpMouthSpring.target = Math.max(pourMouthOpen, anyIncomingToMouth ? 1 : 0);
+        const gulpOpen = Math.max(0, stepSpring(gulpMouthSpring, 230, 17, dt));
+        gulpMouthGroup.visible = gulpOpen > 0.04 && extScale > 0.05;
+        if (gulpMouthGroup.visible) {
+          const pulse = 1 + (pourMouthOpen > 0.4 ? Math.sin(t * 14) * 0.08 : 0);
+          gulpMouthGroup.scale.set(gulpOpen * pulse, gulpOpen * (0.9 + 0.18 * pulse), gulpOpen);
+          gulpLipShine.visible = pourMouthOpen > 0.25;
+        }
       }
 
       // 5. Warm golden cheek blushes & joyful sun-sparkle eye accents
@@ -2856,20 +2950,22 @@ function createOlivePlugin(host: MascotHost, initiallyActive: boolean): MascotTh
         blushMat.opacity = blushAlpha;
       }
 
-      const starAlpha = Math.max(0, (climax.sunGlow * 0.92 + Math.max(0, fillProgress - 0.62) * 0.55) * oliveScale);
-      const showStars = starAlpha > 0.04;
-      leftEyeSparkle.visible = showStars;
-      rightEyeSparkle.visible = showStars;
-      if (showStars) {
-        eyeSparkleMat.opacity = Math.min(0.95, starAlpha);
-        leftEyeSparkle.scale.setScalar((0.76 + 0.32 * Math.sin(t * 10.5)) * oliveScale);
-        rightEyeSparkle.scale.setScalar((0.76 + 0.32 * Math.cos(t * 10.5)) * oliveScale);
-        leftEyeSparkle.rotation.z = t * 1.4;
-        rightEyeSparkle.rotation.z = -t * 1.4;
+      if (showExt) {
+        const starAlpha = Math.max(0, (climax.sunGlow * 0.92 + Math.max(0, fillProgress - 0.62) * 0.55) * extScale);
+        const showStars = starAlpha > 0.04;
+        leftEyeSparkle.visible = showStars;
+        rightEyeSparkle.visible = showStars;
+        if (showStars) {
+          eyeSparkleMat.opacity = Math.min(0.95, starAlpha);
+          leftEyeSparkle.scale.setScalar((0.76 + 0.32 * Math.sin(t * 10.5)) * extScale);
+          rightEyeSparkle.scale.setScalar((0.76 + 0.32 * Math.cos(t * 10.5)) * extScale);
+          leftEyeSparkle.rotation.z = t * 1.4;
+          rightEyeSparkle.rotation.z = -t * 1.4;
+        }
       }
     },
-    snapToRest() {
-      applyReducedMotionRest();
+    snapToRest(_now, _activeExpression, surroundingsArg) {
+      applyReducedMotionRest(surroundingsArg ?? (isCompact ? 0 : 1));
     },
     dispose() {
       sound.dispose();

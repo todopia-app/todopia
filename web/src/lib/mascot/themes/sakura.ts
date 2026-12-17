@@ -750,7 +750,10 @@ function createSakuraPlugin(host: MascotHost, initiallyActive: boolean): MascotT
   const furinBasePos = new Vector3(1.22, 0.58, 0.26);
   const furinAnchor = new Group();
   furinAnchor.position.copy(furinBasePos);
-  furinAnchor.visible = initiallyActive;
+  let isCompact = host.isCompact();
+  let lastSurroundings = isCompact ? 0 : 1;
+  const showInitialExterior = initiallyActive && !isCompact;
+  furinAnchor.visible = showInitialExterior;
   host.mascotRoot.add(furinAnchor);
 
   // Top gilded ring
@@ -896,7 +899,7 @@ function createSakuraPlugin(host: MascotHost, initiallyActive: boolean): MascotT
   // ============================================================================
   const windPetalMesh = new InstancedMesh(windPetalGeo, windPetalMat, SAKURA_MAX_WIND_PETALS);
   windPetalMesh.count = SAKURA_MAX_WIND_PETALS;
-  windPetalMesh.visible = initiallyActive;
+  windPetalMesh.visible = showInitialExterior;
   windPetalMesh.frustumCulled = false;
   host.mascotRoot.add(windPetalMesh);
 
@@ -936,13 +939,13 @@ function createSakuraPlugin(host: MascotHost, initiallyActive: boolean): MascotT
   const auraMat = new SpriteMaterial({
     map: auraTex,
     transparent: true,
-    opacity: initiallyActive ? 0.24 : 0,
+    opacity: showInitialExterior ? 0.24 : 0,
     depthWrite: false,
   });
   const auraSprite = new Sprite(auraMat);
   auraSprite.position.set(0, PAD_Y, -0.56);
   auraSprite.scale.setScalar(2.3);
-  auraSprite.visible = initiallyActive;
+  auraSprite.visible = showInitialExterior;
   host.scene.add(auraSprite);
 
   const chimeRingTex = createChimeRingTexture();
@@ -971,7 +974,7 @@ function createSakuraPlugin(host: MascotHost, initiallyActive: boolean): MascotT
   let chimeWaveCursor = 0;
 
   const pollenGroup = new Group();
-  pollenGroup.visible = initiallyActive;
+  pollenGroup.visible = showInitialExterior;
   host.mascotRoot.add(pollenGroup);
   const pollenSparks: PollenSpark[] = [];
   for (let i = 0; i < MAX_POLLEN_SPARKS; i++) {
@@ -1547,6 +1550,29 @@ function createSakuraPlugin(host: MascotHost, initiallyActive: boolean): MascotT
     }
   }
 
+  function resetSakuraExteriorState() {
+    bloomStage = 0;
+    comboLevel = 0;
+    fubukiRemainingS = 0;
+    fubukiSpawnAccum = 0;
+    surfaceBlooms.length = 0;
+    surfaceBloomMesh.count = 0;
+    surfaceCenterMesh.count = 0;
+    surfaceBloomMesh.visible = false;
+    surfaceCenterMesh.visible = false;
+    for (const cw of chimeWaves) {
+      cw.active = false;
+      cw.sprite.visible = false;
+    }
+    for (const s of pollenSparks) {
+      s.active = false;
+      s.mesh.visible = false;
+    }
+    for (const p of windPetals) {
+      if (p.ambientIndex < 0) p.active = false;
+    }
+  }
+
   return {
     id: SPEC.id,
     setActive(nextActive, immediate) {
@@ -1564,40 +1590,56 @@ function createSakuraPlugin(host: MascotHost, initiallyActive: boolean): MascotT
         propsSpring.value = propsSpring.target;
         propsSpring.velocity = 0;
         const show = propsSpring.value > 0.02;
+        const showExt = show && lastSurroundings > 0.001;
+        const extScale = propsSpring.value * lastSurroundings;
         boughAnchor.visible = show;
-        furinAnchor.visible = show;
-        windPetalMesh.visible = show;
-        auraSprite.visible = show;
-        pollenGroup.visible = show;
-        surfaceBloomMesh.visible = show && surfaceBlooms.length > 0;
-        surfaceCenterMesh.visible = show && surfaceBlooms.length > 0;
+        furinAnchor.visible = showExt;
+        windPetalMesh.visible = showExt;
+        auraSprite.visible = showExt;
+        pollenGroup.visible = showExt;
+        surfaceBloomMesh.visible = showExt && surfaceBlooms.length > 0;
+        surfaceCenterMesh.visible = showExt && surfaceBlooms.length > 0;
         if (show) {
-          resetAmbientPetalsToRest(propsSpring.value);
           for (let i = 0; i < branchBlossoms.length; i++) {
             applyBranchBudRig(branchBlossoms[i]!, i === 0 ? 1 : 0.14, propsSpring.value, 0, 0);
           }
         }
+        if (showExt) {
+          resetAmbientPetalsToRest(extScale);
+        }
         applyBlush(0, 0, propsSpring.value, 0);
+      }
+    },
+    onCompactChange(compact) {
+      isCompact = compact;
+      if (compact) {
+        breezeGustSpring.target = 0;
+        fubukiRemainingS = 0;
       }
     },
     onActivateSpin() {
       branchShakeZ.velocity = 8.4;
-      breezeGustSpring.value = 1.05;
-      ringFurinChime(0.9, false);
-      showerBranchPetals(10, 1.05);
+      if (!isCompact) {
+        breezeGustSpring.value = 1.05;
+        ringFurinChime(0.9, false);
+        showerBranchPetals(10, 1.05);
+      }
     },
     onNudge() {
       branchShakeZ.velocity += 5.5;
-      furinSwingZ.velocity += 3.8;
-      showerBranchPetals(6, 0.9);
+      if (!isCompact) {
+        furinSwingZ.velocity += 3.8;
+        showerBranchPetals(6, 0.9);
+      }
     },
     hitTestInteractive(clientX, clientY) {
-      if (!active) return false;
+      if (isCompact || !active) return false;
       host.scene.updateMatrixWorld(true);
       const hit = raycastTarget(clientX, clientY);
       return hit.kind === "furin" || hit.kind === "branch";
     },
     onClick(_clickCount, now, clientX, clientY) {
+      if (isCompact) return false;
       idleAfterLeaveS = 0;
       const combo = advanceComboState(comboLevel, now, lastComboClickMs);
       comboLevel = combo.level;
@@ -1698,11 +1740,12 @@ function createSakuraPlugin(host: MascotHost, initiallyActive: boolean): MascotT
     onDrag(mx, my) {
       idleAfterLeaveS = 0;
       const dragMag = Math.hypot(mx, my);
+      branchShakeZ.velocity += Math.max(-3.8, Math.min(3.8, mx * 0.18));
+      if (isCompact) return;
       swirlEnergy = Math.min(1.6, swirlEnergy + dragMag * 0.012);
       furinSwingZ.velocity += Math.max(-4.5, Math.min(4.5, mx * 0.24));
       tanzakuSwingZ.velocity += Math.max(-6.5, Math.min(6.5, mx * 0.34));
       tanzakuTwist.velocity += Math.max(-5.0, Math.min(5.0, mx * 0.28));
-      branchShakeZ.velocity += Math.max(-3.8, Math.min(3.8, mx * 0.18));
       if (dragMag > 3.5) {
         sound.playDragSwirl(dragMag, performance.now());
       }
@@ -1728,8 +1771,10 @@ function createSakuraPlugin(host: MascotHost, initiallyActive: boolean): MascotT
       sound.setViewportVisible(visible);
     },
     onFrame(frame) {
-      const { t, dt, rawDt, isHovered, isDragging, smileWeight, squintWeight, reducedMotion } = frame;
+      const { t, dt, rawDt, isHovered, isDragging, smileWeight, squintWeight, reducedMotion, compact, surroundings } = frame;
       reducedMotionActive = reducedMotion;
+      isCompact = compact;
+      lastSurroundings = surroundings;
 
       const sakScale = Math.max(0, stepSpring(propsSpring, 190, 14, dt));
       const shakeZ = stepSpring(branchShakeZ, 125, 7.2, dt);
@@ -1738,20 +1783,27 @@ function createSakuraPlugin(host: MascotHost, initiallyActive: boolean): MascotT
       const chimeGlow = Math.max(0, stepSpring(chimeGlowSpring, 95, 6.2, dt));
 
       const show = sakScale > 0.015;
+      const showExt = show && surroundings > 0.001;
+      const extScale = sakScale * surroundings;
       boughAnchor.visible = show;
-      furinAnchor.visible = show;
-      windPetalMesh.visible = show;
-      auraSprite.visible = show;
-      pollenGroup.visible = show;
+      furinAnchor.visible = showExt;
+      windPetalMesh.visible = showExt;
+      auraSprite.visible = showExt;
+      pollenGroup.visible = showExt;
 
       if (!show) {
-        surfaceBloomMesh.visible = false;
-        surfaceCenterMesh.visible = false;
+        resetSakuraExteriorState();
         leftBlush.visible = false;
         rightBlush.visible = false;
         leftEyeSparkle.visible = false;
         rightEyeSparkle.visible = false;
         return;
+      }
+
+      if (!showExt) {
+        resetSakuraExteriorState();
+        leftEyeSparkle.visible = false;
+        rightEyeSparkle.visible = false;
       }
 
       // Decay cursor wind velocity smoothly when mouse stops
@@ -1760,7 +1812,7 @@ function createSakuraPlugin(host: MascotHost, initiallyActive: boolean): MascotT
       swirlEnergy *= Math.exp(-1.9 * dt);
 
       // Step Sakura Fubuki blizzard timer
-      const fubukiActive = fubukiRemainingS > 0;
+      const fubukiActive = showExt && fubukiRemainingS > 0;
       let fubukiNorm = 0;
       if (fubukiActive) {
         fubukiRemainingS = Math.max(0, fubukiRemainingS - dt);
@@ -1793,9 +1845,29 @@ function createSakuraPlugin(host: MascotHost, initiallyActive: boolean): MascotT
       );
       for (let i = 0; i < branchBlossoms.length; i++) {
         const rig = branchBlossoms[i]!;
-        rig.openSpring.target = evaluateBranchBudOpen(i, bloomStage, fubukiActive);
+        rig.openSpring.target = evaluateBranchBudOpen(i, showExt ? bloomStage : 0, fubukiActive);
         const openVal = stepSpring(rig.openSpring, 130, 10.5, dt);
         applyBranchBudRig(rig, openVal, 1, t, fubukiNorm);
+      }
+
+      // 3. Core Rose-Gold Breathing Glow & Hanami Backlight Aura
+      const bloomRatio = showExt ? Math.min(1, bloomStage / (SAKURA_MANKAI_CLICKS - 1)) : 0;
+      const warmGlow = Math.min(1, bloomRatio * 0.48 + fubukiNorm * 0.72 + (showExt ? chimeGlow * 0.3 : 0));
+      if (active) {
+        const breathe = 0.5 + 0.5 * Math.sin(t * (1.8 + fubukiNorm * 1.5));
+        host.coreMaterial.color.copy(baseCoreColor).lerp(fubukiCoreColor, warmGlow * 0.65);
+        host.coreMaterial.emissive.copy(baseCoreEmissive).lerp(fubukiCoreEmissive, warmGlow * 0.78);
+        host.coreMaterial.emissiveIntensity =
+          SPEC.coreEmissiveIntensity * (1 + 0.14 * breathe + warmGlow * 1.25);
+        host.eerieLight.intensity = 0.55 + 0.22 * breathe + warmGlow * 1.95;
+        host.eerieLight.color.copy(baseLightColor).lerp(goldenLightColor, warmGlow * 0.75);
+      }
+
+      // 8. Rosy Cheeks (body)
+      applyBlush(smileWeight, squintWeight, sakScale, Math.max(bloomRatio * 0.5, fubukiNorm));
+
+      if (!showExt) {
+        return;
       }
 
       // 2. Update Levitating Glass Furin (coupled 2-stage pendulum: bell -> clapper -> tanzaku strip)
@@ -1818,7 +1890,7 @@ function createSakuraPlugin(host: MascotHost, initiallyActive: boolean): MascotT
         furinBasePos.y + Math.sin(t * 1.9 + 0.8) * 0.045,
         furinBasePos.z,
       );
-      furinAnchor.scale.setScalar(sakScale);
+      furinAnchor.scale.setScalar(extScale);
       furinBellPivot.rotation.set(
         Math.max(-0.65, Math.min(0.65, fx)),
         Math.sin(t * 0.9) * 0.08,
@@ -1833,24 +1905,11 @@ function createSakuraPlugin(host: MascotHost, initiallyActive: boolean): MascotT
       furinRimMat.emissiveIntensity = 0.36 + chimeGlow * 1.15 + fubukiNorm * 0.45;
       furinBrassMat.emissiveIntensity = 0.34 + chimeGlow * 0.95 + fubukiNorm * 0.38;
 
-      // 3. Core Rose-Gold Breathing Glow & Hanami Backlight Aura
-      const bloomRatio = Math.min(1, bloomStage / (SAKURA_MANKAI_CLICKS - 1));
-      const warmGlow = Math.min(1, bloomRatio * 0.48 + fubukiNorm * 0.72 + chimeGlow * 0.3);
-      if (active) {
-        const breathe = 0.5 + 0.5 * Math.sin(t * (1.8 + fubukiNorm * 1.5));
-        host.coreMaterial.color.copy(baseCoreColor).lerp(fubukiCoreColor, warmGlow * 0.65);
-        host.coreMaterial.emissive.copy(baseCoreEmissive).lerp(fubukiCoreEmissive, warmGlow * 0.78);
-        host.coreMaterial.emissiveIntensity =
-          SPEC.coreEmissiveIntensity * (1 + 0.14 * breathe + warmGlow * 1.25);
-        host.eerieLight.intensity = 0.55 + 0.22 * breathe + warmGlow * 1.95;
-        host.eerieLight.color.copy(baseLightColor).lerp(goldenLightColor, warmGlow * 0.75);
-      }
-
       auraSprite.position.set(0, PAD_Y + Math.sin(t * SPEC.floatSpeed) * SPEC.floatAmp * 0.4, -0.56);
-      const auraAlpha = Math.min(0.84, (0.2 + bloomRatio * 0.28 + fubukiNorm * 0.42 + chimeGlow * 0.2) * sakScale);
+      const auraAlpha = Math.min(0.84, (0.2 + bloomRatio * 0.28 + fubukiNorm * 0.42 + chimeGlow * 0.2) * extScale);
       auraSprite.visible = auraAlpha > 0.02;
       auraMat.opacity = auraAlpha;
-      auraSprite.scale.setScalar((2.3 + bloomRatio * 0.45 + fubukiNorm * 0.65 + Math.sin(t * 2.1) * 0.08) * sakScale);
+      auraSprite.scale.setScalar((2.3 + bloomRatio * 0.45 + fubukiNorm * 0.65 + Math.sin(t * 2.1) * 0.08) * extScale);
 
       // 4. Expanding Chime & Bloom Halo Waves
       for (let i = 0; i < chimeWaves.length; i++) {
@@ -1868,8 +1927,8 @@ function createSakuraPlugin(host: MascotHost, initiallyActive: boolean): MascotT
         }
         const u = w.age / w.duration;
         const ease = 1 - Math.pow(1 - u, 2.5);
-        const s = (0.32 + ease * (w.maxScale - 0.32)) * sakScale;
-        const alpha = Math.pow(1 - u, 1.4) * Math.min(1, u * 8.0) * sakScale;
+        const s = (0.32 + ease * (w.maxScale - 0.32)) * extScale;
+        const alpha = Math.pow(1 - u, 1.4) * Math.min(1, u * 8.0) * extScale;
         w.sprite.visible = alpha > 0.015;
         w.sprite.position.copy(w.origin);
         w.sprite.scale.setScalar(s);
@@ -1932,7 +1991,7 @@ function createSakuraPlugin(host: MascotHost, initiallyActive: boolean): MascotT
 
       if (surfaceBlooms.length > 0) {
         for (let i = 0; i < surfaceBlooms.length; i++) {
-          writeSurfaceBloomMatrix(i, surfaceBlooms[i]!, sakScale);
+          writeSurfaceBloomMatrix(i, surfaceBlooms[i]!, extScale);
         }
         surfaceBloomMesh.count = surfaceBlooms.length;
         surfaceCenterMesh.count = surfaceBlooms.length;
@@ -2036,7 +2095,7 @@ function createSakuraPlugin(host: MascotHost, initiallyActive: boolean): MascotT
           p.angVel.multiplyScalar(Math.exp(-1.1 * dt));
         }
 
-        writeWindPetalMatrix(i, p, sakScale);
+        writeWindPetalMatrix(i, p, extScale);
       }
       windPetalMesh.instanceMatrix.needsUpdate = true;
 
@@ -2056,31 +2115,34 @@ function createSakuraPlugin(host: MascotHost, initiallyActive: boolean): MascotT
         s.pos.addScaledVector(s.vel, dt);
         const twinkle = 0.72 + 0.34 * Math.sin(t * 17 + s.seed);
         s.mesh.position.copy(s.pos);
-        s.mesh.scale.setScalar(s.baseScale * Math.sin(u * Math.PI) * twinkle * sakScale);
+        s.mesh.scale.setScalar(s.baseScale * Math.sin(u * Math.PI) * twinkle * extScale);
       }
 
-      // 8. Rosy Cheeks & Mankai Eye-Corner Sparkles
-      applyBlush(smileWeight, squintWeight, sakScale, Math.max(bloomRatio * 0.5, fubukiNorm));
-      const sparkleAlpha = Math.max(0, (fubukiNorm * 0.92 + chimeGlow * 0.45) * sakScale);
+      // 8. Mankai Eye-Corner Sparkles
+      const sparkleAlpha = Math.max(0, (fubukiNorm * 0.92 + chimeGlow * 0.45) * extScale);
       const showSparkles = sparkleAlpha > 0.04;
       leftEyeSparkle.visible = showSparkles;
       rightEyeSparkle.visible = showSparkles;
       if (showSparkles) {
         eyeSparkleMat.opacity = Math.min(0.95, sparkleAlpha);
         const pulse = 0.75 + 0.35 * Math.sin(t * 11.5);
-        leftEyeSparkle.scale.setScalar(pulse * sakScale);
-        rightEyeSparkle.scale.setScalar((0.75 + 0.35 * Math.cos(t * 11.5)) * sakScale);
+        leftEyeSparkle.scale.setScalar(pulse * extScale);
+        rightEyeSparkle.scale.setScalar((0.75 + 0.35 * Math.cos(t * 11.5)) * extScale);
       }
     },
-    snapToRest(_now: number, _activeExpression: Expression) {
+    snapToRest(_now: number, _activeExpression: Expression, surroundingsArg?: number) {
+      const surr = surroundingsArg ?? (isCompact ? 0 : 1);
+      lastSurroundings = surr;
       const sakScale = propsSpring.target;
       propsSpring.value = sakScale;
       propsSpring.velocity = 0;
       const show = sakScale > 0.015;
+      const showExt = show && surr > 0.001;
+      const extScale = sakScale * surr;
       boughAnchor.visible = show;
-      furinAnchor.visible = show;
-      windPetalMesh.visible = show;
-      auraSprite.visible = show;
+      furinAnchor.visible = showExt;
+      windPetalMesh.visible = showExt;
+      auraSprite.visible = showExt;
       pollenGroup.visible = false;
       leftEyeSparkle.visible = false;
       rightEyeSparkle.visible = false;
@@ -2100,17 +2162,19 @@ function createSakuraPlugin(host: MascotHost, initiallyActive: boolean): MascotT
         applyBranchBudRig(branchBlossoms[i]!, i === 0 ? 1 : 0.14, 1, 0, 0);
       }
 
-      furinAnchor.position.copy(furinBasePos);
-      furinAnchor.scale.setScalar(sakScale);
-      furinBellPivot.rotation.set(0, 0, 0);
-      clapperPivot.rotation.set(0, 0, 0);
-      tanzakuPivot.rotation.set(0, 0, 0);
+      if (showExt) {
+        furinAnchor.position.copy(furinBasePos);
+        furinAnchor.scale.setScalar(extScale);
+        furinBellPivot.rotation.set(0, 0, 0);
+        clapperPivot.rotation.set(0, 0, 0);
+        tanzakuPivot.rotation.set(0, 0, 0);
 
-      auraSprite.position.set(0, PAD_Y, -0.56);
-      auraMat.opacity = 0.22 * sakScale;
-      auraSprite.scale.setScalar(2.3 * sakScale);
+        auraSprite.position.set(0, PAD_Y, -0.56);
+        auraMat.opacity = 0.22 * extScale;
+        auraSprite.scale.setScalar(2.3 * extScale);
 
-      resetAmbientPetalsToRest(sakScale);
+        resetAmbientPetalsToRest(extScale);
+      }
       applyBlush(0, 0, sakScale, 0);
 
       if (active) {
