@@ -48,19 +48,19 @@ const MIDNIGHT_PANELS: EnvPanelSpec[] = [
 
 const SPEC: MascotThemeSpec = {
   id: "midnight",
-  glassColor: 0x2c4899,
-  attenuationColor: 0x0b153d,
-  attenuationDistance: 0.92,
+  glassColor: 0x4f78e8,
+  attenuationColor: 0x1a2f7a,
+  attenuationDistance: 1.2,
   ringColor: 0xb2ccff,
   ringAttenuationColor: 0x3b59a8,
-  coreColor: 0x253e87,
-  coreEmissive: 0x2b4ead,
-  coreEmissiveIntensity: 0.72,
-  envDomeColor: 0x060b21,
+  coreColor: 0x3f65d4,
+  coreEmissive: 0x4672eb,
+  coreEmissiveIntensity: 0.96,
+  envDomeColor: 0x13204d,
   envMapIntensity: 2.35,
   ringEnvMapIntensity: 2.3,
   ambientColor: 0xdce9ff,
-  ambientIntensity: 0.5,
+  ambientIntensity: 0.62,
   keyIntensity: 2.4,
   rimColor: 0xa6c6ff,
   rimIntensity: 3.15,
@@ -516,7 +516,10 @@ function createMidnightPlugin(host: MascotHost, initiallyActive: boolean): Masco
     ripplesGroup.add(mesh);
     return { active: false, age: 0, life: 0.52, maxScale: 2.6, mesh, mat };
   });
-  ripplesGroup.visible = initiallyActive;
+  let isCompact = host.isCompact();
+  let lastSurroundings = isCompact ? 0 : 1;
+  const showInitialExterior = initiallyActive && !isCompact;
+  ripplesGroup.visible = showInitialExterior;
 
   host.spinPivot.add(owlGroup, starInstanced, linkInstanced, ripplesGroup);
 
@@ -543,7 +546,7 @@ function createMidnightPlugin(host: MascotHost, initiallyActive: boolean): Masco
     ambientStarsGroup.add(g);
     ambientStars.push({ group: g, gem, halo, haloMat, pos: new Vector3(lane[0], lane[1], lane[2]) });
   }
-  ambientStarsGroup.visible = initiallyActive;
+  ambientStarsGroup.visible = showInitialExterior;
 
   // Shooting stars (faithful to Midnight's `--moment: meteor`)
   const meteorsGroup = new Group();
@@ -601,7 +604,7 @@ function createMidnightPlugin(host: MascotHost, initiallyActive: boolean): Masco
       haloMat,
     });
   }
-  meteorsGroup.visible = initiallyActive;
+  meteorsGroup.visible = showInitialExterior;
 
   // Stardust burst sparks
   const sparksGroup = new Group();
@@ -627,7 +630,7 @@ function createMidnightPlugin(host: MascotHost, initiallyActive: boolean): Masco
       baseScale: 1,
     };
   });
-  sparksGroup.visible = initiallyActive;
+  sparksGroup.visible = showInitialExterior;
 
   host.scene.add(ambientStarsGroup, meteorsGroup, sparksGroup);
 
@@ -1070,7 +1073,7 @@ function createMidnightPlugin(host: MascotHost, initiallyActive: boolean): Masco
       unit.halo.scale.setScalar(0.2 + 0.18 * glow);
     }
   }
-  if (initiallyActive) updateAmbientStars(1, 0, 0, 0, 0, false, 0);
+  if (showInitialExterior) updateAmbientStars(1, 0, 0, 0, 0, false, 0);
 
   return {
     id: SPEC.id,
@@ -1083,26 +1086,36 @@ function createMidnightPlugin(host: MascotHost, initiallyActive: boolean): Masco
         propsSpring.value = propsSpring.target;
         propsSpring.velocity = 0;
         const show = propsSpring.value > 0.02;
+        const showExt = show && lastSurroundings > 0.001;
         owlGroup.visible = show;
-        ambientStarsGroup.visible = show;
-        meteorsGroup.visible = show;
-        sparksGroup.visible = show;
-        ripplesGroup.visible = show;
-        starInstanced.visible = show && starNodes.length > 0;
-        linkInstanced.visible = show && starLinks.length > 0;
+        ambientStarsGroup.visible = showExt;
+        meteorsGroup.visible = showExt;
+        sparksGroup.visible = showExt;
+        ripplesGroup.visible = showExt;
+        starInstanced.visible = showExt && starNodes.length > 0;
+        linkInstanced.visible = showExt && starLinks.length > 0;
         owlGroup.scale.setScalar(propsSpring.value);
-        if (show) updateAmbientStars(propsSpring.value, skyClock, 0, 0, 0, false, 0);
+        if (showExt) updateAmbientStars(propsSpring.value * lastSurroundings, skyClock, 0, 0, 0, false, 0);
+      }
+    },
+    onCompactChange(compact) {
+      isCompact = compact;
+      if (compact) {
+        cosmicFlareSpring.target = 0;
+        dragShowerAccum = 0;
       }
     },
     onActivateSpin() {
       owlHopSpring.velocity = 7.5;
       owlFlapSpring.velocity = 12.0;
-      cosmicFlareSpring.value = 0.9;
-      swirlMomentum += 3.2;
-      launchMeteor(true, true, 0.65);
+      if (!isCompact) {
+        cosmicFlareSpring.value = 0.9;
+        swirlMomentum += 3.2;
+        launchMeteor(true, true, 0.65);
+      }
     },
     hitTestInteractive(clientX, clientY) {
-      if (!owlGroup.visible) return false;
+      if (isCompact || !owlGroup.visible) return false;
       const cRect = host.canvas.getBoundingClientRect();
       if (cRect.width <= 0 || cRect.height <= 0) return false;
       pointerNdc.x = ((clientX - cRect.left) / cRect.width) * 2 - 1;
@@ -1112,6 +1125,7 @@ function createMidnightPlugin(host: MascotHost, initiallyActive: boolean): Masco
       return raycaster.intersectObjects(owlHitTargets, false).length > 0;
     },
     onClick(clickCount, _now, clientX, clientY) {
+      if (isCompact) return false;
       if (clientX !== undefined && clientY !== undefined) {
         const cRect = host.canvas.getBoundingClientRect();
         if (cRect.width > 0 && cRect.height > 0) {
@@ -1164,9 +1178,12 @@ function createMidnightPlugin(host: MascotHost, initiallyActive: boolean): Masco
       swirlMomentum = Math.min(10, swirlMomentum + speed * 0.045);
       if (speed > 3.5) {
         owlFlapSpring.velocity = Math.min(18, owlFlapSpring.velocity + speed * 0.25);
-        cosmicFlareSpring.velocity = Math.min(4.0, cosmicFlareSpring.velocity + speed * 0.06);
+        if (!isCompact) {
+          cosmicFlareSpring.velocity = Math.min(4.0, cosmicFlareSpring.velocity + speed * 0.06);
+        }
         sound.playDragSwirl(speed, performance.now());
       }
+      if (isCompact) return;
       dragShowerAccum += speed;
       if (dragShowerAccum > 135) {
         dragShowerAccum = 0;
@@ -1178,22 +1195,26 @@ function createMidnightPlugin(host: MascotHost, initiallyActive: boolean): Masco
       sound.setViewportVisible(visible);
     },
     onFrame(frame) {
-      const { now, t, dt, rawDt, lookX, lookY, isHovered, isDragging, reducedMotion } = frame;
+      const { now, t, dt, rawDt, lookX, lookY, isHovered, isDragging, reducedMotion, compact, surroundings } = frame;
       reducedMotionActive = reducedMotion;
+      isCompact = compact;
+      lastSurroundings = surroundings;
 
       const midScale = Math.max(0, stepSpring(propsSpring, 190, 14, dt));
       const owlHop = stepSpring(owlHopSpring, 155, 10.2, dt);
       const owlSpin = stepSpring(owlSpinSpring, 110, 10.0, dt);
       const owlFlap = stepSpring(owlFlapSpring, 130, 7.2, dt);
-      const flare = Math.max(0, stepSpring(cosmicFlareSpring, 68, 5.4, dt));
+      const flare = isCompact ? 0 : Math.max(0, stepSpring(cosmicFlareSpring, 68, 5.4, dt));
       swirlMomentum *= Math.exp(-2.1 * dt);
 
       const show = midScale > 0.015;
+      const showExt = show && surroundings > 0.001;
+      const extScale = midScale * surroundings;
       owlGroup.visible = show;
-      ambientStarsGroup.visible = show;
-      meteorsGroup.visible = show;
-      sparksGroup.visible = show;
-      ripplesGroup.visible = show;
+      ambientStarsGroup.visible = showExt;
+      meteorsGroup.visible = showExt;
+      sparksGroup.visible = showExt;
+      ripplesGroup.visible = showExt;
 
       if (show) {
         // 1. Animate Perched Midnight Owl (head tracks cursor or new star, blinks, flaps wings!)
@@ -1236,14 +1257,10 @@ function createMidnightPlugin(host: MascotHost, initiallyActive: boolean): Masco
         owlLeftWingPivot.rotation.z = -(0.08 + wingSpread + wingWave);
         owlRightWingPivot.rotation.z = 0.08 + wingSpread + wingWave;
 
-        // 2. Ambient twinkling sky stars
-        skyClock += dt * (1 + flare * 1.1);
-        updateAmbientStars(midScale, skyClock, flare, lookX, lookY, isHovered, dt);
-
         // 3. Breathing cosmic nebula core glow (grows brighter as you paint constellations!)
         if (active) {
           const breathe = 0.5 + 0.5 * Math.sin(t * 1.7);
-          const starBoost = Math.min(0.75, starNodes.length * 0.045);
+          const starBoost = showExt ? Math.min(0.75, starNodes.length * 0.045) : 0;
           host.coreMaterial.emissiveIntensity =
             SPEC.coreEmissiveIntensity * (1 + 0.1 * breathe + flare * 0.32 + starBoost * 0.45);
           host.eerieLight.intensity = 1.15 + 0.32 * breathe + flare * 1.65 + starBoost * 0.9;
@@ -1251,6 +1268,12 @@ function createMidnightPlugin(host: MascotHost, initiallyActive: boolean): Masco
             .copy(EERIE_BLUE)
             .lerp(EERIE_GOLD, Math.min(1, flare * 0.55 + starBoost * 0.25));
         }
+      }
+
+      if (showExt) {
+        // 2. Ambient twinkling sky stars
+        skyClock += dt * (1 + flare * 1.1);
+        updateAmbientStars(extScale, skyClock, flare, lookX, lookY, isHovered, dt);
 
         // 6. Step painted constellations & threads (persist while playing; drift off as stardust 5s after leave)
         const hasConstellations = starNodes.length > 0 || starLinks.length > 0;
@@ -1295,11 +1318,11 @@ function createMidnightPlugin(host: MascotHost, initiallyActive: boolean): Masco
             } else if (node.dissolveProgress > 0) {
               node.dissolveProgress = Math.max(0, node.dissolveProgress - dt * 4.2);
             }
-            writeStarMatrix(i, node, midScale, skyClock);
+            writeStarMatrix(i, node, extScale, skyClock);
             starsDirty = true;
           }
           starInstanced.count = starNodes.length;
-          starInstanced.visible = show && starNodes.length > 0;
+          starInstanced.visible = showExt && starNodes.length > 0;
           if (starsDirty && starNodes.length > 0) {
             starInstanced.instanceMatrix.needsUpdate = true;
             if (starInstanced.instanceColor) starInstanced.instanceColor.needsUpdate = true;
@@ -1315,7 +1338,7 @@ function createMidnightPlugin(host: MascotHost, initiallyActive: boolean): Masco
             if (link.pulse > 0) {
               link.pulse = Math.max(0, link.pulse - dt * 1.6);
             }
-            let changed = wasGrowing || hadPulse || midScale < 0.995;
+            let changed = wasGrowing || hadPulse || extScale < 0.995;
 
             if (isDissolving) {
               const frac = Math.min(1, link.order / dissolveWaveMaxOrder);
@@ -1328,7 +1351,7 @@ function createMidnightPlugin(host: MascotHost, initiallyActive: boolean): Masco
                 const lastIdx = starLinks.length - 1;
                 if (i !== lastIdx) {
                   starLinks[i] = starLinks[lastIdx]!;
-                  writeLinkMatrix(i, starLinks[i]!, midScale);
+                  writeLinkMatrix(i, starLinks[i]!, extScale);
                 }
                 starLinks.pop();
                 linksDirty = true;
@@ -1340,12 +1363,12 @@ function createMidnightPlugin(host: MascotHost, initiallyActive: boolean): Masco
             }
 
             if (changed) {
-              writeLinkMatrix(i, link, midScale);
+              writeLinkMatrix(i, link, extScale);
               linksDirty = true;
             }
           }
           linkInstanced.count = starLinks.length;
-          linkInstanced.visible = show && starLinks.length > 0;
+          linkInstanced.visible = showExt && starLinks.length > 0;
           if (linksDirty && starLinks.length > 0) {
             linkInstanced.instanceMatrix.needsUpdate = true;
             if (linkInstanced.instanceColor) linkInstanced.instanceColor.needsUpdate = true;
@@ -1386,7 +1409,7 @@ function createMidnightPlugin(host: MascotHost, initiallyActive: boolean): Masco
           m.group.lookAt(tempPos2);
 
           const env = Math.sin(u * Math.PI);
-          const s = m.scale * midScale * (0.45 + 0.65 * env);
+          const s = m.scale * extScale * (0.45 + 0.65 * env);
           m.group.scale.set(s, s, s * (0.85 + 0.7 * env));
           m.headMat.opacity = Math.min(1, env * 1.4);
           m.tailMat.opacity = Math.min(0.88, env * 1.15);
@@ -1412,7 +1435,7 @@ function createMidnightPlugin(host: MascotHost, initiallyActive: boolean): Masco
           s.z += s.vz * dt;
           m.position.set(s.x, s.y, s.z);
           m.rotation.z = t * 3.5 + s.seed;
-          m.scale.setScalar(s.baseScale * Math.sin(u * Math.PI) * midScale);
+          m.scale.setScalar(s.baseScale * Math.sin(u * Math.PI) * extScale);
         }
 
         // 9. Step expanding starlight ripple rings
@@ -1427,7 +1450,7 @@ function createMidnightPlugin(host: MascotHost, initiallyActive: boolean): Masco
           }
           const u = r.age / r.life;
           const easeOut = 1 - Math.pow(1 - u, 3);
-          r.mesh.scale.setScalar((0.35 + (r.maxScale - 0.35) * easeOut) * midScale);
+          r.mesh.scale.setScalar((0.35 + (r.maxScale - 0.35) * easeOut) * extScale);
           r.mat.opacity = Math.max(0, (1 - u) * (1 - u) * 0.88);
         }
       } else {
@@ -1456,29 +1479,35 @@ function createMidnightPlugin(host: MascotHost, initiallyActive: boolean): Masco
         }
       }
     },
-    snapToRest() {
+    snapToRest(_now, _activeExpression, surroundingsArg) {
+      const surr = surroundingsArg ?? (isCompact ? 0 : 1);
+      lastSurroundings = surr;
       const show = propsSpring.target > 0.02;
+      const showExt = show && surr > 0.001;
       propsSpring.value = propsSpring.target;
       propsSpring.velocity = 0;
       owlGroup.visible = show;
-      ambientStarsGroup.visible = show;
+      ambientStarsGroup.visible = showExt;
       meteorsGroup.visible = false;
       sparksGroup.visible = false;
       ripplesGroup.visible = false;
-      starInstanced.visible = show && starNodes.length > 0;
-      linkInstanced.visible = show && starLinks.length > 0;
+      starInstanced.visible = showExt && starNodes.length > 0;
+      linkInstanced.visible = showExt && starLinks.length > 0;
       if (show) {
-        owlGroup.scale.setScalar(1);
-        updateAmbientStars(1, skyClock, 0, 0, 0, false, 0);
+        owlGroup.scale.setScalar(propsSpring.value);
+      }
+      if (showExt) {
+        const extScale = propsSpring.value * surr;
+        updateAmbientStars(extScale, skyClock, 0, 0, 0, false, 0);
         for (let i = 0; i < starNodes.length; i++) {
-          writeStarMatrix(i, starNodes[i]!, 1, skyClock);
+          writeStarMatrix(i, starNodes[i]!, extScale, skyClock);
         }
         if (starNodes.length > 0) {
           starInstanced.instanceMatrix.needsUpdate = true;
           if (starInstanced.instanceColor) starInstanced.instanceColor.needsUpdate = true;
         }
         for (let i = 0; i < starLinks.length; i++) {
-          writeLinkMatrix(i, starLinks[i]!, 1);
+          writeLinkMatrix(i, starLinks[i]!, extScale);
         }
         if (starLinks.length > 0) {
           linkInstanced.instanceMatrix.needsUpdate = true;
