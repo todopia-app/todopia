@@ -629,39 +629,70 @@ test("the theme tiles show on a phone only, in place of the swatches; a tile ope
   await expect(page).toHaveURL(/\/app\/demo#theme=christmas$/);
 });
 
-test("v2 interactive showcases: Goals loop, AI prompt Undo/Replay, Docker Copy, and SEO footer links", async ({
-  page,
-}) => {
+test("the Features tabs: the live app plays the picked one, which stays, and a press hands the app over", async ({ page }) => {
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await page.goto("/");
+  const features = page.locator("#features");
+  const tab = (name: string) => features.getByRole("tab", { name, exact: true });
+  const stage = features.locator("[data-stage]");
+  await expect(features.getByRole("tab")).toHaveText(["Shortcuts", "Covers", "Plan", "Goals", "Weather", "Tasks", "Google Calendar"]);
+  await stage.evaluate((el) => el.scrollIntoView({ block: "center", behavior: "instant" }));
+
+  // A picked tab brings the whole window into view, its tabs with it, and lights it until Esc.
+  await page.evaluate(() => window.scrollBy({ top: -300, behavior: "instant" }));
+  await tab("Goals").click();
+  await expect(stage).toBeInViewport({ ratio: 1 });
+  await expect(tab("Goals")).toBeInViewport({ ratio: 1 });
+  await expect(features.locator(".fx-bezel")).toHaveClass(/\blit\b/);
+  await expect(tab("Goals")).toHaveAttribute("aria-selected", "true");
+  await expect(features.locator("[data-caption]:visible")).toHaveCount(1);
+  await expect(features.locator("[data-caption=goals]")).toBeVisible();
+  const app = stage.frameLocator("iframe.on");
+  await expect(app.getByRole("heading", { name: "Read 24 books" })).toBeVisible({ timeout: 15000 });
+
+  // The arrows stay the tabs', although the scene's typing takes the focus.
+  await page.keyboard.press("ArrowLeft");
+  await expect(tab("Plan")).toHaveAttribute("aria-selected", "true");
+  await expect(tab("Plan")).toBeFocused();
+  await expect(app.locator(".scene-cursor")).toBeAttached({ timeout: 15000 });
+
+  await stage.getByRole("button", { name: "Try it yourself" }).click();
+  // Whole again for the visitor, whatever the camera was close to.
+  const fits = () => stage.evaluate((el) => Math.round(el.querySelector("iframe.on")!.getBoundingClientRect().width - el.getBoundingClientRect().width));
+  await expect.poll(async () => Math.abs(await fits())).toBeLessThanOrEqual(3);
+  await expect(app.locator(".scene-cursor")).toHaveCount(0);
+  await app.getByText("Read 24 books").first().click();
+  await expect(app.getByRole("heading", { name: "Read 24 books" })).toBeVisible();
+  await expect(tab("Plan")).toHaveAttribute("aria-selected", "true");
+  await expect(features.getByRole("link", { name: "See how" })).toHaveAttribute("href", "/ai");
+});
+
+test("the Features tabs go on by themselves on the screen, never scroll the page, and stand still with reduced motion", async ({ page }) => {
+  test.setTimeout(60_000);
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await page.goto("/");
+  const tab = (name: string) => page.locator("#features").getByRole("tab", { name, exact: true });
+  const centre = () => page.locator("[data-stage]").evaluate((el) => el.scrollIntoView({ block: "center", behavior: "instant" }));
+  await expect(tab("Shortcuts")).toHaveAttribute("aria-selected", "true");
+  await centre();
+  const y = await page.evaluate(() => window.scrollY);
+  await expect(tab("Covers")).toHaveAttribute("aria-selected", "true", { timeout: 30_000 });
+  expect(await page.evaluate(() => window.scrollY)).toBe(y);
+
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  await page.reload();
+  await centre();
+  await expect(page.locator("[data-stage] iframe.on")).toBeAttached({ timeout: 15000 });
+  await page.waitForTimeout(6000); // longer than the first scene takes to change the theme
+  await expect(page.frameLocator("[data-stage] iframe.on").locator("html")).not.toHaveAttribute("data-theme", "christmas");
+  await expect(tab("Shortcuts")).toHaveAttribute("aria-selected", "true");
+});
+
+test("the self-host command copies, and the footer links to /ai and /alternatives", async ({ page }) => {
   await page.setViewportSize({ width: 1440, height: 900 });
   const errors: string[] = [];
   page.on("pageerror", (e) => errors.push(String(e)));
-
   await page.goto("/");
-
-  // Goals real 2x capture plays when scrolled into view
-  const goals = page.locator("#goals");
-  await goals.scrollIntoViewIfNeeded();
-  await expect(goals.locator(".goal-frame video[data-loop]")).toBeVisible();
-
-  // Craft Bento keeps natural 4:3 loop aspect without cropping keycaps
-  const bentoFit = await page
-    .locator("#craft .bento-media .loop video")
-    .first()
-    .evaluate((el) => getComputedStyle(el).objectFit);
-  expect(bentoFit).not.toBe("cover");
-
-  // AI playground prompt switch + Undo / Replay (never Redo)
-  const ai = page.locator("#ai");
-  await ai.scrollIntoViewIfNeeded();
-  await ai.locator('[data-ai-prompt="move"]').click();
-  await expect(ai.locator("[data-ai-weekday]")).toHaveText("FRI");
-  await expect(ai.locator("[data-ai-slots] .ai-slot")).toHaveCount(3);
-  await ai.locator("[data-ai-undo]").click();
-  await expect(ai.locator("[data-ai-slots] .ai-slot")).toHaveCount(1);
-  await expect(ai.locator("[data-ai-undo]")).toHaveText("Replay");
-  await ai.locator("[data-ai-undo]").click();
-  await expect(ai.locator("[data-ai-slots] .ai-slot")).toHaveCount(3);
-  await expect(ai.locator("[data-ai-undo]")).toHaveText("Undo");
 
   // Open source Docker copy + GitHub link + privacy-compliant trust heading
   const oss = page.locator("#open-source");
@@ -710,9 +741,6 @@ test("with reduced motion the loops stand still as pictures", async ({ page }) =
   await expect(tile.locator("video")).toBeHidden();
   await expect(tile.locator("img")).toBeVisible();
   expect(await tile.locator("video").evaluate((v: HTMLVideoElement) => v.paused)).toBe(true);
-  const bentoLoop = page.locator("#craft .loop").first();
-  await expect(bentoLoop.locator("video")).toBeHidden();
-  await expect(bentoLoop.locator("img")).toBeVisible();
 });
 
 /** The demo's frame stands whole between the sticky top bar and the bottom of the window, and the page is at rest. */

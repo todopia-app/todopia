@@ -33,10 +33,18 @@ demo week on every visit.
 - `index.ts` — `mountDemo(target)`: the seed for the device's today and zone, a local engine
   started on it (`createSyncEngine({ local: { snapshot } })`), then `DemoApp`. Built as `assets/demo-[hash].js`
   (vite.config's `chunkFileNames`; size entry "demo", 6 KB gz).
-**Tests:** `seed.test.ts`, `storage.test.ts`, `account.test.ts`, `view.test.ts`; `e2e/demo.spec.ts` (no account, no request to `/api` or `/sync`, drawing a task, `#theme=`
+- `scenes/` — the scenes of the landing's Features (owner 2026-12-19; its own lazy chunk, `/app/demo#scene=<id>`): the live
+  app plays one feature by itself. `index.ts` `openScene(id)`: the scene's seed, the day it opens on, its answers for the
+  server (`window.fetch` under `/api/` never leaves the page), and the talk with the landing (`postMessage`, same origin).
+  `stage.ts`: the pointer and the keys, sent as the events a visitor's would be; what a browser does only for a real press
+  (pointer capture, focus, click) is done there, and a focus or a reveal never scrolls the landing. `scenes.ts`: what each
+  scene does, finding what it presses by its accessible name. `photos.json`: two real answers of Unsplash's search. A
+  visitor's own press stops the scene and leaves the app to them.
+**Tests:** `e2e/demo.spec.ts` plays every scene to its end; `seed.test.ts`, `storage.test.ts`, `account.test.ts`, `view.test.ts`; `e2e/demo.spec.ts` (no account, no request to `/api` or `/sync`, drawing a task, `#theme=`
 without a reload, a reload stays, a real account's `tp.*` keys and IndexedDB untouched).
-- **The Work calendar** (external calendars, ADR 0045): `demoSnapshot` also connects a Google account `work@example.com`
-  with two hidden-by-default, loaded calendars, Meetings (blue) and Team OOO (amber), and five events around today (a weekly sync
+- **The Google calendars** (external calendars, ADR 0045): `demoSnapshot` also connects two accounts, `work@example.com`
+  (Meetings, Team OOO) and `home@example.com` (Family, Birthdays, Football; owner 2026-12-19), every calendar hidden by default
+  and loaded, with ten events around today (a weekly sync
   with a Meet link, a tentative design review, a 1:1, an all-day team offsite, a day out): read-only cards and bars a
   visitor opens, shows, hides and recolours (the window, the switches and the popover work in the demo; connect,
   refresh and disconnect are `server` commands, off).

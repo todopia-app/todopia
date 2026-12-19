@@ -287,6 +287,7 @@ export default defineConfig({
           if (facade.endsWith("/src/app/SelectionBar.svelte")) return "assets/selection-bar-[hash].js";
           if (facade.endsWith("/src/app/Motto.svelte")) return "assets/motto-[hash].js";
           if (facade.endsWith("/src/app/demo/index.ts")) return "assets/demo-[hash].js";
+          if (facade.endsWith("/src/app/demo/scenes/index.ts")) return "assets/scenes-[hash].js";
           if (facade.endsWith("/src/app/ThemeWindow.svelte")) return "assets/theme-window-[hash].js";
           if (facade.endsWith("/src/lib/features/onboarding/index.ts")) return "assets/onboarding-[hash].js";
           if (facade.endsWith("/src/lib/model/notifications-effects.ts")) return "assets/push-[hash].js";

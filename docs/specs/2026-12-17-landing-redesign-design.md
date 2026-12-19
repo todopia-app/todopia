@@ -69,6 +69,11 @@ Sections run in this exact order inside `web/index.html`:
 - Kept intact as built: `[data-hero-mascot]`, `.offer-pill` (`data-founding-offer`), H1 (`Your to-do list, finally on your calendar`), lead, `Continue with Google` CTA, promise line, `.demo-stage` with `iframe[name="demo"]`, `.phone-demo`, and `.swatches`.
 - *Reconciliation note:* The uncommitted hero copy changes (`Your to-do list, finally on your calendar` and `14 days free, no card · Open source`) require updating `landing.spec.ts` line 33 (H1 expectation) and `founding-markup.test.ts` line 77 (promise count / wording) in the same commit. The TickTick link in the hero promise continues to point to `#import` (the compact migration bar inside `#open-source`).
 
+> Amended 2026-12-19 (owner): 4.2–4.5 are superseded. How it works was dropped; Goals, AI and Craft became one section,
+> `#features`: seven tabs over one stage, the live app playing a scene (`src/landing/features.ts`,
+> `src/app/demo/scenes/`; no video, no drawing), the other features as a list under it, and
+> one line for AI linking to `/ai`. The tabs advance by themselves and never take over the scroll.
+
 ### 4.2 Section 1 — How it works (`section#method`)
 - Replaces the old `.pain` block (cut by owner) and merges the old "The method" + "Your week" into one tight 3-card horizontal strip.
 - Eyebrow: `How it works` · H2: `Plan the week in five minutes` · Lead: `A list says what. A plan says when.`

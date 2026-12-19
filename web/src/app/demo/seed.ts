@@ -254,18 +254,31 @@ function coverOf(p: Photo): TaskCover {
 }
 
 /**
- * The demo's Work calendar (external calendars, ADR 0045): a connected Google account with two shown calendars and a
- * few meetings beside the story's tasks — read-only cards and bars a visitor can open, show, hide and recolour.
+ * The demo's Google calendars (external calendars, ADR 0045): two connected accounts, a job's and a home's, each with calendars
+ * a visitor can show, hide and recolour, and a few events beside the story's tasks — read-only cards and bars.
  */
-const WORK_EVENTS: readonly ({ title: string; calendar: "Meetings" | "Team OOO"; day: number } & (
+const CALENDARS = [
+  { name: "Meetings", account: "work@example.com", color: "blue", own: true },
+  { name: "Team OOO", account: "work@example.com", color: "amber", own: false },
+  { name: "Family", account: "home@example.com", color: "pink", own: true },
+  { name: "Birthdays", account: "home@example.com", color: "purple", own: false },
+  { name: "Football", account: "home@example.com", color: "green", own: false },
+] as const;
+
+const EVENTS: readonly ({ title: string; calendar: (typeof CALENDARS)[number]["name"]; day: number } & (
   | { from: string; to: string; recurring?: true; meet?: true; response?: EventResponse }
   | { allDay: true }
 ))[] = [
   { title: "Weekly sync", calendar: "Meetings", day: 1, from: "09:00", to: "09:30", recurring: true, meet: true },
   { title: "Design review", calendar: "Meetings", day: 0, from: "15:30", to: "16:30", response: EventResponse.TENTATIVE },
   { title: "1:1 with Maya", calendar: "Meetings", day: 2, from: "14:00", to: "14:30", meet: true, response: EventResponse.ACCEPTED },
+  { title: "Hiring call", calendar: "Meetings", day: -1, from: "14:00", to: "15:00", meet: true, response: EventResponse.ACCEPTED },
   { title: "Team offsite", calendar: "Meetings", day: 3, allDay: true },
   { title: "Sam out", calendar: "Team OOO", day: 4, allDay: true },
+  { title: "Swimming lesson", calendar: "Family", day: -1, from: "16:00", to: "17:00", recurring: true },
+  { title: "School concert", calendar: "Family", day: 1, from: "16:30", to: "18:00" },
+  { title: "Leo's birthday", calendar: "Birthdays", day: 0, allDay: true },
+  { title: "Reds – Blues", calendar: "Football", day: -1, from: "20:00", to: "21:45" },
 ];
 
 export interface DemoSeedOptions {
@@ -453,29 +466,31 @@ export function demoSnapshot(o: DemoSeedOptions): Snapshot {
   }
 
   const settings = create(UserSettingsSchema, { id: uuidv7(), workspaceId, userId: o.userId, weekStart: 1, timezone: zone, hideCompleted: true, nightHidden: true, mascotLighting: MascotLighting.CLASSIC, motto: "Small steps, every day.", createdAt: stamp, updatedAt: stamp });
-  const account = create(CalendarAccountSchema, {
-    id: uuidv7(),
-    workspaceId,
-    userId: o.userId,
-    provider: CalendarProvider.GOOGLE,
-    email: "work@example.com",
-    displayName: "Work",
-    state: CalendarAccountState.OK,
-    lastSyncedAt: stamp,
-    createdAt: stamp,
-    updatedAt: stamp,
-  });
-  const calendarKeys = evenKeys(2);
-  const calendars = (["Meetings", "Team OOO"] as const).map((name, i) =>
+  const accounts = [...new Set(CALENDARS.map((c) => c.account))].map((email) =>
+    create(CalendarAccountSchema, {
+      id: uuidv7(),
+      workspaceId,
+      userId: o.userId,
+      provider: CalendarProvider.GOOGLE,
+      email,
+      displayName: email === "work@example.com" ? "Work" : "Home",
+      state: CalendarAccountState.OK,
+      lastSyncedAt: stamp,
+      createdAt: stamp,
+      updatedAt: stamp,
+    }),
+  );
+  const calendarKeys = evenKeys(CALENDARS.length);
+  const calendars = CALENDARS.map(({ name, account, color, own }, i) =>
     create(ExternalCalendarSchema, {
       id: uuidv7(),
       workspaceId,
-      accountId: account.id,
+      accountId: accounts.find((a) => a.email === account)!.id,
       name,
-      color: name === "Meetings" ? "blue" : "amber",
-      primary: name === "Meetings",
+      color,
+      primary: own,
       hidden: true,
-      access: name === "Meetings" ? CalendarAccess.OWNER : CalendarAccess.READER,
+      access: own ? CalendarAccess.OWNER : CalendarAccess.READER,
       loadState: CalendarLoadState.LOADED,
       sortKey: calendarKeys[i]!,
       createdAt: stamp,
@@ -483,7 +498,7 @@ export function demoSnapshot(o: DemoSeedOptions): Snapshot {
     }),
   );
   const calendarOf = new Map(calendars.map((c) => [c.name, c.id]));
-  const events: ExternalEvent[] = WORK_EVENTS.map((ev) => {
+  const events: ExternalEvent[] = EVENTS.map((ev) => {
     const common = {
       id: uuidv7(),
       workspaceId,
@@ -513,7 +528,7 @@ export function demoSnapshot(o: DemoSeedOptions): Snapshot {
     lists,
     tasks,
     userSettings: [settings],
-    calendarAccounts: [account],
+    calendarAccounts: accounts,
     externalCalendars: calendars,
     externalEvents: events,
     goals,

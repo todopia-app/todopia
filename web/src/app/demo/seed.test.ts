@@ -178,31 +178,36 @@ describe("the demo's entitlement (ADR 0064)", () => {
   });
 });
 
-describe("the demo's Work calendar (external calendars, ADR 0045)", () => {
-  it("connects a Work account with Meetings and Team OOO, both hidden by default and loaded", () => {
+describe("the demo's Google calendars (external calendars, ADR 0045)", () => {
+  it("connects a work and a home account, every calendar hidden by default and loaded", () => {
     const s = snap();
-    expect(s.calendarAccounts.map((a) => a.email)).toEqual(["work@example.com"]);
-    expect(s.externalCalendars.map((c) => [c.name, c.color, c.hidden, c.loadState, c.accountId])).toEqual([
-      ["Meetings", "blue", true, CalendarLoadState.LOADED, s.calendarAccounts[0]!.id],
-      ["Team OOO", "amber", true, CalendarLoadState.LOADED, s.calendarAccounts[0]!.id],
+    expect(s.calendarAccounts.map((a) => a.email)).toEqual(["work@example.com", "home@example.com"]);
+    const [work, home] = s.calendarAccounts.map((a) => a.id);
+    expect(s.externalCalendars.map((c) => [c.name, c.accountId])).toEqual([
+      ["Meetings", work],
+      ["Team OOO", work],
+      ["Family", home],
+      ["Birthdays", home],
+      ["Football", home],
     ]);
+    for (const c of s.externalCalendars) expect([c.hidden, c.loadState], c.name).toEqual([true, CalendarLoadState.LOADED]);
+    for (const c of s.externalCalendars) expect(s.externalEvents.some((e) => e.calendarId === c.id), c.name).toBe(true);
   });
 
   it("the demo shows the Work meetings: a weekly sync, a 1:1, a tentative review and an all-day offsite, around today", () => {
     const s = snap();
     const byTitle = new Map(s.externalEvents.map((e) => [e.title, e]));
-    expect([...byTitle.keys()].sort()).toEqual(["1:1 with Maya", "Design review", "Sam out", "Team offsite", "Weekly sync"]);
     expect(byTitle.get("Weekly sync")).toMatchObject({ recurring: true, conferenceUrl: expect.stringMatching(/^https:\/\/meet\.google\.com\//) });
     expect(byTitle.get("Design review")?.response).toBe(EventResponse.TENTATIVE);
     expect(byTitle.get("Team offsite")?.scheduleKind).toBe(ScheduleKind.ALL_DAY);
     const meetings = s.externalCalendars.find((c) => c.name === "Meetings")!.id;
     expect(byTitle.get("Sam out")?.calendarId).not.toBe(meetings);
-    // Every event sits in the days the demo opens on, on the visitor's wall clock.
+    // Every event sits around today, on the visitor's wall clock.
     const first = today;
     for (const e of s.externalEvents) {
       const d = e.scheduleKind === ScheduleKind.ALL_DAY ? parseIsoDate(e.startDate)! : localDay(instantOfMs(Number(e.startAt!.seconds) * 1000), base.zone);
       const offset = d.since(first).days;
-      expect(offset, e.title).toBeGreaterThanOrEqual(0);
+      expect(offset, e.title).toBeGreaterThanOrEqual(-1);
       expect(offset, e.title).toBeLessThanOrEqual(4);
     }
   });

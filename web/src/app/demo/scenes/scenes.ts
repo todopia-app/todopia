@@ -1,0 +1,349 @@
+import { create } from "@bufbuild/protobuf";
+import { AttachmentKind, AttachmentSchema, ScheduleKind, TaskSchema, TaskStatus, TemperatureUnit, UploadState, WeatherMode, type Task } from "../../../lib/core/pb/todopia/sync/v1/entities_pb";
+import type { Snapshot } from "../../../lib/core/pb/todopia/sync/v1/sync_pb";
+import { uuidv7 } from "../../../lib/core/id";
+import { named, type Stage } from "./stage";
+
+// What each scene does, in the owner's order (2026-12-19). `from`: the calendar's left day, from today, so the same tasks
+// are in view on any day of the week. `ready` runs before the scene is shown.
+
+interface Scene {
+  from: number;
+  /** Offers the commands that need the server (a cover's search). */
+  server?: boolean;
+  weather?: () => unknown;
+  seed?(s: Snapshot): void;
+  ready?(s: Stage): Promise<void>;
+  /** `mod`: the key on the visitor's keyboard. */
+  play(s: Stage, mod: string): Promise<void>;
+}
+
+export const PICTURE_URL = "https://images.unsplash.com/photo-1653580978823-2f087049fa04?w=1600&h=900&fit=crop&q=80&fm=jpg";
+
+const calendar = () => document.querySelector<HTMLElement>('[aria-label="Calendar"]')!;
+const card = (title: string) => () => named("[aria-label]", `${title}, …`, calendar());
+const button = (name: string) => () => named("button, [role=button]", name);
+const item = (name: string) => () => named("[role=menuitem]", name);
+const box = (name: string) => () => named('[role=checkbox], input[type="checkbox"]', name);
+const dialog = () => [...document.querySelectorAll<HTMLElement>("[role=dialog]")].find((e) => e.checkVisibility())!;
+
+const taskOf = (s: Snapshot, title: string): Task => {
+  const t = s.tasks.find((t) => t.title === title);
+  if (!t) throw new Error(`scene: no task ${title}`);
+  return t;
+};
+
+function scroller(e: Element): HTMLElement {
+  for (let p = e.parentElement; p; p = p.parentElement) if (p.scrollHeight > p.clientHeight + 1 && /auto|scroll/.test(getComputedStyle(p).overflowY)) return p;
+  return document.documentElement;
+}
+
+/** Puts `title`'s card at `y` from the top of the window, at once. */
+async function bring(s: Stage, title: string, y: number) {
+  const c = await s.see(card(title));
+  scroller(c).scrollTop += c.getBoundingClientRect().y - y;
+  await s.wait(120);
+}
+
+/** Every timed task of the day `offset` from today that ends after noon goes: room for what the scene moves there. */
+function clearAfternoon(s: Snapshot, offset: number) {
+  const day = new Date();
+  day.setDate(day.getDate() + offset);
+  const noon = day.setHours(12, 0, 0, 0) / 1000;
+  const gone = new Set(s.tasks.filter((t) => t.scheduleKind === ScheduleKind.TIMED && Number(t.endAt!.seconds) > noon && Number(t.startAt!.seconds) < noon + 43_200).map((t) => t.id));
+  s.tasks = s.tasks.filter((t) => !gone.has(t.id) && !gone.has(t.parentTaskId));
+}
+
+/** Rain tomorrow, sun the day after. */
+function forecast() {
+  const sky = ["partly_cloudy", "rain", "clear", "cloudy", "clear", "partly_cloudy", "clear", "clear", "cloudy", "clear"];
+  const highs = [16, 12, 19, 15, 17, 16, 17, 18, 15, 16];
+  const start = new Date();
+  start.setHours(0, 0, 0, 0);
+  const at = (day: number, hour: number) => new Date(start.getFullYear(), start.getMonth(), start.getDate() + day, hour);
+  const iso = (d: Date) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
+  return {
+    updated: Math.floor(Date.now() / 1000),
+    days: sky.map((sk, d) => ({ date: iso(at(d, 0)), sky: sk, max: highs[d], min: highs[d]! - 6, precip: sk === "rain" ? 8.4 : 0 })),
+    hours: sky.flatMap((sk, d) =>
+      Array.from({ length: 24 }, (_, h) => {
+        const day = h >= 8 && h < 18;
+        const temp = highs[d]! - 6 + 3 * (1 + Math.cos((2 * Math.PI * (h - 15)) / 24));
+        return { t: at(d, h).getTime() / 1000, sky: day || sk === "rain" ? sk : "clear", temp: Math.round(temp * 10) / 10, day };
+      }),
+    ),
+  };
+}
+
+export const SCENES = {
+  // A task from the list onto tomorrow, stretched; then plans change: ⌥ and a box around the afternoon, all of it to a free day.
+  plan: {
+    from: 0,
+    seed: (s) => clearAfternoon(s, 3),
+    ready: (s) => bring(s, "Long walk", 200),
+    async play(s, mod) {
+      const title = "Expense report";
+      const a = (await s.see(card("Long walk"))).getBoundingClientRect();
+      const dentist = (await s.see(card("Dentist"))).getBoundingClientRect();
+      const row = (await s.see(() => named("button, [role=treeitem], [role=button]", `${title}…`))).getBoundingClientRect();
+      const hour = (dentist.height / 45) * 60;
+      await s.wait(300);
+      await s.glide(row.x + Math.min(90, row.width / 2), row.y + row.height / 2, 700);
+      await s.wait(150);
+      // Quickly past the calendar's edge, where a held task would turn the days.
+      s.down();
+      await s.wait(110);
+      await s.glide(a.x + a.width * 2.1, dentist.bottom + hour * 1.2, 420);
+      await s.glide(a.x + a.width * 0.45, dentist.bottom + hour * 0.32, 700);
+      await s.wait(260);
+      s.up();
+      await s.wait(600);
+      const placed = (await s.see(card(title))).getBoundingClientRect();
+      s.zoom(placed, 1.8);
+      await s.glide(placed.x + placed.width / 2, placed.bottom - 3, 450);
+      await s.wait(200);
+      await s.drag(placed.x + placed.width / 2, placed.y + hour * 1.5 - 3, 800);
+      await s.wait(900);
+      s.zoom();
+
+      await s.glide(a.right - 3, a.y - 6, 800);
+      s.caps(mod === "⌘" ? "⌥ Option" : "Alt");
+      await s.wait(650);
+      s.hold({ alt: true });
+      s.down();
+      const z = (await s.see(card("Dinner with friends"))).getBoundingClientRect();
+      await s.glide(a.x + 12, Math.min(z.y + 40, innerHeight - 90), 1300);
+      await s.wait(500);
+      s.up();
+      s.hold({ alt: false });
+      await s.wait(800);
+      s.caps();
+      const b = (await s.see(card("Long walk"))).getBoundingClientRect();
+      await s.glide(b.x + b.width * 0.6, b.y + 60, 700);
+      await s.wait(150);
+      await s.drag(b.x + b.width * 2.65, b.y + 60, 1200);
+      await s.wait(400);
+      await s.away(700);
+      await s.wait(1800);
+    },
+  },
+
+  // A dinner gets a photo: the picker, a search, a choice, the card.
+  covers: {
+    from: -1,
+    server: true,
+    ready: (s) => bring(s, "Dinner with friends", 470),
+    async play(s) {
+      await s.wait(100);
+      await s.click(await s.see(card("Dinner with friends")), { dx: 80, dy: 16, ms: 500 });
+      await s.click(await s.see(() => named("button", "More actions", dialog())), { ms: 400 });
+      await s.click(await s.see(item("Set cover…")), { ms: 350, dx: 50 });
+      const photos = (await s.see(() => document.querySelector('[aria-label="Photos"]'))).getBoundingClientRect();
+      const editor = dialog().getBoundingClientRect();
+      // Both windows, the photos and the task they go on.
+      const middle = (Math.min(photos.left, editor.left) + Math.max(photos.right, editor.right)) / 2;
+      s.zoom({ x: middle, y: photos.y + photos.height / 2 - 30 }, 1.5, 390, photos.x + photos.width / 2);
+      await s.see(() => document.querySelector('[aria-label="Photos"] button'));
+      await s.wait(450);
+      await s.type("pizza", 90);
+      await s.wait(1000);
+      await s.click(await s.see(() => document.querySelectorAll('[aria-label="Photos"] button')[4]), { ms: 600 });
+      // The cover comes on top of the task: the camera rises with it.
+      s.zoom({ x: middle, y: editor.y + 100 }, 1.5, 400, editor.x + editor.width / 2);
+      await s.wait(1400);
+      s.key("Escape");
+      await s.wait(250);
+      s.key("Escape");
+      s.zoom(card("Dinner with friends")()!, 1.9);
+      await s.away(700);
+      await s.wait(1700);
+      s.zoom();
+      await s.wait(1500);
+    },
+  },
+
+  // Rain tomorrow: the walk goes to the sunny day after.
+  weather: {
+    from: 0,
+    weather: forecast,
+    seed: (s) =>
+      void Object.assign(s.userSettings[0]!, { weather: WeatherMode.DAY_AND_HOUR, weatherPlace: "Lisbon", weatherLat: 38.72, weatherLon: -9.14, temperatureUnit: TemperatureUnit.CELSIUS }),
+    async ready(s) {
+      await bring(s, "Long walk", 330);
+      await s.see(() => document.querySelector("[data-weather-hour]"));
+    },
+    async play(s) {
+      const days = [...document.querySelectorAll("[data-weather-day]")]
+        .filter((e) => e.checkVisibility() && e.getBoundingClientRect().x > 60)
+        .map((e) => e.getBoundingClientRect())
+        .sort((a, b) => a.x - b.x);
+      const walk = (await s.see(card("Long walk"))).getBoundingClientRect();
+      await s.wait(250);
+      s.zoom({ x: (days[1]!.right + days[2]!.right) / 2, y: 0 }, 2.4, 400);
+      await s.glide(days[1]!.x + days[1]!.width / 2, days[1]!.y + 3, 900);
+      await s.wait(1600);
+      await s.glide(days[2]!.x + days[2]!.width / 2, days[2]!.y + 3, 700);
+      await s.wait(1400);
+      s.zoom();
+      await s.glide(walk.x + walk.width * 0.55, walk.y + 40, 700);
+      await s.wait(150);
+      await s.drag(walk.x + walk.width * 1.6, walk.y + 160, 900);
+      await s.away(700);
+      await s.wait(1800);
+    },
+  },
+
+  // A goal's whole page: 18 logged with L, the milestone, a step done.
+  goals: {
+    from: -1,
+    async play(s) {
+      await s.wait(100);
+      await s.click(await s.see(() => named("button, [role=button], a", "Read 24 books…")), { ms: 550 });
+      await s.see(() => document.querySelector('[aria-labelledby="goal-page-title"]'));
+      s.look(300);
+      await s.wait(1100);
+      s.look(620);
+      await s.press("l", ["L"], {}, 500);
+      const field = await s.see(() => document.querySelector<HTMLInputElement>("[role=dialog] input"));
+      (field as HTMLInputElement).select();
+      s.zoom(field, 1.9);
+      await s.type("18", 150);
+      await s.wait(700);
+      s.zoom();
+      await s.press("Enter", ["Enter"], {}, 700);
+      await s.wait(3400);
+      s.look(300);
+      await s.click(await s.see(() => named('input[type="checkbox"]', 'Complete Finish "Deep Work"…', document.querySelector('[aria-labelledby="goal-page-title"]')!)), { ms: 800 });
+      await s.wait(2000);
+    },
+  },
+
+  // A task's page: headings that fold, a table, a picture made larger, subtasks.
+  tasks: {
+    from: -1,
+    seed(s) {
+      const trip = taskOf(s, "Book flights to Lisbon");
+      const id = uuidv7();
+      trip.title = "Trip to Lisbon";
+      trip.descriptionMd = [
+        "# The plan",
+        "Four days by the ocean. Land on **Friday at 18:40**.",
+        "# Budget",
+        "| What | Cost |\n| --- | --- |\n| Flights | $180 |\n| Hotel | $320 |\n| Food | $140 |",
+        "# Where we stay",
+        `![Alfama](att:${id}?w=40)`,
+      ].join("\n\n");
+      const { workspaceId, createdAt, updatedAt, listId } = trip;
+      s.attachments.push(
+        create(AttachmentSchema, { id, workspaceId, taskId: trip.id, kind: AttachmentKind.IMAGE, name: "Alfama.jpg", mime: "image/jpeg", sizeBytes: 1n, previewMime: "image/jpeg", previewBytes: 1n, width: 1600, height: 900, uploadState: UploadState.READY, referenced: true, createdAt, updatedAt }),
+      );
+      (["Compare flights", "Book the hotel", "Pack light"] as const).forEach((title, i) =>
+        s.tasks.push(
+          create(TaskSchema, { id: uuidv7(), workspaceId, listId, parentTaskId: trip.id, title, scheduleKind: ScheduleKind.NONE, sortKey: `a${i}`, createdAt, updatedAt, ...(i === 0 ? { status: TaskStatus.DONE, completedAt: createdAt! } : { status: TaskStatus.TODO }) }),
+        ),
+      );
+    },
+    async ready(s) {
+      await s.click(await s.see(() => named("button, [role=treeitem], [role=button]", "Trip to Lisbon…")), { ms: 1 });
+      await s.click(await s.see(() => named("button", "Expand", dialog())), { ms: 1 });
+      await s.see(() => document.querySelector(".att-image img[src]"));
+      await s.glide(innerWidth * 0.6, innerHeight + 40, 1);
+      await s.wait(400);
+    },
+    async play(s) {
+      const heading = await s.see(() => named("[role=dialog] h1", "Budget…"));
+      const h = heading.getBoundingClientRect();
+      const fold = () => heading.querySelector("button") ?? named("[role=dialog] h1", "Budget…")!.querySelector("button")!;
+      s.look(540);
+      await s.wait(500);
+      await s.glide(h.x + 40, h.y + h.height / 2, 700);
+      s.zoom({ x: h.x + 230, y: h.y + 40 }, 1.7, 480);
+      await s.click(fold(), { ms: 450 });
+      await s.wait(1200);
+      await s.click(fold(), { ms: 80 });
+      await s.wait(900);
+      s.zoom();
+      const page = scroller(heading);
+      await s.scroll(page, 330, 800);
+      await s.wait(200);
+      const picture = document.querySelector(".att-image")!;
+      const column = picture.parentElement!.clientWidth;
+      await s.click(picture, { ms: 600 });
+      await s.wait(350);
+      const edge = (await s.see(() => document.querySelector(".att-handle-right"))).getBoundingClientRect();
+      await s.glide(edge.x + edge.width / 2, edge.y + edge.height / 2, 450);
+      await s.wait(150);
+      await s.drag(edge.x + column * 0.6, edge.y + edge.height / 2, 1200, 200);
+      await s.wait(800);
+      await s.scroll(page, 900, 900);
+      const hotel = await s.see(() => named('input[type="checkbox"]', "Complete Book the hotel", dialog()));
+      const at = hotel.getBoundingClientRect();
+      s.zoom({ x: at.x + 250, y: at.y + 20 }, 1.8, 520);
+      await s.click(hotel, { ms: 800 });
+      await s.wait(600);
+      await s.click(await s.see(() => named("input", "Add subtask", dialog())), { ms: 500, dx: 40 });
+      await s.wait(250);
+      await s.type("Day trip to Sintra", 65);
+      s.key("Enter");
+      await s.wait(900);
+      s.zoom();
+      await s.away(600);
+      await s.wait(1600);
+    },
+  },
+
+  // The hook (owner 2026-12-19): ⌘K and the whole app has a new look within three seconds; then a day picked by its date,
+  // deleted, and back.
+  shortcuts: {
+    from: -1,
+    ready: (s) => bring(s, "Lunch with Anna", 330),
+    async play(s, mod) {
+      s.look(600);
+      await s.wait(150);
+      await s.press("k", [mod, "K"], { mod: true }, 350, 380);
+      const query = (await s.see(() => document.querySelector("[role=dialog] input, [role=combobox]"))).getBoundingClientRect();
+      s.zoom({ x: 600, y: query.y + 90 }, 1.7, 540);
+      await s.type("christmas", 75);
+      await s.see(() => named("[role=option]", "Theme: Christmas…"));
+      await s.wait(200);
+      s.caps("Enter");
+      await s.wait(350);
+      // Out as the theme changes: all of the app turns at once.
+      s.zoom();
+      await s.press("Enter", ["Enter"], {}, 700, 120);
+      await s.wait(1500);
+      s.look();
+      const today = new Date();
+      const names = [...document.querySelectorAll<HTMLElement>('button[aria-label^="Select tasks on "]')].filter((e) => e.getAttribute("aria-label")!.includes(` ${today.getDate()} `));
+      await s.click(names.find((e) => e.checkVisibility())!, { ms: 750, dx: 22 });
+      await s.wait(700);
+      await s.press("Backspace", ["Delete"], {}, 1700);
+      await s.wait(200);
+      await s.press("z", [mod, "Z"], { mod: true }, 1900);
+      await s.away(600);
+      await s.wait(900);
+    },
+  },
+
+  // The calendars' window: each one on and off.
+  google: {
+    from: -1,
+    ready: (s) => bring(s, "Send the weekly report", 300),
+    async play(s) {
+      await s.wait(300);
+      await s.click(await s.see(button("Calendars")), { ms: 750 });
+      await s.wait(450);
+      for (const name of ["Meetings", "Family", "Birthdays", "Football"]) {
+        await s.click(await s.see(box(name)), { ms: 450 });
+        await s.wait(600);
+      }
+      await s.click(await s.see(box("Football")), { ms: 80 });
+      await s.wait(700);
+      await s.click(await s.see(box("Football")), { ms: 80 });
+      await s.wait(600);
+      s.key("Escape");
+      await s.away(800);
+      await s.wait(1800);
+    },
+  },
+} satisfies Record<string, Scene> as Record<string, Scene>;

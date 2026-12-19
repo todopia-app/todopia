@@ -526,19 +526,6 @@ section.chapter-left > .lead {
   border: 1px solid color-mix(in oklab, var(--primary-foreground) 24%, transparent);
 }
 
-.kbd-dark {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  padding: 1px 7px;
-  border-radius: 6px;
-  font-family: var(--mono);
-  font-size: 11px;
-  color: var(--foreground);
-  background: color-mix(in oklab, var(--foreground) 7%, transparent);
-  border: 1px solid color-mix(in oklab, var(--foreground) 18%, transparent);
-}
-
 /* Scroll-driven entry reveals (progressive enhancement, Modern Web Guidance) */
 @media (prefers-reduced-motion: no-preference) {
   @supports ((animation-timeline: view()) and (animation-range: entry)) {
@@ -561,594 +548,272 @@ section.chapter-left > .lead {
   }
 }
 
-/* 1. Goals showcase: real 2x GoalPage recording in a crisp minimal bezel */
-.goal-frame {
-  margin-top: 40px;
-  border-radius: 22px;
+/* 1. Features: tabs over one stage, the live app playing a scene (`features.ts`). */
+.fx-tabs {
+  display: flex;
+  gap: 2px;
+  width: fit-content;
+  max-width: 100%;
+  margin: 34px auto 0;
+  padding: 5px;
+  overflow-x: auto;
+  scrollbar-width: none;
+  border-radius: 9999px;
   border: 1px solid var(--line);
-  background: var(--surface);
-  overflow: hidden;
-  box-shadow: 0 24px 64px var(--stage-shadow);
+  background: color-mix(in oklab, var(--foreground) 4%, transparent);
 }
 
-.goal-frame .loop video,
-.goal-frame .loop img {
-  border: 0;
-  border-radius: 0;
-}
-
-.facts-3 {
-  margin-top: 32px;
-  display: grid;
-  grid-template-columns: repeat(3, 1fr);
-  gap: 28px;
-  text-align: left;
-}
-
-.facts-3 h3 {
-  font-size: 15.5px;
-  margin-bottom: 5px;
-}
-
-.facts-3 p {
-  font-size: 14px;
-  color: var(--muted-foreground);
-}
-
-/* 2. AI Assistants: borderless brand strip + one unified chat/time-grid cinema stage */
-.ai-strip {
-  margin-top: 28px;
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  justify-content: center;
-  gap: 14px 24px;
-}
-
-.ai-strip-item {
-  display: inline-flex;
-  align-items: center;
-  gap: 8px;
-  font-size: 13.5px;
-  font-weight: 500;
-  color: var(--muted-foreground);
-}
-
-.ai-strip-item svg {
-  width: 16px;
-  height: 16px;
-  flex: none;
-}
-
-.ai-stage {
-  margin-top: 28px;
-  border-radius: 22px;
-  border: 1px solid var(--line);
-  background: color-mix(in oklab, var(--foreground) 2.2%, var(--background));
-  overflow: hidden;
-  text-align: left;
-  box-shadow: 0 24px 64px var(--stage-shadow);
-}
-
-.ai-stage-bar {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  justify-content: space-between;
-  gap: 12px;
-  padding: 0 24px;
-  border-bottom: 1px solid var(--line);
-}
-
-.ai-tabs {
-  display: flex;
-  align-items: center;
-  gap: 24px;
-}
-
-.ai-tab {
+.fx-tabs [role="tab"] {
   position: relative;
-  padding: 15px 0;
+  flex: none;
+  padding: 10px 18px;
   border: 0;
-  background: transparent;
+  border-radius: 9999px;
+  background: none;
   color: var(--muted-foreground);
-  font-family: inherit;
-  font-size: 13.5px;
+  font: inherit;
+  font-size: 15px;
   font-weight: 500;
+  line-height: 1.3;
   cursor: pointer;
-  transition: color 140ms ease;
+  transition:
+    color 160ms ease,
+    background-color 160ms ease;
 }
 
-.ai-tab:hover {
+.fx-tabs [role="tab"]:hover,
+.fx-tabs [aria-selected="true"] {
   color: var(--foreground);
 }
 
-.ai-tab[aria-pressed="true"] {
-  color: var(--foreground);
+.fx-tabs [aria-selected="true"] {
+  background: color-mix(in oklab, var(--foreground) 9%, transparent);
 }
 
-.ai-tab[aria-pressed="true"]::after {
+.fx-tabs [role="tab"]:focus-visible {
+  outline: 2px solid var(--foreground);
+  outline-offset: -2px;
+}
+
+/* How long this tab still stays; the next one comes when it ends (`animationend`). */
+.auto.playing .fx-tabs [aria-selected="true"]::after {
   content: "";
   position: absolute;
-  left: 0;
-  right: 0;
-  bottom: -1px;
-  height: 1.5px;
-  background: var(--foreground);
+  inset: auto 18px 4px;
+  height: 2px;
+  border-radius: 2px;
+  background: var(--eyebrow);
+  transform-origin: left;
+  animation: fx-fill var(--scene-ms, 6s) linear both;
 }
 
-.ai-tab:focus-visible,
-.ai-undo-btn:focus-visible,
-.copy-btn:focus-visible {
-  outline: 2px solid var(--foreground);
-  outline-offset: 3px;
+@keyframes fx-fill {
+  from {
+    transform: scaleX(0);
+  }
 }
 
-.ai-stage-body {
+.fx-captions {
   display: grid;
-  grid-template-columns: 0.78fr 1.22fr;
-  min-height: 440px;
-}
-
-.ai-chat-pane {
-  min-width: 0;
-  padding: 28px 26px 22px;
-  border-right: 1px solid var(--line);
-  display: flex;
-  flex-direction: column;
-  justify-content: space-between;
-  gap: 24px;
-}
-
-.ai-chat-thread {
-  display: flex;
-  flex-direction: column;
-  gap: 24px;
-}
-
-.ai-chat-label {
-  display: block;
-  margin-bottom: 8px;
-  font-family: var(--mono);
-  font-size: 11px;
-  letter-spacing: 0.1em;
-  text-transform: uppercase;
-  color: var(--muted-foreground);
-}
-
-.ai-chat-user p {
-  padding: 14px 16px;
-  border-radius: 14px;
-  background: color-mix(in oklab, var(--foreground) 5%, transparent);
-  font-size: 14.5px;
-  line-height: 1.55;
-  color: var(--foreground);
-}
-
-.ai-chat-reply p {
-  font-size: 14.5px;
-  line-height: 1.55;
-  color: var(--muted-foreground);
-}
-
-.ai-undo-bar {
-  display: flex;
   align-items: center;
-  justify-content: space-between;
-  gap: 12px;
-  padding-top: 16px;
-  border-top: 1px solid var(--line);
-  font-size: 13px;
+  min-height: 2.9em;
+  margin: 16px auto 14px;
   color: var(--muted-foreground);
+  font-size: 18px;
+  text-wrap: balance;
 }
 
-.ai-undo-btn {
-  padding: 5px 14px;
-  border-radius: 9999px;
-  border: 1px solid color-mix(in oklab, var(--foreground) 22%, transparent);
-  background: transparent;
+.fx-captions strong {
   color: var(--foreground);
-  font-family: inherit;
-  font-size: 12.5px;
-  font-weight: 550;
+  font-weight: 600;
+}
+
+.fx-bezel {
+  position: relative;
+  z-index: 1;
+  /* Narrower on a short screen, so the tabs and the whole app are seen together; never too small to read. */
+  width: min(100%, max(760px, calc((100svh - 236px) * 1.6)));
+  margin-inline: auto;
+  padding: 8px;
+  border-radius: 22px;
+  border: 1px solid var(--line);
+  background: color-mix(in oklab, var(--foreground) 4%, transparent);
+  box-shadow: 0 24px 64px var(--stage-shadow);
+}
+
+/* The app's whole window (1200 x 750), scaled to the stage; a phone's stage is a part of it that follows the pointer. */
+.fx-stage {
+  position: relative;
+  aspect-ratio: 1200 / 750;
+  overflow: hidden;
+  border-radius: 14px;
+  border: 1px solid var(--line);
+  background: var(--background);
+  contain: layout paint;
+}
+
+.fx-stage iframe {
+  position: absolute;
+  left: 0;
+  top: 0;
+  width: 1200px;
+  height: 750px;
+  border: 0;
+  opacity: 0;
+  transform-origin: 0 0; /* placed and zoomed by `features.ts` */
+  transition:
+    opacity 300ms ease-out,
+    transform var(--zoom-ms, 0ms) cubic-bezier(0.5, 0, 0.12, 1);
+}
+
+.fx-stage iframe.on {
+  opacity: 1;
+}
+
+.fx-cover {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  align-items: flex-end;
+  justify-content: center;
+  padding: 0 0 22px;
+  border: 0;
+  background: transparent;
+  font: inherit;
   cursor: pointer;
 }
 
-.ai-undo-btn:hover {
-  background: color-mix(in oklab, var(--foreground) 7%, transparent);
-}
-
-/* Right pane: 1:1 todopia minimal OLED time-grid */
-.ai-grid-pane {
-  min-width: 0;
-  padding: 18px 24px 22px;
-  display: flex;
-  flex-direction: column;
-  background: var(--background);
-}
-
-.ai-grid-head {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  padding-bottom: 14px;
-  border-bottom: 1px solid var(--line);
-}
-
-.ai-day-badge {
-  display: inline-flex;
-  align-items: center;
-  gap: 8px;
-}
-
-.ai-weekday {
-  font-family: var(--mono);
-  font-size: 11px;
-  letter-spacing: 0.1em;
-  color: var(--muted-foreground);
-}
-
-.ai-daynum {
-  width: 26px;
-  height: 26px;
-  border-radius: 50%;
-  background: var(--primary);
-  color: var(--primary-foreground);
-  font-size: 13px;
+.fx-cover span {
+  padding: 9px 18px;
+  border-radius: 9999px;
+  background: var(--foreground);
+  color: var(--background);
+  font-size: 14px;
   font-weight: 600;
-  display: grid;
-  place-items: center;
+  opacity: 0;
+  translate: 0 6px;
+  transition:
+    opacity 160ms ease-out,
+    translate 160ms ease-out;
 }
 
-.ai-timegrid {
-  position: relative;
-  margin-top: 16px;
-  flex: 1;
-  min-height: 396px;
-  display: grid;
-  grid-template-columns: 30px 1fr;
-  gap: 10px;
+.fx-cover:hover span,
+.fx-cover:focus-visible span {
+  opacity: 1;
+  translate: 0 0;
 }
 
-.ai-hours {
-  display: grid;
-  grid-template-rows: repeat(11, 1fr);
-  font-family: var(--mono);
-  font-size: 11px;
-  font-variant-numeric: tabular-nums;
-  color: color-mix(in oklab, var(--foreground) 32%, transparent);
-  text-align: right;
-  line-height: 1;
+.taken .fx-cover {
+  display: none;
 }
 
-.ai-hours span {
-  transform: translateY(-5px);
-}
-
-.ai-lane {
-  position: relative;
-  min-width: 0;
-}
-
-.ai-gridlines {
+.visually-hidden {
   position: absolute;
-  inset: 0;
-  display: grid;
-  grid-template-rows: repeat(11, 1fr);
-  pointer-events: none;
-}
-
-.ai-gridlines i {
-  display: block;
-  border-top: 1px solid color-mix(in oklab, var(--foreground) 6%, transparent);
-}
-
-.ai-slots {
-  position: absolute;
-  inset: 0;
-}
-
-@keyframes ai-slot-in {
-  from {
-    opacity: 0;
-    transform: translateY(5px) scale(0.985);
-  }
-  to {
-    opacity: 1;
-    transform: translateY(0) scale(1);
-  }
-}
-
-/* 1:1 todopia minimal redesign card: flat tinted surface, 6px radius, 2px bottom gap, container-query inline row for short cards. */
-.ai-slot {
-  position: absolute;
-  left: 2px;
-  right: 4px;
-  margin-bottom: 2px;
-  display: flex;
-  align-items: flex-start;
-  gap: 8px;
-  padding: 6px 10px;
-  border-radius: 6px;
-  border: 0;
-  background: var(--slot-bg, color-mix(in oklab, var(--foreground) 7%, transparent));
-  color: var(--slot-ink, var(--foreground));
+  width: 1px;
+  height: 1px;
   overflow: hidden;
-  container: ai-card / size;
-}
-
-@media (prefers-reduced-motion: no-preference) {
-  .ai-slot[data-kind="added"],
-  .ai-slot[data-kind="moved"] {
-    animation: ai-slot-in 240ms cubic-bezier(0.22, 1, 0.36, 1) both;
-  }
-}
-
-.ai-slot[data-hue="green"] {
-  --slot-bg: oklch(0.3 0.045 150);
-  --slot-ink: oklch(0.95 0.01 150);
-  --slot-check: oklch(0.82 0.13 150);
-}
-
-.ai-slot[data-hue="blue"] {
-  --slot-bg: oklch(0.3 0.055 248);
-  --slot-ink: oklch(0.95 0.01 248);
-  --slot-check: oklch(0.8 0.11 248);
-}
-
-.ai-slot[data-hue="amber"] {
-  --slot-bg: oklch(0.3 0.045 88);
-  --slot-ink: oklch(0.95 0.01 88);
-  --slot-check: oklch(0.85 0.12 88);
-}
-
-.ai-slot[data-hue="violet"] {
-  --slot-bg: oklch(0.3 0.055 300);
-  --slot-ink: oklch(0.95 0.01 300);
-  --slot-check: oklch(0.82 0.12 300);
-}
-
-:root[data-theme="light"] .ai-slot[data-hue="green"] {
-  --slot-bg: oklch(0.93 0.06 150);
-  --slot-ink: oklch(0.4 0.12 150);
-  --slot-check: oklch(0.4 0.12 150);
-}
-
-:root[data-theme="light"] .ai-slot[data-hue="blue"] {
-  --slot-bg: oklch(0.93 0.06 248);
-  --slot-ink: oklch(0.46 0.17 248);
-  --slot-check: oklch(0.46 0.17 248);
-}
-
-:root[data-theme="light"] .ai-slot[data-hue="amber"] {
-  --slot-bg: oklch(0.94 0.06 88);
-  --slot-ink: oklch(0.46 0.115 75);
-  --slot-check: oklch(0.46 0.115 75);
-}
-
-:root[data-theme="light"] .ai-slot[data-hue="violet"] {
-  --slot-bg: oklch(0.93 0.055 300);
-  --slot-ink: oklch(0.45 0.15 300);
-  --slot-check: oklch(0.45 0.15 300);
-}
-
-@media (prefers-color-scheme: light) {
-  :root:not([data-theme="dark"]) .ai-slot[data-hue="green"] {
-    --slot-bg: oklch(0.93 0.06 150);
-    --slot-ink: oklch(0.4 0.12 150);
-    --slot-check: oklch(0.4 0.12 150);
-  }
-
-  :root:not([data-theme="dark"]) .ai-slot[data-hue="blue"] {
-    --slot-bg: oklch(0.93 0.06 248);
-    --slot-ink: oklch(0.46 0.17 248);
-    --slot-check: oklch(0.46 0.17 248);
-  }
-
-  :root:not([data-theme="dark"]) .ai-slot[data-hue="amber"] {
-    --slot-bg: oklch(0.94 0.06 88);
-    --slot-ink: oklch(0.46 0.115 75);
-    --slot-check: oklch(0.46 0.115 75);
-  }
-
-  :root:not([data-theme="dark"]) .ai-slot[data-hue="violet"] {
-    --slot-bg: oklch(0.93 0.055 300);
-    --slot-ink: oklch(0.45 0.15 300);
-    --slot-check: oklch(0.45 0.15 300);
-  }
-}
-
-.ai-slot-check {
-  width: 13px;
-  height: 13px;
-  margin-top: 2px;
-  border-radius: 3.5px;
-  border: 1.5px solid var(--slot-check, color-mix(in oklab, var(--foreground) 40%, transparent));
-  flex: none;
-}
-
-.ai-slot-body {
-  min-width: 0;
-  flex: 1;
-  display: flex;
-  flex-direction: column;
-  gap: 1px;
-  line-height: 1.25;
-}
-
-.ai-slot-title {
-  font-size: 12.5px;
-  font-weight: 550;
-  color: var(--slot-ink, var(--foreground));
-  overflow: hidden;
-  text-overflow: ellipsis;
+  clip-path: inset(50%);
   white-space: nowrap;
 }
 
-.ai-slot-time {
-  font-family: var(--mono);
-  font-size: 10.5px;
-  color: color-mix(in oklab, var(--slot-ink, var(--foreground)) 62%, transparent);
-  white-space: nowrap;
-}
-
-/* Short cards (<= 44px): inline title + time on one row, matching Card.svelte's container query. */
-@container ai-card (max-height: 44px) {
-  .ai-slot-check {
-    align-self: center;
-    margin-top: 0;
-  }
-
-  .ai-slot-body {
-    flex-direction: row;
-    align-items: center;
-    justify-content: space-between;
-    gap: 8px;
-    height: 100%;
-  }
-}
-
-/* 4. Craft Bento */
-.bento {
-  margin-top: 44px;
+/* What the tabs leave out, read at a glance by whoever scrolls past. */
+.fx-rest {
   display: grid;
-  grid-template-columns: repeat(12, 1fr);
-  gap: 18px;
-}
-
-.bento-card {
-  min-width: 0;
-  border-radius: 20px;
-  border: 1px solid var(--line);
-  background: var(--surface);
-  overflow: hidden;
-  display: flex;
-  flex-direction: column;
+  grid-template-columns: repeat(4, max-content);
+  justify-content: space-between;
+  gap: 14px 28px;
+  max-width: 880px;
+  margin: 40px auto 0;
+  padding: 0;
+  list-style: none;
+  color: var(--muted-foreground);
+  font-size: 15.5px;
   text-align: left;
 }
 
-.span-7 {
-  grid-column: span 7;
+.fx-rest li::before {
+  content: "";
+  display: inline-block;
+  width: 6px;
+  height: 6px;
+  margin-right: 11px;
+  border-radius: 50%;
+  background: var(--eyebrow);
+  vertical-align: 2px;
 }
 
-.span-5 {
-  grid-column: span 5;
-}
-
-.span-4 {
-  grid-column: span 4;
-}
-
-.bento-media {
-  border-bottom: 1px solid var(--line);
-  overflow: hidden;
-}
-
-.bento-media .loop video,
-.bento-media .loop img {
-  border: 0;
-  border-radius: 0;
-}
-
-.bento-graphic {
-  flex: 1;
-  min-height: 204px;
-  padding: 22px;
-  display: flex;
-  flex-direction: column;
-  justify-content: center;
-  gap: 10px;
-  background: color-mix(in oklab, var(--foreground) 2%, transparent);
-  border-bottom: 1px solid var(--line);
-}
-
-.bento-body {
-  margin-top: auto;
-  padding: 20px 22px 22px;
-}
-
-.bento-body p {
-  margin-top: 6px;
-  font-size: 14px;
+.fx-ai {
+  margin-top: 72px;
   color: var(--muted-foreground);
+  font-size: 18px;
 }
 
-.raycast-bar {
-  margin-top: 12px;
-  display: inline-flex;
+.fx-ai a {
+  color: var(--foreground);
+  font-weight: 500;
+  text-decoration: underline;
+  text-decoration-color: color-mix(in oklab, var(--foreground) 35%, transparent);
+  text-underline-offset: 4px;
+}
+
+.fx-ai a:hover {
+  text-decoration-color: var(--foreground);
+}
+
+.fx-marks {
+  display: flex;
   flex-wrap: wrap;
-  align-items: center;
-  gap: 8px;
-  padding: 6px 11px;
-  border-radius: 10px;
-  border: 1px solid var(--line);
-  background: color-mix(in oklab, var(--foreground) 3%, transparent);
-  font-size: 12.5px;
-  color: var(--muted-foreground);
+  justify-content: center;
+  gap: 12px;
+  margin: 20px 0 0;
+  padding: 0;
+  list-style: none;
 }
 
-.gcal-row {
-  display: flex;
-  align-items: center;
-  gap: 10px;
-  padding: 9px 12px;
-  border-radius: 10px;
-  border: 1px solid var(--line);
-  background: color-mix(in oklab, var(--foreground) 3%, transparent);
-  font-size: 13px;
+.fx-marks li {
+  display: grid;
+  place-items: center;
+  width: 42px;
+  height: 42px;
+  border-radius: 12px;
+  background: color-mix(in oklab, var(--foreground) 6%, transparent);
 }
 
-.gcal-task {
-  background: color-mix(in oklab, var(--good) 9%, transparent);
-  border-color: color-mix(in oklab, var(--good) 24%, transparent);
+.fx-marks svg {
+  width: 21px;
+  height: 21px;
 }
 
-.gcal-stripe {
-  width: 3px;
-  height: 20px;
-  border-radius: 3px;
-  flex: none;
+@media (max-width: 767px) {
+  .fx-tabs {
+    justify-content: flex-start;
+  }
+
+  .fx-captions {
+    min-height: 4.4em;
+    font-size: 16.5px;
+  }
+
+  .fx-stage {
+    aspect-ratio: auto;
+    height: 465px;
+  }
+
+  .fx-marks {
+    gap: 8px;
+  }
+
+  .fx-marks li {
+    width: 38px;
+    height: 38px;
+  }
+
+  .fx-rest {
+    grid-template-columns: repeat(2, max-content);
+    font-size: 14.5px;
+  }
 }
 
-.gcal-work {
-  background: #60a5fa;
-}
-
-.gcal-todopia {
-  background: var(--good);
-}
-
-.gcal-personal {
-  background: #c084fc;
-}
-
-.gcal-time {
-  margin-left: auto;
-  font-family: var(--mono);
-  font-size: 11.5px;
-  color: var(--muted-foreground);
-}
-
-.metric-sub {
-  font-family: var(--mono);
-  font-size: 11.5px;
-  color: var(--good);
-  letter-spacing: 0.05em;
-}
-
-.metric-big {
-  font-size: 44px;
-  font-weight: 650;
-  letter-spacing: -0.04em;
-  line-height: 1;
-}
-
-.metric-copy {
-  font-size: 13px;
-  color: var(--muted-foreground);
-}
-
-/* 5. Themes & 3D Mascot showcase */
 /* Phones only: from 768 px up the swatches under the demo show the themes (owner 2026-12-19). */
 #themes {
   display: none;
@@ -1787,9 +1452,10 @@ section.chapter-left > .lead {
   }
 }
 
-/* Taken (owner 2026-12-19): the bezel's own pink and ice-blue lights come up quietly across its whole width. A layer
+/* Taken (owner 2026-12-19; the Features' stage under a picked tab, `.lit`, too): the bezel's own pink and ice-blue lights come up quietly across its whole width. A layer
    over the bezel and under the screen, so it fades; `--lit` is how far up they come. */
-.demo::after {
+.demo::after,
+.fx-bezel::after {
   --lit: 0.28;
   content: "";
   position: absolute;
@@ -1816,17 +1482,18 @@ section.chapter-left > .lead {
   opacity: 0;
 }
 
-.demo.engaged::after {
+.demo.engaged::after,
+.fx-bezel.lit::after {
   opacity: var(--lit);
 }
 
 /* On the light bezel the same colours need more to be seen. */
-:root[data-theme="light"] .demo::after {
+:root[data-theme="light"] :is(.demo, .fx-bezel)::after {
   --lit: 0.38;
 }
 
 @media (prefers-color-scheme: light) {
-  :root:not([data-theme="dark"]) .demo::after {
+  :root:not([data-theme="dark"]) :is(.demo, .fx-bezel)::after {
     --lit: 0.38;
   }
 }
@@ -2759,25 +2426,9 @@ body > footer:has(.site-footer-grid) {
     grid-template-columns: 1fr;
   }
 
-  .ai-stage-body,
   .oss-grid,
   .site-footer-grid {
     grid-template-columns: 1fr;
-  }
-
-  .ai-chat-pane {
-    border-right: 0;
-    border-bottom: 1px solid var(--line);
-  }
-
-  .facts-3 {
-    grid-template-columns: 1fr;
-  }
-
-  .span-7,
-  .span-5,
-  .span-4 {
-    grid-column: span 12;
   }
 }
 
@@ -2842,8 +2493,6 @@ body > footer:has(.site-footer-grid) {
     border-radius: 8px;
   }
 
-  .bento-media .loop video,
-  .bento-media .loop img,
   .theme-tile .loop video,
   .theme-tile .loop img {
     border-radius: 0;

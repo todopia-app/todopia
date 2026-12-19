@@ -16,6 +16,8 @@
 // moves the page as it comes; a mouse wheel's notch (a line or page delta, or a legacy `wheelDeltaY` in steps of 120)
 // glides there over a few frames, and quick notches add up to one glide.
 
+import { toReveal } from "./reveal";
+
 const box = document.querySelector<HTMLElement>(".demo");
 const frame = box?.querySelector<HTMLIFrameElement>('iframe[name="demo"]');
 
@@ -68,15 +70,13 @@ if (box && frame) {
       `ownGlide`: by this script's frames, which a sideways swipe's stream of wheel events does not cut short as it does
       the browser's smooth scroll. */
   const reveal = (ownGlide = false) => {
-    const bar = document.querySelector<HTMLElement>(".top")?.getBoundingClientRect().bottom ?? 0;
     const r = box.getBoundingClientRect();
-    if (r.top >= bar && r.bottom <= window.innerHeight) return;
-    const room = window.innerHeight - bar;
-    const top = bar + Math.max(0, (room - r.height) / 2);
+    const by = toReveal(r.top, r.bottom);
+    if (!by) return;
     stopGlide();
     const calm = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-    if (ownGlide && !calm) glideBy(r.top - top);
-    else window.scrollBy({ top: r.top - top, behavior: calm ? "instant" : "smooth" });
+    if (ownGlide && !calm) glideBy(by);
+    else window.scrollBy({ top: by, behavior: calm ? "instant" : "smooth" });
   };
   const released = () => {
     if (!revealOnRelease) return;

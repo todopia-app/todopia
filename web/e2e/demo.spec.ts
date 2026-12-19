@@ -251,3 +251,40 @@ test("a real account's device data is untouched by a demo session", async ({ pag
   expect(dbs).not.toContain("todopia");
   expect(dbs).not.toContain("todopia-blobs");
 });
+
+// The scenes of the landing's Features (`src/app/demo/scenes`): each plays to its end in the app as it is. A change of the app
+// that moves what a scene presses fails here.
+for (const [scene, left] of Object.entries({
+  plan: (p: Page) => expect(card(p, "Expense report")).toBeVisible(),
+  covers: (p: Page) => expect(card(p, "Dinner with friends")).toHaveClass(/\bcover\b/),
+  weather: (p: Page) => expect(card(p, "Long walk")).toContainText("14:45"),
+  goals: (p: Page) => expect(p.getByRole("checkbox", { name: 'Mark Finish "Deep Work" ch. 4 as not done' })).toBeVisible(),
+  tasks: (p: Page) => expect(p.getByRole("dialog").getByRole("checkbox", { name: "Complete Day trip to Sintra" })).toBeVisible(),
+  shortcuts: async (p: Page) => {
+    await expect(card(p, "Lunch with Anna")).toBeVisible();
+    await expect(p.locator("html")).toHaveAttribute("data-theme", "christmas");
+  },
+  google: (p: Page) => expect(calendar(p).getByText("School concert")).toBeVisible(),
+})) {
+  test(`the ${scene} scene plays to its end, with nothing sent to the server`, async ({ page }) => {
+    test.setTimeout(60_000);
+    await page.setViewportSize({ width: 1200, height: 750 });
+    const errors: string[] = [];
+    const server: string[] = [];
+    page.on("pageerror", (e) => errors.push(String(e)));
+    page.on("console", (m) => m.type() === "error" && errors.push(m.text()));
+    page.on("request", (r) => /\/(api|sync)\b/.test(new URL(r.url()).pathname) && server.push(r.url()));
+    await page.addInitScript(() => {
+      const heard = ((window as unknown as { heard: string[] }).heard = []) as string[];
+      addEventListener("message", (e) => heard.push(...Object.keys((e.data ?? {}) as object)));
+    });
+    const said = (what: string) => page.waitForFunction((w) => (window as unknown as { heard: string[] }).heard.includes(w), what, { timeout: 40_000 });
+    await page.goto(`/app/demo#scene=${scene}`);
+    await said("ready");
+    await page.evaluate(() => postMessage("play", location.origin));
+    await said("done");
+    await left(page);
+    expect(errors).toEqual([]);
+    expect(server).toEqual([]);
+  });
+}
