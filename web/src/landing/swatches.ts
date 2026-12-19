@@ -38,7 +38,7 @@ if (swatches) {
     if (!link) return;
     userPicked = true;
     mark(link);
-    // The demo shows the theme and its mascot: it comes fully into view with the focus (`demo-frame.ts`).
-    document.dispatchEvent(new Event("tp:take-demo"));
+    // The demo shows the theme and its mascot: it comes fully into view with the focus (`features.ts`).
+    document.dispatchEvent(new CustomEvent("tp:take-demo", { detail: new URLSearchParams((link as HTMLAnchorElement).hash.slice(1)).get("theme") }));
   });
 }

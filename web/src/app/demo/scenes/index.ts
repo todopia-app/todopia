@@ -89,6 +89,10 @@ export function openScene(id: string): DemoScene | undefined {
         tell({ key: e.key });
       };
       window.addEventListener("keydown", key, { capture: true });
+      // The visitor's pointer passes over a scene without a trace; a press takes the app, and works.
+      for (const type of ["pointermove", "pointerover", "pointerout", "pointerenter", "pointerleave", "mousemove", "mouseover", "mouseout", "mouseenter", "mouseleave"]) {
+        window.addEventListener(type, (e) => e.isTrusted && playing && !stop.signal.aborted && e.stopImmediatePropagation(), { capture: true });
+      }
       // A press of the visitor's own: the app is theirs.
       window.addEventListener("pointerdown", (e) => e.isTrusted && stop.abort(), { capture: true });
       stage.see(() => document.querySelector('[aria-label="Calendar"]'))

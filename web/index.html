@@ -228,284 +228,304 @@
           </a>
         </div>
         <p class="promise">Free for 14 days, no card. Open source.<br /><a href="#import">Coming from TickTick?</a></p>
-        <div class="demo-hint-row">
-          <p class="demo-hint">
-            <svg viewBox="0 0 32 30" width="32" height="30" fill="none" stroke="currentColor" stroke-width="1.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-              <path d="M30 5 C 16 5, 6 12, 6 27" />
-              <path d="M1.5 21.5 L 6 27 L 10.5 21.5" />
-            </svg>
-            Try it live
-          </p>
-        </div>
-        <!-- The demo in a frame: a bezel lit from above and below, framed by a faint ambient glow and micro-stars. -->
-        <div class="demo-stage">
-          <div class="demo-aura" aria-hidden="true"></div>
-          <div class="demo-stars" aria-hidden="true">
-            <svg class="demo-stars-top" viewBox="0 0 1920 104" width="1920" height="104" fill="none">
-              <defs>
-                <radialGradient id="demo-star-cool-t">
-                  <stop offset="0%" stop-color="#cfe2ff" stop-opacity="0.5" />
-                  <stop offset="50%" stop-color="#8bb8ff" stop-opacity="0.16" />
-                  <stop offset="100%" stop-color="#8bb8ff" stop-opacity="0" />
-                </radialGradient>
-                <radialGradient id="demo-star-glint-t">
-                  <stop offset="0%" stop-color="#ffffff" stop-opacity="0.7" />
-                  <stop offset="38%" stop-color="#cfe2ff" stop-opacity="0.22" />
-                  <stop offset="100%" stop-color="#cfe2ff" stop-opacity="0" />
-                </radialGradient>
-              </defs>
-              <!-- Far-left outer cluster (1728–1920px) -->
-              <circle cx="118" cy="74" r="0.55" fill="#eef2ff" fill-opacity="0.16" />
-              <circle cx="131" cy="67" r="0.62" fill="#ffffff" fill-opacity="0.22" />
-              <circle cx="182" cy="86" r="0.52" fill="#eef2ff" fill-opacity="0.15" />
-              <!-- Upper-left diagonal triplet (Raycast 1:1) -->
-              <circle cx="254" cy="95" r="0.6" fill="#eef2ff" fill-opacity="0.18" />
-              <circle cx="267" cy="80" r="0.62" fill="#ffffff" fill-opacity="0.24" />
-              <g class="star-glint g1">
-                <circle cx="284" cy="71" r="1.9" fill="url(#demo-star-cool-t)" />
-                <circle cx="284" cy="71" r="0.65" fill="#d8e8ff" fill-opacity="0.3" />
-                <circle class="star-glint-halo" cx="284" cy="71" r="2.6" fill="url(#demo-star-glint-t)" />
-                <circle class="star-glint-spark" cx="284" cy="71" r="0.8" fill="#ffffff" />
-              </g>
-              <!-- Loose left-shoulder trail -->
-              <circle cx="334" cy="64" r="0.52" fill="#eef2ff" fill-opacity="0.16" />
-              <circle cx="365" cy="77" r="0.52" fill="#eef2ff" fill-opacity="0.15" />
-              <circle cx="418" cy="69" r="0.52" fill="#eef2ff" fill-opacity="0.14" />
-              <circle cx="472" cy="75" r="0.52" fill="#eef2ff" fill-opacity="0.16" />
-              <!-- Left-mid 4-star constellation -->
-              <circle cx="517" cy="75" r="0.62" fill="#ffffff" fill-opacity="0.24" />
-              <circle cx="519" cy="90" r="0.58" fill="#eef2ff" fill-opacity="0.18" />
-              <g class="star-glint g2">
-                <circle cx="537" cy="65" r="0.72" fill="#ffffff" fill-opacity="0.38" />
-                <circle class="star-glint-halo" cx="537" cy="65" r="2.4" fill="url(#demo-star-glint-t)" />
-                <circle class="star-glint-spark" cx="537" cy="65" r="0.85" fill="#ffffff" />
-              </g>
-              <circle cx="550" cy="84" r="0.52" fill="#eef2ff" fill-opacity="0.16" />
-              <!-- Tight lower pair -->
-              <circle cx="605" cy="81" r="0.52" fill="#eef2ff" fill-opacity="0.16" />
-              <circle cx="642" cy="95" r="0.52" fill="#eef2ff" fill-opacity="0.14" />
-              <circle cx="654" cy="93" r="0.6" fill="#eef2ff" fill-opacity="0.18" />
-              <!-- Center-left cool accent -->
-              <circle cx="750" cy="59" r="0.6" fill="#eef2ff" fill-opacity="0.18" />
-              <circle cx="797" cy="78" r="1.7" fill="url(#demo-star-cool-t)" />
-              <circle cx="797" cy="78" r="0.6" fill="#d8e8ff" fill-opacity="0.24" />
-              <circle cx="824" cy="86" r="0.52" fill="#eef2ff" fill-opacity="0.16" />
-              <!-- Center 5-star constellation -->
-              <g class="star-glint g3">
-                <circle cx="883" cy="62" r="0.72" fill="#ffffff" fill-opacity="0.32" />
-                <circle class="star-glint-halo" cx="883" cy="62" r="2.4" fill="url(#demo-star-glint-t)" />
-                <circle class="star-glint-spark" cx="883" cy="62" r="0.85" fill="#ffffff" />
-              </g>
-              <circle cx="887" cy="80" r="0.52" fill="#eef2ff" fill-opacity="0.14" />
-              <circle cx="899" cy="62" r="0.52" fill="#eef2ff" fill-opacity="0.16" />
-              <circle cx="902" cy="84" r="0.52" fill="#eef2ff" fill-opacity="0.14" />
-              <circle cx="927" cy="93" r="0.6" fill="#eef2ff" fill-opacity="0.19" />
-              <!-- Quiet mid-right scatter -->
-              <circle cx="997" cy="58" r="0.62" fill="#ffffff" fill-opacity="0.24" />
-              <circle cx="1080" cy="65" r="0.62" fill="#ffffff" fill-opacity="0.22" />
-              <circle cx="1194" cy="92" r="0.6" fill="#eef2ff" fill-opacity="0.19" />
-              <!-- Right-mid triplet -->
-              <circle cx="1300" cy="61" r="0.52" fill="#eef2ff" fill-opacity="0.16" />
-              <circle cx="1333" cy="61" r="0.52" fill="#eef2ff" fill-opacity="0.14" />
-              <circle cx="1352" cy="74" r="0.55" fill="#eef2ff" fill-opacity="0.18" />
-              <g class="star-glint g4">
-                <circle cx="1398" cy="59" r="0.65" fill="#ffffff" fill-opacity="0.24" />
-                <circle class="star-glint-halo" cx="1398" cy="59" r="2.4" fill="url(#demo-star-glint-t)" />
-                <circle class="star-glint-spark" cx="1398" cy="59" r="0.85" fill="#ffffff" />
-              </g>
-              <!-- Upper-right cluster & outer right (1512–1920px) -->
-              <circle cx="1556" cy="72" r="0.6" fill="#ffffff" fill-opacity="0.22" />
-              <circle cx="1571" cy="83" r="0.52" fill="#eef2ff" fill-opacity="0.16" />
-              <circle cx="1634" cy="64" r="0.62" fill="#ffffff" fill-opacity="0.24" />
-              <circle cx="1648" cy="79" r="0.55" fill="#eef2ff" fill-opacity="0.18" />
-              <circle cx="1768" cy="68" r="0.55" fill="#eef2ff" fill-opacity="0.16" />
-              <circle cx="1786" cy="77" r="0.6" fill="#ffffff" fill-opacity="0.2" />
-            </svg>
-            <svg class="demo-stars-left" viewBox="0 0 108 920" width="108" height="920" preserveAspectRatio="xMaxYMin slice" fill="none">
-              <defs>
-                <radialGradient id="demo-star-cool-l">
-                  <stop offset="0%" stop-color="#cfe2ff" stop-opacity="0.52" />
-                  <stop offset="50%" stop-color="#8bb8ff" stop-opacity="0.16" />
-                  <stop offset="100%" stop-color="#8bb8ff" stop-opacity="0" />
-                </radialGradient>
-                <radialGradient id="demo-star-glint-l">
-                  <stop offset="0%" stop-color="#ffffff" stop-opacity="0.7" />
-                  <stop offset="38%" stop-color="#cfe2ff" stop-opacity="0.22" />
-                  <stop offset="100%" stop-color="#cfe2ff" stop-opacity="0" />
-                </radialGradient>
-              </defs>
-              <!-- Upper-left 3-star constellation (Raycast 1:1) -->
-              <circle cx="51" cy="61" r="0.7" fill="#ffffff" fill-opacity="0.32" />
-              <circle cx="66" cy="77" r="0.7" fill="#ffffff" fill-opacity="0.34" />
-              <g class="star-glint g5">
-                <circle cx="46" cy="104" r="1.9" fill="url(#demo-star-cool-l)" />
-                <circle cx="46" cy="104" r="0.68" fill="#d8e8ff" fill-opacity="0.3" />
-                <circle class="star-glint-halo" cx="46" cy="104" r="2.6" fill="url(#demo-star-glint-l)" />
-                <circle class="star-glint-spark" cx="46" cy="104" r="0.85" fill="#ffffff" />
-              </g>
-              <!-- Tight horizontal pair -->
-              <circle cx="98" cy="181" r="0.62" fill="#ffffff" fill-opacity="0.22" />
-              <circle cx="82" cy="185" r="0.52" fill="#eef2ff" fill-opacity="0.15" />
-              <circle cx="75" cy="237" r="0.62" fill="#ffffff" fill-opacity="0.2" />
-              <!-- Mid-left triangle -->
-              <circle cx="97" cy="324" r="0.52" fill="#eef2ff" fill-opacity="0.16" />
-              <circle cx="54" cy="352" r="0.62" fill="#ffffff" fill-opacity="0.2" />
-              <circle cx="84" cy="363" r="0.52" fill="#eef2ff" fill-opacity="0.15" />
-              <!-- Lower-mid cluster -->
-              <g class="star-glint g6">
-                <circle cx="74" cy="410" r="0.7" fill="#ffffff" fill-opacity="0.28" />
-                <circle class="star-glint-halo" cx="74" cy="410" r="2.4" fill="url(#demo-star-glint-l)" />
-                <circle class="star-glint-spark" cx="74" cy="410" r="0.85" fill="#ffffff" />
-              </g>
-              <circle cx="104" cy="469" r="0.52" fill="#eef2ff" fill-opacity="0.15" />
-              <circle cx="51" cy="472" r="0.55" fill="#eef2ff" fill-opacity="0.18" />
-              <circle cx="101" cy="499" r="0.52" fill="#eef2ff" fill-opacity="0.16" />
-              <!-- Tight binary pair -->
-              <circle cx="70" cy="564" r="0.52" fill="#eef2ff" fill-opacity="0.16" />
-              <circle cx="74" cy="571" r="0.52" fill="#eef2ff" fill-opacity="0.14" />
-              <!-- Lower-left constellations -->
-              <circle cx="24" cy="654" r="0.55" fill="#eef2ff" fill-opacity="0.18" />
-              <circle cx="58" cy="688" r="0.62" fill="#ffffff" fill-opacity="0.22" />
-              <circle cx="67" cy="698" r="0.52" fill="#eef2ff" fill-opacity="0.15" />
-              <circle cx="88" cy="792" r="0.6" fill="#eef2ff" fill-opacity="0.2" />
-              <circle cx="52" cy="836" r="0.65" fill="#ffffff" fill-opacity="0.24" />
-              <circle cx="61" cy="849" r="0.52" fill="#eef2ff" fill-opacity="0.16" />
-            </svg>
-            <svg class="demo-stars-right" viewBox="0 0 108 920" width="108" height="920" preserveAspectRatio="xMinYMin slice" fill="none">
-              <defs>
-                <radialGradient id="demo-star-cool-r">
-                  <stop offset="0%" stop-color="#cfe2ff" stop-opacity="0.52" />
-                  <stop offset="50%" stop-color="#8bb8ff" stop-opacity="0.16" />
-                  <stop offset="100%" stop-color="#8bb8ff" stop-opacity="0" />
-                </radialGradient>
-                <radialGradient id="demo-star-glint-r">
-                  <stop offset="0%" stop-color="#ffffff" stop-opacity="0.7" />
-                  <stop offset="38%" stop-color="#cfe2ff" stop-opacity="0.22" />
-                  <stop offset="100%" stop-color="#cfe2ff" stop-opacity="0" />
-                </radialGradient>
-              </defs>
-              <!-- Upper-right sparse stars (Raycast 1:1) -->
-              <circle cx="31" cy="50" r="0.6" fill="#eef2ff" fill-opacity="0.19" />
-              <circle cx="6" cy="160" r="0.7" fill="#ffffff" fill-opacity="0.3" />
-              <circle cx="16" cy="259" r="0.6" fill="#eef2ff" fill-opacity="0.18" />
-              <!-- Mid-right cool binary star -->
-              <g class="star-glint g7">
-                <circle cx="30" cy="332" r="1.9" fill="url(#demo-star-cool-r)" />
-                <circle cx="30" cy="332" r="0.68" fill="#d8e8ff" fill-opacity="0.32" />
-                <circle class="star-glint-halo" cx="30" cy="332" r="2.6" fill="url(#demo-star-glint-r)" />
-                <circle class="star-glint-spark" cx="30" cy="332" r="0.85" fill="#ffffff" />
-              </g>
-              <circle cx="28" cy="337" r="0.5" fill="#eef2ff" fill-opacity="0.14" />
-              <!-- Mid-right 4-star diamond constellation -->
-              <circle cx="64" cy="377" r="0.52" fill="#eef2ff" fill-opacity="0.16" />
-              <circle cx="38" cy="385" r="0.6" fill="#ffffff" fill-opacity="0.2" />
-              <circle cx="29" cy="404" r="0.58" fill="#eef2ff" fill-opacity="0.18" />
-              <circle cx="61" cy="406" r="0.6" fill="#eef2ff" fill-opacity="0.19" />
-              <!-- Lower-right bright binary pair -->
-              <g class="star-glint g8">
-                <circle cx="27" cy="525" r="0.72" fill="#ffffff" fill-opacity="0.38" />
-                <circle class="star-glint-halo" cx="27" cy="525" r="2.4" fill="url(#demo-star-glint-r)" />
-                <circle class="star-glint-spark" cx="27" cy="525" r="0.85" fill="#ffffff" />
-              </g>
-              <circle cx="29" cy="530" r="0.6" fill="#eef2ff" fill-opacity="0.2" />
-              <circle cx="44" cy="571" r="0.52" fill="#eef2ff" fill-opacity="0.14" />
-              <!-- Lower-right constellations -->
-              <circle cx="82" cy="634" r="0.55" fill="#eef2ff" fill-opacity="0.18" />
-              <circle cx="46" cy="708" r="0.62" fill="#ffffff" fill-opacity="0.24" />
-              <circle cx="55" cy="716" r="0.52" fill="#eef2ff" fill-opacity="0.15" />
-              <circle cx="19" cy="788" r="0.6" fill="#eef2ff" fill-opacity="0.2" />
-              <circle cx="38" cy="842" r="0.65" fill="#ffffff" fill-opacity="0.26" />
-              <circle cx="49" cy="856" r="0.52" fill="#eef2ff" fill-opacity="0.16" />
-            </svg>
-            <svg class="demo-stars-bottom" viewBox="0 0 1920 104" width="1920" height="104" fill="none">
-              <defs>
-                <radialGradient id="demo-star-glint-b">
-                  <stop offset="0%" stop-color="#ffffff" stop-opacity="0.7" />
-                  <stop offset="38%" stop-color="#cfe2ff" stop-opacity="0.22" />
-                  <stop offset="100%" stop-color="#cfe2ff" stop-opacity="0" />
-                </radialGradient>
-              </defs>
-              <!-- Outer-left pair (1728–1920px) -->
-              <circle cx="136" cy="24" r="0.55" fill="#eef2ff" fill-opacity="0.16" />
-              <circle cx="152" cy="31" r="0.6" fill="#ffffff" fill-opacity="0.2" />
-              <circle cx="198" cy="56" r="0.52" fill="#eef2ff" fill-opacity="0.16" />
-              <!-- Bottom-left triplet & lower scatter -->
-              <circle cx="242" cy="48" r="0.55" fill="#eef2ff" fill-opacity="0.18" />
-              <circle cx="269" cy="10" r="0.6" fill="#eef2ff" fill-opacity="0.2" />
-              <circle cx="298" cy="19" r="0.68" fill="#ffffff" fill-opacity="0.26" />
-              <circle cx="321" cy="16" r="0.58" fill="#eef2ff" fill-opacity="0.18" />
-              <circle cx="312" cy="64" r="0.55" fill="#eef2ff" fill-opacity="0.18" />
-              <circle cx="369" cy="45" r="0.6" fill="#eef2ff" fill-opacity="0.2" />
-              <circle cx="384" cy="59" r="0.52" fill="#eef2ff" fill-opacity="0.16" />
-              <!-- Bottom-left-mid constellation -->
-              <circle cx="458" cy="38" r="0.52" fill="#eef2ff" fill-opacity="0.16" />
-              <circle cx="466" cy="36" r="0.62" fill="#ffffff" fill-opacity="0.24" />
-              <circle cx="494" cy="66" r="0.55" fill="#eef2ff" fill-opacity="0.17" />
-              <circle cx="513" cy="38" r="0.58" fill="#eef2ff" fill-opacity="0.2" />
-              <circle cx="543" cy="33" r="0.64" fill="#ffffff" fill-opacity="0.26" />
-              <circle cx="554" cy="54" r="0.52" fill="#eef2ff" fill-opacity="0.16" />
-              <g class="star-glint g9">
-                <circle cx="583" cy="37" r="0.7" fill="#ffffff" fill-opacity="0.3" />
-                <circle class="star-glint-halo" cx="583" cy="37" r="2.4" fill="url(#demo-star-glint-b)" />
-                <circle class="star-glint-spark" cx="583" cy="37" r="0.85" fill="#ffffff" />
-              </g>
-              <circle cx="633" cy="21" r="0.6" fill="#eef2ff" fill-opacity="0.2" />
-              <circle cx="648" cy="62" r="0.55" fill="#eef2ff" fill-opacity="0.18" />
-              <circle cx="680" cy="8" r="0.58" fill="#eef2ff" fill-opacity="0.18" />
-              <!-- Center clusters -->
-              <circle cx="764" cy="44" r="0.55" fill="#eef2ff" fill-opacity="0.18" />
-              <circle cx="778" cy="35" r="0.62" fill="#ffffff" fill-opacity="0.22" />
-              <circle cx="854" cy="29" r="0.55" fill="#eef2ff" fill-opacity="0.18" />
-              <circle cx="868" cy="36" r="0.62" fill="#ffffff" fill-opacity="0.22" />
-              <circle cx="889" cy="64" r="0.52" fill="#eef2ff" fill-opacity="0.16" />
-              <circle cx="964" cy="18" r="0.58" fill="#eef2ff" fill-opacity="0.19" />
-              <circle cx="998" cy="52" r="0.6" fill="#ffffff" fill-opacity="0.22" />
-              <circle cx="1014" cy="46" r="0.52" fill="#eef2ff" fill-opacity="0.16" />
-              <g class="star-glint g10">
-                <circle cx="1096" cy="24" r="0.68" fill="#ffffff" fill-opacity="0.28" />
-                <circle class="star-glint-halo" cx="1096" cy="24" r="2.4" fill="url(#demo-star-glint-b)" />
-                <circle class="star-glint-spark" cx="1096" cy="24" r="0.85" fill="#ffffff" />
-              </g>
-              <circle cx="1112" cy="34" r="0.55" fill="#eef2ff" fill-opacity="0.18" />
-              <circle cx="1146" cy="62" r="0.52" fill="#eef2ff" fill-opacity="0.16" />
-              <!-- Bottom-right constellations -->
-              <circle cx="1228" cy="26" r="0.6" fill="#eef2ff" fill-opacity="0.2" />
-              <circle cx="1243" cy="47" r="0.55" fill="#eef2ff" fill-opacity="0.18" />
-              <circle cx="1264" cy="41" r="0.64" fill="#ffffff" fill-opacity="0.24" />
-              <circle cx="1348" cy="58" r="0.55" fill="#eef2ff" fill-opacity="0.18" />
-              <circle cx="1366" cy="22" r="0.6" fill="#ffffff" fill-opacity="0.22" />
-              <circle cx="1442" cy="64" r="0.55" fill="#eef2ff" fill-opacity="0.17" />
-              <circle cx="1466" cy="38" r="0.62" fill="#ffffff" fill-opacity="0.24" />
-              <circle cx="1481" cy="31" r="0.55" fill="#eef2ff" fill-opacity="0.18" />
-              <circle cx="1518" cy="50" r="0.58" fill="#eef2ff" fill-opacity="0.2" />
-              <circle cx="1573" cy="24" r="0.6" fill="#ffffff" fill-opacity="0.22" />
-              <circle cx="1592" cy="42" r="0.52" fill="#eef2ff" fill-opacity="0.16" />
-              <g class="star-glint g11">
-                <circle cx="1653" cy="14" r="0.68" fill="#ffffff" fill-opacity="0.28" />
-                <circle class="star-glint-halo" cx="1653" cy="14" r="2.4" fill="url(#demo-star-glint-b)" />
-                <circle class="star-glint-spark" cx="1653" cy="14" r="0.85" fill="#ffffff" />
-              </g>
-              <circle cx="1668" cy="28" r="0.55" fill="#eef2ff" fill-opacity="0.18" />
-              <circle cx="1688" cy="56" r="0.55" fill="#eef2ff" fill-opacity="0.17" />
-              <circle cx="1784" cy="28" r="0.58" fill="#eef2ff" fill-opacity="0.18" />
-              <circle cx="1802" cy="44" r="0.52" fill="#eef2ff" fill-opacity="0.15" />
-            </svg>
+        <!-- One window (owner 2026-12-19): the live app shows what it can do, a tab each, and is the visitor's on a press. -->
+        <div class="show" data-features>
+          <div class="fx-tabs" role="tablist" aria-label="Features">
+            <button type="button" role="tab" id="tab-shortcuts" aria-controls="fx-panel" aria-selected="true" data-scene="shortcuts">Shortcuts</button>
+            <button type="button" role="tab" id="tab-covers" aria-controls="fx-panel" aria-selected="false" tabindex="-1" data-scene="covers">Covers</button>
+            <button type="button" role="tab" id="tab-plan" aria-controls="fx-panel" aria-selected="false" tabindex="-1" data-scene="plan">Plan</button>
+            <button type="button" role="tab" id="tab-goals" aria-controls="fx-panel" aria-selected="false" tabindex="-1" data-scene="goals">Goals</button>
+            <button type="button" role="tab" id="tab-weather" aria-controls="fx-panel" aria-selected="false" tabindex="-1" data-scene="weather">Weather</button>
+            <button type="button" role="tab" id="tab-tasks" aria-controls="fx-panel" aria-selected="false" tabindex="-1" data-scene="tasks">Tasks</button>
+            <button type="button" role="tab" id="tab-google" aria-controls="fx-panel" aria-selected="false" tabindex="-1" data-scene="google">Google Calendar</button>
           </div>
-          <div class="demo">
-            <div class="demo-screen">
-              <iframe name="demo" src="/app/demo" title="todopia demo: drag, stretch and tick tasks" loading="lazy"></iframe>
-              <!-- Touch screens only: a swipe over the frame scrolls the page until a tap lifts this (demo-frame.ts). -->
-              <button class="demo-cover" type="button"><span>Tap to try it</span></button>
+          <div class="demo-hint-row">
+            <p class="demo-hint">
+              <svg viewBox="0 0 32 30" width="32" height="30" fill="none" stroke="currentColor" stroke-width="1.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <path d="M30 5 C 16 5, 6 12, 6 27" />
+                <path d="M1.5 21.5 L 6 27 L 10.5 21.5" />
+              </svg>
+              Try it live
+            </p>
+          </div>
+          <div id="fx-panel" role="tabpanel">
+            <!-- The demo in a frame: a bezel lit from above and below, framed by a faint ambient glow and micro-stars. -->
+            <div class="demo-stage">
+              <div class="demo-aura" aria-hidden="true"></div>
+              <div class="demo-stars" aria-hidden="true">
+                <svg class="demo-stars-top" viewBox="0 0 1920 104" width="1920" height="104" fill="none">
+                  <defs>
+                    <radialGradient id="demo-star-cool-t">
+                      <stop offset="0%" stop-color="#cfe2ff" stop-opacity="0.5" />
+                      <stop offset="50%" stop-color="#8bb8ff" stop-opacity="0.16" />
+                      <stop offset="100%" stop-color="#8bb8ff" stop-opacity="0" />
+                    </radialGradient>
+                    <radialGradient id="demo-star-glint-t">
+                      <stop offset="0%" stop-color="#ffffff" stop-opacity="0.7" />
+                      <stop offset="38%" stop-color="#cfe2ff" stop-opacity="0.22" />
+                      <stop offset="100%" stop-color="#cfe2ff" stop-opacity="0" />
+                    </radialGradient>
+                  </defs>
+                  <!-- Far-left outer cluster (1728–1920px) -->
+                  <circle cx="118" cy="74" r="0.55" fill="#eef2ff" fill-opacity="0.16" />
+                  <circle cx="131" cy="67" r="0.62" fill="#ffffff" fill-opacity="0.22" />
+                  <circle cx="182" cy="86" r="0.52" fill="#eef2ff" fill-opacity="0.15" />
+                  <!-- Upper-left diagonal triplet (Raycast 1:1) -->
+                  <circle cx="254" cy="95" r="0.6" fill="#eef2ff" fill-opacity="0.18" />
+                  <circle cx="267" cy="80" r="0.62" fill="#ffffff" fill-opacity="0.24" />
+                  <g class="star-glint g1">
+                    <circle cx="284" cy="71" r="1.9" fill="url(#demo-star-cool-t)" />
+                    <circle cx="284" cy="71" r="0.65" fill="#d8e8ff" fill-opacity="0.3" />
+                    <circle class="star-glint-halo" cx="284" cy="71" r="2.6" fill="url(#demo-star-glint-t)" />
+                    <circle class="star-glint-spark" cx="284" cy="71" r="0.8" fill="#ffffff" />
+                  </g>
+                  <!-- Loose left-shoulder trail -->
+                  <circle cx="334" cy="64" r="0.52" fill="#eef2ff" fill-opacity="0.16" />
+                  <circle cx="365" cy="77" r="0.52" fill="#eef2ff" fill-opacity="0.15" />
+                  <circle cx="418" cy="69" r="0.52" fill="#eef2ff" fill-opacity="0.14" />
+                  <circle cx="472" cy="75" r="0.52" fill="#eef2ff" fill-opacity="0.16" />
+                  <!-- Left-mid 4-star constellation -->
+                  <circle cx="517" cy="75" r="0.62" fill="#ffffff" fill-opacity="0.24" />
+                  <circle cx="519" cy="90" r="0.58" fill="#eef2ff" fill-opacity="0.18" />
+                  <g class="star-glint g2">
+                    <circle cx="537" cy="65" r="0.72" fill="#ffffff" fill-opacity="0.38" />
+                    <circle class="star-glint-halo" cx="537" cy="65" r="2.4" fill="url(#demo-star-glint-t)" />
+                    <circle class="star-glint-spark" cx="537" cy="65" r="0.85" fill="#ffffff" />
+                  </g>
+                  <circle cx="550" cy="84" r="0.52" fill="#eef2ff" fill-opacity="0.16" />
+                  <!-- Tight lower pair -->
+                  <circle cx="605" cy="81" r="0.52" fill="#eef2ff" fill-opacity="0.16" />
+                  <circle cx="642" cy="95" r="0.52" fill="#eef2ff" fill-opacity="0.14" />
+                  <circle cx="654" cy="93" r="0.6" fill="#eef2ff" fill-opacity="0.18" />
+                  <!-- Center-left cool accent -->
+                  <circle cx="750" cy="59" r="0.6" fill="#eef2ff" fill-opacity="0.18" />
+                  <circle cx="797" cy="78" r="1.7" fill="url(#demo-star-cool-t)" />
+                  <circle cx="797" cy="78" r="0.6" fill="#d8e8ff" fill-opacity="0.24" />
+                  <circle cx="824" cy="86" r="0.52" fill="#eef2ff" fill-opacity="0.16" />
+                  <!-- Center 5-star constellation -->
+                  <g class="star-glint g3">
+                    <circle cx="883" cy="62" r="0.72" fill="#ffffff" fill-opacity="0.32" />
+                    <circle class="star-glint-halo" cx="883" cy="62" r="2.4" fill="url(#demo-star-glint-t)" />
+                    <circle class="star-glint-spark" cx="883" cy="62" r="0.85" fill="#ffffff" />
+                  </g>
+                  <circle cx="887" cy="80" r="0.52" fill="#eef2ff" fill-opacity="0.14" />
+                  <circle cx="899" cy="62" r="0.52" fill="#eef2ff" fill-opacity="0.16" />
+                  <circle cx="902" cy="84" r="0.52" fill="#eef2ff" fill-opacity="0.14" />
+                  <circle cx="927" cy="93" r="0.6" fill="#eef2ff" fill-opacity="0.19" />
+                  <!-- Quiet mid-right scatter -->
+                  <circle cx="997" cy="58" r="0.62" fill="#ffffff" fill-opacity="0.24" />
+                  <circle cx="1080" cy="65" r="0.62" fill="#ffffff" fill-opacity="0.22" />
+                  <circle cx="1194" cy="92" r="0.6" fill="#eef2ff" fill-opacity="0.19" />
+                  <!-- Right-mid triplet -->
+                  <circle cx="1300" cy="61" r="0.52" fill="#eef2ff" fill-opacity="0.16" />
+                  <circle cx="1333" cy="61" r="0.52" fill="#eef2ff" fill-opacity="0.14" />
+                  <circle cx="1352" cy="74" r="0.55" fill="#eef2ff" fill-opacity="0.18" />
+                  <g class="star-glint g4">
+                    <circle cx="1398" cy="59" r="0.65" fill="#ffffff" fill-opacity="0.24" />
+                    <circle class="star-glint-halo" cx="1398" cy="59" r="2.4" fill="url(#demo-star-glint-t)" />
+                    <circle class="star-glint-spark" cx="1398" cy="59" r="0.85" fill="#ffffff" />
+                  </g>
+                  <!-- Upper-right cluster & outer right (1512–1920px) -->
+                  <circle cx="1556" cy="72" r="0.6" fill="#ffffff" fill-opacity="0.22" />
+                  <circle cx="1571" cy="83" r="0.52" fill="#eef2ff" fill-opacity="0.16" />
+                  <circle cx="1634" cy="64" r="0.62" fill="#ffffff" fill-opacity="0.24" />
+                  <circle cx="1648" cy="79" r="0.55" fill="#eef2ff" fill-opacity="0.18" />
+                  <circle cx="1768" cy="68" r="0.55" fill="#eef2ff" fill-opacity="0.16" />
+                  <circle cx="1786" cy="77" r="0.6" fill="#ffffff" fill-opacity="0.2" />
+                </svg>
+                <svg class="demo-stars-left" viewBox="0 0 108 920" width="108" height="920" preserveAspectRatio="xMaxYMin slice" fill="none">
+                  <defs>
+                    <radialGradient id="demo-star-cool-l">
+                      <stop offset="0%" stop-color="#cfe2ff" stop-opacity="0.52" />
+                      <stop offset="50%" stop-color="#8bb8ff" stop-opacity="0.16" />
+                      <stop offset="100%" stop-color="#8bb8ff" stop-opacity="0" />
+                    </radialGradient>
+                    <radialGradient id="demo-star-glint-l">
+                      <stop offset="0%" stop-color="#ffffff" stop-opacity="0.7" />
+                      <stop offset="38%" stop-color="#cfe2ff" stop-opacity="0.22" />
+                      <stop offset="100%" stop-color="#cfe2ff" stop-opacity="0" />
+                    </radialGradient>
+                  </defs>
+                  <!-- Upper-left 3-star constellation (Raycast 1:1) -->
+                  <circle cx="51" cy="61" r="0.7" fill="#ffffff" fill-opacity="0.32" />
+                  <circle cx="66" cy="77" r="0.7" fill="#ffffff" fill-opacity="0.34" />
+                  <g class="star-glint g5">
+                    <circle cx="46" cy="104" r="1.9" fill="url(#demo-star-cool-l)" />
+                    <circle cx="46" cy="104" r="0.68" fill="#d8e8ff" fill-opacity="0.3" />
+                    <circle class="star-glint-halo" cx="46" cy="104" r="2.6" fill="url(#demo-star-glint-l)" />
+                    <circle class="star-glint-spark" cx="46" cy="104" r="0.85" fill="#ffffff" />
+                  </g>
+                  <!-- Tight horizontal pair -->
+                  <circle cx="98" cy="181" r="0.62" fill="#ffffff" fill-opacity="0.22" />
+                  <circle cx="82" cy="185" r="0.52" fill="#eef2ff" fill-opacity="0.15" />
+                  <circle cx="75" cy="237" r="0.62" fill="#ffffff" fill-opacity="0.2" />
+                  <!-- Mid-left triangle -->
+                  <circle cx="97" cy="324" r="0.52" fill="#eef2ff" fill-opacity="0.16" />
+                  <circle cx="54" cy="352" r="0.62" fill="#ffffff" fill-opacity="0.2" />
+                  <circle cx="84" cy="363" r="0.52" fill="#eef2ff" fill-opacity="0.15" />
+                  <!-- Lower-mid cluster -->
+                  <g class="star-glint g6">
+                    <circle cx="74" cy="410" r="0.7" fill="#ffffff" fill-opacity="0.28" />
+                    <circle class="star-glint-halo" cx="74" cy="410" r="2.4" fill="url(#demo-star-glint-l)" />
+                    <circle class="star-glint-spark" cx="74" cy="410" r="0.85" fill="#ffffff" />
+                  </g>
+                  <circle cx="104" cy="469" r="0.52" fill="#eef2ff" fill-opacity="0.15" />
+                  <circle cx="51" cy="472" r="0.55" fill="#eef2ff" fill-opacity="0.18" />
+                  <circle cx="101" cy="499" r="0.52" fill="#eef2ff" fill-opacity="0.16" />
+                  <!-- Tight binary pair -->
+                  <circle cx="70" cy="564" r="0.52" fill="#eef2ff" fill-opacity="0.16" />
+                  <circle cx="74" cy="571" r="0.52" fill="#eef2ff" fill-opacity="0.14" />
+                  <!-- Lower-left constellations -->
+                  <circle cx="24" cy="654" r="0.55" fill="#eef2ff" fill-opacity="0.18" />
+                  <circle cx="58" cy="688" r="0.62" fill="#ffffff" fill-opacity="0.22" />
+                  <circle cx="67" cy="698" r="0.52" fill="#eef2ff" fill-opacity="0.15" />
+                  <circle cx="88" cy="792" r="0.6" fill="#eef2ff" fill-opacity="0.2" />
+                  <circle cx="52" cy="836" r="0.65" fill="#ffffff" fill-opacity="0.24" />
+                  <circle cx="61" cy="849" r="0.52" fill="#eef2ff" fill-opacity="0.16" />
+                </svg>
+                <svg class="demo-stars-right" viewBox="0 0 108 920" width="108" height="920" preserveAspectRatio="xMinYMin slice" fill="none">
+                  <defs>
+                    <radialGradient id="demo-star-cool-r">
+                      <stop offset="0%" stop-color="#cfe2ff" stop-opacity="0.52" />
+                      <stop offset="50%" stop-color="#8bb8ff" stop-opacity="0.16" />
+                      <stop offset="100%" stop-color="#8bb8ff" stop-opacity="0" />
+                    </radialGradient>
+                    <radialGradient id="demo-star-glint-r">
+                      <stop offset="0%" stop-color="#ffffff" stop-opacity="0.7" />
+                      <stop offset="38%" stop-color="#cfe2ff" stop-opacity="0.22" />
+                      <stop offset="100%" stop-color="#cfe2ff" stop-opacity="0" />
+                    </radialGradient>
+                  </defs>
+                  <!-- Upper-right sparse stars (Raycast 1:1) -->
+                  <circle cx="31" cy="50" r="0.6" fill="#eef2ff" fill-opacity="0.19" />
+                  <circle cx="6" cy="160" r="0.7" fill="#ffffff" fill-opacity="0.3" />
+                  <circle cx="16" cy="259" r="0.6" fill="#eef2ff" fill-opacity="0.18" />
+                  <!-- Mid-right cool binary star -->
+                  <g class="star-glint g7">
+                    <circle cx="30" cy="332" r="1.9" fill="url(#demo-star-cool-r)" />
+                    <circle cx="30" cy="332" r="0.68" fill="#d8e8ff" fill-opacity="0.32" />
+                    <circle class="star-glint-halo" cx="30" cy="332" r="2.6" fill="url(#demo-star-glint-r)" />
+                    <circle class="star-glint-spark" cx="30" cy="332" r="0.85" fill="#ffffff" />
+                  </g>
+                  <circle cx="28" cy="337" r="0.5" fill="#eef2ff" fill-opacity="0.14" />
+                  <!-- Mid-right 4-star diamond constellation -->
+                  <circle cx="64" cy="377" r="0.52" fill="#eef2ff" fill-opacity="0.16" />
+                  <circle cx="38" cy="385" r="0.6" fill="#ffffff" fill-opacity="0.2" />
+                  <circle cx="29" cy="404" r="0.58" fill="#eef2ff" fill-opacity="0.18" />
+                  <circle cx="61" cy="406" r="0.6" fill="#eef2ff" fill-opacity="0.19" />
+                  <!-- Lower-right bright binary pair -->
+                  <g class="star-glint g8">
+                    <circle cx="27" cy="525" r="0.72" fill="#ffffff" fill-opacity="0.38" />
+                    <circle class="star-glint-halo" cx="27" cy="525" r="2.4" fill="url(#demo-star-glint-r)" />
+                    <circle class="star-glint-spark" cx="27" cy="525" r="0.85" fill="#ffffff" />
+                  </g>
+                  <circle cx="29" cy="530" r="0.6" fill="#eef2ff" fill-opacity="0.2" />
+                  <circle cx="44" cy="571" r="0.52" fill="#eef2ff" fill-opacity="0.14" />
+                  <!-- Lower-right constellations -->
+                  <circle cx="82" cy="634" r="0.55" fill="#eef2ff" fill-opacity="0.18" />
+                  <circle cx="46" cy="708" r="0.62" fill="#ffffff" fill-opacity="0.24" />
+                  <circle cx="55" cy="716" r="0.52" fill="#eef2ff" fill-opacity="0.15" />
+                  <circle cx="19" cy="788" r="0.6" fill="#eef2ff" fill-opacity="0.2" />
+                  <circle cx="38" cy="842" r="0.65" fill="#ffffff" fill-opacity="0.26" />
+                  <circle cx="49" cy="856" r="0.52" fill="#eef2ff" fill-opacity="0.16" />
+                </svg>
+                <svg class="demo-stars-bottom" viewBox="0 0 1920 104" width="1920" height="104" fill="none">
+                  <defs>
+                    <radialGradient id="demo-star-glint-b">
+                      <stop offset="0%" stop-color="#ffffff" stop-opacity="0.7" />
+                      <stop offset="38%" stop-color="#cfe2ff" stop-opacity="0.22" />
+                      <stop offset="100%" stop-color="#cfe2ff" stop-opacity="0" />
+                    </radialGradient>
+                  </defs>
+                  <!-- Outer-left pair (1728–1920px) -->
+                  <circle cx="136" cy="24" r="0.55" fill="#eef2ff" fill-opacity="0.16" />
+                  <circle cx="152" cy="31" r="0.6" fill="#ffffff" fill-opacity="0.2" />
+                  <circle cx="198" cy="56" r="0.52" fill="#eef2ff" fill-opacity="0.16" />
+                  <!-- Bottom-left triplet & lower scatter -->
+                  <circle cx="242" cy="48" r="0.55" fill="#eef2ff" fill-opacity="0.18" />
+                  <circle cx="269" cy="10" r="0.6" fill="#eef2ff" fill-opacity="0.2" />
+                  <circle cx="298" cy="19" r="0.68" fill="#ffffff" fill-opacity="0.26" />
+                  <circle cx="321" cy="16" r="0.58" fill="#eef2ff" fill-opacity="0.18" />
+                  <circle cx="312" cy="64" r="0.55" fill="#eef2ff" fill-opacity="0.18" />
+                  <circle cx="369" cy="45" r="0.6" fill="#eef2ff" fill-opacity="0.2" />
+                  <circle cx="384" cy="59" r="0.52" fill="#eef2ff" fill-opacity="0.16" />
+                  <!-- Bottom-left-mid constellation -->
+                  <circle cx="458" cy="38" r="0.52" fill="#eef2ff" fill-opacity="0.16" />
+                  <circle cx="466" cy="36" r="0.62" fill="#ffffff" fill-opacity="0.24" />
+                  <circle cx="494" cy="66" r="0.55" fill="#eef2ff" fill-opacity="0.17" />
+                  <circle cx="513" cy="38" r="0.58" fill="#eef2ff" fill-opacity="0.2" />
+                  <circle cx="543" cy="33" r="0.64" fill="#ffffff" fill-opacity="0.26" />
+                  <circle cx="554" cy="54" r="0.52" fill="#eef2ff" fill-opacity="0.16" />
+                  <g class="star-glint g9">
+                    <circle cx="583" cy="37" r="0.7" fill="#ffffff" fill-opacity="0.3" />
+                    <circle class="star-glint-halo" cx="583" cy="37" r="2.4" fill="url(#demo-star-glint-b)" />
+                    <circle class="star-glint-spark" cx="583" cy="37" r="0.85" fill="#ffffff" />
+                  </g>
+                  <circle cx="633" cy="21" r="0.6" fill="#eef2ff" fill-opacity="0.2" />
+                  <circle cx="648" cy="62" r="0.55" fill="#eef2ff" fill-opacity="0.18" />
+                  <circle cx="680" cy="8" r="0.58" fill="#eef2ff" fill-opacity="0.18" />
+                  <!-- Center clusters -->
+                  <circle cx="764" cy="44" r="0.55" fill="#eef2ff" fill-opacity="0.18" />
+                  <circle cx="778" cy="35" r="0.62" fill="#ffffff" fill-opacity="0.22" />
+                  <circle cx="854" cy="29" r="0.55" fill="#eef2ff" fill-opacity="0.18" />
+                  <circle cx="868" cy="36" r="0.62" fill="#ffffff" fill-opacity="0.22" />
+                  <circle cx="889" cy="64" r="0.52" fill="#eef2ff" fill-opacity="0.16" />
+                  <circle cx="964" cy="18" r="0.58" fill="#eef2ff" fill-opacity="0.19" />
+                  <circle cx="998" cy="52" r="0.6" fill="#ffffff" fill-opacity="0.22" />
+                  <circle cx="1014" cy="46" r="0.52" fill="#eef2ff" fill-opacity="0.16" />
+                  <g class="star-glint g10">
+                    <circle cx="1096" cy="24" r="0.68" fill="#ffffff" fill-opacity="0.28" />
+                    <circle class="star-glint-halo" cx="1096" cy="24" r="2.4" fill="url(#demo-star-glint-b)" />
+                    <circle class="star-glint-spark" cx="1096" cy="24" r="0.85" fill="#ffffff" />
+                  </g>
+                  <circle cx="1112" cy="34" r="0.55" fill="#eef2ff" fill-opacity="0.18" />
+                  <circle cx="1146" cy="62" r="0.52" fill="#eef2ff" fill-opacity="0.16" />
+                  <!-- Bottom-right constellations -->
+                  <circle cx="1228" cy="26" r="0.6" fill="#eef2ff" fill-opacity="0.2" />
+                  <circle cx="1243" cy="47" r="0.55" fill="#eef2ff" fill-opacity="0.18" />
+                  <circle cx="1264" cy="41" r="0.64" fill="#ffffff" fill-opacity="0.24" />
+                  <circle cx="1348" cy="58" r="0.55" fill="#eef2ff" fill-opacity="0.18" />
+                  <circle cx="1366" cy="22" r="0.6" fill="#ffffff" fill-opacity="0.22" />
+                  <circle cx="1442" cy="64" r="0.55" fill="#eef2ff" fill-opacity="0.17" />
+                  <circle cx="1466" cy="38" r="0.62" fill="#ffffff" fill-opacity="0.24" />
+                  <circle cx="1481" cy="31" r="0.55" fill="#eef2ff" fill-opacity="0.18" />
+                  <circle cx="1518" cy="50" r="0.58" fill="#eef2ff" fill-opacity="0.2" />
+                  <circle cx="1573" cy="24" r="0.6" fill="#ffffff" fill-opacity="0.22" />
+                  <circle cx="1592" cy="42" r="0.52" fill="#eef2ff" fill-opacity="0.16" />
+                  <g class="star-glint g11">
+                    <circle cx="1653" cy="14" r="0.68" fill="#ffffff" fill-opacity="0.28" />
+                    <circle class="star-glint-halo" cx="1653" cy="14" r="2.4" fill="url(#demo-star-glint-b)" />
+                    <circle class="star-glint-spark" cx="1653" cy="14" r="0.85" fill="#ffffff" />
+                  </g>
+                  <circle cx="1668" cy="28" r="0.55" fill="#eef2ff" fill-opacity="0.18" />
+                  <circle cx="1688" cy="56" r="0.55" fill="#eef2ff" fill-opacity="0.17" />
+                  <circle cx="1784" cy="28" r="0.58" fill="#eef2ff" fill-opacity="0.18" />
+                  <circle cx="1802" cy="44" r="0.52" fill="#eef2ff" fill-opacity="0.15" />
+                </svg>
+              </div>
+              <div class="demo">
+                <div class="demo-screen" data-stage>
+                  <!-- The app's frames come here (features.ts); a phone sees this picture until then. -->
+                  <picture class="demo-poster">
+                    <source media="(min-width: 768px)" srcset="data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7" />
+                    <source srcset="/landing/week-phone-dark.webp" media="(prefers-color-scheme: dark)" width="1060" height="1320" />
+                    <img src="/landing/week-phone-light.webp" alt="A week in todopia: tasks as cards on the calendar" width="1060" height="1320" fetchpriority="high" decoding="async" />
+                  </picture>
+                  <!-- Touch screens only: a swipe over the frame scrolls the page until a tap lifts this (demo-frame.ts). -->
+                  <button class="demo-cover" type="button"><span>Tap to try it</span></button>
+                </div>
+              </div>
+            </div>
+            <div class="fx-captions">
+              <p data-caption="shortcuts"><strong>Everything is a key away.</strong> Change the whole look, clear a day, take it back.</p>
+              <p data-caption="covers" hidden><strong>A week you want to look at.</strong> Put a photo on any task, right from the app.</p>
+              <p data-caption="plan" hidden><strong>Drag a task onto your day.</strong> Plans changed? Move the whole afternoon at once.</p>
+              <p data-caption="goals" hidden><strong>Know when you will get there.</strong> Log a number, and the road, the steps and the finish date follow.</p>
+              <p data-caption="weather" hidden><strong>Plan the walk for the sunny day.</strong> The forecast is on your calendar, hour by hour.</p>
+              <p data-caption="tasks" hidden><strong>Everything inside the task.</strong> Subtasks, tables, pictures and sections that fold.</p>
+              <p data-caption="google" hidden><strong>Work, family and football in one week.</strong> Show or hide each calendar, from up to 5 Google accounts.</p>
             </div>
           </div>
-        </div>
-        <div class="phone-demo">
-          <picture class="shot">
-            <source media="(min-width: 768px)" srcset="data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7" />
-            <source srcset="/landing/week-phone-dark.webp" media="(prefers-color-scheme: dark)" width="1060" height="1320" />
-            <img src="/landing/week-phone-light.webp" alt="A week in todopia: tasks as cards on the calendar" width="1060" height="1320" fetchpriority="high" decoding="async" />
-          </picture>
-          <a class="button" href="/app/demo">Try the demo</a>
         </div>
         <div class="swatches-head">
           <p class="eyebrow">Themes</p>
@@ -541,39 +561,10 @@
         </ul>
       </section>
 
-      <!-- 1. FEATURES: tabs over one stage, the live app playing a scene (`features.ts`, `src/app/demo/scenes`); the rest of the features as a list, then
-           the assistants' line (`/ai`). -->
-      <section id="features" class="chapter chapter-left reveal" data-features>
+      <!-- 1. FEATURES: what the live demo's tabs (under the hero) leave out, as a list, then the assistants' line (`/ai`). -->
+      <section id="features" class="chapter chapter-left reveal">
         <p class="eyebrow">Features</p>
-        <h2>Fast enough to think in</h2>
-
-        <div class="fx-tabs" role="tablist" aria-label="Features">
-          <button type="button" role="tab" id="tab-shortcuts" aria-controls="fx-panel" aria-selected="true" data-scene="shortcuts">Shortcuts</button>
-          <button type="button" role="tab" id="tab-covers" aria-controls="fx-panel" aria-selected="false" tabindex="-1" data-scene="covers">Covers</button>
-          <button type="button" role="tab" id="tab-plan" aria-controls="fx-panel" aria-selected="false" tabindex="-1" data-scene="plan">Plan</button>
-          <button type="button" role="tab" id="tab-goals" aria-controls="fx-panel" aria-selected="false" tabindex="-1" data-scene="goals">Goals</button>
-          <button type="button" role="tab" id="tab-weather" aria-controls="fx-panel" aria-selected="false" tabindex="-1" data-scene="weather">Weather</button>
-          <button type="button" role="tab" id="tab-tasks" aria-controls="fx-panel" aria-selected="false" tabindex="-1" data-scene="tasks">Tasks</button>
-          <button type="button" role="tab" id="tab-google" aria-controls="fx-panel" aria-selected="false" tabindex="-1" data-scene="google">Google Calendar</button>
-        </div>
-
-        <div id="fx-panel" role="tabpanel">
-          <div class="fx-captions">
-            <p data-caption="shortcuts"><strong>Everything is a key away.</strong> Change the whole look, clear a day, take it back.</p>
-            <p data-caption="covers" hidden><strong>A week you want to look at.</strong> Put a photo on any task, right from the app.</p>
-            <p data-caption="plan" hidden><strong>Drag a task onto your day.</strong> Plans changed? Move the whole afternoon at once.</p>
-            <p data-caption="goals" hidden><strong>Know when you will get there.</strong> Log a number, and the road, the steps and the finish date follow.</p>
-            <p data-caption="weather" hidden><strong>Plan the walk for the sunny day.</strong> The forecast is on your calendar, hour by hour.</p>
-            <p data-caption="tasks" hidden><strong>Everything inside the task.</strong> Subtasks, tables, pictures and sections that fold.</p>
-            <p data-caption="google" hidden><strong>Work, family and football in one week.</strong> Show or hide each calendar, from up to 5 Google accounts.</p>
-          </div>
-          <div class="fx-bezel">
-            <div class="fx-stage" data-stage>
-              <!-- The app plays by itself under this; a press stops the scene and hands the app over (features.ts). -->
-              <button class="fx-cover" type="button"><span>Try it yourself</span></button>
-            </div>
-          </div>
-        </div>
+        <h2>And everything else you need</h2>
 
         <ul class="fx-rest">
           <li>Reminders</li>
@@ -1013,7 +1004,6 @@
     <script type="module" src="/src/landing/loops.ts"></script>
     <script type="module" src="/src/landing/mascot.ts"></script>
     <script type="module" src="/src/landing/theme-mascots.ts"></script>
-    <script type="module" src="/src/landing/demo-frame.ts"></script>
     <script type="module" src="/src/landing/stats.ts"></script>
     <script type="module" src="/src/landing/founding-live.ts"></script>
     <script type="module" src="/src/landing/features.ts"></script>

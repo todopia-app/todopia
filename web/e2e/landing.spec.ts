@@ -33,7 +33,7 @@ test("the landing frames the live demo and lazily mounts the 3D hero mascot", as
   await expect(page.getByRole("heading", { level: 1, name: "Your to-do list, finally on your calendar" })).toBeVisible();
   const frame = page.locator('iframe[name="demo"]');
   await expect(frame).toBeVisible();
-  await expect(frame).toHaveAttribute("src", "/app/demo");
+  await expect(frame).toHaveAttribute("src", /^\/app\/demo#scene=shortcuts&theme=/);
   await expect(page.frameLocator('iframe[name="demo"]').getByRole("region", { name: "Calendar" })).toBeVisible();
 
   // Only the lightweight landing loader script is in the HTML (beside the structured data, which never runs); the
@@ -364,7 +364,7 @@ test("a swatch repaints the framed demo without reloading it: the visitor's task
   await page.goto("/");
   const demo = page.frameLocator('iframe[name="demo"]');
   await expect(demo.getByRole("region", { name: "Calendar" })).toBeVisible();
-  const frame = page.frame({ name: "demo" })!;
+  const frame = page.frames().find((f) => f.url().includes("/app/demo"))!;
   await frame.evaluate(() => ((window as unknown as { marker: number }).marker = 1));
   await demo.getByRole("region", { name: "Calendar" }).click({ position: { x: 5, y: 5 } });
   await page.keyboard.press("c");
@@ -568,15 +568,14 @@ test("a desktop visitor never fetches the phone screenshot", async ({ page }) =>
   expect(shots).toEqual([]);
 });
 
-test("a phone gets the screenshot and a way into the demo, not the frame", async ({ page }) => {
+test("a phone gets the screenshot first, then the live app under a cover once it is nearly seen", async ({ page }) => {
   await page.setViewportSize({ width: 375, height: 812 });
   const themeChunks: string[] = [];
   page.on("request", (r) => {
     if (r.url().includes("/assets/mascot-theme-")) themeChunks.push(r.url());
   });
   await page.goto("/");
-  await expect(page.locator('iframe[name="demo"]')).toBeHidden();
-  await expect(page.getByRole("link", { name: "Try the demo" })).toHaveAttribute("href", "/app/demo");
+  await expect(page.locator(".demo iframe")).toHaveCount(0);
   const phoneShot = page.getByRole("img", { name: /A week in todopia/ });
   await expect(phoneShot).toBeVisible();
   await expect(phoneShot).toHaveAttribute("fetchpriority", "high");
@@ -590,6 +589,10 @@ test("a phone gets the screenshot and a way into the demo, not the frame", async
 
   const overflow = await page.evaluate(() => document.documentElement.scrollWidth - innerWidth);
   expect(overflow).toBe(0);
+
+  await page.locator(".demo").scrollIntoViewIfNeeded();
+  await expect(page.locator(".demo iframe.on")).toBeVisible({ timeout: 15000 });
+  await expect(page.locator(".demo iframe.on")).toHaveCSS("opacity", "1");
 });
 
 test("desktop loads the default 3D mascot first and background-preloads the remaining theme chunks", async ({
@@ -629,10 +632,10 @@ test("the theme tiles show on a phone only, in place of the swatches; a tile ope
   await expect(page).toHaveURL(/\/app\/demo#theme=christmas$/);
 });
 
-test("the Features tabs: the live app plays the picked one, which stays, and a press hands the app over", async ({ page }) => {
+test("the demo's tabs: the live app plays the picked one, which stays, and a press in the app makes it the visitor's at once", async ({ page }) => {
   await page.setViewportSize({ width: 1440, height: 900 });
   await page.goto("/");
-  const features = page.locator("#features");
+  const features = page.locator("[data-features]");
   const tab = (name: string) => features.getByRole("tab", { name, exact: true });
   const stage = features.locator("[data-stage]");
   await expect(features.getByRole("tab")).toHaveText(["Shortcuts", "Covers", "Plan", "Goals", "Weather", "Tasks", "Google Calendar"]);
@@ -643,7 +646,7 @@ test("the Features tabs: the live app plays the picked one, which stays, and a p
   await tab("Goals").click();
   await expect(stage).toBeInViewport({ ratio: 1 });
   await expect(tab("Goals")).toBeInViewport({ ratio: 1 });
-  await expect(features.locator(".fx-bezel")).toHaveClass(/\blit\b/);
+  await expect(features.locator(".demo")).toHaveClass(/\blit\b/);
   await expect(tab("Goals")).toHaveAttribute("aria-selected", "true");
   await expect(features.locator("[data-caption]:visible")).toHaveCount(1);
   await expect(features.locator("[data-caption=goals]")).toBeVisible();
@@ -656,22 +659,29 @@ test("the Features tabs: the live app plays the picked one, which stays, and a p
   await expect(tab("Plan")).toBeFocused();
   await expect(app.locator(".scene-cursor")).toBeAttached({ timeout: 15000 });
 
-  await stage.getByRole("button", { name: "Try it yourself" }).click();
+  // The press that takes the app is also the app's own: it opens the goal.
+  await app.getByText("Read 24 books").first().click();
+  await expect(features.locator(".demo")).toHaveClass(/\bengaged\b/);
   // Whole again for the visitor, whatever the camera was close to.
   const fits = () => stage.evaluate((el) => Math.round(el.querySelector("iframe.on")!.getBoundingClientRect().width - el.getBoundingClientRect().width));
   await expect.poll(async () => Math.abs(await fits())).toBeLessThanOrEqual(3);
   await expect(app.locator(".scene-cursor")).toHaveCount(0);
-  await app.getByText("Read 24 books").first().click();
   await expect(app.getByRole("heading", { name: "Read 24 books" })).toBeVisible();
   await expect(tab("Plan")).toHaveAttribute("aria-selected", "true");
-  await expect(features.getByRole("link", { name: "See how" })).toHaveAttribute("href", "/ai");
+
+  // The scenes after a theme's swatch play in it.
+  await page.getByRole("link", { name: "Forest", exact: true }).click();
+  await expect(app.locator("html")).toHaveAttribute("data-theme", "forest");
+  await tab("Covers").click();
+  await expect(stage.locator("iframe.on")).toHaveAttribute("src", /scene=covers&theme=forest$/, { timeout: 15000 });
+  await expect(page.locator("#features").getByRole("link", { name: "See how" })).toHaveAttribute("href", "/ai");
 });
 
-test("the Features tabs go on by themselves on the screen, never scroll the page, and stand still with reduced motion", async ({ page }) => {
+test("the demo's tabs go on by themselves on the screen, never scroll the page, and stand still with reduced motion", async ({ page }) => {
   test.setTimeout(60_000);
   await page.setViewportSize({ width: 1440, height: 900 });
   await page.goto("/");
-  const tab = (name: string) => page.locator("#features").getByRole("tab", { name, exact: true });
+  const tab = (name: string) => page.locator("[data-features]").getByRole("tab", { name, exact: true });
   const centre = () => page.locator("[data-stage]").evaluate((el) => el.scrollIntoView({ block: "center", behavior: "instant" }));
   await expect(tab("Shortcuts")).toHaveAttribute("aria-selected", "true");
   await centre();

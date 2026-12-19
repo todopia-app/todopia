@@ -72,7 +72,9 @@ Sections run in this exact order inside `web/index.html`:
 > Amended 2026-12-19 (owner): 4.2–4.5 are superseded. How it works was dropped; Goals, AI and Craft became one section,
 > `#features`: seven tabs over one stage, the live app playing a scene (`src/landing/features.ts`,
 > `src/app/demo/scenes/`; no video, no drawing), the other features as a list under it, and
-> one line for AI linking to `/ai`. The tabs advance by themselves and never take over the scroll.
+> one line for AI linking to `/ai`. The tabs advance by themselves and never take over the scroll. The same day the tabs and
+> their scenes moved into the hero's demo, one window in place of two: `#features` keeps only the list and the AI line, and
+> a phone gets the live app too, in place of its screenshot and "Try the demo".
 
 ### 4.2 Section 1 — How it works (`section#method`)
 - Replaces the old `.pain` block (cut by owner) and merges the old "The method" + "Your week" into one tight 3-card horizontal strip.

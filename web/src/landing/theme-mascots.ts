@@ -68,7 +68,7 @@ if (swatches && "IntersectionObserver" in window) {
     window.addEventListener("scroll", changed, { passive: true });
     document.documentElement.addEventListener("pointerleave", gone);
     // Over the demo the pointer belongs to its own window: no more moves come here.
-    document.querySelector('iframe[name="demo"]')?.addEventListener("pointerenter", gone);
+    document.querySelector(".demo")?.addEventListener("pointerenter", gone);
     swatches.addEventListener("focusin", changed);
     swatches.addEventListener("focusout", changed);
 

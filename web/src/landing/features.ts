@@ -1,11 +1,12 @@
-// The Features tabs (owner 2026-12-19): the stage is the real app, live. Each tab frames the demo playing one scene
-// (`/app/demo#scene=<id>`, `src/app/demo/scenes`), so it looks and behaves as the app does today. The tabs go on by
-// themselves once the stage is on the screen, and hold while the pointer is on it or it is out of sight; a tab the visitor
-// picks stays and plays again, and takes the stage as a press takes the hero's demo: the page glides to the tabs and the
-// whole app under them, and the bezel lights up, until Esc, a press elsewhere or the stage off the screen. No scroll is taken over: a cover over the frame lets the wheel and a swipe pass, and a press
-// on it stops the scene and gives the app to the visitor, until the pointer leaves the stage (on touch, until it is off the
-// screen). With reduced motion nothing plays; the app stands ready to be tried.
+// The live demo under the hero (owner 2026-12-19: one window, in place of an idle demo and a Features block below): the
+// real app, which first shows what it can do and then is the visitor's. Each tab frames the demo playing one scene
+// (`/app/demo#scene=<id>`, `src/app/demo/scenes`). The tabs go on by themselves while half the window is on the screen, and
+// hold while the pointer is on it or it is out of sight. A tab the visitor picks stays and plays again: the page glides to the
+// tabs and the whole window, and its bezel lights up, until Esc, a press elsewhere or the window off the screen. A press in the
+// app stops the scene and works at once; from then on it is an ordinary demo (`demo-frame.ts`), until a tab is picked. So does
+// a theme's swatch, and the scenes after it play in that theme. With reduced motion nothing plays; the app stands ready.
 
+import { demoHands } from "./demo-frame";
 import { room, toReveal } from "./reveal";
 
 /** The tabs in their order, and about how long each scene plays (the line under its tab; the scene itself says when it is over). */
@@ -50,7 +51,8 @@ if (root && stage) {
   const tabs = [...root.querySelectorAll<HTMLButtonElement>("[role=tab]")];
   const captions = [...root.querySelectorAll<HTMLElement>("[data-caption]")];
   const tablist = root.querySelector<HTMLElement>("[role=tablist]")!;
-  const cover = stage.querySelector<HTMLButtonElement>(".fx-cover")!;
+  const box = stage.parentElement!;
+  const phone = window.matchMedia("(max-width: 767px)");
   const calm = window.matchMedia("(prefers-reduced-motion: reduce)");
   const dark = window.matchMedia("(prefers-color-scheme: dark)");
 
@@ -58,7 +60,10 @@ if (root && stage) {
   let auto = true;
   let visible = false;
   let over = false;
+  /** The app is the visitor's: no scene plays until a tab is picked. */
   let taken = false;
+  /** The theme the visitor chose under the demo. */
+  let chosen: string | undefined;
   /** The frame on the stage, and the one that loads behind it. */
   let shown: HTMLIFrameElement | undefined;
   let coming: HTMLIFrameElement | undefined;
@@ -69,7 +74,7 @@ if (root && stage) {
   let home: Element | null = null;
 
   const tell = (frame: HTMLIFrameElement | undefined, what: "play" | "stop") => frame?.contentWindow?.postMessage(what, location.origin);
-  const theme = () => document.documentElement.dataset.theme ?? (dark.matches ? "dark" : "light");
+  const theme = () => chosen ?? document.documentElement.dataset.theme ?? (dark.matches ? "dark" : "light");
 
   // The camera. A stage narrower than the app glides to where the scene looks; any stage comes close where the scene says
   // (owner 2026-12-19, after Screen Studio). The zoom is one CSS transition of the frame's transform, so the compositor runs
@@ -132,16 +137,16 @@ if (root && stage) {
     coming?.remove();
     ready = false;
     const frame = document.createElement("iframe");
-    frame.title = "todopia, live";
-    frame.tabIndex = -1;
+    frame.title = "todopia demo: drag, stretch and tick tasks";
     frame.src = `/app/demo#scene=${current}&theme=${theme()}`;
     coming = frame;
     stage.prepend(frame);
   };
 
-  /** Puts the loaded scene on the stage and plays it, once it is looked at. */
+  /** Puts the loaded scene on the stage (the first one at once: the window is never empty). */
   const go = () => {
-    if (!coming || !ready || !rested || !visible || taken) return;
+    if (!coming || !ready || !rested || taken) return;
+    if (shown && !visible) return;
     const [next, last] = [coming, shown];
     shown = next;
     coming = undefined;
@@ -151,14 +156,23 @@ if (root && stage) {
     if (last) setTimeout(() => last.remove(), 320);
     zoomed = null;
     fit();
-    if (calm.matches) return;
+    // The swatches' links (`target="demo"`) open in the window on the stage.
+    if (last?.contentWindow) last.contentWindow.name = "";
+    last?.removeAttribute("name");
+    next.name = next.contentWindow!.name = "demo";
+    hands.listen(next);
+    waiting = true;
+    setTimeout(play, 320);
+  };
+  /** The scene on the stage has not played yet. */
+  let waiting = false;
+  const play = () => {
+    if (!waiting || !visible || taken || calm.matches) return;
+    waiting = false;
     root.style.setProperty("--scene-ms", `${SCENES[current]}ms`);
     home = document.activeElement;
-    setTimeout(() => {
-      if (shown !== next || taken) return;
-      root.classList.add("playing");
-      tell(next, "play");
-    }, 320);
+    root.classList.add("playing");
+    tell(shown, "play");
   };
 
   const select = (id: SceneId) => {
@@ -175,21 +189,41 @@ if (root && stage) {
     for (const caption of captions) caption.hidden = caption.dataset.caption !== id;
   };
 
-  const bezel = stage.parentElement!;
-  const light = (on: boolean) => bezel.classList.toggle("lit", on);
-  /** The stage comes whole into view, with the tabs above it where they fit. */
-  const focus = () => {
+  const light = (on: boolean) => box.classList.toggle("lit", on);
+  /** The window comes whole into view, with its tabs and caption where they fit. */
+  const focus = (ownGlide = false) => {
     light(true);
-    const b = bezel.getBoundingClientRect();
-    const t = tablist.getBoundingClientRect().top;
-    const by = toReveal(b.bottom - t <= room() ? t : b.top, b.bottom);
-    if (by) window.scrollBy({ top: by, behavior: calm.matches ? "instant" : "smooth" });
+    const b = box.getBoundingClientRect();
+    const top = tablist.getBoundingClientRect().top;
+    const bottom = captions[0]!.parentElement!.getBoundingClientRect().bottom;
+    const by = bottom - top <= room() ? toReveal(top, bottom) : toReveal(b.top, b.bottom);
+    if (!by) return;
+    if (ownGlide && !calm.matches) hands.glideBy(by);
+    else window.scrollBy({ top: by, behavior: calm.matches ? "instant" : "smooth" });
   };
+  /** The scene stops where it is; the app goes on as an ordinary demo. */
+  const take = () => {
+    taken = true;
+    auto = false;
+    held = false;
+    clearTimeout(timer);
+    root.classList.remove("auto", "playing");
+    tell(shown, "stop");
+  };
+  const hands = demoHands(box, {
+    taken: take,
+    reveal: (ownGlide) => {
+      // Not before the press ends: the app would move under it.
+      zoom(null);
+      focus(ownGlide);
+    },
+  });
 
   const pick = (id: SceneId) => {
     auto = false;
+    taken = false;
     root.classList.remove("auto", "playing");
-    give(false);
+    hands.engage(false);
     select(id);
     rested = true;
     tell(shown, "stop");
@@ -213,21 +247,14 @@ if (root && stage) {
     load();
   };
 
-  /** Gives the app to the visitor, or takes it back under the cover. */
-  const give = (to: boolean) => {
-    taken = to;
-    stage.classList.toggle("taken", to);
-    if (to) zoom(null);
-  };
-  cover.addEventListener("click", () => {
-    auto = false;
-    held = false;
-    clearTimeout(timer);
-    root.classList.remove("auto", "playing");
-    tell(shown, "stop");
-    give(true);
-    focus();
+  // A theme's swatch (`swatches.ts`): its link changes the theme of the window on the stage, whole and in view.
+  document.addEventListener("tp:take-demo", (e) => {
+    chosen = (e as CustomEvent<string | null>).detail ?? chosen;
+    take();
+    zoom(null);
+    hands.engage(true);
     shown?.focus({ preventScroll: true });
+    focus(true);
   });
 
   window.addEventListener("message", (e: MessageEvent<Said>) => {
@@ -265,40 +292,41 @@ if (root && stage) {
 
   window.addEventListener("pointerdown", (e) => e.target instanceof Node && !root.contains(e.target) && light(false));
   window.addEventListener("keydown", (e) => e.key === "Escape" && light(false));
-  stage.addEventListener("pointerenter", (e) => (over = e.pointerType === "mouse"));
-  stage.addEventListener("pointerleave", (e) => {
+  box.addEventListener("pointerenter", (e) => (over = e.pointerType === "mouse"));
+  box.addEventListener("pointerleave", () => {
     over = false;
-    if (e.pointerType === "mouse") give(false);
     if (held) advance();
   });
   dark.addEventListener("change", () => {
     const w = shown?.contentWindow;
-    if (w) w.location.hash = `scene=${current}&theme=${theme()}`;
+    if (w && !chosen) w.location.hash = `scene=${current}&theme=${theme()}`;
   });
   new ResizeObserver(fit).observe(stage);
   fit();
 
   select(current);
   root.classList.toggle("auto", !calm.matches);
-  // The app loads when the stage is a screen away, and plays when half of it is seen.
-  const near = new IntersectionObserver(
-    ([entry]) => {
+  // The app loads with the page; a phone's waits until it is nearly seen and the page has loaded (a picture stands in).
+  const first = () => {
+    if (!shown && !coming) load();
+  };
+  if (phone.matches) {
+    const near = new IntersectionObserver(([entry]) => {
       if (!entry?.isIntersecting) return;
       near.disconnect();
-      if (!shown && !coming) load();
-    },
-    { rootMargin: "100% 0px" },
-  );
-  near.observe(stage);
+      if (document.readyState === "complete") first();
+      else window.addEventListener("load", first, { once: true });
+    });
+    near.observe(stage);
+  } else first();
   new IntersectionObserver(
-    ([entry]) => {
+    (entries) => {
+      const entry = entries.at(-1);
       visible = !!entry && entry.intersectionRatio >= 0.5;
-      if (!entry?.isIntersecting) {
-        give(false);
-        light(false);
-      }
+      if (!entry?.isIntersecting) light(false);
       if (!visible) return;
       go();
+      play();
       if (held && !over) advance();
     },
     { threshold: [0, 0.5] },
