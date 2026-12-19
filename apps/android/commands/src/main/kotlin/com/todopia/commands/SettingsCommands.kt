@@ -117,7 +117,7 @@ object SettingsCommands {
     }
 
     /** How big a theme's own pointer shows (a web-only setting, synced). */
-    val cursorSize = preference<CursorSizeChoice>("settings.cursorSize", "Cursor size", set = ::setCursorSize)
+    val cursorSize = preference<CursorSizeChoice>("settings.cursorSize", "Cursor", set = ::setCursorSize)
 
     /**
      * The app icon's style (app icons spec §4): the chosen theme's icon in Plastic or Realistic, or the Standard brand

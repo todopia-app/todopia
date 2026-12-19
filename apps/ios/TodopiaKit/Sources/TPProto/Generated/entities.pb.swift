@@ -587,7 +587,7 @@ public nonisolated enum Todopia_Sync_V1_CompletionSound: SwiftProtobuf.Enum, Swi
 
 }
 
-/// CursorSize is how big a theme's own pointer shows (client-side; a theme without one keeps the system's).
+/// CursorSize is how big a theme's own pointer shows, or OFF to use the OS system cursor (client-side).
 public nonisolated enum Todopia_Sync_V1_CursorSize: SwiftProtobuf.Enum, Swift.CaseIterable {
   public typealias RawValue = Int
 
@@ -596,6 +596,7 @@ public nonisolated enum Todopia_Sync_V1_CursorSize: SwiftProtobuf.Enum, Swift.Ca
   case small // = 1
   case medium // = 2
   case big // = 3
+  case off // = 4
   case UNRECOGNIZED(Int)
 
   public init() {
@@ -608,6 +609,7 @@ public nonisolated enum Todopia_Sync_V1_CursorSize: SwiftProtobuf.Enum, Swift.Ca
     case 1: self = .small
     case 2: self = .medium
     case 3: self = .big
+    case 4: self = .off
     default: self = .UNRECOGNIZED(rawValue)
     }
   }
@@ -618,6 +620,7 @@ public nonisolated enum Todopia_Sync_V1_CursorSize: SwiftProtobuf.Enum, Swift.Ca
     case .small: return 1
     case .medium: return 2
     case .big: return 3
+    case .off: return 4
     case .UNRECOGNIZED(let i): return i
     }
   }
@@ -628,6 +631,7 @@ public nonisolated enum Todopia_Sync_V1_CursorSize: SwiftProtobuf.Enum, Swift.Ca
     .small,
     .medium,
     .big,
+    .off,
   ]
 
 }
@@ -2717,7 +2721,7 @@ nonisolated extension Todopia_Sync_V1_CompletionSound: SwiftProtobuf._ProtoNameP
 }
 
 nonisolated extension Todopia_Sync_V1_CursorSize: SwiftProtobuf._ProtoNameProviding {
-  public static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{2}\0CURSOR_SIZE_UNSPECIFIED\0\u{1}CURSOR_SIZE_SMALL\0\u{1}CURSOR_SIZE_MEDIUM\0\u{1}CURSOR_SIZE_BIG\0")
+  public static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{2}\0CURSOR_SIZE_UNSPECIFIED\0\u{1}CURSOR_SIZE_SMALL\0\u{1}CURSOR_SIZE_MEDIUM\0\u{1}CURSOR_SIZE_BIG\0\u{1}CURSOR_SIZE_OFF\0")
 }
 
 nonisolated extension Todopia_Sync_V1_SidebarCovers: SwiftProtobuf._ProtoNameProviding {

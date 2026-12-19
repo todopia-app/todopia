@@ -119,12 +119,12 @@
 
   /* Default's shapes: pill controls, so every ring is round, a pumpkin. */
   --radius-control: 624.9375rem;
-  --radius-card: 1.5rem;
-  --radius-panel: 2rem;
-  --radius-sm: 1rem;
-  --radius-md: 1.25rem;
-  --radius-lg: 1.5rem;
-  --radius-xl: 2rem;
+  --radius-card: 1.125rem;
+  --radius-panel: 1.5rem;
+  --radius-sm: 0.5rem;
+  --radius-md: 0.75rem;
+  --radius-lg: 1.125rem;
+  --radius-xl: 1.5rem;
 
   /* Default Dark's shadows: a faint top light and deep falloff. */
   --shadow-2xs: inset 0 0.0625rem 0 0 oklch(1 0 0 / 0.06);
@@ -140,7 +140,7 @@
   --scrim: rgb(10 4 16 / 0.62);
   --cover-dim: 0.15;
   --cover-mount: 0;
-  --radius-check: calc(var(--radius-card) / 4);
+  --radius-check: 0.375rem;
   --card-edge: 0px;
   --card-shadow: 0 0 #0000;
   /* Every progress ring is a pumpkin: a stem, a leaf and a curl over its orange body. */

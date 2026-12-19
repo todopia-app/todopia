@@ -11,8 +11,9 @@
     }));
   }
 
-  // The Reminders section (M5c: it and the shared reminders editor would take the settings chunk over its budget);
-  // it starts loading with this module.
+  // The Appearance and Reminders sections stay in their own preloaded chunks so the settings chunk stays under budget.
+  const loadAppearanceSection = lazy(() => import("./AppearanceSection.svelte"));
+  loadAppearanceSection().catch(() => {});
   const loadRemindersSettings = lazy(() => import("./RemindersSettings.svelte"));
   loadRemindersSettings().catch(() => {});
 
@@ -39,8 +40,9 @@
   import { messageFor } from "../../commands/messages";
   import type { Account } from "../../model/account.svelte";
   import type { Notifications } from "../../model/notifications.svelte";
+  import type { MascotLightingChoice } from "../../model/settings";
   import { Button, Dialog, Icon, IconButton, type ThemeChoice } from "../../ui";
-  import AppearanceSection from "./AppearanceSection.svelte";
+  import type { AppIconStyle } from "../../ui/theme-icon";
   import CalendarSection from "./CalendarSection.svelte";
   import DeleteAccountDialog from "./DeleteAccountDialog.svelte";
   import Group from "./Group.svelte";
@@ -73,6 +75,7 @@
     billing = false,
     plan,
     assistants,
+    mascotPreview,
   }: {
     account: Account;
     auth: AuthClient;
@@ -96,6 +99,8 @@
     plan?: Snippet;
     /** Settings → AI assistants' body (AI assistants spec §1.1): the assistants feature's lazy section, handed in by `app`. */
     assistants?: Snippet;
+    /** Settings → Appearance's live mascot preview, handed in by `app` so `features/account` stays free of `lib/mascot`. */
+    mascotPreview?: Snippet<[{ on: boolean; sounds: boolean; lighting: MascotLightingChoice; iconStyle: AppIconStyle }]>;
   } = $props();
 
   type View =
@@ -188,7 +193,13 @@
       </header>
       <div class="content-body">
         {#if shown.id === "appearance" && account.engine}
-          <AppearanceSection {commands} engine={account.engine} userId={account.account?.userId} choice={themeChoice} {systemDark} onpreview={onpreviewtheme} />
+          {#await loadAppearanceSection()}
+            <p class="note" role="status">Loading…</p>
+          {:then { default: AppearanceSection }}
+            <AppearanceSection {commands} engine={account.engine!} userId={account.account?.userId} choice={themeChoice} {systemDark} onpreview={onpreviewtheme} {mascotPreview} />
+          {:catch}
+            <p class="note" role="alert">Appearance settings could not load.</p>
+          {/await}
         {:else if shown.id === "calendar" && account.engine}
           <CalendarSection {commands} engine={account.engine} userId={account.account?.userId} {calendar} />
         {:else if shown.id === "tasks" && account.engine}

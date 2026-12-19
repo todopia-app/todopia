@@ -659,7 +659,7 @@
     {#if showLinkTitle}
       <!-- Clicking non-link text enters edit mode; the native Edit title button covers keyboard and full-link titles. -->
       <!-- svelte-ignore a11y_click_events_have_key_events, a11y_no_static_element_interactions -->
-      <div id={titleId} class="title-view" class:done data-task-title onclick={onTitleViewClick}>
+      <div id={titleId} class="title-view" data-task-title onclick={onTitleViewClick}>
         <span class="title-text">
           {#each titleSegments as seg, i (i)}{#if seg.kind === "link"}<a
                 class="title-link"
@@ -681,7 +681,6 @@
         id={titleId}
         value={draft}
         class="title"
-        class:done
         data-task-title
         rows="1"
         aria-label="Task title"
@@ -993,10 +992,6 @@
   .title:focus {
     background: color-mix(in oklch, var(--foreground) 4%, transparent);
   }
-  .title.done,
-  .title-view.done {
-    color: var(--muted-foreground);
-  }
   .title-view {
     display: flex;
     align-items: flex-start;
@@ -1146,6 +1141,10 @@
   }
   .description {
     min-height: 1.5rem;
+    color: color-mix(in oklch, var(--foreground) 85%, transparent);
+  }
+  .description:focus-within {
+    color: var(--foreground);
   }
   /* Compact: the description scrolls past 240 px (spec §6.3); full is unbounded. A scroll box clips at its
      padding edge, and a selected attachment's outline reaches 4 px past the block: the padding gives it room

@@ -117,14 +117,12 @@
     width: 100%;
     max-width: 100%;
     height: 1.75rem;
-    /* The same 2 rem both sides (the × sits in the right one), so the words stay centred and do not jump on edit. */
-    padding: 0 2rem;
+    padding: 0 0.5rem;
     border: 0;
     border-radius: var(--radius-sm);
     background: none;
-    /* Quiet UI 2026-12-13: a step under the bar's controls in size and ink, so it reads when looked at and the day
-       leads; the pointer still brightens it to the full ink. */
-    color: color-mix(in oklch, var(--muted-foreground) 54%, transparent);
+    /* Quiet UI: readable at a glance yet clearly behind the day's controls; hover brightens to full ink. */
+    color: color-mix(in oklch, var(--muted-foreground) 68%, transparent);
     font: inherit;
     font-size: var(--text-12);
     text-align: center;
@@ -142,6 +140,10 @@
     white-space: pre;
     text-overflow: ellipsis;
     cursor: text;
+  }
+  .line[data-empty] {
+    /* Room on both sides for the empty state's × so the placeholder stays centred. */
+    padding: 0 2rem;
   }
   .line[data-empty],
   .field::placeholder {

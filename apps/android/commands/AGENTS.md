@@ -67,7 +67,7 @@ Pure Kotlin/JVM.
   occurrence's copy of a repeating subtask is its sibling under the same parent; the parent completing closes a
   repeating subtask as a plain one (its series ends, the rule kept).
 - **App icon (app icons spec 2026-11-29 §4):** `settings.appIcon {AppIconChoice}` ("App icon"; the web's palette variants
-  "App icon: Plastic / Realistic / Standard" are the UI's) is a preference: one `app_icon` UPDATE, no undo step. It is
+  "App icon: Minimal / Realistic / Standard" are the UI's) is a preference: one `app_icon` UPDATE, no undo step. It is
   the synced preference of the web and iOS, kept test for test; Android's launcher icon is a device choice instead
   (`:app`'s `LauncherIconPrefs`, app icons spec §5 "Android"), and its Settings row does not run this command.
 

@@ -9,6 +9,7 @@
   import {
     MAX_TASKS,
     commandSnapshot,
+    groupCommands,
     highlight,
     listSource,
     rankRows,
@@ -72,6 +73,8 @@
   let hits = $state.raw<Pick<SearchResult, "open" | "done">>({ open: [], done: [] });
   let seq = 0;
   let active = $state(0);
+  let listEl = $state<HTMLElement>();
+  let scrolled = $state(false);
 
   // Each query asks the worker; only the answer to the latest one is shown, and the previous task
   // rows stay until it arrives. An empty query has no task rows.
@@ -80,6 +83,8 @@
     untrack(() => {
       const mine = ++seq;
       active = 0;
+      scrolled = false;
+      listEl?.scrollTo(0, 0);
       if (q.trim() === "") {
         hits = { open: [], done: [] };
         return;
@@ -93,15 +98,20 @@
     });
   });
 
+  const searching = $derived(query.trim() !== "");
   const ranked = $derived(rankRows(query, snapshot, lists, recent, info));
   const tasks = $derived(taskRows(hits, info));
   const sections = $derived(
-    [
-      { key: "recent", label: "Recent", rows: ranked.recent },
-      { key: "commands", label: "Commands", rows: ranked.commands },
-      { key: "lists", label: "Lists", rows: ranked.lists },
-      { key: "tasks", label: "Tasks", rows: tasks as PaletteRow[] },
-    ].filter((s) => s.rows.length > 0),
+    searching
+      ? [
+          { key: "commands", label: "Commands", rows: ranked.commands },
+          { key: "lists", label: "Lists", rows: ranked.lists },
+          { key: "tasks", label: "Tasks", rows: tasks as PaletteRow[] },
+        ].filter((s) => s.rows.length > 0)
+      : [
+          ...(ranked.recent.length > 0 ? [{ key: "recent", label: "Recent", rows: ranked.recent }] : []),
+          ...groupCommands(ranked.commands),
+        ],
   );
   const flat = $derived(sections.flatMap((s) => s.rows));
   /** Index into `flat` where each section starts. */
@@ -157,7 +167,7 @@
   }
 </script>
 
-<Dialog labelledby="{uid}-label" size="md" placement="top" padding="none" sheet dataAttrs={{ "data-overlay": "palette" }} {onclose}>
+<Dialog labelledby="{uid}-label" size="sm" placement="top" padding="none" sheet dataAttrs={{ "data-overlay": "palette" }} {onclose}>
   <!-- svelte-ignore a11y_no_static_element_interactions -->
   <div class="palette" {onkeydown}>
     <span id="{uid}-label" class="sr-only">Command palette</span>
@@ -181,9 +191,20 @@
       <span class="close"><IconButton label="Close" onclick={onclose}><Icon name="x" /></IconButton></span>
     </div>
     <!-- A press anywhere in the list (a row, a header, the padding, "No results") keeps focus in the field. -->
-    <div id="{uid}-list" class="list" role="listbox" aria-label="Results" tabindex="-1" onmousedown={(e) => e.preventDefault()}>
+    <div
+      id="{uid}-list"
+      bind:this={listEl}
+      class="list"
+      class:scrolled
+      role="listbox"
+      aria-label="Results"
+      tabindex="-1"
+      onmousedown={(e) => e.preventDefault()}
+      onscroll={(e) => (scrolled = e.currentTarget.scrollTop > 2)}
+    >
       {#each sections as section, si (section.key)}
-        <div role="group" aria-labelledby="{uid}-{section.key}">
+        {@const groupedCommand = !searching && section.key !== "recent"}
+        <div class="group" role="group" aria-labelledby="{uid}-{section.key}">
           <div id="{uid}-{section.key}" class="header" role="presentation">{section.label}</div>
           {#each section.rows as row, ri (`${row.kind}:${row.id}:${row.kind === "command" ? JSON.stringify(row.args) : ""}`)}
             {@const i = starts[si]! + ri}
@@ -199,22 +220,22 @@
               onpointermove={() => (active = i)}
               onclick={() => void choose(row)}
             >
-              <span class="lead" aria-hidden={row.kind === "task" && row.note ? undefined : "true"}>
-                {#if row.kind === "list"}
-                  <span class="dot" style:background={row.color}></span>
-                {:else if row.kind === "task" && row.note}
-                  <NoteMark />
-                {:else if row.kind === "task"}
-                  <span class="check" class:done={row.done && !row.wontDo} data-mark={row.wontDo ? "cross" : "check"}>{#if row.wontDo}<Icon name="x" size={16} />{:else if row.done}<Icon name="check" size={16} />{/if}</span>
-                {:else}
-                  <Icon name="chevron-right" size={13} />
-                {/if}
-              </span>
+              {#if row.kind !== "command"}
+                <span class="lead" aria-hidden={row.kind === "task" && row.note ? undefined : "true"}>
+                  {#if row.kind === "list"}
+                    <span class="dot" style:background={row.color}></span>
+                  {:else if row.kind === "task" && row.note}
+                    <NoteMark />
+                  {:else if row.kind === "task"}
+                    <span class="check" class:done={row.done && !row.wontDo} data-mark={row.wontDo ? "cross" : "check"}>{#if row.wontDo}<Icon name="x" size={16} />{:else if row.done}<Icon name="check" size={16} />{/if}</span>
+                  {/if}
+                </span>
+              {/if}
               <span class="title" class:done={row.kind === "task" && row.done} data-task-title={row.kind === "task" ? "" : undefined}
                 >{#each highlight(row.title, row.kind === "task" ? undefined : row.match?.ranges) as part, pi (pi)}{#if part.bold}<b>{part.text}</b>{:else}{part.text}{/if}{/each}</span
               >
               {#if row.kind === "task" && row.backlog}<span class="backlog">Backlog</span>{/if}
-              {#if row.context}<span class="context">{row.context}</span>{/if}
+              {#if row.context && !(groupedCommand && row.kind === "command")}<span class="context" class:cmd={row.kind === "command"}>{row.context}</span>{/if}
               {#if row.kind === "command" && row.hint}<span class="hint">{#each row.hint.split(" ") as k, ki (ki)}<kbd class="key">{k}</kbd>{/each}</span>{/if}
             </div>
           {/each}
@@ -285,8 +306,11 @@
     overflow-y: auto;
     overscroll-behavior: contain;
     scrollbar-width: none;
-    padding: 0.375rem var(--space-2) var(--space-3);
-    mask-image: linear-gradient(to bottom, #000 calc(100% - 14px), transparent);
+    padding: 0.375rem var(--space-2) var(--space-4);
+    mask-image: linear-gradient(to bottom, #000 calc(100% - 28px), transparent);
+  }
+  .list.scrolled {
+    mask-image: linear-gradient(to bottom, transparent, #000 18px, #000 calc(100% - 28px), transparent);
   }
   .list::-webkit-scrollbar {
     display: none;
@@ -303,6 +327,9 @@
     font-size: var(--text-11);
     font-weight: 500;
     letter-spacing: 0.02em;
+  }
+  .group + .group .header {
+    margin-top: var(--space-2);
   }
   .row {
     display: flex;
@@ -322,7 +349,7 @@
     }
   }
   .row.active {
-    background: var(--accent);
+    background: color-mix(in oklch, var(--foreground) 7%, transparent);
     color: var(--accent-foreground);
   }
   .lead {
@@ -378,6 +405,10 @@
     font-size: var(--text-11);
     text-overflow: ellipsis;
     white-space: nowrap;
+  }
+  .context.cmd {
+    color: color-mix(in oklch, var(--muted-foreground) 48%, transparent);
+    text-align: right;
   }
   /* A backlog task's mark (M5a A17): a small caps label before the context. */
   .backlog {

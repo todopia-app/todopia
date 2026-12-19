@@ -536,7 +536,7 @@
   .pill text {
     fill: var(--primary-foreground);
     font-size: 13px;
-    font-weight: 650;
+    font-weight: 600;
   }
 
   @media (prefers-reduced-motion: reduce) {

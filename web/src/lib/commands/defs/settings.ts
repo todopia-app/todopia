@@ -61,8 +61,8 @@ const FORMAT_TITLES: Record<TimeFormatChoice, string> = {
 };
 
 const SOUND_TITLES: Record<CompletionSoundChoice, string> = { bubble: "Bubble", glass: "Glass", off: "Off" };
-const APP_ICON_TITLES: Record<AppIconStyle, string> = { plastic: "Plastic", realistic: "Realistic", standard: "Standard" };
-const CURSOR_TITLES: Record<CursorSizeChoice, string> = { small: "Small", medium: "Medium", big: "Big" };
+const APP_ICON_TITLES: Record<AppIconStyle, string> = { plastic: "Minimal", realistic: "Realistic", standard: "Standard" };
+const CURSOR_TITLES: Record<CursorSizeChoice, string> = { off: "Off", small: "Small", medium: "Medium", big: "Big" };
 
 // The argument sets the palette offers (ADR 0013); `when` stays the authority for what is valid.
 const WEEK_STARTS = [0, 1, 2, 3, 4, 5, 6, 7];
@@ -72,7 +72,7 @@ const SOUND_CHOICES: readonly CompletionSoundChoice[] = ["bubble", "glass", "off
 const COVERS_TITLES: Record<SidebarCoversChoice, string> = { photo: "Photo", thumbnail: "Thumbnail" };
 const COVERS_CHOICES: readonly SidebarCoversChoice[] = ["photo", "thumbnail"];
 const APP_ICON_CHOICES: readonly AppIconStyle[] = ["plastic", "realistic", "standard"];
-const CURSOR_CHOICES: readonly CursorSizeChoice[] = ["small", "medium", "big"];
+const CURSOR_CHOICES: readonly CursorSizeChoice[] = ["off", "small", "medium", "big"];
 
 /** The signed-in user's settings row, if it has arrived. */
 export function row(ctx: CommandContext): UserSettings | undefined {
@@ -82,6 +82,7 @@ export function row(ctx: CommandContext): UserSettings | undefined {
 
 export const weekStart: Command<"settings.weekStart"> = {
   id: "settings.weekStart",
+  searchOnly: true,
   title: (_ctx, a) =>
     a === undefined || !isWeekStart(a.day)
       ? "Week start"
@@ -100,6 +101,7 @@ export const weekStart: Command<"settings.weekStart"> = {
 
 export const timeFormat: Command<"settings.timeFormat"> = {
   id: "settings.timeFormat",
+  searchOnly: true,
   title: (_ctx, a) =>
     a === undefined || !isTimeFormatChoice(a.format) ? "Time format" : `Time format: ${FORMAT_TITLES[a.format]}`,
   keywords: ["24 hour", "12 hour", "clock", "am pm", "calendar"],
@@ -113,6 +115,7 @@ export const timeFormat: Command<"settings.timeFormat"> = {
 
 export const defaultDuration: Command<"settings.defaultDuration"> = {
   id: "settings.defaultDuration",
+  searchOnly: true,
   title: (_ctx, a) => (a === undefined || !isDefaultDuration(a.min) ? "Default duration" : `Default duration: ${durationLabel(a.min)}`),
   keywords: ["length", "new task", "calendar"],
   variants: () => DURATIONS.map((min) => ({ min })),
@@ -138,6 +141,7 @@ function defaultList(kind: ReminderKind, list: readonly Reminder[] | undefined):
 
 export const defaultReminders: Command<"settings.defaultReminders"> = {
   id: "settings.defaultReminders",
+  searchOnly: true,
   title: (ctx, a) => {
     if (a === undefined || !Object.hasOwn(KIND_NAMES, a.kind)) return "Default reminder";
     const list = defaultList(a.kind, a.reminders) ?? a.reminders ?? [];
@@ -170,6 +174,7 @@ function zoneOk(zone: unknown): boolean {
 
 export const timeZone: Command<"settings.timeZone"> = {
   id: "settings.timeZone",
+  searchOnly: true,
   title: (_ctx, a) => (a === undefined ? "Reminder time zone" : `Reminder time zone: ${a.zone}`),
   keywords: ["time zone", "timezone", "reminder"],
   // Only "use this device's zone", and only when the stored one differs (A39).
@@ -187,6 +192,7 @@ export const timeZone: Command<"settings.timeZone"> = {
 
 export const titleCase: Command<"settings.titleCase"> = {
   id: "settings.titleCase",
+  searchOnly: true,
   title: (_ctx, a) => (a === undefined || typeof a.on !== "boolean" ? "Title case" : `Title case: ${a.on ? "on" : "off"}`),
   keywords: ["capitalize", "capitalise", "uppercase", "title", "tasks"],
   variants: () => [{ on: true }, { on: false }],
@@ -199,6 +205,7 @@ export const titleCase: Command<"settings.titleCase"> = {
 
 export const completionSound: Command<"settings.completionSound"> = {
   id: "settings.completionSound",
+  searchOnly: true,
   title: (_ctx, a) =>
     a === undefined || !isCompletionSoundChoice(a.sound) ? "Completion sound" : `Completion sound: ${SOUND_TITLES[a.sound]}`,
   keywords: ["sound", "audio", "mute", "chime", "bubble", "glass", "celebrate", "complete"],
@@ -215,8 +222,9 @@ export const completionSound: Command<"settings.completionSound"> = {
 // Themes spec, Cursor size: how big a theme's own pointer shows (the system's cursors keep their size).
 export const cursorSize: Command<"settings.cursorSize"> = {
   id: "settings.cursorSize",
-  title: (_ctx, a) => (a === undefined || !isCursorSizeChoice(a.size) ? "Cursor size" : `Cursor size: ${CURSOR_TITLES[a.size]}`),
-  keywords: ["pointer", "mouse", "cursor", "size", "bigger", "smaller", "small", "medium", "big", "large", "theme"],
+  searchOnly: true,
+  title: (_ctx, a) => (a === undefined || !isCursorSizeChoice(a.size) ? "Cursor" : `Cursor: ${CURSOR_TITLES[a.size]}`),
+  keywords: ["pointer", "mouse", "cursor", "size", "off", "system", "small", "medium", "big"],
   variants: () => CURSOR_CHOICES.map((size) => ({ size })),
   when: (ctx, a) => isCursorSizeChoice(a.size) && row(ctx) !== undefined,
   run(ctx, a) {
@@ -228,8 +236,9 @@ export const cursorSize: Command<"settings.cursorSize"> = {
 // App icons per theme (spec 2026-11-29): the chosen theme's icon in Plastic or Realistic, or the Standard brand mark.
 export const appIcon: Command<"settings.appIcon"> = {
   id: "settings.appIcon",
+  searchOnly: true,
   title: (_ctx, a) => (a === undefined || !isAppIconStyle(a.style) ? "App icon" : `App icon: ${APP_ICON_TITLES[a.style]}`),
-  keywords: ["icon", "home screen", "favicon"],
+  keywords: ["icon", "home screen", "favicon", "minimal", "plastic"],
   variants: () => APP_ICON_CHOICES.map((style) => ({ style })),
   when: (ctx, a) => isAppIconStyle(a.style) && row(ctx) !== undefined,
   run(ctx, a) {
@@ -242,6 +251,7 @@ export const appIcon: Command<"settings.appIcon"> = {
 // it; the calendar since 2026-12-11, the stored field keeps its `sidebar_covers` name).
 export const sidebarCovers: Command<"settings.sidebarCovers"> = {
   id: "settings.sidebarCovers",
+  searchOnly: true,
   title: (_ctx, a) => (a === undefined || !isSidebarCoversChoice(a.covers) ? "Covers" : `Covers: ${COVERS_TITLES[a.covers]}`),
   keywords: ["cover", "covers", "photo", "thumbnail", "list", "sidebar", "calendar", "background", "image"],
   variants: () => COVERS_CHOICES.map((covers) => ({ covers })),
@@ -255,6 +265,7 @@ export const sidebarCovers: Command<"settings.sidebarCovers"> = {
 // UX polish 2: one switch for the gamification (the owner's choice): the day-closed fanfare and the subtask rings.
 export const celebrations: Command<"settings.celebrations"> = {
   id: "settings.celebrations",
+  searchOnly: true,
   title: (_ctx, a) => (a === undefined || typeof a.on !== "boolean" ? "Celebrations" : `Celebrations: ${a.on ? "on" : "off"}`),
   keywords: ["gamification", "celebrate", "fanfare", "day closed", "ring", "progress", "subtasks", "fun"],
   variants: () => [{ on: true }, { on: false }],
@@ -269,6 +280,7 @@ export const celebrations: Command<"settings.celebrations"> = {
 // undoable). The unsubscribe link in the mail writes the same field on the server.
 export const weeklyReport: Command<"settings.weeklyReport"> = {
   id: "settings.weeklyReport",
+  searchOnly: true,
   title: (_ctx, a) => (a === undefined || typeof a.on !== "boolean" ? "Weekly report e-mail" : `Weekly report e-mail: ${a.on ? "on" : "off"}`),
   keywords: ["email", "mail", "weekly", "report", "digest", "unsubscribe"],
   variants: () => [{ on: true }, { on: false }],
@@ -283,6 +295,7 @@ export const weeklyReport: Command<"settings.weeklyReport"> = {
 // stray key never trashes a task; `task.delete`'s keys read it. The row stores `delete_needs_mod` (ADR 0011).
 export const deleteKey: Command<"settings.deleteKey"> = {
   id: "settings.deleteKey",
+  searchOnly: true,
   title: (_ctx, a) => (a === undefined || !isDeleteKeyChoice(a.key) ? "Delete tasks with" : `Delete tasks with ${a.key === "mod" ? (isApplePlatform() ? "⌘ Delete" : "Ctrl Delete") : "Delete"}`),
   keywords: ["backspace", "key", "cmd", "ctrl"],
   variants: () => [{ key: "plain" }, { key: "mod" }],
@@ -299,6 +312,7 @@ const MASCOT_WORDS = ["mascot", "character", "buddy", "toy", "play", "fun", "3d"
 
 export const mascot: Command<"settings.mascot"> = {
   id: "settings.mascot",
+  searchOnly: true,
   title: (_ctx, a) => (a === undefined || typeof a.on !== "boolean" ? "Mascot" : `Mascot: ${a.on ? "on" : "off"}`),
   keywords: MASCOT_WORDS,
   variants: () => [{ on: true }, { on: false }],
@@ -311,6 +325,7 @@ export const mascot: Command<"settings.mascot"> = {
 
 export const mascotSounds: Command<"settings.mascotSounds"> = {
   id: "settings.mascotSounds",
+  searchOnly: true,
   title: (_ctx, a) => (a === undefined || typeof a.on !== "boolean" ? "Mascot sounds" : `Mascot sounds: ${a.on ? "on" : "off"}`),
   keywords: [...MASCOT_WORDS, "sound", "sounds", "audio", "music", "mute", "silent"],
   variants: () => [{ on: true }, { on: false }],
@@ -325,6 +340,7 @@ const LIGHTING_TITLES = { classic: "Classic", soft: "Soft" } as const;
 
 export const mascotLighting: Command<"settings.mascotLighting"> = {
   id: "settings.mascotLighting",
+  searchOnly: true,
   title: (_ctx, a) => (a === undefined || !isMascotLightingChoice(a.lighting) ? "Mascot lighting" : `Mascot lighting: ${LIGHTING_TITLES[a.lighting]}`),
   keywords: [...MASCOT_WORDS, "light", "lighting", "soft", "shadow", "studio"],
   variants: () => [{ lighting: "classic" }, { lighting: "soft" }],
@@ -337,6 +353,7 @@ export const mascotLighting: Command<"settings.mascotLighting"> = {
 
 export const playMascot: Command<"mascot.play"> = {
   id: "mascot.play",
+  searchOnly: true,
   title: "Play with mascot",
   keywords: [...MASCOT_WORDS, "bored", "game"],
   when: (ctx) => !(row(ctx)?.mascotOff ?? false),
@@ -353,6 +370,7 @@ const WEATHER_WORDS = ["weather", "forecast", "temperature", "rain", "sun", "cli
 export const weather: Command<"settings.weather"> = {
   id: "settings.weather",
   server: true,
+  searchOnly: true,
   title: (_ctx, a) => (a === undefined || !isWeatherChoice(a.weather) ? "Weather" : `Weather: ${WEATHER_TITLES[a.weather]}`),
   keywords: WEATHER_WORDS,
   variants: () => [{ weather: "off" }, { weather: "day" }, { weather: "hours" }],
@@ -384,6 +402,7 @@ const UNIT_TITLES = { auto: "Auto", c: "°C", f: "°F" } as const;
 export const temperatureUnit: Command<"settings.temperatureUnit"> = {
   id: "settings.temperatureUnit",
   server: true,
+  searchOnly: true,
   title: (_ctx, a) => (a === undefined || !isTemperatureUnitChoice(a.unit) ? "Temperature" : `Temperature: ${UNIT_TITLES[a.unit]}`),
   keywords: [...WEATHER_WORDS, "celsius", "fahrenheit", "degrees", "unit"],
   variants: () => [{ unit: "auto" }, { unit: "c" }, { unit: "f" }],
@@ -397,6 +416,7 @@ export const temperatureUnit: Command<"settings.temperatureUnit"> = {
 export const setPlace: Command<"weather.setPlace"> = {
   id: "weather.setPlace",
   server: true,
+  searchOnly: true,
   title: "Weather: Set place…",
   keywords: WEATHER_WORDS,
   when: (ctx) => row(ctx) !== undefined,
@@ -441,6 +461,7 @@ export const editMotto: Command<"motto.edit"> = {
 // where the switch itself shows the change).
 export const showMotto: Command<"settings.showMotto"> = {
   id: "settings.showMotto",
+  searchOnly: true,
   title: (_ctx, a) => (a === undefined || typeof a.on !== "boolean" ? "Motto in the top bar" : a.on ? "Show motto" : "Hide motto"),
   keywords: ["motto", "top bar", "quote", "mantra", "line", "hide", "show"],
   variants: () => [{ on: true }, { on: false }],
@@ -458,7 +479,11 @@ export const showMotto: Command<"settings.showMotto"> = {
 // Themes spec, Commands: the Single theme, Match system and its two picks, search-only rows (the empty palette
 // stays short; "Choose theme…" is the listed way in). Preferences: `undo: false` (ADR 0011).
 const THEME_WORDS = ["theme", "appearance", "look", "colour", "color", "dark", "light", "mode"];
-const themeWords = (id: string | undefined) => [...THEME_WORDS, ...(themeById(id ?? "")?.title.toLowerCase().split(" ") ?? [])];
+const themeWords = (id: string | undefined) => [
+  ...THEME_WORDS,
+  ...(id === "light" || id === "dark" ? ["default"] : []),
+  ...(themeById(id ?? "")?.title.toLowerCase().split(" ") ?? []),
+];
 const themeOf = (scheme: ThemeScheme) => THEMES.filter((t) => t.scheme === scheme).map((t) => ({ id: t.id }));
 const isScheme = (id: unknown, scheme: ThemeScheme) => typeof id === "string" && themeById(id)?.scheme === scheme;
 

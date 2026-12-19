@@ -10,7 +10,7 @@
   { "name": "ai page", "path": "dist/assets/ai-*.js", "gzip": true, "limit": "1 KB" },
   { "name": "editor tables", "path": "dist/assets/tables-*.js", "gzip": true, "limit": "19 KB" },
   { "name": "search worker", "path": "dist/assets/search-*.js", "gzip": true, "limit": "12 KB" },
-  { "name": "palette", "path": ["dist/assets/palette-*.js", "dist/assets/MonthGrid-*.js", "dist/assets/normalize-*.js"], "gzip": true, "limit": "8.25 KB" },
+  { "name": "palette", "path": ["dist/assets/palette-*.js", "dist/assets/MonthGrid-*.js", "dist/assets/normalize-*.js"], "gzip": true, "limit": "8.75 KB" },
   { "name": "settings", "path": ["dist/assets/settings-*.js", "dist/assets/CodeStep-*.js", "dist/assets/settings-rows-*.js", "dist/assets/theme-picker-*.js"], "gzip": true, "limit": "15.25 KB" },
   { "name": "settings reminders", "path": ["dist/assets/RemindersSettings-*.js", "dist/assets/ReminderEditor-*.js"], "gzip": true, "limit": "4 KB" },
   { "name": "auth", "path": ["dist/assets/auth-*.js", "dist/assets/CodeStep-*.js"], "gzip": true, "limit": "6 KB" },

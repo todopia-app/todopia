@@ -190,9 +190,10 @@ export interface WeatherPlace {
 /** The longest place name, in code points (the server's limit). */
 export const WEATHER_PLACE_MAX = 100;
 
-export type CursorSizeChoice = "small" | "medium" | "big";
+export type CursorSizeChoice = "off" | "small" | "medium" | "big";
 
 const CURSOR_SIZES: Record<CursorSizeChoice, CursorSize> = {
+  off: CursorSize.OFF,
   small: CursorSize.SMALL,
   medium: CursorSize.MEDIUM,
   big: CursorSize.BIG,
@@ -204,7 +205,13 @@ export function isCursorSizeChoice(v: unknown): v is CursorSizeChoice {
 
 /** UNSPECIFIED (and an unknown value) reads as the default, Medium. */
 function cursorSizeChoice(s: UserSettings | undefined): CursorSizeChoice {
-  return s?.cursorSize === CursorSize.SMALL ? "small" : s?.cursorSize === CursorSize.BIG ? "big" : "medium";
+  return s?.cursorSize === CursorSize.OFF
+    ? "off"
+    : s?.cursorSize === CursorSize.SMALL
+      ? "small"
+      : s?.cursorSize === CursorSize.BIG
+        ? "big"
+        : "medium";
 }
 
 export function isTimeFormatChoice(v: unknown): v is TimeFormatChoice {

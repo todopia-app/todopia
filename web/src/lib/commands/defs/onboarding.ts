@@ -9,6 +9,7 @@ import { row } from "./settings";
 
 export const open: Command<"onboarding.open"> = {
   id: "onboarding.open",
+  searchOnly: true,
   title: "Welcome tour",
   keywords: ["onboarding", "tour", "welcome", "intro", "help", "features", "guide", "tutorial", "what's new"],
   when: (ctx) => row(ctx) !== undefined,

@@ -82,12 +82,15 @@ describe("Palette", () => {
     expect(input().value).toBe("");
     expect(input().getAttribute("placeholder")).toBe("Search or run a command");
     expect(document.querySelector('[data-overlay="palette"]')!.getAttribute("aria-modal")).toBe("true");
-    expect(headers()).toEqual(["Commands"]);
-    // `app.palette` is the open overlay: unavailable, so not offered; the rest is registry order
+    expect(headers()).toEqual(["Tasks", "Navigation", "Calendar", "Goals", "Sidebar", "General", "Settings"]);
+    // `app.palette` is the open overlay: unavailable, so not offered; search-only variants stay out of the empty list
     expect(titles()).not.toContain("Command palette");
+    expect(titles()).not.toContain("2 days view");
+    expect(titles()).not.toContain("Week starts on Monday");
     const ids = s.commands.ids();
     const shown = titles();
-    expect(shown.indexOf("Keyboard shortcuts")).toBeLessThan(shown.indexOf("Go to Inbox"));
+    expect(shown.indexOf("New task")).toBeLessThan(shown.indexOf("Go to Inbox"));
+    expect(shown.indexOf("Go to Inbox")).toBeLessThan(shown.indexOf("Keyboard shortcuts"));
     expect(ids.indexOf("app.shortcuts")).toBeLessThan(ids.indexOf("nav.inbox"));
     expect(s.calls).toHaveLength(0);
   });
@@ -106,7 +109,7 @@ describe("Palette", () => {
 
   it("an empty query shows the valid recent items first, under Recent", async () => {
     await setup({ recent: [{ type: "list", id: "w" }, { type: "command", id: "app.undo" }, { type: "task", id: "t2" }] });
-    expect(headers()).toEqual(["Recent", "Commands"]);
+    expect(headers()).toEqual(["Recent", "Tasks", "Navigation", "Calendar", "Goals", "Sidebar", "General", "Settings"]);
     // app.undo has nothing to undo: not valid now
     expect(titles().slice(0, 2)).toEqual(["Work", "Inspect the boiler"]);
   });
@@ -247,7 +250,7 @@ describe("Palette", () => {
     await userEvent.clear(input());
     s.answer(s.calls.length - 1, ["t1"]);
     await new Promise((r) => setTimeout(r, 20));
-    expect(headers()).toEqual(["Commands"]);
+    expect(headers()).toEqual(["Tasks", "Navigation", "Calendar", "Goals", "Sidebar", "General", "Settings"]);
   });
 
   it("arrows move the active row across sections and wrap; aria-activedescendant follows", async () => {

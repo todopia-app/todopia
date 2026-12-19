@@ -1,7 +1,9 @@
 <script lang="ts">
   import type { AuthClient } from "../lib/auth";
   import type { CalendarView, Commands, SettingsSection, SidebarView } from "../lib/commands";
+  import type { MascotLightingChoice } from "../lib/model/settings";
   import type { ThemeChoice } from "../lib/ui";
+  import type { AppIconStyle } from "../lib/ui/theme-icon";
   import type { Account } from "../lib/model/account.svelte";
   import type { Notifications } from "../lib/model/notifications.svelte";
   import type { Access } from "../lib/sync";
@@ -52,6 +54,12 @@
   let fetched = $state<ReturnType<typeof loadedSettings>>();
   let failed = $state(false);
   const settings = $derived(fetched ?? loadedSettings());
+  let mascotPreviewChunk: Promise<typeof import("./MascotPreview.svelte")> | undefined;
+  const loadMascotPreview = () =>
+    (mascotPreviewChunk ??= import("./MascotPreview.svelte").catch((e: unknown) => {
+      mascotPreviewChunk = undefined;
+      throw e;
+    }));
 
   $effect(() => {
     if (settings) return;
@@ -85,8 +93,15 @@
   {/await}
 {/snippet}
 
+<!-- Settings → Appearance's live mascot preview (lazy chunk so `hosts` stays small and `features/account` never imports `app`). -->
+{#snippet mascotPreview(p: { on: boolean; sounds: boolean; lighting: MascotLightingChoice; iconStyle: AppIconStyle })}
+  {#await loadMascotPreview() then { default: MascotPreview }}
+    <MascotPreview {...p} />
+  {/await}
+{/snippet}
+
 {#if settings}
-  <settings.SettingsScreen {account} {auth} {commands} {notifications} {calendar} {view} {section} {onsection} {themeChoice} {systemDark} {onpreviewtheme} {dialog} {onclosedialog} billing={access.current.billing} {plan} {assistants} />
+  <settings.SettingsScreen {account} {auth} {commands} {notifications} {calendar} {view} {section} {onsection} {themeChoice} {systemDark} {onpreviewtheme} {dialog} {onclosedialog} billing={access.current.billing} {plan} {assistants} {mascotPreview} />
 {:else}
   <Dialog title="Settings" size="xl" height="40rem" sheet dataAttrs={{ "data-settings": "" }} onclose={() => commands.run("nav.home")}>
     {#if failed}

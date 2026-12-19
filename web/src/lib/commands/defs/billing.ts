@@ -47,6 +47,7 @@ export const manage: Command<"billing.manage"> = {
 /** A JSON file of the account's data, any time, with or without access (anti-goal: data held hostage). */
 export const exportData: Command<"data.export"> = {
   id: "data.export",
+  searchOnly: true,
   title: "Export data",
   keywords: ["export", "backup", "download", "json", "data", "archive"],
   run: (ctx) => ({ kind: "effect", done: loadBilling().then((m) => m.exportData(ctx), () => cancelled) }),

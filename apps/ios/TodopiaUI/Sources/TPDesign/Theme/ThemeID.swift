@@ -50,8 +50,8 @@ public nonisolated enum ThemeID: String, CaseIterable, Sendable, Hashable {
     /// The name shown to the user.
     public var title: String {
         switch self {
-        case .light: "Default Light"
-        case .dark: "Default Dark"
+        case .light: "Light"
+        case .dark: "Dark"
         case .paper: "Paper"
         case .blossom: "Sakura"
         case .mint: "Mint"

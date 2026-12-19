@@ -15,7 +15,7 @@
     <string name="settings_theme_dark">Dark</string>
     <string name="settings_app_icon">App icon</string>
     <string name="settings_app_icon_hint">On this device. A new icon shows once you leave the app.</string>
-    <string name="settings_app_icon_plastic">Plastic</string>
+    <string name="settings_app_icon_plastic">Minimal</string>
     <string name="settings_app_icon_realistic">Realistic</string>
     <string name="settings_app_icon_standard">Standard</string>
     <string name="settings_app_icon_question">Change the app icon?</string>

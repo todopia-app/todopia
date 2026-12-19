@@ -168,10 +168,10 @@
      `fireflies`: Forest; `glitch`: OLED). */
   --moment: rays;
   --spark-flake: none;
-  /* Ours: the pointer's arrow and hand (`auto` and `pointer`, the system's). A theme may draw its own (Christmas); the
-     functional cursors (text, resize, grab, copy, not-allowed) stay the system's in every theme. */
-  --cursor-arrow: auto;
-  --cursor-hand: pointer;
+  /* Ours: the pointer's arrow and hand (OLED's geometric pointer in black for Light, white for Dark;
+     functional cursors — text, resize, grab, copy, not-allowed — stay the system's in every theme). */
+  --cursor-arrow: url("data:image/svg+xml,%3Csvg xmlns=%22http%3A//www.w3.org/2000/svg%22 width=%2226%22 height=%2226%22 viewBox=%220 0 32 32%22%3E%3Cpath fill=%22%23111%22 stroke=%22%23fff%22 stroke-width=%221.2%22 stroke-linejoin=%22round%22 d=%22M5 3v20l5-4.6 9.6-.4z%22/%3E%3C/svg%3E") 4 2, auto;
+  --cursor-hand: url("data:image/svg+xml,%3Csvg xmlns=%22http%3A//www.w3.org/2000/svg%22 width=%2226%22 height=%2226%22 viewBox=%220 0 32 32%22%3E%3Ccircle cx=%2216%22 cy=%2216%22 r=%225.5%22 fill=%22%23111%22 stroke=%22%23fff%22 stroke-width=%221.3%22/%3E%3C/svg%3E") 13 13, pointer;
   /* Ours: a calendar card's and bar's list-colour edge on the left (0: none, the surface alone carries the colour,
      Blossom), and a shadow under them (an empty shadow here, so it can join the stacked hairline). */
   --card-edge: 0px;
@@ -298,6 +298,8 @@
     --scrim: rgb(0 0 0 / 0.6);
     --cover-dim: 0.15;
     --theme-sidebar-bg: oklch(0.208 0 0);
+    --cursor-arrow: url("data:image/svg+xml,%3Csvg xmlns=%22http%3A//www.w3.org/2000/svg%22 width=%2226%22 height=%2226%22 viewBox=%220 0 32 32%22%3E%3Cpath fill=%22%23fff%22 stroke=%22%23000%22 stroke-width=%221.2%22 stroke-linejoin=%22round%22 d=%22M5 3v20l5-4.6 9.6-.4z%22/%3E%3C/svg%3E") 4 2, auto;
+    --cursor-hand: url("data:image/svg+xml,%3Csvg xmlns=%22http%3A//www.w3.org/2000/svg%22 width=%2226%22 height=%2226%22 viewBox=%220 0 32 32%22%3E%3Ccircle cx=%2216%22 cy=%2216%22 r=%225.5%22 fill=%22%23fff%22 stroke=%22%23000%22 stroke-width=%221.3%22/%3E%3C/svg%3E") 13 13, pointer;
   }
 }
 
@@ -375,4 +377,6 @@
   --scrim: rgb(0 0 0 / 0.6);
   --cover-dim: 0.15;
   --theme-sidebar-bg: oklch(0.208 0 0);
+  --cursor-arrow: url("data:image/svg+xml,%3Csvg xmlns=%22http%3A//www.w3.org/2000/svg%22 width=%2226%22 height=%2226%22 viewBox=%220 0 32 32%22%3E%3Cpath fill=%22%23fff%22 stroke=%22%23000%22 stroke-width=%221.2%22 stroke-linejoin=%22round%22 d=%22M5 3v20l5-4.6 9.6-.4z%22/%3E%3C/svg%3E") 4 2, auto;
+  --cursor-hand: url("data:image/svg+xml,%3Csvg xmlns=%22http%3A//www.w3.org/2000/svg%22 width=%2226%22 height=%2226%22 viewBox=%220 0 32 32%22%3E%3Ccircle cx=%2216%22 cy=%2216%22 r=%225.5%22 fill=%22%23fff%22 stroke=%22%23000%22 stroke-width=%221.3%22/%3E%3C/svg%3E") 13 13, pointer;
 }

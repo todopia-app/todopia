@@ -20,25 +20,26 @@
 </span>
 
 <style>
-  /* On the day number's row, at the cell's right edge: the top right corner belongs to the day ring. The weekday's size, so the
-     hint stays quieter than the date. */
+  /* Sits inside `.date-meta` on the single-line date row beside the day progress ring. */
   .weather-chip {
-    position: absolute;
-    top: 2.25rem;
-    right: var(--space-2);
     display: inline-flex;
+    flex: none;
     align-items: center;
     gap: 0.1875rem;
-    color: color-mix(in oklch, var(--muted-foreground) 80%, transparent);
+    color: color-mix(in oklch, var(--muted-foreground) 78%, transparent);
     font-size: var(--text-11);
     font-variant-numeric: tabular-nums lining-nums;
     letter-spacing: var(--tracking-figures);
     line-height: 1rem;
   }
-  /* The number is centred, so the temperature fits while half the cell clears half the number plus the chip (the query
-     measures the cell's content box, inside its side padding). */
-  @container (width < 7.75rem) {
+  /* Drop the temperature once a column is too narrow to hold date + icon + temp + ring comfortably. */
+  @container (width < 7.5rem) {
     .temp {
+      display: none;
+    }
+  }
+  @container (width < 4.5rem) {
+    .weather-chip {
       display: none;
     }
   }

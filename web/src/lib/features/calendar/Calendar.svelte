@@ -1059,8 +1059,12 @@
           <button type="button" class="date-label" tabindex="-1" data-selection-own aria-label="Select tasks on {formatDay(date, 'chip')}" onclick={(e) => pickDay(day, e)}>
             <span class="weekday">{formatWeekday(date.dayOfWeek)}</span> <span class="day-num"><span class="digits">{date.day}</span></span>
           </button>
-          {#if weather}<weather.Cell store={weather.store} date={date.toString()} unit={prefs.temperatureUnit} />{/if}
-          {#if v.dayProgress}<DayProgress day={cal.day(day)} today={!prefs.dayProgressTodayOnly || day === cal.today} />{/if}
+          {#if weather || v.dayProgress}
+            <span class="date-meta">
+              {#if weather}<weather.Cell store={weather.store} date={date.toString()} unit={prefs.temperatureUnit} />{/if}
+              {#if v.dayProgress}<DayProgress day={cal.day(day)} today={!prefs.dayProgressTodayOnly || day === cal.today} />{/if}
+            </span>
+          {/if}
         </div>
       {/snippet}
       {#snippet header(range)}
@@ -1131,11 +1135,13 @@
         </DayColumn>
       {/snippet}
       {#snippet gutter(a)}
+        {@const showNow = !todayAway && !gestures.ghost && !draft}
+        {@const nowY = showNow ? yAt(a, cal.nowMin, v.pxPerMin) : undefined}
         {#each hours as h (h)}
           {#if !onStrip(a, h)}
             {@const [figure, period] = formatHour(h, prefs.hour12).split(" ")}
             {@const y = isIdentity(a) ? undefined : place(a, h * 60)}
-            <span class="hour" data-night={dimHour(a, h) ? "" : undefined} style:--hour={h} style:--y-vis={y?.vis} style:--y-strips={y?.strips}>{figure}{#if period && h % 12 === 0}<span class="period">{period}</span>{/if}</span>
+            <span class="hour" class:near-now={nowY !== undefined && Math.abs(yAt(a, h * 60, v.pxPerMin) - nowY) < 20} data-night={dimHour(a, h) ? "" : undefined} style:--hour={h} style:--y-vis={y?.vis} style:--y-strips={y?.strips}>{figure}{#if period && h % 12 === 0}<span class="period">{period}</span>{/if}</span>
           {/if}
         {/each}
         {#if Night && prefs.night.hidden}
@@ -1524,38 +1530,53 @@
   .ribbon-box[data-band-ready] :global(.bar[data-task-item]) {
     cursor: auto;
   }
-  /* Header polish 2026-11-20, as in Google Calendar: a small upper-case weekday centred over the
-     column, a large number below it, today's in a highlight circle; the day's progress in the top right
-     corner, on the weekday's line. */
+  /* Compact single-line date header (Notion/Cron rail): quiet title-case weekday + day number on the left aligned
+     with the day's cards, today's number in a rounded highlight badge, weather and day progress ring on the right. */
   .date-cell {
     position: relative;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.375rem;
     box-sizing: border-box;
     height: 100%;
-    padding: 0.625rem var(--space-2) 0;
-    /* No lines between dates (quiet UI 2026-12-13; header lines polish 2026-11-21 had them at half strength): the dates
-       float over their columns, whose own faint lines start under the header. Transparent, so the cell keeps its box. */
+    padding: 0 var(--space-2) 0 0.5625rem;
+    /* No lines between dates (quiet UI 2026-12-13): the dates float over their columns, whose own faint lines start
+       under the header. Transparent, so the cell keeps its box. */
     border-left: 1px solid transparent;
     color: var(--muted-foreground);
     white-space: nowrap;
-  }
-  /* The weather chip (spec §5.1) in the ring's place, or left of it: the ring is 14 px and a gap. The cell is the container the chip's
-     query measures to drop its number before it would touch the date label. */
-  .date-cell {
+    /* The cell is the container WeatherChip's query measures to drop its temperature before it would touch the date. */
     container-type: inline-size;
   }
-  .date-cell > :global(.day-progress) {
-    position: absolute;
-    top: 0.6875rem;
-    right: var(--space-2);
+  .date-meta {
+    display: inline-flex;
+    flex: none;
+    align-items: center;
+    gap: 0.375rem;
+  }
+  .date-meta:empty {
+    display: none;
+  }
+  .date-meta :global(.day-progress.quiet) {
+    display: none;
+  }
+  .date-cell:not(.today) .date-meta :global(.day-progress) {
+    opacity: 0.52;
+  }
+  @media (hover: hover) and (pointer: fine) {
+    .date-cell:not(.today):hover .date-meta :global(.day-progress) {
+      opacity: 0.85;
+    }
   }
   /* The label selects its day (spec §6.3): a button out of the Tab stop, a quiet tint on hover. */
   .date-label {
     display: flex;
-    flex-direction: column;
+    flex: 1 1 auto;
     align-items: center;
-    gap: 0.25rem;
-    width: 100%;
+    gap: 0.3125rem;
     min-width: 0;
+    height: 100%;
     overflow: hidden;
     margin: 0;
     padding: 0;
@@ -1567,26 +1588,32 @@
     touch-action: manipulation;
   }
   .weekday {
-    color: color-mix(in oklch, var(--muted-foreground) 60%, transparent);
-    font-size: var(--text-11);
-    font-weight: 500;
-    letter-spacing: 0.06em;
-    line-height: 1rem;
-    text-transform: uppercase;
+    color: color-mix(in oklch, var(--muted-foreground) 78%, transparent);
+    font-size: var(--text-13);
+    font-weight: 400;
+    letter-spacing: -0.006em;
+    line-height: 1.125rem;
   }
   .day-num {
-    display: grid;
+    display: inline-grid;
     place-items: center;
-    min-width: 1.75rem;
-    height: 1.75rem;
+    min-width: 1.375rem;
+    height: 1.25rem;
     box-sizing: border-box;
     padding: 0 0.25rem;
-    border-radius: var(--radius-full);
-    color: color-mix(in oklch, var(--foreground) 78%, transparent);
-    font-size: var(--text-16);
-    font-weight: 400;
+    border-radius: min(0.375rem, var(--radius-control));
+    color: color-mix(in oklch, var(--foreground) 88%, transparent);
+    font-size: var(--text-13);
+    font-weight: 500;
     font-variant-numeric: tabular-nums lining-nums;
+    letter-spacing: -0.01em;
     line-height: 1;
+  }
+  /* Very narrow multi-day columns (e.g. 14-day view): keep the day number legible. */
+  @container (width < 4.5rem) {
+    .weekday {
+      display: none;
+    }
   }
   /* The digits' box trimmed to their cap height, so they sit in the middle of today's mark in any font (a serif's
      tall ascent pushed them down; Paper round 2). Without text-box support, the line box is centred as before. */
@@ -1604,12 +1631,9 @@
   /* Saturday and Sunday: the same faint wash as their columns. */
   .date-cell.weekend:not(.today) .weekday,
   .date-cell.weekend:not(.today) .day-num {
-    opacity: 0.72;
+    opacity: 0.65;
   }
-  /* Today: the weekday in the text colour, the number in a highlight (`--brand`) mark: a circle, or the theme's control corners. */
-  .date-cell.today .weekday {
-    color: var(--foreground);
-  }
+  /* Today: weekday stays quiet so the rounded highlight badge leads cleanly. */
   .date-cell.today .day-num,
   .date-cell.today .date-label:hover .day-num {
     background: var(--brand);
@@ -1641,6 +1665,10 @@
     line-height: 1;
     white-space: nowrap;
     transform: translateY(-50%);
+  }
+  /* Hide an hour label that would collide with the current-time pill. */
+  .hour.near-now {
+    visibility: hidden;
   }
   /* An hour inside the open night (owner 2026-11-30): fainter than the day's. */
   .hour[data-night] {

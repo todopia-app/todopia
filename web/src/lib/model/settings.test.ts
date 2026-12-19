@@ -493,6 +493,7 @@ describe("builders", () => {
     expect(read(CursorSize.SMALL)).toBe("small");
     expect(read(CursorSize.MEDIUM)).toBe("medium");
     expect(read(CursorSize.BIG)).toBe("big");
+    expect(read(CursorSize.OFF)).toBe("off");
     expect(read(9 as CursorSize)).toBe("medium");
   });
 
@@ -502,6 +503,9 @@ describe("builders", () => {
     expect(m.entity).toBe(EntityKind.USER_SETTINGS);
     expect(paths(m)).toEqual(["cursor_size"]);
     expect(m.patch.case === "userSettings" && m.patch.value.cursorSize).toBe(CursorSize.BIG);
+    const off = setCursorSize(row, "off")!;
+    expect(off.patch.case === "userSettings" && off.patch.value.cursorSize).toBe(CursorSize.OFF);
+    expect(setCursorSize(settings("s2", "u1", { cursorSize: CursorSize.OFF }), "off")).toBeNull();
     // A row with no stored value reads Medium, yet choosing Medium still writes it.
     const medium = setCursorSize(row, "medium")!;
     expect(medium.patch.case === "userSettings" && medium.patch.value.cursorSize).toBe(CursorSize.MEDIUM);

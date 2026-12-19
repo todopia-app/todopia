@@ -8,29 +8,45 @@
     '<circle cx="12" cy="12" r="5"></circle><line x1="12" y1="1" x2="12" y2="3"></line><line x1="12" y1="21" x2="12" y2="23"></line><line x1="4.22" y1="4.22" x2="5.64" y2="5.64"></line><line x1="18.36" y1="18.36" x2="19.78" y2="19.78"></line><line x1="1" y1="12" x2="3" y2="12"></line><line x1="21" y1="12" x2="23" y2="12"></line><line x1="4.22" y1="19.78" x2="5.64" y2="18.36"></line><line x1="18.36" y1="5.64" x2="19.78" y2="4.22"></line>';
   const MOON = '<path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"></path>';
 
-  // The theme picker (themes spec, The theme window): the top bar's popover and Settings → Appearance. A compact
-  // mode switch (Match system | Single theme) over two side-by-side columns, Light and Dark. Hovering or arrowing
-  // onto a row tries the theme on the whole app (`onpreview`, nothing saved); leaving the list ends the try-on.
-  // Each row carries a dual-tone circular swatch (the theme's page and accent tokens from `ui/themes/tiles.ts`,
-  // whose order each column follows), the theme's title, and on the right a mark when chosen (check in Single theme,
-  // sun or moon in Match system). A click, `Enter` or `Space` chooses it through its command (a preference: no undo
-  // step). In Match system each column marks its pick and the system's scheme says "on now"; a pick for the other
-  // scheme changes nothing on screen, so a note below offers "Turn on now" (Single theme with it).
+  // The theme picker (themes spec, The theme window): used in the top bar's compact popover (`layout="list"`)
+  // and in Settings → Appearance (`layout="swatches"`, landing-style concentric circular swatches).
+  // Defaults visually to Single theme when no custom light/dark pair has been set yet (so clicking any theme
+  // applies it immediately instead of silently editing the off-screen OS slot); switching to Match system
+  // lets the user pick a Light + Dark pair that follows the OS.
   let {
     commands,
     choice,
     systemDark,
     onpreview,
+    layout = "list",
   }: {
     commands: Commands;
     choice: ThemeChoice;
     /** The OS's scheme: switching to Single theme keeps what is on screen. */
     systemDark: boolean;
     onpreview: (id: string | null) => void;
+    /** `"swatches"` renders the Settings header + landing-style circular swatch grid; `"list"` is the compact popover. */
+    layout?: "list" | "swatches";
   } = $props();
 
-  type Mode = "system" | "single";
-  const mode = $derived<Mode>(choice.theme === "" ? "system" : "single");
+  type Mode = "single" | "system";
+  const MODE_OPTIONS: readonly { value: Mode; label: string; title: string }[] = [
+    { value: "single", label: "Single theme", title: "One theme, always" },
+    { value: "system", label: "Match system", title: "One theme for light mode, one for dark: your system picks" },
+  ];
+  // When the stored choice is an explicit Single theme, mode is "single".
+  // When a Match system pair has been customised (light or dark pick set), mode is "system".
+  // For the untouched default (`{ theme: "", light: "", dark: "" }`), default to "single" unless the user
+  // explicitly toggles to Match system in this session — avoids the confusing double-selection on first open.
+  let systemChosen = $state(false);
+  const mode = $derived<Mode>(
+    choice.theme !== ""
+      ? "single"
+      : choice.light !== "" || choice.dark !== "" || systemChosen
+        ? "system"
+        : "single",
+  );
+
   const groups: { scheme: ThemeScheme; label: string; themes: ThemeInfo[] }[] = [
     { scheme: "light", label: "Light", themes: inOrder("light") },
     { scheme: "dark", label: "Dark", themes: inOrder("dark") },
@@ -61,18 +77,28 @@
   });
 
   function setMode(next: Mode) {
-    if (next === "single") commands.run("settings.theme", { id: resolveTheme(choice, systemDark).id });
-    else commands.run("settings.themeMatchSystem");
+    if (next === "single") {
+      systemChosen = false;
+      commands.run("settings.theme", { id: resolveTheme(choice, systemDark).id });
+    } else {
+      systemChosen = true;
+      commands.run("settings.themeMatchSystem");
+    }
   }
 
   function choose(t: ThemeInfo) {
-    if (mode === "single") commands.run("settings.theme", { id: t.id });
-    else commands.run(t.scheme === "light" ? "settings.themeLight" : "settings.themeDark", { id: t.id });
+    if (mode === "single") {
+      systemChosen = false;
+      commands.run("settings.theme", { id: t.id });
+    } else {
+      commands.run(t.scheme === "light" ? "settings.themeLight" : "settings.themeDark", { id: t.id });
+    }
     waiting = mode === "system" && t.scheme !== active ? t : null;
   }
 
   function turnOnNow(t: ThemeInfo) {
     waiting = null;
+    systemChosen = false;
     commands.run("settings.theme", { id: t.id });
   }
 
@@ -99,18 +125,17 @@
   $effect(() => () => onpreview(null));
 </script>
 
-<div class="picker">
-  <div class="mode">
-    <Segmented
-      label="Theme mode"
-      value={mode}
-      options={[
-        { value: "system", label: "Match system", title: "One theme for light mode, one for dark: your system picks" },
-        { value: "single", label: "Single theme", title: "One theme, always" },
-      ]}
-      onselect={setMode}
-    />
+<div class="picker" class:swatches={layout === "swatches"}>
+  <div class={layout === "swatches" ? "head" : "mode"}>
+    {#if layout === "swatches"}
+      <span class="head-text">
+        <span class="head-title">Theme</span>
+        {#if mode === "system"}<span class="head-hint">Picks one light and one dark theme to follow your system.</span>{/if}
+      </span>
+    {/if}
+    <Segmented label="Theme mode" value={mode} options={MODE_OPTIONS} onselect={setMode} />
   </div>
+
   <div class="grid" role="group" aria-label="Themes" onpointerleave={() => onpreview(null)} {onfocusout}>
     {#each groups as g (g.scheme)}
       <div class="group" role="group" aria-label={g.label}>
@@ -122,11 +147,12 @@
         <div class="tiles">
           {#each g.themes as t (t.id)}
             {@const tile = TILES[t.id]!}
+            {@const isMarked = marked.has(t.id)}
             <button
               type="button"
               class="tile"
               bind:this={tiles[t.id]}
-              aria-pressed={marked.has(t.id)}
+              aria-pressed={isMarked}
               tabindex={tabStop === t.id ? 0 : -1}
               data-theme-tile={t.id}
               onclick={() => choose(t)}
@@ -142,9 +168,13 @@
                 style:--tile-page={tile.page}
                 style:--tile-accent={tile.accent}
                 aria-hidden="true"
-              ></span>
+              >
+                {#if layout === "swatches" && isMarked && mode === "system"}
+                  <span class="badge"><Icon paths={g.scheme === "light" ? SUN : MOON} size={9} /></span>
+                {/if}
+              </span>
               <span class="name">{t.title}</span>
-              {#if marked.has(t.id)}
+              {#if layout === "list" && isMarked}
                 <span class="mark" aria-hidden="true">
                   {#if mode === "single"}<Icon name="check" size={13} />{:else}<Icon paths={g.scheme === "light" ? SUN : MOON} size={12} />{/if}
                 </span>
@@ -155,6 +185,7 @@
       </div>
     {/each}
   </div>
+
   {#if waiting}
     <div class="note" role="status">
       <span class="note-icon"><Icon paths={waiting.scheme === "light" ? SUN : MOON} size={14} /></span>
@@ -170,6 +201,8 @@
     flex-direction: column;
     gap: 0.625rem;
   }
+
+  /* Compact popover mode bar (`layout="list"`). */
   .mode {
     display: flex;
   }
@@ -199,32 +232,58 @@
       background: color-mix(in oklch, var(--foreground) 5%, transparent);
     }
   }
+
+  /* Settings header (`layout="swatches"`): matches `Row`'s rhythm with a compact Segmented right. */
+  .head {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: var(--space-2) var(--space-4);
+    min-height: 2.75rem;
+    padding: var(--space-3) 0 0;
+    box-sizing: border-box;
+  }
+  .head-text {
+    display: flex;
+    flex: 1 1 8rem;
+    flex-direction: column;
+    gap: 2px;
+    min-width: 0;
+  }
+  .head-title {
+    font-size: var(--text-13);
+    font-weight: 500;
+    color: var(--foreground);
+  }
+  .head-hint {
+    font-size: var(--text-12);
+    color: var(--muted-foreground);
+  }
+
+  /* List layout (top-bar popover): two clean borderless columns with generous breathing room. */
   .grid {
     display: grid;
     grid-template-columns: repeat(2, minmax(0, 1fr));
-    gap: 0.5rem;
+    gap: var(--space-3);
   }
   .group {
     display: flex;
     flex-direction: column;
-    gap: 0.125rem;
+    gap: 2px;
     min-width: 0;
-  }
-  .group + .group {
-    padding-left: 0.5rem;
-    border-left: 1px solid color-mix(in oklch, var(--border) 45%, transparent);
   }
   .group-label {
     display: flex;
     align-items: center;
-    gap: 0.3125rem;
-    padding: 0.125rem 0.5rem 0.3125rem;
+    gap: 5px;
+    padding: 2px var(--space-2) 5px;
     font-size: var(--text-11);
     font-weight: 500;
     color: var(--muted-foreground);
   }
   .now {
-    opacity: 0.7;
+    opacity: 0.72;
   }
   .tiles {
     display: flex;
@@ -234,11 +293,11 @@
   .tile {
     display: flex;
     align-items: center;
-    gap: 0.5rem;
+    gap: var(--space-2);
     width: 100%;
     height: 2rem;
     min-width: 0;
-    padding: 0 0.5rem;
+    padding: 0 var(--space-2);
     border: 0;
     border-radius: var(--radius-control);
     background: none;
@@ -266,13 +325,14 @@
     outline: 2px solid var(--ring);
     outline-offset: -2px;
   }
-  /* Dual-tone circular swatch: theme canvas (top-left) + theme accent (bottom-right) with a crisp hairline edge. */
+  /* Concentric landing-style swatch: canvas circle with the theme's accent dot inside. */
   .swatch {
+    position: relative;
     flex: none;
-    width: 1.0625rem;
-    height: 1.0625rem;
+    width: 1.125rem;
+    height: 1.125rem;
     border-radius: 50%;
-    background: linear-gradient(135deg, var(--tile-page) 56%, var(--tile-accent) 56%);
+    background: radial-gradient(circle, var(--tile-accent) 0 34%, var(--tile-page) 37%);
     box-shadow: inset 0 0 0 1px color-mix(in oklch, var(--foreground) 18%, transparent);
   }
   .name {
@@ -288,6 +348,91 @@
     color: var(--foreground);
     opacity: 0.85;
   }
+
+  /* Swatches layout (Settings → Appearance): recessed `--background` tray, two stacked horizontal bands, no divider line. */
+  .swatches {
+    gap: var(--space-2);
+    padding-bottom: var(--space-3);
+  }
+  .swatches .grid {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-3);
+    padding: var(--space-3);
+    border-radius: var(--radius-md);
+    background: var(--background);
+  }
+  .swatches .group {
+    gap: var(--space-2);
+  }
+  .swatches .group + .group {
+    padding-top: var(--space-3);
+    border-top: 1px solid var(--card);
+  }
+  .swatches .group-label {
+    padding: 0 4px;
+  }
+  .swatches .tiles {
+    display: grid;
+    grid-template-columns: repeat(5, minmax(0, 1fr));
+    gap: var(--space-1);
+  }
+  .swatches .tile {
+    flex-direction: column;
+    justify-content: center;
+    gap: 6px;
+    height: auto;
+    padding: var(--space-2) var(--space-1);
+    border-radius: min(var(--radius-control), 0.75rem);
+    text-align: center;
+    color: var(--muted-foreground);
+    font-size: var(--text-12);
+  }
+  .swatches .tile:hover {
+    background: color-mix(in oklch, var(--foreground) 4.5%, transparent);
+    color: var(--foreground);
+  }
+  .swatches .tile[aria-pressed="true"] {
+    background: color-mix(in oklch, var(--foreground) 7%, transparent);
+    color: var(--foreground);
+    font-weight: 500;
+  }
+  .swatches .swatch {
+    width: 32px;
+    height: 32px;
+    transition: box-shadow var(--transition-duration-fast) var(--ease-out);
+  }
+  .swatches .tile:hover .swatch {
+    box-shadow:
+      inset 0 0 0 1px color-mix(in oklch, var(--foreground) 22%, transparent),
+      0 0 0 2px var(--background),
+      0 0 0 3px color-mix(in oklch, var(--foreground) 32%, transparent);
+  }
+  .swatches .tile[aria-pressed="true"] .swatch {
+    box-shadow:
+      inset 0 0 0 1px color-mix(in oklch, var(--foreground) 22%, transparent),
+      0 0 0 2px var(--background),
+      0 0 0 3.5px var(--foreground);
+  }
+  .swatches .name {
+    flex: none;
+    max-width: 100%;
+    line-height: 1.25;
+  }
+  .badge {
+    position: absolute;
+    right: -3px;
+    bottom: -3px;
+    display: grid;
+    place-items: center;
+    width: 15px;
+    height: 15px;
+    border-radius: 50%;
+    background: var(--foreground);
+    color: var(--background);
+    box-shadow: 0 0 0 1.5px var(--background);
+  }
+
   .note {
     display: flex;
     align-items: center;
@@ -324,14 +469,15 @@
       animation: none;
     }
   }
+  @media (max-width: 520px) {
+    .swatches .tiles {
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+    }
+  }
   @media (max-width: 420px) {
     .grid {
       grid-template-columns: 1fr;
       gap: var(--space-3);
-    }
-    .group + .group {
-      padding-left: 0;
-      border-left: 0;
     }
   }
 </style>

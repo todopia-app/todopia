@@ -8,6 +8,8 @@ import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.semantics.getOrNull
 import androidx.compose.ui.test.SemanticsMatcher
+import androidx.compose.ui.test.hasClickAction
+import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
@@ -99,8 +101,10 @@ class SettingsLayoutTest {
             }
         }
         val light = ThemeId.entries.filter { it.scheme == com.todopia.ui.theme.ThemeScheme.Light }
-        val top = bounds(light.first().title).top
-        return light.count { bounds(it.title).top == top }
+        fun tileTop(title: String) =
+            rule.onNode(hasText(title) and hasClickAction()).fetchSemanticsNode().boundsInRoot.top
+        val top = tileTop(light.first().title)
+        return light.count { tileTop(it.title) == top }
     }
 
     @Test

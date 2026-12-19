@@ -33,7 +33,7 @@ function storedSettingsHas(page: Page, text: string): Promise<boolean> {
 
 async function openWindow(page: Page): Promise<void> {
   await accountMenu(page, "Theme");
-  await expect(tile(page, "Default Dark")).toBeVisible();
+  await expect(tile(page, "Dark")).toBeVisible();
 }
 
 test("a Single theme chosen in the window is on <html> before the app's first render after a reload", async ({ browser }) => {
@@ -41,7 +41,7 @@ test("a Single theme chosen in the window is on <html> before the app's first re
   await expect.poll(() => theme(page)).toBe("light");
   await openWindow(page);
   await page.getByRole("radio", { name: "Single theme" }).click();
-  await tile(page, "Default Dark").click();
+  await tile(page, "Dark").click();
   await expect.poll(() => theme(page)).toBe("dark");
   // The choice is durable on this device before the reload: a reload right after the server's ack can start from
   // the stored row before it (the sync engine's local write lags), which is not the boot under test.
@@ -89,21 +89,21 @@ test("hovering a tile tries its theme on; Esc puts the chosen one back and close
   const { page } = await signedInPage(browser, { context: { colorScheme: "light" } });
   await expect.poll(() => theme(page)).toBe("light");
   await openWindow(page);
-  await tile(page, "Default Dark").hover();
+  await tile(page, "Dark").hover();
   await expect.poll(() => theme(page)).toBe("dark");
   await page.keyboard.press("Escape");
-  await expect(tile(page, "Default Dark")).toHaveCount(0);
+  await expect(tile(page, "Dark")).toHaveCount(0);
   await expect.poll(() => theme(page)).toBe("light");
 });
 
-test("⌘K runs \"Theme: Default Dark\"", async ({ browser }) => {
+test("⌘K runs \"Theme: Dark\"", async ({ browser }) => {
   const { page } = await signedInPage(browser, { context: { colorScheme: "light" } });
   await expect.poll(() => theme(page)).toBe("light");
   await page.keyboard.press(`${await modKey(page)}+k`);
   const field = page.getByRole("combobox", { name: "Search or run a command" });
   await expect(field).toBeFocused();
-  await field.fill("Theme: Default Dark");
-  await expect(page.getByRole("option", { name: /Theme: Default Dark/ })).toBeVisible();
+  await field.fill("Theme: Dark");
+  await expect(page.getByRole("option", { name: /Theme: Dark/ })).toBeVisible();
   await page.keyboard.press("Enter");
   await expect.poll(() => theme(page)).toBe("dark");
 });

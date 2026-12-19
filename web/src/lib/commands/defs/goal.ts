@@ -182,6 +182,7 @@ export const deleteCheckin: Command<"goal.deleteCheckin"> = {
 
 export const pin: Command<"goal.pin"> = {
   id: "goal.pin",
+  searchOnly: true,
   title: (ctx, a) => (a.id === "" ? "Unpin goal" : `Pin goal: ${liveGoal(ctx.engine, a.id)?.title ?? ""}`.trimEnd()),
   keywords: ["top bar", "goal"],
   variants: (ctx) => [...goalsInOrder(ctx.engine).map((g) => ({ id: g.id })), { id: "" }],

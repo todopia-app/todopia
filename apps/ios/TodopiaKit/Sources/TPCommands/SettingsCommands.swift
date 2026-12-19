@@ -86,7 +86,7 @@ public enum SettingsCommands {
     }
 
     /// How big a theme's own pointer shows (a web-only setting, synced).
-    public static let cursorSize = preference("settings.cursorSize", "Cursor size", set: setCursorSize)
+    public static let cursorSize = preference("settings.cursorSize", "Cursor", set: setCursorSize)
 
     /// The home-screen icon's style (app icons spec 2026-11-29 §4): the chosen theme's icon in Plastic or Realistic, or
     /// the Standard brand mark. The shell applies it (`AppIcons`); iOS shows its own alert on the change.

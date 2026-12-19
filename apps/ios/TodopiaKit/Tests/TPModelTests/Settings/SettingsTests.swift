@@ -82,6 +82,7 @@ struct PreferencesTests {
     @Test func readsCursorSizeUnspecifiedAsMedium() {
         func read(_ s: PbCursorSize) -> CursorSizeChoice { prefs(row { $0.cursorSize = s }).cursorSize }
         #expect(read(.unspecified) == .medium)
+        #expect(read(.off) == .off)
         #expect(read(.small) == .small)
         #expect(read(.medium) == .medium)
         #expect(read(.big) == .big)
@@ -346,6 +347,7 @@ struct SettingsBuildersTests {
         let m = try mut(base, setCursorSize(base, .big))
         #expect(m.paths == ["cursor_size"])
         #expect(m.userSettings.cursorSize == .big)
+        #expect(setCursorSize(base, .off)?.userSettings.cursorSize == .off)
         // A row with no stored value reads Medium, yet choosing Medium still writes it.
         #expect(setCursorSize(base, .medium)?.userSettings.cursorSize == .medium)
         #expect(setCursorSize(row("s2") { $0.cursorSize = .small }, .small) == nil)

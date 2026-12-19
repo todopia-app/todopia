@@ -450,8 +450,8 @@
   .backlog {
     flex: none;
     color: var(--muted-foreground);
-    font-size: var(--text-13);
-    font-weight: 600;
+    font-size: var(--text-11);
+    font-weight: 500;
     letter-spacing: 0.04em;
     text-transform: uppercase;
   }

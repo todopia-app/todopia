@@ -19,6 +19,9 @@ describe("applyCursorSize", () => {
     expect(root.style.getPropertyValue("--cursor-hand")).toContain(") 16 16, pointer");
     applyCursorSize(root, "small");
     expect(root.style.getPropertyValue("--cursor-arrow")).toContain("width=%2220%22");
+    applyCursorSize(root, "off");
+    expect(root.style.getPropertyValue("--cursor-arrow")).toBe("auto");
+    expect(root.style.getPropertyValue("--cursor-hand")).toBe("pointer");
     applyCursorSize(root, "medium");
     expect(root.style.getPropertyValue("--cursor-arrow")).toBe("");
     root.remove();

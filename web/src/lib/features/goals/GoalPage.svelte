@@ -571,7 +571,7 @@
   }
   .history-name {
     color: var(--foreground);
-    font-weight: 600;
+    font-weight: 500;
   }
   .history-last {
     font-variant-numeric: tabular-nums;

@@ -15,7 +15,7 @@
     <string name="settings_theme_dark">Тёмные</string>
     <string name="settings_app_icon">Значок приложения</string>
     <string name="settings_app_icon_hint">На этом устройстве. Новый значок появится, когда вы выйдете из приложения.</string>
-    <string name="settings_app_icon_plastic">Пластик</string>
+    <string name="settings_app_icon_plastic">Минимальный</string>
     <string name="settings_app_icon_realistic">Реалистичный</string>
     <string name="settings_app_icon_standard">Стандартный</string>
     <string name="settings_app_icon_question">Сменить значок приложения?</string>

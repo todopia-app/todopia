@@ -9,8 +9,10 @@ import {
   MAX_RECENT_SHOWN,
   MAX_TASKS,
   commandSnapshot,
+  groupCommands,
   highlight,
   listSource,
+  paletteGroupOf,
   rankRows,
   taskInfo,
   taskRows,
@@ -356,5 +358,30 @@ describe("highlight", () => {
     expect(highlight("Inbox", [])).toEqual([{ text: "Inbox", bold: false }]);
     expect(highlight("Inbox", undefined)).toEqual([{ text: "Inbox", bold: false }]);
     expect(highlight("Inbox", [[0, 5]])).toEqual([{ text: "Inbox", bold: true }]);
+  });
+});
+
+describe("paletteGroupOf and groupCommands", () => {
+  it("maps command id prefixes to domain groups and partitions rows in PALETTE_GROUPS order", () => {
+    expect(paletteGroupOf("app.undo")).toBe("General");
+    expect(paletteGroupOf("nav.inbox")).toBe("Navigation");
+    expect(paletteGroupOf("goal.open")).toBe("Goals");
+    expect(paletteGroupOf("calendar.today")).toBe("Calendar");
+    expect(paletteGroupOf("sidebar.toggleHidden")).toBe("Sidebar");
+    expect(paletteGroupOf("task.new")).toBe("Tasks");
+    expect(paletteGroupOf("settings.weekStart")).toBe("Settings");
+    expect(paletteGroupOf("theme.pick")).toBe("Settings");
+
+    const sections = groupCommands([
+      { kind: "command", id: "calendar.today", title: "Go to today", context: "Calendar" },
+      { kind: "command", id: "goal.new", title: "New goal", context: "Goals" },
+      { kind: "command", id: "calendar.view", title: "Day view", context: "Calendar" },
+      { kind: "command", id: "nav.inbox", title: "Go to Inbox", context: "Navigation" },
+    ]);
+    expect(sections.map((s) => [s.label, s.rows.map((r) => r.title)])).toEqual([
+      ["Navigation", ["Go to Inbox"]],
+      ["Calendar", ["Go to today", "Day view"]],
+      ["Goals", ["New goal"]],
+    ]);
   });
 });

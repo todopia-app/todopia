@@ -1009,7 +1009,7 @@
       --theme-header-line,
       light-dark(color-mix(in oklch, var(--border) 36%, transparent), color-mix(in oklch, var(--border) 24%, transparent))
     );
-    --date-row-h: 4.125rem;
+    --date-row-h: 2.375rem;
     position: relative;
     height: 100%;
     overflow: auto;

@@ -35,12 +35,14 @@ public enum CompletionSoundChoice: Sendable, CaseIterable {
 
 /// The row's `cursor_size` as a choice.
 public enum CursorSizeChoice: Sendable, CaseIterable {
+    case off
     case small
     case medium
     case big
 
     public var pb: PbCursorSize {
         switch self {
+        case .off: .off
         case .small: .small
         case .medium: .medium
         case .big: .big
@@ -209,6 +211,7 @@ private func completionSoundChoice(_ s: PbUserSettings?) -> CompletionSoundChoic
 /// UNSPECIFIED (and an unknown value) reads as the default, Medium.
 private func cursorSizeChoice(_ s: PbUserSettings?) -> CursorSizeChoice {
     switch s?.cursorSize {
+    case .off?: .off
     case .small?: .small
     case .big?: .big
     default: .medium

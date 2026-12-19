@@ -33,7 +33,7 @@ nonisolated enum SettingsStrings {
             defaultValue: "Your theme’s icon on the Home Screen (under Match system, the light one’s)."
         )
     }
-    static var appIconPlastic: String { String(localized: "settings.appIcon.plastic", defaultValue: "Plastic") }
+    static var appIconPlastic: String { String(localized: "settings.appIcon.plastic", defaultValue: "Minimal") }
     static var appIconRealistic: String { String(localized: "settings.appIcon.realistic", defaultValue: "Realistic") }
     static var appIconStandard: String { String(localized: "settings.appIcon.standard", defaultValue: "Standard") }
 

@@ -20,7 +20,7 @@ const (
 	maxWeekStart       = 7    // ISO weekday, 1 Monday ... 7 Sunday; 0 follows the locale
 	maxTimeFormat      = 2    // 0 (unset) and 1 = 24-hour, 2 = 12-hour
 	maxCompletionSound = 3    // 1 = bubble, 2 = glass, 3 = off; 0 (unspecified) is refused
-	maxCursorSize      = 3    // 1 = small, 2 = medium, 3 = big; 0 (unspecified) is refused
+	maxCursorSize      = 4    // 1 = small, 2 = medium, 3 = big, 4 = off; 0 (unspecified) is refused
 	maxSidebarCovers   = 2    // 1 = the photo, 2 = a thumbnail; 0 (unspecified) is refused
 	maxMascotLighting  = 2    // 1 = classic, 2 = soft (the default); 0 (unspecified) is refused
 	maxAppIcon         = 3    // 1 = plastic, 2 = realistic, 3 = standard; 0 (unspecified) is refused
@@ -76,7 +76,7 @@ type Settings struct {
 	DoneKeepsDate                bool    // completing a task keeps its date; false = it moves to the day of completion (client-side)
 	DeleteNeedsMod               bool    // deleting a selected task takes mod+Delete, not the bare key (client-side keyboard preference)
 	WeeklyReportOff              bool    // no weekly report e-mail (the e-mail's unsubscribe link sets it too)
-	CursorSize                   uint8   // how big a theme's own pointer shows: 1 small, 2 medium, 3 big (client-side, display only)
+	CursorSize                   uint8   // how big a theme's own pointer shows: 1 small, 2 medium, 3 big, 4 off (client-side, display only)
 	AppIcon                      uint8   // the app icon's style: 1 plastic, 2 realistic, 3 standard (client-side, display only)
 	// The night the calendar folds into a strip (hide-the-night spec 2026-11-30; client-side, display only): minutes of
 	// the day, the range wraps midnight when start > end.

@@ -44,6 +44,7 @@ export const connect: Command<"calendars.connect"> = {
 
 export const toggle: Command<"calendars.toggle"> = {
   id: "calendars.toggle",
+  searchOnly: true,
   title: (ctx, a) => {
     const c = ctx.engine.externalCalendar(a.id);
     return `${c?.hidden ? "Show" : "Hide"} calendar: ${c?.name ?? ""}`;
@@ -57,6 +58,7 @@ export const toggle: Command<"calendars.toggle"> = {
 
 export const showOnly: Command<"calendars.showOnly"> = {
   id: "calendars.showOnly",
+  searchOnly: true,
   title: (ctx, a) => `Show only calendar: ${ctx.engine.externalCalendar(a.id)?.name ?? ""}`,
   keywords: KEYWORDS,
   variants: (ctx) => allIds(ctx).map((id) => ({ id })),
@@ -66,6 +68,7 @@ export const showOnly: Command<"calendars.showOnly"> = {
 
 export const showAll: Command<"calendars.showAll"> = {
   id: "calendars.showAll",
+  searchOnly: true,
   title: "Show all calendars",
   keywords: KEYWORDS,
   when: anyHidden,
@@ -74,6 +77,7 @@ export const showAll: Command<"calendars.showAll"> = {
 
 export const hideAll: Command<"calendars.hideAll"> = {
   id: "calendars.hideAll",
+  searchOnly: true,
   title: "Hide all calendars",
   keywords: KEYWORDS,
   when: anyShown,

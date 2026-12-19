@@ -317,6 +317,7 @@
     display: flex;
     flex: 1 1 auto;
     flex-direction: column;
+    gap: 0.0625rem;
     min-width: 0;
     min-height: 0;
     /* 5 px above and below the title, shrinking evenly on a card too short for them (28 px), so the title's line stays
@@ -324,6 +325,11 @@
     padding-block: clamp(0px, (100cqh - 1.125rem) / 2, 0.3125rem);
     overflow: hidden;
     container-type: size;
+  }
+  @container card (height >= 2.75rem) {
+    .text {
+      gap: 0.125rem;
+    }
   }
   /* The ring is the card's own, so it follows its rounded corners and covers the colour edge: one even
      line all round (owner, 2026-11-18; on the inner button the card's clip cut its corners). Only while
@@ -340,14 +346,14 @@
   :global(html[data-input="keyboard"]) .card.in-set.selected {
     outline-offset: 1px;
   }
-  /* The set's outline: 1.5 px inset on the card's padding box, in every input mode, above the content, the
-     cover and its scrim (the card's own background); the list's edge, the done and faded looks stay. */
+  /* The set's outline: quiet 1.25 px inset with a subtle wash, above the content and cover. */
   .in-set::after {
     position: absolute;
     inset: 0;
     box-sizing: border-box;
-    border: 1.5px solid var(--selection-ring);
+    border: 1.25px solid color-mix(in oklch, var(--selection-ring) 58%, transparent);
     border-radius: inherit;
+    background: color-mix(in oklch, var(--selection-ring) 5%, transparent);
     content: "";
     pointer-events: none;
   }
@@ -359,6 +365,7 @@
     --input: transparent;
     --tone: color-mix(in oklch, var(--card-accent, var(--edge)) 42%, transparent);
     --tone-hover: var(--card-accent, var(--edge));
+    --time-color: color-mix(in oklch, var(--card-text) 68%, transparent);
   }
   @media (hover: hover) and (pointer: fine) {
     .card:not(.cover):hover {
@@ -428,7 +435,10 @@
   }
   .card:not(.cover) .subtasks :global(.progress-ring) {
     --border: color-mix(in oklch, var(--card-accent, var(--edge)) 26%, transparent);
-    --brand: color-mix(in oklch, var(--card-accent, var(--edge)) 72%, transparent);
+    --brand: light-dark(
+      color-mix(in oklch, var(--card-accent, var(--edge)) 36%, transparent),
+      color-mix(in oklch, var(--card-accent, var(--edge)) 48%, transparent)
+    );
     --brand-foreground: var(--surface);
   }
   /* UX polish 4: an empty ring (none done) keeps its place but shows only while the card is hovered or focused. */
@@ -535,8 +545,9 @@
     /* The checkbox's own variables (inherited): light on any photo. */
     /* A clear cover (Neon): `--cover-lit: 1` drops the dark scrim, and the optional `--cover-*` inks (text, its shadow,
        box, ring) and `--cover-vignette` (a soft shade behind the text) put white text on a clear photo; unset, the dark scrim and the photo's light ink. */
-    --input: var(--cover-input, rgb(255 255 255 / 0.16));
-    --tone: var(--cover-tone, rgb(255 255 255 / 0.92));
+    --input: var(--cover-input, rgb(0 0 0 / 0.14));
+    --tone: var(--cover-tone, rgb(255 255 255 / 0.56));
+    --tone-hover: var(--cover-tone, rgb(255 255 255 / 0.88));
     /* A won't-do box's ✕ and border: the photo's light ink, not the theme's muted grey on the scrim (Won't do 2026-11-22). */
     --cross-ink: var(--tone);
     --primary: var(--cover-primary, #fff);
@@ -552,6 +563,11 @@
   }
   .cover {
     --time-color: var(--cover-time, rgb(255 255 255 / 0.86));
+  }
+  @media (hover: hover) and (pointer: fine) {
+    .card.cover:hover {
+      --tone: var(--cover-tone, rgb(255 255 255 / 0.82));
+    }
   }
   /* The selection's ring vanishes on foliage: a white one inside it, while the ring shows (keyboard); a set's
      primary has its ring outside and the set's outline inside instead. */

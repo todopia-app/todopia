@@ -1309,7 +1309,7 @@
     min-height: var(--btn);
     margin: 0;
     font-size: var(--text-14);
-    font-weight: 600;
+    font-weight: 500;
     letter-spacing: -0.01em;
   }
   .head-box {
@@ -1491,7 +1491,8 @@
   .toggle.group {
     color: var(--foreground);
     font-size: var(--text-13);
-    font-weight: 600;
+    font-weight: 500;
+    letter-spacing: -0.006em;
   }
   .label {
     flex: 1;
@@ -1499,7 +1500,7 @@
   }
   .count {
     flex: none;
-    color: color-mix(in oklch, var(--muted-foreground) 75%, transparent);
+    color: color-mix(in oklch, var(--muted-foreground) 52%, transparent);
     font-size: var(--text-12);
     font-weight: 400;
     font-variant-numeric: tabular-nums;

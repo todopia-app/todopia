@@ -262,9 +262,9 @@
     gap: 0.375rem;
     padding: 0 0.4375rem;
     border-radius: min(0.3125rem, var(--radius-card));
-    font-size: var(--text-12);
+    font-size: var(--text-13);
     line-height: 1rem;
-    letter-spacing: 0;
+    letter-spacing: -0.006em;
   }
   .draft:not(.bar) .text {
     display: flex;

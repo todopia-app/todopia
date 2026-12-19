@@ -29,8 +29,7 @@ describe("token sheet", () => {
   });
 
   it("makes no request to another host", () => {
-    expect(css).not.toMatch(/@import/);
-    expect(css).not.toContain("http");
+    expect(css).not.toMatch(/@import|https?:/);
   });
 
   it("sets color-scheme per theme", () => {

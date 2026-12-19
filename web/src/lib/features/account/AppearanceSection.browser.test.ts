@@ -34,16 +34,24 @@ afterEach(() => {
 });
 
 describe("AppearanceSection", () => {
-  it("the Cursor size control shows Medium by default and runs settings.cursorSize, not undoable", async () => {
+  it("the Cursor control shows Medium by default and runs settings.cursorSize (including Off), not undoable", async () => {
     const s = await setup(true);
-    await expect.element(s.screen.getByRole("radiogroup", { name: "Cursor size" })).toBeVisible();
+    await expect.element(s.screen.getByRole("radiogroup", { name: "Cursor" })).toBeVisible();
+    const off = s.screen.getByRole("radio", { name: "Off" });
     const medium = s.screen.getByRole("radio", { name: "Medium" });
     const big = s.screen.getByRole("radio", { name: "Big" });
     await expect.element(medium).toBeChecked();
+    await expect.poll(() => document.querySelector("[data-cursor-preview]")?.getAttribute("data-cursor-preview")).toBe("medium");
     await userEvent.click(big);
     expect(s.run).toHaveBeenCalledWith("settings.cursorSize", { size: "big" });
     expect(s.engine.settings.get("s1")!.cursorSize).toBe(CursorSize.BIG);
     await expect.element(big).toBeChecked();
+    await expect.poll(() => document.querySelector("[data-cursor-preview]")?.getAttribute("data-cursor-preview")).toBe("big");
+    await userEvent.click(off);
+    expect(s.run).toHaveBeenCalledWith("settings.cursorSize", { size: "off" });
+    expect(s.engine.settings.get("s1")!.cursorSize).toBe(CursorSize.OFF);
+    await expect.element(off).toBeChecked();
+    await expect.poll(() => document.querySelector("[data-cursor-preview]")?.getAttribute("data-cursor-preview")).toBe("off");
     expect(s.commands.canUndo).toBe(false);
   });
 
@@ -53,10 +61,12 @@ describe("AppearanceSection", () => {
     const photo = s.screen.getByRole("radio", { name: "Photo" });
     const thumbnail = s.screen.getByRole("radio", { name: "Thumbnail" });
     await expect.element(photo).toBeChecked();
+    await expect.poll(() => document.querySelector("[data-covers-preview]")?.getAttribute("data-covers-preview")).toBe("photo");
     await userEvent.click(thumbnail);
     expect(s.run).toHaveBeenCalledWith("settings.sidebarCovers", { covers: "thumbnail" });
     expect(s.engine.settings.get("s1")!.sidebarCovers).toBe(SidebarCovers.THUMBNAIL);
     await expect.element(thumbnail).toBeChecked();
+    await expect.poll(() => document.querySelector("[data-covers-preview]")?.getAttribute("data-covers-preview")).toBe("thumbnail");
     expect(s.commands.canUndo).toBe(false);
   });
 
@@ -85,14 +95,19 @@ describe("AppearanceSection", () => {
     await expect.element(s.screen.getByRole("radio", { name: "Soft" })).toBeDisabled();
   });
 
-  it("the App icon tiles show the chosen theme's icon in each style and run settings.appIcon, not undoable (app icons spec §4)", async () => {
+  it("the App icon tiles hide Standard on Light/Dark themes (identical to Minimal) and show it on custom themes", async () => {
+    const d = await setup(true, CursorSize.UNSPECIFIED, { theme: "dark", light: "", dark: "" });
+    await expect.element(d.screen.getByRole("radio", { name: "Minimal" })).toBeVisible();
+    await expect.element(d.screen.getByRole("radio", { name: "Realistic" })).toBeVisible();
+    await expect.element(d.screen.getByRole("radio", { name: "Standard" })).not.toBeInTheDocument();
+    d.screen.unmount();
     const s = await setup(true, CursorSize.UNSPECIFIED, { theme: "paper", light: "", dark: "" });
     await expect.element(s.screen.getByRole("radiogroup", { name: "App icon" })).toBeVisible();
-    const plastic = s.screen.getByRole("radio", { name: "Plastic" });
+    const minimal = s.screen.getByRole("radio", { name: "Minimal" });
     const realistic = s.screen.getByRole("radio", { name: "Realistic" });
     const standard = s.screen.getByRole("radio", { name: "Standard" });
-    await expect.element(plastic).toBeChecked();
-    expect(plastic.element().querySelector("img")?.getAttribute("src")).toBe("/app-icons/plastic-paper-180.png");
+    await expect.element(minimal).toBeChecked();
+    expect(minimal.element().querySelector("img")?.getAttribute("src")).toBe("/app-icons/plastic-paper-180.png");
     expect(realistic.element().querySelector("img")?.getAttribute("src")).toBe("/app-icons/real-paper-180.png");
     expect(standard.element().querySelector("img")?.getAttribute("src")).toBe("/app-icons/standard-180.png");
     await userEvent.click(realistic);
@@ -104,7 +119,7 @@ describe("AppearanceSection", () => {
 
   it("the App icon tiles follow Match system's light pick", async () => {
     const s = await setup(true, CursorSize.UNSPECIFIED, { theme: "", light: "blossom", dark: "midnight" });
-    expect(s.screen.getByRole("radio", { name: "Plastic" }).element().querySelector("img")?.getAttribute("src")).toBe("/app-icons/plastic-sakura-180.png");
+    expect(s.screen.getByRole("radio", { name: "Minimal" }).element().querySelector("img")?.getAttribute("src")).toBe("/app-icons/plastic-sakura-180.png");
   });
 
   it("follows a remote change", async () => {

@@ -78,7 +78,7 @@ one day, in `headerOrder` (as Kotlin's `HeaderGroup.kt`). The command tests pin 
 - **A subtask repeats** (ADR 0068): `task.setRepeat` takes a subtask (a backlog subtask of a backlog parent none: a
   rule would date it, C4); `canNest` nests a repeating task; an occurrence's copy of a repeating subtask is its sibling
   (TPModel's `copyMutations`).
-- **A title is one string.** The web's argument titles ("App icon: Plastic", "Cursor size: Big") are its palette's;
+- **A title is one string.** The web's argument titles ("App icon: Minimal", "Cursor: Big") are its palette's;
   iOS has no palette, so `settings.appIcon` is titled "App icon" and Settings names the styles (`SettingsStrings`).
 - **Failures (Android reliability spec §B, apps/ios invariant 7):** everything before a step reaches the engine is
   computation — `available`, `run` (a builder throws on a stored sort key or id it cannot use), the stamping, the

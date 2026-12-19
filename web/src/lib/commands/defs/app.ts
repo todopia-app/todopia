@@ -262,6 +262,7 @@ export const prevTask: Command<"nav.prev"> = { id: "nav.prev", title: "Previous 
 
 export const extendNext: Command<"nav.extendNext"> = {
   id: "nav.extendNext",
+  searchOnly: true,
   title: "Add the next task to the selection",
   shortcut: "shift+j",
   ...step(1, true),
@@ -269,6 +270,7 @@ export const extendNext: Command<"nav.extendNext"> = {
 
 export const extendPrev: Command<"nav.extendPrev"> = {
   id: "nav.extendPrev",
+  searchOnly: true,
   title: "Add the previous task to the selection",
   shortcut: "shift+k",
   ...step(-1, true),

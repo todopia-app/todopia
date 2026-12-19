@@ -658,7 +658,7 @@ func (CompletionSound) EnumDescriptor() ([]byte, []int) {
 	return file_todopia_sync_v1_entities_proto_rawDescGZIP(), []int{10}
 }
 
-// CursorSize is how big a theme's own pointer shows (client-side; a theme without one keeps the system's).
+// CursorSize is how big a theme's own pointer shows, or OFF to use the OS system cursor (client-side).
 type CursorSize int32
 
 const (
@@ -666,6 +666,7 @@ const (
 	CursorSize_CURSOR_SIZE_SMALL       CursorSize = 1
 	CursorSize_CURSOR_SIZE_MEDIUM      CursorSize = 2
 	CursorSize_CURSOR_SIZE_BIG         CursorSize = 3
+	CursorSize_CURSOR_SIZE_OFF         CursorSize = 4
 )
 
 // Enum value maps for CursorSize.
@@ -675,12 +676,14 @@ var (
 		1: "CURSOR_SIZE_SMALL",
 		2: "CURSOR_SIZE_MEDIUM",
 		3: "CURSOR_SIZE_BIG",
+		4: "CURSOR_SIZE_OFF",
 	}
 	CursorSize_value = map[string]int32{
 		"CURSOR_SIZE_UNSPECIFIED": 0,
 		"CURSOR_SIZE_SMALL":       1,
 		"CURSOR_SIZE_MEDIUM":      2,
 		"CURSOR_SIZE_BIG":         3,
+		"CURSOR_SIZE_OFF":         4,
 	}
 )
 
@@ -4232,13 +4235,14 @@ const file_todopia_sync_v1_entities_proto_rawDesc = "" +
 	"\x1cCOMPLETION_SOUND_UNSPECIFIED\x10\x00\x12\x1b\n" +
 	"\x17COMPLETION_SOUND_BUBBLE\x10\x01\x12\x1a\n" +
 	"\x16COMPLETION_SOUND_GLASS\x10\x02\x12\x18\n" +
-	"\x14COMPLETION_SOUND_OFF\x10\x03*m\n" +
+	"\x14COMPLETION_SOUND_OFF\x10\x03*\x82\x01\n" +
 	"\n" +
 	"CursorSize\x12\x1b\n" +
 	"\x17CURSOR_SIZE_UNSPECIFIED\x10\x00\x12\x15\n" +
 	"\x11CURSOR_SIZE_SMALL\x10\x01\x12\x16\n" +
 	"\x12CURSOR_SIZE_MEDIUM\x10\x02\x12\x13\n" +
-	"\x0fCURSOR_SIZE_BIG\x10\x03*g\n" +
+	"\x0fCURSOR_SIZE_BIG\x10\x03\x12\x13\n" +
+	"\x0fCURSOR_SIZE_OFF\x10\x04*g\n" +
 	"\rSidebarCovers\x12\x1e\n" +
 	"\x1aSIDEBAR_COVERS_UNSPECIFIED\x10\x00\x12\x18\n" +
 	"\x14SIDEBAR_COVERS_PHOTO\x10\x01\x12\x1c\n" +
