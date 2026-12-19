@@ -1061,6 +1061,9 @@
     box-sizing: content-box;
     height: calc(var(--date-row-h) + var(--header-h));
     background: var(--background);
+    /* Past the scroller's edge, as the corner and the gutter go at its left: drawn at a fractional scale (a browser zoom,
+       the landing's camera) the edge falls inside a pixel, and the cards under it showed there as a thin line. */
+    box-shadow: 0 -2px 0 var(--background);
     border-bottom: 1px solid var(--header-line);
   }
   /* The header's bottom border as a drag source (M3b §5.6): 6 px across its edge, in every pointer; the
@@ -1157,6 +1160,7 @@
     flex: none;
     width: var(--gutter-w);
     background: var(--background);
+    box-shadow: -2px 0 0 var(--background);
   }
   .corner-header {
     position: absolute;
@@ -1216,6 +1220,7 @@
     width: var(--gutter-w);
     height: 100%;
     background: var(--background);
+    box-shadow: -2px 0 0 var(--background);
   }
   .grid {
     height: 100%;
