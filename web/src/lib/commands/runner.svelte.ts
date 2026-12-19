@@ -327,6 +327,7 @@ export function createCommands(
 
   // The per-id argument types are checked at the public signatures; inside, one loose shape.
   type Loose = {
+    id: CommandId;
     server?: true;
     input?: true;
     when?(ctx: CommandContext, a: unknown): boolean;
@@ -352,7 +353,7 @@ export function createCommands(
    * `when` that throws it is true (the run, after the chunk, asks again).
    */
   function holds(c: Loose, a: unknown): boolean {
-    if (c.server && ctx.demo) return false;
+    if (c.server && ctx.demo && !ctx.demoOffers?.includes(c.id)) return false;
     if (c.when === undefined) return true;
     try {
       return c.when(ctx, a);

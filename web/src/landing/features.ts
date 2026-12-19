@@ -1,7 +1,7 @@
 // The live demo under the hero (owner 2026-12-19: one window, in place of an idle demo and a Features block below): the
 // real app, which first shows what it can do and then is the visitor's. Each tab frames the demo playing one scene
-// (`/app/demo#scene=<id>`, `src/app/demo/scenes`). The tabs go on by themselves while half the window is on the screen, and
-// hold while the pointer is on it or it is out of sight. A tab the visitor picks stays and plays again: the page glides to the
+// (`/app/demo#scene=<id>`, `src/app/demo/scenes`). The tabs go on by themselves while half the window is on the screen,
+// a pointer resting on it or not, one after another with no pause. A tab the visitor picks stays and plays again: the page glides to the
 // tabs and the whole window, and its bezel lights up, until Esc, a press elsewhere or the window off the screen. A press in the
 // app stops the scene and works at once; from then on it is an ordinary demo (`demo-frame.ts`), until a tab is picked. So does
 // a theme's swatch, and the scenes after it play in that theme. With reduced motion nothing plays; the app stands ready.
@@ -10,8 +10,8 @@ import { demoHands } from "./demo-frame";
 import { toReveal } from "./reveal";
 import { settleOn } from "./settle";
 
-/** The tabs in their order, and about how long each scene plays (the line under its tab; the scene itself says when it is over). */
-const SCENES = { shortcuts: 9200, covers: 7800, plan: 11_600, goals: 9200, weather: 7800, tasks: 9400, google: 7600 };
+/** The tabs in their order, and how long each scene plays, a moment over: the line under its tab, whose end brings the next one. */
+const SCENES = { shortcuts: 9850, covers: 8550, plan: 12_200, goals: 9900, weather: 7750, tasks: 10_500, google: 8750 };
 type SceneId = keyof typeof SCENES;
 const ORDER = Object.keys(SCENES) as SceneId[];
 const isScene = (id: string | undefined): id is SceneId => id !== undefined && Object.hasOwn(SCENES, id);
@@ -19,8 +19,8 @@ const isScene = (id: string | undefined): id is SceneId => id !== undefined && O
 /** The app's window in the stage: scaled to the stage's width, never below what can be read (a phone follows the pointer). */
 const APP = { width: 1200, height: 750 };
 const MIN_SCALE = 0.62;
-/** A finished scene is looked at for this long; the next one loads meanwhile. */
-const REST_MS = 1100;
+/** This many presses in the demo, and the visitor likes it: Start free lights up, once a visit. */
+const LIKES = 3;
 /** The keys that scroll a page, by how much of its height: the app in the stage never keeps them from the page. */
 const SCROLLS: Readonly<Record<string, number>> = { ArrowDown: 0.1, ArrowUp: -0.1, PageDown: 0.9, PageUp: -0.9, " ": 0.9 };
 
@@ -39,6 +39,8 @@ const ZOOM_MS = 900;
 interface Said {
   scene?: string;
   ready?: true;
+  /** Its end has begun: nothing moves but the pointer leaving. */
+  closing?: true;
   done?: true;
   look?: number;
   zoom?: Zoom | null;
@@ -61,7 +63,6 @@ if (root && stage) {
   let current: SceneId = ORDER[0]!;
   let auto = true;
   let visible = false;
-  let over = false;
   /** The app is the visitor's: no scene plays until a tab is picked. */
   let taken = false;
   /** The theme the visitor chose under the demo. */
@@ -71,7 +72,6 @@ if (root && stage) {
   let coming: HTMLIFrameElement | undefined;
   let ready = false;
   let rested = true;
-  let timer = 0;
   /** Where the visitor's focus was when the scene took it (a field in the app needs it to be typed in). */
   let home: Element | null = null;
 
@@ -98,8 +98,17 @@ if (root && stage) {
     const k = zoomed ? Math.max(1, Math.min(zoomed.k, w / (zoomed.w * scale))) : 1;
     const s = scale * k;
     const at = (middle: number, view: number, whole: number) => Math.max(0, Math.min(whole * s - view, middle * s - view / 2));
-    const left = at((APP.width * scale - w > 1 ? zoomed?.phone : undefined) ?? zoomed?.x ?? pan, w, APP.width);
-    const top = zoomed ? at(zoomed.y, h, APP.height) : 0;
+    let left = at((APP.width * scale - w > 1 ? zoomed?.phone : undefined) ?? zoomed?.x ?? pan, w, APP.width);
+    let top = zoomed ? at(zoomed.y, h, APP.height) : 0;
+    // The calendar's edges on whole device pixels: inside one, the cards that scroll under its sticky rows and hours show
+    // there as a thin line.
+    const edge = shown.contentDocument?.querySelector('[aria-label="Calendar"] .ribbon')?.getBoundingClientRect();
+    if (edge) {
+      const on = stage.getBoundingClientRect();
+      const over = (v: number) => v - Math.round(v * devicePixelRatio) / devicePixelRatio;
+      left += over(on.left + stage.clientLeft - left + edge.left * s);
+      top += over(on.top + stage.clientTop - top + edge.top * s);
+    }
     shown.style.transform = `translate(${-left}px, ${-top}px) scale(${s})`;
     // The scene's keys keep their size and their place on the stage.
     const keys = shown.contentDocument?.documentElement.style;
@@ -133,14 +142,14 @@ if (root && stage) {
     if (!gliding && APP.width * scale - stage.clientWidth > 1) gliding = requestAnimationFrame(glide);
   };
 
-  /** Loads the current scene behind the one on the stage. */
-  const load = () => {
-    clearTimeout(timer);
+  /** Loads the scene `id` behind the one on the stage. */
+  const load = (id: SceneId) => {
     coming?.remove();
     ready = false;
     const frame = document.createElement("iframe");
     frame.title = "todopia demo: drag, stretch and tick tasks";
-    frame.src = `/app/demo#scene=${current}&theme=${theme()}`;
+    frame.src = `/app/demo#scene=${id}&theme=${theme()}`;
+    frame.dataset.scene = id;
     coming = frame;
     stage.prepend(frame);
   };
@@ -152,7 +161,9 @@ if (root && stage) {
     const [next, last] = [coming, shown];
     shown = next;
     coming = undefined;
+    rested = false;
     root.classList.remove("playing");
+    if (isScene(next.dataset.scene)) select(next.dataset.scene);
     next.classList.add("on");
     last?.classList.remove("on");
     if (last) setTimeout(() => last.remove(), 320);
@@ -164,13 +175,14 @@ if (root && stage) {
     next.name = next.contentWindow!.name = "demo";
     hands.listen(next);
     waiting = true;
-    setTimeout(play, 320);
+    setTimeout(play, 100);
   };
   /** The scene on the stage has not played yet. */
   let waiting = false;
   const play = () => {
     if (!waiting || !visible || taken || calm.matches) return;
     waiting = false;
+    past = { scene: false, line: !auto };
     root.style.setProperty("--scene-ms", `${SCENES[current]}ms`);
     home = document.activeElement;
     root.classList.add("playing");
@@ -215,11 +227,13 @@ if (root && stage) {
     taken = true;
     auto = false;
     held = false;
-    clearTimeout(timer);
+    coming?.remove();
+    coming = undefined;
     root.classList.remove("auto", "playing");
     tell(shown, "stop");
     caption("yours");
   };
+  let acts = 0;
   const hands = demoHands(box, {
     taken: take,
     reveal: () => {
@@ -228,6 +242,11 @@ if (root && stage) {
       focus();
     },
     wheel: (e) => settle.wheel(e),
+    acted: () => {
+      if (!taken || ++acts !== LIKES) return;
+      // A beat later: not over what the press itself did.
+      setTimeout(() => root.querySelector("[data-caption=yours] .button")?.classList.add("glow"), 700);
+    },
   });
   /** The tabs, the window and its caption: where the page settles when the visitor scrolls to them. */
   const settle = settleOn(
@@ -242,25 +261,32 @@ if (root && stage) {
     hands.engage(false);
     select(id);
     rested = true;
+    held = false;
     tell(shown, "stop");
-    load();
+    load(id);
     focus();
   };
 
-  /** A scene is over: the next one (the same for a picked tab) loads while this one's end is looked at. */
+  /** The scene after this one: the same for a picked tab. */
+  const following = () => (auto ? ORDER[(ORDER.indexOf(current) + 1) % ORDER.length]! : current);
+  /** What of the scene on the stage is over: the scene, and the line under its tab. Both, and the next one is there at once. */
+  let past = { scene: false, line: false };
   const ended = () => {
-    timer = window.setTimeout(() => {
-      if (taken) return;
-      if (over || !visible) return void (held = true);
-      advance();
-    }, REST_MS);
+    if (taken || !past.scene || !past.line) return;
+    if (!visible) held = true;
+    else advance();
   };
+  tablist.addEventListener("animationend", () => {
+    past.line = true;
+    ended();
+  });
+  /** The next scene waits for the window to be seen again. */
   let held = false;
   const advance = () => {
     held = false;
-    root.classList.remove("playing");
-    if (auto) select(ORDER[(ORDER.indexOf(current) + 1) % ORDER.length]!);
-    load();
+    rested = true;
+    if (!coming) load(following());
+    else go();
   };
 
   // A theme's swatch (`swatches.ts`): its link changes the theme of the window on the stage, whole and in view.
@@ -281,7 +307,11 @@ if (root && stage) {
     } else if (e.source === shown?.contentWindow) {
       if (e.data.look !== undefined) look(e.data.look);
       if (e.data.zoom !== undefined) zoom(e.data.zoom);
-      if (e.data.done) ended();
+      if (e.data.closing && !coming && !taken) load(following());
+      if (e.data.done) {
+        past.scene = true;
+        ended();
+      }
       if (e.data.key) keyed(e.data.key);
       if (e.data.step !== undefined) caption(current, e.data.step);
     }
@@ -309,11 +339,6 @@ if (root && stage) {
 
   window.addEventListener("pointerdown", (e) => e.target instanceof Node && !root.contains(e.target) && light(false));
   window.addEventListener("keydown", (e) => e.key === "Escape" && light(false));
-  box.addEventListener("pointerenter", (e) => (over = e.pointerType === "mouse"));
-  box.addEventListener("pointerleave", () => {
-    over = false;
-    if (held) advance();
-  });
   dark.addEventListener("change", () => {
     const w = shown?.contentWindow;
     if (w && !chosen) w.location.hash = `scene=${current}&theme=${theme()}`;
@@ -335,7 +360,7 @@ if (root && stage) {
   root.classList.toggle("auto", !calm.matches);
   // The app loads with the page; a phone's waits until it is nearly seen and the page has loaded (a picture stands in).
   const first = () => {
-    if (!shown && !coming) load();
+    if (!shown && !coming) load(current);
   };
   if (phone.matches) {
     const near = new IntersectionObserver(([entry]) => {
@@ -354,7 +379,7 @@ if (root && stage) {
       if (!visible) return;
       go();
       play();
-      if (held && !over) advance();
+      if (held) advance();
     },
     { threshold: [0, 0.5] },
   ).observe(stage);

@@ -717,6 +717,21 @@ section.chapter-left > .lead {
   color: var(--foreground);
 }
 
+/* After a few presses in the demo (`features.ts`): a halo in the accent swells twice and is gone. */
+@media (prefers-reduced-motion: no-preference) {
+  .fx-captions .button.glow {
+    animation: start-glow 1.5s ease-in-out 2;
+  }
+}
+
+@keyframes start-glow {
+  50% {
+    box-shadow:
+      0 0 0 4px color-mix(in oklab, var(--eyebrow) 32%, transparent),
+      0 0 30px 4px color-mix(in oklab, var(--eyebrow) 46%, transparent);
+  }
+}
+
 @keyframes yours-in {
   from {
     opacity: 0;

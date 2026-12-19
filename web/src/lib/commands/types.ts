@@ -400,6 +400,8 @@ export interface CommandContext {
   attachments: Attachments;
   /** The live demo at `/app/demo` (ADR 0042): a local engine, no account; commands marked `server` are unavailable. */
   demo: boolean;
+  /** The `server` commands a demo offers all the same: a scene of the landing answers for the server (`app/demo/scenes`). */
+  demoOffers?: readonly string[];
   /**
    * The account's access (billing spec §5.4, ADR 0064; `model/access`): while `!current.canEdit` the runner refuses every
    * step holding a mutation of a kind other than `user_settings` and every `input` command ("paywall"). The demo's row is

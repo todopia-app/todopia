@@ -666,7 +666,12 @@ test("the demo's tabs: the live app plays the picked one, which stays, and a pre
   // What is under it says so, with the way to keep it.
   const yours = features.locator("[data-caption=yours]");
   await expect(yours).toBeInViewport({ ratio: 1 });
-  await expect(yours.getByRole("link", { name: "Start free" })).toHaveAttribute("href", /^\/app\/signup/);
+  const start = yours.getByRole("link", { name: "Start free" });
+  await expect(start).toHaveAttribute("href", /^\/app\/signup/);
+  // It asks again, gently and once, after the third press.
+  await expect(start).not.toHaveClass(/\bglow\b/);
+  for (let i = 0; i < 2; i++) await app.locator('[aria-labelledby="goal-page-title"]').click({ position: { x: 400, y: 120 } });
+  await expect(start).toHaveClass(/\bglow\b/);
   // Whole again for the visitor, whatever the camera was close to.
   const fits = () => stage.evaluate((el) => Math.round(el.querySelector("iframe.on")!.getBoundingClientRect().width - el.getBoundingClientRect().width));
   await expect.poll(async () => Math.abs(await fits())).toBeLessThanOrEqual(3);
@@ -690,6 +695,8 @@ test("the demo's tabs go on by themselves on the screen, never scroll the page, 
   const centre = () => page.locator("[data-stage]").evaluate((el) => el.scrollIntoView({ block: "center", behavior: "instant" }));
   await expect(tab("Shortcuts")).toHaveAttribute("aria-selected", "true");
   await centre();
+  // A pointer that only rests on the window holds nothing.
+  await page.mouse.move(720, 450);
   const y = await page.evaluate(() => window.scrollY);
   await expect(tab("Covers")).toHaveAttribute("aria-selected", "true", { timeout: 30_000 });
   expect(await page.evaluate(() => window.scrollY)).toBe(y);

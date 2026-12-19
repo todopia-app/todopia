@@ -9,8 +9,8 @@ import { named, type Stage } from "./stage";
 
 interface Scene {
   from: number;
-  /** Offers the commands that need the server (a cover's search). */
-  server?: boolean;
+  /** The commands that need the server and are offered all the same (a cover's search). */
+  offers?: readonly string[];
   weather?: () => unknown;
   seed?(s: Snapshot): void;
   ready?(s: Stage): Promise<void>;
@@ -149,7 +149,7 @@ export const SCENES = {
   // A dinner gets a photo: the picker, a search, a choice, the card.
   covers: {
     from: -1,
-    server: true,
+    offers: ["task.pickCover", "task.setCover"],
     ready: (s) => bring(s, "Dinner with friends", 470),
     async play(s) {
       s.step(0);
@@ -244,7 +244,9 @@ export const SCENES = {
       s.step(2);
       s.look(300);
       await s.click(await s.see(() => named('input[type="checkbox"]', 'Complete Finish "Deep Work"…', document.querySelector('[aria-labelledby="goal-page-title"]')!)), { ms: 650 });
-      await s.wait(1300);
+      await s.wait(400);
+      await s.away(600);
+      await s.wait(500);
     },
   },
 

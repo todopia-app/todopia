@@ -107,9 +107,9 @@
     storage?: Storage | null;
     /** The live demo at `/app/demo` (ADR 0042): a local engine, no account, no device storage. */
     demo?: boolean;
-    /** A demo that plays a scene for the landing's Features (`app/demo/scenes`): `server` offers the commands that need the
-     *  server, whose requests the scene answers itself; `attachments` is where its pictures come from. */
-    scene?: { server: boolean; attachments: AttachmentsEnv };
+    /** A demo that plays a scene for the landing's Features (`app/demo/scenes`): `offers` names the commands that need the
+     *  server and are there all the same: the scene answers their requests itself; `attachments` is where its pictures come from. */
+    scene?: { offers: readonly string[]; attachments: AttachmentsEnv };
     /** The left day the calendar opens on (the demo's week, owner 2026-11-26); absent: today, or its week in Week. */
     calendarOpenOn?: (today: number, days: number) => number;
   } = $props();
@@ -805,7 +805,7 @@
       // The account's access (billing spec §5.4): the runner refuses data changes without it.
       const access = createAccess(e);
       cmds = createCommands(
-        { engine: e, account, auth, inboxId: () => inboxId(e), ui, view, calendar, notifications, attachments, now: () => new Date(), demo: isDemo && !staged?.server, access },
+        { engine: e, account, auth, inboxId: () => inboxId(e), ui, view, calendar, notifications, attachments, now: () => new Date(), demo: isDemo, demoOffers: staged?.offers, access },
         registry,
         { rejectMessage: rejectNotice },
       );

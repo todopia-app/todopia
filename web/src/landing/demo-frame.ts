@@ -38,11 +38,11 @@ export interface Hands {
 
 /**
  * `taken`: the visitor took the demo (a press, a tap). `reveal`: the page shows it whole. `wheel` hears the wheel over it
- * first; true: it is not to scroll the page.
+ * first; true: it is not to scroll the page. `acted`: a press of theirs in the demo has ended (a click, a drag, a tap).
  */
 export function demoHands(
   box: HTMLElement,
-  { taken, reveal, wheel }: { taken: () => void; reveal: () => void; wheel: (e: WheelEvent) => boolean },
+  { taken, reveal, wheel, acted }: { taken: () => void; reveal: () => void; wheel: (e: WheelEvent) => boolean; acted: () => void },
 ): Hands {
   let engaged = false;
   /** A press took the demo: the frame is revealed once it ends. */
@@ -126,6 +126,7 @@ export function demoHands(
     );
     const release = (e: PointerEvent) => e.isTrusted && released();
     w.addEventListener("pointerup", release, { capture: true });
+    w.addEventListener("pointerup", (e) => e.isTrusted && acted(), { capture: true });
     w.addEventListener("pointercancel", release, { capture: true });
     // Esc: the demo's own Esc runs first (it closes an editor, clears a focus ring), then the page takes over, unless
     // something was open when it was pressed (looked at here, in the capture phase, before the demo closes it).
