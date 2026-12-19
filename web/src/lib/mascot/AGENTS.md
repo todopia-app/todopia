@@ -21,8 +21,12 @@ and `calendars`.
   re-mounts); handle methods `setCompact` (smoothly blooms `frame.surroundings` 0 ↔ 1; `host.isCompact()` exposes initial state to plugins), `setFitHeight`, `hush`, `setMusicAllowed`, `setSoundAllowed` (the gate in `audio.ts`),
   `setPaused`, `cancelPress` (drops the press under way: its release plays nothing — no hop, prop click or sound; the
   app's long press). A press anywhere (window, capture) turns the eyes to it, even while paused.
+- A crowd (the landing's theme row, owner 2026-12-19): `createMascotStage()` (`stage.ts`) is one shared WebGL context;
+  each mascot takes a `seat` (mount option), draws through it into its own 2D canvas, has no listeners of its own (the
+  caller calls `look`, `setHovered`, `hop`, `blink`) and no music. `turns.ts` (pure): every one that moves
+  draws each frame, fewer (the hovered one first) only while frames come late. `lowDetail`: fewer polygons, a smaller environment map.
 - `webgl.ts` `isSoftwareWebGL()`: a CPU rasterizer (SwiftShader, llvmpipe, …) — the app keeps its logo there (the
-  mount is one 1.6 s task under SwiftShader); the landing does not ask.
+  mount is one 1.6 s task under SwiftShader); the landing's hero does not ask, its theme row does.
 **Non-obvious facts:**
-- `themes/index.ts` maps the app's theme ids to plugins (`blossom` → Sakura, `neon` → OLED's mascot); an unknown id
+- `themes/index.ts` maps the app's theme ids to plugins (`blossom` → Sakura, `neon` → OLED's mascot with lit rings, `spec.ringLights`, in OLED's chunk); an unknown id
   falls back to Default Light / Dark by the OS scheme.

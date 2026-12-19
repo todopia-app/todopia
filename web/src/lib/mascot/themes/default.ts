@@ -17,16 +17,6 @@ const DEFAULT_LIGHT_PANELS: EnvPanelSpec[] = [
   { pos: [7.2, -5.0, -3.2], scale: [4.4, 3.0, 0.2], color: 0xd8fff2, intensity: 2.8 },
 ];
 
-const DEFAULT_DARK_PANELS: EnvPanelSpec[] = [
-  { pos: [-5.2, 6.4, 5.8], scale: [8.2, 2.8, 0.2], color: 0xffffff, intensity: 5.6 },
-  { pos: [7.6, 2.0, 4.0], scale: [2.6, 8.0, 0.2], color: 0xf0fffb, intensity: 4.8 },
-  { pos: [-8.5, -2.0, 3.2], scale: [3.6, 7.0, 0.2], color: 0x4dfae6, intensity: 3.8 },
-  { pos: [4.2, 8.4, -1.5], scale: [6.8, 2.8, 0.2], color: 0xe2d4ff, intensity: 3.8 },
-  { pos: [0.2, -8.2, 4.5], scale: [9.0, 2.8, 0.2], color: 0x3ef5ae, intensity: 3.6 },
-  { pos: [-1.5, 3.8, -8.6], scale: [8.8, 3.6, 0.2], color: 0xffffff, intensity: 4.5 },
-  { pos: [7.2, -5.0, -3.2], scale: [4.4, 3.0, 0.2], color: 0xd8fff2, intensity: 2.8 },
-];
-
 export const DEFAULT_LIGHT_SPEC: MascotThemeSpec = {
   id: "light",
   glassColor: 0x58f2ba,
@@ -55,20 +45,23 @@ export const DEFAULT_LIGHT_SPEC: MascotThemeSpec = {
   floatAmp: 0.065,
 };
 
+/** Dark's mascot is a pale mint, a step greener than the logo, which stands out on a dark page; Light keeps the deeper one (owner
+ *  2026-12-19). */
 export const DEFAULT_DARK_SPEC: MascotThemeSpec = {
   ...DEFAULT_LIGHT_SPEC,
   id: "dark",
-  glassColor: 0x42f0b0,
-  ringColor: 0x76fad0,
-  coreColor: 0x0ea874,
-  coreEmissive: 0x096647,
-  coreEmissiveIntensity: 0.82,
-  envDomeColor: 0x03110d,
-  envMapIntensity: 2.45,
-  ringEnvMapIntensity: 2.55,
-  ambientIntensity: 0.25,
-  keyIntensity: 2.5,
-  envPanels: DEFAULT_DARK_PANELS,
+  glassColor: 0xbff9de,
+  attenuationColor: 0x64c69a,
+  attenuationDistance: 1.52,
+  ringColor: 0xccfeeb,
+  ringAttenuationColor: 0x4fba8e,
+  coreColor: 0x96e5bf,
+  coreEmissive: 0x73cda2,
+  coreEmissiveIntensity: 0.59,
+  envDomeColor: 0x366451,
+  envMapIntensity: 1.63,
+  rimIntensity: 1.96,
+  bounceIntensity: 2.04,
 };
 
 function createDefaultPlugin(id: string, _host: MascotHost, initiallyActive: boolean): MascotThemePlugin {

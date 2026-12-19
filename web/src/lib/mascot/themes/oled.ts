@@ -1572,3 +1572,20 @@ export const oledTheme: MascotThemeDefinition = {
   spec: SPEC,
   createPlugin: createOledPlugin,
 };
+
+/** Neon (owner 2026-12-19): OLED's black screen switched on — a ring each of cyan, magenta and green, cyan light from the
+ *  left and magenta from the right. The same face, play and sounds. */
+const NEON_SPEC: MascotThemeSpec = {
+  ...SPEC,
+  id: "neon",
+  ringLights: [0x22e6ff, 0xff2bbf, 0x3eff8b],
+  envPanels: OLED_PANELS.map((panel) => {
+    if (panel.intensity > 6 || panel.pos[2] < -8 || Math.abs(panel.pos[0]) < 5) return panel; // the white key and top lights
+    return { ...panel, color: panel.pos[0] < 0 ? 0x22e6ff : 0xff2bbf, intensity: 3.4 };
+  }),
+};
+
+export const neonTheme: MascotThemeDefinition = {
+  spec: NEON_SPEC,
+  createPlugin: (host, initiallyActive) => ({ ...createOledPlugin(host, initiallyActive), id: NEON_SPEC.id }),
+};

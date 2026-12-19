@@ -1,5 +1,5 @@
-/* Neon (themes round 14, owner 2026-11-28): OLED's pure black lit by the mascot's signal colours (the landing shows it
-   with OLED's mascot). A true black page and sidebar, near-black menus, bright neutral text, a white highlight with
+/* Neon (themes round 14, owner 2026-11-28): OLED's pure black lit by the mascot's signal colours (its
+   mascot is OLED's with lit rings). A true black page and sidebar, near-black menus, bright neutral text, a white highlight with
    black on it; the calendar's cards and bars filled with the signal colours at full strength with near-black text
    (`--pop-*-card`, `--card-text`), while chips, rows and tags keep deep tinted surfaces under bright inks; a covered
    card's photo clear, its white text on a soft shade from the top left (`--cover-lit`, `--cover-vignette`); Geist,
