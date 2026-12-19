@@ -106,6 +106,11 @@ Sections run in this exact order inside `web/index.html`:
   5. **(4 cols) Instant & local-first:** typographic `0 ms` metric card (`LOCAL-FIRST ENGINE` · `UI never waits on the network. Works offline and syncs cleanly over WebSockets.`).
 
 ### 4.6 Section 5 — Themes & 3D Mascot (`section#themes`)
+
+> Amended 2026-12-19 (owner): from 768 px up the themes are the row under the demo, with its own eyebrow and h2, in three
+> rows (5 · 6 · 5), each theme a live 3D mascot (the nearest look at the pointer). All share one WebGL context, in the
+> minimal (`compact`) look of the app's top bar, and sleep when nothing moves. The section below is for phones only, its tiles without the mascot stage.
+
 - Eyebrow: `Themes & 3D Mascot` · H2: `A planner you actually want to open.` · Lead: `15 handcrafted themes — each with its own font, soundscape, completion moment, and interactive 3D mascot.`
 - **2-column showcase (`mascot-showcase`):**
   - Left (desktop `>= 768px` only; hidden and never mounted on phones `< 768px` so mobile avoids a second WebGL context and keeps fast scroll): Live WebGL 3D mascot stage (`[data-themes-mascot]`) powered by the existing lazy `mountMascot3D` (`src/lib/mascot/index.ts`).

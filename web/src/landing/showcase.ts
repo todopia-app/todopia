@@ -1,11 +1,8 @@
-import type { MascotHandle } from "../lib/mascot/index";
 import {
   aiView,
   DOCKER_SELFHOST_CMD,
   isAiScenarioId,
-  themeShowcaseOf,
   type AiScenarioId,
-  type ThemeShowcaseId,
 } from "./showcase-state";
 
 function initAiPlayground(): void {
@@ -127,120 +124,5 @@ function initDockerCopy(): void {
   });
 }
 
-function initThemesMascot(): void {
-  const showcase = document.querySelector<HTMLElement>("[data-themes-showcase]");
-  const stage = showcase?.querySelector<HTMLElement>("[data-themes-mascot]");
-  if (!showcase || !stage) return;
-
-  const tiles = [...showcase.querySelectorAll<HTMLAnchorElement>("[data-theme-tile]")];
-  const nameEl = showcase.querySelector<HTMLElement>("[data-themes-name]");
-  const moodEl = showcase.querySelector<HTMLElement>("[data-themes-mood]");
-  const demoLink = showcase.querySelector<HTMLAnchorElement>("[data-themes-demo-link]");
-  const desktop = window.matchMedia("(min-width: 768px)");
-
-  let activeTheme: ThemeShowcaseId = "blossom";
-  let started = false;
-  let mountSeq = 0;
-  let handle: MascotHandle | null = null;
-  let observer: IntersectionObserver | null = null;
-
-  const stopObserver = () => {
-    observer?.disconnect();
-    observer = null;
-  };
-
-  const unmount = () => {
-    mountSeq += 1;
-    stopObserver();
-    started = false;
-    handle?.dispose();
-    handle = null;
-    stage.classList.remove("is-ready", "is-over-mascot", "is-over-prop", "is-grabbing");
-    stage.removeAttribute("data-mascot-theme");
-  };
-
-  const mount = () => {
-    if (started || !desktop.matches) return;
-    started = true;
-    const seq = ++mountSeq;
-    stopObserver();
-    void import("../lib/mascot/index")
-      .then((mod) => {
-        if (seq !== mountSeq || !desktop.matches || !started) return;
-        handle = mod.mountMascot3D(stage, activeTheme, undefined, { lighting: "classic" });
-      })
-      .catch(() => {
-        if (seq === mountSeq) started = false;
-      });
-  };
-
-  const observeDesktop = () => {
-    if (!desktop.matches) {
-      unmount();
-      return;
-    }
-    if (started || observer) return;
-    if (!("IntersectionObserver" in window)) {
-      mount();
-      return;
-    }
-    observer = new IntersectionObserver(
-      (entries) => {
-        if (entries.some((entry) => entry.isIntersecting)) mount();
-      },
-      { rootMargin: "200px 0px" },
-    );
-    observer.observe(stage);
-  };
-
-  const applyTheme = (id: string | undefined) => {
-    const item = themeShowcaseOf(id);
-    activeTheme = item.id;
-    showcase.dataset.activeTheme = item.id;
-    if (nameEl) nameEl.textContent = item.name;
-    if (moodEl) moodEl.textContent = item.mood;
-    if (demoLink) demoLink.setAttribute("href", item.demoHref);
-    for (const tile of tiles) {
-      if (tile.dataset.themeTile === item.id) tile.setAttribute("aria-current", "true");
-      else tile.removeAttribute("aria-current");
-    }
-    if (desktop.matches) {
-      if (!handle) {
-        mount();
-      } else {
-        handle.preloadTheme(item.id);
-        requestAnimationFrame(() => {
-          if (activeTheme === item.id) handle?.setTheme(item.id);
-        });
-      }
-    }
-  };
-
-  for (const tile of tiles) {
-    const prefetch = () => {
-      if (!desktop.matches) return;
-      const id = tile.dataset.themeTile;
-      if (id) handle?.preloadTheme(id);
-    };
-    tile.addEventListener("pointerover", prefetch, { passive: true });
-    tile.addEventListener("focus", prefetch);
-    tile.addEventListener("click", (event) => {
-      if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
-      if (!desktop.matches) return;
-      event.preventDefault();
-      applyTheme(tile.dataset.themeTile);
-    });
-  }
-
-  desktop.addEventListener("change", observeDesktop);
-  window.addEventListener("pagehide", () => {
-    desktop.removeEventListener("change", observeDesktop);
-    unmount();
-  });
-
-  observeDesktop();
-}
-
 initAiPlayground();
 initDockerCopy();
-initThemesMascot();

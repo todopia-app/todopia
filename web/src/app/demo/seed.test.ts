@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { CalendarLoadState, CoverSource, EventResponse, ListKind, Plan, ScheduleKind, TaskStatus } from "../../lib/core/pb/todopia/sync/v1/entities_pb";
+import { CalendarLoadState, CoverSource, EventResponse, ListKind, MascotLighting, Plan, ScheduleKind, TaskStatus } from "../../lib/core/pb/todopia/sync/v1/entities_pb";
 import { accessOf } from "../../lib/sync";
 import { instantOf, instantOfMs, isoDate, localDay, minuteOfDay, parseIsoDate } from "../../lib/core/time";
 import { DEMO_USER_ID, DEMO_WORKSPACE_ID, demoSnapshot } from "./seed";
@@ -134,6 +134,7 @@ describe("demoSnapshot", () => {
     expect(s.userSettings[0]!.userId).toBe(DEMO_USER_ID);
     expect(s.userSettings[0]!.hideCompleted).toBe(true);
     expect(s.userSettings[0]!.nightHidden).toBe(true);
+    expect(s.userSettings[0]!.mascotLighting).toBe(MascotLighting.CLASSIC); // as the landing's hero, owner 2026-12-19
     expect(s.userSettings[0]!.hideCompletedSubtasks).toBe(false);
     expect(s.userSettings[0]!.motto).toBe("Small steps, every day."); // owner 2026-11-24
     expect(s.userSettings[0]!.mottoHidden).toBe(false);

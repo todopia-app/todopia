@@ -402,6 +402,19 @@ test("clicking a theme swatch takes the demo: fully in view, with the focus, in 
   await expect(mascot).toHaveAttribute("data-mascot-theme", "lavender", { timeout: 5000 });
 });
 
+test("each theme's dot gives way to its live 3D mascot, and the link still opens the theme", async ({ page }) => {
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await page.goto("/");
+  await page.locator(".swatches").scrollIntoViewIfNeeded();
+  await expect(page.locator(".sw .sw-mascot.is-ready canvas")).toHaveCount(THEMES.length, { timeout: 20000 });
+  const sakura = page.getByRole("link", { name: "Sakura", exact: true });
+  await expect(sakura.locator(".sw-mascot")).toHaveAttribute("data-mascot-theme", "blossom");
+  await sakura.hover();
+  await expect(sakura.locator(".sw-mascot")).toHaveClass(/is-over-mascot/);
+  await sakura.click();
+  await expect(page.frameLocator('iframe[name="demo"]').locator("html")).toHaveAttribute("data-theme", "blossom");
+});
+
 test("in light mode the landing, framed demo, and default swatch follow the OS scheme", async ({ page }) => {
   await page.setViewportSize({ width: 1440, height: 900 });
   await page.emulateMedia({ colorScheme: "light" });
@@ -602,54 +615,14 @@ test("desktop loads the default 3D mascot first and background-preloads the rema
   await expect(mascot).toHaveAttribute("data-mascot-theme", "blossom", { timeout: 5000 });
 });
 
-test("a desktop theme tile switches the Themes 3D mascot, and Open in live demo takes the framed demo", async ({
-  page,
-}) => {
+test("the theme tiles show on a phone only, in place of the swatches; a tile opens the demo page in its theme", async ({ page }) => {
   await page.setViewportSize({ width: 1440, height: 900 });
   await page.goto("/");
-  const demo = page.frameLocator('iframe[name="demo"]');
-  await expect(demo.getByRole("region", { name: "Calendar" })).toBeVisible();
-
-  const tile = page.getByRole("link", { name: "Try Paper in the demo" });
-  await tile.scrollIntoViewIfNeeded();
-  const themesMascot = page.locator("[data-themes-mascot]");
-  await expect(themesMascot).toHaveClass(/is-ready/, { timeout: 10000 });
-  const themesCanvas = themesMascot.locator("canvas.hero-mascot-canvas");
-  await expect(themesCanvas).toBeVisible();
-  await expect
-    .poll(() => themesCanvas.evaluate((el) => getComputedStyle(el).opacity), { timeout: 3000 })
-    .toBe("1");
-  await tile.click();
-  await expect(themesMascot).toHaveAttribute("data-mascot-theme", "paper", { timeout: 5000 });
-  await expect(page.locator("[data-themes-name]")).toHaveText("Paper");
-  const demoLink = page.locator("[data-themes-demo-link]");
-  await expect(demoLink).toHaveAttribute("href", "/app/demo#theme=paper");
-
-  // Crossing mobile -> desktop clears .is-ready on mobile and remounts exactly one visible canvas on desktop.
+  await expect(page.locator(".swatches")).toBeVisible();
+  await expect(page.locator("#themes")).toBeHidden();
   await page.setViewportSize({ width: 375, height: 812 });
-  await expect(themesMascot).not.toHaveClass(/is-ready/);
-  await expect(themesCanvas).toHaveCount(0);
-  await page.setViewportSize({ width: 1440, height: 900 });
-  await tile.scrollIntoViewIfNeeded();
-  await expect(themesMascot).toHaveClass(/is-ready/, { timeout: 10000 });
-  await expect(themesMascot.locator("canvas.hero-mascot-canvas")).toHaveCount(1);
-  await expect
-    .poll(() => themesMascot.locator("canvas.hero-mascot-canvas").evaluate((el) => getComputedStyle(el).opacity), {
-      timeout: 3000,
-    })
-    .toBe("1");
-
-  await demoLink.click();
-  await expect(demo.locator("html")).toHaveAttribute("data-theme", "paper");
-  await expect(page.getByRole("link", { name: "Paper", exact: true })).toHaveAttribute("aria-current", "true");
-  await expect.poll(() => demoTaken(page), { timeout: 5000 }).toBe(true);
-});
-
-test("on a phone the Themes 3D mascot is omitted and a theme tile opens the demo page in its theme", async ({ page }) => {
-  await page.setViewportSize({ width: 375, height: 812 });
-  await page.goto("/");
-  await expect(page.locator("[data-themes-mascot]")).toBeHidden();
-  await expect(page.locator("[data-themes-mascot] canvas")).toHaveCount(0);
+  await expect(page.locator(".swatches")).toBeHidden();
+  await expect(page.locator("#themes")).toBeVisible();
   const tile = page.getByRole("link", { name: "Try Christmas in the demo" });
   await tile.scrollIntoViewIfNeeded();
   await tile.click();
@@ -709,13 +682,12 @@ test("v2 interactive showcases: Goals loop, AI prompt Undo/Replay, Docker Copy, 
 });
 
 test("the loops load and play only near the screen", async ({ page }) => {
-  await page.setViewportSize({ width: 1440, height: 900 });
+  await page.setViewportSize({ width: 375, height: 812 });
   const clips: string[] = [];
   page.on("request", (r) => {
     if (r.url().includes("/landing/theme-") && r.url().endsWith(".mp4")) clips.push(r.url());
   });
   await page.goto("/");
-  await expect(page.frameLocator('iframe[name="demo"]').getByRole("region", { name: "Calendar" })).toBeVisible();
   const loop = page.locator('.theme-tile[href="/app/demo#theme=halloween"] video');
   await expect.poll(() => loop.evaluate((v: HTMLVideoElement) => v.paused)).toBe(true);
   expect(clips).toEqual([]);
@@ -730,7 +702,7 @@ test("the loops load and play only near the screen", async ({ page }) => {
 
 test("with reduced motion the loops stand still as pictures", async ({ page }) => {
   await page.emulateMedia({ reducedMotion: "reduce" });
-  await page.setViewportSize({ width: 1440, height: 900 });
+  await page.setViewportSize({ width: 375, height: 812 });
   await page.goto("/");
   const tile = page.locator('.theme-tile[href="/app/demo#theme=forest"]');
   await tile.scrollIntoViewIfNeeded();

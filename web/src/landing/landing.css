@@ -1149,100 +1149,17 @@ section.chapter-left > .lead {
 }
 
 /* 5. Themes & 3D Mascot showcase */
-.mascot-showcase {
-  margin-top: 40px;
-  border-radius: 24px;
-  border: 1px solid var(--line);
-  background: var(--surface);
-  padding: 24px;
-  display: grid;
-  grid-template-columns: 280px 1fr;
-  gap: 24px;
-  align-items: center;
-  transition: border-color 200ms ease;
-}
-
-.mascot-stage-col {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  text-align: center;
-  padding: 20px 16px 22px;
-  border-radius: 18px;
-  border: 1px solid var(--line);
-  background: color-mix(in oklab, var(--foreground) 2.5%, transparent);
-}
-
-.themes-mascot {
-  position: relative;
-  width: 220px;
-  height: 156px;
-  display: grid;
-  place-items: center;
-  cursor: default;
-  touch-action: none;
-  user-select: none;
-  -webkit-user-select: none;
-}
-
-.themes-mascot.is-over-mascot {
-  cursor: grab;
-}
-
-.themes-mascot.is-over-prop {
-  cursor: pointer;
-}
-
-.themes-mascot.is-grabbing {
-  cursor: grabbing;
-}
-
-.themes-mascot .hero-mascot-canvas {
-  inset: -24px -32px;
-  width: calc(100% + 64px);
-  height: calc(100% + 48px);
-}
-
-.themes-mascot.is-ready .hero-mascot-canvas {
-  opacity: 1;
-}
-
-.themes-mascot.is-ready .hero-mascot-fallback {
-  opacity: 0;
-  pointer-events: none;
-}
-
-.mascot-caption,
-.mascot-sub,
-.mascot-demo-link {
-  position: relative;
-  z-index: 1;
-}
-
-.mascot-caption {
-  margin-top: 8px;
-  font-size: 15px;
-  font-weight: 600;
-}
-
-.mascot-sub {
-  margin-top: 4px;
-  font-family: var(--mono);
-  font-size: 11.5px;
-  color: var(--muted-foreground);
-}
-
-.mascot-demo-link {
-  margin-top: 14px;
-  font-size: 13.5px;
+/* Phones only: from 768 px up the swatches under the demo show the themes (owner 2026-12-19). */
+#themes {
+  display: none;
 }
 
 .theme-grid {
-  margin: 0;
+  margin: 40px 0 0;
   padding: 0;
   list-style: none;
   display: grid;
-  grid-template-columns: repeat(3, 1fr);
+  grid-template-columns: repeat(2, 1fr);
   gap: 14px;
 }
 
@@ -1261,10 +1178,6 @@ section.chapter-left > .lead {
 .theme-tile:hover {
   border-color: color-mix(in oklab, var(--foreground) 32%, transparent);
   transform: translateY(-2px);
-}
-
-.theme-tile[aria-current="true"] {
-  border-color: var(--foreground);
 }
 
 .theme-tile .loop video,
@@ -1497,14 +1410,14 @@ section.chapter-left > .lead {
   gap: 6px;
   font-family: "Shantell Sans Variable", "Comic Sans MS", cursive;
   font-size: 15px;
-  color: var(--muted-foreground);
+  color: var(--eyebrow);
   animation: demo-pulse 2.4s ease-in-out infinite;
 }
 
 .demo-hint svg {
   flex: none;
   opacity: 0.6;
-  transform: translateY(10px);
+  transform: translateY(14px);
 }
 
 @keyframes demo-pulse {
@@ -2003,23 +1916,23 @@ section.chapter-left > .lead {
   display: none;
 }
 
-/* The second hand-written note, pinned under the Halloween swatch wherever the row wraps: its arrow points up at it,
-   and it pulses like the demo's hint. */
+/* The second hand-written note, beside Christmas at the end of the first row (owner 2026-12-19): its arrow points left
+   at the mascot, and it pulses like the demo's hint. */
 .sw-hinted {
   position: relative;
 }
 
 .swatch-hint {
   position: absolute;
-  top: calc(100% + 18px);
-  left: 64%;
+  top: 26px;
+  left: calc(50% + 68px); /* clear of the mascot's hat */
   display: flex;
-  align-items: flex-end;
+  align-items: flex-start;
   gap: 4px;
   white-space: nowrap;
   font-family: "Shantell Sans Variable", "Comic Sans MS", cursive;
   font-size: 15px;
-  color: var(--muted-foreground);
+  color: var(--eyebrow);
   pointer-events: none;
   animation: demo-pulse 2.4s ease-in-out infinite;
 }
@@ -2027,7 +1940,23 @@ section.chapter-left > .lead {
 .swatch-hint svg {
   flex: none;
   opacity: 0.6;
-  transform: translateY(-16px);
+  transform: translateY(5px);
+}
+
+/* Less room beside the row: the note on two lines. */
+@media (max-width: 1120px) {
+  .swatch-hint span {
+    width: min-content;
+    min-width: 4.4em;
+    white-space: normal;
+    line-height: 1.2;
+  }
+}
+
+@media (max-width: 920px) {
+  .swatch-hint {
+    display: none;
+  }
 }
 
 @media (prefers-reduced-motion: reduce) {
@@ -2038,22 +1967,43 @@ section.chapter-left > .lead {
 
 /* The themes stand alone in empty space (owner 2026-11-26: negative space draws the eye to them): far from the frame
    above and the next section below, and wide apart from each other. */
+.swatches-head {
+  margin-top: 112px;
+  text-align: center;
+}
+
 .swatches {
-  margin: 104px auto 64px;
+  margin: 36px auto 64px;
   padding: 0;
-  max-width: 1040px;
+  max-width: 960px;
   list-style: none;
+  /* Three rows, 5 · 6 · 5 (owner 2026-12-19), each centred: twelve half-columns, the short rows start one in. Christmas
+     ends the first row, so its note has the empty space beside it. */
+  display: grid;
+  grid-template-columns: repeat(12, 1fr);
+  gap: 26px 0;
+}
+
+.swatches > li {
+  grid-column: span 2;
   display: flex;
-  flex-wrap: wrap;
   justify-content: center;
-  gap: 36px 44px;
+}
+
+.swatches > li:nth-child(1),
+.swatches > li:nth-child(12) {
+  grid-column: 2 / span 2;
+}
+
+.swatches > li:nth-child(6) {
+  grid-column: 1 / span 2;
 }
 
 .sw {
   display: flex;
   flex-direction: column;
   align-items: center;
-  gap: 8px;
+  position: relative;
   min-width: 64px;
   white-space: nowrap;
   color: var(--muted-foreground);
@@ -2066,12 +2016,44 @@ section.chapter-left > .lead {
   color: var(--foreground);
 }
 
+/* A dot holds the place of its theme's mascot (104 px, `theme-mascots.ts`), which fades in over it. */
 .dot {
-  width: 36px;
-  height: 36px;
+  width: 52px;
+  height: 52px;
+  margin: 34px 26px 18px;
   border-radius: 9999px;
   border: 1px solid var(--line);
   background: radial-gradient(circle, var(--sw-accent) 0 34%, var(--sw-page) 36%);
+}
+
+.sw-mascot {
+  position: absolute;
+  top: 0;
+  left: calc(50% - 52px);
+  width: 104px;
+  height: 104px;
+  opacity: 0;
+  transition: opacity 400ms ease;
+}
+
+.sw-mascot.is-ready {
+  opacity: 1;
+}
+
+.sw-mascot.is-ready ~ .dot {
+  opacity: 0;
+  transition: opacity 200ms ease;
+}
+
+/* A little larger than its place: a hop, a scarf or a bow is not cut at the edge. */
+.sw-mascot canvas {
+  position: absolute;
+  inset: -12px;
+  width: 128px;
+  height: 128px;
+  max-width: none;
+  opacity: 1;
+  pointer-events: none;
 }
 
 .sw:hover .dot,
@@ -2738,25 +2720,20 @@ body > footer:has(.site-footer-grid) {
 
 /* Phone: a calendar in a frame would trap the page's scroll and fight the touch gestures, so the frame is not shown
    (nor, `loading="lazy"` and `display: none`, loaded); the screenshot opens the demo as a page. A tablet gets the
-   frame, under its cover. Also omit the second WebGL mascot stage on phones. */
+   frame, under its cover. The themes are the tiles of `#themes` here. */
 
 @media (max-width: 767px) {
   .demo-stage,
   .demo,
   .demo-hint-row,
   .swatch-hint,
-  .swatches,
-  .mascot-stage-col {
+  .swatches-head,
+  .swatches {
     display: none;
   }
 
-  .mascot-showcase {
-    grid-template-columns: 1fr;
-    padding: 16px;
-  }
-
-  .theme-grid {
-    grid-template-columns: repeat(2, 1fr);
+  #themes {
+    display: block;
   }
 
   .phone-demo {
@@ -2784,7 +2761,6 @@ body > footer:has(.site-footer-grid) {
 
   .ai-stage-body,
   .oss-grid,
-  .mascot-showcase,
   .site-footer-grid {
     grid-template-columns: 1fr;
   }

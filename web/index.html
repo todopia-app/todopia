@@ -42,7 +42,7 @@
               "Bring-your-own AI assistants (Claude, ChatGPT, Gemini, Cursor, Claude Code, Codex, Antigravity) over MCP with 30-day undo",
               "Google Calendar live read-only sync for up to 5 accounts, cached offline",
               "Official open-source Raycast Quick Add extension for macOS",
-              "15 handcrafted themes with custom typography, soundscapes and interactive 3D mascots",
+              "16 handcrafted themes with custom typography, soundscapes and interactive 3D mascots",
               "Local-first IndexedDB store with instant offline edits and WebSocket sync",
               "Fast TickTick backup import with one-click undo",
               "Self-hostable with Docker Compose under AGPL-3.0"
@@ -230,9 +230,9 @@
         <p class="promise">Free for 14 days, no card. Open source.<br /><a href="#import">Coming from TickTick?</a></p>
         <div class="demo-hint-row">
           <p class="demo-hint">
-            <svg viewBox="0 0 48 28" width="32" height="19" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-              <path d="M46 6 C 32 2, 14 6, 6 22" />
-              <path d="M3 14 L 6 22 L 14 19" />
+            <svg viewBox="0 0 32 30" width="32" height="30" fill="none" stroke="currentColor" stroke-width="1.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <path d="M30 5 C 16 5, 6 12, 6 27" />
+              <path d="M1.5 21.5 L 6 27 L 10.5 21.5" />
             </svg>
             Try it live
           </p>
@@ -507,29 +507,33 @@
           </picture>
           <a class="button" href="/app/demo">Try the demo</a>
         </div>
+        <div class="swatches-head">
+          <p class="eyebrow">Themes</p>
+          <h2>Pick your mood</h2>
+        </div>
         <ul class="swatches" aria-label="Themes: try one in the demo">
           <li><a class="sw sw-dark" href="/app/demo#theme=dark" target="demo"><span class="dot"></span>Dark</a></li>
           <li><a class="sw sw-light" href="/app/demo#theme=light" target="demo"><span class="dot"></span>Light</a></li>
           <li><a class="sw sw-paper" href="/app/demo#theme=paper" target="demo"><span class="dot"></span>Paper</a></li>
           <li><a class="sw sw-blossom" href="/app/demo#theme=blossom" target="demo"><span class="dot"></span>Sakura</a></li>
-          <li><a class="sw sw-mint" href="/app/demo#theme=mint" target="demo"><span class="dot"></span>Mint</a></li>
+          <li class="sw-hinted">
+            <a class="sw sw-christmas" href="/app/demo#theme=christmas" target="demo"><span class="dot"></span>Christmas</a>
+            <!-- The second hand-written note: it turns the eye to the themes, Pro's heart, its arrow on a bold one. -->
+            <span class="swatch-hint" aria-hidden="true">
+              <svg viewBox="0 0 32 30" width="32" height="30" fill="none" stroke="currentColor" stroke-width="1.1" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M30 6 C 22 17, 12 20, 3 19" />
+                <path d="M8.5 14.5 L 3 19 L 8.8 23.4" />
+              </svg>
+              <span>Try a theme</span>
+            </span>
+          </li>
           <li><a class="sw sw-lavender" href="/app/demo#theme=lavender" target="demo"><span class="dot"></span>Lavender</a></li>
           <li><a class="sw sw-nordic" href="/app/demo#theme=nordic" target="demo"><span class="dot"></span>Nordic</a></li>
           <li><a class="sw sw-ann" href="/app/demo#theme=ann" target="demo"><span class="dot"></span>Ann</a></li>
           <li><a class="sw sw-espresso" href="/app/demo#theme=espresso" target="demo"><span class="dot"></span>Espresso</a></li>
-          <li><a class="sw sw-christmas" href="/app/demo#theme=christmas" target="demo"><span class="dot"></span>Christmas</a></li>
-          <li class="sw-hinted">
-            <a class="sw sw-halloween" href="/app/demo#theme=halloween" target="demo"><span class="dot"></span>Halloween</a>
-            <!-- The second hand-written note: it turns the eye to the themes, Pro's heart, its arrow on a bold one. -->
-            <span class="swatch-hint" aria-hidden="true">
-              <svg viewBox="0 0 48 28" width="40" height="23" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round">
-                <path d="M46 24 C 30 24, 12 20, 6 5" />
-                <path d="M2 12 L 6 5 L 13 9" />
-              </svg>
-              Now try a theme
-            </span>
-          </li>
+          <li><a class="sw sw-mint" href="/app/demo#theme=mint" target="demo"><span class="dot"></span>Mint</a></li>
           <li><a class="sw sw-olive" href="/app/demo#theme=olive" target="demo"><span class="dot"></span>Olive</a></li>
+          <li><a class="sw sw-halloween" href="/app/demo#theme=halloween" target="demo"><span class="dot"></span>Halloween</a></li>
           <li><a class="sw sw-forest" href="/app/demo#theme=forest" target="demo"><span class="dot"></span>Forest</a></li>
           <li><a class="sw sw-oled" href="/app/demo#theme=oled" target="demo"><span class="dot"></span>OLED</a></li>
           <li><a class="sw sw-neon" href="/app/demo#theme=neon" target="demo"><span class="dot"></span>Neon</a></li>
@@ -540,7 +544,7 @@
       <!-- 1. GOALS: real 2x capture of GoalPage (road, milestones, L quick log, milestone celebration, steps). -->
       <section id="goals" class="chapter chapter-left reveal">
         <p class="eyebrow">Goals</p>
-        <h2>See the whole road.</h2>
+        <h2>See the whole road</h2>
         <p class="lead">Milestones, pace forecast, and tasks linked straight to your goal.</p>
 
         <div class="goal-frame">
@@ -592,7 +596,7 @@
       <!-- 2. AI ASSISTANTS: one unified minimal stage — borderless assistant marks, chat pane + 1:1 todopia OLED time-grid (`showcase.ts`, `/ai`). -->
       <section id="ai" class="chapter chapter-left reveal">
         <p class="eyebrow">AI assistants · MCP</p>
-        <h2>Plan by talking to your own AI.</h2>
+        <h2>Plan by talking to your own AI</h2>
         <p class="lead">Connect Claude, ChatGPT, or Gemini in a minute. Undo any change for 30 days.</p>
 
         <div class="ai-strip" aria-label="Supported AI assistants">
@@ -702,7 +706,7 @@
       <!-- 4. CRAFT BENTO: 5-card asymmetric grid reusing the strongest recorded loops. -->
       <section id="craft" class="chapter chapter-left reveal">
         <p class="eyebrow">Features</p>
-        <h2>Fast enough to think in.</h2>
+        <h2>Fast enough to think in</h2>
         <p class="lead">Built for speed, calm, and zero friction.</p>
 
         <div class="bento">
@@ -806,97 +810,80 @@
         </div>
       </section>
 
-      <!-- 5. THEMES & 3D MASCOT: desktop mounts a lazy WebGL mascot (`showcase.ts`); phones jump straight to `/app/demo#theme=<id>`. -->
+      <!-- 5. THEMES, phones only: from 768 px up the swatches under the demo show them (owner 2026-12-19). A tile opens `/app/demo#theme=<id>`. -->
       <section id="themes" class="chapter chapter-left reveal">
         <p class="eyebrow">Themes</p>
-        <h2>A planner you actually want to open.</h2>
-        <p class="lead">15 themes with custom fonts, sounds, and a 3D mascot.</p>
+        <h2>A planner you actually want to open</h2>
+        <p class="lead">16 themes with custom fonts, sounds, and a 3D mascot.</p>
 
-        <div class="mascot-showcase" data-themes-showcase data-active-theme="blossom">
-          <div class="mascot-stage-col">
-            <div
-              class="themes-mascot"
-              data-themes-mascot
-              role="button"
-              tabindex="0"
-              aria-label="Play with the theme 3D mascot — click to bounce or drag to spin"
-            >
-              <img class="hero-mascot-fallback" src="/logo.webp" alt="" width="96" height="96" loading="lazy" decoding="async" />
-            </div>
-            <div class="mascot-caption" data-themes-name>Sakura</div>
-            <div class="mascot-sub" data-themes-mood>Soft cherry blossom · gentle chime</div>
-            <a class="inline-link mascot-demo-link" data-themes-demo-link href="/app/demo#theme=blossom">Open in live demo →</a>
-          </div>
-
-          <ul class="theme-grid" aria-label="Themes: preview a theme">
-            <li>
-              <a class="theme-tile" data-theme-tile="blossom" href="/app/demo#theme=blossom" aria-label="Try Sakura in the demo" aria-current="true">
-                <span class="loop">
-                  <video muted loop playsinline preload="none" disablepictureinpicture width="960" height="720" poster="/landing/theme-blossom.webp" data-loop aria-hidden="true">
-                    <source src="/landing/theme-blossom.mp4" type="video/mp4" />
-                  </video>
-                  <img src="/landing/theme-blossom.webp" alt="" width="960" height="720" loading="lazy" decoding="async" />
-                </span>
-                <span class="theme-tile-foot"><span class="theme-name">Sakura</span><span>Petals</span></span>
-              </a>
-            </li>
-            <li>
-              <a class="theme-tile" data-theme-tile="paper" href="/app/demo#theme=paper" aria-label="Try Paper in the demo">
-                <span class="loop">
-                  <video muted loop playsinline preload="none" disablepictureinpicture width="960" height="720" poster="/landing/theme-paper.webp" data-loop aria-hidden="true">
-                    <source src="/landing/theme-paper.mp4" type="video/mp4" />
-                  </video>
-                  <img src="/landing/theme-paper.webp" alt="" width="960" height="720" loading="lazy" decoding="async" />
-                </span>
-                <span class="theme-tile-foot"><span class="theme-name">Paper</span><span>Editorial</span></span>
-              </a>
-            </li>
-            <li>
-              <a class="theme-tile" data-theme-tile="midnight" href="/app/demo#theme=midnight" aria-label="Try Midnight in the demo">
-                <span class="loop">
-                  <video muted loop playsinline preload="none" disablepictureinpicture width="960" height="720" poster="/landing/theme-midnight.webp" data-loop aria-hidden="true">
-                    <source src="/landing/theme-midnight.mp4" type="video/mp4" />
-                  </video>
-                  <img src="/landing/theme-midnight.webp" alt="" width="960" height="720" loading="lazy" decoding="async" />
-                </span>
-                <span class="theme-tile-foot"><span class="theme-name">Midnight</span><span>Calm dark</span></span>
-              </a>
-            </li>
-            <li>
-              <a class="theme-tile" data-theme-tile="forest" href="/app/demo#theme=forest" aria-label="Try Forest in the demo">
-                <span class="loop">
-                  <video muted loop playsinline preload="none" disablepictureinpicture width="960" height="720" poster="/landing/theme-forest.webp" data-loop aria-hidden="true">
-                    <source src="/landing/theme-forest.mp4" type="video/mp4" />
-                  </video>
-                  <img src="/landing/theme-forest.webp" alt="" width="960" height="720" loading="lazy" decoding="async" />
-                </span>
-                <span class="theme-tile-foot"><span class="theme-name">Forest</span><span>Deep green</span></span>
-              </a>
-            </li>
-            <li>
-              <a class="theme-tile" data-theme-tile="halloween" href="/app/demo#theme=halloween" aria-label="Try Halloween in the demo">
-                <span class="loop">
-                  <video muted loop playsinline preload="none" disablepictureinpicture width="960" height="720" poster="/landing/theme-halloween.webp" data-loop aria-hidden="true">
-                    <source src="/landing/theme-halloween.mp4" type="video/mp4" />
-                  </video>
-                  <img src="/landing/theme-halloween.webp" alt="" width="960" height="720" loading="lazy" decoding="async" />
-                </span>
-                <span class="theme-tile-foot"><span class="theme-name">Halloween</span><span>Playful</span></span>
-              </a>
-            </li>
-            <li>
-              <a class="theme-tile" data-theme-tile="christmas" href="/app/demo#theme=christmas" aria-label="Try Christmas in the demo">
-                <span class="loop">
-                  <video muted loop playsinline preload="none" disablepictureinpicture width="960" height="720" poster="/landing/theme-christmas.webp" data-loop aria-hidden="true">
-                    <source src="/landing/theme-christmas.mp4" type="video/mp4" />
-                  </video>
-                  <img src="/landing/theme-christmas.webp" alt="" width="960" height="720" loading="lazy" decoding="async" />
-                </span>
-                <span class="theme-tile-foot"><span class="theme-name">Christmas</span><span>Festive</span></span>
-              </a>
-            </li>
-          </ul>
-        </div>
+        <ul class="theme-grid" aria-label="Themes: preview a theme">
+          <li>
+            <a class="theme-tile" href="/app/demo#theme=blossom" aria-label="Try Sakura in the demo">
+              <span class="loop">
+                <video muted loop playsinline preload="none" disablepictureinpicture width="960" height="720" poster="/landing/theme-blossom.webp" data-loop aria-hidden="true">
+                  <source src="/landing/theme-blossom.mp4" type="video/mp4" />
+                </video>
+                <img src="/landing/theme-blossom.webp" alt="" width="960" height="720" loading="lazy" decoding="async" />
+              </span>
+              <span class="theme-tile-foot"><span class="theme-name">Sakura</span><span>Petals</span></span>
+            </a>
+          </li>
+          <li>
+            <a class="theme-tile" href="/app/demo#theme=paper" aria-label="Try Paper in the demo">
+              <span class="loop">
+                <video muted loop playsinline preload="none" disablepictureinpicture width="960" height="720" poster="/landing/theme-paper.webp" data-loop aria-hidden="true">
+                  <source src="/landing/theme-paper.mp4" type="video/mp4" />
+                </video>
+                <img src="/landing/theme-paper.webp" alt="" width="960" height="720" loading="lazy" decoding="async" />
+              </span>
+              <span class="theme-tile-foot"><span class="theme-name">Paper</span><span>Editorial</span></span>
+            </a>
+          </li>
+          <li>
+            <a class="theme-tile" href="/app/demo#theme=midnight" aria-label="Try Midnight in the demo">
+              <span class="loop">
+                <video muted loop playsinline preload="none" disablepictureinpicture width="960" height="720" poster="/landing/theme-midnight.webp" data-loop aria-hidden="true">
+                  <source src="/landing/theme-midnight.mp4" type="video/mp4" />
+                </video>
+                <img src="/landing/theme-midnight.webp" alt="" width="960" height="720" loading="lazy" decoding="async" />
+              </span>
+              <span class="theme-tile-foot"><span class="theme-name">Midnight</span><span>Calm dark</span></span>
+            </a>
+          </li>
+          <li>
+            <a class="theme-tile" href="/app/demo#theme=forest" aria-label="Try Forest in the demo">
+              <span class="loop">
+                <video muted loop playsinline preload="none" disablepictureinpicture width="960" height="720" poster="/landing/theme-forest.webp" data-loop aria-hidden="true">
+                  <source src="/landing/theme-forest.mp4" type="video/mp4" />
+                </video>
+                <img src="/landing/theme-forest.webp" alt="" width="960" height="720" loading="lazy" decoding="async" />
+              </span>
+              <span class="theme-tile-foot"><span class="theme-name">Forest</span><span>Deep green</span></span>
+            </a>
+          </li>
+          <li>
+            <a class="theme-tile" href="/app/demo#theme=halloween" aria-label="Try Halloween in the demo">
+              <span class="loop">
+                <video muted loop playsinline preload="none" disablepictureinpicture width="960" height="720" poster="/landing/theme-halloween.webp" data-loop aria-hidden="true">
+                  <source src="/landing/theme-halloween.mp4" type="video/mp4" />
+                </video>
+                <img src="/landing/theme-halloween.webp" alt="" width="960" height="720" loading="lazy" decoding="async" />
+              </span>
+              <span class="theme-tile-foot"><span class="theme-name">Halloween</span><span>Playful</span></span>
+            </a>
+          </li>
+          <li>
+            <a class="theme-tile" href="/app/demo#theme=christmas" aria-label="Try Christmas in the demo">
+              <span class="loop">
+                <video muted loop playsinline preload="none" disablepictureinpicture width="960" height="720" poster="/landing/theme-christmas.webp" data-loop aria-hidden="true">
+                  <source src="/landing/theme-christmas.mp4" type="video/mp4" />
+                </video>
+                <img src="/landing/theme-christmas.webp" alt="" width="960" height="720" loading="lazy" decoding="async" />
+              </span>
+              <span class="theme-tile-foot"><span class="theme-name">Christmas</span><span>Festive</span></span>
+            </a>
+          </li>
+        </ul>
       </section>
 
       <!-- 6. OPEN SOURCE, SELF-HOST, COMPACT TICKTICK MIGRATION & MAKER NOTE -->
@@ -1238,6 +1225,7 @@
     <script type="module" src="/src/landing/swatches.ts"></script>
     <script type="module" src="/src/landing/loops.ts"></script>
     <script type="module" src="/src/landing/mascot.ts"></script>
+    <script type="module" src="/src/landing/theme-mascots.ts"></script>
     <script type="module" src="/src/landing/demo-frame.ts"></script>
     <script type="module" src="/src/landing/stats.ts"></script>
     <script type="module" src="/src/landing/founding-live.ts"></script>

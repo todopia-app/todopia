@@ -1,5 +1,5 @@
 // Pure state and copy tables for the landing v2 interactive showcases (MCP AI playground,
-// Docker self-host command, and Themes 3D mascot showcase). Zero DOM or app imports.
+// Docker self-host command). Zero DOM or app imports.
 
 export type AiScenarioId = "plan" | "move" | "break";
 
@@ -119,25 +119,3 @@ export const DOCKER_SELFHOST_CMD = [
   "docker compose pull",
   "docker compose up -d",
 ].join("\n");
-
-export type ThemeShowcaseId = "blossom" | "paper" | "midnight" | "forest" | "halloween" | "christmas";
-
-export type ThemeShowcaseItem = {
-  id: ThemeShowcaseId;
-  name: string;
-  mood: string;
-  demoHref: string;
-};
-
-export const THEME_SHOWCASE: readonly ThemeShowcaseItem[] = [
-  { id: "blossom", name: "Sakura", mood: "Soft cherry blossom · gentle chime", demoHref: "/app/demo#theme=blossom" },
-  { id: "paper", name: "Paper", mood: "Warm editorial · crisp pencil tick", demoHref: "/app/demo#theme=paper" },
-  { id: "midnight", name: "Midnight", mood: "Deep indigo · calm synth hum", demoHref: "/app/demo#theme=midnight" },
-  { id: "forest", name: "Forest", mood: "Pine green · quiet wood tap", demoHref: "/app/demo#theme=forest" },
-  { id: "halloween", name: "Halloween", mood: "Pumpkin glow · playful pop", demoHref: "/app/demo#theme=halloween" },
-  { id: "christmas", name: "Christmas", mood: "Festive crimson · sleigh bell", demoHref: "/app/demo#theme=christmas" },
-] as const;
-
-export function themeShowcaseOf(id: string | undefined): ThemeShowcaseItem {
-  return THEME_SHOWCASE.find((t) => t.id === id) ?? THEME_SHOWCASE[0]!;
-}

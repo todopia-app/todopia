@@ -5,8 +5,6 @@ import {
   aiView,
   DOCKER_SELFHOST_CMD,
   isAiScenarioId,
-  THEME_SHOWCASE,
-  themeShowcaseOf,
 } from "./showcase-state";
 
 describe("aiView", () => {
@@ -25,17 +23,11 @@ describe("aiView", () => {
   });
 });
 
-describe("DOCKER_SELFHOST_CMD & THEME_SHOWCASE", () => {
+describe("DOCKER_SELFHOST_CMD", () => {
   it("matches selfhost/README.md quick-start commands", () => {
     const readme = readFileSync(resolve(import.meta.dirname, "../../../selfhost/README.md"), "utf8");
     for (const line of DOCKER_SELFHOST_CMD.split("\n")) {
       expect(readme).toContain(line);
     }
-  });
-
-  it("maps the 6 showcase themes and falls back to Sakura", () => {
-    expect(THEME_SHOWCASE.map((t) => t.id)).toEqual(["blossom", "paper", "midnight", "forest", "halloween", "christmas"]);
-    expect(themeShowcaseOf("forest")).toMatchObject({ id: "forest", name: "Forest", demoHref: "/app/demo#theme=forest" });
-    expect(themeShowcaseOf("unknown").id).toBe("blossom");
   });
 });

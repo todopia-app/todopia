@@ -23,6 +23,7 @@ import {
   TaskCoverSchema,
   TaskSchema,
   TaskStatus,
+  MascotLighting,
   UserSettingsSchema,
   type ExternalEvent,
   type Goal,
@@ -451,7 +452,7 @@ export function demoSnapshot(o: DemoSeedOptions): Snapshot {
     add(s, { scheduleKind: ScheduleKind.NONE }, s.doneDaysAgo !== undefined, doneAt);
   }
 
-  const settings = create(UserSettingsSchema, { id: uuidv7(), workspaceId, userId: o.userId, weekStart: 1, timezone: zone, hideCompleted: true, nightHidden: true, motto: "Small steps, every day.", createdAt: stamp, updatedAt: stamp });
+  const settings = create(UserSettingsSchema, { id: uuidv7(), workspaceId, userId: o.userId, weekStart: 1, timezone: zone, hideCompleted: true, nightHidden: true, mascotLighting: MascotLighting.CLASSIC, motto: "Small steps, every day.", createdAt: stamp, updatedAt: stamp });
   const account = create(CalendarAccountSchema, {
     id: uuidv7(),
     workspaceId,

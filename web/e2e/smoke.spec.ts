@@ -20,9 +20,9 @@ test("landing renders without scripts", async ({ browser }) => {
   await page.goto("/");
   await expect(page.getByRole("heading", { level: 1, name: "Your to-do list, finally on your calendar" })).toBeVisible();
   await expect(page.getByRole("link", { name: "Start free" }).first()).toBeVisible();
-  await expect(page.locator("#goals").getByRole("heading", { level: 2, name: "See the whole road." })).toBeVisible();
+  await expect(page.locator("#goals").getByRole("heading", { level: 2, name: "See the whole road" })).toBeVisible();
   await expect(page.locator("#goals .goal-frame img")).toBeVisible();
-  await expect(page.locator("#ai").getByRole("heading", { level: 2, name: "Plan by talking to your own AI." })).toBeVisible();
+  await expect(page.locator("#ai").getByRole("heading", { level: 2, name: "Plan by talking to your own AI" })).toBeVisible();
   await expect(page.locator("[data-ai-slots] .ai-slot")).toHaveCount(5);
   await expect(page.locator("#open-source").getByRole("heading", { level: 2, name: "Open source. Yours to keep." })).toBeVisible();
   await context.close();
