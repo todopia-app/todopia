@@ -80,6 +80,14 @@ describe("lists in the description", () => {
 });
 
 describe("folded headings", () => {
+  it("a folded section hides its table too", async () => {
+    const f = await field("# Budget\n\n| What | Cost |\n| --- | --- |\n| Hotel | $320 |\n\n# Places\n\nLast words");
+    await expect.poll(() => f.pm.querySelector(".tableWrapper")).toBeTruthy();
+    await userEvent.click(f.toggle("Budget")!, { force: true });
+    expect(f.pm.querySelector(".tableWrapper")!.getBoundingClientRect().height).toBe(0);
+    expect(f.shown("Last words")).toBe(true);
+  });
+
   it("a heading's chevron folds its section up to the next heading of its level, the markdown unchanged", async () => {
     const folds = store();
     const f = await field(DOC, folds);
