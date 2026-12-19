@@ -428,7 +428,7 @@ test("in light mode the landing, framed demo, and default swatch follow the OS s
   await expect(page.locator(".sw-dark")).toHaveAttribute("aria-current", "true");
   await expect(page.locator(".sw-light")).not.toHaveAttribute("aria-current", "true");
   await expect(page.locator(".demo-aura")).toBeVisible();
-  expect(await page.evaluate(() => getComputedStyle(document.body).backgroundColor)).toBe("rgb(0, 0, 0)");
+  expect(await page.evaluate(() => getComputedStyle(document.body).backgroundColor)).toBe("rgb(8, 9, 12)");
 });
 
 // The selling pass (landing spec): the promise and the one button stand in the first screen on a laptop and on a phone,

@@ -182,7 +182,8 @@ The real app at `/app/demo` in a frame (`web/src/app/demo/`; seed `seed.ts`), fo
 (`prefers-color-scheme: light` → warm Default Light `oklch(0.957 0.008 85)` with a clean light bezel and no aura/stars;
 dark → pure `#000000` page with neutral white ink `oklch(0.96 0 0)` wrapped in `.demo-stage` with a smoked-glass bezel
 lit by cool ice-blue shoulders and `#EC35B8` neon-pink center sheen, a faint perimeter glow `.demo-aura`, and four
-edge-anchored micro-starfield SVGs `.demo-stars`). A week anyone recognises, not an IT team's: lists Work · Home ·
+edge-anchored micro-starfield SVGs `.demo-stars`; taken (`.engaged`), the same two
+colours come up quietly across the whole bezel, `.demo::after`, owner 2026-12-19). A week anyone recognises, not an IT team's: lists Work · Home ·
 Health · Family & friends; the frame spans the window and the demo opens on as many days as stay readable, from the
 week's Monday (`app/demo/view.ts`; a phone's demo page: three days, today on the left); motto "Small steps, every day.";
 notes, subtasks and Unsplash covers. Theme swatches are links into the frame's hash (`/app/demo#theme=<id>`), Default

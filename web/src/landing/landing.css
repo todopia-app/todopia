@@ -14,7 +14,7 @@
 
 :root {
   color-scheme: dark light;
-  --background: #000000;
+  --background: #08090c;
   --foreground: oklch(0.96 0 0);
   --muted-foreground: oklch(0.66 0 0);
   --primary: #ffffff;
@@ -46,7 +46,7 @@
 
 :root[data-theme="dark"] {
   color-scheme: dark;
-  --background: #000000;
+  --background: #08090c;
   --foreground: oklch(0.96 0 0);
   --muted-foreground: oklch(0.66 0 0);
   --primary: #ffffff;
@@ -68,14 +68,7 @@
   --statement: clamp(26px, 3.4vw, 34px);
   --eyebrow: oklch(0.84 0.12 155); /* Mascot Mint */
   --good: oklch(0.78 0.15 150); /* a price that wins, a live count */
-  --serif: "Recoleta", "Recoleta Fallback", "Fraunces", "Iowan Old Style", Georgia, serif;
   --mono: ui-monospace, "SF Mono", "JetBrains Mono", Menlo, Consolas, monospace;
-}
-
-@font-face {
-  font-family: "Recoleta Fallback";
-  src: local("Fraunces"), local("Iowan Old Style"), local("Georgia");
-  font-display: swap;
 }
 
 :root[data-theme="light"] {
@@ -144,13 +137,8 @@ h2 {
   text-wrap: balance;
 }
 
-/* Section headings: Recoleta for warm editorial character on pure black, paired with quiet sans body. */
 h2 {
-  font-family: var(--serif);
   font-size: var(--h2);
-  font-weight: 500;
-  letter-spacing: -0.02em;
-  line-height: 1.08;
 }
 
 h1 {
@@ -177,10 +165,9 @@ h3 {
 
 /* A statement in two tones (the turn, the closing line): the claim at full strength, its second line quiet. */
 .statement {
-  font-family: var(--serif);
   font-size: var(--statement);
-  font-weight: 500;
-  letter-spacing: -0.02em;
+  font-weight: 600;
+  letter-spacing: -0.025em;
   line-height: 1.15;
   text-wrap: balance;
 }
@@ -198,7 +185,6 @@ h3 {
   background: color-mix(in oklab, var(--background) 86%, transparent);
   backdrop-filter: blur(14px);
   -webkit-backdrop-filter: blur(14px);
-  border-bottom: 1px solid color-mix(in oklab, var(--foreground) 6%, transparent);
 }
 
 .bar {
@@ -324,6 +310,10 @@ section:not(.hero) > .lead {
 
 .hero {
   padding-top: 28px;
+}
+
+.hero h1 {
+  letter-spacing: -2.6px;
 }
 
 /* The hero h1 in two tones: line 1 gently softer, line 2 at full strength. */
@@ -1495,6 +1485,12 @@ section.chapter-left > .lead {
   padding-right: 8px;
 }
 
+.hero:has(.demo.engaged) .demo-hint {
+  opacity: 0;
+  animation: none;
+  transition: opacity 180ms ease;
+}
+
 .demo-hint {
   display: flex;
   align-items: flex-end;
@@ -1835,6 +1831,7 @@ section.chapter-left > .lead {
     linear-gradient(#000 0 0) content-box,
     linear-gradient(#000 0 0);
   mask-composite: exclude;
+  transition: opacity 380ms ease;
 }
 
 :root[data-theme="light"] .demo::before {
@@ -1877,8 +1874,48 @@ section.chapter-left > .lead {
   }
 }
 
+/* Taken (owner 2026-12-19): the bezel's own pink and ice-blue lights come up quietly across its whole width. A layer
+   over the bezel and under the screen, so it fades; `--lit` is how far up they come. */
+.demo::after {
+  --lit: 0.28;
+  content: "";
+  position: absolute;
+  inset: -1px;
+  z-index: -1;
+  border-radius: inherit;
+  pointer-events: none;
+  background:
+    radial-gradient(42% 160px at 50% 0% var(--in-oklab), rgb(236 53 184 / 0.75), transparent),
+    radial-gradient(42% 160px at 50% 100% var(--in-oklab), rgb(236 53 184 / 0.5), transparent),
+    linear-gradient(180deg, rgb(143 170 255 / 0.6), rgb(143 170 255 / 0.34));
+  box-shadow:
+    inset 0 0 0 1px rgb(200 212 255 / 0.28),
+    0 0 44px rgb(143 160 255 / 0.13);
+  opacity: 0;
+  transition: opacity 380ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
 .demo.engaged {
-  border-color: color-mix(in oklch, var(--foreground) 35%, transparent);
+  border-color: transparent;
+}
+
+.demo.engaged::before {
+  opacity: 0;
+}
+
+.demo.engaged::after {
+  opacity: var(--lit);
+}
+
+/* On the light bezel the same colours need more to be seen. */
+:root[data-theme="light"] .demo::after {
+  --lit: 0.38;
+}
+
+@media (prefers-color-scheme: light) {
+  :root:not([data-theme="dark"]) .demo::after {
+    --lit: 0.38;
+  }
 }
 
 .demo-screen {
@@ -1907,7 +1944,8 @@ section.chapter-left > .lead {
     border-radius: 0;
   }
 
-  .demo::before {
+  .demo::before,
+  .demo::after {
     display: none;
   }
 

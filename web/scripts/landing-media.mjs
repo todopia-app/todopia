@@ -1048,7 +1048,7 @@ const tourLoops = {
     await page.waitForTimeout(400);
     const button = page.getByRole("button", { name: "Theme", exact: true });
     const win = page.getByRole("dialog", { name: "Theme" });
-    const start = theme === "dark" ? "Default Dark" : "Default Light";
+    const start = theme === "dark" ? "Dark" : "Light";
     // Neighbours along one row, from its right end: a glide crosses no other tile (a tile under the pointer tries its
     // theme on at once, so a long diagonal would flash every theme on its way).
     const tries = theme === "dark" ? ["Olive", "Espresso", "Midnight", start] : ["Mint", "Sakura", "Paper", start];
