@@ -255,10 +255,13 @@ test("a real account's device data is untouched by a demo session", async ({ pag
 // The scenes of the landing's Features (`src/app/demo/scenes`): each plays to its end in the app as it is. A change of the app
 // that moves what a scene presses fails here.
 for (const [scene, left] of Object.entries({
-  plan: (p: Page) => expect(card(p, "Expense report")).toBeVisible(),
+  plan: async (p: Page) => {
+    await expect(card(p, "Expense report")).toBeVisible();
+    await expect(calendar(p).getByRole("checkbox", { name: "Mark Lunch with Anna as not done" })).toBeChecked();
+  },
   covers: (p: Page) => expect(card(p, "Dinner with friends")).toHaveClass(/\bcover\b/),
   weather: (p: Page) => expect(card(p, "Long walk")).toContainText("14:45"),
-  goals: (p: Page) => expect(p.getByRole("checkbox", { name: 'Mark Finish "Deep Work" ch. 4 as not done' })).toBeVisible(),
+  goals: (p: Page) => expect(p.getByRole("checkbox", { name: 'Mark Finish "Deep Work" ch. 4 as not done' }).first()).toBeVisible(),
   tasks: (p: Page) => expect(p.getByRole("dialog").getByRole("checkbox", { name: "Complete Day trip to Sintra" })).toBeVisible(),
   shortcuts: async (p: Page) => {
     await expect(card(p, "Lunch with Anna")).toBeVisible();

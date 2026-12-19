@@ -6,15 +6,20 @@
 // editor, a menu, ⌘K, a list; a new task's draft; typing in a field: `busy`) only does the demo's part, closing or
 // cancelling it; the next one hands back.
 // Taken, the frame glides fully into view (owner 2026-11-27: a visitor who scrolled past saw half a demo), after the press
-// ends, since a page moving under a press would break its click or drag. Sideways wheels (the days) and pinches (the hours'
-// zoom) always reach the calendar; a sideways wheel also takes the demo as a press does (owner 2026-11-28: scrolling the
-// days is using it), with the keyboard focus, and reveals it at once (no press to wait for). On a touch screen a cover over
+// ends, since a page moving under a press would break its click or drag. Only a press takes it (owner 2026-12-19: a swipe
+// that went a little sideways stopped the show): until then sideways wheels and pinches do nothing. On a touch screen a cover over
 // the frame lets a swipe scroll the page; a tap lifts it, and the frame scrolled out of view puts it back. The frame is
 // same-origin (`/app/demo`), so its window takes the listeners.
 //
 // The page scroll it makes feels like the browser's own: a trackpad's stream of small deltas (its momentum included)
 // moves the page as it comes; a mouse wheel's notch (a line or page delta, or a legacy `wheelDeltaY` in steps of 120)
 // glides there over a few frames, and quick notches add up to one glide.
+
+/** A mouse wheel's notch, not a trackpad's stream. */
+export const isNotch = (e: WheelEvent) => {
+  const legacy = (e as WheelEvent & { wheelDeltaY?: number }).wheelDeltaY;
+  return e.deltaMode !== 0 || (legacy !== undefined && legacy !== 0 && legacy % 120 === 0);
+};
 
 /** What an Esc in the demo closes or cancels first: its popovers and dialogs, menus, option lists and drafts. */
 const OPEN = '[role="dialog"], [role="menu"], [role="listbox"], [aria-modal="true"], [data-draft]';
@@ -32,10 +37,13 @@ export interface Hands {
 }
 
 /**
- * `taken`: the visitor took the demo (a press, a sideways wheel, a tap). `reveal`: the page shows it whole, with
- * `ownGlide` by `glideBy`.
+ * `taken`: the visitor took the demo (a press, a tap). `reveal`: the page shows it whole. `wheel` hears the wheel over it
+ * first; true: it is not to scroll the page.
  */
-export function demoHands(box: HTMLElement, { taken, reveal }: { taken: () => void; reveal: (ownGlide: boolean) => void }): Hands {
+export function demoHands(
+  box: HTMLElement,
+  { taken, reveal, wheel }: { taken: () => void; reveal: () => void; wheel: (e: WheelEvent) => boolean },
+): Hands {
   let engaged = false;
   /** A press took the demo: the frame is revealed once it ends. */
   let revealOnRelease = false;
@@ -80,7 +88,7 @@ export function demoHands(box: HTMLElement, { taken, reveal }: { taken: () => vo
     if (!revealOnRelease) return;
     revealOnRelease = false;
     stopGlide();
-    reveal(false);
+    reveal();
   };
   /** Something in the demo an Esc closes or cancels: an open popup or draft, or text being typed. */
   const busy = (doc: Document) => {
@@ -89,25 +97,15 @@ export function demoHands(box: HTMLElement, { taken, reveal }: { taken: () => vo
     if (at && (at.isContentEditable || at.matches(TYPING))) return true;
     return [...doc.querySelectorAll<HTMLElement>(OPEN)].some((el) => el.checkVisibility?.() ?? el.isConnected);
   };
-  const isNotch = (e: WheelEvent) => {
-    const legacy = (e as WheelEvent & { wheelDeltaY?: number }).wheelDeltaY;
-    return e.deltaMode !== 0 || (legacy !== undefined && legacy !== 0 && legacy % 120 === 0);
-  };
   const listen = (frame: HTMLIFrameElement) => {
     const w = frame.contentWindow!;
     w.addEventListener(
       "wheel",
       (e) => {
-        if (engaged || e.ctrlKey) return;
-        if (Math.abs(e.deltaX) > Math.abs(e.deltaY)) {
-          // The days scroll on (not prevented); the demo is taken and comes fully into view.
-          engage(true);
-          frame.focus({ preventScroll: true });
-          stopGlide();
-          reveal(true);
-          return;
-        }
+        if (engaged) return;
         e.preventDefault();
+        e.stopImmediatePropagation();
+        if (e.ctrlKey || Math.abs(e.deltaX) > Math.abs(e.deltaY) || wheel(e)) return;
         const by = e.deltaMode === 1 ? e.deltaY * LINE_PX : e.deltaMode === 2 ? e.deltaY * window.innerHeight : e.deltaY;
         if (isNotch(e)) glideBy(by);
         else scrollNow(by);
@@ -154,7 +152,7 @@ export function demoHands(box: HTMLElement, { taken, reveal }: { taken: () => vo
   // Touch: the cover lifts on a tap and comes back once the frame has left the screen.
   box.querySelector<HTMLButtonElement>(".demo-cover")?.addEventListener("click", () => {
     engage(true);
-    reveal(false);
+    reveal();
   });
   new IntersectionObserver(([entry]) => {
     if (entry && !entry.isIntersecting) engage(false);

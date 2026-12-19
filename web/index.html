@@ -184,7 +184,7 @@
     <link rel="stylesheet" href="/src/landing/landing.css" />
   </head>
   <body>
-    <header class="top">
+    <header class="top top-demo">
       <div class="bar">
         <a class="brand" href="/">
           <img src="/logo.webp" alt="" width="28" height="28" />
@@ -231,13 +231,13 @@
         <!-- One window (owner 2026-12-19): the live app shows what it can do, a tab each, and is the visitor's on a press. -->
         <div class="show" data-features>
           <div class="fx-tabs" role="tablist" aria-label="Features">
-            <button type="button" role="tab" id="tab-shortcuts" aria-controls="fx-panel" aria-selected="true" data-scene="shortcuts">Shortcuts</button>
-            <button type="button" role="tab" id="tab-covers" aria-controls="fx-panel" aria-selected="false" tabindex="-1" data-scene="covers">Covers</button>
-            <button type="button" role="tab" id="tab-plan" aria-controls="fx-panel" aria-selected="false" tabindex="-1" data-scene="plan">Plan</button>
-            <button type="button" role="tab" id="tab-goals" aria-controls="fx-panel" aria-selected="false" tabindex="-1" data-scene="goals">Goals</button>
-            <button type="button" role="tab" id="tab-weather" aria-controls="fx-panel" aria-selected="false" tabindex="-1" data-scene="weather">Weather</button>
-            <button type="button" role="tab" id="tab-tasks" aria-controls="fx-panel" aria-selected="false" tabindex="-1" data-scene="tasks">Tasks</button>
-            <button type="button" role="tab" id="tab-google" aria-controls="fx-panel" aria-selected="false" tabindex="-1" data-scene="google">Google Calendar</button>
+            <button type="button" role="tab" id="tab-shortcuts" aria-controls="fx-panel" aria-selected="true" data-scene="shortcuts"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M18 3a3 3 0 0 0-3 3v12a3 3 0 0 0 3 3 3 3 0 0 0 3-3 3 3 0 0 0-3-3H6a3 3 0 0 0-3 3 3 3 0 0 0 3 3 3 3 0 0 0 3-3V6a3 3 0 0 0-3-3 3 3 0 0 0-3 3 3 3 0 0 0 3 3h12a3 3 0 0 0 3-3 3 3 0 0 0-3-3z" /></svg>Shortcuts</button>
+            <button type="button" role="tab" id="tab-covers" aria-controls="fx-panel" aria-selected="false" tabindex="-1" data-scene="covers"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="2" /><circle cx="8.5" cy="8.5" r="1.5" /><path d="m21 15-5-5L5 21" /></svg>Covers</button>
+            <button type="button" role="tab" id="tab-plan" aria-controls="fx-panel" aria-selected="false" tabindex="-1" data-scene="plan"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="4" width="18" height="18" rx="2" /><path d="M16 2v4M8 2v4M3 10h18M12 13v6M9 16h6" /></svg>Plan</button>
+            <button type="button" role="tab" id="tab-goals" aria-controls="fx-panel" aria-selected="false" tabindex="-1" data-scene="goals"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="10" /><circle cx="12" cy="12" r="6" /><circle cx="12" cy="12" r="2" /></svg>Goals</button>
+            <button type="button" role="tab" id="tab-weather" aria-controls="fx-panel" aria-selected="false" tabindex="-1" data-scene="weather"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2v2M4.93 4.93l1.41 1.41M20 12h2M19.07 4.93l-1.41 1.41M15.95 12.65a4 4 0 0 0-5.93-4.13M13 22H7a5 5 0 1 1 4.9-6H13a3 3 0 0 1 0 6Z" /></svg>Weather</button>
+            <button type="button" role="tab" id="tab-tasks" aria-controls="fx-panel" aria-selected="false" tabindex="-1" data-scene="tasks"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m3 17 2 2 4-4M3 7l2 2 4-4M13 6h8M13 12h8M13 18h8" /></svg>Tasks</button>
+            <button type="button" role="tab" id="tab-google" aria-controls="fx-panel" aria-selected="false" tabindex="-1" data-scene="google"><svg viewBox="-2 -2 28 28" fill="currentColor" aria-hidden="true"><path d="M12.48 10.92v3.28h7.84c-.24 1.84-.853 3.187-1.787 4.133-1.147 1.147-2.933 2.4-6.053 2.4-4.827 0-8.6-3.893-8.6-8.72s3.773-8.72 8.6-8.72c2.6 0 4.507 1.027 5.907 2.347l2.307-2.307C18.747 1.44 16.133 0 12.48 0 5.867 0 .307 5.387.307 12s5.56 12 12.173 12c3.573 0 6.267-1.173 8.373-3.36 2.16-2.16 2.84-5.213 2.84-7.667 0-.76-.053-1.467-.173-2.053H12.48z" /></svg>Google Calendar</button>
           </div>
           <div class="demo-hint-row">
             <p class="demo-hint">
@@ -517,13 +517,18 @@
               </div>
             </div>
             <div class="fx-captions">
-              <p data-caption="shortcuts"><strong>Everything is a key away.</strong> Change the whole look, clear a day, take it back.</p>
-              <p data-caption="covers" hidden><strong>A week you want to look at.</strong> Put a photo on any task, right from the app.</p>
-              <p data-caption="plan" hidden><strong>Drag a task onto your day.</strong> Plans changed? Move the whole afternoon at once.</p>
-              <p data-caption="goals" hidden><strong>Know when you will get there.</strong> Log a number, and the road, the steps and the finish date follow.</p>
-              <p data-caption="weather" hidden><strong>Plan the walk for the sunny day.</strong> The forecast is on your calendar, hour by hour.</p>
-              <p data-caption="tasks" hidden><strong>Everything inside the task.</strong> Subtasks, tables, pictures and sections that fold.</p>
-              <p data-caption="google" hidden><strong>Work, family and football in one week.</strong> Show or hide each calendar, from up to 5 Google accounts.</p>
+              <p data-caption="shortcuts"><span>Change the whole look.</span> <span>Clear a day.</span> <span>Take it back.</span></p>
+              <p data-caption="covers" hidden><span>Find a photo.</span> <span>Put it on the task.</span> <span>Enjoy your week.</span></p>
+              <p data-caption="plan" hidden><span>Drag a task onto your day.</span> <span>Move the whole afternoon.</span> <span>Get it done.</span></p>
+              <p data-caption="goals" hidden><span>Log your progress.</span> <span>Reach a milestone.</span> <span>Finish the next step.</span></p>
+              <p data-caption="weather" hidden><span>See the rain coming.</span> <span>Find the sunny day.</span> <span>Move your walk there.</span></p>
+              <p data-caption="tasks" hidden><span>Keep the details together.</span> <span>Size the pictures.</span> <span>Break it into subtasks.</span></p>
+              <p data-caption="google" hidden><span>Show your meetings.</span> <span>Add the family's plans.</span> <span>Hide what you don't need.</span></p>
+              <!-- Once the visitor has pressed into the app (features.ts). -->
+              <p data-caption="yours" hidden>
+                <strong>It's yours now.</strong> <span class="yours-tips">Drag a task, press <kbd data-mod-key="K">⌘K</kbd>, tick something off.</span>
+                <a class="button small" href="/app/signup">Start free</a>
+              </p>
             </div>
           </div>
         </div>

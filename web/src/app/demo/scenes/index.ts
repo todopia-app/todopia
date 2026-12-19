@@ -7,7 +7,7 @@ import { createStage, Stopped } from "./stage";
 
 // The scenes of the landing's Features (owner 2026-12-19): `/app/demo#scene=<id>` is the live demo with a seed of its own,
 // which plays one feature in the real app and gives itself to the visitor on a press. The landing frames it and talks to it
-// (`src/landing/features.ts`): it hears `ready`, `look` (where a phone's camera goes), `zoom` (what it brings close) and `done`; it says `play` and `stop`.
+// (`src/landing/features.ts`): it hears `ready`, `look` (where a phone's camera goes), `zoom` (what it brings close), `step` (which part of its caption it shows) and `done`; it says `play` and `stop`.
 
 export interface DemoScene {
   /** The calendar's left day, from today. */
@@ -64,7 +64,7 @@ export function openScene(id: string): DemoScene | undefined {
     begin() {
       const stop = new AbortController();
       const apple = isApplePlatform();
-      const stage = createStage({ signal: stop.signal, apple, onlook: (x) => tell({ look: x }), onzoom: (zoom) => tell({ zoom }) });
+      const stage = createStage({ signal: stop.signal, apple, onlook: (x) => tell({ look: x }), onzoom: (zoom) => tell({ zoom }), onstep: (step) => tell({ step }) });
       let playing = false;
       stop.signal.addEventListener("abort", () => stage.strike());
       window.addEventListener("message", (e) => {
@@ -89,6 +89,13 @@ export function openScene(id: string): DemoScene | undefined {
         tell({ key: e.key });
       };
       window.addEventListener("keydown", key, { capture: true });
+      // Nobody asked a scene for a sound (the browser would allow it after a click on a tab): the app's own come with a press.
+      for (const kind of [AudioScheduledSourceNode, AudioBufferSourceNode]) {
+        const { start } = kind.prototype;
+        kind.prototype.start = function (...when: []) {
+          if (!playing || stop.signal.aborted) start.apply(this, when);
+        };
+      }
       // The visitor's pointer passes over a scene without a trace; a press takes the app, and works.
       for (const type of ["pointermove", "pointerover", "pointerout", "pointerenter", "pointerleave", "mousemove", "mouseover", "mouseout", "mouseenter", "mouseleave"]) {
         window.addEventListener(type, (e) => e.isTrusted && playing && !stop.signal.aborted && e.stopImmediatePropagation(), { capture: true });

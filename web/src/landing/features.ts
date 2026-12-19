@@ -7,10 +7,11 @@
 // a theme's swatch, and the scenes after it play in that theme. With reduced motion nothing plays; the app stands ready.
 
 import { demoHands } from "./demo-frame";
-import { room, toReveal } from "./reveal";
+import { toReveal } from "./reveal";
+import { settleOn } from "./settle";
 
 /** The tabs in their order, and about how long each scene plays (the line under its tab; the scene itself says when it is over). */
-const SCENES = { shortcuts: 13_400, covers: 10_600, plan: 15_700, goals: 12_200, weather: 9600, tasks: 17_700, google: 11_600 };
+const SCENES = { shortcuts: 9200, covers: 7800, plan: 11_600, goals: 9200, weather: 7800, tasks: 9400, google: 7600 };
 type SceneId = keyof typeof SCENES;
 const ORDER = Object.keys(SCENES) as SceneId[];
 const isScene = (id: string | undefined): id is SceneId => id !== undefined && Object.hasOwn(SCENES, id);
@@ -19,7 +20,7 @@ const isScene = (id: string | undefined): id is SceneId => id !== undefined && O
 const APP = { width: 1200, height: 750 };
 const MIN_SCALE = 0.62;
 /** A finished scene is looked at for this long; the next one loads meanwhile. */
-const REST_MS = 1700;
+const REST_MS = 1100;
 /** The keys that scroll a page, by how much of its height: the app in the stage never keeps them from the page. */
 const SCROLLS: Readonly<Record<string, number>> = { ArrowDown: 0.1, ArrowUp: -0.1, PageDown: 0.9, PageUp: -0.9, " ": 0.9 };
 
@@ -42,6 +43,7 @@ interface Said {
   look?: number;
   zoom?: Zoom | null;
   key?: string;
+  step?: number;
 }
 
 const root = document.querySelector<HTMLElement>("[data-features]");
@@ -186,7 +188,14 @@ if (root && stage) {
         tablist.scrollTo({ left: tab.offsetLeft - (tablist.clientWidth - tab.offsetWidth) / 2, behavior: calm.matches ? "auto" : "smooth" });
       }
     }
-    for (const caption of captions) caption.hidden = caption.dataset.caption !== id;
+    caption(id);
+  };
+  /** Shows what the window does: the scene's caption with the `step` it is at lit, or that the app is the visitor's. */
+  const caption = (id: SceneId | "yours", step = 0) => {
+    for (const c of captions) {
+      c.hidden = c.dataset.caption !== id;
+      if (!c.hidden && id !== "yours") [...c.children].forEach((part, i) => part.classList.toggle("now", i === step));
+    }
   };
 
   const light = (on: boolean) => box.classList.toggle("lit", on);
@@ -196,7 +205,7 @@ if (root && stage) {
     const b = box.getBoundingClientRect();
     const top = tablist.getBoundingClientRect().top;
     const bottom = captions[0]!.parentElement!.getBoundingClientRect().bottom;
-    const by = bottom - top <= room() ? toReveal(top, bottom) : toReveal(b.top, b.bottom);
+    const by = bottom - top <= window.innerHeight ? toReveal(top, bottom) : toReveal(b.top, b.bottom);
     if (!by) return;
     if (ownGlide && !calm.matches) hands.glideBy(by);
     else window.scrollBy({ top: by, behavior: calm.matches ? "instant" : "smooth" });
@@ -209,15 +218,22 @@ if (root && stage) {
     clearTimeout(timer);
     root.classList.remove("auto", "playing");
     tell(shown, "stop");
+    caption("yours");
   };
   const hands = demoHands(box, {
     taken: take,
-    reveal: (ownGlide) => {
+    reveal: () => {
       // Not before the press ends: the app would move under it.
       zoom(null);
-      focus(ownGlide);
+      focus();
     },
+    wheel: (e) => settle.wheel(e),
   });
+  /** The tabs, the window and its caption: where the page settles when the visitor scrolls to them. */
+  const settle = settleOn(
+    () => ({ top: tablist.getBoundingClientRect().top, bottom: captions[0]!.parentElement!.getBoundingClientRect().bottom }),
+    () => calm.matches,
+  );
 
   const pick = (id: SceneId) => {
     auto = false;
@@ -267,6 +283,7 @@ if (root && stage) {
       if (e.data.zoom !== undefined) zoom(e.data.zoom);
       if (e.data.done) ended();
       if (e.data.key) keyed(e.data.key);
+      if (e.data.step !== undefined) caption(current, e.data.step);
     }
   });
   /** A key the visitor pressed while the scene held the focus: it is the page's. */
@@ -303,6 +320,16 @@ if (root && stage) {
   });
   new ResizeObserver(fit).observe(stage);
   fit();
+
+  // The top bar leaves the screen to the demo and comes back, narrower, once the visitor has read past it (owner 2026-12-19).
+  const bar = document.querySelector(".top");
+  new IntersectionObserver((entries) => bar?.classList.toggle("back", !entries.at(-1)!.isIntersecting), {
+    // All that is below the window counts as seen: only a demo above it is read past, a jump back to the top included.
+    rootMargin: "0px 0px 1000000px 0px",
+  }).observe(root);
+
+  const apple = /^(mac|iphone|ipad)/i.test(navigator.platform);
+  if (!apple) for (const k of root.querySelectorAll<HTMLElement>("[data-mod-key]")) k.textContent = `Ctrl ${k.dataset.modKey}`;
 
   select(current);
   root.classList.toggle("auto", !calm.matches);

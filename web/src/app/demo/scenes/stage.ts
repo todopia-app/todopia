@@ -37,6 +37,8 @@ interface StageOptions {
   signal: AbortSignal;
   apple: boolean;
   onlook: (x: number) => void;
+  /** The scene comes to the `n`th thing its caption names. */
+  onstep: (n: number) => void;
   onzoom: (to: (Point & { k: number; w: number; phone?: number }) | null) => void;
 }
 
@@ -46,7 +48,7 @@ export type Stage = ReturnType<typeof createStage>;
  * The stage of one scene. `apple`: the platform's `mod` is ⌘, else Ctrl. `signal` stops it: every wait throws `Stopped`.
  * `onzoom` hears what to bring close (the landing's camera); `onlook` hears where to look: at the pointer, or where `look` says (the landing's camera on a phone).
  */
-export function createStage({ signal, apple, onlook, onzoom }: StageOptions) {
+export function createStage({ signal, apple, onlook, onzoom, onstep }: StageOptions) {
   const cursor = document.createElement("div");
   cursor.className = "scene-cursor";
   cursor.innerHTML = ARROW;
@@ -179,6 +181,8 @@ export function createStage({ signal, apple, onlook, onzoom }: StageOptions) {
   const stage = {
     at,
     wait: (ms: number) => during(ms),
+
+    step: onstep,
 
     /** Brings the camera `k` times closer to the middle of `to`, smoothly, while the scene goes on, with `w` px of the app around
      *  it still in view on a phone, which looks at `phone` (an x) when it cannot hold all of it; nothing: back to the whole app. */

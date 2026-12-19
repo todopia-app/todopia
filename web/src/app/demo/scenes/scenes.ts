@@ -23,6 +23,8 @@ export const PICTURE_URL = "https://images.unsplash.com/photo-1653580978823-2f08
 const calendar = () => document.querySelector<HTMLElement>('[aria-label="Calendar"]')!;
 const card = (title: string) => () => named("[aria-label]", `${title}, …`, calendar());
 const button = (name: string) => () => named("button, [role=button]", name);
+/** A task's row in the lists. */
+const row = (title: string) => () => named("button, [role=treeitem], [role=button]", `${title}…`);
 const item = (name: string) => () => named("[role=menuitem]", name);
 const box = (name: string) => () => named('[role=checkbox], input[type="checkbox"]', name);
 const dialog = () => [...document.querySelectorAll<HTMLElement>("[role=dialog]")].find((e) => e.checkVisibility())!;
@@ -80,51 +82,67 @@ export const SCENES = {
   plan: {
     from: 0,
     seed: (s) => clearAfternoon(s, 3),
-    ready: (s) => bring(s, "Long walk", 200),
+    async ready(s) {
+      await bring(s, "Long walk", 200);
+      // A touch screen's rows are taller: the task may stand below the window.
+      const lists = scroller(await s.see(button("Inbox")));
+      for (let i = 0; i < 12 && !((row("Expense report")()?.getBoundingClientRect().bottom ?? Infinity) < innerHeight - 24); i++) {
+        lists.scrollTop += 80;
+        await s.wait(60);
+      }
+    },
     async play(s, mod) {
       const title = "Expense report";
       const a = (await s.see(card("Long walk"))).getBoundingClientRect();
       const dentist = (await s.see(card("Dentist"))).getBoundingClientRect();
-      const row = (await s.see(() => named("button, [role=treeitem], [role=button]", `${title}…`))).getBoundingClientRect();
+      const from = (await s.see(row(title))).getBoundingClientRect();
       const hour = (dentist.height / 45) * 60;
-      await s.wait(300);
-      await s.glide(row.x + Math.min(90, row.width / 2), row.y + row.height / 2, 700);
-      await s.wait(150);
+      s.step(0);
+      await s.wait(100);
+      await s.glide(from.x + Math.min(90, from.width / 2), from.y + from.height / 2, 550);
+      await s.wait(100);
       // Quickly past the calendar's edge, where a held task would turn the days.
       s.down();
       await s.wait(110);
-      await s.glide(a.x + a.width * 2.1, dentist.bottom + hour * 1.2, 420);
-      await s.glide(a.x + a.width * 0.45, dentist.bottom + hour * 0.32, 700);
-      await s.wait(260);
+      await s.glide(a.x + a.width * 2.1, dentist.bottom + hour * 1.2, 400);
+      await s.glide(a.x + a.width * 0.45, dentist.bottom + hour * 0.32, 600);
+      await s.wait(150);
       s.up();
-      await s.wait(600);
-      const placed = (await s.see(card(title))).getBoundingClientRect();
-      s.zoom(placed, 1.8);
-      await s.glide(placed.x + placed.width / 2, placed.bottom - 3, 450);
-      await s.wait(200);
-      await s.drag(placed.x + placed.width / 2, placed.y + hour * 1.5 - 3, 800);
-      await s.wait(900);
-      s.zoom();
-
-      await s.glide(a.right - 3, a.y - 6, 800);
-      s.caps(mod === "⌘" ? "⌥ Option" : "Alt");
       await s.wait(650);
+
+      s.step(1);
+      await s.glide(a.right - 3, a.y - 6, 500);
+      s.caps(mod === "⌘" ? "⌥ Option" : "Alt");
+      await s.wait(450);
       s.hold({ alt: true });
       s.down();
       const z = (await s.see(card("Dinner with friends"))).getBoundingClientRect();
-      await s.glide(a.x + 12, Math.min(z.y + 40, innerHeight - 90), 1300);
-      await s.wait(500);
+      await s.glide(a.x + 12, Math.min(z.y + 40, innerHeight - 90), 850);
+      await s.wait(250);
       s.up();
       s.hold({ alt: false });
-      await s.wait(800);
+      await s.wait(350);
       s.caps();
       const b = (await s.see(card("Long walk"))).getBoundingClientRect();
-      await s.glide(b.x + b.width * 0.6, b.y + 60, 700);
-      await s.wait(150);
-      await s.drag(b.x + b.width * 2.65, b.y + 60, 1200);
-      await s.wait(400);
+      await s.glide(b.x + b.width * 0.6, b.y + 60, 450);
+      await s.wait(80);
+      await s.drag(b.x + b.width * 2.65, b.y + 60, 850, 180);
+      await s.wait(550);
+
+      // The good part: today's tasks done one after another, each with its sparks.
+      s.step(2);
+      s.key("Escape");
+      const done = ["Lunch with Anna", "Send the weekly report"].map((t) => box(`Complete ${t}`)()!);
+      const first = done[0]!.getBoundingClientRect();
+      s.zoom({ x: first.x + 110, y: first.y + 50 }, 2.7, 300);
+      for (const [n, e] of done.entries()) {
+        // By its corner: the pointer does not cover the sparks.
+        await s.click(e, { ms: n ? 400 : 900, dx: first.width - 2, dy: first.height - 1 });
+        await s.wait(n ? 1000 : 450);
+      }
+      s.zoom();
       await s.away(700);
-      await s.wait(1800);
+      await s.wait(300);
     },
   },
 
@@ -134,31 +152,34 @@ export const SCENES = {
     server: true,
     ready: (s) => bring(s, "Dinner with friends", 470),
     async play(s) {
+      s.step(0);
       await s.wait(100);
-      await s.click(await s.see(card("Dinner with friends")), { dx: 80, dy: 16, ms: 500 });
-      await s.click(await s.see(() => named("button", "More actions", dialog())), { ms: 400 });
-      await s.click(await s.see(item("Set cover…")), { ms: 350, dx: 50 });
+      await s.click(await s.see(card("Dinner with friends")), { dx: 80, dy: 16, ms: 450 });
+      await s.click(await s.see(() => named("button", "More actions", dialog())), { ms: 350 });
+      await s.click(await s.see(item("Set cover…")), { ms: 300, dx: 50 });
       const photos = (await s.see(() => document.querySelector('[aria-label="Photos"]'))).getBoundingClientRect();
       const editor = dialog().getBoundingClientRect();
       // Both windows, the photos and the task they go on.
       const middle = (Math.min(photos.left, editor.left) + Math.max(photos.right, editor.right)) / 2;
       s.zoom({ x: middle, y: photos.y + photos.height / 2 - 30 }, 1.5, 390, photos.x + photos.width / 2);
       await s.see(() => document.querySelector('[aria-label="Photos"] button'));
-      await s.wait(450);
-      await s.type("pizza", 90);
-      await s.wait(1000);
-      await s.click(await s.see(() => document.querySelectorAll('[aria-label="Photos"] button')[4]), { ms: 600 });
+      await s.wait(250);
+      await s.type("pizza", 80);
+      await s.wait(850);
+      s.step(1);
+      await s.click(await s.see(() => document.querySelectorAll('[aria-label="Photos"] button')[4]), { ms: 450 });
       // The cover comes on top of the task: the camera rises with it.
       s.zoom({ x: middle, y: editor.y + 100 }, 1.5, 400, editor.x + editor.width / 2);
-      await s.wait(1400);
+      await s.wait(1300);
+      s.step(2);
       s.key("Escape");
-      await s.wait(250);
+      await s.wait(150);
       s.key("Escape");
       s.zoom(card("Dinner with friends")()!, 1.9);
-      await s.away(700);
-      await s.wait(1700);
+      await s.away(600);
+      await s.wait(900);
       s.zoom();
-      await s.wait(1500);
+      await s.wait(1000);
     },
   },
 
@@ -178,18 +199,21 @@ export const SCENES = {
         .map((e) => e.getBoundingClientRect())
         .sort((a, b) => a.x - b.x);
       const walk = (await s.see(card("Long walk"))).getBoundingClientRect();
-      await s.wait(250);
+      s.step(0);
+      await s.wait(100);
       s.zoom({ x: (days[1]!.right + days[2]!.right) / 2, y: 0 }, 2.4, 400);
-      await s.glide(days[1]!.x + days[1]!.width / 2, days[1]!.y + 3, 900);
-      await s.wait(1600);
-      await s.glide(days[2]!.x + days[2]!.width / 2, days[2]!.y + 3, 700);
-      await s.wait(1400);
+      await s.glide(days[1]!.x + days[1]!.width / 2, days[1]!.y + 3, 850);
+      await s.wait(1250);
+      s.step(1);
+      await s.glide(days[2]!.x + days[2]!.width / 2, days[2]!.y + 3, 550);
+      await s.wait(1150);
+      s.step(2);
       s.zoom();
       await s.glide(walk.x + walk.width * 0.55, walk.y + 40, 700);
-      await s.wait(150);
-      await s.drag(walk.x + walk.width * 1.6, walk.y + 160, 900);
-      await s.away(700);
-      await s.wait(1800);
+      await s.wait(120);
+      await s.drag(walk.x + walk.width * 1.6, walk.y + 160, 800);
+      await s.away(600);
+      await s.wait(900);
     },
   },
 
@@ -197,24 +221,30 @@ export const SCENES = {
   goals: {
     from: -1,
     async play(s) {
-      await s.wait(100);
-      await s.click(await s.see(() => named("button, [role=button], a", "Read 24 books…")), { ms: 550 });
+      s.step(0);
+      await s.wait(50);
+      await s.click(await s.see(() => named("button, [role=button], a", "Read 24 books…")), { ms: 500 });
       await s.see(() => document.querySelector('[aria-labelledby="goal-page-title"]'));
       s.look(300);
-      await s.wait(1100);
+      await s.wait(700);
       s.look(620);
-      await s.press("l", ["L"], {}, 500);
+      await s.press("l", ["L"], {}, 300, 400);
       const field = await s.see(() => document.querySelector<HTMLInputElement>("[role=dialog] input"));
       (field as HTMLInputElement).select();
       s.zoom(field, 1.9);
       await s.type("18", 150);
-      await s.wait(700);
+      await s.wait(500);
+      s.step(1);
       s.zoom();
-      await s.press("Enter", ["Enter"], {}, 700);
-      await s.wait(3400);
+      await s.press("Enter", ["Enter"], {}, 500, 350);
+      await s.wait(2500);
+      // The celebration closes by itself a little later; a press closes it now.
+      named("[role=status]", "Celebration…")?.click();
+      await s.wait(350);
+      s.step(2);
       s.look(300);
-      await s.click(await s.see(() => named('input[type="checkbox"]', 'Complete Finish "Deep Work"…', document.querySelector('[aria-labelledby="goal-page-title"]')!)), { ms: 800 });
-      await s.wait(2000);
+      await s.click(await s.see(() => named('input[type="checkbox"]', 'Complete Finish "Deep Work"…', document.querySelector('[aria-labelledby="goal-page-title"]')!)), { ms: 650 });
+      await s.wait(1300);
     },
   },
 
@@ -245,50 +275,42 @@ export const SCENES = {
     },
     async ready(s) {
       await s.click(await s.see(() => named("button, [role=treeitem], [role=button]", "Trip to Lisbon…")), { ms: 1 });
-      await s.click(await s.see(() => named("button", "Expand", dialog())), { ms: 1 });
+      // Not by the pointer: a touch screen's taller editor has the button below the window.
+      (await s.see(() => named("button", "Expand", dialog()))).click();
       await s.see(() => document.querySelector(".att-image img[src]"));
       await s.glide(innerWidth * 0.6, innerHeight + 40, 1);
       await s.wait(400);
     },
     async play(s) {
-      const heading = await s.see(() => named("[role=dialog] h1", "Budget…"));
-      const h = heading.getBoundingClientRect();
-      const fold = () => heading.querySelector("button") ?? named("[role=dialog] h1", "Budget…")!.querySelector("button")!;
+      const page = scroller(await s.see(() => named("[role=dialog] h1", "Budget…")));
       s.look(540);
-      await s.wait(500);
-      await s.glide(h.x + 40, h.y + h.height / 2, 700);
-      s.zoom({ x: h.x + 230, y: h.y + 40 }, 1.7, 480);
-      await s.click(fold(), { ms: 450 });
-      await s.wait(1200);
-      await s.click(fold(), { ms: 80 });
-      await s.wait(900);
-      s.zoom();
-      const page = scroller(heading);
-      await s.scroll(page, 330, 800);
-      await s.wait(200);
+      s.step(0);
+      await s.wait(700);
+      await s.scroll(page, 330, 700);
+      s.step(1);
       const picture = document.querySelector(".att-image")!;
       const column = picture.parentElement!.clientWidth;
       await s.click(picture, { ms: 600 });
-      await s.wait(350);
+      await s.wait(200);
       const edge = (await s.see(() => document.querySelector(".att-handle-right"))).getBoundingClientRect();
-      await s.glide(edge.x + edge.width / 2, edge.y + edge.height / 2, 450);
-      await s.wait(150);
-      await s.drag(edge.x + column * 0.6, edge.y + edge.height / 2, 1200, 200);
-      await s.wait(800);
-      await s.scroll(page, 900, 900);
+      await s.glide(edge.x + edge.width / 2, edge.y + edge.height / 2, 350);
+      await s.wait(100);
+      await s.drag(edge.x + column * 0.6, edge.y + edge.height / 2, 900, 150);
+      await s.wait(450);
+      s.step(2);
+      await s.scroll(page, 900, 600);
       const hotel = await s.see(() => named('input[type="checkbox"]', "Complete Book the hotel", dialog()));
       const at = hotel.getBoundingClientRect();
       s.zoom({ x: at.x + 250, y: at.y + 20 }, 1.8, 520);
-      await s.click(hotel, { ms: 800 });
-      await s.wait(600);
-      await s.click(await s.see(() => named("input", "Add subtask", dialog())), { ms: 500, dx: 40 });
-      await s.wait(250);
-      await s.type("Day trip to Sintra", 65);
+      await s.click(hotel, { ms: 700 });
+      await s.wait(400);
+      await s.click(await s.see(() => named("input", "Add subtask", dialog())), { ms: 350, dx: 40 });
+      await s.type("Day trip to Sintra", 45);
       s.key("Enter");
-      await s.wait(900);
+      await s.wait(700);
       s.zoom();
       await s.away(600);
-      await s.wait(1600);
+      await s.wait(800);
     },
   },
 
@@ -298,30 +320,32 @@ export const SCENES = {
     from: -1,
     ready: (s) => bring(s, "Lunch with Anna", 330),
     async play(s, mod) {
+      s.step(0);
       s.look(600);
-      await s.wait(150);
-      await s.press("k", [mod, "K"], { mod: true }, 350, 380);
+      await s.wait(100);
+      await s.press("k", [mod, "K"], { mod: true }, 300, 350);
       const query = (await s.see(() => document.querySelector("[role=dialog] input, [role=combobox]"))).getBoundingClientRect();
       s.zoom({ x: 600, y: query.y + 90 }, 1.7, 540);
-      await s.type("christmas", 75);
+      await s.type("christmas", 65);
       await s.see(() => named("[role=option]", "Theme: Christmas…"));
-      await s.wait(200);
+      await s.wait(150);
       s.caps("Enter");
-      await s.wait(350);
+      await s.wait(300);
       // Out as the theme changes: all of the app turns at once.
       s.zoom();
-      await s.press("Enter", ["Enter"], {}, 700, 120);
-      await s.wait(1500);
+      await s.press("Enter", ["Enter"], {}, 600, 120);
+      await s.wait(900);
+      s.step(1);
       s.look();
       const today = new Date();
       const names = [...document.querySelectorAll<HTMLElement>('button[aria-label^="Select tasks on "]')].filter((e) => e.getAttribute("aria-label")!.includes(` ${today.getDate()} `));
-      await s.click(names.find((e) => e.checkVisibility())!, { ms: 750, dx: 22 });
-      await s.wait(700);
-      await s.press("Backspace", ["Delete"], {}, 1700);
-      await s.wait(200);
-      await s.press("z", [mod, "Z"], { mod: true }, 1900);
-      await s.away(600);
-      await s.wait(900);
+      await s.click(names.find((e) => e.checkVisibility())!, { ms: 600, dx: 22 });
+      await s.wait(300);
+      await s.press("Backspace", ["Delete"], {}, 1000, 450);
+      s.step(2);
+      await s.press("z", [mod, "Z"], { mod: true }, 1300, 450);
+      await s.away(500);
+      await s.wait(500);
     },
   },
 
@@ -330,20 +354,24 @@ export const SCENES = {
     from: -1,
     ready: (s) => bring(s, "Send the weekly report", 300),
     async play(s) {
-      await s.wait(300);
-      await s.click(await s.see(button("Calendars")), { ms: 750 });
-      await s.wait(450);
-      for (const name of ["Meetings", "Family", "Birthdays", "Football"]) {
-        await s.click(await s.see(box(name)), { ms: 450 });
-        await s.wait(600);
-      }
-      await s.click(await s.see(box("Football")), { ms: 80 });
+      s.step(0);
+      await s.wait(100);
+      await s.click(await s.see(button("Calendars")), { ms: 650 });
+      await s.wait(250);
+      await s.click(await s.see(box("Meetings")), { ms: 400 });
       await s.wait(700);
+      s.step(1);
+      for (const name of ["Family", "Birthdays", "Football"]) {
+        await s.click(await s.see(box(name)), { ms: 300 });
+        await s.wait(400);
+      }
+      await s.wait(300);
+      s.step(2);
       await s.click(await s.see(box("Football")), { ms: 80 });
       await s.wait(600);
       s.key("Escape");
-      await s.away(800);
-      await s.wait(1800);
+      await s.away(700);
+      await s.wait(1000);
     },
   },
 } satisfies Record<string, Scene> as Record<string, Scene>;

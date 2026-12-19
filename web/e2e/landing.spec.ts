@@ -377,13 +377,12 @@ test("a swatch repaints the framed demo without reloading it: the visitor's task
   await expect(demo.getByText("Made before the swatch").first()).toBeVisible();
 });
 
-/** The framed demo is wholly in view under the sticky top bar, and the keyboard focus is in it (the demo is taken). */
+/** The framed demo is wholly in view, and the keyboard focus is in it (the demo is taken). */
 async function demoTaken(page: import("@playwright/test").Page): Promise<boolean> {
   return page.evaluate(() => {
     const frame = document.querySelector<HTMLIFrameElement>('iframe[name="demo"]')!;
     const r = frame.getBoundingClientRect();
-    const bar = document.querySelector<HTMLElement>(".top")?.getBoundingClientRect().bottom ?? 0;
-    return r.top >= bar - 1 && r.bottom <= window.innerHeight + 1 && document.activeElement === frame;
+    return r.top >= -1 && r.bottom <= window.innerHeight + 1 && document.activeElement === frame;
   });
 }
 
@@ -650,6 +649,8 @@ test("the demo's tabs: the live app plays the picked one, which stays, and a pre
   await expect(tab("Goals")).toHaveAttribute("aria-selected", "true");
   await expect(features.locator("[data-caption]:visible")).toHaveCount(1);
   await expect(features.locator("[data-caption=goals]")).toBeVisible();
+  // One step of it is lit, and the light goes on with the scene.
+  await expect(features.locator("[data-caption=goals] .now")).toHaveText("Reach a milestone.", { timeout: 15000 });
   const app = stage.frameLocator("iframe.on");
   await expect(app.getByRole("heading", { name: "Read 24 books" })).toBeVisible({ timeout: 15000 });
 
@@ -662,6 +663,10 @@ test("the demo's tabs: the live app plays the picked one, which stays, and a pre
   // The press that takes the app is also the app's own: it opens the goal.
   await app.getByText("Read 24 books").first().click();
   await expect(features.locator(".demo")).toHaveClass(/\bengaged\b/);
+  // What is under it says so, with the way to keep it.
+  const yours = features.locator("[data-caption=yours]");
+  await expect(yours).toBeInViewport({ ratio: 1 });
+  await expect(yours.getByRole("link", { name: "Start free" })).toHaveAttribute("href", /^\/app\/signup/);
   // Whole again for the visitor, whatever the camera was close to.
   const fits = () => stage.evaluate((el) => Math.round(el.querySelector("iframe.on")!.getBoundingClientRect().width - el.getBoundingClientRect().width));
   await expect.poll(async () => Math.abs(await fits())).toBeLessThanOrEqual(3);
@@ -696,6 +701,24 @@ test("the demo's tabs go on by themselves on the screen, never scroll the page, 
   await page.waitForTimeout(6000); // longer than the first scene takes to change the theme
   await expect(page.frameLocator("[data-stage] iframe.on").locator("html")).not.toHaveAttribute("data-theme", "christmas");
   await expect(tab("Shortcuts")).toHaveAttribute("aria-selected", "true");
+});
+
+// Owner 2026-12-19: the demo has the whole height of the window; the way to sign up comes back below it.
+test("the top bar scrolls away at the demo and comes back, slim, once the demo is read past", async ({ page }) => {
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await page.goto("/");
+  const start = page.getByRole("navigation", { name: "Primary" }).getByRole("link", { name: "Start free" });
+  await expect(start).toBeInViewport({ ratio: 1 });
+  const go = (sel: string) => page.locator(sel).evaluate((el) => el.scrollIntoView({ block: "center", behavior: "instant" }));
+  await go(".demo");
+  await expect(start).not.toBeInViewport();
+  const height = await page.evaluate(() => document.documentElement.scrollHeight);
+  await go("#open-source");
+  await expect(start).toBeInViewport({ ratio: 1 });
+  expect(await page.evaluate(() => document.documentElement.scrollHeight)).toBe(height);
+  await page.evaluate(() => window.scrollTo({ top: 0, behavior: "instant" }));
+  await expect(page.locator(".top")).not.toHaveClass(/\bback\b/);
+  await expect(start).toBeInViewport({ ratio: 1 });
 });
 
 test("the self-host command copies, and the footer links to /ai and /alternatives", async ({ page }) => {
@@ -753,14 +776,13 @@ test("with reduced motion the loops stand still as pictures", async ({ page }) =
   expect(await tile.locator("video").evaluate((v: HTMLVideoElement) => v.paused)).toBe(true);
 });
 
-/** The demo's frame stands whole between the sticky top bar and the bottom of the window, and the page is at rest. */
+/** The demo's frame stands whole in the window, and the page is at rest. */
 async function expectRevealed(page: Page) {
   const pageTop = () => page.evaluate(() => window.scrollY);
   const height = page.viewportSize()!.height;
   const revealed = async () => {
     const r = (await page.locator(".demo").boundingBox())!;
-    const bar = (await page.locator(".top").boundingBox())!;
-    return r.y >= bar.y + bar.height - 1 && r.y + r.height <= height + 1;
+    return r.y >= -1 && r.y + r.height <= height + 1;
   };
   // The glide may start a few frames after the press ends: wait for the frame to stand whole, then for the page to rest
   // (a rest check alone could pass before the glide began, make check 2026-11-30).
@@ -823,27 +845,43 @@ test("the wheel over the demo scrolls the page until a press inside; Esc gives i
   await expect.poll(pageTop).toBeGreaterThan(p);
 });
 
-// Owner 2026-11-28: a sideways wheel over the demo scrolls its days and takes it as a press does: the calendar takes the
-// wheel and the keyboard, and the page glides the whole frame into view.
-test("a sideways wheel over the demo takes it and brings it into view", async ({ page }) => {
+// Owner 2026-12-19: only a press takes the demo. A swipe that went sideways over it neither stops its show nor scrolls its days.
+test("a sideways wheel over the demo leaves it playing", async ({ page }) => {
   await page.setViewportSize({ width: 1440, height: 900 });
   await page.goto("/");
   const box = page.locator(".demo");
-  await expect(page.frameLocator('iframe[name="demo"]').getByRole("region", { name: "Calendar" })).toBeVisible();
-  // Half of the frame below the window.
-  await page.evaluate(() => {
-    const top = document.querySelector(".demo")!.getBoundingClientRect().top + window.scrollY;
-    window.scrollTo({ top: top - window.innerHeight / 2, behavior: "instant" });
-  });
+  const show = page.locator("[data-features]");
+  await box.evaluate((el) => el.scrollIntoView({ block: "center", behavior: "instant" }));
+  await expect(show).toHaveClass(/\bplaying\b/, { timeout: 15000 });
   const b = (await box.boundingBox())!;
-  await page.mouse.move(b.x + b.width * 0.4, b.y + 200);
+  await page.mouse.move(b.x + b.width * 0.4, b.y + 300);
+  await page.mouse.wheel(200, 10);
+  await page.waitForTimeout(300);
   await expect(box).not.toHaveClass(/engaged/);
-  await page.mouse.wheel(200, 0);
-  await expect(box).toHaveClass(/engaged/);
-  await expectRevealed(page);
-  // The keyboard is the demo's: Esc hands it back.
-  await page.keyboard.press("Escape");
-  await expect(box).not.toHaveClass(/engaged/);
+  await expect(show).toHaveClass(/\bplaying\b/);
+});
+
+// Owner 2026-12-19: a visitor who scrolls to the demo and rests is carried until all of it is in the middle of the window;
+// going on past it, nothing pulls them back.
+test("the demo settles in the middle of the window when the visitor scrolls to it, and lets them go", async ({ page }) => {
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await page.goto("/");
+  const show = page.locator("[data-features]");
+  await expect(page.locator(".demo iframe.on")).toBeAttached({ timeout: 15000 });
+  const gaps = () =>
+    show.evaluate((el) => [el.querySelector(".fx-tabs")!.getBoundingClientRect().top, window.innerHeight - el.querySelector(".fx-captions")!.getBoundingClientRect().bottom]);
+  await page.mouse.move(100, 300);
+  for (let i = 0; i < 4; i++) await page.mouse.wheel(0, 100);
+  await expect
+    .poll(async () => {
+      const [above, below] = await gaps();
+      return above! > 0 && below! > 0 && Math.abs(above! - below!) < 4;
+    })
+    .toBe(true);
+  const y = await page.evaluate(() => window.scrollY);
+  await page.mouse.wheel(0, 300);
+  await page.waitForTimeout(1200);
+  expect(await page.evaluate(() => window.scrollY)).toBeGreaterThanOrEqual(y + 290);
 });
 
 // Owner 2026-11-27: an Esc that finds something open in the demo (a popup, a draft, a field being typed in) only closes

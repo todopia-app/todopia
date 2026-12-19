@@ -187,6 +187,42 @@ h3 {
   -webkit-backdrop-filter: blur(14px);
 }
 
+/* The landing's bar scrolls away with the hero, so the demo has the whole height of the window; `.back` (`features.ts`) slides
+   it in again below the demo as a strip 56 px high. It sits just above the window meanwhile, so nothing moves in the page. */
+.top-demo {
+  --cut: 12px;
+  top: -81px;
+  background: none;
+  backdrop-filter: none;
+  -webkit-backdrop-filter: none;
+}
+
+.top-demo::before {
+  content: "";
+  position: absolute;
+  inset: var(--cut) 0;
+  z-index: -1;
+  border-bottom: 1px solid var(--line);
+  background: color-mix(in oklab, var(--background) 86%, transparent);
+  backdrop-filter: blur(14px);
+  -webkit-backdrop-filter: blur(14px);
+  opacity: 0;
+}
+
+.top-demo.back {
+  translate: 0 calc(81px - var(--cut));
+}
+
+.top-demo.back::before {
+  opacity: 1;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .top-demo.back {
+    transition: translate 260ms cubic-bezier(0.22, 1, 0.36, 1);
+  }
+}
+
 .bar {
   max-width: var(--page);
   margin: 0 auto;
@@ -550,6 +586,8 @@ section.chapter-left > .lead {
 
 /* The tabs of the live demo under the hero (`features.ts`): each plays a scene in the one window below them. */
 .fx-tabs {
+  position: relative;
+  z-index: 1; /* over the stars around the window */
   display: flex;
   gap: 2px;
   width: fit-content;
@@ -566,7 +604,10 @@ section.chapter-left > .lead {
 .fx-tabs [role="tab"] {
   position: relative;
   flex: none;
-  padding: 10px 18px;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 10px 16px;
   border: 0;
   border-radius: 9999px;
   background: none;
@@ -579,6 +620,27 @@ section.chapter-left > .lead {
   transition:
     color 160ms ease,
     background-color 160ms ease;
+}
+
+.fx-tabs svg {
+  flex: none;
+  width: 16px;
+  height: 16px;
+  opacity: 0.75;
+  transition: opacity 160ms ease;
+}
+
+/* The app's own line icons (`src/lib/ui/icons.ts`' grid and stroke); Google's mark is filled. */
+.fx-tabs svg:not([fill]) {
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.fx-tabs [aria-selected="true"] svg {
+  opacity: 1;
 }
 
 .fx-tabs [role="tab"]:hover,
@@ -599,7 +661,7 @@ section.chapter-left > .lead {
 .auto.playing .fx-tabs [aria-selected="true"]::after {
   content: "";
   position: absolute;
-  inset: auto 18px 4px;
+  inset: auto 16px 4px;
   height: 2px;
   border-radius: 2px;
   background: var(--eyebrow);
@@ -613,19 +675,53 @@ section.chapter-left > .lead {
   }
 }
 
+/* What the window shows, under it: the step the scene is at lit among its others. */
 .fx-captions {
   display: grid;
   align-items: center;
-  min-height: 1.5em;
-  margin: 16px auto 0;
-  color: var(--muted-foreground);
+  height: 38px;
+  margin: 12px auto 0;
+  color: color-mix(in oklab, var(--foreground) 42%, transparent);
   font-size: 18px;
-  text-wrap: balance;
+}
+
+.fx-captions span {
+  margin-inline: 5px;
+  transition: color 320ms ease;
+}
+
+.fx-captions .now {
+  color: var(--foreground);
 }
 
 .fx-captions strong {
   color: var(--foreground);
   font-weight: 600;
+}
+
+.fx-captions [data-caption="yours"]:not([hidden]) {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  animation: yours-in 420ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.fx-captions .yours-tips {
+  margin: 0 8px 0 0;
+  color: var(--muted-foreground);
+}
+
+.fx-captions kbd {
+  font: inherit;
+  color: var(--foreground);
+}
+
+@keyframes yours-in {
+  from {
+    opacity: 0;
+    translate: 0 6px;
+  }
 }
 
 .visually-hidden {
@@ -710,9 +806,15 @@ section.chapter-left > .lead {
     justify-content: flex-start;
   }
 
+  /* One step at a time. */
   .fx-captions {
-    min-height: 4.4em;
-    font-size: 16.5px;
+    height: 46px;
+    font-size: 17px;
+  }
+
+  .fx-captions span:not(.now, .yours-tips),
+  .fx-captions .yours-tips {
+    display: none;
   }
 
   .fx-marks {
@@ -984,7 +1086,8 @@ section.chapter-left > .lead {
   z-index: 2;
 }
 
-@media (max-width: 1023px) {
+/* No room beside the tabs. */
+@media (max-width: 1160px) {
   .demo-hint-row {
     display: none;
   }
@@ -1040,7 +1143,7 @@ section.chapter-left > .lead {
   isolation: isolate;
   /* The app's window is 1200 x 750, scaled to this width (`features.ts`): as wide as the page allows while the whole of it
      is seen with its tabs and caption, and never too small to read. */
-  --width: min(100vw - 2 * clamp(24px, calc(12vw - 108px), 104px), max(760px, calc((100svh - 216px) * 1.6)));
+  --width: min(100vw - 2 * clamp(24px, calc(12vw - 108px), 104px), max(760px, calc((100svh - 156px) * 1.6)));
   width: var(--width);
   margin-top: 24px;
   margin-inline: calc(50% - var(--width) / 2);
