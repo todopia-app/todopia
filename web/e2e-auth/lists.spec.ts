@@ -122,9 +122,10 @@ test("a task's menu: the quick bar first, the Priority line's radios name the cu
   await expect(menu(page)).toMatchAriaSnapshot(`
     - group "Quick actions":
       - menuitem "Complete"
-      - menuitem "Delete task"
+      - menuitem "Duplicate"
     - menuitem "Rename"
     - menuitem "Move to list…"
+    - menuitem "Delete task"
   `);
   const radios = group.getByRole("menuitemradio");
   for (const [i, name] of ["Priority: High", "Priority: Medium", "Priority: Low", "Priority: None"].entries()) {

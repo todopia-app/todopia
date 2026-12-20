@@ -176,9 +176,10 @@ test("the row's context menu: right-click and Shift+F10, Esc returns focus", asy
   const items = `
     - group "Quick actions":
       - menuitem "Complete"
-      - menuitem "Delete task"
+      - menuitem "Duplicate"
     - menuitem "Rename"
     - menuitem "Move to list…"
+    - menuitem "Delete task"
   `;
   await title.click({ button: "right" });
   await expect(menu).toMatchAriaSnapshot(items);
