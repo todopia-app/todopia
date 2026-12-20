@@ -121,14 +121,38 @@ function actions(/** @type {import("./pages.mjs").Todopia} */ t) {
         </div>`;
 }
 
+/** A claim's source numbers in one <sup>, so the sheet's separator stands between them. */
+const citations = (/** @type {string[]} */ ids, /** @type {Map<string, number>} */ srcNo) =>
+  `<sup>${ids.map((id) => `<a class="ref" href="#src-${srcNo.get(id)}" aria-label="Source ${srcNo.get(id)}">${srcNo.get(id)}</a>`).join("")}</sup>`;
+
+/** "$60 a year", or "Free" alone. */
+const perYear = (/** @type {import("./pages.mjs").Price} */ p) => `${esc(p.yearly)}${p.monthly ? " <span>a year</span>" : ""}`;
+
+/** What is happening to their app, as its own maker says it: three facts, each with its sources, and how to bring the tasks. */
+function newsSection(/** @type {Competitor} */ c, /** @type {Map<string, number>} */ srcNo) {
+  if (!c.news) return "";
+  const { title, lead, points, moving } = c.news;
+  return `      <section id="news">
+        <p class="eyebrow">What is happening</p>
+        <h2>${esc(title)}</h2>
+        <p class="lead">${esc(lead)}</p>
+        <ul class="facts">
+${points.map((p) => `          <li>\n            <h3>${esc(p.title)}</h3>\n            <p>${esc(p.text)}${citations(p.src, srcNo)}</p>\n          </li>`).join("\n")}
+        </ul>
+        <p class="note">${esc(moving.text)}<br /><a href="mailto:hello@todopia.app?subject=${encodeURIComponent(moving.subject)}">${esc(moving.ask)}</a></p>
+      </section>
+
+`;
+}
+
 /** The two prices side by side: todopia's (written once, `TODOPIA.price`) and theirs. */
 function priceSection(/** @type {Competitor} */ c, /** @type {import("./pages.mjs").Todopia} */ t, /** @type {Map<string, number>} */ srcNo) {
   const them = c.price
     .map(
       (p) => `<div class="price-plan">
-              <p class="price-big">${esc(p.yearly)} <span>a year</span></p>
-              <p class="price-alt">${esc(p.monthly)}${p.src.map((id) => `<sup><a class="ref" href="#src-${srcNo.get(id)}" aria-label="Source ${srcNo.get(id)}">${srcNo.get(id)}</a></sup>`).join("")}</p>
-              ${p.note ? `<p class="price-alt">${esc(p.note)}</p>` : ""}
+              <p class="price-big">${perYear(p)}</p>
+              <p class="price-alt">${esc(p.monthly || p.note || "")}${citations(p.src, srcNo)}</p>
+              ${p.note && p.monthly ? `<p class="price-alt">${esc(p.note)}</p>` : ""}
             </div>`,
     )
     .join("\n            ");
@@ -223,11 +247,12 @@ function others(/** @type {Competitor[]} */ all, /** @type {HeadToHead[]} */ pai
 `;
 }
 
-/** The sources a page cites, numbered by first use: the table's rows, then the prices. */
+/** The sources a page cites, numbered by first use: the news, the table's rows, then the prices. */
 function sourceNumbers(/** @type {Competitor} */ c) {
   /** @type {Map<string, number>} */
   const srcNo = new Map();
   const add = (/** @type {string[] | undefined} */ ids) => ids?.forEach((id) => srcNo.has(id) || srcNo.set(id, srcNo.size + 1));
+  for (const p of c.news?.points ?? []) add(p.src);
   for (const r of c.rows) add(r.them.src);
   for (const p of c.price) add(p.src);
   return srcNo;
@@ -296,9 +321,7 @@ export function renderHeadToHead(
   const b = competitor(all, h.b);
   const srcNo = pairSourceNumbers(h, all);
   const read = days([a.checked, b.checked, h.checked]);
-  // One <sup> for a claim's sources, so the sheet's separator stands between their numbers.
-  const refs = (/** @type {string[]} */ ids) =>
-    `<sup>${ids.map((id) => `<a class="ref" href="#src-${srcNo.get(id)}" aria-label="Source ${srcNo.get(id)}">${srcNo.get(id)}</a>`).join("")}</sup>`;
+  const refs = (/** @type {string[]} */ ids) => citations(ids, srcNo);
   const pick = (/** @type {Competitor} */ c, /** @type {import("./pages.mjs").Reason[]} */ reasons) => `<article class="pick-card">
             <h3>Pick ${esc(c.name)} if…</h3>
             <ul>
@@ -444,7 +467,7 @@ export function renderCompare(/** @type {Competitor} */ c, /** @type {import("./
         ${demoWindow(c.scenes)}
       </section>
 
-      <section id="side-by-side">
+${newsSection(c, srcNo)}      <section id="side-by-side">
         <p class="eyebrow">At a glance</p>
         <h2>todopia and ${esc(c.name)}, side by side</h2>
         <div class="versus-wrap">
@@ -521,7 +544,7 @@ ${cells.join("\n")}
     ...all.map((c) => card(c.slug, `todopia vs ${c.name}`, c.card)),
     ...pairs.map((h) => card(h.slug, pairName(h, all), h.card)),
   ].join("\n");
-  const checked = [...new Set(all.map((c) => c.checked))].map(longDate).join(", ");
+  const checked = days(all.map((c) => c.checked));
   return `${head({ title: x.title, description: x.description, path: "/alternatives", demo: true })}
     <main class="compare">
       <section class="hero">
@@ -541,7 +564,7 @@ ${cards}
 
       <section id="side-by-side">
         <p class="eyebrow">At a glance</p>
-        <h2>Seven planners, side by side</h2>
+        <h2>Eight planners, side by side</h2>
         <div class="versus-wrap">
           <table class="versus wide">
             <thead>

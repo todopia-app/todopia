@@ -1,0 +1,308 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="color-scheme" content="dark light" />
+    <title>todopia vs Microsoft To Do — an open-source Microsoft To Do alternative</title>
+    <meta name="description" content="The Microsoft To Do apps retire on June 30, 2027. What Microsoft says will happen to your lists, and how todopia compares: tasks on an hourly calendar, open source." />
+    <link rel="icon" type="image/png" sizes="64x64" href="/favicon.png" />
+    <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
+    <link rel="canonical" href="https://todopia.app/vs/microsoft-to-do" />
+    <meta property="og:type" content="website" />
+    <meta property="og:site_name" content="todopia" />
+    <meta property="og:url" content="https://todopia.app/vs/microsoft-to-do" />
+    <meta property="og:title" content="todopia vs Microsoft To Do — an open-source Microsoft To Do alternative" />
+    <meta property="og:description" content="The Microsoft To Do apps retire on June 30, 2027. What Microsoft says will happen to your lists, and how todopia compares: tasks on an hourly calendar, open source." />
+    <meta property="og:image" content="https://todopia.app/landing/og.jpg" />
+    <meta property="og:image:width" content="1200" />
+    <meta property="og:image:height" content="630" />
+    <meta name="twitter:card" content="summary_large_image" />
+    <link rel="stylesheet" href="/src/landing/compare.css" />
+  </head>
+  <body>
+    <header class="top top-demo">
+      <div class="bar">
+        <a class="brand" href="/">
+          <img src="/logo.webp" alt="" width="28" height="28" />
+          <span>todopia</span>
+        </a>
+        <nav>
+          <a href="/alternatives">Compare</a>
+          <a href="/#pricing">Pricing</a>
+          <a href="/app/signin">Sign in</a>
+          <a class="button small" href="/app/signup">Start free</a>
+        </nav>
+      </div>
+    </header>
+
+    <main class="compare">
+      <section class="hero">
+        <p class="eyebrow">todopia vs Microsoft To Do</p>
+        <h1><span class="hero-quiet">The open-source</span> <br />Microsoft To Do alternative</h1>
+        <p class="lead hero-lead">The To Do apps retire on June 30, 2027. Give your tasks a new home: your calendar.</p>
+        <div class="actions">
+          <a class="button" href="/app/signup">Start free trial</a>
+          <a class="button outline" href="/#pricing">Lifetime Pro from $49</a>
+        </div>
+        <p class="promise">Free for 14 days, no card.</p>
+        <div class="show" data-features>
+          <div class="fx-tabs" role="tablist" aria-label="Features">
+            <button type="button" role="tab" id="tab-plan" aria-controls="fx-panel" aria-selected="true" data-scene="plan"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="4" width="18" height="18" rx="2" /><path d="M16 2v4M8 2v4M3 10h18" /></svg>Plan</button>
+            <button type="button" role="tab" id="tab-tasks" aria-controls="fx-panel" aria-selected="false" tabindex="-1" data-scene="tasks"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="4" /><path d="m8 12 3 3 5-6" /></svg>Tasks</button>
+            <button type="button" role="tab" id="tab-covers" aria-controls="fx-panel" aria-selected="false" tabindex="-1" data-scene="covers"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="2" /><circle cx="8.5" cy="8.5" r="1.5" /><path d="m21 15-5-5L5 21" /></svg>Covers</button>
+            <button type="button" role="tab" id="tab-goals" aria-controls="fx-panel" aria-selected="false" tabindex="-1" data-scene="goals"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m8 3 4 8 5-5 5 15H2L8 3z" /></svg>Goals</button>
+          </div>
+          <div id="fx-panel" role="tabpanel">
+            <!-- The demo in a frame: a bezel lit from above and below, framed by a faint ambient glow and micro-stars. -->
+            <div class="demo-stage">
+              <div class="demo-aura" aria-hidden="true"></div>
+              <div class="demo">
+                <div class="demo-screen" data-stage>
+                  <!-- The app's frames come here (features.ts); until then this is the first one's picture, without the dates. -->
+                  <picture class="demo-poster">
+                    <source srcset="/landing/demo-dark-phone.webp" media="(max-width: 767px) and (prefers-color-scheme: dark)" />
+                    <source srcset="/landing/demo-light-phone.webp" media="(max-width: 767px)" />
+                    <source srcset="/landing/demo-dark.webp" media="(prefers-color-scheme: dark)" />
+                    <img src="/landing/demo-light.webp" alt="A week in todopia: tasks as cards on the calendar" width="1200" height="750" fetchpriority="high" decoding="async" />
+                  </picture>
+                  <!-- Touch screens only: a swipe over the frame scrolls the page until a tap lifts this (demo-frame.ts). -->
+                  <button class="demo-cover" type="button"><span>Not a video. Tap to try</span></button>
+                </div>
+                <!-- A mouse's: the app playing by itself looks like a video, so this says it is none. Beside the pointer, `features.ts`. -->
+                <button class="demo-try" type="button">
+                  <svg viewBox="0 0 16 16" width="14" height="14" fill="currentColor" aria-hidden="true"><path d="M2.6 1.7 13.4 6.6c.6.3.6 1.1-.1 1.3L9 9.1 7.6 13.4c-.2.7-1 .7-1.3.1L1.7 2.6c-.3-.6.3-1.2.9-.9Z" /></svg>
+                  <span>Not a video. Click to try</span>
+                </button>
+              </div>
+            </div>
+            <div class="fx-captions">
+              <p data-caption="plan"><span>Drag a task onto your day.</span> <span>Move the whole afternoon.</span> <span>Get it done.</span></p>
+              <p data-caption="tasks" hidden><span>Keep the details together.</span> <span>Size the pictures.</span> <span>Break it into subtasks.</span></p>
+              <p data-caption="covers" hidden><span>Find a photo.</span> <span>Put it on the task.</span> <span>Enjoy your week.</span></p>
+              <p data-caption="goals" hidden><span>Log your progress.</span> <span>Reach a milestone.</span> <span>Finish the next step.</span></p>
+              <!-- Once the visitor has pressed into the app (features.ts). -->
+              <p data-caption="yours" hidden>
+                <strong>It's yours now.</strong> <span class="yours-tips">Drag a task, press <kbd data-mod-key="K">⌘K</kbd>, tick something off.</span>
+                <a class="button small" href="/app/signup">Start free</a>
+              </p>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <section id="news">
+        <p class="eyebrow">What is happening</p>
+        <h2>The To Do apps retire on June 30, 2027</h2>
+        <p class="lead">What Microsoft says, in short.</p>
+        <ul class="facts">
+          <li>
+            <h3>Every To Do app</h3>
+            <p>The web, Windows, Mac, iOS and Android apps, for work, school and personal accounts.<sup><a class="ref" href="#src-1" aria-label="Source 1">1</a></sup></p>
+          </li>
+          <li>
+            <h3>Planner is for work</h3>
+            <p>Work and school accounts get Microsoft Planner. Personal accounts need to choose another app.<sup><a class="ref" href="#src-1" aria-label="Source 1">1</a><a class="ref" href="#src-2" aria-label="Source 2">2</a></sup></p>
+          </li>
+          <li>
+            <h3>Your lists don't move</h3>
+            <p>The date itself deletes nothing, but nothing migrates either. Microsoft promises an export before then.<sup><a class="ref" href="#src-1" aria-label="Source 1">1</a></sup></p>
+          </li>
+        </ul>
+        <p class="note">There is no import from To Do yet: Microsoft has not said what its export will contain.<br /><a href="mailto:hello@todopia.app?subject=Import%20from%20Microsoft%20To%20Do">Ask us to write to you when there is one</a></p>
+      </section>
+
+      <section id="side-by-side">
+        <p class="eyebrow">At a glance</p>
+        <h2>todopia and Microsoft To Do, side by side</h2>
+        <div class="versus-wrap">
+          <table class="versus">
+            <thead>
+              <tr>
+                <th scope="col"><span class="visually-hidden">Feature</span></th>
+                <th scope="col">todopia</th>
+                <th scope="col">Microsoft To Do</th>
+              </tr>
+            </thead>
+            <tbody>
+            <tr>
+              <th scope="row">Here after June 2027</th>
+              <td><span class="mark yes" aria-hidden="true">✓</span><span class="visually-hidden">Yes. </span><span class="cell-text">Yes. The code is open: host it yourself, whatever happens to us</span></td>
+              <td><span class="mark no" aria-hidden="true">—</span><span class="visually-hidden">No. </span><span class="cell-text">No. The apps retire on June 30, 2027</span><sup><a class="ref" href="#src-1" aria-label="Source 1">1</a><a class="ref" href="#src-2" aria-label="Source 2">2</a></sup></td>
+            </tr>
+            <tr>
+              <th scope="row">Price</th>
+              <td><span class="cell-text">$48 a year, or $5.99 a month</span></td>
+              <td><span class="cell-text">Free</span><sup><a class="ref" href="#src-3" aria-label="Source 3">3</a><a class="ref" href="#src-4" aria-label="Source 4">4</a></sup></td>
+            </tr>
+            <tr>
+              <th scope="row">Lifetime option</th>
+              <td><span class="mark yes" aria-hidden="true">✓</span><span class="visually-hidden">Yes. </span><span class="cell-text">Yes, one payment from $49</span></td>
+              <td><span class="cell-text">Nothing to buy: the app is free</span><sup><a class="ref" href="#src-3" aria-label="Source 3">3</a></sup></td>
+            </tr>
+            <tr>
+              <th scope="row">Open source</th>
+              <td><span class="mark yes" aria-hidden="true">✓</span><span class="visually-hidden">Yes. </span><span class="cell-text">Yes, AGPL-3.0. Self-hosting is free</span></td>
+              <td><span class="mark no" aria-hidden="true">—</span><span class="visually-hidden">No. </span><span class="cell-text">No source code published</span></td>
+            </tr>
+            <tr>
+              <th scope="row">Tasks on an hourly calendar</th>
+              <td><span class="mark yes" aria-hidden="true">✓</span><span class="visually-hidden">Yes. </span><span class="cell-text">Yes. Drag a task onto any hour of any day</span></td>
+              <td><span class="mark part" aria-hidden="true">◐</span><span class="visually-hidden">Partly. </span><span class="cell-text">In Outlook: drag a task from My Day, and it makes a calendar event</span><sup><a class="ref" href="#src-5" aria-label="Source 5">5</a></sup></td>
+            </tr>
+            <tr>
+              <th scope="row">Your calendar beside tasks</th>
+              <td><span class="mark part" aria-hidden="true">◐</span><span class="visually-hidden">Partly. </span><span class="cell-text">Google Calendar events beside your tasks, read-only</span></td>
+              <td><span class="mark yes" aria-hidden="true">✓</span><span class="visually-hidden">Yes. </span><span class="cell-text">Outlook's, with My Day open beside it</span><sup><a class="ref" href="#src-6" aria-label="Source 6">6</a></sup></td>
+            </tr>
+            <tr>
+              <th scope="row">Works offline</th>
+              <td><span class="mark yes" aria-hidden="true">✓</span><span class="visually-hidden">Yes. </span><span class="cell-text">Yes. Your plan lives on your device too</span></td>
+              <td><span class="mark part" aria-hidden="true">◐</span><span class="visually-hidden">Partly. </span><span class="cell-text">The desktop apps. Planner's web and Teams versions have no equivalent</span><sup><a class="ref" href="#src-1" aria-label="Source 1">1</a></sup></td>
+            </tr>
+            <tr>
+              <th scope="row">Apps</th>
+              <td><span class="mark part" aria-hidden="true">◐</span><span class="visually-hidden">Partly. </span><span class="cell-text">Web, on any computer or phone. Android and iOS apps are on the way</span></td>
+              <td><span class="mark yes" aria-hidden="true">✓</span><span class="visually-hidden">Yes. </span><span class="cell-text">Web, Windows, Mac, iPhone, iPad, Android, Apple Watch, until they retire</span><sup><a class="ref" href="#src-3" aria-label="Source 3">3</a><a class="ref" href="#src-4" aria-label="Source 4">4</a></sup></td>
+            </tr>
+            <tr>
+              <th scope="row">Shared lists</th>
+              <td><span class="mark no" aria-hidden="true">—</span><span class="visually-hidden">No. </span><span class="cell-text">No. todopia is for one person</span></td>
+              <td><span class="mark yes" aria-hidden="true">✓</span><span class="visually-hidden">Yes. </span><span class="cell-text">Yes, by an invitation link</span><sup><a class="ref" href="#src-7" aria-label="Source 7">7</a></sup></td>
+            </tr>
+            <tr>
+              <th scope="row">Keyboard shortcuts</th>
+              <td><span class="mark yes" aria-hidden="true">✓</span><span class="visually-hidden">Yes. </span><span class="cell-text">Yes. ⌘K reaches every action</span></td>
+              <td><span class="mark part" aria-hidden="true">◐</span><span class="visually-hidden">Partly. </span><span class="cell-text">Eight, on Windows</span><sup><a class="ref" href="#src-8" aria-label="Source 8">8</a></sup></td>
+            </tr>
+            <tr>
+              <th scope="row">Themes</th>
+              <td><span class="mark yes" aria-hidden="true">✓</span><span class="visually-hidden">Yes. </span><span class="cell-text">15 themes, each with its own pointer, sound and moment</span></td>
+              <td><span class="mark yes" aria-hidden="true">✓</span><span class="visually-hidden">Yes. </span><span class="cell-text">A theme color or background for each list, and dark mode</span><sup><a class="ref" href="#src-4" aria-label="Source 4">4</a></sup></td>
+            </tr>
+            </tbody>
+          </table>
+        </div>
+        <p class="note">Microsoft To Do's column is from its own pages, read on 20 December 2026. <a href="#sources">Sources</a></p>
+      </section>
+
+
+      <section id="open-source">
+        <p class="eyebrow">Open source</p>
+        <h2>Yours to keep</h2>
+        <p class="lead">Even if todopia disappears, the code stays yours.</p>
+        <ul class="facts">
+          <li>
+            <h3>The code is open</h3>
+            <p>Every line of the server, the web app and the phone apps, under AGPL-3.0.</p>
+          </li>
+          <li>
+            <h3>Host it yourself, free</h3>
+            <p>One Docker Compose command runs the whole product on your own machine.</p>
+          </li>
+          <li>
+            <h3>Or let us run it</h3>
+            <p>Pro is the convenience: sync on every device, push reminders, Google Calendar, backups.</p>
+          </li>
+        </ul>
+        <pre class="terminal" aria-label="Self-host todopia with Docker Compose"><code><span class="prompt">$</span> git clone https://github.com/todopia-app/todopia.git
+<span class="prompt">$</span> cd todopia/selfhost
+<span class="prompt">$</span> docker compose up -d --build</code></pre>
+        <p class="note"><a href="https://github.com/todopia-app/todopia">The code on GitHub</a> · AGPL-3.0</p>
+      </section>
+
+      <section id="fair">
+        <p class="eyebrow">Fair is fair</p>
+        <h2>When Microsoft To Do is the better pick</h2>
+        <ul class="facts">
+          <li>
+            <h3>You want it free</h3>
+            <p>To Do costs nothing until its apps retire. todopia is paid after 14 days, or free to host yourself.</p>
+          </li>
+          <li>
+            <h3>You share your lists</h3>
+            <p>To Do keeps a shopping list in step for the whole family. todopia is for one person.</p>
+          </li>
+          <li>
+            <h3>You use it for work</h3>
+            <p>Planner takes over on work and school accounts, beside your team's tasks. It may be all you need.</p>
+          </li>
+        </ul>
+      </section>
+
+      <section id="price">
+        <p class="eyebrow">Price</p>
+        <h2>To Do is free, until June 30, 2027</h2>
+        <div class="price-pair">
+          <article class="price-card ours">
+            <h3>todopia Pro</h3>
+            <div class="price-plan">
+              <p class="price-big">$48 <span>a year</span></p>
+              <p class="price-alt">or $5.99 a month</p>
+              <p class="price-alt">or Lifetime Pro: one payment, from $49</p>
+            </div>
+            <a class="button small" href="/app/signup">Start free trial</a>
+          </article>
+          <article class="price-card">
+            <h3>Microsoft To Do</h3>
+            <div class="price-plan">
+              <p class="price-big">Free</p>
+              <p class="price-alt">Until its apps retire.<sup><a class="ref" href="#src-3" aria-label="Source 3">3</a><a class="ref" href="#src-4" aria-label="Source 4">4</a></sup></p>
+              
+            </div>
+          </article>
+        </div>
+        <p class="note">14 days free with everything, no card. After that nothing is deleted: your tasks stay readable and exportable. <a href="/#pricing">See every plan</a><br />Prices in USD. Microsoft To Do's from its own site on 20 December 2026.</p>
+      </section>
+
+      <section class="end">
+        <h2 class="statement">Your tasks need a new home <br /><span class="quiet">Give each one its hour. Five minutes, and tomorrow has a plan.</span></h2>
+        <div class="actions">
+          <a class="button" href="/app/signup">Start free trial</a>
+        </div>
+        <p class="promise">Free for 14 days, no card. <a href="/">See what todopia does</a></p>
+      </section>
+
+      <section id="sources" class="sources">
+        <h2>Sources</h2>
+        <p>Every claim about Microsoft To Do comes from its own pages, read on 20 December 2026. Prices and plans change: check them there before you buy. Spotted something out of date? <a href="mailto:hello@todopia.app">Tell us</a> and we fix it.</p>
+        <ol>
+          <li id="src-1">Moving from Microsoft To Do to Microsoft Planner: <a href="https://support.microsoft.com/en-us/planner/to-do-to-planner" rel="nofollow noopener">support.microsoft.com/en-us/planner/to-do-to-planner</a></li>
+          <li id="src-2">Planner Blog: unified tasks and plans: <a href="https://techcommunity.microsoft.com/blog/plannerblog/introducing-unified-tasks-and-plans-for-copilot-and-microsoft-365/4573958" rel="nofollow noopener">techcommunity.microsoft.com/blog/plannerblog/introducing-unified-tasks-and-plans-for-copilot-and-microsoft-365/4573958</a></li>
+          <li id="src-3">Microsoft To Do on Google Play: <a href="https://play.google.com/store/apps/details?id=com.microsoft.todos" rel="nofollow noopener">play.google.com/store/apps/details?id=com.microsoft.todos</a></li>
+          <li id="src-4">Microsoft To Do on the App Store (US): <a href="https://apps.apple.com/us/app/microsoft-to-do/id1212616790" rel="nofollow noopener">apps.apple.com/us/app/microsoft-to-do/id1212616790</a></li>
+          <li id="src-5">Drag a task to your calendar with To Do in Outlook: <a href="https://support.microsoft.com/en-us/outlook/calendar/drag-a-task-to-your-calendar-with-to-do-in-outlook" rel="nofollow noopener">support.microsoft.com/en-us/outlook/calendar/drag-a-task-to-your-calendar-with-to-do-in-outlook</a></li>
+          <li id="src-6">Manage tasks with To Do in Outlook: <a href="https://support.microsoft.com/en-us/outlook/calendar/manage-tasks-with-to-do-in-outlook" rel="nofollow noopener">support.microsoft.com/en-us/outlook/calendar/manage-tasks-with-to-do-in-outlook</a></li>
+          <li id="src-7">Create and share lists: <a href="https://support.microsoft.com/en-us/todo/create-and-share-lists" rel="nofollow noopener">support.microsoft.com/en-us/todo/create-and-share-lists</a></li>
+          <li id="src-8">Using keyboard shortcuts in Microsoft To Do: <a href="https://support.microsoft.com/en-us/todo/using-keyboard-shortcuts-in-microsoft-to-do" rel="nofollow noopener">support.microsoft.com/en-us/todo/using-keyboard-shortcuts-in-microsoft-to-do</a></li>
+        </ol>
+      </section>
+
+      <nav class="others" aria-label="Other comparisons">
+        <h2>More comparisons</h2>
+        <div>
+          <a href="/vs/ticktick">todopia vs TickTick</a>
+          <a href="/vs/todoist">todopia vs Todoist</a>
+          <a href="/vs/sunsama">todopia vs Sunsama</a>
+          <a href="/vs/akiflow">todopia vs Akiflow</a>
+          <a href="/vs/motion">todopia vs Motion</a>
+          <a href="/vs/morgen">todopia vs Morgen</a>
+          <a href="/vs/ticktick-vs-todoist">TickTick vs Todoist</a>
+          <a href="/alternatives">All alternatives</a>
+        </div>
+      </nav>
+    </main>
+
+    <footer>
+      <span>© 2026 todopia</span>
+      <nav>
+        <a href="/alternatives">Compare</a>
+        <a href="/privacy">Privacy</a>
+        <a href="/terms">Terms</a>
+        <a href="/refund">Refunds</a>
+        <a href="mailto:hello@todopia.app">hello@todopia.app</a>
+      </nav>
+    </footer>
+    <script type="module" src="/src/landing/compare.ts"></script>
+  </body>
+</html>

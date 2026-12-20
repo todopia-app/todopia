@@ -29,7 +29,7 @@ change to this page in the same commit; `help.test.ts` keeps the page and the li
 
 ## Compare pages
 
-`/vs/<slug>` (TickTick, Todoist, Sunsama, Akiflow, Motion, Morgen), the head-to-head `/vs/ticktick-vs-todoist` (two
+`/vs/<slug>` (TickTick, Todoist, Microsoft To Do, Sunsama, Akiflow, Motion, Morgen), the head-to-head `/vs/ticktick-vs-todoist` (two
 other apps compared, todopia the third option below; `HEAD_TO_HEAD` in `pages.mjs`, its shared rows read from both
 apps' pages) and `/alternatives` (spec `docs/specs/2026-12-05-compare-pages-design.md`): generated static pages in the
 landing's look, committed as `web/vs/<slug>/index.html` and `web/alternatives/index.html`. **Never edit them by hand:** change the facts in

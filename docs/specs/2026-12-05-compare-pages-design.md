@@ -14,9 +14,9 @@ lifted it on 2026-12-12: the landing and these pages are opened to search engine
 
 ## The pages
 
-- `/vs/ticktick`, `/vs/todoist`, `/vs/sunsama`, `/vs/akiflow`, `/vs/motion`, `/vs/morgen`: one page per competitor.
+- `/vs/ticktick`, `/vs/todoist`, `/vs/microsoft-to-do` (2026-12-20), `/vs/sunsama`, `/vs/akiflow`, `/vs/motion`, `/vs/morgen`: one page per competitor.
 - `/alternatives`: the index. It shows a card per comparison, one table (price, lifetime option, open source) for all
-  seven apps, and the open-source section.
+  eight apps, and the open-source section.
 
 Each comparison is short and in the landing's style: show, don't tell; the eyebrow over an h2; the landing's tokens
 and type. The sections run in this order:
@@ -47,6 +47,7 @@ page's visitor came:
 | --- | --- |
 | TickTick | TickTick import, Goals, Covers, Shortcuts |
 | Todoist | Todoist import, Goals, Covers, Shortcuts |
+| Microsoft To Do | Tasks, Covers, Goals |
 | Sunsama | Google Calendar, Goals, Tasks |
 | Akiflow | Shortcuts, Google Calendar, Tasks |
 | Motion | Goals, Google Calendar, Shortcuts |
@@ -56,6 +57,20 @@ page's visitor came:
 
 The second button is Lifetime Pro, not "Try the demo": the demo is right below it. On a head-to-head page the app loads
 only once the reader is a screen away from it.
+
+### Microsoft To Do (2026-12-20)
+
+Microsoft retires the To Do apps on June 30, 2027 (its Planner blog of 2026-11-18 and its support article), and personal
+accounts get no replacement. The page follows the same order with two differences:
+
+- **A news section above the table** (`news` in `pages.mjs`): three facts in Microsoft's own terms, each cited, then how to
+  bring the tasks. The limits it keeps: the *apps* retire, the service and its APIs later; the date deletes nothing; work
+  and school accounts have Planner. Never "Microsoft shuts To Do down" or "your tasks will be deleted".
+- **Their app is free,** so the price card says "Free" and the headline makes no comparison.
+
+There is no import from To Do: Microsoft has promised an export and published no format. Until then the page offers a
+letter to hello@todopia.app. **When Microsoft publishes the format:** re-read both pages, move `checked`, build the reader
+(`server/internal/imports`), and change `news.moving`.
 
 ### Head-to-head pages (2026-12-11)
 
@@ -180,10 +195,10 @@ The owner's decision of 2026-12-12: index now, the landing and the compare pages
 ### The owner's steps, once the release is deployed
 
 1. Google Search Console, property `todopia.app` (the domain is verified there, for OAuth): Indexing → Sitemaps → "Add a
-   new sitemap" → `sitemap.xml` → Submit. The status reads "Success" with 9 discovered pages, within hours to a day.
+   new sitemap" → `sitemap.xml` → Submit. The status reads "Success" with 11 discovered pages, within hours to a day.
 2. URL Inspection (the bar on top) → paste a URL → "Request indexing". The key URLs, the landing and the index first:
-   `/`, `/alternatives`, `/vs/ticktick`, `/vs/todoist`, `/vs/sunsama`, `/vs/akiflow`, `/vs/motion`, `/vs/morgen`, and
-   `/vs/ticktick-vs-todoist` (Search Console limits requests per day, about ten: the nine fit). Each is on
+   `/`, `/alternatives`, `/vs/ticktick`, `/vs/todoist`, `/vs/microsoft-to-do`, `/vs/sunsama`, `/vs/akiflow`, `/vs/motion`, `/vs/morgen`, and
+   `/vs/ticktick-vs-todoist` (Search Console limits requests per day, about ten: these ten fit). Each is on
    `https://todopia.app`.
 3. Optional, Bing Webmaster Tools: Import from Google Search Console (one click: it brings the site and its
    sitemap). Bing's index also feeds DuckDuckGo, Ecosia and several AI answers.

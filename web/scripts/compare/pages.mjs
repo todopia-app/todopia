@@ -9,12 +9,14 @@
  * @typedef {{mark?: "yes" | "no" | "part", text: string, src?: string[], unsourced?: string}} Cell
  * @typedef {{label: string, ours: string | Cell, them: Cell}} Row
  * @typedef {{id: string, label: string, url: string}} Source
- * @typedef {{yearly: string, monthly: string, note?: string, src: string[]}} Price
+ * @typedef {{yearly: string, monthly: string, note?: string, src: string[]}} Price an app that costs nothing is `yearly: "Free"` with an empty `monthly`
+ * @typedef {{title: string, lead: string, points: (Point & {src: string[]})[], moving: {text: string, ask: string, subject: string}}} News
  * @typedef {{title: string, text: string}} Point
  * @typedef {{
  *   slug: string, name: string, checked: string, title: string, description: string,
  *   h1: [string, string], lead: string, scenes: string[], // the live demo's tabs (window.mjs), "plan" first: its picture stands in until the app is there
  *   import?: {title: string, lead: string},
+ *   news?: News, // what is happening to their app, in its maker's words, above the table; `moving`: how to bring the tasks, and a letter to us
  *   rows: Row[], better: Point[], planName: string, priceTitle: string, price: Price[],
  *   end: [string, string], card: string, sources: Source[],
  * }} Competitor
@@ -61,6 +63,8 @@ export const TODOPIA = {
     offline: { mark: "yes", text: "Yes. Your plan lives on your device too" },
     apps: { mark: "part", text: "Web, on any computer or phone. Android and iOS apps are on the way" },
     ticktickImport: { mark: "yes", text: "Yes. The whole backup in seconds, and one click undoes it" },
+    closing: { mark: "yes", text: "Yes. The code is open: host it yourself, whatever happens to us" },
+    sharing: { mark: "no", text: "No. todopia is for one person" },
     themes: { mark: "yes", text: "15 themes, each with its own pointer, sound and moment" },
     ai: { text: "You. Each task goes where you drag it" },
     keyboard: { mark: "yes", text: "Yes. ⌘K reaches every action" },
@@ -162,6 +166,64 @@ export const COMPETITORS = [
       { id: "downloads", label: "Todoist downloads", url: "https://www.todoist.com/downloads" },
       { id: "csv", label: "Import or export a project as a CSV file", url: "https://www.todoist.com/help/articles/import-or-export-a-project-as-a-csv-file-in-todoist-YC8YvN" },
       { id: "themes", label: "Change color themes", url: "https://www.todoist.com/help/articles/change-color-themes-zD0N5K" },
+    ],
+  },
+  {
+    slug: "microsoft-to-do",
+    name: "Microsoft To Do",
+    checked: "2026-12-20",
+    title: "todopia vs Microsoft To Do — an open-source Microsoft To Do alternative",
+    description:
+      "The Microsoft To Do apps retire on June 30, 2027. What Microsoft says will happen to your lists, and how todopia compares: tasks on an hourly calendar, open source.",
+    h1: ["The open-source", "Microsoft To Do alternative"],
+    lead: "The To Do apps retire on June 30, 2027. Give your tasks a new home: your calendar.",
+    scenes: ["plan", "tasks", "covers", "goals"],
+    news: {
+      title: "The To Do apps retire on June 30, 2027",
+      lead: "What Microsoft says, in short.",
+      points: [
+        { title: "Every To Do app", text: "The web, Windows, Mac, iOS and Android apps, for work, school and personal accounts.", src: ["retire"] },
+        { title: "Planner is for work", text: "Work and school accounts get Microsoft Planner. Personal accounts need to choose another app.", src: ["retire", "blog"] },
+        { title: "Your lists don't move", text: "The date itself deletes nothing, but nothing migrates either. Microsoft promises an export before then.", src: ["retire"] },
+      ],
+      moving: {
+        text: "There is no import from To Do yet: Microsoft has not said what its export will contain.",
+        ask: "Ask us to write to you when there is one",
+        subject: "Import from Microsoft To Do",
+      },
+    },
+    rows: [
+      { label: "Here after June 2027", ours: "closing", them: { mark: "no", text: "No. The apps retire on June 30, 2027", src: ["retire", "blog"] } },
+      { label: "Price", ours: "price", them: { text: "Free", src: ["play", "appstore"] } },
+      { label: "Lifetime option", ours: "lifetime", them: { text: "Nothing to buy: the app is free", src: ["play"] } },
+      { label: "Open source", ours: "openSource", them: { mark: "no", text: "No source code published", unsourced: "No repository: a GitHub search of Microsoft's organization for To Do finds none; its own pages never mention open source (2026-12-20)." } },
+      { label: "Tasks on an hourly calendar", ours: "timeGrid", them: { mark: "part", text: "In Outlook: drag a task from My Day, and it makes a calendar event", src: ["drag"] } },
+      { label: "Your calendar beside tasks", ours: "calendars", them: { mark: "yes", text: "Outlook's, with My Day open beside it", src: ["outlook"] } },
+      { label: "Works offline", ours: "offline", them: { mark: "part", text: "The desktop apps. Planner's web and Teams versions have no equivalent", src: ["retire"] } },
+      { label: "Apps", ours: "apps", them: { mark: "yes", text: "Web, Windows, Mac, iPhone, iPad, Android, Apple Watch, until they retire", src: ["play", "appstore"] } },
+      { label: "Shared lists", ours: "sharing", them: { mark: "yes", text: "Yes, by an invitation link", src: ["share"] } },
+      { label: "Keyboard shortcuts", ours: "keyboard", them: { mark: "part", text: "Eight, on Windows", src: ["shortcuts"] } },
+      { label: "Themes", ours: "themes", them: { mark: "yes", text: "A theme color or background for each list, and dark mode", src: ["appstore"] } },
+    ],
+    better: [
+      { title: "You want it free", text: "To Do costs nothing until its apps retire. todopia is paid after 14 days, or free to host yourself." },
+      { title: "You share your lists", text: "To Do keeps a shopping list in step for the whole family. todopia is for one person." },
+      { title: "You use it for work", text: "Planner takes over on work and school accounts, beside your team's tasks. It may be all you need." },
+    ],
+    planName: "Microsoft To Do",
+    priceTitle: "To Do is free, until June 30, 2027",
+    price: [{ yearly: "Free", monthly: "", note: "Until its apps retire.", src: ["play", "appstore"] }],
+    end: ["Your tasks need a new home", "Give each one its hour. Five minutes, and tomorrow has a plan."],
+    card: "The To Do apps retire on June 30, 2027, and personal accounts get no replacement. todopia puts every task on your calendar, open source.",
+    sources: [
+      { id: "retire", label: "Moving from Microsoft To Do to Microsoft Planner", url: "https://support.microsoft.com/en-us/planner/to-do-to-planner" },
+      { id: "blog", label: "Planner Blog: unified tasks and plans", url: "https://techcommunity.microsoft.com/blog/plannerblog/introducing-unified-tasks-and-plans-for-copilot-and-microsoft-365/4573958" },
+      { id: "play", label: "Microsoft To Do on Google Play", url: "https://play.google.com/store/apps/details?id=com.microsoft.todos" },
+      { id: "appstore", label: "Microsoft To Do on the App Store (US)", url: "https://apps.apple.com/us/app/microsoft-to-do/id1212616790" },
+      { id: "drag", label: "Drag a task to your calendar with To Do in Outlook", url: "https://support.microsoft.com/en-us/outlook/calendar/drag-a-task-to-your-calendar-with-to-do-in-outlook" },
+      { id: "outlook", label: "Manage tasks with To Do in Outlook", url: "https://support.microsoft.com/en-us/outlook/calendar/manage-tasks-with-to-do-in-outlook" },
+      { id: "share", label: "Create and share lists", url: "https://support.microsoft.com/en-us/todo/create-and-share-lists" },
+      { id: "shortcuts", label: "Using keyboard shortcuts in Microsoft To Do", url: "https://support.microsoft.com/en-us/todo/using-keyboard-shortcuts-in-microsoft-to-do" },
     ],
   },
   {
@@ -419,9 +481,9 @@ export const HEAD_TO_HEAD = [
 
 /** @type {Index} */
 export const INDEX = {
-  title: "todopia alternatives — compared with TickTick, Todoist, Sunsama, Akiflow, Motion and Morgen",
+  title: "todopia alternatives — compared with TickTick, Todoist, Microsoft To Do, Sunsama, Akiflow, Motion and Morgen",
   description:
-    "How todopia, the open-source planner that puts your tasks on your calendar, compares with TickTick, Todoist, Sunsama, Akiflow, Motion and Morgen: prices, features and sources.",
+    "How todopia, the open-source planner that puts your tasks on your calendar, compares with TickTick, Todoist, Microsoft To Do, Sunsama, Akiflow, Motion and Morgen: prices, features and sources.",
   h1: ["Switching planners?", "See how todopia compares"],
   lead: "Tasks on your calendar, open source, $48 a year.",
   scenes: ["plan", "goals", "covers", "shortcuts"],

@@ -122,7 +122,7 @@ describe.each(COMPETITORS.map((c) => [c.name, c] as const))("%s's facts", (_name
       expect(src.length > 0 || !!r.them.unsourced, `${c.slug} "${r.label}" cites nothing`).toBe(true);
       for (const id of src) cited.add(id);
     }
-    for (const p of c.price) {
+    for (const p of [...c.price, ...(c.news?.points ?? [])]) {
       expect(p.src.length).toBeGreaterThan(0);
       for (const id of p.src) cited.add(id);
     }
@@ -135,10 +135,12 @@ describe.each(COMPETITORS.map((c) => [c.name, c] as const))("%s's facts", (_name
     const [card] = c.price;
     expect(card).toBeDefined();
     expect(row?.them.text).toContain(card?.yearly);
-    expect(row?.them.text).toContain(/\$[\d.]+/.exec(card?.monthly ?? "")?.[0]);
+    if (card?.yearly === "Free") expect(card.monthly).toBe("");
+    else expect(row?.them.text).toContain(/\$[\d.]+/.exec(card?.monthly ?? "")?.[0]);
   });
 
-  it("the price headline is true arithmetic against todopia's yearly price", () => {
+  it("the price headline is true arithmetic against todopia's yearly price (a free app's says it is free)", () => {
+    if (c.price[0]?.yearly === "Free") return expect(c.priceTitle).toMatch(/ is free\b/);
     const ours = dollars(TODOPIA.price.yearly);
     const theirs = dollars(c.price[0]?.yearly ?? "");
     const t = c.priceTitle;
@@ -160,6 +162,28 @@ describe.each(COMPETITORS.map((c) => [c.name, c] as const))("%s's facts", (_name
   it("every row names a todopia cell that exists", () => {
     for (const r of c.rows) if (typeof r.ours === "string") expect(TODOPIA.cells).toHaveProperty(r.ours);
   });
+});
+
+// Microsoft retires the To Do apps on 2027-06-30 (its own pages, read 2026-12-20): the page says that and no more.
+describe("the Microsoft To Do page", () => {
+  const html = pages.find(([p]) => p === "vs/microsoft-to-do/index.html")?.[1] ?? "";
+  const text = html.replace(/<[^>]*>/g, " ");
+
+  it("says what is happening above the table, with sources, and that there is no import yet", () => {
+    const news = html.slice(html.indexOf('<section id="news">'), html.indexOf('<section id="side-by-side">'));
+    expect(news).toContain("The To Do apps retire on June 30, 2027");
+    expect(news.match(/<sup><a class="ref" href="#src-\d+"/g)).toHaveLength(3);
+    expect(news).toContain("There is no import from To Do yet");
+    expect(news).toMatch(/href="mailto:hello@todopia\.app\?subject=Import%20from%20Microsoft%20To%20Do"/);
+  });
+
+  it("gives one date, and never says the tasks are deleted or the service is shut down", () => {
+    expect(new Set([...text.matchAll(/(?:January|February|March|April|May|June|July) (?:\d+, )?2027/g)].map((m) => m[0]))).toEqual(new Set(["June 30, 2027", "June 2027"]));
+    expect(text).toContain("The date itself deletes nothing");
+    expect(text).not.toMatch(/shut(?:s|ting)? down|will be deleted|lose your/i);
+  });
+
+  it("names a free app's price without \"a year\"", () => expect(html).toContain('<p class="price-big">Free</p>'));
 });
 
 describe.each(HEAD_TO_HEAD.map((h) => [h.slug, h] as const))("the head-to-head %s", (slug, h) => {
@@ -234,6 +258,13 @@ describe("todopia's own column", () => {
     expect(readme).toContain(`git clone ${TODOPIA.repo}.git`);
     expect(readme).toContain("cd todopia/selfhost");
     expect(readme).toContain("docker compose up -d --build");
+  });
+
+  it("the index counts its planners: every comparison and todopia", () => {
+    const words = ["six", "seven", "eight", "nine", "ten"];
+    const index = pages.find(([p]) => p === "alternatives/index.html")?.[1] ?? "";
+    expect(/<h2>(\w+) planners, side by side<\/h2>/.exec(index)?.[1]?.toLowerCase()).toBe(words[COMPETITORS.length + 1 - 6]);
+    for (const c of COMPETITORS) expect(INDEX.title).toContain(c.name);
   });
 
   it("the index's columns are rows of every comparison", () => {

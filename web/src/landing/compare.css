@@ -227,6 +227,7 @@
   color: var(--muted-foreground);
 }
 
+.facts sup,
 .price-alt sup {
   margin-left: 2px;
   font-size: 11px;
