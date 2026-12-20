@@ -31,3 +31,10 @@ Each limit is the measured size rounded up to the next 0.25 KB: **the app shell 
 
 - About 0.2 KB of shell headroom and 0.08 KB in the import chunk.
 - The other budgets are unchanged and pass.
+
+## Amendment, 2026-12-20
+
+The redesigned Settings → Import (the amendment of [ADR 0083](0083-budgets-landing-redesign.md): 8.33 KB, limit 8.5 KB)
+with Microsoft To Do in it measures 9.91 KB: the tile, the frame of the sign-in and the read that is followed until it
+ends. By the same rule: **import 10 KB** (owner, 2026-12-20: "подними лимит до 10 КБ"). The app shell measures 209.18 KB
+and keeps its 209.25 KB.
