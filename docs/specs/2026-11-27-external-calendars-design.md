@@ -573,6 +573,9 @@ own limit errors; a raise of the quota is requested in the Cloud console before 
 
 ## 12. Step 2: Apple Calendar, and later readers
 
+Replaced by [More calendars](2026-12-20-more-calendars-design.md) (a draft): Outlook by its published link, iCloud,
+any other calendar link.
+
 - **Apple (iCloud) Calendar** has no OAuth API for other apps. The reader `calendars/caldav` speaks CalDAV to
   `caldav.icloud.com`: the person enters their Apple ID email and an **app-specific password** (made at
   appleid.apple.com → Sign-In and Security → App-Specific Passwords; the connect screen explains it in three steps
@@ -583,8 +586,7 @@ own limit errors; a raise of the quota is requested in the Cloud console before 
   rendering) is step 1's.
 - **iCal (ICS) links** (`webcal://` / `https://…/basic.ics`): the reader `calendars/ics`, polled hourly; the way in
   for a Workspace that blocks apps but allows secret addresses, and for Outlook, Fastmail and public calendars.
-- **Microsoft 365 / Outlook:** Microsoft Graph with OAuth and push subscriptions; its own
-  [spec](2026-12-20-outlook-calendar-design.md) (a draft).
+- **Microsoft 365 / Outlook:** Microsoft Graph with OAuth and push subscriptions; one more reader.
 - On iOS and macOS (native, later), EventKit can read the device's calendars directly; a decision for those apps'
   specs.
 
