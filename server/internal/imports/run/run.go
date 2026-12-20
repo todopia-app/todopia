@@ -23,6 +23,7 @@ import (
 	"todopia/server/internal/imports/model"
 	"todopia/server/internal/imports/plan"
 	"todopia/server/internal/imports/ticktick"
+	"todopia/server/internal/imports/todoist"
 	"todopia/server/internal/planner"
 	"todopia/server/internal/platform/db"
 	"todopia/server/internal/platform/db/q"
@@ -30,7 +31,7 @@ import (
 )
 
 // Errors of the runner; a reader's errors (ticktick.ErrNotTickTick, ErrUnsupportedVersion,
-// ErrTooManyRows) pass through unwrapped.
+// ErrTooManyRows; todoist.ErrNotTodoist, ErrTooLarge) pass through unwrapped.
 var (
 	// ErrNothingNew is an import whose plan creates no task (an empty file, or every row older
 	// than the last import's watermark): nothing is written, no run recorded. Preview returns it
@@ -132,7 +133,12 @@ func (r *Runner) lock(ws uuid.UUID) (unlock func(), ok bool) {
 // it returns the summary and ErrNothingNew both (the API answers nothing_new with
 // already_imported); an empty file previews with its summary and no error.
 func (r *Runner) Preview(ctx context.Context, ws, user uuid.UUID, src model.Source, file io.Reader) (plan.Summary, error) {
-	p, err := r.plan(ctx, ws, user, src, file)
+	return r.PreviewFiles(ctx, ws, user, src, []model.File{{Reader: file}})
+}
+
+// PreviewFiles is Preview for a source that comes as one or more named files.
+func (r *Runner) PreviewFiles(ctx context.Context, ws, user uuid.UUID, src model.Source, files []model.File) (plan.Summary, error) {
+	p, err := r.plan(ctx, ws, user, src, files)
 	if err != nil {
 		return plan.Summary{}, err
 	}
@@ -154,13 +160,18 @@ func createsTasks(p plan.Plan) bool {
 // transaction in flight nor report a failure for a commit that landed. A domain rejection is
 // logged with the refused mutation's op, entity kind and id (never content, spec §5.4).
 func (r *Runner) Import(ctx context.Context, ws, user uuid.UUID, src model.Source, file io.Reader) (Run, error) {
+	return r.ImportFiles(ctx, ws, user, src, []model.File{{Reader: file}})
+}
+
+// ImportFiles is Import for a source that comes as one or more named files.
+func (r *Runner) ImportFiles(ctx context.Context, ws, user uuid.UUID, src model.Source, files []model.File) (Run, error) {
 	unlock, ok := r.lock(ws)
 	if !ok {
 		return Run{}, ErrRunning
 	}
 	defer unlock()
 	started := r.now()
-	p, err := r.plan(ctx, ws, user, src, file)
+	p, err := r.plan(ctx, ws, user, src, files)
 	if err != nil {
 		return Run{}, err
 	}
@@ -211,12 +222,20 @@ func record(ctx context.Context, qs *q.Queries, ws, user uuid.UUID, run Run, sum
 	return nil
 }
 
-// plan reads file with src's reader and plans it against ws's state.
-func (r *Runner) plan(ctx context.Context, ws, user uuid.UUID, src model.Source, file io.Reader) (plan.Plan, error) {
-	if src != model.SourceTickTickFile {
-		return plan.Plan{}, fmt.Errorf("imports: unknown source %q", src)
+// read is src's reader over the upload. TickTick's backup is one file.
+func read(src model.Source, files []model.File) (model.Snapshot, error) {
+	switch src {
+	case model.SourceTickTickFile:
+		return ticktick.Read(files[0])
+	case model.SourceTodoistFile:
+		return todoist.Read(files)
 	}
-	s, err := ticktick.Read(file)
+	return model.Snapshot{}, fmt.Errorf("imports: unknown source %q", src)
+}
+
+// plan reads files with src's reader and plans them against ws's state.
+func (r *Runner) plan(ctx context.Context, ws, user uuid.UUID, src model.Source, files []model.File) (plan.Plan, error) {
+	s, err := read(src, files)
 	if err != nil {
 		return plan.Plan{}, err
 	}

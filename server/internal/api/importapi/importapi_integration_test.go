@@ -675,6 +675,14 @@ func (f *fake) Import(context.Context, uuid.UUID, uuid.UUID, model.Source, io.Re
 	return f.run, f.err
 }
 
+func (f *fake) PreviewFiles(context.Context, uuid.UUID, uuid.UUID, model.Source, []model.File) (plan.Summary, error) {
+	return f.sum, f.err
+}
+
+func (f *fake) ImportFiles(context.Context, uuid.UUID, uuid.UUID, model.Source, []model.File) (run.Run, error) {
+	return f.run, f.err
+}
+
 func (f *fake) Runs(context.Context, uuid.UUID) ([]run.Run, error) { return f.runs, f.err }
 
 func (f *fake) Undo(context.Context, uuid.UUID, uuid.UUID, uuid.UUID) (run.UndoResult, error) {

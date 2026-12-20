@@ -3,6 +3,7 @@ package run
 import (
 	"context"
 	"fmt"
+	"slices"
 
 	"github.com/google/uuid"
 	"github.com/jackc/pgx/v5/pgtype"
@@ -19,7 +20,8 @@ import (
 // live lists and tags, the newest hues, the runs (the watermark: the newest one of the
 // workspace's not-undone runs of src; a run without one does not lower it, R18), the earlier
 // runs' live entities (Known, KnownContainers; the lowest id of a key shared by occurrence
-// copies, R21) and the user's settings (zone, default duration). The second reads the last
+// copies, R21), the user's settings (zone, default duration) and, for a source without creation
+// times, the keys of every task those runs created, deleted since or not (Imported). The second reads the last
 // top-level key of every live list and, for each known task that is an ancestor in s of a row
 // newer than the watermark (the only ones the planner asks about), the last key of its live
 // children and its ancestors (KnownDepth: one TaskAncestors per such task, a handful on a real
@@ -32,9 +34,10 @@ func (r *Runner) state(ctx context.Context, ws, user uuid.UUID, src model.Source
 		runs                []q.ImportRun
 		known               []q.ImportKnownEntitiesRow
 		settings            []q.UserSetting
+		imported            []string
 	)
 	w := pgu(ws)
-	err := db.RunBatch(ctx, r.sender(),
+	reads := []func(qs *q.Queries) error{
 		func(qs *q.Queries) (err error) { lists, err = qs.LiveListsForImport(ctx, w); return err },
 		func(qs *q.Queries) (err error) { tags, err = qs.LiveTagsForImport(ctx, w); return err },
 		func(qs *q.Queries) (err error) { listColor, err = qs.NewestCustomListColor(ctx, w); return err },
@@ -45,12 +48,18 @@ func (r *Runner) state(ctx context.Context, ws, user uuid.UUID, src model.Source
 			return err
 		},
 		func(qs *q.Queries) (err error) { settings, err = qs.UserSettingsByWorkspace(ctx, w); return err },
-	)
-	if err != nil {
+	}
+	if slices.ContainsFunc(s.Tasks, func(t model.Task) bool { return t.Created.IsZero() }) { // recognised by key, not by the watermark
+		reads = append(reads, func(qs *q.Queries) (err error) {
+			imported, err = qs.ImportedTaskKeys(ctx, q.ImportedTaskKeysParams{WorkspaceID: w, Source: string(src)})
+			return err
+		})
+	}
+	if err := db.RunBatch(ctx, r.sender(), reads...); err != nil {
 		return plan.State{}, fmt.Errorf("read the workspace: %w", err)
 	}
 
-	st := plan.State{NewestListColor: listColor, NewestTagColor: tagColor, Known: map[string]uuid.UUID{}, KnownContainers: map[string]uuid.UUID{}}
+	st := plan.State{NewestListColor: listColor, NewestTagColor: tagColor, Imported: map[string]bool{}, Known: map[string]uuid.UUID{}, KnownContainers: map[string]uuid.UUID{}}
 	for _, l := range lists {
 		if l.Kind == "inbox" {
 			st.InboxID = goUUID(l.ID)
@@ -78,6 +87,10 @@ func (r *Runner) state(ctx context.Context, ws, user uuid.UUID, src model.Source
 		if goUUID(set.UserID) == user {
 			st.Zone, st.DefaultDurationMin = set.Timezone, int(set.DefaultDurationMin)
 		}
+	}
+
+	for _, k := range imported {
+		st.Imported[k] = true
 	}
 
 	needed := neededParents(s, st)
@@ -125,8 +138,8 @@ func (r *Runner) state(ctx context.Context, ws, user uuid.UUID, src model.Source
 	return st, nil
 }
 
-// neededParents are the known tasks among the file ancestors of s's rows newer than the
-// watermark, each once in first-seen order: the tasks the planner may place a row under.
+// neededParents are the known tasks among the file ancestors of s's new rows (not State.Old),
+// each once in first-seen order: the tasks the planner may place a row under.
 func neededParents(s model.Snapshot, st plan.State) []uuid.UUID {
 	parentOf := make(map[string]string, len(s.Tasks)) // a key's first row's parent key
 	for _, t := range s.Tasks {
@@ -137,7 +150,7 @@ func neededParents(s model.Snapshot, st plan.State) []uuid.UUID {
 	seen := map[uuid.UUID]bool{}
 	var out []uuid.UUID
 	for _, t := range s.Tasks {
-		if !st.Watermark.IsZero() && !t.Created.After(st.Watermark) {
+		if st.Old(t) {
 			continue
 		}
 		visited := map[string]bool{}
