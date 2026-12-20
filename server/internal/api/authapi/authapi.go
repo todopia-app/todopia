@@ -40,6 +40,8 @@ type Deps struct {
 	// Attachments says whether attachments are on (an object store is configured, M5d A35); Me
 	// carries it.
 	Attachments bool
+	// Calendars are the calendar services this server can connect (ADR 0084); Me says it, so the client offers no other.
+	Calendars []string
 	// StorageQuota is the default per-user attachment quota in bytes (TP_STORAGE_QUOTA_BYTES: the
 	// trial, no entitlement row) and StoragePaidQuota a paid plan's (TP_STORAGE_QUOTA_PAID_BYTES); Me
 	// carries the user's, by entity.Quota, unless the user has an override.
@@ -276,6 +278,8 @@ type meJSON struct {
 	// M5d's (A35, A6, billing spec §5.3).
 	Attachments  bool  `json:"attachments"`
 	StorageQuota int64 `json:"storage_quota"`
+	// Calendars are the calendar services the server can connect ("google", "link"; ADR 0084).
+	Calendars []string `json:"calendars"`
 }
 
 func (a *api) toJSON(m account.Me) meJSON {
@@ -289,6 +293,9 @@ func (a *api) toJSON(m account.Me) meJSON {
 	}
 	j.WorkspaceID = m.WorkspaceID.String()
 	j.Attachments = a.d.Attachments
+	if j.Calendars = a.d.Calendars; j.Calendars == nil {
+		j.Calendars = []string{}
+	}
 	j.StorageQuota = entity.Quota{Default: a.d.StorageQuota, Paid: a.d.StoragePaidQuota}.Of(m.StorageQuotaOverride, m.EntitlementPlan)
 	return j
 }

@@ -955,6 +955,13 @@ public nonisolated enum Todopia_Sync_V1_CalendarProvider: SwiftProtobuf.Enum, Sw
   public typealias RawValue = Int
   case unspecified // = 0
   case google // = 1
+
+  /// A calendar given by its address (Outlook's published calendar, any ICS link; ADR 0084): one calendar, no email;
+  /// display_name is the address's host.
+  case link // = 2
+
+  /// iCloud over CalDAV with an app-specific password (ADR 0084).
+  case icloud // = 3
   case UNRECOGNIZED(Int)
 
   public init() {
@@ -965,6 +972,8 @@ public nonisolated enum Todopia_Sync_V1_CalendarProvider: SwiftProtobuf.Enum, Sw
     switch rawValue {
     case 0: self = .unspecified
     case 1: self = .google
+    case 2: self = .link
+    case 3: self = .icloud
     default: self = .UNRECOGNIZED(rawValue)
     }
   }
@@ -973,6 +982,8 @@ public nonisolated enum Todopia_Sync_V1_CalendarProvider: SwiftProtobuf.Enum, Sw
     switch self {
     case .unspecified: return 0
     case .google: return 1
+    case .link: return 2
+    case .icloud: return 3
     case .UNRECOGNIZED(let i): return i
     }
   }
@@ -981,6 +992,8 @@ public nonisolated enum Todopia_Sync_V1_CalendarProvider: SwiftProtobuf.Enum, Sw
   public static let allCases: [Todopia_Sync_V1_CalendarProvider] = [
     .unspecified,
     .google,
+    .link,
+    .icloud,
   ]
 
 }
@@ -2753,7 +2766,7 @@ nonisolated extension Todopia_Sync_V1_UploadState: SwiftProtobuf._ProtoNameProvi
 }
 
 nonisolated extension Todopia_Sync_V1_CalendarProvider: SwiftProtobuf._ProtoNameProviding {
-  public static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{2}\0CALENDAR_PROVIDER_UNSPECIFIED\0\u{1}CALENDAR_PROVIDER_GOOGLE\0")
+  public static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{2}\0CALENDAR_PROVIDER_UNSPECIFIED\0\u{1}CALENDAR_PROVIDER_GOOGLE\0\u{1}CALENDAR_PROVIDER_LINK\0\u{1}CALENDAR_PROVIDER_ICLOUD\0")
 }
 
 nonisolated extension Todopia_Sync_V1_CalendarAccountState: SwiftProtobuf._ProtoNameProviding {

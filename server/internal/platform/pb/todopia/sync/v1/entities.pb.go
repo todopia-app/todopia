@@ -1083,6 +1083,11 @@ type CalendarProvider int32
 const (
 	CalendarProvider_CALENDAR_PROVIDER_UNSPECIFIED CalendarProvider = 0
 	CalendarProvider_CALENDAR_PROVIDER_GOOGLE      CalendarProvider = 1
+	// A calendar given by its address (Outlook's published calendar, any ICS link; ADR 0084): one calendar, no email;
+	// display_name is the address's host.
+	CalendarProvider_CALENDAR_PROVIDER_LINK CalendarProvider = 2
+	// iCloud over CalDAV with an app-specific password (ADR 0084).
+	CalendarProvider_CALENDAR_PROVIDER_ICLOUD CalendarProvider = 3
 )
 
 // Enum value maps for CalendarProvider.
@@ -1090,10 +1095,14 @@ var (
 	CalendarProvider_name = map[int32]string{
 		0: "CALENDAR_PROVIDER_UNSPECIFIED",
 		1: "CALENDAR_PROVIDER_GOOGLE",
+		2: "CALENDAR_PROVIDER_LINK",
+		3: "CALENDAR_PROVIDER_ICLOUD",
 	}
 	CalendarProvider_value = map[string]int32{
 		"CALENDAR_PROVIDER_UNSPECIFIED": 0,
 		"CALENDAR_PROVIDER_GOOGLE":      1,
+		"CALENDAR_PROVIDER_LINK":        2,
+		"CALENDAR_PROVIDER_ICLOUD":      3,
 	}
 )
 
@@ -4274,10 +4283,12 @@ const file_todopia_sync_v1_entities_proto_rawDesc = "" +
 	"\vUploadState\x12\x1c\n" +
 	"\x18UPLOAD_STATE_UNSPECIFIED\x10\x00\x12\x18\n" +
 	"\x14UPLOAD_STATE_PENDING\x10\x01\x12\x16\n" +
-	"\x12UPLOAD_STATE_READY\x10\x02*S\n" +
+	"\x12UPLOAD_STATE_READY\x10\x02*\x8d\x01\n" +
 	"\x10CalendarProvider\x12!\n" +
 	"\x1dCALENDAR_PROVIDER_UNSPECIFIED\x10\x00\x12\x1c\n" +
-	"\x18CALENDAR_PROVIDER_GOOGLE\x10\x01*\xab\x01\n" +
+	"\x18CALENDAR_PROVIDER_GOOGLE\x10\x01\x12\x1a\n" +
+	"\x16CALENDAR_PROVIDER_LINK\x10\x02\x12\x1c\n" +
+	"\x18CALENDAR_PROVIDER_ICLOUD\x10\x03*\xab\x01\n" +
 	"\x14CalendarAccountState\x12&\n" +
 	"\"CALENDAR_ACCOUNT_STATE_UNSPECIFIED\x10\x00\x12\x1d\n" +
 	"\x19CALENDAR_ACCOUNT_STATE_OK\x10\x01\x12$\n" +

@@ -65,6 +65,11 @@ func TestEventsOnlyWhenTheFileChanged(t *testing.T) {
 		if moved := read(first.Cursor, "Asia/Tokyo"); !moved.Full || moved.Items[0].Zone != "Asia/Tokyo" {
 			t.Fatalf("%s: another zone: %+v", name, moved)
 		}
+		// Another address never goes on from this one's cursor, whatever its file holds.
+		other := s.Serve("/other-"+path[1:], 200, "BEGIN:VCALENDAR\r\n"+lunch+"END:VCALENDAR\r\n", header)
+		if p, err := link.New(s.Client()).Open(uuid.New(), []byte(other)).Events(ctx, provider.EventsRequest{OwnerZone: "Europe/Berlin", Cursor: first.Cursor}); err != nil || !p.Full {
+			t.Fatalf("%s: another link: %+v %v", name, p, err)
+		}
 		if strings.Contains(first.Cursor, "Lunch") || strings.Contains(first.Cursor, "127.0.0.1") {
 			t.Fatalf("%s: the cursor tells too much: %s", name, first.Cursor)
 		}

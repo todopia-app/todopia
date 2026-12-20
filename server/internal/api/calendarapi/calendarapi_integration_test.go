@@ -26,6 +26,8 @@ import (
 	"todopia/server/internal/calendars/connect"
 	"todopia/server/internal/calendars/google"
 	"todopia/server/internal/calendars/google/googletest"
+	"todopia/server/internal/calendars/link"
+	"todopia/server/internal/calendars/link/linktest"
 	"todopia/server/internal/calendars/provider"
 	"todopia/server/internal/calendars/syncer"
 	"todopia/server/internal/identity/session"
@@ -59,6 +61,7 @@ func (c *clock) add(d time.Duration) {
 }
 
 type env struct {
+	host     *linktest.Server
 	t        *testing.T
 	ctx      context.Context
 	pool     *pgxpool.Pool
@@ -107,10 +110,12 @@ func newEnv(t *testing.T, opts ...option) *env {
 	}
 	log := slog.New(slog.DiscardHandler)
 	client := &google.Client{HTTP: &http.Client{Timeout: 5 * time.Second}, APIBase: e.g.URL(), TokenURL: e.g.TokenURL(), RevokeURL: e.g.RevokeURL()}
+	e.host = linktest.New(t)
+	links := link.New(e.host.Client())
 	e.loop = &syncer.Loop{S: &syncer.Syncer{Pool: pool, Engine: e.eng, Box: box, Now: e.clk.now, Log: log,
-		Providers: map[string]provider.Provider{"google": &google.Provider{Client: client, Now: e.clk.now}}}}
+		Providers: map[string]provider.Provider{"google": &google.Provider{Client: client, Now: e.clk.now}, "link": links}}}
 	e.svc = connect.New(connect.Config{
-		Pool: pool, Engine: e.eng, Box: box, Jobs: e.loop, Now: e.clk.now, Log: log,
+		Pool: pool, Engine: e.eng, Box: box, Jobs: e.loop, Now: e.clk.now, Log: log, Links: links,
 		ClientID: "client-id", ClientSecret: "client-secret", RedirectURL: origin + "/api/calendars/google/callback",
 		AuthURL: e.g.AuthURL(), TokenURL: e.g.TokenURL(), Issuer: e.g.URL(), JWKSURL: e.g.JWKSURL(),
 	})

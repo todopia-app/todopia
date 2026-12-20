@@ -84,7 +84,11 @@ DELETE FROM calendar_connect WHERE state = $1 RETURNING *;
 DELETE FROM calendar_connect WHERE expires_at < $1;
 
 -- name: CountUserCalendarAccounts :one
-SELECT count(*) FROM calendar_account WHERE user_id = $1;
+-- The accounts a person signed in to; links have a limit of their own.
+SELECT count(*) FROM calendar_account WHERE user_id = $1 AND provider <> 'link';
+
+-- name: CountUserCalendarLinks :one
+SELECT count(*) FROM calendar_account WHERE user_id = $1 AND provider = 'link';
 
 -- name: CalendarAccountBySubject :one
 SELECT s.account_id, a.workspace_id FROM calendar_account_secret s JOIN calendar_account a ON a.id = s.account_id
@@ -96,6 +100,11 @@ VALUES (@account_id, @user_id, @provider, @subject, @refresh_token, @token_key_i
 
 -- name: UpdateCalendarAccountToken :exec
 UPDATE calendar_account_secret SET refresh_token = @refresh_token, token_key_id = @token_key_id, scopes = @scopes
+WHERE account_id = @account_id;
+
+-- name: UpdateCalendarAccountSubject :exec
+-- A link replaced by another: the account is the new address's from now on.
+UPDATE calendar_account_secret SET subject = @subject, refresh_token = @refresh_token, token_key_id = @token_key_id
 WHERE account_id = @account_id;
 
 -- name: GetCalendarAccountSecret :one

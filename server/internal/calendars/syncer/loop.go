@@ -40,6 +40,10 @@ const (
 	PollWithoutChannel = 15 * time.Minute
 	// StaleAfter is how old a person's last fetch may be before a device's return refreshes it.
 	StaleAfter = 10 * time.Minute
+	// RefusedAfter and refusedTries: an address that refused this often in a row, this long after its last success, is
+	// taken for dead (spec 2026-12-20 §3.4).
+	RefusedAfter = time.Hour
+	refusedTries = 3
 	// HiddenDrop, ReconnectDrop and UnreachableAfter are the time rules of §5.7 and §5.9.
 	HiddenDrop       = 30 * 24 * time.Hour
 	ReconnectDrop    = 7 * 24 * time.Hour
@@ -176,6 +180,8 @@ func (l *Loop) run(ctx context.Context, j q.CalendarJob) {
 		return
 	case errors.Is(err, ErrReconnect):
 		next = now.Add(time.Hour) // cheap: no provider call while the account waits for a reconnect
+	case errors.Is(err, provider.ErrRefused) && j.Attempts+1 >= refusedTries && l.S.refused(ctx, j.AccountID):
+		next = now.Add(time.Hour)
 	case err != nil:
 		attempts = j.Attempts + 1
 		next = now.Add(backoff(int(attempts)))

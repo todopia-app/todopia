@@ -105,8 +105,9 @@ type session struct {
 }
 
 // cursor is what the last read left: the server's validators and the body's hash, for a server without them. Zone is
-// the person's zone it was read in: another one reads the file anew.
+// the person's zone it was read in, Link names the address: another one reads the file anew.
 type cursor struct {
+	Link     string `json:"l,omitempty"`
 	ETag     string `json:"e,omitempty"`
 	Modified string `json:"m,omitempty"`
 	Hash     string `json:"h,omitempty"`
@@ -120,7 +121,7 @@ func (s *session) Events(ctx context.Context, r provider.EventsRequest) (provide
 		zone = r.OwnerZone
 	}
 	var last cursor
-	if r.Cursor != "" && json.Unmarshal([]byte(r.Cursor), &last) != nil || last.Zone != zone {
+	if r.Cursor != "" && json.Unmarshal([]byte(r.Cursor), &last) != nil || last.Zone != zone || last.Link != Subject(s.address)[:16] {
 		last = cursor{}
 	}
 	same := provider.EventsPage{Cursor: r.Cursor}
@@ -135,7 +136,7 @@ func (s *session) Events(ctx context.Context, r provider.EventsRequest) (provide
 	if err != nil {
 		return provider.EventsPage{}, err
 	}
-	next.Zone = zone
+	next.Zone, next.Link = zone, Subject(s.address)[:16]
 	c, err := json.Marshal(next)
 	if err != nil {
 		return provider.EventsPage{}, err

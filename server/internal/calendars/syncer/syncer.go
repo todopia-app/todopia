@@ -142,6 +142,20 @@ func (s *Syncer) granted(ctx context.Context, acc q.CalendarAccount, err error) 
 	return err
 }
 
+// refused marks an account whose address keeps refusing (a link that stopped working) reconnect, so the person is
+// asked for a new one; false while its last success is less than RefusedAfter ago, for it may pass.
+func (s *Syncer) refused(ctx context.Context, account pgtype.UUID) bool {
+	acc, err := q.New(s.Pool).GetCalendarAccount(ctx, account)
+	if err != nil {
+		return false
+	}
+	last := acc.CreatedAt.Time
+	if acc.LastSyncedAt.Valid {
+		last = acc.LastSyncedAt.Time
+	}
+	return s.Now().Sub(last) >= RefusedAfter && errors.Is(s.markReconnect(ctx, acc), ErrReconnect)
+}
+
 // attempt records a fetch attempt of the account (the 6-hour unreachable rule).
 func (s *Syncer) attempt(ctx context.Context, acc q.CalendarAccount) {
 	if err := q.New(s.Pool).SetCalendarAccountAttempt(ctx, q.SetCalendarAccountAttemptParams{AccountID: acc.ID,
@@ -401,7 +415,8 @@ func (s *Syncer) SyncCalendar(ctx context.Context, calendarID uuid.UUID) error {
 	if err != nil {
 		return err
 	}
-	page, err := sess.Events(ctx, provider.EventsRequest{CalendarID: src.ProviderID, Zone: src.Tz,
+	window := s.window(ctx, acc.WorkspaceID)
+	page, err := sess.Events(ctx, provider.EventsRequest{CalendarID: src.ProviderID, Zone: src.Tz, OwnerZone: window.From.Location().String(),
 		BusyOnly: cal.Access == calendar.AccessFreeBusy, Cursor: src.EventsSyncToken.String})
 	if errors.Is(err, provider.ErrNotFound) {
 		// Unshared or deleted at the provider: the list sync removes it.
@@ -410,7 +425,7 @@ func (s *Syncer) SyncCalendar(ctx context.Context, calendarID uuid.UUID) error {
 	if err != nil {
 		return s.granted(ctx, acc, err)
 	}
-	if err := s.storeSource(ctx, cal.ID, page.Items, page.Full, s.window(ctx, acc.WorkspaceID)); err != nil {
+	if err := s.storeSource(ctx, cal.ID, page.Items, page.Full, window); err != nil {
 		return err
 	}
 	return s.write(ctx, acc, cal, page.Cursor, true)

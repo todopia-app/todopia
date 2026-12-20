@@ -1,6 +1,7 @@
 // Package calendarapi is the HTTP surface of external calendars (spec
 // docs/specs/2026-11-27-external-calendars-design.md §6.6, ADR 0045): connecting a Google account
-// (the redirect to Google and its callback), Google's push, an account's refresh and disconnect.
+// (the redirect to Google and its callback) or a calendar by its address (ADR 0084), Google's push, an
+// account's refresh and disconnect.
 // The switches of a calendar are not routes: they are mutations through the sync engine.
 package calendarapi
 
@@ -32,11 +33,16 @@ var (
 	callbackRule   = ratelimit.Rule{Name: "calendarapi.user.callback", Burst: 20, Per: time.Hour}
 	refreshRule    = ratelimit.Rule{Name: "calendarapi.account.refresh", Burst: 1, Per: time.Minute}
 	disconnectRule = ratelimit.Rule{Name: "calendarapi.user.disconnect", Burst: 20, Per: time.Hour}
+	// A pasted link makes the server fetch an address, so it is counted whatever comes of it.
+	linkRule = ratelimit.Rule{Name: "calendarapi.user.link", Burst: 30, Per: time.Hour}
 	// Google's pushes as a whole, spent before any lookup: an unauthenticated flood of made-up channel ids costs no
 	// database work and no bucket per id (over: still 200, ignored; the safety poll and the job's again flag cover a
 	// real change).
 	notifyRule = ratelimit.Rule{Name: "calendarapi.notify", Burst: NotifyPerMinute, Per: time.Minute}
 )
+
+// maxBody is more than the longest address a link's routes take.
+const maxBody = 16 << 10
 
 // NotifyPerMinute is how many of Google's pushes the server looks up a minute, across every channel.
 const NotifyPerMinute = 600
@@ -49,6 +55,8 @@ const Failed connect.Result = "failed"
 type Connector interface {
 	Begin(ctx context.Context, user, ws uuid.UUID) (string, error)
 	Finish(ctx context.Context, sessionUser uuid.UUID, state, code, googleErr string) (connect.Result, error)
+	ConnectLink(ctx context.Context, user, ws uuid.UUID, address string) (connect.Result, error)
+	ReplaceLink(ctx context.Context, ws, user, account uuid.UUID, address string) (connect.Result, error)
 	Disconnect(ctx context.Context, ws, user, account uuid.UUID) error
 }
 
@@ -100,6 +108,8 @@ func Register(mux *http.ServeMux, d Deps) {
 	mux.Handle("GET /api/calendars/google/callback", noStore(a.on(a.callback)))
 	// Google's push: no session, no Origin; it authenticates by the channel's token.
 	mux.Handle("POST /api/calendars/google/notify", http.HandlerFunc(a.notify))
+	mux.Handle("POST /api/calendars/link", write(a.connectLink))
+	mux.Handle("PUT /api/calendars/accounts/{id}/link", write(a.replaceLink))
 	mux.Handle("POST /api/calendars/accounts/{id}/refresh", write(a.refresh))
 	mux.Handle("DELETE /api/calendars/accounts/{id}", write(a.disconnect))
 }
@@ -181,20 +191,103 @@ func (a *api) connect(w http.ResponseWriter, r *http.Request) {
 	if !ok {
 		return
 	}
-	switch ok, err := billingapi.Writable(r.Context(), q.New(a.d.DB), ws, a.d.Now()); {
-	case err != nil:
-		a.fail(w, r, ws, "connect_failed", err)
-		return
-	case !ok:
-		billingapi.PaymentRequired(w)
+	if !a.writable(w, r, ws) {
 		return
 	}
 	to, err := a.d.Connect.Begin(r.Context(), user, ws)
+	if errors.Is(err, connect.ErrOff) {
+		writeError(w, http.StatusServiceUnavailable, "calendars_off")
+		return
+	}
 	if err != nil {
 		a.fail(w, r, ws, "connect_failed", err)
 		return
 	}
 	http.Redirect(w, r, to, http.StatusFound)
+}
+
+// writable is the billing gate of a connect: a workspace without access gets 402 payment_required.
+func (a *api) writable(w http.ResponseWriter, r *http.Request, ws uuid.UUID) bool {
+	switch ok, err := billingapi.Writable(r.Context(), q.New(a.d.DB), ws, a.d.Now()); {
+	case err != nil:
+		a.fail(w, r, ws, "connect_failed", err)
+		return false
+	case !ok:
+		billingapi.PaymentRequired(w)
+		return false
+	}
+	return true
+}
+
+// pasted reads the body {"url": …} of a link's routes; false (400 bad_request written) when it is none.
+func pasted(w http.ResponseWriter, r *http.Request) (string, bool) {
+	var in struct {
+		URL string `json:"url"`
+	}
+	if err := json.NewDecoder(http.MaxBytesReader(w, r.Body, maxBody)).Decode(&in); err != nil {
+		writeError(w, http.StatusBadRequest, "bad_request")
+		return "", false
+	}
+	return in.URL, true
+}
+
+// answer ends a link's route: 204 connected, else 422 with the result as its code.
+func answer(w http.ResponseWriter, res connect.Result) {
+	if res == connect.Connected {
+		w.WriteHeader(http.StatusNoContent)
+		return
+	}
+	writeError(w, http.StatusUnprocessableEntity, string(res))
+}
+
+// connectLink connects the calendar at a pasted address (spec 2026-12-20 §4.6).
+func (a *api) connectLink(w http.ResponseWriter, r *http.Request) {
+	user, _ := session.UserID(r.Context())
+	if !a.allow(w, linkRule, user.String()) {
+		return
+	}
+	user, ws, ok := a.member(w, r, "connect_failed")
+	if !ok || !a.writable(w, r, ws) {
+		return
+	}
+	address, ok := pasted(w, r)
+	if !ok {
+		return
+	}
+	res, err := a.d.Connect.ConnectLink(r.Context(), user, ws, address)
+	if err != nil {
+		a.fail(w, r, ws, "connect_failed", err)
+		return
+	}
+	answer(w, res)
+}
+
+// replaceLink gives a link's account another address; 404 when it is no link of the user's in ?ws=.
+func (a *api) replaceLink(w http.ResponseWriter, r *http.Request) {
+	user, _ := session.UserID(r.Context())
+	if !a.allow(w, linkRule, user.String()) {
+		return
+	}
+	user, ws, ok := a.member(w, r, "connect_failed")
+	if !ok || !a.writable(w, r, ws) {
+		return
+	}
+	id, ok := accountID(w, r)
+	if !ok {
+		return
+	}
+	address, ok := pasted(w, r)
+	if !ok {
+		return
+	}
+	switch res, err := a.d.Connect.ReplaceLink(r.Context(), ws, user, id, address); {
+	case errors.Is(err, connect.ErrNotFound):
+		writeError(w, http.StatusNotFound, "not_found")
+	case err != nil:
+		a.fail(w, r, ws, "connect_failed", err)
+	default:
+		answer(w, res)
+	}
 }
 
 // callback is Google's return: the connect is finished for the session's user and the browser goes

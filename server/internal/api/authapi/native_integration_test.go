@@ -73,7 +73,7 @@ func decodeToken(t *testing.T, resp reply, body []byte) (meBody, string) {
 	return decodeMe(t, rest), token
 }
 
-// The web's sign-in answer is byte for byte what it was before ADR 0044, and the native one is the
+// The web's sign-in answer is Me, byte for byte, and the native one is the
 // same Me plus "token", without a cookie.
 func TestNativeSignInReturnsTokenWebUnchanged(t *testing.T) {
 	f := setupNative(t)
@@ -82,7 +82,7 @@ func TestNativeSignInReturnsTokenWebUnchanged(t *testing.T) {
 
 	resp, body := f.call("POST", "/api/auth/signin", creds)
 	wantStatus(t, resp, body, 200)
-	want := fmt.Sprintf(`{"user":{"id":%q,"email":"ada@example.com","hasPassword":true,"providers":[]},"workspaceId":%q,"attachments":false,"storage_quota":1073741824}`+"\n",
+	want := fmt.Sprintf(`{"user":{"id":%q,"email":"ada@example.com","hasPassword":true,"providers":[]},"workspaceId":%q,"attachments":false,"storage_quota":1073741824,"calendars":[]}`+"\n",
 		me.User.ID, me.WorkspaceID)
 	if string(body) != want {
 		t.Fatalf("web body = %q, want %q", body, want)

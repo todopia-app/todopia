@@ -678,8 +678,8 @@ func TestCalendarKeyParsing(t *testing.T) {
 	if c.Poll != time.Minute || c.APIBase != "" || c.AuthBase != "" {
 		t.Fatalf("dev defaults: poll %v api %q auth %q", c.Poll, c.APIBase, c.AuthBase)
 	}
-	if cfg.CalendarsOn() {
-		t.Fatal("calendars on without Google OAuth")
+	if got := cfg.CalendarProviders(); !cfg.CalendarsOn() || !slices.Equal(got, []string{"link"}) {
+		t.Fatalf("without Google's OAuth client: %v", got)
 	}
 	cfg, err = Load(env(map[string]string{"DATABASE_URL": "postgres://x", "TP_CALENDAR_TOKEN_KEY": "k1:" + calendarKey(1),
 		"TP_GOOGLE_CLIENT_ID": "id", "TP_GOOGLE_CLIENT_SECRET": "secret", "TP_CALENDAR_POLL": "30s",
@@ -687,10 +687,13 @@ func TestCalendarKeyParsing(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
+	if got := cfg.CalendarProviders(); !slices.Equal(got, []string{"google", "link"}) {
+		t.Fatalf("with Google's OAuth client: %v", got)
+	}
 	if !cfg.CalendarsOn() || cfg.Calendar.Poll != 30*time.Second || cfg.Calendar.APIBase != "http://127.0.0.1:9999" || cfg.Calendar.AuthBase != "http://127.0.0.1:9999" {
 		t.Fatalf("calendar = %v on %v", cfg.Calendar, cfg.CalendarsOn())
 	}
-	if cfg, _ := Load(env(map[string]string{"DATABASE_URL": "postgres://x"})); cfg.CalendarsOn() || len(cfg.Calendar.TokenKeys) != 0 {
+	if cfg, _ := Load(env(map[string]string{"DATABASE_URL": "postgres://x"})); cfg.CalendarsOn() || len(cfg.Calendar.TokenKeys) != 0 || len(cfg.CalendarProviders()) != 0 {
 		t.Fatal("calendars on without a key")
 	}
 	for _, bad := range []string{"nokey", "k1:", "k1:" + base64.StdEncoding.EncodeToString([]byte("short")), "k 1:" + calendarKey(1), "k1:" + calendarKey(1) + ",k1:" + calendarKey(2), "k1:%%%"} {

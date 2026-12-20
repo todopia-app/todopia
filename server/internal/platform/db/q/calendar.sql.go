@@ -326,11 +326,23 @@ func (q *Queries) ClearCalendarSource(ctx context.Context, calendarID pgtype.UUI
 }
 
 const countUserCalendarAccounts = `-- name: CountUserCalendarAccounts :one
-SELECT count(*) FROM calendar_account WHERE user_id = $1
+SELECT count(*) FROM calendar_account WHERE user_id = $1 AND provider <> 'link'
 `
 
+// The accounts a person signed in to; links have a limit of their own.
 func (q *Queries) CountUserCalendarAccounts(ctx context.Context, userID pgtype.UUID) (int64, error) {
 	row := q.db.QueryRow(ctx, countUserCalendarAccounts, userID)
+	var count int64
+	err := row.Scan(&count)
+	return count, err
+}
+
+const countUserCalendarLinks = `-- name: CountUserCalendarLinks :one
+SELECT count(*) FROM calendar_account WHERE user_id = $1 AND provider = 'link'
+`
+
+func (q *Queries) CountUserCalendarLinks(ctx context.Context, userID pgtype.UUID) (int64, error) {
+	row := q.db.QueryRow(ctx, countUserCalendarLinks, userID)
 	var count int64
 	err := row.Scan(&count)
 	return count, err
@@ -1362,6 +1374,29 @@ func (q *Queries) UpdateCalendarAccount(ctx context.Context, arg UpdateCalendarA
 		arg.LastSyncedAt,
 		arg.UpdatedAt,
 		arg.ID,
+	)
+	return err
+}
+
+const updateCalendarAccountSubject = `-- name: UpdateCalendarAccountSubject :exec
+UPDATE calendar_account_secret SET subject = $1, refresh_token = $2, token_key_id = $3
+WHERE account_id = $4
+`
+
+type UpdateCalendarAccountSubjectParams struct {
+	Subject      string
+	RefreshToken []byte
+	TokenKeyID   string
+	AccountID    pgtype.UUID
+}
+
+// A link replaced by another: the account is the new address's from now on.
+func (q *Queries) UpdateCalendarAccountSubject(ctx context.Context, arg UpdateCalendarAccountSubjectParams) error {
+	_, err := q.db.Exec(ctx, updateCalendarAccountSubject,
+		arg.Subject,
+		arg.RefreshToken,
+		arg.TokenKeyID,
+		arg.AccountID,
 	)
 	return err
 }

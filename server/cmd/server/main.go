@@ -41,6 +41,7 @@ import (
 	"todopia/server/internal/billing/lifecycle"
 	"todopia/server/internal/calendars/connect"
 	"todopia/server/internal/calendars/google"
+	"todopia/server/internal/calendars/link"
 	"todopia/server/internal/calendars/provider"
 	"todopia/server/internal/calendars/syncer"
 	"todopia/server/internal/growth/funnel"
@@ -128,10 +129,10 @@ func newProviders(cfg config.Config) map[string]oauth.Provider {
 // calendarHTTPTimeout bounds one request to Google's Calendar API or token endpoint.
 const calendarHTTPTimeout = 30 * time.Second
 
-// newCalendars builds external calendars (ADR 0045) when they are on (a token key and Google's OAuth
-// client): the jobs loop and the connect flow; nil, nil when off. TP_CALENDAR_GOOGLE_AUTH_BASE points
-// the OAuth endpoints at a fake laid out as calendars/google/googletest's (/auth, /token, /revoke,
-// /jwks, the base as the ID token's issuer). Push channels need an https public origin.
+// newCalendars builds external calendars (ADR 0045, ADR 0084) when they are on (a token key): the jobs loop and the
+// connect flow with the services cfg has; nil, nil when off. TP_CALENDAR_GOOGLE_AUTH_BASE points Google's OAuth
+// endpoints at a fake laid out as calendars/google/googletest's (/auth, /token, /revoke, /jwks, the base as the ID
+// token's issuer). Push channels need an https public origin.
 func newCalendars(cfg config.Config, pool *pgxpool.Pool, eng *engine.Engine, logger *slog.Logger) (*syncer.Loop, *connect.Service, error) {
 	if !cfg.CalendarsOn() {
 		return nil, nil, nil
@@ -140,24 +141,27 @@ func newCalendars(cfg config.Config, pool *pgxpool.Pool, eng *engine.Engine, log
 	if err != nil {
 		return nil, nil, fmt.Errorf("calendar token key: %w", err)
 	}
-	g := cfg.OAuth["google"]
-	client := &google.Client{HTTP: &http.Client{Timeout: calendarHTTPTimeout}, APIBase: google.DefaultAPIBase,
-		TokenURL: google.DefaultTokenURL, RevokeURL: google.DefaultRevokeURL, ClientID: g.ID, ClientSecret: g.Secret}
-	if cfg.Calendar.APIBase != "" {
-		client.APIBase = cfg.Calendar.APIBase
-	}
-	cc := connect.Config{Pool: pool, Engine: eng, Box: box, Now: time.Now, Log: logger, ClientID: g.ID, ClientSecret: g.Secret,
-		RedirectURL: cfg.PublicOrigin + "/api/calendars/google/callback"}
-	if base := cfg.Calendar.AuthBase; base != "" {
-		client.TokenURL, client.RevokeURL = base+"/token", base+"/revoke"
-		cc.AuthURL, cc.TokenURL, cc.Issuer, cc.JWKSURL = base+"/auth", base+"/token", base, base+"/jwks"
+	links := link.New(nil)
+	providers := map[string]provider.Provider{calendar.ProviderLink: links}
+	cc := connect.Config{Pool: pool, Engine: eng, Box: box, Now: time.Now, Log: logger, Links: links}
+	if g, ok := cfg.OAuth["google"]; ok {
+		client := &google.Client{HTTP: &http.Client{Timeout: calendarHTTPTimeout}, APIBase: google.DefaultAPIBase,
+			TokenURL: google.DefaultTokenURL, RevokeURL: google.DefaultRevokeURL, ClientID: g.ID, ClientSecret: g.Secret}
+		if cfg.Calendar.APIBase != "" {
+			client.APIBase = cfg.Calendar.APIBase
+		}
+		cc.ClientID, cc.ClientSecret, cc.RedirectURL = g.ID, g.Secret, cfg.PublicOrigin+"/api/calendars/google/callback"
+		if base := cfg.Calendar.AuthBase; base != "" {
+			client.TokenURL, client.RevokeURL = base+"/token", base+"/revoke"
+			cc.AuthURL, cc.TokenURL, cc.Issuer, cc.JWKSURL = base+"/auth", base+"/token", base, base+"/jwks"
+		}
+		providers[calendar.ProviderGoogle] = &google.Provider{Client: client, Now: time.Now}
 	}
 	public := ""
 	if strings.HasPrefix(cfg.PublicOrigin, "https://") {
 		public = cfg.PublicOrigin
 	}
-	l := &syncer.Loop{S: &syncer.Syncer{Pool: pool, Engine: eng, Box: box, Now: time.Now, Log: logger,
-		Providers: map[string]provider.Provider{calendar.ProviderGoogle: &google.Provider{Client: client, Now: time.Now}}},
+	l := &syncer.Loop{S: &syncer.Syncer{Pool: pool, Engine: eng, Box: box, Providers: providers, Now: time.Now, Log: logger},
 		Public: public, Poll: cfg.Calendar.Poll}
 	cc.Jobs = l
 	return l, connect.New(cc), nil
@@ -384,7 +388,7 @@ func run(ctx context.Context, getenv func(string) string, stdout io.Writer) erro
 			Auth: &authapi.Deps{
 				Account: accounts, Providers: newProviders(cfg), Limits: limits,
 				PublicOrigin: cfg.PublicOrigin, Secure: secure, Log: logger,
-				Attachments: store != nil, StorageQuota: cfg.StorageQuotaBytes, StoragePaidQuota: cfg.StorageQuotaPaidBytes,
+				Attachments: store != nil, Calendars: cfg.CalendarProviders(), StorageQuota: cfg.StorageQuotaBytes, StoragePaidQuota: cfg.StorageQuotaPaidBytes,
 				NativeRedirect: cfg.NativeRedirect,
 			},
 			// Always mounted: without keys /api/push/key answers 404 push_disabled.
@@ -462,10 +466,10 @@ func run(ctx context.Context, getenv func(string) string, stdout io.Writer) erro
 			defer close(calDone)
 			_ = calLoop.Run(loopCtx)
 		}()
-		logger.Info("calendar loop started", "push", calLoop.Public != "", "poll", cfg.Calendar.Poll)
+		logger.Info("calendar loop started", "providers", cfg.CalendarProviders(), "push", calLoop.Public != "", "poll", cfg.Calendar.Poll)
 	} else {
 		close(calDone)
-		logger.Info("calendars are off: no TP_CALENDAR_TOKEN_KEY or no Google OAuth client")
+		logger.Info("calendars are off: no TP_CALENDAR_TOKEN_KEY")
 	}
 
 	// The lifecycle mail loop (billing spec §5.8) runs when TP_MAIL_PERSONAL_FROM is set.

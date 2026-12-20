@@ -468,6 +468,11 @@ message Attachment {
 enum CalendarProvider {
   CALENDAR_PROVIDER_UNSPECIFIED = 0;
   CALENDAR_PROVIDER_GOOGLE = 1;
+  // A calendar given by its address (Outlook's published calendar, any ICS link; ADR 0084): one calendar, no email;
+  // display_name is the address's host.
+  CALENDAR_PROVIDER_LINK = 2;
+  // iCloud over CalDAV with an app-specific password (ADR 0084).
+  CALENDAR_PROVIDER_ICLOUD = 3;
 }
 
 // CalendarAccountState is the health of a calendar account's connection (spec 2026-11-27 §5.7).

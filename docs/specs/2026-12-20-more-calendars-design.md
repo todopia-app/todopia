@@ -125,7 +125,7 @@ Title, time, place, description, meeting link and repetition, as Google's. Two d
 - Neither service can notify todopia. Links and iCloud are checked every 15 minutes, when a device returns after 10
   minutes, and on Refresh. How soon Outlook itself updates a published link is not documented (§8).
 - **A link that stopped working** (gone, refused, or a web page instead of a calendar): after three failed checks in a
-  row the row says "This link stopped working" with "Replace link…" [agent]. A single failure says nothing. The new link
+  row, an hour or more after the last good one, the row says "This link stopped working" with "Replace link…" [agent]. A single failure says nothing. The new link
   keeps the calendar's name, colour and switch.
 - **iCloud's password revoked:** "Reconnect needed". Changing the main Apple password revokes all app-specific ones
   [APP-PASSWORD], so this will be common and the text says why.
@@ -190,7 +190,7 @@ Pure and fuzzed, used by both new providers: ICS bytes → `[]model.SourceEvent`
 - `VEVENT` only. The `UID` names the event; a `RECURRENCE-ID` makes it an exception of that series; `RRULE`, `RDATE` and
   `EXDATE` go to `expand` as Google's lines do; `STATUS:CANCELLED` is a cancellation. No change in `expand`.
 - **Time zones:** an IANA name as it is; a Windows name ("W. Europe Standard Time", as Outlook writes) through a table
-  generated from Unicode CLDR's `windowsZones`; an unknown name by the offsets of the file's own `VTIMEZONE`; a time
+  generated from Unicode CLDR's `windowsZones` (the Go toolchain carries it); an unknown name by the offsets of the file's own `VTIMEZONE`; a time
   without a zone in the calendar's zone, else the person's.
 - The lines of a rule carry zone names too and are rewritten the same way: the rule library knows only IANA names.
 - The meeting link: the known hosts in the event's own conference fields, then the location, then the description.
@@ -225,8 +225,8 @@ Behind the session, the Origin check, the write gate (billing) and per-user limi
 
 | Route | What it does |
 |---|---|
-| `POST /api/calendars/link?ws=` | `{url}`: reads it and connects; `422` with `not_calendar`, `web_page`, `not_https`, `unreachable` or `limit` |
-| `PUT /api/calendars/accounts/{id}/link?ws=` | replaces a link |
+| `POST /api/calendars/link?ws=` | `{url}`: reads it and connects; `422` with `not_link`, `not_https`, `web_page`, `not_calendar`, `too_large`, `refused`, `unreachable` or `limit` |
+| `PUT /api/calendars/accounts/{id}/link?ws=` | replaces a link; also `duplicate` |
 | `POST /api/calendars/icloud?ws=` | `{email, password}`: connects, or renews the account with that email; `422 bad_password` |
 
 `unreachable` is one answer for every network failure, so the route cannot be used to look around a network. Renaming a
@@ -234,8 +234,8 @@ link is a mutation of `external_calendar.name`, a third field a client may write
 
 ### 4.7 Data and wire
 
-- **Migration** (the next free number when it is written): the provider CHECK widened; `calendar_source_event.item` (the
-  CalDAV address, empty for the others); the count of failed checks that §3.4 needs on the account's secret row.
+- **Migration** 00056: the provider CHECK widened. iCloud's adds `calendar_source_event.item` (the CalDAV address, empty for
+  the others). The count of failed checks is the job's own.
 - **Proto:** `CALENDAR_PROVIDER_LINK = 2`, `CALENDAR_PROVIDER_ICLOUD = 3`. Additive. A web client from before the release
   shows the events with Google's wording until it reloads.
 - **`GET /api/auth/me`** gains `calendars`, the providers this server has. Links and iCloud need only the token key, so a
@@ -253,7 +253,7 @@ link is a mutation of `external_calendar.name`, a third field a client may write
 ## 6. Performance
 
 - A link with no changes is one conditional request; five links cost about 480 requests a day. Checks are spread by the
-  jobs' jitter and run at most 2 at a time per host [agent], so one calendar host never sees a burst from us.
+  jobs' jitter and at most 8 run at once (the loop's workers), whatever the host.
 - Parsing a 2 000-event file within 50 ms, its first load on a device within 3 s (the first spec's budgets).
 - The web shell has about 0.1 KB left (ADR 0083): the dialogs and the provider table are lazy; a raise, if the
   measurement asks for one, is its own ADR.

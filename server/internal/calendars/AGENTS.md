@@ -1,7 +1,7 @@
 # calendars
 
 - **What:** external calendars (spec `docs/specs/2026-11-27-external-calendars-design.md`, ADR 0045): a provider
-  account is connected (Google in step 1, Apple in step 2), its calendars and events are fetched into server-only
+  account is connected (Google; any calendar by its published link, Outlook's included: ADR 0084), its calendars and events are fetched into server-only
   source rows, expanded into occurrences inside a window of dates and written as system mutations of the synced
   kinds `calendar_account`, `external_calendar` and `external_event` (through `engine.ApplySystemFn`). Devices only
   read them; a client may change a calendar's `hidden` and `color`.
@@ -13,7 +13,7 @@
   block's server-only columns live in its own side tables (`calendar_account_secret`, `external_calendar_source`,
   `calendar_source_event`, `calendar_job`, `calendar_connect`, `calendar_revocation`); the sync codecs never read
   them.
-- **Packages:** `calendars/model`, `calendars/provider`, `calendars/google`, `calendars/expand`, `calendars/diff`, `calendars/connect`, `calendars/syncer`.
+- **Packages:** `calendars/model`, `calendars/provider`, `calendars/text`, `calendars/google`, `calendars/ical`, `calendars/link`, `calendars/expand`, `calendars/diff`, `calendars/connect`, `calendars/syncer`.
 
 ## calendars/model
 
@@ -77,6 +77,40 @@
 - **Errors:** `ErrInvalidGrant` (→ the account is marked reconnect), `ErrUnauthorized`, `ErrRateLimited`, `ErrNotFound`
   (→ the account's list is made due), everything else wraps `ErrUnavailable`.
 
+## calendars/text
+
+- **What:** what every reader does to a provider's words, links and colours so a row fits `planner/calendar`'s bounds:
+  `Name`, `Title` ("(No title)"), `Location`, `PlainText` (HTML), `Description` (HTML or plain), `HTTPS`, `MeetingLink`
+  (the first link to Meet, Teams, Zoom or Webex), `Clip`, `Hue` (a hex colour by its hue angle). Pure; its rules are
+  tested through the readers.
+
+## calendars/ical
+
+- **What:** `Parse(data, Options{Zone, Self})` → `File{Name, Color, Zone, Events, Dropped, BusyOnly}`: iCalendar (RFC 5545)
+  into source events, pure. `ErrNotCalendar` (a web page), `ErrTruncated` (no `END:VCALENDAR`: a cut file must not read as
+  deletions).
+- **Zones:** IANA as it is; Windows' names (Outlook) through `windowszones.go` (`go generate`: from the Go toolchain's CLDR
+  table; the file must not be named `*_windows.go`, Go would build it on Windows only); a path's tail; `X-LIC-LOCATION`;
+  else a zone with the offsets of the file's `VTIMEZONE`; else the calendar's zone, then the person's.
+- **Series:** rule lines leave here without zone names (UTC instants, or dates for an all-day series), because
+  `calendars/expand`'s library knows IANA names only; `UNTIL` is fitted to the series (a date in a timed one is that whole
+  day). An exception's id is `UID` + `0x1f` + its original start, named as its series names instances. One event per id,
+  the latest `SEQUENCE`.
+- **BusyOnly:** three or more events, every title a free/busy word: published without details.
+- **Tests:** `ical_test.go` (through `expand` where a series matters), `FuzzParse` (ids unique, every occurrence passes
+  `ValidateEvent`).
+
+## calendars/link
+
+- **What:** a calendar by its address: the secret is the address, the account has one calendar (`CalendarID`). `Normalize`
+  (webcal → https; `ErrNotLink`, `ErrNotHTTPS`), `Subject` (the address's hash), `Provider.Read` for a connect and
+  `Session.Events`: the whole file when it changed, nothing on a 304 or the same hash. The cursor holds the validators, the
+  hash, the person's zone and a mark of the address; another zone or address reads anew.
+- **Errors:** a web page, no calendar and any 4xx are `provider.ErrRefused` (never an empty calendar); 5xx, the network, a
+  cut or oversized (10 MB) file `ErrUnavailable`. Never the address: `http.Client`'s errors carry it, so they are not
+  wrapped.
+- **Invariant:** production fetches only through `platform/safehttp` (`New(nil)`). `linktest` is the tests' fake host.
+
 ## calendars/google
 
 - **What:** Google Calendar: `HueOf(hex)` maps a Google colour to a list hue (Google's calendar, event and current UI
@@ -118,6 +152,12 @@
 
 ## calendars/connect
 
+- **Links** (`link.go`): `ConnectLink(user, ws, address)` reads the address first (a refusal is its `Result`; every network
+  failure is `unreachable`), then writes the account (`display_name` = the host, no email) with its one calendar and an
+  `events` job; the same address again refreshes it. `ReplaceLink` gives a link's account another address: the calendar's
+  id, name, colour and switch stay, the cursor goes. At most `MaxLinks` (10), counted apart from `MaxAccounts` (5: the
+  accounts one signs in to). Google is off without a `ClientID` (`ErrOff`). Only Google's secret goes to the revocation
+  outbox.
 - **What:** `New(Config)` → `*Service` (the OAuth endpoints default to Google's; `Issuer` / `JWKSURL` verify the ID
   token through go-oidc; the same OAuth client as the sign-in, redirect `{origin}/api/calendars/google/callback`).
   `Begin(user, ws)` stores a random state and a PKCE verifier in `calendar_connect` (10 minutes) and returns the
@@ -169,7 +209,8 @@
   jobs left due and unclaimed until payment: billing spec §5.3) and runs them `Workers` at a time, again while a claim returns jobs (a list sync's new calendars'
   `events` jobs run in the same pass). Kinds: `list` → `SyncAccount` then the list's push channel; `events` →
   `SyncCalendar` then the calendar's channel; `roll` → `Roll`. Finish (`FinishCalendarJob`, guarded by the lease):
-  `ErrGone` deletes the job; `ErrReconnect` is due again in an hour (no provider call while it waits); a failure
+  `ErrGone` deletes the job; `provider.ErrRefused` the third time in a row and an hour after the last success marks the
+  account `reconnect` (a dead link: `Syncer.refused`); `ErrReconnect` is due again in an hour (no provider call while it waits); a failure
   backs off (1 min doubling to 1 h, ±50 %, `attempts`); a success is due after the safety poll (2 h with a live
   channel, 15 min without, `Poll` when set: dev) or, for a roll, `NextRoll`. A job made due while claimed
   (`UpsertCalendarJob` / `MakeCalendarJobsDue` set `again`) is due at once when finished, so a webhook during a run

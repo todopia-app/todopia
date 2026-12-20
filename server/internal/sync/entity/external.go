@@ -36,6 +36,8 @@ func (m enumMap[E]) pb(s string) E { return m.fromDB[s] }
 var (
 	calendarProviders = newEnumMap(map[pb.CalendarProvider]string{
 		pb.CalendarProvider_CALENDAR_PROVIDER_GOOGLE: calendar.ProviderGoogle,
+		pb.CalendarProvider_CALENDAR_PROVIDER_LINK:   calendar.ProviderLink,
+		pb.CalendarProvider_CALENDAR_PROVIDER_ICLOUD: calendar.ProviderICloud,
 	})
 	calendarAccountStates = newEnumMap(map[pb.CalendarAccountState]string{
 		pb.CalendarAccountState_CALENDAR_ACCOUNT_STATE_OK:          calendar.StateOK,

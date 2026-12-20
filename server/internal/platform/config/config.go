@@ -344,10 +344,19 @@ func (c Calendar) MarshalJSON() ([]byte, error) {
 	}{c.keyIDs(), c.Poll.String(), c.APIBase, c.AuthBase})
 }
 
-// CalendarsOn reports whether external calendars are on: a token key and Google's OAuth client.
-func (c Config) CalendarsOn() bool {
-	_, google := c.OAuth["google"]
-	return len(c.Calendar.TokenKeys) > 0 && google
+// CalendarsOn reports whether external calendars are on: there is a token key to seal their secrets.
+func (c Config) CalendarsOn() bool { return len(c.Calendar.TokenKeys) > 0 }
+
+// CalendarProviders are the calendar services this server can connect, in the order they are offered (ADR 0084):
+// Google needs its OAuth client, a calendar link only the token key.
+func (c Config) CalendarProviders() []string {
+	if !c.CalendarsOn() {
+		return []string{}
+	}
+	if _, google := c.OAuth["google"]; google {
+		return []string{"google", "link"}
+	}
+	return []string{"link"}
 }
 
 // SMTP is an SMTP relay. Its formatted and JSON forms never show the password.
