@@ -149,6 +149,24 @@ describe("mascot engine, the final review's findings", () => {
     expect(container.classList.contains("is-grabbing")).toBe(false);
   });
 
+  for (const [how, lose] of [
+    ["the mouse comes back with no button down", () => window.dispatchEvent(new PointerEvent("pointermove", { clientX: 90, clientY: 90, pointerId: 7, pointerType: "mouse", buttons: 0 }))],
+    ["the capture is lost", (c: HTMLElement) => c.dispatchEvent(new PointerEvent("lostpointercapture", { clientX: 90, clientY: 90, pointerId: 7, pointerType: "mouse" }))],
+  ] as const) {
+    it(`lets go of a grab whose release never came: ${how}`, async () => {
+      const { container } = mount(120);
+      await sleep(100);
+      container.setPointerCapture = () => {};
+      container.hasPointerCapture = () => false;
+      const at = { clientX: 60, clientY: 60, pointerId: 7, pointerType: "mouse", button: 0, buttons: 1, bubbles: true };
+      container.dispatchEvent(new PointerEvent("pointerdown", at));
+      container.dispatchEvent(new PointerEvent("pointermove", { ...at, clientY: 100 }));
+      expect(container.classList.contains("is-grabbing")).toBe(true);
+      lose(container);
+      expect(container.classList.contains("is-grabbing")).toBe(false);
+    });
+  }
+
   it("a press anywhere wakes an idle mascot to look at it (a tap on a phone has no pointermove)", async () => {
     mount(120, "", { idleStopMs: 300 });
     await sleep(1500);

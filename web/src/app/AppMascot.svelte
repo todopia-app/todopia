@@ -283,6 +283,8 @@
   }
 
   function onWindowMove(e: PointerEvent) {
+    // Let go where the page did not hear it (the engine does the same).
+    if (grabbing && e.pointerType === "mouse" && !(e.buttons & 1)) onWindowUp(e);
     if (holdTimer && isSpin(e.clientX - downX, e.clientY - downY)) {
       clearTimeout(holdTimer);
       holdTimer = 0;

@@ -19,7 +19,7 @@ and `calendars`.
 - App options (`MascotMountOptions`): `compact` (default `false`; when `true`, exterior particles and side-props start hidden and skip hit-testing/simulation until expanded), `fitHeight`, `idleStopMs` (the loop stops once still), `powerPreference`
   (default the landing's "high-performance"), `onContextLost` / `onContextRestored` (with the latter the caller
   re-mounts); handle methods `setCompact` (smoothly blooms `frame.surroundings` 0 ↔ 1; `host.isCompact()` exposes initial state to plugins), `setFitHeight`, `celebrate` (a leap with a full turn, laughing, then two bounces, about 4 s, silent: a goal's milestone), `hush`, `setMusicAllowed`, `setSoundAllowed` (the gate in `audio.ts`),
-  `setPaused`, `cancelPress` (drops the press under way: its release plays nothing — no hop, prop click or sound; the
+  `setPaused`, `cancelPress` (a grab always ends: at the release, when the capture is lost, or when a mouse moves with no button down; held still before it, the mascot has no swing left and starts home at once. This drops the press under way: its release plays nothing — no hop, prop click or sound; the
   app's long press). A press anywhere (window, capture) turns the eyes to it, even while paused.
 - A crowd (the landing's theme row, owner 2026-12-19): `createMascotStage()` (`stage.ts`) is one shared WebGL context;
   each mascot takes a `seat` (mount option), draws through it into its own 2D canvas, has no listeners of its own (the

@@ -59,6 +59,10 @@ import type {
   Spring1D,
 } from "./types";
 
+/** Let go within this of its last turn, a dragged mascot swings on (ms). */
+const SWING_MS = 60;
+/** From this speed (rad/s) it spins freely; it is also what makes it dizzy. */
+const FREE_SPIN = 9.5;
 const BASE_FOV_DEG = 29;
 const BASE_TAN_HALF_FOV = Math.tan(((BASE_FOV_DEG / 2) * Math.PI) / 180);
 
@@ -461,6 +465,8 @@ export function mountMascot3D(
   let pendingPropClick = false;
   let activePointerId: number | null = null;
   let dragMoved = false;
+  /** When the drag last turned it: held still after that, it has no swing left to let go with. */
+  let turnedAt = 0;
   let pointerDownX = 0;
   let pointerDownY = 0;
   let prevDragX = 0;
@@ -808,6 +814,9 @@ export function mountMascot3D(
       }
     }
 
+    // A mouse that moves with no button down was let go where the page did not hear it (another window, a menu).
+    if (activePointerId !== null && e.pointerType === "mouse" && !(e.buttons & 1)) onPointerUp(e);
+
     if (isDragging) {
       const mx = e.clientX - prevDragX;
       const my = e.clientY - prevDragY;
@@ -826,6 +835,7 @@ export function mountMascot3D(
 
         spinVel.y = rotYDelta * 48;
         spinVel.x = rotXDelta * 48;
+        turnedAt = performance.now();
         dragVelocityTotal += Math.hypot(mx, my);
         activePlugin?.onDrag?.(mx, my);
 
@@ -872,7 +882,7 @@ export function mountMascot3D(
 
   const onPointerUp = (e: PointerEvent) => {
     if (activePointerId !== null && e.pointerId !== activePointerId) return;
-    const cancelled = e.type === "pointercancel";
+    const cancelled = e.type !== "pointerup";
 
     if (pendingPropClick) {
       pendingPropClick = false;
@@ -930,9 +940,10 @@ export function mountMascot3D(
     }
 
     const now = performance.now();
+    if (now - turnedAt > SWING_MS) spinVel.set(0, 0, 0);
     if (!cancelled && !dragMoved) {
       triggerPlayfulHop(now, e.clientX, e.clientY);
-    } else if (!cancelled && Math.hypot(spinVel.x, spinVel.y) > 9.5) {
+    } else if (!cancelled && Math.hypot(spinVel.x, spinVel.y) > FREE_SPIN) {
       expression = "dizzy";
       expressionUntil = now + 1800;
     } else {
@@ -968,6 +979,11 @@ export function mountMascot3D(
 
   const onWindowBlur = () => {
     if (isHovered) onPointerLeave();
+  };
+
+  /** The capture is gone before the release (the window lost the mouse): let go. After a release there is nothing to do. */
+  const onCaptureLost = (e: PointerEvent) => {
+    if (activePointerId !== null) onPointerUp(e);
   };
 
   const onDarkChange = (e: MediaQueryListEvent) => {
@@ -1230,7 +1246,9 @@ export function mountMascot3D(
       } else {
         spinVel.set(0, 0, 0);
       }
-      const returnStrength = speed > 2.0 ? 1.2 : (currentTheme.returnStrength ?? 6.2);
+      // The slower it spins, the harder it is drawn upright: let go, it starts home at once.
+      const home = currentTheme.returnStrength ?? 6.2;
+      const returnStrength = home + (1.2 - home) * Math.min(1, speed / FREE_SPIN);
       currentQuat.slerp(targetQuat, 1 - Math.exp(-returnStrength * dt));
     }
     spinPivot.quaternion.copy(currentQuat);
@@ -1284,6 +1302,7 @@ export function mountMascot3D(
     container.addEventListener("pointerdown", onPointerDown);
     container.addEventListener("pointerup", onPointerUp);
     container.addEventListener("pointercancel", onPointerUp);
+    container.addEventListener("lostpointercapture", onCaptureLost);
     container.addEventListener("keydown", onKeyDown);
   }
   darkQuery.addEventListener("change", onDarkChange);
@@ -1406,6 +1425,7 @@ export function mountMascot3D(
       container.removeEventListener("pointerdown", onPointerDown);
       container.removeEventListener("pointerup", onPointerUp);
       container.removeEventListener("pointercancel", onPointerUp);
+      container.removeEventListener("lostpointercapture", onCaptureLost);
       container.removeEventListener("keydown", onKeyDown);
       darkQuery.removeEventListener("change", onDarkChange);
       motionQuery.removeEventListener("change", onMotionChange);

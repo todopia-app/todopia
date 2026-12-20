@@ -60,7 +60,7 @@ const scrim = () => document.querySelector<HTMLElement>("[data-mascot-scrim]")!;
 const isOpen = () => stage().classList.contains("open");
 
 function press(el: Element, x: number, y: number, type = "pointerdown", pointerType = "mouse") {
-  el.dispatchEvent(new PointerEvent(type, { bubbles: true, clientX: x, clientY: y, pointerId: 1, isPrimary: true, button: 0, pointerType }));
+  el.dispatchEvent(new PointerEvent(type, { bubbles: true, clientX: x, clientY: y, pointerId: 1, isPrimary: true, button: 0, buttons: type === "pointerup" ? 0 : 1, pointerType }));
 }
 function centre(el: Element) {
   const r = el.getBoundingClientRect();
