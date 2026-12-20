@@ -27,6 +27,20 @@ const OPEN = '[role="dialog"], [role="menu"], [role="listbox"], [aria-modal="tru
 const TYPING = "textarea, input:not([type=checkbox], [type=radio], [type=button], [type=submit], [type=range])";
 const LINE_PX = 16;
 
+/** "Click to try" beside the visitor's own pointer while a scene plays under it (owner 2026-12-20): it looks like a video. Called
+ *  with the pointer's place in the window; with none it goes. */
+export function tryNote(): (at?: { x: number; y: number }) => void {
+  const note = document.createElement("div");
+  note.className = "demo-hand";
+  note.ariaHidden = "true";
+  note.append(Object.assign(document.createElement("span"), { textContent: "Click to try" }));
+  document.body.append(note);
+  return (at) => {
+    note.classList.toggle("on", !!at);
+    if (at) note.style.transform = `translate(${Math.min(at.x + 16, window.innerWidth - note.offsetWidth - 8)}px, ${at.y + 20}px)`;
+  };
+}
+
 export interface Hands {
   /** Takes the listeners of `frame`'s window, once its document is the demo's. */
   listen(frame: HTMLIFrameElement): void;

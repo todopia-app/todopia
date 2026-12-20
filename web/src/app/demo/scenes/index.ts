@@ -4,7 +4,7 @@ import type { AttachmentsEnv } from "../../../lib/model/attachments.svelte";
 import type { SyncEngine } from "../../../lib/sync";
 import photos from "./photos.json";
 import { PICTURE_URL, SCENES, type Scene } from "./scenes";
-import { createStage, Stopped } from "./stage";
+import { createStage, named, Stopped } from "./stage";
 
 // The scenes of the landing's Features (owner 2026-12-19): `/app/demo#scene=<id>` is the live demo with a seed of its own,
 // which plays one feature in the real app and gives itself to the visitor on a press. The landing frames it and talks to it
@@ -13,6 +13,8 @@ import { createStage, Stopped } from "./stage";
 export interface DemoScene {
   /** The calendar's left day, from today. */
   from: number;
+  /** The calendar alone, this many days wide. */
+  days: number | undefined;
   /** `pages`: the scene shows another page of the app, the settings. */
   shell: { offers: readonly string[]; attachments: AttachmentsEnv; pages?: boolean };
   seed(snapshot: Snapshot): void;
@@ -72,12 +74,30 @@ export function openScene(id: string): DemoScene | undefined {
 
   return {
     from: scene.from,
+    days: scene.days,
     shell: { offers: scene.offers ?? [], attachments: pictures, pages: scene.imports !== undefined },
     seed: (snapshot) => scene.seed?.(snapshot),
     begin(engine) {
       const apple = isApplePlatform();
-      const stage = createStage({ signal: stop.signal, apple, onlook: (x) => tell({ look: x }), onzoom: (zoom) => tell({ zoom }), onstep: (step) => tell({ step }), onclosing: () => tell({ closing: true }) });
+      const stage = createStage({ signal: stop.signal, apple, onlook: (x) => tell({ look: x }), onzoom: (zoom) => tell({ zoom }), onstep: (step) => tell({ step }), onclosing: () => tell({ closing: true }), still: scene.hands !== undefined });
+      const hands = scene.hands?.(stage, engine);
       let playing = false;
+      // One request after another: a new one waits for the last to be taken back.
+      let asked = Promise.resolve();
+      const ask = (id: string | null) => {
+        // From now on the visitor's pointer and keys pass over it, as over any scene, until a press takes it.
+        playing = true;
+        asked = asked
+          .then(() => hands!)
+          .then(async (h) => {
+            await h.undo();
+            if (id) await h.ask(id, (did) => tell({ asked: id, did }));
+          })
+          .then(() => tell({ asked: id, done: true }))
+          .catch((err: unknown) => {
+            if (!(err instanceof Stopped)) throw err;
+          });
+      };
       // `stage.css`: what the app looks like only while it is the scene's.
       document.documentElement.dataset.scene = id;
       stop.signal.addEventListener("abort", () => {
@@ -87,7 +107,8 @@ export function openScene(id: string): DemoScene | undefined {
       window.addEventListener("message", (e) => {
         if (e.origin !== location.origin || e.source !== parent) return;
         if (e.data === "stop") stop.abort();
-        if (e.data !== "play" || playing) return;
+        if (hands && typeof e.data === "object" && e.data !== null && "ask" in e.data) ask(e.data.ask as string | null);
+        if (e.data !== "play" || playing || !scene.play) return;
         playing = true;
         scene.play(stage, apple ? "⌘" : "Ctrl", engine).then(
           () => tell({ done: true }),
@@ -119,7 +140,10 @@ export function openScene(id: string): DemoScene | undefined {
       }
       // A press of the visitor's own: the app is theirs.
       window.addEventListener("pointerdown", (e) => e.isTrusted && stop.abort(), { capture: true });
-      stage.see(() => document.querySelector('[aria-label="Calendar"]'))
+      // A phone opens on the lists; a scene of the calendar alone, on the calendar.
+      const opened = scene.days && matchMedia("(max-width: 767px)").matches ? stage.see(() => named("button, [role=tab], [role=radio]", "Calendar")).then((e) => e.click()) : Promise.resolve();
+      opened
+        .then(() => stage.see(() => document.querySelector('[aria-label="Calendar"]')))
         .then(() => scene.ready?.(stage))
         .then(covers)
         .then(() => tell({ ready: true }))

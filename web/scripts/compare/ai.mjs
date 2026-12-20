@@ -17,6 +17,8 @@ export const AI_PAGE = {
     { kind: "Plan", text: "Plan my tomorrow, the most important things first" },
     { kind: "Reschedule", text: "Move everything I didn't finish today to Friday" },
     { kind: "Capture", text: "Add 'call mom' Sunday at 6 pm and remind me an hour before" },
+    { kind: "Reach a goal", text: "I want to run a half marathon in spring. Break it into small steps" },
+    { kind: "Get ready", text: "We fly to Lisbon on Friday evening. Don't let me forget anything" },
     { kind: "Review", text: "What did I get done this week?" },
   ],
   can: [
@@ -25,10 +27,12 @@ export const AI_PAGE = {
     "Add tasks, up to 50 at once, with a date and time, a repeat, reminders, a priority and tags.",
     "Change them: reschedule, rename, move to another list, complete, reopen, set aside.",
     "Create, rename, colour and nest lists and tags.",
+    "Set your goals and break them into steps: tasks with a date, and their subtasks.",
     "Move things to Trash, bring them back, and undo its own changes.",
   ],
   cannot: [
     "Delete anything for good or empty the Trash.",
+    "Log the number you are at on a goal.",
     "Import your data from another app.",
     "Change your settings, account, password, sign-in or plan.",
     "Open or upload attachments.",

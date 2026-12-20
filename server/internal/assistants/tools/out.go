@@ -29,6 +29,7 @@ type TaskOut struct {
 	Status   string   `json:"status" jsonschema:"todo, done, wont_do (closed without being done), note (no checkbox and no date) or backlog."`
 	Priority string   `json:"priority" jsonschema:"high, medium, low or none."`
 	Parent   string   `json:"parent_id,omitempty" jsonschema:"The id of the task it is a subtask of; absent for a top-level task."`
+	GoalID   string   `json:"goal_id,omitempty" jsonschema:"The id of the goal it is a step of (get_goals); absent when it is none."`
 	Tags     []string `json:"tags" jsonschema:"The names of its tags."`
 	AllDay   bool     `json:"all_day" jsonschema:"True for a task on whole days (date, end_date); false for one at a time (start, end) or without a date."`
 	Date     string   `json:"date,omitempty" jsonschema:"An all-day task's day, YYYY-MM-DD."`
@@ -71,7 +72,7 @@ var priorities = [...]string{"none", "low", "medium", "high"}
 // newTaskOut is t, decoded from its row, with its own schedule in loc (a repeating task's: its current occurrence)
 // and no tags (withTags fills them).
 func newTaskOut(t task.Task, list string, subtasks int64, loc *time.Location) TaskOut {
-	o := TaskOut{ID: t.ID.String(), Title: t.Title, List: list, ListID: t.ListID.String(), Status: string(t.Status), Priority: "none",
+	o := TaskOut{ID: t.ID.String(), Title: t.Title, List: list, ListID: t.ListID.String(), Status: string(t.Status), Priority: "none", GoalID: goalIDOf(t.GoalID),
 		Tags: []string{}, Reminders: make([]string, 0, len(t.Reminders)), Subtasks: int(subtasks)}
 	if t.Priority >= 0 && t.Priority < len(priorities) {
 		o.Priority = priorities[t.Priority]

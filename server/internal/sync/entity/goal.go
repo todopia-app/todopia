@@ -51,6 +51,9 @@ func asGoal(r Row) (*goal.Goal, error) {
 	}
 }
 
+// GoalFromDB converts a stored row to a domain goal (the assistants' tools read goals by it, as tasks by TaskFromDB).
+func GoalFromDB(r q.Goal) goal.Goal { return goalFromDB(r) }
+
 func goalFromDB(r q.Goal) goal.Goal {
 	g := goal.Goal{
 		ID: goUUID(r.ID), WorkspaceID: goUUID(r.WorkspaceID), Title: r.Title, Color: r.Color, Unit: r.Unit, Prefix: r.Prefix,

@@ -42,6 +42,8 @@ interface StageOptions {
   /** The scene comes to the `n`th thing its caption names. */
   onstep: (n: number) => void;
   onzoom: (to: (Point & { k: number; w: number; phone?: number }) | null) => void;
+  /** The scene never types: the focus stays where the visitor has it. */
+  still?: boolean;
 }
 
 export type Stage = ReturnType<typeof createStage>;
@@ -50,7 +52,7 @@ export type Stage = ReturnType<typeof createStage>;
  * The stage of one scene. `apple`: the platform's `mod` is ⌘, else Ctrl. `signal` stops it: every wait throws `Stopped`.
  * `onzoom` hears what to bring close (the landing's camera); `onlook` hears where to look: at the pointer, or where `look` says (the landing's camera on a phone).
  */
-export function createStage({ signal, apple, onlook, onzoom, onstep, onclosing }: StageOptions) {
+export function createStage({ signal, apple, onlook, onzoom, onstep, onclosing, still }: StageOptions) {
   const cursor = document.createElement("div");
   cursor.className = "scene-cursor";
   cursor.innerHTML = ARROW;
@@ -90,6 +92,8 @@ export function createStage({ signal, apple, onlook, onzoom, onstep, onclosing }
   // A focus or a reveal inside the frame must not scroll the landing around it.
   const { focus } = HTMLElement.prototype;
   HTMLElement.prototype.focus = function (o) {
+    // What it opens takes no focus: no one is typing there, and the keys are the page's.
+    if (still) return;
     // Nor draw the keyboard's ring where a press of the mouse draws none (a field keeps its own).
     const ring = this.matches("input:not([type=checkbox]), textarea, [contenteditable]") ? {} : { focusVisible: false };
     focus.call(this, { ...o, ...ring, preventScroll: true });

@@ -14,7 +14,7 @@
   const account = createDemoAccount(untrack(() => engine), staged !== undefined);
   const auth = createDemoAuth();
   const width = window.innerWidth;
-  const storage = createDemoStorage(width);
+  const storage = createDemoStorage(width, staged?.days);
   const openOn = (today: number, days: number) => (staged ? today + staged.from : demoOpenOn(today, days, width));
 </script>
 

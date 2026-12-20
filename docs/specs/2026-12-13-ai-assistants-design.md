@@ -199,7 +199,18 @@ capabilities and keeps the set small (assistants choose better among few tools):
 | `restore_from_trash` | write | A Trash batch. |
 | `manage_lists` | write | Create, rename, recolour, nest, reorder lists (trashing is `move_to_trash`; the Inbox is immutable as in the app). |
 | `manage_tags` | write | Create, rename, recolour; deleting a tag is destructive. |
+| `get_goals` | read | The person's goals: the number each is at, its target, deadline and milestones, and how many tasks are its steps (2026-12-20). |
+| `manage_goals` | write | Create and change goals: title, start, target, unit, prefix, deadline, milestones, colour (2026-12-20). |
 | `undo_change` | write | Undo one of this assistant's recent changes by its id (each write's result carries its id), so "undo that" works in the chat. |
+
+**Goals (the owner, 2026-12-20: an assistant that cannot set a goal is a hole in the product).** "I want to open my own
+online shop, break it into small steps" is two calls: `manage_goals` makes the goal, then `create_tasks` its steps, each a
+task with a date and `goal` (the goal's id or title; `update_tasks` takes it too, an empty one unlinks), the parts of a step as
+subtasks. A goal is a number by the goals spec, so the tool tells the assistant to agree on a measurable one when the person
+named none. Each call is one change, undone on its own: a created goal goes to Trash — its tasks stay, as in the app — unless
+the person has logged a number on it since (then it is kept, ruling R50: the number would go with it). Not in this version:
+logging a number on a goal, reordering goals, a list's default goal, moving a goal to Trash other than by undoing its
+creation; the person does these in the app.
 
 Out of reach, whatever the scope: Delete forever, Empty trash, imports and their undo, settings, account, password,
 sign-in methods, sessions, billing, attachments' content and uploads, covers, external calendar connections.
