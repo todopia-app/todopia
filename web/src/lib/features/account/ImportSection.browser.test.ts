@@ -83,7 +83,7 @@ describe("the how-to and the file picker", () => {
     const { screen, input } = await mount(s);
     const where = screen.getByRole("group", { name: "Where to find it" });
     await expect.element(where.getByRole("link", { name: "Open TickTick" })).toHaveAttribute("href", "https://ticktick.com");
-    await expect.element(where).toHaveTextContent(/Settings\s*Backup\s*Generate backup/);
+    await expect.poll(() => where.element().textContent).toMatch(/Settings\s*Backup\s*Generate backup/);
     await expect.element(screen.getByText("or drop the .csv here")).toBeVisible();
     expect(input.type).toBe("file");
     expect(input.accept).toBe(".csv,text/csv");
@@ -154,8 +154,8 @@ describe("Todoist", () => {
     await userEvent.click(choice.getByRole("radio", { name: "Todoist" }));
     const where = screen.getByRole("group", { name: "Where to find it" });
     await expect.element(where.getByRole("link", { name: "Open Todoist" })).toHaveAttribute("href", "https://app.todoist.com");
-    await expect.element(where).toHaveTextContent(/Settings\s*Backups\s*Download the latest/);
-    await expect.element(where).toHaveTextContent(/No backups on your plan\?\s*Each project\s*⋯\s*Import & export\s*Export to CSV/);
+    await expect.poll(() => where.element().textContent).toMatch(/Settings\s*Backups\s*Download the latest/);
+    await expect.poll(() => where.element().textContent).toMatch(/No backups on your plan\?\s*Each project\s*⋯\s*Import & export\s*Export to CSV/);
     await expect.element(screen.getByText("or drop the .zip or .csv files here")).toBeVisible();
     await expect.element(screen.getByText(ACTIVE_ONLY)).toBeVisible();
     expect(screen.getByRole("link", { name: "Open TickTick" }).elements()).toHaveLength(0);
@@ -227,7 +227,7 @@ describe("the preview", () => {
       screen.getByText("Done tasks older than 90 days go to the archive: find them with search; they do not show on old calendar weeks."),
     ).toBeVisible();
     await expect.element(screen.getByRole("button", { name: "Import" })).toBeEnabled();
-    await expect.element(screen.getByRole("group", { name: "Preview" })).toHaveTextContent(/TickTick-backup\.csv\s*15 tasks/);
+    await expect.poll(() => screen.getByRole("group", { name: "Preview" }).element().textContent).toMatch(/TickTick-backup\.csv\s*15 tasks/);
     expect(screen.getByRole("group", { name: "Where to find it" }).elements()).toHaveLength(0); // the how-to gives way to the preview
   });
 
@@ -313,10 +313,10 @@ describe("the import and its report", () => {
     const one: Summary = { ...SUMMARY, rows: 1, tasks: { open: 1, done: 0, wont_do: 0, notes: 0, subtasks: 0, checklist_items: 0 } };
     const { screen, input } = await mount(setup({ client: { preview: vi.fn(async () => ok(one)), run: vi.fn(async () => ok(run("new", { summary: one }))) } }));
     pick(input);
-    await expect.element(screen.getByRole("group", { name: "Preview" })).toHaveTextContent(/1 task(?!s)/);
+    await expect.poll(() => screen.getByRole("group", { name: "Preview" }).element().textContent).toMatch(/1 task(?!s)/);
     expect(screen.getByText("1 open").elements()).toHaveLength(0);
     await userEvent.click(screen.getByRole("button", { name: "Import" }));
-    await expect.element(screen.getByRole("group", { name: "Imported" })).toHaveTextContent(/1 task(?!s)/);
+    await expect.poll(() => screen.getByRole("group", { name: "Imported" }).element().textContent).toMatch(/1 task(?!s)/);
     expect(screen.getByText("Rows in the file").elements()).toHaveLength(0);
   });
 

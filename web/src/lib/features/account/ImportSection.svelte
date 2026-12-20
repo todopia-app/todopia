@@ -155,8 +155,8 @@
   {@const changes = groupIssues(s.changes, app)}
   {@const notes = summaryNotes(s)}
   <p class="total"><span class="count">{taskTotal(s).toLocaleString()}</span> {taskTotal(s) === 1 ? "task" : "tasks"}</p>
-  <!-- One kind only says no more than the number. -->
-  {#if taskLine(s).includes("·")}<p class="kinds">{taskLine(s)}</p>{/if}
+  <!-- All of them open: the line says no more than the number. -->
+  {#if s.tasks.open !== taskTotal(s)}<p class="kinds">{taskLine(s)}</p>{/if}
   <div class="facts">
     {#each overview(s, app).filter((r) => r.label !== "Tasks") as row (row.label)}
       <p class="fact"><span class="label">{row.label}</span> <span class="text">{row.text}</span></p>
