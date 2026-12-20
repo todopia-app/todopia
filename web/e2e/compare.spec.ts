@@ -37,7 +37,7 @@ test("the live demo is the real app, and a picked tab plays", async ({ page }) =
   await expect(show.locator("iframe.on")).toHaveAttribute("src", /scene=ticktick&/, { timeout: 15000 });
   await expect(show.locator('[data-caption="ticktick"]')).toBeVisible();
   // Its last tab leads back to its first: the page's own few, not the landing's nine.
-  await show.getByRole("tab").last().focus();
+  await show.getByRole("tab").last().click();
   await page.keyboard.press("ArrowRight");
   await expect(show.getByRole("tab", { name: "Plan" })).toHaveAttribute("aria-selected", "true");
 });

@@ -1037,9 +1037,10 @@ test("Esc in the demo closes its popup or edit first; the press brings the whole
     window.scrollTo({ top: top - window.innerHeight / 2, behavior: "instant" });
   });
 
-  await demo.getByText("Renew the passport").first().click();
+  // The first row: after the glide the pointer still stands over the frame.
+  await demo.getByText("Call Dad back").first().click();
   await expect(box).toHaveClass(/engaged/);
-  const editor = demo.getByRole("dialog", { name: "Renew the passport" });
+  const editor = demo.getByRole("dialog", { name: "Call Dad back" });
   await expect(editor).toBeVisible();
   await expectRevealed(page);
   await page.keyboard.press("Escape");

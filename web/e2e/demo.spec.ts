@@ -157,7 +157,7 @@ test("the demo shows notes, subtasks and covers; closed subtasks sit under their
   await expect(lists.getByRole("checkbox", { name: "Mark Ask Dad for ideas as not done" })).toBeChecked();
   await card(page, "Lunch outside").click();
   const editor = page.locator("[role=dialog]").filter({ has: page.getByRole("textbox", { name: "Task title" }) });
-  await expect(editor.getByText("The ramen place on 5th.")).toBeVisible();
+  await expect(editor.getByText("No laptop.")).toBeVisible();
   await expect(calendar(page).locator(".card.cover").first()).toBeVisible();
 });
 
