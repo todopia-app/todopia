@@ -147,7 +147,8 @@ const importing = (app: ImportSource, name: string): Scene => ({
     await s.type("import from", 0);
     await s.see(() => named('[role=option][aria-selected="true"]', "Import from…"));
     s.key("Enter");
-    (await s.see(() => named("[role=radio], button", app === "ticktick" ? "TickTick" : "Todoist", dialog()))).click();
+    (await s.see(() => named("label", app === "ticktick" ? "TickTick" : "Todoist", dialog()))).click();
+    (document.activeElement as HTMLElement | null)?.blur(); // the choice was made by a key: its ring would stay
     await s.see(() => named("button", "Choose file…"));
   },
   async play(s, _mod, engine) {
@@ -164,9 +165,9 @@ const importing = (app: ImportSource, name: string): Scene => ({
     s.carry();
     // The preview's own button: the settings' nav has an Import too.
     const go = await s.see(() => named("button", "Choose another file")?.parentElement?.querySelector("button"));
-    // The preview's lines, the Import under them; a phone looks at their beginning.
-    const lines = go.getBoundingClientRect();
-    s.zoom({ x: zone.x + zone.width / 2, y: lines.y + 20 }, 1.6, 340, lines.x + 165);
+    // The preview whole, the Import under its lines; a phone looks at their beginning.
+    const sheet = go.closest("fieldset")!.getBoundingClientRect();
+    s.zoom({ x: sheet.x + sheet.width / 2, y: sheet.y + sheet.height / 2 }, 1.6, 340, sheet.x + 165);
     s.step(1);
     await s.wait(1500);
     await s.click(go, { ms: 550 });
