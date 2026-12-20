@@ -103,3 +103,47 @@
     display: none;
   }
 }
+
+/* The AI block's cards: they glide to their new places and come in as if put there; the rest of the app stands still. */
+:root[data-scene="assistant"]::view-transition-group(*) {
+  animation-duration: 520ms;
+  animation-timing-function: cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+:root[data-scene="assistant"]::view-transition-old(root),
+:root[data-scene="assistant"]::view-transition-new(root) {
+  animation: none;
+}
+
+:root[data-scene="assistant"]::view-transition-new(*):only-child {
+  animation: ask-in 420ms cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+@keyframes ask-in {
+  from {
+    opacity: 0;
+    scale: 0.86;
+  }
+}
+
+/* On a phone it is the days and their cards alone: no bars, no boxes and no times (the hours stand beside them), so a title
+   has two lines. Once it is the visitor's the boxes are there to tick; the bars stay away, or the days would jump. */
+@media (max-width: 767px) {
+  :root[data-alone] :is(header, .calendar > .toolbar),
+  :root[data-scene][data-alone] :is(.card .check, .lanes .check, .card > .subtasks),
+  :root[data-alone] .card .time {
+    display: none;
+  }
+
+  :root[data-scene][data-alone] .card > .open {
+    padding-inline: 8px 4px;
+  }
+
+  :root[data-alone] .card:not(.short) .title {
+    display: -webkit-box;
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: 2;
+    line-clamp: 2;
+    white-space: normal;
+  }
+}

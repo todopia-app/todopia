@@ -6,7 +6,7 @@
 // app stops the scene and works at once; from then on it is an ordinary demo (`demo-frame.ts`), until a tab is picked. So does
 // a theme's swatch, and the scenes after it play in that theme. With reduced motion nothing plays; the app stands ready.
 
-import { demoHands } from "./demo-frame";
+import { demoHands, tryNote } from "./demo-frame";
 import { toReveal } from "./reveal";
 import { themeToShow } from "./season";
 import { settleOn } from "./settle";
@@ -243,19 +243,11 @@ if (root && stage) {
     tell(shown, "stop");
     caption("yours");
   };
-  // "Click to try" beside the visitor's pointer while a scene plays under it (owner 2026-12-20): it looks like a video.
-  const note = document.createElement("div");
-  note.className = "demo-hand";
-  note.ariaHidden = "true";
-  note.append(Object.assign(document.createElement("span"), { textContent: "Click to try" }));
-  document.body.append(note);
+  const note = tryNote();
   /** Puts the note beside the pointer at `hand` in the app; with none it goes. */
   const point = (hand?: [x: number, y: number]) => {
-    note.classList.toggle("on", !!hand);
-    if (!hand || !shown) return;
-    const r = shown.getBoundingClientRect();
-    const x = r.left + (hand[0] * r.width) / APP.width + 16;
-    note.style.transform = `translate(${Math.min(x, window.innerWidth - note.offsetWidth - 8)}px, ${r.top + (hand[1] * r.height) / APP.height + 20}px)`;
+    const r = hand && shown?.getBoundingClientRect();
+    note(hand && r && { x: r.left + (hand[0] * r.width) / APP.width, y: r.top + (hand[1] * r.height) / APP.height });
   };
   stage.addEventListener("pointerleave", () => point());
   box.querySelector(".demo-try")?.addEventListener("click", () => {

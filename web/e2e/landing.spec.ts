@@ -972,7 +972,7 @@ test("a playing demo says it can be tried until it is the visitor's; a picked ta
   await page.goto("/");
   const show = page.locator("[data-features]");
   const pill = show.getByRole("button", { name: "Not a video. Click to try" });
-  const note = page.locator(".demo-hand");
+  const note = page.locator(".demo-hand").filter({ hasText: "Click to try" }).first(); // the AI block has its own
   await show.getByRole("tab", { name: "Plan", exact: true }).click();
   await expect(page.locator('[data-stage] iframe.on[data-scene="plan"]')).toBeAttached({ timeout: 15000 });
   await expect(pill).toBeVisible();
@@ -1060,4 +1060,55 @@ test("Esc in the demo closes its popup or edit first; the press brings the whole
   await expect(box).toHaveClass(/engaged/);
   await page.keyboard.press("Escape");
   await expect(box).not.toHaveClass(/engaged/);
+});
+
+// The AI block (owner 2026-12-20): a request typed in a chat, the real app beside it doing it, in OLED.
+test("the AI block: the app does what is asked, takes it back, and is the visitor's on a press", async ({ page }) => {
+  test.setTimeout(90_000);
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await page.goto("/");
+  const block = page.locator("[data-assistant]");
+  const frame = block.locator("iframe.on");
+  const app = block.frameLocator("iframe.on");
+  const card = (title: string) => app.getByRole("button", { name: new RegExp(`^${title}, `) });
+  await expect(block.locator("iframe")).toHaveCount(0); // far below: it waits
+
+  await block.locator(".ask").scrollIntoViewIfNeeded();
+  await expect(frame).toHaveAttribute("src", /scene=assistant&theme=oled$/, { timeout: 15000 });
+  await block.getByRole("tab", { name: "Sick day" }).click();
+  const story = block.locator('[data-ask="sick"]');
+  await expect(story.locator("[data-part=did] li")).toHaveCount(3, { timeout: 20000 });
+  // What the chat says is what the card says.
+  const when = (await story.locator("[data-part=did] li").filter({ hasText: "Dentist" }).locator("time").textContent())!;
+  const moved = (await card("Dentist \\(finally\\)").getAttribute("aria-label"))!;
+  expect(moved).toContain(when.split(" ")[0]!);
+  expect(moved).toContain(when.slice(when.indexOf(" ") + 1));
+
+  await story.getByRole("button", { name: "Undo that" }).click();
+  await expect(story.getByText("Done. Everything is back.")).toBeVisible();
+  await expect(card("Dentist \\(finally\\)")).not.toHaveAttribute("aria-label", moved);
+
+  // A press takes it, and it stays taken.
+  await card("Call grandma").click();
+  await expect(block.getByText("It's yours now.")).toBeVisible();
+  await expect(app.getByRole("dialog", { name: "Call grandma" })).toBeVisible();
+
+  // A picked request starts a fresh app.
+  await block.getByRole("tab", { name: "Before a trip" }).click();
+  await expect(block.getByText("It's yours now.")).toBeHidden();
+  await expect(block.locator('[data-ask="trip"] [data-part=did] li')).toHaveCount(5, { timeout: 25000 });
+  await expect(card("Flight to Lisbon")).toBeVisible();
+});
+
+test("the AI block stands still with reduced motion until a request is picked", async ({ page }) => {
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await page.goto("/");
+  const block = page.locator("[data-assistant]");
+  await block.locator(".ask").scrollIntoViewIfNeeded();
+  await expect(block.locator("iframe.on")).toBeAttached({ timeout: 15000 });
+  await page.waitForTimeout(1500);
+  await expect(block.locator("[data-part=did] li")).toHaveCount(0);
+  await block.getByRole("tab", { name: "Empty your head" }).click();
+  await expect(block.locator('[data-ask="head"] [data-part=did] li')).toHaveCount(4, { timeout: 15000 });
 });

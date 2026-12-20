@@ -75,6 +75,10 @@ Sections run in this exact order inside `web/index.html`:
 > one line for AI linking to `/ai`. The tabs advance by themselves and never take over the scroll. The same day the tabs and
 > their scenes moved into the hero's demo, one window in place of two: `#features` keeps only the list and the AI line, and
 > a phone gets the live app too, in place of its screenshot and "Try the demo".
+>
+> Amended 2026-12-20 (owner): `#features` is gone. In its place `#assistant`: a chat and the real app side by side, three
+> requests from life ("Too much in my head…", "I'm sick. Clear my tomorrow.", "We fly to Lisbon…") done on the calendar, "Undo
+> that", and the app the visitor's on a press. The small features became an FAQ answer.
 
 ### 4.2 Section 1 — How it works (`section#method`)
 - Replaces the old `.pain` block (cut by owner) and merges the old "The method" + "Your week" into one tight 3-card horizontal strip.
