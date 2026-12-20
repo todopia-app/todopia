@@ -11,7 +11,7 @@
 //            `--base` a Vite whose /api goes to that stand's server, its attachment store allowing the origin)
 //   tour    the welcome tour's new cards, 16:9 loops in Default Light / Dark: tour-<name>-{light,dark}.{mp4,webp}
 //           (`tour:weather:dark` records some; the weather is stubbed, `demoWeather`: the demo has no server)
-//   og      the link preview (Open Graph), the headline beside the mascot and two tasks: og.jpg (needs a GPU: the mascot is 3D)
+//   og      the link preview (Open Graph), the headline beside the mascot: og.jpg (needs a GPU: the mascot is 3D)
 //
 //   node scripts/landing-media.mjs [steps|week|themes|phone|moments|features|tour|og ...] [--base http://localhost:5173]
 //
@@ -1193,52 +1193,29 @@ async function bigMascot() {
     await page.goto(`${BASE}/`);
     await page.waitForSelector(".hero-mascot.is-ready");
     await page.mouse.move(760, 420);
-    await page.waitForTimeout(4000);
+    await page.waitForTimeout(900); // smiling, and still turned a little towards the headline
     return (await page.locator(".hero-mascot").screenshot({ omitBackground: true })).toString("base64");
   } finally {
     await browser.close();
   }
 }
 
-// The link preview (Open Graph, 1200 × 630), seen mostly about 350 px wide on a phone: so four big things and nothing
-// small, the headline, the mascot (a calendar itself) and two tasks with their times on it (owner 2026-12-20). On the
-// landing's own page, so its font is the landing's.
+// The link preview (Open Graph, 1200 × 630), seen mostly about 350 px wide on a phone: so the headline and the mascot (a
+// calendar itself), both big, and nothing else (owner 2026-12-20). On the landing's own page, so its font is the landing's.
 async function og(browser) {
   const mascot = await bigMascot();
-  // The demo's photo of "Dinner with friends" (src/app/demo/seed.ts, by M F on Unsplash).
-  const res = await fetch("https://images.unsplash.com/photo-1536392706976-e486e2ba97af?w=1200&q=85&fm=jpg");
-  if (!res.ok) throw new Error(`the dinner photo: ${res.status}`);
-  const photo = Buffer.from(await res.arrayBuffer()).toString("base64");
   const page = await browser.newPage({ viewport: { width: 1200, height: 630 }, deviceScaleFactor: 1, colorScheme: "light" });
   await page.goto(`${BASE}/`);
-  await page.evaluate(([mascot, photo]) => {
+  await page.evaluate((mascot) => {
     const el = document.createElement("div");
     el.id = "og";
     el.innerHTML = `
-      <style>
-        #og { position: fixed; inset: 0; z-index: 2147483647; overflow: hidden; color: #0c2317; background: linear-gradient(165deg, #effcf3, #b4ebcb 75%); }
-        #og h1 { position: absolute; left: 60px; top: 136px; margin: 0; font-size: 110px; font-weight: 700; line-height: 1.04; letter-spacing: -0.04em; white-space: nowrap; }
-        #og .mascot { position: absolute; left: 614px; top: -32px; width: 520px; filter: drop-shadow(0 26px 34px rgb(8 70 38 / 0.38)); }
-        #og .task { position: absolute; left: 604px; width: 540px; border-radius: 26px; overflow: hidden; color: #fff; box-shadow: 0 22px 44px rgb(8 60 34 / 0.35); }
-        #og .row { position: relative; display: flex; align-items: center; gap: 20px; height: 104px; padding: 0 28px; font-size: 40px; font-weight: 600; letter-spacing: -0.025em; white-space: nowrap; }
-        #og .row time { margin-left: auto; font-size: 33px; font-weight: 400; letter-spacing: 0; opacity: 0.85; }
-        #og .box { box-sizing: border-box; flex: none; width: 46px; height: 46px; border-radius: 13px; border: 4px solid rgb(255 255 255 / 0.8); }
-        #og .box.done { border: 0; background: #f2f2f2; }
-        #og .box svg { display: block; width: 33px; margin: 6.5px; fill: none; stroke: #111; stroke-width: 4; stroke-linecap: round; stroke-linejoin: round; }
-        #og .photo { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; object-position: 50% 60%; }
-        #og .shade { position: absolute; inset: 0; background: linear-gradient(rgb(0 0 0 / 0.7), rgb(0 0 0 / 0.05) 75%); }
-      </style>
-      <h1>Plan your<br />life on a<br />calendar</h1>
-      <img class="mascot" src="data:image/png;base64,${mascot}" alt="" />
-      <div class="task" style="top:306px;background:oklch(0.45 0.11 248)">
-        <div class="row"><div class="box done"><svg viewBox="0 0 24 24"><path d="m5 12.5 4.5 4.5L19 7.5" /></svg></div>Gym<time>8:00</time></div>
-      </div>
-      <div class="task" style="top:426px;height:300px;background:#222">
-        <img class="photo" src="data:image/jpeg;base64,${photo}" alt="" /><div class="shade"></div>
-        <div class="row"><div class="box"></div>Dinner with Anna<time>19:00</time></div>
+      <div style="position:fixed;inset:0;z-index:2147483647;overflow:hidden;color:#0c2317;background:linear-gradient(160deg,#c9f2d9,#8fd9ae)">
+        <h1 style="position:absolute;left:64px;top:124px;margin:0;font-size:122px;font-weight:700;line-height:1.04;letter-spacing:-0.04em;white-space:nowrap">Plan your<br />life on a<br />calendar</h1>
+        <img src="data:image/png;base64,${mascot}" alt="" style="position:absolute;left:510px;top:4px;width:770px;filter:drop-shadow(0 40px 50px rgb(10 70 40 / 0.35))" />
       </div>`;
     document.body.append(el);
-  }, [mascot, photo]);
+  }, mascot);
   await page.waitForFunction(
     () => [...document.querySelectorAll("#og img")].every((i) => i.complete) && document.fonts.status === "loaded",
   );

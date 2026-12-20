@@ -118,7 +118,7 @@ conversion pass (2026-11-26, below) put the pain between the promise and the met
    "Free forever." and the email sign-up.
 
 The footer: © todopia, the maker's address, Sign in. The page carries Open Graph and Twitter tags; its preview
-picture (`public/landing/og.jpg`, the headline beside the mascot holding two tasks, few and big since it is seen mostly on phones) is recorded by `landing-media.mjs og`. Its title and
+picture (`public/landing/og.jpg`, the headline beside the mascot, nothing small since it is seen mostly on phones) is recorded by `landing-media.mjs og`. Its title and
 description carry the words people search with (to-do list, calendar, planner, free). Structured data
 (`application/ld+json`, a data block the CSP does not run) names the app and its two plans and repeats the FAQ word
 for word, for search engines and AI answers; `e2e/landing.spec.ts` keeps the FAQ and its copy in step.
