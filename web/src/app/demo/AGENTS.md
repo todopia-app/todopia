@@ -32,7 +32,7 @@ demo week on every visit.
   landing's frame), `calendarOpenOn` and `demo`.
 - `index.ts` — `mountDemo(target)`: the seed for the device's today and zone, a local engine
   started on it (`createSyncEngine({ local: { snapshot } })`), then `DemoApp`. Built as `assets/demo-[hash].js`
-  (vite.config's `chunkFileNames`; size entry "demo", 6 KB gz).
+  (vite.config's `chunkFileNames`; size entry "demo", 7 KB gz, ADR 0083).
 - `scenes/` — the scenes of the landing's Features (owner 2026-12-19; its own lazy chunk, `/app/demo#scene=<id>`): the live
   app plays one feature by itself. `index.ts` `openScene(id)`: the scene's seed, the day it opens on, its answers for the
   server (`window.fetch` under `/api/` never leaves the page), and the talk with the landing (`postMessage`, same origin).
