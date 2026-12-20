@@ -110,7 +110,7 @@ test("create a list and a sublist, rename, colour; the Inbox menu is the colour 
   await page.context().close();
 });
 
-test("a task's menu: the state first, Delete last, the Priority line's radios name the current priority", async ({ browser }) => {
+test("a task's menu: the quick bar first, the Priority line's radios name the current priority", async ({ browser }) => {
   const { page } = await signedInPage(browser);
   await createTasksIn(page, "Inbox", ["Plan"]);
   const title = taskRow(page, "Plan").getByRole("button", { name: "Plan", exact: true });
@@ -120,10 +120,11 @@ test("a task's menu: the state first, Delete last, the Priority line's radios na
   // that act on it (`aria-keyshortcuts`; the visible hints stay out of the names).
   await title.click({ button: "right" });
   await expect(menu(page)).toMatchAriaSnapshot(`
-    - menuitem "Complete"
+    - group "Quick actions":
+      - menuitem "Complete"
+      - menuitem "Delete task"
     - menuitem "Rename"
     - menuitem "Move to list…"
-    - menuitem "Delete task"
   `);
   const radios = group.getByRole("menuitemradio");
   for (const [i, name] of ["Priority: High", "Priority: Medium", "Priority: Low", "Priority: None"].entries()) {

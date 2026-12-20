@@ -64,6 +64,7 @@ describe("CommandMenu", () => {
     expect(new Set(icons.slice(0, 4)).size).toBe(4);
     const flags = [...document.querySelectorAll('[role="group"][aria-label="Priority"] .icon')].map((el) => getComputedStyle(el).color);
     expect(new Set(flags).size).toBe(4);
+    expect(new Set(icons.slice(3)).size).toBe(2); // a flag, and for None the crossed-out one
   });
 
   it("a row's own key chooses it while the menu is open and goes no further; another key does nothing", async () => {
@@ -82,5 +83,17 @@ describe("CommandMenu", () => {
       window.removeEventListener("keydown", outside);
     }
     await expect.element(page.getByRole("menuitem", { name: "task.toggleDone" })).toHaveAttribute("aria-keyshortcuts", "X");
+  });
+
+  it("an entry's `short` makes a tile: the title its name, the key in its tooltip and working while the menu is open", async () => {
+    const tiles = (["task.toggleDone", "task.duplicate", "task.delete"] as const).map((id) => ({ id, inline: "Quick actions", short: id.slice(5) }));
+    const s = await open(tiles, { off: ["task.toggleDone"], keys: { "task.delete": "Backspace" } });
+    expect(shown()).toEqual(["task.duplicate", "task.delete"]);
+    const del = page.getByRole("group", { name: "Quick actions" }).getByRole("menuitem", { name: "task.delete", exact: true });
+    await expect.element(del).toHaveAttribute("data-tip-key", "Backspace");
+    await expect.element(del).toHaveAttribute("aria-keyshortcuts", "Backspace");
+    expect(del.element().querySelector(".short")!.textContent).toBe("delete");
+    await userEvent.keyboard("{Backspace}");
+    expect(s.run).toHaveBeenCalledExactlyOnceWith("task.delete", undefined);
   });
 });
