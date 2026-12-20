@@ -271,7 +271,7 @@ describe("TaskRow repeat (M5b)", () => {
     await userEvent.click(s.screen.getByRole("button", { name: "Buy a gift" }), { button: "right" });
     const shown = [...document.querySelectorAll('[role="menuitem"] .label, [role="menuitemradio"] .label')].map((el) => el.textContent?.trim() ?? "");
     // Convert to task has no note in the set to act on: the menu drops it.
-    expect(shown.filter((t) => !t.startsWith("Priority: "))).toEqual(["Complete 3 tasks", "Mark 3 tasks won't do", "Duplicate 3 tasks", "Delete 3 tasks", "Move 3 tasks to list…", "Move 3 tasks to backlog", "Convert 3 tasks to notes"]);
+    expect(shown.filter((t) => !t.startsWith("Priority: "))).toEqual(["Complete 3 tasks", "Mark 3 tasks won't do", "Duplicate 3 tasks", "Move 3 tasks to list…", "Move 3 tasks to backlog", "Convert 3 tasks to notes", "Delete 3 tasks"]);
     expect(shown).not.toContain("Rename");
     expect(document.querySelector('[role="menuitemradio"][aria-checked="true"]')).toBeNull();
     await userEvent.click(s.screen.getByRole("menuitem", { name: "Delete 3 tasks" }));
@@ -370,11 +370,12 @@ describe("TaskRow duplicate (duplicate tasks spec §5.1)", () => {
   beforeAll(() => loadDuplicate());
   const labels = () => [...document.querySelectorAll('[role="menuitem"] .label, [role="menuitemradio"] .label')].map((el) => el.textContent?.trim() ?? "");
 
-  it("the row menu offers Duplicate in its quick bar, before Delete, and runs task.duplicate {id}", async () => {
+  it("the row menu offers Duplicate in its quick bar, Delete last, and runs task.duplicate {id}", async () => {
     const s = await setup();
     await userEvent.click(s.screen.getByRole("button", { name: "Buy a gift" }), { button: "right" });
     const shown = labels();
-    expect(shown.slice(0, 4)).toEqual(["Complete", "Won't do", "Duplicate", "Delete task"]);
+    expect(shown.slice(0, 3)).toEqual(["Complete", "Won't do", "Duplicate"]);
+    expect(shown.at(-1)).toBe("Delete task");
     await userEvent.click(s.screen.getByRole("menuitem", { name: "Duplicate" }));
     expect(s.run).toHaveBeenCalledWith("task.duplicate", { id: "t1" });
   });
@@ -384,7 +385,7 @@ describe("TaskRow duplicate (duplicate tasks spec §5.1)", () => {
     const s = await setup({ group });
     await userEvent.click(s.screen.getByRole("button", { name: "Buy a gift" }), { button: "right" });
     const shown = labels();
-    expect(shown[shown.indexOf("Duplicate 3 tasks") + 1]).toBe("Delete 3 tasks");
+    expect(shown.at(-1)).toBe("Delete 3 tasks");
     await userEvent.click(s.screen.getByRole("menuitem", { name: "Duplicate 3 tasks" }));
     expect(s.run).toHaveBeenCalledWith("task.duplicate", { items: group });
   });

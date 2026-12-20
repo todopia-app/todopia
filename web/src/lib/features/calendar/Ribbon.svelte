@@ -1250,6 +1250,7 @@
     pointer-events: none;
   }
   .column {
+    box-sizing: border-box;
     height: 100%;
     border-left: 1px solid var(--grid-line);
     /* Isolate each day's layout and style work; no `paint` on visible/adjacent days so NowLine's

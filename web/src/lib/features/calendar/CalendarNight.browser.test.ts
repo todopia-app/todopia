@@ -80,7 +80,8 @@ function expectSpan(n: Mounted, el: Element, axis: TimeAxis, start: number, end:
   const px = n.pxOn(axis);
   const b = n.box(el);
   expect(Math.abs(b.top - SLOT_START - yAt(axis, start, px))).toBeLessThanOrEqual(1);
-  expect(Math.abs(b.bottom + SLOT_END - yAt(axis, end, px))).toBeLessThanOrEqual(1);
+  const floor = parseFloat(getComputedStyle(el).minHeight) || 0; // a short card is never drawn lower than this
+  expect(Math.abs(b.bottom - Math.max(yAt(axis, end, px) - SLOT_END, b.top + floor))).toBeLessThanOrEqual(1);
 }
 
 const night = (start: number, end: number) => axisOf({ hidden: true, start, end }, false);
