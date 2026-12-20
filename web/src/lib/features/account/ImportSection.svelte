@@ -215,7 +215,7 @@
       <div class="sheet-head">
         <span class="check" aria-hidden="true"><Icon name="check" size={15} /></span>
         <h4 class="title" tabindex="-1" bind:this={heading}>Imported</h4>
-        <span class="aside">from {app}</span>
+        <span class="aside">{`from ${app}`}</span>
       </div>
       {@render summaryRows(report.summary, app, true)}
     </fieldset>
