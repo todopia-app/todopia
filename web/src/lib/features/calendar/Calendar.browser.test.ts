@@ -267,6 +267,21 @@ describe("Calendar", () => {
     await expect.poll(() => week().length).toBe(1);
   });
 
+  it("the line's dot is whole when today is the first day on screen: the gutter, which lies over the columns, draws it at the same place", async () => {
+    const view = reactiveView({ view: "day" });
+    const m = await mountCalendar(indexedEngine([]), view);
+    unmount = m.unmount;
+    await m.untilQuiet();
+    const edge = () => m.el.querySelector<HTMLElement>(".gutter .now.edge");
+    const dot = edge()!.getBoundingClientRect();
+    const line = m.el.querySelector(".day .now.line")!.getBoundingClientRect();
+    expect(Math.abs((dot.top + dot.bottom) / 2 - (line.top + line.bottom) / 2)).toBeLessThanOrEqual(1);
+    expect(dot.left).toBeLessThan(line.left);
+    expect(dot.right).toBeGreaterThan(line.left);
+    m.commands.run("calendar.next");
+    await expect.poll(edge).toBeNull();
+  });
+
   it("with nothing hidden the corner shows no all-day label or toggle; Saturday and Sunday carry the weekend wash while highlight_weekends is on (off by default); today's column has none", async () => {
     const view = reactiveView({ view: "week" });
     const engine = indexedEngine([timed("t1", today(), 600, 60)]);

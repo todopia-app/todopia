@@ -1157,6 +1157,7 @@
           <NowLine minute={cal.nowMin} kind="dot" axis={a} />
         {:else if !gestures.ghost && !draft}
           <NowLine minute={cal.nowMin} kind="label" label={formatTime(cal.nowMin, prefs.hour12)} axis={a} />
+          {#if cal.today === left}<NowLine minute={cal.nowMin} kind="edge" axis={a} />{/if}
         {/if}
         {#if gestures.ghost || draft}
           {@const Marks = loadedDraft()?.GutterMarks}
