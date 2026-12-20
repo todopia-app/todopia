@@ -1,32 +1,29 @@
-// Package connect connects and disconnects a Google account (spec 2026-11-27 §5.1, §5.8, §6.5):
-// its own OAuth flow (not the sign-in's) with state and PKCE kept in calendar_connect, the ID
-// token verified, the granted scopes checked, the refresh token sealed (platform/secretbox, bound to
-// the account id) and the account written through the sync engine. Disconnect purges what the
-// account brought and queues its token for revocation.
+// Package connect connects and disconnects calendar accounts (spec 2026-11-27 §5.1, §5.8, §6.5; ADR 0084):
+// Google through its own OAuth flow (google.go; not the sign-in's) with state and PKCE kept in
+// calendar_connect, the ID token verified and the granted scopes checked; a calendar by its address
+// (link.go); iCloud with an app-specific password (icloud.go). Each brings a secret that is sealed (platform/secretbox, bound to the account id) and an
+// account written through the sync engine. Disconnect purges what the account brought and queues a
+// Google token for revocation.
 package connect
 
 import (
 	"context"
-	"crypto/rand"
-	"encoding/base64"
 	"errors"
 	"fmt"
 	"log/slog"
-	"net/http"
 	"slices"
-	"strings"
 	"time"
 
-	"github.com/coreos/go-oidc/v3/oidc"
 	"github.com/google/uuid"
 	"github.com/jackc/pgx/v5"
 	"github.com/jackc/pgx/v5/pgtype"
 	"github.com/jackc/pgx/v5/pgxpool"
-	"golang.org/x/oauth2"
 	"google.golang.org/protobuf/types/known/fieldmaskpb"
 
 	"todopia/server/internal/calendars/diff"
-	"todopia/server/internal/calendars/google"
+	"todopia/server/internal/calendars/icloud"
+	"todopia/server/internal/calendars/link"
+	"todopia/server/internal/calendars/model"
 	"todopia/server/internal/planner/calendar"
 	"todopia/server/internal/platform/db/q"
 	pb "todopia/server/internal/platform/pb/todopia/sync/v1"
@@ -47,8 +44,12 @@ const (
 	Expired      Result = "expired"
 )
 
-// MaxAccounts is how many Google accounts one person may connect (spec §5.1).
-const MaxAccounts = 5
+// MaxAccounts is how many accounts one person may sign in to (Google and iCloud together), MaxLinks how
+// many calendar links they may add.
+const (
+	MaxAccounts = 5
+	MaxLinks    = 10
+)
 
 // stateTTL is how long a connect may take (spec §6.5).
 const stateTTL = 10 * time.Minute
@@ -57,16 +58,21 @@ const stateTTL = 10 * time.Minute
 // lock's 50 ms).
 const writeChunk = 200
 
-// ErrNotFound: no such account of this person in this workspace.
-var ErrNotFound = errors.New("connect: calendar account not found")
+var (
+	// ErrNotFound: no such account of this person in this workspace.
+	ErrNotFound = errors.New("connect: calendar account not found")
+	// ErrOff: this server cannot connect that service (no OAuth client).
+	ErrOff = errors.New("connect: this calendar service is off")
+)
 
 // Jobs makes an account's work due now (the calendars loop).
 type Jobs interface {
 	MakeDue(ctx context.Context, account uuid.UUID) error
 }
 
-// Config builds a Service. The OAuth endpoints default to Google's; Issuer and JWKSURL verify the
-// ID token.
+// Config builds a Service. Google is off without a ClientID; its OAuth endpoints default to Google's own,
+// Issuer and JWKSURL verify the ID token. Links reads calendar
+// links, ICloud iCloud accounts.
 type Config struct {
 	Pool                   *pgxpool.Pool
 	Engine                 *engine.Engine
@@ -74,109 +80,49 @@ type Config struct {
 	Jobs                   Jobs
 	Now                    func() time.Time
 	Log                    *slog.Logger
+	Links                  *link.Provider
+	ICloud                 *icloud.Provider
 	ClientID, ClientSecret string
 	// RedirectURL is {TP_PUBLIC_ORIGIN}/api/calendars/google/callback.
 	RedirectURL                        string
 	AuthURL, TokenURL, Issuer, JWKSURL string
 }
 
-// Service is the connect flow. Use it by pointer.
+// Service connects and disconnects accounts. Use it by pointer.
 type Service struct {
-	pool     *pgxpool.Pool
-	engine   *engine.Engine
-	box      *secretbox.Box
-	jobs     Jobs
-	now      func() time.Time
-	log      *slog.Logger
-	oauth    oauth2.Config
-	verifier *oidc.IDTokenVerifier
-	client   *http.Client
+	pool   *pgxpool.Pool
+	engine *engine.Engine
+	box    *secretbox.Box
+	jobs   Jobs
+	now    func() time.Time
+	log    *slog.Logger
+	google *googleFlow
+	links  *link.Provider
+	icloud *icloud.Provider
 }
 
 // New builds the service.
 func New(c Config) *Service {
-	authURL, tokenURL, issuer, jwks := c.AuthURL, c.TokenURL, c.Issuer, c.JWKSURL
-	if authURL == "" {
-		authURL, tokenURL, issuer, jwks = google.DefaultAuthURL, google.DefaultTokenURL, "https://accounts.google.com", "https://www.googleapis.com/oauth2/v3/certs"
-	}
 	log := c.Log
 	if log == nil {
 		log = slog.Default()
 	}
-	client := &http.Client{Timeout: 15 * time.Second}
-	keys := oidc.NewRemoteKeySet(oidc.ClientContext(context.Background(), client), jwks)
-	return &Service{
-		pool: c.Pool, engine: c.Engine, box: c.Box, jobs: c.Jobs, now: c.Now, log: log, client: client,
-		oauth: oauth2.Config{ClientID: c.ClientID, ClientSecret: c.ClientSecret, RedirectURL: c.RedirectURL,
-			Scopes:   []string{oidc.ScopeOpenID, "email", google.ScopeCalendar},
-			Endpoint: oauth2.Endpoint{AuthURL: authURL, TokenURL: tokenURL, AuthStyle: oauth2.AuthStyleInParams}},
-		verifier: oidc.NewVerifier(issuer, keys, &oidc.Config{ClientID: c.ClientID}),
-	}
+	return &Service{pool: c.Pool, engine: c.Engine, box: c.Box, jobs: c.Jobs, now: c.Now, log: log, google: newGoogleFlow(c), links: c.Links, icloud: c.ICloud}
 }
 
 func pgu(u uuid.UUID) pgtype.UUID { return pgtype.UUID{Bytes: u, Valid: true} }
 
-// Begin starts a connect for user in ws and returns Google's consent URL (offline access, consent
-// and the account chooser every time, so the refresh token comes and a work account can be picked).
-func (s *Service) Begin(ctx context.Context, user, ws uuid.UUID) (string, error) {
-	b := make([]byte, 32)
-	if _, err := rand.Read(b); err != nil {
-		return "", fmt.Errorf("connect: state: %w", err)
-	}
-	state, verifier := base64.RawURLEncoding.EncodeToString(b), oauth2.GenerateVerifier()
-	if err := q.New(s.pool).InsertCalendarConnect(ctx, q.InsertCalendarConnectParams{State: state, UserID: pgu(user),
-		WorkspaceID: pgu(ws), Verifier: verifier, ExpiresAt: pgtype.Timestamptz{Time: s.now().Add(stateTTL), Valid: true}}); err != nil {
-		return "", fmt.Errorf("connect: store state: %w", err)
-	}
-	return s.oauth.AuthCodeURL(state, oauth2.AccessTypeOffline, oauth2.S256ChallengeOption(verifier),
-		oauth2.SetAuthURLParam("prompt", "consent select_account"), oauth2.SetAuthURLParam("include_granted_scopes", "true")), nil
+// grant is what a way of connecting brings: whose account it is at the service (subject), its label, the secret
+// to seal. fixed is the one calendar of an account without a list of its own (a link).
+type grant struct {
+	provider, subject, email, name string
+	secret, scopes                 string
+	fixed                          *model.Calendar
 }
 
-// Finish completes a connect from Google's callback for the session's user. A state that is
-// unknown, used, late or another user's is Expired; Google's error is Denied (AdminBlocked for a
-// Workspace admin's policy). Errors are infrastructure failures (the exchange, the database).
-func (s *Service) Finish(ctx context.Context, sessionUser uuid.UUID, state, code, googleErr string) (Result, error) {
-	row, err := q.New(s.pool).TakeCalendarConnect(ctx, state)
-	switch {
-	case errors.Is(err, pgx.ErrNoRows):
-		return Expired, nil
-	case err != nil:
-		return "", fmt.Errorf("connect: take state: %w", err)
-	case uuid.UUID(row.UserID.Bytes) != sessionUser || !s.now().Before(row.ExpiresAt.Time):
-		return Expired, nil
-	case googleErr == "admin_policy_enforced":
-		return AdminBlocked, nil
-	case googleErr != "" || code == "":
-		return Denied, nil
-	}
-	tok, err := s.oauth.Exchange(oidc.ClientContext(ctx, s.client), code, oauth2.VerifierOption(row.Verifier))
-	if err != nil {
-		var re *oauth2.RetrieveError
-		if errors.As(err, &re) && re.ErrorCode == "invalid_grant" {
-			return Expired, nil
-		}
-		return "", fmt.Errorf("connect: code exchange: %w", err)
-	}
-	scopes, _ := tok.Extra("scope").(string)
-	if !strings.Contains(" "+scopes+" ", " "+google.ScopeCalendar+" ") {
-		return ScopeMissing, nil
-	}
-	rawID, _ := tok.Extra("id_token").(string)
-	idt, err := s.verifier.Verify(oidc.ClientContext(ctx, s.client), rawID)
-	if err != nil {
-		return "", fmt.Errorf("connect: id token: %w", err)
-	}
-	var claims struct {
-		Email string `json:"email"`
-	}
-	if err := idt.Claims(&claims); err != nil || idt.Subject == "" {
-		return "", fmt.Errorf("connect: id token claims: %v", err)
-	}
-	if tok.RefreshToken == "" {
-		return "", errors.New("connect: Google gave no refresh token")
-	}
-	user, ws := uuid.UUID(row.UserID.Bytes), uuid.UUID(row.WorkspaceID.Bytes)
-	acc, res, err := s.store(ctx, user, ws, idt.Subject, claims.Email, tok.RefreshToken, scopes)
+// connected stores the grant's account and makes its first sync due.
+func (s *Service) connected(ctx context.Context, user, ws uuid.UUID, g grant) (Result, error) {
+	acc, res, err := s.store(ctx, user, ws, g)
 	if err != nil || res != Connected {
 		return res, err
 	}
@@ -186,15 +132,34 @@ func (s *Service) Finish(ctx context.Context, sessionUser uuid.UUID, state, code
 	return Connected, nil
 }
 
-// store creates the account (or refreshes the one of the same Google subject) in one transaction:
-// the synced row, its sealed token and its first list job.
-func (s *Service) store(ctx context.Context, user, ws uuid.UUID, subject, email, refresh, scopes string) (uuid.UUID, Result, error) {
+var providers = map[string]pb.CalendarProvider{
+	calendar.ProviderGoogle: pb.CalendarProvider_CALENDAR_PROVIDER_GOOGLE,
+	calendar.ProviderLink:   pb.CalendarProvider_CALENDAR_PROVIDER_LINK,
+	calendar.ProviderICloud: pb.CalendarProvider_CALENDAR_PROVIDER_ICLOUD,
+}
+
+// full reports whether the person has as many accounts of the provider's kind as they may.
+func full(ctx context.Context, qs *q.Queries, user uuid.UUID, provider string) (bool, error) {
+	count, most := qs.CountUserCalendarAccounts, MaxAccounts
+	if provider == calendar.ProviderLink {
+		count, most = qs.CountUserCalendarLinks, MaxLinks
+	}
+	n, err := count(ctx, pgu(user))
+	if err != nil {
+		return false, fmt.Errorf("connect: count accounts: %w", err)
+	}
+	return n >= int64(most), nil
+}
+
+// store creates the account (or refreshes the one of the same subject) in one transaction: the synced
+// row, its sealed secret, its first jobs and a link's calendar.
+func (s *Service) store(ctx context.Context, user, ws uuid.UUID, g grant) (uuid.UUID, Result, error) {
 	var acc uuid.UUID
 	res := Connected
 	err := s.engine.ApplySystemFn(ctx, ws, func(ctx context.Context, tx *engine.SystemTx) error {
 		qs := tx.Queries()
 		existing, err := qs.CalendarAccountBySubject(ctx, q.CalendarAccountBySubjectParams{UserID: pgu(user),
-			Provider: calendar.ProviderGoogle, Subject: subject})
+			Provider: g.provider, Subject: g.subject})
 		found := err == nil && uuid.UUID(existing.WorkspaceID.Bytes) == ws
 		if err != nil && !errors.Is(err, pgx.ErrNoRows) {
 			return fmt.Errorf("connect: find account: %w", err)
@@ -202,51 +167,57 @@ func (s *Service) store(ctx context.Context, user, ws uuid.UUID, subject, email,
 		if found {
 			acc = uuid.UUID(existing.AccountID.Bytes)
 		} else {
-			n, err := qs.CountUserCalendarAccounts(ctx, pgu(user))
-			if err != nil {
-				return fmt.Errorf("connect: count accounts: %w", err)
-			}
-			if n >= MaxAccounts {
+			if over, err := full(ctx, qs, user, g.provider); err != nil || over {
 				res = Limit
-				return nil
+				return err
 			}
 			if acc, err = uuid.NewV7(); err != nil {
 				return err
 			}
 		}
-		sealed, keyID, err := s.box.Seal([]byte(refresh), acc[:])
+		sealed, keyID, err := s.box.Seal([]byte(g.secret), acc[:])
 		if err != nil {
 			return err
 		}
 		m := &pb.Mutation{Entity: pb.EntityKind_ENTITY_KIND_CALENDAR_ACCOUNT, Id: acc.String(),
 			Patch: &pb.Mutation_CalendarAccount{CalendarAccount: &pb.CalendarAccount{UserId: user.String(),
-				Provider: pb.CalendarProvider_CALENDAR_PROVIDER_GOOGLE, Email: email,
+				Provider: providers[g.provider], Email: g.email, DisplayName: g.name,
 				State: pb.CalendarAccountState_CALENDAR_ACCOUNT_STATE_OK}}}
 		if found {
 			m.Op, m.Mask = pb.Op_OP_UPDATE, &fieldmaskpb.FieldMask{Paths: []string{"email", "state"}}
 		} else {
-			m.Op, m.Mask = pb.Op_OP_CREATE, &fieldmaskpb.FieldMask{Paths: []string{"user_id", "provider", "email", "state"}}
+			m.Op, m.Mask = pb.Op_OP_CREATE, &fieldmaskpb.FieldMask{Paths: []string{"user_id", "provider", "email", "display_name", "state"}}
 		}
 		if err := tx.Apply(ctx, []*pb.Mutation{m}); err != nil {
 			return err
 		}
 		if found {
 			err = qs.UpdateCalendarAccountToken(ctx, q.UpdateCalendarAccountTokenParams{AccountID: pgu(acc),
-				RefreshToken: sealed, TokenKeyID: keyID, Scopes: scopes})
+				RefreshToken: sealed, TokenKeyID: keyID, Scopes: g.scopes})
 		} else {
 			err = qs.InsertCalendarAccountSecret(ctx, q.InsertCalendarAccountSecretParams{AccountID: pgu(acc), UserID: pgu(user),
-				Provider: calendar.ProviderGoogle, Subject: subject, RefreshToken: sealed, TokenKeyID: keyID, Scopes: scopes})
+				Provider: g.provider, Subject: g.subject, RefreshToken: sealed, TokenKeyID: keyID, Scopes: g.scopes})
 		}
 		if err != nil {
-			return fmt.Errorf("connect: store token: %w", err)
+			return fmt.Errorf("connect: store secret: %w", err)
 		}
-		return qs.UpsertCalendarJob(ctx, q.UpsertCalendarJobParams{TargetID: pgu(acc), Kind: "list", WorkspaceID: pgu(ws),
-			AccountID: pgu(acc), DueAt: pgtype.Timestamptz{Time: s.now(), Valid: true}})
+		if g.fixed != nil && !found {
+			if err := s.storeFixed(ctx, tx, ws, acc, *g.fixed); err != nil {
+				return err
+			}
+		}
+		return s.due(ctx, qs, acc, "list", acc, ws)
 	})
 	if err != nil {
 		return uuid.Nil, "", err
 	}
 	return acc, res, nil
+}
+
+// due makes a job of the account due now.
+func (s *Service) due(ctx context.Context, qs *q.Queries, target uuid.UUID, kind string, acc, ws uuid.UUID) error {
+	return qs.UpsertCalendarJob(ctx, q.UpsertCalendarJobParams{TargetID: pgu(target), Kind: kind, WorkspaceID: pgu(ws),
+		AccountID: pgu(acc), DueAt: pgtype.Timestamptz{Time: s.now(), Valid: true}})
 }
 
 // Disconnect removes user's account from ws (spec §5.8): its events are purged in chunks, then its
@@ -301,6 +272,7 @@ func (s *Service) Disconnect(ctx context.Context, ws, user, account uuid.UUID) e
 		case errors.Is(err, pgx.ErrNoRows):
 		case err != nil:
 			return fmt.Errorf("connect: load token: %w", err)
+		case sec.Provider != calendar.ProviderGoogle: // a link or a password cannot be revoked from here
 		default:
 			if err := qs.EnqueueCalendarRevocation(ctx, q.EnqueueCalendarRevocationParams{AccountID: pgu(account), Provider: sec.Provider,
 				RefreshToken: sec.RefreshToken, TokenKeyID: sec.TokenKeyID}); err != nil {

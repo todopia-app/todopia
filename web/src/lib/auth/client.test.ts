@@ -5,10 +5,10 @@ const me: Me = {
   user: { id: "u1", email: "a@example.com", hasPassword: true, providers: ["github"] },
   workspaceId: "w1",
   attachments: true,
-  storageQuota: 1073741824,
+  calendars: ["google", "link"], storageQuota: 1073741824,
 };
 /** The server's JSON of `me` (M5d A35: `attachments`, `storage_quota`). */
-const meJson = { user: me.user, workspaceId: "w1", attachments: true, storage_quota: 1073741824 };
+const meJson = { user: me.user, workspaceId: "w1", attachments: true, storage_quota: 1073741824, calendars: ["google", "link"] };
 
 const json = (status: number, body: unknown, headers: Record<string, string> = {}) =>
   new Response(JSON.stringify(body), {
@@ -44,7 +44,8 @@ describe("auth client: success", () => {
     });
     expect(await setup(() => json(200, { user: me.user, workspaceId: "w1" })).client.me()).toEqual({
       ok: true,
-      value: { ...me, attachments: false, storageQuota: 0 },
+      // A server from before ADR 0084 could connect Google only.
+      value: { ...me, attachments: false, storageQuota: 0, calendars: ["google"] },
     });
     expect(await setup(() => json(200, meJson)).client.signIn("a@example.com", "pw")).toEqual({ ok: true, value: me });
   });

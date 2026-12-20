@@ -2,7 +2,8 @@ import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from "vite
 import { clone, create } from "@bufbuild/protobuf";
 import { keyBetween } from "../../core/order";
 import { resetUuidv7ForTest } from "../../core/id";
-import { AttachmentKind, CalendarLoadState, CompletionSound, CoverSource, TaskCoverSchema, TaskSchema, EntityKind, ListKind, Op, RepeatMode, ScheduleKind, TaskStatus, TimeFormat, type CalendarAccount, type ExternalCalendar, type ExternalEvent, type Goal, type GoalCheckin, type List, type Tag, type Task, type TaskTag, type UserSettings } from "../../core/pb/todopia/sync/v1/entities_pb";
+import { takeLinkWish } from "../../model/calendar-intent";
+import { AttachmentKind, CalendarLoadState, CalendarProvider, CompletionSound, CoverSource, TaskCoverSchema, TaskSchema, EntityKind, ListKind, Op, RepeatMode, ScheduleKind, TaskStatus, TimeFormat, type CalendarAccount, type ExternalCalendar, type ExternalEvent, type Goal, type GoalCheckin, type List, type Tag, type Task, type TaskTag, type UserSettings } from "../../core/pb/todopia/sync/v1/entities_pb";
 import type { AuthError, AuthErrorCode, Me, Result } from "../../auth";
 import { createCommands, type Commands } from "../runner.svelte";
 import { createRegistry, normalizeShortcut } from "../registry";
@@ -266,6 +267,7 @@ describe("registry", () => {
         "calendar.toggleDayProgress",
         "calendar.dayProgressDays",
         "calendar.toggleWeekends",
+        "calendar.toggleStrongerGrid",
         "calendar.toggleNight",
         "calendar.nightHours",
         "calendar.toggleNightOpen",
@@ -285,6 +287,9 @@ describe("registry", () => {
         "assistants.undo",
         "calendars.open",
         "calendars.connect",
+        "calendars.addLink",
+        "calendars.connectICloud",
+        "calendars.rename",
         "calendars.toggle",
         "calendars.showOnly",
         "calendars.showAll",
@@ -661,6 +666,39 @@ describe("external calendar commands (spec 2026-11-27 §5.2, ADR 0045)", () => {
     setAssignForTest(assign);
     expect(f.cmds.run("calendars.connect")).toBe("ran");
     expect(assign).toHaveBeenCalledWith("/api/calendars/google/connect?ws=w1");
+  });
+
+  it("calendars.connect offers the services the server has; a link's opens the Calendars window on its form (ADR 0084)", () => {
+    const f = setup();
+    const account = { userId: USER, workspaceId: WS, calendars: ["google", "icloud", "link"] };
+    (f.ctx.account as unknown as { account: object }).account = account;
+    expect(f.cmds.variants("calendars.connect")!.map((a) => f.cmds.title("calendars.connect", a as never))).toEqual(["Connect Google Calendar…", "Connect Outlook…", "Connect iCloud Calendar…", "Add a calendar link…"]);
+    const assign = vi.fn();
+    setAssignForTest(assign);
+    expect(f.cmds.run("calendars.connect", { provider: "outlook" })).toBe("ran");
+    expect(f.ctx.ui.showOverlay).toHaveBeenLastCalledWith("calendars");
+    expect(assign).not.toHaveBeenCalled();
+    expect(takeLinkWish()).toEqual({ source: "outlook" });
+    expect(takeLinkWish()).toBeUndefined();
+    // A self-host without a Google client, and an account cached before the services were named.
+    account.calendars = ["link"];
+    expect(f.cmds.available("calendars.connect")).toBe(false);
+    expect(f.cmds.variants("calendars.connect")).toEqual([{ provider: "outlook" }, { provider: "link" }]);
+    delete (account as { calendars?: string[] }).calendars;
+    expect(f.cmds.variants("calendars.connect")).toEqual([{ provider: "google" }]);
+  });
+
+  it("calendars.rename renames a link's calendar, and no other service's", () => {
+    const f = setup({
+      calendarAccounts: [calendarAccount("a1"), calendarAccount("a2", { provider: CalendarProvider.LINK, email: "", displayName: "outlook.office365.com" })],
+      externalCalendars: [externalCalendar("c1", { accountId: "a1", name: "Work" }), externalCalendar("c2", { accountId: "a2", name: "Team" })],
+    });
+    expect(f.cmds.available("calendars.rename", { id: "c1", name: "Other" })).toBe(false);
+    expect(f.cmds.available("calendars.rename", { id: "c2", name: "  " })).toBe(false);
+    expect(f.cmds.run("calendars.rename", { id: "c2", name: " Ours " })).toBe("ran");
+    expect(f.engine.externalCalendar("c2")?.name).toBe("Ours");
+    expect(f.cmds.canUndo).toBe(false);
+    expect(f.cmds.title("calendars.disconnect", { account: "a2" })).toBe("Remove Ours…");
   });
 
   it("calendars.toggle offers one row per calendar, titled by what it does, and flips hidden without an undo step", () => {
@@ -1346,6 +1384,30 @@ describe("calendar.toggleWeekends", () => {
     const none = setup();
     expect(none.cmds.available("calendar.toggleWeekends")).toBe(false);
     expect(none.cmds.run("calendar.toggleWeekends")).toBe("unavailable");
+  });
+});
+
+describe("calendar.toggleStrongerGrid", () => {
+  const row = (over: Partial<UserSettings> = {}) => settings("s1", USER, { weekStart: 0, ...over });
+
+  it("flips the synced stronger_grid, its title follows, one masked UPDATE, not undoable", () => {
+    const f = setup({ settings: [row()] });
+    expect(f.cmds.title("calendar.toggleStrongerGrid")).toBe("Show grid lines more clearly");
+    expect(f.cmds.run("calendar.toggleStrongerGrid")).toBe("ran");
+    expect(f.engine.settings.get("s1")?.strongerGrid).toBe(true);
+    expect(f.engine.calls[0]![0]).toMatchObject({ op: Op.UPDATE, entity: EntityKind.USER_SETTINGS, id: "s1" });
+    expect(f.engine.calls[0]![0]!.mask?.paths).toEqual(["stronger_grid"]);
+    expect(f.cmds.title("calendar.toggleStrongerGrid")).toBe("Show grid lines quietly");
+    expect(f.cmds.canUndo).toBe(false);
+    expect(f.cmds.run("calendar.toggleStrongerGrid")).toBe("ran");
+    expect(f.engine.settings.get("s1")?.strongerGrid).toBe(false);
+    expect(f.engine.calls).toHaveLength(2);
+  });
+
+  it("is unavailable without a settings row", () => {
+    const none = setup();
+    expect(none.cmds.available("calendar.toggleStrongerGrid")).toBe(false);
+    expect(none.cmds.run("calendar.toggleStrongerGrid")).toBe("unavailable");
   });
 });
 
@@ -2873,6 +2935,24 @@ describe("subtask commands", () => {
       expect(f.ctx.ui.focus).toHaveBeenLastCalledWith(NEW_SUBTASK("c"));
       expect(f.engine.calls).toHaveLength(0);
       expect(f.cmds.run("task.newSubtask", { id: "g" })).toBe("ran");
+      expect(f.cmds.canUndo).toBe(false);
+    });
+
+    it("on the calendar's item it asks the editor for the new row, at that occurrence, and leaves the sidebar alone", () => {
+      const f = setup({ tasks: [top("a", "a"), top("b", "b")] });
+      f.ctx.view.collapsed.add("a");
+      f.ctx.ui.setSelection({ id: "a", surface: "calendar", occurrence: "2026-11-20" });
+      expect(f.cmds.run("task.newSubtask", { id: "a" })).toBe("ran"); // the card's menu
+      expect(f.ctx.ui.openEditor).toHaveBeenLastCalledWith({ id: "a", occurrence: "2026-11-20", mode: "compact", subtask: true });
+      f.ctx.ui.setSelection({ id: "b", surface: "calendar" });
+      expect(f.cmds.run("task.newSubtask")).toBe("ran"); // ⌘K
+      expect(f.ctx.ui.openEditor).toHaveBeenLastCalledWith({ id: "b", mode: "compact", subtask: true });
+      f.ctx.ui.layout.mockReturnValue({ narrow: true, pane: "calendar" });
+      f.cmds.run("task.newSubtask");
+      expect(f.ctx.ui.openEditor).toHaveBeenLastCalledWith({ id: "b", mode: "full", subtask: true });
+      expect(f.ctx.ui.focus).not.toHaveBeenCalled();
+      expect(f.ctx.ui.showPane).not.toHaveBeenCalled();
+      expect([...f.ctx.view.collapsed]).toEqual(["a"]);
       expect(f.cmds.canUndo).toBe(false);
     });
 
@@ -4501,6 +4581,7 @@ describe("M4a: palette, shortcuts and navigation commands", () => {
         "calendar.toggleHeader": true,
         "calendar.toggleDayProgress": true,
         "calendar.toggleWeekends": true,
+        "calendar.toggleStrongerGrid": true,
         "calendar.toggleNight": true,
         "calendar.nightHours": true,
         "calendar.toggleNightOpen": true,
@@ -4516,7 +4597,6 @@ describe("M4a: palette, shortcuts and navigation commands", () => {
         "import.open": true,
         "assistants.open": true,
         "calendars.open": true,
-        "calendars.connect": true,
         "calendars.showAll": true,
         "calendars.hideAll": true,
         "calendars.toggleAll": true,

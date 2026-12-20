@@ -4,6 +4,7 @@
 package session
 
 import (
+	"bytes"
 	"context"
 	"errors"
 	"fmt"
@@ -36,6 +37,8 @@ type Store struct {
 	now func() time.Time
 	// Log, when non-nil, receives non-fatal errors (e.g. a failed touch).
 	Log *slog.Logger
+	// shared is the dev account's session (Share); nil everywhere but on a dev stand configured for it.
+	shared *sharedSession
 }
 
 // NewStore returns a Store; now supplies the clock for all expiry decisions.
@@ -53,6 +56,9 @@ func (s *Store) Create(ctx context.Context, userID uuid.UUID) (string, error) {
 // CreateIn is Create on db (the pool or the caller's transaction), so the
 // session commits together with the caller's other writes.
 func (s *Store) CreateIn(ctx context.Context, db q.DBTX, userID uuid.UUID) (string, error) {
+	if s.shared != nil && userID == s.shared.user {
+		return s.shared.token, s.putShared(ctx, db)
+	}
 	token, err := secret.New()
 	if err != nil {
 		return "", fmt.Errorf("session token: %w", err)
@@ -110,8 +116,11 @@ func (s *Store) Revoke(ctx context.Context, token string) error {
 }
 
 // RevokeHash deletes the session whose token hashes to hash (see Info); an
-// unknown hash is not an error.
+// unknown hash is not an error. The dev account's shared session stays (Share).
 func (s *Store) RevokeHash(ctx context.Context, db q.DBTX, hash []byte) error {
+	if s.shared != nil && bytes.Equal(hash, s.shared.hash) {
+		return nil
+	}
 	if err := q.New(db).DeleteSession(ctx, hash); err != nil {
 		return fmt.Errorf("delete session: %w", err)
 	}

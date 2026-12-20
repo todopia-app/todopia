@@ -15,7 +15,7 @@ export const HAND_WRITTEN = ["/"];
  * crawlers out of it), the legal pages, which sellers and reviewers link to and no one searches for, and the help pages
  * the app links to.
  */
-export const NOT_FOR_SEARCH = ["/app", "/privacy", "/terms", "/refund", "/help/google-workspace"];
+export const NOT_FOR_SEARCH = ["/app", "/privacy", "/terms", "/refund", "/help/google-workspace", "/help/calendars"];
 
 /** The URL path of a page file relative to `web/`: `vs/todoist/index.html` is `/vs/todoist`, `index.html` is `/`. */
 export function pageUrl(/** @type {string} */ file) {

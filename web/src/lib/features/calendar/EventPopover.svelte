@@ -1,6 +1,7 @@
 <script lang="ts">
   import { EventResponse, ScheduleKind } from "../../core/pb/todopia/sync/v1/entities_pb";
   import { dateOfEpochDay, epochDayOfIso, formatDay, formatTime, formatTimeRange, wallClock } from "../../core/time";
+  import { accountLabel, openLabel } from "../../model/calendar-providers";
   import { eventLook } from "../../model/external-calendars";
   import type { SyncEngine } from "../../sync";
   import { Popover } from "../../ui";
@@ -9,7 +10,7 @@
   // event's card or bar: read-only, what the event says — its title in its calendar's hue, when (in the view's zone,
   // dates only for an all-day event), its calendar and account, the meeting link ("Join <host>", a new tab), the
   // location, the person's answer to an invitation (none for their own event), "Repeats", the description as text
-  // with its http(s) links (never HTML) clamped to ten lines with "Show more", and "Open in Google Calendar ↗".
+  // with its http(s) links (never HTML) clamped to ten lines with "Show more", and the event's own page ("Open in Google Calendar ↗", by its provider).
   // `Esc` and a press outside close it (`ui/Popover`).
   let {
     engine,
@@ -110,7 +111,7 @@
     <div class="event-popover" style:--hue-ink={`var(--pop-${look.hue}-ink)`}>
       <h2 class="title"><span class="dot" aria-hidden="true"></span>{look.title}</h2>
       <p class="line" data-when>{when}</p>
-      {#if calendar}<p class="line muted">{calendar.name}{account ? ` · ${account.email}` : ""}</p>{/if}
+      {#if calendar}<p class="line muted">{calendar.name}{account ? ` · ${accountLabel(account)}` : ""}</p>{/if}
       {#if event.conferenceUrl}
         <a class="join" href={event.conferenceUrl} target="_blank" rel="noopener noreferrer">Join {hostName(event.conferenceUrl)}</a>
       {/if}
@@ -123,7 +124,7 @@
         </p>
         {#if overflows && !expanded}<button type="button" class="more" onclick={() => (expanded = true)}>Show more</button>{/if}
       {/if}
-      {#if event.htmlLink}<a class="open" href={event.htmlLink} target="_blank" rel="noopener noreferrer">Open in Google Calendar ↗</a>{/if}
+      {#if event.htmlLink}<a class="open" href={event.htmlLink} target="_blank" rel="noopener noreferrer">{openLabel(account)}</a>{/if}
     </div>
   </Popover>
 {/if}

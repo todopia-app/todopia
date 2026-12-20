@@ -12,6 +12,8 @@ export interface CachedAccount {
   attachments: boolean;
   /** `Me.storageQuota` in bytes (M5d A6), likewise (0). */
   storageQuota: number;
+  /** `Me.calendars` (ADR 0084), likewise (absent: Google, all there was). */
+  calendars?: readonly string[];
 }
 
 /** The local data of a session: the main database and the attachments' device store (M5d A17). */
@@ -327,7 +329,7 @@ class AccountController implements Account {
   async signedIn(me: Me): Promise<void> {
     // A new session replaced the cookie of any unfinished sign-out: retrying it would end this one.
     this.#remove(SIGN_OUT_PENDING_KEY);
-    const next: CachedAccount = { userId: me.user.id, workspaceId: me.workspaceId, email: me.user.email, attachments: me.attachments, storageQuota: me.storageQuota };
+    const next: CachedAccount = { userId: me.user.id, workspaceId: me.workspaceId, email: me.user.email, attachments: me.attachments, storageQuota: me.storageQuota, calendars: me.calendars };
     const cur = this.#account;
     const owner = this.#get(OWNER_KEY) ?? this.#readCached()?.userId;
     const foreignData = owner !== undefined && owner !== next.userId;
@@ -584,7 +586,7 @@ class AccountController implements Account {
       const v = JSON.parse(raw) as Partial<CachedAccount> | null;
       if (typeof v?.userId === "string" && typeof v.workspaceId === "string" && typeof v.email === "string") {
         // A cache from before M5d has no attachment fields: off, until `me()` answers.
-        return { userId: v.userId, workspaceId: v.workspaceId, email: v.email, attachments: v.attachments === true, storageQuota: Number(v.storageQuota) || 0 };
+        return { userId: v.userId, workspaceId: v.workspaceId, email: v.email, attachments: v.attachments === true, storageQuota: Number(v.storageQuota) || 0, ...(Array.isArray(v.calendars) && { calendars: v.calendars }) };
       }
     } catch {
       // unreadable: treated as absent

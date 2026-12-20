@@ -9,7 +9,7 @@ describe("connectResult (the server callback's #calendars=<result>)", () => {
       notice: { message: "Your organization doesn't allow todopia to read this calendar. Ask your Google Workspace admin to allow todopia.", help: true },
     });
     expect(connectResult("#calendars=scope_missing")?.notice?.message).toBe("todopia needs access to your calendars to show them. Try again and keep the calendar box ticked.");
-    expect(connectResult("#calendars=limit")?.notice?.message).toBe("You can connect up to 5 Google accounts.");
+    expect(connectResult("#calendars=limit")?.notice?.message).toBe("You can connect up to 5 accounts.");
     expect(connectResult("#calendars=expired")?.notice?.message).toBe("Connecting took too long. Try again.");
     expect(connectResult("#calendars=failed")?.notice).toMatchObject({ tone: "error" });
   });

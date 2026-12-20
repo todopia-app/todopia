@@ -146,6 +146,22 @@ describe("createEditorPort", () => {
     expect(e.port.editor()).toEqual({ id: "t3", mode: "full" });
   });
 
+  it("carries the new-subtask request's token as the cover's: a counter per request, kept for the task, gone with it", async () => {
+    const e = createEditorPort(sessions());
+    e.port.openEditor({ id: "t1", mode: "compact", subtask: true });
+    await tick();
+    expect(e.current).toEqual({ id: "t1", mode: "compact", session: "s1", focus: true, subtask: 1 });
+    e.port.openEditor({ id: "t1", mode: "full" });
+    await tick();
+    expect(e.current).toMatchObject({ mode: "full", session: "s1", subtask: 1 });
+    e.port.openEditor({ id: "t1", mode: "full", subtask: true });
+    await tick();
+    expect(e.current).toMatchObject({ session: "s1", subtask: 2 });
+    e.port.openEditor({ id: "t2", mode: "full" });
+    await tick();
+    expect(e.current).toEqual({ id: "t2", mode: "full", session: "s2", focus: true });
+  });
+
   it("task.pickCover through the real port: the open editor gets the request", async () => {
     const e = createEditorPort(sessions());
     const ctx = fakeContext(fakeEngine({ tasks: [task("t1", { listId: "l1" })] }), { ui: { ...fakeUi(), openEditor: vi.fn(e.port.openEditor), closeEditor: vi.fn(e.port.closeEditor), editor: vi.fn(e.port.editor) } });

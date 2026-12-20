@@ -15,7 +15,7 @@ const CONNECT_NOTICES: Readonly<Record<string, ConnectNotice | null>> = {
   denied: null,
   admin_blocked: { message: "Your organization doesn't allow todopia to read this calendar. Ask your Google Workspace admin to allow todopia.", help: true },
   scope_missing: { message: "todopia needs access to your calendars to show them. Try again and keep the calendar box ticked." },
-  limit: { message: "You can connect up to 5 Google accounts." },
+  limit: { message: "You can connect up to 5 accounts." },
   expired: { message: "Connecting took too long. Try again." },
   failed: { message: "Couldn't connect Google Calendar. Try again.", tone: "error" },
 };

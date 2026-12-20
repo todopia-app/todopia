@@ -93,16 +93,14 @@
     --selection-ring: var(--card-selection);
   }
   .event {
-    --inset-l: 2px;
-    --inset-r: 4px;
-    --avail: calc(100% - var(--inset-l) - var(--inset-r));
+    --avail: calc(100% - 2 * var(--slot-end));
     --step: min(1.75rem, calc(var(--avail) * 0.65 / var(--columns)));
     --offset: calc(var(--column) * var(--step));
     position: absolute;
-    top: calc(var(--start-min) / 1440 * 100%);
-    left: calc(var(--inset-l) + var(--offset));
+    top: calc(var(--start-min) / 1440 * 100% + var(--slot-start));
+    left: calc(var(--slot-end) + var(--offset));
     width: calc(var(--avail) - var(--offset));
-    height: calc(var(--dur-min) / 1440 * 100% - 2px);
+    height: calc(var(--dur-min) / 1440 * 100% - var(--slot-start) - var(--slot-end));
     min-height: 1rem;
     box-sizing: border-box;
     overflow: hidden;
@@ -137,10 +135,10 @@
   }
   /* A collapsed night: placed as `Card` is (spec 2026-11-30 §3.1). */
   :global(.night) .event {
-    top: calc(var(--y-vis) / var(--vis-min) * (100% - var(--strips) * var(--night-strip)) + var(--y-strips) * var(--night-strip));
+    top: calc(var(--y-vis) / var(--vis-min) * (100% - var(--strips) * var(--night-strip)) + var(--y-strips) * var(--night-strip) + var(--slot-start));
     height: calc(
       (var(--y2-vis) - var(--y-vis)) / var(--vis-min) * (100% - var(--strips) * var(--night-strip)) +
-        (var(--y2-strips) - var(--y-strips)) * var(--night-strip) - 2px
+        (var(--y2-strips) - var(--y-strips)) * var(--night-strip) - var(--slot-start) - var(--slot-end)
     );
   }
   .event:not(.hollow) {

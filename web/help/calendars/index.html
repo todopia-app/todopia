@@ -1,0 +1,108 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="color-scheme" content="dark light" />
+    <title>Connect Outlook or another calendar — todopia</title>
+    <meta name="description" content="How to show your Outlook calendar, or any calendar with an ICS link, beside your tasks in todopia." />
+    <link rel="icon" type="image/png" sizes="64x64" href="/favicon.png" />
+    <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
+    <link rel="canonical" href="https://todopia.app/help/calendars" />
+    <link rel="stylesheet" href="/src/landing/legal.css" />
+  </head>
+  <body>
+    <header class="top">
+      <div class="bar">
+        <a class="brand" href="/">
+          <img src="/logo.webp" alt="" width="28" height="28" />
+          <span>todopia</span>
+        </a>
+        <nav>
+          <a href="/app/signin">Sign in</a>
+          <a class="button small" href="/app/signup">Start free</a>
+        </nav>
+      </div>
+    </header>
+
+    <main class="legal">
+      <h1>Connect Outlook or another calendar</h1>
+
+      <p>
+        Todopia shows a calendar's events beside your tasks, read-only. Google Calendar connects with a sign-in, iCloud with
+        an app-specific password. Outlook and most other calendars connect with a link: you publish the calendar where it
+        lives and paste its ICS link into todopia.
+      </p>
+
+      <h2>Outlook, at work or at home</h2>
+      <ol>
+        <li>
+          Open Outlook in a browser: <a href="https://outlook.office.com/calendar/">outlook.office.com</a> for a work or
+          school account, <a href="https://outlook.live.com/calendar/">outlook.live.com</a> for a personal one.
+        </li>
+        <li>Go to <strong>Settings → Calendar → Shared calendars</strong>.</li>
+        <li>
+          Under <strong>Publish a calendar</strong>, choose your calendar and <strong>Can view all details</strong>. With
+          less, todopia can only show that you are busy.
+        </li>
+        <li>Press <strong>Publish</strong> and copy the <strong>ICS</strong> link, not the HTML one.</li>
+        <li>In todopia, open Calendars, choose <strong>Outlook</strong> and paste the link.</li>
+      </ol>
+
+      <h2>No "Publish a calendar" in Outlook?</h2>
+      <p>
+        Your organization has switched publishing off, or allows it without details. Only its Microsoft 365 administrator
+        can change that: in the Exchange admin center, under Organization → Sharing, the sharing policy of your mailbox
+        needs an entry for <strong>Anonymous</strong> that shares calendar details.
+      </p>
+
+      <h2>iCloud Calendar</h2>
+      <ol>
+        <li>
+          Open <a href="https://account.apple.com">account.apple.com</a>, sign in and go to <strong>Sign-In and Security →
+          App-Specific Passwords</strong>. Apple offers them only with two-factor authentication on.
+        </li>
+        <li>Press <strong>+</strong>, name the password todopia and copy it. It looks like <code>abcd-efgh-ijkl-mnop</code>.</li>
+        <li>In todopia, open Calendars, choose <strong>iCloud Calendar</strong> and enter your Apple Account email and that password.</li>
+      </ol>
+      <p>
+        Never enter your Apple password itself: todopia refuses it. An app-specific password also opens iCloud Mail and
+        Contacts; todopia uses it for calendars only. When you change your Apple password, Apple turns off every
+        app-specific one, and todopia asks you to connect again.
+      </p>
+
+      <h2>Any other calendar</h2>
+      <p>
+        If a calendar can give an ICS link (also called iCal or webcal), choose <strong>Add a calendar link</strong> in
+        todopia and paste it.
+      </p>
+
+      <h2>Good to know</h2>
+      <ul>
+        <li>Anyone who has the link can see the calendar. Todopia stores it encrypted and never shows it again.</li>
+        <li>Todopia looks for changes about every 15 minutes, in iCloud too. Outlook can take longer to update a published calendar.</li>
+        <li>Outlook publishes a few months back and ahead, so a meeting next year may not be there yet.</li>
+        <li>If a link stops working, todopia tells you. Publish the calendar again and choose <strong>Replace link…</strong>: its name, colour and place stay.</li>
+        <li>
+          To stop, choose <strong>Remove…</strong> in todopia, then <strong>Unpublish</strong> in Outlook: until then the
+          link itself keeps working. For iCloud, choose <strong>Disconnect…</strong>, then delete the password at
+          account.apple.com.
+        </li>
+      </ul>
+
+      <h2>Still stuck?</h2>
+      <p>Write to <a href="mailto:hello@todopia.app">hello@todopia.app</a> and tell us what you see. Please don't send the link itself.</p>
+      <div class="legal-end"></div>
+    </main>
+
+    <footer>
+      <span>© 2026 todopia</span>
+      <nav>
+        <a href="/privacy">Privacy</a>
+        <a href="/terms">Terms</a>
+        <a href="/refund">Refunds</a>
+        <a href="mailto:hello@todopia.app">hello@todopia.app</a>
+      </nav>
+    </footer>
+  </body>
+</html>

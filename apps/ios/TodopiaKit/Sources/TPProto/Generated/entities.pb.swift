@@ -955,6 +955,13 @@ public nonisolated enum Todopia_Sync_V1_CalendarProvider: SwiftProtobuf.Enum, Sw
   public typealias RawValue = Int
   case unspecified // = 0
   case google // = 1
+
+  /// A calendar given by its address (Outlook's published calendar, any ICS link; ADR 0084): one calendar, no email;
+  /// display_name is the address's host.
+  case link // = 2
+
+  /// iCloud over CalDAV with an app-specific password (ADR 0084).
+  case icloud // = 3
   case UNRECOGNIZED(Int)
 
   public init() {
@@ -965,6 +972,8 @@ public nonisolated enum Todopia_Sync_V1_CalendarProvider: SwiftProtobuf.Enum, Sw
     switch rawValue {
     case 0: self = .unspecified
     case 1: self = .google
+    case 2: self = .link
+    case 3: self = .icloud
     default: self = .UNRECOGNIZED(rawValue)
     }
   }
@@ -973,6 +982,8 @@ public nonisolated enum Todopia_Sync_V1_CalendarProvider: SwiftProtobuf.Enum, Sw
     switch self {
     case .unspecified: return 0
     case .google: return 1
+    case .link: return 2
+    case .icloud: return 3
     case .UNRECOGNIZED(let i): return i
     }
   }
@@ -981,6 +992,8 @@ public nonisolated enum Todopia_Sync_V1_CalendarProvider: SwiftProtobuf.Enum, Sw
   public static let allCases: [Todopia_Sync_V1_CalendarProvider] = [
     .unspecified,
     .google,
+    .link,
+    .icloud,
   ]
 
 }
@@ -2230,6 +2243,13 @@ public nonisolated struct Todopia_Sync_V1_UserSettings: @unchecked Sendable {
     set {_uniqueStorage()._pinnedGoalID = newValue}
   }
 
+  /// The calendar's hour lines and day separators drawn clearly (a display preference; false, the default, is the
+  /// quiet look every theme is tuned for).
+  public var strongerGrid: Bool {
+    get {_storage._strongerGrid}
+    set {_uniqueStorage()._strongerGrid = newValue}
+  }
+
   public var unknownFields = SwiftProtobuf.UnknownStorage()
 
   public init() {}
@@ -2753,7 +2773,7 @@ nonisolated extension Todopia_Sync_V1_UploadState: SwiftProtobuf._ProtoNameProvi
 }
 
 nonisolated extension Todopia_Sync_V1_CalendarProvider: SwiftProtobuf._ProtoNameProviding {
-  public static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{2}\0CALENDAR_PROVIDER_UNSPECIFIED\0\u{1}CALENDAR_PROVIDER_GOOGLE\0")
+  public static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{2}\0CALENDAR_PROVIDER_UNSPECIFIED\0\u{1}CALENDAR_PROVIDER_GOOGLE\0\u{1}CALENDAR_PROVIDER_LINK\0\u{1}CALENDAR_PROVIDER_ICLOUD\0")
 }
 
 nonisolated extension Todopia_Sync_V1_CalendarAccountState: SwiftProtobuf._ProtoNameProviding {
@@ -3791,7 +3811,7 @@ nonisolated extension Todopia_Sync_V1_TaskTag: SwiftProtobuf.Message, SwiftProto
 
 nonisolated extension Todopia_Sync_V1_UserSettings: SwiftProtobuf.Message, SwiftProtobuf._MessageImplementationBase, SwiftProtobuf._ProtoNameProviding {
   public static let protoMessageName: String = _protobuf_package + ".UserSettings"
-  public static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{1}id\0\u{3}workspace_id\0\u{3}user_id\0\u{3}week_start\0\u{3}time_format\0\u{3}default_duration_min\0\u{3}created_at\0\u{3}updated_at\0\u{1}timezone\0\u{3}default_reminders_timed\0\u{3}default_reminders_all_day\0\u{3}title_case\0\u{3}hide_completed\0\u{3}completion_sound\0\u{3}highlight_weekends\0\u{3}celebrations_off\0\u{3}day_progress_today_only\0\u{1}motto\0\u{3}motto_hidden\0\u{3}hide_notes\0\u{1}theme\0\u{3}theme_light\0\u{3}theme_dark\0\u{3}cursor_size\0\u{3}sidebar_covers\0\u{3}hide_completed_subtasks\0\u{3}app_icon\0\u{3}mascot_off\0\u{3}mascot_sounds_off\0\u{3}mascot_lighting\0\u{3}night_hidden\0\u{3}night_start_min\0\u{3}night_end_min\0\u{1}weather\0\u{3}weather_place\0\u{3}weather_lat\0\u{3}weather_lon\0\u{3}temperature_unit\0\u{3}onboarding_pending\0\u{3}done_keeps_date\0\u{3}delete_needs_mod\0\u{3}weekly_report_off\0\u{3}pinned_goal_id\0")
+  public static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{1}id\0\u{3}workspace_id\0\u{3}user_id\0\u{3}week_start\0\u{3}time_format\0\u{3}default_duration_min\0\u{3}created_at\0\u{3}updated_at\0\u{1}timezone\0\u{3}default_reminders_timed\0\u{3}default_reminders_all_day\0\u{3}title_case\0\u{3}hide_completed\0\u{3}completion_sound\0\u{3}highlight_weekends\0\u{3}celebrations_off\0\u{3}day_progress_today_only\0\u{1}motto\0\u{3}motto_hidden\0\u{3}hide_notes\0\u{1}theme\0\u{3}theme_light\0\u{3}theme_dark\0\u{3}cursor_size\0\u{3}sidebar_covers\0\u{3}hide_completed_subtasks\0\u{3}app_icon\0\u{3}mascot_off\0\u{3}mascot_sounds_off\0\u{3}mascot_lighting\0\u{3}night_hidden\0\u{3}night_start_min\0\u{3}night_end_min\0\u{1}weather\0\u{3}weather_place\0\u{3}weather_lat\0\u{3}weather_lon\0\u{3}temperature_unit\0\u{3}onboarding_pending\0\u{3}done_keeps_date\0\u{3}delete_needs_mod\0\u{3}weekly_report_off\0\u{3}pinned_goal_id\0\u{3}stronger_grid\0")
 
   fileprivate class _StorageClass {
     var _id: String = String()
@@ -3837,6 +3857,7 @@ nonisolated extension Todopia_Sync_V1_UserSettings: SwiftProtobuf.Message, Swift
     var _deleteNeedsMod: Bool = false
     var _weeklyReportOff: Bool = false
     var _pinnedGoalID: String = String()
+    var _strongerGrid: Bool = false
 
       // This property is used as the initial default value for new instances of the type.
       // The type itself is protecting the reference to its storage via CoW semantics.
@@ -3890,6 +3911,7 @@ nonisolated extension Todopia_Sync_V1_UserSettings: SwiftProtobuf.Message, Swift
       _deleteNeedsMod = source._deleteNeedsMod
       _weeklyReportOff = source._weeklyReportOff
       _pinnedGoalID = source._pinnedGoalID
+      _strongerGrid = source._strongerGrid
     }
   }
 
@@ -3951,6 +3973,7 @@ nonisolated extension Todopia_Sync_V1_UserSettings: SwiftProtobuf.Message, Swift
         case 41: try { try decoder.decodeSingularBoolField(value: &_storage._deleteNeedsMod) }()
         case 42: try { try decoder.decodeSingularBoolField(value: &_storage._weeklyReportOff) }()
         case 43: try { try decoder.decodeSingularStringField(value: &_storage._pinnedGoalID) }()
+        case 44: try { try decoder.decodeSingularBoolField(value: &_storage._strongerGrid) }()
         default: break
         }
       }
@@ -4092,6 +4115,9 @@ nonisolated extension Todopia_Sync_V1_UserSettings: SwiftProtobuf.Message, Swift
       if !_storage._pinnedGoalID.isEmpty {
         try visitor.visitSingularStringField(value: _storage._pinnedGoalID, fieldNumber: 43)
       }
+      if _storage._strongerGrid != false {
+        try visitor.visitSingularBoolField(value: _storage._strongerGrid, fieldNumber: 44)
+      }
     }
     try unknownFields.traverse(visitor: &visitor)
   }
@@ -4144,6 +4170,7 @@ nonisolated extension Todopia_Sync_V1_UserSettings: SwiftProtobuf.Message, Swift
         if _storage._deleteNeedsMod != rhs_storage._deleteNeedsMod {return false}
         if _storage._weeklyReportOff != rhs_storage._weeklyReportOff {return false}
         if _storage._pinnedGoalID != rhs_storage._pinnedGoalID {return false}
+        if _storage._strongerGrid != rhs_storage._strongerGrid {return false}
         return true
       }
       if !storagesAreEqual {return false}

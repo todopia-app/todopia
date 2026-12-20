@@ -320,6 +320,7 @@
         entries={[
           { id: "goal.editDialog", args: { id: goal.id } },
           isPinned ? { id: "goal.pin", args: { id: "" }, label: "Unpin from top bar" } : { id: "goal.pin", args: { id: goal.id }, label: "Pin to top bar" },
+          { divider: true },
           { id: "goal.delete", args: { id: goal.id } },
         ]}
         onclose={() => (moreOpen = false)}

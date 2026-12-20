@@ -2,7 +2,7 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import { userEvent } from "vitest/browser";
 import { render } from "vitest-browser-svelte";
 import "../ui/tokens.css";
-import { CalendarAccountState, CalendarLoadState } from "../core/pb/todopia/sync/v1/entities_pb";
+import { CalendarAccess, CalendarAccountState, CalendarLoadState, CalendarProvider } from "../core/pb/todopia/sync/v1/entities_pb";
 import { commandDefs, createCommands, createRegistry } from "../commands";
 import { fakeContext, fakeEngine } from "../../../test/commands-fixtures";
 import { calendarAccount, externalCalendar, ts } from "../../../test/sync-fixtures";
@@ -13,7 +13,10 @@ import ExternalCalendarList from "./ExternalCalendarList.svelte";
 
 afterEach(() => vi.unstubAllGlobals());
 
-function setup(o: { accounts?: ReturnType<typeof calendarAccount>[]; calendars?: ReturnType<typeof externalCalendar>[]; compact?: boolean; demo?: boolean } = {}) {
+/** A server that can connect links too (ADR 0084). */
+const BOTH = ["google", "icloud", "link"];
+
+function setup(o: { offers?: string[];  accounts?: ReturnType<typeof calendarAccount>[]; calendars?: ReturnType<typeof externalCalendar>[]; compact?: boolean; demo?: boolean } = {}) {
   const engine = fakeEngine({
     reactive: true,
     calendarAccounts: o.accounts ?? [calendarAccount("a1", { email: "work@example.com", createdAt: ts(1000) }), calendarAccount("a2", { email: "me@example.com", createdAt: ts(2000) })],
@@ -23,7 +26,7 @@ function setup(o: { accounts?: ReturnType<typeof calendarAccount>[]; calendars?:
       externalCalendar("c3", { accountId: "a2", name: "Personal", sortKey: "a", hidden: true, loadState: CalendarLoadState.OFF }),
     ],
   });
-  const ctx = fakeContext(engine, { account: { account: { userId: "u1", workspaceId: "w1" } } as never, demo: o.demo ?? false });
+  const ctx = fakeContext(engine, { account: { account: { userId: "u1", workspaceId: "w1", calendars: o.offers } } as never, demo: o.demo ?? false });
   const commands = createCommands(ctx, createRegistry(commandDefs), { apple: true });
   const screen = render(ExternalCalendarList, { props: { engine, commands, compact: o.compact ?? true } });
   return { engine, ctx, commands, screen };
@@ -137,3 +140,128 @@ describe("ExternalCalendarList", () => {
   });
 });
 
+describe("calendar links (ADR 0084)", () => {
+  const link = (id: string, over = {}) => calendarAccount(id, { provider: CalendarProvider.LINK, email: "", displayName: "outlook.office365.com", createdAt: ts(3000), ...over });
+  const button = (name: string) => [...document.querySelectorAll<HTMLButtonElement>("button")].find((b) => b.textContent?.trim() === name);
+  const item = (name: string) => [...document.querySelectorAll<HTMLElement>('[role="menuitem"]')].find((i) => i.textContent?.trim() === name);
+  const field = () => document.querySelector<HTMLInputElement>('input[aria-label="ICS link"]');
+  const withLink = (over = {}, calendar = {}) =>
+    setup({ offers: BOTH, accounts: [calendarAccount("a1", { email: "work@example.com" }), link("l1", over)], calendars: [externalCalendar("c1", { accountId: "a1", name: "Meetings" }), externalCalendar("c9", { accountId: "l1", name: "Team", ...calendar })] });
+
+  it("stand together under their own heading, after the accounts", () => {
+    withLink();
+    const sections = [...document.querySelectorAll("section")].map((s) => [s.querySelector(".email")!.textContent, [...s.querySelectorAll(".name")].map((n) => n.textContent)]);
+    expect(sections).toEqual([
+      ["work@example.com", ["Meetings"]],
+      ["Calendar links", ["Team"]],
+    ]);
+  });
+
+  it("without an account every way is offered; Outlook opens its steps, Cancel goes back", async () => {
+    setup({ offers: BOTH, accounts: [], calendars: [] });
+    expect(button("Connect Google Calendar")).toBeDefined();
+    expect(button("Add a calendar link")).toBeDefined();
+    await userEvent.click(button("Connect Outlook")!);
+    await expect.poll(field).not.toBeNull();
+    expect(document.activeElement).toBe(field());
+    expect(document.querySelectorAll(".steps li").length).toBe(3);
+    expect(document.body.textContent).toContain("Publish a calendar");
+    await userEvent.click(button("Cancel")!);
+    await expect.poll(field).toBeNull();
+    expect(button("Connect Outlook")).toBeDefined();
+  });
+
+  it("with accounts, Add calendar is a menu of the ways; another calendar's form has no steps", async () => {
+    withLink();
+    await userEvent.click(button("Add calendar")!);
+    await expect.poll(() => item("Outlook")).toBeDefined();
+    expect(item("Google Calendar")).toBeDefined();
+    await userEvent.click(item("Other calendar link")!);
+    await expect.poll(field).not.toBeNull();
+    expect(document.querySelector(".steps")).toBeNull();
+  });
+
+  it("the form says what is wrong beside the field and keeps the text; a good link closes it", async () => {
+    const { commands } = setup({ offers: BOTH, accounts: [], calendars: [] });
+    await userEvent.click(button("Add a calendar link")!);
+    await expect.poll(field).not.toBeNull();
+    await userEvent.click(button("Connect")!);
+    await expect.poll(() => document.querySelector('[role="alert"]')?.textContent).toBe("Paste the link first.");
+    const run = vi.spyOn(commands, "run").mockReturnValue(Promise.resolve({ ok: false, error: "unavailable", detail: "web_page" }) as never);
+    await userEvent.fill(field()!, "https://outlook.office365.com/owa/x/calendar.html");
+    await userEvent.click(button("Connect")!);
+    expect(run).toHaveBeenCalledWith("calendars.addLink", { url: "https://outlook.office365.com/owa/x/calendar.html" });
+    await expect.poll(() => document.querySelector('[role="alert"]')?.textContent).toMatch(/opens a web page/);
+    expect(field()!.value).toContain("calendar.html");
+    expect(field()!.getAttribute("aria-invalid")).toBe("true");
+    run.mockReturnValue(Promise.resolve({ ok: true }) as never);
+    await userEvent.fill(field()!, "https://outlook.office365.com/owa/x/calendar.ics");
+    await userEvent.keyboard("{Enter}");
+    await expect.poll(field).toBeNull();
+  });
+
+  it("a link that stopped working says so and takes a new one for the same account", async () => {
+    const { commands } = withLink({ state: CalendarAccountState.RECONNECT });
+    expect(document.querySelector('[data-link-state="l1"]')!.textContent).toContain("This link stopped working");
+    await userEvent.click(button("Replace link…")!);
+    await expect.poll(field).not.toBeNull();
+    const run = vi.spyOn(commands, "run").mockReturnValue(Promise.resolve({ ok: true }) as never);
+    await userEvent.fill(field()!, "https://x.test/new.ics");
+    await userEvent.click(button("Replace")!);
+    expect(run).toHaveBeenCalledWith("calendars.addLink", { url: "https://x.test/new.ics", account: "l1" });
+  });
+
+  it("a calendar published without details, or whose host is down, says so", () => {
+    withLink({}, { access: CalendarAccess.FREE_BUSY });
+    expect(document.querySelector('[data-link-state="l1"]')!.textContent).toContain("only busy times");
+  });
+
+  it("its menu renames it in place: Enter keeps the name, Escape does not", async () => {
+    const { engine } = withLink();
+    const open = async () => {
+      await userEvent.click(row("c9").querySelector<HTMLElement>('[aria-label$="options"]')!);
+      await expect.poll(() => item("Rename…")).toBeDefined();
+      await userEvent.click(item("Rename…")!);
+      await expect.poll(() => row("c9").querySelector("input")).not.toBeNull();
+      return row("c9").querySelector("input")!;
+    };
+    await userEvent.fill(await open(), "Ours");
+    await userEvent.keyboard("{Enter}");
+    await expect.poll(() => engine.externalCalendarRows.get("c9")?.name).toBe("Ours");
+    await userEvent.fill(await open(), "Nope");
+    await userEvent.keyboard("{Escape}");
+    await expect.poll(() => row("c9").querySelector("input")).toBeNull();
+    expect(engine.externalCalendarRows.get("c9")?.name).toBe("Ours");
+    expect(item("Remove…")).toBeUndefined();
+  });
+
+  it("iCloud asks for an app-specific password and refuses any other without sending it", async () => {
+    const { commands } = setup({ offers: BOTH, accounts: [], calendars: [] });
+    await userEvent.click(button("Connect iCloud Calendar")!);
+    const email = () => document.querySelector<HTMLInputElement>('input[type="email"]');
+    const password = () => document.querySelector<HTMLInputElement>('input[type="password"]');
+    await expect.poll(email).not.toBeNull();
+    expect(document.activeElement).toBe(email());
+    const run = vi.spyOn(commands, "run").mockReturnValue(Promise.resolve({ ok: true }) as never);
+    await userEvent.fill(email()!, "ada@icloud.com");
+    await userEvent.fill(password()!, "MyRealPassw0rd");
+    await userEvent.keyboard("{Enter}");
+    await expect.poll(() => document.querySelector('[role="alert"]')?.textContent).toMatch(/not an app-specific password/);
+    expect(run).not.toHaveBeenCalled();
+    await userEvent.fill(password()!, "abcd-efgh-ijkl-mnop");
+    await userEvent.keyboard("{Enter}");
+    expect(run).toHaveBeenCalledWith("calendars.connectICloud", { email: "ada@icloud.com", password: "abcd-efgh-ijkl-mnop" });
+    await expect.poll(email).toBeNull();
+  });
+
+  it("a revoked iCloud account reconnects through its own form, its email filled in", async () => {
+    setup({
+      offers: BOTH,
+      accounts: [calendarAccount("a1", { provider: CalendarProvider.ICLOUD, email: "ada@icloud.com", state: CalendarAccountState.RECONNECT })],
+      calendars: [externalCalendar("c1", { accountId: "a1", name: "Home" })],
+    });
+    await userEvent.click(button("Reconnect")!);
+    await expect.poll(() => document.querySelector<HTMLInputElement>('input[type="email"]')?.value).toBe("ada@icloud.com");
+    expect(document.activeElement).toBe(document.querySelector('input[type="password"]'));
+  });
+});

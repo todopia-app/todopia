@@ -35,6 +35,10 @@
   takes mod+Delete (false = the bare key); client-side preferences, plain booleans. Swift regenerated. `done_keeps_date`
   is retired the same day: the move to today it turned off was removed, no client reads or writes it, the server still
   stores it (a build from that day that sends it syncs).
+- `UserSettings.stronger_grid` (44, `bool`), owner 2026-12-20, migration 00056: the calendar's hour lines and day
+  separators drawn clearly; false (the default, so also every existing row) is the quiet look. A display preference.
+  Swift regenerated; the web shows it (Settings → Calendar, `calendar.toggleStrongerGrid`), the phones only carry it
+  (their `Masks` list it, so an incoming change or a cached row keeps the field) and show no UI for it yet.
 - `UserSettings.weekly_report_off` (42, `bool`), retention e-mail spec 2026-12-11, migration 00047: no weekly report
   e-mail (false, the default, = it is sent); the e-mail's unsubscribe link sets it too.
 - **Hide the night (2026-11-30, hide-the-night spec §4):** `UserSettings.night_hidden` (31), `night_start_min` (32),

@@ -6,9 +6,9 @@ import type { SyncEngine, SyncEngineOptions } from "../sync";
 import { createAccount, createAccountEngine, type AccountOptions, type CachedAccount } from "./account.svelte";
 
 const GB = 1073741824;
-const ME_A: Me = { user: { id: "user-a", email: "a@example.com", hasPassword: true, providers: [] }, workspaceId: "ws-a", attachments: true, storageQuota: GB };
-const ME_B: Me = { user: { id: "user-b", email: "b@example.com", hasPassword: true, providers: [] }, workspaceId: "ws-b", attachments: true, storageQuota: GB };
-const CACHED_A: CachedAccount = { userId: "user-a", workspaceId: "ws-a", email: "a@example.com", attachments: true, storageQuota: GB };
+const ME_A: Me = { user: { id: "user-a", email: "a@example.com", hasPassword: true, providers: [] }, workspaceId: "ws-a", attachments: true, storageQuota: GB, calendars: ["google", "link"] };
+const ME_B: Me = { user: { id: "user-b", email: "b@example.com", hasPassword: true, providers: [] }, workspaceId: "ws-b", attachments: true, storageQuota: GB, calendars: ["google", "link"] };
+const CACHED_A: CachedAccount = { userId: "user-a", workspaceId: "ws-a", email: "a@example.com", attachments: true, storageQuota: GB, calendars: ["google", "link"] };
 
 const ok = <T>(value: T): Result<T> => ({ ok: true, value });
 const err = <T>(code: AuthError["code"]): Result<T> => ({ ok: false, error: { code } });
@@ -166,7 +166,7 @@ describe("start()", () => {
     const t = setup({ cached: CACHED_A, me: async () => ok(ME_B) });
     await t.account.start();
     expect(t.calls).toEqual(["engine.stop", "wipe"]);
-    expect(t.account.account).toEqual({ userId: "user-b", workspaceId: "ws-b", email: "b@example.com", attachments: true, storageQuota: GB });
+    expect(t.account.account).toEqual({ userId: "user-b", workspaceId: "ws-b", email: "b@example.com", attachments: true, storageQuota: GB, calendars: ["google", "link"] });
     expect(t.engines).toHaveLength(2);
     expect(t.engines[1]!.acct.workspaceId).toBe("ws-b");
   });

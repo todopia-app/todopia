@@ -22,13 +22,16 @@
   import type { Commands } from "../../commands";
   import { ownCover, RENDITION_WIDTH, unsplashRendition } from "../../model/cover";
   import { unsplashCredit, UTM } from "../../model/cover-credit";
+  import { coverQuery } from "../../model/cover-query";
   import type { List, Task } from "../../sync";
   import type { Photo, PhotoError } from "../../sync/photos";
   import { Icon, Popover } from "../../ui";
 
-  // The cover picker (task cover spec §5.1, §8.2, A16–A22): a non-modal popover the task editor opens
-  // at its top. The editorial grid (the server answers the empty query) shows at once; typing searches
-  // 400 ms after the last key with 2+ characters, or at `Enter`; a newer search aborts the older one and
+  // The cover picker (task cover spec §5.1, §8.2, A16–A22, A31): a non-modal popover the task editor opens
+  // at its top. For a task it opens on its title (read once, `coverQuery`), selected, searched at once; a title
+  // that finds nothing, and no typing since, loads the editorial grid under a quiet line saying so. A list, and a
+  // task whose title is empty or one character, open on the editorial grid (the server answers the empty query).
+  // Typing searches 400 ms after the last key with 2+ characters, or at `Enter`; a newer search aborts the older one and
   // a stale answer is dropped. The next page loads when the grid's end scrolls into view, three pages at
   // most (the server accepts no more). A tile paints the photo's colour, then its 200 px rendition; its
   // credit shows on hover / focus. A click or `Enter` on a tile runs `task.setCover` or `list.setCover` by its target (focal point 50 / 50)
@@ -75,9 +78,14 @@
   // svelte-ignore state_referenced_locally
   const client = photos ?? (shared ??= createPhotosClient());
 
-  let query = $state("");
-  /** The query the grid shows (trimmed), and its pages. */
-  let shown = $state("");
+  /** What the field opens with: a task's title as a query, read once ("" for a list or a title not worth a search). */
+  // svelte-ignore state_referenced_locally
+  const initial = target.kind === "task" ? coverQuery(target.task.title) : "";
+  let query = $state(initial);
+  /** The query the grid shows (trimmed), and its pages; `undefined` until the first answer lands. */
+  let shown = $state<string>();
+  /** The title the first search found nothing for, while the editorial grid that came instead shows. */
+  let missed = $state<string>();
   let results = $state.raw<Photo[]>([]);
   let page = $state(0);
   let pages = $state(0);
@@ -92,9 +100,15 @@
   let timer: ReturnType<typeof setTimeout> | undefined;
   let controller: AbortController | undefined;
   let seq = 0;
+  /** The person typed: the title's search no longer falls back to the editorial grid (it would be a wasted request). */
+  let typed = false;
 
-  function search(q: string, p = 1) {
-    if (p === 1) clearTimeout(timer); // a page load leaves a typed search pending
+  /** `auto`: the open's search of the title; an empty answer loads the editorial grid instead, once. */
+  function search(q: string, p = 1, auto = false) {
+    if (p === 1) {
+      clearTimeout(timer); // a page load leaves a typed search pending
+      missed = undefined;
+    }
     controller?.abort();
     const c = (controller = new AbortController());
     const n = ++seq;
@@ -102,6 +116,11 @@
     if (p === 1) error = undefined;
     void client.search(q, p, c.signal).then((r) => {
       if (n !== seq) return; // a newer search (or page) answered for this one
+      if (auto && !typed && r.ok && r.value.photos.length === 0) {
+        search("");
+        missed = q;
+        return;
+      }
       controller = undefined;
       loading = false;
       if (!r.ok) {
@@ -123,10 +142,13 @@
     });
   }
 
-  /** The editorial grid at open; focus goes to the search field (the editor's own focus came first). */
+  /** The first search at open (the title, or the editorial grid); focus goes to the search field with its text selected (the editor's own focus came first). */
   $effect(() => {
-    search("");
-    queueMicrotask(() => input?.focus({ preventScroll: true }));
+    search(initial, 1, initial !== "");
+    queueMicrotask(() => {
+      input?.focus({ preventScroll: true });
+      input?.select();
+    });
     return () => {
       clearTimeout(timer);
       controller?.abort();
@@ -144,8 +166,10 @@
 
   function onInput(e: Event & { currentTarget: HTMLInputElement }) {
     query = e.currentTarget.value;
+    typed = true;
     clearTimeout(timer);
     const q = query.trim();
+    if (q !== missed) missed = undefined;
     if (wanted(q)) timer = setTimeout(() => search(q), DEBOUNCE_MS);
     else if (q === shown && loading) {
       // Back to the grid's own query while another one is on its way: that answer must not replace it.
@@ -173,7 +197,7 @@
     const root = scroller;
     const end = sentinel;
     if (!root || !end || loading || error !== undefined || page >= pages) return;
-    const io = new IntersectionObserver((entries) => entries.some((e) => e.isIntersecting) && search(shown, page + 1), { root, rootMargin: "0px 0px 96px 0px" });
+    const io = new IntersectionObserver((entries) => entries.some((e) => e.isIntersecting) && search(shown ?? "", page + 1), { root, rootMargin: "0px 0px 96px 0px" });
     io.observe(end);
     return () => io.disconnect();
   });
@@ -257,6 +281,9 @@
       />
     </label>
     <div bind:this={scroller} class="results" role="presentation" onkeydown={onGridKeydown}>
+      {#if missed !== undefined && error === undefined}
+        <p class="note missed" role="status">Nothing found for “{missed}”</p>
+      {/if}
       {#if results.length > 0}
         <ul bind:this={grid} class="grid" aria-label="Photos" aria-busy={loading}>
           {#each results as p, i (p.id)}
@@ -289,7 +316,7 @@
       {:else if loading}
         <p class="note" role="status">Loading…</p>
       {:else if results.length === 0}
-        <p class="note" role="status">{shown === "" ? "No photos" : `No photos for “${shown}”`}</p>
+        <p class="note" role="status">{!shown ? "No photos" : `No photos for “${shown}”`}</p>
       {/if}
     </div>
     <a class="foot" href={`https://unsplash.com/?${UTM}`} target="_blank" rel="noopener noreferrer">Photos from Unsplash</a>
@@ -447,6 +474,11 @@
     padding: var(--space-3) var(--space-1);
     color: var(--muted-foreground);
     font-size: var(--text-13);
+  }
+  /* The quiet line over the editorial grid that came for a title with no photos. */
+  .missed {
+    padding: 0 var(--space-1) var(--space-2);
+    overflow-wrap: anywhere;
   }
   .foot {
     align-self: flex-start;

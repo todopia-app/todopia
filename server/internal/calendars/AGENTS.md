@@ -1,7 +1,8 @@
 # calendars
 
 - **What:** external calendars (spec `docs/specs/2026-11-27-external-calendars-design.md`, ADR 0045): a provider
-  account is connected (Google in step 1, Apple in step 2), its calendars and events are fetched into server-only
+  account is connected (Google; any calendar by its published link, Outlook's
+  included; iCloud over CalDAV: ADR 0084), its calendars and events are fetched into server-only
   source rows, expanded into occurrences inside a window of dates and written as system mutations of the synced
   kinds `calendar_account`, `external_calendar` and `external_event` (through `engine.ApplySystemFn`). Devices only
   read them; a client may change a calendar's `hidden` and `color`.
@@ -13,7 +14,7 @@
   block's server-only columns live in its own side tables (`calendar_account_secret`, `external_calendar_source`,
   `calendar_source_event`, `calendar_job`, `calendar_connect`, `calendar_revocation`); the sync codecs never read
   them.
-- **Packages:** `calendars/model`, `calendars/google`, `calendars/expand`, `calendars/diff`, `calendars/connect`, `calendars/syncer`.
+- **Packages:** `calendars/model`, `calendars/provider`, `calendars/text`, `calendars/google`, `calendars/ical`, `calendars/link`, `calendars/icloud`, `calendars/expand`, `calendars/diff`, `calendars/connect`, `calendars/syncer`.
 
 ## calendars/model
 
@@ -55,6 +56,10 @@
   with rateLimitExceeded / userRateLimitExceeded / quotaExceeded), `ErrNotFound` (404, any other 403),
   everything else wraps `ErrUnavailable` (5xx, transport, unreadable answers); messages carry the method, path and
   status only.
+- **`Provider`** (`provider.go`, by pointer; `Client` and `Now`): Google behind `calendars/provider`. The secret is the
+  refresh token; access tokens are cached in memory per account until a minute before expiry; a 401 is tried once more
+  with a fresh token; a 410 reads the calendar whole (`Full`). The client's errors are the provider's, plus its own
+  `ErrSyncTokenGone`.
 - **`googletest`** (tests only, never production code): a fake Google — OAuth (`/auth` approves at once or returns
   `AuthError`; `/token` for codes with PKCE, issuing a refresh token, an RS256 ID token with `Subject` / `Email` and
   the granted `Scopes`, and for refresh tokens; `/jwks`; `/revoke`), the calendar list and events (versioned sync
@@ -63,6 +68,69 @@
   `Revoked`, `Watches`, `Stopped`, `Requests`.
 - **Tests:** `parse.go` and `colors.go` 100 % statements; synthetic JSON inline in `parse_test.go`; `FuzzParseEvents`;
   the client against `googletest` (`client_test.go`).
+
+## calendars/provider
+
+- **What:** what the block asks of a calendar service (ADR 0084), no I/O of its own: `Provider.Open(account, secret)` →
+  `Session.Events(request)`; optional interfaces for what only some have: `Lister` (a session with a calendar list),
+  `Watcher` (push channels, with the service's webhook path), `Revoker` and `Counter` (a provider that can end a grant, that
+  counts its requests). A service's name is compared only in its own package, the connect flow and `cmd/server`'s wiring.
+- **Errors:** `ErrInvalidGrant` (→ the account is marked reconnect), `ErrUnauthorized`, `ErrRateLimited`, `ErrNotFound`
+  (→ the account's list is made due), everything else wraps `ErrUnavailable`.
+
+## calendars/text
+
+- **What:** what every reader does to a provider's words, links and colours so a row fits `planner/calendar`'s bounds:
+  `Name`, `Title` ("(No title)"), `Location`, `PlainText` (HTML), `Description` (HTML or plain), `HTTPS`, `MeetingLink`
+  (the first link to Meet, Teams, Zoom or Webex), `Clip`, `Hue` (a hex colour by its hue angle). Pure; its rules are
+  tested through the readers.
+
+## calendars/ical
+
+- **What:** `Parse(data, Options{Zone, Self})` → `File{Name, Color, Zone, Events, Dropped, BusyOnly}`: iCalendar (RFC 5545)
+  into source events, pure. `ErrNotCalendar` (a web page), `ErrTruncated` (no `END:VCALENDAR`: a cut file must not read as
+  deletions).
+- **Zones:** IANA as it is; Windows' names (Outlook) through `windowszones.go` (`go generate`: from the Go toolchain's CLDR
+  table; the file must not be named `*_windows.go`, Go would build it on Windows only); a path's tail; `X-LIC-LOCATION`;
+  else a zone with the offsets of the file's `VTIMEZONE`; else the calendar's zone, then the person's.
+- **A file may come from anyone** (`rule.go`): a rule is checked before it is kept, because the rule library loops forever on
+  some sub-daily ones and multiplies BYHOUR / BYMINUTE / BYSECOND into memory. Only DAILY to YEARLY, values in range, at most
+  48 times a day, a day some month has; else the event's own instance stands. A description is cut to 64 KB before it is
+  read. `expand.Within` bounds a calendar's expansion as a whole (`syncer`: 15 s, then "too large").
+- **Series:** rule lines leave here without zone names (UTC instants, or dates for an all-day series), because
+  `calendars/expand`'s library knows IANA names only; `UNTIL` is fitted to the series (a date in a timed one is that whole
+  day). An exception's id is `UID` + `0x1f` + its original start, named as its series names instances. One event per id,
+  the latest `SEQUENCE`.
+- **BusyOnly:** three or more events, every title a free/busy word: published without details.
+- **Tests:** `ical_test.go` (through `expand` where a series matters), `FuzzParse` (ids unique, every occurrence passes
+  `ValidateEvent`).
+
+## calendars/link
+
+- **What:** a calendar by its address: the secret is the address, the account has one calendar (`CalendarID`). `Normalize`
+  (webcal → https; `ErrNotLink`, `ErrNotHTTPS`), `Subject` (the address's hash), `Provider.Read` for a connect and
+  `Session.Events`: the whole file when it changed, nothing on a 304 or the same hash. The cursor holds the validators, the
+  hash, the person's zone and a mark of the address; another zone or address reads anew.
+- **Errors:** a web page, no calendar and any 4xx are `provider.ErrRefused` (never an empty calendar); 5xx, the network, a
+  cut or oversized (10 MB) file `ErrUnavailable`. Never the address: `http.Client`'s errors carry it, so they are not
+  wrapped.
+- **Invariant:** production fetches only through `platform/safehttp` (`New(nil)`). `linktest` is the tests' fake host.
+
+## calendars/icloud
+
+- **What:** iCloud Calendar over CalDAV with an app-specific password (RFC 4791, 6578; Apple documents no API of its own).
+  `NormalizePassword` (four groups of four letters, else `ErrNotAppPassword`: a main password is sent nowhere),
+  `Provider.Discover(email, password)` → the `Secret` to seal (email, password, calendar home, the person's addresses) and
+  the account's id at Apple; a session is a `Lister`. A calendar's id is its path; shared ones start hidden; collections
+  without events are left out.
+- **Events:** the first read (and any after Apple forgot the sync token) asks for the token, then for every event since the
+  window's start (`calendar-query`); later `sync-collection` (cut answers followed, 507) and `calendar-multiget` by 50.
+  An item is a file with a series and its exceptions: `EventsPage.Replaced` names the items whose stored rows go first
+  (`calendar_source_event.item`). Only an explicit 404 means gone: any other failed, missing or empty item fails the read as
+  unavailable, so a partial answer never deletes a meeting.
+- **Invariant:** the password goes to `icloud.com`'s hosts over https only: every address an answer or a redirect names is
+  checked (`ours`), redirects are followed by hand. Errors name the method and the status, never an address (it holds the
+  account's number). `icloudtest` is the tests' fake, reached by a replaced transport.
 
 ## calendars/google
 
@@ -105,6 +173,14 @@
 
 ## calendars/connect
 
+- **Links** (`link.go`): `ConnectLink(user, ws, address)` reads the address first (a refusal is its `Result`; every network
+  failure is `unreachable`), then writes the account (`display_name` = the host, no email) with its one calendar and an
+  `events` job; the same address again refreshes it. `ReplaceLink` gives a link's account another address: the calendar's
+  id, name, colour and switch stay, the cursor goes. At most `MaxLinks` (10), counted apart from `MaxAccounts` (5: the
+  accounts one signs in to). `ConnectICloud(user, ws, email, password)` (`icloud.go`):
+  `not_app_password`, `bad_password` or the account by its id at Apple; again renews its password. Google is off without a
+  `ClientID` (`ErrOff`). Only Google's secret goes to the revocation
+  outbox.
 - **What:** `New(Config)` → `*Service` (the OAuth endpoints default to Google's; `Issuer` / `JWKSURL` verify the ID
   token through go-oidc; the same OAuth client as the sign-in, redirect `{origin}/api/calendars/google/callback`).
   `Begin(user, ws)` stores a random state and a PKCE verifier in `calendar_connect` (10 minutes) and returns the
@@ -123,22 +199,24 @@
 
 ## calendars/syncer
 
-- **What:** `Syncer{Pool, Engine, Box, Google, Now, Log, MaxOccurrences (10 000), ChunkSize (500)}` (by pointer).
+- **What:** `Syncer{Pool, Engine, Box, Providers, Now, Log, MaxOccurrences (10 000), ChunkSize (200)}` (by pointer);
+  `Providers` by `calendar_account.provider` (an account of a provider the server lacks fails as unavailable and keeps
+  its data). An account whose session is no `Lister` has a fixed set of calendars: its `list` job only keeps the roll.
   `SyncAccount(account)`: the whole calendar list (one call; its sync token is not used: lists are small), then
   `diff.Calendars`: gone calendars purged (events in chunks, then the calendar); one transaction applies the
   creates / updates, inserts each new calendar's `external_calendar_source` (provider id, zone), makes a shown new
   calendar's `events` job due, refreshes every calendar's zone, ensures the account's `roll` job
   (`NextRoll`: the owner zone's next midnight + 5 min) and marks the account synced. `SyncCalendar(calendar)`:
-  events from the source's sync token (a 410 → everything again; a 401 → one retry with a fresh token; a 404 /
-  403 → the account's `list` job due, nothing else), stored in `calendar_source_event` in their own transaction
+  events from the source's cursor (the provider says whether the answer is `Full`; `ErrNotFound` → the account's `list`
+  job due, nothing else), stored in `calendar_source_event` in their own transaction
   (a full fetch replaces them all; a cancelled master or one-off deletes its row and its series' exceptions; a
   one-off ending before the window is not kept), then `write`: expand (`ErrTooMany` → load state `too_large`, its
   events purged by the diff), `diff.Events` against the stored occurrences, chunks through `ApplySystemFn`; the
   last chunk's transaction stores the new sync token, sets the load state (`loaded` / `too_large`) and marks the
   account synced, so a failure in between fetches again from the old token (nothing written twice: stable ids).
   `Roll(account)`: `write` for every calendar not `off`, no provider call and no synced mark. The window is the workspace owner's
-  (`OwnerTimezone`, UTC when unset or unloadable). Access tokens are cached in memory until a minute before expiry;
-  `invalid_grant` marks the account `reconnect` (`ErrReconnect`); a row gone meanwhile (a disconnect) is `ErrGone`.
+  (`OwnerTimezone`, UTC when unset or unloadable). `provider.ErrInvalidGrant` marks the account `reconnect`
+  (`ErrReconnect`); a row gone meanwhile (a disconnect) is `ErrGone`.
   The account is marked synced (state ok, `last_synced_at`) at most every 5 minutes.
 - **Why `syncer`:** a package named `sync` would shadow the standard library's.
 - **Tests:** `syncer_integration_test.go` (dbtest + `googletest`): first load, a moved meeting is one UPDATE, a
@@ -154,11 +232,13 @@
   jobs left due and unclaimed until payment: billing spec §5.3) and runs them `Workers` at a time, again while a claim returns jobs (a list sync's new calendars'
   `events` jobs run in the same pass). Kinds: `list` → `SyncAccount` then the list's push channel; `events` →
   `SyncCalendar` then the calendar's channel; `roll` → `Roll`. Finish (`FinishCalendarJob`, guarded by the lease):
-  `ErrGone` deletes the job; `ErrReconnect` is due again in an hour (no provider call while it waits); a failure
+  `ErrGone` deletes the job; `provider.ErrRefused` the third time in a row and an hour after the last success marks the
+  account `reconnect` (a dead link: `Syncer.refused`), unless its secret was replaced meanwhile (`markReconnect` compares the
+  sealed one); `ErrReconnect` is due again in an hour (no provider call while it waits); a failure
   backs off (1 min doubling to 1 h, ±50 %, `attempts`); a success is due after the safety poll (2 h with a live
   channel, 15 min without, `Poll` when set: dev) or, for a roll, `NextRoll`. A job made due while claimed
   (`UpsertCalendarJob` / `MakeCalendarJobsDue` set `again`) is due at once when finished, so a webhook during a run
-  is never lost and a burst of webhooks costs one fetch. Channels (only with `Public`, an https origin): made when
+  is never lost and a burst of webhooks costs one fetch. Channels (only with `Public`, an https origin, and a session that is a `Watcher`): made when
   missing or expiring within a day (`Watch` / `WatchList` to `{Public}/api/calendars/google/notify`, a random
   32-byte token), stored in `calendar_account_secret` / `external_calendar_source`, the old one stopped; failures
   only log (the 15-minute poll covers them). `Webhook(channel, token, state)`: the channel looked up in both
@@ -171,7 +251,7 @@
   calendars stay); ok accounts with attempts but no success for 6 hours become `unreachable` (a success sets `ok`);
   the revocation outbox (`ClaimCalendarRevocations`: opened with the row's `account_id` as associated data,
   `Revoke`; 5 attempts with backoff, then dropped with a log); expired `calendar_connect` rows; a daily log line
-  `calendar google calls`. `Run`: `LISTEN tp_calendar_jobs` on a hijacked connection (reopened with backoff),
+  `calendar provider calls` (per `Counter`). `Run`: `LISTEN tp_calendar_jobs` on a hijacked connection (reopened with backoff),
   a pass, maintenance when due, sleep until the next due / lease end (`NextCalendarJobWake(now)`, which leaves out
   the due jobs and the leases of workspaces without access as the claim does: else an unclaimable due job, or a
   lease left behind by a failed finish and run out, would wake the loop at once forever; a payment is picked up within `MaxSleep`), a notification or `MaxSleep`. `Maintain`'s time rules

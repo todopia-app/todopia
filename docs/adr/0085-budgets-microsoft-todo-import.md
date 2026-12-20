@@ -38,3 +38,8 @@ The redesigned Settings → Import (the amendment of [ADR 0083](0083-budgets-lan
 with Microsoft To Do in it measures 9.91 KB: the tile, the frame of the sign-in and the read that is followed until it
 ends. By the same rule: **import 10 KB** (owner, 2026-12-20: "подними лимит до 10 КБ"). The app shell measures 209.18 KB
 and keeps its 209.25 KB.
+
+With the calendar providers ([ADR 0086](0086-shell-budget-calendar-providers.md): limit 209.5 KB) in the same shell it measures
+209.52 KB. By the same rule: **the app shell 209.75 KB**. Tried and dropped: the sign-in's address without its encoding
+(larger: the calendars' own address no longer compresses with it), and moving it to the lazy import chunk (a few bytes, for
+a button that would do nothing when the chunk fails to load).

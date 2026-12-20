@@ -1,7 +1,7 @@
 import { afterEach, beforeEach, vi } from "vitest";
 import { atWallTime, dateOfEpochDay, epochDayOfIso, localeWeekStart } from "../src/lib/core/time";
 import { ScheduleKind, type ExternalCalendar, type ExternalEvent, type UserSettings } from "../src/lib/core/pb/todopia/sync/v1/entities_pb";
-import { weekStartDay } from "../src/lib/model/ribbon";
+import { SLOT_END, SLOT_START, weekStartDay } from "../src/lib/model/ribbon";
 import { scheduleOf, type Schedule } from "../src/lib/model/schedule";
 import type { CommandContext } from "../src/lib/commands";
 import type { Task } from "../src/lib/sync";
@@ -105,10 +105,10 @@ export const ghostSlot = () => {
   const x = g.left + g.width / 2;
   const col = [...document.querySelectorAll<HTMLElement>(".ribbon .day[data-date]")].find((d) => rect(d).left <= x && x < rect(d).right)!;
   const top = rect(col).top;
-  // The ghost's lift scales it about its centre (UX polish 2026-11-19): its slot is its unscaled box.
+  // The ghost's lift scales it about its centre (UX polish 2026-11-19): its slot is its unscaled box and its insets in it.
   const cy = g.top + g.height / 2;
   const h = el.offsetHeight;
-  return { day: epochDayOfIso(col.dataset.date!)!, start: Math.round(cy - h / 2 - top), end: Math.round(cy + h / 2 - top) };
+  return { day: epochDayOfIso(col.dataset.date!)!, start: Math.round(cy - h / 2 - top) - SLOT_START, end: Math.round(cy + h / 2 - top) + SLOT_END };
 };
 /** A schedule as comparable text (instants, dates and zone). */
 export const text = (s: Schedule) =>

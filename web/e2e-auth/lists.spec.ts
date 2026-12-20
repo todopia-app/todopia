@@ -72,9 +72,9 @@ test("create a list and a sublist, rename, colour; the Inbox menu is the colour 
   await expect(listRow(page, "Wrk")).toHaveCount(0);
   await expect(listRow(page, "Work").getByRole("button", { name: "Work", exact: true })).toBeFocused();
 
-  // The menu: commands first, the Colour group (eight radios, one checked) last.
+  // The menu: its commands, and the Colour line (eight radios, one checked) before Delete.
   await openListMenu(page, "Work");
-  await expect(menu(page).getByRole("menuitem")).toHaveText(["New sublist", "Rename", "Move list to…", "Set cover…", "Delete list"]);
+  await expect(menu(page).getByRole("menuitem")).toHaveText(["Rename", "New sublist", "Move list to…", "Set cover…", "Delete list"]);
   const colours = menu(page).getByRole("group", { name: "Colour" }).getByRole("menuitemradio");
   await expect(colours).toHaveText(["Blue", "Green", "Red", "Orange", "Purple", "Pink", "Amber", "Neutral"]);
   await expect(menu(page).getByRole("menuitemradio")).toHaveCount(8); // every radio is in the group
@@ -110,7 +110,7 @@ test("create a list and a sublist, rename, colour; the Inbox menu is the colour 
   await page.context().close();
 });
 
-test("a task's menu: the Priority group is last, its radios name the current priority", async ({ browser }) => {
+test("a task's menu: the quick bar first, the Priority line's radios name the current priority", async ({ browser }) => {
   const { page } = await signedInPage(browser);
   await createTasksIn(page, "Inbox", ["Plan"]);
   const title = taskRow(page, "Plan").getByRole("button", { name: "Plan", exact: true });
@@ -120,8 +120,10 @@ test("a task's menu: the Priority group is last, its radios name the current pri
   // that act on it (`aria-keyshortcuts`; the visible hints stay out of the names).
   await title.click({ button: "right" });
   await expect(menu(page)).toMatchAriaSnapshot(`
+    - group "Quick actions":
+      - menuitem "Complete"
+      - menuitem "Duplicate"
     - menuitem "Rename"
-    - menuitem "Complete"
     - menuitem "Move to list…"
     - menuitem "Delete task"
   `);

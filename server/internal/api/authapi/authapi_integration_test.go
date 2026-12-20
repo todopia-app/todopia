@@ -287,9 +287,10 @@ type meBody struct {
 		HasPassword bool     `json:"hasPassword"`
 		Providers   []string `json:"providers"`
 	} `json:"user"`
-	WorkspaceID  string `json:"workspaceId"`
-	Attachments  bool   `json:"attachments"`
-	StorageQuota int64  `json:"storage_quota"`
+	WorkspaceID  string   `json:"workspaceId"`
+	Attachments  bool     `json:"attachments"`
+	StorageQuota int64    `json:"storage_quota"`
+	Calendars    []string `json:"calendars"`
 }
 
 // decodeMe checks the exact Me shape (spec §5.2) and decodes it.
@@ -307,7 +308,7 @@ func decodeMe(t *testing.T, body []byte) meBody {
 		sort.Strings(ks)
 		return ks
 	}
-	if got := keys(raw); !reflect.DeepEqual(got, []string{"attachments", "storage_quota", "user", "workspaceId"}) {
+	if got := keys(raw); !reflect.DeepEqual(got, []string{"attachments", "calendars", "storage_quota", "user", "workspaceId"}) {
 		t.Fatalf("me keys = %v (%s)", got, body)
 	}
 	user, ok := raw["user"].(map[string]any)
@@ -667,6 +668,19 @@ func TestCodeVerifyDoesNotRevealAccount(t *testing.T) {
 		t.Fatalf("reset confirm: known email %+v, unknown email %+v; want both 400 invalid_code", known, unknown)
 	}
 	f.noErrors()
+}
+
+// TestMeCalendars: Me names the calendar services the server has, an empty list without any (ADR 0084).
+func TestMeCalendars(t *testing.T) {
+	for _, want := range [][]string{{"google", "link"}, {}} {
+		f := setupWith(t, func(d *authapi.Deps) { d.Calendars = want })
+		c, _ := f.signUp("calendars@example.com")
+		resp, body := f.call("GET", "/api/auth/me", "", c)
+		wantStatus(t, resp, body, 200)
+		if me := decodeMe(t, body); !reflect.DeepEqual(me.Calendars, want) {
+			t.Fatalf("calendars = %#v, want %#v", me.Calendars, want)
+		}
+	}
 }
 
 // TestMeAttachments: Me says whether attachments are on and the user's quota: the default (the trial,

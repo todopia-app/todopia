@@ -34,6 +34,8 @@ const (
 // Account providers and states.
 const (
 	ProviderGoogle   = "google"
+	ProviderLink     = "link"
+	ProviderICloud   = "icloud"
 	StateOK          = "ok"
 	StateReconnect   = "reconnect"
 	StateUnreachable = "unreachable"
@@ -142,8 +144,8 @@ func first(es ...*planner.Error) *planner.Error {
 
 // ValidateAccount checks an account row.
 func ValidateAccount(a Account) *planner.Error {
-	if a.Provider != ProviderGoogle {
-		return invalid("calendar provider %q is not google", a.Provider)
+	if !oneOf(a.Provider, ProviderGoogle, ProviderLink, ProviderICloud) {
+		return invalid("calendar provider %q is not google, link or icloud", a.Provider)
 	}
 	if !oneOf(a.State, StateOK, StateReconnect, StateUnreachable) {
 		return invalid("calendar account state %q is not ok, reconnect or unreachable", a.State)
@@ -211,11 +213,15 @@ func ValidateEvent(e Event) *planner.Error {
 }
 
 // CheckClientUpdate allows a client's UPDATE of a calendar only when it changes nothing but hidden
-// and color (spec §5.2); anything else is CodeForbidden.
-func CheckClientUpdate(prev, next Calendar) *planner.Error {
+// and color (spec §5.2), and the name of a link's calendar (provider is the account's; ADR 0084): the other
+// services name their calendars themselves. Anything else is CodeForbidden.
+func CheckClientUpdate(prev, next Calendar, provider string) *planner.Error {
 	prev.Hidden, prev.Color = next.Hidden, next.Color
+	if provider == ProviderLink && strings.TrimSpace(next.Name) != "" {
+		prev.Name = next.Name
+	}
 	if prev != next {
-		return planner.Reject(planner.CodeForbidden, "a client may change only an external calendar's hidden and color")
+		return planner.Reject(planner.CodeForbidden, "a client may change only an external calendar's hidden and color, and a link's name")
 	}
 	return nil
 }

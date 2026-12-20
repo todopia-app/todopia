@@ -84,7 +84,11 @@ DELETE FROM calendar_connect WHERE state = $1 RETURNING *;
 DELETE FROM calendar_connect WHERE expires_at < $1;
 
 -- name: CountUserCalendarAccounts :one
-SELECT count(*) FROM calendar_account WHERE user_id = $1;
+-- The accounts a person signed in to; links have a limit of their own.
+SELECT count(*) FROM calendar_account WHERE user_id = $1 AND provider <> 'link';
+
+-- name: CountUserCalendarLinks :one
+SELECT count(*) FROM calendar_account WHERE user_id = $1 AND provider = 'link';
 
 -- name: CalendarAccountBySubject :one
 SELECT s.account_id, a.workspace_id FROM calendar_account_secret s JOIN calendar_account a ON a.id = s.account_id
@@ -96,6 +100,11 @@ VALUES (@account_id, @user_id, @provider, @subject, @refresh_token, @token_key_i
 
 -- name: UpdateCalendarAccountToken :exec
 UPDATE calendar_account_secret SET refresh_token = @refresh_token, token_key_id = @token_key_id, scopes = @scopes
+WHERE account_id = @account_id;
+
+-- name: UpdateCalendarAccountSubject :exec
+-- A link replaced by another: the account is the new address's from now on.
+UPDATE calendar_account_secret SET subject = @subject, refresh_token = @refresh_token, token_key_id = @token_key_id
 WHERE account_id = @account_id;
 
 -- name: GetCalendarAccountSecret :one
@@ -136,16 +145,21 @@ UPDATE external_calendar_source SET events_sync_token = @events_sync_token WHERE
 
 -- name: UpsertSourceEvents :exec
 -- A fetch's events of one calendar, by provider id (parallel arrays; unnest in one select list).
-INSERT INTO calendar_source_event (calendar_id, provider_id, recurring_id, original_start, status, data, updated_at)
+INSERT INTO calendar_source_event (calendar_id, provider_id, recurring_id, original_start, status, data, item, updated_at)
 SELECT @calendar_id::uuid, unnest(@provider_ids::text[]), unnest(@recurring_ids::text[]), unnest(@original_starts::text[]),
-    unnest(@statuses::text[]), unnest(@datas::jsonb[]), @updated_at::timestamptz
+    unnest(@statuses::text[]), unnest(@datas::jsonb[]), unnest(@items::text[]), @updated_at::timestamptz
 ON CONFLICT (calendar_id, provider_id) DO UPDATE SET recurring_id = EXCLUDED.recurring_id,
-    original_start = EXCLUDED.original_start, status = EXCLUDED.status, data = EXCLUDED.data, updated_at = EXCLUDED.updated_at;
+    original_start = EXCLUDED.original_start, status = EXCLUDED.status, data = EXCLUDED.data, item = EXCLUDED.item,
+    updated_at = EXCLUDED.updated_at;
 
 -- name: DeleteSourceEvents :exec
 -- Events gone at the provider, and the exceptions of series gone with them.
 DELETE FROM calendar_source_event
 WHERE calendar_id = @calendar_id AND (provider_id = ANY(@provider_ids::text[]) OR recurring_id = ANY(@provider_ids::text[]));
+
+-- name: DeleteSourceItems :exec
+-- The events of the provider's items that changed or are gone (CalDAV keeps a series with its exceptions in one).
+DELETE FROM calendar_source_event WHERE calendar_id = @calendar_id AND item = ANY(@items::text[]);
 
 -- name: DeleteAllSourceEvents :exec
 DELETE FROM calendar_source_event WHERE calendar_id = $1;

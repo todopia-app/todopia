@@ -398,6 +398,9 @@ message UserSettings {
   // The goal shown in the top bar (goals spec §4.5); "" = none. A preference (undo: false); a trashed or missing goal
   // reads as none.
   string pinned_goal_id = 43;
+  // The calendar's hour lines and day separators drawn clearly (a display preference; false, the default, is the
+  // quiet look every theme is tuned for).
+  bool stronger_grid = 44;
 }
 
 // WeatherMode is how much weather the calendar shows (weather spec §6).
@@ -468,6 +471,11 @@ message Attachment {
 enum CalendarProvider {
   CALENDAR_PROVIDER_UNSPECIFIED = 0;
   CALENDAR_PROVIDER_GOOGLE = 1;
+  // A calendar given by its address (Outlook's published calendar, any ICS link; ADR 0084): one calendar, no email;
+  // display_name is the address's host.
+  CALENDAR_PROVIDER_LINK = 2;
+  // iCloud over CalDAV with an app-specific password (ADR 0084).
+  CALENDAR_PROVIDER_ICLOUD = 3;
 }
 
 // CalendarAccountState is the health of a calendar account's connection (spec 2026-11-27 §5.7).

@@ -39,13 +39,14 @@ describe("TagGroupRow", () => {
     expect(s.run).toHaveBeenCalledWith("sidebar.toggleCollapsed", { key: "t:g1" });
   });
 
-  it("has a menu of rename, delete and the colours, the current one checked", async () => {
+  it("has a menu of rename, the line of colours, the current one checked, and delete last", async () => {
     const s = await setup(true);
     (s.screen.getByRole("button", { name: "home" }).element() as HTMLElement).focus();
     await userEvent.keyboard("{Shift>}{F10}{/Shift}");
     await expect.element(s.screen.getByRole("menuitem", { name: "Rename tag" })).toBeVisible();
     await expect.element(s.screen.getByRole("menuitem", { name: "Delete tag" })).toBeVisible();
     await expect.element(s.screen.getByRole("menuitemradio", { name: "Green" })).toHaveAttribute("aria-checked", "true");
+    expect(document.querySelector('[role="menu"]')!.lastElementChild!.textContent).toContain("Delete tag");
     await userEvent.click(s.screen.getByRole("menuitemradio", { name: "Purple" }));
     expect(s.run).toHaveBeenCalledWith("tag.setColor", { id: "g1", color: "purple" });
   });

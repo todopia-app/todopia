@@ -348,6 +348,14 @@ func TestRevocationOutboxDrains(t *testing.T) {
 		t.Fatal(err)
 	}
 	l := e.loop("")
+	// Without Google's client for now, the token waits: it is neither dropped nor counted as a failure.
+	google := l.S.Providers["google"]
+	delete(l.S.Providers, "google")
+	if err := l.Maintain(e.ctx); err != nil {
+		t.Fatal(err)
+	}
+	l.S.Providers["google"] = google
+	e.clock = e.clock.Add(time.Hour)
 	e.g.Fail("/revoke", http.StatusBadGateway, "", 1)
 	_ = l.Maintain(e.ctx)
 	var attempts int

@@ -1,6 +1,7 @@
 package expand
 
 import (
+	"context"
 	"errors"
 	"testing"
 	"time"
@@ -290,4 +291,14 @@ func TestExpandPanickingRuleFallsBack(t *testing.T) {
 	// Its positive twin does not panic: no month has a sixth Monday, so the series has no instance at all.
 	m.Recurrence = []string{"RRULE:FREQ=MONTHLY;BYDAY=6MO"}
 	wantStarts(t, starts(expand(t, win(berlin, "2026-11-01", "2026-12-31"), m), berlin))
+}
+
+// A file full of long series is given up as a whole when its time is over.
+func TestWithinGivesUp(t *testing.T) {
+	ctx, cancel := context.WithCancel(context.Background())
+	cancel()
+	src := []model.SourceEvent{{ProviderID: "a", Start: time.Date(2026, 12, 1, 9, 0, 0, 0, time.UTC), End: time.Date(2026, 12, 1, 10, 0, 0, 0, time.UTC)}}
+	if _, err := Within(ctx, uuid.New(), src, model.WindowAt(time.Date(2026, 12, 1, 0, 0, 0, 0, time.UTC), nil), 10); !errors.Is(err, ErrTooMany) {
+		t.Fatalf("err = %v", err)
+	}
 }

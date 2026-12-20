@@ -3,6 +3,7 @@ import { cdp, server, userEvent } from "vitest/browser";
 import "../../ui/tokens.css";
 import { RepeatMode, ScheduleKind, TaskStatus, TimeFormat, type UserSettings } from "../../core/pb/todopia/sync/v1/entities_pb";
 import { atWallTime, dateOfEpochDay, epochDayOfIso, timestampOf } from "../../core/time";
+import { SLOT_END, SLOT_START } from "../../model/ribbon";
 import { axisOf, hiddenWhole, IDENTITY, NIGHT_HOLD_MS, place, STRIP_PX, yAt, type TimeAxis } from "../../model/time-axis";
 import { indexedEngine, isoOf, mountCalendar, reactiveView, timed, today, ZONE } from "../../../../test/calendar-harness";
 import { externalCalendar, externalEvent, settings, task } from "../../../../test/sync-fixtures";
@@ -74,15 +75,13 @@ async function mountNight(
 
 type Mounted = Awaited<ReturnType<typeof mountNight>>;
 
-/** The gap a card's foot keeps between cards back to back (`Card.svelte`'s height: … − 2px). */
-const FOOT_GAP = 2;
-
-/** The card spans `yAt(start)` … `yAt(end)` on `axis` (its foot keeps the `FOOT_GAP` between cards back to back). */
+/** The card spans `yAt(start)` … `yAt(end)` on `axis`, less its insets in the slot (`SLOT_START`, `SLOT_END`). */
 function expectSpan(n: Mounted, el: Element, axis: TimeAxis, start: number, end: number) {
   const px = n.pxOn(axis);
   const b = n.box(el);
-  expect(Math.abs(b.top - yAt(axis, start, px))).toBeLessThanOrEqual(1);
-  expect(Math.abs(b.bottom - yAt(axis, end, px))).toBeLessThanOrEqual(FOOT_GAP + 0.5);
+  expect(Math.abs(b.top - SLOT_START - yAt(axis, start, px))).toBeLessThanOrEqual(1);
+  const floor = parseFloat(getComputedStyle(el).minHeight) || 0; // a short card is never drawn lower than this
+  expect(Math.abs(b.bottom - Math.max(yAt(axis, end, px) - SLOT_END, b.top + floor))).toBeLessThanOrEqual(1);
 }
 
 const night = (start: number, end: number) => axisOf({ hidden: true, start, end }, false);
@@ -213,10 +212,10 @@ describe("the grid on the night axis", () => {
     const start = Number(draft.style.getPropertyValue("--start-min"));
     const end = start + Number(draft.style.getPropertyValue("--dur-min"));
     const b = n.box(draft);
-    expect(Math.abs(b.top - yAt(axis, start, px))).toBeLessThanOrEqual(1);
+    expect(Math.abs(b.top - SLOT_START - yAt(axis, start, px))).toBeLessThanOrEqual(1);
     const floor = parseFloat(getComputedStyle(draft).minHeight) || 0;
-    // Its foot 1 px short of the slot, as the card it becomes (`expectSpan`'s tolerance).
-    expect(Math.abs(b.bottom - Math.max(yAt(axis, end, px), yAt(axis, start, px) + floor))).toBeLessThanOrEqual(FOOT_GAP + 0.5);
+    // Its foot at the slot's, as the card it becomes, or at its minimum height.
+    expect(Math.abs(b.bottom - Math.max(yAt(axis, end, px) - SLOT_END, yAt(axis, start, px) + SLOT_START + floor))).toBeLessThanOrEqual(1);
   });
 
   it("the gutter marks of the draft's start and end sit on the axis, as the hour labels do", async () => {

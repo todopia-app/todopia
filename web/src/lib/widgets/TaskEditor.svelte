@@ -39,7 +39,8 @@
   import PickerPopover, { type PickerOption } from "./PickerPopover.svelte";
   import SubtaskList from "./SubtaskList.svelte";
   import TagField from "./TagField.svelte";
-  import { BELL, EDIT_2, EXTERNAL_LINK, FLAG, MAXIMIZE_2 } from "./task-editor-icons";
+  import { FLAG } from "./menu-icons";
+  import { BELL, EDIT_2, EXTERNAL_LINK, MAXIMIZE_2 } from "./task-editor-icons";
   import type { DropZones } from "./drag";
   import { taskMenuEntries } from "./TaskRow.svelte";
   import type * as EditorModule from "./editor";

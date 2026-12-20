@@ -63,6 +63,18 @@ describe("ListRow", () => {
     await expect.element(s.screen.getByRole("textbox", { name: "List name" })).toBeVisible();
   });
 
+  it("the menu: the edits, the colours as one line, Delete alone last; the Inbox has its cover and colour only", async () => {
+    const rows = () => [...document.querySelectorAll('[role="menu"] :is([role="menuitem"], [role="group"], [role="separator"])')].map((el) => el.getAttribute("aria-label") ?? el.querySelector(".label")?.textContent ?? "—");
+    const s = await setup();
+    await userEvent.click(s.screen.getByRole("button", { name: "Work", exact: true }), { button: "right" });
+    expect(rows()).toEqual(["Rename", "New sublist", "Move list to…", "Set cover…", "—", "Colour", "—", "Delete list"]);
+    await userEvent.keyboard("{Escape}");
+    await s.screen.unmount();
+    const inbox = await setup({ inbox: true });
+    await userEvent.click(inbox.screen.getByRole("button", { name: "Inbox", exact: true }), { button: "right" });
+    expect(rows()).toEqual(["Set cover…", "—", "Colour"]);
+  });
+
   it("with `set` the menu is Move 2 lists to… and Delete 2 lists only", async () => {
     const s = await setup({ set: ["w", "h"] });
     (s.screen.getByRole("button", { name: "Work", exact: true }).element() as HTMLElement).focus();

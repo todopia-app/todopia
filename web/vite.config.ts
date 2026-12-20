@@ -148,8 +148,9 @@ export default defineConfig({
         privacy: resolve(import.meta.dirname, "privacy/index.html"),
         terms: resolve(import.meta.dirname, "terms/index.html"),
         refund: resolve(import.meta.dirname, "refund/index.html"),
-        // The help pages (`/help/<topic>`): the work-account help the Calendars window links to (WORK_ACCOUNT_HELP).
+        // The help pages (`/help/<topic>`): what the Calendars window links to (WORK_ACCOUNT_HELP, CALENDARS_HELP).
         "help-google-workspace": resolve(import.meta.dirname, "help/google-workspace/index.html"),
+        "help-calendars": resolve(import.meta.dirname, "help/calendars/index.html"),
         // The compare pages (`/vs/<slug>`, `/alternatives`), written by `scripts/compare/generate.mjs`.
         alternatives: resolve(import.meta.dirname, "alternatives/index.html"),
         // The public assistants page (`/ai`), written by the same generator.
@@ -228,6 +229,10 @@ export default defineConfig({
             { name: "tracker", test: /\/src\/lib\/stats\//, priority: 2 },
             { name: "floating", test: /\/node_modules\/@floating-ui\//, priority: 1 },
             { name: "ui", tags: ["$initial"], minShareCount: 2 },
+            // The menu (`widgets/command-menu-chunk.ts`): `ui/Menu`, its filling from commands and the actions' icons, shared with the
+            // task editor (the flag), its repeat and reminder menus and the goal's history: one chunk, not one per module.
+            // `.size-limit.json` "menu".
+            { name: "menu", test: /\/src\/lib\/(?:ui\/Menu\.svelte|widgets\/(?:CommandMenuView\.svelte|menu-icons\.ts))/ },
             // The settings rows (settings polish 2026-11-21): shared by the settings chunk and its lazy Reminders and
             // Storage sections, one chunk instead of one per component (each would also add a preload-map entry to the shell).
             { name: "settings-rows", test: /\/src\/lib\/features\/account\/(Row|Group|Switch)\.svelte/ },

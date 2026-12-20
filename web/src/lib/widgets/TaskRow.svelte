@@ -6,74 +6,84 @@
   import { isClosed, isNote, isWontDo } from "../model/task";
   import type { Task } from "../sync";
 
-  // The Priority group goes last: a `Menu` header owns every item after it up to the next header.
+  const DIVIDER = { divider: true } as const;
   const PRIORITIES = [3, 2, 1, 0] as const;
 
+  /** The priorities of a task or a set as one line of flags; `current` marks one of them (a set's members differ). */
+  const priorityLine = (args: object, current?: number) =>
+    PRIORITIES.map((priority) => ({
+      id: "task.setPriority" as const,
+      args: { ...args, priority },
+      inline: "Priority",
+      ...(current === undefined ? {} : { checked: current === priority }),
+    }));
+
+  /** The quick bar, the first line of a task's or a set's menu: tiles with short words, whatever the commands' titles are for `args`. */
+  const quickBar = (args: object, state: { complete: boolean; reopens: boolean; wontDo: boolean }) => {
+    const tile = { args, inline: "Quick actions" };
+    return [
+      ...(state.complete ? [{ ...tile, id: "task.toggleDone" as const, short: state.reopens ? "Reopen" : "Complete", reopens: state.reopens }] : []),
+      { ...tile, id: "task.toggleWontDo" as const, short: state.wontDo ? "Reopen" : "Won't do", reopens: state.wontDo },
+      { ...tile, id: "task.duplicate" as const, short: "Duplicate" },
+    ];
+  };
+
   /**
-   * The task's command menu, shared by the row (right-click, `⋯`) and the task editor's `⋯`. A series
-   * offers Skip (its current occurrence, spec §5.2 / A19). With an `occurrence` (the editor opened
-   * from an upcoming occurrence's card, M5b A38) Duplicate, Complete, Skip and Delete act on that
-   * occurrence and the menu gains Edit separately; the rest is the series'. Duplicate comes right after
-   * Rename (duplicate tasks spec §5.1). Won't do / Reopen follows Complete (Won't do 2026-11-22; a note's menu has none); on a won't-do task both would read
-   * "Reopen", so its menu keeps only Won't do's. Convert to note comes right after Move to backlog; a note's menu
-   * offers Convert to task instead, and no Priority group (notes spec §5.1, §5.3: the commands it does not
-   * take are unavailable, so the menu does not list them, nor the Priority header they would leave alone).
+   * The task's command menu, shared by the row (right-click, `⋯`), the calendar's card and the task editor's `⋯`, top
+   * to bottom: the quick bar (its state, Duplicate), the priority, its edits, where it goes, Delete alone last (context
+   * menus 2026-12-20). The menu drops what is unavailable with the hairline of a group left empty: a done task takes no
+   * subtask. A note has no state and no priority (notes spec §5.1, §5.3), so no bar either: Duplicate is one of its edits.
+   * A series offers Skip (its current occurrence, spec §5.2 / A19). With an `occurrence` (the editor opened from an
+   * upcoming occurrence's card, M5b A38) Complete, Won't do, Skip, Duplicate and Delete act on that occurrence and the
+   * menu gains Edit separately; the rest is the series'. On a won't-do task Complete and Won't do would both read
+   * "Reopen", so its menu keeps only Won't do's.
    */
   export function taskMenuEntries(task: Task, occurrence?: string) {
-    const at = occurrence === undefined ? { id: task.id } : { id: task.id, occurrence };
+    const id = { id: task.id };
+    const at = occurrence === undefined ? id : { ...id, occurrence };
     const note = isNote(task);
+    const wontDo = isWontDo(task);
     return [
-      { id: "task.startRename" as const, args: { id: task.id } },
-      { id: "task.newSubtask" as const, args: { id: task.id } },
-      { id: "task.duplicate" as const, args: at },
-      ...(isWontDo(task) && occurrence === undefined ? [] : [{ id: "task.toggleDone" as const, args: at }]),
-      ...(note ? [] : [{ id: "task.toggleWontDo" as const, args: at }]),
+      ...(note ? [] : [...quickBar(at, { complete: !(wontDo && occurrence === undefined), reopens: isClosed(task), wontDo }), DIVIDER, ...priorityLine(id, task.priority), DIVIDER]),
+      { id: "task.newSubtask" as const, args: id },
+      { id: "task.startRename" as const, args: id },
+      ...(note ? [{ id: "task.duplicate" as const, args: at }] : []),
+      { id: "task.pickCover" as const, args: id },
+      { id: "task.useListCover" as const, args: id },
+      { id: "task.removeCover" as const, args: id },
       ...(seriesOf(task) === undefined ? [] : [{ id: "task.skipOccurrence" as const, args: at }]),
       ...(occurrence === undefined ? [] : [{ id: "task.detachOccurrence" as const, args: at }]),
-      { id: "task.pickList" as const, args: { id: task.id } },
-      { id: "task.toggleBacklog" as const, args: { id: task.id } },
-      note ? { id: "task.toTask" as const, args: { id: task.id } } : { id: "task.toNote" as const, args: { id: task.id } },
+      DIVIDER,
+      { id: "task.pickList" as const, args: id },
+      { id: "task.toggleBacklog" as const, args: id },
+      { id: note ? ("task.toTask" as const) : ("task.toNote" as const), args: id },
+      DIVIDER,
       { id: "task.delete" as const, args: at },
-      { id: "task.pickCover" as const, args: { id: task.id } },
-      { id: "task.removeCover" as const, args: { id: task.id } },
-      { id: "task.useListCover" as const, args: { id: task.id } },
-      ...(note
-        ? []
-        : [
-            { header: "Priority" },
-            ...PRIORITIES.map((priority) => ({
-              id: "task.setPriority" as const,
-              args: { id: task.id, priority },
-              checked: task.priority === priority,
-            })),
-          ]),
     ];
   }
 
   /**
-   * The menu of a row in the selection's multi-set (ADR 0023, multi-selection spec §8): the set forms
-   * of Complete, Won't do, Duplicate, Move to list…, Move to backlog, Convert to note, Convert to task and Delete over
-   * `items` (each as its `Subject`), then the Priority group, whose four priorities show no checked state (the
-   * members' priorities differ). The commands title them for the set ("Complete 3 tasks") and drop the unavailable
-   * ones: Convert to note / task each skip the members they do not act on (notes spec §5.1), so a selection of
-   * tasks shows only the first, of notes only the second. `wontDo` (a set whose every task, notes aside, is won't do;
-   * `model/task` `wontDoOnly`) leaves out Complete: both it and Won't do would read "Reopen N tasks", so only Won't do's
-   * stays (Won't do 2026-11-22; `x` still reopens such a set).
+   * The menu of a row in the selection's multi-set (ADR 0023, multi-selection spec §8): the set forms of the task menu's
+   * commands over `items` (each as its `Subject`), in its order; the four priorities show no checked state (the members'
+   * priorities differ). The commands title them for the set ("Complete 3 tasks") and drop the unavailable ones: Convert to
+   * note / task each skip the members they do not act on (notes spec §5.1), so a selection of tasks shows only the first,
+   * of notes only the second. `closed` (`model/task` `closedSet`): a set whose every task is won't do leaves out Complete
+   * (both it and Won't do would read "Reopen N tasks"; `x` still reopens such a set).
    */
-  export function setMenuEntries(items: readonly Subject[], wontDo = false) {
-    const subjects = items.map((i) => (i.occurrence === undefined ? { id: i.id } : { id: i.id, occurrence: i.occurrence }));
-    const set = { items: subjects };
+  export function setMenuEntries(items: readonly Subject[], closed?: "wont_do" | "closed") {
+    const set = { items: items.map((i) => (i.occurrence === undefined ? { id: i.id } : { id: i.id, occurrence: i.occurrence })) };
+    const wontDo = closed === "wont_do";
     return [
-      ...(wontDo ? [] : [{ id: "task.toggleDone" as const, args: set }]),
-      { id: "task.toggleWontDo" as const, args: set },
-      { id: "task.duplicate" as const, args: set },
+      ...quickBar(set, { complete: !wontDo, reopens: closed !== undefined, wontDo }),
+      DIVIDER,
+      ...priorityLine(set),
+      DIVIDER,
       { id: "task.pickList" as const, args: set },
       { id: "task.toggleBacklog" as const, args: set },
       { id: "task.toNote" as const, args: set },
       { id: "task.toTask" as const, args: set },
+      DIVIDER,
       { id: "task.delete" as const, args: set },
-      { header: "Priority" },
-      ...PRIORITIES.map((priority) => ({ id: "task.setPriority" as const, args: { ...set, priority } })),
     ];
   }
 
@@ -127,7 +137,7 @@
     marks,
     meta,
     group,
-    groupWontDo = false,
+    groupClosed,
     subtasks,
     onopen,
   }: {
@@ -139,8 +149,8 @@
     marks?: ReadonlyArray<readonly [number, number]>;
     meta?: Snippet;
     group?: readonly Subject[];
-    /** The multi-set's every task, notes aside, is won't do (`model/task` `wontDoOnly`): its menu leaves out Complete. */
-    groupWontDo?: boolean;
+    /** How the multi-set is closed (`model/task` `closedSet`), for its menu. */
+    groupClosed?: "wont_do" | "closed";
     /** Its subtasks' progress (UX polish 2, the owner's Celebrations): a ring at the row's end; none without. */
     subtasks?: { done: number; total: number };
     onopen: (mode: EditorMode) => void;
@@ -240,7 +250,7 @@
   }
 
   // Read when the menu renders: a right-click outside the set has collapsed the selection to this row by then (`group` gone).
-  const entries = $derived(group !== undefined && group.length > 1 ? setMenuEntries(group, groupWontDo) : taskMenuEntries(task));
+  const entries = $derived(group !== undefined && group.length > 1 ? setMenuEntries(group, groupClosed) : taskMenuEntries(task));
 
   function onTitleClick(e: MouseEvent) {
     if (selecting(e)) return;

@@ -187,9 +187,20 @@ func TestClientUpdateOnlyHiddenAndColor(t *testing.T) {
 	prev := cal()
 	next := prev
 	next.Hidden, next.Color = true, "green"
-	ok(t, CheckClientUpdate(prev, next))
+	ok(t, CheckClientUpdate(prev, next, ""))
+	// A link's calendar may be renamed too, never to nothing.
+	named := next
+	named.Name = "Team"
+	ok(t, CheckClientUpdate(prev, named, ProviderLink))
+	for _, provider := range []string{ProviderGoogle, ProviderICloud} {
+		if e := CheckClientUpdate(prev, named, provider); e == nil || e.Code != planner.CodeForbidden {
+			t.Errorf("rename of %s: got %v, want CodeForbidden", provider, e)
+		}
+	}
+	if named.Name = "  "; CheckClientUpdate(prev, named, ProviderLink) == nil {
+		t.Error("renamed to nothing")
+	}
 	for name, mut := range map[string]func(*Calendar){
-		"name":       func(c *Calendar) { c.Name = "Other" },
 		"primary":    func(c *Calendar) { c.Primary = true },
 		"access":     func(c *Calendar) { c.Access = AccessReader },
 		"load state": func(c *Calendar) { c.LoadState = LoadOff },
@@ -198,7 +209,7 @@ func TestClientUpdateOnlyHiddenAndColor(t *testing.T) {
 	} {
 		n := prev
 		mut(&n)
-		if e := CheckClientUpdate(prev, n); e == nil || e.Code != planner.CodeForbidden {
+		if e := CheckClientUpdate(prev, n, ProviderLink); e == nil || e.Code != planner.CodeForbidden {
 			t.Errorf("%s: got %v, want CodeForbidden", name, e)
 		}
 	}

@@ -7,6 +7,7 @@ import { commandDefs, createCommands, createRegistry } from "../../commands";
 import { fakeContext, fakeEngine } from "../../../../test/commands-fixtures";
 import { goal, goalCheckin, task, ts } from "../../../../test/sync-fixtures";
 import type { GridItem } from "../../model/calendar";
+import { SLOT_END, SLOT_START } from "../../model/ribbon";
 import Card from "./Card.svelte";
 import { pressSink } from "./press";
 
@@ -31,7 +32,7 @@ async function setup(o: { px: number; goalId?: string; trashed?: true; width?: n
     props: { engine, commands, item: { ...item, endMin: item.startMin + o.px }, column: 0, columns: 1, dayLabel: "Mon 14 Dec", tabbable: true, hour12: false },
   });
   const day = screen.container as HTMLElement;
-  day.style.cssText = `position: relative; width: ${o.width ?? 240}px; height: 1440px; font-family: var(--font-sans)`;
+  day.style.cssText = `position: relative; width: ${o.width ?? 240}px; height: 1440px; font-family: var(--font-sans); --slot-start: ${SLOT_START}px; --slot-end: ${SLOT_END}px`;
   return { run, screen, engine, mark: () => day.querySelector<HTMLElement>("[data-goal-id]") };
 }
 

@@ -4,6 +4,7 @@ import "../../ui/tokens.css";
 import { TaskStatus, type UserSettings } from "../../core/pb/todopia/sync/v1/entities_pb";
 import type { DragItem, DropTarget } from "../../model/drop";
 import type { Schedule } from "../../model/schedule";
+import { SLOT_END, SLOT_START } from "../../model/ribbon";
 import { axisOf, NIGHT_HOLD_DELAY_MS, NIGHT_HOLD_MS, STRIP_PX, yAt, type TimeAxis } from "../../model/time-axis";
 import type { Task } from "../../sync";
 import { createDrag } from "../../widgets";
@@ -75,15 +76,12 @@ const ghostBox = () => {
   const cy = g.top + g.height / 2;
   return { top: cy - el.offsetHeight / 2, bottom: cy + el.offsetHeight / 2 };
 };
-/** The ghost spans `start`–`end` on `axis`. */
-/** The gap a card's foot (and a create's ghost: `Ghost.svelte`'s `short`) keeps between cards back to back (`Card.svelte`'s height: … − 2px). */
-const FOOT_GAP = 2;
-
+/** The ghost spans `start`–`end` on `axis`, less a card's insets in the slot (`SLOT_START`, `SLOT_END`). */
 function expectGhost(axis: TimeAxis, start: number, end: number) {
   const b = ghostBox();
   const top = rect(body()).top;
-  expect(Math.abs(b.top - (top + yAt(axis, start, px())))).toBeLessThanOrEqual(1);
-  expect(Math.abs(b.bottom - (top + yAt(axis, end, px())))).toBeLessThanOrEqual(FOOT_GAP);
+  expect(Math.abs(b.top - SLOT_START - (top + yAt(axis, start, px())))).toBeLessThanOrEqual(1);
+  expect(Math.abs(b.bottom + SLOT_END - (top + yAt(axis, end, px())))).toBeLessThanOrEqual(1);
 }
 const chipOf = (day: number) => document.querySelector<HTMLElement>(`.ribbon .column[data-day="${day}"] [data-night-chip]`)?.textContent?.trim();
 /** How far below its top the press grabbed the card of `id` (px), and the press point. */
@@ -160,7 +158,7 @@ describe("gestures across the night: hold to open (§8 cases 15, 17, 20)", () =>
     await frames(2);
     expect(collapsed()).toBe(true);
     // Its visible part (07:00–07:30) did not move on screen.
-    expect(Math.abs(rect(m.button("t1").closest("[data-task-item]")!).bottom - bottom)).toBeLessThanOrEqual(FOOT_GAP + 0.5);
+    expect(Math.abs(rect(m.button("t1").closest("[data-task-item]")!).bottom + SLOT_END - bottom)).toBeLessThanOrEqual(1);
   });
 
   it("an Esc after the night opened cancels and collapses it; a night the user opened stays open", async () => {
@@ -469,9 +467,9 @@ describe("gestures across the night: a group (§8 cases 19, 22)", () => {
     expect(m.view.nightOpen).toBe(false);
     expect(boxes()).toHaveLength(2);
     const top = rect(body()).top;
-    const [ga, gb] = ["a", "b"].map((id) => rect(boxes().find((el) => Math.abs(rect(el).top - (top + yAt(SHUT, id === "a" ? 45 : 495, px()))) <= 1)!));
-    expect(Math.abs(ga!.bottom - (top + yAt(SHUT, 75, px())))).toBeLessThanOrEqual(FOOT_GAP + 0.5); // a card's foot keeps the FOOT_GAP
-    expect(Math.abs(gb!.bottom - (top + yAt(SHUT, 555, px())))).toBeLessThanOrEqual(FOOT_GAP + 0.5);
+    const [ga, gb] = ["a", "b"].map((id) => rect(boxes().find((el) => Math.abs(rect(el).top - SLOT_START - (top + yAt(SHUT, id === "a" ? 45 : 495, px()))) <= 1)!));
+    expect(Math.abs(ga!.bottom + SLOT_END - (top + yAt(SHUT, 75, px())))).toBeLessThanOrEqual(1); // the card's insets kept
+    expect(Math.abs(gb!.bottom + SLOT_END - (top + yAt(SHUT, 555, px())))).toBeLessThanOrEqual(1);
     p.up();
     expect(m.engine.calls).toHaveLength(1);
     expect(["a", "b"].map((id) => scheduleNow(m.engine, id))).toEqual([text(timedOn(d, 45, 75)), text(timedOn(d, 495, 555))]);
@@ -616,7 +614,7 @@ describe("gestures across the night: a card across a collapsed piece (owner 2026
       const m = await mountDeep([timed("t1", d, 255, 450)]);
       // Drawn across the strip: its top inside it, proportionally.
       const item = rect(m.button("t1").closest("[data-task-item]")!);
-      expect(Math.abs(item.top - (rect(body()).top + yAt(SHUT9, 255, px())))).toBeLessThanOrEqual(1);
+      expect(Math.abs(item.top - SLOT_START - (rect(body()).top + yAt(SHUT9, 255, px())))).toBeLessThanOrEqual(1);
       const g = onCard(m, "t1", 150);
       const p = press(g.x, g.y);
       await p.to(g.x, g.y + dir * 5); // past the drag's threshold, short of a 15-minute step

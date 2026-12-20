@@ -4,6 +4,7 @@
   import { MIN_PACK_MIN, type GridItem } from "../../model/calendar";
   import { MIN_PX_PER_MIN } from "../../model/calendar-view";
   import { coverStyle } from "../../model/cover";
+  import { SLOT_END, SLOT_START } from "../../model/ribbon";
   import { IDENTITY, isIdentity, place, type TimeAxis } from "../../model/time-axis";
   import type { SyncEngine } from "../../sync";
   import { subtaskProgress } from "../../model/tasks";
@@ -102,8 +103,8 @@
   const subject = $derived(item.occ === undefined ? { id: item.task } : { id: item.task, occurrence: item.occ });
   const kind = $derived(item.virtual ? ", upcoming occurrence" : look.repeats ? ", repeats" : "");
   /** A card the 16 px minimum height (`.card`'s `min-height`, 1rem) can stretch past its slot at the farthest zoom, its
-   *  2 px gap included: it lies over the next card of its column, so its own title stays whole (owner 2026-12-16). */
-  const raised = $derived(columns === 1 && Math.max(item.endMin - item.startMin, MIN_PACK_MIN) * MIN_PX_PER_MIN < 18);
+   *  insets included: it lies over the next card of its column, so its own title stays whole (owner 2026-12-16). */
+  const raised = $derived(columns === 1 && Math.max(item.endMin - item.startMin, MIN_PACK_MIN) * MIN_PX_PER_MIN < 16 + SLOT_START + SLOT_END);
   const durMin = $derived(Math.max(item.endMin - item.startMin, MIN_PACK_MIN));
   const y = $derived(isIdentity(axis) ? undefined : place(axis, item.startMin));
   const y2 = $derived(isIdentity(axis) ? undefined : place(axis, item.startMin + durMin));
@@ -239,25 +240,24 @@
     inherits: false;
     initial-value: 1;
   }
-  /* Inset from the column's edges (the right one leaves room to press the empty slot, M3b), px.
+  /* The same hair of space to the lines on all four sides (owner 2026-12-20, as Apple Calendar): the ribbon's
+     `--slot-start` / `--slot-end`, the day's box starting after its own line.
      Overlapping cards cascade (UX polish 2026-11-19, as Google Calendar): a card starts at its column
      and runs to the day's right inset, and the next column's card lies on top of it. Each nested step
      indents gently (~28 px, aligned with the parent's title column, capped by the cluster width) instead
      of jumping to 50 %, so a task nested inside a longer task keeps most of the day's width. */
   .card {
-    --inset-l: 2px;
-    --inset-r: 4px;
-    --avail: calc(100% - var(--inset-l) - var(--inset-r));
+    --avail: calc(100% - 2 * var(--slot-end));
     --step: min(1.75rem, calc(var(--avail) * 0.65 / var(--columns)));
     --offset: calc(var(--column) * var(--step));
     position: absolute;
-    top: calc(var(--start-min) / 1440 * 100%);
-    left: calc(var(--inset-l) + var(--offset));
+    top: calc(var(--start-min) / 1440 * 100% + var(--slot-start));
+    left: calc(var(--slot-end) + var(--offset));
     width: calc(var(--avail) - var(--offset));
-    /* 2 px short of its slot, so back-to-back tasks read as distinct tiles with a clean breathing gap. Never shorter than
+    /* Back-to-back tasks are parted by the line between them, or by its width off the hour. Never shorter than
        the title's line at its smallest (owner 2026-12-16: a 15-minute card zoomed out was a bare strip): drawn only, so
        the packing, the times and the zoom's restyle-only contract stay; a later card in the column lies over it. */
-    height: calc(var(--dur-min) / 1440 * 100% - 2px);
+    height: calc(var(--dur-min) / 1440 * 100% - var(--slot-start) - var(--slot-end));
     min-height: 1rem;
     box-sizing: border-box;
     overflow: hidden;
@@ -281,12 +281,12 @@
     --card-r: min(0.25rem, var(--radius-card));
   }
   /* A collapsed night (the ribbon's `.body.night`, spec 2026-11-30 §3.1): the start's and the end's `place()` in % of
-     the body less its strips, plus the strips before them; the same 2 px gap at the foot. */
+     the body less its strips, plus the strips before them; the same insets. */
   :global(.night) .card {
-    top: calc(var(--y-vis) / var(--vis-min) * (100% - var(--strips) * var(--night-strip)) + var(--y-strips) * var(--night-strip));
+    top: calc(var(--y-vis) / var(--vis-min) * (100% - var(--strips) * var(--night-strip)) + var(--y-strips) * var(--night-strip) + var(--slot-start));
     height: calc(
       (var(--y2-vis) - var(--y-vis)) / var(--vis-min) * (100% - var(--strips) * var(--night-strip)) +
-        (var(--y2-strips) - var(--y-strips)) * var(--night-strip) - 2px
+        (var(--y2-strips) - var(--y-strips)) * var(--night-strip) - var(--slot-start) - var(--slot-end)
     );
   }
   .open {
@@ -647,18 +647,19 @@
   .source {
     opacity: 0.4;
   }
-  /* A short card (`raised`) over the next one of its column, which its minimum height may reach when zoomed out; a 2 px
-     band of the grid's colour under it keeps the gap between them where it does (owner 2026-12-16: they merged). */
+  /* A short card (`raised`) over the next one of its column, which its minimum height may reach when zoomed out; a
+     band of the grid's colour under it keeps a gap between them where it does (owner 2026-12-16: they merged), no taller
+     than its own gap to the next line, which it must not cover. */
   .raised {
     z-index: 1;
     box-shadow:
-      0 2px 0 0 var(--background),
+      0 var(--slot-end) 0 0 var(--background),
       var(--card-shadow);
   }
   @media (hover: hover) and (pointer: fine) {
     .raised:not(.cover):hover {
       box-shadow:
-        0 2px 0 0 var(--background),
+        0 var(--slot-end) 0 0 var(--background),
         var(--shadow-sm);
     }
   }

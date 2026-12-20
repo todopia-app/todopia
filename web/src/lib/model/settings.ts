@@ -12,7 +12,7 @@ import { canonical, remindersOf, sameReminders, toPb, type Reminder, type Remind
 // with the locale defaults filling what it leaves unspecified. Builders mirror
 // `server/internal/planner/settings` (bounds) and `server/internal/sync/entity/user_settings.go`
 // (mask paths `week_start, time_format, default_duration_min, title_case, hide_completed, completion_sound, highlight_weekends, celebrations_off, day_progress_today_only, motto, motto_hidden, hide_notes, hide_completed_subtasks, theme, theme_light, theme_dark, cursor_size, sidebar_covers, app_icon, mascot_off, mascot_sounds_off, mascot_lighting, night_hidden, night_start_min, night_end_min, weather, weather_place, weather_lat, weather_lon, temperature_unit, onboarding_pending, done_keeps_date, delete_needs_mod, weekly_report_off`,
-// then M5c's `timezone, default_reminders_timed, default_reminders_all_day` and the goals' `pinned_goal_id`; the row is created by the server
+// then M5c's `timezone, default_reminders_timed, default_reminders_all_day` the goals' `pinned_goal_id` and the grid's `stronger_grid`; the row is created by the server
 // and only updated by clients) and leave `clientMutId` empty for the command runner.
 
 export interface Preferences {
@@ -71,6 +71,8 @@ export interface Preferences {
   deleteKey: DeleteKeyChoice;
   /** The weekly report e-mail is sent (retention e-mail spec); on by default (the row stores `weekly_report_off`). */
   weeklyReport: boolean;
+  /** The calendar's grid lines drawn clearly (owner 2026-12-20); off by default, the quiet look every theme is tuned for. */
+  strongerGrid: boolean;
 }
 
 /** The row's `delete_needs_mod` as a choice: the bare key, or the key with mod (⌘ on Apple, Ctrl elsewhere). */
@@ -249,6 +251,7 @@ export function preferences(engine: Pick<SyncEngine, "settingsOf">, userId: stri
     onboardingDone: !(s?.onboardingPending ?? false),
     deleteKey: s?.deleteNeedsMod ? "mod" : "plain",
     weeklyReport: !(s?.weeklyReportOff ?? false),
+    strongerGrid: s?.strongerGrid ?? false,
   };
 }
 
@@ -341,6 +344,12 @@ export function setHideCompleted(s: UserSettings, on: boolean): Mutation | null 
 export function setHighlightWeekends(s: UserSettings, on: boolean): Mutation | null {
   if (typeof on !== "boolean" || s.highlightWeekends === on) return null;
   return update(s, { highlightWeekends: on }, ["highlight_weekends"]);
+}
+
+/** Nothing when unchanged. */
+export function setStrongerGrid(s: UserSettings, on: boolean): Mutation | null {
+  if (typeof on !== "boolean" || s.strongerGrid === on) return null;
+  return update(s, { strongerGrid: on }, ["stronger_grid"]);
 }
 
 /** Nothing when unchanged. */

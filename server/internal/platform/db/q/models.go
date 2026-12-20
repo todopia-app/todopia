@@ -278,6 +278,7 @@ type CalendarSourceEvent struct {
 	Etag          string
 	Data          []byte
 	UpdatedAt     pgtype.Timestamptz
+	Item          string
 }
 
 type Change struct {
@@ -593,6 +594,7 @@ type UserSetting struct {
 	DeleteNeedsMod         bool
 	WeeklyReportOff        bool
 	PinnedGoalID           pgtype.UUID
+	StrongerGrid           bool
 }
 
 type WeeklyReport struct {

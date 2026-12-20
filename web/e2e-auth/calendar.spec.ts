@@ -52,12 +52,13 @@ test("a timed task shows at its time, an all-day task in the header, and overlap
   const column = await box(dayColumn(page, today));
   const call = await box(card(page, "Call"));
   const review = await box(card(page, "Review"));
-  // At 1 px/min: 10:00 is 600 px below the column's top and the card ends at 11:00, 660 px; a hair above it
-  // at most (the design's gap between back-to-back cards, 1 px since 2026-11-21: not this spec's subject).
-  expect(call.y - column.y).toBeCloseTo(600, 0);
+  // At 1 px/min: 10:00 is 600 px below the column's top and 11:00 660 px; the card fills the hour but for a hair at
+  // either end (the design's insets: not this spec's subject).
+  expect(call.y - column.y).toBeGreaterThanOrEqual(600 - 0.5);
+  expect(call.y - column.y).toBeLessThanOrEqual(600 + 3);
   expect(call.y + call.height - column.y).toBeGreaterThanOrEqual(660 - 3);
   expect(call.y + call.height - column.y).toBeLessThanOrEqual(660 + 0.5);
-  expect(review.y - column.y).toBeCloseTo(630, 0);
+  expect(review.y - call.y).toBeCloseTo(30, 0);
   // Inside today's column, in a cascade (ADR 0082): Call from the left edge, Review a step in from it, so Call
   // keeps most of its width; both run to the same right edge, Review on top, so Call's top half hour shows it whole.
   for (const b of [call, review]) {

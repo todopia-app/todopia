@@ -118,7 +118,7 @@ export default defineConfig({
         optimizeDeps: browserOptimizeDeps,
         test: {
           name: "browser",
-          setupFiles: ["./test/setup-temporal.ts", "./test/setup-uuid5.ts"],
+          setupFiles: ["./test/setup-temporal.ts", "./test/setup-uuid5.ts", "./test/setup-menu.ts"],
           // `expect.poll` waits for a condition (a lazy chunk, a decode), it times nothing: 1 s, the default, is too
           // short while make check runs the other browser files alongside (the budgets time with performance.now).
           expect: { poll: { timeout: 5_000 } },
@@ -137,7 +137,7 @@ export default defineConfig({
         optimizeDeps: browserOptimizeDeps,
         test: {
           name: "browser-touch",
-          setupFiles: ["./test/setup-temporal.ts", "./test/setup-uuid5.ts"],
+          setupFiles: ["./test/setup-temporal.ts", "./test/setup-uuid5.ts", "./test/setup-menu.ts"],
           expect: { poll: { timeout: 5_000 } },
           include: TOUCH_EMULATION_FILES,
           browser: {
@@ -155,7 +155,7 @@ export default defineConfig({
         optimizeDeps: browserOptimizeDeps,
         test: {
           name: "browser-webkit",
-          setupFiles: ["./test/setup-temporal.ts", "./test/setup-uuid5.ts"],
+          setupFiles: ["./test/setup-temporal.ts", "./test/setup-uuid5.ts", "./test/setup-menu.ts"],
           expect: { poll: { timeout: 5_000 } },
           include: [
             "src/lib/features/calendar/**/*.browser.test.ts",

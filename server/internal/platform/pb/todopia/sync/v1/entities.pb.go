@@ -1083,6 +1083,11 @@ type CalendarProvider int32
 const (
 	CalendarProvider_CALENDAR_PROVIDER_UNSPECIFIED CalendarProvider = 0
 	CalendarProvider_CALENDAR_PROVIDER_GOOGLE      CalendarProvider = 1
+	// A calendar given by its address (Outlook's published calendar, any ICS link; ADR 0084): one calendar, no email;
+	// display_name is the address's host.
+	CalendarProvider_CALENDAR_PROVIDER_LINK CalendarProvider = 2
+	// iCloud over CalDAV with an app-specific password (ADR 0084).
+	CalendarProvider_CALENDAR_PROVIDER_ICLOUD CalendarProvider = 3
 )
 
 // Enum value maps for CalendarProvider.
@@ -1090,10 +1095,14 @@ var (
 	CalendarProvider_name = map[int32]string{
 		0: "CALENDAR_PROVIDER_UNSPECIFIED",
 		1: "CALENDAR_PROVIDER_GOOGLE",
+		2: "CALENDAR_PROVIDER_LINK",
+		3: "CALENDAR_PROVIDER_ICLOUD",
 	}
 	CalendarProvider_value = map[string]int32{
 		"CALENDAR_PROVIDER_UNSPECIFIED": 0,
 		"CALENDAR_PROVIDER_GOOGLE":      1,
+		"CALENDAR_PROVIDER_LINK":        2,
+		"CALENDAR_PROVIDER_ICLOUD":      3,
 	}
 )
 
@@ -2763,7 +2772,10 @@ type UserSettings struct {
 	WeeklyReportOff bool `protobuf:"varint,42,opt,name=weekly_report_off,json=weeklyReportOff,proto3" json:"weekly_report_off,omitempty"`
 	// The goal shown in the top bar (goals spec §4.5); "" = none. A preference (undo: false); a trashed or missing goal
 	// reads as none.
-	PinnedGoalId  string `protobuf:"bytes,43,opt,name=pinned_goal_id,json=pinnedGoalId,proto3" json:"pinned_goal_id,omitempty"`
+	PinnedGoalId string `protobuf:"bytes,43,opt,name=pinned_goal_id,json=pinnedGoalId,proto3" json:"pinned_goal_id,omitempty"`
+	// The calendar's hour lines and day separators drawn clearly (a display preference; false, the default, is the
+	// quiet look every theme is tuned for).
+	StrongerGrid  bool `protobuf:"varint,44,opt,name=stronger_grid,json=strongerGrid,proto3" json:"stronger_grid,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -3097,6 +3109,13 @@ func (x *UserSettings) GetPinnedGoalId() string {
 		return x.PinnedGoalId
 	}
 	return ""
+}
+
+func (x *UserSettings) GetStrongerGrid() bool {
+	if x != nil {
+		return x.StrongerGrid
+	}
+	return false
 }
 
 // Attachment is a file, picture or voice note added to a task (M5d, ADR 0022). A client only
@@ -4004,7 +4023,7 @@ const file_todopia_sync_v1_entities_proto_rawDesc = "" +
 	"\n" +
 	"created_at\x18\x05 \x01(\v2\x1a.google.protobuf.TimestampR\tcreatedAt\x129\n" +
 	"\n" +
-	"updated_at\x18\x06 \x01(\v2\x1a.google.protobuf.TimestampR\tupdatedAt\"\xab\x0f\n" +
+	"updated_at\x18\x06 \x01(\v2\x1a.google.protobuf.TimestampR\tupdatedAt\"\xd0\x0f\n" +
 	"\fUserSettings\x12\x0e\n" +
 	"\x02id\x18\x01 \x01(\tR\x02id\x12!\n" +
 	"\fworkspace_id\x18\x02 \x01(\tR\vworkspaceId\x12\x17\n" +
@@ -4061,7 +4080,8 @@ const file_todopia_sync_v1_entities_proto_rawDesc = "" +
 	"\x0fdone_keeps_date\x18( \x01(\bR\rdoneKeepsDate\x12(\n" +
 	"\x10delete_needs_mod\x18) \x01(\bR\x0edeleteNeedsMod\x12*\n" +
 	"\x11weekly_report_off\x18* \x01(\bR\x0fweeklyReportOff\x12$\n" +
-	"\x0epinned_goal_id\x18+ \x01(\tR\fpinnedGoalId\"\xde\x04\n" +
+	"\x0epinned_goal_id\x18+ \x01(\tR\fpinnedGoalId\x12#\n" +
+	"\rstronger_grid\x18, \x01(\bR\fstrongerGrid\"\xde\x04\n" +
 	"\n" +
 	"Attachment\x12\x0e\n" +
 	"\x02id\x18\x01 \x01(\tR\x02id\x12!\n" +
@@ -4274,10 +4294,12 @@ const file_todopia_sync_v1_entities_proto_rawDesc = "" +
 	"\vUploadState\x12\x1c\n" +
 	"\x18UPLOAD_STATE_UNSPECIFIED\x10\x00\x12\x18\n" +
 	"\x14UPLOAD_STATE_PENDING\x10\x01\x12\x16\n" +
-	"\x12UPLOAD_STATE_READY\x10\x02*S\n" +
+	"\x12UPLOAD_STATE_READY\x10\x02*\x8d\x01\n" +
 	"\x10CalendarProvider\x12!\n" +
 	"\x1dCALENDAR_PROVIDER_UNSPECIFIED\x10\x00\x12\x1c\n" +
-	"\x18CALENDAR_PROVIDER_GOOGLE\x10\x01*\xab\x01\n" +
+	"\x18CALENDAR_PROVIDER_GOOGLE\x10\x01\x12\x1a\n" +
+	"\x16CALENDAR_PROVIDER_LINK\x10\x02\x12\x1c\n" +
+	"\x18CALENDAR_PROVIDER_ICLOUD\x10\x03*\xab\x01\n" +
 	"\x14CalendarAccountState\x12&\n" +
 	"\"CALENDAR_ACCOUNT_STATE_UNSPECIFIED\x10\x00\x12\x1d\n" +
 	"\x19CALENDAR_ACCOUNT_STATE_OK\x10\x01\x12$\n" +

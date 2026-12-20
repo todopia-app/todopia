@@ -14,27 +14,28 @@ import (
 	"sync/atomic"
 	"time"
 
-	"github.com/google/uuid"
+	"todopia/server/internal/calendars/provider"
 )
 
 // The Google client (spec 2026-11-27 §6.3, §6.4): token refresh, the calendar list and events with
 // sync tokens and paging, push channels, revocation. Thin over the pure reader: it does HTTP and
 // classifies errors; nothing of a token or an event reaches an error message.
 
-// Errors of the client. Every other failure wraps ErrUnavailable.
+// Errors of the client: the calendars block's own (calendars/provider), which every other failure joins as
+// ErrUnavailable, and Google's lost sync token.
 var (
 	// ErrInvalidGrant: the refresh token is revoked or expired; the person reconnects.
-	ErrInvalidGrant = errors.New("google: the grant is no longer valid")
+	ErrInvalidGrant = provider.ErrInvalidGrant
 	// ErrUnauthorized: the access token was refused (401).
-	ErrUnauthorized = errors.New("google: unauthorized")
+	ErrUnauthorized = provider.ErrUnauthorized
 	// ErrSyncTokenGone: the sync token expired (410); fetch everything again.
 	ErrSyncTokenGone = errors.New("google: sync token gone")
 	// ErrRateLimited: Google's rate limit (403 rateLimitExceeded and the like, or 429); back off.
-	ErrRateLimited = errors.New("google: rate limited")
+	ErrRateLimited = provider.ErrRateLimited
 	// ErrNotFound: the calendar is gone or no longer readable (404, or another 403).
-	ErrNotFound = errors.New("google: not found")
+	ErrNotFound = provider.ErrNotFound
 	// ErrUnavailable: Google is down, slow or unreachable (5xx, a timeout, a network error).
-	ErrUnavailable = errors.New("google: unavailable")
+	ErrUnavailable = provider.ErrUnavailable
 )
 
 const (
@@ -67,13 +68,7 @@ type Client struct {
 func (c *Client) Calls() int64 { return c.calls.Load() }
 
 // Channel is a push channel (events.watch / calendarList.watch).
-type Channel struct {
-	ID         uuid.UUID
-	Token      string
-	Address    string
-	ResourceID string
-	Expires    time.Time
-}
+type Channel = provider.Channel
 
 // do sends req and reads the answer: its status and body (closed).
 func (c *Client) do(req *http.Request) (int, []byte, error) {

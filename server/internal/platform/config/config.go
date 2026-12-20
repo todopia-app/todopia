@@ -110,6 +110,10 @@ type Config struct {
 	// random bytes in base64, `openssl rand -base64 32`); required with TP_MAIL_PERSONAL_FROM. Rotating it voids
 	// the links of the mail already sent.
 	MailUnsubscribeKey SecretKey
+
+	// DevAccount is the account every dev stand holds (TP_DEV_ACCOUNT_*, ADR 0087); nil = none. Refused when
+	// TP_ENV=prod and on a public origin that is not loopback.
+	DevAccount *DevAccount
 }
 
 // SecretKey is a key whose formatted and JSON forms show only set / unset.
@@ -316,6 +320,11 @@ type Calendar struct {
 	// APIBase and AuthBase point the Google client at a fake (TP_CALENDAR_GOOGLE_API_BASE,
 	// TP_CALENDAR_GOOGLE_AUTH_BASE; dev and tests only); "" = Google's own.
 	APIBase, AuthBase string
+	// LinkBase makes a fake host answer for every calendar link, the link's path kept (TP_CALENDAR_LINK_BASE; dev and
+	// tests only); "" = the links themselves.
+	LinkBase string
+	// ICloudBase does the same for iCloud's hosts (TP_CALENDAR_ICLOUD_BASE; dev and tests only).
+	ICloudBase string
 }
 
 // keyIDs are the configured key ids, the current one first.
@@ -348,10 +357,19 @@ func (c Calendar) MarshalJSON() ([]byte, error) {
 	}{c.keyIDs(), c.Poll.String(), c.APIBase, c.AuthBase})
 }
 
-// CalendarsOn reports whether external calendars are on: a token key and Google's OAuth client.
-func (c Config) CalendarsOn() bool {
-	_, google := c.OAuth["google"]
-	return len(c.Calendar.TokenKeys) > 0 && google
+// CalendarsOn reports whether external calendars are on: there is a token key to seal their secrets.
+func (c Config) CalendarsOn() bool { return len(c.Calendar.TokenKeys) > 0 }
+
+// CalendarProviders are the calendar services this server can connect, in the order they are offered (ADR 0084):
+// Google needs its OAuth client, iCloud and a calendar link only the token key.
+func (c Config) CalendarProviders() []string {
+	if !c.CalendarsOn() {
+		return []string{}
+	}
+	if _, google := c.OAuth["google"]; google {
+		return []string{"google", "icloud", "link"}
+	}
+	return []string{"icloud", "link"}
 }
 
 // Microsoft is the Microsoft app registration. Its formatted and JSON forms never show the secret.
@@ -663,6 +681,10 @@ func Load(getenv func(string) string) (Config, error) {
 	cfg.Billing, billErrs = loadBilling(getenv, cfg.Env == "prod")
 	errs = append(errs, billErrs...)
 	errs = append(errs, loadLifecycleMail(&cfg, getenv)...)
+
+	var devErrs []error
+	cfg.DevAccount, devErrs = loadDevAccount(getenv, cfg.Env == "prod", cfg.PublicOrigin)
+	errs = append(errs, devErrs...)
 
 	cfg.NativeRedirect = getenv("TP_NATIVE_REDIRECT_URI")
 	if err := checkNativeRedirect(cfg.NativeRedirect, cfg.PublicOrigin, cfg.Env == "prod"); err != nil {
@@ -1091,6 +1113,8 @@ func loadCalendar(getenv func(string) string, prod bool) (Calendar, []error) {
 	}
 	errs = append(errs, fakeBase(getenv, "TP_CALENDAR_GOOGLE_API_BASE", prod, &c.APIBase)...)
 	errs = append(errs, fakeBase(getenv, "TP_CALENDAR_GOOGLE_AUTH_BASE", prod, &c.AuthBase)...)
+	errs = append(errs, fakeBase(getenv, "TP_CALENDAR_LINK_BASE", prod, &c.LinkBase)...)
+	errs = append(errs, fakeBase(getenv, "TP_CALENDAR_ICLOUD_BASE", prod, &c.ICloudBase)...)
 	return c, errs
 }
 

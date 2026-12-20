@@ -6,6 +6,7 @@
 package expand
 
 import (
+	"context"
 	"errors"
 	"sort"
 	"time"
@@ -32,6 +33,11 @@ type instanceKey struct{ series, original string }
 // or ErrTooMany past max. An occurrence of a series is named by the series and its original start
 // (model.OccurrenceID), so an exception keeps its instance's id; a one-off by its id alone.
 func Expand(calendarID uuid.UUID, src []model.SourceEvent, w model.Window, max int) ([]model.Occurrence, error) {
+	return Within(context.Background(), calendarID, src, w, max)
+}
+
+// Within is Expand that gives up with ErrTooMany when ctx ends: a file full of long series is bounded as a whole.
+func Within(ctx context.Context, calendarID uuid.UUID, src []model.SourceEvent, w model.Window, max int) ([]model.Occurrence, error) {
 	exceptions := map[instanceKey]bool{} // replaced or cancelled instances of a series
 	for _, e := range src {
 		if e.RecurringID != "" {
@@ -53,6 +59,9 @@ func Expand(calendarID uuid.UUID, src []model.SourceEvent, w model.Window, max i
 		if e.Status == model.StatusCancelled || e.Declined {
 			continue
 		}
+		if ctx.Err() != nil {
+			return nil, ErrTooMany
+		}
 		var err error
 		switch {
 		case e.RecurringID != "": // an exception: the instance it moved or changed
@@ -73,7 +82,7 @@ func Expand(calendarID uuid.UUID, src []model.SourceEvent, w model.Window, max i
 					s, x := span(e, w.From.Location())
 					err = add(e, model.OccurrenceID(calendarID, e.ProviderID, originalKey(e, dtstart)), false, s, x)
 				}()
-				return series(calendarID, e, w, exceptions, add)
+				return series(ctx, calendarID, e, w, exceptions, add)
 			}()
 		default:
 			s, x := span(e, w.From.Location())
@@ -95,7 +104,7 @@ func Expand(calendarID uuid.UUID, src []model.SourceEvent, w model.Window, max i
 
 // series expands a recurring master. A rule the library cannot read leaves the master's own
 // instance, shown as a one-off.
-func series(calendarID uuid.UUID, e model.SourceEvent, w model.Window, exceptions map[instanceKey]bool,
+func series(ctx context.Context, calendarID uuid.UUID, e model.SourceEvent, w model.Window, exceptions map[instanceKey]bool,
 	add func(model.SourceEvent, uuid.UUID, bool, time.Time, time.Time) error) error {
 	loc, dtstart, length := seriesClock(e)
 	set, err := rrule.StrSliceToRRuleSetInLoc(e.Recurrence, loc)
@@ -110,7 +119,7 @@ func series(calendarID uuid.UUID, e model.SourceEvent, w model.Window, exception
 		if !ok {
 			return nil
 		}
-		if steps == maxSteps {
+		if steps == maxSteps || steps%1024 == 1023 && ctx.Err() != nil {
 			return ErrTooMany
 		}
 		start, end := at, at.Add(length)

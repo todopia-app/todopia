@@ -8,7 +8,7 @@ import { fakeContext, fakeEngine } from "../../../test/commands-fixtures";
 import { goal, list } from "../../../test/sync-fixtures";
 import ListRow from "./ListRow.svelte";
 
-// A list's goal from its row's menu (ADR 0076): a Goal group before Colour, one radio per live goal in the goals' order
+// A list's goal from its row's menu (ADR 0076): a Goal group after the Colour line, one radio per live goal in the goals' order
 // and None, the list's own checked; no group without goals or for a set of lists. A click runs `list.setGoal`.
 
 let cleanup: (() => void) | undefined;
@@ -48,14 +48,14 @@ async function openMenu(el: HTMLElement) {
 describe("a list row's menu and its goal", () => {
   const two = [goal("g1", { title: "todopia", sortKey: "a" }), goal("g2", { title: "Run", sortKey: "b" })];
 
-  it("offers the goals and None in a Goal group before Colour, the list's own checked", async () => {
+  it("offers the goals and None in a Goal group after the Colour line, the list's own checked", async () => {
     const { el } = await setup({ goals: two, goalId: "g2" });
     await openMenu(el);
     const g = groupOf("Goal")!;
     expect(radios(g).map(labelOf)).toEqual(["todopia", "Run", "None"]);
     expect(radios(g).map((r) => r.getAttribute("aria-checked"))).toEqual(["false", "true", "false"]);
     const all = [...document.querySelectorAll('[role="group"]')].map((x) => x.getAttribute("aria-label"));
-    expect(all.indexOf("Goal")).toBeLessThan(all.indexOf("Colour"));
+    expect(all.indexOf("Goal")).toBeGreaterThan(all.indexOf("Colour"));
   });
 
   it("checks None without a goal; a click runs list.setGoal", async () => {

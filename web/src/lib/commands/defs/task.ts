@@ -407,6 +407,8 @@ const MAX_DEPTH = 10;
 /**
  * "Add subtask" (add-subtask spec 2026-11-20): the sidebar's inline subtask draft at the end of the
  * task's subtasks, the task (the argument, else the selection's sole task) and its path expanded first.
+ * A task selected anywhere but in the sidebar (a calendar card or bar, the open editor's) gets its new row in the
+ * editor instead, at that occurrence (the subtask is the series'), and the sidebar stays as it is.
  * An effect, as `task.new`. Not on a closed task (done or won't do), nor below the depth limit.
  */
 function subtaskParent(ctx: CommandContext, a: { id: string } | void): Task | undefined {
@@ -423,6 +425,13 @@ export const newSubtask: Command<"task.newSubtask"> = {
   run: (ctx, a) => {
     const t = subtaskParent(ctx, a);
     if (t === undefined) return null;
+    const s = ctx.ui.selection();
+    if (s?.id === t.id && s.surface !== "sidebar") {
+      // The open editor keeps its size, as for `task.pickCover`.
+      const mode = ctx.ui.layout().narrow ? "full" : (ctx.ui.editor()?.mode ?? "compact");
+      ctx.ui.openEditor({ ...subjectOf(t.id, s.occurrence), mode, subtask: true });
+      return { kind: "effect" };
+    }
     if (ctx.ui.layout().narrow) ctx.ui.showPane("lists");
     expandAncestors(ctx, t.listId);
     ctx.view.expand(t.listId);
@@ -1599,7 +1608,7 @@ export const open: Command<"task.open"> = {
     // Below the breakpoint the editor is always the full-screen sheet (spec §6.2).
     const mode = ctx.ui.layout().narrow ? "full" : (a.mode ?? "compact");
     // An occurrence (A38): the editor shows that one of the series.
-    ctx.ui.openEditor({ ...subjectOf(a.id, a.occurrence), mode });
+    ctx.ui.openEditor({ ...subjectOf(a.id, a.occurrence), mode, ...(a.subtask && { subtask: true }) });
     return { kind: "effect" };
   },
 };

@@ -35,7 +35,7 @@ func (r ExternalCalendarRow) ID() uuid.UUID { return r.Calendar.ID }
 func (ExternalCalendarRow) Kind() pb.EntityKind { return pb.EntityKind_ENTITY_KIND_EXTERNAL_CALENDAR }
 
 // ExternalCalendarCodec is the Entity of kind external_calendar: the server writes it; a client may
-// only UPDATE hidden and color (planner/calendar.CheckClientUpdate, else CodeForbidden). Never
+// only UPDATE hidden and color, and a link's name (planner/calendar.CheckClientUpdate, else CodeForbidden). Never
 // trashed; a PURGE needs its events gone first (CodeHasChildren).
 type ExternalCalendarCodec struct{}
 
@@ -135,7 +135,7 @@ func (ExternalCalendarCodec) SetTrash(Row, *time.Time, *uuid.UUID, time.Time) (R
 	return nil, neverTrashed("external_calendar")
 }
 
-// Validate implements Entity. A client's UPDATE may change only hidden and color; turning hidden on
+// Validate implements Entity. A client's UPDATE may change only hidden, color and a link's name; turning hidden on
 // stamps hidden_since (now), off clears it, the same value keeps it; a client's colour sets
 // color_set_by_user. The server's CREATE needs the account in the workspace (CodeNotFound); its
 // PURGE needs the events gone (CodeHasChildren).
@@ -150,7 +150,15 @@ func (ExternalCalendarCodec) Validate(ctx context.Context, tx pgx.Tx, ws uuid.UU
 	}
 	system := IsSystem(ctx)
 	if !system && op == planner.OpUpdate && p != nil {
-		if e := calendar.CheckClientUpdate(p.Calendar, n.Calendar); e != nil {
+		provider := ""
+		if n.Name != p.Name { // only a link's calendar may be renamed
+			acc, err := q.New(tx).GetCalendarAccount(ctx, pgUUID(p.AccountID))
+			if err != nil {
+				return nil, fmt.Errorf("load calendar account: %w", err)
+			}
+			provider = acc.Provider
+		}
+		if e := calendar.CheckClientUpdate(p.Calendar, n.Calendar, provider); e != nil {
 			return nil, e
 		}
 		if n.Color != p.Color {

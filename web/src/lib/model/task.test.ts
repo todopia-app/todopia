@@ -5,6 +5,7 @@ import { isValidKey } from "../core/order";
 import { atWallTime, instantOf, parseIsoDate } from "../core/time";
 import {
   cleanTitle,
+  closedSet,
   closeTask,
   createTask,
   endSortKey,
@@ -27,7 +28,6 @@ import {
   taskDepth,
   taskSubtreeHeight,
   trashTask,
-  wontDoOnly,
 } from "./task";
 import { fakeEngine } from "../../../test/commands-fixtures";
 import { cover, covered, list, reminder, reminders, repeating, task, ts } from "../../../test/sync-fixtures";
@@ -190,15 +190,19 @@ describe("isClosed / isWontDo / closeTask (Won't do 2026-11-22)", () => {
     expect(paths(m)).toContain("status");
   });
 
-  it("wontDoOnly: every live non-note task is won't do, and one is; notes, gone and trashed tasks aside", () => {
+  it("closedSet: won't do when every live non-note task is, closed when every one is closed, else undefined; notes, gone and trashed tasks aside", () => {
     const w = task("w", { status: TaskStatus.WONT_DO });
+    const d = task("d", { status: TaskStatus.DONE });
     const n = task("n", { status: TaskStatus.NOTE });
-    expect(wontDoOnly([w, task("w2", { status: TaskStatus.WONT_DO })])).toBe(true);
-    expect(wontDoOnly([w, n, undefined, task("x", { deletedAt: ts(1) })])).toBe(true);
-    expect(wontDoOnly([w, task("d", { status: TaskStatus.DONE })])).toBe(false);
-    expect(wontDoOnly([w, task("t")])).toBe(false);
-    expect(wontDoOnly([n, undefined])).toBe(false);
-    expect(wontDoOnly([])).toBe(false);
+    expect(closedSet([w, task("w2", { status: TaskStatus.WONT_DO })])).toBe("wont_do");
+    expect(closedSet([w, n, undefined, task("x", { deletedAt: ts(1) })])).toBe("wont_do");
+    expect(closedSet([w, d])).toBe("closed");
+    expect(closedSet([d, w])).toBe("closed");
+    expect(closedSet([d, n])).toBe("closed");
+    expect(closedSet([w, task("t")])).toBeUndefined();
+    expect(closedSet([task("t"), d])).toBeUndefined();
+    expect(closedSet([n, undefined])).toBeUndefined();
+    expect(closedSet([])).toBeUndefined();
   });
 });
 

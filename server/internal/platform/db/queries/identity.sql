@@ -140,9 +140,10 @@ DELETE FROM member WHERE workspace_id = $1;
 DELETE FROM workspace WHERE id = $1;
 
 -- name: EnqueueUserCalendarRevocations :execrows
--- The user's calendar refresh tokens into the revocation outbox (ADR 0045), before their accounts go.
+-- The user's Google calendar tokens into the revocation outbox (ADR 0045), before their accounts go. A calendar link
+-- and an iCloud password cannot be revoked from here: they go with the account (ADR 0084).
 INSERT INTO calendar_revocation (account_id, provider, refresh_token, token_key_id)
-SELECT account_id, provider, refresh_token, token_key_id FROM calendar_account_secret WHERE user_id = $1;
+SELECT account_id, provider, refresh_token, token_key_id FROM calendar_account_secret WHERE user_id = $1 AND provider = 'google';
 
 -- name: EnqueueUserSubscriptionCancels :execrows
 -- The user's billed Paddle subscriptions into the cancel outbox (billing drains it after the commit: the account is

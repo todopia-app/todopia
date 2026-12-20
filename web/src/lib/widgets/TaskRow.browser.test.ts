@@ -6,9 +6,9 @@ import "../ui/tokens.css";
 import { ListKind, Op, TaskStatus } from "../core/pb/todopia/sync/v1/entities_pb";
 import { commandDefs, createCommands, createRegistry, isApplePlatform, loadDuplicate } from "../commands";
 import { fakeContext, fakeEngine } from "../../../test/commands-fixtures";
-import { covered, list, repeating, task, ts } from "../../../test/sync-fixtures";
+import { list, repeating, task, ts } from "../../../test/sync-fixtures";
 import type { Subject } from "../commands";
-import TaskRow, { setMenuEntries, taskMenuEntries } from "./TaskRow.svelte";
+import TaskRow from "./TaskRow.svelte";
 
 const mod = isApplePlatform() ? "Meta" : "Control";
 
@@ -254,32 +254,6 @@ describe("TaskRow repeat (M5b)", () => {
     }
   });
 
-  it("taskMenuEntries: a series row offers Skip (its current occurrence, A19); an occurrence passes it and adds Edit separately", () => {
-    const t = repeating("t1", "FREQ=DAILY", "2026-11-16");
-    const ids = (e: ReturnType<typeof taskMenuEntries>) => e.filter((x) => "id" in x).map((x) => x.id);
-    expect(ids(taskMenuEntries(t)).slice(0, 6)).toEqual(["task.startRename", "task.newSubtask", "task.duplicate", "task.toggleDone", "task.toggleWontDo", "task.skipOccurrence"]);
-    expect(ids(taskMenuEntries(t))).not.toContain("task.detachOccurrence");
-    expect(taskMenuEntries(t).find((e) => "id" in e && e.id === "task.skipOccurrence")).toEqual({ id: "task.skipOccurrence", args: { id: "t1" } });
-    expect(ids(taskMenuEntries(task("p", { title: "plain" })))).not.toContain("task.skipOccurrence");
-    expect(ids(taskMenuEntries(repeating("d", "FREQ=DAILY", "2026-11-16", { status: TaskStatus.DONE })))).not.toContain("task.skipOccurrence");
-    expect(taskMenuEntries(t).find((e) => "id" in e && e.id === "task.toggleDone")).toEqual({ id: "task.toggleDone", args: { id: "t1" } });
-    const e = taskMenuEntries(t, "2026-11-18");
-    expect(ids(e)).toEqual(expect.arrayContaining(["task.skipOccurrence", "task.detachOccurrence"]));
-    for (const id of ["task.duplicate", "task.toggleDone", "task.toggleWontDo", "task.delete", "task.skipOccurrence", "task.detachOccurrence"]) {
-      expect(e.find((x) => "id" in x && x.id === id)).toMatchObject({ args: { id: "t1", occurrence: "2026-11-18" } });
-    }
-  });
-
-  it("taskMenuEntries: Set cover… after Delete and before the Priority header; Remove cover and Use list cover after it, the menu dropping the unavailable (task cover A15, list covers)", () => {
-    const names = (e: ReturnType<typeof taskMenuEntries>) => e.map((x) => ("id" in x ? (x.id === "task.setPriority" ? "priority" : x.id) : x.header));
-    const plain = names(taskMenuEntries(task("p", { title: "plain" })));
-    expect(plain.slice(plain.indexOf("task.delete"))).toEqual(["task.delete", "task.pickCover", "task.removeCover", "task.useListCover", "Priority", "priority", "priority", "priority", "priority"]);
-    const withCover = taskMenuEntries(covered("c"));
-    expect(names(withCover).slice(names(withCover).indexOf("task.delete"), names(withCover).indexOf("Priority"))).toEqual(["task.delete", "task.pickCover", "task.removeCover", "task.useListCover"]);
-    expect(withCover.find((x) => "id" in x && x.id === "task.removeCover")).toEqual({ id: "task.removeCover", args: { id: "c" } });
-    expect(withCover.find((x) => "id" in x && x.id === "task.pickCover")).toEqual({ id: "task.pickCover", args: { id: "c" } });
-  });
-
   it("a title click or double-click with ⌘ / Ctrl or Shift opens nothing (it is the selection's, ADR 0023)", async () => {
     const onopen = vi.fn();
     const s = await setup({ onopen });
@@ -291,31 +265,13 @@ describe("TaskRow repeat (M5b)", () => {
     expect(onopen).not.toHaveBeenCalled();
   });
 
-  it("setMenuEntries: Complete, Won't do, Duplicate, Move to list…, Move to backlog, both Convert commands, Delete in their set forms, then Priority with the four priorities unchecked", () => {
-    const items = [{ id: "a" }, { id: "r", occurrence: "2026-11-20" }];
-    // Selection items shed their `surface` and `key`: the set forms take subjects.
-    const entries = setMenuEntries(items.map((i) => ({ ...i, surface: "calendar", key: "x" })) as Subject[]);
-    expect(entries).toEqual([
-      { id: "task.toggleDone", args: { items } },
-      { id: "task.toggleWontDo", args: { items } },
-      { id: "task.duplicate", args: { items } },
-      { id: "task.pickList", args: { items } },
-      { id: "task.toggleBacklog", args: { items } },
-      { id: "task.toNote", args: { items } },
-      { id: "task.toTask", args: { items } },
-      { id: "task.delete", args: { items } },
-      { header: "Priority" },
-      ...[3, 2, 1, 0].map((priority) => ({ id: "task.setPriority", args: { items, priority } })),
-    ]);
-  });
-
   it("with a group the row's menu acts on the set: the set titles, no Rename, and choosing one runs its set form", async () => {
     const group = [{ id: "t1" }, { id: "t2" }, { id: "t3" }];
     const s = await setup({ group });
     await userEvent.click(s.screen.getByRole("button", { name: "Buy a gift" }), { button: "right" });
     const shown = [...document.querySelectorAll('[role="menuitem"] .label, [role="menuitemradio"] .label')].map((el) => el.textContent?.trim() ?? "");
     // Convert to task has no note in the set to act on: the menu drops it.
-    expect(shown.slice(0, 7)).toEqual(["Complete 3 tasks", "Mark 3 tasks won't do", "Duplicate 3 tasks", "Move 3 tasks to list…", "Move 3 tasks to backlog", "Convert 3 tasks to notes", "Delete 3 tasks"]);
+    expect(shown.filter((t) => !t.startsWith("Priority: "))).toEqual(["Complete 3 tasks", "Mark 3 tasks won't do", "Duplicate 3 tasks", "Move 3 tasks to list…", "Move 3 tasks to backlog", "Convert 3 tasks to notes", "Delete 3 tasks"]);
     expect(shown).not.toContain("Rename");
     expect(document.querySelector('[role="menuitemradio"][aria-checked="true"]')).toBeNull();
     await userEvent.click(s.screen.getByRole("menuitem", { name: "Delete 3 tasks" }));
@@ -335,7 +291,7 @@ describe("TaskRow add subtask (add-subtask spec 2026-11-20)", () => {
     expect(s.ctx.ui.focus).toHaveBeenCalledWith({ kind: "newSubtask", parentId: "t1" });
   });
 
-  it("the row menu offers Add subtask after Rename and runs it", async () => {
+  it("the row menu offers Add subtask and runs it", async () => {
     const s = await setup();
     await userEvent.click(s.screen.getByRole("button", { name: "Buy a gift" }), { button: "right" });
     await userEvent.click(s.screen.getByRole("menuitem", { name: "Add subtask" }));
@@ -414,21 +370,22 @@ describe("TaskRow duplicate (duplicate tasks spec §5.1)", () => {
   beforeAll(() => loadDuplicate());
   const labels = () => [...document.querySelectorAll('[role="menuitem"] .label, [role="menuitemradio"] .label')].map((el) => el.textContent?.trim() ?? "");
 
-  it("the row menu offers Duplicate after Rename and Add subtask, and runs task.duplicate {id}", async () => {
+  it("the row menu offers Duplicate in its quick bar, Delete last, and runs task.duplicate {id}", async () => {
     const s = await setup();
     await userEvent.click(s.screen.getByRole("button", { name: "Buy a gift" }), { button: "right" });
     const shown = labels();
-    expect(shown.slice(shown.indexOf("Rename"), shown.indexOf("Rename") + 3)).toEqual(["Rename", "Add subtask", "Duplicate"]);
+    expect(shown.slice(0, 3)).toEqual(["Complete", "Won't do", "Duplicate"]);
+    expect(shown.at(-1)).toBe("Delete task");
     await userEvent.click(s.screen.getByRole("menuitem", { name: "Duplicate" }));
     expect(s.run).toHaveBeenCalledWith("task.duplicate", { id: "t1" });
   });
 
-  it('a member\'s set menu offers "Duplicate 3 tasks" after Complete and Won\'t do', async () => {
+  it('a member\'s set menu offers "Duplicate 3 tasks" in its quick bar', async () => {
     const group = [{ id: "t1" }, { id: "t2" }, { id: "t3" }];
     const s = await setup({ group });
     await userEvent.click(s.screen.getByRole("button", { name: "Buy a gift" }), { button: "right" });
     const shown = labels();
-    expect(shown[shown.indexOf("Mark 3 tasks won't do") + 1]).toBe("Duplicate 3 tasks");
+    expect(shown.at(-1)).toBe("Delete 3 tasks");
     await userEvent.click(s.screen.getByRole("menuitem", { name: "Duplicate 3 tasks" }));
     expect(s.run).toHaveBeenCalledWith("task.duplicate", { items: group });
   });
@@ -543,6 +500,10 @@ describe("TaskRow note (notes spec §5.2)", () => {
     await userEvent.click(s.screen.getByRole("button", { name: "Ideas" }), { button: "right" });
     await expect.element(s.screen.getByRole("menuitem", { name: "Convert to task" })).toBeVisible();
     expect(document.querySelector('[role="group"][aria-label="Priority"]')).toBeNull();
+    // No state and no priority, so no quick bar: the edits, where it goes, Delete.
+    expect(document.querySelector('[role="group"][aria-label="Quick actions"]')).toBeNull();
+    await expect.element(s.screen.getByRole("menuitem", { name: "Duplicate" })).toBeVisible();
+    expect(document.querySelectorAll('[role="separator"]')).toHaveLength(2);
   });
 });
 

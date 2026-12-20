@@ -3,11 +3,12 @@ import { existsSync } from "node:fs";
 import { dirname, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import { sleep, startServerHarness } from "../test/server-harness";
+import { startFakeCalendars } from "./fake-calendars";
 import { startFakeMetno } from "./fake-metno";
 import { FAKE_MICROSOFT_ID, FAKE_MICROSOFT_SECRET, startFakeMicrosoft } from "./fake-microsoft";
 import { FAKE_UMAMI_WEBSITE, startFakeUmami } from "./fake-umami";
 import { startFakeUnsplash } from "./fake-unsplash";
-import { AUTH_ORIGIN, AUTH_PORT, DATABASE_URL_ENV, FAKE_METNO_ORIGIN, FAKE_MICROSOFT_ORIGIN, FAKE_UMAMI_ORIGIN, FAKE_UNSPLASH_KEY, FAKE_UNSPLASH_ORIGIN, MAIL_FILE_ENV, PUSH_FILE_ENV, S3_INFO_ENV, SERVER_BIN_ENV, WORKER_BIN_ENV } from "./stack";
+import { AUTH_ORIGIN, AUTH_PORT, DATABASE_URL_ENV, FAKE_CALENDARS_ORIGIN, FAKE_METNO_ORIGIN, FAKE_MICROSOFT_ORIGIN, FAKE_UMAMI_ORIGIN, FAKE_UNSPLASH_KEY, FAKE_UNSPLASH_ORIGIN, MAIL_FILE_ENV, PUSH_FILE_ENV, S3_INFO_ENV, SERVER_BIN_ENV, WORKER_BIN_ENV } from "./stack";
 
 // Global setup of the `auth` Playwright project: the real Go server + Postgres (test/server-harness)
 // plus a Vite preview of the normal build that proxies /api and /sync to that server. It serves the
@@ -40,6 +41,8 @@ export default async function setup(): Promise<() => Promise<void>> {
     cleanups.push(fake.stop);
     const metno = await startFakeMetno();
     cleanups.push(metno.stop);
+    const calendars = await startFakeCalendars();
+    cleanups.push(calendars.stop);
     const umami = await startFakeUmami();
     cleanups.push(umami.stop);
     const microsoft = await startFakeMicrosoft();
@@ -51,6 +54,11 @@ export default async function setup(): Promise<() => Promise<void>> {
         TP_UNSPLASH_ACCESS_KEY: FAKE_UNSPLASH_KEY,
         TP_UNSPLASH_API_BASE: FAKE_UNSPLASH_ORIGIN,
         TP_METNO_BASE_URL: `${FAKE_METNO_ORIGIN}/weatherapi`,
+        // Calendar links (ADR 0084): read from the fake host, checked every second so a change arrives within a test.
+        TP_CALENDAR_TOKEN_KEY: `k1:${Buffer.alloc(32, 7).toString("base64")}`,
+        TP_CALENDAR_LINK_BASE: FAKE_CALENDARS_ORIGIN,
+        TP_CALENDAR_ICLOUD_BASE: FAKE_CALENDARS_ORIGIN,
+        TP_CALENDAR_POLL: "1s",
         // The funnel's goals (funnel analytics spec §5.2) go to the fake Umami.
         TP_UMAMI_URL: FAKE_UMAMI_ORIGIN,
         TP_UMAMI_WEBSITE_ID: FAKE_UMAMI_WEBSITE,

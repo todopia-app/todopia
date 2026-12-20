@@ -163,6 +163,7 @@ main-thread time is the sensitive figure):
 | A28 | **CSP**: `img-src 'self' https://images.unsplash.com blob: data:` in the Caddyfile (and its test), added with the feature | F5: hotlinked covers are blocked in production otherwise; `blob:` serves the uploader's local preview (M5d) | None |
 | A29 | **The picker is a lazy chunk** `cover-picker` (limit 6 KB gz), preloaded when the editor's `⋯` menu opens; the strip lives in the `task-editor` chunk; the shell gains only the cover's styles and a 20-line style helper (≤ 0.6 KB gz) | Shell headroom ≈ 1.9 KB (F7) | If the shell measure exceeds 0.6 KB: use the HANDOFF's reserve levers (sidebar tree keys, `TagGroupRow`) |
 | A30 | **Covers in `⌘K` task rows and search results: none** in v1 | The palette and results are lists for finding; a thumbnail there adds network and decode for no navigation value | Users who recognise tasks by their photo; additive later |
+| A31 | **A task's picker opens on its title** (owner, 2026-12-20): the field is filled with the title as a query (`model/cover-query`: links dropped, white space and newlines collapsed, trimmed, cut to the proxy's 100 runes by whole code points; fewer than two characters = the empty query), its text selected so typing replaces it, and that one search is sent at once (no debounce, A21 is for typing). The title is read once at open: a rename while the picker is open leaves the field alone. When the title finds nothing (Unsplash searches in English, so many titles do), the editorial grid loads beneath a quiet line "Nothing found for “title”" and the field keeps its text; this is the automatic first search only (a typed search that finds nothing says "No photos for “q”" as before), and a failed request keeps its error with no second request. What the person types wins: a stale answer is dropped (`seq`), and once they typed no fallback is sent. No translation and no automatic choice of a photo: the owner dropped the idea of automatic covers | A fitting cover is one click away without typing; the proxy, its cache and quota are unchanged (one extra request only when the title finds nothing) | The fallback costs a second request on a miss (a Russian title always misses); a title that finds irrelevant photos shows them (the person edits the field) |
 
 ### 3.3 Implementation amendments (2026-11-18)
 
@@ -213,8 +214,10 @@ CSS contract (shell; `features/calendar/Card.svelte`, `HeaderLanes.svelte`, `wid
 
 1. "Set cover…" (`⌘K`, the row's context menu or `⋯`, the editor's `⋯`) → `task.pickCover {id}` opens the task's
    editor (compact unless the full one is open) and the picker popover anchored to the editor's top (A16).
-2. The picker shows the editorial grid (A19) — tiles paint each photo's `color` at once, the 200 px rendition on top.
-   Typing searches after 400 ms (A21); `Esc` closes the picker (the editor stays).
+2. For a task the picker opens on its title (A31): the field holds the title, selected, and the photos for it load at
+   once. A list's picker, and a task whose title is empty or one character, open on the editorial grid (A19) instead.
+   Tiles paint each photo's `color` at once, the 200 px rendition on top. Typing searches after 400 ms (A21);
+   `Esc` closes the picker (the editor stays).
 3. Hover or focus on a tile shows "Photo by *Name*" (A18). Click / `Enter` on a tile → `task.setCover {id, cover}`
    with `source = UNSPLASH`, `ref = urls.raw`, `photo_id`, `color`, `author_name`, `author_username`, focal 50 / 50.
    The editor's strip, the cards and the row show it in the same frame (the store change); one undo step.
@@ -451,6 +454,7 @@ and use the HANDOFF's reserve levers.
 | `server/internal/api/coverapi/` | 6 api | new (+ `AGENTS.md`, layering table, router) |
 | `deploy/Caddyfile`, `deploy/test-caddy.sh` | — | `img-src` |
 | `web/src/lib/model/cover.ts` | 3 model | new |
+| `web/src/lib/model/cover-query.ts` | 3 model | new (A31): a task's title as the picker's first query |
 | `web/src/lib/sync/photos.ts` | 2 sync | new |
 | `web/src/lib/commands` | 4 | three commands, `taskMenuEntries` |
 | `web/src/lib/ui/tokens.css` | 2 ui | `--cover-dim` |

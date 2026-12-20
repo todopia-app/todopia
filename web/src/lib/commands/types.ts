@@ -204,9 +204,10 @@ export interface UiPorts {
    * (Rename on a task the sidebar hides, 2026-11-22). `occurrence` (ADR 0017): the editor shows that occurrence of
    * a repeating task (its checkbox completes it); the task's fields stay the series'. `cover`
    * (task cover A16): the editor opens its cover picker; each such request counts, so a second one
-   * on the open editor opens it again.
+   * on the open editor opens it again. `subtask` (`task.newSubtask`): its "Add subtask" field takes
+   * the focus, counted the same way.
    */
-  openEditor(o: { id: string; mode: EditorMode; focus?: boolean | "title"; occurrence?: string; cover?: boolean }): void;
+  openEditor(o: { id: string; mode: EditorMode; focus?: boolean | "title"; occurrence?: string; cover?: boolean; subtask?: boolean }): void;
   closeEditor(): void;
   /** The open editor's target, `null` when closed. */
   editor(): { id: string; mode: EditorMode; occurrence?: string } | null;
@@ -410,10 +411,16 @@ export interface CommandContext {
   access: { readonly current: Access };
 }
 
-/** `retryAfter` (seconds) is the server's wait for `rate_limited`, for `messageFor(error, retryAfter)`. */
+/** A way to add a calendar: one per service (ADR 0084). */
+export type CalendarSource = "google" | "outlook" | "icloud" | "link";
+
+/**
+ * `retryAfter` (seconds) is the server's wait for `rate_limited`, for `messageFor(error, retryAfter)`; `detail` a command's
+ * own code (a refused calendar link's).
+ */
 export type EffectOutcome =
   | { ok: true }
-  | { ok: false; error: AuthErrorCode | NotifyError | "cancelled"; retryAfter?: number };
+  | { ok: false; error: AuthErrorCode | NotifyError | "cancelled"; retryAfter?: number; detail?: string };
 
 /**
  * `data`: one undo step; the runner computes `inverse` when it is absent. `coalesce` (ADR 0008):
@@ -527,7 +534,8 @@ export interface CommandArgs {
   /** Convert to task: the note, or each note of the set, becomes a to-do (backlog under a backlog parent). */
   "task.toTask": { id: string } | SubjectSet;
   "task.setPriority": ({ id: string } | SubjectSet) & { priority: Priority };
-  "task.open": { id: string; mode?: EditorMode; occurrence?: string };
+  /** `subtask`: ready to type a new subtask (the sidebar's answer to `task.newSubtask` on a task without a row). */
+  "task.open": { id: string; mode?: EditorMode; occurrence?: string; subtask?: true };
   /** Internal (M5c A21): a notification's click — home, the calendar at its day, the full editor; a stale occurrence is dropped. */
   "task.reveal": { id: string; occurrence?: string };
   "task.expandEditor": void;
@@ -664,6 +672,8 @@ export interface CommandArgs {
   "calendar.dayProgressDays": { todayOnly: boolean };
   /** Shade Saturday and Sunday or not: the synced `highlight_weekends` (ADR 0011: not undoable). */
   "calendar.toggleWeekends": void;
+  /** Draw the calendar's grid lines clearly or quietly: the synced `stronger_grid` (ADR 0011: not undoable). */
+  "calendar.toggleStrongerGrid": void;
   /** Hide the night or show it: the synced `night_hidden` (ADR 0011: not undoable). */
   "calendar.toggleNight": void;
   /** `{start, end}` minutes of day, both ends of the hidden range in one step; without arguments (`⌘K`) opens Settings → Calendar. Not undoable. */
@@ -752,8 +762,17 @@ export interface CommandArgs {
   "onboarding.open": void;
   /** Marks the welcome tour closed (`user_settings.onboarding_pending` cleared); run first by every way of closing it. */
   "onboarding.done": void;
-  /** Goes to the server's connect route (Google's consent); an effect: the data arrives through sync. */
-  "calendars.connect": void;
+  /**
+   * Adds a calendar (ADR 0084): Google goes to the server's connect route (its consent), absent means Google; Outlook and
+   * any other calendar by its link, and iCloud, open the Calendars window on their form. An effect: the data arrives through sync.
+   */
+  "calendars.connect": { provider?: CalendarSource } | void;
+  /** Internal: the form's link, read and connected by the server; with `account` it replaces that link. */
+  "calendars.addLink": { url: string; account?: string };
+  /** Internal: the form's Apple Account and app-specific password (ADR 0084); one that is connected gets the new password. */
+  "calendars.connectICloud": { email: string; password: string };
+  /** A calendar link's name (the other services name their calendars themselves). */
+  "calendars.rename": { id: string; name: string };
   /** A calendar's switch; the title says what it does ("Show calendar: X" / "Hide calendar: X"). */
   "calendars.toggle": { id: string };
   /** That calendar shown, every other of every account hidden (`⌥`-click in the window). */
