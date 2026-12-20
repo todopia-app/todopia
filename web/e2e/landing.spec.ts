@@ -721,7 +721,7 @@ test("the demo's tabs: the live app plays the picked one and goes on from it, an
   await expect(app.locator("html")).toHaveAttribute("data-theme", "forest");
   await tab("Covers").click();
   await expect(stage.locator("iframe.on")).toHaveAttribute("src", /scene=covers&theme=forest(&|$)/, { timeout: 15000 });
-  await expect(page.locator("#assistant").getByRole("link", { name: "Connect yours in a minute" })).toHaveAttribute("href", "/ai");
+  await expect(page.locator("#assistant").getByRole("link", { name: "Connect your AI in a minute" })).toHaveAttribute("href", "/ai");
 });
 
 test("the demo's tabs go on by themselves on the screen, never scroll the page, and stand still with reduced motion", async ({ page }) => {

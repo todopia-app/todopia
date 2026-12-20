@@ -1249,20 +1249,6 @@ section.chapter-left > .lead {
 
 .fx-ai {
   margin-top: 18px;
-  color: var(--muted-foreground);
-  font-size: 18px;
-}
-
-.fx-ai a {
-  color: var(--foreground);
-  font-weight: 500;
-  text-decoration: underline;
-  text-decoration-color: color-mix(in oklab, var(--foreground) 35%, transparent);
-  text-underline-offset: 4px;
-}
-
-.fx-ai a:hover {
-  text-decoration-color: var(--foreground);
 }
 
 .fx-marks {
