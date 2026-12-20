@@ -208,3 +208,28 @@ synthetic: built from the documented columns, no person's data.
   and Todoist's runs not seeing each other.
 - **API:** both routes, several files, `modified`, every error.
 - **Web:** the choice, the steps, several files, the texts per app; e2e: a Todoist file through the real app.
+
+## 12. Decisions made without the owner
+
+The owner was away and asked for the work to be finished without their answers (2026-12-20). Each call takes the safest
+reading for a person's data; all of them can be changed later.
+
+| Decision | Instead of | Why |
+|---|---|---|
+| Files now, the API later (§2, §9) | an app registered at Todoist first | needs nothing from the owner or from Todoist |
+| ZIP, one CSV or several at once (§2) | the ZIP only | the free plan has no backups |
+| A section is a nested list; an Inbox section is dropped and reported (§3) | dropping all sections, as TickTick's columns | the structure is the person's |
+| A task that cannot be completed is a note, with a date a task (§3) | always a note | a note would lose the date |
+| What has no field stays in the description as text (§3) | only a line in the report | the person finds it on the task |
+| Only labels at the end of a title become tags (§3) | every `@word` | a title is never cut in the middle |
+| A date without a year only within six months of the file's day (§4) | always this year's | far from it the year would be a guess |
+| Only repeats that name all their dates; the rest keep their text, without a date (§4) | starting them on the day of the file | a wrong rhythm is a silent change |
+| Reminders are reported, not imported (§4) | reading `REMINDER_OFFSET` as minutes | its unit is not documented |
+| Equal name and place means the same task (§6) | importing it again | no duplicates; the report says what the count means |
+| What was deleted here does not come back (§6) | bringing it back | deleting was the person's choice |
+| The newer of two files of one project (§5) | both | no duplicates |
+| TickTick stays the first choice in Settings → Import (§8) | asking first | nothing changes for its people |
+| The welcome tour and the README still name only TickTick | changing them here | the landing's session is changing the public words |
+
+**Missing, and only the owner can give it:** a real backup and a real project CSV (§10), and later an app registered at
+Todoist (§9). Nothing built here waits for either.
