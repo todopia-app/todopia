@@ -190,7 +190,7 @@ func (s *session) Calendars(ctx context.Context) ([]model.Calendar, error) {
 			if x.Type.Calendar == nil || !x.events() {
 				continue
 			}
-			c := model.Calendar{ProviderID: u.Path, Name: text.Name(x.Name), Color: text.Hue(strings.TrimSpace(x.Color)),
+			c := model.Calendar{ProviderID: u.Path, Name: text.Name(x.Name), Color: hueOf(x.Color),
 				Zone: ical.ZoneOf([]byte(x.Timezone)), Selected: x.Type.Shared == nil, Access: calendar.AccessOwner}
 			if c.Name == "" {
 				c.Name = "Calendar"
@@ -205,6 +205,16 @@ func (s *session) Calendars(ctx context.Context) ([]model.Calendar, error) {
 		}
 	}
 	return out, nil
+}
+
+// hueOf is the list hue of a calendar's colour ("#rrggbbaa"): Apple's own red leans to pink by its angle, yet Calendar
+// shows it, and names it, red.
+func hueOf(color string) string {
+	color = strings.TrimSpace(color)
+	if strings.HasPrefix(strings.ToUpper(color), "#FF2968") {
+		return "red"
+	}
+	return text.Hue(color)
 }
 
 // Events reads a calendar: what changed since the cursor (a WebDAV sync token), or, without one or when Apple no

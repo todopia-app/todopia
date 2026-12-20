@@ -83,7 +83,7 @@ func TestCalendars(t *testing.T) {
 	if c := cals[0]; c.Name != "Home & family" || c.Color != "blue" || !c.Selected || c.Access != calendar.AccessOwner || c.ProviderID != "/4242/calendars/home/" {
 		t.Errorf("own: %+v", c)
 	}
-	if c := cals[1]; c.Selected || c.Access != calendar.AccessReader || c.Color != "red" && c.Color != "pink" {
+	if c := cals[1]; c.Selected || c.Access != calendar.AccessReader || c.Color != "red" {
 		t.Errorf("shared: %+v", c)
 	}
 }
