@@ -58,14 +58,15 @@ test("a timed task shows at its time, an all-day task in the header, and overlap
   expect(call.y + call.height - column.y).toBeGreaterThanOrEqual(660 - 3);
   expect(call.y + call.height - column.y).toBeLessThanOrEqual(660 + 0.5);
   expect(review.y - column.y).toBeCloseTo(630, 0);
-  // Inside today's column, in a cascade (UX polish 2026-11-19): Call from the left edge, Review from the
-  // middle; both run to the same right edge, Review on top, so Call's top half hour shows it whole.
+  // Inside today's column, in a cascade (ADR 0082): Call from the left edge, Review a step in from it, so Call
+  // keeps most of its width; both run to the same right edge, Review on top, so Call's top half hour shows it whole.
   for (const b of [call, review]) {
     expect(b.x).toBeGreaterThanOrEqual(column.x);
     expect(b.x + b.width).toBeLessThanOrEqual(column.x + column.width);
   }
   expect(call.width).toBeGreaterThan(column.width * 0.9);
-  expect(review.x).toBeCloseTo(call.x + call.width / 2, 0);
+  expect(review.x).toBeGreaterThan(call.x);
+  expect(review.x).toBeLessThan(call.x + call.width / 2);
   expect(Math.abs(review.x + review.width - (call.x + call.width))).toBeLessThanOrEqual(1);
   // Where they overlap, Review is on top: it comes later in its day's DOM (same stacking level).
   const order = await dayColumn(page, today).evaluate((el) => [...el.querySelectorAll(".card")].map((c) => c.textContent ?? ""));

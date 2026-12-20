@@ -136,8 +136,9 @@ test("a touch scroll over the lists selects and clears nothing, and a tap select
 
   // A tap on the header of the lists (inside the surface, not a task) clears it.
   const header = await page.evaluate(() => {
-    const r = document.querySelector("aside h2")!.getBoundingClientRect();
-    return { x: r.left + r.width / 2, y: r.top + r.height / 2 };
+    document.querySelector("aside .list")!.scrollTop = 0; // the header scrolls with the lists
+    const r = document.querySelector("aside .head-box")!.getBoundingClientRect();
+    return { x: r.left + 3, y: r.top + 3 }; // beside the search field
   });
   await tap(cdp, header.x, header.y);
   await expect.poll(() => selectedKey(page)).toBeNull();

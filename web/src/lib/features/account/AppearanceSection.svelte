@@ -84,9 +84,7 @@
   </Group>
   <Group label="Icon" disabled={!loaded}>
     <div class="with-preview">
-      <Row label="App icon" hint={choice.theme ? "Tab and home screen icon." : "Tab icon follows your theme; home screen uses the light one."}>
-        {#snippet children()}{/snippet}
-      </Row>
+      <Row label="App icon" hint={choice.theme ? "Tab and home screen icon." : "Tab icon follows your theme; home screen uses the light one."} />
       <AppIconPicker
         value={shownAppIcon}
         {choice}

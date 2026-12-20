@@ -907,6 +907,7 @@ test("the wheel over the demo scrolls the page until a press inside; Esc gives i
   await page.mouse.click(b2.x + 40, b2.y + b2.height * 0.6);
   await expect(box).toHaveClass(/engaged/);
   await expectRevealed(page);
+  await atRest(page);
   [p, c] = [await pageTop(), await calendarTop()];
   const b3 = (await box.boundingBox())!;
   await page.mouse.move(b3.x + b3.width * 0.4, b3.y + b3.height * 0.6);

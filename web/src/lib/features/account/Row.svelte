@@ -17,7 +17,8 @@
     hint?: string;
     stack?: boolean;
     as?: "div" | "label";
-    children: Snippet<[{ labelId: string; hintId: string | undefined }]>;
+    /** The control; none where what the row names stands under it. */
+    children?: Snippet<[{ labelId: string; hintId: string | undefined }]>;
   } = $props();
   const id = $props.id();
 </script>
@@ -27,7 +28,7 @@
     <span class="label" id="{id}-label">{label}</span>
     {#if hint}<span class="hint" id="{id}-hint">{hint}</span>{/if}
   </span>
-  <span class="control">{@render children({ labelId: `${id}-label`, hintId: hint ? `${id}-hint` : undefined })}</span>
+  {#if children}<span class="control">{@render children({ labelId: `${id}-label`, hintId: hint ? `${id}-hint` : undefined })}</span>{/if}
 {/snippet}
 
 <!-- Two branches, not `<svelte:element>`: its runtime helper would land in the shell's shared chunk. -->

@@ -301,6 +301,9 @@ export async function holdSync(page: Page): Promise<void> {
 /** The list sidebar. */
 export const sidebar = (page: Page) => page.getByRole("complementary", { name: "Lists" });
 
+/** A press on a neutral spot of the sidebar: the header's own edge, beside its search field. */
+export const pressBeside = (page: Page) => sidebar(page).locator(".head-box").click({ position: { x: 3, y: 3 } });
+
 export type Grouping = "List" | "Priority" | "Tag";
 const GROUPING_TITLE: Record<Grouping, string> = { List: "Lists", Priority: "Priority", Tag: "Tags" };
 

@@ -79,7 +79,7 @@ test("a goal: create with a start, log past a milestone, link a task, reload, de
   const task = `Video ${today} #1`;
   let editor = await openCard(page, task);
   await editor.getByRole("button", { name: "Goal: None" }).click();
-  await page.getByRole("menuitemradio", { name: TITLE }).click();
+  await page.getByRole("option", { name: TITLE }).click();
   await expect(editor.getByRole("button", { name: `Goal: ${TITLE}` })).toBeVisible();
   await page.keyboard.press("Escape");
   await expect(editor).toHaveCount(0);

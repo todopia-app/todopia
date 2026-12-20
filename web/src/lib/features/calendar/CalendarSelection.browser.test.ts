@@ -26,7 +26,7 @@ describe("Calendar selection set (multi-select)", () => {
   const bar = (m: { el: HTMLElement }, key: string) => m.el.querySelector<HTMLElement>(`.bar[data-key="${CSS.escape(key)}"]`)!;
   const ringColor = () => {
     const probe = document.createElement("i");
-    probe.style.color = "var(--selection-ring)";
+    probe.style.color = "color-mix(in oklch, var(--selection-ring) 58%, transparent)";
     document.body.append(probe);
     const c = getComputedStyle(probe).color;
     probe.remove();
@@ -502,7 +502,7 @@ describe("Calendar selection by pointer (multi-select)", () => {
     expect(b.textContent!.trim()).toBe(formatDay(dateOfEpochDay(h), "header"));
     expect(b.tabIndex).toBe(-1);
     expect(b.hasAttribute("data-selection-own")).toBe(true);
-    expect(getComputedStyle(b).cursor).toBe("pointer");
+    expect(getComputedStyle(b).cursor).toMatch(/pointer$/); // a drawn hand with the system's behind it
     expect([...m.el.querySelectorAll<HTMLElement>(".date-cell button")].every((x) => x.tabIndex === -1)).toBe(true);
     // The calendar stays one Tab stop: a card (the first one) alone.
     const stops = [...m.el.querySelectorAll<HTMLElement>("button")].filter((x) => x.tabIndex === 0);

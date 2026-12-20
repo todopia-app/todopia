@@ -479,9 +479,10 @@ describe("Sidebar", () => {
     it("leaveSearch clears a query", async () => {
       const s = await setup([later("b1", "w", "a")], { mode: "backlog" });
       await userEvent.fill(s.field, "b1");
-      expect(s.scroller().hidden).toBe(true);
+      const gone = () => s.scroller().closest("[hidden]") !== null;
+      expect(gone()).toBe(true);
       s.sidebar.leaveSearch();
-      expect(s.scroller().hidden).toBe(false);
+      expect(gone()).toBe(false);
       await expect.element(s.field).toHaveValue("");
     });
 

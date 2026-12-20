@@ -121,8 +121,7 @@ test("the editor's title, priority and list chips change the task, and the sideb
   await expect(taskRow(page, "Birthday gift").locator("label").first()).toHaveAttribute("style", /--pop-red-ink/);
 
   await editor.getByRole("button", { name: "List: Inbox" }).click();
-  const picker = page.getByRole("dialog", { name: "Move to list…" });
-  await picker.getByRole("combobox", { name: "Filter lists" }).fill("work");
+  await page.getByRole("combobox", { name: "Filter lists…" }).fill("work");
   await page.keyboard.press("Enter");
   await expect(editor.getByRole("button", { name: "List: Work" })).toBeVisible();
   await expect.poll(() => outline(page)).toEqual(["Inbox", "Work", "• Birthday gift", "New list"]);
