@@ -109,6 +109,30 @@ type SourceEvent struct {
 	BusyOnly bool   `json:"busy_only,omitempty"`
 }
 
+// SetAllDay gives e the days from start to the day before endExclusive: at least its start day, at most
+// calendar.MaxSpanDays.
+func (e *SourceEvent) SetAllDay(start, endExclusive time.Time) {
+	last := endExclusive.AddDate(0, 0, -1)
+	if last.Before(start) {
+		last = start
+	}
+	if max := start.AddDate(0, 0, calendar.MaxSpanDays-1); last.After(max) {
+		last = max
+	}
+	e.AllDay, e.StartDate, e.EndDate = true, start.Format(time.DateOnly), last.Format(time.DateOnly)
+}
+
+// SetTimed gives e its instants and zone: the end at or after the start, at most calendar.MaxSpanDays later.
+func (e *SourceEvent) SetTimed(start, end time.Time, zone string) {
+	if end.Before(start) {
+		end = start
+	}
+	if max := start.Add(calendar.MaxSpanDays * 24 * time.Hour); end.After(max) {
+		end = max
+	}
+	e.Start, e.End, e.Zone = start.UTC(), end.UTC(), zone
+}
+
 // Occurrence is one expanded instance, ready to be written (its Event's ID is the occurrence id).
 type Occurrence struct {
 	calendar.Event

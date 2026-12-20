@@ -18,6 +18,9 @@ import (
 var (
 	// ErrInvalidGrant: the stored secret no longer opens the account; the person reconnects.
 	ErrInvalidGrant = errors.New("calendar provider: the grant is no longer valid")
+	// ErrRefused: the address answers, but not with the calendar (gone, forbidden, a web page). It may pass; when it
+	// lasts, the person gives a new one.
+	ErrRefused = errors.New("calendar provider: refused")
 	// ErrUnauthorized: the service refused an access token it gave.
 	ErrUnauthorized = errors.New("calendar provider: unauthorized")
 	// ErrRateLimited: too many requests; back off.
@@ -40,12 +43,12 @@ type Session interface {
 	Events(ctx context.Context, r EventsRequest) (EventsPage, error)
 }
 
-// EventsRequest names a calendar to read. Zone is its zone when the service gives none; BusyOnly marks
-// a free/busy calendar (its events have no titles); an empty Cursor asks for everything.
+// EventsRequest names a calendar to read. Zone is its zone when the service gives none, OwnerZone the
+// person's; BusyOnly marks a free/busy calendar (its events have no titles); an empty Cursor asks for everything.
 type EventsRequest struct {
-	CalendarID, Zone string
-	BusyOnly         bool
-	Cursor           string
+	CalendarID, Zone, OwnerZone string
+	BusyOnly                    bool
+	Cursor                      string
 }
 
 // EventsPage is a whole answer (every page of it).

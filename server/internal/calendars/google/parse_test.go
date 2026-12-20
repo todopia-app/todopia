@@ -7,6 +7,7 @@ import (
 	"unicode/utf8"
 
 	"todopia/server/internal/calendars/model"
+	"todopia/server/internal/calendars/text"
 	"todopia/server/internal/planner/calendar"
 )
 
@@ -327,7 +328,7 @@ func TestParseEdges(t *testing.T) {
 	if e := one(t, `{"id":"e1","status":"confirmed","summary":`+jsonString(strings.Repeat("ж", 600))+`,"start":{"date":"2026-12-01"},"end":{"date":"2026-12-02"}}`); utf8.RuneCountInString(e.Title) != 500 {
 		t.Fatalf("title runes = %d", utf8.RuneCountInString(e.Title))
 	}
-	if got := clip("a\x00b\xffc", 10); got != "ab�c" {
+	if got := text.Clip("a\x00b\xffc", 10); got != "ab�c" {
 		t.Fatalf("clip = %q", got)
 	}
 	for in, want := range map[string]string{
@@ -339,13 +340,13 @@ func TestParseEdges(t *testing.T) {
 		"<p>one<p>":                        "one",
 		`<a href=https://u.example>u</a>`:  "u (https://u.example)",
 	} {
-		if got := PlainText(in); got != want {
+		if got := text.PlainText(in); got != want {
 			t.Errorf("PlainText(%q) = %q, want %q", in, got, want)
 		}
 	}
 	// A cut that would split a three-byte rune backs off to the rune's start.
 	long := strings.Repeat("€", 3000) // 9 000 bytes
-	if got := PlainText(long); len(got) != 8190 || !utf8.ValidString(got) {
+	if got := text.PlainText(long); len(got) != 8190 || !utf8.ValidString(got) {
 		t.Fatalf("cut to %d bytes", len(got))
 	}
 }
@@ -356,13 +357,13 @@ func TestPlainTextScriptWithCaseChangingRunes(t *testing.T) {
 	for _, body := range []string{strings.Repeat("Ⱥ", 20), strings.Repeat("K", 20), "İΩ" + strings.Repeat("Ⱥ", 7)} {
 		for _, tag := range []string{"script", "style", "SCRIPT"} {
 			in := "a<" + tag + ">" + body + "</" + tag + ">b"
-			got := PlainText(in)
+			got := text.PlainText(in)
 			if got != "ab" || !utf8.ValidString(got) {
 				t.Fatalf("PlainText(%q) = %q", in, got)
 			}
 		}
 	}
-	if got := PlainText("x<script>" + strings.Repeat("Ⱥ", 5)); got != "x" {
+	if got := text.PlainText("x<script>" + strings.Repeat("Ⱥ", 5)); got != "x" {
 		t.Fatalf("an unclosed script = %q", got)
 	}
 	// A '<' inside the body that closes nothing, a closing tag of another name, an uppercase closing tag, and a body
@@ -374,7 +375,7 @@ func TestPlainTextScriptWithCaseChangingRunes(t *testing.T) {
 		"a<style>x":                      "a",
 		"a<script>x<yyyyyyyyyyyy":        "a",
 	} {
-		if got := PlainText(in); got != want {
+		if got := text.PlainText(in); got != want {
 			t.Fatalf("PlainText(%q) = %q, want %q", in, got, want)
 		}
 	}

@@ -13,6 +13,8 @@ import (
 	"sync/atomic"
 	"testing"
 	"time"
+
+	"todopia/server/internal/platform/safehttp"
 )
 
 func TestFetcherRefusesUnsafe(t *testing.T) {
@@ -38,7 +40,7 @@ func TestFetcherRefusesUnsafe(t *testing.T) {
 
 	// A name is checked by the address it resolves to, at dial time, so a rebinding answer cannot reach a private
 	// address.
-	rebind := newFetcher(publicAddr, fetchTimeout)
+	rebind := newFetcher(safehttp.Public, fetchTimeout)
 	rebind.dialer.Resolver = resolverTo(t, netip.MustParseAddr("10.0.0.1"))
 	if _, _, err := rebind.Fetch(ctx, "https://rebind.example/client.json"); !errors.Is(err, errNotPublic) {
 		t.Errorf("a name resolving to 10.0.0.1: Fetch = %v, want errNotPublic", err)
@@ -168,8 +170,8 @@ func TestMaxAge(t *testing.T) {
 
 func TestPublicAddr(t *testing.T) {
 	for _, s := range []string{"1.1.1.1", "8.8.8.8", "2606:4700:4700::1111", "::ffff:1.1.1.1"} {
-		if !publicAddr(netip.MustParseAddr(s)) {
-			t.Errorf("publicAddr(%s) = false", s)
+		if !safehttp.Public(netip.MustParseAddr(s)) {
+			t.Errorf("Public(%s) = false", s)
 		}
 	}
 	for _, s := range []string{
@@ -178,8 +180,8 @@ func TestPublicAddr(t *testing.T) {
 		"::", "::1", "fe80::1", "fd00::1", "fc00::1", "fec0::1", "ff02::1", "::ffff:10.0.0.1", "::ffff:127.0.0.1",
 		"::a00:1", "64:ff9b::a00:1", "64:ff9b:1::1", "2002:a00:1::1", "2001:0:a00:1::1",
 	} {
-		if publicAddr(netip.MustParseAddr(s)) {
-			t.Errorf("publicAddr(%s) = true", s)
+		if safehttp.Public(netip.MustParseAddr(s)) {
+			t.Errorf("Public(%s) = true", s)
 		}
 	}
 }
