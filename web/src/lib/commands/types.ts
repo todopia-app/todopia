@@ -740,6 +740,8 @@ export interface CommandArgs {
   "notifications.disable": void;
   /** The import from TickTick or Todoist (specs 2026-11-22 §10, 2026-12-20 §8): Settings → Import. */
   "import.open": void;
+  /** Leaves for Microsoft's sign-in to import from Microsoft To Do (spec 2026-12-20-microsoft-todo-import §6). */
+  "import.connectMicrosoft": { ws: string };
   /** Deletes for good what an import run created, after a confirm (§5.7); `counts` are the run's, for the confirm's sentence. */
   "import.undo": { runId: string; counts: { tasks: number; lists: number; tags: number } };
   /** AI assistants (spec 2026-12-13 §1.1, §6): Settings → AI assistants, "Connect an AI assistant…" in `⌘K`. */

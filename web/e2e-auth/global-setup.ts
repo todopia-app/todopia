@@ -5,9 +5,10 @@ import { fileURLToPath } from "node:url";
 import { sleep, startServerHarness } from "../test/server-harness";
 import { startFakeCalendars } from "./fake-calendars";
 import { startFakeMetno } from "./fake-metno";
+import { FAKE_MICROSOFT_ID, FAKE_MICROSOFT_SECRET, startFakeMicrosoft } from "./fake-microsoft";
 import { FAKE_UMAMI_WEBSITE, startFakeUmami } from "./fake-umami";
 import { startFakeUnsplash } from "./fake-unsplash";
-import { AUTH_ORIGIN, AUTH_PORT, DATABASE_URL_ENV, FAKE_CALENDARS_ORIGIN, FAKE_METNO_ORIGIN, FAKE_UMAMI_ORIGIN, FAKE_UNSPLASH_KEY, FAKE_UNSPLASH_ORIGIN, MAIL_FILE_ENV, PUSH_FILE_ENV, S3_INFO_ENV, SERVER_BIN_ENV, WORKER_BIN_ENV } from "./stack";
+import { AUTH_ORIGIN, AUTH_PORT, DATABASE_URL_ENV, FAKE_CALENDARS_ORIGIN, FAKE_METNO_ORIGIN, FAKE_MICROSOFT_ORIGIN, FAKE_UMAMI_ORIGIN, FAKE_UNSPLASH_KEY, FAKE_UNSPLASH_ORIGIN, MAIL_FILE_ENV, PUSH_FILE_ENV, S3_INFO_ENV, SERVER_BIN_ENV, WORKER_BIN_ENV } from "./stack";
 
 // Global setup of the `auth` Playwright project: the real Go server + Postgres (test/server-harness)
 // plus a Vite preview of the normal build that proxies /api and /sync to that server. It serves the
@@ -44,6 +45,8 @@ export default async function setup(): Promise<() => Promise<void>> {
     cleanups.push(calendars.stop);
     const umami = await startFakeUmami();
     cleanups.push(umami.stop);
+    const microsoft = await startFakeMicrosoft();
+    cleanups.push(microsoft.stop);
     const server = await startServerHarness({
       name: "auth-e2e",
       publicOrigin: AUTH_ORIGIN,
@@ -59,6 +62,11 @@ export default async function setup(): Promise<() => Promise<void>> {
         // The funnel's goals (funnel analytics spec §5.2) go to the fake Umami.
         TP_UMAMI_URL: FAKE_UMAMI_ORIGIN,
         TP_UMAMI_WEBSITE_ID: FAKE_UMAMI_WEBSITE,
+        // The import from Microsoft To Do signs in at, and reads, the fake Microsoft.
+        TP_MICROSOFT_CLIENT_ID: FAKE_MICROSOFT_ID,
+        TP_MICROSOFT_CLIENT_SECRET: FAKE_MICROSOFT_SECRET,
+        TP_MICROSOFT_AUTH_BASE: `${FAKE_MICROSOFT_ORIGIN}/auth`,
+        TP_MICROSOFT_GRAPH_BASE: `${FAKE_MICROSOFT_ORIGIN}/graph`,
       },
       // Attachments (M5d): the S3 stand-in, its bucket allowing the preview's origin (a browser PUTs to it directly).
       blob: { corsOrigins: [AUTH_ORIGIN, `http://localhost:${AUTH_PORT}`] },

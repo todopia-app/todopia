@@ -1,6 +1,6 @@
 import { readFileSync } from "node:fs";
 import { expect, test, type Page } from "@playwright/test";
-import { blur, cardOn, listRow, modKey, openTrash, ribbon, sidebar, signedInPage, todayIso, trashPanel } from "./session";
+import { bar, blur, cardOn, listRow, modKey, openTrash, ribbon, sidebar, signedInPage, todayIso, trashPanel } from "./session";
 
 // The TickTick import through the real app and server (spec 2026-11-22-ticktick-import §12): ⌘K "Import from
 // TickTick or Todoist…" opens Settings → Import, a synthetic backup (`fixtures/ticktick-small.csv`, 30 rows) is chosen, the
@@ -141,6 +141,51 @@ test("Settings → Import → Todoist: choose two projects, preview, import; the
   await expect(listRow(page, "Later")).toBeVisible();
   await ribbon(page).evaluate((el) => (el.scrollTop = 540)); // 10:00 on screen whatever the time now
   await expect(cardOn(page, today, "Dentist call")).toBeVisible();
+  await page.context().close();
+});
+
+// The Microsoft To Do import (spec 2026-12-20-microsoft-todo-import §6, §8): the browser leaves for Microsoft's page (the suite's
+// fake), says no once, then yes; the server reads the account and the same screen goes on with the preview.
+test("Settings → Import → Microsoft To Do: sign in, preview, import, undo; a refusal says so", async ({ browser }) => {
+  const { page } = await signedInPage(browser);
+  const choice = settings(page).getByRole("radio", { name: "Microsoft To Do" });
+  const signIn = settings(page).getByRole("button", { name: "Sign in with Microsoft" });
+  await accountSettings(page);
+  await choice.click();
+  await expect(settings(page).getByText("With a work or school account, your administrator may have to allow todopia first.")).toBeVisible();
+
+  await signIn.click();
+  await expect(page.getByText("Tasks.Read")).toBeVisible(); // the one permission asked for
+  await page.getByRole("link", { name: "Cancel" }).click();
+  await expect(settings(page).getByRole("alert")).toHaveText("You did not allow todopia to read your tasks, so nothing was read.");
+  expect(new URL(page.url()).hash).toBe("");
+
+  await signIn.click();
+  await page.getByRole("link", { name: "Accept" }).click();
+  const preview = settings(page).getByRole("group", { name: "Preview" });
+  await expect(preview).toContainText("3 open · 1 done");
+  await expect(preview).toContainText("2 (of them 2 steps)");
+  await expect(preview).toContainText("Home repairs");
+  await expect(preview).toContainText("1 task with files, which stay in Microsoft To Do");
+  await expect(preview).toContainText("1 list of flagged emails (not read: they stay in Outlook)");
+  await page.reload(); // what was read waits on the server, for whoever opens Import again
+  await settings(page).getByRole("navigation").getByRole("button", { name: "Import", exact: true }).click();
+  await expect(preview).toContainText("3 open · 1 done");
+
+  await preview.getByRole("button", { name: "Import", exact: true }).click();
+  await expect(settings(page).getByRole("heading", { name: "Imported" })).toBeVisible();
+  await expect(settings(page).getByText(/· Microsoft To Do · 6 tasks$/).first()).toBeVisible();
+  await page.keyboard.press("Escape");
+  await expect(settings(page)).toHaveCount(0);
+  await expect(listRow(page, "Home repairs")).toBeVisible();
+  await expect(bar(page, "Renew the passport")).toBeVisible();
+
+  await accountSettings(page);
+  await settings(page).getByRole("button", { name: /^Undo import/ }).click();
+  await page.getByRole("dialog", { name: "Delete what this import created?" }).getByRole("button", { name: "Delete for good" }).click();
+  await expect(settings(page).getByText("Undone")).toBeVisible();
+  await page.keyboard.press("Escape");
+  await expect(listRow(page, "Home repairs")).toHaveCount(0);
   await page.context().close();
 });
 

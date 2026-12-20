@@ -85,6 +85,10 @@ type Config struct {
 	// Calendar is the external calendars' configuration (ADR 0045).
 	Calendar Calendar
 
+	// Microsoft is the app registered with Microsoft (TP_MICROSOFT_*), used to read what a person allows through
+	// Microsoft Graph (the Microsoft To Do import); it is no sign-in to todopia. Without an id it is off.
+	Microsoft Microsoft
+
 	// Billing is Paddle billing (billing spec §5.12, ADR 0064); nil = billing off (self-host: every account
 	// UNLIMITED). On iff the three secrets TP_PADDLE_API_KEY, TP_PADDLE_WEBHOOK_SECRET and TP_PADDLE_CLIENT_TOKEN
 	// are set; TP_ENV=prod with billing off needs TP_BILLING=off.
@@ -368,6 +372,36 @@ func (c Config) CalendarProviders() []string {
 	return []string{"icloud", "link"}
 }
 
+// Microsoft is the Microsoft app registration. Its formatted and JSON forms never show the secret.
+type Microsoft struct {
+	// ClientID and ClientSecret are the registration's (TP_MICROSOFT_CLIENT_ID, TP_MICROSOFT_CLIENT_SECRET): both or
+	// neither; empty = off.
+	ClientID, ClientSecret string
+	// AuthBase and GraphBase point the client at a fake (TP_MICROSOFT_AUTH_BASE, TP_MICROSOFT_GRAPH_BASE; dev and tests
+	// only); "" = Microsoft's own.
+	AuthBase, GraphBase string
+}
+
+// On reports whether the registration is configured.
+func (m Microsoft) On() bool { return m.ClientID != "" }
+
+func (m Microsoft) secretState() string {
+	if m.ClientSecret == "" {
+		return "unset"
+	}
+	return "set"
+}
+
+// Format implements fmt.Formatter for every verb, so no verb prints the secret.
+func (m Microsoft) Format(f fmt.State, _ rune) {
+	_, _ = fmt.Fprintf(f, "{ClientID:%s ClientSecret:%s AuthBase:%s GraphBase:%s}", m.ClientID, m.secretState(), m.AuthBase, m.GraphBase)
+}
+
+// MarshalJSON keeps the secret out of JSON.
+func (m Microsoft) MarshalJSON() ([]byte, error) {
+	return json.Marshal(struct{ ClientID, ClientSecret, AuthBase, GraphBase string }{m.ClientID, m.secretState(), m.AuthBase, m.GraphBase})
+}
+
 // SMTP is an SMTP relay. Its formatted and JSON forms never show the password.
 type SMTP struct {
 	Host string
@@ -638,6 +672,10 @@ func Load(getenv func(string) string) (Config, error) {
 	var calErrs []error
 	cfg.Calendar, calErrs = loadCalendar(getenv, cfg.Env == "prod")
 	errs = append(errs, calErrs...)
+
+	var msErrs []error
+	cfg.Microsoft, msErrs = loadMicrosoft(getenv, cfg.Env == "prod")
+	errs = append(errs, msErrs...)
 
 	var billErrs []error
 	cfg.Billing, billErrs = loadBilling(getenv, cfg.Env == "prod")
@@ -1073,26 +1111,40 @@ func loadCalendar(getenv func(string) string, prod bool) (Calendar, []error) {
 		}
 		c.Poll = d
 	}
-	for _, b := range []struct {
-		key string
-		dst *string
-	}{{"TP_CALENDAR_GOOGLE_API_BASE", &c.APIBase}, {"TP_CALENDAR_GOOGLE_AUTH_BASE", &c.AuthBase}, {"TP_CALENDAR_LINK_BASE", &c.LinkBase}, {"TP_CALENDAR_ICLOUD_BASE", &c.ICloudBase}} {
-		raw := getenv(b.key)
-		if raw == "" {
-			continue
-		}
-		if prod {
-			errs = append(errs, fmt.Errorf("%s is not allowed when TP_ENV=prod", b.key))
-			continue
-		}
-		u, err := url.Parse(raw)
-		if err != nil || (u.Scheme != "http" && u.Scheme != "https") || u.Host == "" {
-			errs = append(errs, fmt.Errorf("%s: must be an absolute http(s) URL", b.key))
-			continue
-		}
-		*b.dst = strings.TrimSuffix(raw, "/")
-	}
+	errs = append(errs, fakeBase(getenv, "TP_CALENDAR_GOOGLE_API_BASE", prod, &c.APIBase)...)
+	errs = append(errs, fakeBase(getenv, "TP_CALENDAR_GOOGLE_AUTH_BASE", prod, &c.AuthBase)...)
+	errs = append(errs, fakeBase(getenv, "TP_CALENDAR_LINK_BASE", prod, &c.LinkBase)...)
+	errs = append(errs, fakeBase(getenv, "TP_CALENDAR_ICLOUD_BASE", prod, &c.ICloudBase)...)
 	return c, errs
+}
+
+// fakeBase reads the URL of a stand-in for another company's server into dst: dev and tests only.
+func fakeBase(getenv func(string) string, key string, prod bool, dst *string) []error {
+	raw := getenv(key)
+	if raw == "" {
+		return nil
+	}
+	if prod {
+		return []error{fmt.Errorf("%s is not allowed when TP_ENV=prod", key)}
+	}
+	u, err := url.Parse(raw)
+	if err != nil || (u.Scheme != "http" && u.Scheme != "https") || u.Host == "" {
+		return []error{fmt.Errorf("%s: must be an absolute http(s) URL", key)}
+	}
+	*dst = strings.TrimSuffix(raw, "/")
+	return nil
+}
+
+// loadMicrosoft reads the TP_MICROSOFT_* settings. Errors never show the secret.
+func loadMicrosoft(getenv func(string) string, prod bool) (Microsoft, []error) {
+	m := Microsoft{ClientID: getenv("TP_MICROSOFT_CLIENT_ID"), ClientSecret: getenv("TP_MICROSOFT_CLIENT_SECRET")}
+	var errs []error
+	if (m.ClientID == "") != (m.ClientSecret == "") {
+		errs = append(errs, errors.New("TP_MICROSOFT_CLIENT_ID and TP_MICROSOFT_CLIENT_SECRET: set both or neither"))
+	}
+	errs = append(errs, fakeBase(getenv, "TP_MICROSOFT_AUTH_BASE", prod, &m.AuthBase)...)
+	errs = append(errs, fakeBase(getenv, "TP_MICROSOFT_GRAPH_BASE", prod, &m.GraphBase)...)
+	return m, errs
 }
 
 // countSet counts the non-empty values.

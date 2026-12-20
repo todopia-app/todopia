@@ -280,6 +280,7 @@ describe("registry", () => {
         "notifications.enable",
         "notifications.disable",
         "import.open",
+        "import.connectMicrosoft",
         "import.undo",
         "assistants.open",
         "assistants.disconnect",
@@ -394,7 +395,7 @@ describe("app and nav", () => {
     (f.ctx.account as unknown as { account: object }).account = { userId: USER, attachments: true };
     expect(f.cmds.variants("nav.settingsSection")?.map((v) => (v as { section: string }).section).slice(-3)).toEqual(["storage", "import", "assistants"]);
     expect(f.cmds.title("nav.settingsSection", { section: "import" })).toBe("Settings: Import");
-    expect(f.cmds.keywords("nav.settingsSection", { section: "import" })).toEqual(expect.arrayContaining(["ticktick", "todoist", "backup", "csv", "zip"]));
+    expect(f.cmds.keywords("nav.settingsSection", { section: "import" })).toEqual(expect.arrayContaining(["ticktick", "todoist", "microsoft to do", "backup", "csv", "zip"]));
     expect(f.cmds.title("nav.settingsSection", { section: "assistants" })).toBe("Settings: AI assistants");
     expect(f.cmds.keywords("nav.settingsSection", { section: "assistants" })).toEqual(["claude", "chatgpt", "gemini", "ai", "agent", "connect", "mcp"]);
     // Plan only with billing on (billing spec §5.4), last.
@@ -423,6 +424,23 @@ describe("import commands (TickTick import spec §10)", () => {
     expect(f.cmds.available("import.open")).toBe(true);
     expect(f.cmds.run("import.open")).toBe("ran");
     expect(f.ctx.ui.navigate).toHaveBeenLastCalledWith({ name: "settings", section: "import" });
+  });
+
+  it("import.connectMicrosoft is not in the palette and leaves for the server's sign-in of the workspace it is given", () => {
+    const assign = vi.fn();
+    setAssignForTest(assign);
+    try {
+      const f = setup();
+      const a = { ws: "w 1" };
+      expect(f.cmds.meta("import.connectMicrosoft").searchOnly).toBe(true);
+      expect(f.cmds.available("import.connectMicrosoft", a)).toBe(false);
+      withEngine(f);
+      expect(f.cmds.available("import.connectMicrosoft", undefined as never)).toBe(false);
+      expect(f.cmds.run("import.connectMicrosoft", a)).toBe("ran");
+      expect(assign).toHaveBeenCalledWith("/api/import/microsoft-todo/connect?ws=w%201");
+    } finally {
+      setAssignForTest(undefined);
+    }
   });
 
   it("import.undo is a search-only 'Undo import' that needs the run's arguments and an engine", () => {

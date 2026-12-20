@@ -1,5 +1,6 @@
 import { loadImport } from "../import-chunk";
 import type { Command, EffectOutcome } from "../types";
+import { leaveTo } from "./account";
 
 // The import's commands (TickTick spec 2026-11-22 §10, Todoist spec 2026-12-20 §8; invariant 2: every action is a command). The screen is
 // Settings → Import (a lazy chunk); the undo's question and call are the lazy `import` chunk's (`import-step.ts`).
@@ -15,6 +16,19 @@ export const open: Command<"import.open"> = {
   when: (ctx) => !!ctx.account.engine,
   run: (ctx) => {
     ctx.ui.navigate({ name: "settings", section: "import" });
+    return { kind: "effect" };
+  },
+};
+
+export const connectMicrosoft: Command<"import.connectMicrosoft"> = {
+  id: "import.connectMicrosoft",
+  server: true,
+  title: "Sign in with Microsoft",
+  // The Import section passes its workspace once the server says that it offers this; the palette has none.
+  searchOnly: true,
+  when: (ctx, a) => !!(a && ctx.account.engine),
+  run: (_, a) => {
+    leaveTo(`/api/import/microsoft-todo/connect?ws=${encodeURIComponent(a.ws)}`);
     return { kind: "effect" };
   },
 };

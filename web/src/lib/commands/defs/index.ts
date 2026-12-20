@@ -160,6 +160,7 @@ export const commandDefs: readonly AnyCommand[] = [
   notifications.enable,
   notifications.disable,
   imports.open,
+  imports.connectMicrosoft,
   imports.undo,
   assistants.open,
   assistants.disconnect,

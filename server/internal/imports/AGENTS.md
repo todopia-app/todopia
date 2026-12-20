@@ -1,11 +1,11 @@
 # imports
 
-- **What:** moving another tool's data into a workspace (spec `docs/specs/2026-11-22-ticktick-import-design.md` §5.1, ADR 0037): source readers produce a source-neutral snapshot, a planner turns it into mutations, a runner writes them (one transaction, the devices reset), records the run and undoes it. The readers are `imports/ticktick` and `imports/todoist` (spec `docs/specs/2026-12-20-todoist-import-design.md`); a future source (the two APIs, Notion, Google Calendar) is one more package beside them.
+- **What:** moving another tool's data into a workspace (spec `docs/specs/2026-11-22-ticktick-import-design.md` §5.1, ADR 0037): source readers produce a source-neutral snapshot, a planner turns it into mutations, a runner writes them (one transaction, the devices reset), records the run and undoes it. The readers are `imports/ticktick`, `imports/todoist` (spec `docs/specs/2026-12-20-todoist-import-design.md`) and `imports/mstodo` (spec `docs/specs/2026-12-20-microsoft-todo-import-design.md`), whose account `imports/pull` reads over the network; a future source (the two APIs, Notion, Google Calendar) is one more package beside them.
 - **Layer:** 5, beside `notify`.
 - **May import:** platform, identity, planner, sync.
 - **Must not import:** api, notify.
 - **Invariants:** a reader is pure: bytes (or an API's answer) in, a `model.Snapshot` out, no I/O of its own and no clock; it does format conversion only and never applies the domain's bounds (title length, reminder bounds, depth, tag rules, spans: the planner does, and reports what it changed). Every data row of a source ends as exactly one `Task` or one `Skips` entry, never silently lost.
-- **Packages:** `imports/model`, `imports/ticktick`, `imports/todoist`, `imports/plan`, `imports/run`.
+- **Packages:** `imports/model`, `imports/ticktick`, `imports/todoist`, `imports/mstodo`, `imports/pull`, `imports/plan`, `imports/run`.
 
 ## imports/model
 
@@ -14,6 +14,9 @@
 - **Zone rule (`Schedule`):** a zone that is empty or unknown, or a floating timed row, is left unresolved by the reader (`Zone ""`; an all-day row's dates nil with its instants kept) and the planner resolves it with the workspace owner's zone (UTC and a `no_zone` change without one). A floating timed row carries the wall clock of its source zone (UTC without one) as UTC fields.
 - **`CanonicalRule`:** any RFC 5545 part order and case, no `RRULE:` prefix; drops `INTERVAL=1` and a `WKST` the subset does not write, sorts a weekly rule's days, cuts an `UNTIL` date-time to its date (`CanonicalRuleIn(raw, loc)` reads a UTC one in `loc`, so a zone ahead of UTC does not end a day short; `CanonicalRule` is UTC; a date-time without `Z` keeps its date; the reader passes the row's zone, UTC without one; for a zoneless row `Task.RepeatRaw` keeps the source's rule so the planner calls `CanonicalRuleIn(RepeatRaw, <resolved zone>)`); `COUNT=1` gives `""`; anything `recurrence.Parse` refuses is an error.
 - **Several files:** `File` (a reader with the uploaded file's name and modification time) is what a source of named files gets; `Task.File`, `Container.File` and `Issue.File` (JSON `file`, absent when empty) say which file a `Line` counts in. TickTick leaves them empty.
+- **Keyed:** `Snapshot.Keyed` is a source with ids of its own (Microsoft To Do): a task is old when an earlier run imported its `Key`, whatever its `Created` says, so what the source left out the first time still comes.
+- **`Task.RemindAt`:** a reminder the source keeps as a moment, on an all-day or undated task; the planner makes it a `Reminder` in the person's zone.
+- **`Link(text, url)`:** a markdown link for a description, or the text alone.
 - **No creation time:** a task with a zero `Created` is recognised in a later import by its `Key` alone, so a reader of such a source must give equal tasks different, stable keys.
 - **Source keys (TickTick; Todoist's are below):** `Task.Key` is `t:` + SHA-256 hex of the fields joined by `0x1f` (spec §7); containers are `f:<folder>` and `l:<folder>/<list>` (the Inbox is `l:/Inbox`).
 
@@ -45,11 +48,38 @@
   - `ErrNotTodoist` (no file is Todoist's; one among several is an `unreadable_file` skip), `ErrTooLarge` (100 MB unpacked, 1 000 files, 50 000 rows).
 - **Tests:** synthetic files only; `FuzzRead`; 100 % statement coverage.
 
+## imports/mstodo
+
+- **What:** `Read(io.Reader)`: a Microsoft To Do account as `imports/pull` wrote it down (`Line`: JSON lines of Graph's own lists and tasks) to a snapshot. `mstodo.go` (lists, fields, dates, the description), `repeat.go` (Graph's recurrence to a rule, or to words).
+- **May import:** `imports/model`, `planner`, `planner/task` and the stdlib.
+- **Invariant: read whole or kept as text**, as Todoist's. Every task is one `Task` or one `Skips` entry.
+- **Facts (spec §3-§5; no real account was read when it was written: §10 lists what one would settle):**
+  - A due date is midnight somewhere, sent in UTC: up to 10:00 the UTC day, later the next one (`moment.date`). Never convert it to the person's zone: a repeating task's is `00:00Z` of the day itself.
+  - `completedDateTime` is a day too: the last change is the time when it falls on it, else noon UTC (`closedAt`).
+  - A completed occurrence still carries its `recurrence`: a repeat and a reminder are read for open tasks only. A pattern's unused fields hold defaults: go by its `type`.
+  - The 31st is the last day of the month (Exchange); 29, 30 and 29 February are `short_month`; a number of times is text.
+  - The built-in list (`defaultList`, its name is translated) is the Inbox; the flagged emails' list has no tasks here, since they are not read.
+  - Issues have `File` (the list's name) and line 0.
+- **Tests:** synthetic JSON in Microsoft's documented shapes; `FuzzRead`; 100 % statement coverage.
+
+## imports/pull
+
+- **What:** `New(graph, redirect, ttl, log)` → `*Service`, one pull for each person: `Begin(user, ws)` (Microsoft's page), `Finish(ctx, user, state, code, error)` (redeems the code, starts the read in the background), `Status`, `Open(user, ws)` (the answer, readable again and again), `Forget(user)`. `todo.go` reads To Do: `/lists` joined with `/lists/delta` (the plain one leaves lists out), then each list's tasks, one request at a time.
+- **May import:** `imports/mstodo`, `platform/msgraph`, `golang.org/x/oauth2`. **Must not import:** `platform/db`: nothing here is stored.
+- **Invariants:**
+  - Memory only: the state and the PKCE secret for 10 minutes, the token on the read's stack (15 minutes at most), the answer gzipped for 30 minutes or until `Forget`. A restart loses them and the person signs in again. One server process, as the import's guard.
+  - A return is good once and for the person who left; any other changes nothing that is there (with nothing there it is `expired`).
+  - An account is read whole or not at all (`Failed`), but for a list Microsoft refuses (`unreadable_list`) and a task it breaks off in (`Line.Partial`: a 200 that stops in the middle is asked for once more, then read as far as it goes, and the next request starts after that task).
+  - An account without any list is a failed answer, never an empty one.
+  - Logged: a failure that is ours or Microsoft's (`unavailable`), with the workspace; never a token or anything read.
+- **Limits:** 8 accounts at once (the others wait), 100 MB unpacked, `mstodo.MaxTasks`.
+- **Tests:** against `msgraphtest`; no database.
+
 ## imports/plan
 
 - **What:** `Build(snapshot, State, newID)`: a snapshot and the workspace's state (live lists and tags, the newest hues, the watermark, `Known` task and `KnownContainers` list source keys of earlier runs, `KnownDepth` (a known task's live level), the user's zone and default duration, `LastKey`) to a `Plan`: the `pb.Mutation` creates in apply order (lists parents first, tags, tasks parents first, task tags), the `Entities` it creates (merged lists and tags are not among them) and the `Summary` (JSON snake_case: the preview's and the report's numbers).
 - **May import:** `imports/model`, `planner`, `planner/list`, `planner/tasktag`, `planner/recurrence`, `planner/reminder`, `planner/task`, `platform/pb`; its tests also `imports/ticktick` and `sync/entity` (the codecs decode every planned mutation).
-- **What is old:** `State.Old(task)`: created at or before the watermark, or, for a row without a creation time, its key in `State.Imported` (the keys of every task the earlier not-undone runs created, the ones deleted here since too: deleted stays deleted).
+- **What is old:** `State.Old(task)`: created at or before the watermark, or, for a row without a creation time, its key in `State.Imported` (the keys of every task the earlier not-undone runs created, the ones deleted here since too: deleted stays deleted); every row of a `Keyed` source goes by its key.
 - **Invariant:** every mutation passes the domain at apply time: whatever `planner/task`, `planner/reminder`, `planner/recurrence`, `planner/tag`, `planner/list` or `planner.MaxDepth` would refuse becomes a skip or a change note here (spec §5.4: a rejection at apply time is a bug). Pure: no clock, no I/O, ids from `newID` only, deterministic order.
 - **Facts:**
   - Rows created at or before `State.Watermark` are only counted (`AlreadyImported`), never listed among the skips (a re-import of a big backup would otherwise store every old row's title in `import_run.summary` and send it on every `GET /api/import/runs`): created + skips + already imported = rows; `Summary.Watermark` is the newest `Created` it imports, zero when nothing is (the runner keeps the earlier watermark). A new row under an old one goes under `Known[parent key]` at `KnownDepth + 1`; a known parent at the tenth level hands the row to its nearest file ancestor that an earlier run imported and that has room, else the top (`depth_capped`); an unknown old parent puts it at the top (`parent_missing`). A row under a known task writes its container's list only when this plan has that list anyway (else the Inbox): the server moves it to the parent's list, and no list is made for such rows alone. Every row is one created task, one skip or one of `AlreadyImported`; checklist items are extra tasks (`ChecklistItems`).
@@ -57,15 +87,16 @@
   - Tags: whitespace runs → `-` (`tag_renamed`), cut to 64 runes (`tag_cut`), blank dropped (`tag_dropped`); matched to live tags case-insensitively; new ones take the next hue from `NewestTagColor` and sort after the last tag. A `task_tag` id is `tasktag.LinkID` of the pair.
   - Tasks: siblings by `Order`, then `Created`, then file order, keys `KeysAfter(LastKey(…))`: `LastKey(list, nil)` for a live list's top level, `LastKey(uuid.Nil, &known)` for a known task's children (a new list or a parent row of the plan has none; an invalid key counts as none); checklist items after the row's subtasks. Below the tenth level a row hangs on its ninth-level ancestor (`depth_capped`). Text loses NUL and invalid UTF-8 (PostgreSQL and protobuf refuse them), titles are trimmed and cut to 500 runes, descriptions to 100 KB on a rune.
   - Zone rule (R9/R14): `Schedule.Zone ""` resolves to `State.Zone`, else UTC with one `no_zone` change per row; a floating timed row's wall clock is read in that zone; a zoneless all-day row's dates are its instants' local dates; a zoneless, non-floating row's rule is `CanonicalRuleIn(RepeatRaw, zone)`. Timed without a duration → `DefaultDurationMin` (an hour when not positive); spans cut with `span_cut` to planner/task's bounds: 14 days timed, the end date at most 366 days after the start all-day (367 days inclusive).
+  - `RemindAt` (`remindAt`, before the rows are placed): so many days before the start at that minute in the resolved zone; after the start day `reminder_dropped`; a row without a date takes the reminder's day (`date_from_reminder`). The caller's snapshot is not changed.
   - History (ADR 0037): `created_at` = `Created`; a closed row's `completed_at` = `Closed`, clamped to `Created`, `Created` when zero (R7); checklist items close at the row's closing time.
   - A note keeps no date, reminders, repeat (one `note_date_dropped` naming them) or priority (`note_priority_dropped`, Detail the priority's name); only an open, top-level, dated row repeats (mode due); reminders of the wrong kind, out of bounds or past five are `reminder_dropped`.
 - **Tests:** rules one test each, golden plans of `ticktick/testdata/basic.csv` and `shapes.csv` (`go test -run TestPlanGolden -update` rewrites `testdata/*.golden.json`), `TestPlanProperties` (seeded random snapshots against an in-memory workspace: every mutation through the sync codec's `Merge` and the domain's `Normalize` and `Validate`; rows add up (created + skips + already imported); a rerun of the same file plans nothing, counts every task row as already imported and lists only the reader's skips; a newer file's rows under old parents validate too); 100 % statement coverage.
 
 ## imports/run
 
-- **Sources:** `read` picks the reader. `PreviewFiles` / `ImportFiles` take `[]model.File`; `Preview` / `Import` are the same for one unnamed file. For a snapshot with rows without creation times `state` also reads `ImportedTaskKeys`. `todoist_integration_test.go`: a Todoist import, a newer file, a task deleted here, an undo, the two sources apart.
+- **Sources:** `read` picks the reader. `PreviewFiles` / `ImportFiles` take `[]model.File`; `Preview` / `Import` are the same for one unnamed file. For a `Keyed` snapshot or one with rows without creation times `state` also reads `ImportedTaskKeys`. `todoist_integration_test.go`: a Todoist import, a newer file, a task deleted here, an undo, the two sources apart.
 - **What:** the runner (spec §5.2-§5.7, §7): `Runner{Pool, Engine Applier, Now, Log}` (every field required; use it by pointer). `Preview` reads and plans and writes nothing; when the plan creates no task and rows were left out as already imported it returns the summary **and** `ErrNothingNew` (an empty file previews with its summary and no error); `Import` reads, plans, then writes the plan **and** records `import_run` and its `import_entity` rows in one `Applier.ApplySystemResetFn` (`*engine.Engine`: one transaction under the system actor, all or nothing, the reset floor and a reset of the live subscribers instead of the deltas); `Runs` newest first; `Undo` deletes for good what a run created. Errors `ErrNothingNew` (the plan creates no task: nothing written, no run), `ErrRunning`, `ErrNotFound` (a run of another workspace too), `ErrAlreadyUndone`; the reader's errors pass through unwrapped, an apply's is wrapped `apply: …`. JSON: `Run` (`id`, `source`, `started_at`, `finished_at`, `undone_at`, `summary`), `UndoResult` (`tasks`, `lists`, `tags`, `kept`, `purged_from_trash`). `Applier` is `ApplySystemResetFn` (`*engine.Engine`).
-- **May import:** `imports/model`, `imports/ticktick`, `imports/todoist`, `imports/plan`, `planner`, `platform/db`, `platform/db/q`, `platform/pb`; never `sync` (the engine comes in as `Applier`); its tests also `sync/engine` and `sync/entity`.
+- **May import:** `imports/model`, `imports/ticktick`, `imports/todoist`, `imports/mstodo`, `imports/plan`, `planner`, `platform/db`, `platform/db/q`, `platform/pb`; never `sync` (the engine comes in as `Applier`); its tests also `sync/engine` and `sync/entity`.
 - **Facts:**
   - **Guard:** a per-workspace `*sync.Mutex` (`TryLock`) held by `Import` and `Undo` for their whole run, so a second one answers `ErrRunning`; `Preview` does not take it. In-process: one server process (the CX23).
   - **State** (`state.go`): two pipelined `db.RunBatch` reads (`queries/import.sql`), not one transaction with the apply: a change in between at worst makes the apply refuse the plan, and the import fails whole. Lists, tags, the newest hues, the watermark (the newest one of the workspace's not-undone runs of the source; a run without one does not lower it), `Known` / `KnownContainers` (the live entities of those runs; a key shared by occurrence copies maps to its lowest id), the importing user's zone and default duration (`UserSettingsByWorkspace`, the row of the user: the settings id is not derived from the user). `LastKey` and `KnownDepth` are precomputed: every live list's last top-level key, and for each known task that is a file ancestor of a row newer than the watermark (the only ones the planner asks about) its live children's last key and its ancestors (`TaskAncestors`, one per such task in the second batch).

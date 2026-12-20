@@ -5,7 +5,7 @@ import type { Issue, Named, Run, Summary, UndoResult } from "./client";
 // shows as itself, so a newer server never shows an empty line.
 
 /** The app a run or a choice (`Run.source`, `ImportSource`) is of, as its people know it. */
-export const appName = (source: string): string => (source.startsWith("todoist") ? "Todoist" : "TickTick");
+export const appName = (source: string): string => (source.startsWith("todoist") ? "Todoist" : source.startsWith("microsoft") ? "Microsoft To Do" : "TickTick");
 
 // [one, many]: the words after a count ("1 attachment left in TickTick", "6 attachments left in TickTick"); `{app}` is
 // the source's name.
@@ -43,6 +43,18 @@ const LABELS: Record<string, readonly [string, string]> = {
   deadline_kept: ["deadline kept as text in the description", "deadlines kept as text in the description"],
   assignee_kept: ["assignee kept as text in the description", "assignees kept as text in the description"],
   comments_kept: ["task with its comments moved to the description", "tasks with their comments moved to the description"],
+  // Microsoft To Do (Microsoft To Do import spec §3-§5).
+  unreadable_list: ["list Microsoft would not show", "lists Microsoft would not show"],
+  details_lost: ["task Microsoft sent only a part of: check its steps and links", "tasks Microsoft sent only a part of: check their steps and links"],
+  files_left: ["task with files, which stay in {app}", "tasks with files, which stay in {app}"],
+  status_kept: ["status kept as text in the description", "statuses kept as text in the description"],
+  start_kept: ["start date kept as text in the description", "start dates kept as text in the description"],
+  date_from_reminder: ["task without a date, placed on its reminder’s day", "tasks without a date, placed on their reminder’s day"],
+  repeat_as_text: ["repeat todopia cannot show, kept as text in the description", "repeats todopia cannot show, kept as text in the description"],
+  short_month: ["repeat that skips the months without its day", "repeats that skip the months without their day"],
+  "dropped.empty_lists": ["list without tasks (no list is made)", "lists without tasks (no lists are made)"],
+  "dropped.flagged_emails": ["list of flagged emails (not read: they stay in Outlook)", "lists of flagged emails (not read: they stay in Outlook)"],
+  "dropped.shared_lists": ["shared list (you get a copy of your own)", "shared lists (you get copies of your own)"],
   "dropped.empty_projects": ["project without tasks (no list is made)", "projects without tasks (no lists are made)"],
   "dropped.empty_sections": ["section without tasks (no list is made)", "sections without tasks (no lists are made)"],
   "dropped.other_files": ["other file in the backup (not imported)", "other files in the backup (not imported)"],
@@ -141,7 +153,8 @@ export function overview(s: Summary, app = "TickTick"): { label: string; text: s
   const t = s.tasks;
   const rows: { label: string; text: string }[] = [{ label: "Tasks", text: taskLine(s) }];
   if (t.subtasks > 0) {
-    const items = t.checklist_items > 0 ? ` (of them ${plural(t.checklist_items, "checklist item", "checklist items")})` : "";
+    const [one, many] = app === "Microsoft To Do" ? ["step", "steps"] : ["checklist item", "checklist items"];
+    const items = t.checklist_items > 0 ? ` (of them ${plural(t.checklist_items, one!, many!)})` : "";
     rows.push({ label: "Subtasks", text: `${t.subtasks}${items}` });
   }
   const add = (label: string, items: Named[], merged: boolean) => {
@@ -157,15 +170,20 @@ export function overview(s: Summary, app = "TickTick"): { label: string; text: s
     const text =
       app === "TickTick"
         ? `${plural(s.already_imported, "row", "rows")} older than your last import (later completions and changes of tasks imported before stay in TickTick)`
-        : `${plural(s.already_imported, "task", "tasks")} with the name and place of one imported before (later changes stay in ${app})`;
+        : app === "Microsoft To Do"
+          ? `${plural(s.already_imported, "task", "tasks")} imported before (later changes stay in ${app})`
+          : `${plural(s.already_imported, "task", "tasks")} with the name and place of one imported before (later changes stay in ${app})`;
     rows.push({ label: "Already imported", text });
   }
   return rows;
 }
 
+/** The preview of a source without a task. */
+export const emptyText = (app: string): string => `Nothing to import: this ${app === "Microsoft To Do" ? "account" : "backup"} has no tasks.`;
+
 /** What a screen reader hears when the preview appears. */
-export const previewHeadline = (s: Summary): string =>
-  s.rows === 0 ? "Nothing to import: this backup has no tasks." : `Preview ready: ${plural(taskTotal(s), "task", "tasks")} to import.`;
+export const previewHeadline = (s: Summary, app = "TickTick"): string =>
+  s.rows === 0 ? emptyText(app) : `Preview ready: ${plural(taskTotal(s), "task", "tasks")} to import.`;
 
 /** What a screen reader hears when the import is done. */
 export const reportHeadline = (s: Summary): string => `Import finished: ${plural(taskTotal(s), "task", "tasks")} imported.`;

@@ -2,13 +2,14 @@ package todoist
 
 import (
 	"encoding/json"
-	"net/url"
 	"regexp"
 	"slices"
 	"strings"
 	"time"
 	"unicode"
 	"unicode/utf8"
+
+	"todopia/server/internal/imports/model"
 )
 
 // labels splits the "@labels" that end a task's content from its title. An
@@ -111,11 +112,11 @@ func attachments(text string) (string, []string) {
 			text = rest
 			continue
 		case f.Name == "" && f.URL == "":
-			out.WriteString(link(firstOf(f.Title, f.Link), f.Link))
+			out.WriteString(model.Link(firstOf(f.Title, f.Link), f.Link))
 		default:
 			name := firstOf(f.Name, "file")
 			names = append(names, name)
-			out.WriteString("📎 " + link(name, f.URL) + " — left in Todoist")
+			out.WriteString("📎 " + model.Link(name, f.URL) + " — left in Todoist")
 		}
 		text = tail
 	}
@@ -126,18 +127,4 @@ func firstOf(a, b string) string {
 		return a
 	}
 	return b
-}
-
-var (
-	linkText = strings.NewReplacer(`\`, `\\`, "[", `\[`, "]", `\]`, "\n", " ")
-	linkURL  = strings.NewReplacer("(", "%28", ")", "%29", " ", "%20")
-)
-
-// link is a markdown link, or the text alone when raw is no web address.
-func link(text, raw string) string {
-	u, err := url.Parse(raw)
-	if err != nil || u.Host == "" || (u.Scheme != "https" && u.Scheme != "http") {
-		return text
-	}
-	return "[" + linkText.Replace(text) + "](" + linkURL.Replace(raw) + ")"
 }

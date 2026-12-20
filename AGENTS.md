@@ -103,7 +103,7 @@ docs/      specs/ (one per milestone/feature), adr/ (decisions after the foundat
 ```
 6 api       HTTP/WS handlers, middleware
 5 notify    reminders, Web Push
-5 imports   readers of other tools' data (the TickTick backup, Todoist's files, …) → a source-neutral snapshot; a planner and a runner write it (ADR 0037)
+5 imports   readers of other tools' data (the TickTick backup, Todoist's files, a Microsoft To Do account, …) → a source-neutral snapshot; a planner and a runner write it (ADR 0037)
 5 billing   access (the synced entitlement), the trial, Paddle, the Founding Lifetime ladder (ADR 0064)
 5 growth    funnel analytics: the goals per channel sent to the self-hosted Umami (spec 2026-12-04-funnel-analytics-design.md)
 5 assistants the AI assistants' work on the plan: their tools (served at /mcp) and the action log their changes are undone from (ADR 0072)

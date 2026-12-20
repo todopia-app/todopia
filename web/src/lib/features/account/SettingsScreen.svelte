@@ -131,6 +131,12 @@
     void load();
   });
 
+  // Back from Microsoft's sign-in (`#import=microsoft-todo`, `api/importapi`): Import shows, and asks the server how it
+  // went. Read once: the fragment goes.
+  if (location.hash.startsWith("#import=")) {
+    lastSection = "import";
+    history.replaceState(history.state, "", location.pathname + location.search);
+  }
   const section = $derived<Section>(routeSection ?? lastSection);
   const ids = $props.id();
   // Quiet Feather icon paths for the settings nav (kept inside the lazy hosts chunk so the shell stays small).

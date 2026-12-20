@@ -77,6 +77,7 @@ Each needs a key from the provider; leave them unset and the feature is simply o
 | Sign in with LinkedIn | `TP_LINKEDIN_CLIENT_ID`, `TP_LINKEDIN_CLIENT_SECRET` | LinkedIn developer portal, "Sign In with LinkedIn using OpenID Connect". Redirect: `<origin>/api/auth/oauth/linkedin/callback` |
 | Outlook, iCloud and other calendars by their link | nothing: on by default | The server fetches the links itself, public `https` addresses only |
 | Google Calendar beside your tasks | the Google client above, plus `TP_CALENDAR_POLL=5m` unless the origin is public `https` | In the same Google Cloud project enable the Google Calendar API, add the `calendar.readonly` scope to the consent screen and the redirect URI `<origin>/api/calendars/google/callback`. While the consent screen is in "Testing", add your Google accounts as test users |
+| Import from Microsoft To Do | `TP_MICROSOFT_CLIENT_ID`, `TP_MICROSOFT_CLIENT_SECRET` | <https://entra.microsoft.com> → App registrations → New registration, account type "Any Entra ID Tenant + Personal Microsoft accounts". Redirect URI (Web): `<origin>/api/import/microsoft-todo/callback`. API permission: Microsoft Graph, delegated, `Tasks.Read`. The secret expires after 24 months at most |
 | Cover photos (Unsplash) | `TP_UNSPLASH_ACCESS_KEY` | <https://unsplash.com/developers> → New application → Access Key (the demo tier's 50 requests an hour is plenty for a family) |
 | More storage per user | `TP_STORAGE_QUOTA_BYTES` (default 1 GiB), or per user: `docker compose exec server worker storage-quota you@example.com 10GB` | — |
 

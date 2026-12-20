@@ -1,20 +1,21 @@
 <script lang="ts">
   import { onMount, tick } from "svelte";
   import type { Commands } from "../../commands";
-  import { createImportClient, errorText, type ImportClient, type ImportErrorCode, type ImportSource, type Run, type Summary } from "../../imports/client";
-  import { appName, groupIssues, issueLine, LINE_CAP, overview, plural, previewHeadline, removedCounts, reportHeadline, runLine, summaryNotes, taskLine, taskTotal } from "../../imports/summary";
+  import { createImportClient, errorText, type ImportClient, type ImportErrorCode, type ImportSource, type PullStatus, type Run, type Summary } from "../../imports/client";
+  import { appName, emptyText, groupIssues, issueLine, LINE_CAP, overview, plural, previewHeadline, removedCounts, reportHeadline, runLine, summaryNotes, taskLine, taskTotal } from "../../imports/summary";
   import { Button, Icon } from "../../ui";
   import Group from "./Group.svelte";
 
   const SOURCES = [
     { value: "ticktick", label: "TickTick" },
     { value: "todoist", label: "Todoist" },
+    { value: "microsoft-todo", label: "Microsoft To Do" },
   ] as const;
   // The apps' marks are files, loaded as images, never inlined: they weigh nothing on the section's script.
   const files = import.meta.glob<string>("../../imports/marks/*.svg", { query: "?no-inline", import: "default", eager: true });
-  const mark = (app: string) => files[`../../imports/marks/${app === "Todoist" ? "todoist" : "ticktick"}.svg`];
+  const mark = (app: string) => files[`../../imports/marks/${SOURCES.find((s) => s.label === app)!.value}.svg`];
   /** What each app's files are: TickTick's one CSV; Todoist's ZIP, or a CSV for each project. */
-  const ACCEPT: Record<ImportSource, string> = { ticktick: ".csv,text/csv", todoist: ".zip,.csv,application/zip,text/csv" };
+  const ACCEPT: Partial<Record<ImportSource, string>> = { ticktick: ".csv,text/csv", todoist: ".zip,.csv,application/zip,text/csv" };
 
   // The Import section of the settings screen (TickTick import spec §5.2, §8, §10; Todoist import spec §8; its own lazy
   // chunk, loaded by `SettingsScreen` only where it shows): the app to import from (a tile each, as the AI assistants'), where its
@@ -25,7 +26,10 @@
   // command (it asks first); the runs list reloads when it settles. Screen readers: one live region announces what
   // is going on and the headline of the preview and of the report, and focus moves to their heading when they appear
   // (the drop zone or the Import button it was on unmounts).
-  let { commands, workspaceId, client = createImportClient() }: { commands: Commands; workspaceId: string; client?: ImportClient } = $props();
+  // Microsoft To Do (its import spec §6, §8) is an account: the browser leaves for Microsoft and comes back here, the
+  // server reads the tasks meanwhile, and the section asks how far it is every `poll` ms until they can be previewed.
+  // The server's status outlives a reload, so the section starts from it; without the keys it is "off" and no choice.
+  let { commands, workspaceId, client = createImportClient(), poll = 1000 }: { commands: Commands; workspaceId: string; client?: ImportClient; poll?: number } = $props();
 
   /** The app chosen; only the how-to offers the choice, so a preview and "Choose another file" are of this one. */
   let source = $state<ImportSource>("ticktick");
@@ -40,11 +44,17 @@
   let over = $state(false);
   /** The run whose undo is in flight: its button is disabled, so a second click cannot open a second question. */
   let undoing = $state<string>();
+  /** The server offers Microsoft To Do. */
+  let microsoft = $state(false);
+  /** How many tasks of the account came so far. */
+  let came = $state(0);
+  /** Counts what the person does: an answer that comes after they left is of an older turn and changes nothing. */
+  let turn = 0;
   let heading = $state<HTMLElement>();
   let alertEl = $state<HTMLElement>();
   // Quiet while an error is shown: the alert says it, the headline of a preview that is gone must not come back.
   const live = $derived(
-    error ? "" : busy === "reading" ? "Reading the file…" : busy === "importing" ? "Importing…" : report ? reportHeadline(report.summary) : pending?.summary ? previewHeadline(pending.summary) : "",
+    error ? "" : busy === "reading" ? (source === "microsoft-todo" ? "Reading your tasks…" : "Reading the file…") : busy === "importing" ? "Importing…" : report ? reportHeadline(report.summary) : pending?.summary ? previewHeadline(pending.summary, appName(source)) : "",
   );
 
   /** The preview's or the report's heading takes the focus once it is in the DOM. */
@@ -67,22 +77,68 @@
 
   onMount(() => {
     void refresh();
+    void resume();
+    return () => void turn++;
   });
 
+  /** A sign-in that came back, or a read that was going on before a reload. */
+  async function resume() {
+    const mine = turn;
+    const r = await client.status(workspaceId);
+    if (!r.ok || r.value.state === "off") return;
+    microsoft = true;
+    if (mine !== turn || r.value.state === "none") return;
+    source = "microsoft-todo";
+    await follow(r.value);
+  }
+
+  /** Waits for the account to be read, then previews it; a failure is said and forgotten, so that it is said once. */
+  async function follow(first: PullStatus) {
+    const mine = ++turn;
+    let status = first;
+    error = undefined;
+    busy = "reading";
+    while (status.state === "reading") {
+      came = status.tasks ?? 0;
+      await new Promise((done) => setTimeout(done, poll));
+      if (mine !== turn) return;
+      const r = await client.status(workspaceId);
+      if (mine !== turn) return;
+      if (r.ok) status = r.value; // else asked again: the read goes on without us
+    }
+    if (status.state === "ready") return choose([]);
+    busy = undefined;
+    error = { code: status.state === "failed" ? `microsoft_${status.reason ?? "unavailable"}` : "not_connected" };
+    void client.forget(workspaceId);
+    await failed();
+  }
+
+  /** The person leaves the account: the read ends, what was read goes. */
+  function leave() {
+    turn++;
+    busy = undefined;
+    pending = undefined;
+    error = undefined;
+    void client.forget(workspaceId);
+  }
+
   function from(app: ImportSource) {
+    turn++;
     source = app;
     error = undefined;
   }
 
-  /** TickTick's upload is its one file, Todoist's all that were chosen. */
-  const payload = (files: File[]) => (source === "ticktick" ? files[0]! : files);
+  /** TickTick's upload is its one file, Todoist's all that were chosen; an account is on the server already. */
+  const payload = (files: File[]) => (source === "microsoft-todo" ? undefined : source === "ticktick" ? files[0]! : files);
 
   async function choose(files: File[]) {
+    const mine = ++turn;
     error = undefined;
     report = undefined;
     pending = undefined;
     busy = "reading";
     const r = await client.preview(workspaceId, source, payload(files));
+    if (mine !== turn) return;
     busy = undefined;
     if (r.ok) pending = { files, summary: r.value };
     else {
@@ -101,6 +157,7 @@
     if (!r.ok) {
       error = r;
       if (r.code === "nothing_new") pending = { files: p.files };
+      if (r.code === "not_connected") pending = undefined;
       await failed();
       return;
     }
@@ -162,7 +219,7 @@
       <p class="fact"><span class="label">{row.label}</span> <span class="text">{row.text}</span></p>
     {/each}
     {#if lines && s.rows !== taskTotal(s)}
-      <p class="fact"><span class="label">{app === "TickTick" ? "Rows in the file" : "Tasks in the files"}</span> <span class="text">{s.rows}</span></p>
+      <p class="fact"><span class="label">{app === "TickTick" ? "Rows in the file" : app === "Todoist" ? "Tasks in the files" : "Tasks in your account"}</span> <span class="text">{s.rows}</span></p>
     {/if}
     {#if skips.length + changes.length + notes.length > 0}
       <div class="fact">
@@ -205,7 +262,7 @@
   {#if error}
     <div class="alert">
       <p class="text" role="alert" tabindex="-1" bind:this={alertEl}>{errorText(error.code, error.version)}</p>
-      {#if error.alreadyImported !== undefined}<p class="text">{`${plural(error.alreadyImported, "row", "rows")} already imported.`}</p>{/if}
+      {#if error.alreadyImported !== undefined}<p class="text">{`${source === "microsoft-todo" ? plural(error.alreadyImported, "task", "tasks") : plural(error.alreadyImported, "row", "rows")} already imported.`}</p>{/if}
     </div>
   {/if}
 
@@ -218,6 +275,9 @@
         <span class="aside">{`from ${app}`}</span>
       </div>
       {@render summaryRows(report.summary, app, true)}
+      {#if app === "Microsoft To Do"}
+        <p class="note">todopia kept no access to your Microsoft account. To take it off the account’s list of apps too, open <a class="ext" href="https://account.live.com/consent/Manage" target="_blank" rel="noopener noreferrer">account.live.com</a>.</p>
+      {/if}
     </fieldset>
   {/if}
 
@@ -227,14 +287,14 @@
       <div class="sheet-head">
         <img class="mark" src={mark(appName(source))} alt="" draggable="false" />
         <h4 class="title" tabindex="-1" bind:this={heading}>Preview</h4>
-        <span class="aside">{p.files.length === 1 ? p.files[0]!.name : `${p.files.length} files`}</span>
+        {#if source !== "microsoft-todo"}<span class="aside">{p.files.length === 1 ? p.files[0]!.name : `${p.files.length} files`}</span>{/if}
       </div>
       {#if p.summary}
         {#if p.summary.rows === 0}
-          <p class="text">Nothing to import: this backup has no tasks.</p>
+          <p class="text">{emptyText(appName(source))}</p>
         {:else}
           {@render summaryRows(p.summary, appName(source), false)}
-          {#if source === "ticktick"}
+          {#if source !== "todoist"}
             <p class="note">Done tasks older than 90 days go to the archive: find them with search; they do not show on old calendar weeks.</p>
           {:else}
             {@render activeOnly()}
@@ -243,59 +303,79 @@
       {/if}
       <div class="actions">
         <Button variant="primary" disabled={p.summary === undefined || p.summary.rows === 0} onclick={() => run(p)}>Import</Button>
-        <Button variant="ghost" onclick={() => input.click()}>Choose another file</Button>
+        {#if source === "microsoft-todo"}
+          <Button variant="ghost" onclick={leave}>Cancel</Button>
+        {:else}
+          <Button variant="ghost" onclick={() => input.click()}>Choose another file</Button>
+        {/if}
         {#if busy}<span class="note" aria-hidden="true">{live}</span>{/if}
       </div>
     </fieldset>
   {:else}
-    <fieldset class="apps" disabled={busy !== undefined}>
-      <div class="tiles" role="radiogroup" aria-label="Import from">
-        {#each SOURCES as app (app.value)}
+    <div class="apps">
+      <fieldset class="tiles" role="radiogroup" aria-label="Import from" disabled={busy !== undefined}>
+        {#each microsoft ? SOURCES : SOURCES.slice(0, 2) as app (app.value)}
           <label class="tile">
             <input type="radio" name="import-from" value={app.value} checked={source === app.value} onchange={() => from(app.value)} />
             <img class="mark" src={mark(app.label)} alt="" draggable="false" />
             <span>{app.label}</span>
           </label>
         {/each}
-      </div>
-      <button
-        type="button"
-        class="drop"
-        class:over
-        onclick={() => input.click()}
-        ondragover={(e) => {
-          e.preventDefault();
-          over = true;
-        }}
-        ondragleave={() => (over = false)}
-        ondrop={dropped}
-      >
-        {@render bridge(appName(source))}
-        {#if busy}
-          <span class="drop-busy">{live}</span>
-        {:else}
-          <span class="drop-cta">Choose file</span>
-          <span class="drop-sub">{source === "ticktick" ? "or drop the .csv here" : "or drop the .zip or .csv files here"}</span>
-        {/if}
-      </button>
-      <Group title="Where to find it">
-        {#if source === "ticktick"}
-          <div class="where">
-            <span class="where-text"><span class="where-name">In TickTick on the web</span>{@render path(["Settings", "Backup", "Generate backup"])}</span>
-            <a class="open" href="https://ticktick.com" target="_blank" rel="noopener noreferrer">Open TickTick</a>
-          </div>
-        {:else}
-          <div class="where">
-            <span class="where-text"><span class="where-name">In Todoist on the web</span>{@render path(["Settings", "Backups", "Download the latest"])}</span>
-            <a class="open" href="https://app.todoist.com" target="_blank" rel="noopener noreferrer">Open Todoist</a>
-          </div>
-          <div class="where">
-            <span class="where-text"><span class="where-name">No backups on your plan?</span>{@render path(["Each project", "⋯", "Import & export", "Export to CSV"])}</span>
-          </div>
-        {/if}
-      </Group>
-      {#if source === "todoist"}{@render activeOnly()}{/if}
-    </fieldset>
+      </fieldset>
+      {#if source === "microsoft-todo"}
+        <div class="drop">
+          {@render bridge("Microsoft To Do")}
+          {#if busy}
+            <span class="drop-busy" aria-hidden="true">{`${live}${came > 0 ? ` ${came.toLocaleString()} so far` : ""}`}</span>
+            <Button onclick={leave}>Cancel</Button>
+          {:else}
+            <button type="button" class="drop-cta" onclick={() => commands.run("import.connectMicrosoft", { ws: workspaceId })}>Sign in with Microsoft</button>
+            <span class="drop-sub">and allow todopia to read your tasks</span>
+          {/if}
+        </div>
+        <p class="note">todopia reads your tasks once, changes nothing in Microsoft To Do and keeps no access. Files and flagged emails stay there.</p>
+        <p class="note">With a work or school account, your administrator may have to allow todopia first.</p>
+      {:else}
+        <button
+          type="button"
+          class="drop"
+          class:over
+          disabled={busy !== undefined}
+          onclick={() => input.click()}
+          ondragover={(e) => {
+            e.preventDefault();
+            over = true;
+          }}
+          ondragleave={() => (over = false)}
+          ondrop={dropped}
+        >
+          {@render bridge(appName(source))}
+          {#if busy}
+            <span class="drop-busy">{live}</span>
+          {:else}
+            <span class="drop-cta">Choose file</span>
+            <span class="drop-sub">{source === "ticktick" ? "or drop the .csv here" : "or drop the .zip or .csv files here"}</span>
+          {/if}
+        </button>
+        <Group title="Where to find it">
+          {#if source === "ticktick"}
+            <div class="where">
+              <span class="where-text"><span class="where-name">In TickTick on the web</span>{@render path(["Settings", "Backup", "Generate backup"])}</span>
+              <a class="open" href="https://ticktick.com" target="_blank" rel="noopener noreferrer">Open TickTick</a>
+            </div>
+          {:else}
+            <div class="where">
+              <span class="where-text"><span class="where-name">In Todoist on the web</span>{@render path(["Settings", "Backups", "Download the latest"])}</span>
+              <a class="open" href="https://app.todoist.com" target="_blank" rel="noopener noreferrer">Open Todoist</a>
+            </div>
+            <div class="where">
+              <span class="where-text"><span class="where-name">No backups on your plan?</span>{@render path(["Each project", "⋯", "Import & export", "Export to CSV"])}</span>
+            </div>
+          {/if}
+        </Group>
+        {#if source === "todoist"}{@render activeOnly()}{/if}
+      {/if}
+    </div>
   {/if}
 
   {#if runsError}
@@ -324,11 +404,6 @@
     flex-direction: column;
     gap: var(--space-5);
     min-width: 0;
-  }
-  .apps {
-    margin: 0;
-    padding: 0;
-    border: 0;
   }
   .text,
   .note {
@@ -379,6 +454,10 @@
     grid-auto-columns: minmax(0, 1fr);
     grid-auto-flow: column;
     gap: var(--space-2);
+    min-width: 0;
+    margin: 0;
+    padding: 0;
+    border: 0;
   }
   .tile {
     position: relative;
@@ -422,12 +501,13 @@
   }
   .tile:has(:focus-visible),
   .drop:focus-visible,
+  .drop-cta:focus-visible,
   .open:focus-visible {
     outline: 2px solid var(--ring);
     outline-offset: 2px;
   }
 
-  /* The drop zone is a button: it takes a file by click, key or drop. */
+  /* The drop zone is a button: it takes a file by click, key or drop. For an account it is the frame of the sign-in. */
   .drop {
     display: flex;
     flex-direction: column;
@@ -442,10 +522,13 @@
     background: transparent;
     color: var(--foreground);
     font: inherit;
-    cursor: var(--cursor-hand);
     transition:
       border-color 160ms var(--ease-out),
       background-color 160ms var(--ease-out);
+  }
+  button.drop,
+  button.drop-cta {
+    cursor: var(--cursor-hand);
   }
   .drop.over {
     border-color: color-mix(in oklch, var(--foreground) 55%, transparent);
@@ -517,16 +600,26 @@
   }
   .drop-cta {
     padding: 0 var(--space-5);
+    border: 0;
     border-radius: var(--radius-control);
     background: var(--primary);
     color: var(--primary-foreground);
     box-shadow: var(--shadow-xs);
+  }
+  .ext {
+    color: var(--foreground);
+    font-weight: 500;
   }
   /* As tall as the button and its line, so the bridge stands still. */
   .drop-busy {
     margin-bottom: calc(var(--space-2) + 1.5 * var(--text-12));
     color: var(--muted-foreground);
     font-weight: 500;
+  }
+  /* An account's has Cancel (2rem) under it, the two as tall as the sign-in and its line. */
+  div.drop .drop-busy {
+    height: calc(0.25rem + var(--space-2) + 1.5 * var(--text-12));
+    margin-bottom: 0;
   }
   .drop-sub {
     margin-top: var(--space-2);
@@ -585,7 +678,7 @@
       background: color-mix(in oklab, var(--accent) 70%, var(--card));
       color: var(--foreground);
     }
-    .drop:hover:not(:disabled) {
+    button.drop:hover:not(:disabled) {
       border-color: color-mix(in oklch, var(--foreground) 32%, transparent);
       background: color-mix(in oklab, var(--card) 45%, transparent);
     }

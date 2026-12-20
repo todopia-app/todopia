@@ -203,3 +203,36 @@ describe("another app than TickTick", () => {
     }
   });
 });
+
+describe("Microsoft To Do", () => {
+  const APP = "Microsoft To Do";
+  const account = (over: Partial<Summary["tasks"]> = {}, rest: Partial<Summary> = {}): Summary => ({
+    rows: 2, already_imported: 0, watermark: "", lists: [], tags: [], skips: [], changes: [], dropped: {}, unknown_columns: [],
+    tasks: { open: 2, done: 0, wont_do: 0, notes: 0, subtasks: 0, checklist_items: 0, ...over }, ...rest,
+  });
+
+  it("its name, its steps, what was imported before and an empty account", () => {
+    expect(appName("microsoft_todo")).toBe(APP);
+    expect(appName("microsoft-todo")).toBe(APP);
+    expect(overview(account({ subtasks: 3, checklist_items: 3 }, { already_imported: 1 }), APP)).toEqual([
+      { label: "Tasks", text: "2 open" },
+      { label: "Subtasks", text: "3 (of them 3 steps)" },
+      { label: "Already imported", text: "1 task imported before (later changes stay in Microsoft To Do)" },
+    ]);
+    expect(previewHeadline(account({}, { rows: 0 }), APP)).toBe("Nothing to import: this account has no tasks.");
+  });
+
+  it("words every code of the reader, one and many", () => {
+    const codes = ["unreadable_list", "details_lost", "files_left", "status_kept", "start_kept", "date_from_reminder", "repeat_as_text", "short_month", "dropped.empty_lists", "dropped.flagged_emails", "dropped.shared_lists"];
+    for (const code of codes) {
+      expect(issueLabel(code, 1, APP)).not.toBe(code);
+      expect(issueLabel(code, 2, APP)).not.toBe(issueLabel(code, 1, APP));
+    }
+    expect(issueLabel("files_left", 2, APP)).toBe("tasks with files, which stay in Microsoft To Do");
+  });
+
+  it("a row is named by its list and title: an account has no lines", () => {
+    expect(issueLine({ file: "Home", line: 0, title: "Paint", code: "start_kept", detail: "2026-04-11" })).toBe("Home: Paint (2026-04-11)");
+    expect(issueLine({ file: "Gone", line: 0, title: "", code: "unreadable_list", detail: "" })).toBe("Gone");
+  });
+});

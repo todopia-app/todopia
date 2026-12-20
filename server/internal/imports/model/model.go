@@ -19,6 +19,8 @@ type Source string
 const (
 	SourceTickTickFile Source = "ticktick_file"
 	SourceTodoistFile  Source = "todoist_file"
+	// SourceMicrosoftToDo is an account read over Microsoft Graph, not a file.
+	SourceMicrosoftToDo Source = "microsoft_todo"
 )
 
 // File is one uploaded file of a source that needs more than its bytes: a
@@ -35,6 +37,9 @@ type File struct {
 // Snapshot is everything one source file or API pull held.
 type Snapshot struct {
 	Source Source
+	// Keyed says that the source has ids of its own, so that Task.Key alone tells a task imported before; a
+	// creation time, when there is one, is only history then. Microsoft To Do spec §7.
+	Keyed bool
 	// Rows is the number of data rows read: every one ends as one Task or one Skips entry.
 	Rows       int
 	Containers []Container
@@ -56,6 +61,11 @@ const (
 	DroppedEmptyProjects = "empty_projects"
 	DroppedEmptySections = "empty_sections"
 	DroppedOtherFiles    = "other_files"
+	// Microsoft To Do: lists without a task (no list is made for them), the list of flagged emails, which is not
+	// read, and the lists that were shared (a copy comes).
+	DroppedEmptyLists    = "empty_lists"
+	DroppedFlaggedEmails = "flagged_emails"
+	DroppedSharedLists   = "shared_lists"
 )
 
 // Container is a folder or a list of the source. Key is the reader's own and
@@ -110,6 +120,10 @@ type Task struct {
 	// Reminders are in the planner's canonical order, without duplicates, of
 	// the schedule's kind; they may lie outside its bounds (the planner drops those).
 	Reminders []reminder.Reminder
+	// RemindAt is a reminder the source keeps as a moment of its own (zero for none), on a task with an all-day date
+	// or none: the planner, which knows the person's zone, makes it one of Reminders. Without a date the task
+	// gets the reminder's day (date_from_reminder).
+	RemindAt time.Time
 	// Repeat is a canonical rule of planner/recurrence ("" does not repeat). The
 	// reader writes it with an UNTIL date-time read in the row's zone, or in UTC
 	// when the row has none.
@@ -193,6 +207,19 @@ const (
 	// CodeListRenamed is a source list's name the planner fixed: blank, or
 	// longer than 200 runes (Detail: the name here).
 	CodeListRenamed = "list_renamed"
+)
+
+// Issue codes of Microsoft To Do (spec docs/specs/2026-12-20-microsoft-todo-import-design.md §3-§5). The "kept" and
+// "as text" ones stay on the task as a line in its description.
+const (
+	CodeUnreadableList   = "unreadable_list"    // a list Microsoft would not show
+	CodeDetailsLost      = "details_lost"       // a task Microsoft sent only a part of
+	CodeFilesLeft        = "files_left"         // a task with files, which stay there
+	CodeStatusKept       = "status_kept"        // in progress, waiting on others, deferred
+	CodeStartKept        = "start_kept"         // a start date beside the due date
+	CodeDateFromReminder = "date_from_reminder" // a task without a date got its reminder's day (Detail: the day)
+	CodeRepeatAsText     = "repeat_as_text"     // a repeat there is no rule for here; the date stays
+	CodeShortMonth       = "short_month"        // a repeat on a day some months lack, which are skipped here
 )
 
 // Issue codes of the Todoist files (spec docs/specs/2026-12-20-todoist-import-design.md §3-§5). The "kept"
