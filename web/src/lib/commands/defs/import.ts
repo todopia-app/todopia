@@ -13,7 +13,6 @@ export const open: Command<"import.open"> = {
   id: "import.open",
   server: true,
   title: "Import from TickTick or Todoist…",
-  keywords: ["microsoft to do"],
   when: (ctx) => !!ctx.account.engine,
   run: (ctx) => {
     ctx.ui.navigate({ name: "settings", section: "import" });

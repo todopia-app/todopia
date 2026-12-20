@@ -235,7 +235,7 @@
   {/if}
   {#if busy === "reading" && source === "microsoft-todo"}
     <div class="reading">
-      <p class="note" aria-hidden="true">{live}{came > 0 ? ` ${came.toLocaleString()} so far` : ""}</p>
+      <p class="note" aria-hidden="true">{`${live}${came > 0 ? ` ${came.toLocaleString()} so far` : ""}`}</p>
       <Button onclick={leave}>Cancel</Button>
     </div>
   {:else if busy}<p class="note" aria-hidden="true">{live}</p>{/if}

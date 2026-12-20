@@ -1,0 +1,33 @@
+# ADR 0085 — Two web budgets for the Microsoft To Do import
+
+- **Status:** Proposed (2026-12-20); the owner decides. Amends
+  [ADR 0083](0083-budgets-landing-redesign.md) (the app shell, 209 KB) and the `import` chunk's limit of 8 KB
+  ([TickTick import](../specs/2026-11-22-ticktick-import-design.md)) in `web/.size-limit.json`.
+- **Context:** the [Microsoft To Do import](../specs/2026-12-20-microsoft-todo-import-design.md) turned the size check
+  (`web-build`) red on both.
+
+## Context
+
+- **App shell:** the command that leaves for Microsoft's sign-in (`import.connectMicrosoft`) and one search word of
+  Settings → Import. Everything else is lazy.
+- **Import:** the third source: its card, the read that is followed until it ends, its failures and the report's words.
+  The chunk loads only where Settings → Import shows.
+
+Measured with `size-limit` after `pnpm build` (gz):
+
+| Budget | Limit before | With the import |
+|---|---|---|
+| app shell | 209 KB | 209.02 KB |
+| import | 8 KB | 9.17 KB |
+
+Tried and dropped: search keywords on "Import from TickTick or Todoist…" (the section's own word finds it), a shorter
+command id, one shared `when` for the section's two commands (no smaller).
+
+## Decision
+
+Each limit is the measured size rounded up to the next 0.25 KB: **the app shell 209.25 KB**, **import 9.25 KB** gz.
+
+## Consequences
+
+- About 0.2 KB of shell headroom and 0.08 KB in the import chunk.
+- The other budgets are unchanged and pass.

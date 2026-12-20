@@ -214,7 +214,12 @@ export function createImportClient(o: { fetch?: typeof fetch; origin?: string } 
       return Array.isArray(runs) ? { ok: true, value: runs } : { ok: false, code: "runs_failed" };
     },
     undo: (ws, runId) => call(f, `${base}/runs/${encodeURIComponent(runId)}/undo${q(ws)}`, { method: "POST" }, "undo_failed") as Promise<ImportResult<UndoResult>>,
-    status: (ws) => call(f, `${base}/microsoft-todo/status${q(ws)}`, { method: "GET" }, "import_failed") as Promise<ImportResult<PullStatus>>,
+    async status(ws) {
+      const r = await call(f, `${base}/microsoft-todo/status${q(ws)}`, { method: "GET" }, "import_failed");
+      if (!r.ok) return r;
+      const value = r.value as PullStatus;
+      return typeof value.state === "string" ? { ok: true, value } : { ok: false, code: "import_failed" };
+    },
     forget: async (ws) => void (await call(f, `${base}/microsoft-todo${q(ws)}`, { method: "DELETE" }, "import_failed")),
   };
 }

@@ -86,6 +86,8 @@ describe("preview and run", () => {
     const { c, f } = client(json(200, { state: "reading", tasks: 5 }));
     expect(await c.status(WS)).toEqual({ ok: true, value: { state: "reading", tasks: 5 } });
     expect(f.mock.calls[0]).toEqual(["/api/import/microsoft-todo/status?ws=ws%201", { method: "GET", credentials: "same-origin" }]);
+    expect(await client(json(200, {})).c.status(WS)).toEqual({ ok: false, code: "import_failed" });
+    expect(await client(json(500, {})).c.status(WS)).toEqual({ ok: false, code: "import_failed" });
     const gone = client(new Response(null, { status: 204 }));
     expect(await gone.c.forget(WS)).toBeUndefined();
     expect(gone.f.mock.calls[0]).toEqual(["/api/import/microsoft-todo?ws=ws%201", { method: "DELETE", credentials: "same-origin" }]);

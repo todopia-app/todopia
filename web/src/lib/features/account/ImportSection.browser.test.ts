@@ -343,7 +343,7 @@ describe("Microsoft To Do", () => {
     await expect.element(screen.getByRole("button", { name: "Import", exact: true })).toBeDisabled();
     await screen.unmount();
     const empty = await mount(setup({ client: { status: statuses({ state: "ready" }), preview: vi.fn(async () => ok({ ...ACCOUNT, rows: 0 })) } }));
-    await expect.element(empty.screen.getByRole("group", { name: "Preview" })).toHaveTextContent("Nothing to import: this account has no tasks.");
+    await expect.element(empty.screen.getByRole("group", { name: "Preview" }).getByText("Nothing to import: this account has no tasks.")).toBeVisible();
   });
 });
 
@@ -684,8 +684,9 @@ describe("the default client", () => {
     const f = vi.fn(async () => new Response(JSON.stringify({ runs: [] }), { status: 200 }));
     vi.stubGlobal("fetch", f);
     const screen = await render(ImportSection, { props: { commands: setup().commands, workspaceId: WS } });
-    await expect.poll(() => f.mock.calls.length).toBe(1);
-    expect((f.mock.calls[0] as unknown as [string])[0]).toBe("/api/import/runs?ws=w1");
+    await expect.poll(() => f.mock.calls.length).toBe(2);
+    expect((f.mock.calls as unknown as [string][]).map(([url]) => url)).toEqual(["/api/import/runs?ws=w1", "/api/import/microsoft-todo/status?ws=w1"]);
+    expect(screen.getByRole("alert").elements()).toHaveLength(0);
     await screen.unmount();
   });
 });

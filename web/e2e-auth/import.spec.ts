@@ -168,7 +168,8 @@ test("Settings → Import → Microsoft To Do: sign in, preview, import, undo; a
   await expect(preview).toContainText("Home repairs");
   await expect(preview).toContainText("1 task with files, which stay in Microsoft To Do");
   await expect(preview).toContainText("1 list of flagged emails (not read: they stay in Outlook)");
-  await page.reload(); // what was read waits on the server
+  await page.reload(); // what was read waits on the server, for whoever opens Import again
+  await settings(page).getByRole("navigation").getByRole("button", { name: "Import", exact: true }).click();
   await expect(preview).toContainText("3 open · 1 done");
 
   await preview.getByRole("button", { name: "Import", exact: true }).click();

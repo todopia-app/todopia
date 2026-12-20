@@ -4,8 +4,8 @@ The third reader of the import pipeline ([TickTick import](2026-11-22-ticktick-i
 [Todoist import](2026-12-20-todoist-import-design.md), [ADR 0037](../adr/0037-server-imports.md)). Approved by the
 owner on 2026-12-20: sign in, read once, import, keep no access. What those specs decide holds here too (a preview that
 writes nothing, one all-or-nothing import, a report that accounts for every task, "Undo import"); this one says only
-what is different. **Status:** built on its branch on 2026-12-20 against a stand-in Microsoft; **no real account was
-read yet** (§10). **[agent]** marks calls made while writing, for the owner to check.
+what is different. **Status:** built on its branch on 2026-12-20, its tests green against a stand-in Microsoft; **no real
+account was read yet** (§10). **[agent]** marks calls made while writing, for the owner to check.
 
 ## 1. Intent
 
@@ -127,7 +127,7 @@ Settings → Import → Microsoft To Do → "Sign in with Microsoft"
 ```
 
 - **Why the read is in the background:** a large account takes minutes, longer than one request may; the screen shows
-  how many tasks came so far, and a reload finds the read again.
+  how many tasks came so far, and after a reload Import finds the read again.
 - **Memory only.** The sign-in in flight (10 minutes), the access token (while the read runs, 15 minutes at most) and
   what was read (gzipped, until it is imported, left, or 30 minutes old) live in the server's memory, one for each
   person. Nothing is written to the database, so there is no migration and nothing to clean up; a restart means signing
@@ -156,7 +156,7 @@ the preview shows.
 Settings → Import offers **TickTick | Todoist | Microsoft To Do** (the third only when the server has the keys). Its card
 says what happens, that nothing is changed at Microsoft, and that a work or school account may need its administrator. While
 the account is read: "Reading your tasks… 1,240 so far" and Cancel. Then the preview, the report and the undo as for the
-others. The sign-in is the command `import.connectMicrosoft`.
+others. The sign-in is the command `import.connectMicrosoft`. Two web budgets grow ([ADR 0085](../adr/0085-budgets-microsoft-todo-import.md)).
 
 ## 9. Testing
 
