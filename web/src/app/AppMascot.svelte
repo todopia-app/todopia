@@ -16,6 +16,7 @@
     sounds,
     lighting,
     logoSrc = "/logo.webp",
+    still = false,
     loadEngine = () => import("../lib/mascot/index"),
     allowSoftwareGL = false,
     onfallback,
@@ -23,6 +24,8 @@
     sounds: boolean;
     lighting: MascotLightingChoice;
     logoSrc?: string;
+    /** `logoSrc` is the small mascot's own picture, as large as its canvas (the landing's demo). */
+    still?: boolean;
     loadEngine?: () => Promise<EngineModule>;
     /** Mount on a software WebGL too (the component tests' headless browser); the app never does. */
     allowSoftwareGL?: boolean;
@@ -123,13 +126,15 @@
     const idle = (cb: () => void) =>
       window.requestIdleCallback ? window.requestIdleCallback(cb, { timeout: 2000 }) : window.setTimeout(cb, 300);
     loadEngine().then(
-      (m) => {
+      async (m) => {
         // No GPU (a CPU rasterizer): the mount would freeze the app for a second and every frame would be slow.
         // The logo stays, quietly: a capability, not a failure.
         if (!allowSoftwareGL && m.isSoftwareWebGL()) {
           failed = true;
           return;
         }
+        // Its theme first: mounted before that, it would show as the default's mascot and change.
+        await m.loadMascotTheme(themeId() ?? "").catch((e: unknown) => report("its theme did not load: the default's shows", e));
         idle(() => {
           if (!disposed) engine = m;
         });
@@ -372,7 +377,7 @@
 />
 
 <span class="slot" bind:this={slot}>
-  <img class="logo" class:hidden={ready} data-mascot-logo src={logoSrc} alt="" width="20" height="20" />
+  <img class="logo" class:still class:faded={ready} data-mascot-logo src={logoSrc} alt="" width="20" height="20" />
 </span>
 {#if !failed}
 <div class="scrim" class:open data-mascot-scrim onpointerdown={onScrimDown} aria-hidden="true"></div>
@@ -416,8 +421,18 @@
     height: 20px;
     transition: opacity 240ms ease;
   }
-  .logo.hidden {
+  .logo.faded {
     opacity: 0;
+  }
+  /* The canvas's own box below. It goes only once the live one is there, so the two never thin out together. */
+  .logo.still {
+    position: absolute;
+    left: -27.4px;
+    top: -27.4px;
+    width: 82.8px;
+    height: 82.8px;
+    max-width: none;
+    transition: opacity 120ms ease 320ms;
   }
 
   /* Small, the stage makes no layer: dialogs, menus and toasts cover it (review C1). Big, it rises to the mascot's. */
