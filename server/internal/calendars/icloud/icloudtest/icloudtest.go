@@ -40,6 +40,9 @@ type Server struct {
 	page     int
 	cals     map[string]*cal
 	requests []string
+	// Broken items answer 503 inside a 207, Omitted ones are left out of a multiget, BrokenCalendar's description fails.
+	Broken, Omitted map[string]bool
+	BrokenCalendar  string
 }
 
 type cal struct {
@@ -159,6 +162,10 @@ func (s *Server) serve(w http.ResponseWriter, r *http.Request) {
 		sort.Strings(ids)
 		for _, id := range ids {
 			c := s.cals[id]
+			if s.BrokenCalendar == id {
+				out += `<response><href>` + home + id + `/</href><propstat><prop><resourcetype/></prop><status>HTTP/1.1 500 Internal Server Error</status></propstat></response>`
+				continue
+			}
 			comp, shared := "VEVENT", ""
 			if c.todo {
 				comp = "VTODO"
@@ -190,6 +197,9 @@ func (s *Server) collection(w http.ResponseWriter, r *http.Request, path, body s
 	href := func(id string) string { return path + id + ".ics" }
 	data := func(id string) string {
 		it := c.items[id]
+		if s.Broken[id] {
+			return `<response><href>` + href(id) + `</href><status>HTTP/1.1 503 Service Unavailable</status></response>`
+		}
 		return response(href(id), `<getetag>"`+strconv.Itoa(it.version)+`"</getetag><C:calendar-data>`+esc(it.data)+`</C:calendar-data>`)
 	}
 	switch {
@@ -207,6 +217,9 @@ func (s *Server) collection(w http.ResponseWriter, r *http.Request, path, body s
 		out := ""
 		for _, m := range hrefIn.FindAllStringSubmatch(body, -1) {
 			id := strings.TrimSuffix(strings.TrimPrefix(m[1], path), ".ics")
+			if s.Omitted[id] {
+				continue
+			}
 			if it, ok := c.items[id]; ok && !it.gone {
 				out += data(id)
 			} else {

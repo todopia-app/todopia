@@ -180,7 +180,7 @@ func (l *Loop) run(ctx context.Context, j q.CalendarJob) {
 		return
 	case errors.Is(err, ErrReconnect):
 		next = now.Add(time.Hour) // cheap: no provider call while the account waits for a reconnect
-	case errors.Is(err, provider.ErrRefused) && j.Attempts+1 >= refusedTries && l.S.refused(ctx, j.AccountID):
+	case errors.Is(err, provider.ErrRefused) && j.Attempts+1 >= refusedTries && l.S.refused(ctx, err):
 		next = now.Add(time.Hour)
 	case err != nil:
 		attempts = j.Attempts + 1
@@ -239,7 +239,7 @@ func (l *Loop) watcher(ctx context.Context, account pgtype.UUID) (provider.Watch
 	if err != nil {
 		return nil, false
 	}
-	w, ok := sess.(provider.Watcher)
+	w, ok := sess.Session.(provider.Watcher)
 	return w, ok
 }
 
@@ -484,9 +484,13 @@ func (l *Loop) revoke(ctx context.Context) error {
 	}
 	for _, r := range rows {
 		account := uuid.UUID(r.AccountID.Bytes)
+		known, ok := l.S.Providers[r.Provider]
+		if !ok { // not configured now: the token waits until it is
+			continue
+		}
 		plain, err := l.S.Box.Open(r.RefreshToken, r.TokenKeyID, account[:])
-		// A provider without a way to revoke, or one this server no longer has, leaves nothing to do.
-		if p, ok := l.S.Providers[r.Provider].(provider.Revoker); ok && err == nil {
+		// A provider without a way to revoke leaves nothing to do.
+		if p, ok := known.(provider.Revoker); ok && err == nil {
 			err = p.Revoke(ctx, plain)
 		}
 		if err == nil || r.Attempts+1 >= revocationTries {

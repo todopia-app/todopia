@@ -8,7 +8,8 @@ export type CalendarsOutcome = "ok" | "rate_limited" | "not_found" | "failed";
 
 /** Why a link or an iCloud account was not connected: the server's `422` codes (`connect.Result`). */
 const REFUSALS = ["not_link", "not_https", "web_page", "not_calendar", "too_large", "refused", "unreachable", "limit", "duplicate", "not_app_password", "bad_password"] as const;
-export type LinkOutcome = CalendarsOutcome | (typeof REFUSALS)[number];
+/** `payment_required`: the account has no access now (billing), so nothing can be connected. */
+export type LinkOutcome = CalendarsOutcome | "payment_required" | (typeof REFUSALS)[number];
 
 export interface CalendarsClient {
   refresh(workspaceId: string, accountId: string): Promise<CalendarsOutcome>;
@@ -37,6 +38,7 @@ export function createCalendarsClient(o: { fetch?: typeof fetch; origin?: string
   async function send(route: string, method: "POST" | "PUT", ws: string, body: object): Promise<LinkOutcome> {
     try {
       const res = await f(route + q(ws), { method, credentials: "same-origin", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) });
+      if (res.status === 402) return "payment_required";
       if (res.status !== 422) return outcome(res.status);
       const code = ((await res.json()) as { error?: unknown }).error;
       return REFUSALS.find((c) => c === code) ?? "failed";

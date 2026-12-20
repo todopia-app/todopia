@@ -99,6 +99,23 @@ func (r response) ok() []props {
 	return out
 }
 
+// failed reports whether the server could not answer for the resource or a property of it (a property it does not have is
+// an ordinary 404).
+func (r response) failed() bool {
+	bad := func(status string) bool {
+		return status != "" && !strings.Contains(status, " 200") && !strings.Contains(status, " 404")
+	}
+	if bad(r.Status) {
+		return true
+	}
+	for _, p := range r.Propstat {
+		if strings.Contains(p.Status, " 5") {
+			return true
+		}
+	}
+	return false
+}
+
 // first is the first non-empty value of a property across the answer.
 func (m multistatus) first(get func(props) string) string {
 	for _, r := range m.Responses {

@@ -51,7 +51,7 @@
     const outcome = await (ran as Promise<EffectOutcome> | string);
     busy = false;
     if (typeof outcome === "object" && outcome.ok) onclose();
-    else error = linkMessage(typeof outcome === "object" && !outcome.ok ? outcome.detail : undefined);
+    else error = linkMessage(typeof outcome === "object" && !outcome.ok ? outcome.detail : undefined, icloud);
   }
 </script>
 

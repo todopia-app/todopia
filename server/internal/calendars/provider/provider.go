@@ -61,6 +61,9 @@ type EventsPage struct {
 	// Replaced are the items (SourceEvent.Item) whose stored events go first: the ones that come again in Items and
 	// the ones gone. Only of a service that keeps a series and its exceptions in one item.
 	Replaced []string
+	// Access is the calendar's access as this read shows it (a planner/calendar Access value): a link published with or
+	// without details. "" says nothing about it.
+	Access string
 	// Cursor is where the next read goes on from.
 	Cursor string
 }

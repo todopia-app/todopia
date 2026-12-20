@@ -77,13 +77,6 @@ func host(address string) string {
 	return u.Hostname()
 }
 
-func access(f ical.File) string {
-	if f.BusyOnly {
-		return calendar.AccessFreeBusy
-	}
-	return calendar.AccessReader
-}
-
 // ConnectLink connects the calendar at an address for user in ws. The same address again refreshes the account
 // it has.
 func (s *Service) ConnectLink(ctx context.Context, user, ws uuid.UUID, raw string) (Result, error) {
@@ -100,7 +93,7 @@ func (s *Service) ConnectLink(ctx context.Context, user, ws uuid.UUID, raw strin
 		color = "blue"
 	}
 	return s.connected(ctx, user, ws, grant{provider: calendar.ProviderLink, subject: link.Subject(address), name: host(address), secret: address,
-		fixed: &model.Calendar{ProviderID: link.CalendarID, Name: name, Color: color, Zone: f.Zone, Primary: true, Selected: true, Access: access(f)}})
+		fixed: &model.Calendar{ProviderID: link.CalendarID, Name: name, Color: color, Zone: f.Zone, Primary: true, Selected: true, Access: link.Access(f)}})
 }
 
 // storeFixed writes a link's one calendar, shown, with its source and its first events job.
@@ -149,18 +142,11 @@ func (s *Service) ReplaceLink(ctx context.Context, ws, user, account uuid.UUID, 
 			return fmt.Errorf("connect: store secret: %w", err)
 		}
 		id := model.CalendarID(account, link.CalendarID)
-		acc := pb.CalendarAccess_CALENDAR_ACCESS_READER
-		if f.BusyOnly {
-			acc = pb.CalendarAccess_CALENDAR_ACCESS_FREE_BUSY
-		}
 		if err := tx.Apply(ctx, []*pb.Mutation{
 			{Entity: pb.EntityKind_ENTITY_KIND_CALENDAR_ACCOUNT, Id: account.String(), Op: pb.Op_OP_UPDATE,
 				Mask: &fieldmaskpb.FieldMask{Paths: []string{"display_name", "state"}},
 				Patch: &pb.Mutation_CalendarAccount{CalendarAccount: &pb.CalendarAccount{DisplayName: host(address),
 					State: pb.CalendarAccountState_CALENDAR_ACCOUNT_STATE_OK}}},
-			{Entity: pb.EntityKind_ENTITY_KIND_EXTERNAL_CALENDAR, Id: id.String(), Op: pb.Op_OP_UPDATE,
-				Mask:  &fieldmaskpb.FieldMask{Paths: []string{"access"}},
-				Patch: &pb.Mutation_ExternalCalendar{ExternalCalendar: &pb.ExternalCalendar{Access: acc}}},
 		}); err != nil {
 			return err
 		}

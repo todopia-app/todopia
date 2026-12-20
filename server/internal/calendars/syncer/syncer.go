@@ -6,6 +6,7 @@
 package syncer
 
 import (
+	"bytes"
 	"context"
 	"encoding/json"
 	"errors"
@@ -43,6 +44,8 @@ var (
 
 const (
 	defaultMaxOccurrences = 10_000
+	// expandWithin bounds one calendar's expansion (30 dense series take milliseconds): past it, it is too large.
+	expandWithin = 15 * time.Second
 	// defaultChunk keeps one transaction's hold of the workspace lock near the spec's 50 ms (§6.3 step 6): about
 	// 100–120 ms for 500 mutations on a dev Mac (final review), so 200.
 	defaultChunk = 200
@@ -51,6 +54,10 @@ const (
 	// pushed to every device (dozens a day at 5 minutes).
 	syncedEvery = StaleAfter
 )
+
+// accesses are the access values a read may report (provider.EventsPage.Access).
+var accesses = map[string]pb.CalendarAccess{calendar.AccessReader: pb.CalendarAccess_CALENDAR_ACCESS_READER,
+	calendar.AccessFreeBusy: pb.CalendarAccess_CALENDAR_ACCESS_FREE_BUSY}
 
 // Syncer runs the fetches. Use it by pointer; Pool, Engine, Box, Providers and Now are required.
 type Syncer struct {
@@ -112,48 +119,68 @@ func (s *Syncer) goneUnlessThere(ctx context.Context, cal pgtype.UUID, err error
 	return fmt.Errorf("syncer: calendar %s changed meanwhile, retry: %w", uuid.UUID(cal.Bytes), err)
 }
 
+// opened is a session with the sealed secret it was opened with: what the provider says of the secret counts only while it
+// is still the account's (a link replaced or a password renewed meanwhile).
+type opened struct {
+	provider.Session
+	sealed []byte
+}
+
 // open is a session of the account at its provider, with its secret unsealed. A provider this server is not
 // configured for is ErrUnavailable: the account's data stays until it comes back or is disconnected.
-func (s *Syncer) open(ctx context.Context, acc q.CalendarAccount) (provider.Session, error) {
+func (s *Syncer) open(ctx context.Context, acc q.CalendarAccount) (opened, error) {
 	id := uuid.UUID(acc.ID.Bytes)
 	p, ok := s.Providers[acc.Provider]
 	if !ok {
-		return nil, fmt.Errorf("%w: %s is not configured", provider.ErrUnavailable, acc.Provider)
+		return opened{}, fmt.Errorf("%w: %s is not configured", provider.ErrUnavailable, acc.Provider)
 	}
 	sec, err := q.New(s.Pool).GetCalendarAccountSecret(ctx, acc.ID)
 	if errors.Is(err, pgx.ErrNoRows) {
-		return nil, ErrGone
+		return opened{}, ErrGone
 	}
 	if err != nil {
-		return nil, fmt.Errorf("syncer: load token: %w", err)
+		return opened{}, fmt.Errorf("syncer: load token: %w", err)
 	}
 	secret, err := s.Box.Open(sec.RefreshToken, sec.TokenKeyID, id[:])
 	if err != nil {
-		return nil, fmt.Errorf("syncer: open token of account %s: %w", id, err)
+		return opened{}, fmt.Errorf("syncer: open token of account %s: %w", id, err)
 	}
-	return p.Open(id, secret), nil
+	return opened{Session: p.Open(id, secret), sealed: sec.RefreshToken}, nil
 }
 
-// granted marks the account reconnect (ErrReconnect) when its provider refused the stored secret.
-func (s *Syncer) granted(ctx context.Context, acc q.CalendarAccount, err error) error {
-	if errors.Is(err, provider.ErrInvalidGrant) {
-		return s.markReconnect(ctx, acc)
+// granted marks the account reconnect (ErrReconnect) when its provider refused the secret the session was opened with.
+func (s *Syncer) granted(ctx context.Context, acc q.CalendarAccount, sess opened, err error) error {
+	switch {
+	case errors.Is(err, provider.ErrInvalidGrant):
+		return s.markReconnect(ctx, acc, sess.sealed)
+	case errors.Is(err, provider.ErrRefused):
+		return &refusedError{err: err, acc: acc, sealed: sess.sealed}
 	}
 	return err
 }
 
+// refusedError is a provider.ErrRefused with what the loop needs when it goes on (refused).
+type refusedError struct {
+	err    error
+	acc    q.CalendarAccount
+	sealed []byte
+}
+
+func (e *refusedError) Error() string { return e.err.Error() }
+func (e *refusedError) Unwrap() error { return e.err }
+
 // refused marks an account whose address keeps refusing (a link that stopped working) reconnect, so the person is
 // asked for a new one; false while its last success is less than RefusedAfter ago, for it may pass.
-func (s *Syncer) refused(ctx context.Context, account pgtype.UUID) bool {
-	acc, err := q.New(s.Pool).GetCalendarAccount(ctx, account)
-	if err != nil {
+func (s *Syncer) refused(ctx context.Context, err error) bool {
+	var re *refusedError
+	if !errors.As(err, &re) {
 		return false
 	}
-	last := acc.CreatedAt.Time
-	if acc.LastSyncedAt.Valid {
-		last = acc.LastSyncedAt.Time
+	last := re.acc.CreatedAt.Time
+	if re.acc.LastSyncedAt.Valid {
+		last = re.acc.LastSyncedAt.Time
 	}
-	return s.Now().Sub(last) >= RefusedAfter && errors.Is(s.markReconnect(ctx, acc), ErrReconnect)
+	return s.Now().Sub(last) >= RefusedAfter && errors.Is(s.markReconnect(ctx, re.acc, re.sealed), ErrReconnect)
 }
 
 // attempt records a fetch attempt of the account (the 6-hour unreachable rule).
@@ -164,10 +191,24 @@ func (s *Syncer) attempt(ctx context.Context, acc q.CalendarAccount) {
 	}
 }
 
-// markReconnect sets the account's state to reconnect and returns ErrReconnect (or ErrGone).
-func (s *Syncer) markReconnect(ctx context.Context, acc q.CalendarAccount) error {
+// errSecretReplaced: the secret a provider refused is no longer the account's; the job runs again with the new one.
+var errSecretReplaced = errors.New("syncer: the account's secret was replaced meanwhile")
+
+// markReconnect sets the account's state to reconnect and returns ErrReconnect (or ErrGone), unless the account has
+// another secret than the refused one by now (errSecretReplaced).
+func (s *Syncer) markReconnect(ctx context.Context, acc q.CalendarAccount, sealed []byte) error {
 	id := uuid.UUID(acc.ID.Bytes)
 	err := s.Engine.ApplySystemFn(ctx, uuid.UUID(acc.WorkspaceID.Bytes), func(ctx context.Context, tx *engine.SystemTx) error {
+		sec, err := tx.Queries().GetCalendarAccountSecret(ctx, acc.ID)
+		if errors.Is(err, pgx.ErrNoRows) {
+			return ErrGone
+		}
+		if err != nil {
+			return fmt.Errorf("syncer: load token: %w", err)
+		}
+		if !bytes.Equal(sec.RefreshToken, sealed) {
+			return errSecretReplaced
+		}
 		return tx.Apply(ctx, []*pb.Mutation{accountUpdate(id, &pb.CalendarAccount{State: pb.CalendarAccountState_CALENDAR_ACCOUNT_STATE_RECONNECT}, "state")})
 	})
 	if err != nil {
@@ -223,19 +264,21 @@ func (s *Syncer) SyncAccount(ctx context.Context, account uuid.UUID) error {
 	if acc.State == calendar.StateReconnect {
 		return ErrReconnect
 	}
-	s.attempt(ctx, acc)
 	sess, err := s.open(ctx, acc)
+	lister, ok := sess.Session.(provider.Lister)
+	if ok || err != nil { // a fixed account's list is no fetch: it must not count as one that did not succeed
+		s.attempt(ctx, acc)
+	}
 	if err != nil {
 		return err
 	}
-	lister, ok := sess.(provider.Lister)
 	if !ok {
 		// A fixed set of calendars, written by its connect: only the daily roll has to be kept.
 		return s.due(ctx, qs, account, "roll", acc, s.NextRoll(ctx, acc.WorkspaceID))
 	}
 	list, err := lister.Calendars(ctx)
 	if err != nil {
-		return s.granted(ctx, acc, err)
+		return s.granted(ctx, acc, sess, err)
 	}
 	rows, err := qs.ExternalCalendarsOfAccount(ctx, acc.ID)
 	if err != nil {
@@ -423,12 +466,12 @@ func (s *Syncer) SyncCalendar(ctx context.Context, calendarID uuid.UUID) error {
 		return s.due(ctx, qs, uuid.UUID(acc.ID.Bytes), "list", acc)
 	}
 	if err != nil {
-		return s.granted(ctx, acc, err)
+		return s.granted(ctx, acc, sess, err)
 	}
 	if err := s.storeSource(ctx, cal.ID, page, window); err != nil {
 		return err
 	}
-	return s.write(ctx, acc, cal, page.Cursor, true)
+	return s.write(ctx, acc, cal, page.Cursor, page.Access, true)
 }
 
 // storeSource keeps a fetch's events: all of them replace the calendar's on a full fetch;
@@ -500,9 +543,9 @@ func endsBefore(e model.SourceEvent, w model.Window) bool {
 }
 
 // write expands the calendar's source events into the window and writes the differences; the last
-// transaction stores syncToken (when not empty), the load state and, after a fetch (fetched), the
+// transaction stores syncToken and access (when not empty), the load state and, after a fetch (fetched), the
 // account's synced mark (the roll fetches nothing and marks nothing).
-func (s *Syncer) write(ctx context.Context, acc q.CalendarAccount, cal q.ExternalCalendar, syncToken string, fetched bool) error {
+func (s *Syncer) write(ctx context.Context, acc q.CalendarAccount, cal q.ExternalCalendar, syncToken, access string, fetched bool) error {
 	qs := q.New(s.Pool)
 	datas, err := qs.SourceEventsOfCalendar(ctx, cal.ID)
 	if err != nil {
@@ -518,7 +561,9 @@ func (s *Syncer) write(ctx context.Context, acc q.CalendarAccount, cal q.Externa
 	}
 	ws := uuid.UUID(cal.WorkspaceID.Bytes)
 	state := pb.CalendarLoadState_CALENDAR_LOAD_STATE_LOADED
-	occ, err := expand.Expand(uuid.UUID(cal.ID.Bytes), src, s.window(ctx, cal.WorkspaceID), s.maxOccurrences())
+	within, cancel := context.WithTimeout(ctx, expandWithin)
+	defer cancel()
+	occ, err := expand.Within(within, uuid.UUID(cal.ID.Bytes), src, s.window(ctx, cal.WorkspaceID), s.maxOccurrences())
 	if errors.Is(err, expand.ErrTooMany) {
 		state, occ = pb.CalendarLoadState_CALENDAR_LOAD_STATE_TOO_LARGE, nil
 	} else if err != nil {
@@ -545,6 +590,9 @@ func (s *Syncer) write(ctx context.Context, acc q.CalendarAccount, cal q.Externa
 			if last {
 				if cal.LoadState != stateName {
 					muts = append(muts, calendarUpdate(cal.ID, &pb.ExternalCalendar{LoadState: state}, "load_state"))
+				}
+				if access != "" && access != cal.Access {
+					muts = append(muts, calendarUpdate(cal.ID, &pb.ExternalCalendar{Access: accesses[access]}, "access"))
 				}
 				if m := s.synced(acc); m != nil && fetched {
 					muts = append(muts, m)
@@ -592,7 +640,7 @@ func (s *Syncer) Roll(ctx context.Context, account uuid.UUID) error {
 		if c.LoadState != calendar.LoadLoaded && c.LoadState != calendar.LoadTooLarge {
 			continue
 		}
-		if err := s.write(ctx, acc, c, "", false); err != nil {
+		if err := s.write(ctx, acc, c, "", "", false); err != nil {
 			return err
 		}
 	}

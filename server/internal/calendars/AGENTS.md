@@ -93,6 +93,10 @@
 - **Zones:** IANA as it is; Windows' names (Outlook) through `windowszones.go` (`go generate`: from the Go toolchain's CLDR
   table; the file must not be named `*_windows.go`, Go would build it on Windows only); a path's tail; `X-LIC-LOCATION`;
   else a zone with the offsets of the file's `VTIMEZONE`; else the calendar's zone, then the person's.
+- **A file may come from anyone** (`rule.go`): a rule is checked before it is kept, because the rule library loops forever on
+  some sub-daily ones and multiplies BYHOUR / BYMINUTE / BYSECOND into memory. Only DAILY to YEARLY, values in range, at most
+  48 times a day, a day some month has; else the event's own instance stands. A description is cut to 64 KB before it is
+  read. `expand.Within` bounds a calendar's expansion as a whole (`syncer`: 15 s, then "too large").
 - **Series:** rule lines leave here without zone names (UTC instants, or dates for an all-day series), because
   `calendars/expand`'s library knows IANA names only; `UNTIL` is fitted to the series (a date in a timed one is that whole
   day). An exception's id is `UID` + `0x1f` + its original start, named as its series names instances. One event per id,
@@ -122,7 +126,8 @@
 - **Events:** the first read (and any after Apple forgot the sync token) asks for the token, then for every event since the
   window's start (`calendar-query`); later `sync-collection` (cut answers followed, 507) and `calendar-multiget` by 50.
   An item is a file with a series and its exceptions: `EventsPage.Replaced` names the items whose stored rows go first
-  (`calendar_source_event.item`).
+  (`calendar_source_event.item`). Only an explicit 404 means gone: any other failed, missing or empty item fails the read as
+  unavailable, so a partial answer never deletes a meeting.
 - **Invariant:** the password goes to `icloud.com`'s hosts over https only: every address an answer or a redirect names is
   checked (`ours`), redirects are followed by hand. Errors name the method and the status, never an address (it holds the
   account's number). `icloudtest` is the tests' fake, reached by a replaced transport.
@@ -228,7 +233,8 @@
   `events` jobs run in the same pass). Kinds: `list` → `SyncAccount` then the list's push channel; `events` →
   `SyncCalendar` then the calendar's channel; `roll` → `Roll`. Finish (`FinishCalendarJob`, guarded by the lease):
   `ErrGone` deletes the job; `provider.ErrRefused` the third time in a row and an hour after the last success marks the
-  account `reconnect` (a dead link: `Syncer.refused`); `ErrReconnect` is due again in an hour (no provider call while it waits); a failure
+  account `reconnect` (a dead link: `Syncer.refused`), unless its secret was replaced meanwhile (`markReconnect` compares the
+  sealed one); `ErrReconnect` is due again in an hour (no provider call while it waits); a failure
   backs off (1 min doubling to 1 h, ±50 %, `attempts`); a success is due after the safety poll (2 h with a live
   channel, 15 min without, `Poll` when set: dev) or, for a roll, `NextRoll`. A job made due while claimed
   (`UpsertCalendarJob` / `MakeCalendarJobsDue` set `again`) is due at once when finished, so a webhook during a run

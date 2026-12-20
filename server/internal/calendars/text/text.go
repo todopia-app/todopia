@@ -18,6 +18,8 @@ const (
 	maxLocationRunes = 1000
 	maxURLRunes      = 2048
 	noTitle          = "(No title)"
+	// maxRaw is how much of a description is read before it becomes plain text.
+	maxRaw = 64 << 10
 )
 
 // Name is a calendar's name within its bounds.
@@ -94,7 +96,7 @@ func PlainText(s string) string {
 	text := func(t string) { out.WriteString(html.UnescapeString(t)) }
 	for len(s) > 0 {
 		i := strings.IndexByte(s, '<')
-		if i < 0 {
+		if i < 0 || strings.IndexByte(s[i:], '>') < 0 { // no tag is left to close: one look, not one for every '<'
 			text(s)
 			break
 		}
@@ -147,6 +149,7 @@ func PlainText(s string) string {
 // Description is an event's description that may be plain text or HTML (calendar files carry both) as plain
 // text within its bounds.
 func Description(s string) string {
+	s = cut(s, maxRaw)
 	low := strings.ToLower(s)
 	if strings.Contains(low, "</") || strings.Contains(low, "<br") {
 		return PlainText(s)
@@ -158,14 +161,18 @@ func Description(s string) string {
 func tidy(s string) string {
 	t := strings.ReplaceAll(s, "\r\n", "\n")
 	t = strings.TrimSpace(blankLines.ReplaceAllString(t, "\n\n"))
-	if len(t) > calendar.MaxDescriptionBytes {
-		cut := calendar.MaxDescriptionBytes
-		for cut > 0 && !utf8.RuneStart(t[cut]) {
-			cut--
-		}
-		t = t[:cut]
+	return cut(t, calendar.MaxDescriptionBytes)
+}
+
+// cut is at most n bytes of s, ending on a rune.
+func cut(s string, n int) string {
+	if len(s) <= n {
+		return s
 	}
-	return t
+	for n > 0 && !utf8.RuneStart(s[n]) {
+		n--
+	}
+	return s[:n]
 }
 
 // readTag reads a tag at the start of s ("<name ...>" or "</name>"): its lower-case name, its

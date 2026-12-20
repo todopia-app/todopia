@@ -27,6 +27,15 @@ func (s stamp) day() time.Time {
 
 func (s stamp) midnight() bool { return s.wall.Equal(s.day()) }
 
+// dayOf is the day an all-day series means by s: a date or a wall time as written, an instant on the clock of the place
+// the calendar lives in (a Berlin series ends at 23:00Z the evening before).
+func (z *zones) dayOf(s stamp) time.Time {
+	if s.date || s.zone != "UTC" {
+		return s.wall
+	}
+	return s.at.In(location(z.def))
+}
+
 // zones names a file's time zones as IANA does.
 type zones struct {
 	// own are the file's VTIMEZONEs by their TZID.

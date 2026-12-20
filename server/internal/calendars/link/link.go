@@ -21,6 +21,7 @@ import (
 
 	"todopia/server/internal/calendars/ical"
 	"todopia/server/internal/calendars/provider"
+	"todopia/server/internal/planner/calendar"
 	"todopia/server/internal/platform/safehttp"
 )
 
@@ -144,7 +145,15 @@ func (s *session) Events(ctx context.Context, r provider.EventsRequest) (provide
 	if next.Hash == last.Hash {
 		return provider.EventsPage{Cursor: string(c)}, nil
 	}
-	return provider.EventsPage{Items: f.Events, Full: true, Cursor: string(c)}, nil
+	return provider.EventsPage{Items: f.Events, Full: true, Access: Access(f), Cursor: string(c)}, nil
+}
+
+// Access is what a published file shows: the events, or only when the person is busy.
+func Access(f ical.File) string {
+	if f.BusyOnly {
+		return calendar.AccessFreeBusy
+	}
+	return calendar.AccessReader
 }
 
 func parse(body []byte, zone string) (ical.File, error) {

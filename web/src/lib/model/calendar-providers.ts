@@ -33,11 +33,18 @@ const LINK_MESSAGES: Readonly<Record<string, string>> = {
   duplicate: "You already have this calendar.",
   not_app_password: "This is not an app-specific password. It looks like abcd-efgh-ijkl-mnop. Please don't enter your Apple password here.",
   bad_password: "Apple didn't accept this email and password. Check both, or make a new app-specific password.",
+  payment_required: "Your trial or plan has ended. Choose a plan to add calendars.",
   rate_limited: "Too many tries. Wait a few minutes and try again.",
+};
+
+/** Where iCloud's form says it otherwise. */
+const ICLOUD_MESSAGES: Readonly<Record<string, string>> = {
+  unreachable: "Couldn't reach iCloud. Try again in a few minutes.",
+  limit: "You can connect up to 5 accounts.",
 };
 
 /** An app-specific password as Apple shows it, with its hyphens or without; anything else is never sent. */
 export const isAppPassword = (s: string): boolean => /^([a-z]{4}-){3}[a-z]{4}$|^[a-z]{16}$/i.test(s.trim());
 
 /** What the form says when a link or an iCloud account was not connected. */
-export const linkMessage = (code: string | undefined): string => LINK_MESSAGES[code ?? ""] ?? "Couldn't connect the calendar. Check your connection and try again.";
+export const linkMessage = (code: string | undefined, icloud = false): string => (icloud ? ICLOUD_MESSAGES[code ?? ""] : undefined) ?? LINK_MESSAGES[code ?? ""] ?? "Couldn't connect the calendar. Check your connection and try again.";

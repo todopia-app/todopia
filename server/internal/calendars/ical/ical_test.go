@@ -376,3 +376,47 @@ func FuzzParse(f *testing.F) {
 		}
 	})
 }
+
+// A file may come from anyone: a rule that would hang the library or fill the memory leaves the event's own instance.
+func TestHostileRules(t *testing.T) {
+	many := strings.TrimSuffix(strings.Repeat("1,2,3,4,5,6,7,8,9,", 300), ",")
+	for name, r := range map[string]string{
+		"an hour never reached": "FREQ=HOURLY;INTERVAL=24;BYHOUR=5", "every second": "FREQ=SECONDLY", "every minute": "FREQ=MINUTELY;INTERVAL=5",
+		"a product of times": "FREQ=DAILY;BYHOUR=1,2,3,4,5,6,7,8;BYMINUTE=1,2,3,4,5,6,7,8", "no such day": "FREQ=DAILY;BYMONTH=2;BYMONTHDAY=30",
+		"no step": "FREQ=DAILY;INTERVAL=0", "a huge step": "FREQ=DAILY;INTERVAL=999999999999", "out of range": "FREQ=DAILY;BYHOUR=77", "twice": "FREQ=DAILY;FREQ=DAILY",
+		"unknown": "FREQ=DAILY;BYEASTER=1", "no frequency": "COUNT=3", "nonsense": "FREQ=DAILY;BYDAY=XX",
+	} {
+		start := time.Now()
+		e := one(t, Options{}, "UID:s", "DTSTART:20261201T090000Z", "RRULE:"+r)
+		if got := days(t, []model.SourceEvent{e}, "UTC"); strings.Join(got, ",") != "01 09:00" || e.Recurrence != nil {
+			t.Errorf("%s: %v %v", name, e.Recurrence, got)
+		}
+		if d := time.Since(start); d > time.Second {
+			t.Errorf("%s took %v", name, d)
+		}
+	}
+	// Repeats are one value, and an ordinary rule keeps its lists.
+	e := one(t, Options{}, "UID:s", "DTSTART:20261201T010000Z", "RRULE:FREQ=DAILY;COUNT=3;BYHOUR="+many)
+	if len(e.Recurrence) != 1 || e.Recurrence[0] != "RRULE:FREQ=DAILY;COUNT=3;BYHOUR=1,2,3,4,5,6,7,8,9" {
+		t.Fatalf("%v", e.Recurrence)
+	}
+	e = one(t, Options{}, "UID:s", "DTSTART:20261201T090000Z", "RRULE:FREQ=MONTHLY;BYDAY=-1FR,2TU;WKST=SU;INTERVAL=2")
+	if len(e.Recurrence) != 1 || e.Recurrence[0] != "RRULE:FREQ=MONTHLY;BYDAY=-1FR,2TU;WKST=SU;INTERVAL=2" {
+		t.Fatalf("%v", e.Recurrence)
+	}
+}
+
+func TestHostileDescription(t *testing.T) {
+	start := time.Now()
+	e := one(t, Options{}, "UID:a", "DTSTART:20261201T090000Z", "DESCRIPTION:</b>"+strings.Repeat("<a", 4<<20))
+	if len(e.Description) > calendar.MaxDescriptionBytes || time.Since(start) > 2*time.Second {
+		t.Fatalf("%d bytes in %v", len(e.Description), time.Since(start))
+	}
+}
+
+// Instants in an all-day series name the day they fall on where the calendar lives.
+func TestAllDaySeriesWithInstants(t *testing.T) {
+	f := parse(t, file("X-WR-TIMEZONE:Europe/Berlin", vevent("UID:s", "DTSTART;VALUE=DATE:20261201", "RRULE:FREQ=DAILY;COUNT=4", "EXDATE:20261201T230000Z"),
+		vevent("UID:s", "RECURRENCE-ID:20261202T230000Z", "STATUS:CANCELLED")), Options{})
+	equal(t, days(t, f.Events, "Europe/Berlin"), "01", "04")
+}

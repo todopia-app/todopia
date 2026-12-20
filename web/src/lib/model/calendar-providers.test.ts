@@ -30,5 +30,10 @@ describe("calendar providers", () => {
   it("says why a link was refused, and something for a code it does not know", () => {
     expect(linkMessage("web_page")).toMatch(/\.ics/);
     expect(linkMessage("nope")).toBe(linkMessage(undefined));
+    // The same code reads by what was being connected.
+    expect(linkMessage("limit")).toMatch(/10 calendar links/);
+    expect(linkMessage("limit", true)).toMatch(/5 accounts/);
+    expect(linkMessage("unreachable", true)).toMatch(/iCloud/);
+    expect(linkMessage("bad_password", true)).toBe(linkMessage("bad_password"));
   });
 });

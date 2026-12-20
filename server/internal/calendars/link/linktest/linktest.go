@@ -27,6 +27,7 @@ type answer struct {
 	body    string
 	header  http.Header
 	fetches int
+	onFetch func()
 }
 
 // New starts a host; it stops with the test.
@@ -68,6 +69,13 @@ func (s *Server) Serve(path string, status int, body string, header http.Header)
 	return s.URL(path)
 }
 
+// OnFetch runs f during every fetch of path, before it is answered.
+func (s *Server) OnFetch(path string, f func()) {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	s.by[path].onFetch = f
+}
+
 // Fetches counts the requests of path.
 func (s *Server) Fetches(path string) int {
 	s.mu.Lock()
@@ -85,6 +93,12 @@ func Event(lines ...string) string {
 
 func (s *Server) serve(w http.ResponseWriter, r *http.Request) {
 	s.mu.Lock()
+	if a, ok := s.by[r.URL.Path]; ok && a.onFetch != nil {
+		f := a.onFetch
+		s.mu.Unlock()
+		f()
+		s.mu.Lock()
+	}
 	defer s.mu.Unlock()
 	a, ok := s.by[r.URL.Path]
 	if !ok {

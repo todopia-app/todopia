@@ -69,6 +69,7 @@ func Client(o Options) *http.Client {
 // Redirects is a client's CheckRedirect: at most n, to https only; n = 0 returns the redirect itself.
 func Redirects(n int) func(*http.Request, []*http.Request) error {
 	return func(req *http.Request, via []*http.Request) error {
+		req.Header.Del("Referer") // Go names the address before it, which may be a secret
 		switch {
 		case n == 0:
 			return http.ErrUseLastResponse

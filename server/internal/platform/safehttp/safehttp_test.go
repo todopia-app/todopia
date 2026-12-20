@@ -49,6 +49,9 @@ func TestClientReachesPublicAddressesOnly(t *testing.T) {
 func TestClientRedirects(t *testing.T) {
 	var srv *httptest.Server
 	srv = httptest.NewTLSServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		if r.Header.Get("Referer") != "" {
+			t.Errorf("%s got the address before it: %s", r.URL.Path, r.Header.Get("Referer"))
+		}
 		switch r.URL.Path {
 		case "/once":
 			http.Redirect(w, r, "/end", http.StatusFound)

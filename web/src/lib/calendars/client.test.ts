@@ -35,6 +35,7 @@ describe("createCalendarsClient", () => {
     expect(await createCalendarsClient({ fetch: refusing('{"error":"new_code"}') }).link("w1", "u")).toBe("failed");
     expect(await createCalendarsClient({ fetch: refusing("") }).link("w1", "u")).toBe("failed");
     expect(await createCalendarsClient({ fetch: answering(429) }).link("w1", "u")).toBe("rate_limited");
+    expect(await createCalendarsClient({ fetch: answering(402) }).link("w1", "u")).toBe("payment_required");
   });
 
   it("icloud POSTs the email and the app-specific password", async () => {

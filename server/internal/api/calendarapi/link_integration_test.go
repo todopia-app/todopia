@@ -287,6 +287,17 @@ func TestLinkBusyOnly(t *testing.T) {
 	if c := e.calendar(acc); c.Access != "free_busy" {
 		t.Fatalf("access = %s", c.Access)
 	}
+	// The advice followed at the same address: the calendar stops saying it by itself.
+	e.host.Publish("/busy.ics", "Work", linktest.Event(review))
+	e.check()
+	if c := e.calendar(acc); c.Access != "reader" {
+		t.Fatalf("access after publishing with details = %s", c.Access)
+	}
+	e.host.Publish("/busy.ics", "Work", busy("1", "01"), busy("2", "02"), busy("3", "03"))
+	e.check()
+	if c := e.calendar(acc); c.Access != "free_busy" {
+		t.Fatalf("access after publishing without = %s", c.Access)
+	}
 	full := e.host.Publish("/full.ics", "Work", linktest.Event(review))
 	if rec := e.send(http.MethodPut, "/api/calendars/accounts/"+acc.String()+"/link?ws="+e.ws.String(), e.tok, `{"url":"`+full+`"}`); rec.Code != http.StatusNoContent {
 		t.Fatalf("replace = %d", rec.Code)
@@ -308,4 +319,69 @@ func TestLinkNoAccess402(t *testing.T) {
 	if e.host.Fetches("/a.ics") != 0 {
 		t.Fatal("fetched without access")
 	}
+}
+
+// A link hidden long enough to stop syncing is not a link that cannot be reached.
+func TestHiddenLinkStaysOK(t *testing.T) {
+	e := newEnv(t)
+	if rec := e.addLink(e.host.Publish("/a.ics", "Work", linktest.Event(review))); rec.Code != http.StatusNoContent {
+		t.Fatalf("connect = %d", rec.Code)
+	}
+	e.pass()
+	acc := e.account(e.ws)
+	if _, err := e.eng.Apply(e.ctx, e.ws, e.user, []*pb.Mutation{{ClientMutId: uuid.NewString(), Entity: pb.EntityKind_ENTITY_KIND_EXTERNAL_CALENDAR,
+		Id: model.CalendarID(acc, link.CalendarID).String(), Op: pb.Op_OP_UPDATE, Mask: &fieldmaskpb.FieldMask{Paths: []string{"hidden"}},
+		Patch: &pb.Mutation_ExternalCalendar{ExternalCalendar: &pb.ExternalCalendar{Hidden: true}}}}); err != nil {
+		t.Fatal(err)
+	}
+	e.clk.add(31 * 24 * time.Hour)
+	if err := e.loop.Maintain(e.ctx); err != nil {
+		t.Fatal(err)
+	}
+	if c := e.calendar(acc); c.LoadState != "off" {
+		t.Fatalf("load state = %s", c.LoadState)
+	}
+	for range 3 {
+		e.clk.add(7 * time.Hour)
+		e.pass()
+		if err := e.loop.Maintain(e.ctx); err != nil {
+			t.Fatal(err)
+		}
+	}
+	if e.state(acc) != "ok" {
+		t.Fatalf("state = %s", e.state(acc))
+	}
+}
+
+// The last refusal of the old link arrives after the new one is in: the new one is not blamed for it.
+func TestReplacedWhileTheOldLinkIsRefused(t *testing.T) {
+	e := newEnv(t)
+	if rec := e.addLink(e.host.Publish("/old.ics", "Work", linktest.Event(review))); rec.Code != http.StatusNoContent {
+		t.Fatalf("connect = %d", rec.Code)
+	}
+	e.pass()
+	acc := e.account(e.ws)
+	fresh := e.host.Publish("/new.ics", "Work", linktest.Event(standup))
+	e.host.Serve("/old.ics", 404, "", nil)
+	e.clk.add(2 * time.Hour)
+	e.pass()
+	e.clk.add(3 * time.Minute)
+	e.pass()
+	replaced := false
+	e.host.OnFetch("/old.ics", func() {
+		if replaced {
+			return
+		}
+		replaced = true
+		if rec := e.send(http.MethodPut, "/api/calendars/accounts/"+acc.String()+"/link?ws="+e.ws.String(), e.tok, `{"url":"`+fresh+`"}`); rec.Code != http.StatusNoContent {
+			t.Errorf("replace = %d %s", rec.Code, rec.Body)
+		}
+	})
+	e.clk.add(5 * time.Minute)
+	e.pass()
+	if !replaced || e.state(acc) != "ok" {
+		t.Fatalf("replaced %v, state %s", replaced, e.state(acc))
+	}
+	e.check()
+	e.wantTitles("the new link's events", "Standup", "Standup", "Standup")
 }

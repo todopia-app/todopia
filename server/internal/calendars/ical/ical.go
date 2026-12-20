@@ -101,7 +101,7 @@ func Parse(data []byte, o Options) (File, error) {
 		}
 		read = append(read, e)
 	}
-	f.Events = settle(read)
+	f.Events = settle(read, z)
 	f.BusyOnly = busyOnly(f.Events)
 	if f.BusyOnly {
 		for i := range f.Events {
@@ -131,7 +131,7 @@ type event struct {
 
 // settle names the exceptions as their series' instances are named (a date for an all-day series, an instant for a
 // timed one, whatever form the file gave) and keeps one event per id, the latest revision.
-func settle(read []event) []model.SourceEvent {
+func settle(read []event, z *zones) []model.SourceEvent {
 	masters := map[string]model.SourceEvent{}
 	for _, e := range read {
 		if e.RecurringID == "" {
@@ -149,7 +149,7 @@ func settle(read []event) []model.SourceEvent {
 			}
 			switch r := e.recurrenceID; {
 			case allDay:
-				e.OriginalStart = r.wall.Format(time.DateOnly)
+				e.OriginalStart = z.dayOf(r).Format(time.DateOnly)
 			case r.date && ok: // a date naming an instance of a timed series: that day at the series' own time
 				loc := location(m.Zone)
 				s := m.Start.In(loc)
@@ -289,7 +289,7 @@ func recurrence(c *component, z *zones, e model.SourceEvent, start stamp) []stri
 				switch {
 				case !ok:
 				case e.AllDay:
-					vals = append(vals, s.wall.Format("20060102"))
+					vals = append(vals, z.dayOf(s).Format("20060102"))
 				case s.date: // a date in a timed series: that day at the series' time
 					w := start.at.In(location(start.zone))
 					at := time.Date(s.wall.Year(), s.wall.Month(), s.wall.Day(), w.Hour(), w.Minute(), w.Second(), 0, w.Location())
@@ -326,7 +326,10 @@ func recurrence(c *component, z *zones, e model.SourceEvent, start stamp) []stri
 // rule is an RRULE whose UNTIL matches the series: a date for an all-day one, an instant for a timed one (a date
 // there means that whole day).
 func rule(v string, e model.SourceEvent, z *zones) string {
-	parts := strings.Split(strings.TrimSpace(v), ";")
+	parts, ok := saneRule(v)
+	if !ok {
+		return ""
+	}
 	for i, p := range parts {
 		k, until, _ := strings.Cut(p, "=")
 		if !strings.EqualFold(k, "UNTIL") {
@@ -338,8 +341,7 @@ func rule(v string, e model.SourceEvent, z *zones) string {
 			return ""
 		case e.AllDay && s.date:
 		case e.AllDay:
-			// An instant: the day it falls on where the calendar lives (Outlook ends a Berlin series at 23:00Z).
-			parts[i] = "UNTIL=" + s.at.In(location(z.def)).Format("20060102")
+			parts[i] = "UNTIL=" + z.dayOf(s).Format("20060102")
 		case s.date:
 			d := s.wall
 			parts[i] = "UNTIL=" + time.Date(d.Year(), d.Month(), d.Day(), 23, 59, 59, 0, location(e.Zone)).UTC().Format(utcForm)

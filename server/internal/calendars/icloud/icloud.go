@@ -183,6 +183,9 @@ func (s *session) Calendars(ctx context.Context) ([]model.Calendar, error) {
 		if err != nil {
 			continue
 		}
+		if r.failed() { // a calendar Apple could not describe now is not one that is gone
+			return nil, fmt.Errorf("%w: icloud: a partial answer", provider.ErrUnavailable)
+		}
 		for _, x := range r.ok() {
 			if x.Type.Calendar == nil || !x.events() {
 				continue
@@ -245,7 +248,9 @@ func (s *session) everything(ctx context.Context, u *url.URL, since time.Time, o
 	if err != nil {
 		return provider.EventsPage{}, err
 	}
-	s.read(&page, u, m, o)
+	if err := s.read(&page, u, m, o, nil); err != nil {
+		return provider.EventsPage{}, err
+	}
 	return page, nil
 }
 
@@ -271,6 +276,8 @@ func (s *session) changes(ctx context.Context, u *url.URL, token string, o ical.
 				more = more || strings.Contains(r.Status, " 507") // cut: go on from the new token
 			case strings.Contains(r.Status, " 404"):
 				page.Replaced = append(page.Replaced, item.Path)
+			case r.failed():
+				return page, fmt.Errorf("%w: icloud: a partial answer", provider.ErrUnavailable)
 			default:
 				changed = append(changed, item.Path)
 			}
@@ -288,39 +295,59 @@ func (s *session) changes(ctx context.Context, u *url.URL, token string, o ical.
 		for _, path := range changed[:n] {
 			hrefs.WriteString("<d:href>" + escape((&url.URL{Path: path}).EscapedPath()) + "</d:href>")
 		}
+		want := changed[:n]
 		changed = changed[n:]
 		m, err := s.report(ctx, u.String(), "1", `<c:calendar-multiget `+spaces+`><d:prop><d:getetag/><c:calendar-data/></d:prop>`+hrefs.String()+`</c:calendar-multiget>`)
 		if err != nil {
 			return page, err
 		}
-		s.read(&page, u, m, o)
+		if err := s.read(&page, u, m, o, want); err != nil {
+			return page, err
+		}
 	}
 	return page, nil
 }
 
-// read adds an answer's calendar data to the page: each item replaces what is stored of it, one gone meanwhile
-// included. An item that is no event (a reminder) leaves nothing.
-func (s *session) read(page *provider.EventsPage, u *url.URL, m multistatus, o ical.Options) {
+// read adds an answer's calendar data to the page: each item replaces what is stored of it, one gone meanwhile (an
+// explicit 404) included. Anything else that is not the item's data, and an item asked for (want) but not answered,
+// fails the page: what Apple could not give now must never read as deleted. An item whose data cannot be read keeps
+// what is stored; one that is no event (a reminder) leaves nothing.
+func (s *session) read(page *provider.EventsPage, u *url.URL, m multistatus, o ical.Options, want []string) error {
+	partial := fmt.Errorf("%w: icloud: a partial answer", provider.ErrUnavailable)
+	answered := map[string]bool{}
 	for _, r := range m.Responses {
 		item, err := resolve(u, r.Href)
+		if err != nil {
+			return partial
+		}
+		answered[item.Path] = true
+		if strings.Contains(r.Status, " 404") {
+			page.Replaced = append(page.Replaced, item.Path)
+			continue
+		}
+		data := ""
+		for _, x := range r.ok() {
+			data += x.Data
+		}
+		if data == "" {
+			return partial
+		}
+		f, err := ical.Parse([]byte(data), o)
 		if err != nil {
 			continue
 		}
 		if !page.Full {
 			page.Replaced = append(page.Replaced, item.Path)
 		}
-		for _, x := range r.ok() {
-			if x.Data == "" {
-				continue
-			}
-			f, err := ical.Parse([]byte(x.Data), o)
-			if err != nil {
-				continue
-			}
-			for _, e := range f.Events {
-				e.Item = item.Path
-				page.Items = append(page.Items, e)
-			}
+		for _, e := range f.Events {
+			e.Item = item.Path
+			page.Items = append(page.Items, e)
 		}
 	}
+	for _, path := range want {
+		if !answered[path] {
+			return partial
+		}
+	}
+	return nil
 }

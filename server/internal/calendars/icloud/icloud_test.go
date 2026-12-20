@@ -169,3 +169,35 @@ func TestErrors(t *testing.T) {
 		t.Errorf("a broken secret: %v", err)
 	}
 }
+
+// What Apple cannot give now fails the read: it must never look like something deleted.
+func TestPartialAnswersDeleteNothing(t *testing.T) {
+	f, s := opened(t)
+	f.AddCalendar("home", "Home", "", false)
+	f.Put("home", "a", event("UID:a", "DTSTART:20261201T090000Z"))
+	f.Put("home", "b", event("UID:b", "DTSTART:20261201T100000Z"))
+	token := read(t, s, "").Cursor
+	f.Put("home", "a", event("UID:a", "DTSTART:20261201T110000Z"))
+	fails := func(what, cursor string) {
+		t.Helper()
+		if _, err := s.Events(ctx, provider.EventsRequest{CalendarID: cal, Cursor: cursor}); !errors.Is(err, provider.ErrUnavailable) {
+			t.Errorf("%s: %v", what, err)
+		}
+	}
+	f.Broken = map[string]bool{"a": true}
+	fails("a broken item among changes", token)
+	fails("a broken item in a whole read", "")
+	f.Broken, f.Omitted = nil, map[string]bool{"a": true}
+	fails("an item left out", token)
+	f.Omitted = nil
+	f.BrokenCalendar = "home"
+	if _, err := s.(provider.Lister).Calendars(ctx); !errors.Is(err, provider.ErrUnavailable) {
+		t.Errorf("a calendar it cannot describe: %v", err)
+	}
+	f.BrokenCalendar = ""
+	// An item that is no calendar data keeps what is stored of it and holds nothing up.
+	f.Put("home", "b", "")
+	if p := read(t, s, token); len(p.Items) != 1 || len(p.Replaced) != 2 {
+		t.Errorf("after all that: %+v", p)
+	}
+}
