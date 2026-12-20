@@ -4,7 +4,8 @@
 //   steps   one task through "Plan the week in five minutes": step-{lists,drag,done}-{light,dark}.{mp4,webp}
 //   week    the six days from yesterday, sidebar hidden: life-week-{light,dark}.webp
 //   themes  a task ticked off in six themes, each with its own moment: theme-<id>.{mp4,webp}
-//   phone   the hero's phone picture, three days from today: week-phone-{light,dark}.webp
+//   phone   the comparison pages' phone picture, three days from today: week-phone-{light,dark}.webp
+//   poster  the hero's demo as its first scene opens, shown until the app is there: demo-{light,dark}{,-phone}.webp
 //   moments three tasks' editors for "A week that looks like your life": moment-{people,you,later}-{light,dark}.webp
 //   features the little things, each a loop in its own light or dark theme: feature-<name>-{light,dark}.{mp4,webp}
 //            (`features:move,undo:light` records some; `voice` runs on a dev stand: LANDING_STAND_DATABASE_URL, and
@@ -13,7 +14,7 @@
 //           (`tour:weather:dark` records some; the weather is stubbed, `demoWeather`: the demo has no server)
 //   og      the link preview (Open Graph), the headline beside the mascot: og.jpg (needs a GPU: the mascot is 3D)
 //
-//   node scripts/landing-media.mjs [steps|week|themes|phone|moments|features|tour|og ...] [--base http://localhost:5173]
+//   node scripts/landing-media.mjs [steps|week|themes|phone|poster|moments|features|tour|og ...] [--base http://localhost:5173]
 //
 // Needs a running Vite (`make dev`, or `pnpm exec vite`), ffmpeg and cwebp (`brew install ffmpeg webp`). A loop is
 // a run of 2x frames of one clip of the page (a CDP screencast only gives 1x), cut by the marks each step takes and
@@ -32,7 +33,7 @@ const args = process.argv.slice(2);
 const baseAt = args.indexOf("--base");
 const BASE = baseAt >= 0 ? args[baseAt + 1] : "http://localhost:5173";
 const jobs = args.filter((a, i) => !a.startsWith("--") && args[i - 1] !== "--base");
-const ALL = ["steps", "week", "themes", "phone", "moments", "features", "tour", "og"];
+const ALL = ["steps", "week", "themes", "phone", "poster", "moments", "features", "tour", "og"];
 const run = jobs.length ? jobs : ALL;
 const SCHEMES = ["light", "dark"];
 /** The themes whose moments the landing shows, in its order. */
@@ -235,7 +236,7 @@ async function steps(browser, scheme) {
   const tb = await today.boundingBox();
   const camX = Math.round(tb.x - 10);
   const cam = { x: camX, y: 44, width: 820 - camX, height: Math.round(((820 - camX) * 375) / 400) };
-  const yoga = cal.getByRole("button", { name: /^Yoga, / }).first();
+  const yoga = cal.getByRole("button", { name: /^Gym, no excuses, / }).first();
   await scrollTo(page, yoga, 258);
   const yb = await yoga.boundingBox();
   const p = pointer(page, cam.x - 70, cam.y + 200);
@@ -266,7 +267,7 @@ async function steps(browser, scheme) {
     await page.waitForTimeout(200);
     await page.mouse.down();
     await page.waitForTimeout(120);
-    // 8:15 PM, after Yoga. Past the ribbon's 40 px edge band in one frame, so the ribbon does not scroll sideways.
+    // 8:15 PM, after the gym. Past the ribbon's 40 px edge band in one frame, so the ribbon does not scroll sideways.
     const ty = yb.y + (yb.height + 1) * 1.25 + 14;
     await p.glide(sideX + 12, ty - 30, 700);
     await p.jump(sideX - 60, ty - 20);
@@ -280,7 +281,7 @@ async function steps(browser, scheme) {
 
     mark("s3");
     await page.waitForTimeout(600);
-    for (const name of [/^Complete Yoga/, /^Complete Buy Mom's gift/]) {
+    for (const name of [/^Complete Gym, no excuses/, /^Complete Buy Mom's gift/]) {
       const b = await cal.getByRole("checkbox", { name }).first().boundingBox();
       await p.glide(b.x + b.width / 2, b.y + b.height / 2, 600);
       await page.waitForTimeout(150);
@@ -328,8 +329,8 @@ async function themes(browser) {
     const today = (await page.getByRole("button", { name: new RegExp(`^Select tasks on ${dayName(0)}`) }).first().boundingBox()).x;
     const cam = { x: Math.round(today) - 2, y: 44, width: 480, height: 360 };
     await page.mouse.move(400, 400);
-    await scrollTo(page, cal.getByRole("button", { name: /^Dentist, / }).first(), cam.y + cam.height - 64);
-    const check = await cal.getByRole("checkbox", { name: /^Complete Dentist/ }).first().boundingBox();
+    await scrollTo(page, cal.getByRole("button", { name: /^Dentist \(finally\), / }).first(), cam.y + cam.height - 64);
+    const check = await cal.getByRole("checkbox", { name: /^Complete Dentist \(finally\)/ }).first().boundingBox();
     const home = [cam.x + cam.width + 60, cam.y + cam.height - 30];
     const p = pointer(page, ...home);
     await page.mouse.move(...home);
@@ -353,7 +354,7 @@ async function themes(browser) {
 /** The life moments ("Remember the people you love", …): a task's editor, opened from its card on the six-day week. */
 const MOMENTS = [
   ["Mom's birthday", "moment-people"],
-  ["Long walk", "moment-you"],
+  ["Walk without my phone", "moment-you"],
   ["Fix the kitchen tap", "moment-later"],
 ];
 
@@ -534,12 +535,12 @@ const box = (cal, title) => cal.getByRole("button", { name: new RegExp(`^${title
 const featureLoops = {
   // Select the afternoon with a Shift + drag band, drag the set to the next day.
   async move(browser, theme) {
-    const { page, cal } = await featureDemo(browser, theme, 1, /^Long walk, /);
+    const { page, cal } = await featureDemo(browser, theme, 1, /^Walk without my phone, /);
     const cam = { x: 0, y: 44, ...FEATURE_CAM };
     const keys = await keycaps(page, cam);
     const sat = await column(page, 2);
     const sun = await column(page, 3);
-    const market = await box(cal, "Farmers market");
+    const market = await box(cal, "Cook something new");
     const grandma = await box(cal, "Call grandma");
     const home = [cam.x + cam.width + 40, cam.y + cam.height - 40];
     const p = pointer(page, ...home);
@@ -573,18 +574,18 @@ const featureLoops = {
     };
   },
 
-  // Hold ⌥ and drag Yoga: a copy lands on Saturday evening, the first stays.
+  // Hold ⌥ and drag the gym: a copy lands on Saturday evening, the first stays.
   async copy(browser, theme) {
-    const { page, cal } = await featureDemo(browser, theme, 0, /^Groceries, /);
+    const { page, cal } = await featureDemo(browser, theme, 0, /^Pick up the kids, /);
     const cam = { x: 0, y: 44, ...FEATURE_CAM };
     const keys = await keycaps(page, cam);
     const sat = await column(page, 2);
-    const yoga = await box(cal, "Yoga");
+    const yoga = await box(cal, "Gym, no excuses");
     const grandma = await box(cal, "Call grandma");
     const home = [cam.x + cam.width + 40, cam.y + cam.height - 40];
     const p = pointer(page, ...home);
     await page.mouse.move(...home);
-    // Yoga's hour from the end of the call (5:30 PM) plus half an hour: 6 PM.
+    // The gym's hour from the end of the call (5:30 PM) plus half an hour: 6 PM.
     const to = grandma.y + grandma.height + grandma.height + 1;
     return {
       page,
@@ -610,10 +611,10 @@ const featureLoops = {
 
   // Delete the lunch from its menu, then ⌘Z brings it back.
   async undo(browser, theme) {
-    const { page, cal } = await featureDemo(browser, theme, 0, /^Lunch with Anna, /);
+    const { page, cal } = await featureDemo(browser, theme, 0, /^Lunch outside, /);
     const cam = { x: 0, y: 44, ...FEATURE_CAM };
     const keys = await keycaps(page, cam);
-    const lunch = await box(cal, "Lunch with Anna");
+    const lunch = await box(cal, "Lunch outside");
     const home = [cam.x + cam.width + 40, cam.y + cam.height - 40];
     const p = pointer(page, ...home);
     await page.mouse.move(...home);
@@ -641,10 +642,10 @@ const featureLoops = {
 
   // Open the report, ⌘K, "tomorrow", Enter: it moves to tomorrow.
   async palette(browser, theme) {
-    const { page, cal } = await featureDemo(browser, theme, -1, /^Send the weekly report, /);
+    const { page, cal } = await featureDemo(browser, theme, -1, /^Ask for a raise, /);
     const cam = { x: 160, y: 44, ...FEATURE_CAM };
     const keys = await keycaps(page, cam);
-    const groceries = await box(cal, "Groceries");
+    const groceries = await box(cal, "Pick up the kids");
     const home = [cam.x + cam.width - 60, cam.y + cam.height + 40];
     const p = pointer(page, ...home);
     await page.mouse.move(...home);
@@ -677,7 +678,7 @@ const featureLoops = {
   // The Lisbon trip to the backlog from its menu, then G B shows the backlog holding it.
   async backlog(browser, theme) {
     // 944 px: three days of 180 px, so the frame holds the last two and the whole sidebar.
-    const { page } = await featureDemo(browser, theme, 0, /^Lunch with Anna, /, { width: 944, height: 640 });
+    const { page } = await featureDemo(browser, theme, 0, /^Lunch outside, /, { width: 944, height: 640 });
     const fri = await column(page, 1);
     const cam = { x: Math.round(fri.x), y: 44, ...FEATURE_CAM };
     const keys = await keycaps(page, cam);
@@ -788,9 +789,9 @@ const featureLoops = {
   // in its editor, the card's ring fills, then the task itself is ticked off and the theme's moment plays.
   async subtasks(browser, theme) {
     // Saturday in the first column, so its editor opens to the right inside the frame.
-    const { page, cal } = await featureDemo(browser, theme, 2, /^Farmers market, /);
+    const { page, cal } = await featureDemo(browser, theme, 2, /^Cook something new, /);
     const cam = { x: 0, y: 44, ...FEATURE_CAM };
-    const card = await box(cal, "Farmers market");
+    const card = await box(cal, "Cook something new");
     const home = [cam.x + cam.width + 40, cam.y + cam.height - 40];
     const p = pointer(page, ...home);
     await page.mouse.move(...home);
@@ -803,7 +804,7 @@ const featureLoops = {
         await page.waitForTimeout(200);
         await page.mouse.click(p.at.x, p.at.y);
         await page.waitForTimeout(600);
-        const editor = page.getByRole("dialog", { name: "Farmers market" });
+        const editor = page.getByRole("dialog", { name: "Cook something new" });
         for (const name of [/Tomatoes/, /Basil/, /Sourdough/]) {
           const b = await editor.getByRole("checkbox", { name }).first().boundingBox();
           await p.glide(b.x + b.width / 2, b.y + b.height / 2, 550);
@@ -813,7 +814,7 @@ const featureLoops = {
         }
         await page.keyboard.press("Escape");
         await page.waitForTimeout(500);
-        const check = await cal.getByRole("checkbox", { name: /^Complete Farmers market/ }).first().boundingBox();
+        const check = await cal.getByRole("checkbox", { name: /^Complete Cook something new/ }).first().boundingBox();
         await p.glide(check.x + check.width / 2, check.y + check.height / 2, 600);
         await page.waitForTimeout(150);
         await page.mouse.click(p.at.x, p.at.y);
@@ -826,7 +827,7 @@ const featureLoops = {
 
   // The top bar's motto rewritten in place.
   async motto(browser, theme) {
-    const { page } = await featureDemo(browser, theme, 0, /^Lunch with Anna, /);
+    const { page } = await featureDemo(browser, theme, 0, /^Lunch outside, /);
     // Closer than the others (480 × 360, still 4:3): the line is the subject.
     const line = await page.getByRole("button", { name: "Motto" }).boundingBox();
     const cam = { x: Math.round(line.x + line.width / 2 - 240), y: 0, width: 480, height: 360 };
@@ -943,11 +944,11 @@ const tourLoops = {
   // Tomorrow's dentist: its editor, the date panel, "+ Add reminder", 15 minutes before.
   async reminders(browser, theme) {
     // Notifications granted, as a user who turned reminders on has them: the section then shows no browser note.
-    const { page, cal } = await featureDemo(browser, theme, 1, /^Focus time/, TOUR_VIEWPORT, { permissions: ["notifications"] });
-    const card = await box(cal, "Dentist");
+    const { page, cal } = await featureDemo(browser, theme, 1, /^Finish one thing/, TOUR_VIEWPORT, { permissions: ["notifications"] });
+    const card = await box(cal, "Dentist (finally)");
     const openEditor = async (click) => {
       await click(card.x + card.width * 0.6, card.y + 10);
-      await page.getByRole("dialog", { name: "Dentist" }).waitFor();
+      await page.getByRole("dialog", { name: "Dentist (finally)" }).waitFor();
     };
     const reminders = page.getByRole("region", { name: "Reminders" });
     // Once before the recording: the editor's and the date panel's chunks load, and the panel's place is measured.
@@ -1006,13 +1007,13 @@ const tourLoops = {
     const { page, cal } = await featureDemo(browser, theme, 1, /^Weekly sync/, TOUR_VIEWPORT);
     await zoomTo(page, 0.7);
     // Low enough that the editor opens above the card, whole inside the frame, the market's card under it.
-    await scrollTo(page, cal.getByRole("button", { name: /^Long walk, / }).first(), 370);
-    const walk = await box(cal, "Long walk");
-    const market = await box(cal, "Farmers market");
+    await scrollTo(page, cal.getByRole("button", { name: /^Walk without my phone, / }).first(), 370);
+    const walk = await box(cal, "Walk without my phone");
+    const market = await box(cal, "Cook something new");
     const cam = { x: 0, y: 44, ...TOUR_CAM };
     // Once before the recording, so the editor's photo is loaded when it opens.
     await page.mouse.click(walk.x + walk.width * 0.6, walk.y + 12);
-    await page.getByRole("dialog", { name: "Long walk" }).waitFor();
+    await page.getByRole("dialog", { name: "Walk without my phone" }).waitFor();
     await picturesLoaded(page);
     await page.keyboard.press("Escape");
     await page.waitForTimeout(500);
@@ -1229,7 +1230,7 @@ async function og(browser) {
   await page.close();
 }
 
-// The hero's picture on phones: today and the two days after it, from the morning.
+// The comparison pages' picture on phones: today and the two days after it, from the morning.
 async function phone(browser, scheme) {
   const page = await openDemo(browser, scheme, { width: 850, height: 720 });
   const cal = page.getByRole("region", { name: "Calendar" });
@@ -1238,6 +1239,24 @@ async function phone(browser, scheme) {
   await page.mouse.move(845, 715);
   await page.waitForTimeout(500);
   await still(page, { x: 0, y: 44, width: 530, height: 660 }, `week-phone-${scheme}`, 1060);
+  await page.close();
+}
+
+// The hero's window until the app is there: the app's own window (`APP` in src/landing/features.ts) as the first scene opens,
+// so the app comes in over its own picture. What the visitor's clock says is left out: the dates and the now line.
+async function poster(browser, scheme) {
+  const page = await browser.newPage({ viewport: { width: 1200, height: 750 }, deviceScaleFactor: 2, colorScheme: scheme });
+  await page.addInitScript(() => window.addEventListener("message", (e) => e.data?.ready && (document.documentElement.dataset.sceneReady = "")));
+  // Early: by its line the calendar leaves out the hour nearest to now.
+  await page.clock.setSystemTime(new Date().setHours(8, 0, 0, 0));
+  await page.goto(`${BASE}/app/demo#scene=plan&theme=${scheme}`);
+  await page.waitForSelector("html[data-scene-ready]", { state: "attached" });
+  await page.addStyleTag({ content: '.now, .month, [aria-label^="Select tasks on "] { visibility: hidden !important; }' });
+  await page.waitForLoadState("networkidle");
+  await page.waitForTimeout(500);
+  const whole = { x: 0, y: 0, width: 1200, height: 750 };
+  await still(page, whole, `demo-${scheme}`, 2400);
+  await still(page, whole, `demo-${scheme}-phone`, 1488); // 744 px wide, at 2x
   await page.close();
 }
 
@@ -1253,6 +1272,7 @@ try {
     else if (job === "week") for (const s of SCHEMES) await week(browser, s);
     else if (job === "themes") await themes(browser);
     else if (job === "phone") for (const s of SCHEMES) await phone(browser, s);
+    else if (job === "poster") for (const s of SCHEMES) await poster(browser, s);
     else if (job === "moments") for (const s of SCHEMES) await moments(browser, s);
     else if (job.startsWith("features")) {
       const [, names, schemes] = job.split(":");

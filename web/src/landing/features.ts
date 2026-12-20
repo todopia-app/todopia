@@ -171,7 +171,9 @@ if (root && stage) {
     if (isScene(next.dataset.scene)) select(next.dataset.scene);
     next.classList.add("on");
     last?.classList.remove("on");
-    if (last) setTimeout(() => last.remove(), 320);
+    // The picture that stood in for the app goes as a frame does: once the app has faded in over it.
+    const before = last ?? stage.querySelector(".demo-poster");
+    setTimeout(() => before?.remove(), 320);
     zoomed = null;
     fit();
     // The swatches' links (`target="demo"`) open in the window on the stage.

@@ -52,6 +52,8 @@ interface Photo {
   color: string;
   name: string;
   user: string;
+  /** The part a low card shows, top to bottom, 0–100 (50): its subject stands clear of the title. */
+  focusY?: number;
 }
 
 const photo = (id: string, path: string, ixid: string, color: string, name: string, user: string): Photo => ({
@@ -64,7 +66,8 @@ const photo = (id: string, path: string, ixid: string, color: string, name: stri
 
 const MARKET = photo("Zaiuy5dKeCk", "photo-1591586116988-62fe65164f8d", "M3wxMTM3NDMwfDB8MXxzZWFyY2h8MXx8ZmFybWVycyUyMG1hcmtldCUyMHZlZ2V0YWJsZXN8ZW58MXwwfHx8MTc5NTUxNTM4M3ww", "#f3f3c0", "Shelley Pauls", "shelleypauls");
 const FOREST = photo("EWzWAuS1WYs", "photo-1609625743823-f4960243e496", "M3wxMTM3NDMwfDB8MXxzZWFyY2h8Mnx8Zm9yZXN0JTIwd2Fsa3xlbnwxfDB8fHwxNzk1NTE1MzgzfDA", "#40400c", "Jan Huber", "jan_huber");
-const DINNER = photo("fb0_wj2MZk4", "photo-1536392706976-e486e2ba97af", "M3wxMTM3NDMwfDB8MXxzZWFyY2h8Mnx8ZGlubmVyJTIwZnJpZW5kcyUyMHRhYmxlfGVufDF8MHx8fDE3OTU1MTUzODZ8MA", "#260c0c", "M F", "mfe1");
+const ROOFTOP = photo("EdULZpOKsUE", "photo-1513279922550-250c2129b13a", "M3wxMTM3NDMwfDB8MXxzZWFyY2h8MXx8Y2FuZGxlbGlnaHQlMjBkaW5uZXIlMjBjb3VwbGV8ZW58MXwwfHx8MTc5Nzc3MDcwMnww", "#0c5973", "Nathan Dumlao", "nate_dumlao");
+const SANDWICH = { ...photo("gGqsIiNBl0c", "photo-1664225063664-6aefcf11a585", "M3wxMTM3NDMwfDB8MXxzZWFyY2h8NXx8cGljbmljJTIwbHVuY2glMjBwYXJrfGVufDF8MHx8fDE3OTc3NzA1MjN8MA", "#f3f3f3", "Yosuke Ota", "yosuke_ota"), focusY: 0 };
 const LISBON = photo("ljhCEaHYWJ8", "photo-1585208798174-6cedd86e019a", "M3wxMTM3NDMwfDB8MXxzZWFyY2h8MXx8bGlzYm9ufGVufDF8MHx8fDE3OTU1MTUzODd8MA", "#d9d9d9", "Aayush Gupta", "aayush_gupta");
 const SHOES = photo("XiZ7pRvCzro", "photo-1571008887538-b36bb32f4571", "M3wxMTM3NDMwfDB8MXxzZWFyY2h8Mnx8cnVubmluZyUyMHNob2VzfGVufDF8MHx8fDE3OTU1MTUzODd8MA", "#8ca6a6", "sporlab", "sporlab");
 const DOLLARS = photo("50c1e2b50a6e", "photo-1554768804-50c1e2b50a6e", "M3wxMTM3NDMwfDB8MXxzZWFyY2h8MXx8ZG9sbGFyJTIwYmlsbHN8ZW58MXwwfHx8MTc5NTUxNTM4N3ww", "#263329", "Unsplash", "unsplash");
@@ -99,64 +102,56 @@ interface AllDay extends Seed {
   to: number;
 }
 
-// A working person's week anyone recognises (owner 2026-11-24: not an IT team's): work meetings in the day, health
-// in the mornings and evenings, the home and the people around it.
+// A week a visitor sees their own life in (owner 2026-12-20): the work, and what it keeps pushing aside: an idea of one's own, the
+// people, the body, the fun. Titles as people write them to themselves, short enough for a card.
 const TIMED: readonly Timed[] = [
-  { day: -1, from: "09:00", to: "09:45", list: "Work", title: "Weekly planning", notes: "Three outcomes for the week, not thirty tasks." },
-  { day: -1, from: "10:30", to: "13:00", list: "Work", title: "Client meeting", priority: 2, notes: "Bring the **signed proposal** and two printed copies.", cover: DOLLARS, goal: "savings" },
-  { day: -1, from: "18:00", to: "19:00", list: "Health", title: "Gym", notes: "Legs day. 4 × 8 squats." },
-  { day: 0, from: "09:00", to: "10:00", list: "Work", title: "Team meeting", notes: "Wins, blockers, one decision. *Keep it to an hour.*" },
+  { day: -1, from: "09:00", to: "09:45", list: "Work", title: "Weekly planning", notes: "Three outcomes, not thirty tasks." },
+  { day: -1, from: "10:30", to: "13:00", list: "Work", title: "Client meeting", priority: 2, notes: "Bring the **signed proposal**.", cover: DOLLARS, goal: "savings" },
+  { day: -1, from: "18:00", to: "19:00", list: "Health", title: "Yoga", notes: "Slow flow. Mat is in the car." },
+  { day: 0, from: "09:00", to: "10:00", list: "Work", title: "Team meeting", notes: "*Keep it to an hour.*" },
   {
     day: 0,
     from: "10:30",
     to: "12:00",
     list: "Work",
-    title: "Prepare the presentation",
+    title: "Deep work, phone off",
     priority: 3,
-    notes: "Ten slides at most. Start with the **one number** that matters.",
-    subtasks: [["Outline", true], ["Slides"], ["Rehearse once"]],
+    notes: "Start with the **one number** that matters.",
+    subtasks: [["Outline", true], ["First draft"], ["Read it out loud"]],
   },
-  { day: 0, from: "12:30", to: "13:45", list: "Family & friends", title: "Lunch with Anna", notes: "The ramen place on 5th. She's buying this time.", cover: DINNER },
-  { day: 0, from: "14:00", to: "15:00", list: "Work", title: "Send the weekly report", priority: 2, notes: "Numbers first, then the three highlights." },
-  {
-    day: 0,
-    from: "17:30",
-    to: "18:15",
-    list: "Home",
-    title: "Groceries",
-    notes: "On the way home. **Don't forget** the coffee.",
-    subtasks: [["Milk"], ["Eggs", true], ["Bread"], ["Coffee"]],
-  },
-  { day: 0, from: "19:00", to: "20:00", list: "Health", title: "Yoga", notes: "Slow flow. Mat is in the car." },
-  { day: 1, from: "10:00", to: "12:30", list: "Work", title: "Focus time: quarterly plan", priority: 2, notes: "Phone off, notifications off.", goal: "savings" },
-  { day: 1, from: "12:45", to: "14:30", list: "Health", title: "Long walk", notes: "The forest trail, no headphones.", cover: FOREST },
-  { day: 1, from: "15:00", to: "15:45", list: "Health", title: "Dentist", notes: "Dr. Lee, 2nd floor. Bring the insurance card." },
+  { day: 0, from: "12:30", to: "13:45", list: "Health", title: "Lunch outside", notes: "Not at the desk. **No laptop.**", cover: SANDWICH },
+  { day: 0, from: "14:00", to: "15:00", list: "Work", title: "Ask for a raise", priority: 2, notes: "Three wins, then the number. Then *stop talking*." },
+  { day: 0, from: "17:30", to: "18:15", list: "Family & friends", title: "Pick up the kids", notes: "Ask about the **best part** of the day." },
+  { day: 0, from: "19:00", to: "20:00", list: "Health", title: "Gym, no excuses", notes: "Legs day. 4 × 8 squats." },
+  { day: 1, from: "10:00", to: "12:30", list: "Work", title: "Finish one thing", priority: 2, notes: "Not five. **One.**" },
+  { day: 1, from: "12:45", to: "14:30", list: "Health", title: "Walk without my phone", notes: "Nothing to check, nobody to answer.", cover: FOREST },
+  { day: 1, from: "15:00", to: "15:45", list: "Health", title: "Dentist (finally)", notes: "Bring the insurance card." },
   {
     day: 1,
     from: "19:00",
     to: "21:00",
     list: "Family & friends",
-    title: "Dinner with friends",
-    notes: "Six of us. Ask everyone for **one** good thing from this month.",
-    subtasks: [["Book a table", true], ["Buy flowers"]],
+    title: "Pizza with old friends",
+    notes: "Same place as ten years ago.",
+    subtasks: [["Book a table", true], ["Dig out the old photos"]],
   },
-  { day: 2, from: "09:30", to: "11:00", list: "Work", title: "Project review", priority: 2, notes: "What shipped, what slipped, what's next." },
+  { day: 2, from: "09:30", to: "11:00", list: "Work", title: "Work on my idea", priority: 2, notes: "One small step is enough.", goal: "savings" },
   {
     day: 2,
     from: "13:15",
     to: "14:45",
     list: "Home",
-    title: "Farmers market",
-    notes: "Tomatoes, herbs, sourdough. Bring **two bags**.",
+    title: "Cook something new",
+    notes: "From the market, not from a box.",
     subtasks: [["Tomatoes"], ["Basil"], ["Sourdough"]],
     cover: MARKET,
   },
   { day: 2, from: "17:00", to: "17:30", list: "Family & friends", title: "Call grandma", notes: "Ask how the garden is doing." },
-  { day: 2, from: "19:30", to: "21:30", list: "Family & friends", title: "Movie night", notes: "*Past Lives*. Popcorn's on me." },
-  { day: 3, from: "10:00", to: "11:00", list: "Home", title: "Fix the kitchen tap", notes: "Washer size 1/2 inch. Turn the water off first." },
-  { day: 3, from: "18:00", to: "19:00", list: "Health", title: "Run 5 km", notes: "Easy pace, *under 30 minutes*. River loop." },
-  { day: 4, from: "11:00", to: "12:30", list: "Home", title: "Clean the house", notes: "Kitchen and bathroom first, then the rest." },
-  { day: 4, from: "16:00", to: "16:45", list: "Work", title: "Plan next week", notes: "Look back first: what moved, what didn't." },
+  { day: 2, from: "19:30", to: "21:30", list: "Family & friends", title: "Date night", notes: "Just the two of us.", cover: ROOFTOP },
+  { day: 3, from: "10:00", to: "11:00", list: "Home", title: "Fix the kitchen tap", notes: "Turn the water off first." },
+  { day: 3, from: "18:00", to: "19:00", list: "Health", title: "Run 5 km", notes: "Easy pace, river loop." },
+  { day: 4, from: "11:00", to: "12:30", list: "Home", title: "Clean the house", notes: "Kitchen first." },
+  { day: 4, from: "16:00", to: "16:45", list: "Work", title: "Plan next week", notes: "Look back first." },
 ];
 
 /** The story's days, as offsets from today: `TIMED` lives on these. */
@@ -203,31 +198,39 @@ const ALL_DAY: readonly AllDay[] = [
   { from: 2, to: 2, list: "Home", title: "Pay the rent", priority: 3, notes: "Due today. **Set up autopay** while you're there." },
 ];
 
+// What waits in the lists: a goal's steps stand last in theirs, so the first rows are the ones anyone knows.
 const LOOSE: readonly Seed[] = [
-  { list: "Inbox", title: "Renew the passport", notes: "Expires in March. Photos first." },
+  { list: "Inbox", title: "Call Dad back", notes: "He called on Sunday. *Don't just text.*" },
   { list: "Inbox", title: "Book flights to Lisbon", notes: "Early May, **window seat**.", cover: LISBON },
-  { list: "Inbox", title: "Read 20 pages", notes: "Chapter 3 next.", goal: "reading" },
-  { list: "Inbox", title: "Call the bank", notes: "Ask about the card limit.", goal: "savings" },
-  { list: "Work", title: "Reply to Anna's email", priority: 2, notes: "Short and kind: yes to Thursday." },
-  { list: "Work", title: "Expense report", notes: "Receipts are in the blue folder." },
-  { list: "Work", title: "Update my CV", notes: "Add the last project and the new course." },
-  { list: "Work", title: "Move $600 freelance invoice to savings", notes: "Transfer right after the client pays.", goal: "savings" },
-  { list: "Work", title: "Book a 30-min Spanish tutor call", notes: "Conversation practice, no textbook.", goal: "spanish" },
+  { list: "Inbox", title: "Cancel that free trial", notes: "Before it renews. Again." },
+  { list: "Inbox", title: "Renew the passport", notes: "Expires in March. Photos first." },
+  { list: "Work", title: "Start my side project", notes: "An hour is enough. **Name it later.**" },
+  { list: "Work", title: "Reply to that email", priority: 2, notes: "Short and kind: yes to Thursday." },
+  { list: "Work", title: "Send the invoice", notes: "The work is done.", goal: "savings" },
+  { list: "Work", title: "Update my CV", notes: "Add the last project." },
+  { list: "Work", title: "Book a 30-min Spanish tutor call", notes: "No textbook.", goal: "spanish" },
+  {
+    list: "Home",
+    title: "Groceries",
+    notes: "On the way home. **Don't forget** the coffee.",
+    subtasks: [["Milk"], ["Eggs", true], ["Bread"], ["Coffee"]],
+  },
   { list: "Home", title: "Laundry", notes: "Whites on 40°." },
-  { list: "Home", title: "Order a new lamp", notes: "Warm light for the living room." },
+  { list: "Home", title: "Sort the summer photos", notes: "Keep fifty, print ten." },
   { list: "Home", title: "Set up automatic monthly transfer", notes: "$500 on the 1st of every month.", goal: "savings", doneDaysAgo: 5 },
-  { list: "Home", title: "Cancel unused subscriptions", notes: "Saved $68/month after a 15-minute audit.", goal: "savings", doneDaysAgo: 2 },
-  { list: "Home", title: "Compare high-yield savings accounts", notes: "Check APY and zero monthly fees.", goal: "savings" },
-  { list: "Home", title: "Finish \"Atomic Habits\"", notes: "Best takeaway: make the cue obvious.", goal: "reading", doneDaysAgo: 6 },
+  { list: "Home", title: "Cancel unused subscriptions", notes: "Saved $68 a month.", goal: "savings", doneDaysAgo: 2 },
+  { list: "Home", title: "Call the bank", notes: "Ask about the card limit.", goal: "savings" },
+  { list: "Home", title: "Finish \"Atomic Habits\"", notes: "Make the cue obvious.", goal: "reading", doneDaysAgo: 6 },
   { list: "Home", title: "Finish \"Project Hail Mary\"", notes: "Couldn't put it down.", goal: "reading", doneDaysAgo: 3 },
-  { list: "Home", title: "Pick 3 books for December", notes: "One biography, one craft book, one novel.", goal: "reading", doneDaysAgo: 1 },
-  { list: "Home", title: "Finish \"Deep Work\" ch. 4", notes: "Notes on quitting social media.", goal: "reading" },
-  { list: "Home", title: "Order \"The Creative Act\"", notes: "Paperback edition from the local bookshop.", goal: "reading" },
+  { list: "Home", title: "Pick 3 books for December", notes: "One novel at least.", goal: "reading", doneDaysAgo: 1 },
+  { list: "Home", title: "Read 20 pages", notes: "Chapter 3 next.", goal: "reading" },
+  { list: "Home", title: "Finish \"Deep Work\" ch. 4", notes: "On quitting social media.", goal: "reading" },
+  { list: "Home", title: "Order \"The Creative Act\"", notes: "From the local bookshop.", goal: "reading" },
   { list: "Home", title: "Finish A1 verb drills", notes: "Present tense irregulars first.", goal: "spanish" },
   { list: "Home", title: "20 min flashcards before bed", notes: "Anki deck: 500 most common words.", goal: "spanish" },
-  { list: "Health", title: "Buy running shoes", notes: "Half a size up. Try them in the afternoon.", cover: SHOES },
-  { list: "Health", title: "Meal prep for the week", notes: "Rice, roasted vegetables, chickpeas." },
-  { list: "Health", title: "Book a blood test", notes: "Fasting, morning slot." },
+  { list: "Health", title: "Buy running shoes", notes: "Half a size up.", cover: SHOES },
+  { list: "Health", title: "Book a check-up", notes: "A morning slot." },
+  { list: "Health", title: "In bed by 11", notes: "The show will be there tomorrow." },
   {
     list: "Family & friends",
     title: "Gift for Mom",
@@ -235,9 +238,10 @@ const LOOSE: readonly Seed[] = [
     notes: "Something for the garden.",
     subtasks: [["Ask Dad for ideas", true], ["Order by Friday"]],
   },
+  { list: "Family & friends", title: "Teach Emma to ride a bike", notes: "Bring plasters." },
   { list: "Family & friends", title: "Plan the weekend trip", notes: "Somewhere by the sea, two nights." },
   { list: "Family & friends", title: "Watch one episode in Spanish", notes: "Spanish subtitles only, no English.", goal: "spanish" },
-  { list: "Family & friends", title: "Practice travel phrases for Lisbon", notes: "Ordering food, directions, small talk.", goal: "spanish" },
+  { list: "Family & friends", title: "Practice travel phrases for Lisbon", notes: "Ordering food, small talk.", goal: "spanish" },
 ];
 
 const LISTS: readonly [ListName, string][] = [
@@ -250,7 +254,7 @@ const LISTS: readonly [ListName, string][] = [
 const minuteOf = (hhmm: string) => Number(hhmm.slice(0, 2)) * 60 + Number(hhmm.slice(3));
 
 function coverOf(p: Photo): TaskCover {
-  return create(TaskCoverSchema, { source: CoverSource.UNSPLASH, ref: p.raw, color: p.color, focusX: 50, focusY: 50, photoId: p.id, authorName: p.name, authorUsername: p.user });
+  return create(TaskCoverSchema, { source: CoverSource.UNSPLASH, ref: p.raw, color: p.color, focusX: 50, focusY: p.focusY ?? 50, photoId: p.id, authorName: p.name, authorUsername: p.user });
 }
 
 /**

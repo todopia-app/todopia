@@ -189,18 +189,19 @@ export const SCENES = {
     from: 0,
     seed: (s) => clearAfternoon(s, 3),
     async ready(s) {
-      await bring(s, "Long walk", 200);
-      // A touch screen's rows are taller: the task may stand below the window.
+      await bring(s, "Walk without my phone", 200);
+      // A touch screen's rows are taller: the task may stand below the window, or under the landing's "Tap to try" at its foot.
+      const foot = innerHeight - (matchMedia("(pointer: coarse)").matches ? 96 : 24);
       const lists = scroller(await s.see(button("Inbox")));
-      for (let i = 0; i < 12 && !((row("Expense report")()?.getBoundingClientRect().bottom ?? Infinity) < innerHeight - 24); i++) {
+      for (let i = 0; i < 12 && !((row("Start my side project")()?.getBoundingClientRect().bottom ?? Infinity) < foot); i++) {
         lists.scrollTop += 80;
         await s.wait(60);
       }
     },
     async play(s, mod) {
-      const title = "Expense report";
-      const a = (await s.see(card("Long walk"))).getBoundingClientRect();
-      const dentist = (await s.see(card("Dentist"))).getBoundingClientRect();
+      const title = "Start my side project";
+      const a = (await s.see(card("Walk without my phone"))).getBoundingClientRect();
+      const dentist = (await s.see(card("Dentist (finally)"))).getBoundingClientRect();
       const from = (await s.see(row(title))).getBoundingClientRect();
       const hour = (dentist.height / 45) * 60;
       s.step(0);
@@ -222,14 +223,14 @@ export const SCENES = {
       await s.wait(450);
       s.hold({ alt: true });
       s.down();
-      const z = (await s.see(card("Dinner with friends"))).getBoundingClientRect();
+      const z = (await s.see(card("Pizza with old friends"))).getBoundingClientRect();
       await s.glide(a.x + 12, Math.min(z.y + 40, innerHeight - 90), 850);
       await s.wait(250);
       s.up();
       s.hold({ alt: false });
       await s.wait(350);
       s.caps();
-      const b = (await s.see(card("Long walk"))).getBoundingClientRect();
+      const b = (await s.see(card("Walk without my phone"))).getBoundingClientRect();
       await s.glide(b.x + b.width * 0.6, b.y + 60, 450);
       await s.wait(80);
       await s.drag(b.x + b.width * 2.65, b.y + 60, 850, 180);
@@ -238,7 +239,7 @@ export const SCENES = {
       // The good part: today's tasks done one after another, each with its sparks.
       s.step(2);
       s.key("Escape");
-      const done = ["Lunch with Anna", "Send the weekly report"].map((t) => box(`Complete ${t}`)()!);
+      const done = ["Lunch outside", "Ask for a raise"].map((t) => box(`Complete ${t}`)()!);
       const first = done[0]!.getBoundingClientRect();
       s.zoom({ x: first.x + 110, y: first.y + 50 }, 2.7, 300);
       for (const [n, e] of done.entries()) {
@@ -256,11 +257,11 @@ export const SCENES = {
   covers: {
     from: -1,
     offers: ["task.pickCover", "task.setCover"],
-    ready: (s) => bring(s, "Dinner with friends", 470),
+    ready: (s) => bring(s, "Pizza with old friends", 470),
     async play(s) {
       s.step(0);
       await s.wait(100);
-      await s.click(await s.see(card("Dinner with friends")), { dx: 80, dy: 16, ms: 450 });
+      await s.click(await s.see(card("Pizza with old friends")), { dx: 80, dy: 16, ms: 450 });
       await s.click(await s.see(() => named("button", "More actions", dialog())), { ms: 350 });
       await s.click(await s.see(item("Set cover…")), { ms: 300, dx: 50 });
       const photos = (await s.see(() => document.querySelector('[aria-label="Photos"]'))).getBoundingClientRect();
@@ -281,7 +282,7 @@ export const SCENES = {
       s.key("Escape");
       await s.wait(150);
       s.key("Escape");
-      s.zoom(card("Dinner with friends")()!, 1.9);
+      s.zoom(card("Pizza with old friends")()!, 1.9);
       await s.away(600);
       await s.wait(900);
       s.zoom();
@@ -296,7 +297,7 @@ export const SCENES = {
     seed: (s) =>
       void Object.assign(s.userSettings[0]!, { weather: WeatherMode.DAY_AND_HOUR, weatherPlace: "Lisbon", weatherLat: 38.72, weatherLon: -9.14, temperatureUnit: TemperatureUnit.CELSIUS }),
     async ready(s) {
-      await bring(s, "Long walk", 330);
+      await bring(s, "Walk without my phone", 330);
       await s.see(() => document.querySelector("[data-weather-hour]"));
     },
     async play(s) {
@@ -304,7 +305,7 @@ export const SCENES = {
         .filter((e) => e.checkVisibility() && e.getBoundingClientRect().x > 60)
         .map((e) => e.getBoundingClientRect())
         .sort((a, b) => a.x - b.x);
-      const walk = (await s.see(card("Long walk"))).getBoundingClientRect();
+      const walk = (await s.see(card("Walk without my phone"))).getBoundingClientRect();
       s.step(0);
       await s.wait(100);
       s.zoom({ x: (days[1]!.right + days[2]!.right) / 2, y: 0 }, 2.4, 400);
@@ -427,7 +428,7 @@ export const SCENES = {
   // deleted, and back.
   shortcuts: {
     from: -1,
-    ready: (s) => bring(s, "Lunch with Anna", 330),
+    ready: (s) => bring(s, "Lunch outside", 330),
     async play(s, mod) {
       s.step(0);
       s.look(600);
@@ -463,7 +464,7 @@ export const SCENES = {
   // The calendars' window: each one on and off.
   google: {
     from: -1,
-    ready: (s) => bring(s, "Send the weekly report", 300),
+    ready: (s) => bring(s, "Ask for a raise", 300),
     async play(s) {
       s.step(0);
       await s.wait(100);

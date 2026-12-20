@@ -580,13 +580,14 @@ test("the FAQ's structured data says what the FAQ says", async ({ page }) => {
   expect(said).toEqual(shown);
 });
 
-test("a desktop visitor never fetches the phone screenshot", async ({ page }) => {
+test("a desktop visitor sees the app's picture until the app is there, never the phone's", async ({ page }) => {
   await page.setViewportSize({ width: 1440, height: 900 });
   const shots: string[] = [];
   page.on("request", (r) => {
-    if (r.url().includes("/landing/week-phone-")) shots.push(r.url());
+    if (/\/landing\/demo-\w+-phone/.test(r.url())) shots.push(r.url());
   });
-  await page.goto("/");
+  await page.goto("/", { waitUntil: "commit" });
+  await expect(page.getByRole("img", { name: /A week in todopia/ })).toBeVisible();
   await expect(page.frameLocator('iframe[name="demo"]').getByRole("region", { name: "Calendar" })).toBeVisible();
   await page.mouse.wheel(0, 4000);
   await page.waitForTimeout(500);

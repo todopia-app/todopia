@@ -508,11 +508,12 @@
               </div>
               <div class="demo">
                 <div class="demo-screen" data-stage>
-                  <!-- The app's frames come here (features.ts); a phone sees this picture until then. -->
+                  <!-- The app's frames come here (features.ts); until then this is the first one's picture, without the dates. -->
                   <picture class="demo-poster">
-                    <source media="(min-width: 768px)" srcset="data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7" />
-                    <source srcset="/landing/week-phone-dark.webp" media="(prefers-color-scheme: dark)" width="1060" height="1320" />
-                    <img src="/landing/week-phone-light.webp" alt="A week in todopia: tasks as cards on the calendar" width="1060" height="1320" fetchpriority="high" decoding="async" />
+                    <source srcset="/landing/demo-dark-phone.webp" media="(max-width: 767px) and (prefers-color-scheme: dark)" />
+                    <source srcset="/landing/demo-light-phone.webp" media="(max-width: 767px)" />
+                    <source srcset="/landing/demo-dark.webp" media="(prefers-color-scheme: dark)" />
+                    <img src="/landing/demo-light.webp" alt="A week in todopia: tasks as cards on the calendar" width="1200" height="750" fetchpriority="high" decoding="async" />
                   </picture>
                   <!-- Touch screens only: a swipe over the frame scrolls the page until a tap lifts this (demo-frame.ts). -->
                   <button class="demo-cover" type="button"><span>Not a video. Tap to try</span></button>

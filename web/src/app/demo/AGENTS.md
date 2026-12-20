@@ -15,7 +15,7 @@ demo week on every visit.
   ahead) get a plain day of their own (`WEEKDAY_FILL` / `WEEKEND_FILL`), and the settings row's week starts on Monday; a short markdown note on every task; subtasks (some done) under five tasks; Unsplash covers
   (photos found through the cover proxy, hotlinked with author and id) on five tasks, three of them midday in the
   opening three days; tasks without a date in the Inbox and every list; lists Work / Home / Health / Family & friends
-  (`blue` / `orange` / `green` / `pink`: a working person's week anyone recognises, owner 2026-11-24, not an IT team's); one `user_settings` row with `hide_completed` on, closed subtasks shown and the motto "Small steps, every day." (owner 2026-11-24);
+  (`blue` / `orange` / `green` / `pink`: a week a visitor sees their own life in, owner 2026-12-20: the raise, the kids, the side project; a card's title has about 21 letters); one `user_settings` row with `hide_completed` on, closed subtasks shown and the motto "Small steps, every day." (owner 2026-11-24);
   one `UNLIMITED` entitlement row (ADR 0064: editing is never paused in the demo, no billing UI).
   `DEMO_WORKSPACE_ID`, `DEMO_USER_ID`: fixed ids.
 - `storage.ts` — `createDemoStorage(width)`: the shell's per-device `Storage`, in memory (nothing reaches `localStorage`),

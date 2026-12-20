@@ -95,3 +95,11 @@
   border-radius: 2px 5px 2px 2px;
   background: linear-gradient(#4772fa 0 0) 3px 6px / 7px 1.5px no-repeat, linear-gradient(#4772fa 0 0) 3px 10px / 7px 1.5px no-repeat, #f2f2f2;
 }
+
+/* A phone shows the lists small: a row's buttons for the finger would leave "Start my…" of its title. They are back once the app
+   is the visitor's. */
+@media (pointer: coarse) {
+  :root[data-scene] .sidebar .row .actions {
+    display: none;
+  }
+}

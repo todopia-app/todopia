@@ -35,8 +35,8 @@ describe("demoSnapshot", () => {
       expect(s.userSettings[0]!.weekStart).toBe(1);
       const days = new Set(s.tasks.filter((t) => t.scheduleKind === ScheduleKind.TIMED).map(dayOf));
       for (const d of week) expect(days.has(d), `${iso}: ${d}`).toBe(true);
-      // The story stays on today: lunch with Anna today, the long walk tomorrow.
-      expect(dayOf(s.tasks.find((t) => t.title === "Lunch with Anna")!)).toBe(iso);
+      // The story stays on today: lunch today, the walk tomorrow.
+      expect(dayOf(s.tasks.find((t) => t.title === "Lunch outside")!)).toBe(iso);
     }
   });
 
@@ -53,8 +53,8 @@ describe("demoSnapshot", () => {
   it("keeps local times across a DST change", () => {
     // Europe/Chisinau leaves summer time on Sunday 2026-10-25 (+03 → +02): today Oct 24, the days after cross it.
     const s = demoSnapshot({ ...base, today: parseIsoDate("2026-10-24"), now: instantOfMs(Date.parse("2026-10-24T05:00:00Z")) });
-    const lunch = s.tasks.find((t) => t.title === "Lunch with Anna")!; // today, summer time
-    const walk = s.tasks.find((t) => t.title === "Long walk")!; // tomorrow, winter time
+    const lunch = s.tasks.find((t) => t.title === "Lunch outside")!; // today, summer time
+    const walk = s.tasks.find((t) => t.title === "Walk without my phone")!; // tomorrow, winter time
     expect(dayOf(lunch)).toBe("2026-10-24");
     expect(dayOf(walk)).toBe("2026-10-25");
     expect(minuteOfDay(instantOf(lunch.startAt!), ZONE)).toBe(12 * 60 + 30);
@@ -111,8 +111,8 @@ describe("demoSnapshot", () => {
     }
     expect(subs.some((c) => c.status === TaskStatus.DONE)).toBe(true);
     expect(subs.some((c) => c.status === TaskStatus.TODO)).toBe(true);
-    const deck = s.tasks.find((t) => t.title === "Prepare the presentation")!;
-    expect(subs.filter((c) => c.parentTaskId === deck.id).map((c) => c.title)).toEqual(["Outline", "Slides", "Rehearse once"]);
+    const deck = s.tasks.find((t) => t.title === "Deep work, phone off")!;
+    expect(subs.filter((c) => c.parentTaskId === deck.id).map((c) => c.title)).toEqual(["Outline", "First draft", "Read it out loud"]);
   });
 
   it("puts Unsplash covers with their author on a few tasks, three of them in the days the demo opens on", () => {

@@ -71,7 +71,12 @@ export function openScene(id: string): DemoScene | undefined {
       const apple = isApplePlatform();
       const stage = createStage({ signal: stop.signal, apple, onlook: (x) => tell({ look: x }), onzoom: (zoom) => tell({ zoom }), onstep: (step) => tell({ step }), onclosing: () => tell({ closing: true }) });
       let playing = false;
-      stop.signal.addEventListener("abort", () => stage.strike());
+      // `stage.css`: what the app looks like only while it is the scene's.
+      document.documentElement.dataset.scene = id;
+      stop.signal.addEventListener("abort", () => {
+        stage.strike();
+        delete document.documentElement.dataset.scene;
+      });
       window.addEventListener("message", (e) => {
         if (e.origin !== location.origin || e.source !== parent) return;
         if (e.data === "stop") stop.abort();

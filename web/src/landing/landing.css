@@ -1907,14 +1907,15 @@ section.chapter-left > .lead {
   pointer-events: auto;
 }
 
-/* A phone's window before the app is there. */
+/* The window before the app is there: its picture, in the frame's own place and size (`fit` in `features.ts`: the stage's width,
+   never below 0.62 of the app's 1200 px). */
 .demo-poster img {
   position: absolute;
-  inset: 0;
-  width: 100%;
-  height: 100%;
-  object-fit: cover;
-  object-position: 50% 0;
+  top: 0;
+  left: 0;
+  width: max(100%, 744px);
+  max-width: none;
+  height: auto;
 }
 
 /* The page's hand-written note, beside the season's theme at the end of the first row (owner 2026-12-19): its arrow points left
