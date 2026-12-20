@@ -294,11 +294,15 @@
   // 0 and an engine may report that as a `scroll` (WebKit does), which `onscroll` ignores while
   // searching; when the tree shows again its offset is put back from `scrollTop` (whatever the
   // engine kept) and the viewport re-read, so the mounted window matches what is shown.
+  // The field scrolls with the tree, so reaching it (`⌘F`, or the engine showing a focused field) moves the list before
+  // the first letter: `beforeField` is the offset it was left at, dropped once the person scrolls the field out of view.
+  let beforeField: number | undefined;
   let hiddenBySearch = false;
   $effect(() => {
     const s = searching;
     untrack(() => {
       if (!hiddenBySearch && s && !backlog && list) {
+        scrollTop = beforeField ?? scrollTop;
         list.scrollTop = 0;
       } else if (hiddenBySearch && !s && list) {
         if (list.clientHeight > 0) viewport = list.clientHeight;
@@ -474,7 +478,10 @@
 
   /** `app`'s focus port for `{kind: "search"}` (`app.search`, `⌘F`): the field, its text selected. */
   export function focusSearch(): void {
-    if (!backlog && list) list.scrollTop = 0;
+    if (!backlog && list) {
+      beforeField ??= scrollTop;
+      list.scrollTop = 0;
+    }
     field?.focus();
   }
 
@@ -988,7 +995,11 @@
     class:copying={drag.copy}
     class:blocked={indicator.kind === "blocked"}
     data-drop={drag.active === undefined ? undefined : indicator.kind === "none" || indicator.kind === "blocked" ? "none" : "ok"}
-    onscroll={() => list && !searching && (scrollTop = list.scrollTop)}
+    onscroll={() => {
+      if (!list || searching) return;
+      scrollTop = list.scrollTop;
+      if (scrollTop > headHeight) beforeField = undefined;
+    }}
     {onfocusin}
     {onfocusout}
   >
@@ -996,7 +1007,7 @@
       <div bind:this={headBox} class="head-box" bind:offsetHeight={headHeight}>
         <header class="head compact">
           <h2 class="sr-only">{title}</h2>
-          <div class="head-search">
+          <div class="head-search" onfocusin={() => (beforeField = scrollTop)}>
             <SearchField
               bind:this={field}
               bind:value={() => query, setQuery}

@@ -104,6 +104,7 @@ export async function setup(
     listRangeTo(anchor: string, to: string): string[] | undefined;
     focusHeader(): void;
     leaveSearch(): void;
+    focusSearch(): void;
   };
   // `Shell`'s `range`: the sidebar's `rangeTo` (mounted below, called only on a press).
   const mountedAs: { sidebar?: Exports } = {};
