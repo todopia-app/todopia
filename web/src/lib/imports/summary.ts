@@ -107,7 +107,10 @@ const named = (n: Named): string => (n.parent === "" ? n.name : `${n.parent} ›
 export function overview(s: Summary): { label: string; text: string }[] {
   const t = s.tasks;
   const rows: { label: string; text: string }[] = [{ label: "Tasks", text: taskLine(s) }];
-  if (t.subtasks > 0) rows.push({ label: "Subtasks", text: `${t.subtasks} (of them ${plural(t.checklist_items, "checklist item", "checklist items")})` });
+  if (t.subtasks > 0) {
+    const items = t.checklist_items > 0 ? ` (of them ${plural(t.checklist_items, "checklist item", "checklist items")})` : "";
+    rows.push({ label: "Subtasks", text: `${t.subtasks}${items}` });
+  }
   const add = (label: string, items: Named[], merged: boolean) => {
     const names = items.filter((i) => i.merged === merged).map(named);
     if (names.length > 0) rows.push({ label, text: names.join(", ") });

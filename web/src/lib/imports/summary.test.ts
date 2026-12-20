@@ -143,6 +143,10 @@ describe("singular for one", () => {
     }
   });
 
+  it("subtasks with no checklist item among them are only counted", () => {
+    expect(overview({ ...base, tasks: { ...base.tasks, open: 1, subtasks: 3 } })).toContainEqual({ label: "Subtasks", text: "3" });
+  });
+
   it("the overview, the notes, the run line and the sentences say 1 row, 1 note, 1 checklist item, 1 task, 1 tag", () => {
     const one: Summary = { ...base, rows: 3, already_imported: 1, dropped: { kanban_columns: 1 }, tasks: { open: 0, done: 0, wont_do: 0, notes: 1, subtasks: 1, checklist_items: 1 } };
     expect(overview(one)).toEqual([
