@@ -1023,6 +1023,19 @@ section.chapter-left > .lead {
   font-weight: 600;
 }
 
+.ask-did .sub {
+  padding: 1px 0 1px 26px;
+  color: var(--muted-foreground);
+  font-size: 13.5px;
+}
+
+.ask-did .sub::before {
+  content: "○";
+  font-size: 10px;
+  color: inherit;
+  translate: 0 -1px;
+}
+
 .ask-did time {
   margin-left: auto;
   color: var(--muted-foreground);

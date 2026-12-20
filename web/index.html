@@ -593,6 +593,7 @@
 
         <div class="fx-tabs" role="tablist" aria-label="Things to ask">
           <button type="button" role="tab" id="ask-head" aria-controls="ask-panel" aria-selected="true">Empty your head</button>
+          <button type="button" role="tab" id="ask-goal" aria-controls="ask-panel" aria-selected="false" tabindex="-1">Set a goal</button>
           <button type="button" role="tab" id="ask-sick" aria-controls="ask-panel" aria-selected="false" tabindex="-1">Sick day</button>
           <button type="button" role="tab" id="ask-trip" aria-controls="ask-panel" aria-selected="false" tabindex="-1">Before a trip</button>
         </div>
@@ -603,6 +604,13 @@
               <p class="ask-you" data-part="you">Too much in my head. Haircut tomorrow after work, a present for Anna, the car insurance, and I keep putting off my taxes.</p>
               <ul class="ask-did" data-part="did" aria-label="What it did"></ul>
               <p class="ask-reply" data-part="reply">All four have a time now. The taxes got a quiet afternoon.</p>
+              <button class="ask-undo" type="button" data-part="undo">Undo that</button>
+              <p class="ask-back">Done. Everything is back.</p>
+            </article>
+            <article data-ask="goal" hidden>
+              <p class="ask-you" data-part="you">I want to open my own online shop. It feels huge. Make it a goal and break it into small steps.</p>
+              <ul class="ask-did" data-part="did" aria-label="What it did"></ul>
+              <p class="ask-reply" data-part="reply">Your goal is ten orders. Three small steps to start, the first one tomorrow.</p>
               <button class="ask-undo" type="button" data-part="undo">Undo that</button>
               <p class="ask-back">Done. Everything is back.</p>
             </article>

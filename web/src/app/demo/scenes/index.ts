@@ -79,7 +79,7 @@ export function openScene(id: string): DemoScene | undefined {
     seed: (snapshot) => scene.seed?.(snapshot),
     begin(engine) {
       const apple = isApplePlatform();
-      const stage = createStage({ signal: stop.signal, apple, onlook: (x) => tell({ look: x }), onzoom: (zoom) => tell({ zoom }), onstep: (step) => tell({ step }), onclosing: () => tell({ closing: true }) });
+      const stage = createStage({ signal: stop.signal, apple, onlook: (x) => tell({ look: x }), onzoom: (zoom) => tell({ zoom }), onstep: (step) => tell({ step }), onclosing: () => tell({ closing: true }), still: scene.hands !== undefined });
       const hands = scene.hands?.(stage, engine);
       let playing = false;
       // One request after another: a new one waits for the last to be taken back.

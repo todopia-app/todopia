@@ -76,8 +76,8 @@ Sections run in this exact order inside `web/index.html`:
 > their scenes moved into the hero's demo, one window in place of two: `#features` keeps only the list and the AI line, and
 > a phone gets the live app too, in place of its screenshot and "Try the demo".
 >
-> Amended 2026-12-20 (owner): `#features` is gone. In its place `#assistant`: a chat and the real app side by side, three
-> requests from life ("Too much in my head…", "I'm sick. Clear my tomorrow.", "We fly to Lisbon…") done on the calendar, "Undo
+> Amended 2026-12-20 (owner): `#features` is gone. In its place `#assistant`: a chat and the real app side by side, four
+> requests from life ("Too much in my head…", "I want to open my own online shop… make it a goal", "I'm sick. Clear my tomorrow.", "We fly to Lisbon…") done on the calendar, "Undo
 > that", and the app the visitor's on a press. The small features became an FAQ answer.
 
 ### 4.2 Section 1 — How it works (`section#method`)

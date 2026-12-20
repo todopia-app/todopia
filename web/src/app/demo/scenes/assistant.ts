@@ -3,7 +3,8 @@ import { tick } from "svelte";
 import { uuidv7 } from "../../../lib/core/id";
 import { EntityKind, Op } from "../../../lib/core/pb/todopia/sync/v1/entities_pb";
 import { MutationSchema, type Mutation, type Snapshot } from "../../../lib/core/pb/todopia/sync/v1/sync_pb";
-import { atWallTime, deviceZone, localDay, nowInstant } from "../../../lib/core/time";
+import { atWallTime, deviceZone, isoDate, localDay, nowInstant } from "../../../lib/core/time";
+import { createGoal } from "../../../lib/model/goal-edit";
 import { scheduleOf, setSchedule, type Schedule } from "../../../lib/model/schedule";
 import { createTask } from "../../../lib/model/task";
 import type { SyncEngine } from "../../../lib/sync";
@@ -15,7 +16,15 @@ import type { Stage } from "./stage";
 // connected calendars, so this demo has none.
 
 /** A task it adds, or one of the demo's it moves: `day` from today, `at` the minute of that day. */
-type Change = { title: string; day: number; at: number; min: number; list?: string };
+type Change = {
+  title: string;
+  day: number;
+  at: number;
+  min: number;
+  list?: string;
+  /** Its subtasks, in order. */
+  subs?: readonly string[];
+};
 
 const hm = (h: number, m = 0) => h * 60 + m;
 
@@ -26,6 +35,12 @@ export const ASKS: Record<string, readonly Change[]> = {
     { title: "Present for Anna", list: "Family & friends", day: 2, at: hm(15, 15), min: 75 },
     { title: "Renew the car insurance", list: "Home", day: 3, at: hm(17), min: 45 },
     { title: "Do my taxes", list: "Home", day: 3, at: hm(14), min: 150 },
+  ],
+  // Something too big to begin: a goal, and its first steps in two small parts each (`GOAL`).
+  goal: [
+    { title: "Pick one thing to sell", list: "Work", day: 1, at: hm(17), min: 90, subs: ["Write down ten ideas", "Ask three friends"] },
+    { title: "Make a simple page", list: "Work", day: 2, at: hm(15, 15), min: 90, subs: ["Take five photos", "Write the price"] },
+    { title: "Tell ten people about it", list: "Work", day: 3, at: hm(14), min: 90, subs: ["Friends first", "Ask what stops them"] },
   ],
   // Tomorrow is free but for the birthday.
   sick: [
@@ -43,6 +58,9 @@ export const ASKS: Record<string, readonly Change[]> = {
   ],
 };
 
+/** What `goal` sets before its steps, which are then on it: the goal's page opens once they stand. */
+export const GOAL = { title: "Open my online shop", color: "purple", unit: "orders", startValue: 0, targetValue: 10, milestones: [1, 5], days: 90 } as const;
+
 /** No calendar events (it cannot see them) and no long morning task, half above the window. */
 export function assistantSeed(s: Snapshot): void {
   Object.assign(s, { externalEvents: [], tasks: s.tasks.filter((t) => t.title !== "Finish one thing") });
@@ -52,6 +70,7 @@ export function assistantSeed(s: Snapshot): void {
 export interface Did {
   title: string;
   when: string;
+  subs: readonly string[];
 }
 
 export function assistantHands(s: Stage, engine: SyncEngine) {
@@ -76,14 +95,18 @@ export function assistantHands(s: Stage, engine: SyncEngine) {
     for (const id of ids) cardOf(id)?.style.removeProperty("view-transition-name");
   }
 
-  function one(c: Change): { id: string; run: () => void } {
+  function one(c: Change, goalId?: string): { id: string; run: () => void } {
     const startAt = atWallTime(today.add({ days: c.day }), c.at, zone);
     const schedule: Schedule = { kind: "timed", startAt, endAt: startAt.add({ minutes: c.min }), tz: zone };
     if (c.list) {
       const id = uuidv7();
       const list = [...engine.lists.values()].find((l) => l.name === c.list)!;
       back.unshift({ id, undo: () => create(MutationSchema, { id, entity: EntityKind.TASK, op: Op.PURGE }) });
-      return { id, run: () => void write(createTask({ id, listId: list.id, title: c.title, sortKey: "a", schedule })) };
+      const run = () => {
+        write(createTask({ id, listId: list.id, title: c.title, sortKey: "a", schedule, ...(goalId ? { goalId } : {}) }));
+        c.subs?.forEach((title, i) => write(createTask({ listId: list.id, parentTaskId: id, title, sortKey: `a${i}` })));
+      };
+      return { id, run };
     }
     const task = [...engine.tasks.values()].find((t) => t.title === c.title)!;
     const was = scheduleOf(task);
@@ -102,14 +125,27 @@ export function assistantHands(s: Stage, engine: SyncEngine) {
     undo,
     /** Does what `ask` says, one change after another, `did` told of each. */
     async ask(ask: string, did: (d: Did) => void): Promise<void> {
+      let goalId: string | undefined;
+      if (ask === "goal") {
+        const id = (goalId = uuidv7());
+        const { days, milestones, ...fields } = GOAL;
+        back.unshift({ id, undo: () => create(MutationSchema, { id, entity: EntityKind.GOAL, op: Op.PURGE }) });
+        write(createGoal({ id, ...fields, prefix: "", milestones: [...milestones], startDate: isoDate(today), deadline: isoDate(today.add({ days })), sortKey: "a" }));
+        did({ title: GOAL.title, when: `${GOAL.targetValue} ${GOAL.unit}`, subs: [] });
+        await s.wait(900);
+      }
       for (const c of ASKS[ask] ?? []) {
-        const { id, run } = one(c);
+        const { id, run } = one(c, goalId);
         // The day it goes to, for a phone's camera and for the eye.
         await moving([id], run);
         const label = cardOf(id)?.querySelector("[aria-label]")?.getAttribute("aria-label")?.split(", ") ?? [];
-        did({ title: c.title, when: `${label[1]?.slice(0, 3) ?? ""} ${label[2]?.split("–")[0] ?? ""}`.trim() });
-        await s.wait(420);
+        did({ title: c.title, when: `${label[1]?.slice(0, 3) ?? ""} ${label[2]?.split("–")[0] ?? ""}`.trim(), subs: c.subs ?? [] });
+        await s.wait(c.subs ? 900 : 420);
       }
+      if (!goalId) return;
+      await s.wait(900);
+      document.querySelector<HTMLElement>(`.card [data-goal-id="${goalId}"]`)?.click();
+      await s.see(() => document.querySelector('[aria-labelledby="goal-page-title"]'));
     },
   };
 }

@@ -1112,3 +1112,28 @@ test("the AI block stands still with reduced motion until a request is picked", 
   await block.getByRole("tab", { name: "Empty your head" }).click();
   await expect(block.locator('[data-ask="head"] [data-part=did] li')).toHaveCount(4, { timeout: 15000 });
 });
+
+test("the AI block sets a goal, puts its steps on the calendar and opens its page; taken back, all of it is gone", async ({ page }) => {
+  test.setTimeout(60_000);
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await page.goto("/");
+  const block = page.locator("[data-assistant]");
+  await block.locator(".ask").scrollIntoViewIfNeeded();
+  await expect(block.locator("iframe.on")).toBeAttached({ timeout: 15000 });
+  await block.getByRole("tab", { name: "Set a goal" }).click();
+  const story = block.locator('[data-ask="goal"]');
+  const app = block.frameLocator("iframe.on");
+  await expect(story.getByRole("button", { name: "Undo that" })).toBeVisible({ timeout: 25000 });
+  // The goal, three steps and two parts of each.
+  await expect(story.locator("[data-part=did] li:not(.sub)")).toHaveCount(4);
+  await expect(story.locator("[data-part=did] li.sub")).toHaveCount(6);
+  await expect(app.getByRole("heading", { name: "Open my online shop" })).toBeVisible();
+  await expect(app.getByText("Pick one thing to sell").first()).toBeVisible();
+  // What it opened took no focus: the keys are still the page's.
+  await expect(block.getByRole("tab", { name: "Set a goal" })).toBeFocused();
+
+  await story.getByRole("button", { name: "Undo that" }).click();
+  await expect(app.getByRole("heading", { name: "Open my online shop" })).toHaveCount(0);
+  await expect(app.getByRole("button", { name: /^Dentist/ })).toBeVisible();
+  await expect(app.getByRole("button", { name: /^Pick one thing to sell/ })).toHaveCount(0);
+});

@@ -4,7 +4,7 @@ import { describe, expect, it } from "vitest";
 import { ScheduleKind } from "../../../lib/core/pb/todopia/sync/v1/entities_pb";
 import { instantOf, instantOfMs, localDay, minuteOfDay, parseIsoDate } from "../../../lib/core/time";
 import { DEMO_USER_ID, DEMO_WORKSPACE_ID, demoSnapshot } from "../seed";
-import { ASKS, assistantSeed } from "./assistant";
+import { ASKS, GOAL, assistantSeed } from "./assistant";
 
 // The AI block's requests (`src/landing/assistant.ts`) against the demo they change: what they move is there, and what comes out
 // is a plan a person could keep.
@@ -51,6 +51,16 @@ describe("the AI block's requests", () => {
     }
     const all = [...after.values()];
     for (const a of all) for (const b of all) if (a !== b && a[1] === b[1]) expect(a[3] <= b[2] || b[3] <= a[2], `${a[0]} over ${b[0]}`).toBe(true);
+  });
+
+  it("the goal is one a person could set: it goes up, its milestones stand on the way, and every step has its parts", () => {
+    expect(GOAL.targetValue).toBeGreaterThan(GOAL.startValue);
+    for (const [i, m] of GOAL.milestones.entries()) {
+      expect(m).toBeGreaterThan(GOAL.milestones[i - 1] ?? GOAL.startValue);
+      expect(m).toBeLessThan(GOAL.targetValue);
+    }
+    for (const c of ASKS.goal!) expect(c.list && c.subs?.length, c.title).toBeGreaterThan(0);
+    expect(html).toContain("Your goal is ten orders.");
   });
 
   it("a sick day leaves tomorrow empty but for the birthday", () => {

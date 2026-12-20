@@ -129,7 +129,7 @@
 /* On a phone it is the days and their cards alone: no bars, no boxes and no times (the hours stand beside them), so a title
    has two lines. Once it is the visitor's the boxes are there to tick; the bars stay away, or the days would jump. */
 @media (max-width: 767px) {
-  :root[data-alone] :is(header, .calendar > .toolbar),
+  :root[data-alone] :is(header.bar, .calendar > .toolbar),
   :root[data-scene][data-alone] :is(.card .check, .lanes .check, .card > .subtasks),
   :root[data-alone] .card .time {
     display: none;

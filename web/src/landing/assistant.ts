@@ -17,11 +17,17 @@ const LETTER_MS = 26;
 /** How long a finished request stays to be read. */
 const READ_MS = 5200;
 
+interface Did {
+  title: string;
+  when: string;
+  subs: readonly string[];
+}
+
 interface Said {
   scene?: string;
   ready?: true;
   asked?: string | null;
-  did?: { title: string; when: string };
+  did?: Did;
   done?: true;
   /** The visitor's own pointer over the app, in its pixels. */
   hand?: [x: number, y: number];
@@ -64,7 +70,7 @@ if (root && stage) {
   };
 
   /** Tells the app, hears every change and is done when it is. */
-  const tell = (ask: string | null, did?: (d: { title: string; when: string }) => void) =>
+  const tell = (ask: string | null, did?: (d: Did) => void) =>
     new Promise<void>((done) => {
       heard = (said) => {
         if (said.asked !== ask) return;
@@ -81,6 +87,9 @@ if (root && stage) {
       t.tabIndex = i === n ? 0 : -1;
     });
     stories.forEach((s, i) => (s.hidden = i !== n));
+    // Only the tabs' own row moves (a phone's does not hold them all), never the page.
+    const [row, tab] = [tabs[n]!.parentElement!, tabs[n]!];
+    if (row.scrollWidth > row.clientWidth) row.scrollTo({ left: tab.offsetLeft - (row.clientWidth - tab.offsetWidth) / 2, behavior: calm.matches ? "auto" : "smooth" });
   };
 
   /** Types the request `n`, has the app do it, then says the answer. */
@@ -115,6 +124,7 @@ if (root && stage) {
       const line = document.createElement("li");
       line.append(Object.assign(document.createElement("span"), { textContent: d.title }), Object.assign(document.createElement("time"), { textContent: d.when }));
       did.append(line);
+      for (const s of d.subs) did.append(Object.assign(document.createElement("li"), { className: "sub", textContent: s }));
     });
     if (over()) return;
     reply.classList.add("on");
