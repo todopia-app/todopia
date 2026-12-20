@@ -2,6 +2,7 @@ package pull
 
 import (
 	"context"
+	"errors"
 	"log/slog"
 	"net/http"
 	"strings"
@@ -222,9 +223,14 @@ func TestFailures(t *testing.T) {
 		{"no list at all", func(e *env) { e.ms.Lists = []obj{} }, Unavailable, true},
 		{"a list without an id", func(e *env) { e.ms.Lists = []obj{{"displayName": "x"}} }, Unavailable, true},
 		{"too much", func(*env) { maxBytes = 300 }, TooLarge, false},
+		{"too much already in the lists", func(e *env) { maxBytes, e.ms.Tasks["d"], e.ms.Tasks["h"] = 10, nil, nil }, TooLarge, false},
+		{"too many tasks", func(*env) { maxTasks = 3 }, TooLarge, false},
+		{"the lists are down", func(e *env) { e.ms.Fail("/lists", http.StatusServiceUnavailable, "ServiceUnavailable", 0, 99) }, Unavailable, true},
+		{"the lists are no JSON", func(e *env) { e.ms.Raw = map[string]string{"/lists": "<html>"} }, Unavailable, true},
+		{"the tasks are no JSON", func(e *env) { e.ms.Raw = map[string]string{"/tasks": "<html>"} }, Unavailable, true},
 	} {
 		t.Run(c.name, func(t *testing.T) {
-			defer func(n int) { maxBytes = n }(maxBytes)
+			defer func(bytes, tasks int) { maxBytes, maxTasks = bytes, tasks }(maxBytes, maxTasks)
 			e := setup(t)
 			c.script(e)
 			e.signIn()
@@ -297,6 +303,11 @@ func TestWaitsForASlot(t *testing.T) {
 	e := setup(t)
 	for range maxReading {
 		e.s.slots <- struct{}{}
+	}
+	ctx, cancel := context.WithCancel(t.Context())
+	cancel()
+	if _, err := e.s.read(ctx, "", nil); !errors.Is(err, context.Canceled) {
+		t.Errorf("left while waiting: %v", err)
 	}
 	e.signIn()
 	time.Sleep(20 * time.Millisecond)

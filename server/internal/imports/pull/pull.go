@@ -260,8 +260,8 @@ func (s *Service) Open(user, ws uuid.UUID) (io.Reader, bool) {
 	if e == nil || e.ws != ws || e.status.State != Ready {
 		return nil, false
 	}
-	r, err := gzip.NewReader(bytes.NewReader(e.data))
-	return r, err == nil
+	r, _ := gzip.NewReader(bytes.NewReader(e.data)) // our own gzip
+	return r, true
 }
 
 // Forget drops user's pull, its read and its answer: imported, or left.
@@ -279,13 +279,5 @@ func (s *Service) read(ctx context.Context, token string, tasks *atomic.Int64) (
 	case <-ctx.Done():
 		return nil, fmt.Errorf("waiting for a turn: %w", ctx.Err())
 	}
-	var buf bytes.Buffer
-	zw := gzip.NewWriter(&buf)
-	if err := s.todo(ctx, token, zw, tasks); err != nil {
-		return nil, err
-	}
-	if err := zw.Close(); err != nil {
-		return nil, err
-	}
-	return buf.Bytes(), nil
+	return s.todo(ctx, token, tasks)
 }

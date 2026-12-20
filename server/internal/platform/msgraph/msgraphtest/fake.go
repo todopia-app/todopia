@@ -9,6 +9,7 @@ import (
 	"encoding/base64"
 	"encoding/json"
 	"fmt"
+	"io"
 	"net/http"
 	"net/http/httptest"
 	"net/url"
@@ -42,6 +43,8 @@ type Server struct {
 	ChangedLists []Object
 	// Broken are the ids of tasks whose page stops in the middle of them, with an error in place of their links.
 	Broken map[string]bool
+	// Raw are bodies answered as they are, with a 200, by the end of the path.
+	Raw map[string]string
 	// Scope is the granted scope string; AuthError makes the consent page return error=AuthError.
 	Scope, AuthError string
 	// PageSize is how many items a page holds (default 2).
@@ -161,6 +164,13 @@ func (s *Server) serve(w http.ResponseWriter, r *http.Request) {
 				w.Header().Set("Retry-After", strconv.Itoa(f.retryAfterSeconds))
 			}
 			graphError(w, f.status, f.code)
+			return
+		}
+	}
+	for suffix, body := range s.Raw {
+		if strings.HasSuffix(r.URL.Path, suffix) {
+			s.mu.Unlock()
+			_, _ = io.WriteString(w, body)
 			return
 		}
 	}

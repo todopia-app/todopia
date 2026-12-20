@@ -2,11 +2,11 @@ package pull
 
 import (
 	"bytes"
+	"compress/gzip"
 	"context"
 	"encoding/json"
 	"errors"
 	"fmt"
-	"io"
 	"net/url"
 	"strconv"
 	"sync/atomic"
@@ -27,8 +27,11 @@ const (
 	preferUTC = `outlook.timezone="UTC"`
 )
 
-// maxBytes bounds what one account may hold, unpacked (a variable: tests lower it).
-var maxBytes = 100 << 20
+// What one account may hold (variables: tests lower them): maxBytes unpacked, maxTasks in all.
+var (
+	maxBytes = 100 << 20
+	maxTasks = mstodo.MaxTasks
+)
 
 var (
 	errNoAccess = errors.New("pull: the account shows no To Do")
@@ -36,46 +39,63 @@ var (
 	errBroken   = errors.New("pull: an answer that is no JSON")
 )
 
-// bounded fails with errTooLarge past maxBytes.
-type bounded struct {
-	w    io.Writer
+// sheet is the account as it is written down, gzipped. Its first error stays (err), so a writer may go on and ask once.
+type sheet struct {
+	buf  bytes.Buffer
+	zip  *gzip.Writer
 	left int
+	err  error
 }
 
-func (b *bounded) Write(p []byte) (int, error) {
-	if b.left -= len(p); b.left < 0 {
+func newSheet() *sheet {
+	s := &sheet{left: maxBytes}
+	s.zip = gzip.NewWriter(&s.buf)
+	return s
+}
+
+// Write fails with errTooLarge past maxBytes.
+func (s *sheet) Write(p []byte) (int, error) {
+	if s.left -= len(p); s.left < 0 {
 		return 0, errTooLarge
 	}
-	return b.w.Write(p)
+	return s.zip.Write(p)
 }
 
-// todo writes the account token opens to w and counts its tasks.
-func (s *Service) todo(ctx context.Context, token string, w io.Writer, tasks *atomic.Int64) error {
+func (s *sheet) add(l mstodo.Line) {
+	if s.err == nil {
+		s.err = json.NewEncoder(s).Encode(l)
+	}
+}
+
+func (s *sheet) bytes() ([]byte, error) {
+	_ = s.zip.Close() // into memory: it does not fail
+	return s.buf.Bytes(), s.err
+}
+
+// todo writes down the account token opens and counts its tasks.
+func (s *Service) todo(ctx context.Context, token string, tasks *atomic.Int64) ([]byte, error) {
 	lists, err := s.lists(ctx, token)
 	if err != nil {
-		return err
+		return nil, err
 	}
-	enc := json.NewEncoder(&bounded{w: w, left: maxBytes})
+	out := newSheet()
 	for _, raw := range lists {
 		var l mstodo.List
 		if err := json.Unmarshal(raw, &l); err != nil || l.ID == "" {
-			return fmt.Errorf("%w: a list", errBroken)
+			return nil, fmt.Errorf("%w: a list", errBroken)
 		}
-		if err := enc.Encode(mstodo.Line{List: raw}); err != nil {
-			return err
-		}
+		out.add(mstodo.Line{List: raw})
 		if l.Flagged() {
 			continue
 		}
-		err := s.tasks(ctx, token, l.ID, enc, tasks)
+		err := s.tasks(ctx, token, l.ID, out, tasks)
 		if errors.Is(err, msgraph.ErrNotFound) || errors.Is(err, msgraph.ErrForbidden) { // this list only: a share that ended
-			err = enc.Encode(mstodo.Line{Unreadable: true})
-		}
-		if err != nil {
-			return err
+			out.add(mstodo.Line{Unreadable: true})
+		} else if err != nil {
+			return nil, err
 		}
 	}
-	return nil
+	return out.bytes()
 }
 
 // lists are the account's lists. The plain answer has been leaving lists out, the one for changes has them all but is
@@ -117,9 +137,7 @@ func (s *Service) lists(ctx context.Context, token string) ([]json.RawMessage, e
 	if err != nil {
 		return nil, err
 	}
-	if err := collect("/me/todo/lists/delta"); ctx.Err() != nil {
-		return nil, ctx.Err()
-	} else if err != nil {
+	if err := collect("/me/todo/lists/delta"); err != nil && ctx.Err() == nil {
 		s.log.Warn("microsoft to do: the second read of the lists failed", "error", err)
 	}
 	if len(out) == 0 { // every account has the built-in one
@@ -130,7 +148,7 @@ func (s *Service) lists(ctx context.Context, token string) ([]json.RawMessage, e
 
 // tasks writes the tasks of a list. A page that breaks off is asked for once more; then its whole tasks and the fields
 // of the broken one are taken, and the next request starts after it.
-func (s *Service) tasks(ctx context.Context, token, list string, enc *json.Encoder, count *atomic.Int64) error {
+func (s *Service) tasks(ctx context.Context, token, list string, out *sheet, count *atomic.Int64) error {
 	start := func(skip int) string {
 		q := url.Values{"$top": {strconv.Itoa(pageSize)}, "$expand": {"checklistItems"}}
 		if skip > 0 {
@@ -158,13 +176,11 @@ func (s *Service) tasks(ctx context.Context, token, list string, enc *json.Encod
 			return fmt.Errorf("%w: a page of tasks", errBroken)
 		}
 		if n > 0 {
-			if err := enc.Encode(mstodo.Line{Tasks: p.tasks, Partial: p.partial}); err != nil {
-				return err
-			}
+			out.add(mstodo.Line{Tasks: p.tasks, Partial: p.partial})
 		}
 		read += n
-		if count.Add(int64(n)) > mstodo.MaxTasks {
-			return errTooLarge
+		if count.Add(int64(n)) > int64(maxTasks) || out.err != nil {
+			return errTooLarge // the one way a sheet fails
 		}
 		if target = p.next; !p.whole {
 			target = start(read)
