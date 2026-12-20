@@ -307,6 +307,32 @@ func TestBrokenRows(t *testing.T) {
 	titled(t, s, "after")
 }
 
+// TestAfterAnUnknownRow: a row of an unknown kind with a place in the tree may own what follows it.
+func TestAfterAnUnknownRow(t *testing.T) {
+	event := line(map[string]string{"TYPE": "event", "CONTENT": "e", "INDENT": "1"})
+	plain := line(map[string]string{"TYPE": "reminder", "CONTENT": "r"})
+	s := one(t, item("a"), plain, note("on a"), event, note("on e"), item("child", "INDENT", "2"))
+	equal(t, "a", titled(t, s, "a").Description, "**Comments**\n\non a")
+	equal(t, "child", []any{titled(t, s, "child").ParentKey, notes(titled(t, s, "child").Changes)}, []any{"", []string{"parent_missing no row above to hang on"}})
+	equal(t, "skips", notes(s.Skips), []string{"unknown_row TYPE reminder", "unknown_row TYPE event", "malformed_row a comment on a row that could not be read"})
+}
+
+// TestBrokenSection: the tasks of a section row that cannot be read do not join the section before it.
+func TestBrokenSection(t *testing.T) {
+	s := one(t, section("Before"), item("a"), "section,Lost", item("b"))
+	equal(t, "containers", []string{titled(t, s, "a").Container, titled(t, s, "b").Container}, []string{"s:Work/Before", "p:Work"})
+	equal(t, "skips", notes(s.Skips), []string{"malformed_row expected 18 fields, got 2"})
+}
+
+// TestOpenQuote: a quote that never closes takes the rest of the file along, and the report says which lines.
+func TestOpenQuote(t *testing.T) {
+	s := one(t, item("a"), `task,"open`, item("b"), item("c"))
+	equal(t, "tasks", len(s.Tasks), 1)
+	if len(s.Skips) != 1 || !strings.HasPrefix(s.Skips[0].Detail, "lines 3 to ") {
+		t.Errorf("skips %+v", s.Skips)
+	}
+}
+
 func TestKeys(t *testing.T) {
 	rows := []string{item("Buy milk"), item("Buy milk"), item("Trip"), item("Pack", "INDENT", "2"), section("S"), item("Buy milk")}
 	first := one(t, rows...)
@@ -351,6 +377,26 @@ func TestSeveralFiles(t *testing.T) {
 	s := read(t, file("Work.csv", work), file("Work.csv", work), file("Home.csv", sheet(item("h"))), file("broken.zip", "PK\x03\x04 not a zip"))
 	equal(t, "the same file twice counts once", len(s.Tasks), 2)
 	equal(t, "skips", []string{s.Skips[0].File, s.Skips[0].Code}, []string{"broken.zip", model.CodeUnreadableFile})
+}
+
+// TestOlderFile: a project chosen in two versions is read once, the newer one.
+func TestOlderFile(t *testing.T) {
+	at := func(name, title string, day int) model.File {
+		return model.File{Reader: strings.NewReader(sheet(item(title))), Name: name, Modified: asOf.AddDate(0, 0, day)}
+	}
+	const first, second = "Work [6X7rM8997g3RQmvh].csv", "Work [6X7rM8997g3RQmvh] (1).csv"
+	for _, files := range [][]model.File{{at(first, "old", 0), at(second, "new", 1)}, {at(second, "new", 1), at(first, "old", 0)}} {
+		s := read(t, files...)
+		equal(t, "tasks", []any{len(s.Tasks), s.Tasks[0].Title, len(s.Containers)}, []any{1, "new", 1})
+		equal(t, "skips", []string{s.Skips[0].File, s.Skips[0].Code}, []string{first, model.CodeOlderFile})
+	}
+}
+
+// TestEncoding: a file that is not UTF-8 is refused, never garbled; a name is made storable.
+func TestEncoding(t *testing.T) {
+	s := read(t, file("Work\xff\x00.csv", sheet(item("a\x00b"))), file("Other.csv", sheet(item("\xd7\xe0\xe9"))))
+	equal(t, "read", []string{s.Containers[0].Key, s.Tasks[0].Title}, []string{"p:Work\uFFFD", "ab"})
+	equal(t, "refused", []string{s.Skips[0].File, s.Skips[0].Code}, []string{"Other.csv", model.CodeUnreadableFile})
 }
 
 func TestZipEntryUnreadable(t *testing.T) {

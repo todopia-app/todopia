@@ -200,6 +200,7 @@ const (
 const (
 	CodeUnknownRow         = "unknown_row"     // a row of a TYPE the reader does not know
 	CodeUnreadableFile     = "unreadable_file" // one file among several that is not Todoist's
+	CodeOlderFile          = "older_file"      // an older file of a project uploaded twice
 	CodeSectionDropped     = "section_dropped" // a section of the Inbox (Detail: its name)
 	CodeUncompletableTask  = "uncompletable_task"
 	CodeDurationDropped    = "duration_dropped"

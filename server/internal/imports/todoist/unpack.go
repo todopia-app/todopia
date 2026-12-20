@@ -10,6 +10,7 @@ import (
 	"regexp"
 	"strings"
 	"time"
+	"unicode/utf8"
 
 	"todopia/server/internal/imports/model"
 )
@@ -36,7 +37,8 @@ type project struct {
 
 type upload struct {
 	projects   []project
-	unreadable []string // files that could not be opened at all
+	unreadable []string // files that could not be opened at all, or are not UTF-8
+	older      []string // files of a project that came in a newer one too
 	others     int      // files of a ZIP that are no CSV
 }
 
@@ -51,7 +53,9 @@ var (
 	projectID = regexp.MustCompile(`^(.*?)\s*\[([0-9]{6,}|[0-9A-Za-z]{16})\](?:\s*\(\d+\))?$`)
 )
 
-// unpack takes the CSVs out of the uploaded files. The same file twice counts once.
+// unpack takes the CSVs out of the uploaded files. The same file twice counts
+// once, and of two files with one project id (two backups, a download repeated)
+// the newer one is read.
 func unpack(files []model.File) (upload, error) {
 	var up upload
 	left := maxBytes
@@ -63,11 +67,30 @@ func unpack(files []model.File) (upload, error) {
 		}
 		return data, err
 	}
+	byID := map[string]int{}
 	add := func(file string, data []byte, asOf time.Time, backup bool) {
-		if k := file + "\x00" + string(data); !seen[k] {
-			seen[k] = true
-			name, id := projectName(file)
-			up.projects = append(up.projects, project{file: file, name: name, id: id, data: bytes.TrimPrefix(data, utf8BOM), asOf: asOf, backup: backup})
+		file = clean(file)
+		k := file + "\x00" + string(data)
+		switch {
+		case seen[k]:
+			return
+		case !utf8.Valid(data): // re-saved in another encoding: its text would be garbled
+			up.unreadable = append(up.unreadable, file)
+			return
+		}
+		seen[k] = true
+		name, id := projectName(file)
+		p := project{file: file, name: name, id: id, data: bytes.ReplaceAll(bytes.TrimPrefix(data, utf8BOM), []byte{0}, nil), asOf: asOf, backup: backup}
+		i, twice := byID[id]
+		switch {
+		case id == "" || !twice:
+			byID[id] = len(up.projects)
+			up.projects = append(up.projects, p)
+		case p.asOf.After(up.projects[i].asOf):
+			up.older = append(up.older, up.projects[i].file)
+			up.projects[i] = p
+		default:
+			up.older = append(up.older, file)
 		}
 	}
 	if len(files) > maxFiles {
@@ -84,7 +107,7 @@ func unpack(files []model.File) (upload, error) {
 		}
 		zr, err := zip.NewReader(bytes.NewReader(data), int64(len(data)))
 		if err != nil {
-			up.unreadable = append(up.unreadable, f.Name)
+			up.unreadable = append(up.unreadable, clean(f.Name))
 			continue
 		}
 		if len(zr.File) > maxFiles {
@@ -105,13 +128,18 @@ func unpack(files []model.File) (upload, error) {
 			case errors.Is(err, ErrTooLarge):
 				return up, err
 			case err != nil:
-				up.unreadable = append(up.unreadable, base)
+				up.unreadable = append(up.unreadable, clean(base))
 			default:
 				add(base, data, asOf, true)
 			}
 		}
 	}
 	return up, nil
+}
+
+// clean makes a file's name storable: valid UTF-8 without NUL.
+func clean(name string) string {
+	return strings.ToValidUTF8(strings.ReplaceAll(name, "\x00", ""), "\uFFFD")
 }
 
 func wrap(err error) error {

@@ -30,7 +30,8 @@ const LABELS: Record<string, readonly [string, string]> = {
   list_renamed: ["list renamed", "lists renamed"],
   // Todoist's files (Todoist import spec §3-§5).
   unknown_row: ["row of a kind todopia does not know", "rows of a kind todopia does not know"],
-  unreadable_file: ["file that is not Todoist’s", "files that are not Todoist’s"],
+  unreadable_file: ["file that could not be read as Todoist’s", "files that could not be read as Todoist’s"],
+  older_file: ["older file of a project chosen twice (the newer one is read)", "older files of projects chosen twice (the newer ones are read)"],
   section_dropped: ["task taken out of its Inbox section", "tasks taken out of their Inbox sections"],
   uncompletable_task: ["task without a checkbox in Todoist has one here, to keep its date", "tasks without a checkbox in Todoist have one here, to keep their dates"],
   duration_dropped: ["duration that could not be kept", "durations that could not be kept"],
@@ -156,7 +157,7 @@ export function overview(s: Summary, app = "TickTick"): { label: string; text: s
     const text =
       app === "TickTick"
         ? `${plural(s.already_imported, "row", "rows")} older than your last import (later completions and changes of tasks imported before stay in TickTick)`
-        : `${plural(s.already_imported, "task", "tasks")} (later completions and changes of tasks imported before stay in ${app})`;
+        : `${plural(s.already_imported, "task", "tasks")} with the name and place of one imported before (later changes stay in ${app})`;
     rows.push({ label: "Already imported", text });
   }
   return rows;

@@ -38,9 +38,10 @@
   - Columns by name (9 to 23 of them over the years); a Todoist header has `TYPE`, `CONTENT` and one of `PRIORITY`, `INDENT`, `DATE_LANG`. `PRIORITY` 1 is the highest (the API counts the other way).
   - The project's name is only in the file's name: ` [id]` (16 letters and digits, or 6 or more digits) and `.csv` go, a shorter bracket stays. `Inbox` is the Inbox. Files are read by name, the Inbox first.
   - Keys: containers `p:<project>` and `s:<project>/<section>` (a second one of a name adds 0x1f and its number); a task `t:` + SHA-256 of the project's key, the parent's key, the title without its labels and its number among equal ones. The id, the section, the date and the rest are not in it.
-  - The day of the file (`project.asOf`, in the row's `TIMEZONE`): the stamp in a backup's name, else the newest entry of the ZIP, else the upload's `Modified`. A date without a year is read only within `maxYearless` (183) days of it; "tomorrow" only outside a ZIP.
+  - The day of the file (`project.asOf`, in the last `TIMEZONE` the file showed): the stamp in a backup's name, else the newest entry of the ZIP, else the upload's `Modified`. A date without a year is read only within `maxYearless` (183) days of it; "tomorrow" only outside a ZIP.
   - A repeat is read only when its text names every date it falls on (`everyRule`); its first date is the first one from the file's day on. Days 29 to 31 and every interval above one are kept as text.
-  - After a row that cannot be read (`broken`) nothing hangs on the rows before it: a deeper row goes to the top (`parent_missing`), a comment is a skip.
+  - Of two files with one project id the newer is read (`older_file`); a file that is not UTF-8 is refused (`unreadable_file`).
+  - After a row that cannot be read (`broken`) or an unknown one with an `INDENT` nothing hangs on the rows before it: a deeper row goes to the top (`parent_missing`), a comment is a skip.
   - `ErrNotTodoist` (no file is Todoist's; one among several is an `unreadable_file` skip), `ErrTooLarge` (100 MB unpacked, 1 000 files, 50 000 rows).
 - **Tests:** synthetic files only; `FuzzRead`; 100 % statement coverage.
 

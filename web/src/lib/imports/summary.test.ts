@@ -187,15 +187,15 @@ describe("another app than TickTick", () => {
     expect(issueLabel("attachment_left", 1, "Todoist")).toBe("attachment left in Todoist");
     expect(groupIssues([issue("attachment_left"), issue("attachment_left")], "Todoist")[0]!.label).toBe("attachments left in Todoist");
     const already = (n: number) => overview({ ...base, already_imported: n }, "Todoist").at(-1);
-    expect(already(4)).toEqual({ label: "Already imported", text: "4 tasks (later completions and changes of tasks imported before stay in Todoist)" });
-    expect(already(1)!.text).toMatch(/^1 task \(/);
+    expect(already(4)).toEqual({ label: "Already imported", text: "4 tasks with the name and place of one imported before (later changes stay in Todoist)" });
+    expect(already(1)!.text).toMatch(/^1 task with /);
     const run: Run = { id: "r", source: "todoist_file", started_at: "2026-12-20T10:00:00Z", finished_at: null, undone_at: null, summary: { ...base, tasks: { ...base.tasks, open: 2 } } };
     expect(runLine(run)).toMatch(/ · Todoist · 2 tasks$/);
   });
 
   it("words every code of the Todoist reader, one and many", () => {
     for (const code of [
-      "unknown_row", "unreadable_file", "section_dropped", "uncompletable_task", "duration_dropped", "date_assumed", "date_kept", "repeat_start_assumed", "repeat_kept", "reminder_left",
+      "unknown_row", "unreadable_file", "older_file", "section_dropped", "uncompletable_task", "duration_dropped", "date_assumed", "date_kept", "repeat_start_assumed", "repeat_kept", "reminder_left",
       "deadline_kept", "assignee_kept", "comments_kept", "dropped.empty_projects", "dropped.empty_sections", "dropped.other_files",
     ]) {
       expect(issueLabel(code, 1), code).not.toBe(code);

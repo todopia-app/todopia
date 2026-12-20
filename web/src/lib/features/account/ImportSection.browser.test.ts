@@ -173,7 +173,7 @@ describe("Todoist", () => {
     await expect.element(screen.getByRole("heading", { name: "Preview" })).toBeVisible();
     expect(s.client.preview).toHaveBeenCalledWith(WS, "todoist", files);
     expect(screen.getByRole("radiogroup").elements()).toHaveLength(0); // the preview is of the app chosen
-    await expect.element(screen.getByText("4 tasks (later completions and changes of tasks imported before stay in Todoist)")).toBeVisible();
+    await expect.element(screen.getByText("4 tasks with the name and place of one imported before (later changes stay in Todoist)")).toBeVisible();
     await expect.element(screen.getByText("1 project without tasks (no list is made)")).toBeVisible();
     await expect.element(screen.getByText(ACTIVE_ONLY)).toBeVisible();
     expect(screen.container.textContent).not.toContain("Done tasks older than 90 days");

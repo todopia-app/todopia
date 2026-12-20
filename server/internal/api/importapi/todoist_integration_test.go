@@ -142,7 +142,8 @@ func TestTodoistAPI(t *testing.T) {
 		s := &seen{}
 		e := newEnv(t, func(o *setup) { o.runner = s })
 		body, ctype := todoistForm(t, work, field{name: "file", file: "Home.csv", text: todoistCSV})
-		for _, cut := range []int{10, len(body) / 4, len(body) - 4} {
+		inSecond := len(body) - bytes.LastIndex(body, []byte("Call")) // in the middle of the second file
+		for _, cut := range []int{4, 10, inSecond} {
 			rec := e.do("POST", "/api/import/todoist/preview"+wsQuery(e.ws), ctype, body[:len(body)-cut], origin, e.tok)
 			wantError(t, rec, 400, "no_file")
 		}

@@ -69,14 +69,14 @@ language of `DATE_LANG`. The reader reads the **whole** text or none of it.
 
 **The day of the file.** Short forms mean something only against the day the file was made: for a backup the stamp in
 its name (`Todoist_backup_2026-09-19_2210_UTC.zip`), else the newest time inside the ZIP; for a CSV (and a ZIP with
-neither) the file's own modification time, which the browser sends with it. The day is taken in the row's `TIMEZONE`.
+neither) the file's own modification time, which the browser sends with it. The day is the one in the account's zone (the last `TIMEZONE` seen in the file, UTC without one).
 
 | Text | Read as |
 |---|---|
 | `2026-11-15`, `2026-11-15T09:30:00`, `…Z` | that day or time |
 | a day and a month by name, with a year, in any order | that day. Month names of Todoist's languages: English, German, French, Spanish, Portuguese, Italian, Dutch, Swedish, Danish, Norwegian, Finnish, Polish, Russian; `11月26日`, `11월 26일` |
 | the same without a year | the year of the file's day, **only when** that lands within six months of it; reported (`date_assumed`) |
-| `today`, `tomorrow`, `yesterday`, `in 4 days`, `4 days ago` | in a CSV, counted from the file's day; reported (`date_assumed`). In a backup not read: backups write absolute dates, so such a word is an old one |
+| `today`, `tomorrow`, `yesterday`, `in 4 days`, `4 days ago` | in a CSV, counted from the file's day; reported (`date_assumed`). In a backup's ZIP not read: backups write absolute dates, so such a word is an old one. (A backup unpacked into CSVs cannot be told from project exports: there it is read, and reported) |
 | any of these with a time: `17:45`, `4pm`, `at 4:30 pm`, `@ 13:00` | timed, in `TIMEZONE` (the user's zone without one) |
 | anything else | **no date**; the text stays in the description; reported (`date_kept`) |
 
@@ -100,7 +100,8 @@ Each takes a time as above. The first date is the first one on or after the file
 (`repeat_start_assumed`): if the person had already done today's, they see it once more, rather than lose one.
 
 Everything else (`every week`, `every month`, `every 2 weeks`, `every! 3 days`, an end date, another language) is
-imported **without a date and without the repeat**, its text in the description, reported (`repeat_kept`). Days 29 to
+imported **without a date and without the repeat**, its text in the description, reported (`repeat_kept`; in another
+language than English `date_kept`, since the reader cannot tell that it repeats). Days 29 to
 31 are among them: what Todoist does in a short month is not documented. So is "every second monday", which may mean
 every other one.
 
@@ -112,9 +113,12 @@ is reported (`reminder_left`) until a real file shows its units (§10).
 Every `task` row is one created task, one skip or one already imported; `rows` counts them, and the "About" notes.
 
 - **Skipped:** `malformed_row` (a wrong number of fields, a broken quote; a comment on such a row goes with it),
-  `unknown_row` (a `TYPE` todopia does not know), `unreadable_file` (one file among several that is not Todoist's).
+  `unknown_row` (a `TYPE` todopia does not know), `unreadable_file` (one file among several that is not Todoist's, or
+  not UTF-8: its text would be garbled), `older_file` (of two files with one project id the newer is read).
 - **Counted** (`dropped`): `empty_projects`, `empty_sections` (no list is made for them), `other_files` in the ZIP.
-- A row whose parent could not be read goes to the top of its list (`parent_missing`), never under a wrong parent.
+- A row whose parent could not be read goes to the top of its list (`parent_missing`), never under a wrong parent; the
+  tasks of a section row that could not be read go to the project's own list. An open quote takes the lines after it
+  along: the report names them.
 - Lines are per file, so an issue carries its file: "Work, line 12: Pay rent (Nov 26 → 2026-11-26)".
 - Unknown columns are named, as for TickTick.
 - The screen says before the import that completed tasks are not in Todoist's files.
@@ -132,6 +136,10 @@ tasks it is.
 - A task **renamed** in Todoist, moved to another project, or in a renamed project comes as a new one. The preview
   shows it before anything is written, and the import can be undone **[agent]**: without ids there is no better answer.
 - A new sub-task of a task imported before goes under it.
+- **What cannot be told apart.** Tasks of one name in one place are only counted, so a new "Buy milk" made after the
+  first was completed looks like the first and is left out, and with two "Trip"s the sub-tasks may go under the other
+  one. The same holds for a second project of one name made later. The report therefore says what the count means:
+  "with the name and place of one imported before". The API has ids and none of this (§9).
 
 A browser names a second download `Work (1).csv`. Without an id in the name that is a project "Work (1)": the preview
 shows it as a new list.

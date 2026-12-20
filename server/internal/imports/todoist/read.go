@@ -54,6 +54,9 @@ func Read(files []model.File) (model.Snapshot, error) {
 	for _, name := range up.unreadable {
 		b.skip(name, 0, "", model.CodeUnreadableFile, "")
 	}
+	for _, name := range up.older {
+		b.skip(name, 0, "", model.CodeOlderFile, "")
+	}
 	// By name, the Inbox first: the lists' order, and a stable one for projects of one name.
 	slices.SortStableFunc(up.projects, func(x, y project) int {
 		if (x.name == inboxName) != (y.name == inboxName) {
@@ -169,10 +172,19 @@ func (b *builder) project(p project) (bool, error) {
 			if !errors.As(err, &pe) {
 				break // io.EOF: the bytes are in memory, nothing else fails
 			}
-			b.broken(pe.StartLine, "", pe.Err.Error())
+			detail := pe.Err.Error()
+			if pe.Line > pe.StartLine { // an open quote takes the lines after it along
+				detail = fmt.Sprintf("lines %d to %d: %s", pe.StartLine, pe.Line, detail)
+			}
+			b.broken(pe.StartLine, "", detail)
 		} else if line, _ := cr.FieldPos(0); blank(rec) {
 			continue // a separator
 		} else if len(rec) != len(head) {
+			if i := cols["TYPE"]; i < len(rec) && strings.EqualFold(strings.TrimSpace(rec[i]), "section") {
+				// What follows is not the section's before it: it goes to the project's own list.
+				b.leaveSection()
+				b.enter(b.projKey, "", &about{name: p.name, line: line})
+			}
 			b.broken(line, "", fmt.Sprintf("expected %d fields, got %d", len(head), len(rec)))
 		} else {
 			b.record(line, cells{rec, cols})
@@ -294,8 +306,10 @@ func (b *builder) leaveSection() {
 // row before it by mistake.
 func (b *builder) broken(line int, title, detail string) {
 	b.skip(b.p.name, line, title, model.CodeMalformedRow, detail)
-	b.cur, b.lost, b.stack = nil, true, nil
+	b.lose()
 }
+
+func (b *builder) lose() { b.cur, b.lost, b.stack = nil, true, nil }
 
 func (b *builder) record(line int, c cells) {
 	if l, ok := planner.LoadZone(c.text("TIMEZONE")); ok {
@@ -322,6 +336,9 @@ func (b *builder) record(line int, c cells) {
 		b.note(line, c)
 	default:
 		b.skip(b.p.name, line, c.text("CONTENT"), model.CodeUnknownRow, "TYPE "+clip(kind))
+		if c.text("INDENT") != "" { // it has a place in the tree, so what follows may be its own
+			b.lose()
+		}
 	}
 }
 
@@ -388,7 +405,7 @@ func (b *builder) task(line int, c cells) {
 		r.change(model.CodeSectionDropped, clip(b.section))
 	}
 
-	r.schedule(c, b.p)
+	r.schedule(c, b.p, b.zone())
 	if uncompletable {
 		if t.Schedule.Kind == task.ScheduleNone {
 			t.Kind = model.KindNote

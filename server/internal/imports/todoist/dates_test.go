@@ -199,6 +199,10 @@ func TestSchedule(t *testing.T) {
 	check("tomorrow", get("DATE", "tomorrow", "TIMEZONE", "Pacific/Kiritimati"),
 		model.Schedule{Kind: task.ScheduleAllDay, StartDate: day(2026, 12, 22), EndDate: day(2026, 12, 22)}, "date_assumed tomorrow → 2026-12-22")
 
+	// A row without a zone takes the day of the account's, as another row said it.
+	s := one(t, item("a", "TIMEZONE", "Pacific/Kiritimati"), item("b", "DATE", "tomorrow", "DATE_LANG", "en"))
+	equal(t, "the account's day", *titled(t, s, "b").Schedule.StartDate, task.Date{Year: 2026, Month: 12, Day: 22})
+
 	left := get("DATE", "volgende week")
 	check("unread", left, model.Schedule{Kind: task.ScheduleNone}, "date_kept volgende week")
 	equal(t, "kept as text", left.Description, "Todoist date: volgende week")

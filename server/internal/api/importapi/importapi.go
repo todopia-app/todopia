@@ -269,7 +269,7 @@ func (a *api) openFiles(w http.ResponseWriter, r *http.Request) ([]model.File, *
 			}
 		}
 	}
-	if len(files) == 0 || err != io.EOF { // exactly io.EOF: every part was read (a body cut short wraps it)
+	if len(files) == 0 || err != io.EOF { // exactly io.EOF: every part was read (net/http fails a body cut short with another)
 		noFile(w, body)
 		return nil, body, false
 	}

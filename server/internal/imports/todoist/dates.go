@@ -343,8 +343,8 @@ func everyRule(s string) (string, bool) {
 }
 
 // schedule reads a row's date, length and repeat; what it cannot read stays on
-// the task as text.
-func (r *row) schedule(c cells, p project) {
+// the task as text. account is the account's zone, whose day the file's day is.
+func (r *row) schedule(c cells, p project, account *time.Location) {
 	t := &r.task
 	t.Schedule = model.Schedule{Kind: task.ScheduleNone}
 	length, unit := c.value("DURATION"), strings.ToLower(c.value("DURATION_UNIT"))
@@ -356,7 +356,7 @@ func (r *row) schedule(c cells, p project) {
 		}
 		rd := reader{lang: c.text("DATE_LANG"), relative: !p.backup}
 		if !p.asOf.IsZero() {
-			rd.today = midnight(p.asOf.In(loc))
+			rd.today = midnight(p.asOf.In(account))
 		}
 		got, ok := rd.read(text)
 		switch {
