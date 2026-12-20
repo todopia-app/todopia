@@ -583,7 +583,8 @@ own limit errors; a raise of the quota is requested in the Cloud console before 
   rendering) is step 1's.
 - **iCal (ICS) links** (`webcal://` / `https://…/basic.ics`): the reader `calendars/ics`, polled hourly; the way in
   for a Workspace that blocks apps but allows secret addresses, and for Outlook, Fastmail and public calendars.
-- **Microsoft 365 / Outlook:** Microsoft Graph with OAuth and push subscriptions; one more reader.
+- **Microsoft 365 / Outlook:** Microsoft Graph with OAuth and push subscriptions; its own
+  [spec](2026-12-20-outlook-calendar-design.md) (a draft).
 - On iOS and macOS (native, later), EventKit can read the device's calendars directly; a decision for those apps'
   specs.
 
