@@ -1,6 +1,6 @@
 # ADR 0085 — Two web budgets for the Microsoft To Do import
 
-- **Status:** Proposed (2026-12-20); the owner decides. Amends
+- **Status:** Accepted (owner, 2026-12-20: "Поднять лимиты"). Amends
   [ADR 0083](0083-budgets-landing-redesign.md) (the app shell, 209 KB) and the `import` chunk's limit of 8 KB
   ([TickTick import](../specs/2026-11-22-ticktick-import-design.md)) in `web/.size-limit.json`.
 - **Context:** the [Microsoft To Do import](../specs/2026-12-20-microsoft-todo-import-design.md) turned the size check
