@@ -166,6 +166,7 @@ export const commandDefs: readonly AnyCommand[] = [
   calendars.open,
   calendars.connect,
   calendars.addLink,
+  calendars.connectICloud,
   calendars.rename,
   calendars.toggle,
   calendars.showOnly,

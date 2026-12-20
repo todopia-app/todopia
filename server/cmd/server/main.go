@@ -41,6 +41,7 @@ import (
 	"todopia/server/internal/billing/lifecycle"
 	"todopia/server/internal/calendars/connect"
 	"todopia/server/internal/calendars/google"
+	"todopia/server/internal/calendars/icloud"
 	"todopia/server/internal/calendars/link"
 	"todopia/server/internal/calendars/provider"
 	"todopia/server/internal/calendars/syncer"
@@ -65,6 +66,7 @@ import (
 	"todopia/server/internal/platform/places"
 	"todopia/server/internal/platform/push"
 	"todopia/server/internal/platform/ratelimit"
+	"todopia/server/internal/platform/safehttp"
 	"todopia/server/internal/platform/secretbox"
 	"todopia/server/internal/platform/umami"
 	"todopia/server/internal/platform/unsplash"
@@ -143,10 +145,15 @@ func newCalendars(cfg config.Config, pool *pgxpool.Pool, eng *engine.Engine, log
 	}
 	links := link.New(nil)
 	if base := cfg.Calendar.LinkBase; base != "" {
-		links = link.New(link.FakeHost(base))
+		links = link.New(&http.Client{Timeout: calendarHTTPTimeout, Transport: safehttp.FakeHost(base)})
 	}
-	providers := map[string]provider.Provider{calendar.ProviderLink: links}
-	cc := connect.Config{Pool: pool, Engine: eng, Box: box, Now: time.Now, Log: logger, Links: links}
+	var apple http.RoundTripper
+	if base := cfg.Calendar.ICloudBase; base != "" {
+		apple = safehttp.FakeHost(base)
+	}
+	cloud := icloud.New(apple)
+	providers := map[string]provider.Provider{calendar.ProviderLink: links, calendar.ProviderICloud: cloud}
+	cc := connect.Config{Pool: pool, Engine: eng, Box: box, Now: time.Now, Log: logger, Links: links, ICloud: cloud}
 	if g, ok := cfg.OAuth["google"]; ok {
 		client := &google.Client{HTTP: &http.Client{Timeout: calendarHTTPTimeout}, APIBase: google.DefaultAPIBase,
 			TokenURL: google.DefaultTokenURL, RevokeURL: google.DefaultRevokeURL, ClientID: g.ID, ClientSecret: g.Secret}

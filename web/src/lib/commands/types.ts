@@ -411,7 +411,7 @@ export interface CommandContext {
 }
 
 /** A way to add a calendar: one per service (ADR 0084). */
-export type CalendarSource = "google" | "outlook" | "link";
+export type CalendarSource = "google" | "outlook" | "icloud" | "link";
 
 /**
  * `retryAfter` (seconds) is the server's wait for `rate_limited`, for `messageFor(error, retryAfter)`; `detail` a command's
@@ -758,11 +758,13 @@ export interface CommandArgs {
   "onboarding.done": void;
   /**
    * Adds a calendar (ADR 0084): Google goes to the server's connect route (its consent), absent means Google; Outlook and
-   * any other calendar by its link open the Calendars window on the link's form. An effect: the data arrives through sync.
+   * any other calendar by its link, and iCloud, open the Calendars window on their form. An effect: the data arrives through sync.
    */
   "calendars.connect": { provider?: CalendarSource } | void;
   /** Internal: the form's link, read and connected by the server; with `account` it replaces that link. */
   "calendars.addLink": { url: string; account?: string };
+  /** Internal: the form's Apple Account and app-specific password (ADR 0084); one that is connected gets the new password. */
+  "calendars.connectICloud": { email: string; password: string };
   /** A calendar link's name (the other services name their calendars themselves). */
   "calendars.rename": { id: string; name: string };
   /** A calendar's switch; the title says what it does ("Show calendar: X" / "Hide calendar: X"). */

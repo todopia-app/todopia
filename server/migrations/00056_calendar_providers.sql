@@ -3,7 +3,14 @@
 ALTER TABLE calendar_account DROP CONSTRAINT IF EXISTS calendar_account_provider_check;
 ALTER TABLE calendar_account ADD CONSTRAINT calendar_account_provider_check CHECK (provider IN ('google', 'link', 'icloud'));
 
+-- The provider's item an event came in (CalDAV: a series with its exceptions), replaced and deleted as one; '' for a
+-- provider that names every event itself.
+ALTER TABLE calendar_source_event ADD COLUMN item text NOT NULL DEFAULT '';
+CREATE INDEX calendar_source_event_item_idx ON calendar_source_event (calendar_id, item) WHERE item <> '';
+
 -- +goose Down
+DROP INDEX calendar_source_event_item_idx;
+ALTER TABLE calendar_source_event DROP COLUMN item;
 -- The accounts of the other providers go with all they brought, as a disconnect does.
 DELETE FROM external_event WHERE calendar_id IN (SELECT c.id FROM external_calendar c JOIN calendar_account a ON a.id = c.account_id WHERE a.provider <> 'google');
 DELETE FROM external_calendar WHERE account_id IN (SELECT id FROM calendar_account WHERE provider <> 'google');

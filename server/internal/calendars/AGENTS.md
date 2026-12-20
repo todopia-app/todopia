@@ -1,7 +1,8 @@
 # calendars
 
 - **What:** external calendars (spec `docs/specs/2026-11-27-external-calendars-design.md`, ADR 0045): a provider
-  account is connected (Google; any calendar by its published link, Outlook's included: ADR 0084), its calendars and events are fetched into server-only
+  account is connected (Google; any calendar by its published link, Outlook's
+  included; iCloud over CalDAV: ADR 0084), its calendars and events are fetched into server-only
   source rows, expanded into occurrences inside a window of dates and written as system mutations of the synced
   kinds `calendar_account`, `external_calendar` and `external_event` (through `engine.ApplySystemFn`). Devices only
   read them; a client may change a calendar's `hidden` and `color`.
@@ -13,7 +14,7 @@
   block's server-only columns live in its own side tables (`calendar_account_secret`, `external_calendar_source`,
   `calendar_source_event`, `calendar_job`, `calendar_connect`, `calendar_revocation`); the sync codecs never read
   them.
-- **Packages:** `calendars/model`, `calendars/provider`, `calendars/text`, `calendars/google`, `calendars/ical`, `calendars/link`, `calendars/expand`, `calendars/diff`, `calendars/connect`, `calendars/syncer`.
+- **Packages:** `calendars/model`, `calendars/provider`, `calendars/text`, `calendars/google`, `calendars/ical`, `calendars/link`, `calendars/icloud`, `calendars/expand`, `calendars/diff`, `calendars/connect`, `calendars/syncer`.
 
 ## calendars/model
 
@@ -111,6 +112,21 @@
   wrapped.
 - **Invariant:** production fetches only through `platform/safehttp` (`New(nil)`). `linktest` is the tests' fake host.
 
+## calendars/icloud
+
+- **What:** iCloud Calendar over CalDAV with an app-specific password (RFC 4791, 6578; Apple documents no API of its own).
+  `NormalizePassword` (four groups of four letters, else `ErrNotAppPassword`: a main password is sent nowhere),
+  `Provider.Discover(email, password)` → the `Secret` to seal (email, password, calendar home, the person's addresses) and
+  the account's id at Apple; a session is a `Lister`. A calendar's id is its path; shared ones start hidden; collections
+  without events are left out.
+- **Events:** the first read (and any after Apple forgot the sync token) asks for the token, then for every event since the
+  window's start (`calendar-query`); later `sync-collection` (cut answers followed, 507) and `calendar-multiget` by 50.
+  An item is a file with a series and its exceptions: `EventsPage.Replaced` names the items whose stored rows go first
+  (`calendar_source_event.item`).
+- **Invariant:** the password goes to `icloud.com`'s hosts over https only: every address an answer or a redirect names is
+  checked (`ours`), redirects are followed by hand. Errors name the method and the status, never an address (it holds the
+  account's number). `icloudtest` is the tests' fake, reached by a replaced transport.
+
 ## calendars/google
 
 - **What:** Google Calendar: `HueOf(hex)` maps a Google colour to a list hue (Google's calendar, event and current UI
@@ -156,7 +172,9 @@
   failure is `unreachable`), then writes the account (`display_name` = the host, no email) with its one calendar and an
   `events` job; the same address again refreshes it. `ReplaceLink` gives a link's account another address: the calendar's
   id, name, colour and switch stay, the cursor goes. At most `MaxLinks` (10), counted apart from `MaxAccounts` (5: the
-  accounts one signs in to). Google is off without a `ClientID` (`ErrOff`). Only Google's secret goes to the revocation
+  accounts one signs in to). `ConnectICloud(user, ws, email, password)` (`icloud.go`):
+  `not_app_password`, `bad_password` or the account by its id at Apple; again renews its password. Google is off without a
+  `ClientID` (`ErrOff`). Only Google's secret goes to the revocation
   outbox.
 - **What:** `New(Config)` → `*Service` (the OAuth endpoints default to Google's; `Issuer` / `JWKSURL` verify the ID
   token through go-oidc; the same OAuth client as the sign-in, redirect `{origin}/api/calendars/google/callback`).

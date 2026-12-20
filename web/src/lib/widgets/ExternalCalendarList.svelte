@@ -1,5 +1,5 @@
 <script lang="ts">
-  import { CalendarAccess, CalendarLoadState, type ExternalCalendar } from "../core/pb/todopia/sync/v1/entities_pb";
+  import { CalendarAccess, CalendarLoadState, CalendarProvider, type ExternalCalendar } from "../core/pb/todopia/sync/v1/entities_pb";
   import type { Commands } from "../commands";
   import { takeLinkWish, type LinkWish } from "../model/calendar-intent";
   import { isLink, serviceName } from "../model/calendar-providers";
@@ -61,6 +61,7 @@
   const addMenu = (): Entry[] => [
     { id: "calendars.connect", args: { provider: "google" }, label: "Google Calendar" },
     { id: "calendars.connect", args: { provider: "outlook" }, label: "Outlook", onchoose: () => (form = { source: "outlook" }) },
+    { id: "calendars.connect", args: { provider: "icloud" }, label: "iCloud Calendar", onchoose: () => (form = { source: "icloud" }) },
     { id: "calendars.connect", args: { provider: "link" }, label: "Other calendar link", onchoose: () => (form = { source: "link" }) },
   ];
   function rename() {
@@ -129,7 +130,7 @@
 
 <div class="calendars" class:compact>
   {#if form}
-    <CalendarLinkForm {commands} source={form.source} account={form.account} onclose={() => (form = undefined)} />
+    <CalendarLinkForm {commands} source={form.source} account={form.account} email={groups.find((g) => g.account.id === form?.account)?.account.email} onclose={() => (form = undefined)} />
   {:else}
     {#each accounts as g (g.account.id)}
       {@const status = calendarStatus(g.account, g.calendars)}
@@ -154,7 +155,7 @@
           </div>
         </div>
         {#if status === "reconnect"}
-          <p class="state warn">Reconnect needed <button type="button" class="link" onclick={() => run("calendars.connect")}>Reconnect</button></p>
+          <p class="state warn">Reconnect needed <button type="button" class="link" onclick={() => (g.account.provider === CalendarProvider.ICLOUD ? (form = { source: "icloud", account: g.account.id }) : run("calendars.connect"))}>Reconnect</button></p>
         {:else if status === "unreachable"}
           <p class="state warn">Can't reach {serviceName(g.account)}</p>
         {:else if status === "loading"}
@@ -209,6 +210,9 @@
         {/if}
         {#if more}
           <button type="button" class="connect primary" onclick={() => (form = { source: "outlook" })}>Connect Outlook</button>
+          {#if can("calendars.connect", { provider: "icloud" })}
+            <button type="button" class="connect primary" onclick={() => (form = { source: "icloud" })}>Connect iCloud Calendar</button>
+          {/if}
           <button type="button" class="connect add" onclick={() => (form = { source: "link" })}><Icon name="plus" size={14} />Add a calendar link</button>
         {/if}
         {#if can("calendars.connect")}

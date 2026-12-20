@@ -81,7 +81,10 @@ const (
 // or a cancellation (Status cancelled). All-day events carry dates (EndDate inclusive), timed ones
 // instants and their Zone.
 type SourceEvent struct {
-	ProviderID    string `json:"id"`
+	ProviderID string `json:"id"`
+	// Item is the provider's own file the event came in (CalDAV keeps a series with its exceptions in one), kept in a
+	// column of its own.
+	Item          string `json:"-"`
 	RecurringID   string `json:"recurring_id,omitempty"`
 	OriginalStart string `json:"original_start,omitempty"`
 	Status        string `json:"status"`

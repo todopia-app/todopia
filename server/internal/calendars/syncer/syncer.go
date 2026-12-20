@@ -417,7 +417,7 @@ func (s *Syncer) SyncCalendar(ctx context.Context, calendarID uuid.UUID) error {
 	}
 	window := s.window(ctx, acc.WorkspaceID)
 	page, err := sess.Events(ctx, provider.EventsRequest{CalendarID: src.ProviderID, Zone: src.Tz, OwnerZone: window.From.Location().String(),
-		BusyOnly: cal.Access == calendar.AccessFreeBusy, Cursor: src.EventsSyncToken.String})
+		BusyOnly: cal.Access == calendar.AccessFreeBusy, Cursor: src.EventsSyncToken.String, Since: window.From})
 	if errors.Is(err, provider.ErrNotFound) {
 		// Unshared or deleted at the provider: the list sync removes it.
 		return s.due(ctx, qs, uuid.UUID(acc.ID.Bytes), "list", acc)
@@ -425,30 +425,35 @@ func (s *Syncer) SyncCalendar(ctx context.Context, calendarID uuid.UUID) error {
 	if err != nil {
 		return s.granted(ctx, acc, err)
 	}
-	if err := s.storeSource(ctx, cal.ID, page.Items, page.Full, window); err != nil {
+	if err := s.storeSource(ctx, cal.ID, page, window); err != nil {
 		return err
 	}
 	return s.write(ctx, acc, cal, page.Cursor, true)
 }
 
 // storeSource keeps a fetch's events: all of them replace the calendar's on a full fetch;
-// otherwise each replaces its own row, and a cancelled master or one-off deletes its row and its
+// otherwise the page's replaced items go first and each replaces its own row, and a cancelled master or one-off deletes its row and its
 // series' exceptions. A one-off that ends before the window is not kept.
-func (s *Syncer) storeSource(ctx context.Context, cal pgtype.UUID, items []model.SourceEvent, full bool, w model.Window) error {
+func (s *Syncer) storeSource(ctx context.Context, cal pgtype.UUID, page provider.EventsPage, w model.Window) error {
 	tx, err := s.Pool.Begin(ctx)
 	if err != nil {
 		return fmt.Errorf("syncer: begin: %w", err)
 	}
 	defer func() { _ = tx.Rollback(ctx) }()
 	qs := q.New(tx)
-	if full {
+	if page.Full {
 		if err := qs.DeleteAllSourceEvents(ctx, cal); err != nil {
 			return fmt.Errorf("syncer: clear source: %w", err)
+		}
+	} else if len(page.Replaced) > 0 {
+		if err := qs.DeleteSourceItems(ctx, q.DeleteSourceItemsParams{CalendarID: cal, Items: page.Replaced}); err != nil {
+			return fmt.Errorf("syncer: clear replaced source: %w", err)
 		}
 	}
 	p := q.UpsertSourceEventsParams{CalendarID: cal, UpdatedAt: pgtype.Timestamptz{Time: s.Now(), Valid: true}}
 	var drop []string
-	for _, e := range items {
+	at := map[string]int{} // one row per event: a provider may name one twice, the later one counts
+	for _, e := range page.Items {
 		if e.Status == model.StatusCancelled && e.RecurringID == "" {
 			drop = append(drop, e.ProviderID)
 			continue
@@ -461,6 +466,12 @@ func (s *Syncer) storeSource(ctx context.Context, cal pgtype.UUID, items []model
 		if err != nil {
 			return err
 		}
+		if i, ok := at[e.ProviderID]; ok {
+			p.RecurringIds[i], p.OriginalStarts[i], p.Statuses[i], p.Datas[i], p.Items[i] = e.RecurringID, e.OriginalStart, e.Status, data, e.Item
+			continue
+		}
+		at[e.ProviderID] = len(p.ProviderIds)
+		p.Items = append(p.Items, e.Item)
 		p.ProviderIds = append(p.ProviderIds, e.ProviderID)
 		p.RecurringIds = append(p.RecurringIds, e.RecurringID)
 		p.OriginalStarts = append(p.OriginalStarts, e.OriginalStart)

@@ -286,6 +286,7 @@ describe("registry", () => {
         "calendars.open",
         "calendars.connect",
         "calendars.addLink",
+        "calendars.connectICloud",
         "calendars.rename",
         "calendars.toggle",
         "calendars.showOnly",
@@ -650,9 +651,9 @@ describe("external calendar commands (spec 2026-11-27 §5.2, ADR 0045)", () => {
 
   it("calendars.connect offers the services the server has; a link's opens the Calendars window on its form (ADR 0084)", () => {
     const f = setup();
-    const account = { userId: USER, workspaceId: WS, calendars: ["google", "link"] };
+    const account = { userId: USER, workspaceId: WS, calendars: ["google", "icloud", "link"] };
     (f.ctx.account as unknown as { account: object }).account = account;
-    expect(f.cmds.variants("calendars.connect")!.map((a) => f.cmds.title("calendars.connect", a as never))).toEqual(["Connect Google Calendar…", "Connect Outlook…", "Add a calendar link…"]);
+    expect(f.cmds.variants("calendars.connect")!.map((a) => f.cmds.title("calendars.connect", a as never))).toEqual(["Connect Google Calendar…", "Connect Outlook…", "Connect iCloud Calendar…", "Add a calendar link…"]);
     const assign = vi.fn();
     setAssignForTest(assign);
     expect(f.cmds.run("calendars.connect", { provider: "outlook" })).toBe("ran");

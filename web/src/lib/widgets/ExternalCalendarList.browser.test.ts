@@ -14,7 +14,7 @@ import ExternalCalendarList from "./ExternalCalendarList.svelte";
 afterEach(() => vi.unstubAllGlobals());
 
 /** A server that can connect links too (ADR 0084). */
-const BOTH = ["google", "link"];
+const BOTH = ["google", "icloud", "link"];
 
 function setup(o: { offers?: string[];  accounts?: ReturnType<typeof calendarAccount>[]; calendars?: ReturnType<typeof externalCalendar>[]; compact?: boolean; demo?: boolean } = {}) {
   const engine = fakeEngine({
@@ -233,5 +233,35 @@ describe("calendar links (ADR 0084)", () => {
     await expect.poll(() => row("c9").querySelector("input")).toBeNull();
     expect(engine.externalCalendarRows.get("c9")?.name).toBe("Ours");
     expect(item("Remove…")).toBeUndefined();
+  });
+
+  it("iCloud asks for an app-specific password and refuses any other without sending it", async () => {
+    const { commands } = setup({ offers: BOTH, accounts: [], calendars: [] });
+    await userEvent.click(button("Connect iCloud Calendar")!);
+    const email = () => document.querySelector<HTMLInputElement>('input[type="email"]');
+    const password = () => document.querySelector<HTMLInputElement>('input[type="password"]');
+    await expect.poll(email).not.toBeNull();
+    expect(document.activeElement).toBe(email());
+    const run = vi.spyOn(commands, "run").mockReturnValue(Promise.resolve({ ok: true }) as never);
+    await userEvent.fill(email()!, "ada@icloud.com");
+    await userEvent.fill(password()!, "MyRealPassw0rd");
+    await userEvent.keyboard("{Enter}");
+    await expect.poll(() => document.querySelector('[role="alert"]')?.textContent).toMatch(/not an app-specific password/);
+    expect(run).not.toHaveBeenCalled();
+    await userEvent.fill(password()!, "abcd-efgh-ijkl-mnop");
+    await userEvent.keyboard("{Enter}");
+    expect(run).toHaveBeenCalledWith("calendars.connectICloud", { email: "ada@icloud.com", password: "abcd-efgh-ijkl-mnop" });
+    await expect.poll(email).toBeNull();
+  });
+
+  it("a revoked iCloud account reconnects through its own form, its email filled in", async () => {
+    setup({
+      offers: BOTH,
+      accounts: [calendarAccount("a1", { provider: CalendarProvider.ICLOUD, email: "ada@icloud.com", state: CalendarAccountState.RECONNECT })],
+      calendars: [externalCalendar("c1", { accountId: "a1", name: "Home" })],
+    });
+    await userEvent.click(button("Reconnect")!);
+    await expect.poll(() => document.querySelector<HTMLInputElement>('input[type="email"]')?.value).toBe("ada@icloud.com");
+    expect(document.activeElement).toBe(document.querySelector('input[type="password"]'));
   });
 });

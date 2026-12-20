@@ -278,6 +278,7 @@ type CalendarSourceEvent struct {
 	Etag          string
 	Data          []byte
 	UpdatedAt     pgtype.Timestamptz
+	Item          string
 }
 
 type Change struct {

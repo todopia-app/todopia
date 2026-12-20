@@ -26,7 +26,7 @@ var Blocks = map[string][]string{
 	"sync":       {"sync", "sync/entity", "sync/engine", "sync/hub", "sync/protocol", "sync/attachments"},
 	"notify":     {"notify", "notify/queue", "notify/loop", "notify/device", "notify/weekly"},
 	"imports":    {"imports", "imports/model", "imports/ticktick", "imports/todoist", "imports/plan", "imports/run"},
-	"calendars":  {"calendars", "calendars/model", "calendars/provider", "calendars/text", "calendars/google", "calendars/google/googletest", "calendars/ical", "calendars/ical/gen", "calendars/link", "calendars/link/linktest", "calendars/expand", "calendars/diff", "calendars/connect", "calendars/syncer"},
+	"calendars":  {"calendars", "calendars/model", "calendars/provider", "calendars/text", "calendars/google", "calendars/google/googletest", "calendars/ical", "calendars/ical/gen", "calendars/link", "calendars/link/linktest", "calendars/icloud", "calendars/icloud/icloudtest", "calendars/expand", "calendars/diff", "calendars/connect", "calendars/syncer"},
 	"billing":    {"billing", "billing/access", "billing/ladder", "billing/paddle", "billing/lifecycle"},
 	"growth":     {"growth", "growth/funnel"},
 	"assistants": {"assistants", "assistants/actions", "assistants/tools"},

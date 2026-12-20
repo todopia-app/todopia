@@ -54,6 +54,7 @@ export default async function setup(): Promise<() => Promise<void>> {
         // Calendar links (ADR 0084): read from the fake host, checked every second so a change arrives within a test.
         TP_CALENDAR_TOKEN_KEY: `k1:${Buffer.alloc(32, 7).toString("base64")}`,
         TP_CALENDAR_LINK_BASE: FAKE_CALENDARS_ORIGIN,
+        TP_CALENDAR_ICLOUD_BASE: FAKE_CALENDARS_ORIGIN,
         TP_CALENDAR_POLL: "1s",
         // The funnel's goals (funnel analytics spec §5.2) go to the fake Umami.
         TP_UMAMI_URL: FAKE_UMAMI_ORIGIN,

@@ -2,7 +2,8 @@
 
 Asked for by the owner on 2026-12-20: people who live in Outlook or iCloud see none of their meetings in todopia, which
 shows only Google Calendar.
-**Status:** approved by the owner on 2026-12-20. Nothing is built yet; §8 still has to be checked on live accounts.
+**Status:** approved by the owner on 2026-12-20. **Built** on `feat/outlook-calendar`; §8 still has
+to be checked on live accounts. The shell budget is 209.75 KB ([ADR 0085](../adr/0085-shell-budget-calendar-providers.md)).
 It extends [External calendars](2026-11-27-external-calendars-design.md) ("the first spec" below), whose behaviour holds
 here unless this document says otherwise, and replaces its §12 (Apple Calendar, later readers).
 [ADR 0084](../adr/0084-more-calendar-providers.md) (proposed) amends ADR 0045.
@@ -165,23 +166,10 @@ Google's routes, rows and ids do not change, and its existing tests keep their a
 
 ### 4.2 `calendars/provider`
 
-```go
-// Provider opens an account's stored secret; a Session reads with it.
-type Provider interface {
-	Open(ctx context.Context, account uuid.UUID, secret []byte) (Session, error)
-}
-
-type Session interface {
-	Calendars(ctx context.Context) ([]model.Calendar, error)
-	// Events reads what changed since the cursor, or everything; Unchanged when there is nothing to write.
-	Events(ctx context.Context, r EventsRequest) (EventsPage, error)
-}
-
-// Watcher (push channels) and Revoker (ending a grant) are optional: only Google has them.
-```
-
-The errors are today's six under neutral names (`ErrInvalidGrant`, `ErrUnauthorized`, `ErrCursorGone`,
-`ErrRateLimited`, `ErrNotFound`, `ErrUnavailable`).
+`Provider.Open(account, secret)` gives a `Session` with `Events(request)`; what only some services have are optional
+interfaces: `Lister` (a list of calendars), `Watcher` (push channels), `Revoker` and `Counter`. A page says whether it is
+`Full`, and which items it replaces (§4.5). The errors are today's under neutral names, and `ErrRefused` for an address
+that no longer gives a calendar. The package's `AGENTS.md` has the details.
 
 ### 4.3 `calendars/ical`: the format
 

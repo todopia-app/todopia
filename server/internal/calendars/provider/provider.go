@@ -49,6 +49,8 @@ type EventsRequest struct {
 	CalendarID, Zone, OwnerZone string
 	BusyOnly                    bool
 	Cursor                      string
+	// Since is where the window begins: a service that can leaves out what ended before it.
+	Since time.Time
 }
 
 // EventsPage is a whole answer (every page of it).
@@ -56,6 +58,9 @@ type EventsPage struct {
 	Items []model.SourceEvent
 	// Full: Items are all of the calendar's events and replace what is stored; otherwise they are changes.
 	Full bool
+	// Replaced are the items (SourceEvent.Item) whose stored events go first: the ones that come again in Items and
+	// the ones gone. Only of a service that keeps a series and its exceptions in one item.
+	Replaced []string
 	// Cursor is where the next read goes on from.
 	Cursor string
 }

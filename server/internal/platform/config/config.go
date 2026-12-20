@@ -315,6 +315,8 @@ type Calendar struct {
 	// LinkBase makes a fake host answer for every calendar link, the link's path kept (TP_CALENDAR_LINK_BASE; dev and
 	// tests only); "" = the links themselves.
 	LinkBase string
+	// ICloudBase does the same for iCloud's hosts (TP_CALENDAR_ICLOUD_BASE; dev and tests only).
+	ICloudBase string
 }
 
 // keyIDs are the configured key ids, the current one first.
@@ -351,15 +353,15 @@ func (c Calendar) MarshalJSON() ([]byte, error) {
 func (c Config) CalendarsOn() bool { return len(c.Calendar.TokenKeys) > 0 }
 
 // CalendarProviders are the calendar services this server can connect, in the order they are offered (ADR 0084):
-// Google needs its OAuth client, a calendar link only the token key.
+// Google needs its OAuth client, iCloud and a calendar link only the token key.
 func (c Config) CalendarProviders() []string {
 	if !c.CalendarsOn() {
 		return []string{}
 	}
 	if _, google := c.OAuth["google"]; google {
-		return []string{"google", "link"}
+		return []string{"google", "icloud", "link"}
 	}
-	return []string{"link"}
+	return []string{"icloud", "link"}
 }
 
 // SMTP is an SMTP relay. Its formatted and JSON forms never show the password.
@@ -1066,7 +1068,7 @@ func loadCalendar(getenv func(string) string, prod bool) (Calendar, []error) {
 	for _, b := range []struct {
 		key string
 		dst *string
-	}{{"TP_CALENDAR_GOOGLE_API_BASE", &c.APIBase}, {"TP_CALENDAR_GOOGLE_AUTH_BASE", &c.AuthBase}, {"TP_CALENDAR_LINK_BASE", &c.LinkBase}} {
+	}{{"TP_CALENDAR_GOOGLE_API_BASE", &c.APIBase}, {"TP_CALENDAR_GOOGLE_AUTH_BASE", &c.AuthBase}, {"TP_CALENDAR_LINK_BASE", &c.LinkBase}, {"TP_CALENDAR_ICLOUD_BASE", &c.ICloudBase}} {
 		raw := getenv(b.key)
 		if raw == "" {
 			continue

@@ -69,6 +69,7 @@
       <ul>
         <li>Google Calendar, only if you connect it: access is read-only (<code>calendar.readonly</code>). We show your events beside your tasks and never change them. Our refresh token for your account is stored encrypted, and disconnecting a calendar in Settings removes it and its events from todopia.</li>
         <li>Other calendars, only if you add them by their link (Outlook's published calendar, or any ICS link): our server reads the address you paste, and never changes the calendar. The link is stored encrypted, and removing the calendar in Settings removes the link and its events from todopia.</li>
+        <li>iCloud Calendar, only if you connect it: our server signs in to Apple's calendar service with the app-specific password you make for todopia, and reads your calendars. The password is stored encrypted, and disconnecting the account in Settings removes it and its events from todopia.</li>
         <li>Unsplash, if you set a photo cover or try the demo on our landing page: your browser loads the photos from Unsplash, and our server searches Unsplash on your behalf.</li>
         <li>MET Norway, if you turn on weather: our server fetches the forecast for the place you chose, rounded to two decimals, so your device never contacts MET Norway.</li>
         <li>Your browser's push service (Google, Apple or Mozilla), if you enable reminders as notifications: it carries the notification to your browser.</li>
@@ -106,6 +107,11 @@
       <p>If you add a calendar by its link, todopia reads the file behind that link about every 15 minutes: the calendar's name, colour and time zone, and each event's title, time, location, description, meeting link and status, from about three months back to a year ahead. A published file can name the people invited; we do not keep them.</p>
       <p>We use this only to show your events beside your tasks on your own devices. The events are stored on our servers in the EU and on your devices; the link is stored encrypted, because anyone who has it can see the calendar. We do not sell this data, share it with anyone, use it for advertising, or use it to train AI or machine-learning models.</p>
       <p>Remove the calendar in Settings → Connected calendars and we delete its link and events (copies in our backups disappear within 30 days). The link itself keeps working until you stop publishing the calendar where it comes from, for example with Unpublish in Outlook.</p>
+
+      <h2>iCloud Calendar</h2>
+      <p>If you connect iCloud Calendar, you give todopia your Apple Account email and an app-specific password, never your Apple password. With it todopia reads your list of calendars (name, colour, your access) and their events, from about three months back to a year ahead: title, time, time zone, location, description, meeting link and your own reply. We do not keep the other people invited.</p>
+      <p>Apple lets an app-specific password open iCloud Mail and Contacts as well. Todopia uses it for calendars only, and sends it to nobody but Apple. It is stored encrypted. We use the events only to show them beside your tasks on your own devices, and do not sell them, share them, use them for advertising, or train AI or machine-learning models on them.</p>
+      <p>Disconnect the account in Settings → Connected calendars and we delete the password, calendars and events (copies in our backups disappear within 30 days). You can also delete the password at any time at <a href="https://account.apple.com">account.apple.com</a>, which ends todopia's access at once.</p>
 
       <h2>Your choices</h2>
       <ul>

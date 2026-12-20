@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { CalendarProvider } from "../core/pb/todopia/sync/v1/entities_pb";
 import { calendarAccount } from "../../../test/sync-fixtures";
-import { accountLabel, isLink, linkMessage, openLabel, serviceName } from "./calendar-providers";
+import { accountLabel, isAppPassword, isLink, linkMessage, openLabel, serviceName } from "./calendar-providers";
 
 const link = (host: string) => calendarAccount("l", { provider: CalendarProvider.LINK, email: "", displayName: host });
 
@@ -20,6 +20,11 @@ describe("calendar providers", () => {
     expect(openLabel(link("outlook.live.com"))).toBe("Open event page ↗");
     expect(openLabel(undefined)).toBe("Open event page ↗");
     expect([isLink(link("x")), isLink(calendarAccount("g"))]).toEqual([true, false]);
+  });
+
+  it("tells an app-specific password from any other", () => {
+    for (const s of ["abcd-efgh-ijkl-mnop", " ABCD-EFGH-IJKL-MNOP ", "abcdefghijklmnop"]) expect(isAppPassword(s)).toBe(true);
+    for (const s of ["", "Passw0rd!", "abcd-efgh-ijkl", "correct horse battery staple"]) expect(isAppPassword(s)).toBe(false);
   });
 
   it("says why a link was refused, and something for a code it does not know", () => {

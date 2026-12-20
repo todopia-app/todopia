@@ -1,7 +1,7 @@
 // Package connect connects and disconnects calendar accounts (spec 2026-11-27 §5.1, §5.8, §6.5; ADR 0084):
 // Google through its own OAuth flow (google.go; not the sign-in's) with state and PKCE kept in
 // calendar_connect, the ID token verified and the granted scopes checked; a calendar by its address
-// (link.go). Each brings a secret that is sealed (platform/secretbox, bound to the account id) and an
+// (link.go); iCloud with an app-specific password (icloud.go). Each brings a secret that is sealed (platform/secretbox, bound to the account id) and an
 // account written through the sync engine. Disconnect purges what the account brought and queues a
 // Google token for revocation.
 package connect
@@ -21,6 +21,7 @@ import (
 	"google.golang.org/protobuf/types/known/fieldmaskpb"
 
 	"todopia/server/internal/calendars/diff"
+	"todopia/server/internal/calendars/icloud"
 	"todopia/server/internal/calendars/link"
 	"todopia/server/internal/calendars/model"
 	"todopia/server/internal/planner/calendar"
@@ -70,7 +71,8 @@ type Jobs interface {
 }
 
 // Config builds a Service. Google is off without a ClientID; its OAuth endpoints default to Google's own,
-// Issuer and JWKSURL verify the ID token. Links reads calendar links.
+// Issuer and JWKSURL verify the ID token. Links reads calendar
+// links, ICloud iCloud accounts.
 type Config struct {
 	Pool                   *pgxpool.Pool
 	Engine                 *engine.Engine
@@ -79,6 +81,7 @@ type Config struct {
 	Now                    func() time.Time
 	Log                    *slog.Logger
 	Links                  *link.Provider
+	ICloud                 *icloud.Provider
 	ClientID, ClientSecret string
 	// RedirectURL is {TP_PUBLIC_ORIGIN}/api/calendars/google/callback.
 	RedirectURL                        string
@@ -95,6 +98,7 @@ type Service struct {
 	log    *slog.Logger
 	google *googleFlow
 	links  *link.Provider
+	icloud *icloud.Provider
 }
 
 // New builds the service.
@@ -103,7 +107,7 @@ func New(c Config) *Service {
 	if log == nil {
 		log = slog.Default()
 	}
-	return &Service{pool: c.Pool, engine: c.Engine, box: c.Box, jobs: c.Jobs, now: c.Now, log: log, google: newGoogleFlow(c), links: c.Links}
+	return &Service{pool: c.Pool, engine: c.Engine, box: c.Box, jobs: c.Jobs, now: c.Now, log: log, google: newGoogleFlow(c), links: c.Links, icloud: c.ICloud}
 }
 
 func pgu(u uuid.UUID) pgtype.UUID { return pgtype.UUID{Bytes: u, Valid: true} }

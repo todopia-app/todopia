@@ -432,6 +432,21 @@ func (q *Queries) DeleteSourceEvents(ctx context.Context, arg DeleteSourceEvents
 	return err
 }
 
+const deleteSourceItems = `-- name: DeleteSourceItems :exec
+DELETE FROM calendar_source_event WHERE calendar_id = $1 AND item = ANY($2::text[])
+`
+
+type DeleteSourceItemsParams struct {
+	CalendarID pgtype.UUID
+	Items      []string
+}
+
+// The events of the provider's items that changed or are gone (CalDAV keeps a series with its exceptions in one).
+func (q *Queries) DeleteSourceItems(ctx context.Context, arg DeleteSourceItemsParams) error {
+	_, err := q.db.Exec(ctx, deleteSourceItems, arg.CalendarID, arg.Items)
+	return err
+}
+
 const enqueueCalendarRevocation = `-- name: EnqueueCalendarRevocation :exec
 INSERT INTO calendar_revocation (account_id, provider, refresh_token, token_key_id)
 VALUES ($1, $2, $3, $4)
@@ -1543,11 +1558,12 @@ func (q *Queries) UpsertCalendarJob(ctx context.Context, arg UpsertCalendarJobPa
 }
 
 const upsertSourceEvents = `-- name: UpsertSourceEvents :exec
-INSERT INTO calendar_source_event (calendar_id, provider_id, recurring_id, original_start, status, data, updated_at)
+INSERT INTO calendar_source_event (calendar_id, provider_id, recurring_id, original_start, status, data, item, updated_at)
 SELECT $1::uuid, unnest($2::text[]), unnest($3::text[]), unnest($4::text[]),
-    unnest($5::text[]), unnest($6::jsonb[]), $7::timestamptz
+    unnest($5::text[]), unnest($6::jsonb[]), unnest($7::text[]), $8::timestamptz
 ON CONFLICT (calendar_id, provider_id) DO UPDATE SET recurring_id = EXCLUDED.recurring_id,
-    original_start = EXCLUDED.original_start, status = EXCLUDED.status, data = EXCLUDED.data, updated_at = EXCLUDED.updated_at
+    original_start = EXCLUDED.original_start, status = EXCLUDED.status, data = EXCLUDED.data, item = EXCLUDED.item,
+    updated_at = EXCLUDED.updated_at
 `
 
 type UpsertSourceEventsParams struct {
@@ -1557,6 +1573,7 @@ type UpsertSourceEventsParams struct {
 	OriginalStarts []string
 	Statuses       []string
 	Datas          [][]byte
+	Items          []string
 	UpdatedAt      pgtype.Timestamptz
 }
 
@@ -1569,6 +1586,7 @@ func (q *Queries) UpsertSourceEvents(ctx context.Context, arg UpsertSourceEvents
 		arg.OriginalStarts,
 		arg.Statuses,
 		arg.Datas,
+		arg.Items,
 		arg.UpdatedAt,
 	)
 	return err

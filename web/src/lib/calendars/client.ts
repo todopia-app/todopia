@@ -6,15 +6,17 @@
 /** How a call ended: `rate_limited` (a Refresh within the minute), `not_found` (gone already), `failed` (offline too). */
 export type CalendarsOutcome = "ok" | "rate_limited" | "not_found" | "failed";
 
-/** Why a link was not connected: the server's `422` codes (`connect.Result`). */
-const LINK_REFUSALS = ["not_link", "not_https", "web_page", "not_calendar", "too_large", "refused", "unreachable", "limit", "duplicate"] as const;
-export type LinkOutcome = CalendarsOutcome | (typeof LINK_REFUSALS)[number];
+/** Why a link or an iCloud account was not connected: the server's `422` codes (`connect.Result`). */
+const REFUSALS = ["not_link", "not_https", "web_page", "not_calendar", "too_large", "refused", "unreachable", "limit", "duplicate", "not_app_password", "bad_password"] as const;
+export type LinkOutcome = CalendarsOutcome | (typeof REFUSALS)[number];
 
 export interface CalendarsClient {
   refresh(workspaceId: string, accountId: string): Promise<CalendarsOutcome>;
   disconnect(workspaceId: string, accountId: string): Promise<CalendarsOutcome>;
   /** Connects the calendar at `url`, or gives an account that has a link this one instead. */
   link(workspaceId: string, url: string, accountId?: string): Promise<LinkOutcome>;
+  /** Connects an Apple Account with an app-specific password, or renews the password of the one connected. */
+  icloud(workspaceId: string, email: string, password: string): Promise<LinkOutcome>;
 }
 
 const defaultFetch: typeof fetch = (...a) => globalThis.fetch(...a);
@@ -31,24 +33,21 @@ export function createCalendarsClient(o: { fetch?: typeof fetch; origin?: string
       return "failed";
     }
   }
+  const connect = (what: string, ws: string, body: object) => send(`${o.origin ?? ""}/api/calendars/${what}`, "POST", ws, body);
+  async function send(route: string, method: "POST" | "PUT", ws: string, body: object): Promise<LinkOutcome> {
+    try {
+      const res = await f(route + q(ws), { method, credentials: "same-origin", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) });
+      if (res.status !== 422) return outcome(res.status);
+      const code = ((await res.json()) as { error?: unknown }).error;
+      return REFUSALS.find((c) => c === code) ?? "failed";
+    } catch {
+      return "failed";
+    }
+  }
   return {
     refresh: (ws, id) => call(`${account(id)}/refresh${q(ws)}`, "POST"),
     disconnect: (ws, id) => call(`${account(id)}${q(ws)}`, "DELETE"),
-    async link(ws, url, id) {
-      const route = id === undefined ? `${o.origin ?? ""}/api/calendars/link` : `${account(id)}/link`;
-      try {
-        const res = await f(route + q(ws), {
-          method: id === undefined ? "POST" : "PUT",
-          credentials: "same-origin",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({ url }),
-        });
-        if (res.status !== 422) return outcome(res.status);
-        const code = ((await res.json()) as { error?: unknown }).error;
-        return LINK_REFUSALS.find((c) => c === code) ?? "failed";
-      } catch {
-        return "failed";
-      }
-    },
+    link: (ws, url, id) => (id === undefined ? connect("link", ws, { url }) : send(`${account(id)}/link`, "PUT", ws, { url })),
+    icloud: (ws, email, password) => connect("icloud", ws, { email, password }),
   };
 }

@@ -3,6 +3,7 @@
 - **What:** the HTTP surface of external calendars (spec `docs/specs/2026-11-27-external-calendars-design.md` §6.6,
   ADR 0045): `GET /api/calendars/google/connect?ws=` (302 to Google's consent), `GET /api/calendars/google/callback`
   (302 to `/app/#calendars=<result>`), `POST /api/calendars/google/notify` (Google's push, always 200),
+  `POST /api/calendars/icloud?ws=` (body `{"email","password"}`; `calendarapi.user.icloud`, 10 an hour),
   `POST /api/calendars/link?ws=` and `PUT /api/calendars/accounts/{id}/link?ws=` (body `{"url"}`: 204, else 422 with the
   connect's `Result` as the code; a link, ADR 0084), `POST /api/calendars/accounts/{id}/refresh?ws=` (204) and `DELETE /api/calendars/accounts/{id}?ws=` (204).
   `Register(mux, Deps{Connect, Jobs, Engine, DB, Now, Limits, PublicOrigin, Log})` (`DB` and `Now`, `time.Now` when

@@ -1,4 +1,5 @@
-import { createCalendarsClient, type CalendarsClient } from "../calendars/client";
+import { createCalendarsClient, type CalendarsClient, type LinkOutcome } from "../calendars/client";
+import { CalendarProvider } from "../core/pb/todopia/sync/v1/entities_pb";
 import { isLink, serviceName } from "../model/calendar-providers";
 import type { CommandArgs, CommandContext, EffectOutcome } from "./types";
 
@@ -28,8 +29,16 @@ export async function refreshStep(ctx: CommandContext, a: CommandArgs["calendars
 export async function linkStep(ctx: CommandContext, a: CommandArgs["calendars.addLink"], client: CalendarsClient = createCalendarsClient()): Promise<EffectOutcome> {
   const ws = ctx.account.account?.workspaceId;
   if (ws === undefined) return unavailable;
-  const outcome = await client.link(ws, a.url.trim(), a.account);
-  return outcome === "ok" ? { ok: true } : { ok: false, error: "unavailable", detail: outcome };
+  return connected(await client.link(ws, a.url.trim(), a.account));
+}
+
+const connected = (outcome: LinkOutcome): EffectOutcome => (outcome === "ok" ? { ok: true } : { ok: false, error: "unavailable", detail: outcome });
+
+/** Connects the form's Apple Account; the password goes to the server and nowhere else on this device. */
+export async function icloudStep(ctx: CommandContext, a: CommandArgs["calendars.connectICloud"], client: CalendarsClient = createCalendarsClient()): Promise<EffectOutcome> {
+  const ws = ctx.account.account?.workspaceId;
+  if (ws === undefined) return unavailable;
+  return connected(await client.icloud(ws, a.email.trim(), a.password.trim()));
 }
 
 /** Asks, then DELETEs the connection; a 404 (gone already) counts as done. */
@@ -51,7 +60,10 @@ export async function disconnectStep(ctx: CommandContext, a: CommandArgs["calend
         }
       : {
           title: `Disconnect ${email}?`,
-          body: "Its calendars and meetings leave todopia on every device. You can connect it again later.",
+          body:
+            account.provider === CalendarProvider.ICLOUD
+              ? "Its calendars and meetings leave todopia on every device. You can then delete the app-specific password at account.apple.com."
+              : "Its calendars and meetings leave todopia on every device. You can connect it again later.",
           confirmLabel: "Disconnect",
           danger: true,
         },

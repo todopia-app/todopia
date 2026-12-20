@@ -11,9 +11,9 @@ import { leaveTo } from "./account";
 // the server (`server: true`); the window, the switches, the colours and an event's popover work in the demo too.
 
 const cancelled: EffectOutcome = { ok: false, error: "cancelled" };
-const KEYWORDS = ["calendar", "calendars", "google", "outlook", "events"] as const;
+const KEYWORDS = ["calendar", "calendars", "google", "outlook", "icloud", "apple", "events"] as const;
 /** The ways to add a calendar, by title; `link` and `outlook` are the server's one `link`. */
-const SOURCES: Readonly<Record<CalendarSource, string>> = { google: "Connect Google Calendar…", outlook: "Connect Outlook…", link: "Add a calendar link…" };
+const SOURCES: Readonly<Record<CalendarSource, string>> = { google: "Connect Google Calendar…", outlook: "Connect Outlook…", icloud: "Connect iCloud Calendar…", link: "Add a calendar link…" };
 const offers = (ctx: CommandContext, s: CalendarSource) => (ctx.account.account?.calendars ?? ["google"]).includes(s === "outlook" ? "link" : s);
 const linked = (ctx: CommandContext, id: string) => {
   const c = ctx.engine.externalCalendar(id);
@@ -66,6 +66,15 @@ export const addLink: Command<"calendars.addLink"> = {
   internal: true,
   when: (ctx, a) => workspace(ctx) !== undefined && a !== undefined && a.url.trim() !== "",
   run: (ctx, a) => ({ kind: "effect", done: loadCalendars().then((m) => m.linkStep(ctx, a), () => cancelled) }),
+};
+
+export const connectICloud: Command<"calendars.connectICloud"> = {
+  id: "calendars.connectICloud",
+  server: true,
+  title: "Connect iCloud Calendar",
+  internal: true,
+  when: (ctx, a) => workspace(ctx) !== undefined && a !== undefined && offers(ctx, "icloud"),
+  run: (ctx, a) => ({ kind: "effect", done: loadCalendars().then((m) => m.icloudStep(ctx, a), () => cancelled) }),
 };
 
 export const rename: Command<"calendars.rename"> = {

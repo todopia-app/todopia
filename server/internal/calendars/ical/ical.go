@@ -111,6 +111,16 @@ func Parse(data []byte, o Options) (File, error) {
 	return f, nil
 }
 
+// ZoneOf is the IANA zone of a file that holds a time zone alone (CalDAV's calendar-timezone), "" without one.
+func ZoneOf(data []byte) string {
+	for _, c := range components(data).children {
+		if c.name == "VTIMEZONE" {
+			return newZones(&component{children: []*component{c}}).resolve(c.get("TZID").value)
+		}
+	}
+	return ""
+}
+
 // event is a read VEVENT with what settle needs.
 type event struct {
 	model.SourceEvent

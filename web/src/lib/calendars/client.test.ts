@@ -37,6 +37,14 @@ describe("createCalendarsClient", () => {
     expect(await createCalendarsClient({ fetch: answering(429) }).link("w1", "u")).toBe("rate_limited");
   });
 
+  it("icloud POSTs the email and the app-specific password", async () => {
+    const f = answering(204);
+    expect(await createCalendarsClient({ fetch: f }).icloud("w1", "ada@icloud.com", "abcd-efgh-ijkl-mnop")).toBe("ok");
+    expect(f).toHaveBeenLastCalledWith("/api/calendars/icloud?ws=w1", expect.objectContaining({ method: "POST", body: '{"email":"ada@icloud.com","password":"abcd-efgh-ijkl-mnop"}' }));
+    const refused = vi.fn(async () => new Response('{"error":"bad_password"}', { status: 422 }));
+    expect(await createCalendarsClient({ fetch: refused }).icloud("w1", "a@b.c", "p")).toBe("bad_password");
+  });
+
   it("answers rate_limited, not_found or failed; offline is failed", async () => {
     expect(await createCalendarsClient({ fetch: answering(429) }).refresh("w1", "a1")).toBe("rate_limited");
     expect(await createCalendarsClient({ fetch: answering(404) }).disconnect("w1", "a1")).toBe("not_found");

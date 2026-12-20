@@ -35,6 +35,8 @@ var (
 	disconnectRule = ratelimit.Rule{Name: "calendarapi.user.disconnect", Burst: 20, Per: time.Hour}
 	// A pasted link makes the server fetch an address, so it is counted whatever comes of it.
 	linkRule = ratelimit.Rule{Name: "calendarapi.user.link", Burst: 30, Per: time.Hour}
+	// An iCloud connect tries a password at Apple: few tries, so this is no place to guess one.
+	icloudRule = ratelimit.Rule{Name: "calendarapi.user.icloud", Burst: 10, Per: time.Hour}
 	// Google's pushes as a whole, spent before any lookup: an unauthenticated flood of made-up channel ids costs no
 	// database work and no bucket per id (over: still 200, ignored; the safety poll and the job's again flag cover a
 	// real change).
@@ -56,6 +58,7 @@ type Connector interface {
 	Begin(ctx context.Context, user, ws uuid.UUID) (string, error)
 	Finish(ctx context.Context, sessionUser uuid.UUID, state, code, googleErr string) (connect.Result, error)
 	ConnectLink(ctx context.Context, user, ws uuid.UUID, address string) (connect.Result, error)
+	ConnectICloud(ctx context.Context, user, ws uuid.UUID, email, password string) (connect.Result, error)
 	ReplaceLink(ctx context.Context, ws, user, account uuid.UUID, address string) (connect.Result, error)
 	Disconnect(ctx context.Context, ws, user, account uuid.UUID) error
 }
@@ -109,6 +112,7 @@ func Register(mux *http.ServeMux, d Deps) {
 	// Google's push: no session, no Origin; it authenticates by the channel's token.
 	mux.Handle("POST /api/calendars/google/notify", http.HandlerFunc(a.notify))
 	mux.Handle("POST /api/calendars/link", write(a.connectLink))
+	mux.Handle("POST /api/calendars/icloud", write(a.connectICloud))
 	mux.Handle("PUT /api/calendars/accounts/{id}/link", write(a.replaceLink))
 	mux.Handle("POST /api/calendars/accounts/{id}/refresh", write(a.refresh))
 	mux.Handle("DELETE /api/calendars/accounts/{id}", write(a.disconnect))
@@ -231,7 +235,7 @@ func pasted(w http.ResponseWriter, r *http.Request) (string, bool) {
 	return in.URL, true
 }
 
-// answer ends a link's route: 204 connected, else 422 with the result as its code.
+// answer ends a link's or iCloud's route: 204 connected, else 422 with the result as its code.
 func answer(w http.ResponseWriter, res connect.Result) {
 	if res == connect.Connected {
 		w.WriteHeader(http.StatusNoContent)
@@ -260,6 +264,31 @@ func (a *api) connectLink(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	answer(w, res)
+}
+
+// connectICloud connects an Apple Account with an app-specific password (spec 2026-12-20 §4.6).
+func (a *api) connectICloud(w http.ResponseWriter, r *http.Request) {
+	user, _ := session.UserID(r.Context())
+	if !a.allow(w, icloudRule, user.String()) {
+		return
+	}
+	user, ws, ok := a.member(w, r, "connect_failed")
+	if !ok || !a.writable(w, r, ws) {
+		return
+	}
+	var in struct{ Email, Password string }
+	if err := json.NewDecoder(http.MaxBytesReader(w, r.Body, maxBody)).Decode(&in); err != nil {
+		writeError(w, http.StatusBadRequest, "bad_request")
+		return
+	}
+	switch res, err := a.d.Connect.ConnectICloud(r.Context(), user, ws, in.Email, in.Password); {
+	case errors.Is(err, connect.ErrOff):
+		writeError(w, http.StatusServiceUnavailable, "calendars_off")
+	case err != nil:
+		a.fail(w, r, ws, "connect_failed", err)
+	default:
+		answer(w, res)
+	}
 }
 
 // replaceLink gives a link's account another address; 404 when it is no link of the user's in ?ws=.

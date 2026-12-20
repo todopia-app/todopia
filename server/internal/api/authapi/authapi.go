@@ -278,7 +278,7 @@ type meJSON struct {
 	// M5d's (A35, A6, billing spec §5.3).
 	Attachments  bool  `json:"attachments"`
 	StorageQuota int64 `json:"storage_quota"`
-	// Calendars are the calendar services the server can connect ("google", "link"; ADR 0084).
+	// Calendars are the calendar services the server can connect ("google", "icloud", "link"; ADR 0084).
 	Calendars []string `json:"calendars"`
 }
 
