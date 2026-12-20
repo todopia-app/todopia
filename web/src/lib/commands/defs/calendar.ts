@@ -1,5 +1,5 @@
 import { DEFAULT_PX_PER_MIN, isValidDays, MAX_DAYS, MIN_DAYS, type CalendarViewKind } from "../../model/calendar-view";
-import { setDayProgressTodayOnly, setHighlightWeekends, setNightHidden, setNightHours } from "../../model/settings";
+import { setDayProgressTodayOnly, setHighlightWeekends, setNightHidden, setNightHours, setStrongerGrid } from "../../model/settings";
 import type { Command, CommandContext, EffectOutcome } from "../types";
 import { leaveGoal } from "./goal";
 import { row } from "./settings";
@@ -231,6 +231,20 @@ export const toggleWeekends: Command<"calendar.toggleWeekends"> = {
   run(ctx) {
     const s = row(ctx)!;
     const m = setHighlightWeekends(s, !s.highlightWeekends);
+    return m === null ? null : { kind: "data", mutations: [m], undo: false };
+  },
+};
+
+// The grid's strength (owner 2026-12-20): the quiet lines are the default, a synced preference (`stronger_grid`) draws
+// them clearly; a data command like `toggleWeekends` (`undo: false`, ADR 0011), unavailable until the row has arrived.
+export const toggleStrongerGrid: Command<"calendar.toggleStrongerGrid"> = {
+  id: "calendar.toggleStrongerGrid",
+  title: (ctx) => (row(ctx)?.strongerGrid ? "Show grid lines quietly" : "Show grid lines more clearly"),
+  keywords: ["grid", "lines", "stronger", "contrast", "hour", "separator", "calendar"],
+  when: (ctx) => row(ctx) !== undefined,
+  run(ctx) {
+    const s = row(ctx)!;
+    const m = setStrongerGrid(s, !s.strongerGrid);
     return m === null ? null : { kind: "data", mutations: [m], undo: false };
   },
 };

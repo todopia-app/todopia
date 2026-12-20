@@ -83,6 +83,7 @@
     onrest,
     onzoom,
     axis = IDENTITY,
+    strongGrid = false,
   }: {
     /** Days that fill the width (1, 7 or N). */
     days: number;
@@ -158,6 +159,8 @@
      * for the last release (a gesture keeps its axis: `geometry().axis`).
      */
     axis?: TimeAxis;
+    /** The grid's hour lines and day separators drawn clearly (the synced `stronger_grid`); the quiet look when absent. */
+    strongGrid?: boolean;
   } = $props();
 
   const R = CANVAS_RADIUS;
@@ -945,6 +948,7 @@
 <div
   bind:this={el}
   class="ribbon"
+  data-grid={strongGrid ? "strong" : undefined}
   tabindex="-1"
   class:snapping={CSS_SNAP}
   class:held
@@ -1030,6 +1034,13 @@
   }
   .ribbon::-webkit-scrollbar {
     display: none;
+  }
+  /* Stronger grid lines (the synced `stronger_grid`, the same two variables in one place, a theme's own
+     `--theme-grid-line` included): the ink of the theme, `--foreground`, at a clear share, so it reads on every theme and
+     background; cards stay above the lines, and the header's bottom keeps its step over the grid. */
+  .ribbon[data-grid="strong"] {
+    --grid-line: light-dark(color-mix(in oklch, var(--foreground) 12%, transparent), color-mix(in oklch, var(--foreground) 17%, transparent));
+    --header-line: light-dark(color-mix(in oklch, var(--foreground) 20%, transparent), color-mix(in oklch, var(--foreground) 25%, transparent));
   }
   /* Focusable for the focus port (`g c`) but not a tab stop: no ring, programmatic focus included. */
   .ribbon:focus-visible {

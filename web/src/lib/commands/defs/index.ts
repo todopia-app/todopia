@@ -147,6 +147,7 @@ export const commandDefs: readonly AnyCommand[] = [
   calendar.toggleDayProgress,
   calendar.dayProgressDays,
   calendar.toggleWeekends,
+  calendar.toggleStrongerGrid,
   calendar.toggleNight,
   calendar.nightHours,
   calendar.toggleNightOpen,

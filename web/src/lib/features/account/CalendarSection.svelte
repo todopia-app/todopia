@@ -74,6 +74,7 @@
   // Day progress is one control over two stores: shown or hidden is this device's (`calendar.dayProgress`), every
   // day or today only is synced; choosing Every day / Today on a device that hides it shows it first.
   const weekends = $derived(preferences(engine, userId).highlightWeekends);
+  const strongerGrid = $derived(preferences(engine, userId).strongerGrid);
   type Progress = "all" | "today" | "off";
   const progress = $derived<Progress>(
     !calendar.dayProgress ? "off" : preferences(engine, userId).dayProgressTodayOnly ? "today" : "all",
@@ -177,6 +178,9 @@
   <Group title="Display" disabled={row === undefined}>
     <Row label="Highlight weekends" as="label">
       <Switch checked={weekends} onchange={(v) => v !== weekends && commands.run("calendar.toggleWeekends")} />
+    </Row>
+    <Row label="Stronger grid lines" as="label">
+      <Switch checked={strongerGrid} onchange={(v) => v !== strongerGrid && commands.run("calendar.toggleStrongerGrid")} />
     </Row>
     <Row label="Hide night hours" hint="Fold the hours you sleep into a thin strip." as="label">
       <Switch checked={night.hidden} onchange={(v) => v !== night.hidden && commands.run("calendar.toggleNight")} />

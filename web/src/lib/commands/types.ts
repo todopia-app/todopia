@@ -662,6 +662,8 @@ export interface CommandArgs {
   "calendar.dayProgressDays": { todayOnly: boolean };
   /** Shade Saturday and Sunday or not: the synced `highlight_weekends` (ADR 0011: not undoable). */
   "calendar.toggleWeekends": void;
+  /** Draw the calendar's grid lines clearly or quietly: the synced `stronger_grid` (ADR 0011: not undoable). */
+  "calendar.toggleStrongerGrid": void;
   /** Hide the night or show it: the synced `night_hidden` (ADR 0011: not undoable). */
   "calendar.toggleNight": void;
   /** `{start, end}` minutes of day, both ends of the hidden range in one step; without arguments (`⌘K`) opens Settings → Calendar. Not undoable. */
