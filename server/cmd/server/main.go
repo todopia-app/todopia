@@ -373,6 +373,11 @@ func run(ctx context.Context, getenv func(string) string, stdout io.Writer) erro
 	if err != nil {
 		return err
 	}
+	if cfg.DevAccount != nil {
+		if err := ensureDevAccount(ctx, *cfg.DevAccount, accounts, sessions, bill, eng, logger); err != nil {
+			return err
+		}
+	}
 	srv := &http.Server{
 		Handler: router.New(router.Deps{
 			DB: pool, Log: logger,
