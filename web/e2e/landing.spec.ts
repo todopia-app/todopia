@@ -1,4 +1,5 @@
 import { expect, type Page, test } from "@playwright/test";
+import { seasonOf } from "../src/landing/season";
 import { THEMES } from "../src/lib/ui/themes/catalog";
 import { ladderBars, ladderState } from "../src/landing/founding-ladder";
 import { softwareWebGL } from "../test/webgl";
@@ -1062,7 +1063,7 @@ test("Esc in the demo closes its popup or edit first; the press brings the whole
   await expect(box).not.toHaveClass(/engaged/);
 });
 
-// The AI block (owner 2026-12-20): a request typed in a chat, the real app beside it doing it, in OLED.
+// The AI block (owner 2026-12-20): a request typed in a chat, the real app beside it doing it on an empty week, in the season's theme.
 test("the AI block: the app does what is asked, takes it back, and is the visitor's on a press", async ({ page }) => {
   test.setTimeout(90_000);
   await page.setViewportSize({ width: 1440, height: 900 });
@@ -1074,24 +1075,35 @@ test("the AI block: the app does what is asked, takes it back, and is the visito
   await expect(block.locator("iframe")).toHaveCount(0); // far below: it waits
 
   await block.locator(".ask").scrollIntoViewIfNeeded();
-  await expect(frame).toHaveAttribute("src", /scene=assistant&theme=oled$/, { timeout: 15000 });
-  await block.getByRole("tab", { name: "Sick day" }).click();
-  const story = block.locator('[data-ask="sick"]');
-  await expect(story.locator("[data-part=did] li")).toHaveCount(3, { timeout: 20000 });
-  // What the chat says is what the card says.
-  const when = (await story.locator("[data-part=did] li").filter({ hasText: "Dentist" }).locator("time").textContent())!;
-  const moved = (await card("Dentist \\(finally\\)").getAttribute("aria-label"))!;
-  expect(moved).toContain(when.split(" ")[0]!);
-  expect(moved).toContain(when.slice(when.indexOf(" ") + 1));
+  // The season's theme, the hero demo's; the chat beside it in the app's own ground.
+  await expect(frame).toHaveAttribute("src", new RegExp(`scene=assistant&theme=${seasonOf(new Date())}$`), { timeout: 15000 });
+  await expect(block.locator(".ask.dressed")).toBeVisible({ timeout: 15000 });
+  const ground = await app.locator("html").evaluate((h) => getComputedStyle(h).getPropertyValue("--background"));
+  expect(await block.locator(".ask").evaluate((e) => getComputedStyle(e).getPropertyValue("--background"))).toBe(ground);
+  // The week is empty, the lists beside it hold the Inbox alone.
+  await expect(app.locator(".card")).toHaveCount(0);
+  await block.getByRole("tab", { name: "Empty your head" }).click();
+  const story = block.locator('[data-ask="head"]');
+  await expect(story.locator("[data-part=did] li")).toHaveCount(4, { timeout: 20000 });
+  // What the chat says is what the card says; the lists it needed are there.
+  const when = (await story.locator("[data-part=did] li").filter({ hasText: "Do my taxes" }).locator("time").textContent())!;
+  const taxes = (await card("Do my taxes").getAttribute("aria-label"))!;
+  expect(taxes).toContain(when.split(" ")[0]!);
+  expect(taxes).toContain(when.slice(when.indexOf(" ") + 1));
+  const list = (name: string) => app.locator("[data-list-id]").filter({ has: app.getByRole("button", { name, exact: true }) });
+  for (const name of ["Health", "Family & friends", "Home"]) await expect(list(name)).toBeVisible();
 
   await story.getByRole("button", { name: "Undo that" }).click();
   await expect(story.getByText("Done. Everything is back.")).toBeVisible();
-  await expect(card("Dentist \\(finally\\)")).not.toHaveAttribute("aria-label", moved);
+  await expect(app.locator(".card")).toHaveCount(0);
+  await expect(list("Home")).toHaveCount(0);
 
   // A press takes it, and it stays taken.
-  await card("Call grandma").click();
+  await block.getByRole("tab", { name: "Plan my week" }).click();
+  await expect(block.locator('[data-ask="week"] [data-part=did] li')).toHaveCount(6, { timeout: 25000 });
+  await card("Gym").first().click();
   await expect(block.getByText("It's yours now.")).toBeVisible();
-  await expect(app.getByRole("dialog", { name: "Call grandma" })).toBeVisible();
+  await expect(app.getByRole("dialog", { name: "Gym" })).toBeVisible();
 
   // A picked request starts a fresh app.
   await block.getByRole("tab", { name: "Before a trip" }).click();
@@ -1113,7 +1125,7 @@ test("the AI block stands still with reduced motion until a request is picked", 
   await expect(block.locator('[data-ask="head"] [data-part=did] li')).toHaveCount(4, { timeout: 15000 });
 });
 
-test("the AI block sets a goal, puts its steps on the calendar and opens its page; taken back, all of it is gone", async ({ page }) => {
+test("the AI block sets a goal, opens its page, puts its steps there one by one and then on the calendar; taken back, all of it is gone", async ({ page }) => {
   test.setTimeout(60_000);
   await page.setViewportSize({ width: 1440, height: 900 });
   await page.goto("/");
@@ -1123,17 +1135,22 @@ test("the AI block sets a goal, puts its steps on the calendar and opens its pag
   await block.getByRole("tab", { name: "Set a goal" }).click();
   const story = block.locator('[data-ask="goal"]');
   const app = block.frameLocator("iframe.on");
+  const goalPage = app.locator('[aria-labelledby="goal-page-title"]');
+  // The goal's page stands before its first step.
+  await expect(goalPage.getByRole("heading", { name: "Run 5 km" })).toBeVisible({ timeout: 25000 });
+  await expect(goalPage.getByText("First easy run")).toHaveCount(0);
+  for (const step of ["First easy run", "Get running shoes", "Second easy run"]) await expect(goalPage.getByText(step)).toBeInViewport({ timeout: 10000 });
+  // Then the page closes, and the steps stand on their days.
   await expect(story.getByRole("button", { name: "Undo that" })).toBeVisible({ timeout: 25000 });
+  await expect(goalPage).toHaveCount(0);
+  for (const step of ["First easy run", "Get running shoes", "Second easy run"]) await expect(app.getByRole("button", { name: new RegExp(`^${step}, `) })).toBeVisible();
   // The goal, three steps and two parts of each.
   await expect(story.locator("[data-part=did] li:not(.sub)")).toHaveCount(4);
   await expect(story.locator("[data-part=did] li.sub")).toHaveCount(6);
-  await expect(app.getByRole("heading", { name: "Open my online shop" })).toBeVisible();
-  await expect(app.locator('[aria-labelledby="goal-page-title"]').getByText("Pick one thing to sell")).toBeVisible();
   // What it opened took no focus: the keys are still the page's.
   await expect(block.getByRole("tab", { name: "Set a goal" })).toBeFocused();
 
   await story.getByRole("button", { name: "Undo that" }).click();
-  await expect(app.getByRole("heading", { name: "Open my online shop" })).toHaveCount(0);
-  await expect(app.getByRole("button", { name: /^Dentist/ })).toBeVisible();
-  await expect(app.getByRole("button", { name: /^Pick one thing to sell/ })).toHaveCount(0);
+  await expect(app.locator(".card [data-goal-id]").filter({ hasText: /^5$/ })).toHaveCount(0);
+  await expect(app.locator(".card")).toHaveCount(0);
 });

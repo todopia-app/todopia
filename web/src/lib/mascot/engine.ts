@@ -1037,6 +1037,11 @@ export function mountMascot3D(
   let rafId = 0;
   /** A seated mascot sleeps and wakes often: its own clock runs only while drawn, so it goes on from its pose. */
   let seatClock = Math.random() * 30;
+  /** The idle sway comes in over this long, s. */
+  const SWAY_IN_S = 2.2;
+  /** The idle sway's clock starts at the mount, so the first frame is the pose at rest: the landing's picture of it
+   *  (`public/landing/mascot-*.webp`) gives way to it with no jump, whenever the page mounts it. */
+  const born = performance.now();
   let lastTime = performance.now();
   let pausedByVisibility = false;
   let heroInViewport = true;
@@ -1133,7 +1138,7 @@ export function mountMascot3D(
     const dt = Math.min(0.05, rawDt);
     lastTime = now;
     seatClock += dt;
-    const t = seat ? seatClock : now * 0.001;
+    const t = seat ? seatClock : (now - born) * 0.001;
 
     // Smoothly morph theme colors
     const colorLerp = 1 - Math.exp(-9.0 * dt);
@@ -1208,7 +1213,11 @@ export function mountMascot3D(
       if (joy.spin) spinVel.set(-1.2, joy.spin, 0);
     }
     // Buoyant float, hop, lunge & volume-preserving squash-stretch
-    const floatY = Math.sin(t * currentTheme.floatSpeed) * currentTheme.floatAmp;
+    // The sway and the turn to the pointer come in over its first seconds (owner 2026-12-20: at full at once, the hero's
+    // mascot rose off its picture as it came alive).
+    const into = seat ? 1 : Math.min(1, t / SWAY_IN_S);
+    const sway = into * into * (3 - 2 * into);
+    const floatY = Math.sin(t * currentTheme.floatSpeed) * currentTheme.floatAmp * sway;
     const hopY = stepSpring(hopSpring, 150, 11.5, dt);
     const lungeZ = stepSpring(lungeSpring, 130, 10.5, dt);
     const sy = stepSpring(squashSpring, 210, 13.5, dt);
@@ -1221,16 +1230,16 @@ export function mountMascot3D(
 
     // Orientation, inertia & return-to-rest slerp
     const isCustomIdle = Boolean(currentTheme.customCoreGlow);
-    const idleRotX = Math.cos(t * 1.1) * (isCustomIdle ? 0.065 : 0.045);
-    const idleRotY = Math.sin(t * 0.9) * (isCustomIdle ? 0.12 : 0.08);
+    const idleRotX = Math.cos(t * 1.1) * (isCustomIdle ? 0.065 : 0.045) * sway;
+    const idleRotY = Math.sin(t * 0.9) * (isCustomIdle ? 0.12 : 0.08) * sway;
     const dizzyWobble = activeExpression === "dizzy" ? Math.sin(t * 16) * 0.16 : 0;
     const hoverTiltBoost = isHovered ? 1.35 : 0.9;
     const playDeadRoll = -frameEffects.deadTilt * 0.62;
 
     targetEuler.set(
-      idleRotX + lookY * 0.24 * hoverTiltBoost + frameEffects.deadTilt * 0.18,
-      idleRotY + lookX * 0.34 * hoverTiltBoost,
-      frameEffects.shambleTilt + dizzyWobble + playDeadRoll - lookX * 0.06,
+      idleRotX + lookY * sway * 0.24 * hoverTiltBoost + frameEffects.deadTilt * 0.18,
+      idleRotY + lookX * sway * 0.34 * hoverTiltBoost,
+      frameEffects.shambleTilt + dizzyWobble + playDeadRoll - lookX * sway * 0.06,
       "YXZ",
     );
     targetQuat.setFromEuler(targetEuler);
@@ -1254,8 +1263,8 @@ export function mountMascot3D(
     spinPivot.quaternion.copy(currentQuat);
 
     // Subtle eye/face parallax tracking cursor
-    faceXSpring.target = lookX * 0.075;
-    faceYSpring.target = -lookY * 0.055;
+    faceXSpring.target = lookX * sway * 0.075;
+    faceYSpring.target = -lookY * sway * 0.055;
     faceGroup.position.x = stepSpring(faceXSpring, 120, 14, dt);
     faceGroup.position.y = PAD_Y + stepSpring(faceYSpring, 120, 14, dt);
 

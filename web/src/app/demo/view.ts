@@ -1,6 +1,6 @@
 import { CALENDAR_VIEW_KEY } from "../../lib/model/calendar-view";
 import { weekStartDay } from "../../lib/model/ribbon";
-import { SIDEBAR_DEFAULT_WIDTH, SIDEBAR_VIEW_KEY } from "../../lib/model/sidebar-view";
+import { SIDEBAR_DEFAULT_WIDTH, SIDEBAR_MIN_WIDTH, SIDEBAR_VIEW_KEY } from "../../lib/model/sidebar-view";
 
 // How the demo's calendar opens (owner 2026-11-26): as many days as the frame holds with a card's title still
 // readable, a whole week (Monday to Sunday) on a wide screen; fewer days start on the week's Monday while today stays
@@ -33,9 +33,10 @@ export function demoOpenOn(today: number, days: number, width: number): number {
 /** The demo's per-device calendar view, as `createCalendarView` reads it. */
 export const demoCalendarItem = (width: number): [string, string] => [CALENDAR_VIEW_KEY, JSON.stringify(demoView(width))];
 
-/** The calendar `days` wide with the lists put away: what a scene shows beside something else on the page. */
-export const demoCalendarAlone = (width: number, days: number): [string, string][] => [
+/** The calendar `days` wide with the lists put away, or at their narrowest (`lists`): what a scene shows beside something else on the page. */
+export const demoCalendarAlone = (width: number, days: number, lists = false): [string, string][] => [
   // A phone's is low: an afternoon and an evening in it.
-  [CALENDAR_VIEW_KEY, JSON.stringify({ view: "days", days, headerLanes: 1, ...(width <= NARROW_PX ? { pxPerMin: 0.68 } : {}) })],
-  [SIDEBAR_VIEW_KEY, JSON.stringify({ hidden: true })],
+  // With the lists, a working day from ten to past six in view.
+  [CALENDAR_VIEW_KEY, JSON.stringify({ view: "days", days, headerLanes: 1, ...(width <= NARROW_PX ? { pxPerMin: 0.68 } : lists ? { pxPerMin: 0.78 } : {}) })],
+  [SIDEBAR_VIEW_KEY, JSON.stringify(lists ? { width: SIDEBAR_MIN_WIDTH } : { hidden: true })],
 ];

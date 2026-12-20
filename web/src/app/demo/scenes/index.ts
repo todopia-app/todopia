@@ -15,6 +15,8 @@ export interface DemoScene {
   from: number;
   /** The calendar alone, this many days wide. */
   days: number | undefined;
+  /** Beside it, the lists at their narrowest. */
+  lists: boolean;
   /** `pages`: the scene shows another page of the app, the settings. */
   shell: { offers: readonly string[]; attachments: AttachmentsEnv; pages?: boolean };
   seed(snapshot: Snapshot): void;
@@ -75,6 +77,7 @@ export function openScene(id: string): DemoScene | undefined {
   return {
     from: scene.from,
     days: scene.days,
+    lists: scene.lists ?? false,
     shell: { offers: scene.offers ?? [], attachments: pictures, pages: scene.imports !== undefined },
     seed: (snapshot) => scene.seed?.(snapshot),
     begin(engine) {

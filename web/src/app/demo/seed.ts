@@ -149,7 +149,7 @@ const TIMED: readonly Timed[] = [
   { day: 2, from: "17:00", to: "17:30", list: "Family & friends", title: "Call grandma", notes: "Ask how the garden is doing." },
   { day: 2, from: "19:30", to: "21:30", list: "Family & friends", title: "Date night", notes: "Just the two of us.", cover: ROOFTOP },
   { day: 3, from: "10:00", to: "11:00", list: "Home", title: "Fix the kitchen tap", notes: "Turn the water off first." },
-  { day: 3, from: "18:00", to: "19:00", list: "Health", title: "Run 5 km", notes: "Easy pace, river loop." },
+  { day: 3, from: "18:00", to: "19:00", list: "Health", title: "Evening swim", notes: "Forty lengths, slow ones too." },
   { day: 4, from: "11:00", to: "12:30", list: "Home", title: "Clean the house", notes: "Kitchen first." },
   { day: 4, from: "16:00", to: "16:45", list: "Work", title: "Plan next week", notes: "Look back first." },
 ];

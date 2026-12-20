@@ -605,14 +605,21 @@ section:not(.hero) > .lead {
   outline: none;
 }
 
-/* `public/landing/mascot-*.webp`: the mascot at rest in a square as high as `.hero-mascot`. It goes only once the live one is
-   there, so the two never thin out together. */
+/* `public/landing/mascot-*.webp` (`landing-media.mjs hero`): the mascot at rest as its first frame draws it, the square in the
+   middle of its canvas (`.hero-mascot-canvas`: 72 px over and under), so the live one comes over it with no jump. It goes only
+   once the live one is there, so the two never thin out together. */
 .hero-mascot-fallback {
-  width: 132px;
-  height: 132px;
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  width: auto;
+  height: calc(100% + 144px);
+  aspect-ratio: 1;
+  max-width: none;
+  translate: -50% -50%;
   display: block;
   pointer-events: none;
-  transition: opacity 120ms ease 180ms;
+  transition: opacity 260ms ease 380ms;
 }
 
 .hero-mascot.is-ready .hero-mascot-fallback {
@@ -627,7 +634,8 @@ section:not(.hero) > .lead {
   display: block;
   opacity: 0;
   pointer-events: none;
-  transition: opacity 180ms ease;
+  /* A slow dissolve over its own picture: the live one comes in without a seam. */
+  transition: opacity 420ms ease;
 }
 
 .hero-mascot.is-ready .hero-mascot-canvas {
@@ -957,17 +965,13 @@ section.chapter-left > .lead {
   text-align: left;
 }
 
-/* The app is in OLED (`assistant.ts`), so the whole window is one black piece, on a light page too. */
-.ask.oled {
-  --background: #000;
-  --foreground: #f5f5f7;
-  --muted-foreground: #98989f;
-  --line: rgb(255 255 255 / 0.13);
-  --primary: #fff;
-  --primary-foreground: #000;
-  --eyebrow: #3ddc84;
-  background: #000;
+/* The chat wears the app's theme (`assistant.ts` copies its colours), so the whole window is one piece, on a light page too. */
+.ask.dressed {
+  background: var(--background);
   color: var(--foreground);
+  transition:
+    background-color 300ms ease,
+    color 300ms ease;
 }
 
 .ask-chat {
@@ -1266,23 +1270,129 @@ section.chapter-left > .lead {
   flex-wrap: wrap;
   justify-content: center;
   gap: 12px;
-  margin: 56px 0 0;
+  margin: 0;
   padding: 0;
   list-style: none;
 }
 
-.fx-marks li {
+/* The logos bare, large, in their own colours (owner 2026-12-20). */
+.fx-marks a {
+  position: relative;
   display: grid;
   place-items: center;
-  width: 42px;
-  height: 42px;
-  border-radius: 12px;
-  background: color-mix(in oklab, var(--foreground) 6%, transparent);
+  width: 72px;
+  height: 72px;
+  border-radius: 21px;
+  color: var(--foreground);
+  transition: scale 200ms ease;
 }
 
 .fx-marks svg {
-  width: 21px;
-  height: 21px;
+  width: 45px;
+  height: 45px;
+}
+
+.fx-marks a:hover,
+.fx-marks a:focus-visible {
+  scale: 1.14;
+}
+
+.fx-marks a:focus-visible {
+  outline: 2px solid var(--foreground);
+  outline-offset: 3px;
+}
+
+/* Its name, under the logo the pointer caught. */
+.orbit-name {
+  position: absolute;
+  top: calc(100% + 8px);
+  left: 50%;
+  translate: -50% -4px;
+  opacity: 0;
+  color: var(--foreground);
+  font-size: 14px;
+  font-weight: 500;
+  white-space: nowrap;
+  pointer-events: none;
+  transition:
+    opacity 160ms ease,
+    translate 160ms ease;
+}
+
+.fx-marks a:hover .orbit-name,
+.fx-marks a:focus-visible .orbit-name {
+  opacity: 1;
+  translate: -50% 0;
+}
+
+/* The assistants about the mascot (`orbit.ts`): the list makes no layer of its own, each logo is placed in the cloud's box. */
+.orbit {
+  position: relative;
+  isolation: isolate;
+  margin-top: 56px;
+}
+
+.orbit-mascot {
+  position: relative;
+  z-index: 2;
+  display: grid;
+  place-items: center;
+  width: 260px;
+  height: 260px;
+  margin: 0 auto 12px;
+  touch-action: pan-y;
+  user-select: none;
+  -webkit-user-select: none;
+}
+
+/* The hero's picture: there the mascot is 132 px of its 276. */
+.orbit-mascot .hero-mascot-fallback {
+  height: calc(100% * 276 / 132);
+}
+
+.orbit-mascot.is-ready img {
+  opacity: 0;
+}
+
+.orbit-mascot.is-ready .hero-mascot-canvas {
+  opacity: 1;
+}
+
+.orbit-mascot.is-over-mascot {
+  cursor: grab;
+}
+
+.orbit-mascot.is-grabbing {
+  cursor: grabbing;
+}
+
+.orbit.flies {
+  height: 430px;
+  margin-top: 40px;
+}
+
+.flies .orbit-mascot {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  margin: 0;
+  translate: -50% -50%;
+}
+
+.flies .fx-marks {
+  display: contents;
+}
+
+.flies .fx-marks li {
+  position: absolute;
+  z-index: 3;
+  left: 50%;
+  top: 50%;
+  will-change: transform;
+}
+
+.flies .fx-marks li:has(a:hover, a:focus-visible) {
+  z-index: 4;
 }
 
 @media (max-width: 767px) {
@@ -1301,13 +1411,23 @@ section.chapter-left > .lead {
     display: none;
   }
 
-  .fx-marks {
-    gap: 8px;
+  .fx-marks a {
+    width: 54px;
+    height: 54px;
   }
 
-  .fx-marks li {
-    width: 38px;
-    height: 38px;
+  .fx-marks svg {
+    width: 34px;
+    height: 34px;
+  }
+
+  .orbit.flies {
+    height: 330px;
+  }
+
+  .orbit-mascot {
+    width: 190px;
+    height: 190px;
   }
 }
 

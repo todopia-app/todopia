@@ -124,6 +124,16 @@
   animation: ask-in 420ms cubic-bezier(0.22, 1, 0.36, 1) both;
 }
 
+/* The empty week is the assistant's to fill: no "Drag across the calendar" while it plays (the visitor's, once taken). */
+:root[data-scene][data-alone] .first-run {
+  display: none;
+}
+
+/* The goal's page comes in as a card does. */
+:root[data-alone] .goal-page {
+  animation: ask-in 420ms cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
 @keyframes ask-in {
   from {
     opacity: 0;

@@ -30,6 +30,13 @@ if (tiles.length > 0) {
   /** The tile of the address's `#assistant-<key>`, else the first. */
   const fromHash = () => tiles.find((t) => `#assistant-${t.dataset.key}` === location.hash) ?? tiles[0]!;
   pick(fromHash(), false);
+  // The landing's logos link to one assistant: its tile and its steps in view. The browser went to the steps' place among all of
+  // them, before the others were put away.
+  if (location.hash.startsWith("#assistant-")) {
+    const show = () => document.getElementById("connect")?.scrollIntoView({ block: "start", behavior: "instant" });
+    if (document.readyState === "complete") show();
+    else window.addEventListener("load", () => requestAnimationFrame(show), { once: true });
+  }
   window.addEventListener("hashchange", () => pick(fromHash(), false));
   group?.addEventListener("click", (e) => {
     const tile = (e.target as Element).closest<HTMLAnchorElement>(".ai-tile");

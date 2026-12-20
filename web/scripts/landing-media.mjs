@@ -4,6 +4,8 @@
 //   steps   one task through "Plan the week in five minutes": step-{lists,drag,done}-{light,dark}.{mp4,webp}
 //   themes  a task ticked off in six themes, each with its own moment: theme-<id>.{mp4,webp}
 //   poster  the hero's demo as its first scene opens, shown until the app is there: demo-{light,dark}{,-phone}.webp
+//   hero    the hero's 3D mascot at rest, its canvas's middle square on nothing, shown until it lives: mascot-{dark,light}.webp
+//           (needs a GPU)
 //   bar     the small 3D mascot of the demo's top bar in every theme, shown until the live one is there: bar-<theme>.webp
 //           (needs a GPU; before `poster`, whose pictures show it)
 //   moments three tasks' editors for "A week that looks like your life": moment-{people,you,later}-{light,dark}.webp
@@ -14,7 +16,7 @@
 //           (`tour:weather:dark` records some; the weather is stubbed, `demoWeather`: the demo has no server)
 //   og      the link preview (Open Graph), the headline beside the mascot: og.jpg (needs a GPU: the mascot is 3D)
 //
-//   node scripts/landing-media.mjs [steps|themes|bar|poster|moments|features|tour|og ...] [--base http://localhost:5173]
+//   node scripts/landing-media.mjs [steps|themes|hero|bar|poster|moments|features|tour|og ...] [--base http://localhost:5173]
 //
 // Needs a running Vite (`make dev`, or `pnpm exec vite`), ffmpeg and cwebp (`brew install ffmpeg webp`). A loop is
 // a run of 2x frames of one clip of the page (a CDP screencast only gives 1x), cut by the marks each step takes and
@@ -33,7 +35,7 @@ const args = process.argv.slice(2);
 const baseAt = args.indexOf("--base");
 const BASE = baseAt >= 0 ? args[baseAt + 1] : "http://localhost:5173";
 const jobs = args.filter((a, i) => !a.startsWith("--") && args[i - 1] !== "--base");
-const ALL = ["steps", "themes", "bar", "poster", "moments", "features", "tour", "og"];
+const ALL = ["steps", "themes", "hero", "bar", "poster", "moments", "features", "tour", "og"];
 const run = jobs.length ? jobs : ALL;
 const SCHEMES = ["light", "dark"];
 /** The themes whose moments the landing shows, in its order. */
@@ -1085,6 +1087,42 @@ async function og(browser) {
   await page.close();
 }
 
+// The hero's mascot at rest as its first frame draws it (`.hero-mascot-fallback`): the square in the middle of its canvas, as
+// high as the canvas, on nothing.
+async function hero() {
+  const browser = await chromium.launch({ channel: "chromium", args: ["--use-angle=metal", "--enable-gpu", "--ignore-gpu-blocklist"] });
+  try {
+    for (const scheme of SCHEMES) {
+      const page = await browser.newPage({ viewport: { width: 1440, height: 900 }, deviceScaleFactor: 2, colorScheme: scheme });
+      // Its first frames as a visitor's page draws them (a still mascot is posed a little otherwise): the page's frames stop a few
+      // frames after it comes alive, the pointer far away.
+      await page.addInitScript(() => {
+        const raf = window.requestAnimationFrame.bind(window);
+        let left = -1;
+        window.requestAnimationFrame = (cb) => {
+          if (left < 0 && document.querySelector(".hero-mascot.is-ready")) left = 3;
+          if (left === 0) return 0;
+          if (left > 0) left -= 1;
+          return raf(cb);
+        };
+      });
+      await page.goto(`${BASE}/`);
+      await page.waitForSelector(".hero-mascot.is-ready");
+      await page.addStyleTag({
+        content: `*, *::before, *::after { visibility: hidden !important; background: none !important; }
+          .hero-mascot > .hero-mascot-canvas { visibility: visible !important; transition: none !important; opacity: 1 !important; }`,
+      });
+      await page.waitForTimeout(600);
+      const c = await page.locator(".hero-mascot > .hero-mascot-canvas").boundingBox();
+      const clip = { x: c.x + (c.width - c.height) / 2, y: c.y, width: c.height, height: c.height };
+      await still(page, clip, `mascot-${scheme}`, clip.width * 2, true);
+      await page.close();
+    }
+  } finally {
+    await browser.close();
+  }
+}
+
 // The demo's small mascot at rest, its whole canvas on nothing (`AppMascot`'s `still`).
 async function bar() {
   const browser = await chromium.launch({ channel: "chromium", args: ["--use-angle=metal", "--enable-gpu", "--ignore-gpu-blocklist"] });
@@ -1139,6 +1177,7 @@ try {
   for (const job of run) {
     if (job === "steps") for (const s of SCHEMES) await steps(browser, s);
     else if (job === "themes") await themes(browser);
+    else if (job === "hero") await hero();
     else if (job === "bar") await bar();
     else if (job === "poster") for (const s of SCHEMES) await poster(browser, s);
     else if (job === "moments") for (const s of SCHEMES) await moments(browser, s);

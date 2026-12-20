@@ -20,6 +20,8 @@ export interface Scene {
   imports?: (path: string) => Promise<unknown>;
   /** The calendar alone, this many days wide. */
   days?: number;
+  /** Beside it, the lists at their narrowest (a wide screen's; a phone's stay in their pane). */
+  lists?: boolean;
   seed?(s: Snapshot): void;
   ready?(s: Stage): Promise<void>;
   /** `mod`: the key on the visitor's keyboard. */
@@ -493,17 +495,20 @@ export const SCENES = {
     },
   },
 
-  // The AI block's: the three days from tomorrow, the lists put away.
+  // The AI block's (owner 2026-12-20): an empty week and the lists at their narrowest, every task and list the assistant's, so what
+  // it adds shows at once. The three days from tomorrow, from ten in the morning.
   assistant: {
     from: 1,
     days: 3,
-    // No calendar events (an assistant cannot see them) and no long morning task, half above the window.
-    seed: (s) => void Object.assign(s, { externalEvents: [], tasks: s.tasks.filter((t) => t.title !== "Finish one thing") }),
+    lists: true,
+    seed: (s) => void Object.assign(s, { lists: s.lists.filter((l) => l.kind === ListKind.INBOX), tasks: [], goals: [], goalCheckins: [], calendarAccounts: [], externalCalendars: [], externalEvents: [] }),
     async ready(s) {
       // `stage.css`, now that a phone's calendar is open.
       document.documentElement.dataset.alone = "";
-      // Under the days and the all-day lane.
-      await bring(s, "Walk without my phone", (await s.see(() => document.querySelector(".ribbon .lanes"))).getBoundingClientRect().bottom + 12);
+      const ten = await s.see(() => [...document.querySelectorAll<HTMLElement>(".hour")].find((h) => h.style.getPropertyValue("--hour") === "10"));
+      const top = (await s.see(() => document.querySelector(".ribbon .lanes"))).getBoundingClientRect().bottom;
+      scroller(ten).scrollTop += ten.getBoundingClientRect().y - top - 6;
+      await s.wait(120);
     },
     // Its own chunk: the hero's demo never needs it.
     hands: async (s, engine) => (await import("./assistant")).assistantHands(s, engine),

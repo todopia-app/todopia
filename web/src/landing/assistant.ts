@@ -8,6 +8,7 @@
 
 import { demoHands, tryNote } from "./demo-frame";
 import { toReveal } from "./reveal";
+import { seasonOf, today } from "./season";
 
 /** The app's window beside the chat: this wide, scaled to its stage. A phone's is the stage's own width, at its own size. */
 const APP_WIDTH = 800;
@@ -41,8 +42,25 @@ if (root && stage) {
   const stories = [...root.querySelectorAll<HTMLElement>("[data-ask]")];
   const calm = window.matchMedia("(prefers-reduced-motion: reduce)");
   const phone = window.matchMedia("(max-width: 767px)");
-  /** OLED whatever the visitor's scheme is (owner 2026-12-20), until they pick a theme under the hero. */
-  let theme = "oled";
+  /** The season's theme, as the hero's demo puts on (owner 2026-12-20: Christmas in winter, OLED before), until the visitor
+   *  picks one under the hero. The chat beside the app wears its colours: one window. */
+  let theme = seasonOf(today());
+  const box = root.querySelector<HTMLElement>(".ask")!;
+  const TOKENS = ["--background", "--foreground", "--muted-foreground", "--primary", "--primary-foreground"] as const;
+  /** The app's colours on the chat, once its theme's sheet is there. */
+  const dress = () => {
+    const html = frame?.contentDocument?.documentElement;
+    if (!html || html.dataset.theme !== theme) return;
+    const app = getComputedStyle(html);
+    for (const token of TOKENS) box.style.setProperty(token, app.getPropertyValue(token));
+    box.style.setProperty("--line", app.getPropertyValue("--border"));
+    box.classList.add("dressed");
+  };
+  let dressing = 0;
+  const redress = () => {
+    cancelAnimationFrame(dressing);
+    dressing = requestAnimationFrame(dress);
+  };
   const hash = () => `scene=assistant&theme=${theme}`;
 
   const wait = (ms: number) => new Promise<void>((done) => setTimeout(done, ms));
@@ -207,6 +225,11 @@ if (root && stage) {
     if (e.origin !== location.origin || e.source !== frame?.contentWindow || typeof e.data !== "object" || e.data === null) return;
     if (e.data.ready) {
       ready = true;
+      // A theme lands in the app with its sheet, after the attribute: the chat follows both.
+      const doc = frame!.contentDocument!;
+      new MutationObserver(redress).observe(doc.documentElement, { attributes: true, attributeFilter: ["data-theme"] });
+      new MutationObserver(redress).observe(doc.head, { childList: true });
+      dress();
       frame!.classList.add("on");
       hands.listen(frame!);
       if (visible) begin();
@@ -224,7 +247,6 @@ if (root && stage) {
   const repaint = () => frame?.contentWindow && (frame.contentWindow.location.hash = hash());
   document.addEventListener("tp:take-demo", (e) => {
     theme = (e as CustomEvent<string | null>).detail ?? theme;
-    root.querySelector(".ask")!.classList.toggle("oled", theme === "oled");
     repaint();
   });
 
