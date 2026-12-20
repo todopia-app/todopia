@@ -71,7 +71,11 @@ async function longPress() {
   press(stage(), c.x, c.y);
   await sleep(560);
   press(window as unknown as Element, c.x, c.y, "pointerup");
-  // The lift waits two frames (a layout swap with transitions off): slower under a loaded test machine.
+  await lifted();
+}
+/** The lift waits two frames (a layout swap with transitions off): a loaded test machine may take long over them. */
+async function lifted() {
+  for (const until = performance.now() + 5000; !isOpen() && performance.now() < until; ) await sleep(50);
   await sleep(300);
 }
 async function settle() {
@@ -328,7 +332,7 @@ describe("AppMascot", () => {
     stage().dispatchEvent(new KeyboardEvent("keydown", { key: "Enter", bubbles: true }));
     await sleep(560);
     stage().dispatchEvent(new KeyboardEvent("keyup", { key: "Enter", bubbles: true }));
-    await sleep(300);
+    await lifted();
     expect(isOpen()).toBe(true);
   });
 
