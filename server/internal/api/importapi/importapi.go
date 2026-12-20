@@ -1,6 +1,7 @@
 // Package importapi is the HTTP surface of imports (spec docs/specs/2026-11-22-ticktick-import-design.md
 // §5.3, §9; docs/specs/2026-12-20-todoist-import-design.md §7): a TickTick backup or Todoist's files
-// uploaded to be previewed or imported, the workspace's import runs and the undo of a run.
+// uploaded to be previewed or imported, the workspace's import runs and the undo of a run. Microsoft To Do, which
+// is an account and not a file, is in microsoft.go.
 package importapi
 
 import (
@@ -20,6 +21,7 @@ import (
 	"todopia/server/internal/api/billingapi"
 	"todopia/server/internal/identity/session"
 	"todopia/server/internal/imports/model"
+	"todopia/server/internal/imports/mstodo"
 	"todopia/server/internal/imports/plan"
 	"todopia/server/internal/imports/run"
 	"todopia/server/internal/imports/ticktick"
@@ -71,6 +73,9 @@ type Deps struct {
 	Limits *ratelimit.Limiter
 	// PublicOrigin is the only Origin accepted on POST.
 	PublicOrigin string
+	// Microsoft reads a Microsoft To Do account (microsoft.go); nil when no app is registered with Microsoft, and the
+	// option does not show. cmd/server never passes a typed nil.
+	Microsoft Puller
 	// Funnel, when set, is told that an import created rows: the person is activated (funnel
 	// analytics spec §5.4); *funnel.Recorder implements it.
 	Funnel Activator
@@ -117,6 +122,13 @@ func Register(mux *http.ServeMux, d Deps) {
 	mux.Handle("POST /api/import/ticktick", write(a.importFile, importRule))
 	mux.Handle("POST /api/import/todoist/preview", write(a.previewFiles, previewRule))
 	mux.Handle("POST /api/import/todoist", write(a.importFiles, importRule))
+	mux.Handle("GET /api/import/microsoft-todo/status", read(a.microsoftStatus, statusRule))
+	mux.Handle("GET /api/import/microsoft-todo/connect", read(a.microsoftConnect, connectRule))
+	// The return from Microsoft is checked by its state, not by an Origin, and answers a signed-out browser too.
+	mux.Handle("GET /api/import/microsoft-todo/callback", noStore(http.HandlerFunc(a.microsoftCallback)))
+	mux.Handle("POST /api/import/microsoft-todo/preview", write(a.microsoftPreview, previewRule))
+	mux.Handle("POST /api/import/microsoft-todo", write(a.microsoftImport, importRule))
+	mux.Handle("DELETE /api/import/microsoft-todo", write(a.microsoftForget, statusRule))
 	mux.Handle("GET /api/import/runs", read(a.runs, runsRule))
 	mux.Handle("POST /api/import/runs/{id}/undo", write(a.undo, importRule))
 }
@@ -362,11 +374,11 @@ func (a *api) imported(w http.ResponseWriter, r *http.Request, ws, user uuid.UUI
 }
 
 // importError answers a failed preview or import. A body over the cap is 413 whatever the reader
-// made of it.
+// made of it; body is nil for a source that is not uploaded.
 func (a *api) importError(w http.ResponseWriter, r *http.Request, ws uuid.UUID, err error, body *upload) {
 	var version *ticktick.UnsupportedVersionError
 	switch {
-	case body.tooLarge(), errors.Is(err, ticktick.ErrTooManyRows), errors.Is(err, todoist.ErrTooLarge):
+	case body != nil && body.tooLarge(), errors.Is(err, ticktick.ErrTooManyRows), errors.Is(err, todoist.ErrTooLarge), errors.Is(err, mstodo.ErrTooManyTasks):
 		writeError(w, http.StatusRequestEntityTooLarge, "too_large")
 	case errors.Is(err, ticktick.ErrNotTickTick):
 		writeError(w, http.StatusUnprocessableEntity, "not_ticktick")

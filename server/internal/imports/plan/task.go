@@ -291,6 +291,36 @@ func (b *builder) lost(i int, t *model.Task) {
 	}
 }
 
+// remindAt turns the kept rows' RemindAt, a moment, into an all-day reminder in the user's zone: so many days before
+// the start, at that minute. A row without a date gets the reminder's day (date_from_reminder), since a reminder here
+// needs one; a reminder after the start day has no place (reminder_dropped). The caller's snapshot stays as it is.
+func (b *builder) remindAt() {
+	b.s.Tasks = slices.Clone(b.s.Tasks)
+	for i := range b.s.Tasks {
+		t := &b.s.Tasks[i]
+		if !b.kept[i] || t.RemindAt.IsZero() || t.Kind == model.KindNote {
+			continue
+		}
+		_, loc := b.zoneOf(i, model.Schedule{})
+		at := t.RemindAt.In(loc)
+		on := localDay(at, loc)
+		if t.Schedule.Kind == task.ScheduleNone {
+			d := task.Date{Year: on.Year(), Month: on.Month(), Day: on.Day()}
+			t.Schedule = model.Schedule{Kind: task.ScheduleAllDay, StartDate: &d, EndDate: &d}
+			b.change(i, model.CodeDateFromReminder, on.Format(time.DateOnly))
+		}
+		if t.Schedule.StartDate == nil { // not the reader's contract: nothing to count from
+			continue
+		}
+		days := int(dayOf(*t.Schedule.StartDate).Sub(on) / day)
+		if days < 0 {
+			b.change(i, model.CodeReminderDropped, at.Format("2006-01-02 15:04")+": after the due date")
+			continue
+		}
+		t.Reminders = append(slices.Clone(t.Reminders), reminder.Reminder{Kind: reminder.AllDay, DaysBefore: days, Minute: at.Hour()*60 + at.Minute()})
+	}
+}
+
 // reminders keeps the row's reminders that fit its schedule (planner/reminder):
 // of its kind, in bounds, at most five, the earliest first.
 func (b *builder) reminders(i int, t *model.Task, kind pb.ScheduleKind) []*pb.Reminder {

@@ -51,6 +51,7 @@ func Build(s model.Snapshot, st State, newID func() uuid.UUID) (Plan, error) {
 		UnknownColumns: []string{}}
 	b.resolveZone()
 	b.filter()
+	b.remindAt()
 	b.place()
 	if err := b.containers(); err != nil {
 		return Plan{}, err

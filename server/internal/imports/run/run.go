@@ -21,6 +21,7 @@ import (
 	"github.com/jackc/pgx/v5/pgxpool"
 
 	"todopia/server/internal/imports/model"
+	"todopia/server/internal/imports/mstodo"
 	"todopia/server/internal/imports/plan"
 	"todopia/server/internal/imports/ticktick"
 	"todopia/server/internal/imports/todoist"
@@ -31,7 +32,7 @@ import (
 )
 
 // Errors of the runner; a reader's errors (ticktick.ErrNotTickTick, ErrUnsupportedVersion,
-// ErrTooManyRows; todoist.ErrNotTodoist, ErrTooLarge) pass through unwrapped.
+// ErrTooManyRows; todoist.ErrNotTodoist, ErrTooLarge; mstodo.ErrTooManyTasks) pass through unwrapped.
 var (
 	// ErrNothingNew is an import whose plan creates no task (an empty file, or every row older
 	// than the last import's watermark): nothing is written, no run recorded. Preview returns it
@@ -229,6 +230,8 @@ func read(src model.Source, files []model.File) (model.Snapshot, error) {
 		return ticktick.Read(files[0])
 	case model.SourceTodoistFile:
 		return todoist.Read(files)
+	case model.SourceMicrosoftToDo:
+		return mstodo.Read(files[0])
 	}
 	return model.Snapshot{}, fmt.Errorf("imports: unknown source %q", src)
 }

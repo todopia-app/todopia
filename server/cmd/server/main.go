@@ -48,6 +48,7 @@ import (
 	"todopia/server/internal/identity/grant"
 	"todopia/server/internal/identity/oauth"
 	"todopia/server/internal/identity/session"
+	"todopia/server/internal/imports/pull"
 	importrun "todopia/server/internal/imports/run"
 	"todopia/server/internal/notify/device"
 	"todopia/server/internal/notify/loop"
@@ -59,6 +60,7 @@ import (
 	tplog "todopia/server/internal/platform/log"
 	"todopia/server/internal/platform/mail"
 	"todopia/server/internal/platform/metno"
+	"todopia/server/internal/platform/msgraph"
 	"todopia/server/internal/platform/places"
 	"todopia/server/internal/platform/push"
 	"todopia/server/internal/platform/ratelimit"
@@ -125,6 +127,9 @@ func newProviders(cfg config.Config) map[string]oauth.Provider {
 
 // calendarHTTPTimeout bounds one request to Google's Calendar API or token endpoint.
 const calendarHTTPTimeout = 30 * time.Second
+
+// microsoftHTTPTimeout bounds one request to Microsoft's sign-in or to Microsoft Graph.
+const microsoftHTTPTimeout = 60 * time.Second
 
 // newCalendars builds external calendars (ADR 0045) when they are on (a token key and Google's OAuth
 // client): the jobs loop and the connect flow; nil, nil when off. TP_CALENDAR_GOOGLE_AUTH_BASE points
@@ -357,6 +362,15 @@ func run(ctx context.Context, getenv func(string) string, stdout io.Writer) erro
 		},
 		Created: func(ctx context.Context, userID uuid.UUID) { _ = funnelRec.SignedUp(ctx, userID) },
 	})
+	imports := &importapi.Deps{
+		Runner: &importrun.Runner{Pool: pool, Engine: eng, Now: time.Now, Log: logger}, Engine: eng,
+		DB: pool, Now: time.Now, Limits: limits, PublicOrigin: cfg.PublicOrigin, Log: logger, Funnel: funnelRec,
+	}
+	if ms := cfg.Microsoft; ms.On() { // else the import screen offers no Microsoft To Do (never a typed nil)
+		graph := &msgraph.Client{HTTP: &http.Client{Timeout: microsoftHTTPTimeout}, ClientID: ms.ClientID, ClientSecret: ms.ClientSecret,
+			AuthBase: ms.AuthBase, GraphBase: ms.GraphBase}
+		imports.Microsoft = pull.New(graph, cfg.PublicOrigin+"/api/import/microsoft-todo/callback", 0, logger)
+	}
 	syncDeps := &syncapi.Deps{Engine: eng, Hub: h, Sessions: sessions, PublicOrigin: cfg.PublicOrigin, Log: logger, Life: life, Limits: limits}
 	// Always mounted: without calendars every route answers 503 calendars_off (never a typed nil).
 	calendarDeps := &calendarapi.Deps{Engine: eng, DB: pool, Now: time.Now, Limits: limits, PublicOrigin: cfg.PublicOrigin, Log: logger}
@@ -401,13 +415,10 @@ func run(ctx context.Context, getenv func(string) string, stdout io.Writer) erro
 			Attachments: attachmentDeps,
 			AndroidApps: cfg.AndroidApps,
 			IOSApps:     cfg.IOSApps,
-			Imports: &importapi.Deps{
-				Runner: &importrun.Runner{Pool: pool, Engine: eng, Now: time.Now, Log: logger}, Engine: eng,
-				DB: pool, Now: time.Now, Limits: limits, PublicOrigin: cfg.PublicOrigin, Log: logger, Funnel: funnelRec,
-			},
-			Calendars: calendarDeps,
-			Billing:   billingDeps(cfg, bill, limits, logger, pool),
-			Mail:      &mailapi.Deps{Engine: eng, DB: pool, Key: cfg.MailUnsubscribeKey, Limits: limits, Log: logger},
+			Imports:     imports,
+			Calendars:   calendarDeps,
+			Billing:     billingDeps(cfg, bill, limits, logger, pool),
+			Mail:        &mailapi.Deps{Engine: eng, DB: pool, Key: cfg.MailUnsubscribeKey, Limits: limits, Log: logger},
 			// Always mounted: with Umami off it answers 204 and sends nothing.
 			Stats: &statsapi.Deps{Tracker: funnelRec, Limits: limits, Log: logger},
 			// Always mounted: the assistants' authorization server, the consent page's API and /mcp, their tools (which

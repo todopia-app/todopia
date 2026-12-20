@@ -21,7 +21,7 @@ import (
 // workspace's not-undone runs of src; a run without one does not lower it, R18), the earlier
 // runs' live entities (Known, KnownContainers; the lowest id of a key shared by occurrence
 // copies, R21), the user's settings (zone, default duration) and, for a source without creation
-// times, the keys of every task those runs created, deleted since or not (Imported). The second reads the last
+// times or with ids of its own (Keyed), the keys of every task those runs created, deleted since or not (Imported). The second reads the last
 // top-level key of every live list and, for each known task that is an ancestor in s of a row
 // newer than the watermark (the only ones the planner asks about), the last key of its live
 // children and its ancestors (KnownDepth: one TaskAncestors per such task, a handful on a real
@@ -49,7 +49,7 @@ func (r *Runner) state(ctx context.Context, ws, user uuid.UUID, src model.Source
 		},
 		func(qs *q.Queries) (err error) { settings, err = qs.UserSettingsByWorkspace(ctx, w); return err },
 	}
-	if slices.ContainsFunc(s.Tasks, func(t model.Task) bool { return t.Created.IsZero() }) { // recognised by key, not by the watermark
+	if s.Keyed || slices.ContainsFunc(s.Tasks, func(t model.Task) bool { return t.Created.IsZero() }) { // recognised by key, not by the watermark
 		reads = append(reads, func(qs *q.Queries) (err error) {
 			imported, err = qs.ImportedTaskKeys(ctx, q.ImportedTaskKeysParams{WorkspaceID: w, Source: string(src)})
 			return err
@@ -59,7 +59,7 @@ func (r *Runner) state(ctx context.Context, ws, user uuid.UUID, src model.Source
 		return plan.State{}, fmt.Errorf("read the workspace: %w", err)
 	}
 
-	st := plan.State{NewestListColor: listColor, NewestTagColor: tagColor, Imported: map[string]bool{}, Known: map[string]uuid.UUID{}, KnownContainers: map[string]uuid.UUID{}}
+	st := plan.State{Keyed: s.Keyed, NewestListColor: listColor, NewestTagColor: tagColor, Imported: map[string]bool{}, Known: map[string]uuid.UUID{}, KnownContainers: map[string]uuid.UUID{}}
 	for _, l := range lists {
 		if l.Kind == "inbox" {
 			st.InboxID = goUUID(l.ID)

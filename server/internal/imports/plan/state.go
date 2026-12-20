@@ -27,8 +27,11 @@ type State struct {
 	Watermark time.Time
 	// Imported holds the source keys of every task the earlier runs of the source
 	// created and were not undone, the ones deleted since too: a row without a
-	// creation time is left out when its key is here. Only such a source needs it.
+	// creation time, or any row when Keyed, is left out when its key is here. Only
+	// such a source needs it.
 	Imported map[string]bool
+	// Keyed is the snapshot's: the source's keys tell what was imported before, the watermark does not.
+	Keyed bool
 	// Known maps the source keys of the live tasks earlier runs created to
 	// their ids (a new row's old parent is found there); KnownContainers maps
 	// their container keys to the lists they created (it wins over a name, so a
@@ -52,9 +55,9 @@ type State struct {
 }
 
 // Old reports whether an earlier import of the source brought t already: by the
-// watermark when the source says when t was created, else by its key.
+// watermark when the source says when t was created, else (or when the source has ids: Keyed) by its key.
 func (s State) Old(t model.Task) bool {
-	if t.Created.IsZero() {
+	if s.Keyed || t.Created.IsZero() {
 		return s.Imported[t.Key]
 	}
 	return !s.Watermark.IsZero() && !t.Created.After(s.Watermark)

@@ -102,6 +102,7 @@ type setup struct {
 	db      q.DBTX // the write gate's entitlement reads; the pool when nil
 	limits  bool
 	funnel  importapi.Activator
+	puller  importapi.Puller
 }
 
 // withGate runs the runner on a gate over the engine.
@@ -142,7 +143,7 @@ func newEnv(t *testing.T, opts ...option) *env {
 	if s.limits {
 		d.Limits = ratelimit.New(e.clk.now)
 	}
-	d.Funnel = s.funnel
+	d.Funnel, d.Microsoft = s.funnel, s.puller
 	e.h = router.New(router.Deps{Sessions: e.sessions, Imports: d})
 	e.user, e.ws, e.tok = e.newUser()
 	e.other, e.ows, e.otherTok = e.newUser()

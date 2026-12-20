@@ -753,6 +753,55 @@ func TestCalendarBasesRefusedInProd(t *testing.T) {
 	}
 }
 
+func TestMicrosoft(t *testing.T) {
+	base := func(kv ...string) map[string]string {
+		m := map[string]string{"DATABASE_URL": "postgres://x"}
+		for i := 0; i < len(kv); i += 2 {
+			m[kv[i]] = kv[i+1]
+		}
+		return m
+	}
+	cfg, err := Load(env(base()))
+	if err != nil || cfg.Microsoft.On() {
+		t.Fatalf("without keys: on = %v, err = %v", cfg.Microsoft.On(), err)
+	}
+	for _, half := range []string{"TP_MICROSOFT_CLIENT_ID", "TP_MICROSOFT_CLIENT_SECRET"} {
+		if _, err := Load(env(base(half, "x-secret"))); err == nil || !strings.Contains(err.Error(), "TP_MICROSOFT_CLIENT_ID and TP_MICROSOFT_CLIENT_SECRET") || strings.Contains(err.Error(), "x-secret") {
+			t.Errorf("only %s: err = %v", half, err)
+		}
+	}
+	cfg, err = Load(env(base("TP_MICROSOFT_CLIENT_ID", "app", "TP_MICROSOFT_CLIENT_SECRET", "hush",
+		"TP_MICROSOFT_AUTH_BASE", "http://127.0.0.1:9/auth/", "TP_MICROSOFT_GRAPH_BASE", "http://127.0.0.1:9/graph")))
+	if err != nil {
+		t.Fatal(err)
+	}
+	if m := cfg.Microsoft; !m.On() || m.ClientID != "app" || m.ClientSecret != "hush" || m.AuthBase != "http://127.0.0.1:9/auth" || m.GraphBase != "http://127.0.0.1:9/graph" {
+		t.Fatalf("Microsoft = %v", m)
+	}
+	if _, isSignIn := cfg.OAuth["microsoft"]; isSignIn {
+		t.Fatal("Microsoft must not become a sign-in provider")
+	}
+	js, err := json.Marshal(cfg)
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, s := range []string{string(js), fmt.Sprintf("%v", cfg), fmt.Sprintf("%+v", cfg), fmt.Sprintf("%#v", cfg), fmt.Sprintf("%s", cfg.Microsoft)} {
+		if strings.Contains(s, "hush") {
+			t.Fatalf("the secret is printed: %s", s)
+		}
+	}
+	for _, k := range []string{"TP_MICROSOFT_AUTH_BASE", "TP_MICROSOFT_GRAPH_BASE"} {
+		prod := prodEnv(t)
+		prod[k] = "https://fake.example"
+		if _, err := Load(env(prod)); err == nil || !strings.Contains(err.Error(), k) {
+			t.Errorf("%s in prod: err = %v", k, err)
+		}
+		if _, err := Load(env(base(k, "ftp://x"))); err == nil || !strings.Contains(err.Error(), k) {
+			t.Errorf("%s not http: err = %v", k, err)
+		}
+	}
+}
+
 func TestSESAllOrNone(t *testing.T) {
 	want := "TP_SES_REGION, TP_SES_ACCESS_KEY_ID and TP_SES_SECRET_ACCESS_KEY: set all three or none"
 	for _, m := range []map[string]string{
