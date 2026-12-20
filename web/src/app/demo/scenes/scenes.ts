@@ -2,7 +2,7 @@ import { create } from "@bufbuild/protobuf";
 import { AttachmentKind, AttachmentSchema, EntityKind, ListKind, Op, ScheduleKind, TaskSchema, TaskStatus, TemperatureUnit, UploadState, WeatherMode, type List, type Task } from "../../../lib/core/pb/todopia/sync/v1/entities_pb";
 import { MutationSchema, type Mutation, type Snapshot } from "../../../lib/core/pb/todopia/sync/v1/sync_pb";
 import { uuidv7 } from "../../../lib/core/id";
-import type { Run, Summary } from "../../../lib/imports/client";
+import type { ImportSource, Run, Summary } from "../../../lib/imports/client";
 import type { SyncEngine } from "../../../lib/sync";
 import { themeById } from "../../../lib/ui/themes/catalog";
 import { named, type Stage } from "./stage";
@@ -82,19 +82,26 @@ function forecast() {
   };
 }
 
-/** The week that comes out of the visitor's TickTick: taken out of the seed, so what the preview counts is what arrives. */
+/** The week that comes out of the visitor's old app: taken out of the seed, so what the preview counts is what arrives. */
 const backup: { lists: List[]; tasks: Task[] } = { lists: [], tasks: [] };
 
-/** An account with nothing in it yet; a backup holds no covers and no goals, so neither does what comes back. */
-function emptied(s: Snapshot) {
+/**
+ * An account with nothing in it yet; a backup holds no covers and no goals, so neither does what comes back. Todoist's
+ * files (`done` false) hold no completed task either.
+ */
+function emptied(s: Snapshot, done: boolean) {
   const inbox = s.lists.filter((l) => l.kind === ListKind.INBOX);
   backup.lists = s.lists.filter((l) => l.kind !== ListKind.INBOX);
-  backup.tasks = s.tasks.map((t) => create(TaskSchema, { ...t, cover: undefined, goalId: "", goalSortKey: "" }));
+  const closed = new Set(done ? [] : s.tasks.filter((t) => t.status === TaskStatus.DONE).map((t) => t.id));
+  backup.tasks = s.tasks
+    .filter((t) => !closed.has(t.id) && !closed.has(t.parentTaskId))
+    .map((t) => create(TaskSchema, { ...t, cover: undefined, goalId: "", goalSortKey: "" }));
   Object.assign(s, { lists: inbox, tasks: [], goals: [], goalCheckins: [], calendarAccounts: [], externalCalendars: [], externalEvents: [] });
 }
 
+/** As the server counts (`imports/plan/summary.go`): a subtask is also one of the open or done. */
 function summary(): Summary {
-  const is = (status: TaskStatus) => backup.tasks.filter((t) => !t.parentTaskId && t.status === status).length;
+  const is = (status: TaskStatus) => backup.tasks.filter((t) => t.status === status).length;
   return {
     rows: backup.tasks.length,
     already_imported: 0,
@@ -109,7 +116,7 @@ function summary(): Summary {
   };
 }
 
-const imported = (): Run => ({ id: uuidv7(), source: "ticktick", started_at: new Date().toISOString(), finished_at: new Date().toISOString(), undone_at: null, summary: summary() });
+const imported = (app: ImportSource): Run => ({ id: uuidv7(), source: `${app}_file`, started_at: new Date().toISOString(), finished_at: new Date().toISOString(), undone_at: null, summary: summary() });
 
 /** The server resets the devices after an import; here the rows come in at once, parents first. */
 function arrive(engine: SyncEngine) {
@@ -117,6 +124,61 @@ function arrive(engine: SyncEngine) {
   const tasks = [...backup.tasks].sort((a, b) => Number(!!a.parentTaskId) - Number(!!b.parentTaskId));
   engine.mutate([...backup.lists.map((l) => row(l.id, EntityKind.LIST, { case: "list", value: l })), ...tasks.map((t) => row(t.id, EntityKind.TASK, { case: "task", value: t }))]);
 }
+
+/** An empty account, the backup `name` dropped on the real import, and the week is there. */
+const importing = (app: ImportSource, name: string): Scene => ({
+  // Yesterday is all done: only TickTick's file has it.
+  from: app === "ticktick" ? -1 : 0,
+  offers: ["import.open"],
+  seed: (s) => emptied(s, app === "ticktick"),
+  async imports(path) {
+    if (path.endsWith("/runs")) return { runs: [] };
+    await new Promise((done) => setTimeout(done, 420));
+    return path.endsWith("/preview") ? summary() : imported(app);
+  },
+  async ready(s) {
+    s.key("k", { mod: true });
+    await s.see(() => document.querySelector("[role=dialog] input, [role=combobox]"));
+    await s.type("import from", 0);
+    await s.see(() => named('[role=option][aria-selected="true"]', "Import from…"));
+    s.key("Enter");
+    (await s.see(() => named("[role=radio], button", app === "ticktick" ? "TickTick" : "Todoist", dialog()))).click();
+    await s.see(() => named("button", "Choose file…"));
+  },
+  async play(s, _mod, engine) {
+    s.step(0);
+    const zone = (await s.see(() => named("button", "Choose file…"))).getBoundingClientRect();
+    const file = new File(["backup"], name);
+    s.carry(file.name);
+    await s.wait(250);
+    s.zoom(zone, 1.6, 520);
+    await s.glide(zone.x + zone.width * 0.42, zone.y + zone.height * 0.45, 950);
+    s.file("dragover", file);
+    await s.wait(420);
+    s.file("drop", file);
+    s.carry();
+    // The preview's own button: the settings' nav has an Import too.
+    const go = await s.see(() => named("button", "Choose another file")?.parentElement?.querySelector("button"));
+    // The preview's lines, the Import under them; a phone looks at their beginning.
+    const lines = go.getBoundingClientRect();
+    s.zoom({ x: zone.x + zone.width / 2, y: lines.y + 20 }, 1.6, 340, lines.x + 165);
+    s.step(1);
+    await s.wait(1500);
+    await s.click(go, { ms: 550 });
+    await s.see(() => named("h4", "Imported"));
+    await s.wait(750);
+    s.step(2);
+    s.zoom();
+    s.look(430);
+    s.key("Escape");
+    await s.glide(innerWidth * 0.6, innerHeight + 40, 450);
+    arrive(engine);
+    await s.wait(1900);
+    await s.away(100);
+    await s.wait(300);
+  },
+
+});
 
 /** The theme the scene puts on: the landing names the season's (`src/landing/season.ts`). */
 const SEASONAL = themeById(new URLSearchParams(location.hash.slice(1)).get("to") ?? "") ?? themeById("christmas")!;
@@ -424,54 +486,6 @@ export const SCENES = {
     },
   },
 
-  // An empty account, the backup dropped on the import, and the week is there.
-  ticktick: {
-    from: -1,
-    offers: ["import.open"],
-    seed: emptied,
-    async imports(path) {
-      if (path.endsWith("/runs")) return { runs: [] };
-      await new Promise((done) => setTimeout(done, 420));
-      return path.endsWith("/preview") ? summary() : imported();
-    },
-    async ready(s) {
-      s.key("k", { mod: true });
-      await s.see(() => document.querySelector("[role=dialog] input, [role=combobox]"));
-      await s.type("import from ticktick", 0);
-      await s.see(() => named('[role=option][aria-selected="true"]', "Import from TickTick…"));
-      s.key("Enter");
-      await s.see(() => named("button", "Choose file…"));
-    },
-    async play(s, _mod, engine) {
-      s.step(0);
-      const zone = (await s.see(() => named("button", "Choose file…"))).getBoundingClientRect();
-      const file = new File(["backup"], "TickTick-backup.csv", { type: "text/csv" });
-      s.carry(file.name);
-      await s.wait(250);
-      s.zoom(zone, 1.6, 520);
-      await s.glide(zone.x + zone.width * 0.42, zone.y + zone.height * 0.45, 950);
-      s.file("dragover", file);
-      await s.wait(420);
-      s.file("drop", file);
-      s.carry();
-      // The preview's own button: the settings' nav has an Import too.
-      const go = await s.see(() => named("button", "Choose another file")?.parentElement?.querySelector("button"));
-      // A phone looks at the beginning of the lines, the Import under them.
-      s.zoom(zone, 1.6, 340, go.getBoundingClientRect().x + 165);
-      s.step(1);
-      await s.wait(1500);
-      await s.click(go, { ms: 550 });
-      await s.see(() => named("h4", "Imported"));
-      await s.wait(750);
-      s.step(2);
-      s.zoom();
-      s.look(430);
-      s.key("Escape");
-      await s.glide(innerWidth * 0.6, innerHeight + 40, 450);
-      arrive(engine);
-      await s.wait(1900);
-      await s.away(100);
-      await s.wait(300);
-    },
-  },
+  ticktick: importing("ticktick", "TickTick-backup.csv"),
+  todoist: importing("todoist", "Todoist_backup.zip"),
 } satisfies Record<string, Scene> as Record<string, Scene>;

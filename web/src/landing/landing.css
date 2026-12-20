@@ -819,6 +819,13 @@ section.chapter-left > .lead {
   transition: opacity 160ms ease;
 }
 
+/* All nine in one row on a tablet on its side. */
+@media (min-width: 768px) and (max-width: 1119px) {
+  .fx-tabs [role="tab"] {
+    padding-inline: 9px;
+  }
+}
+
 /* The app's own line icons (`src/lib/ui/icons.ts`' grid and stroke); Google's is its own mark, in its colours. */
 .fx-tabs svg:not(.mark) {
   fill: none;
@@ -1423,7 +1430,7 @@ section.chapter-left > .lead {
   /* None between the tabs, where one reads as dirt. */
   mask-image:
     linear-gradient(to bottom, transparent 0%, transparent 22%, #000 52%, #000 100%),
-    linear-gradient(to right, #000 23%, transparent 25%, transparent 75%, #000 77%);
+    linear-gradient(to right, #000 20%, transparent 22%, transparent 78%, #000 80%);
   mask-composite: intersect;
 }
 
@@ -1888,6 +1895,7 @@ section.chapter-left > .lead {
   height: 750px;
   border: 0;
   opacity: 0;
+  pointer-events: none; /* a scene that fades out lies over the next one: the press is the next one's */
   transform-origin: 0 0; /* placed and zoomed by `features.ts` */
   transition:
     opacity 300ms ease-out,
@@ -1896,6 +1904,7 @@ section.chapter-left > .lead {
 
 .demo iframe.on {
   opacity: 1;
+  pointer-events: auto;
 }
 
 /* A phone's window before the app is there. */

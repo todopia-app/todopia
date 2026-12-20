@@ -218,6 +218,9 @@ test("⌘K Hide night hours folds the demo's night in memory, without the server
     await palette.getByRole("option", { name: new RegExp(`^${title}`) }).click();
     await expect(palette).toHaveCount(0);
   };
+  // The demo opens with its night hidden.
+  await expect(body).toHaveClass(collapsed);
+  await run("Show night hours");
   await expect(body).not.toHaveClass(collapsed);
   await run("Hide night hours");
   await expect(body).toHaveClass(collapsed);
@@ -252,6 +255,12 @@ test("a real account's device data is untouched by a demo session", async ({ pag
   expect(dbs).not.toContain("todopia-blobs");
 });
 
+const imported = async (p: Page) => {
+  await expect(card(p, "Team meeting")).toBeVisible();
+  await expect(p.getByRole("button", { name: "Prepare the presentation" }).first()).toBeVisible();
+  await expect(p.getByRole("dialog")).toHaveCount(0);
+};
+
 // The scenes of the landing's Features (`src/app/demo/scenes`): each plays to its end in the app as it is. A change of the app
 // that moves what a scene presses fails here.
 for (const [scene, left] of Object.entries({
@@ -269,10 +278,11 @@ for (const [scene, left] of Object.entries({
   },
   google: (p: Page) => expect(calendar(p).getByText("School concert")).toBeVisible(),
   // What the preview counted is what came in, and the settings are closed over it.
-  ticktick: async (p: Page) => {
-    await expect(card(p, "Team meeting")).toBeVisible();
-    await expect(p.getByRole("button", { name: "Prepare the presentation" }).first()).toBeVisible();
-    await expect(p.getByRole("dialog")).toHaveCount(0);
+  ticktick: imported,
+  todoist: async (p: Page) => {
+    await imported(p);
+    // Its files hold no completed task.
+    await expect(calendar(p).getByRole("checkbox", { checked: true })).toHaveCount(0);
   },
 })) {
   test(`the ${scene} scene plays to its end, with nothing sent to the server`, async ({ page }) => {

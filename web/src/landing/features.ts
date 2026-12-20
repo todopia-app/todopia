@@ -13,7 +13,7 @@ import { settleOn } from "./settle";
 import { whenStill } from "./still";
 
 /** The tabs in their order, and how long each scene plays, a moment over: the light that fills its tab, whose end brings the next one. */
-const SCENES = { plan: 12_200, goals: 10_100, shortcuts: 9850, covers: 8550, weather: 7750, tasks: 10_500, google: 8750, ticktick: 9000 };
+const SCENES = { plan: 12_200, goals: 10_100, shortcuts: 9850, covers: 8550, weather: 7750, tasks: 10_500, google: 8750, ticktick: 9000, todoist: 9000 };
 type SceneId = keyof typeof SCENES;
 const ORDER = Object.keys(SCENES) as SceneId[];
 const isScene = (id: string | undefined): id is SceneId => id !== undefined && Object.hasOwn(SCENES, id);

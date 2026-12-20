@@ -24,6 +24,16 @@ test.beforeAll(async ({ browser }) => {
 // the real app framed in the hero, every theme a link into the frame's hash, and a lazy-loaded
 // Three.js mascot above the headline isolated from the app bundle.
 
+/** The page has come to rest: it glides to the demo by itself (`src/landing/settle.ts`). */
+const atRest = (page: Page) =>
+  expect
+    .poll(() => page.evaluate(async () => {
+      const y = window.scrollY;
+      await new Promise((done) => setTimeout(done, 400));
+      return window.scrollY === y;
+    }))
+    .toBe(true);
+
 test("the landing frames the live demo and lazily mounts the 3D hero mascot", async ({ page }) => {
   await page.setViewportSize({ width: 1440, height: 900 });
   const errors: string[] = [];
@@ -297,7 +307,10 @@ test("Olive mascot activates on swatch click and handles magnetic oil orbs, crue
 
   await page.getByRole("link", { name: "Olive", exact: true }).click();
   await expect(demo.locator("html")).toHaveAttribute("data-theme", "olive");
+  await atRest(page);
   await mascot.scrollIntoViewIfNeeded();
+  await expect(mascot).toHaveAttribute("data-mascot-theme", "olive");
+  await atRest(page);
 
   const box = (await mascot.boundingBox())!;
   // Empty area in the wide Olive canvas keeps the default cursor and does not grab the mascot. Below and right of the
@@ -587,7 +600,6 @@ test("a phone gets the screenshot first, then the live app under a cover once it
     if (r.url().includes("/assets/mascot-theme-")) themeChunks.push(r.url());
   });
   await page.goto("/");
-  await expect(page.locator(".demo iframe")).toHaveCount(0);
   const phoneShot = page.getByRole("img", { name: /A week in todopia/ });
   await expect(phoneShot).toBeVisible();
   await expect(phoneShot).toHaveAttribute("fetchpriority", "high");
@@ -605,6 +617,13 @@ test("a phone gets the screenshot first, then the live app under a cover once it
   await page.locator(".demo").scrollIntoViewIfNeeded();
   await expect(page.locator(".demo iframe.on")).toBeVisible({ timeout: 15000 });
   await expect(page.locator(".demo iframe.on")).toHaveCSS("opacity", "1");
+  // The app waited for the page: it stands on the first screen, so it would load with it.
+  const late = await page.evaluate(() => {
+    const [nav] = performance.getEntriesByType("navigation") as PerformanceNavigationTiming[];
+    const frame = performance.getEntriesByType("resource").find((e) => (e as PerformanceResourceTiming).initiatorType === "iframe")!;
+    return frame.startTime - nav!.loadEventStart;
+  });
+  expect(late).toBeGreaterThanOrEqual(0);
 });
 
 test("desktop loads the default 3D mascot first and background-preloads the remaining theme chunks", async ({
@@ -650,7 +669,7 @@ test("the demo's tabs: the live app plays the picked one and goes on from it, an
   const features = page.locator("[data-features]");
   const tab = (name: string) => features.getByRole("tab", { name, exact: true });
   const stage = features.locator("[data-stage]");
-  await expect(features.getByRole("tab")).toHaveText(["Plan", "Goals", "Shortcuts", "Covers", "Weather", "Tasks", "Google Calendar", "TickTick import"]);
+  await expect(features.getByRole("tab")).toHaveText(["Plan", "Goals", "Shortcuts", "Covers", "Weather", "Tasks", "Google Calendar", "TickTick import", "Todoist import"]);
   await stage.evaluate((el) => el.scrollIntoView({ block: "center", behavior: "instant" }));
 
   // A picked tab brings the whole window into view, its tabs with it, and lights it until Esc.
@@ -673,10 +692,11 @@ test("the demo's tabs: the live app plays the picked one and goes on from it, an
   await page.keyboard.press("ArrowLeft");
   await expect(tab("Plan")).toHaveAttribute("aria-selected", "true");
   await expect(tab("Plan")).toBeFocused();
+  await expect(stage.locator("iframe.on")).toHaveAttribute("src", /scene=plan&/, { timeout: 15000 });
   await expect(app.locator(".scene-cursor")).toBeAttached({ timeout: 15000 });
 
-  // The press that takes the app is also the app's own: it opens the goal.
-  await app.getByText("Read 24 books").first().click();
+  // The press that takes the app is also the app's own, with the scene before it still fading out: it opens the goal.
+  await app.getByText("Read 24 books").first().click({ delay: 70 });
   await expect(features.locator(".demo")).toHaveClass(/\bengaged\b/);
   // What is under it says so, with the way to keep it.
   const yours = features.locator("[data-caption=yours]");
@@ -712,6 +732,8 @@ test("the demo's tabs go on by themselves on the screen, never scroll the page, 
   await centre();
   // A pointer that only rests on the window holds nothing.
   await page.mouse.move(720, 450);
+  await expect(page.locator("[data-features]")).toHaveClass(/\bplaying\b/, { timeout: 15000 });
+  await atRest(page);
   const y = await page.evaluate(() => window.scrollY);
   await expect(tab("Goals")).toHaveAttribute("aria-selected", "true", { timeout: 30_000 });
   expect(await page.evaluate(() => window.scrollY)).toBe(y);
