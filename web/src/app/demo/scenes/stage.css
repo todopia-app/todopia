@@ -105,17 +105,22 @@
 }
 
 /* The AI block's cards: they glide to their new places and come in as if put there; the rest of the app stands still. */
-:root[data-scene="assistant"]::view-transition-group(*) {
+/* Only the cards are pictures while they move: the app around them stays itself, so a press on it meanwhile works (`data-alone`
+   outlives the scene, which that very press ends). */
+:root[data-alone] {
+  view-transition-name: none;
+}
+
+:root[data-alone]::view-transition {
+  pointer-events: none;
+}
+
+:root[data-alone]::view-transition-group(*) {
   animation-duration: 520ms;
   animation-timing-function: cubic-bezier(0.22, 1, 0.36, 1);
 }
 
-:root[data-scene="assistant"]::view-transition-old(root),
-:root[data-scene="assistant"]::view-transition-new(root) {
-  animation: none;
-}
-
-:root[data-scene="assistant"]::view-transition-new(*):only-child {
+:root[data-alone]::view-transition-new(*):only-child {
   animation: ask-in 420ms cubic-bezier(0.22, 1, 0.36, 1) both;
 }
 

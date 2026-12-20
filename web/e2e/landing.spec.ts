@@ -720,7 +720,7 @@ test("the demo's tabs: the live app plays the picked one and goes on from it, an
   await expect(app.locator("html")).toHaveAttribute("data-theme", "forest");
   await tab("Covers").click();
   await expect(stage.locator("iframe.on")).toHaveAttribute("src", /scene=covers&theme=forest(&|$)/, { timeout: 15000 });
-  await expect(page.locator("#features").getByRole("link", { name: "See how" })).toHaveAttribute("href", "/ai");
+  await expect(page.locator("#assistant").getByRole("link", { name: "Connect yours in a minute" })).toHaveAttribute("href", "/ai");
 });
 
 test("the demo's tabs go on by themselves on the screen, never scroll the page, and stand still with reduced motion", async ({ page }) => {
@@ -1128,7 +1128,7 @@ test("the AI block sets a goal, puts its steps on the calendar and opens its pag
   await expect(story.locator("[data-part=did] li:not(.sub)")).toHaveCount(4);
   await expect(story.locator("[data-part=did] li.sub")).toHaveCount(6);
   await expect(app.getByRole("heading", { name: "Open my online shop" })).toBeVisible();
-  await expect(app.getByText("Pick one thing to sell").first()).toBeVisible();
+  await expect(app.locator('[aria-labelledby="goal-page-title"]').getByText("Pick one thing to sell")).toBeVisible();
   // What it opened took no focus: the keys are still the page's.
   await expect(block.getByRole("tab", { name: "Set a goal" })).toBeFocused();
 
