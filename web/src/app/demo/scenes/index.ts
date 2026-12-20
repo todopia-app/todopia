@@ -88,8 +88,11 @@ export function openScene(id: string): DemoScene | undefined {
         // From now on the visitor's pointer and keys pass over it, as over any scene, until a press takes it.
         playing = true;
         asked = asked
-          .then(() => hands!.undo())
-          .then(() => (id ? hands!.ask(id, (did) => tell({ asked: id, did })) : undefined))
+          .then(() => hands!)
+          .then(async (h) => {
+            await h.undo();
+            if (id) await h.ask(id, (did) => tell({ asked: id, did }));
+          })
           .then(() => tell({ asked: id, done: true }))
           .catch((err: unknown) => {
             if (!(err instanceof Stopped)) throw err;

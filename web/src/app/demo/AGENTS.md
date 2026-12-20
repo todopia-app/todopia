@@ -39,7 +39,7 @@ demo week on every visit.
   `stage.ts`: the pointer and the keys, sent as the events a visitor's would be; what a browser does only for a real press
   (pointer capture, focus, click) is done there, and a focus or a reveal never scrolls the landing. `scenes.ts`: what each
   scene does, finding what it presses by its accessible name. `photos.json`: two real answers of Unsplash's search. A
-  visitor's own press stops the scene and leaves the app to them. `assistant.ts` is the landing's AI block (`hands` in place of
+  visitor's own press stops the scene and leaves the app to them. `assistant.ts` (a chunk of its own, the hero never loads it) is the landing's AI block (`hands` in place of
   `play`): it changes the calendar through the engine as an assistant's tools do, the cards glide (view transitions), and it takes
   its changes back. `days` in a scene: the calendar alone, that many days, the lists put away (`demoCalendarAlone`).
 **Tests:** `e2e/demo.spec.ts` plays every scene to its end; `seed.test.ts`, `storage.test.ts`, `account.test.ts`, `view.test.ts`; `e2e/demo.spec.ts` (no account, no request to `/api` or `/sync`, drawing a task, `#theme=`

@@ -5,7 +5,7 @@ import { uuidv7 } from "../../../lib/core/id";
 import type { ImportSource, Run, Summary } from "../../../lib/imports/client";
 import type { SyncEngine } from "../../../lib/sync";
 import { themeById } from "../../../lib/ui/themes/catalog";
-import { assistantHands, assistantSeed, type Did } from "./assistant";
+import type { Did } from "./assistant";
 import { named, type Stage } from "./stage";
 
 // What each scene does, in the owner's order (2026-12-19). `from`: the calendar's left day, from today, so the same tasks
@@ -25,7 +25,7 @@ export interface Scene {
   /** `mod`: the key on the visitor's keyboard. */
   play?(s: Stage, mod: string, engine: SyncEngine): Promise<void>;
   /** In place of `play`: the page asks, the app changes (the AI block). */
-  hands?(s: Stage, engine: SyncEngine): { ask(ask: string, did: (d: Did) => void): Promise<void>; undo(): Promise<void> };
+  hands?(s: Stage, engine: SyncEngine): Promise<{ ask(ask: string, did: (d: Did) => void): Promise<void>; undo(): Promise<void> }>;
 }
 
 export const PICTURE_URL = "https://images.unsplash.com/photo-1653580978823-2f087049fa04?w=1600&h=900&fit=crop&q=80&fm=jpg";
@@ -496,14 +496,16 @@ export const SCENES = {
   assistant: {
     from: 1,
     days: 3,
-    seed: assistantSeed,
+    // No calendar events (an assistant cannot see them) and no long morning task, half above the window.
+    seed: (s) => void Object.assign(s, { externalEvents: [], tasks: s.tasks.filter((t) => t.title !== "Finish one thing") }),
     async ready(s) {
       // `stage.css`, now that a phone's calendar is open.
       document.documentElement.dataset.alone = "";
       // Under the days and the all-day lane.
       await bring(s, "Walk without my phone", (await s.see(() => document.querySelector(".ribbon .lanes"))).getBoundingClientRect().bottom + 12);
     },
-    hands: assistantHands,
+    // Its own chunk: the hero's demo never needs it.
+    hands: async (s, engine) => (await import("./assistant")).assistantHands(s, engine),
   },
 
   ticktick: importing("ticktick", "TickTick-backup.csv"),

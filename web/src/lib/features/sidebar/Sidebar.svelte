@@ -308,7 +308,7 @@
         if (list.clientHeight > 0) viewport = list.clientHeight;
         // WebKit owes the caret of the cleared field a scroll, which would take the list to its top a frame later: focused
         // anew without one, it owes none.
-        const caret = list.querySelector<HTMLInputElement>(".head-search input:focus");
+        const caret = list.querySelector<HTMLElement>("input:focus");
         caret?.blur();
         list.scrollTop = scrollTop;
         caret?.focus({ preventScroll: true });
@@ -1013,7 +1013,7 @@
         <header class="head compact">
           <h2 class="sr-only">{title}</h2>
           <!-- A letter typed into a field out of view: WebKit moves the list to it first, so the place is kept before. -->
-          <div class="head-search" onfocusin={() => (beforeField = scrollTop)} onbeforeinput={() => !searching && scrollTop > headHeight && (beforeField = scrollTop)}>
+          <div class="head-search" onfocusin={() => (beforeField = scrollTop)} onbeforeinput={() => scrollTop > headHeight && (beforeField = scrollTop)}>
             <SearchField
               bind:this={field}
               bind:value={() => query, setQuery}

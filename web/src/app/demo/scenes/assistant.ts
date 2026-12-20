@@ -2,7 +2,7 @@ import { create } from "@bufbuild/protobuf";
 import { tick } from "svelte";
 import { uuidv7 } from "../../../lib/core/id";
 import { EntityKind, Op } from "../../../lib/core/pb/todopia/sync/v1/entities_pb";
-import { MutationSchema, type Mutation, type Snapshot } from "../../../lib/core/pb/todopia/sync/v1/sync_pb";
+import { MutationSchema, type Mutation } from "../../../lib/core/pb/todopia/sync/v1/sync_pb";
 import { atWallTime, deviceZone, isoDate, localDay, nowInstant } from "../../../lib/core/time";
 import { createGoal } from "../../../lib/model/goal-edit";
 import { scheduleOf, setSchedule, type Schedule } from "../../../lib/model/schedule";
@@ -60,11 +60,6 @@ export const ASKS: Record<string, readonly Change[]> = {
 
 /** What `goal` sets before its steps, which are then on it: the goal's page opens once they stand. */
 export const GOAL = { title: "Open my online shop", color: "purple", unit: "orders", startValue: 0, targetValue: 10, milestones: [1, 5], days: 90 } as const;
-
-/** No calendar events (it cannot see them) and no long morning task, half above the window. */
-export function assistantSeed(s: Snapshot): void {
-  Object.assign(s, { externalEvents: [], tasks: s.tasks.filter((t) => t.title !== "Finish one thing") });
-}
 
 /** What was done, as the card says it: "Haircut", "Mon 17:00". */
 export interface Did {

@@ -1,18 +1,22 @@
 import { readFileSync } from "node:fs";
 import { resolve } from "node:path";
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 import { ScheduleKind } from "../../../lib/core/pb/todopia/sync/v1/entities_pb";
 import { instantOf, instantOfMs, localDay, minuteOfDay, parseIsoDate } from "../../../lib/core/time";
 import { DEMO_USER_ID, DEMO_WORKSPACE_ID, demoSnapshot } from "../seed";
-import { ASKS, GOAL, assistantSeed } from "./assistant";
+import { ASKS, GOAL } from "./assistant";
 
 // The AI block's requests (`src/landing/assistant.ts`) against the demo they change: what they move is there, and what comes out
 // is a plan a person could keep.
+// The scenes read the season's theme off the address.
+vi.stubGlobal("location", { hash: "" });
+const { SCENES } = await import("./scenes");
+
 const ZONE = "Europe/Chisinau";
 const today = parseIsoDate("2026-11-24");
 const snap = () => {
   const s = demoSnapshot({ zone: ZONE, userId: DEMO_USER_ID, workspaceId: DEMO_WORKSPACE_ID, today, now: instantOfMs(Date.parse("2026-11-24T07:20:00Z")) });
-  assistantSeed(s);
+  SCENES.assistant!.seed!(s);
   return s;
 };
 
