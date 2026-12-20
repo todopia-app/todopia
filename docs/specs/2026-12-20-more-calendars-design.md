@@ -2,7 +2,7 @@
 
 Asked for by the owner on 2026-12-20: people who live in Outlook or iCloud see none of their meetings in todopia, which
 shows only Google Calendar.
-**Status:** draft, waiting for the owner's approval. Nothing is built.
+**Status:** approved by the owner on 2026-12-20. Nothing is built yet; §8 still has to be checked on live accounts.
 It extends [External calendars](2026-11-27-external-calendars-design.md) ("the first spec" below), whose behaviour holds
 here unless this document says otherwise, and replaces its §12 (Apple Calendar, later readers).
 [ADR 0084](../adr/0084-more-calendar-providers.md) (proposed) amends ADR 0045.

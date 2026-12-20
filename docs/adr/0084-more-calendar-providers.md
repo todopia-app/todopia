@@ -1,7 +1,7 @@
 # ADR 0084 — More calendar providers
 
-- **Status:** Proposed (2026-12-20), with the [more calendars spec](../specs/2026-12-20-more-calendars-design.md);
-  accepted when the owner approves it. The number is settled at the merge.
+- **Status:** Accepted (the owner's approval of the [more calendars spec](../specs/2026-12-20-more-calendars-design.md),
+  2026-12-20).
 - **Amends:** [ADR 0045](0045-external-calendars.md), decisions 1 and 5.
 
 ## Context
