@@ -62,11 +62,12 @@ function anchor(): HTMLElement {
   return anchorEl;
 }
 
-async function setup(o: { photos?: ReturnType<typeof fakePhotos>; covered?: boolean; listTarget?: boolean } = {}) {
+/** `title`: the task's title, which the picker opens on; empty by default, so a test opens on the editorial grid as a list does. */
+async function setup(o: { photos?: ReturnType<typeof fakePhotos>; covered?: boolean; listTarget?: boolean; title?: string } = {}) {
   const engine = fakeEngine({
     reactive: true,
     lists: [list("l1", { kind: ListKind.INBOX, name: "Inbox", ...(o.listTarget ? { cover: cover({ photoId: "p101" }) } : {}) })],
-    tasks: [o.covered ? covered("t1", { title: "Swim" }, { photoId: "p101" }) : task("t1", { title: "Swim" })],
+    tasks: [o.covered ? covered("t1", { title: o.title ?? "" }, { photoId: "p101" }) : task("t1", { title: o.title ?? "" })],
   });
   const commands = createCommands(fakeContext(engine, { inboxId: () => "l1" }), createRegistry(commandDefs));
   const run = vi.spyOn(commands, "run");
@@ -81,6 +82,9 @@ async function setup(o: { photos?: ReturnType<typeof fakePhotos>; covered?: bool
 const input = () => document.querySelector<HTMLInputElement>('input[aria-label="Search photos"]')!;
 const tiles = () => [...document.querySelectorAll<HTMLButtonElement>("button.tile")];
 const note = () => document.querySelector(".picker .note")?.textContent;
+const missed = () => document.querySelector(".picker .missed")?.textContent;
+const enter = () => input().dispatchEvent(new KeyboardEvent("keydown", { key: "Enter", bubbles: true }));
+const none: PhotoResult<{ photos: Photo[]; totalPages: number }> = { ok: true, value: { photos: [], totalPages: 0 } };
 
 /** Sets the field's text as typing does (one `input` event). */
 function type(text: string) {
@@ -404,6 +408,189 @@ describe("CoverPicker", () => {
     times.sort((a, b) => a - b);
     await annotate(`median ${times[2]!.toFixed(1)} ms of [${times.map((t) => t.toFixed(1)).join(", ")}]`);
     expect(times[2]!).toBeLessThanOrEqual(16);
+  });
+});
+
+describe("CoverPicker opened on a task's title", () => {
+  const found = (q: string, n = 4): PhotoResult<{ photos: Photo[]; totalPages: number }> => ({ ok: true, value: { photos: pageOf(q, 1, n), totalPages: 1 } });
+
+  it("opens with the title in the field, selected and focused, and searches it at once: one request, the grid of its photos", async () => {
+    const s = await setup({ title: "Go for a walk" });
+    expect(input().value).toBe("Go for a walk");
+    expect(s.fake.searches.map((x) => [x.q, x.page])).toEqual([["Go for a walk", 1]]); // no debounce: sent as it mounts
+    await expect.poll(() => tiles().length).toBe(30);
+    expect(tiles()[0]!.getAttribute("aria-label")).toBe("Photo by Author 100: Go for a walk 1.0");
+    expect(missed()).toBeUndefined();
+    expect(s.fake.searches).toHaveLength(1);
+    await expect.poll(() => document.activeElement).toBe(input());
+    await expect.poll(() => [input().selectionStart, input().selectionEnd]).toEqual([0, "Go for a walk".length]);
+    // Typing replaces the whole title.
+    await userEvent.keyboard("sky");
+    expect(input().value).toBe("sky");
+  });
+
+  it("searches the title as the server takes it: links dropped, white space collapsed, cut to 100 runes whole", async () => {
+    const s = await setup({ title: "  Buy\n a   gift https://example.com/shop?x=1 \t today " });
+    expect(input().value).toBe("Buy a gift today");
+    expect(s.fake.searches.map((x) => x.q)).toEqual(["Buy a gift today"]);
+    await s.screen.unmount();
+    anchorEl?.remove();
+
+    const long = await setup({ title: "🙂".repeat(120) });
+    expect(Array.from(input().value)).toHaveLength(100);
+    expect(() => encodeURIComponent(input().value)).not.toThrow(); // no lone surrogate
+    expect(long.fake.searches.map((x) => x.q)).toEqual([input().value]);
+  });
+
+  it("opens as ever, empty and on the editorial grid, for an empty, one-character or link-only title", async () => {
+    for (const title of ["", "   ", "a", "я", "https://example.com/x"]) {
+      const s = await setup({ title });
+      expect(input().value, JSON.stringify(title)).toBe("");
+      expect(s.fake.searches.map((x) => x.q)).toEqual([""]);
+      await expect.poll(() => tiles().length).toBe(30);
+      expect(missed()).toBeUndefined();
+      await s.screen.unmount();
+      anchorEl?.remove();
+    }
+  });
+
+  it("a list's picker is unchanged: the field is empty and the first search is the editorial grid", async () => {
+    const s = await setup({ listTarget: true });
+    expect(input().value).toBe("");
+    expect(s.fake.searches.map((x) => x.q)).toEqual([""]);
+  });
+
+  it("a title with no photos loads the editorial grid under a quiet line, and keeps its text", async () => {
+    const s = await setup({ title: "Пойти погулять", photos: fakePhotos({ auto: false }) });
+    s.fake.searches[0]!.resolve(none);
+    await expect.poll(() => s.fake.searches.map((x) => x.q)).toEqual(["Пойти погулять", ""]); // the fallback follows at once
+    // While it loads, the panel already says what happened.
+    await expect.poll(() => [...document.querySelectorAll(".picker .note")].map((n) => n.textContent)).toEqual(["Nothing found for “Пойти погулять”", "Loading…"]);
+    s.fake.searches[1]!.resolve(found("", 6));
+    await expect.poll(() => tiles().length).toBe(6);
+    expect(missed()).toBe("Nothing found for “Пойти погулять”");
+    expect(document.querySelector('.picker [role="alert"]')).toBeNull();
+    expect(input().value).toBe("Пойти погулять");
+    // The line is above the grid; no empty panel at any moment.
+    expect(document.querySelector(".picker .missed")!.compareDocumentPosition(document.querySelector(".picker .grid")!) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    expect(s.fake.searches).toHaveLength(2);
+  });
+
+  it("the fallback is for the automatic search only: a search the person typed keeps the empty state", async () => {
+    const s = await setup({ title: "Пойти погулять", photos: fakePhotos({ auto: false }) });
+    s.fake.searches[0]!.resolve(none);
+    await expect.poll(() => s.fake.searches.length).toBe(2);
+    s.fake.searches[1]!.resolve(found("", 3));
+    await expect.poll(() => tiles().length).toBe(3);
+    type("zzz");
+    enter();
+    expect(missed()).toBeUndefined(); // a search of the person's own: the line is gone
+    s.fake.searches[2]!.resolve(none);
+    await expect.poll(note).toBe("No photos for “zzz”");
+    expect(missed()).toBeUndefined();
+    expect(s.fake.searches.map((x) => x.q)).toEqual(["Пойти погулять", "", "zzz"]); // no third request for it
+  });
+
+  it("typing the title's text away drops the line", async () => {
+    const s = await setup({ title: "Пойти погулять", photos: fakePhotos({ auto: false }) });
+    s.fake.searches[0]!.resolve(none);
+    await expect.poll(() => s.fake.searches.length).toBe(2);
+    s.fake.searches[1]!.resolve(found("", 3));
+    await expect.poll(missed).toBeDefined();
+    type("Пойти погулять!");
+    expect(missed()).toBeUndefined();
+  });
+
+  it("a failed title search says why and sends no second request", async () => {
+    const cases: [PhotoError, string][] = [
+      ["unavailable", "Photo search is busy, try again in a minute"],
+      ["network", "Photo search needs a connection"],
+      ["upstream", "Photo search failed"],
+    ];
+    for (const [error, text] of cases) {
+      const s = await setup({ title: "Go for a walk", photos: fakePhotos({ auto: false }) });
+      s.fake.searches[0]!.resolve({ ok: false, error });
+      await expect.poll(note).toBe(text);
+      await new Promise((r) => setTimeout(r, 30));
+      expect(s.fake.searches).toHaveLength(1);
+      expect(missed()).toBeUndefined();
+      expect(input().value).toBe("Go for a walk");
+      await s.screen.unmount();
+      anchorEl?.remove();
+    }
+  });
+
+  it("a failed fallback says why and sends no third request", async () => {
+    const s = await setup({ title: "Go for a walk", photos: fakePhotos({ auto: false }) });
+    s.fake.searches[0]!.resolve(none);
+    await expect.poll(() => s.fake.searches.length).toBe(2);
+    s.fake.searches[1]!.resolve({ ok: false, error: "rate_limited" });
+    await expect.poll(note).toBe("Photo search is busy, try again in a minute");
+    await new Promise((r) => setTimeout(r, 30));
+    expect(s.fake.searches).toHaveLength(2);
+    expect(missed()).toBeUndefined();
+  });
+
+  it("what the person types while the title's search is on its way wins over its late answer", async () => {
+    const s = await setup({ title: "Go for a walk", photos: fakePhotos({ auto: false }) });
+    type("sky");
+    enter();
+    const [title, sky] = s.fake.searches;
+    expect(title!.signal!.aborted).toBe(true);
+    sky!.resolve(found("sky", 2));
+    await expect.poll(() => tiles().length).toBe(2);
+    title!.resolve(found("Go for a walk", 7));
+    await new Promise((r) => setTimeout(r, 30));
+    expect(tiles()).toHaveLength(2);
+    expect(s.fake.searches).toHaveLength(2);
+  });
+
+  it("an empty title answer after the person began typing starts no fallback: their search follows", async () => {
+    const s = await setup({ title: "Go for a walk", photos: fakePhotos({ auto: false }) });
+    vi.useFakeTimers({ toFake: ["setTimeout", "clearTimeout"] });
+    type("se");
+    s.fake.searches[0]!.resolve(none);
+    for (let i = 0; i < 4; i++) await Promise.resolve();
+    expect(s.fake.searches.map((x) => x.q)).toEqual(["Go for a walk"]);
+    vi.advanceTimersByTime(400);
+    expect(s.fake.searches.map((x) => x.q)).toEqual(["Go for a walk", "se"]);
+  });
+
+  it("what the person types while the fallback is on its way wins over its late answer", async () => {
+    const s = await setup({ title: "Go for a walk", photos: fakePhotos({ auto: false }) });
+    s.fake.searches[0]!.resolve(none);
+    await expect.poll(() => s.fake.searches.length).toBe(2);
+    const fallback = s.fake.searches[1]!;
+    type("sky");
+    enter();
+    expect(fallback.signal!.aborted).toBe(true);
+    s.fake.searches[2]!.resolve(found("sky", 2));
+    await expect.poll(() => tiles().length).toBe(2);
+    fallback.resolve(found("", 9));
+    await new Promise((r) => setTimeout(r, 30));
+    expect(tiles().map((t) => t.getAttribute("aria-label"))).toEqual(["Photo by Author 100: sky 1.0", "Photo by Author 101: sky 1.1"]);
+    expect(missed()).toBeUndefined();
+  });
+
+  it("clearing the field while the title is being searched loads the editorial grid, not an empty panel", async () => {
+    const s = await setup({ title: "Go for a walk", photos: fakePhotos({ auto: false }) });
+    vi.useFakeTimers({ toFake: ["setTimeout", "clearTimeout"] });
+    type("");
+    vi.advanceTimersByTime(400);
+    expect(s.fake.searches.map((x) => x.q)).toEqual(["Go for a walk", ""]);
+    expect(s.fake.searches[0]!.signal!.aborted).toBe(true);
+    s.fake.searches[1]!.resolve(found("", 5));
+    vi.useRealTimers();
+    await expect.poll(() => tiles().length).toBe(5);
+  });
+
+  it("reads the title once: a rename while the picker is open leaves the field and the search alone", async () => {
+    const s = await setup({ title: "Go for a walk" });
+    await expect.poll(() => tiles().length).toBe(30);
+    await s.screen.rerender({ target: { kind: "task" as const, task: task("t1", { title: "Something else" }) } });
+    expect(input().value).toBe("Go for a walk");
+    await new Promise((r) => setTimeout(r, 30));
+    expect(s.fake.searches).toHaveLength(1);
   });
 });
 
