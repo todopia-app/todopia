@@ -297,6 +297,10 @@
   // The field scrolls with the tree, so reaching it (`⌘F`, or the engine showing a focused field) moves the list before
   // the first letter: `beforeField` is the offset it was left at, dropped once the person scrolls the field out of view.
   let beforeField: number | undefined;
+  // WebKit shows the field with the caret again a frame after the list got its place back, and the list is at its top:
+  // `givenBack` is that place for a moment, and a scroll away from it that soon is undone at once.
+  const GIVEN_BACK_MS = 100;
+  let givenBack: { top: number; until: number } | undefined;
   let hiddenBySearch = false;
   $effect(() => {
     const s = searching;
@@ -308,6 +312,7 @@
         if (list.clientHeight > 0) viewport = list.clientHeight;
         list.scrollTop = scrollTop;
         scrollTop = list.scrollTop;
+        givenBack = { top: scrollTop, until: performance.now() + GIVEN_BACK_MS };
       }
       hiddenBySearch = s;
     });
@@ -997,6 +1002,10 @@
     data-drop={drag.active === undefined ? undefined : indicator.kind === "none" || indicator.kind === "blocked" ? "none" : "ok"}
     onscroll={() => {
       if (!list || searching) return;
+      if (givenBack && list.scrollTop !== givenBack.top) {
+        if (performance.now() < givenBack.until) list.scrollTop = givenBack.top;
+        givenBack = undefined;
+      }
       scrollTop = list.scrollTop;
       if (scrollTop > headHeight) beforeField = undefined;
     }}
