@@ -1,4 +1,4 @@
-# ADR 0085 — The app shell's budget for more calendar providers
+# ADR 0086 — The app shell's budget for more calendar providers
 
 - **Status:** Accepted (the approved [more calendars spec](../specs/2026-12-20-more-calendars-design.md) §6 provides for a
   raise with its measured cost). Amends [ADR 0083](0083-budgets-landing-redesign.md) (the app shell, 209 KB) and §12.1 of
