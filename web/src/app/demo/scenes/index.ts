@@ -54,10 +54,10 @@ async function answer(url: URL, scene: Scene, playing: boolean): Promise<Respons
   return new Response(null, { status: 503 });
 }
 
-/** The covers of the cards and rows are there, or 1.5 s went by: the landing puts the app over its own picture, which has them. */
+/** The covers of the cards and rows and the top bar's mascot are there, or 1.5 s went by: the landing puts the app over its own picture, which has them. */
 async function covers(): Promise<void> {
   const urls = [...document.querySelectorAll<HTMLElement>('[style*="--cover-img"]')].map((e) => /url\("(.+)"\)/.exec(e.style.getPropertyValue("--cover-img"))?.[1]);
-  const all = [...new Set(urls)].map((src) => src && Object.assign(new Image(), { src }).decode());
+  const all = [...new Set([...urls, document.querySelector<HTMLImageElement>("[data-mascot-logo]")?.src])].map((src) => src && Object.assign(new Image(), { src }).decode());
   await Promise.race([Promise.allSettled(all), new Promise((ok) => setTimeout(ok, 1500))]);
 }
 

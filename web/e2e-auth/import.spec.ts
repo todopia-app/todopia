@@ -37,13 +37,13 @@ test("⌘K Import from TickTick or Todoist…: choose a backup, preview, import,
   await page.getByRole("combobox", { name: "Search or run a command" }).fill("Import from TickTick");
   await palette.getByRole("option", { name: "Import from TickTick or Todoist…" }).click();
   await expect(settings(page)).toBeVisible();
-  await expect(settings(page).getByText("Settings → Backup → Generate backup.")).toBeVisible();
+  await expect(settings(page).getByText("Generate backup")).toBeVisible();
 
   // The preview counts the file and writes nothing.
   await fileInput(page).setInputFiles(backup(today));
   await expect(settings(page).getByRole("heading", { name: "Preview" })).toBeVisible();
   const preview = settings(page).getByRole("group", { name: "Preview" });
-  await expect(preview).toContainText("Tasks");
+  await expect(preview).toContainText("32 tasks");
   await expect(preview).toContainText("15 open · 10 done · 3 won't do · 2 notes");
   await expect(preview).toContainText("New lists");
   await expect(preview).toContainText("Home, Home › Chores, Home › Garden, Work");
@@ -124,10 +124,10 @@ test("Settings → Import → Todoist: choose two projects, preview, import; the
   ];
   await accountSettings(page);
   await settings(page).getByRole("radio", { name: "Todoist" }).click();
-  await expect(settings(page).getByText("Settings → Backups → download the latest one.")).toBeVisible();
+  await expect(settings(page).getByText("Download the latest")).toBeVisible();
   await fileInput(page).setInputFiles(files);
   const preview = settings(page).getByRole("group", { name: "Preview" });
-  await expect(preview).toContainText("4 open");
+  await expect(preview).toContainText("4 tasks");
   await expect(preview).toContainText("Work, Work › Later");
   await expect(preview).toContainText("1 repeat whose next date the file does not say, kept as text in the description");
   await preview.getByRole("button", { name: "Import", exact: true }).click();
@@ -150,5 +150,5 @@ async function accountSettings(page: Page): Promise<void> {
   await page.keyboard.press(`${await modKey(page)}+k`);
   await page.getByRole("combobox", { name: "Search or run a command" }).fill("Import from TickTick");
   await page.locator('[data-overlay="palette"]').getByRole("option", { name: "Import from TickTick or Todoist…" }).click();
-  await expect(settings(page).getByText("Settings → Backup → Generate backup.")).toBeVisible();
+  await expect(settings(page).getByText("Generate backup")).toBeVisible();
 }

@@ -43,6 +43,7 @@ function fakeEngine(opts: { noWebGL?: boolean; software?: boolean } = {}): Fake 
     ready: () => onReady?.(),
     module: {
       isSoftwareWebGL: () => opts.software ?? false,
+      loadMascotTheme: async () => null,
       mountMascot3D: (container: HTMLElement, theme: string | null = null, ready?: () => void, options?: MascotMountOptions) => {
         f.mounts.push({ container, theme, options });
         onReady = ready;
@@ -186,12 +187,58 @@ describe("AppMascot", () => {
     const fake = fakeEngine();
     await render(AppMascot, { target, props: { sounds: true, lighting: "classic", loadEngine: () => Promise.resolve(fake.module) } });
     await vi.waitFor(() => expect(fake.mounts.length).toBe(1), { timeout: 5000 });
-    expect(logo()!.classList.contains("hidden")).toBe(false);
+    expect(logo()!.classList.contains("faded")).toBe(false);
     fake.ready();
     flushSync();
-    expect(logo()!.classList.contains("hidden")).toBe(true);
+    expect(logo()!.classList.contains("faded")).toBe(true);
     expect(fake.mounts[0]!.theme).toBe("dark");
     expect(fake.mounts[0]!.options).toMatchObject({ lighting: "classic", idleStopMs: 2000, powerPreference: "low-power" });
+  });
+
+  it("the demo's picture stands where the live mascot will, as large, and goes once that one is drawn", async () => {
+    const fake = fakeEngine();
+    await render(MascotSlot, {
+      target,
+      props: { on: true, sounds: true, lighting: "classic", theme: "midnight", still: true, load: () => Promise.resolve({ default: AppMascot }), loadEngine: () => Promise.resolve(fake.module) },
+    });
+    const picture = () => logo()!.getBoundingClientRect();
+    const before = picture();
+    expect(logo()!.getAttribute("src")).toBe("/landing/bar-midnight.webp");
+    await vi.waitFor(() => expect(fake.mounts.length).toBe(1), { timeout: 5000 });
+    // The engine is a fake here: a canvas of ours takes the live one's box.
+    const canvas = stage().appendChild(document.createElement("canvas")).getBoundingClientRect();
+    for (const side of ["left", "top", "width", "height"] as const) {
+      expect(picture()[side]).toBeCloseTo(before[side], 0);
+      expect(canvas[side]).toBeCloseTo(before[side], 0);
+    }
+    fake.ready();
+    flushSync();
+    expect(getComputedStyle(logo()!).opacity).toBe("1");
+    await vi.waitFor(() => expect(getComputedStyle(logo()!).opacity).toBe("0"), { timeout: 3000 });
+  });
+
+  it("the demo keeps its picture and its place without a GPU", async () => {
+    const fake = fakeEngine({ software: true });
+    await render(MascotSlot, {
+      target,
+      props: { on: true, sounds: true, lighting: "classic", theme: "dark", still: true, load: () => Promise.resolve({ default: AppMascot }), loadEngine: () => Promise.resolve(fake.module) },
+    });
+    const { width } = document.querySelector(".mascot-slot")!.getBoundingClientRect();
+    await vi.waitFor(() => expect(document.querySelector("[data-mascot-stage]")).toBeNull(), { timeout: 5000 });
+    expect(document.querySelector(".mascot-slot")!.getBoundingClientRect().width).toBe(width);
+    expect(logo()!.getAttribute("src")).toBe("/landing/bar-dark.webp");
+  });
+
+  it("the theme's mascot loads before the mount: the default's never shows first", async () => {
+    const fake = fakeEngine();
+    let loaded!: (v: null) => void;
+    const loadMascotTheme = vi.fn(() => new Promise<null>((ok) => (loaded = ok)));
+    await render(AppMascot, { target, props: { sounds: true, lighting: "classic", loadEngine: () => Promise.resolve({ ...fake.module, loadMascotTheme } as EngineModule) } });
+    await vi.waitFor(() => expect(loadMascotTheme).toHaveBeenCalledWith("dark"));
+    await sleep(400);
+    expect(fake.mounts.length).toBe(0);
+    loaded(null);
+    await vi.waitFor(() => expect(fake.mounts.length).toBe(1), { timeout: 5000 });
   });
 
   it("shows no focus ring, ever, focused by the keyboard too (owner 2026-11-30)", async () => {
@@ -410,7 +457,7 @@ describe("AppMascot", () => {
     const opts = fake.mounts[0]!.options!;
     opts.onContextLost!();
     flushSync();
-    expect(logo()!.classList.contains("hidden")).toBe(false);
+    expect(logo()!.classList.contains("faded")).toBe(false);
     expect(errors).toHaveBeenCalledTimes(1);
     opts.onContextRestored!();
     await vi.waitFor(() => expect(fake.mounts.length).toBe(2));
@@ -474,7 +521,7 @@ describe("AppMascot", () => {
     const r = await render(AppMascot, { target, props: { sounds: true, lighting: "classic", loadEngine: () => Promise.resolve(fake.module) } });
     await vi.waitFor(() => expect(fake.mounts.length).toBe(1), { timeout: 5000 });
     await sleep(100);
-    expect(logo()!.classList.contains("hidden")).toBe(false);
+    expect(logo()!.classList.contains("faded")).toBe(false);
     expect(errors).toHaveBeenCalledTimes(1);
     expect(fake.mounts.length).toBe(1);
     expect(document.querySelector("[data-mascot-stage]")).toBeNull();
@@ -490,7 +537,7 @@ describe("AppMascot", () => {
     await sleep(300);
     await vi.waitFor(() => expect(document.querySelector("[data-mascot-stage]")).toBeNull(), { timeout: 5000 });
     expect(fake.mounts.length).toBe(0);
-    expect(logo()!.classList.contains("hidden")).toBe(false);
+    expect(logo()!.classList.contains("faded")).toBe(false);
     expect(errors).not.toHaveBeenCalled();
   });
 
@@ -514,7 +561,7 @@ describe("AppMascot", () => {
 
   it("the real engine mounts and becomes ready", async () => {
     await render(AppMascot, { target, props: { sounds: false, lighting: "classic", allowSoftwareGL: true } });
-    await vi.waitFor(() => expect(logo()!.classList.contains("hidden")).toBe(true), { timeout: 8000 });
+    await vi.waitFor(() => expect(logo()!.classList.contains("faded")).toBe(true), { timeout: 8000 });
     expect(stage().querySelector("canvas")).not.toBeNull();
   });
 
