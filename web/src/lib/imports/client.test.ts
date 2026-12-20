@@ -55,6 +55,24 @@ describe("preview and run", () => {
     expect(((init!.body as FormData).get("file") as File).name).toBe("backup.csv");
   });
 
+  it("Todoist: its own routes, every file after the time it was last written", async () => {
+    const files = [new File(["w"], "Work.csv", { lastModified: 1_797_768_000_000 }), new File(["h"], "Home.csv", { lastModified: 5 })];
+    const { c, f } = client(json(200, SUMMARY));
+    expect(await c.preview(WS, "todoist", files)).toEqual({ ok: true, value: SUMMARY });
+    const [url, init] = f.mock.calls[0]!;
+    expect(url).toBe("/api/import/todoist/preview?ws=ws%201");
+    const sent = [...(init!.body as FormData)].map(([name, v]) => [name, typeof v === "string" ? v : v.name]);
+    expect(sent).toEqual([
+      ["modified", "1797768000000"],
+      ["file", "Work.csv"],
+      ["modified", "5"],
+      ["file", "Home.csv"],
+    ]);
+    const second = client(json(200, RUN));
+    await second.c.run(WS, "todoist", files);
+    expect(second.f.mock.calls[0]![0]).toBe("/api/import/todoist?ws=ws%201");
+  });
+
   it("an unreadable 200 is the call's own failure code", async () => {
     const bad = () => new Response("<html>", { status: 200 });
     expect(await client(bad()).c.preview(WS, "ticktick", FILE)).toEqual({ ok: false, code: "import_failed" });
@@ -65,6 +83,7 @@ describe("preview and run", () => {
 describe("errors", () => {
   it.each<[number, string, ImportErrorCode]>([
     [422, "not_ticktick", "not_ticktick"],
+    [422, "not_todoist", "not_todoist"],
     [413, "too_large", "too_large"],
     [422, "nothing_new", "nothing_new"],
     [409, "import_running", "import_running"],
@@ -154,6 +173,7 @@ describe("errorText", () => {
     expect(errorText("not_ticktick")).toBe(notTickTick);
     expect(errorText("unsupported_version", "v9")).toBe(`${notTickTick} (version v9)`);
     expect(errorText("unsupported_version")).toBe(notTickTick);
+    expect(errorText("not_todoist")).toBe("This is not a Todoist backup. In Todoist on the web: Settings → Backups, or a project’s ⋯ → Import & export → Export to CSV.");
     expect(errorText("too_large")).toBe("The file is too large to import at once.");
     expect(errorText("nothing_new")).toBe("Nothing new since your last import.");
     expect(errorText("offline")).toBe("Could not reach the server — try again.");

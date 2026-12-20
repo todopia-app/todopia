@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import type { Run, Summary, UndoResult } from "./client";
-import { groupIssues, issueLabel, overview, plural, previewHeadline, removedCounts, reportHeadline, runLine, summaryNotes, taskLine, taskTotal, undoConfirm, undoDoneText } from "./summary";
+import { appName, groupIssues, issueLabel, issueLine, overview, plural, previewHeadline, removedCounts, reportHeadline, runLine, summaryNotes, taskLine, taskTotal, undoConfirm, undoDoneText } from "./summary";
 
 // The wording of the preview, the report and the undo (TickTick import spec §8, §5.7).
 
@@ -165,5 +165,41 @@ describe("singular for one", () => {
     expect(undoDoneText(r)).toBe("Import undone: 1 task, 1 list and 1 tag deleted for good. 1 of your items already in the Trash was deleted with them. 1 of your tasks was kept.");
     const run: Run = { id: "r", source: "ticktick_file", started_at: "2026-11-22T10:00:00Z", finished_at: null, undone_at: null, summary: { ...base, tasks: { ...base.tasks, open: 1 } } };
     expect(runLine(run).endsWith("· 1 task")).toBe(true);
+  });
+});
+
+// Todoist's files (Todoist import spec §5): the same report, with the app's own name and each issue's file.
+describe("another app than TickTick", () => {
+  it("appName reads a run's source and a choice", () => {
+    expect(["ticktick_file", "ticktick", "todoist_file", "todoist"].map(appName)).toEqual(["TickTick", "TickTick", "Todoist", "Todoist"]);
+  });
+
+  it("issueLine names the line, and for several files the file and the detail", () => {
+    expect(issueLine(issue("malformed_row", 9, ""))).toBe("Line 9");
+    expect(issueLine({ ...issue("malformed_row", 9, "Broken"), detail: "not shown" })).toBe("Line 9: Broken");
+    const pay = { ...issue("date_assumed", 12, "Pay rent"), file: "Work" };
+    expect(issueLine(pay)).toBe("Work, line 12: Pay rent");
+    expect(issueLine({ ...pay, detail: "Nov 26 → 2026-11-26" })).toBe("Work, line 12: Pay rent (Nov 26 → 2026-11-26)");
+    expect(issueLine({ ...issue("unreadable_file", 0, ""), file: "notes.csv" })).toBe("notes.csv");
+  });
+
+  it("the labels, the rows already imported and the run line name it", () => {
+    expect(issueLabel("attachment_left", 1, "Todoist")).toBe("attachment left in Todoist");
+    expect(groupIssues([issue("attachment_left"), issue("attachment_left")], "Todoist")[0]!.label).toBe("attachments left in Todoist");
+    const already = (n: number) => overview({ ...base, already_imported: n }, "Todoist").at(-1);
+    expect(already(4)).toEqual({ label: "Already imported", text: "4 tasks (later completions and changes of tasks imported before stay in Todoist)" });
+    expect(already(1)!.text).toMatch(/^1 task \(/);
+    const run: Run = { id: "r", source: "todoist_file", started_at: "2026-12-20T10:00:00Z", finished_at: null, undone_at: null, summary: { ...base, tasks: { ...base.tasks, open: 2 } } };
+    expect(runLine(run)).toMatch(/ · Todoist · 2 tasks$/);
+  });
+
+  it("words every code of the Todoist reader, one and many", () => {
+    for (const code of [
+      "unknown_row", "unreadable_file", "section_dropped", "uncompletable_task", "duration_dropped", "date_assumed", "date_kept", "repeat_start_assumed", "repeat_kept", "reminder_left",
+      "deadline_kept", "assignee_kept", "comments_kept", "dropped.empty_projects", "dropped.empty_sections", "dropped.other_files",
+    ]) {
+      expect(issueLabel(code, 1), code).not.toBe(code);
+      expect(issueLabel(code, 1), code).not.toBe(issueLabel(code, 2));
+    }
   });
 });

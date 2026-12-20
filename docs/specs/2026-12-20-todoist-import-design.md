@@ -3,7 +3,8 @@
 The second reader of the import pipeline ([TickTick import](2026-11-22-ticktick-import-design.md) §5, §13;
 [ADR 0037](../adr/0037-server-imports.md)). Asked for by the owner on 2026-12-20. Everything that spec decides holds
 here too (a preview that writes nothing, one all-or-nothing import, a report that accounts for every row, "Undo
-import"); this one says only what is different. **[agent]** marks calls made while writing, for the owner to check.
+import"); this one says only what is different. **Status:** built on its branch on 2026-12-20 without a real Todoist
+file to check against (§10). **[agent]** marks calls made while writing, for the owner to check.
 
 ## 1. Intent
 
@@ -56,6 +57,8 @@ the file's name has it), task id, creation time, parent project, colour, complet
 | `[[file {…}]]` in a comment | "📎 name — left in Todoist", the name a link to the file; reported (`attachment_left`). Link previews become plain links |
 | the description or a comment of a project or a section | a note "About ‹name›" in its list **[agent]**: lists have no description |
 
+`AUTHOR` of a task, `ICON`, `IS_COLLAPSED` and `CALENDAR_*` have no place here and are ignored.
+
 **Kept as text.** Whatever todopia has no field for goes into the description as a paragraph ("Todoist deadline:
 2027-03-31"). The person finds it on the task itself, not only in a report they close.
 
@@ -98,7 +101,8 @@ Each takes a time as above. The first date is the first one on or after the file
 
 Everything else (`every week`, `every month`, `every 2 weeks`, `every! 3 days`, an end date, another language) is
 imported **without a date and without the repeat**, its text in the description, reported (`repeat_kept`). Days 29 to
-31 are among them: what Todoist does in a short month is not documented.
+31 are among them: what Todoist does in a short month is not documented. So is "every second monday", which may mean
+every other one.
 
 **Reminders.** Todoist's newest files have `REMINDER_*` columns that no page documents. A reminder is not imported and
 is reported (`reminder_left`) until a real file shows its units (§10).
@@ -128,6 +132,9 @@ tasks it is.
 - A task **renamed** in Todoist, moved to another project, or in a renamed project comes as a new one. The preview
   shows it before anything is written, and the import can be undone **[agent]**: without ids there is no better answer.
 - A new sub-task of a task imported before goes under it.
+
+A browser names a second download `Work (1).csv`. Without an id in the name that is a project "Work (1)": the preview
+shows it as a new list.
 
 The key uses the project's name, not the id in a backup's file names, so a project first tried as a CSV is recognised
 in a whole backup later.

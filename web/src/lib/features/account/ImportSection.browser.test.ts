@@ -128,6 +128,78 @@ describe("the how-to and the file picker", () => {
   });
 });
 
+// Todoist (Todoist import spec §8): the same screen with that app's steps, files and words.
+describe("Todoist", () => {
+  const ACTIVE_ONLY = "Todoist’s files hold your active tasks only: completed ones stay in Todoist.";
+  const TODOIST: Summary = {
+    ...SUMMARY,
+    skips: [],
+    changes: [{ file: "Work", line: 12, title: "Pay rent", code: "date_assumed", detail: "Nov 26 → 2026-11-26" }],
+    dropped: { empty_projects: 1 },
+    unknown_columns: [],
+  };
+  const files = [new File(["w"], "Work.csv"), new File(["h"], "Home.csv")];
+
+  function pickAll(input: HTMLInputElement) {
+    const dt = new DataTransfer();
+    for (const f of files) dt.items.add(f);
+    input.files = dt.files;
+    input.dispatchEvent(new Event("change", { bubbles: true }));
+  }
+
+  it("is the second choice, TickTick the first; choosing it shows its own steps and takes a ZIP or several CSVs", async () => {
+    const { screen, input } = await mount(setup());
+    const choice = screen.getByRole("radiogroup", { name: "Import from" });
+    expect(choice.getByRole("radio").elements().map((e) => e.textContent)).toEqual(["TickTick", "Todoist"]);
+    await expect.element(choice.getByRole("radio", { name: "TickTick" })).toBeChecked();
+    expect(input.multiple).toBe(false);
+    await userEvent.click(choice.getByRole("radio", { name: "Todoist" }));
+    await expect.element(screen.getByRole("heading", { name: "Todoist" })).toBeVisible();
+    await expect.element(screen.getByRole("link", { name: "todoist.com" })).toHaveAttribute("href", "https://app.todoist.com");
+    await expect.element(screen.getByText("Settings → Backups → download the latest one.", { exact: false })).toBeVisible();
+    await expect.element(screen.getByText("Import & export → Export to CSV.", { exact: false })).toBeVisible();
+    await expect.element(screen.getByText("or drop the .zip or .csv files here")).toBeVisible();
+    await expect.element(screen.getByText(ACTIVE_ONLY)).toBeVisible();
+    expect(screen.container.textContent).not.toContain("ticktick.com");
+    expect([input.multiple, input.accept]).toEqual([true, ".zip,.csv,application/zip,text/csv"]);
+  });
+
+  it("previews and imports every file chosen, and its report names the file, the line and the detail", async () => {
+    const report = run("new", { source: "todoist_file", summary: TODOIST });
+    const s = setup({ client: { preview: vi.fn(async () => ok(TODOIST)), run: vi.fn(async () => ok(report)) } });
+    const { screen, input } = await mount(s);
+    await userEvent.click(screen.getByRole("radio", { name: "Todoist" }));
+    pickAll(input);
+    await expect.element(screen.getByRole("heading", { name: "Preview" })).toBeVisible();
+    expect(s.client.preview).toHaveBeenCalledWith(WS, "todoist", files);
+    expect(screen.getByRole("radiogroup").elements()).toHaveLength(0); // the preview is of the app chosen
+    await expect.element(screen.getByText("4 tasks (later completions and changes of tasks imported before stay in Todoist)")).toBeVisible();
+    await expect.element(screen.getByText("1 project without tasks (no list is made)")).toBeVisible();
+    await expect.element(screen.getByText(ACTIVE_ONLY)).toBeVisible();
+    expect(screen.container.textContent).not.toContain("Done tasks older than 90 days");
+    await userEvent.click(screen.getByRole("button", { name: "Import" }));
+    await expect.element(screen.getByRole("heading", { name: "Imported" })).toBeVisible();
+    expect(s.client.run).toHaveBeenCalledWith(WS, "todoist", files);
+    await expect.element(screen.getByText("Tasks in the files")).toBeVisible();
+    await userEvent.click(screen.getByText("1 date without a year or in words, read from the day of the file"));
+    await expect.element(screen.getByText("Work, line 12: Pay rent (Nov 26 → 2026-11-26)")).toBeVisible();
+  });
+
+  it("dropped files all go up; a file that is not Todoist's says so, and the other app clears it", async () => {
+    const s = setup({ client: { preview: vi.fn(async (): Promise<ImportResult<Summary>> => ({ ok: false, code: "not_todoist" })) } });
+    const { screen } = await mount(s);
+    await userEvent.click(screen.getByRole("radio", { name: "Todoist" }));
+    const dt = new DataTransfer();
+    for (const f of files) dt.items.add(f);
+    (screen.getByRole("button", { name: /Choose file/ }).element() as HTMLElement).dispatchEvent(new DragEvent("drop", { bubbles: true, cancelable: true, dataTransfer: dt }));
+    await expect.element(screen.getByRole("alert")).toHaveTextContent(errorText("not_todoist"));
+    expect(s.client.preview).toHaveBeenCalledWith(WS, "todoist", files);
+    await userEvent.click(screen.getByRole("radio", { name: "TickTick" }));
+    expect(screen.container.querySelector('[role="alert"]')).toBeNull();
+    await expect.element(screen.getByText("Settings → Backup → Generate backup.")).toBeVisible();
+  });
+});
+
 describe("the preview", () => {
   it("reads the file, then shows the numbers, new versus merged lists, what is left out and the archive note", async () => {
     const s = setup();
@@ -188,6 +260,7 @@ describe("the preview", () => {
 
   const CODES: ImportErrorCode[] = [
     "not_ticktick",
+    "not_todoist",
     "unsupported_version",
     "too_large",
     "import_running",
@@ -360,7 +433,7 @@ describe("the runs", () => {
 });
 
 describe("the keyboard", () => {
-  it("Tab walks the how-to's link, the picker (the drop zone) and Undo; after a preview, Import, Choose another file and Undo", async () => {
+  it("Tab walks the choice of the app, the how-to's link, the picker (the drop zone) and Undo; after a preview, Import, Choose another file and Undo", async () => {
     const s = setup({ runs: [run("r1")] });
     const { screen, input } = await mount(s);
     vi.spyOn(input, "click").mockImplementation(() => {});
@@ -370,6 +443,7 @@ describe("the keyboard", () => {
       await userEvent.tab();
       return document.activeElement;
     };
+    expect(await at()).toBe(screen.getByRole("radio", { name: "TickTick" }).element());
     expect(await at()).toBe(screen.getByRole("link", { name: "ticktick.com" }).element());
     expect(await at()).toBe(screen.getByRole("button", { name: /Choose file/ }).element());
     expect(await at()).toBe(screen.getByRole("button", { name: /Undo import/ }).element());

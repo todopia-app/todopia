@@ -389,7 +389,7 @@ describe("app and nav", () => {
     (f.ctx.account as unknown as { account: object }).account = { userId: USER, attachments: true };
     expect(f.cmds.variants("nav.settingsSection")?.map((v) => (v as { section: string }).section).slice(-3)).toEqual(["storage", "import", "assistants"]);
     expect(f.cmds.title("nav.settingsSection", { section: "import" })).toBe("Settings: Import");
-    expect(f.cmds.keywords("nav.settingsSection", { section: "import" })).toEqual(expect.arrayContaining(["ticktick", "backup", "csv"]));
+    expect(f.cmds.keywords("nav.settingsSection", { section: "import" })).toEqual(expect.arrayContaining(["ticktick", "todoist", "backup", "csv", "zip"]));
     expect(f.cmds.title("nav.settingsSection", { section: "assistants" })).toBe("Settings: AI assistants");
     expect(f.cmds.keywords("nav.settingsSection", { section: "assistants" })).toEqual(["claude", "chatgpt", "gemini", "ai", "agent", "connect", "mcp"]);
     // Plan only with billing on (billing spec §5.4), last.
@@ -408,9 +408,9 @@ describe("app and nav", () => {
 describe("import commands (TickTick import spec §10)", () => {
   const withEngine = (f: Fakes) => ((f.ctx.account as unknown as { engine: object }).engine = {});
 
-  it("import.open is 'Import from TickTick…' (its title names TickTick) and opens Settings → Import", () => {
+  it("import.open is 'Import from TickTick or Todoist…' (its title names both apps) and opens Settings → Import", () => {
     const f = setup();
-    expect(f.cmds.title("import.open")).toBe("Import from TickTick…");
+    expect(f.cmds.title("import.open")).toBe("Import from TickTick or Todoist…");
     expect(f.cmds.meta("import.open").searchOnly).toBeFalsy();
     expect(f.cmds.bindings("import.open")).toEqual([]);
     expect(f.cmds.available("import.open")).toBe(false); // no engine yet: the settings sections need one

@@ -3,7 +3,7 @@ import { expect, test, type Page } from "@playwright/test";
 import { blur, cardOn, listRow, modKey, openTrash, ribbon, sidebar, signedInPage, todayIso, trashPanel } from "./session";
 
 // The TickTick import through the real app and server (spec 2026-11-22-ticktick-import §12): ⌘K "Import from
-// TickTick…" opens Settings → Import, a synthetic backup (`fixtures/ticktick-small.csv`, 30 rows) is chosen, the
+// TickTick or Todoist…" opens Settings → Import, a synthetic backup (`fixtures/ticktick-small.csv`, 30 rows) is chosen, the
 // preview counts it, Import fills the planner (a folder with two lists, a timed task on its day in the calendar, an old
 // done task found by search, a won't-do task with its ✕), the same file again has nothing new, and Undo import deletes
 // for good what the run made, with nothing in the Trash. The browser tests of `ImportSection` cover the section's
@@ -25,7 +25,7 @@ const resultTask = (page: Page, title: string) =>
 /** The fixture as a file chooser takes it, its placeholder replaced by `today`. */
 const backup = (today: string) => ({ name: "TickTick-backup.csv", mimeType: "text/csv", buffer: Buffer.from(readFileSync(new URL("./fixtures/ticktick-small.csv", import.meta.url), "utf8").replaceAll(TODAY, today)) });
 
-test("⌘K Import from TickTick…: choose a backup, preview, import, report; the planner is filled; the same file has nothing new; Undo import removes it all", async ({ browser }) => {
+test("⌘K Import from TickTick or Todoist…: choose a backup, preview, import, report; the planner is filled; the same file has nothing new; Undo import removes it all", async ({ browser }) => {
   const { page } = await signedInPage(browser, { context: { timezoneId: "UTC" } });
   const today = await todayIso(page);
   await blur(page);
@@ -35,7 +35,7 @@ test("⌘K Import from TickTick…: choose a backup, preview, import, report; th
   const palette = page.locator('[data-overlay="palette"]');
   await expect(palette).toBeVisible();
   await page.getByRole("combobox", { name: "Search or run a command" }).fill("Import from TickTick");
-  await palette.getByRole("option", { name: "Import from TickTick…" }).click();
+  await palette.getByRole("option", { name: "Import from TickTick or Todoist…" }).click();
   await expect(settings(page)).toBeVisible();
   await expect(settings(page).getByText("Settings → Backup → Generate backup.")).toBeVisible();
 
@@ -110,11 +110,45 @@ test("⌘K Import from TickTick…: choose a backup, preview, import, report; th
   await page.context().close();
 });
 
+// The Todoist import (spec 2026-12-20-todoist-import §11): the same screen on Todoist, two projects' CSVs at once (what a
+// free account has), a date and a repeat read, a repeat that cannot be read kept as text, and the same files again.
+const TODOIST_HEADER = "TYPE,CONTENT,DESCRIPTION,PRIORITY,INDENT,AUTHOR,RESPONSIBLE,DATE,DATE_LANG,TIMEZONE";
+const todoistProject = (name: string, ...rows: string[]) => ({ name: `${name}.csv`, mimeType: "text/csv", buffer: Buffer.from([TODOIST_HEADER, ...rows].join("\n")) });
+
+test("Settings → Import → Todoist: choose two projects, preview, import; the planner is filled; the same files have nothing new", async ({ browser }) => {
+  const { page } = await signedInPage(browser);
+  const today = await todayIso(page);
+  const files = [
+    todoistProject("Inbox", `task,Dentist call @health,,1,1,,,${today}T10:00:00,en,UTC`),
+    todoistProject("Work", "task,Write the report,,4,1,,,every 2 weeks,en,UTC", "task,Collect numbers,,4,2,,,,,", "section,Later,,,,,,,,", "task,Plan the offsite,,4,1,,,,,"),
+  ];
+  await accountSettings(page);
+  await settings(page).getByRole("radio", { name: "Todoist" }).click();
+  await expect(settings(page).getByText("Settings → Backups → download the latest one.")).toBeVisible();
+  await fileInput(page).setInputFiles(files);
+  const preview = settings(page).getByRole("group", { name: "Preview" });
+  await expect(preview).toContainText("4 open");
+  await expect(preview).toContainText("Work, Work › Later");
+  await expect(preview).toContainText("1 repeat whose next date the file does not say, kept as text in the description");
+  await preview.getByRole("button", { name: "Import", exact: true }).click();
+  await expect(settings(page).getByRole("heading", { name: "Imported" })).toBeVisible();
+  await expect(settings(page).getByText(/· Todoist · 4 tasks$/).first()).toBeVisible();
+  await fileInput(page).setInputFiles(files);
+  await expect(settings(page).getByRole("alert")).toHaveText("Nothing new since your last import.");
+  await page.keyboard.press("Escape");
+  await expect(settings(page)).toHaveCount(0);
+  await expect(listRow(page, "Work")).toBeVisible();
+  await expect(listRow(page, "Later")).toBeVisible();
+  await ribbon(page).evaluate((el) => (el.scrollTop = 540)); // 10:00 on screen whatever the time now
+  await expect(cardOn(page, today, "Dentist call")).toBeVisible();
+  await page.context().close();
+});
+
 /** Settings → Import again, through the palette command like the first time. */
 async function accountSettings(page: Page): Promise<void> {
   await blur(page);
   await page.keyboard.press(`${await modKey(page)}+k`);
   await page.getByRole("combobox", { name: "Search or run a command" }).fill("Import from TickTick");
-  await page.locator('[data-overlay="palette"]').getByRole("option", { name: "Import from TickTick…" }).click();
+  await page.locator('[data-overlay="palette"]').getByRole("option", { name: "Import from TickTick or Todoist…" }).click();
   await expect(settings(page).getByText("Settings → Backup → Generate backup.")).toBeVisible();
 }

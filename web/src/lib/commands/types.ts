@@ -728,7 +728,7 @@ export interface CommandArgs {
   /** M5c A24: effects through `ctx.notifications`. */
   "notifications.enable": void;
   "notifications.disable": void;
-  /** TickTick import (spec 2026-11-22 §10): Settings → Import. */
+  /** The import from TickTick or Todoist (specs 2026-11-22 §10, 2026-12-20 §8): Settings → Import. */
   "import.open": void;
   /** Deletes for good what an import run created, after a confirm (§5.7); `counts` are the run's, for the confirm's sentence. */
   "import.undo": { runId: string; counts: { tasks: number; lists: number; tags: number } };
