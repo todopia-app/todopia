@@ -62,6 +62,9 @@ export interface MascotHandle {
   setSoundAllowed(allowed: boolean): void;
   /** Pauses the loop and the look tracking (a gesture elsewhere); false resumes. */
   setPaused(paused: boolean): void;
+  /** Joy over something reached (a goal's milestone): it leaps with a full turn, laughing, and bounces twice more; about
+   *  four seconds, silent. */
+  celebrate(): void;
   /** Ends the current press without its release's play (no hop, no prop click, no sound): the app's long press that
    *  opens the big mode is not a click. */
   cancelPress(): void;

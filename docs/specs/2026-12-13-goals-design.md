@@ -246,6 +246,8 @@ mascot hopping and confetti in the goal's colour and the palette; it closes by i
 blocks input after it closes. Reaching the target: "Goal reached" with the goal's title. This is new code in the lazy
 chunk (`ui` moments only draw per-theme effects on a checkbox); it follows the completion sound setting; with
 `celebrations_off` the card shows without confetti or hop; reduced motion: no travel, no confetti, the card only.
+The mascot is the top bar's 3D one (owner 2026-12-19): it leaps out over the card's top edge with a full turn, laughs and
+bounces twice, then dives back as the card sinks and the screen clears. Without a GPU the theme's flat icon hops instead.
 
 ### 6.6 Top bar pill
 

@@ -23,6 +23,7 @@
     userId,
     theme,
     fanfare,
+    fanfareSoon,
     onclose,
   }: {
     engine: SyncEngine;
@@ -39,6 +40,7 @@
     userId?: string;
     theme?: string;
     fanfare?: () => void;
+    fanfareSoon?: () => void;
     onclose: () => void;
   } = $props();
 
@@ -76,6 +78,6 @@
 
 {#if live}
   {#key goalId}
-    <GoalPage {engine} {commands} {search} {zones} {goalId} {today} {userId} {theme} {fanfare} onlog={(open) => (opener = open)} />
+    <GoalPage {engine} {commands} {search} {zones} {goalId} {today} {userId} {theme} {fanfare} {fanfareSoon} onlog={(open) => (opener = open)} />
   {/key}
 {/if}

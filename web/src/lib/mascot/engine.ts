@@ -474,6 +474,8 @@ export function mountMascot3D(
   const targetQuat = new Quaternion();
   const spinVel = new Vector3(0, 0, 0);
 
+  /** The leaps of a celebration still to come. */
+  let joyHops: { at: number; hop: number; spin: number }[] = [];
   const hopSpring: Spring1D = { value: 0, velocity: 0, target: 0 };
   const lungeSpring: Spring1D = { value: 0, velocity: 0, target: 0 };
   const squashSpring: Spring1D = { value: 1, velocity: 0, target: 1 };
@@ -1181,6 +1183,14 @@ export function mountMascot3D(
       plugin.onFrame(frameInput, frameEffects);
     }
 
+    const joy = joyHops[0];
+    if (joy && now >= joy.at) {
+      joyHops.shift();
+      hopSpring.velocity = joy.hop;
+      squashSpring.value = 0.8;
+      squashSpring.velocity = 7;
+      if (joy.spin) spinVel.set(-1.2, joy.spin, 0);
+    }
     // Buoyant float, hop, lunge & volume-preserving squash-stretch
     const floatY = Math.sin(t * currentTheme.floatSpeed) * currentTheme.floatAmp;
     const hopY = stepSpring(hopSpring, 150, 11.5, dt);
@@ -1325,6 +1335,17 @@ export function mountMascot3D(
     },
     blink() {
       if (blinkPhase === 0) blinkPhase = 0.001;
+      wake();
+    },
+    celebrate() {
+      const now = performance.now();
+      expression = "happy";
+      expressionUntil = now + 4400;
+      joyHops = [
+        { at: now + 60, hop: 30, spin: 12.6 },
+        { at: now + 1150, hop: 24, spin: 0 },
+        { at: now + 1750, hop: 14, spin: 0 },
+      ];
       wake();
     },
     setTheme,

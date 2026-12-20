@@ -454,6 +454,10 @@
     if (ready) ready.playDayClosed(sound);
     else loadSound().then((m) => m.playDayClosed(sound), () => {});
   }
+  /** A number is being typed on a goal's page: its fanfare may be near, and the audio device opens before the animation. */
+  function goalFanfareSoon() {
+    if (cueSound() !== "off") loadSound().then((m) => m.prepareAudio(), () => {});
+  }
   const previewCue = createPreviewCue({ load: loadSound, loaded: loadedSound, now: () => performance.now() });
 
   const ui: UiPorts = {
@@ -1158,7 +1162,7 @@
           {#if openedGoal !== undefined}
             {@const G = Goals ?? loadedGoals()}
             {#if G}
-              <G.GoalHost {engine} {commands} search={runtime.search} {zones} goalId={openedGoal} {logAsk} userId={account.account?.userId} theme={themeId} fanfare={goalFanfare} onclose={ui.closeGoal} />
+              <G.GoalHost {engine} {commands} search={runtime.search} {zones} goalId={openedGoal} {logAsk} userId={account.account?.userId} theme={themeId} fanfare={goalFanfare} fanfareSoon={goalFanfareSoon} onclose={ui.closeGoal} />
             {:else if goalsFailed}
               <p class="goal-wait" role="alert">Goal could not load. <button type="button" onclick={mountGoals}>Retry</button></p>
             {:else}

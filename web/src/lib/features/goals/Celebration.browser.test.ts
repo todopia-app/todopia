@@ -79,6 +79,17 @@ describe("the celebration", () => {
     expect(fanfare).not.toHaveBeenCalled();
   });
 
+  it("with motion a click lets it leave: input passes through at once, then it is gone", async () => {
+    reducedMotion(false);
+    const { openLog } = await mountGoalPage();
+    await pass25k(openLog);
+    await expect.element(card(), { timeout: 10_000 }).toBeVisible();
+    const el = card().element() as HTMLElement;
+    el.click();
+    await expect.poll(() => getComputedStyle(el).pointerEvents).toBe("none");
+    await expect.element(card()).not.toBeInTheDocument();
+  });
+
   it("a click closes it", async () => {
     reducedMotion(true);
     const { openLog } = await mountGoalPage();

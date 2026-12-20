@@ -26,6 +26,7 @@ function fakeEngine(opts: { noWebGL?: boolean; software?: boolean } = {}): Fake 
   const handle = {
     dispose: vi.fn(),
     setTheme: vi.fn(),
+    celebrate: vi.fn(),
     preloadTheme: vi.fn(),
     nudge: vi.fn(),
     setFitHeight: vi.fn(),

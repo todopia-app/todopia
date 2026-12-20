@@ -15,6 +15,7 @@
   import { themeMascotIconUrl } from "../../ui/themes/catalog";
   import { CommandMenu, type DropZones } from "../../widgets";
   import Celebration from "./Celebration.svelte";
+  import { prepareJoy, type Joy } from "./joy";
   import History from "./History.svelte";
   import LogPopover from "./LogPopover.svelte";
   import Numbers from "./Numbers.svelte";
@@ -41,6 +42,7 @@
     userId,
     theme = "light",
     fanfare,
+    fanfareSoon,
     onlog,
   }: {
     engine: SyncEngine;
@@ -58,6 +60,8 @@
     theme?: string;
     /** Plays the milestone fanfare in the completion sound's voice (the shell's sound chunk). */
     fanfare?: () => void;
+    /** Makes it ready (the audio device opens), while the number is typed. */
+    fanfareSoon?: () => void;
     /** Called once at mount with the page's Log progress opener: `ui.logProgress` reaches the page through it. */
     onlog: (open: () => void) => void;
   } = $props();
@@ -109,7 +113,31 @@
     clearTimeout(timer);
   });
 
+  // The 3D mascot of the celebration: made ready while the number is typed, gone with the card (or with the page).
+  let joy = $state.raw<Joy>();
+  let endJoy: (() => void) | undefined;
+  function readyJoy() {
+    if (endJoy || !prefs.mascot || !prefs.celebrations || reducedMotion()) return;
+    endJoy = prepareJoy(theme, prefs.mascotLighting, (j) => (joy = j));
+  }
+  function dropJoy() {
+    endJoy?.();
+    endJoy = undefined;
+    joy = undefined;
+  }
+  onDestroy(dropJoy);
+
   let logOpen = $state(false);
+  // After the popover's own frames: each of the two can hold one.
+  const SOON_MS = 350;
+  $effect(() => {
+    if (!logOpen) return;
+    const soon = setTimeout(() => {
+      if (prefs.completionSound !== "off") fanfareSoon?.();
+      readyJoy();
+    }, SOON_MS);
+    return () => clearTimeout(soon);
+  });
   let logButton = $state<HTMLButtonElement>();
   let moreAnchor = $state<HTMLButtonElement>();
   let moreOpen = $state(false);
@@ -142,6 +170,7 @@
     const g = goal;
     if (g === undefined) return;
     const stop = crossed(g, from, to).at(-1);
+    if (stop === undefined) dropJoy();
     const still = reducedMotion();
     if (still || from === to) {
       if (stop !== undefined) celebrate(stop, !still);
@@ -308,12 +337,23 @@
         {locale}
         hint={(v) => logHint(goal, numbers.current, since, v, locale)}
         onsave={save}
-        onclose={() => (logOpen = false)}
+        onclose={() => {
+          logOpen = false;
+          dropJoy();
+        }}
       />
     {/if}
 
     {#if celebration}
-      <Celebration {...celebration} {mascot} onclose={() => (celebration = undefined)} />
+      <Celebration
+        {...celebration}
+        {mascot}
+        joy={celebration.motion ? joy : undefined}
+        onclose={() => {
+          celebration = undefined;
+          dropJoy();
+        }}
+      />
     {/if}
   </section>
 {/if}
