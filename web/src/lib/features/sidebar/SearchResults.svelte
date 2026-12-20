@@ -5,7 +5,7 @@
   import type { Commands, SelectionGroup, SelectionItem } from "../../commands";
   import type { DragItem, DropTarget } from "../../model/drop";
   import { preferences } from "../../model/settings";
-  import { isClosed, wontDoOnly } from "../../model/task";
+  import { closedSet, isClosed } from "../../model/task";
   import { liveTags } from "../../model/tag";
   import type { Search, SearchResult } from "../../search";
   import { markTerms } from "../../search/highlight";
@@ -58,7 +58,7 @@
 
   const e = untrack(() => engine);
   // A multi-set of only won't-do tasks (notes aside): its rows' menus list one "Reopen N tasks" (Won't do 2026-11-22).
-  const groupWontDo = $derived(group !== undefined && wontDoOnly(group.items.map((i) => e.tasks.get(i.id))));
+  const groupClosed = $derived(group && closedSet(group.items.map((i) => e.tasks.get(i.id))));
   const zone = deviceZone();
   const hour12 = $derived(preferences(e, userId).hour12);
 
@@ -340,7 +340,7 @@
                   marks={markTerms(plainTitle(t.title), r.hit.terms)}
                   {meta}
                   group={group?.ids.has(r.id) ? group.items : undefined}
-                  {groupWontDo}
+                  {groupClosed}
                   onopen={(mode) => commands.run("task.open", { id: r.id, mode })}
                 />
               </div>

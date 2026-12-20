@@ -376,6 +376,18 @@ describe("check-entry", () => {
     expect(lazyPartSources(sources)).toEqual(sources.slice(0, 1));
   });
 
+  it("finds the menu and its icons among the sources, not its loader or the component that shows it (context menus 2026-12-20)", () => {
+    const sources = [
+      "../../src/lib/ui/Menu.svelte",
+      "../../src/lib/widgets/CommandMenuView.svelte",
+      "../../src/lib/widgets/menu-icons.ts",
+      "../../src/lib/widgets/CommandMenu.svelte",
+      "../../src/lib/widgets/command-menu-chunk.ts",
+      "../../src/lib/ui/menu-nav.ts",
+    ];
+    expect(lazyPartSources(sources)).toEqual(sources.slice(0, 3));
+  });
+
   it("finds the sidebar's inline drafts among the sources, not their loader or barrel (Motto 2026-11-20)", () => {
     const sources = [
       "../../src/lib/features/sidebar/TaskDraft.svelte",

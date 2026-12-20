@@ -15,7 +15,8 @@
 <script lang="ts">
   import { tick } from "svelte";
   import { canonical, MAX_REMINDERS, presets, reminderCode, reminderLabel, type Reminder, type ReminderKind } from "../../model/reminders";
-  import { Icon, Menu, type MenuItem } from "../../ui";
+  import { Icon, type MenuItem } from "../../ui";
+  import Menu from "../../ui/Menu.svelte";
 
   // The reminders editor (M5c spec §8, R25), shared by the date panel and the settings screen: a chip
   // per reminder with ×, "+ Add reminder" (a menu of the kind's presets and "Custom…") and the custom

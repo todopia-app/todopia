@@ -84,7 +84,7 @@ key, as `task.goal_id` (ADR 0069 §4 applies as written):
   tasks**, **Only new tasks** and Cancel (owner 2026-12-16). Done and won't-do tasks keep their goal (they are its
   history); a step linked by hand counts as one of the list's (there is no telling them apart). With nothing to act
   on, it asks nothing. Each answer is one undo step.
-- **The list's menu** gets a **Goal** group (a header like Colour, placed before it): one item per live goal, in the
+- **The list's menu** gets a **Goal** group (a header; after the Colour line since the context menus of 2026-12-20): one item per live goal, in the
   goals' order, checked when it is the list's own goal, then **None**. With no goals the group is not shown. A set of
   lists (ADR 0039) shows no Goal group.
 - No change to the sidebar row, the goal page or the editor: the chip shows the task's own goal, as now.

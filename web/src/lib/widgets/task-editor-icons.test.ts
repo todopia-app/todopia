@@ -1,9 +1,8 @@
 import { describe, expect, it } from "vitest";
-import { BELL, EDIT_2, EXTERNAL_LINK, FLAG, MAXIMIZE_2, TAG } from "./task-editor-icons";
+import { BELL, EDIT_2, EXTERNAL_LINK, MAXIMIZE_2, TAG } from "./task-editor-icons";
 
 describe("task editor icons (lazy: the task-editor chunk only)", () => {
   it.each([
-    ["FLAG", FLAG],
     ["MAXIMIZE_2", MAXIMIZE_2],
     ["BELL", BELL],
     ["TAG", TAG],

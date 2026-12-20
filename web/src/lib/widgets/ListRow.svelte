@@ -34,6 +34,7 @@
     set?: readonly string[];
   } = $props();
 
+  const DIVIDER = { divider: true } as const;
   const hue = $derived(hueOf(list.color));
   let editing = $state(false);
   let draft = $state("");
@@ -109,23 +110,31 @@
     menu = menu ? undefined : { anchor: moreAnchor?.querySelector("button") ?? undefined };
   }
 
-  // The Goal and Colour groups go last: a `Menu` header owns every item after it up to the next header. The cover's two
-  // (the Inbox's too, like its colour) before Delete; "Remove cover" is dropped while there is none.
+  // As the task's menu (`taskMenuEntries`), in groups with Delete alone last; a list has no state to come first, so its
+  // edits do (with its one move: a group of one would be all hairlines), then the colour line and the goal. The Inbox has only its cover, colour and goal; "Remove cover" is dropped while there is none.
   const own = $derived([
     ...(inbox
       ? []
       : [
-          { id: "list.new" as const, args: { parentId: list.id } },
           { id: "list.startRename" as const, args: { id: list.id } },
+          { id: "list.new" as const, args: { parentId: list.id } },
           { id: "list.pickParent" as const, args: { id: list.id } },
         ]),
     { id: "list.pickCover" as const, args: { id: list.id } },
     { id: "list.removeCover" as const, args: { id: list.id } },
-    ...(inbox ? [] : [{ id: "list.delete" as const, args: { id: list.id } }]),
+    DIVIDER,
+    ...HUES.map((h) => ({
+      id: "list.setColor" as const,
+      args: { id: list.id, color: h },
+      dot: `var(--pop-${h}-ink)`,
+      checked: h === hue,
+      inline: "Colour",
+    })),
     // The default goal of the list's tasks (ADR 0076): one radio per live goal, then None.
     ...(goals.length === 0
       ? []
       : [
+          DIVIDER,
           { header: "Goal" },
           ...goals.map((g) => ({
             id: "list.setGoal" as const,
@@ -136,13 +145,9 @@
           })),
           { id: "list.setGoal" as const, args: { id: list.id, goalId: "" }, label: "None", checked: !goals.some((g) => g.id === list.goalId) },
         ]),
-    { header: "Colour" },
-    ...HUES.map((h) => ({
-      id: "list.setColor" as const,
-      args: { id: list.id, color: h },
-      dot: `var(--pop-${h}-ink)`,
-      checked: h === hue,
-    })),
+    ...(inbox
+      ? []
+      : [DIVIDER, { id: "list.delete" as const, args: { id: list.id } }]),
   ]);
   // Hide the redundant colour dot when the list name already leads with an emoji (e.g. "👤 Personal").
   const leadingEmoji = $derived(/^\p{Extended_Pictographic}/u.test(list.name.trimStart()));
@@ -151,6 +156,7 @@
     set
       ? [
           { id: "list.pickParent" as const, args: { ids: set } },
+          DIVIDER,
           { id: "list.delete" as const, args: { ids: set } },
         ]
       : own,

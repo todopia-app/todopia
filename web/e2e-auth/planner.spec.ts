@@ -174,8 +174,8 @@ test("the row's context menu: right-click and Shift+F10, Esc returns focus", asy
   // The right-click focused the row, so its task is the selection (M4c): the items state the keys
   // that act on it (`aria-keyshortcuts`; the visible hints stay out of the names).
   const items = `
-    - menuitem "Rename"
     - menuitem "Complete"
+    - menuitem "Rename"
     - menuitem "Move to list…"
     - menuitem "Delete task"
   `;

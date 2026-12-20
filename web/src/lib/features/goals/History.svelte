@@ -3,7 +3,7 @@
   import type { Goal, GoalCheckin } from "../../core/pb/todopia/sync/v1/entities_pb";
   import { epochDayOfIso } from "../../core/time";
   import { formatCompact, formatFull, type GoalNumbers } from "../../model/goal-math";
-  import { Menu } from "../../ui";
+  import Menu from "../../ui/Menu.svelte";
   import LogPopover from "./LogPopover.svelte";
   import { dayMonth, signed } from "./page";
 

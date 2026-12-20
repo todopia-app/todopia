@@ -225,6 +225,10 @@ export default defineConfig({
             { name: "tracker", test: /\/src\/lib\/stats\//, priority: 2 },
             { name: "floating", test: /\/node_modules\/@floating-ui\//, priority: 1 },
             { name: "ui", tags: ["$initial"], minShareCount: 2 },
+            // The menu (`widgets/command-menu-chunk.ts`): `ui/Menu`, its filling from commands and the actions' icons, shared with the
+            // task editor (the flag), its repeat and reminder menus and the goal's history: one chunk, not one per module.
+            // `.size-limit.json` "menu".
+            { name: "menu", test: /\/src\/lib\/(?:ui\/Menu\.svelte|widgets\/(?:CommandMenuView\.svelte|menu-icons\.ts))/ },
             // The settings rows (settings polish 2026-11-21): shared by the settings chunk and its lazy Reminders and
             // Storage sections, one chunk instead of one per component (each would also add a preload-map entry to the shell).
             { name: "settings-rows", test: /\/src\/lib\/features\/account\/(Row|Group|Switch)\.svelte/ },

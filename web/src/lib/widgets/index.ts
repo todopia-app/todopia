@@ -1,4 +1,6 @@
 export { default as CommandMenu } from "./CommandMenu.svelte";
+export { loadCommandMenu } from "./command-menu-chunk";
+export type { MenuEntry } from "./CommandMenuView.svelte";
 export { default as GoalRing } from "./GoalRing.svelte";
 export { default as GoalPill } from "./GoalPill.svelte";
 export { default as ListRow } from "./ListRow.svelte";

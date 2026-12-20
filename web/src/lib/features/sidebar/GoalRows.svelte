@@ -31,6 +31,7 @@
   const entries = (g: Goal) => [
     { id: "goal.editDialog" as const, args: { id: g.id } },
     pinned === g.id ? { id: "goal.pin" as const, args: { id: "" }, label: "Unpin from top bar" } : { id: "goal.pin" as const, args: { id: g.id }, label: "Pin to top bar" },
+    { divider: true } as const,
     { id: "goal.delete" as const, args: { id: g.id } },
   ];
 

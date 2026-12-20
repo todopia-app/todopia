@@ -31,6 +31,7 @@
   { "name": "sidebar search", "path": ["dist/assets/sidebar-search-*.js", "dist/assets/normalize-*.js"], "gzip": true, "limit": "10 KB" },
   { "name": "tree keys", "path": "dist/assets/tree-keys-*.js", "gzip": true, "limit": "1 KB" },
   { "name": "tooltip", "path": ["dist/assets/tooltip-*.js", "dist/assets/tooltip-*.css"], "gzip": true, "limit": "1.5 KB" },
+  { "name": "menu", "path": ["dist/assets/menu-*.js", "dist/assets/CommandMenuView-*.js"], "gzip": true, "limit": "4 KB" },
   { "name": "popover tab order", "path": "dist/assets/tab-order-*.js", "gzip": true, "limit": "0.6 KB" },
   { "name": "sidebar drafts", "path": "dist/assets/drafts-*.js", "gzip": true, "limit": "2 KB" },
   { "name": "goal rows", "path": "dist/assets/GoalRows-*.js", "gzip": true, "limit": "2.5 KB" },

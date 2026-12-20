@@ -47,7 +47,7 @@
   import { createSearch } from "../lib/search";
   import type { SyncEngine } from "../lib/sync";
   import { Icon, IconButton, Segmented, ToastHost, inputMode, loadFloating, loadTabOrder, loadTooltips, onDayClosed, trackInputMode, type SegmentedOption } from "../lib/ui";
-  import { GoalPill, createDropZones, formatShortcut } from "../lib/widgets";
+  import { GoalPill, createDropZones, formatShortcut, loadCommandMenu } from "../lib/widgets";
   import { createCalendarView } from "./calendar-view.svelte";
   import { loadHosts } from "./confirm-chunk";
   import { createEditorPort } from "./editor-port.svelte";
@@ -164,6 +164,7 @@
   preloadAllWhenIdle([
     preloadSearch,
     loadFloating,
+    loadCommandMenu,
     () => loadTooltips((k) => formatShortcut(k, isApplePlatform())),
     loadTabOrder,
     loadPalette,
