@@ -7,7 +7,8 @@
    * - `icon` (raw `Icon` paths) stands for the action's own (`MENU_ICONS`); `reopens` is the icon of a closing command
    *   that now reopens. `dot` is a CSS colour drawn instead.
    * - `checked` makes the row a radio (`true` = current).
-   * - `inline`: consecutive entries with the same one share a line, a group of that name.
+   * - `inline`: consecutive entries with the same one share a line, a group of that name; `short`, the few words under the
+   *   icon, makes it a bar of tiles (the title stays the name and the tooltip, with the key).
    * - `label` stands for the title and `hint` (a `pill`) for the key: the account menu's plan row.
    */
   export type MenuEntry =
@@ -19,6 +20,7 @@
         icon?: string;
         reopens?: boolean;
         inline?: string;
+        short?: string;
         label?: string;
         hint?: string;
         pill?: boolean;
@@ -32,7 +34,7 @@
   import type { Snippet } from "svelte";
   import type { MenuItem } from "../ui";
   import Menu from "../ui/Menu.svelte";
-  import { MENU_ICONS, PRIORITY_TONES, ROTATE_CCW } from "./menu-icons";
+  import { FLAG_OFF, MENU_ICONS, PRIORITY_TONES, ROTATE } from "./menu-icons";
   import { ariaShortcut, formatShortcut } from "./shortcut";
 
   // A `Menu` filled from command entries (spec M1c §2.6): the label is the command's title for these args, the icon the
@@ -71,7 +73,6 @@
   const built = $derived.by(() => {
     const items: MenuItem[] = [];
     const run: Record<string, () => void> = {};
-    const keys: { id: string; key: string }[] = [];
     // Waiting for the row that will show them.
     let divided = false;
     let header: MenuItem | undefined;
@@ -89,6 +90,7 @@
       if (internal || !loose.available(e.id, e.args)) return;
       const id = `entry-${i}`;
       const key = commands.keyFor(e.id, e.args);
+      const priority = e.id === "task.setPriority" ? (e.args as { priority: number }).priority : undefined;
       if (header) {
         items.push({ ...header, divided });
         divided = false;
@@ -97,25 +99,26 @@
       items.push({
         id,
         label: e.label ?? loose.title(e.id, e.args),
-        hint: e.hint ?? (key === undefined ? undefined : formatShortcut(key, apple)),
-        keys: key === undefined ? undefined : ariaShortcut(key, apple),
+        hint: e.hint ?? (key && formatShortcut(key, apple)),
+        keys: key && ariaShortcut(key, apple),
         danger,
         dot: e.dot,
         checked: e.checked,
-        icon: e.icon ?? (e.reopens ? ROTATE_CCW : MENU_ICONS[e.id]),
-        tone: e.id === "task.setPriority" ? PRIORITY_TONES[(e.args as { priority: number }).priority] : undefined,
+        icon: e.icon ?? (e.reopens ? ROTATE : priority === 0 ? FLAG_OFF : MENU_ICONS[e.id]),
+        tone: PRIORITY_TONES[priority ?? 0],
         divided,
         inline: e.inline,
+        short: e.short,
+        shortcut: key,
         pill: e.pill,
       });
       divided = false;
-      if (key !== undefined) keys.push({ id, key });
       run[id] = () => loose.run(e.id, e.args);
     });
-    return { items, run, keys };
+    return { items, run };
   });
 
-  const keyed = (e: KeyboardEvent) => built.keys.find((k) => matchesShortcut(e, k.key, apple))?.id;
+  const keyed = (e: KeyboardEvent) => built.items.find((i) => i.shortcut && matchesShortcut(e, i.shortcut, apple))?.id;
 
   function onselect(id: string) {
     built.run[id]?.();

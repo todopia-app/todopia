@@ -174,10 +174,11 @@ test("the row's context menu: right-click and Shift+F10, Esc returns focus", asy
   // The right-click focused the row, so its task is the selection (M4c): the items state the keys
   // that act on it (`aria-keyshortcuts`; the visible hints stay out of the names).
   const items = `
-    - menuitem "Complete"
+    - group "Quick actions":
+      - menuitem "Complete"
+      - menuitem "Delete task"
     - menuitem "Rename"
     - menuitem "Move to list…"
-    - menuitem "Delete task"
   `;
   await title.click({ button: "right" });
   await expect(menu).toMatchAriaSnapshot(items);

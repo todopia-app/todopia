@@ -110,7 +110,7 @@
     menu = menu ? undefined : { anchor: moreAnchor?.querySelector("button") ?? undefined };
   }
 
-  // As the task's menu (`taskMenuEntries`), in groups with Delete alone last; a list has no state to come first, so its
+  // In groups, as the task's menu, with Delete alone last; a list has no state and few quick actions, so no bar: its
   // edits do (with its one move: a group of one would be all hairlines), then the colour line and the goal. The Inbox has only its cover, colour and goal; "Remove cover" is dropped while there is none.
   const own = $derived([
     ...(inbox

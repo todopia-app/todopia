@@ -305,9 +305,9 @@ describe("Calendar selection by pointer (multi-select)", () => {
 
   it("a right-click on a card opens its task menu: a member keeps the set and its primary (the set's menu), a card outside it is selected alone (its own menu); no editor opens", async () => {
     const m = await mount(week());
-    // The menu's item labels (a row's text ends with its key hint).
-    const items = () => [...document.querySelectorAll('[role="menu"] [role^="menuitem"]')].map((e) => e.textContent!.replace(/\s+/g, " ").trim());
-    const has = (label: string) => items().some((t) => t === label || t.startsWith(`${label} `));
+    // The menu's item labels.
+    const items = () => [...document.querySelectorAll('[role="menu"] [role^="menuitem"] .label')].map((e) => e.textContent!.trim());
+    const has = (label: string) => items().includes(label);
     await userEvent.click(open(m, "A"), mod);
     await userEvent.click(open(m, "C"), mod);
     await frames(2);

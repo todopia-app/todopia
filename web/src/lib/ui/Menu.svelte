@@ -22,10 +22,14 @@
     divided?: boolean;
     /**
      * Consecutive items with the same `inline` share one line, a group of that name (the four priorities, the eight
-     * colours): each shows its icon or dot and its hint, its label being its name and tooltip. `←` / `→` move inside
-     * the line; `↑` / `↓` take it as one row, entered at its checked item.
+     * colours): each shows its icon or dot alone, its label being its name and, with its `shortcut`, its tooltip.
+     * `←` / `→` move inside the line; `↑` / `↓` take it as one row, entered at its checked item.
      */
     inline?: string;
+    /** A few words drawn under the icon of an `inline` item: the line is a bar of tiles, its quick actions. */
+    short?: string;
+    /** The key as the registry writes it ("mod+d"): an `inline` item's tooltip shows it (`data-tip-key`), the line having no room for a `hint`. */
+    shortcut?: string;
     /** Draws the hint as a small accent pill (the account menu's "PRO"), not a shortcut. */
     pill?: boolean;
   };
@@ -34,6 +38,7 @@
 <script lang="ts">
   import { onMount, type Snippet } from "svelte";
   import Icon from "./Icon.svelte";
+  import { inputMode } from "./input-modality";
   import { nextIndex, type NavKey } from "./menu-nav";
   import { anchorFloating } from "./position";
 
@@ -99,7 +104,8 @@
     const opener = anchor ?? (document.activeElement instanceof HTMLElement ? document.activeElement : null);
     const stop = root ? anchorFloating(anchor ?? at ?? { x: 0, y: 0 }, root) : undefined;
     const first = lines.find((l) => !l.every(off));
-    if (first) enter(first);
+    // A menu opened by a press starts on no tile: its bar would light up under nobody's hand, one `Enter` from acting.
+    if (first && (inputMode() === "keyboard" || items[first[0]!]!.short === undefined)) enter(first);
     else root?.focus();
     return () => {
       stop?.();
@@ -109,7 +115,8 @@
     };
   });
 
-  const active = (line: number[]) => line.some((i) => rows[i] !== undefined && rows[i] === document.activeElement);
+  const focused = (i: number) => rows[i] !== undefined && rows[i] === document.activeElement;
+  const active = (line: number[]) => line.some(focused);
 
   function onKeydown(e: KeyboardEvent) {
     if (e.isComposing) return;
@@ -127,18 +134,13 @@
         const line = lines.find(active);
         if (!line || items[line[0]!]!.inline === undefined) break;
         e.preventDefault();
-        const at = nextIndex(line.findIndex((i) => rows[i] === document.activeElement), e.key === "ArrowLeft" ? "ArrowUp" : "ArrowDown", line.map(off));
-        rows[line[at]!]?.focus();
+        enter([line[nextIndex(line.findIndex(focused), e.key === "ArrowLeft" ? "ArrowUp" : "ArrowDown", line.map(off))]!]);
         break;
       }
       case "Escape":
-        e.preventDefault();
-        e.stopPropagation(); // a menu inside a dialog closes alone
-        onclose();
-        break;
       case "Tab":
         e.preventDefault();
-        e.stopPropagation();
+        e.stopPropagation(); // a menu inside a dialog closes alone
         onclose();
         break;
       default: {
@@ -174,22 +176,24 @@
     aria-checked={item.checked}
     aria-keyshortcuts={item.keys}
     class="row"
-    class:cell={item.inline !== undefined}
+    class:cell={item.inline}
+    class:tile={item.short}
     class:danger={item.danger}
     style:--tone={item.tone ?? item.dot}
     disabled={item.disabled}
-    data-tip={item.inline === undefined ? undefined : item.label}
+    data-tip={item.inline && item.label}
+    data-tip-key={item.inline && item.shortcut}
     onclick={() => select(item.id)}
     onpointermove={() => rows[i]?.focus({ preventScroll: true })}
   >
     <span class="lead">
       {#if item.icon}<span class="icon" class:toned={item.tone}><Icon paths={item.icon} size={16} /></span>
-      {:else if item.dot}<span class="icon"><span class="dot" aria-hidden="true"></span></span>
-      {:else if marked && item.inline === undefined}<span class="icon"></span>{/if}
+      {:else if item.dot || (marked && !item.inline)}<span class="icon">{#if item.dot}<span class="dot" aria-hidden="true"></span>{/if}</span>{/if}
       <span class="label">{item.label}</span>
+      {#if item.short}<span class="short" aria-hidden="true">{item.short}</span>{/if}
     </span>
-    {#if item.hint}<span class="hint" class:pill={item.pill} aria-hidden="true">{#each item.hint.split(ERASE) as part, n (n)}{#if n % 2}<span class="erase">{part}</span>{:else}{part}{/if}{/each}</span>{/if}
-    {#if item.checked && item.inline === undefined}<Icon name="check" size={16} />{/if}
+    {#if item.hint && !item.inline}<span class="hint" class:pill={item.pill} aria-hidden="true">{#each item.hint.split(ERASE) as part, n (n)}{#if n % 2}<span class="erase">{part}</span>{:else}{part}{/if}{/each}</span>{/if}
+    {#if item.checked && !item.inline}<Icon name="check" size={16} />{/if}
   </button>
 {/snippet}
 
@@ -200,14 +204,10 @@
   {#each sections as section (section.key)}
     {@const name = section.header?.label ?? section.inline}
     {#if section.divided}<div class="hairline" role="separator"></div>{/if}
-    {#if name !== undefined}
-      <div role="group" aria-label={name} class:line={section.inline !== undefined} style:--cells={section.rows.length}>
-        {#if section.header}<div class="header" role="presentation">{name}</div>{/if}
-        {#each section.rows as i (items[i]!.id)}{@render row(items[i]!, i)}{/each}
-      </div>
-    {:else}
+    <div role={name && "group"} aria-label={name} class:line={section.inline} style:--cells={section.rows.length}>
+      {#if section.header}<div class="header" role="presentation">{name}</div>{/if}
       {#each section.rows as i (items[i]!.id)}{@render row(items[i]!, i)}{/each}
-    {/if}
+    </div>
   {/each}
 </div>
 
@@ -232,7 +232,7 @@
   }
 
   .menu.wide {
-    min-width: 15rem;
+    min-width: 16rem;
   }
   .hairline {
     margin: var(--space-1) calc(-1 * var(--space-1));
@@ -302,6 +302,10 @@
     width: 1rem;
     color: var(--muted-foreground);
   }
+  /* The icons' 2 px stroke is heavy beside 13 px text. */
+  .icon :global(svg) {
+    stroke-width: 1.75;
+  }
   .row:focus .icon,
   .danger .icon {
     color: inherit;
@@ -331,7 +335,6 @@
   .cell {
     position: relative;
     justify-content: center;
-    gap: 0.375rem;
     padding: 0;
   }
   .cell .lead {
@@ -353,18 +356,61 @@
   .cell[aria-checked="true"]:not(:has(.dot)) {
     background: color-mix(in oklch, var(--tone, var(--muted-foreground)) 18%, transparent);
   }
-  .cell[aria-checked="true"] .hint {
-    color: var(--secondary-foreground);
-  }
-  .cell[aria-checked="true"] .icon :global(svg) {
+  .cell[aria-checked="true"] .toned :global(svg) {
     fill: currentColor;
   }
   .cell[aria-checked="true"] .dot {
     outline: 1.5px solid var(--tone);
     outline-offset: 2px;
   }
+  /* A bar of tiles: the icon over its few words, each tile with its own ground, so that two neighbours never read as one. */
+  .line:has(.tile) {
+    gap: var(--space-1);
+  }
+  .tile {
+    height: 3.25rem;
+    /* Round controls would make a tile a circle cutting its words: no rounder than the menu's own corner inside its padding. */
+    border-radius: min(var(--radius-control), calc(var(--radius-menu) - var(--space-1)));
+    background: color-mix(in oklch, var(--muted-foreground) 8%, transparent);
+  }
+  .tile:focus {
+    background: color-mix(in oklch, var(--muted-foreground) 22%, transparent);
+  }
+  .tile .lead {
+    flex-direction: column;
+    gap: 0.25rem;
+  }
+  .tile .icon,
+  .tile .icon :global(svg) {
+    width: 1.1875rem;
+    height: 1.1875rem;
+  }
+  .short {
+    font-size: var(--text-11);
+    line-height: 1;
+    white-space: nowrap;
+  }
+  /* One or two (a note's Duplicate and Delete): as low as a row, the words beside the icon, or they would stand lost in
+     their width; one alone is a row. */
+  .line:not(:has(> :nth-child(3))) .tile {
+    height: 2.25rem;
+  }
+  .line:not(:has(> :nth-child(3))) .tile .lead {
+    flex-direction: row;
+    gap: var(--space-2);
+  }
+  .line:not(:has(> :nth-child(3))) .short {
+    font-size: var(--text-13);
+  }
+  .tile:only-child {
+    justify-content: flex-start;
+    padding: 0 var(--space-3);
+  }
   @media (pointer: coarse) {
-    .line {
+    .line:not(:has(> :nth-child(3))) .tile {
+      height: 2.75rem;
+    }
+    .line:not(:has(.tile)) {
       grid-template-columns: repeat(4, 1fr);
     }
   }

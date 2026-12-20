@@ -271,7 +271,7 @@ describe("TaskRow repeat (M5b)", () => {
     await userEvent.click(s.screen.getByRole("button", { name: "Buy a gift" }), { button: "right" });
     const shown = [...document.querySelectorAll('[role="menuitem"] .label, [role="menuitemradio"] .label')].map((el) => el.textContent?.trim() ?? "");
     // Convert to task has no note in the set to act on: the menu drops it.
-    expect(shown.filter((t) => !t.startsWith("Priority: "))).toEqual(["Complete 3 tasks", "Mark 3 tasks won't do", "Duplicate 3 tasks", "Move 3 tasks to list…", "Move 3 tasks to backlog", "Convert 3 tasks to notes", "Delete 3 tasks"]);
+    expect(shown.filter((t) => !t.startsWith("Priority: "))).toEqual(["Complete 3 tasks", "Mark 3 tasks won't do", "Duplicate 3 tasks", "Delete 3 tasks", "Move 3 tasks to list…", "Move 3 tasks to backlog", "Convert 3 tasks to notes"]);
     expect(shown).not.toContain("Rename");
     expect(document.querySelector('[role="menuitemradio"][aria-checked="true"]')).toBeNull();
     await userEvent.click(s.screen.getByRole("menuitem", { name: "Delete 3 tasks" }));
@@ -291,7 +291,7 @@ describe("TaskRow add subtask (add-subtask spec 2026-11-20)", () => {
     expect(s.ctx.ui.focus).toHaveBeenCalledWith({ kind: "newSubtask", parentId: "t1" });
   });
 
-  it("the row menu offers Add subtask after Rename and runs it", async () => {
+  it("the row menu offers Add subtask and runs it", async () => {
     const s = await setup();
     await userEvent.click(s.screen.getByRole("button", { name: "Buy a gift" }), { button: "right" });
     await userEvent.click(s.screen.getByRole("menuitem", { name: "Add subtask" }));
@@ -370,21 +370,21 @@ describe("TaskRow duplicate (duplicate tasks spec §5.1)", () => {
   beforeAll(() => loadDuplicate());
   const labels = () => [...document.querySelectorAll('[role="menuitem"] .label, [role="menuitemradio"] .label')].map((el) => el.textContent?.trim() ?? "");
 
-  it("the row menu offers Duplicate after Rename and Add subtask, and runs task.duplicate {id}", async () => {
+  it("the row menu offers Duplicate in its quick bar, before Delete, and runs task.duplicate {id}", async () => {
     const s = await setup();
     await userEvent.click(s.screen.getByRole("button", { name: "Buy a gift" }), { button: "right" });
     const shown = labels();
-    expect(shown.slice(shown.indexOf("Rename"), shown.indexOf("Rename") + 3)).toEqual(["Rename", "Add subtask", "Duplicate"]);
+    expect(shown.slice(0, 4)).toEqual(["Complete", "Won't do", "Duplicate", "Delete task"]);
     await userEvent.click(s.screen.getByRole("menuitem", { name: "Duplicate" }));
     expect(s.run).toHaveBeenCalledWith("task.duplicate", { id: "t1" });
   });
 
-  it('a member\'s set menu offers "Duplicate 3 tasks" before the moves', async () => {
+  it('a member\'s set menu offers "Duplicate 3 tasks" in its quick bar', async () => {
     const group = [{ id: "t1" }, { id: "t2" }, { id: "t3" }];
     const s = await setup({ group });
     await userEvent.click(s.screen.getByRole("button", { name: "Buy a gift" }), { button: "right" });
     const shown = labels();
-    expect(shown[shown.indexOf("Duplicate 3 tasks") + 1]).toBe("Move 3 tasks to list…");
+    expect(shown[shown.indexOf("Duplicate 3 tasks") + 1]).toBe("Delete 3 tasks");
     await userEvent.click(s.screen.getByRole("menuitem", { name: "Duplicate 3 tasks" }));
     expect(s.run).toHaveBeenCalledWith("task.duplicate", { items: group });
   });
@@ -499,8 +499,9 @@ describe("TaskRow note (notes spec §5.2)", () => {
     await userEvent.click(s.screen.getByRole("button", { name: "Ideas" }), { button: "right" });
     await expect.element(s.screen.getByRole("menuitem", { name: "Convert to task" })).toBeVisible();
     expect(document.querySelector('[role="group"][aria-label="Priority"]')).toBeNull();
-    // No state and no priority: the menu starts at its edits, with no hairline above them.
-    expect(document.querySelector('[role="menu"]')!.firstElementChild!.getAttribute("role")).toBe("menuitem");
+    // No state and no priority: a bar of two, then the edits after one hairline.
+    expect([...document.querySelectorAll('[role="group"][aria-label="Quick actions"] .label')].map((el) => el.textContent)).toEqual(["Duplicate", "Delete task"]);
+    expect(document.querySelectorAll('[role="separator"]')).toHaveLength(2);
   });
 });
 

@@ -376,7 +376,7 @@ describe("Sidebar", () => {
       await userEvent.click(titleOf("t:a2"), { button: "right" });
       await expect.poll(menuItems).toContain("Complete 3 tasks");
       const items = menuItems();
-      expect(items.filter((t) => !t.startsWith("Priority: "))).toEqual(["Complete 3 tasks", "Mark 3 tasks won't do", "Duplicate 3 tasks", "Move 3 tasks to list…", "Move 3 tasks to backlog", "Convert 3 tasks to notes", "Delete 3 tasks"]);
+      expect(items.filter((t) => !t.startsWith("Priority: "))).toEqual(["Complete 3 tasks", "Mark 3 tasks won't do", "Duplicate 3 tasks", "Delete 3 tasks", "Move 3 tasks to list…", "Move 3 tasks to backlog", "Convert 3 tasks to notes"]);
       expect(items).not.toContain("Rename");
       // The set is kept as it was: the right press's focus changes nothing, not even the primary.
       expect(wired!.ids()).toEqual(["a1", "a2", "w1*"]);
