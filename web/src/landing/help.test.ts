@@ -1,7 +1,7 @@
 import { readFileSync } from "node:fs";
 import { resolve } from "node:path";
 import { describe, expect, it } from "vitest";
-import { WORK_ACCOUNT_HELP } from "../lib/model/external-calendars";
+import { CALENDARS_HELP, WORK_ACCOUNT_HELP } from "../lib/model/external-calendars";
 
 // The help pages (/help/<topic>): static, script-free pages in the legal pages' look. The Calendars window and
 // Settings → Connected calendars link "Can't connect a work account?" to /help/google-workspace (external calendars
@@ -33,5 +33,23 @@ describe("/help/google-workspace", () => {
 
   it("is a build input", () => {
     expect(read("vite.config.ts")).toContain('"help/google-workspace/index.html"');
+  });
+});
+
+describe("/help/calendars", () => {
+  const html = read("help/calendars/index.html");
+
+  it("is the page the app's link and iCloud forms open", () => {
+    expect(new URL(CALENDARS_HELP).pathname).toBe("/help/calendars");
+    expect(html).toContain(`<link rel="canonical" href="${CALENDARS_HELP}" />`);
+    expect(read("vite.config.ts")).toContain('"help/calendars/index.html"');
+  });
+
+  it("names Outlook's and Apple's steps as they are named there, and warns about the link", () => {
+    for (const words of ["Publish a calendar", "Can view all details", "ICS", "App-Specific Passwords", "Anyone who has the link"]) expect(html).toContain(words);
+  });
+
+  it("carries no script and no inline style (the CSP forbids both)", () => {
+    expect(html).not.toMatch(/<script|<style|\sstyle=/i);
   });
 });

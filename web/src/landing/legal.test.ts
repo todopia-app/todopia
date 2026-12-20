@@ -82,7 +82,7 @@ describe("the pages' claims", () => {
   it("/privacy says assistants do not receive connected Google calendars' events, and Google's data is shown only on the person's devices", () => {
     const html = read("privacy/index.html");
     const section = html.slice(html.indexOf("<h2>AI assistants</h2>"), html.indexOf("<h2>Google user data</h2>"));
-    expect(section).toMatch(/do not receive the events of your connected Google calendars/);
+    expect(section).toMatch(/do not receive the events of your connected calendars/);
     expect(html).toMatch(/We use this only to show your events beside your tasks in todopia, on your own devices/);
   });
 
