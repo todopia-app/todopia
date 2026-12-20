@@ -424,7 +424,8 @@
     content: " …";
     color: var(--muted-foreground);
   }
-  .md :global(.fold-hidden) {
+  /* Twice, to win over a table's own `display` below. */
+  .md :global(.fold-hidden.fold-hidden) {
     display: none;
   }
   @media (hover: hover) and (pointer: fine) {

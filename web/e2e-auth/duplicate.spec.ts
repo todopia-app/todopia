@@ -177,10 +177,10 @@ test("⌘D on a calendar card: two cards at that time, in a cascade", async ({ b
   const [a, b] = [await box(c.nth(0)), await box(c.nth(1))];
   expect(await c.nth(0).evaluate((el) => (el as HTMLElement).style.getPropertyValue("--start-min"))).toBe("600");
   expect(await c.nth(1).evaluate((el) => (el as HTMLElement).style.getPropertyValue("--start-min"))).toBe("600");
-  // A cascade (UX polish 2026-11-19): the first column runs to the day's right edge, the second starts at its
-  // middle and lies on it; both at the same time, ending at the same right edge.
+  // A cascade (UX polish 2026-11-19): the first column runs to the day's right edge, the second starts a step
+  // in (ADR 0082) and lies on it; both at the same time, ending at the same right edge.
   const [lo, hi] = a.x < b.x ? [a, b] : [b, a];
-  expect(hi.x).toBeGreaterThan(lo.x + lo.width / 3);
+  expect(hi.x).toBeGreaterThan(lo.x);
   expect(Math.abs(lo.x + lo.width - (hi.x + hi.width))).toBeLessThanOrEqual(1);
   expect(Math.abs(lo.y - hi.y)).toBeLessThan(2);
 

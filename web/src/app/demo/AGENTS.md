@@ -15,7 +15,7 @@ demo week on every visit.
   ahead) get a plain day of their own (`WEEKDAY_FILL` / `WEEKEND_FILL`), and the settings row's week starts on Monday; a short markdown note on every task; subtasks (some done) under five tasks; Unsplash covers
   (photos found through the cover proxy, hotlinked with author and id) on five tasks, three of them midday in the
   opening three days; tasks without a date in the Inbox and every list; lists Work / Home / Health / Family & friends
-  (`blue` / `orange` / `green` / `pink`: a working person's week anyone recognises, owner 2026-11-24, not an IT team's); one `user_settings` row with `hide_completed` on, closed subtasks shown and the motto "Small steps, every day." (owner 2026-11-24);
+  (`blue` / `orange` / `green` / `pink`: a week a visitor sees their own life in, owner 2026-12-20: the raise, the kids, the side project; a card's title has about 21 letters); one `user_settings` row with `hide_completed` on, closed subtasks shown and the motto "Small steps, every day." (owner 2026-11-24);
   one `UNLIMITED` entitlement row (ADR 0064: editing is never paused in the demo, no billing UI).
   `DEMO_WORKSPACE_ID`, `DEMO_USER_ID`: fixed ids.
 - `storage.ts` — `createDemoStorage(width)`: the shell's per-device `Storage`, in memory (nothing reaches `localStorage`),
@@ -32,11 +32,21 @@ demo week on every visit.
   landing's frame), `calendarOpenOn` and `demo`.
 - `index.ts` — `mountDemo(target)`: the seed for the device's today and zone, a local engine
   started on it (`createSyncEngine({ local: { snapshot } })`), then `DemoApp`. Built as `assets/demo-[hash].js`
-  (vite.config's `chunkFileNames`; size entry "demo", 6 KB gz).
-**Tests:** `seed.test.ts`, `storage.test.ts`, `account.test.ts`, `view.test.ts`; `e2e/demo.spec.ts` (no account, no request to `/api` or `/sync`, drawing a task, `#theme=`
+  (vite.config's `chunkFileNames`; size entry "demo", 7 KB gz, ADR 0083).
+- `scenes/` — the scenes of the landing's Features (owner 2026-12-19; its own lazy chunk, `/app/demo#scene=<id>`): the live
+  app plays one feature by itself. `index.ts` `openScene(id)`: the scene's seed, the day it opens on, its answers for the
+  server (`window.fetch` under `/api/` never leaves the page), and the talk with the landing (`postMessage`, same origin).
+  `stage.ts`: the pointer and the keys, sent as the events a visitor's would be; what a browser does only for a real press
+  (pointer capture, focus, click) is done there, and a focus or a reveal never scrolls the landing. `scenes.ts`: what each
+  scene does, finding what it presses by its accessible name. `photos.json`: two real answers of Unsplash's search. A
+  visitor's own press stops the scene and leaves the app to them. `assistant.ts` (a chunk of its own, the hero never loads it) is the landing's AI block (`hands` in place of
+  `play`): it changes the calendar through the engine as an assistant's tools do, the cards glide (view transitions), and it takes
+  its changes back. `days` in a scene: the calendar alone, that many days, the lists put away (`demoCalendarAlone`).
+**Tests:** `e2e/demo.spec.ts` plays every scene to its end; `seed.test.ts`, `storage.test.ts`, `account.test.ts`, `view.test.ts`; `e2e/demo.spec.ts` (no account, no request to `/api` or `/sync`, drawing a task, `#theme=`
 without a reload, a reload stays, a real account's `tp.*` keys and IndexedDB untouched).
-- **The Work calendar** (external calendars, ADR 0045): `demoSnapshot` also connects a Google account `work@example.com`
-  with two shown, loaded calendars, Meetings (blue) and Team OOO (amber), and five events around today (a weekly sync
+- **The Google calendars** (external calendars, ADR 0045): `demoSnapshot` also connects two accounts, `work@example.com`
+  (Meetings, Team OOO) and `home@example.com` (Family, Birthdays, Football; owner 2026-12-19), every calendar hidden by default
+  and loaded, with ten events around today (a weekly sync
   with a Meet link, a tentative design review, a 1:1, an all-day team offsite, a day out): read-only cards and bars a
   visitor opens, shows, hides and recolours (the window, the switches and the popover work in the demo; connect,
   refresh and disconnect are `server` commands, off).

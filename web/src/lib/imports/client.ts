@@ -1,10 +1,12 @@
-// The HTTP client of the import API (TickTick import spec §5.3, §9, §10): a backup is uploaded for a preview or an
+// The HTTP client of the import API (TickTick import spec §5.3, §9, §10; Todoist import spec §7): a backup is uploaded for a preview or an
 // import, the workspace's runs are listed and a run is undone. Server operations like sign-in, not the person's data
 // written locally, so the UI awaits them (invariant 1 is not touched); the devices pick the result up through the
 // server's reset. Never throws: every failure is an `ImportResult` with a code, and `errorText` words it.
 
 /** The JSON shapes mirror the server's (`imports/plan/summary.go`, `imports/model/model.go`, `imports/run/run.go`). */
 export interface Issue {
+  /** The file `line` counts in, for a source of several files (Todoist: the project's name). */
+  file?: string;
   line: number;
   title: string;
   code: string;
@@ -58,8 +60,15 @@ export interface UndoResult {
   purged_from_trash: number;
 }
 
+/** The apps a backup may come from: the API's path segment. */
+export type ImportSource = "ticktick" | "todoist";
+
+/** What is uploaded: TickTick's one backup file, or Todoist's files (a ZIP, or the projects' CSVs). */
+export type ImportUpload = Blob | readonly File[];
+
 export type ImportErrorCode =
   | "not_ticktick"
+  | "not_todoist"
   | "unsupported_version"
   | "too_large"
   | "nothing_new"
@@ -78,6 +87,7 @@ export type ImportErrorCode =
 export type ImportResult<T> = { ok: true; value: T } | { ok: false; code: ImportErrorCode; version?: string; alreadyImported?: number };
 
 const NOT_TICKTICK = "This is not a TickTick backup. In TickTick on the web: Settings → Backup → Generate backup.";
+const NOT_TODOIST = "This is not a Todoist backup. In Todoist on the web: Settings → Backups, or a project’s ⋯ → Import & export → Export to CSV.";
 const NO_ACCESS = "You cannot import into this workspace.";
 
 // A Record: a code added to the union without a sentence is a compile error. Its keys are also the codes the
@@ -85,6 +95,7 @@ const NO_ACCESS = "You cannot import into this workspace.";
 const TEXT: Record<ImportErrorCode, string> = {
   not_ticktick: NOT_TICKTICK,
   unsupported_version: NOT_TICKTICK,
+  not_todoist: NOT_TODOIST,
   too_large: "The file is too large to import at once.",
   nothing_new: "Nothing new since your last import.",
   offline: "Could not reach the server — try again.",
@@ -105,8 +116,8 @@ export function errorText(code: ImportErrorCode, version?: string): string {
 }
 
 export interface ImportClient {
-  preview(ws: string, source: "ticktick", file: Blob): Promise<ImportResult<Summary>>;
-  run(ws: string, source: "ticktick", file: Blob): Promise<ImportResult<Run>>;
+  preview(ws: string, source: ImportSource, file: ImportUpload): Promise<ImportResult<Summary>>;
+  run(ws: string, source: ImportSource, file: ImportUpload): Promise<ImportResult<Run>>;
   runs(ws: string): Promise<ImportResult<Run[]>>;
   undo(ws: string, runId: string): Promise<ImportResult<UndoResult>>;
 }
@@ -142,10 +153,19 @@ async function call(f: typeof fetch, url: string, init: RequestInit, fallback: I
 /** `fetch` is looked up at call time, so a stub installed after the client was made still counts (as `lib/push`). */
 const defaultFetch: typeof fetch = (...a) => globalThis.fetch(...a);
 
-/** A multipart POST with the backup in the field `file` (the browser sets the boundary: no Content-Type of ours). */
-function upload(file: Blob): RequestInit {
+/**
+ * A multipart POST with the backup in the field `file` (the browser sets the boundary: no Content-Type of ours). Of
+ * several files each comes after its time in the field `modified`: Todoist writes "Nov 26" and "tomorrow", which mean
+ * something only against the day the file was made.
+ */
+function upload(file: ImportUpload): RequestInit {
   const body = new FormData();
-  body.append("file", file, (file as File).name ?? "backup.csv");
+  if (file instanceof Blob) body.append("file", file, (file as File).name ?? "backup.csv");
+  else
+    for (const f of file) {
+      body.append("modified", String(f.lastModified));
+      body.append("file", f, f.name);
+    }
   return { method: "POST", body };
 }
 

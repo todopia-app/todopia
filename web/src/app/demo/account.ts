@@ -8,8 +8,8 @@ import { DEMO_USER_ID, DEMO_WORKSPACE_ID } from "./seed";
 
 const unavailable = async <T>(): Promise<Result<T>> => ({ ok: false, error: { code: "network" } });
 
-export function createDemoAccount(engine: SyncEngine): Account {
-  const account = { userId: DEMO_USER_ID, workspaceId: DEMO_WORKSPACE_ID, email: "", attachments: false, storageQuota: 0 };
+export function createDemoAccount(engine: SyncEngine, attachments = false): Account {
+  const account = { userId: DEMO_USER_ID, workspaceId: DEMO_WORKSPACE_ID, email: "", attachments, storageQuota: attachments ? 1e9 : 0 };
   return {
     status: "signedIn",
     account,

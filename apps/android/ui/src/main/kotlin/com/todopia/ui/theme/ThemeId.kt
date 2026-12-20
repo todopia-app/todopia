@@ -20,8 +20,8 @@ class ThemeFont(val googleName: String, val weights: List<Int> = DEFAULT_WEIGHTS
  * (`user_settings.theme / theme_light / theme_dark`): 1-32 characters of a-z, 0-9 and -; Sakura keeps the id `blossom`.
  */
 enum class ThemeId(val id: String, val title: String, val scheme: ThemeScheme, val font: ThemeFont) {
-    Light("light", "Default Light", ThemeScheme.Light, ThemeFont("Inter")),
-    Dark("dark", "Default Dark", ThemeScheme.Dark, ThemeFont("Inter")),
+    Light("light", "Light", ThemeScheme.Light, ThemeFont("Inter")),
+    Dark("dark", "Dark", ThemeScheme.Dark, ThemeFont("Inter")),
     Paper("paper", "Paper", ThemeScheme.Light, ThemeFont("Literata", serif = true)),
     Blossom("blossom", "Sakura", ThemeScheme.Light, ThemeFont("Rubik")),
     Mint("mint", "Mint", ThemeScheme.Light, ThemeFont("Nunito Sans")),

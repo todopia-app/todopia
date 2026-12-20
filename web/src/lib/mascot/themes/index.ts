@@ -22,8 +22,8 @@ const LAZY_THEME_LOADERS: Readonly<Record<string, ThemeLoader>> = {
   olive: () => import("./olive").then((m) => m.oliveTheme),
   forest: () => import("./forest").then((m) => m.forestTheme),
   oled: () => import("./oled").then((m) => m.oledTheme),
-  // Neon shows OLED's mascot (owner 2026-11-28).
-  neon: () => import("./oled").then((m) => m.oledTheme),
+  // Neon is OLED's mascot lit up, in the same chunk.
+  neon: () => import("./oled").then((m) => m.neonTheme),
   midnight: () => import("./midnight").then((m) => m.midnightTheme),
 };
 

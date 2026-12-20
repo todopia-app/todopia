@@ -4,10 +4,10 @@ import { resolveTheme, themeById, themeIconId, themeMascotIconUrl, THEMES, type 
 const choice = (c: Partial<ThemeChoice> = {}): ThemeChoice => ({ theme: "", light: "", dark: "", ...c });
 
 describe("theme catalog", () => {
-  it("holds Default Light, Default Dark and the approved themes, each but the defaults with its sheet", () => {
+  it("holds Light, Dark and the approved themes, each but the defaults with its sheet", () => {
     expect(THEMES.map((t) => [t.id, t.title, t.scheme])).toEqual([
-      ["light", "Default Light", "light"],
-      ["dark", "Default Dark", "dark"],
+      ["light", "Light", "light"],
+      ["dark", "Dark", "dark"],
       ["paper", "Paper", "light"],
       ["blossom", "Sakura", "light"],
       ["mint", "Mint", "light"],
@@ -33,7 +33,7 @@ describe("theme catalog", () => {
   });
 
   it("finds a theme by id, nothing for an unknown one", () => {
-    expect(themeById("dark")?.title).toBe("Default Dark");
+    expect(themeById("dark")?.title).toBe("Dark");
     expect(themeById("gone")).toBeUndefined();
     expect(themeById("")).toBeUndefined();
   });

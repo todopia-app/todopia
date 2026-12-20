@@ -170,6 +170,14 @@ describe("sound", () => {
     expect(rec.freqs[0]).toBe(2093); // step 0, not 1
   });
 
+  it("prepareAudio opens the one context ahead, and plays nothing", async () => {
+    const rec = stubAudio();
+    const { prepareAudio } = await fresh();
+    prepareAudio();
+    expect(rec.masterGain).toHaveLength(1);
+    expect(rec.freqs).toEqual([]);
+  });
+
   it("does nothing, without throwing, when AudioContext is missing", async () => {
     vi.stubGlobal("AudioContext", undefined);
     const { playCompletion, playPreview } = await fresh();

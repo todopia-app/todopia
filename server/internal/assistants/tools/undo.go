@@ -24,7 +24,7 @@ type UndoIn struct {
 // UndoOut is undo_change's answer: what went back and what stayed as the person changed it since.
 type UndoOut struct {
 	Summary    string   `json:"summary" jsonschema:"What the undo did, in one line to tell the person."`
-	Undone     int      `json:"undone" jsonschema:"How many tasks, lists and tags are back as they were before the change."`
+	Undone     int      `json:"undone" jsonschema:"How many tasks, lists, tags and goals are back as they were before the change."`
 	Kept       int      `json:"kept" jsonschema:"How many kept what the person (or anything else) changed since, so the undo left those changes as they are."`
 	KeptTitles []string `json:"kept_titles" jsonschema:"The titles of those kept, as they are now."`
 }
@@ -131,7 +131,7 @@ func undoSummary(o actions.Outcome) string {
 		return "Undone."
 	}
 	noun := map[pb.EntityKind]string{pb.EntityKind_ENTITY_KIND_TASK: "task", pb.EntityKind_ENTITY_KIND_LIST: "list",
-		pb.EntityKind_ENTITY_KIND_TAG: "tag"}[o.KeptKind]
+		pb.EntityKind_ENTITY_KIND_TAG: "tag", pb.EntityKind_ENTITY_KIND_GOAL: "goal"}[o.KeptKind]
 	if noun == "" {
 		noun = "item"
 	}

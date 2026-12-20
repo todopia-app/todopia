@@ -1,16 +1,20 @@
 import type { Issue, Named, Run, Summary, UndoResult } from "./client";
 
-// The wording of the preview, the report and the undo (TickTick import spec §8, §5.7), pure and shared by the section
+// The wording of the preview, the report and the undo (TickTick import spec §8, §5.7; Todoist import spec §5), pure and shared by the section
 // and the undo command's step. An issue's code is the planner's (`imports/model`): a code this client does not know
 // shows as itself, so a newer server never shows an empty line.
 
-// [one, many]: the words after a count ("1 attachment left in TickTick", "6 attachments left in TickTick").
+/** The app a run or a choice (`Run.source`, `ImportSource`) is of, as its people know it. */
+export const appName = (source: string): string => (source.startsWith("todoist") ? "Todoist" : "TickTick");
+
+// [one, many]: the words after a count ("1 attachment left in TickTick", "6 attachments left in TickTick"); `{app}` is
+// the source's name.
 const LABELS: Record<string, readonly [string, string]> = {
   malformed_row: ["row that could not be read", "rows that could not be read"],
   custom_repeat: ["repeat on selected dates kept its date but not the repeat", "repeats on selected dates kept their date but not the repeat"],
   repeat_unsupported: ["repeat todopia cannot show kept its date but not the repeat", "repeats todopia cannot show kept their date but not the repeat"],
   reminder_dropped: ["reminder that could not be kept", "reminders that could not be kept"],
-  attachment_left: ["attachment left in TickTick", "attachments left in TickTick"],
+  attachment_left: ["attachment left in {app}", "attachments left in {app}"],
   note_date_dropped: ["date removed from a note", "dates removed from notes"],
   note_priority_dropped: ["priority removed from a note", "priorities removed from notes"],
   title_cut: ["title shortened to 500 characters", "titles shortened to 500 characters"],
@@ -24,6 +28,24 @@ const LABELS: Record<string, readonly [string, string]> = {
   no_zone: ["task without a time zone, placed in UTC", "tasks without a time zone, placed in UTC"],
   date_out_of_range: ["date out of range removed", "dates out of range removed"],
   list_renamed: ["list renamed", "lists renamed"],
+  // Todoist's files (Todoist import spec §3-§5).
+  unknown_row: ["row of a kind todopia does not know", "rows of a kind todopia does not know"],
+  unreadable_file: ["file that could not be read as Todoist’s", "files that could not be read as Todoist’s"],
+  older_file: ["older file of a project chosen twice (the newer one is read)", "older files of projects chosen twice (the newer ones are read)"],
+  section_dropped: ["task taken out of its Inbox section", "tasks taken out of their Inbox sections"],
+  uncompletable_task: ["task without a checkbox in Todoist has one here, to keep its date", "tasks without a checkbox in Todoist have one here, to keep their dates"],
+  duration_dropped: ["duration that could not be kept", "durations that could not be kept"],
+  date_assumed: ["date without a year or in words, read from the day of the file", "dates without a year or in words, read from the day of the file"],
+  date_kept: ["date that could not be read, kept as text in the description", "dates that could not be read, kept as text in the description"],
+  repeat_start_assumed: ["repeat starting at its first date after the backup", "repeats starting at their first date after the backup"],
+  repeat_kept: ["repeat whose next date the file does not say, kept as text in the description", "repeats whose next date the file does not say, kept as text in the description"],
+  reminder_left: ["reminder left in Todoist", "reminders left in Todoist"],
+  deadline_kept: ["deadline kept as text in the description", "deadlines kept as text in the description"],
+  assignee_kept: ["assignee kept as text in the description", "assignees kept as text in the description"],
+  comments_kept: ["task with its comments moved to the description", "tasks with their comments moved to the description"],
+  "dropped.empty_projects": ["project without tasks (no list is made)", "projects without tasks (no lists are made)"],
+  "dropped.empty_sections": ["section without tasks (no list is made)", "sections without tasks (no lists are made)"],
+  "dropped.other_files": ["other file in the backup (not imported)", "other files in the backup (not imported)"],
   "dropped.kanban_columns": ["row in a kanban column (the column is not imported)", "rows in kanban columns (the columns are not imported)"],
 };
 
@@ -31,7 +53,14 @@ const LABELS: Record<string, readonly [string, string]> = {
 export const plural = (n: number, one: string, many: string): string => `${n} ${n === 1 ? one : many}`;
 
 /** The words after a count `n`: "rows that could not be read" (the singular for 1; a code this client does not know is itself). */
-export const issueLabel = (code: string, n = 2): string => LABELS[code]?.[n === 1 ? 0 : 1] ?? code;
+export const issueLabel = (code: string, n = 2, app = "TickTick"): string => LABELS[code]?.[n === 1 ? 0 : 1].replace("{app}", app) ?? code;
+
+/** One row of a reason: "Line 12: Pay rent", and for a source of several files "Work, line 12: Pay rent (Nov 26 → 2026-11-26)". */
+export function issueLine(i: Issue): string {
+  const title = i.title === "" ? "" : `: ${i.title}`;
+  if (i.file === undefined) return `Line ${i.line}${title}`;
+  return `${i.file}${i.line > 0 ? `, line ${i.line}` : ""}${title}${i.detail === "" ? "" : ` (${i.detail})`}`;
+}
 
 export interface IssueGroup {
   code: string;
@@ -41,7 +70,7 @@ export interface IssueGroup {
 }
 
 /** Issues grouped by code, in the order each code first appears. */
-export function groupIssues(issues: readonly Issue[]): IssueGroup[] {
+export function groupIssues(issues: readonly Issue[], app?: string): IssueGroup[] {
   const groups = new Map<string, IssueGroup>();
   for (const i of issues) {
     const g = groups.get(i.code) ?? { code: i.code, label: "", count: 0, issues: [] };
@@ -49,7 +78,7 @@ export function groupIssues(issues: readonly Issue[]): IssueGroup[] {
     g.issues.push(i);
     groups.set(i.code, g);
   }
-  return [...groups.values()].map((g) => ({ ...g, label: issueLabel(g.code, g.count) }));
+  return [...groups.values()].map((g) => ({ ...g, label: issueLabel(g.code, g.count, app) }));
 }
 
 /** What the source had that this app has no place for, and the columns it ignored, one sentence each. */
@@ -84,9 +113,13 @@ export function undoDoneText(r: UndoResult): string {
   return text;
 }
 
-/** A run's row in the list: its date and how many tasks it created. */
+/** A run's row in the list: its date, the app unless it is TickTick, and how many tasks it created. */
 export const runLine = (run: Run): string =>
-  `${new Date(run.started_at).toLocaleDateString(undefined, { year: "numeric", month: "short", day: "numeric" })} · ${plural(taskTotal(run.summary), "task", "tasks")}`;
+  [
+    new Date(run.started_at).toLocaleDateString(undefined, { year: "numeric", month: "short", day: "numeric" }),
+    ...(appName(run.source) === "TickTick" ? [] : [appName(run.source)]),
+    plural(taskTotal(run.summary), "task", "tasks"),
+  ].join(" · ");
 
 /** The report lists at most this many rows of one reason; the count above them is the whole. */
 export const LINE_CAP = 100;
@@ -104,10 +137,13 @@ export function taskLine(s: Summary): string {
 const named = (n: Named): string => (n.parent === "" ? n.name : `${n.parent} › ${n.name}`);
 
 /** The rows of the overview, in order; a row with nothing to say is left out. */
-export function overview(s: Summary): { label: string; text: string }[] {
+export function overview(s: Summary, app = "TickTick"): { label: string; text: string }[] {
   const t = s.tasks;
   const rows: { label: string; text: string }[] = [{ label: "Tasks", text: taskLine(s) }];
-  if (t.subtasks > 0) rows.push({ label: "Subtasks", text: `${t.subtasks} (of them ${plural(t.checklist_items, "checklist item", "checklist items")})` });
+  if (t.subtasks > 0) {
+    const items = t.checklist_items > 0 ? ` (of them ${plural(t.checklist_items, "checklist item", "checklist items")})` : "";
+    rows.push({ label: "Subtasks", text: `${t.subtasks}${items}` });
+  }
   const add = (label: string, items: Named[], merged: boolean) => {
     const names = items.filter((i) => i.merged === merged).map(named);
     if (names.length > 0) rows.push({ label, text: names.join(", ") });
@@ -117,7 +153,13 @@ export function overview(s: Summary): { label: string; text: string }[] {
   add("New tags", s.tags, false);
   add("Merged into tags", s.tags, true);
   // Counted by the server, never listed among the skips (spec §7: said, not silent).
-  if (s.already_imported > 0) rows.push({ label: "Already imported", text: `${plural(s.already_imported, "row", "rows")} older than your last import (later completions and changes of tasks imported before stay in TickTick)` });
+  if (s.already_imported > 0) {
+    const text =
+      app === "TickTick"
+        ? `${plural(s.already_imported, "row", "rows")} older than your last import (later completions and changes of tasks imported before stay in TickTick)`
+        : `${plural(s.already_imported, "task", "tasks")} with the name and place of one imported before (later changes stay in ${app})`;
+    rows.push({ label: "Already imported", text });
+  }
   return rows;
 }
 

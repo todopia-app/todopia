@@ -220,6 +220,9 @@ export default defineConfig({
             // pages would load the app's `ui-*.js` / `ui-*.css`. Priority 1, below `tracker`: a group takes its modules'
             // dependencies, and `lib/stats` must stay in the tracker chunk the app also loads. `.size-limit.json` "page scripts".
             { name: "page-scripts", test: /\/src\/landing\/(?:stats|loops|compare)\.ts$/, priority: 1 },
+            // The live demo's window (`landing/features.ts`), on the landing and on the comparisons that have it: its own chunk, or
+            // those would load the landing's whole script with its mascot. `.size-limit.json` "landing demo".
+            { name: "landing-demo", test: /\/src\/landing\/(?:features|demo-frame|reveal|season|settle|still)\.ts$/, priority: 1 },
             // The first-party tracker (`lib/stats`, funnel analytics spec §5.3): shared by the landing, the app's lazy stats
             // chunk and the auth screens; its own chunk so the landing never loads `ui-*.js`. `.size-limit.json` "tracker".
             { name: "tracker", test: /\/src\/lib\/stats\//, priority: 2 },
@@ -291,6 +294,7 @@ export default defineConfig({
           if (facade.endsWith("/src/app/SelectionBar.svelte")) return "assets/selection-bar-[hash].js";
           if (facade.endsWith("/src/app/Motto.svelte")) return "assets/motto-[hash].js";
           if (facade.endsWith("/src/app/demo/index.ts")) return "assets/demo-[hash].js";
+          if (facade.endsWith("/src/app/demo/scenes/index.ts")) return "assets/scenes-[hash].js";
           if (facade.endsWith("/src/app/ThemeWindow.svelte")) return "assets/theme-window-[hash].js";
           if (facade.endsWith("/src/lib/features/onboarding/index.ts")) return "assets/onboarding-[hash].js";
           if (facade.endsWith("/src/lib/model/notifications-effects.ts")) return "assets/push-[hash].js";

@@ -75,7 +75,7 @@
   }
   .label {
     right: var(--space-2);
-    padding: 0 0.1875rem;
+    padding: 0.0625rem 0.25rem;
     border-radius: 0.25rem;
     background: var(--background);
     color: color-mix(in oklch, var(--foreground) 80%, transparent);

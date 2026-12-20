@@ -54,8 +54,8 @@ describe("a covered card", () => {
     expect(getComputedStyle(c.querySelector(".title")!).color).toBe(WHITE);
     expect(getComputedStyle(c.querySelector(".time")!).color).toBe("rgba(255, 255, 255, 0.86)");
     const box = c.querySelector<HTMLInputElement>("input.check")!;
-    expect(getComputedStyle(box).backgroundColor).toBe("rgba(255, 255, 255, 0.16)");
-    expect(getComputedStyle(box).borderTopColor).toBe("rgba(255, 255, 255, 0.92)");
+    expect(getComputedStyle(box).backgroundColor).toBe("rgba(0, 0, 0, 0.14)");
+    expect(getComputedStyle(box).borderTopColor).toBe("rgba(255, 255, 255, 0.56)");
 
     // An uncovered card is unchanged.
     const plain = card("t2");
@@ -63,7 +63,7 @@ describe("a covered card", () => {
     expect(plain.style.cssText).not.toContain("--cover");
     expect(getComputedStyle(plain).backgroundImage).toBe("none");
     expect(getComputedStyle(plain).color).not.toBe(WHITE);
-    expect(getComputedStyle(plain.querySelector("input.check")!).backgroundColor).not.toBe("rgba(255, 255, 255, 0.16)");
+    expect(getComputedStyle(plain.querySelector("input.check")!).backgroundColor).not.toBe("rgba(0, 0, 0, 0.14)");
   });
 
   it("dims the photo in dark only (`--cover-dim`: 0 in light, .15 in dark)", async () => {
@@ -121,7 +121,7 @@ describe("a covered header bar", () => {
     expect(getComputedStyle(a).backgroundImage).toMatch(/rgba\(0, 0, 0, 0\.56\)|color\(srgb 0 0 0 \/ 0\.56\)/);
     expect(getComputedStyle(a).borderLeftWidth).toBe("0px");
     expect(getComputedStyle(a.querySelector(".title")!).color).toBe(WHITE);
-    expect(getComputedStyle(a.querySelector("input.check")!).backgroundColor).toBe("rgba(255, 255, 255, 0.16)");
+    expect(getComputedStyle(a.querySelector("input.check")!).backgroundColor).toBe("rgba(0, 0, 0, 0.14)");
 
     const b = bar("B");
     expect(b.classList.contains("cover")).toBe(false);

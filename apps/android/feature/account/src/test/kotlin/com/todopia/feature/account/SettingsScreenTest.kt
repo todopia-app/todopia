@@ -326,8 +326,8 @@ class SettingsScreenTest : AccountFixture() {
     fun everyThemeHasATileAndMatchSystemMarksTheDefaults() {
         show(at = SettingsPage.Appearance)
         for (t in ThemeId.entries) assertTrue(exists(t.title), t.title)
-        node("Default Light").assertIsSelected()
-        node("Default Dark").assertIsSelected()
+        rule.onNode(hasText("Light") and hasClickAction()).performScrollTo().assertIsSelected()
+        rule.onNode(hasText("Dark") and hasClickAction()).performScrollTo().assertIsSelected()
         node("Paper").assert(
             SemanticsMatcher.keyNotDefined(SemanticsProperties.Selected).or(
                 SemanticsMatcher.expectValue(SemanticsProperties.Selected, false)
@@ -422,7 +422,7 @@ class SettingsScreenTest : AccountFixture() {
     @Test
     fun aStyleThatKeepsTheLauncherEntryAsksNothingAndNeverWritesTheSyncedRow() {
         val store = showIcons(LauncherIconState(style = AppIconChoice.PLASTIC, applied = "standard"))
-        node("Plastic").assertIsSelected()
+        node("Minimal").assertIsSelected()
         click("Standard")
         assertEquals(listOf("setLauncherIcon:STANDARD"), actions.calls)
         assertTrue(!asked())

@@ -36,7 +36,7 @@
   import { Sidebar, loadGoalRows, loadOutsideZone, loadTagGroupRow, loadTreeKeys, preloadSearch } from "../lib/features/sidebar";
   import { createAccess } from "../lib/model/access.svelte";
   import type { Account } from "../lib/model/account.svelte";
-  import { createAttachments } from "../lib/model/attachments.svelte";
+  import { createAttachments, type AttachmentsEnv } from "../lib/model/attachments.svelte";
   import type { DragItem } from "../lib/model/drop";
   import { liveGoal } from "../lib/model/goal";
   import { createNotifications } from "../lib/model/notifications.svelte";
@@ -98,6 +98,7 @@
     auth,
     storage = safeLocalStorage() ?? null,
     demo = false,
+    scene,
     calendarOpenOn,
   }: {
     account: Account;
@@ -106,6 +107,9 @@
     storage?: Storage | null;
     /** The live demo at `/app/demo` (ADR 0042): a local engine, no account, no device storage. */
     demo?: boolean;
+    /** A demo that plays a scene for the landing's Features (`app/demo/scenes`): `offers` names the commands that need the
+     *  server and are there all the same: the scene answers their requests itself; `attachments` is where its pictures come from. */
+    scene?: { offers: readonly string[]; attachments: AttachmentsEnv; pages?: boolean };
     /** The left day the calendar opens on (the demo's week, owner 2026-11-26); absent: today, or its week in Week. */
     calendarOpenOn?: (today: number, days: number) => number;
   } = $props();
@@ -114,6 +118,7 @@
   /** This device's folded headings of descriptions (owner 2026-11-24). */
   const headingFolds = createHeadingFolds(device);
   const isDemo = untrack(() => demo);
+  const staged = untrack(() => scene);
 
   // The result of an OAuth link flow comes in the start URL (`/app?linked=` / `?error=`): read it
   // first, then drop the query.
@@ -125,7 +130,7 @@
   // A mount that starts on a plan's checkout never opens the welcome tour by itself: it would flash before the paywall
   // and come back after it.
   const startedOnPlan = pendingPlan !== null;
-  const router = createRouter(window, isDemo ? "/app/demo" : "/app/");
+  const router = createRouter(window, isDemo ? "/app/demo" : "/app/", staged?.pages);
   onDestroy(router.dispose);
   if (location.search) history.replaceState(history.state, "", location.pathname + location.hash);
   // A consent request remembered before the sign-in (`connect-intent.ts`, AI assistants spec §1.2) opens its route, once.
@@ -449,6 +454,10 @@
     const ready = loadedSound();
     if (ready) ready.playDayClosed(sound);
     else loadSound().then((m) => m.playDayClosed(sound), () => {});
+  }
+  /** A number is being typed on a goal's page: its fanfare may be near, and the audio device opens before the animation. */
+  function goalFanfareSoon() {
+    if (cueSound() !== "off") loadSound().then((m) => m.prepareAudio(), () => {});
   }
   const previewCue = createPreviewCue({ load: loadSound, loaded: loadedSound, now: () => performance.now() });
 
@@ -796,11 +805,12 @@
         create: (attachment) => cmds?.run("attachment.create", { attachment }) === "ran",
         enabled: () => account.account?.attachments === true,
         quota: () => account.account?.storageQuota ?? 0,
+        env: staged?.attachments,
       });
       // The account's access (billing spec §5.4): the runner refuses data changes without it.
       const access = createAccess(e);
       cmds = createCommands(
-        { engine: e, account, auth, inboxId: () => inboxId(e), ui, view, calendar, notifications, attachments, now: () => new Date(), demo: isDemo, access },
+        { engine: e, account, auth, inboxId: () => inboxId(e), ui, view, calendar, notifications, attachments, now: () => new Date(), demo: isDemo, demoOffers: staged?.offers, access },
         registry,
         { rejectMessage: rejectNotice },
       );
@@ -1094,7 +1104,9 @@
       {/if}
       <!-- Mine (top bar controls 2026-11-30): the account and the sidebar's toggle, closer to each other than to the tools. -->
       <span class="mine">
-        {#if isDemo}
+        {#if staged}
+          <!-- A scene is a picture of the app: no way out of it in the bar. -->
+        {:else if isDemo}
           <!-- The demo's way out (ADR 0042): the landing frames it, so the account opens in the whole tab. -->
           <!-- eslint-disable-next-line svelte/no-useless-mustaches -- the mustache keeps the space Svelte trims at a tag's start -->
           <a class="signup" href="/app/signup" target="_top">Sign up<span class="signup-free">{" free"}</span></a>
@@ -1151,7 +1163,7 @@
           {#if openedGoal !== undefined}
             {@const G = Goals ?? loadedGoals()}
             {#if G}
-              <G.GoalHost {engine} {commands} search={runtime.search} {zones} goalId={openedGoal} {logAsk} userId={account.account?.userId} theme={themeId} fanfare={goalFanfare} onclose={ui.closeGoal} />
+              <G.GoalHost {engine} {commands} search={runtime.search} {zones} goalId={openedGoal} {logAsk} userId={account.account?.userId} theme={themeId} fanfare={goalFanfare} fanfareSoon={goalFanfareSoon} onclose={ui.closeGoal} />
             {:else if goalsFailed}
               <p class="goal-wait" role="alert">Goal could not load. <button type="button" onclick={mountGoals}>Retry</button></p>
             {:else}

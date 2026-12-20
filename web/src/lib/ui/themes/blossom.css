@@ -101,12 +101,12 @@
 
   /* Very round: pill controls, round checkboxes, softer cards (calendar cards 8 px), the panels as Default. */
   --radius-control: 624.9375rem;
-  --radius-card: 2rem;
-  --radius-panel: 2rem;
-  --radius-sm: 1.5rem;
-  --radius-md: 1.75rem;
-  --radius-lg: 2rem;
-  --radius-xl: 2rem;
+  --radius-card: 1.125rem;
+  --radius-panel: 1.5rem;
+  --radius-sm: 0.5rem;
+  --radius-md: 0.75rem;
+  --radius-lg: 1.125rem;
+  --radius-xl: 1.5rem;
 
   /* Soft pink shadows. */
   --shadow-2xs: 0 0.0625rem 0.125rem 0 oklch(0.58 0.19 0 / 0.05);

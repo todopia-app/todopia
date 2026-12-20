@@ -2,7 +2,7 @@ import { describe, expect, it, vi } from "vitest";
 import { cdp, server, userEvent } from "vitest/browser";
 import { TaskStatus } from "../../core/pb/todopia/sync/v1/entities_pb";
 import { list, task } from "../../../../test/sync-fixtures";
-import { draftInput, focusedKey, frame, later, setup, slot, target, titleOf, todo, useSidebarHooks } from "../../../../test/sidebar-harness";
+import { draftInput, focusedKey, frame, later, many, setup, slot, target, titleOf, todo, useSidebarHooks } from "../../../../test/sidebar-harness";
 import { COARSE_TREE_LEVELS } from "../../widgets/tree-indent";
 import * as chunk from "./search-chunk";
 import * as keysChunk from "./tree-keys-chunk";
@@ -50,6 +50,43 @@ describe("Sidebar", () => {
     // The rows in view are mounted (task 99 sits at 3400 px, 100 rows of 34: the Inbox's row is index 0).
     const row = target.querySelector<HTMLElement>('[data-key="t:t099"]');
     expect(row?.style.top).toBe("3400px");
+  });
+
+  it("⌘F moves the list to the field, and the search gives its place back", async () => {
+    const s = await setup(many());
+    const el = s.scroller();
+    const searchAndClear = async () => {
+      s.sidebar.focusSearch();
+      await frame(); // the jump to the field is reported as a scroll before the first letter
+      expect(el.scrollTop).toBe(0);
+      await userEvent.keyboard("task");
+      await expect.element(s.screen.getByRole("list", { name: "Search results" })).toBeInTheDocument();
+      await userEvent.keyboard("{Escape}");
+      await frame();
+    };
+    el.scrollTop = 3400;
+    await frame();
+    await searchAndClear();
+    expect(el.scrollTop).toBe(3400);
+    // Again with the focus still in the field: nothing is focused anew.
+    await searchAndClear();
+    expect(el.scrollTop).toBe(3400);
+  });
+
+  it("a scroll made after ⌘F is the place the search gives back", async () => {
+    const s = await setup(many());
+    const el = s.scroller();
+    el.scrollTop = 3400;
+    await frame();
+    s.sidebar.focusSearch();
+    await frame();
+    el.scrollTop = 1700;
+    await frame();
+    await userEvent.keyboard("task");
+    await expect.element(s.screen.getByRole("list", { name: "Search results" })).toBeInTheDocument();
+    await userEvent.keyboard("{Escape}");
+    await frame();
+    expect(el.scrollTop).toBe(1700);
   });
 
   it("says when the results chunk failed to load and retries at the next keystroke", async () => {
@@ -479,9 +516,10 @@ describe("Sidebar", () => {
     it("leaveSearch clears a query", async () => {
       const s = await setup([later("b1", "w", "a")], { mode: "backlog" });
       await userEvent.fill(s.field, "b1");
-      expect(s.scroller().hidden).toBe(true);
+      const gone = () => s.scroller().closest("[hidden]") !== null;
+      expect(gone()).toBe(true);
       s.sidebar.leaveSearch();
-      expect(s.scroller().hidden).toBe(false);
+      expect(gone()).toBe(false);
       await expect.element(s.field).toHaveValue("");
     });
 

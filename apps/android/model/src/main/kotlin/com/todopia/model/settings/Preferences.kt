@@ -29,6 +29,7 @@ enum class CompletionSoundChoice(val pb: CompletionSound) {
 
 /** The row's `cursor_size` as a choice. */
 enum class CursorSizeChoice(val pb: CursorSize) {
+    OFF(CursorSize.CURSOR_SIZE_OFF),
     SMALL(CursorSize.CURSOR_SIZE_SMALL),
     MEDIUM(CursorSize.CURSOR_SIZE_MEDIUM),
     BIG(CursorSize.CURSOR_SIZE_BIG)
@@ -133,6 +134,7 @@ private fun completionSoundChoice(s: UserSettings?): CompletionSoundChoice = whe
 
 /** UNSPECIFIED (and an unknown value) reads as the default, Medium. */
 private fun cursorSizeChoice(s: UserSettings?): CursorSizeChoice = when (s?.cursor_size) {
+    CursorSize.CURSOR_SIZE_OFF -> CursorSizeChoice.OFF
     CursorSize.CURSOR_SIZE_SMALL -> CursorSizeChoice.SMALL
     CursorSize.CURSOR_SIZE_BIG -> CursorSizeChoice.BIG
     else -> CursorSizeChoice.MEDIUM

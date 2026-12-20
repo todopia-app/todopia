@@ -194,7 +194,7 @@
     color: var(--foreground);
     font: inherit;
     font-size: var(--text-13);
-    font-weight: 600;
+    font-weight: 500;
     letter-spacing: -0.006em;
     text-align: left;
     cursor: var(--cursor-hand);

@@ -294,15 +294,24 @@
   // 0 and an engine may report that as a `scroll` (WebKit does), which `onscroll` ignores while
   // searching; when the tree shows again its offset is put back from `scrollTop` (whatever the
   // engine kept) and the viewport re-read, so the mounted window matches what is shown.
+  // The field scrolls with the tree, so reaching it (`⌘F`, or the engine showing a focused field) moves the list before
+  // the first letter: `beforeField` is the offset it was left at, dropped once the person scrolls the field out of view.
+  let beforeField: number | undefined;
   let hiddenBySearch = false;
   $effect(() => {
     const s = searching;
     untrack(() => {
       if (!hiddenBySearch && s && !backlog && list) {
+        scrollTop = beforeField ?? scrollTop;
         list.scrollTop = 0;
       } else if (hiddenBySearch && !s && list) {
         if (list.clientHeight > 0) viewport = list.clientHeight;
+        // WebKit owes the caret of the cleared field a scroll, which would take the list to its top a frame later: focused
+        // anew without one, it owes none.
+        const caret = list.querySelector<HTMLElement>("input:focus");
+        caret?.blur();
         list.scrollTop = scrollTop;
+        caret?.focus({ preventScroll: true });
         scrollTop = list.scrollTop;
       }
       hiddenBySearch = s;
@@ -474,7 +483,10 @@
 
   /** `app`'s focus port for `{kind: "search"}` (`app.search`, `⌘F`): the field, its text selected. */
   export function focusSearch(): void {
-    if (!backlog && list) list.scrollTop = 0;
+    if (!backlog && list) {
+      beforeField ??= scrollTop;
+      list.scrollTop = 0;
+    }
     field?.focus();
   }
 
@@ -988,7 +1000,11 @@
     class:copying={drag.copy}
     class:blocked={indicator.kind === "blocked"}
     data-drop={drag.active === undefined ? undefined : indicator.kind === "none" || indicator.kind === "blocked" ? "none" : "ok"}
-    onscroll={() => list && !searching && (scrollTop = list.scrollTop)}
+    onscroll={() => {
+      if (!list || searching) return;
+      scrollTop = list.scrollTop;
+      if (scrollTop > headHeight) beforeField = undefined;
+    }}
     {onfocusin}
     {onfocusout}
   >
@@ -996,7 +1012,8 @@
       <div bind:this={headBox} class="head-box" bind:offsetHeight={headHeight}>
         <header class="head compact">
           <h2 class="sr-only">{title}</h2>
-          <div class="head-search">
+          <!-- A letter typed into a field out of view: WebKit moves the list to it first, so the place is kept before. -->
+          <div class="head-search" onfocusin={() => (beforeField = scrollTop)} onbeforeinput={() => scrollTop > headHeight && (beforeField = scrollTop)}>
             <SearchField
               bind:this={field}
               bind:value={() => query, setQuery}
@@ -1309,7 +1326,7 @@
     min-height: var(--btn);
     margin: 0;
     font-size: var(--text-14);
-    font-weight: 600;
+    font-weight: 500;
     letter-spacing: -0.01em;
   }
   .head-box {
@@ -1491,7 +1508,8 @@
   .toggle.group {
     color: var(--foreground);
     font-size: var(--text-13);
-    font-weight: 600;
+    font-weight: 500;
+    letter-spacing: -0.006em;
   }
   .label {
     flex: 1;
@@ -1499,7 +1517,7 @@
   }
   .count {
     flex: none;
-    color: color-mix(in oklch, var(--muted-foreground) 75%, transparent);
+    color: color-mix(in oklch, var(--muted-foreground) 52%, transparent);
     font-size: var(--text-12);
     font-weight: 400;
     font-variant-numeric: tabular-nums;

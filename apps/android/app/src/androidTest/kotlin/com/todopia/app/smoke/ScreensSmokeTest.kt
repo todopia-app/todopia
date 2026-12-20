@@ -57,11 +57,11 @@ class ScreensSmokeTest : SmokeTest() {
             rule.waitForIdle()
         }
         tap(s(AccountR.string.settings_theme_single))
-        for (theme in listOf("Default Dark", "Paper", "Midnight", "Default Light")) tap(theme)
+        for (theme in listOf("Dark", "Paper", "Midnight", "Light")) tap(theme)
         // Back to the account's default: Match system with the two default themes.
         tap(s(AccountR.string.settings_theme_match))
-        tap("Default Light")
-        tap("Default Dark")
+        tap("Light")
+        tap("Dark")
         back() // the hub
         waitFor(hasText(s(AccountR.string.settings_title)))
         // A tab tap closes settings from any page (the bar stays under the screen); the gear opens the hub again.

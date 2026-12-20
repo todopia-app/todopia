@@ -55,6 +55,13 @@ WHERE r.workspace_id = @workspace_id AND r.source = @source AND r.undone_at IS N
   )
 ORDER BY e.kind, e.source_key, e.entity_id;
 
+-- name: ImportedTaskKeys :many
+-- The source keys of every task the workspace's not-undone runs of @source created, deleted since or
+-- not: what a source without creation times has brought already (Todoist spec §6).
+SELECT DISTINCT e.source_key
+FROM import_entity e JOIN import_run r ON r.id = e.run_id
+WHERE r.workspace_id = @workspace_id AND r.source = @source AND r.undone_at IS NULL AND e.kind = 'task';
+
 -- name: LiveListsForImport :many
 SELECT id, parent_id, name, sort_key, kind FROM list
 WHERE workspace_id = $1 AND deleted_at IS NULL

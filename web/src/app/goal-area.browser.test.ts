@@ -91,7 +91,7 @@ async function palette(query: string) {
 
 /** Opens the goal through `⌘K` → "Open goal: Read 20 books"; `shown: false` leaves the page's arrival to the test. */
 async function openGoal(shown = true) {
-  await palette("Open goal");
+  await palette("Read 20 books");
   await expect.element(page.getByRole("option", { name: /Open goal: Read 20 books/ })).toBeVisible();
   await userEvent.keyboard("{Enter}");
   if (shown) await expect.element(heading()).toBeVisible();
@@ -278,12 +278,13 @@ describe("the goal dialog in the shell", () => {
 
   it("Esc closes it and nothing is created", async () => {
     await mountShell();
+    const before = engine!.goals.size;
     await palette("New goal");
     await userEvent.keyboard("{Enter}");
     await expect.element(page.getByRole("dialog", { name: "New goal" })).toBeVisible();
     await userEvent.keyboard("{Escape}");
     expect(page.getByRole("dialog", { name: "New goal" }).query()).toBeNull();
-    expect(engine!.goals.size).toBe(1);
+    expect(engine!.goals.size).toBe(before);
   });
 
   it("a chunk that fails to load says so and opens no dialog", async () => {

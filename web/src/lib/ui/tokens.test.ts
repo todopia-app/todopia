@@ -29,8 +29,7 @@ describe("token sheet", () => {
   });
 
   it("makes no request to another host", () => {
-    expect(css).not.toMatch(/@import/);
-    expect(css).not.toContain("http");
+    expect(css).not.toMatch(/@import|https?:/);
   });
 
   it("sets color-scheme per theme", () => {
@@ -382,7 +381,7 @@ describe("landing token copy", () => {
     for (const n of names) expect(landing[n], n).toBe(themes.light[n]);
   });
 
-  it("dark: :root and :root[data-theme=\"dark\"] match #08090c + OLED neutral white ink", () => {
+  it("dark: :root and :root[data-theme=\"dark\"] match #08090c + neutral white ink", () => {
     const rootDark = readTheme(landingCss, "light"); // readTheme("light") reads bare :root
     const explicitDark = readTheme(landingCss, "dark");
     for (const [label, tokens] of [
@@ -390,10 +389,10 @@ describe("landing token copy", () => {
       [':root[data-theme="dark"]', explicitDark],
     ] as const) {
       expect(tokens["--background"], `${label} --background`).toBe("#08090c");
-      expect(tokens["--primary-foreground"], `${label} --primary-foreground`).toBe("#08090c");
+      expect(tokens["--primary-foreground"], `${label} --primary-foreground`).toBe("#000000");
       expect(tokens["--foreground"], `${label} --foreground`).toBe(catalog.oled!["--foreground"]);
-      expect(tokens["--muted-foreground"], `${label} --muted-foreground`).toBe(catalog.oled!["--muted-foreground"]);
-      expect(tokens["--primary"], `${label} --primary`).toBe(catalog.oled!["--primary"]);
+      expect(tokens["--muted-foreground"], `${label} --muted-foreground`).toBe("oklch(0.66 0 0)"); // a shade quieter than OLED's
+      expect(tokens["--primary"], `${label} --primary`).toBe("#ffffff");
       expect(tokens["--destructive"], `${label} --destructive`).toBe(themes.dark["--destructive"]);
     }
   });

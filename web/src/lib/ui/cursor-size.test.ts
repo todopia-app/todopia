@@ -20,5 +20,4 @@ describe("cursor size", () => {
     expect(resizeCursor("pointer", 20)).toBeUndefined();
     expect(resizeCursor(`url("data:image/svg+xml,x") 1 1, auto`, 32)).toBeUndefined();
   });
-
 });

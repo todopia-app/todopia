@@ -23,8 +23,8 @@ struct SettingsThemeTests {
         #expect(light == ThemeID.allCases.filter { $0.scheme == .light })
         #expect(dark == ThemeID.allCases.filter { $0.scheme == .dark })
         #expect(light.count + dark.count == ThemeID.allCases.count && ThemeID.allCases.count == 16)
-        #expect(m.themeTiles(.light).first?.title == "Default Light")
-        #expect(m.themeTiles(.dark).first?.title == "Default Dark")
+        #expect(m.themeTiles(.light).first?.title == "Light")
+        #expect(m.themeTiles(.dark).first?.title == "Dark")
     }
 
     @Test func matchSystemMarksTheDefaultsWhileNothingIsPicked() {
@@ -130,7 +130,7 @@ struct SettingsThemeTests {
         let m = SettingsFixture(row: settingsRow { $0.theme = "blossom" }).model()
         let tiles = m.appIconTiles
         #expect(tiles.map(\.style) == [.plastic, .realistic, .standard])
-        #expect(tiles.map(\.title) == ["Plastic", "Realistic", "Standard"])
+        #expect(tiles.map(\.title) == ["Minimal", "Realistic", "Standard"])
         #expect(tiles.map(\.icon) == ["plastic-sakura", "real-sakura", "standard"])
         #expect(tiles.filter(\.isMarked).map(\.style) == [.plastic], "UNSPECIFIED reads Plastic")
     }

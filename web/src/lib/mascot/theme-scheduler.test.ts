@@ -136,7 +136,7 @@ describe("lazy mascot theme registry", () => {
     expect(isMascotThemeLoaded("light")).toBe(true);
     expect(isMascotThemeLoaded("dark")).toBe(true);
     expect(LAZY_MASCOT_THEME_IDS).toHaveLength(14);
-    // Neon shows OLED's mascot.
+    // Neon is OLED's mascot lit up.
     expect(LAZY_MASCOT_THEME_IDS).toContain("neon");
   });
 

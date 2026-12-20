@@ -1,10 +1,11 @@
 // Package model is the source-neutral snapshot every import reader produces
-// (the TickTick backup now; the TickTick API, Todoist, Notion and Google
+// (the TickTick backup, the Todoist files; the two APIs, Notion and Google
 // Calendar later) and the planner consumes. It is pure data: a reader converts
 // its format into it and applies no domain bounds; the planner does.
 package model
 
 import (
+	"io"
 	"time"
 
 	"todopia/server/internal/planner/reminder"
@@ -15,7 +16,21 @@ import (
 type Source string
 
 // Sources.
-const SourceTickTickFile Source = "ticktick_file"
+const (
+	SourceTickTickFile Source = "ticktick_file"
+	SourceTodoistFile  Source = "todoist_file"
+)
+
+// File is one uploaded file of a source that needs more than its bytes: a
+// Todoist project's name is only in its file's name, and its short dates mean
+// something only against the day the file was made.
+type File struct {
+	io.Reader
+	// Name is the file's name as it was uploaded ("" when unknown).
+	Name string
+	// Modified is when the file was last written on the person's device (zero when unknown).
+	Modified time.Time
+}
 
 // Snapshot is everything one source file or API pull held.
 type Snapshot struct {
@@ -34,13 +49,23 @@ type Snapshot struct {
 }
 
 // Dropped keys.
-const DroppedKanbanColumns = "kanban_columns"
+const (
+	DroppedKanbanColumns = "kanban_columns"
+	// Todoist: projects and sections without a task (no list is made for them),
+	// and the files of a backup that are not CSV.
+	DroppedEmptyProjects = "empty_projects"
+	DroppedEmptySections = "empty_sections"
+	DroppedOtherFiles    = "other_files"
+)
 
-// Container is a folder or a list of the source. Key is "f:<folder>" or
-// "l:<folder>/<list>" (the Inbox: "l:/Inbox"); Parent is a folder's key or "".
+// Container is a folder or a list of the source. Key is the reader's own and
+// stable between two files (TickTick: "f:<folder>" or "l:<folder>/<list>", the
+// Inbox "l:/Inbox"; Todoist: "p:<project>" or "s:<project>/<section>"); Parent
+// is another container's key or "". File is as Task.File.
 type Container struct {
 	Key, Name, Parent string
 	Inbox             bool
+	File              string
 }
 
 // Kind is what a task is.
@@ -72,6 +97,8 @@ type Item struct {
 type Task struct {
 	// Line is the row's first line in the source file (0 when the source has none).
 	Line int
+	// File names the file Line counts in, for a source of several files ("" for one).
+	File string
 	// Key is the task's source key (spec §7); ParentKey the parent's, "" for a top-level task.
 	Key, Container, ParentKey string
 	Title, Description        string
@@ -95,7 +122,9 @@ type Task struct {
 	// Tags are the source's names, trimmed, without duplicates.
 	Tags []string
 	// Created is when the source made the task; Closed when a done or won't-do
-	// task was closed (zero when the source did not say).
+	// task was closed (zero when the source did not say). A task without Created
+	// is recognised in a later import by its Key alone, so a reader of such a
+	// source gives equal tasks different keys (Todoist spec §6).
 	Created, Closed time.Time
 	// Order is the source's order within its list or parent.
 	Order int64
@@ -132,6 +161,8 @@ type Schedule struct {
 // stable Code. Detail is a short fact for the report, never a full text. The
 // JSON names are the import summary's (imports/plan).
 type Issue struct {
+	// File is as Task.File; absent for a source of one file.
+	File   string `json:"file,omitempty"`
 	Line   int    `json:"line"`
 	Title  string `json:"title"`
 	Code   string `json:"code"`
@@ -162,4 +193,23 @@ const (
 	// CodeListRenamed is a source list's name the planner fixed: blank, or
 	// longer than 200 runes (Detail: the name here).
 	CodeListRenamed = "list_renamed"
+)
+
+// Issue codes of the Todoist files (spec docs/specs/2026-12-20-todoist-import-design.md §3-§5). The "kept"
+// ones are facts that stay on the task as text in its description.
+const (
+	CodeUnknownRow         = "unknown_row"     // a row of a TYPE the reader does not know
+	CodeUnreadableFile     = "unreadable_file" // one file among several that is not Todoist's
+	CodeOlderFile          = "older_file"      // an older file of a project uploaded twice
+	CodeSectionDropped     = "section_dropped" // a section of the Inbox (Detail: its name)
+	CodeUncompletableTask  = "uncompletable_task"
+	CodeDurationDropped    = "duration_dropped"
+	CodeDateAssumed        = "date_assumed"         // a date read against the file's day (Detail: "Nov 26 → 2026-11-26")
+	CodeDateKept           = "date_kept"            // a date that could not be read
+	CodeRepeatStartAssumed = "repeat_start_assumed" // a repeat that starts at its first date from the file's day on
+	CodeRepeatKept         = "repeat_kept"          // a repeat that could not be read faithfully: no date, no repeat
+	CodeReminderLeft       = "reminder_left"
+	CodeDeadlineKept       = "deadline_kept"
+	CodeAssigneeKept       = "assignee_kept"
+	CodeCommentsKept       = "comments_kept"
 )

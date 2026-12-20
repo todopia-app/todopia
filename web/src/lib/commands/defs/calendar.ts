@@ -48,6 +48,7 @@ export const view: Command<"calendar.view"> = {
 
 export const setDays: Command<"calendar.setDays"> = {
   id: "calendar.setDays",
+  searchOnly: true,
   title: (_ctx, a) => `${a.n} days view`,
   // Every N but the current one: that row is `calendar.view {view: "days"}` ("3 days view" listed once).
   variants: (ctx) =>
@@ -211,6 +212,7 @@ export const toggleDayProgress: Command<"calendar.toggleDayProgress"> = {
 // settings row has arrived.
 export const dayProgressDays: Command<"calendar.dayProgressDays"> = {
   id: "calendar.dayProgressDays",
+  searchOnly: true,
   title: (_ctx, a) => (a === undefined || typeof a.todayOnly !== "boolean" ? "Day progress" : `Day progress: ${a.todayOnly ? "today only" : "every day"}`),
   variants: () => [{ todayOnly: false }, { todayOnly: true }],
   when: (ctx, a) => typeof a.todayOnly === "boolean" && ctx.calendar.dayProgress && row(ctx) !== undefined,
@@ -225,6 +227,7 @@ export const dayProgressDays: Command<"calendar.dayProgressDays"> = {
 // settings row has arrived.
 export const toggleWeekends: Command<"calendar.toggleWeekends"> = {
   id: "calendar.toggleWeekends",
+  searchOnly: true,
   title: (ctx) => (row(ctx)?.highlightWeekends ? "Stop highlighting weekends" : "Highlight weekends"),
   keywords: ["weekend", "saturday", "sunday", "shade", "calendar"],
   when: (ctx) => row(ctx) !== undefined,

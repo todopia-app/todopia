@@ -19,7 +19,7 @@ const STRANGER: ClientInfo = { name: "Planner Bot", host: "example.com", native:
 const CLAUDE_CODE: ClientInfo = { name: "Claude Code", host: "", known: "claude-code", native: true, selfDeclared: false };
 const LOCAL_TOOL: ClientInfo = { name: "my-script", host: "", native: true, selfDeclared: true };
 
-const SEES = "View tasks, lists, tags & calendar";
+const SEES = "View tasks, lists, tags, goals & calendar";
 const SWITCH = "Create and edit tasks";
 const CAUTION = "Only allow apps you trust.";
 const EXPIRED = "This request has expired. Start again from your assistant.";

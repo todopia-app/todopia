@@ -33,6 +33,11 @@ var Groups = map[pb.EntityKind][][]string{
 	pb.EntityKind_ENTITY_KIND_TAG: {
 		{"name"}, {"color"}, {"sort_key"},
 	},
+	pb.EntityKind_ENTITY_KIND_GOAL: {
+		{"start_value", "target_value", "milestones"}, // the milestones stand between the two: valid only together
+		{"start_date", "deadline"},                    // the deadline is after the start
+		{"title"}, {"color"}, {"unit"}, {"prefix"}, {"sort_key"},
+	},
 }
 
 var (
@@ -49,7 +54,7 @@ var placePaths = map[pb.EntityKind][]string{pb.EntityKind_ENTITY_KIND_TASK: task
 // follows the status: the planner stamps or clears it), so they are compared, never sent.
 var derived = map[string]bool{"completed_at": true}
 
-// rowOf is the row message a change carries (a task, a list or a tag), nil when it carries none (a purge, a link).
+// rowOf is the row message a change carries (a task, a list, a tag or a goal), nil when it carries none (a purge, a link).
 func rowOf(c *pb.Change) protoreflect.Message {
 	switch {
 	case c.GetTask() != nil:
@@ -58,6 +63,8 @@ func rowOf(c *pb.Change) protoreflect.Message {
 		return c.GetList().ProtoReflect()
 	case c.GetTag() != nil:
 		return c.GetTag().ProtoReflect()
+	case c.GetGoal() != nil:
+		return c.GetGoal().ProtoReflect()
 	}
 	return nil
 }

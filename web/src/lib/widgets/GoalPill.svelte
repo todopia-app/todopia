@@ -29,9 +29,9 @@
     gap: 0.375rem;
     height: 1.625rem;
     padding: 0 0.5625rem 0 0.375rem;
-    border: 1px solid color-mix(in oklch, var(--border) 55%, transparent);
+    border: 1px solid color-mix(in oklch, var(--border) 42%, transparent);
     border-radius: var(--radius-control);
-    background: color-mix(in oklch, var(--foreground) 4%, transparent);
+    background: color-mix(in oklch, var(--foreground) 3%, transparent);
     color: var(--muted-foreground);
     font: inherit;
     font-size: var(--text-12);
@@ -41,7 +41,7 @@
   }
   /* Beside the motto, not at the cell's start. */
   .pill:not(:first-child) {
-    margin-inline-start: var(--space-3);
+    margin-inline-start: var(--space-2);
   }
   @media (hover: hover) and (pointer: fine) {
     .pill:hover {
@@ -50,7 +50,7 @@
     }
   }
   .now {
-    color: color-mix(in oklch, var(--foreground) 90%, transparent);
+    color: color-mix(in oklch, var(--foreground) 84%, transparent);
     font-weight: 500;
   }
 </style>

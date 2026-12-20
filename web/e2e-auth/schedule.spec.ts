@@ -1,5 +1,5 @@
 import { expect, test, type Page } from "@playwright/test";
-import { createTasksIn, openEditor, scheduleChip, schedulePanel, setSchedule, showScheduledTasks, sidebar, signedInPage, undo } from "./session";
+import { createTasksIn, openEditor, pressBeside, scheduleChip, schedulePanel, setSchedule, showScheduledTasks, signedInPage, undo } from "./session";
 
 // The schedule panel through the real app (spec M3a §6.5, §10.1): timed, all-day, range and clear
 // from the editor's chip, one ⌘Z per panel session, a schedule that survives a reload and the month
@@ -143,8 +143,7 @@ test("a time typed and left is applied when a press outside closes the panel; Es
   const panel = schedulePanel(page);
   await panel.getByRole("combobox", { name: "Starts" }).fill("9:15");
   // A press outside closes the panel and the editor together; the typed time is applied, not lost.
-  // A neutral spot: the sidebar's "Lists" heading (the month label opens its own dropdown, UX polish 4).
-  await sidebar(page).getByRole("heading", { name: "Lists" }).click();
+  await pressBeside(page);
   await expect(panel).toHaveCount(0);
   await expect(editor).toHaveCount(0);
   editor = await openEditor(page, "Gift");

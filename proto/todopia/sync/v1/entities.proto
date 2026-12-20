@@ -282,12 +282,13 @@ enum CompletionSound {
   COMPLETION_SOUND_OFF = 3;
 }
 
-// CursorSize is how big a theme's own pointer shows (client-side; a theme without one keeps the system's).
+// CursorSize is how big a theme's own pointer shows, or OFF to use the OS system cursor (client-side).
 enum CursorSize {
   CURSOR_SIZE_UNSPECIFIED = 0; // reads as MEDIUM; the server refuses it in an update
   CURSOR_SIZE_SMALL = 1;
   CURSOR_SIZE_MEDIUM = 2;
   CURSOR_SIZE_BIG = 3;
+  CURSOR_SIZE_OFF = 4;
 }
 
 // SidebarCovers is how a list's or a task's cover shows in the sidebar's rows (client-side display preference).

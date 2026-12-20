@@ -49,16 +49,20 @@ import { isSurroundingsSettled, stepSurroundings } from "./surroundings";
 import type {
   Expression,
   FrameEffects,
-  MascotHandle,
   MascotHost,
   MascotLighting,
   MascotMountOptions,
   MascotThemeDefinition,
   MascotThemePlugin,
   MascotThemeSpec,
+  SeatedMascotHandle,
   Spring1D,
 } from "./types";
 
+/** Let go within this of its last turn, a dragged mascot swings on (ms). */
+const SWING_MS = 60;
+/** From this speed (rad/s) it spins freely; it is also what makes it dizzy. */
+const FREE_SPIN = 9.5;
 const BASE_FOV_DEG = 29;
 const BASE_TAN_HALF_FOV = Math.tan(((BASE_FOV_DEG / 2) * Math.PI) / 180);
 
@@ -220,11 +224,13 @@ export function mountMascot3D(
   initialThemeId: string | null = null,
   onReady?: () => void,
   options?: MascotMountOptions,
-): MascotHandle | null {
+): SeatedMascotHandle | null {
   const lighting: MascotLighting = options?.lighting === "soft" ? "soft" : "classic";
+  const seat = options?.seat;
+  const lowDetail = options?.lowDetail ?? false;
   let renderer: WebGLRenderer;
   try {
-    renderer = new WebGLRenderer({
+    renderer = seat?.renderer ?? new WebGLRenderer({
       antialias: true,
       alpha: true,
       // The landing's hero wants the fast GPU; the app's small mascot asks for the low-power one (review I6: a dual-GPU
@@ -235,7 +241,7 @@ export function mountMascot3D(
     return null;
   }
 
-  const canvas = renderer.domElement;
+  const canvas = seat ? document.createElement("canvas") : renderer.domElement;
   canvas.className = "hero-mascot-canvas";
   canvas.setAttribute("aria-hidden", "true");
 
@@ -249,6 +255,12 @@ export function mountMascot3D(
   camera.position.set(0, 0.06, 6.05);
   camera.lookAt(0, 0.01, 0);
 
+  const draw = () => {
+    if (seat) seat.draw(scene, camera, canvas);
+    else renderer.render(scene, camera);
+  };
+  const requestFrame = (callback: FrameRequestCallback) => (seat ? seat.request(callback) : requestAnimationFrame(callback));
+
   const darkQuery = window.matchMedia("(prefers-color-scheme: dark)");
   const motionQuery = window.matchMedia("(prefers-reduced-motion: reduce)");
   let isDark = darkQuery.matches;
@@ -260,7 +272,7 @@ export function mountMascot3D(
   container.dataset.mascotTheme = currentTheme.id;
   container.dataset.mascotLighting = lighting;
 
-  let envRT = createStudioEnvironment(renderer, currentTheme, lighting);
+  let envRT = createStudioEnvironment(renderer, currentTheme, lighting, lowDetail ? 128 : 256);
   scene.environment = envRT.texture;
 
   // Studio lights (morph smoothly between themes)
@@ -352,12 +364,12 @@ export function mountMascot3D(
   scene.add(mascotRoot);
 
   // 1. Crystal calendar pad & inner jewel core
-  const padGeo = createSmoothSquircleGeometry(PAD_RX, PAD_RY, PAD_RZ, 56, 28);
+  const padGeo = createSmoothSquircleGeometry(PAD_RX, PAD_RY, PAD_RZ, lowDetail ? 24 : 56, lowDetail ? 12 : 28);
   const padMesh = new Mesh(padGeo, glassMaterial);
   padMesh.position.y = PAD_Y;
   spinPivot.add(padMesh);
 
-  const coreGeo = createSmoothSquircleGeometry(PAD_RX * 0.78, PAD_RY * 0.78, PAD_RZ * 0.62, 32, 16);
+  const coreGeo = createSmoothSquircleGeometry(PAD_RX * 0.78, PAD_RY * 0.78, PAD_RZ * 0.62, lowDetail ? 14 : 32, lowDetail ? 8 : 16);
   const coreMesh = new Mesh(coreGeo, coreMaterial);
   coreMesh.position.y = PAD_Y;
   spinPivot.add(coreMesh);
@@ -369,7 +381,7 @@ export function mountMascot3D(
   const ringMeshes: Mesh[] = [];
   const bodyHitTargets: Mesh[] = [padMesh];
   for (const rx of RING_XS) {
-    const rGeo = createRingGeometry(rx);
+    const rGeo = createRingGeometry(rx, lowDetail);
     ringGeos.push(rGeo);
     const ringMesh = new Mesh(rGeo, ringGlassMaterial);
     ringMeshes.push(ringMesh);
@@ -396,6 +408,34 @@ export function mountMascot3D(
     spinPivot.add(holeBack, rimBack);
   }
   lightRig.configureMeshes(padMesh, coreMesh, ringMeshes);
+
+  // Neon's rings: lit tubes under a clear coat, made when a theme first asks for them.
+  let ringLightMaterials: MeshPhysicalMaterial[] | null = null;
+  function dressRings(theme: MascotThemeSpec) {
+    const lights = theme.ringLights;
+    if (!lights) {
+      for (const ringMesh of ringMeshes) ringMesh.material = ringGlassMaterial;
+      return;
+    }
+    ringLightMaterials ??= ringMeshes.map(
+      // No tone mapping: it would wash a full-strength cyan or green out to white.
+      () =>
+        new MeshPhysicalMaterial({
+          emissiveIntensity: 0.82,
+          roughness: 0.4,
+          clearcoat: 0.6,
+          clearcoatRoughness: 0.1,
+          envMapIntensity: 0.12,
+          toneMapped: false,
+        }),
+    );
+    ringLightMaterials.forEach((material, i) => {
+      material.color.setHex(lights[i]!).multiplyScalar(0.04);
+      material.emissive.setHex(lights[i]!);
+      ringMeshes[i]!.material = material;
+    });
+  }
+  dressRings(currentTheme);
 
   // 3. Default expressive 3D face group
   const faceZ = superellipsoidZ(0, 0.04) + 0.012;
@@ -425,6 +465,8 @@ export function mountMascot3D(
   let pendingPropClick = false;
   let activePointerId: number | null = null;
   let dragMoved = false;
+  /** When the drag last turned it: held still after that, it has no swing left to let go with. */
+  let turnedAt = 0;
   let pointerDownX = 0;
   let pointerDownY = 0;
   let prevDragX = 0;
@@ -438,6 +480,8 @@ export function mountMascot3D(
   const targetQuat = new Quaternion();
   const spinVel = new Vector3(0, 0, 0);
 
+  /** The leaps of a celebration still to come. */
+  let joyHops: { at: number; hop: number; spin: number }[] = [];
   const hopSpring: Spring1D = { value: 0, velocity: 0, target: 0 };
   const lungeSpring: Spring1D = { value: 0, velocity: 0, target: 0 };
   const squashSpring: Spring1D = { value: 1, velocity: 0, target: 1 };
@@ -478,8 +522,8 @@ export function mountMascot3D(
   // Lazy per-theme plugins: instantiated only when a theme is first visited
   const plugins = new Map<string, MascotThemePlugin>();
   let activePlugin: MascotThemePlugin | null = null;
-  // Background music on (the landing) or off (the app's small mascot); a plugin created later gets the current value.
-  let musicAllowed = true;
+  // Background music on (the landing's hero) or off (the app's small mascot, a seated one); a plugin created later gets the current value.
+  let musicAllowed = !seat;
 
   function ensurePlugin(def: MascotThemeDefinition, initiallyActive: boolean): MascotThemePlugin | null {
     if (!def.createPlugin) return null;
@@ -509,7 +553,7 @@ export function mountMascot3D(
     container.dataset.mascotTheme = theme.id;
 
     const prevEnv = envRT;
-    envRT = createStudioEnvironment(renderer, theme, lighting);
+    envRT = createStudioEnvironment(renderer, theme, lighting, lowDetail ? 128 : 256);
     scene.environment = envRT.texture;
     prevEnv.dispose();
 
@@ -525,6 +569,7 @@ export function mountMascot3D(
     glassMaterial.iridescenceThicknessMinimum = theme.iridescenceThickness[0];
     glassMaterial.iridescenceThicknessMaximum = theme.iridescenceThickness[1];
     ringGlassMaterial.envMapIntensity = theme.ringEnvMapIntensity;
+    dressRings(theme);
 
     const snap = immediate || reducedMotion;
     lightRig.applyTheme(theme, snap);
@@ -703,6 +748,8 @@ export function mountMascot3D(
       spinVel.lengthSq() < 1e-4 &&
       isSurroundingsSettled(surroundings, compact) &&
       expression === "neutral" &&
+      blinkPhase === 0 && // never asleep with its eyes shut
+      !(seat && isHovered) &&
       !isDragging
     );
   }
@@ -767,6 +814,9 @@ export function mountMascot3D(
       }
     }
 
+    // A mouse that moves with no button down was let go where the page did not hear it (another window, a menu).
+    if (activePointerId !== null && e.pointerType === "mouse" && !(e.buttons & 1)) onPointerUp(e);
+
     if (isDragging) {
       const mx = e.clientX - prevDragX;
       const my = e.clientY - prevDragY;
@@ -785,6 +835,7 @@ export function mountMascot3D(
 
         spinVel.y = rotYDelta * 48;
         spinVel.x = rotXDelta * 48;
+        turnedAt = performance.now();
         dragVelocityTotal += Math.hypot(mx, my);
         activePlugin?.onDrag?.(mx, my);
 
@@ -831,7 +882,7 @@ export function mountMascot3D(
 
   const onPointerUp = (e: PointerEvent) => {
     if (activePointerId !== null && e.pointerId !== activePointerId) return;
-    const cancelled = e.type === "pointercancel";
+    const cancelled = e.type !== "pointerup";
 
     if (pendingPropClick) {
       pendingPropClick = false;
@@ -889,9 +940,10 @@ export function mountMascot3D(
     }
 
     const now = performance.now();
+    if (now - turnedAt > SWING_MS) spinVel.set(0, 0, 0);
     if (!cancelled && !dragMoved) {
       triggerPlayfulHop(now, e.clientX, e.clientY);
-    } else if (!cancelled && Math.hypot(spinVel.x, spinVel.y) > 9.5) {
+    } else if (!cancelled && Math.hypot(spinVel.x, spinVel.y) > FREE_SPIN) {
       expression = "dizzy";
       expressionUntil = now + 1800;
     } else {
@@ -929,6 +981,11 @@ export function mountMascot3D(
     if (isHovered) onPointerLeave();
   };
 
+  /** The capture is gone before the release (the window lost the mouse): let go. After a release there is nothing to do. */
+  const onCaptureLost = (e: PointerEvent) => {
+    if (activePointerId !== null) onPointerUp(e);
+  };
+
   const onDarkChange = (e: MediaQueryListEvent) => {
     isDark = e.matches;
     if (activeThemeId !== null) return;
@@ -957,8 +1014,13 @@ export function mountMascot3D(
     const height = Math.max(1, Math.round(canvas.clientHeight || container.clientHeight));
     const refHeight = Math.max(1, fitHeight ?? (container.clientHeight || height));
     const dpr = Math.min(window.devicePixelRatio || 1, 2);
-    renderer.setPixelRatio(dpr);
-    renderer.setSize(width, height, false);
+    if (seat) {
+      canvas.width = Math.round(width * dpr);
+      canvas.height = Math.round(height * dpr);
+    } else {
+      renderer.setPixelRatio(dpr);
+      renderer.setSize(width, height, false);
+    }
     camera.aspect = width / height;
     camera.fov = (Math.atan(BASE_TAN_HALF_FOV * (height / refHeight)) * 360) / Math.PI;
     camera.updateProjectionMatrix();
@@ -968,11 +1030,13 @@ export function mountMascot3D(
     updateSize();
     // A resize clears the canvas: draw the current pose now (the observer runs before paint), not at the next tick.
     if (reducedMotion) renderSingleFrame();
-    else if (!disposed) renderer.render(scene, camera);
+    else if (!disposed) draw();
   });
   resizeObserver.observe(container);
 
   let rafId = 0;
+  /** A seated mascot sleeps and wakes often: its own clock runs only while drawn, so it goes on from its pose. */
+  let seatClock = Math.random() * 30;
   let lastTime = performance.now();
   let pausedByVisibility = false;
   let heroInViewport = true;
@@ -1058,7 +1122,7 @@ export function mountMascot3D(
       plugin.snapToRest?.(now, activeExpr, surroundings);
     }
     spinPivot.quaternion.copy(currentQuat);
-    renderer.render(scene, camera);
+    draw();
   }
 
   const frameEffects: FrameEffects = { rootOffsetX: 0, shambleTilt: 0, deadTilt: 0 };
@@ -1068,7 +1132,8 @@ export function mountMascot3D(
     const rawDt = Math.min(0.25, Math.max(0.001, (now - lastTime) / 1000));
     const dt = Math.min(0.05, rawDt);
     lastTime = now;
-    const t = now * 0.001;
+    seatClock += dt;
+    const t = seat ? seatClock : now * 0.001;
 
     // Smoothly morph theme colors
     const colorLerp = 1 - Math.exp(-9.0 * dt);
@@ -1134,6 +1199,14 @@ export function mountMascot3D(
       plugin.onFrame(frameInput, frameEffects);
     }
 
+    const joy = joyHops[0];
+    if (joy && now >= joy.at) {
+      joyHops.shift();
+      hopSpring.velocity = joy.hop;
+      squashSpring.value = 0.8;
+      squashSpring.velocity = 7;
+      if (joy.spin) spinVel.set(-1.2, joy.spin, 0);
+    }
     // Buoyant float, hop, lunge & volume-preserving squash-stretch
     const floatY = Math.sin(t * currentTheme.floatSpeed) * currentTheme.floatAmp;
     const hopY = stepSpring(hopSpring, 150, 11.5, dt);
@@ -1173,7 +1246,9 @@ export function mountMascot3D(
       } else {
         spinVel.set(0, 0, 0);
       }
-      const returnStrength = speed > 2.0 ? 1.2 : (currentTheme.returnStrength ?? 6.2);
+      // The slower it spins, the harder it is drawn upright: let go, it starts home at once.
+      const home = currentTheme.returnStrength ?? 6.2;
+      const returnStrength = home + (1.2 - home) * Math.min(1, speed / FREE_SPIN);
       currentQuat.slerp(targetQuat, 1 - Math.exp(-returnStrength * dt));
     }
     spinPivot.quaternion.copy(currentQuat);
@@ -1184,11 +1259,11 @@ export function mountMascot3D(
     faceGroup.position.x = stepSpring(faceXSpring, 120, 14, dt);
     faceGroup.position.y = PAD_Y + stepSpring(faceYSpring, 120, 14, dt);
 
-    renderer.render(scene, camera);
+    draw();
 
     const idle = isIdle({ now: performance.now(), lastActivity, settled: isSettled(), idleStopMs });
     if (!pausedByVisibility && !document.hidden && !reducedMotion && !paused && !idle) {
-      rafId = requestAnimationFrame(stepFrame);
+      rafId = requestFrame(stepFrame);
     } else {
       rafId = 0;
     }
@@ -1197,12 +1272,13 @@ export function mountMascot3D(
   function startLoop() {
     if (disposed || rafId !== 0) return;
     lastTime = performance.now();
-    rafId = requestAnimationFrame(stepFrame);
+    rafId = requestFrame(stepFrame);
   }
 
   function stopLoop() {
     if (rafId !== 0) {
-      cancelAnimationFrame(rafId);
+      if (seat) seat.cancel();
+      else cancelAnimationFrame(rafId);
       rafId = 0;
     }
   }
@@ -1216,16 +1292,19 @@ export function mountMascot3D(
   container.appendChild(canvas);
   updateSize();
 
-  window.addEventListener("pointermove", onWindowPointerMove, { passive: true });
-  window.addEventListener("pointerdown", onWindowPointerLook, { passive: true, capture: true });
-  window.addEventListener("pointerup", onWindowPointerLook, { passive: true, capture: true });
-  window.addEventListener("blur", onWindowBlur);
-  container.addEventListener("pointerenter", onPointerEnter);
-  container.addEventListener("pointerleave", onPointerLeave);
-  container.addEventListener("pointerdown", onPointerDown);
-  container.addEventListener("pointerup", onPointerUp);
-  container.addEventListener("pointercancel", onPointerUp);
-  container.addEventListener("keydown", onKeyDown);
+  if (!seat) {
+    window.addEventListener("pointermove", onWindowPointerMove, { passive: true });
+    window.addEventListener("pointerdown", onWindowPointerLook, { passive: true, capture: true });
+    window.addEventListener("pointerup", onWindowPointerLook, { passive: true, capture: true });
+    window.addEventListener("blur", onWindowBlur);
+    container.addEventListener("pointerenter", onPointerEnter);
+    container.addEventListener("pointerleave", onPointerLeave);
+    container.addEventListener("pointerdown", onPointerDown);
+    container.addEventListener("pointerup", onPointerUp);
+    container.addEventListener("pointercancel", onPointerUp);
+    container.addEventListener("lostpointercapture", onCaptureLost);
+    container.addEventListener("keydown", onKeyDown);
+  }
   darkQuery.addEventListener("change", onDarkChange);
   motionQuery.addEventListener("change", onMotionChange);
   document.addEventListener("visibilitychange", onDocumentVisibility);
@@ -1249,6 +1328,45 @@ export function mountMascot3D(
   }
 
   return {
+    look(x: number, y: number) {
+      lookX = x;
+      lookY = y;
+      wake();
+    },
+    setHovered(next: boolean) {
+      if (next === isHovered) return;
+      isHovered = next;
+      setHoverTarget(next ? "mascot" : "none");
+      if (next && !reducedMotion) {
+        hopSpring.velocity = 2.4;
+        squashSpring.velocity = 3;
+      }
+      if (reducedMotion) renderSingleFrame();
+      else wake();
+    },
+    hop() {
+      hopSpring.velocity = 4.4;
+      squashSpring.value = 0.84;
+      squashSpring.velocity = 6.8;
+      expression = "happy";
+      expressionUntil = performance.now() + 1350;
+      wake();
+    },
+    blink() {
+      if (blinkPhase === 0) blinkPhase = 0.001;
+      wake();
+    },
+    celebrate() {
+      const now = performance.now();
+      expression = "happy";
+      expressionUntil = now + 4400;
+      joyHops = [
+        { at: now + 60, hop: 30, spin: 12.6 },
+        { at: now + 1150, hop: 24, spin: 0 },
+        { at: now + 1750, hop: 14, spin: 0 },
+      ];
+      wake();
+    },
     setTheme,
     preloadTheme,
     nudge,
@@ -1307,6 +1425,7 @@ export function mountMascot3D(
       container.removeEventListener("pointerdown", onPointerDown);
       container.removeEventListener("pointerup", onPointerUp);
       container.removeEventListener("pointercancel", onPointerUp);
+      container.removeEventListener("lostpointercapture", onCaptureLost);
       container.removeEventListener("keydown", onKeyDown);
       darkQuery.removeEventListener("change", onDarkChange);
       motionQuery.removeEventListener("change", onMotionChange);
@@ -1325,12 +1444,13 @@ export function mountMascot3D(
 
       glassMaterial.dispose();
       ringGlassMaterial.dispose();
+      ringLightMaterials?.forEach((material) => material.dispose());
       coreMaterial.dispose();
       inkMaterial.dispose();
       mouthCavityMaterial.dispose();
       catchlightMaterial.dispose();
       envRT.dispose();
-      renderer.dispose();
+      if (!seat) renderer.dispose();
       canvas.remove();
     },
   };

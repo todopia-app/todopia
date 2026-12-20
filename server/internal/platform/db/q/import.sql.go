@@ -334,6 +334,39 @@ func (q *Queries) ImportTrashedRows(ctx context.Context, arg ImportTrashedRowsPa
 	return items, nil
 }
 
+const importedTaskKeys = `-- name: ImportedTaskKeys :many
+SELECT DISTINCT e.source_key
+FROM import_entity e JOIN import_run r ON r.id = e.run_id
+WHERE r.workspace_id = $1 AND r.source = $2 AND r.undone_at IS NULL AND e.kind = 'task'
+`
+
+type ImportedTaskKeysParams struct {
+	WorkspaceID pgtype.UUID
+	Source      string
+}
+
+// The source keys of every task the workspace's not-undone runs of @source created, deleted since or
+// not: what a source without creation times has brought already (Todoist spec §6).
+func (q *Queries) ImportedTaskKeys(ctx context.Context, arg ImportedTaskKeysParams) ([]string, error) {
+	rows, err := q.db.Query(ctx, importedTaskKeys, arg.WorkspaceID, arg.Source)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	var items []string
+	for rows.Next() {
+		var source_key string
+		if err := rows.Scan(&source_key); err != nil {
+			return nil, err
+		}
+		items = append(items, source_key)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
 const insertImportEntities = `-- name: InsertImportEntities :exec
 INSERT INTO import_entity (run_id, kind, entity_id, source_key)
 SELECT $1::uuid, unnest($2::text[]), unnest($3::uuid[]), unnest($4::text[])

@@ -1,5 +1,6 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { mountMascot3D } from "./engine";
+import { createMascotStage } from "./stage";
 import type { MascotHandle } from "./types";
 
 // The engine in a real browser (WebGL): the app's big mascot grows by a CSS transform and resizes its canvas once,
@@ -148,6 +149,24 @@ describe("mascot engine, the final review's findings", () => {
     expect(container.classList.contains("is-grabbing")).toBe(false);
   });
 
+  for (const [how, lose] of [
+    ["the mouse comes back with no button down", () => window.dispatchEvent(new PointerEvent("pointermove", { clientX: 90, clientY: 90, pointerId: 7, pointerType: "mouse", buttons: 0 }))],
+    ["the capture is lost", (c: HTMLElement) => c.dispatchEvent(new PointerEvent("lostpointercapture", { clientX: 90, clientY: 90, pointerId: 7, pointerType: "mouse" }))],
+  ] as const) {
+    it(`lets go of a grab whose release never came: ${how}`, async () => {
+      const { container } = mount(120);
+      await sleep(100);
+      container.setPointerCapture = () => {};
+      container.hasPointerCapture = () => false;
+      const at = { clientX: 60, clientY: 60, pointerId: 7, pointerType: "mouse", button: 0, buttons: 1, bubbles: true };
+      container.dispatchEvent(new PointerEvent("pointerdown", at));
+      container.dispatchEvent(new PointerEvent("pointermove", { ...at, clientY: 100 }));
+      expect(container.classList.contains("is-grabbing")).toBe(true);
+      lose(container);
+      expect(container.classList.contains("is-grabbing")).toBe(false);
+    });
+  }
+
   it("a press anywhere wakes an idle mascot to look at it (a tap on a phone has no pointermove)", async () => {
     mount(120, "", { idleStopMs: 300 });
     await sleep(1500);
@@ -225,3 +244,48 @@ describe("mascot engine compact mode", () => {
   });
 });
 
+
+describe("mascots on a shared stage", () => {
+  const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
+  const drawn = (canvas: HTMLCanvasElement) =>
+    canvas.getContext("2d")!.getImageData(canvas.width / 2, canvas.height / 2, 1, 1).data[3]! > 0;
+
+  it("several draw into their own 2D canvases on one WebGL context, sleep, and wake one by one", async () => {
+    const contexts = new Set<HTMLCanvasElement>();
+    HTMLCanvasElement.prototype.getContext = function (this: HTMLCanvasElement, type: string, attrs?: object) {
+      if (type.startsWith("webgl")) contexts.add(this);
+      return getContext.call(this, type as "webgl2", attrs);
+    } as typeof getContext;
+
+    const stage = createMascotStage()!;
+    host = document.createElement("div");
+    host.style.cssText = "position: fixed; left: 0; top: 0; display: flex;";
+    document.body.append(host);
+    const all = [0, 1, 2].map(() => {
+      const slot = document.createElement("div");
+      slot.style.cssText = "position: relative; width: 80px; height: 80px;";
+      host!.append(slot);
+      const seat = stage.seat();
+      const draw = vi.spyOn(seat, "draw");
+      const mascot = mountMascot3D(slot, "dark", undefined, { seat, lowDetail: true, compact: true, idleStopMs: 200 })!;
+      return { mascot, draw, canvas: slot.querySelector("canvas")! };
+    });
+    try {
+      await sleep(1800);
+      expect(contexts.size).toBe(1);
+      for (const { canvas } of all) expect(drawn(canvas)).toBe(true);
+
+      for (const { draw } of all) draw.mockClear();
+      await sleep(300);
+      for (const { draw } of all) expect(draw).not.toHaveBeenCalled();
+
+      all[1]!.mascot.look(1, 0);
+      await sleep(150);
+      expect(all[1]!.draw).toHaveBeenCalled();
+      expect(all[0]!.draw).not.toHaveBeenCalled();
+    } finally {
+      for (const { mascot } of all) mascot.dispose();
+      stage.dispose();
+    }
+  });
+});

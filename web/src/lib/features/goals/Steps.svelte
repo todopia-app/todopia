@@ -322,7 +322,7 @@
   h2 {
     margin: 0;
     font-size: var(--text-13);
-    font-weight: 600;
+    font-weight: 500;
     letter-spacing: -0.01em;
   }
   .row {
@@ -487,13 +487,13 @@
     max-width: 40%;
     overflow: hidden;
     color: var(--muted-foreground);
-    font-size: 13px;
+    font-size: var(--text-12);
     text-overflow: ellipsis;
     white-space: nowrap;
   }
   .hint {
     padding: var(--space-1) var(--space-2) var(--space-1);
     color: var(--muted-foreground);
-    font-size: 12px;
+    font-size: var(--text-11);
   }
 </style>

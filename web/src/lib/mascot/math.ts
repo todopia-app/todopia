@@ -107,7 +107,7 @@ export function createSmoothSquircleGeometry(rx: number, ry: number, rz: number,
 }
 
 /** Build a smooth binder ring looping cleanly from front punch-hole over the top edge to back hole. */
-export function createRingGeometry(x: number): TubeGeometry {
+export function createRingGeometry(x: number, lowDetail = false): TubeGeometry {
   const holeZ = superellipsoidZ(x, 0.56 - PAD_Y) - 0.06;
   const pts = [
     new Vector3(x, 0.53, holeZ),
@@ -119,7 +119,7 @@ export function createRingGeometry(x: number): TubeGeometry {
     new Vector3(x, 0.53, -holeZ),
   ];
   const curve = new CatmullRomCurve3(pts, false, "catmullrom", 0.35);
-  return new TubeGeometry(curve, 44, 0.078, 20, false);
+  return new TubeGeometry(curve, lowDetail ? 22 : 44, 0.078, lowDetail ? 10 : 20, false);
 }
 
 interface SphericalStudioLight {
@@ -288,6 +288,7 @@ export function createStudioEnvironment(
   renderer: WebGLRenderer,
   theme: MascotThemeSpec,
   lighting: MascotLighting = "classic",
+  size = 256,
 ) {
   if (lighting === "soft") {
     return createSphericalStudioEnvironment(renderer, theme);
@@ -319,7 +320,7 @@ export function createStudioEnvironment(
     disposables.push(geo, mat);
   }
 
-  const envRT = pmrem.fromScene(envScene, 0.025);
+  const envRT = pmrem.fromScene(envScene, 0.025, 0.1, 100, { size });
   pmrem.dispose();
   for (const d of disposables) d.dispose();
   return envRT;

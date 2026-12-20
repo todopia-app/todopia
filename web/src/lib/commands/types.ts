@@ -401,6 +401,8 @@ export interface CommandContext {
   attachments: Attachments;
   /** The live demo at `/app/demo` (ADR 0042): a local engine, no account; commands marked `server` are unavailable. */
   demo: boolean;
+  /** The `server` commands a demo offers all the same: a scene of the landing answers for the server (`app/demo/scenes`). */
+  demoOffers?: readonly string[];
   /**
    * The account's access (billing spec §5.4, ADR 0064; `model/access`): while `!current.canEdit` the runner refuses every
    * step holding a mutation of a kind other than `user_settings` and every `input` command ("paywall"). The demo's row is
@@ -730,7 +732,7 @@ export interface CommandArgs {
   /** M5c A24: effects through `ctx.notifications`. */
   "notifications.enable": void;
   "notifications.disable": void;
-  /** TickTick import (spec 2026-11-22 §10): Settings → Import. */
+  /** The import from TickTick or Todoist (specs 2026-11-22 §10, 2026-12-20 §8): Settings → Import. */
   "import.open": void;
   /** Deletes for good what an import run created, after a confirm (§5.7); `counts` are the run's, for the confirm's sentence. */
   "import.undo": { runId: string; counts: { tasks: number; lists: number; tags: number } };

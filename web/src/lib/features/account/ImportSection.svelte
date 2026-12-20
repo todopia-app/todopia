@@ -1,15 +1,22 @@
 <script lang="ts">
   import { onMount, tick } from "svelte";
   import type { Commands } from "../../commands";
-  import { createImportClient, errorText, type ImportClient, type ImportErrorCode, type Run, type Summary } from "../../imports/client";
-  import { groupIssues, LINE_CAP, overview, plural, previewHeadline, removedCounts, reportHeadline, runLine, summaryNotes } from "../../imports/summary";
-  import { Button, Icon } from "../../ui";
+  import { createImportClient, errorText, type ImportClient, type ImportErrorCode, type ImportSource, type Run, type Summary } from "../../imports/client";
+  import { appName, groupIssues, issueLine, LINE_CAP, overview, plural, previewHeadline, removedCounts, reportHeadline, runLine, summaryNotes } from "../../imports/summary";
+  import { Button, Icon, Segmented } from "../../ui";
   import Group from "./Group.svelte";
 
   const UPLOAD = '<path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path><polyline points="17 8 12 3 7 8"></polyline><line x1="12" y1="3" x2="12" y2="15"></line>';
 
-  // The Import section of the settings screen (TickTick import spec §5.2, §8, §10; its own lazy chunk, loaded by
-  // `SettingsScreen` only where it shows): how to get the backup, a file picker that is also a drop zone, the
+  const SOURCES = [
+    { value: "ticktick", label: "TickTick" },
+    { value: "todoist", label: "Todoist" },
+  ] as const;
+  /** What each app's files are: TickTick's one CSV; Todoist's ZIP, or a CSV for each project. */
+  const ACCEPT: Record<ImportSource, string> = { ticktick: ".csv,text/csv", todoist: ".zip,.csv,application/zip,text/csv" };
+
+  // The Import section of the settings screen (TickTick import spec §5.2, §8, §10; Todoist import spec §8; its own lazy
+  // chunk, loaded by `SettingsScreen` only where it shows): the app to import from, how to get its backup, a file picker that is also a drop zone, the
   // preview (nothing is written), the import with its report, and the runs with "Undo import". Server operations
   // like sign-in: the UI awaits them (invariant 1 is about the person's data). The section never touches the store:
   // the server resets every device after an import or an undo and they re-bootstrap. Undo is the `import.undo`
@@ -18,8 +25,10 @@
   // (the drop zone or the Import button it was on unmounts).
   let { commands, workspaceId, client = createImportClient() }: { commands: Commands; workspaceId: string; client?: ImportClient } = $props();
 
-  /** The file in hand and its preview; no `summary` means the server found nothing new in it. */
-  let pending = $state<{ file: File; summary?: Summary }>();
+  /** The app chosen; only the how-to offers the choice, so a preview and "Choose another file" are of this one. */
+  let source = $state<ImportSource>("ticktick");
+  /** The files in hand and their preview; no `summary` means the server found nothing new in them. */
+  let pending = $state.raw<{ files: File[]; summary?: Summary }>();
   let busy = $state<"reading" | "importing">();
   let error = $state<{ code: ImportErrorCode; version?: string; alreadyImported?: number }>();
   let report = $state<Run>();
@@ -58,30 +67,38 @@
     void refresh();
   });
 
-  async function choose(file: File) {
+  function from(app: ImportSource) {
+    source = app;
+    error = undefined;
+  }
+
+  /** TickTick's upload is its one file, Todoist's all that were chosen. */
+  const payload = (files: File[]) => (source === "ticktick" ? files[0]! : files);
+
+  async function choose(files: File[]) {
     error = undefined;
     report = undefined;
     pending = undefined;
     busy = "reading";
-    const r = await client.preview(workspaceId, "ticktick", file);
+    const r = await client.preview(workspaceId, source, payload(files));
     busy = undefined;
-    if (r.ok) pending = { file, summary: r.value };
+    if (r.ok) pending = { files, summary: r.value };
     else {
       error = r;
-      if (r.code === "nothing_new") pending = { file };
+      if (r.code === "nothing_new") pending = { files };
     }
     if (error) await failed();
     else await show();
   }
 
-  async function run(p: { file: File; summary?: Summary }) {
+  async function run(p: { files: File[]; summary?: Summary }) {
     error = undefined;
     busy = "importing";
-    const r = await client.run(workspaceId, "ticktick", p.file);
+    const r = await client.run(workspaceId, source, payload(p.files));
     busy = undefined;
     if (!r.ok) {
       error = r;
-      if (r.code === "nothing_new") pending = { file: p.file };
+      if (r.code === "nothing_new") pending = { files: p.files };
       await failed();
       return;
     }
@@ -99,16 +116,16 @@
   }
 
   function picked() {
-    const file = input.files![0];
+    const files = [...input.files!];
     input.value = ""; // the same file again fires `change` again
-    if (file) void choose(file);
+    if (files.length > 0) void choose(files);
   }
 
   function dropped(e: DragEvent) {
     e.preventDefault();
     over = false;
-    const file = e.dataTransfer?.files[0];
-    if (file) void choose(file);
+    const files = [...(e.dataTransfer?.files ?? [])];
+    if (files.length > 0) void choose(files);
   }
 </script>
 
@@ -119,7 +136,7 @@
         <summary>{`${g.count} ${g.label}`}</summary>
         <ul>
           {#each g.issues.slice(0, LINE_CAP) as i, n (n)}
-            <li>{`Line ${i.line}${i.title === "" ? "" : `: ${i.title}`}`}</li>
+            <li>{issueLine(i)}</li>
           {/each}
           {#if g.count > LINE_CAP}<li>…and {g.count - LINE_CAP} more</li>{/if}
         </ul>
@@ -130,12 +147,12 @@
   {/each}
 {/snippet}
 
-{#snippet summaryRows(s: Summary, lines: boolean)}
-  {#each overview(s) as row (row.label)}
+{#snippet summaryRows(s: Summary, app: string, lines: boolean)}
+  {#each overview(s, app) as row (row.label)}
     <p class="line"><span class="label">{row.label}</span> <span>{row.text}</span></p>
   {/each}
-  {@const skips = groupIssues(s.skips)}
-  {@const changes = groupIssues(s.changes)}
+  {@const skips = groupIssues(s.skips, app)}
+  {@const changes = groupIssues(s.changes, app)}
   {@const notes = summaryNotes(s)}
   {#if skips.length + changes.length + notes.length > 0}
     <div class="left">
@@ -146,7 +163,11 @@
   {/if}
 {/snippet}
 
-<input bind:this={input} type="file" accept=".csv,text/csv" hidden onchange={picked} />
+{#snippet activeOnly()}
+  <p class="note">Todoist’s files hold your active tasks only: completed ones stay in Todoist.</p>
+{/snippet}
+
+<input bind:this={input} type="file" accept={ACCEPT[source]} multiple={source === "todoist"} hidden onchange={picked} />
 
 <div class="section">
   <!-- The one live region: what is going on and the headline of the preview and the report. -->
@@ -158,11 +179,12 @@
   {#if busy}<p class="note" aria-hidden="true">{live}</p>{/if}
 
   {#if report}
+    {@const app = appName(report.source)}
     <h4 class="title" tabindex="-1" bind:this={heading}>Imported</h4>
     <Group label="Imported">
       <div class="block">
-        <p class="line"><span class="label">Rows in the file</span> <span>{report.summary.rows}</span></p>
-        {@render summaryRows(report.summary, true)}
+        <p class="line"><span class="label">{app === "TickTick" ? "Rows in the file" : "Tasks in the files"}</span> <span>{report.summary.rows}</span></p>
+        {@render summaryRows(report.summary, app, true)}
       </div>
     </Group>
   {/if}
@@ -176,8 +198,12 @@
           {#if p.summary.rows === 0}
             <p class="line">Nothing to import: this backup has no tasks.</p>
           {:else}
-            {@render summaryRows(p.summary, false)}
-            <p class="note">Done tasks older than 90 days go to the archive: find them with search; they do not show on old calendar weeks.</p>
+            {@render summaryRows(p.summary, appName(source), false)}
+            {#if source === "ticktick"}
+              <p class="note">Done tasks older than 90 days go to the archive: find them with search; they do not show on old calendar weeks.</p>
+            {:else}
+              {@render activeOnly()}
+            {/if}
           {/if}
         </div>
       {/if}
@@ -187,13 +213,24 @@
       </div>
     </Group>
   {:else}
-    <Group title="TickTick" disabled={busy !== undefined}>
+    <fieldset class="source" disabled={busy !== undefined}>
+      <span class="label" aria-hidden="true">Import from</span>
+      <Segmented label="Import from" options={SOURCES} value={source} onselect={from} />
+    </fieldset>
+    <Group title={appName(source)} disabled={busy !== undefined}>
       <div class="block">
         <ol class="steps">
-          <li><span class="step-num" aria-hidden="true">1</span><span>Open <a class="ext" href="https://ticktick.com" target="_blank" rel="noopener noreferrer">ticktick.com</a> and sign in.</span></li>
-          <li><span class="step-num" aria-hidden="true">2</span><span>Settings → Backup → Generate backup.</span></li>
-          <li><span class="step-num" aria-hidden="true">3</span><span>Choose the downloaded <code>.csv</code> file here.</span></li>
+          {#if source === "ticktick"}
+            <li><span class="step-num" aria-hidden="true">1</span><span>Open <a class="ext" href="https://ticktick.com" target="_blank" rel="noopener noreferrer">ticktick.com</a> and sign in.</span></li>
+            <li><span class="step-num" aria-hidden="true">2</span><span>Settings → Backup → Generate backup.</span></li>
+            <li><span class="step-num" aria-hidden="true">3</span><span>Choose the downloaded <code>.csv</code> file here.</span></li>
+          {:else}
+            <li><span class="step-num" aria-hidden="true">1</span><span>Open <a class="ext" href="https://app.todoist.com" target="_blank" rel="noopener noreferrer">todoist.com</a> and sign in.</span></li>
+            <li><span class="step-num" aria-hidden="true">2</span><span>Settings → Backups → download the latest one. No backups on your plan? Open each project → ⋯ → Import &amp; export → Export to CSV.</span></li>
+            <li><span class="step-num" aria-hidden="true">3</span><span>Choose the <code>.zip</code> here, or all the <code>.csv</code> files at once.</span></li>
+          {/if}
         </ol>
+        {#if source === "todoist"}{@render activeOnly()}{/if}
       </div>
       <div class="block">
         <button
@@ -210,7 +247,7 @@
         >
           <span class="drop-icon" aria-hidden="true"><Icon paths={UPLOAD} size={18} /></span>
           <span class="drop-title">Choose file</span>
-          <span class="drop-sub">or drop the .csv here</span>
+          <span class="drop-sub">{source === "ticktick" ? "or drop the .csv here" : "or drop the .zip or .csv files here"}</span>
         </button>
       </div>
     </Group>
@@ -245,6 +282,18 @@
     flex-direction: column;
     gap: var(--space-2);
     padding: var(--space-3) 0;
+    font-size: var(--text-13);
+  }
+  .source {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: var(--space-2);
+    min-width: 0;
+    margin: 0;
+    padding: 0;
+    border: 0;
     font-size: var(--text-13);
   }
   .actions,

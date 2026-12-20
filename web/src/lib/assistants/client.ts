@@ -56,7 +56,7 @@ export interface UndoOutcome {
   undone: number;
   kept: number;
   keptTitles: string[];
-  keptKind: "task" | "list" | "tag" | "";
+  keptKind: "task" | "list" | "tag" | "goal" | "";
 }
 
 /** Why an undo was refused, in the server's plain words. */

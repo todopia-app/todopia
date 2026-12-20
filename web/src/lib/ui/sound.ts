@@ -319,6 +319,15 @@ export function playCompletion(sound: SoundName, now: number): void {
   play(sound, STREAK_RATIOS[streak.step] ?? 1);
 }
 
+/** Opens the audio device ahead of a sound: the first context of a page can take 150 ms, a visible stop in an animation. */
+export function prepareAudio(): void {
+  try {
+    audio();
+  } catch {
+    // No Web Audio: the sounds stay silent, as everywhere here.
+  }
+}
+
 /** The day-closed fanfare in a sound's voice (UX polish 2): a rising major arpeggio, after the completion's own cue. */
 const FANFARE = [1, 1.26, 1.5, 2];
 const FANFARE_GAP: Record<Exclude<SoundName, "snowball">, number> = { bubble: 0.085, glass: 0.07, ghost: 0.2, drop: 0.1, sparkle: 0.1, breeze: 0.14, bowl: 0.18, compass: 0.12, spoon: 0.12, oil: 0.12, meteor: 0.12, hum: 0.16, stutter: 0.1, koto: 0.12 };

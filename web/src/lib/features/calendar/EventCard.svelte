@@ -141,6 +141,9 @@
         (var(--y2-strips) - var(--y-strips)) * var(--night-strip) - var(--slot-start) - var(--slot-end)
     );
   }
+  .event:not(.hollow) {
+    --time-color: color-mix(in oklch, var(--card-text) 68%, transparent);
+  }
   /* Not answered yet (tentative): subtle diagonal hatch over the ground with a quiet 1 px tinted hairline. */
   .hollow {
     background:
@@ -202,6 +205,7 @@
     display: flex;
     flex: 1 1 auto;
     flex-direction: column;
+    gap: 0.0625rem;
     min-width: 0;
     min-height: 0;
     padding-block: clamp(0px, (100cqh - 1.125rem) / 2, 0.3125rem);

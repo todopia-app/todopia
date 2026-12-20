@@ -339,6 +339,68 @@ func (q *Queries) AssistantFindTasks(ctx context.Context, arg AssistantFindTasks
 	return items, nil
 }
 
+const assistantGoals = `-- name: AssistantGoals :many
+SELECT g.id, g.workspace_id, g.title, g.color, g.unit, g.prefix, g.start_value, g.start_date, g.target_value, g.deadline, g.milestones, g.sort_key, g.created_at, g.updated_at, g.deleted_at, g.trash_batch_id,
+       coalesce((SELECT c.value FROM goal_checkin c WHERE c.goal_id = g.id AND c.deleted_at IS NULL
+                 ORDER BY c.date DESC, c.created_at DESC, c.id DESC LIMIT 1), g.start_value)::double precision AS current_value,
+       (SELECT count(*) FROM task t WHERE t.goal_id = g.id AND t.workspace_id = g.workspace_id AND t.deleted_at IS NULL
+          AND t.status IN ('todo', 'backlog'))::bigint AS open_steps,
+       (SELECT count(*) FROM task t WHERE t.goal_id = g.id AND t.workspace_id = g.workspace_id AND t.deleted_at IS NULL
+          AND t.status = 'done')::bigint AS done_steps
+FROM goal g WHERE g.workspace_id = $1 AND g.deleted_at IS NULL
+ORDER BY g.sort_key, g.id
+`
+
+type AssistantGoalsRow struct {
+	Goal         Goal
+	CurrentValue float64
+	OpenSteps    int64
+	DoneSteps    int64
+}
+
+// get_goals (assistants/tools): the workspace's live goals in the person's order, each with the number it is at (its
+// check-in of the latest date, the last written of that day, goals spec §4.2; its start without one) and its steps: the
+// live tasks linked to it, open (to do, backlog) and done.
+func (q *Queries) AssistantGoals(ctx context.Context, workspaceID pgtype.UUID) ([]AssistantGoalsRow, error) {
+	rows, err := q.db.Query(ctx, assistantGoals, workspaceID)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	var items []AssistantGoalsRow
+	for rows.Next() {
+		var i AssistantGoalsRow
+		if err := rows.Scan(
+			&i.Goal.ID,
+			&i.Goal.WorkspaceID,
+			&i.Goal.Title,
+			&i.Goal.Color,
+			&i.Goal.Unit,
+			&i.Goal.Prefix,
+			&i.Goal.StartValue,
+			&i.Goal.StartDate,
+			&i.Goal.TargetValue,
+			&i.Goal.Deadline,
+			&i.Goal.Milestones,
+			&i.Goal.SortKey,
+			&i.Goal.CreatedAt,
+			&i.Goal.UpdatedAt,
+			&i.Goal.DeletedAt,
+			&i.Goal.TrashBatchID,
+			&i.CurrentValue,
+			&i.OpenSteps,
+			&i.DoneSteps,
+		); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
 const assistantLatestTaskZone = `-- name: AssistantLatestTaskZone :one
 SELECT coalesce((SELECT t.tz FROM task t WHERE t.workspace_id = $1 AND t.schedule_kind = 'timed' AND t.deleted_at IS NULL
                  ORDER BY t.updated_at DESC, t.id DESC LIMIT 1), '')::text
@@ -920,6 +982,8 @@ WITH counts AS (
         SELECT y.trash_batch_id FROM task y WHERE y.workspace_id = $1 AND y.trash_batch_id IS NOT NULL
         UNION ALL
         SELECT z.trash_batch_id FROM tag z WHERE z.workspace_id = $1 AND z.trash_batch_id IS NOT NULL
+        UNION ALL
+        SELECT v.trash_batch_id FROM goal v WHERE v.workspace_id = $1 AND v.trash_batch_id IS NOT NULL
     ) b GROUP BY b.batch
 ), roots AS (
     SELECT 'list'::text AS kind, l.id, l.trash_batch_id AS batch, l.name AS title, l.deleted_at,
@@ -938,6 +1002,9 @@ WITH counts AS (
     UNION ALL
     SELECT 'tag'::text, g.id, g.trash_batch_id, g.name, g.deleted_at, false, ''::text
     FROM tag g WHERE g.workspace_id = $1 AND g.trash_batch_id IS NOT NULL
+    UNION ALL
+    SELECT 'goal'::text, w.id, w.trash_batch_id, w.title, w.deleted_at, false, ''::text
+    FROM goal w WHERE w.workspace_id = $1 AND w.trash_batch_id IS NOT NULL
 )
 SELECT r.kind, r.id, r.batch, r.title, r.deleted_at, r.container_trashed, r.container, c.items
 FROM roots r JOIN counts c ON c.batch = r.batch
@@ -956,7 +1023,7 @@ type AssistantTrashRootsRow struct {
 }
 
 // get_trash: the root of each of the workspace's trash batches (ADR 0016, as the web's model/trash batchInfo: a list
-// whose parent, a task whose container — its parent task, else its list — is not in its batch; a tag), newest first,
+// whose parent, a task whose container — its parent task, else its list — is not in its batch; a tag; a goal), newest first,
 // with how many rows its batch holds and its container when that is in Trash itself (restored first). A batch with
 // several roots is corrupt; the tool leaves it out.
 func (q *Queries) AssistantTrashRoots(ctx context.Context, workspaceID pgtype.UUID) ([]AssistantTrashRootsRow, error) {
@@ -977,6 +1044,85 @@ func (q *Queries) AssistantTrashRoots(ctx context.Context, workspaceID pgtype.UU
 			&i.ContainerTrashed,
 			&i.Container,
 			&i.Items,
+		); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
+const assistantUndoGoalHolding = `-- name: AssistantUndoGoalHolding :many
+SELECT DISTINCT c.goal_id FROM goal_checkin c
+WHERE c.workspace_id = $1 AND c.goal_id = ANY($2::uuid[]) AND c.deleted_at IS NULL
+`
+
+type AssistantUndoGoalHoldingParams struct {
+	WorkspaceID pgtype.UUID
+	Ids         []pgtype.UUID
+}
+
+// The undo (ruling R50): of the goals @ids an action created or restored, those with a live check-in now: the numbers the
+// person logged, which would go to Trash with the goal (no tool writes a check-in). A goal's tasks stay where they are.
+func (q *Queries) AssistantUndoGoalHolding(ctx context.Context, arg AssistantUndoGoalHoldingParams) ([]pgtype.UUID, error) {
+	rows, err := q.db.Query(ctx, assistantUndoGoalHolding, arg.WorkspaceID, arg.Ids)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	var items []pgtype.UUID
+	for rows.Next() {
+		var goal_id pgtype.UUID
+		if err := rows.Scan(&goal_id); err != nil {
+			return nil, err
+		}
+		items = append(items, goal_id)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
+const assistantUndoGoals = `-- name: AssistantUndoGoals :many
+SELECT id, workspace_id, title, color, unit, prefix, start_value, start_date, target_value, deadline, milestones, sort_key, created_at, updated_at, deleted_at, trash_batch_id FROM goal g WHERE g.workspace_id = $1 AND g.id = ANY($2::uuid[])
+`
+
+type AssistantUndoGoalsParams struct {
+	WorkspaceID pgtype.UUID
+	Ids         []pgtype.UUID
+}
+
+// The undo: the workspace's goals among @ids, in Trash or not (the rows as they are now).
+func (q *Queries) AssistantUndoGoals(ctx context.Context, arg AssistantUndoGoalsParams) ([]Goal, error) {
+	rows, err := q.db.Query(ctx, assistantUndoGoals, arg.WorkspaceID, arg.Ids)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	var items []Goal
+	for rows.Next() {
+		var i Goal
+		if err := rows.Scan(
+			&i.ID,
+			&i.WorkspaceID,
+			&i.Title,
+			&i.Color,
+			&i.Unit,
+			&i.Prefix,
+			&i.StartValue,
+			&i.StartDate,
+			&i.TargetValue,
+			&i.Deadline,
+			&i.Milestones,
+			&i.SortKey,
+			&i.CreatedAt,
+			&i.UpdatedAt,
+			&i.DeletedAt,
+			&i.TrashBatchID,
 		); err != nil {
 			return nil, err
 		}

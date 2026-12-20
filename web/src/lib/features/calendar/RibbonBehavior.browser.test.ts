@@ -270,9 +270,9 @@ describe("Ribbon", () => {
       expect(Math.abs(m.el.scrollTop - (yAt(axis, 360, m.px()) - third))).toBeLessThanOrEqual(1);
       await m.unmount();
       target?.remove();
-      // Outside the night, the minute itself, through the axis.
-      const m2 = await mountRibbon("dense", { axis, initialMinute: 900 });
-      expect(Math.abs(m2.el.scrollTop - (yAt(axis, 900, m2.px()) - third))).toBeLessThanOrEqual(1);
+      // Outside the night, the minute itself, through the axis (one the day's end leaves room for).
+      const m2 = await mountRibbon("dense", { axis, initialMinute: 840 });
+      expect(Math.abs(m2.el.scrollTop - (yAt(axis, 840, m2.px()) - third))).toBeLessThanOrEqual(1);
     });
 
     it("an axis change keeps the strip's top in place when it is on screen", async () => {

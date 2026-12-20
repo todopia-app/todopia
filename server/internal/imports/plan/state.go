@@ -4,6 +4,8 @@ import (
 	"time"
 
 	"github.com/google/uuid"
+
+	"todopia/server/internal/imports/model"
 )
 
 // State is what the planner needs of the workspace an import writes into; the
@@ -23,6 +25,10 @@ type State struct {
 	// Watermark is the newest watermark of the earlier file imports that were
 	// not undone (zero for none): rows created at or before it are left out.
 	Watermark time.Time
+	// Imported holds the source keys of every task the earlier runs of the source
+	// created and were not undone, the ones deleted since too: a row without a
+	// creation time is left out when its key is here. Only such a source needs it.
+	Imported map[string]bool
 	// Known maps the source keys of the live tasks earlier runs created to
 	// their ids (a new row's old parent is found there); KnownContainers maps
 	// their container keys to the lists they created (it wins over a name, so a
@@ -43,6 +49,15 @@ type State struct {
 	// (parent nil), or among the live children of a parent (list uuid.Nil: the
 	// list is ignored then), "" when there is none; nil counts as "" everywhere.
 	LastKey func(list uuid.UUID, parent *uuid.UUID) string
+}
+
+// Old reports whether an earlier import of the source brought t already: by the
+// watermark when the source says when t was created, else by its key.
+func (s State) Old(t model.Task) bool {
+	if t.Created.IsZero() {
+		return s.Imported[t.Key]
+	}
+	return !s.Watermark.IsZero() && !t.Created.After(s.Watermark)
 }
 
 // List is a live list.

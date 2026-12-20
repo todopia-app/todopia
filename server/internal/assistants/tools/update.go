@@ -42,6 +42,7 @@ type TaskPatch struct {
 	Reminders     *[]ReminderIn `json:"reminders,omitempty" jsonschema:"Its reminders, replacing the ones it has, of its schedule's kind; [] for none."`
 	Priority      *string       `json:"priority,omitempty" jsonschema:"high, medium, low or none."`
 	Status        *string       `json:"status,omitempty" jsonschema:"todo (reopens a done or won't-do task with its closed parents, takes a backlog task out, makes a note a task); done or wont_do (closes it with its open subtasks; a repeating task one occurrence); backlog (someday: its date, repeat and reminders go); note (no checkbox, no date, no priority)."`
+	Goal          *string       `json:"goal,omitempty" jsonschema:"Makes it a step of this goal (its id or title, get_goals); an empty one unlinks it."`
 	AddTags       []string      `json:"add_tags,omitempty" jsonschema:"Tag names to add, as create_tasks takes them: a missing tag is created."`
 	RemoveTags    []string      `json:"remove_tags,omitempty" jsonschema:"Tag names to remove, in any case."`
 	Occurrence    string        `json:"occurrence,omitempty" jsonschema:"For a repeating task: the occurrence the change is about, its date (YYYY-MM-DD, as get_agenda's occurrence gives it); the current one when absent."`
@@ -58,7 +59,7 @@ type UpdateIn struct {
 func addUpdateTasks(s *mcp.Server, t *toolset) {
 	add(s, t, writeTool("update_tasks", "Update tasks",
 		"Changes up to 50 tasks in one change the person can undo: the title, description, list or parent (a move), "+
-			"schedule, repeat rule, reminders, priority, tags (added or removed by name) and status (to do, done, won't "+
+			"schedule, repeat rule, reminders, priority, the goal it is a step of, tags (added or removed by name) and status (to do, done, won't "+
 			"do, backlog, note). A repeating task's change is about one occurrence (this, the default when one is "+
 			"given), that occurrence and the later ones (following: a new repeating task from it on, with a copy of its "+
 			"subtasks as open ones without dates, so a repeating subtask is copied without its date and repeat), or the "+
@@ -145,10 +146,12 @@ type update struct {
 	// without a live goal takes the list's).
 	goals     listGoals
 	liveGoals map[uuid.UUID]bool
-	tags      *tagBook
-	w         *world
-	items     []*updateItem
-	steps     []updateStep
+	// goalBook is read when a patch names a goal.
+	goalBook *goalBook
+	tags     *tagBook
+	w        *world
+	items    []*updateItem
+	steps    []updateStep
 	// merge is the step a patch's field groups write their row's UPDATE into (R27: one masked UPDATE of the union of
 	// their paths); -1 when none is open.
 	merge int
@@ -214,6 +217,11 @@ func (t *toolset) newUpdate(ctx context.Context, c Caller, in UpdateIn) (*update
 	u.liveGoals = make(map[uuid.UUID]bool, len(goals))
 	for _, g := range goals {
 		u.liveGoals[g.Bytes] = true
+	}
+	if slices.ContainsFunc(in.Tasks, func(p TaskPatch) bool { return p.Goal != nil }) {
+		if u.goalBook, err = t.readGoals(ctx, c.WorkspaceID); err != nil {
+			return nil, fmt.Errorf("update_tasks: %w", err)
+		}
 	}
 	if u.tags, err = t.readTags(ctx, c.WorkspaceID); err != nil {
 		return nil, fmt.Errorf("update_tasks: %w", err)
@@ -374,6 +382,7 @@ func (u *update) plan(ctx context.Context) error {
 
 var (
 	errNote       = errors.New("a note has no date, repeat, reminders or priority")
+	errNoteGoal   = errors.New("a note is never a step of a goal: make it a task first (status todo)")
 	errNoteDone   = errors.New("a note is never done: make it a task first (status todo)")
 	errKeepsDate  = errors.New("an occurrence of a repeating task keeps a date: give it another one, or change the whole task (scope all)")
 	errWholeTask  = errors.New("the backlog and notes take a repeating task whole: leave out occurrence and scope")
@@ -384,7 +393,7 @@ var (
 // priority and scope it names.
 func readPatch(p TaskPatch) (st task.Status, scope string, err error) {
 	if p.Title == nil && p.Description == nil && p.List == nil && p.Parent == nil && p.Schedule == nil && !p.ClearSchedule &&
-		p.Repeat == nil && !p.ClearRepeat && p.Reminders == nil && p.Priority == nil && p.Status == nil && len(p.AddTags) == 0 &&
+		p.Repeat == nil && !p.ClearRepeat && p.Reminders == nil && p.Priority == nil && p.Status == nil && p.Goal == nil && len(p.AddTags) == 0 &&
 		len(p.RemoveTags) == 0 {
 		return "", "", errors.New("nothing to change: give a field to change besides the id")
 	}
@@ -569,6 +578,27 @@ func (u *update) fieldGroups(ctx context.Context, i int, holder uuid.UUID, p Tas
 		}
 		if prio != h().Priority {
 			if err := u.setField(i, holder, func(x *task.Task) { x.Priority = prio }, "priority"); err != nil {
+				return err
+			}
+		}
+	}
+	if p.Goal != nil {
+		var to *uuid.UUID
+		if arg := strings.TrimSpace(*p.Goal); arg != "" {
+			if h().Status == task.StatusNote {
+				return errNoteGoal
+			}
+			g, err := u.goalBook.find(arg)
+			if errors.Is(err, errInTrash) {
+				return fmt.Errorf("the goal “%s” is in Trash", clip(g.Title))
+			}
+			if err != nil {
+				return err
+			}
+			to = &g.ID
+		}
+		if goalIDOf(to) != goalIDOf(h().GoalID) {
+			if err := u.setField(i, holder, func(x *task.Task) { x.GoalID = to }, "goal_id"); err != nil {
 				return err
 			}
 		}

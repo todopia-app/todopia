@@ -1,0 +1,9 @@
+TYPE,CONTENT,DESCRIPTION,ICON,IS_COLLAPSED,PRIORITY,INDENT,AUTHOR,RESPONSIBLE,DATE,DATE_LANG,TIMEZONE,DURATION,DURATION_UNIT,DEADLINE,DEADLINE_LANG,REMINDER_TYPE,REMINDER_OFFSET,REMINDER_DATE,REMINDER_DATE_LANG
+meta,view_style=list,Everything for the launch,,,,,,,,,,,,,,,,,
+,,,,,,,,,,,,,,,,,,,
+task,Write the announcement @writing @/team,Two drafts.,,,1,1,Sam (1000001),,every friday at 4pm,en,America/Denver,30,minute,,,,,,
+note,Ask Evan first,,,,,,Sam (1000001),,2026-11-25T13:10:31.530000Z,,,,,,,,,,
+task,Collect quotes,,,,4,2,Sam (1000001),,,,America/Denver,,,,,,,,
+,,,,,,,,,,,,,,,,,,,
+section,Website,,,False,,,,,,,,,,,,,,,
+task,Pay the invoice,,,,3,1,Sam (1000001),,Nov 26,en,America/Denver,,,,,,,,

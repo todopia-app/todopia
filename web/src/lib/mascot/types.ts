@@ -7,6 +7,7 @@ import type {
   PointLight,
   Scene,
   Vector3,
+  WebGLRenderer,
 } from "three";
 
 export type Expression = "neutral" | "smile" | "happy" | "wink" | "surprised" | "dizzy" | "playdead";
@@ -24,10 +25,26 @@ export interface MascotMountOptions {
   idleStopMs?: number;
   /** The WebGL power preference (default "high-performance", the landing's; the app passes "low-power"). */
   powerPreference?: WebGLPowerPreference;
+  /** One of many on a shared WebGL context (`stage.ts`, the landing's theme row): the mascot draws through the seat into
+   *  its own 2D canvas, takes its frames from it, listens to no input itself (the caller moves it: `look`, `setHovered`,
+   *  …) and plays no music. */
+  seat?: MascotSeat;
+  /** Fewer polygons and a smaller environment map, for a mascot about 80 px tall; default `false`. */
+  lowDetail?: boolean;
   /** Called when the WebGL context is lost (the caller shows its fallback). */
   onContextLost?: () => void;
   /** Called when the context is restored; with it set, the caller re-mounts instead of the engine restarting. */
   onContextRestored?: () => void;
+}
+
+/** A mascot's place on a shared stage (`stage.ts`). */
+export interface MascotSeat {
+  readonly renderer: WebGLRenderer;
+  /** Renders the scene on the shared context and copies it into `canvas`. */
+  draw(scene: Scene, camera: PerspectiveCamera, canvas: HTMLCanvasElement): void;
+  /** Asks for the next frame (given in turns); returns a non-zero id. */
+  request(callback: FrameRequestCallback): number;
+  cancel(): void;
 }
 
 export interface MascotHandle {
@@ -45,11 +62,25 @@ export interface MascotHandle {
   setSoundAllowed(allowed: boolean): void;
   /** Pauses the loop and the look tracking (a gesture elsewhere); false resumes. */
   setPaused(paused: boolean): void;
+  /** Joy over something reached (a goal's milestone): it leaps with a full turn, laughing, and bounces twice more; about
+   *  four seconds, silent. */
+  celebrate(): void;
   /** Ends the current press without its release's play (no hop, no prop click, no sound): the app's long press that
    *  opens the big mode is not a click. */
   cancelPress(): void;
   /** Toggles compact mode (hiding exterior particles/side-props) with a smooth surroundings transition. */
   setCompact(compact: boolean): void;
+}
+
+/** What a seated mascot's caller moves it with, in place of its own listeners. */
+export interface SeatedMascotHandle extends MascotHandle {
+  /** Turns the head and eyes: −1 … 1 on each axis, 0 straight ahead. */
+  look(x: number, y: number): void;
+  /** Under the pointer or focused: a small hop, a smile, and the loop stays awake until it ends. */
+  setHovered(hovered: boolean): void;
+  /** A happy hop, silent (a press). */
+  hop(): void;
+  blink(): void;
 }
 
 export interface Spring1D {
@@ -72,6 +103,8 @@ export interface MascotThemeSpec {
   attenuationDistance: number;
   ringColor: number;
   ringAttenuationColor: number;
+  /** Lit rings, each its own colour left to right (Neon), in place of the glass ones. */
+  ringLights?: readonly [number, number, number];
   coreColor: number;
   coreEmissive: number;
   coreEmissiveIntensity: number;

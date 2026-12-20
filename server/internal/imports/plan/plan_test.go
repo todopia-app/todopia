@@ -1,6 +1,7 @@
 package plan
 
 import (
+	"fmt"
 	"strings"
 	"testing"
 	"time"
@@ -558,6 +559,47 @@ func TestPlanWatermark(t *testing.T) {
 	equal(t, "new gone changes", changesOf(p, "new gone"), []issue{{Code: model.CodeParentMissing, Detail: "parent was imported before and is gone"}})
 	equal(t, "tasks", len(creates(p, pb.EntityKind_ENTITY_KIND_TASK)), 3)
 	equal(t, "rows", p.Summary.Rows, 6)
+}
+
+// TestPlanWithoutCreationTimes: a source that does not say when a task was made (the Todoist
+// files) is recognised by its keys, the watermark of nothing changing it.
+func TestPlanWithoutCreationTimes(t *testing.T) {
+	bare := func(title, file string, line int) model.Task {
+		r := row(title)
+		r.Created, r.File, r.Line = time.Time{}, file, line
+		return r
+	}
+	old, deleted, fresh := bare("old", "Work", 9), bare("deleted here", "Work", 3), bare("fresh", "Home", 5)
+	under, orphan := bare("under old", "Work", 4), bare("under deleted", "Work", 2)
+	under.ParentKey, orphan.ParentKey = old.Key, deleted.Key
+	fresh.Reminders = []reminder.Reminder{{Kind: reminder.Timed}} // without a date: a change
+	st := baseState()
+	st.Watermark = t0
+	st.Imported = map[string]bool{old.Key: true, deleted.Key: true}
+	st.Known = map[string]uuid.UUID{old.Key: sid(60)}
+	p := build(t, snap(nil, old, deleted, under, orphan, fresh), st)
+
+	equal(t, "already imported", p.Summary.AlreadyImported, 2)
+	equal(t, "watermark", p.Summary.Watermark.IsZero(), true)
+	equal(t, "tasks", len(creates(p, pb.EntityKind_ENTITY_KIND_TASK)), 3)
+	m, tk := taskTitled(t, p, "under old")
+	equal(t, "under old", tk.GetParentTaskId(), sid(60).String())
+	equal(t, "created_at is left to the server", []any{hasPath(m, "created_at"), tk.GetCreatedAt() == nil}, []any{false, true})
+	_, tk = taskTitled(t, p, "under deleted")
+	equal(t, "under deleted", tk.GetParentTaskId(), "")
+	// Issues go by file, then by line.
+	var at []string
+	for _, i := range p.Summary.Changes {
+		at = append(at, fmt.Sprintf("%s:%d %s", i.File, i.Line, i.Code))
+	}
+	equal(t, "changes", at, []string{"Home:5 " + model.CodeReminderDropped, "Work:2 " + model.CodeParentMissing})
+
+	// All of it once imported: nothing is planned.
+	for _, r := range []model.Task{under, orphan, fresh} {
+		st.Imported[r.Key] = true
+	}
+	p = build(t, snap(nil, old, deleted, under, orphan, fresh), st)
+	equal(t, "again", []int{p.Summary.AlreadyImported, len(p.Mutations)}, []int{5, 0})
 }
 
 func TestPlanBounds(t *testing.T) {

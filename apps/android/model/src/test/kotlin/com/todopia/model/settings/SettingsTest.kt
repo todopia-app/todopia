@@ -108,6 +108,7 @@ class PreferencesTest {
     fun readsCursorSizeUnspecifiedAsMedium() {
         fun read(s: CursorSize) = prefs(row { copy(cursor_size = s) }).cursorSize
         assertEquals(CursorSizeChoice.MEDIUM, read(CursorSize.CURSOR_SIZE_UNSPECIFIED))
+        assertEquals(CursorSizeChoice.OFF, read(CursorSize.CURSOR_SIZE_OFF))
         assertEquals(CursorSizeChoice.SMALL, read(CursorSize.CURSOR_SIZE_SMALL))
         assertEquals(CursorSizeChoice.MEDIUM, read(CursorSize.CURSOR_SIZE_MEDIUM))
         assertEquals(CursorSizeChoice.BIG, read(CursorSize.CURSOR_SIZE_BIG))
@@ -392,6 +393,10 @@ class SettingsBuildersTest {
         val m = base.mut(setCursorSize(base, CursorSizeChoice.BIG))
         assertEquals(listOf("cursor_size"), m.paths)
         assertEquals(CursorSize.CURSOR_SIZE_BIG, m.user_settings?.cursor_size)
+        assertEquals(
+            CursorSize.CURSOR_SIZE_OFF,
+            setCursorSize(base, CursorSizeChoice.OFF)?.user_settings?.cursor_size
+        )
         // A row with no stored value reads Medium, yet choosing Medium still writes it.
         assertEquals(
             CursorSize.CURSOR_SIZE_MEDIUM,

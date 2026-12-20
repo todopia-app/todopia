@@ -211,9 +211,9 @@
     gap: 0.375rem;
     padding: 0 0.4375rem;
     border-radius: min(0.3125rem, var(--radius-card));
-    font-size: var(--text-12);
+    font-size: var(--text-13);
     line-height: 1rem;
-    letter-spacing: 0;
+    letter-spacing: -0.006em;
     box-shadow: var(--shadow-md);
   }
   /* A header bar jumps between columns and places at once, as a card does (owner 2026-11-30: it glided, ADR 0021). */
@@ -331,7 +331,7 @@
   .time {
     flex: none;
     color: var(--card-accent, var(--edge));
-    font-size: inherit;
+    font-size: var(--text-12);
     font-variant-numeric: tabular-nums;
   }
   /* The empty checkbox drawn (no input: the draft's one field stays its only input), matching `Draft.svelte` and

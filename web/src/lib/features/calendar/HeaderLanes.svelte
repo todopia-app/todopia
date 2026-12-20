@@ -297,8 +297,9 @@
     /* A checked box in the card's own colours (Neon's lit cards take a dark box). */
     --primary: var(--card-check);
     --primary-foreground: var(--card-check-foreground);
-    font-size: var(--text-12);
+    font-size: var(--text-13);
     line-height: 1rem;
+    letter-spacing: -0.006em;
   }
   .bar:not(.cover):not(.hollow):not(.wont-do) {
     background: color-mix(in oklab, var(--surface) 68%, var(--background));
@@ -367,14 +368,14 @@
   :global(html[data-input="keyboard"]) .bar.in-set.selected {
     outline-offset: 1px;
   }
-  /* The set's outline: 1.5 px inset on the bar's padding box, in every input mode, above the content, the
-     cover and its scrim (the bar's own background); the list's edge, the done and faded looks stay. */
+  /* The set's outline: quiet 1.25 px inset with a subtle wash, above the content and cover. */
   .in-set::after {
     position: absolute;
     inset: 0;
     box-sizing: border-box;
-    border: 1.5px solid var(--selection-ring);
+    border: 1.25px solid color-mix(in oklch, var(--selection-ring) 58%, transparent);
     border-radius: inherit;
+    background: color-mix(in oklch, var(--selection-ring) 5%, transparent);
     content: "";
     pointer-events: none;
   }
@@ -426,7 +427,7 @@
   .time {
     flex: none;
     color: var(--card-accent, var(--edge));
-    font-size: inherit;
+    font-size: var(--text-12);
     font-variant-numeric: tabular-nums;
   }
   .title {
@@ -442,8 +443,9 @@
     --cover-scrim: linear-gradient(color-mix(in srgb, transparent calc(var(--cover-lit) * 100%), rgb(0 0 0 / 0.56)), color-mix(in srgb, transparent calc(var(--cover-lit) * 100%), rgb(0 0 0 / 0.56)));
     /* A clear cover (Neon): `--cover-lit: 1` drops the dark scrim, and the optional `--cover-*` inks (text, its shadow,
        box, ring) and `--cover-vignette` (a soft shade behind the text) put white text on a clear photo; unset, the dark scrim and the photo's light ink. */
-    --input: var(--cover-input, rgb(255 255 255 / 0.16));
-    --tone: var(--cover-tone, rgb(255 255 255 / 0.92));
+    --input: var(--cover-input, rgb(0 0 0 / 0.14));
+    --tone: var(--cover-tone, rgb(255 255 255 / 0.56));
+    --tone-hover: var(--cover-tone, rgb(255 255 255 / 0.88));
     /* A won't-do box's ✕ and border: the photo's light ink, not the theme's muted grey on the scrim (Won't do 2026-11-22). */
     --cross-ink: var(--tone);
     --primary: var(--cover-primary, #fff);
@@ -459,6 +461,11 @@
   }
   .cover .time {
     color: var(--cover-time, rgb(255 255 255 / 0.86));
+  }
+  @media (hover: hover) and (pointer: fine) {
+    .bar.cover:hover {
+      --tone: var(--cover-tone, rgb(255 255 255 / 0.82));
+    }
   }
   :global(html[data-input="keyboard"]) .cover.selected:not(.in-set) > .open {
     box-shadow: inset 0 0 0 3.5px var(--cover-ring, rgb(255 255 255 / 0.95));

@@ -399,7 +399,7 @@ The snapshot (§5.1) is the contract. Each later source is a reader package and 
 - **TickTick API** ("Connect TickTick"): OAuth with the app registered at TickTick by the owner, the client secret
   server-only (as the Unsplash key); real ids (exact re-import, maybe updates), list colours, "repeat from
   completion"; done tasks in pages of 200.
-- **Todoist** (file export and API), **Notion** (a database export), **Google Calendar** (events as timed / all-day
+- **Todoist** (its files: [done](2026-12-20-todoist-import-design.md); its API later), **Notion** (a database export), **Google Calendar** (events as timed / all-day
   tasks; recurring events through the same repeat reader).
 Settings → Import grows a source picker; nothing in the planner, runner or devices changes.
 

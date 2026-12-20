@@ -18,8 +18,12 @@ test("landing renders without scripts", async ({ browser }) => {
   const context = await browser.newContext({ javaScriptEnabled: false });
   const page = await context.newPage();
   await page.goto("/");
-  await expect(page.getByRole("heading", { level: 1, name: "Too busy? Plan your week" })).toBeVisible();
+  await expect(page.getByRole("heading", { level: 1, name: "Plan your life on a calendar" })).toBeVisible();
   await expect(page.getByRole("link", { name: "Start free" }).first()).toBeVisible();
+  await expect(page.locator("#assistant").getByRole("heading", { level: 2, name: "Say it. It's on your calendar" })).toBeVisible();
+  await expect(page.locator("#assistant").getByText("Too much in my head.")).toBeVisible();
+  await expect(page.locator("[data-features]").getByRole("tab")).toHaveCount(9);
+  await expect(page.locator("#open-source").getByRole("heading", { level: 2, name: "Open source. Yours to keep." })).toBeVisible();
   await context.close();
 });
 

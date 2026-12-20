@@ -73,7 +73,7 @@ type builder struct {
 	loc    *time.Location
 	noZone bool
 
-	kept  []bool         // the rows this plan imports (newer than the watermark)
+	kept  []bool         // the rows this plan imports (not State.Old)
 	byKey map[string]int // a source key's first row
 	ids   []uuid.UUID    // the task id of each emitted row
 	// rowChanges are the planner's changes per row; noZoneNoted marks the rows
@@ -114,7 +114,7 @@ func (b *builder) resolveZone() {
 	b.zone, b.noZone = "UTC", true
 }
 
-// filter leaves out the rows created at or before the watermark (spec §7),
+// filter leaves out the rows an earlier import brought (State.Old, spec §7),
 // counting them in AlreadyImported (no skip of their own: a re-import of a big
 // backup would store every old row's title in import_run.summary), and finds
 // the run's own watermark: the newest creation time it imports.
@@ -123,7 +123,7 @@ func (b *builder) filter() {
 		if _, dup := b.byKey[t.Key]; !dup {
 			b.byKey[t.Key] = i
 		}
-		if !b.st.Watermark.IsZero() && !t.Created.After(b.st.Watermark) {
+		if b.st.Old(t) {
 			b.p.Summary.AlreadyImported++ // counted only: a re-import's summary stays small
 			continue
 		}
@@ -137,7 +137,7 @@ func (b *builder) filter() {
 // change notes what the planner changed of row i.
 func (b *builder) change(i int, code, detail string) {
 	t := &b.s.Tasks[i]
-	b.rowChanges[i] = append(b.rowChanges[i], model.Issue{Line: t.Line, Title: t.Title, Code: code, Detail: detail})
+	b.rowChanges[i] = append(b.rowChanges[i], model.Issue{File: t.File, Line: t.Line, Title: t.Title, Code: code, Detail: detail})
 }
 
 // clean makes text storable: no NUL (PostgreSQL text and jsonb refuse it) and
@@ -250,7 +250,7 @@ func (b *builder) resolveList(byKey map[string]model.Container, key string, dire
 	}
 	name := listName(c.Name)
 	if name != strings.TrimSpace(clean(c.Name)) {
-		b.listChanges = append(b.listChanges, model.Issue{Line: b.firstLine[key], Title: clean(c.Name), Code: model.CodeListRenamed, Detail: name})
+		b.listChanges = append(b.listChanges, model.Issue{File: c.File, Line: b.firstLine[key], Title: clean(c.Name), Code: model.CodeListRenamed, Detail: name})
 	}
 	for _, l := range b.st.Lists {
 		if l.ID != b.st.InboxID && sameParent(l.ParentID, parent) && strings.EqualFold(strings.TrimSpace(l.Name), name) {
@@ -434,9 +434,11 @@ func (b *builder) finish() {
 	}
 	for _, group := range [][]model.Issue{sum.Skips, sum.Changes} {
 		for j := range group {
-			group[j].Title, group[j].Detail = clean(group[j].Title), clean(group[j].Detail)
+			group[j].File, group[j].Title, group[j].Detail = clean(group[j].File), clean(group[j].Title), clean(group[j].Detail)
 		}
-		slices.SortStableFunc(group, func(a, b model.Issue) int { return cmp.Compare(a.Line, b.Line) })
+		slices.SortStableFunc(group, func(a, b model.Issue) int {
+			return cmp.Or(cmp.Compare(a.File, b.File), cmp.Compare(a.Line, b.Line))
+		})
 	}
 	if sum.Skips == nil {
 		sum.Skips = []model.Issue{}

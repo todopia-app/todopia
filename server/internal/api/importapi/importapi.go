@@ -1,9 +1,10 @@
 // Package importapi is the HTTP surface of imports (spec docs/specs/2026-11-22-ticktick-import-design.md
-// §5.3, §9): a TickTick backup uploaded to be previewed or imported, the workspace's import runs
-// and the undo of a run.
+// §5.3, §9; docs/specs/2026-12-20-todoist-import-design.md §7): a TickTick backup or Todoist's files
+// uploaded to be previewed or imported, the workspace's import runs and the undo of a run.
 package importapi
 
 import (
+	"bytes"
 	"context"
 	"encoding/json"
 	"errors"
@@ -22,12 +23,17 @@ import (
 	"todopia/server/internal/imports/plan"
 	"todopia/server/internal/imports/run"
 	"todopia/server/internal/imports/ticktick"
+	"todopia/server/internal/imports/todoist"
 	"todopia/server/internal/platform/db/q"
 	"todopia/server/internal/platform/ratelimit"
 )
 
-// maxUpload bounds a request body: a backup of at most 20 MB.
-const maxUpload = 20 << 20
+const (
+	// maxUpload bounds a request body: a backup of at most 20 MB.
+	maxUpload = 20 << 20
+	// maxModified bounds the text of a part "modified".
+	maxModified = 32
+)
 
 // Per-user limits (§5.3): 10 previews and 3 imports an hour; an undo spends an import's token; the
 // list of runs is a read.
@@ -41,6 +47,8 @@ var (
 type Runner interface {
 	Preview(ctx context.Context, ws, user uuid.UUID, src model.Source, file io.Reader) (plan.Summary, error)
 	Import(ctx context.Context, ws, user uuid.UUID, src model.Source, file io.Reader) (run.Run, error)
+	PreviewFiles(ctx context.Context, ws, user uuid.UUID, src model.Source, files []model.File) (plan.Summary, error)
+	ImportFiles(ctx context.Context, ws, user uuid.UUID, src model.Source, files []model.File) (run.Run, error)
 	Runs(ctx context.Context, ws uuid.UUID) ([]run.Run, error)
 	Undo(ctx context.Context, ws, user, runID uuid.UUID) (run.UndoResult, error)
 }
@@ -107,6 +115,8 @@ func Register(mux *http.ServeMux, d Deps) {
 	}
 	mux.Handle("POST /api/import/ticktick/preview", write(a.preview, previewRule))
 	mux.Handle("POST /api/import/ticktick", write(a.importFile, importRule))
+	mux.Handle("POST /api/import/todoist/preview", write(a.previewFiles, previewRule))
+	mux.Handle("POST /api/import/todoist", write(a.importFiles, importRule))
 	mux.Handle("GET /api/import/runs", read(a.runs, runsRule))
 	mux.Handle("POST /api/import/runs/{id}/undo", write(a.undo, importRule))
 }
@@ -216,12 +226,54 @@ func (a *api) openFile(w http.ResponseWriter, r *http.Request) (io.Reader, *uplo
 			return part, body, true
 		}
 	}
+	noFile(w, body)
+	return nil, body, false
+}
+
+// noFile answers a body without a file: over the cap, or none sent.
+func noFile(w http.ResponseWriter, body *upload) {
 	if body.tooLarge() {
 		writeError(w, http.StatusRequestEntityTooLarge, "too_large")
 	} else {
 		writeError(w, http.StatusBadRequest, "no_file")
 	}
-	return nil, body, false
+}
+
+// openFiles reads every multipart field "file" of the request into memory (a source of several
+// files, a ZIP among them, cannot be read as one stream; the cap bounds them together), with its
+// name and the time of the field "modified" before it (Unix milliseconds; none when absent or
+// unreadable). Without a file, or when the body breaks off, it answers as openFile does.
+func (a *api) openFiles(w http.ResponseWriter, r *http.Request) ([]model.File, *upload, bool) {
+	body := &upload{ReadCloser: http.MaxBytesReader(w, r.Body, maxUpload)}
+	r.Body = body
+	var files []model.File
+	var modified time.Time
+	mr, err := r.MultipartReader()
+	for err == nil {
+		var part *multipart.Part
+		if part, err = mr.NextPart(); err != nil {
+			break
+		}
+		var data []byte
+		switch part.FormName() {
+		case "modified":
+			if data, err = io.ReadAll(io.LimitReader(part, maxModified)); err == nil {
+				if ms, bad := strconv.ParseInt(string(data), 10, 64); bad == nil && ms > 0 {
+					modified = time.UnixMilli(ms)
+				}
+			}
+		case "file":
+			if data, err = io.ReadAll(part); err == nil {
+				files = append(files, model.File{Reader: bytes.NewReader(data), Name: part.FileName(), Modified: modified})
+				modified = time.Time{}
+			}
+		}
+	}
+	if len(files) == 0 || err != io.EOF { // exactly io.EOF: every part was read (net/http fails a body cut short with another)
+		noFile(w, body)
+		return nil, body, false
+	}
+	return files, body, true
 }
 
 // preview answers what an import of the uploaded backup would do now (plan.Summary); it writes
@@ -236,6 +288,25 @@ func (a *api) preview(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	sum, err := a.d.Runner.Preview(r.Context(), ws, user, model.SourceTickTickFile, file)
+	a.previewed(w, r, ws, sum, err, body)
+}
+
+// previewFiles is preview for Todoist's files.
+func (a *api) previewFiles(w http.ResponseWriter, r *http.Request) {
+	user, ws, ok := a.member(w, r, "import_failed")
+	if !ok {
+		return
+	}
+	files, body, ok := a.openFiles(w, r)
+	if !ok {
+		return
+	}
+	sum, err := a.d.Runner.PreviewFiles(r.Context(), ws, user, model.SourceTodoistFile, files)
+	a.previewed(w, r, ws, sum, err, body)
+}
+
+// previewed answers a preview.
+func (a *api) previewed(w http.ResponseWriter, r *http.Request, ws uuid.UUID, sum plan.Summary, err error, body *upload) {
 	switch {
 	case err == nil:
 		writeJSON(w, http.StatusOK, sum)
@@ -261,6 +332,25 @@ func (a *api) importFile(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	ran, err := a.d.Runner.Import(r.Context(), ws, user, model.SourceTickTickFile, file)
+	a.imported(w, r, ws, user, ran, err, body)
+}
+
+// importFiles is importFile for Todoist's files.
+func (a *api) importFiles(w http.ResponseWriter, r *http.Request) {
+	user, ws, ok := a.member(w, r, "import_failed")
+	if !ok || !a.writable(w, r, ws, "import_failed") {
+		return
+	}
+	files, body, ok := a.openFiles(w, r)
+	if !ok {
+		return
+	}
+	ran, err := a.d.Runner.ImportFiles(r.Context(), ws, user, model.SourceTodoistFile, files)
+	a.imported(w, r, ws, user, ran, err, body)
+}
+
+// imported answers an import.
+func (a *api) imported(w http.ResponseWriter, r *http.Request, ws, user uuid.UUID, ran run.Run, err error, body *upload) {
 	if err != nil {
 		a.importError(w, r, ws, err, body)
 		return
@@ -276,10 +366,12 @@ func (a *api) importFile(w http.ResponseWriter, r *http.Request) {
 func (a *api) importError(w http.ResponseWriter, r *http.Request, ws uuid.UUID, err error, body *upload) {
 	var version *ticktick.UnsupportedVersionError
 	switch {
-	case body.tooLarge(), errors.Is(err, ticktick.ErrTooManyRows):
+	case body.tooLarge(), errors.Is(err, ticktick.ErrTooManyRows), errors.Is(err, todoist.ErrTooLarge):
 		writeError(w, http.StatusRequestEntityTooLarge, "too_large")
 	case errors.Is(err, ticktick.ErrNotTickTick):
 		writeError(w, http.StatusUnprocessableEntity, "not_ticktick")
+	case errors.Is(err, todoist.ErrNotTodoist):
+		writeError(w, http.StatusUnprocessableEntity, "not_todoist")
 	case errors.As(err, &version):
 		writeJSON(w, http.StatusUnprocessableEntity, struct {
 			Error   string `json:"error"`

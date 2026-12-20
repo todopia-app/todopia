@@ -15,6 +15,7 @@ import {
   sidebar,
   signedInPage,
   taskTree,
+  pressBeside,
   undo,
 } from "./session";
 
@@ -116,13 +117,13 @@ test("the draft: Enter keeps it for a second task, Esc closes it, blur with text
   // Blur with text creates the task and closes the draft.
   await openNewTask(page);
   await newTaskField(page).fill("Three");
-  await sidebar(page).getByRole("heading", { name: "Lists" }).click();
+  await pressBeside(page);
   await expect(newTaskField(page)).toHaveCount(0);
   await expect(taskRow(page, "Three")).toBeVisible();
 
   // An empty draft just closes.
   await openNewTask(page);
-  await sidebar(page).getByRole("heading", { name: "Lists" }).click();
+  await pressBeside(page);
   await expect(newTaskField(page)).toHaveCount(0);
   await expect.poll(() => outline(page)).toEqual(["Inbox", "Work", "• One", "• Two", "• Three", "New list"]);
   await page.context().close();

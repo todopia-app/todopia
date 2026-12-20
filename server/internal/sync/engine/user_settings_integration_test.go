@@ -281,12 +281,18 @@ func TestSettingsCursorSize(t *testing.T) {
 	if len(ch) != 1 || ch[0].GetUserSettings().GetCursorSize() != pb.CursorSize_CURSOR_SIZE_SMALL {
 		t.Fatalf("delta: %v", ch)
 	}
+	// Off: the system's pointer in every theme (migration 00055).
+	ackID(t, e.apply(settingsMut(id, pb.Op_OP_UPDATE, &pb.UserSettings{CursorSize: pb.CursorSize_CURSOR_SIZE_OFF}, "cursor_size"))[0])
+	if s := e.settings(); s.CursorSize != pb.CursorSize_CURSOR_SIZE_OFF {
+		t.Fatalf("after off: %v", s)
+	}
+	ackID(t, e.apply(settingsMut(id, pb.Op_OP_UPDATE, &pb.UserSettings{CursorSize: pb.CursorSize_CURSOR_SIZE_SMALL}, "cursor_size"))[0])
 	other := settingsMut(id, pb.Op_OP_UPDATE, &pb.UserSettings{WeekStart: 2, CursorSize: pb.CursorSize_CURSOR_SIZE_BIG}, "week_start")
 	ackID(t, e.apply(other)[0])
 	if s := e.settings(); s.CursorSize != pb.CursorSize_CURSOR_SIZE_SMALL || s.WeekStart != 2 {
 		t.Fatalf("unmasked: %v", s)
 	}
-	for _, v := range []pb.CursorSize{pb.CursorSize_CURSOR_SIZE_UNSPECIFIED, pb.CursorSize(4)} {
+	for _, v := range []pb.CursorSize{pb.CursorSize_CURSOR_SIZE_UNSPECIFIED, pb.CursorSize(5)} {
 		res := e.apply(settingsMut(id, pb.Op_OP_UPDATE, &pb.UserSettings{CursorSize: v}, "cursor_size"))
 		if res[0].GetReject() == nil {
 			t.Fatalf("cursor_size %d accepted", v)

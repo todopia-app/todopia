@@ -33,11 +33,9 @@ test("a click and Esc leave no ring on the card; j brings the selection's ring",
 test("Esc takes a keyboard ring away and leaves focus in place; the next Tab brings it back", async ({ browser }) => {
   const { page } = await signedInPage(browser);
   const more = sidebar(page).getByRole("button", { name: "More", exact: true });
-  await more.focus();
+  const beside = sidebar(page).getByRole("button", { name: /^(Collapse|Expand) all$/ }); // the one before it
+  await beside.focus();
   await page.keyboard.press("Tab");
-  const search = sidebar(page).getByRole("searchbox", { name: "Search tasks" });
-  await expect(search).toBeFocused();
-  await page.keyboard.press("Shift+Tab");
   await expect(more).toBeFocused();
   await expect(page.locator("html")).toHaveAttribute("data-input", "keyboard");
   expect(await outlineStyle(more)).toBe("solid");
@@ -47,8 +45,8 @@ test("Esc takes a keyboard ring away and leaves focus in place; the next Tab bri
   await expect(more).toBeFocused();
   expect(await outlineStyle(more)).toBe("none");
 
-  await page.keyboard.press("Tab");
-  await expect(search).toBeFocused();
+  await page.keyboard.press("Shift+Tab");
+  await expect(beside).toBeFocused();
   await expect(page.locator("html")).toHaveAttribute("data-input", "keyboard");
 });
 

@@ -7,7 +7,6 @@ import { matchQuery, type Match } from "../../search/fuzzy";
 import type { SyncEngine } from "../../sync";
 import { formatShortcut } from "../../widgets";
 import { listEntries } from "../../widgets/list-filter";
-import { groupOf } from "./groups";
 import type { RecentItem } from "./recent";
 
 // The palette's rows (spec M4a §5.2–§5.4), pure: the command snapshot taken at each open, the
@@ -20,6 +19,39 @@ export const MAX_TASKS = 20;
 export const MAX_RECENT_SHOWN = 5;
 /** A recent item scores as if it matched one word start better (`fuzzy.ts`'s word-start bonus). */
 const RECENT_BOOST = 8;
+
+export const PALETTE_GROUPS = ["Tasks", "Navigation", "Calendar", "Goals", "Sidebar", "General", "Settings"] as const;
+export type PaletteGroup = (typeof PALETTE_GROUPS)[number];
+
+const PREFIX_GROUP: Record<string, PaletteGroup> = {
+  nav: "Navigation",
+  goal: "Goals",
+  calendar: "Calendar",
+  sidebar: "Sidebar",
+  task: "Tasks",
+  list: "Tasks",
+  tag: "Tasks",
+  settings: "Settings",
+  theme: "Settings",
+  motto: "Settings",
+  mascot: "Settings",
+  weather: "Settings",
+  calendars: "Settings",
+  notifications: "Settings",
+};
+
+/** Domain group for the palette's browse sections and search context (keeps ShortcutSheet's 4 groups intact). */
+export const paletteGroupOf = (id: string): PaletteGroup => PREFIX_GROUP[id.slice(0, id.indexOf("."))] ?? "General";
+
+/** Partitions empty-query commands into non-empty domain sections in `PALETTE_GROUPS` order, preserving registry order within. */
+export function groupCommands(rows: readonly PaletteRow[]): Array<{ key: string; label: PaletteGroup; rows: PaletteRow[] }> {
+  const by: Partial<Record<PaletteGroup, PaletteRow[]>> = {};
+  for (const r of rows) {
+    const g = (r.kind === "command" && PALETTE_GROUPS.includes(r.context as PaletteGroup) ? r.context : "General") as PaletteGroup;
+    (by[g] ??= []).push(r);
+  }
+  return PALETTE_GROUPS.flatMap((g) => (by[g] ? [{ key: `group:${g.toLowerCase()}`, label: g, rows: by[g] }] : []));
+}
 
 export type PaletteRow =
   | { kind: "command"; id: CommandId; args?: unknown; title: string; hint?: string; context: string; match?: Match }
@@ -78,7 +110,7 @@ export function commandSnapshot(commands: SnapshotSource, apple: boolean = isApp
   for (const id of commands.ids()) {
     const { internal, searchOnly } = commands.meta(id);
     if (internal) continue;
-    const group = groupOf(id);
+    const group = paletteGroupOf(id);
     const variants = commands.variants(id);
     for (const args of variants ?? [undefined]) {
       try {

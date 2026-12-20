@@ -37,13 +37,13 @@ export const DEFAULT_DARK = "dark";
 export const THEMES: readonly ThemeInfo[] = [
   {
     id: DEFAULT_LIGHT,
-    title: "Default Light",
+    title: "Light",
     scheme: "light",
     background: "oklch(0.957 0.008 85)",
   },
   {
     id: DEFAULT_DARK,
-    title: "Default Dark",
+    title: "Dark",
     scheme: "dark",
     background: "oklch(0.182 0 0)",
   },

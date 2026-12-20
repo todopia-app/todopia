@@ -390,7 +390,7 @@ describe("app and nav", () => {
     (f.ctx.account as unknown as { account: object }).account = { userId: USER, attachments: true };
     expect(f.cmds.variants("nav.settingsSection")?.map((v) => (v as { section: string }).section).slice(-3)).toEqual(["storage", "import", "assistants"]);
     expect(f.cmds.title("nav.settingsSection", { section: "import" })).toBe("Settings: Import");
-    expect(f.cmds.keywords("nav.settingsSection", { section: "import" })).toEqual(expect.arrayContaining(["ticktick", "backup", "csv"]));
+    expect(f.cmds.keywords("nav.settingsSection", { section: "import" })).toEqual(expect.arrayContaining(["ticktick", "todoist", "backup", "csv", "zip"]));
     expect(f.cmds.title("nav.settingsSection", { section: "assistants" })).toBe("Settings: AI assistants");
     expect(f.cmds.keywords("nav.settingsSection", { section: "assistants" })).toEqual(["claude", "chatgpt", "gemini", "ai", "agent", "connect", "mcp"]);
     // Plan only with billing on (billing spec §5.4), last.
@@ -409,9 +409,9 @@ describe("app and nav", () => {
 describe("import commands (TickTick import spec §10)", () => {
   const withEngine = (f: Fakes) => ((f.ctx.account as unknown as { engine: object }).engine = {});
 
-  it("import.open is 'Import from TickTick…' (its title names TickTick) and opens Settings → Import", () => {
+  it("import.open is 'Import from TickTick or Todoist…' (its title names both apps) and opens Settings → Import", () => {
     const f = setup();
-    expect(f.cmds.title("import.open")).toBe("Import from TickTick…");
+    expect(f.cmds.title("import.open")).toBe("Import from TickTick or Todoist…");
     expect(f.cmds.meta("import.open").searchOnly).toBeFalsy();
     expect(f.cmds.bindings("import.open")).toEqual([]);
     expect(f.cmds.available("import.open")).toBe(false); // no engine yet: the settings sections need one
@@ -4014,7 +4014,7 @@ describe("settings commands (ADR 0011)", () => {
     const f = setup({ settings: [row()] });
     expect(f.cmds.variants("settings.theme")).toEqual([{ id: "light" }, { id: "dark" }, { id: "paper" }, { id: "blossom" }, { id: "mint" }, { id: "lavender" }, { id: "nordic" }, { id: "ann" }, { id: "espresso" }, { id: "christmas" }, { id: "halloween" }, { id: "olive" }, { id: "forest" }, { id: "oled" }, { id: "neon" }, { id: "midnight" }]);
     expect(f.cmds.meta("settings.theme").searchOnly).toBe(true);
-    expect(f.cmds.title("settings.theme", { id: "dark" })).toBe("Theme: Default Dark");
+    expect(f.cmds.title("settings.theme", { id: "dark" })).toBe("Theme: Dark");
     expect(f.cmds.title("settings.theme", { id: "nope" })).toBe("Theme");
     expect(f.cmds.keywords("settings.theme", { id: "dark" })).toEqual(expect.arrayContaining(["theme", "appearance", "default", "dark"]));
     expect(f.cmds.run("settings.theme", { id: "dark" })).toBe("ran");
@@ -4045,8 +4045,8 @@ describe("settings commands (ADR 0011)", () => {
     expect(f.cmds.variants("settings.themeDark")).toEqual([{ id: "dark" }, { id: "espresso" }, { id: "christmas" }, { id: "halloween" }, { id: "olive" }, { id: "forest" }, { id: "oled" }, { id: "neon" }, { id: "midnight" }]);
     expect(f.cmds.meta("settings.themeLight").searchOnly).toBe(true);
     expect(f.cmds.meta("settings.themeDark").searchOnly).toBe(true);
-    expect(f.cmds.title("settings.themeLight", { id: "light" })).toBe("Light mode theme: Default Light");
-    expect(f.cmds.title("settings.themeDark", { id: "dark" })).toBe("Dark mode theme: Default Dark");
+    expect(f.cmds.title("settings.themeLight", { id: "light" })).toBe("Light mode theme: Light");
+    expect(f.cmds.title("settings.themeDark", { id: "dark" })).toBe("Dark mode theme: Dark");
     expect(f.cmds.available("settings.themeDark", { id: "light" })).toBe(false);
     expect(f.cmds.available("settings.themeLight", { id: "dark" })).toBe(false);
     expect(f.cmds.run("settings.themeLight", { id: "light" })).toBe("ran");
@@ -4108,15 +4108,18 @@ describe("settings commands (ADR 0011)", () => {
     expect(cmds.variants("settings.completionSound")).toEqual([{ sound: "bubble" }, { sound: "glass" }, { sound: "off" }]);
   });
 
-  it("settings.cursorSize is titled by its size, offers the three in order, one masked UPDATE, not undoable", () => {
+  it("settings.cursorSize is titled by its choice, offers Off through Big in order, one masked UPDATE, not undoable", () => {
     const f = setup({ settings: [row()] });
-    expect(f.cmds.title("settings.cursorSize", { size: "huge" as "big" })).toBe("Cursor size");
-    expect(f.cmds.title("settings.cursorSize", { size: "small" })).toBe("Cursor size: Small");
-    expect(f.cmds.title("settings.cursorSize", { size: "medium" })).toBe("Cursor size: Medium");
-    expect(f.cmds.title("settings.cursorSize", { size: "big" })).toBe("Cursor size: Big");
-    expect(f.cmds.variants("settings.cursorSize")).toEqual([{ size: "small" }, { size: "medium" }, { size: "big" }]);
+    expect(f.cmds.title("settings.cursorSize", { size: "huge" as "big" })).toBe("Cursor");
+    expect(f.cmds.title("settings.cursorSize", { size: "off" })).toBe("Cursor: Off");
+    expect(f.cmds.title("settings.cursorSize", { size: "small" })).toBe("Cursor: Small");
+    expect(f.cmds.title("settings.cursorSize", { size: "medium" })).toBe("Cursor: Medium");
+    expect(f.cmds.title("settings.cursorSize", { size: "big" })).toBe("Cursor: Big");
+    expect(f.cmds.variants("settings.cursorSize")).toEqual([{ size: "off" }, { size: "small" }, { size: "medium" }, { size: "big" }]);
     expect(f.cmds.run("settings.cursorSize", { size: "big" })).toBe("ran");
     expect(f.engine.calls[0]![0]!.mask?.paths).toEqual(["cursor_size"]);
+    expect(f.cmds.run("settings.cursorSize", { size: "off" })).toBe("ran");
+    expect(f.engine.calls[1]![0]!.mask?.paths).toEqual(["cursor_size"]);
     expect(f.cmds.canUndo).toBe(false);
     expect(f.cmds.available("settings.cursorSize", { size: "huge" as "big" })).toBe(false);
     expect(setup().cmds.available("settings.cursorSize", { size: "small" })).toBe(false);
@@ -4125,7 +4128,7 @@ describe("settings commands (ADR 0011)", () => {
   it("settings.appIcon is titled by its style, offers the three in order, one masked UPDATE, not undoable", () => {
     const f = setup({ settings: [row()] });
     expect(f.cmds.title("settings.appIcon", { style: "glossy" as "plastic" })).toBe("App icon");
-    expect(f.cmds.title("settings.appIcon", { style: "plastic" })).toBe("App icon: Plastic");
+    expect(f.cmds.title("settings.appIcon", { style: "plastic" })).toBe("App icon: Minimal");
     expect(f.cmds.title("settings.appIcon", { style: "realistic" })).toBe("App icon: Realistic");
     expect(f.cmds.title("settings.appIcon", { style: "standard" })).toBe("App icon: Standard");
     expect(f.cmds.variants("settings.appIcon")).toEqual([{ style: "plastic" }, { style: "realistic" }, { style: "standard" }]);

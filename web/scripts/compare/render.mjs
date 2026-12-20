@@ -1,7 +1,8 @@
 // The compare pages (`/vs/<slug>`, `/alternatives`; spec docs/specs/2026-12-05-compare-pages-design.md): static HTML
 // rendered from the facts in `pages.mjs`, so the pages share one look and todopia's own column is written once.
 // `generate.mjs` writes the files; `compare.test.ts` fails when a committed page differs from what this renders.
-// Pure functions: no file system, no clock (the date checked is part of the data; the logos are read by logos.mjs).
+// Pure functions: no file system, no clock (the date checked is part of the data; the logos are read by logos.mjs, the
+// landing's demo window by window.mjs).
 
 /** @typedef {import("./pages.mjs").Cell} Cell */
 /** @typedef {import("./pages.mjs").Competitor} Competitor */
@@ -11,6 +12,7 @@
 import { catalog } from "../../src/lib/assistants/catalog.ts";
 import { renderAi } from "./ai.mjs";
 import { LOGOS } from "./logos.mjs";
+import { demoWindow } from "./window.mjs";
 
 const SITE = "https://todopia.app";
 
@@ -45,8 +47,9 @@ function cell(/** @type {Cell} */ c, /** @type {Map<string, number>} */ srcNo) {
   return `${mark}<span class="cell-text">${esc(c.text)}</span>${refs ? `<sup>${refs}</sup>` : ""}`;
 }
 
-/** The top of a page: the head and the bar. `css` is the page's one sheet (the compare pages' unless it names its own). */
-export function head(/** @type {{title: string, description: string, path: string, css?: string}} */ p) {
+/** The top of a page: the head and the bar. `css` is the page's one sheet (the compare pages' unless it names its own);
+ *  `demo`: the page has the live demo, and the bar leaves the screen to it, as on the landing. */
+export function head(/** @type {{title: string, description: string, path: string, css?: string, demo?: boolean}} */ p) {
   return `<!doctype html>
 <html lang="en">
   <head>
@@ -70,7 +73,7 @@ export function head(/** @type {{title: string, description: string, path: strin
     <link rel="stylesheet" href="${p.css ?? "/src/landing/compare.css"}" />
   </head>
   <body>
-    <header class="top">
+    <header class="top${p.demo ? " top-demo" : ""}">
       <div class="bar">
         <a class="brand" href="/">
           <img src="/logo.webp" alt="" width="28" height="28" />
@@ -108,32 +111,38 @@ export function foot(/** @type {string} */ script = "compare") {
 
 export const FOOT = foot();
 
-/** A recorded picture of the landing (`public/landing/<name>-{dark,light}.webp`), by the visitor's scheme. */
-function picture(/** @type {{name: string, w: number, h: number, alt: string, cls: string, eager?: boolean, phone?: {name: string, w: number, h: number}}} */ p) {
-  const load = p.eager ? `fetchpriority="high" decoding="async"` : `loading="lazy" decoding="async"`;
-  const phone = p.phone
-    ? `<source srcset="/landing/${p.phone.name}-dark.webp" media="(max-width: 767px) and (prefers-color-scheme: dark)" width="${p.phone.w}" height="${p.phone.h}" />
-          <source srcset="/landing/${p.phone.name}-light.webp" media="(max-width: 767px)" width="${p.phone.w}" height="${p.phone.h}" />
-          `
-    : "";
-  return `<picture class="${p.cls}">
-          ${phone}<source srcset="/landing/${p.name}-dark.webp" media="(prefers-color-scheme: dark)" width="${p.w}" height="${p.h}" />
-          <img src="/landing/${p.name}-light.webp" alt="${esc(p.alt)}" width="${p.w}" height="${p.h}" ${load} />
-        </picture>`;
+/** A page's two buttons: the trial, and Lifetime Pro for who is tired of paying every year (its price from `TODOPIA.price`). */
+function actions(/** @type {import("./pages.mjs").Todopia} */ t) {
+  const from = /from \$\d+/.exec(t.price.lifetime)?.[0];
+  if (!from) throw new Error(`no Lifetime price in "${t.price.lifetime}"`);
+  return `<div class="actions">
+          <a class="button" href="/app/signup">Start free trial</a>
+          <a class="button outline" href="/#pricing">Lifetime Pro ${esc(from)}</a>
+        </div>`;
 }
 
-/** A loop of the demo over its still (`loops.ts` plays it near the screen; without scripts the still stands). */
-function loop(/** @type {{name: string, w: number, h: number, alt: string}} */ l) {
-  return `<div class="loop">
-              <video muted loop playsinline preload="none" disablepictureinpicture width="${l.w}" height="${l.h}" data-loop aria-label="${esc(l.alt)}">
-                <source src="/landing/${l.name}-dark.mp4" type="video/mp4" media="(prefers-color-scheme: dark)" />
-                <source src="/landing/${l.name}-light.mp4" type="video/mp4" />
-              </video>
-              <picture>
-                <source srcset="/landing/${l.name}-dark.webp" media="(prefers-color-scheme: dark)" width="${l.w}" height="${l.h}" />
-                <img src="/landing/${l.name}-light.webp" alt="${esc(l.alt)}" width="${l.w}" height="${l.h}" loading="lazy" decoding="async" />
-              </picture>
-            </div>`;
+/** A claim's source numbers in one <sup>, so the sheet's separator stands between them. */
+const citations = (/** @type {string[]} */ ids, /** @type {Map<string, number>} */ srcNo) =>
+  `<sup>${ids.map((id) => `<a class="ref" href="#src-${srcNo.get(id)}" aria-label="Source ${srcNo.get(id)}">${srcNo.get(id)}</a>`).join("")}</sup>`;
+
+/** "$60 a year", or "Free" alone. */
+const perYear = (/** @type {import("./pages.mjs").Price} */ p) => `${esc(p.yearly)}${p.monthly ? " <span>a year</span>" : ""}`;
+
+/** What is happening to their app, as its own maker says it: three facts, each with its sources, and how to bring the tasks. */
+function newsSection(/** @type {Competitor} */ c, /** @type {Map<string, number>} */ srcNo) {
+  if (!c.news) return "";
+  const { title, lead, points, moving } = c.news;
+  return `      <section id="news">
+        <p class="eyebrow">What is happening</p>
+        <h2>${esc(title)}</h2>
+        <p class="lead">${esc(lead)}</p>
+        <ul class="facts">
+${points.map((p) => `          <li>\n            <h3>${esc(p.title)}</h3>\n            <p>${esc(p.text)}${citations(p.src, srcNo)}</p>\n          </li>`).join("\n")}
+        </ul>
+        <p class="note">${esc(moving.text)}<br /><a href="mailto:hello@todopia.app?subject=${encodeURIComponent(moving.subject)}">${esc(moving.ask)}</a></p>
+      </section>
+
+`;
 }
 
 /** The two prices side by side: todopia's (written once, `TODOPIA.price`) and theirs. */
@@ -141,9 +150,9 @@ function priceSection(/** @type {Competitor} */ c, /** @type {import("./pages.mj
   const them = c.price
     .map(
       (p) => `<div class="price-plan">
-              <p class="price-big">${esc(p.yearly)} <span>a year</span></p>
-              <p class="price-alt">${esc(p.monthly)}${p.src.map((id) => `<sup><a class="ref" href="#src-${srcNo.get(id)}" aria-label="Source ${srcNo.get(id)}">${srcNo.get(id)}</a></sup>`).join("")}</p>
-              ${p.note ? `<p class="price-alt">${esc(p.note)}</p>` : ""}
+              <p class="price-big">${perYear(p)}</p>
+              <p class="price-alt">${esc(p.monthly || p.note || "")}${citations(p.src, srcNo)}</p>
+              ${p.note && p.monthly ? `<p class="price-alt">${esc(p.note)}</p>` : ""}
             </div>`,
     )
     .join("\n            ");
@@ -238,11 +247,12 @@ function others(/** @type {Competitor[]} */ all, /** @type {HeadToHead[]} */ pai
 `;
 }
 
-/** The sources a page cites, numbered by first use: the table's rows, then the prices. */
+/** The sources a page cites, numbered by first use: the news, the table's rows, then the prices. */
 function sourceNumbers(/** @type {Competitor} */ c) {
   /** @type {Map<string, number>} */
   const srcNo = new Map();
   const add = (/** @type {string[] | undefined} */ ids) => ids?.forEach((id) => srcNo.has(id) || srcNo.set(id, srcNo.size + 1));
+  for (const p of c.news?.points ?? []) add(p.src);
   for (const r of c.rows) add(r.them.src);
   for (const p of c.price) add(p.src);
   return srcNo;
@@ -311,9 +321,7 @@ export function renderHeadToHead(
   const b = competitor(all, h.b);
   const srcNo = pairSourceNumbers(h, all);
   const read = days([a.checked, b.checked, h.checked]);
-  // One <sup> for a claim's sources, so the sheet's separator stands between their numbers.
-  const refs = (/** @type {string[]} */ ids) =>
-    `<sup>${ids.map((id) => `<a class="ref" href="#src-${srcNo.get(id)}" aria-label="Source ${srcNo.get(id)}">${srcNo.get(id)}</a>`).join("")}</sup>`;
+  const refs = (/** @type {string[]} */ ids) => citations(ids, srcNo);
   const pick = (/** @type {Competitor} */ c, /** @type {import("./pages.mjs").Reason[]} */ reasons) => `<article class="pick-card">
             <h3>Pick ${esc(c.name)} if…</h3>
             <ul>
@@ -341,15 +349,13 @@ ${reasons.map((r) => `              <li>${esc(r.text)}${refs(r.src)}</li>`).join
               )
               .join("\n            ")}
           </article>`;
-  const l = t.loops[h.ours.loop];
-  if (!l) throw new Error(`${h.slug}: no loop "${h.ours.loop}"`);
   const sources = [...srcNo.entries()]
     .map(([id, n]) => {
       const s = pairSource(h, all, id);
       return `          <li id="src-${n}">${esc(s.label)}: <a href="${esc(s.url)}" rel="nofollow noopener">${esc(s.url.replace(/^https:\/\//, ""))}</a></li>`;
     })
     .join("\n");
-  return `${head({ title: h.title, description: h.description, path: `/vs/${h.slug}` })}
+  return `${head({ title: h.title, description: h.description, path: `/vs/${h.slug}`, demo: true })}
     <main class="compare">
       <section class="hero">
         <p class="eyebrow">Comparison</p>
@@ -402,16 +408,11 @@ ${rows}
         <p class="eyebrow">A third option</p>
         <h2>${esc(h.ours.title)}</h2>
         <p class="lead">${esc(h.ours.lead)}</p>
-        <div class="wide-loop">
-          ${loop(l)}
-        </div>
+        ${demoWindow(h.ours.scenes, { below: true })}
         <ul class="facts">
 ${h.ours.points.map((p) => `          <li>\n            <h3>${esc(p.title)}</h3>\n            <p>${esc(p.text)}</p>\n          </li>`).join("\n")}
         </ul>
-        <div class="actions">
-          <a class="button" href="/app/signup">Start free trial</a>
-          <a class="button outline" href="/app/demo">Try the demo</a>
-        </div>
+        ${actions(t)}
         <p class="promise">${esc(t.price.yearly)} a year, ${esc(t.price.monthly)}. Free for 14 days, no card.</p>
         <p class="note"><a href="/vs/${a.slug}">todopia vs ${esc(a.name)}</a> · <a href="/vs/${b.slug}">todopia vs ${esc(b.name)}</a></p>
       </section>
@@ -441,26 +442,12 @@ export function renderCompare(/** @type {Competitor} */ c, /** @type {import("./
             </tr>`;
     })
     .join("\n");
-  const pair = c.loops
-    .map((name) => {
-      const l = t.loops[name];
-      if (!l) throw new Error(`${c.slug}: no loop "${name}"`);
-      return `          <li>
-            ${loop(l)}
-            <h3>${esc(l.title)}</h3>
-            <p>${esc(l.line)}</p>
-          </li>`;
-    })
-    .join("\n");
   const imp = c.import
     ? `
       <section id="import">
         <p class="eyebrow">Import</p>
         <h2>${esc(c.import.title)}</h2>
         <p class="lead">${esc(c.import.lead)}</p>
-        <div class="wide-loop">
-          ${loop(t.loops.import)}
-        </div>
         <p class="stat">${esc(t.importStat)}</p>
         <div class="actions">
           <a class="button" href="/app/signup">Import from ${esc(c.name)}</a>
@@ -469,21 +456,18 @@ export function renderCompare(/** @type {Competitor} */ c, /** @type {import("./
       </section>
 `
     : "";
-  return `${head({ title: c.title, description: c.description, path: `/vs/${c.slug}` })}
+  return `${head({ title: c.title, description: c.description, path: `/vs/${c.slug}`, demo: true })}
     <main class="compare">
       <section class="hero">
         <p class="eyebrow">todopia vs ${esc(c.name)}</p>
         <h1><span class="hero-quiet">${esc(c.h1[0])}</span> <br />${esc(c.h1[1])}</h1>
         <p class="lead hero-lead">${esc(c.lead)}</p>
-        <div class="actions">
-          <a class="button" href="/app/signup">Start free trial</a>
-          <a class="button outline" href="/app/demo">Try the demo</a>
-        </div>
+        ${actions(t)}
         <p class="promise">Free for 14 days, no card.</p>
-        ${picture({ name: "life-week", w: 2080, h: 1430, alt: "A week in todopia: every task on the calendar, each list in its colour", cls: "shot", eager: true, phone: { name: "week-phone", w: 1060, h: 1320 } })}
+        ${demoWindow(c.scenes)}
       </section>
 
-      <section id="side-by-side">
+${newsSection(c, srcNo)}      <section id="side-by-side">
         <p class="eyebrow">At a glance</p>
         <h2>todopia and ${esc(c.name)}, side by side</h2>
         <div class="versus-wrap">
@@ -503,13 +487,6 @@ ${rows}
         <p class="note">${esc(c.name)}'s column is from its own pages, read on ${esc(longDate(c.checked))}. <a href="#sources">Sources</a></p>
       </section>
 
-      <section id="see-it">
-        <p class="eyebrow">See it</p>
-        <h2>${esc(c.seeTitle)}</h2>
-        <ul class="features">
-${pair}
-        </ul>
-      </section>
 ${imp}${openSection(t)}
       <section id="fair">
         <p class="eyebrow">Fair is fair</p>
@@ -567,19 +544,16 @@ ${cells.join("\n")}
     ...all.map((c) => card(c.slug, `todopia vs ${c.name}`, c.card)),
     ...pairs.map((h) => card(h.slug, pairName(h, all), h.card)),
   ].join("\n");
-  const checked = [...new Set(all.map((c) => c.checked))].map(longDate).join(", ");
-  return `${head({ title: x.title, description: x.description, path: "/alternatives" })}
+  const checked = days(all.map((c) => c.checked));
+  return `${head({ title: x.title, description: x.description, path: "/alternatives", demo: true })}
     <main class="compare">
       <section class="hero">
         <p class="eyebrow">Alternatives</p>
         <h1><span class="hero-quiet">${esc(x.h1[0])}</span> <br />${esc(x.h1[1])}</h1>
         <p class="lead hero-lead">${esc(x.lead)}</p>
-        <div class="actions">
-          <a class="button" href="/app/signup">Start free trial</a>
-          <a class="button outline" href="/app/demo">Try the demo</a>
-        </div>
+        ${actions(t)}
         <p class="promise">Free for 14 days, no card.</p>
-        ${picture({ name: "life-week", w: 2080, h: 1430, alt: "A week in todopia: every task on the calendar, each list in its colour", cls: "shot", eager: true, phone: { name: "week-phone", w: 1060, h: 1320 } })}
+        ${demoWindow(x.scenes)}
       </section>
 
       <section id="compare">
@@ -590,7 +564,7 @@ ${cards}
 
       <section id="side-by-side">
         <p class="eyebrow">At a glance</p>
-        <h2>Seven planners, side by side</h2>
+        <h2>Eight planners, side by side</h2>
         <div class="versus-wrap">
           <table class="versus wide">
             <thead>

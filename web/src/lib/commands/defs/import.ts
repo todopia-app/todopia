@@ -1,7 +1,7 @@
 import { loadImport } from "../import-chunk";
 import type { Command, EffectOutcome } from "../types";
 
-// The TickTick import's commands (spec 2026-11-22 §10; invariant 2: every action is a command). The screen is
+// The import's commands (TickTick spec 2026-11-22 §10, Todoist spec 2026-12-20 §8; invariant 2: every action is a command). The screen is
 // Settings → Import (a lazy chunk); the undo's question and call are the lazy `import` chunk's (`import-step.ts`).
 // Both need the account's engine (the screen is the settings'), and neither is an undo step: an import changes
 // the store through the server's reset, not through a mutation of this device.
@@ -11,7 +11,7 @@ const cancelled: EffectOutcome = { ok: false, error: "cancelled" };
 export const open: Command<"import.open"> = {
   id: "import.open",
   server: true,
-  title: "Import from TickTick…",
+  title: "Import from TickTick or Todoist…",
   when: (ctx) => !!ctx.account.engine,
   run: (ctx) => {
     ctx.ui.navigate({ name: "settings", section: "import" });

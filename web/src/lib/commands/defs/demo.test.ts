@@ -85,6 +85,14 @@ describe("commands in the demo", () => {
     expect(setup(true).available("list.delete", { id: "work" })).toBe(false);
   });
 
+  it("offers the server's commands a scene answers for, and no other", () => {
+    const { ctx } = setup(true);
+    const scene = createCommands({ ...ctx, demoOffers: ["task.pickCover"] }, createRegistry(commandDefs), { apple: false });
+    expect(setup(true).available("task.pickCover", { id: "loose" })).toBe(false);
+    expect(scene.available("task.pickCover", { id: "loose" })).toBe(true);
+    expect(scene.available("nav.settings")).toBe(false);
+  });
+
   // No server cascades a delete to the subtree in the demo: the step trashes the live subtasks itself.
   const live = (d: ReturnType<typeof setup>, id: string) => d.ctx.engine.tasks.get(id)?.deletedAt === undefined;
 

@@ -32,14 +32,14 @@ test("subtasks are created from the editor's field; the heading counts done of a
   await expect(subtasks(editor)).toHaveAccessibleName("Subtasks"); // no count before the first one
   await addSubtasks(page, editor, "Book flights", "Pack", "Visit");
   await expect(subtasks(editor)).toHaveAccessibleName(/^Subtasks\s+0\/3$/);
-  await expect(subtasks(editor).getByRole("button", { name: /./ })).toHaveText(["Book flights", "Pack", "Visit"]);
+  await expect(subtasks(editor).locator("button[data-task-title]")).toHaveText(["Book flights", "Pack", "Visit"]);
   await expect.poll(() => taskTree(page)).toEqual(["• Trip ▾", "  • Book flights", "  • Pack", "  • Visit", "• Other"]);
 
   // Completing one in the editor: "1/3"; it stays in place in the editor and in the sidebar under its parent, one
   // order in both (closed subtasks shown, owner 2026-11-24), checked.
   await subtasks(editor).getByRole("checkbox", { name: "Complete Pack" }).click();
   await expect(subtasks(editor)).toHaveAccessibleName(/^Subtasks\s+1\/3$/);
-  await expect(subtasks(editor).getByRole("button", { name: /./ })).toHaveText(["Book flights", "Pack", "Visit"]);
+  await expect(subtasks(editor).locator("button[data-task-title]")).toHaveText(["Book flights", "Pack", "Visit"]);
   await expect.poll(() => taskTree(page)).toEqual(["• Trip ▾", "  • Book flights", "  • Pack", "  • Visit", "• Other"]);
   await expect(page.getByRole("complementary", { name: "Lists" }).getByRole("checkbox", { name: "Mark Pack as not done" })).toBeChecked();
   await page.context().close();

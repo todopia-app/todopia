@@ -94,7 +94,7 @@ commands already say so. While the row has not arrived (`isLoaded` false) the pa
 light and the dark pick in Match system (a pick in Single theme also switches to Match system: the command does it).
 
 **Non-obvious facts.**
-- **App icon** (Appearance, app icons spec 2026-11-29 §4): three tiles, Plastic / Realistic / Standard, each showing the
+- **App icon** (Appearance, app icons spec 2026-11-29 §4): three tiles, Minimal (`plastic`) / Realistic / Standard, each showing the
   icon `appIconName` gives the chosen theme (the Single theme, or Match system's light pick); a choice runs
   `settings.appIcon` (no undo step) and the shell changes the Home Screen icon (`AppIconApplier`). The pictures are the
   app catalog's `AppIconPreviews/AppIconPreview-<name>` image sets (56 pt, @2x / @3x, `appIconPreviewName`): an app icon

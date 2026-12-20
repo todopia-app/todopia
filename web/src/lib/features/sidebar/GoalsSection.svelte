@@ -120,7 +120,7 @@
     height: 100%;
     margin: 0;
     font-size: var(--text-13);
-    font-weight: 600;
+    font-weight: 500;
     letter-spacing: -0.006em;
   }
   .toggle {

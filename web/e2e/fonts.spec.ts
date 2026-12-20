@@ -28,7 +28,7 @@ test("a first load requests nothing from another host and Inter loads", async ({
 
 test("the script-free landing loads the same font from its own origin", async ({ page }) => {
   await page.goto("/");
-  await expect(page.getByRole("heading", { level: 1, name: "Too busy? Plan your week" })).toBeVisible();
+  await expect(page.getByRole("heading", { level: 1, name: "Plan your life on a calendar" })).toBeVisible();
   expect(await sansLoadedDisplay(page)).toBe("swap");
 });
 

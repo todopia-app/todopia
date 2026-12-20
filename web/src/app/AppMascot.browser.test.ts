@@ -26,6 +26,7 @@ function fakeEngine(opts: { noWebGL?: boolean; software?: boolean } = {}): Fake 
   const handle = {
     dispose: vi.fn(),
     setTheme: vi.fn(),
+    celebrate: vi.fn(),
     preloadTheme: vi.fn(),
     nudge: vi.fn(),
     setFitHeight: vi.fn(),
@@ -59,7 +60,7 @@ const scrim = () => document.querySelector<HTMLElement>("[data-mascot-scrim]")!;
 const isOpen = () => stage().classList.contains("open");
 
 function press(el: Element, x: number, y: number, type = "pointerdown", pointerType = "mouse") {
-  el.dispatchEvent(new PointerEvent(type, { bubbles: true, clientX: x, clientY: y, pointerId: 1, isPrimary: true, button: 0, pointerType }));
+  el.dispatchEvent(new PointerEvent(type, { bubbles: true, clientX: x, clientY: y, pointerId: 1, isPrimary: true, button: 0, buttons: type === "pointerup" ? 0 : 1, pointerType }));
 }
 function centre(el: Element) {
   const r = el.getBoundingClientRect();
@@ -70,7 +71,11 @@ async function longPress() {
   press(stage(), c.x, c.y);
   await sleep(560);
   press(window as unknown as Element, c.x, c.y, "pointerup");
-  // The lift waits two frames (a layout swap with transitions off): slower under a loaded test machine.
+  await lifted();
+}
+/** The lift waits two frames (a layout swap with transitions off): a loaded test machine may take long over them. */
+async function lifted() {
+  for (const until = performance.now() + 5000; !isOpen() && performance.now() < until; ) await sleep(50);
   await sleep(300);
 }
 async function settle() {
@@ -327,7 +332,7 @@ describe("AppMascot", () => {
     stage().dispatchEvent(new KeyboardEvent("keydown", { key: "Enter", bubbles: true }));
     await sleep(560);
     stage().dispatchEvent(new KeyboardEvent("keyup", { key: "Enter", bubbles: true }));
-    await sleep(300);
+    await lifted();
     expect(isOpen()).toBe(true);
   });
 

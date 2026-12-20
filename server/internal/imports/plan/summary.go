@@ -42,8 +42,8 @@ type Entity struct {
 type Summary struct {
 	// Rows is the source's data rows.
 	Rows int `json:"rows"`
-	// AlreadyImported is the rows left out as created at or before the last
-	// import's watermark; counted only, never listed among the skips.
+	// AlreadyImported is the rows an earlier import brought (State.Old);
+	// counted only, never listed among the skips.
 	AlreadyImported int `json:"already_imported"`
 	// Watermark is the newest creation time among the imported rows; zero when
 	// none is, and the runner then keeps the earlier run's watermark.
@@ -55,7 +55,7 @@ type Summary struct {
 	Tags  []Named `json:"tags"`
 	Tasks Counts  `json:"tasks"`
 	// Skips are the rows not imported and Changes what was changed or left
-	// behind of the imported ones, both by line.
+	// behind of the imported ones, both by file and line.
 	Skips   []model.Issue `json:"skips"`
 	Changes []model.Issue `json:"changes"`
 	// Dropped counts what the source had and this app has no place for (model.Dropped* keys).

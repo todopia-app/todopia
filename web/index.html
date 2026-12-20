@@ -4,21 +4,21 @@
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <meta name="color-scheme" content="dark light" />
-    <title>todopia — your to-do list on your calendar</title>
+    <title>todopia — calendar and to-do list in one planner</title>
     <link rel="icon" type="image/png" sizes="64x64" href="/favicon.png" />
     <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
-    <meta name="description" content="Too busy? Plan your week: put every task on your calendar and get your life under control. Your to-do list and calendar in one place. Try it free for 14 days, no card." />
+    <meta name="description" content="Plan your life on a calendar. Your to-do list and calendar in one fast, open-source planner. Try it free for 14 days, no card." />
     <link rel="canonical" href="https://todopia.app/" />
     <!-- The link preview where the page is shared (recorded by scripts/landing-media.mjs og). -->
     <meta property="og:type" content="website" />
     <meta property="og:site_name" content="todopia" />
     <meta property="og:url" content="https://todopia.app/" />
-    <meta property="og:title" content="todopia — too busy? Plan your week" />
-    <meta property="og:description" content="Put every task on your calendar and get your life under control. Your to-do list and calendar in one place. Try it free for 14 days, no card." />
+    <meta property="og:title" content="todopia — calendar and to-do list in one planner" />
+    <meta property="og:description" content="Drag your tasks into the week and tick them off. Fast and open source. Try it free for 14 days, no card." />
     <meta property="og:image" content="https://todopia.app/landing/og.jpg" />
     <meta property="og:image:width" content="1200" />
     <meta property="og:image:height" content="630" />
-    <meta property="og:image:alt" content="todopia: a week of tasks on the calendar, beside “Too busy? Plan your week”" />
+    <meta property="og:image:alt" content="“Plan your life on a calendar” beside todopia’s mascot, a smiling mint calendar" />
     <meta name="twitter:card" content="summary_large_image" />
     <!-- What the page is, for search engines and AI answers: the app and its offers, and the FAQ below word for word
          (e2e/landing.spec.ts keeps the two in step). A data block, never run, so the CSP does not apply to it. -->
@@ -30,9 +30,23 @@
             "@type": "SoftwareApplication",
             "name": "todopia",
             "url": "https://todopia.app/",
-            "description": "A calendar-first planner: your to-do list beside your week. Drag every task onto a day or an hour, know what's next, and end each day done.",
+            "description": "An open-source, local-first calendar planner: your to-do list beside your week, visual Goals with milestones, and your own AI assistant via MCP with 30-day undo.",
             "applicationCategory": "BusinessApplication",
             "operatingSystem": "Web",
+            "license": "https://www.gnu.org/licenses/agpl-3.0.en.html",
+            "codeRepository": "https://github.com/todopia-app/todopia",
+            "featureList": [
+              "Calendar-first timeblocking with drag, resize, multi-select and Option-drag copy",
+              "Nested lists up to 10 levels, subtasks, tags, backlog, notes and voice/photo attachments",
+              "Visual Goals road with milestones, pace forecasts and linked calendar tasks",
+              "Bring-your-own AI assistants (Claude, ChatGPT, Gemini, Cursor, Claude Code, Codex, Antigravity) over MCP with 30-day undo",
+              "Google Calendar live read-only sync for up to 5 accounts, cached offline",
+              "Official open-source Raycast Quick Add extension for macOS",
+              "16 handcrafted themes with custom typography, soundscapes and interactive 3D mascots",
+              "Local-first IndexedDB store with instant offline edits and WebSocket sync",
+              "Fast TickTick backup import with one-click undo",
+              "Self-hostable with Docker Compose under AGPL-3.0"
+            ],
             "offers": [
               { "@type": "Offer", "name": "Pro yearly", "price": "48", "priceCurrency": "USD", "description": "$48 a year — $4 a month, after a 14-day free trial with no card. Sync on every device, push reminders, Google Calendar, photo covers, nightly backups and 10 GB for files; the Android and iOS apps when they ship." },
               { "@type": "Offer", "name": "Pro monthly", "price": "5.99", "priceCurrency": "USD", "description": "$5.99 a month, after a 14-day free trial with no card. Everything in Pro yearly." },
@@ -44,10 +58,58 @@
             "mainEntity": [
               {
                 "@type": "Question",
+                "name": "Is todopia open source and can I self-host it?",
+                "acceptedAnswer": {
+                  "@type": "Answer",
+                  "text": "Yes. todopia is open source under AGPL-3.0 on GitHub. You can self-host the complete stack (Go server, PostgreSQL, S3-compatible attachments and Caddy) with Docker Compose using around 300 MB of RAM — every feature included for free on your own server."
+                }
+              },
+              {
+                "@type": "Question",
+                "name": "Can I connect Claude, ChatGPT, Gemini, or Cursor to todopia?",
+                "acceptedAnswer": {
+                  "@type": "Answer",
+                  "text": "Yes. todopia includes a Model Context Protocol (MCP) server at todopia.app/mcp. Connect Claude, ChatGPT, Gemini, Claude Code, Cursor, Codex or Antigravity in one minute. Every change your assistant makes is logged in Settings and can be undone for 30 days."
+                }
+              },
+              {
+                "@type": "Question",
+                "name": "How do Goals work in todopia?",
+                "acceptedAnswer": {
+                  "@type": "Answer",
+                  "text": "Track any measurable target — like 50,000 subscribers or $10k a month — as a visual road with milestones, pace calculations and projected finish dates. Press L to log progress in two keystrokes and link calendar tasks directly to your goal."
+                }
+              },
+              {
+                "@type": "Question",
+                "name": "What else can todopia do?",
+                "acceptedAnswer": {
+                  "@type": "Answer",
+                  "text": "Tasks repeat on any schedule and remind you at the right time. You sort them with tags, priorities and nested lists, and keep the someday ones in a backlog, out of sight. A task holds notes with headings and tables, pictures, files and voice notes."
+                }
+              },
+              {
+                "@type": "Question",
+                "name": "How is todopia different from TickTick, Todoist, Sunsama, or Akiflow?",
+                "acceptedAnswer": {
+                  "@type": "Answer",
+                  "text": "Unlike TickTick or Todoist where the calendar is a side tab, todopia is calendar-first: your nested lists sit beside your week and you plan by dragging tasks onto days or hours. Unlike Sunsama or Akiflow, todopia is local-first, open source, includes visual Goals and MCP AI assistants, and costs $48 a year or Lifetime Pro."
+                }
+              },
+              {
+                "@type": "Question",
+                "name": "Does todopia have a Raycast extension?",
+                "acceptedAnswer": {
+                  "@type": "Answer",
+                  "text": "Yes. The official open-source Raycast extension lets you add a task straight to your Inbox from any app on macOS with a hotkey (⌘⇧A), keeping captures safe until synced."
+                }
+              },
+              {
+                "@type": "Question",
                 "name": "Is there a free plan?",
                 "acceptedAnswer": {
                   "@type": "Answer",
-                  "text": "No, but every account starts with a 14-day free trial: everything included, no card. Then Pro is $48 a year or $5.99 a month, or pay once for Lifetime Pro. Nothing is deleted when the trial ends."
+                  "text": "No cloud free plan, but every account starts with a 14-day free trial: everything included, no card. Then Pro is $48 a year or $5.99 a month, or pay once for Lifetime Pro — or self-host the open-source stack on your own server for free. Nothing is deleted when the trial ends."
                 }
               },
               {
@@ -72,14 +134,6 @@
                 "acceptedAnswer": {
                   "@type": "Answer",
                   "text": "Pay once and keep Pro forever — sync on every device, Google Calendar, push reminders, photo covers, 10 GB for files, and the Android and iOS apps as they launch. It starts at $49 and goes up $10 every 25 sales, up to $149. After 500 sales it closes and Pro is a subscription only. The same 30-day money-back guarantee applies."
-                }
-              },
-              {
-                "@type": "Question",
-                "name": "How is todopia different from TickTick or Todoist?",
-                "acceptedAnswer": {
-                  "@type": "Answer",
-                  "text": "The calendar is the main screen, not a tab. Your lists sit beside your week, and you plan by dragging a task onto a day or an hour. Move many tasks at once, undo any slip with ⌘Z, and do it all from the keyboard with ⌘K."
                 }
               },
               {
@@ -138,23 +192,23 @@
     <link rel="stylesheet" href="/src/landing/landing.css" />
   </head>
   <body>
-    <header class="top">
+    <header class="top top-demo">
       <div class="bar">
         <a class="brand" href="/">
           <img src="/logo.webp" alt="" width="28" height="28" />
           <span>todopia</span>
         </a>
-        <nav>
+        <nav aria-label="Primary">
           <a href="#pricing">Pricing</a>
           <a href="#faq">FAQ</a>
-          <a href="/app/signin">Sign in</a>
+          <a href="/ai">AI</a>
           <a class="button small" href="/app/signup">Start free</a>
         </nav>
       </div>
     </header>
 
     <main>
-      <section class="hero">
+      <section class="hero hero-demo">
         <div
           class="hero-mascot"
           data-hero-mascot
@@ -162,328 +216,368 @@
           tabindex="0"
           aria-label="Play with the todopia 3D mascot — click to bounce or drag to spin"
         >
-          <img class="hero-mascot-fallback" src="/logo.webp" alt="" width="112" height="112" decoding="async" />
+          <!-- The 3D mascot's own resting pose, in its size and place: it comes alive over it with no jump. -->
+          <picture>
+            <source srcset="/landing/mascot-light.webp" media="(prefers-color-scheme: light)" />
+            <img class="hero-mascot-fallback" src="/landing/mascot-dark.webp" alt="" width="132" height="132" fetchpriority="high" />
+          </picture>
         </div>
-        <!-- The founding offer for a visitor who came to buy (a YouTube viewer): its live numbers, one click to the prices. -->
-        <a class="offer-pill" href="#pricing" data-founding-offer><span class="live-dot" aria-hidden="true"></span><span><b>Lifetime Pro <span data-founding="price">$49</span></b> · <span data-founding="left">25</span> left<span class="offer-pill-then" data-founding-next-only> · then <span data-founding="next">$59</span></span></span><span class="offer-pill-arrow" aria-hidden="true">→</span></a>
-        <!-- Centred lines widen downwards, a short line over a longer one, in the h1 and (on phones) the line under it. -->
-        <h1><span class="hero-quiet">Too busy?</span> <br />Plan your week</h1>
-        <p class="lead hero-lead">Put every task on your calendar <br class="narrow-break" />and get your life under control.</p>
+        <!-- One line from 1100 px up; two below. The demo right under it shows the rest. -->
+        <h1>Plan your life <br />on a calendar</h1>
+        <p class="lead hero-lead">Your to-do list and calendar in one fast, open-source planner.</p>
+        <!-- Two ways in, each with its terms under it. -->
         <div class="actions">
-          <!-- The one call to action, one click instead of a form: the server redirects to Google and back to /app. -->
-          <a class="button google" href="/api/auth/oauth/google/start?intent=signin">
-            <svg viewBox="0 0 18 18" width="18" height="18" aria-hidden="true">
-              <path fill="#4285F4" d="M17.64 9.2c0-.64-.06-1.25-.16-1.84H9v3.48h4.84a4.14 4.14 0 0 1-1.8 2.72v2.26h2.92c1.7-1.57 2.68-3.88 2.68-6.62z" />
-              <path fill="#34A853" d="M9 18c2.43 0 4.47-.8 5.96-2.18l-2.92-2.26c-.8.54-1.84.86-3.04.86-2.34 0-4.33-1.58-5.04-3.7H.96v2.33A9 9 0 0 0 9 18z" />
-              <path fill="#FBBC05" d="M3.96 10.72A5.41 5.41 0 0 1 3.68 9c0-.6.1-1.18.28-1.72V4.95H.96A9 9 0 0 0 0 9c0 1.45.35 2.83.96 4.05l3-2.33z" />
-              <path fill="#EA4335" d="M9 3.58c1.32 0 2.5.45 3.44 1.35l2.58-2.58A9 9 0 0 0 .96 4.95l3 2.33C4.67 5.16 6.66 3.58 9 3.58z" />
-            </svg>
-            Continue with Google
-          </a>
-        </div>
-        <p class="promise">Free for 14 days, no card. Open source.<br /><a href="#import">Coming from TickTick?</a></p>
-        <div class="demo-hint-row">
-          <p class="demo-hint">
-            <svg viewBox="0 0 48 28" width="32" height="19" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-              <path d="M46 6 C 32 2, 14 6, 6 22" />
-              <path d="M3 14 L 6 22 L 14 19" />
-            </svg>
-            Try it, no sign-up: drag a task onto your week
-          </p>
-        </div>
-        <!-- The demo in a frame: a bezel lit from above and below, framed by a faint ambient glow and micro-stars. -->
-        <div class="demo-stage">
-          <div class="demo-aura" aria-hidden="true"></div>
-          <div class="demo-stars" aria-hidden="true">
-            <svg class="demo-stars-top" viewBox="0 0 1920 104" width="1920" height="104" fill="none">
-              <defs>
-                <radialGradient id="demo-star-cool-t">
-                  <stop offset="0%" stop-color="#cfe2ff" stop-opacity="0.5" />
-                  <stop offset="50%" stop-color="#8bb8ff" stop-opacity="0.16" />
-                  <stop offset="100%" stop-color="#8bb8ff" stop-opacity="0" />
-                </radialGradient>
-                <radialGradient id="demo-star-glint-t">
-                  <stop offset="0%" stop-color="#ffffff" stop-opacity="0.7" />
-                  <stop offset="38%" stop-color="#cfe2ff" stop-opacity="0.22" />
-                  <stop offset="100%" stop-color="#cfe2ff" stop-opacity="0" />
-                </radialGradient>
-              </defs>
-              <!-- Far-left outer cluster (1728–1920px) -->
-              <circle cx="118" cy="74" r="0.55" fill="#eef2ff" fill-opacity="0.16" />
-              <circle cx="131" cy="67" r="0.62" fill="#ffffff" fill-opacity="0.22" />
-              <circle cx="182" cy="86" r="0.52" fill="#eef2ff" fill-opacity="0.15" />
-              <!-- Upper-left diagonal triplet (Raycast 1:1) -->
-              <circle cx="254" cy="95" r="0.6" fill="#eef2ff" fill-opacity="0.18" />
-              <circle cx="267" cy="80" r="0.62" fill="#ffffff" fill-opacity="0.24" />
-              <g class="star-glint g1">
-                <circle cx="284" cy="71" r="1.9" fill="url(#demo-star-cool-t)" />
-                <circle cx="284" cy="71" r="0.65" fill="#d8e8ff" fill-opacity="0.3" />
-                <circle class="star-glint-halo" cx="284" cy="71" r="2.6" fill="url(#demo-star-glint-t)" />
-                <circle class="star-glint-spark" cx="284" cy="71" r="0.8" fill="#ffffff" />
-              </g>
-              <!-- Loose left-shoulder trail -->
-              <circle cx="334" cy="64" r="0.52" fill="#eef2ff" fill-opacity="0.16" />
-              <circle cx="365" cy="77" r="0.52" fill="#eef2ff" fill-opacity="0.15" />
-              <circle cx="418" cy="69" r="0.52" fill="#eef2ff" fill-opacity="0.14" />
-              <circle cx="472" cy="75" r="0.52" fill="#eef2ff" fill-opacity="0.16" />
-              <!-- Left-mid 4-star constellation -->
-              <circle cx="517" cy="75" r="0.62" fill="#ffffff" fill-opacity="0.24" />
-              <circle cx="519" cy="90" r="0.58" fill="#eef2ff" fill-opacity="0.18" />
-              <g class="star-glint g2">
-                <circle cx="537" cy="65" r="0.72" fill="#ffffff" fill-opacity="0.38" />
-                <circle class="star-glint-halo" cx="537" cy="65" r="2.4" fill="url(#demo-star-glint-t)" />
-                <circle class="star-glint-spark" cx="537" cy="65" r="0.85" fill="#ffffff" />
-              </g>
-              <circle cx="550" cy="84" r="0.52" fill="#eef2ff" fill-opacity="0.16" />
-              <!-- Tight lower pair -->
-              <circle cx="605" cy="81" r="0.52" fill="#eef2ff" fill-opacity="0.16" />
-              <circle cx="642" cy="95" r="0.52" fill="#eef2ff" fill-opacity="0.14" />
-              <circle cx="654" cy="93" r="0.6" fill="#eef2ff" fill-opacity="0.18" />
-              <!-- Center-left cool accent -->
-              <circle cx="750" cy="59" r="0.6" fill="#eef2ff" fill-opacity="0.18" />
-              <circle cx="797" cy="78" r="1.7" fill="url(#demo-star-cool-t)" />
-              <circle cx="797" cy="78" r="0.6" fill="#d8e8ff" fill-opacity="0.24" />
-              <circle cx="824" cy="86" r="0.52" fill="#eef2ff" fill-opacity="0.16" />
-              <!-- Center 5-star constellation -->
-              <g class="star-glint g3">
-                <circle cx="883" cy="62" r="0.72" fill="#ffffff" fill-opacity="0.32" />
-                <circle class="star-glint-halo" cx="883" cy="62" r="2.4" fill="url(#demo-star-glint-t)" />
-                <circle class="star-glint-spark" cx="883" cy="62" r="0.85" fill="#ffffff" />
-              </g>
-              <circle cx="887" cy="80" r="0.52" fill="#eef2ff" fill-opacity="0.14" />
-              <circle cx="899" cy="62" r="0.52" fill="#eef2ff" fill-opacity="0.16" />
-              <circle cx="902" cy="84" r="0.52" fill="#eef2ff" fill-opacity="0.14" />
-              <circle cx="927" cy="93" r="0.6" fill="#eef2ff" fill-opacity="0.19" />
-              <!-- Quiet mid-right scatter -->
-              <circle cx="997" cy="58" r="0.62" fill="#ffffff" fill-opacity="0.24" />
-              <circle cx="1080" cy="65" r="0.62" fill="#ffffff" fill-opacity="0.22" />
-              <circle cx="1194" cy="92" r="0.6" fill="#eef2ff" fill-opacity="0.19" />
-              <!-- Right-mid triplet -->
-              <circle cx="1300" cy="61" r="0.52" fill="#eef2ff" fill-opacity="0.16" />
-              <circle cx="1333" cy="61" r="0.52" fill="#eef2ff" fill-opacity="0.14" />
-              <circle cx="1352" cy="74" r="0.55" fill="#eef2ff" fill-opacity="0.18" />
-              <g class="star-glint g4">
-                <circle cx="1398" cy="59" r="0.65" fill="#ffffff" fill-opacity="0.24" />
-                <circle class="star-glint-halo" cx="1398" cy="59" r="2.4" fill="url(#demo-star-glint-t)" />
-                <circle class="star-glint-spark" cx="1398" cy="59" r="0.85" fill="#ffffff" />
-              </g>
-              <!-- Upper-right cluster & outer right (1512–1920px) -->
-              <circle cx="1556" cy="72" r="0.6" fill="#ffffff" fill-opacity="0.22" />
-              <circle cx="1571" cy="83" r="0.52" fill="#eef2ff" fill-opacity="0.16" />
-              <circle cx="1634" cy="64" r="0.62" fill="#ffffff" fill-opacity="0.24" />
-              <circle cx="1648" cy="79" r="0.55" fill="#eef2ff" fill-opacity="0.18" />
-              <circle cx="1768" cy="68" r="0.55" fill="#eef2ff" fill-opacity="0.16" />
-              <circle cx="1786" cy="77" r="0.6" fill="#ffffff" fill-opacity="0.2" />
-            </svg>
-            <svg class="demo-stars-left" viewBox="0 0 108 920" width="108" height="920" preserveAspectRatio="xMaxYMin slice" fill="none">
-              <defs>
-                <radialGradient id="demo-star-cool-l">
-                  <stop offset="0%" stop-color="#cfe2ff" stop-opacity="0.52" />
-                  <stop offset="50%" stop-color="#8bb8ff" stop-opacity="0.16" />
-                  <stop offset="100%" stop-color="#8bb8ff" stop-opacity="0" />
-                </radialGradient>
-                <radialGradient id="demo-star-glint-l">
-                  <stop offset="0%" stop-color="#ffffff" stop-opacity="0.7" />
-                  <stop offset="38%" stop-color="#cfe2ff" stop-opacity="0.22" />
-                  <stop offset="100%" stop-color="#cfe2ff" stop-opacity="0" />
-                </radialGradient>
-              </defs>
-              <!-- Upper-left 3-star constellation (Raycast 1:1) -->
-              <circle cx="51" cy="61" r="0.7" fill="#ffffff" fill-opacity="0.32" />
-              <circle cx="66" cy="77" r="0.7" fill="#ffffff" fill-opacity="0.34" />
-              <g class="star-glint g5">
-                <circle cx="46" cy="104" r="1.9" fill="url(#demo-star-cool-l)" />
-                <circle cx="46" cy="104" r="0.68" fill="#d8e8ff" fill-opacity="0.3" />
-                <circle class="star-glint-halo" cx="46" cy="104" r="2.6" fill="url(#demo-star-glint-l)" />
-                <circle class="star-glint-spark" cx="46" cy="104" r="0.85" fill="#ffffff" />
-              </g>
-              <!-- Tight horizontal pair -->
-              <circle cx="98" cy="181" r="0.62" fill="#ffffff" fill-opacity="0.22" />
-              <circle cx="82" cy="185" r="0.52" fill="#eef2ff" fill-opacity="0.15" />
-              <circle cx="75" cy="237" r="0.62" fill="#ffffff" fill-opacity="0.2" />
-              <!-- Mid-left triangle -->
-              <circle cx="97" cy="324" r="0.52" fill="#eef2ff" fill-opacity="0.16" />
-              <circle cx="54" cy="352" r="0.62" fill="#ffffff" fill-opacity="0.2" />
-              <circle cx="84" cy="363" r="0.52" fill="#eef2ff" fill-opacity="0.15" />
-              <!-- Lower-mid cluster -->
-              <g class="star-glint g6">
-                <circle cx="74" cy="410" r="0.7" fill="#ffffff" fill-opacity="0.28" />
-                <circle class="star-glint-halo" cx="74" cy="410" r="2.4" fill="url(#demo-star-glint-l)" />
-                <circle class="star-glint-spark" cx="74" cy="410" r="0.85" fill="#ffffff" />
-              </g>
-              <circle cx="104" cy="469" r="0.52" fill="#eef2ff" fill-opacity="0.15" />
-              <circle cx="51" cy="472" r="0.55" fill="#eef2ff" fill-opacity="0.18" />
-              <circle cx="101" cy="499" r="0.52" fill="#eef2ff" fill-opacity="0.16" />
-              <!-- Tight binary pair -->
-              <circle cx="70" cy="564" r="0.52" fill="#eef2ff" fill-opacity="0.16" />
-              <circle cx="74" cy="571" r="0.52" fill="#eef2ff" fill-opacity="0.14" />
-              <!-- Lower-left constellations -->
-              <circle cx="24" cy="654" r="0.55" fill="#eef2ff" fill-opacity="0.18" />
-              <circle cx="58" cy="688" r="0.62" fill="#ffffff" fill-opacity="0.22" />
-              <circle cx="67" cy="698" r="0.52" fill="#eef2ff" fill-opacity="0.15" />
-              <circle cx="88" cy="792" r="0.6" fill="#eef2ff" fill-opacity="0.2" />
-              <circle cx="52" cy="836" r="0.65" fill="#ffffff" fill-opacity="0.24" />
-              <circle cx="61" cy="849" r="0.52" fill="#eef2ff" fill-opacity="0.16" />
-            </svg>
-            <svg class="demo-stars-right" viewBox="0 0 108 920" width="108" height="920" preserveAspectRatio="xMinYMin slice" fill="none">
-              <defs>
-                <radialGradient id="demo-star-cool-r">
-                  <stop offset="0%" stop-color="#cfe2ff" stop-opacity="0.52" />
-                  <stop offset="50%" stop-color="#8bb8ff" stop-opacity="0.16" />
-                  <stop offset="100%" stop-color="#8bb8ff" stop-opacity="0" />
-                </radialGradient>
-                <radialGradient id="demo-star-glint-r">
-                  <stop offset="0%" stop-color="#ffffff" stop-opacity="0.7" />
-                  <stop offset="38%" stop-color="#cfe2ff" stop-opacity="0.22" />
-                  <stop offset="100%" stop-color="#cfe2ff" stop-opacity="0" />
-                </radialGradient>
-              </defs>
-              <!-- Upper-right sparse stars (Raycast 1:1) -->
-              <circle cx="31" cy="50" r="0.6" fill="#eef2ff" fill-opacity="0.19" />
-              <circle cx="6" cy="160" r="0.7" fill="#ffffff" fill-opacity="0.3" />
-              <circle cx="16" cy="259" r="0.6" fill="#eef2ff" fill-opacity="0.18" />
-              <!-- Mid-right cool binary star -->
-              <g class="star-glint g7">
-                <circle cx="30" cy="332" r="1.9" fill="url(#demo-star-cool-r)" />
-                <circle cx="30" cy="332" r="0.68" fill="#d8e8ff" fill-opacity="0.32" />
-                <circle class="star-glint-halo" cx="30" cy="332" r="2.6" fill="url(#demo-star-glint-r)" />
-                <circle class="star-glint-spark" cx="30" cy="332" r="0.85" fill="#ffffff" />
-              </g>
-              <circle cx="28" cy="337" r="0.5" fill="#eef2ff" fill-opacity="0.14" />
-              <!-- Mid-right 4-star diamond constellation -->
-              <circle cx="64" cy="377" r="0.52" fill="#eef2ff" fill-opacity="0.16" />
-              <circle cx="38" cy="385" r="0.6" fill="#ffffff" fill-opacity="0.2" />
-              <circle cx="29" cy="404" r="0.58" fill="#eef2ff" fill-opacity="0.18" />
-              <circle cx="61" cy="406" r="0.6" fill="#eef2ff" fill-opacity="0.19" />
-              <!-- Lower-right bright binary pair -->
-              <g class="star-glint g8">
-                <circle cx="27" cy="525" r="0.72" fill="#ffffff" fill-opacity="0.38" />
-                <circle class="star-glint-halo" cx="27" cy="525" r="2.4" fill="url(#demo-star-glint-r)" />
-                <circle class="star-glint-spark" cx="27" cy="525" r="0.85" fill="#ffffff" />
-              </g>
-              <circle cx="29" cy="530" r="0.6" fill="#eef2ff" fill-opacity="0.2" />
-              <circle cx="44" cy="571" r="0.52" fill="#eef2ff" fill-opacity="0.14" />
-              <!-- Lower-right constellations -->
-              <circle cx="82" cy="634" r="0.55" fill="#eef2ff" fill-opacity="0.18" />
-              <circle cx="46" cy="708" r="0.62" fill="#ffffff" fill-opacity="0.24" />
-              <circle cx="55" cy="716" r="0.52" fill="#eef2ff" fill-opacity="0.15" />
-              <circle cx="19" cy="788" r="0.6" fill="#eef2ff" fill-opacity="0.2" />
-              <circle cx="38" cy="842" r="0.65" fill="#ffffff" fill-opacity="0.26" />
-              <circle cx="49" cy="856" r="0.52" fill="#eef2ff" fill-opacity="0.16" />
-            </svg>
-            <svg class="demo-stars-bottom" viewBox="0 0 1920 104" width="1920" height="104" fill="none">
-              <defs>
-                <radialGradient id="demo-star-glint-b">
-                  <stop offset="0%" stop-color="#ffffff" stop-opacity="0.7" />
-                  <stop offset="38%" stop-color="#cfe2ff" stop-opacity="0.22" />
-                  <stop offset="100%" stop-color="#cfe2ff" stop-opacity="0" />
-                </radialGradient>
-              </defs>
-              <!-- Outer-left pair (1728–1920px) -->
-              <circle cx="136" cy="24" r="0.55" fill="#eef2ff" fill-opacity="0.16" />
-              <circle cx="152" cy="31" r="0.6" fill="#ffffff" fill-opacity="0.2" />
-              <circle cx="198" cy="56" r="0.52" fill="#eef2ff" fill-opacity="0.16" />
-              <!-- Bottom-left triplet & lower scatter -->
-              <circle cx="242" cy="48" r="0.55" fill="#eef2ff" fill-opacity="0.18" />
-              <circle cx="269" cy="10" r="0.6" fill="#eef2ff" fill-opacity="0.2" />
-              <circle cx="298" cy="19" r="0.68" fill="#ffffff" fill-opacity="0.26" />
-              <circle cx="321" cy="16" r="0.58" fill="#eef2ff" fill-opacity="0.18" />
-              <circle cx="312" cy="64" r="0.55" fill="#eef2ff" fill-opacity="0.18" />
-              <circle cx="369" cy="45" r="0.6" fill="#eef2ff" fill-opacity="0.2" />
-              <circle cx="384" cy="59" r="0.52" fill="#eef2ff" fill-opacity="0.16" />
-              <!-- Bottom-left-mid constellation -->
-              <circle cx="458" cy="38" r="0.52" fill="#eef2ff" fill-opacity="0.16" />
-              <circle cx="466" cy="36" r="0.62" fill="#ffffff" fill-opacity="0.24" />
-              <circle cx="494" cy="66" r="0.55" fill="#eef2ff" fill-opacity="0.17" />
-              <circle cx="513" cy="38" r="0.58" fill="#eef2ff" fill-opacity="0.2" />
-              <circle cx="543" cy="33" r="0.64" fill="#ffffff" fill-opacity="0.26" />
-              <circle cx="554" cy="54" r="0.52" fill="#eef2ff" fill-opacity="0.16" />
-              <g class="star-glint g9">
-                <circle cx="583" cy="37" r="0.7" fill="#ffffff" fill-opacity="0.3" />
-                <circle class="star-glint-halo" cx="583" cy="37" r="2.4" fill="url(#demo-star-glint-b)" />
-                <circle class="star-glint-spark" cx="583" cy="37" r="0.85" fill="#ffffff" />
-              </g>
-              <circle cx="633" cy="21" r="0.6" fill="#eef2ff" fill-opacity="0.2" />
-              <circle cx="648" cy="62" r="0.55" fill="#eef2ff" fill-opacity="0.18" />
-              <circle cx="680" cy="8" r="0.58" fill="#eef2ff" fill-opacity="0.18" />
-              <!-- Center clusters -->
-              <circle cx="764" cy="44" r="0.55" fill="#eef2ff" fill-opacity="0.18" />
-              <circle cx="778" cy="35" r="0.62" fill="#ffffff" fill-opacity="0.22" />
-              <circle cx="854" cy="29" r="0.55" fill="#eef2ff" fill-opacity="0.18" />
-              <circle cx="868" cy="36" r="0.62" fill="#ffffff" fill-opacity="0.22" />
-              <circle cx="889" cy="64" r="0.52" fill="#eef2ff" fill-opacity="0.16" />
-              <circle cx="964" cy="18" r="0.58" fill="#eef2ff" fill-opacity="0.19" />
-              <circle cx="998" cy="52" r="0.6" fill="#ffffff" fill-opacity="0.22" />
-              <circle cx="1014" cy="46" r="0.52" fill="#eef2ff" fill-opacity="0.16" />
-              <g class="star-glint g10">
-                <circle cx="1096" cy="24" r="0.68" fill="#ffffff" fill-opacity="0.28" />
-                <circle class="star-glint-halo" cx="1096" cy="24" r="2.4" fill="url(#demo-star-glint-b)" />
-                <circle class="star-glint-spark" cx="1096" cy="24" r="0.85" fill="#ffffff" />
-              </g>
-              <circle cx="1112" cy="34" r="0.55" fill="#eef2ff" fill-opacity="0.18" />
-              <circle cx="1146" cy="62" r="0.52" fill="#eef2ff" fill-opacity="0.16" />
-              <!-- Bottom-right constellations -->
-              <circle cx="1228" cy="26" r="0.6" fill="#eef2ff" fill-opacity="0.2" />
-              <circle cx="1243" cy="47" r="0.55" fill="#eef2ff" fill-opacity="0.18" />
-              <circle cx="1264" cy="41" r="0.64" fill="#ffffff" fill-opacity="0.24" />
-              <circle cx="1348" cy="58" r="0.55" fill="#eef2ff" fill-opacity="0.18" />
-              <circle cx="1366" cy="22" r="0.6" fill="#ffffff" fill-opacity="0.22" />
-              <circle cx="1442" cy="64" r="0.55" fill="#eef2ff" fill-opacity="0.17" />
-              <circle cx="1466" cy="38" r="0.62" fill="#ffffff" fill-opacity="0.24" />
-              <circle cx="1481" cy="31" r="0.55" fill="#eef2ff" fill-opacity="0.18" />
-              <circle cx="1518" cy="50" r="0.58" fill="#eef2ff" fill-opacity="0.2" />
-              <circle cx="1573" cy="24" r="0.6" fill="#ffffff" fill-opacity="0.22" />
-              <circle cx="1592" cy="42" r="0.52" fill="#eef2ff" fill-opacity="0.16" />
-              <g class="star-glint g11">
-                <circle cx="1653" cy="14" r="0.68" fill="#ffffff" fill-opacity="0.28" />
-                <circle class="star-glint-halo" cx="1653" cy="14" r="2.4" fill="url(#demo-star-glint-b)" />
-                <circle class="star-glint-spark" cx="1653" cy="14" r="0.85" fill="#ffffff" />
-              </g>
-              <circle cx="1668" cy="28" r="0.55" fill="#eef2ff" fill-opacity="0.18" />
-              <circle cx="1688" cy="56" r="0.55" fill="#eef2ff" fill-opacity="0.17" />
-              <circle cx="1784" cy="28" r="0.58" fill="#eef2ff" fill-opacity="0.18" />
-              <circle cx="1802" cy="44" r="0.52" fill="#eef2ff" fill-opacity="0.15" />
-            </svg>
+          <div class="choice">
+            <!-- The one call to action, one click instead of a form: the server redirects to Google and back to /app. -->
+            <a class="button google" href="/api/auth/oauth/google/start?intent=signin">
+              <svg viewBox="0 0 18 18" width="18" height="18" aria-hidden="true">
+                <path fill="#4285F4" d="M17.64 9.2c0-.64-.06-1.25-.16-1.84H9v3.48h4.84a4.14 4.14 0 0 1-1.8 2.72v2.26h2.92c1.7-1.57 2.68-3.88 2.68-6.62z" />
+                <path fill="#34A853" d="M9 18c2.43 0 4.47-.8 5.96-2.18l-2.92-2.26c-.8.54-1.84.86-3.04.86-2.34 0-4.33-1.58-5.04-3.7H.96v2.33A9 9 0 0 0 9 18z" />
+                <path fill="#FBBC05" d="M3.96 10.72A5.41 5.41 0 0 1 3.68 9c0-.6.1-1.18.28-1.72V4.95H.96A9 9 0 0 0 0 9c0 1.45.35 2.83.96 4.05l3-2.33z" />
+                <path fill="#EA4335" d="M9 3.58c1.32 0 2.5.45 3.44 1.35l2.58-2.58A9 9 0 0 0 .96 4.95l3 2.33C4.67 5.16 6.66 3.58 9 3.58z" />
+              </svg>
+              <span>Continue with Google</span>
+            </a>
+            <p>Free for 14 days, no card</p>
           </div>
-          <div class="demo">
-            <div class="demo-screen">
-              <iframe name="demo" src="/app/demo#theme=oled" title="todopia demo: drag, stretch and tick tasks" loading="lazy"></iframe>
-              <!-- Touch screens only: a swipe over the frame scrolls the page until a tap lifts this (demo-frame.ts). -->
-              <button class="demo-cover" type="button"><span>Tap to try it</span></button>
+          <div class="choice">
+            <!-- The founding offer for a visitor who came to buy (a YouTube viewer): its live numbers, one click to the prices. -->
+            <a class="button outline offer-pill" href="#pricing" data-founding-offer><span class="live-dot" aria-hidden="true"></span><span><b>Lifetime Pro <span data-founding="price">$49</span></b> · <span data-founding="left">25</span> left</span></a>
+            <p>Pay once, yours forever</p>
+          </div>
+        </div>
+        <!-- One window (owner 2026-12-19): the live app shows what it can do, a tab each, and is the visitor's on a press. -->
+        <div class="show" data-features>
+          <div class="fx-tabs" role="tablist" aria-label="Features">
+            <button type="button" role="tab" id="tab-plan" aria-controls="fx-panel" aria-selected="true" data-scene="plan"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="4" width="18" height="18" rx="2" /><path d="M16 2v4M8 2v4M3 10h18" /></svg>Plan</button>
+            <button type="button" role="tab" id="tab-goals" aria-controls="fx-panel" aria-selected="false" tabindex="-1" data-scene="goals"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m8 3 4 8 5-5 5 15H2L8 3z" /></svg>Goals</button>
+            <button type="button" role="tab" id="tab-shortcuts" aria-controls="fx-panel" aria-selected="false" tabindex="-1" data-scene="shortcuts"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M18 3a3 3 0 0 0-3 3v12a3 3 0 0 0 3 3 3 3 0 0 0 3-3 3 3 0 0 0-3-3H6a3 3 0 0 0-3 3 3 3 0 0 0 3 3 3 3 0 0 0 3-3V6a3 3 0 0 0-3-3 3 3 0 0 0-3 3 3 3 0 0 0 3 3h12a3 3 0 0 0 3-3 3 3 0 0 0-3-3z" /></svg>Shortcuts</button>
+            <button type="button" role="tab" id="tab-covers" aria-controls="fx-panel" aria-selected="false" tabindex="-1" data-scene="covers"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="2" /><circle cx="8.5" cy="8.5" r="1.5" /><path d="m21 15-5-5L5 21" /></svg>Covers</button>
+            <button type="button" role="tab" id="tab-weather" aria-controls="fx-panel" aria-selected="false" tabindex="-1" data-scene="weather"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2v2M4.93 4.93l1.41 1.41M20 12h2M19.07 4.93l-1.41 1.41M15.95 12.65a4 4 0 0 0-5.93-4.13M13 22H7a5 5 0 1 1 4.9-6H13a3 3 0 0 1 0 6Z" /></svg>Weather</button>
+            <button type="button" role="tab" id="tab-tasks" aria-controls="fx-panel" aria-selected="false" tabindex="-1" data-scene="tasks"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="4" /><path d="m8 12 3 3 5-6" /></svg>Tasks</button>
+            <button type="button" role="tab" id="tab-google" aria-controls="fx-panel" aria-selected="false" tabindex="-1" data-scene="google"><svg class="mark" viewBox="0 0 18 18" aria-hidden="true"><path fill="#4285F4" d="M17.64 9.2c0-.64-.06-1.25-.16-1.84H9v3.48h4.84a4.14 4.14 0 0 1-1.8 2.72v2.26h2.92c1.7-1.57 2.68-3.88 2.68-6.62z" /><path fill="#34A853" d="M9 18c2.43 0 4.47-.8 5.96-2.18l-2.92-2.26c-.8.54-1.84.86-3.04.86-2.34 0-4.33-1.58-5.04-3.7H.96v2.33A9 9 0 0 0 9 18z" /><path fill="#FBBC05" d="M3.96 10.72A5.41 5.41 0 0 1 3.68 9c0-.6.1-1.18.28-1.72V4.95H.96A9 9 0 0 0 0 9c0 1.45.35 2.83.96 4.05l3-2.33z" /><path fill="#EA4335" d="M9 3.58c1.32 0 2.5.45 3.44 1.35l2.58-2.58A9 9 0 0 0 .96 4.95l3 2.33C4.67 5.16 6.66 3.58 9 3.58z" /></svg>Google Calendar</button>
+            <button type="button" role="tab" id="tab-ticktick" aria-controls="fx-panel" aria-selected="false" tabindex="-1" data-scene="ticktick"><svg class="mark" viewBox="0 0 24 24" aria-hidden="true"><path fill="#4772fa" d="M12 0C5.383 0 0 5.383 0 12s5.383 12 12 12 12-5.383 12-12h-2.7c0 5.128-4.172 9.3-9.3 9.3-5.128 0-9.3-4.172-9.3-9.3 0-5.128 4.172-9.3 9.3-9.3V0Z" /><path fill="#ffb000" d="M19.4 2.583l-7.505 9.371L8.388 9.08l-2.002 2.436 4.741 3.888a1.573 1.573 0 0 0 2.231-.233l8.504-10.617L19.4 2.583Z" /></svg>TickTick import</button>
+            <button type="button" role="tab" id="tab-todoist" aria-controls="fx-panel" aria-selected="false" tabindex="-1" data-scene="todoist"><svg class="mark" viewBox="0 0 32 32" aria-hidden="true"><path fill="#e44232" fill-rule="evenodd" d="M4 0h24c2.2 0 4 1.8 4 4v24c0 2.2-1.8 4-4 4H4c-2.2 0-4-1.8-4-4v-5.374l.057.033c1.365.794 4.592 2.674 5.382 3.12.478.27.936.263 1.397-.003l6.328-3.641.012-.007.035-.02 6.575-3.784c.277-.16.291-.652-.02-.829l-.217-.124c-.316-.18-.726-.413-.901-.516a1.02 1.02 0 0 0-.998.012c-.154.09-10.5 6.038-10.847 6.235a1.349 1.349 0 0 1-1.338 0L0 19.927v-2.693l.057.033c1.365.795 4.592 2.674 5.382 3.12.478.27.936.264 1.397-.002.276-.16 3.307-1.903 6.367-3.664l.024-.014 6.559-3.775c.277-.16.291-.651-.02-.828l-.217-.124c-.316-.18-.726-.414-.901-.517a1.02 1.02 0 0 0-.998.012c-.154.09-10.5 6.039-10.847 6.235a1.349 1.349 0 0 1-1.338 0L0 14.535v-2.693l.056.033a943.17 943.17 0 0 0 5.383 3.12c.478.27.936.264 1.397-.002l6.374-3.668.008-.005c3.2-1.84 6.426-3.698 6.568-3.78.277-.16.291-.65-.02-.828l-.217-.124c-.317-.18-.727-.414-.901-.516a1.02 1.02 0 0 0-.998.012c-.154.089-10.5 6.038-10.847 6.235a1.349 1.349 0 0 1-1.338 0L0 9.143V4c0-2.2 1.8-4 4-4Z" /><g fill="#fff"><path d="M6.836 14.993c.276-.16 3.311-1.906 6.374-3.668l.008-.005c3.2-1.84 6.426-3.698 6.568-3.78.277-.16.29-.65-.02-.828l-.217-.124c-.316-.18-.727-.414-.902-.516a1.02 1.02 0 0 0-.997.012c-.155.089-10.501 6.038-10.847 6.235a1.349 1.349 0 0 1-1.339 0L0 9.143v2.698l.056.033c1.364.795 4.592 2.674 5.383 3.12.478.27.936.264 1.397-.002Z" /><path d="m6.836 20.385 6.366-3.664.024-.014 6.56-3.775c.277-.16.29-.651-.02-.828l-.217-.124c-.316-.18-.727-.414-.902-.517a1.02 1.02 0 0 0-.997.012c-.155.09-10.501 6.039-10.847 6.235a1.349 1.349 0 0 1-1.339 0L0 14.535v2.699l.057.033c1.365.795 4.591 2.674 5.382 3.12.478.27.936.264 1.397-.002Z" /><path d="m13.21 22.108-6.374 3.668c-.461.266-.919.273-1.397.003-.79-.446-4.018-2.326-5.382-3.12L0 22.626v-2.699l5.464 3.175c.413.238.925.235 1.339 0 .346-.197 10.692-6.146 10.847-6.235a1.02 1.02 0 0 1 .997-.012c.175.103.586.336.902.516l.218.124c.31.177.296.669.019.829l-6.575 3.784Z" /></g></svg>Todoist import</button>
+          </div>
+          <div id="fx-panel" role="tabpanel">
+            <!-- The demo in a frame: a bezel lit from above and below, framed by a faint ambient glow and micro-stars. -->
+            <div class="demo-stage">
+              <div class="demo-aura" aria-hidden="true"></div>
+              <div class="demo-stars" aria-hidden="true">
+                <svg class="demo-stars-top" viewBox="0 0 1920 104" width="1920" height="104" fill="none">
+                  <defs>
+                    <radialGradient id="demo-star-cool-t">
+                      <stop offset="0%" stop-color="#cfe2ff" stop-opacity="0.5" />
+                      <stop offset="50%" stop-color="#8bb8ff" stop-opacity="0.16" />
+                      <stop offset="100%" stop-color="#8bb8ff" stop-opacity="0" />
+                    </radialGradient>
+                    <radialGradient id="demo-star-glint-t">
+                      <stop offset="0%" stop-color="#ffffff" stop-opacity="0.7" />
+                      <stop offset="38%" stop-color="#cfe2ff" stop-opacity="0.22" />
+                      <stop offset="100%" stop-color="#cfe2ff" stop-opacity="0" />
+                    </radialGradient>
+                  </defs>
+                  <!-- Far-left outer cluster (1728–1920px) -->
+                  <circle cx="118" cy="74" r="0.55" fill="#eef2ff" fill-opacity="0.16" />
+                  <circle cx="131" cy="67" r="0.62" fill="#ffffff" fill-opacity="0.22" />
+                  <circle cx="182" cy="86" r="0.52" fill="#eef2ff" fill-opacity="0.15" />
+                  <!-- Upper-left diagonal triplet (Raycast 1:1) -->
+                  <circle cx="254" cy="95" r="0.6" fill="#eef2ff" fill-opacity="0.18" />
+                  <circle cx="267" cy="80" r="0.62" fill="#ffffff" fill-opacity="0.24" />
+                  <g class="star-glint g1">
+                    <circle cx="284" cy="71" r="1.9" fill="url(#demo-star-cool-t)" />
+                    <circle cx="284" cy="71" r="0.65" fill="#d8e8ff" fill-opacity="0.3" />
+                    <circle class="star-glint-halo" cx="284" cy="71" r="2.6" fill="url(#demo-star-glint-t)" />
+                    <circle class="star-glint-spark" cx="284" cy="71" r="0.8" fill="#ffffff" />
+                  </g>
+                  <!-- Loose left-shoulder trail -->
+                  <circle cx="334" cy="64" r="0.52" fill="#eef2ff" fill-opacity="0.16" />
+                  <circle cx="365" cy="77" r="0.52" fill="#eef2ff" fill-opacity="0.15" />
+                  <circle cx="418" cy="69" r="0.52" fill="#eef2ff" fill-opacity="0.14" />
+                  <circle cx="472" cy="75" r="0.52" fill="#eef2ff" fill-opacity="0.16" />
+                  <!-- Left-mid 4-star constellation -->
+                  <circle cx="517" cy="75" r="0.62" fill="#ffffff" fill-opacity="0.24" />
+                  <circle cx="519" cy="90" r="0.58" fill="#eef2ff" fill-opacity="0.18" />
+                  <g class="star-glint g2">
+                    <circle cx="537" cy="65" r="0.72" fill="#ffffff" fill-opacity="0.38" />
+                    <circle class="star-glint-halo" cx="537" cy="65" r="2.4" fill="url(#demo-star-glint-t)" />
+                    <circle class="star-glint-spark" cx="537" cy="65" r="0.85" fill="#ffffff" />
+                  </g>
+                  <circle cx="550" cy="84" r="0.52" fill="#eef2ff" fill-opacity="0.16" />
+                  <!-- Tight lower pair -->
+                  <circle cx="605" cy="81" r="0.52" fill="#eef2ff" fill-opacity="0.16" />
+                  <circle cx="642" cy="95" r="0.52" fill="#eef2ff" fill-opacity="0.14" />
+                  <circle cx="654" cy="93" r="0.6" fill="#eef2ff" fill-opacity="0.18" />
+                  <!-- Center-left cool accent -->
+                  <circle cx="750" cy="59" r="0.6" fill="#eef2ff" fill-opacity="0.18" />
+                  <circle cx="797" cy="78" r="1.7" fill="url(#demo-star-cool-t)" />
+                  <circle cx="797" cy="78" r="0.6" fill="#d8e8ff" fill-opacity="0.24" />
+                  <circle cx="824" cy="86" r="0.52" fill="#eef2ff" fill-opacity="0.16" />
+                  <!-- Center 5-star constellation -->
+                  <g class="star-glint g3">
+                    <circle cx="883" cy="62" r="0.72" fill="#ffffff" fill-opacity="0.32" />
+                    <circle class="star-glint-halo" cx="883" cy="62" r="2.4" fill="url(#demo-star-glint-t)" />
+                    <circle class="star-glint-spark" cx="883" cy="62" r="0.85" fill="#ffffff" />
+                  </g>
+                  <circle cx="887" cy="80" r="0.52" fill="#eef2ff" fill-opacity="0.14" />
+                  <circle cx="899" cy="62" r="0.52" fill="#eef2ff" fill-opacity="0.16" />
+                  <circle cx="902" cy="84" r="0.52" fill="#eef2ff" fill-opacity="0.14" />
+                  <circle cx="927" cy="93" r="0.6" fill="#eef2ff" fill-opacity="0.19" />
+                  <!-- Quiet mid-right scatter -->
+                  <circle cx="997" cy="58" r="0.62" fill="#ffffff" fill-opacity="0.24" />
+                  <circle cx="1080" cy="65" r="0.62" fill="#ffffff" fill-opacity="0.22" />
+                  <circle cx="1194" cy="92" r="0.6" fill="#eef2ff" fill-opacity="0.19" />
+                  <!-- Right-mid triplet -->
+                  <circle cx="1300" cy="61" r="0.52" fill="#eef2ff" fill-opacity="0.16" />
+                  <circle cx="1333" cy="61" r="0.52" fill="#eef2ff" fill-opacity="0.14" />
+                  <circle cx="1352" cy="74" r="0.55" fill="#eef2ff" fill-opacity="0.18" />
+                  <g class="star-glint g4">
+                    <circle cx="1398" cy="59" r="0.65" fill="#ffffff" fill-opacity="0.24" />
+                    <circle class="star-glint-halo" cx="1398" cy="59" r="2.4" fill="url(#demo-star-glint-t)" />
+                    <circle class="star-glint-spark" cx="1398" cy="59" r="0.85" fill="#ffffff" />
+                  </g>
+                  <!-- Upper-right cluster & outer right (1512–1920px) -->
+                  <circle cx="1556" cy="72" r="0.6" fill="#ffffff" fill-opacity="0.22" />
+                  <circle cx="1571" cy="83" r="0.52" fill="#eef2ff" fill-opacity="0.16" />
+                  <circle cx="1634" cy="64" r="0.62" fill="#ffffff" fill-opacity="0.24" />
+                  <circle cx="1648" cy="79" r="0.55" fill="#eef2ff" fill-opacity="0.18" />
+                  <circle cx="1768" cy="68" r="0.55" fill="#eef2ff" fill-opacity="0.16" />
+                  <circle cx="1786" cy="77" r="0.6" fill="#ffffff" fill-opacity="0.2" />
+                </svg>
+                <svg class="demo-stars-left" viewBox="0 0 108 920" width="108" height="920" preserveAspectRatio="xMaxYMin slice" fill="none">
+                  <defs>
+                    <radialGradient id="demo-star-cool-l">
+                      <stop offset="0%" stop-color="#cfe2ff" stop-opacity="0.52" />
+                      <stop offset="50%" stop-color="#8bb8ff" stop-opacity="0.16" />
+                      <stop offset="100%" stop-color="#8bb8ff" stop-opacity="0" />
+                    </radialGradient>
+                    <radialGradient id="demo-star-glint-l">
+                      <stop offset="0%" stop-color="#ffffff" stop-opacity="0.7" />
+                      <stop offset="38%" stop-color="#cfe2ff" stop-opacity="0.22" />
+                      <stop offset="100%" stop-color="#cfe2ff" stop-opacity="0" />
+                    </radialGradient>
+                  </defs>
+                  <!-- Upper-left 3-star constellation (Raycast 1:1) -->
+                  <circle cx="51" cy="61" r="0.7" fill="#ffffff" fill-opacity="0.32" />
+                  <circle cx="66" cy="77" r="0.7" fill="#ffffff" fill-opacity="0.34" />
+                  <g class="star-glint g5">
+                    <circle cx="46" cy="104" r="1.9" fill="url(#demo-star-cool-l)" />
+                    <circle cx="46" cy="104" r="0.68" fill="#d8e8ff" fill-opacity="0.3" />
+                    <circle class="star-glint-halo" cx="46" cy="104" r="2.6" fill="url(#demo-star-glint-l)" />
+                    <circle class="star-glint-spark" cx="46" cy="104" r="0.85" fill="#ffffff" />
+                  </g>
+                  <!-- Tight horizontal pair -->
+                  <circle cx="98" cy="181" r="0.62" fill="#ffffff" fill-opacity="0.22" />
+                  <circle cx="82" cy="185" r="0.52" fill="#eef2ff" fill-opacity="0.15" />
+                  <circle cx="75" cy="237" r="0.62" fill="#ffffff" fill-opacity="0.2" />
+                  <!-- Mid-left triangle -->
+                  <circle cx="97" cy="324" r="0.52" fill="#eef2ff" fill-opacity="0.16" />
+                  <circle cx="54" cy="352" r="0.62" fill="#ffffff" fill-opacity="0.2" />
+                  <circle cx="84" cy="363" r="0.52" fill="#eef2ff" fill-opacity="0.15" />
+                  <!-- Lower-mid cluster -->
+                  <g class="star-glint g6">
+                    <circle cx="74" cy="410" r="0.7" fill="#ffffff" fill-opacity="0.28" />
+                    <circle class="star-glint-halo" cx="74" cy="410" r="2.4" fill="url(#demo-star-glint-l)" />
+                    <circle class="star-glint-spark" cx="74" cy="410" r="0.85" fill="#ffffff" />
+                  </g>
+                  <circle cx="104" cy="469" r="0.52" fill="#eef2ff" fill-opacity="0.15" />
+                  <circle cx="51" cy="472" r="0.55" fill="#eef2ff" fill-opacity="0.18" />
+                  <circle cx="101" cy="499" r="0.52" fill="#eef2ff" fill-opacity="0.16" />
+                  <!-- Tight binary pair -->
+                  <circle cx="70" cy="564" r="0.52" fill="#eef2ff" fill-opacity="0.16" />
+                  <circle cx="74" cy="571" r="0.52" fill="#eef2ff" fill-opacity="0.14" />
+                  <!-- Lower-left constellations -->
+                  <circle cx="24" cy="654" r="0.55" fill="#eef2ff" fill-opacity="0.18" />
+                  <circle cx="58" cy="688" r="0.62" fill="#ffffff" fill-opacity="0.22" />
+                  <circle cx="67" cy="698" r="0.52" fill="#eef2ff" fill-opacity="0.15" />
+                  <circle cx="88" cy="792" r="0.6" fill="#eef2ff" fill-opacity="0.2" />
+                  <circle cx="52" cy="836" r="0.65" fill="#ffffff" fill-opacity="0.24" />
+                  <circle cx="61" cy="849" r="0.52" fill="#eef2ff" fill-opacity="0.16" />
+                </svg>
+                <svg class="demo-stars-right" viewBox="0 0 108 920" width="108" height="920" preserveAspectRatio="xMinYMin slice" fill="none">
+                  <defs>
+                    <radialGradient id="demo-star-cool-r">
+                      <stop offset="0%" stop-color="#cfe2ff" stop-opacity="0.52" />
+                      <stop offset="50%" stop-color="#8bb8ff" stop-opacity="0.16" />
+                      <stop offset="100%" stop-color="#8bb8ff" stop-opacity="0" />
+                    </radialGradient>
+                    <radialGradient id="demo-star-glint-r">
+                      <stop offset="0%" stop-color="#ffffff" stop-opacity="0.7" />
+                      <stop offset="38%" stop-color="#cfe2ff" stop-opacity="0.22" />
+                      <stop offset="100%" stop-color="#cfe2ff" stop-opacity="0" />
+                    </radialGradient>
+                  </defs>
+                  <!-- Upper-right sparse stars (Raycast 1:1) -->
+                  <circle cx="31" cy="50" r="0.6" fill="#eef2ff" fill-opacity="0.19" />
+                  <circle cx="6" cy="160" r="0.7" fill="#ffffff" fill-opacity="0.3" />
+                  <circle cx="16" cy="259" r="0.6" fill="#eef2ff" fill-opacity="0.18" />
+                  <!-- Mid-right cool binary star -->
+                  <g class="star-glint g7">
+                    <circle cx="30" cy="332" r="1.9" fill="url(#demo-star-cool-r)" />
+                    <circle cx="30" cy="332" r="0.68" fill="#d8e8ff" fill-opacity="0.32" />
+                    <circle class="star-glint-halo" cx="30" cy="332" r="2.6" fill="url(#demo-star-glint-r)" />
+                    <circle class="star-glint-spark" cx="30" cy="332" r="0.85" fill="#ffffff" />
+                  </g>
+                  <circle cx="28" cy="337" r="0.5" fill="#eef2ff" fill-opacity="0.14" />
+                  <!-- Mid-right 4-star diamond constellation -->
+                  <circle cx="64" cy="377" r="0.52" fill="#eef2ff" fill-opacity="0.16" />
+                  <circle cx="38" cy="385" r="0.6" fill="#ffffff" fill-opacity="0.2" />
+                  <circle cx="29" cy="404" r="0.58" fill="#eef2ff" fill-opacity="0.18" />
+                  <circle cx="61" cy="406" r="0.6" fill="#eef2ff" fill-opacity="0.19" />
+                  <!-- Lower-right bright binary pair -->
+                  <g class="star-glint g8">
+                    <circle cx="27" cy="525" r="0.72" fill="#ffffff" fill-opacity="0.38" />
+                    <circle class="star-glint-halo" cx="27" cy="525" r="2.4" fill="url(#demo-star-glint-r)" />
+                    <circle class="star-glint-spark" cx="27" cy="525" r="0.85" fill="#ffffff" />
+                  </g>
+                  <circle cx="29" cy="530" r="0.6" fill="#eef2ff" fill-opacity="0.2" />
+                  <circle cx="44" cy="571" r="0.52" fill="#eef2ff" fill-opacity="0.14" />
+                  <!-- Lower-right constellations -->
+                  <circle cx="82" cy="634" r="0.55" fill="#eef2ff" fill-opacity="0.18" />
+                  <circle cx="46" cy="708" r="0.62" fill="#ffffff" fill-opacity="0.24" />
+                  <circle cx="55" cy="716" r="0.52" fill="#eef2ff" fill-opacity="0.15" />
+                  <circle cx="19" cy="788" r="0.6" fill="#eef2ff" fill-opacity="0.2" />
+                  <circle cx="38" cy="842" r="0.65" fill="#ffffff" fill-opacity="0.26" />
+                  <circle cx="49" cy="856" r="0.52" fill="#eef2ff" fill-opacity="0.16" />
+                </svg>
+                <svg class="demo-stars-bottom" viewBox="0 0 1920 104" width="1920" height="104" fill="none">
+                  <defs>
+                    <radialGradient id="demo-star-glint-b">
+                      <stop offset="0%" stop-color="#ffffff" stop-opacity="0.7" />
+                      <stop offset="38%" stop-color="#cfe2ff" stop-opacity="0.22" />
+                      <stop offset="100%" stop-color="#cfe2ff" stop-opacity="0" />
+                    </radialGradient>
+                  </defs>
+                  <!-- Outer-left pair (1728–1920px) -->
+                  <circle cx="136" cy="24" r="0.55" fill="#eef2ff" fill-opacity="0.16" />
+                  <circle cx="152" cy="31" r="0.6" fill="#ffffff" fill-opacity="0.2" />
+                  <circle cx="198" cy="56" r="0.52" fill="#eef2ff" fill-opacity="0.16" />
+                  <!-- Bottom-left triplet & lower scatter -->
+                  <circle cx="242" cy="48" r="0.55" fill="#eef2ff" fill-opacity="0.18" />
+                  <circle cx="269" cy="10" r="0.6" fill="#eef2ff" fill-opacity="0.2" />
+                  <circle cx="298" cy="19" r="0.68" fill="#ffffff" fill-opacity="0.26" />
+                  <circle cx="321" cy="16" r="0.58" fill="#eef2ff" fill-opacity="0.18" />
+                  <circle cx="312" cy="64" r="0.55" fill="#eef2ff" fill-opacity="0.18" />
+                  <circle cx="369" cy="45" r="0.6" fill="#eef2ff" fill-opacity="0.2" />
+                  <circle cx="384" cy="59" r="0.52" fill="#eef2ff" fill-opacity="0.16" />
+                  <!-- Bottom-left-mid constellation -->
+                  <circle cx="458" cy="38" r="0.52" fill="#eef2ff" fill-opacity="0.16" />
+                  <circle cx="466" cy="36" r="0.62" fill="#ffffff" fill-opacity="0.24" />
+                  <circle cx="494" cy="66" r="0.55" fill="#eef2ff" fill-opacity="0.17" />
+                  <circle cx="513" cy="38" r="0.58" fill="#eef2ff" fill-opacity="0.2" />
+                  <circle cx="543" cy="33" r="0.64" fill="#ffffff" fill-opacity="0.26" />
+                  <circle cx="554" cy="54" r="0.52" fill="#eef2ff" fill-opacity="0.16" />
+                  <g class="star-glint g9">
+                    <circle cx="583" cy="37" r="0.7" fill="#ffffff" fill-opacity="0.3" />
+                    <circle class="star-glint-halo" cx="583" cy="37" r="2.4" fill="url(#demo-star-glint-b)" />
+                    <circle class="star-glint-spark" cx="583" cy="37" r="0.85" fill="#ffffff" />
+                  </g>
+                  <circle cx="633" cy="21" r="0.6" fill="#eef2ff" fill-opacity="0.2" />
+                  <circle cx="648" cy="62" r="0.55" fill="#eef2ff" fill-opacity="0.18" />
+                  <circle cx="680" cy="8" r="0.58" fill="#eef2ff" fill-opacity="0.18" />
+                  <!-- Center clusters -->
+                  <circle cx="764" cy="44" r="0.55" fill="#eef2ff" fill-opacity="0.18" />
+                  <circle cx="778" cy="35" r="0.62" fill="#ffffff" fill-opacity="0.22" />
+                  <circle cx="854" cy="29" r="0.55" fill="#eef2ff" fill-opacity="0.18" />
+                  <circle cx="868" cy="36" r="0.62" fill="#ffffff" fill-opacity="0.22" />
+                  <circle cx="889" cy="64" r="0.52" fill="#eef2ff" fill-opacity="0.16" />
+                  <circle cx="964" cy="18" r="0.58" fill="#eef2ff" fill-opacity="0.19" />
+                  <circle cx="998" cy="52" r="0.6" fill="#ffffff" fill-opacity="0.22" />
+                  <circle cx="1014" cy="46" r="0.52" fill="#eef2ff" fill-opacity="0.16" />
+                  <g class="star-glint g10">
+                    <circle cx="1096" cy="24" r="0.68" fill="#ffffff" fill-opacity="0.28" />
+                    <circle class="star-glint-halo" cx="1096" cy="24" r="2.4" fill="url(#demo-star-glint-b)" />
+                    <circle class="star-glint-spark" cx="1096" cy="24" r="0.85" fill="#ffffff" />
+                  </g>
+                  <circle cx="1112" cy="34" r="0.55" fill="#eef2ff" fill-opacity="0.18" />
+                  <circle cx="1146" cy="62" r="0.52" fill="#eef2ff" fill-opacity="0.16" />
+                  <!-- Bottom-right constellations -->
+                  <circle cx="1228" cy="26" r="0.6" fill="#eef2ff" fill-opacity="0.2" />
+                  <circle cx="1243" cy="47" r="0.55" fill="#eef2ff" fill-opacity="0.18" />
+                  <circle cx="1264" cy="41" r="0.64" fill="#ffffff" fill-opacity="0.24" />
+                  <circle cx="1348" cy="58" r="0.55" fill="#eef2ff" fill-opacity="0.18" />
+                  <circle cx="1366" cy="22" r="0.6" fill="#ffffff" fill-opacity="0.22" />
+                  <circle cx="1442" cy="64" r="0.55" fill="#eef2ff" fill-opacity="0.17" />
+                  <circle cx="1466" cy="38" r="0.62" fill="#ffffff" fill-opacity="0.24" />
+                  <circle cx="1481" cy="31" r="0.55" fill="#eef2ff" fill-opacity="0.18" />
+                  <circle cx="1518" cy="50" r="0.58" fill="#eef2ff" fill-opacity="0.2" />
+                  <circle cx="1573" cy="24" r="0.6" fill="#ffffff" fill-opacity="0.22" />
+                  <circle cx="1592" cy="42" r="0.52" fill="#eef2ff" fill-opacity="0.16" />
+                  <g class="star-glint g11">
+                    <circle cx="1653" cy="14" r="0.68" fill="#ffffff" fill-opacity="0.28" />
+                    <circle class="star-glint-halo" cx="1653" cy="14" r="2.4" fill="url(#demo-star-glint-b)" />
+                    <circle class="star-glint-spark" cx="1653" cy="14" r="0.85" fill="#ffffff" />
+                  </g>
+                  <circle cx="1668" cy="28" r="0.55" fill="#eef2ff" fill-opacity="0.18" />
+                  <circle cx="1688" cy="56" r="0.55" fill="#eef2ff" fill-opacity="0.17" />
+                  <circle cx="1784" cy="28" r="0.58" fill="#eef2ff" fill-opacity="0.18" />
+                  <circle cx="1802" cy="44" r="0.52" fill="#eef2ff" fill-opacity="0.15" />
+                </svg>
+              </div>
+              <div class="demo">
+                <div class="demo-screen" data-stage>
+                  <!-- The app's frames come here (features.ts); until then this is the first one's picture, without the dates. -->
+                  <picture class="demo-poster">
+                    <source srcset="/landing/demo-dark-phone.webp" media="(max-width: 767px) and (prefers-color-scheme: dark)" />
+                    <source srcset="/landing/demo-light-phone.webp" media="(max-width: 767px)" />
+                    <source srcset="/landing/demo-dark.webp" media="(prefers-color-scheme: dark)" />
+                    <img src="/landing/demo-light.webp" alt="A week in todopia: tasks as cards on the calendar" width="1200" height="750" fetchpriority="high" decoding="async" />
+                  </picture>
+                  <!-- Touch screens only: a swipe over the frame scrolls the page until a tap lifts this (demo-frame.ts). -->
+                  <button class="demo-cover" type="button"><span>Not a video. Tap to try</span></button>
+                </div>
+                <!-- A mouse's: the app playing by itself looks like a video, so this says it is none. Beside the pointer, `features.ts`. -->
+                <button class="demo-try" type="button">
+                  <svg viewBox="0 0 16 16" width="14" height="14" fill="currentColor" aria-hidden="true"><path d="M2.6 1.7 13.4 6.6c.6.3.6 1.1-.1 1.3L9 9.1 7.6 13.4c-.2.7-1 .7-1.3.1L1.7 2.6c-.3-.6.3-1.2.9-.9Z" /></svg>
+                  <span>Not a video. Click to try</span>
+                </button>
+              </div>
+            </div>
+            <div class="fx-captions">
+              <p data-caption="plan"><span>Drag a task onto your day.</span> <span>Move the whole afternoon.</span> <span>Get it done.</span></p>
+              <p data-caption="goals" hidden><span>Log your progress.</span> <span>Reach a milestone.</span> <span>Finish the next step.</span></p>
+              <p data-caption="shortcuts" hidden><span>Change the whole look.</span> <span>Clear a day.</span> <span>Take it back.</span></p>
+              <p data-caption="covers" hidden><span>Find a photo.</span> <span>Put it on the task.</span> <span>Enjoy your week.</span></p>
+              <p data-caption="weather" hidden><span>See the rain coming.</span> <span>Find the sunny day.</span> <span>Move your walk there.</span></p>
+              <p data-caption="tasks" hidden><span>Keep the details together.</span> <span>Size the pictures.</span> <span>Break it into subtasks.</span></p>
+              <p data-caption="google" hidden><span>Show your meetings.</span> <span>Add the family's plans.</span> <span>Hide what you don't need.</span></p>
+              <p data-caption="ticktick" hidden><span>Drop your TickTick file.</span> <span>See what comes along.</span> <span>Your week is here.</span></p>
+              <p data-caption="todoist" hidden><span>Drop your Todoist backup.</span> <span>See what comes along.</span> <span>Your week is here.</span></p>
+              <!-- Once the visitor has pressed into the app (features.ts). -->
+              <p data-caption="yours" hidden>
+                <strong>It's yours now.</strong> <span class="yours-tips">Drag a task, press <kbd data-mod-key="K">⌘K</kbd>, tick something off.</span>
+                <a class="button small" href="/app/signup">Start free</a>
+              </p>
             </div>
           </div>
         </div>
-        <div class="phone-demo">
-          <picture class="shot">
-            <source media="(min-width: 768px)" srcset="data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7" />
-            <source srcset="/landing/week-phone-dark.webp" media="(prefers-color-scheme: dark)" width="1060" height="1320" />
-            <img src="/landing/week-phone-light.webp" alt="A week in todopia: tasks as cards on the calendar" width="1060" height="1320" fetchpriority="high" decoding="async" />
-          </picture>
-          <a class="button" href="/app/demo#theme=oled">Try the demo</a>
+        <div class="swatches-head">
+          <p class="eyebrow">Themes</p>
+          <h2>Pick your mood</h2>
         </div>
         <ul class="swatches" aria-label="Themes: try one in the demo">
-          <li><a class="sw sw-dark" href="/app/demo#theme=dark" target="demo"><span class="dot"></span>Default Dark</a></li>
-          <li><a class="sw sw-light" href="/app/demo#theme=light" target="demo"><span class="dot"></span>Default Light</a></li>
+          <li><a class="sw sw-dark" href="/app/demo#theme=dark" target="demo"><span class="dot"></span>Dark</a></li>
+          <li><a class="sw sw-light" href="/app/demo#theme=light" target="demo"><span class="dot"></span>Light</a></li>
           <li><a class="sw sw-paper" href="/app/demo#theme=paper" target="demo"><span class="dot"></span>Paper</a></li>
           <li><a class="sw sw-blossom" href="/app/demo#theme=blossom" target="demo"><span class="dot"></span>Sakura</a></li>
-          <li><a class="sw sw-mint" href="/app/demo#theme=mint" target="demo"><span class="dot"></span>Mint</a></li>
+          <li class="sw-hinted">
+            <a class="sw sw-christmas" href="/app/demo#theme=christmas" target="demo"><span class="dot"></span>Christmas</a>
+            <!-- The hand-written note: it turns the eye to the themes, Pro's heart, its arrow on a bold one. -->
+            <span class="swatch-hint" aria-hidden="true">
+              <svg viewBox="0 0 32 30" width="32" height="30" fill="none" stroke="currentColor" stroke-width="1.1" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M30 6 C 22 17, 12 20, 3 19" />
+                <path d="M8.5 14.5 L 3 19 L 8.8 23.4" />
+              </svg>
+              <span>Try a theme</span>
+            </span>
+          </li>
           <li><a class="sw sw-lavender" href="/app/demo#theme=lavender" target="demo"><span class="dot"></span>Lavender</a></li>
           <li><a class="sw sw-nordic" href="/app/demo#theme=nordic" target="demo"><span class="dot"></span>Nordic</a></li>
           <li><a class="sw sw-ann" href="/app/demo#theme=ann" target="demo"><span class="dot"></span>Ann</a></li>
           <li><a class="sw sw-espresso" href="/app/demo#theme=espresso" target="demo"><span class="dot"></span>Espresso</a></li>
-          <li><a class="sw sw-christmas" href="/app/demo#theme=christmas" target="demo"><span class="dot"></span>Christmas</a></li>
-          <li class="sw-hinted">
-            <a class="sw sw-halloween" href="/app/demo#theme=halloween" target="demo"><span class="dot"></span>Halloween</a>
-            <!-- The second hand-written note: it turns the eye to the themes, Pro's heart, its arrow on a bold one. -->
-            <span class="swatch-hint" aria-hidden="true">
-              <svg viewBox="0 0 48 28" width="40" height="23" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round">
-                <path d="M46 24 C 30 24, 12 20, 6 5" />
-                <path d="M2 12 L 6 5 L 13 9" />
-              </svg>
-              Now try a theme
-            </span>
-          </li>
+          <li><a class="sw sw-mint" href="/app/demo#theme=mint" target="demo"><span class="dot"></span>Mint</a></li>
           <li><a class="sw sw-olive" href="/app/demo#theme=olive" target="demo"><span class="dot"></span>Olive</a></li>
+          <li><a class="sw sw-halloween" href="/app/demo#theme=halloween" target="demo"><span class="dot"></span>Halloween</a></li>
           <li><a class="sw sw-forest" href="/app/demo#theme=forest" target="demo"><span class="dot"></span>Forest</a></li>
           <li><a class="sw sw-oled" href="/app/demo#theme=oled" target="demo"><span class="dot"></span>OLED</a></li>
           <li><a class="sw sw-neon" href="/app/demo#theme=neon" target="demo"><span class="dot"></span>Neon</a></li>
@@ -491,334 +585,84 @@
         </ul>
       </section>
 
-      <!-- The pain, before the method: the list the visitor lives with, in plain sight, three thoughts they have about it
-           written in its margins, then the turn (not you: the list). The count grows as the page scrolls past it. -->
-      <section class="pain">
-        <p class="eyebrow">The problem</p>
-        <h2>Busy all day. Still behind</h2>
-        <div class="endless">
-          <div class="todo" role="img" aria-label="A to-do list of 143 tasks, 27 of them overdue: the report since yesterday, a call to Mom since last week">
-            <div class="todo-head" aria-hidden="true">
-              <span class="todo-title">To-do</span>
-              <span class="todo-count"></span>
-              <span class="todo-late"></span>
-            </div>
-            <ul aria-hidden="true">
-              <li><span class="box"></span>Finish the quarterly report<span class="when late">Yesterday</span></li>
-              <li><span class="box"></span>Reply to Anna's email<span class="when late">2 days ago</span></li>
-              <li><span class="box"></span>Go for a run<span class="when">Today</span></li>
-              <li><span class="box"></span>Call Mom back<span class="when late">Last week</span></li>
-              <li><span class="box"></span>Book the dentist<span class="when late">3 weeks ago</span></li>
-              <li><span class="box"></span>Send the invoice<span class="when late">Yesterday</span></li>
-              <li><span class="box"></span>Fix the kitchen tap<span class="when late">Last month</span></li>
-              <li><span class="box"></span>Read 20 pages<span class="when">Today</span></li>
-              <li><span class="box"></span>Renew the passport<span class="when late">Last month</span></li>
-              <li><span class="box"></span>Plan the weekend trip<span class="when"></span></li>
-              <li><span class="box"></span>Clean the garage<span class="when"></span></li>
-              <li><span class="box"></span>Learn Spanish<span class="when"></span></li>
-            </ul>
+      <!-- 1. AI: a request from life in a chat, and the real app doing it (`src/landing/assistant.ts`, the demo's `assistant` scene). -->
+      <section id="assistant" class="chapter chapter-left reveal" data-assistant>
+        <p class="eyebrow">AI assistants</p>
+        <h2>Say it. It's on your calendar</h2>
+        <p class="lead">Works with the AI you already use.</p>
+
+        <div class="fx-tabs" role="tablist" aria-label="Things to ask">
+          <button type="button" role="tab" id="ask-head" aria-controls="ask-panel" aria-selected="true">Empty your head</button>
+          <button type="button" role="tab" id="ask-goal" aria-controls="ask-panel" aria-selected="false" tabindex="-1">Set a goal</button>
+          <button type="button" role="tab" id="ask-sick" aria-controls="ask-panel" aria-selected="false" tabindex="-1">Sick day</button>
+          <button type="button" role="tab" id="ask-trip" aria-controls="ask-panel" aria-selected="false" tabindex="-1">Before a trip</button>
+        </div>
+        <div class="ask oled" id="ask-panel" role="tabpanel">
+          <div class="ask-chat">
+            <p class="ask-yours"><strong>It's yours now.</strong> Drag a task, tick something off.</p>
+            <article data-ask="head">
+              <p class="ask-you" data-part="you">Too much in my head. Haircut tomorrow after work, a present for Anna, the car insurance, and I keep putting off my taxes.</p>
+              <ul class="ask-did" data-part="did" aria-label="What it did"></ul>
+              <p class="ask-reply" data-part="reply">All four have a time now. The taxes got a quiet afternoon.</p>
+              <button class="ask-undo" type="button" data-part="undo">Undo that</button>
+              <p class="ask-back">Done. Everything is back.</p>
+            </article>
+            <article data-ask="goal" hidden>
+              <p class="ask-you" data-part="you">I want to open my own online shop. It feels huge. Make it a goal and break it into small steps.</p>
+              <ul class="ask-did" data-part="did" aria-label="What it did"></ul>
+              <p class="ask-reply" data-part="reply">Your goal is ten orders. Three small steps to start, the first one tomorrow.</p>
+              <button class="ask-undo" type="button" data-part="undo">Undo that</button>
+              <p class="ask-back">Done. Everything is back.</p>
+            </article>
+            <article data-ask="sick" hidden>
+              <p class="ask-you" data-part="you">I'm sick. Clear my tomorrow.</p>
+              <ul class="ask-did" data-part="did" aria-label="What it did"></ul>
+              <p class="ask-reply" data-part="reply">Rest. Mom's birthday stays, a call is enough. The dentist still needs to hear it from you.</p>
+              <button class="ask-undo" type="button" data-part="undo">Undo that</button>
+              <p class="ask-back">Done. Everything is back.</p>
+            </article>
+            <article data-ask="trip" hidden>
+              <p class="ask-you" data-part="you">We fly to Lisbon in three days, in the evening. Don't let me forget anything.</p>
+              <ul class="ask-did" data-part="did" aria-label="What it did"></ul>
+              <p class="ask-reply" data-part="reply">You're set. Your evening run was where the flight is, so I moved it earlier.</p>
+              <button class="ask-undo" type="button" data-part="undo">Undo that</button>
+              <p class="ask-back">Done. Everything is back.</p>
+            </article>
           </div>
-          <p class="scrawl scrawl-start">
-            Where do I even start?
-            <svg viewBox="0 0 48 28" width="40" height="23" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-              <path d="M2 8 C 16 2, 32 4, 44 16" />
-              <path d="M36 17 L 44 16 L 43 8" />
-            </svg>
-          </p>
-          <p class="scrawl scrawl-again">
-            <svg viewBox="0 0 48 28" width="40" height="23" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-              <path d="M46 8 C 32 2, 16 4, 4 16" />
-              <path d="M12 17 L 4 16 L 5 8" />
-            </svg>
-            Moved to tomorrow. Again.
-          </p>
-          <p class="scrawl scrawl-waits">
-            What matters waits the longest
-            <svg viewBox="0 0 48 28" width="40" height="23" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-              <path d="M2 20 C 16 26, 32 24, 44 12" />
-              <path d="M36 11 L 44 12 L 44 20" />
-            </svg>
-          </p>
+          <div class="ask-app" data-assistant-stage>
+            <button class="demo-cover" type="button"><span>Not a video. Tap to try</span></button>
+            <button class="demo-try" type="button">
+              <svg viewBox="0 0 16 16" width="14" height="14" fill="currentColor" aria-hidden="true"><path d="M2.6 1.7 13.4 6.6c.6.3.6 1.1-.1 1.3L9 9.1 7.6 13.4c-.2.7-1 .7-1.3.1L1.7 2.6c-.3-.6.3-1.2.9-.9Z" /></svg>
+              <span>Not a video. Click to try</span>
+            </button>
+          </div>
         </div>
-        <p class="statement turn">It's not you. <br /><span class="quiet">It's the list.</span></p>
-      </section>
 
-      <section>
-        <p class="eyebrow">The method</p>
-        <h2>Plan the week in five minutes</h2>
-        <p class="lead">A list says what. A plan says when.</p>
-        <!-- The method, not features: one task through the three steps, a short loop of the demo per step (its last
-             frame instead for reduced motion). -->
-        <ol class="steps">
-          <li>
-            <div class="loop">
-              <video muted loop playsinline preload="none" disablepictureinpicture width="812" height="762" data-loop aria-label="“Buy Mom's gift” typed into the Inbox">
-                <source src="/landing/step-lists-dark.mp4" type="video/mp4" media="(prefers-color-scheme: dark)" />
-                <source src="/landing/step-lists-light.mp4" type="video/mp4" />
-              </video>
-              <picture>
-                <source srcset="/landing/step-lists-dark.webp" media="(prefers-color-scheme: dark)" width="812" height="762" />
-                <img src="/landing/step-lists-light.webp" alt="“Buy Mom's gift” typed into the Inbox" width="812" height="762" loading="lazy" decoding="async" />
-              </picture>
-            </div>
-            <h3>Write it all down</h3>
-            <p>Everything in your head goes into lists.</p>
-          </li>
-          <li>
-            <div class="loop">
-              <video muted loop playsinline preload="none" disablepictureinpicture width="812" height="762" data-loop aria-label="The task dragged from the Inbox onto today at 8:15 PM">
-                <source src="/landing/step-drag-dark.mp4" type="video/mp4" media="(prefers-color-scheme: dark)" />
-                <source src="/landing/step-drag-light.mp4" type="video/mp4" />
-              </video>
-              <picture>
-                <source srcset="/landing/step-drag-dark.webp" media="(prefers-color-scheme: dark)" width="812" height="762" />
-                <img src="/landing/step-drag-light.webp" alt="The task dragged from the Inbox onto today at 8:15 PM" width="812" height="762" loading="lazy" decoding="async" />
-              </picture>
-            </div>
-            <h3>Drag it onto the week</h3>
-            <p>Pick a day, or an hour of it.</p>
-          </li>
-          <li>
-            <div class="loop">
-              <video muted loop playsinline preload="none" disablepictureinpicture width="812" height="762" data-loop aria-label="Yoga and the gift ticked off, and the day marked done">
-                <source src="/landing/step-done-dark.mp4" type="video/mp4" media="(prefers-color-scheme: dark)" />
-                <source src="/landing/step-done-light.mp4" type="video/mp4" />
-              </video>
-              <picture>
-                <source srcset="/landing/step-done-dark.webp" media="(prefers-color-scheme: dark)" width="812" height="762" />
-                <img src="/landing/step-done-light.webp" alt="Yoga and the gift ticked off, and the day marked done" width="812" height="762" loading="lazy" decoding="async" />
-              </picture>
-            </div>
-            <h3>Tick it off</h3>
-            <p>One by one, until the day is done.</p>
-          </li>
-        </ol>
-      </section>
-
-      <!-- The life a planned week holds: every list in its colour, photos on the plans worth looking forward to
-           (covers are Pro: shown working, then named); then three moments of it, each a task's own editor. -->
-      <section class="life">
-        <p class="eyebrow">Your week</p>
-        <h2>A week that looks like your life</h2>
-        <p class="lead">Work, home, health, the people you love. Each in its own colour.</p>
-        <picture class="wide-shot">
-          <source srcset="/landing/life-week-dark.webp" media="(prefers-color-scheme: dark)" width="2080" height="1430" />
-          <img
-            src="/landing/life-week-light.webp"
-            alt="Six days in todopia: work, home, health and family in their colours, a forest walk, a farmers market and a lunch with photos"
-            width="2080"
-            height="1430"
-            loading="lazy"
-            decoding="async"
-          />
-        </picture>
-        <p class="note">Photo covers come with Pro.</p>
-        <ul class="moments">
-          <li>
-            <picture>
-              <source srcset="/landing/moment-people-dark.webp" media="(prefers-color-scheme: dark)" width="836" height="800" />
-              <img src="/landing/moment-people-light.webp" alt="Mom's birthday, tomorrow: “Call in the morning, she wakes up early.”" width="836" height="800" loading="lazy" decoding="async" />
-            </picture>
-            <h3>Never miss a birthday</h3>
-            <p>Birthdays and calls get their day, and a reminder before it.</p>
-          </li>
-          <li>
-            <picture>
-              <source srcset="/landing/moment-you-dark.webp" media="(prefers-color-scheme: dark)" width="836" height="800" />
-              <img src="/landing/moment-you-light.webp" alt="A long walk tomorrow at 12:45 PM, with a photo of a forest trail: “The forest trail, no headphones.”" width="836" height="800" loading="lazy" decoding="async" />
-            </picture>
-            <h3>Make time for yourself</h3>
-            <p>A walk, a run, an hour of yoga. On your week, not on someday.</p>
-          </li>
-          <li>
-            <picture>
-              <source srcset="/landing/moment-later-dark.webp" media="(prefers-color-scheme: dark)" width="836" height="800" />
-              <img src="/landing/moment-later-light.webp" alt="Fix the kitchen tap, Saturday at 10 AM: “Washer size 1/2 inch. Turn the water off first.”" width="836" height="800" loading="lazy" decoding="async" />
-            </picture>
-            <h3>Finally do what you put off</h3>
-            <p>The dripping tap gets Saturday at ten. Then it's done.</p>
-          </li>
+        <ul class="ask-more" aria-label="More to ask">
+          <li>“What did I get done this week?”</li>
+          <li>“Move what I didn't finish to Friday.”</li>
+          <li>“Remind me to call Mom every Sunday.”</li>
         </ul>
-      </section>
-
-      <!-- The little things: what makes todopia feel different, each shown working in a short loop of the demo in a theme
-           of its own, light or dark by the visitor's scheme (its last frame instead for reduced motion), then named in one line. Two to a row, so the app reads
-           at its own scale. -->
-      <section id="features">
-        <p class="eyebrow">Details</p>
-        <h2>Little things you'll love</h2>
-        <ul class="features">
-          <li>
-            <div class="loop">
-              <video muted loop playsinline preload="none" disablepictureinpicture width="1040" height="780" data-loop aria-label="Saturday's farmers market and call to grandma selected together and dragged to Sunday">
-                <source src="/landing/feature-move-dark.mp4" type="video/mp4" media="(prefers-color-scheme: dark)" />
-                <source src="/landing/feature-move-light.mp4" type="video/mp4" />
-              </video>
-              <picture>
-                <source srcset="/landing/feature-move-dark.webp" media="(prefers-color-scheme: dark)" width="1040" height="780" />
-                <img src="/landing/feature-move-light.webp" alt="Saturday's farmers market and call to grandma moved to Sunday together" width="1040" height="780" loading="lazy" decoding="async" />
-              </picture>
-            </div>
-            <h3>Plans changed? Move it all</h3>
-            <p>Select the afternoon and drag it to another day, all at once.</p>
-          </li>
-          <li>
-            <div class="loop">
-              <video muted loop playsinline preload="none" disablepictureinpicture width="1040" height="780" data-loop aria-label="⌘K, “tomorrow”, Enter: the groceries move to tomorrow">
-                <source src="/landing/feature-palette-dark.mp4" type="video/mp4" media="(prefers-color-scheme: dark)" />
-                <source src="/landing/feature-palette-light.mp4" type="video/mp4" />
-              </video>
-              <picture>
-                <source srcset="/landing/feature-palette-dark.webp" media="(prefers-color-scheme: dark)" width="1040" height="780" />
-                <img src="/landing/feature-palette-light.webp" alt="The groceries moved to tomorrow from the keyboard" width="1040" height="780" loading="lazy" decoding="async" />
-              </picture>
-            </div>
-            <h3>Do it all from the keyboard</h3>
-            <p>Press ⌘K, type what you want, press Enter.</p>
-          </li>
-          <li>
-            <div class="loop">
-              <video muted loop playsinline preload="none" disablepictureinpicture width="1040" height="780" data-loop aria-label="Lunch with Anna deleted, then brought back with ⌘Z">
-                <source src="/landing/feature-undo-dark.mp4" type="video/mp4" media="(prefers-color-scheme: dark)" />
-                <source src="/landing/feature-undo-light.mp4" type="video/mp4" />
-              </video>
-              <picture>
-                <source srcset="/landing/feature-undo-dark.webp" media="(prefers-color-scheme: dark)" width="1040" height="780" />
-                <img src="/landing/feature-undo-light.webp" alt="Lunch with Anna back on the week after ⌘Z" width="1040" height="780" loading="lazy" decoding="async" />
-              </picture>
-            </div>
-            <h3>Every slip, undone</h3>
-            <p>Deleted or moved the wrong task? ⌘Z brings it back.</p>
-          </li>
-          <li>
-            <div class="loop">
-              <video muted loop playsinline preload="none" disablepictureinpicture width="1040" height="780" data-loop aria-label="A voice note recorded into “Book flights to Lisbon”, then a photo of Lisbon pasted in">
-                <source src="/landing/feature-voice-dark.mp4" type="video/mp4" media="(prefers-color-scheme: dark)" />
-                <source src="/landing/feature-voice-light.mp4" type="video/mp4" />
-              </video>
-              <picture>
-                <source srcset="/landing/feature-voice-dark.webp" media="(prefers-color-scheme: dark)" width="1040" height="780" />
-                <img src="/landing/feature-voice-light.webp" alt="Book flights to Lisbon with a voice note and a photo of Lisbon in its notes" width="1040" height="780" loading="lazy" decoding="async" />
-              </picture>
-            </div>
-            <h3>Too tired to type? Say it</h3>
-            <p>Record a voice note or paste a photo right into the task.</p>
-          </li>
-          <li>
-            <div class="loop">
-              <video muted loop playsinline preload="none" disablepictureinpicture width="1040" height="780" data-loop aria-label="Book flights to Lisbon sent to the backlog, then the backlog holding it">
-                <source src="/landing/feature-backlog-dark.mp4" type="video/mp4" media="(prefers-color-scheme: dark)" />
-                <source src="/landing/feature-backlog-light.mp4" type="video/mp4" />
-              </video>
-              <picture>
-                <source srcset="/landing/feature-backlog-dark.webp" media="(prefers-color-scheme: dark)" width="1040" height="780" />
-                <img src="/landing/feature-backlog-light.webp" alt="The backlog holding Book flights to Lisbon" width="1040" height="780" loading="lazy" decoding="async" />
-              </picture>
-            </div>
-            <h3>Someday, out of sight</h3>
-            <p>Not this week? Send it to the backlog, off your list.</p>
-          </li>
-          <li>
-            <div class="loop">
-              <video muted loop playsinline preload="none" disablepictureinpicture width="1040" height="780" data-loop aria-label="The farmers market's three subtasks ticked, its ring filling, then the market ticked off">
-                <source src="/landing/feature-subtasks-dark.mp4" type="video/mp4" media="(prefers-color-scheme: dark)" />
-                <source src="/landing/feature-subtasks-light.mp4" type="video/mp4" />
-              </video>
-              <picture>
-                <source srcset="/landing/feature-subtasks-dark.webp" media="(prefers-color-scheme: dark)" width="1040" height="780" />
-                <img src="/landing/feature-subtasks-light.webp" alt="The farmers market done, its three subtasks ticked" width="1040" height="780" loading="lazy" decoding="async" />
-              </picture>
-            </div>
-            <h3>Big plans, small steps</h3>
-            <p>Break a task into steps and watch its ring fill.</p>
-          </li>
-          <li>
-            <div class="loop">
-              <video muted loop playsinline preload="none" disablepictureinpicture width="1040" height="780" data-loop aria-label="Yoga dragged with ⌥ held: a copy lands on Saturday evening">
-                <source src="/landing/feature-copy-dark.mp4" type="video/mp4" media="(prefers-color-scheme: dark)" />
-                <source src="/landing/feature-copy-light.mp4" type="video/mp4" />
-              </video>
-              <picture>
-                <source srcset="/landing/feature-copy-dark.webp" media="(prefers-color-scheme: dark)" width="1040" height="780" />
-                <img src="/landing/feature-copy-light.webp" alt="Yoga on Thursday and its copy on Saturday evening" width="1040" height="780" loading="lazy" decoding="async" />
-              </picture>
-            </div>
-            <h3>Same again? Drag a copy</h3>
-            <p>Hold ⌥ as you drag, and a copy lands where you drop it.</p>
-          </li>
-          <li>
-            <div class="loop">
-              <video muted loop playsinline preload="none" disablepictureinpicture width="960" height="720" data-loop aria-label="The motto in the top bar rewritten: “Be home for dinner.”">
-                <source src="/landing/feature-motto-dark.mp4" type="video/mp4" media="(prefers-color-scheme: dark)" />
-                <source src="/landing/feature-motto-light.mp4" type="video/mp4" />
-              </video>
-              <picture>
-                <source srcset="/landing/feature-motto-dark.webp" media="(prefers-color-scheme: dark)" width="960" height="720" />
-                <img src="/landing/feature-motto-light.webp" alt="The motto “Be home for dinner.” in the top bar" width="960" height="720" loading="lazy" decoding="async" />
-              </picture>
-            </div>
-            <h3>Remember why</h3>
-            <p>One line of your own, above every day.</p>
-          </li>
+        <ul class="fx-marks" aria-label="Works with">
+          <li title="Claude"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4.709 15.955l4.72-2.647.08-.23-.08-.128H9.2l-.79-.048-2.698-.073-2.339-.097-2.266-.122-.571-.121L0 11.784l.055-.352.48-.321.686.06 1.52.103 2.278.158 1.652.097 2.449.255h.389l.055-.157-.134-.098-.103-.097-2.358-1.596-2.552-1.688-1.336-.972-.724-.491-.364-.462-.158-1.008.656-.722.881.06.225.061.893.686 1.908 1.476 2.491 1.833.365.304.145-.103.019-.073-.164-.274-1.355-2.446-1.446-2.49-.644-1.032-.17-.619a2.97 2.97 0 01-.104-.729L6.283.134 6.696 0l.996.134.42.364.62 1.414 1.002 2.229 1.555 3.03.456.898.243.832.091.255h.158V9.01l.128-1.706.237-2.095.23-2.695.08-.76.376-.91.747-.492.584.28.48.685-.067.444-.286 1.851-.559 2.903-.364 1.942h.212l.243-.242.985-1.306 1.652-2.064.73-.82.85-.904.547-.431h1.033l.76 1.129-.34 1.166-1.064 1.347-.881 1.142-1.264 1.7-.79 1.36.073.11.188-.02 2.856-.606 1.543-.28 1.841-.315.833.388.091.395-.328.807-1.969.486-2.309.462-3.439.813-.042.03.049.061 1.549.146.662.036h1.622l3.02.225.79.522.474.638-.079.485-1.215.62-1.64-.389-3.829-.91-1.312-.329h-.182v.11l1.093 1.068 2.006 1.81 2.509 2.33.127.578-.322.455-.34-.049-2.205-1.657-.851-.747-1.926-1.62h-.128v.17l.444.649 2.345 3.521.122 1.08-.17.353-.608.213-.668-.122-1.374-1.925-1.415-2.167-1.143-1.943-.14.08-.674 7.254-.316.37-.729.28-.607-.461-.322-.747.322-1.476.389-1.924.315-1.53.286-1.9.17-.632-.012-.042-.14.018-1.434 1.967-2.18 2.945-1.726 1.845-.414.164-.717-.37.067-.662.401-.589 2.388-3.036 1.44-1.882.93-1.086-.006-.158h-.055L4.132 18.56l-1.13.146-.487-.456.061-.746.231-.243 1.908-1.312-.006.006z" fill="#D97757" /></svg><span class="visually-hidden">Claude</span></li>
+          <li title="ChatGPT"><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M9.205 8.658v-2.26c0-.19.072-.333.238-.428l4.543-2.616c.619-.357 1.356-.523 2.117-.523 2.854 0 4.662 2.212 4.662 4.566 0 .167 0 .357-.024.547l-4.71-2.759a.797.797 0 00-.856 0l-5.97 3.473zm10.609 8.8V12.06c0-.333-.143-.57-.429-.737l-5.97-3.473 1.95-1.118a.433.433 0 01.476 0l4.543 2.617c1.309.76 2.189 2.378 2.189 3.948 0 1.808-1.07 3.473-2.76 4.163zM7.802 12.703l-1.95-1.142c-.167-.095-.239-.238-.239-.428V5.899c0-2.545 1.95-4.472 4.591-4.472 1 0 1.927.333 2.712.928L8.23 5.067c-.285.166-.428.404-.428.737v6.898zM12 15.128l-2.795-1.57v-3.33L12 8.658l2.795 1.57v3.33L12 15.128zm1.796 7.23c-1 0-1.927-.332-2.712-.927l4.686-2.712c.285-.166.428-.404.428-.737v-6.898l1.974 1.142c.167.095.238.238.238.428v5.233c0 2.545-1.974 4.472-4.614 4.472zm-5.637-5.303l-4.544-2.617c-1.308-.761-2.188-2.378-2.188-3.948A4.482 4.482 0 014.21 6.327v5.423c0 .333.143.571.428.738l5.947 3.449-1.95 1.118a.432.432 0 01-.476 0zm-.262 3.9c-2.688 0-4.662-2.021-4.662-4.519 0-.19.024-.38.047-.57l4.686 2.71c.286.167.571.167.856 0l5.97-3.448v2.26c0 .19-.07.333-.237.428l-4.543 2.616c-.619.357-1.356.523-2.117.523zm5.899 2.83a5.947 5.947 0 005.827-4.756C22.287 18.339 24 15.84 24 13.296c0-1.665-.713-3.282-1.998-4.448.119-.5.19-.999.19-1.498 0-3.401-2.759-5.947-5.946-5.947-.642 0-1.26.095-1.88.31A5.962 5.962 0 0010.205 0a5.947 5.947 0 00-5.827 4.757C1.713 5.447 0 7.945 0 10.49c0 1.666.713 3.283 1.998 4.448-.119.5-.19 1-.19 1.499 0 3.401 2.759 5.946 5.946 5.946.642 0 1.26-.095 1.88-.309a5.96 5.96 0 004.162 1.713z" /></svg><span class="visually-hidden">ChatGPT</span></li>
+          <li title="Gemini"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20.616 10.835a14.147 14.147 0 01-4.45-3.001 14.111 14.111 0 01-3.678-6.452.503.503 0 00-.975 0 14.134 14.134 0 01-3.679 6.452 14.155 14.155 0 01-4.45 3.001c-.65.28-1.318.505-2.002.678a.502.502 0 000 .975c.684.172 1.35.397 2.002.677a14.147 14.147 0 014.45 3.001 14.112 14.112 0 013.679 6.453.502.502 0 00.975 0c.172-.685.397-1.351.677-2.003a14.145 14.145 0 013.001-4.45 14.113 14.113 0 016.453-3.678.503.503 0 000-.975 13.245 13.245 0 01-2.003-.678z" fill="#3186FF" /><path d="M20.616 10.835a14.147 14.147 0 01-4.45-3.001 14.111 14.111 0 01-3.678-6.452.503.503 0 00-.975 0 14.134 14.134 0 01-3.679 6.452 14.155 14.155 0 01-4.45 3.001c-.65.28-1.318.505-2.002.678a.502.502 0 000 .975c.684.172 1.35.397 2.002.677a14.147 14.147 0 014.45 3.001 14.112 14.112 0 013.679 6.453.502.502 0 00.975 0c.172-.685.397-1.351.677-2.003a14.145 14.145 0 013.001-4.45 14.113 14.113 0 016.453-3.678.503.503 0 000-.975 13.245 13.245 0 01-2.003-.678z" fill="url(#lobe-icons-gemini-0)" /><path d="M20.616 10.835a14.147 14.147 0 01-4.45-3.001 14.111 14.111 0 01-3.678-6.452.503.503 0 00-.975 0 14.134 14.134 0 01-3.679 6.452 14.155 14.155 0 01-4.45 3.001c-.65.28-1.318.505-2.002.678a.502.502 0 000 .975c.684.172 1.35.397 2.002.677a14.147 14.147 0 014.45 3.001 14.112 14.112 0 013.679 6.453.502.502 0 00.975 0c.172-.685.397-1.351.677-2.003a14.145 14.145 0 013.001-4.45 14.113 14.113 0 016.453-3.678.503.503 0 000-.975 13.245 13.245 0 01-2.003-.678z" fill="url(#lobe-icons-gemini-1)" /><path d="M20.616 10.835a14.147 14.147 0 01-4.45-3.001 14.111 14.111 0 01-3.678-6.452.503.503 0 00-.975 0 14.134 14.134 0 01-3.679 6.452 14.155 14.155 0 01-4.45 3.001c-.65.28-1.318.505-2.002.678a.502.502 0 000 .975c.684.172 1.35.397 2.002.677a14.147 14.147 0 014.45 3.001 14.112 14.112 0 013.679 6.453.502.502 0 00.975 0c.172-.685.397-1.351.677-2.003a14.145 14.145 0 013.001-4.45 14.113 14.113 0 016.453-3.678.503.503 0 000-.975 13.245 13.245 0 01-2.003-.678z" fill="url(#lobe-icons-gemini-2)" /><defs><linearGradient gradientUnits="userSpaceOnUse" id="lobe-icons-gemini-0" x1="7" x2="11" y1="15.5" y2="12"><stop stop-color="#08B962" /><stop offset="1" stop-color="#08B962" stop-opacity="0" /></linearGradient><linearGradient gradientUnits="userSpaceOnUse" id="lobe-icons-gemini-1" x1="8" x2="11.5" y1="5.5" y2="11"><stop stop-color="#F94543" /><stop offset="1" stop-color="#F94543" stop-opacity="0" /></linearGradient><linearGradient gradientUnits="userSpaceOnUse" id="lobe-icons-gemini-2" x1="3.5" x2="17.5" y1="13.5" y2="12"><stop stop-color="#FABC12" /><stop offset=".46" stop-color="#FABC12" stop-opacity="0" /></linearGradient></defs></svg><span class="visually-hidden">Gemini</span></li>
+          <li title="Claude Code"><svg viewBox="0 0 24 24" aria-hidden="true"><path clip-rule="evenodd" d="M20.998 10.949H24v3.102h-3v3.028h-1.487V20H18v-2.921h-1.487V20H15v-2.921H9V20H7.488v-2.921H6V20H4.487v-2.921H3V14.05H0V10.95h3V5h17.998v5.949zM6 10.949h1.488V8.102H6v2.847zm10.51 0H18V8.102h-1.49v2.847z" fill="#D97757" fill-rule="evenodd" /></svg><span class="visually-hidden">Claude Code</span></li>
+          <li title="Cursor"><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M22.106 5.68L12.5.135a.998.998 0 00-.998 0L1.893 5.68a.84.84 0 00-.419.726v11.186c0 .3.16.577.42.727l9.607 5.547a.999.999 0 00.998 0l9.608-5.547a.84.84 0 00.42-.727V6.407a.84.84 0 00-.42-.726zm-.603 1.176L12.228 22.92c-.063.108-.228.064-.228-.061V12.34a.59.59 0 00-.295-.51l-9.11-5.26c-.107-.062-.063-.228.062-.228h18.55c.264 0 .428.286.296.514z" /></svg><span class="visually-hidden">Cursor</span></li>
+          <li title="Codex"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M19.503 0H4.496A4.496 4.496 0 000 4.496v15.007A4.496 4.496 0 004.496 24h15.007A4.496 4.496 0 0024 19.503V4.496A4.496 4.496 0 0019.503 0z" fill="#fff" /><path d="M9.064 3.344a4.578 4.578 0 012.285-.312c1 .115 1.891.54 2.673 1.275.01.01.024.017.037.021a.09.09 0 00.043 0 4.55 4.55 0 013.046.275l.047.022.116.057a4.581 4.581 0 012.188 2.399c.209.51.313 1.041.315 1.595a4.24 4.24 0 01-.134 1.223.123.123 0 00.03.115c.594.607.988 1.33 1.183 2.17.289 1.425-.007 2.71-.887 3.854l-.136.166a4.548 4.548 0 01-2.201 1.388.123.123 0 00-.081.076c-.191.551-.383 1.023-.74 1.494-.9 1.187-2.222 1.846-3.711 1.838-1.187-.006-2.239-.44-3.157-1.302a.107.107 0 00-.105-.024c-.388.125-.78.143-1.204.138a4.441 4.441 0 01-1.945-.466 4.544 4.544 0 01-1.61-1.335c-.152-.202-.303-.392-.414-.617a5.81 5.81 0 01-.37-.961 4.582 4.582 0 01-.014-2.298.124.124 0 00.006-.056.085.085 0 00-.027-.048 4.467 4.467 0 01-1.034-1.651 3.896 3.896 0 01-.251-1.192 5.189 5.189 0 01.141-1.6c.337-1.112.982-1.985 1.933-2.618.212-.141.413-.251.601-.33.215-.089.43-.164.646-.227a.098.098 0 00.065-.066 4.51 4.51 0 01.829-1.615 4.535 4.535 0 011.837-1.388zm3.482 10.565a.637.637 0 000 1.272h3.636a.637.637 0 100-1.272h-3.636zM8.462 9.23a.637.637 0 00-1.106.631l1.272 2.224-1.266 2.136a.636.636 0 101.095.649l1.454-2.455a.636.636 0 00.005-.64L8.462 9.23z" fill="url(#lobe-icons-codex)" /><defs><linearGradient gradientUnits="userSpaceOnUse" id="lobe-icons-codex" x1="12" x2="12" y1="3" y2="21"><stop stop-color="#B1A7FF" /><stop offset=".5" stop-color="#7A9DFF" /><stop offset="1" stop-color="#3941FF" /></linearGradient></defs></svg><span class="visually-hidden">Codex</span></li>
+          <li title="Antigravity"><svg viewBox="0 0 24 24" aria-hidden="true"><mask height="23" id="lobe-icons-antigravity-0" maskUnits="userSpaceOnUse" width="24" x="0" y="1"><path d="M21.751 22.607c1.34 1.005 3.35.335 1.508-1.508C17.73 15.74 18.904 1 12.037 1 5.17 1 6.342 15.74.815 21.1c-2.01 2.009.167 2.511 1.507 1.506 5.192-3.517 4.857-9.714 9.715-9.714 4.857 0 4.522 6.197 9.714 9.715z" fill="#fff" /></mask><g mask="url(#lobe-icons-antigravity-0)"><g filter="url(#lobe-icons-antigravity-1)"><path d="M-1.018-3.992c-.408 3.591 2.686 6.89 6.91 7.37 4.225.48 7.98-2.043 8.387-5.633.408-3.59-2.686-6.89-6.91-7.37-4.225-.479-7.98 2.043-8.387 5.633z" fill="#FFE432" /></g><g filter="url(#lobe-icons-antigravity-2)"><path d="M15.269 7.747c1.058 4.557 5.691 7.374 10.348 6.293 4.657-1.082 7.575-5.653 6.516-10.21-1.058-4.556-5.691-7.374-10.348-6.292-4.657 1.082-7.575 5.653-6.516 10.21z" fill="#FC413D" /></g><g filter="url(#lobe-icons-antigravity-3)"><path d="M-12.443 10.804c1.338 4.703 7.36 7.11 13.453 5.378 6.092-1.733 9.947-6.95 8.61-11.652C8.282-.173 2.26-2.58-3.833-.848-9.925.884-13.78 6.1-12.443 10.804z" fill="#00B95C" /></g><g filter="url(#lobe-icons-antigravity-4)"><path d="M-12.443 10.804c1.338 4.703 7.36 7.11 13.453 5.378 6.092-1.733 9.947-6.95 8.61-11.652C8.282-.173 2.26-2.58-3.833-.848-9.925.884-13.78 6.1-12.443 10.804z" fill="#00B95C" /></g><g filter="url(#lobe-icons-antigravity-5)"><path d="M-7.608 14.703c3.352 3.424 9.126 3.208 12.896-.483 3.77-3.69 4.108-9.459.756-12.883C2.69-2.087-3.083-1.871-6.853 1.82c-3.77 3.69-4.108 9.458-.755 12.883z" fill="#00B95C" /></g><g filter="url(#lobe-icons-antigravity-6)"><path d="M9.932 27.617c1.04 4.482 5.384 7.303 9.7 6.3 4.316-1.002 6.971-5.448 5.93-9.93-1.04-4.483-5.384-7.304-9.7-6.301-4.316 1.002-6.971 5.448-5.93 9.93z" fill="#3186FF" /></g><g filter="url(#lobe-icons-antigravity-7)"><path d="M2.572-8.185C.392-3.329 2.778 2.472 7.9 4.771c5.122 2.3 11.042.227 13.222-4.63 2.18-4.855-.205-10.656-5.327-12.955-5.122-2.3-11.042-.227-13.222 4.63z" fill="#FBBC04" /></g><g filter="url(#lobe-icons-antigravity-8)"><path d="M-3.267 38.686c-5.277-2.072 3.742-19.117 5.984-24.83 2.243-5.712 8.34-8.664 13.616-6.592 5.278 2.071 11.533 13.482 9.29 19.195-2.242 5.713-23.613 14.298-28.89 12.227z" fill="#3186FF" /></g><g filter="url(#lobe-icons-antigravity-9)"><path d="M28.71 17.471c-1.413 1.649-5.1.808-8.236-1.878-3.135-2.687-4.531-6.201-3.118-7.85 1.412-1.649 5.1-.808 8.235 1.878s4.532 6.2 3.119 7.85z" fill="#749BFF" /></g><g filter="url(#lobe-icons-antigravity-10)"><path d="M18.163 9.077c5.81 3.93 12.502 4.19 14.946.577 2.443-3.612-.287-9.727-6.098-13.658-5.81-3.931-12.502-4.19-14.946-.577-2.443 3.612.287 9.727 6.098 13.658z" fill="#FC413D" /></g><g filter="url(#lobe-icons-antigravity-11)"><path d="M-.915 2.684c-1.44 3.473-.97 6.967 1.05 7.804 2.02.837 4.824-1.3 6.264-4.772 1.44-3.473.97-6.967-1.05-7.804-2.02-.837-4.824 1.3-6.264 4.772z" fill="#FFEE48" /></g></g><defs><filter color-interpolation-filters="sRGB" filterUnits="userSpaceOnUse" height="17.587" id="lobe-icons-antigravity-1" width="19.838" x="-3.288" y="-11.917"><feFlood flood-opacity="0" result="BackgroundImageFix" /><feBlend in="SourceGraphic" in2="BackgroundImageFix" result="shape" /><feGaussianBlur result="effect1_foregroundBlur_977_115" stdDeviation="1.117" /></filter><filter color-interpolation-filters="sRGB" filterUnits="userSpaceOnUse" height="38.565" id="lobe-icons-antigravity-2" width="38.9" x="4.251" y="-13.493"><feFlood flood-opacity="0" result="BackgroundImageFix" /><feBlend in="SourceGraphic" in2="BackgroundImageFix" result="shape" /><feGaussianBlur result="effect1_foregroundBlur_977_115" stdDeviation="5.4" /></filter><filter color-interpolation-filters="sRGB" filterUnits="userSpaceOnUse" height="36.517" id="lobe-icons-antigravity-3" width="40.955" x="-21.889" y="-10.592"><feFlood flood-opacity="0" result="BackgroundImageFix" /><feBlend in="SourceGraphic" in2="BackgroundImageFix" result="shape" /><feGaussianBlur result="effect1_foregroundBlur_977_115" stdDeviation="4.591" /></filter><filter color-interpolation-filters="sRGB" filterUnits="userSpaceOnUse" height="36.517" id="lobe-icons-antigravity-4" width="40.955" x="-21.889" y="-10.592"><feFlood flood-opacity="0" result="BackgroundImageFix" /><feBlend in="SourceGraphic" in2="BackgroundImageFix" result="shape" /><feGaussianBlur result="effect1_foregroundBlur_977_115" stdDeviation="4.591" /></filter><filter color-interpolation-filters="sRGB" filterUnits="userSpaceOnUse" height="36.595" id="lobe-icons-antigravity-5" width="36.632" x="-19.099" y="-10.278"><feFlood flood-opacity="0" result="BackgroundImageFix" /><feBlend in="SourceGraphic" in2="BackgroundImageFix" result="shape" /><feGaussianBlur result="effect1_foregroundBlur_977_115" stdDeviation="4.591" /></filter><filter color-interpolation-filters="sRGB" filterUnits="userSpaceOnUse" height="34.087" id="lobe-icons-antigravity-6" width="33.533" x=".981" y="8.758"><feFlood flood-opacity="0" result="BackgroundImageFix" /><feBlend in="SourceGraphic" in2="BackgroundImageFix" result="shape" /><feGaussianBlur result="effect1_foregroundBlur_977_115" stdDeviation="4.363" /></filter><filter color-interpolation-filters="sRGB" filterUnits="userSpaceOnUse" height="35.276" id="lobe-icons-antigravity-7" width="35.978" x="-6.143" y="-21.659"><feFlood flood-opacity="0" result="BackgroundImageFix" /><feBlend in="SourceGraphic" in2="BackgroundImageFix" result="shape" /><feGaussianBlur result="effect1_foregroundBlur_977_115" stdDeviation="3.954" /></filter><filter color-interpolation-filters="sRGB" filterUnits="userSpaceOnUse" height="46.523" id="lobe-icons-antigravity-8" width="45.114" x="-11.96" y="-.46"><feFlood flood-opacity="0" result="BackgroundImageFix" /><feBlend in="SourceGraphic" in2="BackgroundImageFix" result="shape" /><feGaussianBlur result="effect1_foregroundBlur_977_115" stdDeviation="3.531" /></filter><filter color-interpolation-filters="sRGB" filterUnits="userSpaceOnUse" height="24.054" id="lobe-icons-antigravity-9" width="25.094" x="10.485" y=".58"><feFlood flood-opacity="0" result="BackgroundImageFix" /><feBlend in="SourceGraphic" in2="BackgroundImageFix" result="shape" /><feGaussianBlur result="effect1_foregroundBlur_977_115" stdDeviation="3.159" /></filter><filter color-interpolation-filters="sRGB" filterUnits="userSpaceOnUse" height="30.007" id="lobe-icons-antigravity-10" width="33.508" x="5.833" y="-12.467"><feFlood flood-opacity="0" result="BackgroundImageFix" /><feBlend in="SourceGraphic" in2="BackgroundImageFix" result="shape" /><feGaussianBlur result="effect1_foregroundBlur_977_115" stdDeviation="2.669" /></filter><filter color-interpolation-filters="sRGB" filterUnits="userSpaceOnUse" height="26.151" id="lobe-icons-antigravity-11" width="22.194" x="-8.355" y="-8.876"><feFlood flood-opacity="0" result="BackgroundImageFix" /><feBlend in="SourceGraphic" in2="BackgroundImageFix" result="shape" /><feGaussianBlur result="effect1_foregroundBlur_977_115" stdDeviation="3.303" /></filter></defs></svg><span class="visually-hidden">Antigravity</span></li>
         </ul>
+        <p class="fx-ai"><a href="/ai">Connect yours in a minute</a></p>
+        <p class="promise">Undo anything it did for 30 days.</p>
       </section>
 
-      <section id="import">
-        <p class="eyebrow">Import</p>
-        <h2>Leaving TickTick? Bring everything</h2>
-        <p class="lead">Upload your backup. Lists, tags, subtasks, dates, reminders and repeats come with it.</p>
-        <p class="stat">4,577 tasks in 1.5 seconds.</p>
-        <div class="actions">
-          <a class="button" href="/app/signup">Import from TickTick</a>
-        </div>
-        <p class="note">Changed your mind? One click undoes the import.</p>
-      </section>
-
-      <!-- The doubts a stranger has before trusting a new app with their days: is anything lost if I stop paying, is my data safe,
-           is anyone behind it. Plain facts, then the maker in their own words. -->
-      <section id="trust">
-        <p class="eyebrow">Trust</p>
-        <h2>Your plan stays yours</h2>
-        <ul class="facts">
-          <li>
-            <h3>Open source</h3>
-            <p>All the code is on <a href="https://github.com/todopia-app/todopia">GitHub</a>.<br />Host it yourself for free.</p>
-          </li>
-          <li>
-            <h3>Nothing is deleted</h3>
-            <p>Stop paying and your tasks stay readable and exportable.</p>
-          </li>
-          <li>
-            <h3>No ads, no third-party trackers</h3>
-            <p>We never sell your data, and we count visits ourselves, without cookies.</p>
-          </li>
-          <li>
-            <h3>Works offline</h3>
-            <p>Your plan lives on your device too. It opens at once, with or without internet.</p>
-          </li>
-        </ul>
-        <figure class="maker">
-          <blockquote>
-            <p>
-              “My to-do list had grown to thousands of tasks, and every evening the same ones moved to tomorrow. So I built
-              todopia to give every task its time on my week. Now planning the week takes five minutes, and most days end
-              done. I read every email, so write to me any time.”
-            </p>
-          </blockquote>
-          <figcaption>
-            <img src="/logo.webp" alt="" width="32" height="32" loading="lazy" decoding="async" />
-            <span>Dima, who makes todopia · <a href="mailto:hello@todopia.app">hello@todopia.app</a></span>
-          </figcaption>
-        </figure>
-      </section>
-
-      <!-- Pro's heart, right before the prices: each theme shown at work (a task ticked off and the theme's moment),
-           a tile opens its theme in the live demo above (swatches.ts), on phones the demo itself. -->
-      <section id="themes">
+      <!-- 5. THEMES, phones only: from 768 px up the swatches under the demo show them (owner 2026-12-19). A tile opens `/app/demo#theme=<id>`. -->
+      <section id="themes" class="chapter chapter-left reveal">
         <p class="eyebrow">Themes</p>
-        <h2>Make it yours</h2>
-        <p class="lead">You'll look at your planner every day. Make it a place you love.</p>
-        <ul class="theme-tiles" aria-label="Themes: try one in the demo">
+        <h2>A planner you actually want to open</h2>
+        <p class="lead">16 themes with custom fonts, sounds, and a 3D mascot.</p>
+
+        <ul class="theme-grid" aria-label="Themes: preview a theme">
           <li>
             <a class="theme-tile" href="/app/demo#theme=blossom" aria-label="Try Sakura in the demo">
               <span class="loop">
@@ -827,29 +671,7 @@
                 </video>
                 <img src="/landing/theme-blossom.webp" alt="" width="960" height="720" loading="lazy" decoding="async" />
               </span>
-              <span class="theme-name">Sakura</span>
-            </a>
-          </li>
-          <li>
-            <a class="theme-tile" href="/app/demo#theme=christmas" aria-label="Try Christmas in the demo">
-              <span class="loop">
-                <video muted loop playsinline preload="none" disablepictureinpicture width="960" height="720" poster="/landing/theme-christmas.webp" data-loop aria-hidden="true">
-                  <source src="/landing/theme-christmas.mp4" type="video/mp4" />
-                </video>
-                <img src="/landing/theme-christmas.webp" alt="" width="960" height="720" loading="lazy" decoding="async" />
-              </span>
-              <span class="theme-name">Christmas</span>
-            </a>
-          </li>
-          <li>
-            <a class="theme-tile" href="/app/demo#theme=halloween" aria-label="Try Halloween in the demo">
-              <span class="loop">
-                <video muted loop playsinline preload="none" disablepictureinpicture width="960" height="720" poster="/landing/theme-halloween.webp" data-loop aria-hidden="true">
-                  <source src="/landing/theme-halloween.mp4" type="video/mp4" />
-                </video>
-                <img src="/landing/theme-halloween.webp" alt="" width="960" height="720" loading="lazy" decoding="async" />
-              </span>
-              <span class="theme-name">Halloween</span>
+              <span class="theme-tile-foot"><span class="theme-name">Sakura</span><span>Petals</span></span>
             </a>
           </li>
           <li>
@@ -860,18 +682,7 @@
                 </video>
                 <img src="/landing/theme-paper.webp" alt="" width="960" height="720" loading="lazy" decoding="async" />
               </span>
-              <span class="theme-name">Paper</span>
-            </a>
-          </li>
-          <li>
-            <a class="theme-tile" href="/app/demo#theme=forest" aria-label="Try Forest in the demo">
-              <span class="loop">
-                <video muted loop playsinline preload="none" disablepictureinpicture width="960" height="720" poster="/landing/theme-forest.webp" data-loop aria-hidden="true">
-                  <source src="/landing/theme-forest.mp4" type="video/mp4" />
-                </video>
-                <img src="/landing/theme-forest.webp" alt="" width="960" height="720" loading="lazy" decoding="async" />
-              </span>
-              <span class="theme-name">Forest</span>
+              <span class="theme-tile-foot"><span class="theme-name">Paper</span><span>Editorial</span></span>
             </a>
           </li>
           <li>
@@ -882,11 +693,104 @@
                 </video>
                 <img src="/landing/theme-midnight.webp" alt="" width="960" height="720" loading="lazy" decoding="async" />
               </span>
-              <span class="theme-name">Midnight</span>
+              <span class="theme-tile-foot"><span class="theme-name">Midnight</span><span>Calm dark</span></span>
+            </a>
+          </li>
+          <li>
+            <a class="theme-tile" href="/app/demo#theme=forest" aria-label="Try Forest in the demo">
+              <span class="loop">
+                <video muted loop playsinline preload="none" disablepictureinpicture width="960" height="720" poster="/landing/theme-forest.webp" data-loop aria-hidden="true">
+                  <source src="/landing/theme-forest.mp4" type="video/mp4" />
+                </video>
+                <img src="/landing/theme-forest.webp" alt="" width="960" height="720" loading="lazy" decoding="async" />
+              </span>
+              <span class="theme-tile-foot"><span class="theme-name">Forest</span><span>Deep green</span></span>
+            </a>
+          </li>
+          <li>
+            <a class="theme-tile" href="/app/demo#theme=halloween" aria-label="Try Halloween in the demo">
+              <span class="loop">
+                <video muted loop playsinline preload="none" disablepictureinpicture width="960" height="720" poster="/landing/theme-halloween.webp" data-loop aria-hidden="true">
+                  <source src="/landing/theme-halloween.mp4" type="video/mp4" />
+                </video>
+                <img src="/landing/theme-halloween.webp" alt="" width="960" height="720" loading="lazy" decoding="async" />
+              </span>
+              <span class="theme-tile-foot"><span class="theme-name">Halloween</span><span>Playful</span></span>
+            </a>
+          </li>
+          <li>
+            <a class="theme-tile" href="/app/demo#theme=christmas" aria-label="Try Christmas in the demo">
+              <span class="loop">
+                <video muted loop playsinline preload="none" disablepictureinpicture width="960" height="720" poster="/landing/theme-christmas.webp" data-loop aria-hidden="true">
+                  <source src="/landing/theme-christmas.mp4" type="video/mp4" />
+                </video>
+                <img src="/landing/theme-christmas.webp" alt="" width="960" height="720" loading="lazy" decoding="async" />
+              </span>
+              <span class="theme-tile-foot"><span class="theme-name">Christmas</span><span>Festive</span></span>
             </a>
           </li>
         </ul>
-        <p class="note">Every theme has its own font, pointer and sound, and a little moment for each task you finish.<br />Try all 15 free in the <a href="#top">demo</a>.</p>
+      </section>
+
+      <!-- 6. OPEN SOURCE, SELF-HOST, COMPACT TICKTICK MIGRATION & MAKER NOTE -->
+      <section id="open-source" class="chapter chapter-left reveal">
+        <p class="eyebrow">Open source &amp; trust</p>
+        <h2>Open source. Yours to keep.</h2>
+        <p class="lead">Use our cloud or host it yourself. Your planner stays yours.</p>
+
+        <div class="oss-grid">
+          <div class="terminal-card">
+            <div class="terminal-bar">
+              <span>selfhost · Docker Compose · AGPL-3.0</span>
+              <button type="button" class="copy-btn" data-copy-docker>Copy</button>
+            </div>
+            <pre class="terminal-code" aria-label="Self-host todopia with Docker Compose"><code><span class="prompt-char">$ </span>git clone https://github.com/todopia-app/todopia.git
+<span class="prompt-char">$ </span>cd todopia/selfhost
+<span class="prompt-char">$ </span>docker compose pull
+<span class="prompt-char">$ </span>docker compose up -d</code></pre>
+            <div class="terminal-foot">
+              <span>~300 MB RAM · Go + Postgres + Caddy · All features included</span>
+              <a class="inline-link" href="https://github.com/todopia-app/todopia">GitHub →</a>
+            </div>
+          </div>
+
+          <div class="trust-grid">
+            <div class="trust-card">
+              <h3>Self-host for free</h3>
+              <p>Every theme, attachments, reminders, Goals, AI/MCP, and TickTick import on your own machine.</p>
+            </div>
+            <div class="trust-card">
+              <h3>Nothing is deleted</h3>
+              <p>Stop paying and your tasks stay readable and exportable on every device.</p>
+            </div>
+            <div class="trust-card">
+              <h3>No ads, no third-party trackers</h3>
+              <p>Zero third-party trackers, self-counted visits without cookies, encrypted in transit.</p>
+            </div>
+            <div class="trust-card">
+              <h3>Built to last</h3>
+              <p>Protobuf, PostgreSQL, Svelte 5, and Go — clean source code you can inspect and audit.</p>
+            </div>
+          </div>
+        </div>
+
+        <div class="migration-strip" id="import">
+          <p><strong><svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true"><path fill="#4772fa" d="M12 0C5.383 0 0 5.383 0 12s5.383 12 12 12 12-5.383 12-12h-2.7c0 5.128-4.172 9.3-9.3 9.3-5.128 0-9.3-4.172-9.3-9.3 0-5.128 4.172-9.3 9.3-9.3V0Z" /><path fill="#ffb000" d="M19.4 2.583l-7.505 9.371L8.388 9.08l-2.002 2.436 4.741 3.888a1.573 1.573 0 0 0 2.231-.233l8.504-10.617L19.4 2.583Z" /></svg>Coming from TickTick?</strong> Bring lists, tags, subtasks, dates, reminders and repeats — <strong>4,577 tasks in 1.5s</strong>, with one-click undo.
+            <!-- Todoist's import is not checked on a real file yet (its spec, §10): until it is, its link is the comparison. -->
+            <a href="/vs/todoist"><svg viewBox="0 0 32 32" width="16" height="16" aria-hidden="true"><path fill="#e44232" fill-rule="evenodd" d="M4 0h24c2.2 0 4 1.8 4 4v24c0 2.2-1.8 4-4 4H4c-2.2 0-4-1.8-4-4v-5.374l.057.033c1.365.794 4.592 2.674 5.382 3.12.478.27.936.263 1.397-.003l6.328-3.641.012-.007.035-.02 6.575-3.784c.277-.16.291-.652-.02-.829l-.217-.124c-.316-.18-.726-.413-.901-.516a1.02 1.02 0 0 0-.998.012c-.154.09-10.5 6.038-10.847 6.235a1.349 1.349 0 0 1-1.338 0L0 19.927v-2.693l.057.033c1.365.795 4.592 2.674 5.382 3.12.478.27.936.264 1.397-.002.276-.16 3.307-1.903 6.367-3.664l.024-.014 6.559-3.775c.277-.16.291-.651-.02-.828l-.217-.124c-.316-.18-.726-.414-.901-.517a1.02 1.02 0 0 0-.998.012c-.154.09-10.5 6.039-10.847 6.235a1.349 1.349 0 0 1-1.338 0L0 14.535v-2.693l.056.033a943.17 943.17 0 0 0 5.383 3.12c.478.27.936.264 1.397-.002l6.374-3.668.008-.005c3.2-1.84 6.426-3.698 6.568-3.78.277-.16.291-.65-.02-.828l-.217-.124c-.317-.18-.727-.414-.901-.516a1.02 1.02 0 0 0-.998.012c-.154.089-10.5 6.038-10.847 6.235a1.349 1.349 0 0 1-1.338 0L0 9.143V4c0-2.2 1.8-4 4-4Z" /><g fill="#fff"><path d="M6.836 14.993c.276-.16 3.311-1.906 6.374-3.668l.008-.005c3.2-1.84 6.426-3.698 6.568-3.78.277-.16.29-.65-.02-.828l-.217-.124c-.316-.18-.727-.414-.902-.516a1.02 1.02 0 0 0-.997.012c-.155.089-10.501 6.038-10.847 6.235a1.349 1.349 0 0 1-1.339 0L0 9.143v2.698l.056.033c1.364.795 4.592 2.674 5.383 3.12.478.27.936.264 1.397-.002Z" /><path d="m6.836 20.385 6.366-3.664.024-.014 6.56-3.775c.277-.16.29-.651-.02-.828l-.217-.124c-.316-.18-.727-.414-.902-.517a1.02 1.02 0 0 0-.997.012c-.155.09-10.501 6.039-10.847 6.235a1.349 1.349 0 0 1-1.339 0L0 14.535v2.699l.057.033c1.365.795 4.591 2.674 5.382 3.12.478.27.936.264 1.397-.002Z" /><path d="m13.21 22.108-6.374 3.668c-.461.266-.919.273-1.397.003-.79-.446-4.018-2.326-5.382-3.12L0 22.626v-2.699l5.464 3.175c.413.238.925.235 1.339 0 .346-.197 10.692-6.146 10.847-6.235a1.02 1.02 0 0 1 .997-.012c.175.103.586.336.902.516l.218.124c.31.177.296.669.019.829l-6.575 3.784Z" /></g></svg>On Todoist? See how they compare</a></p>
+          <a class="button outline small" href="/app/signup">Import from TickTick</a>
+        </div>
+
+        <figure class="maker-note">
+          <img src="/logo.webp" alt="" width="40" height="40" loading="lazy" decoding="async" />
+          <div>
+            <blockquote>
+              “My to-do list had grown to thousands of tasks, and every evening the same ones moved to tomorrow. So I built
+              todopia to give every task its time on my week — fast, calm, and open source. I read every email, so write to me any time.”
+            </blockquote>
+            <figcaption class="maker-by">Dima, who makes todopia · <a class="inline-link" href="mailto:hello@todopia.app">hello@todopia.app</a></figcaption>
+          </div>
+        </figure>
       </section>
 
       <!-- Lifetime Pro as a price ladder (docs/specs/2026-12-01-founding-ladder-design.md): the earliest founders
@@ -982,16 +886,64 @@
         <p class="note">After 14 days nothing is deleted: your tasks stay readable and exportable until you choose a plan.<br />Prices in USD. Sales tax is added at checkout where it applies.</p>
       </section>
 
-      <!-- The objections that stop a purchase, answered in a line each; closed until asked, so the page stays short. -->
-      <section id="faq">
+      <!-- The objections and AEO questions, closed until asked so the page stays calm; synced 1:1 with FAQPage JSON-LD. -->
+      <section id="faq" class="reveal" aria-labelledby="faq-heading">
         <p class="eyebrow">FAQ</p>
-        <h2>Questions, answered</h2>
+        <h2 id="faq-heading">Questions, answered</h2>
         <div class="faq">
+          <details>
+            <summary>Is todopia open source and can I self-host it?</summary>
+            <p>
+              Yes. todopia is open source under AGPL-3.0 on GitHub. You can self-host the complete stack (Go server,
+              PostgreSQL, S3-compatible attachments and Caddy) with Docker Compose using around 300 MB of RAM — every
+              feature included for free on your own server.
+            </p>
+          </details>
+          <details>
+            <summary>Can I connect Claude, ChatGPT, Gemini, or Cursor to todopia?</summary>
+            <p>
+              Yes. todopia includes a Model Context Protocol (MCP) server at todopia.app/mcp. Connect Claude, ChatGPT,
+              Gemini, Claude Code, Cursor, Codex or Antigravity in one minute. Every change your assistant makes is
+              logged in Settings and can be undone for 30 days.
+            </p>
+          </details>
+          <details>
+            <summary>How do Goals work in todopia?</summary>
+            <p>
+              Track any measurable target — like 50,000 subscribers or $10k a month — as a visual road with milestones,
+              pace calculations and projected finish dates. Press L to log progress in two keystrokes and link calendar
+              tasks directly to your goal.
+            </p>
+          </details>
+          <details>
+            <summary>What else can todopia do?</summary>
+            <p>
+              Tasks repeat on any schedule and remind you at the right time. You sort them with tags, priorities
+              and nested lists, and keep the someday ones in a backlog, out of sight. A task holds notes with headings
+              and tables, pictures, files and voice notes.
+            </p>
+          </details>
+          <details>
+            <summary>How is todopia different from TickTick, Todoist, Sunsama, or Akiflow?</summary>
+            <p>
+              Unlike TickTick or Todoist where the calendar is a side tab, todopia is calendar-first: your nested lists
+              sit beside your week and you plan by dragging tasks onto days or hours. Unlike Sunsama or Akiflow, todopia
+              is local-first, open source, includes visual Goals and MCP AI assistants, and costs $48 a year or Lifetime Pro.
+            </p>
+          </details>
+          <details>
+            <summary>Does todopia have a Raycast extension?</summary>
+            <p>
+              Yes. The official open-source Raycast extension lets you add a task straight to your Inbox from any app on
+              macOS with a hotkey (⌘⇧A), keeping captures safe until synced.
+            </p>
+          </details>
           <details>
             <summary>Is there a free plan?</summary>
             <p>
-              No, but every account starts with a 14-day free trial: everything included, no card. Then Pro is $48 a year
-              or $5.99 a month, or pay once for Lifetime Pro. Nothing is deleted when the trial ends.
+              No cloud free plan, but every account starts with a 14-day free trial: everything included, no card. Then
+              Pro is $48 a year or $5.99 a month, or pay once for Lifetime Pro — or self-host the open-source stack on
+              your own server for free. Nothing is deleted when the trial ends.
             </p>
           </details>
           <details>
@@ -1015,14 +967,6 @@
               for files, and the Android and iOS apps as they launch. It starts at $49 and goes up $10 every 25 sales, up
               to $149. After 500 sales it closes and Pro is a subscription only. The same 30-day money-back guarantee
               applies.
-            </p>
-          </details>
-          <details>
-            <summary>How is todopia different from TickTick or Todoist?</summary>
-            <p>
-              The calendar is the main screen, not a tab. Your lists sit beside your week, and you plan by dragging a task
-              onto a day or an hour. Move many tasks at once, undo any slip with ⌘Z, and do it all from the keyboard with
-              ⌘K.
             </p>
           </details>
           <details>
@@ -1070,8 +1014,8 @@
         </div>
       </section>
 
-      <section class="end">
-        <h2 class="statement">Plan tomorrow tonight. <br /><span class="quiet">Five minutes now, and tomorrow starts with a plan.</span></h2>
+      <section class="end reveal">
+        <h2 class="statement">Stop moving the same tasks to tomorrow. <br /><span class="quiet">Five minutes tonight, and tomorrow starts with a plan.</span></h2>
         <div class="actions">
           <a class="button google" href="/api/auth/oauth/google/start?intent=signin">
             <svg viewBox="0 0 18 18" width="18" height="18" aria-hidden="true">
@@ -1088,21 +1032,60 @@
     </main>
 
     <footer>
-      <span>© 2026 todopia</span>
-      <nav>
-        <a href="/privacy">Privacy</a>
-        <a href="/terms">Terms</a>
-        <a href="/refund">Refunds</a>
-        <a href="https://github.com/todopia-app/todopia">GitHub</a>
-        <a href="mailto:hello@todopia.app">hello@todopia.app</a>
-        <a href="/app/signin">Sign in</a>
-      </nav>
+      <div class="site-footer-grid">
+        <div class="site-footer-brand">
+          <a class="brand" href="/">
+            <img src="/logo.webp" alt="" width="28" height="28" loading="lazy" decoding="async" />
+            <span>todopia</span>
+          </a>
+          <p>Open-source, local-first calendar planner. Your to-do list, goals, and AI assistant in one place.</p>
+          <span class="site-footer-copy">© 2026 todopia</span>
+        </div>
+        <div class="site-footer-col">
+          <h3>Product</h3>
+          <ul>
+            <li><a href="/ai">AI Assistants (MCP)</a></li>
+            <li><a href="#fx-panel">Features</a></li>
+            <li><a href="#pricing">Pricing</a></li>
+            <li><a href="/app/demo">Live Demo</a></li>
+            <li><a href="/app/signin">Sign in</a></li>
+          </ul>
+        </div>
+        <div class="site-footer-col">
+          <h3>Compare</h3>
+          <ul>
+            <li><a href="/alternatives">All alternatives</a></li>
+            <li><a href="/vs/ticktick">todopia vs TickTick</a></li>
+            <li><a href="/vs/todoist">todopia vs Todoist</a></li>
+            <li><a href="/vs/microsoft-to-do">todopia vs Microsoft To Do</a></li>
+            <li><a href="/vs/sunsama">todopia vs Sunsama</a></li>
+            <li><a href="/vs/akiflow">todopia vs Akiflow</a></li>
+            <li><a href="/vs/motion">todopia vs Motion</a></li>
+            <li><a href="/vs/morgen">todopia vs Morgen</a></li>
+            <li><a href="/vs/ticktick-vs-todoist">TickTick vs Todoist</a></li>
+          </ul>
+        </div>
+        <div class="site-footer-col">
+          <h3>Open Source</h3>
+          <ul>
+            <li><a href="https://github.com/todopia-app/todopia">GitHub (AGPL-3.0)</a></li>
+            <li><a href="#open-source">Self-host with Docker</a></li>
+            <li><a href="/privacy">Privacy</a></li>
+            <li><a href="/terms">Terms</a></li>
+            <li><a href="/refund">Refunds</a></li>
+            <li><a href="mailto:hello@todopia.app">hello@todopia.app</a></li>
+          </ul>
+        </div>
+      </div>
     </footer>
     <script type="module" src="/src/landing/swatches.ts"></script>
     <script type="module" src="/src/landing/loops.ts"></script>
     <script type="module" src="/src/landing/mascot.ts"></script>
-    <script type="module" src="/src/landing/demo-frame.ts"></script>
+    <script type="module" src="/src/landing/theme-mascots.ts"></script>
     <script type="module" src="/src/landing/stats.ts"></script>
     <script type="module" src="/src/landing/founding-live.ts"></script>
+    <script type="module" src="/src/landing/features.ts"></script>
+    <script type="module" src="/src/landing/assistant.ts"></script>
+    <script type="module" src="/src/landing/showcase.ts"></script>
   </body>
 </html>

@@ -461,7 +461,7 @@ func TestImportReaderErrorsPassThrough(t *testing.T) {
 	if _, err := e.r.Import(e.ctx, e.ws, e.user, model.SourceTickTickFile, fixture(t, "missing_column.csv")); !errors.Is(err, ticktick.ErrUnsupportedVersion) {
 		t.Fatalf("Import of a backup without a required column: %v", err)
 	}
-	if _, err := e.r.Import(e.ctx, e.ws, e.user, "todoist_file", fixture(t, "basic.csv")); err == nil || !strings.Contains(err.Error(), "todoist_file") {
+	if _, err := e.r.Import(e.ctx, e.ws, e.user, "notion_file", fixture(t, "basic.csv")); err == nil || !strings.Contains(err.Error(), "notion_file") {
 		t.Fatalf("an unknown source: %v", err)
 	}
 }
