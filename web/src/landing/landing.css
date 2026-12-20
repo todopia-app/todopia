@@ -361,10 +361,23 @@ h3 {
   font-size: 15px;
 }
 
-.button.outline {
+/* The second button, one look everywhere (owner 2026-12-20): an outline that fills a little under the pointer. The top bar's
+   Start free is one over the hero, where the one solid button is the hero's; back below the demo it is solid again. */
+.button.outline,
+.top-demo:not(.back) .button {
+  border-color: color-mix(in oklab, var(--foreground) 18%, transparent);
   background: transparent;
   color: var(--foreground);
-  border-color: var(--line);
+  transition:
+    background-color 140ms ease,
+    border-color 140ms ease;
+}
+
+.button.outline:hover,
+.top-demo:not(.back) .button:hover {
+  border-color: color-mix(in oklab, var(--foreground) 30%, transparent);
+  background: color-mix(in oklab, var(--foreground) 9%, transparent);
+  opacity: 1;
 }
 
 .button:focus-visible {
@@ -428,7 +441,28 @@ section:not(.hero) > .lead {
   letter-spacing: -0.04em;
 }
 
-/* The hero h1 in two tones: line 1 gently softer, line 2 at full strength. */
+/* The landing's is low, so the demo stands in the first screen (owner 2026-12-20): what it shows is not told above it. */
+.hero-demo {
+  /* The air between its lines (owner 2026-12-20: it looked crammed): what belongs together is near, each group far from the
+     next. It grows with the window's height, so a low one keeps the demo in sight. */
+  --air: clamp(14px, 2.5svh, 24px);
+  position: relative;
+  padding-top: 8px;
+}
+
+@media (min-width: 1100px) {
+  .hero-demo h1 {
+    font-size: 56px;
+    white-space: nowrap;
+  }
+
+  .hero-demo h1 br {
+    display: none;
+  }
+}
+
+/* The other pages' h1 in two tones, a line each: one gently softer, one at full strength. The landing's is one line, one tone
+   (owner 2026-12-20). */
 .hero-quiet {
   color: oklch(0.78 0 0);
 }
@@ -443,32 +477,107 @@ section:not(.hero) > .lead {
   }
 }
 
-/* The line under the h1, then the button. Centred lines widen downwards: the h1's short line over its longer one, this
-   line wider still; on a phone it breaks where `.narrow-break` stands, into two even halves. */
+/* The line under the other pages' h1. */
 .hero-lead {
   margin: 20px auto 0;
   max-width: 600px;
-}
-
-.narrow-break {
-  display: none;
-}
-
-@media (max-width: 720px) {
-  .narrow-break {
-    display: inline;
-  }
 }
 
 .hero .actions {
   margin-top: 28px;
 }
 
+.hero-demo .hero-lead {
+  margin-top: var(--air);
+}
+
+/* Two of one width: the row's middle is the page's. */
+.hero-demo .actions {
+  display: grid;
+  grid-auto-columns: 1fr;
+  justify-items: stretch;
+  align-items: start;
+  row-gap: calc(var(--air) * 1.6);
+  width: fit-content;
+  margin: calc(var(--air) * 1.8) auto 0;
+}
+
+.choice {
+  display: grid;
+  gap: calc(var(--air) * 0.4); /* the terms are the button's: much nearer to it than to what follows */
+}
+
+.choice .button {
+  height: 50px;
+}
+
+.choice p {
+  color: var(--muted-foreground);
+  font-size: 14px;
+}
+
+/* The terms begin where the button's words do, after its mark (owner 2026-12-20): both stand on one column, whatever the words.
+   Without subgrid they are centred under the button. */
+@supports (grid-template-columns: subgrid) {
+  .choice {
+    grid-template-columns: minmax(28px, 1fr) auto auto minmax(28px, 1fr);
+    column-gap: 0;
+  }
+
+  .choice .button {
+    grid-column: 1 / -1;
+    display: grid;
+    grid-template-columns: subgrid;
+    column-gap: 0;
+    align-items: center;
+    padding: 0;
+  }
+
+  .choice .button > :first-child {
+    grid-column: 2;
+    margin-right: 10px;
+  }
+
+  .choice .button > :last-child,
+  .choice p {
+    grid-column: 3;
+    justify-self: start;
+  }
+
+  /* One under the other on a phone, the two share the column. */
+  @media (max-width: 559px) {
+    .hero-demo .actions {
+      grid-template-columns: minmax(28px, 1fr) auto auto minmax(28px, 1fr);
+      column-gap: 0;
+    }
+
+    .choice {
+      grid-column: 1 / -1;
+      grid-template-columns: subgrid;
+    }
+
+    .choice .button > :first-child {
+      justify-self: center;
+    }
+  }
+}
+
+/* The founding offer is closed: its terms go with it (`founding-live.ts`). */
+.choice:has(> [hidden]) {
+  display: none;
+}
+
+@media (min-width: 560px) {
+  .hero-demo .actions {
+    grid-auto-flow: column;
+  }
+}
+
 .hero-mascot {
   position: relative;
   width: min(100%, 480px);
-  height: 184px;
-  margin: 0 auto 8px;
+  height: 132px;
+  margin: 0 auto 2px;
   display: grid;
   place-items: center;
   contain: layout style;
@@ -496,12 +605,14 @@ section:not(.hero) > .lead {
   outline: none;
 }
 
+/* `public/landing/mascot-*.webp`: the mascot at rest in a square as high as `.hero-mascot`. It goes only once the live one is
+   there, so the two never thin out together. */
 .hero-mascot-fallback {
-  width: 112px;
-  height: 112px;
+  width: 132px;
+  height: 132px;
   display: block;
   pointer-events: none;
-  transition: opacity 260ms ease;
+  transition: opacity 120ms ease 180ms;
 }
 
 .hero-mascot.is-ready .hero-mascot-fallback {
@@ -516,7 +627,7 @@ section:not(.hero) > .lead {
   display: block;
   opacity: 0;
   pointer-events: none;
-  transition: opacity 320ms ease;
+  transition: opacity 180ms ease;
 }
 
 .hero-mascot.is-ready .hero-mascot-canvas {
@@ -531,10 +642,15 @@ section:not(.hero) > .lead {
   gap: 12px;
 }
 
-/* One button, and under it the fear answered (free for good) and the way in for TickTick users. */
+/* One button, and under it the fear answered. */
 .promise {
   margin-top: 20px;
   color: var(--muted-foreground);
+}
+
+.hero-demo .button.google {
+  justify-content: center;
+  padding-block: 12px;
 }
 
 .promise a {
@@ -668,28 +784,25 @@ section.chapter-left > .lead {
   gap: 2px;
   width: fit-content;
   max-width: 100%;
-  margin: 34px auto 0;
-  padding: 5px;
+  margin: calc(var(--air) * 2.8) auto 0;
   overflow-x: auto;
   scrollbar-width: none;
-  border-radius: 9999px;
-  border: 1px solid var(--line);
-  background: color-mix(in oklab, var(--foreground) 4%, transparent);
 }
 
 .fx-tabs [role="tab"] {
   position: relative;
+  isolation: isolate;
   flex: none;
   display: flex;
   align-items: center;
-  gap: 8px;
-  padding: 10px 16px;
+  gap: 7px;
+  padding: 8px 14px;
   border: 0;
   border-radius: 9999px;
   background: none;
   color: var(--muted-foreground);
   font: inherit;
-  font-size: 15px;
+  font-size: 14px;
   font-weight: 500;
   line-height: 1.3;
   cursor: pointer;
@@ -706,8 +819,8 @@ section.chapter-left > .lead {
   transition: opacity 160ms ease;
 }
 
-/* The app's own line icons (`src/lib/ui/icons.ts`' grid and stroke); Google's mark is filled. */
-.fx-tabs svg:not([fill]) {
+/* The app's own line icons (`src/lib/ui/icons.ts`' grid and stroke); Google's is its own mark, in its colours. */
+.fx-tabs svg:not(.mark) {
   fill: none;
   stroke: currentColor;
   stroke-width: 2;
@@ -733,14 +846,18 @@ section.chapter-left > .lead {
   outline-offset: -2px;
 }
 
-/* How long this tab still stays; the next one comes when it ends (`animationend`). */
+/* How long this tab still stays: light fills it from the left (owner 2026-12-20: a line crowded its name), and the next one
+   comes when it is full (`animationend`). */
+.auto.playing .fx-tabs [aria-selected="true"] {
+  overflow: hidden;
+}
+
 .auto.playing .fx-tabs [aria-selected="true"]::after {
   content: "";
   position: absolute;
-  inset: auto 16px 4px;
-  height: 2px;
-  border-radius: 2px;
-  background: var(--eyebrow);
+  inset: 0;
+  z-index: -1;
+  background: color-mix(in oklab, var(--foreground) 12%, transparent);
   transform-origin: left;
   animation: fx-fill var(--scene-ms, 6s) linear both;
 }
@@ -756,7 +873,7 @@ section.chapter-left > .lead {
   display: grid;
   align-items: center;
   height: 38px;
-  margin: 12px auto 0;
+  margin: 18px auto 0;
   color: color-mix(in oklab, var(--foreground) 42%, transparent);
   font-size: 18px;
 }
@@ -1092,14 +1209,47 @@ section.chapter-left > .lead {
   text-align: left;
 }
 
+@media (min-width: 900px) {
+  .migration-strip {
+    flex-wrap: nowrap;
+  }
+
+  .migration-strip .button {
+    flex: none;
+  }
+}
+
 .migration-strip p {
   font-size: 14px;
+  text-wrap: pretty; /* no last word alone on a line */
   color: var(--muted-foreground);
 }
 
 .migration-strip strong {
   color: var(--foreground);
   font-weight: 600;
+}
+
+.migration-strip svg {
+  display: inline-block;
+  margin-right: 6px;
+  vertical-align: -2px;
+}
+
+/* Its own line: another app, and no import. */
+.migration-strip p a {
+  display: block;
+  width: fit-content;
+  margin-top: 8px;
+  color: var(--foreground);
+  text-decoration: underline;
+  text-decoration-color: var(--line);
+  text-underline-offset: 4px;
+  white-space: nowrap;
+}
+
+.migration-strip p a:hover {
+  text-decoration-color: currentColor;
 }
 
 .maker-note {
@@ -1161,49 +1311,10 @@ section.chapter-left > .lead {
   color: var(--foreground);
 }
 
-/* The live demo (ADR 0042): the real app in a frame; the swatches are links into its hash (`#theme=<id>`). One
-   hand-written note on the frame's top edge invites a drag, its arrow into the sidebar's lists, where a task is dragged
-   from; its opacity pulses so the eye finds it. */
+/* The live demo (ADR 0042): the real app in a frame; the swatches are links into its hash (`#theme=<id>`). */
 
 .show {
   position: relative;
-}
-
-/* Beside the tabs, so the window keeps its place on the first screen. */
-.demo-hint-row {
-  position: absolute;
-  top: 10px;
-  right: 8px;
-  z-index: 2;
-}
-
-/* No room beside the tabs. */
-@media (max-width: 1160px) {
-  .demo-hint-row {
-    display: none;
-  }
-}
-
-.hero:has(.demo:is(.engaged, .lit)) .demo-hint {
-  opacity: 0;
-  animation: none;
-  transition: opacity 180ms ease;
-}
-
-.demo-hint {
-  display: flex;
-  align-items: flex-end;
-  gap: 6px;
-  font-family: "Shantell Sans Variable", "Comic Sans MS", cursive;
-  font-size: 15px;
-  color: var(--eyebrow);
-  animation: demo-pulse 2.4s ease-in-out infinite;
-}
-
-.demo-hint svg {
-  flex: none;
-  opacity: 0.6;
-  transform: translateY(14px);
 }
 
 @keyframes demo-pulse {
@@ -1216,16 +1327,6 @@ section.chapter-left > .lead {
   }
 }
 
-@media (prefers-reduced-motion: reduce) {
-  .demo-hint {
-    animation: none;
-  }
-}
-
-.demo-hint-row + .demo-stage {
-  margin-top: 18px;
-}
-
 /* The live demo stage: spans the window with enough side breathing room for the ambient perimeter glow and micro-stars
    while keeping the same calendar day count at every desktop breakpoint (`app/demo/view.ts`). `isolation: isolate`
    scopes the aura and stars behind `.demo` without affecting the sticky top bar. */
@@ -1234,9 +1335,9 @@ section.chapter-left > .lead {
   isolation: isolate;
   /* The app's window is 1200 x 750, scaled to this width (`features.ts`): as wide as the page allows while the whole of it
      is seen with its tabs and caption, and never too small to read. */
-  --width: min(100vw - 2 * clamp(24px, calc(12vw - 108px), 104px), max(760px, calc((100svh - 156px) * 1.6)));
+  --width: min(100vw - 2 * clamp(24px, calc(12vw - 108px), 104px), max(760px, calc((100svh - 138px) * 1.6)));
   width: var(--width);
-  margin-top: 24px;
+  margin-top: 14px;
   margin-inline: calc(50% - var(--width) / 2);
 }
 
@@ -1319,7 +1420,11 @@ section.chapter-left > .lead {
   width: 1920px;
   height: 104px;
   transform: translateX(-50%);
-  mask-image: linear-gradient(to bottom, transparent 0%, transparent 22%, #000 52%, #000 100%);
+  /* None between the tabs, where one reads as dirt. */
+  mask-image:
+    linear-gradient(to bottom, transparent 0%, transparent 22%, #000 52%, #000 100%),
+    linear-gradient(to right, #000 23%, transparent 25%, transparent 75%, #000 77%);
+  mask-composite: intersect;
 }
 
 .demo-stars-bottom {
@@ -1695,6 +1800,85 @@ section.chapter-left > .lead {
   }
 }
 
+/* Nothing on a playing window says it can be pressed (owner 2026-12-20): a white pill on its lower edge, and a note at the
+   visitor's own pointer over it. Both go once the app is theirs. */
+.demo-try {
+  position: absolute;
+  z-index: 3;
+  left: 50%;
+  bottom: -15px;
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  padding: 8px 16px 8px 13px;
+  border: 0;
+  border-radius: 9999px;
+  background: var(--primary);
+  color: var(--primary-foreground);
+  box-shadow: 0 6px 20px rgb(0 0 0 / 0.35);
+  font: inherit;
+  font-size: 13.5px;
+  font-weight: 600;
+  line-height: 1.2;
+  white-space: nowrap;
+  cursor: pointer;
+  transform: translateX(-50%);
+  transition:
+    opacity 220ms ease,
+    transform 220ms ease,
+    visibility 220ms;
+}
+
+.demo-try:focus-visible {
+  outline: 2px solid var(--foreground);
+  outline-offset: 2px;
+}
+
+.show.taken .demo-try,
+.demo:not(:has(iframe.on)) .demo-try {
+  visibility: hidden;
+  opacity: 0;
+  transform: translate(-50%, 8px);
+}
+
+@media (pointer: coarse) {
+  .demo-try {
+    display: none;
+  }
+}
+
+.demo-hand {
+  position: fixed;
+  z-index: 20;
+  left: 0;
+  top: 0;
+  pointer-events: none;
+}
+
+.demo-hand span {
+  display: block;
+  padding: 6px 11px;
+  border-radius: 9999px;
+  background: var(--primary);
+  color: var(--primary-foreground);
+  box-shadow: 0 4px 14px rgb(0 0 0 / 0.35);
+  font-size: 12.5px;
+  font-weight: 600;
+  line-height: 1.2;
+  white-space: nowrap;
+  opacity: 0;
+  transform: scale(0.8);
+  transform-origin: 0 0;
+  transition:
+    opacity 140ms ease,
+    transform 140ms ease;
+}
+
+.demo-hand.on span {
+  opacity: 1;
+  transform: none;
+}
+
 .demo iframe {
   position: absolute;
   left: 0;
@@ -1724,8 +1908,8 @@ section.chapter-left > .lead {
   object-position: 50% 0;
 }
 
-/* The second hand-written note, beside the season's theme at the end of the first row (owner 2026-12-19): its arrow points left
-   at the mascot, and it pulses like the demo's hint. */
+/* The page's hand-written note, beside the season's theme at the end of the first row (owner 2026-12-19): its arrow points left
+   at the mascot, and it pulses so the eye finds it. */
 .sw-hinted {
   position: relative;
 }
@@ -1978,31 +2162,22 @@ section.chapter-left > .lead {
   display: none;
 }
 
-/* The hero's pill: the offer for a visitor who came to buy, one click to the prices. */
+/* Beside the hero's button, its twin in outline (owner 2026-12-20: a link there left the row leaning to one side): the offer for
+   a visitor who came to buy, one click to the prices. */
 .offer-pill {
   display: inline-flex;
   align-items: center;
+  justify-content: center;
   gap: 8px;
-  margin-bottom: 22px;
-  padding: 6px 14px;
-  border: 1px solid var(--line);
-  border-radius: 9999px;
-  background: var(--surface);
-  color: var(--foreground);
-  font-size: 14px;
-  text-decoration: none;
+  padding: 12px 22px;
+  font-size: 15px;
+  font-weight: 400;
   font-variant-numeric: tabular-nums;
-  transition: border-color 120ms ease;
+  white-space: nowrap;
 }
 
-.offer-pill:hover,
-.offer-pill:focus-visible {
-  border-color: color-mix(in oklab, var(--foreground) 35%, transparent);
-}
-
-.offer-pill-then,
-.offer-pill-arrow {
-  color: var(--muted-foreground);
+.offer-pill b {
+  font-weight: 600;
 }
 
 .founding-offer {
@@ -2530,7 +2705,6 @@ body > footer:has(.site-footer-grid) {
    loads once it is nearly seen). The themes are the tiles of `#themes` here. */
 
 @media (max-width: 767px) {
-  .demo-hint-row,
   .swatch-hint,
   .swatches-head,
   .swatches {
@@ -2609,24 +2783,20 @@ body > footer:has(.site-footer-grid) {
     padding-top: 88px;
   }
 
-  .hero {
+
+  .hero:not(.hero-demo) {
     padding-top: 24px;
   }
 
   .hero-mascot {
     width: min(100%, 280px);
-    height: 152px;
+    height: 132px;
   }
 
   .hero-mascot-canvas {
     inset: -44px -20px;
     width: calc(100% + 40px);
     height: calc(100% + 88px);
-  }
-
-  .hero-mascot-fallback {
-    width: 92px;
-    height: 92px;
   }
 
   .actions {

@@ -45,10 +45,21 @@ export interface Router {
 
 /**
  * `home` is `/app/` for the app and `/app/demo` for the live demo (ADR 0042): the demo has one route, home, and
- * never writes a history entry, so its URL keeps the `#theme=` fragment the landing's swatches set.
+ * never writes a history entry, so its URL keeps the `#theme=` fragment the landing's swatches set. `pages`: a scene of it
+ * shows another page (the settings); it is held in memory, with no entry either.
  */
-export function createRouter(win: Win = window, home: "/app/" | "/app/demo" = "/app/"): Router {
+export function createRouter(win: Win = window, home: "/app/" | "/app/demo" = "/app/", pages = false): Router {
   if (home === "/app/demo") {
+    if (pages) {
+      let shown = $state.raw<Route>({ name: "home" });
+      return {
+        get route() {
+          return shown;
+        },
+        navigate: (r) => void (shown = r),
+        dispose() {},
+      };
+    }
     const only: Route = { name: "home" };
     return { route: only, navigate() {}, dispose() {} };
   }

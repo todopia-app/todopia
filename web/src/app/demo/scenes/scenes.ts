@@ -1,22 +1,26 @@
 import { create } from "@bufbuild/protobuf";
-import { AttachmentKind, AttachmentSchema, ScheduleKind, TaskSchema, TaskStatus, TemperatureUnit, UploadState, WeatherMode, type Task } from "../../../lib/core/pb/todopia/sync/v1/entities_pb";
-import type { Snapshot } from "../../../lib/core/pb/todopia/sync/v1/sync_pb";
+import { AttachmentKind, AttachmentSchema, EntityKind, ListKind, Op, ScheduleKind, TaskSchema, TaskStatus, TemperatureUnit, UploadState, WeatherMode, type List, type Task } from "../../../lib/core/pb/todopia/sync/v1/entities_pb";
+import { MutationSchema, type Mutation, type Snapshot } from "../../../lib/core/pb/todopia/sync/v1/sync_pb";
 import { uuidv7 } from "../../../lib/core/id";
+import type { Run, Summary } from "../../../lib/imports/client";
+import type { SyncEngine } from "../../../lib/sync";
 import { themeById } from "../../../lib/ui/themes/catalog";
 import { named, type Stage } from "./stage";
 
 // What each scene does, in the owner's order (2026-12-19). `from`: the calendar's left day, from today, so the same tasks
 // are in view on any day of the week. `ready` runs before the scene is shown.
 
-interface Scene {
+export interface Scene {
   from: number;
   /** The commands that need the server and are offered all the same (a cover's search). */
   offers?: readonly string[];
   weather?: () => unknown;
+  /** What the import's endpoints answer (`/api/import/…`); with it the settings can be opened. */
+  imports?: (path: string) => Promise<unknown>;
   seed?(s: Snapshot): void;
   ready?(s: Stage): Promise<void>;
   /** `mod`: the key on the visitor's keyboard. */
-  play(s: Stage, mod: string): Promise<void>;
+  play(s: Stage, mod: string, engine: SyncEngine): Promise<void>;
 }
 
 export const PICTURE_URL = "https://images.unsplash.com/photo-1653580978823-2f087049fa04?w=1600&h=900&fit=crop&q=80&fm=jpg";
@@ -76,6 +80,42 @@ function forecast() {
       }),
     ),
   };
+}
+
+/** The week that comes out of the visitor's TickTick: taken out of the seed, so what the preview counts is what arrives. */
+const backup: { lists: List[]; tasks: Task[] } = { lists: [], tasks: [] };
+
+/** An account with nothing in it yet; a backup holds no covers and no goals, so neither does what comes back. */
+function emptied(s: Snapshot) {
+  const inbox = s.lists.filter((l) => l.kind === ListKind.INBOX);
+  backup.lists = s.lists.filter((l) => l.kind !== ListKind.INBOX);
+  backup.tasks = s.tasks.map((t) => create(TaskSchema, { ...t, cover: undefined, goalId: "", goalSortKey: "" }));
+  Object.assign(s, { lists: inbox, tasks: [], goals: [], goalCheckins: [], calendarAccounts: [], externalCalendars: [], externalEvents: [] });
+}
+
+function summary(): Summary {
+  const is = (status: TaskStatus) => backup.tasks.filter((t) => !t.parentTaskId && t.status === status).length;
+  return {
+    rows: backup.tasks.length,
+    already_imported: 0,
+    watermark: "",
+    lists: backup.lists.map((l) => ({ name: l.name, parent: "", merged: false })),
+    tags: [],
+    tasks: { open: is(TaskStatus.TODO) + is(TaskStatus.BACKLOG), done: is(TaskStatus.DONE), wont_do: 0, notes: 0, subtasks: backup.tasks.filter((t) => t.parentTaskId).length, checklist_items: 0 },
+    skips: [],
+    changes: [],
+    dropped: {},
+    unknown_columns: [],
+  };
+}
+
+const imported = (): Run => ({ id: uuidv7(), source: "ticktick", started_at: new Date().toISOString(), finished_at: new Date().toISOString(), undone_at: null, summary: summary() });
+
+/** The server resets the devices after an import; here the rows come in at once, parents first. */
+function arrive(engine: SyncEngine) {
+  const row = (id: string, entity: EntityKind, patch: Mutation["patch"]) => create(MutationSchema, { clientMutId: uuidv7(), id, entity, op: Op.CREATE, patch });
+  const tasks = [...backup.tasks].sort((a, b) => Number(!!a.parentTaskId) - Number(!!b.parentTaskId));
+  engine.mutate([...backup.lists.map((l) => row(l.id, EntityKind.LIST, { case: "list", value: l })), ...tasks.map((t) => row(t.id, EntityKind.TASK, { case: "task", value: t }))]);
 }
 
 /** The theme the scene puts on: the landing names the season's (`src/landing/season.ts`). */
@@ -206,10 +246,11 @@ export const SCENES = {
       s.step(0);
       await s.wait(100);
       s.zoom({ x: (days[1]!.right + days[2]!.right) / 2, y: 0 }, 2.4, 400);
-      await s.glide(days[1]!.x + days[1]!.width / 2, days[1]!.y + 3, 850);
+      // The tip on the mark's last pixel, under the degree sign: the arrow hangs beside the number and above its note.
+      await s.glide(days[1]!.right - 1, days[1]!.y + 7, 850);
       await s.wait(1250);
       s.step(1);
-      await s.glide(days[2]!.x + days[2]!.width / 2, days[2]!.y + 3, 550);
+      await s.glide(days[2]!.right - 1, days[2]!.y + 7, 550);
       await s.wait(1150);
       s.step(2);
       s.zoom();
@@ -320,7 +361,7 @@ export const SCENES = {
     },
   },
 
-  // The hook (owner 2026-12-19): ⌘K and the whole app has a new look within three seconds; then a day picked by its date,
+  // ⌘K and the whole app has a new look within three seconds; then a day picked by its date,
   // deleted, and back.
   shortcuts: {
     from: -1,
@@ -380,6 +421,57 @@ export const SCENES = {
       s.key("Escape");
       await s.away(700);
       await s.wait(1000);
+    },
+  },
+
+  // An empty account, the backup dropped on the import, and the week is there.
+  ticktick: {
+    from: -1,
+    offers: ["import.open"],
+    seed: emptied,
+    async imports(path) {
+      if (path.endsWith("/runs")) return { runs: [] };
+      await new Promise((done) => setTimeout(done, 420));
+      return path.endsWith("/preview") ? summary() : imported();
+    },
+    async ready(s) {
+      s.key("k", { mod: true });
+      await s.see(() => document.querySelector("[role=dialog] input, [role=combobox]"));
+      await s.type("import from ticktick", 0);
+      await s.see(() => named('[role=option][aria-selected="true"]', "Import from TickTick…"));
+      s.key("Enter");
+      await s.see(() => named("button", "Choose file…"));
+    },
+    async play(s, _mod, engine) {
+      s.step(0);
+      const zone = (await s.see(() => named("button", "Choose file…"))).getBoundingClientRect();
+      const file = new File(["backup"], "TickTick-backup.csv", { type: "text/csv" });
+      s.carry(file.name);
+      await s.wait(250);
+      s.zoom(zone, 1.6, 520);
+      await s.glide(zone.x + zone.width * 0.42, zone.y + zone.height * 0.45, 950);
+      s.file("dragover", file);
+      await s.wait(420);
+      s.file("drop", file);
+      s.carry();
+      // The preview's own button: the settings' nav has an Import too.
+      const go = await s.see(() => named("button", "Choose another file")?.parentElement?.querySelector("button"));
+      // A phone looks at the beginning of the lines, the Import under them.
+      s.zoom(zone, 1.6, 340, go.getBoundingClientRect().x + 165);
+      s.step(1);
+      await s.wait(1500);
+      await s.click(go, { ms: 550 });
+      await s.see(() => named("h4", "Imported"));
+      await s.wait(750);
+      s.step(2);
+      s.zoom();
+      s.look(430);
+      s.key("Escape");
+      await s.glide(innerWidth * 0.6, innerHeight + 40, 450);
+      arrive(engine);
+      await s.wait(1900);
+      await s.away(100);
+      await s.wait(300);
     },
   },
 } satisfies Record<string, Scene> as Record<string, Scene>;

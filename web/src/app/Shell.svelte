@@ -109,7 +109,7 @@
     demo?: boolean;
     /** A demo that plays a scene for the landing's Features (`app/demo/scenes`): `offers` names the commands that need the
      *  server and are there all the same: the scene answers their requests itself; `attachments` is where its pictures come from. */
-    scene?: { offers: readonly string[]; attachments: AttachmentsEnv };
+    scene?: { offers: readonly string[]; attachments: AttachmentsEnv; pages?: boolean };
     /** The left day the calendar opens on (the demo's week, owner 2026-11-26); absent: today, or its week in Week. */
     calendarOpenOn?: (today: number, days: number) => number;
   } = $props();
@@ -130,7 +130,7 @@
   // A mount that starts on a plan's checkout never opens the welcome tour by itself: it would flash before the paywall
   // and come back after it.
   const startedOnPlan = pendingPlan !== null;
-  const router = createRouter(window, isDemo ? "/app/demo" : "/app/");
+  const router = createRouter(window, isDemo ? "/app/demo" : "/app/", staged?.pages);
   onDestroy(router.dispose);
   if (location.search) history.replaceState(history.state, "", location.pathname + location.hash);
   // A consent request remembered before the sign-in (`connect-intent.ts`, AI assistants spec §1.2) opens its route, once.

@@ -268,6 +268,12 @@ for (const [scene, left] of Object.entries({
     await expect(p.locator("html")).toHaveAttribute("data-theme", "christmas");
   },
   google: (p: Page) => expect(calendar(p).getByText("School concert")).toBeVisible(),
+  // What the preview counted is what came in, and the settings are closed over it.
+  ticktick: async (p: Page) => {
+    await expect(card(p, "Team meeting")).toBeVisible();
+    await expect(p.getByRole("button", { name: "Prepare the presentation" }).first()).toBeVisible();
+    await expect(p.getByRole("dialog")).toHaveCount(0);
+  },
 })) {
   test(`the ${scene} scene plays to its end, with nothing sent to the server`, async ({ page }) => {
     test.setTimeout(60_000);

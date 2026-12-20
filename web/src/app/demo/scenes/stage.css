@@ -69,3 +69,29 @@
     0 1px 0 #2f8f61,
     0 8px 30px rgb(60 220 150 / 0.6);
 }
+
+/* The file it carries: a name on a small card, as the desktop shows one on the way. */
+.scene-file {
+  position: absolute;
+  left: 18px;
+  top: 20px;
+  padding: 9px 13px 9px 34px;
+  border: 1px solid rgb(255 255 255 / 0.16);
+  border-radius: 10px;
+  background: #26272b;
+  box-shadow: 0 10px 30px rgb(0 0 0 / 0.45);
+  color: #f2f2f2;
+  font: 500 13px/1.2 "Inter Variable", ui-sans-serif, system-ui, sans-serif;
+  white-space: nowrap;
+}
+
+.scene-file::before {
+  content: "";
+  position: absolute;
+  left: 12px;
+  top: 8px;
+  width: 13px;
+  height: 16px;
+  border-radius: 2px 5px 2px 2px;
+  background: linear-gradient(#4772fa 0 0) 3px 6px / 7px 1.5px no-repeat, linear-gradient(#4772fa 0 0) 3px 10px / 7px 1.5px no-repeat, #f2f2f2;
+}

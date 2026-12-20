@@ -28,5 +28,5 @@ export async function mountDemo(target: HTMLElement): Promise<void> {
   const engine = createSyncEngine({ workspaceId: DEMO_WORKSPACE_ID, baseUrl: "", local: { snapshot } });
   await engine.start();
   mount(DemoApp, { target, props: { engine, scene } });
-  scene?.begin();
+  scene?.begin(engine);
 }

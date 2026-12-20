@@ -1,8 +1,9 @@
 import type { Snapshot } from "../../../lib/core/pb/todopia/sync/v1/sync_pb";
 import { isApplePlatform } from "../../../lib/commands/keymap";
 import type { AttachmentsEnv } from "../../../lib/model/attachments.svelte";
+import type { SyncEngine } from "../../../lib/sync";
 import photos from "./photos.json";
-import { PICTURE_URL, SCENES } from "./scenes";
+import { PICTURE_URL, SCENES, type Scene } from "./scenes";
 import { createStage, Stopped } from "./stage";
 
 // The scenes of the landing's Features (owner 2026-12-19): `/app/demo#scene=<id>` is the live demo with a seed of its own,
@@ -12,10 +13,11 @@ import { createStage, Stopped } from "./stage";
 export interface DemoScene {
   /** The calendar's left day, from today. */
   from: number;
-  shell: { offers: readonly string[]; attachments: AttachmentsEnv };
+  /** `pages`: the scene shows another page of the app, the settings. */
+  shell: { offers: readonly string[]; attachments: AttachmentsEnv; pages?: boolean };
   seed(snapshot: Snapshot): void;
   /** The app is mounted: answers for the server, sets the view and waits for `play`. */
-  begin(): void;
+  begin(engine: SyncEngine): void;
 }
 
 /** No device storage in the demo: its one picture is named by its address, not kept. */
@@ -40,29 +42,32 @@ const pictures: AttachmentsEnv = {
 const json = (body: unknown) => new Response(JSON.stringify(body), { headers: { "Content-Type": "application/json" } });
 
 /** What the server would say: the demo sends it nothing. */
-function answer(url: URL, weather: (() => unknown) | undefined): Response {
+async function answer(url: URL, scene: Scene, playing: boolean): Promise<Response> {
   if (url.pathname === "/api/covers/unsplash/search") return json({ photos: url.searchParams.get("q") ? photos.pizza : photos.first, total_pages: 1 });
   if (url.pathname === "/api/covers/unsplash/use") return new Response(null, { status: 204 });
-  if (url.pathname === "/api/weather/forecast" && weather) return json(weather());
+  if (url.pathname === "/api/weather/forecast" && scene.weather) return json(scene.weather());
+  // An import is the scene's own only: a file of the visitor's is never answered as if it were read.
+  const imported = playing ? await scene.imports?.(url.pathname) : undefined;
+  if (imported) return json(imported);
   return new Response(null, { status: 503 });
 }
 
 export function openScene(id: string): DemoScene | undefined {
-  const scene = Object.hasOwn(SCENES, id) ? SCENES[id as keyof typeof SCENES] : undefined;
+  const scene: Scene | undefined = Object.hasOwn(SCENES, id) ? SCENES[id as keyof typeof SCENES] : undefined;
   if (!scene) return undefined;
+  const stop = new AbortController();
   const network = window.fetch.bind(window);
   window.fetch = async (input, init) => {
     const url = new URL(input instanceof Request ? input.url : input, location.href);
-    return url.origin === location.origin && url.pathname.startsWith("/api/") ? answer(url, scene.weather) : network(input, init);
+    return url.origin === location.origin && url.pathname.startsWith("/api/") ? answer(url, scene, !stop.signal.aborted) : network(input, init);
   };
   const tell = (message: object) => parent.postMessage({ scene: id, ...message }, location.origin);
 
   return {
     from: scene.from,
-    shell: { offers: scene.offers ?? [], attachments: pictures },
+    shell: { offers: scene.offers ?? [], attachments: pictures, pages: scene.imports !== undefined },
     seed: (snapshot) => scene.seed?.(snapshot),
-    begin() {
-      const stop = new AbortController();
+    begin(engine) {
       const apple = isApplePlatform();
       const stage = createStage({ signal: stop.signal, apple, onlook: (x) => tell({ look: x }), onzoom: (zoom) => tell({ zoom }), onstep: (step) => tell({ step }), onclosing: () => tell({ closing: true }) });
       let playing = false;
@@ -72,7 +77,7 @@ export function openScene(id: string): DemoScene | undefined {
         if (e.data === "stop") stop.abort();
         if (e.data !== "play" || playing) return;
         playing = true;
-        scene.play(stage, apple ? "⌘" : "Ctrl").then(
+        scene.play(stage, apple ? "⌘" : "Ctrl", engine).then(
           () => tell({ done: true }),
           (err: unknown) => {
             if (err instanceof Stopped) return;
@@ -94,6 +99,8 @@ export function openScene(id: string): DemoScene | undefined {
       const { AudioContext } = window;
       Object.assign(window, { AudioContext: undefined });
       stop.signal.addEventListener("abort", () => Object.assign(window, { AudioContext }));
+      // The landing writes "Click to try" beside the visitor's pointer.
+      window.addEventListener("mousemove", (e) => e.isTrusted && !stop.signal.aborted && tell({ hand: [e.clientX, e.clientY] }), { capture: true });
       // The visitor's pointer passes over a scene without a trace; a press takes the app, and works.
       for (const type of ["pointermove", "pointerover", "pointerout", "pointerenter", "pointerleave", "mousemove", "mouseover", "mouseout", "mouseenter", "mouseleave"]) {
         window.addEventListener(type, (e) => e.isTrusted && playing && !stop.signal.aborted && e.stopImmediatePropagation(), { capture: true });

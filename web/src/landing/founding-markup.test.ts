@@ -52,8 +52,8 @@ describe("the landing's founding offer", () => {
 
   it("the live copy: the pill and the seats count the founders, the CTAs buy (billing spec §5.7)", () => {
     expect(html).not.toMatch(/free during the beta|free in the beta|Opens at launch/);
-    const pill = html.match(/<a class="offer-pill"[\s\S]*?<\/a>/)![0];
-    expect(pill.replace(/<[^>]*>/g, "").replace(/→/g, "").replace(/\s+/g, " ").trim()).toBe("Lifetime Pro $49 · 25 left · then $59");
+    const pill = html.match(/<a class="button outline offer-pill"[\s\S]*?<\/a>/)![0];
+    expect(pill.replace(/<[^>]*>/g, "").replace(/→/g, "").replace(/\s+/g, " ").trim()).toBe("Lifetime Pro $49 · 25 left");
     const left = /<p class="founding-left">([\s\S]*?)<\/p>/.exec(html);
     expect(cap(left, 1).replace(/<[^>]*>/g, "")).toBe("25 of 25 left at $49");
     expect(html).toMatch(/<p class="founding-why" data-founding-why>Be one of the first <span data-founding="per-tier">25<\/span>.<\/p>/);
@@ -74,7 +74,7 @@ describe("the landing's founding offer", () => {
     expect(html).toMatch(/<a href="\/app\/signup\?plan=pro-monthly">\$5\.99 monthly<\/a>/);
     expect(text).toContain("After 14 days nothing is deleted: your tasks stay readable and exportable until you choose a plan.");
     expect(text).toContain("Prices in USD. Sales tax is added at checkout where it applies.");
-    expect(text.match(/Free for 14 days, no card\./g)).toHaveLength(2);
+    expect(text.match(/Free for 14 days, no card/g)).toHaveLength(2);
     // Five years of Pro yearly in "The maths".
     expect(html).toMatch(/<dt>todopia Pro yearly, 5 years<\/dt><dd>\$240<\/dd>/);
     for (const name of ["description", "og:description"]) {
@@ -159,7 +159,7 @@ describe("the landing's founding offer", () => {
   });
 
   it("the pill links to the pricing", () => {
-    const pill = tags("data-founding-offer").find((t) => /class="offer-pill"/.test(t));
+    const pill = tags("data-founding-offer").find((t) => /class="[^"]*\boffer-pill"/.test(t));
     expect(pill).toBeDefined();
     expect(attrOf(pill!, "href")).toBe("#pricing");
   });

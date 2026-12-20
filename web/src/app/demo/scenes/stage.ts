@@ -286,6 +286,19 @@ export function createStage({ signal, apple, onlook, onzoom, onstep, onclosing }
       }
     },
 
+    /** Takes a file along under the pointer, as a drag from the desktop; with no name it is gone. */
+    carry(name?: string) {
+      cursor.querySelector(".scene-file")?.remove();
+      if (name) cursor.append(Object.assign(document.createElement("div"), { className: "scene-file", textContent: name }));
+    },
+
+    /** The carried file over what is under the pointer (`dragover`), let go there (`drop`). */
+    file(type: "dragover" | "drop", file: File) {
+      const dataTransfer = new DataTransfer();
+      dataTransfer.items.add(file);
+      target().dispatchEvent(new DragEvent(type, { bubbles: true, cancelable: true, composed: true, clientX: at.x, clientY: at.y, dataTransfer }));
+    },
+
     caps(...caps: string[]) {
       if (caps.length) keys.replaceChildren(...caps.map((c) => Object.assign(document.createElement("kbd"), { textContent: c })));
       keys.classList.toggle("on", caps.length > 0);

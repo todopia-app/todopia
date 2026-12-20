@@ -1,7 +1,7 @@
 // The live demo under the hero (owner 2026-12-19: one window, in place of an idle demo and a Features block below): the
 // real app, which first shows what it can do and then is the visitor's. Each tab frames the demo playing one scene
-// (`/app/demo#scene=<id>`, `src/app/demo/scenes`). The tabs go on by themselves while half the window is on the screen,
-// a pointer resting on it or not, one after another with no pause. A tab the visitor picks stays and plays again: the page glides to the
+// (`/app/demo#scene=<id>`, `src/app/demo/scenes`). The tabs go on by themselves while a quarter of the window is on the screen,
+// a pointer resting on it or not, one after another with no pause. A tab the visitor picks plays at once, and the show goes on from it: the page glides to the
 // tabs and the whole window, and its bezel lights up, until Esc, a press elsewhere or the window off the screen. A press in the
 // app stops the scene and works at once; from then on it is an ordinary demo (`demo-frame.ts`), until a tab is picked. So does
 // a theme's swatch, and the scenes after it play in that theme. With reduced motion nothing plays; the app stands ready.
@@ -12,8 +12,8 @@ import { themeToShow } from "./season";
 import { settleOn } from "./settle";
 import { whenStill } from "./still";
 
-/** The tabs in their order, and how long each scene plays, a moment over: the line under its tab, whose end brings the next one. */
-const SCENES = { shortcuts: 9850, covers: 8550, plan: 12_200, goals: 10_100, weather: 7750, tasks: 10_500, google: 8750 };
+/** The tabs in their order, and how long each scene plays, a moment over: the light that fills its tab, whose end brings the next one. */
+const SCENES = { plan: 12_200, goals: 10_100, shortcuts: 9850, covers: 8550, weather: 7750, tasks: 10_500, google: 8750, ticktick: 9000 };
 type SceneId = keyof typeof SCENES;
 const ORDER = Object.keys(SCENES) as SceneId[];
 const isScene = (id: string | undefined): id is SceneId => id !== undefined && Object.hasOwn(SCENES, id);
@@ -21,6 +21,8 @@ const isScene = (id: string | undefined): id is SceneId => id !== undefined && O
 /** The app's window in the stage: scaled to the stage's width, never below what can be read (a phone follows the pointer). */
 const APP = { width: 1200, height: 750 };
 const MIN_SCALE = 0.62;
+/** With this much of the window seen the scenes play: the first screen of a laptop shows a little more. */
+const SEEN = 0.25;
 /** This many presses in the demo, and the visitor likes it: Start free lights up, once a visit. */
 const LIKES = 3;
 /** The keys that scroll a page, by how much of its height: the app in the stage never keeps them from the page. */
@@ -48,6 +50,8 @@ interface Said {
   zoom?: Zoom | null;
   key?: string;
   step?: number;
+  /** The visitor's own pointer over the app, in its pixels. */
+  hand?: [x: number, y: number];
 }
 
 const root = document.querySelector<HTMLElement>("[data-features]");
@@ -63,7 +67,6 @@ if (root && stage) {
   const dark = window.matchMedia("(prefers-color-scheme: dark)");
 
   let current: SceneId = ORDER[0]!;
-  let auto = true;
   let visible = false;
   /** The app is the visitor's: no scene plays until a tab is picked. */
   let taken = false;
@@ -184,7 +187,7 @@ if (root && stage) {
   const play = () => {
     if (!waiting || !visible || taken || calm.matches) return;
     waiting = false;
-    past = { scene: false, line: !auto };
+    past = { scene: false, line: false };
     root.style.setProperty("--scene-ms", `${SCENES[current]}ms`);
     home = document.activeElement;
     root.classList.add("playing");
@@ -227,14 +230,36 @@ if (root && stage) {
   /** The scene stops where it is; the app goes on as an ordinary demo. */
   const take = () => {
     taken = true;
-    auto = false;
     held = false;
     coming?.remove();
     coming = undefined;
     root.classList.remove("auto", "playing");
+    root.classList.add("taken");
+    point();
     tell(shown, "stop");
     caption("yours");
   };
+  // "Click to try" beside the visitor's pointer while a scene plays under it (owner 2026-12-20): it looks like a video.
+  const note = document.createElement("div");
+  note.className = "demo-hand";
+  note.ariaHidden = "true";
+  note.append(Object.assign(document.createElement("span"), { textContent: "Click to try" }));
+  document.body.append(note);
+  /** Puts the note beside the pointer at `hand` in the app; with none it goes. */
+  const point = (hand?: [x: number, y: number]) => {
+    note.classList.toggle("on", !!hand);
+    if (!hand || !shown) return;
+    const r = shown.getBoundingClientRect();
+    const x = r.left + (hand[0] * r.width) / APP.width + 16;
+    note.style.transform = `translate(${Math.min(x, window.innerWidth - note.offsetWidth - 8)}px, ${r.top + (hand[1] * r.height) / APP.height + 20}px)`;
+  };
+  stage.addEventListener("pointerleave", () => point());
+  box.querySelector(".demo-try")?.addEventListener("click", () => {
+    take();
+    zoom(null);
+    shown?.focus({ preventScroll: true });
+    focus();
+  });
   let acts = 0;
   const hands = demoHands(box, {
     taken: take,
@@ -258,9 +283,9 @@ if (root && stage) {
   );
 
   const pick = (id: SceneId) => {
-    auto = false;
     taken = false;
-    root.classList.remove("auto", "playing");
+    root.classList.remove("playing", "taken");
+    root.classList.toggle("auto", !calm.matches);
     hands.engage(false);
     select(id);
     rested = true;
@@ -270,9 +295,9 @@ if (root && stage) {
     focus();
   };
 
-  /** The scene after this one: the same for a picked tab. */
-  const following = () => (auto ? ORDER[(ORDER.indexOf(current) + 1) % ORDER.length]! : current);
-  /** What of the scene on the stage is over: the scene, and the line under its tab. Both, and the next one is there at once. */
+  /** The scene after this one, a picked one too (owner 2026-12-20: its tab fills as any). */
+  const following = () => ORDER[(ORDER.indexOf(current) + 1) % ORDER.length]!;
+  /** What of the scene on the stage is over: the scene, and the light filling its tab. Both, and the next one is there at once. */
   let past = { scene: false, line: false };
   const ended = () => {
     if (taken || !past.scene || !past.line) return;
@@ -325,6 +350,7 @@ if (root && stage) {
       }
       if (e.data.key) keyed(e.data.key);
       if (e.data.step !== undefined) caption(current, e.data.step);
+      if (e.data.hand && !taken) point(e.data.hand);
     }
   });
   /** A key the visitor pressed while the scene held the focus: it is the page's. */
@@ -385,13 +411,13 @@ if (root && stage) {
   new IntersectionObserver(
     (entries) => {
       const entry = entries.at(-1);
-      visible = !!entry && entry.intersectionRatio >= 0.5;
+      visible = !!entry && entry.intersectionRatio >= SEEN;
       if (!entry?.isIntersecting) light(false);
       if (!visible) return;
       go();
       play();
       if (held) advance();
     },
-    { threshold: [0, 0.5] },
+    { threshold: [0, SEEN] },
   ).observe(stage);
 }

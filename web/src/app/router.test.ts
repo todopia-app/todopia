@@ -199,6 +199,16 @@ describe("createRouter", () => {
 });
 
 describe("createRouter on the demo (ADR 0042)", () => {
+  it("shows a page for a scene that needs one, with no history entry", () => {
+    const f = fakeWindow("/app/demo");
+    const r = createRouter(f.win, "/app/demo", true);
+    r.navigate({ name: "settings", section: "import" });
+    expect(r.route).toEqual({ name: "settings", section: "import" });
+    r.navigate({ name: "home" });
+    expect(r.route).toEqual({ name: "home" });
+    expect(f.entries).toEqual([{ state: null, path: "/app/demo", search: "" }]);
+  });
+
   it("keeps /app/demo as its home and touches no history entry (the hash stays)", () => {
     const f = fakeWindow("/app/demo");
     const r = createRouter(f.win, "/app/demo");

@@ -30,10 +30,10 @@ test("the landing frames the live demo and lazily mounts the 3D hero mascot", as
   page.on("pageerror", (e) => errors.push(String(e)));
 
   await page.goto("/");
-  await expect(page.getByRole("heading", { level: 1, name: "Your to-do list, finally on your calendar" })).toBeVisible();
+  await expect(page.getByRole("heading", { level: 1, name: "Your to-do list, on a calendar" })).toBeVisible();
   const frame = page.locator('iframe[name="demo"]');
   await expect(frame).toBeVisible();
-  await expect(frame).toHaveAttribute("src", /^\/app\/demo#scene=shortcuts&theme=/);
+  await expect(frame).toHaveAttribute("src", /^\/app\/demo#scene=plan&theme=/);
   await expect(page.frameLocator('iframe[name="demo"]').getByRole("region", { name: "Calendar" })).toBeVisible();
 
   // Only the lightweight landing loader script is in the HTML (beside the structured data, which never runs); the
@@ -454,9 +454,22 @@ for (const [device, size] of [
     await page.goto("/");
     const hero = page.locator("section.hero");
     await expect(hero.getByRole("link", { name: "Continue with Google" })).toBeInViewport();
-    await expect(hero.getByText("Free for 14 days, no card.")).toBeInViewport();
+    await expect(hero.getByText("Free for 14 days, no card")).toBeInViewport();
   });
 }
+
+// Owner 2026-12-20: the first screen shows the product itself, playing, and the mascot stands where its picture stood.
+test("the demo plays in a laptop's first screen, and the mascot comes alive in place", async ({ page }) => {
+  await page.setViewportSize({ width: 1280, height: 720 });
+  await page.goto("/");
+  const mascot = page.locator("[data-hero-mascot]");
+  const [box, still] = [(await mascot.boundingBox())!, (await mascot.locator("img").boundingBox())!];
+  // The picture is the mascot at rest in a square as high as its box: drawn smaller or larger, the change jumps.
+  expect(Math.abs(still.height - box.height)).toBeLessThanOrEqual(1);
+  expect(Math.abs(still.width - box.height)).toBeLessThanOrEqual(1);
+  await expect(page.locator("[data-features]")).toHaveClass(/\bplaying\b/, { timeout: 20000 });
+  expect(await page.evaluate(() => window.scrollY)).toBe(0);
+});
 
 test("the top bar's Start free stays on screen and the FAQ opens an answer", async ({ page }) => {
   await page.setViewportSize({ width: 1440, height: 900 });
@@ -487,7 +500,7 @@ test("the pill leads to a lifetime-first pricing section; with billing off the l
   await page.route("**/api/billing/offer", (r) => r.fulfill({ status: 404, json: { error: "not_found" } }));
   await page.goto("/");
   await asked;
-  const pill = page.locator(".hero").getByRole("link", { name: "Lifetime Pro $49 · 25 left · then $59" });
+  const pill = page.locator(".hero").getByRole("link", { name: "Lifetime Pro $49 · 25 left" });
   await expect(pill).toHaveAttribute("href", "#pricing");
   await pill.click();
 
@@ -506,7 +519,7 @@ test("the founding block fills from the server's offer", async ({ page }) => {
   await page.setViewportSize({ width: 1440, height: 900 });
   await page.route("**/api/billing/offer", (r) => r.fulfill({ json: offerAt(57) }));
   await page.goto("/");
-  await expect(page.locator(".hero").getByRole("link", { name: "Lifetime Pro $69 · 18 left · then $79" })).toBeVisible();
+  await expect(page.locator(".hero").getByRole("link", { name: "Lifetime Pro $69 · 18 left" })).toBeVisible();
   const pricing = page.locator("#pricing");
   await expect(pricing.getByRole("heading", { level: 2, name: "$69 once. The price goes up $10 every 25 sales" })).toBeAttached();
   await expect(pricing.locator(".founding-left")).toHaveText("18 of 25 left at $69");
@@ -631,13 +644,13 @@ test("the theme tiles show on a phone only, in place of the swatches; a tile ope
   await expect(page).toHaveURL(/\/app\/demo#theme=christmas$/);
 });
 
-test("the demo's tabs: the live app plays the picked one, which stays, and a press in the app makes it the visitor's at once", async ({ page }) => {
+test("the demo's tabs: the live app plays the picked one and goes on from it, and a press in the app makes it the visitor's at once", async ({ page }) => {
   await page.setViewportSize({ width: 1440, height: 900 });
   await page.goto("/");
   const features = page.locator("[data-features]");
   const tab = (name: string) => features.getByRole("tab", { name, exact: true });
   const stage = features.locator("[data-stage]");
-  await expect(features.getByRole("tab")).toHaveText(["Shortcuts", "Covers", "Plan", "Goals", "Weather", "Tasks", "Google Calendar"]);
+  await expect(features.getByRole("tab")).toHaveText(["Plan", "Goals", "Shortcuts", "Covers", "Weather", "Tasks", "Google Calendar", "TickTick import"]);
   await stage.evaluate((el) => el.scrollIntoView({ block: "center", behavior: "instant" }));
 
   // A picked tab brings the whole window into view, its tabs with it, and lights it until Esc.
@@ -651,6 +664,8 @@ test("the demo's tabs: the live app plays the picked one, which stays, and a pre
   await expect(features.locator("[data-caption=goals]")).toBeVisible();
   // One step of it is lit, and the light goes on with the scene.
   await expect(features.locator("[data-caption=goals] .now")).toHaveText("Reach a milestone.", { timeout: 15000 });
+  // Its tab fills as when the show goes on by itself.
+  expect(await tab("Goals").evaluate((el) => el.getAnimations({ subtree: true }).some((a) => a instanceof CSSAnimation && a.playState === "running"))).toBe(true);
   const app = stage.frameLocator("iframe.on");
   await expect(app.getByRole("heading", { name: "Read 24 books" })).toBeVisible({ timeout: 15000 });
 
@@ -683,7 +698,7 @@ test("the demo's tabs: the live app plays the picked one, which stays, and a pre
   await page.getByRole("link", { name: "Forest", exact: true }).click();
   await expect(app.locator("html")).toHaveAttribute("data-theme", "forest");
   await tab("Covers").click();
-  await expect(stage.locator("iframe.on")).toHaveAttribute("src", /scene=covers&theme=forest$/, { timeout: 15000 });
+  await expect(stage.locator("iframe.on")).toHaveAttribute("src", /scene=covers&theme=forest(&|$)/, { timeout: 15000 });
   await expect(page.locator("#features").getByRole("link", { name: "See how" })).toHaveAttribute("href", "/ai");
 });
 
@@ -693,21 +708,21 @@ test("the demo's tabs go on by themselves on the screen, never scroll the page, 
   await page.goto("/");
   const tab = (name: string) => page.locator("[data-features]").getByRole("tab", { name, exact: true });
   const centre = () => page.locator("[data-stage]").evaluate((el) => el.scrollIntoView({ block: "center", behavior: "instant" }));
-  await expect(tab("Shortcuts")).toHaveAttribute("aria-selected", "true");
+  await expect(tab("Plan")).toHaveAttribute("aria-selected", "true");
   await centre();
   // A pointer that only rests on the window holds nothing.
   await page.mouse.move(720, 450);
   const y = await page.evaluate(() => window.scrollY);
-  await expect(tab("Covers")).toHaveAttribute("aria-selected", "true", { timeout: 30_000 });
+  await expect(tab("Goals")).toHaveAttribute("aria-selected", "true", { timeout: 30_000 });
   expect(await page.evaluate(() => window.scrollY)).toBe(y);
 
   await page.emulateMedia({ reducedMotion: "reduce" });
   await page.reload();
   await centre();
   await expect(page.locator("[data-stage] iframe.on")).toBeAttached({ timeout: 15000 });
-  await page.waitForTimeout(6000); // longer than the first scene takes to change the theme
-  await expect(page.frameLocator("[data-stage] iframe.on").locator("html")).toHaveAttribute("data-theme", /^(light|dark)$/);
-  await expect(tab("Shortcuts")).toHaveAttribute("aria-selected", "true");
+  await page.waitForTimeout(6000); // long enough for a scene to have begun
+  await expect(page.locator("[data-features]")).not.toHaveClass(/\bplaying\b/);
+  await expect(tab("Plan")).toHaveAttribute("aria-selected", "true");
 });
 
 // Owner 2026-12-19: the page wears the theme the visitor picked (`src/landing/wear.ts`), until the next visit.
@@ -743,7 +758,7 @@ test("in spring the note points at Sakura, and the demo's scene shows it", async
   const swatches = page.getByRole("list", { name: "Themes: try one in the demo" });
   await expect(swatches.getByRole("link", { name: "Christmas" })).toHaveCount(1);
   await expect(swatches.getByRole("link", { name: "Sakura" })).toHaveCount(1);
-  await expect(page.locator('[data-stage] iframe[data-scene="shortcuts"]')).toHaveAttribute("src", /[#&]to=blossom(&|$)/);
+  await expect(page.locator('[data-stage] iframe[data-scene="plan"]')).toHaveAttribute("src", /[#&]to=blossom(&|$)/);
 });
 
 // Owner 2026-12-19: the demo has the whole height of the window; the way to sign up comes back below it.
@@ -925,6 +940,32 @@ test("the demo settles in the middle of the window when the visitor scrolls to i
   await page.mouse.wheel(0, 300);
   await page.waitForTimeout(1200);
   expect(await page.evaluate(() => window.scrollY)).toBeGreaterThanOrEqual(y + 290);
+});
+
+// Owner 2026-12-20: a playing demo looks like a video, so it says it is none, on its edge and at the visitor's pointer.
+test("a playing demo says it can be tried until it is the visitor's; a picked tab says it again", async ({ page }) => {
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await page.goto("/");
+  const show = page.locator("[data-features]");
+  const pill = show.getByRole("button", { name: "Not a video. Click to try" });
+  const note = page.locator(".demo-hand");
+  await show.getByRole("tab", { name: "Plan", exact: true }).click();
+  await expect(page.locator('[data-stage] iframe.on[data-scene="plan"]')).toBeAttached({ timeout: 15000 });
+  await expect(pill).toBeVisible();
+
+  await page.locator("[data-stage]").hover();
+  await expect(note).toHaveClass(/\bon\b/);
+  await show.getByRole("tab", { name: "Plan", exact: true }).hover();
+  await expect(note).not.toHaveClass(/\bon\b/);
+
+  await pill.click();
+  await expect(pill).toBeHidden();
+  await expect(show.getByText("It's yours now.")).toBeVisible();
+  await page.locator("[data-stage]").hover();
+  await expect(note).not.toHaveClass(/\bon\b/);
+
+  await show.getByRole("tab", { name: "Goals", exact: true }).click();
+  await expect(pill).toBeVisible();
 });
 
 // Owner 2026-12-19: a theme's click glides the page to the demo; a scroll of the visitor's own always wins.
