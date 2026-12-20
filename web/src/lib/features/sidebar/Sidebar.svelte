@@ -297,10 +297,6 @@
   // The field scrolls with the tree, so reaching it (`⌘F`, or the engine showing a focused field) moves the list before
   // the first letter: `beforeField` is the offset it was left at, dropped once the person scrolls the field out of view.
   let beforeField: number | undefined;
-  // WebKit shows the field with the caret again a frame after the list got its place back, and the list is at its top:
-  // `givenBack` is that place for a moment, and a scroll away from it that soon is undone at once.
-  const GIVEN_BACK_MS = 100;
-  let givenBack: { top: number; until: number } | undefined;
   let hiddenBySearch = false;
   $effect(() => {
     const s = searching;
@@ -310,9 +306,13 @@
         list.scrollTop = 0;
       } else if (hiddenBySearch && !s && list) {
         if (list.clientHeight > 0) viewport = list.clientHeight;
+        // WebKit owes the caret of the cleared field a scroll, which would take the list to its top a frame later: focused
+        // anew without one, it owes none.
+        const caret = list.querySelector<HTMLInputElement>(".head-search input:focus");
+        caret?.blur();
         list.scrollTop = scrollTop;
+        caret?.focus({ preventScroll: true });
         scrollTop = list.scrollTop;
-        givenBack = { top: scrollTop, until: performance.now() + GIVEN_BACK_MS };
       }
       hiddenBySearch = s;
     });
@@ -1002,10 +1002,6 @@
     data-drop={drag.active === undefined ? undefined : indicator.kind === "none" || indicator.kind === "blocked" ? "none" : "ok"}
     onscroll={() => {
       if (!list || searching) return;
-      if (givenBack && list.scrollTop !== givenBack.top) {
-        if (performance.now() < givenBack.until) list.scrollTop = givenBack.top;
-        givenBack = undefined;
-      }
       scrollTop = list.scrollTop;
       if (scrollTop > headHeight) beforeField = undefined;
     }}
@@ -1016,7 +1012,8 @@
       <div bind:this={headBox} class="head-box" bind:offsetHeight={headHeight}>
         <header class="head compact">
           <h2 class="sr-only">{title}</h2>
-          <div class="head-search" onfocusin={() => (beforeField = scrollTop)}>
+          <!-- A letter typed into a field out of view: WebKit moves the list to it first, so the place is kept before. -->
+          <div class="head-search" onfocusin={() => (beforeField = scrollTop)} onbeforeinput={() => !searching && scrollTop > headHeight && (beforeField = scrollTop)}>
             <SearchField
               bind:this={field}
               bind:value={() => query, setQuery}
