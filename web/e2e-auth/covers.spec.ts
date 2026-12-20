@@ -114,8 +114,12 @@ test("⌘K Set cover… on a card: the search goes through the proxy, the choice
   const before = await triggers(a.id);
   await focusCard(page, title); // selects it
   await paletteCover(page);
-  // The picker opens beside the compact editor of the task, the search focused.
+  // The picker opens beside the compact editor of the task, the search focused and holding the title; the fixtures
+  // have no photo for it, so the editorial grid (all six) shows under the line saying so.
   await expect(compactEditor(page).getByRole("textbox", { name: "Task title" })).toHaveValue(title);
+  await expect(picker(page).getByRole("searchbox", { name: "Search photos" })).toHaveValue(title);
+  await expect(picker(page).getByText(/^Nothing found for/)).toBeVisible();
+  await expect(picker(page).getByRole("listitem")).toHaveCount(6);
   await chooseFromSearch(page, a.authorName);
 
   // The card and the row paint the 480 px rendition, the stored colour under it, at the focal point.
