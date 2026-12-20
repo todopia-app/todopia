@@ -813,7 +813,12 @@ section.chapter-left > .lead {
   }
 }
 
-/* The app's own line icons (`src/lib/ui/icons.ts`' grid and stroke); Google's is its own mark, in its colours. */
+/* Another app's logo: filled, in the tabs' own colour (owner 2026-12-20: in their colours they stood out of the row). */
+.fx-tabs .mark {
+  fill: currentColor;
+}
+
+/* The app's own line icons (`src/lib/ui/icons.ts`' grid and stroke). */
 .fx-tabs svg:not(.mark) {
   fill: none;
   stroke: currentColor;
