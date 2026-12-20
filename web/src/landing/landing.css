@@ -1938,6 +1938,58 @@ section.chapter-left > .lead {
     animation-duration: 15s;
     animation-delay: -12.1s;
   }
+
+  .star-glint.g12 .star-glint-halo,
+  .star-glint.g12 .star-glint-spark {
+    animation-duration: 13s;
+    animation-delay: -7.3s;
+  }
+
+  .star-glint.g13 .star-glint-halo,
+  .star-glint.g13 .star-glint-spark {
+    animation-name: star-glint-triple;
+    animation-duration: 15s;
+    animation-delay: -2.6s;
+  }
+
+  .star-glint.g14 .star-glint-halo,
+  .star-glint.g14 .star-glint-spark {
+    animation-duration: 14s;
+    animation-delay: -9.9s;
+  }
+
+  .star-glint.g15 .star-glint-halo,
+  .star-glint.g15 .star-glint-spark {
+    animation-name: star-glint-triple;
+    animation-duration: 12s;
+    animation-delay: -0.7s;
+  }
+
+  .star-glint.g16 .star-glint-halo,
+  .star-glint.g16 .star-glint-spark {
+    animation-duration: 16s;
+    animation-delay: -5.8s;
+  }
+
+  .star-glint.g17 .star-glint-halo,
+  .star-glint.g17 .star-glint-spark {
+    animation-name: star-glint-triple;
+    animation-duration: 13s;
+    animation-delay: -11.4s;
+  }
+
+  .star-glint.g18 .star-glint-halo,
+  .star-glint.g18 .star-glint-spark {
+    animation-duration: 14s;
+    animation-delay: -4.2s;
+  }
+
+  .star-glint.g19 .star-glint-halo,
+  .star-glint.g19 .star-glint-spark {
+    animation-name: star-glint-triple;
+    animation-duration: 15s;
+    animation-delay: -8.1s;
+  }
 }
 
 :root[data-theme="light"] .demo-aura,
