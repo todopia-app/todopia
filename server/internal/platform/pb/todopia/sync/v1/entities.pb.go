@@ -2760,7 +2760,10 @@ type UserSettings struct {
 	WeeklyReportOff bool `protobuf:"varint,42,opt,name=weekly_report_off,json=weeklyReportOff,proto3" json:"weekly_report_off,omitempty"`
 	// The goal shown in the top bar (goals spec §4.5); "" = none. A preference (undo: false); a trashed or missing goal
 	// reads as none.
-	PinnedGoalId  string `protobuf:"bytes,43,opt,name=pinned_goal_id,json=pinnedGoalId,proto3" json:"pinned_goal_id,omitempty"`
+	PinnedGoalId string `protobuf:"bytes,43,opt,name=pinned_goal_id,json=pinnedGoalId,proto3" json:"pinned_goal_id,omitempty"`
+	// The calendar's hour lines and day separators drawn clearly (a display preference; false, the default, is the
+	// quiet look every theme is tuned for).
+	StrongerGrid  bool `protobuf:"varint,44,opt,name=stronger_grid,json=strongerGrid,proto3" json:"stronger_grid,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -3094,6 +3097,13 @@ func (x *UserSettings) GetPinnedGoalId() string {
 		return x.PinnedGoalId
 	}
 	return ""
+}
+
+func (x *UserSettings) GetStrongerGrid() bool {
+	if x != nil {
+		return x.StrongerGrid
+	}
+	return false
 }
 
 // Attachment is a file, picture or voice note added to a task (M5d, ADR 0022). A client only
@@ -4001,7 +4011,7 @@ const file_todopia_sync_v1_entities_proto_rawDesc = "" +
 	"\n" +
 	"created_at\x18\x05 \x01(\v2\x1a.google.protobuf.TimestampR\tcreatedAt\x129\n" +
 	"\n" +
-	"updated_at\x18\x06 \x01(\v2\x1a.google.protobuf.TimestampR\tupdatedAt\"\xab\x0f\n" +
+	"updated_at\x18\x06 \x01(\v2\x1a.google.protobuf.TimestampR\tupdatedAt\"\xd0\x0f\n" +
 	"\fUserSettings\x12\x0e\n" +
 	"\x02id\x18\x01 \x01(\tR\x02id\x12!\n" +
 	"\fworkspace_id\x18\x02 \x01(\tR\vworkspaceId\x12\x17\n" +
@@ -4058,7 +4068,8 @@ const file_todopia_sync_v1_entities_proto_rawDesc = "" +
 	"\x0fdone_keeps_date\x18( \x01(\bR\rdoneKeepsDate\x12(\n" +
 	"\x10delete_needs_mod\x18) \x01(\bR\x0edeleteNeedsMod\x12*\n" +
 	"\x11weekly_report_off\x18* \x01(\bR\x0fweeklyReportOff\x12$\n" +
-	"\x0epinned_goal_id\x18+ \x01(\tR\fpinnedGoalId\"\xde\x04\n" +
+	"\x0epinned_goal_id\x18+ \x01(\tR\fpinnedGoalId\x12#\n" +
+	"\rstronger_grid\x18, \x01(\bR\fstrongerGrid\"\xde\x04\n" +
 	"\n" +
 	"Attachment\x12\x0e\n" +
 	"\x02id\x18\x01 \x01(\tR\x02id\x12!\n" +

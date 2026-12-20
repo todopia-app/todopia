@@ -203,6 +203,27 @@ describe("Calendar", () => {
     expect(r3.right).toBe(r.right);
   });
 
+  it("the grid lines are the quiet ones until stronger_grid is on: the ribbon carries data-grid=strong and both line variables change", async () => {
+    const view = reactiveView({ view: "week" });
+    const engine = indexedEngine([timed("t1", today(), 600, 60)]);
+    const m = await mountCalendar(engine, view, { userId: "u1" });
+    unmount = m.unmount;
+    await m.untilQuiet();
+    const ribbon = m.el; // the harness' `el` is the `.ribbon` scroller
+    const line = (name: string) => getComputedStyle(ribbon).getPropertyValue(name).trim();
+    const quiet = { grid: line("--grid-line"), header: line("--header-line") };
+    expect(ribbon.dataset.grid).toBeUndefined();
+    engine.settings.set("s1", settings("s1", "u1", { strongerGrid: true }));
+    await m.untilQuiet();
+    expect(ribbon.dataset.grid).toBe("strong");
+    expect(line("--grid-line")).not.toBe(quiet.grid);
+    expect(line("--header-line")).not.toBe(quiet.header);
+    engine.settings.set("s1", settings("s1", "u1", { strongerGrid: false }));
+    await m.untilQuiet();
+    expect(ribbon.dataset.grid).toBeUndefined();
+    expect(line("--grid-line")).toBe(quiet.grid);
+  });
+
   it("with nothing hidden the corner shows no all-day label or toggle; Saturday and Sunday carry the weekend wash while highlight_weekends is on (off by default); today's column has none", async () => {
     const view = reactiveView({ view: "week" });
     const engine = indexedEngine([timed("t1", today(), 600, 60)]);

@@ -1052,6 +1052,7 @@
       {onrest}
       onzoom={(px) => v.setPxPerMin(px)}
       {axis}
+      strongGrid={prefs.strongerGrid}
     >
       {#snippet dateCell(day)}
         {@const date = dateOfEpochDay(day)}

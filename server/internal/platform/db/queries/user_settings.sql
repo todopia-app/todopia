@@ -7,8 +7,8 @@ INSERT INTO user_settings (id, workspace_id, user_id, week_start, time_format, d
     theme, theme_light, theme_dark, cursor_size, sidebar_covers, hide_completed_subtasks, app_icon, mascot_off, mascot_sounds_off, mascot_lighting,
     night_hidden, night_start_min, night_end_min,
     weather, weather_place, weather_lat, weather_lon, temperature_unit, onboarding_pending, done_keeps_date, delete_needs_mod, weekly_report_off,
-    pinned_goal_id)
-VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, $15, $16, $17, $18, $19, $20, $21, $22, $23, $24, $25, $26, $27, $28, $29, $30, $31, $32, $33, $34, $35, $36, $37, $38, $39, $40, $41, $42, $43);
+    pinned_goal_id, stronger_grid)
+VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, $15, $16, $17, $18, $19, $20, $21, $22, $23, $24, $25, $26, $27, $28, $29, $30, $31, $32, $33, $34, $35, $36, $37, $38, $39, $40, $41, $42, $43, $44);
 
 -- name: UpdateUserSettings :exec
 UPDATE user_settings SET
@@ -50,7 +50,8 @@ UPDATE user_settings SET
     done_keeps_date            = $37,
     delete_needs_mod           = $38,
     weekly_report_off          = $39,
-    pinned_goal_id             = $40
+    pinned_goal_id             = $40,
+    stronger_grid              = $41
 WHERE id = $1;
 
 -- name: UserSettingsByWorkspace :many

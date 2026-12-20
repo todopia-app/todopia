@@ -106,7 +106,7 @@ class MasksTest {
                 hide_completed_subtasks = true, app_icon = AppIcon.APP_ICON_REALISTIC, mascot_off = true,
                 mascot_sounds_off = true, mascot_lighting = MascotLighting.MASCOT_LIGHTING_SOFT, night_hidden = true,
                 night_start_min = 60, night_end_min = 420, weekly_report_off = true,
-                pinned_goal_id = "g"
+                pinned_goal_id = "g", stronger_grid = true
             )
         allPaths(p, Masks.SETTINGS_PATHS, UserSettings())
     }

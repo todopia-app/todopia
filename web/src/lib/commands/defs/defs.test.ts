@@ -266,6 +266,7 @@ describe("registry", () => {
         "calendar.toggleDayProgress",
         "calendar.dayProgressDays",
         "calendar.toggleWeekends",
+        "calendar.toggleStrongerGrid",
         "calendar.toggleNight",
         "calendar.nightHours",
         "calendar.toggleNightOpen",
@@ -1328,6 +1329,30 @@ describe("calendar.toggleWeekends", () => {
     const none = setup();
     expect(none.cmds.available("calendar.toggleWeekends")).toBe(false);
     expect(none.cmds.run("calendar.toggleWeekends")).toBe("unavailable");
+  });
+});
+
+describe("calendar.toggleStrongerGrid", () => {
+  const row = (over: Partial<UserSettings> = {}) => settings("s1", USER, { weekStart: 0, ...over });
+
+  it("flips the synced stronger_grid, its title follows, one masked UPDATE, not undoable", () => {
+    const f = setup({ settings: [row()] });
+    expect(f.cmds.title("calendar.toggleStrongerGrid")).toBe("Show grid lines more clearly");
+    expect(f.cmds.run("calendar.toggleStrongerGrid")).toBe("ran");
+    expect(f.engine.settings.get("s1")?.strongerGrid).toBe(true);
+    expect(f.engine.calls[0]![0]).toMatchObject({ op: Op.UPDATE, entity: EntityKind.USER_SETTINGS, id: "s1" });
+    expect(f.engine.calls[0]![0]!.mask?.paths).toEqual(["stronger_grid"]);
+    expect(f.cmds.title("calendar.toggleStrongerGrid")).toBe("Show grid lines quietly");
+    expect(f.cmds.canUndo).toBe(false);
+    expect(f.cmds.run("calendar.toggleStrongerGrid")).toBe("ran");
+    expect(f.engine.settings.get("s1")?.strongerGrid).toBe(false);
+    expect(f.engine.calls).toHaveLength(2);
+  });
+
+  it("is unavailable without a settings row", () => {
+    const none = setup();
+    expect(none.cmds.available("calendar.toggleStrongerGrid")).toBe(false);
+    expect(none.cmds.run("calendar.toggleStrongerGrid")).toBe("unavailable");
   });
 });
 
@@ -4480,6 +4505,7 @@ describe("M4a: palette, shortcuts and navigation commands", () => {
         "calendar.toggleHeader": true,
         "calendar.toggleDayProgress": true,
         "calendar.toggleWeekends": true,
+        "calendar.toggleStrongerGrid": true,
         "calendar.toggleNight": true,
         "calendar.nightHours": true,
         "calendar.toggleNightOpen": true,
