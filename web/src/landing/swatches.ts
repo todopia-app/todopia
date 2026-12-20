@@ -3,9 +3,22 @@
 // the matching default swatch and moves to whichever swatch is clicked.
 // Independent of the mascot's script: the swatches never wait for it.
 
+import { seasonOf, today } from "./season";
+import { wear } from "./wear";
+
 const swatches = document.querySelector<HTMLElement>(".swatches");
 
 if (swatches) {
+  // The season's theme stands beside the note; the one written there takes its place.
+  const noted = swatches.querySelector(".sw-hinted > .sw");
+  const seasonal = swatches.querySelector(`.sw-${seasonOf(today())}`);
+  if (noted && seasonal && noted !== seasonal) {
+    const gap = document.createComment("");
+    seasonal.replaceWith(gap);
+    noted.replaceWith(seasonal);
+    gap.replaceWith(noted);
+  }
+
   const links = [...swatches.querySelectorAll<HTMLAnchorElement>(".sw")];
   const lightQuery = window.matchMedia("(prefers-color-scheme: light)");
   let userPicked = false;
@@ -39,6 +52,8 @@ if (swatches) {
     userPicked = true;
     mark(link);
     // The demo shows the theme and its mascot: it comes fully into view with the focus (`features.ts`).
-    document.dispatchEvent(new CustomEvent("tp:take-demo", { detail: new URLSearchParams((link as HTMLAnchorElement).hash.slice(1)).get("theme") }));
+    const theme = new URLSearchParams((link as HTMLAnchorElement).hash.slice(1)).get("theme");
+    document.dispatchEvent(new CustomEvent("tp:take-demo", { detail: theme }));
+    if (theme) wear(theme);
   });
 }

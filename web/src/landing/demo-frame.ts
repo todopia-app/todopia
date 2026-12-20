@@ -30,19 +30,17 @@ const LINE_PX = 16;
 export interface Hands {
   /** Takes the listeners of `frame`'s window, once its document is the demo's. */
   listen(frame: HTMLIFrameElement): void;
-  /** Glides the page by `by` px in this script's own frames: a stream of wheel events does not cut it short. */
-  glideBy(by: number): void;
   /** The demo is the visitor's, or not any more. */
   engage(on: boolean): void;
 }
 
 /**
  * `taken`: the visitor took the demo (a press, a tap). `reveal`: the page shows it whole. `wheel` hears the wheel over it
- * first; true: it is not to scroll the page. `acted`: a press of theirs in the demo has ended (a click, a drag, a tap).
+ * first; true: it is not to scroll the page. `pressed`: the page is to hold still. `acted`: a press of theirs in the demo has ended (a click, a drag, a tap).
  */
 export function demoHands(
   box: HTMLElement,
-  { taken, reveal, wheel, acted }: { taken: () => void; reveal: () => void; wheel: (e: WheelEvent) => boolean; acted: () => void },
+  { taken, reveal, wheel, pressed, acted }: { taken: () => void; reveal: () => void; wheel: (e: WheelEvent) => boolean; pressed: () => void; acted: () => void },
 ): Hands {
   let engaged = false;
   /** A press took the demo: the frame is revealed once it ends. */
@@ -54,31 +52,30 @@ export function demoHands(
     if (on) taken();
   };
 
-  /** The glide's target scroll position while a notch's glide runs, and its frame. */
-  let target: number | undefined;
+  /** What is left of a notch's glide, and its frame. Never a place to get to: the pointer may leave the frame on the way, and
+   *  the browser's own scroll then adds to the glide instead of fighting it. */
+  let left = 0;
   let glide = 0;
-  const step = () => {
-    const left = (target ?? window.scrollY) - window.scrollY;
-    if (target === undefined || Math.abs(left) <= 1) {
-      if (target !== undefined) window.scrollTo({ top: target, behavior: "instant" });
-      target = undefined;
-      glide = 0;
-      return;
-    }
-    // A quarter of the way each frame (about a quarter of a second for one notch), at least a pixel.
-    window.scrollBy({ top: Math.sign(left) * Math.max(1, Math.abs(left) / 4), behavior: "instant" });
-    glide = requestAnimationFrame(step);
-  };
-  const glideBy = (by: number) => {
-    const end = document.documentElement.scrollHeight - window.innerHeight;
-    target = Math.min(end, Math.max(0, (target ?? window.scrollY) + by));
-    if (!glide) glide = requestAnimationFrame(step);
-  };
   const stopGlide = () => {
-    if (glide) cancelAnimationFrame(glide);
-    target = undefined;
+    cancelAnimationFrame(glide);
+    left = 0;
     glide = 0;
   };
+  const step = () => {
+    const end = document.documentElement.scrollHeight - window.innerHeight;
+    left = Math.min(end - window.scrollY, Math.max(-window.scrollY, left));
+    // A quarter of the way each frame (about a quarter of a second for one notch), at least a pixel.
+    const by = Math.abs(left) <= 1 ? left : Math.sign(left) * Math.max(1, Math.abs(left) / 4);
+    window.scrollBy({ top: by, behavior: "instant" });
+    left -= by;
+    glide = left ? requestAnimationFrame(step) : 0;
+  };
+  const glideBy = (by: number) => {
+    // A notch back drops what was left of the way there.
+    left = Math.sign(by) === -Math.sign(left) ? by : left + by;
+    if (!glide) glide = requestAnimationFrame(step);
+  };
+  window.addEventListener("wheel", (e) => Math.sign(e.deltaY) === -Math.sign(left) && stopGlide(), { passive: true });
   const scrollNow = (by: number) => {
     // A trackpad's deltas take over from a glide in flight.
     stopGlide();
@@ -119,6 +116,7 @@ export function demoHands(
       (e) => {
         if (!e.isTrusted || e.pointerType !== "mouse") return;
         stopGlide();
+        pressed();
         if (!engaged) revealOnRelease = true;
         engage(true);
       },
@@ -133,7 +131,7 @@ export function demoHands(
     w.addEventListener(
       "keydown",
       (e) => {
-        if (!e.isTrusted || e.key !== "Escape" || !engaged || e.isComposing || busy(w.document)) return;
+        if (!e.isTrusted || e.key !== "Escape" || e.isComposing || busy(w.document)) return;
         setTimeout(() => {
           engage(false);
           frame.blur();
@@ -159,5 +157,5 @@ export function demoHands(
     if (entry && !entry.isIntersecting) engage(false);
   }).observe(box);
 
-  return { listen, glideBy, engage };
+  return { listen, engage };
 }

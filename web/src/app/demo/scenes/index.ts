@@ -89,13 +89,11 @@ export function openScene(id: string): DemoScene | undefined {
         tell({ key: e.key });
       };
       window.addEventListener("keydown", key, { capture: true });
-      // Nobody asked a scene for a sound (the browser would allow it after a click on a tab): the app's own come with a press.
-      for (const kind of [AudioScheduledSourceNode, AudioBufferSourceNode]) {
-        const { start } = kind.prototype;
-        kind.prototype.start = function (...when: []) {
-          if (!playing || stop.signal.aborted) start.apply(this, when);
-        };
-      }
+      // Nobody asked a scene for a sound (the browser would allow it after a click on a tab): there is no Web Audio until a
+      // press takes the app, and the app is silent without it.
+      const { AudioContext } = window;
+      Object.assign(window, { AudioContext: undefined });
+      stop.signal.addEventListener("abort", () => Object.assign(window, { AudioContext }));
       // The visitor's pointer passes over a scene without a trace; a press takes the app, and works.
       for (const type of ["pointermove", "pointerover", "pointerout", "pointerenter", "pointerleave", "mousemove", "mouseover", "mouseout", "mouseenter", "mouseleave"]) {
         window.addEventListener(type, (e) => e.isTrusted && playing && !stop.signal.aborted && e.stopImmediatePropagation(), { capture: true });

@@ -12,6 +12,10 @@ const SLOW = 6;
 const FAST = 24;
 /** No scroll for this long is the end of one (a finger's, a mouse wheel's notches). */
 const REST_MS = 160;
+/** This many slow steps in a row are a swing running out; fewer may be a hand about to turn back. */
+const SLOW_STEPS = 5;
+/** A step of the glide is never longer than this (s): a frame the page lost is a slower moment, not a jump. */
+const STEP = 1 / 30;
 /** How hard the page is drawn to its place (1/s): about 0.8 s to come to rest. */
 const PULL = 6.5;
 
@@ -36,6 +40,8 @@ export function leftOf(way: number, speed: number, t: number): number {
 export interface Settle {
   /** A wheel over the demo's own window; true: what is left of the scroll that brought the visitor here, to be dropped. */
   wheel(e: WheelEvent): boolean;
+  /** Glides the page by `by` px; it gives way as the settling does. */
+  go(by: number): void;
   stop(): void;
 }
 
@@ -44,6 +50,7 @@ export function settleOn(place: () => { top: number; bottom: number }, off: () =
   let y = window.scrollY;
   let dir = 0;
   let fastest = 0;
+  let slow = 0;
   let speed = 0;
   let rest = 0;
   let frame = 0;
@@ -51,6 +58,7 @@ export function settleOn(place: () => { top: number; bottom: number }, off: () =
   let touching = false;
   /** The last wheel's size: the rest of a trackpad's swing only gets smaller. */
   let swing = 0;
+  let swungAt = 0;
   /** A mouse wheel scrolls: each notch is a scroll of its own, over when the next one does not come. */
   let notches = false;
 
@@ -65,19 +73,30 @@ export function settleOn(place: () => { top: number; bottom: number }, off: () =
     const { top, bottom } = place();
     const way = touching || off() ? 0 : wayTo(dir, top, bottom, window.innerHeight);
     fastest = 0;
-    if (!way) return;
-    clearTimeout(rest);
+    if (way) glide(way, dir * speed * 60);
+  };
+  const glide = (way: number, v: number) => {
+    stop();
     gliding = true;
     const end = window.scrollY + way;
-    const from = performance.now();
-    const v = dir * speed * 60;
-    const step = () => {
-      const left = leftOf(way, v, (performance.now() - from) / 1000);
+    let last = performance.now();
+    let t = 0;
+    const step = (now: number) => {
+      t += Math.min(STEP, Math.max(0, (now - last) / 1000));
+      last = now;
+      const left = leftOf(way, v, t);
       window.scrollTo({ top: Math.abs(left) < 0.5 ? end : end - left, behavior: "instant" });
       if (Math.abs(left) < 0.5) stop();
       else frame = requestAnimationFrame(step);
     };
-    step();
+    frame = requestAnimationFrame(step);
+  };
+  const go = (by: number) => {
+    const end = document.documentElement.scrollHeight - window.innerHeight;
+    const way = Math.min(end, Math.max(0, window.scrollY + by)) - window.scrollY;
+    if (Math.abs(way) < 1) return;
+    dir = Math.sign(way);
+    glide(way, 0);
   };
 
   window.addEventListener(
@@ -92,7 +111,8 @@ export function settleOn(place: () => { top: number; bottom: number }, off: () =
       speed = Math.abs(by);
       fastest = Math.max(fastest, speed);
       clearTimeout(rest);
-      if (!notches && fastest > FAST && speed < SLOW) start();
+      slow = speed < SLOW ? slow + 1 : 0;
+      if (!notches && fastest > FAST && slow >= SLOW_STEPS) start();
       else {
         rest = window.setTimeout(() => {
           speed = 0;
@@ -106,8 +126,10 @@ export function settleOn(place: () => { top: number; bottom: number }, off: () =
   const wheel = (e: WheelEvent) => {
     const size = Math.abs(e.deltaY);
     notches = isNotch(e);
-    const more = notches || size > swing + 3 || Math.sign(e.deltaY) === -dir;
+    // After a pause any wheel is a new one.
+    const more = notches || e.timeStamp - swungAt > REST_MS || size > swing + 3 || Math.sign(e.deltaY) === -dir;
     swing = size;
+    swungAt = e.timeStamp;
     if (gliding && more) stop();
     return gliding;
   };
@@ -116,5 +138,5 @@ export function settleOn(place: () => { top: number; bottom: number }, off: () =
   window.addEventListener("keydown", stop);
   window.addEventListener("touchstart", () => ((touching = true), stop()), { passive: true });
   for (const type of ["touchend", "touchcancel"]) window.addEventListener(type, () => (touching = false), { passive: true });
-  return { wheel, stop };
+  return { wheel, go, stop };
 }

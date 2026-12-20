@@ -41,6 +41,8 @@
   let stage: HTMLDivElement | undefined = $state();
   let engine = $state.raw<EngineModule>();
   let handle = $state.raw<MascotHandle | null>(null);
+  /** The theme the mascot wears. */
+  let shownTheme: string | null | undefined;
   let ready = $state(false);
   /** No WebGL or no engine: the logo alone, no stage to press (review I4). */
   let failed = $state(false);
@@ -91,7 +93,7 @@
     if (disposed || !stage) return;
     handle?.dispose();
     handle = null;
-    const h = m.mountMascot3D(stage, themeId(), () => (ready = true), {
+    const h = m.mountMascot3D(stage, (shownTheme = themeId()), () => (ready = true), {
       lighting,
       compact: !open,
       idleStopMs: 2000,
@@ -137,8 +139,14 @@
         report("the engine did not load: the logo stays", e);
       },
     );
-    const themes = new MutationObserver(() => handle?.setTheme(themeId()));
+    // Building a theme's mascot can hold a frame: while the landing glides to the framed demo (`data-moving` on the frame,
+    // same origin) it waits for the end.
+    const themes = new MutationObserver(() => {
+      if (window.frameElement?.hasAttribute("data-moving")) return;
+      if (handle && themeId() !== shownTheme) handle.setTheme((shownTheme = themeId()));
+    });
     themes.observe(document.documentElement, { attributes: true, attributeFilter: ["data-theme"] });
+    if (window.frameElement) themes.observe(window.frameElement, { attributes: true, attributeFilter: ["data-moving"] });
     // In the landing's framed demo: paused while the frame is out of the landing's view (same origin).
     let frameSeen: IntersectionObserver | undefined;
     const host = window.frameElement;

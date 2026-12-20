@@ -8,10 +8,12 @@
 
 import { demoHands } from "./demo-frame";
 import { toReveal } from "./reveal";
+import { themeToShow } from "./season";
 import { settleOn } from "./settle";
+import { whenStill } from "./still";
 
 /** The tabs in their order, and how long each scene plays, a moment over: the line under its tab, whose end brings the next one. */
-const SCENES = { shortcuts: 9850, covers: 8550, plan: 12_200, goals: 9900, weather: 7750, tasks: 10_500, google: 8750 };
+const SCENES = { shortcuts: 9850, covers: 8550, plan: 12_200, goals: 10_100, weather: 7750, tasks: 10_500, google: 8750 };
 type SceneId = keyof typeof SCENES;
 const ORDER = Object.keys(SCENES) as SceneId[];
 const isScene = (id: string | undefined): id is SceneId => id !== undefined && Object.hasOwn(SCENES, id);
@@ -148,7 +150,7 @@ if (root && stage) {
     ready = false;
     const frame = document.createElement("iframe");
     frame.title = "todopia demo: drag, stretch and tick tasks";
-    frame.src = `/app/demo#scene=${id}&theme=${theme()}`;
+    frame.src = `/app/demo#scene=${id}&theme=${theme()}&to=${themeToShow(theme())}`;
     frame.dataset.scene = id;
     coming = frame;
     stage.prepend(frame);
@@ -212,15 +214,15 @@ if (root && stage) {
 
   const light = (on: boolean) => box.classList.toggle("lit", on);
   /** The window comes whole into view, with its tabs and caption where they fit. */
-  const focus = (ownGlide = false) => {
+  const focus = () => {
     light(true);
     const b = box.getBoundingClientRect();
     const top = tablist.getBoundingClientRect().top;
     const bottom = captions[0]!.parentElement!.getBoundingClientRect().bottom;
     const by = bottom - top <= window.innerHeight ? toReveal(top, bottom) : toReveal(b.top, b.bottom);
     if (!by) return;
-    if (ownGlide && !calm.matches) hands.glideBy(by);
-    else window.scrollBy({ top: by, behavior: calm.matches ? "instant" : "smooth" });
+    if (calm.matches) window.scrollBy({ top: by, behavior: "instant" });
+    else settle.go(by);
   };
   /** The scene stops where it is; the app goes on as an ordinary demo. */
   const take = () => {
@@ -242,6 +244,7 @@ if (root && stage) {
       focus();
     },
     wheel: (e) => settle.wheel(e),
+    pressed: () => settle.stop(),
     acted: () => {
       if (!taken || ++acts !== LIKES) return;
       // A beat later: not over what the press itself did.
@@ -289,14 +292,22 @@ if (root && stage) {
     else go();
   };
 
-  // A theme's swatch (`swatches.ts`): its link changes the theme of the window on the stage, whole and in view.
+  let callOff = () => {};
+  // A theme's swatch (`swatches.ts`): its link changes the theme of the window on the stage, whole and in view. The keyboard is
+  // the app's; the wheel stays the page's until a press in the app, for the pointer only came to stand over it.
   document.addEventListener("tp:take-demo", (e) => {
     chosen = (e as CustomEvent<string | null>).detail ?? chosen;
     take();
     zoom(null);
-    hands.engage(true);
     shown?.focus({ preventScroll: true });
-    focus(true);
+    // The app's own mascot changes once the page has come to rest (`AppMascot`).
+    const frame = shown;
+    if (frame) {
+      callOff();
+      frame.dataset.moving = "";
+      callOff = whenStill(() => delete frame.dataset.moving);
+    }
+    focus();
   });
 
   window.addEventListener("message", (e: MessageEvent<Said>) => {

@@ -1,4 +1,5 @@
 import type { MascotHandle, MascotLighting } from "../lib/mascot/index";
+import { whenStill } from "./still";
 
 const el = document.querySelector<HTMLElement>("[data-hero-mascot]");
 // The landing stays Classic (owner 2026-11-30): Soft is the app's top-bar default, not the hero's.
@@ -127,8 +128,11 @@ if (el) {
   swatches?.addEventListener("pointerover", prefetchSwatchFromEvent, { passive: true });
   swatches?.addEventListener("focusin", prefetchSwatchFromEvent);
 
-  // A theme swatch's click takes the framed demo (`swatches.ts`, owner 2026-11-30); the hero's mascot takes the theme
-  // on the next frame too (paused off screen, it shows it when the visitor scrolls back up).
+  /** Calls off the change that waits for the page to stand still. */
+  let callOff = () => {};
+
+  // A theme swatch's click takes the framed demo (`swatches.ts`, owner 2026-11-30); the hero's mascot takes the theme too,
+  // once the page has glided to the demo.
   swatches?.addEventListener("click", (event) => {
     if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
     const target = event.target;
@@ -145,15 +149,20 @@ if (el) {
     if (themeId) {
       handle.preloadTheme(themeId);
     }
-    requestAnimationFrame(() => {
+    callOff();
+    const change = () => {
       if (pendingTheme === themeId) {
         handle?.setTheme(themeId);
       }
-    });
+    };
+    const { top, bottom } = el.getBoundingClientRect();
+    if (bottom > 0 && top < window.innerHeight) requestAnimationFrame(change);
+    else callOff = whenStill(change);
   });
 
   window.addEventListener("pagehide", () => {
     cancelScheduledLoad();
+    callOff();
     narrowViewportQuery.removeEventListener("change", onViewportWidthChange);
     lightSchemeQuery.removeEventListener("change", onSchemeChange);
     preloadController?.abort();

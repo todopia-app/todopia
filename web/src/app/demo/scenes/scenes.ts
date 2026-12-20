@@ -2,6 +2,7 @@ import { create } from "@bufbuild/protobuf";
 import { AttachmentKind, AttachmentSchema, ScheduleKind, TaskSchema, TaskStatus, TemperatureUnit, UploadState, WeatherMode, type Task } from "../../../lib/core/pb/todopia/sync/v1/entities_pb";
 import type { Snapshot } from "../../../lib/core/pb/todopia/sync/v1/sync_pb";
 import { uuidv7 } from "../../../lib/core/id";
+import { themeById } from "../../../lib/ui/themes/catalog";
 import { named, type Stage } from "./stage";
 
 // What each scene does, in the owner's order (2026-12-19). `from`: the calendar's left day, from today, so the same tasks
@@ -76,6 +77,9 @@ function forecast() {
     ),
   };
 }
+
+/** The theme the scene puts on: the landing names the season's (`src/landing/season.ts`). */
+const SEASONAL = themeById(new URLSearchParams(location.hash.slice(1)).get("to") ?? "") ?? themeById("christmas")!;
 
 export const SCENES = {
   // A task from the list onto tomorrow, stretched; then plans change: ⌥ and a box around the afternoon, all of it to a free day.
@@ -237,10 +241,10 @@ export const SCENES = {
       s.step(1);
       s.zoom();
       await s.press("Enter", ["Enter"], {}, 500, 350);
-      await s.wait(2500);
+      await s.wait(2400);
       // The celebration closes by itself a little later; a press closes it now.
       named("[role=status]", "Celebration…")?.click();
-      await s.wait(350);
+      await s.wait(600);
       s.step(2);
       s.look(300);
       await s.click(await s.see(() => named('input[type="checkbox"]', 'Complete Finish "Deep Work"…', document.querySelector('[aria-labelledby="goal-page-title"]')!)), { ms: 650 });
@@ -328,8 +332,10 @@ export const SCENES = {
       await s.press("k", [mod, "K"], { mod: true }, 300, 350);
       const query = (await s.see(() => document.querySelector("[role=dialog] input, [role=combobox]"))).getBoundingClientRect();
       s.zoom({ x: 600, y: query.y + 90 }, 1.7, 540);
-      await s.type("christmas", 65);
-      await s.see(() => named("[role=option]", "Theme: Christmas…"));
+      // A short name is typed slower: the scene keeps its length.
+      const { title } = SEASONAL;
+      await s.type(title.toLowerCase(), Math.min(120, 585 / title.length));
+      await s.see(() => named('[role=option][aria-selected="true"]', `Theme: ${title}…`));
       await s.wait(150);
       s.caps("Enter");
       await s.wait(300);

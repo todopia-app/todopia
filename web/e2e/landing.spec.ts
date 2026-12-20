@@ -706,8 +706,44 @@ test("the demo's tabs go on by themselves on the screen, never scroll the page, 
   await centre();
   await expect(page.locator("[data-stage] iframe.on")).toBeAttached({ timeout: 15000 });
   await page.waitForTimeout(6000); // longer than the first scene takes to change the theme
-  await expect(page.frameLocator("[data-stage] iframe.on").locator("html")).not.toHaveAttribute("data-theme", "christmas");
+  await expect(page.frameLocator("[data-stage] iframe.on").locator("html")).toHaveAttribute("data-theme", /^(light|dark)$/);
   await expect(tab("Shortcuts")).toHaveAttribute("aria-selected", "true");
+});
+
+// Owner 2026-12-19: the page wears the theme the visitor picked (`src/landing/wear.ts`), until the next visit.
+test("a swatch dresses the page: the mark, the tab's icon and the accents; Dark gives todopia's own back", async ({ page }) => {
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await page.goto("/");
+  const mark = page.getByRole("banner").locator(".brand img");
+  const icon = page.locator('link[rel="icon"]');
+  const accent = () => page.locator(".swatches-head .eyebrow").evaluate((el) => getComputedStyle(el).color);
+  const own = { mark: await mark.getAttribute("src"), icon: await icon.getAttribute("href"), accent: await accent() };
+
+  await page.getByRole("link", { name: "Sakura", exact: true }).click();
+  await expect(mark).toHaveAttribute("src", /sakura/);
+  await expect(icon).toHaveAttribute("href", /sakura/);
+  expect(await accent()).not.toBe(own.accent);
+
+  await page.getByRole("link", { name: "Dark", exact: true }).click();
+  await expect(mark).toHaveAttribute("src", own.mark!);
+  await expect(icon).toHaveAttribute("href", own.icon!);
+  expect(await accent()).toBe(own.accent);
+
+  await page.getByRole("link", { name: "Sakura", exact: true }).click();
+  await page.reload();
+  await expect(mark).toHaveAttribute("src", own.mark!);
+});
+
+// Owner 2026-12-19: the theme of the season stands beside the note, and the demo puts it on (`src/landing/season.ts`).
+test("in spring the note points at Sakura, and the demo's scene shows it", async ({ page }) => {
+  await page.clock.setFixedTime(new Date("2027-04-10T12:00:00"));
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await page.goto("/");
+  await expect(page.locator(".sw-hinted").getByRole("link")).toHaveText("Sakura");
+  const swatches = page.getByRole("list", { name: "Themes: try one in the demo" });
+  await expect(swatches.getByRole("link", { name: "Christmas" })).toHaveCount(1);
+  await expect(swatches.getByRole("link", { name: "Sakura" })).toHaveCount(1);
+  await expect(page.locator('[data-stage] iframe[data-scene="shortcuts"]')).toHaveAttribute("src", /[#&]to=blossom(&|$)/);
 });
 
 // Owner 2026-12-19: the demo has the whole height of the window; the way to sign up comes back below it.
@@ -889,6 +925,37 @@ test("the demo settles in the middle of the window when the visitor scrolls to i
   await page.mouse.wheel(0, 300);
   await page.waitForTimeout(1200);
   expect(await page.evaluate(() => window.scrollY)).toBeGreaterThanOrEqual(y + 290);
+});
+
+// Owner 2026-12-19: a theme's click glides the page to the demo; a scroll of the visitor's own always wins.
+test("after a theme's click the glide gives way to a scroll, and the wheel over the demo is still the page's", async ({ page }) => {
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await page.goto("/");
+  await expect(page.locator(".demo iframe.on")).toBeAttached({ timeout: 15000 });
+  const y = () => page.evaluate(() => window.scrollY);
+  const sakura = page.getByRole("link", { name: "Sakura", exact: true });
+  const toSwatches = () => page.locator(".swatches").evaluate((el) => el.scrollIntoView({ block: "center", behavior: "instant" }));
+
+  // On its way up, a scroll down: the page goes down and stays there.
+  await toSwatches();
+  const from = await y();
+  await sakura.click();
+  await expect.poll(y).toBeLessThan(from);
+  const turned = await y();
+  await page.mouse.wheel(0, 600);
+  await page.waitForTimeout(1200);
+  expect(await y()).toBeGreaterThan(turned + 300);
+
+  // Arrived, with the pointer over the demo.
+  await toSwatches();
+  await sakura.click();
+  await expect.poll(() => demoTaken(page), { timeout: 5000 }).toBe(true);
+  await page.waitForTimeout(1200);
+  const there = await y();
+  await page.locator(".demo").hover();
+  await page.mouse.wheel(0, 600);
+  await page.waitForTimeout(1200);
+  expect(await y()).toBeGreaterThan(there + 500);
 });
 
 // Owner 2026-11-27: an Esc that finds something open in the demo (a popup, a draft, a field being typed in) only closes
