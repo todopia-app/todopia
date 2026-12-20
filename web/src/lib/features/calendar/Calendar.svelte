@@ -1095,7 +1095,7 @@
       {#snippet underlay(a)}
         {#if a.pieces.length > 0}<HourLines axis={a} dim={a.collapsed ? undefined : nightDim} />{/if}
         {#if Night && prefs.night.hidden}<Night.NightStrip axis={a} start={nightRange.start} end={nightRange.end} hold={gestures.nightHold} {days} />{/if}
-        {#if !todayAway}<NowLine minute={cal.nowMin} kind="week" axis={a} />{/if}
+        <NowLine minute={cal.nowMin} kind="week" away={todayAway} axis={a} />
       {/snippet}
       {#snippet bodyOverlay(a)}
         {#if gestures.ghost}<Ghost ghost={gestures.ghost} zone={cal.zone} hour12={prefs.hour12} {createHue} />{/if}

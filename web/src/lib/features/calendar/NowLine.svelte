@@ -3,18 +3,18 @@
 
   // The current time (spec M3a §6.3): `line`, across today's column with a haloed dot at its start,
   // `week`, the same line very faint across every day while today is on screen (owner 2026-12-20, as Apple Calendar:
-  // one element in the ribbon's underlay, so every card lies over it),
+  // one element in the ribbon's underlay, so every card lies over it; `away`, today off screen, fades it out),
   // `edge`, the line's dot again in the hour gutter while today is the first day on screen (the gutter lies over the
   // columns and would cut the dot's left half),
   // `label`, a compact current-time pill in the hour gutter while today is on screen, or `dot`, at
   // the gutter's edge when today is off screen. Placed in % of the day (the ribbon's positioning
   // contract), so a zoom moves it without a re-render; `minute` changes once a minute.
-  let { minute, kind, label, axis = IDENTITY }: { minute: number; kind: "line" | "week" | "edge" | "dot" | "label"; label?: string; axis?: TimeAxis } = $props();
+  let { minute, kind, label, away = false, axis = IDENTITY }: { minute: number; kind: "line" | "week" | "edge" | "dot" | "label"; label?: string; away?: boolean; axis?: TimeAxis } = $props();
 
   const y = $derived(isIdentity(axis) ? undefined : place(axis, minute));
 </script>
 
-<div class="now {kind}" style:--now-min={minute} style:--y-vis={y?.vis} style:--y-strips={y?.strips} aria-hidden="true">{#if kind === "label" && label}{label}{/if}</div>
+<div class="now {kind}" class:away style:--now-min={minute} style:--y-vis={y?.vis} style:--y-strips={y?.strips} aria-hidden="true">{#if kind === "label" && label}{label}{/if}</div>
 
 <style>
   .now {
@@ -39,6 +39,16 @@
   .week {
     z-index: auto;
     background: color-mix(in oklch, var(--brand-line) 10%, transparent);
+    /* Gentle both ways (owner 2026-12-20); a line there from the first frame does not fade in. */
+    transition: opacity 400ms ease-in-out;
+  }
+  .away {
+    opacity: 0;
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .week {
+      transition: none;
+    }
   }
   .line {
     background: color-mix(in oklch, var(--brand-line) 62%, transparent);

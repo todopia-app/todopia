@@ -245,7 +245,7 @@ describe("Calendar", () => {
     expect(Math.abs(bar.right - card.right)).toBeLessThanOrEqual(0.5);
   });
 
-  it("today's line runs on across the other days only while today is on screen: one element at its height, under the cards, never catching the pointer", async () => {
+  it("today's line runs on across the other days, faded out while today is off screen: one element at its height, under the cards, never catching the pointer", async () => {
     const m = await mountCalendar(indexedEngine([]), reactiveView({ view: "week" }));
     unmount = m.unmount;
     await m.untilQuiet();
@@ -261,10 +261,12 @@ describe("Calendar", () => {
     // Before the day columns in the DOM and on no layer of its own: every card lies over it.
     expect(week()[0]!.compareDocumentPosition(m.el.querySelector(".column")!) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
     expect(getComputedStyle(week()[0]!).zIndex).toBe("auto");
+    const opacity = () => Number(getComputedStyle(week()[0]!).opacity);
+    expect(opacity()).toBe(1);
     m.commands.run("calendar.next");
-    await expect.poll(() => week().length).toBe(0);
+    await expect.poll(opacity).toBe(0);
     m.commands.run("calendar.today");
-    await expect.poll(() => week().length).toBe(1);
+    await expect.poll(opacity).toBe(1);
   });
 
   it("the line's dot is whole when today is the first day on screen: the gutter, which lies over the columns, draws it at the same place", async () => {
