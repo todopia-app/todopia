@@ -2,7 +2,7 @@
 
 - **What:** what a person allows at Microsoft (spec `docs/specs/2026-12-20-microsoft-todo-import-design.md` §2, §6): `Client{HTTP, ClientID, ClientSecret, AuthBase, GraphBase, Sleep}` (by pointer; empty bases are Microsoft's own, `/common` and Graph v1.0). `AuthURL(state, verifier, redirect, scopes...)` is the consent page (PKCE S256, `prompt=select_account`); `Exchange(ctx, code, verifier, redirect)` → `Token{Access, Scopes}` with `Allows(scope)`; `Get(ctx, token, target, prefer...)` one read: a path under the Graph base or an `@odata.nextLink`.
 - **Layer:** 1 (platform). **May import:** the standard library and `golang.org/x/oauth2`.
-- **Used by:** `imports/pull`. It knows nothing of To Do: the permissions, the return address, the state and where a token lives are the caller's, so a calendar connection can use it with others. **The seam:** a refresh token (`offline_access`) and an ID token are not read yet; whoever keeps a connection adds both to `Token` and a refresh beside `Exchange`.
+- **Used by:** `imports/pull`. It knows nothing of To Do: the permissions, the return address, the state and where a token lives are the caller's. **The seam:** a refresh token (`offline_access`) and an ID token are not read, since the import keeps nothing; a connection that lasts would add both to `Token` and a refresh beside `Exchange`.
 - **Invariants:**
   - A token goes to the Graph base's scheme and host only, also when an answer names another address.
   - No error or log carries a token, a code, an address, Microsoft's message or anything read: a status and Microsoft's short code, cleaned to letters, digits, `_` and `.`.

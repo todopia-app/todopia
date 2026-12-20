@@ -135,7 +135,7 @@ Settings → Import → Microsoft To Do → "Sign in with Microsoft"
 - **No revocation:** Microsoft has no endpoint for it. The token is thrown away and dies within 90 minutes; the report says where
   the person removes todopia from their account (https://account.live.com/consent/Manage).
 - **The packages:** `platform/msgraph` (the sign-in and reads of Graph; the permissions and the return address are the
-  caller's, so a calendar connection can use it with others), `imports/pull` (the sign-in in flight, the read, the
+  caller's), `imports/pull` (the sign-in in flight, the read, the
   answer kept), `imports/mstodo` (the pure reader of that answer), `api/importapi/microsoft.go`.
 - **Keys:** `TP_MICROSOFT_CLIENT_ID` and `TP_MICROSOFT_CLIENT_SECRET`, both or neither. Without them the status is `off` and
   the choice does not show.
