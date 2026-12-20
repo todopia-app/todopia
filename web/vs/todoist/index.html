@@ -21,7 +21,7 @@
     <link rel="stylesheet" href="/src/landing/compare.css" />
   </head>
   <body>
-    <header class="top">
+    <header class="top top-demo">
       <div class="bar">
         <a class="brand" href="/">
           <img src="/logo.webp" alt="" width="28" height="28" />
@@ -43,15 +43,54 @@
         <p class="lead hero-lead">Every task on your calendar, not just on a list. Open source, and yours to keep.</p>
         <div class="actions">
           <a class="button" href="/app/signup">Start free trial</a>
-          <a class="button outline" href="/app/demo">Try the demo</a>
+          <a class="button outline" href="/#pricing">Lifetime Pro from $49</a>
         </div>
         <p class="promise">Free for 14 days, no card.</p>
-        <picture class="shot">
-          <source srcset="/landing/week-phone-dark.webp" media="(max-width: 767px) and (prefers-color-scheme: dark)" width="1060" height="1320" />
-          <source srcset="/landing/week-phone-light.webp" media="(max-width: 767px)" width="1060" height="1320" />
-          <source srcset="/landing/life-week-dark.webp" media="(prefers-color-scheme: dark)" width="2080" height="1430" />
-          <img src="/landing/life-week-light.webp" alt="A week in todopia: every task on the calendar, each list in its colour" width="2080" height="1430" fetchpriority="high" decoding="async" />
-        </picture>
+        <div class="show" data-features>
+          <div class="fx-tabs" role="tablist" aria-label="Features">
+            <button type="button" role="tab" id="tab-plan" aria-controls="fx-panel" aria-selected="true" data-scene="plan"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="4" width="18" height="18" rx="2" /><path d="M16 2v4M8 2v4M3 10h18" /></svg>Plan</button>
+            <button type="button" role="tab" id="tab-todoist" aria-controls="fx-panel" aria-selected="false" tabindex="-1" data-scene="todoist"><svg class="mark" viewBox="0 0 32 32" aria-hidden="true"><path fill="#e44232" fill-rule="evenodd" d="M4 0h24c2.2 0 4 1.8 4 4v24c0 2.2-1.8 4-4 4H4c-2.2 0-4-1.8-4-4v-5.374l.057.033c1.365.794 4.592 2.674 5.382 3.12.478.27.936.263 1.397-.003l6.328-3.641.012-.007.035-.02 6.575-3.784c.277-.16.291-.652-.02-.829l-.217-.124c-.316-.18-.726-.413-.901-.516a1.02 1.02 0 0 0-.998.012c-.154.09-10.5 6.038-10.847 6.235a1.349 1.349 0 0 1-1.338 0L0 19.927v-2.693l.057.033c1.365.795 4.592 2.674 5.382 3.12.478.27.936.264 1.397-.002.276-.16 3.307-1.903 6.367-3.664l.024-.014 6.559-3.775c.277-.16.291-.651-.02-.828l-.217-.124c-.316-.18-.726-.414-.901-.517a1.02 1.02 0 0 0-.998.012c-.154.09-10.5 6.039-10.847 6.235a1.349 1.349 0 0 1-1.338 0L0 14.535v-2.693l.056.033a943.17 943.17 0 0 0 5.383 3.12c.478.27.936.264 1.397-.002l6.374-3.668.008-.005c3.2-1.84 6.426-3.698 6.568-3.78.277-.16.291-.65-.02-.828l-.217-.124c-.317-.18-.727-.414-.901-.516a1.02 1.02 0 0 0-.998.012c-.154.089-10.5 6.038-10.847 6.235a1.349 1.349 0 0 1-1.338 0L0 9.143V4c0-2.2 1.8-4 4-4Z" /><g fill="#fff"><path d="M6.836 14.993c.276-.16 3.311-1.906 6.374-3.668l.008-.005c3.2-1.84 6.426-3.698 6.568-3.78.277-.16.29-.65-.02-.828l-.217-.124c-.316-.18-.727-.414-.902-.516a1.02 1.02 0 0 0-.997.012c-.155.089-10.501 6.038-10.847 6.235a1.349 1.349 0 0 1-1.339 0L0 9.143v2.698l.056.033c1.364.795 4.592 2.674 5.383 3.12.478.27.936.264 1.397-.002Z" /><path d="m6.836 20.385 6.366-3.664.024-.014 6.56-3.775c.277-.16.29-.651-.02-.828l-.217-.124c-.316-.18-.727-.414-.902-.517a1.02 1.02 0 0 0-.997.012c-.155.09-10.501 6.039-10.847 6.235a1.349 1.349 0 0 1-1.339 0L0 14.535v2.699l.057.033c1.365.795 4.591 2.674 5.382 3.12.478.27.936.264 1.397-.002Z" /><path d="m13.21 22.108-6.374 3.668c-.461.266-.919.273-1.397.003-.79-.446-4.018-2.326-5.382-3.12L0 22.626v-2.699l5.464 3.175c.413.238.925.235 1.339 0 .346-.197 10.692-6.146 10.847-6.235a1.02 1.02 0 0 1 .997-.012c.175.103.586.336.902.516l.218.124c.31.177.296.669.019.829l-6.575 3.784Z" /></g></svg>Todoist import</button>
+            <button type="button" role="tab" id="tab-goals" aria-controls="fx-panel" aria-selected="false" tabindex="-1" data-scene="goals"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m8 3 4 8 5-5 5 15H2L8 3z" /></svg>Goals</button>
+            <button type="button" role="tab" id="tab-covers" aria-controls="fx-panel" aria-selected="false" tabindex="-1" data-scene="covers"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="2" /><circle cx="8.5" cy="8.5" r="1.5" /><path d="m21 15-5-5L5 21" /></svg>Covers</button>
+            <button type="button" role="tab" id="tab-shortcuts" aria-controls="fx-panel" aria-selected="false" tabindex="-1" data-scene="shortcuts"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M18 3a3 3 0 0 0-3 3v12a3 3 0 0 0 3 3 3 3 0 0 0 3-3 3 3 0 0 0-3-3H6a3 3 0 0 0-3 3 3 3 0 0 0 3 3 3 3 0 0 0 3-3V6a3 3 0 0 0-3-3 3 3 0 0 0-3 3 3 3 0 0 0 3 3h12a3 3 0 0 0 3-3 3 3 0 0 0-3-3z" /></svg>Shortcuts</button>
+          </div>
+          <div id="fx-panel" role="tabpanel">
+            <!-- The demo in a frame: a bezel lit from above and below, framed by a faint ambient glow and micro-stars. -->
+            <div class="demo-stage">
+              <div class="demo-aura" aria-hidden="true"></div>
+              <div class="demo">
+                <div class="demo-screen" data-stage>
+                  <!-- The app's frames come here (features.ts); until then this is the first one's picture, without the dates. -->
+                  <picture class="demo-poster">
+                    <source srcset="/landing/demo-dark-phone.webp" media="(max-width: 767px) and (prefers-color-scheme: dark)" />
+                    <source srcset="/landing/demo-light-phone.webp" media="(max-width: 767px)" />
+                    <source srcset="/landing/demo-dark.webp" media="(prefers-color-scheme: dark)" />
+                    <img src="/landing/demo-light.webp" alt="A week in todopia: tasks as cards on the calendar" width="1200" height="750" fetchpriority="high" decoding="async" />
+                  </picture>
+                  <!-- Touch screens only: a swipe over the frame scrolls the page until a tap lifts this (demo-frame.ts). -->
+                  <button class="demo-cover" type="button"><span>Not a video. Tap to try</span></button>
+                </div>
+                <!-- A mouse's: the app playing by itself looks like a video, so this says it is none. Beside the pointer, `features.ts`. -->
+                <button class="demo-try" type="button">
+                  <svg viewBox="0 0 16 16" width="14" height="14" fill="currentColor" aria-hidden="true"><path d="M2.6 1.7 13.4 6.6c.6.3.6 1.1-.1 1.3L9 9.1 7.6 13.4c-.2.7-1 .7-1.3.1L1.7 2.6c-.3-.6.3-1.2.9-.9Z" /></svg>
+                  <span>Not a video. Click to try</span>
+                </button>
+              </div>
+            </div>
+            <div class="fx-captions">
+              <p data-caption="plan"><span>Drag a task onto your day.</span> <span>Move the whole afternoon.</span> <span>Get it done.</span></p>
+              <p data-caption="todoist" hidden><span>Drop your Todoist backup.</span> <span>See what comes along.</span> <span>Your week is here.</span></p>
+              <p data-caption="goals" hidden><span>Log your progress.</span> <span>Reach a milestone.</span> <span>Finish the next step.</span></p>
+              <p data-caption="covers" hidden><span>Find a photo.</span> <span>Put it on the task.</span> <span>Enjoy your week.</span></p>
+              <p data-caption="shortcuts" hidden><span>Change the whole look.</span> <span>Clear a day.</span> <span>Take it back.</span></p>
+              <!-- Once the visitor has pressed into the app (features.ts). -->
+              <p data-caption="yours" hidden>
+                <strong>It's yours now.</strong> <span class="yours-tips">Drag a task, press <kbd data-mod-key="K">⌘K</kbd>, tick something off.</span>
+                <a class="button small" href="/app/signup">Start free</a>
+              </p>
+            </div>
+          </div>
+        </div>
       </section>
 
       <section id="side-by-side">
@@ -123,40 +162,6 @@
         <p class="note">Todoist's column is from its own pages, read on 5 December 2026. <a href="#sources">Sources</a></p>
       </section>
 
-      <section id="see-it">
-        <p class="eyebrow">See it</p>
-        <h2>A list that becomes a plan</h2>
-        <ul class="features">
-          <li>
-            <div class="loop">
-              <video muted loop playsinline preload="none" disablepictureinpicture width="1040" height="780" data-loop aria-label="Saturday's farmers market and call to grandma selected together and dragged to Sunday">
-                <source src="/landing/feature-move-dark.mp4" type="video/mp4" media="(prefers-color-scheme: dark)" />
-                <source src="/landing/feature-move-light.mp4" type="video/mp4" />
-              </video>
-              <picture>
-                <source srcset="/landing/feature-move-dark.webp" media="(prefers-color-scheme: dark)" width="1040" height="780" />
-                <img src="/landing/feature-move-light.webp" alt="Saturday's farmers market and call to grandma selected together and dragged to Sunday" width="1040" height="780" loading="lazy" decoding="async" />
-              </picture>
-            </div>
-            <h3>Plans changed? Move it all</h3>
-            <p>Select the afternoon and drag it to another day, all at once.</p>
-          </li>
-          <li>
-            <div class="loop">
-              <video muted loop playsinline preload="none" disablepictureinpicture width="1040" height="780" data-loop aria-label="⌘K, “tomorrow”, Enter: the groceries move to tomorrow">
-                <source src="/landing/feature-palette-dark.mp4" type="video/mp4" media="(prefers-color-scheme: dark)" />
-                <source src="/landing/feature-palette-light.mp4" type="video/mp4" />
-              </video>
-              <picture>
-                <source srcset="/landing/feature-palette-dark.webp" media="(prefers-color-scheme: dark)" width="1040" height="780" />
-                <img src="/landing/feature-palette-light.webp" alt="⌘K, “tomorrow”, Enter: the groceries move to tomorrow" width="1040" height="780" loading="lazy" decoding="async" />
-              </picture>
-            </div>
-            <h3>Do it all from the keyboard</h3>
-            <p>Press ⌘K, type what you want, press Enter.</p>
-          </li>
-        </ul>
-      </section>
 
       <section id="open-source">
         <p class="eyebrow">Open source</p>

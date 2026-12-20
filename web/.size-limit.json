@@ -42,6 +42,7 @@
   { "name": "weather", "path": ["dist/assets/weather-*.js", "dist/assets/weather-chunk-*.css"], "gzip": true, "limit": "4 KB" },
   { "name": "tracker", "path": "dist/assets/tracker-*.js", "gzip": true, "limit": "1 KB" },
   { "name": "page scripts", "path": "dist/assets/page-scripts-*.js", "gzip": true, "limit": "1 KB" },
+  { "name": "landing demo", "path": "dist/assets/landing-demo-*.js", "gzip": true, "limit": "5 KB" },
   { "name": "app stats chunk", "path": "dist/assets/stats-chunk-*.js", "gzip": true, "limit": "0.5 KB" },
   { "name": "weather client", "path": "dist/assets/forecast-client-*.js", "gzip": true, "limit": "1 KB" },
   { "name": "calendar task menu", "path": "dist/assets/TaskMenu-*.js", "gzip": true, "limit": "1 KB" },

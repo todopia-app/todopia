@@ -3,7 +3,7 @@ import { COMPETITORS, HEAD_TO_HEAD } from "../scripts/compare/pages.mjs";
 
 // The compare pages (docs/specs/2026-12-05-compare-pages-design.md): static pages served without a slash redirect, one
 // small script that counts the visit and carries its touch into the app (a search engine's referrer or a post's UTM
-// tag), the loops played near the screen, and none of the app's bundle.
+// tag), the landing's live demo with the page's own tabs, and none of the app's bundle in the page itself.
 
 const isPageview = (path: string) => (r: { url(): string; method(): string; postDataJSON(): unknown }) =>
   r.method() === "POST" && new URL(r.url()).pathname === "/api/e" && (r.postDataJSON() as { url?: string }).url === path;
@@ -23,11 +23,32 @@ test("/vs/ticktick counts a UTM visit and carries the tag into sign-up", async (
   await expect(page.getByRole("heading", { level: 1, name: "The open-source TickTick alternative" })).toBeVisible();
   await expect(page.getByRole("table")).toContainText("TickTick");
   await expect(page.locator('a[href^="/app/signup"]').first()).toHaveAttribute("href", "/app/signup?utm_source=reddit-ticktick");
-  await expect(page.locator('a[href^="/app/demo"]').first()).not.toHaveAttribute("href", /utm_/);
-  // loops.ts took over the stills, and the app's shared bundle never loads here.
-  await expect(page.locator("html")).toHaveClass(/\bloops\b/);
+  // The app's shared bundle never loads here: the live demo has it in its own frame.
   await expect(page.locator('link[href*="/assets/ui-"], script[src*="/assets/ui-"]')).toHaveCount(0);
   expect(errors).toEqual([]);
+});
+
+test("the live demo is the real app, and a picked tab plays", async ({ page }) => {
+  await page.goto("/vs/ticktick");
+  const show = page.locator("[data-features]");
+  await expect(show.locator("iframe.on")).toHaveAttribute("src", /scene=plan&/, { timeout: 15000 });
+  await expect(show.frameLocator("iframe.on").getByRole("region", { name: "Calendar" })).toBeVisible();
+  await show.getByRole("tab", { name: "TickTick import" }).click();
+  await expect(show.locator("iframe.on")).toHaveAttribute("src", /scene=ticktick&/, { timeout: 15000 });
+  await expect(show.locator('[data-caption="ticktick"]')).toBeVisible();
+  // Its last tab leads back to its first: the page's own few, not the landing's nine.
+  await show.getByRole("tab").last().focus();
+  await page.keyboard.press("ArrowRight");
+  await expect(show.getByRole("tab", { name: "Plan" })).toHaveAttribute("aria-selected", "true");
+});
+
+test("a head-to-head loads the app only once its reader nears the third option", async ({ page }) => {
+  await page.goto("/vs/ticktick-vs-todoist", { waitUntil: "load" });
+  await expect(page.locator("[data-features]")).toHaveClass(/\bauto\b/); // the script has run
+  await page.waitForTimeout(500);
+  await expect(page.locator("[data-stage] iframe")).toHaveCount(0);
+  await page.locator("[data-stage]").scrollIntoViewIfNeeded();
+  await expect(page.locator("[data-stage] iframe.on")).toBeAttached({ timeout: 15000 });
 });
 
 test("a search engine's visit keeps its referrer as the touch", async ({ page }) => {

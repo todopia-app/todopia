@@ -667,19 +667,6 @@ section:not(.hero) > .lead {
   text-decoration-color: currentColor;
 }
 
-.shot {
-  display: block;
-  margin-top: 72px;
-}
-
-.shot img {
-  display: block;
-  width: 100%;
-  height: auto;
-  border-radius: 14px;
-  border: 1px solid var(--line);
-}
-
 /* Loops: a short muted clip of the demo (`video[data-loop]`) over its still. The still stands until loops.ts marks the
    root `loops` (no script: no loops) and with reduced motion. */
 .loop video,
@@ -1288,26 +1275,6 @@ section.chapter-left > .lead {
   margin-top: 10px;
   font-size: 13px;
   color: var(--muted-foreground);
-}
-
-/* Shared compare-page feature list stays intact for `compare.css`. */
-.features {
-  margin-top: 56px;
-  padding: 0;
-  list-style: none;
-  display: grid;
-  grid-template-columns: repeat(2, 1fr);
-  gap: 64px 32px;
-}
-
-.features h3 {
-  margin-top: 24px;
-}
-
-.features p {
-  margin-top: 10px;
-  color: var(--muted-foreground);
-  text-wrap: balance;
 }
 
 .stat {
@@ -2814,14 +2781,6 @@ body > footer:has(.site-footer-grid) {
     gap: 12px;
   }
 
-  .shot {
-    margin-top: 48px;
-  }
-
-  .shot img {
-    border-radius: 8px;
-  }
-
   .loop video,
   .loop img {
     border-radius: 8px;
@@ -2849,16 +2808,6 @@ body > footer:has(.site-footer-grid) {
   body > footer:not(:has(.site-footer-grid)) {
     flex-direction: column;
     gap: 12px;
-  }
-
-  .features {
-    margin-top: 40px;
-    grid-template-columns: 1fr;
-    gap: 48px;
-  }
-
-  .features h3 {
-    margin-top: 20px;
   }
 
   .founding-card,

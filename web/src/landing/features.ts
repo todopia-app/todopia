@@ -12,10 +12,9 @@ import { themeToShow } from "./season";
 import { settleOn } from "./settle";
 import { whenStill } from "./still";
 
-/** The tabs in their order, and how long each scene plays, a moment over: the light that fills its tab, whose end brings the next one. */
+/** How long each scene plays, a moment over: the light that fills its tab, whose end brings the next one. */
 const SCENES = { plan: 12_200, goals: 10_100, shortcuts: 9850, covers: 8550, weather: 7750, tasks: 10_500, google: 8750, ticktick: 9000, todoist: 9000 };
 type SceneId = keyof typeof SCENES;
-const ORDER = Object.keys(SCENES) as SceneId[];
 const isScene = (id: string | undefined): id is SceneId => id !== undefined && Object.hasOwn(SCENES, id);
 
 /** The app's window in the stage: scaled to the stage's width, never below what can be read (a phone follows the pointer). */
@@ -65,6 +64,9 @@ if (root && stage) {
   const phone = window.matchMedia("(max-width: 767px)");
   const calm = window.matchMedia("(prefers-reduced-motion: reduce)");
   const dark = window.matchMedia("(prefers-color-scheme: dark)");
+
+  /** The page's scenes, as its tabs stand: all of them on the landing, a comparison's own few (`scripts/compare/window.mjs`). */
+  const ORDER = tabs.map((t) => t.dataset.scene).filter(isScene);
 
   let current: SceneId = ORDER[0]!;
   let visible = false;
@@ -397,17 +399,22 @@ if (root && stage) {
 
   select(current);
   root.classList.toggle("auto", !calm.matches);
-  // The app loads with the page; a phone's waits until it is nearly seen and the page has loaded (a picture stands in).
+  // The app loads with the page; a phone's waits until it is nearly seen and the page has loaded (a picture stands in). So does
+  // one far down the page, a screen ahead (a head-to-head comparison's): most of its visitors came for what is above it.
   const first = () => {
     if (!shown && !coming) load(current);
   };
-  if (phone.matches) {
-    const near = new IntersectionObserver(([entry]) => {
-      if (!entry?.isIntersecting) return;
-      near.disconnect();
-      if (document.readyState === "complete") first();
-      else window.addEventListener("load", first, { once: true });
-    });
+  const far = stage.getBoundingClientRect().top + window.scrollY > 2 * window.innerHeight;
+  if (phone.matches || far) {
+    const near = new IntersectionObserver(
+      ([entry]) => {
+        if (!entry?.isIntersecting) return;
+        near.disconnect();
+        if (document.readyState === "complete") first();
+        else window.addEventListener("load", first, { once: true });
+      },
+      { rootMargin: phone.matches ? "0px" : "100% 0px" },
+    );
     near.observe(stage);
   } else first();
   new IntersectionObserver(

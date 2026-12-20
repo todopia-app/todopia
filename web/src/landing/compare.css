@@ -1,5 +1,5 @@
 /* The compare pages (/vs/<slug>, /alternatives; spec 2026-12-05-compare-pages-design.md): the landing's tokens, top bar,
-   sections and loops, plus a side-by-side table, the two prices, the self-host command and the sources. The landing's
+   sections and live demo, plus a side-by-side table, the two prices, the self-host command and the sources. The landing's
    sheet is inlined (an @import is resolved at build time), so these pages link one file and the bundler never shares
    `landing.css` between entries (that would fold it into the app's `ui` chunk). */
 @import "./landing.css";
@@ -14,6 +14,7 @@
 }
 
 .compare section {
+  --air: clamp(14px, 2.5svh, 24px); /* the landing hero's own, for the demo's tabs */
   padding-top: 120px;
 }
 
@@ -23,6 +24,15 @@
 
 .compare .hero .actions {
   margin-top: 40px;
+}
+
+/* These pages' facts come in threes: one row, where the landing's sheet has two columns. */
+@media (min-width: 768px) {
+  .compare .facts {
+    max-width: 1000px;
+    grid-template-columns: repeat(3, 1fr);
+    column-gap: 40px;
+  }
 }
 
 /* The side-by-side table: a row per question, todopia's answer beside theirs. */
@@ -129,11 +139,6 @@
 .ref:hover,
 .ref:focus-visible {
   color: var(--foreground);
-}
-
-/* The TickTick import's loop, the whole width. */
-.wide-loop {
-  margin-top: 56px;
 }
 
 /* Self-hosting in three lines: the command itself is the picture. */

@@ -13,17 +13,16 @@
  * @typedef {{title: string, text: string}} Point
  * @typedef {{
  *   slug: string, name: string, checked: string, title: string, description: string,
- *   h1: [string, string], lead: string, seeTitle: string, loops: string[],
+ *   h1: [string, string], lead: string, scenes: string[], // the live demo's tabs (window.mjs), "plan" first: its picture stands in until the app is there
  *   import?: {title: string, lead: string},
  *   rows: Row[], better: Point[], planName: string, priceTitle: string, price: Price[],
  *   end: [string, string], card: string, sources: Source[],
  * }} Competitor
- * @typedef {{name: string, w: number, h: number, alt: string, title: string, line: string}} Loop
  * @typedef {{
- *   repo: string, cells: Record<string, Cell>, loops: Record<string, Loop>, importStat: string,
+ *   repo: string, cells: Record<string, Cell>, importStat: string,
  *   price: {yearly: string, monthly: string, lifetime: string, trial: string}, open: Point[],
  * }} Todopia
- * @typedef {{title: string, description: string, h1: [string, string], lead: string, columns: string[], end: [string, string]}} Index
+ * @typedef {{title: string, description: string, h1: [string, string], lead: string, scenes: string[], columns: string[], end: [string, string]}} Index
  *
  * A head-to-head page compares two competitors (`a`, `b`: their slugs) for someone choosing between them, with todopia
  * as the third option below. A row is either the key of a row both competitors' own pages have (its cells are read
@@ -35,7 +34,7 @@
  *   slug: string, a: string, b: string, checked: string, title: string, description: string,
  *   h1: [string, string], lead: string, rows: (string | PairRow)[],
  *   pick: {a: Reason[], b: Reason[]}, priceTitle: string,
- *   ours: {title: string, lead: string, points: Point[], loop: string},
+ *   ours: {title: string, lead: string, points: Point[], scenes: string[]},
  *   card: string, sources: Source[],
  * }} HeadToHead
  */
@@ -66,43 +65,6 @@ export const TODOPIA = {
     ai: { text: "You. Each task goes where you drag it" },
     keyboard: { mark: "yes", text: "Yes. ⌘K reaches every action" },
   },
-  loops: {
-    move: {
-      name: "feature-move", w: 1040, h: 780,
-      alt: "Saturday's farmers market and call to grandma selected together and dragged to Sunday",
-      title: "Plans changed? Move it all", line: "Select the afternoon and drag it to another day, all at once.",
-    },
-    palette: {
-      name: "feature-palette", w: 1040, h: 780,
-      alt: "⌘K, “tomorrow”, Enter: the groceries move to tomorrow",
-      title: "Do it all from the keyboard", line: "Press ⌘K, type what you want, press Enter.",
-    },
-    undo: {
-      name: "feature-undo", w: 1040, h: 780,
-      alt: "Lunch with Anna deleted, then brought back with ⌘Z",
-      title: "Every slip, undone", line: "Deleted or moved the wrong task? ⌘Z brings it back.",
-    },
-    copy: {
-      name: "feature-copy", w: 1040, h: 780,
-      alt: "Yoga dragged with ⌥ held: a copy lands on Saturday evening",
-      title: "Same again? Drag a copy", line: "Hold ⌥ as you drag, and a copy lands where you drop it.",
-    },
-    backlog: {
-      name: "feature-backlog", w: 1040, h: 780,
-      alt: "Book flights to Lisbon sent to the backlog, then the backlog holding it",
-      title: "Someday, out of sight", line: "Not this week? Send it to the backlog, off your list.",
-    },
-    subtasks: {
-      name: "feature-subtasks", w: 1040, h: 780,
-      alt: "The farmers market's three subtasks ticked, its ring filling, then the market ticked off",
-      title: "Big plans, small steps", line: "Break a task into steps and watch its ring fill.",
-    },
-    import: {
-      name: "tour-import", w: 1280, h: 720,
-      alt: "A TickTick backup imported into todopia",
-      title: "Bring your tasks", line: "Import your TickTick backup in seconds.",
-    },
-  },
   open: [
     { title: "The code is open", text: "Every line of the server, the web app and the phone apps, under AGPL-3.0." },
     { title: "Host it yourself, free", text: "One Docker Compose command runs the whole product on your own machine." },
@@ -120,9 +82,8 @@ export const COMPETITORS = [
     description:
       "todopia vs TickTick: your tasks on an hourly calendar from day one, open source and self-hostable, with a one-click TickTick import. A comparison with sources.",
     h1: ["The open-source", "TickTick alternative"],
-    lead: "Your to-do list on your calendar. Bring every TickTick task in seconds.",
-    seeTitle: "A week you can move with one hand",
-    loops: ["move", "undo"],
+    lead: "Plan your life on a calendar. Bring every TickTick task in seconds.",
+    scenes: ["plan", "ticktick", "goals", "covers", "shortcuts"],
     import: {
       title: "Bring everything from TickTick",
       lead: "Upload your backup. Lists, tags, subtasks, notes, dates, reminders and repeats come with it.",
@@ -167,8 +128,7 @@ export const COMPETITORS = [
       "todopia vs Todoist: tasks on an hourly calendar on every plan, open source and self-hostable, $48 a year. A side-by-side comparison with sources.",
     h1: ["The open-source", "Todoist alternative"],
     lead: "Every task on your calendar, not just on a list. Open source, and yours to keep.",
-    seeTitle: "A list that becomes a plan",
-    loops: ["move", "palette"],
+    scenes: ["plan", "todoist", "goals", "covers", "shortcuts"],
     rows: [
       { label: "Price", ours: "price", them: { text: "Pro: $60 a year, or $7 a month", src: ["pricing"] } },
       { label: "Free plan", ours: "freePlan", them: { mark: "yes", text: "Beginner, free: 5 personal projects, no calendar layout", src: ["pricing"] } },
@@ -213,8 +173,7 @@ export const COMPETITORS = [
       "todopia vs Sunsama: time-block your tasks on a calendar for $48 a year instead of $204, offline and open source. A side-by-side comparison with sources.",
     h1: ["The open-source", "Sunsama alternative"],
     lead: "Time-block your week on one calendar, for under a quarter of the price. Works offline.",
-    seeTitle: "Time-blocking without the ritual",
-    loops: ["move", "backlog"],
+    scenes: ["plan", "google", "goals", "tasks"],
     rows: [
       { label: "Price", ours: "price", them: { text: "$204 a year, or $22 a month", src: ["pricing"] } },
       { label: "Free trial", ours: "trial", them: { mark: "yes", text: "14 days, no card", src: ["pricing"] } },
@@ -257,8 +216,7 @@ export const COMPETITORS = [
       "todopia vs Akiflow: time-block tasks on a keyboard-first calendar for $48 a year instead of $228, with a trial that needs no card. A comparison with sources.",
     h1: ["The open-source", "Akiflow alternative"],
     lead: "A keyboard-first calendar for your tasks, at a fraction of the price. No card to try it.",
-    seeTitle: "Fast from the keyboard, calm on the calendar",
-    loops: ["palette", "move"],
+    scenes: ["plan", "shortcuts", "google", "tasks"],
     rows: [
       { label: "Price", ours: "price", them: { text: "$228 a year, or $34 a month", src: ["pricing"] } },
       { label: "Free trial", ours: "trial", them: { mark: "part", text: "7 days, card required", src: ["pricing"] } },
@@ -301,8 +259,7 @@ export const COMPETITORS = [
       "todopia vs Motion: you place each task on your calendar yourself, for $48 a year instead of $348. Open source, no card to try. A comparison with sources.",
     h1: ["The open-source", "Motion alternative"],
     lead: "You decide where each task goes. Your week stays where you put it.",
-    seeTitle: "Your hands on the plan",
-    loops: ["move", "copy"],
+    scenes: ["plan", "goals", "google", "shortcuts"],
     rows: [
       { label: "Price for one person", ours: "price", them: { text: "Pro AI: $348 a year, or $49 a month", src: ["pricing"] } },
       { label: "Free trial", ours: "trial", them: { mark: "part", text: "7 days, card required", src: ["store", "account"] } },
@@ -346,8 +303,7 @@ export const COMPETITORS = [
       "todopia vs Morgen: drag your tasks onto your calendar for $48 a year instead of $180, with a lifetime option and open source. A comparison with sources.",
     h1: ["The open-source", "Morgen alternative"],
     lead: "Your tasks and your calendar in one week, for under a third of the price. Open source.",
-    seeTitle: "Tasks and time in one place",
-    loops: ["move", "subtasks"],
+    scenes: ["plan", "google", "weather", "covers"],
     rows: [
       { label: "Price", ours: "price", them: { text: "$180 a year, or $30 a month", src: ["pricing"] } },
       { label: "Free trial", ours: "trial", them: { mark: "yes", text: "14 days, no card", src: ["pricing", "faq"] } },
@@ -449,7 +405,7 @@ export const HEAD_TO_HEAD = [
         { title: "Your TickTick, in seconds", text: "Upload the backup: lists, tags, subtasks, dates and repeats come with it." },
         { title: "Open source", text: "AGPL-3.0, and self-hosting is free. Or let us run it for you." },
       ],
-      loop: "move",
+      scenes: ["plan", "ticktick", "todoist", "goals", "shortcuts"],
     },
     card: "Choosing between the two? Both side by side from their own pages, with a verdict.",
     sources: [
@@ -468,6 +424,7 @@ export const INDEX = {
     "How todopia, the open-source planner that puts your tasks on your calendar, compares with TickTick, Todoist, Sunsama, Akiflow, Motion and Morgen: prices, features and sources.",
   h1: ["Switching planners?", "See how todopia compares"],
   lead: "Tasks on your calendar, open source, $48 a year.",
+  scenes: ["plan", "goals", "covers", "shortcuts"],
   columns: ["price", "lifetime", "openSource"],
   end: ["Try it on your own week", "Five minutes, and next week has a plan."],
 };

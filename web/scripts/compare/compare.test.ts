@@ -5,6 +5,7 @@ import { LADDER } from "../../src/landing/founding-ladder";
 import * as data from "./pages.mjs";
 import { catalog } from "../../src/lib/assistants/catalog";
 import { esc, pairRows, pairSource, pairSourceNumbers, renderAll } from "./render.mjs";
+import { demoWindow } from "./window.mjs";
 
 // The compare pages (spec docs/specs/2026-12-05-compare-pages-design.md): honest, sourced, in step with the landing's
 // prices, and the committed HTML always what the generator makes.
@@ -61,6 +62,46 @@ describe("the generated pages", () => {
       expect(page).toContain('href="/alternatives"');
       for (const c of COMPETITORS) expect(page).toContain(`href="/vs/${c.slug}"`);
     }
+  });
+});
+
+// The live demo in place of pictures (owner 2026-12-20): the landing's own window with each page's few tabs.
+describe("the live demo", () => {
+  const landing = read("index.html");
+  const scenesOf = (html: string) => [...html.matchAll(/role="tab"[^>]* data-scene="(\w+)"/g)].map((m) => m[1]);
+  const windows: [string, string[]][] = [
+    ...COMPETITORS.map((c): [string, string[]] => [`vs/${c.slug}/index.html`, c.scenes]),
+    ...HEAD_TO_HEAD.map((h): [string, string[]] => [`vs/${h.slug}/index.html`, h.ours.scenes]),
+    ["alternatives/index.html", INDEX.scenes],
+  ];
+
+  it("is on every comparison", () => expect(windows.map(([p]) => p).sort()).toEqual(comparePages.map(([p]) => p).sort()));
+
+  it.each(windows)("%s: its own tabs in order, the first one open with its caption", (path, scenes) => {
+    const html = pages.find(([p]) => p === path)?.[1] ?? "";
+    expect(html.match(/data-features/g)).toHaveLength(1);
+    expect(scenesOf(html)).toEqual(scenes);
+    expect(new Set(scenes).size).toBe(scenes.length);
+    for (const id of scenes) expect(scenesOf(landing)).toContain(id);
+    const selected = [...html.matchAll(/<button[^>]*role="tab"[^>]*>/g)].filter((m) => m[0].includes('aria-selected="true"'));
+    expect(selected.map((m) => /data-scene="(\w+)"/.exec(m[0])?.[1])).toEqual([scenes[0]]);
+    const captions = [...html.matchAll(/<p data-caption="(\w+)"( hidden)?/g)].map((m) => [m[1], !!m[2]]);
+    expect(captions.filter(([id]) => id !== "yours")).toEqual(scenes.map((id, i) => [id, i > 0]));
+  });
+
+  it.each(comparePages)("%s: no recording, and every picture it names exists", (_path, html) => {
+    expect(html).not.toContain("<video");
+    for (const m of html.matchAll(/(?:src|srcset)="(\/landing\/[^"]+)"/g)) expect(existsSync(resolve(web, "public", (m[1] ?? "").slice(1))), m[1]).toBe(true);
+  });
+
+  it("opens on Plan, whose picture stands in for the app, and takes only the landing's scenes", () => {
+    expect(() => demoWindow(["goals", "plan"])).toThrow(/plan/);
+    expect(() => demoWindow(["plan", "habits"])).toThrow(/habits/);
+  });
+
+  it("far down a page its picture loads late; in a hero it loads first", () => {
+    expect(demoWindow(["plan"], { below: true })).toMatch(/demo-light\.webp"[^>]*loading="lazy"/);
+    expect(demoWindow(["plan"])).toMatch(/demo-light\.webp"[^>]*fetchpriority="high"/);
   });
 });
 
