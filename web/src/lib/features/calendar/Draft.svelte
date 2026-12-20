@@ -203,7 +203,6 @@
 
 <style>
   .draft {
-    --inset: 2px;
     position: absolute;
     display: flex;
     flex-direction: column;
@@ -233,29 +232,29 @@
   .moving {
     opacity: 0.4;
   }
-  /* A card: the column's place, inset and min-height as `Card.svelte` (1 rem) so Enter never jumps.
-     `+ 1px` accounts for `.column`'s `border-left: 1px` inside `border-box`. */
+  /* A card: the column's place, inset and min-height as `Card.svelte` (1 rem) so Enter never jumps
+     (from the column's own edge here, so past its line too). */
   .draft:not(.bar) {
-    top: calc(var(--start-min) / 1440 * 100%);
-    left: calc(var(--day-index) * 100% / var(--canvas-days) + var(--inset) + 1px);
-    width: calc(100% / var(--canvas-days) - var(--inset) - 5px);
-    height: calc(var(--dur-min) / 1440 * 100% - 2px);
+    top: calc(var(--start-min) / 1440 * 100% + var(--slot-start));
+    left: calc(var(--day-index) * 100% / var(--canvas-days) + var(--slot-start));
+    width: calc(100% / var(--canvas-days) - var(--slot-start) - var(--slot-end));
+    height: calc(var(--dur-min) / 1440 * 100% - var(--slot-start) - var(--slot-end));
     min-height: 1rem;
   }
-  /* A collapsed night (the ribbon's `.body.night`): placed as `Card` is (spec 2026-11-30 §3.1), 2 px short as above. */
+  /* A collapsed night (the ribbon's `.body.night`): placed as `Card` is (spec 2026-11-30 §3.1). */
   :global(.night) .draft:not(.bar) {
-    top: calc(var(--y-vis) / var(--vis-min) * (100% - var(--strips) * var(--night-strip)) + var(--y-strips) * var(--night-strip));
+    top: calc(var(--y-vis) / var(--vis-min) * (100% - var(--strips) * var(--night-strip)) + var(--y-strips) * var(--night-strip) + var(--slot-start));
     height: calc(
       (var(--y2-vis) - var(--y-vis)) / var(--vis-min) * (100% - var(--strips) * var(--night-strip)) +
-        (var(--y2-strips) - var(--y-strips)) * var(--night-strip) - 2px
+        (var(--y2-strips) - var(--y-strips)) * var(--night-strip) - var(--slot-start) - var(--slot-end)
     );
   }
   /* A bar: its lane of the header, from the box's left edge (`range.from`), as `HeaderLanes.svelte`. */
   .draft.bar {
     --inset: 3px;
     top: calc(var(--lane) * var(--lane-px) + var(--inset) - var(--lanes-top));
-    left: calc(var(--col) * 100% / var(--header-days) + var(--inset));
-    width: calc(var(--span) * 100% / var(--header-days) - 2 * var(--inset));
+    left: calc(var(--col) * 100% / var(--header-days) + var(--slot-start));
+    width: calc(var(--span) * 100% / var(--header-days) - var(--slot-start) - var(--slot-end));
     height: calc(var(--lane-px) - 6px);
     flex-direction: row;
     align-items: center;

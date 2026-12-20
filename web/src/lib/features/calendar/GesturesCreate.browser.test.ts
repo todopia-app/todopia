@@ -2,6 +2,7 @@ import { describe, expect, it, vi } from "vitest";
 import { userEvent } from "vitest/browser";
 import "../../ui/tokens.css";
 import { dateOfEpochDay, formatDay } from "../../core/time";
+import { SLOT_END, SLOT_START } from "../../model/ribbon";
 import { scheduleOf } from "../../model/schedule";
 import type { Task } from "../../sync";
 import { isoOf, timed } from "../../../../test/calendar-harness";
@@ -551,8 +552,8 @@ describe("calendar gestures: create (the draft)", () => {
       return { dx: d.left - col.left, dy: d.top - col.top, h: d.height };
     };
     const before = place();
-    expect(before.dy).toBeCloseTo(600, 0);
-    expect(before.h).toBeCloseTo(90 - 2, 0); // 2 px short of its slot, as the card it becomes
+    expect(before.dy).toBeCloseTo(600 + SLOT_START, 0);
+    expect(before.h).toBeCloseTo(90 - SLOT_START - SLOT_END, 0); // its slot less the insets of the card it becomes
     m.commands.run("calendar.view", { view: "day" });
     await m.untilQuiet();
     m.commands.run("calendar.view", { view: "week" });
@@ -563,8 +564,8 @@ describe("calendar gestures: create (the draft)", () => {
     m.view.setPxPerMin(2);
     await expect.poll(m.px).toBe("2");
     const zoomed = place();
-    expect(zoomed.dy).toBeCloseTo(1200, 0);
-    expect(zoomed.h).toBeCloseTo(180 - 2, 0);
+    expect(zoomed.dy).toBeCloseTo(1200 + SLOT_START, 0);
+    expect(zoomed.h).toBeCloseTo(180 - SLOT_START - SLOT_END, 0);
     m.view.setPxPerMin(1);
     await expect.poll(m.px).toBe("1");
 
@@ -581,11 +582,11 @@ describe("calendar gestures: create (the draft)", () => {
     expect(draftInput()!.value).toBe("Call");
     // With the origin moved, the draft still stands on its day: its offset from any rendered
     // column is the days between them (a fixed px `left`, or one that ignored `--first-day`, would not), plus the
-    // draft's own place in its day: a card's, its 2 px inset past the column's 1 px left border.
+    // draft's own place in its day: a card's, past the column's line.
     const far = document.querySelector<HTMLElement>(".ribbon .column[data-day]")!;
     const days = h + 1 - Number(far.dataset.day);
     expect(Math.abs(days)).toBeGreaterThan(100);
-    expect(rect(draftEl()!).left - rect(far).left).toBeCloseTo(days * m.colW + 3, 0);
+    expect(rect(draftEl()!).left - rect(far).left).toBeCloseTo(days * m.colW + SLOT_START, 0);
     m.el.scrollTo({ left: m.el.scrollLeft - 250 * m.colW, behavior: "instant" });
     await m.untilQuiet();
     const after = place();

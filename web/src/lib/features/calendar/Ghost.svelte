@@ -37,7 +37,7 @@
   import { MIN_PACK_MIN } from "../../model/calendar";
   import type { Hue } from "../../model/list";
   import { durationLabel } from "../../model/settings";
-  import { CANVAS_RADIUS } from "../../model/ribbon";
+  import { CANVAS_RADIUS, SLOT_END, SLOT_START } from "../../model/ribbon";
   import { isIdentity, yAt } from "../../model/time-axis";
   import { freeLane, LANE_PX, type CalendarHeader } from "./calendar-state.svelte";
   import type { GhostState } from "./gestures.svelte";
@@ -85,10 +85,9 @@
   const create = $derived(ghost.proposal.kind === "draft");
   const hue = $derived(create && createHue ? createHue : ghost.hue);
 
-  /** The card's insets in its column (as `Card.svelte`, plus 1 px for `.column`'s `border-left`), px. */
-  const INSET_L = 3;
-  const INSET_R = 4;
-  /** A bar's inset in its lane (as `HeaderLanes.svelte`), px. */
+  /** A card or a bar is this much smaller than its slot (as `Card.svelte` and `HeaderLanes.svelte`), px. */
+  const SLOT = SLOT_START + SLOT_END;
+  /** A bar's inset from its lane's top and bottom (as `HeaderLanes.svelte`), px. */
   const INSET = 3;
 
   const box = $derived.by(() => {
@@ -106,18 +105,16 @@
             ? freeLane(header, s.from, s.to)
             : (header.lanes.find((l) => l.id === id || header.items.get(l.id)?.task === id)?.lane ?? 0);
       const y = (place ? place.y : header ? lane * LANE_PX - (document.querySelector("[data-header-box]")?.scrollTop ?? 0) : 0) + INSET;
-      return { x: (s.from - range.from) * g.colW + INSET, y, w: (s.to - s.from + 1) * g.colW - 2 * INSET, h: LANE_PX - 2 * INSET };
+      return { x: (s.from - range.from) * g.colW + SLOT_START, y, w: (s.to - s.from + 1) * g.colW - SLOT, h: LANE_PX - 2 * INSET };
     }
     if (s.kind !== "grid") return undefined;
     // The overlay's left edge is canvas column 0, the day `origin − R`.
-    const x = (s.day - (g.origin - CANVAS_RADIUS)) * g.colW + INSET_L;
-    const w = g.colW - INSET_L - INSET_R;
-    // A create stands 2 px short of its slot, as the card it becomes.
-    const short = create ? 2 : 0;
-    if (isIdentity(g.axis)) return { x, y: s.start * g.pxPerMin, w, h: Math.max(s.end - s.start, MIN_PACK_MIN) * g.pxPerMin - short };
+    const x = (s.day - (g.origin - CANVAS_RADIUS)) * g.colW + SLOT_START;
+    const w = g.colW - SLOT;
+    if (isIdentity(g.axis)) return { x, y: s.start * g.pxPerMin + SLOT_START, w, h: Math.max(s.end - s.start, MIN_PACK_MIN) * g.pxPerMin - SLOT };
     // A collapsed night (spec 2026-11-30 §3.2): the minutes' y on the axis shown, the strip's part proportional.
     const y = yAt(g.axis, s.start, g.pxPerMin);
-    return { x, y, w, h: Math.max(yAt(g.axis, s.end, g.pxPerMin) - y, MIN_PACK_MIN * g.pxPerMin) - short };
+    return { x, y: y + SLOT_START, w, h: Math.max(yAt(g.axis, s.end, g.pxPerMin) - y, MIN_PACK_MIN * g.pxPerMin) - SLOT };
   });
 </script>
 

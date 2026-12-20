@@ -224,6 +224,49 @@ describe("Calendar", () => {
     expect(line("--grid-line")).toBe(quiet.grid);
   });
 
+  it("a card stands evenly in its cell: the same gap to the lines on all four sides, and an all-day bar's ends on the card's", async () => {
+    const d = today();
+    const allDay = task("a1", { title: "a1", scheduleKind: ScheduleKind.ALL_DAY, startDate: isoOf(d), endDate: isoOf(d) });
+    const m = await mountCalendar(indexedEngine([timed("t1", d, 600, 60), allDay]), reactiveView({ view: "day" }));
+    unmount = m.unmount;
+    await m.untilQuiet();
+    const column = m.el.querySelector<HTMLElement>(`.column[data-day="${d}"]`)!;
+    const line = parseFloat(getComputedStyle(column).borderLeftWidth); // an hour's line is as thick as a day's
+    const cell = column.getBoundingClientRect();
+    const px = cell.height / 1440;
+    const card = column.querySelector("[data-task-item]")!.getBoundingClientRect();
+    const gaps = [card.left - cell.left - line, cell.right - card.right, card.top - cell.top - 600 * px - line, cell.top + 660 * px - card.bottom];
+    for (const gap of gaps) {
+      expect(gap).toBeGreaterThan(0);
+      expect(Math.abs(gap - gaps[0]!)).toBeLessThanOrEqual(0.5); // an edge is stored on a device pixel
+    }
+    const bar = m.el.querySelector("[data-header-box] [data-task-item]")!.getBoundingClientRect();
+    expect(Math.abs(bar.left - card.left)).toBeLessThanOrEqual(0.5);
+    expect(Math.abs(bar.right - card.right)).toBeLessThanOrEqual(0.5);
+  });
+
+  it("today's line runs on across the other days only while today is on screen: one element at its height, under the cards, never catching the pointer", async () => {
+    const m = await mountCalendar(indexedEngine([]), reactiveView({ view: "week" }));
+    unmount = m.unmount;
+    await m.untilQuiet();
+    const week = () => [...m.el.querySelectorAll<HTMLElement>(".now.week")];
+    expect(week()).toHaveLength(1);
+    const wide = week()[0]!.getBoundingClientRect();
+    const own = m.el.querySelector(".day .now.line")!.getBoundingClientRect();
+    expect(Math.abs(wide.top - own.top)).toBeLessThanOrEqual(0.5);
+    const view = m.el.getBoundingClientRect();
+    expect(wide.left).toBeLessThan(view.left + view.width / 2);
+    expect(wide.right).toBeGreaterThanOrEqual(view.right);
+    expect(getComputedStyle(week()[0]!).pointerEvents).toBe("none");
+    // Before the day columns in the DOM and on no layer of its own: every card lies over it.
+    expect(week()[0]!.compareDocumentPosition(m.el.querySelector(".column")!) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    expect(getComputedStyle(week()[0]!).zIndex).toBe("auto");
+    m.commands.run("calendar.next");
+    await expect.poll(() => week().length).toBe(0);
+    m.commands.run("calendar.today");
+    await expect.poll(() => week().length).toBe(1);
+  });
+
   it("with nothing hidden the corner shows no all-day label or toggle; Saturday and Sunday carry the weekend wash while highlight_weekends is on (off by default); today's column has none", async () => {
     const view = reactiveView({ view: "week" });
     const engine = indexedEngine([timed("t1", today(), 600, 60)]);

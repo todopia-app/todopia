@@ -282,11 +282,12 @@
     --inset: 3px;
     position: absolute;
     top: calc(var(--lane) * var(--lane-px) + var(--inset));
-    left: calc(var(--col) * 100% / var(--header-days) + var(--inset));
+    /* Its ends over the cards' edges below it. */
+    left: calc(var(--col) * 100% / var(--header-days) + var(--slot-start));
     display: flex;
     align-items: center;
     box-sizing: border-box;
-    width: calc(var(--span) * 100% / var(--header-days) - 2 * var(--inset));
+    width: calc(var(--span) * 100% / var(--header-days) - var(--slot-start) - var(--slot-end));
     height: calc(var(--lane-px) - 6px);
     border-left: var(--card-edge) solid var(--edge);
     border-radius: min(0.3125rem, var(--radius-card));

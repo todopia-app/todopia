@@ -2,10 +2,12 @@
   import { IDENTITY, isIdentity, place, type TimeAxis } from "../../model/time-axis";
 
   // The current time (spec M3a §6.3): `line`, across today's column with a haloed dot at its start,
+  // `week`, the same line very faint across every day while today is on screen (owner 2026-12-20, as Apple Calendar:
+  // one element in the ribbon's underlay, so every card lies over it),
   // `label`, a compact current-time pill in the hour gutter while today is on screen, or `dot`, at
   // the gutter's edge when today is off screen. Placed in % of the day (the ribbon's positioning
   // contract), so a zoom moves it without a re-render; `minute` changes once a minute.
-  let { minute, kind, label, axis = IDENTITY }: { minute: number; kind: "line" | "dot" | "label"; label?: string; axis?: TimeAxis } = $props();
+  let { minute, kind, label, axis = IDENTITY }: { minute: number; kind: "line" | "week" | "dot" | "label"; label?: string; axis?: TimeAxis } = $props();
 
   const y = $derived(isIdentity(axis) ? undefined : place(axis, minute));
 </script>
@@ -25,22 +27,30 @@
   :global(.night) .now {
     top: calc(var(--y-vis) / var(--vis-min) * (100% - var(--strips) * var(--night-strip)) + var(--y-strips) * var(--night-strip));
   }
-  .line {
+  .line,
+  .week {
     right: 0;
     left: 0;
-    height: 1.5px;
-    margin-top: -0.75px;
+    height: 2px;
+    margin-top: -1px;
+  }
+  .week {
+    z-index: auto;
+    background: color-mix(in oklch, var(--brand-line) 10%, transparent);
+  }
+  .line {
     background: color-mix(in oklch, var(--brand-line) 62%, transparent);
   }
   .line::before {
     position: absolute;
-    top: -2.75px;
-    left: -3.5px;
-    width: 7px;
-    height: 7px;
+    /* Centred on the line and on the day's own line (the px before its box). */
+    top: -3px;
+    left: -4.5px;
+    width: 8px;
+    height: 8px;
     border-radius: var(--radius-full);
     background: var(--brand-line);
-    box-shadow: 0 0 0 2px var(--background);
+    box-shadow: 0 0 0 1px var(--background);
     content: "";
   }
   .label {

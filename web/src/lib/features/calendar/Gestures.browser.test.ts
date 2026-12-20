@@ -3,6 +3,7 @@ import { userEvent } from "vitest/browser";
 import "../../ui/tokens.css";
 import { atWallTime, dateOfEpochDay, timestampOf } from "../../core/time";
 import { isApplePlatform, loadDuplicate, selecting } from "../../commands";
+import { SLOT_END, SLOT_START } from "../../model/ribbon";
 import { type Schedule } from "../../model/schedule";
 import { isoOf, timed, ZONE } from "../../../../test/calendar-harness";
 import { loadDraft } from "./draft-chunk";
@@ -222,7 +223,7 @@ describe("calendar gestures: move and resize", () => {
     const h = home();
     const twenty = await mount([timed("t1", h + 1, 600, 20)]);
     let r = rect(twenty.button("t1"));
-    expect(r.height).toBeCloseTo(18, 0); // 2 px short of its slot: the gap under a card
+    expect(r.height).toBeCloseTo(20 - SLOT_START - SLOT_END, 0); // its slot less its insets
     expect(at(r.right - 4, r.top + 2).closest("[data-part]")).toBeNull();
     expect(at(r.right - 4, r.bottom - 2).closest("[data-part]")?.getAttribute("data-part")).toBe("bottom");
     twenty.unmount();

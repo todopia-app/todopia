@@ -44,6 +44,8 @@
     renderWindow,
     reanchorShift,
     snapLeft,
+    SLOT_END,
+    SLOT_START,
     visibleRange,
     xOfDay,
     type Geometry,
@@ -955,6 +957,8 @@
   style:--gutter-w="{GUTTER_PX}px"
   style:--days={days}
   style:--header-h="{hdr}px"
+  style:--slot-start="{SLOT_START}px"
+  style:--slot-end="{SLOT_END}px"
   {onscroll}
 >
   <div class="canvas" style:--canvas-days={2 * R + 1} style:width="{GUTTER_PX + canvasW}px">
@@ -1037,10 +1041,11 @@
   }
   /* Stronger grid lines (the synced `stronger_grid`, the same two variables in one place, a theme's own
      `--theme-grid-line` included): the ink of the theme, `--foreground`, at a clear share, so it reads on every theme and
-     background; cards stay above the lines, and the header's bottom keeps its step over the grid. */
+     background; cards stay above the lines, and the header's bottom keeps its step over the grid. In dark the share gives
+     Apple Calendar's contrast of a line to its ground, 1.66:1 (owner 2026-12-20); in light it reads as strong. */
   .ribbon[data-grid="strong"] {
-    --grid-line: light-dark(color-mix(in oklch, var(--foreground) 12%, transparent), color-mix(in oklch, var(--foreground) 17%, transparent));
-    --header-line: light-dark(color-mix(in oklch, var(--foreground) 20%, transparent), color-mix(in oklch, var(--foreground) 25%, transparent));
+    --grid-line: color-mix(in oklch, var(--foreground) 19%, transparent);
+    --header-line: color-mix(in oklch, var(--foreground) 27%, transparent);
   }
   /* Focusable for the focus port (`g c`) but not a tab stop: no ring, programmatic focus included. */
   .ribbon:focus-visible {
