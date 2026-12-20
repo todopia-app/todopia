@@ -15,7 +15,7 @@ import (
 	pb "todopia/server/internal/platform/pb/todopia/sync/v1"
 )
 
-// Outcome is what an undo did, counted by item: a task, a list or a tag the action changed. A link counts as its
+// Outcome is what an undo did, counted by item: a task, a list, a tag or a goal the action changed. A link counts as its
 // task; a repeating task's completed occurrence or "this and following" split (the copy and its subtasks, the series,
 // the subtasks its advance reopened) as the series.
 type Outcome struct {
@@ -24,11 +24,12 @@ type Outcome struct {
 	Undone int
 	// Kept counts the items of which something stays as it was changed since: a group the person changed, a row moved
 	// to Trash or emptied from it, a batch restored, a link whose task or tag is in Trash, a change the engine refused,
-	// a list, task or tag the action created or restored that now holds a row of the person's (ruling R50).
+	// a list, task or tag the action created or restored that now holds a row of the person's (ruling R50), a goal with
+	// a number the person logged.
 	Kept int
 	// KeptTitles are the kept items' titles (as they are now), in the action's order.
 	KeptTitles []string
-	// KeptKind is the kind every kept item shares (task, list or tag); ENTITY_KIND_UNSPECIFIED when they differ or
+	// KeptKind is the kind every kept item shares (task, list, tag or goal); ENTITY_KIND_UNSPECIFIED when they differ or
 	// nothing is kept.
 	KeptKind pb.EntityKind
 }
@@ -553,6 +554,8 @@ func (p *plan) revert(kind pb.EntityKind, id uuid.UUID, run []int) {
 		m.Patch = &pb.Mutation_List{List: r}
 	case *pb.Tag:
 		m.Patch = &pb.Mutation_Tag{Tag: r}
+	case *pb.Goal:
+		m.Patch = &pb.Mutation_Goal{Goal: r}
 	}
 	setFields(cur, before, compared)
 	p.emit(m, id)

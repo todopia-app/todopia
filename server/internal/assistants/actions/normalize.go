@@ -27,7 +27,7 @@ import (
 // It repeats until no written group is unsafe (keeping one group can make another's write-back safe). Nothing is
 // written when there is nothing to write or no row (purged: everything kept) or when the codec refuses the merge (the
 // candidate cannot go back). What normalization would change on the row as it stands (no stored row should need it)
-// is nobody's write-back. A list has no normalization. err is a row that does not decode or encode (bad stored data):
+// is nobody's write-back. A list has no normalization, and a goal's only trims its texts, which the tools write trimmed. err is a row that does not decode or encode (bad stored data):
 // the undo fails rather than guess.
 //
 // The normalization runs without the codec's facts (task.Facts{}), so it skips one rule: a subtask's list follows its

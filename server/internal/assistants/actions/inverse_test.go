@@ -616,6 +616,7 @@ func TestGroupsCoverEveryField(t *testing.T) {
 	owned := map[string]bool{"id": true, "workspace_id": true, "created_at": true, "updated_at": true, "deleted_at": true, "trash_batch_id": true}
 	for kind, m := range map[pb.EntityKind]proto.Message{
 		pb.EntityKind_ENTITY_KIND_TASK: &pb.Task{}, pb.EntityKind_ENTITY_KIND_LIST: &pb.List{}, pb.EntityKind_ENTITY_KIND_TAG: &pb.Tag{},
+		pb.EntityKind_ENTITY_KIND_GOAL: &pb.Goal{},
 	} {
 		seen := map[string]int{}
 		for _, g := range actions.Groups[kind] {

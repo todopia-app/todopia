@@ -22,9 +22,9 @@ type getTrashIn struct {
 
 type trashOut struct {
 	Batch         string `json:"batch" jsonschema:"What was moved to Trash together, which comes back as a whole."`
-	Kind          string `json:"kind" jsonschema:"task, list or tag: what was moved to Trash (a list with its lists and tasks, a task with its subtasks)."`
+	Kind          string `json:"kind" jsonschema:"task, list, tag or goal: what was moved to Trash (a list with its lists and tasks, a task with its subtasks)."`
 	ID            string `json:"id"`
-	Title         string `json:"title" jsonschema:"The task's title, or the list's or tag's name."`
+	Title         string `json:"title" jsonschema:"The task's or goal's title, or the list's or tag's name."`
 	Items         int64  `json:"items" jsonschema:"How many items went to Trash in it, itself included."`
 	Trashed       string `json:"trashed" jsonschema:"When, local time in the result's zone."`
 	DaysLeft      int    `json:"days_left" jsonschema:"Whole days before it is deleted for good, 30 days after it was moved to Trash."`
@@ -41,7 +41,7 @@ type getTrashOut struct {
 func addGetTrash(s *mcp.Server, t *toolset) {
 	add(s, t, readTool("get_trash", "Trash",
 		"What is in the person's Trash, the latest first: each thing moved there together (a task with its subtasks, a "+
-			"list with its lists and tasks, a tag), when, and how many days are left before it is deleted for good. "+
+			"list with its lists and tasks, a tag, a goal), when, and how many days are left before it is deleted for good. "+
 			toolRestore+" brings one back by its batch."), t.getTrash)
 }
 

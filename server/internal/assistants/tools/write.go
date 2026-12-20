@@ -74,7 +74,7 @@ type Failure struct {
 }
 
 // ChangeOut is the answer of the writes of Trash, lists and tags (move_to_trash, restore_from_trash, manage_lists,
-// manage_tags): the action they recorded and each item as the call left it.
+// manage_tags, manage_goals): the action they recorded and each item as the call left it.
 type ChangeOut struct {
 	ActionID string    `json:"action_id,omitempty" jsonschema:"The id of this change, which names it to undo it; absent when nothing changed."`
 	Summary  string    `json:"summary" jsonschema:"The change in one line, as the person sees it in todopia's Settings → AI assistants."`
@@ -83,12 +83,12 @@ type ChangeOut struct {
 	Undo     string    `json:"undo,omitempty" jsonschema:"Where the person undoes the change; tell them."`
 }
 
-// ItemOut is a task, a list or a tag a write of Trash, lists or tags changed.
+// ItemOut is a task, a list, a tag or a goal a write of Trash, lists, tags or goals changed.
 type ItemOut struct {
-	Kind     string `json:"kind" jsonschema:"task, list or tag."`
+	Kind     string `json:"kind" jsonschema:"task, list, tag or goal."`
 	ID       string `json:"id"`
-	Name     string `json:"name" jsonschema:"The task's title, or the list's or tag's name."`
-	Color    string `json:"color,omitempty" jsonschema:"A list's or a tag's colour; absent when it has none."`
+	Name     string `json:"name" jsonschema:"The task's or goal's title, or the list's or tag's name."`
+	Color    string `json:"color,omitempty" jsonschema:"A list's, a tag's or a goal's colour; absent when it has none."`
 	ParentID string `json:"parent_id,omitempty" jsonschema:"The list a list is nested in; absent at the top level."`
 	Batch    string `json:"batch,omitempty" jsonschema:"Set when it went to Trash: the batch it went in, which brings it back as a whole."`
 }

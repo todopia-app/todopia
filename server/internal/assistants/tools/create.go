@@ -34,6 +34,7 @@ type NewTask struct {
 	Description string       `json:"description,omitempty" jsonschema:"Its description, in markdown."`
 	List        string       `json:"list,omitempty" jsonschema:"Its list's id or name (get_lists); the Inbox when absent. A subtask is in its parent's list: leave it out."`
 	Parent      string       `json:"parent,omitempty" jsonschema:"Makes it a subtask: an existing task's id, or the ref of a task earlier in this call."`
+	Goal        string       `json:"goal,omitempty" jsonschema:"Makes it a step of this goal: its id or title (get_goals, manage_goals). When absent, its list's goal, if the list has one. The subtasks of a step need none."`
 	Schedule    *ScheduleIn  `json:"schedule,omitempty" jsonschema:"When it is; absent for a task without a date."`
 	Repeat      *RepeatIn    `json:"repeat,omitempty" jsonschema:"How it repeats; a repeating task without a schedule starts today, all day."`
 	Reminders   []ReminderIn `json:"reminders,omitempty" jsonschema:"Its reminders, of its schedule's kind. Absent: the person's default reminders for a task with a date; [] for none."`
@@ -52,7 +53,7 @@ type CreateIn struct {
 func addCreateTasks(s *mcp.Server, t *toolset) {
 	add(s, t, writeTool("create_tasks", "Create tasks",
 		"Creates up to 50 tasks in one change the person can undo: each with a title and, as needed, a description, "+
-			"a list (the Inbox when absent), a parent (an existing task or a task earlier in the call), a schedule "+
+			"a list (the Inbox when absent), a parent (an existing task or a task earlier in the call), a goal it is a step of, a schedule "+
 			"(a day, days, or a start with an end or a length), a repeat rule, reminders (the person's defaults when "+
 			"absent), a priority, tags by name (created when missing) and a status (to do, backlog or note). Times are "+
 			"local, in the person's time zone. The whole call is checked first: a problem with any task changes nothing "+
@@ -122,6 +123,8 @@ type creation struct {
 	inbox uuid.UUID
 	// goals is each list's default goal (ADR 0076).
 	goals listGoals
+	// goalBook is read when a task names a goal.
+	goalBook *goalBook
 	// tags is read when a task has tags.
 	tags      *tagBook
 	chains    map[uuid.UUID][]task.Task
@@ -140,6 +143,8 @@ type createItem struct {
 	// parent is the existing task it goes under (nil: none, or a new one: parentItem).
 	parent     *task.Task
 	parentItem int
+	// goal is the goal the call names for it (nil: its list's default).
+	goal       *uuid.UUID
 	ancestors  []uuid.UUID
 	tags       []uuid.UUID
 	tagNames   []string
@@ -195,11 +200,12 @@ func (t *toolset) newCreation(ctx context.Context, c Caller, in CreateIn) (*crea
 		return nil, errors.New("create_tasks: the workspace has no Inbox")
 	}
 
-	var tagged bool
+	var tagged, stepped bool
 	var parents []pgtype.UUID
 	refs := map[string]bool{}
 	for _, nt := range in.Tasks {
 		tagged = tagged || len(nt.Tags) > 0
+		stepped = stepped || strings.TrimSpace(nt.Goal) != ""
 		if p := strings.TrimSpace(nt.Parent); p != "" && !refs[p] {
 			if id, err := uuid.Parse(p); err == nil {
 				parents = append(parents, pgUUID(id))
@@ -207,6 +213,11 @@ func (t *toolset) newCreation(ctx context.Context, c Caller, in CreateIn) (*crea
 		}
 		if r := strings.TrimSpace(nt.Ref); r != "" {
 			refs[r] = true
+		}
+	}
+	if stepped {
+		if b.goalBook, err = t.readGoals(ctx, c.WorkspaceID); err != nil {
+			return nil, fmt.Errorf("create_tasks: %w", err)
 		}
 	}
 	if tagged {
@@ -262,6 +273,9 @@ func (b *creation) plan(ctx context.Context) error {
 		// live goal of this workspace, read with the lists.
 		if it.t.Status != task.StatusNote { // a note is never a step
 			it.t.GoalID = b.goals.of(it.t.ListID)
+			if it.goal != nil {
+				it.t.GoalID = it.goal
+			}
 		}
 		if it.t.GoalID != nil {
 			f.GoalChecked, f.GoalFound, f.GoalLive, f.GoalSameWS = true, true, true, true
@@ -304,6 +318,19 @@ func (b *creation) read(ctx context.Context, i int, nt NewTask) error {
 
 	if err := b.readPlace(it, nt); err != nil {
 		return err
+	}
+	if arg := strings.TrimSpace(nt.Goal); arg != "" {
+		if it.t.Status == task.StatusNote {
+			return errNoteGoal
+		}
+		g, err := b.goalBook.find(arg)
+		if errors.Is(err, errInTrash) {
+			return fmt.Errorf("the goal “%s” is in Trash", clip(g.Title))
+		}
+		if err != nil {
+			return err
+		}
+		it.goal = &g.ID
 	}
 	switch {
 	case it.t.Status == task.StatusNote && (nt.Schedule != nil || nt.Repeat != nil || len(nt.Reminders) > 0 || it.t.Priority != 0):
@@ -596,7 +623,7 @@ func createMutation(t task.Task) (*pb.Mutation, error) {
 	if t.RRule != "" {
 		paths = append(paths, "rrule", "repeat_mode")
 	}
-	if t.GoalID != nil { // its list's goal (ADR 0076)
+	if t.GoalID != nil { // the one the call names, else its list's (ADR 0076)
 		paths = append(paths, "goal_id")
 	}
 	paths = append(paths, "sort_key")

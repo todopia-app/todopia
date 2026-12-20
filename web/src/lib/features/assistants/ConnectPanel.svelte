@@ -67,7 +67,7 @@
   <div class="head">
     <h4 class="title">Connect</h4>
     <p class="note">
-      An assistant can see your tasks, lists, tags and calendar and, if you let it, create and change tasks and lists and move
+      An assistant can see your tasks, lists, tags, goals and calendar and, if you let it, create and change tasks, lists and goals and move
       them to Trash. It can't delete anything for good or touch your settings, account or plan. Everything it changes shows up
       here and can be undone.
     </p>

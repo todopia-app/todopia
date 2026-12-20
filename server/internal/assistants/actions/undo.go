@@ -218,7 +218,7 @@ func markUndone(ctx context.Context, qs *q.Queries, id, user uuid.UUID, now time
 // and list, a list's parent) with its ancestors: where a revert takes the row back to (returns); trashed rows included,
 // a purged row absent. Each is encoded as the change log encodes rows.
 func readCurrent(ctx context.Context, qs *q.Queries, a Action) (map[uuid.UUID]*pb.Change, error) {
-	var tasks, lists, tags, links []pgtype.UUID
+	var tasks, lists, tags, links, goals []pgtype.UUID
 	seen := map[uuid.UUID]bool{}
 	add := func(to *[]pgtype.UUID, id uuid.UUID) {
 		if id != uuid.Nil && !seen[id] {
@@ -246,6 +246,8 @@ func readCurrent(ctx context.Context, qs *q.Queries, a Action) (map[uuid.UUID]*p
 			}
 		case pb.EntityKind_ENTITY_KIND_TAG:
 			add(&tags, s.ID)
+		case pb.EntityKind_ENTITY_KIND_GOAL:
+			add(&goals, s.ID)
 		case pb.EntityKind_ENTITY_KIND_TASK_TAG:
 			add(&links, s.ID)
 			t, g := linkEnds(s)
@@ -292,6 +294,15 @@ func readCurrent(ctx context.Context, qs *q.Queries, a Action) (map[uuid.UUID]*p
 		}
 		for _, r := range rows {
 			put(pb.EntityKind_ENTITY_KIND_TAG, r.ID, &pb.Change{Row: &pb.Change_Tag{Tag: entity.TagToPB(r)}})
+		}
+	}
+	if len(goals) > 0 {
+		rows, err := qs.AssistantUndoGoals(ctx, q.AssistantUndoGoalsParams{WorkspaceID: ws, Ids: goals})
+		if err != nil {
+			return nil, fmt.Errorf("goals: %w", err)
+		}
+		for _, r := range rows {
+			put(pb.EntityKind_ENTITY_KIND_GOAL, r.ID, &pb.Change{Row: &pb.Change_Goal{Goal: entity.GoalToPB(r)}})
 		}
 	}
 	if len(links) > 0 {
@@ -348,11 +359,12 @@ func readHeights(ctx context.Context, qs *q.Queries, a Action) (map[uuid.UUID]in
 
 // readHolding reads which of the tasks, lists and tags action a created or restored hold, now, a live row its steps
 // never touched and its restores did not bring back (Inverse's holding, ruling R50): a task or list below one (any
-// depth), a link of a tag on a live task a did not create — not what is below a row a moved in that the undo moves back
+// depth), a link of a tag on a live task a did not create, a number the person logged on a goal — not what is below a row a moved in that the undo moves back
 // out (movedBack, over current — the rows as they are now, readCurrent — and heights), which leaves with it (ledger
 // I1). nil when a created and restored none.
 func readHolding(ctx context.Context, qs *q.Queries, a Action, current map[uuid.UUID]*pb.Change, heights map[uuid.UUID]int) (map[uuid.UUID]bool, error) {
 	p := q.AssistantUndoHoldingParams{Moved: []pgtype.UUID{}, Created: []pgtype.UUID{}}
+	var goals []pgtype.UUID
 	moved, err := movedBack(a, current, heights)
 	if err != nil {
 		return nil, fmt.Errorf("holding: %w", err)
@@ -378,15 +390,26 @@ func readHolding(ctx context.Context, qs *q.Queries, a Action, current map[uuid.
 			p.Lists = append(p.Lists, pgID(s.ID))
 		case pb.EntityKind_ENTITY_KIND_TAG:
 			p.Tags = append(p.Tags, pgID(s.ID))
+		case pb.EntityKind_ENTITY_KIND_GOAL:
+			goals = append(goals, pgID(s.ID))
 		}
 	}
-	if len(p.Tasks)+len(p.Lists)+len(p.Tags) == 0 {
+	if len(p.Tasks)+len(p.Lists)+len(p.Tags)+len(goals) == 0 {
 		return nil, nil
 	}
 	p.WorkspaceID = pgID(a.WorkspaceID)
-	ids, err := qs.AssistantUndoHolding(ctx, p)
-	if err != nil {
-		return nil, fmt.Errorf("holding: %w", err)
+	var ids []pgtype.UUID
+	if len(p.Tasks)+len(p.Lists)+len(p.Tags) > 0 {
+		if ids, err = qs.AssistantUndoHolding(ctx, p); err != nil {
+			return nil, fmt.Errorf("holding: %w", err)
+		}
+	}
+	if len(goals) > 0 {
+		logged, err := qs.AssistantUndoGoalHolding(ctx, q.AssistantUndoGoalHoldingParams{WorkspaceID: p.WorkspaceID, Ids: goals})
+		if err != nil {
+			return nil, fmt.Errorf("holding: goals: %w", err)
+		}
+		ids = append(ids, logged...)
 	}
 	out := make(map[uuid.UUID]bool, len(ids))
 	for _, id := range ids {
