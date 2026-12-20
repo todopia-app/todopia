@@ -75,17 +75,18 @@ export function isWontDo(t: Pick<Task, "status">): boolean {
 }
 
 /**
- * Whether every live task among `tasks` that is not a note is won't do, and there is one (Won't do 2026-11-22): a
- * multi-set that `task.toggleDone` and `task.toggleWontDo` both reopen, so its menu lists only Won't do's "Reopen".
+ * How a multi-set is closed, by its live tasks that are not notes: `"wont_do"` when every one is won't do (both
+ * `task.toggleDone` and `task.toggleWontDo` reopen it, so its menu lists only Won't do's "Reopen", Won't do 2026-11-22),
+ * `"closed"` when every one is closed (`task.toggleDone` reopens it), undefined while one is open or there is none.
  */
-export function wontDoOnly(tasks: Iterable<Pick<Task, "status" | "deletedAt"> | undefined>): boolean {
-  let any = false;
+export function closedSet(tasks: Iterable<Pick<Task, "status" | "deletedAt"> | undefined>): "wont_do" | "closed" | undefined {
+  let as: "wont_do" | "closed" | undefined;
   for (const t of tasks) {
     if (t === undefined || t.deletedAt || isNote(t)) continue;
-    if (!isWontDo(t)) return false;
-    any = true;
+    if (!isClosed(t)) return undefined;
+    as = isWontDo(t) && as !== "closed" ? "wont_do" : "closed";
   }
-  return any;
+  return as;
 }
 
 /** A note (notes spec §4): a row like a to-do that is never done, scheduled, counted nor a backlog root. */

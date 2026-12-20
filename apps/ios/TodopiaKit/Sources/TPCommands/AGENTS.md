@@ -75,6 +75,8 @@ one day, in `headerOrder` (as Kotlin's `HeaderGroup.kt`). The command tests pin 
   synced `done_keeps_date` stays on the wire (TPSync maps it) but nothing reads it.
 - The web's `settings.deleteKey` (the synced `delete_needs_mod`) is not ported: iOS binds no bare key to delete a
   selected task (only the editor sheet's ⌘⌫, where a bare ⌫ edits text).
+- The web's `calendar.toggleStrongerGrid` (the synced `stronger_grid`, the calendar's grid lines drawn clearly) is not
+  ported yet: TPSync maps the field, no iOS screen shows it.
 - **A subtask repeats** (ADR 0068): `task.setRepeat` takes a subtask (a backlog subtask of a backlog parent none: a
   rule would date it, C4); `canNest` nests a repeating task; an occurrence's copy of a repeating subtask is its sibling
   (TPModel's `copyMutations`).

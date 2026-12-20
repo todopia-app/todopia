@@ -9,6 +9,7 @@
   import { Icon } from "../ui";
   import CalendarLinkForm from "./CalendarLinkForm.svelte";
   import CommandMenu from "./CommandMenu.svelte";
+  import type { MenuEntry } from "./CommandMenuView.svelte";
 
   // Feather arrow-up-right: quiet external-link cue on the work-account help footer.
   const ARROW_UP_RIGHT = '<line x1="7" y1="17" x2="17" y2="7"></line><polyline points="7 7 17 7 17 17"></polyline>';
@@ -24,9 +25,7 @@
   // Every action is a command; nothing here writes the store.
   let { engine, commands, compact = false, now = Date.now }: { engine: SyncEngine; commands: Commands; compact?: boolean; now?: () => number } = $props();
 
-  type Entry =
-    | { id: Parameters<Commands["run"]>[0]; args?: unknown; dot?: string; checked?: boolean; label?: string; divided?: boolean; onchoose?: () => void }
-    | { header: string };
+  type Entry = MenuEntry;
   let menu = $state.raw<{ entries: Entry[]; anchor?: HTMLElement; at?: { x: number; y: number } }>();
 
   // The link form, open with what `⌘K` asked for or a button here.
@@ -53,8 +52,10 @@
     { id: "calendars.rename", args: { id, name }, label: "Rename…", onchoose: () => (renaming = { id, name }) },
     { id: "calendars.connect", args: { provider: "link" }, label: "Replace link…", onchoose: () => (form = { source: "link", account }) },
     { id: "calendars.refresh", args: { account }, label: "Refresh" },
+    { divider: true },
+    ...calendarMenu(id, color),
+    { divider: true },
     { id: "calendars.disconnect", args: { account }, label: "Remove…" },
-    ...calendarMenu(id, color).map((e, i) => (i === 0 ? { ...e, divided: true } : e)),
   ];
   // A way per service, the ones this server has (ADR 0084). Google alone keeps its own button.
   const more = $derived(can("calendars.connect", { provider: "link" }));
@@ -238,7 +239,7 @@
   {/if}
 </div>
 {#if menu}
-  <CommandMenu {commands} entries={menu.entries as never} anchor={menu.anchor} at={menu.at} onclose={() => (menu = undefined)} />
+  <CommandMenu {commands} entries={menu.entries} anchor={menu.anchor} at={menu.at} onclose={() => (menu = undefined)} />
 {/if}
 
 <style>

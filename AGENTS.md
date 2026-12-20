@@ -241,5 +241,8 @@ make deploy NOTE="…"                                      # a release, then th
 
 Dev ports: Postgres `127.0.0.1:5433` (`TP_PG_PORT`), Go server `127.0.0.1:8180`
 (`TP_HTTP_ADDR`), Vite `5173` (proxies `/api`, `/sync`, `/mcp`, `/oauth` and `/.well-known/oauth-*` to the Go server).
+**One dev account for every stand** ([ADR 0087](docs/adr/0087-dev-account.md)): with `TP_DEV_ACCOUNT_EMAIL`, `_PASSWORD`
+and `_TOKEN` in `server/.env.local`, a dev server starts with that account, an example plan and one session shared by all
+localhost ports (sign in once). Refused in prod and on a non-loopback origin; a stand on a LAN name sets the three empty.
 Before committing Go: `gofmt` + `go vet -tags=integration ./...`. Run `lefthook install` once
 per clone to enable the fast pre-commit checks.

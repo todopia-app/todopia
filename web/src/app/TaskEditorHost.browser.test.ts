@@ -766,4 +766,89 @@ describe("TaskEditorHost", () => {
     await expect.poll(() => document.querySelector('[role="dialog"][aria-label="Cover photo"]')).not.toBeNull();
     await expect.element(page.getByRole("searchbox", { name: "Search photos" })).toHaveFocus();
   });
+
+  describe("Add subtask on a calendar item (task.newSubtask)", () => {
+    const addField = () => page.getByRole("textbox", { name: "Add subtask" });
+    const title = (id: string) => rowsAdded.find((r) => r.dataset.taskId === id)!.querySelector("button")!;
+    /** The command as the card's menu runs it: the item selected in the calendar, focus on its button. */
+    function addSubtask(s: Setup, id: string) {
+      s.ctx.ui.setSelection({ id, surface: "calendar" });
+      title(id).focus();
+      expect(s.commands.run("task.newSubtask", { id })).toBe("ran");
+    }
+
+    it("opens the popup with the new row focused; Enter adds and keeps it; Esc leaves the row first, then closes", async () => {
+      row("t1", "Buy a gift");
+      const s = await setup();
+      addSubtask(s, "t1");
+      await expect.element(addField()).toHaveFocus();
+      expect(editorDialog()!.hasAttribute("aria-modal")).toBe(false);
+
+      await userEvent.keyboard("Wrap it{Enter}");
+      expect(calls(s, "task.create")).toEqual([["task.create", { title: "Wrap it", parentId: "t1" }]]);
+      await expect.element(addField()).toHaveFocus();
+      await expect.element(addField()).toHaveValue("");
+
+      await userEvent.keyboard("{Escape}");
+      await expect.element(addField()).not.toHaveFocus();
+      expect(editorDialog()!.contains(document.activeElement)).toBe(true);
+      await userEvent.keyboard("{Escape}");
+      await expect.poll(editorDialog).toBeNull();
+      expect(document.activeElement).toBe(title("t1"));
+    });
+
+    it("reaches a popup already open, on that task or another (an untitled one too); a remount does not ask again", async () => {
+      row("t1", "Buy a gift");
+      row("t2", "", 140);
+      const s = await setup({ tasks: [task("t1", { title: "Buy a gift", listId: "l1", sortKey: "a" }), task("t2", { title: "", listId: "l1", sortKey: "b" })] });
+      s.commands.run("task.open", { id: "t1" });
+      await expect.element(page.getByRole("textbox", { name: "Task title" })).toHaveValue("Buy a gift");
+      for (const id of ["t1", "t1", "t2"]) {
+        addSubtask(s, id);
+        await expect.element(addField()).toHaveFocus();
+        expect(s.editor.current?.id).toBe(id);
+      }
+      addSubtask(s, "t1");
+      await expect.element(addField()).toHaveFocus();
+      await userEvent.click(page.getByRole("button", { name: "Expand" }));
+      await expect.poll(() => editorDialog()?.getAttribute("aria-modal")).toBe("true");
+      await expect.element(addField()).toBeVisible();
+      await new Promise((r) => setTimeout(r, 50));
+      await expect.element(addField()).not.toHaveFocus();
+      addSubtask(s, "t1");
+      await expect.element(addField()).toHaveFocus();
+      expect(s.editor.current?.mode).toBe("full");
+    });
+
+    it("waits for the editor's chunk", async () => {
+      const actual = await vi.importActual<typeof import("./task-editor-chunk")>("./task-editor-chunk");
+      let arrive!: () => void;
+      const gate = new Promise<void>((r) => (arrive = r));
+      chunk.held = { load: () => gate.then(() => actual.loadTaskEditor()) };
+      row("t1", "Buy a gift");
+      const s = await setup();
+      addSubtask(s, "t1");
+      await expect.element(page.getByRole("status")).toHaveTextContent("Loading…");
+      arrive();
+      await expect.element(addField()).toHaveFocus();
+    });
+
+    it("scrolls the row into view under a long description and many subtasks", async () => {
+      row("t1", "Buy a gift");
+      const s = await setup({
+        tasks: [
+          task("t1", { title: "Buy a gift", listId: "l1", sortKey: "a", descriptionMd: Array.from({ length: 60 }, (_, i) => `Line ${i}`).join("\n\n") }),
+          ...Array.from({ length: 30 }, (_, i) => task(`c${i}`, { title: `Child ${i}`, listId: "l1", parentTaskId: "t1", sortKey: `a${String(i).padStart(2, "0")}` })),
+        ],
+      });
+      addSubtask(s, "t1");
+      await expect.element(addField()).toHaveFocus();
+      await description(); // the field has replaced the plain text above the row
+      await expect.poll(() => {
+        const f = addField().element().getBoundingClientRect();
+        const pop = editorDialog()!.getBoundingClientRect();
+        return f.top >= pop.top && f.bottom <= pop.bottom;
+      }).toBe(true);
+    });
+  });
 });

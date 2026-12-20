@@ -23,6 +23,7 @@ import {
   setNightHours,
   setHideCompletedSubtasks,
   setHighlightWeekends,
+  setStrongerGrid,
   setCelebrations,
   setMascot,
   setOnboardingDone,
@@ -82,6 +83,7 @@ describe("preferences", () => {
       onboardingDone: true,
       deleteKey: "plain",
       weeklyReport: true,
+      strongerGrid: false,
     });
     expect(preferences(e, undefined).weekStart).toBe(localeWeekStart());
   });
@@ -90,7 +92,7 @@ describe("preferences", () => {
     const e = fakeEngine({
       settings: [settings("s1", "u1", { weekStart: 7, timeFormat: TimeFormat.H12, defaultDurationMin: 90 })],
     });
-    expect(preferences(e, "u1")).toEqual({ weekStart: 7, hour12: true, defaultDurationMin: 90, titleCase: false, hideCompleted: false, completionSound: "bubble", highlightWeekends: false, celebrations: true, dayProgressTodayOnly: false, motto: "", showMotto: true, hideNotes: false, hideCompletedSubtasks: false, theme: { theme: "", light: "", dark: "" }, cursorSize: "medium", appIcon: "plastic", sidebarCovers: "photo", mascot: true, mascotSounds: true, mascotLighting: "soft", night: { hidden: false, start: 1380, end: 420 }, weather: "off", weatherPlace: null, temperatureUnit: "auto", onboardingDone: true, deleteKey: "plain", weeklyReport: true });
+    expect(preferences(e, "u1")).toEqual({ weekStart: 7, hour12: true, defaultDurationMin: 90, titleCase: false, hideCompleted: false, completionSound: "bubble", highlightWeekends: false, celebrations: true, dayProgressTodayOnly: false, motto: "", showMotto: true, hideNotes: false, hideCompletedSubtasks: false, theme: { theme: "", light: "", dark: "" }, cursorSize: "medium", appIcon: "plastic", sidebarCovers: "photo", mascot: true, mascotSounds: true, mascotLighting: "soft", night: { hidden: false, start: 1380, end: 420 }, weather: "off", weatherPlace: null, temperatureUnit: "auto", onboardingDone: true, deleteKey: "plain", weeklyReport: true, strongerGrid: false });
     const h24 = fakeEngine({ settings: [settings("s1", "u1", { weekStart: 3, timeFormat: TimeFormat.H24 })] });
     expect(preferences(h24, "u1")).toMatchObject({ weekStart: 3, hour12: false });
   });
@@ -287,6 +289,21 @@ describe("builders", () => {
     const off = setHighlightWeekends(on, false)!;
     expect(off.patch.case === "userSettings" && off.patch.value.highlightWeekends).toBe(false);
     expect(setHighlightWeekends(row, "yes" as unknown as boolean)).toBeNull();
+  });
+
+  it("strongerGrid is off without a row and follows the row; setStrongerGrid is a one-field UPDATE and nothing when unchanged", () => {
+    expect(preferences(fakeEngine(), "u1").strongerGrid).toBe(false);
+    const on = settings("s2", "u1", { strongerGrid: true });
+    expect(preferences(fakeEngine({ settings: [on] }), "u1").strongerGrid).toBe(true);
+    const m = setStrongerGrid(row, true)!;
+    expect(m.op).toBe(Op.UPDATE);
+    expect(paths(m)).toEqual(["stronger_grid"]);
+    expect(m.patch.case === "userSettings" && m.patch.value.strongerGrid).toBe(true);
+    expect(setStrongerGrid(row, false)).toBeNull();
+    expect(setStrongerGrid(on, true)).toBeNull();
+    const off = setStrongerGrid(on, false)!;
+    expect(off.patch.case === "userSettings" && off.patch.value.strongerGrid).toBe(false);
+    expect(setStrongerGrid(row, "yes" as unknown as boolean)).toBeNull();
   });
 
   it("day progress rings every day without a row and follows day_progress_today_only; setDayProgressTodayOnly writes it, nothing when unchanged", () => {

@@ -346,7 +346,7 @@ describe("token renames (spec M2a 3.1)", () => {
 // under a square theme: the owner's first Paper note.
 describe("corners: controls follow the theme, circles stay round", () => {
   const files = sourceFiles(join(here, "../..")).filter((f) => !f.endsWith("tokens.css") && !f.includes("/themes/"));
-  const CIRCLES = [/\.dot\b/, /^\.avatar\b/, /^\.line\b/, /^\.att-bar-i\b/, /\.day-num\b/, /^\.num\b/, /\.cell\.(start|end)\b/, /\.step-num\b/, /\.progress-ring\b/, /\.switch\b/, /\.handle::after\b/];
+  const CIRCLES = [/\.dot\b/, /^\.avatar\b/, /^\.line\b/, /^\.edge\b/, /^\.att-bar-i\b/, /\.day-num\b/, /^\.num\b/, /\.cell\.(start|end)\b/, /\.step-num\b/, /\.progress-ring\b/, /\.switch\b/, /\.handle::after\b/];
   it("--radius-full is its own round value, not the control corner, and no theme sets it", () => {
     const rootBody = css.slice(css.indexOf(":root {"), css.indexOf("}", css.indexOf(":root {")));
     expect(rootBody.match(/--radius-full:\s*([^;]+);/)?.[1]).toBe("624.9375rem");

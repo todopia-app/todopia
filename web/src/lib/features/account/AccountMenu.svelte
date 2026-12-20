@@ -50,7 +50,8 @@
       ...(plan ? [{ id: "nav.settingsSection" as const, args: { section: "plan" }, label: plan.label, hint: plan.mark, pill: true, icon: plan.icon }] : []),
       { id: "theme.pick", icon: ICONS.theme, label: "Theme" },
       { id: "nav.settings", icon: ICONS.settings },
-      { id: "account.signOut", icon: LOG_OUT, divided: true },
+      { divider: true },
+      { id: "account.signOut", icon: LOG_OUT },
       { id: "account.signOutAll", icon: DEVICES },
     ]}
     onclose={() => (open = false)}

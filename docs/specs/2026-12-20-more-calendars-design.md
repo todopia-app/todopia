@@ -3,7 +3,7 @@
 Asked for by the owner on 2026-12-20: people who live in Outlook or iCloud see none of their meetings in todopia, which
 shows only Google Calendar.
 **Status:** approved by the owner on 2026-12-20. **Built** on `feat/outlook-calendar`; §8 still has
-to be checked on live accounts. The shell budget is 209.75 KB ([ADR 0086](../adr/0086-shell-budget-calendar-providers.md)).
+to be checked on live accounts. The shell budget is 209.5 KB ([ADR 0086](../adr/0086-shell-budget-calendar-providers.md)).
 It extends [External calendars](2026-11-27-external-calendars-design.md) ("the first spec" below), whose behaviour holds
 here unless this document says otherwise, and replaces its §12 (Apple Calendar, later readers).
 [ADR 0084](../adr/0084-more-calendar-providers.md) (proposed) amends ADR 0045.
@@ -222,7 +222,7 @@ link is a mutation of `external_calendar.name`, a third field a client may write
 
 ### 4.7 Data and wire
 
-- **Migration** 00056: the provider CHECK widened. iCloud's adds `calendar_source_event.item` (the CalDAV address, empty for
+- **Migration** 00057: the provider CHECK widened. iCloud's adds `calendar_source_event.item` (the CalDAV address, empty for
   the others). The count of failed checks is the job's own.
 - **Proto:** `CALENDAR_PROVIDER_LINK = 2`, `CALENDAR_PROVIDER_ICLOUD = 3`. Additive. A web client from before the release
   shows the events with Google's wording until it reloads.

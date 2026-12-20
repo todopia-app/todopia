@@ -7,7 +7,8 @@
   import { futureOccurrences, seriesOf, type RepeatMode as Mode } from "../../model/repeat";
   import { isClosed } from "../../model/task";
   import type { Task } from "../../sync";
-  import { Icon, Menu, Segmented, TextInput, type MenuItem } from "../../ui";
+  import { Icon, Segmented, TextInput, type MenuItem } from "../../ui";
+  import Menu from "../../ui/Menu.svelte";
   import { describe, explicit, monthlyChoices, panelPresets, presetKeyOf, simplify, weekdayName, withEnd, withInterval, withMonthly, withWeekdays } from "./repeat-rules";
 
   // The repeat section of the date panel (M5b spec §6.2, plan R13): a menu of presets, a custom form

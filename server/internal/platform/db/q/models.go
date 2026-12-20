@@ -594,6 +594,7 @@ type UserSetting struct {
 	DeleteNeedsMod         bool
 	WeeklyReportOff        bool
 	PinnedGoalID           pgtype.UUID
+	StrongerGrid           bool
 }
 
 type WeeklyReport struct {

@@ -16,6 +16,14 @@ export const CANVAS_RADIUS = 366;
  */
 export const EDGE_PX = 1;
 
+/** The grid's hour and day lines: each is drawn inside the start of its slot (the top of its hour, the left of its day), px. */
+const GRID_LINE = 1;
+/** The space between an item and the lines around it, the same on all four sides, px. */
+const SLOT_GAP = 1;
+/** How far inside its slot's start (past the line drawn there) and its end (the next slot's line) an item stands, px. */
+export const SLOT_START = GRID_LINE + SLOT_GAP;
+export const SLOT_END = SLOT_GAP;
+
 export interface Geometry {
   /** The canvas' middle day. */
   origin: number;

@@ -11,8 +11,8 @@
   // which has no dot, no rename and no menu (a click on its name collapses it, like the Inbox).
   // As `ListRow`: a click on the name starts the inline rename (`Enter`/blur → `tag.rename`, `Esc`
   // cancels, an invalid, unchanged or taken name reverts); the menu (right-click, `Shift+F10` /
-  // ContextMenu key, `⋯` on coarse pointers) is Rename, Delete, then the "Colour" group of the 8
-  // `tag.setColor` radios (last: a `Menu` header owns every item after it).
+  // ContextMenu key, `⋯` on coarse pointers) is Rename, the "Colour" line of the 8
+  // `tag.setColor` radios, then Delete alone last, as `ListRow`'s.
   let {
     tag,
     collapsed,
@@ -99,9 +99,10 @@
     if (!t) return [];
     return [
       { id: "tag.startRename" as const, args: { id: t.id } },
+      { divider: true } as const,
+      ...HUES.map((h) => ({ id: "tag.setColor" as const, args: { id: t.id, color: h }, dot: `var(--pop-${h}-ink)`, checked: h === hue, inline: "Colour" })),
+      { divider: true } as const,
       { id: "tag.delete" as const, args: { id: t.id } },
-      { header: "Colour" },
-      ...HUES.map((h) => ({ id: "tag.setColor" as const, args: { id: t.id, color: h }, dot: `var(--pop-${h}-ink)`, checked: h === hue })),
     ];
   });
 </script>

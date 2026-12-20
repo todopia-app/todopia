@@ -398,6 +398,9 @@ message UserSettings {
   // The goal shown in the top bar (goals spec §4.5); "" = none. A preference (undo: false); a trashed or missing goal
   // reads as none.
   string pinned_goal_id = 43;
+  // The calendar's hour lines and day separators drawn clearly (a display preference; false, the default, is the
+  // quiet look every theme is tuned for).
+  bool stronger_grid = 44;
 }
 
 // WeatherMode is how much weather the calendar shows (weather spec §6).

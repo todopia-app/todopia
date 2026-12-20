@@ -106,6 +106,10 @@ type Config struct {
 	// random bytes in base64, `openssl rand -base64 32`); required with TP_MAIL_PERSONAL_FROM. Rotating it voids
 	// the links of the mail already sent.
 	MailUnsubscribeKey SecretKey
+
+	// DevAccount is the account every dev stand holds (TP_DEV_ACCOUNT_*, ADR 0087); nil = none. Refused when
+	// TP_ENV=prod and on a public origin that is not loopback.
+	DevAccount *DevAccount
 }
 
 // SecretKey is a key whose formatted and JSON forms show only set / unset.
@@ -639,6 +643,10 @@ func Load(getenv func(string) string) (Config, error) {
 	cfg.Billing, billErrs = loadBilling(getenv, cfg.Env == "prod")
 	errs = append(errs, billErrs...)
 	errs = append(errs, loadLifecycleMail(&cfg, getenv)...)
+
+	var devErrs []error
+	cfg.DevAccount, devErrs = loadDevAccount(getenv, cfg.Env == "prod", cfg.PublicOrigin)
+	errs = append(errs, devErrs...)
 
 	cfg.NativeRedirect = getenv("TP_NATIVE_REDIRECT_URI")
 	if err := checkNativeRedirect(cfg.NativeRedirect, cfg.PublicOrigin, cfg.Env == "prod"); err != nil {

@@ -155,6 +155,29 @@ func (q *Queries) SessionExists(ctx context.Context, arg SessionExistsParams) (b
 	return exists, err
 }
 
+const shareSession = `-- name: ShareSession :exec
+INSERT INTO session (token_hash, user_id, last_seen_at, expires_at) VALUES ($1, $2, $3, $4)
+ON CONFLICT (token_hash) DO UPDATE SET user_id = EXCLUDED.user_id, last_seen_at = EXCLUDED.last_seen_at, expires_at = EXCLUDED.expires_at
+`
+
+type ShareSessionParams struct {
+	TokenHash  []byte
+	UserID     pgtype.UUID
+	LastSeenAt pgtype.Timestamptz
+	ExpiresAt  pgtype.Timestamptz
+}
+
+// The dev account's shared session (ADR 0087): one fixed token, created, renewed or given to its user again.
+func (q *Queries) ShareSession(ctx context.Context, arg ShareSessionParams) error {
+	_, err := q.db.Exec(ctx, shareSession,
+		arg.TokenHash,
+		arg.UserID,
+		arg.LastSeenAt,
+		arg.ExpiresAt,
+	)
+	return err
+}
+
 const touchSession = `-- name: TouchSession :exec
 UPDATE session SET last_seen_at = $2, expires_at = $3 WHERE token_hash = $1
 `

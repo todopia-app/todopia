@@ -1,6 +1,6 @@
 <script lang="ts">
   import type { Commands, SelectionGroup } from "../../commands";
-  import { wontDoOnly } from "../../model/task";
+  import { closedSet } from "../../model/task";
   import type { SyncEngine } from "../../sync";
   import { CommandMenu, setMenuEntries, taskMenuEntries } from "../../widgets";
 
@@ -31,7 +31,7 @@
     const id = button?.getAttribute("data-task-id");
     if (!button || !id) return [];
     if (group !== undefined && group.items.length > 1 && group.ids.has(id)) {
-      return setMenuEntries(group.items, wontDoOnly(group.items.map((i) => engine.tasks.get(i.id))));
+      return setMenuEntries(group.items, closedSet(group.items.map((i) => engine.tasks.get(i.id))));
     }
     const t = engine.tasks.get(id);
     return t === undefined || t.deletedAt ? [] : taskMenuEntries(t, button.getAttribute("data-occurrence") ?? undefined);

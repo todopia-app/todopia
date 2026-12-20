@@ -267,6 +267,7 @@ describe("registry", () => {
         "calendar.toggleDayProgress",
         "calendar.dayProgressDays",
         "calendar.toggleWeekends",
+        "calendar.toggleStrongerGrid",
         "calendar.toggleNight",
         "calendar.nightHours",
         "calendar.toggleNightOpen",
@@ -1365,6 +1366,30 @@ describe("calendar.toggleWeekends", () => {
     const none = setup();
     expect(none.cmds.available("calendar.toggleWeekends")).toBe(false);
     expect(none.cmds.run("calendar.toggleWeekends")).toBe("unavailable");
+  });
+});
+
+describe("calendar.toggleStrongerGrid", () => {
+  const row = (over: Partial<UserSettings> = {}) => settings("s1", USER, { weekStart: 0, ...over });
+
+  it("flips the synced stronger_grid, its title follows, one masked UPDATE, not undoable", () => {
+    const f = setup({ settings: [row()] });
+    expect(f.cmds.title("calendar.toggleStrongerGrid")).toBe("Show grid lines more clearly");
+    expect(f.cmds.run("calendar.toggleStrongerGrid")).toBe("ran");
+    expect(f.engine.settings.get("s1")?.strongerGrid).toBe(true);
+    expect(f.engine.calls[0]![0]).toMatchObject({ op: Op.UPDATE, entity: EntityKind.USER_SETTINGS, id: "s1" });
+    expect(f.engine.calls[0]![0]!.mask?.paths).toEqual(["stronger_grid"]);
+    expect(f.cmds.title("calendar.toggleStrongerGrid")).toBe("Show grid lines quietly");
+    expect(f.cmds.canUndo).toBe(false);
+    expect(f.cmds.run("calendar.toggleStrongerGrid")).toBe("ran");
+    expect(f.engine.settings.get("s1")?.strongerGrid).toBe(false);
+    expect(f.engine.calls).toHaveLength(2);
+  });
+
+  it("is unavailable without a settings row", () => {
+    const none = setup();
+    expect(none.cmds.available("calendar.toggleStrongerGrid")).toBe(false);
+    expect(none.cmds.run("calendar.toggleStrongerGrid")).toBe("unavailable");
   });
 });
 
@@ -2892,6 +2917,24 @@ describe("subtask commands", () => {
       expect(f.ctx.ui.focus).toHaveBeenLastCalledWith(NEW_SUBTASK("c"));
       expect(f.engine.calls).toHaveLength(0);
       expect(f.cmds.run("task.newSubtask", { id: "g" })).toBe("ran");
+      expect(f.cmds.canUndo).toBe(false);
+    });
+
+    it("on the calendar's item it asks the editor for the new row, at that occurrence, and leaves the sidebar alone", () => {
+      const f = setup({ tasks: [top("a", "a"), top("b", "b")] });
+      f.ctx.view.collapsed.add("a");
+      f.ctx.ui.setSelection({ id: "a", surface: "calendar", occurrence: "2026-11-20" });
+      expect(f.cmds.run("task.newSubtask", { id: "a" })).toBe("ran"); // the card's menu
+      expect(f.ctx.ui.openEditor).toHaveBeenLastCalledWith({ id: "a", occurrence: "2026-11-20", mode: "compact", subtask: true });
+      f.ctx.ui.setSelection({ id: "b", surface: "calendar" });
+      expect(f.cmds.run("task.newSubtask")).toBe("ran"); // ⌘K
+      expect(f.ctx.ui.openEditor).toHaveBeenLastCalledWith({ id: "b", mode: "compact", subtask: true });
+      f.ctx.ui.layout.mockReturnValue({ narrow: true, pane: "calendar" });
+      f.cmds.run("task.newSubtask");
+      expect(f.ctx.ui.openEditor).toHaveBeenLastCalledWith({ id: "b", mode: "full", subtask: true });
+      expect(f.ctx.ui.focus).not.toHaveBeenCalled();
+      expect(f.ctx.ui.showPane).not.toHaveBeenCalled();
+      expect([...f.ctx.view.collapsed]).toEqual(["a"]);
       expect(f.cmds.canUndo).toBe(false);
     });
 
@@ -4520,6 +4563,7 @@ describe("M4a: palette, shortcuts and navigation commands", () => {
         "calendar.toggleHeader": true,
         "calendar.toggleDayProgress": true,
         "calendar.toggleWeekends": true,
+        "calendar.toggleStrongerGrid": true,
         "calendar.toggleNight": true,
         "calendar.nightHours": true,
         "calendar.toggleNightOpen": true,

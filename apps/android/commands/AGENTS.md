@@ -59,7 +59,8 @@ Pure Kotlin/JVM.
   completed occurrence's done copy is on the occurrence's own day. The move to today and `settings.moveDoneToToday`
   were removed on every client; the synced `done_keeps_date` stays on the wire (`:sync` masks it) and no client reads
   it. The web's `settings.deleteKey` (the delete key of a selected task, `delete_needs_mod`) is not ported: Android
-  binds no key to delete a task.
+  binds no key to delete a task. Likewise the web's `calendar.toggleStrongerGrid` (the synced `stronger_grid`, the
+  calendar's grid lines drawn clearly) is not ported yet: `:sync` masks the field, no Android screen shows it.
 - **Weekly report e-mail (retention e-mail spec 2026-12-11):** `settings.weeklyReport {Boolean}` ("Weekly report e-mail",
   on = reports sent, on by default) is a preference, no undo step; the row stores the inverse, `weekly_report_off`.
 - **Repeating subtasks (ADR 0068):** `task.setRepeat` takes a subtask (a backlog subtask of a backlog parent takes no

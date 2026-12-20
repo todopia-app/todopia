@@ -24,7 +24,7 @@
   import { addTargetKey, priorityKey, sameAddTarget, tagGroupKey, type AddTarget, type GroupBy, type Row } from "../../model/sidebar";
   import { preferences } from "../../model/settings";
   import { createSidebarRows } from "../../model/sidebar.svelte";
-  import { canNest, isClosed, wontDoOnly } from "../../model/task";
+  import { canNest, closedSet, isClosed } from "../../model/task";
   import { inboxId, subtaskProgress } from "../../model/tasks";
   import type { Search, SearchResult } from "../../search";
   import type { SyncEngine } from "../../sync";
@@ -98,7 +98,7 @@
   // The live goals, for each list row's Goal group (ADR 0076).
   const liveGoals = $derived(goalsInOrder(e));
   // A multi-set of only won't-do tasks (notes aside): its rows' menus list one "Reopen N tasks" (Won't do 2026-11-22).
-  const groupWontDo = $derived(group !== undefined && wontDoOnly(group.items.map((i) => e.tasks.get(i.id))));
+  const groupClosed = $derived(group && closedSet(group.items.map((i) => e.tasks.get(i.id))));
   const v = untrack(() => view);
   /** The panel's accessible name: "Lists" or "Backlog", whatever the grouping (the region stays one landmark). */
   const panelName = $derived(backlog ? "Backlog" : "Lists");
@@ -540,7 +540,7 @@
       const key = `s:${parentId}`;
       if (indexOfKey(key) >= 0) return withRow(key, () => mounted(key)?.querySelector("input")?.focus());
       draft = undefined;
-      commands.run("task.open", { id: parentId });
+      commands.run("task.open", { id: parentId, subtask: true });
     });
   }
 
@@ -1131,7 +1131,7 @@
                   collapsed={r.collapsed}
                   subtasks={celebrations ? subtaskProgress(e, r.id) : undefined}
                   group={group?.ids.has(r.id) ? group.items : undefined}
-                  {groupWontDo}
+                  {groupClosed}
                   onopen={(mode) => commands.run("task.open", { id: r.id, mode })}
                 />
               {/if}

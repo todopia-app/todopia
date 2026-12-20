@@ -1052,6 +1052,7 @@
       {onrest}
       onzoom={(px) => v.setPxPerMin(px)}
       {axis}
+      strongGrid={prefs.strongerGrid}
     >
       {#snippet dateCell(day)}
         {@const date = dateOfEpochDay(day)}
@@ -1098,6 +1099,7 @@
       {#snippet underlay(a)}
         {#if a.pieces.length > 0}<HourLines axis={a} dim={a.collapsed ? undefined : nightDim} />{/if}
         {#if Night && prefs.night.hidden}<Night.NightStrip axis={a} start={nightRange.start} end={nightRange.end} hold={gestures.nightHold} {days} />{/if}
+        <NowLine minute={cal.nowMin} kind="week" away={todayAway} axis={a} />
       {/snippet}
       {#snippet bodyOverlay(a)}
         {#if gestures.ghost}<Ghost ghost={gestures.ghost} zone={cal.zone} hour12={prefs.hour12} {createHue} />{/if}
@@ -1161,6 +1163,7 @@
           <NowLine minute={cal.nowMin} kind="dot" axis={a} />
         {:else if !gestures.ghost && !draft}
           <NowLine minute={cal.nowMin} kind="label" label={formatTime(cal.nowMin, prefs.hour12)} axis={a} />
+          {#if cal.today === left}<NowLine minute={cal.nowMin} kind="edge" axis={a} />{/if}
         {/if}
         {#if gestures.ghost || draft}
           {@const Marks = loadedDraft()?.GutterMarks}

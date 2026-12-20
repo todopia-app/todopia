@@ -76,6 +76,7 @@ type Settings struct {
 	DoneKeepsDate                bool    // completing a task keeps its date; false = it moves to the day of completion (client-side)
 	DeleteNeedsMod               bool    // deleting a selected task takes mod+Delete, not the bare key (client-side keyboard preference)
 	WeeklyReportOff              bool    // no weekly report e-mail (the e-mail's unsubscribe link sets it too)
+	StrongerGrid                 bool    // the calendar's grid lines drawn clearly (client-side, display only)
 	CursorSize                   uint8   // how big a theme's own pointer shows: 1 small, 2 medium, 3 big, 4 off (client-side, display only)
 	AppIcon                      uint8   // the app icon's style: 1 plastic, 2 realistic, 3 standard (client-side, display only)
 	// The night the calendar folds into a strip (hide-the-night spec 2026-11-30; client-side, display only): minutes of

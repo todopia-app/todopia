@@ -7,7 +7,6 @@ export { default as Icon } from "./Icon.svelte";
 export type { IconName } from "./icons";
 export { default as IconButton } from "./IconButton.svelte";
 export { inputMode, trackInputMode } from "./input-modality";
-export { default as Menu } from "./Menu.svelte";
 export type { MenuItem } from "./Menu.svelte";
 export { default as NoteMark } from "./NoteMark.svelte";
 export { nextIndex } from "./menu-nav";

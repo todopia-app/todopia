@@ -146,12 +146,13 @@ export function blobSources(/** @type {string[]} */ sources) {
  * `ListDraft.svelte`, Motto 2026-11-20), the sidebar's goal rows (`features/sidebar/GoalRows.svelte`, ADR 0070), the month label's dropdown (`features/calendar/MonthMenu.svelte`, UX polish 4), the
  * task menu of a calendar card or bar (`features/calendar/TaskMenu.svelte`, owner 2026-11-22), the night strip's UI
  * (`features/calendar/night/`: `night.ts`, `NightStrip`, `NightChips`, `NightGutter`, `night-counts.ts`; hide the night,
- * spec 2026-11-30 §10), a popover's place in the Tab order (`ui/tab-order.ts`, owner 2026-11-22) and the tooltip
- * (`ui/tooltip.ts`, spec 2026-11-30-tooltips).
+ * spec 2026-11-30 §10), a popover's place in the Tab order (`ui/tab-order.ts`, owner 2026-11-22), the tooltip
+ * (`ui/tooltip.ts`, spec 2026-11-30-tooltips) and the menu with its icons (`ui/Menu.svelte`, `widgets/CommandMenuView.svelte`,
+ * `widgets/menu-icons.ts`, context menus 2026-12-20).
  */
 export function lazyPartSources(/** @type {string[]} */ sources) {
   return sources.filter((s) =>
-    /src\/lib\/(features\/sidebar\/(tree-keys\.ts|outside-zone\.ts|TaskDraft\.svelte|ListDraft\.svelte|GoalRows\.svelte)|widgets\/TagGroupRow\.svelte|features\/calendar\/(Draft\.svelte|band\.ts|GroupGhost\.svelte|MonthMenu\.svelte|TaskMenu\.svelte|night\/(night\.ts|Night(Strip|Chips|Gutter)\.svelte|night-counts\.ts))|ui\/(tab-order|tooltip)\.ts)$/.test(s),
+    /src\/lib\/(features\/sidebar\/(tree-keys\.ts|outside-zone\.ts|TaskDraft\.svelte|ListDraft\.svelte|GoalRows\.svelte)|widgets\/TagGroupRow\.svelte|features\/calendar\/(Draft\.svelte|band\.ts|GroupGhost\.svelte|MonthMenu\.svelte|TaskMenu\.svelte|night\/(night\.ts|Night(Strip|Chips|Gutter)\.svelte|night-counts\.ts))|ui\/(tab-order|tooltip)\.ts|ui\/Menu\.svelte|widgets\/(CommandMenuView\.svelte|menu-icons\.ts))$/.test(s),
   );
 }
 

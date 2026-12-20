@@ -84,6 +84,16 @@ describe("CalendarSection", () => {
     await expect.element(weekends).toBeChecked();
   });
 
+  it("the Stronger grid lines switch runs calendar.toggleStrongerGrid", async () => {
+    const s = await setup(true);
+    const grid = s.screen.getByRole("switch", { name: /Stronger grid lines/ });
+    await expect.element(grid).not.toBeChecked();
+    await userEvent.click(grid);
+    expect(s.run).toHaveBeenCalledWith("calendar.toggleStrongerGrid");
+    expect(s.engine.settings.get("s1")!.strongerGrid).toBe(true);
+    await expect.element(grid).toBeChecked();
+  });
+
   it("Day progress: Today runs calendar.dayProgressDays, Off hides it on this device", async () => {
     const s = await setup(true);
     await expect.element(s.screen.getByRole("radio", { name: "Every day" })).toHaveAttribute("aria-checked", "true");
