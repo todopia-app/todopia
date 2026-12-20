@@ -51,7 +51,7 @@ func TestDiscover(t *testing.T) {
 	f := icloudtest.New(t)
 	p := icloud.New(f.Transport())
 	s, _, err := p.Discover(ctx, icloudtest.User, icloudtest.Password)
-	if err != nil || s.Home != "https://p42-caldav.icloud.com:443/4242/calendars/" || strings.Join(s.Addresses, ",") != "ada@icloud.com,ada@example.com" {
+	if err != nil || s.Home != "https://p42-caldav.icloud.com:443/4242/calendars/" || strings.Join(s.Addresses, ",") != "ada.icloud@example.com,ada@example.com" {
 		t.Fatalf("%+v %v", s, err)
 	}
 	if _, _, err := p.Discover(ctx, icloudtest.User, "wrong-wrong-wrong-wron"); !errors.Is(err, provider.ErrInvalidGrant) {

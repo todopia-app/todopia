@@ -20,7 +20,7 @@ import (
 
 // The one account of the fake.
 const (
-	User     = "ada@icloud.com"
+	User     = "ada.icloud@example.com"
 	Password = "abcd-efgh-ijkl-mnop"
 	// Root is where discovery starts, Partition the host it names for the account.
 	Root      = "caldav.icloud.com"

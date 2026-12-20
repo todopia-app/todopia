@@ -40,8 +40,8 @@ describe("createCalendarsClient", () => {
 
   it("icloud POSTs the email and the app-specific password", async () => {
     const f = answering(204);
-    expect(await createCalendarsClient({ fetch: f }).icloud("w1", "ada@icloud.com", "abcd-efgh-ijkl-mnop")).toBe("ok");
-    expect(f).toHaveBeenLastCalledWith("/api/calendars/icloud?ws=w1", expect.objectContaining({ method: "POST", body: '{"email":"ada@icloud.com","password":"abcd-efgh-ijkl-mnop"}' }));
+    expect(await createCalendarsClient({ fetch: f }).icloud("w1", "ada.icloud@example.com", "abcd-efgh-ijkl-mnop")).toBe("ok");
+    expect(f).toHaveBeenLastCalledWith("/api/calendars/icloud?ws=w1", expect.objectContaining({ method: "POST", body: '{"email":"ada.icloud@example.com","password":"abcd-efgh-ijkl-mnop"}' }));
     const refused = vi.fn(async () => new Response('{"error":"bad_password"}', { status: 422 }));
     expect(await createCalendarsClient({ fetch: refused }).icloud("w1", "a@b.c", "p")).toBe("bad_password");
   });

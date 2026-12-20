@@ -91,8 +91,8 @@ describe("mascot engine idle stop and pause", () => {
 
   it("with idleStopMs the loop stops once still; a pointer move wakes it", async () => {
     mount(120, "", { idleStopMs: 300 });
-    await sleep(1500);
-    expect(await framesDuring(400)).toBe(0);
+    // Until it is still: on a loaded machine without a GPU its springs take seconds of slow frames.
+    await expect.poll(() => framesDuring(400), { timeout: 10_000 }).toBe(0);
     window.dispatchEvent(new PointerEvent("pointermove", { clientX: 10, clientY: 10 }));
     expect(await framesDuring(200)).toBeGreaterThan(0);
   });
@@ -271,17 +271,18 @@ describe("mascots on a shared stage", () => {
       return { mascot, draw, canvas: slot.querySelector("canvas")! };
     });
     try {
-      await sleep(1800);
+      for (const { canvas } of all) await expect.poll(() => drawn(canvas), { timeout: 5000 }).toBe(true);
       expect(contexts.size).toBe(1);
-      for (const { canvas } of all) expect(drawn(canvas)).toBe(true);
 
-      for (const { draw } of all) draw.mockClear();
-      await sleep(300);
-      for (const { draw } of all) expect(draw).not.toHaveBeenCalled();
+      const drawnDuring = async (ms: number) => {
+        for (const { draw } of all) draw.mockClear();
+        await sleep(ms);
+        return all.map(({ draw }) => draw.mock.calls.length);
+      };
+      await expect.poll(() => drawnDuring(300), { timeout: 10_000 }).toEqual([0, 0, 0]);
 
       all[1]!.mascot.look(1, 0);
-      await sleep(150);
-      expect(all[1]!.draw).toHaveBeenCalled();
+      await vi.waitFor(() => expect(all[1]!.draw).toHaveBeenCalled(), { timeout: 5000 });
       expect(all[0]!.draw).not.toHaveBeenCalled();
     } finally {
       for (const { mascot } of all) mascot.dispose();
