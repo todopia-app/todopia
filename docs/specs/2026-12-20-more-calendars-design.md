@@ -279,6 +279,11 @@ About 3 500 lines, half of them tests; steps 1 and 2 are about two thirds. Each 
 
 ## 10. Later
 
+- **Next, a step of its own after this branch (owner, 2026-12-20): "Show full history"**, a switch per calendar in its `⋯`
+  and in Settings → Connected calendars, off by default (the window stays 92 days back). For Google and iCloud; not for
+  links, which publish a few months only. A history over the 10 000-occurrence cap shows as far back as fits and says from
+  which date. It needs a full read of the calendar (one-offs from before the window are not stored today) and the device
+  budgets measured with it. It shows events, it does not turn them into tasks.
 - Apple's own sign-in for iCloud, if its pilot opens (approach E).
 - Other CalDAV servers (Nextcloud, Fastmail with a password), if people ask.
 - A Microsoft sign-in, if people with personal accounts ask.
