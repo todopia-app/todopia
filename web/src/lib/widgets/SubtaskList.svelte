@@ -283,7 +283,7 @@
   {#if commands.canEdit}
     <div class="add">
       <Icon name="plus" size={14} />
-      <input bind:this={addField} bind:value={draft} class="add-input" data-task-title aria-label="Add subtask" placeholder="Add subtask" onkeydown={onAddKeydown} />
+      <input bind:this={addField} bind:value={draft} class="add-input" data-task-title data-add-subtask aria-label="Add subtask" placeholder="Add subtask" onkeydown={onAddKeydown} />
     </div>
   {/if}
 </section>

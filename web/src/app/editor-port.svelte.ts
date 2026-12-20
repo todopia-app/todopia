@@ -28,6 +28,8 @@ export interface EditorTarget {
    * "Set cover…" on the open editor opens it again.
    */
   readonly cover?: number;
+  /** The new-subtask request token (`subtask: true`), as `cover`: the editor focuses its "Add subtask" field once for each. */
+  readonly subtask?: number;
 }
 
 export interface EditorPort {
@@ -38,13 +40,13 @@ export interface EditorPort {
   register(e: { flush(): void }): () => void;
 }
 
-type Wanted = { id: string; mode: EditorMode; focus: boolean | "title"; occurrence?: string; cover?: number } | null;
+type Wanted = { id: string; mode: EditorMode; focus: boolean | "title"; occurrence?: string; cover?: number; subtask?: number } | null;
 
 export function createEditorPort(newSession: () => string = uuidv7): EditorPort {
   let current = $state.raw<EditorTarget | null>(null);
   let wanted: Wanted = null;
   let scheduled = false;
-  let covers = 0;
+  let requests = 0;
   let mounted: { flush(): void } | undefined;
 
   function apply() {
@@ -57,11 +59,12 @@ export function createEditorPort(newSession: () => string = uuidv7): EditorPort 
     else {
       // The same task: a mode change remounts (focus); an open of the shown task after a `j` / `k`
       // re-target (Enter, a click on its row) takes focus; the occurrence follows the last open.
-      // A picker request is kept until the next one (a later plain open does not ask for it again).
+      // A picker or new-subtask request is kept until the next one (a later plain open does not ask for it again).
       const focus = c.focus || w.focus || c.mode !== w.mode;
       const cover = w.cover ?? c.cover;
-      if (c.mode !== w.mode || c.focus !== focus || c.occurrence !== w.occurrence || c.cover !== cover) {
-        current = { ...c, mode: w.mode, focus, occurrence: w.occurrence, ...(cover === undefined ? {} : { cover }) };
+      const subtask = w.subtask ?? c.subtask;
+      if (c.mode !== w.mode || c.focus !== focus || c.occurrence !== w.occurrence || c.cover !== cover || c.subtask !== subtask) {
+        current = { ...c, mode: w.mode, focus, occurrence: w.occurrence, ...(cover === undefined ? {} : { cover }), ...(subtask === undefined ? {} : { subtask }) };
       }
     }
   }
@@ -75,7 +78,7 @@ export function createEditorPort(newSession: () => string = uuidv7): EditorPort 
 
   return {
     port: {
-      openEditor: (o) => want({ id: o.id, mode: o.mode, focus: o.focus ?? true, occurrence: o.occurrence, ...(o.cover ? { cover: ++covers } : {}) }),
+      openEditor: (o) => want({ id: o.id, mode: o.mode, focus: o.focus ?? true, occurrence: o.occurrence, ...(o.cover ? { cover: ++requests } : {}), ...(o.subtask ? { subtask: ++requests } : {}) }),
       closeEditor: () => want(null),
       editor: () => {
         const t = scheduled ? wanted : current;

@@ -528,7 +528,7 @@
       const key = `s:${parentId}`;
       if (indexOfKey(key) >= 0) return withRow(key, () => mounted(key)?.querySelector("input")?.focus());
       draft = undefined;
-      commands.run("task.open", { id: parentId });
+      commands.run("task.open", { id: parentId, subtask: true });
     });
   }
 

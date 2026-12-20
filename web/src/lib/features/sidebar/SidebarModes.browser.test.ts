@@ -102,19 +102,19 @@ describe("Sidebar, add subtask (add-subtask spec 2026-11-20)", () => {
     expect(shownKeys().slice(5, 8)).toEqual(["t:leaf", "s:leaf", "a:w"]);
   });
 
-  it("without a draft row (a scheduled task the sidebar hides, Priority mode) it opens the task's editor instead", async () => {
+  it("without a draft row (a scheduled task the sidebar hides, Priority mode) it opens the task's editor on a new subtask instead", async () => {
     const dated = task("d", { title: "d", listId: "w", sortKey: "a", status: TaskStatus.TODO, scheduleKind: ScheduleKind.ALL_DAY, startDate: "2026-11-16", endDate: "2026-11-16" });
     const s = await setup([dated, todo("q", "w", "b")]);
     expect(slot("t:d")).toBeNull();
     expect(s.commands.run("task.newSubtask", { id: "d" })).toBe("ran");
-    await expect.poll(() => runsOf(s.run, "task.open")).toEqual([["task.open", { id: "d" }]]);
-    expect(s.ctx.ui.openEditor).toHaveBeenCalledWith({ id: "d", mode: "compact" });
+    await expect.poll(() => runsOf(s.run, "task.open")).toEqual([["task.open", { id: "d", subtask: true }]]);
+    expect(s.ctx.ui.openEditor).toHaveBeenCalledWith({ id: "d", mode: "compact", subtask: true });
     expect(inputs()).toBe(0);
     await s.screen.unmount();
 
     const p = await setup([todo("a", "w", "a")], { view: fakeView({ groupBy: "priority" }) });
     await userEvent.click(p.screen.getByRole("button", { name: "Add subtask to a" }));
-    await expect.poll(() => runsOf(p.run, "task.open")).toEqual([["task.open", { id: "a" }]]);
+    await expect.poll(() => runsOf(p.run, "task.open")).toEqual([["task.open", { id: "a", subtask: true }]]);
     expect(inputs()).toBe(0);
   });
 
