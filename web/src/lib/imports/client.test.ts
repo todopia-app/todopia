@@ -73,6 +73,28 @@ describe("preview and run", () => {
     expect(second.f.mock.calls[0]![0]).toBe("/api/import/todoist?ws=ws%201");
   });
 
+  it("Microsoft To Do: nothing to upload, the account is on the server", async () => {
+    const { c, f } = client(json(200, SUMMARY));
+    expect(await c.preview(WS, "microsoft-todo")).toEqual({ ok: true, value: SUMMARY });
+    expect(f.mock.calls[0]).toEqual(["/api/import/microsoft-todo/preview?ws=ws%201", { method: "POST", credentials: "same-origin" }]);
+    const late = client(json(409, { error: "not_connected" }));
+    expect(await late.c.run(WS, "microsoft-todo")).toEqual({ ok: false, code: "not_connected" });
+    expect(late.f.mock.calls[0]![0]).toBe("/api/import/microsoft-todo?ws=ws%201");
+  });
+
+  it("status is where the read stands; forget is a DELETE that never throws", async () => {
+    const { c, f } = client(json(200, { state: "reading", tasks: 5 }));
+    expect(await c.status(WS)).toEqual({ ok: true, value: { state: "reading", tasks: 5 } });
+    expect(f.mock.calls[0]).toEqual(["/api/import/microsoft-todo/status?ws=ws%201", { method: "GET", credentials: "same-origin" }]);
+    const gone = client(new Response(null, { status: 204 }));
+    expect(await gone.c.forget(WS)).toBeUndefined();
+    expect(gone.f.mock.calls[0]).toEqual(["/api/import/microsoft-todo?ws=ws%201", { method: "DELETE", credentials: "same-origin" }]);
+    const offline = client(() => {
+      throw new TypeError("Failed to fetch");
+    });
+    expect(await offline.c.forget(WS)).toBeUndefined();
+  });
+
   it("an unreadable 200 is the call's own failure code", async () => {
     const bad = () => new Response("<html>", { status: 200 });
     expect(await client(bad()).c.preview(WS, "ticktick", FILE)).toEqual({ ok: false, code: "import_failed" });
@@ -186,5 +208,8 @@ describe("errorText", () => {
     expect(errorText("no_file")).toBe("Choose a file to import.");
     expect(errorText("bad_workspace")).toBe("You cannot import into this workspace.");
     expect(errorText("forbidden")).toBe("You cannot import into this workspace.");
+    expect(errorText("not_connected")).toBe("That took too long. Sign in with Microsoft again.");
+    expect(errorText("microsoft_expired")).toBe(errorText("not_connected"));
+    expect(errorText("microsoft_refused")).toContain("ask your administrator");
   });
 });

@@ -214,6 +214,7 @@ const (
 const (
 	CodeUnreadableList   = "unreadable_list"    // a list Microsoft would not show
 	CodeDetailsLost      = "details_lost"       // a task Microsoft sent only a part of
+	CodeFilesLeft        = "files_left"         // a task with files, which stay there
 	CodeStatusKept       = "status_kept"        // in progress, waiting on others, deferred
 	CodeStartKept        = "start_kept"         // a start date beside the due date
 	CodeDateFromReminder = "date_from_reminder" // a task without a date got its reminder's day (Detail: the day)

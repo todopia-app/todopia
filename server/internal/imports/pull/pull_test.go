@@ -140,7 +140,7 @@ func TestLists(t *testing.T) {
 	if titles(s) != "a,b,c,d,e" || len(s.Containers) != 5 {
 		t.Errorf("read %s of %+v", titles(s), s.Containers)
 	}
-	if len(s.Skips) != 1 || s.Skips[0].Title != "Gone" || s.Skips[0].Code != model.CodeUnreadableList {
+	if len(s.Skips) != 1 || s.Skips[0].File != "Gone" || s.Skips[0].Code != model.CodeUnreadableList {
 		t.Errorf("skips %+v", s.Skips)
 	}
 	for _, r := range e.ms.Requests() {

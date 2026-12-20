@@ -3,7 +3,7 @@ import { page, userEvent } from "vitest/browser";
 import { render } from "vitest-browser-svelte";
 import "../../ui/tokens.css";
 import type { Commands } from "../../commands";
-import { errorText, type ImportClient, type ImportErrorCode, type ImportResult, type Issue, type Run, type Summary } from "../../imports/client";
+import { errorText, type ImportClient, type ImportErrorCode, type ImportResult, type Issue, type PullStatus, type Run, type Summary } from "../../imports/client";
 import { runLine } from "../../imports/summary";
 import ImportSection from "./ImportSection.svelte";
 
@@ -40,15 +40,17 @@ function setup(over: { client?: Partial<ImportClient>; commandsRun?: (id: string
     run: vi.fn(async () => ok(run("new"))),
     runs: vi.fn(async () => ok(over.runs ?? [])),
     undo: vi.fn(),
+    status: vi.fn(async () => ok<PullStatus>({ state: "off" })),
+    forget: vi.fn(async () => {}),
     ...over.client,
-  } as unknown as ImportClient & { preview: ReturnType<typeof vi.fn>; run: ReturnType<typeof vi.fn>; runs: ReturnType<typeof vi.fn> };
+  } as unknown as ImportClient & Record<"preview" | "run" | "runs" | "status" | "forget", ReturnType<typeof vi.fn>>;
   const commandsRun = vi.fn(over.commandsRun ?? (() => "ran"));
   const commands = { run: commandsRun } as unknown as Commands;
   return { client, commandsRun, commands };
 }
 
 async function mount(s: ReturnType<typeof setup>) {
-  const screen = await render(ImportSection, { props: { commands: s.commands, workspaceId: WS, client: s.client } });
+  const screen = await render(ImportSection, { props: { commands: s.commands, workspaceId: WS, client: s.client, poll: 1 } });
   const input = screen.container.querySelector<HTMLInputElement>('input[type="file"]')!;
   return { screen, input };
 }
@@ -197,6 +199,151 @@ describe("Todoist", () => {
     await userEvent.click(screen.getByRole("radio", { name: "TickTick" }));
     expect(screen.container.querySelector('[role="alert"]')).toBeNull();
     await expect.element(screen.getByText("Settings → Backup → Generate backup.")).toBeVisible();
+  });
+});
+
+// Microsoft To Do (its import spec §6, §8): no file; the browser leaves for Microsoft, the server reads the account.
+describe("Microsoft To Do", () => {
+  const ACCOUNT: Summary = { ...SUMMARY, already_imported: 0, skips: [], changes: [{ file: "Home", line: 0, title: "Paint", code: "files_left", detail: "" }], dropped: { shared_lists: 1 }, unknown_columns: [] };
+  const statuses = (...list: (PullStatus | "offline")[]) => {
+    let n = 0;
+    return vi.fn(async () => {
+      const s = list[Math.min(n++, list.length - 1)]!;
+      return s === "offline" ? ({ ok: false, code: "offline" } as ImportResult<PullStatus>) : ok(s);
+    });
+  };
+  const choice = (screen: Awaited<ReturnType<typeof mount>>["screen"]) => screen.getByRole("radio", { name: "Microsoft To Do" });
+
+  it("is offered only when the server can do it", async () => {
+    for (const status of [statuses({ state: "off" }), statuses("offline")]) {
+      const { screen } = await mount(setup({ client: { status } }));
+      await vi.waitFor(() => expect(status).toHaveBeenCalled());
+      await expect.element(screen.getByRole("radio", { name: "Todoist" })).toBeVisible();
+      expect(choice(screen).elements()).toHaveLength(0);
+      await screen.unmount();
+    }
+  });
+
+  it("says what happens before the person leaves, and leaves through the command", async () => {
+    const s = setup({ client: { status: statuses({ state: "none" }) } });
+    const { screen } = await mount(s);
+    await userEvent.click(choice(screen));
+    await expect.element(screen.getByText("With a work or school account, your administrator may have to allow todopia first.")).toBeVisible();
+    await expect.element(screen.getByText(/keeps no access/)).toBeVisible();
+    expect(screen.getByRole("button", { name: /Choose file/ }).elements()).toHaveLength(0);
+    await userEvent.click(screen.getByRole("button", { name: "Sign in with Microsoft" }));
+    expect(s.commandsRun).toHaveBeenCalledWith("import.connectMicrosoft", { ws: WS });
+    expect(s.client.preview).not.toHaveBeenCalled();
+  });
+
+  it("back from Microsoft: how far the read is, through a lost connection, then the preview, the import and its report", async () => {
+    const read = deferred<ImportResult<PullStatus>>();
+    const later = statuses("offline", { state: "reading" }, { state: "ready", tasks: 11 });
+    let asked = 0;
+    const status = vi.fn(async () => (++asked === 1 ? ok<PullStatus>({ state: "reading", tasks: 1240 }) : asked === 2 ? read.promise : later()));
+    const s = setup({ client: { status, preview: vi.fn(async () => ok(ACCOUNT)), run: vi.fn(async () => ok(run("new", { source: "microsoft_todo", summary: ACCOUNT }))) } });
+    const { screen } = await mount(s);
+    await expect.element(screen.getByText(`Reading your tasks… ${(1240).toLocaleString()} so far`)).toBeVisible();
+    await expect.element(screen.getByRole("status")).toHaveTextContent("Reading your tasks…");
+    read.resolve(ok({ state: "reading", tasks: 1300 }));
+    await expect.element(screen.getByRole("heading", { name: "Preview" })).toHaveFocus();
+    expect(s.client.preview).toHaveBeenCalledWith(WS, "microsoft-todo", undefined);
+    await expect.element(screen.getByText("6 (of them 4 steps)", { exact: false })).toBeVisible();
+    await expect.element(screen.getByText(/Done tasks older than 90 days/)).toBeVisible();
+    await userEvent.click(screen.getByRole("button", { name: "Import", exact: true }));
+    await expect.element(screen.getByRole("heading", { name: "Imported" })).toBeVisible();
+    expect(s.client.run).toHaveBeenCalledWith(WS, "microsoft-todo", undefined);
+    await expect.element(screen.getByText("Tasks in your account")).toBeVisible();
+    await expect.element(screen.getByText("1 task with files, which stay in Microsoft To Do")).toBeVisible();
+    await expect.element(screen.getByRole("link", { name: "account.live.com" })).toHaveAttribute("href", "https://account.live.com/consent/Manage");
+  });
+
+  it("Cancel ends the read, or drops the preview", async () => {
+    const s = setup({ client: { status: statuses({ state: "reading" }) } });
+    const { screen } = await mount(s);
+    await userEvent.click(screen.getByRole("button", { name: "Cancel" }));
+    expect(s.client.forget).toHaveBeenCalledWith(WS);
+    await expect.element(screen.getByRole("button", { name: "Sign in with Microsoft" })).toBeEnabled();
+    await screen.unmount();
+
+    const p = setup({ client: { status: statuses({ state: "ready" }) } });
+    const second = (await mount(p)).screen;
+    await expect.element(second.getByRole("heading", { name: "Preview" })).toBeVisible();
+    await userEvent.click(second.getByRole("button", { name: "Cancel" }));
+    expect(second.getByRole("heading", { name: "Preview" }).elements()).toHaveLength(0);
+    expect(p.client.forget).toHaveBeenCalledWith(WS);
+  });
+
+  it("an answer that comes after the person left, or to a screen that is gone, changes nothing", async () => {
+    const late = deferred<ImportResult<PullStatus>>();
+    const s = setup({ client: { status: vi.fn().mockResolvedValueOnce(ok({ state: "reading" })).mockReturnValueOnce(late.promise) } });
+    const { screen } = await mount(s);
+    await vi.waitFor(() => expect(s.client.status).toHaveBeenCalledTimes(2));
+    await userEvent.click(screen.getByRole("button", { name: "Cancel" }));
+    late.resolve(ok({ state: "ready" }));
+    await late.promise;
+    expect(s.client.preview).not.toHaveBeenCalled();
+
+    const slow = deferred<ImportResult<Summary>>();
+    const p = setup({ client: { status: statuses({ state: "ready" }), preview: vi.fn(() => slow.promise) } });
+    const second = (await mount(p)).screen;
+    await userEvent.click(second.getByRole("button", { name: "Cancel" }));
+    slow.resolve(ok(ACCOUNT));
+    await slow.promise;
+    expect(second.getByRole("heading", { name: "Preview" }).elements()).toHaveLength(0);
+
+    const gone = setup({ client: { status: statuses({ state: "reading" }) } });
+    const third = (await mount(gone)).screen;
+    await third.unmount();
+    const calls = gone.client.status.mock.calls.length;
+    await new Promise((r) => setTimeout(r, 30));
+    expect(gone.client.status.mock.calls.length).toBeLessThanOrEqual(calls + 1);
+  });
+
+  it("another app chosen before the server answered stays chosen", async () => {
+    const slow = deferred<ImportResult<PullStatus>>();
+    const s = setup({ client: { status: vi.fn(() => slow.promise) } });
+    const { screen } = await mount(s);
+    await userEvent.click(screen.getByRole("radio", { name: "Todoist" }));
+    slow.resolve(ok({ state: "ready" }));
+    await expect.element(choice(screen)).toBeVisible();
+    await expect.element(screen.getByRole("heading", { name: "Todoist" })).toBeVisible();
+    expect(s.client.preview).not.toHaveBeenCalled();
+  });
+
+  it("a failure is said once, with its reason", async () => {
+    for (const [status, code] of [
+      [{ state: "failed", reason: "refused" }, "microsoft_refused"],
+      [{ state: "failed" }, "microsoft_unavailable"],
+    ] as const) {
+      const s = setup({ client: { status: statuses(status) } });
+      const { screen } = await mount(s);
+      await expect.element(screen.getByRole("alert")).toHaveTextContent(errorText(code));
+      await expect.element(screen.getByRole("alert")).toHaveFocus();
+      expect(s.client.forget).toHaveBeenCalledWith(WS);
+      await screen.unmount();
+    }
+    // The server forgot (a restart) while it read.
+    const { screen } = await mount(setup({ client: { status: statuses({ state: "reading" }, { state: "none" }) } }));
+    await expect.element(screen.getByRole("alert")).toHaveTextContent(errorText("not_connected"));
+  });
+
+  it("what waited too long is gone: the person signs in again", async () => {
+    const s = setup({ client: { status: statuses({ state: "ready" }), preview: vi.fn(async () => ok(ACCOUNT)), run: vi.fn(async () => ({ ok: false, code: "not_connected" }) as ImportResult<Run>) } });
+    const { screen } = await mount(s);
+    await userEvent.click(screen.getByRole("button", { name: "Import", exact: true }));
+    await expect.element(screen.getByRole("alert")).toHaveTextContent(errorText("not_connected"));
+    await expect.element(screen.getByRole("button", { name: "Sign in with Microsoft" })).toBeVisible();
+  });
+
+  it("nothing new, and an empty account", async () => {
+    const s = setup({ client: { status: statuses({ state: "ready" }), preview: vi.fn(async () => ({ ok: false, code: "nothing_new", alreadyImported: 4 }) as ImportResult<Summary>) } });
+    const { screen } = await mount(s);
+    await expect.element(screen.getByText("4 tasks already imported.")).toBeVisible();
+    await expect.element(screen.getByRole("button", { name: "Import", exact: true })).toBeDisabled();
+    await screen.unmount();
+    const empty = await mount(setup({ client: { status: statuses({ state: "ready" }), preview: vi.fn(async () => ok({ ...ACCOUNT, rows: 0 })) } }));
+    await expect.element(empty.screen.getByRole("group", { name: "Preview" })).toHaveTextContent("Nothing to import: this account has no tasks.");
   });
 });
 

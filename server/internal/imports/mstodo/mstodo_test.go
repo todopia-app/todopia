@@ -98,7 +98,7 @@ func TestLists(t *testing.T) {
 	if s.Dropped[model.DroppedSharedLists] != 1 || s.Dropped[model.DroppedEmptyLists] != 1 || s.Dropped[model.DroppedFlaggedEmails] != 1 {
 		t.Errorf("dropped %v", s.Dropped)
 	}
-	if len(s.Skips) != 1 || s.Skips[0].Code != model.CodeUnreadableList || s.Skips[0].Title != "Gone" {
+	if len(s.Skips) != 1 || s.Skips[0].Code != model.CodeUnreadableList || s.Skips[0].File != "Gone" {
 		t.Errorf("skips %+v", s.Skips)
 	}
 }
@@ -121,7 +121,7 @@ func TestFields(t *testing.T) {
 	if got.Description != want {
 		t.Errorf("description %q", got.Description)
 	}
-	if changesOf(got) != "attachment_left=" {
+	if changesOf(got) != "files_left=" {
 		t.Errorf("changes %s", changesOf(got))
 	}
 	if low, none := one(t, todo("1", "x", "importance", "low")), one(t, todo("1", "x")); low.Priority != 1 || none.Priority != 0 {

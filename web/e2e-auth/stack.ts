@@ -28,5 +28,8 @@ export const SERVER_BIN_ENV = "TP_AUTH_E2E_SERVER_BIN";
  */
 export const BILLING_PORT = Number(process.env.TP_E2E_BILLING_PORT ?? AUTH_PORT + 4);
 export const BILLING_ORIGIN = `http://127.0.0.1:${BILLING_PORT}`;
+/** The fake Microsoft of the auth suite (`fake-microsoft.ts`, started by `global-setup.ts`): its sign-in page and its Graph. */
+export const FAKE_MICROSOFT_PORT = Number(process.env.TP_E2E_MICROSOFT_PORT ?? AUTH_PORT + 5);
+export const FAKE_MICROSOFT_ORIGIN = `http://127.0.0.1:${FAKE_MICROSOFT_PORT}`;
 /** Likewise for the S3 stand-in of attachments (a JSON `S3Info`: endpoint, bucket, dev identity), read by `s3.ts`. */
 export const S3_INFO_ENV = "TP_AUTH_E2E_S3";

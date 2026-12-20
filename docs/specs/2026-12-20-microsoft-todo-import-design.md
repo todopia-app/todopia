@@ -69,7 +69,7 @@ imported before, bringing files over (§3).
 | reminder | a reminder at that day and time (§4) |
 | repeat | §5 |
 | links (`linkedResources`) | links at the end of the description |
-| files | stay in To Do, with a line in the description, reported (`attachment_left`) **[agent]** |
+| files | stay in To Do, with a line in the description, reported (`files_left`) **[agent]** |
 
 **Files.** Microsoft documents that `Tasks.Read` may read them, but one measurement of 2026 was refused, and the next
 permission up would ask the person to let todopia *change* their tasks. The report names every task that has files, so

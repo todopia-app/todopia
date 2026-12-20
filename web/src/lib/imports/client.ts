@@ -1,4 +1,4 @@
-// The HTTP client of the import API (TickTick import spec §5.3, §9, §10; Todoist import spec §7): a backup is uploaded for a preview or an
+// The HTTP client of the import API (TickTick import spec §5.3, §9, §10; Todoist import spec §7; Microsoft To Do import spec §6): a backup is uploaded for a preview or an
 // import, the workspace's runs are listed and a run is undone. Server operations like sign-in, not the person's data
 // written locally, so the UI awaits them (invariant 1 is not touched); the devices pick the result up through the
 // server's reset. Never throws: every failure is an `ImportResult` with a code, and `errorText` words it.
@@ -60,10 +60,21 @@ export interface UndoResult {
   purged_from_trash: number;
 }
 
-/** The apps a backup may come from: the API's path segment. */
-export type ImportSource = "ticktick" | "todoist";
+/** The apps to import from: the API's path segment. The first two are files, Microsoft To Do is an account the server reads. */
+export type ImportSource = "ticktick" | "todoist" | "microsoft-todo";
 
-/** What is uploaded: TickTick's one backup file, or Todoist's files (a ZIP, or the projects' CSVs). */
+/** Why the read of an account failed (`imports/pull` Reason). */
+export type PullReason = "denied" | "refused" | "scope_missing" | "expired" | "no_access" | "too_large" | "unavailable";
+
+/** Where the read of the person's Microsoft To Do stands (`imports/pull` Status); `off`: this server offers none. */
+export interface PullStatus {
+  state: "off" | "none" | "reading" | "ready" | "failed";
+  /** How many tasks came so far. */
+  tasks?: number;
+  reason?: PullReason;
+}
+
+/** What is uploaded: TickTick's one backup file, or Todoist's files (a ZIP, or the projects' CSVs); nothing for an account. */
 export type ImportUpload = Blob | readonly File[];
 
 export type ImportErrorCode =
@@ -81,13 +92,18 @@ export type ImportErrorCode =
   | "runs_failed"
   | "no_file"
   | "bad_workspace"
-  | "forbidden";
+  | "forbidden"
+  | "not_connected"
+  | "microsoft_off"
+  | "payment_required"
+  | `microsoft_${PullReason}`;
 
 /** `version`: the version found (`unsupported_version`); `alreadyImported`: the rows left out as imported before (`nothing_new`). */
 export type ImportResult<T> = { ok: true; value: T } | { ok: false; code: ImportErrorCode; version?: string; alreadyImported?: number };
 
 const NOT_TICKTICK = "This is not a TickTick backup. In TickTick on the web: Settings → Backup → Generate backup.";
 const NOT_TODOIST = "This is not a Todoist backup. In Todoist on the web: Settings → Backups, or a project’s ⋯ → Import & export → Export to CSV.";
+const TOO_LATE = "That took too long. Sign in with Microsoft again.";
 const NO_ACCESS = "You cannot import into this workspace.";
 
 // A Record: a code added to the union without a sentence is a compile error. Its keys are also the codes the
@@ -108,6 +124,16 @@ const TEXT: Record<ImportErrorCode, string> = {
   no_file: "Choose a file to import.",
   bad_workspace: NO_ACCESS,
   forbidden: NO_ACCESS,
+  not_connected: TOO_LATE,
+  microsoft_off: "This server cannot import from Microsoft To Do.",
+  payment_required: "Importing needs an active plan.",
+  microsoft_denied: "You did not allow todopia to read your tasks, so nothing was read.",
+  microsoft_refused: "Microsoft did not allow this. With a work or school account, ask your administrator to allow todopia, or use a personal account.",
+  microsoft_scope_missing: "todopia needs to read your tasks to import them. Sign in again and allow it.",
+  microsoft_expired: TOO_LATE,
+  microsoft_no_access: "Microsoft shows no To Do tasks for this account. Try another account.",
+  microsoft_too_large: "This account has too many tasks to import at once.",
+  microsoft_unavailable: "Microsoft To Do could not be read, and nothing was changed. Try again in a few minutes.",
 };
 
 /** The sentence for a failure (spec §9); `unsupported_version` names the version found. */
@@ -116,10 +142,14 @@ export function errorText(code: ImportErrorCode, version?: string): string {
 }
 
 export interface ImportClient {
-  preview(ws: string, source: ImportSource, file: ImportUpload): Promise<ImportResult<Summary>>;
-  run(ws: string, source: ImportSource, file: ImportUpload): Promise<ImportResult<Run>>;
+  preview(ws: string, source: ImportSource, file?: ImportUpload): Promise<ImportResult<Summary>>;
+  run(ws: string, source: ImportSource, file?: ImportUpload): Promise<ImportResult<Run>>;
   runs(ws: string): Promise<ImportResult<Run[]>>;
   undo(ws: string, runId: string): Promise<ImportResult<UndoResult>>;
+  /** Where the read of the person's Microsoft To Do stands. */
+  status(ws: string): Promise<ImportResult<PullStatus>>;
+  /** Drops what was read, or stops the read. Nothing waits for it: the server forgets by itself too. */
+  forget(ws: string): Promise<void>;
 }
 
 const isCode = (v: unknown): v is ImportErrorCode => typeof v === "string" && Object.hasOwn(TEXT, v);
@@ -158,7 +188,8 @@ const defaultFetch: typeof fetch = (...a) => globalThis.fetch(...a);
  * several files each comes after its time in the field `modified`: Todoist writes "Nov 26" and "tomorrow", which mean
  * something only against the day the file was made.
  */
-function upload(file: ImportUpload): RequestInit {
+function upload(file?: ImportUpload): RequestInit {
+  if (file === undefined) return { method: "POST" };
   const body = new FormData();
   if (file instanceof Blob) body.append("file", file, (file as File).name ?? "backup.csv");
   else
@@ -183,5 +214,7 @@ export function createImportClient(o: { fetch?: typeof fetch; origin?: string } 
       return Array.isArray(runs) ? { ok: true, value: runs } : { ok: false, code: "runs_failed" };
     },
     undo: (ws, runId) => call(f, `${base}/runs/${encodeURIComponent(runId)}/undo${q(ws)}`, { method: "POST" }, "undo_failed") as Promise<ImportResult<UndoResult>>,
+    status: (ws) => call(f, `${base}/microsoft-todo/status${q(ws)}`, { method: "GET" }, "import_failed") as Promise<ImportResult<PullStatus>>,
+    forget: async (ws) => void (await call(f, `${base}/microsoft-todo${q(ws)}`, { method: "DELETE" }, "import_failed")),
   };
 }

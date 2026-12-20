@@ -14,7 +14,7 @@ export const SETTINGS_SECTIONS: readonly { id: SettingsSection; title: string; a
   { id: "weather", title: "Weather", words: ["forecast", "temperature", "rain", "celsius", "fahrenheit", "place", "city", "location"] },
   { id: "account", title: "Account", account: true, words: ["email", "password", "sign-in", "sessions", "delete account"] },
   { id: "storage", title: "Storage", account: true, words: ["attachments", "files", "quota"] },
-  { id: "import", title: "Import", account: true, words: ["ticktick", "todoist", "import", "backup", "csv", "zip", "migrate"] },
+  { id: "import", title: "Import", account: true, words: ["ticktick", "todoist", "microsoft to do", "import", "backup", "csv", "zip", "migrate"] },
   { id: "assistants", title: "AI assistants", account: true, words: ["claude", "chatgpt", "gemini", "ai", "agent", "connect", "mcp"] },
   { id: "plan", title: "Plan", account: true, words: ["billing", "subscription", "cancel", "trial", "pro", "lifetime", "export", "payment"] },
 ];

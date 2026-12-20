@@ -105,7 +105,7 @@ func Read(r io.Reader) (model.Snapshot, error) {
 		}
 		if l.Unreadable {
 			b.rows++
-			b.skip(b.name, model.CodeUnreadableList, "")
+			b.skip("", model.CodeUnreadableList, "")
 		}
 		for _, raw := range l.Tasks {
 			b.task(raw, false)
@@ -327,7 +327,7 @@ func (r *row) text(src *todoTask) {
 	}
 	if src.Files {
 		parts = append(parts, "📎 Files — left in Microsoft To Do")
-		r.change(model.CodeAttachmentLeft, "")
+		r.change(model.CodeFilesLeft, "")
 	}
 	r.t.Description = strings.Join(parts, "\n\n")
 }
