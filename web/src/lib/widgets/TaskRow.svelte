@@ -19,21 +19,20 @@
     }));
 
   /** The quick bar, the first line of a task's or a set's menu: tiles with short words, whatever the commands' titles are for `args`. */
-  const quickBar = (args: object, state: { complete: boolean; reopens: boolean; wontDo?: boolean }) => {
+  const quickBar = (args: object, state: { complete: boolean; reopens: boolean; wontDo: boolean }) => {
     const tile = { args, inline: "Quick actions" };
     return [
       ...(state.complete ? [{ ...tile, id: "task.toggleDone" as const, short: state.reopens ? "Reopen" : "Complete", reopens: state.reopens }] : []),
-      ...(state.wontDo === undefined ? [] : [{ ...tile, id: "task.toggleWontDo" as const, short: state.wontDo ? "Reopen" : "Won't do", reopens: state.wontDo }]),
+      { ...tile, id: "task.toggleWontDo" as const, short: state.wontDo ? "Reopen" : "Won't do", reopens: state.wontDo },
       { ...tile, id: "task.duplicate" as const, short: "Duplicate" },
-      { ...tile, id: "task.delete" as const, short: "Delete" },
     ];
   };
 
   /**
    * The task's command menu, shared by the row (right-click, `⋯`), the calendar's card and the task editor's `⋯`, top
-   * to bottom: the quick bar (its state, Duplicate, Delete), the priority, its edits, where it goes (context menus
-   * 2026-12-20). The menu drops what is unavailable with the hairline of a group left empty: a note has no state and no
-   * priority (notes spec §5.1, §5.3) and converts to a task, a done task takes no subtask.
+   * to bottom: the quick bar (its state, Duplicate), the priority, its edits, where it goes, Delete alone last (context
+   * menus 2026-12-20). The menu drops what is unavailable with the hairline of a group left empty: a done task takes no
+   * subtask. A note has no state and no priority (notes spec §5.1, §5.3), so no bar either: Duplicate is one of its edits.
    * A series offers Skip (its current occurrence, spec §5.2 / A19). With an `occurrence` (the editor opened from an
    * upcoming occurrence's card, M5b A38) Complete, Won't do, Skip, Duplicate and Delete act on that occurrence and the
    * menu gains Edit separately; the rest is the series'. On a won't-do task Complete and Won't do would both read
@@ -45,12 +44,10 @@
     const note = isNote(task);
     const wontDo = isWontDo(task);
     return [
-      ...quickBar(at, { complete: !(wontDo && occurrence === undefined), reopens: isClosed(task), wontDo: note ? undefined : wontDo }),
-      DIVIDER,
-      ...(note ? [] : priorityLine(id, task.priority)),
-      DIVIDER,
+      ...(note ? [] : [...quickBar(at, { complete: !(wontDo && occurrence === undefined), reopens: isClosed(task), wontDo }), DIVIDER, ...priorityLine(id, task.priority), DIVIDER]),
       { id: "task.newSubtask" as const, args: id },
       { id: "task.startRename" as const, args: id },
+      ...(note ? [{ id: "task.duplicate" as const, args: at }] : []),
       { id: "task.pickCover" as const, args: id },
       { id: "task.useListCover" as const, args: id },
       { id: "task.removeCover" as const, args: id },
@@ -60,6 +57,8 @@
       { id: "task.pickList" as const, args: id },
       { id: "task.toggleBacklog" as const, args: id },
       { id: note ? ("task.toTask" as const) : ("task.toNote" as const), args: id },
+      DIVIDER,
+      { id: "task.delete" as const, args: at },
     ];
   }
 
@@ -83,6 +82,8 @@
       { id: "task.toggleBacklog" as const, args: set },
       { id: "task.toNote" as const, args: set },
       { id: "task.toTask" as const, args: set },
+      DIVIDER,
+      { id: "task.delete" as const, args: set },
     ];
   }
 

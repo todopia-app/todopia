@@ -127,8 +127,10 @@ describe("Menu", () => {
       const line = group.element().getBoundingClientRect();
       expect(tiles).toHaveLength(n);
       for (const t of tiles) expect(Math.abs(t.width - tiles[0]!.width)).toBeLessThan(1);
-      expect(Math.abs(tiles[0]!.left - line.left)).toBeLessThan(1);
-      expect(Math.abs(tiles.at(-1)!.right - line.right)).toBeLessThan(1);
+      // The same air before the first and after the last, less than a tile: no hole.
+      const before = tiles[0]!.left - line.left;
+      expect(Math.abs(before - (line.right - tiles.at(-1)!.right))).toBeLessThan(1);
+      expect(before).toBeLessThan(tiles[0]!.width / 2);
     });
 
     it("opened by a press it starts on no tile, ↓ enters the first; opened from the keyboard the first has the focus", async () => {

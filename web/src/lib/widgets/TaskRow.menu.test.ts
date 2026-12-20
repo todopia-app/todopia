@@ -18,12 +18,11 @@ const find = (entries: readonly MenuEntry[], id: string) => entries.find((e) => 
 const EDIT = ["task.newSubtask", "task.startRename", "task.pickCover", "task.useListCover", "task.removeCover"];
 
 describe("taskMenuEntries", () => {
-  it("a to-do: the quick bar, the priority, the edits, where it goes", () => {
+  it("a to-do: the quick bar, the priority, the edits, where it goes, Delete alone last", () => {
     expect(shape(taskMenuEntries(task("a", { status: TaskStatus.TODO })))).toEqual([
       "task.toggleDone",
       "task.toggleWontDo",
       "task.duplicate",
-      "task.delete",
       "—",
       "task.setPriority",
       "—",
@@ -32,12 +31,13 @@ describe("taskMenuEntries", () => {
       "task.pickList",
       "task.toggleBacklog",
       "task.toNote",
+      "—",
+      "task.delete",
     ]);
     expect(bar(taskMenuEntries(task("a", { status: TaskStatus.TODO })))).toEqual([
       ["task.toggleDone", "Complete"],
       ["task.toggleWontDo", "Won't do"],
       ["task.duplicate", "Duplicate"],
-      ["task.delete", "Delete"],
     ]);
   });
 
@@ -64,15 +64,17 @@ describe("taskMenuEntries", () => {
     expect(find(done, "task.toggleDone")).toMatchObject({ reopens: true, short: "Reopen" });
     expect(find(done, "task.toggleWontDo")).toMatchObject({ reopens: false, short: "Won't do" });
     const w = taskMenuEntries(task("w", { status: TaskStatus.WONT_DO }));
-    expect(bar(w)).toEqual([["task.toggleWontDo", "Reopen"], ["task.duplicate", "Duplicate"], ["task.delete", "Delete"]]);
+    expect(bar(w)).toEqual([["task.toggleWontDo", "Reopen"], ["task.duplicate", "Duplicate"]]);
     expect(find(w, "task.toggleWontDo")).toMatchObject({ reopens: true });
   });
 
-  it("a note holds Convert to task, no Won't do and no priority (notes spec §5.1, §5.3)", () => {
+  it("a note has no quick bar and no priority, Duplicate among its edits, and Convert to task (notes spec §5.1, §5.3)", () => {
     const list = shape(taskMenuEntries(task("n", { status: TaskStatus.NOTE })));
     expect(list[list.indexOf("task.toggleBacklog") + 1]).toBe("task.toTask");
-    expect(list.slice(0, 4)).toEqual(["task.toggleDone", "task.duplicate", "task.delete", "—"]); // Complete is unavailable: the menu drops it
-    for (const id of ["task.toNote", "task.setPriority", "task.toggleWontDo"]) expect(list, id).not.toContain(id);
+    expect(bar(taskMenuEntries(task("n", { status: TaskStatus.NOTE })))).toEqual([]);
+    expect(list.slice(0, 3)).toEqual(["task.newSubtask", "task.startRename", "task.duplicate"]);
+    expect(list.slice(-2)).toEqual(["—", "task.delete"]);
+    for (const id of ["task.toNote", "task.setPriority", "task.toggleDone", "task.toggleWontDo"]) expect(list, id).not.toContain(id);
     for (const id of [...EDIT, "task.pickList"]) expect(list, id).toContain(id);
   });
 });
@@ -86,7 +88,6 @@ describe("setMenuEntries", () => {
       "task.toggleDone",
       "task.toggleWontDo",
       "task.duplicate",
-      "task.delete",
       "—",
       "task.setPriority",
       "—",
@@ -94,6 +95,8 @@ describe("setMenuEntries", () => {
       "task.toggleBacklog",
       "task.toNote",
       "task.toTask",
+      "—",
+      "task.delete",
     ]);
     for (const e of entries) if ("id" in e) expect(e.args, e.id).toMatchObject({ items });
     expect(entries.some((e) => "checked" in e)).toBe(false);
@@ -101,7 +104,7 @@ describe("setMenuEntries", () => {
 
   it("a set of only won't-do tasks holds one Reopen, Won't do's; a set of closed ones keeps both, Complete's reopening", () => {
     const set = [{ id: "a" }, { id: "b" }];
-    expect(bar(setMenuEntries(set, "wont_do"))).toEqual([["task.toggleWontDo", "Reopen"], ["task.duplicate", "Duplicate"], ["task.delete", "Delete"]]);
+    expect(bar(setMenuEntries(set, "wont_do"))).toEqual([["task.toggleWontDo", "Reopen"], ["task.duplicate", "Duplicate"]]);
     expect(find(setMenuEntries(set, "wont_do"), "task.toggleWontDo")).toMatchObject({ reopens: true });
     expect(find(setMenuEntries(set, "closed"), "task.toggleDone")).toMatchObject({ reopens: true });
     expect(find(setMenuEntries(set, "closed"), "task.toggleWontDo")).toMatchObject({ reopens: false });

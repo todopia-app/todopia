@@ -499,8 +499,9 @@ describe("TaskRow note (notes spec §5.2)", () => {
     await userEvent.click(s.screen.getByRole("button", { name: "Ideas" }), { button: "right" });
     await expect.element(s.screen.getByRole("menuitem", { name: "Convert to task" })).toBeVisible();
     expect(document.querySelector('[role="group"][aria-label="Priority"]')).toBeNull();
-    // No state and no priority: a bar of two, then the edits after one hairline.
-    expect([...document.querySelectorAll('[role="group"][aria-label="Quick actions"] .label')].map((el) => el.textContent)).toEqual(["Duplicate", "Delete task"]);
+    // No state and no priority, so no quick bar: the edits, where it goes, Delete.
+    expect(document.querySelector('[role="group"][aria-label="Quick actions"]')).toBeNull();
+    await expect.element(s.screen.getByRole("menuitem", { name: "Duplicate" })).toBeVisible();
     expect(document.querySelectorAll('[role="separator"]')).toHaveLength(2);
   });
 });

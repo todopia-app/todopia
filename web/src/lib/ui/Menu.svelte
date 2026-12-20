@@ -331,6 +331,7 @@
     display: grid;
     grid-template-columns: repeat(var(--cells), 1fr);
     gap: 0.125rem;
+    padding: 0 var(--space-1);
   }
   .cell {
     position: relative;
@@ -363,22 +364,24 @@
     outline: 1.5px solid var(--tone);
     outline-offset: 2px;
   }
-  /* A bar of tiles: the icon over its few words, each tile with its own ground, so that two neighbours never read as one. */
+  /* A bar of tiles: the icon over its few words, each tile on a faint ground of its own, with the same air between them
+     as around them (the menu's padding and the line's). */
   .line:has(.tile) {
-    gap: var(--space-1);
+    gap: var(--space-2);
+    padding: var(--space-1);
   }
   .tile {
-    height: 3.25rem;
+    height: 3.75rem;
     /* Round controls would make a tile a circle cutting its words: no rounder than the menu's own corner inside its padding. */
     border-radius: min(var(--radius-control), calc(var(--radius-menu) - var(--space-1)));
-    background: color-mix(in oklch, var(--muted-foreground) 8%, transparent);
+    background: color-mix(in oklch, var(--muted-foreground) 6%, transparent);
   }
   .tile:focus {
-    background: color-mix(in oklch, var(--muted-foreground) 22%, transparent);
+    background: color-mix(in oklch, var(--muted-foreground) 16%, transparent);
   }
   .tile .lead {
     flex-direction: column;
-    gap: 0.25rem;
+    gap: 0.4375rem;
   }
   .tile .icon,
   .tile .icon :global(svg) {
@@ -390,7 +393,7 @@
     line-height: 1;
     white-space: nowrap;
   }
-  /* One or two (a note's Duplicate and Delete): as low as a row, the words beside the icon, or they would stand lost in
+  /* One or two (a won't-do task's Reopen and Duplicate): as low as a row, the words beside the icon, or they would stand lost in
      their width; one alone is a row. */
   .line:not(:has(> :nth-child(3))) .tile {
     height: 2.25rem;
