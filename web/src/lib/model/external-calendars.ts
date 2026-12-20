@@ -76,7 +76,7 @@ export function calendarStatus(a: CalendarAccount, cals: readonly ExternalCalend
   return cals.some((c) => !c.hidden && c.loadState === CalendarLoadState.LOADING) ? "loading" : "ok";
 }
 
-function update(id: string, fields: Partial<Pick<ExternalCalendar, "hidden" | "color">>, path: "hidden" | "color"): Mutation {
+function update(id: string, fields: Partial<Pick<ExternalCalendar, "hidden" | "color" | "name">>, path: "hidden" | "color" | "name"): Mutation {
   return create(MutationSchema, {
     clientMutId: "",
     id,
@@ -108,8 +108,16 @@ export function setColor(id: string, hue: Hue): Mutation[] {
   return [update(id, { color: hue }, "color")];
 }
 
+/** A calendar link's name, the person's own (the server refuses it for the services that name their calendars). */
+export function setName(id: string, name: string): Mutation[] {
+  return [update(id, { name }, "name")];
+}
+
 /** The help page for a Google Workspace admin's block (spec §5.1, §9 step 5: the owner writes it before production). */
 export const WORK_ACCOUNT_HELP = "https://todopia.app/help/google-workspace";
+
+/** The help page for calendars by their link: Outlook's steps, what an organization can have switched off, the delay. */
+export const CALENDARS_HELP = "https://todopia.app/help/calendars";
 
 /** An account's last successful fetch, for Settings → Connected calendars ("Updated 2 min ago"). */
 export function updatedAgo(lastMs: number | undefined, nowMs: number): string {

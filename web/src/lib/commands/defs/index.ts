@@ -165,6 +165,8 @@ export const commandDefs: readonly AnyCommand[] = [
   assistants.undo,
   calendars.open,
   calendars.connect,
+  calendars.addLink,
+  calendars.rename,
   calendars.toggle,
   calendars.showOnly,
   calendars.showAll,

@@ -68,6 +68,7 @@
       <h2>Who helps us</h2>
       <ul>
         <li>Google Calendar, only if you connect it: access is read-only (<code>calendar.readonly</code>). We show your events beside your tasks and never change them. Our refresh token for your account is stored encrypted, and disconnecting a calendar in Settings removes it and its events from todopia.</li>
+        <li>Other calendars, only if you add them by their link (Outlook's published calendar, or any ICS link): our server reads the address you paste, and never changes the calendar. The link is stored encrypted, and removing the calendar in Settings removes the link and its events from todopia.</li>
         <li>Unsplash, if you set a photo cover or try the demo on our landing page: your browser loads the photos from Unsplash, and our server searches Unsplash on your behalf.</li>
         <li>MET Norway, if you turn on weather: our server fetches the forecast for the place you chose, rounded to two decimals, so your device never contacts MET Norway.</li>
         <li>Your browser's push service (Google, Apple or Mozilla), if you enable reminders as notifications: it carries the notification to your browser.</li>
@@ -82,7 +83,7 @@
       </p>
       <ul>
         <li>An assistant reads your tasks, lists and tags, and changes them, only when you use it: whatever it asks to read, when you use it, and nothing otherwise.</li>
-        <li>Assistants do not receive the events of your connected Google calendars: those stay in todopia.</li>
+        <li>Assistants do not receive the events of your connected calendars: those stay in todopia.</li>
         <li>What it reads goes to the company you chose to use, under that company's own privacy policy. You decide to send it there; we do not. That company is not one of the companies that help us run todopia: it is not our processor, and it handles what it receives itself.</li>
         <li>We never use what an assistant reads for ads or tracking, and we never sell your data; the only place we send what an assistant reads is the assistant you chose.</li>
         <li>Disconnect an assistant at any time in Settings → AI assistants. Sign out everywhere, a password change and a password reset disconnect every assistant at once.</li>
@@ -100,6 +101,11 @@
       <p>The events are stored on our servers in the EU and on your devices so that todopia works offline and in sync; the refresh token Google gives us is stored encrypted. We do not sell this data, share it with anyone, use it for advertising, or use it to train AI or machine-learning models. Nobody at todopia reads it, unless you ask us to for support, it is needed for security, or the law requires it.</p>
       <p>Disconnect a Google account in Settings → Connected calendars and we revoke our access with Google and delete its token, calendars and events from todopia (copies in our backups disappear within 30 days). You can also revoke todopia's access at any time at <a href="https://myaccount.google.com/permissions">myaccount.google.com/permissions</a>.</p>
       <p>todopia's use and transfer to any other app of information received from Google APIs will adhere to the <a href="https://developers.google.com/terms/api-services-user-data-policy">Google API Services User Data Policy</a>, including the Limited Use requirements.</p>
+
+      <h2>Calendars you add by a link</h2>
+      <p>If you add a calendar by its link, todopia reads the file behind that link about every 15 minutes: the calendar's name, colour and time zone, and each event's title, time, location, description, meeting link and status, from about three months back to a year ahead. A published file can name the people invited; we do not keep them.</p>
+      <p>We use this only to show your events beside your tasks on your own devices. The events are stored on our servers in the EU and on your devices; the link is stored encrypted, because anyone who has it can see the calendar. We do not sell this data, share it with anyone, use it for advertising, or use it to train AI or machine-learning models.</p>
+      <p>Remove the calendar in Settings → Connected calendars and we delete its link and events (copies in our backups disappear within 30 days). The link itself keeps working until you stop publishing the calendar where it comes from, for example with Unpublish in Outlook.</p>
 
       <h2>Your choices</h2>
       <ul>

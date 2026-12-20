@@ -142,6 +142,9 @@ func newCalendars(cfg config.Config, pool *pgxpool.Pool, eng *engine.Engine, log
 		return nil, nil, fmt.Errorf("calendar token key: %w", err)
 	}
 	links := link.New(nil)
+	if base := cfg.Calendar.LinkBase; base != "" {
+		links = link.New(link.FakeHost(base))
+	}
 	providers := map[string]provider.Provider{calendar.ProviderLink: links}
 	cc := connect.Config{Pool: pool, Engine: eng, Box: box, Now: time.Now, Log: logger, Links: links}
 	if g, ok := cfg.OAuth["google"]; ok {

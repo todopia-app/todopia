@@ -7,6 +7,8 @@ export interface Me {
   attachments: boolean;
   /** The user's storage quota in bytes (M5d A6). JSON `storage_quota`. */
   storageQuota: number;
+  /** The calendar services this server can connect (ADR 0084). JSON `calendars`; an older server's answer: Google. */
+  calendars: string[];
 }
 
 /** Every error code of spec §5.2 (plus the router's two), and `network` for a failed `fetch`. */
@@ -143,10 +145,10 @@ export function createAuthClient(o: AuthClientOptions = {}): AuthClient {
   }
 
   const asMe = (json: unknown): Me => {
-    const j = json as Omit<Me, "attachments" | "storageQuota"> & { attachments?: unknown; storage_quota?: unknown };
+    const j = json as Omit<Me, "attachments" | "storageQuota" | "calendars"> & { attachments?: unknown; storage_quota?: unknown; calendars?: unknown };
     if (typeof j.user.id !== "string" || typeof j.workspaceId !== "string") throw new Error("bad Me");
     const quota = typeof j.storage_quota === "number" ? j.storage_quota : 0;
-    return { user: j.user, workspaceId: j.workspaceId, attachments: j.attachments === true, storageQuota: quota };
+    return { user: j.user, workspaceId: j.workspaceId, attachments: j.attachments === true, storageQuota: quota, calendars: Array.isArray(j.calendars) ? j.calendars.filter((c) => typeof c === "string") : ["google"] };
   };
   const asProviders = (json: unknown): ProviderName[] => {
     const list = (json as { providers: ProviderName[] }).providers;

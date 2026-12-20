@@ -410,10 +410,16 @@ export interface CommandContext {
   access: { readonly current: Access };
 }
 
-/** `retryAfter` (seconds) is the server's wait for `rate_limited`, for `messageFor(error, retryAfter)`. */
+/** A way to add a calendar: one per service (ADR 0084). */
+export type CalendarSource = "google" | "outlook" | "link";
+
+/**
+ * `retryAfter` (seconds) is the server's wait for `rate_limited`, for `messageFor(error, retryAfter)`; `detail` a command's
+ * own code (a refused calendar link's).
+ */
 export type EffectOutcome =
   | { ok: true }
-  | { ok: false; error: AuthErrorCode | NotifyError | "cancelled"; retryAfter?: number };
+  | { ok: false; error: AuthErrorCode | NotifyError | "cancelled"; retryAfter?: number; detail?: string };
 
 /**
  * `data`: one undo step; the runner computes `inverse` when it is absent. `coalesce` (ADR 0008):
@@ -750,8 +756,15 @@ export interface CommandArgs {
   "onboarding.open": void;
   /** Marks the welcome tour closed (`user_settings.onboarding_pending` cleared); run first by every way of closing it. */
   "onboarding.done": void;
-  /** Goes to the server's connect route (Google's consent); an effect: the data arrives through sync. */
-  "calendars.connect": void;
+  /**
+   * Adds a calendar (ADR 0084): Google goes to the server's connect route (its consent), absent means Google; Outlook and
+   * any other calendar by its link open the Calendars window on the link's form. An effect: the data arrives through sync.
+   */
+  "calendars.connect": { provider?: CalendarSource } | void;
+  /** Internal: the form's link, read and connected by the server; with `account` it replaces that link. */
+  "calendars.addLink": { url: string; account?: string };
+  /** A calendar link's name (the other services name their calendars themselves). */
+  "calendars.rename": { id: string; name: string };
   /** A calendar's switch; the title says what it does ("Show calendar: X" / "Hide calendar: X"). */
   "calendars.toggle": { id: string };
   /** That calendar shown, every other of every account hidden (`⌥`-click in the window). */

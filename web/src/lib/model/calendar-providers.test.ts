@@ -1,0 +1,29 @@
+import { describe, expect, it } from "vitest";
+import { CalendarProvider } from "../core/pb/todopia/sync/v1/entities_pb";
+import { calendarAccount } from "../../../test/sync-fixtures";
+import { accountLabel, isLink, linkMessage, openLabel, serviceName } from "./calendar-providers";
+
+const link = (host: string) => calendarAccount("l", { provider: CalendarProvider.LINK, email: "", displayName: host });
+
+describe("calendar providers", () => {
+  it("names each service", () => {
+    expect(serviceName(calendarAccount("g"))).toBe("Google Calendar");
+    expect(serviceName(calendarAccount("i", { provider: CalendarProvider.ICLOUD }))).toBe("iCloud");
+    for (const host of ["outlook.office365.com", "outlook.live.com", "outlook.office.com"]) expect(serviceName(link(host))).toBe("Outlook");
+    for (const host of ["calendar.fastmail.com", "notoutlook.live.com", "outlook.live.com.evil.test"]) expect(serviceName(link(host))).toBe(host);
+  });
+
+  it("labels an event's account and its page", () => {
+    expect(accountLabel(calendarAccount("g", { email: "me@example.com" }))).toBe("me@example.com");
+    expect(accountLabel(link("outlook.live.com"))).toBe("Outlook");
+    expect(openLabel(calendarAccount("g"))).toBe("Open in Google Calendar ↗");
+    expect(openLabel(link("outlook.live.com"))).toBe("Open event page ↗");
+    expect(openLabel(undefined)).toBe("Open event page ↗");
+    expect([isLink(link("x")), isLink(calendarAccount("g"))]).toEqual([true, false]);
+  });
+
+  it("says why a link was refused, and something for a code it does not know", () => {
+    expect(linkMessage("web_page")).toMatch(/\.ics/);
+    expect(linkMessage("nope")).toBe(linkMessage(undefined));
+  });
+});

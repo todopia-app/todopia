@@ -1,15 +1,24 @@
-import { calendarGroups, setColor as setColorMutations, setHidden, showOnly as showOnlyMutations } from "../../model/external-calendars";
+import { CalendarProvider } from "../../core/pb/todopia/sync/v1/entities_pb";
+import { wishLink } from "../../model/calendar-intent";
+import { calendarGroups, setColor as setColorMutations, setHidden, setName, showOnly as showOnlyMutations } from "../../model/external-calendars";
 import { HUES } from "../../model/list";
 import { loadCalendars } from "../calendars-chunk";
-import type { Command, CommandContext, CommandResult, EffectOutcome } from "../types";
+import type { CalendarSource, Command, CommandContext, CommandResult, EffectOutcome } from "../types";
 import { leaveTo } from "./account";
 
 // External calendars' commands (spec 2026-11-27 §5.2, ADR 0045; invariant 2). The switches are the only client writes:
-// a calendar's `hidden` and `color`, each a preference (`undo: false`, ADR 0011). Connect, Refresh and Disconnect need
+// a calendar's `hidden` and `color`, and a link's `name`, each a preference (`undo: false`, ADR 0011). Connect, Refresh and Disconnect need
 // the server (`server: true`); the window, the switches, the colours and an event's popover work in the demo too.
 
 const cancelled: EffectOutcome = { ok: false, error: "cancelled" };
-const KEYWORDS = ["calendar", "calendars", "google", "events"] as const;
+const KEYWORDS = ["calendar", "calendars", "google", "outlook", "events"] as const;
+/** The ways to add a calendar, by title; `link` and `outlook` are the server's one `link`. */
+const SOURCES: Readonly<Record<CalendarSource, string>> = { google: "Connect Google Calendar…", outlook: "Connect Outlook…", link: "Add a calendar link…" };
+const offers = (ctx: CommandContext, s: CalendarSource) => (ctx.account.account?.calendars ?? ["google"]).includes(s === "outlook" ? "link" : s);
+const linked = (ctx: CommandContext, id: string) => {
+  const c = ctx.engine.externalCalendar(id);
+  return ctx.engine.calendarAccounts().find((x) => x.id === c?.accountId)?.provider === CalendarProvider.LINK ? c : undefined;
+};
 
 const workspace = (ctx: CommandContext) => ctx.account.account?.workspaceId;
 /** Every calendar id, account by account in the window's order. */
@@ -18,28 +27,52 @@ const anyShown = (ctx: CommandContext) => ctx.engine.externalCalendars().some((c
 const anyHidden = (ctx: CommandContext) => ctx.engine.externalCalendars().some((c) => c.hidden);
 const preference = (mutations: ReturnType<typeof setHidden>): CommandResult => (mutations.length > 0 ? { kind: "data", mutations, undo: false } : null);
 
+const openWindow = (ctx: CommandContext): CommandResult => {
+  // The window hangs off the calendar's toolbar: on a narrow screen that pane comes first.
+  if (ctx.ui.layout().narrow) ctx.ui.showPane("calendar");
+  ctx.ui.showOverlay("calendars");
+  return { kind: "effect" };
+};
+
 export const open: Command<"calendars.open"> = {
   id: "calendars.open",
   title: "Calendars…",
   keywords: KEYWORDS,
-  run: (ctx) => {
-    // The window hangs off the calendar's toolbar: on a narrow screen that pane comes first.
-    if (ctx.ui.layout().narrow) ctx.ui.showPane("calendar");
-    ctx.ui.showOverlay("calendars");
-    return { kind: "effect" };
-  },
+  run: openWindow,
 };
 
 export const connect: Command<"calendars.connect"> = {
   id: "calendars.connect",
   server: true,
-  title: "Connect Google Calendar…",
+  title: (_ctx, a) => SOURCES[a?.provider ?? "google"],
   keywords: KEYWORDS,
-  when: (ctx) => workspace(ctx) !== undefined,
-  run: (ctx) => {
+  variants: (ctx) => (Object.keys(SOURCES) as CalendarSource[]).filter((s) => offers(ctx, s)).map((provider) => ({ provider })),
+  when: (ctx, a) => workspace(ctx) !== undefined && offers(ctx, a?.provider ?? "google"),
+  run: (ctx, a) => {
+    const source = a?.provider ?? "google";
+    if (source !== "google") {
+      wishLink({ source });
+      return openWindow(ctx);
+    }
     leaveTo(`/api/calendars/google/connect?ws=${encodeURIComponent(workspace(ctx)!)}`);
     return { kind: "effect" };
   },
+};
+
+export const addLink: Command<"calendars.addLink"> = {
+  id: "calendars.addLink",
+  server: true,
+  title: "Add a calendar link",
+  internal: true,
+  when: (ctx, a) => workspace(ctx) !== undefined && a !== undefined && a.url.trim() !== "",
+  run: (ctx, a) => ({ kind: "effect", done: loadCalendars().then((m) => m.linkStep(ctx, a), () => cancelled) }),
+};
+
+export const rename: Command<"calendars.rename"> = {
+  id: "calendars.rename",
+  title: "Rename calendar",
+  when: (ctx, a) => a !== undefined && linked(ctx, a.id) !== undefined && a.name.trim() !== "",
+  run: (ctx, a) => (linked(ctx, a.id)?.name === a.name.trim() ? null : preference(setName(a.id, a.name.trim()))),
 };
 
 export const toggle: Command<"calendars.toggle"> = {
@@ -129,7 +162,11 @@ export const disconnect: Command<"calendars.disconnect"> = {
   id: "calendars.disconnect",
   server: true,
   danger: true,
-  title: (ctx, a) => `Disconnect ${ctx.engine.calendarAccounts().find((x) => x.id === a.account)?.email ?? "account"}…`,
+  // A link has no email: it is its calendar that goes.
+  title: (ctx, a) => {
+    const email = ctx.engine.calendarAccounts().find((x) => x.id === a.account)?.email;
+    return email === "" ? `Remove ${ctx.engine.externalCalendars(a.account)[0]?.name ?? "calendar"}…` : `Disconnect ${email ?? "account"}…`;
+  },
   keywords: KEYWORDS,
   variants: (ctx) => calendarGroups(ctx.engine).map((g) => ({ account: g.account.id })),
   when: (ctx, a) => a !== undefined && workspace(ctx) !== undefined && ctx.engine.calendarAccounts().some((x) => x.id === a.account),

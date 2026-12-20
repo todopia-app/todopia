@@ -12,9 +12,10 @@
   // Choosing an item runs the command; the `Menu` closes itself afterwards.
   // `dot` is a CSS colour drawn before the label; `checked` makes the row a radio (`true` = current).
   // `icon` (raw `Icon` paths) and `divided` pass through to the row; `top` is drawn above the rows. `label` stands for
-  // the title and `hint` (a `pill`) for the key: the account menu's plan row.
+  // the title and `hint` (a `pill`) for the key: the account menu's plan row. `onchoose` runs in the command's place: a
+  // step of the surface itself before it (a form it opens).
   type Entry =
-    | { id: CommandId; args?: unknown; dot?: string; checked?: boolean; icon?: string; divided?: boolean; label?: string; hint?: string; pill?: boolean }
+    | { id: CommandId; args?: unknown; dot?: string; checked?: boolean; icon?: string; divided?: boolean; label?: string; hint?: string; pill?: boolean; onchoose?: () => void }
     | { header: string };
 
   let {
@@ -67,7 +68,7 @@
         divided: e.divided,
         pill: e.pill,
       });
-      run[id] = () => loose.run(e.id, e.args);
+      run[id] = e.onchoose ?? (() => loose.run(e.id, e.args));
     });
     // Drop a header with nothing under it (before the next header or the end).
     const kept = items.filter((item, i) => !item.header || (i + 1 < items.length && !items[i + 1]!.header));

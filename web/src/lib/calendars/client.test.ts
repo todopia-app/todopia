@@ -19,6 +19,24 @@ describe("createCalendarsClient", () => {
     expect(f).toHaveBeenCalledWith("/api/calendars/accounts/a1?ws=w1", { method: "DELETE", credentials: "same-origin" });
   });
 
+  it("link POSTs the address, or PUTs it to the account it replaces; a refusal answers its code", async () => {
+    const f = answering(204);
+    expect(await createCalendarsClient({ fetch: f }).link("w1", "https://x.test/a.ics")).toBe("ok");
+    expect(f).toHaveBeenLastCalledWith("/api/calendars/link?ws=w1", {
+      method: "POST",
+      credentials: "same-origin",
+      headers: { "Content-Type": "application/json" },
+      body: '{"url":"https://x.test/a.ics"}',
+    });
+    expect(await createCalendarsClient({ fetch: f }).link("w1", "https://x.test/b.ics", "a1")).toBe("ok");
+    expect(f).toHaveBeenLastCalledWith("/api/calendars/accounts/a1/link?ws=w1", expect.objectContaining({ method: "PUT" }));
+    const refusing = (body: string) => vi.fn(async () => new Response(body, { status: 422 }));
+    expect(await createCalendarsClient({ fetch: refusing('{"error":"web_page"}') }).link("w1", "u")).toBe("web_page");
+    expect(await createCalendarsClient({ fetch: refusing('{"error":"new_code"}') }).link("w1", "u")).toBe("failed");
+    expect(await createCalendarsClient({ fetch: refusing("") }).link("w1", "u")).toBe("failed");
+    expect(await createCalendarsClient({ fetch: answering(429) }).link("w1", "u")).toBe("rate_limited");
+  });
+
   it("answers rate_limited, not_found or failed; offline is failed", async () => {
     expect(await createCalendarsClient({ fetch: answering(429) }).refresh("w1", "a1")).toBe("rate_limited");
     expect(await createCalendarsClient({ fetch: answering(404) }).disconnect("w1", "a1")).toBe("not_found");

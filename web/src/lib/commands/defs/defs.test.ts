@@ -2,7 +2,8 @@ import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from "vite
 import { clone, create } from "@bufbuild/protobuf";
 import { keyBetween } from "../../core/order";
 import { resetUuidv7ForTest } from "../../core/id";
-import { AttachmentKind, CalendarLoadState, CompletionSound, CoverSource, TaskCoverSchema, TaskSchema, EntityKind, ListKind, Op, RepeatMode, ScheduleKind, TaskStatus, TimeFormat, type CalendarAccount, type ExternalCalendar, type ExternalEvent, type Goal, type GoalCheckin, type List, type Tag, type Task, type TaskTag, type UserSettings } from "../../core/pb/todopia/sync/v1/entities_pb";
+import { takeLinkWish } from "../../model/calendar-intent";
+import { AttachmentKind, CalendarLoadState, CalendarProvider, CompletionSound, CoverSource, TaskCoverSchema, TaskSchema, EntityKind, ListKind, Op, RepeatMode, ScheduleKind, TaskStatus, TimeFormat, type CalendarAccount, type ExternalCalendar, type ExternalEvent, type Goal, type GoalCheckin, type List, type Tag, type Task, type TaskTag, type UserSettings } from "../../core/pb/todopia/sync/v1/entities_pb";
 import type { AuthError, AuthErrorCode, Me, Result } from "../../auth";
 import { createCommands, type Commands } from "../runner.svelte";
 import { createRegistry, normalizeShortcut } from "../registry";
@@ -284,6 +285,8 @@ describe("registry", () => {
         "assistants.undo",
         "calendars.open",
         "calendars.connect",
+        "calendars.addLink",
+        "calendars.rename",
         "calendars.toggle",
         "calendars.showOnly",
         "calendars.showAll",
@@ -643,6 +646,39 @@ describe("external calendar commands (spec 2026-11-27 §5.2, ADR 0045)", () => {
     setAssignForTest(assign);
     expect(f.cmds.run("calendars.connect")).toBe("ran");
     expect(assign).toHaveBeenCalledWith("/api/calendars/google/connect?ws=w1");
+  });
+
+  it("calendars.connect offers the services the server has; a link's opens the Calendars window on its form (ADR 0084)", () => {
+    const f = setup();
+    const account = { userId: USER, workspaceId: WS, calendars: ["google", "link"] };
+    (f.ctx.account as unknown as { account: object }).account = account;
+    expect(f.cmds.variants("calendars.connect")!.map((a) => f.cmds.title("calendars.connect", a as never))).toEqual(["Connect Google Calendar…", "Connect Outlook…", "Add a calendar link…"]);
+    const assign = vi.fn();
+    setAssignForTest(assign);
+    expect(f.cmds.run("calendars.connect", { provider: "outlook" })).toBe("ran");
+    expect(f.ctx.ui.showOverlay).toHaveBeenLastCalledWith("calendars");
+    expect(assign).not.toHaveBeenCalled();
+    expect(takeLinkWish()).toEqual({ source: "outlook" });
+    expect(takeLinkWish()).toBeUndefined();
+    // A self-host without a Google client, and an account cached before the services were named.
+    account.calendars = ["link"];
+    expect(f.cmds.available("calendars.connect")).toBe(false);
+    expect(f.cmds.variants("calendars.connect")).toEqual([{ provider: "outlook" }, { provider: "link" }]);
+    delete (account as { calendars?: string[] }).calendars;
+    expect(f.cmds.variants("calendars.connect")).toEqual([{ provider: "google" }]);
+  });
+
+  it("calendars.rename renames a link's calendar, and no other service's", () => {
+    const f = setup({
+      calendarAccounts: [calendarAccount("a1"), calendarAccount("a2", { provider: CalendarProvider.LINK, email: "", displayName: "outlook.office365.com" })],
+      externalCalendars: [externalCalendar("c1", { accountId: "a1", name: "Work" }), externalCalendar("c2", { accountId: "a2", name: "Team" })],
+    });
+    expect(f.cmds.available("calendars.rename", { id: "c1", name: "Other" })).toBe(false);
+    expect(f.cmds.available("calendars.rename", { id: "c2", name: "  " })).toBe(false);
+    expect(f.cmds.run("calendars.rename", { id: "c2", name: " Ours " })).toBe("ran");
+    expect(f.engine.externalCalendar("c2")?.name).toBe("Ours");
+    expect(f.cmds.canUndo).toBe(false);
+    expect(f.cmds.title("calendars.disconnect", { account: "a2" })).toBe("Remove Ours…");
   });
 
   it("calendars.toggle offers one row per calendar, titled by what it does, and flips hidden without an undo step", () => {
@@ -4498,7 +4534,6 @@ describe("M4a: palette, shortcuts and navigation commands", () => {
         "import.open": true,
         "assistants.open": true,
         "calendars.open": true,
-        "calendars.connect": true,
         "calendars.showAll": true,
         "calendars.hideAll": true,
         "calendars.toggleAll": true,

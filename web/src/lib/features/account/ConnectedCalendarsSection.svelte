@@ -11,7 +11,7 @@
 
 <section class="section" aria-labelledby="settings-calendars">
   <h4 id="settings-calendars" class="sr-only">Connected calendars</h4>
-  <p class="note">Your Google calendars' events show beside your tasks, read-only. Changes stay in Google Calendar.</p>
+  <p class="note">Your calendars' events show beside your tasks, read-only. Todopia never changes them.</p>
   <ExternalCalendarList {engine} {commands} />
 </section>
 

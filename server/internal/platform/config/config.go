@@ -312,6 +312,9 @@ type Calendar struct {
 	// APIBase and AuthBase point the Google client at a fake (TP_CALENDAR_GOOGLE_API_BASE,
 	// TP_CALENDAR_GOOGLE_AUTH_BASE; dev and tests only); "" = Google's own.
 	APIBase, AuthBase string
+	// LinkBase makes a fake host answer for every calendar link, the link's path kept (TP_CALENDAR_LINK_BASE; dev and
+	// tests only); "" = the links themselves.
+	LinkBase string
 }
 
 // keyIDs are the configured key ids, the current one first.
@@ -1063,7 +1066,7 @@ func loadCalendar(getenv func(string) string, prod bool) (Calendar, []error) {
 	for _, b := range []struct {
 		key string
 		dst *string
-	}{{"TP_CALENDAR_GOOGLE_API_BASE", &c.APIBase}, {"TP_CALENDAR_GOOGLE_AUTH_BASE", &c.AuthBase}} {
+	}{{"TP_CALENDAR_GOOGLE_API_BASE", &c.APIBase}, {"TP_CALENDAR_GOOGLE_AUTH_BASE", &c.AuthBase}, {"TP_CALENDAR_LINK_BASE", &c.LinkBase}} {
 		raw := getenv(b.key)
 		if raw == "" {
 			continue

@@ -14,6 +14,9 @@ export const FAKE_UNSPLASH_PORT = Number(process.env.TP_E2E_UNSPLASH_PORT ?? AUT
 export const FAKE_UNSPLASH_ORIGIN = `http://127.0.0.1:${FAKE_UNSPLASH_PORT}`;
 /** The access key the Go server gets (a test value) and the fake checks. */
 export const FAKE_UNSPLASH_KEY = "test-key";
+/** The fake host of published calendars (`fake-calendars.ts`): the Go server's `TP_CALENDAR_LINK_BASE` (ADR 0084). */
+export const FAKE_CALENDARS_PORT = Number(process.env.TP_E2E_CALENDARS_PORT ?? AUTH_PORT + 9);
+export const FAKE_CALENDARS_ORIGIN = `http://127.0.0.1:${FAKE_CALENDARS_PORT}`;
 /** The fake MET Norway API of the auth suite (`fake-metno.ts`, started by `global-setup.ts`): the Go server's `TP_METNO_BASE_URL`. */
 export const FAKE_METNO_PORT = Number(process.env.TP_E2E_METNO_PORT ?? AUTH_PORT + 2);
 export const FAKE_METNO_ORIGIN = `http://127.0.0.1:${FAKE_METNO_PORT}`;

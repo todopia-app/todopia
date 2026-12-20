@@ -683,12 +683,15 @@ func TestCalendarKeyParsing(t *testing.T) {
 	}
 	cfg, err = Load(env(map[string]string{"DATABASE_URL": "postgres://x", "TP_CALENDAR_TOKEN_KEY": "k1:" + calendarKey(1),
 		"TP_GOOGLE_CLIENT_ID": "id", "TP_GOOGLE_CLIENT_SECRET": "secret", "TP_CALENDAR_POLL": "30s",
-		"TP_CALENDAR_GOOGLE_API_BASE": "http://127.0.0.1:9999", "TP_CALENDAR_GOOGLE_AUTH_BASE": "http://127.0.0.1:9999/"}))
+		"TP_CALENDAR_GOOGLE_API_BASE": "http://127.0.0.1:9999", "TP_CALENDAR_GOOGLE_AUTH_BASE": "http://127.0.0.1:9999/", "TP_CALENDAR_LINK_BASE": "http://127.0.0.1:9998"}))
 	if err != nil {
 		t.Fatal(err)
 	}
 	if got := cfg.CalendarProviders(); !slices.Equal(got, []string{"google", "link"}) {
 		t.Fatalf("with Google's OAuth client: %v", got)
+	}
+	if cfg.Calendar.LinkBase != "http://127.0.0.1:9998" {
+		t.Fatalf("link base = %q", cfg.Calendar.LinkBase)
 	}
 	if !cfg.CalendarsOn() || cfg.Calendar.Poll != 30*time.Second || cfg.Calendar.APIBase != "http://127.0.0.1:9999" || cfg.Calendar.AuthBase != "http://127.0.0.1:9999" {
 		t.Fatalf("calendar = %v on %v", cfg.Calendar, cfg.CalendarsOn())
@@ -736,7 +739,7 @@ func TestCalendarKeyNeverPrinted(t *testing.T) {
 }
 
 func TestCalendarBasesRefusedInProd(t *testing.T) {
-	for _, k := range []string{"TP_CALENDAR_GOOGLE_API_BASE", "TP_CALENDAR_GOOGLE_AUTH_BASE"} {
+	for _, k := range []string{"TP_CALENDAR_GOOGLE_API_BASE", "TP_CALENDAR_GOOGLE_AUTH_BASE", "TP_CALENDAR_LINK_BASE"} {
 		prod := prodEnv(t)
 		prod[k] = "https://fake.example"
 		if _, err := Load(env(prod)); err == nil || !strings.Contains(err.Error(), k) {

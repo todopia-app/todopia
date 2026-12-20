@@ -148,8 +148,9 @@ export default defineConfig({
         privacy: resolve(import.meta.dirname, "privacy/index.html"),
         terms: resolve(import.meta.dirname, "terms/index.html"),
         refund: resolve(import.meta.dirname, "refund/index.html"),
-        // The help pages (`/help/<topic>`): the work-account help the Calendars window links to (WORK_ACCOUNT_HELP).
+        // The help pages (`/help/<topic>`): what the Calendars window links to (WORK_ACCOUNT_HELP, CALENDARS_HELP).
         "help-google-workspace": resolve(import.meta.dirname, "help/google-workspace/index.html"),
+        "help-calendars": resolve(import.meta.dirname, "help/calendars/index.html"),
         // The compare pages (`/vs/<slug>`, `/alternatives`), written by `scripts/compare/generate.mjs`.
         alternatives: resolve(import.meta.dirname, "alternatives/index.html"),
         // The public assistants page (`/ai`), written by the same generator.
