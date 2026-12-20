@@ -18,7 +18,7 @@ test("landing renders without scripts", async ({ browser }) => {
   const context = await browser.newContext({ javaScriptEnabled: false });
   const page = await context.newPage();
   await page.goto("/");
-  await expect(page.getByRole("heading", { level: 1, name: "Your to-do list, on a calendar" })).toBeVisible();
+  await expect(page.getByRole("heading", { level: 1, name: "Plan your life on a calendar" })).toBeVisible();
   await expect(page.getByRole("link", { name: "Start free" }).first()).toBeVisible();
   await expect(page.locator("#features").getByRole("heading", { level: 2, name: "And everything else you need" })).toBeVisible();
   await expect(page.locator("[data-features]").getByRole("tab")).toHaveCount(9);

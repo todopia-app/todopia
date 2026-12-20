@@ -40,7 +40,7 @@ test("the landing frames the live demo and lazily mounts the 3D hero mascot", as
   page.on("pageerror", (e) => errors.push(String(e)));
 
   await page.goto("/");
-  await expect(page.getByRole("heading", { level: 1, name: "Your to-do list, on a calendar" })).toBeVisible();
+  await expect(page.getByRole("heading", { level: 1, name: "Plan your life on a calendar" })).toBeVisible();
   const frame = page.locator('iframe[name="demo"]');
   await expect(frame).toBeVisible();
   await expect(frame).toHaveAttribute("src", /^\/app\/demo#scene=plan&theme=/);
