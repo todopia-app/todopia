@@ -21,6 +21,7 @@ import (
 	"todopia/server/internal/calendars/google"
 	"todopia/server/internal/calendars/google/googletest"
 	"todopia/server/internal/calendars/model"
+	"todopia/server/internal/calendars/provider"
 	"todopia/server/internal/calendars/syncer"
 	"todopia/server/internal/platform/db/dbtest"
 	"todopia/server/internal/platform/db/q"
@@ -79,7 +80,8 @@ func newEnv(t *testing.T) *env {
 	}
 	e.box, _ = secretbox.New(map[string][]byte{"k1": bytes.Repeat([]byte{1}, 32)}, "k1")
 	e.s = &syncer.Syncer{Pool: pool, Engine: e.eng, Box: e.box, Now: now,
-		Google: &google.Client{HTTP: &http.Client{Timeout: 5 * time.Second}, APIBase: e.g.URL(), TokenURL: e.g.TokenURL(), RevokeURL: e.g.RevokeURL()}}
+		Providers: map[string]provider.Provider{"google": &google.Provider{Now: now,
+			Client: &google.Client{HTTP: &http.Client{Timeout: 5 * time.Second}, APIBase: e.g.URL(), TokenURL: e.g.TokenURL(), RevokeURL: e.g.RevokeURL()}}}}
 	e.acc = e.seedAccount("rt-1")
 	return e
 }

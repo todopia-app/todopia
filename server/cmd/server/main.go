@@ -41,6 +41,7 @@ import (
 	"todopia/server/internal/billing/lifecycle"
 	"todopia/server/internal/calendars/connect"
 	"todopia/server/internal/calendars/google"
+	"todopia/server/internal/calendars/provider"
 	"todopia/server/internal/calendars/syncer"
 	"todopia/server/internal/growth/funnel"
 	"todopia/server/internal/identity/account"
@@ -53,6 +54,7 @@ import (
 	"todopia/server/internal/notify/loop"
 	"todopia/server/internal/notify/queue"
 	"todopia/server/internal/notify/weekly"
+	"todopia/server/internal/planner/calendar"
 	"todopia/server/internal/platform/blob"
 	"todopia/server/internal/platform/config"
 	"todopia/server/internal/platform/db"
@@ -154,7 +156,8 @@ func newCalendars(cfg config.Config, pool *pgxpool.Pool, eng *engine.Engine, log
 	if strings.HasPrefix(cfg.PublicOrigin, "https://") {
 		public = cfg.PublicOrigin
 	}
-	l := &syncer.Loop{S: &syncer.Syncer{Pool: pool, Engine: eng, Box: box, Google: client, Now: time.Now, Log: logger},
+	l := &syncer.Loop{S: &syncer.Syncer{Pool: pool, Engine: eng, Box: box, Now: time.Now, Log: logger,
+		Providers: map[string]provider.Provider{calendar.ProviderGoogle: &google.Provider{Client: client, Now: time.Now}}},
 		Public: public, Poll: cfg.Calendar.Poll}
 	cc.Jobs = l
 	return l, connect.New(cc), nil

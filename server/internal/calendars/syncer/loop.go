@@ -17,7 +17,7 @@ import (
 	"github.com/jackc/pgx/v5/pgtype"
 	"google.golang.org/protobuf/types/known/fieldmaskpb"
 
-	"todopia/server/internal/calendars/google"
+	"todopia/server/internal/calendars/provider"
 	"todopia/server/internal/planner/calendar"
 	"todopia/server/internal/platform/db/q"
 	pb "todopia/server/internal/platform/pb/todopia/sync/v1"
@@ -50,12 +50,11 @@ const (
 	revocationTries  = 5
 	backoffMin       = time.Minute
 	backoffMax       = time.Hour
-	webhookPath      = "/api/calendars/google/notify"
 	listenBackoffMin = time.Second
 	listenBackoffMax = 30 * time.Second
 )
 
-// Loop runs the jobs. S is required; Public is the https origin Google pushes to ("" = no
+// Loop runs the jobs. S is required; Public is the https origin providers push to ("" = no
 // channels); Poll, when > 0, replaces the safety poll (dev). Use it by pointer.
 type Loop struct {
 	S                         *Syncer
@@ -65,7 +64,7 @@ type Loop struct {
 	Lease, MaxSleep           time.Duration
 	mu                        sync.Mutex
 	lastMaintain, lastQuotaAt time.Time
-	lastCalls                 int64
+	lastCalls                 map[string]int64
 }
 
 func pgTS(t time.Time) pgtype.Timestamptz { return pgtype.Timestamptz{Time: t, Valid: true} }
@@ -215,12 +214,27 @@ func (l *Loop) pollAfter(ctx context.Context, j q.CalendarJob) time.Duration {
 	return PollWithoutChannel
 }
 
-func (l *Loop) channel() (google.Channel, error) {
+func (l *Loop) channel(w provider.Watcher) (provider.Channel, error) {
 	b := make([]byte, 32)
 	if _, err := cryptoRand(b); err != nil {
-		return google.Channel{}, err
+		return provider.Channel{}, err
 	}
-	return google.Channel{ID: uuid.New(), Token: hex.EncodeToString(b), Address: l.Public + webhookPath}, nil
+	return provider.Channel{ID: uuid.New(), Token: hex.EncodeToString(b), Address: l.Public + w.WebhookPath()}, nil
+}
+
+// watcher is a session of the account that can push; false when its provider has no push (it is polled) or the
+// account cannot be opened now.
+func (l *Loop) watcher(ctx context.Context, account pgtype.UUID) (provider.Watcher, bool) {
+	acc, err := q.New(l.S.Pool).GetCalendarAccount(ctx, account)
+	if err != nil {
+		return nil, false
+	}
+	sess, err := l.S.open(ctx, acc)
+	if err != nil {
+		return nil, false
+	}
+	w, ok := sess.(provider.Watcher)
+	return w, ok
 }
 
 var cryptoRand = crand.Read
@@ -241,19 +255,15 @@ func (l *Loop) ensureListChannel(ctx context.Context, account uuid.UUID) {
 	if err != nil || l.live(sec.ChannelExpiresAt) {
 		return
 	}
-	acc, err := qs.GetCalendarAccount(ctx, sec.AccountID)
+	w, ok := l.watcher(ctx, sec.AccountID)
+	if !ok {
+		return
+	}
+	ch, err := l.channel(w)
 	if err != nil {
 		return
 	}
-	tok, err := l.S.access(ctx, acc)
-	if err != nil {
-		return
-	}
-	ch, err := l.channel()
-	if err != nil {
-		return
-	}
-	made, err := l.S.Google.WatchList(ctx, tok, ch)
+	made, err := w.WatchCalendars(ctx, ch)
 	if err != nil {
 		l.S.log().Warn("calendar list channel not made", "account", account, "err", err)
 		return
@@ -264,7 +274,7 @@ func (l *Loop) ensureListChannel(ctx context.Context, account uuid.UUID) {
 		l.S.log().Warn("calendar list channel not stored", "account", account, "err", err)
 		return
 	}
-	l.stopOld(ctx, tok, sec.ChannelID, sec.ChannelResource)
+	l.stopOld(ctx, w, sec.ChannelID, sec.ChannelResource)
 }
 
 // ensureCalendarChannel is ensureListChannel for a calendar's events.
@@ -277,19 +287,15 @@ func (l *Loop) ensureCalendarChannel(ctx context.Context, calendarID uuid.UUID) 
 	if err != nil || l.live(src.ChannelExpiresAt) {
 		return
 	}
-	acc, err := qs.GetCalendarAccount(ctx, src.AccountID)
+	w, ok := l.watcher(ctx, src.AccountID)
+	if !ok {
+		return
+	}
+	ch, err := l.channel(w)
 	if err != nil {
 		return
 	}
-	tok, err := l.S.access(ctx, acc)
-	if err != nil {
-		return
-	}
-	ch, err := l.channel()
-	if err != nil {
-		return
-	}
-	made, err := l.S.Google.Watch(ctx, tok, src.ProviderID, ch)
+	made, err := w.WatchEvents(ctx, src.ProviderID, ch)
 	if err != nil {
 		l.S.log().Warn("calendar channel not made", "calendar", calendarID, "err", err)
 		return
@@ -300,14 +306,14 @@ func (l *Loop) ensureCalendarChannel(ctx context.Context, calendarID uuid.UUID) 
 		l.S.log().Warn("calendar channel not stored", "calendar", calendarID, "err", err)
 		return
 	}
-	l.stopOld(ctx, tok, src.ChannelID, src.ChannelResource)
+	l.stopOld(ctx, w, src.ChannelID, src.ChannelResource)
 }
 
-func (l *Loop) stopOld(ctx context.Context, access string, id pgtype.UUID, resource pgtype.Text) {
+func (l *Loop) stopOld(ctx context.Context, w provider.Watcher, id pgtype.UUID, resource pgtype.Text) {
 	if !id.Valid {
 		return
 	}
-	if err := l.S.Google.Stop(ctx, access, google.Channel{ID: uuid.UUID(id.Bytes), ResourceID: resource.String}); err != nil {
+	if err := w.Stop(ctx, provider.Channel{ID: uuid.UUID(id.Bytes), ResourceID: resource.String}); err != nil {
 		l.S.log().Info("an old calendar channel was not stopped (it expires)", "err", err)
 	}
 }
@@ -461,7 +467,7 @@ func (l *Loop) unload(ctx context.Context, cal, ws pgtype.UUID) error {
 	})
 }
 
-// revoke drains the revocation outbox: each token opened with its account id and revoked at Google;
+// revoke drains the revocation outbox: each token opened with its account id and revoked at its provider;
 // a failure retries with backoff, up to five attempts.
 func (l *Loop) revoke(ctx context.Context) error {
 	qs := q.New(l.S.Pool)
@@ -473,8 +479,9 @@ func (l *Loop) revoke(ctx context.Context) error {
 	for _, r := range rows {
 		account := uuid.UUID(r.AccountID.Bytes)
 		plain, err := l.S.Box.Open(r.RefreshToken, r.TokenKeyID, account[:])
-		if err == nil {
-			err = l.S.Google.Revoke(ctx, string(plain))
+		// A provider without a way to revoke, or one this server no longer has, leaves nothing to do.
+		if p, ok := l.S.Providers[r.Provider].(provider.Revoker); ok && err == nil {
+			err = p.Revoke(ctx, plain)
 		}
 		if err == nil || r.Attempts+1 >= revocationTries {
 			if err != nil {
@@ -492,20 +499,25 @@ func (l *Loop) revoke(ctx context.Context) error {
 	return nil
 }
 
-// quotaLine logs the day's Google calls once a day (spec §7.1).
+// quotaLine logs each provider's calls of the day, once a day (spec §7.1).
 func (l *Loop) quotaLine() {
 	l.mu.Lock()
 	defer l.mu.Unlock()
 	now := l.now()
-	if l.lastQuotaAt.IsZero() {
-		l.lastQuotaAt, l.lastCalls = now, l.S.Google.Calls()
+	if !l.lastQuotaAt.IsZero() && now.Sub(l.lastQuotaAt) < 24*time.Hour {
 		return
 	}
-	if now.Sub(l.lastQuotaAt) < 24*time.Hour {
-		return
+	calls := map[string]int64{}
+	for name, p := range l.S.Providers {
+		c, ok := p.(provider.Counter)
+		if !ok {
+			continue
+		}
+		calls[name] = c.Calls()
+		if !l.lastQuotaAt.IsZero() {
+			l.S.log().Info("calendar provider calls", "provider", name, "calls", calls[name]-l.lastCalls[name], "since", l.lastQuotaAt)
+		}
 	}
-	calls := l.S.Google.Calls()
-	l.S.log().Info("calendar google calls", "calls", calls-l.lastCalls, "since", l.lastQuotaAt)
 	l.lastQuotaAt, l.lastCalls = now, calls
 }
 

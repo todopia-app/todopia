@@ -12,7 +12,6 @@ import (
 	"fmt"
 	"log/slog"
 	"slices"
-	gosync "sync"
 	"time"
 
 	"github.com/google/uuid"
@@ -24,8 +23,8 @@ import (
 
 	"todopia/server/internal/calendars/diff"
 	"todopia/server/internal/calendars/expand"
-	"todopia/server/internal/calendars/google"
 	"todopia/server/internal/calendars/model"
+	"todopia/server/internal/calendars/provider"
 	"todopia/server/internal/planner"
 	"todopia/server/internal/planner/calendar"
 	"todopia/server/internal/platform/db/q"
@@ -53,23 +52,17 @@ const (
 	syncedEvery = StaleAfter
 )
 
-// Syncer runs the fetches. Use it by pointer; Pool, Engine, Box, Google and Now are required.
+// Syncer runs the fetches. Use it by pointer; Pool, Engine, Box, Providers and Now are required.
 type Syncer struct {
 	Pool   *pgxpool.Pool
 	Engine *engine.Engine
 	Box    *secretbox.Box
-	Google *google.Client
-	Now    func() time.Time
-	Log    *slog.Logger
+	// Providers are the calendar services this server has, by a calendar account's provider value.
+	Providers map[string]provider.Provider
+	Now       func() time.Time
+	Log       *slog.Logger
 	// MaxOccurrences caps a calendar in the window (0: 10 000); ChunkSize caps a transaction (0: 500).
 	MaxOccurrences, ChunkSize int
-
-	tokens gosync.Map // account id → accessToken
-}
-
-type accessToken struct {
-	token   string
-	expires time.Time
 }
 
 func pgu(u uuid.UUID) pgtype.UUID { return pgtype.UUID{Bytes: u, Valid: true} }
@@ -119,36 +112,34 @@ func (s *Syncer) goneUnlessThere(ctx context.Context, cal pgtype.UUID, err error
 	return fmt.Errorf("syncer: calendar %s changed meanwhile, retry: %w", uuid.UUID(cal.Bytes), err)
 }
 
-// access is the account's access token, refreshed when it is about to expire. Google's
-// invalid_grant marks the account reconnect (ErrReconnect).
-func (s *Syncer) access(ctx context.Context, acc q.CalendarAccount) (string, error) {
+// open is a session of the account at its provider, with its secret unsealed. A provider this server is not
+// configured for is ErrUnavailable: the account's data stays until it comes back or is disconnected.
+func (s *Syncer) open(ctx context.Context, acc q.CalendarAccount) (provider.Session, error) {
 	id := uuid.UUID(acc.ID.Bytes)
-	if v, ok := s.tokens.Load(id); ok {
-		if t := v.(accessToken); s.Now().Add(time.Minute).Before(t.expires) {
-			return t.token, nil
-		}
+	p, ok := s.Providers[acc.Provider]
+	if !ok {
+		return nil, fmt.Errorf("%w: %s is not configured", provider.ErrUnavailable, acc.Provider)
 	}
-	qs := q.New(s.Pool)
-	sec, err := qs.GetCalendarAccountSecret(ctx, acc.ID)
+	sec, err := q.New(s.Pool).GetCalendarAccountSecret(ctx, acc.ID)
 	if errors.Is(err, pgx.ErrNoRows) {
-		return "", ErrGone
+		return nil, ErrGone
 	}
 	if err != nil {
-		return "", fmt.Errorf("syncer: load token: %w", err)
+		return nil, fmt.Errorf("syncer: load token: %w", err)
 	}
-	refresh, err := s.Box.Open(sec.RefreshToken, sec.TokenKeyID, id[:])
+	secret, err := s.Box.Open(sec.RefreshToken, sec.TokenKeyID, id[:])
 	if err != nil {
-		return "", fmt.Errorf("syncer: open token of account %s: %w", id, err)
+		return nil, fmt.Errorf("syncer: open token of account %s: %w", id, err)
 	}
-	tok, life, err := s.Google.Token(ctx, string(refresh))
-	if errors.Is(err, google.ErrInvalidGrant) {
-		return "", s.markReconnect(ctx, acc)
+	return p.Open(id, secret), nil
+}
+
+// granted marks the account reconnect (ErrReconnect) when its provider refused the stored secret.
+func (s *Syncer) granted(ctx context.Context, acc q.CalendarAccount, err error) error {
+	if errors.Is(err, provider.ErrInvalidGrant) {
+		return s.markReconnect(ctx, acc)
 	}
-	if err != nil {
-		return "", err
-	}
-	s.tokens.Store(id, accessToken{token: tok, expires: s.Now().Add(life)})
-	return tok, nil
+	return err
 }
 
 // attempt records a fetch attempt of the account (the 6-hour unreachable rule).
@@ -162,7 +153,6 @@ func (s *Syncer) attempt(ctx context.Context, acc q.CalendarAccount) {
 // markReconnect sets the account's state to reconnect and returns ErrReconnect (or ErrGone).
 func (s *Syncer) markReconnect(ctx context.Context, acc q.CalendarAccount) error {
 	id := uuid.UUID(acc.ID.Bytes)
-	s.tokens.Delete(id)
 	err := s.Engine.ApplySystemFn(ctx, uuid.UUID(acc.WorkspaceID.Bytes), func(ctx context.Context, tx *engine.SystemTx) error {
 		return tx.Apply(ctx, []*pb.Mutation{accountUpdate(id, &pb.CalendarAccount{State: pb.CalendarAccountState_CALENDAR_ACCOUNT_STATE_RECONNECT}, "state")})
 	})
@@ -219,9 +209,19 @@ func (s *Syncer) SyncAccount(ctx context.Context, account uuid.UUID) error {
 	if acc.State == calendar.StateReconnect {
 		return ErrReconnect
 	}
-	list, err := s.fetchList(ctx, acc)
+	s.attempt(ctx, acc)
+	sess, err := s.open(ctx, acc)
 	if err != nil {
 		return err
+	}
+	lister, ok := sess.(provider.Lister)
+	if !ok {
+		// A fixed set of calendars, written by its connect: only the daily roll has to be kept.
+		return s.due(ctx, qs, account, "roll", acc, s.NextRoll(ctx, acc.WorkspaceID))
+	}
+	list, err := lister.Calendars(ctx)
+	if err != nil {
+		return s.granted(ctx, acc, err)
 	}
 	rows, err := qs.ExternalCalendarsOfAccount(ctx, acc.ID)
 	if err != nil {
@@ -236,14 +236,14 @@ func (s *Syncer) SyncAccount(ctx context.Context, account uuid.UUID) error {
 		storedRow[uuid.UUID(r.ID.Bytes).String()] = r
 	}
 	ws := uuid.UUID(acc.WorkspaceID.Bytes)
-	muts, goneCals := diff.Calendars(ws, account, stored, list.Items, userColor)
+	muts, goneCals := diff.Calendars(ws, account, stored, list, userColor)
 	for _, cal := range goneCals {
 		if err := s.purgeCalendar(ctx, ws, pgu(cal), true); err != nil {
 			return err
 		}
 	}
 	byID := map[string]model.Calendar{}
-	for _, c := range list.Items {
+	for _, c := range list {
 		byID[model.CalendarID(account, c.ProviderID).String()] = c
 	}
 	err = s.Engine.ApplySystemFn(ctx, ws, func(ctx context.Context, tx *engine.SystemTx) error {
@@ -281,7 +281,7 @@ func (s *Syncer) SyncAccount(ctx context.Context, account uuid.UUID) error {
 				}
 			}
 		}
-		for _, c := range list.Items {
+		for _, c := range list {
 			id := model.CalendarID(account, c.ProviderID)
 			if err := tqs.SetExternalCalendarSourceZone(ctx, q.SetExternalCalendarSourceZoneParams{CalendarID: pgu(id), Tz: c.Zone}); err != nil {
 				return fmt.Errorf("syncer: calendar zone: %w", err)
@@ -317,24 +317,6 @@ func (s *Syncer) due(ctx context.Context, qs *q.Queries, target uuid.UUID, kind 
 		return fmt.Errorf("syncer: %s job: %w", kind, err)
 	}
 	return nil
-}
-
-// fetchList fetches the whole calendar list (one call: lists are small), retrying once with a fresh
-// access token on a 401.
-func (s *Syncer) fetchList(ctx context.Context, acc q.CalendarAccount) (google.CalendarListPage, error) {
-	s.attempt(ctx, acc)
-	for attempt := 0; ; attempt++ {
-		tok, err := s.access(ctx, acc)
-		if err != nil {
-			return google.CalendarListPage{}, err
-		}
-		list, err := s.Google.CalendarList(ctx, tok, "")
-		if errors.Is(err, google.ErrUnauthorized) && attempt == 0 {
-			s.tokens.Delete(uuid.UUID(acc.ID.Bytes))
-			continue
-		}
-		return list, err
-	}
 }
 
 // purgeCalendar purges a calendar's events in chunks, then (whole) the calendar itself.
@@ -383,10 +365,10 @@ func redactPurged(ctx context.Context, qs *q.Queries, ws uuid.UUID, muts []*pb.M
 	return nil
 }
 
-// SyncCalendar fetches a calendar's events (incrementally from its sync token; everything again
-// after a 410), stores them as source events, expands them into the window and writes the
-// differences in chunks; the last chunk's transaction stores the new sync token and marks the
-// calendar loaded, so a failure in between fetches again from the old token. A calendar Google no
+// SyncCalendar fetches a calendar's events (incrementally from its cursor, or everything: the provider
+// says which), stores them as source events, expands them into the window and writes the
+// differences in chunks; the last chunk's transaction stores the new cursor and marks the
+// calendar loaded, so a failure in between fetches again from the old one. A calendar the provider no
 // longer lists makes the account's list due. ErrGone when the calendar or account is gone.
 func (s *Syncer) SyncCalendar(ctx context.Context, calendarID uuid.UUID) error {
 	qs := q.New(s.Pool)
@@ -414,36 +396,24 @@ func (s *Syncer) SyncCalendar(ctx context.Context, calendarID uuid.UUID) error {
 	if err != nil {
 		return fmt.Errorf("syncer: load calendar source: %w", err)
 	}
-	busyOnly := cal.Access == calendar.AccessFreeBusy
-	token := src.EventsSyncToken.String
-	var page google.EventsPage
 	s.attempt(ctx, acc)
-	for attempt := 0; ; attempt++ {
-		tok, err := s.access(ctx, acc)
-		if err != nil {
-			return err
-		}
-		page, err = s.Google.Events(ctx, tok, src.ProviderID, src.Tz, busyOnly, token)
-		switch {
-		case err == nil:
-		case errors.Is(err, google.ErrUnauthorized) && attempt == 0:
-			s.tokens.Delete(uuid.UUID(acc.ID.Bytes))
-			continue
-		case errors.Is(err, google.ErrSyncTokenGone) && token != "":
-			token = ""
-			continue
-		case errors.Is(err, google.ErrNotFound):
-			// Unshared or deleted at Google: the list sync removes it.
-			return s.due(ctx, qs, uuid.UUID(acc.ID.Bytes), "list", acc)
-		default:
-			return err
-		}
-		break
-	}
-	if err := s.storeSource(ctx, cal.ID, page.Items, token == "", s.window(ctx, acc.WorkspaceID)); err != nil {
+	sess, err := s.open(ctx, acc)
+	if err != nil {
 		return err
 	}
-	return s.write(ctx, acc, cal, page.NextSyncToken, true)
+	page, err := sess.Events(ctx, provider.EventsRequest{CalendarID: src.ProviderID, Zone: src.Tz,
+		BusyOnly: cal.Access == calendar.AccessFreeBusy, Cursor: src.EventsSyncToken.String})
+	if errors.Is(err, provider.ErrNotFound) {
+		// Unshared or deleted at the provider: the list sync removes it.
+		return s.due(ctx, qs, uuid.UUID(acc.ID.Bytes), "list", acc)
+	}
+	if err != nil {
+		return s.granted(ctx, acc, err)
+	}
+	if err := s.storeSource(ctx, cal.ID, page.Items, page.Full, s.window(ctx, acc.WorkspaceID)); err != nil {
+		return err
+	}
+	return s.write(ctx, acc, cal, page.Cursor, true)
 }
 
 // storeSource keeps a fetch's events: all of them replace the calendar's on a full fetch;

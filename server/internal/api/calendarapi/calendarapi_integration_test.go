@@ -26,6 +26,7 @@ import (
 	"todopia/server/internal/calendars/connect"
 	"todopia/server/internal/calendars/google"
 	"todopia/server/internal/calendars/google/googletest"
+	"todopia/server/internal/calendars/provider"
 	"todopia/server/internal/calendars/syncer"
 	"todopia/server/internal/identity/session"
 	"todopia/server/internal/platform/db/dbtest"
@@ -106,7 +107,8 @@ func newEnv(t *testing.T, opts ...option) *env {
 	}
 	log := slog.New(slog.DiscardHandler)
 	client := &google.Client{HTTP: &http.Client{Timeout: 5 * time.Second}, APIBase: e.g.URL(), TokenURL: e.g.TokenURL(), RevokeURL: e.g.RevokeURL()}
-	e.loop = &syncer.Loop{S: &syncer.Syncer{Pool: pool, Engine: e.eng, Box: box, Google: client, Now: e.clk.now, Log: log}}
+	e.loop = &syncer.Loop{S: &syncer.Syncer{Pool: pool, Engine: e.eng, Box: box, Now: e.clk.now, Log: log,
+		Providers: map[string]provider.Provider{"google": &google.Provider{Client: client, Now: e.clk.now}}}}
 	e.svc = connect.New(connect.Config{
 		Pool: pool, Engine: e.eng, Box: box, Jobs: e.loop, Now: e.clk.now, Log: log,
 		ClientID: "client-id", ClientSecret: "client-secret", RedirectURL: origin + "/api/calendars/google/callback",
