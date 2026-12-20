@@ -33,7 +33,7 @@
   // the occurrence to the editor (which shows it only when it is an upcoming one); an occurrence that
   // stops being one is dropped (the editor shows the series, where it sits). Task cover A16: the port's
   // picker request token reaches the editor until it takes it (`oncover`), so a remount (`⤢`) does not
-  // open the picker again; the editor loads the picker's chunk through `loadCoverPicker`. M5d A28:
+  // open the picker again (nor focus a new subtask's row, below); the editor loads the picker's chunk through `loadCoverPicker`. M5d A28:
   // the attachments port of the description (below) is built here from `ctx.attachments`, the engine
   // and the open editor's task.
   let {
@@ -251,6 +251,31 @@
     if (i) return editor.register(i);
   });
 
+  // A new-subtask request (the port's token) goes to the editor once it is there, each one once. In a microtask
+  // after the editor's own effects: past an untitled task's title and the dialog's first control, which take focus.
+  let subtaskTaken: number | undefined;
+  /** The editor's "Add subtask" field while it holds the focus a request gave it. */
+  let newRow: HTMLInputElement | null = null;
+  $effect(() => {
+    const request = target?.subtask;
+    if (!instance || request === undefined || request === subtaskTaken) return;
+    subtaskTaken = request;
+    queueMicrotask(() => {
+      const field = document.querySelector<HTMLInputElement>("[data-add-subtask]");
+      field?.focus();
+      newRow = field;
+      field?.addEventListener("blur", () => (newRow = null), { once: true });
+    });
+  });
+
+  /** `Esc` on that field empty leaves it, as the sidebar's draft, for the popover or dialog, which takes the next one. */
+  function onkeydowncapture(e: KeyboardEvent) {
+    if (e.key !== "Escape" || e.isComposing || !newRow || e.target !== newRow || newRow.value !== "") return;
+    e.preventDefault();
+    e.stopPropagation();
+    newRow.closest<HTMLElement>('[role="dialog"]')?.focus();
+  }
+
   // Unmount (sign-out, the settings route): save, then close (`$effect.pre`: torn down before the
   // editor below it, while its description field still answers).
   $effect.pre(() => () => {
@@ -333,7 +358,7 @@
   }
 </script>
 
-<svelte:window onpointerdowncapture={(e) => (lastPress = e.target instanceof Element ? e.target : null)} {onclickcapture} />
+<svelte:window onpointerdowncapture={(e) => (lastPress = e.target instanceof Element ? e.target : null)} {onclickcapture} {onkeydowncapture} />
 
 {#snippet body(t: EditorTarget)}
   {#if chunk && port}

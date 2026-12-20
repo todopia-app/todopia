@@ -2883,6 +2883,24 @@ describe("subtask commands", () => {
       expect(f.cmds.canUndo).toBe(false);
     });
 
+    it("on the calendar's item it asks the editor for the new row, at that occurrence, and leaves the sidebar alone", () => {
+      const f = setup({ tasks: [top("a", "a"), top("b", "b")] });
+      f.ctx.view.collapsed.add("a");
+      f.ctx.ui.setSelection({ id: "a", surface: "calendar", occurrence: "2026-11-20" });
+      expect(f.cmds.run("task.newSubtask", { id: "a" })).toBe("ran"); // the card's menu
+      expect(f.ctx.ui.openEditor).toHaveBeenLastCalledWith({ id: "a", occurrence: "2026-11-20", mode: "compact", subtask: true });
+      f.ctx.ui.setSelection({ id: "b", surface: "calendar" });
+      expect(f.cmds.run("task.newSubtask")).toBe("ran"); // ⌘K
+      expect(f.ctx.ui.openEditor).toHaveBeenLastCalledWith({ id: "b", mode: "compact", subtask: true });
+      f.ctx.ui.layout.mockReturnValue({ narrow: true, pane: "calendar" });
+      f.cmds.run("task.newSubtask");
+      expect(f.ctx.ui.openEditor).toHaveBeenLastCalledWith({ id: "b", mode: "full", subtask: true });
+      expect(f.ctx.ui.focus).not.toHaveBeenCalled();
+      expect(f.ctx.ui.showPane).not.toHaveBeenCalled();
+      expect([...f.ctx.view.collapsed]).toEqual(["a"]);
+      expect(f.cmds.canUndo).toBe(false);
+    });
+
     it("narrow: shows the lists pane before the focus", () => {
       const f = setup({ tasks: [top("a", "a")] });
       f.ctx.ui.layout.mockReturnValue({ narrow: true, pane: "calendar" });

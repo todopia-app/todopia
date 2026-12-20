@@ -204,9 +204,10 @@ export interface UiPorts {
    * (Rename on a task the sidebar hides, 2026-11-22). `occurrence` (ADR 0017): the editor shows that occurrence of
    * a repeating task (its checkbox completes it); the task's fields stay the series'. `cover`
    * (task cover A16): the editor opens its cover picker; each such request counts, so a second one
-   * on the open editor opens it again.
+   * on the open editor opens it again. `subtask` (`task.newSubtask`): its "Add subtask" field takes
+   * the focus, counted the same way.
    */
-  openEditor(o: { id: string; mode: EditorMode; focus?: boolean | "title"; occurrence?: string; cover?: boolean }): void;
+  openEditor(o: { id: string; mode: EditorMode; focus?: boolean | "title"; occurrence?: string; cover?: boolean; subtask?: boolean }): void;
   closeEditor(): void;
   /** The open editor's target, `null` when closed. */
   editor(): { id: string; mode: EditorMode; occurrence?: string } | null;
@@ -525,7 +526,8 @@ export interface CommandArgs {
   /** Convert to task: the note, or each note of the set, becomes a to-do (backlog under a backlog parent). */
   "task.toTask": { id: string } | SubjectSet;
   "task.setPriority": ({ id: string } | SubjectSet) & { priority: Priority };
-  "task.open": { id: string; mode?: EditorMode; occurrence?: string };
+  /** `subtask`: ready to type a new subtask (the sidebar's answer to `task.newSubtask` on a task without a row). */
+  "task.open": { id: string; mode?: EditorMode; occurrence?: string; subtask?: true };
   /** Internal (M5c A21): a notification's click — home, the calendar at its day, the full editor; a stale occurrence is dropped. */
   "task.reveal": { id: string; occurrence?: string };
   "task.expandEditor": void;

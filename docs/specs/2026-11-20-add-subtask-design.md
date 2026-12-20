@@ -33,17 +33,21 @@ The owner: "давай, если мне не понравится — сдела
 - **Draft**: the sidebar's draft state gains `{ subtask: parentId }`. The row model emits a
   `subtask-draft` row (key `s:<parentId>`, depth = the parent's depth + 1) right after the parent's last
   shown descendant in List mode (the lists and the backlog). Priority and Tag mode show subtasks flat, and a
-  scheduled task the sidebar hides has no row: there the command opens the task's editor instead, whose
-  subtask list adds subtasks (also the shell budget: 168.99 of 169 KB gz).
+  scheduled task the sidebar hides has no row: there the command opens the task's editor instead, its
+  "Add subtask" field focused (also the shell budget: 168.99 of 169 KB gz).
   The draft reuses `TaskDraft` with a `parentId`: `Enter` runs `task.create { title, parentId }` (plus
   `backlog: true` in the backlog) and keeps the field open; `Esc`, an empty blur or a blur after creating
   close it, as the group draft does. Placeholder: "Add a subtask to <parent title>". Opening one draft
   closes any other (one draft at a time).
+- **From the calendar** (owner, 2026-12-20): on a task selected in the calendar (a card's or bar's menu, `⌘K`) the
+  command opens the task's editor beside it with "Add subtask" focused and leaves the sidebar as it is. `Enter` adds
+  and keeps the field; `Esc` clears typed text, then leaves the field, then closes the editor. On an occurrence of a
+  repeating task the subtask belongs to the series.
 - The draft row takes its height only while open; at rest nothing changes in the tree.
 
 ## Non-goals
 
-- No change to "+ Add task", the editor's subtask list or the calendar.
+- No change to "+ Add task" or the calendar.
 - No shortcut until the owner asks for one.
 
 ## Left to the builder
