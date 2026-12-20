@@ -52,7 +52,7 @@ func addMoveToTrash(s *mcp.Server, t *toolset) {
 func addRestoreFromTrash(s *mcp.Server, t *toolset) {
 	add(s, t, writeTool(toolRestore, "Restore from Trash",
 		"Brings one batch back from the person's Trash as a whole, in one change the person can undo: a task with its "+
-			"subtasks, a list with its lists and tasks, or a tag onto its tasks again (get_trash lists the batches). A batch "+
+			"subtasks, a list with its lists and tasks, a tag onto its tasks again, or a goal (get_trash lists the batches). A batch "+
 			"that was in a list or task that is in Trash too waits for that one: restore that batch first. A to-do task "+
 			"coming back under a done task reopens it, as in the app. Answers what came back and the change's id.", false), t.restoreFromTrash)
 }
@@ -273,7 +273,8 @@ func (t *toolset) restoreFromTrash(ctx context.Context, c Caller, in RestoreIn) 
 			clip(root.Title), clip(root.Container))}
 	}
 	id := uuid.UUID(root.ID.Bytes)
-	kinds := map[string]pb.EntityKind{"task": pb.EntityKind_ENTITY_KIND_TASK, "list": pb.EntityKind_ENTITY_KIND_LIST, "tag": pb.EntityKind_ENTITY_KIND_TAG}
+	kinds := map[string]pb.EntityKind{"task": pb.EntityKind_ENTITY_KIND_TASK, "list": pb.EntityKind_ENTITY_KIND_LIST, "tag": pb.EntityKind_ENTITY_KIND_TAG,
+		"goal": pb.EntityKind_ENTITY_KIND_GOAL}
 	muts := []*pb.Mutation{{Entity: kinds[root.Kind], Id: id.String(), Op: pb.Op_OP_RESTORE, TrashBatchId: batch.String()}}
 	parts := []part{{item: 0}}
 	if root.Kind == "task" {

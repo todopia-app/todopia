@@ -720,7 +720,7 @@ test("the demo's tabs: the live app plays the picked one and goes on from it, an
   await expect(app.locator("html")).toHaveAttribute("data-theme", "forest");
   await tab("Covers").click();
   await expect(stage.locator("iframe.on")).toHaveAttribute("src", /scene=covers&theme=forest(&|$)/, { timeout: 15000 });
-  await expect(page.locator("#features").getByRole("link", { name: "See how" })).toHaveAttribute("href", "/ai");
+  await expect(page.locator("#assistant").getByRole("link", { name: "Connect yours in a minute" })).toHaveAttribute("href", "/ai");
 });
 
 test("the demo's tabs go on by themselves on the screen, never scroll the page, and stand still with reduced motion", async ({ page }) => {
@@ -972,7 +972,7 @@ test("a playing demo says it can be tried until it is the visitor's; a picked ta
   await page.goto("/");
   const show = page.locator("[data-features]");
   const pill = show.getByRole("button", { name: "Not a video. Click to try" });
-  const note = page.locator(".demo-hand");
+  const note = page.locator(".demo-hand").filter({ hasText: "Click to try" }).first(); // the AI block has its own
   await show.getByRole("tab", { name: "Plan", exact: true }).click();
   await expect(page.locator('[data-stage] iframe.on[data-scene="plan"]')).toBeAttached({ timeout: 15000 });
   await expect(pill).toBeVisible();
@@ -1037,9 +1037,10 @@ test("Esc in the demo closes its popup or edit first; the press brings the whole
     window.scrollTo({ top: top - window.innerHeight / 2, behavior: "instant" });
   });
 
-  await demo.getByText("Renew the passport").first().click();
+  // The first row: after the glide the pointer still stands over the frame.
+  await demo.getByText("Call Dad back").first().click();
   await expect(box).toHaveClass(/engaged/);
-  const editor = demo.getByRole("dialog", { name: "Renew the passport" });
+  const editor = demo.getByRole("dialog", { name: "Call Dad back" });
   await expect(editor).toBeVisible();
   await expectRevealed(page);
   await page.keyboard.press("Escape");
@@ -1059,4 +1060,80 @@ test("Esc in the demo closes its popup or edit first; the press brings the whole
   await expect(box).toHaveClass(/engaged/);
   await page.keyboard.press("Escape");
   await expect(box).not.toHaveClass(/engaged/);
+});
+
+// The AI block (owner 2026-12-20): a request typed in a chat, the real app beside it doing it, in OLED.
+test("the AI block: the app does what is asked, takes it back, and is the visitor's on a press", async ({ page }) => {
+  test.setTimeout(90_000);
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await page.goto("/");
+  const block = page.locator("[data-assistant]");
+  const frame = block.locator("iframe.on");
+  const app = block.frameLocator("iframe.on");
+  const card = (title: string) => app.getByRole("button", { name: new RegExp(`^${title}, `) });
+  await expect(block.locator("iframe")).toHaveCount(0); // far below: it waits
+
+  await block.locator(".ask").scrollIntoViewIfNeeded();
+  await expect(frame).toHaveAttribute("src", /scene=assistant&theme=oled$/, { timeout: 15000 });
+  await block.getByRole("tab", { name: "Sick day" }).click();
+  const story = block.locator('[data-ask="sick"]');
+  await expect(story.locator("[data-part=did] li")).toHaveCount(3, { timeout: 20000 });
+  // What the chat says is what the card says.
+  const when = (await story.locator("[data-part=did] li").filter({ hasText: "Dentist" }).locator("time").textContent())!;
+  const moved = (await card("Dentist \\(finally\\)").getAttribute("aria-label"))!;
+  expect(moved).toContain(when.split(" ")[0]!);
+  expect(moved).toContain(when.slice(when.indexOf(" ") + 1));
+
+  await story.getByRole("button", { name: "Undo that" }).click();
+  await expect(story.getByText("Done. Everything is back.")).toBeVisible();
+  await expect(card("Dentist \\(finally\\)")).not.toHaveAttribute("aria-label", moved);
+
+  // A press takes it, and it stays taken.
+  await card("Call grandma").click();
+  await expect(block.getByText("It's yours now.")).toBeVisible();
+  await expect(app.getByRole("dialog", { name: "Call grandma" })).toBeVisible();
+
+  // A picked request starts a fresh app.
+  await block.getByRole("tab", { name: "Before a trip" }).click();
+  await expect(block.getByText("It's yours now.")).toBeHidden();
+  await expect(block.locator('[data-ask="trip"] [data-part=did] li')).toHaveCount(5, { timeout: 25000 });
+  await expect(card("Flight to Lisbon")).toBeVisible();
+});
+
+test("the AI block stands still with reduced motion until a request is picked", async ({ page }) => {
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await page.goto("/");
+  const block = page.locator("[data-assistant]");
+  await block.locator(".ask").scrollIntoViewIfNeeded();
+  await expect(block.locator("iframe.on")).toBeAttached({ timeout: 15000 });
+  await page.waitForTimeout(1500);
+  await expect(block.locator("[data-part=did] li")).toHaveCount(0);
+  await block.getByRole("tab", { name: "Empty your head" }).click();
+  await expect(block.locator('[data-ask="head"] [data-part=did] li')).toHaveCount(4, { timeout: 15000 });
+});
+
+test("the AI block sets a goal, puts its steps on the calendar and opens its page; taken back, all of it is gone", async ({ page }) => {
+  test.setTimeout(60_000);
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await page.goto("/");
+  const block = page.locator("[data-assistant]");
+  await block.locator(".ask").scrollIntoViewIfNeeded();
+  await expect(block.locator("iframe.on")).toBeAttached({ timeout: 15000 });
+  await block.getByRole("tab", { name: "Set a goal" }).click();
+  const story = block.locator('[data-ask="goal"]');
+  const app = block.frameLocator("iframe.on");
+  await expect(story.getByRole("button", { name: "Undo that" })).toBeVisible({ timeout: 25000 });
+  // The goal, three steps and two parts of each.
+  await expect(story.locator("[data-part=did] li:not(.sub)")).toHaveCount(4);
+  await expect(story.locator("[data-part=did] li.sub")).toHaveCount(6);
+  await expect(app.getByRole("heading", { name: "Open my online shop" })).toBeVisible();
+  await expect(app.locator('[aria-labelledby="goal-page-title"]').getByText("Pick one thing to sell")).toBeVisible();
+  // What it opened took no focus: the keys are still the page's.
+  await expect(block.getByRole("tab", { name: "Set a goal" })).toBeFocused();
+
+  await story.getByRole("button", { name: "Undo that" }).click();
+  await expect(app.getByRole("heading", { name: "Open my online shop" })).toHaveCount(0);
+  await expect(app.getByRole("button", { name: /^Dentist/ })).toBeVisible();
+  await expect(app.getByRole("button", { name: /^Pick one thing to sell/ })).toHaveCount(0);
 });

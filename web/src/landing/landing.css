@@ -935,34 +935,311 @@ section.chapter-left > .lead {
   white-space: nowrap;
 }
 
-/* What the tabs leave out, read at a glance by whoever scrolls past. */
-.fx-rest {
+/* The AI block (`assistant.ts`): the chat and the app in one quiet window; the hero's has the lights. */
+#assistant {
+  --air: 18px;
+}
+
+.ask {
   display: grid;
-  grid-template-columns: repeat(4, max-content);
-  justify-content: space-between;
-  gap: 14px 28px;
-  max-width: 880px;
-  margin: 40px auto 0;
+  grid-template-columns: minmax(0, 11fr) minmax(0, 23fr);
+  height: 560px;
+  margin-top: 24px;
+  border: 1px solid var(--line);
+  border-radius: 18px;
+  background: color-mix(in oklab, var(--foreground) 3%, var(--background));
+  overflow: hidden;
+  text-align: left;
+}
+
+/* The app is in OLED (`assistant.ts`), so the whole window is one black piece, on a light page too. */
+.ask.oled {
+  --background: #000;
+  --foreground: #f5f5f7;
+  --muted-foreground: #98989f;
+  --line: rgb(255 255 255 / 0.13);
+  --primary: #fff;
+  --primary-foreground: #000;
+  --eyebrow: #3ddc84;
+  background: #000;
+  color: var(--foreground);
+}
+
+.ask-chat {
+  position: relative;
+  padding: 28px 24px;
+}
+
+.ask-yours {
+  position: absolute;
+  inset: auto 24px 24px;
+}
+
+.ask-chat article {
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+}
+
+.ask-chat article[hidden] {
+  display: none;
+}
+
+.ask-you {
+  align-self: flex-end;
+  max-width: 92%;
+  margin: 0;
+  padding: 12px 16px;
+  border-radius: 18px 18px 5px 18px;
+  background: color-mix(in oklab, var(--foreground) 11%, transparent);
+  color: var(--foreground);
+  font-size: 15.5px;
+  line-height: 1.5;
+}
+
+.ask-you .unsaid {
+  opacity: 0;
+}
+
+.ask-did {
+  margin: 22px 0 0;
+  padding: 0;
+  list-style: none;
+  font-size: 14.5px;
+}
+
+.ask-did li {
+  display: flex;
+  align-items: baseline;
+  gap: 10px;
+  padding: 5px 0;
+  color: var(--foreground);
+  animation: yours-in 320ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.ask-did li::before {
+  content: "✓";
+  color: var(--eyebrow);
+  font-weight: 600;
+}
+
+.ask-did .sub {
+  padding: 1px 0 1px 26px;
+  color: var(--muted-foreground);
+  font-size: 13.5px;
+}
+
+.ask-did .sub::before {
+  content: "○";
+  font-size: 10px;
+  color: inherit;
+  translate: 0 -1px;
+}
+
+.ask-did time {
+  margin-left: auto;
+  color: var(--muted-foreground);
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+.ask-reply,
+.ask-back {
+  margin: 14px 0 0;
+  color: var(--foreground);
+  font-size: 15.5px;
+  line-height: 1.5;
+}
+
+.ask-reply,
+.ask-undo {
+  visibility: hidden;
+  opacity: 0;
+  transition: opacity 360ms ease;
+}
+
+.ask-reply.on,
+.ask-undo.on {
+  visibility: visible;
+  opacity: 1;
+}
+
+/* What the visitor may answer: theirs, so on their side. Said, it is their words like the first. */
+.ask-undo {
+  align-self: flex-end;
+  margin-top: 18px;
+  padding: 8px 15px;
+  border: 1px solid color-mix(in oklab, var(--foreground) 20%, transparent);
+  border-radius: 18px 18px 5px 18px;
+  background: none;
+  color: var(--foreground);
+  font: inherit;
+  font-size: 14.5px;
+  cursor: pointer;
+}
+
+.ask-undo:hover {
+  background: color-mix(in oklab, var(--foreground) 9%, transparent);
+}
+
+.ask-undo:focus-visible {
+  outline: 2px solid var(--foreground);
+  outline-offset: 2px;
+}
+
+.ask-back {
+  display: none;
+}
+
+.undone .ask-undo {
+  border-color: transparent;
+  background: color-mix(in oklab, var(--foreground) 11%, transparent);
+  pointer-events: none;
+}
+
+.undone .ask-back {
+  display: block;
+  animation: yours-in 420ms 300ms cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+.undone .ask-did li {
+  color: var(--muted-foreground);
+  text-decoration: line-through;
+}
+
+.ask-app {
+  position: relative;
+  overflow: hidden;
+  border-left: 1px solid var(--line);
+}
+
+.ask-app iframe {
+  position: absolute;
+  inset: 0 auto auto 0;
+  border: 0;
+  transform-origin: 0 0;
+  opacity: 0;
+  transition: opacity 320ms ease;
+}
+
+.ask-app iframe.on {
+  opacity: 1;
+}
+
+.ask-app .demo-try {
+  bottom: 16px;
+}
+
+.ask-app:not(:has(iframe.on)) > :is(.demo-try, .demo-cover),
+.ask-app.engaged .demo-cover,
+.taken .ask-app .demo-try {
+  visibility: hidden;
+  opacity: 0;
+}
+
+/* Taken: whatever was being said makes way for this. */
+.ask-yours {
+  display: none;
+  margin: auto 0 0;
+  color: var(--muted-foreground);
+  font-size: 15.5px;
+  line-height: 1.5;
+}
+
+.ask-yours strong {
+  display: block;
+  color: var(--foreground);
+  font-weight: 600;
+}
+
+.taken .ask-yours {
+  display: block;
+  animation: yours-in 420ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.taken .ask-undo {
+  display: none;
+}
+
+/* Ideas, in the visitor's own voice. */
+.ask-more {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 8px 28px;
+  margin: 26px 0 0;
   padding: 0;
   list-style: none;
   color: var(--muted-foreground);
   font-size: 15.5px;
-  text-align: left;
 }
 
-.fx-rest li::before {
-  content: "";
-  display: inline-block;
-  width: 6px;
-  height: 6px;
-  margin-right: 11px;
-  border-radius: 50%;
-  background: var(--eyebrow);
-  vertical-align: 2px;
+/* Narrow, all of it fits one screen: the request, the calendar doing it, the answer. What was done the cards say. */
+@media (max-width: 899px) {
+  .ask {
+    grid-template: "you" 132px "app" 440px "reply" 132px / minmax(0, 1fr);
+    height: auto;
+  }
+
+  .ask-chat,
+  .ask-chat article:not([hidden]) {
+    display: contents;
+  }
+
+  .ask-did {
+    display: none;
+  }
+
+  .ask-you {
+    grid-area: you;
+    align-self: center;
+    justify-self: end;
+    margin: 0 14px;
+  }
+
+  .ask-app {
+    grid-area: app;
+    border-block: 1px solid var(--line);
+    border-left: 0;
+  }
+
+  .ask-reply,
+  .ask-back {
+    grid-area: reply;
+    margin: 16px 18px 0;
+  }
+
+  .ask-undo {
+    grid-area: reply;
+    align-self: end;
+    justify-self: end;
+    margin: 0 14px 16px;
+  }
+
+  .undone .ask-reply,
+  .taken :is(.ask-reply, .ask-back) {
+    display: none;
+  }
+
+  .ask-yours {
+    position: static;
+    grid-area: reply;
+    margin: 16px 18px 0;
+  }
+
+  .ask-app .demo-cover {
+    padding-bottom: 12px;
+  }
+}
+
+@media (min-width: 768px) and (max-width: 899px) {
+  .ask {
+    grid-template-rows: 112px 560px 128px;
+  }
 }
 
 .fx-ai {
-  margin-top: 72px;
+  margin-top: 18px;
   color: var(--muted-foreground);
   font-size: 18px;
 }
@@ -984,7 +1261,7 @@ section.chapter-left > .lead {
   flex-wrap: wrap;
   justify-content: center;
   gap: 12px;
-  margin: 20px 0 0;
+  margin: 56px 0 0;
   padding: 0;
   list-style: none;
 }
@@ -1026,11 +1303,6 @@ section.chapter-left > .lead {
   .fx-marks li {
     width: 38px;
     height: 38px;
-  }
-
-  .fx-rest {
-    grid-template-columns: repeat(2, max-content);
-    font-size: 14.5px;
   }
 }
 

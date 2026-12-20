@@ -214,6 +214,8 @@ func (a *api) undo(w http.ResponseWriter, r *http.Request) {
 			kind = "list"
 		case pb.EntityKind_ENTITY_KIND_TAG:
 			kind = "tag"
+		case pb.EntityKind_ENTITY_KIND_GOAL:
+			kind = "goal"
 		}
 		titles := out.KeptTitles
 		if titles == nil {

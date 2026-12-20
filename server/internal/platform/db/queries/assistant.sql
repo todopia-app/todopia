@@ -187,6 +187,16 @@ SELECT * FROM tag WHERE workspace_id = @workspace_id AND id = ANY(@ids::uuid[]);
 -- The undo: the workspace's task_tag links among @ids (a link absent was unlinked).
 SELECT * FROM task_tag WHERE workspace_id = @workspace_id AND id = ANY(@ids::uuid[]);
 
+-- name: AssistantUndoGoals :many
+-- The undo: the workspace's goals among @ids, in Trash or not (the rows as they are now).
+SELECT * FROM goal g WHERE g.workspace_id = @workspace_id AND g.id = ANY(@ids::uuid[]);
+
+-- name: AssistantUndoGoalHolding :many
+-- The undo (ruling R50): of the goals @ids an action created or restored, those with a live check-in now: the numbers the
+-- person logged, which would go to Trash with the goal (no tool writes a check-in). A goal's tasks stay where they are.
+SELECT DISTINCT c.goal_id FROM goal_checkin c
+WHERE c.workspace_id = @workspace_id AND c.goal_id = ANY(@ids::uuid[]) AND c.deleted_at IS NULL;
+
 -- name: AssistantUndoHolding :many
 -- The undo (ruling R50): of the tasks @tasks, the lists @lists and the tags @tags an action created or restored, those
 -- that hold, now, a live row other than @excluded (the rows of the action's steps and those its restores brought back):
@@ -231,6 +241,20 @@ LEFT JOIN (SELECT t.list_id, count(*) AS n FROM task t
            GROUP BY t.list_id) o ON o.list_id = l.id
 WHERE l.workspace_id = $1 AND l.deleted_at IS NULL
 ORDER BY l.sort_key, l.id;
+
+-- name: AssistantGoals :many
+-- get_goals (assistants/tools): the workspace's live goals in the person's order, each with the number it is at (its
+-- check-in of the latest date, the last written of that day, goals spec §4.2; its start without one) and its steps: the
+-- live tasks linked to it, open (to do, backlog) and done.
+SELECT sqlc.embed(g),
+       coalesce((SELECT c.value FROM goal_checkin c WHERE c.goal_id = g.id AND c.deleted_at IS NULL
+                 ORDER BY c.date DESC, c.created_at DESC, c.id DESC LIMIT 1), g.start_value)::double precision AS current_value,
+       (SELECT count(*) FROM task t WHERE t.goal_id = g.id AND t.workspace_id = g.workspace_id AND t.deleted_at IS NULL
+          AND t.status IN ('todo', 'backlog'))::bigint AS open_steps,
+       (SELECT count(*) FROM task t WHERE t.goal_id = g.id AND t.workspace_id = g.workspace_id AND t.deleted_at IS NULL
+          AND t.status = 'done')::bigint AS done_steps
+FROM goal g WHERE g.workspace_id = $1 AND g.deleted_at IS NULL
+ORDER BY g.sort_key, g.id;
 
 -- name: AssistantTags :many
 -- get_lists (assistants/tools): the workspace's live tags in sort order.
@@ -322,7 +346,7 @@ SELECT id, name FROM attachment WHERE workspace_id = @workspace_id AND id = ANY(
 
 -- name: AssistantTrashRoots :many
 -- get_trash: the root of each of the workspace's trash batches (ADR 0016, as the web's model/trash batchInfo: a list
--- whose parent, a task whose container — its parent task, else its list — is not in its batch; a tag), newest first,
+-- whose parent, a task whose container — its parent task, else its list — is not in its batch; a tag; a goal), newest first,
 -- with how many rows its batch holds and its container when that is in Trash itself (restored first). A batch with
 -- several roots is corrupt; the tool leaves it out.
 WITH counts AS (
@@ -332,6 +356,8 @@ WITH counts AS (
         SELECT y.trash_batch_id FROM task y WHERE y.workspace_id = @workspace_id AND y.trash_batch_id IS NOT NULL
         UNION ALL
         SELECT z.trash_batch_id FROM tag z WHERE z.workspace_id = @workspace_id AND z.trash_batch_id IS NOT NULL
+        UNION ALL
+        SELECT v.trash_batch_id FROM goal v WHERE v.workspace_id = @workspace_id AND v.trash_batch_id IS NOT NULL
     ) b GROUP BY b.batch
 ), roots AS (
     SELECT 'list'::text AS kind, l.id, l.trash_batch_id AS batch, l.name AS title, l.deleted_at,
@@ -350,6 +376,9 @@ WITH counts AS (
     UNION ALL
     SELECT 'tag'::text, g.id, g.trash_batch_id, g.name, g.deleted_at, false, ''::text
     FROM tag g WHERE g.workspace_id = @workspace_id AND g.trash_batch_id IS NOT NULL
+    UNION ALL
+    SELECT 'goal'::text, w.id, w.trash_batch_id, w.title, w.deleted_at, false, ''::text
+    FROM goal w WHERE w.workspace_id = @workspace_id AND w.trash_batch_id IS NOT NULL
 )
 SELECT r.kind, r.id, r.batch, r.title, r.deleted_at, r.container_trashed, r.container, c.items
 FROM roots r JOIN counts c ON c.batch = r.batch

@@ -68,7 +68,7 @@ describe("the pages' claims", () => {
     expect(html).toMatch(/Sign out everywhere/);
     expect(html).toMatch(/never use what an assistant reads for ads or tracking/);
     expect(html).toMatch(/no third-party trackers/);
-    expect(html).toContain("Effective 2026-12-14");
+    expect(html).toContain("Effective 2026-12-20");
     expect(html).toMatch(/press Allow/);
     // "it" after "assistant connections" read as the connections: the data is what is never sold.
     expect(html).not.toMatch(/do not sell it/);

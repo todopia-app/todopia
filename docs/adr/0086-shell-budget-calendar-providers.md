@@ -11,7 +11,7 @@ The forms, their texts, the server calls and the names of the services are lazy 
 the commands (every user action is one, invariant 2): three new ones, `calendars.connect` with a variant per service, and
 the note that tells the Calendars window which form to open on.
 
-Measured with `size-limit` after `pnpm build` (gz): 208.90 KB before, 209.60 KB after.
+Measured with `size-limit` after `pnpm build` (gz), with the landing branch merged: 208.98 KB before, 209.66 KB after.
 
 ## Decision
 
@@ -19,5 +19,5 @@ The limit is the measured size rounded up to the next 0.25 KB: **the app shell 2
 
 ## Consequences
 
-- About 0.15 KB of headroom: the next feature in the shell needs a cut or its own ADR.
+- About 0.09 KB of headroom: the next feature in the shell needs a cut or its own ADR.
 - The other budgets are unchanged and pass.

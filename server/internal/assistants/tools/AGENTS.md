@@ -420,3 +420,13 @@
     apart by their words: `errViewOnly` ("view-only access"), `errPaymentRequired` ("changes are paused"), `errInternal`
     ("Something went wrong in todopia") and `tooMany` ("Too many requests"). Changing those words changes it too
     (ADR 0080).
+
+- **Goals (`goals.go`, `goals_write.go`; spec §2 "Goals", owner 2026-12-20):** `get_goals` (`AssistantGoals`: the live goals in order, each at its
+  check-in of the latest date, the last written of that day, with its live tasks to do and done) and `manage_goals` (the web's
+  `goal.create` and `goal.edit`: a new goal starts today in the call's zone, takes the hue after the newest goal's and the key after
+  every goal's, Trash included; milestones are rounded, sorted toward the target and kept once; numbers keep 2 decimals as the
+  web's `roundValue`; an update masks only what changes). `goalBook.find` names a goal by id or title, as `listBook` a list; `create_tasks` and
+  `update_tasks` read the book only when a task names a `goal`, which wins over its list's default (ADR 0076). A note is
+  never a step. Check-ins, order and a list's goal are the app's. Undo: `actions.Groups` has the goal's (its three numbers one group, its
+  two dates another); a goal the action created is kept when it holds a live check-in (`AssistantUndoGoalHolding`), its tasks
+  never hold it: they stay. `goals_integration_test.go`.

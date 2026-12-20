@@ -55,7 +55,7 @@ by a groove of `--background`, muted 12 px titles, 13 px text as the other setti
   the heading "Connect {name} to todopia" (the server's name: for an unknown app that claims a known assistant's name, "an
   app calling itself “Claude”"), the host line (`host` for a known assistant, "An app at {host}" for another, "An app on
   this computer" when `native`), "Only allow apps you trust." when there is no `known`, the grants box (a list, one row a
-  permission): "View tasks, lists, tags & calendar" with an "Always" badge, and only when the request's `scopes` hold
+  permission): "View tasks, lists, tags, goals & calendar" with an "Always" badge, and only when the request's `scopes` hold
   `tasks:write` "Create and edit tasks" over "Every change can be undone in Settings" with the write switch at the row's
   end (a native checkbox, `role="switch"`, named by the first line and described by the second, on; the server grants it
   only when asked and switched on; a read-only request sends `write: false`), then Cancel / Allow (primary) as two equal

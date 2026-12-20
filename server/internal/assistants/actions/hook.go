@@ -198,6 +198,8 @@ func title(c *pb.Change) string {
 		return c.GetList().GetName()
 	case c.GetTag() != nil:
 		return c.GetTag().GetName()
+	case c.GetGoal() != nil:
+		return c.GetGoal().GetTitle()
 	}
 	return ""
 }

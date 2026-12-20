@@ -161,7 +161,7 @@
     repeat are what the action wrote: then all goes back together (copies to Trash, schedule and repeat back,
     subtasks closed again); else all is kept (`TestInverseCompletedOccurrenceIsOneUnit`). The series' other groups
     go back on their own.
-  - **Outcome** counts items: a task, a list or a tag (a link counts as its task; a unit as its series). `Kept`: an
+  - **Outcome** counts items: a task, a list, a tag or a goal (a link counts as its task; a unit as its series). `Kept`: an
     item of which something stays as changed since (a group, a row in Trash or emptied from it, a batch restored, a
     link whose ends are not live, a mutation the engine refused in a push it partly applied, a created or restored
     container the person filled); `Undone` the others; `KeptTitles` the kept ones' titles now, in
