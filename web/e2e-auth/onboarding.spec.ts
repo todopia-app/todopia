@@ -50,7 +50,7 @@ test("Import from TickTick on its card closes the tour for good and opens Settin
   await tour(page).getByRole("button", { name: "Import from TickTick" }).click();
   await expect(tour(page)).toBeHidden();
   const settings = page.getByRole("dialog", { name: "Settings" });
-  await expect(settings.getByText("Settings → Backup → Generate backup.")).toBeVisible();
+  await expect(settings.getByText("Generate backup")).toBeVisible();
   await page.reload();
   await expect(settings).toBeVisible();
   await page.keyboard.press("Escape");

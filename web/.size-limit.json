@@ -17,7 +17,7 @@
   { "name": "settings reminders", "path": ["dist/assets/RemindersSettings-*.js", "dist/assets/ReminderEditor-*.js"], "gzip": true, "limit": "4 KB" },
   { "name": "auth", "path": ["dist/assets/auth-*.js", "dist/assets/CodeStep-*.js"], "gzip": true, "limit": "6 KB" },
   { "name": "settings storage", "path": "dist/assets/StorageSection-*.js", "gzip": true, "limit": "1.5 KB" },
-  { "name": "import", "path": ["dist/assets/ImportSection-*.js", "dist/assets/import-shared-*.js", "dist/assets/import-step-*.js"], "gzip": true, "limit": "8 KB" },
+  { "name": "import", "path": ["dist/assets/ImportSection-*.js", "dist/assets/import-shared-*.js", "dist/assets/import-step-*.js"], "gzip": true, "limit": "8.5 KB" },
   { "name": "settings assistants", "path": ["dist/assets/assistants-*.js", "dist/assets/assistants-*.css"], "gzip": true, "limit": "9.25 KB" },
   { "name": "connect", "path": ["dist/assets/consent-*.js", "dist/assets/ConnectHost-*.css", "dist/assets/assistants-words-*.js", "dist/assets/assistants-client-*.js"], "gzip": true, "limit": "5 KB" },
   { "name": "error messages", "path": "dist/assets/messages-*.js", "gzip": true, "limit": "1.25 KB" },

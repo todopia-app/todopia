@@ -354,7 +354,7 @@ Import lists the runs (date, counts, undone or not).
   like sign-in, not the person's data written locally — invariant 1 is not touched).
 - **Budget:** only the command's registration and the section name live in the shell (ADR 0036 left about 0.17 KB, which
   the registration exceeded by 56 B: the owner raised the shell budget to 177 KB gz and the settings chunk's to 12 KB,
-  ADR 0038); everything else is the lazy `import` chunk (limit 8 KB gz, `web/.size-limit.json`).
+  ADR 0038); everything else is the lazy `import` chunk (limit 8.5 KB gz, `web/.size-limit.json`).
 
 ## 11. Privacy and security
 

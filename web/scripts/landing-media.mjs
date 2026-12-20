@@ -4,6 +4,8 @@
 //   steps   one task through "Plan the week in five minutes": step-{lists,drag,done}-{light,dark}.{mp4,webp}
 //   themes  a task ticked off in six themes, each with its own moment: theme-<id>.{mp4,webp}
 //   poster  the hero's demo as its first scene opens, shown until the app is there: demo-{light,dark}{,-phone}.webp
+//   bar     the small 3D mascot of the demo's top bar in every theme, shown until the live one is there: bar-<theme>.webp
+//           (needs a GPU; before `poster`, whose pictures show it)
 //   moments three tasks' editors for "A week that looks like your life": moment-{people,you,later}-{light,dark}.webp
 //   features the little things, each a loop in its own light or dark theme: feature-<name>-{light,dark}.{mp4,webp}
 //            (`features:palette,undo:light` records some; `voice` runs on a dev stand: LANDING_STAND_DATABASE_URL, and
@@ -12,7 +14,7 @@
 //           (`tour:weather:dark` records some; the weather is stubbed, `demoWeather`: the demo has no server)
 //   og      the link preview (Open Graph), the headline beside the mascot: og.jpg (needs a GPU: the mascot is 3D)
 //
-//   node scripts/landing-media.mjs [steps|themes|poster|moments|features|tour|og ...] [--base http://localhost:5173]
+//   node scripts/landing-media.mjs [steps|themes|bar|poster|moments|features|tour|og ...] [--base http://localhost:5173]
 //
 // Needs a running Vite (`make dev`, or `pnpm exec vite`), ffmpeg and cwebp (`brew install ffmpeg webp`). A loop is
 // a run of 2x frames of one clip of the page (a CDP screencast only gives 1x), cut by the marks each step takes and
@@ -20,7 +22,7 @@
 // line is hidden (it moves with the clock) and the pointer is drawn into the page (screenshots have none), as the
 // theme's own pointer where it has one.
 import { execFileSync } from "node:child_process";
-import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
+import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { dirname, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
@@ -31,7 +33,7 @@ const args = process.argv.slice(2);
 const baseAt = args.indexOf("--base");
 const BASE = baseAt >= 0 ? args[baseAt + 1] : "http://localhost:5173";
 const jobs = args.filter((a, i) => !a.startsWith("--") && args[i - 1] !== "--base");
-const ALL = ["steps", "themes", "poster", "moments", "features", "tour", "og"];
+const ALL = ["steps", "themes", "bar", "poster", "moments", "features", "tour", "og"];
 const run = jobs.length ? jobs : ALL;
 const SCHEMES = ["light", "dark"];
 /** The themes whose moments the landing shows, in its order. */
@@ -1083,6 +1085,30 @@ async function og(browser) {
   await page.close();
 }
 
+// The demo's small mascot at rest, its whole canvas on nothing (`AppMascot`'s `still`).
+async function bar() {
+  const browser = await chromium.launch({ channel: "chromium", args: ["--use-angle=metal", "--enable-gpu", "--ignore-gpu-blocklist"] });
+  try {
+    const ids = [...readFileSync(join(dirname(OUT), "..", "src/lib/ui/themes/catalog.ts"), "utf8").matchAll(/\{\s*id: (?:"([a-z0-9-]+)"|DEFAULT_(LIGHT|DARK))/g)].map((m) => m[1] ?? m[2].toLowerCase());
+    for (const id of ids) {
+      const page = await browser.newPage({ viewport: { width: 1200, height: 750 }, deviceScaleFactor: 3, reducedMotion: "reduce" });
+      await page.goto(`${BASE}/app/demo#scene=plan&theme=${id}`);
+      const canvas = page.locator("[data-mascot-stage].ready canvas");
+      await canvas.waitFor();
+      await page.addStyleTag({
+        content: `*, *::before, *::after { visibility: hidden !important; background: none !important; }
+          [data-mascot-stage] { position: fixed !important; left: 218.4px !important; top: 218.4px !important; } /* off the window's edge, the canvas on whole px */
+          [data-mascot-stage] canvas { visibility: visible !important; transition: none !important; opacity: 1 !important; }`,
+      });
+      await page.waitForTimeout(600);
+      await still(page, await canvas.boundingBox(), `bar-${id}`, 248, true);
+      await page.close();
+    }
+  } finally {
+    await browser.close();
+  }
+}
+
 // The hero's window until the app is there: the app's own window (`APP` in src/landing/features.ts) as the first scene opens,
 // so the app comes in over its own picture. What the visitor's clock says is left out: the dates and the now line.
 async function poster(browser, scheme) {
@@ -1113,6 +1139,7 @@ try {
   for (const job of run) {
     if (job === "steps") for (const s of SCHEMES) await steps(browser, s);
     else if (job === "themes") await themes(browser);
+    else if (job === "bar") await bar();
     else if (job === "poster") for (const s of SCHEMES) await poster(browser, s);
     else if (job === "moments") for (const s of SCHEMES) await moments(browser, s);
     else if (job.startsWith("features")) {

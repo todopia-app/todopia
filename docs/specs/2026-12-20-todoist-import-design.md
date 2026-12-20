@@ -172,6 +172,9 @@ Settings → Import starts with a choice, **TickTick | Todoist** (TickTick first
 2. Settings → Backups → download the latest. On the free plan: open a project → ⋯ → Import & export → Export to CSV.
 3. Choose the `.zip`, or all the `.csv` files at once.
 
+(Redesigned 2026-12-20, owner: a tile with its logo for each app, one large drop zone, the steps as a path under
+"Where to find it" with a button that opens the app, and the preview as one large number over a table.)
+
 The preview, report and "Your imports" are the same; texts that name the app name the right one. `⌘K`: "Import from
 TickTick or Todoist…".
 
