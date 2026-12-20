@@ -1047,6 +1047,7 @@
         lighting={mascotPrefs?.mascotLighting ?? "soft"}
         theme={themeId}
         iconStyle={appIconStyle}
+        still={isDemo}
       /><span class="wordmark-text">todopia</span></span
     >
     {#if !narrow}

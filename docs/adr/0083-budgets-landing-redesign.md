@@ -35,3 +35,8 @@ Each limit is the measured size rounded up to the next 0.25 KB: **the app shell 
   or its own ADR.
 - The demo and goals chunks stay lazy: neither is in the app shell.
 - The other budgets are unchanged and pass.
+
+## Amendment, 2026-12-20
+
+The demo's picture of its mascot (`MascotSlot`'s `still`) takes the shell to 209.08 KB, and the redesigned
+Settings → Import takes the import chunk to 8.33 KB. By the same rule: **the app shell 209.25 KB**, **import 8.5 KB**.

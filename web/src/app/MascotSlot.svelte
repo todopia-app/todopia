@@ -17,6 +17,7 @@
     lighting,
     theme = "light",
     iconStyle = "plastic",
+    still = false,
     load = loadMascot,
     loadEngine,
   }: {
@@ -25,6 +26,8 @@
     lighting: MascotLightingChoice;
     theme?: string;
     iconStyle?: AppIconStyle;
+    /** The landing's demo: the 3D mascot's own picture stands in its place and size until it is there (and without a GPU). */
+    still?: boolean;
     load?: () => Promise<MascotModule>;
     loadEngine?: () => Promise<typeof import("../lib/mascot/index")>;
   } = $props();
@@ -33,8 +36,8 @@
   let inner = $state<{ play(): void }>();
   let fallback = $state(false);
   let reported = false;
-  const logoSrc = $derived(themeMascotIconUrl(theme, iconStyle));
-  const is3d = $derived(on && !fallback);
+  const logoSrc = $derived(still ? `/landing/bar-${theme}.webp` : themeMascotIconUrl(theme, iconStyle));
+  const is3d = $derived(on && (still || !fallback));
 
   function ensure(): Promise<void> {
     return load().then(
@@ -70,9 +73,9 @@
 
 <span class="mascot-slot" class:static={!is3d}>
   {#if on && Mascot}
-    <Mascot bind:this={inner} {sounds} {lighting} {logoSrc} {loadEngine} onfallback={() => (fallback = true)} />
+    <Mascot bind:this={inner} {sounds} {lighting} {logoSrc} {still} {loadEngine} onfallback={() => (fallback = true)} />
   {:else}
-    <img class="logo" data-mascot-logo src={logoSrc} alt="" width="20" height="20" />
+    <img class="logo" class:still data-mascot-logo src={logoSrc} alt="" width="20" height="20" />
   {/if}
 </span>
 
@@ -96,5 +99,15 @@
   .logo {
     width: 20px;
     height: 20px;
+  }
+  /* The picture is the small mascot's whole canvas (`AppMascot`: 46 px and its overhang). */
+  .logo.still {
+    position: absolute;
+    left: -27.4px;
+    top: -27.4px;
+    width: 82.8px;
+    height: 82.8px;
+    max-width: none;
+    pointer-events: none;
   }
 </style>

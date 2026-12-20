@@ -153,10 +153,13 @@ the preview shows.
 
 ## 8. The client
 
-Settings → Import offers **TickTick | Todoist | Microsoft To Do** (the third only when the server has the keys). Its card
-says what happens, that nothing is changed at Microsoft, and that a work or school account may need its administrator. While
-the account is read: "Reading your tasks… 1,240 so far" and Cancel. Then the preview, the report and the undo as for the
-others. The sign-in is the command `import.connectMicrosoft`. Two web budgets grow ([ADR 0085](../adr/0085-budgets-microsoft-todo-import.md)).
+Settings → Import offers **TickTick | Todoist | Microsoft To Do**, a tile each (the third only when the server has the
+keys). Where the others have the drop zone, To Do has the same frame with its mark, the dots and todopia's logo, and one
+button, "Sign in with Microsoft". Under it, in place of "Where to find it": that the tasks are read once, nothing is
+changed at Microsoft and no access is kept, and that a work or school account may need its administrator. While the
+account is read the dots run and the frame says "Reading your tasks… 1,240 so far", with Cancel. Then the preview (no file
+name in its head), the report and the undo as for the others. The sign-in is the command `import.connectMicrosoft`. Two
+web budgets grow ([ADR 0085](../adr/0085-budgets-microsoft-todo-import.md)).
 
 ## 9. Testing
 

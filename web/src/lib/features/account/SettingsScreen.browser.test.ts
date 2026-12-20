@@ -76,7 +76,7 @@ describe("SettingsScreen import section", () => {
     const screen = await mount({ account, auth, commands, notifications });
     await screen.getByRole("button", { name: "Import" }).click();
     await expect.element(screen.getByRole("heading", { name: "Import" })).toBeVisible();
-    await expect.element(screen.getByText("Settings → Backup → Generate backup.")).toBeVisible();
+    await expect.element(screen.getByText("Generate backup")).toBeVisible();
     expect(f).toHaveBeenCalledWith("/api/import/runs?ws=w9", expect.objectContaining({ method: "GET" }));
     screen.unmount();
   });
