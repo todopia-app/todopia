@@ -149,6 +149,15 @@ describe("Paywall", () => {
     await expect.element(page.getByRole("button", { name: "Get 1 year — $29" })).toBeVisible();
   });
 
+  it("a ladder remembered closed and open again chooses Lifetime: the choice follows the fresh plans", async () => {
+    const closed = await setup({ offer: ok({ ...OFFER, lifetime: { open: false, price: 149, next: null, left: 0, founders: 500 } }) });
+    await expect.element(radio(/^1 year/)).toHaveAttribute("aria-checked", "true");
+    await closed.screen.unmount();
+    await setup();
+    await expect.element(radio(/^Lifetime/)).toHaveAttribute("aria-checked", "true");
+    await expect.element(page.getByRole("button", { name: "Get Lifetime — $59" })).toBeVisible();
+  });
+
   it("the last tier names no next price", async () => {
     await setup({ offer: ok({ ...OFFER, lifetime: { open: true, price: 149, next: null, left: 3, founders: 497 } }) });
     await expect.element(page.getByRole("button", { name: "Get Lifetime — $149" })).toBeVisible();

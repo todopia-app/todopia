@@ -317,17 +317,16 @@
     end.setFullYear(end.getFullYear() + 1);
     return end.toLocaleDateString("en-US", { month: "short", year: "numeric" });
   });
+  /** What the person picked; the choice shown is the year whenever the Lifetime is closed (fresh plans can reopen it:
+   *  a remembered closed ladder never sticks). */
+  let picked = $state<Product>("lifetime");
+  const choice = $derived<Product>(offer && !offer.lifetime.open ? "year-pass" : picked);
   /** A tile picked: the choice, and the mascot's answer to it (only when it changes). */
   function pick(p: Product) {
     if (choice === p) return;
-    choice = p;
+    picked = p;
     mascot?.react(p === "lifetime" ? "hop" : "nod");
   }
-  /** The one choice of the simple paywall: Lifetime unless its ladder is closed. */
-  let choice = $state<Product>("lifetime");
-  $effect(() => {
-    if (offer && !offer.lifetime.open) untrack(() => (choice = "year-pass"));
-  });
   const busy = $derived(phase === "opening");
   const label = (p: Product | "switch", text: string) => (busy && buying === p ? (p === "switch" ? "Switching…" : "Opening checkout…") : text);
   const saving = $derived(yearlySaving(offer));
