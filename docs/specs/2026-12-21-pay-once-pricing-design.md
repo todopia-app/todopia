@@ -133,8 +133,9 @@ covers both.
   $X]**. A subscriber's view stays as today, with Lifetime offered; once their cancel is
   scheduled, the year pass too.
 - **Expired pass:** the banner and the read-only state of an expired trial, worded "Your year ended".
-- **Commands (`⌘K`):** "Buy a year" and "Get Lifetime" replace the Pro commands; the subscription management commands
-  stay for subscribers.
+- **Commands (`⌘K`):** "Choose a plan…" (`billing.open`) stays the one entry, its `plan` argument now `lifetime` or
+  `year-pass` (there are no per-plan Pro commands today); its keywords gain "year", "pass", "once". The subscription
+  management command stays for subscribers.
 - **Android:** the plan label for `YEAR_PASS`; the read-only state already follows `access_until`. **iOS:** the
   regenerated enum; it ships later.
 
