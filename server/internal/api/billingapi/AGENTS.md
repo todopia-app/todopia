@@ -7,10 +7,12 @@
     mounts it when `Deps.Billing` is set, and `Register` mounts nothing when `Billing` is nil or not `Enabled()`
     (billing off: every `/api/billing/*` path is 404, spec §5.10; `cmd/server` passes nil then). Public:
     `GET /api/billing/offer` → `{"lifetime":{"open","price","next"(null at the cap),"left","founders"},
-    "pro":{"monthly":5.99,"yearly":48},"currency":"USD"}` (`Cache-Control: public, max-age=60`; the server caches
+    "pass":{"usd":29},"pro":{"monthly":5.99,"yearly":48},"currency":"USD"}` (`pass`: the one-time year pass, ADR 0088;
+    `pro`: the subscriptions still renewing, no longer sold) (`Cache-Control: public, max-age=60`; the server caches
     the count 60 s too) and Paddle's `POST /api/billing/paddle/webhook`. Behind `session.Require`: `POST
-    /api/billing/checkout {"product":"lifetime"|"pro-yearly"|"pro-monthly"}` → `{"transaction_id","client_token",
-    "environment","email"}`, `POST /api/billing/portal` → `{"url"}`, `POST /api/billing/switch {"product"}` → `204`, `POST /api/billing/cancel`
+    /api/billing/checkout {"product":"lifetime"|"year-pass"}` → `{"transaction_id","client_token",
+    "environment","email"}` (`"pro-yearly"` / `"pro-monthly"` → `409 plan_retired`; `409 pass_ahead`, `409 has_pass`
+    for a resume with a paid pass), `POST /api/billing/portal` → `{"url"}`, `POST /api/billing/switch {"product"}` → `204`, `POST /api/billing/cancel`
     and `POST /api/billing/resume` (no body; Settings → Plan, `docs/specs/2026-12-05-billing-ui-polish.md`) → `204`:
     the subscription's webhook event brings the entitlement's change.
   - `unsubscribe.go`: the lifecycle mail's opt-out (spec §5.8) at `/api/mail/unsubscribe?t=<token>`, mounted

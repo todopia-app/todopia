@@ -1248,7 +1248,7 @@ func TestOAuthSourceStoredAtSignUp(t *testing.T) {
 }
 
 func TestOAuthPlanRoundTrip(t *testing.T) {
-	for _, plan := range []string{"lifetime", "pro-yearly", "pro-monthly", "pro"} {
+	for _, plan := range []string{"lifetime", "year-pass", "pro-yearly", "pro-monthly", "pro"} {
 		t.Run(plan, func(t *testing.T) {
 			f := setup(t)
 			f.fake.Subject, f.fake.Email = "88", "plan@example.com"

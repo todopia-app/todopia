@@ -51,7 +51,9 @@ type flow struct {
 }
 
 // planChoices are the ?plan= values a flow carries; anything else is ignored.
-var planChoices = map[string]bool{"lifetime": true, "pro-yearly": true, "pro-monthly": true, "pro": true}
+// The Pro ids are no longer sold (ADR 0088) but stay: old landing links and mail carry them, and the app opens the
+// year pass for them.
+var planChoices = map[string]bool{"lifetime": true, "year-pass": true, "pro-yearly": true, "pro-monthly": true, "pro": true}
 
 // signInFlow is a sign-in flow carrying the start request's optional source, plan and touch.
 func (a *api) signInFlow(qs url.Values) flow {

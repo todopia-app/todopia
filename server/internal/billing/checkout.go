@@ -15,11 +15,17 @@ import (
 	"todopia/server/internal/platform/db/q"
 )
 
-// Pro's display prices in US dollars (spec §5.7); what Paddle charges is its catalog's (TP_PADDLE_PRICE_*).
+// Display prices in US dollars (spec §5.7, ADR 0088); what Paddle charges is its catalog's (TP_PADDLE_PRICE_*). Pro's
+// are no longer sold: they stay for the subscriptions still renewing (the switch).
 const (
 	ProMonthlyUSD = 5.99
 	ProYearlyUSD  = 48
+	YearPassUSD   = 29
 )
+
+// passAhead is how far ahead an account's access may already run for another year pass to be sold (ADR 0088): a
+// guard against paying twice by accident, not a cap on stacking.
+const passAhead = 12 // months
 
 // offerTTL is how long the public offer's Lifetime count is reused.
 const offerTTL = 60 * time.Second
@@ -42,14 +48,21 @@ var (
 	ErrPaymentFailed  = errors.New("billing: the subscription's last payment failed")
 	// ErrNotScheduled is a resume of a subscription whose cancel is not scheduled: it renews already.
 	ErrNotScheduled = errors.New("billing: the subscription has no scheduled cancel")
+	// ErrPlanRetired is a checkout of Pro monthly or yearly, no longer sold (ADR 0088): an old cached client.
+	ErrPlanRetired = errors.New("billing: the plan is no longer sold")
+	// ErrPassAhead is a year pass while the account's access already runs more than passAhead months ahead.
+	ErrPassAhead = errors.New("billing: the account's access runs more than a year ahead")
+	// ErrHasPass is a resume of a subscription by an account with a paid year pass: it would bill on top of the year.
+	ErrHasPass = errors.New("billing: the account has a year pass")
 )
 
-// Offer is the public offer (GET /api/billing/offer): the Founding Lifetime's ladder now and Pro's prices.
+// Offer is the public offer (GET /api/billing/offer): the Founding Lifetime's ladder now, the year pass's price and
+// Pro's (for the subscriptions still renewing).
 type Offer struct {
 	Lifetime ladder.State
-	// ProMonthly and ProYearly are in whole or fractional US dollars.
-	ProMonthly, ProYearly float64
-	Currency              string
+	// ProMonthly, ProYearly and YearPass are in whole or fractional US dollars.
+	ProMonthly, ProYearly, YearPass float64
+	Currency                        string
 }
 
 // CheckoutSession is what Paddle.js needs to open the checkout of a transaction: its id, the client token, the
@@ -65,7 +78,8 @@ func (s *Service) Offer(ctx context.Context) (Offer, error) {
 	if err != nil {
 		return Offer{}, err
 	}
-	return Offer{Lifetime: ladder.StateOf(sold), ProMonthly: ProMonthlyUSD, ProYearly: ProYearlyUSD, Currency: "USD"}, nil
+	return Offer{Lifetime: ladder.StateOf(sold), ProMonthly: ProMonthlyUSD, ProYearly: ProYearlyUSD, YearPass: YearPassUSD,
+		Currency: "USD"}, nil
 }
 
 func (s *Service) lifetimeSold(ctx context.Context) (int, error) {
@@ -90,17 +104,23 @@ func (s *Service) dropOffer() {
 	s.offer.mu.Unlock()
 }
 
-// Checkout creates the Paddle transaction of a purchase of product (billing spec §5.5): Pro with its catalog price,
+// Checkout creates the Paddle transaction of a purchase of product (billing spec §5.5, ADR 0088): the year pass with
+// its one-time catalog price,
 // the Lifetime with a non-catalog price at the ladder's price now (the server's count, never the page's);
 // custom_data {user_id, product}; always the account's Paddle customer (customerOf). A Lifetime transaction is
 // recorded (billing_lifetime_checkout): only those grant it. ErrHasLifetime for an account with a
-// Lifetime; for Pro, ErrHasSubscription while a subscription runs without a scheduled cancel; ErrLifetimeClosed when
-// the ladder is sold out. The funnel hears of the checkout.
+// Lifetime; for the year pass, ErrHasSubscription while a subscription renews (cancelled first, the pass starts where
+// its paid period ends) and ErrPassAhead while the access runs more than passAhead months ahead; ErrLifetimeClosed when
+// the ladder is sold out; ErrPlanRetired for Pro, no longer sold. The funnel hears of the checkout.
 func (s *Service) Checkout(ctx context.Context, userID uuid.UUID, product string) (CheckoutSession, error) {
 	if !s.Enabled() {
 		return CheckoutSession{}, ErrBillingOff
 	}
-	if product != ProductLifetime && product != ProductProMonthly && product != ProductProYearly {
+	switch product {
+	case ProductLifetime, ProductYearPass:
+	case ProductProMonthly, ProductProYearly:
+		return CheckoutSession{}, ErrPlanRetired
+	default:
 		return CheckoutSession{}, ErrUnknownProduct
 	}
 	qs := q.New(s.d.Pool)
@@ -130,11 +150,17 @@ func (s *Service) Checkout(ctx context.Context, userID uuid.UUID, product string
 			return CheckoutSession{}, ErrLifetimeClosed
 		}
 		req.Custom = &paddle.CustomPrice{ProductID: s.d.Config.LifetimeProduct, AmountMinor: int64(l.Price) * 100, Description: lifetimeDescription}
-	default:
+	default: // the year pass
 		if st.subscribed() {
 			return CheckoutSession{}, ErrHasSubscription
 		}
-		req.PriceID = s.priceOf(product)
+		switch e, err := qs.GetEntitlement(ctx, pgUUID(userID)); {
+		case err != nil && !errors.Is(err, pgx.ErrNoRows):
+			return CheckoutSession{}, fmt.Errorf("billing: entitlement: %w", err)
+		case err == nil && e.AccessUntil.Valid && e.AccessUntil.Time.After(s.d.Now().AddDate(0, passAhead, 0)):
+			return CheckoutSession{}, ErrPassAhead
+		}
+		req.PriceID = s.d.Config.PriceYearPass
 	}
 	if s.d.Paddle == nil {
 		return CheckoutSession{}, errors.New("billing: no Paddle client")
@@ -294,7 +320,7 @@ func (s *Service) Cancel(ctx context.Context, userID uuid.UUID) error {
 
 // Resume removes the scheduled cancel of the account's running subscription, so it renews again; the subscription's
 // event (no scheduled change) brings `renews` true. ErrHasLifetime for a Lifetime account (its subscription was
-// cancelled so it is not billed twice), ErrNoSubscription without a running subscription, ErrNotScheduled when none
+// cancelled so it is not billed twice), ErrHasPass for an account with a paid year pass (likewise), ErrNoSubscription without a running subscription, ErrNotScheduled when none
 // of them has a scheduled cancel, ErrHasSubscription when another one renews (or is paused) already: a resume would
 // bill twice.
 func (s *Service) Resume(ctx context.Context, userID uuid.UUID) error {
@@ -307,6 +333,12 @@ func (s *Service) Resume(ctx context.Context, userID uuid.UUID) error {
 	}
 	if st.lifetime {
 		return ErrHasLifetime
+	}
+	switch has, err := q.New(s.d.Pool).HasPaidPass(ctx, pgUUID(userID)); {
+	case err != nil:
+		return fmt.Errorf("billing: year pass purchase: %w", err)
+	case has:
+		return ErrHasPass
 	}
 	var sub *q.BillingSubscription
 	found := false

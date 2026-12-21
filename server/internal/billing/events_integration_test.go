@@ -445,7 +445,7 @@ func TestCheckoutRefusesLifetimeAccount(t *testing.T) {
 	if err := p.svc.GrantLifetime(p.ctx, "comp@example.test"); err != nil {
 		t.Fatal(err)
 	}
-	for _, product := range []string{"lifetime", "pro-yearly", "pro-monthly"} {
+	for _, product := range []string{"lifetime", "year-pass"} {
 		if _, err := p.svc.Checkout(p.ctx, user, product); !errors.Is(err, billing.ErrHasLifetime) {
 			t.Fatalf("checkout %s = %v, want ErrHasLifetime", product, err)
 		}
@@ -462,23 +462,23 @@ func TestCheckoutRefusesSecondSubscription(t *testing.T) {
 	p := newPaid(t)
 	user, _ := p.signUp(p.svc, "subbed@example.test")
 	p.process(p.event("subscription_created.json", "{{USER_ID}}", user.String()))
-	if _, err := p.svc.Checkout(p.ctx, user, "pro-yearly"); !errors.Is(err, billing.ErrHasSubscription) {
-		t.Fatalf("checkout pro-yearly = %v, want ErrHasSubscription", err)
+	if _, err := p.svc.Checkout(p.ctx, user, "year-pass"); !errors.Is(err, billing.ErrHasSubscription) {
+		t.Fatalf("checkout year-pass = %v, want ErrHasSubscription", err)
 	}
 	// A Lifetime may replace it (the subscription is cancelled when the Lifetime is paid).
 	if _, err := p.svc.Checkout(p.ctx, user, "lifetime"); err != nil {
 		t.Fatalf("checkout lifetime = %v", err)
 	}
-	// Its cancel scheduled, a new subscription may replace it; the customer is the account's.
+	// Its cancel scheduled, a year pass may follow it (it starts where the paid period ends); the customer is the account's.
 	p.clk.add(time.Minute)
 	p.process(p.event("subscription_updated_cancel_scheduled.json", "{{USER_ID}}", user.String()))
-	if _, err := p.svc.Checkout(p.ctx, user, "pro-yearly"); err != nil {
+	if _, err := p.svc.Checkout(p.ctx, user, "year-pass"); err != nil {
 		t.Fatalf("checkout after the cancel = %v", err)
 	}
 	last := p.paddle.seen()[len(p.paddle.seen())-1]
 	items, _ := last.body["items"].([]any)
 	item, _ := items[0].(map[string]any)
-	if last.body["customer_id"] != "ctm_fake_1" || item["price_id"] != "pri_yearly_fake" {
+	if last.body["customer_id"] != "ctm_fake_1" || item["price_id"] != "pri_pass_fake" {
 		t.Fatalf("body = %v", last.body)
 	}
 }
@@ -493,7 +493,7 @@ func TestSwitchAndPortal(t *testing.T) {
 		t.Fatalf("switch without a subscription = %v, want ErrNoSubscription", err)
 	}
 	// The checkout binds the account's customer; the subscription follows.
-	if _, err := p.svc.Checkout(p.ctx, user, "pro-monthly"); err != nil {
+	if _, err := p.svc.Checkout(p.ctx, user, "year-pass"); err != nil {
 		t.Fatal(err)
 	}
 	p.process(p.event("subscription_created.json", "{{USER_ID}}", user.String()))
@@ -540,7 +540,7 @@ func TestCancelAndResume(t *testing.T) {
 	if err := p.svc.Resume(p.ctx, user); !errors.Is(err, billing.ErrNoSubscription) {
 		t.Fatalf("resume without a subscription = %v, want ErrNoSubscription", err)
 	}
-	if _, err := p.svc.Checkout(p.ctx, user, "pro-monthly"); err != nil {
+	if _, err := p.svc.Checkout(p.ctx, user, "year-pass"); err != nil {
 		t.Fatal(err)
 	}
 	periodEnd := p.clk.now().Add(30 * day).Truncate(time.Microsecond)
@@ -665,7 +665,7 @@ func TestUnknownPriceGrantsNothing(t *testing.T) {
 func TestCheckoutBindsCustomer(t *testing.T) {
 	p := newPaid(t)
 	user, _ := p.signUp(p.svc, "new@example.test")
-	if _, err := p.svc.Checkout(p.ctx, user, "pro-monthly"); err != nil {
+	if _, err := p.svc.Checkout(p.ctx, user, "year-pass"); err != nil {
 		t.Fatal(err)
 	}
 	if n := len(p.paddle.to(http.MethodGet, "/customers")); n != 1 {
@@ -682,7 +682,7 @@ func TestCheckoutBindsCustomer(t *testing.T) {
 		t.Fatalf("customer = %+v, want remembered", a.PaddleCustomerID)
 	}
 	// The next checkout uses the remembered customer: no lookup.
-	if _, err := p.svc.Checkout(p.ctx, user, "pro-yearly"); err != nil {
+	if _, err := p.svc.Checkout(p.ctx, user, "year-pass"); err != nil {
 		t.Fatal(err)
 	}
 	if n := len(p.paddle.to(http.MethodGet, "/customers")); n != 1 {
@@ -709,7 +709,7 @@ func TestCheckoutBindsCustomer(t *testing.T) {
 func TestWebhookDoesNotRebindCustomer(t *testing.T) {
 	p := newPaid(t)
 	user, _ := p.signUp(p.svc, "bound@example.test")
-	if _, err := p.svc.Checkout(p.ctx, user, "pro-monthly"); err != nil {
+	if _, err := p.svc.Checkout(p.ctx, user, "year-pass"); err != nil {
 		t.Fatal(err)
 	}
 	p.process(p.event("subscription_created.json", "{{USER_ID}}", user.String(), "{{CUSTOMER_ID}}", "ctm_victim"))
@@ -819,7 +819,7 @@ func TestCheckoutReusesArchivedCustomer(t *testing.T) {
 	p.paddle.customers = map[string]string{"back@example.test": "ctm_archived"}
 	p.paddle.archived = map[string]bool{"ctm_archived": true}
 	user, _ := p.signUp(p.svc, "back@example.test")
-	if _, err := p.svc.Checkout(p.ctx, user, "pro-monthly"); err != nil {
+	if _, err := p.svc.Checkout(p.ctx, user, "year-pass"); err != nil {
 		t.Fatal(err)
 	}
 	if n := len(p.paddle.to(http.MethodPatch, "/customers/ctm_archived")); n != 1 || len(p.paddle.to(http.MethodPost, "/customers")) != 0 {
@@ -835,12 +835,12 @@ func TestCheckoutReusesArchivedCustomer(t *testing.T) {
 func TestCheckoutCustomerTaken(t *testing.T) {
 	p := newPaid(t)
 	first, _ := p.signUp(p.svc, "first@example.test")
-	if _, err := p.svc.Checkout(p.ctx, first, "pro-monthly"); err != nil {
+	if _, err := p.svc.Checkout(p.ctx, first, "year-pass"); err != nil {
 		t.Fatal(err)
 	}
 	p.paddle.customers["second@example.test"] = "ctm_fake_1" // as if the address had moved between accounts
 	second, _ := p.signUp(p.svc, "second@example.test")
-	if _, err := p.svc.Checkout(p.ctx, second, "pro-monthly"); !errors.Is(err, billing.ErrCustomerTaken) {
+	if _, err := p.svc.Checkout(p.ctx, second, "year-pass"); !errors.Is(err, billing.ErrCustomerTaken) {
 		t.Fatalf("checkout = %v, want ErrCustomerTaken", err)
 	}
 	if n := len(p.paddle.to(http.MethodPost, "/transactions")); n != 1 {

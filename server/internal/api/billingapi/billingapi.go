@@ -116,13 +116,20 @@ type proJSON struct {
 	Yearly  float64 `json:"yearly"`
 }
 
-type offerJSON struct {
-	Lifetime lifetimeJSON `json:"lifetime"`
-	Pro      proJSON      `json:"pro"`
-	Currency string       `json:"currency"`
+// passJSON is the one-time year pass (ADR 0088).
+type passJSON struct {
+	USD float64 `json:"usd"`
 }
 
-// offer answers the public offer: the Founding Lifetime's ladder and Pro's prices; caches may keep it a minute, as
+type offerJSON struct {
+	Lifetime lifetimeJSON `json:"lifetime"`
+	Pass     passJSON     `json:"pass"`
+	// Pro stays for the subscriptions still renewing (their switch); it is no longer sold.
+	Pro      proJSON `json:"pro"`
+	Currency string  `json:"currency"`
+}
+
+// offer answers the public offer: the Founding Lifetime's ladder, the year pass's price and Pro's; caches may keep it a minute, as
 // the server does.
 func (a *api) offer(w http.ResponseWriter, r *http.Request) {
 	o, err := a.d.Billing.Offer(r.Context())
@@ -133,6 +140,7 @@ func (a *api) offer(w http.ResponseWriter, r *http.Request) {
 	l := o.Lifetime
 	body := offerJSON{
 		Lifetime: lifetimeJSON{Open: !l.Closed, Price: l.Price, Next: l.Next, Left: l.Left, Founders: l.Founders},
+		Pass:     passJSON{USD: o.YearPass},
 		Pro:      proJSON{Monthly: o.ProMonthly, Yearly: o.ProYearly},
 		Currency: o.Currency,
 	}
@@ -275,6 +283,9 @@ func (a *api) refusal(w http.ResponseWriter, r *http.Request, user uuid.UUID, co
 		{billing.ErrPaymentFailed, http.StatusConflict, "payment_failed"},
 		{billing.ErrNotScheduled, http.StatusConflict, "not_scheduled"},
 		{billing.ErrCustomerTaken, http.StatusConflict, "contact_support"},
+		{billing.ErrPlanRetired, http.StatusConflict, "plan_retired"},
+		{billing.ErrPassAhead, http.StatusConflict, "pass_ahead"},
+		{billing.ErrHasPass, http.StatusConflict, "has_pass"},
 	} {
 		if errors.Is(err, c.err) {
 			writeError(w, c.status, c.code)

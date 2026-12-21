@@ -122,7 +122,7 @@ func newEnv(t *testing.T) *env {
 	}))
 	t.Cleanup(paddleSrv.Close)
 	cfg := &config.Billing{Env: "sandbox", APIKey: "pdl_sdbx_apikey_fake", WebhookSecret: secret, ClientToken: "test_fake_client_token",
-		PriceMonthly: "pri_monthly_fake", PriceYearly: "pri_yearly_fake", LifetimeProduct: "pro_lifetime_fake", TrialDays: 14,
+		PriceMonthly: "pri_monthly_fake", PriceYearly: "pri_yearly_fake", PriceYearPass: "pri_pass_fake", LifetimeProduct: "pro_lifetime_fake", TrialDays: 14,
 		APIBase: paddleSrv.URL}
 	log := slog.New(slog.NewTextHandler(e.logs, nil))
 	e.svc = billing.New(billing.Deps{Pool: pool, Engine: e.eng, Config: cfg, Now: clock, Log: log, Paddle: billing.PaddleClient(cfg), Funnel: e.funnel})
@@ -266,7 +266,7 @@ func TestWebhookLifetimeGrants(t *testing.T) {
 		t.Fatalf("plan = %s, want lifetime", p)
 	}
 	rec := e.do(http.MethodGet, "/api/billing/offer", "", "", "")
-	wantStatus(t, rec, http.StatusOK, `{"lifetime":{"open":true,"price":49,"next":59,"left":24,"founders":1},"pro":{"monthly":5.99,"yearly":48},"currency":"USD"}`)
+	wantStatus(t, rec, http.StatusOK, `{"lifetime":{"open":true,"price":49,"next":59,"left":24,"founders":1},"pass":{"usd":29},"pro":{"monthly":5.99,"yearly":48},"currency":"USD"}`)
 	if cc := rec.Header().Get("Cache-Control"); cc != "public, max-age=60" {
 		t.Fatalf("offer Cache-Control = %q", cc)
 	}
@@ -386,15 +386,18 @@ func TestCheckoutRoutes(t *testing.T) {
 
 	// Before the first checkout the account has no Paddle customer.
 	wantStatus(t, e.do(http.MethodPost, "/api/billing/portal", ``, tok, origin), http.StatusConflict, `{"error":"no_customer"}`)
-	rec := e.do(http.MethodPost, "/api/billing/checkout", `{"product":"pro-yearly"}`, tok, origin)
+	// Pro is no longer sold (ADR 0088): an old cached client's request is refused, never turned into the year pass.
+	wantStatus(t, e.do(http.MethodPost, "/api/billing/checkout", `{"product":"pro-yearly"}`, tok, origin), http.StatusConflict, `{"error":"plan_retired"}`)
+	wantStatus(t, e.do(http.MethodPost, "/api/billing/checkout", `{"product":"pro-monthly"}`, tok, origin), http.StatusConflict, `{"error":"plan_retired"}`)
+	rec := e.do(http.MethodPost, "/api/billing/checkout", `{"product":"year-pass"}`, tok, origin)
 	wantStatus(t, rec, http.StatusOK, `{"transaction_id":"txn_01jefgt0a1b2c3d4e5f6g7h8j9","client_token":"test_fake_client_token","environment":"sandbox","email":"`+user.String()+`@example.test"}`)
 	if cc := rec.Header().Get("Cache-Control"); cc != "no-store" {
 		t.Fatalf("Cache-Control = %q", cc)
 	}
 	wantStatus(t, e.do(http.MethodPost, "/api/billing/checkout", `{"product":"gold"}`, tok, origin), http.StatusBadRequest, `{"error":"bad_product"}`)
 	wantStatus(t, e.do(http.MethodPost, "/api/billing/checkout", `nope`, tok, origin), http.StatusBadRequest, `{"error":"bad_request"}`)
-	wantStatus(t, e.do(http.MethodPost, "/api/billing/checkout", `{"product":"pro-yearly"}`, "", origin), http.StatusUnauthorized, "")
-	wantStatus(t, e.do(http.MethodPost, "/api/billing/checkout", `{"product":"pro-yearly"}`, tok, "https://evil.example"), http.StatusForbidden, `{"error":"forbidden_origin"}`)
+	wantStatus(t, e.do(http.MethodPost, "/api/billing/checkout", `{"product":"year-pass"}`, "", origin), http.StatusUnauthorized, "")
+	wantStatus(t, e.do(http.MethodPost, "/api/billing/checkout", `{"product":"year-pass"}`, tok, "https://evil.example"), http.StatusForbidden, `{"error":"forbidden_origin"}`)
 	if rec := e.do(http.MethodPost, "/api/billing/portal", ``, tok, origin); rec.Code != http.StatusOK ||
 		!strings.HasPrefix(rec.Body.String(), `{"url":"https://customer-portal.paddle.com/`) {
 		t.Fatalf("portal = %d %s", rec.Code, rec.Body.String())
@@ -403,9 +406,9 @@ func TestCheckoutRoutes(t *testing.T) {
 	wantStatus(t, e.do(http.MethodPost, "/api/billing/cancel", ``, tok, origin), http.StatusConflict, `{"error":"no_subscription"}`)
 	wantStatus(t, e.do(http.MethodPost, "/api/billing/resume", ``, tok, origin), http.StatusConflict, `{"error":"no_subscription"}`)
 
-	// A monthly subscriber: a second subscription is refused, the switch to monthly is the same plan, to yearly 204.
+	// A monthly subscriber: a year pass waits for the cancel, the switch to monthly is the same plan, to yearly 204.
 	wantStatus(t, e.webhook(e.body("subscription_created.json", "{{USER_ID}}", user.String())), http.StatusOK, "")
-	wantStatus(t, e.do(http.MethodPost, "/api/billing/checkout", `{"product":"pro-monthly"}`, tok, origin), http.StatusConflict, `{"error":"has_subscription"}`)
+	wantStatus(t, e.do(http.MethodPost, "/api/billing/checkout", `{"product":"year-pass"}`, tok, origin), http.StatusConflict, `{"error":"has_subscription"}`)
 	wantStatus(t, e.do(http.MethodPost, "/api/billing/switch", `{"product":"pro-monthly"}`, tok, origin), http.StatusConflict, `{"error":"same_plan"}`)
 	wantStatus(t, e.do(http.MethodPost, "/api/billing/switch", `{"product":"pro-yearly"}`, tok, origin), http.StatusNoContent, "")
 	// Cancel and resume: a session and the Origin; a renewing subscription has nothing to resume.
@@ -443,9 +446,9 @@ func TestCheckoutRoutes(t *testing.T) {
 func TestCheckoutContactSupport(t *testing.T) {
 	e := newEnv(t)
 	_, tok := e.newUser()
-	wantStatus(t, e.do(http.MethodPost, "/api/billing/checkout", `{"product":"pro-yearly"}`, tok, origin), http.StatusOK, "")
+	wantStatus(t, e.do(http.MethodPost, "/api/billing/checkout", `{"product":"year-pass"}`, tok, origin), http.StatusOK, "")
 	second, tok2 := e.newUser()
-	wantStatus(t, e.do(http.MethodPost, "/api/billing/checkout", `{"product":"pro-yearly"}`, tok2, origin), http.StatusConflict, `{"error":"contact_support"}`)
+	wantStatus(t, e.do(http.MethodPost, "/api/billing/checkout", `{"product":"year-pass"}`, tok2, origin), http.StatusConflict, `{"error":"contact_support"}`)
 	if logs := e.logs.String(); !strings.Contains(logs, "level=ERROR") || !strings.Contains(logs, second.String()) {
 		t.Fatalf("logs = %s, want an error naming the account", logs)
 	}

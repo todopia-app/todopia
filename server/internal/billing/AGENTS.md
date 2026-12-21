@@ -94,13 +94,13 @@
     nothing. Tests: `TestDrainCancelsCancelsImmediately`, `TestDrainCancelsDropsRefusal`,
     `TestDrainCancelsRetriesTransient` (5xx and 429).
   - **Checkout** (`checkout.go`, spec §5.5): `Offer(ctx)` → the ladder of the paid-Lifetime count (cached
-    `offerTTL` = 60 s on the clock) and Pro's display prices `ProMonthlyUSD` 5.99 / `ProYearlyUSD` 48, USD.
+    `offerTTL` = 60 s on the clock) and Pro's display prices `ProMonthlyUSD` 5.99 / `ProYearlyUSD` 48 (the subscriptions still renewing) and the year pass's `YearPassUSD` 29, USD.
     `Checkout(ctx, user, product)` → `CheckoutSession{TransactionID, ClientToken, Environment, Email}`: a Lifetime
-    account (comp or paid) is `ErrHasLifetime`; Pro while a subscription runs (or is paused) without a scheduled
-    cancel is `ErrHasSubscription` (a Lifetime is allowed: it cancels the subscription when paid); the Lifetime at
+    account (comp or paid) is `ErrHasLifetime`; `pro-monthly` / `pro-yearly` are `ErrPlanRetired` (no longer sold, ADR 0088); the year pass while a subscription runs (or is paused) without a scheduled
+    cancel is `ErrHasSubscription` (a Lifetime is allowed: it cancels the subscription when paid), while the entitlement's `access_until` is more than `passAhead` (12) months ahead `ErrPassAhead`, else at `TP_PADDLE_PRICE_YEAR_PASS`; the Lifetime at
     the ladder's price of a fresh count (non-catalog price on `LifetimeProduct`, `ErrLifetimeClosed` when sold out),
     recorded after Paddle answers in `billing_lifetime_checkout` (transaction id, account, amount, time; kept with
-    `user_id` NULL when the account is deleted), Pro at its catalog price; custom_data `{user_id, product}`; always `customer_id`: the account's remembered
+    `user_id` NULL when the account is deleted), the year pass at its catalog price; custom_data `{user_id, product}`; always `customer_id`: the account's remembered
     Paddle customer, else (`customerOf`, after the refusals) Paddle's customer of the account's own address
     (`paddle.CustomerFor`: `GET /customers?email=&status=active,archived`, an archived one unarchived by `PATCH
     /customers/{id}` and reused, else `POST /customers`, a conflict answered by a second lookup, never by parsing the
@@ -114,7 +114,8 @@
     `Cancel(ctx, user)` (Settings → Plan, `docs/specs/2026-12-05-billing-ui-polish.md`) → `CancelAtPeriodEnd` of the
     first running subscription without a scheduled cancel (`ErrNoSubscription` without one); `Resume(ctx, user)` →
     `RemoveScheduledChange` of the first running subscription with a scheduled cancel (`ErrHasLifetime` for a Lifetime
-    account: its subscription was cancelled so it is not billed twice; `ErrNoSubscription` without a running one;
+    account: its subscription was cancelled so it is not billed twice; `ErrHasPass` for an account with a paid year pass,
+    likewise; `ErrNoSubscription` without a running one;
     `ErrNotScheduled` when none has a scheduled cancel; `ErrHasSubscription` when another subscription renews or is paused —
     one bought after the cancel: `access.Compute` shows the old one's longer paid time, `renews` false, and resuming it
     would bill twice). Neither writes anything: Paddle's `subscription.updated`
