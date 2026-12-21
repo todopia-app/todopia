@@ -11,7 +11,7 @@ type Handle = NonNullable<ReturnType<typeof mountMascot3D>>;
 
 function fakeEngine(o: { software?: boolean; fail?: boolean } = {}) {
   let ready: (() => void) | undefined;
-  const handle = { hop: vi.fn(), nudge: vi.fn(), celebrate: vi.fn(), setSoundAllowed: vi.fn(), dispose: vi.fn() };
+  const handle = { hop: vi.fn(), nudge: vi.fn(), celebrate: vi.fn(), setAdoring: vi.fn(), setSoundAllowed: vi.fn(), dispose: vi.fn() };
   const mount = vi.fn((_el: HTMLElement, _theme: string | null, onReady?: () => void) => {
     ready = onReady;
     return handle as unknown as Handle;
@@ -65,6 +65,20 @@ describe("PaywallMascot", () => {
     s.component.react("nod");
     expect(e.handle.hop).toHaveBeenCalledTimes(1);
     expect(e.handle.nudge).toHaveBeenCalledTimes(1);
+  });
+
+  it("adores while asked (the buy button under the pointer or the focus), kept until it shows", async () => {
+    const e = fakeEngine();
+    const s = await render(PaywallMascot, { props: { load: e.load } });
+    await vi.waitFor(() => expect(e.mount).toHaveBeenCalled());
+    // Asked before it shows: held, then applied once it does.
+    s.component.setAdoring(true);
+    expect(e.handle.setAdoring).not.toHaveBeenCalled();
+    e.ready();
+    await frames();
+    expect(e.handle.setAdoring).toHaveBeenLastCalledWith(true);
+    s.component.setAdoring(false);
+    expect(e.handle.setAdoring).toHaveBeenLastCalledWith(false);
   });
 
   it("celebrates a purchase once it shows, and lets the engine go on unmount", async () => {

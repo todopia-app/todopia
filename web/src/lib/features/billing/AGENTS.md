@@ -40,8 +40,9 @@ paywall's and the Plan page's own flows.
   "Get 1 year — $29"), lit under the pointer (its own hover: ui Button's primary hover would turn it the theme's
   colour); "30-day money back · Nothing renews by itself"; and the maker's note (a `figure`: "I built todopia for my
   own busy days. I hope it makes yours lighter." in quotes, a sentence never broken in its middle, signed with his
-  photo `public/app/founder.webp` and "Dima"). The mascot hops when Lifetime is picked, nods for the year, hops when the
-  pointer comes onto the button (at most once a second). A scheduled cancel also gets a ghost [Resume subscription
+  photo `public/app/founder.webp` and "Dima"). The mascot hops when Lifetime is picked and nods for the year; while the
+  pointer or the focus rests on the buy button it adores (`setAdoring`: the engine's `adore`, a soft glow, sparkling
+  catchlights and a lean). A scheduled cancel also gets a ghost [Resume subscription
   instead]; no access, [Export my data]. No perks list, no tax line (Paddle's checkout shows tax), no subscription.
   **It opens at its full size**: it waits for the plans up to `SHOW_AFTER_MS` (500 ms), then shows "Loading…"; the plans
   of the last open in the page (`lastOffer`, module state) show at once while the fresh ones load, and stay when a
@@ -50,7 +51,7 @@ paywall's and the Plan page's own flows.
   engine's ready (never a picture swapped for it: that jumped); its picture framed as the 3D one is
   (`public/app/paywall-mascot-{dark,light}.webp`) shows only after `STILL_AFTER_MS` (400 ms) without it, without a GPU
   worth the name (`isSoftwareWebGL`) or when the engine fails (logged once, `console.warn`); `react("hop" | "nod")`;
-  `cheer` celebrates once shown (the welcome). **A renewing subscriber or a Lifetime account** keeps the card layout
+  `setAdoring(on)`, kept until it shows; `cheer` celebrates once shown (the welcome). **A renewing subscriber or a Lifetime account** keeps the card layout
   (a `Dialog` titled "Keep planning with todopia", or "Your plan" for a Lifetime account): the Founding Lifetime card
   (`[data-plan="lifetime"]`, "Lifetime Pro", its price "once", a seat bar once this tier has a sale, "N seats left at
   this price, then $X", [Keep todopia forever — $N]; closed: "Lifetime Pro is closed: all its seats are taken.") beside
