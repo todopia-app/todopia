@@ -28,6 +28,13 @@ export interface PlanCard {
 /** "5 Jan 2027" in the user's locale (its order of day and month). */
 export const dateOf = (ms: number): string => new Date(ms).toLocaleDateString(undefined, { day: "numeric", month: "short", year: "numeric" });
 
+/** When a year starting at `fromMs` ends, as the paywall names it: "Dec 2027" (pay once, ADR 0088). */
+export function yearEndOf(fromMs: number): string {
+  const end = new Date(fromMs);
+  end.setFullYear(end.getFullYear() + 1);
+  return end.toLocaleDateString("en-US", { month: "short", year: "numeric" });
+}
+
 /** Yearly's saving over twelve months of monthly, "33%", from the offer. */
 export function yearlySaving(offer: Offer | null): string | null {
   if (!offer || offer.pro.monthly <= 0) return null;

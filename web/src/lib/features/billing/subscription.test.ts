@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import type { Offer } from "../../billing/api";
 import { Plan, type Access } from "../../sync";
-import { dateOf, planCard, yearlySaving } from "./subscription";
+import { dateOf, planCard, yearEndOf, yearlySaving } from "./subscription";
 
 // Settings → Plan's card per state (billing UI polish): the words, the date (`accessUntil`) and what each state offers.
 
@@ -95,5 +95,12 @@ describe("yearlySaving", () => {
     expect(yearlySaving(OFFER)).toBe("33%");
     expect(yearlySaving(null)).toBeNull();
     expect(yearlySaving({ ...OFFER, pro: { monthly: 4, yearly: 48 } })).toBeNull();
+  });
+});
+
+describe("yearEndOf", () => {
+  it("names the month and year a year later, as the paywall's year tile says it", () => {
+    expect(yearEndOf(Date.UTC(2026, 11, 21, 12))).toBe("Dec 2027");
+    expect(yearEndOf(Date.UTC(2027, 0, 15, 12))).toBe("Jan 2028");
   });
 });

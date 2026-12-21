@@ -20,7 +20,7 @@
   import { Plan, type Access } from "../../sync";
   import { Button, Dialog, Icon, IconButton } from "../../ui";
   import { isPro, money, paidAccess } from "./plan-text";
-  import { dateOf, yearlySaving } from "./subscription";
+  import { yearEndOf, yearlySaving } from "./subscription";
   import PaywallMascot from "./PaywallMascot.svelte";
   import SwitchConfirm from "./SwitchConfirm.svelte";
 
@@ -311,12 +311,7 @@
   let mascot = $state<{ react(kind: "hop" | "nod"): void; setAdoring(adoring: boolean): void }>();
   /** When a year bought now ends, "Dec 2027": it starts where the access paid for ends (a scheduled cancel's period, a
    *  running pass), else today (ADR 0088). */
-  const yearEnd = $derived.by(() => {
-    const paidAhead = (scheduled || a.plan === Plan.YEAR_PASS) && a.canEdit && a.accessUntilMs !== null ? a.accessUntilMs : Date.now();
-    const end = new Date(paidAhead);
-    end.setFullYear(end.getFullYear() + 1);
-    return end.toLocaleDateString("en-US", { month: "short", year: "numeric" });
-  });
+  const yearEnd = $derived(yearEndOf((scheduled || a.plan === Plan.YEAR_PASS) && a.canEdit && a.accessUntilMs !== null ? a.accessUntilMs : Date.now()));
   /** What the person picked; the choice shown is the year whenever the Lifetime is closed (fresh plans can reopen it:
    *  a remembered closed ladder never sticks). */
   let picked = $state<Product>("lifetime");
@@ -360,13 +355,13 @@
             <button type="button" role="radio" aria-checked={choice === "lifetime"} class="opt" data-plan="lifetime" onclick={() => pick("lifetime")}>
               <span class="what"><span class="name">Lifetime <span class="pill">Best value</span></span><span class="note">{l.left} left at this price{#if l.next !== null}<br />then {money(l.next)}{/if}</span></span>
               <span class="amt">{money(l.price)}</span>
-              <span class="check" aria-hidden="true"><Icon name="check" size={12} /></span>
+              <span class="dot" aria-hidden="true"><Icon name="check" size={12} /></span>
             </button>
           {/if}
           <button type="button" role="radio" aria-checked={choice === "year-pass"} class="opt" data-plan="year-pass" onclick={() => pick("year-pass")}>
             <span class="what"><span class="name">1 year</span><span class="note">Pro until {yearEnd}<br />then decide again</span></span>
             <span class="amt">{money(offer.pass.usd)}</span>
-            <span class="check" aria-hidden="true"><Icon name="check" size={12} /></span>
+            <span class="dot" aria-hidden="true"><Icon name="check" size={12} /></span>
           </button>
         </div>
         <!-- svelte-ignore a11y_no_static_element_interactions -->
@@ -385,7 +380,7 @@
         <p class="assure">30-day money back · Nothing renews by itself</p>
         <figure class="maker">
           <blockquote><span>I built todopia for my own busy days.</span> <span>I hope it makes yours lighter.</span></blockquote>
-          <figcaption><img src="/app/founder.webp" alt="" width="22" height="22" />Dima</figcaption>
+          <figcaption><img class="avatar" src="/app/founder.webp" alt="" width="22" height="22" />Dima</figcaption>
         </figure>
       {:else if offerFailed}
         <p class="message" role="alert">Plans need a connection.</p>
@@ -540,7 +535,7 @@
     left: 50%;
     translate: -50% -50%;
     padding: 2px var(--space-2);
-    border-radius: var(--radius-full);
+    border-radius: var(--radius-control);
     background: linear-gradient(oklch(0.73 0.16 155), oklch(0.65 0.165 155));
     color: oklch(0.15 0.03 155);
     font-size: var(--text-11);
@@ -649,7 +644,7 @@
     left: 50%;
     translate: -50% -50%;
     padding: 3px 9px;
-    border-radius: var(--radius-full);
+    border-radius: var(--radius-control);
     background: oklch(0.72 0.16 155);
     color: oklch(0.17 0.03 155);
     font-size: 10px;
@@ -659,7 +654,7 @@
     text-transform: uppercase;
     white-space: nowrap;
   }
-  .check {
+  .dot {
     position: absolute;
     top: 12px;
     right: 12px;
@@ -675,14 +670,14 @@
       background-color 160ms ease,
       box-shadow 160ms ease;
   }
-  .opt[aria-checked="true"] .check {
+  .opt[aria-checked="true"] .dot {
     box-shadow: none;
     background: oklch(0.72 0.16 155);
     color: oklch(0.17 0.03 155);
   }
   @media (prefers-reduced-motion: reduce) {
     .opt,
-    .check {
+    .dot {
       transition: none;
     }
   }
@@ -732,7 +727,7 @@
     font-size: var(--text-12);
     color: var(--muted-foreground);
   }
-  .maker img {
+  .avatar {
     flex: none;
     width: 22px;
     height: 22px;
