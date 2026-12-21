@@ -185,6 +185,7 @@
   <span class="check">
     <Checkbox
       checked={item.done || item.wontDo}
+      tone={look.cover ? undefined : look.tone}
       mark={item.wontDo ? "cross" : "check"}
       flash={item.done && celebrating(item.task)}
       tabindex={-1}
@@ -363,13 +364,15 @@
     --ring: var(--card-ring);
     --selection-ring: var(--card-selection);
     --input: transparent;
-    --tone: color-mix(in oklch, var(--card-accent, var(--edge)) 42%, transparent);
-    --tone-hover: var(--card-accent, var(--edge));
+    --tone: color-mix(in oklch, var(--card-text) 22%, transparent);
+    --tone-hover: color-mix(in oklch, var(--card-text) 55%, transparent);
+    /* The completion's rays in the list's colour (the grey box would make them faint); a priority's box gives its own. */
+    --ray: var(--card-accent, var(--edge));
     --time-color: color-mix(in oklch, var(--card-text) 68%, transparent);
   }
   @media (hover: hover) and (pointer: fine) {
     .card:not(.cover):hover {
-      --tone: color-mix(in oklch, var(--card-accent, var(--edge)) 70%, transparent);
+      --tone: color-mix(in oklch, var(--card-text) 32%, transparent);
       background: color-mix(in oklch, var(--card-text) 5%, var(--surface));
       box-shadow: var(--shadow-sm);
     }

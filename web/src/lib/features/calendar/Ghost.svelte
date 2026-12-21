@@ -132,7 +132,7 @@
     style:--hue-surface="var(--pop-{hue}-card)"
     style:--hue-edge="var(--pop-{hue}-ink)"
   >
-    <span class="check" aria-hidden="true"><span class="box"></span></span>
+    <span class="check" aria-hidden="true"><span class="box" style:--box-tone={ghost.tone ? `color-mix(in oklch, var(--pop-${ghost.tone}-ink) 65%, transparent)` : undefined}></span></span>
     {#if times}
       <span class="text">
         {#if ghost.title}<span class="title" data-task-title>{ghost.title}</span>
@@ -341,7 +341,7 @@
     box-sizing: border-box;
     width: 0.875rem;
     height: 0.875rem;
-    border: 1.25px solid color-mix(in oklch, var(--card-accent, var(--edge)) 42%, transparent);
+    border: 1.25px solid var(--box-tone, color-mix(in oklch, var(--card-text) 22%, transparent));
     border-radius: calc(var(--radius-check) * 0.75);
     background: transparent;
   }

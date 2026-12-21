@@ -42,17 +42,22 @@ const MINUTE_MS = 60_000;
  * How a task's card or bar looks: its title ("Untitled task" when empty, as in every label), its
  * list's hue (a list without a colour, the Inbox by default, is `neutral`) and whether it is a
  * repeating series (the repeat icon, A11; a done copy or a completed series is not) and its cover
- * (task cover spec §6.3: a series' occurrences show the series'; `shownCover`: the task's own photo, else its list's, list covers spec §4.3). Read per card, so a rename, a
- * recolour or a new cover re-renders that card alone.
+ * (task cover spec §6.3: a series' occurrences show the series'; `shownCover`: the task's own photo, else its list's, list covers spec §4.3), and its
+ * priority's tone (the checkbox's border, as in the sidebar: High red, Medium amber, Low blue; None none, the box's quiet grey). Read per card, so a
+ * rename, a recolour, a new cover or a new priority re-renders that card alone.
  */
-export function lookOf(engine: SyncEngine, id: string): { title: string; hue: Hue; repeats: boolean; cover: TaskCover | undefined } {
+export function lookOf(engine: SyncEngine, id: string): { title: string; hue: Hue; repeats: boolean; cover: TaskCover | undefined; tone: PriorityTone | undefined } {
   const task = engine.tasks.get(id);
   const clean = task ? plainTitle(task.title) : "";
   const title = clean.trim() !== "" ? clean : "Untitled task";
   const repeats = task !== undefined && task.rrule !== "" && seriesOf(task) !== undefined;
   const list = task ? engine.lists.get(task.listId) : undefined;
-  return { title, hue: hueOf(list?.color ?? ""), repeats, cover: task ? shownCover(task, list) : undefined };
+  return { title, hue: hueOf(list?.color ?? ""), repeats, cover: task ? shownCover(task, list) : undefined, tone: task ? PRIORITY_TONE[task.priority] : undefined };
 }
+
+/** A priority's tone (`ui/Checkbox`'s `tone`): High red, Medium amber, Low blue; None has none. */
+export type PriorityTone = "red" | "amber" | "blue";
+const PRIORITY_TONE: Partial<Record<number, PriorityTone>> = { 3: "red", 2: "amber", 1: "blue" };
 
 /** What a card's goal mark draws (goals spec §6.7): the live goal's id, title, hue, the target's compact value and how far it is. */
 export interface GoalMark {

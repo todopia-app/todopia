@@ -347,7 +347,7 @@
     box-sizing: border-box;
     width: 0.875rem;
     height: 0.875rem;
-    border: 1.25px solid color-mix(in oklch, var(--card-accent, var(--hue-edge)) 42%, transparent);
+    border: 1.25px solid color-mix(in oklch, var(--card-text) 22%, transparent);
     border-radius: calc(var(--radius-check) * 0.75);
     background: transparent;
   }

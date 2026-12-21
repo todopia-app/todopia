@@ -328,6 +328,16 @@ describe("lookOf", () => {
     expect(lookOf(engine, "a").hue).toBe("neutral");
   });
 
+  it("carries the priority's tone (the checkbox's border): High red, Medium amber, Low blue, None none", () => {
+    const engine = fakeEngine({
+      reactive: true,
+      tasks: [task("h", { priority: 3 }), task("m", { priority: 2 }), task("l", { priority: 1 }), task("n", { priority: 0 })],
+    });
+    expect(["h", "m", "l", "n"].map((id) => lookOf(engine, id).tone)).toEqual(["red", "amber", "blue", undefined]);
+    engine.tasks.set("n", task("n", { priority: 3 }));
+    expect(lookOf(engine, "n").tone).toBe("red");
+  });
+
   it("repeats for a live series only, not for a done one or a plain task", () => {
     const engine = fakeEngine({
       reactive: true,

@@ -40,7 +40,7 @@
 <script lang="ts">
   // `label` is the accessible name only (a task row shows its own title next to the box).
   // Controlled: the box always shows `checked`, so a refused change snaps back. `tone` colours the
-  // unchecked border (a priority); the checked box is always the primary fill. `mark="cross"` (a won't-do task, Won't do
+  // unchecked border (a priority: softened to 65% at rest, full on hover); the checked box is always the primary fill. `mark="cross"` (a won't-do task, Won't do
   // 2026-11-22, spec §5.4): checked, the box keeps its resting surface and corner and shows a ✕ in the muted ink, drawn in
   // the check's place (so it takes every shape a theme gives the box); it never plays the completion moment.
   import { untrack } from "svelte";
@@ -145,7 +145,7 @@
 
 <!-- A label, so a press on the extended touch area (see `.box::before`) reaches the input. The rays
      exist only while completing (no DOM at rest); `flash` holds the fill on a box that is unchecked. -->
-<label bind:this={box} class="box" class:completing class:own={moment !== "rays"} class:flash={completing && !checked} style:--tone={tone ? `var(--pop-${tone}-ink)` : undefined}>
+<label bind:this={box} class="box" class:completing class:own={moment !== "rays"} class:flash={completing && !checked} style:--tone={tone ? `color-mix(in oklch, var(--pop-${tone}-ink) 65%, transparent)` : undefined} style:--tone-hover={tone ? `var(--pop-${tone}-ink)` : undefined} style:--ray={tone ? `var(--pop-${tone}-ink)` : undefined}>
   <input type="checkbox" class="check" aria-label={label} {checked} {tabindex} data-mark={mark} onchange={onChange} />
   <svg class="mark" class:cross={mark === "cross"} viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
     {#if mark === "cross"}<path d="M17 7 7 17M7 7l10 10" />{:else}<polyline points="20 6 9 17 4 12" pathLength="1" />{/if}
@@ -256,7 +256,8 @@
     height: 6px;
     margin: -3px 0 0 -1px;
     border-radius: 2px;
-    background: var(--tone, var(--primary));
+    /* A priority's full ink (`--ray`, set with `tone`; a surface may give its own), else the border's tone. */
+    background: var(--ray, var(--tone, var(--primary)));
     opacity: 0;
   }
   .ray.alt {

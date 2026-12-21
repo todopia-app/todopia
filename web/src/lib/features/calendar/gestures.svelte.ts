@@ -31,7 +31,7 @@ import type { SyncEngine, Task } from "../../sync";
 import { swallowNextClick, type DropZone, type DropZones } from "../../widgets";
 import type { BandEnv, BandHit, BandSession, BandView, Box } from "./band";
 import { loadBand, loadedBand } from "./band-chunk";
-import { HEADER_PAD, LANE_PX, lookOf, type CalendarHeader } from "./calendar-state.svelte";
+import { HEADER_PAD, LANE_PX, lookOf, type CalendarHeader, type PriorityTone } from "./calendar-state.svelte";
 import { loadedDraft } from "./draft-chunk";
 import type RibbonComponent from "./Ribbon.svelte";
 import type { RibbonPoint } from "./Ribbon.svelte";
@@ -137,6 +137,8 @@ export interface GhostState {
   /** False while the current proposal is `none` (drawn as "not allowed"; a drop does nothing). */
   allowed: boolean;
   hue: Hue;
+  /** The task's priority tone (the checkbox's border, as the card's), none for a create or no priority. */
+  tone?: PriorityTone;
   /** The task's title ("" for a create). */
   title: string;
   /** The ribbon's geometry this frame: the moving ghost is placed by `transform` in px from it (ruling R4), a minute's y on the axis shown. */
@@ -319,7 +321,7 @@ interface TaskSession extends SessionBase {
   task: Task | undefined;
   snap: boolean;
   copy?: boolean;
-  look: { hue: Hue; title: string };
+  look: { hue: Hue; title: string; tone?: PriorityTone };
   /** The last allowed proposal (what the ghost draws). */
   shown: Shown | undefined;
   allowed: boolean;
@@ -829,6 +831,7 @@ export function createGestures(o: GestureOptions): GestureController & { attach(
       proposal: s.shown,
       allowed: s.allowed,
       hue: s.look.hue,
+      tone: s.look.tone,
       title: s.look.title,
       geo: { origin: g.origin, colW: g.colW, pxPerMin: g.pxPerMin, axis: g.axis },
       count: s.count !== undefined && s.count > 1 ? s.count : undefined,
