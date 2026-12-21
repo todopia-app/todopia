@@ -1,12 +1,12 @@
-// The live founding block (billing spec §5.5, §5.7): on load the landing asks the server for the offer
-// (`GET /api/billing/offer`) and fills its `data-founding` fields, the seat bar, the chart and the founders line from
+// The live Lifetime price (billing spec §5.5, §5.7; pay once, ADR 0088): on load the landing asks the server for the
+// offer (`GET /api/billing/offer`) and fills its `data-founding` fields (the price, the next price, the seats left) from
 // the founders sold, through the ladder's own functions (`founding-ladder.ts`). The markup carries the launch state,
 // and it stays when the server does not answer within 2 s, answers an error, or has billing off (a self-hosted server
 // answers 404). Checkout charges the server's price, never the page's: the page shows the server's numbers even when
 // they disagree with the ladder (with a warning); only a malformed body keeps the markup. Independent of the other
 // landing scripts.
 
-import { foundingText, LADDER, ladderBars, ladderState, type BarKind, type FoundingField, type LadderState } from "./founding-ladder";
+import { foundingText, LADDER, ladderState, type FoundingField, type LadderState } from "./founding-ladder";
 
 export const OFFER_URL = "/api/billing/offer";
 export const OFFER_TIMEOUT_MS = 2000;
@@ -69,42 +69,23 @@ export function stateOf(offer: Offer): LadderState {
   return state;
 }
 
-const LABEL: Record<BarKind, string> = { gone: "Gone", now: "Now", next: "Next", later: "Later", last: "Last" };
-
 export interface FoundingView {
   closed: boolean;
-  /** At the cap there is no next price and the seat bar (one tier of seats) does not apply. */
+  /** At the cap there is no next price. */
   atCap: boolean;
   text: Record<FoundingField, string>;
-  bars: { price: number; kind: BarKind; label: string }[];
-  /** Seats of this tier sold: the seat bar's filled segments. */
-  sold: number;
-  /** The founders line once there are founders; null keeps the markup's "Be one of the first 25." */
-  why: string | null;
 }
 
 /** Everything the page shows for a state. */
 export function foundingView(state: LadderState): FoundingView {
-  const text = foundingText(state);
-  const atCap = state.next === null;
-  const perTier = Number(text["per-tier"]);
-  const founders = `${state.founders} founder${state.founders === 1 ? "" : "s"} so far.`;
-  return {
-    closed: state.closed,
-    atCap,
-    text,
-    bars: ladderBars(state).map((b) => ({ ...b, label: LABEL[b.kind] })),
-    sold: atCap ? 0 : Math.min(perTier, Math.max(0, perTier - state.left)),
-    why: state.founders === 0 ? null : atCap ? founders : `${founders} Nobody after you gets ${text.price}.`,
-  };
+  return { closed: state.closed, atCap: state.next === null, text: foundingText(state) };
 }
 
-/** Writes a view into the page. */
+/** Writes a view into the page: once the 500 are gone, Lifetime (`[data-founding-offer]`) hides and the year stands alone. */
 export function fillFounding(doc: Document, view: FoundingView): void {
   const all = (selector: string) => [...doc.querySelectorAll<HTMLElement>(selector)];
   if (view.closed) {
     for (const el of all("[data-founding-offer]")) el.hidden = true;
-    for (const el of all("[data-founding-closed]")) el.hidden = false;
     return;
   }
   for (const el of all("[data-founding]")) {
@@ -112,21 +93,6 @@ export function fillFounding(doc: Document, view: FoundingView): void {
     if (field in view.text) el.textContent = view.text[field];
   }
   for (const el of all("[data-founding-next-only]")) el.hidden = view.atCap;
-  for (const bar of all("[data-founding-seats]")) {
-    bar.hidden = view.atCap;
-    [...bar.children].forEach((seat, i) => seat.toggleAttribute("data-sold", i < view.sold));
-  }
-  all("[data-founding-bar]").forEach((li, i) => {
-    const bar = view.bars[i];
-    if (!bar) return;
-    li.dataset.price = String(bar.price);
-    li.dataset.kind = bar.kind;
-    const price = li.querySelector(".tier-price");
-    const label = li.querySelector(".tier-label");
-    if (price) price.textContent = `$${bar.price}`;
-    if (label) label.textContent = bar.label;
-  });
-  if (view.why !== null) for (const el of all("[data-founding-why]")) el.textContent = view.why;
 }
 
 /** Loads the offer and fills the page; never rejects: a render error is reported and the markup stays. */

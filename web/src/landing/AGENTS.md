@@ -85,7 +85,7 @@ Import from TickTick. Below the hero (v2 redesign, `docs/specs/2026-12-17-landin
 The hero's demo is one window (owner 2026-12-19, in place of an idle demo and a Features section below): `[data-features]`, nine tabs (Plan, Goals, Shortcuts, Covers, Weather, Tasks, Google Calendar, TickTick import, Todoist import, each with a line icon of the app's own set; Plan first, owner 2026-12-20: it shows what the h1 says, a task from the list onto the calendar; Google Calendar, TickTick and Todoist wear their own marks in the row's one colour (owner 2026-12-20); an import is the real Settings → Import over an empty account, its answers the scene's: the preview counts exactly the tasks that then arrive, and a file of the visitor's own is refused, never pretended read) over the real app, live, never a video or a drawing (owner), the caption under it. One idea a scene, 8 to 12 s, all nine in about 90 s (owner 2026-12-19); a scene makes no sound. Each tab frames `/app/demo#scene=<id>` (`src/app/demo/scenes/`), whose scene plays itself with a drawn pointer and keys; `features.ts` loads the next frame behind the one on the stage while that one ends (`closing`), so it is there the moment the light that fills the tab reaches its end (`SCENES`' times; owner 2026-12-19: no pause between scenes), tells it to `play` and hears `ready`, `done`, `look` (a phone shows a part of the 1200 px app and follows), `zoom` (the camera comes close to what the scene points at, after Screen Studio: one CSS transition of the frame's transform, so it stays sharp at 60 fps; the calendar's edges land on whole device pixels, or the cards under its sticky rows show as a line), `step` (which part of the caption is lit: each caption names the scene's steps in order, a phone shows one at a time) and `key` (a key pressed while a scene holds the focus is the page's). A playing app looks like a video, so until it is the visitor's it says it is none (owner 2026-12-20, in place of the hand-written "Try it live"): a white pill on the window's lower edge (`.demo-try`; the cover's words on a touch screen) and "Click to try" beside their pointer over it (`.demo-hand`, from the scene's `hand`); `.show.taken` hides them. The scenes start once a quarter of the window is seen (a laptop's first screen shows that much) and go on by themselves. A visitor who scrolls to the demo and slows down is carried until the tabs, the window and the caption stand in the middle of the screen (`settle.ts`, owner 2026-12-19): only ever on in the direction of their scroll, giving way to the next wheel, touch or key; not with reduced motion. Every glide the page makes to the demo is that one (`settle.go`: a picked tab, a theme's click, a press), so a scroll of the visitor's own always wins, and a lost frame slows it instead of making it jump. A theme's click gives the app the keyboard, never the wheel: that takes a press in it. Building a theme's mascot can hold a frame, so the hero's (out of sight) and the app's (`data-moving` on the frame, read by `AppMascot`) wait until the page has stood still (`still.ts`). A picked tab plays at once and the show goes on from it, its tab filling as any (owner 2026-12-20), and the page glides until the tabs, the window and the caption are in view (`reveal.ts`) with the bezel lit. Until the first frame is there its picture stands in its place, pixel for pixel (`.demo-poster`, owner 2026-12-20: `demo-{light,dark}{,-phone}.webp`, recorded by `landing-media.mjs poster` without what the visitor's clock says, the dates and the now line); record it again when the demo's tasks or the app's look change. Only a press takes the app (owner 2026-12-19; a sideways wheel used to): it stops the scene and works at once: from then on it is an ordinary demo (`demo-frame.ts`), until a tab is picked, and the caption gives way to "It's yours now" with Start free, the one button on the screen at the demo (its halo swells twice after the third press in the demo, once a visit); a theme's swatch does the same, and later scenes play in that theme. The frame on the stage is named `demo` (the swatches' `target`). A phone sees `demo-*-phone.webp` until the window is nearly seen and the page has loaded, then the app under its cover. Reduced motion: nothing plays. The top bar scrolls away with the hero, so the window is as tall as the screen allows (`--width` of `.demo-stage`), and comes back below the demo as a 56 px strip (`.top-demo.back`, owner 2026-12-19).
 1. `#assistant` — the AI block (owner 2026-12-20, in place of `#features`, a list nobody would read; its features are the FAQ's "What else can todopia do?"): a request from life typed in a chat and the real app beside it doing it, in the season's theme (`season.ts` `seasonOf`, as the hero's demo: Christmas in winter; owner 2026-12-20, OLED before), the chat beside it in the app's colours (`.ask.dressed`, read from the app's own tokens once its sheet is there), until the visitor picks a theme under the hero. `assistant.ts` drives the demo's `assistant` scene: `{ask: <id>}` / `{ask: null}` go in, `did` (one change, as its card says it) and `done` come back. The requests and answers are the page's text (`[data-ask]`), the changes are `ASKS` in `src/app/demo/scenes/assistant.ts`; a new request needs both, under one id. "Set a goal" makes a goal (`GOAL`), opens its page at once, and its steps, with their subtasks, come in on it one by one, then glide to their days on the calendar: the tools `manage_goals` and `create_tasks` do the same (owner 2026-12-20). They go on by themselves until one is picked, taken back or the app is pressed, which makes it the visitor's (`demo-frame.ts`; the owner took an untouchable app for a video); a request picked after that loads a fresh app. It starts on an empty week, the lists at their narrowest beside it holding the Inbox alone (owner 2026-12-20: every task is the assistant's, so it shows at once); a list a request needs is made first, as `manage_lists` does. The four requests only create: Empty your head, Set a goal, Plan my week, Before a trip (Sick day went: it moved tasks an empty week has not). It shows only what an assistant can do: no import, no Google Calendar events (MCP R49: it does not see them, so the scene has none). The app loads a screen ahead. On a phone: request, calendar, answer, one screen high. Under it the assistants' logos, bare and large, float in a loose cloud about a live 3D mascot, each bobbing on its own (`orbit.ts`, the places `orbit-place.ts`; owner 2026-12-20 picked it from a ring, two rings and tiles: the block takes the eye): they stand in their places from the start and move while any of it shows (owner 2026-12-20: a burst out of the mascot with its leap read as a slow load), slow under the pointer and still on a logo or the focus; each links to its own steps on /ai (`/ai#assistant-<key>`, which `ai.ts` opens with the tile in view). Without the script they are a row; with reduced motion they stand still; without a GPU the mascot is its picture. The mascot takes the theme picked under the hero.
 2. `#themes` — phones only (below 768 px): 6 theme video tiles, each opening `/app/demo#theme=<id>`. From 768 px up the themes are the swatches under the demo, with their own eyebrow and h2 (`.swatches-head`, owner 2026-12-19).
-3. `#trust` — "Switching · Bring everything" (owner 2026-12-21): two import cards in a row, TickTick (`#import`) and Todoist. Each shows the app's mark and todopia's, big, with dots in the app's colour running from one to the other (still under reduced motion), one line ("Drop one file. One-click undo."), what comes along as chips with a check, and one Import button. No task counts or timings (a number for engineers, not for someone moving in) and no comparison link on a card (one action per card). Under them one quiet line: Nothing is deleted · No ads, no trackers · Open source (GitHub) · Compare apps → (`/alternatives`). Then the maker's note, hand-written. Self-host is not sold here (owner 2026-12-20: the landing sells the cloud): it lives in the FAQ, the footer (GitHub's `selfhost/`) and the README.
+3. `#trust` — "Switching · Bring everything" (owner 2026-12-21): two import cards in a row, TickTick (`#import`) and Todoist. Each shows the app's mark and todopia's, big, with dots in the app's colour running from one to the other (still under reduced motion), one line ("Drop one file. One-click undo."), what comes along as chips with a check, and one Import button. No task counts or timings (a number for engineers, not for someone moving in) and no comparison link on a card (one action per card). Under them one quiet line: Nothing is deleted · No ads, no trackers · Open source (GitHub) · Compare apps → (`/alternatives`). Then the maker's note, hand-written, under his photo (`public/landing/founder.webp`, a 72 px circle; owner 2026-12-21). Self-host is not sold here (owner 2026-12-20: the landing sells the cloud): it lives in the FAQ, the footer (GitHub's `selfhost/`) and the README.
 Then `#pricing` (founding ladder + trial/Pro), the expanded 16-item AEO FAQ (`<details>` with `::details-content` animation, synced 1:1 with `FAQPage` JSON-LD alongside `SoftwareApplication` `license`/`codeRepository`/`featureList`), `.end` closing CTA, and a 4-column SEO `footer` (`.site-footer-grid`) linking `/ai`, `/alternatives`, `/vs/*`, GitHub, and legal pages (compare/legal/ai pages keep the single-row `body > footer`).
 
 ## Owner's rules (2026-11-24)
@@ -132,54 +132,53 @@ page stays short). The head's structured data (`application/ld+json`) repeats th
 landing e2e compares them. Every answer is a fact that ships; the [agent] promises that bind billing (money back, the launch
 price) are listed in the spec's "selling pass" for the owner.
 
-## Pricing (billing spec `docs/specs/2026-12-04-billing-design.md` §5.5, §5.7)
+## Pricing (billing spec `docs/specs/2026-12-04-billing-design.md` §5.5, §5.7; pay once, ADR 0088, `docs/specs/2026-12-21-pay-once-pricing-design.md` §8)
 
-- **No free plan.** Every account starts with a **14-day trial, everything included, no card**; the hero and the closing
-  line promise "Free for 14 days, no card.", the meta descriptions "Try it free for 14 days, no card.". After the trial
-  nothing is deleted: tasks stay readable and exportable, editing pauses until a plan is chosen (the note under the
-  plans, the trust fact "Nothing is deleted", the FAQ). "Free forever" and "The free plan never loses a feature" are gone.
-- **Pro: $48 a year ($4 a month) or $5.99 a month**, sold as cloud convenience, never themes: sync on every device,
-  push reminders, Google Calendar, photo covers, 10 GB for files, nightly backups (kept 30 days: `deploy/backup.sh`),
-  every future update ("Everything in Pro, forever"). **Only what ships gets a tick** (owner 2026-12-09): the Android
-  and iOS apps sit under it in `.founding-soon` (an open mark, the state muted: "in closed testing, public in late
-  December", "after Android"), included when they ship; the FAQ's phone answer and the Pro yearly offer's description
-  say the same. When an app goes public, it moves up into the ticked list, and the FAQ and the description change
-  with it (`founding-markup.test.ts` holds the ticked list to no app). The app's paywall (`features/billing/Perks.svelte`)
-  follows the same rule. Under the plans: "Prices in USD. Sales tax is added at checkout where it applies." Self-host is not
-  mentioned until the open-source release ships its page.
-- **Lifetime Pro, a price ladder** (`docs/specs/2026-12-01-founding-ladder-design.md`; shown as "Lifetime Pro" since
-  2026-12-01, owner: no "Founding" in the name; the code keeps its `founding` identifiers): $49, +$10 every 25 sales,
-  capped at $149, 500 founders, then closed (the section keeps the trial and Pro row). No timer, no date. The hero's pill
-  (`.offer-pill`, "Lifetime Pro $49 · 25 left", an outlined button beside the hero's one, owner 2026-12-20: it names the offer)
-  links to `#pricing`, which leads with the founding card (price, next
-  price, a seat bar of 25, a chart of seven tiers, "Get lifetime — $49", the refund box), "Everything in Pro, forever"
-  and "The maths" (competitors' yearly prices × 5, re-checked before launch; Dec 2026: TickTick $49.99, Todoist $60;
-  todopia Pro yearly $240); the trial ([Start free trial]) and Pro ([Get Pro], "or $5.99 monthly") in a row under it.
-  - **The markup** carries the launch state (no sales) in `data-founding="price | next | left | of | per-tier | step"`
-    fields (`of`: the seats at this price, a tier or at the cap all of the cap's seats), `[data-founding-bar]`
-    (`data-price`, `data-kind`, `.tier-price`, `.tier-label`), `[data-founding-seats]` (sold segments `data-sold`) and
-    `[data-founding-why]` ("Be one of the first 25."); every phrase holding `next` sits in `[data-founding-next-only]`;
-    the pill, the section's eyebrow and h2 and `.founding-offer` carry `data-founding-offer`; the closed state's h2 waits
-    `hidden` with `data-founding-closed`. `founding-markup.test.ts` holds all of it to `ladderState(0)`, the copy to the
-    billing spec, the structured data's offers (Pro yearly 48, Pro monthly 5.99, the lifetime `AggregateOffer` to
-    `LADDER`, no free offer), and the FAQ and offer description to `LADDER`'s numbers. `LADDER` itself is checked
-    (`capTierOf`): a cap on a step, at least seven tiers, more seats than reach the cap.
+- **No free plan, no subscription.** Every account starts with a **14-day trial, everything included, no card**; the
+  hero and the closing line promise "Free for 14 days, no card.", the meta descriptions "Try it free for 14 days, no
+  card.". Then the person **pays once**: **a year for $29** (`?plan=year-pass`, nothing renews) or **Lifetime Pro** on the
+  ladder below. After the trial nothing is deleted: tasks stay readable and exportable, editing pauses until a plan is
+  chosen (the trust fact "Nothing is deleted", the FAQ). "Free forever" and "The free plan never loses a feature" are gone.
+- **The block (owner 2026-12-21, a design round on localhost):** the eyebrow "Pricing", "Free for 14 days. Then pay
+  once.", the lead "Enough time to feel your days get lighter. No card, no subscription."; the season's live mascot under
+  it (`pricing-mascot.ts`); then one panel (`.pay`): "Everything included" on the left (`.pay-list`: short lines, ticks),
+  the year card (`.pay-card`, "$29", "One-time payment. No subscription.", [Get 1 year]) and Lifetime (`.pay-best`, lifted
+  a little and lit, "Best value" an outlined pill on its top edge so the one solid green is its button, the live price,
+  "25 left at this price / then $59", [Get Lifetime] in the paywall's green). Both cards' content groups are one height,
+  so the two buttons stand on one line; "30-day money back" under each. Under the panel the free start is a line: "Not
+  sure yet? Start free for 14 days, no card." The currency and the sales tax are said in the FAQ's free-plan answer.
+- **Only what ships gets a tick** (owner 2026-12-09): the Android and iOS apps are the list's last line, `.pay-soon` (an
+  open mark, muted, a "soon" pill), included when they ship; the FAQ's phone answer and the year offer's description say
+  the same. When an app goes public, it becomes a ticked line, and the FAQ and the description change with it
+  (`founding-markup.test.ts` holds the ticked lines to no app). The app's paywall follows the same rule.
+- **The mascot (`pricing-mascot.ts`):** the hero's engine, small (compact), silent, built ahead in an idle moment like
+  the AI block's; it wears the season's theme (`season.ts`; the theme picked under the hero once picked), loaded before it
+  is mounted so it never comes in plain and changes with the engine's turn; until it is ready its picture is the season's
+  too (`public/landing/mascot-season-*.webp`, rendered on `icon-stage.html` in compact mode in the frame of
+  `mascot-dark.webp`). It watches the pointer and adores while the pointer or the focus is on [Get Lifetime]
+  (`setAdoring`, as the paywall). No leap on sight (owner: removed).
+- **Lifetime Pro, a price ladder** (`docs/specs/2026-12-01-founding-ladder-design.md`; "Lifetime Pro" since 2026-12-01,
+  the code keeps its `founding` identifiers): $49, +$10 every 25 sales, capped at $149, 500 founders, then closed: the
+  Lifetime card hides and the year stands beside what is included (`.pay:has(> .pay-best[hidden])`). No timer, no date.
+  The hero's pill (`.offer-pill`, "Lifetime Pro $49 · 25 left", owner 2026-12-20) links to `#pricing`.
+  - **The markup** carries the launch state (no sales) in `data-founding="price | next | left"` fields; every phrase
+    holding `next` sits in `[data-founding-next-only]`; the pill and the Lifetime card carry `data-founding-offer`.
+    `founding-markup.test.ts` holds it to `ladderState(0)`, the copy, the CTAs (`?plan=year-pass`, `?plan=lifetime`, no
+    `pro-*`), the structured data's offers (the year `Offer` at 29, the lifetime `AggregateOffer` to `LADDER`, no free
+    offer), and the FAQ and offer description to `LADDER`'s numbers. `LADDER` itself is checked (`capTierOf`); its seven
+    bars (`ladderBars`) are no longer drawn but stay in the shared corpus with the Go port.
   - **Live (`founding-live.ts`):** on load `GET /api/billing/offer` (ruling R1: `{lifetime: {open, price, next, left,
-    founders}, pro: {monthly, yearly}, currency}`) with a 2 s timeout; `stateOf` takes `open` / `price` / `next` /
-    `left` from the server (checkout charges the server's price), the chart's tier from that price on the ladder and the
-    sold seats as `perTier − left`; an offer that disagrees with `ladderState(founders)` is still shown, with a
-    console.warn; `foundingView` → `fillFounding` write the fields, the bars and their labels
-    (Gone, Now, Next, Later, Last), the tier's sold seats and, with founders, "N founders so far. Nobody after you gets
-    $X." (at the cap only "N founders so far."); at the cap `[data-founding-next-only]` and the seat bar hide; once
-    closed `[data-founding-offer]` hides and `[data-founding-closed]` shows. A 404 (billing off, a self-hosted server)
-    keeps the markup quietly; an error, a timeout or a malformed body keep it with a console.warn; a render error is
-    reported (console.error), never an unhandled rejection (`start`). Checkout charges the server's price, never the
-    page's. `founding-live.test.ts` covers the fetch and the view; `e2e/landing.spec.ts` fills
-    the page from mocked offers (launch on 404, mid-ladder, the cap, closed).
-- **The Pro row is static:** "$48 a year — $4 a month", "$5.99 monthly" and the structured data's Pro offers are not
-  filled from the offer; they must match the server's `offer.pro` and the Paddle catalog, changed together.
-- CTA targets: the trial → `/app/signup`, Pro Yearly → `/app/signup?plan=pro-yearly`, Pro Monthly →
-  `/app/signup?plan=pro-monthly`, Lifetime → `/app/signup?plan=lifetime`.
+    founders}, pass: {usd}, pro: {monthly, yearly}, currency}`) with a 2 s timeout; `stateOf` takes `open` / `price` /
+    `next` / `left` from the server (checkout charges the server's price); an offer that disagrees with
+    `ladderState(founders)` is still shown, with a console.warn; `foundingView` → `fillFounding` write the fields; at the
+    cap `[data-founding-next-only]` hides; once closed `[data-founding-offer]` hides. A 404 (billing off, a self-hosted
+    server) keeps the markup quietly; an error, a timeout or a malformed body keep it with a console.warn; a render error
+    is reported (console.error), never an unhandled rejection (`start`). `founding-live.test.ts` covers the fetch and the
+    view; `e2e/landing.spec.ts` fills the page from mocked offers (launch on 404, mid-ladder, the cap, closed).
+- **The year's price is static:** "$29" on the card, the structured data's year offer and the compare pages'
+  (`scripts/compare/pages.mjs` `TODOPIA.price`) are not filled from the offer; they must match the server's
+  `billing.YearPassUSD` and the Paddle price, changed together.
+- CTA targets: the trial → `/app/signup`, the year → `/app/signup?plan=year-pass`, Lifetime → `/app/signup?plan=lifetime`.
 
 ## The hero demo
 

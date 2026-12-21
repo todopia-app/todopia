@@ -1,7 +1,7 @@
 import { expect, type Page, test } from "@playwright/test";
 import { seasonOf } from "../src/landing/season";
 import { THEMES } from "../src/lib/ui/themes/catalog";
-import { ladderBars, ladderState } from "../src/landing/founding-ladder";
+import { ladderState } from "../src/landing/founding-ladder";
 import { softwareWebGL } from "../test/webgl";
 
 // The landing's hero mascot and its demo draw in WebGL: on headless Chromium's software rasterizer (SwiftShader) two 3D
@@ -502,12 +502,13 @@ function offerAt(founders: number) {
   const s = ladderState(founders);
   return {
     lifetime: { open: !s.closed, price: s.price, next: s.next, left: s.left, founders },
+    pass: { usd: 29 },
     pro: { monthly: 5.99, yearly: 48 },
     currency: "USD",
   };
 }
 
-test("the pill leads to a lifetime-first pricing section; with billing off the launch state stays", async ({ page }) => {
+test("the pill leads to the pricing: pay once, a year or Lifetime; with billing off the launch state stays", async ({ page }) => {
   await page.setViewportSize({ width: 1440, height: 900 });
   // A self-hosted server has billing off and answers 404.
   const asked = page.waitForRequest("**/api/billing/offer");
@@ -519,52 +520,45 @@ test("the pill leads to a lifetime-first pricing section; with billing off the l
   await pill.click();
 
   const pricing = page.locator("#pricing");
-  await expect(pricing.getByRole("heading", { level: 2, name: "$49 once. The price goes up $10 every 25 sales" })).toBeInViewport();
-  await expect(pricing.getByRole("link", { name: "Get lifetime — $49" })).toHaveAttribute("href", "/app/signup?plan=lifetime");
-  await expect(pricing.getByRole("link", { name: "Start free trial" })).toHaveAttribute("href", "/app/signup");
-  await expect(pricing.getByRole("link", { name: "Get Pro" })).toHaveAttribute("href", "/app/signup?plan=pro-yearly");
-  await expect(pricing.getByRole("link", { name: "$5.99 monthly" })).toHaveAttribute("href", "/app/signup?plan=pro-monthly");
-  await expect(pricing.getByText("$48 a year — $4 a month")).toBeVisible();
-  await expect(pricing.getByText("Be one of the first 25.")).toBeVisible();
-  await expect(pricing.locator("[data-founding-seats] i[data-sold]")).toHaveCount(0);
+  await expect(pricing.getByRole("heading", { level: 2, name: "Free for 14 days. Then pay once." })).toBeInViewport();
+  await expect(pricing.getByRole("link", { name: "Get 1 year" })).toHaveAttribute("href", "/app/signup?plan=year-pass");
+  await expect(pricing.getByRole("link", { name: "Get Lifetime" })).toHaveAttribute("href", "/app/signup?plan=lifetime");
+  await expect(pricing.getByRole("link", { name: "Start free for 14 days" })).toHaveAttribute("href", "/app/signup");
+  await expect(pricing.locator('[data-plan="lifetime"]')).toContainText("25 left at this price");
+  await expect(pricing.locator('[data-plan="lifetime"]')).toContainText("then $59");
+  await expect(pricing.getByText("30-day money back")).toHaveCount(2);
+  // The two buttons stand on one line (owner 2026-12-21).
+  const tops = await pricing.locator(".pay-buy").evaluateAll((all) => all.map((a) => a.getBoundingClientRect().top));
+  expect(tops).toHaveLength(2);
+  expect(Math.abs(tops[0]! - tops[1]!)).toBeLessThanOrEqual(1);
 });
 
-test("the founding block fills from the server's offer", async ({ page }) => {
+test("Lifetime fills from the server's offer", async ({ page }) => {
   await page.setViewportSize({ width: 1440, height: 900 });
   await page.route("**/api/billing/offer", (r) => r.fulfill({ json: offerAt(57) }));
   await page.goto("/");
   await expect(page.locator(".hero").getByRole("link", { name: "Lifetime Pro $69 · 18 left" })).toBeVisible();
-  const pricing = page.locator("#pricing");
-  await expect(pricing.getByRole("heading", { level: 2, name: "$69 once. The price goes up $10 every 25 sales" })).toBeAttached();
-  await expect(pricing.locator(".founding-left")).toHaveText("18 of 25 left at $69");
-  await expect(pricing.getByText("57 founders so far. Nobody after you gets $69.")).toBeAttached();
-  await expect(pricing.getByRole("link", { name: "Get lifetime — $69" })).toHaveAttribute("href", "/app/signup?plan=lifetime");
-  await expect(pricing.locator(".founding-fine")).toHaveText("One payment. Pro forever. When these 18 go, it's $79.");
-  await expect(pricing.locator("[data-founding-seats] i[data-sold]")).toHaveCount(57 % 25);
-  const bars = pricing.locator("[data-founding-bar]");
-  await expect(bars).toHaveCount(7);
-  expect(await bars.evaluateAll((all) => all.map((li) => [Number((li as HTMLElement).dataset.price), (li as HTMLElement).dataset.kind, li.querySelector(".tier-label")!.textContent]))).toEqual(
-    ladderBars(ladderState(57)).map((b) => [b.price, b.kind, b.kind[0]!.toUpperCase() + b.kind.slice(1)]),
-  );
+  const lifetime = page.locator('#pricing [data-plan="lifetime"]');
+  await expect(lifetime.locator(".pay-price")).toHaveText("$69");
+  await expect(lifetime.locator(".pay-note")).toContainText("18 left at this price");
+  await expect(lifetime.locator(".pay-note")).toContainText("then $79");
 });
 
-test("at the cap the next price and the seat bar hide; once closed the offer gives way to the plans", async ({ page }) => {
+test("at the cap the next price hides; once closed Lifetime gives way and the year stands alone", async ({ page }) => {
   await page.setViewportSize({ width: 1440, height: 900 });
   let founders = 260;
   await page.route("**/api/billing/offer", (r) => r.fulfill({ json: offerAt(founders) }));
   await page.goto("/");
   const pricing = page.locator("#pricing");
   await expect(page.locator(".hero").getByRole("link", { name: "Lifetime Pro $149 · 240 left" })).toBeVisible();
-  await expect(pricing.locator("[data-founding-seats]")).toBeHidden();
-  await expect(pricing.locator(".founding-next")).toBeHidden();
-  await expect(pricing.getByText("260 founders so far.", { exact: true })).toBeAttached();
+  await expect(pricing.locator('[data-plan="lifetime"] .pay-price')).toHaveText("$149");
+  await expect(pricing.locator('[data-plan="lifetime"] [data-founding-next-only]')).toBeHidden();
 
   founders = 500;
   await page.reload();
   await expect(page.locator(".hero .offer-pill")).toBeHidden();
-  await expect(pricing.locator(".founding-offer")).toBeHidden();
-  await expect(pricing.getByRole("heading", { level: 2, name: "14 days free. Then Pro for your whole week" })).toBeAttached();
-  await expect(pricing.getByRole("link", { name: "Get Pro" })).toBeAttached();
+  await expect(pricing.locator('[data-plan="lifetime"]')).toBeHidden();
+  await expect(pricing.getByRole("link", { name: "Get 1 year" })).toBeVisible();
 });
 
 // The structured data for search engines and AI answers repeats the FAQ word for word: an answer changed on the page

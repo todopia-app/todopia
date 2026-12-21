@@ -48,8 +48,7 @@
               "Self-hostable with Docker Compose under AGPL-3.0"
             ],
             "offers": [
-              { "@type": "Offer", "name": "Pro yearly", "price": "48", "priceCurrency": "USD", "description": "$48 a year — $4 a month, after a 14-day free trial with no card. Sync on every device, push reminders, Google Calendar, photo covers, nightly backups and 10 GB for files; the Android and iOS apps when they ship." },
-              { "@type": "Offer", "name": "Pro monthly", "price": "5.99", "priceCurrency": "USD", "description": "$5.99 a month, after a 14-day free trial with no card. Everything in Pro yearly." },
+              { "@type": "Offer", "name": "1 year", "price": "29", "priceCurrency": "USD", "description": "One year of Pro for one payment, no subscription, after a 14-day free trial with no card. Sync on every device, push reminders, Google Calendar, photo covers, nightly backups and 10 GB for files; the Android and iOS apps when they ship. 30-day money back." },
               { "@type": "AggregateOffer", "name": "Lifetime Pro", "lowPrice": "49", "highPrice": "149", "priceCurrency": "USD", "description": "Pay once, keep Pro forever. Starts at $49 and goes up $10 every 25 sales, up to $149; closes after 500 sales. 30-day money back." }
             ]
           },
@@ -93,7 +92,7 @@
                 "name": "How is todopia different from TickTick, Todoist, Sunsama, or Akiflow?",
                 "acceptedAnswer": {
                   "@type": "Answer",
-                  "text": "Unlike TickTick or Todoist where the calendar is a side tab, todopia is calendar-first: your nested lists sit beside your week and you plan by dragging tasks onto days or hours. Unlike Sunsama or Akiflow, todopia is local-first, open source, includes visual Goals and MCP AI assistants, and costs $48 a year or Lifetime Pro."
+                  "text": "Unlike TickTick or Todoist where the calendar is a side tab, todopia is calendar-first: your nested lists sit beside your week and you plan by dragging tasks onto days or hours. Unlike Sunsama or Akiflow, todopia is local-first, open source, includes visual Goals and MCP AI assistants, and costs $29 for a year or $49 for Lifetime, paid once."
                 }
               },
               {
@@ -109,7 +108,7 @@
                 "name": "Is there a free plan?",
                 "acceptedAnswer": {
                   "@type": "Answer",
-                  "text": "No cloud free plan, but every account starts with a 14-day free trial: everything included, no card. Then Pro is $48 a year or $5.99 a month, or pay once for Lifetime Pro — or self-host the open-source stack on your own server for free. Nothing is deleted when the trial ends."
+                  "text": "No cloud free plan, but every account starts with a 14-day free trial: everything included, no card. Then pay once, no subscription: $29 for a year, or Lifetime Pro from $49 — or self-host the open-source stack on your own server for free. Nothing is deleted when the trial ends. Prices are in USD; sales tax is added at checkout where it applies."
                 }
               },
               {
@@ -133,7 +132,7 @@
                 "name": "What is Lifetime Pro?",
                 "acceptedAnswer": {
                   "@type": "Answer",
-                  "text": "Pay once and keep Pro forever — sync on every device, Google Calendar, push reminders, photo covers, 10 GB for files, and the Android and iOS apps as they launch. It starts at $49 and goes up $10 every 25 sales, up to $149. After 500 sales it closes and Pro is a subscription only. The same 30-day money-back guarantee applies."
+                  "text": "Pay once and keep Pro forever — sync on every device, Google Calendar, push reminders, photo covers, 10 GB for files, and the Android and iOS apps as they launch. It starts at $49 and goes up $10 every 25 sales, up to $149. After 500 sales it closes; a year of Pro stays at $29, paid once. The same 30-day money-back guarantee applies."
                 }
               },
               {
@@ -901,7 +900,7 @@
         </ul>
 
         <figure class="maker-note">
-          <img src="/logo.webp" alt="" width="48" height="48" loading="lazy" decoding="async" />
+          <img class="maker-photo" src="/landing/founder.webp" alt="" width="72" height="72" loading="lazy" decoding="async" />
           <blockquote>
             “My to-do list had grown to thousands of tasks, and every evening the same ones moved to tomorrow. So I built
             todopia to give every task its time on my week — fast, calm, and open source. I read every email, so write to me any time.”
@@ -910,97 +909,61 @@
         </figure>
       </section>
 
-      <!-- Lifetime Pro as a price ladder (docs/specs/2026-12-01-founding-ladder-design.md): the earliest founders
-           pay least. Every number sits in a `data-founding` field and shows the launch state (no sales yet);
-           `founding-live.ts` rewrites them from the server's offer and hides `[data-founding-offer]` once the 500
-           are gone. No timer, no date: nothing here is untrue at any moment. -->
+      <!-- Pay once (docs/specs/2026-12-21-pay-once-pricing-design.md §8): a 14-day trial, then a year or Lifetime, both
+           one payment. Lifetime's price is the founding ladder's: every number sits in a `data-founding` field with the
+           launch state, `founding-live.ts` rewrites them from the server's offer and hides `[data-founding-offer]` once
+           the 500 are gone, leaving the year alone. No timer, no date: nothing here is untrue at any moment. -->
       <section id="pricing">
-        <p class="eyebrow" data-founding-offer>Lifetime Pro</p>
-        <h2 data-founding-offer><span data-founding="price">$49</span> once. <span data-founding-next-only>The price goes up <span data-founding="step">$10</span> every <span data-founding="per-tier">25</span>&nbsp;sales</span></h2>
-        <!-- Shown by founding-live.ts once the 500 founders are in, when the offer above hides. -->
-        <h2 data-founding-closed hidden>14 days free. Then Pro for your whole week</h2>
+        <p class="eyebrow">Pricing</p>
+        <h2>Free for 14 days. Then pay once.</h2>
+        <p class="lead">Enough time to feel your days get lighter. No card, no subscription.</p>
 
-        <div class="founding-offer" data-founding-offer>
-          <article class="founding-card">
-            <div class="founding-price">
-              <p class="founding-now"><span data-founding="price">$49</span> <span class="founding-once">once</span></p>
-              <p class="founding-next" data-founding-next-only>Next: <b data-founding="next">$59</b></p>
-            </div>
-            <div class="founding-seats" data-founding-seats aria-hidden="true">
-              <i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i>
-            </div>
-            <p class="founding-left"><span class="live-dot" aria-hidden="true"></span><b><span data-founding="left">25</span> of <span data-founding="of">25</span> left at <span data-founding="price">$49</span></b></p>
-            <ol class="founding-ladder" role="list" aria-label="Lifetime Pro prices, tier by tier">
-              <li data-founding-bar data-price="49" data-kind="now"><span class="tier-price">$49</span><span class="tier-bar"></span><span class="tier-label">Now</span></li>
-              <li data-founding-bar data-price="59" data-kind="next"><span class="tier-price">$59</span><span class="tier-bar"></span><span class="tier-label">Next</span></li>
-              <li data-founding-bar data-price="69" data-kind="later"><span class="tier-price">$69</span><span class="tier-bar"></span><span class="tier-label">Later</span></li>
-              <li data-founding-bar data-price="79" data-kind="later"><span class="tier-price">$79</span><span class="tier-bar"></span><span class="tier-label">Later</span></li>
-              <li data-founding-bar data-price="89" data-kind="later"><span class="tier-price">$89</span><span class="tier-bar"></span><span class="tier-label">Later</span></li>
-              <li data-founding-bar data-price="99" data-kind="later"><span class="tier-price">$99</span><span class="tier-bar"></span><span class="tier-label">Later</span></li>
-              <li data-founding-bar data-price="149" data-kind="last"><span class="tier-price">$149</span><span class="tier-bar"></span><span class="tier-label">Last</span></li>
-            </ol>
-            <p class="founding-why" data-founding-why>Be one of the first <span data-founding="per-tier">25</span>.</p>
-            <a class="button founding-cta" href="/app/signup?plan=lifetime">Get lifetime — <span data-founding="price">$49</span></a>
-            <p class="founding-fine">One payment. Pro forever.<span data-founding-next-only> When these <span data-founding="left">25</span> go, it's <span data-founding="next">$59</span>.</span></p>
-            <div class="founding-refund">
-              <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-                <path d="M12 3 4 6v6c0 4.5 3.4 8.3 8 9 4.6-.7 8-4.5 8-9V6l-8-3z" />
-                <path d="m8.5 12 2.5 2.5 4.5-5" />
-              </svg>
-              <p><b>30-day money back, no questions.</b> Live with it for a month. Not for you? Email me and you get every dollar back.</p>
-            </div>
-          </article>
+        <!-- The live mascot over the plans (`pricing-mascot.ts`): it watches the pointer and adores the Lifetime button, as
+             in the app's paywall. -->
+        <div class="pay-mascot" data-pay-mascot aria-hidden="true">
+          <picture>
+            <source srcset="/landing/mascot-light.webp" media="(prefers-color-scheme: light)" />
+            <img class="hero-mascot-fallback" src="/landing/mascot-dark.webp" alt="" width="276" height="276" loading="lazy" decoding="async" />
+          </picture>
+        </div>
 
-          <div class="founding-side">
-            <article class="founding-panel">
-              <h3>Everything in Pro, forever</h3>
-              <ul class="founding-list" role="list">
-                <li>Sync on every device</li>
-                <li>Push reminders</li>
-                <li>Google Calendar beside your tasks</li>
-                <li>Photo covers on tasks and lists</li>
-                <li>10 GB for photos, voice notes and files</li>
-                <li>Nightly backups, kept 30 days</li>
-                <li>Every future update</li>
-              </ul>
-              <!-- Not shipped yet, so no tick: included when they ship (owner 2026-12-09). Change with the FAQ's phone answer. -->
-              <ul class="founding-list founding-soon" role="list" aria-label="Coming, included">
-                <li><span>Android app <span class="soon-when">· in closed testing, public in late December</span></span></li>
-                <li><span>iOS app <span class="soon-when">· after Android</span></span></li>
-              </ul>
-            </article>
-            <article class="founding-panel">
-              <h3>The maths</h3>
-              <dl class="founding-maths">
-                <div><dt>TickTick Premium, 5 years</dt><dd class="struck">$250</dd></div>
-                <div><dt>Todoist Pro, 5 years</dt><dd class="struck">$300</dd></div>
-                <div><dt>todopia Pro yearly, 5 years</dt><dd>$240</dd></div>
-                <div><dt>Lifetime Pro, once</dt><dd class="good"><span data-founding="price">$49</span></dd></div>
-              </dl>
-              <p class="founding-source">Yearly prices from each app's site, Dec 2026.</p>
-            </article>
+        <!-- One panel: what both plans include, then the plans on it, Lifetime lifted a little and lit. -->
+        <div class="pay">
+          <div class="pay-included">
+            <h3>Everything included</h3>
+            <ul class="pay-list" role="list">
+              <li>Sync on every device</li>
+              <li>Push reminders</li>
+              <li>Google Calendar</li>
+              <li>Photo covers</li>
+              <li>10 GB for files</li>
+              <li>Nightly backups</li>
+              <li>Every future update</li>
+              <!-- Not shipped yet: muted, with its mark, included when they ship (owner 2026-12-09). Change with the FAQ's
+                   phone answer. -->
+              <li class="pay-soon">Android &amp; iOS <span class="pay-soon-mark">soon</span></li>
+            </ul>
           </div>
+
+          <article class="pay-card" data-plan="year-pass">
+            <h3>1 year</h3>
+            <p class="pay-price">$29</p>
+            <p class="pay-note">One-time payment.<br />No subscription.</p>
+            <a class="button pay-buy" href="/app/signup?plan=year-pass">Get 1 year</a>
+            <p class="pay-guarantee">30-day money back</p>
+          </article>
+
+          <article class="pay-card pay-best" data-plan="lifetime" data-founding-offer>
+            <p class="pay-badge">Best value</p>
+            <h3>Lifetime</h3>
+            <p class="pay-price" data-founding="price">$49</p>
+            <p class="pay-note"><span data-founding-next-only><span class="pay-left"><span class="live-dot" aria-hidden="true"></span><b><span data-founding="left">25</span> left</b> at this price</span><br />then <span data-founding="next">$59</span></span></p>
+            <a class="button pay-buy pay-buy-best" href="/app/signup?plan=lifetime" data-pay-adore>Get Lifetime</a>
+            <p class="pay-guarantee">30-day money back</p>
+          </article>
         </div>
 
-        <div class="plan-row">
-          <article class="plan-line">
-            <div class="plan-line-text">
-              <h3>Free trial</h3>
-              <p class="plan-line-alt">14 days free, no card — everything included</p>
-            </div>
-            <a class="button outline small" href="/app/signup">Start free trial</a>
-          </article>
-          <article class="plan-line">
-            <div class="plan-line-text">
-              <h3>Pro <span>· rather subscribe?</span></h3>
-              <p class="plan-line-price">$48 <span>a year — $4 a month</span></p>
-              <p class="plan-line-alt">or <a href="/app/signup?plan=pro-monthly">$5.99 monthly</a></p>
-            </div>
-            <a class="button outline small" href="/app/signup?plan=pro-yearly">Get Pro</a>
-          </article>
-        </div>
-
-        <p class="note">After 14 days nothing is deleted: your tasks stay readable and exportable until you choose a plan.<br />Prices in USD. Sales tax is added at checkout where it applies.</p>
+        <p class="pay-trial">Not sure yet? <a href="/app/signup">Start free for 14 days</a>, no card.</p>
       </section>
 
       <!-- The objections and AEO questions, closed until asked so the page stays calm; synced 1:1 with FAQPage JSON-LD. -->
@@ -1045,7 +1008,8 @@
             <p>
               Unlike TickTick or Todoist where the calendar is a side tab, todopia is calendar-first: your nested lists
               sit beside your week and you plan by dragging tasks onto days or hours. Unlike Sunsama or Akiflow, todopia
-              is local-first, open source, includes visual Goals and MCP AI assistants, and costs $48 a year or Lifetime Pro.
+              is local-first, open source, includes visual Goals and MCP AI assistants, and costs $29 for a year or $49 for
+              Lifetime, paid once.
             </p>
           </details>
           <details>
@@ -1059,8 +1023,9 @@
             <summary>Is there a free plan?</summary>
             <p>
               No cloud free plan, but every account starts with a 14-day free trial: everything included, no card. Then
-              Pro is $48 a year or $5.99 a month, or pay once for Lifetime Pro — or self-host the open-source stack on
-              your own server for free. Nothing is deleted when the trial ends.
+              pay once, no subscription: $29 for a year, or Lifetime Pro from $49 — or self-host the open-source stack on
+              your own server for free. Nothing is deleted when the trial ends. Prices are in USD; sales tax is added at
+              checkout where it applies.
             </p>
           </details>
           <details>
@@ -1082,8 +1047,8 @@
             <p>
               Pay once and keep Pro forever — sync on every device, Google Calendar, push reminders, photo covers, 10 GB
               for files, and the Android and iOS apps as they launch. It starts at $49 and goes up $10 every 25 sales, up
-              to $149. After 500 sales it closes and Pro is a subscription only. The same 30-day money-back guarantee
-              applies.
+              to $149. After 500 sales it closes; a year of Pro stays at $29, paid once. The same 30-day money-back
+              guarantee applies.
             </p>
           </details>
           <details>
@@ -1204,5 +1169,6 @@
     <script type="module" src="/src/landing/features.ts"></script>
     <script type="module" src="/src/landing/assistant.ts"></script>
     <script type="module" src="/src/landing/orbit.ts"></script>
+    <script type="module" src="/src/landing/pricing-mascot.ts"></script>
   </body>
 </html>

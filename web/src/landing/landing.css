@@ -1685,10 +1685,12 @@ section.chapter-left > .lead {
   gap: 20px;
 }
 
-.maker-note img {
-  width: 48px;
-  height: 48px;
-  border-radius: 12px;
+/* The maker's own face over his note (owner 2026-12-21): a true circle. */
+.maker-note .maker-photo {
+  width: 72px;
+  height: 72px;
+  border-radius: var(--radius-full, 9999px);
+  object-fit: cover;
 }
 
 .maker-note blockquote {
@@ -2598,7 +2600,7 @@ section.chapter-left > .lead {
   --sw-accent: oklch(0.772 0.115 264);
 }
 
-/* Pricing: the Founding Lifetime as a price ladder, then Free and Pro in a row (spec 2026-12-01-founding-ladder). */
+/* Pricing: pay once (spec 2026-12-21-pay-once-pricing-design §8): what is included, then a year and Lifetime. */
 
 /* A live count's dot: green, a soft ring. The hero's pill and the seats left. */
 .live-dot {
@@ -2610,11 +2612,10 @@ section.chapter-left > .lead {
   box-shadow: 0 0 0 3px color-mix(in oklab, var(--good) 25%, transparent);
 }
 
-/* What founding-live.ts hides (the offer once closed, the next price and the seat bar at the cap) stays hidden over
-   the display its class gives it. */
+/* What founding-live.ts hides (Lifetime once closed, the next price at the cap) stays hidden over the display its class
+   gives it. */
 [data-founding-offer][hidden],
-[data-founding-next-only][hidden],
-[data-founding-seats][hidden] {
+[data-founding-next-only][hidden] {
   display: none;
 }
 
@@ -2636,318 +2637,225 @@ section.chapter-left > .lead {
   font-weight: 600;
 }
 
-.founding-offer {
-  margin: 44px auto 0;
-  max-inline-size: 1040px;
+/* The plans on one panel (the reference: what is included on the left, the plans standing on it), Lifetime lifted a
+   little and lit, the season's live mascot over them. Each plan's own button buys; the free start is the line under. */
+.pay {
+  position: relative;
+  margin: 28px auto 0;
+  max-inline-size: 1080px;
   display: grid;
-  grid-template-columns: minmax(0, 1.05fr) minmax(0, 1fr);
+  grid-template-columns: minmax(0, 1.15fr) minmax(0, 1fr) minmax(0, 1fr);
+  align-items: center;
   gap: 24px;
-  align-items: start;
+  padding: 40px 48px;
+  border-radius: 32px;
+  background: var(--surface);
   text-align: left;
 }
 
-.founding-card {
-  padding: 28px;
-  border-radius: 20px;
-  border: 1.5px solid color-mix(in oklab, var(--foreground) 40%, transparent);
-  background: color-mix(in oklab, var(--foreground) 5%, transparent);
+.pay-included {
+  align-self: center;
+  padding: 8px 16px 8px 8px;
 }
 
-.founding-price {
-  display: flex;
-  align-items: baseline;
-  justify-content: space-between;
-  gap: 16px;
-}
-
-.founding-now {
-  font-size: 72px;
+.pay-included h3 {
+  font-size: 28px;
   font-weight: 700;
-  letter-spacing: -0.04em;
-  line-height: 1;
-  font-variant-numeric: tabular-nums;
+  letter-spacing: -0.035em;
 }
 
-.founding-once {
-  margin-inline-start: 4px;
-  font-size: 16px;
-  font-weight: 400;
-  letter-spacing: 0;
-  color: var(--muted-foreground);
-}
-
-.founding-next {
-  color: var(--muted-foreground);
-  white-space: nowrap;
-}
-
-.founding-next b {
-  color: var(--foreground);
-}
-
-/* One segment per seat of this tier, the sold ones filled. */
-.founding-seats {
-  margin-block-start: 22px;
-  display: grid;
-  grid-template-columns: repeat(25, 1fr);
-  gap: 3px;
-}
-
-.founding-seats i {
-  block-size: 8px;
-  border-radius: 3px;
-  background: color-mix(in oklab, var(--foreground) 12%, transparent);
-}
-
-.founding-seats i[data-sold] {
-  background: var(--foreground);
-}
-
-.founding-left {
-  margin-block-start: 10px;
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  font-size: 14px;
-  font-variant-numeric: tabular-nums;
-}
-
-/* The ladder: seven tiers rising left to right, past ones struck out, the current one outlined. */
-.founding-ladder {
-  margin: 22px 0 0;
-  padding: 18px 14px 12px;
-  list-style: none;
-  border: 1px solid var(--line);
-  border-radius: 14px;
-  display: grid;
-  grid-template-columns: repeat(7, minmax(0, 1fr));
-  gap: 8px;
-  align-items: end;
-  block-size: 190px;
-}
-
-.founding-ladder li {
-  display: grid;
-  justify-items: center;
-  gap: 6px;
-  font-size: 12px;
-  color: var(--muted-foreground);
-  font-variant-numeric: tabular-nums;
-}
-
-.tier-bar {
-  inline-size: 100%;
-  border-radius: 6px 6px 3px 3px;
-  background: color-mix(in oklab, var(--foreground) 7%, transparent);
-}
-
-/* Bar heights rise with the tier's place in the row, so they hold for any window of the ladder. */
-.founding-ladder li:nth-child(1) .tier-bar { block-size: 40px; }
-.founding-ladder li:nth-child(2) .tier-bar { block-size: 56px; }
-.founding-ladder li:nth-child(3) .tier-bar { block-size: 70px; }
-.founding-ladder li:nth-child(4) .tier-bar { block-size: 84px; }
-.founding-ladder li:nth-child(5) .tier-bar { block-size: 98px; }
-.founding-ladder li:nth-child(6) .tier-bar { block-size: 112px; }
-.founding-ladder li:nth-child(7) .tier-bar { block-size: 126px; }
-
-.tier-label {
-  font-family: var(--mono);
-  font-size: 10px;
-  letter-spacing: 0.1em;
-  text-transform: uppercase;
-}
-
-.founding-ladder [data-kind="gone"] .tier-price {
-  text-decoration: line-through;
-}
-
-.founding-ladder [data-kind="gone"] .tier-bar {
-  background: color-mix(in oklab, var(--foreground) 4%, transparent);
-}
-
-.founding-ladder [data-kind="now"] {
-  color: var(--foreground);
-  font-weight: 650;
-}
-
-.founding-ladder [data-kind="now"] .tier-bar {
-  background: color-mix(in oklab, var(--foreground) 32%, transparent);
-  outline: 1.5px solid var(--foreground);
-}
-
-.founding-why {
-  margin-block-start: 18px;
-  font-size: 14px;
-}
-
-.founding-cta {
-  display: block;
-  margin-block-start: 18px;
-  text-align: center;
-}
-
-.founding-fine {
-  margin-block-start: 10px;
-  text-align: center;
-  font-size: 13px;
-  color: var(--muted-foreground);
-}
-
-.founding-refund {
-  margin-block-start: 18px;
-  padding: 14px 16px;
-  border: 1px solid var(--line);
-  border-radius: 14px;
-  display: flex;
-  gap: 12px;
-  align-items: flex-start;
-  font-size: 14px;
-  color: var(--muted-foreground);
-}
-
-.founding-refund svg {
-  flex: none;
-  color: var(--foreground);
-}
-
-.founding-refund b {
-  display: block;
-  color: var(--foreground);
-}
-
-.founding-side {
-  display: grid;
-  gap: 18px;
-}
-
-.founding-panel {
-  padding: 28px;
-  border-radius: 20px;
-  border: 1px solid var(--line);
-  background: var(--surface);
-}
-
-.founding-list {
-  margin: 16px 0 0;
+.pay-list {
+  margin: 26px 0 0;
   padding: 0;
   list-style: none;
   display: grid;
-  gap: 11px;
-}
-
-.founding-list li {
-  display: grid;
-  grid-template-columns: 14px minmax(0, 1fr);
-  gap: 10px;
-  align-items: baseline;
-}
-
-.founding-list li::before {
-  content: "✓" / "";
-  font-weight: 600;
-}
-
-/* What Pro will include once it ships: an open mark instead of the tick, the state muted. */
-.founding-soon {
-  margin-top: 11px;
-}
-
-.founding-soon li::before {
-  content: "○" / "";
-  font-weight: 400;
-  color: var(--muted-foreground);
-}
-
-.founding-soon .soon-when {
-  color: var(--muted-foreground);
-}
-
-.founding-maths {
-  margin: 14px 0 0;
-}
-
-.founding-maths div {
-  display: flex;
-  justify-content: space-between;
   gap: 16px;
-  padding: 12px 0;
-  border-block-start: 1px solid var(--line);
-  font-size: 14px;
+  font-size: 15px;
 }
 
-.founding-maths dd {
-  margin: 0;
-  font-weight: 650;
-  white-space: nowrap;
-  font-variant-numeric: tabular-nums;
-}
-
-.founding-maths .struck {
-  text-decoration: line-through;
-  color: var(--muted-foreground);
-}
-
-.founding-maths .good {
-  color: var(--good);
-}
-
-.founding-source {
-  margin-block-start: 4px;
-  font-size: 13px;
-  color: var(--muted-foreground);
-}
-
-/* Free and Pro, for those who would rather not pay once. */
-.plan-row {
-  margin: 28px auto 0;
-  max-inline-size: 1040px;
-  display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 16px;
-  text-align: left;
-}
-
-.plan-line {
-  padding: 18px 20px;
-  border-radius: 16px;
-  border: 1px solid var(--line);
+.pay-list li {
   display: flex;
   align-items: center;
-  justify-content: space-between;
-  gap: 16px;
+  gap: 12px;
 }
 
-.plan-line h3 span,
-.plan-line-price span {
-  font-weight: 400;
+.pay-list li::before {
+  content: "✓" / "";
+  inline-size: 16px;
+  flex: none;
   color: var(--muted-foreground);
 }
 
-.plan-line-price {
-  margin-block-start: 2px;
-  font-size: 26px;
+/* What is not shipped yet: muted, an open mark for the tick, and marked. */
+.pay-soon {
+  color: var(--muted-foreground);
+}
+
+.pay-list .pay-soon::before {
+  content: "○" / "";
+}
+
+.pay-soon-mark {
+  margin-inline-start: -2px;
+  padding: 1px 9px;
+  border: 1px solid var(--line);
+  border-radius: 999px; /* a pill, like the imports' chips */
+  font-size: 12px;
+  letter-spacing: 0.04em;
+}
+
+/* A card is as tall as what it holds (the name, the price, its line, the button, at fixed steps), in the panel's
+   middle; Lifetime reaches higher only where the mascot sits and a little lower, its content where the year's is, so
+   both buttons stand on one line. */
+.pay-card {
+  position: relative;
+  padding: 36px 28px;
+  border-radius: 24px;
+  border: 1px solid var(--line);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  text-align: center;
+}
+
+/* Lifted a little in the panel and lit: the page's own colour, a thin green edge and the light it throws. */
+.pay-best {
+  padding-block: 52px;
+  margin-block: -16px;
+  background: var(--background);
+  border-color: color-mix(in oklab, var(--good) 55%, transparent);
+  box-shadow: 0 30px 90px -30px color-mix(in oklab, var(--good) 45%, transparent);
+}
+
+/* Once the 500 Lifetimes are gone (`founding-live.ts` hides the card), the year stands beside what is included. */
+.pay:has(> .pay-best[hidden]) {
+  max-inline-size: 760px;
+  grid-template-columns: minmax(0, 1.15fr) minmax(0, 1fr);
+}
+
+/* Over the plans, under the heading's line. */
+.pay-mascot {
+  position: relative;
+  margin: 36px auto 0;
+  display: grid;
+  place-items: center;
+  inline-size: 156px;
+  block-size: 156px;
+  touch-action: pan-y;
+  user-select: none;
+  -webkit-user-select: none;
+}
+
+/* The hero's picture: there the mascot is 132 px of its 276. */
+.pay-mascot .hero-mascot-fallback {
+  height: calc(100% * 276 / 132);
+}
+
+.pay-mascot.is-ready img {
+  opacity: 0;
+}
+
+.pay-mascot.is-ready .hero-mascot-canvas {
+  opacity: 1;
+}
+
+.pay-card h3 {
+  font-size: 20px;
   font-weight: 650;
   letter-spacing: -0.02em;
+}
+
+.pay-badge {
+  padding: 2px 11px;
+  border-radius: 999px; /* a pill, like the imports' chips and the landing's buttons */
+  border: 1px solid color-mix(in oklab, var(--good) 55%, transparent);
+  background: var(--background);
+  color: var(--good);
+  font-family: var(--mono);
+  font-size: 12px;
+  font-weight: 700;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  white-space: nowrap;
+}
+
+/* On the top edge, in the middle, like the paywall's; quiet (an outline in the card's edge colour), so the one solid
+   green there is the button. */
+.pay-badge {
+  position: absolute;
+  inset-block-start: 0;
+  inset-inline-start: 50%;
+  translate: -50% -50%;
+}
+
+.pay-price {
+  margin-block-start: 18px;
+  font-size: 64px;
+  font-weight: 700;
+  letter-spacing: -0.015em;
+  line-height: 1;
+}
+
+/* Two lines in both cards (at the cap Lifetime's stays empty), so the groups are one height. */
+.pay-note {
+  margin-block: 16px 40px;
+  min-block-size: 2lh;
+  font-size: 14px;
+  color: var(--muted-foreground);
   font-variant-numeric: tabular-nums;
 }
 
-.plan-line-price span {
-  font-size: 14px;
-  letter-spacing: 0;
+/* The ladder's live count, the hero pill's dot beside it. */
+.pay-left {
+  display: inline-flex;
+  align-items: center;
+  white-space: pre;
 }
 
-.plan-line-alt {
-  margin-block-start: 4px;
-  font-size: 13px;
+.pay-left .live-dot {
+  margin-inline-end: 7px;
+}
+
+.pay-left b {
+  font-weight: 500;
+  color: var(--foreground);
+}
+
+/* The sale: a full-width button in each card, Lifetime's in the paywall's green. */
+.pay-buy {
+  align-self: stretch;
+  text-align: center;
+}
+
+.pay-buy-best {
+  background: var(--good);
+  border-color: var(--good);
+  color: var(--background);
+}
+
+.pay-trial {
+  margin-block-start: 56px;
+  font-size: 16px;
   color: var(--muted-foreground);
 }
 
-.plan-line-alt a {
-  color: inherit;
+.pay-trial a {
+  color: var(--foreground);
+  text-decoration: underline;
+  text-decoration-color: color-mix(in oklab, var(--foreground) 35%, transparent);
+  text-underline-offset: 4px;
 }
 
-.plan-line .button {
-  flex: none;
+.pay-trial a:hover,
+.pay-trial a:focus-visible {
+  text-decoration-color: currentColor;
+}
+
+/* The refund promise where the decision is, under each button (the currency and the tax are the FAQ's). */
+.pay-guarantee {
+  margin-block-start: 12px;
+  font-size: 13px;
+  color: var(--muted-foreground);
 }
 
 .note {
@@ -3204,11 +3112,30 @@ body > footer:has(.site-footer-grid) {
 
 /* Tablet & narrow desktop: stack two-column sections. */
 @media (max-width: 960px) {
-  .founding-offer,
-  .plan-row {
-    max-inline-size: 560px;
-    grid-template-columns: 1fr;
+  /* The plans first, side by side under the mascot, then what they include. */
+  .pay,
+  .pay:has(> .pay-best[hidden]) {
+    max-inline-size: 640px;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    padding: 20px;
   }
+
+  .pay-included {
+    grid-column: 1 / -1;
+    order: 3;
+    padding: 12px 8px 4px;
+  }
+
+  .pay-best {
+    order: 1;
+    margin: 0;
+    padding-block: 40px 36px;
+  }
+
+  .pay-card:not(.pay-best) {
+    order: 2;
+  }
+
 
   .site-footer-grid {
     grid-template-columns: 1fr;
@@ -3292,19 +3219,18 @@ body > footer:has(.site-footer-grid) {
     gap: 12px;
   }
 
-  .founding-card,
-  .founding-panel {
-    padding: 22px;
+  .pay,
+  .pay:has(> .pay-best[hidden]) {
+    grid-template-columns: 1fr;
+    padding: 16px;
+    gap: 20px;
   }
 
-  .founding-now {
-    font-size: 56px;
+  .pay-card:not(.pay-best) {
+    padding-block-start: 28px;
   }
 
-  .plan-line {
-    flex-direction: column;
-    align-items: flex-start;
-  }
+
 
   .end {
     padding-bottom: 96px;
