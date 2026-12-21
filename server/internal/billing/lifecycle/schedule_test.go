@@ -203,7 +203,7 @@ func TestDecideQuietNotDue(t *testing.T) {
 
 func TestQuietKindsOrder(t *testing.T) {
 	want := []string{KindPersonalHello, KindActivationDay1, KindActivationDay3, KindQuietDay3, KindQuietDay6, KindQuietDay9,
-		KindTrialEnding, KindTrialEnded}
+		KindTrialEnding, KindTrialEnded, KindPassEnding, KindPassEnded}
 	if len(Kinds) != len(want) {
 		t.Fatalf("Kinds %v, want %v", Kinds, want)
 	}
