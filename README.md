@@ -79,7 +79,7 @@ Both run the same code. The cloud sells convenience. Self-hosting is free and ha
 
 | | [todopia cloud](https://todopia.app/?utm_source=github&utm_medium=readme&utm_campaign=wave1-2026-12) | Self-host |
 |---|---|---|
-| Price | 14-day trial without a card, then Pro ($5.99/month or $48/year) or Lifetime Pro (one payment, from $49) | Free |
+| Price | 14-day trial without a card, then pay once: a year of Pro ($29) or Lifetime Pro (from $49); no subscription | Free |
 | Every feature and theme | yes, in the trial, Pro and Lifetime | yes |
 | Sync and backups | run for you | you run Postgres and the backups |
 | Android and iOS apps | Android in closed testing on Google Play, iOS later; both use the cloud | not yet (see below) |

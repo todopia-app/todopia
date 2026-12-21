@@ -238,14 +238,13 @@ describe.each(HEAD_TO_HEAD.map((h) => [h.slug, h] as const))("the head-to-head %
 describe("todopia's own column", () => {
   const landing = read("index.html");
 
-  it("prices match the landing's Pro row and the lifetime ladder's first step", () => {
-    expect(TODOPIA.price.yearly).toBe("$48");
-    expect(landing).toMatch(/<p class="plan-line-price">\$48 <span>a year/);
-    expect(TODOPIA.price.monthly).toContain("$5.99");
-    expect(landing).toContain("$5.99 monthly");
+  it("prices match the landing's year card and the lifetime ladder's first step; no subscription (ADR 0088)", () => {
+    expect(TODOPIA.price.yearly).toBe("$29");
+    expect(landing).toMatch(/<article class="pay-card" data-plan="year-pass">\s*<h3>1 year<\/h3>\s*<p class="pay-price">\$29<\/p>/);
+    expect(TODOPIA.price.terms).toBe("one payment, no subscription");
     expect(TODOPIA.price.lifetime).toContain(`from $${LADDER.start}`);
     expect(TODOPIA.cells.lifetime?.text).toContain(`from $${LADDER.start}`);
-    expect(TODOPIA.cells.price?.text).toBe("$48 a year, or $5.99 a month");
+    expect(TODOPIA.cells.price?.text).toBe(`$29 a year, paid once; or Lifetime from $${LADDER.start}`);
   });
 
   it("the trial promise matches the landing's", () => {

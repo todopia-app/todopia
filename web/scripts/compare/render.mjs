@@ -165,7 +165,7 @@ function priceSection(/** @type {Competitor} */ c, /** @type {import("./pages.mj
             <h3>todopia Pro</h3>
             <div class="price-plan">
               <p class="price-big">${esc(t.price.yearly)} <span>a year</span></p>
-              <p class="price-alt">${esc(t.price.monthly)}</p>
+              <p class="price-alt">${esc(t.price.terms)}</p>
               <p class="price-alt">${esc(t.price.lifetime)}</p>
             </div>
             <a class="button small" href="/app/signup">Start free trial</a>
@@ -413,7 +413,7 @@ ${rows}
 ${h.ours.points.map((p) => `          <li>\n            <h3>${esc(p.title)}</h3>\n            <p>${esc(p.text)}</p>\n          </li>`).join("\n")}
         </ul>
         ${actions(t)}
-        <p class="promise">${esc(t.price.yearly)} a year, ${esc(t.price.monthly)}. Free for 14 days, no card.</p>
+        <p class="promise">${esc(t.price.yearly)} a year, ${esc(t.price.terms)}. Free for 14 days, no card.</p>
         <p class="note"><a href="/vs/${a.slug}">todopia vs ${esc(a.name)}</a> · <a href="/vs/${b.slug}">todopia vs ${esc(b.name)}</a></p>
       </section>
 

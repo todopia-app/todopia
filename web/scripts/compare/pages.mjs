@@ -22,7 +22,7 @@
  * }} Competitor
  * @typedef {{
  *   repo: string, cells: Record<string, Cell>, importStat: string,
- *   price: {yearly: string, monthly: string, lifetime: string, trial: string}, open: Point[],
+ *   price: {yearly: string, terms: string, lifetime: string, trial: string}, open: Point[], // the year pass, paid once (ADR 0088)
  * }} Todopia
  * @typedef {{title: string, description: string, h1: [string, string], lead: string, scenes: string[], columns: string[], end: [string, string]}} Index
  *
@@ -45,15 +45,15 @@
 export const TODOPIA = {
   repo: "https://github.com/todopia-app/todopia",
   price: {
-    yearly: "$48",
-    monthly: "or $5.99 a month",
+    yearly: "$29",
+    terms: "one payment, no subscription",
     lifetime: "or Lifetime Pro: one payment, from $49",
     trial: "14 days free with everything, no card. After that nothing is deleted: your tasks stay readable and exportable.",
   },
   importStat: "4,577 tasks in 1.5 seconds.",
   // The keys are what a competitor's row names in `ours`; the index's columns name them too.
   cells: {
-    price: { text: "$48 a year, or $5.99 a month" },
+    price: { text: "$29 a year, paid once; or Lifetime from $49" },
     freePlan: { mark: "no", text: "No. 14 days of everything, no card; then your tasks stay readable and exportable" },
     trial: { mark: "yes", text: "14 days, no card" },
     lifetime: { mark: "yes", text: "Yes, one payment from $49" },
@@ -129,7 +129,7 @@ export const COMPETITORS = [
     checked: "2026-12-05",
     title: "todopia vs Todoist — an open-source Todoist alternative with tasks on your calendar",
     description:
-      "todopia vs Todoist: tasks on an hourly calendar on every plan, open source and self-hostable, $48 a year. A side-by-side comparison with sources.",
+      "todopia vs Todoist: tasks on an hourly calendar on every plan, open source and self-hostable, $29 a year. A side-by-side comparison with sources.",
     h1: ["The open-source", "Todoist alternative"],
     lead: "Every task on your calendar, not just on a list. Open source, and yours to keep.",
     scenes: ["plan", "todoist", "goals", "covers", "shortcuts"],
@@ -154,7 +154,7 @@ export const COMPETITORS = [
     priceTitle: "$12 a year less than Todoist Pro",
     price: [{ yearly: "$60", monthly: "or $7 a month", note: "Hourly calendar on Pro only. 7-day trial.", src: ["pricing", "plans"] }],
     end: ["Give every task its time", "Plan the week in five minutes, on one calendar."],
-    card: "Todoist keeps the hourly calendar for Pro. todopia puts every task on your calendar, open source, for $48 a year.",
+    card: "Todoist keeps the hourly calendar for Pro. todopia puts every task on your calendar, open source, for $29 a year.",
     sources: [
       { id: "pricing", label: "Todoist pricing", url: "https://www.todoist.com/pricing" },
       { id: "plans", label: "Todoist plans and trials", url: "https://www.todoist.com/help/articles/todoist-plans-pricing" },
@@ -232,7 +232,7 @@ export const COMPETITORS = [
     checked: "2026-12-05",
     title: "todopia vs Sunsama — a cheaper, open-source Sunsama alternative",
     description:
-      "todopia vs Sunsama: time-block your tasks on a calendar for $48 a year instead of $204, offline and open source. A side-by-side comparison with sources.",
+      "todopia vs Sunsama: time-block your tasks on a calendar for $29 a year instead of $204, offline and open source. A side-by-side comparison with sources.",
     h1: ["The open-source", "Sunsama alternative"],
     lead: "Time-block your week on one calendar, for under a quarter of the price. Works offline.",
     scenes: ["plan", "google", "goals", "tasks"],
@@ -256,8 +256,8 @@ export const COMPETITORS = [
     planName: "Sunsama Pro",
     priceTitle: "Under a quarter of Sunsama's price",
     price: [{ yearly: "$204", monthly: "or $22 a month", note: "No free plan. 14-day trial, no card.", src: ["pricing"] }],
-    end: ["Time-block your week", "For $48 a year, on one calendar that works offline."],
-    card: "Sunsama is $204 a year and online only. todopia time-blocks your week for $48, works offline and is open source.",
+    end: ["Time-block your week", "For $29 a year, on one calendar that works offline."],
+    card: "Sunsama is $204 a year and online only. todopia time-blocks your week for $29, works offline and is open source.",
     sources: [
       { id: "pricing", label: "Sunsama pricing", url: "https://www.sunsama.com/pricing" },
       { id: "github", label: "Sunsama on GitHub", url: "https://github.com/sunsama" },
@@ -275,7 +275,7 @@ export const COMPETITORS = [
     checked: "2026-12-05",
     title: "todopia vs Akiflow — a cheaper, open-source Akiflow alternative",
     description:
-      "todopia vs Akiflow: time-block tasks on a keyboard-first calendar for $48 a year instead of $228, with a trial that needs no card. A comparison with sources.",
+      "todopia vs Akiflow: time-block tasks on a keyboard-first calendar for $29 a year instead of $228, with a trial that needs no card. A comparison with sources.",
     h1: ["The open-source", "Akiflow alternative"],
     lead: "A keyboard-first calendar for your tasks, at a fraction of the price. No card to try it.",
     scenes: ["plan", "shortcuts", "google", "tasks"],
@@ -299,8 +299,8 @@ export const COMPETITORS = [
     planName: "Akiflow Pro",
     priceTitle: "Under a quarter of Akiflow's price",
     price: [{ yearly: "$228", monthly: "or $34 a month", note: "No free plan. 7-day trial, card required.", src: ["pricing"] }],
-    end: ["Plan from the keyboard", "Every task on your calendar, for $48 a year."],
-    card: "Akiflow is $228 a year and asks for a card to try. todopia is $48 a year, no card for 14 days, and open source.",
+    end: ["Plan from the keyboard", "Every task on your calendar, for $29 a year."],
+    card: "Akiflow is $228 a year and asks for a card to try. todopia is $29 a year, no card for 14 days, and open source.",
     sources: [
       { id: "pricing", label: "Akiflow pricing", url: "https://akiflow.com/pricing" },
       { id: "github", label: "Akiflow on GitHub", url: "https://github.com/akiflow" },
@@ -318,7 +318,7 @@ export const COMPETITORS = [
     checked: "2026-12-05",
     title: "todopia vs Motion — a calm, open-source Motion alternative",
     description:
-      "todopia vs Motion: you place each task on your calendar yourself, for $48 a year instead of $348. Open source, no card to try. A comparison with sources.",
+      "todopia vs Motion: you place each task on your calendar yourself, for $29 a year instead of $348. Open source, no card to try. A comparison with sources.",
     h1: ["The open-source", "Motion alternative"],
     lead: "You decide where each task goes. Your week stays where you put it.",
     scenes: ["plan", "goals", "google", "shortcuts"],
@@ -341,8 +341,8 @@ export const COMPETITORS = [
     planName: "Motion Pro AI",
     priceTitle: "Less than a seventh of Motion's price",
     price: [{ yearly: "$348", monthly: "or $49 a month", note: "$29 a month billed yearly, for one person. 7-day trial, card required.", src: ["pricing"] }],
-    end: ["Plan your week your way", "Every task where you put it, for $48 a year."],
-    card: "Motion lets AI place your tasks, from $348 a year. todopia keeps you in charge of your week, for $48, open source.",
+    end: ["Plan your week your way", "Every task where you put it, for $29 a year."],
+    card: "Motion lets AI place your tasks, from $348 a year. todopia keeps you in charge of your week, for $29, open source.",
     sources: [
       { id: "pricing", label: "Motion pricing (the Individuals plans)", url: "https://www.usemotion.com/pricing" },
       { id: "store", label: "Motion on the App Store", url: "https://apps.apple.com/us/app/motion-tasks-and-scheduling/id1580440623" },
@@ -362,7 +362,7 @@ export const COMPETITORS = [
     checked: "2026-12-05",
     title: "todopia vs Morgen — a cheaper, open-source Morgen alternative",
     description:
-      "todopia vs Morgen: drag your tasks onto your calendar for $48 a year instead of $180, with a lifetime option and open source. A comparison with sources.",
+      "todopia vs Morgen: drag your tasks onto your calendar for $29 a year instead of $180, with a lifetime option and open source. A comparison with sources.",
     h1: ["The open-source", "Morgen alternative"],
     lead: "Your tasks and your calendar in one week, for under a third of the price. Open source.",
     scenes: ["plan", "google", "weather", "covers"],
@@ -386,8 +386,8 @@ export const COMPETITORS = [
     planName: "Morgen Pro",
     priceTitle: "Under a third of Morgen's price",
     price: [{ yearly: "$180", monthly: "or $30 a month", note: "No free plan. 14-day trial, no card.", src: ["pricing"] }],
-    end: ["Your tasks, on your time", "One week for both, for $48 a year."],
-    card: "Morgen is $180 a year with no lifetime option. todopia is $48 a year or one payment from $49, and open source.",
+    end: ["Your tasks, on your time", "One week for both, for $29 a year."],
+    card: "Morgen is $180 a year with no lifetime option. todopia is $29 a year or $49 once for good, and open source.",
     sources: [
       { id: "pricing", label: "Morgen pricing", url: "https://www.morgen.so/pricing" },
       { id: "faq", label: "Morgen FAQ", url: "https://www.morgen.so/faq" },
@@ -485,7 +485,7 @@ export const INDEX = {
   description:
     "How todopia, the open-source planner that puts your tasks on your calendar, compares with TickTick, Todoist, Microsoft To Do, Sunsama, Akiflow, Motion and Morgen: prices, features and sources.",
   h1: ["Switching planners?", "See how todopia compares"],
-  lead: "Tasks on your calendar, open source, $48 a year.",
+  lead: "Tasks on your calendar, open source, $29 a year.",
   scenes: ["plan", "goals", "covers", "shortcuts"],
   columns: ["price", "lifetime", "openSource"],
   end: ["Try it on your own week", "Five minutes, and next week has a plan."],
