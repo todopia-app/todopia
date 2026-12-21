@@ -36,3 +36,5 @@ glance. A subscription is also what todopia's buyers are tired of, the trial alr
 - An old Android build reads the new plan as unspecified (can edit); the server holds its edits once a pass ends.
 - An old cached web client that asks for a Pro checkout gets `409 plan_retired`, never a $29 checkout.
 - The landing, the compare pages, the structured data and the mail tell the same two-option story.
+- The paywall's lazy chunk grew with its new layout and the mascot: `billing` 12.5 KB, `billing bar` 2.6 KB (ADR 0065,
+  amended).

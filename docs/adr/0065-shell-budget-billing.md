@@ -104,3 +104,16 @@ keyboard work and `Dialog`'s `scrimCloses` / `focus-trap`'s `iframe`:
 never at start (`billing-checkout` when a checkout opens); a trial account's start still fetches only `billing-bar`.
 The shell keeps about 0.03 KB of headroom:
 the next shell feature needs a cut or its own ADR.
+
+## Amended 2026-12-21 (pay once, ADR 0088)
+
+The paywall became one choice and one button with the landing's live 3D mascot (its engine stays in `mascot-core`,
+loaded when the paywall opens), the card layout kept for a renewing subscriber and a Lifetime account, and the trial
+chip reads "Keep Pro · Nd":
+
+| Chunk | Measured | Budget |
+|---|---|---|
+| `billing` | 12.34 KB | **12.5 KB** (owner, 2026-12-21) |
+| `billing bar` | 2.53 KB | **2.6 KB** |
+
+Both stay lazy: a trial account's start still fetches only `billing-bar`, and the paywall's chunk only when it opens.
