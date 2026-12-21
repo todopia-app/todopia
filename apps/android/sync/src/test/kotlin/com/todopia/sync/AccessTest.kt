@@ -49,6 +49,18 @@ class AccessTest {
         assertNull(a.trialDaysLeft)
     }
 
+    // A one-time year pass (pay once, ADR 0088) gates like any plan with an end: editing until its access_until.
+    @Test
+    fun yearPassGatesOnItsEnd() {
+        val running = accessOf(entitlement(Plan.PLAN_YEAR_PASS, NOW + day.multipliedBy(300)), NOW)
+        assertTrue(running.canEdit)
+        assertTrue(running.billing)
+        assertNull(running.trialDaysLeft)
+        val ended = accessOf(entitlement(Plan.PLAN_YEAR_PASS, NOW - day), NOW)
+        assertFalse(ended.canEdit)
+        assertTrue(ended.billing)
+    }
+
     @Test
     fun unlimitedIsNotBilling() {
         val a = accessOf(entitlement(Plan.PLAN_UNLIMITED, null), NOW)
