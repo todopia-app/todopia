@@ -56,8 +56,8 @@ type AttachmentCodec struct {
 
 // Quota is the attachment quota rule (M5d A6, billing spec §5.3, ruling R4), in bytes: a user's
 // override (app_user.storage_quota_bytes, worker storage-quota) wins; else Paid
-// (TP_STORAGE_QUOTA_PAID_BYTES) when their entitlement's plan is Pro (monthly or yearly), Lifetime
-// or Unlimited; else Default (TP_STORAGE_QUOTA_BYTES): the trial, or no entitlement row yet. The
+// (TP_STORAGE_QUOTA_PAID_BYTES) when their entitlement's plan is Pro (monthly or yearly), the year
+// pass (ADR 0088), Lifetime or Unlimited; else Default (TP_STORAGE_QUOTA_BYTES): the trial, or no entitlement row yet. The
 // plan decides, not access: an expired Pro keeps its paid quota (it cannot upload anyway).
 type Quota struct{ Default, Paid int64 }
 
@@ -68,7 +68,7 @@ func (qt Quota) Of(override int64, plan string) int64 {
 		return override
 	}
 	switch entitlementPlans.pb(plan) {
-	case pb.Plan_PLAN_PRO_MONTHLY, pb.Plan_PLAN_PRO_YEARLY, pb.Plan_PLAN_LIFETIME, pb.Plan_PLAN_UNLIMITED:
+	case pb.Plan_PLAN_PRO_MONTHLY, pb.Plan_PLAN_PRO_YEARLY, pb.Plan_PLAN_YEAR_PASS, pb.Plan_PLAN_LIFETIME, pb.Plan_PLAN_UNLIMITED:
 		return qt.Paid
 	default:
 		return qt.Default

@@ -30,8 +30,9 @@ glance. A subscription is also what todopia's buyers are tired of, the trial alr
 
 ## Consequences
 
-- The pure access computation gains the pass chain; `billing_purchase` gains `year-pass` and `paid_at` (the payment's
-  time, so a webhook replayed days later starts the year at payment).
+- The pure access computation gains the pass chain; `billing_purchase` gains the product `year-pass`, whose
+  `created_at` is Paddle's `occurred_at` (the payment's time, so a webhook replayed days later starts the year at
+  payment). A pass gets the paid storage quota.
 - An old Android build reads the new plan as unspecified (can edit); the server holds its edits once a pass ends.
 - An old cached web client that asks for a Pro checkout gets `409 plan_retired`, never a $29 checkout.
 - The landing, the compare pages, the structured data and the mail tell the same two-option story.

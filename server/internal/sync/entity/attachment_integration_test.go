@@ -323,7 +323,7 @@ func TestAttachmentSystemValidate(t *testing.T) {
 }
 
 // The quota by plan (billing spec §5.3, ruling R4): the default during the trial or without an entitlement row, the
-// paid quota with Pro, Lifetime or Unlimited, the per-user override above both. Storage and a CREATE's check agree.
+// paid quota with Pro, the year pass (ADR 0088), Lifetime or Unlimited, the per-user override above both. Storage and a CREATE's check agree.
 func TestStorageQuotaByPlan(t *testing.T) {
 	e := newAttEnv(t)
 	quota := entity.Quota{Default: gib, Paid: 3 * gib}
@@ -349,7 +349,7 @@ func TestStorageQuotaByPlan(t *testing.T) {
 	setPlan("trial", &later)
 	wantQuota("trial", gib)
 	e.reject(e.apply(attCreate(uuid.Must(uuid.NewV7()), e.task, file(uint64(2*gib))))[0], pb.RejectCode_REJECT_CODE_QUOTA_EXCEEDED)
-	for _, plan := range []string{"pro_monthly", "pro_yearly"} {
+	for _, plan := range []string{"pro_monthly", "pro_yearly", "year_pass"} {
 		setPlan(plan, &later)
 		wantQuota(plan, 3*gib)
 	}
