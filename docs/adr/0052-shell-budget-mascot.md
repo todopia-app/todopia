@@ -41,3 +41,9 @@ the commands' titles, `when` and variants must answer the palette at once, and t
 
 - About 0.56 KB of shell headroom: the next feature that adds to the shell either cuts or raises again.
 - Nothing changes at runtime: the limit is a check, not code.
+
+## Amended 2026-12-21
+
+`mascot` (the `mascot-core` chunk) is **162 KB** gz (161.44 KB measured): the engine's `adore` expression
+(`setAdoring`: a soft glow, sparkling catchlights and a lean), which the paywall's buy button calls (pay once, ADR 0088).
+It stays lazy: loaded with a mascot, never at start.

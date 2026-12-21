@@ -40,3 +40,8 @@ Each limit is the measured size rounded up to the next 0.25 KB: **the app shell 
 
 The demo's picture of its mascot (`MascotSlot`'s `still`) takes the shell to 209.08 KB, and the redesigned
 Settings → Import takes the import chunk to 8.33 KB. By the same rule: **the app shell 209.25 KB**, **import 8.5 KB**.
+
+## Amended 2026-12-21
+
+The landing's last redesign commits left two lazy chunks a little over (measured on `main` itself): `demo` **7.1 KB**
+(7.01 KB) and `ai page` **1.2 KB** (1.11 KB). Raised with the owner's yes so `main` builds green again.
