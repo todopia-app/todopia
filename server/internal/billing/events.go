@@ -23,6 +23,8 @@ const (
 	ProductLifetime   = "lifetime"
 	ProductProMonthly = "pro-monthly"
 	ProductProYearly  = "pro-yearly"
+	// ProductYearPass is the one-time year pass (pay once, ADR 0088).
+	ProductYearPass = "year-pass"
 )
 
 // effects is what one event changes: the facts written in the event's transaction, and what follows its commit.
@@ -119,7 +121,7 @@ func (s *Service) Process(ctx context.Context, e paddle.Event) error {
 			}
 		}
 	}
-	return s.cancelSubsOfLifetime(ctx, eff.user)
+	return s.cancelSubsOfPaid(ctx, eff.user)
 }
 
 // storeEvent inserts the event into billing_event (processed now, with note as its error when set); 0 = already
@@ -296,12 +298,13 @@ func (s *Service) adjustmentEffects(ctx context.Context, e paddle.Event) (effect
 		currency = adj.Totals.CurrencyCode
 	}
 	eff.apply = func(ctx context.Context, qs *q.Queries, out *outcome) error {
-		if known && purchase.Product == ProductLifetime && (adj.Type == "full" || amount >= purchase.AmountMinor) {
+		if known && (purchase.Product == ProductLifetime || purchase.Product == ProductYearPass) &&
+			(adj.Type == "full" || amount >= purchase.AmountMinor) {
 			n, err := qs.RefundBillingPurchase(ctx, adj.TransactionID)
 			if err != nil {
 				return fmt.Errorf("billing: refund purchase: %w", err)
 			}
-			out.lifetimeChanged = n > 0
+			out.lifetimeChanged = n > 0 && purchase.Product == ProductLifetime
 		}
 		seen, err := qs.BillingAdjustmentApprovedBefore(ctx, q.BillingAdjustmentApprovedBeforeParams{EventID: e.ID, AdjustmentID: adj.ID})
 		if err != nil {
@@ -344,7 +347,7 @@ func (s *Service) userOf(ctx context.Context, userID, customer string) (uuid.UUI
 	}
 }
 
-// productOf is the product of an item list by the configured catalog alone: a Pro price id, or a price of the
+// productOf is the product of an item list by the configured catalog alone: a Pro or year pass price id, or a price of the
 // Lifetime product; "" when no item matches. custom_data never decides it: a client-side Paddle.js checkout may set
 // it to anything over any price of the account. The units are the matched item's (a missing quantity counts as one),
 // never another item's.
@@ -357,6 +360,8 @@ func (s *Service) productOf(items []paddle.Item) (string, int) {
 			return ProductProMonthly, units
 		case it.Price.ID != "" && it.Price.ID == c.PriceYearly:
 			return ProductProYearly, units
+		case it.Price.ID != "" && it.Price.ID == c.PriceYearPass:
+			return ProductYearPass, units
 		case it.Price.ProductID != "" && it.Price.ProductID == c.LifetimeProduct:
 			return ProductLifetime, units
 		}
@@ -369,16 +374,22 @@ func running(status string) bool {
 	return status == "active" || status == "trialing" || status == "past_due"
 }
 
-// cancelSubsOfLifetime schedules the cancel, at its period's end, of every running subscription of an account with a
-// paid Lifetime that has none scheduled yet (billing spec §5.5: no double charge), and marks it so until Paddle's
-// event says the same; a comped Lifetime leaves subscriptions alone. Every subscription is tried; Paddle's refusal
+// cancelSubsOfPaid schedules the cancel, at its period's end, of every running subscription of an account with a
+// paid Lifetime or a paid year pass that has none scheduled yet (billing spec §5.5, ADR 0088: no double charge; a pass
+// then starts where the paid period ends), and marks it so until Paddle's event says the same; a comped Lifetime
+// leaves subscriptions alone. Every subscription is tried; Paddle's refusal
 // (a 4xx but 429) is logged as an error and dropped, transient failures (429, 5xx, network) are returned together for a
 // retry.
-func (s *Service) cancelSubsOfLifetime(ctx context.Context, user uuid.UUID) error {
+func (s *Service) cancelSubsOfPaid(ctx context.Context, user uuid.UUID) error {
 	qs := q.New(s.d.Pool)
 	paid, err := qs.HasPaidLifetime(ctx, pgUUID(user))
 	if err != nil {
 		return fmt.Errorf("billing: lifetime purchase: %w", err)
+	}
+	if !paid {
+		if paid, err = qs.HasPaidPass(ctx, pgUUID(user)); err != nil {
+			return fmt.Errorf("billing: year pass purchase: %w", err)
+		}
 	}
 	if !paid {
 		return nil // a comped Lifetime leaves a subscription alone
@@ -399,7 +410,7 @@ func (s *Service) cancelSubsOfLifetime(ctx context.Context, user uuid.UUID) erro
 			var ae *paddle.APIError
 			if errors.As(err, &ae) && ae.Status < 500 && ae.Status != http.StatusTooManyRequests {
 				// Paddle refused it and will refuse a retry: the owner cancels by hand. A rate limit is transient.
-				s.d.Log.ErrorContext(ctx, "billing: Paddle refused a Lifetime account's subscription cancel", "user", user,
+				s.d.Log.ErrorContext(ctx, "billing: Paddle refused a paid account's subscription cancel", "user", user,
 					"subscription", sub.PaddleSubscriptionID, "err", err)
 				continue
 			}
@@ -410,7 +421,7 @@ func (s *Service) cancelSubsOfLifetime(ctx context.Context, user uuid.UUID) erro
 			errs = append(errs, fmt.Errorf("billing: mark subscription %s: %w", sub.PaddleSubscriptionID, err))
 			continue
 		}
-		s.d.Log.InfoContext(ctx, "billing: a Lifetime account's subscription cancels at its period's end", "user", user,
+		s.d.Log.InfoContext(ctx, "billing: a paid account's subscription cancels at its period's end", "user", user,
 			"subscription", sub.PaddleSubscriptionID)
 	}
 	return errors.Join(errs...)

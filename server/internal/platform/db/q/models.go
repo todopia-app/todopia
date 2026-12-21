@@ -428,6 +428,7 @@ type LifecycleMail struct {
 	DueAt        pgtype.Timestamptz
 	SentAt       pgtype.Timestamptz
 	ClaimedUntil pgtype.Timestamptz
+	EndsAt       pgtype.Timestamptz
 }
 
 type List struct {

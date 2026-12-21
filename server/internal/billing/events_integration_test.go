@@ -28,7 +28,7 @@ import (
 
 // The fake catalog (TP_PADDLE_* in tests): obviously fake ids.
 var paidConfig = config.Billing{Env: "sandbox", APIKey: "pdl_sdbx_apikey_fake", WebhookSecret: "pdl_ntfset_fake",
-	ClientToken: "test_fake_client_token", PriceMonthly: "pri_monthly_fake", PriceYearly: "pri_yearly_fake",
+	ClientToken: "test_fake_client_token", PriceMonthly: "pri_monthly_fake", PriceYearly: "pri_yearly_fake", PriceYearPass: "pri_pass_fake",
 	LifetimeProduct: "pro_lifetime_fake", TrialDays: 14}
 
 // paddleCall is one request the fake Paddle saw.

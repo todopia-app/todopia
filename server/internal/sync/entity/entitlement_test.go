@@ -107,8 +107,16 @@ func TestEntitlementToPB(t *testing.T) {
 	user, ws := uuid.New(), uuid.New()
 	at := time.Date(2026, 12, 18, 10, 0, 0, 0, time.UTC)
 	ts := pgtype.Timestamptz{Time: at, Valid: true}
-	for plan, stored := range map[pb.Plan]string{pb.Plan_PLAN_TRIAL: "trial", pb.Plan_PLAN_PRO_MONTHLY: "pro_monthly",
-		pb.Plan_PLAN_PRO_YEARLY: "pro_yearly", pb.Plan_PLAN_LIFETIME: "lifetime", pb.Plan_PLAN_UNLIMITED: "unlimited"} {
+	stores := map[pb.Plan]string{pb.Plan_PLAN_TRIAL: "trial", pb.Plan_PLAN_PRO_MONTHLY: "pro_monthly",
+		pb.Plan_PLAN_PRO_YEARLY: "pro_yearly", pb.Plan_PLAN_LIFETIME: "lifetime", pb.Plan_PLAN_UNLIMITED: "unlimited",
+		pb.Plan_PLAN_YEAR_PASS: "year_pass"}
+	// Every plan the wire knows is stored (a new enum value without a mapping would read back as unspecified).
+	for v := range pb.Plan_name {
+		if p := pb.Plan(v); p != pb.Plan_PLAN_UNSPECIFIED && stores[p] == "" {
+			t.Errorf("plan %s has no stored string", p)
+		}
+	}
+	for plan, stored := range stores {
 		got := entity.EntitlementToPB(q.Entitlement{ID: pgtype.UUID{Bytes: user, Valid: true}, WorkspaceID: pgtype.UUID{Bytes: ws, Valid: true},
 			UserID: pgtype.UUID{Bytes: user, Valid: true}, Plan: stored, AccessUntil: ts, Renews: true, TrialEndsAt: pgtype.Timestamptz{},
 			CreatedAt: ts, UpdatedAt: ts})

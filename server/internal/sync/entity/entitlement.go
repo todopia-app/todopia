@@ -48,13 +48,14 @@ var entitlementMask = maskRules{
 	owned:      set("id", "workspace_id", "updated_at"),
 }
 
-// entitlementPlans maps pb.Plan to the stored string (migration 00041's CHECK).
+// entitlementPlans maps pb.Plan to the stored string (migration 00041's CHECK, 00058's year_pass).
 var entitlementPlans = newEnumMap(map[pb.Plan]string{
 	pb.Plan_PLAN_TRIAL:       "trial",
 	pb.Plan_PLAN_PRO_MONTHLY: "pro_monthly",
 	pb.Plan_PLAN_PRO_YEARLY:  "pro_yearly",
 	pb.Plan_PLAN_LIFETIME:    "lifetime",
 	pb.Plan_PLAN_UNLIMITED:   "unlimited",
+	pb.Plan_PLAN_YEAR_PASS:   "year_pass",
 })
 
 // Kind implements Entity.

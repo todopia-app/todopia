@@ -21,6 +21,7 @@ export const FAKE_PADDLE = {
   clientToken: "test_fake_paddle_client_token",
   priceMonthly: "pri_fake_monthly",
   priceYearly: "pri_fake_yearly",
+  priceYearPass: "pri_fake_year_pass",
   lifetimeProduct: "pro_fake_lifetime",
 } as const;
 

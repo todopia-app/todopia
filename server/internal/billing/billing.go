@@ -319,6 +319,13 @@ func (s *Service) facts(ctx context.Context, qs *q.Queries, userID uuid.UUID, f 
 			return fmt.Errorf("billing: lifetime purchase: %w", err)
 		}
 	}
+	passes, err := qs.PaidPassTimes(ctx, pgUUID(userID))
+	if err != nil {
+		return fmt.Errorf("billing: year passes: %w", err)
+	}
+	for _, p := range passes {
+		f.Passes = append(f.Passes, p.Time)
+	}
 	subs, err := qs.BillingSubscriptionsOfUser(ctx, pgUUID(userID))
 	if err != nil {
 		return fmt.Errorf("billing: subscriptions: %w", err)

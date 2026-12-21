@@ -859,6 +859,7 @@ var paddleEnv = map[string]string{
 	"TP_PADDLE_CLIENT_TOKEN":     "test_clienttoken",
 	"TP_PADDLE_PRICE_MONTHLY":    "pri_monthly",
 	"TP_PADDLE_PRICE_YEARLY":     "pri_yearly",
+	"TP_PADDLE_PRICE_YEAR_PASS":  "pri_pass",
 	"TP_PADDLE_LIFETIME_PRODUCT": "pro_lifetime",
 }
 
@@ -897,7 +898,7 @@ func TestBillingSomeSecretsSetIsError(t *testing.T) {
 }
 
 func TestBillingOnNeedsPricesAndProduct(t *testing.T) {
-	for _, drop := range []string{"TP_PADDLE_PRICE_MONTHLY", "TP_PADDLE_PRICE_YEARLY", "TP_PADDLE_LIFETIME_PRODUCT"} {
+	for _, drop := range []string{"TP_PADDLE_PRICE_MONTHLY", "TP_PADDLE_PRICE_YEARLY", "TP_PADDLE_PRICE_YEAR_PASS", "TP_PADDLE_LIFETIME_PRODUCT"} {
 		_, err := Load(env(with(paddleEnv, map[string]string{"DATABASE_URL": "postgres://x", drop: ""})))
 		if err == nil || !strings.Contains(err.Error(), drop+" is required when billing is on") {
 			t.Fatalf("without %s: err = %v", drop, err)
@@ -911,7 +912,7 @@ func TestBillingOn(t *testing.T) {
 		t.Fatal(err)
 	}
 	want := Billing{Env: "sandbox", APIKey: "pdl_sdbx_apikey_secret", WebhookSecret: "pdl_ntfset_secret", ClientToken: "test_clienttoken",
-		PriceMonthly: "pri_monthly", PriceYearly: "pri_yearly", LifetimeProduct: "pro_lifetime", TrialDays: 14}
+		PriceMonthly: "pri_monthly", PriceYearly: "pri_yearly", PriceYearPass: "pri_pass", LifetimeProduct: "pro_lifetime", TrialDays: 14}
 	if cfg.Billing == nil || !reflect.DeepEqual(*cfg.Billing, want) {
 		t.Fatalf("Billing = %+v, want %+v", cfg.Billing, want)
 	}

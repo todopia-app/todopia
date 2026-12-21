@@ -133,7 +133,7 @@ func (q *Queries) ClaimBillingCancels(ctx context.Context, arg ClaimBillingCance
 const claimLifecycleMail = `-- name: ClaimLifecycleMail :execrows
 INSERT INTO lifecycle_mail (user_id, kind, status, attempts, due_at, claimed_until)
 VALUES ($1, $2, 'pending', 1, $3, $4)
-ON CONFLICT (user_id, kind) DO UPDATE SET attempts = lifecycle_mail.attempts + 1, claimed_until = EXCLUDED.claimed_until
+ON CONFLICT (user_id, kind, ends_at) DO UPDATE SET attempts = lifecycle_mail.attempts + 1, claimed_until = EXCLUDED.claimed_until
 WHERE lifecycle_mail.status = 'pending' AND lifecycle_mail.attempts = $5::int
   AND (lifecycle_mail.claimed_until IS NULL OR lifecycle_mail.claimed_until <= $6::timestamptz)
 `
@@ -168,7 +168,7 @@ func (q *Queries) ClaimLifecycleMail(ctx context.Context, arg ClaimLifecycleMail
 const closeLifecycleMail = `-- name: CloseLifecycleMail :exec
 INSERT INTO lifecycle_mail (user_id, kind, status, attempts, due_at)
 VALUES ($1, $2, $3, 0, $4)
-ON CONFLICT (user_id, kind) DO UPDATE SET status = EXCLUDED.status WHERE lifecycle_mail.status = 'pending'
+ON CONFLICT (user_id, kind, ends_at) DO UPDATE SET status = EXCLUDED.status WHERE lifecycle_mail.status = 'pending'
 `
 
 type CloseLifecycleMailParams struct {
@@ -406,6 +406,20 @@ SELECT EXISTS (
 // A paid, unrefunded Lifetime purchase of the account.
 func (q *Queries) HasPaidLifetime(ctx context.Context, userID pgtype.UUID) (bool, error) {
 	row := q.db.QueryRow(ctx, hasPaidLifetime, userID)
+	var has bool
+	err := row.Scan(&has)
+	return has, err
+}
+
+const hasPaidPass = `-- name: HasPaidPass :one
+SELECT EXISTS (
+    SELECT 1 FROM billing_purchase WHERE user_id = $1 AND product = 'year-pass' AND status = 'paid'
+) AS has
+`
+
+// A paid, unrefunded year pass of the account (ADR 0088).
+func (q *Queries) HasPaidPass(ctx context.Context, userID pgtype.UUID) (bool, error) {
+	row := q.db.QueryRow(ctx, hasPaidPass, userID)
 	var has bool
 	err := row.Scan(&has)
 	return has, err
@@ -693,6 +707,32 @@ type MarkLifecycleMailSentParams struct {
 func (q *Queries) MarkLifecycleMailSent(ctx context.Context, arg MarkLifecycleMailSentParams) error {
 	_, err := q.db.Exec(ctx, markLifecycleMailSent, arg.SentAt, arg.UserID, arg.Kind)
 	return err
+}
+
+const paidPassTimes = `-- name: PaidPassTimes :many
+SELECT created_at FROM billing_purchase WHERE user_id = $1 AND product = 'year-pass' AND status = 'paid'
+ORDER BY created_at, paddle_transaction_id
+`
+
+// The payment times of the account's paid, unrefunded year passes, oldest first (created_at is Paddle's occurred_at).
+func (q *Queries) PaidPassTimes(ctx context.Context, userID pgtype.UUID) ([]pgtype.Timestamptz, error) {
+	rows, err := q.db.Query(ctx, paidPassTimes, userID)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	var items []pgtype.Timestamptz
+	for rows.Next() {
+		var created_at pgtype.Timestamptz
+		if err := rows.Scan(&created_at); err != nil {
+			return nil, err
+		}
+		items = append(items, created_at)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
 }
 
 const refundBillingPurchase = `-- name: RefundBillingPurchase :execrows

@@ -49,6 +49,17 @@ SELECT EXISTS (
     SELECT 1 FROM billing_purchase WHERE user_id = $1 AND product = 'lifetime' AND status = 'paid'
 ) AS has;
 
+-- name: HasPaidPass :one
+-- A paid, unrefunded year pass of the account (ADR 0088).
+SELECT EXISTS (
+    SELECT 1 FROM billing_purchase WHERE user_id = $1 AND product = 'year-pass' AND status = 'paid'
+) AS has;
+
+-- name: PaidPassTimes :many
+-- The payment times of the account's paid, unrefunded year passes, oldest first (created_at is Paddle's occurred_at).
+SELECT created_at FROM billing_purchase WHERE user_id = $1 AND product = 'year-pass' AND status = 'paid'
+ORDER BY created_at, paddle_transaction_id;
+
 -- name: BillingSubscriptionsOfUser :many
 SELECT * FROM billing_subscription WHERE user_id = $1 ORDER BY paddle_subscription_id;
 
@@ -191,7 +202,7 @@ SELECT count(*) FROM lifecycle_mail WHERE status = 'sent' AND sent_at >= @since;
 -- skipped claims nothing (0 rows).
 INSERT INTO lifecycle_mail (user_id, kind, status, attempts, due_at, claimed_until)
 VALUES (@user_id, @kind, 'pending', 1, @due_at, @claimed_until)
-ON CONFLICT (user_id, kind) DO UPDATE SET attempts = lifecycle_mail.attempts + 1, claimed_until = EXCLUDED.claimed_until
+ON CONFLICT (user_id, kind, ends_at) DO UPDATE SET attempts = lifecycle_mail.attempts + 1, claimed_until = EXCLUDED.claimed_until
 WHERE lifecycle_mail.status = 'pending' AND lifecycle_mail.attempts = @seen_attempts::int
   AND (lifecycle_mail.claimed_until IS NULL OR lifecycle_mail.claimed_until <= @now::timestamptz);
 
@@ -203,7 +214,7 @@ UPDATE lifecycle_mail SET status = 'sent', sent_at = @sent_at WHERE user_id = @u
 -- its sends are spent) or 'skipped' (the personal mail over the day's cap). A sent row stays sent.
 INSERT INTO lifecycle_mail (user_id, kind, status, attempts, due_at)
 VALUES (@user_id, @kind, @status, 0, @due_at)
-ON CONFLICT (user_id, kind) DO UPDATE SET status = EXCLUDED.status WHERE lifecycle_mail.status = 'pending';
+ON CONFLICT (user_id, kind, ends_at) DO UPDATE SET status = EXCLUDED.status WHERE lifecycle_mail.status = 'pending';
 
 -- name: SetLifecycleMailOff :exec
 -- The one-click opt-out of the personal and activation mail.

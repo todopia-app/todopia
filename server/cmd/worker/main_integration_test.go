@@ -986,7 +986,7 @@ func TestBillingGrant(t *testing.T) {
 	ctx, env := migratedEnv(t)
 	d := runDev(t, ctx, env, "friend@example.test")
 	on := map[string]string{"TP_PADDLE_API_KEY": "k", "TP_PADDLE_WEBHOOK_SECRET": "s", "TP_PADDLE_CLIENT_TOKEN": "c",
-		"TP_PADDLE_PRICE_MONTHLY": "pri_m", "TP_PADDLE_PRICE_YEARLY": "pri_y", "TP_PADDLE_LIFETIME_PRODUCT": "pro_l"}
+		"TP_PADDLE_PRICE_MONTHLY": "pri_m", "TP_PADDLE_PRICE_YEARLY": "pri_y", "TP_PADDLE_PRICE_YEAR_PASS": "pri_p", "TP_PADDLE_LIFETIME_PRODUCT": "pro_l"}
 	grant := func(extra map[string]string, args ...string) (int, string, string) {
 		var out, errb bytes.Buffer
 		code := run(ctx, append([]string{"billing-grant"}, args...), func(k string) string {
@@ -1059,7 +1059,7 @@ func TestBillingEvents(t *testing.T) {
 	}))
 	defer srv.Close()
 	on := map[string]string{"TP_PADDLE_API_KEY": "pdl_sdbx_apikey_fake", "TP_PADDLE_WEBHOOK_SECRET": "pdl_ntfset_fake",
-		"TP_PADDLE_CLIENT_TOKEN": "test_fake", "TP_PADDLE_PRICE_MONTHLY": "pri_monthly_fake", "TP_PADDLE_PRICE_YEARLY": "pri_yearly_fake",
+		"TP_PADDLE_CLIENT_TOKEN": "test_fake", "TP_PADDLE_PRICE_MONTHLY": "pri_monthly_fake", "TP_PADDLE_PRICE_YEARLY": "pri_yearly_fake", "TP_PADDLE_PRICE_YEAR_PASS": "pri_pass_fake",
 		"TP_PADDLE_LIFETIME_PRODUCT": "pro_lifetime_fake", "TP_PADDLE_API_BASE": srv.URL}
 	replay := func(extra map[string]string, args ...string) (int, string, string) {
 		var out, errb bytes.Buffer

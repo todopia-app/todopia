@@ -142,9 +142,10 @@ type Billing struct {
 	APIKey, WebhookSecret string
 	// ClientToken is Paddle.js's client-side token (TP_PADDLE_CLIENT_TOKEN).
 	ClientToken string
-	// PriceMonthly, PriceYearly (TP_PADDLE_PRICE_MONTHLY / _YEARLY) and LifetimeProduct
+	// PriceMonthly, PriceYearly (TP_PADDLE_PRICE_MONTHLY / _YEARLY: the subscriptions still renewing, no longer sold),
+	// PriceYearPass (TP_PADDLE_PRICE_YEAR_PASS: the one-time year pass, ADR 0088) and LifetimeProduct
 	// (TP_PADDLE_LIFETIME_PRODUCT) are Paddle ids, required when billing is on.
-	PriceMonthly, PriceYearly, LifetimeProduct string
+	PriceMonthly, PriceYearly, PriceYearPass, LifetimeProduct string
 	// TrialDays is the trial's length (TP_TRIAL_DAYS, default 14, 1–365).
 	TrialDays int
 	// APIBase overrides the environment's Paddle API base URL (TP_PADDLE_API_BASE; tests and e2e, refused in
@@ -154,9 +155,9 @@ type Billing struct {
 
 // billingShown is Billing with its secrets shown as set / unset.
 type billingShown struct {
-	Env, APIKey, WebhookSecret, ClientToken, PriceMonthly, PriceYearly, LifetimeProduct string
-	TrialDays                                                                           int
-	APIBase                                                                             string
+	Env, APIKey, WebhookSecret, ClientToken, PriceMonthly, PriceYearly, PriceYearPass, LifetimeProduct string
+	TrialDays                                                                                          int
+	APIBase                                                                                            string
 }
 
 func (b Billing) shown() billingShown {
@@ -167,7 +168,7 @@ func (b Billing) shown() billingShown {
 		return "set"
 	}
 	return billingShown{b.Env, state(b.APIKey), state(b.WebhookSecret), b.ClientToken, b.PriceMonthly, b.PriceYearly,
-		b.LifetimeProduct, b.TrialDays, b.APIBase}
+		b.PriceYearPass, b.LifetimeProduct, b.TrialDays, b.APIBase}
 }
 
 // Format implements fmt.Formatter for every verb: the secrets as set / unset, never their values.
@@ -194,7 +195,7 @@ func loadBilling(getenv func(string) string, prod bool) (*Billing, []error) {
 	b := &Billing{
 		Env:    getenv("TP_PADDLE_ENV"),
 		APIKey: getenv("TP_PADDLE_API_KEY"), WebhookSecret: getenv("TP_PADDLE_WEBHOOK_SECRET"), ClientToken: getenv("TP_PADDLE_CLIENT_TOKEN"),
-		PriceMonthly: getenv("TP_PADDLE_PRICE_MONTHLY"), PriceYearly: getenv("TP_PADDLE_PRICE_YEARLY"),
+		PriceMonthly: getenv("TP_PADDLE_PRICE_MONTHLY"), PriceYearly: getenv("TP_PADDLE_PRICE_YEARLY"), PriceYearPass: getenv("TP_PADDLE_PRICE_YEAR_PASS"),
 		LifetimeProduct: getenv("TP_PADDLE_LIFETIME_PRODUCT"), TrialDays: defaultTrialDays,
 	}
 	explicitOff := false
@@ -228,7 +229,8 @@ func loadBilling(getenv func(string) string, prod bool) (*Billing, []error) {
 		errs = append(errs, errors.New("TP_PADDLE_ENV must be production when TP_ENV=prod (sandbox is for dev stands)"))
 	}
 	for _, r := range []struct{ key, v string }{
-		{"TP_PADDLE_PRICE_MONTHLY", b.PriceMonthly}, {"TP_PADDLE_PRICE_YEARLY", b.PriceYearly}, {"TP_PADDLE_LIFETIME_PRODUCT", b.LifetimeProduct},
+		{"TP_PADDLE_PRICE_MONTHLY", b.PriceMonthly}, {"TP_PADDLE_PRICE_YEARLY", b.PriceYearly}, {"TP_PADDLE_PRICE_YEAR_PASS", b.PriceYearPass},
+		{"TP_PADDLE_LIFETIME_PRODUCT", b.LifetimeProduct},
 	} {
 		if r.v == "" {
 			errs = append(errs, fmt.Errorf("%s is required when billing is on", r.key))

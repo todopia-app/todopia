@@ -203,7 +203,7 @@ func TestDevAccountSeededOnceAndLeftAlone(t *testing.T) {
 	for name, extra := range map[string]map[string]string{
 		"billing off": nil,
 		"billing on": {"TP_PADDLE_API_KEY": "k", "TP_PADDLE_WEBHOOK_SECRET": "w", "TP_PADDLE_CLIENT_TOKEN": "c",
-			"TP_PADDLE_PRICE_MONTHLY": "pri_m", "TP_PADDLE_PRICE_YEARLY": "pri_y", "TP_PADDLE_LIFETIME_PRODUCT": "pro_l", "TP_PADDLE_API_BASE": "http://127.0.0.1:1"},
+			"TP_PADDLE_PRICE_MONTHLY": "pri_m", "TP_PADDLE_PRICE_YEARLY": "pri_y", "TP_PADDLE_PRICE_YEAR_PASS": "pri_p", "TP_PADDLE_LIFETIME_PRODUCT": "pro_l", "TP_PADDLE_API_BASE": "http://127.0.0.1:1"},
 	} {
 		t.Run(name, func(t *testing.T) {
 			url, tok := dbtest.MigratedURL(t), newToken(t)

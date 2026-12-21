@@ -31,7 +31,7 @@
   - `Recompute(ctx, user)`: one `ApplySystemFn` on the account's workspace (its entitlement's, else its personal
     workspace): on, the `billing_account` made when missing (source `reconcile`, the trial from now; an `ON CONFLICT DO
     NOTHING` insert), the facts read in the transaction (comp or a paid unrefunded Lifetime purchase, the
-    subscriptions), `access.Compute`, then a CREATE (no row yet) or an UPDATE whose mask names only the changed
+    subscriptions, the paid unrefunded year passes' payment times: `PaidPassTimes`), `access.Compute`, then a CREATE (no row yet) or an UPDATE whose mask names only the changed
     fields, or nothing. The trial's end rides along while on; off clears it.
   - `Reconcile(ctx)` (at every start, `cmd/server`): on, every account without a `billing_account`, without an
     entitlement or with an `UNLIMITED` one (an off period's) is recomputed, so existing accounts get a trial until the
@@ -61,7 +61,8 @@
     `recompute` whose `before` inserts the event into `billing_event` (`ON CONFLICT DO NOTHING`; a duplicate rolls
     the whole transaction back and is `nil`) and applies the facts, all in the entitlement's transaction, so the event, the facts and the entitlement commit together and a
     failure leaves nothing for Paddle's retry to skip. `transaction.completed` inserts a `billing_purchase` (product
-    by the catalog's ids alone: `TP_PADDLE_PRICE_MONTHLY` / `_YEARLY`, or an item's `price.product_id` =
+    by the catalog's ids alone: `TP_PADDLE_PRICE_MONTHLY` / `_YEARLY` / `_YEAR_PASS` (product `year-pass`, ADR 0088;
+    `created_at` is the event's `occurred_at`, so a pass replayed late still starts at its payment), or an item's `price.product_id` =
     `TP_PADDLE_LIFETIME_PRODUCT`; never custom_data's `product`, which a client-side Paddle.js checkout may set over
     any price; a Lifetime only for a transaction in `billing_lifetime_checkout` for the resolved account — anything
     else on the Lifetime product, such as Paddle.js opened by hand on a catalog price with the public client token,
@@ -71,13 +72,13 @@
     account could not be resolved when it arrived never reaches the funnel as `Refunded`: accepted); `subscription.created / activated / trialing / updated / past_due / paused / resumed /
     canceled` upserts the subscription unless the stored row's `last_event_at` is later (`cancel_at` from a
     scheduled cancel's `effective_at`, else `canceled_at`; `period_ends_at` from `current_billing_period`); an
-    approved `refund` or `chargeback` adjustment of a Lifetime purchase that is `full` (or covers its amount) sets it
+    approved `refund` or `chargeback` adjustment of a Lifetime or year pass purchase that is `full` (or covers its amount) sets it
     `refunded` (the seat returns). Anything else is stored and ignored. Unknown account, an unknown product or
     undecodable data: stored with the reason in `error`, logged at Error with the event id, acknowledged (`nil`).
     After the commit: the offer's cache is dropped on a Lifetime sale or refund; the funnel's `Paid` once per
     inserted purchase (product + `-renewal` for origin `subscription_recurring`) and `Refunded` once per approved
     adjustment (an earlier stored event of the same adjustment marks it done). Then, for every event of a known
-    account, duplicates included, an account with a paid Lifetime has each `active` / `trialing` / `past_due`
+    account, duplicates included, an account with a paid Lifetime or year pass (`cancelSubsOfPaid`) has each `active` / `trialing` / `past_due`
     subscription without a scheduled cancel cancelled at its period's end (`CancelAtPeriodEnd`, then
     `scheduled_cancel` set until Paddle's event says so); a comped Lifetime (`worker billing-grant`) leaves
     subscriptions alone. Paddle's refusal (a 4xx `*paddle.APIError` other than 429) is logged at Error and

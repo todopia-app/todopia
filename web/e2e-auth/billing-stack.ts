@@ -69,6 +69,7 @@ export async function startBillingStack(): Promise<BillingStack> {
         TP_PADDLE_CLIENT_TOKEN: FAKE_PADDLE.clientToken,
         TP_PADDLE_PRICE_MONTHLY: FAKE_PADDLE.priceMonthly,
         TP_PADDLE_PRICE_YEARLY: FAKE_PADDLE.priceYearly,
+        TP_PADDLE_PRICE_YEAR_PASS: FAKE_PADDLE.priceYearPass,
         TP_PADDLE_LIFETIME_PRODUCT: FAKE_PADDLE.lifetimeProduct,
         TP_PADDLE_API_BASE: paddle.origin,
       },
