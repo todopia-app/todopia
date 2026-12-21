@@ -25,7 +25,7 @@ test("a UTM visit carries its channel from the landing through sign-up to the se
       "href",
       `/api/auth/oauth/google/start?intent=signin&utm_source=${tag}`,
     );
-    await expect(page.locator('a[href^="/app/signup?plan=pro-yearly"]')).toHaveAttribute("href", `/app/signup?plan=pro-yearly&utm_source=${tag}`);
+    await expect(page.locator('a[href^="/app/signup?plan=year-pass"]')).toHaveAttribute("href", `/app/signup?plan=year-pass&utm_source=${tag}`);
     await expect(page.locator('a[href^="/app/demo"]').first()).not.toHaveAttribute("href", /utm_/);
   });
 

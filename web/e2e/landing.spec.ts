@@ -478,9 +478,12 @@ test("the demo plays in a laptop's first screen, and the mascot comes alive in p
   await page.goto("/");
   const mascot = page.locator("[data-hero-mascot]");
   const [box, still] = [(await mascot.boundingBox())!, (await mascot.locator("img").boundingBox())!];
-  // The picture is the mascot at rest in a square as high as its box: drawn smaller or larger, the change jumps.
-  expect(Math.abs(still.height - box.height)).toBeLessThanOrEqual(1);
-  expect(Math.abs(still.width - box.height)).toBeLessThanOrEqual(1);
+  // The picture is the canvas's frame (3ed507a6: the mascot at rest in the middle of a square, as `.hero-mascot-canvas`
+  // draws it, taller than the box), centred on the box: off centre or not square, the live one's arrival jumps.
+  expect(Math.abs(still.width - still.height)).toBeLessThanOrEqual(1);
+  expect(still.height).toBeGreaterThan(box.height);
+  expect(Math.abs(still.x + still.width / 2 - (box.x + box.width / 2))).toBeLessThanOrEqual(1);
+  expect(Math.abs(still.y + still.height / 2 - (box.y + box.height / 2))).toBeLessThanOrEqual(1);
   await expect(page.locator("[data-features]")).toHaveClass(/\bplaying\b/, { timeout: 20000 });
   expect(await page.evaluate(() => window.scrollY)).toBe(0);
 });
