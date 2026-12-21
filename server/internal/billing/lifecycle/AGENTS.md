@@ -1,9 +1,14 @@
 # billing/lifecycle
 
-- **What:** billing's lifecycle mail (spec `docs/specs/2026-12-04-billing-design.md` §5.8): eight kinds (the three `quiet_day3/6/9` below), each at most
-  once per account (one `lifecycle_mail` row per account and kind): `personal_hello` (sign-up + 30 min),
+- **What:** billing's lifecycle mail (spec `docs/specs/2026-12-04-billing-design.md` §5.8): ten kinds (the three `quiet_day3/6/9` and the two pass notices below), each at most
+  once per account (one `lifecycle_mail` row per account and kind; a pass notice once per end of access, its row keyed by
+  `ends_at` too — the epoch for every other kind, migration 00058): `personal_hello` (sign-up + 30 min),
   `activation_day1` / `activation_day3` (sign-up + 24 h / 72 h, only while never activated and not paid),
-  `trial_ending` (trial end − 3 days, still `TRIAL`) and `trial_ended` (the trial's end, still `TRIAL`). Plain text
+  `trial_ending` (trial end − 3 days, still `TRIAL`), `trial_ended` (the trial's end, still `TRIAL`), and the year pass
+  notices (pay once, ADR 0088) `pass_ending` (the end of access − `PassEndingLead`, 7 days) and `pass_ended` (the end of
+  access), from a `year_pass` entitlement's `access_until` (the stacked chain's end, never an inner pass's), sent only
+  while the plan is still `year_pass` (a Lifetime since drops them); like the trial notices they ignore the opt-out and
+  the retention gap, and their idempotency key carries the end's Unix time (next year's notice is another mail). Plain text
   only, `From` = `TP_MAIL_PERSONAL_FROM` ("Dima from todopia <…>", the owner's own address), `Reply-To` = `TP_MAIL_REPLY_TO`
   (hello@todopia.app); never noreply.
 - **Layer:** 5 (inside billing). **May import:** `billing` (the `Offer` type: the Lifetime's price and Pro's),
@@ -32,7 +37,8 @@
     (they are about the account). The trial notices offer the Founding Lifetime, named "Lifetime Pro" as on the
     landing (owner 2026-12-01: no "Founding" in the name), at the ladder's price at send time with the seats left at
     it and the next price ("- Lifetime Pro: $49 once, yours for good. 25 left at this price, then $59."; at the cap
-    no next price; omitted when sold out), then Pro.
+    no next price; omitted when sold out), then a year once ("- One year: $29 once, no subscription."; the pass
+    notices, which offer the same, say "- Another year: …"); no mail offers a subscription (ADR 0088).
   - `loop.go`: `Loop.Run(ctx)` passes at once and every minute (`Tick`): one query `LifecycleCandidates(now, now −
     7 days)` (sign-ups of `billing_account.source = 'signup'` only — the reconcile's older accounts get no personal
     or activation mail — and every account's trial end; "activated" = the funnel's `app_user.activated_at`, which
