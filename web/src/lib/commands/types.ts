@@ -98,7 +98,8 @@ export type ImageSize = "small" | "medium" | "full" | "default";
 export type Overlay = "palette" | "shortcuts" | "themes" | "calendars" | "onboarding" | "paywall";
 
 /** What a checkout buys (billing spec §5.5; the server's `product`). */
-export type CheckoutPlan = "lifetime" | "pro-yearly" | "pro-monthly";
+/** What the paywall may open a checkout for (the landing's `?plan=`): Lifetime or the year pass (ADR 0088). */
+export type CheckoutPlan = "lifetime" | "year-pass";
 
 /**
  * What the sidebar's slot shows (M5a spec §4.4, A1): app UI state, never persisted; reset to the

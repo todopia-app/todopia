@@ -23,7 +23,7 @@ export function chipOf(a: Access): { label: string; tip?: string; command: "bill
  * Pro, a refunded Lifetime) says "Your access has ended."; the rest is the same.
  */
 export function endedLine(a: Access): string {
-  const head = a.plan === Plan.TRIAL ? "Your trial has ended." : "Your access has ended.";
+  const head = a.plan === Plan.TRIAL ? "Your trial has ended." : a.plan === Plan.YEAR_PASS ? "Your year has ended." : "Your access has ended.";
   return `${head} Your data is safe — everything stays readable and exportable. Choose a plan to keep editing.`;
 }
 
@@ -47,7 +47,7 @@ export function money(n: number): string {
 const AWARD = '<circle cx="12" cy="8" r="7"></circle><polyline points="8.21 13.89 7 23 12 20 17 23 15.79 13.88"></polyline>';
 
 /**
- * The account menu's plan row (billing UI polish): "Pro · monthly", "Pro · yearly", "Lifetime" (with the "PRO" mark),
+ * The account menu's plan row (billing UI polish): "Pro · monthly", "Pro · yearly", "Year pass", "Lifetime" (with the "PRO" mark),
  * "Trial · 9 days left", "Plan ended"; none with billing off (UNLIMITED, the demo).
  */
 export function accountPlan(a: Access): { label: string; mark?: string; icon: string } | undefined {
@@ -55,6 +55,7 @@ export function accountPlan(a: Access): { label: string; mark?: string; icon: st
   const row = (label: string, mark?: string) => ({ label, mark, icon: AWARD });
   if (!a.canEdit) return row("Plan ended");
   if (a.plan === Plan.LIFETIME) return row("Lifetime", "PRO");
+  if (a.plan === Plan.YEAR_PASS) return row("Year pass", "PRO");
   if (isPro(a)) return row(a.plan === Plan.PRO_YEARLY ? "Pro · yearly" : "Pro · monthly", "PRO");
   const n = a.trialDaysLeft;
   return a.plan === Plan.TRIAL && n !== null ? row(`Trial · ${n} ${n === 1 ? "day" : "days"} left`) : undefined;
@@ -64,14 +65,16 @@ export function accountPlan(a: Access): { label: string; mark?: string; icon: st
 export const isPro = (a: Access): boolean => a.plan === Plan.PRO_MONTHLY || a.plan === Plan.PRO_YEARLY;
 
 /** The access a purchase brings: the plan changed from the trial (or an ended plan) to one that can edit. */
-export const paidAccess = (a: Access): boolean => a.canEdit && (a.plan === Plan.LIFETIME || ((a.plan === Plan.PRO_MONTHLY || a.plan === Plan.PRO_YEARLY) && a.renews));
+export const paidAccess = (a: Access): boolean =>
+  a.canEdit && (a.plan === Plan.LIFETIME || a.plan === Plan.YEAR_PASS || ((a.plan === Plan.PRO_MONTHLY || a.plan === Plan.PRO_YEARLY) && a.renews));
 
 /**
- * The landing's plan of the start URL (billing spec §5.5: "Get Pro" and the Lifetime button lead to
- * `/app/signup?plan=<v>`, which survives sign-up and OAuth), read raw by the shell before it drops the query: the plan
- * whose checkout opens after the first load, or undefined for none or an unknown value. `pro` is Pro yearly.
+ * The landing's plan of the start URL (billing spec §5.5: the buy-now links lead to `/app/signup?plan=<v>`, which
+ * survives sign-up and OAuth), read raw by the shell before it drops the query: the plan whose checkout opens after the
+ * first load, or undefined for none or an unknown value. The old Pro links (`pro`, `pro-yearly`, `pro-monthly`: old
+ * pages, mail, bookmarks) open the year pass: Pro is no longer sold (ADR 0088).
  */
 export function planOf(raw: string | null | undefined): CheckoutPlan | undefined {
-  if (raw === "pro") return "pro-yearly";
-  return raw === "lifetime" || raw === "pro-yearly" || raw === "pro-monthly" ? raw : undefined;
+  if (raw === "pro" || raw === "pro-yearly" || raw === "pro-monthly") return "year-pass";
+  return raw === "lifetime" || raw === "year-pass" ? raw : undefined;
 }

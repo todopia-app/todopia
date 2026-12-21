@@ -4,10 +4,13 @@
 // with the server's code (`{"error": code}`) or `network`. Same origin, cookies only; the session POSTs carry the
 // page's Origin, which the server checks.
 
-/** What a checkout buys (the server's `product`). */
-export type Product = "lifetime" | "pro-yearly" | "pro-monthly";
+/** What a checkout buys (the server's `product`): Lifetime or the one-time year pass (pay once, ADR 0088). */
+export type Product = "lifetime" | "year-pass";
 
-export const PRODUCTS: readonly Product[] = ["lifetime", "pro-yearly", "pro-monthly"];
+export const PRODUCTS: readonly Product[] = ["lifetime", "year-pass"];
+
+/** A Pro subscription's plan: no longer sold, only switched between while one still renews. */
+export type SubscriptionPlan = "pro-yearly" | "pro-monthly";
 
 /** The server's 409 / 400 / 403 / 429 codes, `unavailable` (404: billing off), `server` (5xx) and `network`. */
 export type BillingError =
@@ -20,6 +23,9 @@ export type BillingError =
   | "contact_support"
   | "payment_failed"
   | "not_scheduled"
+  | "plan_retired"
+  | "pass_ahead"
+  | "has_pass"
   | "bad_product"
   | "forbidden_origin"
   | "rate_limited"
@@ -30,9 +36,11 @@ export type BillingError =
 
 export type BillingResult<T> = { ok: true; value: T } | { ok: false; error: BillingError };
 
-/** `GET /api/billing/offer`: the Founding Lifetime ladder as the server counts it, and Pro's prices (USD). */
+/** `GET /api/billing/offer`: the Founding Lifetime ladder as the server counts it, the year pass's price and Pro's (the
+ * subscriptions still renewing), USD. */
 export interface Offer {
   lifetime: { open: boolean; price: number; next: number | null; left: number; founders: number };
+  pass: { usd: number };
   pro: { monthly: number; yearly: number };
   currency: string;
 }
@@ -51,7 +59,7 @@ export interface BillingApi {
   checkout(product: Product): Promise<BillingResult<CheckoutSession>>;
   /** The Paddle customer portal's URL (cancel, payment method, invoices). */
   portal(): Promise<BillingResult<string>>;
-  switchPlan(product: Product): Promise<BillingResult<void>>;
+  switchPlan(product: SubscriptionPlan): Promise<BillingResult<void>>;
   /** Schedules the running subscription's cancel at its period's end; its webhook brings `renews` false. */
   cancel(): Promise<BillingResult<void>>;
   /** Removes the scheduled cancel; its webhook brings `renews` true. */
@@ -68,6 +76,9 @@ const CODES: ReadonlySet<string> = new Set([
   "contact_support",
   "payment_failed",
   "not_scheduled",
+  "plan_retired",
+  "pass_ahead",
+  "has_pass",
   "bad_product",
   "forbidden_origin",
   "rate_limited",
@@ -94,10 +105,11 @@ function parseOffer(v: unknown): Offer | undefined {
   const o = v as Partial<Offer> | null;
   const l = o?.lifetime;
   const p = o?.pro;
-  if (!l || !p || typeof l.open !== "boolean" || !isNum(l.price) || !isNum(l.left) || !isNum(l.founders)) return undefined;
+  const y = o?.pass;
+  if (!l || !p || !y || !isNum(y.usd) || typeof l.open !== "boolean" || !isNum(l.price) || !isNum(l.left) || !isNum(l.founders)) return undefined;
   if (l.next !== null && !isNum(l.next)) return undefined;
   if (!isNum(p.monthly) || !isNum(p.yearly) || typeof o.currency !== "string") return undefined;
-  return { lifetime: { open: l.open, price: l.price, next: l.next, left: l.left, founders: l.founders }, pro: { monthly: p.monthly, yearly: p.yearly }, currency: o.currency };
+  return { lifetime: { open: l.open, price: l.price, next: l.next, left: l.left, founders: l.founders }, pass: { usd: y.usd }, pro: { monthly: p.monthly, yearly: p.yearly }, currency: o.currency };
 }
 
 export function createBillingApi(o: { baseUrl?: string; fetch?: typeof fetch } = {}): BillingApi {

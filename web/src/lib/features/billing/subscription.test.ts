@@ -8,11 +8,40 @@ import { dateOf, planCard, yearlySaving } from "./subscription";
 const NOW = Date.UTC(2026, 11, 5, 12);
 const DAY = 86_400_000;
 const END = NOW + 31 * DAY;
-const OFFER: Offer = { lifetime: { open: true, price: 49, next: 59, left: 20, founders: 5 }, pro: { monthly: 5.99, yearly: 48 }, currency: "USD" };
+const OFFER: Offer = { lifetime: { open: true, price: 49, next: 59, left: 20, founders: 5 }, pass: { usd: 29 }, pro: { monthly: 5.99, yearly: 48 }, currency: "USD" };
 const acc = (o: Partial<Access>): Access => ({ plan: Plan.TRIAL, accessUntilMs: NOW + 9 * DAY, renews: false, paymentFailed: false, canEdit: true, trialDaysLeft: 9, billing: true, ...o });
 const pro = (plan: Plan, o: Partial<Access> = {}) => acc({ plan, renews: true, accessUntilMs: END, trialDaysLeft: null, ...o });
 
 describe("planCard", () => {
+  it("a year pass, running: one-time, its end, another year and Lifetime (ADR 0088)", () => {
+    expect(planCard(acc({ plan: Plan.YEAR_PASS, accessUntilMs: END, trialDaysLeft: null }), OFFER, NOW)).toEqual({
+      name: "Year pass",
+      pro: true,
+      price: "$29 one-time",
+      status: `Until ${dateOf(END)}`,
+      warn: false,
+      actions: ["extend", "lifetime"],
+      perks: true,
+    });
+  });
+
+  it("a year pass, ended: says so, warns, offers another year and Lifetime", () => {
+    const ended = NOW - DAY;
+    expect(planCard(acc({ plan: Plan.YEAR_PASS, accessUntilMs: ended, canEdit: false, trialDaysLeft: null }), OFFER, NOW)).toEqual({
+      name: "Year pass",
+      pro: true,
+      price: "$29 one-time",
+      status: `Ended on ${dateOf(ended)}`,
+      warn: true,
+      actions: ["extend", "lifetime"],
+      perks: false,
+    });
+  });
+
+  it("a year pass without the offer has no price yet", () => {
+    expect(planCard(acc({ plan: Plan.YEAR_PASS, accessUntilMs: END, trialDaysLeft: null }), null, NOW).price).toBeNull();
+  });
+
   it("Pro monthly, renewing: the price, the renewal, the switch, the cancel and the portal", () => {
     expect(planCard(pro(Plan.PRO_MONTHLY), OFFER, NOW)).toEqual({
       name: "Pro",

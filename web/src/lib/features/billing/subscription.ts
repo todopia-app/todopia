@@ -7,7 +7,7 @@ import { isPro, money } from "./plan-text";
 // end); prices are the server's offer, none until it has loaded.
 
 /** What the card offers besides [Export data], which every account has. */
-export type PlanAction = "choose" | "switch" | "cancel" | "resume" | "portal";
+export type PlanAction = "choose" | "switch" | "cancel" | "resume" | "portal" | "extend" | "lifetime";
 
 export interface PlanCard {
   name: string;
@@ -15,7 +15,7 @@ export interface PlanCard {
   period?: string;
   /** Pro and Lifetime: the PRO mark. */
   pro: boolean;
-  /** "$5.99 / month", "$48 / year"; null without the offer, for a trial or a Lifetime. */
+  /** "$5.99 / month", "$48 / year", "$29 one-time"; null without the offer, for a trial or a Lifetime. */
   price: string | null;
   status: string;
   /** `warn`: a failed payment or an ended plan. */
@@ -39,6 +39,12 @@ export function planCard(a: Access, offer: Offer | null, nowMs: number): PlanCar
   const until = a.accessUntilMs;
   const ended = !a.canEdit;
   if (a.plan === Plan.LIFETIME) return { name: "Lifetime", pro: true, price: null, status: "Lifetime — thank you", warn: false, actions: [], perks: true };
+  if (a.plan === Plan.YEAR_PASS) {
+    // A one-time year (ADR 0088): nothing renews; another year, or Lifetime, is a click away, running or ended.
+    const card = { name: "Year pass", pro: true, price: offer ? `${money(offer.pass.usd)} one-time` : null, actions: ["extend", "lifetime"] as PlanAction[] };
+    if (ended) return { ...card, status: until === null ? "Your year has ended" : `Ended on ${dateOf(until)}`, warn: true, perks: false };
+    return { ...card, status: until === null ? "One year, one-time" : `Until ${dateOf(until)}`, warn: false, perks: true };
+  }
   if (isPro(a)) {
     const yearly = a.plan === Plan.PRO_YEARLY;
     const price = offer ? (yearly ? `${money(offer.pro.yearly)} / year` : `${money(offer.pro.monthly)} / month`) : null;

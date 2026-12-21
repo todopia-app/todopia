@@ -10,7 +10,7 @@ function api(res: Response | Error) {
   return { client: createBillingApi({ fetch: doFetch as unknown as typeof fetch }), doFetch };
 }
 
-const OFFER = { lifetime: { open: true, price: 59, next: 69, left: 470, founders: 30 }, pro: { monthly: 5.99, yearly: 48 }, currency: "USD" };
+const OFFER = { lifetime: { open: true, price: 59, next: 69, left: 470, founders: 30 }, pass: { usd: 29 }, pro: { monthly: 5.99, yearly: 48 }, currency: "USD" };
 
 describe("createBillingApi", () => {
   it("offer() reads the ladder and Pro's prices", async () => {
@@ -26,6 +26,9 @@ describe("createBillingApi", () => {
 
   it("a malformed offer is a server failure", async () => {
     expect(await api(json(200, { lifetime: {} })).client.offer()).toEqual({ ok: false, error: "server" });
+    // The year pass's price is part of the offer (ADR 0088): one without it is malformed.
+    const { pass: _pass, ...noPass } = OFFER;
+    expect(await api(json(200, noPass)).client.offer()).toEqual({ ok: false, error: "server" });
   });
 
   it("checkout(product) POSTs the product and returns the transaction, the token, the environment and the e-mail", async () => {
@@ -37,10 +40,16 @@ describe("createBillingApi", () => {
     expect(JSON.parse(init.body as string)).toEqual({ product: "lifetime" });
   });
 
+  it("checkout of the year pass sends its product id", async () => {
+    const { client, doFetch } = api(json(200, { transaction_id: "txn_2", client_token: "test_tok", environment: "sandbox", email: "a@b.test" }));
+    await client.checkout("year-pass");
+    expect(JSON.parse((doFetch.mock.calls[0] as unknown as [string, RequestInit])[1].body as string)).toEqual({ product: "year-pass" });
+  });
+
   it("maps the server's codes", async () => {
-    for (const code of ["has_lifetime", "has_subscription", "lifetime_closed", "no_customer", "no_subscription", "same_plan", "contact_support", "payment_failed", "not_scheduled", "bad_product", "forbidden_origin", "rate_limited"]) {
+    for (const code of ["has_lifetime", "has_subscription", "lifetime_closed", "no_customer", "no_subscription", "same_plan", "contact_support", "payment_failed", "not_scheduled", "plan_retired", "pass_ahead", "has_pass", "bad_product", "forbidden_origin", "rate_limited"]) {
       const status = code === "bad_product" ? 400 : code === "forbidden_origin" ? 403 : code === "rate_limited" ? 429 : 409;
-      expect(await api(json(status, { error: code })).client.checkout("pro-yearly")).toEqual({ ok: false, error: code });
+      expect(await api(json(status, { error: code })).client.checkout("year-pass")).toEqual({ ok: false, error: code });
     }
     expect(await api(json(404, { error: "not_found" })).client.offer()).toEqual({ ok: false, error: "unavailable" });
     expect(await api(json(401, { error: "unauthenticated" })).client.portal()).toEqual({ ok: false, error: "unauthenticated" });

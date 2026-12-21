@@ -36,6 +36,7 @@ describe("accountPlan (the account menu's row)", () => {
     expect(row(acc({ plan: Plan.PRO_MONTHLY, renews: true, trialDaysLeft: null }))).toEqual({ label: "Pro · monthly", mark: "PRO" });
     expect(row(acc({ plan: Plan.PRO_YEARLY, renews: false, trialDaysLeft: null }))).toEqual({ label: "Pro · yearly", mark: "PRO" });
     expect(row(acc({ plan: Plan.LIFETIME, accessUntilMs: null, trialDaysLeft: null }))).toEqual({ label: "Lifetime", mark: "PRO" });
+    expect(row(acc({ plan: Plan.YEAR_PASS, trialDaysLeft: null }))).toEqual({ label: "Year pass", mark: "PRO" });
     expect(row(acc({}))).toEqual({ label: "Trial · 9 days left", mark: undefined });
     expect(row(acc({ trialDaysLeft: 1 }))?.label).toBe("Trial · 1 day left");
     expect(accountPlan(acc({}))?.icon).toContain("<circle");
@@ -60,6 +61,7 @@ describe("the banner", () => {
     expect(endedLine(acc({ canEdit: false, trialDaysLeft: null }))).toBe(`Your trial has ended.${rest}`);
     expect(endedLine(acc({ plan: Plan.PRO_MONTHLY, canEdit: false, trialDaysLeft: null }))).toBe(`Your access has ended.${rest}`);
     expect(endedLine(acc({ plan: Plan.LIFETIME, canEdit: false, trialDaysLeft: null }))).toBe(`Your access has ended.${rest}`);
+    expect(endedLine(acc({ plan: Plan.YEAR_PASS, canEdit: false, trialDaysLeft: null }))).toBe(`Your year has ended.${rest}`);
   });
 
   it("counts the held changes", () => {
@@ -80,15 +82,18 @@ describe("money and paidAccess", () => {
     expect(paidAccess(acc({}))).toBe(false);
     expect(paidAccess(acc({ plan: Plan.LIFETIME, accessUntilMs: null }))).toBe(true);
     expect(paidAccess(acc({ plan: Plan.PRO_YEARLY, renews: true }))).toBe(true);
+    expect(paidAccess(acc({ plan: Plan.YEAR_PASS, trialDaysLeft: null }))).toBe(true);
+    expect(paidAccess(acc({ plan: Plan.YEAR_PASS, trialDaysLeft: null, canEdit: false }))).toBe(false);
   });
 });
 
 describe("planOf", () => {
-  it("reads the landing's plan; pro is Pro yearly; anything else is none", () => {
+  it("reads the landing's plan; the old Pro links open the year pass (ADR 0088); anything else is none", () => {
     expect(planOf("lifetime")).toBe("lifetime");
-    expect(planOf("pro-monthly")).toBe("pro-monthly");
-    expect(planOf("pro-yearly")).toBe("pro-yearly");
-    expect(planOf("pro")).toBe("pro-yearly");
+    expect(planOf("year-pass")).toBe("year-pass");
+    expect(planOf("pro-monthly")).toBe("year-pass");
+    expect(planOf("pro-yearly")).toBe("year-pass");
+    expect(planOf("pro")).toBe("year-pass");
     expect(planOf("free")).toBeUndefined();
     expect(planOf(null)).toBeUndefined();
   });
