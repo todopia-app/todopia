@@ -10,9 +10,9 @@ const acc = (o: Partial<Access>): Access => ({ plan: Plan.TRIAL, accessUntilMs: 
 
 describe("chipOf", () => {
   it("shows a Pro CTA with the trial's days left, opening the paywall", () => {
-    expect(chipOf(acc({}))).toEqual({ label: "Get Pro · 9d", tip: "9 days left in your trial", command: "billing.open" });
-    expect(chipOf(acc({ trialDaysLeft: 3 }))).toEqual({ label: "Get Pro · 3d", tip: "3 days left in your trial", command: "billing.open" });
-    expect(chipOf(acc({ trialDaysLeft: 1 }))).toEqual({ label: "Get Pro · 1d", tip: "1 day left in your trial", command: "billing.open" });
+    expect(chipOf(acc({}))).toEqual({ label: "Keep Pro · 9d", tip: "9 days left in your trial", command: "billing.open" });
+    expect(chipOf(acc({ trialDaysLeft: 3 }))).toEqual({ label: "Keep Pro · 3d", tip: "3 days left in your trial", command: "billing.open" });
+    expect(chipOf(acc({ trialDaysLeft: 1 }))).toEqual({ label: "Keep Pro · 1d", tip: "1 day left in your trial", command: "billing.open" });
   });
 
   it("reads 'Update payment' for a failed payment, opening the portal", () => {

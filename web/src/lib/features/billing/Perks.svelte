@@ -4,11 +4,9 @@
   // What every plan gives (billing spec §5.4), a compact two-column checklist (one column on a phone): the paywall's
   // and Settings → Plan's. Only what ships, as the landing's list (owner 2026-12-09): the backups are the nightly ones
   // (30 days), and the store apps are included as they ship (Android in closed testing, iOS after it).
-  // `soon` false leaves out the apps still to ship (the paywall: only what a buyer gets today).
-  let { label, soon = true }: { label: string; soon?: boolean } = $props();
+  let { label }: { label: string } = $props();
 
-  const NOW = ["Sync on every device", "Push reminders", "Google Calendar", "Photo covers", "Nightly backups"];
-  const PERKS = $derived(soon ? [...NOW, "Android and iOS apps as they ship"] : NOW);
+  const PERKS = ["Sync on every device", "Push reminders", "Google Calendar", "Photo covers", "Nightly backups", "Android and iOS apps as they ship"];
 </script>
 
 <ul class="perks" aria-label={label}>

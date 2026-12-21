@@ -1,20 +1,27 @@
 <script lang="ts" module>
   import { createLazyChunk } from "../../core/lazy";
+  import type { Offer } from "../../billing/api";
+
+  /** How long a first paywall waits for the plans before it shows without them. */
+  const SHOW_AFTER_MS = 500;
 
   // The checkout view, a chunk of its own: loaded when a checkout opens, beside Paddle.js.
   const checkoutChunk = createLazyChunk(() => import("./billing-checkout"));
+
+  // The last offer this page loaded: the next paywall opens at its full size at once, then takes the fresh one.
+  let lastOffer: Offer | null = null;
 </script>
 
 <script lang="ts">
-  import { onDestroy, onMount, tick, untrack } from "svelte";
-  import { createBillingApi, type BillingApi, type BillingError, type Offer, type Product } from "../../billing/api";
+  import { onDestroy, onMount, tick, untrack, type ComponentProps } from "svelte";
+  import { createBillingApi, type BillingApi, type BillingError, type Product } from "../../billing/api";
   import { closeCheckout, loadPaddle, openCheckout, type CheckoutEvent, type CheckoutTotals, type Paddle } from "../../billing/paddle";
   import type { Commands } from "../../commands";
   import { Plan, type Access } from "../../sync";
-  import { Button, Checkbox, Dialog, Icon } from "../../ui";
-  import Perks from "./Perks.svelte";
+  import { Button, Dialog, Icon, IconButton } from "../../ui";
   import { isPro, money, paidAccess } from "./plan-text";
   import { dateOf, yearlySaving } from "./subscription";
+  import PaywallMascot from "./PaywallMascot.svelte";
   import SwitchConfirm from "./SwitchConfirm.svelte";
 
   // The paywall (billing spec §5.4, §5.5; billing UI polish §5–6; pay once, ADR 0088), a lazy dialog: "Choose your
@@ -40,6 +47,7 @@
     paddle = { load: loadPaddle, open: openCheckout, close: closeCheckout },
     slowMs = 60_000,
     loadMs = 15_000,
+    mascotLoad,
   }: {
     commands: Commands;
     access: { readonly current: Access };
@@ -53,6 +61,8 @@
     slowMs?: number;
     /** How long the checkout view waits for Paddle's form before offering a retry. */
     loadMs?: number;
+    /** The mascot's engine module (`PaywallMascot`'s `load`); a fake in tests. */
+    mascotLoad?: ComponentProps<typeof PaywallMascot>["load"];
   } = $props();
 
   type Phase = "choose" | "opening" | "checkout" | "activating" | "done" | "slow";
@@ -68,8 +78,12 @@
   /** The resume is the request in flight. */
   let resuming = $state(false);
   let CheckoutView = $state(checkoutChunk.loaded()?.CheckoutView);
-  let offer = $state<Offer | null>(null);
+  let offer = $state<Offer | null>(lastOffer);
+  /** The plans waited for long enough (`SHOW_AFTER_MS`): the dialog shows without them ("Loading…"). */
+  let waited = $state(false);
   let offerFailed = $state(false);
+  /** The dialog opens at its full size: never a small "Loading…" that grows a moment later. */
+  const shown = $derived(offer !== null || offerFailed || waited);
   let message = $state<string | null>(null);
   /** The 409 that says a subscription runs: the subscription page is the way, not a second checkout. */
   let manageInstead = $state(false);
@@ -112,8 +126,17 @@
     offerFailed = false;
     const r = await api.offer();
     if (!alive) return;
-    if (r.ok) offer = r.value;
-    else offerFailed = true;
+    if (!r.ok) {
+      offerFailed = true;
+      return;
+    }
+    offer = lastOffer = r.value;
+    // The plans are in: focus goes to the Lifetime's button (Enter buys), not to the dialog's ×, unless the person has
+    // moved it to something of their own already.
+    await tick();
+    const active = document.activeElement;
+    const buy = document.querySelector<HTMLElement>("[data-paywall] .buy button");
+    if (buy && (!(active instanceof HTMLElement) || active === document.body || active.closest("[data-paywall]") && !active.closest(".cards"))) buy.focus();
   }
 
   function say(error: BillingError) {
@@ -275,6 +298,8 @@
   });
 
   onMount(() => {
+    const wait = setTimeout(() => (waited = true), SHOW_AFTER_MS);
+    onDestroy(() => clearTimeout(wait));
     void loadOffer();
     // Only a checkout the page offers: anything else (a Lifetime account, Pro for a subscriber) just opens the paywall,
     // never a checkout the server refuses; a renewing subscriber's `?plan=year-pass` lands on its plan, a click away.
@@ -283,6 +308,26 @@
 
   // Feather's shield: the money-back line's mark (here, not in the shell's icon table).
   const SHIELD = '<path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"></path>';
+  let mascot = $state<{ react(kind: "hop" | "nod"): void; setAdoring(adoring: boolean): void }>();
+  /** When a year bought now ends, "Dec 2027": it starts where the access paid for ends (a scheduled cancel's period, a
+   *  running pass), else today (ADR 0088). */
+  const yearEnd = $derived.by(() => {
+    const paidAhead = (scheduled || a.plan === Plan.YEAR_PASS) && a.canEdit && a.accessUntilMs !== null ? a.accessUntilMs : Date.now();
+    const end = new Date(paidAhead);
+    end.setFullYear(end.getFullYear() + 1);
+    return end.toLocaleDateString("en-US", { month: "short", year: "numeric" });
+  });
+  /** A tile picked: the choice, and the mascot's answer to it (only when it changes). */
+  function pick(p: Product) {
+    if (choice === p) return;
+    choice = p;
+    mascot?.react(p === "lifetime" ? "hop" : "nod");
+  }
+  /** The one choice of the simple paywall: Lifetime unless its ladder is closed. */
+  let choice = $state<Product>("lifetime");
+  $effect(() => {
+    if (offer && !offer.lifetime.open) untrack(() => (choice = "year-pass"));
+  });
   const busy = $derived(phase === "opening");
   const label = (p: Product | "switch", text: string) => (busy && buying === p ? (p === "switch" ? "Switching…" : "Opening checkout…") : text);
   const saving = $derived(yearlySaving(offer));
@@ -297,8 +342,63 @@
   );
 </script>
 
-{#if phase === "choose" || phase === "opening"}
-  <Dialog title={lifetime ? "Your plan" : "Choose your plan"} size="lg" sheet dataAttrs={{ "data-paywall": "" }} {onclose}>
+{#if (phase === "choose" || phase === "opening") && shown && !lifetime && !current && !monthly}
+  <!-- The simple paywall (owner 2026-12-21): one choice, one button, the money back, one warm touch; nothing else. -->
+  <Dialog labelledby="{ids}-keep" size="sm" sheet dataAttrs={{ "data-paywall": "" }} {onclose}>
+    <div class="pw">
+      <div class="close"><IconButton label="Close" onclick={onclose}><Icon name="x" size={16} /></IconButton></div>
+      <div class="mascot"><PaywallMascot bind:this={mascot} {dark} size={104} load={mascotLoad} /></div>
+      <h2 id="{ids}-keep">Keep todopia</h2>
+      <p class="sub">Pay once. No subscription, ever.</p>
+      {#if message}
+        <p class="message" role="alert">{message}</p>
+        {#if manageInstead}<Button onclick={manage}>Manage subscription</Button>{/if}
+      {/if}
+      {#if offer}
+        {@const l = offer.lifetime}
+        <div class="options" role="radiogroup" aria-label="Plan">
+          {#if l.open}
+            <button type="button" role="radio" aria-checked={choice === "lifetime"} class="opt" data-plan="lifetime" onclick={() => pick("lifetime")}>
+              <span class="what"><span class="name">Lifetime <span class="pill">Best value</span></span><span class="note">{l.left} left at this price{#if l.next !== null}<br />then {money(l.next)}{/if}</span></span>
+              <span class="amt">{money(l.price)}</span>
+              <span class="check" aria-hidden="true"><Icon name="check" size={12} /></span>
+            </button>
+          {/if}
+          <button type="button" role="radio" aria-checked={choice === "year-pass"} class="opt" data-plan="year-pass" onclick={() => pick("year-pass")}>
+            <span class="what"><span class="name">1 year</span><span class="note">Pro until {yearEnd}<br />then decide again</span></span>
+            <span class="amt">{money(offer.pass.usd)}</span>
+            <span class="check" aria-hidden="true"><Icon name="check" size={12} /></span>
+          </button>
+        </div>
+        <!-- svelte-ignore a11y_no_static_element_interactions -->
+        <div
+          class="buy"
+          onmouseenter={() => mascot?.setAdoring(true)}
+          onmouseleave={() => mascot?.setAdoring(false)}
+          onfocusin={() => mascot?.setAdoring(true)}
+          onfocusout={() => mascot?.setAdoring(false)}
+        >
+          <Button variant="primary" disabled={busy} onclick={() => buy(choice)}>
+            {label(choice, choice === "lifetime" ? `Get Lifetime — ${money(l.price)}` : `Get 1 year — ${money(offer.pass.usd)}`)}
+          </Button>
+        </div>
+        {#if scheduled}<Button variant="ghost" disabled={busy} onclick={resume}>{busy && resuming ? "Resuming…" : "Resume subscription instead"}</Button>{/if}
+        <p class="assure">30-day money back · Nothing renews by itself</p>
+        <figure class="maker">
+          <blockquote><span>I built todopia for my own busy days.</span> <span>I hope it makes yours lighter.</span></blockquote>
+          <figcaption><img src="/app/founder.webp" alt="" width="22" height="22" />Dima</figcaption>
+        </figure>
+      {:else if offerFailed}
+        <p class="message" role="alert">Plans need a connection.</p>
+        <Button onclick={loadOffer}>Try again</Button>
+      {:else}
+        <p class="sub" role="status">Loading…</p>
+      {/if}
+      {#if !a.canEdit}<Button variant="ghost" onclick={() => commands.run("data.export")}>Export my data</Button>{/if}
+    </div>
+  </Dialog>
+{:else if (phase === "choose" || phase === "opening") && shown}
+  <Dialog title={lifetime ? "Your plan" : "Keep planning with todopia"} size="lg" sheet dataAttrs={{ "data-paywall": "" }} {onclose}>
     <div class="paywall">
       {#if message}
         <div class="notice">
@@ -311,18 +411,13 @@
       {:else if offer}
         {@const l = offer.lifetime}
         {@const tierSold = l.next === null ? l.founders : l.founders % 25}
-        {#if a.plan === Plan.TRIAL && a.canEdit && a.trialDaysLeft !== null}
-          <p class="context">{a.trialDaysLeft} {a.trialDaysLeft === 1 ? "day" : "days"} left in your trial. Your tasks and lists stay yours, whichever you choose.</p>
-        {:else if !a.canEdit}
-          <p class="context">Your tasks and lists are safe. Pick a plan to keep editing.</p>
-        {/if}
         <div class="cards">
           <section class="card founding" data-plan="lifetime" aria-labelledby="{ids}-lifetime">
             {#if l.open}<span class="badge">Best value</span>{/if}
             <h3 id="{ids}-lifetime">Lifetime Pro</h3>
             {#if l.open}
               <p class="price"><b>{money(l.price)}</b><span>once</span></p>
-              {#if l.price < 2 * offer.pass.usd}<p class="value">Less than two years of the yearly pass, and yours forever.</p>{/if}
+              {#if l.price < 2 * offer.pass.usd}<p class="value">Less than two years of the yearly pass.</p>{/if}
               {#if tierSold > 0}<div class="seats" aria-hidden="true"><span style:--sold={tierSold / (tierSold + l.left)}></span></div>{/if}
               <p class="fine">{l.left} {l.left === 1 ? "seat" : "seats"} left at this price{#if l.next !== null}, then {money(l.next)}{/if}</p>
               <div class="cta buy">
@@ -348,31 +443,9 @@
                 <Button variant="primary" disabled={busy} onclick={() => (confirmSwitch = true)}>{label("switch", `Switch to yearly — ${money(offer.pro.yearly)}`)}</Button>
               </div>
             </section>
-          {:else}
-            <section class="card" data-plan="year-pass" aria-labelledby="{ids}-year">
-              <h3 id="{ids}-year">1 year</h3>
-              <p class="price"><b>{money(offer.pass.usd)}</b><span>once</span></p>
-              <p class="fine">One-time payment. No subscription.</p>
-              <p class="fine">{scheduled && a.accessUntilMs !== null ? `Starts when your Pro ends, ${dateOf(a.accessUntilMs)}.` : "Buy another year whenever you like."}</p>
-              <div class="cta">
-                <Button disabled={busy} onclick={() => buy("year-pass")}>{label("year-pass", `Get a year — ${money(offer.pass.usd)}`)}</Button>
-                {#if scheduled}
-                  <Button variant="ghost" disabled={busy} onclick={resume}>{busy && resuming ? "Resuming…" : "Resume subscription"}</Button>
-                {/if}
-              </div>
-            </section>
           {/if}
         </div>
         <p class="guarantee"><Icon paths={SHIELD} size={16} />30-day money back, no questions. Nothing renews by itself.</p>
-        <div class="included">
-          <p class="kicker">Every plan includes</p>
-          <Perks label="Every plan" soon={false} />
-        </div>
-        <div class="founder">
-          <img class="face" src="/app/founder.webp" alt="" width="40" height="40" loading="lazy" decoding="async" />
-          <p>Hi, I'm Dima. I build todopia on my own, and your purchase keeps it going.</p>
-        </div>
-        <p class="tax">Prices in USD. Sales tax is added at checkout where it applies.</p>
       {:else if offerFailed}
         <p class="message" role="alert">Plans need a connection.</p>
         <div><Button onclick={loadOffer}>Try again</Button></div>
@@ -390,8 +463,8 @@
 {:else if phase === "done"}
   <Dialog labelledby="{ids}-welcome" size="sm" dataAttrs={{ "data-paywall": "" }} {onclose}>
     <div class="welcome">
-      <!-- The theme's completion moment on a checked box (ui Checkbox's `flash`), decoration only. -->
-      <span class="moment" inert aria-hidden="true"><Checkbox checked flash label="Plan active" onchange={() => {}} /></span>
+      <!-- The mascot's celebration (a leap with a full turn), decoration only: the purchase is the moment. -->
+      <PaywallMascot {dark} size={112} cheer load={mascotLoad} />
       <h2 id="{ids}-welcome">{welcome.title}</h2>
       <p class="lead" role="status">{welcome.line}</p>
       <Button variant="primary" onclick={onclose}>Start planning</Button>
@@ -420,9 +493,7 @@
     font-size: var(--text-13);
   }
   .lead,
-  .fine,
-  .tax,
-  .kicker {
+  .fine {
     color: var(--muted-foreground);
   }
   .notice {
@@ -455,10 +526,13 @@
     color: var(--card-foreground);
   }
   /* Lifetime Pro (the Founding Lifetime) is the highlighted card: the theme's highlight on its edge, lifted by the theme's shadow. */
+  /* The highlighted card: the badge's and the button's green on its edge, a soft glow of it around. */
   .card.founding {
     position: relative;
-    border-color: var(--primary);
-    box-shadow: var(--shadow-md);
+    border-color: oklch(0.7 0.16 155);
+    box-shadow:
+      0 0 0 1px oklch(0.7 0.16 155 / 0.5),
+      0 8px 32px -8px oklch(0.7 0.16 155 / 0.35);
   }
   /* The highlighted card's mark, on its top edge (the reference's "POPULAR"). */
   .badge {
@@ -476,6 +550,196 @@
     text-transform: uppercase;
     white-space: nowrap;
   }
+  /* The simple paywall. */
+  .pw {
+    position: relative;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: var(--space-3);
+    padding: var(--space-2) var(--space-2) var(--space-1);
+    text-align: center;
+  }
+  .pw .close {
+    position: absolute;
+    top: calc(-1 * var(--space-2));
+    right: calc(-1 * var(--space-2));
+  }
+  .pw .mascot {
+    margin: 0 0 -4px;
+  }
+  .pw h2 {
+    margin: 0;
+    font-size: 1.75rem;
+    font-weight: 700;
+    letter-spacing: -0.02em;
+  }
+  .pw .sub {
+    margin: -8px 0 var(--space-1);
+    font-size: var(--text-14, 0.875rem);
+    color: var(--muted-foreground);
+  }
+  /* The plans as two tiles side by side (owner 2026-12-21): the name quiet, the price large, one line under it; the
+     chosen one in green with a tick in its corner, "Best value" on the Lifetime's top edge. */
+  .options {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: var(--space-3);
+    width: 100%;
+    margin-top: var(--space-3);
+  }
+  .opt {
+    position: relative;
+    display: grid;
+    grid-template-rows: auto auto auto;
+    justify-items: center;
+    align-content: start;
+    min-width: 0;
+    padding: 28px var(--space-4) 24px;
+    border: 0;
+    border-radius: 16px;
+    background: color-mix(in oklch, var(--foreground) 4%, transparent);
+    box-shadow: inset 0 0 0 1px color-mix(in oklch, var(--foreground) 9%, transparent);
+    color: var(--foreground);
+    font: inherit;
+    text-align: center;
+    cursor: var(--cursor-hand, pointer);
+    transition:
+      box-shadow 160ms ease,
+      background-color 160ms ease;
+  }
+  .opt:hover {
+    box-shadow: inset 0 0 0 1px color-mix(in oklch, var(--foreground) 18%, transparent);
+  }
+  .opt[aria-checked="true"] {
+    background: oklch(0.7 0.16 155 / 0.06);
+    box-shadow: inset 0 0 0 1.5px oklch(0.72 0.16 155);
+  }
+  .what {
+    display: contents;
+  }
+  .name {
+    grid-row: 1;
+    font-size: var(--text-13);
+    font-weight: 500;
+    color: var(--muted-foreground);
+  }
+  .opt[aria-checked="true"] .name {
+    color: var(--foreground);
+  }
+  .amt {
+    grid-row: 2;
+    margin: 6px 0 10px;
+    font-size: 2.5rem;
+    font-weight: 700;
+    line-height: 1;
+    letter-spacing: -0.035em;
+    font-variant-numeric: tabular-nums;
+  }
+  .note {
+    grid-row: 3;
+    max-width: 100%;
+    font-size: var(--text-12);
+    line-height: 1.45;
+    color: var(--muted-foreground);
+    text-wrap: balance;
+  }
+  .pill {
+    position: absolute;
+    top: 0;
+    left: 50%;
+    translate: -50% -50%;
+    padding: 3px 9px;
+    border-radius: var(--radius-full);
+    background: oklch(0.72 0.16 155);
+    color: oklch(0.17 0.03 155);
+    font-size: 10px;
+    font-weight: 700;
+    letter-spacing: 0.08em;
+    line-height: 1.2;
+    text-transform: uppercase;
+    white-space: nowrap;
+  }
+  .check {
+    position: absolute;
+    top: 12px;
+    right: 12px;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 18px;
+    height: 18px;
+    border-radius: var(--radius-full);
+    box-shadow: inset 0 0 0 1.5px color-mix(in oklch, var(--foreground) 20%, transparent);
+    color: transparent;
+    transition:
+      background-color 160ms ease,
+      box-shadow 160ms ease;
+  }
+  .opt[aria-checked="true"] .check {
+    box-shadow: none;
+    background: oklch(0.72 0.16 155);
+    color: oklch(0.17 0.03 155);
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .opt,
+    .check {
+      transition: none;
+    }
+  }
+  .pw .buy {
+    width: 100%;
+    margin-top: var(--space-2);
+  }
+  .pw .buy :global(.btn) {
+    width: 100%;
+    min-height: 44px;
+    font-size: var(--text-14, 0.875rem);
+  }
+  .assure {
+    margin: 0;
+    font-size: var(--text-12);
+    color: var(--muted-foreground);
+  }
+  /* The maker's note (owner 2026-12-21): one line in quotes, signed with his photo and name, as a friend's. */
+  .maker {
+    display: grid;
+    justify-items: center;
+    gap: var(--space-2);
+    margin: var(--space-3) 0 0;
+  }
+  .maker blockquote {
+    max-width: 24em;
+    margin: 0;
+    font-size: var(--text-13);
+    line-height: 1.5;
+    color: color-mix(in oklch, var(--foreground) 80%, transparent);
+    text-wrap: balance;
+  }
+  /* A sentence never breaks in its middle: the line breaks between the two. */
+  .maker blockquote span {
+    display: inline-block;
+  }
+  .maker blockquote::before {
+    content: "\201C";
+  }
+  .maker blockquote::after {
+    content: "\201D";
+  }
+  .maker figcaption {
+    display: flex;
+    align-items: center;
+    gap: var(--space-2);
+    font-size: var(--text-12);
+    color: var(--muted-foreground);
+  }
+  .maker img {
+    flex: none;
+    width: 22px;
+    height: 22px;
+    border-radius: var(--radius-full);
+    object-fit: cover;
+  }
   .value {
     margin: 0;
     font-size: var(--text-13);
@@ -487,10 +751,13 @@
     border-color: transparent;
     color: oklch(0.15 0.03 155);
   }
-  .context {
-    margin: 0;
-    font-size: var(--text-13);
-    color: var(--muted-foreground);
+  /* The buy button under the pointer (owner 2026-12-21): its green lights up, a thin highlight on its top edge (ui
+     Button's primary hover would turn it the theme's colour); the mascot hops beside it (`cheerOnHover`). */
+  @media (hover: hover) and (pointer: fine) {
+    .buy :global(.btn:hover:not(:disabled)) {
+      background: linear-gradient(oklch(0.79 0.16 155), oklch(0.7 0.17 155));
+      box-shadow: inset 0 1px 0 oklch(1 0 0 / 0.35);
+    }
   }
   .guarantee {
     display: flex;
@@ -500,23 +767,6 @@
     margin: 0;
     font-size: var(--text-13);
     color: var(--foreground);
-  }
-  .founder {
-    display: flex;
-    align-items: center;
-    gap: var(--space-3);
-  }
-  .founder p {
-    margin: 0;
-    font-size: var(--text-13);
-    color: var(--muted-foreground);
-  }
-  .face {
-    flex: none;
-    width: 40px;
-    height: 40px;
-    border-radius: var(--radius-full);
-    object-fit: cover;
   }
   h3 {
     margin: 0;
@@ -560,14 +810,6 @@
   .cta :global(.btn) {
     flex: 1;
   }
-  .included {
-    display: flex;
-    flex-direction: column;
-    gap: var(--space-3);
-  }
-  .tax {
-    font-size: var(--text-12);
-  }
   .welcome {
     display: flex;
     flex-direction: column;
@@ -575,11 +817,6 @@
     gap: var(--space-3);
     padding: var(--space-6) 0 var(--space-2);
     text-align: center;
-  }
-  .moment {
-    display: inline-flex;
-    margin-bottom: var(--space-3);
-    transform: scale(1.75);
   }
   .welcome h2 {
     margin: 0;

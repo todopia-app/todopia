@@ -10,7 +10,7 @@ import type {
   WebGLRenderer,
 } from "three";
 
-export type Expression = "neutral" | "smile" | "happy" | "wink" | "surprised" | "dizzy" | "playdead";
+export type Expression = "neutral" | "smile" | "happy" | "wink" | "surprised" | "dizzy" | "playdead" | "adore";
 
 export type MascotLighting = "classic" | "soft";
 
@@ -70,6 +70,8 @@ export interface MascotHandle {
   cancelPress(): void;
   /** Toggles compact mode (hiding exterior particles/side-props) with a smooth surroundings transition. */
   setCompact(compact: boolean): void;
+  /** Subtle attentive glow, sparkle eye catchlights, and gentle lean (e.g. while hovering the paywall's primary purchase button). */
+  setAdoring(adoring: boolean): void;
 }
 
 /** What a seated mascot's caller moves it with, in place of its own listeners. */

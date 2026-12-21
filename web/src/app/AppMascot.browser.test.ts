@@ -36,6 +36,7 @@ function fakeEngine(opts: { noWebGL?: boolean; software?: boolean } = {}): Fake 
     setPaused: vi.fn(),
     cancelPress: vi.fn(),
     setCompact: vi.fn(),
+    setAdoring: vi.fn(),
   };
   const f: Fake = {
     handle,

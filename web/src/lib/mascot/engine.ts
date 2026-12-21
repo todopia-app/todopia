@@ -279,7 +279,10 @@ export function mountMascot3D(
   const lightRig = createMascotLightRig(scene, renderer, currentTheme, lighting);
   const eerieLight = new PointLight(0xb2ff59, currentTheme.customCoreGlow ? 1.8 : 0, 5.5);
   eerieLight.position.set(0, -0.05, 1.0);
-  scene.add(eerieLight);
+  // Subtle emerald under-glow mimicking light reflected off the primary CTA button below the mascot.
+  const underGlowLight = new PointLight(0x10e89b, 0, 7.5);
+  underGlowLight.position.set(0, -2.4, 2.2);
+  scene.add(eerieLight, underGlowLight);
 
   // Core blown-glass / crystal materials
   const glassMaterial = new MeshPhysicalMaterial({
@@ -484,6 +487,8 @@ export function mountMascot3D(
   let joyHops: { at: number; hop: number; spin: number }[] = [];
   const hopSpring: Spring1D = { value: 0, velocity: 0, target: 0 };
   const lungeSpring: Spring1D = { value: 0, velocity: 0, target: 0 };
+  const adoreWeightSpring: Spring1D = { value: 0, velocity: 0, target: 0 };
+  let adoring = false;
   const squashSpring: Spring1D = { value: 1, velocity: 0, target: 1 };
   const faceXSpring: Spring1D = { value: 0, velocity: 0, target: 0 };
   const faceYSpring: Spring1D = { value: 0, velocity: 0, target: 0 };
@@ -626,7 +631,9 @@ export function mountMascot3D(
     if (expression !== "neutral" && now > expressionUntil && !hoveringMascot && !isDragging) {
       expression = "neutral";
     }
-    return expression === "neutral" && hoveringMascot ? "smile" : expression;
+    if (expression !== "neutral") return expression;
+    if (adoring) return "adore";
+    return hoveringMascot ? "smile" : "neutral";
   }
 
   function triggerPropClick(now: number, clientX: number, clientY: number) {
@@ -742,12 +749,14 @@ export function mountMascot3D(
     return (
       still(hopSpring) &&
       still(lungeSpring) &&
+      still(adoreWeightSpring) &&
       still(squashSpring) &&
       still(faceXSpring) &&
       still(faceYSpring) &&
       spinVel.lengthSq() < 1e-4 &&
       isSurroundingsSettled(surroundings, compact) &&
       expression === "neutral" &&
+      !adoring &&
       blinkPhase === 0 && // never asleep with its eyes shut
       !(seat && isHovered) &&
       !isDragging
@@ -1123,6 +1132,11 @@ export function mountMascot3D(
     const now = performance.now();
     const activeExpr = resolveActiveExpression(now);
     defaultFace.snap(activeExpr, currentTheme);
+    const snapAdore = activeExpr === "adore" ? 1 : 0;
+    underGlowLight.intensity = snapAdore * 3.4;
+    if (!currentTheme.customCoreGlow) {
+      coreMaterial.emissiveIntensity = currentTheme.coreEmissiveIntensity + snapAdore * 0.36;
+    }
     for (const plugin of plugins.values()) {
       plugin.snapToRest?.(now, activeExpr, surroundings);
     }
@@ -1150,13 +1164,18 @@ export function mountMascot3D(
     coreMaterial.emissive.lerp(targetCoreEmissive, colorLerp);
     lightRig.stepColors(colorLerp);
 
+    const adoreW = reducedMotion ? (adoring ? 1 : 0) : Math.max(0, stepSpring(adoreWeightSpring, 95, 16, dt));
+
     if (!currentTheme.customCoreGlow) {
-      coreMaterial.emissiveIntensity += (currentTheme.coreEmissiveIntensity - coreMaterial.emissiveIntensity) * colorLerp;
+      const targetEmissive = currentTheme.coreEmissiveIntensity + adoreW * 0.36;
+      coreMaterial.emissiveIntensity += (targetEmissive - coreMaterial.emissiveIntensity) * colorLerp;
       eerieLight.intensity *= Math.exp(-8 * dt);
     }
+    underGlowLight.intensity = adoreW * 3.4;
 
-    // Silky studio environment shimmer
+    // Silky studio environment shimmer + gentle sheen sweep when adoring
     lightRig.stepEnvRotation(scene, t);
+    scene.environmentRotation.y += adoreW * 0.34;
 
     // Natural blink every few seconds
     if (now >= nextBlinkAt && blinkPhase === 0) {
@@ -1219,7 +1238,8 @@ export function mountMascot3D(
     const sway = into * into * (3 - 2 * into);
     const floatY = Math.sin(t * currentTheme.floatSpeed) * currentTheme.floatAmp * sway;
     const hopY = stepSpring(hopSpring, 150, 11.5, dt);
-    const lungeZ = stepSpring(lungeSpring, 130, 10.5, dt);
+    const lungeZ = stepSpring(lungeSpring, 100, 15, dt);
+    const adoreTilt = reducedMotion ? 0 : adoreW * 0.095;
     const sy = stepSpring(squashSpring, 210, 13.5, dt);
     const sxz = 1 / Math.sqrt(Math.max(0.65, sy));
 
@@ -1237,9 +1257,9 @@ export function mountMascot3D(
     const playDeadRoll = -frameEffects.deadTilt * 0.62;
 
     targetEuler.set(
-      idleRotX + lookY * sway * 0.24 * hoverTiltBoost + frameEffects.deadTilt * 0.18,
+      idleRotX + lookY * sway * 0.24 * hoverTiltBoost + frameEffects.deadTilt * 0.18 + (reducedMotion ? 0 : adoreW * 0.085),
       idleRotY + lookX * sway * 0.34 * hoverTiltBoost,
-      frameEffects.shambleTilt + dizzyWobble + playDeadRoll - lookX * sway * 0.06,
+      frameEffects.shambleTilt + dizzyWobble + adoreTilt + playDeadRoll - lookX * sway * 0.06,
       "YXZ",
     );
     targetQuat.setFromEuler(targetEuler);
@@ -1396,6 +1416,17 @@ export function mountMascot3D(
       } else {
         wake();
       }
+    },
+    setAdoring(next: boolean) {
+      if (next === adoring) return;
+      adoring = next;
+      adoreWeightSpring.target = next ? 1 : 0;
+      lungeSpring.target = next && !reducedMotion ? 1.05 : 0;
+      if (next && joyHops.length === 0) {
+        expression = "neutral";
+      }
+      if (reducedMotion) renderSingleFrame();
+      else wake();
     },
     setPaused(next: boolean) {
       paused = next;

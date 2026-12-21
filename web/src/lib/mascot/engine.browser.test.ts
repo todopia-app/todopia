@@ -112,6 +112,17 @@ describe("mascot engine idle stop and pause", () => {
     handle!.setPaused(false);
     expect(await framesDuring(200)).toBeGreaterThan(0);
   });
+
+  it("setAdoring wakes an idle-stopped mascot, keeps it alive while adoring, and lets it settle after", async () => {
+    mount(120, "", { idleStopMs: 250 });
+    await expect.poll(() => framesDuring(350), { timeout: 10_000 }).toBe(0);
+    handle!.setAdoring(true);
+    expect(await framesDuring(350)).toBeGreaterThan(0);
+    await sleep(300);
+    expect(await framesDuring(250)).toBeGreaterThan(0);
+    handle!.setAdoring(false);
+    await expect.poll(() => framesDuring(350), { timeout: 10_000 }).toBe(0);
+  });
 });
 
 describe("mascot engine, the final review's findings", () => {

@@ -17,7 +17,7 @@ paywall's and the Plan page's own flows.
     `billing-checkout.ts` → `assets/billing-checkout-[hash].js` (`CheckoutView`), loaded by the paywall's `buy()` beside
     Paddle.js (`Promise.all`; a failed load is the same "Couldn't load the checkout." as Paddle.js's), loaded by `PaywallHost` when the paywall opens
     and by `app/SettingsHost`'s Plan snippet (`app/plan-chunk.ts`).
-- `plan-text.ts` holds every word computed from the access signal: `chipOf` ("Get Pro · Nd" + `"N days left in your trial"` tooltip, emerald-mint accented throughout the trial, `billing.open`; "Update payment" with `paymentFailed`, `billing.manage`; none for Pro, Lifetime, billing off or
+- `plan-text.ts` holds every word computed from the access signal: `chipOf` ("Keep Pro · Nd" + `"N days left in your trial"` tooltip, emerald-mint accented throughout the trial, `billing.open`; "Update payment" with `paymentFailed`, `billing.manage`; none for Pro, Lifetime, billing off or
   an ended trial), `showsBanner` (billing on and `!canEdit`), `heldLine(n)`, `money`, `isPro`, `paidAccess`,
   `accountPlan` (the account menu's row: "Pro · monthly", "Pro · yearly", "Year pass", "Lifetime" with the "PRO" mark, "Trial · N
   days left", "Plan ended", Feather's award icon; none with billing off; `app/Shell` hands it to `AccountMenu`), and `planOf(raw)` (the landing's `?plan=`: `lifetime`, `year-pass`; the old `pro`, `pro-yearly`, `pro-monthly` links open the year pass: Pro is no longer sold, ADR 0088).
@@ -27,48 +27,51 @@ paywall's and the Plan page's own flows.
 - `<PaywallHost {commands} {access} {plan} {dark} {onclose} {onfail} />` loads the paywall's chunk; a failed load calls
   `onfail("Couldn't open the plans. Check your connection and try again.")`. A bar chunk that cannot load while the
   paywall is asked for: `app/Shell` shows the same words and resets the overlay.
-- `<Paywall {commands} {access} {plan?} {dark} {onclose} {api?} {paddle?} {slowMs?} />` (billing UI polish §5–6,
-  `docs/specs/2026-12-05-billing-ui-polish.md`): a `Dialog` ("Choose your plan", `size="lg"`, a sheet below 768 px,
-  `[data-paywall]`) with two cards (one column below 640 px), each with one primary button at its foot: the Founding
-  Lifetime, headed "Lifetime Pro" as on the landing and in the trial notices (owner 2026-12-09; the code keeps its
-  `lifetime` / founding identifiers, and so does the checkout summary's label) (`[data-plan="lifetime"]`, the highlighted card: the theme's `--primary` edge and `--shadow-md`) — the server's
-  price "once", a slim bar of this tier's sales (`--sold` = sold / (sold + left), sold = `founders % 25`, or every
-  founder at the cap), "N seats left at this price, then $X" (no "then" at the cap; the bar only once this tier has a sale: an empty one
-  reads as broken), a "Best value" mark on its top edge and "Less than two years of the yearly pass, and yours
-  forever." while its price is under two years', [Keep todopia forever — $N] in the trial chip's green (the dialog's one
-  accented action); closed: "Lifetime Pro is closed: all its seats are taken." — and one year, once (pay once, ADR
-  0088; `[data-plan="year-pass"]`, a region "1 year"): the offer's `pass.usd` "once", "One-time payment. No
-  subscription.", "Buy another year whenever you like." (after a scheduled cancel: "Starts when your Pro ends, <date>."),
-  [Get a year — $29] (a quiet secondary button); no subscription is sold. Above the cards the context: "N days left in
-  your trial. Your tasks and lists stay yours, whichever you choose." (a running trial) or "Your tasks and lists are
-  safe. Pick a plan to keep editing." (no access); under them, for both, a shield and "30-day money back, no questions.
-  Nothing renews by itself."; then the perks
-  (`<Perks label="Every plan" soon={false} />` under "Every plan includes": only what ships today, no "as they ship"
-  line), the maker's line (the owner's photo `public/app/founder.webp`, 96 px, and "Hi, I'm Dima. I build todopia on my
-  own, and your purchase keeps it going."; owner 2026-12-21), the tax line (`--text-12`) and [Export my data] while
-  `!canEdit`. Only what the server's checkout sells (409 `has_subscription` while a subscription renews, past due
-  included; `payment_failed` for a past-due switch; `has_lifetime` for a Lifetime; `plan_retired` for an old Pro request,
-  "This plan is no longer sold. Reload to see today's plans."; `pass_ahead`, "You already have more than a year
-  ahead."; `has_pass` for a resume after a pass): a renewing monthly subscriber's Pro
-  card is "$4 / month", "You're on monthly now." and [Switch to yearly — $48] (after `SwitchConfirm`, the prorated
-  confirm Settings → Plan uses too); a renewing yearly one, or a past-due
-  monthly one, gets the Lifetime and a Pro card "You're on Pro yearly." / "You're on Pro monthly." (+ " Your last
-  payment failed.") with [Manage subscription] (`[data-current]`); a scheduled cancel with access left (`renews` false, `canEdit`) the
-  Lifetime and the year card with a ghost [Resume subscription] (`api.resume()`, activating until
-  `renews`, then "Pro continues"; a refusal says why — `has_subscription` when another subscription renews already);
-  an ended plan (a trial, a pass, a lapsed Pro) the Lifetime and the year; a Lifetime account "Your plan" and "You have Lifetime — thank you. There is nothing more to buy."
-  with no plan. [Manage subscription] (here and after a `has_subscription` / `payment_failed` refusal) runs
-  `nav.settingsSection {section: "plan"}` and closes the paywall. `plan` (the landing's `?plan=`) starts only a checkout
-  the page offers (`offered`): Lifetime for a subscriber, the year only without a renewing subscription; anything else
-  just opens the paywall (a renewing subscriber's `year-pass` lands on its plan, never switched without a click).
+- `<Paywall {commands} {access} {plan?} {dark} {onclose} {api?} {paddle?} {slowMs?} {loadMs?} {mascotLoad?} />`
+  (billing UI polish §5–6; pay once, ADR 0088; its look the owner's, 2026-12-21, on the stand): **the simple paywall**
+  for everyone but a renewing subscriber and a Lifetime account — a `Dialog` with its own heading (`labelledby`,
+  `size="sm"`, a sheet below 768 px, `[data-paywall]`, a close button of its own): the live 3D mascot
+  (`PaywallMascot`), "Keep todopia", "Pay once. No subscription, ever.", then **one choice and one button**: two tiles
+  in a `radiogroup` ("Plan"), each a `role="radio"` button with `data-plan` — Lifetime ("Best value" on its top edge,
+  the ladder's price, "N left at this price / then $X"; gone when the ladder is closed) and 1 year (the offer's
+  `pass.usd`, "Pro until <Mon YYYY> / then decide again": a year from today, or from the end of the access already paid
+  for — a running pass, a scheduled cancel's period) — Lifetime chosen at first (the year when the ladder is closed);
+  the chosen tile green with a tick in its corner; the one green button follows the choice ("Get Lifetime — $49" /
+  "Get 1 year — $29"), lit under the pointer (its own hover: ui Button's primary hover would turn it the theme's
+  colour); "30-day money back · Nothing renews by itself"; and the maker's note (a `figure`: "I built todopia for my
+  own busy days. I hope it makes yours lighter." in quotes, a sentence never broken in its middle, signed with his
+  photo `public/app/founder.webp` and "Dima"). The mascot hops when Lifetime is picked, nods for the year, hops when the
+  pointer comes onto the button (at most once a second). A scheduled cancel also gets a ghost [Resume subscription
+  instead]; no access, [Export my data]. No perks list, no tax line (Paddle's checkout shows tax), no subscription.
+  **It opens at its full size**: it waits for the plans up to `SHOW_AFTER_MS` (500 ms), then shows "Loading…"; the plans
+  of the last open in the page (`lastOffer`, module state) show at once while the fresh ones load, and stay when a
+  reload fails. **`PaywallMascot`** (`{dark} {size} {cheer} {load}`): the landing's 3D mascot (`lib/mascot`, its lazy
+  `mascot-core` chunk, `load` a fake in tests), silent, `idleStopMs` 2 s, low power; it fades in two frames after the
+  engine's ready (never a picture swapped for it: that jumped); its picture framed as the 3D one is
+  (`public/app/paywall-mascot-{dark,light}.webp`) shows only after `STILL_AFTER_MS` (400 ms) without it, without a GPU
+  worth the name (`isSoftwareWebGL`) or when the engine fails (logged once, `console.warn`); `react("hop" | "nod")`;
+  `cheer` celebrates once shown (the welcome). **A renewing subscriber or a Lifetime account** keeps the card layout
+  (a `Dialog` titled "Keep planning with todopia", or "Your plan" for a Lifetime account): the Founding Lifetime card
+  (`[data-plan="lifetime"]`, "Lifetime Pro", its price "once", a seat bar once this tier has a sale, "N seats left at
+  this price, then $X", [Keep todopia forever — $N]; closed: "Lifetime Pro is closed: all its seats are taken.") beside
+  the plan it is on: a renewing monthly one "$4 / month", "You're on monthly now." and [Switch to yearly — $48] (after
+  `SwitchConfirm`, the prorated confirm Settings → Plan uses too); a renewing yearly one, or a past-due monthly one,
+  "You're on Pro yearly." / "You're on Pro monthly." (+ " Your last payment failed.") with [Manage subscription]
+  (`[data-current]`); the money-back line; a Lifetime account "You have Lifetime — thank you. There is nothing more to
+  buy." with no plan. A refused checkout says why: `lifetime_closed` ("Lifetime Pro has just sold out.", the ladder
+  closed), `has_subscription` / `payment_failed` (with [Manage subscription], which runs `nav.settingsSection
+  {section: "plan"}` and closes the paywall), `plan_retired` ("This plan is no longer sold. Reload to see today's
+  plans."), `pass_ahead` ("You already have more than a year ahead."), `has_pass` (a resume after a pass),
+  `contact_support`. `plan` (the landing's `?plan=`) starts only a checkout the page offers (`offered`): Lifetime for a
+  subscriber, the year only without a renewing subscription; anything else just opens the paywall.
   Phases: choose → opening (the server's transaction, Paddle.js) → checkout → activating ("Thank you — activating…", on
   `checkout.completed`; a buy or a switch outside "choose" starts nothing, so a double click makes one transaction) →
   done when the entitlement arrives through sync (`paidAccess`; another year on a running pass waits for its
   `accessUntil` to move later, `untilBefore`; a switch waits for `PRO_YEARLY`), or slow after
   `slowMs` (60 s: "Payment received — your plan will appear in a minute. You can close this."; after a resume, which takes no
   payment, "Your subscription continues — it will show here in a minute."). Done is a quiet
-  welcome dialog named by its heading: the theme's completion moment on an inert, `aria-hidden` checked `Checkbox`
-  (`flash`), "Welcome, founder" / "A year of Pro is yours" / "You're on Pro yearly", one line, [Start planning].
+  welcome dialog named by its heading: the mascot celebrating (`PaywallMascot cheer`: a leap with a full turn, two
+  bounces), "Welcome, founder" / "A year of Pro is yours" / "You're on Pro yearly", one line, [Start planning].
   **Checkout** (`CheckoutView.svelte`, a `Dialog` "Checkout", `lg`, a sheet below 768 px, `[data-checkout]`): our order
   summary on the left (a region "Order summary": [All plans] back, then everything from Paddle's `checkout.loaded` /
   `checkout.updated` data — the first item's name, the price (`total`, what the buyer pays, tax included; "once" / "a year" / "a month" from its

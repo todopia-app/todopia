@@ -5,6 +5,7 @@ import {
   Group,
   Mesh,
   Shape,
+  ShapeGeometry,
   SphereGeometry,
   TorusGeometry,
   TubeGeometry,
@@ -81,6 +82,19 @@ function createWavyMouthGeometry(): TubeGeometry {
   return new TubeGeometry(new CatmullRomCurve3(pts), 24, 0.024, 12, false);
 }
 
+function createSparkleCatchlightGeometry(): ShapeGeometry {
+  // Crisp 4-point star glint sized to replace the eye's round catchlight cleanly inside the obsidian pill.
+  const outer = 0.062;
+  const inner = 0.015;
+  const s = new Shape();
+  s.moveTo(0, outer);
+  s.quadraticCurveTo(inner * 0.55, inner * 0.55, outer, 0);
+  s.quadraticCurveTo(inner * 0.55, -inner * 0.55, 0, -outer);
+  s.quadraticCurveTo(-inner * 0.55, -inner * 0.55, -outer, 0);
+  s.quadraticCurveTo(-inner * 0.55, inner * 0.55, 0, outer);
+  return new ShapeGeometry(s, 12);
+}
+
 export interface DefaultFaceController {
   readonly leftEyeGroup: Group;
   readonly rightEyeGroup: Group;
@@ -106,10 +120,18 @@ export function createDefaultFace(
   const eyeGeo = new CapsuleGeometry(0.105, 0.255, 14, 24);
   const catchGeo = new SphereGeometry(0.036, 14, 12);
   const microCatchGeo = new SphereGeometry(0.015, 10, 10);
+  const sparkleCatchGeo = createSparkleCatchlightGeometry();
 
-  function buildPillEye(side: -1 | 1): Group {
-    const g = new Group();
-    g.position.set(side * eyeSpacing, eyeY, 0);
+  interface PillEyeParts {
+    group: Group;
+    catchlight: Mesh;
+    microGlint: Mesh;
+    sparkle: Mesh;
+  }
+
+  function buildPillEye(side: -1 | 1): PillEyeParts {
+    const group = new Group();
+    group.position.set(side * eyeSpacing, eyeY, 0);
     const pill = new Mesh(eyeGeo, inkMaterial);
     pill.scale.set(1, 1, 0.45);
     const catchlight = new Mesh(catchGeo, catchlightMaterial);
@@ -118,12 +140,17 @@ export function createDefaultFace(
     const microGlint = new Mesh(microCatchGeo, catchlightMaterial);
     microGlint.position.set(-0.032, -0.078, 0.044);
     microGlint.scale.set(1, 1, 0.45);
-    g.add(pill, catchlight, microGlint);
-    return g;
+    const sparkle = new Mesh(sparkleCatchGeo, catchlightMaterial);
+    sparkle.position.set(0.034, 0.072, 0.052);
+    sparkle.visible = false;
+    group.add(pill, catchlight, microGlint, sparkle);
+    return { group, catchlight, microGlint, sparkle };
   }
 
-  const leftEyeGroup = buildPillEye(-1);
-  const rightEyeGroup = buildPillEye(1);
+  const leftEye = buildPillEye(-1);
+  const rightEye = buildPillEye(1);
+  const leftEyeGroup = leftEye.group;
+  const rightEyeGroup = rightEye.group;
   faceGroup.add(leftEyeGroup, rightEyeGroup);
 
   const squintGeo = createSquintArc();
@@ -176,6 +203,7 @@ export function createDefaultFace(
   const grinSpring: Spring1D = { value: 0, velocity: 0, target: 0 };
   const oMouthSpring: Spring1D = { value: 0, velocity: 0, target: 0 };
   const wavySpring: Spring1D = { value: 0, velocity: 0, target: 0 };
+  const adoreSpring: Spring1D = { value: 0, velocity: 0, target: 0 };
 
   const allSprings = [
     leftPillSpring,
@@ -187,6 +215,7 @@ export function createDefaultFace(
     grinSpring,
     oMouthSpring,
     wavySpring,
+    adoreSpring,
   ];
 
   function updateTargets(active: Expression, theme: MascotThemeSpec) {
@@ -195,24 +224,35 @@ export function createDefaultFace(
     const customHappyEyes = Boolean(theme.suppressDefaultHappyEyes);
 
     leftPillSpring.target =
-      !replaced && (active === "neutral" || active === "smile" || active === "surprised" || active === "wink") ? 1 : 0;
-    rightPillSpring.target = !replaced && (active === "neutral" || active === "smile" || active === "surprised") ? 1 : 0;
+      !replaced && (active === "neutral" || active === "smile" || active === "surprised" || active === "wink" || active === "adore")
+        ? 1
+        : 0;
+    rightPillSpring.target =
+      !replaced && (active === "neutral" || active === "smile" || active === "surprised" || active === "adore") ? 1 : 0;
     leftSquintSpring.target = !replaced && !customHappyEyes && active === "happy" ? 1 : 0;
     rightSquintSpring.target =
       (!replaced && !customHappyEyes && active === "happy") || (!replaced && active === "wink") ? 1 : 0;
     dizzySpring.target = active === "dizzy" ? 1 : 0;
-    smileSpring.target = !replaced && (active === "smile" || active === "wink" || (sereneHappy && active === "happy")) ? 1 : 0;
+    adoreSpring.target = !replaced && active === "adore" ? 1 : 0;
+    smileSpring.target = !replaced
+      ? active === "adore"
+        ? 0.68
+        : active === "smile" || active === "wink" || (sereneHappy && active === "happy")
+          ? 1
+          : 0
+      : 0;
     grinSpring.target = !replaced && !sereneHappy && active === "happy" ? 1 : 0;
     oMouthSpring.target = active === "surprised" ? 1 : 0;
     wavySpring.target = active === "dizzy" ? 1 : 0;
   }
 
-  function applyScales(blinkScaleY: number) {
+  function applyScales(blinkScaleY: number, t = 0) {
     const lp = Math.max(0, leftPillSpring.value);
     const rp = Math.max(0, rightPillSpring.value);
     const ls = Math.max(0, leftSquintSpring.value);
     const rs = Math.max(0, rightSquintSpring.value);
     const dz = Math.max(0, dizzySpring.value);
+    const ad = Math.max(0, adoreSpring.value);
     const sm = Math.max(0, smileSpring.value);
     const gr = Math.max(0, grinSpring.value);
     const om = Math.max(0, oMouthSpring.value);
@@ -228,6 +268,21 @@ export function createDefaultFace(
     rightEyeGroup.visible = rp > 0.02;
     rightEyeGroup.scale.set(rp, rp * blinkScaleY * smilePerk, rp);
     rightEyeGroup.position.y = eyeY + eyeLift;
+
+    // Morph the round eye catchlight smoothly into a crisp 4-point white sparkle when adoring.
+    const dotScale = Math.max(0.18, 1 - ad * 0.82);
+    const microScale = 1 + ad * 0.18;
+    const sparkleVisible = ad > 0.02;
+    const sparkleShimmer = sparkleVisible ? 1 + Math.sin(t * 2.8) * 0.045 : 1;
+    const sparkleScale = ad * sparkleShimmer;
+    const sparkleRot = sparkleVisible ? Math.sin(t * 1.9) * 0.085 : 0;
+    for (const eye of [leftEye, rightEye]) {
+      eye.catchlight.scale.set(dotScale, dotScale, 0.45 * dotScale);
+      eye.microGlint.scale.set(microScale, microScale, 0.45 * microScale);
+      eye.sparkle.visible = sparkleVisible;
+      eye.sparkle.scale.set(sparkleScale, sparkleScale, 1);
+      eye.sparkle.rotation.z = sparkleRot;
+    }
 
     leftSquint.visible = ls > 0.02;
     leftSquint.scale.set(ls, ls, ls);
@@ -268,11 +323,12 @@ export function createDefaultFace(
       stepSpring(leftSquintSpring, 240, 18, dt);
       stepSpring(rightSquintSpring, 240, 18, dt);
       stepSpring(dizzySpring, 220, 18, dt);
+      stepSpring(adoreSpring, 140, 18, dt);
       stepSpring(smileSpring, 140, 14.5, dt);
       stepSpring(grinSpring, 220, 16, dt);
       stepSpring(oMouthSpring, 220, 17, dt);
       stepSpring(wavySpring, 200, 17, dt);
-      applyScales(blinkScaleY);
+      applyScales(blinkScaleY, t);
       if (dizzySpring.value > 0.02) {
         leftSpiral.rotation.z = t * 8.5;
         rightSpiral.rotation.z = -t * 8.5;
@@ -284,12 +340,13 @@ export function createDefaultFace(
         s.value = s.target;
         s.velocity = 0;
       }
-      applyScales(1);
+      applyScales(1, 0);
     },
     dispose() {
       eyeGeo.dispose();
       catchGeo.dispose();
       microCatchGeo.dispose();
+      sparkleCatchGeo.dispose();
       squintGeo.dispose();
       spiralGeo.dispose();
       smileGeo.dispose();

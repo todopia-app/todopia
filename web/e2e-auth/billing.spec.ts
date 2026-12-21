@@ -47,12 +47,12 @@ test.describe("billing on", () => {
     const a = stack.account();
     stack.setAccess(a.email, new Date(Date.now() + 9 * DAY - 3_600_000));
     const page = await stack.open(browser, a);
-    const chip = page.getByRole("button", { name: "Get Pro · 9d" });
+    const chip = page.getByRole("button", { name: "Keep Pro · 9d" });
     await expect(chip).toBeVisible();
     // The chip opens the paywall, its prices the server's offer (the ladder's first tier).
     await chip.click();
-    await expect(page.getByRole("heading", { name: "Choose your plan" })).toBeVisible();
-    await expect(page.getByRole("button", { name: "Keep todopia forever — $49" })).toBeVisible();
+    await expect(page.getByRole("heading", { name: "Keep todopia" })).toBeVisible();
+    await expect(page.getByRole("button", { name: "Get Lifetime — $49" })).toBeVisible();
     await page.context().close();
   });
 
@@ -86,7 +86,7 @@ test.describe("billing on", () => {
     const page = await stack.open(browser, a);
     await expect(page.getByRole("region", { name: "Plan" })).toBeVisible();
     await page.keyboard.press("c");
-    await expect(page.getByRole("heading", { name: "Choose your plan" })).toBeVisible();
+    await expect(page.getByRole("heading", { name: "Keep todopia" })).toBeVisible();
     await expect(page.getByRole("button", { name: "Export my data" })).toBeVisible();
     await expect(newTaskField(page)).toHaveCount(0);
     await page.context().close();
@@ -100,11 +100,11 @@ test.describe("billing on", () => {
     const page = await stack.open(browser, a, (context) => context.route(bar, (route) => route.abort()));
     await page.keyboard.press("c");
     await expect(page.getByText("Couldn't open the plans. Check your connection and try again.")).toBeVisible();
-    await expect(page.getByRole("heading", { name: "Choose your plan" })).toHaveCount(0);
+    await expect(page.getByRole("heading", { name: "Keep todopia" })).toHaveCount(0);
     // The overlay was reset: back online, the next `c` opens the paywall.
     await page.context().unroute(bar);
     await page.keyboard.press("c");
-    await expect(page.getByRole("heading", { name: "Choose your plan" })).toBeVisible();
+    await expect(page.getByRole("heading", { name: "Keep todopia" })).toBeVisible();
     await page.context().close();
   });
 
@@ -116,7 +116,7 @@ test.describe("billing on", () => {
     await banner.getByRole("button", { name: "Choose a plan" }).click();
     const before = stack.paddle.transactions.length;
     // A double click starts one checkout.
-    await page.getByRole("button", { name: /^Keep todopia forever — \$\d+$/ }).dblclick();
+    await page.getByRole("button", { name: /^Get Lifetime — \$\d+$/ }).dblclick();
     // The server's transaction opens inline in our checkout dialog, the account's address prefilled.
     await expect.poll(async () => (await paddleCalls(page))?.opened.length).toBe(1);
     const calls = (await paddleCalls(page))!;
