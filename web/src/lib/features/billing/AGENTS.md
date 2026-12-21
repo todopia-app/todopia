@@ -33,12 +33,19 @@ paywall's and the Plan page's own flows.
   Lifetime, headed "Lifetime Pro" as on the landing and in the trial notices (owner 2026-12-09; the code keeps its
   `lifetime` / founding identifiers, and so does the checkout summary's label) (`[data-plan="lifetime"]`, the highlighted card: the theme's `--primary` edge and `--shadow-md`) — the server's
   price "once", a slim bar of this tier's sales (`--sold` = sold / (sold + left), sold = `founders % 25`, or every
-  founder at the cap), "N seats left at this price, then $X" (no "then" at the cap), "30-day money back, no questions.",
-  [Get lifetime — $N]; closed: "Lifetime Pro is closed: all its seats are taken." — and one year, once (pay once, ADR
+  founder at the cap), "N seats left at this price, then $X" (no "then" at the cap; the bar only once this tier has a sale: an empty one
+  reads as broken), a "Best value" mark on its top edge and "Less than two years of the yearly pass, and yours
+  forever." while its price is under two years', [Keep todopia forever — $N] in the trial chip's green (the dialog's one
+  accented action); closed: "Lifetime Pro is closed: all its seats are taken." — and one year, once (pay once, ADR
   0088; `[data-plan="year-pass"]`, a region "1 year"): the offer's `pass.usd` "once", "One-time payment. No
   subscription.", "Buy another year whenever you like." (after a scheduled cancel: "Starts when your Pro ends, <date>."),
-  [Get 1 year — $29]; no subscription is sold; then the perks
-  (`<Perks label="Every plan" />` under "Every plan includes"), the tax line (`--text-12`) and [Export my data] while
+  [Get a year — $29] (a quiet secondary button); no subscription is sold. Above the cards the context: "N days left in
+  your trial. Your tasks and lists stay yours, whichever you choose." (a running trial) or "Your tasks and lists are
+  safe. Pick a plan to keep editing." (no access); under them, for both, a shield and "30-day money back, no questions.
+  Nothing renews by itself."; then the perks
+  (`<Perks label="Every plan" soon={false} />` under "Every plan includes": only what ships today, no "as they ship"
+  line), the maker's line (the owner's photo `public/app/founder.webp`, 96 px, and "Hi, I'm Dima. I build todopia on my
+  own, and your purchase keeps it going."; owner 2026-12-21), the tax line (`--text-12`) and [Export my data] while
   `!canEdit`. Only what the server's checkout sells (409 `has_subscription` while a subscription renews, past due
   included; `payment_failed` for a past-due switch; `has_lifetime` for a Lifetime; `plan_retired` for an old Pro request,
   "This plan is no longer sold. Reload to see today's plans."; `pass_ahead`, "You already have more than a year

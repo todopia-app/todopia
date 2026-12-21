@@ -52,7 +52,7 @@ test.describe("billing on", () => {
     // The chip opens the paywall, its prices the server's offer (the ladder's first tier).
     await chip.click();
     await expect(page.getByRole("heading", { name: "Choose your plan" })).toBeVisible();
-    await expect(page.getByRole("button", { name: "Get lifetime — $49" })).toBeVisible();
+    await expect(page.getByRole("button", { name: "Keep todopia forever — $49" })).toBeVisible();
     await page.context().close();
   });
 
@@ -116,7 +116,7 @@ test.describe("billing on", () => {
     await banner.getByRole("button", { name: "Choose a plan" }).click();
     const before = stack.paddle.transactions.length;
     // A double click starts one checkout.
-    await page.getByRole("button", { name: /^Get lifetime — \$\d+$/ }).dblclick();
+    await page.getByRole("button", { name: /^Keep todopia forever — \$\d+$/ }).dblclick();
     // The server's transaction opens inline in our checkout dialog, the account's address prefilled.
     await expect.poll(async () => (await paddleCalls(page))?.opened.length).toBe(1);
     const calls = (await paddleCalls(page))!;

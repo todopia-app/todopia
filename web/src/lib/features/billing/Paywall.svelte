@@ -11,7 +11,7 @@
   import { closeCheckout, loadPaddle, openCheckout, type CheckoutEvent, type CheckoutTotals, type Paddle } from "../../billing/paddle";
   import type { Commands } from "../../commands";
   import { Plan, type Access } from "../../sync";
-  import { Button, Checkbox, Dialog } from "../../ui";
+  import { Button, Checkbox, Dialog, Icon } from "../../ui";
   import Perks from "./Perks.svelte";
   import { isPro, money, paidAccess } from "./plan-text";
   import { dateOf, yearlySaving } from "./subscription";
@@ -281,6 +281,8 @@
     if (plan && offered(plan)) void buy(plan);
   });
 
+  // Feather's shield: the money-back line's mark (here, not in the shell's icon table).
+  const SHIELD = '<path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"></path>';
   const busy = $derived(phase === "opening");
   const label = (p: Product | "switch", text: string) => (busy && buying === p ? (p === "switch" ? "Switching…" : "Opening checkout…") : text);
   const saving = $derived(yearlySaving(offer));
@@ -309,16 +311,22 @@
       {:else if offer}
         {@const l = offer.lifetime}
         {@const tierSold = l.next === null ? l.founders : l.founders % 25}
+        {#if a.plan === Plan.TRIAL && a.canEdit && a.trialDaysLeft !== null}
+          <p class="context">{a.trialDaysLeft} {a.trialDaysLeft === 1 ? "day" : "days"} left in your trial. Your tasks and lists stay yours, whichever you choose.</p>
+        {:else if !a.canEdit}
+          <p class="context">Your tasks and lists are safe. Pick a plan to keep editing.</p>
+        {/if}
         <div class="cards">
           <section class="card founding" data-plan="lifetime" aria-labelledby="{ids}-lifetime">
+            {#if l.open}<span class="badge">Best value</span>{/if}
             <h3 id="{ids}-lifetime">Lifetime Pro</h3>
             {#if l.open}
               <p class="price"><b>{money(l.price)}</b><span>once</span></p>
-              <div class="seats" aria-hidden="true"><span style:--sold={tierSold + l.left > 0 ? tierSold / (tierSold + l.left) : 0}></span></div>
+              {#if l.price < 2 * offer.pass.usd}<p class="value">Less than two years of the yearly pass, and yours forever.</p>{/if}
+              {#if tierSold > 0}<div class="seats" aria-hidden="true"><span style:--sold={tierSold / (tierSold + l.left)}></span></div>{/if}
               <p class="fine">{l.left} {l.left === 1 ? "seat" : "seats"} left at this price{#if l.next !== null}, then {money(l.next)}{/if}</p>
-              <p class="fine">30-day money back, no questions.</p>
-              <div class="cta">
-                <Button variant="primary" disabled={busy} onclick={() => buy("lifetime")}>{label("lifetime", `Get lifetime — ${money(l.price)}`)}</Button>
+              <div class="cta buy">
+                <Button variant="primary" disabled={busy} onclick={() => buy("lifetime")}>{label("lifetime", `Keep todopia forever — ${money(l.price)}`)}</Button>
               </div>
             {:else}
               <p class="fine">Lifetime Pro is closed: all its seats are taken.</p>
@@ -347,7 +355,7 @@
               <p class="fine">One-time payment. No subscription.</p>
               <p class="fine">{scheduled && a.accessUntilMs !== null ? `Starts when your Pro ends, ${dateOf(a.accessUntilMs)}.` : "Buy another year whenever you like."}</p>
               <div class="cta">
-                <Button variant="primary" disabled={busy} onclick={() => buy("year-pass")}>{label("year-pass", `Get 1 year — ${money(offer.pass.usd)}`)}</Button>
+                <Button disabled={busy} onclick={() => buy("year-pass")}>{label("year-pass", `Get a year — ${money(offer.pass.usd)}`)}</Button>
                 {#if scheduled}
                   <Button variant="ghost" disabled={busy} onclick={resume}>{busy && resuming ? "Resuming…" : "Resume subscription"}</Button>
                 {/if}
@@ -355,9 +363,14 @@
             </section>
           {/if}
         </div>
+        <p class="guarantee"><Icon paths={SHIELD} size={16} />30-day money back, no questions. Nothing renews by itself.</p>
         <div class="included">
           <p class="kicker">Every plan includes</p>
-          <Perks label="Every plan" />
+          <Perks label="Every plan" soon={false} />
+        </div>
+        <div class="founder">
+          <img class="face" src="/app/founder.webp" alt="" width="40" height="40" loading="lazy" decoding="async" />
+          <p>Hi, I'm Dima. I build todopia on my own, and your purchase keeps it going.</p>
         </div>
         <p class="tax">Prices in USD. Sales tax is added at checkout where it applies.</p>
       {:else if offerFailed}
@@ -443,8 +456,67 @@
   }
   /* Lifetime Pro (the Founding Lifetime) is the highlighted card: the theme's highlight on its edge, lifted by the theme's shadow. */
   .card.founding {
+    position: relative;
     border-color: var(--primary);
     box-shadow: var(--shadow-md);
+  }
+  /* The highlighted card's mark, on its top edge (the reference's "POPULAR"). */
+  .badge {
+    position: absolute;
+    top: 0;
+    left: 50%;
+    translate: -50% -50%;
+    padding: 2px var(--space-2);
+    border-radius: var(--radius-full);
+    background: linear-gradient(oklch(0.73 0.16 155), oklch(0.65 0.165 155));
+    color: oklch(0.15 0.03 155);
+    font-size: var(--text-11);
+    font-weight: 700;
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+    white-space: nowrap;
+  }
+  .value {
+    margin: 0;
+    font-size: var(--text-13);
+    color: var(--foreground);
+  }
+  /* The Lifetime's button: the trial chip's green, the one accented action of the dialog. */
+  .buy :global(.btn) {
+    background: linear-gradient(oklch(0.73 0.16 155), oklch(0.65 0.165 155));
+    border-color: transparent;
+    color: oklch(0.15 0.03 155);
+  }
+  .context {
+    margin: 0;
+    font-size: var(--text-13);
+    color: var(--muted-foreground);
+  }
+  .guarantee {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: var(--space-2);
+    margin: 0;
+    font-size: var(--text-13);
+    color: var(--foreground);
+  }
+  .founder {
+    display: flex;
+    align-items: center;
+    gap: var(--space-3);
+  }
+  .founder p {
+    margin: 0;
+    font-size: var(--text-13);
+    color: var(--muted-foreground);
+  }
+  .face {
+    flex: none;
+    width: 40px;
+    height: 40px;
+    border-radius: var(--radius-full);
+    object-fit: cover;
   }
   h3 {
     margin: 0;
