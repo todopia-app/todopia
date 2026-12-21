@@ -247,6 +247,8 @@ queue on sign-out).
 
 ### 5.5 Checkout
 
+> **Amended 2026-12-21** by [pay once](2026-12-21-pay-once-pricing-design.md) (ADR 0088): no subscription is sold any more; a $29 one-time year pass and the Lifetime ladder replace Pro monthly and yearly. Existing subscriptions keep renewing.
+
 **Flows**
 
 - Landing "Get Pro" → `/app/signup?plan=pro-yearly` (or `pro-monthly`), the Lifetime button →
@@ -317,6 +319,8 @@ covers anyone who asks).
 
 ### 5.7 Prices and the landing
 
+> **Amended 2026-12-21** by [pay once](2026-12-21-pay-once-pricing-design.md) (ADR 0088): no subscription is sold any more; a $29 one-time year pass and the Lifetime ladder replace Pro monthly and yearly. Existing subscriptions keep renewing.
+
 - Pro **$48 a year ($4 a month) / $5.99 a month**; Lifetime ladder unchanged. The server's prices are config
   (`TP_PADDLE_PRICE_MONTHLY`, `TP_PADDLE_PRICE_YEARLY`, the Lifetime product id) and its display numbers; the
   owner creates the two new catalog prices and archives the old ones, and archives every catalog price on the
@@ -338,6 +342,8 @@ covers anyone who asks).
   call it Lifetime Pro with the seats left at its price and the next price.
 
 ### 5.8 E-mails
+
+> **Amended 2026-12-21** by [pay once](2026-12-21-pay-once-pricing-design.md) (ADR 0088): no subscription is sold any more; a $29 one-time year pass and the Lifetime ladder replace Pro monthly and yearly. Existing subscriptions keep renewing.
 
 **Kinds** (one row per account and kind in `lifecycle_mail`, so each goes at most once):
 

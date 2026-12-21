@@ -1426,6 +1426,8 @@ const (
 	Plan_PLAN_PRO_YEARLY  Plan = 3
 	Plan_PLAN_LIFETIME    Plan = 4
 	Plan_PLAN_UNLIMITED   Plan = 5
+	// A one-time year pass (2026-12-21 pay once, ADR 0088): access_until is the stacked passes' end, renews false.
+	Plan_PLAN_YEAR_PASS Plan = 6
 )
 
 // Enum value maps for Plan.
@@ -1437,6 +1439,7 @@ var (
 		3: "PLAN_PRO_YEARLY",
 		4: "PLAN_LIFETIME",
 		5: "PLAN_UNLIMITED",
+		6: "PLAN_YEAR_PASS",
 	}
 	Plan_value = map[string]int32{
 		"PLAN_UNSPECIFIED": 0,
@@ -1445,6 +1448,7 @@ var (
 		"PLAN_PRO_YEARLY":  3,
 		"PLAN_LIFETIME":    4,
 		"PLAN_UNLIMITED":   5,
+		"PLAN_YEAR_PASS":   6,
 	}
 )
 
@@ -4328,7 +4332,7 @@ const file_todopia_sync_v1_entities_proto_rawDesc = "" +
 	"\x12EVENT_KIND_DEFAULT\x10\x01\x12\x1c\n" +
 	"\x18EVENT_KIND_OUT_OF_OFFICE\x10\x02\x12\x19\n" +
 	"\x15EVENT_KIND_FOCUS_TIME\x10\x03\x12\x17\n" +
-	"\x13EVENT_KIND_BIRTHDAY\x10\x04*~\n" +
+	"\x13EVENT_KIND_BIRTHDAY\x10\x04*\x92\x01\n" +
 	"\x04Plan\x12\x14\n" +
 	"\x10PLAN_UNSPECIFIED\x10\x00\x12\x0e\n" +
 	"\n" +
@@ -4336,7 +4340,8 @@ const file_todopia_sync_v1_entities_proto_rawDesc = "" +
 	"\x10PLAN_PRO_MONTHLY\x10\x02\x12\x13\n" +
 	"\x0fPLAN_PRO_YEARLY\x10\x03\x12\x11\n" +
 	"\rPLAN_LIFETIME\x10\x04\x12\x12\n" +
-	"\x0ePLAN_UNLIMITED\x10\x05B<Z:todopia/server/internal/platform/pb/todopia/sync/v1;syncv1b\x06proto3"
+	"\x0ePLAN_UNLIMITED\x10\x05\x12\x12\n" +
+	"\x0ePLAN_YEAR_PASS\x10\x06B<Z:todopia/server/internal/platform/pb/todopia/sync/v1;syncv1b\x06proto3"
 
 var (
 	file_todopia_sync_v1_entities_proto_rawDescOnce sync.Once

@@ -605,6 +605,8 @@ enum Plan {
   PLAN_PRO_YEARLY = 3;
   PLAN_LIFETIME = 4;
   PLAN_UNLIMITED = 5;
+  // A one-time year pass (2026-12-21 pay once, ADR 0088): access_until is the stacked passes' end, renews false.
+  PLAN_YEAR_PASS = 6;
 }
 
 // Entitlement is one account's access (ENTITY_KIND_ENTITLEMENT = 10), written only by the

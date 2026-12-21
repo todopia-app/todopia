@@ -1250,6 +1250,9 @@ public nonisolated enum Todopia_Sync_V1_Plan: SwiftProtobuf.Enum, Swift.CaseIter
   case proYearly // = 3
   case lifetime // = 4
   case unlimited // = 5
+
+  /// A one-time year pass (2026-12-21 pay once, ADR 0088): access_until is the stacked passes' end, renews false.
+  case yearPass // = 6
   case UNRECOGNIZED(Int)
 
   public init() {
@@ -1264,6 +1267,7 @@ public nonisolated enum Todopia_Sync_V1_Plan: SwiftProtobuf.Enum, Swift.CaseIter
     case 3: self = .proYearly
     case 4: self = .lifetime
     case 5: self = .unlimited
+    case 6: self = .yearPass
     default: self = .UNRECOGNIZED(rawValue)
     }
   }
@@ -1276,6 +1280,7 @@ public nonisolated enum Todopia_Sync_V1_Plan: SwiftProtobuf.Enum, Swift.CaseIter
     case .proYearly: return 3
     case .lifetime: return 4
     case .unlimited: return 5
+    case .yearPass: return 6
     case .UNRECOGNIZED(let i): return i
     }
   }
@@ -1288,6 +1293,7 @@ public nonisolated enum Todopia_Sync_V1_Plan: SwiftProtobuf.Enum, Swift.CaseIter
     .proYearly,
     .lifetime,
     .unlimited,
+    .yearPass,
   ]
 
 }
@@ -2797,7 +2803,7 @@ nonisolated extension Todopia_Sync_V1_EventKind: SwiftProtobuf._ProtoNameProvidi
 }
 
 nonisolated extension Todopia_Sync_V1_Plan: SwiftProtobuf._ProtoNameProviding {
-  public static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{2}\0PLAN_UNSPECIFIED\0\u{1}PLAN_TRIAL\0\u{1}PLAN_PRO_MONTHLY\0\u{1}PLAN_PRO_YEARLY\0\u{1}PLAN_LIFETIME\0\u{1}PLAN_UNLIMITED\0")
+  public static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{2}\0PLAN_UNSPECIFIED\0\u{1}PLAN_TRIAL\0\u{1}PLAN_PRO_MONTHLY\0\u{1}PLAN_PRO_YEARLY\0\u{1}PLAN_LIFETIME\0\u{1}PLAN_UNLIMITED\0\u{1}PLAN_YEAR_PASS\0")
 }
 
 nonisolated extension Todopia_Sync_V1_Workspace: SwiftProtobuf.Message, SwiftProtobuf._MessageImplementationBase, SwiftProtobuf._ProtoNameProviding {
