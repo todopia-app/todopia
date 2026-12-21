@@ -803,13 +803,13 @@ test("the top bar scrolls away at the demo and comes back, slim, once the demo i
   await expect(start).toBeInViewport({ ratio: 1 });
 });
 
-test("the trust block leads to both imports and GitHub; the footer keeps self-host, /ai and /alternatives", async ({ page }) => {
+test("the switching block leads to both imports, GitHub and the comparisons; the footer keeps self-host, /ai and /alternatives", async ({ page }) => {
   await page.setViewportSize({ width: 1440, height: 900 });
   const errors: string[] = [];
   page.on("pageerror", (e) => errors.push(String(e)));
   await page.goto("/");
 
-  // The landing sells the cloud: no self-host command on it, an import per app and the code one click away.
+  // The landing sells the cloud: no self-host command on it, an import per app, the code and the comparisons one click away.
   const trust = page.locator("#trust");
   await trust.scrollIntoViewIfNeeded();
   await expect(trust.getByRole("link", { name: "Import from TickTick" })).toHaveAttribute("href", "/app/signup");
@@ -819,6 +819,7 @@ test("the trust block leads to both imports and GitHub; the footer keeps self-ho
     "https://github.com/todopia-app/todopia",
   );
   await expect(trust.getByText(/docker/i)).toHaveCount(0);
+  await expect(trust.getByRole("link", { name: "Compare apps" })).toHaveAttribute("href", "/alternatives");
 
   // SEO/AEO footer links to /ai and /alternatives; self-host lives on GitHub
   const footer = page.locator("footer");
