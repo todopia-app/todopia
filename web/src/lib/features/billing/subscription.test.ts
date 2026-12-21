@@ -62,7 +62,7 @@ describe("planCard", () => {
 
   it("a scheduled cancel: Pro until the period's end, resume", () => {
     const c = planCard(pro(Plan.PRO_YEARLY, { renews: false }), OFFER, NOW);
-    expect([c.status, c.actions, c.warn]).toEqual([`Pro until ${dateOf(END)} — won't renew`, ["resume", "portal"], false]);
+    expect([c.status, c.actions, c.warn]).toEqual([`Pro until ${dateOf(END)} — won't renew`, ["choose", "resume", "portal"], false]);
   });
 
   it("a failed payment: update the card in the portal; no switch, no cancel", () => {

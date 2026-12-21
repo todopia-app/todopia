@@ -14,7 +14,7 @@ import { dateOf } from "./subscription";
 // client), the confirms, and the wait for the entitlement delta. A fake client and fake commands.
 
 const DAY = 86_400_000;
-const OFFER: Offer = { lifetime: { open: true, price: 49, next: 59, left: 20, founders: 5 }, pro: { monthly: 5.99, yearly: 48 }, currency: "USD" };
+const OFFER: Offer = { lifetime: { open: true, price: 49, next: 59, left: 20, founders: 5 }, pass: { usd: 29 }, pro: { monthly: 5.99, yearly: 48 }, currency: "USD" };
 const ok = <T,>(value: T): BillingResult<T> => ({ ok: true, value });
 const END = Date.now() + 31 * DAY;
 const acc = (o: Partial<Access>): Access => ({ ...accessOf(undefined, 0), billing: true, plan: Plan.TRIAL, ...o });
@@ -138,6 +138,30 @@ describe("PlanSection", () => {
     await setup(acc({ plan: Plan.LIFETIME, accessUntilMs: null }));
     await expect.element(section().getByText("Lifetime — thank you")).toBeVisible();
     expect(section().getByRole("button").elements().map((b) => b.textContent?.trim())).toEqual(["Export data"]);
+  });
+
+  it("a year pass: one-time, its end, Add a year and Get Lifetime open the paywall at that plan (ADR 0088)", async () => {
+    const s = await setup(acc({ plan: Plan.YEAR_PASS, accessUntilMs: END }));
+    await expect.element(section().getByText("$29 one-time")).toBeVisible();
+    await expect.element(section().getByText(`Until ${dateOf(END)}`)).toBeVisible();
+    expect(page.getByRole("button", { name: /Cancel subscription|Resume|Payment method/ }).query()).toBeNull();
+    await page.getByRole("button", { name: "Add a year — $29" }).click();
+    await page.getByRole("button", { name: "Get Lifetime — $49" }).click();
+    expect(s.run).toHaveBeenCalledWith("billing.open", { plan: "year-pass" });
+    expect(s.run).toHaveBeenCalledWith("billing.open", { plan: "lifetime" });
+  });
+
+  it("an ended year pass: says so, Add a year and Get Lifetime", async () => {
+    await setup(acc({ plan: Plan.YEAR_PASS, canEdit: false, accessUntilMs: Date.now() - DAY }));
+    await expect.element(section().getByText(/^Ended on /)).toBeVisible();
+    await expect.element(page.getByRole("button", { name: "Add a year — $29" })).toBeVisible();
+    await expect.element(page.getByRole("button", { name: "Get Lifetime — $49" })).toBeVisible();
+  });
+
+  it("a scheduled cancel: Choose a plan (Lifetime or the year after the paid period) beside Resume", async () => {
+    await setup(pro(Plan.PRO_YEARLY, { renews: false }));
+    await expect.element(page.getByRole("button", { name: "Choose a plan" })).toBeVisible();
+    await expect.element(page.getByRole("button", { name: "Resume subscription" })).toBeVisible();
   });
 
   it("an ended plan: Choose a plan", async () => {

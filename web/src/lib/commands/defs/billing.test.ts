@@ -61,6 +61,8 @@ describe("billing commands (billing spec §5.4)", () => {
     expect(f.ctx.ui.openPaywall).toHaveBeenLastCalledWith(undefined);
     expect(f.cmds.run("billing.open", { plan: "lifetime" })).toBe("ran");
     expect(f.ctx.ui.openPaywall).toHaveBeenLastCalledWith("lifetime");
+    expect(f.cmds.run("billing.open", { plan: "year-pass" })).toBe("ran");
+    expect(f.ctx.ui.openPaywall).toHaveBeenLastCalledWith("year-pass");
     expect(f.ctx.ui.navigate).not.toHaveBeenCalled();
   });
 

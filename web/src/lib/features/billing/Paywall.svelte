@@ -11,21 +11,21 @@
   import { closeCheckout, loadPaddle, openCheckout, type CheckoutEvent, type CheckoutTotals, type Paddle } from "../../billing/paddle";
   import type { Commands } from "../../commands";
   import { Plan, type Access } from "../../sync";
-  import { Button, Checkbox, Dialog, Segmented } from "../../ui";
+  import { Button, Checkbox, Dialog } from "../../ui";
   import Perks from "./Perks.svelte";
   import { isPro, money, paidAccess } from "./plan-text";
   import { dateOf, yearlySaving } from "./subscription";
   import SwitchConfirm from "./SwitchConfirm.svelte";
 
-  // The paywall (billing spec §5.4, §5.5; billing UI polish §5–6), a lazy dialog: "Choose your plan" — the Founding
-  // Lifetime as the highlighted card (the server's ladder: its price, a slim bar of this tier's seats, "then $X", the
-  // money-back line) beside Pro (a Yearly / Monthly switch), one primary button per card, the perks as a checklist, the
-  // tax line, "Export my data" while expired. Only what the server would sell (its checkout refuses a second running
-  // subscription, a past-due switch and anything to a Lifetime account): a renewing monthly subscriber gets "Switch to
-  // yearly", a renewing yearly one (or a past-due monthly one) the Lifetime alone with the plan it is on and [Manage
-  // subscription] (Settings → Plan), a Lifetime account nothing to buy; a subscription whose cancel is scheduled (it does
-  // not renew, access left) the Lifetime and [Resume subscription] instead of a second Pro (a lapsed one every plan).
-  // The switch to yearly asks first (`SwitchConfirm`: it is prorated).
+  // The paywall (billing spec §5.4, §5.5; billing UI polish §5–6; pay once, ADR 0088), a lazy dialog: "Choose your
+  // plan" — the Founding Lifetime as the highlighted card (the server's ladder: its price, a slim bar of this tier's
+  // seats, "then $X", the money-back line) beside one year, once ($29, no subscription), one primary button per card,
+  // the perks as a checklist, the tax line, "Export my data" while expired. No subscription is sold. Only what the
+  // server would sell (its checkout refuses a year while a subscription renews, a past-due switch and anything to a
+  // Lifetime account): a renewing monthly subscriber gets "Switch to yearly", a renewing yearly one (or a past-due
+  // monthly one) the Lifetime alone with the plan it is on and [Manage subscription] (Settings → Plan), a Lifetime
+  // account nothing to buy; a subscription whose cancel is scheduled the Lifetime and the year (which starts where the
+  // paid period ends), with [Resume subscription] beside it. The switch to yearly asks first (`SwitchConfirm`).
   // Buying: the server creates the transaction, Paddle.js opens it inline in our checkout view (our order summary beside
   // Paddle's form), and `checkout.completed` turns to "Thank you — activating…" until the entitlement arrives through
   // sync (`access`), or after 60 s "Payment received — …" ("Your subscription continues — …" after a resume, no payment); then a quiet welcome with the theme's completion moment. Every
@@ -57,9 +57,12 @@
 
   type Phase = "choose" | "opening" | "checkout" | "activating" | "done" | "slow";
   let phase = $state<Phase>("choose");
-  let buying = $state<Product | null>(null);
+  /** What is being bought or changed: a product's checkout, or the switch to yearly. */
+  let buying = $state<Product | "switch" | null>(null);
   /** What the done panel welcomes: a purchase, the switch to yearly or a resumed subscription. */
-  let bought = $state<Product | "switch" | "resume">("pro-yearly");
+  let bought = $state<Product | "switch" | "resume">("year-pass");
+  /** A running year pass's end when another year is bought: the purchase has arrived once the end moves later. */
+  let untilBefore: number | null = null;
   /** The switch's confirm is open. */
   let confirmSwitch = $state(false);
   /** The resume is the request in flight. */
@@ -70,8 +73,6 @@
   let message = $state<string | null>(null);
   /** The 409 that says a subscription runs: the subscription page is the way, not a second checkout. */
   let manageInstead = $state(false);
-  /** Pro's period on its card. */
-  let period = $state<"yearly" | "monthly">(untrack(() => (plan === "pro-monthly" ? "monthly" : "yearly")));
   /** Paddle's order summary and whether its form is in the frame. */
   let totals = $state<CheckoutTotals | null>(null);
   let loaded = $state(false);
@@ -99,7 +100,7 @@
   const scheduled = $derived(isPro(a) && !a.renews && a.canEdit);
   const lifetime = $derived(a.plan === Plan.LIFETIME);
   /** The products this account can check out now (the landing's `?plan=` starts nothing else). */
-  const offered = (p: Product) => !lifetime && (p === "lifetime" || (!subscribed && !scheduled));
+  const offered = (p: Product) => !lifetime && (p === "lifetime" || !subscribed);
 
   function closePaddle() {
     const p = open;
@@ -132,6 +133,12 @@
                   ? "You're on that plan already."
                   : error === "not_scheduled"
                     ? "Your subscription renews already."
+                  : error === "plan_retired"
+                    ? "This plan is no longer sold. Reload to see today's plans."
+                  : error === "pass_ahead"
+                    ? "You already have more than a year ahead."
+                  : error === "has_pass"
+                    ? "You have a year of Pro already, so your subscription stays cancelled."
                   : error === "contact_support"
                     ? "Something's off with this account's billing. Write to hello@todopia.app."
                     : error === "payment_failed"
@@ -159,7 +166,8 @@
     if (t) totals = t;
     if (e === "checkout.loaded") loaded = true;
     else if (e === "checkout.completed") {
-      activating(paidAccess);
+      const before = untilBefore;
+      activating(before === null ? paidAccess : (x) => paidAccess(x) && (x.accessUntilMs ?? 0) > before);
       closePaddle();
     }
     // Closed, or failed (Paddle's `checkout.error`): back to the plans. After a completed payment it changes nothing.
@@ -181,6 +189,7 @@
     message = null;
     manageInstead = false;
     buying = product;
+    untilBefore = product === "year-pass" && a.plan === Plan.YEAR_PASS && a.canEdit ? a.accessUntilMs : null;
     phase = "opening";
     const r = await api.checkout(product);
     if (!alive) return;
@@ -218,7 +227,7 @@
   function retry() {
     const product = buying;
     back();
-    if (product) void buy(product);
+    if (product && product !== "switch") void buy(product);
   }
 
   async function resume() {
@@ -243,7 +252,7 @@
     confirmSwitch = false;
     if (phase !== "choose") return;
     message = null;
-    buying = "pro-yearly";
+    buying = "switch";
     phase = "opening";
     const r = await api.switchPlan("pro-yearly");
     if (!alive) return;
@@ -268,12 +277,12 @@
   onMount(() => {
     void loadOffer();
     // Only a checkout the page offers: anything else (a Lifetime account, Pro for a subscriber) just opens the paywall,
-    // never a checkout the server refuses; a monthly subscriber's `?plan=pro-yearly` lands on the switch, a click away.
+    // never a checkout the server refuses; a renewing subscriber's `?plan=year-pass` lands on its plan, a click away.
     if (plan && offered(plan)) void buy(plan);
   });
 
   const busy = $derived(phase === "opening");
-  const label = (p: Product, text: string) => (busy && buying === p ? "Opening checkout…" : text);
+  const label = (p: Product | "switch", text: string) => (busy && buying === p ? (p === "switch" ? "Switching…" : "Opening checkout…") : text);
   const saving = $derived(yearlySaving(offer));
   const welcome = $derived(
     bought === "lifetime"
@@ -282,7 +291,7 @@
         ? { title: "You're on Pro yearly", line: "Thank you. Your plan now renews once a year." }
         : bought === "resume"
           ? { title: "Pro continues", line: "Your subscription renews again. Thank you for staying." }
-        : { title: "Welcome to Pro", line: "Everything is unlocked, on every device." },
+        : { title: "A year of Pro is yours", line: "Everything is unlocked, on every device. Nothing renews by itself." },
   );
 </script>
 
@@ -321,15 +330,6 @@
               <p class="fine">You're on Pro {a.plan === Plan.PRO_YEARLY ? "yearly" : "monthly"}.{a.paymentFailed ? " Your last payment failed." : ""}</p>
               <div class="cta"><Button onclick={manage}>Manage subscription</Button></div>
             </section>
-          {:else if scheduled}
-            <section class="card" data-current="scheduled" aria-labelledby="{ids}-pro">
-              <h3 id="{ids}-pro">Pro</h3>
-              <p class="fine">{a.accessUntilMs === null ? "Your subscription won't renew." : `Your Pro ends on ${dateOf(a.accessUntilMs)}.`}</p>
-              <p class="fine">Resume it to keep your plan and price.</p>
-              <div class="cta">
-                <Button variant="primary" disabled={busy} onclick={resume}>{busy && resuming ? "Resuming…" : "Resume subscription"}</Button>
-              </div>
-            </section>
           {:else if monthly}
             <section class="card" data-plan="pro-yearly" aria-labelledby="{ids}-pro">
               <h3 id="{ids}-pro">Pro</h3>
@@ -337,33 +337,20 @@
               <p class="fine">Billed yearly — {money(offer.pro.yearly)} a year{saving ? `, save ${saving}` : ""}</p>
               <p class="fine">You're on monthly now.</p>
               <div class="cta">
-                <Button variant="primary" disabled={busy} onclick={() => (confirmSwitch = true)}>{label("pro-yearly", `Switch to yearly — ${money(offer.pro.yearly)}`)}</Button>
+                <Button variant="primary" disabled={busy} onclick={() => (confirmSwitch = true)}>{label("switch", `Switch to yearly — ${money(offer.pro.yearly)}`)}</Button>
               </div>
             </section>
           {:else}
-            {@const yearly = period === "yearly"}
-            <section class="card" data-plan={yearly ? "pro-yearly" : "pro-monthly"} aria-labelledby="{ids}-pro">
-              <div class="card-head">
-                <h3 id="{ids}-pro">Pro</h3>
-                <Segmented
-                  label="Billing period"
-                  options={[
-                    { value: "yearly", label: "Yearly" },
-                    { value: "monthly", label: "Monthly" },
-                  ]}
-                  value={period}
-                  onselect={(v) => (period = v)}
-                />
-              </div>
-              <p class="price">
-                <b>{money(yearly ? Math.round((offer.pro.yearly / 12) * 100) / 100 : offer.pro.monthly)}</b><span>/ month</span>
-              </p>
-              <p class="fine">{yearly ? `Billed yearly — ${money(offer.pro.yearly)} a year${saving ? `, save ${saving}` : ""}` : "Billed monthly"}</p>
-              <p class="fine">Cancel any time.</p>
+            <section class="card" data-plan="year-pass" aria-labelledby="{ids}-year">
+              <h3 id="{ids}-year">1 year</h3>
+              <p class="price"><b>{money(offer.pass.usd)}</b><span>once</span></p>
+              <p class="fine">One-time payment. No subscription.</p>
+              <p class="fine">{scheduled && a.accessUntilMs !== null ? `Starts when your Pro ends, ${dateOf(a.accessUntilMs)}.` : "Buy another year whenever you like."}</p>
               <div class="cta">
-                <Button variant="primary" disabled={busy} onclick={() => buy(yearly ? "pro-yearly" : "pro-monthly")}>
-                  {yearly ? label("pro-yearly", "Get yearly") : label("pro-monthly", "Get monthly")}
-                </Button>
+                <Button variant="primary" disabled={busy} onclick={() => buy("year-pass")}>{label("year-pass", `Get 1 year — ${money(offer.pass.usd)}`)}</Button>
+                {#if scheduled}
+                  <Button variant="ghost" disabled={busy} onclick={resume}>{busy && resuming ? "Resuming…" : "Resume subscription"}</Button>
+                {/if}
               </div>
             </section>
           {/if}
@@ -385,7 +372,7 @@
     </div>
     {#if confirmSwitch}<SwitchConfirm {offer} onconfirm={switchToYearly} oncancel={() => (confirmSwitch = false)} />{/if}
   </Dialog>
-{:else if phase === "checkout" && buying && CheckoutView}
+{:else if phase === "checkout" && buying && buying !== "switch" && CheckoutView}
   <CheckoutView product={buying} {totals} {loaded} {loadMs} onback={back} onretry={retry} {onclose} />
 {:else if phase === "done"}
   <Dialog labelledby="{ids}-welcome" size="sm" dataAttrs={{ "data-paywall": "" }} {onclose}>
@@ -458,13 +445,6 @@
   .card.founding {
     border-color: var(--primary);
     box-shadow: var(--shadow-md);
-  }
-  .card-head {
-    display: flex;
-    flex-wrap: wrap;
-    align-items: center;
-    justify-content: space-between;
-    gap: var(--space-2);
   }
   h3 {
     margin: 0;

@@ -51,7 +51,7 @@ export function planCard(a: Access, offer: Offer | null, nowMs: number): PlanCar
     const card = { name: "Pro", period: yearly ? "Yearly" : "Monthly", pro: true, price, perks: !ended };
     if (ended) return { ...card, status: until === null ? "Your plan has ended" : `Ended on ${dateOf(until)}`, warn: true, actions: ["choose", "portal"] };
     if (a.paymentFailed) return { ...card, status: "Payment failed — update your card", warn: true, actions: ["portal"] };
-    if (!a.renews) return { ...card, status: until === null ? "Won't renew" : `Pro until ${dateOf(until)} — won't renew`, warn: false, actions: ["resume", "portal"] };
+    if (!a.renews) return { ...card, status: until === null ? "Won't renew" : `Pro until ${dateOf(until)} — won't renew`, warn: false, actions: ["choose", "resume", "portal"] };
     return { ...card, status: until === null ? "Renews automatically" : `Renews on ${dateOf(until)}`, warn: false, actions: yearly ? ["cancel", "portal"] : ["switch", "cancel", "portal"] };
   }
   if (a.plan === Plan.TRIAL) {

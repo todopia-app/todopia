@@ -5,12 +5,14 @@
   import { Plan, type Access } from "../../sync";
   import { Button, Dialog } from "../../ui";
   import Perks from "./Perks.svelte";
+  import { money } from "./plan-text";
   import SwitchConfirm from "./SwitchConfirm.svelte";
   import { dateOf, planCard, yearlySaving } from "./subscription";
 
   // Settings → Plan, the subscription page (billing UI polish, docs/specs/2026-12-05-billing-ui-polish.md), a lazy
   // section: a card with the plan, its price and period, one status line and the perks; then what the state allows:
-  // [Choose a plan] (a trial, an ended plan), [Switch to yearly — save N%] (a renewing monthly one, after a confirm that
+  // [Choose a plan] (a trial, an ended plan, a subscription whose cancel is scheduled), [Add a year — $29] and [Get
+  // Lifetime — $X] (a year pass, running or ended: ADR 0088), [Switch to yearly — save N%] (a renewing monthly one, after a confirm that
   // says it is prorated), [Resume subscription] (a scheduled cancel), [Payment method & invoices] (`billing.manage`:
   // Paddle's portal in a new tab), [Cancel subscription] (a renewing one, after a confirm) and [Export data] (every
   // account). A cancel, resume or switch waits for its entitlement delta ("Cancelling…"), after `waitMs` says it will
@@ -127,9 +129,11 @@
       <p class="status" class:warn={card.warn} data-status>{card.status}</p>
     {/if}
     {#if message}<p class="message" role="alert">{message}</p>{/if}
-    {#if !pending && (has("choose") || has("switch") || has("resume") || has("portal"))}
+    {#if !pending && (has("choose") || has("extend") || has("lifetime") || has("switch") || has("resume") || has("portal"))}
       <div class="actions">
         {#if has("choose")}<Button variant="primary" onclick={() => commands.run("billing.open")}>Choose a plan</Button>{/if}
+        {#if has("extend")}<Button variant="primary" onclick={() => commands.run("billing.open", { plan: "year-pass" })}>{offer ? `Add a year — ${money(offer.pass.usd)}` : "Add a year"}</Button>{/if}
+        {#if has("lifetime") && (offer?.lifetime.open ?? true)}<Button onclick={() => commands.run("billing.open", { plan: "lifetime" })}>{offer ? `Get Lifetime — ${money(offer.lifetime.price)}` : "Get Lifetime"}</Button>{/if}
         {#if has("switch")}<Button variant="primary" onclick={() => (confirm = "switch")}>{saving ? `Switch to yearly — save ${saving}` : "Switch to yearly"}</Button>{/if}
         {#if has("resume")}<Button variant="primary" onclick={() => change("resume")}>Resume subscription</Button>{/if}
         {#if has("portal")}<Button onclick={() => commands.run("billing.manage")}>Payment method & invoices</Button>{/if}

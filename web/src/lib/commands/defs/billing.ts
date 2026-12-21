@@ -16,7 +16,7 @@ export const open: Command<"billing.open"> = {
   id: "billing.open",
   server: true,
   title: "Choose a plan…",
-  keywords: ["billing", "plan", "subscribe", "subscription", "upgrade", "pro", "lifetime", "buy", "pay", "trial", "price"],
+  keywords: ["billing", "plan", "subscribe", "subscription", "upgrade", "pro", "lifetime", "year", "pass", "once", "buy", "pay", "trial", "price"],
   when: (ctx) => ctx.access.current.billing,
   run: (ctx, a) => {
     ctx.ui.openPaywall(a?.plan);
