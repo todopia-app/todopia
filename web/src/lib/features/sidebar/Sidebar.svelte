@@ -20,7 +20,7 @@
   import { deviceZone } from "../../core/time";
   import { groupItems, liftedRows, resolveDrop, type DragItem, type DropIndicator, type DropRules, type DropTarget } from "../../model/drop";
   import { goalsInOrder } from "../../model/goal";
-  import { canMoveList, listTreeOrder } from "../../model/list";
+  import { canMoveList, hueOf, listTreeOrder } from "../../model/list";
   import { addTargetKey, priorityKey, sameAddTarget, tagGroupKey, type AddTarget, type GroupBy, type Row } from "../../model/sidebar";
   import { preferences } from "../../model/settings";
   import { createSidebarRows } from "../../model/sidebar.svelte";
@@ -211,6 +211,12 @@
     coarseQuery?.addEventListener("change", onChange);
     return () => coarseQuery?.removeEventListener("change", onChange);
   });
+  /** The skeleton's lists and their tasks, as the widths (%) of their grey bars. */
+  const SKELETON: readonly { list: number; tasks: readonly number[] }[] = [
+    { list: 44, tasks: [62, 48] },
+    { list: 30, tasks: [70, 54, 40] },
+    { list: 38, tasks: [50] },
+  ];
   const rowHeight = $derived((coarse ? 44 : 32) + ROW_GAP);
 
   let list = $state<HTMLElement>();
@@ -1057,7 +1063,17 @@
       </div>
     {/if}
     {#if inbox === undefined}
-      <p class="status" role="status" hidden={!backlog && searching}>Syncing…</p>
+      <!-- Before the Inbox arrives: the tree's shape in grey (lists and their tasks), shown only after 300 ms so a load from
+           the device's cache never flashes it; the words stay for a screen reader (UX polish 2026-12-21). -->
+      <div class="skeleton" role="status" hidden={!backlog && searching}>
+        <span class="sr-only">Syncing…</span>
+        {#each SKELETON as { list, tasks }, i (i)}
+          <div class="sk-row sk-list" aria-hidden="true"><span class="sk-dot"></span><span class="sk-bar" style:width="{list}%"></span></div>
+          {#each tasks as width, j (j)}
+            <div class="sk-row sk-task" aria-hidden="true"><span class="sk-box"></span><span class="sk-bar" style:width="{width}%"></span></div>
+          {/each}
+        {/each}
+      </div>
     {:else if backlog && rows.length === 0}
       <p class="status" role="status">The backlog is empty</p>
       <p class="status">Press B on a task to move it here.</p>
@@ -1096,6 +1112,7 @@
                   collapsed={r.collapsed}
                   openCount={r.openCount}
                   inbox={r.inbox}
+                  zero={r.inbox && r.openCount === 0 && !backlog}
                   {commands}
                   goals={liveGoals}
                   set={lists?.has(r.id) ? listSet : undefined}
@@ -1197,11 +1214,12 @@
               style:height="{rowHeight}px"
               data-key={r.key}
               data-list={g.by === "list" ? g.listId : undefined}
+              style:--list-ink={g.by === "list" ? `var(--pop-${hueOf(engine.lists.get(g.listId)?.color ?? "")}-ink)` : undefined}
               data-priority={g.by === "priority" ? g.priority : undefined}
               data-tag={g.by === "tag" ? (g.tagId ?? "") : undefined}
             >
               {#if r.kind === "add-task"}
-                <AddTaskRow group={g} name={addName(g)} depth={r.depth + 1} empty={r.empty} inboxZero={r.empty && !backlog && g.by === "list" && g.listId === inbox} {commands} />
+                <AddTaskRow group={g} name={addName(g)} depth={r.depth + 1} empty={r.empty} {commands} />
               {:else if drafts}
                 {@const top = r.key.startsWith("o:") ? (true as const) : undefined}
                 <drafts.TaskDraft engine={e} group={g} {top} depth={r.depth + 1} {backlog} {commands} onclose={() => closeTaskDraft(g, top)} />
@@ -1467,6 +1485,67 @@
   :where(.slot.selected) > :global(.row) {
     background: var(--sidebar-accent);
   }
+  .skeleton {
+    padding-top: var(--space-1);
+    opacity: 0;
+    animation:
+      sk-in 0s 300ms forwards,
+      sk-pulse 1.6s 300ms ease-in-out infinite;
+  }
+  .sk-row {
+    display: flex;
+    align-items: center;
+    gap: var(--space-2);
+    height: 32px;
+    padding: 0 var(--space-2);
+  }
+  .sk-task {
+    padding-left: calc(var(--tree-task-base, 34px) + 2px);
+  }
+  .sk-dot,
+  .sk-box,
+  .sk-bar {
+    flex: none;
+    background: color-mix(in oklch, var(--foreground) 9%, transparent);
+  }
+  .sk-dot {
+    width: 8px;
+    height: 8px;
+    margin-left: 18px;
+    border-radius: 50%;
+  }
+  .sk-box {
+    width: 14px;
+    height: 14px;
+    border-radius: var(--radius-check);
+  }
+  .sk-bar {
+    height: 8px;
+    border-radius: 999px;
+  }
+  .sk-list .sk-bar {
+    background: color-mix(in oklch, var(--foreground) 12%, transparent);
+  }
+  @keyframes sk-in {
+    to {
+      opacity: 1;
+    }
+  }
+  @keyframes sk-pulse {
+    50% {
+      filter: opacity(0.45);
+    }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .skeleton {
+      animation: sk-in 0s 300ms forwards;
+    }
+  }
+  @media (pointer: coarse) {
+    .sk-row {
+      height: 44px;
+    }
+  }
   .status {
     margin: var(--space-3) var(--space-2);
     color: var(--muted-foreground);
@@ -1504,6 +1583,14 @@
     font-size: var(--text-12);
     text-align: left;
     cursor: var(--cursor-hand);
+  }
+  /* "New list" as a list's "Add task" (`AddTaskRow`), in the text colour. */
+  .toggle.new-list {
+    color: color-mix(in oklch, var(--foreground) 70%, transparent);
+    font-weight: var(--weight-title);
+  }
+  .toggle.new-list :global(svg) {
+    stroke-width: 2.5;
   }
   .toggle.group {
     color: var(--foreground);

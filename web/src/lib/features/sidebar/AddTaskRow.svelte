@@ -10,16 +10,15 @@
   // and keeps its height (the drop maths and the windowing count it as a row).
   // `name` is the accessible name, from the sidebar ("Add task to Work", in the backlog "Add backlog
   // task to Work", M5a A32); the visible text stays "Add task".
-  // `inboxZero` (UX polish 2026-11-19): the Inbox has no open task, so the row says so at its end, a
-  // quiet "Inbox zero 🎉" (the capture list sorted: a small reward, nothing to act on).
+  // In a list it speaks in the list's colour (`--list-ink`, set on the row's slot by the sidebar; UX polish 2026-12-21:
+  // the grey row read as a hint, not a button), the plus a heavier stroke; elsewhere (a priority or tag group) the text colour.
   let {
     group,
     name,
     depth,
     empty,
-    inboxZero = false,
     commands,
-  }: { group: AddTarget; name: string; depth: number; empty: boolean; inboxZero?: boolean; commands: Commands } = $props();
+  }: { group: AddTarget; name: string; depth: number; empty: boolean; commands: Commands } = $props();
 </script>
 
 <button
@@ -33,7 +32,6 @@
 >
   <Icon name="plus" size={14} />
   <span class="label">Add task</span>
-  {#if inboxZero}<span class="zero">Inbox zero 🎉</span>{/if}
 </button>
 
 <style>
@@ -51,12 +49,16 @@
     border: 0;
     border-radius: var(--radius-control);
     background: transparent;
-    color: var(--muted-foreground);
+    color: var(--list-ink, color-mix(in oklch, var(--foreground) 70%, transparent));
     font: inherit;
     font-size: var(--text-12);
+    font-weight: var(--weight-title);
     text-align: left;
     cursor: var(--cursor-hand);
     opacity: 0;
+  }
+  .add :global(svg) {
+    stroke-width: 2.5;
   }
   .add:hover,
   .add:focus,
@@ -71,19 +73,13 @@
     text-overflow: ellipsis;
     white-space: nowrap;
   }
-  .zero {
-    margin-left: auto;
-    font-size: var(--text-12);
-    white-space: nowrap;
-  }
   /* Its focus tint only while the keyboard drives (`data-input`, `ui/input-modality.ts`); focused, it shows in every mode. */
   :global(:where(html:not([data-input="pointer"]))) .add:focus-visible {
     background: var(--accent);
   }
   @media (hover: hover) and (pointer: fine) {
     .add:hover {
-      background: var(--sidebar-accent);
-      color: var(--sidebar-accent-foreground);
+      background: color-mix(in oklch, var(--list-ink, var(--foreground)) 12%, transparent);
     }
   }
   @media (pointer: coarse) {

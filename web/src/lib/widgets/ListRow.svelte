@@ -18,6 +18,7 @@
     collapsed,
     openCount,
     inbox,
+    zero = false,
     commands,
     goals = [],
     set,
@@ -27,6 +28,9 @@
     collapsed: boolean;
     openCount: number;
     inbox: boolean;
+    /** Inbox zero (UX polish 2026-12-21): the Inbox has no open task, so a green check takes its count's place (named
+     * "Inbox zero" for a screen reader and a tooltip); the sidebar passes it only for the Inbox, never in the backlog. */
+    zero?: boolean;
     commands: Commands;
     /** The live goals in their order: the menu's Goal group (ADR 0076), none without goals. */
     goals?: readonly Goal[];
@@ -199,7 +203,7 @@
     <button bind:this={nameButton} type="button" class="name" aria-expanded={!collapsed} data-list-name data-drag-handle onclick={onNameClick}>{list.name}</button>
   {/if}
   {#if list.cover}<span class="cover-thumb" aria-hidden="true"></span>{/if}
-  {#if openCount > 0}<span class="count">{openCount}<span class="sr-only"> open</span></span>{:else if list.cover}<span class="count-slot" aria-hidden="true"></span>{/if}
+  {#if openCount > 0}<span class="count">{openCount}<span class="sr-only"> open</span></span>{:else if zero}<span class="count zero" title="Inbox zero"><Icon name="check" size={12} /><span class="sr-only">Inbox zero</span></span>{:else if list.cover}<span class="count-slot" aria-hidden="true"></span>{/if}
   <!-- UX polish 4: "+" adds a task at the top of the list (`task.new {group, top}`); on a fine pointer it
        takes the count's place while the row is hovered or focused. -->
   {#if !editing}
@@ -317,6 +321,12 @@
     color: color-mix(in oklch, var(--muted-foreground) 52%, transparent);
     font-size: var(--text-12);
     font-variant-numeric: tabular-nums;
+  }
+  /* Inbox zero: the check in the "done" green, where the count stands (and gives way to `+` as the count does). */
+  .row .count.zero {
+    display: inline-flex;
+    align-items: center;
+    color: var(--pop-green-ink);
   }
   /* On the hovered or focused (--accent) row, --muted-foreground is 4.47:1 (light): use the first Loam token that passes. */
   .row:hover .count,

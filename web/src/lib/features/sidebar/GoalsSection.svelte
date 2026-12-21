@@ -172,12 +172,17 @@
     border: 0;
     border-radius: var(--radius-control);
     background: transparent;
-    color: color-mix(in oklch, var(--muted-foreground) 78%, transparent);
+    /* As a list's "Add task" (`AddTaskRow`), in the text colour: the goals have no one colour. */
+    color: color-mix(in oklch, var(--foreground) 70%, transparent);
     font: inherit;
     font-size: var(--text-12);
+    font-weight: var(--weight-title);
     text-align: left;
     cursor: var(--cursor-hand);
     opacity: 0;
+  }
+  .quiet :global(svg) {
+    stroke-width: 2.5;
   }
   .quiet:hover,
   .quiet:focus,
@@ -186,8 +191,7 @@
   }
   @media (hover: hover) and (pointer: fine) {
     .quiet:hover {
-      background: var(--sidebar-accent);
-      color: var(--sidebar-accent-foreground);
+      background: color-mix(in oklch, var(--foreground) 12%, transparent);
     }
   }
   @media (pointer: coarse) {

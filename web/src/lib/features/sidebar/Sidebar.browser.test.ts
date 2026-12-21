@@ -167,11 +167,12 @@ describe("Sidebar", () => {
     await expect.element(s.screen.getByRole("button", { name: "Add task to Work" })).toBeInTheDocument();
   });
 
-  it("the Inbox's add row says \"Inbox zero 🎉\" while the Inbox has no open task; other lists and the backlog never do", async () => {
-    const zero = () => [...target.querySelectorAll(".add .zero")].map((el) => el.closest("button")?.getAttribute("aria-label"));
+  it("the Inbox's row shows the \"Inbox zero\" check in its count's place while it has no open task; other lists and the backlog never do", async () => {
+    const zero = () => [...target.querySelectorAll(".count.zero")].map((el) => el.closest("[data-list-id]")?.getAttribute("data-list-id"));
     const s = await setup();
-    expect(zero()).toEqual(["Add task to Inbox"]); // Work is empty too, but only the Inbox celebrates
-    expect(target.querySelector(".add .zero")?.textContent).toBe("Inbox zero 🎉");
+    expect(zero()).toEqual(["inbox"]); // Work is empty too, but only the Inbox celebrates
+    expect(target.querySelector(".count.zero")?.getAttribute("title")).toBe("Inbox zero");
+    expect(target.querySelector(".count.zero")?.textContent).toBe("Inbox zero"); // the screen reader's name
     s.engine.tasks.set("a1", todo("a1", "inbox", "a"));
     await expect.poll(zero).toEqual([]);
     await s.screen.unmount();
