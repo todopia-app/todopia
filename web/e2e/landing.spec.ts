@@ -795,7 +795,7 @@ test("the top bar scrolls away at the demo and comes back, slim, once the demo i
   await go(".demo");
   await expect(start).not.toBeInViewport();
   const height = await page.evaluate(() => document.documentElement.scrollHeight);
-  await go("#open-source");
+  await go("#trust");
   await expect(start).toBeInViewport({ ratio: 1 });
   expect(await page.evaluate(() => document.documentElement.scrollHeight)).toBe(height);
   await page.evaluate(() => window.scrollTo({ top: 0, behavior: "instant" }));
@@ -803,25 +803,29 @@ test("the top bar scrolls away at the demo and comes back, slim, once the demo i
   await expect(start).toBeInViewport({ ratio: 1 });
 });
 
-test("the self-host command copies, and the footer links to /ai and /alternatives", async ({ page }) => {
+test("the trust block leads to both imports and GitHub; the footer keeps self-host, /ai and /alternatives", async ({ page }) => {
   await page.setViewportSize({ width: 1440, height: 900 });
   const errors: string[] = [];
   page.on("pageerror", (e) => errors.push(String(e)));
   await page.goto("/");
 
-  // Open source Docker copy + GitHub link + privacy-compliant trust heading
-  const oss = page.locator("#open-source");
-  await oss.scrollIntoViewIfNeeded();
-  await expect(oss.getByRole("heading", { level: 3, name: "No ads, no third-party trackers" })).toBeVisible();
-  await oss.locator("[data-copy-docker]").click();
-  await expect(oss.locator("[data-copy-docker]")).toHaveText(/Copied|Copy failed/);
-  await expect(oss.getByRole("link", { name: "GitHub →" })).toHaveAttribute(
+  // The landing sells the cloud: no self-host command on it, an import per app and the code one click away.
+  const trust = page.locator("#trust");
+  await trust.scrollIntoViewIfNeeded();
+  await expect(trust.getByRole("link", { name: "Import from TickTick" })).toHaveAttribute("href", "/app/signup");
+  await expect(trust.getByRole("link", { name: "Import from Todoist" })).toHaveAttribute("href", "/app/signup");
+  await expect(trust.getByRole("link", { name: "Open source" })).toHaveAttribute(
     "href",
     "https://github.com/todopia-app/todopia",
   );
+  await expect(trust.getByText(/docker/i)).toHaveCount(0);
 
-  // SEO/AEO footer links to /ai and /alternatives
+  // SEO/AEO footer links to /ai and /alternatives; self-host lives on GitHub
   const footer = page.locator("footer");
+  await expect(footer.getByRole("link", { name: "Self-host with Docker" })).toHaveAttribute(
+    "href",
+    "https://github.com/todopia-app/todopia/tree/main/selfhost",
+  );
   await expect(footer.getByRole("link", { name: "AI Assistants (MCP)" })).toHaveAttribute("href", "/ai");
   await expect(footer.getByRole("link", { name: "All alternatives" })).toHaveAttribute("href", "/alternatives");
   expect(errors).toEqual([]);

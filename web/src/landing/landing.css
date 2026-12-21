@@ -1474,189 +1474,164 @@ section.chapter-left > .lead {
   color: var(--muted-foreground);
 }
 
-/* 6. Open Source, Self-Host & Trust */
-.oss-grid {
-  margin-top: 40px;
-  display: grid;
-  grid-template-columns: 1.15fr 1fr;
-  gap: 20px;
-  align-items: stretch;
-  text-align: left;
+/* 6. Trust: moving in from another app, and what stays yours */
+/* The three guarantees in one line: read in a second; the details are in the FAQ. */
+.assurances {
+  margin: 28px 0 0;
+  padding: 0;
+  list-style: none;
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 12px 36px;
+  font-size: 17px;
+  color: var(--foreground);
 }
 
-.terminal-card {
-  min-width: 0;
+.assurances li {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.assurances svg {
+  color: var(--eyebrow);
+}
+
+.assurances a {
+  color: inherit;
+  text-decoration: underline;
+  text-decoration-color: var(--line);
+  text-underline-offset: 4px;
+}
+
+.assurances a:hover {
+  text-decoration-color: currentColor;
+}
+
+/* Under the import card: the guarantees answer "will I be stuck?" where the visitor decides. */
+.assurances-under {
+  margin-top: 22px;
+  font-size: 15px;
+  color: var(--muted-foreground);
+}
+
+/* Moving from TickTick: the two apps' marks, what comes along, the button. */
+.migration-strip {
+  margin-top: 48px;
+  padding: 22px 24px;
   border-radius: 20px;
   border: 1px solid var(--line);
-  background: color-mix(in oklab, var(--foreground) 3%, transparent);
-  display: flex;
-  flex-direction: column;
-  overflow: hidden;
-}
-
-.terminal-bar {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 12px;
-  padding: 12px 16px;
-  border-bottom: 1px solid var(--line);
-  font-family: var(--mono);
-  font-size: 12px;
-  color: var(--muted-foreground);
-}
-
-.copy-btn {
-  padding: 4px 11px;
-  border-radius: 8px;
-  border: 1px solid color-mix(in oklab, var(--foreground) 22%, transparent);
-  background: var(--surface);
-  color: var(--foreground);
-  font-family: var(--mono);
-  font-size: 11.5px;
-  cursor: pointer;
-}
-
-.copy-btn:hover {
-  background: color-mix(in oklab, var(--foreground) 8%, transparent);
-}
-
-.terminal-code {
-  margin: 0;
-  padding: 18px 20px 20px;
-  font-family: var(--mono);
-  font-size: 13px;
-  line-height: 1.75;
-  overflow-x: auto;
-}
-
-.prompt-char {
-  color: var(--muted-foreground);
-  user-select: none;
-}
-
-.terminal-foot {
-  margin-top: auto;
-  padding: 12px 20px;
-  border-top: 1px solid var(--line);
+  background:
+    radial-gradient(120% 140% at 0% 0%, color-mix(in oklab, #4772fa 10%, transparent), transparent 55%),
+    var(--surface);
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  justify-content: space-between;
-  gap: 10px;
-  font-size: 13px;
-  color: var(--muted-foreground);
-}
-
-.trust-grid {
-  display: grid;
-  grid-template-columns: repeat(2, 1fr);
-  gap: 14px;
-}
-
-.trust-card {
-  min-width: 0;
-  border-radius: 16px;
-  border: 1px solid var(--line);
-  background: var(--surface);
-  padding: 18px 20px;
-}
-
-.trust-card h3 {
-  font-size: 15.5px;
-  margin-bottom: 6px;
-}
-
-.trust-card p {
-  font-size: 13.5px;
-  color: var(--muted-foreground);
-}
-
-.migration-strip {
-  margin-top: 20px;
-  padding: 18px 22px;
-  border-radius: 16px;
-  border: 1px solid var(--line);
-  background: var(--surface);
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  justify-content: space-between;
-  gap: 16px;
+  gap: 20px 24px;
   text-align: left;
 }
 
-@media (min-width: 900px) {
-  .migration-strip {
-    flex-wrap: nowrap;
-  }
-
-  .migration-strip .button {
-    flex: none;
-  }
+.move-marks {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex: none;
 }
 
-.migration-strip p {
-  font-size: 14px;
-  text-wrap: pretty; /* no last word alone on a line */
+.move-mark {
+  display: grid;
+  place-items: center;
+  width: 48px;
+  height: 48px;
+  border-radius: 14px;
+  background: color-mix(in oklab, var(--foreground) 6%, transparent);
+  box-shadow: inset 0 0 0 1px var(--line);
+}
+
+.move-mark img {
+  border-radius: 8px;
+}
+
+.move-arrow {
   color: var(--muted-foreground);
 }
 
-.migration-strip strong {
+.move-text {
+  flex: 1 1 320px;
+  min-width: 0;
+}
+
+.move-text h3 {
+  font-size: 17px;
+}
+
+.move-text p {
+  margin-top: 4px;
+  font-size: 14.5px;
+  color: var(--muted-foreground);
+  text-wrap: pretty;
+}
+
+.move-text strong {
   color: var(--foreground);
   font-weight: 600;
 }
 
-.migration-strip svg {
-  display: inline-block;
-  margin-right: 6px;
-  vertical-align: -2px;
+.migration-strip .button {
+  flex: none;
+  min-width: 190px; /* the two cards' buttons line up */
+  text-align: center;
 }
 
-/* Its own line: another app, and no import. */
-.migration-strip p a {
-  display: block;
-  width: fit-content;
-  margin-top: 8px;
-  color: var(--foreground);
+/* The second card sits right under the first, tinted in Todoist's red. */
+.migration-todoist {
+  margin-top: 12px;
+  background:
+    radial-gradient(120% 140% at 0% 0%, color-mix(in oklab, #e44232 9%, transparent), transparent 55%),
+    var(--surface);
+}
+
+.move-compare {
+  flex: none;
+  padding-inline: 8px 12px;
+  font-size: 14px;
+  color: var(--muted-foreground);
   text-decoration: underline;
   text-decoration-color: var(--line);
   text-underline-offset: 4px;
-  white-space: nowrap;
 }
 
-.migration-strip p a:hover {
-  text-decoration-color: currentColor;
+.move-compare:hover {
+  color: var(--foreground);
 }
 
+/* The maker's note: a hand-written letter, no box. */
 .maker-note {
-  margin: 24px 0 0;
-  padding: 22px 24px;
-  border-radius: 20px;
-  border: 1px solid var(--line);
-  background: var(--surface);
+  margin: 112px auto 0;
+  max-width: 640px;
   display: flex;
-  align-items: flex-start;
-  gap: 16px;
-  text-align: left;
+  flex-direction: column;
+  align-items: center;
+  gap: 20px;
 }
 
 .maker-note img {
-  width: 40px;
-  height: 40px;
-  border-radius: 10px;
-  flex: none;
+  width: 48px;
+  height: 48px;
+  border-radius: 12px;
 }
 
 .maker-note blockquote {
   margin: 0;
-  font-size: 15px;
-  line-height: 1.6;
+  font-family: "Shantell Sans Variable", "Comic Sans MS", cursive;
+  font-size: 19px;
+  line-height: 1.65;
+  text-wrap: pretty;
 }
 
 .maker-by {
-  margin-top: 10px;
-  font-size: 13px;
+  font-size: 14px;
   color: var(--muted-foreground);
 }
 
@@ -3166,7 +3141,6 @@ body > footer:has(.site-footer-grid) {
     grid-template-columns: 1fr;
   }
 
-  .oss-grid,
   .site-footer-grid {
     grid-template-columns: 1fr;
   }
@@ -3226,12 +3200,22 @@ body > footer:has(.site-footer-grid) {
     border-radius: 0;
   }
 
-  .trust-grid {
-    grid-template-columns: 1fr;
+  .assurances {
+    flex-direction: column;
+    align-items: center;
   }
 
-  .maker-note {
+  .migration-strip {
     flex-direction: column;
+    align-items: flex-start;
+  }
+
+  .move-text {
+    flex: none;
+  }
+
+  .move-compare {
+    padding-inline: 0;
   }
 
   .facts {

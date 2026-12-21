@@ -23,7 +23,7 @@ test("landing renders without scripts", async ({ browser }) => {
   await expect(page.locator("#assistant").getByRole("heading", { level: 2, name: "Your AI plans. You just do." })).toBeVisible();
   await expect(page.locator("#assistant").getByText("Too much in my head.")).toBeVisible();
   await expect(page.locator("[data-features]").getByRole("tab")).toHaveCount(9);
-  await expect(page.locator("#open-source").getByRole("heading", { level: 2, name: "Open source. Yours to keep." })).toBeVisible();
+  await expect(page.locator("#trust").getByRole("heading", { level: 2, name: "Bring your plan. It stays yours." })).toBeVisible();
   await context.close();
 });
 
