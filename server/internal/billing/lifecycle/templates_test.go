@@ -3,6 +3,7 @@ package lifecycle
 import (
 	"strings"
 	"testing"
+	"time"
 
 	"todopia/server/internal/billing/ladder"
 )
@@ -11,7 +12,7 @@ var testEnv = Envelope{From: "Dima from todopia <dima@todopia.example>", ReplyTo
 
 func testData() Data {
 	return Data{To: "a@example.com", AppURL: "https://todopia.app/app", UnsubscribeURL: "https://todopia.app/api/mail/unsubscribe?t=tok",
-		Lifetime: ladder.StateOf(30), ProMonthly: 5.99, ProYearly: 48}
+		Lifetime: ladder.StateOf(30), YearPass: 29, EndsAt: time.Date(2027, 12, 21, 10, 0, 0, 0, time.UTC)}
 }
 
 func TestTemplates(t *testing.T) {
@@ -53,12 +54,13 @@ func TestTemplates(t *testing.T) {
 		t.Errorf("personal body:\n%s", hello.Text)
 	}
 
-	// Both trial notices offer Lifetime Pro (the landing's name) with the seats left at its price, then Pro.
+	// Both trial notices offer Lifetime Pro (the landing's name) with the seats left at its price, then one year, once
+	// (ADR 0088: no subscription is sold).
 	for _, k := range []string{KindTrialEnding, KindTrialEnded} {
 		m, _ := Compose(k, testEnv, testData())
 		for _, want := range []string{
 			"- Lifetime Pro: $59 once, yours for good. 20 left at this price, then $69.\n",
-			"- Pro: $5.99 a month or $48 a year.\n",
+			"- One year: $29 once, no subscription.\n",
 		} {
 			if !strings.Contains(m.Text, want) {
 				t.Errorf("%s (30 sold: $59, 20 left) lacks %q:\n%s", k, want, m.Text)
@@ -66,6 +68,9 @@ func TestTemplates(t *testing.T) {
 		}
 		if strings.Contains(m.Text, "Founding") {
 			t.Errorf("%s names the old Founding Lifetime:\n%s", k, m.Text)
+		}
+		if strings.Contains(m.Text, "$5.99") || strings.Contains(m.Text, "a month") {
+			t.Errorf("%s offers a subscription:\n%s", k, m.Text)
 		}
 	}
 	ended, _ := Compose(KindTrialEnded, testEnv, testData())
@@ -83,7 +88,7 @@ func TestTemplates(t *testing.T) {
 	closed := testData()
 	closed.Lifetime = ladder.StateOf(ladder.Seats)
 	ending, _ = Compose(KindTrialEnding, testEnv, closed)
-	if strings.Contains(ending.Text, "Lifetime") || !strings.Contains(ending.Text, "Pro: $5.99") {
+	if strings.Contains(ending.Text, "Lifetime") || !strings.Contains(ending.Text, "- One year: $29 once") {
 		t.Errorf("a closed ladder offers no Lifetime:\n%s", ending.Text)
 	}
 
@@ -136,5 +141,32 @@ func TestTemplatesQuiet(t *testing.T) {
 	hello, _ := Compose(KindPersonalHello, testEnv, testData())
 	if !strings.HasPrefix(hello.Text, PersonalLine+"\n\n"+HonestyLine+"\n") {
 		t.Errorf("hello does not open with the personal line, then the honesty line:\n%s", hello.Text)
+	}
+}
+
+// The year pass notices (pay once, ADR 0088): the date the access ends, nothing renews by itself, then Lifetime at the
+// ladder's price and another year.
+func TestTemplatesPass(t *testing.T) {
+	ending, err := Compose(KindPassEnding, testEnv, testData())
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, want := range []string{"21 December 2027", "Nothing renews by itself",
+		"- Lifetime Pro: $59 once, yours for good. 20 left at this price, then $69.\n", "- Another year: $29 once, no subscription.\n"} {
+		if !strings.Contains(ending.Text, want) {
+			t.Errorf("pass ending lacks %q:\n%s", want, ending.Text)
+		}
+	}
+	ended, err := Compose(KindPassEnded, testEnv, testData())
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, want := range []string{"Your data is safe", "export", "To keep editing", "- Another year: $29 once, no subscription.\n"} {
+		if !strings.Contains(ended.Text, want) {
+			t.Errorf("pass ended lacks %q:\n%s", want, ended.Text)
+		}
+	}
+	if ending.Subject == ended.Subject {
+		t.Errorf("the two pass notices share a subject: %q", ending.Subject)
 	}
 }

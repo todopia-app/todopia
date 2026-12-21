@@ -679,3 +679,100 @@ func TestQuietNudgeWaitsAfterWeeklyReport(t *testing.T) {
 		t.Fatalf("24 h after the weekly report: sent %v, want quiet_day3", got)
 	}
 }
+
+// pass records a paid year pass of user at paidAt and recomputes the account's access (the chain, ADR 0088).
+func (e *env) pass(user uuid.UUID, txn string, paidAt time.Time) {
+	e.t.Helper()
+	e.exec(`INSERT INTO billing_purchase (paddle_transaction_id, user_id, product, amount_minor, currency, origin, status, created_at)
+		VALUES ($1, $2, 'year-pass', 2900, 'USD', 'web', 'paid', $3)`, txn, user, paidAt)
+	if err := e.bill.Recompute(e.ctx, user); err != nil {
+		e.t.Fatal(err)
+	}
+}
+
+func (e *env) passMails(addr string) []mail.Message {
+	var out []mail.Message
+	for _, m := range e.mail.to(addr) {
+		if k := e.kindOf(m.Subject); k == lifecycle.KindPassEnding || k == lifecycle.KindPassEnded {
+			out = append(out, m)
+		}
+	}
+	return out
+}
+
+func (e *env) kindOf(subject string) string {
+	e.t.Helper()
+	for _, k := range lifecycle.Kinds {
+		m, err := lifecycle.Compose(k, lifecycle.Envelope{}, lifecycle.Data{UnsubscribeURL: "u"})
+		if err != nil {
+			e.t.Fatal(err)
+		}
+		if m.Subject == subject {
+			return k
+		}
+	}
+	return ""
+}
+
+// Two stacked passes: no "your year ends" at the first pass's end, the pair at the chain's end only.
+func TestPassMailOnChainEndOnly(t *testing.T) {
+	e := newEnv(t)
+	user, _ := e.signUp("stack@example.com")
+	paidAt := e.start.Add(day)
+	e.pass(user, "txn_a", paidAt)
+	e.pass(user, "txn_b", paidAt.Add(time.Hour))
+	firstEnd, chainEnd := paidAt.AddDate(1, 0, 0), paidAt.AddDate(2, 0, 0)
+	e.tickAt(firstEnd.Add(-lifecycle.PassEndingLead + time.Minute))
+	e.tickAt(firstEnd.Add(time.Minute))
+	if got := e.passMails("stack@example.com"); len(got) != 0 {
+		t.Fatalf("pass mail at the first pass's end: %d, want none", len(got))
+	}
+	e.tickAt(chainEnd.Add(-lifecycle.PassEndingLead + time.Minute))
+	e.tickAt(chainEnd.Add(time.Minute))
+	got := e.passMails("stack@example.com")
+	if len(got) != 2 || e.kindOf(got[0].Subject) != lifecycle.KindPassEnding || e.kindOf(got[1].Subject) != lifecycle.KindPassEnded {
+		t.Fatalf("pass mail at the chain's end = %d, want ending then ended", len(got))
+	}
+}
+
+// A pass bought after the first year ended moves the end of access: its own pair goes out a year later, with its own
+// idempotency key (the mail provider must not fold it into last year's).
+func TestPassMailNextYear(t *testing.T) {
+	e := newEnv(t)
+	user, _ := e.signUp("again@example.com")
+	paidAt := e.start.Add(day)
+	e.pass(user, "txn_1", paidAt)
+	end1 := paidAt.AddDate(1, 0, 0)
+	e.tickAt(end1.Add(-lifecycle.PassEndingLead + time.Minute))
+	e.tickAt(end1.Add(time.Minute))
+	again := end1.Add(2 * day)
+	e.clk.set(again)
+	e.pass(user, "txn_2", again)
+	end2 := again.AddDate(1, 0, 0)
+	e.tickAt(end2.Add(-lifecycle.PassEndingLead + time.Minute))
+	e.tickAt(end2.Add(time.Minute))
+	got := e.passMails("again@example.com")
+	if len(got) != 4 {
+		t.Fatalf("pass mails = %d, want two pairs", len(got))
+	}
+	if got[0].IdempotencyKey == got[2].IdempotencyKey {
+		t.Fatalf("the two years' ending mails share the idempotency key %q", got[0].IdempotencyKey)
+	}
+}
+
+// A Lifetime bought during the pass: no pass mail.
+func TestPassMailNotAfterLifetime(t *testing.T) {
+	e := newEnv(t)
+	user, _ := e.signUp("upgrade@example.com")
+	paidAt := e.start.Add(day)
+	e.pass(user, "txn_p", paidAt)
+	if err := e.bill.GrantLifetime(e.ctx, "upgrade@example.com"); err != nil {
+		t.Fatal(err)
+	}
+	end := paidAt.AddDate(1, 0, 0)
+	e.tickAt(end.Add(-lifecycle.PassEndingLead + time.Minute))
+	e.tickAt(end.Add(time.Minute))
+	if got := e.passMails("upgrade@example.com"); len(got) != 0 {
+		t.Fatalf("pass mail after a Lifetime: %d, want none", len(got))
+	}
+}

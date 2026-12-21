@@ -4,6 +4,7 @@ import (
 	"fmt"
 	"strconv"
 	"strings"
+	"time"
 
 	"todopia/server/internal/billing/ladder"
 	"todopia/server/internal/platform/mail"
@@ -37,10 +38,12 @@ type Data struct {
 	// UnsubscribeURL is the account's signed one-click opt-out; the personal and activation mail carry it (in the
 	// body's last line and as List-Unsubscribe), the trial notices never.
 	UnsubscribeURL string
-	// Lifetime is the Founding Lifetime's ladder at send time (the trial notices' offer: its price, the seats left and
-	// the next price); Pro's prices in US dollars.
-	Lifetime              ladder.State
-	ProMonthly, ProYearly float64
+	// Lifetime is the Founding Lifetime's ladder at send time (the trial and pass notices' offer: its price, the seats
+	// left and the next price); YearPass the year pass's price in US dollars (ADR 0088: no subscription is offered).
+	Lifetime ladder.State
+	YearPass float64
+	// EndsAt is the end of access a pass notice names.
+	EndsAt time.Time
 }
 
 // Unsubscribable reports whether kind carries the opt-out (the personal and activation mail).
@@ -109,7 +112,7 @@ func Compose(kind string, env Envelope, d Data) (mail.Message, error) {
 		subject = "Your todopia trial ends in 3 days"
 		body = "Hi,\n\n" +
 			"Your todopia trial ends in 3 days. To keep planning without a break, pick a plan in the app:\n\n" +
-			offer(d) + "\n" +
+			offer(d, "One year") + "\n" +
 			d.AppURL + "\n\n" +
 			"Whatever you choose, your data stays yours.\n\n" +
 			"Dima\n"
@@ -119,7 +122,26 @@ func Compose(kind string, env Envelope, d Data) (mail.Message, error) {
 			"Your todopia trial has ended. Your data is safe: every task, list and note is still there, and you can " +
 			"open, read and export it any time.\n\n" +
 			"To keep editing, pick a plan in the app:\n\n" +
-			offer(d) + "\n" +
+			offer(d, "One year") + "\n" +
+			d.AppURL + "\n\n" +
+			"Questions? Just reply.\n\n" +
+			"Dima\n"
+	case KindPassEnding:
+		subject = "Your todopia year ends in 7 days"
+		body = "Hi,\n\n" +
+			"Your todopia year ends on " + d.EndsAt.UTC().Format("2 January 2006") + ". Nothing renews by itself, and no card " +
+			"is charged. To keep planning without a break, pick what's next in the app:\n\n" +
+			offer(d, "Another year") + "\n" +
+			d.AppURL + "\n\n" +
+			"Whatever you choose, your data stays yours.\n\n" +
+			"Dima\n"
+	case KindPassEnded:
+		subject = "Your todopia year has ended. Your data is safe"
+		body = "Hi,\n\n" +
+			"Your todopia year has ended. Your data is safe: every task, list and note is still there, and you can " +
+			"open, read and export it any time.\n\n" +
+			"To keep editing, pick what's next in the app:\n\n" +
+			offer(d, "Another year") + "\n" +
 			d.AppURL + "\n\n" +
 			"Questions? Just reply.\n\n" +
 			"Dima\n"
@@ -141,10 +163,10 @@ func Compose(kind string, env Envelope, d Data) (mail.Message, error) {
 	return m, nil
 }
 
-// offer is the trial notices' plans: Lifetime Pro (the landing's name for the Founding Lifetime) at the ladder's price
-// with the seats left at it and the next price, while seats are left; then Pro. At the cap there is no next price, and
-// the seats left are every seat left.
-func offer(d Data) string {
+// offer is the trial and pass notices' plans: Lifetime Pro (the landing's name for the Founding Lifetime) at the
+// ladder's price with the seats left at it and the next price, while seats are left; then a year, once, named year
+// ("One year", "Another year"). At the cap there is no next price, and the seats left are every seat left.
+func offer(d Data, year string) string {
 	var b strings.Builder
 	if l := d.Lifetime; !l.Closed {
 		b.WriteString("- Lifetime Pro: $" + strconv.Itoa(l.Price) + " once, yours for good. " + strconv.Itoa(l.Left) + " left")
@@ -153,7 +175,7 @@ func offer(d Data) string {
 		}
 		b.WriteString(".\n")
 	}
-	b.WriteString("- Pro: $" + usd(d.ProMonthly) + " a month or $" + usd(d.ProYearly) + " a year.\n")
+	b.WriteString("- " + year + ": $" + usd(d.YearPass) + " once, no subscription.\n")
 	return b.String()
 }
 

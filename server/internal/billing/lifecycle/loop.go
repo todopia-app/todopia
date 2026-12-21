@@ -4,6 +4,7 @@ import (
 	"context"
 	"fmt"
 	"log/slog"
+	"strconv"
 	"time"
 
 	"github.com/google/uuid"
@@ -132,19 +133,22 @@ func (l *Loop) Tick(ctx context.Context) (sent int, err error) {
 				}
 				offer = &o
 			}
-			d.Lifetime, d.ProMonthly, d.ProYearly = offer.Lifetime, offer.ProMonthly, offer.ProYearly
+			d.Lifetime, d.YearPass, d.EndsAt = offer.Lifetime, offer.YearPass, c.EndsAt
 		}
 		m, err := Compose(c.Kind, l.Envelope, d)
 		if err != nil {
 			return sent, err
 		}
 		m.IdempotencyKey = "lifecycle/" + c.UserID.String() + "/" + c.Kind
+		if isPassNotice(c.Kind) { // once per end of access: next year's notice is another mail
+			m.IdempotencyKey += "/" + strconv.FormatInt(c.EndsAt.Unix(), 10)
+		}
 		lease := l.Lease
 		if lease <= 0 {
 			lease = DefaultLease
 		}
 		claimed, err := qs.ClaimLifecycleMail(ctx, q.ClaimLifecycleMailParams{
-			UserID: pgUUID(c.UserID), Kind: c.Kind, DueAt: pgTS(c.DueAt), SeenAttempts: int32(c.Attempts),
+			UserID: pgUUID(c.UserID), Kind: c.Kind, EndsAt: endsAt(c), DueAt: pgTS(c.DueAt), SeenAttempts: int32(c.Attempts),
 			ClaimedUntil: pgTS(now.Add(lease)), Now: pgTS(now),
 		})
 		if err != nil {
@@ -170,7 +174,7 @@ func (l *Loop) Tick(ctx context.Context) (sent int, err error) {
 		sent++
 		sentToday++
 		if err := qs.MarkLifecycleMailSent(context.WithoutCancel(ctx), q.MarkLifecycleMailSentParams{
-			SentAt: pgTS(l.Now()), UserID: pgUUID(c.UserID), Kind: c.Kind,
+			SentAt: pgTS(l.Now()), UserID: pgUUID(c.UserID), Kind: c.Kind, EndsAt: endsAt(c),
 		}); err != nil {
 			return sent, fmt.Errorf("mark lifecycle mail sent: %w", err)
 		}
@@ -181,7 +185,7 @@ func (l *Loop) Tick(ctx context.Context) (sent int, err error) {
 
 func (l *Loop) close(ctx context.Context, c Candidate, status string) error {
 	if err := q.New(l.Pool).CloseLifecycleMail(ctx, q.CloseLifecycleMailParams{
-		UserID: pgUUID(c.UserID), Kind: c.Kind, Status: status, DueAt: pgTS(c.DueAt),
+		UserID: pgUUID(c.UserID), Kind: c.Kind, EndsAt: endsAt(c), Status: status, DueAt: pgTS(c.DueAt),
 	}); err != nil {
 		return fmt.Errorf("close lifecycle mail: %w", err)
 	}
@@ -212,10 +216,29 @@ func (l *Loop) log() *slog.Logger {
 func candidate(r q.LifecycleCandidatesRow) Candidate {
 	return Candidate{
 		UserID: uuid.UUID(r.UserID.Bytes), Kind: r.Kind, DueAt: r.DueAt.Time, Email: r.Email,
-		Attempts: int(r.Attempts), MailOff: r.LifecycleMailOff, Plan: r.Plan, TrialEndsAt: r.TrialEndsAt.Time,
+		Attempts: int(r.Attempts), MailOff: r.LifecycleMailOff, Plan: r.Plan, TrialEndsAt: r.TrialEndsAt.Time, EndsAt: passEnd(r),
 		Activated: r.Activated, LastSeen: r.LastActivityAt.Time, LastQuietSent: r.LastQuietSentAt.Time,
 		LastWeeklySent: r.LastWeeklySentAt.Time,
 	}
+}
+
+// epoch is lifecycle_mail.ends_at of every kind but the pass notices (migration 00058): each goes once per account.
+var epoch = time.Unix(0, 0).UTC()
+
+// passEnd is a pass notice's end of access; zero for the other kinds, whose row carries the epoch.
+func passEnd(r q.LifecycleCandidatesRow) time.Time {
+	if !isPassNotice(r.Kind) {
+		return time.Time{}
+	}
+	return r.EndsAt.Time
+}
+
+// endsAt is the candidate's lifecycle_mail key part: its end of access for a pass notice, else the epoch.
+func endsAt(c Candidate) pgtype.Timestamptz {
+	if isPassNotice(c.Kind) {
+		return pgTS(c.EndsAt)
+	}
+	return pgTS(epoch)
 }
 
 func pgUUID(u uuid.UUID) pgtype.UUID      { return pgtype.UUID{Bytes: u, Valid: true} }

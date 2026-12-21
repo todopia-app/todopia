@@ -16,10 +16,14 @@ const (
 	KindQuietDay9      = "quiet_day9"
 	KindTrialEnding    = "trial_ending"
 	KindTrialEnded     = "trial_ended"
+	// The year pass notices (pay once, ADR 0088): before and at the end of access, once per end.
+	KindPassEnding = "pass_ending"
+	KindPassEnded  = "pass_ended"
 )
 
 // Kinds are every kind, in the order a day's mail goes out.
-var Kinds = []string{KindPersonalHello, KindActivationDay1, KindActivationDay3, KindQuietDay3, KindQuietDay6, KindQuietDay9, KindTrialEnding, KindTrialEnded}
+var Kinds = []string{KindPersonalHello, KindActivationDay1, KindActivationDay3, KindQuietDay3, KindQuietDay6, KindQuietDay9, KindTrialEnding, KindTrialEnded,
+	KindPassEnding, KindPassEnded}
 
 // The entitlement plans the conditions read (entitlement.plan).
 const (
@@ -28,6 +32,7 @@ const (
 	PlanProYearly  = "pro_yearly"
 	PlanLifetime   = "lifetime"
 	PlanUnlimited  = "unlimited"
+	PlanYearPass   = "year_pass"
 )
 
 // The schedule (billing spec §5.8): when each kind is due after the sign-up or before the trial's end, how late a
@@ -40,6 +45,8 @@ const (
 	QuietDay6After      = 6 * 24 * time.Hour
 	QuietDay9After      = 9 * 24 * time.Hour
 	TrialEndingLead     = 3 * 24 * time.Hour
+	// PassEndingLead is how long before the end of a year pass's access its first notice goes.
+	PassEndingLead = 7 * 24 * time.Hour
 	// QuietAfter is how long an activated trial user has not opened the app for a quiet nudge to go.
 	QuietAfter = 48 * time.Hour
 	// QuietGap is the least time between two quiet nudges to one account.
@@ -67,6 +74,8 @@ type Candidate struct {
 	// Plan is the entitlement's plan ("" = no row).
 	Plan        string
 	TrialEndsAt time.Time
+	// EndsAt is the end of access a pass notice is about (the entitlement's access_until); zero for every other kind.
+	EndsAt time.Time
 	// Activated: the funnel's app_user.activated_at is set (a scheduled task or an import that created rows).
 	Activated bool
 	// LastSeen is the account's last activity: the later of its sessions' last_seen_at and its latest client push
@@ -108,7 +117,7 @@ func (a Action) String() string {
 
 // Decide is what to do with c at now, after sentToday lifecycle mails this UTC day under a daily cap (0 = no cap).
 // Not due waits; a gone condition, more than MaxLate late, or day 1 once day 3 is due drops; a quiet nudge inside
-// QuietGap of the last one, or any mail but the trial notices inside RetentionGap of the weekly report, waits; over
+// QuietGap of the last one, or any mail but the account notices inside RetentionGap of the weekly report, waits; over
 // the cap the personal mail is skipped and the others wait for the next day.
 func Decide(c Candidate, now time.Time, sentToday, dailyCap int) Action {
 	if now.Before(c.DueAt) {
@@ -126,7 +135,7 @@ func Decide(c Candidate, now time.Time, sentToday, dailyCap int) Action {
 		return Drop
 	}
 	// No two retention mails within RetentionGap: the weekly report went out less than a day ago.
-	if !isTrialNotice(c.Kind) && !c.LastWeeklySent.IsZero() && now.Sub(c.LastWeeklySent) < RetentionGap {
+	if !isTrialNotice(c.Kind) && !isPassNotice(c.Kind) && !c.LastWeeklySent.IsZero() && now.Sub(c.LastWeeklySent) < RetentionGap {
 		return Wait
 	}
 	if dailyCap > 0 && sentToday >= dailyCap {
@@ -139,7 +148,7 @@ func Decide(c Candidate, now time.Time, sentToday, dailyCap int) Action {
 }
 
 // holds reports whether c's condition (billing spec §5.8's "sent only if") still holds at now. The personal and
-// activation mail stop at the opt-out; the trial notices are about the account and always go.
+// activation mail stop at the opt-out; the trial and pass notices are about the account and always go.
 func holds(c Candidate, now time.Time) bool {
 	if c.Email == "" || c.Attempts >= MaxAttempts {
 		return false
@@ -155,12 +164,16 @@ func holds(c Candidate, now time.Time) bool {
 		return c.Plan == PlanTrial && now.Before(c.TrialEndsAt)
 	case KindTrialEnded:
 		return c.Plan == PlanTrial && !now.Before(c.TrialEndsAt)
+	case KindPassEnding:
+		return c.Plan == PlanYearPass && now.Before(c.EndsAt)
+	case KindPassEnded:
+		return c.Plan == PlanYearPass && !now.Before(c.EndsAt)
 	}
 	return false
 }
 
 func paid(plan string) bool {
-	return plan == PlanProMonthly || plan == PlanProYearly || plan == PlanLifetime
+	return plan == PlanProMonthly || plan == PlanProYearly || plan == PlanLifetime || plan == PlanYearPass
 }
 
 func isQuiet(kind string) bool {
@@ -169,4 +182,8 @@ func isQuiet(kind string) bool {
 
 func isTrialNotice(kind string) bool {
 	return kind == KindTrialEnding || kind == KindTrialEnded
+}
+
+func isPassNotice(kind string) bool {
+	return kind == KindPassEnding || kind == KindPassEnded
 }

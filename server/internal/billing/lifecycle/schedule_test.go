@@ -11,8 +11,20 @@ var now = time.Date(2026, 12, 4, 10, 0, 0, 0, time.UTC)
 
 // due is a candidate of kind that came due at, still holding its condition: a trial account that never activated.
 func due(kind string, at time.Time) Candidate {
+	if isPassNotice(kind) { // a year pass account whose access ends as the kind says
+		return Candidate{UserID: uuid.New(), Kind: kind, DueAt: at, Email: "a@example.com", Plan: PlanYearPass,
+			EndsAt: passEndFor(kind, at)}
+	}
 	return Candidate{UserID: uuid.New(), Kind: kind, DueAt: at, Email: "a@example.com", Plan: PlanTrial,
 		TrialEndsAt: trialEndFor(kind, at), Activated: isQuiet(kind)}
+}
+
+// passEndFor keeps a pass candidate's end of access consistent with its due time.
+func passEndFor(kind string, at time.Time) time.Time {
+	if kind == KindPassEnding {
+		return at.Add(PassEndingLead)
+	}
+	return at
 }
 
 // trialEndFor keeps a trial candidate's trial end consistent with its due time.
@@ -234,3 +246,46 @@ func TestDecideWaitsAfterWeeklyReport(t *testing.T) {
 		}
 	}
 }
+
+// The year pass notices (pay once, ADR 0088): about the account, like the trial notices, so the opt-out does not stop
+// them; only while the plan is still the year pass (a Lifetime bought since drops them).
+func TestDecidePassNotices(t *testing.T) {
+	for _, k := range []string{KindPassEnding, KindPassEnded} {
+		c := due(k, now)
+		c.MailOff = true
+		if got := Decide(c, now, 0, 60); got != Send {
+			t.Errorf("%s with the opt-out: %v, want Send", k, got)
+		}
+		c = due(k, now)
+		c.LastWeeklySent = now.Add(-time.Hour)
+		if got := Decide(c, now, 0, 60); got != Send {
+			t.Errorf("%s an hour after the weekly report: %v, want Send (an account notice)", k, got)
+		}
+		for _, plan := range []string{PlanLifetime, PlanTrial, ""} {
+			c = due(k, now)
+			c.Plan = plan
+			if got := Decide(c, now, 0, 60); got != Drop {
+				t.Errorf("%s on plan %q: %v, want Drop", k, plan, got)
+			}
+		}
+	}
+	// "ending" once the end has passed (the tick came late) is dropped: "ended" says it.
+	c := due(KindPassEnding, now.Add(-PassEndingLead-time.Hour))
+	if got := Decide(c, now, 0, 60); got != Drop {
+		t.Errorf("pass ending after the end: %v, want Drop", got)
+	}
+	// "ended" before the end (another year was bought: the end moved later) is not sent.
+	c = due(KindPassEnded, now)
+	c.EndsAt = now.Add(day)
+	if got := Decide(c, now, 0, 60); got != Drop {
+		t.Errorf("pass ended before its end: %v, want Drop", got)
+	}
+	// A year pass account is paid: no activation nudge.
+	c = due(KindActivationDay3, now)
+	c.Plan = PlanYearPass
+	if got := Decide(c, now, 0, 60); got != Drop {
+		t.Errorf("day 3 on a year pass: %v, want Drop", got)
+	}
+}
+
+const day = 24 * time.Hour

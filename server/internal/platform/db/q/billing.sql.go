@@ -131,16 +131,17 @@ func (q *Queries) ClaimBillingCancels(ctx context.Context, arg ClaimBillingCance
 }
 
 const claimLifecycleMail = `-- name: ClaimLifecycleMail :execrows
-INSERT INTO lifecycle_mail (user_id, kind, status, attempts, due_at, claimed_until)
-VALUES ($1, $2, 'pending', 1, $3, $4)
+INSERT INTO lifecycle_mail (user_id, kind, ends_at, status, attempts, due_at, claimed_until)
+VALUES ($1, $2, $3, 'pending', 1, $4, $5)
 ON CONFLICT (user_id, kind, ends_at) DO UPDATE SET attempts = lifecycle_mail.attempts + 1, claimed_until = EXCLUDED.claimed_until
-WHERE lifecycle_mail.status = 'pending' AND lifecycle_mail.attempts = $5::int
-  AND (lifecycle_mail.claimed_until IS NULL OR lifecycle_mail.claimed_until <= $6::timestamptz)
+WHERE lifecycle_mail.status = 'pending' AND lifecycle_mail.attempts = $6::int
+  AND (lifecycle_mail.claimed_until IS NULL OR lifecycle_mail.claimed_until <= $7::timestamptz)
 `
 
 type ClaimLifecycleMailParams struct {
 	UserID       pgtype.UUID
 	Kind         string
+	EndsAt       pgtype.Timestamptz
 	DueAt        pgtype.Timestamptz
 	ClaimedUntil pgtype.Timestamptz
 	SeenAttempts int32
@@ -154,6 +155,7 @@ func (q *Queries) ClaimLifecycleMail(ctx context.Context, arg ClaimLifecycleMail
 	result, err := q.db.Exec(ctx, claimLifecycleMail,
 		arg.UserID,
 		arg.Kind,
+		arg.EndsAt,
 		arg.DueAt,
 		arg.ClaimedUntil,
 		arg.SeenAttempts,
@@ -166,14 +168,15 @@ func (q *Queries) ClaimLifecycleMail(ctx context.Context, arg ClaimLifecycleMail
 }
 
 const closeLifecycleMail = `-- name: CloseLifecycleMail :exec
-INSERT INTO lifecycle_mail (user_id, kind, status, attempts, due_at)
-VALUES ($1, $2, $3, 0, $4)
+INSERT INTO lifecycle_mail (user_id, kind, ends_at, status, attempts, due_at)
+VALUES ($1, $2, $3, $4, 0, $5)
 ON CONFLICT (user_id, kind, ends_at) DO UPDATE SET status = EXCLUDED.status WHERE lifecycle_mail.status = 'pending'
 `
 
 type CloseLifecycleMailParams struct {
 	UserID pgtype.UUID
 	Kind   string
+	EndsAt pgtype.Timestamptz
 	Status string
 	DueAt  pgtype.Timestamptz
 }
@@ -184,6 +187,7 @@ func (q *Queries) CloseLifecycleMail(ctx context.Context, arg CloseLifecycleMail
 	_, err := q.db.Exec(ctx, closeLifecycleMail,
 		arg.UserID,
 		arg.Kind,
+		arg.EndsAt,
 		arg.Status,
 		arg.DueAt,
 	)
@@ -582,7 +586,8 @@ func (q *Queries) InsertLifetimeCheckout(ctx context.Context, arg InsertLifetime
 
 const lifecycleCandidates = `-- name: LifecycleCandidates :many
 WITH due AS (
-    SELECT ba.user_id, k.kind::text AS kind, ba.created_at + k.delay AS due_at, ba.trial_ends_at
+    SELECT ba.user_id, k.kind::text AS kind, ba.created_at + k.delay AS due_at, ba.trial_ends_at,
+        '1970-01-01T00:00:00Z'::timestamptz AS ends_at
     FROM billing_account ba
     CROSS JOIN (VALUES ('personal_hello', interval '30 minutes'), ('activation_day1', interval '24 hours'),
         ('activation_day3', interval '72 hours'), ('quiet_day3', interval '72 hours'), ('quiet_day6', interval '144 hours'),
@@ -590,12 +595,18 @@ WITH due AS (
     WHERE ba.source = 'signup' AND ba.created_at > $2::timestamptz - interval '216 hours'
       AND ba.created_at <= $1::timestamptz
     UNION ALL
-    SELECT ba.user_id, k.kind::text, ba.trial_ends_at - k.lead_by, ba.trial_ends_at
+    SELECT ba.user_id, k.kind::text, ba.trial_ends_at - k.lead_by, ba.trial_ends_at, '1970-01-01T00:00:00Z'::timestamptz
     FROM billing_account ba
     CROSS JOIN (VALUES ('trial_ending', interval '3 days'), ('trial_ended', interval '0')) AS k (kind, lead_by)
     WHERE ba.trial_ends_at > $2::timestamptz AND ba.trial_ends_at <= $1::timestamptz + interval '3 days'
+    UNION ALL
+    SELECT e.user_id, k.kind::text, e.access_until - k.lead_by, NULL::timestamptz, e.access_until
+    FROM entitlement e
+    CROSS JOIN (VALUES ('pass_ending', interval '7 days'), ('pass_ended', interval '0')) AS k (kind, lead_by)
+    WHERE e.plan = 'year_pass' AND e.access_until > $2::timestamptz
+      AND e.access_until <= $1::timestamptz + interval '7 days'
 )
-SELECT d.user_id, d.kind, d.due_at::timestamptz AS due_at, d.trial_ends_at, u.email::text AS email,
+SELECT d.user_id, d.kind, d.due_at::timestamptz AS due_at, d.trial_ends_at, d.ends_at::timestamptz AS ends_at, u.email::text AS email,
     u.lifecycle_mail_off, coalesce(e.plan, '')::text AS plan, coalesce(m.attempts, 0)::int AS attempts,
     ((d.kind LIKE 'activation\_%' OR d.kind LIKE 'quiet\_%') AND u.activated_at IS NOT NULL)::boolean AS activated,
     greatest((SELECT max(s.last_seen_at) FROM session s WHERE s.user_id = d.user_id),
@@ -608,7 +619,7 @@ SELECT d.user_id, d.kind, d.due_at::timestamptz AS due_at, d.trial_ends_at, u.em
 FROM due d
 JOIN app_user u ON u.id = d.user_id
 LEFT JOIN entitlement e ON e.id = d.user_id
-LEFT JOIN lifecycle_mail m ON m.user_id = d.user_id AND m.kind = d.kind
+LEFT JOIN lifecycle_mail m ON m.user_id = d.user_id AND m.kind = d.kind AND m.ends_at = d.ends_at
 WHERE d.due_at <= $1::timestamptz AND d.due_at > $2::timestamptz
   AND (m.user_id IS NULL OR (m.status = 'pending' AND (m.claimed_until IS NULL OR m.claimed_until <= $1::timestamptz)))
 ORDER BY d.due_at, d.user_id, d.kind
@@ -624,6 +635,7 @@ type LifecycleCandidatesRow struct {
 	Kind             string
 	DueAt            pgtype.Timestamptz
 	TrialEndsAt      pgtype.Timestamptz
+	EndsAt           pgtype.Timestamptz
 	Email            string
 	LifecycleMailOff bool
 	Plan             string
@@ -643,7 +655,9 @@ type LifecycleCandidatesRow struct {
 // latest client push to the owner's workspace, applied_mutation.created_at, which a long-lived sync WebSocket writes; the
 // change log is not read: the server writes it too, a calendar sync every few minutes) and the latest quiet nudge sent.
 // Every candidate carries the latest weekly report sent (notify/weekly's weekly_report): no two retention mails within
-// 24 hours (retention e-mail spec).
+// 24 hours (retention e-mail spec). The year pass notices (ADR 0088) come from a year_pass entitlement's end of access
+// (access_until: the stacked chain's end, never an inner pass's) and carry it as ends_at, their row's key part; every
+// other kind carries the epoch (once per account).
 func (q *Queries) LifecycleCandidates(ctx context.Context, arg LifecycleCandidatesParams) ([]LifecycleCandidatesRow, error) {
 	rows, err := q.db.Query(ctx, lifecycleCandidates, arg.Now, arg.Since)
 	if err != nil {
@@ -658,6 +672,7 @@ func (q *Queries) LifecycleCandidates(ctx context.Context, arg LifecycleCandidat
 			&i.Kind,
 			&i.DueAt,
 			&i.TrialEndsAt,
+			&i.EndsAt,
 			&i.Email,
 			&i.LifecycleMailOff,
 			&i.Plan,
@@ -695,17 +710,23 @@ func (q *Queries) LifetimeCheckoutOpened(ctx context.Context, arg LifetimeChecko
 }
 
 const markLifecycleMailSent = `-- name: MarkLifecycleMailSent :exec
-UPDATE lifecycle_mail SET status = 'sent', sent_at = $1 WHERE user_id = $2 AND kind = $3
+UPDATE lifecycle_mail SET status = 'sent', sent_at = $1 WHERE user_id = $2 AND kind = $3 AND ends_at = $4
 `
 
 type MarkLifecycleMailSentParams struct {
 	SentAt pgtype.Timestamptz
 	UserID pgtype.UUID
 	Kind   string
+	EndsAt pgtype.Timestamptz
 }
 
 func (q *Queries) MarkLifecycleMailSent(ctx context.Context, arg MarkLifecycleMailSentParams) error {
-	_, err := q.db.Exec(ctx, markLifecycleMailSent, arg.SentAt, arg.UserID, arg.Kind)
+	_, err := q.db.Exec(ctx, markLifecycleMailSent,
+		arg.SentAt,
+		arg.UserID,
+		arg.Kind,
+		arg.EndsAt,
+	)
 	return err
 }
 
