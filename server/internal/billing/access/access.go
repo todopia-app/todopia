@@ -3,6 +3,7 @@
 package access
 
 import (
+	"slices"
 	"time"
 
 	pb "todopia/server/internal/platform/pb/todopia/sync/v1"
@@ -21,6 +22,8 @@ type Facts struct {
 	// Lifetime is a paid, unrefunded Lifetime purchase or a comp (worker billing-grant).
 	Lifetime bool
 	Subs     []Sub
+	// Passes are the payment times of the account's paid, unrefunded year passes (pay once, ADR 0088), in any order.
+	Passes []time.Time
 }
 
 // Sub is one Paddle subscription as last seen.
@@ -42,7 +45,8 @@ type Result struct {
 	PaymentFailed bool
 }
 
-// Compute is the access model: billing off → UNLIMITED; a lifetime → LIFETIME; else the subscription or the trial
+// Compute is the access model: billing off → UNLIMITED; a lifetime → LIFETIME; with a year pass → YEAR_PASS (passPlan);
+// else the subscription or the trial
 // whose access lasts longest (a subscription wins a tie with the trial; between subscriptions the first listed).
 // active / trialing / past_due last to the period's end (+ PastDueGrace while past_due, which also sets
 // PaymentFailed) and renew unless a cancel is scheduled; canceled lasts to its cancel_at (else its period's end) and
@@ -53,6 +57,9 @@ func Compute(f Facts) Result {
 	}
 	if f.Lifetime {
 		return Result{Plan: pb.Plan_PLAN_LIFETIME}
+	}
+	if len(f.Passes) > 0 {
+		return passPlan(f)
 	}
 	trial := f.TrialEndsAt
 	best := Result{Plan: pb.Plan_PLAN_TRIAL, AccessUntil: &trial}
@@ -103,4 +110,26 @@ func ofSub(s Sub) (Result, bool) {
 	default:
 		return Result{}, false
 	}
+}
+
+// passPlan chains the year passes (ADR 0088): in payment order, each starts at the later of its payment and the end
+// of the access paid before it (the subscriptions' paid time, then the earlier passes) and lasts a calendar year
+// (AddDate, so a pass paid on 29 February ends on 1 March). The trial's rest is never added. No pass renews.
+func passPlan(f Facts) Result {
+	var end time.Time
+	for _, s := range f.Subs {
+		if r, ok := ofSub(s); ok && r.AccessUntil.After(end) {
+			end = *r.AccessUntil
+		}
+	}
+	paid := slices.Clone(f.Passes)
+	slices.SortFunc(paid, func(a, b time.Time) int { return a.Compare(b) })
+	for _, p := range paid {
+		start := p
+		if end.After(start) {
+			start = end
+		}
+		end = start.AddDate(1, 0, 0)
+	}
+	return Result{Plan: pb.Plan_PLAN_YEAR_PASS, AccessUntil: &end}
 }

@@ -102,3 +102,51 @@ func show(r Result) string {
 	return r.Plan.String() + " until " + until + map[bool]string{true: " renews", false: ""}[r.Renews] +
 		map[bool]string{true: " payment_failed", false: ""}[r.PaymentFailed]
 }
+
+// The year pass chain (pay once spec §4, ADR 0088): each paid pass starts at the later of its payment and the end of
+// the access paid before it, and lasts a calendar year; the trial's rest is never added.
+func TestComputePasses(t *testing.T) {
+	paid := time.Date(2026, 12, 7, 10, 0, 0, 0, time.UTC) // during the trial (trialEnd is 2026-12-18)
+	year := func(t time.Time) time.Time { return t.AddDate(1, 0, 0) }
+	tests := []struct {
+		name string
+		f    Facts
+		want Result
+	}{
+		{"a pass bought in the trial starts at payment", Facts{Enabled: true, TrialEndsAt: trialEnd, Passes: []time.Time{paid}},
+			Result{Plan: pb.Plan_PLAN_YEAR_PASS, AccessUntil: at(year(paid))}},
+		{"two passes stack", Facts{Enabled: true, TrialEndsAt: trialEnd, Passes: []time.Time{paid, paid.Add(time.Hour)}},
+			Result{Plan: pb.Plan_PLAN_YEAR_PASS, AccessUntil: at(year(year(paid)))}},
+		{"passes in any order stack the same", Facts{Enabled: true, TrialEndsAt: trialEnd, Passes: []time.Time{paid.Add(time.Hour), paid}},
+			Result{Plan: pb.Plan_PLAN_YEAR_PASS, AccessUntil: at(year(year(paid)))}},
+		{"a pass after a lapse starts at its payment", Facts{Enabled: true, TrialEndsAt: trialEnd,
+			Passes: []time.Time{paid, paid.AddDate(0, 18, 0)}},
+			Result{Plan: pb.Plan_PLAN_YEAR_PASS, AccessUntil: at(year(paid.AddDate(0, 18, 0)))}},
+		{"a pass starts where a cancelled subscription's paid time ends", Facts{Enabled: true, TrialEndsAt: beforeTrialEnd(),
+			Subs:   []Sub{{Product: "pro-yearly", Status: "canceled", PeriodEndsAt: periodEnd, CancelAt: periodEnd}},
+			Passes: []time.Time{paid}},
+			Result{Plan: pb.Plan_PLAN_YEAR_PASS, AccessUntil: at(year(periodEnd))}},
+		{"a pass starts where a scheduled-cancel subscription's period ends", Facts{Enabled: true, TrialEndsAt: trialEnd,
+			Subs:   []Sub{{Product: "pro-monthly", Status: "active", PeriodEndsAt: periodEnd, ScheduledCancel: true}},
+			Passes: []time.Time{paid}},
+			Result{Plan: pb.Plan_PLAN_YEAR_PASS, AccessUntil: at(year(periodEnd))}},
+		{"lifetime beats a pass", Facts{Enabled: true, TrialEndsAt: trialEnd, Lifetime: true, Passes: []time.Time{paid}},
+			Result{Plan: pb.Plan_PLAN_LIFETIME}},
+		{"billing off is unlimited with a pass", Facts{Enabled: false, TrialEndsAt: trialEnd, Passes: []time.Time{paid}},
+			Result{Plan: pb.Plan_PLAN_UNLIMITED}},
+		{"a pass on a leap day ends on the first of March", Facts{Enabled: true, TrialEndsAt: trialEnd,
+			Passes: []time.Time{time.Date(2028, 2, 29, 10, 0, 0, 0, time.UTC)}},
+			Result{Plan: pb.Plan_PLAN_YEAR_PASS, AccessUntil: at(time.Date(2029, 3, 1, 10, 0, 0, 0, time.UTC))}},
+	}
+	for _, tc := range tests {
+		t.Run(tc.name, func(t *testing.T) {
+			got := Compute(tc.f)
+			if got.Plan != tc.want.Plan || got.Renews != tc.want.Renews || got.PaymentFailed != tc.want.PaymentFailed ||
+				!sameTime(got.AccessUntil, tc.want.AccessUntil) {
+				t.Fatalf("Compute = %s, want %s", show(got), show(tc.want))
+			}
+		})
+	}
+}
+
+func beforeTrialEnd() time.Time { return time.Date(2026, 12, 10, 10, 0, 0, 0, time.UTC) }
