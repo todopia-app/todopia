@@ -305,7 +305,6 @@ describe("registry", () => {
         "settings.completionSound",
         "settings.cursorSize",
         "settings.appIcon",
-        "settings.sidebarCovers",
         "settings.celebrations",
         "settings.deleteKey",
         "settings.weeklyReport",
@@ -2803,16 +2802,6 @@ describe("list cover commands (list covers spec §4.4, §4.5)", () => {
     const f = withList([task("hn", { listId: "n", sortKey: "x", status: T, cover: none() })]);
     expect(f.cmds.available("task.removeCover", { id: "hn" })).toBe(false);
     expect(f.cmds.available("task.useListCover", { id: "hn" })).toBe(false);
-  });
-
-  it("settings.sidebarCovers: exact titles, two variants, not undoable", () => {
-    const f = setup({ settings: [settings("s1", USER, { weekStart: 0 })] });
-    expect(f.cmds.title("settings.sidebarCovers", { covers: "photo" })).toBe("Covers: Photo");
-    expect(f.cmds.title("settings.sidebarCovers", { covers: "thumbnail" })).toBe("Covers: Thumbnail");
-    expect(f.cmds.variants("settings.sidebarCovers")).toEqual([{ covers: "photo" }, { covers: "thumbnail" }]);
-    expect(f.cmds.run("settings.sidebarCovers", { covers: "thumbnail" })).toBe("ran");
-    expect(f.engine.calls[0]![0]!.mask?.paths).toEqual(["sidebar_covers"]);
-    expect(f.cmds.canUndo).toBe(false);
   });
 });
 

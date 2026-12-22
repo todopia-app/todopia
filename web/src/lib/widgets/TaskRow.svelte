@@ -1,7 +1,6 @@
 <script lang="ts" module>
   import type { Subject } from "../commands";
   import { plainTitle } from "../core/title-links";
-  import { coverStyle, ownCover } from "../model/cover";
   import { seriesOf } from "../model/repeat";
   import { isClosed, isNote, isWontDo } from "../model/task";
   import type { Task } from "../sync";
@@ -123,9 +122,8 @@
   // chevron before the checkbox (in the indent, so checkboxes stay aligned) that collapses the
   // branch (`sidebar.toggleCollapsed {key: task.id}`). A search result (M4b spec §7.4) passes
   // `marks` (title ranges, shown as `<mark>`) and `meta`, a second line: the row is then two lines
-  // tall (48 px, 56 px on a coarse pointer). A covered task's row (task cover spec §4, A3) is `.cover`:
-  // its photo is the row's `::before`, a box at the row's right end (not on a result's two-line row:
-  // the palette and the results are lists for finding, A30). `group` (ADR 0023): the selection's
+  // tall (48 px, 56 px on a coarse pointer). A row never shows a cover: a list is for
+  // scanning, the photo is the calendar's and the editor's (list covers spec §4.6, owner 2026-12-22). `group` (ADR 0023): the selection's
   // multi-set when this row is one of its members; its menu then acts on the set (`setMenuEntries`). A
   // title click or double-click with ⌘ / Ctrl or Shift opens nothing: the press was the selection's.
   let {
@@ -173,7 +171,6 @@
   // the task's description; one `includes`, no parse.
   const attached = $derived(task.descriptionMd.includes("](att:"));
   const label = $derived(`${name}${repeats ? ", repeats" : ""}${attached ? ", has attachments" : ""}`);
-  const cover = $derived(meta === undefined ? ownCover(task) : undefined);
   // The priority shows as the checkbox's border: High red, Medium amber, Low blue, None unchanged.
   const TONES = { 3: "red", 2: "amber", 1: "blue" } as const;
   const tone = $derived(TONES[task.priority as 1 | 2 | 3]);
@@ -273,13 +270,11 @@
   class:two={meta !== undefined}
   class:done
   class:wont-do={wontDo}
-  class:cover={cover !== undefined}
   class:editing
   role="presentation"
   style:--indent={taskIndent(depth)}
   style:--inset={taskInset(depth, hasChildren)}
   data-drag-face
-  style={coverStyle(cover)}
   oncontextmenu={onContextmenu}
   onkeydown={onKeydown}
   ondblclick={onDblclick}
@@ -345,7 +340,6 @@
   {#if repeats && !editing}<span class="repeat" aria-hidden="true"><Icon name="repeat" size={14} /></span>{/if}
   {#if attached && !editing}<span class="attached" aria-hidden="true"><Icon name="paperclip" size={14} /></span>{/if}
   {#if subtasks && !editing}<span class="subtask-ring" class:idle={subtasks.done === 0}><ProgressRing done={subtasks.done} total={subtasks.total} label="{subtasks.done} of {subtasks.total} subtasks done" title="{subtasks.done} of {subtasks.total} subtasks done" /></span>{/if}
-  {#if cover}<span class="cover-thumb" aria-hidden="true"></span>{/if}
 </div>
 
 <!-- An empty title gets its name from `aria-label` (an empty button would have none). `data-task-open`:
@@ -431,105 +425,6 @@
      ring around the title read as a heavy frame inside the highlighted row). */
   .title:focus-visible {
     outline: none;
-  }
-  /* A covered row (spec §4, A3, A4, A5): the sidebar's own colours for the title and the checkbox, the
-     photo in a 112 px box at the right end (3 px inset top and bottom, the pill's right radius), masked
-     from transparent to opaque. It sits below the row's content (`z-index: -1` in the row's own stacking
-     context) and above its hover background. UX polish 4: the title runs over the photo (a short row
-     name was cut to "Се…" beside it); a halo of the sidebar's own colour keeps it legible on any picture. */
-  .cover {
-    position: relative;
-    isolation: isolate;
-  }
-  .cover::before {
-    position: absolute;
-    z-index: -1;
-    top: 3px;
-    right: 0;
-    bottom: 3px;
-    width: 96px;
-    border-radius: 0 var(--radius-control) var(--radius-control) 0;
-    background:
-      linear-gradient(rgb(0 0 0 / var(--cover-dim)), rgb(0 0 0 / var(--cover-dim))),
-      var(--cover-img) var(--cover-x) var(--cover-y) / cover no-repeat,
-      var(--cover-color);
-    opacity: 0.68;
-    mask-image: linear-gradient(to right, transparent 0%, rgb(0 0 0 / 0.25) 38%, #000 100%);
-    transition: opacity var(--transition-duration-fast) var(--ease-out);
-    content: "";
-    pointer-events: none;
-  }
-  .cover .title,
-  .cover .edit {
-    text-shadow:
-      0 0 3px var(--sidebar),
-      0 0 8px var(--sidebar);
-  }
-  /* The subtask ring on a photo (UX polish 2): on a tile of the sidebar's own colour (the ring's own shape,
-     `ProgressRing`), so it is a plain row's ring, in the theme's colours, over any picture (Paper round 2, owner:
-     cleaner than a dark disc). */
-  .cover :global(.progress-ring) {
-    background: var(--sidebar);
-    box-shadow: 0 0 0 2px var(--sidebar);
-  }
-  /* The selected slot's tint (Sidebar's `.slot.selected`): the photo almost whole. Then done, then the
-     focused row: fainter. While the hover actions show (where the pointer can hover), the photo fades out
-     whole: the row is a plain hovered row (the owner, 2026-11-21: the actions' --accent fade covered only
-     part of a dimmed photo, which showed again past them). */
-  :global(:where(.slot.selected)) .cover::before {
-    opacity: 0.9;
-  }
-  .cover.done::before {
-    opacity: 0.45;
-  }
-  :global(:where(html:not([data-input="pointer"]))) .cover:focus-within::before,
-  .cover:has(input:not([type="checkbox"]):focus)::before {
-    opacity: 0.3;
-  }
-  @media (hover: hover) {
-    .cover:hover::before,
-    .cover:has(.actions:focus-within)::before {
-      opacity: 0;
-    }
-    /* With the photo gone the tile goes too: the hovered row is `--accent`. */
-    .cover:hover :global(.progress-ring),
-    .cover:has(.actions:focus-within) :global(.progress-ring) {
-      background: none;
-      box-shadow: none;
-    }
-  }
-  @media (hover: none) {
-    .cover::before {
-      opacity: 0.3;
-    }
-  }
-  /* The sidebar's Thumbnail look (list covers spec §4.6), as a list row's: a 36 x 20 capsule of the photo at the row's
-     end (before the touch actions, which go last), in the control's corner, under the dim, on a hairline; it stays on
-     hover. No photo, no halo, no ring tile. */
-  .cover-thumb {
-    display: none;
-  }
-  :global([data-sidebar-covers="thumbnail"]) .cover-thumb {
-    display: block;
-    flex: none;
-    width: 36px;
-    height: 20px;
-    border-radius: var(--radius-control);
-    background:
-      linear-gradient(rgb(0 0 0 / var(--cover-dim)), rgb(0 0 0 / var(--cover-dim))),
-      var(--cover-img) var(--cover-x) var(--cover-y) / cover no-repeat,
-      var(--cover-color);
-    box-shadow: inset 0 0 0 1px var(--border);
-  }
-  :global([data-sidebar-covers="thumbnail"]) .cover::before {
-    content: none;
-  }
-  :global([data-sidebar-covers="thumbnail"]) .cover :is(.title, .edit) {
-    text-shadow: none;
-  }
-  :global([data-sidebar-covers="thumbnail"]) .cover :global(.progress-ring) {
-    background: none;
-    box-shadow: none;
   }
   /* In the indent before the checkbox (pulled back on both sides), so a row with children keeps
      its checkbox where its siblings have theirs; the same pull at every depth, so a list's task's chevron sits under

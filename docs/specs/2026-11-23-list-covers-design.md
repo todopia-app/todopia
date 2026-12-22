@@ -201,12 +201,21 @@ covers list rows too.
 
 ### 4.5 Client: the sidebar setting
 
+**Removed on every client 2026-12-22 [owner]:** a thumbnail is too small to make out, so a cover is always the photo and there is
+nothing to choose: no setting, no command. A stored `sidebar_covers` is neither read nor written; the field stays (the
+proto is additive only).
+
 - `settings.sidebarCovers` — "Sidebar covers: Photo" / "Sidebar covers: Thumbnail" in `⌘K`, a "Sidebar covers" row
   (Photo / Thumbnail) in Settings → Appearance; synced, not undoable (ADR 0011), as cursor size.
 - The setting is applied as one attribute on a sidebar ancestor (e.g. `data-sidebar-covers="thumbnail"`), so rows
   carry no per-row logic and CSS picks the look.
 
 ### 4.6 Look
+
+**Removed on every client 2026-12-22 [owner]: no cover on a sidebar row (the phones' Tasks screen) at all**, a list's or a task's. A list is for scanning: a
+96–112 px strip, dimmed and masked, cannot be made out and lifts a covered row over its neighbours for no reason. A cover
+shows on the calendar's cards and bars and in the task's editor; the list's menu still sets it. The two looks below are
+history.
 
 **Photo (default):**
 
@@ -216,7 +225,7 @@ covers list rows too.
   a task row (the `+` and `⋯` then show on `--accent`).
 - Task rows: unchanged (own covers only).
 
-**Thumbnail:**
+**Thumbnail** (gone 2026-12-22, §4.5):
 
 - A 36 × 20 capsule of the photo (`background-size: cover`, the cover's focus), at the row's right end before the
   trailing actions, corner `--radius-control` so a theme with square controls squares it (themes restyle every shape),

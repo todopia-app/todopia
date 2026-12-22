@@ -2,19 +2,12 @@ package com.todopia.appponents
 
 import androidx.compose.foundation.layout.Column
 import androidx.compose.runtime.Composable
-import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.test.SemanticsMatcher
-import androidx.compose.ui.test.assertCountEquals
 import androidx.compose.ui.test.getBoundsInRoot
 import androidx.compose.ui.test.junit4.v2.createComposeRule
-import androidx.compose.ui.test.onAllNodesWithContentDescription
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.test.ext.junit.runners.AndroidJUnit4
-import com.todopia.appponents.cover.CoverPhoto
-import com.todopia.appponents.cover.CoverRef
-import com.todopia.appponents.cover.RowCoverLook
 import com.todopia.ui.theme.DopeTheme
 import com.todopia.ui.theme.ListHue
 import com.todopia.ui.theme.ThemeChoice
@@ -112,22 +105,6 @@ class ListRowTest {
         for (depth in COARSE_TREE_LEVELS + 2..20) {
             assertEquals(taskIndent(COARSE_TREE_LEVELS + 1), taskIndent(depth), "task depth $depth")
         }
-    }
-
-    @Test
-    fun aListsOwnCoverMarksItsRowInEitherLookAndNoCoverMarksNothing() {
-        val photo = CoverPhoto(null, Color.Gray, 50, 50, "https://images.unsplash.com/photo-1")
-        show {
-            Column {
-                ListRow("Photo", 2, ListHue.Blue, 1, false, {}, cover = photo, coverLook = RowCoverLook.PHOTO)
-                ListRow("Thumb", 2, ListHue.Blue, 1, false, {}, cover = photo, coverLook = RowCoverLook.THUMBNAIL)
-                ListRow("Plain", 2, ListHue.Blue, 1, false, {})
-            }
-        }
-        rule.onAllNodes(SemanticsMatcher.expectValue(CoverRef, photo.ref)).assertCountEquals(2)
-        // The row still works as a row: its name toggles, its count is announced.
-        rule.onNodeWithText("Thumb").assertExists()
-        rule.onAllNodesWithContentDescription("2 open").assertCountEquals(3)
     }
 
     @Test

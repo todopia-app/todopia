@@ -50,19 +50,6 @@ public enum CursorSizeChoice: Sendable, CaseIterable {
     }
 }
 
-/// The row's `sidebar_covers` as a choice (list covers spec §4.5): how a cover shows on a list or task row.
-public enum SidebarCoversChoice: Sendable, CaseIterable {
-    case photo
-    case thumbnail
-
-    public var pb: PbSidebarCovers {
-        switch self {
-        case .photo: .photo
-        case .thumbnail: .thumbnail
-        }
-    }
-}
-
 /// The row's `app_icon` as a choice (app icons spec 2026-11-29 §4): the theme's icon in a style, or the brand mark.
 public enum AppIconChoice: Sendable, CaseIterable {
     case plastic
@@ -132,7 +119,6 @@ public struct Preferences: Hashable, Sendable {
     /// How big a theme's own pointer shows; medium by default (a web-only setting, synced).
     public var cursorSize: CursorSizeChoice
     /// How a cover shows on a row of the Tasks screen (the web's sidebar); Photo by default.
-    public var sidebarCovers: SidebarCoversChoice
     /// Hide the closed subtasks under an open parent on the Tasks screen (owner 2026-11-24); off by default, so a
     /// parent's progress shows in its subtree.
     public var hideCompletedSubtasks: Bool
@@ -160,7 +146,6 @@ public struct Preferences: Hashable, Sendable {
         hideNotes: Bool,
         theme: ThemeChoice,
         cursorSize: CursorSizeChoice,
-        sidebarCovers: SidebarCoversChoice = .photo,
         hideCompletedSubtasks: Bool = false,
         appIcon: AppIconChoice = .plastic,
         night: Night = Night(hidden: false, start: defaultNightStart, end: defaultNightEnd)
@@ -182,7 +167,6 @@ public struct Preferences: Hashable, Sendable {
         self.hideNotes = hideNotes
         self.theme = theme
         self.cursorSize = cursorSize
-        self.sidebarCovers = sidebarCovers
         self.hideCompletedSubtasks = hideCompletedSubtasks
         self.appIcon = appIcon
         self.night = night
@@ -263,7 +247,6 @@ public func preferences(_ s: PbUserSettings?, _ locale: Locale) -> Preferences {
         theme: ThemeChoice(theme: s?.theme ?? "", light: s?.themeLight ?? "", dark: s?.themeDark ?? ""),
         cursorSize: cursorSizeChoice(s),
         // UNSPECIFIED (and an unknown value) reads as the default, Photo.
-        sidebarCovers: s?.sidebarCovers == .thumbnail ? .thumbnail : .photo,
         hideCompletedSubtasks: s?.hideCompletedSubtasks ?? false,
         appIcon: appIconChoice(s),
         night: nightOf(s)

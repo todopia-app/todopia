@@ -33,4 +33,5 @@ nothing on the screen said a goal could go up there. The owner asked for several
 - The toolbar measures its centre by the layout, the motto and the goals together: by the widest scroll width, as before,
   it missed the motto beside a goal, and read the slides as width.
 - Measured (gz): app shell 210.77 KB, its limit goes from 210.75 KB to 211 KB; `goals` 23.1 KB, from 23 KB to 23.25 KB;
-  pinned goals 2.3 KB.
+  pinned goals 2.3 KB. The same day the cover thumbnails went (list covers spec §4.5): the shell is at 210.2 KB and its
+  limit is 210.75 KB again.

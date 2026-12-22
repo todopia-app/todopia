@@ -20,7 +20,6 @@ import todopia.sync.v1.CompletionSound
 import todopia.sync.v1.CursorSize
 import todopia.sync.v1.EntityKind
 import todopia.sync.v1.Op
-import todopia.sync.v1.SidebarCovers
 import todopia.sync.v1.TimeFormat
 import todopia.sync.v1.UserSettings
 
@@ -133,15 +132,6 @@ class PreferencesTest {
             val bad = row { copy(night_hidden = true, night_start_min = a, night_end_min = b) }
             assertEquals(Night(true, 1380, 420), prefs(bad).night, "$a-$b")
         }
-    }
-
-    @Test
-    fun readsSidebarCoversUnspecifiedAsPhoto() {
-        fun read(s: SidebarCovers) = prefs(row { copy(sidebar_covers = s) }).sidebarCovers
-        assertEquals(SidebarCoversChoice.PHOTO, read(SidebarCovers.SIDEBAR_COVERS_UNSPECIFIED))
-        assertEquals(SidebarCoversChoice.PHOTO, read(SidebarCovers.SIDEBAR_COVERS_PHOTO))
-        assertEquals(SidebarCoversChoice.THUMBNAIL, read(SidebarCovers.SIDEBAR_COVERS_THUMBNAIL))
-        assertEquals(SidebarCoversChoice.PHOTO, preferences(null, java.util.Locale.UK).sidebarCovers)
     }
 
     @Test
@@ -337,23 +327,6 @@ class SettingsBuildersTest {
     fun isThemeIdSyntax1To32CharactersOfAZ09AndDash() {
         assertTrue(isThemeIdSyntax("paper") && isThemeIdSyntax("bullet-journal") && isThemeIdSyntax("a".repeat(32)))
         assertFalse(isThemeIdSyntax("") || isThemeIdSyntax("a".repeat(33)) || isThemeIdSyntax("Paper"))
-    }
-
-    @Test
-    fun setSidebarCoversIsOneFieldUpdateNullWhenUnchanged() {
-        val m = base.mut(setSidebarCovers(base, SidebarCoversChoice.THUMBNAIL))
-        assertEquals(listOf("sidebar_covers"), m.paths)
-        assertEquals(SidebarCovers.SIDEBAR_COVERS_THUMBNAIL, m.user_settings?.sidebar_covers)
-        assertEquals(
-            SidebarCovers.SIDEBAR_COVERS_PHOTO,
-            setSidebarCovers(base, SidebarCoversChoice.PHOTO)?.user_settings?.sidebar_covers
-        )
-        assertNull(
-            setSidebarCovers(
-                row("s2") { copy(sidebar_covers = SidebarCovers.SIDEBAR_COVERS_THUMBNAIL) },
-                SidebarCoversChoice.THUMBNAIL
-            )
-        )
     }
 
     @Test

@@ -141,23 +141,6 @@ struct CoverTests {
         #expect(coverColor("#ff00g0") == RGBA(0))
         #expect(coverColor("") == RGBA(0))
     }
-
-    @Test func anUnsplashCoverHasARenditionAndAClampedFocus() {
-        var c = PbTaskCover()
-        c.source = .unsplash
-        c.ref = "https://images.unsplash.com/photo-1?ixid=abc"
-        c.color = "#102030"
-        c.focusX = 140
-        c.focusY = 30
-        let photo = coverPhoto(c, .card)
-        #expect(photo?.url == "https://images.unsplash.com/photo-1?ixid=abc&w=480&q=60&auto=format")
-        #expect(photo?.focusX == 100)
-        #expect(photo?.focusY == 30)
-        #expect(photo?.ref == c.ref)
-        #expect(coverPhoto(nil, .card) == nil)
-        #expect(RowCoverLook(.thumbnail) == .thumbnail)
-        #expect(RowCoverLook(.photo) == .photo)
-    }
 }
 
 @MainActor

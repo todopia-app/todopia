@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { AppIcon, CompletionSound, CursorSize, EntityKind, MascotLighting, Op, SidebarCovers, TemperatureUnit, TimeFormat, WeatherMode, type UserSettings } from "../core/pb/todopia/sync/v1/entities_pb";
+import { AppIcon, CompletionSound, CursorSize, EntityKind, MascotLighting, Op, TemperatureUnit, TimeFormat, WeatherMode, type UserSettings } from "../core/pb/todopia/sync/v1/entities_pb";
 import { localeWeekStart } from "../core/time";
 import {
   DEFAULT_DURATION_MIN,
@@ -15,8 +15,6 @@ import {
   setCompletionSound,
   setAppIcon,
   setCursorSize,
-  setSidebarCovers,
-  isSidebarCoversChoice,
   setHideCompleted,
   setHideNotes,
   setNightHidden,
@@ -73,7 +71,6 @@ describe("preferences", () => {
       theme: { theme: "", light: "", dark: "" },
       cursorSize: "medium",
       appIcon: "plastic",
-      sidebarCovers: "photo",
       mascot: true,
       mascotSounds: true,
       mascotLighting: "soft",
@@ -93,7 +90,7 @@ describe("preferences", () => {
     const e = fakeEngine({
       settings: [settings("s1", "u1", { weekStart: 7, timeFormat: TimeFormat.H12, defaultDurationMin: 90 })],
     });
-    expect(preferences(e, "u1")).toEqual({ weekStart: 7, hour12: true, defaultDurationMin: 90, titleCase: false, hideCompleted: false, completionSound: "bubble", highlightWeekends: false, celebrations: true, dayProgressTodayOnly: false, motto: "", showMotto: true, hideNotes: false, hideCompletedSubtasks: false, theme: { theme: "", light: "", dark: "" }, cursorSize: "medium", appIcon: "plastic", sidebarCovers: "photo", mascot: true, mascotSounds: true, mascotLighting: "soft", night: { hidden: false, start: 1380, end: 420 }, weather: "off", weatherPlace: null, temperatureUnit: "auto", onboardingDone: true, deleteKey: "plain", weeklyReport: true, strongerGrid: false });
+    expect(preferences(e, "u1")).toEqual({ weekStart: 7, hour12: true, defaultDurationMin: 90, titleCase: false, hideCompleted: false, completionSound: "bubble", highlightWeekends: false, celebrations: true, dayProgressTodayOnly: false, motto: "", showMotto: true, hideNotes: false, hideCompletedSubtasks: false, theme: { theme: "", light: "", dark: "" }, cursorSize: "medium", appIcon: "plastic", mascot: true, mascotSounds: true, mascotLighting: "soft", night: { hidden: false, start: 1380, end: 420 }, weather: "off", weatherPlace: null, temperatureUnit: "auto", onboardingDone: true, deleteKey: "plain", weeklyReport: true, strongerGrid: false });
     const h24 = fakeEngine({ settings: [settings("s1", "u1", { weekStart: 3, timeFormat: TimeFormat.H24 })] });
     expect(preferences(h24, "u1")).toMatchObject({ weekStart: 3, hour12: false });
   });
@@ -562,24 +559,6 @@ describe("builders", () => {
     expect(plastic.patch.case === "userSettings" && plastic.patch.value.appIcon).toBe(AppIcon.PLASTIC);
     expect(setAppIcon(settings("s2", "u1", { appIcon: AppIcon.STANDARD }), "standard")).toBeNull();
     expect(setAppIcon(row, "glossy" as "plastic")).toBeNull();
-  });
-
-  it("reads sidebar_covers: photo unless THUMBNAIL", () => {
-    const read = (sidebarCovers: SidebarCovers) => preferences(fakeEngine({ settings: [settings("s1", "u1", { sidebarCovers })] }), "u1").sidebarCovers;
-    expect(read(SidebarCovers.UNSPECIFIED)).toBe("photo");
-    expect(read(SidebarCovers.PHOTO)).toBe("photo");
-    expect(read(SidebarCovers.THUMBNAIL)).toBe("thumbnail");
-    expect(isSidebarCoversChoice("thumbnail")).toBe(true);
-    expect(isSidebarCoversChoice("big")).toBe(false);
-  });
-
-  it("setSidebarCovers is a one-field UPDATE, nothing when unchanged or invalid", () => {
-    const m = setSidebarCovers(row, "thumbnail")!;
-    expect(m.op).toBe(Op.UPDATE);
-    expect(paths(m)).toEqual(["sidebar_covers"]);
-    expect(m.patch.case === "userSettings" && m.patch.value.sidebarCovers).toBe(SidebarCovers.THUMBNAIL);
-    expect(setSidebarCovers(settings("s2", "u1", { sidebarCovers: SidebarCovers.THUMBNAIL }), "thumbnail")).toBeNull();
-    expect(setSidebarCovers(row, "huge" as "photo")).toBeNull();
   });
 
   it("setCompletionSound is a one-field UPDATE, nothing when unchanged or invalid", () => {

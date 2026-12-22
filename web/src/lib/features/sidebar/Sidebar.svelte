@@ -953,7 +953,7 @@
   }
 </script>
 
-<aside class="sidebar" aria-label={panelName} data-surface="sidebar" data-sidebar-covers={preferences(e, userId).sidebarCovers} {hidden}>
+<aside class="sidebar" aria-label={panelName} data-surface="sidebar" {hidden}>
   {#if backlog}
     <header class="head">
       <h2 class="title">{title}</h2>

@@ -40,7 +40,7 @@ struct SettingsModelTests {
         #expect(p.hideCompleted, "a new user's default")
         #expect(!p.hideNotes && !p.hideCompletedSubtasks && !p.titleCase && !p.highlightWeekends)
         #expect(p.celebrations && !p.dayProgressTodayOnly)
-        #expect(p.completionSound == .bubble && p.sidebarCovers == .photo)
+        #expect(p.completionSound == .bubble)
         #expect(m.weekStart == 0)
         #expect(m.themeMode == .matchSystem)
         m.setWeekStart(1)
@@ -184,17 +184,6 @@ struct SettingsModelTests {
         m.setHideNotes(false)
         #expect(f.row?.hideNotes == false)
         #expect(f.store.calls.count == 5)
-    }
-
-    @Test func sidebarCoversIsAPhotoOrAThumbnail() throws {
-        let f = SettingsFixture()
-        let m = f.model()
-        #expect(m.sidebarCoversOptions.map(\.value) == [.photo, .thumbnail])
-        m.setSidebarCovers(.thumbnail)
-        #expect(try onlyStep(f, path: "sidebar_covers").userSettings.sidebarCovers == .thumbnail)
-        #expect(m.preferences.sidebarCovers == .thumbnail)
-        m.setSidebarCovers(.photo)
-        #expect(f.row?.sidebarCovers == .photo, "choosing the default still writes it")
     }
 
     // MARK: Completion

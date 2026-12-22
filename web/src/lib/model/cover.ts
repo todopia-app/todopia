@@ -1,7 +1,7 @@
 import { CoverSource, type List, type Task, type TaskCover } from "../core/pb/todopia/sync/v1/entities_pb";
 
 // A task's cover on the client (task cover spec §6.3, R6): the renditions of its photo, the inline
-// custom properties the cards, bars and rows paint from (`--cover-img`, `--cover-color`, `--cover-x`,
+// custom properties the cards and bars paint from (`--cover-img`, `--cover-color`, `--cover-x`,
 // `--cover-y`; the look itself is CSS, spec §4) and the focal point's clamp (the credit links are in
 // `cover-credit.ts`, which only lazy chunks read). Pure:
 // no store, no DOM. The photo is decorative on every surface this builds a style for.
@@ -9,7 +9,7 @@ import { CoverSource, type List, type Task, type TaskCover } from "../core/pb/to
 /** The surface a rendition is for: cards, bars and rows share the 480 px one (A10). */
 export type CoverSize = "card" | "editor" | "tile";
 
-/** The widths of the renditions, px (A10): one per cover for cards, bars and rows; larger for the editor's strip, smaller for the picker's tiles. */
+/** The widths of the renditions, px (A10): one per cover for cards and bars; larger for the editor's strip, smaller for the picker's tiles. */
 export const RENDITION_WIDTH: Record<CoverSize, number> = { card: 480, editor: 1080, tile: 200 };
 
 /**
@@ -34,7 +34,7 @@ export function clampFocus(n: number): number {
 }
 
 /**
- * The inline style a covered card, bar or row carries (`style={coverStyle(task.cover)}`), or the
+ * The inline style a covered card or bar carries (`style={coverStyle(task.cover)}`), or the
  * editor's strip (`size` "editor", its 1080 px rendition); undefined without a cover. The URL is a quoted CSS string with `"`, `\` and line breaks escaped, and the colour
  * is only ever `#rgb[a]` / `#rrggbb[aa]`: a hostile value cannot end its declaration (the server already
  * refuses such refs, the client does not rely on it).

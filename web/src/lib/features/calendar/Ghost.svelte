@@ -65,7 +65,6 @@
     ghost,
     zone,
     hour12,
-    thumbnails = false,
     range,
     createHue,
     header,
@@ -73,8 +72,6 @@
     ghost: GhostState;
     zone: string;
     hour12: boolean;
-    /** Covers as thumbnails (the `sidebar_covers` preference): a covered task's ghost is a plain one. */
-    thumbnails?: boolean;
     range?: DayRange;
     createHue?: Hue;
     /** The header's layout (the header overlay's ghost): a created bar stands in the lowest lane free over its days, as its draft. */
@@ -90,7 +87,7 @@
   /** A create: drawn as the draft it becomes, so the release changes nothing but the caret. */
   const create = $derived(ghost.proposal.kind === "draft");
   const hue = $derived(create && createHue ? createHue : ghost.hue);
-  const cover = $derived(thumbnails ? undefined : ghost.cover);
+  const cover = $derived(ghost.cover);
 
   /** A card or a bar is this much smaller than its slot (as `Card.svelte` and `HeaderLanes.svelte`), px. */
   const SLOT = SLOT_START + SLOT_END;

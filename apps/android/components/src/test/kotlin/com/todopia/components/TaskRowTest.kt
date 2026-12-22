@@ -7,7 +7,6 @@ import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.test.SemanticsMatcher
 import androidx.compose.ui.test.SemanticsNodeInteraction
 import androidx.compose.ui.test.assert
-import androidx.compose.ui.test.assertCountEquals
 import androidx.compose.ui.test.assertIsOff
 import androidx.compose.ui.test.assertIsOn
 import androidx.compose.ui.test.hasProgressBarRangeInfo
@@ -196,33 +195,6 @@ class TaskRowTest {
     fun renamingShowsAFieldInsteadOfTheTitle() {
         show { TaskRow("Old", onClick = {}, onCheckedChange = {}, renameState = TextFieldState("Old")) }
         rule.onNodeWithContentDescription("Task title").assertExists()
-    }
-
-    @Test
-    fun aTasksOwnCoverMarksItsRowInEitherLook() {
-        val photo = com.todopia.appponents.cover.CoverPhoto(
-            null,
-            androidx.compose.ui.graphics.Color.Gray,
-            50,
-            50,
-            "https://images.unsplash.com/photo-2"
-        )
-        show {
-            androidx.compose.foundation.layout.Column {
-                TaskRow("Photo", onClick = {}, onCheckedChange = {}, cover = photo)
-                TaskRow(
-                    "Thumb",
-                    onClick = {},
-                    onCheckedChange = {},
-                    cover = photo,
-                    coverLook = com.todopia.appponents.cover.RowCoverLook.THUMBNAIL
-                )
-                TaskRow("Plain", onClick = {}, onCheckedChange = {})
-            }
-        }
-        rule.onAllNodes(SemanticsMatcher.expectValue(com.todopia.appponents.cover.CoverRef, photo.ref))
-            .assertCountEquals(2)
-        rule.onNodeWithText("Thumb").performClick()
     }
 }
 

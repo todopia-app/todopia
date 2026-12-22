@@ -43,8 +43,6 @@ public nonisolated struct TaskRowModel: Hashable, Sendable, Identifiable {
     public var subtasks: SubtaskProgress?
     public var schedule: String?
     public var meta: TaskRowMeta?
-    public var cover: CoverPhoto?
-    public var coverLook: RowCoverLook
 
     public init(
         id: String,
@@ -61,9 +59,7 @@ public nonisolated struct TaskRowModel: Hashable, Sendable, Identifiable {
         attachments: Bool = false,
         subtasks: SubtaskProgress? = nil,
         schedule: String? = nil,
-        meta: TaskRowMeta? = nil,
-        cover: CoverPhoto? = nil,
-        coverLook: RowCoverLook = .photo
+        meta: TaskRowMeta? = nil
     ) {
         self.id = id
         self.title = title
@@ -80,8 +76,6 @@ public nonisolated struct TaskRowModel: Hashable, Sendable, Identifiable {
         self.subtasks = subtasks
         self.schedule = schedule
         self.meta = meta
-        self.cover = cover
-        self.coverLook = coverLook
     }
 
     /// Closed: done or won't do (muted, in "Completed").
@@ -149,8 +143,6 @@ public struct TaskRow: View, Equatable {
     public var body: some View {
         let m = model
         let colors = dope.colors
-        let photo = m.coverLook == .photo ? m.cover : nil
-        let thumb = m.coverLook == .thumbnail ? m.cover : nil
         let lead = TreeIndent.taskLead(m.depth)
         HStack(spacing: 0) {
             if let expanded = m.expanded {
@@ -175,21 +167,15 @@ public struct TaskRow: View, Equatable {
                 ) { _ in actions.toggle() }
             }
             Button(action: actions.open) {
-                TaskRowText(model: m, halo: photo != nil)
+                TaskRowText(model: m)
                     .padding(.leading, 8)
                     .frame(maxWidth: .infinity, minHeight: DopeMetrics.touchTarget, alignment: .leading)
                     .contentShape(Rectangle())
             }
             .buttonStyle(.plain)
-            if let thumb { RowCoverThumb(thumb).padding(.leading, 8) }
             Spacer().frame(width: 12)
         }
         .frame(minHeight: DopeMetrics.touchTarget)
-        .background {
-            if let photo {
-                RowCoverPhoto(photo, alpha: m.closed ? RowCover.photoDoneAlpha : RowCover.photoAlpha)
-            }
-        }
         .foregroundStyle(colors.foreground.color)
         .accessibilityElement(children: .ignore)
         .accessibilityLabel(Text(verbatim: m.name))
@@ -210,7 +196,6 @@ public struct TaskRow: View, Equatable {
 /// The title line (with its trailing marks) and, for a search result, the second line.
 private struct TaskRowText: View {
     let model: TaskRowModel
-    let halo: Bool
 
     @Environment(\.dope) private var dope
 
@@ -226,7 +211,6 @@ private struct TaskRowText: View {
                     .strikethrough(m.done && !m.wontDo)
                     .lineLimit(1)
                     .frame(maxWidth: .infinity, alignment: .leading)
-                    .shadow(color: halo ? colors.background.color : .clear, radius: halo ? 3 : 0)
                 if let schedule = m.schedule {
                     Text(verbatim: schedule).dopeText(\.small).dopeInk(\.mutedForeground).lineLimit(1)
                 }
@@ -234,7 +218,6 @@ private struct TaskRowText: View {
                 if m.attachments { Icon(.paperclip, size: DopeMetrics.inlineIconSize).dopeInk(\.mutedForeground) }
                 if let s = m.subtasks {
                     ProgressRing(done: s.done, total: s.total, label: RowStrings.subtasks(done: s.done, total: s.total))
-                        .background(halo ? colors.background.color : .clear, in: dope.shapes.control)
                 }
             }
             if let meta = m.meta { TaskRowMetaLine(meta: meta) }

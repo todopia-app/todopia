@@ -267,15 +267,6 @@ final class SettingsModel {
 
     func setTitleCase(_ on: Bool) { context.run(SettingsCommands.titleCase, on) }
 
-    var sidebarCoversOptions: [ChoiceOption<SidebarCoversChoice>] {
-        [
-            ChoiceOption(value: .photo, title: SettingsStrings.coversPhoto),
-            ChoiceOption(value: .thumbnail, title: SettingsStrings.coversThumbnail),
-        ]
-    }
-
-    func setSidebarCovers(_ choice: SidebarCoversChoice) { context.run(SettingsCommands.sidebarCovers, choice) }
-
     // MARK: Completion
 
     /// The theme on screen (its voice and moment are a completion's).

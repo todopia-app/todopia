@@ -40,12 +40,9 @@ import com.todopia.appponents.ListRow
 import com.todopia.appponents.PlannerSnapshot
 import com.todopia.appponents.TaskRow
 import com.todopia.appponents.TaskSwipe
-import com.todopia.appponents.cover.coverPhoto
 import com.todopia.appponents.listHue
 import com.todopia.appponents.priorityTone
 import com.todopia.appponents.scheduleText
-import com.todopia.model.cover.CoverSize
-import com.todopia.model.cover.ownCover
 import com.todopia.model.schedule.scheduleLabel
 import com.todopia.model.schedule.scheduleOf
 import com.todopia.model.sidebar.ListRow as ListRowData
@@ -164,10 +161,7 @@ fun BacklogScreen(
                                 hue = row.hue.listHue(),
                                 depth = row.depth,
                                 collapsed = row.collapsed,
-                                onToggle = { toggleCollapsed(row.id) },
-                                // The backlog is the sidebar's mode: a list's own cover in the synced look.
-                                cover = remember(list?.cover) { coverPhoto(list?.cover, CoverSize.CARD) },
-                                coverLook = rowCoverLook(prefs)
+                                onToggle = { toggleCollapsed(row.id) }
                             )
                         }
 
@@ -203,8 +197,6 @@ fun BacklogScreen(
                                     { actions.scheduleTask(task.id) }
                                 ),
                                 onMore = { menuFor = row.key },
-                                cover = ownCover(task).let { own -> remember(own) { coverPhoto(own, CoverSize.CARD) } },
-                                coverLook = rowCoverLook(prefs),
                                 menu = {
                                     Menu(expanded = menuFor == row.key, onDismissRequest = { menuFor = null }) {
                                         MenuItem(

@@ -44,7 +44,6 @@ struct SettingsCommandsTests {
         try assertPreference(h, SettingsCommands.completionSound, .glass, "completion_sound")
         try assertPreference(h, SettingsCommands.cursorSize, .big, "cursor_size")
         try assertPreference(h, SettingsCommands.appIcon, .realistic, "app_icon")
-        try assertPreference(h, SettingsCommands.sidebarCovers, .thumbnail, "sidebar_covers")
         try assertPreference(h, SettingsCommands.celebrations, false, "celebrations_off")
         try assertPreference(h, SettingsCommands.weeklyReport, false, "weekly_report_off")
         try assertPreference(h, SettingsCommands.theme, "midnight", "theme")

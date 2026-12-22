@@ -97,14 +97,6 @@ struct PreferencesTests {
         #expect(read(.standard) == .standard)
     }
 
-    @Test func readsSidebarCoversUnspecifiedAsPhoto() {
-        func read(_ s: PbSidebarCovers) -> SidebarCoversChoice { prefs(row { $0.sidebarCovers = s }).sidebarCovers }
-        #expect(read(.unspecified) == .photo)
-        #expect(read(.photo) == .photo)
-        #expect(read(.thumbnail) == .thumbnail)
-        #expect(preferences(nil, Locale(identifier: "en_GB")).sidebarCovers == .photo)
-    }
-
     @Test func nightDefaultsWithoutARowFollowsTheRowAndFallsBackToTheDefaultRangeWhenTheStoredOneIsInvalid() {
         #expect(prefs(nil).night == Night(hidden: false, start: 1380, end: 420))
         #expect(prefs(row()).night == Night(hidden: false, start: 1380, end: 420))
@@ -301,14 +293,6 @@ struct SettingsBuildersTests {
     @Test func isThemeIdSyntax1To32CharactersOfAZ09AndDash() {
         #expect(isThemeIdSyntax("paper") && isThemeIdSyntax("bullet-journal") && isThemeIdSyntax(String(repeating: "a", count: 32)))
         #expect(!(isThemeIdSyntax("") || isThemeIdSyntax(String(repeating: "a", count: 33)) || isThemeIdSyntax("Paper")))
-    }
-
-    @Test func setSidebarCoversIsOneFieldUpdateNilWhenUnchanged() throws {
-        let m = try mut(base, setSidebarCovers(base, .thumbnail))
-        #expect(m.paths == ["sidebar_covers"])
-        #expect(m.userSettings.sidebarCovers == .thumbnail)
-        #expect(setSidebarCovers(base, .photo)?.userSettings.sidebarCovers == .photo)
-        #expect(setSidebarCovers(row("s2") { $0.sidebarCovers = .thumbnail }, .thumbnail) == nil)
     }
 
     @Test func setAppIconIsAOneFieldUpdate() throws {

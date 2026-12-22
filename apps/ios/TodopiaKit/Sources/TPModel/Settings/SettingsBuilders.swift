@@ -2,7 +2,7 @@
 // The builders of web/src/lib/model/settings.ts. They mirror `server/internal/planner/settings` (bounds) and
 // `server/internal/sync/entity/user_settings.go` (mask paths `week_start, time_format, default_duration_min, title_case,
 // hide_completed, completion_sound, highlight_weekends, celebrations_off, day_progress_today_only, motto, motto_hidden,
-// hide_notes, hide_completed_subtasks, theme, theme_light, theme_dark, cursor_size, sidebar_covers, app_icon, night_hidden, night_start_min, night_end_min, weekly_report_off`, and M5c's
+// hide_notes, hide_completed_subtasks, theme, theme_light, theme_dark, cursor_size, app_icon, night_hidden, night_start_min, night_end_min, weekly_report_off`, and M5c's
 // `timezone, default_reminders_timed, default_reminders_all_day`; the row is created by the server and only updated by
 // clients) and leave `client_mut_id` empty for the command runner. Each setter is one UPDATE of the settings row `s`
 // with a single-path mask (but `setThemePick` and `setNightHours`), or nil when nothing would change or the value is not valid. A
@@ -130,11 +130,6 @@ public func setCompletionSound(_ s: PbUserSettings, _ choice: CompletionSoundCho
 /// Nil when unchanged. A row with no stored value reads Medium, yet choosing Medium still writes it.
 public func setCursorSize(_ s: PbUserSettings, _ choice: CursorSizeChoice) -> PbMutation? {
     s.cursorSize == choice.pb ? nil : update(s, "cursor_size") { $0.cursorSize = choice.pb }
-}
-
-/// Nil when unchanged. A row with no stored value reads Photo, yet choosing Photo still writes it (the web's).
-public func setSidebarCovers(_ s: PbUserSettings, _ choice: SidebarCoversChoice) -> PbMutation? {
-    s.sidebarCovers == choice.pb ? nil : update(s, "sidebar_covers") { $0.sidebarCovers = choice.pb }
 }
 
 /// Nil when unchanged. A row with no stored value reads Plastic, yet choosing Plastic still writes it.

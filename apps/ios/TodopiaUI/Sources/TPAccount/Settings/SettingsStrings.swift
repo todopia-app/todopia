@@ -108,18 +108,6 @@ nonisolated enum SettingsStrings {
             defaultValue: "Show task titles with every word capitalised. What you type is not changed."
         )
     }
-    static var sidebarCovers: String {
-        String(localized: "settings.sidebarCovers", defaultValue: "Photos in the task list")
-    }
-    static var sidebarCoversHint: String {
-        String(localized: "settings.sidebarCovers.hint", defaultValue: "When a list or a task has a cover")
-    }
-    static var coversPhoto: String {
-        String(localized: "settings.sidebarCovers.photo", defaultValue: "As the row’s background")
-    }
-    static var coversThumbnail: String {
-        String(localized: "settings.sidebarCovers.thumbnail", defaultValue: "As a thumbnail")
-    }
 
     // MARK: Completion
     static var completion: String { String(localized: "settings.completion", defaultValue: "Completion") }

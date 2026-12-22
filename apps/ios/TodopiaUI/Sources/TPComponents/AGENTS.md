@@ -3,7 +3,7 @@
 - **What:** Shared composite UI: the session's `PlannerContext` and `StoreRevisions`, the undo surface (`CommandHost`,
   `undoSurface`), and the rows the Tasks screen,
   search and the editor reuse — `TaskRow`, `ListRow`, `ListDot`, `TagChip`, the schedule text, the inline `RowField`,
-  the tree indent and the row covers. Ports of `apps/android/components` (each file names its Kotlin source).
+  the tree indent and the covers' photo loader. Ports of `apps/android/components` (each file names its Kotlin source).
 - **Layer:** 5 (apps/ios/AGENTS.md).
 - **May import:** TodopiaKit, TPDesign, TPPlatform.
 - **Must not import:** features, TPAppShell.
@@ -18,7 +18,7 @@
 | `Rows/ListDot.swift`, `Rows/TagChip.swift`, `Rows/RowField.swift` | same names |
 | `Rows/ScheduleText.swift` (`ScheduleWords`, `formatSchedule`) | `ScheduleText.kt` |
 | `Rows/RowText.swift` (`displayTitle`, `subtaskProgress`, `priorityTone`, `marked`, …) | `RowItems.kt` / `SearchRowViews.kt` helpers |
-| `Cover/CoverPhoto.swift`, `Cover/CoverViews.swift`, `Cover/CoverImages.swift` | `cover/CoverPaint.kt`, `cover/RowCover.kt`, `cover/CoverImages.kt` |
+| `Cover/CoverColor.swift`, `Cover/CoverImages.swift` | `cover/CoverPaint.kt` (`coverColor`), `cover/CoverImages.kt` |
 
 ## Undo surface (`CommandHost.swift`, `UndoSurface.swift`)
 
@@ -78,7 +78,7 @@ Tests: `TaskDropZonesTests`.
   places the checkbox (the sidebar row's depth + 1).
 - `marked` takes TPModel's UTF-16 `MatchRange`s and sets `inlinePresentationIntent = .stronglyEmphasized` (bold; Android
   uses SemiBold): `AttributedString` has no weight attribute SwiftUI's `Text` reads alone.
-- Covers are shown, not picked (spec §2). `CoverImages` (main actor) dedups loads per URL, decodes off the main actor
+- Covers are shown, not picked (spec §2), and never on a row (list covers spec §4.6, owner 2026-12-22). `CoverImages` (main actor) dedups loads per URL, decodes off the main actor
   (`byPreparingForDisplay`) and keeps decoded images in an `NSCache` by pixel cost; the shell provides one through
   `\.coverImages` (nil: the stored colour only — tests and previews); it is the one loader of the app (the editor's
   strip uses it too). A failed fetch is reported (`cover.load`) unless it is the network being unreachable or a

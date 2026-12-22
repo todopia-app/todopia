@@ -1,5 +1,5 @@
-// List covers spec §4.4–4.6 on the Tasks screen: a list's own cover on its row, never repeated on the rows of the tasks
-// that inherit it; a task's own cover on its row; the list menu's cover entries. Structure, not pixels.
+// List covers spec §4.4–4.6 on the Tasks screen: no row shows a cover, a list's or a task's (owner 2026-12-22); the list
+// menu's cover entries. Structure, not pixels.
 package com.todopia.feature.tasks
 
 import androidx.compose.foundation.layout.Box
@@ -15,7 +15,6 @@ import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.performClick
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import com.todopia.appponents.cover.CoverRef
-import com.todopia.model.settings.SidebarCoversChoice
 import com.todopia.ui.theme.DopeTheme
 import com.todopia.ui.theme.ThemeChoice
 import kotlin.test.Test
@@ -38,12 +37,12 @@ class TasksCoversTest {
 
     private fun cover(ref: String) = TaskCover(source = CoverSource.COVER_SOURCE_UNSPLASH, ref = ref, color = "#336699")
 
-    private fun show(look: SidebarCoversChoice = SidebarCoversChoice.PHOTO) {
+    private fun show() {
         val lists = TasksPreviewData.lists.map { if (it.id == "home") it.copy(cover = cover(listRef)) else it }
         val tasks = TasksPreviewData.tasks.map { if (it.id == "t-review") it.copy(cover = cover(ownRef)) else it }
         val snapshot = TasksPreviewData.snapshot(
             TasksPreviewData.reader(lists, tasks),
-            TasksPreviewData.prefs().copy(sidebarCovers = look)
+            TasksPreviewData.prefs()
         )
         val planner = mutableStateOf(snapshot)
         rule.setContent {
@@ -55,19 +54,10 @@ class TasksCoversTest {
     private fun row(ref: String) = rule.onAllNodes(SemanticsMatcher.expectValue(CoverRef, ref))
 
     @Test
-    fun aListsOwnCoverIsOnItsRowNotOnItsTasksRows() {
-        show(SidebarCoversChoice.PHOTO)
-        // One list row (Home) carries the list's cover; its tasks inherit it on the calendar, not here.
-        assertEquals(1, row(listRef).fetchSemanticsNodes().size)
-        // A task's own cover is on its row.
-        assertEquals(1, row(ownRef).fetchSemanticsNodes().size)
-    }
-
-    @Test
-    fun theThumbnailLookMarksTheSameRows() {
-        show(SidebarCoversChoice.THUMBNAIL)
-        assertEquals(1, row(listRef).fetchSemanticsNodes().size)
-        assertEquals(1, row(ownRef).fetchSemanticsNodes().size)
+    fun noRowShowsACover() {
+        show()
+        assertEquals(0, row(listRef).fetchSemanticsNodes().size)
+        assertEquals(0, row(ownRef).fetchSemanticsNodes().size)
     }
 
     @Test

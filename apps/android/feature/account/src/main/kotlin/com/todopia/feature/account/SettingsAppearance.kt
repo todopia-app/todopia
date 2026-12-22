@@ -134,13 +134,7 @@ internal fun AppearanceSection(
         RowDivider()
         AppIconRow(prefs, launcherIcon, appIcons, enabled, setLauncherIcon)
     }
-    SettingsGroup(null) {
-        if (language.available) {
-            LanguageRow(language, setLanguage)
-            RowDivider()
-        }
-        SidebarCoversRow(prefs, runner, enabled)
-    }
+    if (language.available) SettingsGroup(null) { LanguageRow(language, setLanguage) }
 }
 
 @Composable

@@ -1,7 +1,7 @@
 // Port of the builders of web/src/lib/model/settings.ts. They mirror `server/internal/planner/settings` (bounds) and
 // `server/internal/sync/entity/user_settings.go` (mask paths `week_start, time_format, default_duration_min, title_case,
 // hide_completed, completion_sound, highlight_weekends, celebrations_off, day_progress_today_only, motto,
-// motto_hidden, hide_notes, hide_completed_subtasks, theme, theme_light, theme_dark, cursor_size, sidebar_covers,
+// motto_hidden, hide_notes, hide_completed_subtasks, theme, theme_light, theme_dark, cursor_size,
 // app_icon, night_hidden, night_start_min, night_end_min`, and
 // M5c's `timezone, default_reminders_timed, default_reminders_all_day`; the row is created by the server and only
 // updated by clients) and leave `client_mut_id` empty for the command runner. Each setter is one UPDATE of the
@@ -169,10 +169,6 @@ fun setCursorSize(s: UserSettings, choice: CursorSizeChoice): Mutation? =
 /** Null when unchanged. A row with no stored value reads Plastic, yet choosing Plastic still writes it. */
 fun setAppIcon(s: UserSettings, choice: AppIconChoice): Mutation? =
     if (s.app_icon == choice.pb) null else update(s, UserSettings(app_icon = choice.pb), "app_icon")
-
-/** Null when unchanged. A row with no stored value reads Photo, yet choosing Photo still writes it (the web's). */
-fun setSidebarCovers(s: UserSettings, choice: SidebarCoversChoice): Mutation? =
-    if (s.sidebar_covers == choice.pb) null else update(s, UserSettings(sidebar_covers = choice.pb), "sidebar_covers")
 
 /** A theme id as the server accepts it: 1-32 characters of a-z, 0-9 and - (no catalog check). */
 fun isThemeIdSyntax(id: String): Boolean =

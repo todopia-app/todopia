@@ -69,7 +69,6 @@ object Commands {
         SettingsCommands.completionSound,
         SettingsCommands.cursorSize,
         SettingsCommands.appIcon,
-        SettingsCommands.sidebarCovers,
         SettingsCommands.celebrations,
         SettingsCommands.weeklyReport,
         SettingsCommands.motto,

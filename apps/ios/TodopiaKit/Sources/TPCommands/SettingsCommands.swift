@@ -92,9 +92,6 @@ public enum SettingsCommands {
     /// the Standard brand mark. The shell applies it (`AppIcons`); iOS shows its own alert on the change.
     public static let appIcon = preference("settings.appIcon", "App icon", set: setAppIcon)
 
-    /// List covers: how a cover shows on a row of the Tasks screen (a photo behind it, or a thumbnail beside it).
-    public static let sidebarCovers = preference("settings.sidebarCovers", "Sidebar covers", set: setSidebarCovers)
-
     /// The gamification switch (the row stores `celebrations_off`).
     public static let celebrations = preference("settings.celebrations", "Celebrations", set: setCelebrations)
 

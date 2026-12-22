@@ -201,10 +201,7 @@ public final class TasksModel {
             repeats: repeats(task),
             attachments: hasAttachments(task.descriptionMd),
             subtasks: p.celebrations ? subtaskProgress(reader, task.id) : nil,
-            schedule: label.map { formatSchedule($0, .localized, hour12: p.hour12, locale: context.environment().locale) },
-            // Only the task's own cover: an inherited list cover is not repeated on its rows (list covers spec §1).
-            cover: coverPhoto(ownCover(task), .card),
-            coverLook: RowCoverLook(p.sidebarCovers)
+            schedule: label.map { formatSchedule($0, .localized, hour12: p.hour12, locale: context.environment().locale) }
         )
     }
 
@@ -213,8 +210,7 @@ public final class TasksModel {
         let list = reader.lists[row.id]
         return ListRowModel(
             id: row.id, name: list?.name ?? "", count: row.openCount, hue: row.hue.listHue, depth: row.depth,
-            collapsed: row.collapsed, cover: list.flatMap { $0.hasCover ? coverPhoto($0.cover, .card) : nil },
-            coverLook: RowCoverLook(prefs.sidebarCovers)
+            collapsed: row.collapsed
         )
     }
 

@@ -10,7 +10,6 @@ import java.util.Locale
 import todopia.sync.v1.AppIcon
 import todopia.sync.v1.CompletionSound
 import todopia.sync.v1.CursorSize
-import todopia.sync.v1.SidebarCovers
 import todopia.sync.v1.TimeFormat
 import todopia.sync.v1.UserSettings
 
@@ -40,12 +39,6 @@ enum class AppIconChoice(val pb: AppIcon) {
     PLASTIC(AppIcon.APP_ICON_PLASTIC),
     REALISTIC(AppIcon.APP_ICON_REALISTIC),
     STANDARD(AppIcon.APP_ICON_STANDARD)
-}
-
-/** The row's `sidebar_covers` as a choice (list covers spec §4.5): how a cover shows on a list or task row. */
-enum class SidebarCoversChoice(val pb: SidebarCovers) {
-    PHOTO(SidebarCovers.SIDEBAR_COVERS_PHOTO),
-    THUMBNAIL(SidebarCovers.SIDEBAR_COVERS_THUMBNAIL)
 }
 
 /** The three synced theme values, raw ("" = Match system / Default); an unknown id reads as Default in the UI. */
@@ -84,8 +77,6 @@ data class Preferences(
     val theme: ThemeChoice,
     /** How big a theme's own pointer shows; medium by default (a web-only setting, synced). */
     val cursorSize: CursorSizeChoice,
-    /** How a cover shows on a row of the Tasks screen (the web's sidebar); Photo by default. */
-    val sidebarCovers: SidebarCoversChoice = SidebarCoversChoice.PHOTO,
     /**
      * Hide the closed subtasks under an open parent on the Tasks screen (owner 2026-11-24); off by default, so a
      * parent's progress shows in its subtree.
@@ -175,14 +166,6 @@ fun preferences(s: UserSettings?, locale: Locale): Preferences = Preferences(
     hideNotes = s?.hide_notes ?: false,
     theme = ThemeChoice(s?.theme.orEmpty(), s?.theme_light.orEmpty(), s?.theme_dark.orEmpty()),
     cursorSize = cursorSizeChoice(s),
-    // UNSPECIFIED (and an unknown value) reads as the default, Photo.
-    sidebarCovers = if (s?.sidebar_covers ==
-        SidebarCovers.SIDEBAR_COVERS_THUMBNAIL
-    ) {
-        SidebarCoversChoice.THUMBNAIL
-    } else {
-        SidebarCoversChoice.PHOTO
-    },
     hideCompletedSubtasks = s?.hide_completed_subtasks ?: false,
     appIcon = appIconChoice(s),
     night = nightOf(s),

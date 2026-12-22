@@ -1096,7 +1096,6 @@
           sourceId={gestures.sourceId}
           sources={gestures.groupSources}
           liftedId={gestures.lifted}
-          thumbnails={prefs.sidebarCovers === "thumbnail"}
           {shownLanes}
           {usedLanes}
           shifts={headerShifts}
@@ -1104,7 +1103,7 @@
         />
       {/snippet}
       {#snippet headerOverlay(range)}
-        {#if gestures.ghost}<Ghost ghost={gestures.ghost} zone={cal.zone} hour12={prefs.hour12} thumbnails={prefs.sidebarCovers === "thumbnail"} {range} {createHue} header={cal.header} />{/if}
+        {#if gestures.ghost}<Ghost ghost={gestures.ghost} zone={cal.zone} hour12={prefs.hour12} {range} {createHue} header={cal.header} />{/if}
         {#if gestures.group && groupGhost()}{@const G = groupGhost()!}<G view={gestures.group} header />{/if}
         {#if draft && DraftView}
           <DraftView schedule={draft.schedule} bind:title={draft.title} zone={cal.zone} hour12={prefs.hour12} {range} header={cal.header} moving={gestures.draftMoving} hue={createHue} onsubmit={submitDraft} oncancel={clearDraft} onleave={leaveDraft} />
@@ -1116,7 +1115,7 @@
         <NowLine minute={cal.nowMin} kind="week" away={todayAway} axis={a} />
       {/snippet}
       {#snippet bodyOverlay(a)}
-        {#if gestures.ghost}<Ghost ghost={gestures.ghost} zone={cal.zone} hour12={prefs.hour12} thumbnails={prefs.sidebarCovers === "thumbnail"} {createHue} />{/if}
+        {#if gestures.ghost}<Ghost ghost={gestures.ghost} zone={cal.zone} hour12={prefs.hour12} {createHue} />{/if}
         {#if gestures.group && groupGhost()}{@const G = groupGhost()!}<G view={gestures.group} />{/if}
         {#if draft && DraftView}
           <DraftView schedule={draft.schedule} bind:title={draft.title} zone={cal.zone} hour12={prefs.hour12} moving={gestures.draftMoving} hue={createHue} axis={a} onsubmit={submitDraft} oncancel={clearDraft} onleave={leaveDraft} />
@@ -1143,7 +1142,6 @@
           sources={gestures.groupSources}
           liftedId={gestures.lifted}
           rings={prefs.celebrations}
-          thumbnails={prefs.sidebarCovers === "thumbnail"}
           axis={a}
         >
           {#snippet marks()}{#if weather && prefs.weather === "hours"}<weather.Hours hours={weather.store.hours(date.toString())} zone={cal.zone} unit={prefs.temperatureUnit} pxPerMin={v.pxPerMin} axis={a} />{/if}{/snippet}

@@ -16,7 +16,7 @@
 <script lang="ts">
   import type { Snippet } from "svelte";
   import type { Commands } from "../../commands";
-  import { preferences, type CursorSizeChoice, type MascotLightingChoice, type SidebarCoversChoice } from "../../model/settings";
+  import { preferences, type CursorSizeChoice, type MascotLightingChoice } from "../../model/settings";
   import type { SyncEngine } from "../../sync";
   import { Segmented, type ThemeChoice } from "../../ui";
   import { themeIconId } from "../../ui/themes/catalog";
@@ -29,8 +29,8 @@
 
   // The Appearance section of the settings screen (themes spec): landing-style circular theme swatches,
   // app icon cards (Minimal & Realistic on Light/Dark, plus Standard on custom themes), the 2-column mascot
-  // showcase handed in by `app`, the cursor (Off / Small / Medium / Big) and covers (Photo / Thumbnail),
-  // each with an integrated live preview from the preloaded `AppearancePreviews` chunk.
+  // showcase handed in by `app`, the cursor (Off / Small / Medium / Big)
+  // with a live preview from the preloaded `AppearancePreviews` chunk.
   let {
     commands,
     engine,
@@ -69,17 +69,12 @@
   const hasThemeIcon = $derived(themeIconId(iconTheme) !== "default");
   const visibleIcons = $derived(hasThemeIcon ? ICONS : ICONS.filter((o) => o.value !== "standard"));
   const shownAppIcon = $derived<AppIconStyle>(!hasThemeIcon && appIcon === "standard" ? "plastic" : appIcon);
-  const covers = $derived(preferences(engine, userId).sidebarCovers);
   const mascot = $derived(preferences(engine, userId).mascot);
   const mascotSounds = $derived(preferences(engine, userId).mascotSounds);
   const lighting = $derived(preferences(engine, userId).mascotLighting);
   const LIGHTINGS: { value: MascotLightingChoice; label: string }[] = [
     { value: "classic", label: "Classic" },
     { value: "soft", label: "Soft" },
-  ];
-  const COVERS: { value: SidebarCoversChoice; label: string }[] = [
-    { value: "photo", label: "Photo" },
-    { value: "thumbnail", label: "Thumbnail" },
   ];
 
   // The theme tiles' mascots come alive while Mascot is on, from their own lazy chunk; their pictures until then.
@@ -166,22 +161,7 @@
         />
       </Row>
       {#await loadPreviews() then { default: Previews }}
-        <Previews kind="cursor" {size} {choice} {systemDark} />
-      {/await}
-    </div>
-  </Group>
-  <Group label="Covers" disabled={!loaded}>
-    <div class="with-preview">
-      <Row label="Show covers as" hint="How covers appear in the sidebar and on the calendar.">
-        <Segmented
-          label="Show covers as"
-          value={covers}
-          options={COVERS.map((o) => ({ ...o, title: commands.title("settings.sidebarCovers", { covers: o.value }) }))}
-          onselect={(v) => commands.run("settings.sidebarCovers", { covers: v })}
-        />
-      </Row>
-      {#await loadPreviews() then { default: Previews }}
-        <Previews kind="covers" {covers} />
+        <Previews {size} {choice} {systemDark} />
       {/await}
     </div>
   </Group>
