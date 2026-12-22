@@ -64,7 +64,7 @@ const keydown = (page: Page, key: string, code: string) =>
     [key, code] as const,
   );
 
-test("a press on a row selects it and x completes it, with no focus needed", async ({ browser }) => {
+test("a press on a row selects it and x completes it, with no focus needed", { tag: "@smoke" }, async ({ browser }) => {
   const { page } = await signedInPage(browser);
   await createTasksIn(page, "Inbox", ["Alpha", "Beta", "Gamma"]);
   await blur(page);

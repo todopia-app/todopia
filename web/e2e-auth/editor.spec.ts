@@ -20,7 +20,7 @@ const checklist = (editor: Locator) =>
       items.map((li) => ({ text: li.querySelector("div")?.textContent ?? "", checked: li.getAttribute("data-checked") === "true" })),
     );
 
-test("text typed in the description and left within the 1 s pause survives a reload (engine hide hook, ADR 0010)", async ({ browser }) => {
+test("text typed in the description and left within the 1 s pause survives a reload (engine hide hook, ADR 0010)", { tag: "@smoke" }, async ({ browser }) => {
   const { page } = await signedInPage(browser);
   await createTasksIn(page, "Inbox", ["Gift"]);
   await taskRow(page, "Gift").getByRole("button", { name: "Gift", exact: true }).click();

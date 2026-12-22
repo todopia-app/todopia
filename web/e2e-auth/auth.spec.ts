@@ -34,7 +34,7 @@ async function signIn(page: Page, email: string, password: string) {
   await page.getByRole("button", { name: "Sign in", exact: true }).click();
 }
 
-test("sign up, reload, change the password, sign out, sign in with the new one", async ({ page }) => {
+test("sign up, reload, change the password, sign out, sign in with the new one", { tag: "@smoke" }, async ({ page }) => {
   const email = uniqueEmail("life");
 
   await test.step("sign up with the emailed code", async () => {

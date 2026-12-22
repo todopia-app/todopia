@@ -34,7 +34,7 @@ async function letGo(page: Page) {
   await page.keyboard.press("j");
 }
 
-test("tasks: reorder in a list, move into a list and onto a collapsed one; the drop swallows its click; ⌘Z restores", async ({
+test("tasks: reorder in a list, move into a list and onto a collapsed one; the drop swallows its click; ⌘Z restores", { tag: "@smoke" }, async ({
   browser,
 }) => {
   const { page } = await signedInPage(browser);

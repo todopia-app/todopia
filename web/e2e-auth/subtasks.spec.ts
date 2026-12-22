@@ -103,7 +103,7 @@ test("a collapsed branch stays collapsed after a reload", async ({ browser }) =>
   await page.context().close();
 });
 
-test("completing a parent completes its open subtasks; one ⌘Z reopens all of them", async ({ browser }) => {
+test("completing a parent completes its open subtasks; one ⌘Z reopens all of them", { tag: "@smoke" }, async ({ browser }) => {
   const { page } = await signedInPage(browser);
   const mod = await modKey(page);
   await createTasksIn(page, "Inbox", ["Parent"]);

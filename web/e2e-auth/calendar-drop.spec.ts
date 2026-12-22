@@ -56,7 +56,7 @@ async function expectCard(page: Page, date: string, title: string, minute: numbe
   await expect.poll(() => c.evaluate((el) => (el as HTMLElement).style.getPropertyValue("--dur-min")), { timeout: 10_000 }).toBe(String(dur));
 }
 
-test("a sidebar task dropped on the grid is a one-hour card at the slot under the pointer; on the header an all-day bar; one ⌘Z each", async ({ browser }) => {
+test("a sidebar task dropped on the grid is a one-hour card at the slot under the pointer; on the header an all-day bar; one ⌘Z each", { tag: "@smoke" }, async ({ browser }) => {
   const { page } = await signedInPage(browser);
   await createTasksIn(page, "Inbox", ["Alpha", "Beta"]);
   await expect(taskRow(page, "Beta")).toBeVisible();

@@ -65,7 +65,7 @@ async function secondPage(page: Page): Promise<Page> {
   return second;
 }
 
-test("a card moves to another day and time and resizes by its top and bottom edges; one ⌘Z per gesture; a second device sees each", async ({ browser }) => {
+test("a card moves to another day and time and resizes by its top and bottom edges; one ⌘Z per gesture; a second device sees each", { tag: "@smoke" }, async ({ browser }) => {
   const { page, workspaceId } = await signedInPage(browser);
   const left = (await leftDate(page))!;
   await createTimedTasks(page, workspaceId, [{ date: addDays(left, 1), minute: 600, dur: 60 }], "Call");
@@ -216,7 +216,7 @@ test("moving the open task's card keeps the compact editor where it was (P19): t
   await page.context().close();
 });
 
-test("drawing on an empty slot and naming it creates a task on the calendar; a click on a header cell makes an all-day one; one ⌘Z each", async ({ browser }) => {
+test("drawing on an empty slot and naming it creates a task on the calendar; a click on a header cell makes an all-day one; one ⌘Z each", { tag: "@smoke" }, async ({ browser }) => {
   const { page } = await signedInPage(browser);
   const left = (await leftDate(page))!;
   await prepare(page);

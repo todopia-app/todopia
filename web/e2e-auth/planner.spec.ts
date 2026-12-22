@@ -22,7 +22,7 @@ async function create(page: Page, ...titles: string[]) {
 /** Moves focus to the page itself, where single-key and `mod` shortcuts apply. */
 const blur = (page: Page) => page.evaluate(() => (document.activeElement as HTMLElement | null)?.blur());
 
-test("c, type, Enter creates tasks in typing order; ⌘Z in the empty field undoes the last create", async ({ browser }) => {
+test("c, type, Enter creates tasks in typing order; ⌘Z in the empty field undoes the last create", { tag: "@smoke" }, async ({ browser }) => {
   const { page } = await signedInPage(browser);
   const mod = await modKey(page);
 
@@ -93,7 +93,7 @@ test("delete from the row's button; the notice's Undo brings it back", async ({ 
   await page.context().close();
 });
 
-test("⌘Z / ⇧⌘Z across rename, complete and delete", async ({ browser }) => {
+test("⌘Z / ⇧⌘Z across rename, complete and delete", { tag: "@smoke" }, async ({ browser }) => {
   const { page } = await signedInPage(browser);
   const mod = await modKey(page);
   await create(page, "Alpha", "Other");
@@ -128,7 +128,7 @@ test("⌘Z / ⇧⌘Z across rename, complete and delete", async ({ browser }) =>
   await page.context().close();
 });
 
-test("tasks reach a second tab (sync) and survive a reload without the server (IndexedDB)", async ({ browser }) => {
+test("tasks reach a second tab (sync) and survive a reload without the server (IndexedDB)", { tag: "@smoke" }, async ({ browser }) => {
   const { page } = await signedInPage(browser);
   await create(page, "First", "Second");
   await expect(page.locator('[data-sync="synced"]')).toBeAttached();
@@ -149,7 +149,7 @@ test("tasks reach a second tab (sync) and survive a reload without the server (I
   await page.context().close();
 });
 
-test("offline: a task created right before an immediate reload survives it (hide-time persistence)", async ({ browser }) => {
+test("offline: a task created right before an immediate reload survives it (hide-time persistence)", { tag: "@smoke" }, async ({ browser }) => {
   const { page } = await signedInPage(browser);
   // Nothing reaches the server from here on: after the reload the task can only come from IndexedDB.
   await holdSync(page);
