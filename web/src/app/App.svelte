@@ -1,6 +1,7 @@
 <script lang="ts">
   import { createAuthClient } from "../lib/auth";
   import { createAccount, createAccountEngine } from "../lib/model/account.svelte";
+  import { leaveSplash } from "../lib/surf/splash";
   import { loadAuth, loadedAuth } from "./auth-chunk";
   import { remember } from "./connect-intent";
   import { firstData } from "./first-data";
@@ -38,6 +39,11 @@
     if (account.status !== "signedOut") return;
     const route = parseRoute(location.pathname);
     if (route.name === "connect") remember(route.request);
+  });
+  // The sign-in paths paint the surf's picture before the app (`app/index.html`): it goes when no sign-in screen comes (a
+  // session the device did not know of, a failed load). The screens let it go themselves.
+  $effect(() => {
+    if (account.status === "signedIn" || failed) leaveSplash();
   });
   $effect(() => {
     if (account.status !== "signedOut" || screens) return;

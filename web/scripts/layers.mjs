@@ -13,6 +13,7 @@ export const LAYERS = {
   assistants: 2,
   calendars: 2,
   mascot: 2,
+  surf: 2,
   weather: 2,
   billing: 2,
   stats: 2,

@@ -115,6 +115,19 @@ describe("buildForbiddenRules", () => {
     }
   });
 
+  it("surf (rank 2, the sign-in screens' game) may import only core, and the auth feature and the app may import it", () => {
+    expect(LAYERS.surf).toBe(2);
+    const rules = buildForbiddenRules(LAYERS);
+    const surf = new RegExp(rules.find((r) => r.name === "surf-not-upward")!.to.path!);
+    for (const other of ["sync", "auth", "ui", "mascot", "model", "commands", "widgets", "features/auth"]) {
+      expect(surf.test(`src/lib/${other}/x.ts`), other).toBe(true);
+    }
+    expect(surf.test("src/lib/core/id.ts")).toBe(false);
+    for (const name of ["features-not-upward", "app-not-upward"]) {
+      expect(new RegExp(rules.find((r) => r.name === name)?.to.path ?? "^$").test("src/lib/surf/splash.ts"), name).toBe(false);
+    }
+  });
+
   it("mascot (rank 2, the 3D theme mascot) may import only core, and the app and the landing may import it", () => {
     expect(LAYERS.mascot).toBe(2);
     const rules = buildForbiddenRules(LAYERS) as unknown as Rule[];

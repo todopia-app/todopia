@@ -17,10 +17,10 @@
 	}
 
 	# Production's policy (deploy/Caddyfile) with the instance's own host for the sync socket and no outside
-	# storage origin: attachments are served from this origin (below), which has its own policy. The sha256 is the
-	# theme boot script of web/app/index.html; web/src/app/theme-boot.test.ts checks it in both Caddyfiles.
+	# storage origin: attachments are served from this origin (below), which has its own policy. The sha256s are
+	# the two inline scripts of web/app/index.html; web/src/app/theme-boot.test.ts checks them in both Caddyfiles.
 	@app not path /todopia-files/*
-	header @app Content-Security-Policy "default-src 'self'; script-src 'self' 'sha256-oYrrq90DVyy28dMBLgU0qCsPtZWuW1G+rkMD6GH0ztY='; img-src 'self' https://images.unsplash.com blob: data:; media-src 'self' blob:; connect-src 'self' wss://{host} ws://{host}; frame-ancestors 'none'; base-uri 'self'; object-src 'none'; form-action 'self'"
+	header @app Content-Security-Policy "default-src 'self'; script-src 'self' 'sha256-oYrrq90DVyy28dMBLgU0qCsPtZWuW1G+rkMD6GH0ztY=' 'sha256-Vpn5PcMozyTZIbJqmjb2AbGJnLhMRLCqSDaWZKrYnLE='; img-src 'self' https://images.unsplash.com blob: data:; media-src 'self' blob:; connect-src 'self' wss://{host} ws://{host}; frame-ancestors 'none'; base-uri 'self'; object-src 'none'; form-action 'self'"
 
 	root * /srv/web
 

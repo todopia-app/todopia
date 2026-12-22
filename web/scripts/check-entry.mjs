@@ -7,7 +7,7 @@
 // the `search` worker chunk (`lib/search/worker.ts`), and the palette, the cheat sheet and the fuzzy
 // matcher only through the lazy `palette` chunk (`app/palette-chunk.ts`), the settings screen only through
 // the lazy `settings` chunk (`app/settings-chunk.ts`), the sign-in screens only through the lazy `auth`
-// chunk (`app/auth-chunk.ts`), the trash panel only through the lazy `trash` chunk (`app/trash-chunk.ts`), the goal page only through the lazy `goals` chunk (`app/goal-chunk.ts`, goals spec §8), the welcome tour only through the lazy `onboarding` chunk (`app/onboarding-chunk.ts`), the task editor only through the lazy `task-editor` (its date panel through its own chunk under it)
+// chunk (`app/auth-chunk.ts`) and their game only through the lazy `surf` chunk (`features/auth/SurfStage.svelte`), the trash panel only through the lazy `trash` chunk (`app/trash-chunk.ts`), the goal page only through the lazy `goals` chunk (`app/goal-chunk.ts`, goals spec §8), the welcome tour only through the lazy `onboarding` chunk (`app/onboarding-chunk.ts`), the task editor only through the lazy `task-editor` (its date panel through its own chunk under it)
 // chunk (`app/task-editor-chunk.ts`), the list picker only through the lazy `list-picker` chunk
 // (`app/list-picker-chunk.ts`), the cover picker, its strip controls and the photos client only through
 // the lazy `cover-picker` chunk (`app/cover-picker-chunk.ts`), the push client (M5c R15) and the notifications
@@ -89,6 +89,11 @@ export function settingsSources(/** @type {string[]} */ sources) {
 /** The sign-in screens' modules (`features/auth/`) among a sourcemap's `sources`. */
 export function authSources(/** @type {string[]} */ sources) {
   return sources.filter((s) => /src\/lib\/features\/auth\//.test(s));
+}
+
+/** The sign-in screens' game (`lib/surf/`) among a sourcemap's `sources`; the app keeps only `splash.ts`, which lets the page's picture go. */
+export function surfSources(/** @type {string[]} */ sources) {
+  return sources.filter((s) => /src\/lib\/surf\/(?!splash\.ts$)/.test(s));
 }
 
 /** The welcome tour's modules (`features/onboarding/`, onboarding spec) among a sourcemap's `sources`. */
@@ -352,6 +357,7 @@ export function entryProblems(maps) {
       ...paletteSources(sources).map((s) => `${name}: palette module in the entry chunk: ${s}`),
       ...settingsSources(sources).map((s) => `${name}: settings module in the entry chunk: ${s}`),
       ...authSources(sources).map((s) => `${name}: auth module in the entry chunk: ${s}`),
+      ...surfSources(sources).map((s) => `${name}: surf module in the entry chunk: ${s}`),
       ...trashSources(sources).map((s) => `${name}: trash module in the entry chunk: ${s}`),
       ...goalsSources(sources).map((s) => `${name}: goal page module in the entry chunk: ${s}`),
       ...onboardingSources(sources).map((s) => `${name}: welcome tour module in the entry chunk: ${s}`),

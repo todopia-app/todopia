@@ -1,0 +1,29 @@
+# ADR 0092 — A game beside the sign-in form
+
+- **Status:** Accepted (owner, 2026-12-22: "Встраивай"). Amends the M1b spec §6 (the signed-out screens), and the `app
+  shell`, `auth` and `mascot` budgets in `web/.size-limit.json`.
+
+## Context
+
+The signed-out screens were a card on an empty page, and on a slow line a black page before it: two seconds at 4 Mbit/s. The
+owner asked for something that holds the eye, and chose a surfing game from sketches of five.
+
+## Decision
+
+- **Beside the form, never instead of it.** From 60 rem the surf has the left, the form a quiet panel of 32 rem on the
+  right, without a card or lines. Below that the form's card stays as it was and nothing of the surf is fetched.
+- **The picture comes first.** An inline script on the sign-in paths paints a blurred thumbnail with the HTML itself; the
+  sharp picture follows with its water moving; the game takes over at that frame. The stylesheets move below it, so they
+  hold back only the app. A device that knows its account sees none of it.
+- **The game is lazy** (`surf`, 37.5 KB, and the mascot's three.js), loaded when the page is idle. A machine without a real
+  GPU, with reduced motion or data saving keeps the picture. The rest get the quality they can draw.
+- **A layer of its own** (`lib/surf`, rank 2), its words in `features/auth`.
+- **CSP:** the script is allowed by its sha256 beside the theme boot's; its styles go through the CSSOM, so `style-src`
+  stays `'self'`.
+- **No leaderboard.** The best score stays on the device. A shared table needs a server part and its own spec.
+
+## Consequences
+
+The budgets: `auth` 6 → 6.5 KB, `mascot` 162 → 163.5 KB (more of three.js is used), `app shell` 210.75 → 211 KB (letting
+the splash go, 0.2 KB). The game is not a command: signed out there is no registry. A real weak laptop was not at hand: the
+levels were tuned on an M5 by drawing each frame up to 30 times.
