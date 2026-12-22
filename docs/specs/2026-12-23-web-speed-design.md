@@ -19,6 +19,10 @@ The production build in Chromium on the GPU of a fanless M-series laptop, the ma
 | the mascot's start | 58 ms in one block, soon after the first frame | waiting for the graphics driver to compile shaders | no block |
 | the shell's script | 217 KB on the wire | compressed on the fly at a low level; the wire schema in base64 | 175 KB |
 
+The openings are the time from the HTML to the first painted screen. `make perf` on the finished branch, processor time only:
+zoom 38.8 → 17.8 ms a frame, the week's opening 274 → 246 ms, everything else the same (scroll, jump, drop, letter,
+completion, search, 10 000 tasks).
+
 Typing, searching, scrolling and dropping a card were within a frame already and are left alone. What is left of a zoom
 frame is the browser's own layout and paint of 550 cards; the app's script is 0.3 ms of it.
 
