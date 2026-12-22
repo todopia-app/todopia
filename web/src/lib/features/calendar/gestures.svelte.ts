@@ -1,4 +1,4 @@
-import { isApplePlatform, selecting, type Commands, type SelectionItem } from "../../commands";
+import { isApplePlatform, selecting, type SelectionItem } from "../../commands";
 import { uuidv7 } from "../../core/id";
 import { epochDayOfIso } from "../../core/time";
 import { itemKey } from "../../model/calendar";
@@ -10,31 +10,27 @@ import {
   propose,
   proposeGroup,
   type GestureCtx,
-  type GridPoint,
   type GroupMember,
   type HeaderRow,
   type Point,
-  type CreatePress,
   type Press,
   type Proposal,
 } from "../../model/calendar-gesture";
 import type { DragItem, DragMember } from "../../model/drop";
 import { createGesture, TOUCH_HOLD_MS, type GestureOutput } from "../../model/gesture";
-import { clampHeaderLanes } from "../../model/calendar-view";
-import type { TaskCover } from "../../core/pb/todopia/sync/v1/entities_pb";
-import { hueOf, type Hue } from "../../model/list";
-import { currentOccurrence, isOccurrence, occurrenceTask, seriesOf, type Series } from "../../model/repeat";
-import { sameSchedule, scheduleOf, wallOf, type Schedule } from "../../model/schedule";
-import type { Preferences } from "../../model/settings";
+import { hueOf } from "../../model/list";
+import { currentOccurrence, isOccurrence, occurrenceTask, seriesOf } from "../../model/repeat";
+import { scheduleOf, wallOf, type Schedule } from "../../model/schedule";
 import { isClosed, isNote, isWontDo } from "../../model/task";
 import { isIdentity, NIGHT_HOLD_DELAY_MS, NIGHT_HOLD_MS, pieceOf, yAt, type TimeAxis } from "../../model/time-axis";
-import type { SyncEngine, Task } from "../../sync";
-import { swallowNextClick, type DropZone, type DropZones } from "../../widgets";
-import type { BandEnv, BandHit, BandSession, BandView, Box } from "./band";
+import type { Task } from "../../sync";
+import { swallowNextClick, type DropZone } from "../../widgets";
+import type { BandEnv, BandSession, BandView } from "./band";
 import { loadBand, loadedBand } from "./band-chunk";
-import { HEADER_PAD, LANE_PX, lookOf, type CalendarHeader, type PriorityTone } from "./calendar-state.svelte";
+import { HEADER_PAD, LANE_PX, lookOf } from "./calendar-state.svelte";
 import { loadedDraft } from "./draft-chunk";
-import type RibbonComponent from "./Ribbon.svelte";
+import { FLOAT_W, grabOf, gridOf, itemAt, keptGeo, lanesAt, NO_GESTURE_SELECTOR, onStrip, type Place, pointFor, pressAt, samePoint, sameShown } from "./gesture-press";
+import type { BorderSession, Face, GestureController, GestureOptions, GhostState, GroupDrag, GroupView, PressedItem, RibbonApi, Session, SessionBase, Shown, TaskSession } from "./gesture-types";
 import type { RibbonPoint } from "./Ribbon.svelte";
 
 // The calendar's gesture controller (M3b spec §5.2): the DOM half of a calendar gesture. One
@@ -126,370 +122,8 @@ import type { RibbonPoint } from "./Ribbon.svelte";
 // does (its ghost's strip part is drawn compressed). A press on a strip is no draw until the pointer leaves it (then it
 // draws from the edge it left by), or the night opens under it.
 
-/** What a calendar gesture uses of the ribbon (M3b §5.5): it never reads `scrollLeft`, `colW` or `--px-per-min` itself. */
-export type RibbonApi = Pick<RibbonComponent, "hold" | "pointAt" | "autoScroll" | "geometry" | "scroller" | "previewHeader" | "showAxis">;
-
-/** A proposal the ghost can draw. */
-export type Shown = Exclude<Proposal, { kind: "none" }>;
-
-export interface GhostState {
-  /** The current proposal, or the last allowed one while the current is `none`. */
-  proposal: Shown;
-  /** False while the current proposal is `none` (drawn as "not allowed"; a drop does nothing). */
-  allowed: boolean;
-  hue: Hue;
-  /** The task's priority tone (the checkbox's border, as the card's), none for a create or no priority. */
-  tone?: PriorityTone;
-  /** The task's cover and whether it is a series, drawn as its card draws them. */
-  cover?: TaskCover;
-  repeats?: boolean;
-  /** A closed task's mark, drawn as its card draws it: the check (done) or the ✕ (won't do). */
-  mark?: "check" | "cross";
-  /** The task's title ("" for a create). */
-  title: string;
-  /** The ribbon's geometry this frame (the same object while nothing in it changed, so the ghost glides only within one): the moving ghost is placed by `transform` in px from it (ruling R4), a minute's y on the axis shown. */
-  geo: { origin: number; colW: number; pxPerMin: number; axis: TimeAxis };
-  /** A sidebar set's size over the drop zone (≥ 2: the ghost's badge), else undefined. */
-  count?: number;
-}
-
-/** How a dragged task's ghost looks: its card's look, read when the drag starts. */
-type Face = Pick<GhostState, "hue" | "title" | "tone" | "cover" | "repeats" | "mark">;
-
-/**
- * A group drag as drawn: the visible members' boxes measured at its start — `cards` in px of the body
- * overlay, `bars` of the header overlay — and the offset in px that moves each overlay's boxes now
- * (`dx` / `dy` for the cards, `barDx` for the bars; a re-anchoring or a window change is in them).
- */
-export interface GroupView {
-  cards: readonly Box[];
-  bars: readonly Box[];
-  dx: number;
-  dy: number;
-  barDx: number;
-  allowed: boolean;
-  /**
-   * The visible members' ghosts by key, each its card at the schedule it would land on: one map while the offset and the
-   * geometry (`geo`) stay as they are.
-   */
-  ghosts: ReadonlyMap<string, GhostState>;
-  geo: GhostState["geo"];
-  /**
-   * A collapsed night at the measure or now (spec 2026-11-30 §3.2): the cards are placed per member on the axis shown
-   * (`axis`, `pxPerMin`, the offset's `minutes`) from their wall minutes (`spans`, by key, with the box's own insets
-   * from its minutes' y), and `dy` is not applied; undefined on the identity (one uniform `dy`, today's path).
-   */
-  night?: { axis: TimeAxis; pxPerMin: number; minutes: number; spans: ReadonlyMap<string, CardSpan> };
-}
-
-/** A group member's card as measured: its wall minutes, and its box's top and bottom less their y on the axis it was measured on. */
-export interface CardSpan {
-  start: number;
-  end: number;
-  top: number;
-  bottom: number;
-}
-
-export interface GestureController {
-  /** The current ghost while gesturing (undefined otherwise); `Ghost.svelte` renders it. */
-  readonly ghost: GhostState | undefined;
-  /** The item key of the card or bar that is the gesture's source (dimmed in place; none while copying). */
-  readonly sourceId: string | undefined;
-  /** The lifted item's key (touch, §5.3): its card or bar is raised with handles, and a new touch on it drags without a hold. */
-  readonly lifted: string | undefined;
-  /** The rubber band while it draws (multi-selection §6.2): its box in px of the scroller's box and the item keys under it. */
-  readonly band: BandView | undefined;
-  /** A group drag's ghosts (multi-selection §6.1): the visible members' boxes and the offset that moves them, or undefined. */
-  readonly group: GroupView | undefined;
-  /** The item keys of a group drag's members (dimmed in place), empty otherwise and while copying. */
-  readonly groupSources: ReadonlySet<string>;
-  /** A ⌥-drag copies (the scroller's `--cursor-copy`). */
-  readonly copying: boolean;
-  /**
-   * The collapsed night's piece a gesture's pointer rests on while the hold that opens it counts (`NIGHT_HOLD_MS`), else
-   * undefined (spec 2026-11-30 §5, owner 2026-11-30): `NightStrip` draws that strip's fill. The open itself is the
-   * controller's timer, so it happens whether or not the night chunk has landed.
-   */
-  readonly nightHold: number | undefined;
-  /** Called with a create's schedule on its drop, or on a click on an empty slot or header cell: `Calendar` opens its draft. */
-  ondraft?: (schedule: Schedule) => void;
-  /** Called with the draft's new schedule when a drag of the draft drops: `Calendar` moves it there, its title kept. */
-  ondraftmove?: (schedule: Schedule) => void;
-  /** The open draft is being dragged (it dims in place; the calendar shows `cursor: grabbing`). */
-  readonly draftMoving: boolean;
-  /** The calendar's drop zone for the sidebar's drag (`widgets/drag` `DropZones`): `Calendar` registers it. */
-  readonly zone: DropZone<DragItem>;
-  /** The task's floating row copy while a body move is over another feature's zone that wants the source's ghost (viewport px, top-left). */
-  readonly floating: { x: number; y: number; width: number; id: string } | undefined;
-  /** Ends a gesture (or a pending press) without a drop. */
-  cancel(): void;
-  /** Lowers the lifted card or bar, if any (`Calendar`: a view change, its task leaving the calendar). */
-  lower(): void;
-  /** `cancel()`, and presses are ignored from now on. */
-  dispose(): void;
-}
-
-export interface GestureOptions {
-  ribbon(): RibbonApi | undefined;
-  engine: SyncEngine;
-  commands: Commands;
-  /** The device zone (the grid's wall clock). */
-  zone(): string;
-  prefs(): Preferences;
-  /** An editor (popover or dialog) is open (ruling R1): a click that began while it was open only closes it. */
-  editorOpen(): boolean;
-  /** The header's layout as drawn (header order, ADR 0021: a bar's drop places are the bars of its start group). */
-  header(): CalendarHeader;
-  /** The most lanes the header needs now (its lanes in use and a free one): a border drag stops there. */
-  headerMaxLanes(): number;
-  /** A rubber band released over items: the items it crossed (`Calendar` adds them to the selection). */
-  onband?(hits: readonly BandHit[]): void;
-  /** The selected set (≥ 2 items) and its item keys, or undefined: a drag of a member's body moves them all (§6.1). */
-  group?(): { items: readonly SelectionItem[]; keys: ReadonlySet<string> } | undefined;
-  /** The app's drop-zone registry (the calendar's own zone is in it): a body move hands the task to another feature's zone. */
-  zones?: DropZones<DragItem>;
-  /** The open draft, if any: a mouse or pen drag of its body moves it (UI state: no command, no undo step). */
-  draft?(): { schedule: Schedule; title: string } | undefined;
-  /** Opens or collapses the night (`CalendarView.setNightOpen`, transient): a gesture's hold to open, and its collapse at the end. */
-  setNightOpen?(open: boolean): void;
-}
-
-/**
- * A press that starts in one of these never starts a gesture: their own click wins (the checkbox,
- * the corner's toggle; ruling R3).
- */
-const NO_GESTURE_SELECTOR = "input, label, [role=checkbox], button[data-no-gesture]";
-
 const NONE: Proposal = { kind: "none" };
 const NO_KEYS: ReadonlySet<string> = new Set();
-
-/** What every gesture session has: the pointer, the scroller, the hold and the teardown. */
-interface SessionBase {
-  pointerId: number;
-  scroller: HTMLElement;
-  /** An editor was open at this press's `pointerdown`. */
-  editorOpen: boolean;
-  /** A touch press. */
-  touch: boolean;
-  /** A pen press: never a group drag (the app selection holds a pen press and collapses the set on its release). */
-  pen?: boolean;
-  /** A touch press that waits for the hold (not on the lifted card or the header's border); its timer. */
-  hold: boolean;
-  timer: ReturnType<typeof setTimeout> | undefined;
-  /** Where the press went down (client px): the drag's first movement is measured from it. */
-  downX: number;
-  downY: number;
-  /** The latest pointer position (client px); ⌥ held (pointer events and `Alt` keys); ⌘ / Ctrl held at the last pointer event (the one-minute step). */
-  x: number;
-  y: number;
-  alt: boolean;
-  fine?: boolean;
-  frame: number;
-  /** The ribbon's hold, released at the end. */
-  release: (() => void) | undefined;
-  /**
-   * A mouse or pen drag lost the scroller's capture: the button may have gone up with no
-   * `pointerup` (Chrome does this: the owner's logs) or still be down. Meanwhile the drag is
-   * frozen (no auto-scroll, no new point: the drop is at the last point shown), and the next
-   * pointer event of any kind decides (`unseenRelease`).
-   */
-  lost: boolean;
-  cleanups: (() => void)[];
-}
-
-/** The calendar item a press is on (M5b): its key, and a due-mode series' occurrence, `virtual` for a later one. */
-interface PressedItem {
-  key: string;
-  occ?: string;
-  virtual: boolean;
-}
-
-/** A press on a card, bar or empty space: a move, resize or create. */
-interface TaskSession extends SessionBase {
-  kind: "task";
-  press: Press;
-  /** The card or bar pressed (undefined for empty space and for a sidebar task). */
-  item: PressedItem | undefined;
-  /** A virtual occurrence's task, made once per state of its series (`seriesOf` is memoized). */
-  occTask: { series: Series; task: Task | undefined } | undefined;
-  /** `task.setSchedule`'s session for this gesture (its own undo step). */
-  session: string;
-  /**
-   * The press began on a lifted card's or bar's handle (`[data-handle]`): a resize however the
-   * finger first moves (`directed` is for the 6 px mouse zones only).
-   */
-  handle: boolean;
-  /** The inputs of the last proposal (it is recomputed only when one changes). */
-  point: Point | undefined;
-  task: Task | undefined;
-  snap: boolean;
-  copy?: boolean;
-  look: Face;
-  /** The last allowed proposal (what the ghost draws). */
-  shown: Shown | undefined;
-  allowed: boolean;
-  /** A group drag (decided at the drag's start), else undefined. */
-  group: GroupDrag | undefined;
-  /** A selected set dragged from the sidebar over the drop zone (`DragItem.group`): scheduled together at the slot, no header place. */
-  set?: readonly DragMember[];
-  /** The set's live members at the drag's entry (the ghost's badge when ≥ 2). */
-  count?: number;
-  /** Where the press grabbed the floating row copy (px from its top-left), for a card or bar. */
-  grab: { dx: number; dy: number };
-  /** Another feature's zone the pointer is over (calendar-to-sidebar spec), and the item it was handed. */
-  away: DropZone<DragItem> | undefined;
-  off: DragItem | undefined;
-  /** The axis the last proposal was made on (a hold to open changes it under a still pointer). */
-  axis?: TimeAxis;
-  /** The pointer's last minute off the collapsed strips (`GestureCtx.nightFrom`). */
-  nightFrom?: number;
-  /** The hold-to-open timer while the pointer rests on a strip. */
-  nightTimer?: ReturnType<typeof setTimeout>;
-  /** Delays showing `nightHold` until the pointer actually rests on a strip, so passing through to the header never flashes it. */
-  nightVisualTimer?: ReturnType<typeof setTimeout>;
-  /** This gesture's hold opened the night (it collapses again when the gesture ends), and the minute to anchor that at. */
-  autoNight?: boolean;
-  nightAnchor?: number;
-  /** Space held mid-create (macOS's screenshot rectangle): the press and the point proposed from when it went down. */
-  space?: { base: CreatePress; from: Point };
-}
-
-/** A group drag's state: the set at its start, the press, the grabbed member, the members' minute bounds, the last allowed offset, the boxes and the geometry they were measured at. */
-interface GroupDrag {
-  items: readonly SelectionItem[];
-  press: Extract<Press, { kind: "card" | "bar" }>;
-  grabbed: GroupMember;
-  members: GroupMember[];
-  /** The members' item keys (the dimmed sources). */
-  keys: ReadonlySet<string>;
-  bounds: readonly [number, number];
-  offset: { days: number; minutes: number };
-  /** The last offset checked against every member (`groupMoves`, "days minutes"; "" before the first), and whether all of them take it. */
-  tried: string;
-  ok: boolean;
-  cards: Box[];
-  bars: Box[];
-  /** The boxes' members as drawn, and what they were drawn for ("" before the measure). */
-  faces: Map<string, Face>;
-  ghosts: ReadonlyMap<string, GhostState>;
-  drawn: string;
-  geo: GhostState["geo"] | undefined;
-  origin: number;
-  from: number;
-  /** The cards' wall minutes and insets (`CardSpan`), and the axis they were measured on. */
-  spans: Map<string, CardSpan>;
-  measured: TimeAxis | undefined;
-}
-
-/** The geometry as ghosts keep it: `was` itself while nothing in it changed, so a ghost glides only within one. */
-function keptGeo(was: GhostState["geo"] | undefined, g: GhostState["geo"]): GhostState["geo"] {
-  if (was && was.origin === g.origin && was.colW === g.colW && was.pxPerMin === g.pxPerMin && was.axis === g.axis) return was;
-  return { origin: g.origin, colW: g.colW, pxPerMin: g.pxPerMin, axis: g.axis };
-}
-
-/** The floating row copy's width (px): a sidebar row's, about. */
-const FLOAT_W = 280;
-
-
-/**
- * A drag of the header's bottom border (M3b §5.6, ruling P1): controller-local, not a `Press`.
- * The pointer's y, from where it went down, moves the border in whole lanes.
- */
-interface BorderSession extends SessionBase {
-  kind: "border";
-  /** The header's visible height at the press (expanded included), px. */
-  startPx: number;
-  /** The pointer's y at the press. */
-  downY: number;
-  /** The lanes shown now, or undefined while the height is the starting one. */
-  lanes: number | undefined;
-  /** The most lanes it can show (`headerMaxLanes()` at the press): a taller header would only add empty lanes. */
-  maxLanes: number;
-}
-
-type Session = TaskSession | BorderSession;
-
-const samePoint = (a: Point, b: Point): boolean =>
-  a.area === b.area && a.day === b.day && (a.area === "header" ? a.y === (b as typeof a).y : a.minute === (b as GridPoint).minute);
-
-type Place = Extract<Shown, { kind: "change" }>["place"];
-const samePlace = (a: Place, b: Place): boolean =>
-  a === b ||
-  (a !== undefined &&
-    b !== undefined &&
-    a.day === b.day &&
-    a.after === b.after &&
-    a.y === b.y &&
-    a.shifts.length === b.shifts.length &&
-    a.shifts.every((s, i) => s.key === b.shifts[i]!.key && s.dy === b.shifts[i]!.dy));
-
-const sameShown = (a: Shown, b: Shown): boolean =>
-  a.kind === b.kind &&
-  (a.kind === "draft" || (a.id === (b as typeof a).id && samePlace(a.place, (b as typeof a).place))) &&
-  sameSchedule(a.schedule, b.schedule);
-
-/**
- * The lanes a border drag shows with the pointer at `y`: whole lanes from the starting height
- * (clamped to 1–`maxLanes`), or undefined while that is the starting count (the drop then does nothing).
- */
-function lanesAt(b: BorderSession, y: number): number | undefined {
-  const start = Math.round((b.startPx - HEADER_PAD) / LANE_PX);
-  const lanes = Math.min(Math.max(b.maxLanes, start), clampHeaderLanes(Math.round(start + (y - b.downY) / LANE_PX)));
-  return lanes === start ? undefined : lanes;
-}
-
-/** A ribbon point as a grid point: the header is minute 0 of its day; `outside` is its nearest grid point (ruling T4-1). */
-const gridOf = (p: RibbonPoint): GridPoint =>
-  p.area === "header" ? { area: "grid", day: p.day, minute: 0 } : { area: "grid", day: p.day, minute: p.minute };
-
-/**
- * The pointer as `propose` takes it for this press. A slot create and a card's top / bottom
- * resize stay in the grid: over the header the pointer is minute 0 of that day (ruling T2-4,
- * clamped at 00:00). A card or bar body keeps the header (that is how the kind changes).
- */
-function pointFor(press: Press, p: RibbonPoint): Point {
-  const gridOnly = press.kind === "slot" || (press.kind === "card" && press.part !== "body");
-  if (p.area === "header" && !gridOnly) return { area: "header", day: p.day };
-  return gridOf(p);
-}
-
-/** The calendar item a card or bar press is on: `data-key` on its root, `data-occurrence` on its button. */
-function itemAt(target: Element): PressedItem | undefined {
-  const root = target.closest<HTMLElement>("[data-task-item]");
-  const button = root?.querySelector<HTMLElement>("[data-task-id]");
-  const key = root?.dataset.key;
-  if (!button || key === undefined) return undefined;
-  const occ = button.dataset.occurrence;
-  return { key, occ, virtual: key !== button.dataset.taskId };
-}
-
-/** Where a press grabbed its card or bar, as the floating row copy keeps it (inside the copy's width, near its top). */
-function grabOf(target: Element, e: PointerEvent): { dx: number; dy: number } {
-  const r = target.closest("[data-task-item]")?.getBoundingClientRect();
-  const clamp = (v: number, lo: number, hi: number) => Math.min(Math.max(v, lo), hi);
-  return r ? { dx: clamp(e.clientX - r.left, 12, FLOAT_W - 12), dy: clamp(e.clientY - r.top, 8, 20) } : { dx: 12, dy: 12 };
-}
-
-/** A press on a collapsed night's strip (an empty slot whose point is on it, `nightPiece`). */
-const onStrip = (p: Press): p is Extract<Press, { kind: "slot" }> => p.kind === "slot" && p.at.nightPiece !== undefined;
-
-/** The press under a `pointerdown` target at ribbon point `p`, or undefined when nothing there is a gesture source. */
-function pressAt(target: Element, p: RibbonPoint): Press | undefined {
-  const item = target.closest("[data-task-item]");
-  if (item) {
-    // The checkbox's surroundings belong to the card, not to the slot under it.
-    const id = target.closest<HTMLElement>("[data-task-id]")?.dataset.taskId;
-    if (!id) return undefined;
-    const part = target.closest<HTMLElement>("[data-part]")?.dataset.part;
-    if (item.closest("[data-header-box]")) {
-      return { kind: "bar", id, part: part === "start" || part === "end" ? part : "body", at: { area: "header", day: p.day } };
-    }
-    return { kind: "card", id, part: part === "top" || part === "bottom" ? part : "body", at: gridOf(p) };
-  }
-  if (target.closest("[data-header-box]")) return { kind: "headerCell", at: { area: "header", day: p.day } };
-  if (p.area === "grid" && target.closest("[data-date]")) return { kind: "slot", at: p };
-  return undefined;
-}
 
 export function createGestures(o: GestureOptions): GestureController & { attach(scroller: HTMLElement): () => void } {
   const gesture = createGesture();

@@ -8,7 +8,7 @@ import { IDENTITY } from "../../model/time-axis";
 import { indexedEngine, mountCalendar, reactiveView, timed, today, ZONE } from "../../../../test/calendar-harness";
 import { externalCalendar, externalEvent } from "../../../../test/sync-fixtures";
 import Draft from "./Draft.svelte";
-import type { GhostState } from "./gestures.svelte";
+import type { GhostState } from "./gesture-types";
 import Ghost from "./Ghost.svelte";
 
 // Where a card's title line and checkbox sit at every height: 5 px from the card's top, or centred on a card too short

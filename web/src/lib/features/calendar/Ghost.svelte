@@ -42,7 +42,7 @@
   import { isIdentity, yAt } from "../../model/time-axis";
   import { Checkbox, Icon } from "../../ui";
   import { freeLane, LANE_PX, type CalendarHeader } from "./calendar-state.svelte";
-  import type { GhostState } from "./gestures.svelte";
+  import type { GhostState } from "./gesture-types";
   import CardTime from "./CardTime.svelte";
   import type { DayRange } from "./Ribbon.svelte";
 

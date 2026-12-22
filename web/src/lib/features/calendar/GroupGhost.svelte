@@ -2,7 +2,7 @@
   import { yAt } from "../../model/time-axis";
   import type { Box } from "./band";
   import Ghost from "./Ghost.svelte";
-  import type { GroupView } from "./gestures.svelte";
+  import type { GroupView } from "./gesture-types";
   import type { DayRange } from "./Ribbon.svelte";
 
   // The ghosts of a group drag (multi-selection spec §6.1), in the band chunk: every visible member drawn as a lone
