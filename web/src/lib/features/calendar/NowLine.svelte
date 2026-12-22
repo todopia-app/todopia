@@ -5,9 +5,10 @@
   // `week`, the same line very faint across every day while today is on screen (owner 2026-12-20, as Apple Calendar:
   // one element in the ribbon's underlay, so every card lies over it; `away`, today off screen, fades it out),
   // `edge`, the line's dot again in the hour gutter while today is the first day on screen (the gutter lies over the
-  // columns and would cut the dot's left half),
-  // `label`, a compact current-time pill in the hour gutter while today is on screen, or `dot`, at
-  // the gutter's edge when today is off screen. Placed in % of the day (the ribbon's positioning
+  // columns and would cut the dot's left half) and, smaller, `dot` while today is off screen: one element that shrinks
+  // and grows between the two (`away`: today further in, whose line shows the dot itself),
+  // `label`, a compact current-time pill in the hour gutter while today is on screen (`away` fades it out, as the hours
+  // it hid fade in: `Calendar`'s `.near-now`). Placed in % of the day (the ribbon's positioning
   // contract), so a zoom moves it without a re-render; `minute` changes once a minute.
   let { minute, kind, label, away = false, axis = IDENTITY }: { minute: number; kind: "line" | "week" | "edge" | "dot" | "label"; label?: string; away?: boolean; axis?: TimeAxis } = $props();
 
@@ -50,11 +51,29 @@
       transition: none;
     }
   }
+  /* The gutter's marks: what leaves goes first, what comes follows. */
+  @media (prefers-reduced-motion: no-preference) {
+    .label,
+    .dot {
+      transition:
+        opacity 320ms var(--ease-out) 120ms,
+        scale 320ms var(--ease-out);
+    }
+    .label.away,
+    .edge.away {
+      transition: opacity 180ms ease-in;
+    }
+    /* At once: it takes over from the line's own dot as that one meets the gutter. */
+    .edge:not(.away) {
+      transition: scale 320ms var(--ease-out);
+    }
+  }
   .line {
     background: color-mix(in oklch, var(--brand-line) 62%, transparent);
   }
   .line::before,
-  .edge {
+  .edge,
+  .dot {
     width: 8px;
     height: 8px;
     border-radius: var(--radius-full);
@@ -69,9 +88,13 @@
     content: "";
   }
   /* The same place, from the gutter's right edge (the first day's box starts there). */
-  .edge {
+  .edge,
+  .dot {
     right: -4.5px;
     margin-top: -4px;
+  }
+  .dot {
+    scale: 0.625;
   }
   .label {
     right: var(--space-2);
@@ -85,13 +108,5 @@
     line-height: 1.15;
     white-space: nowrap;
     transform: translateY(-50%);
-  }
-  .dot {
-    right: -2.5px;
-    width: 5px;
-    height: 5px;
-    margin-top: -2.5px;
-    border-radius: var(--radius-full);
-    background: var(--brand-line);
   }
 </style>

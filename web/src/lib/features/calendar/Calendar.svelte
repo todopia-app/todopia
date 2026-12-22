@@ -1170,11 +1170,10 @@
             onpreview={(r) => (nightPreview = r)}
           />
         {/if}
-        {#if todayAway}
-          <NowLine minute={cal.nowMin} kind="dot" axis={a} />
-        {:else if !gestures.ghost && !draft}
-          <NowLine minute={cal.nowMin} kind="label" label={formatTime(cal.nowMin, prefs.hour12)} axis={a} />
-          {#if cal.today === left}<NowLine minute={cal.nowMin} kind="edge" axis={a} />{/if}
+        <!-- Kept while today is off screen, so the time and the hours it hid cross-fade (owner 2026-12-22) and the dot shrinks. -->
+        {#if todayAway || (!gestures.ghost && !draft)}
+          <NowLine minute={cal.nowMin} kind="label" label={formatTime(cal.nowMin, prefs.hour12)} away={todayAway} axis={a} />
+          <NowLine minute={cal.nowMin} kind={todayAway ? "dot" : "edge"} away={!todayAway && cal.today !== left} axis={a} />
         {/if}
         {#if gestures.ghost || draft}
           {@const Marks = loadedDraft()?.GutterMarks}
@@ -1681,13 +1680,22 @@
     white-space: nowrap;
     transform: translateY(-50%);
   }
-  /* Hide an hour label that would collide with the current-time pill. */
-  .hour.near-now {
-    visibility: hidden;
-  }
   /* An hour inside the open night (owner 2026-11-30): fainter than the day's. */
   .hour[data-night] {
     opacity: var(--night-hour-opacity);
+  }
+  /* An hour label that would collide with the current time gives way to it: what leaves goes first and what comes follows
+     (`NowLine`'s `.label` with the same timing), so the two never lie over each other (owner 2026-12-22: it jumped). */
+  .hour.near-now {
+    opacity: 0;
+  }
+  @media (prefers-reduced-motion: no-preference) {
+    .hour {
+      transition: opacity 320ms var(--ease-out) 120ms;
+    }
+    .hour.near-now {
+      transition: opacity 180ms ease-in;
+    }
   }
   /* A collapsed night (the ribbon's `.body.night`, spec 2026-11-30 §3.2): `place(h·60)` as a card's top. */
   :global(.night) .hour {
