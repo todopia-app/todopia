@@ -417,7 +417,7 @@ func run(ctx context.Context, getenv func(string) string, stdout io.Writer) erro
 			Auth: &authapi.Deps{
 				Account: accounts, Providers: newProviders(cfg), Limits: limits,
 				PublicOrigin: cfg.PublicOrigin, Secure: secure, Log: logger,
-				Attachments: store != nil, Calendars: cfg.CalendarProviders(), StorageQuota: cfg.StorageQuotaBytes, StoragePaidQuota: cfg.StorageQuotaPaidBytes,
+				Attachments: store != nil, Calendars: cfg.CalendarProviders(), Trial: cfg.Billing != nil, StorageQuota: cfg.StorageQuotaBytes, StoragePaidQuota: cfg.StorageQuotaPaidBytes,
 				NativeRedirect: cfg.NativeRedirect,
 			},
 			// Always mounted: without keys /api/push/key answers 404 push_disabled.

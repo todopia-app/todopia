@@ -54,20 +54,20 @@ test("a signed-out visitor sees sign-in", async ({ page }) => {
   await page.route("**/api/auth/me", (r) => r.fulfill({ status: 401, json: { error: "unauthenticated" } }));
   await page.route("**/api/auth/providers", (r) => r.fulfill({ json: { providers: [] } }));
   await page.goto("/app/");
-  await expect(page.getByRole("heading", { name: "Sign in" })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Welcome back" })).toBeVisible();
   await expect(page.locator("[data-testid=shell]")).toHaveCount(0);
 });
 
-test("the sign-in card is centred with a gutter on a narrow screen", async ({ page }) => {
+test("the sign-in form is centred with a gutter on a narrow screen", async ({ page }) => {
   await page.setViewportSize({ width: 500, height: 800 });
   await page.route("**/api/auth/me", (r) => r.fulfill({ status: 401, json: { error: "unauthenticated" } }));
   await page.route("**/api/auth/providers", (r) => r.fulfill({ json: { providers: [] } }));
   await page.goto("/app/");
-  await expect(page.getByRole("heading", { name: "Sign in" })).toBeVisible();
-  const card = (await page.getByTestId("auth").boundingBox())!;
+  await expect(page.getByRole("heading", { name: "Welcome back" })).toBeVisible();
+  const form = (await page.getByTestId("auth").boundingBox())!;
   const width = await page.evaluate(() => document.documentElement.clientWidth);
-  const left = card.x;
-  const right = width - (card.x + card.width);
+  const left = form.x;
+  const right = width - (form.x + form.width);
   expect(Math.abs(left - right)).toBeLessThanOrEqual(1);
   expect(left).toBeGreaterThanOrEqual(16);
 });

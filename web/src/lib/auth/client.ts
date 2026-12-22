@@ -11,6 +11,14 @@ export interface Me {
   calendars: string[];
 }
 
+/** What the signed-out screens can offer. JSON `providers` and `trial`. */
+export interface SignInWays {
+  /** The configured providers. */
+  names: ProviderName[];
+  /** A new account starts with the cloud's free trial; false on a self-hosted (or an older) server. */
+  trial: boolean;
+}
+
 /** Every error code of spec §5.2 (plus the router's two), and `network` for a failed `fetch`. */
 const SERVER_ERROR_CODES = [
   "invalid_request",
@@ -58,14 +66,13 @@ export interface AuthClientOptions {
 export interface AuthClient {
   /** `signal` aborts the request (the result is then `{ code: "network" }`). */
   me(signal?: AbortSignal): Promise<Result<Me>>;
-  providers(): Promise<Result<ProviderName[]>>;
+  providers(): Promise<Result<SignInWays>>;
   /** Sends a verification code to the email. */
   signUp(email: string, password: string): Promise<Result<void>>;
   /**
-   * `extra.source` is the optional "how did you hear about us" line (blank is left out); `extra.attribution` is stored
-   * with the account this creates (`{}` or none: `direct`).
+   * `attribution` is stored with the account this creates (`{}` or none: `direct`).
    */
-  verifySignUp(email: string, code: string, extra?: { source?: string; attribution?: Attribution }): Promise<Result<Me>>;
+  verifySignUp(email: string, code: string, extra?: { attribution?: Attribution }): Promise<Result<Me>>;
   signIn(email: string, password: string): Promise<Result<Me>>;
   /** Sends a reset code to the email (always succeeds for a well-formed email). */
   requestReset(email: string): Promise<Result<void>>;
@@ -80,12 +87,11 @@ export interface AuthClient {
   /** `signal` aborts the request (the result is then `{ code: "network" }`). */
   confirmDelete(code: string, signal?: AbortSignal): Promise<Result<void>>;
   /**
-   * URL to navigate the whole page to; the server answers with a redirect to the provider. `extra.source` is the
-   * sign-up's "how did you hear about us" line (sent only with text); `extra.plan` the landing's `?plan=` (billing spec
-   * §5.5), which the server hands back as `/app?plan=` after a sign-in so the checkout opens. A sign-up's attribution
+   * URL to navigate the whole page to; the server answers with a redirect to the provider. `extra.plan` is
+   * the landing's `?plan=` (billing spec §5.5), which the server hands back as `/app?plan=` after a sign-in so the checkout opens. A sign-up's attribution
    * goes in its query (`stats.withTouch`): the server keeps it for the account this sign-in may create.
    */
-  oauthStartUrl(provider: ProviderName, intent: OAuthIntent, extra?: { source?: string; plan?: string }): string;
+  oauthStartUrl(provider: ProviderName, intent: OAuthIntent, extra?: { plan?: string }): string;
 }
 
 const ERROR_CODES: ReadonlySet<string> = new Set(SERVER_ERROR_CODES);
@@ -150,22 +156,18 @@ export function createAuthClient(o: AuthClientOptions = {}): AuthClient {
     const quota = typeof j.storage_quota === "number" ? j.storage_quota : 0;
     return { user: j.user, workspaceId: j.workspaceId, attachments: j.attachments === true, storageQuota: quota, calendars: Array.isArray(j.calendars) ? j.calendars.filter((c) => typeof c === "string") : ["google"] };
   };
-  const asProviders = (json: unknown): ProviderName[] => {
-    const list = (json as { providers: ProviderName[] }).providers;
-    if (!Array.isArray(list)) throw new Error("bad providers");
-    return list;
+  const asWays = (json: unknown): SignInWays => {
+    const { providers, trial } = json as { providers: ProviderName[]; trial?: unknown };
+    if (!Array.isArray(providers)) throw new Error("bad providers");
+    return { names: providers, trial: trial === true };
   };
 
   return {
     me: (signal) => call("GET", "/me", undefined, asMe, signal),
-    providers: () => call("GET", "/providers", undefined, asProviders),
+    providers: () => call("GET", "/providers", undefined, asWays),
     signUp: (email, password) => call("POST", "/signup", { email, password }, undefined),
     // JSON drops an undefined `attribution`.
-    verifySignUp: (email, code, extra) => {
-      const text = extra?.source?.trim();
-      const body = { email, code, attribution: extra?.attribution };
-      return call("POST", "/signup/verify", text ? { ...body, source: text } : body, asMe);
-    },
+    verifySignUp: (email, code, extra) => call("POST", "/signup/verify", { email, code, attribution: extra?.attribution }, asMe),
     signIn: (email, password) => call("POST", "/signin", { email, password }, asMe),
     requestReset: (email) => call("POST", "/reset", { email }, undefined),
     confirmReset: (email, code, password) =>
@@ -177,11 +179,9 @@ export function createAuthClient(o: AuthClientOptions = {}): AuthClient {
     requestDelete: () => call("POST", "/delete", undefined, undefined),
     confirmDelete: (code, signal) => call("POST", "/delete/confirm", { code }, undefined, signal),
     oauthStartUrl: (provider, intent, extra) => {
-      const text = extra?.source?.trim();
       const plan = extra?.plan;
       return (
         `${base}/api/auth/oauth/${encodeURIComponent(provider)}/start?intent=${intent}` +
-        (text ? `&source=${encodeURIComponent(text)}` : "") +
         (plan ? `&plan=${encodeURIComponent(plan)}` : "")
       );
     },

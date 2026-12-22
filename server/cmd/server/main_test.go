@@ -161,7 +161,7 @@ func TestServerStartsWithoutDB(t *testing.T) {
 	}
 	body, _ = io.ReadAll(resp.Body)
 	_ = resp.Body.Close()
-	if resp.StatusCode != http.StatusOK || strings.TrimSpace(string(body)) != `{"providers":["github"]}` {
+	if resp.StatusCode != http.StatusOK || strings.TrimSpace(string(body)) != `{"providers":["github"],"trial":false}` {
 		t.Fatalf("/api/auth/providers = %d %s", resp.StatusCode, body)
 	}
 

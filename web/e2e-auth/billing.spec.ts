@@ -147,14 +147,14 @@ test.describe("billing on", () => {
     const page = await context.newPage();
     // The plan survives a switch between sign-in and sign-up.
     await page.goto("/app/signin?plan=lifetime");
-    await page.getByRole("link", { name: "Create an account" }).click();
+    await page.getByRole("link", { name: "Start free" }).click();
     await expect(page).toHaveURL(/\/app\/signup\?plan=lifetime$/);
     const email = uniqueEmail("billing-signup");
     await page.getByLabel("Email").fill(email);
     await page.getByLabel("Password").fill(PASSWORD);
-    await page.getByRole("button", { name: "Send a code" }).click();
-    await page.getByLabel("Code").fill(await stack.code(email, "Your todopia code"));
     await page.getByRole("button", { name: "Create account" }).click();
+    await page.getByLabel("Code").fill(await stack.code(email, "Your todopia code"));
+    await page.getByRole("button", { name: "Confirm" }).click();
     await expect(page.locator("[data-testid=shell]")).toBeVisible();
     await expect.poll(async () => (await paddleCalls(page))?.opened.length, { timeout: 15_000 }).toBe(1);
     const txn = stack.paddle.transactions.at(-1)!;

@@ -20,7 +20,7 @@ test("a first load requests nothing from another host and Inter loads", async ({
   const requested: string[] = [];
   page.on("request", (req) => requested.push(req.url()));
   await page.goto("/app/");
-  await expect(page.getByRole("heading", { name: "Sign in" })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Welcome back" })).toBeVisible();
   const origin = new URL(page.url()).origin;
   expect(await sansLoadedDisplay(page)).toBe("swap");
   expect(requested.filter((u) => /^https?:/.test(u) && new URL(u).origin !== origin)).toEqual([]);
@@ -42,7 +42,7 @@ test("the first screen renders while the font is still loading", async ({ page }
     await route.continue();
   });
   await page.goto("/app/", { waitUntil: "commit" });
-  await expect(page.getByRole("heading", { name: "Sign in" })).toBeVisible({ timeout: 1000 });
+  await expect(page.getByRole("heading", { name: "Welcome back" })).toBeVisible({ timeout: 1000 });
   // The font was asked for (and is still pending), so the check above proves nothing blocked on it.
   await expect.poll(() => fontRequested).toBe(true);
   // Let go of the pending font request before the page closes (no teardown noise).

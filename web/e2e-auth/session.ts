@@ -640,38 +640,7 @@ export async function openSettings(page: Page, section: string): Promise<void> {
   await page.getByRole("dialog", { name: "Settings" }).getByRole("button", { name: section, exact: true }).click();
 }
 
-export const signInHeading = (page: Page) => page.getByRole("heading", { name: "Sign in" });
-
-/**
- * `app_user.signup_source` of `email` (null when unset), read with psql as test/server-harness does: the
- * harness's container (`TESTDB_CONTAINER`), a psql on PATH, else the postgres image's.
- */
-export function signupSource(email: string): string | null {
-  const url = process.env[DATABASE_URL_ENV];
-  if (!url) throw new Error("global-setup did not run");
-  const sql = `SELECT coalesce(signup_source, '<null>') FROM app_user WHERE lower(email) = lower('${email.replace(/'/g, "''")}')`;
-  const flags = ["-v", "ON_ERROR_STOP=1", "-At", "-c", sql];
-  const container = process.env.TESTDB_CONTAINER;
-  let out: string;
-  if (container) {
-    const u = new URL(url);
-    const user = decodeURIComponent(u.username || "postgres");
-    const db = decodeURIComponent(u.pathname.replace(/^\//, "") || "postgres");
-    out = execFileSync("docker", ["exec", container, "psql", "-U", user, "-d", db, ...flags], { encoding: "utf8" });
-  } else {
-    try {
-      out = execFileSync("psql", [url, ...flags], { encoding: "utf8" });
-    } catch (e) {
-      if ((e as NodeJS.ErrnoException).code !== "ENOENT") throw e;
-      const u = new URL(url);
-      if (["127.0.0.1", "localhost", "[::1]"].includes(u.hostname)) u.hostname = "host.docker.internal";
-      out = execFileSync("docker", ["run", "--rm", "--add-host=host.docker.internal:host-gateway", "postgres:17", "psql", u.toString(), ...flags], { encoding: "utf8" });
-    }
-  }
-  const value = out.trim();
-  if (value === "") throw new Error(`no app_user for ${email}`);
-  return value === "<null>" ? null : value;
-}
+export const signInHeading = (page: Page) => page.getByRole("heading", { name: "Welcome back" });
 
 export const databaseNames = (page: Page) =>
   page.evaluate(async () => (await indexedDB.databases()).map((d) => d.name));

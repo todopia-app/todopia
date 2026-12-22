@@ -7,5 +7,6 @@ export type {
   Me,
   OAuthIntent,
   ProviderName,
+  SignInWays,
   Result,
 } from "./client";

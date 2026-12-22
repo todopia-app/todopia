@@ -44,7 +44,7 @@ describe("SettingsScreen reminders chunk", () => {
       engine,
       refreshMe: () => Promise.resolve({ ok: false, error: { code: "network" } }),
     } as never;
-    const auth = { providers: () => Promise.resolve({ ok: true, value: [] }) } as never;
+    const auth = { providers: () => Promise.resolve({ ok: true, value: { names: [], trial: false } }) } as never;
     const screen = await mount({ account, auth, commands, notifications });
     await screen.getByRole("button", { name: "Reminders" }).click();
     await expect.element(screen.getByRole("heading", { name: "Reminders" })).toBeVisible();
@@ -72,7 +72,7 @@ describe("SettingsScreen import section", () => {
       engine,
       refreshMe: () => Promise.resolve({ ok: false, error: { code: "network" } }),
     } as never;
-    const auth = { providers: () => Promise.resolve({ ok: true, value: [] }) } as never;
+    const auth = { providers: () => Promise.resolve({ ok: true, value: { names: [], trial: false } }) } as never;
     const screen = await mount({ account, auth, commands, notifications });
     await screen.getByRole("button", { name: "Import" }).click();
     await expect.element(screen.getByRole("heading", { name: "Import" })).toBeVisible();
@@ -99,7 +99,7 @@ describe("SettingsScreen storage section", () => {
       engine,
       refreshMe: () => Promise.resolve({ ok: false, error: { code: "network" } }),
     } as never;
-    const auth = { providers: () => Promise.resolve({ ok: true, value: [] }) } as never;
+    const auth = { providers: () => Promise.resolve({ ok: true, value: { names: [], trial: false } }) } as never;
     return mount({ account, auth, commands, notifications });
   }
 
@@ -131,7 +131,7 @@ describe("SettingsScreen assistants section", () => {
     const notifications = fakeNotifications();
     const commands = createCommands(fakeContext(engine, { notifications }), createRegistry(commandDefs));
     const account = { account: { email: "a@b.c", userId: "u1", attachments: false }, engine, refreshMe: () => Promise.resolve({ ok: false, error: { code: "network" } }) } as never;
-    const auth = { providers: () => Promise.resolve({ ok: true, value: [] }) } as never;
+    const auth = { providers: () => Promise.resolve({ ok: true, value: { names: [], trial: false } }) } as never;
     const assistants = createRawSnippet(() => ({ render: () => "<p>the assistants body</p>" }));
     const screen = await mount({ account, auth, commands, notifications, assistants, section: "assistants" });
     const items = [...document.querySelectorAll("nav button")].map((b) => b.textContent?.trim());
@@ -151,7 +151,7 @@ describe("SettingsScreen plan section", () => {
     const notifications = fakeNotifications();
     const commands = createCommands(fakeContext(engine, { notifications }), createRegistry(commandDefs));
     const account = { account: { email: "a@b.c", userId: "u1", attachments: false }, engine, refreshMe: () => Promise.resolve({ ok: false, error: { code: "network" } }) } as never;
-    const auth = { providers: () => Promise.resolve({ ok: true, value: [] }) } as never;
+    const auth = { providers: () => Promise.resolve({ ok: true, value: { names: [], trial: false } }) } as never;
     const plan = createRawSnippet(() => ({ render: () => "<p>the plan body</p>" }));
     return mount({ account, auth, commands, notifications, billing, plan });
   }
@@ -188,7 +188,7 @@ describe("SettingsScreen dialog", () => {
       engine,
       refreshMe: () => Promise.resolve({ ok: false, error: { code: "network" } }),
     } as never;
-    const auth = { providers: () => Promise.resolve({ ok: true, value: [] }) } as never;
+    const auth = { providers: () => Promise.resolve({ ok: true, value: { names: [], trial: false } }) } as never;
     const screen = await mount({ account, auth, commands, notifications });
     return { screen, run };
   }
