@@ -57,6 +57,31 @@ describe("OverlayHost", () => {
     s.screen.unmount();
   });
 
+  it("keeps what is typed while the palette's chunk loads: it becomes the query, and no shortcut runs", async () => {
+    const s = await setup("palette");
+    const seen = vi.fn(); // the shell's own listener, which would run `c`, `t`, … as shortcuts
+    window.addEventListener("keydown", seen);
+    await expect.poll(() => loadPalette.mock.calls.length).toBe(1);
+    await userEvent.keyboard("calx{Backspace}e{Enter}");
+    expect(seen).not.toHaveBeenCalled();
+    resolveLoad(await actualPalette());
+    const field = page.getByRole("combobox", { name: "Search or run a command" });
+    await expect.element(field).toHaveValue("cale");
+    await expect.element(field).toHaveFocus();
+    await userEvent.keyboard("ndar"); // after what was typed, not before it
+    await expect.element(field).toHaveValue("calendar");
+    window.removeEventListener("keydown", seen);
+    s.screen.unmount();
+  });
+
+  it("Esc closes a palette that has not loaded yet", async () => {
+    const s = await setup("palette");
+    await expect.poll(() => loadPalette.mock.calls.length).toBe(1);
+    await userEvent.keyboard("ab{Escape}");
+    expect(s.ui.showOverlay.mock.calls).toEqual([[null]]);
+    s.screen.unmount();
+  });
+
   it("does not load the chunk while no overlay is open", async () => {
     const s = await setup(null);
     await Promise.resolve();

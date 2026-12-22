@@ -13,6 +13,8 @@
   // loaded (also by the idle preload after this mount), an open renders in the same flush. A failed
   // load closes the overlay, so the next `⌘K` (`app.palette` is unavailable while it reads "palette")
   // asks again instead of leaving a dead state, and answers a pending date request `undefined`.
+  // What is typed between `⌘K` and the chunk's arrival is kept (`early`) and becomes the palette's query: the keys
+  // must not reach the shell, where `c`, `t`, … are shortcuts.
   let {
     ui,
     commands,
@@ -64,11 +66,29 @@
       },
     );
   });
+
+  /** Typed while the palette was still loading. */
+  let early = $state("");
+  const waiting = $derived(overlay === "palette" && !palette);
+  $effect(() => {
+    if (!waiting) return;
+    early = "";
+    const type = (e: KeyboardEvent) => {
+      e.stopImmediatePropagation(); // the shell's shortcuts, on the window too
+      if (e.metaKey || e.ctrlKey) return; // the browser's own (reload, a new tab)
+      e.preventDefault();
+      if (e.key === "Escape") close();
+      else if (e.key === "Backspace") early = early.slice(0, -1);
+      else if (e.key.length === 1) early += e.key;
+    };
+    window.addEventListener("keydown", type, true);
+    return () => window.removeEventListener("keydown", type, true);
+  });
 </script>
 
 {#if palette}
   {#if overlay === "palette"}
-    <palette.Palette {commands} {engine} {search} {storage} onclose={close} onshortcuts={() => commands.run("app.shortcuts")} />
+    <palette.Palette {commands} {engine} {search} {storage} initial={early} onclose={close} onshortcuts={() => commands.run("app.shortcuts")} />
   {:else if overlay === "shortcuts"}
     <palette.ShortcutSheet {commands} onclose={close} onpalette={() => commands.run("app.palette")} />
   {/if}

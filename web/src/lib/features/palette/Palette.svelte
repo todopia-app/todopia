@@ -33,6 +33,7 @@
     onclose,
     onshortcuts,
     storage = deviceStorage(),
+    initial = "",
   }: {
     commands: Commands;
     engine: SyncEngine;
@@ -41,6 +42,8 @@
     onshortcuts: () => void;
     /** Where the recent history lives: this device's `localStorage` by default, `null` for none (the live demo, ADR 0042). */
     storage?: Storage | null;
+    /** The query it opens with: what was typed before its chunk had loaded. */
+    initial?: string;
   } = $props();
 
   const uid = $props.id();
@@ -69,7 +72,7 @@
   });
   const info = (id: string) => taskInfo(engine, id);
 
-  let query = $state("");
+  let query = $state(untrack(() => initial));
   let hits = $state.raw<Pick<SearchResult, "open" | "done">>({ open: [], done: [] });
   let seq = 0;
   let active = $state(0);
