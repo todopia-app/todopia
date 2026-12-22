@@ -65,11 +65,13 @@ export async function countWork(page: Page, run: () => Promise<unknown>, { reaso
     w.__work = counters;
   });
   const cdp = await page.context().newCDPSession(page);
-  type Traced = { name: string; ts: number; args: { elementCount?: number; beginData?: { dirtyObjects?: number }; data?: { isMainFrame?: boolean; reason?: string; nodeName?: string; extraData?: string } } };
+  type Traced = { name: string; ts: number; args: { elementCount?: number; beginData?: { frame?: string; dirtyObjects?: number }; data?: { frame?: string; isMainFrame?: boolean; reason?: string; nodeName?: string; extraData?: string } } };
   const traced: Traced[] = [];
   cdp.on("Tracing.dataCollected", ({ value }) => {
     for (const e of value as unknown as Traced[]) if (/^(UpdateLayoutTree|Layout|CommitLoad|StyleRecalcInvalidationTracking|LayoutInvalidationTracking)$/.test(e.name)) traced.push(e);
   });
+  // The trace is the whole browser's: a page another test left open moves its now line every minute, and is not counted.
+  const { frameTree } = await cdp.send("Page.getFrameTree");
   const complete = new Promise<void>((r) => cdp.once("Tracing.tracingComplete", () => r()));
   await cdp.send("Tracing.start", { transferMode: "ReportEvents", traceConfig: { includedCategories: ["devtools.timeline", ...(explained ? ["disabled-by-default-devtools.timeline.invalidationTracking"] : [])], excludedCategories: ["*"] } });
   await run();
@@ -78,12 +80,13 @@ export async function countWork(page: Page, run: () => Promise<unknown>, { reaso
   await complete;
   await cdp.detach();
   // Of a reload the new page counts: the one that goes may be laid out once more on its way.
-  const opened = Math.max(0, ...traced.filter((e) => e.name === "CommitLoad" && e.args.data?.isMainFrame).map((e) => e.ts));
+  const own = traced.filter((e) => (e.args.beginData ?? e.args.data)?.frame === frameTree.frame.id);
+  const opened = Math.max(0, ...own.filter((e) => e.name === "CommitLoad" && e.args.data?.isMainFrame).map((e) => e.ts));
   let restyled = 0;
   let laidOut = 0;
   const frames: string[] = [];
   const reasons = new Map<string, number>();
-  for (const e of traced) {
+  for (const e of own) {
     if (e.ts < opened) continue;
     if (e.name === "UpdateLayoutTree") {
       restyled += e.args.elementCount ?? 0;

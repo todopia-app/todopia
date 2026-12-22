@@ -1,7 +1,7 @@
 import { expect, test, type Page } from "@playwright/test";
 import { countWork, expectWithin } from "../test/work";
 import { routeUnsplashImages } from "./fake-unsplash";
-import { atEight, atRest, loaded, loadedWeek, pressable, scrollDays, still, synced, VIEWPORT, zoom } from "./loaded-week";
+import { atEight, atRest, freshMinute, loaded, loadedWeek, pressable, scrollDays, still, synced, VIEWPORT, zoom } from "./loaded-week";
 import {
   addDays, ageDone, backlogPanel, blur, WORK_COVER, calendar, compactEditor, createAccount, devSeedTasks, leftDate, modClick, modKey, moveTimedTask,
   openAccountPage, openDatePanel, pressKeys, ribbon, seedList, seedTrash, selectedCount, selectedRow, sidebar, trashEntry, trashPanel, trashThroughServer, type TimedSlot,
@@ -256,7 +256,7 @@ test.describe("the sidebar, 10 000 tasks", () => {
     const account = await createAccount();
     workspaceId = account.workspaceId;
     await devSeedTasks(account, 10_000, { backlog: 0.2, cover: WORK_COVER });
-    page = await openAccountPage(browser, account, { context: { viewport: VIEWPORT, reducedMotion: "reduce" }, beforeGoto: async (ctx) => void (await routeUnsplashImages(ctx)) });
+    page = await openAccountPage(browser, account, { context: { viewport: VIEWPORT, reducedMotion: "reduce" }, beforeGoto: (ctx) => ctx.addInitScript(freshMinute).then(() => routeUnsplashImages(ctx)).then(() => {}) });
     await synced(page);
     await loaded(page);
     await expect(sidebar(page).locator("[data-task-id]").first()).toBeVisible();
@@ -295,9 +295,13 @@ test.describe("the sidebar, 10 000 tasks", () => {
     await seedTrash(page, workspaceId, 60);
     await atRest(page);
     await blur(page);
+    // The browser skips the entries off screen (`content-visibility`) until something reads them. A search by role does, and
+    // so does an `expect` that does not hold at once (it reads the page for its message): 24 objects laid out for each entry,
+    // in this count or the next by chance. So the entries are only counted here.
+    const entries = (n: number) => page.waitForFunction((n) => document.querySelectorAll("aside [data-batch]").length === n, n);
     const toggle = (shown: number) => async () => {
       await pressKeys(page, ["g", "t"]);
-      await expect(trashPanel(page).getByRole("listitem")).toHaveCount(shown);
+      await entries(shown);
       await blur(page);
     };
     await hold(page, "g t, 60 entries", toggle(60), toggle(0));
@@ -306,17 +310,18 @@ test.describe("the sidebar, 10 000 tasks", () => {
     const { listId } = await seedList(page, workspaceId, "Big", 100);
     await trashThroughServer(page, workspaceId, [{ kind: "list", id: listId }]);
     await toggle(61)();
-    const big = trashEntry(page, "List “Big”");
+    await trashEntry(page, "List “Big”").getByRole("button", { name: /^Restore / }).focus();
     const restore = await countWork(page, async () => {
-      await big.getByRole("button", { name: /^Restore / }).click();
-      await expect(big).toHaveCount(0);
+      await page.keyboard.press("Enter");
+      await entries(60);
       await atRest(page);
     });
     expectWithin("a list of 100 tasks restored", restore);
+    await trashPanel(page).getByRole("button", { name: "Empty trash", exact: true }).focus();
     const empty = await countWork(page, async () => {
-      await trashPanel(page).getByRole("button", { name: "Empty trash", exact: true }).click();
-      await page.getByRole("dialog", { name: "Empty the trash?" }).getByRole("button", { name: "Empty trash" }).click();
-      await expect(trashPanel(page).getByText("Trash is empty")).toBeVisible();
+      await page.keyboard.press("Enter");
+      await page.getByRole("dialog", { name: "Empty the trash?" }).getByRole("button", { name: "Empty trash" }).press("Enter"); // a click would restyle the page: from the keys to the pointer
+      await entries(0);
       await atRest(page);
     });
     expectWithin("the trash emptied, 60 entries", empty);
@@ -358,7 +363,7 @@ test("a search with 5 000 archived tasks", async ({ browser }) => {
   const account = await createAccount("default");
   await devSeedTasks(account, 10_000, { tags: 20, done: 0.5 });
   expect(ageDone(account.workspaceId, 100)).toBe(5_000); // out of the 90 days a device holds at once
-  const page = await openAccountPage(browser, account, { context: { viewport: VIEWPORT, reducedMotion: "reduce" } });
+  const page = await openAccountPage(browser, account, { context: { viewport: VIEWPORT, reducedMotion: "reduce" }, beforeGoto: (ctx) => ctx.addInitScript(freshMinute).then(() => {}) });
   await synced(page);
   await loaded(page);
   await blur(page);

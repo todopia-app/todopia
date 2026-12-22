@@ -33,7 +33,7 @@
   "a card resized, 40 moves": {"restyled": 36, "laidOut": 200, "elements": 0, "touched": 0, "writes": 0},
   "a resize dropped": {"restyled": 250, "laidOut": 140, "elements": 26, "touched": 130, "writes": 3},
   "focus the search": {"restyled": 22, "laidOut": 25, "elements": 13, "touched": 0, "writes": 0},
-  "a list of 100 tasks restored": {"restyled": 1600, "laidOut": 1200, "elements": 34, "touched": 16, "writes": 103},
+  "a list of 100 tasks restored": {"restyled": 33, "laidOut": 59, "elements": 34, "touched": 16, "writes": 103},
   "the trash emptied, 60 entries": {"restyled": 46, "laidOut": 59, "elements": 910, "touched": 17, "writes": 180},
   "open the editor, a 10 KB description": {"restyled": 97, "laidOut": 120, "elements": 91, "touched": 0, "writes": 0},
   "a reminder added": {"restyled": 76, "laidOut": 110, "elements": 93, "touched": 17, "writes": 3},

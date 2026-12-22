@@ -8,7 +8,8 @@ import {
 // 500 timed tasks and 50 repeating series in the week on screen (spec M3a §10.2), one task in eight with a cover.
 
 export const VIEWPORT = { width: 1440, height: 900 };
-export const synced = (page: Page) => expect(page.locator('[data-sync="synced"][data-pending="0"]')).toBeAttached({ timeout: 60_000 });
+/** Not an `expect`: one that does not hold at once reads the whole page for its message, and a count sees that work (`work.spec.ts`). */
+export const synced = (page: Page) => page.locator('[data-sync="synced"][data-pending="0"]').waitFor({ state: "attached", timeout: 60_000 });
 
 /** The app at rest: synced, nothing moving in the calendar. Counted too: whether the server's answer arrives within a frame or two is chance. */
 export async function atRest(page: Page) {
@@ -81,8 +82,8 @@ export const scrollDays = (page: Page, days: number, steps: number) =>
     [days, steps],
   );
 
-/** The page's clock set back to the start of the minute, and running on from there. */
-function freshMinute() {
+/** An init script: the page's clock set back to the start of the minute, and running on from there, so the now line does not move on in the middle of a count. */
+export function freshMinute() {
   const now = Date.now;
   const late = now() % 60_000;
   window.Date = class extends Date {
@@ -93,8 +94,7 @@ function freshMinute() {
   } as DateConstructor;
 }
 
-/** A page with the loaded week on screen, synced. `freshMinute`: it opens as a minute
- * begins, so the now line does not move on in the middle of a count. */
+/** A page with the loaded week on screen, synced. `freshMinute`: it opens as a minute begins. */
 export async function loadedWeek(browser: Browser, o: Pick<Parameters<typeof openAccountPage>[2] & object, "context"> & { freshMinute?: boolean } = { context: { reducedMotion: "reduce" } }) {
   const account = await createAccount();
   let week = "";
