@@ -28,7 +28,8 @@ the end.
 - G4. Link any task to one goal; the goal page lists its steps; a linked task shows the goal on its calendar card.
 - G5. Goals sync like everything else (local-first, offline, undo), and no logged number is ever lost, even when two
   devices log offline.
-- G6. One pinned goal is always in view next to the motto in the top bar.
+- G6. Up to three pinned goals are always in view next to the motto in the top bar (one until
+  [ADR 0090](../adr/0090-three-pinned-goals.md)).
 
 **Non-goals (v1)**
 
@@ -129,10 +130,12 @@ trashed goal and a redo of a create all land.
   `goal_id` on its tasks in the same transaction (UPDATE change rows), so no link dangles forever.
 - Undo of a goal's create hard-deletes it as any create (invariant 11).
 
-### 4.5 Pinned goal
+### 4.5 Pinned goals
 
-`UserSettings.pinned_goal_id` (string, "" = none). A preference (`undo: false`, ADR 0011). A creation pins the new
-goal when none is pinned. A trashed or missing pinned goal reads as none.
+`UserSettings.pinned_goal_ids` (the ids in the bar's order, three at most) and `UserSettings.pinned_goal_id` (string, the
+first of them, "" = none; a value that is not the first was written by an older client and counts alone,
+[ADR 0090](../adr/0090-three-pinned-goals.md)). A preference (`undo: false`, ADR 0011). A creation pins the new goal when
+none is pinned. A trashed or missing pinned goal reads as none.
 
 ### 4.6 Wire and storage
 
@@ -183,7 +186,7 @@ The prototype is the reference for layout and motion; values (sizes, colours, co
 A **Goals** section above the lists in the right sidebar, in every grouping (List, Tag, Priority: it is not a group of
 tasks), in the Lists mode only (not in the Backlog mode). Header "Goals" with a `+` (`goal.create`). One row per goal: a progress ring in the goal's
 colour, the title, the percent. Reached goals fold under "Reached" (collapsed by default). Rows reorder by drag
-(`sort_key`); a click opens the goal page; the context menu holds Edit, Pin to top bar, Delete. With no goals the
+(`sort_key`); a click opens the goal page; the context menu holds Edit, Pin to top bar, Delete. A row dragged to the top bar pins its goal there (ADR 0090). With no goals the
 section shows one quiet row "Add a goal" (no empty-state art). The section can be collapsed like a list (local UI
 state). It scrolls with the lists, at the top of their scroller, not pinned above them (owner 2026-12-15).
 
@@ -249,10 +252,15 @@ chunk (`ui` moments only draw per-theme effects on a checkbox); it follows the c
 The mascot is the top bar's 3D one (owner 2026-12-19): it leaps out over the card's top edge with a full turn, laughs and
 bounces twice, then dives back as the card sinks and the screen clears. Without a GPU the theme's flat icon hops instead.
 
-### 6.6 Top bar pill
+### 6.6 Top bar pills
 
-The pinned goal next to the motto: a small ring, "23.4k / 50k". A click opens the goal. Hidden on a narrow screen,
-like the motto. No pinned goal → nothing.
+The pinned goals next to the motto, each a small ring and "23.4k / 50k", its title in the tooltip; with two or three on a
+window under 1100 px, "23.4k" alone. A click opens the goal, a right click offers Edit and Unpin. Hidden on a narrow
+screen, like the motto. No pinned goal → nothing.
+
+While a goal is dragged in the sidebar the bar shows "Pin here", over the bar the goal's pill in the place it would take; a
+drop pins it there. A pill drags along the bar to another place and out of it to be unpinned; `Esc` leaves all as it was. A
+full bar takes no fourth goal and says so.
 
 ### 6.7 Tasks
 
@@ -275,7 +283,7 @@ Each with a title in `⌘K`:
 | `goal.reorder {id, sortKey}` | — | yes |
 | `goal.log {goalId, value}` "Log progress" | `L` on the goal page | yes |
 | `goal.editCheckin {id, value}`, `goal.deleteCheckin {id}` | — | yes |
-| `goal.pin {id \| ""}` "Pin goal to top bar" | — | no (preference) |
+| `goal.pin {id, at?}` "Pin goal: …", `goal.unpin {id}` "Unpin goal: …" | — | no (preference) |
 | `task.setGoal {taskIds, goalId}` | — | yes |
 
 `L` is free in the keymap today; the builder confirms with `keymap.ts` and binds it only while the goal page is open.
@@ -292,7 +300,7 @@ Each with a title in `⌘K`:
 ## 8. Performance and size
 
 - The goal page, the dialog, the road, the chart and the celebration are a **lazy chunk** (like `trash`); the shell
-  gets only the sidebar section's rows, the top bar pill and the card mark. The builder measures the shell size
+  gets only the sidebar section's rows and the card mark (the top bar pills are a lazy chunk of their own, ADR 0090). The builder measures the shell size
   budget; an ADR records a budget change if one is needed (as ADRs 0061–0067 did).
 - Derived numbers are computed per goal on demand (a goal has at most a few hundred check-ins: weekly for years);
   a budget test: the derived numbers of a goal with 1,000 check-ins ≤ 1 ms p95.
@@ -352,8 +360,8 @@ Where the build differs from the text above, in short; the rest stands.
   day's read value, Edit changes that row and Delete deletes the whole day (R10).
 - **§6.4 Started on** accepts today as well as an earlier day; Edit also accepts the goal's own start when another
   zone made it "tomorrow" (the date is judged against max(today, that start)), so such a goal still edits.
-- **§6.8 Commands.** `goal.pin` has per-variant titles, "Pin goal: <title>" and "Unpin goal" (no entry for the goal
-  already pinned). `goal.log` dates its check-in max(today, the goal's `start_date`), so a goal started "tomorrow" in
+- **§6.8 Commands.** `goal.pin` and `goal.unpin` have per-variant titles, "Pin goal: <title>" (no entry for a goal
+  already pinned) and "Unpin goal: <title>" (the pinned ones alone). `goal.log` dates its check-in max(today, the goal's `start_date`), so a goal started "tomorrow" in
   another zone never rejects a log. `l` is the plain key `l`. `goal.delete` is a pure data command; the page closes
   when its goal is no longer live. The calendar commands that move the view (previous / next, go to date, view,
   Today, the calendar nav) close an open goal page first and then act; zoom and `j` / `k` are unavailable on it.

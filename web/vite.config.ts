@@ -294,6 +294,8 @@ export default defineConfig({
           if (facade.endsWith("/src/lib/features/calendar/weather-chunk.ts")) return "assets/weather-[hash].js";
           if (facade.endsWith("/src/app/SelectionBar.svelte")) return "assets/selection-bar-[hash].js";
           if (facade.endsWith("/src/app/Motto.svelte")) return "assets/motto-[hash].js";
+          // The top bar's goals (`app/PinnedGoals.svelte`, ADR 0090).
+          if (facade.endsWith("/src/app/PinnedGoals.svelte")) return "assets/pinned-goals-[hash].js";
           if (facade.endsWith("/src/app/demo/index.ts")) return "assets/demo-[hash].js";
           if (facade.endsWith("/src/app/demo/scenes/index.ts")) return "assets/scenes-[hash].js";
           if (facade.endsWith("/src/app/ThemeWindow.svelte")) return "assets/theme-window-[hash].js";

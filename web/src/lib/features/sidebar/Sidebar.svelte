@@ -63,6 +63,7 @@
     group,
     lists,
     activeGoalId,
+    goalBar,
     onlistsgone,
     mode = "lists",
   }: {
@@ -86,6 +87,8 @@
     lists?: ReadonlySet<string>;
     /** The goal currently open in the main pane, highlighted in the Goals section. */
     activeGoalId?: string;
+    /** Where a goal can be dropped outside its section (the top bar, ADR 0090), and who hears of its drag. */
+    goalBar?: { zones: DropZones<{ id: string }>; ondrag: (id: string | undefined) => void };
     /** Called while a list set exists and the list rows are gone (a search, a grouping but List): `app` clears the set. */
     onlistsgone?: () => void;
     /** The panel shown (from `app`): the lists, or the backlog (the backlog tasks' tree, A10–A13). */
@@ -1059,7 +1062,7 @@
         {/if}
       {/if}
       <div bind:this={goals} class="goals" hidden={searching} bind:offsetHeight={goalsHeight}>
-        <GoalsSection engine={e} {commands} {userId} {activeGoalId} collapsed={v.collapsed.has("goals")} synced={inbox !== undefined} />
+        <GoalsSection engine={e} {commands} {userId} {activeGoalId} collapsed={v.collapsed.has("goals")} synced={inbox !== undefined} {goalBar} />
       </div>
     {/if}
     {#if inbox === undefined}

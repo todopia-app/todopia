@@ -2,8 +2,10 @@
   import type { Commands } from "../../commands";
   import { goalProgress, goalsInOrder } from "../../model/goal";
   import { hueOf } from "../../model/list";
+  import { pinnedGoalIds } from "../../model/settings";
   import type { SyncEngine } from "../../sync";
   import { Icon, IconButton } from "../../ui";
+  import type { DropZones } from "../../widgets";
   import type { GoalItem } from "./GoalRows.svelte";
   import { loadedGoalRows, loadGoalRows } from "./goal-rows-chunk";
 
@@ -20,6 +22,7 @@
     activeGoalId,
     collapsed = false,
     synced = true,
+    goalBar,
   }: {
     engine: SyncEngine;
     commands: Commands;
@@ -30,6 +33,8 @@
     collapsed?: boolean;
     /** The sidebar has its data (as the tree's "Syncing…" gate): before, no "Add a goal" row. */
     synced?: boolean;
+    /** The top bar as a goal's drop zone, and who hears of a goal's drag (`GoalRows`, ADR 0090). */
+    goalBar?: { zones: DropZones<{ id: string }>; ondrag: (id: string | undefined) => void };
   } = $props();
 
   const items = $derived(
@@ -40,7 +45,7 @@
   );
   const open = $derived(items.filter((i) => i.progress < 1));
   const reached = $derived(items.filter((i) => i.progress >= 1));
-  const pinned = $derived(userId === undefined ? "" : (engine.settingsOf(userId)?.pinnedGoalId ?? ""));
+  const pinned = $derived(pinnedGoalIds(userId === undefined ? undefined : engine.settingsOf(userId)));
 
   // The rows' chunk: taken at once when `app`'s idle preload has landed, else loaded once a goal shows. A failed load
   // says so with a Retry button, which asks again.
@@ -70,7 +75,7 @@
   {#if !collapsed}
     {#if items.length > 0}
       {#if Rows}
-        <Rows {engine} {commands} {open} {reached} {pinned} {activeGoalId} />
+        <Rows {engine} {commands} {open} {reached} {pinned} {activeGoalId} {goalBar} />
       {:else if failed}
         <button type="button" class="quiet empty" onclick={load}>Goals could not load · Retry</button>
       {:else}

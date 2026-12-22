@@ -7,7 +7,7 @@ import { blur, calendar, compactEditor, createAccount, devSeedTasks, leftDate, m
 import { AUTH_ORIGIN } from "../e2e-auth/stack";
 import { leans, type Samples } from "./verdict.mjs";
 
-// What `make perf` times (ADR 0090): the main thread's processor milliseconds (`ThreadTime`: another program's work does not
+// What `make perf` times (ADR 0091): the main thread's processor milliseconds (`ThreadTime`: another program's work does not
 // count) of the everyday actions, in the base and in the change. Three pages stay open: the base twice and the change, each
 // with an account of its own seeded alike, so one page's edits are not another's deltas. A round takes them there and back
 // (base, change, base′, base′, change, base) and the next round starts with another page: whatever heats up or cools down

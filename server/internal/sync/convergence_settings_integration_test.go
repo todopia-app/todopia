@@ -3,6 +3,8 @@
 package sync_test
 
 import (
+	"slices"
+
 	"google.golang.org/protobuf/proto"
 	"pgregory.net/rapid"
 
@@ -14,7 +16,7 @@ import (
 // effect oracle's masked/unmasked checks and the final row comparison are generic.
 // M5c adds the reminder clock and the two default lists (A4, A5).
 
-var settingsFields = []string{"week_start", "time_format", "default_duration_min", "title_case", "hide_completed", "completion_sound", "highlight_weekends", "celebrations_off", "day_progress_today_only", "motto", "motto_hidden", "hide_notes", "hide_completed_subtasks", "theme", "theme_light", "theme_dark", "cursor_size", "sidebar_covers", "app_icon", "mascot_off", "mascot_sounds_off", "mascot_lighting", "night_hidden", "night_start_min", "night_end_min", "weather", "weather_place", "weather_lat", "weather_lon", "temperature_unit", "onboarding_pending", "timezone", "default_reminders_timed", "default_reminders_all_day", "pinned_goal_id"}
+var settingsFields = []string{"week_start", "time_format", "default_duration_min", "title_case", "hide_completed", "completion_sound", "highlight_weekends", "celebrations_off", "day_progress_today_only", "motto", "motto_hidden", "hide_notes", "hide_completed_subtasks", "theme", "theme_light", "theme_dark", "cursor_size", "sidebar_covers", "app_icon", "mascot_off", "mascot_sounds_off", "mascot_lighting", "night_hidden", "night_start_min", "night_end_min", "weather", "weather_place", "weather_lat", "weather_lon", "temperature_unit", "onboarding_pending", "timezone", "default_reminders_timed", "default_reminders_all_day", "pinned_goal_id", "pinned_goal_ids"}
 
 // Coverage events of the settings family (see TestConvergence's floors).
 const (
@@ -177,6 +179,17 @@ func (w *world) updateSettings(rt *rapid.T, c *simClient, rows map[string]proto.
 			s.PinnedGoalId = w.id()
 		}
 		paths = append(paths, "pinned_goal_id")
+	}
+	if rapid.Bool().Draw(rt, "spinnedlist") { // both fields, as the web writes them (ADR 0090)
+		s.PinnedGoalId = ""
+		for range rapid.IntRange(0, 3).Draw(rt, "pinned_goals") {
+			s.PinnedGoalIds = append(s.PinnedGoalIds, w.id())
+			s.PinnedGoalId = s.PinnedGoalIds[0]
+		}
+		if !slices.Contains(paths, "pinned_goal_id") {
+			paths = append(paths, "pinned_goal_id")
+		}
+		paths = append(paths, "pinned_goal_ids")
 	}
 	masked := map[string]bool{}
 	for _, p := range paths {

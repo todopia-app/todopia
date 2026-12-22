@@ -684,7 +684,7 @@ backward-compatible with the previous release (expand → migrate → contract).
 release, GitHub Actions runs the functional checks on every pull request and push to `main`; the budgets, the native
 gates and the daily full `make check` stay on the maintainer's machine: [ADR 0066](../adr/0066-hosted-ci-functional-checks.md).
 Since 2026-12-22 `make check` runs what the change touches and GitHub every functional test:
-[ADR 0090](../adr/0090-fast-tests.md).)*
+[ADR 0091](../adr/0091-fast-tests.md).)*
 
 ---
 
@@ -702,7 +702,7 @@ Since 2026-12-22 `make check` runs what the change touches and GitHub every func
 **Pre-commit (lefthook, ~seconds):** gofmt, golangci-lint (new issues only, includes depguard),
 oxlint + eslint, svelte-check, dependency-cruiser, `buf lint` + `buf breaking`, sqlc diff,
 gitleaks.
-**`make check`:** everything above plus all tests, e2e, and performance budgets. *(Amended by [ADR 0090](../adr/0090-fast-tests.md).)*
+**`make check`:** everything above plus all tests, e2e, and performance budgets. *(Amended by [ADR 0091](../adr/0091-fast-tests.md).)*
 
 ### 12.1 Performance budgets (enforced by `make check`)
 

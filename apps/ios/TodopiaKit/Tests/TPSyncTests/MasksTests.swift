@@ -149,6 +149,7 @@ struct MasksTests {
             $0.weeklyReportOff = true
             $0.pinnedGoalID = "g"
             $0.strongerGrid = true
+            $0.pinnedGoalIds = ["g", "h"]
         }
         allPaths(.userSettings(p), Masks.settingsPaths, .userSettings(PbUserSettings()))
     }

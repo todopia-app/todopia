@@ -2,7 +2,7 @@
 
 **What:** the ceilings of the counted work (`ceilings.json`, read by `test/work.ts`) and `make perf`, which says whether
 the change is slower or faster than its base. No test asserts milliseconds
-([ADR 0090](../../docs/adr/0090-fast-tests.md)). Not part of the app: nothing in `src/` imports it.
+([ADR 0091](../../docs/adr/0091-fast-tests.md)). Not part of the app: nothing in `src/` imports it.
 
 **`make perf [BASE=main] [ONLY=zoom]`**, by hand, on power, before merging a change to a hot path (the calendar, the store,
 the sync engine, the sidebar's tree). It prints a Markdown table for the commit or the pull request. `BASE` is any ref;

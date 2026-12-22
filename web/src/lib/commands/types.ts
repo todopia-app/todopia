@@ -611,8 +611,9 @@ export interface CommandArgs {
   "goal.editCheckin": { id: string; value: number };
   /** Deletes the day: every live check-in of `id`'s goal and date, one undo step. */
   "goal.deleteCheckin": { id: string };
-  /** A preference, no undo step; "" unpins. */
-  "goal.pin": { id: string };
+  /** Preferences: puts a goal in the top bar (three at most, ADR 0090), or a pinned one elsewhere there: `at` its place among the others (default last). */
+  "goal.pin": { id: string; at?: number };
+  "goal.unpin": { id: string };
   "task.setGoal": { taskIds: string[]; goalId: string };
   /** Open step `id` of goal `goalId` right after open step `after` (`null`: first) in the steps' own order (ADR 0069). */
   "task.orderStep": { id: string; goalId: string; after: string | null };

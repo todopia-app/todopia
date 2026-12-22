@@ -422,9 +422,22 @@ export function setMotto(s: UserSettings, text: string): Mutation | null {
   return update(s, { motto }, ["motto"]);
 }
 
-/** The goal pinned to the top bar (goals spec §4.5, a preference: `goal.pin` is `undo: false`); "" unpins. */
-export function setPinnedGoal(s: UserSettings, goalId: string): Mutation {
-  return update(s, { pinnedGoalId: goalId }, ["pinned_goal_id"]);
+/** How many goals the top bar holds (ADR 0090; the server's `maxPinnedGoals`). */
+export const PINNED_GOALS_MAX = 3;
+
+/**
+ * The ids of the goals pinned to the top bar, in their order (goals spec §4.5, ADR 0090). `pinned_goal_id` is the first of
+ * the list; when it is not, an older client wrote it alone (or the row is older than the list): then it alone counts.
+ */
+export function pinnedGoalIds(s: Pick<UserSettings, "pinnedGoalId" | "pinnedGoalIds"> | undefined): readonly string[] {
+  if (s === undefined) return [];
+  if ((s.pinnedGoalIds[0] ?? "") === s.pinnedGoalId) return s.pinnedGoalIds;
+  return s.pinnedGoalId === "" ? [] : [s.pinnedGoalId];
+}
+
+/** The goals pinned to the top bar (a preference: `goal.pin` and `goal.unpin` are `undo: false`), both fields at once. */
+export function setPinnedGoals(s: UserSettings, ids: readonly string[]): Mutation {
+  return update(s, { pinnedGoalId: ids[0] ?? "", pinnedGoalIds: [...ids] }, ["pinned_goal_id", "pinned_goal_ids"]);
 }
 
 /** Nothing when unchanged or not a known sound. */

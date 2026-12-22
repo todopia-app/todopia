@@ -32,9 +32,10 @@ export interface DragOptions<Item, Target extends { kind: string }> {
   /**
    * Where `item` would land with the pointer at `contentY` (px from the top of the scroller's
    * content, its `scrollTop` included). Called on every move or auto-scroll step, and once at the
-   * drop with the final position (so a drop uses the rows current at that moment).
+   * drop with the final position (so a drop uses the rows current at that moment). `x`: the pointer's client px, for
+   * places in a row (the top bar's goals).
    */
-  resolve(item: Item, contentY: number, copy: boolean): { target: Target; indicator: DropIndicator };
+  resolve(item: Item, contentY: number, copy: boolean, x: number): { target: Target; indicator: DropIndicator };
   /** The drop: called once, only when the final target's `kind` is not `"none"`. */
   drop(item: Item, target: Target, copy: boolean): void;
   /** Whether `⌥` makes a mouse drag of `item` (as lifted) a copy (duplicate spec §6.1); default never. */
@@ -171,7 +172,7 @@ export function createDrag<Item, Target extends { kind: string }>(o: DragOptions
   const contentY = (s: Session<Item>, el: HTMLElement, rect: DOMRect) => s.y - rect.top - el.clientTop + el.scrollTop;
 
   const resolveNow = (s: Session<Item>, el: HTMLElement, rect: DOMRect) => {
-    const r = o.resolve(s.item, contentY(s, el, rect), copy);
+    const r = o.resolve(s.item, contentY(s, el, rect), copy, s.x);
     if (!sameIndicator(indicator, r.indicator)) indicator = r.indicator;
     return r;
   };
@@ -286,7 +287,7 @@ export function createDrag<Item, Target extends { kind: string }>(o: DragOptions
           if (s.zone && s.zone !== zone) s.zone.leave();
           s.zone = undefined; // `end` must not leave the zone that takes the drop
         } else if (!refusedAt(s, rect)) {
-          target = o.resolve(s.item, contentY(s, el, rect), c).target;
+          target = o.resolve(s.item, contentY(s, el, rect), c, s.x).target;
         }
       }
     } finally {

@@ -7,7 +7,7 @@
   import { readRows } from "../../model/goal-edit";
   import { crossed, formatCompact, formatFull, goalNumbers, progress } from "../../model/goal-math";
   import { hueOf } from "../../model/list";
-  import { preferences } from "../../model/settings";
+  import { pinnedGoalIds, preferences } from "../../model/settings";
   import type { DragItem } from "../../model/drop";
   import type { Search } from "../../search";
   import type { SyncEngine } from "../../sync";
@@ -77,7 +77,7 @@
   const prefs = $derived(preferences(engine, userId));
   const mascot = $derived(prefs.mascot ? themeMascotIconUrl(theme, prefs.appIcon) : undefined);
   const todayDay = $derived(epochDayOfIso(today) ?? 0);
-  const isPinned = $derived(userId !== undefined && engine.settingsOf(userId)?.pinnedGoalId === goalId);
+  const isPinned = $derived(userId !== undefined && pinnedGoalIds(engine.settingsOf(userId)).includes(goalId));
   let hoveredTaskId = $state<string | undefined>(undefined);
   let historyOpen = $state(false);
   const lastLog = $derived.by(() => {
@@ -319,7 +319,7 @@
         anchor={moreAnchor}
         entries={[
           { id: "goal.editDialog", args: { id: goal.id } },
-          isPinned ? { id: "goal.pin", args: { id: "" }, label: "Unpin from top bar" } : { id: "goal.pin", args: { id: goal.id }, label: "Pin to top bar" },
+          isPinned ? { id: "goal.unpin", args: { id: goal.id }, label: "Unpin from top bar" } : { id: "goal.pin", args: { id: goal.id }, label: "Pin to top bar" },
           { divider: true },
           { id: "goal.delete", args: { id: goal.id } },
         ]}

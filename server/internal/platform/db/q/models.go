@@ -596,6 +596,7 @@ type UserSetting struct {
 	WeeklyReportOff        bool
 	PinnedGoalID           pgtype.UUID
 	StrongerGrid           bool
+	PinnedGoalIds          []pgtype.UUID
 }
 
 type WeeklyReport struct {

@@ -3,7 +3,7 @@
   import type { Commands } from "../../commands";
   import { uuidv7 } from "../../core/id";
   import { deviceZone, isoOfEpochDay, wallClock } from "../../core/time";
-  import { liveGoal, type GoalFields } from "../../model/goal";
+  import { liveGoal, pinnedGoals, type GoalFields } from "../../model/goal";
   import { roundValue } from "../../model/goal-edit";
   import { formatCompact, suggestMilestones } from "../../model/goal-math";
   import { HUES, type Hue } from "../../model/list";
@@ -279,7 +279,7 @@
 
   function created(id: string) {
     if (liveGoal(engine, id) !== undefined) {
-      if (liveGoal(engine, userId === undefined ? undefined : engine.settingsOf(userId)?.pinnedGoalId) === undefined) commands.run("goal.pin", { id });
+      if (pinnedGoals(engine, userId === undefined ? undefined : engine.settingsOf(userId)).length === 0) commands.run("goal.pin", { id });
       commands.run("goal.open", { id });
     }
     onclose();

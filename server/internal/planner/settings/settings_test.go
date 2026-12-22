@@ -98,9 +98,15 @@ func TestValidateValues(t *testing.T) {
 		{"no place with lon", func(s *settings.Settings) { s.WeatherLon = 1 }, false},
 		{"duration negative", func(s *settings.Settings) { s.DefaultDurationMin = -5 }, false},
 		{"motto empty", func(s *settings.Settings) { s.Motto = "" }, true},
-		{"no pinned goal", func(s *settings.Settings) { s.PinnedGoalID = nil }, true},
+		{"no pinned goal", func(s *settings.Settings) { s.PinnedGoalID, s.PinnedGoalIDs = nil, nil }, true},
 		{"pinned goal, missing or not, is never looked up", func(s *settings.Settings) { g := uuid.New(); s.PinnedGoalID = &g }, true},
 		{"pinned goal the nil uuid", func(s *settings.Settings) { s.PinnedGoalID = &uuid.Nil }, false},
+		{"three pinned goals, missing or not, are never looked up", func(s *settings.Settings) { s.PinnedGoalIDs = []uuid.UUID{uuid.New(), uuid.New(), uuid.New()} }, true},
+		{"four pinned goals", func(s *settings.Settings) {
+			s.PinnedGoalIDs = []uuid.UUID{uuid.New(), uuid.New(), uuid.New(), uuid.New()}
+		}, false},
+		{"a goal pinned twice", func(s *settings.Settings) { g := uuid.New(); s.PinnedGoalIDs = []uuid.UUID{g, g} }, false},
+		{"one of the pinned goals the nil uuid", func(s *settings.Settings) { s.PinnedGoalIDs = []uuid.UUID{uuid.Nil} }, false},
 		{"motto_hidden on", func(s *settings.Settings) { s.MottoHidden = true }, true},
 		{"hide_notes on", func(s *settings.Settings) { s.HideNotes = true }, true},
 		{"motto 120 runes", func(s *settings.Settings) { s.Motto = strings.Repeat("é", 120) }, true},

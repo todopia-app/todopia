@@ -1,4 +1,4 @@
-# Every functional test, for every pull request and every push to main (ADR 0066, ADR 0090): what the local `make check`
+# Every functional test, for every pull request and every push to main (ADR 0066, ADR 0091): what the local `make check`
 # leaves out runs here, and green CI is the gate before a merge. Each job runs the named jobs of scripts/check.sh
 # (TP_CHECK_ONLY), so CI and `make check` run the same commands. The Android and iOS gates and the specs that need a GPU
 # stay on the maintainer's Mac. `TP_IMPORTS_COVERED`: the import tests run once, in the two coverage jobs.

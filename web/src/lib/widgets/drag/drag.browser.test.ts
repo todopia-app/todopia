@@ -79,7 +79,7 @@ describe("the drag layer's ⌥", () => {
     const s = setup(() => true);
     await start(s, { altKey: true });
     expect(s.drag.copy).toBe(true);
-    expect(s.resolve).toHaveBeenLastCalledWith({ id: "a" }, expect.any(Number), true);
+    expect(s.resolve).toHaveBeenLastCalledWith({ id: "a" }, expect.any(Number), true, expect.any(Number));
     up(10, 60, { altKey: true });
     expect(s.drop).toHaveBeenCalledWith({ id: "a" }, { kind: "move" }, true);
     expect(s.drag.copy).toBe(false);
@@ -94,13 +94,13 @@ describe("the drag layer's ⌥", () => {
     await frames();
     expect(s.drag.copy).toBe(true);
     expect(s.resolve).toHaveBeenCalledTimes(1);
-    expect(s.resolve).toHaveBeenLastCalledWith({ id: "a" }, expect.any(Number), true);
+    expect(s.resolve).toHaveBeenLastCalledWith({ id: "a" }, expect.any(Number), true, expect.any(Number));
     s.resolve.mockClear();
     alt("keyup");
     await frames();
     expect(s.drag.copy).toBe(false);
     expect(s.resolve).toHaveBeenCalledTimes(1);
-    expect(s.resolve).toHaveBeenLastCalledWith({ id: "a" }, expect.any(Number), false);
+    expect(s.resolve).toHaveBeenLastCalledWith({ id: "a" }, expect.any(Number), false, expect.any(Number));
     up(10, 60);
     expect(s.drop).toHaveBeenCalledWith({ id: "a" }, { kind: "move" }, false);
   });

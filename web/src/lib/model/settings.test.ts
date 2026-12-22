@@ -36,7 +36,8 @@ import {
   setShowMotto,
   setDayProgressTodayOnly,
   setMotto,
-  setPinnedGoal,
+  pinnedGoalIds,
+  setPinnedGoals,
   normalizeMotto,
   MOTTO_MAX,
   setTitleCase,
@@ -343,15 +344,25 @@ describe("builders", () => {
     expect(setMotto(row, 7 as unknown as string)).toBeNull();
   });
 
-  it("setPinnedGoal masks pinned_goal_id alone (goals spec §4.5); \"\" unpins", () => {
-    const s = settings("s2", "u1", { pinnedGoalId: "g1" });
-    const m = setPinnedGoal(s, "g2");
-    expect(m).toMatchObject({ id: "s2", entity: EntityKind.USER_SETTINGS, op: Op.UPDATE });
-    expect(paths(m)).toEqual(["pinned_goal_id"]);
-    expect(m.patch.case === "userSettings" && m.patch.value.pinnedGoalId).toBe("g2");
-    const none = setPinnedGoal(s, "");
-    expect(none.patch.case === "userSettings" && none.patch.value.pinnedGoalId).toBe("");
+  it("setPinnedGoals writes the list and its first goal, the two fields together (ADR 0090); none unpins", () => {
+    const s = settings("s2", "u1", { pinnedGoalId: "g1", pinnedGoalIds: ["g1"] });
+    const m = setPinnedGoals(s, ["g2", "g1"]);
+    expect(m.mask?.paths).toEqual(["pinned_goal_id", "pinned_goal_ids"]);
+    expect(m.patch.case === "userSettings" && [m.patch.value.pinnedGoalId, m.patch.value.pinnedGoalIds]).toEqual(["g2", ["g2", "g1"]]);
+    const none = setPinnedGoals(s, []);
+    expect(none.patch.case === "userSettings" && [none.patch.value.pinnedGoalId, none.patch.value.pinnedGoalIds]).toEqual(["", []]);
   });
+
+  it("pinnedGoalIds: the list, unless pinned_goal_id was written alone by an older client", () => {
+    const read = (pinnedGoalId: string, pinnedGoalIds_: string[]) => pinnedGoalIds(settings("s", "u1", { pinnedGoalId, pinnedGoalIds: pinnedGoalIds_ }));
+    expect(pinnedGoalIds(undefined)).toEqual([]);
+    expect(read("", [])).toEqual([]);
+    expect(read("a", ["a", "b"])).toEqual(["a", "b"]);
+    expect(read("a", [])).toEqual(["a"]); // a row older than the list
+    expect(read("c", ["a", "b"])).toEqual(["c"]); // pinned another goal
+    expect(read("", ["a", "b"])).toEqual([]); // unpinned
+  });
+
 
   it("celebrations are on without a row and follow celebrations_off inverted; setCelebrations writes it, nothing when unchanged", () => {
     expect(preferences(fakeEngine(), "u1").celebrations).toBe(true);

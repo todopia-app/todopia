@@ -237,3 +237,48 @@ test("a list's goal: set from its menu, its open task linked, a new task in it a
   await listRow(page, "Launch").getByRole("button", { name: "Launch", exact: true }).click({ button: "right" });
   await expect(page.getByRole("group", { name: "Goal" }).getByRole("menuitemradio", { name: TITLE })).toHaveAttribute("aria-checked", "true");
 });
+
+test("goals in the top bar: dragged from the sidebar, set in order, dragged out, the same after a reload", async ({ browser }) => {
+  const page = await openAccountPage(browser, await createAccount());
+  const create = async (title: string) => {
+    await sidebar(page).getByRole("button", { name: /^(Add a goal|New goal)$/ }).first().click();
+    const dialog = page.getByRole("dialog", { name: "New goal" });
+    await dialog.getByRole("textbox", { name: "What do you want to reach?" }).fill(title);
+    await dialog.getByRole("textbox", { name: "Where you are now" }).fill("10");
+    await dialog.getByRole("textbox", { name: "Target" }).fill("100");
+    await dialog.getByRole("button", { name: "Create goal" }).click();
+    await expect(dialog).toHaveCount(0);
+    await page.getByRole("region", { name: title }).getByRole("button", { name: "Back to calendar" }).click();
+  };
+  await create("Read");
+  await create("Run");
+  const pills = page.getByRole("group", { name: "Pinned goals" }).getByRole("button", { name: /^Goal: / });
+  /** The pills' names in the bar's order, once they stand: a change slides them to their places. */
+  const titles = () =>
+    pills.evaluateAll(async (els) => {
+      await Promise.all(els.flatMap((el) => el.parentElement!.getAnimations()).map((a) => a.finished.catch(() => {})));
+      return els.map((el) => el.getAttribute("aria-label"));
+    });
+  // The first goal pins itself.
+  await expect.poll(titles).toEqual(["Goal: Read"]);
+
+  const drag = async (from: { x: number; y: number; width: number; height: number }, x: number, y: number) => {
+    await page.mouse.move(from.x + from.width / 2, from.y + from.height / 2);
+    await page.mouse.down();
+    await page.mouse.move(x, y, { steps: 15 });
+    await page.mouse.up();
+  };
+  const read = (await pills.first().boundingBox())!;
+  await drag((await sidebar(page).getByRole("button", { name: /^Run/ }).boundingBox())!, read.x - 60, read.y + read.height / 2);
+  await expect.poll(titles).toEqual(["Goal: Run", "Goal: Read"]);
+
+  const last = (await pills.last().boundingBox())!;
+  await drag((await pills.first().boundingBox())!, last.x + last.width + 8, last.y + last.height / 2);
+  await expect.poll(titles).toEqual(["Goal: Read", "Goal: Run"]);
+
+  const first = (await pills.first().boundingBox())!;
+  await drag(first, first.x, first.y + 300);
+  await expect.poll(titles).toEqual(["Goal: Run"]);
+  await page.reload();
+  await expect.poll(titles).toEqual(["Goal: Run"]);
+});

@@ -207,23 +207,56 @@ describe("goal.delete, goal.pin, goal.reorder, goal.edit", () => {
     expect(f.ui.navigate).not.toHaveBeenCalled();
   });
 
-  it("goal.pin is a preference: no undo step; empty id unpins; a trashed goal cannot be pinned", () => {
-    const f = setup({ goals: [goal("g1"), goal("gt", { deletedAt: at(5) })], settings: [settings("s1", "u1")] });
-    f.cmds.run("goal.pin", { id: "g1" });
-    expect(f.engine.calls[0]![0]!.mask?.paths).toEqual(["pinned_goal_id"]);
-    expect(f.cmds.canUndo).toBe(false);
-    f.cmds.run("goal.pin", { id: "gt" });
-    expect(f.engine.calls).toHaveLength(1);
-    f.cmds.run("goal.pin", { id: "" });
-    expect(f.engine.calls).toHaveLength(2);
-    // Nothing is pinned now (after the unpin): "Unpin" offers no row, a goal does; the pinned goal offers none.
-    const p = f.cmds as unknown as { available(id: string, a: unknown): boolean };
-    expect(p.available("goal.pin", { id: "g1" })).toBe(true);
-    expect(p.available("goal.pin", { id: "" })).toBe(false);
-    f.cmds.run("goal.pin", { id: "g1" });
-    expect(p.available("goal.pin", { id: "g1" })).toBe(false);
-    expect(p.available("goal.pin", { id: "" })).toBe(true);
-    expect(f.cmds.variants("goal.pin")).toEqual([{ id: "g1" }, { id: "" }]);
+  describe("the top bar's goals (ADR 0090)", () => {
+    const pins = (f: ReturnType<typeof setup>) => f.engine.settings.get("s1")!.pinnedGoalIds;
+    const four = () => [goal("a", { title: "A" }), goal("b", { title: "B" }), goal("c", { title: "C" }), goal("d", { title: "D" }), goal("gt", { deletedAt: at(5) })];
+    const pinned = (...ids: string[]) => setup({ goals: four(), settings: [settings("s1", "u1", { pinnedGoalId: ids[0] ?? "", pinnedGoalIds: ids })] });
+
+    it("goal.pin adds the goal last, a preference: no undo step; a trashed goal cannot be pinned", () => {
+      const f = pinned();
+      f.cmds.run("goal.pin", { id: "a" });
+      f.cmds.run("goal.pin", { id: "b" });
+      expect(pins(f)).toEqual(["a", "b"]);
+      expect(f.engine.settings.get("s1")!.pinnedGoalId).toBe("a");
+      expect(f.cmds.canUndo).toBe(false);
+      expect(f.cmds.run("goal.pin", { id: "gt" })).toBe("unavailable");
+      expect(f.cmds.run("goal.pin", { id: "a" })).toBe("unavailable");
+      expect(f.engine.calls).toHaveLength(2);
+    });
+
+    it("`at` puts a goal between the others, a new one or one already there; its own place is nothing", () => {
+      const f = pinned("a", "b");
+      f.cmds.run("goal.pin", { id: "c", at: 1 });
+      expect(pins(f)).toEqual(["a", "c", "b"]);
+      f.cmds.run("goal.pin", { id: "a", at: 2 });
+      expect(pins(f)).toEqual(["c", "b", "a"]);
+      expect(f.cmds.run("goal.pin", { id: "b", at: 1 })).toBe("unavailable");
+    });
+
+    it("a fourth goal is refused with a notice; moving one of the three is not", () => {
+      const f = pinned("a", "b", "c");
+      f.cmds.run("goal.pin", { id: "d" });
+      expect(pins(f)).toEqual(["a", "b", "c"]);
+      expect(f.ui.notify).toHaveBeenCalledExactlyOnceWith({ message: "The top bar holds 3 goals. Unpin one first." });
+      f.cmds.run("goal.pin", { id: "c", at: 0 });
+      expect(pins(f)).toEqual(["c", "a", "b"]);
+    });
+
+    it("a trashed goal among the pinned takes no place and goes with the next change", () => {
+      const f = pinned("a", "gt", "b");
+      f.cmds.run("goal.pin", { id: "c" });
+      expect(pins(f)).toEqual(["a", "b", "c"]);
+    });
+
+    it("goal.unpin takes out one goal and is offered for the pinned ones alone", () => {
+      const f = pinned("a", "b");
+      expect(f.cmds.variants("goal.unpin")).toEqual([{ id: "a" }, { id: "b" }]);
+      expect(f.cmds.title("goal.unpin", { id: "a" })).toBe("Unpin goal: A");
+      f.cmds.run("goal.unpin", { id: "a" });
+      expect(pins(f)).toEqual(["b"]);
+      expect(f.cmds.run("goal.unpin", { id: "a" })).toBe("unavailable");
+      expect(f.cmds.canUndo).toBe(false);
+    });
   });
 
   it("goal.reorder and goal.edit are one UPDATE each", () => {

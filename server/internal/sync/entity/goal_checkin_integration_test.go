@@ -4,6 +4,7 @@ package entity_test
 
 import (
 	"math"
+	"slices"
 	"testing"
 	"time"
 
@@ -349,6 +350,35 @@ func TestPinnedGoal(t *testing.T) {
 	if got := e.snapshot().UserSettings[0].PinnedGoalId; got != "" {
 		t.Fatalf("unpinned: %q", got)
 	}
+}
+
+// The pinned goals keep their order, three at most, each once (ADR 0090); pinned_goal_id is a field of its own, so a
+// client that writes it alone leaves the list as it was.
+func TestPinnedGoals(t *testing.T) {
+	e := newAttEnv(t)
+	id := e.snapshot().UserSettings[0].Id
+	set := func(s *pb.UserSettings, paths ...string) *pb.Mutation {
+		return &pb.Mutation{ClientMutId: uuid.NewString(), Entity: pb.EntityKind_ENTITY_KIND_USER_SETTINGS, Id: id, Op: pb.Op_OP_UPDATE,
+			Mask: &fieldmaskpb.FieldMask{Paths: paths}, Patch: &pb.Mutation_UserSettings{UserSettings: s}}
+	}
+	want := func(one string, ids ...string) {
+		t.Helper()
+		if s := e.snapshot().UserSettings[0]; !slices.Equal(s.PinnedGoalIds, ids) || s.PinnedGoalId != one {
+			t.Fatalf("pinned %q %v, want %q %v", s.PinnedGoalId, s.PinnedGoalIds, one, ids)
+		}
+	}
+	a, b, c, d := uuid.NewString(), uuid.NewString(), uuid.NewString(), uuid.NewString()
+	s := e.ack(e.apply(set(&pb.UserSettings{PinnedGoalId: b, PinnedGoalIds: []string{b, a, c}}, "pinned_goal_id", "pinned_goal_ids"))[0])
+	want(b, b, a, c)
+	if got := e.lastChange(s - 1).GetUserSettings().GetPinnedGoalIds(); !slices.Equal(got, []string{b, a, c}) {
+		t.Fatalf("pinned change: %v", got)
+	}
+	e.reject(e.apply(set(&pb.UserSettings{PinnedGoalIds: []string{a, b, c, d}}, "pinned_goal_ids"))[0], pb.RejectCode_REJECT_CODE_INVALID)
+	e.reject(e.apply(set(&pb.UserSettings{PinnedGoalIds: []string{a, a}}, "pinned_goal_ids"))[0], pb.RejectCode_REJECT_CODE_INVALID)
+	e.ack(e.apply(set(&pb.UserSettings{PinnedGoalId: d}, "pinned_goal_id"))[0])
+	want(d, b, a, c)
+	e.ack(e.apply(set(&pb.UserSettings{}, "pinned_goal_id", "pinned_goal_ids"))[0])
+	want("")
 }
 
 // A goal's PURGE clears goal_id on every list linked to it, live and trashed, with an UPDATE change each (ADR 0076),

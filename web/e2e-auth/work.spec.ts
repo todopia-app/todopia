@@ -7,7 +7,7 @@ import {
   openAccountPage, openDatePanel, pressKeys, ribbon, seedList, seedTrash, selectedCount, selectedRow, sidebar, trashEntry, trashPanel, trashThroughServer, type TimedSlot,
 } from "./session";
 
-// What the everyday actions make the browser do, counted (`test/work.ts`; ceilings in `perf/ceilings.json`, ADR 0090): the
+// What the everyday actions make the browser do, counted (`test/work.ts`; ceilings in `perf/ceilings.json`, ADR 0091): the
 // elements restyled, laid out, added and removed, the cards and rows touched, the writes. The times are `make perf`'s.
 // The calendar holds 500 timed tasks and 50 repeating series in the week on screen (spec M3a §10.2), one task in eight
 // with a cover; the sidebar 10 000 tasks, a fifth of them in the backlog. Every test has a page of its own: the counts

@@ -20,7 +20,7 @@ ask("Profiler.startPreciseCoverage", { callCount: true, detailed: true });
 /**
  * How much of the app's own code `run` executed: every function call and every pass through a branch or a loop's body in
  * `web/src`, as V8 counts them (precise coverage). The number is the same on every machine and in every run (V8 counts
- * a function it has optimized about 1% lower, so compare with a margin), so a test holds it where a time would depend on the laptop's heat (ADR 0090): a memo that no longer holds, a pass over every task
+ * a function it has optimized about 1% lower, so compare with a margin), so a test holds it where a time would depend on the laptop's heat (ADR 0091): a memo that no longer holds, a pass over every task
  * where one changed or a sort inside a loop multiplies it. `run` is synchronous. Not seen: the work inside a built-in
  * (`includes` over a long array) and in libraries; `make perf` times those.
  *

@@ -2,6 +2,7 @@ import { TaskStatus, type Goal, type GoalCheckin, type Task } from "../core/pb/t
 import { compareOrder } from "../core/order";
 import type { SyncEngine } from "../sync";
 import type { Hue } from "./list";
+import { pinnedGoalIds } from "./settings";
 
 // A goal's fields and the reads the shell's commands make (goals spec §4, ADR 0069). The builders and the read rule
 // are `goal-edit.ts`'s: the lazy goal step's and the goal page's, never the shell's. The shell's own reads of the sidebar
@@ -29,6 +30,11 @@ export function goalsInOrder(engine: Pick<SyncEngine, "goals">): Goal[] {
 /** The live goal of an id; undefined for "", a trashed or a missing goal (a dangling link reads as none). */
 export function liveGoal(engine: Pick<SyncEngine, "goals">, id: string | undefined): Goal | undefined {
   return id ? engine.goals.get(id) : undefined;
+}
+
+/** The live goals pinned to the top bar, in their order there (ADR 0090). */
+export function pinnedGoals(engine: Pick<SyncEngine, "goals">, s: Parameters<typeof pinnedGoalIds>[0]): Goal[] {
+  return pinnedGoalIds(s).flatMap((id) => liveGoal(engine, id) ?? []);
 }
 
 /**

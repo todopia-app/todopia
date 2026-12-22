@@ -13,7 +13,7 @@ import (
 	"todopia/server/internal/platform/db"
 )
 
-// Work is what a call cost the database: a number that is the same on every machine, unlike its time (ADR 0090).
+// Work is what a call cost the database: a number that is the same on every machine, unlike its time (ADR 0091).
 type Work struct {
 	// Statements sent on the pool, a transaction's begin and commit among them: a query per row shows here.
 	Statements int64

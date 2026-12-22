@@ -7,7 +7,7 @@ import { nextFrame } from "../../../../test/ribbon-harness";
 
 // The real calendar under load (real `Card`s, per-day deriveds, `layoutDay`; up to 72 cards, or 10 cards and 37 events,
 // on every day): what a jump, a zoom, a change of width, a drag and the night's opening may do to the page. Counted, never
-// timed (ADR 0090): the days mounted, the cards touched, the writes. What the browser restyles for the same actions in the
+// timed (ADR 0091): the days mounted, the cards touched, the writes. What the browser restyles for the same actions in the
 // app is `e2e-auth/work.spec.ts`'s; frame times are `make perf`'s. Chromium only.
 // Every case runs again with the night hidden (spec 2026-11-30 §10): the default 23:00–07:00 wraps midnight, so it is two
 // strips, the most pieces a night has, and more than a quarter of the seeded cards lie wholly inside it. The jumps and the

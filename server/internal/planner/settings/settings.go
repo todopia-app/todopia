@@ -5,6 +5,7 @@ package settings
 
 import (
 	"math"
+	"slices"
 	"strings"
 	"time"
 	"unicode/utf8"
@@ -38,6 +39,7 @@ const (
 	maxDurationMin     = 1440
 	durationStepMin    = 5
 	maxMottoRunes      = 120 // characters (code points) of the motto
+	maxPinnedGoals     = 3   // goals in the top bar (ADR 0090), mirrored by the web's PINNED_GOALS_MAX
 	maxThemeLen        = 32  // characters of a theme id (a-z, 0-9, -); the server knows no catalog
 )
 
@@ -83,9 +85,12 @@ type Settings struct {
 	// the day, the range wraps midnight when start > end.
 	NightHidden                bool
 	NightStartMin, NightEndMin int32
-	// PinnedGoalID is the goal shown in the top bar (goals spec §4.5); nil = none. Never looked up: a missing or
-	// trashed goal reads as none on the clients.
+	// PinnedGoalIDs are the goals shown in the top bar, in their order (goals spec §4.5, ADR 0090), PinnedGoalID the first
+	// of them, or a goal an older client pinned alone; nil = none. Two fields to the server, never derived from each other
+	// (an UPDATE changes only what its mask names): the clients read the pair. Never looked up: a missing or trashed goal
+	// reads as none on the clients.
 	PinnedGoalID         *uuid.UUID
+	PinnedGoalIDs        []uuid.UUID
 	CreatedAt, UpdatedAt time.Time
 }
 
@@ -149,6 +154,14 @@ func Validate(s Settings, op planner.Op, f Facts) *planner.Error {
 	}
 	if s.PinnedGoalID != nil && *s.PinnedGoalID == uuid.Nil {
 		return planner.Reject(planner.CodeInvalid, "pinned_goal_id must be a goal id or empty")
+	}
+	if len(s.PinnedGoalIDs) > maxPinnedGoals {
+		return planner.Reject(planner.CodeInvalid, "at most %d goals can be pinned", maxPinnedGoals)
+	}
+	for i, g := range s.PinnedGoalIDs {
+		if g == uuid.Nil || slices.Contains(s.PinnedGoalIDs[:i], g) {
+			return planner.Reject(planner.CodeInvalid, "pinned_goal_ids must be goal ids, each once")
+		}
 	}
 	if strings.ContainsAny(s.Motto, "\r\n") {
 		return planner.Reject(planner.CodeInvalid, "motto must be one line")

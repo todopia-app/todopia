@@ -121,7 +121,7 @@ enum Masks {
         "sidebar_covers", "hide_completed_subtasks", "app_icon", "mascot_off", "mascot_sounds_off",
         "mascot_lighting", "night_hidden", "night_start_min", "night_end_min", "weather", "weather_place",
         "weather_lat", "weather_lon", "temperature_unit", "onboarding_pending", "done_keeps_date",
-        "delete_needs_mod", "weekly_report_off", "pinned_goal_id", "stronger_grid",
+        "delete_needs_mod", "weekly_report_off", "pinned_goal_id", "stronger_grid", "pinned_goal_ids",
     ]
 
     private static func settings(_ c: inout PbUserSettings, _ p: PbUserSettings, _ path: String) {
@@ -170,6 +170,7 @@ enum Masks {
         case "weekly_report_off": c.weeklyReportOff = p.weeklyReportOff
         case "pinned_goal_id": c.pinnedGoalID = p.pinnedGoalID
         case "stronger_grid": c.strongerGrid = p.strongerGrid
+        case "pinned_goal_ids": c.pinnedGoalIds = p.pinnedGoalIds
         default: break
         }
     }

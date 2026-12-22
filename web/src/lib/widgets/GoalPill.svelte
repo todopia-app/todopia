@@ -5,8 +5,8 @@
   import type { SyncEngine } from "../sync";
   import GoalRing from "./GoalRing.svelte";
 
-  // The pinned goal beside the motto in the top bar (goals spec §6.6): the ring and "23.4k / 50k"; a click opens the goal.
-  // Nothing while the goal is not live (none pinned, trashed, missing). The shell hides it where it hides the motto.
+  // A pinned goal in the top bar (goals spec §6.6): the ring and "23.4k / 50k"; a click opens the goal.
+  // Nothing while the goal is not live (none pinned, trashed, missing). Its title is the tooltip: the bar holds up to three.
   let { engine, commands, goalId }: { engine: SyncEngine; commands: Commands; goalId: string | undefined } = $props();
 
   const goal = $derived(liveGoal(engine, goalId));
@@ -15,9 +15,9 @@
 </script>
 
 {#if goal && now}
-  <button type="button" class="pill" aria-label="Goal: {goal.title}" title={goal.title} data-goal-id={goal.id} data-progress={Math.round(now.progress * 100)} onclick={() => commands.run("goal.open", { id: goal.id })}>
+  <button type="button" class="pill" data-drag-handle aria-label="Goal: {goal.title}" data-tip={goal.title} data-goal-id={goal.id} data-progress={Math.round(now.progress * 100)} onclick={() => commands.run("goal.open", { id: goal.id })}>
     <GoalRing progress={now.progress} color={hueOf(goal.color)} size={15} />
-    <span class="text"><span class="now">{formatCompact(now.current, goal.prefix, locale)}</span> / {formatCompact(goal.targetValue, goal.prefix, locale)}</span>
+    <span class="text"><span class="now">{formatCompact(now.current, goal.prefix, locale)}</span><span class="of">{` / ${formatCompact(goal.targetValue, goal.prefix, locale)}`}</span></span>
   </button>
 {/if}
 
@@ -39,10 +39,6 @@
     font-variant-numeric: tabular-nums;
     white-space: nowrap;
     cursor: var(--cursor-hand);
-  }
-  /* Beside the motto, not at the cell's start. */
-  .pill:not(:first-child) {
-    margin-inline-start: var(--space-2);
   }
   @media (hover: hover) and (pointer: fine) {
     .pill:hover {

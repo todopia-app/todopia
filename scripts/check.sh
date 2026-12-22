@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# make check: what a change needs, in about 90 seconds (ADR 0090). It compares the tree with origin/main and runs the
+# make check: what a change needs, in about 90 seconds (ADR 0091). It compares the tree with origin/main and runs the
 # static checks and the tests the change reaches (web/scripts/affected/select.mjs prints the choice and what it leaves
 # out); GitHub runs every functional test on the pull request (.github/workflows/ci.yml).
 #

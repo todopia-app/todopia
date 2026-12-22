@@ -1,7 +1,7 @@
 import { expect, type Page } from "@playwright/test";
 import ceilings from "../perf/ceilings.json" with { type: "json" };
 
-/** What a scenario made the browser and the app do. The same on every machine, unlike its time (ADR 0090). */
+/** What a scenario made the browser and the app do. The same on every machine, unlike its time (ADR 0091). */
 export interface Work {
   /** Elements whose style was computed again. */
   restyled: number;

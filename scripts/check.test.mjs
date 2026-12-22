@@ -1,4 +1,4 @@
-// scripts/check.sh's own rules (ADR 0090), with a fake `pmset`, `docker` and a tiny repository: no container, no test runs.
+// scripts/check.sh's own rules (ADR 0091), with a fake `pmset`, `docker` and a tiny repository: no container, no test runs.
 import assert from "node:assert/strict";
 import { execFileSync, spawnSync } from "node:child_process";
 import { chmodSync, cpSync, existsSync, mkdirSync, mkdtempSync, rmSync, symlinkSync, writeFileSync } from "node:fs";

@@ -213,7 +213,7 @@ func TestEmbeddedIndex(t *testing.T) {
 	}
 }
 
-// What the city index allocates, a number that is the same on every machine (ADR 0090): its load is once per process, a
+// What the city index allocates, a number that is the same on every machine (ADR 0091): its load is once per process, a
 // search once per letter typed.
 func TestLoadAndSearchAllocate(t *testing.T) {
 	x, err := Load()
