@@ -3,7 +3,7 @@
 import { readdirSync, readFileSync } from "node:fs";
 import { join, posix } from "node:path";
 
-const ROOTS = ["src", "test", "scripts", "e2e", "e2e-auth"];
+const ROOTS = ["src", "test", "scripts", "e2e", "e2e-auth", "perf"];
 const CODE = /\.(ts|svelte|mjs|js|css|html)$/;
 /** `import … from "./x"`, `export … from`, `import "./x"`, `import("./x")`, `new URL("./x", …)`, `vi.mock("./x")` and its kin, `@import "./x"`. */
 const SPECIFIER = /(?:\bfrom\s*|\bimport\s*\(?\s*|\bnew URL\(\s*|\bvi\.\w+(?:<[^(]*>)?\(\s*(?:import\(\s*)?)["'`](\.{1,2}(?:\/[^"'`?]*)?)[?"'`]/g;

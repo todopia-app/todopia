@@ -195,6 +195,8 @@ A change is done when:
   leaves to GitHub, where every test runs; green CI is the gate before a merge. `make check-full` runs every functional
   test here, minutes of every core. On battery both print their plan and exit 3 (`TP_ON_BATTERY=1` overrides). After a
   failed run rerun the failed test alone. One run at a time on the machine: a second waits for the first.
+- **A change to a hot path** (the calendar, the store, the sync engine, the sidebar's tree) runs `make perf` before the merge
+  and puts its table into the commit or the pull request: it times the base and the change in turns (`web/perf/AGENTS.md`).
 - **As few test runs as possible.** A design tweak (a colour, a size, a label, a theme round) runs no suite. Changes
   with logic (server, sync, commands, gestures) run `make check` before the merge.
 
@@ -221,6 +223,7 @@ make dev          # Postgres (docker compose) + migrate + Go server (air live re
 make gen          # buf generate (Go + TS) and sqlc generate
 make check        # what the change touches (scripts/check.sh): static checks and the tests it reaches; then the slowest tests
 make check-full   # every job, WebKit too (minutes)
+make perf         # is the change slower than its base? both builds in turns on this machine, on power: [BASE=main] [ONLY=zoom] (web/perf/AGENTS.md)
 TP_CHECK_ONLY=web-build,e2e scripts/check.sh  # only the named jobs of make check, as each CI job runs them (.github/workflows/ci.yml)
 make check-go     # gofmt, go vet -tags=integration, golangci-lint, unit + integration tests (one run)
 make check-web    # svelte-check, lint, layers, vitest, build, size budget, Playwright e2e

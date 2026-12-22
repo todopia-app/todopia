@@ -1,4 +1,4 @@
-.PHONY: android-smoke bench-android check-android check-raycast play-upload test-android-sync check-ios gen-ios test-ios-sync test-sync dev dev-server blob-setup dev-web check check-full check-webkit check-go check-web check-repo test-go test-go-integration db-up db-down migrate test-web test-e2e gen check-gen proto-lint proto-breaking gitleaks deploy bootstrap test-deploy test-scripts test-selfhost stats-up
+.PHONY: android-smoke bench-android check-android check-raycast play-upload test-android-sync check-ios gen-ios test-ios-sync test-sync dev dev-server blob-setup dev-web check check-full check-webkit perf check-go check-web check-repo test-go test-go-integration db-up db-down migrate test-web test-e2e gen check-gen proto-lint proto-breaking gitleaks deploy bootstrap test-deploy test-scripts test-selfhost stats-up
 
 DB_URL := postgres://todopia:todopia@127.0.0.1:$${TP_PG_PORT:-5433}/todopia?sslmode=disable
 
@@ -42,6 +42,11 @@ check-full:
 # Safari's engine: the component tests and end-to-end scenarios that depend on it (CI runs them on GitHub's Mac).
 check-webkit:
 	TP_CHECK_ONLY=go-bins,web-build,web-browser-webkit,e2e-webkit scripts/check.sh
+
+# Is the change slower than its base? Both builds in turns on this machine (web/perf/, ADR 0089), by hand and on power:
+# make perf [BASE=main] [ONLY=zoom]
+perf:
+	@BASE="$(BASE)" ONLY="$(ONLY)" exec node web/perf/run.mjs
 
 check-go:
 	@test -z "$$(cd server && gofmt -l .)" || { echo "gofmt needed:"; cd server && gofmt -l .; exit 1; }
