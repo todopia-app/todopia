@@ -199,6 +199,13 @@ export function makeEnv(over: Partial<SyncEngineOptions> = {}, srv = fakeServer(
   return { engine: createSyncEngine(opts), srv, factory: opts.storage!, sockets, opts };
 }
 
+/** An engine that holds `rows` and no server (ADR 0042), for a test that needs a real store of many rows at once. The caller stops it. */
+export async function localEngine(rows: MessageInitShape<typeof SnapshotSchema>): Promise<SyncEngine> {
+  const engine = createSyncEngine({ workspaceId: "w", baseUrl: "", local: { snapshot: create(SnapshotSchema, { syncId: 1n, ...rows }) } });
+  await engine.start();
+  return engine;
+}
+
 /** Let promises, fake-indexeddb (setImmediate) and fake timers run. */
 export async function flush(rounds = 6): Promise<void> {
   for (let i = 0; i < rounds; i++) {
