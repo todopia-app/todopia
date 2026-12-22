@@ -82,7 +82,8 @@ header /app/ content-security-policy | grep -q "connect-src 'self' wss://todopia
   || fail "CSP header lacks connect-src 'self' wss://todopia.app ${blob_origin} https://api.paddle.com"
 # Paddle (billing spec §5.5): Paddle.js from its CDN, the checkout overlay's frame, their styles and images.
 csp_app="$(header /app/ content-security-policy)"
-grep -q "script-src 'self' 'sha256-[^']*' https://cdn.paddle.com *;" <<<"$csp_app" || fail "CSP script-src lacks https://cdn.paddle.com"
+# The app's two inline scripts by their hashes, the theme boot and the sign-in splash (ADR 0092).
+grep -q "script-src 'self'\( 'sha256-[^']*'\)\{2\} https://cdn.paddle.com *;" <<<"$csp_app" || fail "CSP script-src lacks https://cdn.paddle.com"
 grep -q "style-src 'self' https://cdn.paddle.com *;" <<<"$csp_app" || fail "CSP lacks style-src 'self' https://cdn.paddle.com"
 grep -q "img-src 'self' https://images.unsplash.com blob: data: ${blob_origin} https://cdn.paddle.com *;" <<<"$csp_app" \
   || fail "CSP img-src lacks https://cdn.paddle.com"
