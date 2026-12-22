@@ -229,24 +229,25 @@
       <input type="checkbox" role="switch" checked={allDay} disabled={refused} onchange={onallday} />
     </label>
     {#if wall}
+      <!-- One line, start → end and the duration (owner 2026-12-21): the fields keep their names ("Starts", "Ends") for
+           a screen reader and the tests; the arrow says it to the eye. -->
       <div class="times">
-        <span class="name" aria-hidden="true">Starts</span>
-        <TimeField label="Starts" value={wall.startMinute} hour12={prefs.hour12} suggestions={startItems} onchange={onstart} readonly={!canEdit} />
-        <span class="name" aria-hidden="true">Ends</span>
-        <div class="end">
-          <div class="field">
-            <TimeField
-              label="Ends"
-              value={wall.endMinute}
-              hour12={prefs.hour12}
-              suggestions={endItems}
-              onchange={onend}
-              readonly={!canEdit}
-              error={endRefused ? "The end must be after the start" : undefined}
-            />
-          </div>
-          <span class="duration">{durationLabel(minutes)}</span>
+        <div class="field">
+          <TimeField label="Starts" value={wall.startMinute} hour12={prefs.hour12} suggestions={startItems} onchange={onstart} readonly={!canEdit} />
         </div>
+        <span class="arrow" aria-hidden="true">→</span>
+        <div class="field">
+          <TimeField
+            label="Ends"
+            value={wall.endMinute}
+            hour12={prefs.hour12}
+            suggestions={endItems}
+            onchange={onend}
+            readonly={!canEdit}
+            error={endRefused ? "The end must be after the start" : undefined}
+          />
+        </div>
+        <span class="duration">{durationLabel(minutes)}</span>
       </div>
     {/if}
     <!-- The section is its own lazy chunk (loaded with the editor's): it keeps the `task-editor` chunk
@@ -267,8 +268,8 @@
       {/await}
     {/if}
     <div class="foot">
-      {#if task?.rrule}<span class="note">Removing the date stops the repeat.</span>{/if}
-      <button type="button" class="clear-btn" onclick={() => quick("clear")}>Clear</button>
+      <!-- A repeating task's Clear says what it does in its tooltip, not in a line of its own (owner 2026-12-21). -->
+      <button type="button" class="clear-btn" title={task?.rrule ? "Removing the date stops the repeat." : undefined} onclick={() => quick("clear")}>Clear</button>
     </div>
   </div>
 </Popover>
@@ -277,10 +278,10 @@
   .panel {
     display: flex;
     flex-direction: column;
-    gap: 0.625rem;
+    gap: 0.75rem;
     box-sizing: border-box;
-    width: min(17.5rem, calc(100vw - 1rem));
-    padding: 0.75rem;
+    width: min(18.5rem, calc(100vw - 1rem));
+    padding: 0.875rem;
     outline: none;
   }
   .hint {
@@ -306,10 +307,11 @@
     justify-content: center;
     height: 1.75rem;
     padding: 0 0.375rem;
-    border: 1px solid color-mix(in oklch, var(--border) 62%, transparent);
+    /* A soft fill, no frame (owner 2026-12-21: the framed buttons read as raw), as the fields' (`ui/TextInput`). */
+    border: 0;
     border-radius: var(--radius-control);
-    background: color-mix(in oklch, var(--foreground) 3%, transparent);
-    color: var(--secondary-foreground);
+    background: color-mix(in oklch, var(--foreground) 5%, transparent);
+    color: var(--foreground);
     font: inherit;
     font-size: var(--text-12);
     font-weight: 500;
@@ -323,9 +325,7 @@
   }
   @media (hover: hover) and (pointer: fine) {
     .qbtn:not(:disabled):hover {
-      border-color: color-mix(in oklch, var(--border) 95%, transparent);
-      background: var(--accent);
-      color: var(--foreground);
+      background: color-mix(in oklch, var(--foreground) 9%, transparent);
     }
   }
   @media (pointer: coarse) {
@@ -380,26 +380,20 @@
     translate: 0.8125rem 0;
   }
   .times {
-    display: grid;
-    grid-template-columns: auto 1fr;
-    align-items: start;
-    gap: 0.375rem var(--space-3);
-    font-size: var(--text-13);
-  }
-  .name {
-    display: flex;
-    align-items: center;
-    min-height: 2rem;
-    color: var(--muted-foreground);
-  }
-  .end {
     display: flex;
     align-items: flex-start;
     gap: var(--space-2);
+    font-size: var(--text-13);
   }
   .field {
     flex: 1;
     min-width: 0;
+  }
+  .arrow {
+    display: flex;
+    align-items: center;
+    min-height: 2rem;
+    color: color-mix(in oklch, var(--muted-foreground) 70%, transparent);
   }
   .duration {
     display: flex;
@@ -409,13 +403,13 @@
     font-size: var(--text-12);
     white-space: nowrap;
   }
+  /* No line above it: one divider (under the month) is enough; air parts the rest (owner 2026-12-21). */
   .foot {
     display: flex;
     align-items: center;
     justify-content: flex-end;
     gap: var(--space-2);
-    padding-top: 0.5rem;
-    border-top: 1px solid color-mix(in oklch, var(--border) 42%, transparent);
+    margin-top: -0.25rem;
   }
   .clear-btn {
     display: inline-flex;
@@ -437,10 +431,5 @@
       background: var(--accent);
       color: var(--foreground);
     }
-  }
-  .note {
-    margin-right: auto;
-    color: var(--muted-foreground);
-    font-size: var(--text-11);
   }
 </style>

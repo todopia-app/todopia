@@ -189,20 +189,21 @@
     gap: var(--space-1);
     box-sizing: border-box;
     height: 1.75rem;
-    border: 1px solid color-mix(in oklch, var(--border) 68%, transparent);
+    /* A soft fill, no frame, as the panel's quick buttons. */
+    border: 0;
     border-radius: var(--radius-control);
-    color: var(--secondary-foreground);
+    color: var(--foreground);
     font: inherit;
     font-size: var(--text-12);
   }
   .chip {
     padding: 0 0.25rem 0 0.5625rem;
-    background: var(--secondary);
+    background: color-mix(in oklch, var(--foreground) 7%, transparent);
     color: var(--foreground);
   }
   .add {
     padding: 0 0.5625rem;
-    background: transparent;
+    background: color-mix(in oklch, var(--foreground) 5%, transparent);
     cursor: var(--cursor-hand);
     touch-action: manipulation;
   }
@@ -225,7 +226,9 @@
     touch-action: manipulation;
   }
   @media (hover: hover) and (pointer: fine) {
-    .add:hover:not(:disabled),
+    .add:hover:not(:disabled) {
+      background: color-mix(in oklch, var(--foreground) 9%, transparent);
+    }
     .remove:hover {
       background: var(--accent);
       color: var(--accent-foreground);

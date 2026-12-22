@@ -256,9 +256,11 @@
         </div>
       {/if}
 
+      <!-- Each on one line as Repeat's own (owner 2026-12-21): the name at the start, the control at the end; an end's
+           date or count goes on the line under it, at the end too. -->
       <div class="field">
-        <span class="name">Ends</span>
-        <div class="end">
+        <div class="row">
+          <span class="name">Ends</span>
           <Segmented
             label="Ends"
             options={[
@@ -269,23 +271,26 @@
             value={endKind}
             onselect={onend}
           />
-          {#if endKind === "on"}
+        </div>
+        {#if endKind === "on"}
+          <div class="end">
             <div class="number wide">
               <TextInput value={rule.until ?? ""} type="date" attrs={{ "aria-label": "Ends on", min: start, readonly: !canEdit, onchange: onuntilchange }} />
             </div>
-          {:else if endKind === "after"}
+          </div>
+        {:else if endKind === "after"}
+          <div class="end">
+            <span class="hint">counting from {startLabel}</span>
             <div class="number">
               <TextInput bind:value={countText} type="number" attrs={{ "aria-label": "Occurrences", min: 1, max: 999, inputmode: "numeric", readonly: !canEdit, oninput: oncountinput }} />
             </div>
-          {/if}
-        </div>
-        {#if endKind === "after"}<p class="hint">counting from {startLabel}</p>{/if}
+          </div>
+        {/if}
       </div>
 
       <div class="field">
-        <span class="name">Repeat from</span>
-        <!-- In a row, as Ends: the control hugs its options instead of stretching across the panel. -->
-        <div class="end">
+        <div class="row">
+          <span class="name">Repeat from</span>
           <Segmented
             label="Repeat from"
             options={[
@@ -313,8 +318,7 @@
     display: flex;
     flex-direction: column;
     gap: 0.5rem;
-    padding-top: 0.5rem;
-    border-top: 1px solid color-mix(in oklch, var(--border) 42%, transparent);
+    /* No line above it: the date panel parts its sections with air, one divider under the month (owner 2026-12-21). */
     font-size: var(--text-13);
   }
   .row {
@@ -335,9 +339,10 @@
     min-width: 0;
     height: 1.75rem;
     padding: 0 0.5rem 0 0.625rem;
-    border: 1px solid color-mix(in oklch, var(--border) 68%, transparent);
+    /* A soft fill, no frame, as the panel's quick buttons. */
+    border: 0;
     border-radius: var(--radius-control);
-    background: transparent;
+    background: color-mix(in oklch, var(--foreground) 5%, transparent);
     color: var(--foreground);
     font: inherit;
     font-size: var(--text-12);
@@ -351,8 +356,7 @@
   }
   @media (hover: hover) and (pointer: fine) {
     .pick:hover {
-      background: var(--accent);
-      color: var(--accent-foreground);
+      background: color-mix(in oklch, var(--foreground) 9%, transparent);
     }
   }
   @media (pointer: coarse) {
@@ -364,7 +368,7 @@
   .field {
     display: flex;
     flex-direction: column;
-    gap: var(--space-2);
+    gap: 0.375rem;
   }
   .every {
     display: flex;
@@ -376,6 +380,7 @@
     display: flex;
     flex-wrap: wrap;
     align-items: center;
+    justify-content: flex-end;
     gap: var(--space-2);
   }
   .number {
@@ -394,9 +399,9 @@
     height: 2rem;
     min-width: 0;
     padding: 0;
-    border: 1px solid var(--border);
+    border: 1px solid transparent;
     border-radius: var(--radius-control);
-    background: transparent;
+    background: color-mix(in oklch, var(--foreground) 5%, transparent);
     color: var(--foreground);
     font: inherit;
     font-size: var(--text-13);
@@ -428,10 +433,12 @@
       min-height: 2.75rem;
     }
   }
+  /* Quiet lines under the controls, as the reminders' notes (owner 2026-12-21: "Next" read as a setting). */
   .hint,
   .preview {
     margin: 0;
-    color: var(--muted-foreground);
-    font-size: var(--text-13);
+    color: color-mix(in oklch, var(--muted-foreground) 72%, transparent);
+    font-size: var(--text-11);
+    line-height: 1.35;
   }
 </style>

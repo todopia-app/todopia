@@ -59,7 +59,8 @@
     flex: none;
     padding: 0.125rem;
     border-radius: calc(var(--radius-control) + 0.125rem);
-    background: var(--muted);
+    /* Soft fills, as the fields and buttons (owner 2026-12-21): a 4% track, the chosen option at 10%, no shadow. */
+    background: color-mix(in oklch, var(--foreground) 4%, transparent);
   }
   .option {
     display: inline-flex;
@@ -77,9 +78,8 @@
     touch-action: manipulation;
   }
   .option[aria-checked="true"] {
-    background: var(--background);
+    background: color-mix(in oklch, var(--foreground) 10%, transparent);
     color: var(--foreground);
-    box-shadow: var(--shadow-xs);
     cursor: var(--cursor-arrow);
   }
   @media (pointer: coarse) {

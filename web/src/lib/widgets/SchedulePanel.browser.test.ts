@@ -422,12 +422,14 @@ describe("SchedulePanel repeat (M5b)", () => {
     await expect.element(s.screen.getByText("Next: Tue 17 Nov · Wed 18 Nov · Thu 19 Nov")).toBeVisible();
   });
 
-  it("says that clearing the date stops the repeat, only for a repeating task", async () => {
+  // Owner 2026-12-21: in Clear's tooltip, not a line of its own.
+  it("says that clearing the date stops the repeat, in Clear's tooltip, only for a repeating task", async () => {
     const plain = await setup({ task: scheduled(allDay("2026-11-16")) });
-    expect(document.body.textContent).not.toContain("Removing the date stops the repeat.");
+    await expect.element(plain.screen.getByRole("button", { name: "Clear" })).not.toHaveAttribute("title");
     await plain.screen.unmount();
     const rep = await setup({ task: repeating("t1", "FREQ=DAILY", "2026-11-16") });
-    await expect.element(rep.screen.getByText("Removing the date stops the repeat.")).toBeVisible();
+    await expect.element(rep.screen.getByRole("button", { name: "Clear" })).toHaveAttribute("title", "Removing the date stops the repeat.");
+    expect(document.body.textContent).not.toContain("Removing the date stops the repeat.");
   });
 });
 

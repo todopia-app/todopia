@@ -9,6 +9,7 @@ import type { PushState } from "../../model/notifications.svelte";
 import { fakeContext, fakeEngine, fakeNotifications } from "../../../../test/commands-fixtures";
 import { repeating, reminders } from "../../../../test/sync-fixtures";
 import RemindersSection from "./RemindersSection.svelte";
+import { notificationHelp } from "./notification-help";
 
 // The reminders section of the date panel (M5c spec §8.1, A23, A26, R21): every change runs
 // `task.setReminders` of the panel's session; the permission prompt rides the same click. This file
@@ -49,6 +50,7 @@ afterEach(() => {
 });
 
 const plain = (extra: Parameters<typeof repeating>[3] = {}) => repeating("t1", "", "2026-11-16", extra);
+const withReminder = () => plain({ reminders: reminders("d1m540") });
 
 describe("RemindersSection", () => {
   it("a preset runs task.setReminders with the panel's session", async () => {
@@ -98,9 +100,11 @@ describe("RemindersSection", () => {
 });
 
 describe("RemindersSection notes", () => {
-  it("a due-mode series reminds of every occurrence", async () => {
+  // Owner 2026-12-21: every occurrence is what anyone expects, so a due-mode series has no line.
+  it("a due-mode series has no series note", async () => {
     const s = await setup(repeating("t1", "FREQ=DAILY", "2026-11-16"));
-    await expect.element(s.screen.getByText("Reminds you of every occurrence.")).toBeVisible();
+    await expect.element(s.screen.getByRole("region", { name: "Reminders" })).toBeVisible();
+    expect(s.screen.container.textContent).not.toContain("Reminds you");
   });
 
   it("a completion-mode series reminds of the current occurrence", async () => {
@@ -118,23 +122,44 @@ describe("RemindersSection notes", () => {
     await expect.element(s.screen.getByText("Completed tasks don't remind you.")).toBeVisible();
   });
 
-  it("names the permission state", async () => {
+  it("names the permission state once there is a reminder", async () => {
     const texts: [PushState, string][] = [
       ["denied", "Notifications are off in this browser."],
       ["unsupported", "This browser can't show notifications."],
       ["unavailable", "Notifications aren't set up on this server."],
     ];
     for (const [state, text] of texts) {
-      const s = await setup(plain(), state);
+      const s = await setup(withReminder(), state);
       await expect.element(s.screen.getByText(text)).toBeVisible();
       await s.screen.unmount();
     }
-    const on = await setup(plain(), "on");
+    const on = await setup(withReminder(), "on");
     expect(on.screen.container.textContent).not.toMatch(/notifications/i);
   });
 
+  // Owner 2026-12-21: the note sat in every date panel; it matters once there is a reminder to deliver.
+  it("says nothing about notifications without a reminder, in any state", async () => {
+    for (const state of ["off", "denied", "unsupported", "unavailable"] as PushState[]) {
+      const s = await setup(plain(), state);
+      await expect.element(s.screen.getByRole("region", { name: "Reminders" })).toBeVisible();
+      expect(s.screen.container.textContent).not.toMatch(/notifications/i);
+      await s.screen.unmount();
+    }
+  });
+
+  // Owner 2026-12-21: a blocked browser cannot be asked again, so the note says where to allow it, for this browser.
+  it("denied: How to turn on shows this browser's steps in place", async () => {
+    const s = await setup(withReminder(), "denied");
+    const how = s.screen.getByRole("button", { name: "How to turn on" });
+    await expect.element(how).toHaveAttribute("aria-expanded", "false");
+    await userEvent.click(how);
+    await expect.element(how).toHaveAttribute("aria-expanded", "true");
+    await expect.element(s.screen.getByText(notificationHelp(navigator.userAgent))).toBeVisible();
+    expect(s.run).not.toHaveBeenCalled(); // nothing to run: only the browser can allow it again
+  });
+
   it("off: a Turn on button runs notifications.enable", async () => {
-    const s = await setup(plain(), "off");
+    const s = await setup(withReminder(), "off");
     await expect.element(s.screen.getByText("Notifications aren't on in this browser · Turn on")).toBeVisible();
     await userEvent.click(s.screen.getByRole("button", { name: "Turn on" }));
     expect(s.run.mock.calls.map((c) => c[0])).toContain("notifications.enable");
@@ -142,7 +167,7 @@ describe("RemindersSection notes", () => {
   });
 
   it("off in the live demo: no Turn on button, since notifications.enable is unavailable there (ADR 0042)", async () => {
-    const s = await setup(plain(), "off", false, true);
+    const s = await setup(withReminder(), "off", false, true);
     await expect.element(s.screen.getByRole("region", { name: "Reminders" })).toBeVisible();
     expect(s.screen.container.textContent).not.toMatch(/Turn on/);
   });

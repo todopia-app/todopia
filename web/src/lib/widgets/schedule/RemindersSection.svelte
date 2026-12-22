@@ -7,6 +7,7 @@
   import { isClosed } from "../../model/task";
   import type { Task } from "../../sync";
   import ReminderEditor from "./ReminderEditor.svelte";
+  import { notificationHelp } from "./notification-help";
 
   // The reminders section of the date panel (M5c spec §8.1, A23, A26): the shared editor over the
   // task's list, the series line, the done line and the permission note. Every change is one
@@ -35,7 +36,10 @@
   // Closed (done or won't do, both under "Completed"): nothing reminds (Won't do 2026-11-22).
   const done = $derived(isClosed(task));
   const series = $derived(done ? undefined : seriesOf(task));
-  const state = $derived(notifications.state);
+  const pushState = $derived(notifications.state);
+  // Denied: "How to turn on" opens the steps for this browser in place (a site cannot ask again; owner 2026-12-21).
+  let helpOpen = $state(false);
+  const help = notificationHelp(typeof navigator === "undefined" ? "" : navigator.userAgent);
 
   // Without access the custom form does not open (it is typed into): the paywall does (billing spec §5.4).
   function canOpenCustom(): boolean {
@@ -61,16 +65,26 @@
     {#if done}
       <p class="note">Completed tasks don't remind you.</p>
     {:else}
-      {#if series !== undefined}
-        <p class="note">{task.repeatMode === RepeatMode.COMPLETION ? "Reminds you of the current occurrence." : "Reminds you of every occurrence."}</p>
+      <!-- A due-mode series reminds of every occurrence, as anyone expects: no line for it (owner 2026-12-21); a
+           completion-mode one says it reminds of the current occurrence only. -->
+      {#if series !== undefined && task.repeatMode === RepeatMode.COMPLETION}
+        <p class="note">Reminds you of the current occurrence.</p>
       {/if}
-      {#if state === "denied"}
-        <p class="note">Notifications are off in this browser.</p>
-      {:else if state === "off" && commands.available("notifications.enable")}
+      <!-- The browser's state matters once there is a reminder to deliver (owner 2026-12-21: the note sat in every panel);
+           the first reminder asks for the permission itself. -->
+      {#if list.length === 0}
+        <!-- No reminder: nothing to say about notifications. -->
+      {:else if pushState === "denied"}
+        <p class="note">
+          <span>Notifications are off in this browser.</span>
+          <button type="button" class="link" aria-expanded={helpOpen} onclick={() => (helpOpen = !helpOpen)}>How to turn on</button>
+        </p>
+        {#if helpOpen}<p class="note help">{help}</p>{/if}
+      {:else if pushState === "off" && commands.available("notifications.enable")}
         <p class="note">Notifications aren't on in this browser · <button type="button" class="link" onclick={() => commands.run("notifications.enable")}>Turn on</button></p>
-      {:else if state === "unsupported"}
+      {:else if pushState === "unsupported"}
         <p class="note">This browser can't show notifications.</p>
-      {:else if state === "unavailable"}
+      {:else if pushState === "unavailable"}
         <p class="note">Notifications aren't set up on this server.</p>
       {/if}
     {/if}
@@ -82,8 +96,7 @@
     display: flex;
     flex-direction: column;
     gap: 0.375rem;
-    padding-top: 0.5rem;
-    border-top: 1px solid color-mix(in oklch, var(--border) 42%, transparent);
+    /* No line above it: the date panel parts its sections with air (owner 2026-12-21). */
     font-size: var(--text-13);
   }
   .head-row {
@@ -106,6 +119,9 @@
     color: color-mix(in oklch, var(--muted-foreground) 72%, transparent);
     font-size: var(--text-11);
     line-height: 1.35;
+  }
+  .help {
+    color: var(--secondary-foreground);
   }
   .link {
     padding: 0;

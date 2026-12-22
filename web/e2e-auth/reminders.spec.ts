@@ -88,7 +88,8 @@ test("a first reminder in the date panel registers this browser, shows the chip 
   const { page, workspaceId } = await signedIn(browser, PUSH.permission);
   const { editor, panel } = await scheduledStandUp(page, workspaceId);
   await expect(remindersOf(panel).getByRole("listitem")).toHaveCount(0);
-  await expect(panel.getByText(/Notifications aren't on in this browser/)).toBeVisible();
+  // No reminder, no note about notifications (owner 2026-12-21); the first reminder registers this browser.
+  await expect(panel.getByText(/Notifications aren't on in this browser/)).toHaveCount(0);
 
   const put = putSubscription(page);
   await addReminder(page, panel, /^15 min before$/);
@@ -237,7 +238,7 @@ test("a denied permission shows the quiet note and registers nothing", async ({ 
     if (new URL(r.url()).pathname.startsWith("/api/push/")) requests.push(`${r.method()} ${new URL(r.url()).pathname}`);
   });
   const { panel } = await scheduledStandUp(page, workspaceId);
-  await expect(panel.getByText("Notifications are off in this browser.")).toBeVisible();
+  await expect(panel.getByText("Notifications are off in this browser.")).toHaveCount(0); // no reminder yet: no note
   await addReminder(page, panel, /^15 min before$/);
   await expect(remindersOf(panel).getByRole("listitem")).toHaveText("15 min before"); // the reminder is kept
   await expect(panel.getByText("Notifications are off in this browser.")).toBeVisible();
