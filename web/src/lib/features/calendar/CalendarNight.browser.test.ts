@@ -891,12 +891,14 @@ describe("the night strip", () => {
     expect(n.m.el.querySelector("[data-night-strip]")).toBeNull();
     const shut = night(60, 420);
     const from = center(n.card("t1")!);
+    // On a stopped clock: on a busy machine the hold ran out before the first look.
+    vi.useFakeTimers({ toFake: ["setTimeout", "clearTimeout", "performance"] });
     const drag = press(from.x, from.y);
     await drag.to(from.x, from.y + 10);
     await drag.to(from.x, n.body.getBoundingClientRect().top + yAt(shut, 60, n.pxOn(shut)) + STRIP_PX / 2);
-    await new Promise((r) => setTimeout(r, NIGHT_HOLD_MS - 200));
+    vi.advanceTimersByTime(NIGHT_HOLD_MS - 200);
     expect(n.body.classList.contains("night")).toBe(true);
-    await new Promise((r) => setTimeout(r, 300));
+    vi.advanceTimersByTime(300);
     await frames(2);
     expect(n.body.classList.contains("night")).toBe(false);
     expect(n.view.nightOpen).toBe(true);
