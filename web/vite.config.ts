@@ -104,12 +104,26 @@ const preloadSansFont = (): Plugin => ({
   },
 });
 
+// A stylesheet in the head holds back the first paint. In the app's page they go below the sign-in screens' splash, where
+// they hold back only the app, which waits for them anyway (`src/app/styles-ready.ts`).
+const splashBeforeSheets = (): Plugin => ({
+  name: "splash-before-sheets",
+  transformIndexHtml: {
+    order: "post",
+    handler(html, ctx) {
+      if (!ctx.bundle || !html.includes('<div id="app">')) return;
+      const sheets = html.match(/[ \t]*<link rel="stylesheet"[^>]*>\n?/g) ?? [];
+      return sheets.reduce((h, s) => h.replace(s, ""), html).replace('<div id="app">', `${sheets.map((s) => s.trim()).join("")}<div id="app">`);
+    },
+  },
+});
+
 // The Go server the dev and preview servers proxy to; the auth e2e suite points it at its own instance.
 const apiTarget = process.env.TP_API_TARGET ?? "http://127.0.0.1:8180";
 
 export default defineConfig({
   base: "/",
-  plugins: [tailwindcss(), svelte(), appSpaFallback(), serviceWorker(), preloadSansFont()],
+  plugins: [tailwindcss(), svelte(), appSpaFallback(), serviceWorker(), preloadSansFont(), splashBeforeSheets()],
   server: {
     port: 5173,
     proxy: {
@@ -126,13 +140,18 @@ export default defineConfig({
   // The workers, ES module format, one file each for size-limit: the search index worker
   // (`src/lib/search/worker.ts`, MiniSearch) `assets/search-[hash].js`, the preview worker
   // (`src/lib/blob/preview-worker.ts`, M5d A13) `assets/preview-worker-[hash].js`; the app entry never
-  // contains either (`scripts/check-entry.mjs`).
+  // contains either (`scripts/check-entry.mjs`). The surf's sums (`src/lib/surf/ripples-worker.ts`) are
+  // `assets/ripples-[hash].js`.
   worker: {
     format: "es",
     rollupOptions: {
       output: {
-        entryFileNames: (chunk) =>
-          (chunk.facadeModuleId ?? "").endsWith("/src/lib/blob/preview-worker.ts") ? "assets/preview-worker-[hash].js" : "assets/search-[hash].js",
+        entryFileNames: (chunk) => {
+          const facade = chunk.facadeModuleId ?? "";
+          if (facade.endsWith("/src/lib/blob/preview-worker.ts")) return "assets/preview-worker-[hash].js";
+          if (facade.endsWith("/src/lib/surf/ripples-worker.ts")) return "assets/ripples-[hash].js";
+          return "assets/search-[hash].js";
+        },
       },
     },
   },
@@ -283,6 +302,8 @@ export default defineConfig({
           if (facade.endsWith("/src/lib/features/palette/index.ts")) return "assets/palette-[hash].js";
           if (facade.endsWith("/src/lib/features/account/settings-screen.ts")) return "assets/settings-[hash].js";
           if (facade.endsWith("/src/lib/features/auth/index.ts")) return "assets/auth-[hash].js";
+          // The sign-in screens' game (`features/auth/SurfStage.svelte`), with three.js in the mascot's chunk.
+          if (facade.endsWith("/src/lib/features/auth/Surf.svelte")) return "assets/surf-[hash].js";
           if (facade.endsWith("/src/lib/features/trash/index.ts")) return "assets/trash-[hash].js";
           // The goal page (goals spec §8, `app/goal-chunk.ts`).
           if (facade.endsWith("/src/lib/features/goals/index.ts")) return "assets/goals-[hash].js";

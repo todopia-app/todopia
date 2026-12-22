@@ -16,6 +16,7 @@ export const LAYERS = {
   weather: 2,
   billing: 2,
   stats: 2,
+  surf: 3,
   model: 3,
   search: 3,
   commands: 4,

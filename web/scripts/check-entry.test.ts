@@ -3,6 +3,7 @@ import {
   assistantsSources,
   connectSources,
   authSources,
+  surfSources,
   billingSources,
   convertSources,
   listSetSources,
@@ -144,6 +145,12 @@ describe("check-entry", () => {
   it("fails an entry with an auth module", () => {
     const p = entryProblems([{ name: "ui-1.js.map", sources: ["../../src/app/main.ts", "../../src/lib/features/auth/AuthScreens.svelte"] }]);
     expect(p).toEqual(["ui-1.js.map: auth module in the entry chunk: ../../src/lib/features/auth/AuthScreens.svelte"]);
+  });
+
+  it("finds the surf's modules among the sources, not what lets the page's picture go", () => {
+    const sources = ["../../src/lib/surf/game.ts", "../../src/lib/surf/gate.ts", "../../src/lib/surf/splash.ts"];
+    expect(surfSources(sources)).toEqual(["../../src/lib/surf/game.ts", "../../src/lib/surf/gate.ts"]);
+    expect(entryProblems([{ name: "ui-1.js.map", sources }])).toHaveLength(2);
   });
 
   it("finds the trash panel's modules among the sources, not the model it reads", () => {

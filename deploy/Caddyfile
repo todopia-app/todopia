@@ -3,8 +3,8 @@
 
 	# `{$TP_BLOB_ORIGIN}` is the R2 endpoint's origin (attachments, M5d spec §13): the browser PUTs the
 	# uploads there (`connect-src`) and plays voice notes from it (`media-src`); empty where there is none.
-	# `script-src` adds the sha256 of the app's one inline script, the theme boot of web/app/index.html (themes spec):
-	# web/src/app/theme-boot.test.ts fails when the script and this hash drift apart.
+	# `script-src` adds the sha256 of the app's two inline scripts in web/app/index.html, the theme boot (themes spec) and
+	# the sign-in screens' splash (ADR 0092): web/src/app/theme-boot.test.ts fails when a script and its hash drift apart.
 	# Paddle (billing spec §5.5): Paddle.js from cdn.paddle.com (`script-src`; its stylesheets and images, `style-src`,
 	# `img-src`), the checkout overlay's frame from buy.paddle.com and its error page from cdn.paddle.com (`frame-src`),
 	# Paddle.js's previews from api.paddle.com (`connect-src`): the hosts the Paddle.js v2 script itself names (Paddle
@@ -20,12 +20,12 @@
 	# One CSP per response: every path's forbids framing, except the live demo's (ADR 0042), which the landing's hero
 	# frames from this same origin.
 	@demo path /app/demo /app/demo/
-	header @demo Content-Security-Policy "default-src 'self'; script-src 'self' 'sha256-oYrrq90DVyy28dMBLgU0qCsPtZWuW1G+rkMD6GH0ztY=' https://cdn.paddle.com {$TP_PADDLE_SANDBOX_ORIGINS}; style-src 'self' https://cdn.paddle.com {$TP_PADDLE_SANDBOX_ORIGINS}; img-src 'self' https://images.unsplash.com blob: data: {$TP_BLOB_ORIGIN} https://cdn.paddle.com {$TP_PADDLE_SANDBOX_ORIGINS}; media-src 'self' blob: {$TP_BLOB_ORIGIN}; connect-src 'self' wss://todopia.app {$TP_BLOB_ORIGIN} https://api.paddle.com {$TP_PADDLE_SANDBOX_ORIGINS}; frame-src 'self' https://buy.paddle.com https://cdn.paddle.com {$TP_PADDLE_SANDBOX_ORIGINS}; frame-ancestors 'self'; base-uri 'self'; object-src 'none'; form-action 'self'"
+	header @demo Content-Security-Policy "default-src 'self'; script-src 'self' 'sha256-oYrrq90DVyy28dMBLgU0qCsPtZWuW1G+rkMD6GH0ztY=' 'sha256-0kly2GPcSkCrf+bXEZghTOTVVjT+kDJif+TfRS6SfHw=' https://cdn.paddle.com {$TP_PADDLE_SANDBOX_ORIGINS}; style-src 'self' https://cdn.paddle.com {$TP_PADDLE_SANDBOX_ORIGINS}; img-src 'self' https://images.unsplash.com blob: data: {$TP_BLOB_ORIGIN} https://cdn.paddle.com {$TP_PADDLE_SANDBOX_ORIGINS}; media-src 'self' blob: {$TP_BLOB_ORIGIN}; connect-src 'self' wss://todopia.app {$TP_BLOB_ORIGIN} https://api.paddle.com {$TP_PADDLE_SANDBOX_ORIGINS}; frame-src 'self' https://buy.paddle.com https://cdn.paddle.com {$TP_PADDLE_SANDBOX_ORIGINS}; frame-ancestors 'self'; base-uri 'self'; object-src 'none'; form-action 'self'"
 	# robots.txt lets crawlers fetch the demo, so the landing renders with its frame; noindex keeps the frame itself (the
 	# app's shell) out of the results.
 	header @demo X-Robots-Tag "noindex"
 	@notdemo not path /app/demo /app/demo/
-	header @notdemo Content-Security-Policy "default-src 'self'; script-src 'self' 'sha256-oYrrq90DVyy28dMBLgU0qCsPtZWuW1G+rkMD6GH0ztY=' https://cdn.paddle.com {$TP_PADDLE_SANDBOX_ORIGINS}; style-src 'self' https://cdn.paddle.com {$TP_PADDLE_SANDBOX_ORIGINS}; img-src 'self' https://images.unsplash.com blob: data: {$TP_BLOB_ORIGIN} https://cdn.paddle.com {$TP_PADDLE_SANDBOX_ORIGINS}; media-src 'self' blob: {$TP_BLOB_ORIGIN}; connect-src 'self' wss://todopia.app {$TP_BLOB_ORIGIN} https://api.paddle.com {$TP_PADDLE_SANDBOX_ORIGINS}; frame-src 'self' https://buy.paddle.com https://cdn.paddle.com {$TP_PADDLE_SANDBOX_ORIGINS}; frame-ancestors 'none'; base-uri 'self'; object-src 'none'; form-action 'self'"
+	header @notdemo Content-Security-Policy "default-src 'self'; script-src 'self' 'sha256-oYrrq90DVyy28dMBLgU0qCsPtZWuW1G+rkMD6GH0ztY=' 'sha256-0kly2GPcSkCrf+bXEZghTOTVVjT+kDJif+TfRS6SfHw=' https://cdn.paddle.com {$TP_PADDLE_SANDBOX_ORIGINS}; style-src 'self' https://cdn.paddle.com {$TP_PADDLE_SANDBOX_ORIGINS}; img-src 'self' https://images.unsplash.com blob: data: {$TP_BLOB_ORIGIN} https://cdn.paddle.com {$TP_PADDLE_SANDBOX_ORIGINS}; media-src 'self' blob: {$TP_BLOB_ORIGIN}; connect-src 'self' wss://todopia.app {$TP_BLOB_ORIGIN} https://api.paddle.com {$TP_PADDLE_SANDBOX_ORIGINS}; frame-src 'self' https://buy.paddle.com https://cdn.paddle.com {$TP_PADDLE_SANDBOX_ORIGINS}; frame-ancestors 'none'; base-uri 'self'; object-src 'none'; form-action 'self'"
 
 	root * /srv/todopia/current/web
 

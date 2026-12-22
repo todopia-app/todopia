@@ -116,7 +116,7 @@ docs/      specs/ (one per milestone/feature), adr/ (decisions after the foundat
 ### Web layers (a layer imports only layers below it; features never import each other)
 
 ```
-7 app · 6 features/* · 5 widgets · 4 commands · 3 model, search · 2 sync, auth, ui, push, blob, imports, assistants, calendars, weather, billing, stats · 1 core
+7 app · 6 features/* · 5 widgets · 4 commands · 3 model, search, surf · 2 sync, auth, ui, push, blob, imports, assistants, calendars, mascot, weather, billing, stats · 1 core
 ```
 
 `src/sw/` (the service worker, built to `/app/sw.js`) is a standalone root: it imports nothing from `src/lib`,

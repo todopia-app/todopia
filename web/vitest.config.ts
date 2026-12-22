@@ -27,6 +27,8 @@ const TOUCH_EMULATION_FILES = ["src/lib/features/sidebar/Sidebar.browser.test.ts
 const WEBGL_FILES = ["src/lib/mascot/engine.browser.test.ts"];
 const browserOptimizeDeps = {
   include: [
+    "three",
+    "three/examples/jsm/utils/BufferGeometryUtils.js",
     "@tiptap/core",
     "@tiptap/extension-blockquote",
     "@tiptap/extension-bold",
