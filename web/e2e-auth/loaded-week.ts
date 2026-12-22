@@ -82,27 +82,32 @@ export const scrollDays = (page: Page, days: number, steps: number) =>
     [days, steps],
   );
 
-/** An init script: the page's clock set back to the start of the minute, and running on from there, so the now line does not move on in the middle of a count. */
-export function freshMinute() {
+/**
+ * An init script: the page's clock on this week's Tuesday, at the start of the present minute, and running on from there. The
+ * now line does not move on in the middle of a count, and the counts are the same every day: today is a column like no
+ * other (its now line, the days behind it), so what a drop repaints followed the weekday the tests ran on.
+ */
+export function steadyClock() {
   const now = Date.now;
-  const late = now() % 60_000;
+  const day = 24 * 60 * 60_000;
+  const back = (now() % 60_000) + (((new Date().getDay() + 6) % 7) - 1) * day; // since Tuesday: Monday is a day before it
   window.Date = class extends Date {
     constructor(...at: unknown[]) {
-      super(...((at.length === 0 ? [now() - late] : at) as [number]));
+      super(...((at.length === 0 ? [now() - back] : at) as [number]));
     }
-    static override now = () => now() - late;
+    static override now = () => now() - back;
   } as DateConstructor;
 }
 
-/** A page with the loaded week on screen, synced. `freshMinute`: it opens as a minute begins. */
-export async function loadedWeek(browser: Browser, o: Pick<Parameters<typeof openAccountPage>[2] & object, "context"> & { freshMinute?: boolean } = { context: { reducedMotion: "reduce" } }) {
+/** A page with the loaded week on screen, synced. `steady`: on the clock of `steadyClock`. */
+export async function loadedWeek(browser: Browser, o: Pick<Parameters<typeof openAccountPage>[2] & object, "context"> & { steady?: boolean } = { context: { reducedMotion: "reduce" } }) {
   const account = await createAccount();
   let week = "";
   let tasks: Array<{ id: string } & TimedSlot> = [];
   const page = await openAccountPage(browser, account, {
     context: { viewport: VIEWPORT, ...o.context },
     beforeGoto: async (ctx, p) => {
-      if (o.freshMinute) await ctx.addInitScript(freshMinute);
+      if (o.steady) await ctx.addInitScript(steadyClock);
       await routeUnsplashImages(ctx);
       week = await browserWeekStart(p);
       tasks = await devSeedWeek(p, account, week, 500, WORK_COVER);

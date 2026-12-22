@@ -1,7 +1,7 @@
 import { expect, test, type Page } from "@playwright/test";
 import { countWork, expectWithin } from "../test/work";
 import { routeUnsplashImages } from "./fake-unsplash";
-import { atEight, atRest, freshMinute, loaded, loadedWeek, pressable, scrollDays, still, synced, VIEWPORT, zoom } from "./loaded-week";
+import { atEight, atRest, loaded, loadedWeek, pressable, scrollDays, steadyClock, still, synced, VIEWPORT, zoom } from "./loaded-week";
 import {
   addDays, ageDone, backlogPanel, blur, WORK_COVER, calendar, compactEditor, createAccount, devSeedTasks, leftDate, modClick, modKey, moveTimedTask,
   openAccountPage, openDatePanel, pressKeys, ribbon, seedList, seedTrash, selectedCount, selectedRow, sidebar, trashEntry, trashPanel, trashThroughServer, type TimedSlot,
@@ -49,7 +49,7 @@ test.describe("the calendar, 500 tasks and 50 series in the week", () => {
   let tasks: Array<{ id: string } & TimedSlot>;
 
   test.beforeEach(async ({ browser }) => {
-    ({ page, workspaceId, week, tasks } = await loadedWeek(browser, { freshMinute: true, context: { reducedMotion: "reduce" } }));
+    ({ page, workspaceId, week, tasks } = await loadedWeek(browser, { steady: true, context: { reducedMotion: "reduce" } }));
   });
   test.afterEach(() => page.context().close());
 
@@ -232,7 +232,7 @@ test.describe("the calendar, 500 tasks and 50 series in the week", () => {
 });
 
 test("the calendar with the night hidden: a zoom and a scroll", async ({ browser }) => {
-  const { page, week } = await loadedWeek(browser, { freshMinute: true, context: { reducedMotion: "reduce" } });
+  const { page, week } = await loadedWeek(browser, { steady: true, context: { reducedMotion: "reduce" } });
   await page.keyboard.press(`${await modKey(page)}+k`);
   const palette = page.locator('[data-overlay="palette"]');
   await palette.getByRole("combobox", { name: "Search or run a command" }).fill("Hide night hours");
@@ -256,7 +256,7 @@ test.describe("the sidebar, 10 000 tasks", () => {
     const account = await createAccount();
     workspaceId = account.workspaceId;
     await devSeedTasks(account, 10_000, { backlog: 0.2, cover: WORK_COVER });
-    page = await openAccountPage(browser, account, { context: { viewport: VIEWPORT, reducedMotion: "reduce" }, beforeGoto: (ctx) => ctx.addInitScript(freshMinute).then(() => routeUnsplashImages(ctx)).then(() => {}) });
+    page = await openAccountPage(browser, account, { context: { viewport: VIEWPORT, reducedMotion: "reduce" }, beforeGoto: (ctx) => ctx.addInitScript(steadyClock).then(() => routeUnsplashImages(ctx)).then(() => {}) });
     await synced(page);
     await loaded(page);
     await expect(sidebar(page).locator("[data-task-id]").first()).toBeVisible();
@@ -363,7 +363,7 @@ test("a search with 5 000 archived tasks", async ({ browser }) => {
   const account = await createAccount("default");
   await devSeedTasks(account, 10_000, { tags: 20, done: 0.5 });
   expect(ageDone(account.workspaceId, 100)).toBe(5_000); // out of the 90 days a device holds at once
-  const page = await openAccountPage(browser, account, { context: { viewport: VIEWPORT, reducedMotion: "reduce" }, beforeGoto: (ctx) => ctx.addInitScript(freshMinute).then(() => {}) });
+  const page = await openAccountPage(browser, account, { context: { viewport: VIEWPORT, reducedMotion: "reduce" }, beforeGoto: (ctx) => ctx.addInitScript(steadyClock).then(() => {}) });
   await synced(page);
   await loaded(page);
   await blur(page);
