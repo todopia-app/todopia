@@ -69,7 +69,7 @@
 
 <div class="below">
   <a class="way" {href}>
-    <span class="invite">Now plan your real week <span class="arrow">→</span></span>
+    <span class="invite">See how it works <span class="arrow">→</span></span>
     <div class="week" inert aria-hidden="true">
       {#each DAYS as tasks, d (d)}
         {@const date = dayAt(d)}

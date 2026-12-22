@@ -10,7 +10,7 @@ async function open(page: Page, path: string, ways: { providers: string[]; trial
   await page.route("https://images.unsplash.com/**", (r) => r.abort());
   await page.goto(path);
 }
-const landing = (page: Page) => page.getByRole("link", { name: "Now plan your real week" });
+const landing = (page: Page) => page.getByRole("link", { name: "See how it works" });
 const top = async (page: Page) => (await page.getByRole("heading", { level: 1 }).boundingBox())!.y;
 
 test("the cloud: the providers first, the trial, and a way to the landing that keeps the visit's channel", async ({ page }) => {
