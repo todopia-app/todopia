@@ -28,7 +28,8 @@ and `calendars`.
   `is-ready` after 0.4 s of frames (a theme's lights settle in its first ones), then its sway comes in: it takes over from a picture unseen.
 - `compile.ts` `compileBeside`: the mount draws its first frame, and is ready, once its shaders are compiled, which the
   page does not wait for (the first frame compiling them was a 30 ms freeze on a fast laptop, web speed spec §2.4); the
-  sway's clock starts at that frame. A seated mascot draws at once: the stage compiled them for its first one.
+  sway's clock starts at that frame. A context lost meanwhile puts it off until the context is restored; a caller that
+  mounts anew shows its picture again until the new one is ready. A seated mascot draws at once: the stage compiled them for its first one.
 - `webgl.ts` `isSoftwareWebGL()`: a CPU rasterizer (SwiftShader, llvmpipe, …) — the app keeps its logo there (the
   mount is one 1.6 s task under SwiftShader); the landing's hero does not ask, its theme row does.
 **Non-obvious facts:**

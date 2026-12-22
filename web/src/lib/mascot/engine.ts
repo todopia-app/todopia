@@ -258,6 +258,8 @@ export function mountMascot3D(
 
   /** False until the shaders are compiled (`begin`): nothing is drawn before, which would hold the page for them. */
   let compiled = false;
+  /** The WebGL context is lost: the canvas is blank, whatever is drawn, until it is restored. */
+  let contextLost = false;
   const draw = () => {
     if (!compiled) return;
     if (seat) seat.draw(scene, camera, canvas);
@@ -1121,16 +1123,24 @@ export function mountMascot3D(
 
   const onContextLost = (e: Event) => {
     e.preventDefault();
+    contextLost = true;
     stopLoop();
     options?.onContextLost?.();
   };
 
   const onContextRestored = () => {
+    contextLost = false;
     // The caller re-mounts (the environment's render target is empty after a loss); the landing restarts the loop.
     if (options?.onContextRestored) {
       options.onContextRestored();
       return;
     }
+    // Lost before it had drawn: the wait for its shaders went with the old context.
+    if (!compiled) {
+      begin();
+      return;
+    }
+    if (!ready) requestAnimationFrame(showReady);
     if (!pausedByVisibility && !document.hidden && !reducedMotion) {
       startLoop();
     } else {
@@ -1314,7 +1324,7 @@ export function mountMascot3D(
   }
 
   function showReady() {
-    if (disposed || ready) return;
+    if (disposed || ready || contextLost) return;
     ready = true;
     container.classList.add("is-ready");
     onReady?.();
@@ -1363,7 +1373,7 @@ export function mountMascot3D(
   canvas.addEventListener("webglcontextrestored", onContextRestored);
 
   function begin() {
-    if (disposed) return;
+    if (disposed || compiled || contextLost) return;
     compiled = true;
     born = performance.now();
     renderSingleFrame();

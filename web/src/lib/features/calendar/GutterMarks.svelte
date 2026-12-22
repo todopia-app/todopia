@@ -28,7 +28,7 @@
 {/each}
 
 <style>
-  /* An hour label (`Calendar.svelte` `.hour`) in the text colour on the page's ground, which hides the label beneath. */
+  /* An hour label (`HourLabels.svelte` `.hour`) in the text colour on the page's ground, which hides the label beneath. */
   .mark {
     position: absolute;
     top: calc(var(--min) / 1440 * 100%);

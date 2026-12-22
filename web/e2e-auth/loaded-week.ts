@@ -83,14 +83,16 @@ export const scrollDays = (page: Page, days: number, steps: number) =>
   );
 
 /**
- * An init script: the page's clock on this week's Tuesday, at the start of the present minute, and running on from there. The
- * now line does not move on in the middle of a count, and the counts are the same every day: today is a column like no
- * other (its now line, the days behind it), so what a drop repaints followed the weekday the tests ran on.
+ * An init script: the page's clock on this week's Tuesday at 10:00, running on from there at every load. The now line does
+ * not move on in the middle of a count, and the counts are the same at any time of any day: today is a column like no other
+ * (its now line, the days behind it), so what a drop repaints followed the weekday the tests ran on.
  */
 export function steadyClock() {
   const now = Date.now;
-  const day = 24 * 60 * 60_000;
-  const back = (now() % 60_000) + (((new Date().getDay() + 6) % 7) - 1) * day; // since Tuesday: Monday is a day before it
+  const tuesday = new Date();
+  tuesday.setDate(tuesday.getDate() - ((tuesday.getDay() + 6) % 7) + 1);
+  tuesday.setHours(10, 0, 0, 0);
+  const back = now() - tuesday.getTime();
   window.Date = class extends Date {
     constructor(...at: unknown[]) {
       super(...((at.length === 0 ? [now() - back] : at) as [number]));

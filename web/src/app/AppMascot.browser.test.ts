@@ -411,6 +411,17 @@ describe("AppMascot", () => {
     expect(fake.mounts[1]!.options).toMatchObject({ lighting: "soft" });
   });
 
+  it("a lighting change shows the logo until the new engine has drawn", async () => {
+    const { r, fake } = await mascot();
+    const faded = () => logo()!.classList.contains("faded");
+    expect(faded()).toBe(true);
+    await r.rerender({ lighting: "soft" });
+    await vi.waitFor(() => expect(fake.mounts.length).toBe(2));
+    expect(faded()).toBe(false);
+    fake.ready();
+    await vi.waitFor(() => expect(faded()).toBe(true));
+  });
+
   // The final review's findings (each failed before its fix).
   it("small, the stage makes no layer over dialogs; big, it rises to the mascot layer", async () => {
     await mascot();

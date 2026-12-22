@@ -96,6 +96,8 @@
     if (disposed || !stage) return;
     handle?.dispose();
     handle = null;
+    // The new canvas is empty until its shaders are compiled: the logo covers the wait.
+    ready = false;
     const h = m.mountMascot3D(stage, (shownTheme = themeId()), () => (ready = true), {
       lighting,
       compact: !open,

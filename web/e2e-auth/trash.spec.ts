@@ -42,7 +42,9 @@ async function deleteList(page: Page, name: string): Promise<void> {
   await openListMenu(page, name);
   await page.getByRole("menuitem", { name: "Delete list", exact: true }).click();
   const confirm = dialog(page, `Delete "${name}"?`);
-  if (await confirm.isVisible().catch(() => false)) await confirm.getByRole("button", { name: "Delete" }).click();
+  // Asked or gone: whichever comes, however long the machine takes.
+  await expect.poll(async () => (await confirm.isVisible()) || (await listRow(page, name).count()) === 0).toBe(true);
+  if (await confirm.isVisible()) await confirm.getByRole("button", { name: "Delete" }).click();
   await expect(listRow(page, name)).toHaveCount(0);
 }
 
