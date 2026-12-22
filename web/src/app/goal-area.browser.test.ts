@@ -25,7 +25,8 @@ let held = false;
 let pending: { promise: Promise<typeof GoalsModule>; resolve(): Promise<void>; reject(): void } | undefined;
 const actualGoals = () => vi.importActual<typeof GoalsModule>("../lib/features/goals");
 const loadGoals = vi.fn((): Promise<typeof GoalsModule> => {
-  if (!held) return actualGoals().then((m) => (loaded = m));
+  // The shell also preloads the chunk when idle: such a load may start in one test and arrive in the next, which holds it.
+  if (!held) return actualGoals().then((m) => (held ? m : (loaded = m)));
   if (pending) return pending.promise;
   let resolve!: (m: typeof GoalsModule) => void;
   let reject!: (e: Error) => void;
