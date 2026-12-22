@@ -21,6 +21,10 @@ import { playwright } from "@vitest/browser-playwright";
 // it leaves Chromium on Linux (a CI runner, ADR 0066) at `hover: none` and `pointer: none` for the rest of the page, so
 // every later file of the page loses its hover rules. They are their own project, `browser-touch`: their own page.
 const TOUCH_EMULATION_FILES = ["src/lib/features/sidebar/Sidebar.browser.test.ts"];
+// The mascot's real engine draws with WebGL, in software on a machine without a GPU (a CI runner), and a browser draws
+// every page through one process: each of its frames held up those of the other files' pages, for seconds at times (a
+// calendar at rest had not settled in 3 s, 2026-12-22). They are their own project, `browser-webgl`: their own browser.
+const WEBGL_FILES = ["src/lib/mascot/engine.browser.test.ts"];
 const browserOptimizeDeps = {
   include: [
     "@tiptap/core",
@@ -113,7 +117,7 @@ export default defineConfig({
           // short while make check runs the other browser files alongside.
           expect: { poll: { timeout: 5_000 } },
           include: ["src/**/*.browser.test.ts"],
-          exclude: [...TOUCH_EMULATION_FILES, ...coveredElsewhere, "node_modules/**"],
+          exclude: [...TOUCH_EMULATION_FILES, ...WEBGL_FILES, ...coveredElsewhere, "node_modules/**"],
           browser: {
             enabled: true,
             provider: playwright(),
@@ -130,6 +134,22 @@ export default defineConfig({
           setupFiles: ["./test/setup-temporal.ts", "./test/setup-uuid5.ts", "./test/setup-menu.ts"],
           expect: { poll: { timeout: 5_000 } },
           include: TOUCH_EMULATION_FILES,
+          browser: {
+            enabled: true,
+            provider: playwright(),
+            headless: true,
+            instances: [{ browser: "chromium" }],
+          },
+        },
+      },
+      {
+        extends: true,
+        optimizeDeps: browserOptimizeDeps,
+        test: {
+          name: "browser-webgl",
+          setupFiles: ["./test/setup-temporal.ts", "./test/setup-uuid5.ts", "./test/setup-menu.ts"],
+          expect: { poll: { timeout: 5_000 } },
+          include: WEBGL_FILES,
           browser: {
             enabled: true,
             provider: playwright(),

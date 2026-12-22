@@ -24,8 +24,12 @@ type Win = Window & { __work?: Counters };
 /** A frame has been drawn, and what the change left for the next ones too. */
 const drawn = (page: Page) => page.evaluate(() => new Promise<void>((r) => requestAnimationFrame(() => requestAnimationFrame(() => requestAnimationFrame(() => r())))));
 
-/** Counts what `run` makes the page do, up to the frames after it. Chromium only (its trace says what a frame restyled). */
-export async function countWork(page: Page, run: () => Promise<unknown>): Promise<Work> {
+/**
+ * Counts what `run` makes the page do, up to the frames after it. Chromium only (its trace says what a frame restyled).
+ * `reasons`: the browser also says why it restyled and laid out each element, for a scenario of a few dozen elements: over
+ * a whole week of cards that takes longer than the scenario (a scroll of 30 days: 29 s on a CI runner, not 14).
+ */
+export async function countWork(page: Page, run: () => Promise<unknown>, { reasons: explained = false } = {}): Promise<Work> {
   await drawn(page);
   await page.evaluate(() => {
     const w = window as Win;
@@ -67,7 +71,7 @@ export async function countWork(page: Page, run: () => Promise<unknown>): Promis
     for (const e of value as unknown as Traced[]) if (/^(UpdateLayoutTree|Layout|CommitLoad|StyleRecalcInvalidationTracking|LayoutInvalidationTracking)$/.test(e.name)) traced.push(e);
   });
   const complete = new Promise<void>((r) => cdp.once("Tracing.tracingComplete", () => r()));
-  await cdp.send("Tracing.start", { transferMode: "ReportEvents", traceConfig: { includedCategories: ["devtools.timeline", "disabled-by-default-devtools.timeline.invalidationTracking"], excludedCategories: ["*"] } });
+  await cdp.send("Tracing.start", { transferMode: "ReportEvents", traceConfig: { includedCategories: ["devtools.timeline", ...(explained ? ["disabled-by-default-devtools.timeline.invalidationTracking"] : [])], excludedCategories: ["*"] } });
   await run();
   await drawn(page);
   await cdp.send("Tracing.end");
@@ -104,7 +108,7 @@ export async function countWork(page: Page, run: () => Promise<unknown>): Promis
   });
   const work = { restyled, laidOut, ...seen };
   // Not every restyle has a change of the page behind it (a stylesheet that arrives, a hover), so the browser's own reasons too.
-  changes.set(work, [...changed.slice(0, 20), "why the browser worked:", ...why, `frame by frame: ${frames.slice(0, 80).join(", ")}`]);
+  changes.set(work, [...changed.slice(0, 20), ...(explained ? ["why the browser worked:", ...why] : []), `frame by frame: ${frames.slice(0, 80).join(", ")}`]);
   return work;
 }
 

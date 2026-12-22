@@ -37,7 +37,7 @@ async function drag(page: Page, start: { x: number; y: number }, dx: number, dy:
       await page.mouse.move(start.x + (dx * i) / 40, start.y + 8 + ((dy - 8) * i) / 40);
       await nextFrame(page);
     }
-  });
+  }, { reasons: true });
   const drop = await countWork(page, () => page.mouse.up().then(() => atRest(page)));
   return { moves, drop };
 }

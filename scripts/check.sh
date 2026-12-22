@@ -349,7 +349,7 @@ export TP_WORKER_BIN="$bins/worker"
 
 job test-caddy "TP_CADDY_PREBUILT=1 deploy/test-caddy.sh && deploy/test-install-caddyfile.sh"
 if [ "$mode" = changed ]; then
-	job web-browser "cd web && $(listed browser pnpm exec vitest run --project browser --project browser-touch)"
+	job web-browser "cd web && $(listed browser pnpm exec vitest run --project browser --project browser-touch --project browser-webgl)"
 else
 	job web-browser "cd web && pnpm test:browser ${TP_BROWSER_SHARD:+--shard=$TP_BROWSER_SHARD}"
 fi
