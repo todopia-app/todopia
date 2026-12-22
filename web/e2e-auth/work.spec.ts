@@ -2,8 +2,8 @@ import { expect, test, type Browser, type Page } from "@playwright/test";
 import { countWork, expectWithin } from "../test/work";
 import { routeUnsplashImages } from "./fake-unsplash";
 import {
-  addDays, backlogPanel, blur, browserWeekStart, WORK_COVER, calendar, compactEditor, createAccount, devSeedSeries, devSeedTasks, devSeedWeek, leftDate, modClick, modKey, moveTimedTask,
-  openAccountPage, pressKeys, ribbon, seedTrash, selectedCount, selectedRow, sidebar, trashPanel, type TimedSlot,
+  addDays, ageDone, backlogPanel, blur, browserWeekStart, WORK_COVER, calendar, compactEditor, createAccount, devSeedSeries, devSeedTasks, devSeedWeek, leftDate, modClick, modKey, moveTimedTask,
+  openAccountPage, openDatePanel, pressKeys, ribbon, seedList, seedTrash, selectedCount, selectedRow, sidebar, trashEntry, trashPanel, trashThroughServer, type TimedSlot,
 } from "./session";
 
 // What the everyday actions make the browser do, counted (`test/work.ts`; ceilings in `perf/ceilings.json`, ADR 0089): the
@@ -208,6 +208,18 @@ test.describe("the calendar, 500 tasks and 50 series in the week", () => {
     await page.keyboard.press("Escape");
   });
 
+  test("a card resized by its bottom edge", async () => {
+    await atEight(page);
+    const c = (await pressable(page))[0]!;
+    const box = (await cardAt(c.id).boundingBox())!;
+    const edge = { x: c.x, y: box.y + box.height - 2 };
+    const { moves, drop } = await drag(page, edge, 0, 90, () => expect(calendar(page).locator(".overlay .ghost")).toHaveCount(1));
+    expectWithin("a card resized, 40 moves", moves);
+    expectWithin("a resize dropped", drop);
+    await page.keyboard.press(`${await modKey(page)}+z`);
+    await atRest(page);
+  });
+
   test("a card held in the corner, and a day selected by its label", async () => {
     // Both auto-scroll zones at once: the days that scroll in are new, the cards on screen are not touched. How far it
     // scrolls follows the clock, so only what must not change is held.
@@ -262,6 +274,21 @@ test.describe("the calendar, 500 tasks and 50 series in the week", () => {
     await page.keyboard.insertText("A long description. ".repeat(500));
     await synced(page);
     await hold(page, "a letter in a 10 KB description", () => page.keyboard.type("a"));
+    await close();
+    await hold(page, "open the editor, a 10 KB description", open, close);
+
+    await open();
+    const panel = await openDatePanel(page);
+    const chip = panel.getByRole("button", { name: /^Remove reminder/ });
+    await hold(page, "a reminder added", async () => {
+      await panel.getByRole("button", { name: "+ Add reminder" }).click();
+      await page.getByRole("menuitem", { name: /^15 min before$/ }).click();
+      await expect(chip).toHaveCount(1);
+    }, async () => {
+      await chip.click();
+      await expect(chip).toHaveCount(0);
+    });
+    await page.keyboard.press("Escape");
     await close();
   });
 
@@ -363,6 +390,26 @@ test.describe("the sidebar, 10 000 tasks", () => {
       await blur(page);
     };
     await hold(page, "g t, 60 entries", toggle(60), toggle(0));
+
+    // A list of 100 tasks, deleted whole by another device: restored, then the whole trash emptied.
+    const { listId } = await seedList(page, workspaceId, "Big", 100);
+    await trashThroughServer(page, workspaceId, [{ kind: "list", id: listId }]);
+    await toggle(61)();
+    const big = trashEntry(page, "List “Big”");
+    const restore = await countWork(page, async () => {
+      await big.getByRole("button", { name: /^Restore / }).click();
+      await expect(big).toHaveCount(0);
+      await atRest(page);
+    });
+    expectWithin("a list of 100 tasks restored", restore);
+    const empty = await countWork(page, async () => {
+      await trashPanel(page).getByRole("button", { name: "Empty trash", exact: true }).click();
+      await page.getByRole("dialog", { name: "Empty the trash?" }).getByRole("button", { name: "Empty trash" }).click();
+      await expect(trashPanel(page).getByText("Trash is empty")).toBeVisible();
+      await atRest(page);
+    });
+    expectWithin("the trash emptied, 60 entries", empty);
+    await toggle(0)();
   });
 
   test("the palette and the search", async () => {
@@ -392,4 +439,36 @@ test.describe("the sidebar, 10 000 tasks", () => {
       await expect(sidebar(page).locator("mark")).toHaveCount(0);
     });
   });
+});
+
+test("a search with 5 000 archived tasks", async ({ browser }) => {
+  const account = await createAccount("default");
+  await devSeedTasks(account, 10_000, { tags: 20, done: 0.5 });
+  expect(ageDone(account.workspaceId, 100)).toBe(5_000); // out of the 90 days a device holds at once
+  const page = await openAccountPage(browser, account, { context: { viewport: VIEWPORT, reducedMotion: "reduce" } });
+  await synced(page);
+  await blur(page);
+  const mod = await modKey(page);
+  const field = sidebar(page).getByRole("searchbox", { name: "Search tasks" });
+  await hold(page, "focus the search", async () => {
+    await page.keyboard.press(`${mod}+f`);
+    await expect(field).toBeFocused();
+  }, () => blur(page));
+  const completed = sidebar(page).getByRole("button", { name: /^Completed \(/ });
+  await field.fill("budget");
+  // The archive's index is read in the background, so its tasks join the answer later; "Completed" comes after the open rows.
+  const results = sidebar(page).locator(".results .scroller");
+  await expect(async () => {
+    await results.evaluate((el) => (el.scrollTop = el.scrollHeight));
+    await expect(completed).toHaveText(/\(\d{3}/, { timeout: 500 });
+  }).toPass({ timeout: 30_000 });
+  await results.evaluate((el) => (el.scrollTop = parseFloat(el.querySelector<HTMLElement>("[data-key=toggle]")!.style.top)));
+  await hold(page, "the archived results opened", async () => {
+    await completed.click();
+    await expect(completed).toHaveAttribute("aria-expanded", "true");
+  }, async () => {
+    await completed.click();
+    await expect(completed).toHaveAttribute("aria-expanded", "false");
+  });
+  await page.context().close();
 });
