@@ -236,18 +236,16 @@ describe("createMarkdownEditor", () => {
     expect(ed.getMarkdown()).toBe("# Title\n\nOne two three\n\n- item");
   });
 
-  it("mount with 10 KB ≤ 50 ms", async ({ annotate }) => {
-    const md = generated(10 * 1024);
-    const times: number[] = [];
-    for (let i = 0; i < 5; i++) {
-      const t0 = performance.now();
-      mount(md);
-      times.push(performance.now() - t0);
-    }
-    times.sort((a, b) => a - b);
-    const median = times[2]!;
-    await annotate(`median ${median.toFixed(1)} ms of [${times.map((t) => t.toFixed(1)).join(", ")}]`);
-    expect(median).toBeLessThanOrEqual(50);
+  it("a description of 10 KB is put into the page once, whole", () => {
+    const seen = new MutationObserver(() => {});
+    seen.observe(document.body, { subtree: true, childList: true });
+    const { el } = mount(generated(10 * 1024));
+    let put = 0;
+    for (const r of seen.takeRecords()) for (const n of r.addedNodes) if (n instanceof Element) put += 1 + n.querySelectorAll("*").length;
+    seen.disconnect();
+    const there = 1 + el.querySelectorAll("*").length;
+    expect(there).toBeGreaterThan(100);
+    expect(put).toBeLessThanOrEqual(4.3 * there); // 3.3: the editor puts a node in, then its content
   });
 });
 

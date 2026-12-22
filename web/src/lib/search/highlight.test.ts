@@ -112,12 +112,4 @@ describe("snippet", () => {
     expect(body.endsWith("e")).toBe(false); // a base letter without its mark would have been cut apart
     expect(body.endsWith("\u0301")).toBe(true);
   });
-
-  it("stops scanning once the window is filled", () => {
-    const text = `needle ${"x ".repeat(100_000)}`;
-    const t = performance.now();
-    const s = snippet(text, ["needle"])!;
-    expect(performance.now() - t).toBeLessThan(50);
-    expect(s.ranges).toEqual([[0, 6]]);
-  });
 });

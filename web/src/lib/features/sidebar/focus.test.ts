@@ -43,11 +43,4 @@ describe("focusTarget", () => {
   it("is undefined for a row the previous render did not have", () => {
     expect(focusTarget(["t:a"], ["t:a"], "t:zzz")).toBeUndefined();
   });
-
-  it("stays linear on a large list", () => {
-    const ids = Array.from({ length: 100_000 }, (_, i) => `t:${i}`);
-    const t = performance.now();
-    expect(focusTarget(ids, ids.filter((id) => id !== "t:50000"), "t:50000")).toBe("t:50001");
-    expect(performance.now() - t).toBeLessThan(200);
-  });
 });

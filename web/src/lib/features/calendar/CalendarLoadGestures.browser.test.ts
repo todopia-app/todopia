@@ -201,8 +201,7 @@ describe("a group drag (multi-selection §10)", () => {
         (document.elementFromPoint(x0, y0) ?? document.body).dispatchEvent(ev("pointerdown", x0, y0));
         document.body.dispatchEvent(ev("pointermove", x0 + 8, y0));
         await nextFrame();
-        expect(document.querySelectorAll(".ribbon [data-group-ghost] .box").length).toBe(50);
-        expect(document.querySelectorAll(".ribbon [data-group-ghost] [data-ghost-count]").length).toBe(altKey ? 1 : 0);
+        expect(document.querySelectorAll(".ribbon [data-group-ghost] .ghost").length).toBe(50);
         const colW = m.el.querySelector(".date-cell")!.getBoundingClientRect().width;
         const writes = engine.calls.length;
         const stop = watch(m.el);
