@@ -738,6 +738,7 @@ describe("the night strip", () => {
   });
 
   it("open, the hours inside the night are dimmed (labels and lines, by --night-hour-opacity); the day's hours are not", async () => {
+    pinClock(); // 15:00: the label by the now line gives way to it, and none of these is
     const n = await mountStrip([], { night: { ...H24, nightStartMin: 0, nightEndMin: 540 } });
     n.view.setNightOpen(true);
     await n.m.untilQuiet();
