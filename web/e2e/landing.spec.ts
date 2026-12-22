@@ -1059,12 +1059,15 @@ test("after a theme's click the glide gives way to a scroll, and the wheel over 
 // Owner 2026-11-27: an Esc that finds something open in the demo (a popup, a draft, a field being typed in) only closes
 // or cancels it; the next Esc hands the page back. A press from a frame half out of view brings the whole frame in.
 test("Esc in the demo closes its popup or edit first; the press brings the whole demo into view", async ({ page }) => {
+  await page.clock.install();
   await page.setViewportSize({ width: 1440, height: 900 });
   await page.goto("/");
   const box = page.locator(".demo");
   const demo = page.frameLocator('iframe[name="demo"]');
   await expect(demo.getByRole("region", { name: "Calendar" })).toBeVisible();
-  // Half of the frame below the window.
+  // Half of the frame below the window, pressed before the page settles by itself: pressed on the move, Playwright misses
+  // and scrolls the page its own way for another try.
+  await page.clock.pauseAt(new Date((await page.evaluate(() => Date.now())) + 1000));
   await page.evaluate(() => {
     const top = document.querySelector(".demo")!.getBoundingClientRect().top + window.scrollY;
     window.scrollTo({ top: top - window.innerHeight / 2, behavior: "instant" });
@@ -1072,6 +1075,7 @@ test("Esc in the demo closes its popup or edit first; the press brings the whole
 
   // The first row: after the glide the pointer still stands over the frame.
   await demo.getByText("Call Dad back").first().click();
+  await page.clock.resume();
   await expect(box).toHaveClass(/engaged/);
   const editor = demo.getByRole("dialog", { name: "Call Dad back" });
   await expect(editor).toBeVisible();
