@@ -1,14 +1,18 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { startWeather } from "./weather-chunk";
-import source from "./Calendar.svelte?raw";
+import calendar from "./Calendar.svelte?raw";
+import dateCell from "./DateCell.svelte?raw";
+import forecast from "./forecast.svelte.ts?raw";
 
 // The weather chunk (spec §8) weighs nothing while the weather is off: the shell reaches it only through a dynamic import.
 
 describe("weather chunk", () => {
-  it("is imported dynamically by Calendar, never statically", () => {
-    expect(source).toMatch(/import\(\s*["']\.\/weather-chunk["']\s*\)/);
-    expect(source).not.toMatch(/^\s*import\s[^;]*from\s+["']\.\/(weather-chunk|WeatherChip\.svelte)["']/m);
-    expect(source).not.toMatch(/^\s*import\s[^;]*from\s+["']\.\.\/\.\.\/weather["']/m);
+  it("is imported dynamically by the calendar's forecast, never statically", () => {
+    expect(forecast).toMatch(/import\(\s*["']\.\/weather-chunk["']\s*\)/);
+    for (const source of [calendar, dateCell, forecast]) {
+      expect(source).not.toMatch(/^\s*import\s[^;]*from\s+["']\.\/(weather-chunk|Weather(Chip|Cell|Hours)\.svelte)["']/m);
+      expect(source).not.toMatch(/^\s*import\s[^;]*from\s+["']\.\.\/\.\.\/weather["']/m);
+    }
   });
 });
 
