@@ -232,7 +232,7 @@ cd web && node scripts/landing-media.mjs features:palette,undo:light --base http
   card `from` near the grid's top. Find elements by role and name (`Select tasks on <day>`, `Complete <title>`,
   menu items), never by pixels.
 - **The demo's clock:** it marks every task that ended before "now" done, so a loop recorded after lunch shows lunch
-  done. A loop that needs open subtasks or an unticked card uses a task days ahead (`Cook something new`, the day after tomorrow).
+  done. A loop that needs open subtasks or an unticked card uses a task days ahead (`Learn to surf`, the day after tomorrow).
 - **Themes:** each feature has a light and a dark theme (`FEATURES` in the script; the page picks by
   `prefers-color-scheme`), no two alike side by side. A new feature gets a pair by the same rule.
 - **Attachments need a server** (the demo has none): `features:voice` runs on a dev stand — a Go server with the S3

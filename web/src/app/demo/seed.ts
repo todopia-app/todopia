@@ -64,7 +64,7 @@ const photo = (id: string, path: string, ixid: string, color: string, name: stri
   user,
 });
 
-const MARKET = photo("Zaiuy5dKeCk", "photo-1591586116988-62fe65164f8d", "M3wxMTM3NDMwfDB8MXxzZWFyY2h8MXx8ZmFybWVycyUyMG1hcmtldCUyMHZlZ2V0YWJsZXN8ZW58MXwwfHx8MTc5NTUxNTM4M3ww", "#f3f3c0", "Shelley Pauls", "shelleypauls");
+const SURFER = photo("ruMw8Kz00PA", "photo-1609869805520-ce4f2c2eff5b", "M3wxMTM3NDMwfDB8MXxzZWFyY2h8MzB8fGxlYXJuJTIwdG8lMjBzdXJmfGVufDF8MHx8fDE3OTc5Njc2ODZ8MA", "#59a6d9", "Knut Robinson", "knut____robinson");
 const FOREST = photo("EWzWAuS1WYs", "photo-1609625743823-f4960243e496", "M3wxMTM3NDMwfDB8MXxzZWFyY2h8Mnx8Zm9yZXN0JTIwd2Fsa3xlbnwxfDB8fHwxNzk1NTE1MzgzfDA", "#40400c", "Jan Huber", "jan_huber");
 const ROOFTOP = photo("EdULZpOKsUE", "photo-1513279922550-250c2129b13a", "M3wxMTM3NDMwfDB8MXxzZWFyY2h8MXx8Y2FuZGxlbGlnaHQlMjBkaW5uZXIlMjBjb3VwbGV8ZW58MXwwfHx8MTc5Nzc3MDcwMnww", "#0c5973", "Nathan Dumlao", "nate_dumlao");
 const SANDWICH = { ...photo("gGqsIiNBl0c", "photo-1664225063664-6aefcf11a585", "M3wxMTM3NDMwfDB8MXxzZWFyY2h8NXx8cGljbmljJTIwbHVuY2glMjBwYXJrfGVufDF8MHx8fDE3OTc3NzA1MjN8MA", "#f3f3f3", "Yosuke Ota", "yosuke_ota"), focusY: 0 };
@@ -140,11 +140,11 @@ const TIMED: readonly Timed[] = [
     day: 2,
     from: "13:15",
     to: "14:45",
-    list: "Home",
-    title: "Cook something new",
-    notes: "From the market, not from a box.",
-    subtasks: [["Tomatoes"], ["Basil"], ["Sourdough"]],
-    cover: MARKET,
+    list: "Health",
+    title: "Learn to surf",
+    notes: "Fall in, laugh, paddle back out.",
+    subtasks: [["Book a lesson"], ["Rent a board"], ["Stand up once"]],
+    cover: SURFER,
   },
   { day: 2, from: "17:00", to: "17:30", list: "Family & friends", title: "Call grandma", notes: "Ask how the garden is doing." },
   { day: 2, from: "19:30", to: "21:30", list: "Family & friends", title: "Date night", notes: "Just the two of us.", cover: ROOFTOP },
