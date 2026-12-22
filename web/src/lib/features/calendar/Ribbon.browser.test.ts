@@ -76,7 +76,7 @@ describe("Ribbon gate", () => {
       { capture: true },
     );
     const before = rests;
-    await freeScroll(m.el, 250 * m.colW + m.colW / 4, 125);
+    await freeScroll(m.el, 250 * m.colW + m.colW / 4, 50);
     // The rest itself: between the scroll's end and the settle's first scroll event lie the rest's timer and a frame,
     // which a loaded machine can stretch past `untilQuiet`'s 300 ms; then the quiet after it.
     await expect.poll(() => rests, { timeout: 3000 }).toBeGreaterThan(before);
@@ -264,8 +264,9 @@ describe("Ribbon gate", () => {
       const edge = m.el.scrollLeft;
       const wheel = () => m.el.dispatchEvent(new WheelEvent("wheel", { deltaX: dx, bubbles: true }));
       let endedAt = 0;
+      let ends = 0;
       const onEnd = (e: Event) => {
-        if (e.target !== m.el || endedAt) return;
+        if (e.target !== m.el || ++ends > 1) return;
         endedAt = performance.now();
         if (!early) wheel();
       };
@@ -276,6 +277,8 @@ describe("Ribbon gate", () => {
       }
       m.el.scrollLeft = edge + Math.round(frac * m.colW);
       await expect.poll(() => settles.length, { timeout: 3000 }).toBeGreaterThan(0);
+      // The settle's own end: a loaded machine sends its `scrollend` late, and the next scroll would take it for its own.
+      await expect.poll(() => ends, { timeout: 3000 }).toBeGreaterThan(1);
       window.removeEventListener("scrollend", onEnd, { capture: true });
       return { delay: settles[0]!.at - endedAt, to: settles[0]!.left - edge };
     };

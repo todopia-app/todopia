@@ -100,6 +100,8 @@ describe("paste and drop", () => {
     paste(el, [png("e.png")]);
     await expect.poll(() => el.querySelectorAll(".att").length).toBe(4);
     expect(markdown(editor).split("\n\n")[4]).toMatch(REF("e.png", true));
+    // `focus()` takes effect a frame later: keys pressed before it go nowhere.
+    await expect.element(el).toHaveFocus();
     await userEvent.keyboard(`{${mod}>}z{/${mod}}`);
     // One step of the field's history.
     await userEvent.keyboard(`{${mod}>}z{/${mod}}`);

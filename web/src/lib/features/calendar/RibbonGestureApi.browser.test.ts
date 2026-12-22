@@ -82,12 +82,15 @@ describe("Ribbon gesture API (M3b §5.5)", () => {
 
   it("pointAt gives the same day for the same pixel across a re-anchoring", async () => {
     const m = await mountRibbon();
-    await freeScroll(m.el, 250 * m.colW, 125);
+    const release = m.ribbon.hold(); // no rest (and re-anchoring) between two slow frames of the scroll
+    await freeScroll(m.el, 250 * m.colW, 50);
     const p = gridPoint(m, 3 * m.colW + 5, 200);
     const before = m.ribbon.pointAt(p.x, p.y);
     expect(before).toMatchObject({ area: "grid", day: START + 253 });
     expect(m.col(START + 250)!.style.getPropertyValue("--day-index")).toBe(String(CANVAS_RADIUS + 250));
-    await untilQuiet();
+    const rested = restLefts.length;
+    release();
+    await untilRest(rested);
     expect(m.col(START + 250)!.style.getPropertyValue("--day-index")).toBe(String(CANVAS_RADIUS)); // re-anchored
     expect(m.ribbon.pointAt(p.x, p.y)).toEqual(before);
     expect(m.ribbon.geometry()).toMatchObject({ origin: START + 250, colW: m.colW, pxPerMin: 1, headerPx: 48 });
@@ -119,7 +122,7 @@ describe("Ribbon gesture API (M3b §5.5)", () => {
   it("while held a long scroll does not re-anchor; the release does", async () => {
     const m = await mountRibbon();
     const release = m.ribbon.hold();
-    await freeScroll(m.el, 250 * m.colW, 125);
+    await freeScroll(m.el, 250 * m.colW, 50);
     await untilQuiet();
     await new Promise((r) => setTimeout(r, 300));
     expect(m.col(START + 250)!.style.getPropertyValue("--day-index")).toBe(String(CANVAS_RADIUS + 250));
@@ -260,8 +263,11 @@ describe("Ribbon gesture API (M3b §5.5)", () => {
     expect(getComputedStyle(hmark.parentElement!).pointerEvents).toBe("none");
     const from = Math.min(...[...m.el.querySelectorAll<HTMLElement>(".date")].map((d) => Number(d.dataset.day)));
     expect(hmark.getBoundingClientRect().left).toBe(m.date(from)!.getBoundingClientRect().left); // the box starts at range.from
-    await freeScroll(m.el, 250 * m.colW, 125);
-    await untilQuiet();
+    const release = m.ribbon.hold(); // one rest, at the end: not between two slow frames of the scroll
+    await freeScroll(m.el, 250 * m.colW, 50);
+    const rested = restLefts.length;
+    release();
+    await untilRest(rested);
     expect(m.col(day)!.style.getPropertyValue("--day-index")).toBe(String(CANVAS_RADIUS + 2)); // re-anchored
     expect(mark.getBoundingClientRect().left).toBe(m.col(day)!.getBoundingClientRect().left);
     const hit = document.elementFromPoint(mark.getBoundingClientRect().left + 5, mark.getBoundingClientRect().top + 5);

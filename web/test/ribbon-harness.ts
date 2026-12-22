@@ -207,12 +207,18 @@ export async function freeScroll(el: HTMLElement, dx: number, steps: number) {
 }
 
 /**
- * Waits until nothing scrolled and nothing rested for 300 ms. A quiet spell is no proof of a rest: a loaded machine can
- * stretch the rest's timer (and the settle's start) past it, so a test that needs the rest waits for `rests` first.
+ * Waits until nothing scrolled and nothing rested for 300 ms and 20 frames in a row: a loaded machine stretches the
+ * rest's timer and the settle's start past the time alone, and its frames with them.
  */
 export async function untilQuiet() {
   await frames(2);
-  await expect.poll(() => performance.now() - lastActivity >= 300, { timeout: 5000, interval: 50 }).toBe(true);
+  let seen = lastActivity;
+  let quiet = 0;
+  while (quiet < 20 || performance.now() - lastActivity < 300) {
+    await nextFrame();
+    quiet = lastActivity === seen ? quiet + 1 : 0;
+    seen = lastActivity;
+  }
 }
 
 /** Registers the viewport, the card styles and the per-test teardown; call once at the top of a test file. */
