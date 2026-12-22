@@ -42,6 +42,9 @@ type Deps struct {
 	Attachments bool
 	// Calendars are the calendar services this server can connect (ADR 0084); Me says it, so the client offers no other.
 	Calendars []string
+	// Trial says that a new account starts with the cloud's free trial (billing is on); the signed-out screens say so and
+	// link to the landing only then. A self-hosted server has neither.
+	Trial bool
 	// StorageQuota is the default per-user attachment quota in bytes (TP_STORAGE_QUOTA_BYTES: the
 	// trial, no entitlement row) and StoragePaidQuota a paid plan's (TP_STORAGE_QUOTA_PAID_BYTES); Me
 	// carries the user's, by entity.Quota, unless the user has an override.
@@ -333,5 +336,8 @@ func (a *api) providers(w http.ResponseWriter, _ *http.Request) {
 		names = append(names, name)
 	}
 	sort.Strings(names)
-	writeJSON(w, http.StatusOK, map[string][]string{"providers": names})
+	writeJSON(w, http.StatusOK, struct {
+		Providers []string `json:"providers"`
+		Trial     bool     `json:"trial"`
+	}{names, a.d.Trial})
 }

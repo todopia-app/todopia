@@ -24,10 +24,10 @@ test("the picture is there before the app and stays beside the form", async ({ p
   await page.goto("/app/signup", { waitUntil: "commit" });
   const splash = page.locator("#surf-splash");
   await expect(splash).toHaveAttribute("data-clear", "");
-  await expect(page.getByRole("heading", { name: "Create your account" })).toHaveCount(0);
+  await expect(page.getByRole("heading", { name: "Plan your life on a calendar" })).toHaveCount(0);
   const before = (await splash.boundingBox())!;
   start();
-  await expect(page.getByRole("heading", { name: "Create your account" })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Plan your life on a calendar" })).toBeVisible();
   // The screen's own place for it is the same one: nothing jumps.
   const after = (await page.getByTestId("surf").boundingBox())!;
   for (const k of ["x", "y", "width", "height"] as const) expect(Math.abs(after[k] - before[k]), k).toBeLessThanOrEqual(1);
@@ -40,7 +40,7 @@ test("a narrow window has the form alone and fetches nothing of the surf", async
   await signedOut(page);
   const asked = surfRequests(page);
   await page.goto("/app/signin");
-  await expect(page.getByRole("heading", { name: "Sign in" })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Welcome back" })).toBeVisible();
   await expect(page.getByTestId("surf")).toHaveCount(0);
   expect(asked).toEqual([]);
 });

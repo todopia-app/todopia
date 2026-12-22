@@ -1,11 +1,10 @@
 import { expect, test } from "@playwright/test";
 import { FAKE_UMAMI_WEBSITE, umamiLog } from "./fake-umami";
-import { signupSource, uniqueEmail, waitForCode } from "./session";
+import { uniqueEmail, waitForCode } from "./session";
 
 // The funnel's touch end to end (funnel analytics spec §5.1–§5.3): a visit with a UTM tag reaches the landing, its
 // links carry the tag into the app, the email sign-up sends it with the account, and the server's goals reach Umami
-// (the suite's fake, `fake-umami.ts`) under that channel; the same sign-up stores the optional "How did you hear about
-// todopia?" line (billing spec §5.9). One sign-up request of the suite's per-IP budget (auth.spec.ts).
+// (the suite's fake, `fake-umami.ts`) under that channel. One sign-up request of the suite's per-IP budget (auth.spec.ts).
 
 const PASSWORD = "correct horse battery";
 
@@ -36,19 +35,17 @@ test("a UTM visit carries its channel from the landing through sign-up to the se
     await pageview;
   });
 
-  await test.step("the email sign-up sends the touch and the source, and the server's goal carries the channel", async () => {
+  await test.step("the email sign-up sends the touch, and the server's goal carries the channel", async () => {
     const email = uniqueEmail("funnel");
     await page.getByLabel("Email").fill(email);
     await page.getByLabel("Password").fill(PASSWORD);
-    await page.getByLabel("How did you hear about todopia? (optional)").fill("  a friend's newsletter ");
-    await page.getByRole("button", { name: "Send a code" }).click();
+    await page.getByRole("button", { name: "Create account" }).click();
     const { code } = await waitForCode(email, "Your todopia code");
     await page.getByLabel("Code").fill(code);
     const verify = page.waitForRequest((r) => new URL(r.url()).pathname === "/api/auth/signup/verify");
-    await page.getByRole("button", { name: "Create account" }).click();
-    expect((await verify).postDataJSON()).toMatchObject({ attribution: { utm_source: tag }, source: "a friend's newsletter" });
+    await page.getByRole("button", { name: "Confirm" }).click();
+    expect((await verify).postDataJSON()).toMatchObject({ attribution: { utm_source: tag } });
     await expect(page.locator("[data-testid=shell]")).toBeVisible();
-    expect(signupSource(email)).toBe("a friend's newsletter");
 
     await expect
       .poll(async () => (await umamiLog()).find((e) => e.payload.name === "signup" && e.payload.data?.channel === tag)?.payload)

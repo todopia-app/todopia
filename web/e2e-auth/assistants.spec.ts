@@ -89,15 +89,15 @@ test("a new account signs up from the connect page and still sees the consent", 
   await page.goto(fake.authorizeUrl);
   await expect(page).toHaveURL(/\/app\/connect\/[0-9a-f-]{36}$/);
   await expect(signInHeading(page)).toBeVisible();
-  await page.getByRole("link", { name: "Create an account" }).click();
+  await page.getByRole("link", { name: "Start free" }).click();
   await expect(page).toHaveURL(/\/app\/signup$/);
   const email = uniqueEmail("assistant");
   await page.getByLabel("Email").fill(email);
   await page.getByLabel("Password").fill("correct horse battery");
-  await page.getByRole("button", { name: "Send a code" }).click();
+  await page.getByRole("button", { name: "Create account" }).click();
   const { code } = await waitForCode(email, "Your todopia code");
   await page.getByLabel("Code").fill(code);
-  await page.getByRole("button", { name: "Create account" }).click();
+  await page.getByRole("button", { name: "Confirm" }).click();
 
   // Signed in, the request comes back: the consent opens, and the new account's welcome tour does not cover it, even
   // once the planner has caught up (the moment the tour would open by itself).

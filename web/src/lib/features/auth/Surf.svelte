@@ -61,7 +61,7 @@
     ended = null;
     game?.restart();
   };
-  // The email field has the focus from the start: while it is empty, Space and Enter mean "Play again". What someone is
+  // The email field may have the focus: while it is empty, Space and Enter mean "Play again". What someone is
   // typing is never interrupted.
   const takeFocus = (el: HTMLElement) => {
     const at = document.activeElement;

@@ -5,7 +5,7 @@ import { accountMenu, createPasswordlessUser, databaseNames, signedInPage, signI
 // Postgres (see global-setup.ts); every sign-out goes through the account menu. The server's per-IP
 // limits (sign-in 10/min; sign-up, reset and delete requests one bucket of 5/min; code verification
 // 20/min) all see 127.0.0.1, so the whole suite stays below them: this file uses 2 sign-ups + 1 reset
-// request (account.spec.ts adds 1 delete request, funnel-touch.spec.ts 1 sign-up, which also checks the sign-up source) and 4 sign-ins; the other tests start from
+// request (account.spec.ts adds 1 delete request, funnel-touch.spec.ts 1 sign-up) and 4 sign-ins; the other tests start from
 // `signedInPage` (no auth call). The per-email code budget (1 per minute, shared by sign-up and reset
 // codes) is why the reset test uses a user made by the worker's `dev-session` (no code was ever sent
 // to it) instead of signing up first.
@@ -17,10 +17,10 @@ async function signUp(page: Page, email: string) {
   await page.goto("/app/signup");
   await page.getByLabel("Email").fill(email);
   await page.getByLabel("Password").fill(PASSWORD);
-  await page.getByRole("button", { name: "Send a code" }).click();
+  await page.getByRole("button", { name: "Create account" }).click();
   const { code } = await waitForCode(email, "Your todopia code");
   await page.getByLabel("Code").fill(code);
-  await page.getByRole("button", { name: "Create account" }).click();
+  await page.getByRole("button", { name: "Confirm" }).click();
   await expect(page.locator("[data-testid=shell]")).toBeVisible();
   // A new account sees the welcome tour once (onboarding spec §5).
   const tour = page.getByRole("dialog", { name: "Welcome to todopia" });

@@ -11,7 +11,7 @@ async function openSignedOut(page: Page): Promise<string[]> {
     if (/\/assets\/temporal-[^/]*\.js$/.test(new URL(req.url()).pathname)) chunks.push(req.url());
   });
   await page.goto("/app/");
-  await expect(page.getByRole("heading", { name: "Sign in" })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Welcome back" })).toBeVisible();
   return chunks;
 }
 

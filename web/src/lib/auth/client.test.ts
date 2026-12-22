@@ -50,9 +50,11 @@ describe("auth client: success", () => {
     expect(await setup(() => json(200, meJson)).client.signIn("a@example.com", "pw")).toEqual({ ok: true, value: me });
   });
 
-  it("providers() unwraps the list", async () => {
+  it("providers() reads the list and the trial, which an older server leaves out", async () => {
     const { client } = setup(() => json(200, { providers: ["google", "github"] }));
-    expect(await client.providers()).toEqual({ ok: true, value: ["google", "github"] });
+    expect(await client.providers()).toEqual({ ok: true, value: { names: ["google", "github"], trial: false } });
+    const cloud = setup(() => json(200, { providers: [], trial: true }));
+    expect(await cloud.client.providers()).toEqual({ ok: true, value: { names: [], trial: true } });
   });
 
   it("signUp / requestReset / requestDelete accept 202 {}", async () => {
@@ -63,14 +65,6 @@ describe("auth client: success", () => {
     expect(last(f).url).toBe("/api/auth/reset");
     expect(await client.requestDelete()).toEqual({ ok: true, value: undefined });
     expect(last(f).url).toBe("/api/auth/delete");
-  });
-
-  it("verifySignUp sends the source only when it has text", async () => {
-    const { f, client } = setup(() => json(200, me));
-    await client.verifySignUp("a@example.com", "123456", { source: " a friend " });
-    expect(JSON.parse(last(f).init.body as string)).toEqual({ email: "a@example.com", code: "123456", source: "a friend" });
-    await client.verifySignUp("a@example.com", "123456", { source: "   " });
-    expect(JSON.parse(last(f).init.body as string)).toEqual({ email: "a@example.com", code: "123456" });
   });
 
   it("JSON bodies carry Content-Type and the exact fields", async () => {
@@ -221,19 +215,15 @@ describe("auth client: errors", () => {
 
 describe("oauthStartUrl", () => {
   const { client } = setup(() => json(200, me));
-  it("adds the sign-up source only when it has text", () => {
-    expect(client.oauthStartUrl("google", "signin", { source: " a friend & co " })).toBe(
-      "/api/auth/oauth/google/start?intent=signin&source=a%20friend%20%26%20co",
-    );
-    expect(client.oauthStartUrl("google", "signin", { source: "  " })).toBe("/api/auth/oauth/google/start?intent=signin");
+  it("adds nothing without a plan", () => {
     expect(client.oauthStartUrl("google", "signin", {})).toBe("/api/auth/oauth/google/start?intent=signin");
     expect(client.oauthStartUrl("google", "signin", undefined)).toBe("/api/auth/oauth/google/start?intent=signin");
   });
 
   it("carries the landing's plan through the OAuth start (billing spec §5.5)", () => {
     expect(client.oauthStartUrl("google", "signin", { plan: "lifetime" })).toBe("/api/auth/oauth/google/start?intent=signin&plan=lifetime");
-    expect(client.oauthStartUrl("github", "signin", { source: "a blog", plan: "pro-yearly" })).toBe(
-      "/api/auth/oauth/github/start?intent=signin&source=a%20blog&plan=pro-yearly",
+    expect(client.oauthStartUrl("github", "signin", { plan: "pro-yearly" })).toBe(
+      "/api/auth/oauth/github/start?intent=signin&plan=pro-yearly",
     );
   });
 

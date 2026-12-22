@@ -8,6 +8,7 @@ import (
 	"crypto/sha256"
 	"encoding/base64"
 	"encoding/json"
+	"fmt"
 	"io"
 	"log/slog"
 	"net/http"
@@ -945,11 +946,13 @@ func waitFor(t *testing.T, what string, cond func() bool) {
 
 func TestProvidersListsOnlyConfigured(t *testing.T) {
 	t.Parallel()
-	f := setup(t)
-	resp, body := f.call("GET", "/api/auth/providers", "")
-	wantStatus(t, resp, body, 200)
-	if strings.TrimSpace(string(body)) != `{"providers":["github","google"]}` {
-		t.Fatalf("providers = %s", body)
+	for _, trial := range []bool{false, true} {
+		f := setupWith(t, func(d *authapi.Deps) { d.Trial = trial })
+		resp, body := f.call("GET", "/api/auth/providers", "")
+		wantStatus(t, resp, body, 200)
+		if want := fmt.Sprintf(`{"providers":["github","google"],"trial":%t}`, trial); strings.TrimSpace(string(body)) != want {
+			t.Fatalf("providers = %s, want %s", body, want)
+		}
 	}
 }
 

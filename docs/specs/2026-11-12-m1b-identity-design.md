@@ -283,7 +283,7 @@ the origin check), `TP_MAIL_FROM`, `TP_RESEND_API_KEY` (empty → log sender), `
 | Method + path | Session | Body → response |
 |---|---|---|
 | `GET /api/auth/me` | required | → `200 Me` |
-| `GET /api/auth/providers` | — | → `200 {"providers": ["google", …]}` (enabled only) |
+| `GET /api/auth/providers` | — | → `200 {"providers": ["google", …], "trial": bool}` (enabled only; `trial`: billing is on, a new account starts with the cloud's trial, 2026-12-22) |
 | `POST /api/auth/signup` | — | `{email, password}` → `202 {}` |
 | `POST /api/auth/signup/verify` | — | `{email, code}` → `200 Me` + cookie |
 | `POST /api/auth/signin` | — | `{email, password}` → `200 Me` + cookie |

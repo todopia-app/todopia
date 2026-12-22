@@ -32,7 +32,7 @@ async function setup(section?: "assistants") {
   const ctx = fakeContext(engine);
   const commands = createCommands(ctx, createRegistry(commandDefs));
   const account = { account: { email: "a@b.c", userId: "u1" }, engine: section ? engine : undefined, refreshMe: () => Promise.resolve({ ok: false, error: "network" }) } as never;
-  const auth = { providers: () => Promise.resolve({ ok: true, value: [] }) } as never;
+  const auth = { providers: () => Promise.resolve({ ok: true, value: { names: [], trial: false } }) } as never;
   return render(SettingsHost, { props: { account, auth, commands, notifications: ctx.notifications, calendar: ctx.calendar, view: ctx.view, section, onsection: () => {}, themeChoice: { theme: "", light: "", dark: "" }, systemDark: false, onpreviewtheme: () => {}, onclosedialog: () => {}, access: ctx.access } });
 }
 

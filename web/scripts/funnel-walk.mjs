@@ -109,9 +109,9 @@ try {
   step(`3. sign up as ${email}`);
   await page.getByLabel("Email").fill(email);
   await page.getByLabel("Password").fill("correct horse battery");
-  await page.getByRole("button", { name: "Send a code" }).click();
-  await page.getByLabel("Code").fill(await until("the sign-up code", code));
   await page.getByRole("button", { name: "Create account" }).click();
+  await page.getByLabel("Code").fill(await until("the sign-up code", code));
+  await page.getByRole("button", { name: "Confirm" }).click();
   await page.locator("[data-testid=shell]").waitFor();
   const tour = page.getByRole("dialog", { name: "Welcome to todopia" });
   await tour.getByRole("button", { name: "Skip tour" }).click();

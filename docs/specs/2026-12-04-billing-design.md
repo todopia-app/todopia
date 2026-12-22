@@ -388,6 +388,9 @@ about todopia? (optional)"), up to 200 characters, trimmed; sent with the e-mail
 OAuth start into its state; stored once in `app_user.signup_source` (nullable) when the account is created. Read by
 the funnel's weekly report.
 
+**2026-12-22:** the web's sign-up no longer asks it (ADR 0092: the form is the shortest way in). The server still accepts
+a `source`.
+
 ### 5.10 Billing off (self-host)
 
 Billing is on only when `TP_PADDLE_API_KEY`, `TP_PADDLE_WEBHOOK_SECRET` and `TP_PADDLE_CLIENT_TOKEN` are all set;

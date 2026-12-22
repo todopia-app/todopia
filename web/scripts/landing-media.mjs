@@ -642,13 +642,13 @@ const featureLoops = {
     };
   },
 
-  // Small steps: Saturday's farmers market (days ahead, so the demo has not closed it) and its three subtasks ticked
+  // Small steps: the surf lesson (days ahead, so the demo has not closed it) and its three subtasks ticked
   // in its editor, the card's ring fills, then the task itself is ticked off and the theme's moment plays.
   async subtasks(browser, theme) {
     // Saturday in the first column, so its editor opens to the right inside the frame.
-    const { page, cal } = await featureDemo(browser, theme, 2, /^Cook something new, /);
+    const { page, cal } = await featureDemo(browser, theme, 2, /^Learn to surf, /);
     const cam = { x: 0, y: 44, ...FEATURE_CAM };
-    const card = await box(cal, "Cook something new");
+    const card = await box(cal, "Learn to surf");
     const home = [cam.x + cam.width + 40, cam.y + cam.height - 40];
     const p = pointer(page, ...home);
     await page.mouse.move(...home);
@@ -661,8 +661,8 @@ const featureLoops = {
         await page.waitForTimeout(200);
         await page.mouse.click(p.at.x, p.at.y);
         await page.waitForTimeout(600);
-        const editor = page.getByRole("dialog", { name: "Cook something new" });
-        for (const name of [/Tomatoes/, /Basil/, /Sourdough/]) {
+        const editor = page.getByRole("dialog", { name: "Learn to surf" });
+        for (const name of [/Book a lesson/, /Rent a board/, /Stand up once/]) {
           const b = await editor.getByRole("checkbox", { name }).first().boundingBox();
           await p.glide(b.x + b.width / 2, b.y + b.height / 2, 550);
           await page.waitForTimeout(150);
@@ -671,7 +671,7 @@ const featureLoops = {
         }
         await page.keyboard.press("Escape");
         await page.waitForTimeout(500);
-        const check = await cal.getByRole("checkbox", { name: /^Complete Cook something new/ }).first().boundingBox();
+        const check = await cal.getByRole("checkbox", { name: /^Complete Learn to surf/ }).first().boundingBox();
         await p.glide(check.x + check.width / 2, check.y + check.height / 2, 600);
         await page.waitForTimeout(150);
         await page.mouse.click(p.at.x, p.at.y);
@@ -861,12 +861,12 @@ const tourLoops = {
 
   // The week's covered cards; the long walk's editor opens with its photo.
   async covers(browser, theme) {
-    const { page, cal } = await featureDemo(browser, theme, 1, /^Weekly sync/, TOUR_VIEWPORT);
+    const { page, cal } = await featureDemo(browser, theme, 1, /^Finish one thing/, TOUR_VIEWPORT);
     await zoomTo(page, 0.7);
-    // Low enough that the editor opens above the card, whole inside the frame, the market's card under it.
-    await scrollTo(page, cal.getByRole("button", { name: /^Walk without my phone, / }).first(), 370);
+    // As high as the grid goes: the editor opens beside the card from its top, its photo, date and title inside the frame.
+    await scrollTo(page, cal.getByRole("button", { name: /^Walk without my phone, / }).first(), 190);
     const walk = await box(cal, "Walk without my phone");
-    const market = await box(cal, "Cook something new");
+    const surf = await box(cal, "Learn to surf");
     const cam = { x: 0, y: 44, ...TOUR_CAM };
     // Once before the recording, so the editor's photo is loaded when it opens.
     await page.mouse.click(walk.x + walk.width * 0.6, walk.y + 12);
@@ -882,7 +882,7 @@ const tourLoops = {
       cam,
       async body() {
         await page.waitForTimeout(500);
-        await p.glide(market.x + market.width * 0.55, market.y + market.height / 2, 550);
+        await p.glide(surf.x + surf.width * 0.55, surf.y + surf.height / 2, 550);
         await page.waitForTimeout(400);
         await p.glide(walk.x + walk.width * 0.6, walk.y + 12, 400);
         await page.waitForTimeout(120);

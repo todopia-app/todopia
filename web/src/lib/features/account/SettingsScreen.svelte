@@ -124,7 +124,7 @@
       return;
     }
     // Without the provider list the linked providers still show (and can be unlinked).
-    view = { status: "ready", me: me.value, enabled: providers.ok ? providers.value : [] };
+    view = { status: "ready", me: me.value, enabled: providers.ok ? providers.value.names : [] };
   }
 
   onMount(() => {
