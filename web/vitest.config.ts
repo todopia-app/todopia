@@ -1,3 +1,4 @@
+import { coveredElsewhere } from "./scripts/imports-covered.mjs";
 import { VitestTimes } from "./scripts/test-times.mjs";
 import { defineConfig } from "vitest/config";
 import { svelte } from "@sveltejs/vite-plugin-svelte";
@@ -105,6 +106,7 @@ export default defineConfig({
             "node_modules/**",
             "**/*.budget.test.ts",
             "**/*.browser.test.ts",
+            ...coveredElsewhere,
           ],
         },
       },
@@ -128,7 +130,7 @@ export default defineConfig({
           // short while make check runs the other browser files alongside (the budgets time with performance.now).
           expect: { poll: { timeout: 5_000 } },
           include: ["src/**/*.browser.test.ts"],
-          exclude: ["**/*.budget.browser.test.ts", ...TOUCH_EMULATION_FILES, "node_modules/**"],
+          exclude: ["**/*.budget.browser.test.ts", ...TOUCH_EMULATION_FILES, ...coveredElsewhere, "node_modules/**"],
           browser: {
             enabled: true,
             provider: playwright(),

@@ -1,7 +1,7 @@
-# The functional part of `make check` on GitHub's runners, for every pull request and every push to main (ADR 0066).
-# Each job runs the named jobs of scripts/check.sh (TP_CHECK_ONLY), so CI and `make check` run the same commands.
-# The budgets (timing tests, ADR 0009), the Android and iOS gates, WebKit (Linux's is not Safari) and the specs that
-# need a GPU stay on the maintainer's Mac: a full `make check` runs there every day.
+# Every functional test, for every pull request and every push to main (ADR 0066, ADR 0089): what the local `make check`
+# leaves out runs here, and green CI is the gate before a merge. Each job runs the named jobs of scripts/check.sh
+# (TP_CHECK_ONLY), so CI and `make check` run the same commands. The Android and iOS gates and the specs that need a GPU
+# stay on the maintainer's Mac. `TP_IMPORTS_COVERED`: the import tests run once, in the two coverage jobs.
 name: CI
 
 on:
@@ -18,10 +18,10 @@ concurrency:
   cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 jobs:
-  go:
-    name: Go (gofmt, vet, golangci-lint, unit + integration)
+  go-lint:
+    name: Go (gofmt, vet, golangci-lint)
     runs-on: ubuntu-latest
-    timeout-minutes: 30
+    timeout-minutes: 20
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -30,22 +30,50 @@ jobs:
         with:
           go: "true"
           golangci-lint: "true"
-      - name: scripts/check.sh go-lint go-test go-cover-imports
+      - name: scripts/check.sh go-lint
         env:
-          TP_CHECK_ONLY: go-lint,go-test,go-cover-imports
+          TP_CHECK_ONLY: go-lint
         run: TMPDIR="$RUNNER_TEMP" scripts/check.sh
       - if: always() # the logs, and every test's time (scripts/test-times.mjs)
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
-          name: logs-go
-          path: ${{ runner.temp }}/tp-check.*/
+          name: logs-go-lint
+          path: |
+            ${{ runner.temp }}/tp-check.*/
           if-no-files-found: ignore
+          include-hidden-files: true
+          retention-days: 7
+
+  go-test:
+    name: Go tests (unit + integration, import coverage)
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: ./.github/actions/toolchains
+        with:
+          go: "true"
+      - name: scripts/check.sh go-test go-cover-imports
+        env:
+          TP_CHECK_ONLY: go-test,go-cover-imports
+          TP_IMPORTS_COVERED: "1"
+        run: TMPDIR="$RUNNER_TEMP" scripts/check.sh
+      - if: always() # the logs, and every test's time (scripts/test-times.mjs)
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: logs-go-test
+          path: |
+            ${{ runner.temp }}/tp-check.*/
+          if-no-files-found: ignore
+          include-hidden-files: true
           retention-days: 7
 
   web:
     name: Web (svelte-check, lint, layers, unit, build, size, Caddy)
     runs-on: ubuntu-latest
-    timeout-minutes: 30
+    timeout-minutes: 20
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -56,19 +84,56 @@ jobs:
       - name: scripts/check.sh web-check web-lint web-unit web-build test-caddy
         env:
           TP_CHECK_ONLY: web-check,web-lint,web-unit,web-build,test-caddy
+          TP_IMPORTS_COVERED: "1"
         run: TMPDIR="$RUNNER_TEMP" scripts/check.sh
       - if: always() # the logs, and every test's time (scripts/test-times.mjs)
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: logs-web
-          path: ${{ runner.temp }}/tp-check.*/
+          path: |
+            ${{ runner.temp }}/tp-check.*/
           if-no-files-found: ignore
+          include-hidden-files: true
           retention-days: 7
 
   browser:
-    name: Browser components (Chromium), import coverage, sync end-to-end
+    name: Browser components, Chromium (${{ matrix.shard }}/3)
     runs-on: ubuntu-latest
-    timeout-minutes: 30
+    timeout-minutes: 20
+    strategy:
+      fail-fast: false
+      matrix:
+        shard: [1, 2, 3]
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: ./.github/actions/toolchains
+        with:
+          web: "true"
+          browsers: chromium
+      - name: scripts/check.sh web-browser
+        env:
+          TP_CHECK_ONLY: web-browser
+          TP_TEST_NO_WEBKIT: "1"
+          TP_IMPORTS_COVERED: "1"
+          TP_BROWSER_SHARD: ${{ matrix.shard }}/3
+        run: TMPDIR="$RUNNER_TEMP" scripts/check.sh
+      - if: always() # the logs, and every test's time (scripts/test-times.mjs)
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: logs-browser-${{ matrix.shard }}
+          path: |
+            ${{ runner.temp }}/tp-check.*/
+            web/.vitest/
+          if-no-files-found: ignore
+          include-hidden-files: true
+          retention-days: 7
+
+  sync:
+    name: Import coverage, sync end-to-end
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -78,30 +143,29 @@ jobs:
           go: "true"
           web: "true"
           browsers: chromium
-      - name: scripts/check.sh go-bins web-cover-imports web-browser web-sync
+      - name: scripts/check.sh go-bins web-cover-imports web-sync
         env:
-          TP_CHECK_ONLY: go-bins,web-cover-imports,web-browser,web-sync
+          TP_CHECK_ONLY: go-bins,web-cover-imports,web-sync
           TP_TEST_NO_WEBKIT: "1"
         run: TMPDIR="$RUNNER_TEMP" scripts/check.sh
       - if: always() # the logs, and every test's time (scripts/test-times.mjs)
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
-          name: logs-browser
+          name: logs-sync
           path: |
             ${{ runner.temp }}/tp-check.*/
-            web/.vitest/
           if-no-files-found: ignore
           include-hidden-files: true
           retention-days: 7
 
   e2e:
-    name: Playwright end-to-end, Chromium (${{ matrix.shard }}/3)
+    name: Playwright end-to-end, Chromium (${{ matrix.shard }}/4)
     runs-on: ubuntu-latest
-    timeout-minutes: 30
+    timeout-minutes: 20
     strategy:
       fail-fast: false
       matrix:
-        shard: [1, 2, 3]
+        shard: [1, 2, 3, 4]
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -115,7 +179,7 @@ jobs:
         env:
           TP_CHECK_ONLY: go-bins,web-build,e2e
           TP_TEST_NO_WEBKIT: "1"
-          TP_E2E_SHARD: ${{ matrix.shard }}/3
+          TP_E2E_SHARD: ${{ matrix.shard }}/4
         run: TMPDIR="$RUNNER_TEMP" scripts/check.sh
       - if: always() # the logs, and every test's time (scripts/test-times.mjs)
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
@@ -125,6 +189,7 @@ jobs:
             ${{ runner.temp }}/tp-check.*/
             web/test-results/
           if-no-files-found: ignore
+          include-hidden-files: true
           retention-days: 7
 
   repo:

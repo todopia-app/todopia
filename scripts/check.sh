@@ -311,13 +311,22 @@ cd server && go vet -tags=integration ./... && golangci-lint run ./...'
 job go-bins "cd server && go build -o \"$bins/server\" ./cmd/server && go build -o \"$bins/worker\" ./cmd/worker"
 # The integration build includes every unit test (they carry no build tag); the timing tests (every
 # test named with `Budget`) wait for phase 4.
+# With the coverage jobs in the same run, the import tests run there alone (vitest.config.ts reads the variable too).
+[ "$mode" = full ] && export TP_IMPORTS_COVERED=1
+cover_pkgs="./internal/imports/... ./internal/api/importapi/..."
 go_test="go test -json $go_p -tags=integration -skip Budget"
-if [ "$mode" = changed ]; then go_test=$(listed go "$go_test"); else go_test+=" ./..."; fi
+if [ "$mode" = changed ]; then
+	go_test=$(listed go "$go_test")
+elif [ "${TP_IMPORTS_COVERED:-}" = 1 ]; then
+	go_test+=" \$(go list -tags=integration ./... | grep -vxF \"\$(go list -tags=integration $cover_pkgs)\")"
+else
+	go_test+=" ./..."
+fi
 job go-test "set -o pipefail; cd server && $go_test | node ../web/scripts/test-times.mjs --go"
 # The import packages keep every statement covered (spec 2026-11-22-ticktick-import-design.md §12).
 # shellcheck disable=SC2016 # awk's own $3
 cover_awk='/^total:/ { if ($3 != "100.0%") { print "imports coverage " $3 ", want 100.0%"; exit 1 } }'
-job go-cover-imports "cd server && go test $go_p -tags=integration -skip Budget -coverprofile=\"$logs/imports.cov\" ./internal/imports/... ./internal/api/importapi/... && go tool cover -func=\"$logs/imports.cov\" | awk '$cover_awk'"
+job go-cover-imports "cd server && go test $go_p -tags=integration -skip Budget -coverprofile=\"$logs/imports.cov\" $cover_pkgs && go tool cover -func=\"$logs/imports.cov\" | awk '$cover_awk'"
 job web-check "cd web && pnpm check"
 job web-lint "cd web && pnpm lint && pnpm layers"
 if [ "$mode" = changed ]; then
@@ -326,7 +335,7 @@ else
 	job web-unit "cd web && pnpm test"
 fi
 # The import's web files keep every line, branch and function covered (spec 2026-11-22-ticktick-import-design.md §12).
-job web-cover-imports "cd web && pnpm test:coverage"
+job web-cover-imports "cd web && TP_IMPORTS_COVERED= pnpm test:coverage"
 job web-build "cd web && pnpm build && pnpm size"
 # A change scans its own commits for secrets; CI scans the history.
 [ "$mode" = changed ] && GITLEAKS_FROM=$(cat "$logs/from") && export GITLEAKS_FROM
@@ -340,7 +349,7 @@ job test-caddy "TP_CADDY_PREBUILT=1 deploy/test-caddy.sh && deploy/test-install-
 if [ "$mode" = changed ]; then
 	job web-browser "cd web && $(listed browser pnpm exec vitest run --project browser --project browser-touch)"
 else
-	job web-browser "cd web && pnpm test:browser"
+	job web-browser "cd web && pnpm test:browser ${TP_BROWSER_SHARD:+--shard=$TP_BROWSER_SHARD}"
 fi
 job web-sync "cd web && pnpm test:sync"
 phase "phase 2: Caddy, browser component tests, sync end-to-end"
