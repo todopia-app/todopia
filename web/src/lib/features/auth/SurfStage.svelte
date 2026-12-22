@@ -3,7 +3,7 @@
   // the machine cannot play it (`surf/gate.ts`), the picture is all there is and nothing more is fetched.
   import { onMount, type Component } from "svelte";
   import { canPlay, whenFree } from "../../surf/gate";
-  import { leaveSplash, POSTER, splashShown } from "../../surf/splash";
+  import { isDark, leaveSplash, poster, splashShown } from "../../surf/splash";
 
   type Game = Component<{ ready: (on: boolean) => void }>;
   let {
@@ -48,7 +48,7 @@
 </script>
 
 <section class="stage" aria-label="Surf, a small game" data-testid="surf">
-  {#if !splash}<img src={POSTER} alt="" />{/if}
+  {#if !splash}<img src={poster(isDark())} alt="" />{/if}
   {#if Surf}<div class="game" class:fades class:live><Surf {ready} /></div>{/if}
 </section>
 

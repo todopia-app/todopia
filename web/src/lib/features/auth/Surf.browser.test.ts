@@ -28,15 +28,13 @@ async function setup() {
 }
 
 describe("Surf", () => {
-  it("says how to play until something is scored, then shows the score and keeps the best", async () => {
+  it("shows the score, what a trick was called, and keeps the best", async () => {
     const { screen, hooks, ready } = await setup();
     expect(ready).toHaveBeenCalledWith(true);
-    await expect.element(screen.getByText(/Cross the waves/)).toBeVisible();
     hooks.score(340);
     hooks.done("Backflip +200");
     await expect.element(screen.getByTestId("surf-score")).toHaveTextContent("340");
     await expect.element(screen.getByText("Backflip +200")).toBeInTheDocument();
-    await expect.element(screen.getByText(/Cross the waves/)).not.toBeInTheDocument();
     expect(localStorage.getItem(BEST_KEY)).toBe("340");
   });
 

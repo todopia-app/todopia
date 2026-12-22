@@ -12,9 +12,9 @@ describe("trick", () => {
     expect(trick(0, -Math.PI, 0, 0).name).toBe("180");
     expect(trick(TAU, TAU, 0, 0).name).toBe("Cork 360");
   });
-  it("adds the grab, and a grab alone counts", () => {
-    expect(trick(TAU, 0, 1, 1).name).toBe("Backflip, nose grab");
-    expect(trick(0, 0, 1, 2).name).toBe("Tail grab");
+  it("adds the tuck, and a tuck alone counts", () => {
+    expect(trick(TAU, 0, 1, 1).name).toBe("Backflip, nose tuck");
+    expect(trick(0, 0, 1, 2).name).toBe("Tail tuck");
     expect(trick(TAU, 0, 1, 1).points).toBeGreaterThan(trick(TAU, 0, 0, 0).points);
   });
   it("more turns are worth more than as many single ones", () => {

@@ -8,15 +8,17 @@ export interface Quality {
   mesh: readonly (readonly [number, number])[];
   /** The clouds of foam: their part of the half-size picture, steps of a ray. */
   foam: readonly [number, number];
+  /** The side of the rider's own picture. */
+  rider: number;
   /** Filtering of the ripples seen at a flat angle: ten such reads a pixel. */
   filter: number;
   /** Samples of the motion blur; 0: none. */
   blur: number;
 }
 export const LEVELS: readonly Quality[] = [
-  { pixels: 480_000, samples: 0, mesh: [[1.2, 0.5], [3.6, 1], [7.2, 1.6]], foam: [0.5, 12], filter: 1, blur: 0 },
-  { pixels: 1_000_000, samples: 2, mesh: [[0.7, 0.28], [2.4, 0.6], [4.8, 1.2]], foam: [0.56, 18], filter: 2, blur: 8 },
-  { pixels: 1_900_000, samples: 4, mesh: [[0.4, 0.15], [1.6, 0.4], [3.6, 0.8]], foam: [0.68, 26], filter: 4, blur: 14 },
+  { pixels: 480_000, samples: 0, mesh: [[1.2, 0.5], [3.6, 1], [7.2, 1.6]], foam: [0.5, 12], rider: 320, filter: 1, blur: 0 },
+  { pixels: 1_000_000, samples: 2, mesh: [[0.7, 0.28], [2.4, 0.6], [4.8, 1.2]], foam: [0.56, 18], rider: 448, filter: 2, blur: 8 },
+  { pixels: 1_900_000, samples: 4, mesh: [[0.4, 0.15], [1.6, 0.4], [3.6, 0.8]], foam: [0.68, 26], rider: 640, filter: 4, blur: 14 },
 ];
 
 export interface Draw {

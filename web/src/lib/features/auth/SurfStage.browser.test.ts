@@ -1,6 +1,6 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { render } from "vitest-browser-svelte";
-import { POSTER } from "../../surf/splash";
+import { isDark, poster } from "../../surf/splash";
 import SurfStage from "./SurfStage.svelte";
 import FakeSurf from "../../../../test/FakeSurf.svelte";
 
@@ -23,7 +23,7 @@ describe("SurfStage", () => {
     const screen = await render(SurfStage, { props: { can, load } });
     await vi.waitFor(() => expect(can).toHaveBeenCalled(), { timeout: 4000 });
     expect(load).not.toHaveBeenCalled();
-    expect(screen.container.querySelector("img")!.getAttribute("src")).toBe(POSTER);
+    expect(screen.container.querySelector("img")!.getAttribute("src")).toBe(poster(isDark()));
   });
 
   it("the page's splash stays until the game is drawn, then goes", async () => {

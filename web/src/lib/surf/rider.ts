@@ -1,296 +1,191 @@
-// The mascot as a surfer. It stays the mascot: the square pad with its rings and
-// pill eyes, on short legs in boots, with one-piece mittens for arms. Every part is on a spring. Local axes: -z ahead, +x right, y up; the origin is on the deck.
+// The rider: todopia's own mascot, the pad, rings, face, glass and studio light of `src/lib/mascot`, with legs. Its glass
+// needs what is behind it drawn first, so it is drawn alone into a small picture of its own and set into the sea by depth;
+// the ocean is drawn once.
 import * as THREE from "three";
-import { RoundedBoxGeometry } from "three/examples/jsm/geometries/RoundedBoxGeometry.js";
+import { createDefaultFace } from "../mascot/face";
+import { createRingGeometry, createSmoothSquircleGeometry, createStudioEnvironment, PAD_RX, PAD_RY, PAD_RZ, PAD_Y, RING_XS, superellipsoidZ } from "../mascot/math";
+import { resolveDefaultMascotTheme } from "../mascot/themes";
+import type { Expression } from "../mascot/types";
+import { Limb, makeBoard, type Pose, Spring } from "./parts";
+import { SUN } from "./sky";
 
-export class Spring {
-  v = 0;
-  constructor(public x: number, private readonly k: number, private readonly damp: number) {}
-  to(goal: number, dt: number) {
-    const n = Math.max(1, Math.ceil(dt / 0.008));
-    for (let i = 0; i < n; i++) {
-      const h = dt / n;
-      this.v += ((goal - this.x) * this.k - this.v * this.damp) * h;
-      this.x += this.v * h;
-    }
-    return this.x;
-  }
-}
+/** The landing's mascot is 1.9 wide; this one stands on a board of 2.4 m. */
+const SIZE = 0.52;
 
-/** The rider's pixels are marked (alpha 0): the camera's motion blur leaves them alone. */
-const marked = <T extends THREE.Material>(m: T) => {
-  m.onBeforeCompile = (s) => (s.fragmentShader = s.fragmentShader.replace("#include <dithering_fragment>", "#include <dithering_fragment>\n gl_FragColor.a = 0.0;"));
-  return m;
-};
+/** `dark`: the mascot of the dark scheme, or of the light one. */
+export function makeRider(r: THREE.WebGLRenderer, dark: boolean) {
+  const { spec } = resolveDefaultMascotTheme(dark);
+  const own = new THREE.Scene();
+  let env: ReturnType<typeof createStudioEnvironment> | null = null;
+  // The studio stands around the camera, so it looks as it does on the landing from wherever it is seen.
+  const studio = new THREE.Group();
+  const key = new THREE.DirectionalLight(0xffffff, spec.keyIntensity);
+  key.position.set(-3.4, 5, 5.2);
+  const rim = new THREE.DirectionalLight(spec.rimColor, spec.rimIntensity);
+  rim.position.set(4.5, 2.6, -3.5);
+  const bounce = new THREE.PointLight(spec.bounceColor, spec.bounceIntensity * SIZE * SIZE, 12);
+  bounce.position.set(0.2, -3.2, 2.8).multiplyScalar(SIZE);
+  const sparkle = new THREE.PointLight(spec.sparkleColor, spec.sparkleIntensity * SIZE * SIZE, 10);
+  sparkle.position.set(-3.8, 2.2, 3.2).multiplyScalar(SIZE);
+  studio.add(new THREE.AmbientLight(spec.ambientColor, spec.ambientIntensity), key, key.target, rim, rim.target, bounce, sparkle);
+  const sun = new THREE.DirectionalLight(0xffd9a4, 1.6);
+  sun.position.copy(SUN).multiplyScalar(100);
+  own.add(studio, sun, sun.target);
 
-const RINGS = 14;
-const SIDES = 12;
-/** A soft tube from shoulder to hand or hip to foot. */
-export class Limb {
-  readonly mesh: THREE.Mesh;
-  private readonly pos = new Float32Array((RINGS + 1) * SIDES * 3);
-  private readonly nor = new Float32Array((RINGS + 1) * SIDES * 3);
-  constructor(material: THREE.Material, private readonly length: number, private readonly r0: number, private readonly r1: number) {
-    const g = new THREE.BufferGeometry();
-    g.setAttribute("position", new THREE.BufferAttribute(this.pos, 3));
-    g.setAttribute("normal", new THREE.BufferAttribute(this.nor, 3));
-    const index: number[] = [];
-    for (let i = 0; i < RINGS; i++) for (let j = 0; j < SIDES; j++) {
-      const [a, b, c, d] = [i * SIDES + j, i * SIDES + ((j + 1) % SIDES), (i + 1) * SIDES + j, (i + 1) * SIDES + ((j + 1) % SIDES)];
-      index.push(a, b, c, c, b, d);
-    }
-    g.setIndex(index);
-    this.mesh = new THREE.Mesh(g, material);
-    this.mesh.frustumCulled = false;
-  }
-  private static readonly c = new THREE.Vector3();
-  private static readonly t = new THREE.Vector3();
-  private static readonly n = new THREE.Vector3();
-  private static readonly b = new THREE.Vector3();
-  /** Returns where the end really is (an arm is only so long). */
-  set(a: THREE.Vector3, end: THREE.Vector3, pole: THREE.Vector3) {
-    const { c, t, n, b } = Limb;
-    t.copy(end).sub(a);
-    const d = t.length();
-    if (d > this.length) end.copy(a).addScaledVector(t, this.length / d);
-    const l = Math.min(d, this.length);
-    c.copy(a).add(end).multiplyScalar(0.5).addScaledVector(pole, Math.sqrt(Math.max(0, this.length ** 2 - l * l)) * 0.85);
-    for (let i = 0; i <= RINGS; i++) {
-      const q = i / RINGS;
-      const [w0, w1, w2] = [(1 - q) ** 2, 2 * q * (1 - q), q * q];
-      t.set(0, 0, 0).addScaledVector(a, -2 * (1 - q)).addScaledVector(c, 2 * (1 - 2 * q)).addScaledVector(end, 2 * q).normalize();
-      n.set(-t.y, t.x, 0.001).addScaledVector(pole, 0.3);
-      b.crossVectors(t, n).normalize();
-      n.crossVectors(b, t);
-      const r = this.r0 + (this.r1 - this.r0) * q;
-      for (let j = 0; j < SIDES; j++) {
-        const an = (j / SIDES) * Math.PI * 2;
-        const [ca, sa] = [Math.cos(an), Math.sin(an)];
-        const o = (i * SIDES + j) * 3;
-        for (const [k, ax] of ["x", "y", "z"].entries() as IterableIterator<[number, "x" | "y" | "z"]>) {
-          const m = n[ax] * ca + b[ax] * sa;
-          this.nor[o + k] = m;
-          this.pos[o + k] = a[ax] * w0 + c[ax] * w1 + end[ax] * w2 + m * r;
-        }
-      }
-    }
-    this.mesh.geometry.attributes.position!.needsUpdate = this.mesh.geometry.attributes.normal!.needsUpdate = true;
-  }
-}
+  // ---- the materials of `src/lib/mascot/engine.ts` ----
+  const glassLike = { ior: 1.52, roughness: 0.035, clearcoat: 1, clearcoatRoughness: 0.02, iridescence: 1 };
+  const glass = new THREE.MeshPhysicalMaterial({
+    ...glassLike, color: spec.glassColor, attenuationColor: new THREE.Color(spec.attenuationColor), attenuationDistance: spec.attenuationDistance * SIZE, transmission: 0.84, thickness: 2, metalness: 0.1,
+    iridescenceIOR: 1.4, iridescenceThicknessMinimum: spec.iridescenceThickness[0], iridescenceThicknessMaximum: spec.iridescenceThickness[1], envMapIntensity: spec.envMapIntensity,
+  });
+  const ringGlass = new THREE.MeshPhysicalMaterial({
+    ...glassLike, color: spec.ringColor, attenuationColor: new THREE.Color(spec.ringAttenuationColor), attenuationDistance: 0.68 * SIZE, transmission: 0.68, thickness: 0.9, ior: 1.48, metalness: 0.12,
+    iridescenceIOR: 1.42, iridescenceThicknessMinimum: 180, iridescenceThicknessMaximum: 620, envMapIntensity: spec.ringEnvMapIntensity,
+  });
+  // A leg is as thick as a ring, not as the pad, and is modelled at its real size.
+  const legGlass = glass.clone();
+  legGlass.thickness = 1;
+  legGlass.envMapIntensity = spec.envMapIntensity * 0.55;
+  // So thin, a mirror-sharp studio would only stripe it.
+  legGlass.roughness = 0.24;
+  legGlass.clearcoatRoughness = 0.12;
+  legGlass.clearcoat = 0.6;
+  const core = new THREE.MeshStandardMaterial({ color: spec.coreColor, emissive: spec.coreEmissive, emissiveIntensity: spec.coreEmissiveIntensity, roughness: 0.2, metalness: 0.22 });
+  const ink = new THREE.MeshPhysicalMaterial({ color: 0x040b08, roughness: 0.24, clearcoat: 0.35, clearcoatRoughness: 0.14, envMapIntensity: 0.25, transparent: true });
+  const cavity = new THREE.MeshStandardMaterial({ color: 0x050e0b, roughness: 0.85, envMapIntensity: 0.08, transparent: true });
+  const light = new THREE.MeshBasicMaterial({ color: 0xffffff, transparent: true });
 
-export interface Pose {
-  /** 0 tall … 1 folded. */
-  crouch: number;
-  /** Into the turn, −1 left … 1 right. */
-  lean: number;
-  /** 0 on the water … 1 in the air. */
-  air: number;
-  /** Hand on the board. */
-  grab: number;
-  /** Which grab: 0 the near rail, 1 the nose, 2 the tail. */
-  hold: number;
-  /** Tumbling. */
-  lost: number;
-  /** How much of the sun is behind it: its glass lets the light through. */
-  glow: number;
-  t: number;
-}
-
-function boardGeometry() {
-  // Half width and rocker along the length, as a shaper would draw them.
-  const N = 40;
-  const M = 14;
-  const L = 1.22;
-  const pos: number[] = [];
-  const uv: number[] = [];
-  const index: number[] = [];
-  for (let i = 0; i <= N; i++) {
-    const q = i / N;
-    const z = -L + q * 2 * L;
-    const w = 0.285 * Math.pow(Math.sin(Math.PI * Math.min(1, Math.max(0.0001, q * 0.93 + 0.004))), 0.62);
-    const lift = 0.2 * Math.max(0, 1 - q * 2.4) ** 2 + 0.05 * Math.max(0, q * 3 - 2.2) ** 2;
-    const thick = 0.042 * Math.sin(Math.PI * (0.08 + q * 0.86));
-    for (let j = 0; j <= M * 2; j++) {
-      const a = (j / (M * 2)) * Math.PI * 2;
-      const c = Math.cos(a);
-      const s = Math.sin(a);
-      pos.push(w * Math.sign(c) * Math.abs(c) ** 0.7, lift - 0.04 + thick * Math.sign(s) * Math.abs(s) ** 0.8, z);
-      uv.push(c * 0.5 + 0.5, s > 0 ? q : -q);
-    }
-  }
-  const W = M * 2 + 1;
-  for (let i = 0; i < N; i++) for (let j = 0; j < W - 1; j++) {
-    const a = i * W + j;
-    index.push(a, a + W, a + 1, a + 1, a + W, a + W + 1);
-  }
-  const g = new THREE.BufferGeometry();
-  g.setAttribute("position", new THREE.Float32BufferAttribute(pos, 3));
-  g.setAttribute("uv", new THREE.Float32BufferAttribute(uv, 2));
-  g.setIndex(index);
-  g.computeVertexNormals();
-  return g;
-}
-
-function boardPicture() {
-  const c = document.createElement("canvas");
-  c.width = 256;
-  c.height = 1024;
-  const g = c.getContext("2d")!;
-  // v 0 … 1 is the deck, −1 … 0 (wrapped) the bottom: one picture for both, nose at v = 0.
-  g.fillStyle = "#fbf4e6";
-  g.fillRect(0, 0, 256, 1024);
-  g.fillStyle = "#e8452f";
-  g.beginPath();
-  g.moveTo(0, 1024);
-  g.lineTo(256, 1024);
-  g.lineTo(256, 700);
-  g.quadraticCurveTo(128, 560, 0, 700);
-  g.fill();
-  g.fillStyle = "#18a37c";
-  g.beginPath();
-  g.moveTo(0, 660);
-  g.quadraticCurveTo(128, 520, 256, 660);
-  g.lineTo(256, 610);
-  g.quadraticCurveTo(128, 470, 0, 610);
-  g.fill();
-  g.fillStyle = "rgba(40,30,20,.35)";
-  g.fillRect(126, 0, 4, 1024);
-  g.fillStyle = "#25303a";
-  g.fillRect(60, 60, 136, 150);
-  const t = new THREE.CanvasTexture(c);
-  t.colorSpace = THREE.SRGBColorSpace;
-  t.wrapT = THREE.RepeatWrapping;
-  t.anisotropy = 4;
-  return t;
-}
-
-export function makeBoard() {
-  const rubber = marked(new THREE.MeshStandardMaterial({ color: 0x1b242b, roughness: 0.7 }));
-  const board = new THREE.Group();
-  const picture = boardPicture();
-  board.add(new THREE.Mesh(boardGeometry(), marked(new THREE.MeshPhysicalMaterial({ map: picture, roughness: 0.22, clearcoat: 1, clearcoatRoughness: 0.08, side: THREE.DoubleSide }))));
-  for (const [x, z] of [[-0.13, 0.86], [0.13, 0.86], [0, 1.0]] as const) {
-    const fin = new THREE.Mesh(new THREE.ConeGeometry(0.075, 0.17, 4), rubber);
-    fin.position.set(x, -0.12, z);
-    fin.rotation.x = Math.PI + 0.35;
-    fin.scale.x = 0.14;
-    board.add(fin);
-  }
-  return {
-    group: board,
-    dispose() {
-      picture.dispose();
-      board.traverse((o) => {
-        if (!(o instanceof THREE.Mesh)) return;
-        o.geometry.dispose();
-        (o.material as THREE.Material).dispose();
-      });
-    },
-  };
-}
-
-/** A mitten, shoulder at 0, tip at 1 along y: narrow, then full, then round. */
-function mittenGeometry() {
-  const at: THREE.Vector2[] = [];
-  const N = 26;
-  for (let i = 0; i <= N; i++) {
-    const q = i / N;
-    const t = Math.min(1, q / 0.62);
-    const wide = 0.072 + 0.05 * t * t * (3 - 2 * t);
-    const round = q < 0.72 ? 1 : Math.sqrt(Math.max(0, 1 - ((q - 0.72) / 0.28) ** 2));
-    at.push(new THREE.Vector2(Math.max(0.0001, wide * round), q));
-  }
-  return new THREE.LatheGeometry(at, 24);
-}
-
-const REACH = 0.43;
-export function makeRider() {
-  const root = new THREE.Group();
-  const glass = { roughness: 0.2, clearcoat: 1, clearcoatRoughness: 0.08, sheen: 0.5, sheenColor: new THREE.Color(0xc9ffe9) };
-  const skin = marked(new THREE.MeshPhysicalMaterial({ ...glass, color: 0xa9f2c6, emissive: 0x9ad68a }));
-  const front = marked(new THREE.MeshPhysicalMaterial({ ...glass, color: 0xd2fbe0, emissive: 0xc0eda0 }));
-  const boots = marked(new THREE.MeshPhysicalMaterial({ ...glass, color: 0x5fcf9a, emissive: 0x4f9f58 }));
-  const pale = marked(new THREE.MeshPhysicalMaterial({ color: 0xe9fff6, roughness: 0.16, clearcoat: 1 }));
-  const ink = marked(new THREE.MeshPhysicalMaterial({ color: 0x050d0a, roughness: 0.2, clearcoat: 0.6 }));
-  const glint = marked(new THREE.MeshBasicMaterial({ color: 0xffffff }));
-
-  const { group: board, dispose: dropBoard } = makeBoard();
+  // ---- the body, as the engine builds it ----
   const body = new THREE.Group();
-  const add = (g: THREE.BufferGeometry, m: THREE.Material, x: number, y: number, z: number, to: THREE.Object3D = body) => {
+  const model = new THREE.Group();
+  model.scale.setScalar(SIZE);
+  model.position.y = (PAD_RY - PAD_Y) * SIZE;
+  body.add(model);
+  const add = (g: THREE.BufferGeometry, m: THREE.Material, x = 0, y = 0, z = 0, to: THREE.Object3D = model) => {
     const o = new THREE.Mesh(g, m);
     o.position.set(x, y, z);
     to.add(o);
     return o;
   };
-  add(new RoundedBoxGeometry(0.94, 0.92, 0.42, 10, 0.2), skin, 0, 0.46, 0);
-  // The page: a lighter plate let into the front.
-  const page = new THREE.Shape();
-  const [pw, ph, pr] = [0.36, 0.335, 0.15];
-  page.moveTo(-pw + pr, -ph);
-  page.lineTo(pw - pr, -ph).quadraticCurveTo(pw, -ph, pw, -ph + pr);
-  page.lineTo(pw, ph - pr).quadraticCurveTo(pw, ph, pw - pr, ph);
-  page.lineTo(-pw + pr, ph).quadraticCurveTo(-pw, ph, -pw, ph - pr);
-  page.lineTo(-pw, -ph + pr).quadraticCurveTo(-pw, -ph, -pw + pr, -ph);
-  add(new THREE.ExtrudeGeometry(page, { depth: 0.012, bevelThickness: 0.016, bevelSize: 0.02, bevelSegments: 5, curveSegments: 14 }), front, 0, 0.44, 0.19);
-  const eyes = [-0.135, 0.135].map((x) => {
-    const e = new THREE.Group();
-    e.position.set(x, 0.5, 0.222);
-    body.add(e);
-    add(new THREE.CapsuleGeometry(0.06, 0.135, 10, 20), ink, 0, 0, 0, e).scale.z = 0.4;
-    add(new THREE.SphereGeometry(0.021, 12, 10), glint, 0.02, 0.045, 0.02, e).scale.z = 0.4;
-    add(new THREE.SphereGeometry(0.01, 10, 8), glint, -0.018, -0.045, 0.021, e).scale.z = 0.4;
-    return e;
-  });
-  const lips = new THREE.CatmullRomCurve3([[-0.075, 0.018], [-0.035, -0.012], [0, -0.022], [0.035, -0.012], [0.075, 0.018]].map(([x, y]) => new THREE.Vector3(x, y, 0)));
-  const smile = add(new THREE.TubeGeometry(lips, 24, 0.0145, 10), ink, 0, 0.325, 0.222);
-  const mouth = new THREE.Shape();
-  mouth.moveTo(-0.09, 0.02);
-  mouth.quadraticCurveTo(0, 0.04, 0.09, 0.02);
-  mouth.bezierCurveTo(0.085, -0.095, -0.085, -0.095, -0.09, 0.02);
-  const grin = add(new THREE.ShapeGeometry(mouth, 20), ink, 0, 0.33, 0.226);
-  for (const x of [-0.25, 0, 0.25]) {
-    const ring = add(new THREE.TorusGeometry(0.105, 0.03, 14, 32), pale, x, 0.93, 0.05);
-    ring.rotation.y = Math.PI / 2;
-    ring.scale.y = 1.35;
+  add(createSmoothSquircleGeometry(PAD_RX, PAD_RY, PAD_RZ, 56, 28), glass, 0, PAD_Y);
+  add(createSmoothSquircleGeometry(PAD_RX * 0.78, PAD_RY * 0.78, PAD_RZ * 0.62, 32, 16), core, 0, PAD_Y);
+  const hole = new THREE.CircleGeometry(0.122, 28);
+  const holeRim = new THREE.TorusGeometry(0.121, 0.024, 14, 28);
+  for (const x of RING_XS) {
+    add(createRingGeometry(x), ringGlass);
+    const z = superellipsoidZ(x, 0.56 - PAD_Y) - 0.008;
+    add(hole, ink, x, 0.56, z).rotation.x = -0.22;
+    add(holeRim, ink, x, 0.56, z - 0.005).rotation.x = -0.22;
+    add(hole, ink, x, 0.56, -z).rotation.set(0.22, Math.PI, 0);
+    add(holeRim, ink, x, 0.56, -(z - 0.005)).rotation.x = 0.22;
   }
+  const faceAt = new THREE.Group();
+  faceAt.position.set(0, PAD_Y, superellipsoidZ(0, 0.04) + 0.012);
+  model.add(faceAt);
+  const face = createDefaultFace(faceAt, ink, cavity, light, spec);
+  face.snap("neutral", spec);
 
-  const legs = [new Limb(skin, 0.36, 0.105, 0.085), new Limb(skin, 0.36, 0.105, 0.085)] as const;
-  const boot = new THREE.CapsuleGeometry(0.1, 0.12, 10, 20);
-  boot.rotateX(Math.PI / 2);
-  const feet = [new THREE.Mesh(boot, boots), new THREE.Mesh(boot, boots)] as const;
-  for (const f of feet) f.scale.set(1.05, 0.78, 1);
-  const mitten = mittenGeometry();
-  const arms = [new THREE.Mesh(mitten, skin), new THREE.Mesh(mitten, skin)] as const;
+  // ---- the legs: the same glass around the same core ----
+  const legs = [0, 1].map(() => [new Limb(legGlass, 0.36, 0.115, 0.095), new Limb(core, 0.36, 0.088, 0.07)] as const);
+  const shoe = new THREE.CapsuleGeometry(0.108, 0.12, 14, 28).rotateX(Math.PI / 2);
+  const inner = new THREE.CapsuleGeometry(0.08, 0.12, 10, 20).rotateX(Math.PI / 2);
+  const feet = [0, 1].map(() => {
+    const f = new THREE.Group();
+    f.scale.set(1.08, 0.78, 1);
+    add(shoe, legGlass, 0, 0, 0, f);
+    add(inner, core, 0, 0, 0, f);
+    return f;
+  });
+  const stand = new THREE.Group();
+  stand.matrixAutoUpdate = false;
+  stand.add(body, ...legs.flat().map((l) => l.mesh), ...feet);
+  own.add(stand);
+
+  // ---- in the game's world: the board, and the place where it stands ----
+  const root = new THREE.Group();
+  const board = makeBoard();
   const person = new THREE.Group();
-  person.add(body, ...legs.map((l) => l.mesh), ...feet, ...arms);
-  root.add(board, person);
+  root.add(board.group, person);
+
+  // ---- its picture, set into the sea ----
+  const to = new THREE.WebGLRenderTarget(448, 448, { type: THREE.HalfFloatType, samples: 4 });
+  to.depthTexture = new THREE.DepthTexture(448, 448, THREE.FloatType);
+  const quad = new THREE.Mesh(
+    new THREE.PlaneGeometry(1, 1).translate(0.5, 0.5, 0),
+    new THREE.ShaderMaterial({
+      uniforms: { uT: { value: to.texture }, uZ: { value: to.depthTexture }, uBox: { value: new THREE.Vector4() }, uPx: { value: 1 / 448 } },
+      vertexShader: "uniform vec4 uBox; varying vec2 vUv; void main() { vUv = position.xy; gl_Position = vec4(uBox.xy + position.xy * uBox.zw, 0.0, 1.0); }",
+      fragmentShader: /* glsl */ `
+varying vec2 vUv; uniform sampler2D uT, uZ; uniform float uPx;
+// The landing's tone: ACES filmic at 1.2, as three.js has it.
+vec3 aces(vec3 c) {
+  c *= 1.2 / 0.6;
+  c = mat3(0.59719, 0.07600, 0.02840, 0.35458, 0.90834, 0.13383, 0.04823, 0.01566, 0.83777) * c;
+  c = (c * (c + 0.0245786) - 0.000090537) / (c * (0.983729 * c + 0.4329510) + 0.238081);
+  return clamp(mat3(1.60475, -0.10208, -0.00327, -0.53108, 1.10813, -0.07276, -0.07367, -0.00605, 1.07602) * c, 0.0, 1.0);
+}
+/** The light that the camera's grade turns into this colour (grade in lens.ts, backwards): the mascot keeps its own. */
+vec3 ungrade(vec3 want) {
+  vec3 q = want; for (int i = 0; i < 5; i++) q -= (mix(q, q * q * (3.0 - 2.0 * q), 0.42) - want) / (0.58 + 2.52 * q * (1.0 - q));
+  q = pow(clamp(q, 0.0, 1.0), vec3(2.2)); vec3 hi = 0.42 - 0.72 * log(max(1.0 - (q - 0.42) / 0.58, 0.02)); q = mix(q, hi, step(0.42, q)) / 1.04;
+  float y = dot(q, vec3(0.2126, 0.7152, 0.0722)); vec3 c = q;
+  for (int i = 0; i < 5; i++) { c = q / (mix(0.72, 1.06, smoothstep(0.0, 0.34, y)) * mix(vec3(0.93, 1.0, 1.06), vec3(1.06, 1.0, 0.92), smoothstep(0.03, 0.7, y))); y = dot(c, vec3(0.2126, 0.7152, 0.0722)); }
+  return max(mix(vec3(y), c, 1.0 / 1.3), 0.0);
+}
+void main() {
+  vec4 c = texture2D(uT, vUv); if (c.a < 0.004) discard;
+  float z = 1.0; for (int y = -1; y <= 1; y++) for (int x = -1; x <= 1; x++) z = min(z, texture2D(uZ, vUv + vec2(x, y) * uPx).r);
+  gl_FragDepth = z; gl_FragColor = vec4(ungrade(pow(aces(c.rgb), vec3(1.0 / 2.2))), c.a);
+}`,
+      transparent: true, toneMapped: false,
+      // Over the sea; alpha 0 tells the camera's motion blur to leave it alone.
+      blending: THREE.CustomBlending, blendSrc: THREE.OneFactor, blendDst: THREE.OneMinusSrcAlphaFactor, blendSrcAlpha: THREE.ZeroFactor, blendDstAlpha: THREE.ZeroFactor,
+    }),
+  );
+  quad.frustumCulled = false;
+  quad.renderOrder = 10;
+  const eye = new THREE.PerspectiveCamera();
+  const at = new THREE.Vector3();
 
   const s = {
-    hip: new Spring(0.3, 190, 17), roll: new Spring(0, 120, 15), twist: new Spring(0.85, 90, 13), pitch: new Spring(0, 110, 14), side: new Spring(0, 110, 15), squash: new Spring(1, 320, 14),
-    arms: [0, 1].map(() => [new Spring(0, 110, 9), new Spring(0, 110, 9), new Spring(0, 110, 9)] as const),
-    joy: new Spring(0, 60, 14),
+    hip: new Spring(0.3, 190, 15), roll: new Spring(0, 90, 10), twist: new Spring(0.7, 90, 12), pitch: new Spring(0, 100, 11), side: new Spring(0, 110, 13), squash: new Spring(1, 300, 12),
+    look: new Spring(0, 90, 13), up: new Spring(0, 90, 13),
   };
-  const [a, b, pole, y] = [new THREE.Vector3(), new THREE.Vector3(), new THREE.Vector3(), new THREE.Vector3(0, 1, 0)];
+  const [a, b, pole] = [new THREE.Vector3(), new THREE.Vector3(), new THREE.Vector3()];
   let last = 0.3;
+  let landed = 0;
+  let flew = false;
   return {
     root,
-    board,
+    board: board.group,
     person,
-    /** Moves every joint towards the pose. */
+    quad,
+    /** What `compiled` needs of it. */
+    own: [own, eye] as [THREE.Scene, THREE.Camera],
+    /** The studio its glass mirrors. */
+    bake() {
+      env = createStudioEnvironment(r, spec, "classic", 256);
+      own.environment = env.texture;
+      r.setRenderTarget(null);
+    },
+    /** Its picture's side in dots. */
+    size(side: number) {
+      to.setSize(side, side);
+      quad.material.uniforms.uPx!.value = 1 / side;
+    },
     pose(p: Pose, dt: number) {
       const { t, air, grab, lean, lost } = p;
-      skin.emissiveIntensity = front.emissiveIntensity = 0.1 + p.glow * 0.42;
-      boots.emissiveIntensity = 0.1 + p.glow * 0.3;
-      const bob = Math.sin(t * 7.3) * 0.01 + Math.sin(t * 11.1) * 0.006;
-      const hip = s.hip.to(0.33 - p.crouch * 0.15 - grab * 0.03 + bob * (1 - air), dt);
-      const roll = s.roll.to(-lean * 0.24, dt);
-      const twist = s.twist.to(0.82 - lean * 0.4 + grab * (p.hold === 1 ? 0.3 : 0), dt);
-      const pitch = s.pitch.to(p.crouch * 0.14 + grab * 0.22, dt);
-      const side = s.side.to(-lean * 0.08, dt);
+      core.emissiveIntensity = spec.coreEmissiveIntensity * (1 + p.glow * 0.35);
+      const bob = Math.sin(t * 7.3) * 0.012 + Math.sin(t * 11.1) * 0.007;
+      const hip = s.hip.to(0.35 - p.crouch * 0.15 - grab * 0.05 + bob * (1 - air), dt);
+      // No arms: it keeps its balance with the whole body.
+      const roll = s.roll.to(-lean * 0.34 + Math.sin(t * 3.1) * 0.03 * (1 - air), dt);
+      const twist = s.twist.to(0.68 - lean * 0.45 + grab * (p.hold === 1 ? 0.4 : p.hold === 2 ? -0.4 : 0), dt);
+      const pitch = s.pitch.to(p.crouch * 0.12 + grab * 0.26 + Math.sin(t * 2.3) * 0.02, dt);
+      const side = s.side.to(-lean * 0.09, dt);
       const quick = (hip - last) / Math.max(dt, 0.004);
       last = hip;
-      // Soft: it flattens as it lands and stretches as it leaps.
-      const sq = s.squash.to(1 - p.crouch * 0.07 + Math.max(-0.2, Math.min(0.14, quick * 0.09)), dt);
+      const sq = s.squash.to(1 - p.crouch * 0.08 + Math.max(-0.22, Math.min(0.16, quick * 0.1)), dt);
       body.position.set(side, hip, 0.02);
       body.rotation.set(0, 0, 0);
       body.rotateZ(roll);
@@ -298,57 +193,63 @@ export function makeRider() {
       body.rotateX(pitch);
       body.scale.set(1 / Math.sqrt(sq), sq, 1 / Math.sqrt(sq));
       body.updateMatrix();
-      const joy = s.joy.to(lost > 0 ? 0.6 : air > 0.5 ? 1 : 0, dt);
-      grin.visible = joy > 0.3;
-      smile.visible = !grin.visible;
-      grin.scale.set(0.6 + joy * 0.45, 0.35 + joy * 0.75, 1);
+
+      if (flew && air < 0.5) landed = t;
+      flew = air > 0.5;
+      const mood: Expression = lost > 0 ? "dizzy" : flew ? "happy" : t - landed < 1.1 && landed > 0 ? "wink" : Math.abs(lean) > 0.35 ? "smile" : "neutral";
       const wink = t % 3.9;
-      for (const e of eyes) e.scale.y = wink < 0.13 ? 0.12 + Math.abs(wink - 0.065) * 13 : 1 + joy * 0.1;
+      face.step(mood, spec, wink < 0.13 ? 0.12 + Math.abs(wink - 0.065) * 13 : 1, t, dt);
+      // The face slides over the pad to where it looks, as on the landing.
+      faceAt.position.x = s.look.to(Math.max(-1, Math.min(1, lean * 1.4)) * 0.075, dt);
+      faceAt.position.y = PAD_Y + s.up.to(air ? -0.05 : 0.02, dt);
 
-      const flap = Math.sin(t * 5.1) * 0.05;
       for (const i of [0, 1] as const) {
-        // It stands sideways, facing right: its right side (1) is ahead, its left (0) behind.
         const w = i ? 1 : -1;
-        a.set(w * 0.43, 0.44, 0).applyMatrix4(body.matrix);
-        // Where the mitten points: out for balance, the inner one down into the turn, both up in the air.
-        const dip = (i ? lean : -lean) * 0.75;
-        b.set(w * 0.5, 0.12 - dip + flap * w, 0.1);
-        if (air > 0) b.lerp(pole.set(w * 0.62, 0.85 + flap * 2, 0.05), air);
-        if (lost > 0) b.set(w * 0.8, Math.sin(t * 19 + i * 2) * 0.9, Math.cos(t * 15 + i));
-        b.normalize().applyQuaternion(body.quaternion).multiplyScalar(REACH);
-        const grabs = p.hold === 2 ? i === 0 : i === 1;
-        if (grab > 0 && grabs) {
-          const at = p.hold === 0 ? [0.27, 0.04, -0.12] : p.hold === 1 ? [0.08, 0.14, -0.86] : [0.1, 0.05, 0.8];
-          b.lerp(pole.set(at[0]!, at[1]!, at[2]!).sub(a), grab);
-        }
-        const q = s.arms[i]!;
-        b.set(q[0].to(b.x, dt), q[1].to(b.y, dt), q[2].to(b.z, dt));
-        const l = Math.min(0.8, Math.max(0.2, b.length()));
-        const arm = arms[i];
-        // It starts inside the body, so the shoulder has no seam; a long reach thins it.
-        b.normalize();
-        arm.position.copy(a).addScaledVector(b, -0.07);
-        arm.quaternion.setFromUnitVectors(y, b);
-        const thin = Math.sqrt(REACH / Math.max(REACH, l));
-        arm.scale.set(thin, l + 0.07, thin);
-
-        a.set(w * 0.24, 0.1, 0).applyMatrix4(body.matrix);
-        b.set(i ? -0.01 : 0.02, 0.085, i ? -0.27 : 0.31);
-        if (lost > 0) b.set(a.x + w * 0.08, a.y - 0.26, a.z + Math.sin(t * 15 + i * 3) * 0.16);
-        // Knees over the toes: the way the body faces.
+        a.set(w * 0.22, 0.09, 0).applyMatrix4(body.matrix);
+        b.set(i ? -0.01 : 0.02, 0.085, i ? -0.25 : 0.29);
+        if (lost > 0) b.set(a.x + w * 0.08, a.y - 0.24, a.z + Math.sin(t * 15 + i * 3) * 0.16);
         pole.set(w * 0.3, 0, 0.9).applyQuaternion(body.quaternion).normalize();
-        legs[i].set(a, b, pole);
-        feet[i].position.copy(b).addScaledVector(pole.set(Math.sin(i ? 0.95 : 1.25), 0, Math.cos(i ? 0.95 : 1.25)), 0.035);
-        feet[i].rotation.y = i ? 0.95 : 1.25;
+        for (const l of legs[i]!) l.set(a, b, pole);
+        const toe = i ? 0.95 : 1.25;
+        feet[i]!.position.copy(b).addScaledVector(pole.set(Math.sin(toe), 0, Math.cos(toe)), 0.035);
+        feet[i]!.rotation.y = toe;
       }
     },
+    /** Draws it as `camera` sees it; `quad` then stands in the world for it. */
+    draw(camera: THREE.PerspectiveCamera, w: number, h: number) {
+      person.updateWorldMatrix(true, false);
+      stand.matrix.copy(person.matrixWorld);
+      stand.matrixWorldNeedsUpdate = true;
+      at.set(0, 0.62, 0).applyMatrix4(person.matrixWorld);
+      studio.position.copy(at);
+      const yaw = Math.atan2(camera.matrixWorld.elements[8]!, camera.matrixWorld.elements[10]!);
+      studio.rotation.y = own.environmentRotation.y = yaw;
+      const away = at.distanceTo(camera.position);
+      const v = at.applyMatrix4(camera.matrixWorldInverse);
+      quad.visible = v.z < -1.2;
+      if (!quad.visible) return;
+      const px = Math.min(h, ((1.15 / away) * 1.12 * h) / Math.tan((camera.fov * Math.PI) / 360));
+      v.applyMatrix4(camera.projectionMatrix);
+      const [x0, y0] = [(v.x * 0.5 + 0.5) * w - px / 2, (0.5 - v.y * 0.5) * h - px / 2];
+      eye.copy(camera, false);
+      eye.setViewOffset(w, h, x0, y0, px, px);
+      eye.updateMatrixWorld();
+      (quad.material.uniforms.uBox!.value as THREE.Vector4).set((x0 / w) * 2 - 1, 1 - ((y0 + px) / h) * 2, (px / w) * 2, (px / h) * 2);
+      r.setRenderTarget(to);
+      r.setClearColor(0, 0);
+      r.clear();
+      r.render(own, eye);
+      r.setRenderTarget(null);
+    },
     dispose() {
-      root.traverse((o) => {
-        if (!(o instanceof THREE.Mesh)) return;
-        o.geometry.dispose();
-        (o.material as THREE.Material).dispose();
-      });
-      dropBoard();
+      own.traverse((o) => o instanceof THREE.Mesh && o.geometry.dispose());
+      for (const m of [glass, ringGlass, legGlass, core, ink, cavity, light, quad.material]) m.dispose();
+      face.dispose();
+      env?.dispose();
+      quad.geometry.dispose();
+      to.depthTexture?.dispose();
+      to.dispose();
+      board.dispose();
     },
   };
 }

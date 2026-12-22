@@ -82,8 +82,6 @@
       <p>{score >= best && score > 0 ? "Your best yet" : `Best ${best}`}</p>
       <button type="button" onclick={again} {@attach takeFocus}>Play again</button>
     </div>
-  {:else if !played}
-    <p class="hint">Cross the waves where they are still open. In the air, hold and drag to flip, spin and grab</p>
   {/if}
 {/if}
 
@@ -96,8 +94,7 @@
   }
   /* Over a bright picture the words are white, on every theme. */
   .score,
-  .names,
-  .hint {
+  .names {
     position: absolute;
     color: #fff;
     text-shadow: 0 1px 14px oklch(0.25 0.06 230 / 0.5);
@@ -147,13 +144,6 @@
     100% {
       opacity: 0;
     }
-  }
-  .hint {
-    bottom: 2rem;
-    left: 0;
-    width: 100%;
-    font-size: 0.9375rem;
-    text-align: center;
   }
   .over {
     position: absolute;

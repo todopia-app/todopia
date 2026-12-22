@@ -1,5 +1,5 @@
 // The surf: the mascot rides out at breaking waves, carves on the flat, climbs the face, flies off the lip, flips, spins,
-// grabs, lands; or hides in the tube. The parts of the picture are the other files here.
+// tucks, lands; or hides in the tube. The parts of the picture are the other files here.
 import * as THREE from "three";
 import { compiled, finished } from "./gpu";
 import { makeLens } from "./lens";
@@ -9,6 +9,7 @@ import { makeRocks, NEAREST, type Rock, rockHeight, rocksAround } from "./rocks"
 import { makeSea } from "./sea";
 import { makeDome, makeSky, SUN } from "./sky";
 import { makeRipples, rippleData, type Ripples } from "./spectrum";
+import { isDark } from "./splash";
 import { makeSpray } from "./spray";
 import { breaking, crest, curtain, GAP, PEEL, peelWay, SPEED, swell, tall } from "./swell";
 import { TAU, trick } from "./trick";
@@ -30,7 +31,7 @@ export interface Surf {
 }
 export type StartSurf = (el: HTMLElement, hooks: SurfHooks) => Surf;
 
-/** Where the page's picture was taken (`public/app/surf/poster.webp`, `scripts/surf-poster.mjs`): the first ride begins there. */
+/** Where the page's picture was taken (`public/app/surf/poster-*.webp`, `scripts/surf-poster.mjs`): the first ride begins there. */
 const MOMENT = { x: 299, s: 199, head: -1.16, time: 73.1, seed: 25 };
 const G = 12.5;
 const clamp = (v: number, a: number, b: number) => Math.min(b, Math.max(a, v));
@@ -57,7 +58,8 @@ export const startSurf: StartSurf = (el, hooks) => {
   let ripples: Ripples | null = null;
   const sums = rippleData();
   let sea: ReturnType<typeof makeSea> | null = null;
-  const rider = makeRider();
+  const rider = makeRider(r, isDark());
+  scene.add(rider.quad);
   const place = new THREE.Group();
   const tilt = new THREE.Group();
   const turn = new THREE.Group();
@@ -212,12 +214,18 @@ export const startSurf: StartSurf = (el, hooks) => {
     tell(0);
   };
 
+  /** A splash: most of the water slow and low, a little of it fast and far; the faster the finer. */
   const burst = (n: number, power: number, vx: number, vs: number) => {
     for (let i = 0; i < n; i++) {
       const a = Math.random() * TAU;
-      const p = power * (0.3 + Math.random() ** 0.6);
-      const mist = i % 3 === 0;
-      spray.add(x + Math.cos(a) * 0.6, y + 0.1, -s + Math.sin(a) * 0.6, vx * 0.45 + Math.cos(a) * p * 0.7, p * (0.45 + Math.random() * 0.75), -vs * 0.45 + Math.sin(a) * p * 0.7, mist ? 0.7 + Math.random() * 1.3 : 0.4 + Math.random() * 0.9, mist ? 0.8 + Math.random() * 0.9 : 0.5 + Math.random() * 0.6, mist ? 0.26 : 0.7, !mist);
+      const q = Math.random() ** 1.6;
+      const p = power * (0.16 + q * 1.05);
+      const [out, lift] = [p * (0.3 + Math.random() * 0.4), p * (0.4 + Math.random() * 0.65)];
+      const keep = 0.3 + Math.random() * 0.3;
+      const throw_ = [x + Math.cos(a) * 0.55, y + 0.1, -s + Math.sin(a) * 0.55, vx * keep + Math.cos(a) * out, lift, -vs * keep + Math.sin(a) * out] as const;
+      spray.add(...throw_, mix(0.5, 0.38, q) * (0.6 + Math.random() * 0.8), 0.28 + q * 0.35 + Math.random() * 0.45, 0.62 + q * 0.2, true);
+      if (i % 3 === 0) spray.add(x + Math.cos(a) * 0.5, y + 0.1, -s + Math.sin(a) * 0.5, vx * keep + Math.cos(a) * out * 0.6, lift * 0.6, -vs * keep + Math.sin(a) * out * 0.6, 0.5 + Math.random() * 0.8, 0.35 + Math.random() * 0.5, 0.11);
+      for (let k = 0; k < 6; k++) spray.bead(throw_[0] + j(0.2), throw_[1] + j(0.1), throw_[2] + j(0.2), throw_[3] * 1.1 + j(1.2), lift * (0.8 + Math.random() * 0.6), throw_[5] * 1.1 + j(1.2), 0.009 + Math.random() ** 4 * 0.036, 0.6 + Math.random() * 0.8);
     }
   };
 
@@ -344,6 +352,7 @@ export const startSurf: StartSurf = (el, hooks) => {
     const q = LEVELS[n]!;
     lens.quality(q.samples, q.blur);
     white.quality(q.foam);
+    rider.size(q.rider);
     filter(q.filter);
     sea?.mesh(q.mesh);
     size();
@@ -412,9 +421,16 @@ export const startSurf: StartSurf = (el, hooks) => {
       flip = spin = flipV = spinV = grab = held = 0;
       bend = 0;
       if (press) Object.assign(press, { x: press.x + press.dx, dx: 0, dy: 0 });
-      burst(46, 8, vx, vs);
       lens.drop(3);
-      for (let i = 0; i < 16; i++) spray.add(x + j(2.4), y + j(0.6), -s + j(1), vx * 0.3 + j(3), 3 + Math.random() * 6, -vs * 0.35 + j(2), 0.8 + Math.random() * 1.2, 0.8 + Math.random() * 0.7, 0.16);
+      // The board takes water off the crest with it: a torn tail after it, wider the further it is left behind.
+      for (let i = 0; i < 120; i++) {
+        const q = Math.random();
+        const [keep, side] = [0.95 - q * 0.6, j(0.5 + q * 4)];
+        const throw_ = [x - sx * q * 1.6 + j(0.35), y - q * 0.5 + 0.1, -(s - cs * q * 1.6) + j(0.35), vx * keep + side * cs, vy * (keep - 0.05) + j(0.8), -(vs * keep - side * sx)] as const;
+        if (i % 2) spray.add(...throw_, 0.26 + Math.random() * 0.4, 0.45 + Math.random() * 0.6, 0.8, true);
+        else if (i % 8 === 0) spray.add(...throw_, 0.5 + Math.random() * 0.7, 0.5 + Math.random() * 0.5, 0.12);
+        for (let k = 0; k < 4; k++) spray.bead(throw_[0] + j(0.2), throw_[1] + j(0.2), throw_[2] + j(0.2), throw_[3] + j(1), throw_[4] + j(1.2), throw_[5] + j(1), 0.009 + Math.random() ** 4 * 0.034, 0.7 + Math.random() * 0.7);
+      }
       return;
     }
     vy = mix(vy, clamp(rise, -24, 30), near(dt, 30));
@@ -441,12 +457,16 @@ export const startSurf: StartSurf = (el, hooks) => {
     const out = -Math.sign(lean || 1);
     // To the right of the way it goes: (cos, -sin) in (x, s).
     const rate = 60 * dt;
-    for (let i = 0; i < rate * (1.6 + hard * 11); i++) {
-      const drops = Math.random() < 0.5;
-      const p = hard * (4 + Math.random() * 11);
-      const away = out * p;
+    for (let i = 0; i < rate * (2 + hard * 20); i++) {
+      // A sheet off the rail, torn at its edge: the fastest of it the finest.
+      const q = Math.random();
+      const away = out * hard * (3 + q * 12);
       const back = 0.15 + Math.random() * 0.5;
-      spray.add(x - sx * (0.8 + Math.random() * 1.2) + out * cs * 0.25, y + 0.12, -(s - cs * (0.8 + Math.random() * 1.2) - out * sx * 0.25), vx * back + away * cs + j(1.2), 1 + Math.random() * 1.6 + hard * (2 + Math.random() * 6.5), -(vs * back - away * sx) + j(1.2), drops ? 0.2 + Math.random() * (0.35 + hard * 0.7) : 0.3 + Math.random() * (0.5 + hard * 1.4), 0.4 + Math.random() * (0.35 + hard * 0.75), drops ? 0.62 : 0.2 + hard * 0.16, drops);
+      const behind = 0.8 + Math.random() * 1.2;
+      const throw_ = [x - sx * behind + out * cs * 0.25, y + 0.1, -(s - cs * behind - out * sx * 0.25), vx * back + away * cs + j(1), 0.6 + Math.random() * 1.2 + hard * (1.5 + (0.4 + q) * Math.random() * 6), -(vs * back - away * sx) + j(1)] as const;
+      if (i % 4) spray.add(...throw_, (0.18 + hard * 0.42) * (0.7 + Math.random() * 0.8), 0.35 + Math.random() * (0.3 + hard * 0.75), 0.65 + hard * 0.25, true);
+      else spray.add(...throw_, 0.3 + Math.random() * (0.4 + hard * 1.1), 0.4 + Math.random() * (0.3 + hard * 0.7), 0.1 + hard * 0.12);
+      for (let k = 0; k < 2; k++) spray.bead(throw_[0] + j(0.15), throw_[1] + j(0.1), throw_[2] + j(0.15), throw_[3] * 1.05 + j(1), throw_[4] * (0.8 + Math.random() * 0.6), throw_[5] * 1.05 + j(1), 0.008 + Math.random() ** 4 * 0.03, 0.4 + Math.random() * (0.3 + hard * 0.6));
     }
     if (hard > 0.6 && Math.random() < dt * 5) lens.drop(1);
     if (broken > 0.5 && u > -20 && u < 2) burst(rate * 3, 6, vx, vs);
@@ -493,7 +513,7 @@ export const startSurf: StartSurf = (el, hooks) => {
     if (stranded()) return fall("You hit the reef");
     if (buried()) return fall("You flew into the lip", true);
     // Water still running off the board.
-    if (airFor < 0.9) for (let i = 0; i < 90 * dt; i++) spray.add(x + j(0.5), y + 0.2 + j(0.3), -s + j(0.8), vx * 0.8 + j(1), vy * 0.7 + j(1), -vs * 0.8 + j(1), 0.14 + Math.random() * 0.25, 0.5 + Math.random() * 0.4, 0.7, true);
+    if (airFor < 0.9) for (let i = 0; i < 260 * (1 - airFor) * dt; i++) spray.bead(x + j(0.3), y + 0.05 + j(0.1), -s + j(0.8), vx * 0.9 + j(0.7), vy * 0.8 + j(0.7), -vs * 0.9 + j(0.7), 0.009 + Math.random() ** 4 * 0.03, 0.6 + Math.random() * 0.5);
     const h = surface(x, s);
     if (y <= h) {
       const e = 0.8;
@@ -671,7 +691,7 @@ export const startSurf: StartSurf = (el, hooks) => {
       }
     }
     wake.step(dt, x, s);
-    spray.step(dt, view);
+    spray.step(dt, view, (1.3 * Math.tan((camera.fov * Math.PI) / 360)) / Math.max(1, (el.clientHeight * scale) / 2));
     const u = sea!.uniforms;
     u.uWakeAt.value.copy(wake.place);
     const tall_ = 1.75;
@@ -686,6 +706,7 @@ export const startSurf: StartSurf = (el, hooks) => {
     shown = Math.min(1, shown + step * 1.4);
     lens.fade.value = shown * shown * (3 - 2 * shown);
     if (blind) return;
+    rider.draw(camera, el.clientWidth * scale, el.clientHeight * scale);
     lens.draw(camera, dt, now / 1000, () => r.render(scene, camera), spray.scene, (to) => white.draw(r, camera, to));
   };
 
@@ -724,6 +745,9 @@ export const startSurf: StartSurf = (el, hooks) => {
       await finished(r);
       if (gone) return;
     }
+    rider.bake();
+    await finished(r);
+    if (gone) return;
     ripples = makeRipples(await sums);
     if (gone) return;
     sea = makeSea(r, scene, sky.target.texture, ripples, wake.uniform);
@@ -734,7 +758,7 @@ export const startSurf: StartSurf = (el, hooks) => {
     light = env.fromScene(world, 0.02, 0.1, 100);
     scene.environment = light.texture;
     scene.environmentIntensity = 0.75;
-    await compiled(r, [scene, camera]);
+    await compiled(r, [scene, camera], rider.own);
     if (gone) return;
     sea.bake();
     draw(1);

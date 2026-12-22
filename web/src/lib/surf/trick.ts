@@ -11,7 +11,7 @@ export function trick(flip: number, spin: number, grab: number, hold: number) {
   else if (n) name = `${times}${flips > 0 ? "Backflip" : "Frontflip"}`.replace(/ (.)/, (_, c: string) => ` ${c.toLowerCase()}`);
   else if (halves) name = `${halves * 180}`;
   const held = grab > 0.35;
-  const what = ["Indy grab", "Nose grab", "Tail grab"][hold]!;
+  const what = ["Tuck", "Nose tuck", "Tail tuck"][hold]!;
   const points = Math.round((n * 200 * (1 + (n - 1) * 0.25) + halves * 80) * (n && halves > 1 ? 1.4 : 1) + (held ? 60 + grab * 60 : 0));
   return { name: name ? (held ? `${name}, ${what.toLowerCase()}` : name) : held ? what : "", points: Math.round(points / 10) * 10 };
 }
