@@ -17,7 +17,7 @@ with a fixed number. The same functional tests already ran on GitHub for every p
   the touched side, the unit tests and Go packages that depend on a changed file, the nearest 15 component test files,
   and at most 25 end-to-end scenarios: a smoke set of about 12 (`@smoke`) plus those mapped to the changed directories.
   It prints what it leaves out by name. `make check-full` is every functional job.
-- **On battery it runs nothing** and exits 3; `TP_ON_BATTERY=1` overrides. Each test runner takes half the cores.
+- **On battery it runs nothing** and exits 3; `TP_ON_BATTERY=1` overrides. Four jobs run at a time, and each test runner takes half the cores.
 - **Green CI on the pull request is the gate before a merge**, not a full local run. A red `main` is fixed before
   anything else is merged. A failed test is not retried automatically.
 - **CI is split into shards**, and the import's tests run once, in the coverage jobs (`TP_IMPORTS_COVERED=1`).

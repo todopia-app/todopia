@@ -11,10 +11,12 @@
 #
 #   TP_CHECK_BASE=<commit>      compare with this instead of origin/main
 #   TP_TEST_WORKERS=<n>         workers of each test runner (half the cores; on CI each runner's own default)
+#   TP_CHECK_JOBS=<n>           jobs that run at a time (4; on CI all of them)
 #   TP_ON_BATTERY=1             run although the laptop is on battery; without it the run prints its plan and exits 3
 #   TP_CHECK_KEEP_GOING=1       every phase runs whatever failed before it, so one run reports every failure
 #
-# The jobs of a phase run in parallel, each into its own log; a phase starts when the previous one passed. The component
+# The jobs of a phase run in parallel, four at a time (ten at once take more memory than a laptop has, and then a test
+# waits for its hang limit while the machine swaps), each into its own log; a phase starts when the previous one passed. The component
 # and the end-to-end tests, the heavy ones, never share a phase:
 #   0  generated code is current (it rewrites the generated files the later phases read)
 #   1  static checks, Go binaries, Go tests, web unit tests, the build, the repository checks
@@ -56,6 +58,10 @@ fi
 
 if [ -z "${TP_TEST_WORKERS:-}" ] && [ -z "${CI:-}" ]; then
 	TP_TEST_WORKERS=$((($(getconf _NPROCESSORS_ONLN) + 1) / 2))
+fi
+if [ -z "${TP_CHECK_JOBS:-}" ]; then
+	TP_CHECK_JOBS=${CI:+99}
+	TP_CHECK_JOBS=${TP_CHECK_JOBS:-4}
 fi
 export TP_TEST_WORKERS=${TP_TEST_WORKERS:-}
 go_p=${TP_TEST_WORKERS:+-p $TP_TEST_WORKERS}
@@ -205,6 +211,15 @@ job() {
 # What TP_CHECK_KEEP_GOING=1 went on after, and unknown job names: reported at the end.
 deferred=()
 
+# ended: how many of the phase's jobs have ended.
+ended() {
+	local n=0 name
+	for name in "${names[@]}"; do
+		[ -e "$logs/$name.time" ] && n=$((n + 1))
+	done
+	echo "$n"
+}
+
 # phase TITLE: runs the queued jobs in parallel, prints one line per job and the failed jobs' logs, and exits on a
 # failure; with TP_CHECK_KEEP_GOING=1 it records the failure and goes on.
 phase() {
@@ -215,6 +230,8 @@ phase() {
 	t0=$(date +%s)
 	echo "== $title"
 	for i in "${!names[@]}"; do
+		# A job that ended has left its time.
+		while [ "$((i - $(ended)))" -ge "$TP_CHECK_JOBS" ]; do sleep 0.2; done
 		(
 			s=$(date +%s)
 			TP_TIMES="$logs/${names[$i]}" bash -c "${cmds[$i]}" >"$logs/${names[$i]}.log" 2>&1 9>&-

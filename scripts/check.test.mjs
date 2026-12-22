@@ -40,7 +40,7 @@ function check(dir, tools, env = {}, args = []) {
     chmodSync(join(bin, name), 0o755);
   }
   // A PATH of links, so that a tool left out (`pmset: null`, as on Linux) is really absent.
-  for (const t of ["bash", "sh", "git", "perl", "awk", "sed", "grep", "date", "mktemp", "dirname", "rm", "cat", "tr", "wc", "seq", "sleep", "xargs", "tail", "head", "env", "sort", "getconf", "lsof", "uname"]) {
+  for (const t of ["bash", "sh", "git", "perl", "awk", "sed", "grep", "date", "mktemp", "dirname", "rm", "cat", "tr", "wc", "seq", "sleep", "xargs", "tail", "head", "env", "sort", "getconf", "lsof", "uname", "touch"]) {
     const at = spawnSync("/bin/sh", ["-c", `command -v ${t}`], { encoding: "utf8" }).stdout.trim();
     if (at.startsWith("/") && !existsSync(join(bin, t))) symlinkSync(at, join(bin, t));
   }
@@ -85,6 +85,22 @@ test("by default only the files the change reaches run, with half the cores", ()
   const r = check(dir, { pmset: mains, getconf: "echo 10" });
   assert.match(r.calls, /pnpm exec vitest run .*src\/a\.test\.ts/, r.out);
   assert.doesNotMatch(r.calls, /webkit|budget|coverage/);
+});
+
+test("four jobs run at a time, and a place that comes free is taken", () => {
+  const { dir } = repo();
+  // Each pnpm says how many of them run beside it.
+  const pnpm = 'touch "$TMPDIR/on.$$"\nset -- "$TMPDIR"/on.*\necho "beside $#" >>"$TMPDIR/called"\nsleep 0.5\nrm "$TMPDIR/on.$$"';
+  const names = ["web-check", "web-lint", "web-unit", "web-cover-imports", "web-build"];
+  const most = (env) => {
+    const r = check(dir, { pmset: mains, pnpm }, { TP_CHECK_ONLY: names.join(), ...env });
+    assert.equal(r.code, 0, r.out);
+    for (const n of names) assert.match(r.out, new RegExp(`ok +${n} `));
+    return Math.max(...[...r.calls.matchAll(/beside (\d+)/g)].map((m) => Number(m[1])));
+  };
+  assert.equal(most({}), 4);
+  assert.equal(most({ TP_CHECK_JOBS: "1" }), 1);
+  assert.equal(most({ CI: "true" }), 5, "a hosted runner has only the jobs its workflow names");
 });
 
 test("nothing to check: exit 0, no container", () => {
