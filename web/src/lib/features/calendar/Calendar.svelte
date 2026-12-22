@@ -1,43 +1,41 @@
 <script lang="ts">
-  import { flushSync, onMount, tick, untrack, type Snippet } from "svelte";
-  import type { Attachment } from "svelte/attachments";
+  import { flushSync, onMount, tick, untrack } from "svelte";
   import { inTextField, toggleKey, type CalendarScrollTarget, type CalendarView, type Commands, type SelectionGroup, type SelectionItem } from "../../commands";
   import { uuidv7 } from "../../core/id";
-  import { CalendarAccountState } from "../../core/pb/todopia/sync/v1/entities_pb";
-  import { dateOfEpochDay, formatDay, formatHour, formatMonthSpan, formatTime, formatWeekday } from "../../core/time";
+  import { dateOfEpochDay, formatDay, formatTime } from "../../core/time";
   import { headerOrder, itemKey, MIN_PACK_MIN, parseItemKey } from "../../model/calendar";
-  import { MAX_DAYS, MAX_HEADER_LANES, MIN_DAYS, type CalendarViewKind } from "../../model/calendar-view";
+  import { MAX_HEADER_LANES } from "../../model/calendar-view";
   import type { DragItem } from "../../model/drop";
-  import type { ConnectNotice } from "../../model/connect-result";
   import { currentOccurrence, isOccurrence } from "../../model/repeat";
   import { weekStartDay } from "../../model/ribbon";
   import { sameSchedule, scheduleOf, slotSchedule, type Schedule } from "../../model/schedule";
   import { hueOf } from "../../model/list";
   import { preferences } from "../../model/settings";
   import { inboxId } from "../../model/tasks";
-  import { axisOf, hiddenWhole, isIdentity, nightPieces, place, sameAxis, yAt, type TimeAxis } from "../../model/time-axis";
+  import { axisOf, hiddenWhole, isIdentity, nightPieces, sameAxis, yAt, type TimeAxis } from "../../model/time-axis";
   import type { SyncEngine } from "../../sync";
-  import { Button, Icon, IconButton } from "../../ui";
-  import { CommandMenu, DragGhost, TaskRow, type DropZones } from "../../widgets";
+  import { DragGhost, TaskRow, type DropZones } from "../../widgets";
   import type { BandHit } from "./band";
   import { loadBand, loadedBand } from "./band-chunk";
   import { createCalendarState, HEADER_PAD, LANE_PX } from "./calendar-state.svelte";
+  import AllDayCorner from "./AllDayCorner.svelte";
+  import DateCell from "./DateCell.svelte";
   import DayColumn from "./DayColumn.svelte";
-  import DayProgress from "./DayProgress.svelte";
   import type { DraftState } from "./Draft.svelte";
   import { loadDraft, loadedDraft } from "./draft-chunk";
-  import { loadCalendarsWindow } from "./calendars-window-chunk";
-  import { loadMonthMenu, loadedMonthMenu } from "./month-menu-chunk";
   import { loadNight, loadedNight } from "./night-chunk";
   import { loadTaskMenu, loadedTaskMenu } from "./task-menu-chunk";
+  import { createForecast } from "./forecast.svelte";
   import { createGestures } from "./gestures.svelte";
   import Ghost, { shapeOf } from "./Ghost.svelte";
   import HeaderLanes from "./HeaderLanes.svelte";
+  import HourLabels from "./HourLabels.svelte";
   import HourLines from "./HourLines.svelte";
   import { dayPick, draftSlot, firstVisibleKey, readingOrder, survivor, type OrderHeaderItem } from "./keyboard";
   import NowLine from "./NowLine.svelte";
   import { pressSink } from "./press";
   import Ribbon, { type DayRange } from "./Ribbon.svelte";
+  import Toolbar, { type ToolbarSlots } from "./Toolbar.svelte";
 
   // The calendar (spec M3a §6.1–§6.4): the toolbar (`‹ ›`, Today, the month, the view switch with
   // the N menu) over the ribbon, which it fills with the date row, the header lanes, one
@@ -69,13 +67,8 @@
     marked = false,
     group,
     onpick,
-    calendarsOpen = false,
-    calendarsTarget,
-    calendarsNotice,
-    oncloseCalendars,
-    toolbarTarget,
-    center,
     openOn,
+    ...toolbar
   }: {
     engine: SyncEngine;
     commands: Commands;
@@ -93,28 +86,9 @@
     group?: SelectionGroup;
     /** A click on a date label (spec §6.3): that day's items, or the days from the last clicked one, to `replace` the selection with, `add` to it, or `toggle` (all selected: removed, else added). */
     onpick?: (items: readonly SelectionItem[], how: "replace" | "add" | "toggle") => void;
-    /** The Calendars window is open (the app's overlay `calendars`, ADR 0045): the toolbar's button opens it, `calendars.open` too. */
-    calendarsOpen?: boolean;
-    /** Optional top-bar slot (`Shell.svelte`) to portal the Calendars toggle into on wide screens (anchoring `bottom-end`). */
-    calendarsTarget?: HTMLElement;
-    /** The connect result the window opens with (`#calendars=<result>`), if any. */
-    calendarsNotice?: ConnectNotice;
-    /** Closes the window (`Esc`, a press outside, the button again). */
-    oncloseCalendars?: () => void;
-    /**
-     * Where the toolbar goes (UX polish 2026-11-19, one row of chrome): `app`'s top bar on a wide
-     * screen; absent (narrow, tests) it stays at the calendar's top.
-     */
-    toolbarTarget?: HTMLElement;
-    /**
-     * The middle of the toolbar in `app`'s top bar (Motto 2026-11-20: the motto line): centred on the
-     * toolbar while there is room, shrinking before the month or the controls move; not rendered
-     * without `toolbarTarget`.
-     */
-    center?: Snippet<[settle: () => void]>;
     /** The left day to open on in Day and N days, from today and the number of days (the demo's week); absent: today. */
     openOn?: (today: number, days: number) => number;
-  } = $props();
+  } & ToolbarSlots = $props();
 
   const NO_KEYS: ReadonlySet<string> = new Set();
 
@@ -166,8 +140,6 @@
   const nightRange = $derived(nightPreview ?? prefs.night);
   /** The night's pieces as the range shows them (a handle's preview included): its hours are dimmed while it is open. */
   const nightDim = $derived(nightPieces(nightRange.start, nightRange.end));
-  /** An hour inside the open night (owner 2026-11-30): its label and line fainter, by `--night-hour-opacity`. */
-  const dimHour = (a: TimeAxis, h: number) => a.pieces.length > 0 && !a.collapsed && nightDim.some((p) => h * 60 >= p.from && h * 60 < p.to);
 
   /** Where `t` goes: in Week, the week start containing today; else today on the left. */
   const homeDay = () => (v.view === "week" ? weekStartDay(cal.today, weekStart) : cal.today);
@@ -800,110 +772,10 @@
     const place = g?.allowed && g.proposal.kind === "change" ? g.proposal.place : undefined;
     return place === undefined ? undefined : new Map(place.shifts.map((s) => [s.key, s.dy]));
   });
-  // The weather chip (weather spec §5.1, §8): a lazy chunk (the chip, the forecast store and its client), requested only while the
-  // weather is on with a place. One store, re-keyed by the place and the device's zone, disposed when the weather turns off or on unmount.
-  const weatherOn = $derived(prefs.weather !== "off" && prefs.weatherPlace !== null);
-  let weather = $state.raw<ReturnType<(typeof import("./weather-chunk"))["startWeather"]>>();
-  $effect(() => {
-    if (!weatherOn) return;
-    let gone = false;
-    const off = new AbortController();
-    const go = () =>
-      import("./weather-chunk").then(
-        (m) => {
-          if (gone) return;
-          try {
-            weather = m.startWeather();
-          } catch (err) {
-            console.warn("weather: the forecast could not start", err);
-          }
-        },
-        (err: unknown) => {
-          console.warn("weather: the chunk could not be loaded", err);
-          // An offline cold start recovers once: on the next `online` or the page becoming visible.
-          const again = () => {
-            off.abort();
-            void go();
-          };
-          addEventListener("online", again, { signal: off.signal });
-          document.addEventListener("visibilitychange", () => document.visibilityState === "visible" && again(), { signal: off.signal });
-        },
-      );
-    void go();
-    return () => {
-      gone = true;
-      off.abort();
-      weather?.store.dispose();
-      weather = undefined;
-    };
-  });
-  $effect(() => weather?.store.use(prefs.weatherPlace, cal.zone));
-  /** The corner's toggle: shown when collapsing hides bars, or while expanded so the user can always collapse it back. */
-  const expandable = $derived(hiddenBars > 0 || v.headerExpanded);
-  const month = $derived(formatMonthSpan(left, left + days - 1));
-  // The month label's dropdown (UX polish 4): a lazy chunk, loaded at the first click; open while `monthOpen`.
-  let monthButton = $state<HTMLElement>();
-  let monthOpen = $state(false);
-  let MonthMenuView = $state(loadedMonthMenu()?.default);
-  function toggleMonthMenu() {
-    monthOpen = !monthOpen;
-    if (monthOpen && !MonthMenuView) void loadMonthMenu().then((m) => (MonthMenuView = m.default), () => (monthOpen = false));
-  }
-  /** The view switch's keys for its tooltip (`d w m`, shown `D W M`): one per view binding of `calendar.view`. */
-  const viewKeys = $derived(
-    commands
-      .bindings("calendar.view")
-      .map((b) => b.shortcut)
-      .join(" "),
+  const weather = createForecast(
+    () => (prefs.weather === "off" ? null : prefs.weatherPlace),
+    () => cal.zone,
   );
-  // The Calendars window (ADR 0045): a lazy chunk, loaded when it opens.
-  let calendarsButton = $state<HTMLElement>();
-  // The centre (the motto, in the top bar) in the middle of the window, not of the toolbar (top bar controls 2026-11-30):
-  // what lies outside the toolbar is wider on one side (the bar's right group, the logo), so an empty spacer beside the
-  // words moves them there, never into the start or tail cell. Measured on any size change; one layout read per change.
-  // The start cell's room is its content's end, not its box: the box takes the free space the spacer leaves, so measured
-  // by it the words crept to their place, a step a frame, on every load (owner 2026-12-22).
-  let startCell = $state<HTMLElement>();
-  let viewGroup = $state<HTMLElement>();
-  let centerCell = $state<HTMLElement>();
-  let tailCell = $state<HTMLElement>();
-  let shiftBefore = $state(0);
-  let shiftAfter = $state(0);
-  /**
-   * The centre's own width, cut or not: from its first child to its last, and what a clipped line hides (it scrolls its
-   * whole text). By the layout alone: the goals slide there, and a box around a sliding one scrolls further.
-   */
-  const naturalWidth = (cell: HTMLElement): number => {
-    const [first, last] = [cell.firstElementChild, cell.lastElementChild] as [HTMLElement, HTMLElement];
-    const cut = [...cell.querySelectorAll(":not(:has(*))")].map((e) => e.scrollWidth - e.clientWidth);
-    return last ? last.offsetLeft + last.offsetWidth - first.offsetLeft + Math.max(0, ...cut) : 0;
-  };
-  /** Measures the centre now, not with the next frame's sizes: what slides there asks where it will stand. */
-  let settle: () => void;
-  $effect(() => {
-    const [start, group, middle, tail] = [startCell, viewGroup, centerCell, tailCell];
-    if (!start || !group || !middle || !tail) return;
-    settle = () => {
-      const bar = middle.parentElement!.getBoundingClientRect();
-      const gap = parseFloat(getComputedStyle(middle.parentElement!).columnGap) || 0;
-      const width = naturalWidth(middle);
-      const half = document.documentElement.clientWidth / 2;
-      // Where the words would start, in the toolbar, to sit in the window's middle; the room the cells beside leave.
-      const at = half - width / 2 - bar.left;
-      const skew = document.documentElement.clientWidth - bar.right - bar.left;
-      shiftBefore = Math.round(Math.max(0, Math.min(at - (group.getBoundingClientRect().right - bar.left) - gap, skew)));
-      shiftAfter = Math.round(Math.max(0, Math.min(bar.width - at - width - tail.offsetWidth - gap, -skew)));
-    };
-    const ro = new ResizeObserver(settle);
-    for (const el of [middle.parentElement!, start, middle, tail]) ro.observe(el);
-    return () => ro.disconnect();
-  });
-  let CalendarsWindowView = $state<typeof import("./CalendarsWindow.svelte").default>();
-  $effect(() => {
-    if (calendarsOpen && !CalendarsWindowView) void loadCalendarsWindow().then((m) => (CalendarsWindowView ??= m.default), () => oncloseCalendars?.());
-  });
-  /** An account needs the person (reconnect, unreachable): the toolbar's button carries a dot. */
-  const calendarsAttention = $derived(e.calendarAccounts().some((a) => a.state === CalendarAccountState.RECONNECT || a.state === CalendarAccountState.UNREACHABLE));
   /** Today is off screen (UX polish 2): the toolbar's "Today" takes the highlight, the way back. */
   const todayAway = $derived(cal.today < left || cal.today > left + days - 1);
   /**
@@ -922,23 +794,6 @@
     return true;
   });
 
-  // The view switch (UX polish 4, header polish): one quiet button naming the view ("Week ⌄"), its menu the
-  // views and every count of days; `d` / `w` / `m` still switch without it.
-  const viewLabel = $derived(v.view === "day" ? "Day" : v.view === "week" ? "Week" : `${v.days} days`);
-  let viewButton = $state<HTMLButtonElement>();
-  /** The view menu's anchor while it is open. */
-  let menuAnchor = $state<HTMLElement>();
-  const menuEntries = $derived([
-    { id: "calendar.view" as const, args: { view: "day" as CalendarViewKind }, checked: v.view === "day" },
-    { id: "calendar.view" as const, args: { view: "week" as CalendarViewKind }, checked: v.view === "week" },
-    { header: "Multi-day" },
-    ...Array.from({ length: MAX_DAYS - MIN_DAYS + 1 }, (_, i) => ({
-      id: "calendar.setDays" as const,
-      args: { n: MIN_DAYS + i },
-      checked: v.view === "days" && v.days === MIN_DAYS + i,
-    })),
-  ]);
-
   // The task menu (owner 2026-11-22; the multi-selection spec's follow-up, §8): a right-click, `Shift+F10` or the menu
   // key on a card or a bar opens it (`TaskMenu`, a lazy chunk preloaded at idle: shown once loaded), at the pointer or
   // under the item. The selection collapsed a non-member to it first (`selection.menu`, capture phase). A gesture
@@ -954,105 +809,21 @@
     if (!TaskMenuView) void loadTaskMenu().then((m) => (TaskMenuView = m.default), () => (taskMenu = undefined));
   }
 
-  const hours = Array.from({ length: 23 }, (_, i) => i + 1);
-  /** An hour label on a collapsed night's strip: inside a piece or on either of its edges (the strip's label replaces it). */
-  const onStrip = (a: TimeAxis, h: number) => !isIdentity(a) && a.pieces.some((p) => p.from <= h * 60 && h * 60 <= p.to);
   /** The hue of the list a drawn task lands in (`task.create` without a list: the Inbox), for the create ghost and the draft. */
   const createHue = $derived(hueOf(engine.lists.get(inboxId(engine) ?? "")?.color ?? ""));
-
-  /** Moves the toolbar into `target` while there is one, and back to its place when it goes. */
-  function portal(target: HTMLElement | undefined): Attachment<HTMLElement> {
-    return (node) => {
-      if (!target) return;
-      const home = node.parentNode!;
-      const next = node.nextSibling;
-      target.append(node);
-      return () => {
-        home.insertBefore(node, next);
-      };
-    };
-  }
 </script>
 
 <section class="calendar" aria-label="Calendar">
-  <div
-    class="toolbar"
-    class:in-bar={toolbarTarget !== undefined}
-    class:has-center={toolbarTarget !== undefined && center !== undefined}
-    role="group"
-    aria-label="Calendar controls"
-    {@attach portal(toolbarTarget)}
-  >
-    <!-- The start and tail cells are layout only (`display: contents`) unless the toolbar has a centre. -->
-    <div class="start" bind:this={startCell}>
-    <!-- UX polish 4: the period first (where you are), then one grouped control ‹ Today › (Apple Calendar). -->
-    <button bind:this={monthButton} type="button" class="month" data-tip="Go to date" data-tip-key={commands.keyFor("calendar.goToDate")} aria-haspopup="dialog" aria-expanded={monthOpen} onclick={toggleMonthMenu}>
-      <span class="month-text">{month}</span><Icon name="chevron-down" size={16} />
-    </button>
-    {#if monthOpen && MonthMenuView}
-      <MonthMenuView
-        anchor={monthButton ?? null}
-        from={left}
-        to={left + days - 1}
-        today={cal.today}
-        {weekStart}
-        onpick={(day) => {
-          monthOpen = false;
-          commands.run("calendar.goToDate", { day });
-        }}
-        onclose={() => (monthOpen = false)}
-      />
-    {/if}
-    <div class="nav">
-      <IconButton label="Previous period" shortcut={commands.keyFor("calendar.prev")} onclick={() => commands.run("calendar.prev")}><Icon name="chevron-left" /></IconButton>
-      <span class="today-slot" class:away={todayAway} data-tip={commands.title("calendar.today")} data-tip-key={commands.keyFor("calendar.today")}><Button variant="ghost" onclick={() => commands.run("calendar.today")}>Today</Button></span>
-      <IconButton label="Next period" shortcut={commands.keyFor("calendar.next")} onclick={() => commands.run("calendar.next")}><Icon name="chevron-right" /></IconButton>
-    </div>
-    <!-- The view after ‹ Today › (owner, top bar polish 2026-11-20): it sets the period the arrows page by, so the
-         calendar's navigation is one group on the left; the right end holds the app's own controls. The Calendars
-         toggle sits beside it as a quiet icon button (no pill track). -->
-    <div class="view-group" bind:this={viewGroup}>
-      <button
-        bind:this={viewButton}
-        type="button"
-        class="view-switch"
-        data-tip="Calendar view"
-        data-tip-key={viewKeys}
-        aria-label="Calendar view: {viewLabel}"
-        aria-haspopup="menu"
-        aria-expanded={menuAnchor !== undefined}
-        onclick={() => (menuAnchor = menuAnchor ? undefined : viewButton)}
-      >
-        <span>{viewLabel}</span><Icon name="chevron-down" size={16} />
-      </button>
-      <!-- External calendars (spec 2026-11-27 §5.2): portalled into the top bar's right tools on wide screens, kept
-           beside the view switch on narrow screens and isolated mounts. -->
-      <span class="calendars-anchor" bind:this={calendarsButton} {@attach portal(calendarsTarget)}>
-        <IconButton label="Calendars" shortcut={commands.keyFor("calendars.open")} active={calendarsOpen} onclick={() => (calendarsOpen ? oncloseCalendars?.() : commands.run("calendars.open"))}>
-          <Icon name="calendar" size={15} />
-        </IconButton>
-        {#if calendarsAttention}<span class="dot" data-calendars-attention aria-hidden="true"></span>{/if}
-      </span>
-    </div>
-    {#if calendarsOpen && CalendarsWindowView}
-      <CalendarsWindowView
-        engine={e}
-        {commands}
-        anchor={calendarsButton ?? null}
-        placement={calendarsTarget ? "bottom-end" : "bottom-start"}
-        notice={calendarsNotice}
-        onclose={() => oncloseCalendars?.()}
-      />
-    {/if}
-    </div>
-    {#if toolbarTarget !== undefined && center}<div class="center" bind:this={centerCell} style:--shift-before="{shiftBefore}px" style:--shift-after="{shiftAfter}px">
-        {@render center(() => settle())}
-      </div>{/if}
-    <div class="tail" bind:this={tailCell}>
-    <!-- Empty since the sidebar's toggle moved to the bar's right edge (top bar controls 2026-11-30): the third cell keeps
-         the centre (the motto) in the middle. -->
-    </div>
-  </div>
+  <Toolbar
+    engine={e}
+    {commands}
+    view={v}
+    today={cal.today}
+    {left}
+    {weekStart}
+    {todayAway}
+    {...toolbar}
+  />
 
   <div class="ribbon-box" role="presentation" class:copying={gestures.copying} class:draft-moving={gestures.draftMoving} data-surface="calendar" data-band-ready={bandReady || undefined} bind:this={box} {@attach pressSink} oncontextmenu={(ev) => openTaskMenu(ev, { x: ev.clientX, y: ev.clientY })} onkeydown={(ev) => !ev.isComposing && (ev.key === "ContextMenu" || (ev.shiftKey && ev.key === "F10")) && openTaskMenu(ev)}>
     <Ribbon
@@ -1070,18 +841,16 @@
       snap={!v.freeScroll}
     >
       {#snippet dateCell(day)}
-        {@const date = dateOfEpochDay(day)}
-        <div class="date-cell" class:has-ring={v.dayProgress} class:today={day === cal.today} class:weekend={prefs.highlightWeekends && date.dayOfWeek >= 6} data-date={date.toString()}>
-          <button type="button" class="date-label" tabindex="-1" data-selection-own aria-label="Select tasks on {formatDay(date, 'chip')}" onclick={(e) => pickDay(day, e)}>
-            <span class="weekday">{formatWeekday(date.dayOfWeek)}</span> <span class="day-num"><span class="digits">{date.day}</span></span>
-          </button>
-          {#if weather || v.dayProgress}
-            <span class="date-meta">
-              {#if weather}<weather.Cell store={weather.store} date={date.toString()} unit={prefs.temperatureUnit} />{/if}
-              {#if v.dayProgress}<DayProgress day={cal.day(day)} today={!prefs.dayProgressTodayOnly || day === cal.today} />{/if}
-            </span>
-          {/if}
-        </div>
+        <DateCell
+          {day}
+          today={day === cal.today}
+          highlightWeekends={prefs.highlightWeekends}
+          forecast={weather.current}
+          temperatureUnit={prefs.temperatureUnit}
+          progress={v.dayProgress ? cal.day(day) : undefined}
+          progressShown={!prefs.dayProgressTodayOnly || day === cal.today}
+          onpick={(ev) => pickDay(day, ev)}
+        />
       {/snippet}
       {#snippet header(range)}
         <HeaderLanes
@@ -1144,19 +913,12 @@
           rings={prefs.celebrations}
           axis={a}
         >
-          {#snippet marks()}{#if weather && prefs.weather === "hours"}<weather.Hours hours={weather.store.hours(date.toString())} zone={cal.zone} unit={prefs.temperatureUnit} pxPerMin={v.pxPerMin} axis={a} />{/if}{/snippet}
+          {#snippet marks()}{#if weather.current && prefs.weather === "hours"}<weather.current.Hours hours={weather.current.store.hours(date.toString())} zone={cal.zone} unit={prefs.temperatureUnit} pxPerMin={v.pxPerMin} axis={a} />{/if}{/snippet}
         </DayColumn>
       {/snippet}
       {#snippet gutter(a)}
         {@const showNow = !todayAway && !gestures.ghost && !draft}
-        {@const nowY = showNow ? yAt(a, cal.nowMin, v.pxPerMin) : undefined}
-        {#each hours as h (h)}
-          {#if !onStrip(a, h)}
-            {@const [figure, period] = formatHour(h, prefs.hour12).split(" ")}
-            {@const y = isIdentity(a) ? undefined : place(a, h * 60)}
-            <span class="hour" class:near-now={nowY !== undefined && Math.abs(yAt(a, h * 60, v.pxPerMin) - nowY) < 20} data-night={dimHour(a, h) ? "" : undefined} style:--hour={h} style:--y-vis={y?.vis} style:--y-strips={y?.strips}>{figure}{#if period && h % 12 === 0}<span class="period">{period}</span>{/if}</span>
-          {/if}
-        {/each}
+        <HourLabels axis={a} hour12={prefs.hour12} pxPerMin={v.pxPerMin} nowMin={showNow ? cal.nowMin : undefined} night={nightDim} />
         {#if Night && prefs.night.hidden}
           <Night.NightGutter
             axis={a}
@@ -1181,25 +943,7 @@
         {/if}
       {/snippet}
       {#snippet corner()}
-        <div class="all-day" style:--lane="{LANE_PX}px">
-          {#if expandable}
-            {@const toggleTitle = commands.title("calendar.toggleHeader")}
-            <!-- Compact disclosure aligned with the hour labels' right edge: `+N ⌄` collapsed, `⌃` expanded. -->
-            <button
-              type="button"
-              class="toggle"
-              data-no-gesture
-              aria-label={v.headerExpanded ? toggleTitle : `${toggleTitle}: ${hiddenBars} more`}
-              data-tip={v.headerExpanded ? toggleTitle : `${toggleTitle} (${hiddenBars} more)`}
-              data-tip-key={commands.keyFor("calendar.toggleHeader")}
-              aria-expanded={v.headerExpanded}
-              onclick={() => commands.run("calendar.toggleHeader")}
-            >
-              {#if !v.headerExpanded}<span class="all-day-label">+{hiddenBars}</span>{/if}
-              <Icon name={v.headerExpanded ? "chevron-up" : "chevron-down"} size={12} />
-            </button>
-          {/if}
-        </div>
+        <AllDayCorner {commands} expanded={v.headerExpanded} {hiddenBars} />
       {/snippet}
     </Ribbon>
     {#if firstRun}
@@ -1222,9 +966,6 @@
     <div inert>{#if t}<TaskRow task={t} {commands} onopen={() => {}} />{/if}</div>
   </DragGhost>
 
-  {#if menuAnchor}
-    <CommandMenu {commands} entries={menuEntries} anchor={menuAnchor} onclose={() => (menuAnchor = undefined)} />
-  {/if}
   {#if taskMenu && TaskMenuView}
     <TaskMenuView engine={e} {commands} {group} item={taskMenu.item} at={taskMenu.at} onclose={() => (taskMenu = undefined)} />
   {/if}
@@ -1243,226 +984,6 @@
     min-width: 0;
     min-height: 0;
   }
-  /* On a narrow screen the view switch wraps to a second row rather than overflow (the month
-     label's text shrinks first, ellipsised, down to its minimum width). */
-  .toolbar {
-    display: flex;
-    flex: none;
-    flex-wrap: wrap;
-    align-items: center;
-    gap: var(--space-2) var(--space-3);
-    min-width: 0;
-    padding: var(--space-2) var(--space-3);
-    border-bottom: 1px solid var(--border);
-  }
-  /* In the app's top bar: one row, the bar's own height and border. */
-  .toolbar.in-bar {
-    flex: 1;
-    flex-wrap: nowrap;
-    padding: 0;
-    border-bottom: 0;
-  }
-  .start,
-  .tail {
-    display: contents;
-  }
-  /* The Calendars button's anchor and its attention dot (an account needs reconnecting or is unreachable). */
-  .calendars-anchor {
-    position: relative;
-    display: inline-flex;
-  }
-  .calendars-anchor .dot {
-    position: absolute;
-    top: 0.25rem;
-    right: 0.25rem;
-    width: 0.4375rem;
-    height: 0.4375rem;
-    border-radius: var(--radius-full);
-    background: var(--destructive);
-    pointer-events: none;
-  }
-  /* With a centre (the motto, in the top bar): three cells; the outer two share the free space equally
-     (never below their content), so the centre sits in the middle and is the one to shrink. */
-  .toolbar.has-center {
-    display: grid;
-    grid-template-columns: minmax(max-content, 1fr) minmax(0, auto) minmax(max-content, 1fr);
-  }
-  .has-center .start,
-  .has-center .tail {
-    display: flex;
-    align-items: center;
-    gap: var(--space-2) var(--space-3);
-    min-width: 0;
-  }
-  .has-center .tail {
-    justify-self: end;
-  }
-  /* The month's room in full: `min(9rem, 100%)` is a cyclic percentage in the start cell's max-content, so the cell came
-     out narrower than its content and the view pill ran into the centre. The cell never shrinks below its content here,
-     so the cap has nothing to do. */
-  .has-center .month {
-    min-width: 9rem;
-  }
-  /* The centre in the middle of the window (top bar controls 2026-11-30): the spacers' widths (`--shift-before` /
-     `-after`) are measured; short of room they give way first (a huge shrink weight), then the words. A width, not a
-     basis: the grid sizes the centre's column by it. */
-  .center {
-    display: flex;
-    min-width: 0;
-    overflow: hidden;
-  }
-  .center::before,
-  .center::after {
-    content: "";
-    flex: 0 1000 auto;
-    width: var(--shift-before, 0px);
-  }
-  .center::after {
-    width: var(--shift-after, 0px);
-  }
-  .center > :global(*) {
-    flex: 0 1 auto;
-    min-width: 0;
-  }
-  /* The view switch and quiet Calendars icon button, plain on the bar (no pill track). It takes the free space
-     after it, so the row's end stays at the end. */
-  .view-group {
-    display: flex;
-    flex: none;
-    align-items: center;
-    gap: var(--space-1);
-    margin-inline-end: auto;
-  }
-  .calendars-anchor :global(.icon-btn:not(:hover):not(.active)) {
-    color: color-mix(in oklch, var(--muted-foreground) 72%, transparent);
-  }
-  /* The view switch (header polish): the view's name and a chevron, quiet at rest to balance the top bar. */
-  .view-switch {
-    display: inline-flex;
-    flex: none;
-    align-items: center;
-    gap: var(--space-1);
-    height: 1.75rem;
-    padding: 0 var(--space-1) 0 var(--space-2);
-    border: 0;
-    border-radius: var(--radius-control);
-    background: transparent;
-    color: var(--muted-foreground);
-    font: inherit;
-    font-size: var(--text-13);
-    cursor: var(--cursor-hand);
-  }
-  .view-switch :global(svg) {
-    color: color-mix(in oklch, var(--muted-foreground) 72%, transparent);
-  }
-  @media (hover: hover) and (pointer: fine) {
-    .view-switch:hover {
-      background: var(--accent);
-      color: var(--accent-foreground);
-    }
-  }
-  .view-switch:focus-visible {
-    outline: 2px solid var(--ring);
-    outline-offset: 1px;
-  }
-  @media (pointer: coarse) {
-    .view-switch {
-      height: 2.5rem;
-    }
-  }
-  /* ‹ Today ›, plain on the bar (quiet UI 2026-12-13: no track; a fill only under the pointer). */
-  .nav {
-    display: flex;
-    flex: none;
-    align-items: center;
-  }
-  .nav :global(.icon-btn),
-  .nav :global(.btn) {
-    height: 1.75rem;
-    border-radius: var(--radius-control);
-  }
-  .nav :global(.icon-btn) {
-    width: 1.75rem;
-  }
-  .nav :global(.icon-btn:not(:hover)) {
-    color: color-mix(in oklch, var(--muted-foreground) 75%, transparent);
-  }
-  /* Today as quiet as the arrows (weight 400, muted ink), so the top bar balances and the period leads. */
-  .nav :global(.btn.ghost) {
-    padding: 0 var(--space-2);
-    color: var(--muted-foreground);
-    font-size: var(--text-13);
-    font-weight: 400;
-  }
-  @media (pointer: coarse) {
-    .nav :global(.icon-btn),
-    .nav :global(.btn) {
-      height: 2.5rem;
-    }
-    .nav :global(.icon-btn) {
-      width: 2.5rem;
-    }
-  }
-  /* "Today" while today is off screen (UX polish 2): the highlight of today's date pill, so the way back
-     shows; quiet (ghost) while today is in view. */
-  .today-slot {
-    display: contents;
-  }
-  .today-slot.away :global(.btn) {
-    background: var(--card);
-    color: var(--foreground);
-    font-weight: 500;
-    box-shadow:
-      inset 0 0 0 1px color-mix(in oklch, var(--border) 72%, transparent),
-      var(--shadow-xs);
-  }
-  @media (hover: hover) and (pointer: fine) {
-    .today-slot.away :global(.btn:hover) {
-      background: var(--accent);
-      color: var(--accent-foreground);
-      box-shadow:
-        inset 0 0 0 1px color-mix(in oklch, var(--border) 95%, transparent),
-        var(--shadow-sm);
-    }
-  }
-  /* The period is also the way to jump (UX polish 4): a quiet button that opens "Go to date" (`g d`). */
-  .month {
-    display: inline-flex;
-    flex: 0 1 auto;
-    align-items: center;
-    gap: var(--space-1);
-    /* Room for "September 2026 ⌄", so the ‹ Today › pill after it stays put while paging. */
-    min-width: min(9rem, 100%);
-    height: 1.75rem;
-    margin-left: calc(-1 * var(--space-2));
-    padding: 0 var(--space-2);
-    border: 0;
-    border-radius: var(--radius-control);
-    background: transparent;
-    color: color-mix(in oklch, var(--foreground) 86%, transparent);
-    font: inherit;
-    font-size: var(--text-14);
-    font-weight: 500;
-    letter-spacing: -0.01em;
-    white-space: nowrap;
-    cursor: var(--cursor-hand);
-  }
-  .month-text {
-    min-width: 0;
-    overflow: hidden;
-    text-overflow: ellipsis;
-  }
-  .month :global(svg) {
-    flex: none;
-    color: color-mix(in oklch, var(--muted-foreground) 72%, transparent);
-  }
-  @media (hover: hover) and (pointer: fine) {
-    .month:hover {
-      background: var(--accent);
-      color: var(--foreground);
-    }
-  }
-
   .sr-only {
     position: absolute;
     width: 1px;
@@ -1543,206 +1064,5 @@
   }
   .ribbon-box[data-band-ready] :global(.bar[data-task-item]) {
     cursor: auto;
-  }
-  /* Compact single-line date header (Notion/Cron rail): quiet title-case weekday + day number on the left aligned
-     with the day's cards, today's number in a rounded highlight badge, weather and day progress ring on the right. */
-  .date-cell {
-    position: relative;
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    gap: 0.375rem;
-    box-sizing: border-box;
-    height: 100%;
-    padding: 0 var(--space-2) 0 0.5625rem;
-    /* No lines between dates (quiet UI 2026-12-13): the dates float over their columns, whose own faint lines start
-       under the header. Transparent, so the cell keeps its box. */
-    border-left: 1px solid transparent;
-    color: var(--muted-foreground);
-    white-space: nowrap;
-    /* The cell is the container WeatherChip's query measures to drop its temperature before it would touch the date. */
-    container-type: inline-size;
-  }
-  .date-meta {
-    display: inline-flex;
-    flex: none;
-    align-items: center;
-    gap: 0.375rem;
-  }
-  .date-meta:empty {
-    display: none;
-  }
-  .date-meta :global(.day-progress.quiet) {
-    display: none;
-  }
-  .date-cell:not(.today) .date-meta :global(.day-progress) {
-    opacity: 0.52;
-  }
-  @media (hover: hover) and (pointer: fine) {
-    .date-cell:not(.today):hover .date-meta :global(.day-progress) {
-      opacity: 0.85;
-    }
-  }
-  /* The label selects its day (spec §6.3): a button out of the Tab stop, a quiet tint on hover. */
-  .date-label {
-    display: flex;
-    flex: 1 1 auto;
-    align-items: center;
-    gap: 0.3125rem;
-    min-width: 0;
-    height: 100%;
-    overflow: hidden;
-    margin: 0;
-    padding: 0;
-    border: 0;
-    background: transparent;
-    color: inherit;
-    font: inherit;
-    cursor: var(--cursor-hand);
-    touch-action: manipulation;
-  }
-  .weekday {
-    color: color-mix(in oklch, var(--muted-foreground) 78%, transparent);
-    font-size: var(--text-13);
-    font-weight: 400;
-    letter-spacing: -0.006em;
-    line-height: 1.125rem;
-  }
-  .day-num {
-    display: inline-grid;
-    place-items: center;
-    min-width: 1.375rem;
-    height: 1.25rem;
-    box-sizing: border-box;
-    padding: 0 0.25rem;
-    border-radius: min(0.375rem, var(--radius-control));
-    color: color-mix(in oklch, var(--foreground) 88%, transparent);
-    font-size: var(--text-13);
-    font-weight: 500;
-    font-variant-numeric: tabular-nums lining-nums;
-    letter-spacing: -0.01em;
-    line-height: 1;
-  }
-  /* Very narrow multi-day columns (e.g. 14-day view): keep the day number legible. */
-  @container (width < 4.5rem) {
-    .weekday {
-      display: none;
-    }
-  }
-  /* The digits' box trimmed to their cap height, so they sit in the middle of today's mark in any font (a serif's
-     tall ascent pushed them down; Paper round 2). Without text-box support, the line box is centred as before. */
-  .digits {
-    text-box: trim-both cap alphabetic;
-    /* The theme's figure tracking; the end margin gives back the last glyph's, so the number stays centred. */
-    letter-spacing: var(--tracking-figures);
-    margin-inline-end: calc(-1 * var(--tracking-figures));
-  }
-  @media (hover: hover) and (pointer: fine) {
-    .date-label:hover .day-num {
-      background: var(--muted);
-    }
-  }
-  /* Saturday and Sunday: the same faint wash as their columns. */
-  .date-cell.weekend:not(.today) .weekday,
-  .date-cell.weekend:not(.today) .day-num {
-    opacity: 0.65;
-  }
-  /* Today: weekday stays quiet so the rounded highlight badge leads cleanly. */
-  .date-cell.today .day-num,
-  .date-cell.today .date-label:hover .day-num {
-    background: var(--brand);
-    color: var(--brand-foreground);
-    font-weight: 600;
-  }
-  /* A 44 px touch target on a coarse pointer (ui/AGENTS.md): an inset pseudo-element, no layout shift. */
-  @media (pointer: coarse) {
-    .toggle {
-      position: relative;
-    }
-    .toggle::before {
-      position: absolute;
-      inset: -0.75rem;
-      content: "";
-    }
-  }
-  .toggle:focus-visible {
-    outline: 2px solid var(--ring);
-    outline-offset: 1px;
-  }
-  .hour {
-    position: absolute;
-    top: calc(var(--hour) / 24 * 100%);
-    right: var(--space-2);
-    color: color-mix(in oklch, var(--muted-foreground) 42%, transparent);
-    font-size: var(--text-11);
-    font-variant-numeric: tabular-nums;
-    line-height: 1;
-    white-space: nowrap;
-    transform: translateY(-50%);
-  }
-  /* An hour inside the open night (owner 2026-11-30): fainter than the day's. */
-  .hour[data-night] {
-    opacity: var(--night-hour-opacity);
-  }
-  /* An hour label that would collide with the current time gives way to it: what leaves goes first and what comes follows
-     (`NowLine`'s `.label` with the same timing), so the two never lie over each other (owner 2026-12-22: it jumped). */
-  .hour.near-now {
-    opacity: 0;
-  }
-  @media (prefers-reduced-motion: no-preference) {
-    .hour {
-      transition: opacity 320ms var(--ease-out) 120ms;
-    }
-    .hour.near-now {
-      transition: opacity 180ms ease-in;
-    }
-  }
-  /* A collapsed night (the ribbon's `.body.night`, spec 2026-11-30 §3.2): `place(h·60)` as a card's top. */
-  :global(.night) .hour {
-    top: calc(var(--y-vis) / var(--vis-min) * (100% - var(--strips) * var(--night-strip)) + var(--y-strips) * var(--night-strip));
-  }
-  /* AM / PM (owner 2026-11-30): smaller and fainter than the hour, so the gutter reads as numbers, not a column of
-     capitals. */
-  .period {
-    margin-inline-start: 0.2em;
-    font-size: 0.6875rem;
-    letter-spacing: 0.02em;
-    opacity: 0.6;
-  }
-  /* The corner (UX polish 2026-11-19): "All day" centred on the first lane, right-aligned with the
-     hour labels; when collapsing hides bars it is the toggle itself, "All day ⌄" / "All day ⌃" (owner:
-     a separate "+N" or chevron on another lane read as stray). */
-  .all-day {
-    display: flex;
-    align-items: flex-end;
-    justify-content: flex-end;
-    box-sizing: border-box;
-    height: 100%;
-    padding: 0 var(--space-2) 0.5rem 0;
-    color: color-mix(in oklch, var(--muted-foreground) 68%, transparent);
-    font-size: var(--text-11);
-    font-variant-numeric: tabular-nums;
-    white-space: nowrap;
-  }
-  .toggle {
-    display: inline-flex;
-    align-items: center;
-    gap: 0.125rem;
-    height: 1.25rem;
-    /* Its content's right edge on the hour labels' (the padding hangs out). */
-    margin-right: -0.25rem;
-    padding: 0 0.25rem;
-    border: 0;
-    border-radius: var(--radius-control);
-    background: transparent;
-    color: inherit;
-    font: inherit;
-    cursor: var(--cursor-hand);
-  }
-  @media (hover: hover) and (pointer: fine) {
-    .toggle:hover {
-      background: var(--muted);
-      color: var(--foreground);
-    }
   }
 </style>
