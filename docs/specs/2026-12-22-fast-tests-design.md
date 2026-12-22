@@ -90,7 +90,7 @@ The change is the diff against the merge base with `origin/main`, plus uncommitt
 |---|---|
 | Static checks | the tools of the touched side only (web, Go, proto, scripts) |
 | Web unit | every test that reaches a changed file through imports |
-| Web components | the same, Chromium only, nearest first, at most 25 files |
+| Web components | the same, Chromium only, nearest first, at most 15 files (25 until the replay of 2026-12-22 showed 95 s for a calendar change) |
 | Go | every package that depends on a changed one, with its integration tests |
 | e2e | a smoke set of about 12 scenarios, plus the scenarios mapped to the touched directories, at most 25 in all |
 | Never | WebKit, budgets, coverage, the Caddy test unless `deploy/` changed |

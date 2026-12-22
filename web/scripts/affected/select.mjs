@@ -19,7 +19,7 @@ import { buildGraph, codeFiles, reach } from "./graph.mjs";
  * @typedef {{ base: string; jobs: string[]; unit: string[]; browser: string[]; go: string[]; e2e: string[]; leftOut: { browser: string[]; e2e: string[] }; notes: string[] }} Selection
  */
 
-export const CAPS = { browser: 25, e2e: 25 };
+export const CAPS = { browser: 15, e2e: 25 };
 
 const isDoc = (/** @type {string} */ f) => /\.md$|^docs\/|(^|\/)LICENSE/.test(f);
 const isBudget = (/** @type {string} */ f) => /budget/.test(f);

@@ -14,7 +14,7 @@ with a fixed number. The same functional tests already ran on GitHub for every p
 ## Decision
 
 - **`make check` runs what the change touches** (against `origin/main`, uncommitted files included): the static checks of
-  the touched side, the unit tests and Go packages that depend on a changed file, the nearest 25 component test files,
+  the touched side, the unit tests and Go packages that depend on a changed file, the nearest 15 component test files,
   and at most 25 end-to-end scenarios: a smoke set of about 12 (`@smoke`) plus those mapped to the changed directories.
   It prints what it leaves out by name. `make check-full` is every functional job.
 - **On battery it runs nothing** and exits 3; `TP_ON_BATTERY=1` overrides. Each test runner takes half the cores.
