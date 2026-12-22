@@ -169,12 +169,18 @@
     box-sizing: border-box;
     width: min(32rem, 100%);
     max-height: 100%;
-    border: 1px solid var(--border);
+    /* No drawn edge (owner 2026-12-22), as `Popover`: the surface on the scrim sets it off; forced colours draw one. */
+    border: 0;
     border-radius: var(--radius-xl);
     background: var(--card);
     color: var(--card-foreground);
     box-shadow: var(--shadow-xl);
     outline: none;
+  }
+  @media (forced-colors: active) {
+    .panel {
+      border: 1px solid;
+    }
   }
   .panel.xs {
     width: min(26rem, 100%);
@@ -210,7 +216,6 @@
     .scrim.sheet > .panel {
       width: 100%;
       height: 100%;
-      border: 0;
       border-radius: 0;
     }
   }

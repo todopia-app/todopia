@@ -167,13 +167,19 @@
     max-width: calc(100vw - 2 * 0.5rem);
     max-height: calc(100vh - 2 * 0.5rem);
     overflow-y: auto;
-    border: 1px solid var(--border);
+    /* No drawn edge (owner 2026-12-22): the surface and its shadow set it off; forced colours draw one (below). */
+    border: 0;
     border-radius: var(--radius-lg);
     background: var(--popover);
     color: var(--popover-foreground);
     box-shadow: var(--shadow-lg);
     outline: none;
     transition: opacity var(--transition-duration-fast) ease-out;
+  }
+  @media (forced-colors: active) {
+    .popover {
+      border: 1px solid;
+    }
   }
   .popover.faded {
     opacity: 0.2;

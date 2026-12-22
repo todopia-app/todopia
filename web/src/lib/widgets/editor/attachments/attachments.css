@@ -8,7 +8,8 @@
   border-radius: var(--radius-lg);
 }
 .att.ProseMirror-selectednode {
-  outline: 2px solid var(--ring, var(--primary));
+  /* Quiet (owner 2026-12-22): the toolbar and the handles already say it is selected. */
+  outline: 1.5px solid color-mix(in oklch, var(--foreground) 34%, transparent);
   outline-offset: 2px;
 }
 /* A container: a picture narrower than its toolbar moves the toolbar to its left edge (below). */
@@ -79,8 +80,7 @@
   right: var(--space-2);
   display: none;
   gap: 0.125rem;
-  padding: 0.125rem;
-  border: 1px solid var(--border);
+  padding: 0.1875rem;
   border-radius: var(--radius-sm);
   background: var(--popover);
   color: var(--popover-foreground);
@@ -103,6 +103,7 @@
   /* Smaller handles on a small picture (6 × 24 px with the border; a wider one keeps 10 × 42); the selector
      outweighs the base `.att-handle` further down. */
   .att-image .att-handle {
+    border-inline-width: 1px;
     width: 0.25rem;
     height: 1.375rem;
     margin-top: -0.75rem;
@@ -170,14 +171,27 @@
   position: absolute;
   top: 50%;
   display: none;
-  width: 0.5rem;
+  /* The bar is the content, the grab area its see-through border (Tailwind's reset makes every box border-box). */
+  box-sizing: content-box;
+  width: 0.25rem;
   height: 2.5rem;
   margin-top: -1.25rem;
-  border: 1px solid var(--background);
-  border-radius: var(--radius-control);
-  background: var(--primary);
+  /* A slim see-through bar in a wider box to grab; the soft dark edge keeps it seen on a white picture. */
+  border: 1px solid transparent;
+  border-inline-width: 3px;
+  border-radius: 0.3125rem;
+  background: rgb(255 255 255 / 0.55) padding-box;
+  filter: drop-shadow(0 0 1px rgb(0 0 0 / 0.55));
   cursor: ew-resize;
   touch-action: none;
+}
+@media (hover: hover) and (pointer: fine) {
+  .att-handle:hover {
+    background-color: rgb(255 255 255 / 0.9);
+  }
+}
+.att-resizing .att-handle {
+  background-color: rgb(255 255 255 / 0.9);
 }
 .att-handle-left {
   left: var(--space-1);
@@ -354,16 +368,61 @@
     box-shadow: 0 0 0 4px color-mix(in srgb, var(--destructive) 0%, transparent);
   }
 }
-/* The image viewer (`Viewer.svelte`): the Dialog made the whole viewport; the picture fills what the bar leaves. */
+/* The image viewer (`Viewer.svelte`): the Dialog made the whole viewport, a dark scene in every theme (so its own light
+   inks, not the theme's): the app blurred away, the picture floating, the controls quiet in one row at the top. */
 div.scrim:has(.panel[data-att-viewer]) {
   padding: 0;
+  background: oklch(0.1 0 0 / 0.86);
+  /* Dimmed as well as blurred: a light theme's page would show through as grey. */
+  backdrop-filter: blur(28px) brightness(0.35);
+  animation: att-scene 0.18s ease-out;
 }
 div.scrim .panel[data-att-viewer] {
+  --foreground: oklch(0.96 0 0);
+  --muted-foreground: oklch(1 0 0 / 0.6);
+  --accent: oklch(1 0 0 / 0.1);
+  --accent-foreground: oklch(1 0 0);
+  position: relative;
   width: 100%;
   height: 100%;
   max-height: 100%;
   border: 0;
   border-radius: 0;
+  background: none;
+  box-shadow: none;
+  color: var(--foreground);
+}
+/* Over the picture at 100 %: its shade keeps the controls readable there, and lets a press through to the picture. */
+div.scrim .panel[data-att-viewer] > .head {
+  position: absolute;
+  z-index: 1;
+  top: 0;
+  right: 0;
+  left: 0;
+  background: linear-gradient(oklch(0 0 0 / 0.45), transparent);
+  pointer-events: none;
+}
+/* At 100 % a white screenshot can lie under the controls: a deeper shade and full white. */
+div.scrim .panel[data-att-viewer]:has(.att-actual) {
+  --muted-foreground: oklch(1 0 0);
+}
+div.scrim .panel[data-att-viewer]:has(.att-actual) > .head {
+  background: linear-gradient(oklch(0 0 0 / 0.82), oklch(0 0 0 / 0.6) 60%, transparent);
+}
+div.scrim .panel[data-att-viewer] > .head > .title {
+  min-width: 0;
+  /* Clear of the tools. */
+  max-width: calc(100% - 12rem);
+  overflow: hidden;
+  color: var(--muted-foreground);
+  font-size: var(--text-13);
+  font-weight: 500;
+  letter-spacing: 0;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+div.scrim .panel[data-att-viewer] > .head > .icon-btn {
+  pointer-events: auto;
 }
 div.scrim .panel[data-att-viewer] > .body {
   display: flex;
@@ -373,95 +432,105 @@ div.scrim .panel[data-att-viewer] > .body {
   overflow: hidden;
 }
 .att-viewer {
+  --att-btn: 2rem;
+  --att-side: 5rem;
   position: relative;
   display: flex;
   flex: 1;
-  flex-direction: column;
   min-width: 0;
   min-height: 0;
 }
-.att-stage {
+.att-frame {
+  position: relative;
   display: flex;
   flex: 1;
-  align-items: center;
-  justify-content: center;
-  min-height: 0;
-  padding: 0;
+  min-width: 0;
   overflow: hidden;
+  animation: att-arrive 0.22s var(--ease-out);
+}
+.att-frame.att-actual {
+  overflow: auto;
+}
+.att-stage {
+  position: relative;
+  display: block;
+  flex: none;
+  margin: auto;
+  padding: 0;
   border: 0;
+  border-radius: var(--radius-md);
   background: transparent;
   cursor: zoom-in;
 }
+/* Focused from the start and through ← / →: a hairline, not the app's bright ring round every picture. */
+.att-stage:focus-visible {
+  outline: 1px solid oklch(1 0 0 / 0.4);
+  outline-offset: 3px;
+}
 .att-stage > img {
-  max-width: 100%;
-  max-height: 100%;
-  object-fit: contain;
+  display: block;
+  max-width: calc(100vw - 2 * var(--att-side));
+  max-height: calc(100dvh - 9rem);
+  border-radius: inherit;
+  box-shadow:
+    0 0 0 1px oklch(1 0 0 / 0.08),
+    0 2.5rem 6rem -1.5rem oklch(0 0 0 / 0.7);
 }
 .att-stage.att-actual {
-  display: block;
-  overflow: auto;
   cursor: zoom-out;
 }
 .att-stage.att-actual > img {
-  display: block;
   max-width: none;
   max-height: none;
-  margin: auto;
 }
 .att-nav {
   position: absolute;
   top: 50%;
   display: flex;
   border-radius: var(--radius-control);
-  background: var(--popover);
-  box-shadow: var(--shadow-md);
+  background: oklch(0 0 0 / 0.55);
   transform: translateY(-50%);
 }
 .att-prev {
-  left: var(--space-3);
+  left: var(--dialog-edge);
 }
 .att-next {
-  right: var(--space-3);
+  right: var(--dialog-edge);
 }
-.att-vbar {
+/* Left of the Dialog's ×, on its line. */
+.att-tools {
+  position: absolute;
+  z-index: 2;
+  top: var(--dialog-edge);
+  right: calc(var(--dialog-edge) + var(--att-btn) + var(--space-1));
   display: flex;
-  flex: none;
-  flex-wrap: wrap;
+  gap: var(--space-1);
   align-items: center;
-  justify-content: center;
-  gap: var(--space-2);
-  padding: var(--space-2) var(--space-3);
-  border-top: 1px solid var(--border);
 }
 .att-count {
+  margin-right: var(--space-2);
   color: var(--muted-foreground);
   font-size: var(--text-13);
   font-variant-numeric: tabular-nums;
 }
-.att-vbtn {
-  display: inline-flex;
-  align-items: center;
-  gap: 0.375rem;
-  height: 2rem;
-  padding: 0 var(--space-3);
-  border: 0;
-  border-radius: var(--radius-control);
-  background: transparent;
-  color: inherit;
-  font: inherit;
-  font-size: var(--text-13);
-  cursor: var(--cursor-hand);
-  touch-action: manipulation;
-}
-@media (hover: hover) and (pointer: fine) {
-  .att-vbtn:hover {
-    background: var(--accent);
-    color: var(--accent-foreground);
+@media (pointer: coarse) {
+  .att-viewer {
+    --att-btn: 2.75rem;
   }
 }
-@media (pointer: coarse) {
-  .att-vbtn {
-    height: 2.75rem;
+@media (max-width: 47.9375rem) {
+  .att-viewer {
+    --att-side: var(--space-4);
+  }
+}
+@keyframes att-scene {
+  from {
+    opacity: 0;
+  }
+}
+@keyframes att-arrive {
+  from {
+    transform: scale(0.96);
   }
 }
 /* A reference inside a paragraph. */
@@ -487,6 +556,9 @@ div.scrim .panel[data-att-viewer] > .body {
     transition: none;
   }
   .att-stop {
+    animation: none;
+  }
+  .att-frame {
     animation: none;
   }
 }

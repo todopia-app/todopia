@@ -52,9 +52,9 @@ describe("Dialog", () => {
     const range = document.createRange();
     range.selectNodeContents(panel.querySelector("h2")!);
     const t = range.getBoundingClientRect();
-    expect(Math.round(t.left - R.left - 1)).toBe(24); // the panel's 1 px border
+    expect(Math.round(t.left - R.left)).toBe(24);
     const x = panel.querySelector('button[aria-label="Close"]')!.getBoundingClientRect();
-    expect([Math.round(x.top - R.top - 1), Math.round(R.right - x.right - 1)]).toEqual([20, 20]);
+    expect([Math.round(x.top - R.top), Math.round(R.right - x.right)]).toEqual([20, 20]);
     // Under a header the body starts right away: the header's own bottom padding is the gap.
     expect(getComputedStyle(panel.querySelector(".body")!).paddingTop).toBe("0px");
   });

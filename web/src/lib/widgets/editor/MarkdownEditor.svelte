@@ -748,10 +748,19 @@
       transition: none;
     }
   }
-  /* ProseMirror's gap cursor (beside a table or a divider with no text position) is drawn black by
-     TipTap's injected CSS: in the field's own ink, so it shows in the dark theme too. */
+  /* ProseMirror's gap cursor (between two pictures, beside a table or a divider: no text position there) is a short
+     flat dash in TipTap's injected CSS. Here it is the line that typing makes (owner 2026-12-22): it opens in the flow,
+     as high as an empty paragraph, with a text caret at its start, so the first letter moves nothing. */
+  .md :global(.ProseMirror-gapcursor) {
+    position: relative;
+    height: 1.55em;
+  }
   .md :global(.ProseMirror-gapcursor::after) {
-    border-top-color: var(--foreground);
+    top: 0.175em;
+    width: 1px;
+    height: 1.2em;
+    border: 0;
+    background: var(--foreground);
   }
   /* The stored text, read-only while the table chunk loads (`createMarkdownEditor`). */
   .md :global(.md-waiting) {

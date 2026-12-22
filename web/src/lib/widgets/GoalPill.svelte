@@ -22,19 +22,20 @@
 {/if}
 
 <style>
+  /* Bare on the bar as its other buttons (owner 2026-12-22): no edge and no fill at rest, the ring and the number speak. */
   .pill {
     display: inline-flex;
     flex: none;
     align-items: center;
-    gap: 0.375rem;
-    height: 1.625rem;
-    padding: 0 0.5625rem 0 0.375rem;
-    border: 1px solid color-mix(in oklch, var(--border) 42%, transparent);
+    gap: 0.4375rem;
+    height: 1.75rem; /* the motto's, so their words share a line */
+    padding: 0 0.625rem 0 0.5rem;
+    border: 0;
     border-radius: var(--radius-control);
-    background: color-mix(in oklch, var(--foreground) 3%, transparent);
+    background: transparent;
     color: var(--muted-foreground);
     font: inherit;
-    font-size: var(--text-12);
+    font-size: var(--text-13);
     font-variant-numeric: tabular-nums;
     white-space: nowrap;
     cursor: var(--cursor-hand);
@@ -50,7 +51,7 @@
     }
   }
   .now {
-    color: color-mix(in oklch, var(--foreground) 84%, transparent);
+    color: var(--foreground);
     font-weight: 500;
   }
 </style>

@@ -11,7 +11,7 @@ import { AttachmentView, button, el, stateText, type Shown, type ViewProps } fro
 // pasted file's decoded size — as `aspect-ratio`, and at the default size never wider than the
 // picture (no upscaling), so the block keeps one size from the paste to `ready` and after (A27); a
 // pending image without dimensions shows a 16 : 9 box. Painted from the pasted file's object URL, else from
-// `url(id, "p")` (the device store, or the network once ready). Selected: a focus ring, the handles
+// `url(id, "p")` (the device store, or the network once ready). A double-click on it opens the viewer. Selected: a focus ring, the handles
 // and a toolbar (Open, Download, "⋯" sizes, Remove; Retry when failed). `alt` is the name. An image
 // with no preview (`previewless`: undecodable here, a decode failure, > 100 MP; K7, A14) is drawn as a
 // file card instead — on the adding device as soon as its picture fails to paint or the device decides
@@ -50,6 +50,12 @@ export class ImageView extends AttachmentView {
     });
     this.progress.append(this.fill);
     this.box.append(this.img, this.note, this.progress);
+    this.box.addEventListener("dblclick", (e) => {
+      // A file card (no preview) has its own click.
+      if (this.port === null || previewless(this.port, this.id)) return;
+      e.preventDefault();
+      openAttachment(this.editor, this.port, this.id);
+    });
     const hs = handles(this.dom, this.editor, this.getPos, () => this.draw());
     this.dom.append(this.box, ...hs, this.bar);
     this.controls.push(this.bar, ...hs);

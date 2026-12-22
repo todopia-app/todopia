@@ -38,6 +38,11 @@
   // chevron that folds it (this tab's `folded`, shared by every editor), and the heading's button folds or opens every
   // parent at once. Only the direct children drag (a deeper row is dragged in its own parent's editor); the drop
   // slots are their blocks' edges (a block: the row with its shown subtree).
+  // Adding inside a branch (owner 2026-12-22), as in the sidebar: a row's "+" among its hover actions (where
+  // `task.newSubtask` is available: not on a done task nor at the depth limit) and, at the end of an unfolded direct
+  // child's branch, a quiet "Add subtask" row (deeper branches have the "+" alone, so no blank rows stack up). Both open
+  // one field there, at the end of that parent's subtasks (`adding`), which unfolds: `Enter` creates and keeps it, `Esc` closes it, leaving
+  // it creates when it holds text.
   // Multi-select (owner 2026-12-11): the list is the selection's `editor` surface (`data-surface`, each title
   // `data-task-id`), so a ⌘ / Ctrl- or Shift-click toggles a row into the app's selection (the selection bar acts on
   // the set) and does not open it; `picked` are the selected ids, drawn tinted.
@@ -65,9 +70,13 @@
   const rows = $derived(subtaskRows(engine, parentId));
   /** A shown row of the tree: the task, its depth under the editor's task (0: a direct child), whether it has subtasks. */
   type TreeRow = { t: Task; depth: number; kids: boolean };
+  /** The place at the end of `into`'s subtasks: the field while it adds there, else the quiet "Add subtask" row. */
+  type AddRow = { into: Task; depth: number };
+  let adding = $state<{ id: string; title: string }>();
+  const canAdd = (t: Task) => commands.canEdit && commands.available("task.newSubtask", { id: t.id });
   // Every subtask under the task, depth first in sibling order; a folded parent's subtree left out (cycle-safe).
-  const tree = $derived.by(() => {
-    const out: TreeRow[] = [];
+  const shown = $derived.by(() => {
+    const out: (TreeRow | AddRow)[] = [];
     // eslint-disable-next-line svelte/prefer-svelte-reactivity -- a walk's scratch set, never state
     const seen = new Set([parentId]);
     const walk = (id: string, depth: number, children: Task[]) => {
@@ -76,12 +85,15 @@
         seen.add(t.id);
         const below = subtaskRows(engine, t.id);
         out.push({ t, depth, kids: below.length > 0 });
-        if (below.length > 0 && !folded.has(t.id)) walk(t.id, depth + 1, below);
+        if (folded.has(t.id)) continue;
+        walk(t.id, depth + 1, below);
+        if (adding?.id === t.id || (depth === 0 && below.length > 0 && canAdd(t))) out.push({ into: t, depth: depth + 1 });
       }
     };
     walk(parentId, 0, rows);
     return out;
   });
+  const tree = $derived(shown.filter((r): r is TreeRow => "t" in r));
   const nested = $derived(tree.some((r) => r.kids));
   // "Collapse all" while a parent shows its subtasks, else "Expand all".
   const anyOpen = $derived(tree.some((r) => r.kids && !folded.has(r.t.id)));
@@ -144,7 +156,7 @@
   // The drop slots' offsets in the list: the top of each direct child's row, then the end of the last block.
   let edges = $state<number[]>([]);
   function blockEdges(): number[] {
-    const all = rowsEl ? [...rowsEl.querySelectorAll<HTMLElement>(":scope > .row")] : [];
+    const all = rowsEl ? [...rowsEl.querySelectorAll<HTMLElement>(":scope > .row, :scope > .adder")] : [];
     const els = all.filter((el) => el.dataset.depth === "0");
     const last = all.at(-1);
     return els.length === 0 || !last ? [] : [...els.map((el) => el.offsetTop), last.offsetTop + last.offsetHeight];
@@ -179,14 +191,50 @@
     }
   }
 
+  function addInto(id: string) {
+    commitAdding();
+    folded.delete(id);
+    adding = { id, title: "" };
+  }
+  /** Creates what the branch's field holds; false when it was refused (its text stays). */
+  function createAdding(): boolean {
+    if (adding === undefined || commands.run("task.create", { title: adding.title, parentId: adding.id }) !== "ran") return false;
+    adding.title = "";
+    return true;
+  }
+  function commitAdding() {
+    if (adding !== undefined && (adding.title.trim() === "" || createAdding())) adding = undefined;
+  }
+  // A blur a press caused waits until its click is over: a row created under the pointer would move what it is on.
+  let pressed = false;
+  function onAddingBlur() {
+    const from = adding;
+    const commit = () => adding === from && commitAdding();
+    if (!pressed) commit();
+    else addEventListener("pointerup", () => setTimeout(commit), { once: true, capture: true });
+  }
+  const focusField = (el: HTMLInputElement) => el.focus();
+  function onAddingKeydown(e: KeyboardEvent) {
+    if (e.isComposing) return;
+    if (e.key === "Enter") {
+      e.preventDefault();
+      createAdding();
+    } else if (e.key === "Escape") {
+      e.preventDefault();
+      e.stopPropagation();
+      adding = undefined;
+    }
+  }
+
   // After a move the subtask leaves this list: focus goes to its new parent when that is a row
   // here (indent), else to the row now in its place (outdent), else to "Add subtask".
-  async function onRowKeydown(e: KeyboardEvent, t: Task, i: number) {
+  async function onRowKeydown(e: KeyboardEvent, t: Task) {
     if (e.key !== "Tab" || e.altKey || e.ctrlKey || e.metaKey || e.isComposing) return;
     const id = e.shiftKey ? "task.outdent" : "task.indent";
     if (!commands.available(id, { id: t.id })) return;
     e.preventDefault();
     e.stopPropagation();
+    const i = tree.findIndex((r) => r.t.id === t.id);
     if (commands.run(id, { id: t.id }) !== "ran") return;
     await tick();
     // The moved row where it shows now (under a new parent in the tree), else its new parent, else the row in its place.
@@ -197,6 +245,8 @@
     else addField?.focus();
   }
 </script>
+
+<svelte:window onpointerdowncapture={() => (pressed = true)} onpointerupcapture={() => (pressed = false)} onpointercancelcapture={() => (pressed = false)} />
 
 <!-- The heading shows with the first subtask; until then only "Add subtask" does, and the region keeps its name. -->
 <section class="subtasks" aria-labelledby={rows.length > 0 ? headingId : undefined} aria-label={rows.length > 0 ? undefined : "Subtasks"}>
@@ -213,58 +263,89 @@
       {/if}
     </div>
     <ul bind:this={rowsEl} class="rows" class:nested class:dragging={drag.active !== undefined} class:copying={drag.copy} data-surface="editor">
-      {#each tree as { t, depth, kids }, i (t.id)}
-        {@const isDone = isClosed(t)}
-        {@const wontDo = isWontDo(t)}
-        {@const displayTitle = plainTitle(t.title)}
-        {@const name = accessibleName(t)}
-        <li
-          class="row"
-          class:done={isDone}
-          class:wont-do={wontDo}
-          class:picked={picked?.has(t.id)}
-          class:source={!drag.copy && dragged?.id === t.id}
-          data-depth={depth}
-          style:--depth={depth}
-          use:drag.source={{ item: { kind: "task", id: t.id }, enabled: commands.canEdit && depth === 0 }}
-        >
-          {#if kids}
-            <button type="button" class="fold" aria-label={`${folded.has(t.id) ? "Expand" : "Collapse"} ${name}`} aria-expanded={!folded.has(t.id)} onclick={() => fold(t.id)}>
-              <Icon name={folded.has(t.id) ? "chevron-right" : "chevron-down"} size={14} />
-            </button>
-          {:else if nested}
-            <span class="fold-gap" aria-hidden="true"></span>
-          {/if}
-          {#if isNote(t)}
-            <NoteMark />
-          {:else}
-            <Checkbox
-              checked={isDone}
-              mark={wontDo ? "cross" : "check"}
-              label={wontDo ? `Reopen ${name}` : isDone ? `Mark ${name} as not done` : `Complete ${name}`}
-              onchange={() => commands.run("task.toggleDone", { id: t.id })}
-            />
-          {/if}
-          <button
-            bind:this={titles[t.id]}
-            type="button"
-            class="title"
-            data-task-title
-            data-task-id={t.id}
-            data-drag-handle
-            aria-label={displayTitle.trim() === "" ? name : undefined}
-            aria-pressed={picked !== undefined && picked.size > 0 ? picked.has(t.id) : undefined}
-            onclick={(e) => !toggleKey(e) && !e.shiftKey && onnavigate(t.id)}
-            onkeydown={(e) => onRowKeydown(e, t, i)}>{displayTitle}</button
+      {#each shown as r ("t" in r ? r.t.id : `add:${r.into.id}`)}
+        {#if "into" in r}
+          {@const name = accessibleName(r.into)}
+          <li class="adder" data-depth={r.depth} style:--depth={r.depth}>
+            {#if nested}<span class="fold-gap" aria-hidden="true"></span>{/if}
+            {#if adding?.id === r.into.id}
+              <span class="plus"><Icon name="plus" size={14} /></span>
+              <input
+                bind:value={adding.title}
+                class="add-input"
+                use:focusField
+                data-task-title
+                aria-label={`New subtask of ${name}`}
+                placeholder="Add subtask"
+                autocomplete="off"
+                onkeydown={onAddingKeydown}
+                onblur={onAddingBlur}
+              />
+            {:else}
+              <button type="button" class="add-here" aria-label={`Add another subtask to ${name}`} onclick={() => addInto(r.into.id)}>
+                <span class="plus"><Icon name="plus" size={14} /></span>Add subtask
+              </button>
+            {/if}
+          </li>
+        {:else}
+          {@const { t, depth, kids } = r}
+          {@const isDone = isClosed(t)}
+          {@const wontDo = isWontDo(t)}
+          {@const displayTitle = plainTitle(t.title)}
+          {@const name = accessibleName(t)}
+          <li
+            class="row"
+            class:done={isDone}
+            class:wont-do={wontDo}
+            class:picked={picked?.has(t.id)}
+            class:source={!drag.copy && dragged?.id === t.id}
+            data-depth={depth}
+            style:--depth={depth}
+            use:drag.source={{ item: { kind: "task", id: t.id }, enabled: commands.canEdit && depth === 0 }}
           >
-          {#if commands.canEdit}
-            <span class="actions">
-              <IconButton label={`Delete ${name}`} onclick={() => commands.run("task.delete", { id: t.id })}>
-                <Icon name="trash-2" size={14} />
-              </IconButton>
-            </span>
-          {/if}
-        </li>
+            {#if kids}
+              <button type="button" class="fold" aria-label={`${folded.has(t.id) ? "Expand" : "Collapse"} ${name}`} aria-expanded={!folded.has(t.id)} onclick={() => fold(t.id)}>
+                <Icon name={folded.has(t.id) ? "chevron-right" : "chevron-down"} size={14} />
+              </button>
+            {:else if nested}
+              <span class="fold-gap" aria-hidden="true"></span>
+            {/if}
+            {#if isNote(t)}
+              <NoteMark />
+            {:else}
+              <Checkbox
+                checked={isDone}
+                mark={wontDo ? "cross" : "check"}
+                label={wontDo ? `Reopen ${name}` : isDone ? `Mark ${name} as not done` : `Complete ${name}`}
+                onchange={() => commands.run("task.toggleDone", { id: t.id })}
+              />
+            {/if}
+            <button
+              bind:this={titles[t.id]}
+              type="button"
+              class="title"
+              data-task-title
+              data-task-id={t.id}
+              data-drag-handle
+              aria-label={displayTitle.trim() === "" ? name : undefined}
+              aria-pressed={picked !== undefined && picked.size > 0 ? picked.has(t.id) : undefined}
+              onclick={(e) => !toggleKey(e) && !e.shiftKey && onnavigate(t.id)}
+              onkeydown={(e) => onRowKeydown(e, t)}>{displayTitle}</button
+            >
+            {#if commands.canEdit}
+              <span class="actions">
+                {#if canAdd(t)}
+                  <IconButton label={`Add subtask to ${name}`} onclick={() => addInto(t.id)}>
+                    <Icon name="plus" size={14} />
+                  </IconButton>
+                {/if}
+                <IconButton label={`Delete ${name}`} onclick={() => commands.run("task.delete", { id: t.id })}>
+                  <Icon name="trash-2" size={14} />
+                </IconButton>
+              </span>
+            {/if}
+          </li>
+        {/if}
       {/each}
       {#if drag.indicator.kind === "line"}
         <li class="line" style:top="{edges[drag.indicator.beforeRow] ?? 0}px" aria-hidden="true"></li>
@@ -368,7 +449,8 @@
     padding: 0;
     list-style: none;
   }
-  .row {
+  .row,
+  .adder {
     position: relative;
     display: flex;
     align-items: center;
@@ -418,7 +500,7 @@
     }
   }
   /* With parents in the list, the chevron's column sits before every checkbox, pulled into the row's padding. */
-  .rows.nested .row {
+  .rows.nested :is(.row, .adder) {
     padding-left: calc(var(--depth, 0) * 1.5rem);
   }
   /* A selected subtask (⌘ / Shift-click): the quiet selection look of the calendar's set (`Card` `.in-set`, owner
@@ -482,6 +564,51 @@
   .done:hover .title,
   :global(:where(html:not([data-input="pointer"]))) .done:focus-within .title {
     color: var(--secondary-foreground);
+  }
+  /* The end of a branch: the plus under the checkboxes, the words under the titles, quiet until hovered or focused (as
+     the sidebar's "Add task"); it keeps its height, so nothing moves. */
+  .plus {
+    display: inline-flex;
+    flex: none;
+    justify-content: center;
+    width: 1.125rem;
+  }
+  .adder {
+    color: color-mix(in oklch, var(--muted-foreground) 75%, transparent);
+  }
+  .adder .add-input {
+    padding: 0 var(--space-1);
+  }
+  .add-here {
+    display: flex;
+    flex: 1;
+    gap: calc(var(--space-3) + var(--space-1));
+    align-items: center;
+    min-width: 0;
+    height: 100%;
+    padding: 0;
+    border: 0;
+    background: transparent;
+    color: inherit;
+    font: inherit;
+    font-size: var(--text-13);
+    text-align: left;
+    cursor: var(--cursor-hand);
+  }
+  @media (hover: hover) {
+    .add-here {
+      opacity: 0;
+    }
+    .rows:not(.dragging) .add-here:hover,
+    .add-here:focus-visible {
+      opacity: 1;
+    }
+  }
+  @media (hover: hover) and (pointer: fine) {
+    .rows:not(.dragging) .adder:has(.add-here:hover) {
+      background: var(--accent);
+      color: var(--accent-foreground);
+    }
   }
   .add {
     display: flex;
