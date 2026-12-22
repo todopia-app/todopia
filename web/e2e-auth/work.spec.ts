@@ -9,7 +9,8 @@ import {
 // What the everyday actions make the browser do, counted (`test/work.ts`; ceilings in `perf/ceilings.json`, ADR 0089): the
 // elements restyled, laid out, added and removed, the cards and rows touched, the writes. The times are `make perf`'s.
 // The calendar holds 500 timed tasks and 50 repeating series in the week on screen (spec M3a §10.2), one task in eight
-// with a cover; the sidebar 10 000 tasks, a fifth of them in the backlog.
+// with a cover; the sidebar 10 000 tasks, a fifth of them in the backlog. Every test has a page of its own: the counts
+// depend on what the page did before.
 const VIEWPORT = { width: 1440, height: 900 };
 const synced = (page: Page) => expect(page.locator('[data-sync="synced"][data-pending="0"]')).toBeAttached({ timeout: 60_000 });
 
@@ -121,7 +122,7 @@ async function drag(page: Page, start: { x: number; y: number }, dx: number, dy:
   return { moves, drop };
 }
 
-/** Where a press reaches a card with room to drag it: the first such cards in view, by task id. */
+/** Where a press reaches a card with room to drag it: the cards in view by day and hour (the order of the days in the DOM follows the jumps made). */
 const pressable = (page: Page) =>
   ribbon(page).evaluate((el) => {
     const view = el.getBoundingClientRect();
@@ -130,20 +131,19 @@ const pressable = (page: Page) =>
       const [x, y] = [r.right - 8, r.top + r.height / 2];
       const inView = r.left > view.left + 80 && x < view.right - 300 && r.top > view.top + 150 && y < view.bottom - 200;
       return inView && document.elementFromPoint(x, y)?.closest("[data-task-id]") === c ? [{ id: c.dataset.taskId!, x, y }] : [];
-    });
+    }).sort((a, b) => a.x - b.x || a.y - b.y);
   });
 
 test.describe("the calendar, 500 tasks and 50 series in the week", () => {
-  test.describe.configure({ mode: "default" });
   let page: Page;
   let workspaceId: string;
   let week: string;
   let tasks: Array<{ id: string } & TimedSlot>;
 
-  test.beforeAll(async ({ browser }) => {
+  test.beforeEach(async ({ browser }) => {
     ({ page, workspaceId, week, tasks } = await loadedWeek(browser));
   });
-  test.afterAll(() => page.context().close());
+  test.afterEach(() => page.context().close());
 
   const cardAt = (id: string) => calendar(page).locator(".card").filter({ has: page.locator(`button[data-task-id="${id}"]`) });
   const weekShown = () => expect.poll(() => leftDate(page)).toBe(week);
@@ -314,7 +314,6 @@ test.describe("the calendar, 500 tasks and 50 series in the week", () => {
     });
   });
 
-  // Last: it leaves another zoom level behind, and with it other cards in view.
   test("a zoom", async () => {
     await hold(page, "zoom", () => zoom(page));
   });
@@ -337,11 +336,10 @@ test("the calendar with the night hidden: a zoom and a scroll", async ({ browser
 });
 
 test.describe("the sidebar, 10 000 tasks", () => {
-  test.describe.configure({ mode: "default" });
   let page: Page;
   let workspaceId: string;
 
-  test.beforeAll(async ({ browser }) => {
+  test.beforeEach(async ({ browser }) => {
     test.setTimeout(120_000);
     const account = await createAccount();
     workspaceId = account.workspaceId;
@@ -351,7 +349,7 @@ test.describe("the sidebar, 10 000 tasks", () => {
     await expect(sidebar(page).locator("[data-task-id]").first()).toBeVisible();
     await blur(page);
   });
-  test.afterAll(() => page.context().close());
+  test.afterEach(() => page.context().close());
 
   test("the selection, a completion and the backlog", async () => {
     const undo = async () => page.keyboard.press(`${await modKey(page)}+z`);
@@ -416,6 +414,8 @@ test.describe("the sidebar, 10 000 tasks", () => {
     const mod = await modKey(page);
     const palette = page.locator('[data-overlay="palette"]');
     await blur(page);
+    await page.keyboard.press("Escape"); // no selection: its commands would be listed too
+    await expect(selectedRow(page)).toHaveCount(0);
     const open = async () => {
       await page.keyboard.press(`${mod}+k`);
       await expect(palette).toBeVisible();
