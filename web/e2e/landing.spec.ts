@@ -981,6 +981,21 @@ test("the demo settles in the middle of the window when the visitor scrolls to i
   expect(await gone()).toBeGreaterThanOrEqual(y + 290);
 });
 
+test("a page that moves on by another hand while it settles (the scrollbar) is not pulled back to the demo", async ({ page }) => {
+  await page.clock.install();
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await page.goto("/");
+  const y = () => page.evaluate(() => window.scrollY);
+  const go = (sel: string) => page.locator(sel).evaluate((el) => el.scrollIntoView({ block: "center", behavior: "instant" }));
+  await go(".demo");
+  const demo = await y();
+  await expect.poll(async () => (await page.clock.runFor(16), await y()), { intervals: [16] }).not.toBe(demo); // it settles
+  await go("#trust");
+  const trust = await y();
+  await page.clock.runFor(3000);
+  expect(await y()).toBe(trust);
+});
+
 // Owner 2026-12-20: a playing demo looks like a video, so it says it is none, on its edge and at the visitor's pointer.
 test("a playing demo says it can be tried until it is the visitor's; a picked tab says it again", async ({ page }) => {
   await page.setViewportSize({ width: 1440, height: 900 });

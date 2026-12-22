@@ -79,13 +79,16 @@ export function settleOn(place: () => { top: number; bottom: number }, off: () =
     stop();
     gliding = true;
     const end = window.scrollY + way;
+    let at = window.scrollY;
     let last = performance.now();
     let t = 0;
     const step = (now: number) => {
+      if (Math.abs(window.scrollY - at) > 1) return stop(); // moved by another hand (the scrollbar): the page is the visitor's
       t += Math.min(STEP, Math.max(0, (now - last) / 1000));
       last = now;
       const left = leftOf(way, v, t);
       window.scrollTo({ top: Math.abs(left) < 0.5 ? end : end - left, behavior: "instant" });
+      at = window.scrollY;
       if (Math.abs(left) < 0.5) stop();
       else frame = requestAnimationFrame(step);
     };
