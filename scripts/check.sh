@@ -43,7 +43,7 @@ logs=$(mktemp -d "${TMPDIR:-/tmp}/tp-check.XXXXXX")
 
 if [ "$mode" = changed ]; then
 	node web/scripts/affected/select.mjs --out "$logs" ${TP_CHECK_BASE:+--base "$TP_CHECK_BASE"} || exit 2
-	TP_CHECK_ONLY=$(tr '\n' ',' <"$logs/jobs")
+	TP_CHECK_ONLY=$(tr '\n' ',' <"$logs/jobs") || exit 2 # no list is no choice, not an empty one
 	TP_CHECK_ONLY=${TP_CHECK_ONLY%,}
 fi
 
@@ -298,12 +298,13 @@ job go-bins "cd server && go build -o \"$bins/server\" ./cmd/server && go build 
 [ "$mode" = full ] && export TP_IMPORTS_COVERED=1
 cover_pkgs="./internal/imports/... ./internal/api/importapi/..."
 go_test="go test -json $go_p -tags=integration"
+# Every package means run, not remembered: the cache does not see the corpora of proto/testdata, outside the module.
 if [ "$mode" = changed ]; then
 	go_test=$(listed go "$go_test")
 elif [ "${TP_IMPORTS_COVERED:-}" = 1 ]; then
-	go_test+=" \$(go list -tags=integration ./... | grep -vxF \"\$(go list -tags=integration $cover_pkgs)\")"
+	go_test+=" -count=1 \$(go list -tags=integration ./... | grep -vxF \"\$(go list -tags=integration $cover_pkgs)\")"
 else
-	go_test+=" ./..."
+	go_test+=" -count=1 ./..."
 fi
 job go-test "set -o pipefail; cd server && $go_test | node ../web/scripts/test-times.mjs --go"
 # The import packages keep every statement covered (spec 2026-11-22-ticktick-import-design.md §12).
@@ -322,7 +323,8 @@ job web-cover-imports "cd web && TP_IMPORTS_COVERED= pnpm test:coverage"
 job web-build "cd web && pnpm build && pnpm size"
 # A change scans its own commits for secrets; CI scans the history.
 [ "$mode" = changed ] && GITLEAKS_FROM=$(cat "$logs/from") && export GITLEAKS_FROM
-job repo "make proto-lint proto-breaking gitleaks test-scripts"
+job gitleaks "make gitleaks"
+job repo "make proto-lint proto-breaking test-scripts"
 phase "phase 1: static checks, unit and integration tests, build"
 
 export TP_SERVER_BIN="$bins/server"

@@ -31,6 +31,8 @@ const GO_MODULE = "todopia/server";
 
 /** The Go packages a change touches, with those that depend on them. @param {string[]} files @param {GoPackage[]} packages */
 function goAffected(files, packages) {
+  // Go's test cache does not look at files outside the module: a corpus that changed would give the old pass.
+  if (files.some((f) => f.startsWith("proto/testdata/"))) return ["-count=1", "./..."];
   if (files.some((f) => /^server\/(go|tools)\.(mod|sum)$/.test(f) || f.startsWith("proto/"))) return ["./..."];
   const known = new Set(packages.map((p) => p.path));
   const hit = new Set();
@@ -65,7 +67,11 @@ export function select({ base, graph, files, goPackages, e2eMap, specs, caps, ..
   const known = new Set(files);
   const lost = inWeb.filter((f) => !known.has(f) && !graph.has(f) && !/\.(ts|svelte)$/.test(f) && !mappedSpecs(`web/${f}`, e2eMap));
   lost.push(...inWeb.filter((f) => /^[^/]+\.(ts|js|mjs)$/.test(f)));
-  for (const f of new Set(lost)) notes.push(`web/${f}: no import leads from it, so every unit test and the smoke set run`);
+  // Setup files and fakes: a config names them by a string, or a spec starts them, and every test may stand on them. The
+  // sync suite runs whole for its own; the layering guard's fixtures are read by its test alone.
+  const isSetup = (/** @type {string} */ f) => /^(test|e2e|e2e-auth)\//.test(f) && !/^test\/(sync-e2e|fixtures\/layering)/.test(f) && !/\.(test|spec)\.ts$/.test(f);
+  lost.push(...inWeb.filter((f) => isSetup(f) && ![...reach(graph, [f]).keys()].some((r) => /\.(test|spec)\.ts$/.test(r))));
+  for (const f of new Set(lost)) notes.push(`web/${f}: no import leads from it, so every unit test, some component tests and the smoke set run`);
   const steps = reach(graph, inWeb);
   const near = (/** @type {(f: string) => boolean} */ is) => [...steps].filter(([f]) => is(f) && known.has(f)).sort((a, b) => a[1] - b[1]);
 
@@ -74,6 +80,7 @@ export function select({ base, graph, files, goPackages, e2eMap, specs, caps, ..
 
   // A changed test always runs: the cap is for the ones it only reaches.
   const component = near(isBrowserTest);
+  if (component.length === 0 && lost.length > 0) component.push(...files.filter(isBrowserTest).slice(0, caps.browser).map((f) => /** @type {[string, number]} */ ([f, 1])));
   const own = component.filter(([, n]) => n === 0).length;
   const browser = component.slice(0, Math.max(own, caps.browser)).map(([f]) => f);
 
@@ -105,6 +112,7 @@ export function select({ base, graph, files, goPackages, e2eMap, specs, caps, ..
   const jobs = Object.entries({
     gen: proto || changed.some((f) => /^server\/.*(\.sql|sqlc\.yaml)$/.test(f)),
     repo: proto || deploy || under(changed, "scripts/", "selfhost/", "Makefile", ".github/", ".gitleaks", "Dockerfile", "docker-compose"),
+    gitleaks: changed.length > 0,
     "go-lint": go.length > 0,
     "go-test": go.length > 0,
     "go-bins": e2e.length > 0 || sync,
@@ -202,7 +210,7 @@ function describe(s, changed) {
     `make check: ${changed.length} file(s) differ from ${s.base}`,
     ...s.notes.map((n) => `  ${n}`),
     s.jobs.length ? `  jobs: ${s.jobs.join(" ")}` : "  nothing to check",
-    `  tests: ${s.unit.length} unit files, ${s.browser.length} component files, ${s.go.length === 1 && s.go[0] === "./..." ? "all" : s.go.length} Go packages, ${s.e2e.length} scenarios`,
+    `  tests: ${s.unit.length} unit files, ${s.browser.length} component files, ${s.go.at(-1) === "./..." ? "all" : s.go.length} Go packages, ${s.e2e.length} scenarios`,
     ...[...left("component files", s.leftOut.browser), ...left("scenarios", s.leftOut.e2e)].map((l) => `  ${l}`),
   ].join("\n");
 }

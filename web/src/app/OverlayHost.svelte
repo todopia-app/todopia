@@ -71,8 +71,10 @@
   let early = $state("");
   const waiting = $derived(overlay === "palette" && !palette);
   $effect(() => {
+    if (overlay !== "palette") early = ""; // it was for that opening alone
+  });
+  $effect(() => {
     if (!waiting) return;
-    early = "";
     const type = (e: KeyboardEvent) => {
       e.stopImmediatePropagation(); // the shell's shortcuts, on the window too
       if (e.metaKey || e.ctrlKey) return; // the browser's own (reload, a new tab)

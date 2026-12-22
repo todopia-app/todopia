@@ -596,9 +596,10 @@ test("a desktop visitor sees the app's picture until the app is there, never the
 
 test("a phone gets the screenshot first, then the live app under a cover once it is nearly seen", async ({ page }) => {
   await page.setViewportSize({ width: 375, height: 812 });
-  const themeChunks: string[] = [];
+  const others: string[] = [];
+  const season = `/assets/mascot-theme-${seasonOf(new Date())}-`;
   page.on("request", (r) => {
-    if (r.url().includes("/assets/mascot-theme-")) themeChunks.push(r.url());
+    if (r.url().includes("/assets/mascot-theme-") && !r.url().includes(season)) others.push(r.url());
   });
   // The page's own clock has no entries: kept from before it.
   await page.addInitScript(() => Object.assign(window, { entries: performance.getEntriesByType.bind(performance) }));
@@ -615,7 +616,7 @@ test("a phone gets the screenshot first, then the live app under a cover once it
   await expect(mascot).toHaveClass(/is-ready/, { timeout: 10000 });
   await page.clock.runFor(5000); // on a desktop the preload begins after 1.6 s
   await drawn(page, 10);
-  expect(new Set(themeChunks).size).toBeLessThanOrEqual(1);
+  expect(others).toEqual([]);
 
   const overflow = await page.evaluate(() => document.documentElement.scrollWidth - innerWidth);
   expect(overflow).toBe(0);

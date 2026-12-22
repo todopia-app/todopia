@@ -83,11 +83,34 @@ describe("select", () => {
     expect(s.notes.join("\n")).toMatch(/web\/vite\.config\.ts.*smoke/);
   });
 
+  it("a setup file that no import names runs every unit test, some component tests and the smoke set, and it says so", () => {
+    for (const f of ["test/setup-temporal.ts", "e2e-auth/global-setup.ts", "e2e/fixtures/x.json"]) {
+      const s = select({ ...input, files: [...files, f], changed: [`web/${f}`] });
+      expect(s.unit, f).toEqual(["src/g.test.ts"]);
+      expect(s.browser, f).toHaveLength(25);
+      expect(s.e2e, f).toHaveLength(4);
+      expect(s.notes.join("\n"), f).toContain(`web/${f}`);
+    }
+    // One that a test imports is placed by the graph; the layering guard's fixtures are its test's.
+    const placed = select({ ...input, graph: new Map([...graph, ["test/h.ts", new Set(["src/g.test.ts"])]]), files: [...files, "test/h.ts"], changed: ["web/test/h.ts"] });
+    expect(placed.notes).toEqual([]);
+    expect(of("web/test/fixtures/layering/src/index.ts").notes).toEqual([]);
+  });
+
+  it("a shared corpus is outside the Go module, where Go's test cache does not look: its tests run afresh", () => {
+    expect(of("proto/testdata/recurrence/expand.json").go).toEqual(["-count=1", "./..."]);
+    expect(of("proto/todopia/v1/sync.proto").go).toEqual(["./..."]);
+  });
+
+  it("every change has its commits scanned for secrets, a web or a phone one too", () => {
+    for (const f of ["web/src/hop.ts", "server/internal/platform/db/x.go", "apps/ios/x.swift"]) expect(of(f).jobs, f).toContain("gitleaks");
+  });
+
   it("the Caddy test only for deploy/, the phones' gates only by name, nothing for a document", () => {
     expect(of("deploy/Caddyfile").jobs).toEqual(expect.arrayContaining(["repo", "web-build", "test-caddy"]));
     expect(of("web/src/lib/features/goals/G.svelte").jobs).not.toContain("test-caddy");
     expect(of("apps/android/app/x.kt").notes.join()).toMatch(/make check-android/);
-    expect(of("apps/android/app/x.kt").jobs).toEqual([]);
+    expect(of("apps/android/app/x.kt").jobs).toEqual(["gitleaks"]);
     expect(of("docs/x.md", "web/src/lib/features/goals/AGENTS.md").jobs).toEqual([]);
   });
 

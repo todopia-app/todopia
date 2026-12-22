@@ -12,7 +12,8 @@ name contains it. About four minutes for all, one for one. `TP_PERF_RAW=1` print
 - `run.mjs` refuses on battery (exit 3) and while `make check` runs, whose lock it takes. It builds the base in a detached
   worktree under the temporary directory (its own `node_modules` only when the lockfile differs), the change beside it and
   the server from the change, starts a Postgres and runs Playwright with `playwright.config.ts`. It takes everything away
-  again, on Ctrl-C too; what a killed run left, the next one removes (`tp-perf-*`, the label `todopia-perf`).
+  again, on Ctrl-C too (`children.mjs`: the processes first, with all they started, then the container and the worktree; a
+  second Ctrl-C kills at once); what a killed run left, the next one removes (`tp-perf-*`, the label `todopia-perf`).
 - `setup.ts`, `serve.mjs`: one origin for both builds, because the server's origin check allows one; the cookie
   `tp-perf=base|change` picks the build, `/api` and `/sync` go to the one server.
 - `scenarios.ts`: three pages stay open, the base twice and the change, each with an account of its own seeded alike. The

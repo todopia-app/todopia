@@ -31,3 +31,6 @@ with a fixed number. The same functional tests already ran on GitHub for every p
 - A local pass is a strong hint, not a proof: a change can break a test the selection left to GitHub.
 - `web/scripts/affected/e2e-map.mjs` must know every feature directory and every spec; its test fails otherwise.
 - Postgres and SeaweedFS of a run listen on fixed ports (55433, 55434), so Go's test cache works across runs.
+  The cache does not look at files outside the Go module, so a change to `proto/testdata/`, a full run and GitHub run the
+  tests afresh.
+- Every change has its own commits scanned for secrets, GitHub scans the history.

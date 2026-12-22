@@ -36,13 +36,13 @@ test("a first paste while offline is shown at once and uploads when the connecti
   await expect.poll(() => chunksLoaded(page), { timeout: 15_000 }).toEqual({ nodes: true, effects: true });
 
   await page.context().setOffline(true);
+  await page.clock.install(); // before the paste: the upload's timers are on this clock
   await description(editor).click();
   await sendFiles(description(editor), "paste", [{ name: "offline.png", type: "image/png", png: [320, 200] }]);
   const image = images(editor);
   await expect(image).toHaveCount(1);
   await expect(image.locator("img")).toBeVisible();
   await expect(page.getByText("Attachments could not load")).toHaveCount(0);
-  await page.clock.install();
   await page.clock.runFor(10_000);
   expect(await state(image)).not.toBe("ready");
   expect(await storedIds(workspaceId)).toHaveLength(0);

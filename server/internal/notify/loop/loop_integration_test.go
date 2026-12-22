@@ -746,6 +746,13 @@ func TestRunSleepsUntilEachDueRow(t *testing.T) {
 	if err := <-done; err != nil {
 		t.Fatalf("run: %v", err)
 	}
+	// Never early, and late only by what a busy machine takes: the next poll is an hour away.
+	for i, s := range e.fake.all() {
+		due := base.Add(time.Duration(i) * 200 * time.Millisecond)
+		if late := s.At.Sub(due); late < -time.Millisecond || late > 10*time.Second {
+			t.Errorf("row %d sent %s after its time", i, late)
+		}
+	}
 }
 
 // TestDueRowsWork: rows due at once are claimed by the batch, and each costs the same few statements (spec §11.2: 1 000

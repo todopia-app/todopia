@@ -312,6 +312,7 @@ describe("AppMascot", () => {
   it("the mouse 600 ms out of the zone closes it; coming back in time keeps it", async () => {
     await mascot();
     await longPress();
+    vi.setTimerTickMode("manual"); // under load the clock's own pace would add to the 300 ms
     press(window as unknown as Element, 1200, 760, "pointermove");
     await sleep(300);
     press(window as unknown as Element, 100, 100, "pointermove");

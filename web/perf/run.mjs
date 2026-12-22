@@ -1,11 +1,12 @@
 // `make perf [BASE=main] [ONLY=zoom]`: is the change slower or faster than its base? Builds both, opens both in the full
 // Chromium on the GPU and takes their times in turns on this machine (`scenarios.ts`), so heat moves both alike
 // (docs/specs/2026-12-22-fast-tests-design.md §4.5, ADR 0089). By hand, on power, with nothing else running.
-import { execFileSync, spawn, spawnSync } from "node:child_process";
+import { execFileSync, spawnSync } from "node:child_process";
 import { existsSync, mkdtempSync, openSync, readdirSync, readFileSync, rmSync, symlinkSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { dirname, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
+import { children } from "./children.mjs";
 import { judge } from "./verdict.mjs";
 
 const web = resolve(dirname(fileURLToPath(import.meta.url)), "..");
@@ -32,34 +33,16 @@ const locked = spawnSync("perl", ["-MFcntl=:flock", "-e", 'open(my $fh, ">&=", 3
 if (locked.status !== 0) refuse(`another check is running: ${readFileSync(lockFile, "utf8").trim() || lockFile}`);
 writeFileSync(lockFile, `${root} (make perf, pid ${process.pid})\n`);
 
-/** @type {Set<import("node:child_process").ChildProcess>} */
-const running = new Set();
-let stopping = false;
-
-/** Runs a command in a process group of its own: Ctrl-C reaches it through `stop`, once. @param {string} cmd @param {string[]} args @param {{ cwd: string, env?: Record<string, string>, quiet?: boolean }} o */
-function run(cmd, args, { cwd, env, quiet = true }) {
-  return new Promise((done, fail) => {
-    if (stopping) return fail(new Error("stopped"));
-    const child = spawn(cmd, args, { cwd, env: { ...process.env, ...env }, detached: true, stdio: ["ignore", quiet ? "pipe" : "inherit", quiet ? "pipe" : "inherit"] });
-    let out = "";
-    for (const s of [child.stdout, child.stderr]) s?.on("data", (d) => (out += d));
-    running.add(child);
-    child.once("error", fail);
-    child.once("close", (code, signal) => {
-      running.delete(child);
-      if (code === 0) done(undefined);
-      else fail(new Error(stopping ? "stopped" : `${cmd} ${args.join(" ")}: ${signal ?? `exit ${code}`}\n${out.slice(-3000)}`));
-    });
-  });
-}
-
-const stop = () => {
-  if (stopping) return;
-  stopping = true;
+const group = children();
+const { run } = group;
+let interrupted = false;
+const interrupt = () => {
+  if (interrupted) return group.kill("SIGKILL"); // asked twice: at once
+  interrupted = true;
   say("stopping");
-  for (const c of running) c.kill("SIGINT"); // Playwright closes its browsers and the stack; the builds just end
+  void group.stop(); // awaited at the end, below
 };
-for (const s of /** @type {const} */ (["SIGINT", "SIGTERM", "SIGHUP"])) process.on(s, stop);
+for (const s of /** @type {const} */ (["SIGINT", "SIGTERM", "SIGHUP"])) process.on(s, interrupt);
 
 const removeWorktree = (/** @type {string} */ dir) => {
   spawnSync("git", ["worktree", "remove", "--force", join(dir, "base")], { cwd: root });
@@ -96,7 +79,7 @@ try {
   ]);
   // Twice: the image first starts a temporary server.
   for (let i = 0, ok = 0; ok < 2; i++) {
-    if (stopping || i > 120) throw new Error(stopping ? "stopped" : "Postgres did not start");
+    if (interrupted || i > 120) throw new Error(interrupted ? "stopped" : "Postgres did not start");
     ok = spawnSync("docker", ["exec", container, "pg_isready", "-h", "127.0.0.1", "-U", "todopia"]).status === 0 ? ok + 1 : 0;
     await new Promise((r) => setTimeout(r, 250));
   }
@@ -129,9 +112,10 @@ try {
   console.log(table(rows));
   say(`done in ${Math.round((Date.now() - started) / 1000)}s; the main thread's processor time; a verdict needs more than the noise and 10 %, and to come again`);
 } catch (e) {
-  code = stopping ? 130 : 1;
-  if (!stopping) console.error(e instanceof Error ? e.message : e);
+  code = interrupted ? 130 : 1;
+  if (!interrupted) console.error(e instanceof Error ? e.message : e);
 } finally {
+  await group.stop(); // a build that failed leaves the others running
   spawnSync("docker", ["rm", "-f", "-v", container]);
   removeWorktree(tmp);
 }

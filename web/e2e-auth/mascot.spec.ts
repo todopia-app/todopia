@@ -77,6 +77,7 @@ test("a long press lifts the mascot into the big mode; Esc brings it home", asyn
 test("on a phone a touch long press opens a fitted big mode and no context menu", async ({ browser }) => {
   const { page } = await signedInPage(browser, { context: { viewport: { width: 375, height: 667 }, hasTouch: true, isMobile: browser.browserType().name() !== "firefox" } });
   await ready(page);
+  await page.clock.install(); // before the touch: a timer it wrongly starts is on this clock
   const prevented = await stage(page).evaluate(async (el) => {
     const r = el.getBoundingClientRect();
     const at = { bubbles: true, cancelable: true, clientX: r.left + r.width / 2, clientY: r.top + r.height / 2, pointerId: 7, isPrimary: true, pointerType: "touch" };
@@ -93,7 +94,6 @@ test("on a phone a touch long press opens a fitted big mode and no context menu"
   const side = await stage(page).evaluate((el) => parseFloat(el.style.width) / 1.8);
   expect(side).toBeLessThanOrEqual(375 - 48);
   // Nothing leaves on touch: a touch far away does not close it, a tap outside the zone does.
-  await page.clock.install();
   await page.clock.runFor(5000);
   await expect(stage(page)).toHaveClass(/\bopen\b/);
   await page.locator("[data-mascot-scrim]").dispatchEvent("pointerdown", { clientX: 370, clientY: 660, pointerType: "touch" });

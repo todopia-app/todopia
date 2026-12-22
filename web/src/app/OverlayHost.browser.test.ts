@@ -74,6 +74,20 @@ describe("OverlayHost", () => {
     s.screen.unmount();
   });
 
+  it("what was typed while it loaded is gone at the next open", async () => {
+    const s = await setup("palette");
+    await expect.poll(() => loadPalette.mock.calls.length).toBe(1);
+    await userEvent.keyboard("cal");
+    resolveLoad(await actualPalette());
+    const field = page.getByRole("combobox", { name: "Search or run a command" });
+    await expect.element(field).toHaveValue("cal");
+    await s.screen.rerender({ ui: portsAt(null) });
+    await expect.element(field).not.toBeInTheDocument();
+    await s.screen.rerender({ ui: portsAt("palette") });
+    await expect.element(field).toHaveValue("");
+    s.screen.unmount();
+  });
+
   it("Esc closes a palette that has not loaded yet", async () => {
     const s = await setup("palette");
     await expect.poll(() => loadPalette.mock.calls.length).toBe(1);

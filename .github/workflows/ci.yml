@@ -248,9 +248,9 @@ jobs:
         run: |
           case "$BASE" in "" | 0000000000000000000000000000000000000000) BASE=origin/main ;; esac
           git branch -f tp-proto-base "$BASE"
-      - name: scripts/check.sh gen repo
+      - name: scripts/check.sh gen gitleaks repo
         env:
-          TP_CHECK_ONLY: gen,repo
+          TP_CHECK_ONLY: gen,gitleaks,repo
           PROTO_BASE: tp-proto-base
           SHELLCHECK_DOCKER: "1" # the Makefile's pinned shellcheck image, not the runner's version
         run: TMPDIR="$RUNNER_TEMP" scripts/check.sh
