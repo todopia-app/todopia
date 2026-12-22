@@ -5,6 +5,8 @@ export const SPEED = 7.5;
 /** How long the front is, foot to crest. */
 export const FRONT = 28;
 export const PEEL = 280;
+/** How far an open crest leans over its face. */
+export const LEAN = 0.9;
 
 const fract = (v: number) => v - Math.floor(v);
 const sm = (a: number, b: number, v: number) => {
@@ -26,14 +28,19 @@ function smin(a: number, b: number, k: number) {
   const h = Math.max(k - Math.abs(a - b), 0) / k;
   return Math.min(a, b) - h * h * k * 0.25;
 }
+/** How near to the lip's edge, 0 … 1: `lipAt` of the shader. */
+const lipAt = (u: number) => Math.max(0, 1 - Math.abs(u - 0.2) / (u < 0.2 ? 3.8 : 6));
 export function swell(x: number, s: number, t: number) {
   const w = s + SPEED * t;
   const k = Math.floor(w / GAP);
   const u = w - (k + 0.5) * GAP - crest(x, k);
-  const { broken } = breaking(x, k, t);
-  const q = Math.max(0, (u + FRONT) / FRONT);
+  const { broken, lip } = breaking(x, k, t);
+  // Every crest leans forward, an open one too: the water here is the water that would lie a little further back.
+  let from = u;
+  for (let i = 0; i < 4; i++) from = u + LEAN * (1 - lip) * lipAt(from) ** 1.55;
+  const q = Math.max(0, (from + FRONT) / FRONT);
   const front = Math.min(q ** 2.7, 4);
-  const back = 1 - sm(-4, 50, u);
+  const back = 1 - sm(-4, 50, from);
   // The rolling heap of a broken wave: the board rides on the tops of its lumps (they are the shader's).
   const heap = broken * Math.exp(-(((u + 9) / 9) ** 2)) * 2.3;
   return { h: tall(x, k) * (1 - 0.4 * broken) * smin(front, back, 0.16) + heap, u, k, w };
@@ -48,7 +55,7 @@ export function curtain(x: number, k: number, t: number, d: number) {
 }
 
 export const SWELL = /* glsl */ `
-const float GAP = ${GAP.toFixed(1)}, SPEED = ${SPEED.toFixed(1)}, FRONT = ${FRONT.toFixed(1)}, PEEL = ${PEEL.toFixed(1)};
+const float GAP = ${GAP.toFixed(1)}, SPEED = ${SPEED.toFixed(1)}, FRONT = ${FRONT.toFixed(1)}, PEEL = ${PEEL.toFixed(1)}, LEAN = ${LEAN.toFixed(1)};
 float crest(float x, float k) { return 7.0 * sin(x * 0.0125 + k * 1.7) + 2.2 * sin(x * 0.041 + k * 4.1); }
 float tall(float x, float k) { return (14.4 + 2.0 * sin(k * 2.4)) * (0.82 + 0.18 * sin(x * 0.015 + k * 2.3)); }
 float peel(float x, float k) { float way = mod(k, 2.0) < 0.5 ? 1.0 : -1.0; return fract((x * way - 9.0 * uTime) / PEEL + k * 0.377 + 0.55) * PEEL - 90.0 + 5.0 * sin(x * 0.093 + k * 2.1 + uTime * 0.35) + 2.6 * sin(x * 0.23 + k * 5.3 - uTime * 0.5); }

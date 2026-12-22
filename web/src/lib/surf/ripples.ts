@@ -163,3 +163,17 @@ export function computeRipples(): RippleData {
   });
   return { move, slope, heights };
 }
+
+/** The height of one band at a point, as the shader reads it. Only the first two have one. */
+export function heightOf(heights: RippleData["heights"], b: number, x: number, s: number, t: number) {
+  const { size, loop, frames } = BANDS[b]!;
+  const d = heights[b]!;
+  const px = ((x / size) % 1 + 1) % 1 * N - 0.5;
+  const py = ((s / size) % 1 + 1) % 1 * N - 0.5;
+  const pt = ((t / loop) % 1) * frames;
+  const [ix, iy, it] = [Math.floor(px), Math.floor(py), Math.floor(pt)];
+  const [fx, fy, ft] = [px - ix, py - iy, pt - it];
+  const at = (i: number, j: number, n: number) => d[((it + n) % frames) * N * N + ((iy + j + N) % N) * N + ((ix + i + N) % N)]!;
+  const one = (n: number) => (at(0, 0, n) * (1 - fx) + at(1, 0, n) * fx) * (1 - fy) + (at(0, 1, n) * (1 - fx) + at(1, 1, n) * fx) * fy;
+  return one(0) * (1 - ft) + one(1) * ft;
+}

@@ -18,11 +18,15 @@ layer.
   scheme's colours (`isDark`), and so does the picture before it (`poster-dark.webp`, `poster-light.webp`).
 - The waves are the same formulas twice, in numbers (`swell`, `breaking`, `curtain`: what the rider meets) and in GLSL
   (`SWELL`: what is seen). Change both.
+- The board planes (`hull.ts`): it follows the big waves exactly and the long wind waves softly, never the chop, and the
+  shader lays the water under it at the board's own height (`uBoard`), so it neither rattles nor goes under. Physics reads
+  `billow` (big waves only); a take-off comes from a big wave, not from a ripple.
 **The splash:** `app/index.html`'s second inline script paints a thumbnail on the sign-in paths before anything is loaded;
 `public/app/surf/splash.js` shows the picture with its water moving; the first ride begins at that very frame (`MOMENT`), in
 slow motion. After a change to how that moment looks, run `node scripts/surf-poster.mjs <dev server>` (a real GPU) and put
 the script's new sha256 into both Caddyfiles (`src/app/theme-boot.test.ts` says which).
-**Files:** `game.ts` (the ride, the camera, loading) · `swell.ts` `rocks.ts` `trick.ts` (what the rider meets and earns) ·
+**Files:** `game.ts` (the ride, the camera, loading) · `hull.ts` (the board on the water) ·
+`swell.ts` `rocks.ts` `trick.ts` (what the rider meets and earns) ·
 `sea.ts` `ripples.ts` `spectrum.ts` `wake.ts` (the water) · `whitewater.ts` (foam) · `spray.ts` (thrown water: mist, torn
 sheets, single drops that fall) · `sky.ts` · `lens.ts` (blur, glow, drops on the glass) · `rider.ts` (the mascot) · `parts.ts`
 (its legs, springs and board) · `quality.ts` · `gate.ts` · `splash.ts`.

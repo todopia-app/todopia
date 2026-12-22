@@ -28,7 +28,7 @@ void main() {
 }`;
 
 const VERT = /* glsl */ `
-uniform float uTime, uCell; uniform vec2 uSnap; uniform sampler2DArray uMoveA, uMoveB; uniform sampler2D uFoam;
+uniform float uTime, uCell; uniform vec2 uSnap; uniform sampler2DArray uMoveA, uMoveB; uniform sampler2D uFoam; uniform vec4 uBoard;
 varying vec3 vPos; varying vec3 vN; varying vec4 vAt; varying vec3 vWave;
 ${RIPPLES}
 ${SWELL}
@@ -42,13 +42,15 @@ vec3 water(float x, float u, float k, vec2 brk, float s, float chop, float lod) 
   float thin = L * smoothstep(0.0, 0.75, e);
   p.y = mix(p.y, h * 0.97, thin * 0.86);
   p.z += (0.2 - u) * thin * 0.8;
-  p.z -= (REACH * L + 0.9 * (1.0 - L)) * pow(e, 1.55);
+  p.z -= (REACH * L + LEAN * (1.0 - L)) * pow(e, 1.55);
   p.y -= FALL * h * L * L * pow(e, 3.1);
   // Broken: a roller before the crest. Its foam is in whitewater.ts.
   p.y += brk.y * exp(-pow((u + 9.0) / 9.0, 2.0)) * 2.2;
   vec4 a = BANDV0(uMoveA, vec2(x, s), lod), b = BANDV1(uMoveB, vec2(x, s), lod);
   float quiet = chop * (1.0 - 0.9 * thin);
-  p += (vec3(a.x, a.y, a.z) + vec3(b.x, b.y, b.z)) * vec3(0.9, 1.0, 0.9) * quiet;
+  // The board presses the chop flat and carries the water under it at its own height (hull.ts).
+  float under = uBoard.w * (1.0 - smoothstep(1.7, 7.0, distance(vec2(x, s), uBoard.xy)));
+  p += mix((a.xyz + b.xyz) * vec3(0.9, 1.0, 0.9) * quiet, vec3(0.0, uBoard.z, 0.0), under);
   return p;
 }
 void main() {
@@ -202,7 +204,9 @@ export function makeSea(r: THREE.WebGLRenderer, scene: THREE.Scene, sky: THREE.T
   const shared = {
     uTime: { value: 0 }, uSnap: { value: new THREE.Vector2() }, uSky: { value: sky }, uSun: { value: SUN }, uSunCol: { value: new THREE.Color(3.0, 2.42, 1.68) },
     uMoveA: { value: ripples.move[0] }, uMoveB: { value: ripples.move[1] }, uSlopeA: { value: ripples.slope[0] }, uSlopeB: { value: ripples.slope[1] }, uSlopeC: { value: ripples.slope[2] },
-    uFoam: { value: foam.texture }, uWake: wake, uWakeAt: { value: new THREE.Vector3(0, 0, 1) }, uFeet: { value: new THREE.Vector4() }, uHead: { value: new THREE.Vector4() },
+    uFoam: { value: foam.texture }, uWake: wake, uWakeAt: { value: new THREE.Vector3(0, 0, 1) }, uFeet: { value: new THREE.Vector4() },
+    /** x, s, the height of the wind waves under it, how much it lies on the water. */
+    uBoard: { value: new THREE.Vector4() }, uHead: { value: new THREE.Vector4() },
     /** x, z, radius, strength */
     uRocks: { value: Array.from({ length: 8 }, () => new THREE.Vector4()) },
   };

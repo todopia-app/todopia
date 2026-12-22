@@ -1,14 +1,16 @@
 // The wind waves of `ripples.ts` as textures. The shader blends two frames of the
 // loop; the rider reads the same numbers.
 import * as THREE from "three";
-import { BANDS, computeRipples, N, type RippleData } from "./ripples";
+import { BANDS, computeRipples, heightOf, N, type RippleData } from "./ripples";
 
 export interface Ripples {
   /** Per band: displacement x, height, displacement s, folding. */
   move: THREE.DataArrayTexture[];
   /** Per band: slope x, slope s, height, folding. */
   slope: THREE.DataArrayTexture[];
-  /** Height of the two long bands at a point, as the shader's. */
+  /** Height of the longest band at a point, as the shader's. */
+  long(x: number, s: number, t: number): number;
+  /** … of the two long ones. */
   height(x: number, s: number, t: number): number;
 }
 
@@ -32,19 +34,7 @@ export function makeRipples({ move, slope, heights }: RippleData): Ripples {
     x.onUpdate = () => ((x.image as { data: unknown }).data = null);
     return x;
   };
-  const read = (b: number, x: number, s: number, t: number) => {
-    const { size, loop, frames } = BANDS[b]!;
-    const d = heights[b]!;
-    const px = ((x / size) % 1 + 1) % 1 * N - 0.5;
-    const py = ((s / size) % 1 + 1) % 1 * N - 0.5;
-    const pt = ((t / loop) % 1) * frames;
-    const [ix, iy, it] = [Math.floor(px), Math.floor(py), Math.floor(pt)];
-    const [fx, fy, ft] = [px - ix, py - iy, pt - it];
-    const at = (i: number, j: number, n: number) => d[((it + n) % frames) * N * N + ((iy + j + N) % N) * N + ((ix + i + N) % N)]!;
-    const one = (n: number) => (at(0, 0, n) * (1 - fx) + at(1, 0, n) * fx) * (1 - fy) + (at(0, 1, n) * (1 - fx) + at(1, 1, n) * fx) * fy;
-    return one(0) * (1 - ft) + one(1) * ft;
-  };
-  return { move: move.map((d, b) => tex(d, b, 1)), slope: slope.map((d, b) => tex(d, b, 1)), height: (x, s, t) => read(0, x, s, t) + read(1, x, s, t) };
+  return { move: move.map((d, b) => tex(d, b, 1)), slope: slope.map((d, b) => tex(d, b, 1)), long: (x, s, t) => heightOf(heights, 0, x, s, t), height: (x, s, t) => heightOf(heights, 0, x, s, t) + heightOf(heights, 1, x, s, t) };
 }
 
 export const RIPPLES = /* glsl */ `

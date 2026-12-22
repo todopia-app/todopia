@@ -15,7 +15,7 @@ owner asked for something that holds the eye, and chose a surfing game from sket
 - **The picture comes first.** An inline script on the sign-in paths paints a blurred thumbnail with the HTML itself; the
   sharp picture follows with its water moving; the game takes over at that frame. The stylesheets move below it, so they
   hold back only the app. A device that knows its account sees none of it.
-- **The game is lazy** (`surf`, 39.5 KB, and the mascot's three.js), loaded when the page is idle. A machine without a real
+- **The game is lazy** (`surf`, 39.75 KB, and the mascot's three.js), loaded when the page is idle. A machine without a real
   GPU, with reduced motion or data saving keeps the picture. The rest get the quality they can draw.
 - **The rider is todopia's mascot** of `lib/mascot`, glass and all, with legs, in the colours of the scheme; the picture
   before the game comes in both. No instructions on the picture: the mouse steers, and the rest is found by playing.
