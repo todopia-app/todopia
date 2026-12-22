@@ -65,6 +65,7 @@
     activeGoalId,
     goalBar,
     onlistsgone,
+    width,
     mode = "lists",
   }: {
     engine: SyncEngine;
@@ -91,6 +92,8 @@
     goalBar?: { zones: DropZones<{ id: string }>; ondrag: (id: string | undefined) => void };
     /** Called while a list set exists and the list rows are gone (a search, a grouping but List): `app` clears the set. */
     onlistsgone?: () => void;
+    /** The panel's width while it is a column (from `app`, live while its edge is dragged); 320 px without one. */
+    width?: string;
     /** The panel shown (from `app`): the lists, or the backlog (the backlog tasks' tree, A10–A13). */
     mode?: "lists" | "backlog";
   } = $props();
@@ -953,7 +956,7 @@
   }
 </script>
 
-<aside class="sidebar" aria-label={panelName} data-surface="sidebar" {hidden}>
+<aside class="sidebar" aria-label={panelName} data-surface="sidebar" {hidden} style:--sidebar-w={width}>
   {#if backlog}
     <header class="head">
       <h2 class="title">{title}</h2>
@@ -1280,6 +1283,12 @@
 </aside>
 
 <style>
+  /* The panel's width, set on the panel itself (here, the trash's and its placeholder) and not inherited: a drag of the
+     panel's edge changes it every frame, and restyles that one element, not the page (web speed spec §2.1). */
+  @property --sidebar-w {
+    syntax: "*";
+    inherits: false;
+  }
   .sidebar {
     display: flex;
     flex-direction: column;

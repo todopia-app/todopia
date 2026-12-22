@@ -8,7 +8,18 @@
   // shows "Loading…" until it arrives; an open after it renders in the same flush (the module is read
   // from `loadedTrash()` at mount). A failed load shows a message; the next mount (the next open)
   // retries.
-  let { engine, commands, hidden = false }: { engine: SyncEngine; commands: Commands; hidden?: boolean } = $props();
+  let {
+    engine,
+    commands,
+    width,
+    hidden = false,
+  }: {
+    engine: SyncEngine;
+    commands: Commands;
+    /** The panel's width, as the sidebar's (`Sidebar`). */
+    width?: string;
+    hidden?: boolean;
+  } = $props();
 
   let fetched = $state<ReturnType<typeof loadedTrash>>();
   let failed = $state(false);
@@ -45,9 +56,9 @@
 </script>
 
 {#if trash}
-  <trash.Trash bind:this={panel} {engine} {commands} {hidden} />
+  <trash.Trash bind:this={panel} {engine} {commands} {width} {hidden} />
 {:else}
-  <div class="slot" {hidden}>
+  <div class="slot" {hidden} style:--sidebar-w={width}>
     {#if failed}
       <p role="alert">Trash could not load.</p>
     {:else}

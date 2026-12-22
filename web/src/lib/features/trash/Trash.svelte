@@ -12,7 +12,18 @@
   // are a `$derived` of the engine's reactive batch index and the clock read at derive time (A35,
   // no timer): a pending RESTORE or PURGE takes its rows out of the index at once (ADR 0016), so
   // the entry leaves in the same frame. Not a selection surface (A6): no `data-surface`.
-  let { engine, commands, hidden = false }: { engine: SyncEngine; commands: Commands; hidden?: boolean } = $props();
+  let {
+    engine,
+    commands,
+    width,
+    hidden = false,
+  }: {
+    engine: SyncEngine;
+    commands: Commands;
+    /** The panel's width, as the sidebar's (`Sidebar`). */
+    width?: string;
+    hidden?: boolean;
+  } = $props();
 
   const e = untrack(() => engine);
   const entries = $derived(trashEntries(e, Date.now()));
@@ -126,7 +137,7 @@
   </svg>
 {/snippet}
 
-<aside bind:this={root} class="trash" aria-label="Trash" {hidden}>
+<aside bind:this={root} class="trash" aria-label="Trash" {hidden} style:--sidebar-w={width}>
   <header class="head">
     <h2 class="title">Trash</h2>
     <div class="actions">

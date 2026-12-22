@@ -27,7 +27,7 @@
   "x on a series": {"restyled": 32, "laidOut": 51, "elements": 26, "touched": 19, "writes": 3},
   "open the editor": {"restyled": 110, "laidOut": 140, "elements": 95, "touched": 0, "writes": 0},
   "a letter in a 10 KB description": {"restyled": 12, "laidOut": 20, "elements": 0, "touched": 0, "writes": 0},
-  "the sidebar 80 px wider, 10 moves": {"restyled": 180000, "laidOut": 330, "elements": 0, "touched": 0, "writes": 0},
+  "the sidebar 80 px wider, 10 moves": {"restyled": 32000, "laidOut": 330, "elements": 0, "touched": 0, "writes": 0},
   "first paint": {"restyled": 2400, "laidOut": 1650},
   "zoom": {"restyled": 210, "laidOut": 410, "elements": 0, "touched": 0, "writes": 0},
   "a card resized, 40 moves": {"restyled": 36, "laidOut": 200, "elements": 0, "touched": 0, "writes": 0},

@@ -241,7 +241,7 @@
   onDestroy(() => narrowQuery?.removeEventListener("change", onNarrowChange));
 
   // The right panel (lists, backlog, trash) as a wide screen's slot: hidden by the stored flag (a
-  // narrow screen always has its Lists pane), `--sidebar-w` its width. A drag shows its width live
+  // narrow screen always has its Lists pane), `slotWidth` its width (the panel's `--sidebar-w`). A drag shows its width live
   // (`liveWidth`, once a frame) and commits it on release through the command; the CSS keeps the
   // calendar at least 360 px and the panel within 240-560 (the same bounds as the handle's).
   const slotHidden = $derived(!narrow && view.hidden);
@@ -1143,7 +1143,7 @@
 
   {#if engine && commands && zones && runtime}
     {#key commands}
-      <div class="body" class:resizing={liveWidth !== undefined} class:sidebar-hidden={slotHidden} style:--sidebar-w={slotWidth}>
+      <div class="body" class:resizing={liveWidth !== undefined} class:sidebar-hidden={slotHidden}>
         <main class="main" hidden={narrow && pane !== "calendar"}>
           {#snippet mottoCenter(settle: () => void)}
             {#if Motto && showMotto}<Motto bind:this={mottoLine} text={motto} {commands} />{/if}
@@ -1196,6 +1196,7 @@
           {zones}
           search={runtime.search}
           userId={account.account?.userId}
+          width={slotWidth}
           mode={panel.current === "backlog" ? "backlog" : "lists"}
           hidden={(narrow && pane !== "lists") || slotHidden || panel.current === "trash"}
           selectedId={sidebarSelected}
@@ -1207,7 +1208,7 @@
           onlistsgone={selection.clearLists}
         />
         {#if Hosts && panel.current === "trash"}
-          <Hosts.TrashHost bind:this={trashHost} {engine} {commands} hidden={(narrow && pane !== "lists") || slotHidden} />
+          <Hosts.TrashHost bind:this={trashHost} {engine} {commands} width={slotWidth} hidden={(narrow && pane !== "lists") || slotHidden} />
         {/if}
       </div>
       <TaskEditorHost bind:this={editorHost} {engine} {commands} {notifications} folds={headingFolds} attachments={runtime.attachments} notify={ui.notify} {editor} {narrow} {zones} userId={account.account?.userId} picked={editorPicked} onunpick={unpickEditor} />
