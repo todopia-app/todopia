@@ -54,9 +54,10 @@
     top: 0;
     left: 0;
     box-sizing: border-box;
-    border: 1.5px solid color-mix(in oklab, var(--selection-ring) 65%, transparent);
+    /* The quiet selection look of the calendar's set (`Card` `.in-set`): a 1.25 px line at 58% and a 5% wash (owner 2026-12-21). */
+    border: 1.25px solid color-mix(in oklch, var(--selection-ring) 58%, transparent);
     border-radius: min(0.5rem, var(--radius-card));
-    background: color-mix(in oklab, var(--selection-ring) 16%, transparent);
+    background: color-mix(in oklch, var(--selection-ring) 5%, transparent);
   }
   /* The copy badge: `Ghost`'s pill, in the selection's colour. */
   .count {

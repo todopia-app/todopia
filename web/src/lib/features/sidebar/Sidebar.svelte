@@ -1584,10 +1584,16 @@
     text-align: left;
     cursor: var(--cursor-hand);
   }
-  /* "New list" as a list's "Add task" (`AddTaskRow`), in the text colour. */
+  /* "New list" as a list's "Add task" (`AddTaskRow`): the Inbox's neutral ink, its 12% wash on hover. */
   .toggle.new-list {
-    color: color-mix(in oklch, var(--foreground) 70%, transparent);
+    color: var(--pop-neutral-ink);
     font-weight: var(--weight-title);
+  }
+  @media (hover: hover) and (pointer: fine) {
+    .toggle.new-list:hover {
+      background: color-mix(in oklch, var(--pop-neutral-ink) 12%, transparent);
+      color: var(--pop-neutral-ink);
+    }
   }
   .toggle.new-list :global(svg) {
     stroke-width: 2.5;
@@ -1633,24 +1639,25 @@
     background: var(--ring);
     pointer-events: none;
   }
-  /* The free row a line drop opens (ADR 0021): where the item will land, at its indent. */
+  /* The free row a line drop opens (ADR 0021): where the item will land, at its indent; a soft fill, no frame (owner
+     2026-12-21: no dashed lines), the look of a focused text field (`ui/TextInput`). */
   .gap {
     position: absolute;
     top: 0;
     right: 0;
     box-sizing: border-box;
-    border: 1.5px dashed var(--ring);
     border-radius: var(--radius-control);
-    background: color-mix(in oklab, var(--sidebar-accent) 60%, transparent);
+    background: color-mix(in oklch, var(--foreground) 7%, transparent);
     pointer-events: none;
   }
+  /* The quiet selection look of the calendar's set (`Card` `.in-set`): a 1.25 px line at 58% and a 5% wash (owner 2026-12-21). */
   .inside {
     position: absolute;
     right: 0;
     box-sizing: border-box;
+    border: 1.25px solid color-mix(in oklch, var(--selection-ring) 58%, transparent);
     border-radius: var(--radius-control);
-    outline: 2px solid var(--ring);
-    outline-offset: -2px;
+    background: color-mix(in oklch, var(--selection-ring) 5%, transparent);
     pointer-events: none;
   }
   @media (prefers-reduced-motion: reduce) {

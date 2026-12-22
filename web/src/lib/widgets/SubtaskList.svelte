@@ -421,10 +421,12 @@
   .rows.nested .row {
     padding-left: calc(var(--depth, 0) * 1.5rem);
   }
-  /* A selected subtask (⌘ / Shift-click): tinted with the theme's ring colour, so it reads apart from the hover. */
+  /* A selected subtask (⌘ / Shift-click): the quiet selection look of the calendar's set (`Card` `.in-set`, owner
+     2026-12-21), a 1.25 px line at 58% and a 5% wash, so it reads apart from the hover. */
   .row.picked,
   .rows:not(.dragging) .row.picked:hover {
-    background: color-mix(in oklab, var(--ring) 22%, transparent);
+    background: color-mix(in oklch, var(--selection-ring) 5%, transparent);
+    box-shadow: inset 0 0 0 1.25px color-mix(in oklch, var(--selection-ring) 58%, transparent);
   }
   /* Focus looks only while the keyboard drives (`data-input`, `ui/input-modality.ts`): a click or an `Esc` leaves none. */
   .rows:not(.dragging) .row:hover,

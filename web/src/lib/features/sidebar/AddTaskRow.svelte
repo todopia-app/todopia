@@ -11,7 +11,7 @@
   // `name` is the accessible name, from the sidebar ("Add task to Work", in the backlog "Add backlog
   // task to Work", M5a A32); the visible text stays "Add task".
   // In a list it speaks in the list's colour (`--list-ink`, set on the row's slot by the sidebar; UX polish 2026-12-21:
-  // the grey row read as a hint, not a button), the plus a heavier stroke; elsewhere (a priority or tag group) the text colour.
+  // the grey row read as a hint, not a button), the plus a heavier stroke; elsewhere (a priority or tag group) the neutral ink, the Inbox's.
   let {
     group,
     name,
@@ -49,7 +49,7 @@
     border: 0;
     border-radius: var(--radius-control);
     background: transparent;
-    color: var(--list-ink, color-mix(in oklch, var(--foreground) 70%, transparent));
+    color: var(--list-ink, var(--pop-neutral-ink));
     font: inherit;
     font-size: var(--text-12);
     font-weight: var(--weight-title);
@@ -79,7 +79,7 @@
   }
   @media (hover: hover) and (pointer: fine) {
     .add:hover {
-      background: color-mix(in oklch, var(--list-ink, var(--foreground)) 12%, transparent);
+      background: color-mix(in oklch, var(--list-ink, var(--pop-neutral-ink)) 12%, transparent);
     }
   }
   @media (pointer: coarse) {

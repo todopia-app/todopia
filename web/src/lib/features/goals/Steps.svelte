@@ -385,10 +385,12 @@
     background: var(--ring);
     pointer-events: none;
   }
-  /* A sidebar drag that would make steps: the panel rings in the goal's colour. */
+  /* A sidebar drag that would make steps: the panel rings in the goal's colour, quietly as the calendar's set does (a
+     1.25 px line at 58% and a 5% wash, owner 2026-12-21). */
   .panel.taking {
-    outline: 2px solid var(--goal-ink);
-    outline-offset: -2px;
+    outline: 1.25px solid color-mix(in oklch, var(--goal-ink) 58%, transparent);
+    outline-offset: -1.25px;
+    background-color: color-mix(in oklch, var(--goal-ink) 5%, transparent);
   }
   /* "Add a step" and the field it turns into share one row: the plus under the checkboxes, the text under the titles,
      so opening the field moves nothing (the sidebar's inline draft: no box around the typing). */

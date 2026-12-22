@@ -159,8 +159,10 @@
   /* As a list's "Add task" row (AddTaskRow; owner, 2026-12-15: full width, it read apart from the tasks below): muted,
      a plus where a list's task's checkbox starts (widgets/tree-indent `taskIndent(2)`, the sidebar's `--tree-task-base`),
      its pill a `--space-4` before it (`taskInset(2)`), the sidebar's hover tint on a fine pointer. */
+  /* As a list's "Add task" (`AddTaskRow`, owner 2026-12-21): the same pill (it starts 12 px before the plus), the
+     Inbox's neutral ink, its 12% wash on hover. */
   .quiet {
-    --inset: calc(var(--tree-task-base, 34px) - var(--space-4));
+    --inset: calc(var(--tree-task-base, 34px) - var(--space-3));
     display: flex;
     align-items: center;
     gap: var(--space-2);
@@ -168,12 +170,11 @@
     width: calc(100% - var(--inset));
     height: 32px;
     margin-left: var(--inset);
-    padding: 0 var(--space-2) 0 var(--space-4);
+    padding: 0 var(--space-2) 0 var(--space-3);
     border: 0;
     border-radius: var(--radius-control);
     background: transparent;
-    /* As a list's "Add task" (`AddTaskRow`), in the text colour: the goals have no one colour. */
-    color: color-mix(in oklch, var(--foreground) 70%, transparent);
+    color: var(--pop-neutral-ink);
     font: inherit;
     font-size: var(--text-12);
     font-weight: var(--weight-title);
@@ -191,7 +192,7 @@
   }
   @media (hover: hover) and (pointer: fine) {
     .quiet:hover {
-      background: color-mix(in oklch, var(--foreground) 12%, transparent);
+      background: color-mix(in oklch, var(--pop-neutral-ink) 12%, transparent);
     }
   }
   @media (pointer: coarse) {
