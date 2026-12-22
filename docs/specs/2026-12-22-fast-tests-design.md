@@ -1,6 +1,6 @@
 # Fast tests: a 90-second local check, the full suite on GitHub, performance measured by comparison
 
-- **Status:** draft for the owner's approval (2026-12-22).
+- **Status:** approved by the owner (2026-12-22).
 - **Amends:** the foundation spec §11 and §12.1, [ADR 0009](../adr/0009-budgets-measure-production-runtime.md) (what a
   budget asserts; the production runtime stays), [ADR 0066](../adr/0066-hosted-ci-functional-checks.md) (WebKit moves
   to GitHub), `AGENTS.md` → Workflow and Commands. A new ADR (0089; two branches already claim 0088) records it.
@@ -120,8 +120,8 @@ Standard runners are free and unlimited for public repositories, macOS included:
 - The import tests run once, in the coverage job; the ordinary jobs leave those files out.
 - **WebKit component tests** run on `macos-latest` on every push and pull request. They need no server.
 - **WebKit e2e** runs there nightly and on demand before a release. macOS runners have no nested virtualization, so
-  Docker is not expected to work: Postgres and SeaweedFS run natively, given by `TESTDB_URL` and `TESTS3_ENDPOINT`,
-  and the harness learns to call a local `psql`, which it now always runs through Docker.
+  Docker is not expected to work: Postgres and SeaweedFS run natively, given by `TESTDB_URL` and `TESTS3_ENDPOINT`;
+  the test harness already uses a local `psql` when there is one.
 - If the native stack does not hold, WebKit e2e stays a local command, `make check-webkit`, run before a release. The
   spec's other goals do not depend on it.
 - The scenarios that need a GPU are tried on the macOS runner. If WebGL there is software too, they stay in
