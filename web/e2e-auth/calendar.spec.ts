@@ -277,6 +277,7 @@ test("changing the task's date in the popover leaves the popover where it is", a
   await card(page, "Call").getByRole("button", { name: /^Call/ }).click();
   const editor = compactEditor(page);
   await expect(editor.getByRole("textbox", { name: "Task title" })).toHaveValue("Call");
+  await expect(editor.getByRole("textbox", { name: "Description" })).toBeVisible(); // it comes later and gives the popover its height
   const at = await box(editor);
   await setSchedule(page, editor, { preset: "Tomorrow" });
   // The card left today's column (to tomorrow's, or out of the rendered window).
@@ -299,6 +300,7 @@ test("changing the task's time on the same day leaves the popover where it is; t
   await open.click();
   const editor = compactEditor(page);
   await expect(editor.getByRole("textbox", { name: "Task title" })).toHaveValue("Call");
+  await expect(editor.getByRole("textbox", { name: "Description" })).toBeVisible(); // it comes later and gives the popover its height
   const at = await box(editor);
   const before = await box(card(page, "Call"));
   await setSchedule(page, editor, { start: "13:00", end: "14:00" });

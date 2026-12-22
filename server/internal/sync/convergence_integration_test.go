@@ -871,7 +871,7 @@ func TestConvergence(t *testing.T) {
 	defer uuid.SetRand(nil)
 	pool := dbtest.Pool(t)
 	wipe := truncateStmt(t, pool)
-	rapid.Check(t, func(rt *rapid.T) {
+	property := func(rt *rapid.T) {
 		stats.checks++
 		nClients := rapid.IntRange(3, 6).Draw(rt, "clients")
 		nSteps := rapid.IntRange(20, 120).Draw(rt, "steps")
@@ -1076,7 +1076,13 @@ func TestConvergence(t *testing.T) {
 		w.assertInvariants(rt)
 		w.assertAttachments(rt)
 		w.assertConverged(rt)
-	})
+	}
+	rapid.Check(t, property)
+	// A rare event a hundred random checks did not meet is looked for in the next hundreds: its absence says nothing of
+	// the code. A check that fails still ends the run at once.
+	for full := stats.checks >= 100; full && len(missing()) > 0 && stats.checks < 500; {
+		rapid.Check(t, property)
+	}
 	t.Logf("%d checks in %s", stats.checks, time.Since(start).Round(time.Second))
 	t.Logf("acked: %v", stats.acked)
 	t.Logf("rejected: %v", stats.rejected)
@@ -1090,33 +1096,47 @@ func TestConvergence(t *testing.T) {
 		t.Logf("per-check frequency: %-70s %4d/%d (%.1f%%)", k, stats.checkHits[k], stats.checks, 100*float64(stats.checkHits[k])/float64(stats.checks))
 	}
 	t.Logf("max live depth seen: lists=%d tasks=%d", stats.maxDepthLists, stats.maxDepthTasks)
-	if t.Failed() || stats.checks < 100 {
-		return // coverage floors only make sense for a full, passing run
+	for k, n := range stats.rejected {
+		if strings.HasSuffix(k, "/REJECT_CODE_INVALID") {
+			t.Errorf("the generator emitted an invalid shape: %d x %s", n, k)
+		}
 	}
+	if stats.checks < 100 {
+		return // the floors only make sense for a full run
+	}
+	for _, m := range missing() {
+		t.Errorf("coverage: %s", m)
+	}
+}
+
+// missing names what the run has not reached: each kind of write, refusal and race the generator is there to make.
+func missing() []string {
+	var out []string
+	miss := func(format string, args ...any) { out = append(out, fmt.Sprintf(format, args...)) }
 	for _, op := range []string{"CREATE", "UPDATE", "DELETE", "RESTORE", "PURGE"} {
 		for _, k := range []string{"LIST", "TASK", "TAG"} {
 			if stats.acked["OP_"+op+"/ENTITY_KIND_"+k] == 0 {
-				t.Errorf("coverage: no acked %s %s in the whole run", op, k)
+				miss("no acked %s %s in the whole run", op, k)
 			}
 		}
 	}
 	for _, op := range []string{"CREATE", "PURGE"} { // a link is never updated, trashed or restored
 		if stats.acked["OP_"+op+"/ENTITY_KIND_TASK_TAG"] == 0 {
-			t.Errorf("coverage: no acked %s TASK_TAG in the whole run", op)
+			miss("no acked %s TASK_TAG in the whole run", op)
 		}
 	}
 	for _, k := range []string{"OP_CREATE/ENTITY_KIND_GOAL", "OP_UPDATE/ENTITY_KIND_GOAL", "OP_DELETE/ENTITY_KIND_GOAL", "OP_RESTORE/ENTITY_KIND_GOAL",
 		"OP_PURGE/ENTITY_KIND_GOAL", "OP_CREATE/ENTITY_KIND_GOAL_CHECKIN", "OP_UPDATE/ENTITY_KIND_GOAL_CHECKIN", "OP_PURGE/ENTITY_KIND_GOAL_CHECKIN"} {
 		if stats.acked[k] == 0 { // a check-in is never trashed or restored on its own
-			t.Errorf("coverage: no acked %s in the whole run", k)
+			miss("no acked %s in the whole run", k)
 		}
 	}
 	if stats.acked["OP_CREATE/ENTITY_KIND_ATTACHMENT"] == 0 { // a client only CREATEs an attachment
-		t.Errorf("coverage: no acked CREATE ATTACHMENT in the whole run")
+		miss("no acked CREATE ATTACHMENT in the whole run")
 	}
 	// user_settings is created by the server and never trashed: only UPDATE is generated.
 	if stats.acked["OP_UPDATE/ENTITY_KIND_USER_SETTINGS"] == 0 {
-		t.Errorf("coverage: no acked UPDATE USER_SETTINGS in the whole run")
+		miss("no acked UPDATE USER_SETTINGS in the whole run")
 	}
 	for _, k := range []string{hitAttRefFirst, hitAttFlipOn, hitAttFlipOff, hitAttRehomed, hitAttPurged, hitAttPurgeFlip, hitAttReady,
 		hitNoteToTodo, hitNoteCleared, hitCoverCreate, hitCoverSet, hitCoverReplace, hitCoverClear, hitCoverRace, hitCoverNone, hitListCover, hitRepeatSet, hitRepeatNormalized, hitRepeatNested, hitRepeatExdates, hitRepeatPartial, hitRemindersSet, hitRemindersNormalized, hitSettingsSameField, hitSettingsOtherField, hitIdempotentLink, hitIdempotentLater, hitCascade + "ENTITY_KIND_TASK", hitCascade + "ENTITY_KIND_TAG",
@@ -1124,27 +1144,23 @@ func TestConvergence(t *testing.T) {
 		hitBatchPurge + "ENTITY_KIND_LIST", hitBatchPurge + "ENTITY_KIND_TASK", hitBatchPurge + "ENTITY_KIND_TAG", hitBatchPurgeNested, hitBatchPurgeLinks,
 		hitBatchPurge + "ENTITY_KIND_GOAL", hitGoalPurgeLinks, hitGoalPurgeIns, hitGoalSameDay} {
 		if stats.checkHits[k] == 0 {
-			t.Errorf("coverage: no %s in the whole run", k)
-		}
-	}
-	for k, n := range stats.rejected {
-		if strings.HasSuffix(k, "/REJECT_CODE_INVALID") {
-			t.Errorf("the generator emitted an invalid shape: %d x %s", n, k)
+			miss("no %s in the whole run", k)
 		}
 	}
 	for _, k := range []string{"OP_UPDATE/ENTITY_KIND_LIST", "OP_UPDATE/ENTITY_KIND_TASK", "OP_CREATE/ENTITY_KIND_LIST", "OP_CREATE/ENTITY_KIND_TASK"} {
 		if stats.rejected[k+"/REJECT_CODE_DEPTH_EXCEEDED"] == 0 {
-			t.Errorf("coverage: no DEPTH_EXCEEDED for %s", k)
+			miss("no DEPTH_EXCEEDED for %s", k)
 		}
 	}
 	if stats.checkHits["acked re-CREATE after PURGE"] == 0 {
-		t.Errorf("coverage: no acked re-CREATE after PURGE in the whole run")
+		miss("no acked re-CREATE after PURGE in the whole run")
 	}
 	for name, n := range map[string]int{"lost responses": stats.lostResponses, "dedupe hits": stats.dedupeHits, "field conflicts": stats.conflicts} {
 		if n == 0 {
-			t.Errorf("coverage: no %s in the whole run", name)
+			miss("no %s in the whole run", name)
 		}
 	}
+	return out
 }
 
 // ---- effect oracle ----------------------------------------------------------
