@@ -9,7 +9,8 @@ export default defineConfig({
   globalSetup: "./setup.ts",
   outputDir: "../test-results/perf",
   workers: 1,
-  timeout: 180_000,
+  // What differs is measured twice: a branch that moves every scenario takes six minutes, one that moves none under three.
+  timeout: 480_000,
   reporter: "line",
   use: { browserName: "chromium", channel: "chromium", baseURL: AUTH_ORIGIN },
 });
