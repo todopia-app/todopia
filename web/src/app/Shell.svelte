@@ -1452,7 +1452,7 @@
     flex: 1;
     min-width: 0;
     margin: 0 0 var(--space-2) var(--space-2);
-    border: 1px solid var(--theme-sidebar-frame, color-mix(in oklch, var(--sidebar-border) 26%, transparent));
+    /* No line around it (owner 2026-12-22): its darker ground alone sets it off from the frame. */
     border-radius: min(var(--radius-card), 0.875rem);
     overflow: hidden;
     background: var(--background);

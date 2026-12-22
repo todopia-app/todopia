@@ -3,11 +3,11 @@ import "../../ui/tokens.css";
 import { ScheduleKind, TaskStatus } from "../../core/pb/todopia/sync/v1/entities_pb";
 import { page, userEvent } from "vitest/browser";
 import { createRawSnippet } from "svelte";
-import { dateOfEpochDay, formatMonthSpan, formatTime, localeWeekStart } from "../../core/time";
+import { atWallTime, dateOfEpochDay, formatMonthSpan, formatTime, localeWeekStart } from "../../core/time";
 import { weekStartDay } from "../../model/ribbon";
 import { sameSchedule, scheduleOf } from "../../model/schedule";
 import { celebrate, COMPLETE_MS, onDayClosed } from "../../ui";
-import { HEIGHT, WIDTH, indexedEngine, isoOf, mountCalendar, reactiveView, timed, today } from "../../../../test/calendar-harness";
+import { HEIGHT, WIDTH, ZONE, indexedEngine, isoOf, mountCalendar, reactiveView, timed, today } from "../../../../test/calendar-harness";
 import { list, settings, task } from "../../../../test/sync-fixtures";
 import { inkOffset } from "../../../../test/ink";
 import { loadDraft } from "./draft-chunk";
@@ -267,6 +267,36 @@ describe("Calendar", () => {
     await expect.poll(opacity).toBe(0);
     m.commands.run("calendar.today");
     await expect.poll(opacity).toBe(1);
+  });
+
+  it("the current time and the hour it hides cross-fade as today leaves the screen and comes back: neither is taken out of the gutter", async () => {
+    vi.useFakeTimers({ now: atWallTime(dateOfEpochDay(today()), 605, ZONE).epochMilliseconds, toFake: ["Date"], shouldAdvanceTime: true });
+    const m = await mountCalendar(indexedEngine([]), reactiveView({ view: "day" }));
+    unmount = () => (vi.useRealTimers(), m.unmount());
+    await m.untilQuiet();
+    const label = m.el.querySelector<HTMLElement>(".gutter .now.label")!;
+    const ten = [...m.el.querySelectorAll<HTMLElement>(".gutter .hour")].find((h) => h.style.getPropertyValue("--hour") === "10")!;
+    const shown = () => [label, ten].map((el) => Number(getComputedStyle(el).opacity));
+    await expect.poll(shown).toEqual([1, 0]);
+    // Each frame of the way out: the hour only comes once the time is nearly gone, so the two never lie over each other.
+    let between = 0;
+    let overlap = 0;
+    let on = true;
+    const watch = () => {
+      const [l, h] = shown() as [number, number];
+      if ((l > 0 && l < 1) || (h > 0 && h < 1)) between++;
+      overlap = Math.max(overlap, Math.min(l, h));
+      if (on) requestAnimationFrame(watch);
+    };
+    watch();
+    m.commands.run("calendar.next");
+    await expect.poll(shown).toEqual([0, 1]);
+    m.commands.run("calendar.today");
+    await expect.poll(shown).toEqual([1, 0]);
+    on = false;
+    expect(between).toBeGreaterThan(0);
+    expect(overlap).toBeLessThan(0.5);
+    expect([label.isConnected, ten.isConnected]).toEqual([true, true]);
   });
 
   it("the line's dot is whole when today is the first day on screen: the gutter, which lies over the columns, draws it at the same place", async () => {
