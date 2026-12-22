@@ -781,11 +781,12 @@ export const startSurf: StartSurf = (el, hooks) => {
     begin();
     pace = 0.25;
     ready = true;
+    // The first moment is on the canvas before it is shown: a window without the focus stays at it.
     last = performance.now();
+    act(1 / 60, last);
     raf = requestAnimationFrame(frame);
+    if (!document.hasFocus()) sleep();
     hooks.ready(true);
-    // In a window behind another one: one frame, then it waits.
-    if (!document.hasFocus()) requestAnimationFrame(sleep);
   };
   // A part that cannot be made (a lost context, a worker that does not start): the page keeps its picture.
   make().catch((e: unknown) => {
