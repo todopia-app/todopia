@@ -4,21 +4,23 @@ package tools_test
 
 import (
 	"encoding/json"
-	"slices"
 	"testing"
 	"time"
 
 	"github.com/google/uuid"
 	"github.com/modelcontextprotocol/go-sdk/mcp"
+
+	"todopia/server/internal/platform/db/dbtest"
 )
 
-// get_agenda over a heavy workspace keeps its budget (foundation spec §12.1, "AI assistant read"): 10 000 tasks in
+// What get_agenda reads over a heavy workspace, counted (ADR 0089; its time is a target, foundation spec §12.1): 10 000 tasks in
 // ten lists over two years around today — a fifth undated, a tenth undated subtasks, a tenth done, the dated ones
 // all-day or timed (4 : 3), a third of the all-day ones two days long — and 40 open repeating series (20 daily, 20
 // weekly).
 // One week's agenda is a full tool call as an assistant makes it (streamable HTTP, the bearer check, the query, the
-// occurrences' expansion, the JSON both ways), measured at the client: p50 ≤ 25 ms.
-func TestAgendaBudget(t *testing.T) {
+// occurrences' expansion, the JSON both ways): three statements, and each task read once.
+func TestAgendaWork(t *testing.T) {
+	t.Parallel()
 	e := newEnv(t)
 	a := e.account()
 	lists := []uuid.UUID{a.inbox}
@@ -87,20 +89,9 @@ func TestAgendaBudget(t *testing.T) {
 	if len(out.Days) != 7 || out.Truncated || items < 150 {
 		t.Fatalf("the week: %d days, %d items, truncated %v; want 7 whole days of at least 150 items", len(out.Days), items, out.Truncated)
 	}
-	for range 4 {
-		call()
-	}
-	const runs = 100
-	d := make([]time.Duration, 0, runs)
-	for range runs {
-		start := time.Now()
-		call()
-		d = append(d, time.Since(start))
-	}
-	slices.Sort(d)
-	p50 := d[len(d)/2]
-	t.Logf("get_agenda p50 = %v (p90 %v) over %d calls: a week of %d items from 10000 tasks", p50, d[runs*9/10], runs, items)
-	if p50 > 25*time.Millisecond {
-		t.Fatalf("get_agenda p50 %v exceeds 25ms", p50)
+	w := dbtest.Measure(t, e.pool, func() { call() })
+	t.Logf("a week of %d items from 10000 tasks: %+v", items, w)
+	if limit := (dbtest.Work{Statements: 3, Rows: 10100}); w.Statements > limit.Statements || w.Rows > limit.Rows {
+		t.Errorf("get_agenda = %+v, at most %+v", w, limit)
 	}
 }

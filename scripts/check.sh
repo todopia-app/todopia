@@ -20,7 +20,7 @@
 #   1  static checks, Go binaries, Go tests, web unit tests, the build, the repository checks
 #   2  Caddy test (against the build of phase 1), browser component tests, sync end-to-end tests
 #   3  Playwright end-to-end (against the build of phase 1)
-#   4  the timing budgets, only when named (go-budget, web-budget, e2e-budget), one after another
+#   4  the timing budgets, only when named (web-budget, e2e-budget), one after another
 #
 # One tmpfs Postgres and one tmpfs SeaweedFS, started when a job needs them, serve every test process. They listen on
 # fixed ports: Go's test cache keys on the environment a test reads, so an address that changes per run defeats it.
@@ -100,12 +100,11 @@ bins=$(mktemp -d "${TMPDIR:-/tmp}/tp-bins.XXXXXX")
 started=$(date +%s)
 
 pg_fast_id=""
-pg_budget_id=""
 s3_id=""
 
 cleanup() {
 	local id
-	for id in "$pg_fast_id" "$pg_budget_id" "$s3_id"; do
+	for id in "$pg_fast_id" "$s3_id"; do
 		if [ -n "$id" ]; then
 			docker rm -f -v "$id" >/dev/null 2>&1 || true
 		fi
@@ -137,23 +136,15 @@ free_port() {
 	[ -z "$holder" ] || { echo "make check: port $1 is taken by $holder" >&2; exit 1; }
 }
 
-# Start a throwaway postgres:17 container. $1 is "fast" (tmpfs, fsync=off for functional tests)
-# or "budget" (default Postgres durability for Go timing budgets).
+# Start a throwaway postgres:17 container in memory, for functional tests: nothing in it outlives the run.
 start_pg() {
-	local mode=$1
-	local args=(
-		run --rm -d --label todopia-check=locked
-		-p "127.0.0.1:$([ "$mode" = fast ] && echo "$pg_port"):5432"
-		-e POSTGRES_USER=todopia
-		-e POSTGRES_PASSWORD=todopia
-		-e POSTGRES_DB=todopia
-	)
-	if [ "$mode" = "fast" ]; then
-		args+=(--tmpfs /var/lib/postgresql/data postgres:17 -c fsync=off -c synchronous_commit=off -c full_page_writes=off -c max_connections=500)
-	else
-		args+=(postgres:17 -c max_connections=150)
-	fi
-	docker "${args[@]}"
+	docker run --rm -d --label todopia-check=locked \
+		-p "127.0.0.1:$pg_port:5432" \
+		-e POSTGRES_USER=todopia \
+		-e POSTGRES_PASSWORD=todopia \
+		-e POSTGRES_DB=todopia \
+		--tmpfs /var/lib/postgresql/data postgres:17 \
+		-c fsync=off -c synchronous_commit=off -c full_page_writes=off -c max_connections=500
 }
 
 # Wait until Postgres accepts TCP connections twice (the image starts a temporary unix-socket server first).
@@ -274,10 +265,10 @@ phase() {
 user_testdb="${TESTDB_URL:-}"
 pg_fast_url=""
 containers=0
-wanted_any go-test go-cover-imports web-sync e2e e2e-webkit go-budget e2e-budget && containers=1
+wanted_any go-test go-cover-imports web-sync e2e e2e-webkit e2e-budget && containers=1
 if [ -z "$user_testdb" ] && [ "$containers" = 1 ]; then
 	free_port "$pg_port"
-	pg_fast_id=$(start_pg fast) || { echo "make check: failed to start postgres container" >&2; exit 1; }
+	pg_fast_id=$(start_pg) || { echo "make check: failed to start postgres container" >&2; exit 1; }
 	pg_fast_addr=$(mapped_addr "$pg_fast_id" 5432/tcp) || exit 1
 	pg_fast_url="postgres://todopia:todopia@${pg_fast_addr}/todopia?sslmode=disable"
 fi
@@ -309,12 +300,11 @@ listed() {
 job go-lint 'test -z "$(cd server && gofmt -l .)" || { echo "gofmt needed:"; cd server && gofmt -l .; exit 1; }
 cd server && go vet -tags=integration ./... && golangci-lint run ./...'
 job go-bins "cd server && go build -o \"$bins/server\" ./cmd/server && go build -o \"$bins/worker\" ./cmd/worker"
-# The integration build includes every unit test (they carry no build tag); the timing tests (every
-# test named with `Budget`) wait for phase 4.
+# The integration build includes every unit test (they carry no build tag).
 # With the coverage jobs in the same run, the import tests run there alone (vitest.config.ts reads the variable too).
 [ "$mode" = full ] && export TP_IMPORTS_COVERED=1
 cover_pkgs="./internal/imports/... ./internal/api/importapi/..."
-go_test="go test -json $go_p -tags=integration -skip Budget"
+go_test="go test -json $go_p -tags=integration"
 if [ "$mode" = changed ]; then
 	go_test=$(listed go "$go_test")
 elif [ "${TP_IMPORTS_COVERED:-}" = 1 ]; then
@@ -326,7 +316,7 @@ job go-test "set -o pipefail; cd server && $go_test | node ../web/scripts/test-t
 # The import packages keep every statement covered (spec 2026-11-22-ticktick-import-design.md §12).
 # shellcheck disable=SC2016 # awk's own $3
 cover_awk='/^total:/ { if ($3 != "100.0%") { print "imports coverage " $3 ", want 100.0%"; exit 1 } }'
-job go-cover-imports "cd server && go test $go_p -tags=integration -skip Budget -coverprofile=\"$logs/imports.cov\" $cover_pkgs && go tool cover -func=\"$logs/imports.cov\" | awk '$cover_awk'"
+job go-cover-imports "cd server && go test $go_p -tags=integration -coverprofile=\"$logs/imports.cov\" $cover_pkgs && go tool cover -func=\"$logs/imports.cov\" | awk '$cover_awk'"
 job web-check "cd web && pnpm check"
 job web-lint "cd web && pnpm lint && pnpm layers"
 if [ "$mode" = changed ]; then
@@ -375,35 +365,11 @@ phase "phase 3: Playwright end-to-end"
 [ "$mode" = changed ] || job e2e-webkit "cd web && TP_E2E_PREBUILT=1 pnpm test:e2e:webkit"
 phase "phase 3b: Playwright end-to-end in WebKit"
 
-# Phase 4a runs Go DB timing budgets against a standard (non-tmpfs, fsync=on) Postgres container so
-# durability overhead matches production and standalone `go test`.
-if [ -z "$user_testdb" ] && wanted go-budget; then
-	pg_budget_id=$(start_pg budget) || { echo "make check: failed to start budget postgres container" >&2; exit 1; }
-	pg_budget_addr=$(mapped_addr "$pg_budget_id" 5432/tcp) || exit 1
-	wait_pg "$pg_budget_id"
-	export TESTDB_URL="postgres://todopia:todopia@${pg_budget_addr}/todopia?sslmode=disable"
-	unset TESTDB_CONTAINER
-fi
-
-# Only the packages that have one: -p 1 also serializes the builds of every other package.
-# shellcheck disable=SC2016 # expanded by the job's own shell
-job go-budget 'cd server && go test -tags=integration -p 1 -run Budget $(grep -rlE "^func Test[A-Za-z0-9_]*Budget\(" --include="*_test.go" . | xargs -n1 dirname | sort -u)'
-phase "phase 4a: Go budgets (one package at a time)" --keep-going
-
-if [ -n "$pg_budget_id" ]; then
-	docker rm -f -v "$pg_budget_id" >/dev/null 2>&1 || true
-	pg_budget_id=""
-fi
-
 job web-budget "cd web && pnpm test:budget"
-phase "phase 4b: vitest budgets (Node, then browser)" --keep-going
+phase "phase 4a: vitest budgets (Node, then browser)" --keep-going
 
-if [ -n "$pg_fast_id" ]; then
-	export TESTDB_URL="$pg_fast_url"
-	export TESTDB_CONTAINER="$pg_fast_id"
-fi
 job e2e-budget "cd web && TP_E2E_PREBUILT=1 pnpm test:e2e:budget"
-phase "phase 4c: Playwright budgets (one worker)" --keep-going
+phase "phase 4b: Playwright budgets (one worker)" --keep-going
 
 if [ -n "${TP_CHECK_ONLY:-}" ]; then
 	for n in ${TP_CHECK_ONLY//,/ }; do

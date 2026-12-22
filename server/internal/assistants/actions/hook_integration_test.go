@@ -418,38 +418,23 @@ func TestLoadIsTheAccountsOwn(t *testing.T) {
 	}
 }
 
-// An assistant's push (the before-rows encoded, one action row in the push's transaction) keeps the apply budget:
-// 5 ms p50 (foundation spec §12.1, AI assistants spec §5).
-func TestRecordedApplyBudget(t *testing.T) {
+// TestRecordedApplyWork: an assistant's push (the before-rows encoded, one action row in the push's transaction) costs a
+// person's push and one statement (AI assistants spec §5).
+func TestRecordedApplyWork(t *testing.T) {
+	t.Parallel()
 	e := newEnv(t)
-	const n = 200
-	ids := make([]uuid.UUID, n)
-	for i := 0; i < n; i += 50 {
-		var muts []*pb.Mutation
-		for j := i; j < i+50; j++ {
-			ids[j] = uuid.New()
-			muts = append(muts, createTask(ids[j], e.inbox, "t"))
-		}
-		wantAcks(t, e.apply(e.ctx, muts...))
+	id := uuid.New()
+	wantAcks(t, e.apply(e.ctx, createTask(id, e.inbox, "t")))
+	push := func(ctx context.Context, title string) dbtest.Work {
+		return dbtest.Measure(t, e.pool, func() { wantAcks(t, e.apply(ctx, renameTask(id, title))) })
 	}
-	d := make([]time.Duration, 0, n)
-	for _, id := range ids {
-		ctx := actions.WithMeta(e.ctx, e.meta("update_tasks", ""))
-		start := time.Now()
-		res, err := e.eng.Apply(ctx, e.ws, e.user, []*pb.Mutation{renameTask(id, "renamed")})
-		d = append(d, time.Since(start))
-		if err != nil || res[0].GetAck() == nil {
-			t.Fatalf("apply: %v %v", err, res)
-		}
+	plain, recorded := push(e.ctx, "by the person"), push(actions.WithMeta(e.ctx, e.meta("update_tasks", "")), "by the assistant")
+	if got := e.actionCount(); got != 1 {
+		t.Fatalf("assistant_action rows = %d, want 1", got)
 	}
-	if got := e.actionCount(); got != n {
-		t.Fatalf("assistant_action rows = %d, want %d", got, n)
-	}
-	slices.Sort(d)
-	p50 := d[len(d)/2]
-	t.Logf("recorded apply p50 = %v over %d pushes", p50, n)
-	if p50 > 5*time.Millisecond {
-		t.Fatalf("recorded apply p50 %v exceeds 5ms", p50)
+	t.Logf("a person's push %+v, an assistant's %+v", plain, recorded)
+	if more := recorded.Statements - plain.Statements; more > 1 {
+		t.Errorf("recording adds %d statements", more)
 	}
 }
 

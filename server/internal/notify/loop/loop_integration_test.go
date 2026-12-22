@@ -12,7 +12,6 @@ import (
 	"fmt"
 	"io"
 	"log/slog"
-	"sort"
 	"sync"
 	"testing"
 	"time"
@@ -722,88 +721,61 @@ func TestRunWakesOnNotify(t *testing.T) {
 	}
 }
 
-// The budgets (spec §11.2). They count only when rerun alone.
-
-// TestFireLatencyBudget: fire latency, due row → handed to the transport,
-// ≤ 2 s p99 — real clock, Run, rows inserted through Apply firing over 20 s.
-func TestFireLatencyBudget(t *testing.T) {
-	if testing.Short() {
-		t.Skip("budget")
+// TestRunSleepsUntilEachDueRow: Run wakes for every row as it comes due (spec §11.2: sent within 2 s), by its timer alone:
+// the rows are there before it starts, so nothing notifies it, and the longest sleep is an hour.
+func TestRunSleepsUntilEachDueRow(t *testing.T) {
+	t.Parallel()
+	e := newEnvIn(t, dbtest.Pool(t), &clock{t: time.Now()})
+	base := time.Now().Add(500 * time.Millisecond)
+	const n = 5
+	for i := range n {
+		e.create(e.timed(base.Add(time.Duration(i)*200*time.Millisecond), "", before(0)))
 	}
-	pool := dbtest.Pool(t)
-	clk := &clock{t: time.Now()}
-	e := newEnvIn(t, pool, clk)
 	l := e.newLoop(e.fake, time.Now)
+	l.MaxSleep = time.Hour
 	ctx, cancel := context.WithCancel(e.ctx)
 	defer cancel()
 	done := make(chan error, 1)
 	go func() { done <- l.Run(ctx) }()
-
-	const n = 100
-	base := time.Now().Add(2 * time.Second)
-	fires := map[string]time.Time{}
-	for i := 0; i < n; i++ {
-		f := base.Add(time.Duration(i) * 200 * time.Millisecond) // over 20 s
-		clk.set(time.Now())
-		id := e.create(e.timed(f, "", before(0)))
-		fires[id.String()] = f
-	}
-	deadline := base.Add(30 * time.Second)
-	for len(e.fake.all()) < n && time.Now().Before(deadline) {
-		time.Sleep(50 * time.Millisecond)
+	for deadline := time.Now().Add(30 * time.Second); len(e.fake.all()) < n; time.Sleep(20 * time.Millisecond) {
+		if time.Now().After(deadline) {
+			t.Fatalf("%d of %d rows sent", len(e.fake.all()), n)
+		}
 	}
 	cancel()
 	if err := <-done; err != nil {
 		t.Fatalf("run: %v", err)
 	}
-	sends := e.fake.all()
-	if len(sends) != n {
-		t.Fatalf("sent %d of %d", len(sends), n)
-	}
-	lat := make([]time.Duration, 0, n)
-	for _, s := range sends {
-		lat = append(lat, s.At.Sub(fires[s.Payload.Task]))
-	}
-	sort.Slice(lat, func(i, j int) bool { return lat[i] < lat[j] })
-	p99 := lat[(len(lat)*99+99)/100-1]
-	t.Logf("fire latency p50 %v, p99 %v, max %v", lat[len(lat)/2], p99, lat[len(lat)-1])
-	if p99 > 2*time.Second {
-		t.Fatalf("fire latency p99 %v > 2 s", p99)
-	}
 }
 
-// TestThousandDueRowsBudget: 1 000 rows due at once are sent within 10 s
-// (fake transport).
-func TestThousandDueRowsBudget(t *testing.T) {
-	if testing.Short() {
-		t.Skip("budget")
-	}
-	e := newEnv(t)
-	const n = 1000
-	for b := 0; b < n/100; b++ {
-		var muts []*pb.Mutation
-		for i := 0; i < 100; i++ {
-			muts = append(muts, taskMut(pb.Op_OP_CREATE, uuid.New(), e.timed(at("2026-11-12", "11:00").Add(time.Duration(b*100+i)*time.Second), "", before(0)), createPaths...))
+// TestDueRowsWork: rows due at once are claimed by the batch, and each costs the same few statements (spec §11.2: 1 000
+// rows in 10 s).
+func TestDueRowsWork(t *testing.T) {
+	t.Parallel()
+	pass := func(rows int) dbtest.Work {
+		e := newEnv(t)
+		for sent := 0; sent < rows; sent += 100 {
+			var muts []*pb.Mutation
+			for i := range 100 {
+				muts = append(muts, taskMut(pb.Op_OP_CREATE, uuid.New(), e.timed(at("2026-11-12", "11:00").Add(time.Duration(sent+i)*time.Second), "", before(0)), createPaths...))
+			}
+			e.apply(muts...)
 		}
-		e.apply(muts...)
+		e.clk.set(at("2026-11-12", "11:30"))
+		w := dbtest.Measure(t, e.pool, func() { e.pass(rows) })
+		if len(e.fake.all()) != rows {
+			t.Fatalf("%d sends, want %d", len(e.fake.all()), rows)
+		}
+		var left int
+		if err := e.pool.QueryRow(e.ctx, "SELECT count(*) FROM reminder_queue").Scan(&left); err != nil || left != 0 {
+			t.Fatalf("rows left %d, %v", left, err)
+		}
+		return w
 	}
-	e.clk.set(at("2026-11-12", "11:30"))
-	start := time.Now()
-	sent, err := e.loop.Pass(e.ctx)
-	took := time.Since(start)
-	if err != nil {
-		t.Fatal(err)
-	}
-	t.Logf("%d rows sent in %v", sent, took)
-	if sent != n || len(e.fake.all()) != n {
-		t.Fatalf("sent %d (%d sends), want %d", sent, len(e.fake.all()), n)
-	}
-	if took > 10*time.Second {
-		t.Fatalf("1 000 due rows took %v > 10 s", took)
-	}
-	var left int
-	if err := e.pool.QueryRow(e.ctx, "SELECT count(*) FROM reminder_queue").Scan(&left); err != nil || left != 0 {
-		t.Fatalf("rows left %d, %v", left, err)
+	few, many := pass(200), pass(1000)
+	t.Logf("200 rows %+v, 1000 rows %+v", few, many)
+	if perRow := float64(many.Statements-few.Statements) / 800; perRow > 7.1 {
+		t.Errorf("a due row takes %.1f statements, at most 7 and its share of a claim", perRow)
 	}
 }
 

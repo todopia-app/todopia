@@ -173,7 +173,6 @@
   - A restore step has no `Before` and no batch: the engine loads no pre-image for a restore and the restored rows'
     trash fields are cleared, so its inverse trashes the root into a new batch.
   - `cmd/worker` does not register the hook: its writes (the trash purge) carry no `Meta`.
-  - Budget: an assistant's one-mutation push, recorded, stays within the 5 ms p50 apply budget
-    (`TestRecordedApplyBudget`; 0.62 ms measured 2026-12-13 against the engine's 0.52 ms).
+  - Recording adds one statement to a push (`TestRecordedApplyWork`).
   - Kept 30 days (spec §4, `Window`: an older action is refused `ErrTooOld`) — pruning by `worker prune` is not wired
     yet — and deleted with the account (cascade from `app_user` and `workspace`).

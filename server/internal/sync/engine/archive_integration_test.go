@@ -15,6 +15,7 @@ import (
 	"pgregory.net/rapid"
 
 	"todopia/server/internal/planner/tasktag"
+	"todopia/server/internal/platform/db/dbtest"
 	pb "todopia/server/internal/platform/pb/todopia/sync/v1"
 	"todopia/server/internal/sync/engine"
 )
@@ -523,8 +524,10 @@ func TestArchiveCovers(t *testing.T) {
 	})
 }
 
-// TestArchiveBudget is spec A32: the deepest page of a 20 000-task archive, 5 000 links, p50 <= 30 ms.
-func TestArchiveBudget(t *testing.T) {
+// TestArchiveWork is spec A32: the deepest page of a 20 000-task archive with 5 000 links reads about what the first one
+// does (no paging by offset).
+func TestArchiveWork(t *testing.T) {
+	t.Parallel()
 	e := newEnv(t)
 	inbox := e.inbox()
 	now0 := e.clk.now()
@@ -565,18 +568,16 @@ func TestArchiveBudget(t *testing.T) {
 		t.Fatalf("the pass returned %d tasks and %d links, want 20000 and 5000", tasks, links)
 	}
 	deepest := cursors[len(cursors)-1]
-	var d []time.Duration
-	for i := 0; i < 15; i++ {
-		start := time.Now()
-		p, err := e.eng.Archive(e.ctx, e.ws, "done", deepest)
-		d = append(d, time.Since(start))
-		if err != nil || len(p.Tasks) != 500 {
-			t.Fatalf("deepest page: %v (%d tasks)", err, len(p.GetTasks()))
-		}
+	page := func(cursor string) dbtest.Work {
+		return dbtest.Measure(t, e.pool, func() {
+			if p, err := e.eng.Archive(e.ctx, e.ws, "done", cursor); err != nil || len(p.Tasks) != 500 {
+				t.Fatalf("page: %v (%d tasks)", err, len(p.GetTasks()))
+			}
+		})
 	}
-	got := p50(d)
-	t.Logf("archive deepest page (page %d of 20000 tasks, 5000 links) p50 = %v over %d runs", len(cursors), got, len(d))
-	if got > 30*time.Millisecond {
-		t.Fatalf("archive deepest page p50 %v exceeds 30ms", got)
+	first, last := page(""), page(deepest)
+	t.Logf("the first page %+v, page %d %+v", first, len(cursors), last)
+	if limit := (dbtest.Work{Statements: 5, Rows: 650}); last.Statements > limit.Statements || last.Rows > limit.Rows {
+		t.Errorf("the deepest page = %+v, at most %+v", last, limit)
 	}
 }

@@ -65,9 +65,8 @@
     earliest day the cap is known to fall in so far) and only the days listed are built (`window.agenda`), so a year of
     long tasks never builds the days it leaves out (`TestAgendaBuildsOnlyWhatItLists`: 300 year-long tasks and 50 daily
     series, under 1 MB; the answer is the whole build's cut to the cap, `TestAgendaCountsBeforeItBuilds`). Trashed tasks never appear
-    (`TestTrashedTasksNotInAgendaOrFind`). Budget (foundation spec §12.1): a week over a 10 000-task workspace, the
-    whole call at the client, ≤ 25 ms p50 (`TestAgendaBudget`, `budget_integration_test.go`, run by `make check`'s
-    `go-budget`; 10–11 ms measured 2026-12-14, 249 items; 10.4 ms with the counting pass).
+    (`TestTrashedTasksNotInAgendaOrFind`). A week over a 10 000-task workspace is
+    three statements that read each task once (`TestAgendaWork`; the target is 25 ms, foundation spec §12.1).
   - `find_tasks` (`find.go`, read): `{text?, list?, tag?, status?, priority?, scheduled?, from?, to?, page?, limit?,
     zone?}`, each filter applied when given (`AssistantFindTasks`): `text` (trimmed, at most 200 characters) in the
     title or the description, any case, `%` `_` `\` taken literally (escaped into the `ILIKE` pattern); `list` / `tag`

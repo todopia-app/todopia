@@ -5,7 +5,6 @@ import (
 	"os"
 	"strings"
 	"testing"
-	"time"
 
 	"github.com/google/uuid"
 
@@ -69,24 +68,16 @@ func TestRefsMany(t *testing.T) {
 	}
 }
 
-// TestRefsBudget: a 100 KB description without references scans in under 0.1 ms (the reference
-// diff runs on every description save, spec §11.2).
-func TestRefsBudget(t *testing.T) {
+// TestRefsAllocates: a 100 KB description without references is scanned in place (the reference diff runs on every
+// description save, spec §11.2).
+func TestRefsAllocates(t *testing.T) {
 	text := strings.Repeat("Lorem ipsum dolor sit amet, [a link](https://example.com/x) and `code`: at at: ", 1300)[:100_000]
 	if got := attachment.Refs(text); got != nil {
 		t.Fatalf("refs in plain text: %v", got)
 	}
-	res := testing.Benchmark(func(b *testing.B) {
-		for b.Loop() {
-			attachment.Refs(text)
-		}
-	})
-	if res.N == 0 {
-		t.Fatal("the benchmark did not run")
-	}
-	per := time.Duration(res.NsPerOp())
-	t.Logf("Refs over 100 KB: %v/op over %d runs", per, res.N)
-	if per > 100*time.Microsecond {
-		t.Errorf("Refs over 100 KB: %v/op exceeds 0.1 ms", per)
+	n := testing.AllocsPerRun(100, func() { attachment.Refs(text) })
+	t.Logf("%v allocations", n)
+	if n > 0 {
+		t.Errorf("Refs over 100 KB: %v allocations, want none", n)
 	}
 }

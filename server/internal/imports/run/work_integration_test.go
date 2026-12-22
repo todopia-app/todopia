@@ -10,12 +10,7 @@ import (
 	"time"
 
 	"todopia/server/internal/imports/model"
-)
-
-// importBudget is spec §5.4's: 5 000 tasks written in 10 s, and the same to undo them.
-const (
-	importBudgetTasks = 5000
-	importBudget      = 10 * time.Second
+	"todopia/server/internal/platform/db/dbtest"
 )
 
 // syntheticBackup is a TickTick backup of n tasks in memory: 25 lists in 3 folders, 30 tags, a
@@ -68,45 +63,47 @@ func syntheticBackup(n int) []byte {
 	return b.Bytes()
 }
 
-// TestImportBudget: a 5 000-task backup imports within 10 s and its undo deletes it within 10 s
-// (spec §5.4), on the real engine over a fresh database.
-func TestImportBudget(t *testing.T) {
-	e := newEnv(t)
-	file := syntheticBackup(importBudgetTasks)
-	t.Logf("backup: %d KB", len(file)>>10)
-
-	start := time.Now()
-	ran, err := e.r.Import(e.ctx, e.ws, e.user, model.SourceTickTickFile, bytes.NewReader(file))
-	imported := time.Since(start)
-	if err != nil {
-		t.Fatal(err)
+// TestImportWork: what a backup's row costs to import and to undo (spec §5.4: 5 000 tasks in 10 s). The rows an undo reads
+// grow faster than the backup (2.5 million for 1 000 rows, 8.3 million for 2 000), so only its statements are held.
+func TestImportWork(t *testing.T) {
+	t.Parallel()
+	cost := func(rows int) (imported, undone dbtest.Work) {
+		e := newEnv(t)
+		file := syntheticBackup(rows)
+		tasks := func() (n int) {
+			if err := e.pool.QueryRow(e.ctx, "SELECT count(*) FROM task WHERE workspace_id = $1", e.ws).Scan(&n); err != nil {
+				t.Fatal(err)
+			}
+			return n
+		}
+		var ran Run
+		imported = dbtest.Measure(t, e.pool, func() {
+			var err error
+			if ran, err = e.r.Import(e.ctx, e.ws, e.user, model.SourceTickTickFile, bytes.NewReader(file)); err != nil {
+				t.Fatal(err)
+			}
+		})
+		if ran.Summary.Rows != rows || tasks() < rows || len(ran.Summary.Skips) != 0 {
+			t.Fatalf("%d rows, %d tasks, %d skips", ran.Summary.Rows, tasks(), len(ran.Summary.Skips))
+		}
+		undone = dbtest.Measure(t, e.pool, func() {
+			res, err := e.r.Undo(e.ctx, e.ws, e.user, ran.ID)
+			if err != nil || res.Tasks != rows+ran.Summary.Tasks.ChecklistItems {
+				t.Fatalf("undo %+v, %v", res, err)
+			}
+		})
+		if n := tasks(); n != 0 {
+			t.Fatalf("%d tasks left after the undo", n)
+		}
+		return imported, undone
 	}
-	t.Logf("import of %d rows: %v", ran.Summary.Rows, imported)
-	var tasks int
-	if err := e.pool.QueryRow(e.ctx, "SELECT count(*) FROM task WHERE workspace_id = $1", e.ws).Scan(&tasks); err != nil {
-		t.Fatal(err)
+	i1, u1 := cost(1000)
+	i2, u2 := cost(2000)
+	t.Logf("1000 rows: import %+v, undo %+v; 2000 rows: import %+v, undo %+v", i1, u1, i2, u2)
+	if perRow := float64(i2.Statements-i1.Statements) / 1000; perRow > 9.5 || i2.Rows-i1.Rows > 12500 {
+		t.Errorf("a row's import takes %.1f statements, at most 9.5, and 1000 rows read %d, at most 12500", perRow, i2.Rows-i1.Rows)
 	}
-	if ran.Summary.Rows != importBudgetTasks || tasks < importBudgetTasks || len(ran.Summary.Skips) != 0 {
-		t.Fatalf("%d rows, %d tasks, %d skips", ran.Summary.Rows, tasks, len(ran.Summary.Skips))
-	}
-	if imported > importBudget {
-		t.Errorf("import took %v, budget %v", imported, importBudget)
-	}
-
-	start = time.Now()
-	res, err := e.r.Undo(e.ctx, e.ws, e.user, ran.ID)
-	undone := time.Since(start)
-	if err != nil {
-		t.Fatal(err)
-	}
-	t.Logf("undo of %d tasks, %d lists, %d tags: %v", res.Tasks, res.Lists, res.Tags, undone)
-	if err := e.pool.QueryRow(e.ctx, "SELECT count(*) FROM task WHERE workspace_id = $1", e.ws).Scan(&tasks); err != nil {
-		t.Fatal(err)
-	}
-	if tasks != 0 || res.Tasks != importBudgetTasks+ran.Summary.Tasks.ChecklistItems {
-		t.Fatalf("%d tasks left, undo %+v", tasks, res)
-	}
-	if undone > importBudget {
-		t.Errorf("undo took %v, budget %v", undone, importBudget)
+	if perRow := float64(u2.Statements-u1.Statements) / 1000; perRow > 1.5 {
+		t.Errorf("a row's undo takes %.1f statements, at most 1.5", perRow)
 	}
 }

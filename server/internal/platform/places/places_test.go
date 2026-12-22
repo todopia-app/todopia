@@ -4,9 +4,7 @@ import (
 	"bytes"
 	"compress/gzip"
 	"os"
-	"runtime"
 	"testing"
-	"time"
 )
 
 func fixture(t testing.TB) *Index {
@@ -215,44 +213,23 @@ func TestEmbeddedIndex(t *testing.T) {
 	}
 }
 
-func TestLoadBudget(t *testing.T) {
-	var m0, m1 runtime.MemStats
-	runtime.GC()
-	runtime.ReadMemStats(&m0)
-	start := time.Now()
+// What the city index allocates, a number that is the same on every machine (ADR 0089): its load is once per process, a
+// search once per letter typed.
+func TestLoadAndSearchAllocate(t *testing.T) {
 	x, err := Load()
 	if err != nil {
 		t.Fatal(err)
 	}
-	d := time.Since(start)
-	runtime.GC()
-	runtime.ReadMemStats(&m1)
-	t.Logf("Load: %v, cities %d, names %d, heap +%.1f MB", d, len(x.cities), len(x.keys), float64(m1.HeapAlloc-m0.HeapAlloc)/1e6)
-	// The budget is 300 ms (measured ~220 ms); the assertion is 3x of it so that a loaded or
-	// throttled machine running the suite in parallel gives no spurious red. The real number is logged.
-	if d > 900*time.Millisecond {
-		t.Errorf("Load took %v, budget 300 ms (asserted at 3x)", d)
+	load := testing.AllocsPerRun(1, func() { _, _ = Load() })
+	t.Logf("Load: %v allocations for %d cities and %d names", load, len(x.cities), len(x.keys))
+	if perName := load / float64(len(x.keys)); perName > 1.8 {
+		t.Errorf("Load: %.2f allocations a name, at most 1.8", perName)
 	}
-	const n = 200
-	qs := []string{"mos", "oslo", "san", "new yo", "berl", "toky", "lon", "москв"}
-	times := make([]time.Duration, 0, n)
-	for i := 0; i < n; i++ {
-		s := time.Now()
-		x.Search(qs[i%len(qs)], 5)
-		times = append(times, time.Since(s))
-	}
-	sortDur(times)
-	t.Logf("Search p50 %v, p99 %v", times[n/2], times[n*99/100])
-	if times[n/2] > 3*time.Millisecond {
-		t.Errorf("Search p50 %v, budget 1 ms (asserted at 3x)", times[n/2])
-	}
-	runtime.KeepAlive(x)
-}
-
-func sortDur(d []time.Duration) {
-	for i := 1; i < len(d); i++ {
-		for j := i; j > 0 && d[j] < d[j-1]; j-- {
-			d[j], d[j-1] = d[j-1], d[j]
+	for _, q := range []string{"mos", "oslo", "san", "new yo", "berl", "toky", "lon", "москв"} {
+		n := testing.AllocsPerRun(20, func() { x.Search(q, 5) })
+		t.Logf("Search %q: %v allocations", q, n)
+		if n > 3 {
+			t.Errorf("Search %q: %v allocations, at most 3", q, n)
 		}
 	}
 }

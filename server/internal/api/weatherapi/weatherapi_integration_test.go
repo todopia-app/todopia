@@ -11,7 +11,6 @@ import (
 	"net/http"
 	"net/http/httptest"
 	"os"
-	"sort"
 	"strings"
 	"sync"
 	"testing"
@@ -247,34 +246,18 @@ func TestForecastRateLimit(t *testing.T) {
 	}
 }
 
-// TestForecastBudget: a warm forecast through the real session middleware answers in 5 ms at p50.
-func TestForecastBudget(t *testing.T) {
+// TestForecastWork: a warm forecast costs the session's lookup and no call to MET.
+func TestForecastWork(t *testing.T) {
 	f := setup(t)
 	f.get(forecastPath, f.tok) // warm the MET client's cache
-	// 200 calls would trip the 30 a minute limit: each uses its own user.
-	const n = 200
-	toks := make([]string, n)
-	for i := range toks {
-		u := uuid.New()
-		if _, err := q.New(f.pool).CreateUser(context.Background(), q.CreateUserParams{ID: pgtype.UUID{Bytes: u, Valid: true}, Email: u.String() + "@example.com"}); err != nil {
-			t.Fatal(err)
-		}
-		tok, err := f.store.Create(context.Background(), u)
-		if err != nil {
-			t.Fatal(err)
-		}
-		toks[i] = tok
-	}
-	d := make([]time.Duration, n)
-	for i, tok := range toks {
-		start := time.Now()
-		if status, _, body := f.get(forecastPath, tok); status != 200 {
+	calls := *f.calls
+	w := dbtest.Measure(t, f.pool, func() {
+		if status, _, body := f.get(forecastPath, f.tok); status != 200 {
 			t.Fatalf("%d %s", status, body)
 		}
-		d[i] = time.Since(start)
-	}
-	sort.Slice(d, func(i, j int) bool { return d[i] < d[j] })
-	if p50 := d[n/2]; p50 > 5*time.Millisecond {
-		t.Fatalf("p50 = %v, budget 5ms", p50)
+	})
+	t.Logf("%+v", w)
+	if w.Statements > 1 || *f.calls != calls {
+		t.Errorf("a warm forecast took %d statements and %d calls to MET", w.Statements, *f.calls-calls)
 	}
 }

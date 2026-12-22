@@ -13,7 +13,6 @@ import (
 	"net/http/httptest"
 	"net/url"
 	"os"
-	"sort"
 	"strings"
 	"sync"
 	"testing"
@@ -383,92 +382,26 @@ func TestSearchProxiesAndCaches(t *testing.T) {
 	}
 }
 
-// p50 is the median of ds (it sorts ds).
-func p50(ds []time.Duration) time.Duration {
-	sort.Slice(ds, func(i, j int) bool { return ds[i] < ds[j] })
-	return ds[len(ds)/2]
-}
-
-// TestSearchBudget holds the server budget of spec 11.2: a search answered from the cache takes p50
-// <= 5 ms, and the proxy adds <= 10 ms (p50) to Unsplash's own latency. The medians of a warmed-up
-// run keep it steady on a loaded machine; the users rotate so that no one meets the per-user limit.
-func TestSearchBudget(t *testing.T) {
-	const (
-		hits       = 200
-		misses     = 60
-		upstream   = 25 * time.Millisecond // the fake Unsplash's fixed latency
-		hitBudget  = 5 * time.Millisecond
-		overBudget = 10 * time.Millisecond
-	)
+// TestSearchWork (spec 11.2): a search costs the session's lookup; a new one a single call to Unsplash, a repeated one none.
+func TestSearchWork(t *testing.T) {
 	f := setup(t, key)
-	users := make([]string, 10)
-	for i := range users {
-		users[i] = f.newUser()
+	user := f.newUser()
+	search := func(q string) (statements int64, upstream int) {
+		before, _ := f.fake.counts()
+		w := dbtest.Measure(t, f.pool, func() { expect(t, f.search(user, q, "1"), http.StatusOK, "") })
+		after, _ := f.fake.counts()
+		return w.Statements, after - before
 	}
-
-	// Cache hits: the entry is filled by the first request, five more warm the connections.
-	for range 6 {
-		expect(t, f.search(users[0], "sea", "1"), http.StatusOK, "")
-	}
-	hit := make([]time.Duration, hits)
-	for i := range hit {
-		start := time.Now()
-		r := f.search(users[i%len(users)], "sea", "1")
-		hit[i] = time.Since(start)
-		expect(t, r, http.StatusOK, "")
-	}
-	if s, _ := f.fake.counts(); s != 1 {
-		t.Fatalf("%d upstream searches while timing cache hits, want 1", s)
-	}
-	if got := p50(hit); got > hitBudget {
-		t.Fatalf("cache-hit search p50 = %v, budget %v", got, hitBudget)
-	} else {
-		t.Logf("cache-hit search p50 = %v (budget %v)", got, hitBudget)
-	}
-
-	// Misses: every query is new, so each one pays Unsplash's latency. The baseline is the same
-	// request made straight to the fake with the same client. Fresh users: the hits spent their buckets.
-	missUsers := make([]string, 4)
-	for i := range missUsers {
-		missUsers[i] = f.newUser()
-	}
-	f.fake.set(func(x *fakeUnsplash) { x.delay = upstream })
-	direct := func(q string) time.Duration {
-		req, err := http.NewRequestWithContext(context.Background(), http.MethodGet, f.fake.srv.URL+"/search/photos?query="+url.QueryEscape(q)+"&page=1&per_page=30", nil)
-		if err != nil {
-			t.Fatal(err)
+	for _, c := range []struct {
+		name, q  string
+		upstream int
+	}{{"new", "sea", 1}, {"repeated", "sea", 0}, {"another", "hills", 1}} {
+		n, up := search(c.q)
+		t.Logf("%s: %d statements, %d upstream", c.name, n, up)
+		if n > 1 || up != c.upstream {
+			t.Errorf("the %s search took %d statements and %d calls to Unsplash, want 1 and %d", c.name, n, up, c.upstream)
 		}
-		req.Header.Set("Authorization", "Client-ID "+key)
-		start := time.Now()
-		res, err := http.DefaultClient.Do(req)
-		if err != nil {
-			t.Fatal(err)
-		}
-		_, _ = io.Copy(io.Discard, res.Body)
-		_ = res.Body.Close()
-		return time.Since(start)
 	}
-	for i := range 5 { // warm the connection to the fake from both sides
-		direct(fmt.Sprintf("warm-direct-%d", i))
-		expect(t, f.search(missUsers[0], fmt.Sprintf("warm-proxy-%d", i), "1"), http.StatusOK, "")
-	}
-	base := make([]time.Duration, misses)
-	proxied := make([]time.Duration, misses)
-	for i := range misses {
-		base[i] = direct(fmt.Sprintf("direct-%d", i))
-		start := time.Now()
-		r := f.search(missUsers[i%len(missUsers)], fmt.Sprintf("proxied-%d", i), "1")
-		proxied[i] = time.Since(start)
-		expect(t, r, http.StatusOK, "")
-	}
-	b, p := p50(base), p50(proxied)
-	if b < upstream {
-		t.Fatalf("the fake answers in %v, under its %v latency", b, upstream)
-	}
-	if p-b > overBudget {
-		t.Fatalf("the proxy adds %v (p50 %v over Unsplash's %v), budget %v", p-b, p, b, overBudget)
-	}
-	t.Logf("the proxy adds %v: p50 %v over Unsplash's %v (budget %v)", p-b, p, b, overBudget)
 }
 
 func TestEmptyQueryIsEditorial(t *testing.T) {

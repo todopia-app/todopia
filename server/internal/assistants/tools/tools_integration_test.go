@@ -24,7 +24,6 @@ import (
 
 	"todopia/server/internal/assistants/actions"
 	"todopia/server/internal/assistants/tools"
-	"todopia/server/internal/platform/db"
 	"todopia/server/internal/platform/db/dbtest"
 	pb "todopia/server/internal/platform/pb/todopia/sync/v1"
 	"todopia/server/internal/platform/ratelimit"
@@ -167,19 +166,11 @@ func newEnv(t *testing.T, opts ...envOption) *env {
 		o(&cfg)
 	}
 	url := dbtest.MigratedURL(t)
-	open := func() *pgxpool.Pool {
-		p, err := db.Open(context.Background(), url)
-		if err != nil {
-			t.Fatalf("open: %v", err)
-		}
-		t.Cleanup(p.Close)
-		return p
-	}
-	pool := open()
+	pool := dbtest.Open(t, url)
 	e := &env{t: t, ctx: context.Background(), pool: pool, toolsPool: pool, clk: &clock{t: time.Date(2026, 12, 13, 10, 0, 0, 0, time.UTC)},
 		logs: &logBuf{}, hub: hub.New(64), callers: map[string]tools.Caller{}}
 	if cfg.ownToolsPool {
-		e.toolsPool = open()
+		e.toolsPool = dbtest.Open(t, url)
 	}
 	e.recs = &records{text: slog.NewTextHandler(e.logs, nil)}
 	// As cmd/server wires it: the hub publishes the pushes, the action log's hook records the assistants'.

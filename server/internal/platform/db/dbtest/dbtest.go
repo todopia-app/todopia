@@ -100,17 +100,10 @@ func MigratedURL(t *testing.T) string {
 
 // Pool returns a pool on a fresh, fully migrated database; closed on cleanup. The database is a
 // copy of the package's template (`CREATE DATABASE … TEMPLATE`), migrated by db.Migrate on first
-// use: the same schema as migrating each database, without running every migration per test.
+// use: the same schema as migrating each database, without running every migration per test. Measure counts its work.
 func Pool(t *testing.T) *pgxpool.Pool {
 	t.Helper()
-	ctx := context.Background()
-	u := MigratedURL(t)
-	pool, err := db.Open(ctx, u)
-	if err != nil {
-		t.Fatalf("open: %v", err)
-	}
-	t.Cleanup(pool.Close)
-	return pool
+	return Open(t, MigratedURL(t))
 }
 
 func migratedTemplate(t *testing.T) string {
