@@ -209,22 +209,23 @@ describe("mascot engine compact mode", () => {
   }
 
   it("mounts compact with idleStopMs, wakes on setCompact(false), settles, and reverses mid-reveal", async () => {
+    // Each stop is waited for: a frame moves the springs by 50 ms at most, so a runner drawing without a GPU (3 to 13
+    // frames a second) settles seconds later than a laptop.
+    const stopped = () => expect.poll(() => framesDuring(400), { timeout: 10_000 }).toBe(0);
+    const running = () => expect.poll(() => framesDuring(180), { timeout: 10_000 }).toBeGreaterThan(0);
     mount(120, "", { idleStopMs: 300, compact: true });
-    await sleep(1500);
-    expect(await framesDuring(300)).toBe(0);
+    await stopped();
 
     handle!.setCompact(false);
-    expect(await framesDuring(180)).toBeGreaterThan(0);
-    await sleep(1200);
-    expect(await framesDuring(300)).toBe(0);
+    await running();
+    await stopped();
 
     // Mid-reveal reversal back to compact settles cleanly too.
     handle!.setCompact(false);
     await sleep(60);
     handle!.setCompact(true);
-    expect(await framesDuring(120)).toBeGreaterThan(0);
-    await sleep(1200);
-    expect(await framesDuring(300)).toBe(0);
+    await running();
+    await stopped();
   });
 
   it("under prefers-reduced-motion: reduce, setCompact renders immediately without starting a loop", async () => {
