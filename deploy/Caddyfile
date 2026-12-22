@@ -71,7 +71,10 @@
 	# index.html, …): answered at once, no redirect to the slash.
 	handle {
 		try_files {path} {path}/index.html
-		file_server
+		# The build's own Brotli copies of /assets (web/scripts/precompress.mjs); anything else is compressed by `encode`.
+		file_server {
+			precompressed br
+		}
 	}
 }
 

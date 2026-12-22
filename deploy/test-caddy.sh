@@ -60,6 +60,18 @@ asset="/assets/$(basename "$asset")"
 header "$asset" cache-control | grep -qi immutable || fail "$asset Cache-Control lacks immutable"
 header /app/calendar cache-control | grep -qi no-cache || fail "/app/calendar Cache-Control lacks no-cache"
 
+# The build's Brotli copy (web/scripts/precompress.mjs) goes out as it is, with the script's own type and headers; a client
+# without Brotli still gets the same script.
+packed() { curl -s -D - -o /dev/null -H "Accept-Encoding: $1" "$base$asset" | tr -d '\r'; }
+with_br="$(packed 'gzip, deflate, br, zstd')"
+grep -qi '^content-encoding: br$' <<<"$with_br" || fail "$asset is not sent as its Brotli copy"
+grep -qi "^content-length: $(wc -c <"$root/web/dist$asset.br" | tr -d ' ')$" <<<"$with_br" || fail "$asset's Brotli is not the build's copy"
+grep -qi '^content-type: text/javascript' <<<"$with_br" || fail "$asset's Brotli copy is not text/javascript"
+grep -qi '^cache-control: .*immutable' <<<"$with_br" || fail "$asset's Brotli copy lacks immutable"
+grep -qi '^vary: .*accept-encoding' <<<"$with_br" || fail "$asset does not vary by Accept-Encoding"
+grep -qi '^content-encoding: gzip$' <<<"$(packed gzip)" || fail "$asset is not gzipped for a client without Brotli"
+curl -s --compressed "$base$asset" | cmp -s - "$root/web/dist$asset" || fail "$asset does not unpack to the build's file"
+
 [ "$(status /assets/nope-123.js)" = 404 ] || fail "missing asset expected 404"
 if header /assets/nope-123.js cache-control | grep -qi immutable; then fail "404 asset response must not be immutable"; fi
 
