@@ -106,16 +106,16 @@ ORDER BY id;
 -- name: TasksForBootstrap :many
 -- Trashed tasks (ADR 0016) and live tasks, with live closed (done or won't do) tasks limited to those completed
 -- since @done_since, plus every live ancestor of an included task regardless of the window
--- (no orphans).
-WITH RECURSIVE anc AS (
+-- (no orphans). The parents are gathered first: joined as a subquery they were looked for once per task while the
+-- table had no statistics (a fresh server after an import).
+WITH RECURSIVE parent AS MATERIALIZED (
+    SELECT DISTINCT t.parent_task_id AS id FROM task t
+    WHERE t.workspace_id = @workspace_id AND t.parent_task_id IS NOT NULL
+      AND (t.deleted_at IS NOT NULL OR t.status NOT IN ('done', 'wont_do') OR t.completed_at >= @done_since)
+), anc AS (
     SELECT p.id, p.parent_task_id
-    FROM task p
+    FROM parent JOIN task p ON p.id = parent.id
     WHERE p.workspace_id = @workspace_id AND p.deleted_at IS NULL
-      AND p.id IN (
-          SELECT t.parent_task_id FROM task t
-          WHERE t.workspace_id = @workspace_id AND t.parent_task_id IS NOT NULL
-            AND (t.deleted_at IS NOT NULL OR t.status NOT IN ('done', 'wont_do') OR t.completed_at >= @done_since)
-      )
     UNION
     SELECT p.id, p.parent_task_id
     FROM task p JOIN anc a ON p.id = a.parent_task_id
