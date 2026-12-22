@@ -1100,10 +1100,21 @@
                 ><Icon name="settings" size={15} /></IconButton
               >
             {/if}
+            <!-- The sidebar's toggle, the last of the tools, the account at the bar's edge (owner 2026-12-22): drawn lit while
+                 the panel shows; none on a narrow screen (the Pane switch). It stays over the settings dialog, where the
+                 command is off, so the bar does not jump (owner 2026-11-30). -->
+            {#if route.name === "settings" || commands.available("sidebar.toggleHidden")}
+              <span class="sidebar-toggle"
+                ><IconButton label={commands.title("sidebar.toggleHidden")}
+                  shortcut={commands.keyFor("sidebar.toggleHidden")} active={!slotHidden} onclick={() => commands.run("sidebar.toggleHidden")}
+                  ><Icon name="sidebar" size={15} /></IconButton
+                ></span
+              >
+            {/if}
           </span>
         {/if}
       {/if}
-      <!-- Mine (top bar controls 2026-11-30): the account and the sidebar's toggle, closer to each other than to the tools. -->
+      <!-- Mine: the account at the bar's edge, in one even row with the tools (owner 2026-12-22). -->
       <span class="mine">
         {#if staged}
           <!-- A scene is a picture of the app: no way out of it in the bar. -->
@@ -1113,15 +1124,6 @@
           <a class="signup" href="/app/signup" target="_top">Sign up<span class="signup-free">{" free"}</span></a>
         {:else if commands}
           <AccountMenu email={account.account?.email ?? ""} {commands} plan={Bill && access ? Bill.accountPlan(access) : undefined} />
-        {/if}
-        <!-- The sidebar's toggle at the bar's right edge, over the panel it shows (top bar controls 2026-11-30): drawn
-             lit while the panel shows; none on a narrow screen (the Pane switch). It stays over the settings dialog, where the
-             command is off, so the bar does not jump (owner 2026-11-30). -->
-        {#if commands && ((route.name === "settings" && !narrow) || commands.available("sidebar.toggleHidden"))}
-          <IconButton label={commands.title("sidebar.toggleHidden")}
-            shortcut={commands.keyFor("sidebar.toggleHidden")} active={!slotHidden} onclick={() => commands.run("sidebar.toggleHidden")}
-            ><Icon name="sidebar" /></IconButton
-          >
         {/if}
       </span>
     </div>
@@ -1374,7 +1376,8 @@
     }
   }
 
-  /* Groups by meaning, apart by air (top bar controls 2026-11-30): the tools · mine (the account, the sidebar's toggle). */
+  /* The tools and mine (the account) read as one row (owner 2026-12-22): the same air between the
+     drawn marks. The avatar's circle is wider than a 15px icon, so it stands `--space-2` away, not `--space-1`. */
   .end {
     display: flex;
     flex: none;
@@ -1391,18 +1394,20 @@
   .mine {
     display: flex;
     align-items: center;
-    gap: var(--space-2);
+  }
+  /* The demo's Sign up is a button of its own and keeps the bar's gap. */
+  .bar:not(.demo) .tools + .mine {
+    margin-inline-start: calc(var(--space-2) - var(--space-4));
   }
   /* Quiet top-right icons: match `⌘K` and `Calendars` at rest instead of glowing brighter than other bar controls. */
   .tools :global(.icon-btn:not(:hover):not(.active)) {
     color: color-mix(in oklch, var(--muted-foreground) 72%, transparent);
   }
-  .mine :global(.icon-btn:not(:hover)) {
-    color: color-mix(in oklch, var(--muted-foreground) 65%, transparent);
-  }
-  .mine :global(.icon-btn.active:not(:hover)) {
+  /* Lit while the panel shows, which is nearly always: a step over the row, not the text's colour. */
+  .sidebar-toggle :global(.icon-btn.active:not(:hover)) {
     color: var(--muted-foreground);
   }
+  .sidebar-toggle,
   .theme-anchor,
   .calendars-slot {
     display: inline-flex;
