@@ -232,6 +232,10 @@ describe("Calendar selection by pointer (multi-select)", () => {
     const m = await mountCalendar(indexedEngine(tasks), view, { selection: true, keys: o.keys });
     unmount = m.unmount;
     await m.untilQuiet();
+    // The morning's cards on screen, whatever the hour: Playwright scrolls to a card that is not, and its second try puts
+    // the card at the right edge, which is another week.
+    m.el.scrollTop = 300;
+    await m.untilQuiet();
     return m;
   };
 

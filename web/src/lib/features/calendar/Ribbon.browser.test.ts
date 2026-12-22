@@ -1,4 +1,4 @@
-import { describe, expect, it, vi } from "vitest";
+import { describe, expect, it, onTestFinished, vi } from "vitest";
 import { userEvent } from "vitest/browser";
 import { CANVAS_RADIUS, EDGE_PX } from "../../model/ribbon";
 import { axisOf, minuteAt, STRIP_PX, yAt } from "../../model/time-axis";
@@ -252,6 +252,19 @@ describe("Ribbon gate", () => {
 
   it.runIf(!HAS_GESTURE_EVENT)("a settle leaves slowly and arrives slowly, without a step back (owner 2026-12-22: it jerked)", async () => {
     const m = await mountRibbon();
+    // The glide's clock goes 16 ms a frame: a loaded machine that draws few frames plays the same glide, only later.
+    let clock = performance.now();
+    let ticking = 0;
+    const tick = () => {
+      clock += 16;
+      ticking = requestAnimationFrame(tick);
+    };
+    tick();
+    const now = vi.spyOn(performance, "now").mockImplementation(() => clock);
+    onTestFinished(() => {
+      cancelAnimationFrame(ticking);
+      now.mockRestore();
+    });
     const from = m.el.scrollLeft + Math.round(0.4 * m.colW);
     m.el.scrollLeft = from;
     await leaves(m.el, from);
