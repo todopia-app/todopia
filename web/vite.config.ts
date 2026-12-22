@@ -5,6 +5,7 @@ import type { Connect, Plugin } from "vite";
 import { defineConfig } from "vite";
 import { svelte } from "@sveltejs/vite-plugin-svelte";
 import tailwindcss from "@tailwindcss/vite";
+import { packDescriptors } from "./scripts/pack-descriptors.mjs";
 
 // Deep links under /app/ (no file extension, HTML navigation) must serve the SPA shell, not the
 // landing page; Caddy does the same in production (deploy/Caddyfile).
@@ -118,12 +119,22 @@ const splashBeforeSheets = (): Plugin => ({
   },
 });
 
+// The wire schema as text that compresses, not base64 (`scripts/pack-descriptors.mjs`).
+const wireDescriptors = (): Plugin => ({
+  name: "wire-descriptors",
+  apply: "build",
+  transform: {
+    filter: { id: /\/core\/pb\/.*_pb\.ts$/ },
+    handler: (code) => ({ code: packDescriptors(code), map: null }),
+  },
+});
+
 // The Go server the dev and preview servers proxy to; the auth e2e suite points it at its own instance.
 const apiTarget = process.env.TP_API_TARGET ?? "http://127.0.0.1:8180";
 
 export default defineConfig({
   base: "/",
-  plugins: [tailwindcss(), svelte(), appSpaFallback(), serviceWorker(), preloadSansFont(), splashBeforeSheets()],
+  plugins: [tailwindcss(), svelte(), appSpaFallback(), serviceWorker(), wireDescriptors(), preloadSansFont(), splashBeforeSheets()],
   server: {
     port: 5173,
     proxy: {
