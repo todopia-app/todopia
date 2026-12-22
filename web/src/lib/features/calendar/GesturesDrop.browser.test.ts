@@ -491,7 +491,7 @@ describe("calendar gestures: the drop zone (the sidebar's drag)", () => {
       const at = slotOf(wed, 610);
       await p.to(at.x, at.y, ALT);
       expect(ghostSlot()).toEqual({ day: wed, start: 600, end: 660 });
-      expect(badge()).toBe("+");
+      expect(badge()).toBeNull();
       expect(copying(m)).toBe(true);
       p.up(at.x, at.y, ALT);
       expect(runsOf(run, "task.setSchedule")).toEqual([]);
@@ -519,7 +519,7 @@ describe("calendar gestures: the drop zone (the sidebar's drag)", () => {
       await p.to(s.start.x, s.start.y + 10, ALT);
       const at = headerOf(h + 2);
       await p.to(at.x, at.y, ALT);
-      expect(badge()).toBe("+3");
+      expect(badge()).toBe("3");
       p.up(at.x, at.y, ALT);
       expect(runsOf(run, "task.setSchedule")).toEqual([]);
       expect(runsOf(run, "task.headerMove")).toEqual([]);
@@ -560,7 +560,7 @@ describe("calendar gestures: the drop zone (the sidebar's drag)", () => {
       await p.to(s.start.x, s.start.y + 10, ALT);
       const at = slotOf(h + 1, 600);
       await p.to(at.x, at.y, ALT);
-      expect(badge()).toBe("+");
+      expect(badge()).toBeNull();
       document.body.dispatchEvent(new KeyboardEvent("keyup", { key: "Alt", bubbles: true, cancelable: true }));
       await frames(2);
       expect([badge(), copying(m)]).toEqual([null, false]);
@@ -954,7 +954,7 @@ describe("calendar gestures: off the calendar (calendar-to-sidebar spec)", () =>
       ["t1", "t2", "t3"].map((id) => ({ id, surface: "calendar" as const })),
       { add: false },
     );
-    const boxes = () => document.querySelectorAll(".ribbon [data-group-ghost] .box");
+    const boxes = () => document.querySelectorAll(".ribbon [data-group-ghost] .ghost");
     const dimmed = () => ["t1", "t2", "t3"].map((id) => m.el.querySelector(`[data-task-item][data-key="${id}"]`)!.classList.contains("source"));
     const before = ["t1", "t2", "t3"].map((id) => scheduleNow(m.engine, id));
     const c = center(m.button("t1"));
@@ -999,7 +999,7 @@ describe("calendar gestures: off the calendar (calendar-to-sidebar spec)", () =>
     await p.to(c.x + 10, c.y, ALT);
     await p.to(1250, c.y, ALT);
     expect(m.zone.over).toHaveBeenLastCalledWith(item, 1250, c.y, true);
-    expect(look()).toEqual(["+", false, true]);
+    expect(look()).toEqual([null, false, true]);
     p.up(1260, c.y);
     expect(m.zone.drop).toHaveBeenCalledExactlyOnceWith(item, 1260, c.y, true);
     expect(m.engine.calls).toHaveLength(0);

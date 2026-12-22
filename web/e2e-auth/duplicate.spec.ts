@@ -12,7 +12,6 @@ import {
   addDays,
   altDrag,
   blur,
-  calendar,
   card,
   createList,
   createTasksIn,
@@ -63,8 +62,8 @@ test.beforeAll(() => loadUuid5());
 
 const rowIds = (page: Page, rows: Locator) => rows.evaluateAll((rows) => rows.map((r) => r.getAttribute("data-task-id")!));
 
-/** What a row's `::before` paints (the cover photo of a row, `covers.spec.ts`). */
-const coverOf = (row: Locator) => row.locator(".row").evaluate((e) => getComputedStyle(e, "::before").backgroundImage);
+/** The control of the editor's cover, there only for a covered task (rows show no cover, owner 2026-12-22). */
+const editorCover = (editor: Locator) => editor.getByRole("button", { name: "Reposition", exact: true });
 
 test("a task with two subtasks, a tag, an Unsplash cover and a picture: ⌘D puts the copy next to it and says so; after a reload the copy, its subtasks and the same picture are there", async ({ browser }) => {
   const { page, workspaceId } = await signedInPage(browser, { newContext: (c) => newContext(browser, c) });
@@ -84,6 +83,7 @@ test("a task with two subtasks, a tag, an Unsplash cover and a picture: ⌘D put
 
   // The picture, pasted into its description like a user's.
   let editor = await openEditor(page, "Pack", "full");
+  await expect(editorCover(editor)).toHaveCount(1);
   await description(editor).click();
   await sendFiles(description(editor), "paste", [{ name: "map.png", type: "image/png", png: [320, 200] }]);
   await expect(images(editor)).toHaveAttribute("data-state", "ready", { timeout: 20_000 });
@@ -91,9 +91,8 @@ test("a task with two subtasks, a tag, an Unsplash cover and a picture: ⌘D put
   await page.keyboard.press("Escape"); // writes the description, closes the editor
   await expect(fullEditor(page)).toHaveCount(0);
   const [original] = await rowIds(page, packs(page));
-  expect(await coverOf(packs(page))).toContain("fixture-");
 
-  // ⌘D on the selected row: the copy right next to it, the notice, the cover painted at once.
+  // ⌘D on the selected row: the copy right next to it, the notice.
   await selectRow(page, packs(page));
   await page.keyboard.press(`${await modKey(page)}+d`);
   await expect(page.getByText("Task duplicated", { exact: true })).toBeVisible();
@@ -103,19 +102,18 @@ test("a task with two subtasks, a tag, an Unsplash cover and a picture: ⌘D put
   expect(second).not.toBe(original);
   const both = ["• Pack ▾", "  • Boots", "  • Tent", "• Pack ▾", "  • Boots", "  • Tent"]; // the copy right after the original's subtree, with its own
   await expect.poll(() => taskTree(page)).toEqual(both);
-  expect(await coverOf(packs(page).nth(1))).toBe(await coverOf(packs(page).nth(0)));
 
-  // A reload bootstraps from the server: the copy, its subtasks, its tag and its picture came through.
+  // A reload bootstraps from the server: the copy, its subtasks, its tag, its cover and its picture came through.
   await page.reload();
   await expect(sidebar(page).getByRole("status")).toHaveCount(0);
   await expect(packs(page)).toHaveCount(2);
   expect(await rowIds(page, packs(page))).toEqual([original, second]);
   await expect.poll(() => taskTree(page)).toEqual(both);
-  await expect.poll(async () => (await coverOf(packs(page).nth(1))).includes("fixture-")).toBe(true);
   await packs(page).nth(1).getByRole("button", { name: /^Pack/ }).first().dblclick();
   editor = fullEditor(page);
   await expect(editor.getByRole("textbox", { name: "Task title" })).toHaveValue("Pack");
   await expect(editor.getByRole("button", { name: "Remove tag work" })).toBeVisible();
+  await expect(editorCover(editor)).toHaveCount(1);
   const picture = images(editor);
   await expect(picture).toHaveCount(1);
   await expect(picture).toHaveAttribute("data-state", "ready", { timeout: 20_000 });
@@ -208,7 +206,7 @@ test("⌥-drag of a card to the next day: the original stays, the copy is there;
     await page.mouse.move(from.x + from.width / 2 + 8, from.y + 20, { steps: 2 });
     await page.mouse.move(col.x + col.width / 2, from.y + 20, { steps: 10 });
     await frame(page);
-    await expect(calendar(page).locator(".ghost [data-ghost-count]")).toHaveText("+"); // a copy, as the drop will be
+    await expect(page.locator(".ribbon-box")).toHaveClass(/\bcopying\b/); // a copy, as the drop will be
     await page.mouse.up();
   });
   const copy = cardAt(page, next, title);
@@ -233,7 +231,7 @@ test("⌘-click two rows, ⌥-drag one into another list: both copied there in o
   await expect.poll(() => selectedCount(page)).toBe(2);
 
   await altDrag(page, taskRow(page, "B"), listRow(page, "Work"), 0.5, async () => {
-    await expect(page.locator("[data-drag-ghost] [data-drag-count]")).toContainText("+"); // a copy of two
+    await expect(page.locator("[data-drag-ghost] [data-drag-count]")).toHaveText("2"); // a copy of two
     await expect(taskRow(page, "A")).not.toHaveClass(/\bdragged\b/); // the originals are not dimmed
   });
   await expect.poll(() => outline(page)).toEqual(["Inbox", "• A", "• B", "• C", "Work", "• A", "• B", "New list"]);

@@ -43,14 +43,6 @@ import androidx.compose.ui.semantics.customActions
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
-import com.todopia.appponents.cover.CoverPhoto
-import com.todopia.appponents.cover.ROW_PHOTO_ALPHA
-import com.todopia.appponents.cover.ROW_PHOTO_DONE_ALPHA
-import com.todopia.appponents.cover.RowCoverLook
-import com.todopia.appponents.cover.RowCoverPhoto
-import com.todopia.appponents.cover.RowCoverThumb
-import com.todopia.appponents.cover.coverRef
-import com.todopia.appponents.cover.haloStyle
 import com.todopia.ui.CheckMark
 import com.todopia.ui.Checkbox
 import com.todopia.ui.Icon
@@ -103,8 +95,7 @@ private val IconSlot = 16.dp
  * swipe actions, [onAddSubtask] a "+" that opens a subtask draft under it (owner 2026-11-23, as a list row's "+"),
  * [onMore] a "⋯" button whose [menu] opens under it, [renameState] turns the title into a field
  * ([onRenameDone], [onRenameBlur]). Long-press and drag belong to the list that holds the row: no gesture here
- * consumes a long press. [cover] is the task's own cover only (an inherited list cover is not repeated here, list
- * covers spec §1) in [coverLook]; the row then carries [CoverRef].
+ * consumes a long press. A row never shows the task's cover (list covers spec §4.6, owner 2026-12-22).
  */
 @Composable
 fun TaskRow(
@@ -130,23 +121,13 @@ fun TaskRow(
     swipe: TaskSwipe? = null,
     onAddSubtask: (() -> Unit)? = null,
     onMore: (() -> Unit)? = null,
-    cover: CoverPhoto? = null,
-    coverLook: RowCoverLook = RowCoverLook.PHOTO,
     menu: @Composable () -> Unit = {}
 ) {
     val colors = Dope.colors
     val name = title.ifBlank { stringResource(R.string.task_untitled) }
     val closed = done || wontDo
     val lead = (taskIndent(depth) - CheckboxOffset).coerceAtLeast(0.dp)
-    val photo = cover?.takeIf { coverLook == RowCoverLook.PHOTO }
-    val thumb = cover?.takeIf { coverLook == RowCoverLook.THUMBNAIL }
-    val covered = if (cover != null) Modifier.semantics { coverRef = cover.ref } else Modifier
-    SwipeBox(if (note || renameState != null) null else swipe, modifier.then(covered)) {
-        if (photo != null) {
-            Box(Modifier.matchParentSize()) {
-                RowCoverPhoto(photo, if (closed) ROW_PHOTO_DONE_ALPHA else ROW_PHOTO_ALPHA)
-            }
-        }
+    SwipeBox(if (note || renameState != null) null else swipe, modifier) {
         Row(Modifier.fillMaxWidth().height(TouchTarget), verticalAlignment = Alignment.CenterVertically) {
             if (expanded != null) {
                 Spacer(Modifier.width((lead - ChevronWidth).coerceAtLeast(0.dp)))
@@ -200,11 +181,9 @@ fun TaskRow(
                     attachments = attachments,
                     subtasks = subtasks,
                     schedule = schedule,
-                    halo = photo != null,
                     modifier = Modifier.weight(1f)
                 )
             }
-            if (thumb != null) RowCoverThumb(thumb, Modifier.padding(start = 8.dp))
             if (onAddSubtask != null && renameState == null) {
                 IconButton(DopeIcons.Plus, stringResource(R.string.task_add_subtask, name), onAddSubtask)
             }
@@ -229,11 +208,9 @@ private fun TitleArea(
     attachments: Boolean,
     subtasks: SubtaskProgress?,
     schedule: String?,
-    halo: Boolean,
     modifier: Modifier
 ) {
     val colors = Dope.colors
-    val style = if (halo) haloStyle(Dope.type.body) else Dope.type.body
     Row(
         modifier
             .fillMaxHeight()
@@ -244,7 +221,7 @@ private fun TitleArea(
         Text(
             name,
             Modifier.weight(1f),
-            style = style,
+            style = Dope.type.body,
             color = if (closed) colors.mutedForeground else colors.foreground,
             maxLines = 1
         )
@@ -280,10 +257,7 @@ private fun TitleArea(
                 subtasks.done,
                 subtasks.total,
                 pluralStringResource(R.plurals.task_subtasks_progress, subtasks.total, subtasks.done, subtasks.total),
-                // On a photo the ring sits on a tile of the screen's ground (the web's `.cover .progress-ring`).
-                Modifier.padding(start = 8.dp).then(
-                    if (halo) Modifier.background(colors.background, Dope.shapes.control) else Modifier
-                )
+                Modifier.padding(start = 8.dp)
             )
         }
     }

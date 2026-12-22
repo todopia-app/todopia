@@ -6,9 +6,8 @@
   // moved only by `transform` (no layout per frame); it never takes the pointer. `drag` is a `Drag`'s
   // ghost, or the calendar gesture's floating row copy (calendar-to-sidebar spec).
   // `count`: how many items the drag carries (a selected set, multi-selection spec §7), shown as a
-  // badge on the copy's corner from 2 up. `copy` (duplicate spec §6.1): the badge reads "+" (a set: "+3").
-  let { drag, count, copy, children }: { drag: { readonly ghost: Drag<unknown>["ghost"] }; count?: number; copy?: boolean; children: Snippet } = $props();
-  const badge = $derived(count !== undefined && count > 1 ? (copy ? `+${count}` : `${count}`) : copy ? "+" : "");
+  // badge on the copy's corner from 2 up. A ⌥ copy says so with the pointer alone (`--cursor-copy`; owner 2026-12-22).
+  let { drag, count = 0, children }: { drag: { readonly ghost: Drag<unknown>["ghost"] }; count?: number; children: Snippet } = $props();
 
   // On `document.body`, not where the source is: a `position: fixed` copy inside a faded or
   // transformed ancestor (the task editor's popover, subtask-drag spec) would take its opacity or be
@@ -29,7 +28,7 @@
     style:transform="translate3d({drag.ghost.x}px, {drag.ghost.y}px, 0)"
   >
     {@render children()}
-    {#if badge}<span class="count" data-drag-count>{badge}</span>{/if}
+    {#if count > 1}<span class="count" data-drag-count>{count}</span>{/if}
   </div>
 {/if}
 
@@ -55,7 +54,7 @@
     min-width: 20px;
     height: 20px;
     padding: 0 6px;
-    border-radius: var(--radius-control);
+    border-radius: 10px;
     background: var(--primary);
     color: var(--primary-foreground);
     box-shadow: var(--shadow-sm);

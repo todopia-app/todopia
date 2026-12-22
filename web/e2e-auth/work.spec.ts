@@ -92,7 +92,7 @@ test.describe("the calendar, 500 tasks and 50 series in the week", () => {
 
   test("a card dragged and dropped, and ten of them", async () => {
     const mod = await modKey(page);
-    const ghost = () => expect(calendar(page).locator(".overlay .ghost, [data-group-ghost] .box").first()).toBeVisible();
+    const ghost = () => expect(calendar(page).locator(".overlay .ghost, [data-group-ghost] .ghost").first()).toBeVisible();
     for (const n of [1, 10]) {
       await atEight(page);
       await atRest(page);

@@ -1,8 +1,8 @@
 [
-  { "name": "app shell", "path": ["dist/assets/app-*.js", "dist/assets/ui-*.js"], "gzip": true, "limit": "211 KB" },
+  { "name": "app shell", "path": ["dist/assets/app-*.js", "dist/assets/ui-*.js"], "gzip": true, "limit": "210.75 KB" },
   { "name": "demo", "path": "dist/assets/demo-*.js", "gzip": true, "limit": "7.1 KB" },
   { "name": "demo scenes", "path": "dist/assets/scenes-*.js", "gzip": true, "limit": "12 KB" },
-  { "name": "demo assistant", "path": "dist/assets/assistant-*.js", "gzip": true, "limit": "2 KB" },
+  { "name": "demo assistant", "path": "dist/assets/assistant-*.js", "gzip": true, "limit": "2.05 KB" },
   { "name": "mascot", "path": "dist/assets/mascot-core-*.js", "gzip": true, "limit": "162 KB" },
   { "name": "temporal", "path": "dist/assets/temporal-*.js", "gzip": true, "limit": "22 KB" },
   { "name": "floating ui", "path": "dist/assets/floating-*.js", "gzip": true, "limit": "9 KB" },

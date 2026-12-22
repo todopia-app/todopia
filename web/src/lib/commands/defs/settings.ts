@@ -10,7 +10,6 @@ import {
   isMascotLightingChoice,
   isTemperatureUnitChoice,
   isWeatherChoice,
-  isSidebarCoversChoice,
   isDefaultDuration,
   isTimeFormatChoice,
   isWeekStart,
@@ -27,7 +26,6 @@ import {
   setCompletionSound,
   setAppIcon,
   setCursorSize,
-  setSidebarCovers,
   setMotto,
   setShowMotto,
   setTheme,
@@ -42,7 +40,6 @@ import {
   WEEKDAYS,
   type CompletionSoundChoice,
   type CursorSizeChoice,
-  type SidebarCoversChoice,
   type TimeFormatChoice,
 } from "../../model/settings";
 import type { AppIconStyle } from "../../ui/theme-icon";
@@ -69,8 +66,6 @@ const WEEK_STARTS = [0, 1, 2, 3, 4, 5, 6, 7];
 const FORMAT_CHOICES: readonly TimeFormatChoice[] = ["24h", "12h"];
 const DURATIONS = [15, 30, 45, 60, 90, 120];
 const SOUND_CHOICES: readonly CompletionSoundChoice[] = ["bubble", "glass", "off"];
-const COVERS_TITLES: Record<SidebarCoversChoice, string> = { photo: "Photo", thumbnail: "Thumbnail" };
-const COVERS_CHOICES: readonly SidebarCoversChoice[] = ["photo", "thumbnail"];
 const APP_ICON_CHOICES: readonly AppIconStyle[] = ["plastic", "realistic", "standard"];
 const CURSOR_CHOICES: readonly CursorSizeChoice[] = ["off", "small", "medium", "big"];
 
@@ -243,21 +238,6 @@ export const appIcon: Command<"settings.appIcon"> = {
   when: (ctx, a) => isAppIconStyle(a.style) && row(ctx) !== undefined,
   run(ctx, a) {
     const m = setAppIcon(row(ctx)!, a.style);
-    return m === null ? null : { kind: "data", mutations: [m], undo: false };
-  },
-};
-
-// List covers: how a cover shows on a sidebar row and a calendar card or bar (a photo behind it, or a thumbnail beside
-// it; the calendar since 2026-12-11, the stored field keeps its `sidebar_covers` name).
-export const sidebarCovers: Command<"settings.sidebarCovers"> = {
-  id: "settings.sidebarCovers",
-  searchOnly: true,
-  title: (_ctx, a) => (a === undefined || !isSidebarCoversChoice(a.covers) ? "Covers" : `Covers: ${COVERS_TITLES[a.covers]}`),
-  keywords: ["cover", "covers", "photo", "thumbnail", "list", "sidebar", "calendar", "background", "image"],
-  variants: () => COVERS_CHOICES.map((covers) => ({ covers })),
-  when: (ctx, a) => isSidebarCoversChoice(a.covers) && row(ctx) !== undefined,
-  run(ctx, a) {
-    const m = setSidebarCovers(row(ctx)!, a.covers);
     return m === null ? null : { kind: "data", mutations: [m], undo: false };
   },
 };

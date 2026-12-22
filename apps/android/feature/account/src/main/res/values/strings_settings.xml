@@ -111,10 +111,6 @@
     <string name="settings_account">Account</string>
     <string name="settings_about">About</string>
     <string name="settings_version">Version</string>
-    <string name="settings_sidebar_covers">Photos in the task list</string>
-    <string name="settings_sidebar_covers_hint">When a list or a task has a cover</string>
-    <string name="settings_covers_photo">As the row’s background</string>
-    <string name="settings_covers_thumbnail">As a thumbnail</string>
     <string name="settings_ai_assistants">AI assistants</string>
     <string name="settings_privacy">Privacy policy</string>
     <string name="settings_terms">Terms of service</string>

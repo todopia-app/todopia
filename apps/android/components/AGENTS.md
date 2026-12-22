@@ -23,7 +23,6 @@ the sidebar's rows and their small parts.
 | `cover/CoverImages.kt` | the covers' photos (Android spec §4.2, no image library): one decoded bitmap per rendition URL in a memory LRU (an eighth of the heap, ≤ 32 MB), a URL loaded once however many ask, decoded off the main thread and uploaded ahead of its first draw (`prepareToDraw`); `LocalCoverImages` (the app's; null paints colours only); the bytes come from the app (`CoverFetch`) |
 | `cover/CoverImages.kt` failures | a fetch or decode that throws is reported (`Faults`, `CoverImages.AREA` = `cover.load`) and is a load without an image (the cover's colour); not remembered, a later load tries again; a VM error passes (`CoverImagesFailureTest`) |
 | `cover/CoverPaint.kt` | the web's `coverStyle` and `.cover` backgrounds: `CoverPhoto` (rendition URL, colour, focal point, `ref`), `coverPhoto(cover, size)`, `coverColor`, `rememberCoverBitmap(url)`, `DrawScope.drawCoverPhoto` (CSS `cover` at the focal point), `drawCoverDim`, `drawCoverVignette` (the theme's `--cover-vignette`, over the scrim, under the dim), `CoverScrims` (card, bar, strip; brushes per density), the semantics key `CoverRef` |
-| `cover/RowCover.kt` | `ListRow.svelte` / `TaskRow.svelte` `.cover` and `.cover-thumb`: `RowCoverLook` (Photo / Thumbnail), `RowCoverPhoto` (the 112 dp masked photo at the row's end, at the touch opacity), `RowCoverThumb` (36 × 20 dp), `haloStyle` |
 | `drag/DropZones.kt` | `widgets/drag` drop zones (M3b §6): `DragTask`, `DragSurface`, `DropZone`, `DropZones` (one per shell, `session`; `placing`, `startPlacing`, `endPlacing`: a task waiting for a tap, Android's own, landscape spec §5.1), `Modifier.dropZone`, `CrossDrag` (a source's side) — the seam a task crosses from the Tasks screen to the calendar and back (landscape spec §4) |
 
 ## Invariants
@@ -67,11 +66,8 @@ the sidebar's rows and their small parts.
   one bitmap), held in a state read only in the draw phase (its arrival redraws that node, recomposes nothing); the crop
   is integer arithmetic, the scrims are brushes made once per density, the card scrim's tail is a unit brush scaled by
   the transform (a zoom frame allocates nothing), and so is the vignette's unit radial brush (made once per theme). A `NONE` cover never reaches a painter (`shownCover`, `coverUrl`).
-- **Row covers (list covers spec §4.6):** `ListRow` / `TaskRow` take the row's own `cover` and the synced look. Photo is
-  the web's touch look: the photo masked in from the left (an offscreen layer with a `DstIn` gradient) at 0.3 (a closed
-  task row 0.45, the web's `.cover.done` winning over `hover: none`), the name and count on a halo of the screen's
-  ground, a subtask ring on a tile of it. Thumbnail is a capsule after the name (a list) or before the "+" (a task). A
-  covered row carries `CoverRef` (tests). A task row never shows its list's inherited cover.
+- **No row shows a cover** (list covers spec §4.6, owner 2026-12-22): a list is for scanning; the photo is the calendar's
+  cards and bars and the editor's strip.
 - **The tree indent stops at `COARSE_TREE_LEVELS` (6)** (fix/main-red, `tree-indent.ts`): the phone is always a coarse
   pointer, so `listIndent` / `taskIndent` cap their offset there; deeper rows keep their depth (and chevrons) at the
   sixth level's indent. The "Add task" row's text already gives way (`weight(1f)`, one line).

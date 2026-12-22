@@ -26,7 +26,7 @@ import { hueOf, type Hue } from "../../model/list";
 import { currentOccurrence, isOccurrence, occurrenceTask, seriesOf, type Series } from "../../model/repeat";
 import { sameSchedule, scheduleOf, wallOf, type Schedule } from "../../model/schedule";
 import type { Preferences } from "../../model/settings";
-import { isNote } from "../../model/task";
+import { isClosed, isNote, isWontDo } from "../../model/task";
 import { isIdentity, NIGHT_HOLD_DELAY_MS, NIGHT_HOLD_MS, pieceOf, yAt, type TimeAxis } from "../../model/time-axis";
 import type { SyncEngine, Task } from "../../sync";
 import { swallowNextClick, type DropZone, type DropZones } from "../../widgets";
@@ -90,7 +90,7 @@ import type { RibbonPoint } from "./Ribbon.svelte";
 // its start the members are dimmed (`groupSources`) and the visible members' rects are measured once
 // against the two overlays by the band chunk (`groupBoxes`, at once or when the chunk lands; `group`:
 // `cards`, `bars`); each frame only the offset changes (`dx`, `barDx`, `dy`: one wrapper `transform`
-// per overlay, the chunk's `GroupGhost`). The drop proposes again from the
+// per overlay, the chunk's `GroupGhost`), and at a new step the members' `ghosts`, drawn as a lone drag's. The drop proposes again from the
 // members' current schedules (`proposeGroup`) and runs one `task.setSchedule {items, session, skipped}`
 // (one undo step; occurrences detach, header keys and follows are the command's), `skipped` counting
 // the unscheduled members it leaves out. An offset some member cannot take (a spring-forward gap) is
@@ -109,7 +109,7 @@ import type { RibbonPoint } from "./Ribbon.svelte";
 // ⌥-drag (duplicate tasks spec §6.1–6.2, ADR 0025): a mouse drag of a card's or bar's body with ⌥ held
 // (pointer events, and window `keydown` / `keyup` of `Alt` in the capture phase, prevented: a press or
 // release with a still pointer switches at the next frame) is a copy (`copying`): proposals are made with
-// `GestureCtx.copy`, the ghost shows "+" (a group's "+N"), the source is not dimmed (`sourceId` and
+// `GestureCtx.copy`, the pointer is the theme's copy arrow, the source is not dimmed (`sourceId` and
 // `groupSources` are empty) and the drop runs one `task.duplicate {items, to: {kind: "calendar", header?}}`
 // instead of the move. Resize, stretch and draw never copy. The one-minute step is ⌘ (Ctrl off Apple) held
 // during the drag (`fine`). Across the two (§6.4): the sidebar's drag passes ⌥ to the zone's `over` / `drop`
@@ -143,15 +143,18 @@ export interface GhostState {
   /** The task's cover and whether it is a series, drawn as its card draws them. */
   cover?: TaskCover;
   repeats?: boolean;
+  /** A closed task's mark, drawn as its card draws it: the check (done) or the ✕ (won't do). */
+  mark?: "check" | "cross";
   /** The task's title ("" for a create). */
   title: string;
   /** The ribbon's geometry this frame (the same object while nothing in it changed, so the ghost glides only within one): the moving ghost is placed by `transform` in px from it (ruling R4), a minute's y on the axis shown. */
   geo: { origin: number; colW: number; pxPerMin: number; axis: TimeAxis };
   /** A sidebar set's size over the drop zone (≥ 2: the ghost's badge), else undefined. */
   count?: number;
-  /** A ⌥-drag's copy: the badge reads "+" (with a `count`, "+3"). */
-  copy?: boolean;
 }
+
+/** How a dragged task's ghost looks: its card's look, read when the drag starts. */
+type Face = Pick<GhostState, "hue" | "title" | "tone" | "cover" | "repeats" | "mark">;
 
 /**
  * A group drag as drawn: the visible members' boxes measured at its start — `cards` in px of the body
@@ -165,10 +168,12 @@ export interface GroupView {
   dy: number;
   barDx: number;
   allowed: boolean;
-  /** A ⌥-drag's copy: the grabbed member's box shows "+N", N the members that land. */
-  copy?: boolean;
-  grabbed: { readonly key: string };
-  members: readonly GroupMember[];
+  /**
+   * The visible members' ghosts by key, each its card at the schedule it would land on: one map while the offset and the
+   * geometry (`geo`) stay as they are.
+   */
+  ghosts: ReadonlyMap<string, GhostState>;
+  geo: GhostState["geo"];
   /**
    * A collapsed night at the measure or now (spec 2026-11-30 §3.2): the cards are placed per member on the axis shown
    * (`axis`, `pxPerMin`, the offset's `minutes`) from their wall minutes (`spans`, by key, with the box's own insets
@@ -198,7 +203,7 @@ export interface GestureController {
   readonly group: GroupView | undefined;
   /** The item keys of a group drag's members (dimmed in place), empty otherwise and while copying. */
   readonly groupSources: ReadonlySet<string>;
-  /** A ⌥-drag copies (the scroller's `cursor: copy`). */
+  /** A ⌥-drag copies (the scroller's `--cursor-copy`). */
   readonly copying: boolean;
   /**
    * The collapsed night's piece a gesture's pointer rests on while the hold that opens it counts (`NIGHT_HOLD_MS`), else
@@ -319,7 +324,7 @@ interface TaskSession extends SessionBase {
   task: Task | undefined;
   snap: boolean;
   copy?: boolean;
-  look: { hue: Hue; title: string; tone?: PriorityTone; cover?: TaskCover; repeats?: boolean };
+  look: Face;
   /** The last allowed proposal (what the ghost draws). */
   shown: Shown | undefined;
   allowed: boolean;
@@ -364,11 +369,22 @@ interface GroupDrag {
   ok: boolean;
   cards: Box[];
   bars: Box[];
+  /** The boxes' members as drawn, and what they were drawn for ("" before the measure). */
+  faces: Map<string, Face>;
+  ghosts: ReadonlyMap<string, GhostState>;
+  drawn: string;
+  geo: GhostState["geo"] | undefined;
   origin: number;
   from: number;
   /** The cards' wall minutes and insets (`CardSpan`), and the axis they were measured on. */
   spans: Map<string, CardSpan>;
   measured: TimeAxis | undefined;
+}
+
+/** The geometry as ghosts keep it: `was` itself while nothing in it changed, so a ghost glides only within one. */
+function keptGeo(was: GhostState["geo"] | undefined, g: GhostState["geo"]): GhostState["geo"] {
+  if (was && was.origin === g.origin && was.colW === g.colW && was.pxPerMin === g.pxPerMin && was.axis === g.axis) return was;
+  return { origin: g.origin, colW: g.colW, pxPerMin: g.pxPerMin, axis: g.axis };
 }
 
 /** The floating row copy's width (px): a sidebar row's, about. */
@@ -809,21 +825,21 @@ export function createGestures(o: GestureOptions): GestureController & { attach(
       }
     }
     if (!s.shown) return;
-    const was = ghost?.geo;
-    const still = was !== undefined && was.origin === g.origin && was.colW === g.colW && was.pxPerMin === g.pxPerMin && was.axis === g.axis;
-    if (!changed && still) return;
+    const geo = keptGeo(ghost?.geo, g);
+    if (!changed && geo === ghost?.geo) return;
     ghost = {
       proposal: s.shown,
       allowed: s.allowed,
-      hue: s.look.hue,
-      tone: s.look.tone,
-      cover: s.look.cover,
-      repeats: s.look.repeats,
-      title: s.look.title,
-      geo: still ? was : { origin: g.origin, colW: g.colW, pxPerMin: g.pxPerMin, axis: g.axis },
+      ...s.look,
+      geo,
       count: s.count !== undefined && s.count > 1 ? s.count : undefined,
-      copy,
     };
+  };
+
+  /** A task's look as its ghost keeps it for the whole drag. */
+  const faceOf = (id: string): Face => {
+    const t = o.engine.tasks.get(id);
+    return { ...lookOf(o.engine, id), mark: t && isClosed(t) ? (isWontDo(t) ? "cross" : "check") : undefined };
   };
 
   /**
@@ -854,13 +870,30 @@ export function createGestures(o: GestureOptions): GestureController & { attach(
     }
     // A collapsed night at the measure or now: the cards are placed per member (a uniform `dy` is wrong across a strip).
     const night = g.measured !== undefined && !(isIdentity(geo.axis) && isIdentity(g.measured)) ? { axis: geo.axis, pxPerMin: geo.pxPerMin, minutes: g.offset.minutes, spans: g.spans } : undefined;
+    // The ghosts are made again only when what they show changed: a step of the offset, the geometry.
+    const kept = keptGeo(g.geo, geo);
+    const drawn = `${g.offset.days} ${g.offset.minutes} ${s.allowed} ${g.faces.size}`;
+    if (drawn !== g.drawn || kept !== g.geo) {
+      g.drawn = drawn;
+      g.geo = kept;
+      // eslint-disable-next-line svelte/prefer-svelte-reactivity -- built here, then only read (the view gets it whole)
+      const ghosts = new Map<string, GhostState>();
+      for (const m of groupMoves(g.members, g.offset, o.zone(), true) ?? []) {
+        const face = g.faces.get(m.key);
+        if (!face) continue;
+        ghosts.set(m.key, { ...face, proposal: { kind: "change", id: m.id, schedule: m.schedule }, allowed: s.allowed, geo: kept });
+      }
+      g.ghosts = ghosts;
+    }
     groupView = {
-      ...g,
+      cards: g.cards,
+      bars: g.bars,
+      ghosts: g.ghosts,
+      geo: kept,
       dx: (g.offset.days + g.origin - geo.origin) * geo.colW,
       dy: g.offset.minutes * geo.pxPerMin,
       barDx: (g.offset.days + g.from - o.header().range.from) * geo.colW,
       allowed: s.allowed,
-      copy,
       night,
     };
   };
@@ -1108,7 +1141,7 @@ export function createGestures(o: GestureOptions): GestureController & { attach(
       s.shown = { kind: "draft", schedule: s.press.schedule };
       draftMoving = true;
     } else if (s.press.kind === "card" || s.press.kind === "bar") {
-      s.look = lookOf(o.engine, s.press.id);
+      s.look = faceOf(s.press.id);
       // Until the pointer proposes a change, the ghost stands on the task (the occurrence) itself, "not allowed".
       s.shown = standing(s);
       sourceId = s.item?.key ?? s.press.id;
@@ -1175,11 +1208,12 @@ export function createGestures(o: GestureOptions): GestureController & { attach(
     const grabbed = members.find((m) => m.key === key);
     if (!grabbed) return undefined;
     // eslint-disable-next-line svelte/prefer-svelte-reactivity -- filled once at the measure, then only read (the ghost gets it whole)
-    const g: GroupDrag = { items: set.items, press, grabbed, members, keys, bounds: groupBounds(members, o.zone()), offset: { days: 0, minutes: 0 }, tried: "", ok: false, cards: [], bars: [], origin: 0, from: 0, spans: new Map(), measured: undefined };
+    const g: GroupDrag = { items: set.items, press, grabbed, members, keys, bounds: groupBounds(members, o.zone()), offset: { days: 0, minutes: 0 }, tried: "", ok: false, cards: [], bars: [], faces: new Map(), ghosts: new Map(), drawn: "", geo: undefined, origin: 0, from: 0, spans: new Map(), measured: undefined };
     // The boxes are the band chunk's (preloaded at idle): measured now, or once it lands while this drag lasts.
     const measure = (m: typeof import("./band")) => {
       const geo = r.geometry();
       Object.assign(g, m.groupBoxes(s.scroller, keys), { origin: geo.origin, from: o.header().range.from, measured: geo.axis });
+      for (const b of [...g.cards, ...g.bars]) g.faces.set(b.key, faceOf(members.find((x) => x.key === b.key)!.id));
       // On a collapsed night each card is placed by its own minutes (`GroupView.night`): its wall minutes and insets.
       if (isIdentity(geo.axis)) return;
       for (const b of g.cards) {
@@ -1561,7 +1595,7 @@ export function createGestures(o: GestureOptions): GestureController & { attach(
       point: undefined,
       task: undefined,
       snap: true,
-      look: lookOf(o.engine, item.id),
+      look: faceOf(item.id),
       shown: undefined,
       allowed: false,
       group: undefined,

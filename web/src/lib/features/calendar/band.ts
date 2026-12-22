@@ -314,7 +314,8 @@ export function startBand(env: BandEnv): BandSession {
  * A group drag's ghost boxes: the rects of the rendered items with these keys, cards in px of the body
  * overlay and bars of the header overlay (`Ribbon`'s `[data-overlay]` layers). The layers scroll with
  * their content, so the boxes hold while the ribbon scrolls; a re-anchoring or a window change moves
- * the layers' left edges (the caller's offsets carry that).
+ * the layers' left edges (the caller's offsets carry that). A box is the item's at rest: the pressed one is still sunk in
+ * (`press.ts`, a `scale` about its centre) when the drag starts, and its ghost would keep that size until the drop.
  */
 export function groupBoxes(scroller: HTMLElement, keys: ReadonlySet<string>): { cards: Box[]; bars: Box[] } {
   const frame = (name: string) => scroller.querySelector(`[data-overlay="${name}"]`)?.getBoundingClientRect();
@@ -329,7 +330,10 @@ export function groupBoxes(scroller: HTMLElement, keys: ReadonlySet<string>): { 
     const f = bar ? head : body;
     if (!f) continue;
     const b = el.getBoundingClientRect();
-    (bar ? bars : cards).push({ key, left: b.left - f.left, top: b.top - f.top, right: b.right - f.left, bottom: b.bottom - f.top });
+    const [sx = 1, sy = sx] = getComputedStyle(el).scale.split(" ").map((v) => Number.parseFloat(v) || 1); // "none": 1
+    const dx = (b.width / sx - b.width) / 2;
+    const dy = (b.height / sy - b.height) / 2;
+    (bar ? bars : cards).push({ key, left: b.left - f.left - dx, top: b.top - f.top - dy, right: b.right - f.left + dx, bottom: b.bottom - f.top + dy });
   }
   return { cards, bars };
 }

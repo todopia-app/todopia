@@ -88,7 +88,6 @@ re-expressed in `ReminderFiresTest`. A rule that changes in a corpus changes her
   (or upload), none for a `NONE` cover (`NONE_COVER`, it hides the list's), else its own list's cover. No inheritance
   between nested lists and none through a parent task (a subtask is in its parent's list). `coverUrl` is null for a
   `NONE` cover (and an upload): nothing draws it. A list never stores `NONE` (`setListCoverMutation` refuses it).
-  `Preferences.sidebarCovers` (`SidebarCoversChoice`, `sidebar_covers`) reads unspecified as Photo.
 - **Time format:** `Preferences.hour12` is true only for `TIME_FORMAT_H12`; UNSPECIFIED is 24-hour, the default for everyone
   (owner 2026-12-15, the web's `preferences`), so `TimeFormatChoice` is `H24 | H12` and `setTimeFormat` writes nothing
   for 24-hour on an UNSPECIFIED row. Only the week start still comes from the locale.

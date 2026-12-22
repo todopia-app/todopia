@@ -207,7 +207,8 @@ are not handled), so `Enter` / `Space` do nothing and Rename is absent from the 
 ### 6.1 Group drag
 
 - A press on a selected card or bar followed by a move drags **the whole set**; every selected item visible in
-  the ribbon shows its own ghost moving with the pointer's offset (transform only, invariant 12).
+  the ribbon shows its own ghost moving with the pointer's offset (transform only, invariant 12), drawn as a lone
+  drag draws its card or bar: the title, the colour, the photo and the time it would land on (owner 2026-12-22).
 - The offset is **rigid**: days for all, minutes for timed items; all-day items move by days only. The offset is
   clamped so that no timed item leaves its day (ADR 0012's grid clamp, applied to the set's earliest start and
   latest end); nothing moves partially.

@@ -11,7 +11,6 @@ import com.todopia.model.reminders.canonical
 import com.todopia.model.settings.AppIconChoice
 import com.todopia.model.settings.CompletionSoundChoice
 import com.todopia.model.settings.CursorSizeChoice
-import com.todopia.model.settings.SidebarCoversChoice
 import com.todopia.model.settings.ThemeScheme
 import com.todopia.model.settings.TimeFormatChoice
 import com.todopia.model.settings.isDefaultDuration
@@ -31,7 +30,6 @@ import com.todopia.model.settings.setMotto
 import com.todopia.model.settings.setNightHidden
 import com.todopia.model.settings.setNightHours
 import com.todopia.model.settings.setShowMotto
-import com.todopia.model.settings.setSidebarCovers
 import com.todopia.model.settings.setTheme
 import com.todopia.model.settings.setThemeMatchSystem
 import com.todopia.model.settings.setThemePick
@@ -124,10 +122,6 @@ object SettingsCommands {
      * mark; the launcher shows it once the app goes to the background (`:app`'s `AppIconSwitcher`).
      */
     val appIcon = preference<AppIconChoice>("settings.appIcon", "App icon", set = ::setAppIcon)
-
-    /** List covers: how a cover shows on a row of the Tasks screen (a photo behind it, or a thumbnail beside it). */
-    val sidebarCovers =
-        preference<SidebarCoversChoice>("settings.sidebarCovers", "Sidebar covers", set = ::setSidebarCovers)
 
     /** The gamification switch (the row stores `celebrations_off`). */
     val celebrations = preference<Boolean>("settings.celebrations", "Celebrations", set = ::setCelebrations)

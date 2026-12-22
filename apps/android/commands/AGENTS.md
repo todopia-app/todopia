@@ -49,7 +49,7 @@ Pure Kotlin/JVM.
   (the picker's; an equal cover is no step, `list.setCover` refuses `NONE`); `task.removeCover` is available while a
   cover shows (own or the list's) and writes `NONE` under a list cover, else clears the field; `task.useListCover`
   clears an own or `NONE` field while the list has a cover; `list.removeCover` needs a cover (the Inbox may have one);
-  `settings.sidebarCovers` is a preference (no undo step). No reposition on the phone, so no coalescing session.
+  No reposition on the phone, so no coalescing session.
 - **Hide the night (spec 2026-11-30):** `calendar.toggleNight` (one `night_hidden` UPDATE) and `calendar.nightHours
   {NightHours(start, end)}` (both ends in one UPDATE; an invalid range, `validNight`, is unavailable; the range as stored
   is no step) are preferences, no undo step. The calendar's handles and Settings → Calendar run `nightHours`. The web's

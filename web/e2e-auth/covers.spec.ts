@@ -23,8 +23,8 @@ import { AUTH_ORIGIN, FAKE_UNSPLASH_KEY } from "./stack";
 
 // Task covers through the real app, the real Go server (its Unsplash proxy) and a fake Unsplash (task cover spec
 // §11.1, B9, R9): ⌘K "Set cover…" on a selected task opens the picker beside the editor, a search ("sea") and a
-// choice put the photo on the card, the header bar and the sidebar row, and fire one download trigger; undo and
-// redo, "Remove cover" from the row's menu, Reposition by keys (one undo step, kept across a reload), a second
+// choice put the photo on the card and the header bar (never on a sidebar row), and fire one download trigger; undo and
+// redo, "Remove cover" from the task's menu, Reposition by keys (one undo step, kept across a reload), a second
 // device that receives the cover, the stored colour offline, and the picker's "not set up" line. A list's cover (list covers
 // spec): set from the list's menu, it shows on its task's card; "Remove cover" and "Use list cover" on the task. No test reaches
 // api.unsplash.com or images.unsplash.com: the Go server calls the fake (`TP_UNSPLASH_API_BASE`, key `test-key`,
@@ -41,7 +41,7 @@ const photoOf = (n: number) => photos.find((p) => p.n === n)!;
 /** The two photos a project uses, by fixture number: Chromium 1 and 2, WebKit 5 and 6 (all four match the query "sea"). */
 const mine = (browserName: string) => (browserName === "webkit" ? ([photoOf(5), photoOf(6)] as const) : ([photoOf(1), photoOf(2)] as const));
 
-/** The card / bar / row rendition of a fixture photo, as `coverStyle` builds it (the raw URL's `ixid` kept). */
+/** The card / bar rendition of a fixture photo, as `coverStyle` builds it (the raw URL's `ixid` kept). */
 const rendition = (n: number, ixid = "test") => `https://images.unsplash.com/fixture-${n}?ixid=${ixid}&w=480&q=60&auto=format`;
 
 /** `#rrggbb` as the browser reports a computed colour. */
@@ -101,7 +101,7 @@ async function selectRowAndPick(page: Page, title: string): Promise<void> {
 
 const noStray = (routes: ImageRoutes) => expect(routes.stray, "no request left for a host other than this machine and the fixture images").toEqual([]);
 
-test("⌘K Set cover… on a card: the search goes through the proxy, the choice paints the card and its row, one download trigger", async ({ browser, browserName }) => {
+test("⌘K Set cover… on a card: the search goes through the proxy, the choice paints the card and not its row, one download trigger", async ({ browser, browserName }) => {
   const [a] = mine(browserName);
   const { page, workspaceId, routes } = await signedIn(browser);
   const date = await todayIso(page);
@@ -123,13 +123,13 @@ test("⌘K Set cover… on a card: the search goes through the proxy, the choice
   await expect(picker(page).getByRole("listitem")).toHaveCount(6);
   await chooseFromSearch(page, a.authorName);
 
-  // The card and the row paint the 480 px rendition, the stored colour under it, at the focal point.
+  // The card paints the 480 px rendition, the stored colour under it, at the focal point.
   const url = rendition(a.n);
   await expect.poll(async () => (await paint(card(page, title))).image).toContain(url);
   const painted = await paint(card(page, title));
   expect(painted.color).toBe(rgb(a.color));
   expect([painted.x, painted.y]).toEqual(["50%", "50%"]);
-  expect((await paint(rowBox(page, title), "::before")).image).toContain(url);
+  expect((await paint(rowBox(page, title), "::before")).image).toBe("none"); // a list is for scanning: its rows stay plain
   await expect(card(page, title)).toHaveClass(/cover/);
   // The editor's strip shows it with the credit (a 1080 px rendition).
   const strip = compactEditor(page).getByRole("img", { name: `Cover photo by ${a.authorName}` });
@@ -183,14 +183,16 @@ test("a header bar (an all-day task) paints its cover too, and a second photo re
   await page.context().close();
 });
 
-test("undo and redo of a cover; Remove cover from the row's menu, and its undo", async ({ browser, browserName }) => {
+test("undo and redo of a cover; Remove cover from the task's menu, and its undo", async ({ browser, browserName }) => {
   const [a] = mine(browserName);
-  const { page, routes } = await signedIn(browser);
-  await createTasksIn(page, "Inbox", ["Plain"]);
-  expect((await paint(rowBox(page, "Plain"), "::before")).image).toBe("none");
-  await selectRowAndPick(page, "Plain");
+  const { page, workspaceId, routes } = await signedIn(browser);
+  await createAllDayTask(page, workspaceId, "Plain", await todayIso(page));
+  await expect(bar(page, "Plain")).toHaveCount(1);
+  expect((await paint(bar(page, "Plain"))).image).toBe("none");
+  await focusCard(page, "Plain");
+  await paletteCover(page);
   await chooseFromSearch(page, a.authorName);
-  await expect.poll(async () => (await paint(rowBox(page, "Plain"), "::before")).image).toContain(rendition(a.n));
+  await expect.poll(async () => (await paint(bar(page, "Plain"))).image).toContain(rendition(a.n));
 
   await page.keyboard.press("Escape"); // the picker only
   await expect(picker(page)).toHaveCount(0);
@@ -199,21 +201,21 @@ test("undo and redo of a cover; Remove cover from the row's menu, and its undo",
 
   // One ⌘Z removes the cover, one ⇧⌘Z puts it back.
   await undo(page);
-  await expect(rowBox(page, "Plain")).not.toHaveClass(/cover/);
+  await expect(bar(page, "Plain")).not.toHaveClass(/cover/);
   await blur(page);
   await page.keyboard.press(`${await modKey(page)}+Shift+z`);
-  await expect(rowBox(page, "Plain")).toHaveClass(/cover/);
-  expect((await paint(rowBox(page, "Plain"), "::before")).image).toContain(rendition(a.n));
+  await expect(bar(page, "Plain")).toHaveClass(/cover/);
+  expect((await paint(bar(page, "Plain"))).image).toContain(rendition(a.n));
 
-  // The row's context menu: Remove cover (the item exists only for a covered task), then ⌘Z.
-  await taskRow(page, "Plain").getByRole("button", { name: "Plain", exact: true }).click({ button: "right" });
+  // The bar's context menu: Remove cover (the item exists only for a covered task), then ⌘Z.
+  await bar(page, "Plain").locator(".open").click({ button: "right" });
   await page.getByRole("menuitem", { name: "Remove cover", exact: true }).click();
-  await expect(rowBox(page, "Plain")).not.toHaveClass(/cover/);
-  await taskRow(page, "Plain").getByRole("button", { name: "Plain", exact: true }).click({ button: "right" });
+  await expect(bar(page, "Plain")).not.toHaveClass(/cover/);
+  await bar(page, "Plain").locator(".open").click({ button: "right" });
   await expect(page.getByRole("menuitem", { name: "Remove cover", exact: true })).toHaveCount(0);
   await page.keyboard.press("Escape");
   await undo(page);
-  await expect(rowBox(page, "Plain")).toHaveClass(/cover/);
+  await expect(bar(page, "Plain")).toHaveClass(/cover/);
 
   noStray(routes);
   await page.context().close();
@@ -221,11 +223,13 @@ test("undo and redo of a cover; Remove cover from the row's menu, and its undo",
 
 test("Reposition by keys moves the focal point (arrows 5 %, shift 1 %, Enter commits as one undo step); a reload keeps it", async ({ browser, browserName }) => {
   const [a] = mine(browserName);
-  const { page, routes } = await signedIn(browser);
-  await createTasksIn(page, "Inbox", ["Plain"]);
-  await selectRowAndPick(page, "Plain");
+  const { page, workspaceId, routes } = await signedIn(browser);
+  await createAllDayTask(page, workspaceId, "Plain", await todayIso(page));
+  await expect(bar(page, "Plain")).toHaveCount(1);
+  await focusCard(page, "Plain");
+  await paletteCover(page);
   await chooseFromSearch(page, a.authorName);
-  await expect.poll(async () => (await paint(rowBox(page, "Plain"), "::before")).image).toContain(rendition(a.n));
+  await expect.poll(async () => (await paint(bar(page, "Plain"))).image).toContain(rendition(a.n));
   await page.keyboard.press("Escape"); // the picker
 
   const editor = compactEditor(page);
@@ -235,27 +239,27 @@ test("Reposition by keys moves the focal point (arrows 5 %, shift 1 %, Enter com
   await expect(surface).toBeFocused();
   for (const key of ["ArrowRight", "ArrowRight", "ArrowDown", "Shift+ArrowLeft"]) await page.keyboard.press(key);
   // Nothing is stored until Enter.
-  expect(await paint(rowBox(page, "Plain"))).toMatchObject({ x: "50%", y: "50%" });
+  expect(await paint(bar(page, "Plain"))).toMatchObject({ x: "50%", y: "50%" });
   await page.keyboard.press("Enter");
-  await expect.poll(() => paint(rowBox(page, "Plain"))).toMatchObject({ x: "59%", y: "55%" });
+  await expect.poll(() => paint(bar(page, "Plain"))).toMatchObject({ x: "59%", y: "55%" });
   await expect(surface).toHaveCount(0);
 
   // The whole session is one undo step: ⌘Z brings the point back, the cover stays; ⇧⌘Z repeats it.
   await page.keyboard.press("Escape"); // the editor
   await expect(editor).toHaveCount(0);
   await undo(page);
-  await expect.poll(() => paint(rowBox(page, "Plain"))).toMatchObject({ x: "50%", y: "50%" });
-  await expect(rowBox(page, "Plain")).toHaveClass(/cover/);
+  await expect.poll(() => paint(bar(page, "Plain"))).toMatchObject({ x: "50%", y: "50%" });
+  await expect(bar(page, "Plain")).toHaveClass(/cover/);
   await blur(page);
   await page.keyboard.press(`${await modKey(page)}+Shift+z`);
-  await expect.poll(() => paint(rowBox(page, "Plain"))).toMatchObject({ x: "59%", y: "55%" });
+  await expect.poll(() => paint(bar(page, "Plain"))).toMatchObject({ x: "59%", y: "55%" });
 
   // It is in the store and on the server: a reload keeps the focal point.
   await expect(page.locator('[data-sync="synced"]')).toBeAttached();
   await page.reload();
-  await expect(rowBox(page, "Plain")).toHaveClass(/cover/);
-  await expect.poll(() => paint(rowBox(page, "Plain"))).toMatchObject({ x: "59%", y: "55%" });
-  expect((await paint(rowBox(page, "Plain"), "::before")).image).toContain(rendition(a.n));
+  await expect(bar(page, "Plain")).toHaveClass(/cover/);
+  await expect.poll(() => paint(bar(page, "Plain"))).toMatchObject({ x: "59%", y: "55%" });
+  expect((await paint(bar(page, "Plain"))).image).toContain(rendition(a.n));
 
   noStray(routes);
   await page.context().close();
@@ -263,8 +267,9 @@ test("Reposition by keys moves the focal point (arrows 5 %, shift 1 %, Enter com
 
 test("a second device of the same user receives the cover, and its removal", async ({ browser, browserName }) => {
   const [a] = mine(browserName);
-  const { page, routes } = await signedIn(browser);
-  await createTasksIn(page, "Inbox", ["Plain"]);
+  const { page, workspaceId, routes } = await signedIn(browser);
+  await createAllDayTask(page, workspaceId, "Plain", await todayIso(page));
+  await expect(bar(page, "Plain")).toHaveCount(1);
   await expect(page.locator('[data-sync="synced"]')).toBeAttached();
 
   const other = await browser.newContext({ baseURL: AUTH_ORIGIN });
@@ -272,19 +277,20 @@ test("a second device of the same user receives the cover, and its removal", asy
   const otherRoutes = await routeUnsplashImages(other);
   const second = await other.newPage();
   await second.goto("/app/");
-  await expect(taskRow(second, "Plain")).toHaveCount(1);
-  await expect(rowBox(second, "Plain")).not.toHaveClass(/cover/);
+  await expect(bar(second, "Plain")).toHaveCount(1);
+  await expect(bar(second, "Plain")).not.toHaveClass(/cover/);
 
-  await selectRowAndPick(page, "Plain");
+  await focusCard(page, "Plain");
+  await paletteCover(page);
   await chooseFromSearch(page, a.authorName);
-  await expect.poll(async () => (await paint(rowBox(second, "Plain"), "::before")).image).toContain(rendition(a.n));
-  expect(await paint(rowBox(second, "Plain"))).toMatchObject({ x: "50%", y: "50%", color: expect.anything() });
+  await expect.poll(async () => (await paint(bar(second, "Plain"))).image).toContain(rendition(a.n));
+  expect(await paint(bar(second, "Plain"))).toMatchObject({ x: "50%", y: "50%", color: expect.anything() });
 
   await page.keyboard.press("Escape");
   await page.keyboard.press("Escape");
-  await taskRow(page, "Plain").getByRole("button", { name: "Plain", exact: true }).click({ button: "right" });
+  await bar(page, "Plain").locator(".open").click({ button: "right" });
   await page.getByRole("menuitem", { name: "Remove cover", exact: true }).click();
-  await expect(rowBox(second, "Plain")).not.toHaveClass(/cover/);
+  await expect(bar(second, "Plain")).not.toHaveClass(/cover/);
 
   noStray(routes);
   noStray(otherRoutes);

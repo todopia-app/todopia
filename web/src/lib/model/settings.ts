@@ -1,5 +1,5 @@
 import { create } from "@bufbuild/protobuf";
-import { AppIcon, CompletionSound, CursorSize, EntityKind, MascotLighting, Op, SidebarCovers, TemperatureUnit, TimeFormat, UserSettingsSchema, WeatherMode, type UserSettings } from "../core/pb/todopia/sync/v1/entities_pb";
+import { AppIcon, CompletionSound, CursorSize, EntityKind, MascotLighting, Op, TemperatureUnit, TimeFormat, UserSettingsSchema, WeatherMode, type UserSettings } from "../core/pb/todopia/sync/v1/entities_pb";
 import { MutationSchema, type Mutation } from "../core/pb/todopia/sync/v1/sync_pb";
 import { isZoneName, localeWeekStart } from "../core/time";
 import type { AppIconStyle } from "../ui/theme-icon";
@@ -46,8 +46,6 @@ export interface Preferences {
   cursorSize: CursorSizeChoice;
   /** The app icon's style (app icons spec 2026-11-29); plastic by default. */
   appIcon: AppIconStyle;
-  /** How a list's or a task's cover shows on the sidebar's rows (list covers spec): the photo itself, or a small thumbnail; photo by default. */
-  sidebarCovers: SidebarCoversChoice;
   /** The 3D theme mascot in the top bar (app mascot spec); on by default (the row stores `mascot_off`). */
   mascot: boolean;
   /** The mascot's sounds; on by default (the row stores `mascot_sounds_off`). */
@@ -120,13 +118,6 @@ export function isCompletionSoundChoice(v: unknown): v is CompletionSoundChoice 
 /** UNSPECIFIED (and an unknown value) plays the default, Bubble. */
 function completionSoundChoice(s: UserSettings | undefined): CompletionSoundChoice {
   return s?.completionSound === CompletionSound.GLASS ? "glass" : s?.completionSound === CompletionSound.OFF ? "off" : "bubble";
-}
-
-/** The row's `sidebar_covers` as a choice. */
-export type SidebarCoversChoice = "photo" | "thumbnail";
-
-export function isSidebarCoversChoice(v: unknown): v is SidebarCoversChoice {
-  return v === "photo" || v === "thumbnail";
 }
 
 const APP_ICONS: Record<AppIconStyle, AppIcon> = {
@@ -240,7 +231,6 @@ export function preferences(engine: Pick<SyncEngine, "settingsOf">, userId: stri
     theme: { theme: s?.theme ?? "", light: s?.themeLight ?? "", dark: s?.themeDark ?? "" },
     cursorSize: cursorSizeChoice(s),
     appIcon: appIconStyle(s),
-    sidebarCovers: s?.sidebarCovers === SidebarCovers.THUMBNAIL ? "thumbnail" : "photo",
     mascot: !(s?.mascotOff ?? false),
     mascotSounds: !(s?.mascotSoundsOff ?? false),
     mascotLighting: s?.mascotLighting === MascotLighting.CLASSIC ? "classic" : "soft",
@@ -557,11 +547,4 @@ export function setThemePick(s: UserSettings, scheme: "light" | "dark", id: stri
   const paths = same ? [] : [scheme === "light" ? "theme_light" : "theme_dark"];
   if (s.theme !== "") paths.push("theme");
   return update(s, { [field]: id, theme: "" }, paths);
-}
-
-export function setSidebarCovers(s: UserSettings, choice: SidebarCoversChoice): Mutation | null {
-  if (!isSidebarCoversChoice(choice)) return null;
-  const sidebarCovers = choice === "thumbnail" ? SidebarCovers.THUMBNAIL : SidebarCovers.PHOTO;
-  if (s.sidebarCovers === sidebarCovers) return null;
-  return update(s, { sidebarCovers }, ["sidebar_covers"]);
 }

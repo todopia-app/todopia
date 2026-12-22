@@ -98,16 +98,6 @@ struct TasksSection: View {
                 SettingsStrings.titleCase, isOn: prefs.titleCase, hint: SettingsStrings.titleCaseHint,
                 set: model.setTitleCase
             )
-            RowDivider()
-            // List covers spec §4.5: the web's "Sidebar covers" (the Tasks screen is the sidebar's port).
-            SettingsRow(SettingsStrings.sidebarCovers, hint: SettingsStrings.sidebarCoversHint) {
-                ChoiceMenu(
-                    label: SettingsStrings.sidebarCovers,
-                    options: model.sidebarCoversOptions,
-                    selection: prefs.sidebarCovers,
-                    select: model.setSidebarCovers
-                )
-            }
         }
     }
 }

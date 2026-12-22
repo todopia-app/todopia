@@ -1,15 +1,14 @@
 <script lang="ts">
   import { ListKind, type Goal } from "../core/pb/todopia/sync/v1/entities_pb";
   import type { Commands } from "../commands";
-  import { coverStyle } from "../model/cover";
   import { HUES, hueOf } from "../model/list";
   import type { List } from "../sync";
   import { Icon, IconButton } from "../ui";
   import CommandMenu from "./CommandMenu.svelte";
   import { listInset } from "./tree-indent";
 
-  // One list header of the sidebar tree (spec M2b §5.2): chevron, colour dot, name, open count; a list's cover
-  // (list covers spec §4.6) in the look the sidebar's `data-sidebar-covers` picks, in CSS only.
+  // One list header of the sidebar tree (spec M2b §5.2): chevron, colour dot, name, open count. A list's cover
+  // shows on its tasks' cards, never here (list covers spec §4.6, owner 2026-12-22); the menu sets it.
   // Every action goes through `commands`; the row holds only transient UI state (inline rename,
   // the open menu). A click on any list's name collapses / expands it (ADR 0039); rename is the menu's.
   let {
@@ -170,9 +169,7 @@
 <div
   bind:this={row}
   class="row"
-  class:cover={list.cover !== undefined}
   role="presentation"
-  style={coverStyle(list.cover)}
   style:margin-left={listInset(depth)}
   data-drag-face
   style:--hue-ink="var(--pop-{hue}-ink)"
@@ -202,8 +199,7 @@
   {:else}
     <button bind:this={nameButton} type="button" class="name" aria-expanded={!collapsed} data-list-name data-drag-handle onclick={onNameClick}>{list.name}</button>
   {/if}
-  {#if list.cover}<span class="cover-thumb" aria-hidden="true"></span>{/if}
-  {#if openCount > 0}<span class="count">{openCount}<span class="sr-only"> open</span></span>{:else if zero}<span class="count zero" title="Inbox zero"><Icon name="check" size={12} /><span class="sr-only">Inbox zero</span></span>{:else if list.cover}<span class="count-slot" aria-hidden="true"></span>{/if}
+  {#if openCount > 0}<span class="count">{openCount}<span class="sr-only"> open</span></span>{:else if zero}<span class="count zero" title="Inbox zero"><Icon name="check" size={12} /><span class="sr-only">Inbox zero</span></span>{/if}
   <!-- UX polish 4: "+" adds a task at the top of the list (`task.new {group, top}`); on a fine pointer it
        takes the count's place while the row is hovered or focused. -->
   {#if !editing}
@@ -370,101 +366,6 @@
   @media (pointer: coarse) {
     .more {
       display: inline-flex;
-    }
-  }
-  /* A covered list (list covers spec §4.6). Photo, the default: the task row's photo (`TaskRow`'s `.cover`), a 112 px
-     box at the right end, 3 px inset, masked in from the left, under the dim; the name and the count run over it on
-     the sidebar's halo. Hover and keyboard focus (where `+` and `⋯` show) take it away; renaming and touch (both always
-     shown) fade it; the selected slot's tint nearly keeps it. */
-  .cover {
-    position: relative;
-    isolation: isolate;
-  }
-  .cover::before {
-    position: absolute;
-    z-index: -1;
-    top: 3px;
-    right: 0;
-    bottom: 3px;
-    width: 112px;
-    border-radius: 0 var(--radius-control) var(--radius-control) 0;
-    background:
-      linear-gradient(rgb(0 0 0 / var(--cover-dim)), rgb(0 0 0 / var(--cover-dim))),
-      var(--cover-img) var(--cover-x) var(--cover-y) / cover no-repeat,
-      var(--cover-color);
-    mask-image: linear-gradient(to right, transparent, #000 85%);
-    content: "";
-    pointer-events: none;
-  }
-  .cover .name,
-  .cover .edit,
-  .cover .count {
-    text-shadow:
-      0 0 3px var(--sidebar),
-      0 0 8px var(--sidebar);
-  }
-  :global(:where(.slot.selected)) .cover::before {
-    opacity: 0.9;
-  }
-  :global(:where(html:not([data-input="pointer"]))) .cover:focus-within::before {
-    opacity: 0;
-  }
-  @media (hover: hover) {
-    .cover:hover::before {
-      opacity: 0;
-    }
-  }
-  .cover:has(.edit:focus)::before {
-    opacity: 0.3;
-  }
-  @media (hover: none) {
-    .cover::before {
-      opacity: 0.3;
-    }
-  }
-  /* Thumbnail: a 36 x 20 capsule of the photo after the name, before the count and the trailing actions, in the
-     control's corner (a theme with square controls squares it), under the dim, on a hairline. No photo, no halo. It
-     stays put on hover and keyboard focus: where `+` takes the count's place (a fine pointer), the count keeps the
-     button's width, right-aligned, and a list with no count holds an empty `.count-slot` of that width, so the swap
-     moves nothing. */
-  .cover-thumb {
-    display: none;
-  }
-  :global([data-sidebar-covers="thumbnail"]) .cover-thumb {
-    display: block;
-    flex: none;
-    width: 36px;
-    height: 20px;
-    border-radius: var(--radius-control);
-    background:
-      linear-gradient(rgb(0 0 0 / var(--cover-dim)), rgb(0 0 0 / var(--cover-dim))),
-      var(--cover-img) var(--cover-x) var(--cover-y) / cover no-repeat,
-      var(--cover-color);
-    box-shadow: inset 0 0 0 1px var(--border);
-  }
-  :global([data-sidebar-covers="thumbnail"]) .cover::before {
-    content: none;
-  }
-  :global([data-sidebar-covers="thumbnail"]) .cover :is(.name, .edit, .count) {
-    text-shadow: none;
-  }
-  .count-slot {
-    display: none;
-  }
-  @media (hover: hover) and (pointer: fine) {
-    :global([data-sidebar-covers="thumbnail"]) .cover .count {
-      min-width: 2rem;
-      text-align: right;
-    }
-    :global([data-sidebar-covers="thumbnail"]) .count-slot {
-      display: block;
-      flex: none;
-      width: 2rem;
-    }
-    .row:hover .count-slot,
-    :global(:where(html:not([data-input="pointer"]))) .row:focus-within .count-slot,
-    .row:has(.add:focus-within) .count-slot {
-      display: none;
     }
   }
   .sr-only {

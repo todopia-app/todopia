@@ -129,11 +129,12 @@ describe("Steps, a step dragged out", () => {
     f.dispose();
   });
 
-  it("with ⌥ the hand-off is a copy and the step is not faded", async () => {
+  it("with ⌥ the hand-off is a copy, the rows show the copy pointer and the step is not faded", async () => {
     const s = await mount();
     const f = fakeZone(s.zones);
     const release = await dragTo(s.panel, "s5", f.el, { altKey: true });
     expect(s.panel.querySelector('[data-task-id="s5"]')!.classList.contains("lifted")).toBe(false);
+    expect(getComputedStyle(s.panel.querySelector(".todo .rows")!).cursor).toMatch(/copy$/);
     await release();
     expect(f.zone.drop).toHaveBeenCalledExactlyOnceWith({ kind: "task", id: "s5", offGoal: true }, expect.any(Number), expect.any(Number), true);
     f.dispose();

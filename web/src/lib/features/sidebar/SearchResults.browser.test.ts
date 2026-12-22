@@ -252,7 +252,7 @@ describe("SearchResults", () => {
     expect(s.run).not.toHaveBeenCalled();
   });
 
-  it("⌥ on a result drag is a copy (duplicate spec §6.1): the badge counts it with a +, nothing dims, the list shows the copy cursor", async () => {
+  it("⌥ on a result drag is a copy (duplicate spec §6.1): the badge counts it, nothing dims, the list shows the copy cursor", async () => {
     const s = await setup();
     await s.answer(0, result([hit("t1"), hit("t2")], [], { done: 1 }));
     await s.screen.rerender({ group: { items: [{ id: "t2", surface: "sidebar", key: "o:t2" }, { id: "t1", surface: "calendar" }], ids: new Set(["t1", "t2"]) } });
@@ -265,9 +265,10 @@ describe("SearchResults", () => {
       window.dispatchEvent(ev("pointermove", y));
       await new Promise((ok) => requestAnimationFrame(() => setTimeout(ok)));
     }
-    expect(document.querySelector("[data-drag-ghost] [data-drag-count]")?.textContent).toBe("+2");
+    expect(document.querySelector("[data-drag-ghost] [data-drag-count]")?.textContent).toBe("2");
     expect(slot("o:t1").classList.contains("dragged")).toBe(false);
     expect(target.querySelector(".scroller")!.classList.contains("copying")).toBe(true);
+    expect(getComputedStyle(target.querySelector(".scroller")!).cursor).toMatch(/copy$/);
     window.dispatchEvent(new KeyboardEvent("keydown", { key: "Escape", bubbles: true }));
     window.dispatchEvent(ev("pointerup", r.top + 40));
     expect(s.run).not.toHaveBeenCalled();

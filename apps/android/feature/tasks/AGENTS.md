@@ -101,9 +101,8 @@ The app maps each action to one command (one undo step) and `persistState` to th
   way in, android settings 2026-12-02), then the grouping, hide scheduled (device), hide completed, hide completed subtasks
   and hide notes (synced: `setHideCompleted` / `setHideCompletedSubtasks` / `setHideNotes`), New list, Backlog and Trash;
   Search is its own button.
-- **Covers (list covers spec §4.4–4.6):** a list row shows the list's own cover, a task row the task's own only (an
-  inherited list cover is never repeated on its tasks' rows), in the synced look (`Preferences.sidebarCovers`,
-  `rowCoverLook`); the Backlog's rows too. A list's menu has "Set cover…" / "Change cover…" (`pickListCover`: the app
+- **Covers (list covers spec §4.4–4.6):** no row shows one, a list's or a task's, the Backlog's too (owner 2026-12-22).
+  A list's menu has "Set cover…" / "Change cover…" (`pickListCover`: the app
   opens `:feature:covers`' picker) and, while it has one, "Remove cover" (`removeListCover`); the Inbox's too, before its
   Colour. A task's cover entries are in the editor's ⋯ (a phone's row menu is long already). `TasksCoversTest`.
 - **List multi-selection (ADR 0039) is not ported:** see `docs/plans/2026-11-22-android.md` (As-built, list covers).

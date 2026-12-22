@@ -24,11 +24,6 @@ vi.mock("./drafts-chunk", async (importOriginal) => {
 useSidebarHooks([chunk.preloadSearch, chunk.loadedSearch, keysChunk.loadTreeKeys, keysChunk.loadedTreeKeys, draftsChunk.loadDrafts, draftsChunk.loadedDrafts]);
 
 describe("Sidebar", () => {
-  it("carries the Sidebar covers look on its panel, Photo by default (list covers spec §4.5)", async () => {
-    await setup();
-    expect(target.querySelector("aside")!.dataset.sidebarCovers).toBe("photo");
-  });
-
   it("keeps the tree's scroll offset across a search", async () => {
     const many = Array.from({ length: 300 }, (_, i) =>
       task(`t${String(i).padStart(3, "0")}`, { title: `Task ${i}`, listId: "inbox", sortKey: String(i).padStart(3, "0"), status: TaskStatus.TODO }),

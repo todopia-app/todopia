@@ -288,7 +288,7 @@ test("⌥-drag of a sidebar row onto Thursday 09:00 copies it; ⌘Z removes the 
     at = await slotAt(page, addDays(left, 3), 540);
     await drag.at(at.x, at.y);
     await expect(calendarGhost(page)).toContainText("9:00");
-    await expect(calendarGhost(page).locator("[data-ghost-count]")).toHaveText("+");
+    await expect(page.locator(".ribbon-box")).toHaveClass(/\bcopying\b/); // the copy pointer
     await drag.drop();
   });
   await expectCard(page, addDays(left, 3), "Alpha", 540, 60);
@@ -317,13 +317,13 @@ test("⌥-drag of a card onto the sidebar list leaves the card and adds an undat
     await page.mouse.down();
     await page.mouse.move(c.x + c.width / 2 + 10, c.y + c.height / 2, { steps: 2 });
     await frame(page);
-    await expect(calendarGhost(page).locator("[data-ghost-count]")).toHaveText("+");
+    await expect(page.locator(".ribbon-box")).toHaveClass(/\bcopying\b/); // the copy pointer
     const inbox = await box(listRow(page, "Inbox"));
     await page.mouse.move(inbox.x + 90, inbox.y + inbox.height / 2, { steps: 8 });
     for (let i = 0; i < 10; i++) await frame(page);
     await expect(sidebar(page).locator(".inside")).toHaveCount(1);
     await expect(rowGhost(page)).toContainText("Alpha");
-    await expect(rowGhost(page).locator("[data-drag-count]")).toHaveText("+"); // a copy, as the drop will be
+    await expect(page.locator(".ribbon-box")).toHaveClass(/\bcopying\b/); // a copy, as the drop will be
     await expect(card(page, "Alpha")).not.toHaveClass(/\bsource\b/); // the original is not dimmed
     await page.mouse.up();
   });

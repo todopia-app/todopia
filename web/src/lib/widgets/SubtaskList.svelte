@@ -354,7 +354,7 @@
   {/if}
   <!-- Over the calendar the calendar draws the ghost (R8); over the list and the sidebar this copy follows the pointer. -->
   {#if !drag.zoneGhost}
-    <DragGhost {drag} copy={drag.copy}>
+    <DragGhost {drag}>
       <div inert>
         {#if dragged}<TaskRow task={dragged} {commands} onopen={() => {}} />{/if}
       </div>
@@ -516,7 +516,7 @@
     background: var(--accent);
   }
   .rows.copying {
-    cursor: copy;
+    cursor: var(--cursor-copy);
   }
   /* The row being dragged stays in place, faded, while its copy follows the pointer (not while ⌥ copies it). */
   .row.source {

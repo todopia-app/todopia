@@ -40,7 +40,8 @@ only — `model/repeat` `copyOf`, a repeat occurrence's copy without subtasks �
    file when the original is deleted forever (A8).
 4. **⌥ with a mouse makes a drag a copy**, in every task drag (calendar cards and bars, a group of a set, sidebar
    rows, search results, the editor's subtask list, sidebar → calendar, calendar → sidebar). Pressing or releasing ⌥
-   mid-drag switches copy ↔ move at once, without moving the pointer; the ghost shows a "+" badge ("+N" for a set);
+   mid-drag switches copy ↔ move at once, without moving the pointer; the pointer is the theme's arrow with a plus (`--cursor-copy`; until 2026-12-22 the ghost
+   showed a "+" badge, "+N" for a set);
    the sources stay in place, undimmed. A copy may drop wherever the move may, plus its own place and a repeating task
    off the calendar; never inside its original's subtree (`canNest`), and a done card stays refused off the calendar
    (as its move is: spec D16). Touch and pen never copy (the command covers

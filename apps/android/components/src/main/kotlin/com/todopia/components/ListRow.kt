@@ -20,16 +20,8 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.stateDescription
-import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
-import com.todopia.appponents.cover.CoverPhoto
-import com.todopia.appponents.cover.ROW_PHOTO_ALPHA
-import com.todopia.appponents.cover.RowCoverLook
-import com.todopia.appponents.cover.RowCoverPhoto
-import com.todopia.appponents.cover.RowCoverThumb
-import com.todopia.appponents.cover.coverRef
-import com.todopia.appponents.cover.haloStyle
 import com.todopia.ui.Icon
 import com.todopia.ui.IconButton
 import com.todopia.ui.Text
@@ -95,8 +87,7 @@ val TaskChevronToBox: Dp = DotSize / 2 + DotGapAfter
  * area calls [onToggle] (collapse or expand); [onAddTask] ("+": a task at the top of the list) and [onMore] ("⋯") are
  * their own 44 dp buttons, absent when null. While [renameState] is set the name is a field ([onRenameDone],
  * [onRenameBlur]). [menu] is placed inside the "⋯" button's box, so a [com.todopia.ui.Menu] opens under it.
- * [cover] is the list's own cover (list covers spec §4.6) in [coverLook]: a photo behind the row's end or a thumbnail
- * after the name; the row then carries [CoverRef].
+ * A list's cover shows on its tasks' cards, never on its row (list covers spec §4.6, owner 2026-12-22).
  */
 @Composable
 fun ListRow(
@@ -112,26 +103,14 @@ fun ListRow(
     onRenameBlur: () -> Unit = {},
     onAddTask: (() -> Unit)? = null,
     onMore: (() -> Unit)? = null,
-    cover: CoverPhoto? = null,
-    coverLook: RowCoverLook = RowCoverLook.PHOTO,
     menu: @Composable () -> Unit = {}
 ) {
     val toggleLabel = stringResource(if (collapsed) R.string.row_expand else R.string.row_collapse, name)
     val state = stringResource(if (collapsed) R.string.row_state_collapsed else R.string.row_state_expanded)
-    val photo = cover?.takeIf { coverLook == RowCoverLook.PHOTO }
-    val thumb = cover?.takeIf { coverLook == RowCoverLook.THUMBNAIL }
-    val nameStyle = if (photo != null) haloStyle(Dope.type.bodyMedium) else Dope.type.bodyMedium
-    val countStyle = if (photo != null) haloStyle(Dope.type.figures) else Dope.type.figures
-    Box(
-        modifier
-            .fillMaxWidth()
-            .height(TouchTarget)
-            .then(if (cover != null) Modifier.semantics { coverRef = cover.ref } else Modifier)
-    ) {
-        if (photo != null) RowCoverPhoto(photo, ROW_PHOTO_ALPHA)
+    Box(modifier.fillMaxWidth().height(TouchTarget)) {
         ListRowContent(
             name, count, hue, depth, collapsed, onToggle, renameState, onRenameDone, onRenameBlur, onAddTask, onMore,
-            thumb, nameStyle, countStyle, toggleLabel, state, menu
+            toggleLabel, state, menu
         )
     }
 }
@@ -149,9 +128,6 @@ private fun ListRowContent(
     onRenameBlur: () -> Unit,
     onAddTask: (() -> Unit)?,
     onMore: (() -> Unit)?,
-    thumb: CoverPhoto?,
-    nameStyle: TextStyle,
-    countStyle: TextStyle,
     toggleLabel: String,
     state: String,
     menu: @Composable () -> Unit
@@ -185,8 +161,7 @@ private fun ListRowContent(
                 Spacer(Modifier.width(DotGapBefore))
                 ListDot(hue, size = DotSize)
                 Spacer(Modifier.width(DotGapAfter))
-                Text(name, Modifier.weight(1f), style = nameStyle, maxLines = 1)
-                if (thumb != null) RowCoverThumb(thumb, Modifier.padding(start = 8.dp))
+                Text(name, Modifier.weight(1f), style = Dope.type.bodyMedium, maxLines = 1)
                 if (count > 0) {
                     val countLabel = pluralStringResource(R.plurals.list_open_count, count, count)
                     Text(
@@ -194,7 +169,7 @@ private fun ListRowContent(
                         Modifier
                             .padding(horizontal = 8.dp)
                             .semantics { contentDescription = countLabel },
-                        style = countStyle,
+                        style = Dope.type.figures,
                         color = colors.mutedForeground,
                         maxLines = 1
                     )
@@ -212,7 +187,6 @@ private fun ListRowContent(
                 onRenameBlur,
                 Modifier.weight(1f)
             )
-            if (thumb != null) RowCoverThumb(thumb, Modifier.padding(start = 8.dp))
         }
         if (onAddTask != null && renameState == null) {
             IconButton(DopeIcons.Plus, stringResource(R.string.list_add_task, name), onAddTask)

@@ -37,8 +37,7 @@
   // repeat icon (`aria-hidden`) before the title and say so in their name. A covered task's card
   // (task cover spec §4, ADR 0020) is `.cover` with `coverStyle`'s custom properties on the card
   // itself: its photo is the card's own background (no extra element or pseudo-element), the title,
-  // the time and the checkbox turn light; with `thumbnails` (the covers preference, list covers spec §4.6, 2026-12-11) it
-  // is a plain card with the photo small in its top right corner (`.cover-thumb`), as a sidebar row's. A won't-do card (Won't do 2026-11-22, spec §5.4) stays on its day, `.wont-do`
+  // the time and the checkbox turn light. A won't-do card (Won't do 2026-11-22, spec §5.4) stays on its day, `.wont-do`
   // and `data-wont-do`: the theme's grey (`--wont-do-tint`) for the surface, the list's colour edge kept (owner: which list it was), fainter than a done card
   // (`--wont-do-opacity`), the ✕ in its box, which reopens it; its gestures are a done card's.
   // Hide the night (spec 2026-11-30 §3.1): on a collapsed night's `axis` the card also carries its
@@ -60,7 +59,6 @@
     source = false,
     lifted = false,
     rings = false,
-    thumbnails = false,
     axis = IDENTITY,
   }: {
     engine: SyncEngine;
@@ -83,8 +81,6 @@
     lifted?: boolean;
     /** Celebrations (UX polish 2): a task with subtasks shows their progress ring in the top right corner. */
     rings?: boolean;
-    /** Covers as thumbnails (the `sidebar_covers` preference): a covered card is a plain card with its photo small. */
-    thumbnails?: boolean;
     /** The time axis the ribbon shows (`model/time-axis`): a collapsed night places the card by `place()`. */
     axis?: TimeAxis;
   } = $props();
@@ -119,8 +115,7 @@
   class:raised
   class:in-set={inSet}
   class:virtual={item.virtual}
-  class:cover={look.cover !== undefined && !thumbnails}
-  class:thumbed={look.cover !== undefined && thumbnails}
+  class:cover={look.cover !== undefined}
   class:ringed={subtasks !== undefined}
   data-task-item
   data-key={item.id}
@@ -160,7 +155,6 @@
       <span class="handle bottom" data-part="bottom" data-handle></span>
     {/if}
   </button>
-  {#if thumbnails && look.cover}<span class="cover-thumb" aria-hidden="true"></span>{/if}
   {#if subtasks}<span class="subtasks" class:idle={subtasks.done === 0}><ProgressRing done={subtasks.done} total={subtasks.total} label="{subtasks.done} of {subtasks.total} subtasks done" title="{subtasks.done} of {subtasks.total} subtasks done" /></span>{/if}
   {#if goal}
     <!-- The goal mark (goals spec §6.7): a control of its own, so no press on it starts a gesture (`data-no-gesture`). -->
@@ -489,46 +483,6 @@
     --brand-foreground: rgb(0 0 0 / 0.85);
     background: rgb(0 0 0 / 0.55);
     box-shadow: 0 0 0 2px rgb(0 0 0 / 0.55);
-  }
-  /* Covers as thumbnails (list covers spec §4.6, 2026-12-11): the sidebar's capsule, scaled to the title's line (16 px of
-     its 20), in the top right corner; the title keeps clear of it, the subtask ring moves to its left. Not on a card too
-     short for the time or too narrow to leave the title room (a cascaded column): there the card is a plain one. */
-  .cover-thumb {
-    position: absolute;
-    top: 0.3125rem;
-    right: 0.25rem;
-    width: 1.75rem;
-    height: 1rem;
-    border-radius: var(--radius-control);
-    background:
-      linear-gradient(rgb(0 0 0 / var(--cover-dim)), rgb(0 0 0 / var(--cover-dim))),
-      var(--cover-img) var(--cover-x) var(--cover-y) / cover no-repeat,
-      var(--cover-color);
-    box-shadow: inset 0 0 0 1px var(--border);
-    pointer-events: none;
-  }
-  .thumbed .title {
-    margin-right: 2rem;
-  }
-  .thumbed .subtasks {
-    right: 2.25rem;
-  }
-  .thumbed.ringed .title {
-    margin-right: 3rem;
-  }
-  @container card (height < 1.5rem) or (width < 7rem) {
-    .cover-thumb {
-      display: none;
-    }
-    .thumbed .title {
-      margin-right: 0;
-    }
-    .thumbed .subtasks {
-      right: 0.25rem;
-    }
-    .thumbed.ringed .title {
-      margin-right: 1rem;
-    }
   }
   /* A covered card (spec §4, A1, A5, A6, A8): from the bottom, the stored colour, the photo at its
      focal point, the px-stop scrim (heavy under the title, which sits at the top, light below) and

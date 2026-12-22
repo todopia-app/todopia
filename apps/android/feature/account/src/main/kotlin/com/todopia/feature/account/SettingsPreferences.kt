@@ -13,7 +13,6 @@ import com.todopia.appmands.SettingsCommands
 import com.todopia.core.formatTime
 import com.todopia.model.settings.CompletionSoundChoice
 import com.todopia.model.settings.Preferences
-import com.todopia.model.settings.SidebarCoversChoice
 import com.todopia.model.settings.TimeFormatChoice
 import com.todopia.model.view.NIGHT_STEP
 import com.todopia.model.view.Night
@@ -259,28 +258,6 @@ internal fun TasksSection(prefs: Preferences, runner: Runner, enabled: Boolean, 
             prefs.hideNotes,
             { if (it != prefs.hideNotes) runner.run(SettingsCommands.toggleNotes, Unit) },
             hint = stringResource(R.string.settings_hide_notes_hint),
-            enabled = enabled
-        )
-    }
-}
-
-/** List covers spec §4.5: the web's "Sidebar covers" (the Tasks screen is the sidebar's port), in Appearance as there. */
-@Composable
-internal fun SidebarCoversRow(prefs: Preferences, runner: Runner, enabled: Boolean) {
-    SettingsRow(
-        stringResource(R.string.settings_sidebar_covers),
-        hint = stringResource(R.string.settings_sidebar_covers_hint),
-        enabled = enabled,
-        fill = true
-    ) {
-        Segmented(
-            stringResource(R.string.settings_sidebar_covers),
-            listOf(
-                Segment(SidebarCoversChoice.PHOTO, stringResource(R.string.settings_covers_photo)),
-                Segment(SidebarCoversChoice.THUMBNAIL, stringResource(R.string.settings_covers_thumbnail))
-            ),
-            prefs.sidebarCovers,
-            { runner.run(SettingsCommands.sidebarCovers, it) },
             enabled = enabled
         )
     }

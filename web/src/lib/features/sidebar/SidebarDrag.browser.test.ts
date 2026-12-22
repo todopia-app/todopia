@@ -448,7 +448,7 @@ describe("Sidebar, group drag (multi-selection spec §7, R10)", () => {
 });
 
 // ⌥ makes a mouse drag of a row a copy (duplicate spec §6.3, R12): the drop is one `task.duplicate {items, to}` with the
-// move's target, the originals stay (not dimmed, not lifted), a gap of one row opens at the line, the ghost shows "+".
+// move's target, the originals stay (not dimmed, not lifted), a gap of one row opens at the line, the list shows the copy pointer.
 describe("Sidebar, ⌥-drag copies (duplicate spec §6.3)", () => {
   const alt = { altKey: true };
   const pick = (id: string, key = `t:${id}`): SelectionItem => ({ id, surface: "sidebar", key });
@@ -476,11 +476,11 @@ describe("Sidebar, ⌥-drag copies (duplicate spec §6.3)", () => {
     [...s.engine.tasks.values()].filter((t) => t.listId === listId && !t.deletedAt).sort((a, b) => (a.sortKey < b.sortKey ? -1 : 1)).map((t) => t.title);
   const work = () => [todo("i1", "inbox", "a"), todo("w1", "w", "a"), todo("w2", "w", "b"), todo("w3", "w", "c"), todo("w4", "w", "d")];
 
-  it("⌥-drop of a row after another row creates a copy there; the original stays and is not dimmed; the ghost shows \"+\"", async () => {
+  it("⌥-drop of a row after another row creates a copy there; the original stays and is not dimmed; the ghost has no badge", async () => {
     const s = await setup([todo("a1", "w", "a"), todo("a2", "w", "b"), todo("a3", "w", "c")]);
     const at = y("t:a3", 0.9);
     const x = await grab("t:a1", at);
-    expect(badge()).toBe("+");
+    expect(badge()).toBeNull();
     expect(slot("t:a1")!.classList.contains("dragged")).toBe(false);
     expect(slot("t:a1")!.classList.contains("lifted")).toBe(false);
     s.run.mockClear();
@@ -508,7 +508,7 @@ describe("Sidebar, ⌥-drag copies (duplicate spec §6.3)", () => {
     const s = await setup(work(), { group: setOf(pick("w1"), pick("w3")) });
     const at = y("t:w4", 0.9);
     const x = await grab("t:w1", at);
-    expect(badge()).toBe("+2");
+    expect(badge()).toBe("2");
     expect(slot("t:w3")!.classList.contains("dragged")).toBe(false);
     s.run.mockClear();
     await release(x, at);
@@ -578,7 +578,7 @@ describe("Sidebar, ⌥-drag copies (duplicate spec §6.3)", () => {
     key("keydown");
     await frame();
     expect(s.scroller().classList.contains("copying")).toBe(true);
-    expect(badge()).toBe("+");
+    expect(badge()).toBeNull();
     expect(slot("t:a1")!.classList.contains("lifted")).toBe(false);
     expect(slot("t:a1")!.classList.contains("dragged")).toBe(false);
     key("keyup");

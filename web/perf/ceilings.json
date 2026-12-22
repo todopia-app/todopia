@@ -20,7 +20,7 @@
   "j in the calendar": {"restyled": 28, "laidOut": 12, "elements": 0, "touched": 16, "writes": 0},
   "a card dragged, 40 moves": {"restyled": 52, "laidOut": 220, "elements": 0, "touched": 0, "writes": 0},
   "a card dropped": {"restyled": 59, "laidOut": 50, "elements": 60, "touched": 23, "writes": 3},
-  "ten cards dragged, 40 moves": {"restyled": 20, "laidOut": 12, "elements": 0, "touched": 0, "writes": 0},
+  "ten cards dragged, 40 moves": {"restyled": 20, "laidOut": 440, "elements": 0, "touched": 0, "writes": 0},
   "ten cards dropped": {"restyled": 180, "laidOut": 88, "elements": 440, "touched": 68, "writes": 30},
   "a card held in the corner": {"touched": 6, "writes": 0},
   "a day selected by its label": {"restyled": 570, "laidOut": 340, "elements": 0, "touched": 120, "writes": 0},

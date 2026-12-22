@@ -27,8 +27,7 @@
   // `liftedId`'s bar (touch, §5.3) is raised with two round handles (`data-part`, `data-handle`: a
   // 44 px target centred on its left and right edge), and its button and handles take
   // `touch-action: none`. A covered task's bar (task cover spec §4) is `.cover`, as `Card`'s: its photo
-  // is the bar's own background under a uniform scrim. With `thumbnails` (the covers preference, list covers spec §4.6,
-  // 2026-12-11) it is a plain bar with the photo small after its title (`.cover-thumb`), as a sidebar row's.
+  // is the bar's own background under a uniform scrim.
   // Owner 2026-11-17: every bar is rendered; when they need more lanes than the header shows
   // (`shownLanes`), the lanes box scrolls vertically (`overflow-y: auto`, `.scrolls`) and a fade at
   // its bottom says more lanes are below. Only then is it a scroll container.
@@ -44,7 +43,6 @@
     sourceId,
     sources,
     liftedId,
-    thumbnails = false,
     shownLanes,
     usedLanes,
     shifts,
@@ -67,8 +65,6 @@
     sources: ReadonlySet<string>;
     /** The lifted item's key (touch): its bar is raised, with handles. */
     liftedId: string | undefined;
-    /** Covers as thumbnails (the `sidebar_covers` preference): a covered bar is a plain bar with its photo small. */
-    thumbnails?: boolean;
     /** The lanes the header's height shows; more scroll. */
     shownLanes: number;
     /**
@@ -183,7 +179,7 @@
       class:selected={item.id === selectedKey}
       class:in-set={setKeys.has(item.id)}
       class:virtual={item.virtual}
-      class:cover={look.cover !== undefined && !thumbnails}
+      class:cover={look.cover !== undefined}
       data-task-item
       data-key={item.id}
       data-wont-do={item.wontDo ? "" : undefined}
@@ -229,7 +225,6 @@
         {#if look.repeats}<span class="repeat"><Icon name="repeat" size={16} /></span>{/if}
         {#if time !== undefined}<span class="time">{time}</span>{/if}
         <span class="title" data-task-title>{look.title}</span>
-        {#if thumbnails && look.cover}<span class="cover-thumb" aria-hidden="true"></span>{/if}
       </div>
     </div>
     {/if}
@@ -477,20 +472,6 @@
     :global(.ghost.bar.cover) {
       --cover-scrim: linear-gradient(color-mix(in srgb, transparent calc(var(--cover-lit) * 100%), rgb(0 0 0 / 0.7)), color-mix(in srgb, transparent calc(var(--cover-lit) * 100%), rgb(0 0 0 / 0.7)));
     }
-  }
-  /* Covers as thumbnails (list covers spec §4.6, 2026-12-11): the sidebar's capsule, scaled to the bar (16 px of its
-     24), after the title in the content, so it stays beside the title; the bar is otherwise a plain one. */
-  .cover-thumb {
-    flex: none;
-    width: 1.75rem;
-    height: 1rem;
-    margin-left: 0.125rem;
-    border-radius: var(--radius-control);
-    background:
-      linear-gradient(rgb(0 0 0 / var(--cover-dim)), rgb(0 0 0 / var(--cover-dim))),
-      var(--cover-img) var(--cover-x) var(--cover-y) / cover no-repeat,
-      var(--cover-color);
-    box-shadow: inset 0 0 0 1px var(--border);
   }
   .done {
     opacity: 0.55;

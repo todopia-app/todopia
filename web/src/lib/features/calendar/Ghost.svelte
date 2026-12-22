@@ -40,7 +40,7 @@
   import { durationLabel } from "../../model/settings";
   import { CANVAS_RADIUS, SLOT_END, SLOT_START } from "../../model/ribbon";
   import { isIdentity, yAt } from "../../model/time-axis";
-  import { Icon } from "../../ui";
+  import { Checkbox, Icon } from "../../ui";
   import { freeLane, LANE_PX, type CalendarHeader } from "./calendar-state.svelte";
   import type { GhostState } from "./gestures.svelte";
   import CardTime from "./CardTime.svelte";
@@ -58,27 +58,27 @@
   // `transform: translate(px, px)` from the ribbon's geometry of this frame (the zoom is off during
   // a gesture), sized in px; on a collapsed night a card's y and height are its minutes' on the axis shown (`geo.axis`).
   // A `none` proposal keeps the last allowed place, drawn "not allowed". The corner
-  // badge: a sidebar set's size, a ⌥-drag's "+" (duplicate tasks spec §6.1; with a set, "+3").
+  // badge: a sidebar set's size. A ⌥-drag's copy has no sign on it: the pointer says so (owner 2026-12-22).
   // A create (a drawn slot or header cell, or the draft moved) is drawn as the draft it becomes, which is drawn as the
   // card it becomes (`Draft.svelte`): `createHue` is the hue of the list it lands in (the Inbox).
   let {
     ghost,
     zone,
     hour12,
-    thumbnails = false,
     range,
     createHue,
     header,
+    at,
   }: {
     ghost: GhostState;
     zone: string;
     hour12: boolean;
-    /** Covers as thumbnails (the `sidebar_covers` preference): a covered task's ghost is a plain one. */
-    thumbnails?: boolean;
     range?: DayRange;
     createHue?: Hue;
     /** The header's layout (the header overlay's ghost): a created bar stands in the lowest lane free over its days, as its draft. */
     header?: CalendarHeader;
+    /** A member of a group drag (`GroupGhost`): its card's own box (px of the group), in the set's outline, not the proposal's place. */
+    at?: { left: number; top: number; right: number; bottom: number };
   } = $props();
 
   const shape = $derived(shapeOf(ghost.proposal.schedule, zone));
@@ -86,11 +86,10 @@
   const times = $derived(
     shape?.kind === "grid" && range === undefined ? formatTimeRange(shape.start, shape.end, hour12) : undefined,
   );
-  const badge = $derived(ghost.copy ? `+${ghost.count ?? ""}` : ghost.count);
   /** A create: drawn as the draft it becomes, so the release changes nothing but the caret. */
   const create = $derived(ghost.proposal.kind === "draft");
   const hue = $derived(create && createHue ? createHue : ghost.hue);
-  const cover = $derived(thumbnails ? undefined : ghost.cover);
+  const cover = $derived(ghost.cover);
 
   /** A card or a bar is this much smaller than its slot (as `Card.svelte` and `HeaderLanes.svelte`), px. */
   const SLOT = SLOT_START + SLOT_END;
@@ -101,6 +100,7 @@
     const s = shape;
     const g = ghost.geo;
     if (!s) return undefined;
+    if (at) return { x: at.left, y: at.top, w: at.right - at.left, h: at.bottom - at.top };
     if (range) {
       if (s.kind !== "header") return undefined;
       const place = ghost.proposal.kind === "change" ? ghost.proposal.place : undefined;
@@ -132,25 +132,28 @@
       class="ghost"
       class:bar={range !== undefined}
       class:short={shape?.kind === "grid" && Math.max(shape.end - shape.start, MIN_PACK_MIN) <= 45}
-      class:blocked={!ghost.allowed}
+      class:blocked={!ghost.allowed && !at}
       class:create
+      class:member={at !== undefined}
+      class:done={ghost.mark === "check"}
+      class:wont-do={ghost.mark === "cross"}
       class:cover={cover !== undefined}
       aria-hidden="true"
       style:transform="translate({box.x}px, {box.y}px)"
       style:width="{box.w}px"
       style:height="{box.h}px"
-      style:--hue-surface="var(--pop-{hue}-card)"
+      style:--hue-surface={ghost.mark === "cross" ? "var(--wont-do-tint)" : `var(--pop-${hue}-card)`}
       style:--hue-edge="var(--pop-{hue}-ink)"
       style={coverStyle(cover)}
     >
-      <span class="check" aria-hidden="true"><span class="box" style:--box-tone={ghost.tone && !cover ? `color-mix(in oklch, var(--pop-${ghost.tone}-ink) 65%, transparent)` : undefined}></span></span>
+      <span class="check" aria-hidden="true">{#if ghost.mark}<Checkbox checked mark={ghost.mark} tabindex={-1} label={ghost.title} onchange={() => {}} />{:else}<span class="box" style:--box-tone={ghost.tone && !cover ? `color-mix(in oklch, var(--pop-${ghost.tone}-ink) 65%, transparent)` : undefined}></span>{/if}</span>
       {#if times}
         <span class="text">
           {#if ghost.title}<span class="title" data-task-title>{#if ghost.repeats}<span class="repeat"><Icon name="repeat" size={16} /></span>{/if}{ghost.title}</span>
           {:else if create}<span class="title placeholder">New task</span>{/if}
           <CardTime start={times.start} end={times.end} alone={!ghost.title && !create} />
         </span>
-        {#if shape?.kind === "grid"}<span class="duration">{durationLabel(shape.end - shape.start)}</span>{/if}
+        {#if shape?.kind === "grid" && !at}<span class="duration">{durationLabel(shape.end - shape.start)}</span>{/if}
       {:else}
         {#if ghost.repeats}<span class="repeat"><Icon name="repeat" size={16} /></span>{/if}
         {#if shape?.kind === "header" && shape.time !== undefined}
@@ -159,7 +162,7 @@
         {#if ghost.title}<span class="title" data-task-title>{ghost.title}</span>
         {:else if create}<span class="title placeholder">New task</span>{/if}
       {/if}
-      {#if badge !== undefined}<span class="count" class:plus={badge === "+"} data-ghost-count>{badge}</span>{/if}
+      {#if ghost.count !== undefined}<span class="count" data-ghost-count>{ghost.count}</span>{/if}
     </div>
   {/key}
 {/if}
@@ -233,8 +236,41 @@
     height: var(--box);
   }
   .ghost.bar .check {
+    --box: 0.8125rem;
     display: flex;
     flex: none;
+  }
+  /* A closed task's own box and fade, as its card's. */
+  .ghost {
+    --primary: var(--card-check);
+    --primary-foreground: var(--card-check-foreground);
+  }
+  .check :global(.check) {
+    width: var(--box, 0.875rem);
+    height: var(--box, 0.875rem);
+    border-radius: calc(var(--radius-check) * 0.75);
+  }
+  .done {
+    opacity: 0.55;
+  }
+  .wont-do {
+    opacity: var(--wont-do-opacity);
+  }
+  /* A group drag's member: the group's wrapper is the one layer that moves; the set's outline is `Card`'s `.in-set`. */
+  .member {
+    will-change: auto;
+  }
+  .member:not(.cover) {
+    --selection-ring: var(--card-selection);
+  }
+  .member::after {
+    position: absolute;
+    inset: 0;
+    box-sizing: border-box;
+    border: 1.25px solid color-mix(in oklch, var(--selection-ring) 58%, transparent);
+    border-radius: inherit;
+    background: color-mix(in oklch, var(--selection-ring) 5%, transparent);
+    content: "";
   }
   /* The duration of a card being drawn, moved or resized: in the bottom right corner whenever a second line fits
      (>= 2.5rem, so the title always keeps its full width); on very short cards (< 2.5rem), centred on the title's line
@@ -270,7 +306,7 @@
     }
   }
   /* Unchanged / no-op drop keeps the card's own hue (class `.blocked` stays on the DOM for state/tests). */
-  /* A sidebar set's size (multi-selection §7), a copy's "+": a small pill in the ghost's corner, a circle while it holds one character. */
+  /* A sidebar set's size (multi-selection §7): a small pill in the ghost's corner, a circle while it holds one character. */
   .count {
     position: absolute;
     top: 0.125rem;
@@ -279,19 +315,12 @@
     min-width: 1.25rem;
     height: 1.25rem;
     padding: 0 0.3125rem;
-    border-radius: var(--radius-control);
+    border-radius: 0.625rem;
     background: var(--edge);
     color: var(--background);
     font-size: var(--text-13);
     line-height: 1.25rem;
     text-align: center;
-  }
-  /* A lone "+" a size up, so it reads at a glance; the font's "+" sits on the maths axis, under the line's
-     middle: lifted to the circle's centre. */
-  .plus {
-    padding-bottom: 0.125rem;
-    font-size: var(--text-18);
-    line-height: 1.125rem;
   }
   /* A card's title and time (`CardTime`'s container: its content box is their area). */
   .text {
@@ -338,8 +367,8 @@
   .box {
     display: block;
     box-sizing: border-box;
-    width: 0.875rem;
-    height: 0.875rem;
+    width: var(--box, 0.875rem);
+    height: var(--box, 0.875rem);
     border: 1.25px solid var(--box-tone, color-mix(in oklch, var(--card-text) 22%, transparent));
     border-radius: calc(var(--radius-check) * 0.75);
     background: transparent;

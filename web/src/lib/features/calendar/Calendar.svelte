@@ -1096,7 +1096,6 @@
           sourceId={gestures.sourceId}
           sources={gestures.groupSources}
           liftedId={gestures.lifted}
-          thumbnails={prefs.sidebarCovers === "thumbnail"}
           {shownLanes}
           {usedLanes}
           shifts={headerShifts}
@@ -1104,8 +1103,8 @@
         />
       {/snippet}
       {#snippet headerOverlay(range)}
-        {#if gestures.ghost}<Ghost ghost={gestures.ghost} zone={cal.zone} hour12={prefs.hour12} thumbnails={prefs.sidebarCovers === "thumbnail"} {range} {createHue} header={cal.header} />{/if}
-        {#if gestures.group && groupGhost()}{@const G = groupGhost()!}<G view={gestures.group} header />{/if}
+        {#if gestures.ghost}<Ghost ghost={gestures.ghost} zone={cal.zone} hour12={prefs.hour12} {range} {createHue} header={cal.header} />{/if}
+        {#if gestures.group && groupGhost()}{@const G = groupGhost()!}<G view={gestures.group} zone={cal.zone} hour12={prefs.hour12} {range} />{/if}
         {#if draft && DraftView}
           <DraftView schedule={draft.schedule} bind:title={draft.title} zone={cal.zone} hour12={prefs.hour12} {range} header={cal.header} moving={gestures.draftMoving} hue={createHue} onsubmit={submitDraft} oncancel={clearDraft} onleave={leaveDraft} />
         {/if}
@@ -1116,8 +1115,8 @@
         <NowLine minute={cal.nowMin} kind="week" away={todayAway} axis={a} />
       {/snippet}
       {#snippet bodyOverlay(a)}
-        {#if gestures.ghost}<Ghost ghost={gestures.ghost} zone={cal.zone} hour12={prefs.hour12} thumbnails={prefs.sidebarCovers === "thumbnail"} {createHue} />{/if}
-        {#if gestures.group && groupGhost()}{@const G = groupGhost()!}<G view={gestures.group} />{/if}
+        {#if gestures.ghost}<Ghost ghost={gestures.ghost} zone={cal.zone} hour12={prefs.hour12} {createHue} />{/if}
+        {#if gestures.group && groupGhost()}{@const G = groupGhost()!}<G view={gestures.group} zone={cal.zone} hour12={prefs.hour12} />{/if}
         {#if draft && DraftView}
           <DraftView schedule={draft.schedule} bind:title={draft.title} zone={cal.zone} hour12={prefs.hour12} moving={gestures.draftMoving} hue={createHue} axis={a} onsubmit={submitDraft} oncancel={clearDraft} onleave={leaveDraft} />
         {/if}
@@ -1143,7 +1142,6 @@
           sources={gestures.groupSources}
           liftedId={gestures.lifted}
           rings={prefs.celebrations}
-          thumbnails={prefs.sidebarCovers === "thumbnail"}
           axis={a}
         >
           {#snippet marks()}{#if weather && prefs.weather === "hours"}<weather.Hours hours={weather.store.hours(date.toString())} zone={cal.zone} unit={prefs.temperatureUnit} pxPerMin={v.pxPerMin} axis={a} />{/if}{/snippet}
@@ -1220,7 +1218,7 @@
 
   <div class="sr-only" aria-live="polite">{gestures.lifted === undefined ? "" : "Lifted. Drag to move, use the handles to change the time"}</div>
   <!-- Over another feature's zone that wants the source's ghost (the sidebar), the task's row follows the pointer (calendar-to-sidebar spec); "+" for a ⌥ copy. -->
-  <DragGhost drag={floatingGhost} copy={gestures.copying}>
+  <DragGhost drag={floatingGhost}>
     {@const t = gestures.floating && e.tasks.get(gestures.floating.id)}
     <div inert>{#if t}<TaskRow task={t} {commands} onopen={() => {}} />{/if}</div>
   </DragGhost>
@@ -1527,9 +1525,9 @@
     border: 1.25px solid color-mix(in oklch, var(--selection-ring) 58%, transparent);
     background: color-mix(in oklch, var(--selection-ring) 5%, transparent);
   }
-  /* A ⌥-drag copies (duplicate tasks spec §6.1): the capturing scroller shows the copy cursor. */
+  /* A ⌥-drag copies (duplicate tasks spec §6.1): the capturing scroller shows the theme's arrow with a plus, a copy's only sign besides the undimmed source (owner 2026-12-22). */
   .copying :global(.ribbon) {
-    cursor: copy;
+    cursor: var(--cursor-copy);
   }
   /* The draft dragged: the pointer is captured on the scroller, whose cursor it shows. */
   .draft-moving :global(.ribbon),

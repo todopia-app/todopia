@@ -10,7 +10,6 @@ import com.todopia.model.reminders.ReminderKind
 import com.todopia.model.settings.AppIconChoice
 import com.todopia.model.settings.CompletionSoundChoice
 import com.todopia.model.settings.CursorSizeChoice
-import com.todopia.model.settings.SidebarCoversChoice
 import com.todopia.model.settings.TimeFormatChoice
 import java.util.Locale
 import kotlin.test.Test
@@ -51,7 +50,6 @@ class SettingsCommandsTest {
         assertPreference(h, SettingsCommands.completionSound, CompletionSoundChoice.GLASS, "completion_sound")
         assertPreference(h, SettingsCommands.cursorSize, CursorSizeChoice.BIG, "cursor_size")
         assertPreference(h, SettingsCommands.appIcon, AppIconChoice.REALISTIC, "app_icon")
-        assertPreference(h, SettingsCommands.sidebarCovers, SidebarCoversChoice.THUMBNAIL, "sidebar_covers")
         assertPreference(h, SettingsCommands.celebrations, false, "celebrations_off")
         assertPreference(h, SettingsCommands.weeklyReport, false, "weekly_report_off")
         assertPreference(h, SettingsCommands.theme, "midnight", "theme")
@@ -290,7 +288,7 @@ class CommandsRegistryTest {
             "calendar.toggleWeekends", "calendar.toggleNight", "calendar.nightHours", "settings.weekStart",
             "settings.timeFormat", "settings.defaultDuration",
             "settings.defaultReminders", "settings.timeZone", "settings.titleCase", "settings.completionSound",
-            "settings.cursorSize", "settings.appIcon", "settings.sidebarCovers", "settings.celebrations",
+            "settings.cursorSize", "settings.appIcon", "settings.celebrations",
             "settings.weeklyReport", "settings.motto",
             "settings.showMotto", "settings.theme",
             "settings.themeMatchSystem", "settings.themeLight", "settings.themeDark"

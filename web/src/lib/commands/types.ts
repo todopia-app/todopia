@@ -10,7 +10,7 @@ import type { Attachments } from "../model/attachments.svelte";
 import type { Notifications, NotifyError } from "../model/notifications.svelte";
 import type { Reminder, ReminderKind } from "../model/reminders";
 import type { Schedule } from "../model/schedule";
-import type { CompletionSoundChoice, CursorSizeChoice, DeleteKeyChoice, MascotLightingChoice, SidebarCoversChoice, TemperatureUnitChoice, TimeFormatChoice, WeatherChoice, WeatherPlace } from "../model/settings";
+import type { CompletionSoundChoice, CursorSizeChoice, DeleteKeyChoice, MascotLightingChoice, TemperatureUnitChoice, TimeFormatChoice, WeatherChoice, WeatherPlace } from "../model/settings";
 import type { AppIconStyle } from "../ui/theme-icon";
 import type { AddTarget, GroupBy } from "../model/sidebar";
 import type { Priority } from "../model/task";
@@ -729,8 +729,6 @@ export interface CommandArgs {
   "settings.cursorSize": { size: CursorSizeChoice };
   /** App icons per theme: the app icon's style, the synced `app_icon` (ADR 0011: not undoable). */
   "settings.appIcon": { style: AppIconStyle };
-  /** List covers: how a cover shows on a sidebar row, the synced `sidebar_covers` (ADR 0011: not undoable). */
-  "settings.sidebarCovers": { covers: SidebarCoversChoice };
   /** Themes spec: the Single theme, a catalog id (ADR 0011: not undoable). */
   "settings.theme": { id: string };
   /** Match system (`theme = ""`), keeping its picks. */

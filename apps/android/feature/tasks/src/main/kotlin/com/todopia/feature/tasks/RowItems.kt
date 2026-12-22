@@ -25,20 +25,15 @@ import com.todopia.appponents.RowField
 import com.todopia.appponents.SubtaskProgress
 import com.todopia.appponents.TaskRow
 import com.todopia.appponents.TaskSwipe
-import com.todopia.appponents.cover.RowCoverLook
-import com.todopia.appponents.cover.coverPhoto
 import com.todopia.appponents.listHue
 import com.todopia.appponents.listIndent
 import com.todopia.appponents.priorityTone
 import com.todopia.appponents.scheduleText
 import com.todopia.appponents.taskIndent
-import com.todopia.model.cover.CoverSize
-import com.todopia.model.cover.ownCover
 import com.todopia.model.repeat.Series
 import com.todopia.model.schedule.scheduleLabel
 import com.todopia.model.schedule.scheduleOf
 import com.todopia.model.settings.Preferences
-import com.todopia.model.settings.SidebarCoversChoice
 import com.todopia.model.sidebar.AddTarget
 import com.todopia.model.sidebar.AddTaskRow as AddTaskRowData
 import com.todopia.model.sidebar.DoneToggleRow as DoneToggleRowData
@@ -64,10 +59,6 @@ import java.time.LocalDate
 import java.util.Locale
 import todopia.sync.v1.Task
 import todopia.sync.v1.TaskStatus
-
-/** The synced "Sidebar covers" look as a row draws it. */
-internal fun rowCoverLook(prefs: Preferences): RowCoverLook =
-    if (prefs.sidebarCovers == SidebarCoversChoice.THUMBNAIL) RowCoverLook.THUMBNAIL else RowCoverLook.PHOTO
 
 /** A task's title as the row shows it: the Title case preference changes the display only, never the stored title. */
 internal fun displayTitle(title: String, titleCase: Boolean): String {
@@ -127,9 +118,6 @@ internal fun TaskItem(
     }
     val renaming = host.renaming == row.key
     val renameState = if (renaming) remember(row.key) { TextFieldState(task.title) } else null
-    // Only the task's own cover: an inherited list cover is not repeated on its rows (list covers spec §1).
-    val own = ownCover(task)
-    val cover = remember(own) { coverPhoto(own, CoverSize.CARD) }
     TaskRow(
         title = displayTitle(task.title, prefs.titleCase),
         onClick = { host.actions.openTask(task.id) },
@@ -157,8 +145,6 @@ internal fun TaskItem(
             null
         },
         onMore = { host.taskMenu = row.key },
-        cover = cover,
-        coverLook = rowCoverLook(prefs),
         menu = { if (host.taskMenu == row.key) TaskMenu(row, task, reader, host) }
     )
 }
@@ -180,7 +166,6 @@ internal fun ListItem(
     drag: DragController
 ) {
     val list = reader.lists[row.id]
-    val cover = remember(list?.cover) { coverPhoto(list?.cover, CoverSize.CARD) }
     val name = list?.name?.ifBlank { null } ?: stringResource(R.string.group_untitled_list)
     val renaming = host.renaming == row.id
     val renameState = if (renaming) remember(row.id) { TextFieldState(list?.name.orEmpty()) } else null
@@ -203,8 +188,6 @@ internal fun ListItem(
         },
         onAddTask = { host.openTaskDraft(AddTarget.ByList(row.id), top = true) },
         onMore = { host.listMenu = row.id },
-        cover = cover,
-        coverLook = rowCoverLook(prefs),
         menu = { if (host.listMenu == row.id) ListMenu(row, reader, host) }
     )
 }

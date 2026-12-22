@@ -12,12 +12,9 @@ public nonisolated struct ListRowModel: Hashable, Sendable, Identifiable {
     public var hue: ListHue
     public var depth: Int
     public var collapsed: Bool
-    public var cover: CoverPhoto?
-    public var coverLook: RowCoverLook
 
     public init(
-        id: String, name: String, count: Int, hue: ListHue, depth: Int, collapsed: Bool, cover: CoverPhoto? = nil,
-        coverLook: RowCoverLook = .photo
+        id: String, name: String, count: Int, hue: ListHue, depth: Int, collapsed: Bool
     ) {
         self.id = id
         self.name = name
@@ -25,8 +22,6 @@ public nonisolated struct ListRowModel: Hashable, Sendable, Identifiable {
         self.hue = hue
         self.depth = depth
         self.collapsed = collapsed
-        self.cover = cover
-        self.coverLook = coverLook
     }
 
     /// The name VoiceOver reads: the list's, or "Untitled list".
@@ -65,8 +60,6 @@ public struct ListRow<MenuItems: View>: View, Equatable {
 
     public var body: some View {
         let m = model
-        let photo = m.coverLook == .photo ? m.cover : nil
-        let thumb = m.coverLook == .thumbnail ? m.cover : nil
         HStack(spacing: 0) {
             Button(action: toggle) {
                 HStack(spacing: 0) {
@@ -77,9 +70,7 @@ public struct ListRow<MenuItems: View>: View, Equatable {
                     Text(verbatim: m.shownName)
                         .dopeText(\.bodyMedium)
                         .lineLimit(1)
-                        .shadow(color: photo != nil ? dope.colors.background.color : .clear, radius: photo != nil ? 3 : 0)
                         .frame(maxWidth: .infinity, alignment: .leading)
-                    if let thumb { RowCoverThumb(thumb).padding(.leading, 8) }
                     if m.count > 0 {
                         Text(verbatim: String(m.count))
                             .dopeText(\.figures)
@@ -108,9 +99,6 @@ public struct ListRow<MenuItems: View>: View, Equatable {
         .padding(.leading, TreeIndent.list(m.depth))
         .padding(.trailing, 4)
         .frame(minHeight: DopeMetrics.touchTarget)
-        .background {
-            if let photo { RowCoverPhoto(photo, alpha: RowCover.photoAlpha) }
-        }
         .foregroundStyle(dope.colors.foreground.color)
         .accessibilityElement(children: .ignore)
         .accessibilityLabel(Text(verbatim: m.shownName))

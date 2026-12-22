@@ -190,14 +190,12 @@ describe("DragGhost", () => {
   const children = createRawSnippet(() => ({ render: () => "<span>row</span>" }));
   const badge = () => document.querySelector("[data-drag-count]")?.textContent;
 
-  it('badge "+" for one item and "+3" for a set while copying; "3" while moving', async () => {
-    const s = await render(DragGhost, { props: { drag: ghost, children, copy: true } });
-    expect(badge()).toBe("+");
-    await s.rerender({ count: 3, copy: true });
-    expect(badge()).toBe("+3");
-    await s.rerender({ count: 3, copy: false });
+  it("the badge is a set's size, none for one item", async () => {
+    const s = await render(DragGhost, { props: { drag: ghost, children } });
+    expect(badge()).toBeUndefined();
+    await s.rerender({ count: 3 });
     expect(badge()).toBe("3");
-    await s.rerender({ count: 1, copy: false });
+    await s.rerender({ count: 1 });
     expect(badge()).toBeUndefined();
   });
 });

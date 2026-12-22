@@ -4,7 +4,7 @@ import { render } from "vitest-browser-svelte";
 import "../../ui/tokens.css";
 import { commandDefs, createCommands, createRegistry, type CommandContext } from "../../commands";
 import { fakeContext, fakeEngine } from "../../../../test/commands-fixtures";
-import { AppIcon, CursorSize, MascotLighting, SidebarCovers } from "../../core/pb/todopia/sync/v1/entities_pb";
+import { AppIcon, CursorSize, MascotLighting } from "../../core/pb/todopia/sync/v1/entities_pb";
 import { settings } from "../../../../test/sync-fixtures";
 import AppearanceSection from "./AppearanceSection.svelte";
 
@@ -64,21 +64,6 @@ describe("AppearanceSection", () => {
     expect(s.engine.settings.get("s1")!.cursorSize).toBe(CursorSize.OFF);
     await expect.element(off).toBeChecked();
     await expect.poll(() => document.querySelector("[data-cursor-preview]")?.getAttribute("data-cursor-preview")).toBe("off");
-    expect(s.commands.canUndo).toBe(false);
-  });
-
-  it("the Show covers as control shows Photo by default and runs settings.sidebarCovers, not undoable (list covers spec §4.5)", async () => {
-    const s = await setup(true);
-    await expect.element(s.screen.getByRole("radiogroup", { name: "Show covers as" })).toBeVisible();
-    const photo = s.screen.getByRole("radio", { name: "Photo" });
-    const thumbnail = s.screen.getByRole("radio", { name: "Thumbnail" });
-    await expect.element(photo).toBeChecked();
-    await expect.poll(() => document.querySelector("[data-covers-preview]")?.getAttribute("data-covers-preview")).toBe("photo");
-    await userEvent.click(thumbnail);
-    expect(s.run).toHaveBeenCalledWith("settings.sidebarCovers", { covers: "thumbnail" });
-    expect(s.engine.settings.get("s1")!.sidebarCovers).toBe(SidebarCovers.THUMBNAIL);
-    await expect.element(thumbnail).toBeChecked();
-    await expect.poll(() => document.querySelector("[data-covers-preview]")?.getAttribute("data-covers-preview")).toBe("thumbnail");
     expect(s.commands.canUndo).toBe(false);
   });
 
@@ -144,7 +129,6 @@ describe("AppearanceSection", () => {
   it("is disabled while the settings row has not arrived", async () => {
     const s = await setup(false);
     await expect.element(s.screen.getByRole("radio", { name: "Big" })).toBeDisabled();
-    await expect.element(s.screen.getByRole("radio", { name: "Thumbnail" })).toBeDisabled();
     await expect.element(s.screen.getByRole("radio", { name: "Realistic" })).toBeDisabled();
   });
 });
