@@ -15,7 +15,7 @@ export interface Work {
   writes: number;
 }
 
-/** What changed in the page during a count, most frequent first: a count over its ceiling prints it. */
+/** What changed in the page during a count, and why the browser restyled and laid out: a count over its ceiling prints it. */
 const changes = new WeakMap<Partial<Work>, string[]>();
 
 type Counters = { changed: Map<string, number>; elements: number; touched: number; writes: number; observer: MutationObserver };
@@ -61,13 +61,13 @@ export async function countWork(page: Page, run: () => Promise<unknown>): Promis
     w.__work = counters;
   });
   const cdp = await page.context().newCDPSession(page);
-  type Traced = { name: string; ts: number; args: { elementCount?: number; beginData?: { dirtyObjects?: number }; data?: { isMainFrame?: boolean } } };
+  type Traced = { name: string; ts: number; args: { elementCount?: number; beginData?: { dirtyObjects?: number }; data?: { isMainFrame?: boolean; reason?: string; nodeName?: string; extraData?: string } } };
   const traced: Traced[] = [];
   cdp.on("Tracing.dataCollected", ({ value }) => {
-    for (const e of value as unknown as Traced[]) if (/^(UpdateLayoutTree|Layout|CommitLoad)$/.test(e.name)) traced.push(e);
+    for (const e of value as unknown as Traced[]) if (/^(UpdateLayoutTree|Layout|CommitLoad|StyleRecalcInvalidationTracking|LayoutInvalidationTracking)$/.test(e.name)) traced.push(e);
   });
   const complete = new Promise<void>((r) => cdp.once("Tracing.tracingComplete", () => r()));
-  await cdp.send("Tracing.start", { transferMode: "ReportEvents", traceConfig: { includedCategories: ["devtools.timeline"], excludedCategories: ["*"] } });
+  await cdp.send("Tracing.start", { transferMode: "ReportEvents", traceConfig: { includedCategories: ["devtools.timeline", "disabled-by-default-devtools.timeline.invalidationTracking"], excludedCategories: ["*"] } });
   await run();
   await drawn(page);
   await cdp.send("Tracing.end");
@@ -77,11 +77,25 @@ export async function countWork(page: Page, run: () => Promise<unknown>): Promis
   const opened = Math.max(0, ...traced.filter((e) => e.name === "CommitLoad" && e.args.data?.isMainFrame).map((e) => e.ts));
   let restyled = 0;
   let laidOut = 0;
+  const frames: string[] = [];
+  const reasons = new Map<string, number>();
   for (const e of traced) {
     if (e.ts < opened) continue;
-    if (e.name === "UpdateLayoutTree") restyled += e.args.elementCount ?? 0;
-    if (e.name === "Layout") laidOut += e.args.beginData?.dirtyObjects ?? 0;
+    if (e.name === "UpdateLayoutTree") {
+      restyled += e.args.elementCount ?? 0;
+      frames.push(`${e.args.elementCount ?? 0} restyled`);
+    }
+    if (e.name === "Layout") {
+      laidOut += e.args.beginData?.dirtyObjects ?? 0;
+      frames.push(`${e.args.beginData?.dirtyObjects ?? 0} laid out`);
+    }
+    if (e.name.endsWith("InvalidationTracking")) {
+      const { reason, nodeName, extraData } = e.args.data ?? {};
+      const why = `${e.name.startsWith("Style") ? "restyle" : "layout"}: ${reason}${extraData ? ` (${extraData})` : ""}, ${nodeName}`;
+      reasons.set(why, (reasons.get(why) ?? 0) + 1);
+    }
   }
+  const why = [...reasons].sort((a, b) => b[1] - a[1]).slice(0, 25).map(([what, n]) => `${n} × ${what}`);
   const { changed, ...seen } = await page.evaluate(() => {
     const w = (window as Win).__work;
     w?.observer.disconnect();
@@ -89,7 +103,8 @@ export async function countWork(page: Page, run: () => Promise<unknown>): Promis
     return { changed, elements: w?.elements ?? 0, touched: w?.touched ?? 0, writes: w?.writes ?? 0 }; // `run` reloaded the page: only the trace saw it
   });
   const work = { restyled, laidOut, ...seen };
-  changes.set(work, changed);
+  // Not every restyle has a change of the page behind it (a stylesheet that arrives, a hover), so the browser's own reasons too.
+  changes.set(work, [...changed.slice(0, 20), "why the browser worked:", ...why, `frame by frame: ${frames.slice(0, 80).join(", ")}`]);
   return work;
 }
 
@@ -103,7 +118,7 @@ export function expectWithin(name: string, work: Partial<Work>): void {
   expect(ceiling, `"${name}" has no ceiling in perf/ceilings.json; it cost ${JSON.stringify(work)}`).toBeDefined();
   for (const [what, most] of Object.entries(ceiling!) as [keyof Work, number][]) {
     const n = work[what]!;
-    expect.soft(n, `${name}: ${what}; what changed in the page:\n  ${(changes.get(work) ?? []).slice(0, 20).join("\n  ")}\n`).toBeLessThanOrEqual(most);
+    expect.soft(n, `${name}: ${what}; what changed in the page:\n  ${(changes.get(work) ?? []).join("\n  ")}\n`).toBeLessThanOrEqual(most);
     if (most > 50 && n < most * SLACK) console.info(`${name}: ${what} is ${n}, well under its ceiling of ${most}: lower it in perf/ceilings.json`);
   }
 }
