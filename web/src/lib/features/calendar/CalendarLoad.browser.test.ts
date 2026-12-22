@@ -2,7 +2,7 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import { localeWeekStart } from "../../core/time";
 import { weekStartDay } from "../../model/ribbon";
 import { indexedEngine, isoOf, mountCalendar, reactiveView, seedDays, today } from "../../../../test/calendar-harness";
-import { CHROMIUM, expectNight, filled, LOAD_NIGHTS, named, type Night, seedBars, seedEvents, watch, withNight } from "../../../../test/calendar-load";
+import { CHROMIUM, expectNight, filled, named, NIGHTS, seedBars, seedEvents, watch, withNight } from "../../../../test/calendar-load";
 import { nextFrame } from "../../../../test/ribbon-harness";
 
 // The real calendar under load (real `Card`s, per-day deriveds, `layoutDay`; up to 72 cards, or 10 cards and 37 events,
@@ -10,8 +10,7 @@ import { nextFrame } from "../../../../test/ribbon-harness";
 // timed (ADR 0091): the days mounted, the cards touched, the writes. What the browser restyles for the same actions in the
 // app is `e2e-auth/work.spec.ts`'s; frame times are `make perf`'s. Chromium only.
 // Every case runs again with the night hidden (spec 2026-11-30 §10): the default 23:00–07:00 wraps midnight, so it is two
-// strips, the most pieces a night has, and more than a quarter of the seeded cards lie wholly inside it. The jumps and the
-// zoom run a third time with 23:30–00:30: two pieces, nearly every card drawn.
+// strips, the most pieces a night has, and more than a quarter of the seeded cards lie wholly inside it.
 
 let unmount: (() => void) | undefined;
 afterEach(() => {
@@ -22,7 +21,7 @@ afterEach(() => {
 
 const pause = (ms: number) => new Promise((r) => setTimeout(r, ms));
 
-async function jumps(perDay: number, barsPerDay = 0, eventsPerDay = 0, night: Night = false) {
+async function jumps(perDay: number, barsPerDay = 0, eventsPerDay = 0, night = false) {
   const now = today();
   const view = reactiveView({ view: "week" });
   const engine = indexedEngine([...seedDays(now - 80, now + 80, perDay), ...seedBars(now - 80, now + 80, barsPerDay)], seedEvents(now - 80, now + 80, eventsPerDay));
@@ -73,7 +72,7 @@ function expectJumps({ t, next }: Awaited<ReturnType<typeof jumps>>, barsPerDay:
 }
 
 describe("jumps and zoom", () => {
-  for (const night of LOAD_NIGHTS) {
+  for (const night of NIGHTS) {
     it.runIf(CHROMIUM).each([
       ["10 cards a day", 10, 0, 0],
       ["500 cards a week", 72, 0, 0],

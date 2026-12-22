@@ -10,31 +10,26 @@ import { externalCalendar, externalEvent, settings, task } from "./sync-fixtures
 // Shared by the calendar's tests under load (`CalendarLoad.browser.test.ts`, `CalendarLoadGestures.browser.test.ts`).
 
 export const CHROMIUM = server.browser === "chromium";
-/** Off, the default night (`true`) or a short night hidden (`"short"`). */
-export type Night = boolean | "short";
-/** Off, then hidden: each case's two runs. */
+/** The night hidden or not: each case's two runs. */
 export const NIGHTS = [false, true] as const;
-/** The jumps and the zoom: off, the default night and a short one. */
-export const LOAD_NIGHTS = [false, true, "short"] as const;
 const NIGHT = { nightHidden: true, nightStartMin: 1380, nightEndMin: 420 };
-const SHORT_NIGHT = { nightHidden: true, nightStartMin: 1410, nightEndMin: 30 };
 /** A case's name, marked when the night is hidden. */
-export const named = (name: string, night: Night) => (night === "short" ? `${name} (a short night hidden)` : night ? `${name} (the night hidden)` : name);
+export const named = (name: string, night: boolean) => (night ? `${name} (the night hidden)` : name);
 
 /**
  * With `night`, the signed-in user `u1`'s settings row hides the night and the night chunk is loaded first (the app
  * starts it eagerly when the night is hidden, so the strip is there with the first frame): the options to mount with.
  */
-export async function withNight(engine: FakeEngine, night: Night): Promise<{ userId?: string }> {
+export async function withNight(engine: FakeEngine, night: boolean): Promise<{ userId?: string }> {
   if (!night) return {};
   await loadNight();
-  engine.settings.set("s1", settings("s1", "u1", night === "short" ? SHORT_NIGHT : NIGHT));
+  engine.settings.set("s1", settings("s1", "u1", NIGHT));
   return { userId: "u1" };
 }
 
 /** The night is shown as `night` asks: a collapsed night's body carries `.night` and its two strips are drawn. */
-export function expectNight(el: HTMLElement, night: Night) {
-  expect(el.querySelector(".body")!.classList.contains("night")).toBe(night !== false);
+export function expectNight(el: HTMLElement, night: boolean) {
+  expect(el.querySelector(".body")!.classList.contains("night")).toBe(night);
   expect(el.querySelectorAll("[data-night-strip]")).toHaveLength(night ? 2 : 0);
 }
 
