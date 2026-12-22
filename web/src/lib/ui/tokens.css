@@ -178,6 +178,11 @@
      Blossom), and a shadow under them (an empty shadow here, so it can join the stacked hairline). */
   --card-edge: 0px;
   --card-shadow: 0 0 #0000;
+  /* Ours: how far a calendar card's title line stands from the card's top and bottom: 5 px, less on a card too short for
+     them, so the line stays centred (a little under 0 on a card shorter than the line). Only for `top` / `bottom` of a
+     child placed in the card: the percent is the card's height, which layout resolves; `cqh` would restyle the inside of
+     every card on every frame of a zoom (web speed spec §2.1). */
+  --card-inset: min((100% - 1.125rem) / 2, 0.3125rem);
   /* Ours: the height of a collapsed night's strip on the calendar's grid, at every zoom ("Hide the night", spec
      2026-11-30 §2); `model/time-axis` STRIP_PX is the same value, which the ribbon's JS geometry uses. */
   --night-strip: 24px;

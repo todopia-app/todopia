@@ -283,37 +283,31 @@
   .open {
     position: absolute;
     inset: 0;
-    display: flex;
-    flex-direction: column;
-    gap: 0;
     box-sizing: border-box;
     width: 100%;
-    /* The vertical padding is the text box's: its clip then reaches the card's edges. */
-    padding: 0 0.25rem 0 1.6875rem;
+    padding: 0;
     border: 0;
     background: transparent;
     color: inherit;
     font: inherit;
     font-size: var(--text-13);
-    /* The title's line, or the card's whole height on a card shorter than it (a 15-minute card zoomed out). */
-    line-height: min(1.125rem, 100cqh);
+    line-height: 1.125rem;
     letter-spacing: -0.006em;
     text-align: left;
     cursor: var(--cursor-hand);
     touch-action: manipulation;
   }
-  /* The title and the time, clipped to the card's box (a lifted card's own overflow is visible); the time's container
-     (`CardTime`): its content box is the title's line and the time's. */
+  /* The title and the time; the time's container (`CardTime`). 5 px above and below the title, shrinking evenly on a card
+     too short for them (28 px), so the title's line stays whole and centred at every zoom instead of jumping between
+     fixed layouts (owner 2026-12-16). */
   .text {
+    position: absolute;
+    top: var(--card-inset);
+    right: 0.25rem;
+    bottom: var(--card-inset);
+    left: 1.6875rem;
     display: flex;
-    flex: 1 1 auto;
     flex-direction: column;
-    min-width: 0;
-    min-height: 0;
-    /* 5 px above and below the title, shrinking evenly on a card too short for them (28 px), so the title's line stays
-       whole and centred at every zoom instead of jumping between fixed layouts (owner 2026-12-16). */
-    padding-block: clamp(0px, (100cqh - 1.125rem) / 2, 0.3125rem);
-    overflow: hidden;
     container-type: size;
   }
   /* The ring is the card's own, so it follows its rounded corners and covers the colour edge: one even
@@ -391,23 +385,28 @@
       display: none;
     }
   }
-  /* The checkbox, centred on the title's line wherever that line sits (`.text`'s inset, `.open`'s line height); on a
-     card shorter than it with 1 px around (a touch box on a 16 px card), a little smaller, so it stays in place. */
+  /* The checkbox, centred on the title's line wherever that line sits (`.text`'s inset); on a card shorter than it with
+     1 px around (a touch box on a 16 px card), a little smaller, so it stays in place. */
   .check {
-    --box: min(0.875rem, 100cqh - 2px);
+    --box: min(0.875rem, 100% - 2px);
     position: absolute;
-    top: calc(clamp(0px, (100cqh - 1.125rem) / 2, 0.3125rem) + (min(1.125rem, 100cqh) - var(--box)) / 2);
+    top: calc(var(--card-inset) + (1.125rem - var(--box)) / 2);
     left: 0.4375rem;
     display: flex;
+    height: var(--box);
+    aspect-ratio: 1;
+  }
+  .check > :global(.box) {
+    flex: 1;
   }
   .check :global(.check) {
-    width: var(--box);
-    height: var(--box);
+    width: 100%;
+    height: 100%;
     border-radius: calc(var(--radius-check) * 0.75);
   }
   @media (pointer: coarse) {
     .check {
-      --box: min(1.125rem, 100cqh - 2px);
+      --box: min(1.125rem, 100% - 2px);
       left: 0.25rem;
     }
   }
@@ -415,7 +414,7 @@
      keeps clear of it. Tinted to the card's own hue so it harmonizes with the quiet card checkboxes. */
   .subtasks {
     position: absolute;
-    top: calc(clamp(0px, (100cqh - 1.125rem) / 2, 0.3125rem) + (min(1.125rem, 100cqh) - 1rem) / 2);
+    top: calc(var(--card-inset) + (1.125rem - 1rem) / 2);
     right: 0.25rem;
     display: flex;
     pointer-events: none;

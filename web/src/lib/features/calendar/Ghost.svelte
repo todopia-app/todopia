@@ -220,20 +220,22 @@
     min-height: 1rem;
     container: ghost / size;
   }
-  .ghost:not(.bar) .text {
-    padding-block: clamp(0px, (100cqh - 1.125rem) / 2, 0.3125rem);
-    line-height: min(1.125rem, 100cqh);
-  }
   .ghost:not(.bar) .check {
-    --box: min(0.875rem, 100cqh - 2px);
+    --box: min(0.875rem, 100% - 2px);
     position: absolute;
-    top: calc(clamp(0px, (100cqh - 1.125rem) / 2, 0.3125rem) + (min(1.125rem, 100cqh) - var(--box)) / 2);
+    top: calc(var(--card-inset) + (1.125rem - var(--box)) / 2);
     left: 0.4375rem;
     display: flex;
-  }
-  .ghost:not(.bar) .box {
-    width: var(--box);
     height: var(--box);
+    aspect-ratio: 1;
+  }
+  .ghost:not(.bar) .check > :global(.box) {
+    flex: 1;
+  }
+  .ghost:not(.bar) .box,
+  .ghost:not(.bar) .check :global(.check) {
+    width: 100%;
+    height: 100%;
   }
   .ghost.bar .check {
     --box: 0.8125rem;
@@ -277,7 +279,7 @@
      only for `.create` drafts ("New task") and hidden on existing cards so their title never re-truncates mid-drag. */
   .duration {
     position: absolute;
-    top: calc(clamp(0px, (100cqh - 1.125rem) / 2, 0.3125rem) + (min(1.125rem, 100cqh) - 0.875rem) / 2);
+    top: calc(var(--card-inset) + (1.125rem - 0.875rem) / 2);
     right: 0.4375rem;
     color: var(--time-color, color-mix(in oklch, var(--card-text-muted) 75%, transparent));
     font-size: var(--text-11);
@@ -322,14 +324,15 @@
     line-height: 1.25rem;
     text-align: center;
   }
-  /* A card's title and time (`CardTime`'s container: its content box is their area). */
+  /* A card's title and time (`CardTime`'s container), as `Card.svelte`'s. */
   .text {
+    position: absolute;
+    top: var(--card-inset);
+    right: 0.25rem;
+    bottom: var(--card-inset);
+    left: 1.6875rem;
     display: flex;
-    flex: 1 1 auto;
     flex-direction: column;
-    min-width: 0;
-    min-height: 0;
-    overflow: hidden;
     container-type: size;
   }
   .title,

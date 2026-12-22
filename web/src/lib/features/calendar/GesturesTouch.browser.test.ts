@@ -330,34 +330,28 @@ describe("calendar gestures: lift (touch)", () => {
     expect(scheduleNow(m.engine, "t1")).toBe(text(timedOn(h + 2, 660, 720)));
   });
 
-  it("a lifted 15-minute card clips its text to its box (the handles may reach past it)", async () => {
+  it("a 15-minute card's text stays whole inside the card, lifted or not (a lifted card clips nothing: its handles reach past it)", async () => {
     const h = home();
-    const m = await mount([timed("t1", h + 1, 600, 15, { title: "A long title that cannot fit a short card" })]);
-    await m.lift("t1");
-    const card = rect(m.item("t1"));
-    const box = m.item("t1").querySelector<HTMLElement>(".text");
-    expect(box).not.toBeNull();
-    expect(box!.querySelector(".title")?.textContent).toBe("A long title that cannot fit a short card");
-    expect(getComputedStyle(box!).overflow).toBe("hidden");
-    const r = rect(box!);
-    expect(r.top).toBeGreaterThanOrEqual(card.top);
-    expect(r.bottom).toBeLessThanOrEqual(card.bottom);
-    expect(r.left).toBeGreaterThanOrEqual(card.left);
-    expect(r.right).toBeLessThanOrEqual(card.right);
-    expect(rect(m.handle("t1", "bottom")!).bottom).toBeGreaterThan(card.bottom);
-  });
-
-  it("a short card's text is clipped at the card's own edges, not inside its padding (lifted or not)", async () => {
-    const h = home();
-    const m = await mount([timed("t1", h + 1, 600, 15), timed("t2", h + 2, 600, 15)]);
+    const m = await mount(["t1", "t2"].map((id, i) => timed(id, h + 1 + i, 600, 15, { title: "A long title that cannot fit a short card" })));
     await m.lift("t1");
     for (const id of ["t1", "t2"]) {
-      const card = rect(m.item(id).querySelector(".open")!);
-      const r = rect(m.item(id).querySelector<HTMLElement>(".text")!);
-      // The text box's padding box (its clip) spans the button's full height.
-      expect(Math.abs(r.top - card.top)).toBeLessThan(0.5);
-      expect(Math.abs(r.bottom - card.bottom)).toBeLessThan(0.5);
+      const card = rect(m.item(id));
+      const title = m.item(id).querySelector<HTMLElement>(".title")!;
+      const letters = document.createRange();
+      letters.selectNodeContents(title);
+      const text = letters.getBoundingClientRect();
+      // Its letters are inside the card, and the title's own box, which cuts a long title, holds them whole.
+      expect(text.top).toBeGreaterThanOrEqual(card.top - 0.5);
+      expect(text.bottom).toBeLessThanOrEqual(card.bottom + 0.5);
+      const box = rect(title);
+      expect(getComputedStyle(title).overflow).toBe("hidden");
+      expect(box.height).toBeGreaterThanOrEqual(text.height);
+      expect(box.left).toBeGreaterThanOrEqual(card.left);
+      expect(box.right).toBeLessThanOrEqual(card.right);
+      // No time line under it: the card has no room for one.
+      expect(getComputedStyle(m.item(id).querySelector(".time")!).display).toBe("none");
     }
+    expect(rect(m.handle("t1", "bottom")!).bottom).toBeGreaterThan(rect(m.item("t1")).bottom);
   });
 
   it("a handle's first movement never makes it a move: a diagonal start on the card's bottom handle still resizes, a downward start on a bar's end handle still stretches", async () => {

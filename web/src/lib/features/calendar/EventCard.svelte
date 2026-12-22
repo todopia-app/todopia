@@ -185,30 +185,29 @@
   .open {
     position: absolute;
     inset: 0;
-    display: flex;
-    flex-direction: column;
     box-sizing: border-box;
     width: 100%;
-    padding: 0 0.25rem 0 0.4375rem;
+    padding: 0;
     border: 0;
     background: transparent;
     color: inherit;
     font: inherit;
     font-size: var(--text-13);
-    line-height: min(1.125rem, 100cqh);
+    line-height: 1.125rem;
     letter-spacing: -0.006em;
     text-align: left;
     cursor: var(--cursor-hand);
     touch-action: manipulation;
   }
+  /* As `Card.svelte`'s, without the checkbox. */
   .text {
+    position: absolute;
+    top: var(--card-inset);
+    right: 0.25rem;
+    bottom: var(--card-inset);
+    left: 0.4375rem;
     display: flex;
-    flex: 1 1 auto;
     flex-direction: column;
-    min-width: 0;
-    min-height: 0;
-    padding-block: clamp(0px, (100cqh - 1.125rem) / 2, 0.3125rem);
-    overflow: hidden;
     container-type: size;
   }
   .title {

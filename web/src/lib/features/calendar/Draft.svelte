@@ -266,26 +266,26 @@
     letter-spacing: -0.006em;
   }
   .draft:not(.bar) .text {
+    position: absolute;
+    top: var(--card-inset);
+    right: 0.25rem;
+    bottom: var(--card-inset);
+    left: 1.6875rem;
     display: flex;
-    flex: 1 1 auto;
     flex-direction: column;
-    min-width: 0;
-    min-height: 0;
-    padding-block: clamp(0px, (100cqh - 1.125rem) / 2, 0.3125rem);
-    overflow: hidden;
-    line-height: min(1.125rem, 100cqh);
     container-type: size;
   }
   .draft:not(.bar) .check {
-    --box: min(0.875rem, 100cqh - 2px);
+    --box: min(0.875rem, 100% - 2px);
     position: absolute;
-    top: calc(clamp(0px, (100cqh - 1.125rem) / 2, 0.3125rem) + (min(1.125rem, 100cqh) - var(--box)) / 2);
+    top: calc(var(--card-inset) + (1.125rem - var(--box)) / 2);
     left: 0.4375rem;
-    display: flex;
+    height: var(--box);
+    aspect-ratio: 1;
   }
   .draft:not(.bar) .box {
-    width: var(--box);
-    height: var(--box);
+    width: 100%;
+    height: 100%;
   }
   .draft.bar .check {
     display: flex;
@@ -295,7 +295,7 @@
      in the bottom right corner once a line under the title and time is free. */
   .duration {
     position: absolute;
-    top: calc(clamp(0px, (100cqh - 1.125rem) / 2, 0.3125rem) + (min(1.125rem, 100cqh) - 0.875rem) / 2);
+    top: calc(var(--card-inset) + (1.125rem - 0.875rem) / 2);
     right: 0.4375rem;
     color: color-mix(in oklch, var(--card-text-muted) 75%, transparent);
     font-size: var(--text-11);
@@ -331,7 +331,7 @@
   /* On a card the field is the title's one line at the top, the time right under it (as `Card.svelte`). */
   .draft:not(.bar) .field {
     flex: none;
-    height: min(1.125rem, 100cqh);
+    height: 1.125rem;
     line-height: inherit;
   }
   .field::placeholder {
