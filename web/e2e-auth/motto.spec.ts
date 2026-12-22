@@ -55,29 +55,21 @@ test("the motto is not shown on a phone", async ({ browser }) => {
   await desktop.context().close();
 });
 
-test("only an empty motto has a ×; hiding it says where it comes back, and Undo or ⌘Z brings it back", async ({ browser }) => {
+test("an empty motto shows only with the pointer on the top bar; hiding it says where it comes back, and Undo brings it back", async ({ browser }) => {
   const { page } = await signedInPage(browser);
-  const hide = page.getByRole("button", { name: "Hide motto" });
   const notice = page.getByText("Motto hidden. Show it again in Settings.");
+  await sidebar(page).hover();
+  await expect(line(page)).toHaveCSS("opacity", "0");
+  await page.getByRole("button", { name: "Today", exact: true }).hover();
+  await expect(line(page)).toHaveCSS("opacity", "1");
 
-  await write(page, "keep going");
-  await line(page).hover();
-  await expect(hide).toHaveCount(0);
-
-  // Cleared, the line gets its ×.
-  await write(page, "");
-  await line(page).hover();
-  await hide.click();
+  await page.keyboard.press(`${await modKey(page)}+k`);
+  await page.getByRole("combobox", { name: "Search or run a command" }).fill("Hide motto");
+  await page.keyboard.press("Enter");
   await expect(line(page)).toHaveCount(0);
   await expect(notice).toBeVisible();
   await page.getByRole("button", { name: "Undo" }).click();
   await expect(line(page)).toHaveText("Keep in mind…");
   await expect(notice).toHaveCount(0);
-
-  await line(page).hover();
-  await hide.click();
-  await expect(line(page)).toHaveCount(0);
-  await page.keyboard.press(`${await modKey(page)}+z`);
-  await expect(line(page)).toHaveText("Keep in mind…");
   await page.context().close();
 });
