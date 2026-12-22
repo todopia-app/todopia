@@ -39,3 +39,16 @@ describe("TextInput password reveal", () => {
     expect(screen.container.querySelectorAll("button")).toHaveLength(0);
   });
 });
+
+// The soft fill (owner 2026-12-21): focus is the fill alone, no ring, and it is instant: a field that mounts focused
+// (the sidebar's task draft) faded from the resting fill to the focused one, a flash under "Add task".
+describe("TextInput focus", () => {
+  it("shows focus by its fill, at once", async () => {
+    const screen = await render(Field, { props: { label: "Name" } });
+    const input = screen.getByLabelText("Name").element() as HTMLInputElement;
+    const rest = getComputedStyle(input).backgroundColor;
+    expect(getComputedStyle(input).transitionDuration.split(", ").every((d) => d === "0s")).toBe(true);
+    await userEvent.click(input);
+    expect(getComputedStyle(input).backgroundColor).not.toBe(rest);
+  });
+});

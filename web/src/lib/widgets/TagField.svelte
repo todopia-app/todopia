@@ -266,16 +266,17 @@
     width: 9rem;
     height: 1.75rem;
     padding: 0 var(--space-2);
-    border: 1px solid var(--border);
+    border: 1px solid transparent;
     border-radius: var(--radius-control);
     outline: none;
-    background: var(--input);
+    background: color-mix(in oklch, var(--foreground) 4%, transparent);
     color: var(--foreground);
     font: inherit;
     font-size: var(--text-13);
   }
+  /* Focus: the soft fill of every text field (`ui/TextInput`). */
   .input:focus {
-    border-color: var(--ring);
+    background: color-mix(in oklch, var(--foreground) 7%, transparent);
   }
   .input[aria-invalid="true"] {
     border-color: var(--pop-red-border);

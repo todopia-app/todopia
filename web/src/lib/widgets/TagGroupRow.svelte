@@ -170,6 +170,10 @@
   :global(:where(html:not([data-input="pointer"]))) .row:focus-within {
     background: var(--accent);
   }
+  /* The row's highlight is the name's focus look: no ring inside it (owner 2026-12-21). */
+  .name:focus-visible {
+    outline: none;
+  }
   .chevron {
     display: inline-flex;
     align-items: center;
@@ -233,10 +237,12 @@
   .name.toggles {
     cursor: var(--cursor-hand);
   }
+  /* Always the focused field, inside the row's own highlight (`.row:has(input:focus)`): the row is the soft field
+     (`ui/TextInput`'s look), the input adds no fill or ring of its own. */
   .edit {
     border-radius: var(--radius-control);
-    outline: 1px solid var(--ring);
-    background: var(--input);
+    outline: none;
+    background: transparent;
     font-weight: 400;
   }
   @media (pointer: coarse) {

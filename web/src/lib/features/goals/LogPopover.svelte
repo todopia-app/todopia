@@ -106,14 +106,11 @@
     height: 2.75rem;
     padding: 0 0.75rem;
     border-radius: var(--radius-control);
-    background: var(--background);
-    box-shadow: inset 0 0 0 1px color-mix(in oklch, var(--border) 82%, transparent);
-    transition: box-shadow 120ms var(--ease-out);
+    background: color-mix(in oklch, var(--foreground) 4%, transparent);
   }
+  /* Focus: the soft fill of every text field (`ui/TextInput`). */
   .field-wrap:focus-within {
-    box-shadow:
-      inset 0 0 0 1px color-mix(in oklab, var(--goal-ink, var(--ring)) 55%, var(--border)),
-      0 0 0 3px color-mix(in oklab, var(--goal-ink, var(--ring)) 14%, transparent);
+    background: color-mix(in oklch, var(--foreground) 7%, transparent);
   }
   .affix {
     flex: none;

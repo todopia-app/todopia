@@ -970,12 +970,15 @@
       height: 2.75rem;
     }
   }
+  /* The fill around the title's text has room (owner 2026-12-21: 4 px read as cramped): 6 px above and below, 10 px at the
+     sides, taken back by the margin so the text stays on the column of "Add notes…" and nothing moves. `.title-view`
+     (the same title, not edited) keeps the same box, so switching between them moves nothing. */
   .title {
     flex: none;
     min-width: 0;
     box-sizing: border-box;
-    margin: 0 calc(-1 * var(--space-1));
-    padding: 0.125rem var(--space-1);
+    margin: -0.25rem -0.625rem;
+    padding: 0.375rem 0.625rem;
     border: 0;
     border-radius: var(--radius-md);
     outline: none;
@@ -998,8 +1001,8 @@
     align-items: flex-start;
     gap: var(--space-1);
     min-width: 0;
-    margin: 0 calc(-1 * var(--space-1));
-    padding: 0.125rem var(--space-1);
+    margin: -0.25rem -0.625rem;
+    padding: 0.375rem 0.625rem;
     border-radius: var(--radius-md);
     font-size: 1.0625rem;
     font-weight: 600;

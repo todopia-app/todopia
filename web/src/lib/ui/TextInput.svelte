@@ -83,24 +83,21 @@
     font-weight: 500;
     color: var(--foreground);
   }
-  /* Loam's input (components.css `ds-input`): --input surface, --border, a soft pill at 32px
-     (44px on a coarse pointer). The focus ring stays outside (global `:focus-visible`, offset 2px);
-     the border takes --ring too. */
+  /* A soft fill, no frame (owner 2026-12-21, "мягкая заливка"): the text colour at 4% at rest, 5.5% under the pointer,
+     7% with focus, which is shown by the fill alone (no ring: `app.css`). Instant, no transition: a field that mounts focused
+     (the sidebar's task draft) would fade from rest to focus, a flash. A pill at 32px (44px on a coarse pointer); the
+     border stays, transparent, for an invalid field's red. */
   .input {
     box-sizing: border-box;
     width: 100%;
     height: 2rem;
     padding: 0 var(--space-3);
-    border: 1px solid var(--border);
+    border: 1px solid transparent;
     border-radius: var(--radius-md);
-    background: var(--input);
+    background: color-mix(in oklch, var(--foreground) 4%, transparent);
     color: var(--foreground);
-    box-shadow: var(--shadow-2xs);
     font: inherit;
     font-size: var(--text-13);
-    transition:
-      border-color var(--transition-duration-fast) var(--ease-out),
-      box-shadow var(--transition-duration-fast) var(--ease-out);
   }
   /* The eye sits inside the pill's right end (the wrapper's bottom row is the input); the text stops before it. */
   .secret {
@@ -142,7 +139,7 @@
     color: var(--muted-foreground);
   }
   .input:focus-visible {
-    border-color: var(--ring);
+    background: color-mix(in oklch, var(--foreground) 7%, transparent);
   }
   .input:disabled {
     opacity: 0.5;
@@ -150,7 +147,7 @@
   }
   @media (hover: hover) and (pointer: fine) {
     .input:hover:not(:disabled):not(:focus-visible) {
-      border-color: color-mix(in oklab, var(--foreground) 20%, transparent);
+      background: color-mix(in oklch, var(--foreground) 5.5%, transparent);
     }
   }
   @media (pointer: coarse) {
@@ -164,11 +161,6 @@
       height: 2.75rem;
       /* iOS Safari zooms into inputs under 16px. */
       font-size: var(--text-16);
-    }
-  }
-  @media (prefers-reduced-motion: reduce) {
-    .input {
-      transition: none;
     }
   }
 </style>

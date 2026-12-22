@@ -517,9 +517,10 @@
     width: 100%;
     min-height: 12.5rem;
     padding: var(--space-6) var(--space-4);
-    border: 1px dashed color-mix(in oklch, var(--foreground) 16%, transparent);
+    /* A soft fill, no dashed frame (owner 2026-12-21); a file over it fills it more. */
+    border: 1px solid transparent;
     border-radius: var(--radius-lg);
-    background: transparent;
+    background: color-mix(in oklch, var(--foreground) 4%, transparent);
     color: var(--foreground);
     font: inherit;
     transition:
@@ -531,8 +532,7 @@
     cursor: var(--cursor-hand);
   }
   .drop.over {
-    border-color: color-mix(in oklch, var(--foreground) 55%, transparent);
-    background: var(--card);
+    background: color-mix(in oklch, var(--foreground) 8%, transparent);
   }
   .bridge {
     display: flex;

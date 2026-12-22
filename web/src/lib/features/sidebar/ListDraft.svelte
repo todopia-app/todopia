@@ -102,8 +102,9 @@
     padding: 0 var(--space-1);
     border: 0;
     border-radius: var(--radius-control);
-    outline: 1px solid var(--ring);
-    background: var(--input);
+    /* Always the focused field: the soft fill of a focused text field (`ui/TextInput`), no ring. */
+    outline: none;
+    background: color-mix(in oklch, var(--foreground) 7%, transparent);
     color: inherit;
     font: inherit;
     font-size: var(--text-13);

@@ -427,6 +427,11 @@
   :global(:where(html:not([data-input="pointer"]))) .row:focus-within {
     background: var(--accent);
   }
+  /* The row's highlight is the title's focus look (owner 2026-12-21: after a delete gave focus back to the row above, the
+     ring around the title read as a heavy frame inside the highlighted row). */
+  .title:focus-visible {
+    outline: none;
+  }
   /* A covered row (spec §4, A3, A4, A5): the sidebar's own colours for the title and the checkbox, the
      photo in a 112 px box at the right end (3 px inset top and bottom, the pill's right radius), masked
      from transparent to opaque. It sits below the row's content (`z-index: -1` in the row's own stacking
@@ -620,11 +625,12 @@
     color: inherit;
     font-weight: 600;
   }
-  /* Loam's input surface, ringed: it is always the focused field. */
+  /* Always the focused field, inside the row's own highlight (`.row:has(input:focus)`): the row is the soft field
+     (`ui/TextInput`'s look), the input adds no fill or ring of its own. */
   .edit {
     border-radius: var(--radius-control);
-    outline: 1px solid var(--ring);
-    background: var(--input);
+    outline: none;
+    background: transparent;
   }
   /* iOS Safari zooms into inputs under 16px. */
   @media (pointer: coarse) {

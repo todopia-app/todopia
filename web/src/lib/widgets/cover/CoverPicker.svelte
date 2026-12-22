@@ -371,12 +371,12 @@
     height: 2.125rem;
     padding: 0 var(--space-3);
     border-radius: var(--radius-control);
-    background: var(--input);
-    box-shadow: 0 0 0 1px var(--border);
+    background: color-mix(in oklch, var(--foreground) 4%, transparent);
     color: var(--muted-foreground);
   }
+  /* Focus: the soft fill of every text field (`ui/TextInput`). */
   .search:focus-within {
-    box-shadow: 0 0 0 1px var(--ring);
+    background: color-mix(in oklch, var(--foreground) 7%, transparent);
   }
   .search input {
     flex: 1;

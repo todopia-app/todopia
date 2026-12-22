@@ -83,8 +83,7 @@
     font-size: var(--text-13);
   }
   .search :global(input:not(:placeholder-shown)) {
-    border-color: var(--theme-sidebar-frame, color-mix(in oklch, var(--sidebar-border) 36%, transparent));
-    background: var(--background);
+    background: color-mix(in oklch, var(--foreground) 4%, transparent);
   }
   .search :global(input::placeholder) {
     color: color-mix(in oklch, var(--muted-foreground) 66%, transparent);
@@ -95,9 +94,13 @@
       background: color-mix(in oklch, var(--foreground) 4.5%, transparent);
     }
   }
+  /* Focus is a soft fill, as every text field's (`ui/TextInput`); the icon lights up. */
   .search :global(input:focus-visible) {
-    border-color: var(--ring);
-    background: var(--background);
+    border-color: transparent;
+    background: color-mix(in oklch, var(--foreground) 7%, transparent);
+  }
+  .search:focus-within .icon {
+    color: var(--foreground);
   }
   @media (pointer: coarse) {
     .search :global(input) {

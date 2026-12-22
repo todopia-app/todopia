@@ -6,7 +6,7 @@
   import { inboxId } from "../../model/tasks";
   import type { SyncEngine } from "../../sync";
   import { TextInput } from "../../ui";
-  import { taskIndent } from "../../widgets";
+  import { taskIndent, taskInset } from "../../widgets";
 
   // The inline new-task field of a group (M4b spec §8.3, A24, A25), in place of its "+ Add task"
   // row. `Enter` runs `task.create {title, group}`: when it ran, the field clears and stays (the new
@@ -129,7 +129,7 @@
   }
 </script>
 
-<div class="draft" style:padding-left={taskIndent(depth)} use:focusInput>
+<div class="draft" style:--indent={taskIndent(depth)} style:--inset={taskInset(depth)} use:focusInput>
   <TextInput
     bind:value
     {placeholder}
@@ -138,12 +138,17 @@
 </div>
 
 <style>
-  /* The task rows' height and indent. */
+  /* The task rows' height and pill: the field's fill spans what a task row's highlight does (from `--inset`, a little
+     before the checkbox, to the row's end), its text starts at the checkbox, where "Add task"'s plus is. */
   .draft {
     display: flex;
     align-items: center;
     box-sizing: border-box;
     height: 100%;
-    padding-right: var(--space-2);
+    padding-left: var(--inset);
+  }
+  .draft :global(input) {
+    padding-left: calc(var(--indent) - var(--inset));
+    border-radius: var(--radius-control);
   }
 </style>

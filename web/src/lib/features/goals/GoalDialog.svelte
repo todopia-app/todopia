@@ -601,24 +601,23 @@
     width: 100%;
     height: 2.25rem;
     padding: 0 0.6875rem;
-    border: 1px solid color-mix(in oklch, var(--border) 92%, transparent);
+    border: 1px solid transparent;
     border-radius: var(--radius-control);
-    background: var(--background);
+    background: color-mix(in oklch, var(--foreground) 4%, transparent);
     color: var(--foreground);
     font: inherit;
     font-size: var(--text-14);
     font-weight: 400;
     outline: none;
-    transition: border-color 120ms var(--ease-out), box-shadow 120ms var(--ease-out);
   }
   .field.compact {
     height: 2rem;
     font-size: var(--text-13);
   }
+  /* Focus: the soft fill of every text field (`ui/TextInput`). */
   .field:focus-visible,
   .affix:focus-within {
-    border-color: color-mix(in oklab, var(--goal-ink, var(--ring)) 55%, var(--border));
-    box-shadow: 0 0 0 3px color-mix(in oklab, var(--goal-ink, var(--ring)) 14%, transparent);
+    background: color-mix(in oklch, var(--foreground) 7%, transparent);
   }
   .field:disabled {
     opacity: 0.45;

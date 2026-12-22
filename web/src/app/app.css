@@ -30,6 +30,11 @@ body {
 html[data-input="pointer"] :focus-visible:not(input, textarea, select, [contenteditable="true"]) {
   outline: none;
 }
+/* A text field shows its focus by itself (a field's soft fill, a row's highlight, the caret), never the ring (owner
+   2026-12-21: the ring around a field read as a heavy white box). Zero specificity: a field's own rule wins. */
+:where(input:not([type="checkbox"], [type="radio"], [type="range"], [type="color"], [type="button"], [type="submit"], [type="file"]), textarea, select):focus-visible {
+  outline: none;
+}
 
 /* Title case (a synced preference): `Shell` sets `data-title-case` on <html>; every element that shows
    or edits a task title carries `data-task-title`. Display only, the stored title is never changed.

@@ -369,9 +369,9 @@
     min-width: 0;
     margin: 0.125rem 0.375rem;
     padding: 0.125rem 0.375rem;
-    border: 1px solid var(--border);
+    border: 1px solid transparent;
     border-radius: var(--radius-control);
-    background: var(--background);
+    background: color-mix(in oklch, var(--foreground) 7%, transparent);
     color: inherit;
     font: inherit;
   }
