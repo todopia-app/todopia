@@ -10,7 +10,7 @@ import { makeSea } from "./sea";
 import { makeDome, makeSky, SUN } from "./sky";
 import { makeRipples, rippleData, type Ripples } from "./spectrum";
 import { isDark } from "./splash";
-import { makeHull } from "./hull";
+import { AHEAD, G, leaves, makeHull, POP, soar } from "./hull";
 import { makeSpray } from "./spray";
 import { breaking, crest, curtain, GAP, PEEL, peelWay, SPEED, swell, tall } from "./swell";
 import { TAU, trick } from "./trick";
@@ -34,7 +34,6 @@ export type StartSurf = (el: HTMLElement, hooks: SurfHooks) => Surf;
 
 /** Where the page's picture was taken (`public/app/surf/poster-*.webp`, `scripts/surf-poster.mjs`): the first ride begins there. */
 const MOMENT = { x: 299, s: 199, head: -1.16, time: 73.1, seed: 25 };
-const G = 12.5;
 const clamp = (v: number, a: number, b: number) => Math.min(b, Math.max(a, v));
 const mix = (a: number, b: number, t: number) => a + (b - a) * t;
 const near = (dt: number, rate: number) => 1 - Math.exp(-dt * rate);
@@ -87,6 +86,10 @@ export const startSurf: StartSurf = (el, hooks) => {
   let vy = 0;
   let air = false;
   let airFor = 0;
+  /** Thrown harder by a push of the legs, m/s. */
+  let thrown = 0;
+  /** 1 on the water … 0 in the air, and how far its nose is up or down in the air: neither may jump. */
+  let [wet, climb] = [1, 0];
   let [flip, spin, flipV, spinV] = [0, 0, 0, 0];
   let stance = 0;
   let [grab, held, hold] = [0, 0, 0];
@@ -205,7 +208,8 @@ export const startSurf: StartSurf = (el, hooks) => {
     passed.clear();
     air = over = told = false;
     press = null;
-    slow = 1;
+    slow = wet = 1;
+    climb = 0;
     rider.board.position.set(0, 0, 0);
     rider.board.rotation.set(0, 0, 0);
     rider.person.position.set(0, 0, 0);
@@ -307,7 +311,7 @@ export const startSurf: StartSurf = (el, hooks) => {
     burst(34 + hard * 2.6, 4 + hard * 0.32, v * Math.sin(head), v * Math.cos(head));
     lens.drop(4 + Math.round(hard * 0.5));
     wake.stamp(x, s, 1.6 + hard * 0.07, 1.8 + hard * 0.09, 0, 1, -1, 1);
-    shake = clamp(hard / 26, 0.15, 0.8);
+    shake = clamp(hard / 36, 0.1, 0.55);
     crouch = 1;
     rider.board.updateMatrix();
     if (done.points) {
@@ -417,14 +421,15 @@ export const startSurf: StartSurf = (el, hooks) => {
     const fly = y + vy * dt - 0.5 * G * dt * dt;
     // Coming from behind a wave: off its crest, over the drop.
     const drop = cs < -0.5 && u > -5 && u < 3 && vy > -4;
-    if ((vy > 5.5 + along * 7 || drop) && fly > h + 0.03) {
-      if (drop) vy = Math.max(vy, 0) + 4.6;
+    const up_ = Math.max(vy, POP);
+    const gap = () => y + up_ * AHEAD - 0.5 * G * AHEAD * AHEAD - swell(x + vx * AHEAD, s + vs * AHEAD, time + AHEAD).h - hull.lift.x;
+    if (drop ? fly > h + 0.03 : cs > -0.5 && leaves(vy, rise, gap())) {
+      vy = drop ? Math.max(vy, 0) + 4.6 : up_;
       air = true;
       airFor = 0;
-      y = fly;
-      vy = Math.min(vy, 13.2) + (charge ? 1.6 : 0);
+      y = Math.max(fly, h);
+      thrown = charge ? 1.6 : 0;
       flip = spin = flipV = spinV = grab = held = 0;
-      bend = 0;
       if (press) Object.assign(press, { x: press.x + press.dx, dx: 0, dy: 0 });
       lens.drop(3);
       // The board takes water off the crest with it: a torn tail after it, wider the further it is left behind.
@@ -490,7 +495,7 @@ export const startSurf: StartSurf = (el, hooks) => {
     const [vx, vs] = [v * Math.sin(head) + driftX, v * Math.cos(head) * 0.86 + driftS * 0.3];
     x += (vx + steer * 1.5 * Math.cos(head)) * dt;
     s += (vs - steer * 1.5 * Math.sin(head)) * dt;
-    vy -= G * dt;
+    vy = soar(vy, dt, thrown);
     y += vy * dt;
     const byKey = { f: (keys.has("d") ? 1 : 0) - (keys.has("u") ? 1 : 0), s: (keys.has("r") ? 1 : 0) - (keys.has("l") ? 1 : 0) };
     const big = (n: number) => (Math.abs(n) < 0.22 ? 0 : n);
@@ -523,11 +528,14 @@ export const startSurf: StartSurf = (el, hooks) => {
     if (airFor < 0.9) for (let i = 0; i < 260 * (1 - airFor) * dt; i++) spray.bead(x + j(0.3), y + 0.05 + j(0.1), -s + j(0.8), vx * 0.9 + j(0.7), vy * 0.8 + j(0.7), -vs * 0.9 + j(0.7), 0.009 + Math.random() ** 4 * 0.03, 0.6 + Math.random() * 0.5);
     hull.step(x, s, dt);
     const h = hull.height(x, s, head);
-    if (y <= h) {
+    // Just off, the crest may still come up under it.
+    if (y <= h && vy > 0 && airFor < 0.2) y = h;
+    else if (y <= h) {
       const e = 0.8;
       const falling = ((billow(x, s + e) - billow(x, s - e)) / (2 * e)) * (vs + SPEED) - vy;
       y = h;
       air = false;
+      hull.land(Math.max(0, falling));
       land(clamp(falling, 0, 30));
       vy = 0;
     }
@@ -628,23 +636,24 @@ export const startSurf: StartSurf = (el, hooks) => {
     wind(dt);
 
     // ---- the rider ----
+    wet = mix(wet, air ? 0 : 1, near(dt, 9));
+    climb = mix(climb, air ? clamp(vy / 24, -0.28, 0.3) : 0, near(dt, air ? 4 : 9));
     // Its bottom is just in the water. It leans about the middle of the body, which would lift the board out of a turn.
-    place.position.set(x, y + 0.045 - (air || over ? 0 : 0.62 * (1 - Math.cos(bend * 0.72)) * 0.7), -s);
+    place.position.set(x, y + 0.045 - (over ? 0 : 0.62 * (1 - Math.cos(bend * 0.72)) * 0.7 * wet), -s);
     az.set(-Math.sin(head), 0, Math.cos(head)); // behind it
     ay.copy(nrm);
     ax.crossVectors(ay, az).normalize();
     az.crossVectors(ax, ay);
     aim.makeBasis(ax, ay, az);
     tilt.quaternion.slerp(new THREE.Quaternion().setFromRotationMatrix(aim), near(dt, air ? 6 : 18));
-    const climb = air ? clamp(vy / 24, -0.5, 0.55) : 0;
     turn.rotation.set(0, 0, 0);
     turn.rotateY(-(stance + spin));
     if (Math.cos(stance) < 0) {
       turn.rotateX(-(flip + climb));
-      turn.rotateZ(bend * (air ? 0.25 : 0.72));
+      turn.rotateZ(bend * mix(0.25, 0.72, wet));
     } else {
       turn.rotateX(flip + climb);
-      turn.rotateZ(-bend * (air ? 0.25 : 0.72));
+      turn.rotateZ(-bend * mix(0.25, 0.72, wet));
     }
     if (over) {
       lost += dt;

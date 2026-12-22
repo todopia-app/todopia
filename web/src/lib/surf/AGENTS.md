@@ -21,6 +21,8 @@ layer.
 - The board planes (`hull.ts`): it follows the big waves exactly and the long wind waves softly, never the chop, and the
   shader lays the water under it at the board's own height (`uBoard`), so it neither rattles nor goes under. Physics reads
   `billow` (big waves only); a take-off comes from a big wave, not from a ripple.
+- Every crest it goes out over throws it (`leaves`), at least a little: held to the water it would be snapped down over the
+  top. It loses the speed of the climb over a moment (`soar`), sinks in softly as it lands, and nothing about its pose jumps.
 **The splash:** `app/index.html`'s second inline script paints a thumbnail on the sign-in paths before anything is loaded;
 `public/app/surf/splash.js` shows the picture with its water moving; the first ride begins at that very frame (`MOMENT`), in
 slow motion. After a change to how that moment looks, run `node scripts/surf-poster.mjs <dev server>` (a real GPU) and put

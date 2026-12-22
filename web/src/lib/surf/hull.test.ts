@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
-import { makeHull } from "./hull";
+import { AHEAD, G, leaves, makeHull, POP, soar } from "./hull";
 import { computeRipples, heightOf } from "./ripples";
-import { swell } from "./swell";
+import { breaking, GAP, SPEED, swell } from "./swell";
 
 const { heights } = computeRipples();
 const HZ = 120;
@@ -44,5 +44,70 @@ describe("the board on the water", () => {
     const hollow = makeHull((_, s) => s * s, () => 0);
     expect(hollow.height(0, 0, 0)).toBeGreaterThan(0.5);
     expect(hollow.height(0, 0, Math.PI / 2)).toBeCloseTo(0);
+  });
+});
+
+describe("over a crest", () => {
+  /** Straight out over the nearest crest: how fast it was taken down while still on the water, and the seconds it flew. */
+  function cross(x: number, t0: number, speed: number, head: number) {
+    let t = t0;
+    const wave = (px: number, ps: number) => swell(px, ps, t).h;
+    const hull = makeHull(wave, () => 0);
+    const [vx, vs] = [Math.sin(head) * speed, Math.cos(head) * speed];
+    let s = (Math.floor((SPEED * t) / GAP) + 0.5) * GAP - SPEED * t - 60;
+    let [y, vy, flew, down] = [hull.height(x, s, head), 0, 0, 0];
+    let [air, broke] = [false, false];
+    const dt = 1 / 160;
+    for (let i = 0; i < 160 * 12; i++) {
+      x += vx * dt;
+      s += vs * dt;
+      t += dt;
+      const { u, k } = swell(x, s, t);
+      if (Math.abs(u) < 25 && (breaking(x, k, t).lip > 0.05 || breaking(x, k, t).broken > 0.05)) broke = true;
+      const h = hull.height(x, s, head);
+      if (air) {
+        flew += dt;
+        vy = soar(vy, dt);
+        y += vy * dt;
+        if (y <= h && !(vy > 0 && flew < 0.2)) break;
+        y = Math.max(y, h);
+        continue;
+      }
+      const rise = (h - y) / dt;
+      const gap = y + Math.max(vy, POP) * AHEAD - 0.5 * G * AHEAD * AHEAD - swell(x + vx * AHEAD, s + vs * AHEAD, t + AHEAD).h;
+      if (leaves(vy, rise, gap)) {
+        air = true;
+        vy = Math.max(vy, POP);
+        continue;
+      }
+      down = Math.max(down, -rise);
+      vy += (rise - vy) * (1 - Math.exp(-dt * 30));
+      y = h;
+    }
+    return { flew, down, broke };
+  }
+
+  it("it always flies a little, slow or fast, straight or across, and is never pulled down over the top", () => {
+    let open = 0;
+    for (const x of [0, 40, 90, 130, 180, 230]) for (const speed of [6, 9, 14, 20, 26]) for (const head of [-1.1, -0.5, 0, 0.5, 1.1]) {
+      const { flew, down, broke } = cross(x, 50 + x, speed, head);
+      if (broke) continue;
+      open++;
+      const which = `x ${x}, ${speed} m/s, heading ${head}`;
+      expect(flew, which).toBeGreaterThan(0.6);
+      expect(flew, which).toBeLessThan(3.5);
+      expect(down, which).toBeLessThan(2);
+    }
+    expect(open).toBeGreaterThan(15);
+  });
+
+  it("loses the speed of the climb softly: never a stop in the air", () => {
+    let vy = 28;
+    for (let t = 0; t < 1; t += 0.006) {
+      const next = soar(vy, 0.006);
+      expect(vy - next).toBeLessThan(0.8);
+      vy = next;
+    }
+    expect(vy).toBeLessThan(0);
   });
 });
