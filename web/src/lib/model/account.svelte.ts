@@ -118,6 +118,11 @@ export interface AccountOptions {
   locks?: AuthLocks | null;
   /** Reloads the page; defaults to `location.reload()`. */
   reload?: () => void;
+  /**
+   * Called once, right after a cached account made a start `signedIn`; the refresh (`me()`) waits for what it returns:
+   * until the app has rendered its first frame. Defaults to the next task (`setTimeout(0)`).
+   */
+  firstFrame?: (engine: SyncEngine) => Promise<void>;
   /** Whether the tab is hidden; defaults to `document.hidden` (false outside a browser). */
   hidden?: () => boolean;
 }
@@ -219,6 +224,7 @@ class AccountController implements Account {
   readonly #auth: AuthClient;
   readonly #reload: () => void;
   readonly #hidden: () => boolean;
+  readonly #firstFrame: (engine: SyncEngine) => Promise<void>;
   readonly #storage: Storage | undefined;
   readonly #wipe: () => Promise<void>;
   readonly #newEngine: AccountOptions["newEngine"];
@@ -244,6 +250,7 @@ class AccountController implements Account {
     this.#newEngine = o.newEngine;
     this.#events = o.storageEvents ?? defaultEvents();
     this.#locks = o.locks === undefined ? defaultLocks() : o.locks;
+    this.#firstFrame = o.firstFrame ?? (() => new Promise((resolve) => setTimeout(resolve, 0)));
     this.#reload = o.reload ?? (() => location.reload());
     this.#hidden = o.hidden ?? (() => typeof document !== "undefined" && document.hidden);
   }
@@ -308,7 +315,7 @@ class AccountController implements Account {
       }
       // Render first: the refresh must not compete with the first paint for the network.
       const epoch = this.#epoch;
-      await new Promise<void>((resolve) => setTimeout(resolve, 0));
+      await this.#firstFrame(this.#engine!);
       if (epoch !== this.#epoch) return;
     }
     const epoch = this.#epoch;

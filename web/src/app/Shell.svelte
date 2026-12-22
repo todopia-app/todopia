@@ -64,7 +64,7 @@
   import { createRouter } from "./router.svelte";
   import { take } from "./connect-intent";
   import { loadSelectionBar } from "./selection-bar-chunk";
-  import { loadMotto } from "./motto-chunk";
+  import { loadedMotto, loadMotto } from "./motto-chunk";
   import MascotSlot from "./MascotSlot.svelte";
   import { loadAppIcon } from "./theme-icon-chunk";
   import { THEMES } from "../lib/ui/themes/catalog";
@@ -198,7 +198,7 @@
 
   // The motto line (Motto 2026-11-20) is a lazy chunk too, loaded at once (not at idle: it is always in view),
   // rendered in the calendar toolbar's centre on a wide screen once loaded; `motto.edit` awaits it.
-  let Motto = $state<typeof import("./Motto.svelte").default>();
+  let Motto = $state<typeof import("./Motto.svelte").default | undefined>(loadedMotto()?.default);
   let mottoLine = $state<{ edit(): Promise<void> }>();
   const mountMotto = () => loadMotto().then((m) => (Motto ??= m.default));
   onMount(() => void mountMotto().catch(() => {}));

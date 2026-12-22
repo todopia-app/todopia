@@ -448,7 +448,7 @@ class Engine implements SyncEngine {
   #needsBootstrap = true;
   #clientId = "";
   #persist: Persistence | null = null;
-  readonly #status = new Signal<SyncStatus>("offline");
+  readonly #status: Signal<SyncStatus>;
   readonly #durable = new Signal(true);
   readonly #pending = new Signal(0);
   // Outbox entries the server refused with PAYMENT_REQUIRED (ADR 0064), by clientMutId; never persisted.
@@ -460,7 +460,7 @@ class Engine implements SyncEngine {
   // Confirmed trashed rows (any kind with trash fields: a goal's check-ins too) indexed by `trashBatchId`,
   // so batch ops touch O(batchSize) rows instead of scanning every confirmed row of the workspace.
   readonly #confirmedByBatch = new Map<string, Map<string, Kind>>();
-  #link: SyncStatus = "offline"; // what the transport reports; `status` refines it
+  #link: SyncStatus; // what the transport reports; `status` refines it
   readonly #rejectCbs = new Set<(r: RejectInfo) => void>();
   readonly #changeCbs = new Set<(b: ChangeBatch) => void>();
   // Ids whose visible state changed in the apply that is running; `#emitChanges` drains it.
@@ -503,6 +503,9 @@ class Engine implements SyncEngine {
 
   constructor(opts: SyncEngineOptions) {
     this.#o = opts;
+    // Until the transport has looked, "offline" would be a guess (the bar said so on every reload); a local engine is it.
+    this.#link = opts.local ? "offline" : "connecting";
+    this.#status = new Signal<SyncStatus>(this.#link);
     this.#transport = opts.local ? undefined : new Transport(
       {
         baseUrl: opts.baseUrl,

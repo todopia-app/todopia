@@ -861,7 +861,10 @@
   // The centre (the motto, in the top bar) in the middle of the window, not of the toolbar (top bar controls 2026-11-30):
   // what lies outside the toolbar is wider on one side (the bar's right group, the logo), so an empty spacer beside the
   // words moves them there, never into the start or tail cell. Measured on any size change; one layout read per change.
+  // The start cell's room is its content's end, not its box: the box takes the free space the spacer leaves, so measured
+  // by it the words crept to their place, a step a frame, on every load (owner 2026-12-22).
   let startCell = $state<HTMLElement>();
+  let viewGroup = $state<HTMLElement>();
   let centerCell = $state<HTMLElement>();
   let tailCell = $state<HTMLElement>();
   let shiftBefore = $state(0);
@@ -869,8 +872,8 @@
   /** The words' own width, cut or not: the widest scroll width in the cell (a clipped line scrolls its whole text). */
   const naturalWidth = (cell: HTMLElement): number => Math.max(0, ...[...cell.querySelectorAll("*")].map((e) => e.scrollWidth));
   $effect(() => {
-    const [start, middle, tail] = [startCell, centerCell, tailCell];
-    if (!start || !middle || !tail) return;
+    const [start, group, middle, tail] = [startCell, viewGroup, centerCell, tailCell];
+    if (!start || !group || !middle || !tail) return;
     const measure = () => {
       const bar = middle.parentElement!.getBoundingClientRect();
       const gap = parseFloat(getComputedStyle(middle.parentElement!).columnGap) || 0;
@@ -879,7 +882,7 @@
       // Where the words would start, in the toolbar, to sit in the window's middle; the room the cells beside leave.
       const at = half - width / 2 - bar.left;
       const skew = document.documentElement.clientWidth - bar.right - bar.left;
-      shiftBefore = Math.round(Math.max(0, Math.min(at - start.offsetWidth - gap, skew)));
+      shiftBefore = Math.round(Math.max(0, Math.min(at - (group.getBoundingClientRect().right - bar.left) - gap, skew)));
       shiftAfter = Math.round(Math.max(0, Math.min(bar.width - at - width - tail.offsetWidth - gap, -skew)));
     };
     const ro = new ResizeObserver(measure);
@@ -897,9 +900,11 @@
   /**
    * First run (UX polish 2026-11-19): no live task has a date yet, so the grid says how to plan one. It
    * goes with the first scheduled task (checks visible days first, then the per-list `scheduled` index
-   * instead of subscribing to the full `tasks` map).
+   * instead of subscribing to the full `tasks` map). Not before the data is here: every workspace has its Inbox, so
+   * no list means nothing has loaded yet.
    */
   const firstRun = $derived.by(() => {
+    if (e.lists.size === 0) return false;
     if (cal.header.items.size > 0) return false;
     for (let d = onScreen.from; d <= onScreen.to; d++) if (cal.day(d).cards.length > 0) return false;
     for (const id of e.lists.keys()) {
@@ -997,7 +1002,7 @@
     <!-- The view after ‹ Today › (owner, top bar polish 2026-11-20): it sets the period the arrows page by, so the
          calendar's navigation is one group on the left; the right end holds the app's own controls. The Calendars
          toggle sits beside it as a quiet icon button (no pill track). -->
-    <div class="view-group">
+    <div class="view-group" bind:this={viewGroup}>
       <button
         bind:this={viewButton}
         type="button"
