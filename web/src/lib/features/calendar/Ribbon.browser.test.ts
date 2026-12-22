@@ -21,8 +21,8 @@ import {
   untilQuiet,
 } from "../../../../test/ribbon-harness";
 
-// The ribbon gate's correctness criteria (spec M3a §9.1: 3-5) in Chromium and WebKit. The frame
-// budgets (criteria 1 and 2) are `Ribbon.budget.browser.test.ts`, run alone by `pnpm test:budget`.
+// The ribbon gate's correctness criteria (spec M3a §9.1: 3-5) in Chromium and WebKit; what a scroll and a zoom cost is
+// counted in `e2e-auth/work.spec.ts`.
 // Split with `RibbonBehavior.browser.test.ts` and `RibbonGestureApi.browser.test.ts` for parallel runs.
 
 installRibbonHarness();

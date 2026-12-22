@@ -20,7 +20,6 @@
 #   1  static checks, Go binaries, Go tests, web unit tests, the build, the repository checks
 #   2  Caddy test (against the build of phase 1), browser component tests, sync end-to-end tests
 #   3  Playwright end-to-end (against the build of phase 1)
-#   4  the timing budgets, only when named (web-budget, e2e-budget), one after another
 #
 # One tmpfs Postgres and one tmpfs SeaweedFS, started when a job needs them, serve every test process. They listen on
 # fixed ports: Go's test cache keys on the environment a test reads, so an address that changes per run defeats it.
@@ -62,7 +61,7 @@ export TP_TEST_WORKERS=${TP_TEST_WORKERS:-}
 go_p=${TP_TEST_WORKERS:+-p $TP_TEST_WORKERS}
 
 # Two runs at once (sessions in different worktrees) double the load (a laptop's battery and heat), clash
-# on the fixed e2e ports and fail each other's budgets. So a run first takes a lock that every worktree of
+# on the fixed e2e ports. So a run first takes a lock that every worktree of
 # the repository shares, waiting while another run holds it. It is a kernel lock (flock, through the perl
 # macOS ships) on descriptor 9: it goes with its holder, so a killed run never leaves it behind. Jobs run
 # with descriptor 9 closed: whatever they leave running does not hold it.
@@ -185,11 +184,7 @@ matched=","
 
 # wanted NAME: the job runs in this run.
 wanted() {
-	if [ -z "${TP_CHECK_ONLY:-}" ]; then
-		[[ $1 != *-budget ]]
-	else
-		[[ $only == *",$1,"* ]]
-	fi
+	[ -z "${TP_CHECK_ONLY:-}" ] || [[ $only == *",$1,"* ]]
 }
 
 wanted_any() {
@@ -207,15 +202,13 @@ job() {
 	cmds+=("$2")
 }
 
-# Jobs that failed in a --keep-going phase, reported at the end.
+# What TP_CHECK_KEEP_GOING=1 went on after, and unknown job names: reported at the end.
 deferred=()
 
-# phase TITLE [--keep-going]: runs the queued jobs in parallel, prints one line per job and the failed
-# jobs' logs, and exits on a failure; with --keep-going (or TP_CHECK_KEEP_GOING=1) it records the failure
-# and goes on.
+# phase TITLE: runs the queued jobs in parallel, prints one line per job and the failed jobs' logs, and exits on a
+# failure; with TP_CHECK_KEEP_GOING=1 it records the failure and goes on.
 phase() {
-	local title=$1 keep=${2:-} t0 i pid status failed=()
-	[ "${TP_CHECK_KEEP_GOING:-}" = 1 ] && keep=--keep-going
+	local title=$1 t0 i pid status failed=()
 	# No job queued (TP_CHECK_ONLY selected none of this phase's).
 	[ "${#names[@]}" -eq 0 ] && return
 	local pids=()
@@ -251,7 +244,7 @@ phase() {
 			echo "---- $n ($logs/$n.log, last 80 lines)"
 			tail -n 80 "$logs/$n.log"
 		done
-		if [ "$keep" = "--keep-going" ]; then
+		if [ "${TP_CHECK_KEEP_GOING:-}" = 1 ]; then
 			deferred+=("${failed[@]}")
 			return
 		fi
@@ -265,7 +258,7 @@ phase() {
 user_testdb="${TESTDB_URL:-}"
 pg_fast_url=""
 containers=0
-wanted_any go-test go-cover-imports web-sync e2e e2e-webkit e2e-budget && containers=1
+wanted_any go-test go-cover-imports web-sync e2e e2e-webkit && containers=1
 if [ -z "$user_testdb" ] && [ "$containers" = 1 ]; then
 	free_port "$pg_port"
 	pg_fast_id=$(start_pg) || { echo "make check: failed to start postgres container" >&2; exit 1; }
@@ -364,12 +357,6 @@ phase "phase 3: Playwright end-to-end"
 
 [ "$mode" = changed ] || job e2e-webkit "cd web && TP_E2E_PREBUILT=1 pnpm test:e2e:webkit"
 phase "phase 3b: Playwright end-to-end in WebKit"
-
-job web-budget "cd web && pnpm test:budget"
-phase "phase 4a: vitest budgets (Node, then browser)" --keep-going
-
-job e2e-budget "cd web && TP_E2E_PREBUILT=1 pnpm test:e2e:budget"
-phase "phase 4b: Playwright budgets (one worker)" --keep-going
 
 if [ -n "${TP_CHECK_ONLY:-}" ]; then
 	for n in ${TP_CHECK_ONLY//,/ }; do

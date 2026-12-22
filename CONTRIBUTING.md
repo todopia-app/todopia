@@ -49,7 +49,8 @@ The full list is in [AGENTS.md](AGENTS.md). The short version:
 4. **Layers are enforced.** A package imports only the layers below it (dependency-cruiser on the web, depguard on the
    server). A new directory goes into the layering table.
 5. **`proto/` changes are additive only.** Never reuse, renumber or retype a field.
-6. **Performance budgets are tests.** The shell's size and the frame budgets fail the build when they are exceeded.
+6. **Performance is tested.** The shell's size and the work an action does (elements restyled, rows read, steps run) fail
+   the build when they pass their limits; no test asserts milliseconds.
 
 ## Tests
 
@@ -72,8 +73,8 @@ make check
 
 It runs the checks and tests your change reaches, in about 90 seconds; GitHub runs them all on the pull request. `make check-android` and `make check-ios` are the gates for the native clients.
 
-GitHub Actions runs the same checks on your pull request, in Chromium, except the performance budgets (timing tests
-need a quiet machine), WebKit (Linux's is not Safari) and the landing's 3D (it needs a GPU); the maintainer runs those. A red job names the `scripts/check.sh` jobs it ran, and
+GitHub Actions runs the same checks on your pull request, except the landing's 3D (it needs a GPU);
+the end-to-end scenarios run in WebKit every night. A red job names the `scripts/check.sh` jobs it ran, and
 `TP_CHECK_ONLY=<those jobs> scripts/check.sh` reruns them on your machine; its logs are attached to the run.
 
 ## Pull requests

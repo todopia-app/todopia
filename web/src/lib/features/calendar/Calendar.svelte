@@ -1526,7 +1526,7 @@
   /* Shift or ⌥ held: empty grid and header space draw the band; cards and bars keep their cursor. The grid's crosshair is
      on each day's `.band-target` (`DayColumn`), the empty surface under its cards, and the reset names the header's bars
      by class: a rule that reached the cards (on a day column, an ancestor, or on `[data-task-item]`) restyled all of
-     them on every Shift press and release, ≈ 5 ms in a 500-task week (the shift+↓ budget, selection-budget.spec.ts). */
+     them on every Shift press and release, ≈ 5 ms in a 500-task week (work.spec.ts counts them). */
   .ribbon-box[data-band-ready] :global(.band-target),
   .ribbon-box[data-band-ready] :global([data-header-box]) {
     cursor: crosshair;

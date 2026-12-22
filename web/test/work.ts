@@ -1,0 +1,93 @@
+import { expect, type Page } from "@playwright/test";
+import ceilings from "../perf/ceilings.json" with { type: "json" };
+
+/** What a scenario made the browser and the app do. The same on every machine, unlike its time (ADR 0089). */
+export interface Work {
+  /** Elements whose style was computed again. */
+  restyled: number;
+  /** Objects that were dirty when a layout began. */
+  laidOut: number;
+  /** Elements put into or taken out of the page, descendants included. */
+  elements: number;
+  /** Attributes and texts changed inside calendar cards and task rows that were there before and after. */
+  touched: number;
+  /** Writes to the sync engine's stores in IndexedDB. */
+  writes: number;
+}
+
+type Counters = { elements: number; touched: number; writes: number; observer: MutationObserver };
+type Win = Window & { __work?: Counters };
+
+/** A frame has been drawn, and what the change left for the next ones too. */
+const drawn = (page: Page) => page.evaluate(() => new Promise<void>((r) => requestAnimationFrame(() => requestAnimationFrame(() => requestAnimationFrame(() => r())))));
+
+/** Counts what `run` makes the page do, up to the frames after it. Chromium only (its trace says what a frame restyled). */
+export async function countWork(page: Page, run: () => Promise<unknown>): Promise<Work> {
+  await drawn(page);
+  await page.evaluate(() => {
+    const w = window as Win;
+    if (w.__work === undefined) {
+      const proto = IDBObjectStore.prototype as unknown as Record<string, (...args: unknown[]) => unknown>;
+      for (const method of ["put", "add", "delete", "clear"]) {
+        const native = proto[method]!;
+        proto[method] = function (this: IDBObjectStore, ...args: unknown[]) {
+          if (this.name === "entities" || this.name === "outbox") w.__work!.writes++;
+          return native.apply(this, args);
+        };
+      }
+    }
+    const size = (n: Node) => (n instanceof Element ? 1 + n.getElementsByTagName("*").length : 0);
+    const counters: Counters = {
+      elements: 0,
+      touched: 0,
+      writes: 0,
+      observer: new MutationObserver((records) => {
+        for (const r of records) {
+          for (const n of [...r.addedNodes, ...r.removedNodes]) counters.elements += size(n);
+          const at = r.target instanceof Element ? r.target : r.target.parentElement;
+          if (r.type !== "childList" && at?.closest(".card, .bar, [data-task-id]")) counters.touched++;
+        }
+      }),
+    };
+    counters.observer.observe(document, { subtree: true, childList: true, attributes: true, characterData: true });
+    w.__work = counters;
+  });
+  const cdp = await page.context().newCDPSession(page);
+  let restyled = 0;
+  let laidOut = 0;
+  cdp.on("Tracing.dataCollected", ({ value }) => {
+    for (const e of value as unknown as { name: string; args: { elementCount?: number; beginData?: { dirtyObjects?: number } } }[]) {
+      if (e.name === "UpdateLayoutTree") restyled += e.args.elementCount ?? 0;
+      if (e.name === "Layout") laidOut += e.args.beginData?.dirtyObjects ?? 0;
+    }
+  });
+  const complete = new Promise<void>((r) => cdp.once("Tracing.tracingComplete", () => r()));
+  await cdp.send("Tracing.start", { transferMode: "ReportEvents", traceConfig: { includedCategories: ["devtools.timeline"], excludedCategories: ["*"] } });
+  await run();
+  await drawn(page);
+  await cdp.send("Tracing.end");
+  await complete;
+  await cdp.detach();
+  const seen = await page.evaluate(() => {
+    const w = (window as Win).__work;
+    w?.observer.disconnect();
+    return { elements: w?.elements ?? 0, touched: w?.touched ?? 0, writes: w?.writes ?? 0 }; // `run` reloaded the page: only the trace saw it
+
+  });
+  return { restyled, laidOut, ...seen };
+}
+
+/** How far under its ceiling a count may be before the ceiling should come down. */
+const SLACK = 0.6;
+
+/** `work` against the ceilings of `perf/ceilings.json`: what the scenario may cost, set from what it cost when written. */
+export function expectWithin(name: string, work: Partial<Work>): void {
+  if (process.env.TP_WORK_PRINT) return console.info(`[work] ${JSON.stringify({ [name]: work })}`); // the numbers for perf/ceilings.json
+  const ceiling = (ceilings as Record<string, Partial<Work>>)[name];
+  expect(ceiling, `"${name}" has no ceiling in perf/ceilings.json; it cost ${JSON.stringify(work)}`).toBeDefined();
+  for (const [what, most] of Object.entries(ceiling!) as [keyof Work, number][]) {
+    const n = work[what]!;
+    expect.soft(n, `${name}: ${what}`).toBeLessThanOrEqual(most);
+    if (most > 50 && n < most * SLACK) console.info(`${name}: ${what} is ${n}, well under its ceiling of ${most}: lower it in perf/ceilings.json`);
+  }
+}

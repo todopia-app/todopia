@@ -4,7 +4,7 @@ import { blur, compactEditor, createList, createTasksIn, fullEditor, holdSync, l
 // The task editor through the real app (spec M2c §6.2–§6.5, §10.1): opening and closing in both
 // sizes, the title / priority / list chips, the description's persistence, its undo steps and its
 // outbox cost (one mutation per 1 s pause). Subtasks: subtasks.spec.ts; tags: tags.spec.ts; the
-// open and typing budgets: editor-budget.spec.ts.
+// what opening it and typing cost: work.spec.ts.
 
 const titleButton = (page: Page, title: string) => taskRow(page, title).getByRole("button", { name: title, exact: true });
 const description = (editor: Locator) => editor.getByRole("textbox", { name: "Description" });

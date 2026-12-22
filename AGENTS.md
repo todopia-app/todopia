@@ -167,7 +167,8 @@ A change is done when:
 
 - [ ] Tests cover it (pure logic → unit; sync/DB → integration; gestures/flows → e2e).
 - [ ] New user actions are registered commands with titles (and shortcuts where specified).
-- [ ] Performance budgets (spec §12.1, measured on the production runtime, ADR 0009) still pass.
+- [ ] The work it does is counted where it could grow (`*.work.test.ts`, `web/e2e-auth/work.spec.ts`; ADR 0089), and the
+  size limits still pass.
 - [ ] Layering guards pass; new packages/directories are in the layering table.
 - [ ] The `AGENTS.md` of every touched block/feature is updated in the same commit.
 - [ ] `proto/` changes pass `buf breaking`.
@@ -180,11 +181,11 @@ A change is done when:
 - A decision that changes the foundation spec gets an ADR in `docs/adr/NNNN-title.md`.
 - Implementation plans are the maintainer's working notes, kept outside the public repository (a private
   `docs/plans/`); a contributor puts the plan in the pull request's description.
-- **Hosted CI runs the functional checks, not the budgets** ([ADR 0066](docs/adr/0066-hosted-ci-functional-checks.md)):
+- **Hosted CI runs every check** ([ADR 0066](docs/adr/0066-hosted-ci-functional-checks.md)):
   `.github/workflows/ci.yml` runs on every pull request and push to `main` in parallel GitHub Actions jobs, each the
   named jobs of `scripts/check.sh` (`TP_CHECK_ONLY=go-lint,go-test scripts/check.sh` reproduces one locally). The
   component tests also run in WebKit on GitHub's Mac; the end-to-end scenarios do every night
-  (`.github/workflows/webkit.yml`), or here with `make check-webkit`. The budgets (timing, ADR 0009), the specs that need a
+  (`.github/workflows/webkit.yml`), or here with `make check-webkit`. The specs that need a
   GPU (they skip on a software WebGL) or a synthetic touch swipe (they skip on Linux), `make check-android` and
   `make check-ios` stay on the maintainer's Mac. A new check is a job in `scripts/check.sh` named by a workflow job, never a copy of its
   commands in the workflow. lefthook runs the fast checks on commit.
@@ -219,10 +220,10 @@ A test asserts behaviour and structure, never a design value that the owner may 
 make dev          # Postgres (docker compose) + migrate + Go server (air live reload) + Vite
 make gen          # buf generate (Go + TS) and sqlc generate
 make check        # what the change touches (scripts/check.sh): static checks and the tests it reaches; then the slowest tests
-make check-full   # every functional job, WebKit too (minutes); the budgets run only when named in TP_CHECK_ONLY
+make check-full   # every job, WebKit too (minutes)
 TP_CHECK_ONLY=web-build,e2e scripts/check.sh  # only the named jobs of make check, as each CI job runs them (.github/workflows/ci.yml)
 make check-go     # gofmt, go vet -tags=integration, golangci-lint, unit + integration tests (one run)
-make check-web    # svelte-check, lint, layers, vitest, build, size budget, Playwright e2e, then the budgets
+make check-web    # svelte-check, lint, layers, vitest, build, size budget, Playwright e2e
 make check-repo   # check-gen, buf lint, buf breaking, gitleaks, test-deploy
 make check-android      # the Android gate (not part of make check): ktlint, Lint, JVM + Robolectric tests, R8 release
 make test-android-sync  # the Android sync engine against the real server + Postgres

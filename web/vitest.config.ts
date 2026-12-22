@@ -12,10 +12,7 @@ import { playwright } from "@vitest/browser-playwright";
 // `test/js-work.ts`, ADR 0089). `pnpm test` runs the Node projects. DOM component tests (`*.browser.test.ts`, spec M2c §9.3) are the `browser`
 // project: real headless Chromium through Playwright. The calendar's browser tests and the schedule panel's
 // date and time fields (`ui/MonthGrid`, `ui/TimeField`) and the panel itself (`widgets/SchedulePanel`) also run in
-// WebKit (`browser-webkit`, spec M3a §9.1, §10.1); `pnpm test:browser` runs both. Frame-timing
-// browser tests (`*.budget.browser.test.ts`) are the `browser-budget` project (Chromium, one file at
-// a time, run by `pnpm test:budget` after the Node budgets) so parallel browser load cannot
-// distort them (controller ruling P8).
+// WebKit (`browser-webkit`, spec M3a §9.1, §10.1); `pnpm test:browser` runs both.
 // Pre-bundled up front for every browser project: a dependency Vite discovers mid-run makes it
 // re-optimise and reload, so the first run after a dependency change would see click timeouts.
 // `browser-webkit` runs on a Mac only (`pnpm test:browser:webkit`: GitHub's in CI, or `make check-webkit`): Linux's WebKit
@@ -113,10 +110,10 @@ export default defineConfig({
           name: "browser",
           setupFiles: ["./test/setup-temporal.ts", "./test/setup-uuid5.ts", "./test/setup-menu.ts"],
           // `expect.poll` waits for a condition (a lazy chunk, a decode), it times nothing: 1 s, the default, is too
-          // short while make check runs the other browser files alongside (the budgets time with performance.now).
+          // short while make check runs the other browser files alongside.
           expect: { poll: { timeout: 5_000 } },
           include: ["src/**/*.browser.test.ts"],
-          exclude: ["**/*.budget.browser.test.ts", ...TOUCH_EMULATION_FILES, ...coveredElsewhere, "node_modules/**"],
+          exclude: [...TOUCH_EMULATION_FILES, ...coveredElsewhere, "node_modules/**"],
           browser: {
             enabled: true,
             provider: playwright(),
@@ -185,28 +182,12 @@ export default defineConfig({
             // M5d: the voice player (WebKit decodes what it records: WebM / Opus from Safari 17, AAC in MP4).
             "src/lib/widgets/editor/attachments/Player.browser.test.ts",
           ],
-          exclude: ["**/*.budget.browser.test.ts", "node_modules/**"],
+          exclude: ["node_modules/**"],
           browser: {
             enabled: true,
             provider: playwright(),
             headless: true,
             instances: [{ browser: "webkit" as const }],
-          },
-        },
-      },
-      {
-        extends: true,
-        optimizeDeps: browserOptimizeDeps,
-        test: {
-          name: "browser-budget",
-          setupFiles: ["./test/setup-temporal.ts", "./test/setup-uuid5.ts", "./test/setup-frame-env.ts"],
-          include: ["src/**/*.budget.browser.test.ts"],
-          fileParallelism: false,
-          browser: {
-            enabled: true,
-            provider: playwright(),
-            headless: true,
-            instances: [{ browser: "chromium" }],
           },
         },
       },

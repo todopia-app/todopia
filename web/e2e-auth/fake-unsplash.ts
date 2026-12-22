@@ -34,7 +34,7 @@ export interface FixturePhoto {
 
 export const fixturePhotos = (): FixturePhoto[] => JSON.parse(readFileSync(photosFile, "utf8")) as FixturePhoto[];
 
-/** `urls.raw` of fixture `n`; `ixid` tells copies apart (the budgets' 20 distinct photos share six images). */
+/** `urls.raw` of fixture `n`; `ixid` tells copies apart (`WORK_COVER`'s 20 distinct photos share six images). */
 export const fixtureRaw = (n: number, ixid = "test") => `https://images.unsplash.com/fixture-${n}?ixid=${ixid}`;
 
 export interface FakeRequest {

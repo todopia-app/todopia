@@ -22,10 +22,9 @@ import { buildGraph, codeFiles, reach } from "./graph.mjs";
 export const CAPS = { browser: 15, e2e: 25 };
 
 const isDoc = (/** @type {string} */ f) => /\.md$|^docs\/|(^|\/)LICENSE/.test(f);
-const isBudget = (/** @type {string} */ f) => /budget/.test(f);
-const isBrowserTest = (/** @type {string} */ f) => f.endsWith(".browser.test.ts") && !isBudget(f);
-const isUnitTest = (/** @type {string} */ f) => f.endsWith(".test.ts") && !f.endsWith(".browser.test.ts") && !isBudget(f);
-const isSpec = (/** @type {string} */ f) => f.endsWith(".spec.ts") && !isBudget(f);
+const isBrowserTest = (/** @type {string} */ f) => f.endsWith(".browser.test.ts");
+const isUnitTest = (/** @type {string} */ f) => f.endsWith(".test.ts") && !f.endsWith(".browser.test.ts");
+const isSpec = (/** @type {string} */ f) => f.endsWith(".spec.ts");
 const under = (/** @type {string[]} */ files, /** @type {string[]} */ ...prefixes) => files.some((f) => prefixes.some((p) => f.startsWith(p)));
 
 const GO_MODULE = "todopia/server";
@@ -163,7 +162,7 @@ export function changedFiles(repo, asked) {
   return { base, from, changed: [...changed].sort(), notes, lines };
 }
 
-/** Every scenario of the end-to-end suites with its line (Playwright runs `file:line`), budgets left out. @param {string} webDir @returns {Scenario[]} */
+/** Every scenario of the end-to-end suites with its line (Playwright runs `file:line`). @param {string} webDir @returns {Scenario[]} */
 export function scenarios(webDir) {
   return ["e2e", "e2e-auth"].flatMap((dir) =>
     readdirSync(join(webDir, dir))

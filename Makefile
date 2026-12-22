@@ -139,20 +139,18 @@ blob-setup:
 test-web:
 	cd web && pnpm test
 
-# Playwright: mocked-API smoke specs + sign-in flows against the real server + Postgres (needs Docker, or TESTDB_URL and psql),
-# then the budget specs alone (one worker). One build serves both runs.
+# Playwright: mocked-API smoke specs + sign-in flows against the real server + Postgres (needs Docker, or TESTDB_URL and psql).
 test-e2e:
-	cd web && pnpm build && TP_E2E_PREBUILT=1 pnpm test:e2e && TP_E2E_PREBUILT=1 pnpm test:e2e:budget
+	cd web && pnpm test:e2e
 
 # Real engines against the real server + Postgres (needs Docker, or TESTDB_URL and psql).
 test-sync:
 	cd web && pnpm test:sync
 
-# The budgets (vitest's and Playwright's) run last, after the other suites.
 check-web:
 	cd web && pnpm check && pnpm lint && pnpm layers && pnpm test && pnpm test:browser && pnpm build && pnpm size
 	$(MAKE) test-sync
-	cd web && TP_E2E_PREBUILT=1 pnpm test:e2e && pnpm test:budget && TP_E2E_PREBUILT=1 pnpm test:e2e:budget
+	cd web && TP_E2E_PREBUILT=1 pnpm test:e2e
 
 GEN_DIRS := server/internal/platform/pb server/internal/platform/db/q web/src/lib/core/pb
 

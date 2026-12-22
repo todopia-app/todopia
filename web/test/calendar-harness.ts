@@ -23,7 +23,7 @@ import { list, task } from "./sync-fixtures";
 // The real calendar (`features/calendar/Calendar.svelte`) mounted at 1400 × 900 with real commands
 // over a fake engine whose `tasksInDays` is a day-bucket index (the fake's own query scans every
 // task, which would time the fake, not the calendar), and the app's own per-device view state
-// (without storage). For the calendar's browser tests and its frame budgets.
+// (without storage). For the calendar's browser tests.
 
 export const WIDTH = 1400;
 export const HEIGHT = 900;

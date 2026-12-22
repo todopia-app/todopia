@@ -197,7 +197,7 @@ export function createPasswordlessUser(email: string): void {
 /**
  * Bulk-loads `OP_CREATE` mutations (tags, tasks, task_tags) straight into Postgres via `worker dev-seed`
  * (`COPY` in one transaction, no change rows, bumps `workspace.last_sync_id`). Use before a client
- * bootstraps so large budget fixtures load in ~50 ms instead of hundreds of HTTP pushes.
+ * bootstraps so large fixtures load in ~50 ms instead of hundreds of HTTP pushes.
  */
 export function devSeed(workspaceId: string, mutations: Mutation[]): void {
   if (mutations.length === 0) return;
@@ -205,7 +205,7 @@ export function devSeed(workspaceId: string, mutations: Mutation[]): void {
   const databaseUrl = process.env[DATABASE_URL_ENV];
   if (!bin || !databaseUrl) throw new Error("global-setup did not run");
   const push = create(PushSchema, { workspaceId, mutations });
-  // From a file, never `input`: see `execWithPayload` (a lost wake-up froze the budget run for 97 minutes).
+  // From a file, never `input`: see `execWithPayload` (a lost wake-up froze a run for 97 minutes).
   execWithPayload(bin, ["dev-seed"], toBinary(PushSchema, push), {
     env: { PATH: process.env.PATH ?? "", TP_ENV: "dev", DATABASE_URL: databaseUrl },
   });
@@ -817,7 +817,7 @@ export async function focusCard(page: Page, title: string): Promise<Locator> {
   return button;
 }
 
-// Tasks written by the server rather than through the UI (calendar-budget.spec.ts): the user's other
+// Tasks written by the server rather than through the UI (work.spec.ts): the user's other
 // device, as far as the page can tell. Hundreds of scheduled tasks through the editor's panel would
 // take minutes; these are protobuf pushes to the real server's `POST /sync/push`, and the page
 // receives them as deltas over its WebSocket.
@@ -868,7 +868,7 @@ export async function pushMutations(page: Page, workspaceId: string, mutations: 
 /** The id of the Inbox (its sidebar row's `data-list-id`). */
 export const inboxListId = async (page: Page) => (await listRow(page, "Inbox").getAttribute("data-list-id"))!;
 
-// Task covers (covers.spec.ts and the budgets with covers, task cover spec §11.2).
+// Task covers (covers.spec.ts and work.spec.ts, task cover spec §11.2).
 
 /** Which of a seeded set of tasks carry a cover: every `every`-th (default 8), from a pool of `photos` distinct photos (default 20). */
 export interface CoverSeed {
@@ -896,10 +896,9 @@ export function seededCover(k: number): TaskCover {
 }
 
 /**
- * The cover load of the budget specs (`calendar-budget`, `selection-budget`; spec §11.2): one task in eight, 20 distinct
- * photos. `TP_BUDGET_COVERS=0` leaves them out, to compare a run with and without.
+ * The cover load of `work.spec.ts` (spec §11.2): one task in eight, 20 distinct photos.
  */
-export const BUDGET_COVER: CoverSeed | undefined = process.env.TP_BUDGET_COVERS === "0" ? undefined : { every: 8, photos: 20 };
+export const WORK_COVER: CoverSeed = { every: 8, photos: 20 };
 
 /** The cover of seeded task `i` under `seed`, or undefined. */
 export function coverOfSeeded(i: number, seed: CoverSeed | undefined): TaskCover | undefined {
@@ -1037,7 +1036,7 @@ function weekSlots(from: string, total = 500): TimedSlot[] {
 /**
  * The calendar's stress load (spec M3a §10.2): `total` timed tasks spread over the 7 days from the
  * ISO `from` (72 or 71 a day for 500), 15 to 60 minutes long, overlapping, at the same times as the
- * calendar's browser budget harness (`test/calendar-harness.ts` `seedDays`), written straight into Postgres
+ * calendar's browser harness (`test/calendar-harness.ts` `seedDays`), written straight into Postgres
  * via `devSeed` before bootstrap. Returns each task's id and slot, in creation order. `cover` covers some of
  * them (`CoverSeed`: one in eight by default, 20 photos).
  */
@@ -1047,7 +1046,7 @@ export async function devSeedWeek(page: Page, account: DevAccount, from: string,
   return slots.map((s, i) => ({ id: ids[i]!, ...s }));
 }
 
-// The command palette's load (palette-budget.spec.ts).
+// The command palette's load (work.spec.ts).
 
 const SEED_WORDS = [
   "budget", "report", "garden", "invoice", "travel", "dentist", "groceries", "launch", "review", "roadmap", "contract", "workshop",
@@ -1229,7 +1228,7 @@ export function ageDone(workspaceId: string, days: number): number {
   return Number(/^aged (\d+) done tasks/.exec(out)?.[1] ?? NaN);
 }
 
-// The backlog and the trash (M5a: backlog.spec.ts, trash.spec.ts and their budgets).
+// The backlog and the trash (M5a: backlog.spec.ts, trash.spec.ts, work.spec.ts).
 
 /** The backlog panel (the sidebar's mode: its `aside` is named "Backlog"). */
 export const backlogPanel = (page: Page) => page.getByRole("complementary", { name: "Backlog" });
@@ -1313,7 +1312,7 @@ export async function seedTrash(page: Page, workspaceId: string, n: number, pref
   return tasks.map((_, i) => `${prefix} ${i + 1}`);
 }
 
-// Repeating tasks (M5b: repeat.spec.ts, repeat-budget.spec.ts, calendar-budget.spec.ts).
+// Repeating tasks (M5b: repeat.spec.ts, work.spec.ts).
 
 export interface SeriesOptions {
   /** The list the series is in (default the Inbox). */
@@ -1464,7 +1463,7 @@ export async function answerAsk(page: Page, label: string): Promise<void> {
   await expect(dialog).toHaveCount(0);
 }
 
-// Reminders and Web Push (M5c: reminders.spec.ts, reminders-budget.spec.ts). Spec A38: a real push service
+// Reminders and Web Push (M5c: reminders.spec.ts). Spec A38: a real push service
 // is the owner's manual check; here `subscribe` is stubbed, the server's transport appends each push to a
 // capture file (`TP_PUSH_CAPTURE_FILE`), `worker dev-reminders-due` makes a task's rows due, and Chromium's
 // DevTools protocol delivers a push to the real service worker.

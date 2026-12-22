@@ -10,7 +10,7 @@
   // closed shows it still. Under reduced motion nothing moves. The colours of the tasks themselves are never touched.
   // Counted and shown `LAG_MS` after the day's items change, as the completion's strike starts in the sidebar (its 140 ms delay):
   // the frames a completion paints (the checkbox, a series' copy and its moved occurrences, which touch most days)
-  // carry neither the count nor the rings (`repeat-budget`'s next-frame rule at 10 000 tasks: two animation
+  // carry neither the count nor the rings (measured with 10 000 tasks: two animation
   // frames later still landed on them).
   // UX polish 3: with the synced preference `dayProgressTodayOnly` on, the ring shows on today only (the calendar
   // passes `today` true for every day while it is off, the default); another day shows it only once closed (the

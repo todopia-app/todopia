@@ -15,7 +15,7 @@ const graph = new Map<string, Set<string>>([
   ["src/lib/features/goals/G.svelte", new Set(["src/g.test.ts", "src/x0.browser.test.ts", "src/hop.ts"])],
   ["src/hop.ts", new Set(many(39, (i) => `src/x${i + 1}.browser.test.ts`))],
 ]);
-const files = [...graph.keys(), ...[...graph.values()].flatMap((s) => [...s]), "src/g.budget.test.ts"];
+const files = [...graph.keys(), ...[...graph.values()].flatMap((s) => [...s])];
 const spec = (file: string, n: number, smoke = 0) => many(n, (i) => ({ file, line: i + 1, title: `${file} ${i}`, smoke: i < smoke }));
 const input = {
   base: "origin/main",
@@ -91,9 +91,6 @@ describe("select", () => {
     expect(of("docs/x.md", "web/src/lib/features/goals/AGENTS.md").jobs).toEqual([]);
   });
 
-  it("never picks a budget or WebKit", () => {
-    expect(of("web/src/g.budget.test.ts").unit).toEqual([]);
-  });
 });
 
 describe("changedFiles", () => {
@@ -144,7 +141,7 @@ describe("the map of this repository", () => {
   it("knows every feature directory and every spec, and names no file that is gone", () => {
     const features = readdirSync(join(web, "src/lib/features"), { withFileTypes: true }).filter((d) => d.isDirectory());
     for (const f of features) expect(Object.keys(E2E_MAP), f.name).toContain(`web/src/lib/features/${f.name}`);
-    const specs = ["e2e", "e2e-auth"].flatMap((d) => list(d).filter((f) => f.endsWith(".spec.ts") && !f.includes("budget")).map((f) => `${d}/${f}`));
+    const specs = ["e2e", "e2e-auth"].flatMap((d) => list(d).filter((f) => f.endsWith(".spec.ts")).map((f) => `${d}/${f}`));
     expect(specs.filter((s) => !mapped.has(s))).toEqual([]);
     expect([...mapped].filter((s) => !specs.includes(s))).toEqual([]);
   });

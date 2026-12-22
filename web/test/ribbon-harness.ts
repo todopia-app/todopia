@@ -9,11 +9,10 @@ import type { TimeAxis } from "../src/lib/model/time-axis";
 // The design tokens (custom properties only): the body's height with a night reads `--night-strip`.
 import "../src/lib/ui/tokens.css";
 
-// Shared by the ribbon gate's two files (`Ribbon.browser.test.ts`: correctness, both browsers;
-// `Ribbon.budget.browser.test.ts`: Chromium frame budgets, run alone by `pnpm test:budget`): the
+// Shared by the ribbon's browser tests: the
 // scroller of spec M3a §6.2 at 1400 × 900 showing a week. Load (ruling G2): 500 static cards in the
 // visible week and the buffers as dense (72 cards on every rendered day, ~1500 in the DOM; a
-// scroll always brings cards in); the frame budgets also run with the buffers empty. Cards are
+// scroll always brings cards in). Cards are
 // placed like real ones, by `--start-min` / `--dur-min` in % of their column (the ribbon's
 // positioning contract).
 
