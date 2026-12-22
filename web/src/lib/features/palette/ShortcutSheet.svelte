@@ -4,6 +4,7 @@
   import { Dialog } from "../../ui";
   import { formatShortcut } from "../../widgets";
   import { shortcutGroups } from "./groups";
+  import Keys from "./Keys.svelte";
   import { isModK } from "./keys";
 
   // The cheat sheet `?` (spec M4a §6, M4c §8): every command with a key, available or not, grouped
@@ -35,14 +36,14 @@
           {#each group.rows as row (`${row.id}:${row.title}`)}
             <li class="row">
               <span class="title">{row.title}</span>
-              <span class="combo">{#each row.keys as k, i (i)}<kbd class="keys">{k}</kbd>{/each}</span>
+              <span class="combo">{#each row.keys as k, i (i)}<Keys keys={k} />{/each}</span>
             </li>
           {/each}
         </ul>
       </section>
     {/each}
     <div class="footer">
-      <button type="button" class="link" onclick={onpalette}>Open the command palette <kbd class="keys">{paletteKeys}</kbd></button>
+      <button type="button" class="link" onclick={onpalette}>Open the command palette <Keys keys={paletteKeys} /></button>
     </div>
   </div>
 </Dialog>
@@ -84,23 +85,7 @@
   .combo {
     display: flex;
     flex: none;
-    gap: 0.25rem;
-  }
-  .keys {
-    display: inline-flex;
-    flex: none;
-    align-items: center;
-    justify-content: center;
-    min-width: 1.25rem;
-    height: 1.25rem;
-    padding: 0 0.3125rem;
-    border-radius: min(var(--radius-sm), 0.3125rem);
-    background: color-mix(in oklch, var(--foreground) 7%, transparent);
-    box-shadow: inset 0 0 0 1px color-mix(in oklch, var(--foreground) 9%, transparent);
-    color: var(--muted-foreground);
-    font-family: var(--font-mono);
-    font-size: var(--text-11);
-    line-height: 1;
+    gap: var(--space-2);
   }
   .footer {
     display: flex;
