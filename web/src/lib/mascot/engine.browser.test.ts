@@ -1,6 +1,7 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { mountMascot3D } from "./engine";
 import { createMascotStage } from "./stage";
+import { loadMascotTheme } from "./themes";
 import type { MascotHandle } from "./types";
 
 // The engine in a real browser (WebGL): the app's big mascot grows by a CSS transform and resizes its canvas once,
@@ -190,6 +191,36 @@ describe("mascot engine, the final review's findings", () => {
     await sleep(200);
     window.requestAnimationFrame = raf;
     expect(n).toBeGreaterThan(0);
+  });
+});
+
+describe("mascot engine props", () => {
+  it("over a prop beside the mascot it says so, and a press there takes no hold of the mascot", async () => {
+    await loadMascotTheme("olive");
+    const { container } = mount(400);
+    handle!.setTheme("olive");
+    container.setPointerCapture = () => {}; // a synthetic pointer is never active
+    container.hasPointerCapture = () => false;
+    await sleep(300);
+    const press = (type: string, x: number, y: number) =>
+      container.dispatchEvent(new PointerEvent(type, { clientX: x, clientY: y, pointerId: 7, pointerType: "mouse", bubbles: true }));
+    // Where the cruet stands is the theme's: the first spot of a sweep that is over a prop.
+    const over = (kind: string) => {
+      for (let y = 10; y < 400; y += 10)
+        for (let x = 10; x < 400; x += 10) {
+          press("pointermove", x, y);
+          if (container.classList.contains(`is-over-${kind}`)) return [x, y] as const;
+        }
+      throw new Error(`nothing of the ${kind} under the pointer`);
+    };
+    const [x, y] = over("prop");
+    expect(container.classList.contains("is-over-mascot")).toBe(false);
+    press("pointerdown", x, y);
+    expect(container.classList.contains("is-grabbing")).toBe(false);
+    press("pointerup", x, y);
+    press("pointerdown", ...over("mascot"));
+    expect(container.classList.contains("is-over-prop")).toBe(false);
+    expect(container.classList.contains("is-grabbing")).toBe(true);
   });
 });
 
