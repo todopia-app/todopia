@@ -32,3 +32,24 @@ test("a reload never claims to be offline or a first run while the device's data
   expect(await page.evaluate(() => [...(window as unknown as { seen: Set<string> }).seen])).toEqual([]);
   await page.context().close();
 });
+
+test("the parts loaded ahead (the editor, the picker) wait until the planner is on the screen", async ({ browser }) => {
+  const { page } = await signedInPage(browser);
+  await page.addInitScript(() => {
+    new MutationObserver((_, observer) => {
+      if (!document.querySelector('[data-testid="shell"]')) return;
+      performance.mark("planner");
+      observer.disconnect();
+    }).observe(document, { childList: true, subtree: true });
+  });
+  await page.reload();
+  const ahead = () =>
+    page.evaluate(() => {
+      const chunks = performance.getEntriesByType("resource").filter((r) => /\/(task-editor|list-picker|editor)-[^/]*\.js$/.test(r.name));
+      const planner = performance.getEntriesByName("planner")[0]?.startTime ?? Infinity;
+      return { chunks: chunks.length, early: chunks.filter((r) => r.startTime < planner).map((r) => r.name) };
+    });
+  await expect.poll(async () => (await ahead()).chunks).toBeGreaterThanOrEqual(3);
+  expect((await ahead()).early).toEqual([]);
+  await page.context().close();
+});

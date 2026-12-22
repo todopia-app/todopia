@@ -12,6 +12,13 @@
   // After Shell: first, it reorders the shared chunk's modules, which then compress 0.6 KB worse.
   import { loadGoalRows } from "../lib/features/sidebar";
 
+  let {
+    onscreen,
+  }: {
+    /** Something is on the screen: the planner, a sign-in screen or the line that it could not load. May repeat. */
+    onscreen: () => void;
+  } = $props();
+
   const auth = createAuthClient();
   // A signed-in start holds its first frame for the device's data (`first-data.ts`); the account's refresh goes after it.
   let held = $state(false);
@@ -52,6 +59,9 @@
       (m) => (fetched = m),
       () => (failed = true),
     );
+  });
+  $effect(() => {
+    if (account.status === "signedIn" ? !held : account.status === "signedOut" && (screens || failed)) onscreen();
   });
 </script>
 

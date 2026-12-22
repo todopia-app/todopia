@@ -29,7 +29,9 @@ if (!demoTarget) {
   await bootTheme({ storage: safeLocalStorage(), systemDark: matchMedia("(prefers-color-scheme: dark)").matches });
   const target = document.getElementById("app");
   if (!target) throw new Error("#app element missing");
-  mount(App, { target });
+  // What loads ahead (below) waits for the first screen: before it, the plan is still being read from the device, and
+  // parsing a megabyte of editor in that pause held the first frame back.
+  await new Promise<void>((resolve) => mount(App, { target, props: { onscreen: resolve } }));
 }
 
 // The task editor and the list picker are lazy chunks (M5b R1): loaded once the page is idle, so the
