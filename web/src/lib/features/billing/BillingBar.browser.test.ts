@@ -35,15 +35,15 @@ describe("ExpiredBanner", () => {
     const c = commands();
     await render(ExpiredBanner, { props: { access: acc({ canEdit: false }), held: 3, commands: c.commands } });
     await expect.element(page.getByText("Your trial has ended. Your data is safe — everything stays readable and exportable. Choose a plan to keep editing.")).toBeVisible();
-    await expect.element(page.getByText("3 changes on this device are waiting and will sync when you subscribe.")).toBeVisible();
+    await expect.element(page.getByText("3 changes on this device are waiting and will sync when you choose a plan.")).toBeVisible();
     await page.getByRole("button", { name: "Choose a plan" }).click();
     await page.getByRole("button", { name: "Export" }).click();
     expect(c.run.mock.calls.map((x) => (x as unknown[])[0])).toEqual(["billing.open", "data.export"]);
   });
 
-  it("says the access has ended on a lapsed Pro, and no held line without held changes", async () => {
+  it("says the access has ended on a refunded Lifetime, and no held line without held changes", async () => {
     const c = commands();
-    await render(ExpiredBanner, { props: { access: acc({ plan: Plan.PRO_YEARLY, canEdit: false }), held: 0, commands: c.commands } });
+    await render(ExpiredBanner, { props: { access: acc({ plan: Plan.LIFETIME, canEdit: false }), held: 0, commands: c.commands } });
     await expect.element(page.getByText("Your access has ended. Your data is safe — everything stays readable and exportable. Choose a plan to keep editing.")).toBeVisible();
     expect(document.querySelector("[data-held]")).toBeNull();
   });

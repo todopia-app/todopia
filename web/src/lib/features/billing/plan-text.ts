@@ -5,11 +5,9 @@ import { Plan, type Access } from "../../sync";
 // account menu's row, and prices. One place, so the chip, the banner and the menu never say different things
 // (Settings → Plan's card is `subscription.ts`, in the billing chunk).
 
-/** The top bar's Pro CTA chip, or none: "Keep Pro · Nd" (the trial is Pro already: keep it, owner 2026-12-21) during a trial (with days left in its tooltip), or a failed payment. */
-export function chipOf(a: Access): { label: string; tip?: string; command: "billing.open" | "billing.manage" } | null {
-  if (!a.billing) return null;
-  if (a.paymentFailed) return { label: "Update payment", command: "billing.manage" };
-  if (a.plan !== Plan.TRIAL || a.trialDaysLeft === null) return null;
+/** The top bar's Pro CTA chip, or none: "Keep Pro · Nd" (the trial is Pro already: keep it, owner 2026-12-21) during a trial, with the days left in its tooltip. */
+export function chipOf(a: Access): { label: string; tip: string; command: "billing.open" } | null {
+  if (!a.billing || a.plan !== Plan.TRIAL || a.trialDaysLeft === null) return null;
   const n = a.trialDaysLeft;
   return {
     label: `Keep Pro · ${n}d`,
@@ -19,8 +17,8 @@ export function chipOf(a: Access): { label: string; tip?: string; command: "bill
 }
 
 /**
- * The banner's sentence (billing spec §5.4): an ended trial says so; any other plan whose access has ended (a lapsed
- * Pro, a refunded Lifetime) says "Your access has ended."; the rest is the same.
+ * The banner's sentence (billing spec §5.4): an ended trial or year says so; any other plan whose access has ended (a
+ * refunded Lifetime) says "Your access has ended."; the rest is the same.
  */
 export function endedLine(a: Access): string {
   const head = a.plan === Plan.TRIAL ? "Your trial has ended." : a.plan === Plan.YEAR_PASS ? "Your year has ended." : "Your access has ended.";
@@ -34,39 +32,38 @@ export const showsBanner = (a: Access): boolean => a.billing && !a.canEdit;
 export function heldLine(held: number): string | null {
   if (held <= 0) return null;
   return held === 1
-    ? "1 change on this device is waiting and will sync when you subscribe."
-    : `${held} changes on this device are waiting and will sync when you subscribe.`;
+    ? "1 change on this device is waiting and will sync when you choose a plan."
+    : `${held} changes on this device are waiting and will sync when you choose a plan.`;
 }
 
-/** "$48", "$5.99": whole dollars without cents. */
+/** "$29", "$5.99": whole dollars without cents. */
 export function money(n: number): string {
   return Number.isInteger(n) ? `$${n}` : `$${n.toFixed(2)}`;
 }
 
-// Feather's award, the account menu's plan row's icon: here in the bar's chunk, not in the shell's icon table.
+// The account menu's plan row's icons, one per state (owner 2026-12-22): here in the bar's chunk, not in the shell's
+// icon table. Feather's clock (the trial runs), award (the year pass) and pause-circle (editing has paused).
+const CLOCK = '<circle cx="12" cy="12" r="10"></circle><polyline points="12 6 12 12 16 14"></polyline>';
+const PAUSE = '<circle cx="12" cy="12" r="10"></circle><line x1="10" y1="15" x2="10" y2="9"></line><line x1="14" y1="15" x2="14" y2="9"></line>';
 const AWARD = '<circle cx="12" cy="8" r="7"></circle><polyline points="8.21 13.89 7 23 12 20 17 23 15.79 13.88"></polyline>';
+// Lucide's infinity: Lifetime's own mark, since it is the one plan that never ends.
+const INFINITY = '<path d="M6 16c5 0 7-8 12-8a4 4 0 0 1 0 8c-5 0-7-8-12-8a4 4 0 1 0 0 8"></path>';
 
 /**
- * The account menu's plan row (billing UI polish): "Pro · monthly", "Pro · yearly", "Year pass", "Lifetime" (with the "PRO" mark),
- * "Trial · 9 days left", "Plan ended"; none with billing off (UNLIMITED, the demo).
+ * The account menu's plan row (billing UI polish): "Year pass" and "Lifetime" (with the "PRO" mark), "Trial · 9 days
+ * left", "Plan ended"; none with billing off (UNLIMITED, the demo).
  */
 export function accountPlan(a: Access): { label: string; mark?: string; icon: string } | undefined {
   if (!a.billing) return undefined;
-  const row = (label: string, mark?: string) => ({ label, mark, icon: AWARD });
-  if (!a.canEdit) return row("Plan ended");
-  if (a.plan === Plan.LIFETIME) return row("Lifetime", "PRO");
-  if (a.plan === Plan.YEAR_PASS) return row("Year pass", "PRO");
-  if (isPro(a)) return row(a.plan === Plan.PRO_YEARLY ? "Pro · yearly" : "Pro · monthly", "PRO");
+  if (!a.canEdit) return { label: "Plan ended", icon: PAUSE };
+  if (a.plan === Plan.LIFETIME) return { label: "Lifetime", mark: "PRO", icon: INFINITY };
+  if (a.plan === Plan.YEAR_PASS) return { label: "Year pass", mark: "PRO", icon: AWARD };
   const n = a.trialDaysLeft;
-  return a.plan === Plan.TRIAL && n !== null ? row(`Trial · ${n} ${n === 1 ? "day" : "days"} left`) : undefined;
+  return a.plan === Plan.TRIAL && n !== null ? { label: `Trial · ${n} ${n === 1 ? "day" : "days"} left`, icon: CLOCK } : undefined;
 }
 
-/** A Pro subscription: the portal manages it, and a monthly one may switch to yearly. */
-export const isPro = (a: Access): boolean => a.plan === Plan.PRO_MONTHLY || a.plan === Plan.PRO_YEARLY;
-
 /** The access a purchase brings: the plan changed from the trial (or an ended plan) to one that can edit. */
-export const paidAccess = (a: Access): boolean =>
-  a.canEdit && (a.plan === Plan.LIFETIME || a.plan === Plan.YEAR_PASS || ((a.plan === Plan.PRO_MONTHLY || a.plan === Plan.PRO_YEARLY) && a.renews));
+export const paidAccess = (a: Access): boolean => a.canEdit && (a.plan === Plan.LIFETIME || a.plan === Plan.YEAR_PASS);
 
 /**
  * The landing's plan of the start URL (billing spec §5.5: the buy-now links lead to `/app/signup?plan=<v>`, which

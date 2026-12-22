@@ -25,9 +25,9 @@ function fakeCommands() {
 describe("AccountMenu", () => {
   it("shows the plan under the card, with its PRO mark, and opens Settings → Plan", async () => {
     const { commands, run } = fakeCommands();
-    await render(AccountMenu, { props: { email: "ann@example.test", commands, plan: { label: "Pro · monthly", mark: "PRO", icon: '<circle cx="12" cy="8" r="7"></circle>' } } });
+    await render(AccountMenu, { props: { email: "ann@example.test", commands, plan: { label: "Year pass", mark: "PRO", icon: '<circle cx="12" cy="8" r="7"></circle>' } } });
     await page.getByRole("button", { name: "Account menu" }).click();
-    const row = page.getByRole("menuitem", { name: "Pro · monthly", exact: true });
+    const row = page.getByRole("menuitem", { name: "Year pass", exact: true });
     await expect.element(row).toBeVisible();
     const mark = row.element().querySelector(".hint");
     expect(mark?.textContent).toBe("PRO");

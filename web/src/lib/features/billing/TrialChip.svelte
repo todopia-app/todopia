@@ -4,8 +4,8 @@
   import { chipOf } from "./plan-text";
 
   // The top bar's accented Pro CTA chip (billing spec §5.4): "Keep Pro · Nd" during a trial (with full days left in
-  // its tooltip), opening the paywall; "Update payment" for a past-due subscription, opening the customer portal.
-  // Nothing otherwise (Pro, Lifetime, billing off, an ended trial: the banner speaks then).
+  // its tooltip), opening the paywall. Nothing otherwise (a year pass, Lifetime, billing off, an ended trial: the banner
+  // speaks then).
   let { access, commands }: { access: Access; commands: Commands } = $props();
 
   const chip = $derived(chipOf(access));

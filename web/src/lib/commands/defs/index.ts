@@ -206,7 +206,6 @@ export const commandDefs: readonly AnyCommand[] = [
   onboarding.open,
   onboarding.done,
   billing.open,
-  billing.manage,
   billing.exportData,
   account.signOut,
   account.signOutAll,

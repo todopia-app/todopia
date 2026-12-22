@@ -753,8 +753,6 @@ export interface CommandArgs {
   "assistants.undo": { actionId: string; summary: string };
   /** The paywall (billing spec §5.4): "Choose a plan…", optionally on one plan's checkout (the landing's `?plan=`). */
   "billing.open": { plan?: CheckoutPlan } | void;
-  /** The Paddle customer portal of a Pro subscription (billing spec §5.4). */
-  "billing.manage": void;
   /** Every list, task, tag, link, setting and attachment's metadata as a JSON file (billing spec §5.4; any account, offline too). */
   "data.export": void;
   /** External calendars (spec 2026-11-27 §5.2, ADR 0045): the toolbar's Calendars window (overlay `calendars`). */

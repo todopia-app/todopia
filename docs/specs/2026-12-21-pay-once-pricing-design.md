@@ -79,7 +79,8 @@ covers both.
   offers Lifetime and another year.
 - **Existing subscribers** keep their subscription, its Settings (cancel, resume, switch, portal) and their price
   until they cancel. Nobody can buy a new subscription. A subscriber buys a pass after cancelling; the pass starts
-  where the paid period ends.
+  where the paid period ends. (Amended 2026-12-22: nobody was on one, so the web app no longer shows these flows; the
+  server keeps them.)
 
 ## 5. Server
 

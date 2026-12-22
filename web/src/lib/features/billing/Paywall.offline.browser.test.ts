@@ -10,13 +10,13 @@ import Paywall from "./Paywall.svelte";
 // The paywall's first open in a page without the server (its own module, so no plans are remembered yet): it waits a
 // moment for the plans, then says they need a connection, and retries.
 
-const OFFER: Offer = { lifetime: { open: true, price: 49, next: 59, left: 25, founders: 0 }, pass: { usd: 29 }, pro: { monthly: 5.99, yearly: 48 }, currency: "USD" };
+const OFFER: Offer = { lifetime: { open: true, price: 49, next: 59, left: 25, founders: 0 }, pass: { usd: 29 }, currency: "USD" };
 const trial: Access = { ...accessOf(undefined, 0), plan: Plan.TRIAL, billing: true, accessUntilMs: Date.now() + 9 * 86_400_000, trialDaysLeft: 9 };
 
 describe("Paywall without the server", () => {
   it("says the plans need a connection, and retries", async () => {
     const offer = vi.fn<() => Promise<BillingResult<Offer>>>(async () => ({ ok: false, error: "network" }));
-    const api = { offer, checkout: vi.fn(), portal: vi.fn(), switchPlan: vi.fn(), cancel: vi.fn(), resume: vi.fn() } satisfies BillingApi;
+    const api = { offer, checkout: vi.fn() } satisfies BillingApi;
     await render(Paywall, {
       props: {
         commands: { run: vi.fn() } as unknown as Commands,

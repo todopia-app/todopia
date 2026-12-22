@@ -27,6 +27,8 @@ glance. A subscription is also what todopia's buyers are tired of, the trial alr
    year. Mail goes 7 days before the end of access and at it, never at an inner pass's end.
 6. **Existing subscriptions keep renewing**, cancelling and switching until their owners cancel; a renewing subscriber
    cancels before buying a pass, and a resume is refused once a pass is paid. Pro's prices stay in Paddle for them.
+   *Amended 2026-12-22:* no account was on a Pro subscription, so the web app dropped their screens (the switch, cancel,
+   resume and portal, `billing.manage`). The server keeps its routes, its webhooks and the plan values.
 
 ## Consequences
 

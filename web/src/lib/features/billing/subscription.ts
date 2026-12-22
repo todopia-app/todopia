@@ -1,24 +1,22 @@
 import type { Offer } from "../../billing/api";
 import { Plan, type Access } from "../../sync";
-import { isPro, money } from "./plan-text";
+import { money } from "./plan-text";
 
 // Settings → Plan, the subscription page (billing UI polish, docs/specs/2026-12-05-billing-ui-polish.md), pure: the plan
-// card's words and the actions each state offers. The date is `accessUntil` (the period's end for Pro, the trial's
-// end); prices are the server's offer, none until it has loaded.
+// card's words and the actions each state offers. The date is `accessUntil` (the year's or the trial's
+// end); the price is the server's offer, none until it has loaded. No subscription (pay once, ADR 0088).
 
 /** What the card offers besides [Export data], which every account has. */
-export type PlanAction = "choose" | "switch" | "cancel" | "resume" | "portal" | "extend" | "lifetime";
+export type PlanAction = "choose" | "extend" | "lifetime";
 
 export interface PlanCard {
   name: string;
-  /** "Monthly" / "Yearly" for Pro. */
-  period?: string;
-  /** Pro and Lifetime: the PRO mark. */
+  /** The year pass and Lifetime: the PRO mark. */
   pro: boolean;
-  /** "$5.99 / month", "$48 / year", "$29 one-time"; null without the offer, for a trial or a Lifetime. */
+  /** "$29 one-time"; null without the offer, for a trial or a Lifetime. */
   price: string | null;
   status: string;
-  /** `warn`: a failed payment or an ended plan. */
+  /** `warn`: an ended plan. */
   warn: boolean;
   actions: PlanAction[];
   /** The perks while the plan gives them. */
@@ -35,13 +33,6 @@ export function yearEndOf(fromMs: number): string {
   return end.toLocaleDateString("en-US", { month: "short", year: "numeric" });
 }
 
-/** Yearly's saving over twelve months of monthly, "33%", from the offer. */
-export function yearlySaving(offer: Offer | null): string | null {
-  if (!offer || offer.pro.monthly <= 0) return null;
-  const pct = Math.round((1 - offer.pro.yearly / (12 * offer.pro.monthly)) * 100);
-  return pct > 0 ? `${pct}%` : null;
-}
-
 export function planCard(a: Access, offer: Offer | null, nowMs: number): PlanCard {
   const until = a.accessUntilMs;
   const ended = !a.canEdit;
@@ -51,15 +42,6 @@ export function planCard(a: Access, offer: Offer | null, nowMs: number): PlanCar
     const card = { name: "Year pass", pro: true, price: offer ? `${money(offer.pass.usd)} one-time` : null, actions: ["extend", "lifetime"] as PlanAction[] };
     if (ended) return { ...card, status: until === null ? "Your year has ended" : `Ended on ${dateOf(until)}`, warn: true, perks: false };
     return { ...card, status: until === null ? "One year, one-time" : `Until ${dateOf(until)}`, warn: false, perks: true };
-  }
-  if (isPro(a)) {
-    const yearly = a.plan === Plan.PRO_YEARLY;
-    const price = offer ? (yearly ? `${money(offer.pro.yearly)} / year` : `${money(offer.pro.monthly)} / month`) : null;
-    const card = { name: "Pro", period: yearly ? "Yearly" : "Monthly", pro: true, price, perks: !ended };
-    if (ended) return { ...card, status: until === null ? "Your plan has ended" : `Ended on ${dateOf(until)}`, warn: true, actions: ["choose", "portal"] };
-    if (a.paymentFailed) return { ...card, status: "Payment failed — update your card", warn: true, actions: ["portal"] };
-    if (!a.renews) return { ...card, status: until === null ? "Won't renew" : `Pro until ${dateOf(until)} — won't renew`, warn: false, actions: ["choose", "resume", "portal"] };
-    return { ...card, status: until === null ? "Renews automatically" : `Renews on ${dateOf(until)}`, warn: false, actions: yearly ? ["cancel", "portal"] : ["switch", "cancel", "portal"] };
   }
   if (a.plan === Plan.TRIAL) {
     if (ended || (until !== null && until <= nowMs)) return { name: "Trial", pro: false, price: null, status: until === null ? "Your trial has ended" : `Your trial ended on ${dateOf(until)}`, warn: true, actions: ["choose"], perks: false };

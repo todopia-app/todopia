@@ -34,7 +34,6 @@ const SERVER_ONLY: readonly CommandId[] = [
   "import.open",
   "import.undo",
   "billing.open",
-  "billing.manage",
   "calendars.connect",
   "calendars.refresh",
   "calendars.disconnect",

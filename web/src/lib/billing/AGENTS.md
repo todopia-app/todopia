@@ -1,11 +1,10 @@
 # billing/
 
 **What it is:** The browser side of billing (spec `docs/specs/2026-12-04-billing-design.md` §5.4, §5.5; ADR 0064):
-`api.ts` `createBillingApi()` (the server's `GET /api/billing/offer`, `POST /api/billing/checkout {product}`, `POST
-/portal`, `POST /switch {product}`, `POST /cancel` and `POST /resume` (Settings → Plan, billing UI polish: `cancel()`,
-`resume()`, 204); never throws: a `BillingResult` with the server's code — `has_lifetime`,
-`has_subscription`, `lifetime_closed`, `no_customer`, `no_subscription`, `same_plan`, `contact_support`,
-`payment_failed`, `not_scheduled`, `bad_product`, `forbidden_origin`, `rate_limited` — or `unauthenticated`, `unavailable` (404: billing
+`api.ts` `createBillingApi()` (the server's `GET /api/billing/offer`, `POST /api/billing/checkout {product}`; the
+server's portal, switch, cancel and resume routes serve the subscriptions sold before ADR 0088 and have no client,
+owner 2026-12-22); never throws: a `BillingResult` with the server's code — `has_lifetime`,
+`has_subscription`, `lifetime_closed`, `contact_support`, `plan_retired`, `pass_ahead`, `bad_product`, `forbidden_origin`, `rate_limited` — or `unauthenticated`, `unavailable` (404: billing
 off), `server`, `network`), `paddle.ts` (`loadPaddle(token, env)`: Paddle.js v2 injected once from `PADDLE_JS_URL`
 (`https://cdn.paddle.com/paddle/v2/paddle.js`, or `VITE_PADDLE_JS_URL` for a build that needs another, ruling R3),
 `Environment.set` + `Initialize` once per token with one event callback; `openCheckout(paddle, transactionId, email, onEvent, {dark, locale})`: Paddle's **inline** checkout on the server's
@@ -31,9 +30,9 @@ app, `src/sw/`. The sync protocol version the archive request names is the calle
 `sync/transport`'s `PROTOCOL_VERSION`).
 **Invariants:**
 - Lazy: the shell imports none of it (`scripts/check-entry.mjs` `billingSources`). `api.ts` is its own chunk
-  (`billing-api`), shared by the paywall's chunk and the commands' step; `paddle.ts` rides the paywall's chunk,
+  (`billing-api`), of the paywall's chunk; `paddle.ts` rides the paywall's chunk,
   `export.ts` the step's (`billing-step`).
-- Every price shown comes from `offer()` (the server's ladder and Pro prices); nothing here computes one.
+- Every price shown comes from `offer()` (the server's ladder and the year pass); nothing here computes one.
 - Paddle.js loads only when a checkout opens; a failed load is forgotten so the next checkout retries.
 - The export reads the store, then the device archive (`archived`, IndexedDB, offline too), then the server's archive
   pages until `next_cursor` is empty (`MAX_PAGES` guards a cursor that never ends). The store's row of a task wins over

@@ -14,7 +14,6 @@ export const OFFER_TIMEOUT_MS = 2000;
 /** The server's offer (ruling R1). */
 export interface Offer {
   lifetime: { open: boolean; price: number; next: number | null; left: number; founders: number };
-  pro: { monthly: number; yearly: number };
   currency: string;
 }
 

@@ -1,31 +1,22 @@
-// The client of the server's billing endpoints (`api/billingapi`, billing spec §5.5): the offer, a checkout's
-// transaction, the customer portal, the monthly ↔ yearly switch, and a subscription's cancel at its period's end and
-// its resume (billing UI polish). Never throws: every failure is a `BillingResult`
-// with the server's code (`{"error": code}`) or `network`. Same origin, cookies only; the session POSTs carry the
-// page's Origin, which the server checks.
+// The client of the server's billing endpoints (`api/billingapi`, billing spec §5.5): the offer and a checkout's
+// transaction (pay once, ADR 0088: the server's switch, cancel, resume and portal routes are for the subscriptions sold
+// before, with no screen in the app, owner 2026-12-22). Never throws: every failure is a `BillingResult` with
+// the server's code (`{"error": code}`) or `network`. Same origin, cookies only; the session POSTs carry the page's
+// Origin, which the server checks.
 
 /** What a checkout buys (the server's `product`): Lifetime or the one-time year pass (pay once, ADR 0088). */
 export type Product = "lifetime" | "year-pass";
 
 export const PRODUCTS: readonly Product[] = ["lifetime", "year-pass"];
 
-/** A Pro subscription's plan: no longer sold, only switched between while one still renews. */
-export type SubscriptionPlan = "pro-yearly" | "pro-monthly";
-
 /** The server's 409 / 400 / 403 / 429 codes, `unavailable` (404: billing off), `server` (5xx) and `network`. */
 export type BillingError =
   | "has_lifetime"
   | "has_subscription"
   | "lifetime_closed"
-  | "no_customer"
-  | "no_subscription"
-  | "same_plan"
   | "contact_support"
-  | "payment_failed"
-  | "not_scheduled"
   | "plan_retired"
   | "pass_ahead"
-  | "has_pass"
   | "bad_product"
   | "forbidden_origin"
   | "rate_limited"
@@ -36,12 +27,10 @@ export type BillingError =
 
 export type BillingResult<T> = { ok: true; value: T } | { ok: false; error: BillingError };
 
-/** `GET /api/billing/offer`: the Founding Lifetime ladder as the server counts it, the year pass's price and Pro's (the
- * subscriptions still renewing), USD. */
+/** `GET /api/billing/offer`: the Founding Lifetime ladder as the server counts it and the year pass's price, USD. */
 export interface Offer {
   lifetime: { open: boolean; price: number; next: number | null; left: number; founders: number };
   pass: { usd: number };
-  pro: { monthly: number; yearly: number };
   currency: string;
 }
 
@@ -57,28 +46,15 @@ export interface CheckoutSession {
 export interface BillingApi {
   offer(): Promise<BillingResult<Offer>>;
   checkout(product: Product): Promise<BillingResult<CheckoutSession>>;
-  /** The Paddle customer portal's URL (cancel, payment method, invoices). */
-  portal(): Promise<BillingResult<string>>;
-  switchPlan(product: SubscriptionPlan): Promise<BillingResult<void>>;
-  /** Schedules the running subscription's cancel at its period's end; its webhook brings `renews` false. */
-  cancel(): Promise<BillingResult<void>>;
-  /** Removes the scheduled cancel; its webhook brings `renews` true. */
-  resume(): Promise<BillingResult<void>>;
 }
 
 const CODES: ReadonlySet<string> = new Set([
   "has_lifetime",
   "has_subscription",
   "lifetime_closed",
-  "no_customer",
-  "no_subscription",
-  "same_plan",
   "contact_support",
-  "payment_failed",
-  "not_scheduled",
   "plan_retired",
   "pass_ahead",
-  "has_pass",
   "bad_product",
   "forbidden_origin",
   "rate_limited",
@@ -104,12 +80,11 @@ const isNum = (v: unknown): v is number => typeof v === "number" && Number.isFin
 function parseOffer(v: unknown): Offer | undefined {
   const o = v as Partial<Offer> | null;
   const l = o?.lifetime;
-  const p = o?.pro;
   const y = o?.pass;
-  if (!l || !p || !y || !isNum(y.usd) || typeof l.open !== "boolean" || !isNum(l.price) || !isNum(l.left) || !isNum(l.founders)) return undefined;
+  if (!l || !y || !isNum(y.usd) || typeof l.open !== "boolean" || !isNum(l.price) || !isNum(l.left) || !isNum(l.founders)) return undefined;
   if (l.next !== null && !isNum(l.next)) return undefined;
-  if (!isNum(p.monthly) || !isNum(p.yearly) || typeof o.currency !== "string") return undefined;
-  return { lifetime: { open: l.open, price: l.price, next: l.next, left: l.left, founders: l.founders }, pass: { usd: y.usd }, pro: { monthly: p.monthly, yearly: p.yearly }, currency: o.currency };
+  if (typeof o.currency !== "string") return undefined;
+  return { lifetime: { open: l.open, price: l.price, next: l.next, left: l.left, founders: l.founders }, pass: { usd: y.usd }, currency: o.currency };
 }
 
 export function createBillingApi(o: { baseUrl?: string; fetch?: typeof fetch } = {}): BillingApi {
@@ -151,13 +126,5 @@ export function createBillingApi(o: { baseUrl?: string; fetch?: typeof fetch } =
           email: typeof r.email === "string" ? r.email : "",
         };
       }),
-    portal: () =>
-      call("POST", "portal", {}, (v) => {
-        const url = (v as { url?: unknown } | null)?.url;
-        return typeof url === "string" && url.startsWith("https://") ? url : undefined;
-      }),
-    switchPlan: (product) => call<void>("POST", "switch", { product }, () => undefined as void),
-    cancel: () => call<void>("POST", "cancel", {}, () => undefined as void),
-    resume: () => call<void>("POST", "resume", {}, () => undefined as void),
   };
 }

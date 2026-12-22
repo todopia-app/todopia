@@ -9,7 +9,6 @@ function offerAt(sold: number): Offer {
   const s = ladderState(sold);
   return {
     lifetime: { open: !s.closed, price: s.price, next: s.next, left: s.left, founders: s.founders },
-    pro: { monthly: 5.99, yearly: 48 },
     currency: "USD",
   };
 }
@@ -72,7 +71,7 @@ describe("loadOffer", () => {
 
   it.each([
     ["not JSON", "<html>"],
-    ["no lifetime", { pro: { monthly: 5.99, yearly: 48 }, currency: "USD" }],
+    ["no lifetime", { currency: "USD" }],
     ["a price as text", { ...offerAt(0), lifetime: { ...offerAt(0).lifetime, price: "49" } }],
     ["negative founders", { ...offerAt(0), lifetime: { ...offerAt(0).lifetime, founders: -1 } }],
     ["fractional founders", { ...offerAt(0), lifetime: { ...offerAt(0).lifetime, founders: 2.5 } }],

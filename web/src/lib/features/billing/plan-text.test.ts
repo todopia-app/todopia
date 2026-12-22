@@ -15,12 +15,8 @@ describe("chipOf", () => {
     expect(chipOf(acc({ trialDaysLeft: 1 }))).toEqual({ label: "Keep Pro · 1d", tip: "1 day left in your trial", command: "billing.open" });
   });
 
-  it("reads 'Update payment' for a failed payment, opening the portal", () => {
-    expect(chipOf(acc({ plan: Plan.PRO_MONTHLY, paymentFailed: true, trialDaysLeft: null }))).toEqual({ label: "Update payment", command: "billing.manage" });
-  });
-
-  it("is none with Pro, Lifetime, billing off or an ended trial", () => {
-    expect(chipOf(acc({ plan: Plan.PRO_YEARLY, trialDaysLeft: null, renews: true }))).toBeNull();
+  it("is none with a year pass, Lifetime, billing off or an ended trial", () => {
+    expect(chipOf(acc({ plan: Plan.YEAR_PASS, trialDaysLeft: null }))).toBeNull();
     expect(chipOf(acc({ plan: Plan.LIFETIME, accessUntilMs: null, trialDaysLeft: null }))).toBeNull();
     expect(chipOf(acc({ plan: Plan.UNLIMITED, billing: false, trialDaysLeft: null }))).toBeNull();
     expect(chipOf(acc({ trialDaysLeft: null, canEdit: false }))).toBeNull();
@@ -32,19 +28,23 @@ describe("accountPlan (the account menu's row)", () => {
     const r = accountPlan(a);
     return r && { label: r.label, mark: r.mark };
   };
-  it("names the plan; Pro and Lifetime carry the PRO mark", () => {
-    expect(row(acc({ plan: Plan.PRO_MONTHLY, renews: true, trialDaysLeft: null }))).toEqual({ label: "Pro · monthly", mark: "PRO" });
-    expect(row(acc({ plan: Plan.PRO_YEARLY, renews: false, trialDaysLeft: null }))).toEqual({ label: "Pro · yearly", mark: "PRO" });
+  it("names the plan; the year pass and Lifetime carry the PRO mark", () => {
     expect(row(acc({ plan: Plan.LIFETIME, accessUntilMs: null, trialDaysLeft: null }))).toEqual({ label: "Lifetime", mark: "PRO" });
     expect(row(acc({ plan: Plan.YEAR_PASS, trialDaysLeft: null }))).toEqual({ label: "Year pass", mark: "PRO" });
     expect(row(acc({}))).toEqual({ label: "Trial · 9 days left", mark: undefined });
     expect(row(acc({ trialDaysLeft: 1 }))?.label).toBe("Trial · 1 day left");
-    expect(accountPlan(acc({}))?.icon).toContain("<circle");
+  });
+
+  it("each state has an icon of its own", () => {
+    const states = [acc({}), acc({ plan: Plan.YEAR_PASS, trialDaysLeft: null }), acc({ plan: Plan.LIFETIME, accessUntilMs: null, trialDaysLeft: null }), acc({ trialDaysLeft: null, canEdit: false })];
+    const icons = states.map((a) => accountPlan(a)?.icon);
+    expect(icons.every((i) => i?.startsWith("<"))).toBe(true);
+    expect(new Set(icons).size).toBe(4);
   });
 
   it("says the plan ended without access, and is none with billing off", () => {
     expect(row(acc({ trialDaysLeft: null, canEdit: false }))).toEqual({ label: "Plan ended", mark: undefined });
-    expect(row(acc({ plan: Plan.PRO_MONTHLY, trialDaysLeft: null, canEdit: false }))).toEqual({ label: "Plan ended", mark: undefined });
+    expect(row(acc({ plan: Plan.YEAR_PASS, trialDaysLeft: null, canEdit: false }))).toEqual({ label: "Plan ended", mark: undefined });
     expect(accountPlan(acc({ plan: Plan.UNLIMITED, billing: false, trialDaysLeft: null }))).toBeUndefined();
   });
 });
@@ -56,18 +56,17 @@ describe("the banner", () => {
     expect(showsBanner(acc({ billing: false, canEdit: false }))).toBe(false);
   });
 
-  it("says the trial has ended on a trial, the access on any other plan", () => {
+  it("says the trial or the year has ended, the access on any other plan", () => {
     const rest = " Your data is safe — everything stays readable and exportable. Choose a plan to keep editing.";
     expect(endedLine(acc({ canEdit: false, trialDaysLeft: null }))).toBe(`Your trial has ended.${rest}`);
-    expect(endedLine(acc({ plan: Plan.PRO_MONTHLY, canEdit: false, trialDaysLeft: null }))).toBe(`Your access has ended.${rest}`);
     expect(endedLine(acc({ plan: Plan.LIFETIME, canEdit: false, trialDaysLeft: null }))).toBe(`Your access has ended.${rest}`);
     expect(endedLine(acc({ plan: Plan.YEAR_PASS, canEdit: false, trialDaysLeft: null }))).toBe(`Your year has ended.${rest}`);
   });
 
   it("counts the held changes", () => {
     expect(heldLine(0)).toBeNull();
-    expect(heldLine(1)).toBe("1 change on this device is waiting and will sync when you subscribe.");
-    expect(heldLine(4)).toBe("4 changes on this device are waiting and will sync when you subscribe.");
+    expect(heldLine(1)).toBe("1 change on this device is waiting and will sync when you choose a plan.");
+    expect(heldLine(4)).toBe("4 changes on this device are waiting and will sync when you choose a plan.");
   });
 });
 
@@ -81,7 +80,6 @@ describe("money and paidAccess", () => {
   it("is true once a purchase's plan can edit", () => {
     expect(paidAccess(acc({}))).toBe(false);
     expect(paidAccess(acc({ plan: Plan.LIFETIME, accessUntilMs: null }))).toBe(true);
-    expect(paidAccess(acc({ plan: Plan.PRO_YEARLY, renews: true }))).toBe(true);
     expect(paidAccess(acc({ plan: Plan.YEAR_PASS, trialDaysLeft: null }))).toBe(true);
     expect(paidAccess(acc({ plan: Plan.YEAR_PASS, trialDaysLeft: null, canEdit: false }))).toBe(false);
   });

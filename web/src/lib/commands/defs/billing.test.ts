@@ -35,24 +35,15 @@ describe("billing commands (billing spec §5.4)", () => {
   it("are hidden with billing off: no row, or UNLIMITED (self-host, the demo)", () => {
     const off = setup();
     expect(off.cmds.available("billing.open")).toBe(false);
-    expect(off.cmds.available("billing.manage")).toBe(false);
     const unlimited = setup(fakeAccess({ plan: Plan.UNLIMITED, billing: false }));
     expect(unlimited.cmds.available("billing.open")).toBe(false);
-    expect(unlimited.cmds.available("billing.manage")).toBe(false);
   });
 
-  it("billing.open is 'Choose a plan…' with billing on; billing.manage only for a Pro subscription", () => {
+  it("billing.open is 'Choose a plan…' with billing on", () => {
     const trial = setup(fakeAccess({ plan: Plan.TRIAL, billing: true }));
     expect(trial.cmds.title("billing.open")).toBe("Choose a plan…");
     expect(trial.cmds.available("billing.open")).toBe(true);
     expect(trial.cmds.available("billing.open", { plan: "lifetime" })).toBe(true);
-    expect(trial.cmds.available("billing.manage")).toBe(false);
-    for (const plan of [Plan.PRO_MONTHLY, Plan.PRO_YEARLY]) {
-      const pro = setup(fakeAccess({ plan, billing: true }));
-      expect(pro.cmds.title("billing.manage")).toBe("Payment method & invoices");
-      expect(pro.cmds.available("billing.manage")).toBe(true);
-    }
-    expect(setup(fakeAccess({ plan: Plan.LIFETIME, billing: true })).cmds.available("billing.manage")).toBe(false);
   });
 
   it("billing.open opens the paywall, on a plan's checkout when one is named", () => {
@@ -66,10 +57,9 @@ describe("billing commands (billing spec §5.4)", () => {
     expect(f.ctx.ui.navigate).not.toHaveBeenCalled();
   });
 
-  it("billing.open and billing.manage need the server: off in the demo", () => {
-    const demo = setup(fakeAccess({ plan: Plan.PRO_YEARLY, billing: true }), true);
+  it("billing.open needs the server: off in the demo", () => {
+    const demo = setup(fakeAccess({ plan: Plan.TRIAL, billing: true }), true);
     expect(demo.cmds.available("billing.open")).toBe(false);
-    expect(demo.cmds.available("billing.manage")).toBe(false);
   });
 
   it("data.export is 'Export data', every account's: billing off, expired, the demo", () => {

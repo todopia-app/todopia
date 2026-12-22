@@ -11,11 +11,10 @@ import { Cell } from "../../../../test/reactive.svelte";
 import Paywall from "./Paywall.svelte";
 
 // The paywall (billing spec §5.4, §5.5; billing UI polish §5–6; pay once, ADR 0088, owner 2026-12-21): every price from
-// the server's offer; one choice between Lifetime and one year, once, and one button; for a renewing subscriber the
-// Lifetime beside the plan it is on; Paddle's inline checkout on a server transaction inside our checkout view, "activating" until
+// the server's offer; one choice between Lifetime and one year, once, and one button; Paddle's inline checkout on a server transaction inside our checkout view, "activating" until
 // the entitlement arrives, then the welcome. A fake client, a fake Paddle and fake commands.
 
-const OFFER: Offer = { lifetime: { open: true, price: 59, next: 69, left: 20, founders: 30 }, pass: { usd: 29 }, pro: { monthly: 5.99, yearly: 48 }, currency: "USD" };
+const OFFER: Offer = { lifetime: { open: true, price: 59, next: 69, left: 20, founders: 30 }, pass: { usd: 29 }, currency: "USD" };
 const SESSION: CheckoutSession = { transactionId: "txn_1", clientToken: "test_tok", environment: "sandbox", email: "a@b.test" };
 const TOTALS: CheckoutTotals = { currency: "USD", subtotal: 59, discount: 0, tax: 11.8, total: 70.8, product: "todopia Founding Lifetime", interval: null };
 const ok = <T,>(value: T): BillingResult<T> => ({ ok: true, value });
@@ -26,10 +25,6 @@ async function setup(o: { offer?: BillingResult<Offer>; pendingOffer?: boolean; 
   const api = {
     offer: vi.fn(() => (o.pendingOffer ? new Promise<BillingResult<Offer>>(() => {}) : Promise.resolve(o.offer ?? ok(OFFER)))),
     checkout: vi.fn(async () => o.checkout ?? ok(SESSION)),
-    portal: vi.fn(),
-    switchPlan: vi.fn(async () => ok(undefined)),
-    cancel: vi.fn(),
-    resume: vi.fn(async () => ok(undefined)),
   } satisfies BillingApi;
   let emit: ((e: CheckoutEvent, t?: CheckoutTotals) => void) | undefined;
   const fakePaddle = {} as Paddle;
@@ -58,15 +53,8 @@ async function setup(o: { offer?: BillingResult<Offer>; pendingOffer?: boolean; 
   return { screen, api, paddle, run, onclose, access, emit: (e: CheckoutEvent, t?: CheckoutTotals) => emit!(e, t), targetAtOpen: () => targetAtOpen };
 }
 
-/** What the page offers: the plans to choose (the simple paywall) or the Lifetime's button (a subscriber's), the switch
- * to yearly, the resume. */
-function offers(): string[] {
-  const out: string[] = [...document.querySelectorAll('[role="radio"][data-plan]')].map((e) => e.getAttribute("data-plan")!);
-  if (page.getByRole("button", { name: /^Keep todopia forever/ }).query()) out.push("lifetime");
-  if (page.getByRole("button", { name: /^Switch to yearly/ }).query()) out.push("switch");
-  if (page.getByRole("button", { name: /^Resume subscription/ }).query()) out.push("resume");
-  return out;
-}
+/** The plans the page offers to choose. */
+const offers = () => [...document.querySelectorAll('[role="radio"][data-plan]')].map((e) => e.getAttribute("data-plan"));
 /** The plan picked: its tile is checked, and the one button names it. */
 const radio = (name: RegExp) => page.getByRole("radio", { name });
 /** Picks one year, then buys it with the one button. */
@@ -74,13 +62,6 @@ async function buyYear() {
   await radio(/^1 year/).click();
   await page.getByRole("button", { name: "Get 1 year — $29" }).click();
 }
-/** The switch's confirm, then its button. */
-async function confirmSwitch() {
-  const confirm = page.getByRole("dialog", { name: "Switch to yearly?" });
-  await expect.element(confirm.getByText(/The change is prorated/)).toBeVisible();
-  await confirm.getByRole("button", { name: "Switch to yearly" }).click();
-}
-
 describe("Paywall", () => {
   it("one choice, one button: Lifetime chosen, the year beside it; the server's prices; the money back", async () => {
     await setup();
@@ -95,8 +76,7 @@ describe("Paywall", () => {
     await expect.element(radio(/^1 year/).getByText("$29", { exact: true })).toBeVisible();
     await expect.element(page.getByRole("button", { name: "Get Lifetime — $59" })).toBeVisible();
     await expect.element(page.getByText("30-day money back · Nothing renews by itself")).toBeVisible();
-    // No subscription, no perks list: the person has used it for two weeks.
-    expect(document.body.textContent).not.toContain("$5.99");
+    // No perks list: the person has used it for two weeks.
     expect(page.getByRole("list", { name: "Every plan" }).query()).toBeNull();
     // Not expired: no export in the paywall (Settings → Plan and ⌘K have it).
     expect(page.getByRole("button", { name: "Export my data" }).query()).toBeNull();
@@ -350,7 +330,7 @@ describe("Paywall", () => {
     expect(s.api.checkout).toHaveBeenCalledWith("lifetime");
   });
 
-  it("says why a checkout cannot open: sold out, a running subscription (the subscription page instead), offline", async () => {
+  it("says why a checkout cannot open: sold out, an old subscription that renews, offline", async () => {
     const s = await setup({ checkout: { ok: false, error: "lifetime_closed" } });
     await page.getByRole("button", { name: "Get Lifetime — $59" }).click();
     await expect.element(page.getByRole("alert")).toHaveTextContent("Lifetime Pro has just sold out.");
@@ -360,11 +340,10 @@ describe("Paywall", () => {
     expect(s.paddle.load).not.toHaveBeenCalled();
     await s.screen.unmount();
 
+    // Pro is no longer sold and has no page of its own (owner 2026-12-22): support sorts out one that still renews.
     const t = await setup({ checkout: { ok: false, error: "has_subscription" } });
     await buyYear();
-    await page.getByRole("button", { name: "Manage subscription" }).click();
-    expect(t.run).toHaveBeenCalledWith("nav.settingsSection", { section: "plan" });
-    expect(t.onclose).toHaveBeenCalled();
+    await expect.element(page.getByRole("alert")).toHaveTextContent("An old subscription on this account still renews. Write to hello@todopia.app.");
     await t.screen.unmount();
 
     const u = await setup({ checkout: { ok: false, error: "contact_support" } });
@@ -377,37 +356,14 @@ describe("Paywall", () => {
     await expect.element(page.getByRole("alert")).toHaveTextContent("Checkout needs a connection. Try again when you're online.");
   });
 
-  it("offers 'Export my data' while expired, and 'Switch to yearly — $48' to a monthly subscriber", async () => {
+  it("offers 'Export my data' while expired", async () => {
     const s = await setup({ access: trial({ canEdit: false, trialDaysLeft: null, accessUntilMs: Date.now() - 1000 }) });
     await page.getByRole("button", { name: "Export my data" }).click();
     expect(s.run).toHaveBeenCalledWith("data.export");
-    await s.screen.unmount();
-
-    const m = await setup({ access: trial({ plan: Plan.PRO_MONTHLY, renews: true, trialDaysLeft: null }) });
-    await page.getByRole("button", { name: "Switch to yearly — $48" }).click();
-    expect(m.api.switchPlan).not.toHaveBeenCalled(); // the prorated confirm first
-    await confirmSwitch();
-    expect(m.api.switchPlan).toHaveBeenCalledWith("pro-yearly");
-    await expect.element(page.getByText("Thank you — activating…")).toBeVisible();
-    flushSync(() => (m.access.value = { ...m.access.value, plan: Plan.PRO_YEARLY }));
-    await expect.element(page.getByRole("dialog", { name: "You're on Pro yearly" })).toBeVisible();
-    await m.screen.unmount();
-
-    // A past-due subscription cannot switch: the subscription page first, to update the card.
-    const p = await setup({ access: trial({ plan: Plan.PRO_MONTHLY, renews: true, trialDaysLeft: null }) });
-    p.api.switchPlan.mockResolvedValueOnce({ ok: false, error: "payment_failed" });
-    await page.getByRole("button", { name: "Switch to yearly — $48" }).click();
-    await confirmSwitch();
-    await expect.element(page.getByRole("alert")).toHaveTextContent("Your last payment failed. Update your payment method first.");
-    await page.getByRole("button", { name: "Manage subscription" }).click();
-    expect(p.run).toHaveBeenCalledWith("nav.settingsSection", { section: "plan" });
   });
 
-  // Only what the server sells (its checkout: 409 has_subscription while a subscription renews, has_lifetime for a
-  // Lifetime account): the options per plan.
+  // Only what the server sells (its checkout: 409 has_lifetime for a Lifetime account): the options per plan.
   describe("the options per plan", () => {
-    const pro = (plan: Plan, o: Partial<Access> = {}) => trial({ plan, renews: true, trialDaysLeft: null, ...o });
-
     it("an ended trial: Lifetime and one year", async () => {
       await setup({ access: trial({ canEdit: false, trialDaysLeft: null, accessUntilMs: Date.now() - 1000 }) });
       await expect.element(radio(/^Lifetime/)).toBeVisible();
@@ -418,114 +374,6 @@ describe("Paywall", () => {
       await setup({ access: trial({ plan: Plan.YEAR_PASS, canEdit: false, trialDaysLeft: null, accessUntilMs: Date.now() - 1000 }) });
       await expect.element(radio(/^Lifetime/)).toBeVisible();
       expect(offers()).toEqual(["lifetime", "year-pass"]);
-    });
-
-    it("Pro monthly: Lifetime and the switch to yearly", async () => {
-      await setup({ access: pro(Plan.PRO_MONTHLY) });
-      await expect.element(page.getByRole("button", { name: "Switch to yearly — $48" })).toBeVisible();
-      expect(offers()).toEqual(["lifetime", "switch"]);
-      expect(radio(/^1 year/).query()).toBeNull();
-    });
-
-    it("Pro yearly: Lifetime alone, the plan it is on and Manage subscription", async () => {
-      const s = await setup({ access: pro(Plan.PRO_YEARLY) });
-      await expect.element(page.getByRole("button", { name: "Keep todopia forever — $59" })).toBeVisible();
-      expect(offers()).toEqual(["lifetime"]);
-      await expect.element(page.getByText("You're on Pro yearly.")).toBeVisible();
-      await page.getByRole("button", { name: "Manage subscription" }).click();
-      expect(s.run).toHaveBeenCalledWith("nav.settingsSection", { section: "plan" });
-    });
-
-    it("Pro yearly past due: still a running subscription, Lifetime alone", async () => {
-      await setup({ access: pro(Plan.PRO_YEARLY, { paymentFailed: true, canEdit: false, accessUntilMs: Date.now() - 1000 }) });
-      await expect.element(page.getByText("You're on Pro yearly. Your last payment failed.")).toBeVisible();
-      expect(offers()).toEqual(["lifetime"]);
-    });
-
-    it("Pro monthly past due: no switch (the server refuses it), the plan it is on and Manage subscription", async () => {
-      const s = await setup({ access: pro(Plan.PRO_MONTHLY, { paymentFailed: true }) });
-      await expect.element(page.getByText("You're on Pro monthly. Your last payment failed.")).toBeVisible();
-      expect(offers()).toEqual(["lifetime"]);
-      await page.getByRole("button", { name: "Manage subscription" }).click();
-      expect(s.run).toHaveBeenCalledWith("nav.settingsSection", { section: "plan" });
-      expect(s.api.switchPlan).not.toHaveBeenCalled();
-    });
-
-    it("a scheduled cancel (no renewal, access left): Lifetime, the year after the paid period, and Resume subscription", async () => {
-      const end = Date.now() + 20 * 86_400_000;
-      const s = await setup({ access: pro(Plan.PRO_YEARLY, { renews: false, accessUntilMs: end }) });
-      await expect.element(page.getByRole("button", { name: "Resume subscription instead" })).toBeVisible();
-      expect(offers()).toEqual(["lifetime", "year-pass", "resume"]);
-      // The year starts where the paid period ends.
-      const yearEnd = new Date(end);
-      yearEnd.setFullYear(yearEnd.getFullYear() + 1);
-      await expect.element(radio(/^1 year/).getByText(new RegExp(`Pro until ${yearEnd.toLocaleDateString("en-US", { month: "short", year: "numeric" })}`))).toBeVisible();
-      await page.getByRole("button", { name: "Resume subscription instead" }).click();
-      expect(s.api.resume).toHaveBeenCalledTimes(1);
-      expect(s.api.checkout).not.toHaveBeenCalled();
-      await expect.element(page.getByText("Thank you — activating…")).toBeVisible();
-      flushSync(() => (s.access.value = { ...s.access.value, renews: true }));
-      await expect.element(page.getByRole("dialog", { name: "Pro continues" })).toBeVisible();
-      await s.screen.unmount();
-
-      // Without the delta in time: a resume's own slow line (no payment was taken).
-      const q = await setup({ access: pro(Plan.PRO_YEARLY, { renews: false, accessUntilMs: end }), slowMs: 30 });
-      await page.getByRole("button", { name: "Resume subscription instead" }).click();
-      await expect.element(page.getByText("Your subscription continues — it will show here in a minute.")).toBeVisible();
-      expect(page.getByText(/Payment received/).query()).toBeNull();
-      await q.screen.unmount();
-
-      // Another subscription renews already (bought after the cancel): the server refuses, the page says why.
-      const t = await setup({ access: pro(Plan.PRO_MONTHLY, { renews: false, accessUntilMs: end }) });
-      t.api.resume.mockResolvedValueOnce({ ok: false, error: "has_subscription" });
-      await page.getByRole("button", { name: "Resume subscription instead" }).click();
-      await expect.element(page.getByText(/^You already have a subscription\./)).toBeVisible();
-      await expect.element(page.getByRole("button", { name: "Manage subscription" })).toBeVisible();
-    });
-
-    it("a lapsed Pro yearly: Lifetime and one year", async () => {
-      await setup({ access: pro(Plan.PRO_YEARLY, { renews: false, canEdit: false, accessUntilMs: Date.now() - 1000 }) });
-      await expect.element(radio(/^1 year/)).toBeVisible();
-      expect(offers()).toEqual(["lifetime", "year-pass"]);
-    });
-
-    // The landing's ?plan= starts only a checkout the page offers this account; anything else just opens the paywall.
-    it("?plan=year-pass for a renewing subscriber opens no checkout and switches nothing", async () => {
-      const cases: [Access, Product][] = [
-        [pro(Plan.PRO_MONTHLY), "year-pass"],
-        [pro(Plan.PRO_YEARLY), "year-pass"],
-        [pro(Plan.PRO_MONTHLY, { paymentFailed: true }), "year-pass"],
-      ];
-      for (const [access, plan] of cases) {
-        const s = await setup({ access, plan });
-        await expect.element(page.getByRole("button", { name: "Keep todopia forever — $59" })).toBeVisible();
-        await new Promise((r) => setTimeout(r, 50));
-        expect(s.api.checkout, `${access.plan} ?plan=${plan}`).not.toHaveBeenCalled();
-        expect(s.api.switchPlan).not.toHaveBeenCalled();
-        expect(page.getByRole("alert").query()).toBeNull();
-        await s.screen.unmount();
-      }
-      // The monthly subscriber still has its switch, a click away.
-      await setup({ access: pro(Plan.PRO_MONTHLY), plan: "year-pass" });
-      await expect.element(page.getByRole("button", { name: "Switch to yearly — $48" })).toBeVisible();
-    });
-
-    it("?plan= still starts what the page offers: Lifetime for a subscriber, the year after a scheduled cancel or a lapsed plan", async () => {
-      const s = await setup({ access: pro(Plan.PRO_YEARLY), plan: "lifetime" });
-      await vi.waitFor(() => expect(s.paddle.open).toHaveBeenCalled());
-      expect(s.api.checkout).toHaveBeenCalledWith("lifetime");
-      await s.screen.unmount();
-
-      const r = await setup({ access: pro(Plan.PRO_MONTHLY, { renews: false, accessUntilMs: Date.now() + 86_400_000 }), plan: "year-pass" });
-      await vi.waitFor(() => expect(r.paddle.open).toHaveBeenCalled());
-      expect(r.api.checkout).toHaveBeenCalledWith("year-pass");
-      await r.screen.unmount();
-
-      const t = await setup({ access: pro(Plan.PRO_MONTHLY, { renews: false, canEdit: false, accessUntilMs: Date.now() - 1000 }), plan: "year-pass" });
-      await vi.waitFor(() => expect(t.paddle.open).toHaveBeenCalled());
-      expect(t.api.checkout).toHaveBeenCalledWith("year-pass");
-      await page.getByRole("button", { name: "All plans" }).click();
-      await expect.element(radio(/^1 year/)).toBeVisible();
     });
 
     it("Lifetime: nothing to buy, and the landing's ?plan= opens no checkout", async () => {

@@ -1,7 +1,7 @@
 import { createLazyChunk } from "../core/lazy";
 
-// The billing commands' steps (`billing-step.ts`, billing spec §5.4) are a lazy chunk, imported only here:
-// `billing.manage` and `data.export` await it. Not preloaded: both are rare and start with a pause of their own.
+// The export's step (`billing-step.ts`, billing spec §5.4) is a lazy chunk, imported only here: `data.export` awaits
+// it. Not preloaded: it is rare and starts with a pause of its own.
 
 type Mod = typeof import("./billing-step");
 
