@@ -310,7 +310,6 @@
 <style>
   .panel {
     min-width: 0;
-    border-radius: min(var(--radius-card), 0.75rem);
   }
   .title {
     display: flex;
@@ -385,12 +384,23 @@
     background: var(--ring);
     pointer-events: none;
   }
-  /* A sidebar drag that would make steps: the panel rings in the goal's colour, quietly as the calendar's set does (a
-     1.25 px line at 58% and a 5% wash, owner 2026-12-21). */
-  .panel.taking {
-    outline: 1.25px solid color-mix(in oklch, var(--goal-ink) 58%, transparent);
-    outline-offset: -1.25px;
-    background-color: color-mix(in oklch, var(--goal-ink) 5%, transparent);
+  /* A sidebar drag that would make steps: the to-do column, where they land, lifts on a quiet neutral card with air
+     around it (its edge never touches the title or the rows), edged in the goal's colour (owner 2026-12-22). The whole
+     panel takes the drop; what is done is no part of it. Its own layer only meanwhile, so the field's offers float
+     over the rest of the page. */
+  .taking .todo {
+    position: relative;
+    isolation: isolate;
+  }
+  .taking .todo::before {
+    position: absolute;
+    z-index: -1;
+    inset: -0.75rem;
+    border: 1px solid color-mix(in oklab, var(--goal-ink) 40%, transparent);
+    border-radius: min(var(--radius-card), 0.875rem);
+    background: color-mix(in oklab, var(--foreground) 4%, transparent);
+    content: "";
+    pointer-events: none;
   }
   /* "Add a step" and the field it turns into share one row: the plus under the checkboxes, the text under the titles,
      so opening the field moves nothing (the sidebar's inline draft: no box around the typing). */

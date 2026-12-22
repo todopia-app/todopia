@@ -6,7 +6,7 @@ import { mountGoalPage, youtubeSteps, YT } from "../../../../test/goal-page-harn
 import { list, task } from "../../../../test/sync-fixtures";
 
 // The steps and the sidebar's drags (owner 2026-12-14): the panel is a drop zone, so a task (or a selected set) dragged
-// from the sidebar becomes a step (`task.setGoal`, one undo step) and the panel rings meanwhile; an open step drags out
+// from the sidebar becomes a step (`task.setGoal`, one undo step) and the to-do column is marked meanwhile; an open step drags out
 // to the sidebar as an `offGoal` task (the sidebar's zone unlinks it there, SidebarDrag.browser.test.ts). Within the rows an
 // open step drags to a new place among the open ones, the drop line showing where (`task.orderStep`, ADR 0069).
 
