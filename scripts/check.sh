@@ -356,7 +356,7 @@ fi
 job web-sync "cd web && pnpm test:sync"
 phase "phase 2: Caddy, browser component tests, sync end-to-end"
 
-# WebKit in phases of its own: a second browser beside Chromium's would double the load. A change leaves it to CI.
+# WebKit in phases of its own: a second browser beside Chromium's would double the load. A change leaves it to the nightly run.
 [ "$mode" = changed ] || job web-browser-webkit "cd web && pnpm test:browser:webkit"
 phase "phase 2b: browser component tests in WebKit"
 

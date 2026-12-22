@@ -118,8 +118,8 @@ Standard runners are free and unlimited for public repositories, macOS included:
 
 - Component tests are split into 3 shards (one job of 5:48 now), e2e into 4. Go lint and Go tests become two jobs.
 - The import tests run once, in the coverage job; the ordinary jobs leave those files out.
-- **WebKit component tests** run on `macos-latest` on every push and pull request. They need no server.
-- **WebKit e2e** runs there nightly and on demand before a release. macOS runners have no nested virtualization, so
+- **WebKit component tests** and **WebKit e2e** run on `macos-latest` nightly and on demand before a release. *(The
+  components ran with every push at first; GitHub had no Mac for them, ADR 0091.)* macOS runners have no nested virtualization, so
   Docker is not expected to work: Postgres and SeaweedFS run natively, given by `TESTDB_URL` and `TESTS3_ENDPOINT`;
   the test harness already uses a local `psql` when there is one.
 - If the native stack does not hold, WebKit e2e stays a local command, `make check-webkit`, run before a release. The

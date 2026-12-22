@@ -78,6 +78,12 @@ loader (`.paddle-loader`), so their rules are gone. The class name is Paddle.js'
 - `seaweedfs/s3.json` — the identity of the dev S3 stand-in (docker compose `s3` and `blobtest`; access key `tpdev`, secret `tpdev-secret`, fixed non-secret dev values, spec A31). Not used in production (R2).
 - `test-caddy.sh` — Docker `caddy:2` routing/cache-header test (port 8088; override with `TP_CADDY_TEST_PORT`). With `TP_CADDY_PREBUILT=1` (used by `scripts/check.sh` in phase 2 after phase 1's build) it verifies `web/dist/app/index.html` instead of running `pnpm build` again. Shell syntax and `shellcheck` checks live in `make test-scripts` (`make test-deploy` depends on it).
 
+## Before a release
+
+WebKit does not run with every push (ADR 0091), so a release ships only a commit it was green on. Look at the last run
+(`gh run list --workflow webkit.yml --limit 3 --json headSha,conclusion`); when it was on an older commit, start one
+(`gh workflow run webkit.yml --ref main`, about 15 minutes) or run `make check-webkit` here on power.
+
 ## Access
 
 Production access comes from the gitignored `.env` (names in `.env.example`; from a git worktree the main checkout's

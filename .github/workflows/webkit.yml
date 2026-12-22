@@ -1,7 +1,8 @@
-# The end-to-end scenarios in WebKit on GitHub's Mac, every night and by hand (ADR 0091). They need the server's Postgres
-# and object storage, which run there as plain processes: GitHub's macOS runners have no Docker. The component tests in
-# WebKit run on every pull request (ci.yml).
-name: WebKit end-to-end
+# The component tests and the end-to-end scenarios in WebKit on GitHub's Mac, every night and by hand (ADR 0091), not with
+# every push: at busy times GitHub gives no Mac for 15 minutes and cancels the job, and `main` would be red without a
+# failed test. Green on the same commit before a release (deploy/AGENTS.md). The scenarios need the server's Postgres and
+# object storage, which run as plain processes: GitHub's macOS runners have no Docker.
+name: WebKit
 
 on:
   schedule:
@@ -16,8 +17,8 @@ concurrency:
   cancel-in-progress: true
 
 jobs:
-  e2e-webkit:
-    name: Playwright end-to-end, WebKit (macOS)
+  webkit:
+    name: Browser components and end-to-end, WebKit (macOS)
     runs-on: macos-latest
     timeout-minutes: 45
     steps:
@@ -31,18 +32,20 @@ jobs:
           browsers: webkit
       - name: Postgres and SeaweedFS
         run: scripts/ci-native-stack.sh "$RUNNER_TEMP/stack" >> "$GITHUB_ENV"
-      - name: scripts/check.sh go-bins web-build e2e-webkit
+      - name: scripts/check.sh go-bins web-build web-browser-webkit e2e-webkit
         env:
-          TP_CHECK_ONLY: go-bins,web-build,e2e-webkit
+          TP_CHECK_ONLY: go-bins,web-build,web-browser-webkit,e2e-webkit
+          TP_CHECK_KEEP_GOING: "1" # a failed component does not hide what the scenarios say
         run: TMPDIR="$RUNNER_TEMP" scripts/check.sh
       - if: always() # the logs, and every test's time (scripts/test-times.mjs)
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
-          name: logs-e2e-webkit
+          name: logs-webkit
           path: |
             ${{ runner.temp }}/tp-check.*/
             ${{ runner.temp }}/stack/*.log
             web/test-results/
+            web/.vitest/
           if-no-files-found: ignore
           include-hidden-files: true
           retention-days: 7

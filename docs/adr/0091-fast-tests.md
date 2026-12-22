@@ -21,8 +21,10 @@ with a fixed number. The same functional tests already ran on GitHub for every p
 - **Green CI on the pull request is the gate before a merge**, not a full local run. A red `main` is fixed before
   anything else is merged. A failed test is not retried automatically.
 - **CI is split into shards**, and the import's tests run once, in the coverage jobs (`TP_IMPORTS_COVERED=1`).
-- **WebKit runs on GitHub's Mac:** the component tests on every pull request, the end-to-end scenarios every night
-  (`webkit.yml`), with Postgres and SeaweedFS as plain processes, since those runners have no Docker.
+- **WebKit runs on GitHub's Mac every night and by hand** (`webkit.yml`), components and scenarios, with Postgres and
+  SeaweedFS as plain processes, since those runners have no Docker. Not with every push (owner, 2026-12-22): on the first
+  one GitHub twice had no Mac for 15 minutes, and `main` was red without a failed test. So a release needs WebKit green
+  on the commit that ships, there or with `make check-full`.
 - **Performance is judged by comparison:** deterministic counts of work, and `make perf`, which measures two builds in
   turn on the same machine. No check compares milliseconds with a fixed number. The targets of §12.1 stay as targets.
 

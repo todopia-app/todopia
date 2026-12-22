@@ -183,9 +183,9 @@ A change is done when:
   `docs/plans/`); a contributor puts the plan in the pull request's description.
 - **Hosted CI runs every check** ([ADR 0066](docs/adr/0066-hosted-ci-functional-checks.md)):
   `.github/workflows/ci.yml` runs on every pull request and push to `main` in parallel GitHub Actions jobs, each the
-  named jobs of `scripts/check.sh` (`TP_CHECK_ONLY=go-lint,go-test scripts/check.sh` reproduces one locally). The
-  component tests also run in WebKit on GitHub's Mac; the end-to-end scenarios do every night
-  (`.github/workflows/webkit.yml`), or here with `make check-webkit`. The specs that need a
+  named jobs of `scripts/check.sh` (`TP_CHECK_ONLY=go-lint,go-test scripts/check.sh` reproduces one locally). WebKit
+  runs on GitHub's Mac every night and by hand (`.github/workflows/webkit.yml`), or here with `make check-webkit`;
+  **before a release it is green on the commit that ships** (deploy/AGENTS.md). The specs that need a
   GPU (they skip on a software WebGL) or a synthetic touch swipe (they skip on Linux), `make check-android` and
   `make check-ios` stay on the maintainer's Mac. A new check is a job in `scripts/check.sh` named by a workflow job, never a copy of its
   commands in the workflow. lefthook runs the fast checks on commit.

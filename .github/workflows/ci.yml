@@ -1,7 +1,7 @@
 # Every functional test, for every pull request and every push to main (ADR 0066, ADR 0091): what the local `make check`
 # leaves out runs here, and green CI is the gate before a merge. Each job runs the named jobs of scripts/check.sh
-# (TP_CHECK_ONLY), so CI and `make check` run the same commands. The Android and iOS gates and the specs that need a GPU
-# stay on the maintainer's Mac. `TP_IMPORTS_COVERED`: the import tests run once, in the two coverage jobs.
+# (TP_CHECK_ONLY), so CI and `make check` run the same commands. WebKit runs every night (webkit.yml). The Android and iOS
+# gates and the specs that need a GPU stay on the maintainer's Mac. `TP_IMPORTS_COVERED`: the import tests run once, in the two coverage jobs.
 name: CI
 
 on:
@@ -122,33 +122,6 @@ jobs:
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: logs-browser-${{ matrix.shard }}
-          path: |
-            ${{ runner.temp }}/tp-check.*/
-            web/.vitest/
-          if-no-files-found: ignore
-          include-hidden-files: true
-          retention-days: 7
-
-  browser-webkit:
-    name: Browser components, WebKit (macOS)
-    runs-on: macos-latest
-    timeout-minutes: 20
-    steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        with:
-          persist-credentials: false
-      - uses: ./.github/actions/toolchains
-        with:
-          web: "true"
-          browsers: webkit
-      - name: scripts/check.sh web-browser-webkit
-        env:
-          TP_CHECK_ONLY: web-browser-webkit
-        run: TMPDIR="$RUNNER_TEMP" scripts/check.sh
-      - if: always() # the logs, and every test's time (scripts/test-times.mjs)
-        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
-        with:
-          name: logs-browser-webkit
           path: |
             ${{ runner.temp }}/tp-check.*/
             web/.vitest/
