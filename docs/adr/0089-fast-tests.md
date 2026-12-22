@@ -20,6 +20,9 @@ with a fixed number. The same functional tests already ran on GitHub for every p
 - **On battery it runs nothing** and exits 3; `TP_ON_BATTERY=1` overrides. Each test runner takes half the cores.
 - **Green CI on the pull request is the gate before a merge**, not a full local run. A red `main` is fixed before
   anything else is merged. A failed test is not retried automatically.
+- **CI is split into shards**, and the import's tests run once, in the coverage jobs (`TP_IMPORTS_COVERED=1`).
+- **WebKit runs on GitHub's Mac:** the component tests on every pull request, the end-to-end scenarios every night
+  (`webkit.yml`), with Postgres and SeaweedFS as plain processes, since those runners have no Docker.
 - **Performance is judged by comparison:** deterministic counts of work, and `make perf`, which measures two builds in
   turn on the same machine. No check compares milliseconds with a fixed number. The targets of §12.1 stay as targets.
 

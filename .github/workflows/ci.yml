@@ -115,7 +115,6 @@ jobs:
       - name: scripts/check.sh web-browser
         env:
           TP_CHECK_ONLY: web-browser
-          TP_TEST_NO_WEBKIT: "1"
           TP_IMPORTS_COVERED: "1"
           TP_BROWSER_SHARD: ${{ matrix.shard }}/3
         run: TMPDIR="$RUNNER_TEMP" scripts/check.sh
@@ -123,6 +122,33 @@ jobs:
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: logs-browser-${{ matrix.shard }}
+          path: |
+            ${{ runner.temp }}/tp-check.*/
+            web/.vitest/
+          if-no-files-found: ignore
+          include-hidden-files: true
+          retention-days: 7
+
+  browser-webkit:
+    name: Browser components, WebKit (macOS)
+    runs-on: macos-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: ./.github/actions/toolchains
+        with:
+          web: "true"
+          browsers: webkit
+      - name: scripts/check.sh web-browser-webkit
+        env:
+          TP_CHECK_ONLY: web-browser-webkit
+        run: TMPDIR="$RUNNER_TEMP" scripts/check.sh
+      - if: always() # the logs, and every test's time (scripts/test-times.mjs)
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: logs-browser-webkit
           path: |
             ${{ runner.temp }}/tp-check.*/
             web/.vitest/
@@ -146,7 +172,6 @@ jobs:
       - name: scripts/check.sh go-bins web-cover-imports web-sync
         env:
           TP_CHECK_ONLY: go-bins,web-cover-imports,web-sync
-          TP_TEST_NO_WEBKIT: "1"
         run: TMPDIR="$RUNNER_TEMP" scripts/check.sh
       - if: always() # the logs, and every test's time (scripts/test-times.mjs)
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
@@ -178,7 +203,6 @@ jobs:
       - name: scripts/check.sh go-bins web-build e2e
         env:
           TP_CHECK_ONLY: go-bins,web-build,e2e
-          TP_TEST_NO_WEBKIT: "1"
           TP_E2E_SHARD: ${{ matrix.shard }}/4
         run: TMPDIR="$RUNNER_TEMP" scripts/check.sh
       - if: always() # the logs, and every test's time (scripts/test-times.mjs)

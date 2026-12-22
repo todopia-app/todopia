@@ -20,9 +20,8 @@ import { playwright } from "@vitest/browser-playwright";
 // distort them (controller ruling P8).
 // Pre-bundled up front for every browser project: a dependency Vite discovers mid-run makes it
 // re-optimise and reload, so the first run after a dependency change would see click timeouts.
-// `TP_TEST_NO_WEBKIT=1` leaves the WebKit project out: hosted CI runs on Linux, whose WebKit (WebKitGTK) is not the
-// Safari users run, so WebKit runs on the maintainer's Mac only (ADR 0066). `--project browser-webkit` then selects nothing.
-const WEBKIT = process.env.TP_TEST_NO_WEBKIT !== "1";
+// `browser-webkit` runs on a Mac only (`pnpm test:browser:webkit`: GitHub's in CI, or `make check-webkit`): Linux's WebKit
+// (WebKitGTK) is not the Safari users run (ADR 0066, ADR 0089).
 // The Chromium browser files that turn touch emulation on (CDP `Emulation.setTouchEmulationEnabled`): turned off again,
 // it leaves Chromium on Linux (a CI runner, ADR 0066) at `hover: none` and `pointer: none` for the rest of the page, so
 // every later file of the page loses its hover rules. They are their own project, `browser-touch`: their own page.
@@ -155,8 +154,6 @@ export default defineConfig({
           },
         },
       },
-      ...(WEBKIT
-        ? [
       {
         extends: true,
         optimizeDeps: browserOptimizeDeps,
@@ -210,8 +207,6 @@ export default defineConfig({
           },
         },
       },
-          ]
-        : []),
       {
         extends: true,
         optimizeDeps: browserOptimizeDeps,

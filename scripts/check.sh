@@ -354,6 +354,10 @@ fi
 job web-sync "cd web && pnpm test:sync"
 phase "phase 2: Caddy, browser component tests, sync end-to-end"
 
+# WebKit in phases of its own: a second browser beside Chromium's would double the load. A change leaves it to CI.
+[ "$mode" = changed ] || job web-browser-webkit "cd web && pnpm test:browser:webkit"
+phase "phase 2b: browser component tests in WebKit"
+
 if [ "$mode" = changed ]; then
 	# Without a scenario of the open pages (e2e/) their preview server is not needed.
 	auth_only=1
@@ -367,6 +371,9 @@ else
 	job e2e "cd web && TP_E2E_PREBUILT=1 pnpm test:e2e"
 fi
 phase "phase 3: Playwright end-to-end"
+
+[ "$mode" = changed ] || job e2e-webkit "cd web && TP_E2E_PREBUILT=1 pnpm test:e2e:webkit"
+phase "phase 3b: Playwright end-to-end in WebKit"
 
 # Phase 4a runs Go DB timing budgets against a standard (non-tmpfs, fsync=on) Postgres container so
 # durability overhead matches production and standalone `go test`.

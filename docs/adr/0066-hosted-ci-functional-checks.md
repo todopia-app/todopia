@@ -33,8 +33,8 @@ reasoning binds them to stable hardware.
   "Prerequisites".
 - **WebKit and the GPU-drawn specs run on the maintainer's Mac only** (owner, 2026-12-06, after the first run). The
   runners' WebKit is WebKitGTK, not the Safari users run: its fonts, layout and encoders differ, so its failures say
-  nothing about Safari. CI sets `TP_TEST_NO_WEBKIT=1` (the `browser-webkit` and `auth-webkit` projects select nothing)
-  and installs Chromium only. A runner has no GPU: on a software WebGL `e2e/landing.spec.ts` skips, as
+  nothing about Safari. The Linux jobs install Chromium only; since [ADR 0089](0089-fast-tests.md) WebKit runs on
+  GitHub's Mac. A runner has no GPU: on a software WebGL `e2e/landing.spec.ts` skips, as
   `e2e-auth/mascot.spec.ts` already did (`web/test/webgl.ts`). Headless Chromium on Linux scrolls nothing on CDP's
   synthetic touch swipe (`Input.synthesizeScrollGesture`): the three Chromium specs that swipe with it skip on Linux
   (`SYNTHETIC_TOUCH_SCROLL`, `web/e2e-auth/session.ts`). Chromium on Linux also never comes back from

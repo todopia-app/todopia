@@ -182,13 +182,14 @@ A change is done when:
   `docs/plans/`); a contributor puts the plan in the pull request's description.
 - **Hosted CI runs the functional checks, not the budgets** ([ADR 0066](docs/adr/0066-hosted-ci-functional-checks.md)):
   `.github/workflows/ci.yml` runs on every pull request and push to `main` in parallel GitHub Actions jobs, each the
-  named jobs of `scripts/check.sh` (`TP_CHECK_ONLY=go-lint,go-test scripts/check.sh` reproduces one locally), in
-  Chromium only (`TP_TEST_NO_WEBKIT=1`). The budgets (timing, ADR 0009), WebKit, the specs that need a GPU (they skip
-  on a software WebGL) or a synthetic touch swipe (they skip on Linux), `make check-android`, `make check-ios` and the daily full `make check` stay on the
-  maintainer's Mac. A new check is a job in `scripts/check.sh` named by a workflow job, never a copy of its
+  named jobs of `scripts/check.sh` (`TP_CHECK_ONLY=go-lint,go-test scripts/check.sh` reproduces one locally). The
+  component tests also run in WebKit on GitHub's Mac; the end-to-end scenarios do every night
+  (`.github/workflows/webkit.yml`), or here with `make check-webkit`. The budgets (timing, ADR 0009), the specs that need a
+  GPU (they skip on a software WebGL) or a synthetic touch swipe (they skip on Linux), `make check-android` and
+  `make check-ios` stay on the maintainer's Mac. A new check is a job in `scripts/check.sh` named by a workflow job, never a copy of its
   commands in the workflow. lefthook runs the fast checks on commit.
 - **`make check` checks the change** ([ADR 0089](docs/adr/0089-fast-tests.md)): the static checks and the tests that the
-  difference from `origin/main` reaches, at most 25 component files and 25 e2e scenarios (the `@smoke` set and those of
+  difference from `origin/main` reaches, at most 15 component files and 25 e2e scenarios (the `@smoke` set and those of
   `web/scripts/affected/e2e-map.mjs`: a new feature directory or spec goes in there), about 90 s. It prints what it
   leaves to GitHub, where every test runs; green CI is the gate before a merge. `make check-full` runs every functional
   test here, minutes of every core. On battery both print their plan and exit 3 (`TP_ON_BATTERY=1` overrides). After a

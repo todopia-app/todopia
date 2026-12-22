@@ -1,0 +1,48 @@
+# The end-to-end scenarios in WebKit on GitHub's Mac, every night and by hand (ADR 0089). They need the server's Postgres
+# and object storage, which run there as plain processes: GitHub's macOS runners have no Docker. The component tests in
+# WebKit run on every pull request (ci.yml).
+name: WebKit end-to-end
+
+on:
+  schedule:
+    - cron: "0 2 * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: webkit-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  e2e-webkit:
+    name: Playwright end-to-end, WebKit (macOS)
+    runs-on: macos-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: ./.github/actions/toolchains
+        with:
+          go: "true"
+          web: "true"
+          browsers: webkit
+      - name: Postgres and SeaweedFS
+        run: scripts/ci-native-stack.sh "$RUNNER_TEMP/stack" >> "$GITHUB_ENV"
+      - name: scripts/check.sh go-bins web-build e2e-webkit
+        env:
+          TP_CHECK_ONLY: go-bins,web-build,e2e-webkit
+        run: TMPDIR="$RUNNER_TEMP" scripts/check.sh
+      - if: always() # the logs, and every test's time (scripts/test-times.mjs)
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: logs-e2e-webkit
+          path: |
+            ${{ runner.temp }}/tp-check.*/
+            ${{ runner.temp }}/stack/*.log
+            web/test-results/
+          if-no-files-found: ignore
+          include-hidden-files: true
+          retention-days: 7
