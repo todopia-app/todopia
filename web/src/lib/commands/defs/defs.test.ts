@@ -222,6 +222,7 @@ describe("registry", () => {
         "goal.editCheckin",
         "goal.deleteCheckin",
         "goal.pin",
+        "goal.unpin",
         "task.setGoal",
         "task.orderStep",
         "list.new",

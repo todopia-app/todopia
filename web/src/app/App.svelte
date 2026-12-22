@@ -5,6 +5,7 @@
   import { remember } from "./connect-intent";
   import { firstData } from "./first-data";
   import { loadMotto } from "./motto-chunk";
+  import { loadPinnedGoals } from "./pinned-goals-chunk";
   import { parseRoute } from "./router.svelte";
   import Shell from "./Shell.svelte";
   // After Shell: first, it reorders the shared chunk's modules, which then compress 0.6 KB worse.
@@ -18,7 +19,7 @@
     newEngine: createAccountEngine,
     firstFrame: async (engine) => {
       held = true;
-      await firstData(engine, { motto: loadMotto, goalRows: loadGoalRows });
+      await firstData(engine, { motto: loadMotto, goalRows: () => Promise.all([loadGoalRows(), loadPinnedGoals()]) });
       held = false;
       await new Promise((resolve) => setTimeout(resolve, 0)); // the shell mounts in between
     },

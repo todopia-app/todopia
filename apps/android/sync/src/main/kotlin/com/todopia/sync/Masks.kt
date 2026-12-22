@@ -113,7 +113,8 @@ internal object Masks {
             "sidebar_covers", "hide_completed_subtasks", "app_icon", "mascot_off", "mascot_sounds_off",
             "mascot_lighting", "night_hidden", "night_start_min", "night_end_min", "weather", "weather_place",
             "weather_lat", "weather_lon", "temperature_unit", "onboarding_pending", "done_keeps_date",
-            "delete_needs_mod", "weekly_report_off", "pinned_goal_id", "stronger_grid"
+            "delete_needs_mod", "weekly_report_off", "pinned_goal_id", "stronger_grid",
+            "pinned_goal_ids"
         )
 
     private fun settings(c: UserSettings, p: UserSettings, path: String): UserSettings = when (path) {
@@ -161,6 +162,7 @@ internal object Masks {
         "weekly_report_off" -> c.copy(weekly_report_off = p.weekly_report_off)
         "pinned_goal_id" -> c.copy(pinned_goal_id = p.pinned_goal_id)
         "stronger_grid" -> c.copy(stronger_grid = p.stronger_grid)
+        "pinned_goal_ids" -> c.copy(pinned_goal_ids = p.pinned_goal_ids)
         else -> c
     }
 }

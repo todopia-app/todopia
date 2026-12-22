@@ -103,6 +103,7 @@ export const commandDefs: readonly AnyCommand[] = [
   goal.editCheckin,
   goal.deleteCheckin,
   goal.pin,
+  goal.unpin,
   list.newList,
   list.create,
   list.startRename,

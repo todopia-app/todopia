@@ -124,7 +124,7 @@ A list's `goal_id` (ADR 0076) follows the same rules through `list.GoalChanged` 
 `goalLookup`; `goalPurgeRows` clears it on every list linked to the goal, live or trashed (`ListsByGoal`), with an
 UPDATE change each, after the tasks. The server never fills a task's goal from its list: the clients do (the web's
 commands, the assistants' tools).
-`user_settings.pinned_goal_id` (UUID or `""`; a malformed id is INVALID in Merge) is never looked up. Bootstrap sends
+`user_settings.pinned_goal_id` (UUID or `""`; a malformed id is INVALID in Merge) and `pinned_goal_ids` (≤ 3, each once, ADR 0090) are never looked up and never derived from each other: the clients read the pair. Bootstrap sends
 every check-in, live and trashed (`GoalCheckinsForBootstrap`, `GoalCheckinToPB` through the domain value); the
 change-row (`changeFromRecord`) and patch (`patchOf`) fast paths know the goal and check-in arms. The convergence test
 (`convergence_goals_integration_test.go`) draws the goal family on its own beat (`i%9 == 5`): goals created, renamed,

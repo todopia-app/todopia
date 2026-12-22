@@ -9,6 +9,7 @@ import (
 
 	"github.com/google/uuid"
 	"github.com/jackc/pgx/v5"
+	"github.com/jackc/pgx/v5/pgtype"
 	"google.golang.org/protobuf/proto"
 
 	"todopia/server/internal/planner"
@@ -33,7 +34,7 @@ func (UserSettingsRow) Kind() pb.EntityKind { return pb.EntityKind_ENTITY_KIND_U
 type UserSettingsCodec struct{}
 
 var userSettingsMask = maskRules{
-	allowed: set("week_start", "time_format", "default_duration_min", "title_case", "hide_completed", "completion_sound", "highlight_weekends", "celebrations_off", "day_progress_today_only", "motto", "motto_hidden", "hide_notes", "hide_completed_subtasks", "theme", "theme_light", "theme_dark", "cursor_size", "sidebar_covers", "app_icon", "mascot_off", "mascot_sounds_off", "mascot_lighting", "night_hidden", "night_start_min", "night_end_min", "weather", "weather_place", "weather_lat", "weather_lon", "temperature_unit", "onboarding_pending", "done_keeps_date", "delete_needs_mod", "weekly_report_off", "timezone", "default_reminders_timed", "default_reminders_all_day", "pinned_goal_id", "stronger_grid"),
+	allowed: set("week_start", "time_format", "default_duration_min", "title_case", "hide_completed", "completion_sound", "highlight_weekends", "celebrations_off", "day_progress_today_only", "motto", "motto_hidden", "hide_notes", "hide_completed_subtasks", "theme", "theme_light", "theme_dark", "cursor_size", "sidebar_covers", "app_icon", "mascot_off", "mascot_sounds_off", "mascot_lighting", "night_hidden", "night_start_min", "night_end_min", "weather", "weather_place", "weather_lat", "weather_lon", "temperature_unit", "onboarding_pending", "done_keeps_date", "delete_needs_mod", "weekly_report_off", "timezone", "default_reminders_timed", "default_reminders_all_day", "pinned_goal_id", "stronger_grid", "pinned_goal_ids"),
 	owned:   set("id", "workspace_id", "user_id", "created_at", "updated_at", "deleted_at", "trash_batch_id"),
 }
 
@@ -67,9 +68,46 @@ func userSettingsFromDB(r q.UserSetting) (settings.Settings, error) {
 		ID: goUUID(r.ID), WorkspaceID: goUUID(r.WorkspaceID), UserID: goUUID(r.UserID),
 		WeekStart: uint8(r.WeekStart), TimeFormat: uint8(r.TimeFormat), DefaultDurationMin: r.DefaultDurationMin, TitleCase: r.TitleCase, HideCompleted: r.HideCompleted, CompletionSound: uint8(r.CompletionSound), HighlightWeekends: r.HighlightWeekends, CelebrationsOff: r.CelebrationsOff, DayProgressTodayOnly: r.DayProgressTodayOnly, Motto: r.Motto, MottoHidden: r.MottoHidden, HideNotes: r.HideNotes, HideCompletedSubtasks: r.HideCompletedSubtasks, Theme: r.Theme, ThemeLight: r.ThemeLight, ThemeDark: r.ThemeDark, CursorSize: uint8(r.CursorSize), SidebarCovers: uint8(r.SidebarCovers), AppIcon: uint8(r.AppIcon), MascotOff: r.MascotOff, MascotSoundsOff: r.MascotSoundsOff, MascotLighting: uint8(r.MascotLighting), NightHidden: r.NightHidden, NightStartMin: r.NightStartMin, NightEndMin: r.NightEndMin,
 		Weather: uint8(r.Weather), WeatherPlace: r.WeatherPlace, WeatherLat: r.WeatherLat, WeatherLon: r.WeatherLon, TemperatureUnit: uint8(r.TemperatureUnit), OnboardingPending: r.OnboardingPending, DoneKeepsDate: r.DoneKeepsDate, DeleteNeedsMod: r.DeleteNeedsMod, WeeklyReportOff: r.WeeklyReportOff, StrongerGrid: r.StrongerGrid,
-		Timezone: r.Timezone, DefaultTimed: timed, DefaultAllDay: allDay, PinnedGoalID: goUUIDp(r.PinnedGoalID),
+		Timezone: r.Timezone, DefaultTimed: timed, DefaultAllDay: allDay, PinnedGoalID: goUUIDp(r.PinnedGoalID), PinnedGoalIDs: pinnedFromDB(r.PinnedGoalIds),
 		CreatedAt: goTS(r.CreatedAt), UpdatedAt: goTS(r.UpdatedAt),
 	}, nil
+}
+
+func pinnedFromDB(ids []pgtype.UUID) []uuid.UUID {
+	var out []uuid.UUID
+	for _, g := range ids {
+		out = append(out, goUUID(g))
+	}
+	return out
+}
+
+func pinnedToDB(ids []uuid.UUID) []pgtype.UUID {
+	out := make([]pgtype.UUID, len(ids)) // never nil: the column is NOT NULL
+	for i, g := range ids {
+		out[i] = pgUUID(g)
+	}
+	return out
+}
+
+func pinnedToPB(ids []uuid.UUID) []string {
+	var out []string
+	for _, g := range ids {
+		out = append(out, g.String())
+	}
+	return out
+}
+
+// pinnedFromPB parses the ids; an empty one is the zero UUID, which the planner refuses.
+func pinnedFromPB(ids []string) ([]uuid.UUID, error) {
+	var out []uuid.UUID
+	for _, v := range ids {
+		g, err := parseUUID("pinned_goal_ids", v)
+		if err != nil {
+			return nil, err
+		}
+		out = append(out, g)
+	}
+	return out, nil
 }
 
 // roundCoord rounds a coordinate to 2 decimals (about a kilometre), the precision the weather place is stored and
@@ -245,6 +283,12 @@ func (UserSettingsCodec) Merge(cur Row, patch proto.Message, mask []string, ws, 
 				return nil, planner.Reject(planner.CodeInvalid, "user_settings field %q: %v", path, err)
 			}
 			s.PinnedGoalID = g
+		case "pinned_goal_ids":
+			ids, err := pinnedFromPB(p.GetPinnedGoalIds())
+			if err != nil {
+				return nil, planner.Reject(planner.CodeInvalid, "user_settings field %q: %v", path, err)
+			}
+			s.PinnedGoalIDs = ids
 		}
 	}
 	return UserSettingsRow{s}, nil
@@ -316,13 +360,13 @@ func (UserSettingsCodec) WriteTo(ctx context.Context, qs *q.Queries, r Row, op p
 			ID: pgUUID(s.ID), WorkspaceID: pgUUID(s.WorkspaceID), UserID: pgUUID(s.UserID),
 			WeekStart: int16(s.WeekStart), TimeFormat: int16(s.TimeFormat), DefaultDurationMin: s.DefaultDurationMin,
 			TitleCase: s.TitleCase, HideCompleted: s.HideCompleted, CompletionSound: int16(s.CompletionSound), HighlightWeekends: s.HighlightWeekends, CelebrationsOff: s.CelebrationsOff, DayProgressTodayOnly: s.DayProgressTodayOnly, Motto: s.Motto, MottoHidden: s.MottoHidden, HideNotes: s.HideNotes, HideCompletedSubtasks: s.HideCompletedSubtasks, Theme: s.Theme, ThemeLight: s.ThemeLight, ThemeDark: s.ThemeDark, CursorSize: int16(s.CursorSize), SidebarCovers: int16(s.SidebarCovers), AppIcon: int16(s.AppIcon), MascotOff: s.MascotOff, MascotSoundsOff: s.MascotSoundsOff, MascotLighting: int16(s.MascotLighting), NightHidden: s.NightHidden, NightStartMin: s.NightStartMin, NightEndMin: s.NightEndMin, Weather: int16(s.Weather), WeatherPlace: s.WeatherPlace, WeatherLat: s.WeatherLat, WeatherLon: s.WeatherLon, TemperatureUnit: int16(s.TemperatureUnit), OnboardingPending: s.OnboardingPending, DoneKeepsDate: s.DoneKeepsDate, DeleteNeedsMod: s.DeleteNeedsMod, WeeklyReportOff: s.WeeklyReportOff, StrongerGrid: s.StrongerGrid, CreatedAt: pgTS(s.CreatedAt), UpdatedAt: pgTS(s.UpdatedAt),
-			Timezone: s.Timezone, DefaultRemindersTimed: timed, DefaultRemindersAllDay: allDay, PinnedGoalID: pgUUIDp(s.PinnedGoalID),
+			Timezone: s.Timezone, DefaultRemindersTimed: timed, DefaultRemindersAllDay: allDay, PinnedGoalID: pgUUIDp(s.PinnedGoalID), PinnedGoalIds: pinnedToDB(s.PinnedGoalIDs),
 		})
 	} else {
 		err = qs.UpdateUserSettings(ctx, q.UpdateUserSettingsParams{
 			ID: pgUUID(s.ID), WeekStart: int16(s.WeekStart), TimeFormat: int16(s.TimeFormat),
 			DefaultDurationMin: s.DefaultDurationMin, TitleCase: s.TitleCase, HideCompleted: s.HideCompleted, CompletionSound: int16(s.CompletionSound), HighlightWeekends: s.HighlightWeekends, CelebrationsOff: s.CelebrationsOff, DayProgressTodayOnly: s.DayProgressTodayOnly, Motto: s.Motto, MottoHidden: s.MottoHidden, HideNotes: s.HideNotes, HideCompletedSubtasks: s.HideCompletedSubtasks, Theme: s.Theme, ThemeLight: s.ThemeLight, ThemeDark: s.ThemeDark, CursorSize: int16(s.CursorSize), SidebarCovers: int16(s.SidebarCovers), AppIcon: int16(s.AppIcon), MascotOff: s.MascotOff, MascotSoundsOff: s.MascotSoundsOff, MascotLighting: int16(s.MascotLighting), NightHidden: s.NightHidden, NightStartMin: s.NightStartMin, NightEndMin: s.NightEndMin, Weather: int16(s.Weather), WeatherPlace: s.WeatherPlace, WeatherLat: s.WeatherLat, WeatherLon: s.WeatherLon, TemperatureUnit: int16(s.TemperatureUnit), OnboardingPending: s.OnboardingPending, DoneKeepsDate: s.DoneKeepsDate, DeleteNeedsMod: s.DeleteNeedsMod, WeeklyReportOff: s.WeeklyReportOff, StrongerGrid: s.StrongerGrid, UpdatedAt: pgTS(s.UpdatedAt),
-			Timezone: s.Timezone, DefaultRemindersTimed: timed, DefaultRemindersAllDay: allDay, PinnedGoalID: pgUUIDp(s.PinnedGoalID),
+			Timezone: s.Timezone, DefaultRemindersTimed: timed, DefaultRemindersAllDay: allDay, PinnedGoalID: pgUUIDp(s.PinnedGoalID), PinnedGoalIds: pinnedToDB(s.PinnedGoalIDs),
 		})
 	}
 	if err != nil {
@@ -373,7 +417,7 @@ func ToPBUserSettings(s settings.Settings) *pb.UserSettings {
 		DoneKeepsDate: s.DoneKeepsDate, DeleteNeedsMod: s.DeleteNeedsMod, WeeklyReportOff: s.WeeklyReportOff, StrongerGrid: s.StrongerGrid,
 		CreatedAt: pbTSv(s.CreatedAt), UpdatedAt: pbTSv(s.UpdatedAt),
 		Timezone: s.Timezone, DefaultRemindersTimed: remindersToPB(s.DefaultTimed), DefaultRemindersAllDay: remindersToPB(s.DefaultAllDay),
-		PinnedGoalId: pbUUIDp(s.PinnedGoalID),
+		PinnedGoalId: pbUUIDp(s.PinnedGoalID), PinnedGoalIds: pinnedToPB(s.PinnedGoalIDs),
 	}
 }
 
@@ -455,6 +499,9 @@ func FromPBUserSettings(m *pb.UserSettings) (settings.Settings, error) {
 		return fail(err)
 	}
 	if s.PinnedGoalID, err = parseUUIDp("pinned_goal_id", m.GetPinnedGoalId()); err != nil {
+		return fail(err)
+	}
+	if s.PinnedGoalIDs, err = pinnedFromPB(m.GetPinnedGoalIds()); err != nil {
 		return fail(err)
 	}
 	if s.CreatedAt, err = tsOrZero("created_at", m.GetCreatedAt()); err != nil {

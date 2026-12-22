@@ -58,6 +58,7 @@ export const MENU_ICONS: Partial<Record<CommandId, string>> = {
   "tag.delete": TRASH,
   "goal.editDialog": PENCIL,
   "goal.pin": PINNED,
+  "goal.unpin": PINNED,
   "goal.delete": TRASH,
 };
 

@@ -1,6 +1,6 @@
 import type { Goal } from "../../core/pb/todopia/sync/v1/entities_pb";
-import { checkinDay, goalsInOrder, liveGoal } from "../../model/goal";
-import { setPinnedGoal } from "../../model/settings";
+import { checkinDay, goalsInOrder, liveGoal, pinnedGoals } from "../../model/goal";
+import { PINNED_GOALS_MAX, setPinnedGoals } from "../../model/settings";
 import { loadedGoalStep, loadGoalStep } from "../goal-chunk";
 import type { GoalStepId } from "../goal-step";
 import type { Args, Command, CommandArgs, CommandContext, CommandResult, EffectOutcome, RunOutcome } from "../types";
@@ -180,20 +180,41 @@ export const deleteCheckin: Command<"goal.deleteCheckin"> = {
   run: viaGoalStep("goal.deleteCheckin"),
 };
 
+const pinnedIds = (ctx: CommandContext) => pinnedGoals(ctx.engine, row(ctx)).map((g) => g.id);
+
+/** The pinned goals with `id` at its new place; undefined when nothing would change or the goal is not live. */
+function repinned(ctx: CommandContext, { id, at }: CommandArgs["goal.pin"]): string[] | undefined {
+  const now = pinnedIds(ctx);
+  if (row(ctx) === undefined || liveGoal(ctx.engine, id) === undefined || (at === undefined && now.includes(id))) return undefined;
+  const next = now.filter((g) => g !== id);
+  next.splice(at ?? next.length, 0, id);
+  return next.join() === now.join() ? undefined : next;
+}
+
 export const pin: Command<"goal.pin"> = {
   id: "goal.pin",
   searchOnly: true,
-  title: (ctx, a) => (a.id === "" ? "Unpin goal" : `Pin goal: ${liveGoal(ctx.engine, a.id)?.title ?? ""}`.trimEnd()),
+  title: (ctx, a) => `Pin goal: ${liveGoal(ctx.engine, a.id)?.title ?? ""}`,
   keywords: ["top bar", "goal"],
-  variants: (ctx) => [...goalsInOrder(ctx.engine).map((g) => ({ id: g.id })), { id: "" }],
-  when: (ctx, a) => {
-    const s = row(ctx);
-    return s !== undefined && s.pinnedGoalId !== a.id && (a.id === "" || liveGoal(ctx.engine, a.id) !== undefined);
-  },
-  // A preference (ADR 0011): no undo step.
+  variants: (ctx) => goalsInOrder(ctx.engine).map((g) => ({ id: g.id })),
+  when: (ctx, a) => repinned(ctx, a) !== undefined,
+  // A preference (ADR 0011): no undo step. A full bar says so rather than dropping a goal the person put there.
   run: (ctx, a) => {
-    const s = row(ctx);
-    if (s === undefined || (a.id !== "" && liveGoal(ctx.engine, a.id) === undefined) || s.pinnedGoalId === a.id) return null;
-    return { kind: "data", mutations: [setPinnedGoal(s, a.id)], undo: false };
+    const next = repinned(ctx, a)!; // `when` holds: the runner asked
+    if (next.length > PINNED_GOALS_MAX) {
+      ctx.ui.notify({ message: `The top bar holds ${PINNED_GOALS_MAX} goals. Unpin one first.` });
+      return done;
+    }
+    return { kind: "data", mutations: [setPinnedGoals(row(ctx)!, next)], undo: false };
   },
+};
+
+export const unpin: Command<"goal.unpin"> = {
+  id: "goal.unpin",
+  searchOnly: true,
+  title: (ctx, a) => `Unpin goal: ${liveGoal(ctx.engine, a.id)?.title ?? ""}`,
+  keywords: ["top bar", "goal"],
+  variants: (ctx) => pinnedIds(ctx).map((id) => ({ id })),
+  when: (ctx, a) => pinnedIds(ctx).includes(a.id),
+  run: (ctx, a) => ({ kind: "data", mutations: [setPinnedGoals(row(ctx)!, pinnedIds(ctx).filter((g) => g !== a.id))], undo: false }),
 };

@@ -111,7 +111,7 @@
      * toolbar while there is room, shrinking before the month or the controls move; not rendered
      * without `toolbarTarget`.
      */
-    center?: Snippet;
+    center?: Snippet<[settle: () => void]>;
     /** The left day to open on in Day and N days, from today and the number of days (the demo's week); absent: today. */
     openOn?: (today: number, days: number) => number;
   } = $props();
@@ -869,12 +869,21 @@
   let tailCell = $state<HTMLElement>();
   let shiftBefore = $state(0);
   let shiftAfter = $state(0);
-  /** The words' own width, cut or not: the widest scroll width in the cell (a clipped line scrolls its whole text). */
-  const naturalWidth = (cell: HTMLElement): number => Math.max(0, ...[...cell.querySelectorAll("*")].map((e) => e.scrollWidth));
+  /**
+   * The centre's own width, cut or not: from its first child to its last, and what a clipped line hides (it scrolls its
+   * whole text). By the layout alone: the goals slide there, and a box around a sliding one scrolls further.
+   */
+  const naturalWidth = (cell: HTMLElement): number => {
+    const [first, last] = [cell.firstElementChild, cell.lastElementChild] as [HTMLElement, HTMLElement];
+    const cut = [...cell.querySelectorAll(":not(:has(*))")].map((e) => e.scrollWidth - e.clientWidth);
+    return last ? last.offsetLeft + last.offsetWidth - first.offsetLeft + Math.max(0, ...cut) : 0;
+  };
+  /** Measures the centre now, not with the next frame's sizes: what slides there asks where it will stand. */
+  let settle: () => void;
   $effect(() => {
     const [start, group, middle, tail] = [startCell, viewGroup, centerCell, tailCell];
     if (!start || !group || !middle || !tail) return;
-    const measure = () => {
+    settle = () => {
       const bar = middle.parentElement!.getBoundingClientRect();
       const gap = parseFloat(getComputedStyle(middle.parentElement!).columnGap) || 0;
       const width = naturalWidth(middle);
@@ -885,7 +894,7 @@
       shiftBefore = Math.round(Math.max(0, Math.min(at - (group.getBoundingClientRect().right - bar.left) - gap, skew)));
       shiftAfter = Math.round(Math.max(0, Math.min(bar.width - at - width - tail.offsetWidth - gap, -skew)));
     };
-    const ro = new ResizeObserver(measure);
+    const ro = new ResizeObserver(settle);
     for (const el of [middle.parentElement!, start, middle, tail]) ro.observe(el);
     return () => ro.disconnect();
   });
@@ -1037,7 +1046,7 @@
     {/if}
     </div>
     {#if toolbarTarget !== undefined && center}<div class="center" bind:this={centerCell} style:--shift-before="{shiftBefore}px" style:--shift-after="{shiftAfter}px">
-        {@render center()}
+        {@render center(() => settle())}
       </div>{/if}
     <div class="tail" bind:this={tailCell}>
     <!-- Empty since the sidebar's toggle moved to the bar's right edge (top bar controls 2026-11-30): the third cell keeps

@@ -395,12 +395,16 @@ message UserSettings {
   // No weekly report e-mail (retention e-mail spec 2026-12-11; false = the report is sent). The e-mail's
   // unsubscribe link and this setting are the same switch.
   bool weekly_report_off = 42;
-  // The goal shown in the top bar (goals spec §4.5); "" = none. A preference (undo: false); a trashed or missing goal
-  // reads as none.
+  // The first goal shown in the top bar (goals spec §4.5); "" = none. A preference (undo: false); a trashed or missing
+  // goal reads as none. Written alone (a client older than pinned_goal_ids), it is the only one shown.
   string pinned_goal_id = 43;
   // The calendar's hour lines and day separators drawn clearly (a display preference; false, the default, is the
   // quiet look every theme is tuned for).
   bool stronger_grid = 44;
+  // The goals shown in the top bar, in their order, three at most (ADR 0090). A client that changes them writes both
+  // fields, pinned_goal_id as the first of them. A pinned_goal_id that is not the first was written alone, by an older
+  // client (or before this field existed): then it is the only goal shown ("" = none).
+  repeated string pinned_goal_ids = 45;
 }
 
 // WeatherMode is how much weather the calendar shows (weather spec §6).

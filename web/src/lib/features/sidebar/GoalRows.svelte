@@ -12,7 +12,7 @@
   import { keyForDrop } from "../../model/order";
   import type { SyncEngine } from "../../sync";
   import { Icon, IconButton } from "../../ui";
-  import { CommandMenu, DragGhost, GoalRing, createDrag } from "../../widgets";
+  import { CommandMenu, DragGhost, GoalRing, createDrag, type DropZones } from "../../widgets";
 
   // The Goals section's rows (goals spec §6.1), a lazy chunk (`goal-rows-chunk.ts`: room in the shell budget, ADR 0070):
   // the open goals' rows, the "Reached" fold, the row menu and the reorder drag. `GoalsSection` keeps the header and
@@ -24,13 +24,24 @@
     reached,
     pinned,
     activeGoalId,
-  }: { engine: SyncEngine; commands: Commands; open: GoalItem[]; reached: GoalItem[]; pinned: string; activeGoalId?: string } = $props();
+    goalBar,
+  }: {
+    engine: SyncEngine;
+    commands: Commands;
+    open: GoalItem[];
+    reached: GoalItem[];
+    /** The ids of the goals in the top bar. */
+    pinned: readonly string[];
+    activeGoalId?: string;
+    /** The top bar, where a goal can be dropped too (ADR 0090), and who hears which goal a drag carries (none = undefined). */
+    goalBar?: { zones: DropZones<{ id: string }>; ondrag: (id: string | undefined) => void };
+  } = $props();
   let foldOpen = $state(false);
   let menu = $state<{ id: string; at?: { x: number; y: number }; anchor?: HTMLElement } | undefined>();
 
   const entries = (g: Goal) => [
     { id: "goal.editDialog" as const, args: { id: g.id } },
-    pinned === g.id ? { id: "goal.pin" as const, args: { id: "" }, label: "Unpin from top bar" } : { id: "goal.pin" as const, args: { id: g.id }, label: "Pin to top bar" },
+    pinned.includes(g.id) ? { id: "goal.unpin" as const, args: { id: g.id }, label: "Unpin from top bar" } : { id: "goal.pin" as const, args: { id: g.id }, label: "Pin to top bar" },
     { divider: true } as const,
     { id: "goal.delete" as const, args: { id: g.id } },
   ];
@@ -56,6 +67,9 @@
   const rowHeight = () => box?.firstElementChild?.getBoundingClientRect().height || 32;
   const drag = createDrag<{ id: string }, { kind: "goal-move"; index: number } | { kind: "none" }>({
     scroller: () => box,
+    get zones() {
+      return goalBar?.zones;
+    },
     resolve: (item, y) => {
       const at = open.findIndex((i) => i.g.id === item.id);
       const index = Math.max(0, Math.min(open.length, Math.round(y / rowHeight())));
@@ -72,6 +86,10 @@
   });
   const lineAt = $derived(drag.indicator.kind === "line" ? drag.indicator.beforeRow : undefined);
   onDestroy(drag.dispose);
+  $effect(() => {
+    goalBar?.ondrag(drag.active?.id);
+    return () => goalBar?.ondrag(undefined);
+  });
   const ghost = $derived(drag.active === undefined ? undefined : [...open, ...reached].find((i) => i.g.id === drag.active?.id));
 </script>
 
@@ -125,11 +143,14 @@
   {@const g = engine.goals.get(menu.id)}
   {#if g}<CommandMenu {commands} at={menu.at} anchor={menu.anchor} entries={entries(g)} onclose={() => (menu = undefined)} />{/if}
 {/if}
-<DragGhost {drag}>
-  <div inert>
-    {#if ghost}<div class="row"><span class="open"><GoalRing progress={ghost.progress} color={ghost.hue} size={18} /><span class="title">{ghost.g.title}</span><span class="percent">{ghost.percent}%</span></span></div>{/if}
-  </div>
-</DragGhost>
+<!-- Over the top bar the bar shows the goal in its place, so the row in the hand hides. -->
+{#if !drag.zoneGhost}
+  <DragGhost {drag}>
+    <div inert>
+      {#if ghost}<div class="row"><span class="open"><GoalRing progress={ghost.progress} color={ghost.hue} size={18} /><span class="title">{ghost.g.title}</span><span class="percent">{ghost.percent}%</span></span></div>{/if}
+    </div>
+  </DragGhost>
+{/if}
 
 <style>
   /* No scroller of its own: the goals scroll with the tree (`Sidebar`'s `.list`). */
