@@ -43,9 +43,10 @@ test("the live demo is the real app, and a picked tab plays", async ({ page }) =
 });
 
 test("a head-to-head loads the app only once its reader nears the third option", async ({ page }) => {
+  await page.clock.install();
   await page.goto("/vs/ticktick-vs-todoist", { waitUntil: "load" });
   await expect(page.locator("[data-features]")).toHaveClass(/\bauto\b/); // the script has run
-  await page.waitForTimeout(500);
+  await page.clock.runFor(10_000);
   await expect(page.locator("[data-stage] iframe")).toHaveCount(0);
   await page.locator("[data-stage]").scrollIntoViewIfNeeded();
   await expect(page.locator("[data-stage] iframe.on")).toBeAttached({ timeout: 15000 });

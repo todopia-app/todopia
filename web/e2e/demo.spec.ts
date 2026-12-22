@@ -1,4 +1,5 @@
 import { expect, test, type Page } from "@playwright/test";
+import { sped } from "./clock";
 
 // The live demo (ADR 0042): the real shell at /app/demo on a local engine — no account, no network, no device storage.
 
@@ -71,11 +72,12 @@ test("a shared demo link has a preview: Open Graph and Twitter card tags in the 
 });
 
 test("the demo opens without an account and never calls the server", async ({ page }) => {
+  await page.clock.install();
   const server = await openDemo(page);
   await expect(page.getByRole("link", { name: "Sign up free" })).toHaveAttribute("href", "/app/signup");
   await expect(page.getByRole("link", { name: "Sign up free" })).toHaveAttribute("target", "_top");
   await expect(page.getByText("Not saved on this device")).toHaveCount(0);
-  await page.waitForTimeout(1500);
+  await page.clock.runFor(10_000);
   expect(server).toEqual([]);
 });
 
@@ -286,7 +288,7 @@ for (const [scene, left] of Object.entries({
   },
 })) {
   test(`the ${scene} scene plays to its end, with nothing sent to the server`, async ({ page }) => {
-    test.setTimeout(60_000);
+    await page.clock.install();
     await page.setViewportSize({ width: 1200, height: 750 });
     const errors: string[] = [];
     const server: string[] = [];
@@ -297,11 +299,11 @@ for (const [scene, left] of Object.entries({
       const heard = ((window as unknown as { heard: string[] }).heard = []) as string[];
       addEventListener("message", (e) => heard.push(...Object.keys((e.data ?? {}) as object)));
     });
-    const said = (what: string) => page.waitForFunction((w) => (window as unknown as { heard: string[] }).heard.includes(w), what, { timeout: 40_000 });
+    const said = (what: string) => page.evaluate((w) => (window as unknown as { heard: string[] }).heard.includes(w), what);
     await page.goto(`/app/demo#scene=${scene}`);
-    await said("ready");
+    await expect.poll(() => said("ready"), { timeout: 15_000 }).toBe(true);
     await page.evaluate(() => postMessage("play", location.origin));
-    await said("done");
+    await sped(page, () => said("done"));
     await left(page);
     expect(errors).toEqual([]);
     expect(server).toEqual([]);

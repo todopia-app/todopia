@@ -30,6 +30,7 @@ test("a toolbar button shows its label and key on hover and on a keyboard focus;
 });
 
 test("the Theme button's tooltip keeps off its open window", async ({ page }) => {
+  await page.clock.install();
   await page.goto("/app/demo");
   const theme = page.getByRole("button", { name: "Theme" });
   const tip = page.locator(".tp-tooltip");
@@ -46,7 +47,7 @@ test("the Theme button's tooltip keeps off its open window", async ({ page }) =>
   await expect(theme).toHaveAttribute("aria-expanded", "true");
   await window.hover(); // the press latch ends when the pointer leaves the button
   await theme.hover();
-  await page.waitForTimeout(700);
+  await page.clock.runFor(5000);
   await expect(tip).toBeHidden();
 
   await page.keyboard.press("Escape");

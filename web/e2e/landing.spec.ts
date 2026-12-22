@@ -1,4 +1,5 @@
 import { expect, type Page, test } from "@playwright/test";
+import { drawn, sped } from "./clock";
 import { seasonOf } from "../src/landing/season";
 import { THEMES } from "../src/lib/ui/themes/catalog";
 import { ladderState } from "../src/landing/founding-ladder";
@@ -117,7 +118,7 @@ test("OLED mascot activates on swatch click and handles hover, Overclock clicks,
   ];
   for (const [fx, fy] of offsets) {
     await page.mouse.click(box.x + box.width * fx, box.y + box.height * fy);
-    await page.waitForTimeout(40);
+    await drawn(page, 2);
   }
 
   // Drag-spin from mascot center to trigger RGB light streaks and magnetic subpixel scatter
@@ -125,7 +126,7 @@ test("OLED mascot activates on swatch click and handles hover, Overclock clicks,
   await page.mouse.down();
   await page.mouse.move(box.x + box.width * 0.8, box.y + box.height * 0.42, { steps: 8 });
   await page.mouse.up();
-  await page.waitForTimeout(180);
+  await drawn(page, 11);
 
   expect(errors).toEqual([]);
 });
@@ -154,7 +155,7 @@ test("Paper mascot activates on swatch click and handles pen hover, glasses glin
 
   // Click the brass reading glasses in the upper-center zone (triggers glasses push-up & golden glint)
   await page.mouse.click(box.x + box.width * 0.5, box.y + box.height * 0.44);
-  await page.waitForTimeout(50);
+  await drawn(page, 3);
 
   // 7 rapid page clicks on the mascot body to paint blots/checkmarks/stars/wax seals and trigger the Eureka paper-airplane flock
   const spots: Array<[number, number]> = [
@@ -168,19 +169,19 @@ test("Paper mascot activates on swatch click and handles pen hover, glasses glin
   ];
   for (const [fx, fy] of spots) {
     await page.mouse.click(box.x + box.width * fx, box.y + box.height * fy);
-    await page.waitForTimeout(40);
+    await drawn(page, 2);
   }
 
   // Click near the bottom-right bookmark/corner to trigger a crisp 3D page-turn peel
   await page.mouse.click(box.x + box.width * 0.56, box.y + box.height * 0.74);
-  await page.waitForTimeout(80);
+  await drawn(page, 5);
 
   // Fast drag-spin from mascot center to whip the ribbon bookmark and fling ink + folded airplane
   await page.mouse.move(box.x + box.width * 0.5, box.y + box.height * 0.5);
   await page.mouse.down();
   await page.mouse.move(box.x + box.width * 0.82, box.y + box.height * 0.42, { steps: 8 });
   await page.mouse.up();
-  await page.waitForTimeout(180);
+  await drawn(page, 11);
 
   expect(errors).toEqual([]);
 });
@@ -209,9 +210,9 @@ test("Sakura mascot activates on swatch click and handles cursor wind, Furin chi
 
   // Click directly on the Furin wind chime (top-right) and Sakura branch (top-left)
   await page.mouse.click(box.x + box.width * 0.66, box.y + box.height * 0.42);
-  await page.waitForTimeout(50);
+  await drawn(page, 3);
   await page.mouse.click(box.x + box.width * 0.38, box.y + box.height * 0.24);
-  await page.waitForTimeout(50);
+  await drawn(page, 3);
 
   // Rapid clicks on the crystal bevel to bloom 3D sakura flowers and trigger Mankai / Sakura Fubuki blizzard
   const bloomSpots: Array<[number, number]> = [
@@ -223,7 +224,7 @@ test("Sakura mascot activates on swatch click and handles cursor wind, Furin chi
   ];
   for (const [fx, fy] of bloomSpots) {
     await page.mouse.click(box.x + box.width * fx, box.y + box.height * fy);
-    await page.waitForTimeout(45);
+    await drawn(page, 3);
   }
 
   // Fast drag-spin from mascot center to whip petals into a Sakura cyclone and shed blossoms
@@ -231,7 +232,7 @@ test("Sakura mascot activates on swatch click and handles cursor wind, Furin chi
   await page.mouse.down();
   await page.mouse.move(box.x + box.width * 0.84, box.y + box.height * 0.42, { steps: 8 });
   await page.mouse.up();
-  await page.waitForTimeout(180);
+  await drawn(page, 11);
 
   expect(errors).toEqual([]);
 });
@@ -262,7 +263,7 @@ test("Ann mascot activates on swatch click and handles bow couture cycle, 5-step
 
   // Click Ann's satin ribbon bow (top-right) to cycle couture bow style
   await page.mouse.click(box.x + box.width * 0.59, box.y + box.height * 0.28);
-  await page.waitForTimeout(50);
+  await drawn(page, 3);
 
   // Apply all 5 3D makeup steps (blush, winged cat-eye eyeliner, glam lashes, glossy lips, highlighter -> White-Petal Angel Wings!)
   const makeupSpots: Array<[number, number]> = [
@@ -274,21 +275,21 @@ test("Ann mascot activates on swatch click and handles bow couture cycle, 5-step
   ];
   for (const [fx, fy] of makeupSpots) {
     await page.mouse.click(box.x + box.width * fx, box.y + box.height * fy);
-    await page.waitForTimeout(70);
+    await drawn(page, 4);
   }
 
   // Click to immediately complete wings bloom & flap the white floral-petal wings in a diamond sparkle shower
   await page.mouse.click(box.x + box.width * 0.5, box.y + box.height * 0.5);
-  await page.waitForTimeout(80);
+  await drawn(page, 5);
   await page.mouse.click(box.x + box.width * 0.5, box.y + box.height * 0.5);
-  await page.waitForTimeout(80);
+  await drawn(page, 5);
 
   // Runway drag-spin from mascot center to admire the white floral-petal wings and crystal back clasp
   await page.mouse.move(box.x + box.width * 0.5, box.y + box.height * 0.5);
   await page.mouse.down();
   await page.mouse.move(box.x + box.width * 0.84, box.y + box.height * 0.44, { steps: 8 });
   await page.mouse.up();
-  await page.waitForTimeout(180);
+  await drawn(page, 11);
 
   expect(errors).toEqual([]);
 });
@@ -333,11 +334,11 @@ test("Olive mascot activates on swatch click and handles magnetic oil orbs, crue
   await expect(mascot).toHaveClass(/is-over-prop/);
   expect(await mascot.evaluate((el) => getComputedStyle(el).cursor)).toBe("pointer");
   await page.mouse.click(box.x + box.width * 0.3, box.y + box.height * 0.35);
-  await page.waitForTimeout(70);
+  await drawn(page, 4);
 
   // Click hanging olives on the Mediterranean bough (upper-right) to toss olives into the open mouth
   await page.mouse.click(box.x + box.width * 0.63, box.y + box.height * 0.28);
-  await page.waitForTimeout(70);
+  await drawn(page, 4);
 
   // Rapid clicks on the Tuscan cruet & mascot body to fill oil and trigger Golden Harvest overflow
   const spots: Array<[number, number]> = [
@@ -350,7 +351,7 @@ test("Olive mascot activates on swatch click and handles magnetic oil orbs, crue
   ];
   for (const [fx, fy] of spots) {
     await page.mouse.click(box.x + box.width * fx, box.y + box.height * fy);
-    await page.waitForTimeout(55);
+    await drawn(page, 3);
   }
 
   // Fast drag-spin from mascot center to whip the internal golden oil into a sloshing whirlpool
@@ -359,7 +360,7 @@ test("Olive mascot activates on swatch click and handles magnetic oil orbs, crue
   await expect(mascot).toHaveClass(/is-grabbing/);
   await page.mouse.move(box.x + box.width * 0.82, box.y + box.height * 0.42, { steps: 8 });
   await page.mouse.up();
-  await page.waitForTimeout(180);
+  await drawn(page, 11);
 
   expect(errors).toEqual([]);
 });
@@ -588,7 +589,8 @@ test("a desktop visitor sees the app's picture until the app is there, never the
   await expect(page.getByRole("img", { name: /A week in todopia/ })).toBeVisible();
   await expect(page.frameLocator('iframe[name="demo"]').getByRole("region", { name: "Calendar" })).toBeVisible();
   await page.mouse.wheel(0, 4000);
-  await page.waitForTimeout(500);
+  await expect(page.locator(".demo")).not.toBeInViewport();
+  await drawn(page, 10);
   expect(shots).toEqual([]);
 });
 
@@ -598,17 +600,22 @@ test("a phone gets the screenshot first, then the live app under a cover once it
   page.on("request", (r) => {
     if (r.url().includes("/assets/mascot-theme-")) themeChunks.push(r.url());
   });
+  // The page's own clock has no entries: kept from before it.
+  await page.addInitScript(() => Object.assign(window, { entries: performance.getEntriesByType.bind(performance) }));
+  await page.clock.install();
   await page.goto("/");
   const phoneShot = page.getByRole("img", { name: /A week in todopia/ });
   await expect(phoneShot).toBeVisible();
   await expect(phoneShot).toHaveAttribute("fetchpriority", "high");
   await expect(phoneShot).not.toHaveAttribute("loading", "lazy");
 
-  // Default 3D mascot loads on mobile, and none of the 13 non-default theme chunks are background-preloaded.
+  // Default 3D mascot loads on mobile, and the 13 others are not background-preloaded: only the
+  // season's comes, for the mascot of the pricing, which is built ahead.
   const mascot = page.locator("[data-hero-mascot]");
   await expect(mascot).toHaveClass(/is-ready/, { timeout: 10000 });
-  await page.waitForTimeout(900);
-  expect(themeChunks).toEqual([]);
+  await page.clock.runFor(5000); // on a desktop the preload begins after 1.6 s
+  await drawn(page, 10);
+  expect(new Set(themeChunks).size).toBeLessThanOrEqual(1);
 
   const overflow = await page.evaluate(() => document.documentElement.scrollWidth - innerWidth);
   expect(overflow).toBe(0);
@@ -618,8 +625,9 @@ test("a phone gets the screenshot first, then the live app under a cover once it
   await expect(page.locator(".demo iframe.on")).toHaveCSS("opacity", "1");
   // The app waited for the page: it stands on the first screen, so it would load with it.
   const late = await page.evaluate(() => {
-    const [nav] = performance.getEntriesByType("navigation") as PerformanceNavigationTiming[];
-    const frame = performance.getEntriesByType("resource").find((e) => (e as PerformanceResourceTiming).initiatorType === "iframe")!;
+    const { entries } = window as unknown as { entries: Performance["getEntriesByType"] };
+    const [nav] = entries("navigation") as PerformanceNavigationTiming[];
+    const frame = entries("resource").find((e) => (e as PerformanceResourceTiming).initiatorType === "iframe")!;
     return frame.startTime - nav!.loadEventStart;
   });
   expect(late).toBeGreaterThanOrEqual(0);
@@ -663,6 +671,7 @@ test("the theme tiles show on a phone only, in place of the swatches; a tile ope
 });
 
 test("the demo's tabs: the live app plays the picked one and goes on from it, and a press in the app makes it the visitor's at once", async ({ page }) => {
+  await page.clock.install();
   await page.setViewportSize({ width: 1440, height: 900 });
   await page.goto("/");
   const features = page.locator("[data-features]");
@@ -680,12 +689,12 @@ test("the demo's tabs: the live app plays the picked one and goes on from it, an
   await expect(tab("Goals")).toHaveAttribute("aria-selected", "true");
   await expect(features.locator("[data-caption]:visible")).toHaveCount(1);
   await expect(features.locator("[data-caption=goals]")).toBeVisible();
-  // One step of it is lit, and the light goes on with the scene.
-  await expect(features.locator("[data-caption=goals] .now")).toHaveText("Reach a milestone.", { timeout: 15000 });
   // Its tab fills as when the show goes on by itself.
-  expect(await tab("Goals").evaluate((el) => el.getAnimations({ subtree: true }).some((a) => a instanceof CSSAnimation && a.playState === "running"))).toBe(true);
+  await expect.poll(() => tab("Goals").evaluate((el) => el.getAnimations({ subtree: true }).some((a) => a instanceof CSSAnimation && a.playState === "running")), { timeout: 15000 }).toBe(true);
+  // One step of it is lit, and the light goes on with the scene.
+  await sped(page, features.locator("[data-caption=goals] .now").filter({ hasText: /^Reach a milestone\.$/ }));
   const app = stage.frameLocator("iframe.on");
-  await expect(app.getByRole("heading", { name: "Read 24 books" })).toBeVisible({ timeout: 15000 });
+  await expect(app.getByRole("heading", { name: "Read 24 books" })).toBeVisible();
 
   // The arrows stay the tabs', although the scene's typing takes the focus.
   await page.keyboard.press("ArrowLeft");
@@ -722,7 +731,7 @@ test("the demo's tabs: the live app plays the picked one and goes on from it, an
 });
 
 test("the demo's tabs go on by themselves on the screen, never scroll the page, and stand still with reduced motion", async ({ page }) => {
-  test.setTimeout(60_000);
+  await page.clock.install();
   await page.setViewportSize({ width: 1440, height: 900 });
   await page.goto("/");
   const tab = (name: string) => page.locator("[data-features]").getByRole("tab", { name, exact: true });
@@ -734,14 +743,14 @@ test("the demo's tabs go on by themselves on the screen, never scroll the page, 
   await expect(page.locator("[data-features]")).toHaveClass(/\bplaying\b/, { timeout: 15000 });
   await atRest(page);
   const y = await page.evaluate(() => window.scrollY);
-  await expect(tab("Goals")).toHaveAttribute("aria-selected", "true", { timeout: 30_000 });
+  await sped(page, page.locator('[data-features] [role=tab][aria-selected=true]').filter({ hasText: /^Goals$/ }));
   expect(await page.evaluate(() => window.scrollY)).toBe(y);
 
   await page.emulateMedia({ reducedMotion: "reduce" });
   await page.reload();
   await centre();
   await expect(page.locator("[data-stage] iframe.on")).toBeAttached({ timeout: 15000 });
-  await page.waitForTimeout(6000); // long enough for a scene to have begun
+  await page.clock.runFor(6000); // long enough for a scene to have begun
   await expect(page.locator("[data-features]")).not.toHaveClass(/\bplaying\b/);
   await expect(tab("Plan")).toHaveAttribute("aria-selected", "true");
 });
@@ -854,7 +863,7 @@ test("with reduced motion the loops stand still as pictures", async ({ page }) =
   await page.goto("/");
   const tile = page.locator('.theme-tile[href="/app/demo#theme=forest"]');
   await tile.scrollIntoViewIfNeeded();
-  await page.waitForTimeout(500);
+  await drawn(page, 10);
   await expect(tile.locator("video")).toBeHidden();
   await expect(tile.locator("img")).toBeVisible();
   expect(await tile.locator("video").evaluate((v: HTMLVideoElement) => v.paused)).toBe(true);
@@ -874,7 +883,7 @@ async function expectRevealed(page: Page) {
   await expect
     .poll(async () => {
       const before = await pageTop();
-      await page.waitForTimeout(100);
+      await drawn(page, 6);
       return before === (await pageTop());
     })
     .toBe(true);
@@ -941,7 +950,7 @@ test("a sideways wheel over the demo leaves it playing", async ({ page }) => {
   const b = (await box.boundingBox())!;
   await page.mouse.move(b.x + b.width * 0.4, b.y + 300);
   await page.mouse.wheel(200, 10);
-  await page.waitForTimeout(300);
+  await drawn(page, 20);
   await expect(box).not.toHaveClass(/engaged/);
   await expect(show).toHaveClass(/\bplaying\b/);
 });
@@ -949,6 +958,7 @@ test("a sideways wheel over the demo leaves it playing", async ({ page }) => {
 // Owner 2026-12-19: a visitor who scrolls to the demo and rests is carried until all of it is in the middle of the window;
 // going on past it, nothing pulls them back.
 test("the demo settles in the middle of the window when the visitor scrolls to it, and lets them go", async ({ page }) => {
+  await page.clock.install();
   await page.setViewportSize({ width: 1440, height: 900 });
   await page.goto("/");
   const show = page.locator("[data-features]");
@@ -965,8 +975,10 @@ test("the demo settles in the middle of the window when the visitor scrolls to i
     .toBe(true);
   const y = await page.evaluate(() => window.scrollY);
   await page.mouse.wheel(0, 300);
-  await page.waitForTimeout(1200);
-  expect(await page.evaluate(() => window.scrollY)).toBeGreaterThanOrEqual(y + 290);
+  const gone = () => page.evaluate(() => window.scrollY);
+  await expect.poll(gone).toBeGreaterThanOrEqual(y + 290);
+  await page.clock.runFor(5000);
+  expect(await gone()).toBeGreaterThanOrEqual(y + 290);
 });
 
 // Owner 2026-12-20: a playing demo looks like a video, so it says it is none, on its edge and at the visitor's pointer.
@@ -997,6 +1009,7 @@ test("a playing demo says it can be tried until it is the visitor's; a picked ta
 
 // Owner 2026-12-19: a theme's click glides the page to the demo; a scroll of the visitor's own always wins.
 test("after a theme's click the glide gives way to a scroll, and the wheel over the demo is still the page's", async ({ page }) => {
+  await page.clock.install();
   await page.setViewportSize({ width: 1440, height: 900 });
   await page.goto("/");
   await expect(page.locator(".demo iframe.on")).toBeAttached({ timeout: 15000 });
@@ -1011,18 +1024,20 @@ test("after a theme's click the glide gives way to a scroll, and the wheel over 
   await expect.poll(y).toBeLessThan(from);
   const turned = await y();
   await page.mouse.wheel(0, 600);
-  await page.waitForTimeout(1200);
+  await expect.poll(y).toBeGreaterThan(turned + 300);
+  await page.clock.runFor(5000);
   expect(await y()).toBeGreaterThan(turned + 300);
 
   // Arrived, with the pointer over the demo.
   await toSwatches();
   await sakura.click();
   await expect.poll(() => demoTaken(page), { timeout: 5000 }).toBe(true);
-  await page.waitForTimeout(1200);
+  await page.clock.runFor(5000);
   const there = await y();
   await page.locator(".demo").hover();
   await page.mouse.wheel(0, 600);
-  await page.waitForTimeout(1200);
+  await expect.poll(y).toBeGreaterThan(there + 500);
+  await page.clock.runFor(5000);
   expect(await y()).toBeGreaterThan(there + 500);
 });
 
@@ -1048,7 +1063,7 @@ test("Esc in the demo closes its popup or edit first; the press brings the whole
   await expectRevealed(page);
   await page.keyboard.press("Escape");
   await expect(editor).toBeHidden();
-  await page.waitForTimeout(100);
+  await drawn(page, 6);
   await expect(box).toHaveClass(/engaged/);
   await page.keyboard.press("Escape");
   await expect(box).not.toHaveClass(/engaged/);
@@ -1059,7 +1074,7 @@ test("Esc in the demo closes its popup or edit first; the press brings the whole
   await expect(box).toHaveClass(/engaged/);
   await page.keyboard.press("Escape");
   await expect(demo.getByRole("textbox", { name: "Motto" })).toBeHidden();
-  await page.waitForTimeout(100);
+  await drawn(page, 6);
   await expect(box).toHaveClass(/engaged/);
   await page.keyboard.press("Escape");
   await expect(box).not.toHaveClass(/engaged/);
@@ -1067,7 +1082,7 @@ test("Esc in the demo closes its popup or edit first; the press brings the whole
 
 // The AI block (owner 2026-12-20): a request typed in a chat, the real app beside it doing it on an empty week, in the season's theme.
 test("the AI block: the app does what is asked, takes it back, and is the visitor's on a press", async ({ page }) => {
-  test.setTimeout(90_000);
+  await page.clock.install();
   await page.setViewportSize({ width: 1440, height: 900 });
   await page.goto("/");
   const block = page.locator("[data-assistant]");
@@ -1075,6 +1090,8 @@ test("the AI block: the app does what is asked, takes it back, and is the visito
   const app = block.frameLocator("iframe.on");
   const card = (title: string) => app.getByRole("button", { name: new RegExp(`^${title}, `) });
   await expect(block.locator("iframe")).toHaveCount(0); // far below: it waits
+  /** A request is carried out when it offers to take it back. */
+  const done = (ask: string) => block.locator(`[data-ask="${ask}"]`).getByRole("button", { name: "Undo that" });
 
   await block.locator(".ask").scrollIntoViewIfNeeded();
   // The season's theme, the hero demo's; the chat beside it in the app's own ground.
@@ -1086,7 +1103,8 @@ test("the AI block: the app does what is asked, takes it back, and is the visito
   await expect(app.locator(".card")).toHaveCount(0);
   await block.getByRole("tab", { name: "Empty your head" }).click();
   const story = block.locator('[data-ask="head"]');
-  await expect(story.locator("[data-part=did] li")).toHaveCount(4, { timeout: 20000 });
+  await sped(page, done("head"));
+  await expect(story.locator("[data-part=did] li")).toHaveCount(4);
   // What the chat says is what the card says; the lists it needed are there.
   const when = (await story.locator("[data-part=did] li").filter({ hasText: "Do my taxes" }).locator("time").textContent())!;
   const taxes = (await card("Do my taxes").getAttribute("aria-label"))!;
@@ -1102,7 +1120,8 @@ test("the AI block: the app does what is asked, takes it back, and is the visito
 
   // A press takes it, and it stays taken.
   await block.getByRole("tab", { name: "Plan my week" }).click();
-  await expect(block.locator('[data-ask="week"] [data-part=did] li')).toHaveCount(6, { timeout: 25000 });
+  await sped(page, done("week"));
+  await expect(block.locator('[data-ask="week"] [data-part=did] li')).toHaveCount(6);
   await card("Gym").first().click();
   await expect(block.getByText("It's yours now.")).toBeVisible();
   await expect(app.getByRole("dialog", { name: "Gym" })).toBeVisible();
@@ -1110,25 +1129,27 @@ test("the AI block: the app does what is asked, takes it back, and is the visito
   // A picked request starts a fresh app.
   await block.getByRole("tab", { name: "Before a trip" }).click();
   await expect(block.getByText("It's yours now.")).toBeHidden();
-  await expect(block.locator('[data-ask="trip"] [data-part=did] li')).toHaveCount(5, { timeout: 25000 });
+  await sped(page, done("trip"));
+  await expect(block.locator('[data-ask="trip"] [data-part=did] li')).toHaveCount(5);
   await expect(card("Flight to Lisbon")).toBeVisible();
 });
 
 test("the AI block stands still with reduced motion until a request is picked", async ({ page }) => {
+  await page.clock.install();
   await page.emulateMedia({ reducedMotion: "reduce" });
   await page.setViewportSize({ width: 1440, height: 900 });
   await page.goto("/");
   const block = page.locator("[data-assistant]");
   await block.locator(".ask").scrollIntoViewIfNeeded();
   await expect(block.locator("iframe.on")).toBeAttached({ timeout: 15000 });
-  await page.waitForTimeout(1500);
+  await page.clock.runFor(10_000);
   await expect(block.locator("[data-part=did] li")).toHaveCount(0);
   await block.getByRole("tab", { name: "Empty your head" }).click();
   await expect(block.locator('[data-ask="head"] [data-part=did] li')).toHaveCount(4, { timeout: 15000 });
 });
 
 test("the AI block sets a goal, opens its page, puts its steps there one by one and then on the calendar; taken back, all of it is gone", async ({ page }) => {
-  test.setTimeout(60_000);
+  await page.clock.install();
   await page.setViewportSize({ width: 1440, height: 900 });
   await page.goto("/");
   const block = page.locator("[data-assistant]");
@@ -1139,11 +1160,14 @@ test("the AI block sets a goal, opens its page, puts its steps there one by one 
   const app = block.frameLocator("iframe.on");
   const goalPage = app.locator('[aria-labelledby="goal-page-title"]');
   // The goal's page stands before its first step.
-  await expect(goalPage.getByRole("heading", { name: "Run 5 km" })).toBeVisible({ timeout: 25000 });
+  await sped(page, goalPage.getByRole("heading", { name: "Run 5 km" }));
   await expect(goalPage.getByText("First easy run")).toHaveCount(0);
-  for (const step of ["First easy run", "Get running shoes", "Second easy run"]) await expect(goalPage.getByText(step)).toBeInViewport({ timeout: 10000 });
+  for (const step of ["First easy run", "Get running shoes", "Second easy run"]) {
+    await sped(page, goalPage.getByText(step));
+    await expect(goalPage.getByText(step)).toBeInViewport();
+  }
   // Then the page closes, and the steps stand on their days.
-  await expect(story.getByRole("button", { name: "Undo that" })).toBeVisible({ timeout: 25000 });
+  await sped(page, story.getByRole("button", { name: "Undo that" }));
   await expect(goalPage).toHaveCount(0);
   for (const step of ["First easy run", "Get running shoes", "Second easy run"]) await expect(app.getByRole("button", { name: new RegExp(`^${step}, `) })).toBeVisible();
   // The goal, three steps and two parts of each.
