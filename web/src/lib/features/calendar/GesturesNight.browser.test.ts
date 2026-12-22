@@ -285,9 +285,11 @@ describe("gestures across the night: the hold's timer", () => {
     // A stand-in for the sidebar's outside zone right of a narrowed calendar (as `GesturesDrop`'s off-calendar tests).
     let box = m.el.parentElement!;
     while (getComputedStyle(box).position !== "fixed") box = box.parentElement!;
+    vi.useRealTimers(); // the calendar settles in its new width by itself
     box.style.width = "1100px";
     await frames(2);
     await m.untilQuiet();
+    stopClock();
     const el = document.createElement("div");
     el.style.cssText = "position:fixed;left:1150px;top:0;width:250px;height:900px";
     document.body.append(el);

@@ -17,6 +17,7 @@ import type { Task } from "../src/lib/sync";
 import { dayBuckets, LONG_BUCKET } from "../src/lib/sync/day-index";
 import { fakeContext, fakeEngine, type FakeEngine } from "./commands-fixtures";
 import { Cell } from "./reactive.svelte";
+import { nextFrame } from "./ribbon-harness";
 import { wireSelection } from "./selection-harness";
 import { list, task } from "./sync-fixtures";
 
@@ -316,12 +317,18 @@ export async function mountCalendar(
       ?.dataset.date;
   };
   /**
-   * Waits until a smooth scroll the calendar asked for has arrived and nothing scrolled for 300 ms since the call or
-   * the last scroll (the ribbon rests 150 ms after a scroll; a smooth scroll may start late under load).
+   * Waits until a smooth scroll the calendar asked for has arrived and nothing scrolled for 300 ms and 12 frames in a
+   * row since the call or the last scroll (the ribbon rests 150 ms after a scroll). By the time alone, a loaded machine
+   * that drew no frame for 300 ms looked still: its scroll's event comes with the next frame.
    */
   const untilQuiet = async () => {
+    const end = performance.now() + 10_000;
     last = Math.max(last, performance.now());
-    await expect.poll(() => arrived() && performance.now() - last >= 300, { timeout: 5000, interval: 50 }).toBe(true);
+    for (let seen = last, still = 0; !(arrived() && still >= 12 && performance.now() - last >= 300); still++) {
+      if (performance.now() > end) throw new Error("the calendar never came to rest");
+      await nextFrame();
+      if (seen !== last) [seen, still] = [last, 0];
+    }
   };
   return {
     el,
