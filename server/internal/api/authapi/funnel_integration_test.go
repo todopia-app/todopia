@@ -16,6 +16,7 @@ func (f *fx) channel(email string) (channel string, campaign *string) {
 }
 
 func TestSignUpTouchFromBody(t *testing.T) {
+	t.Parallel()
 	f := setup(t)
 	resp, body := f.call("POST", "/api/auth/signup", js(map[string]string{"email": "new@example.com", "password": pw}))
 	wantStatus(t, resp, body, 202)
@@ -30,6 +31,7 @@ func TestSignUpTouchFromBody(t *testing.T) {
 }
 
 func TestSignUpWithoutTouchStillWorks(t *testing.T) {
+	t.Parallel()
 	f := setup(t)
 	f.signUp("plain@example.com") // the old body, with no attribution
 	if ch, _ := f.channel("plain@example.com"); ch != "direct" {
@@ -38,6 +40,7 @@ func TestSignUpWithoutTouchStillWorks(t *testing.T) {
 }
 
 func TestOAuthStartKeepsTouchInFlow(t *testing.T) {
+	t.Parallel()
 	f := setup(t)
 	f.fake.Subject, f.fake.Email = "77", "touch@example.com"
 	resp, body := f.call("GET", "/api/auth/oauth/google/start?intent=signin&utm_source=hn&utm_campaign=wave1&code=leak", "")

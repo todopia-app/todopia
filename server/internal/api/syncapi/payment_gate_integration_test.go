@@ -71,6 +71,7 @@ func (f *fx) helloAs(ctx context.Context, version uint32) *websocket.Conn {
 }
 
 func TestPushOldProtocolNoAccessUpgradeRequired(t *testing.T) {
+	t.Parallel()
 	f := newFx(t, 256, nil)
 	f.entitle(time.Now().Add(-time.Hour))
 	ctx := ctxT(t)
@@ -118,6 +119,7 @@ func TestPushOldProtocolNoAccessUpgradeRequired(t *testing.T) {
 }
 
 func TestPushOldProtocolWithAccessAcks(t *testing.T) {
+	t.Parallel()
 	f := newFx(t, 256, nil)
 	f.entitle(time.Now().Add(14 * 24 * time.Hour))
 	ctx := ctxT(t)
@@ -135,6 +137,7 @@ func TestPushOldProtocolWithAccessAcks(t *testing.T) {
 }
 
 func TestHTTPPushOldProtocolNoAccess426(t *testing.T) {
+	t.Parallel()
 	f := newFx(t, 256, nil)
 	f.entitle(time.Now().Add(-time.Hour))
 	path := "/sync/push?ws=" + f.ws.String()

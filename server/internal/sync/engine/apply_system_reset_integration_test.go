@@ -39,6 +39,7 @@ func (e *env) resetFloor() uint64 {
 // ApplySystemReset (ADR 0037): ApplySystem's transaction that sets the reset floor to its last
 // change and, after the commit, resets the subscribers instead of publishing the changes.
 func TestApplySystemReset(t *testing.T) {
+	t.Parallel()
 	e := newEnv(t)
 	var hooked []engine.Change
 	e.eng.OnApply(func(_ context.Context, _ pgx.Tx, chs []engine.Change) error {
@@ -116,6 +117,7 @@ func TestApplySystemReset(t *testing.T) {
 
 // A cursor below the reset floor must re-bootstrap; one at the floor pulls what came after.
 func TestPullBelowResetFloor(t *testing.T) {
+	t.Parallel()
 	e := newEnv(t)
 	inbox := e.inbox()
 	floor, err := e.eng.ApplySystemReset(e.ctx, e.ws, []*pb.Mutation{newTaskMut(uuid.Must(uuid.NewV7()), inbox, "a", "a")})
@@ -138,6 +140,7 @@ func TestPullBelowResetFloor(t *testing.T) {
 // ApplySystemResetFn (ADR 0037): build runs inside the transaction, after the workspace lock,
 // and sees what committed before; its mutations apply with ApplySystemReset's floor and reset.
 func TestApplySystemResetFn(t *testing.T) {
+	t.Parallel()
 	e := newEnv(t)
 	inbox := e.inbox()
 	before := uuid.Must(uuid.NewV7())

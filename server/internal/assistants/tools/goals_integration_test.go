@@ -49,6 +49,7 @@ func checkin(goal, date string, value float64) *pb.Mutation {
 // "I want to open my own online shop, break it into small steps": a goal, then its steps as tasks with subtasks on it;
 // the goal says where it is and how many steps it has, and each change is undone on its own.
 func TestGoalBrokenIntoSteps(t *testing.T) {
+	t.Parallel()
 	e := newEnv(t)
 	a := e.account()
 	cs := e.connect(a.token, "")
@@ -111,6 +112,7 @@ func TestGoalBrokenIntoSteps(t *testing.T) {
 // An undone goal goes to Trash, where get_trash shows it and restore_from_trash brings it back; the person's own task on
 // it stays where it is.
 func TestUndoGoalCreation(t *testing.T) {
+	t.Parallel()
 	e := newEnv(t)
 	a := e.account()
 	cs := e.connect(a.token, "")
@@ -151,6 +153,7 @@ func TestUndoGoalCreation(t *testing.T) {
 
 // A change of a goal writes only what changes, and its undo puts back only what the person has not changed since.
 func TestManageGoalsUpdate(t *testing.T) {
+	t.Parallel()
 	e := newEnv(t)
 	a := e.account()
 	cs := e.connect(a.token, "")
@@ -193,6 +196,7 @@ func TestManageGoalsUpdate(t *testing.T) {
 
 // What manage_goals and a task's goal refuse, in words that name the item; nothing is written.
 func TestGoalRefusals(t *testing.T) {
+	t.Parallel()
 	e := newEnv(t)
 	a, b := e.account(), e.account()
 	cs := e.connect(a.token, "")
@@ -233,6 +237,7 @@ func TestGoalRefusals(t *testing.T) {
 
 // update_tasks puts an existing task on a goal and takes it off again; each is undone.
 func TestUpdateTaskGoal(t *testing.T) {
+	t.Parallel()
 	e := newEnv(t)
 	a := e.account()
 	cs := e.connect(a.token, "")

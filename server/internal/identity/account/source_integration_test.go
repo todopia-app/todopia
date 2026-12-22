@@ -41,6 +41,7 @@ func (e *env) signUpWithSource(t *testing.T, email, source string) account.Resul
 }
 
 func TestSignUpStoresSource(t *testing.T) {
+	t.Parallel()
 	e := setup(t)
 	r := e.signUpWithSource(t, "ada@example.com", "a friend")
 	if s, ok := e.source(t, r.Me.UserID); !ok || s != "a friend" {
@@ -54,6 +55,7 @@ func TestSignUpStoresSource(t *testing.T) {
 }
 
 func TestOAuthSignUpStoresSource(t *testing.T) {
+	t.Parallel()
 	e := setup(t)
 	r, err := e.svc.OAuthSignIn(e.ctx, "google", claims("g-1", "ada@example.com"), attribution.Touch{}, account.WithSource("Hacker News"))
 	if err != nil {
@@ -73,6 +75,7 @@ func TestOAuthSignUpStoresSource(t *testing.T) {
 }
 
 func TestSourceTrimmedAndCapped(t *testing.T) {
+	t.Parallel()
 	e := setup(t)
 	cases := []struct {
 		name, in, want string
@@ -100,6 +103,7 @@ func TestSourceTrimmedAndCapped(t *testing.T) {
 }
 
 func TestExistingAccountSourceUnchanged(t *testing.T) {
+	t.Parallel()
 	e := setup(t)
 	first, err := e.svc.OAuthSignIn(e.ctx, "google", claims("g-1", "ada@example.com"), attribution.Touch{}, account.WithSource("first"))
 	if err != nil {

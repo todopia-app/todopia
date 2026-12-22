@@ -345,6 +345,7 @@ func (e *env) upload(id uuid.UUID, original []byte, previewMime string, preview 
 
 // A12: two URLs signing the type and the length; a PUT of the exact bytes succeeds, one byte more fails.
 func TestPresign(t *testing.T) {
+	t.Parallel()
 	e := newEnv(t, nil, false)
 	original := bytes.Repeat([]byte("o"), 1000)
 	id := e.att(image, "image/png", "shot.png", len(original))
@@ -388,6 +389,7 @@ func TestPresign(t *testing.T) {
 }
 
 func TestPresignRefusals(t *testing.T) {
+	t.Parallel()
 	e := newEnv(t, nil, false)
 	id := e.att(image, "image/png", "shot.png", 10)
 	for name, body := range map[string]string{
@@ -440,6 +442,7 @@ func TestPresignRefusals(t *testing.T) {
 // A11: complete HEADs both objects; missing or wrong size → 409; then ready with the preview fields and
 // the dimensions, as a change every client sees; twice → 200.
 func TestComplete(t *testing.T) {
+	t.Parallel()
 	e := newEnv(t, nil, false)
 	original, preview := bytes.Repeat([]byte("o"), 1000), bytes.Repeat([]byte("p"), 120)
 	id := e.att(image, "image/png", "shot.png", len(original))
@@ -517,6 +520,7 @@ func (h *headHook) Head(ctx context.Context, key string) (int64, error) {
 // The task is deleted forever while its upload is between the PUT and complete (final review, M4): the row
 // is gone when complete applies, so it answers 404 not_found, and the client drops the bytes it kept.
 func TestCompleteRowPurgedMidway(t *testing.T) {
+	t.Parallel()
 	c := blobtest.Start(t)
 	s, err := blob.New(context.Background(), c)
 	if err != nil {
@@ -545,6 +549,7 @@ func keys(ws, id uuid.UUID) (original, preview, prefix string) {
 // A14: the original as its own preview (preview_mime = the original's mime, no preview object) is
 // ready with preview_bytes 0, and the preview URL streams the original.
 func TestCompleteOriginalAsPreview(t *testing.T) {
+	t.Parallel()
 	e := newEnv(t, nil, false)
 	original := []byte("\x89PNG small screenshot")
 	id := e.att(image, "image/png", "small.png", len(original))
@@ -583,6 +588,7 @@ func TestCompleteOriginalAsPreview(t *testing.T) {
 
 // A HEAD that fails for another reason than a missing object is 503 unavailable, logged.
 func TestCompleteStoreDown(t *testing.T) {
+	t.Parallel()
 	e := newEnv(t, &blob.Config{Endpoint: "http://127.0.0.1:1", Region: "us-east-1", Bucket: "b", AccessKeyID: "k", SecretAccessKey: "s"}, false)
 	id := e.att(image, "image/png", "shot.png", 10)
 	wantError(t, e.post("/api/attachments/"+id.String()+"/complete", `{"preview_mime":"","width":0,"height":0}`), 503, "unavailable")
@@ -593,6 +599,7 @@ func TestCompleteStoreDown(t *testing.T) {
 
 // A15: the preview's exact headers; 404 no-store while pending or without a preview.
 func TestPreview(t *testing.T) {
+	t.Parallel()
 	e := newEnv(t, nil, false)
 	original, preview := bytes.Repeat([]byte("o"), 1000), []byte("RIFF....WEBPpreview")
 	id := e.att(image, "image/png", "shot.png", len(original))
@@ -635,6 +642,7 @@ func TestPreview(t *testing.T) {
 
 // A16: a 302 to a 5-minute presigned GET with the row's type and the disposition; no-store.
 func TestOriginal(t *testing.T) {
+	t.Parallel()
 	e := newEnv(t, nil, false)
 	pdf := []byte("%PDF-1.7 tiny")
 	name := `résumé "final" [1](x).pdf`
@@ -676,6 +684,7 @@ func TestOriginal(t *testing.T) {
 
 // Every route answers 404 for another user's attachment (never 403), and a write from another origin 403.
 func TestIsolationAndOrigin(t *testing.T) {
+	t.Parallel()
 	e := newEnv(t, nil, false)
 	original, preview := bytes.Repeat([]byte("o"), 100), bytes.Repeat([]byte("p"), 10)
 	id := e.att(image, "image/png", "shot.png", len(original))
@@ -727,6 +736,7 @@ func TestIsolationAndOrigin(t *testing.T) {
 
 // A36: presign 1 000 per hour with bursts of at most 200 (refilled over a minute), per user.
 func TestRateLimit(t *testing.T) {
+	t.Parallel()
 	e := newEnv(t, nil, false)
 	missing := "/api/attachments/" + uuid.Must(uuid.NewV7()).String() + "/presign"
 	call := func() *httptest.ResponseRecorder { return e.post(missing, `{"preview":null}`) }
@@ -776,6 +786,7 @@ func TestRateLimit(t *testing.T) {
 
 // A38: usage is the A6 sum (referenced, or never referenced and fresh; size plus preview) and the quota.
 func TestUsage(t *testing.T) {
+	t.Parallel()
 	e := newEnv(t, nil, false)
 	usage := func() (used, quota int64) {
 		t.Helper()
@@ -818,6 +829,7 @@ func TestUsage(t *testing.T) {
 
 // A35: without a store every route answers 503 attachments_off (after the session check).
 func TestAttachmentsOff(t *testing.T) {
+	t.Parallel()
 	e := newEnv(t, nil, true)
 	id := uuid.Must(uuid.NewV7()).String()
 	for _, c := range []struct{ m, p string }{
@@ -845,6 +857,7 @@ func (e *env) setAccessUntil(until *time.Time) {
 // Without access (billing spec §5.3) an upload's presign answers 402 payment_required (an attachment made before the
 // trial ended cannot start uploading); reads such as the usage stay open; the payment brings the presign back.
 func TestPresignNoAccess402(t *testing.T) {
+	t.Parallel()
 	e := newEnv(t, nil, false)
 	id := e.att(pb.AttachmentKind_ATTACHMENT_KIND_FILE, "application/pdf", "a.pdf", 10)
 	ended := e.clk.now() // access ends at access_until itself

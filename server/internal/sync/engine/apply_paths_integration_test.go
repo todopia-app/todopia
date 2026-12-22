@@ -19,6 +19,7 @@ import (
 // A DELETE writes its row, then cascades into the subtree; a poison error in the cascade's write
 // rolls back the already written row too.
 func TestPoisonInACascadeUndoesTheRowItself(t *testing.T) {
+	t.Parallel()
 	e := newEnv(t)
 	inbox := e.inbox()
 	parent, child := uuid.New(), uuid.New()
@@ -49,6 +50,7 @@ func TestPoisonInACascadeUndoesTheRowItself(t *testing.T) {
 // A batch PURGE opens its savepoint before it reads the batch (the purge set may unlink
 // attachments first); a poison error in its bulk deletes purges nothing.
 func TestPoisonInABatchPurgePurgesNothing(t *testing.T) {
+	t.Parallel()
 	e := newEnv(t)
 	l, t1, t2 := uuid.New(), uuid.New(), uuid.New()
 	e.applyAll(newListMut(l, "L", "a2"), newTaskMut(t1, l, "one", "a1"), newTaskMut(t2, l, "two", "a2"))
@@ -77,6 +79,7 @@ func TestPoisonInABatchPurgePurgesNothing(t *testing.T) {
 // The last mutation's batch carries the workspace's last_sync_id; when that mutation is
 // rejected by a poison error, the counter still ends at the push's last change.
 func TestAPoisonedLastMutationKeepsLastSyncID(t *testing.T) {
+	t.Parallel()
 	e := newEnv(t)
 	e.sql(`ALTER TABLE list ADD CONSTRAINT no_poison CHECK (name <> 'poison')`)
 	before := e.lastSync()
@@ -97,6 +100,7 @@ func TestAPoisonedLastMutationKeepsLastSyncID(t *testing.T) {
 // included task through any chain of old done and trashed tasks, and no old done task that only
 // old done tasks hang under.
 func TestBootstrapAncestorChains(t *testing.T) {
+	t.Parallel()
 	e := newEnv(t)
 	inbox := e.inbox()
 	now := e.clk.now()

@@ -21,6 +21,7 @@ func (a *activations) Activated(_ context.Context, user uuid.UUID) error {
 }
 
 func TestImportActivates(t *testing.T) {
+	t.Parallel()
 	cases := []struct {
 		name string
 		sum  plan.Summary

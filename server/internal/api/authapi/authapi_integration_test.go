@@ -386,6 +386,7 @@ func (f *fx) bootstrap(c *http.Cookie, ws string) (reply, *pb.Snapshot) {
 }
 
 func TestSignUpVerifyMeAndBootstrap(t *testing.T) {
+	t.Parallel()
 	f := setup(t)
 	resp, body := f.call("POST", "/api/auth/signup", js(map[string]string{"email": "New@Example.com", "password": pw}))
 	wantStatus(t, resp, body, 202)
@@ -443,6 +444,7 @@ func TestSignUpVerifyMeAndBootstrap(t *testing.T) {
 }
 
 func TestErrorCodes(t *testing.T) {
+	t.Parallel()
 	f := setup(t)
 	c, _ := f.signUp("a@example.com")
 	for i, tc := range []struct {
@@ -491,6 +493,7 @@ func TestErrorCodes(t *testing.T) {
 }
 
 func TestOriginRequiredOnNonGET(t *testing.T) {
+	t.Parallel()
 	f := setup(t)
 	c, _ := f.signUp("o@example.com")
 	for _, tc := range []struct{ method, path, body string }{
@@ -516,6 +519,7 @@ func TestOriginRequiredOnNonGET(t *testing.T) {
 
 // Ruling R3: the 11th sign-in from one IP within a minute is refused, whatever the email.
 func TestSignInPerIPLimit(t *testing.T) {
+	t.Parallel()
 	f := setup(t)
 	signIn := func(ip string, i int) (reply, []byte) {
 		r := f.req("POST", "/api/auth/signin", js(map[string]string{"email": "u" + strconv.Itoa(i) + "@example.com", "password": pw}))
@@ -550,6 +554,7 @@ func TestSignInPerIPLimit(t *testing.T) {
 }
 
 func TestUnmatchedAuthRoutesAnswerJSON(t *testing.T) {
+	t.Parallel()
 	f := setup(t)
 	for _, tc := range []struct{ method, path, allow string }{
 		{"POST", "/api/auth/me", "GET, HEAD"},
@@ -576,6 +581,7 @@ func TestUnmatchedAuthRoutesAnswerJSON(t *testing.T) {
 }
 
 func TestRequestAndVerifyPerIPLimits(t *testing.T) {
+	t.Parallel()
 	f := setup(t)
 	from := func(r *http.Request, ip string) *http.Request {
 		r.Header.Set("X-Forwarded-For", ip)
@@ -601,6 +607,7 @@ func TestRequestAndVerifyPerIPLimits(t *testing.T) {
 }
 
 func TestPerEmailLimitIsRateLimited(t *testing.T) {
+	t.Parallel()
 	f := setup(t)
 	resp, body := f.call("POST", "/api/auth/reset", js(map[string]string{"email": "e@example.com"}))
 	wantStatus(t, resp, body, 202)
@@ -631,6 +638,7 @@ func (f *fx) wrongCode(email, purpose string) string {
 // A wrong-code verify answers the same for a free and a taken email (sign-up) and for a known
 // and an unknown one (reset): it must not tell whether an account exists (final review item 1).
 func TestCodeVerifyDoesNotRevealAccount(t *testing.T) {
+	t.Parallel()
 	f := setup(t)
 	f.signUp("ada@example.com")
 	type answer struct {
@@ -672,6 +680,7 @@ func TestCodeVerifyDoesNotRevealAccount(t *testing.T) {
 
 // TestMeCalendars: Me names the calendar services the server has, an empty list without any (ADR 0084).
 func TestMeCalendars(t *testing.T) {
+	t.Parallel()
 	for _, want := range [][]string{{"google", "link"}, {}} {
 		f := setupWith(t, func(d *authapi.Deps) { d.Calendars = want })
 		c, _ := f.signUp("calendars@example.com")
@@ -687,6 +696,7 @@ func TestMeCalendars(t *testing.T) {
 // no entitlement row), the paid quota with a paid plan, or the per-user override above both (M5d A35,
 // A6, billing spec §5.3).
 func TestMeAttachments(t *testing.T) {
+	t.Parallel()
 	f := setupWith(t, func(d *authapi.Deps) { d.Attachments, d.StorageQuota, d.StoragePaidQuota = true, 1<<30, 3<<30 })
 	c, _ := f.signUp("quota@example.com")
 	resp, body := f.call("GET", "/api/auth/me", "", c)
@@ -726,6 +736,7 @@ func TestMeAttachments(t *testing.T) {
 }
 
 func TestSignOutClearsCookie(t *testing.T) {
+	t.Parallel()
 	f := setup(t)
 	c, _ := f.signUp("out@example.com")
 	resp, body := f.call("POST", "/api/auth/signout", "", c)
@@ -745,6 +756,7 @@ func TestSignOutClearsCookie(t *testing.T) {
 }
 
 func TestSignOutAllAndPasswordChange(t *testing.T) {
+	t.Parallel()
 	f := setup(t)
 	a, _ := f.signUp("all@example.com")
 	signIn := func(p string) *http.Cookie {
@@ -778,6 +790,7 @@ func TestSignOutAllAndPasswordChange(t *testing.T) {
 }
 
 func TestResetByCode(t *testing.T) {
+	t.Parallel()
 	f := setup(t)
 	old, _ := f.signUp("reset@example.com")
 	resp, body := f.call("POST", "/api/auth/reset", js(map[string]string{"email": "reset@example.com"}))
@@ -797,6 +810,7 @@ func TestResetByCode(t *testing.T) {
 }
 
 func TestDeleteAccount(t *testing.T) {
+	t.Parallel()
 	f := setup(t)
 	c, me := f.signUp("del@example.com")
 	other, otherMe := f.signUp("keep@example.com")
@@ -830,6 +844,7 @@ func TestDeleteAccount(t *testing.T) {
 // by ConfirmDelete wakes up to a vanished workspace. It must end with a clean 404 (no 500, no
 // ERROR log) and write nothing.
 func TestDeleteWhilePushWaitsOnWorkspaceLock(t *testing.T) {
+	t.Parallel()
 	f := setup(t)
 	c, me := f.signUp("race@example.com")
 	resp, body := f.call("POST", "/api/auth/delete", "", c)
@@ -929,6 +944,7 @@ func waitFor(t *testing.T, what string, cond func() bool) {
 }
 
 func TestProvidersListsOnlyConfigured(t *testing.T) {
+	t.Parallel()
 	f := setup(t)
 	resp, body := f.call("GET", "/api/auth/providers", "")
 	wantStatus(t, resp, body, 200)
@@ -1019,6 +1035,7 @@ func (f *fx) callback(path string, cookies ...*http.Cookie) (string, reply) {
 }
 
 func TestOAuthSignInCreatesAccount(t *testing.T) {
+	t.Parallel()
 	for _, provider := range []string{"google", "github"} {
 		t.Run(provider, func(t *testing.T) {
 			f := setup(t)
@@ -1045,6 +1062,7 @@ func TestOAuthSignInCreatesAccount(t *testing.T) {
 }
 
 func TestOAuthCallbackFailures(t *testing.T) {
+	t.Parallel()
 	f := setup(t)
 	signin := "/app/signin?error="
 
@@ -1112,6 +1130,7 @@ func TestOAuthCallbackFailures(t *testing.T) {
 }
 
 func TestOAuthLink(t *testing.T) {
+	t.Parallel()
 	f := setup(t)
 	a, aMe := f.signUp("link@example.com")
 	b, _ := f.signUp("other@example.com")
@@ -1163,6 +1182,7 @@ func TestOAuthLink(t *testing.T) {
 }
 
 func TestUnlinkLastMethod(t *testing.T) {
+	t.Parallel()
 	f := setup(t)
 	f.fake.Subject, f.fake.Email = "5150", "only@example.com"
 	loc, oc, _ := f.start("google", "signin")
@@ -1213,6 +1233,7 @@ func (f *fx) signupSource(email string) (s string, set bool) {
 }
 
 func TestEmailSignUpVerifyStoresSource(t *testing.T) {
+	t.Parallel()
 	f := setup(t)
 	resp, body := f.call("POST", "/api/auth/signup", js(map[string]string{"email": "src@example.com", "password": pw}))
 	wantStatus(t, resp, body, 202)
@@ -1225,6 +1246,7 @@ func TestEmailSignUpVerifyStoresSource(t *testing.T) {
 }
 
 func TestOAuthSourceStoredAtSignUp(t *testing.T) {
+	t.Parallel()
 	f := setup(t)
 	f.fake.Subject, f.fake.Email = "77", "oauthsrc@example.com"
 	loc, oc := f.startQuery("google", "&source="+url.QueryEscape("  Hacker News "))
@@ -1248,6 +1270,7 @@ func TestOAuthSourceStoredAtSignUp(t *testing.T) {
 }
 
 func TestOAuthPlanRoundTrip(t *testing.T) {
+	t.Parallel()
 	for _, plan := range []string{"lifetime", "year-pass", "pro-yearly", "pro-monthly", "pro"} {
 		t.Run(plan, func(t *testing.T) {
 			f := setup(t)
@@ -1278,6 +1301,7 @@ func TestOAuthPlanRoundTrip(t *testing.T) {
 // flow's allow-listed plan, so the landing's choice survives a retry (billing spec §5.5); an
 // unknown plan, even one edited into the cookie, never reaches the redirect.
 func TestOAuthFailureKeepsPlan(t *testing.T) {
+	t.Parallel()
 	f := setup(t)
 	_, oc := f.startQuery("github", "&plan=lifetime")
 	state := rawOAuthCookie(t, oc)["s"]
@@ -1314,6 +1338,7 @@ func TestOAuthFailureKeepsPlan(t *testing.T) {
 }
 
 func TestOAuthSourceInvalidBytesDoNotBreakSignUp(t *testing.T) {
+	t.Parallel()
 	f := setup(t)
 	f.fake.Subject, f.fake.Email = "91", "bytes@example.com"
 	loc, oc := f.startQuery("google", "&source=a%ffb%00c")

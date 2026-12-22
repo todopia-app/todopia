@@ -36,6 +36,7 @@ func entUpdate(user uuid.UUID, e *pb.Entitlement, paths ...string) *pb.Mutation 
 }
 
 func TestEntitlementClientWriteForbidden(t *testing.T) {
+	t.Parallel()
 	e := newEnv(t)
 	until := e.clk.now().Add(14 * 24 * time.Hour)
 	wantReject(t, e.apply(entCreate(e.user, pb.Plan_PLAN_LIFETIME, nil))[0], pb.RejectCode_REJECT_CODE_FORBIDDEN)
@@ -66,6 +67,7 @@ func TestEntitlementClientWriteForbidden(t *testing.T) {
 }
 
 func TestEntitlementSystemWriteInSnapshotAndDelta(t *testing.T) {
+	t.Parallel()
 	e := newEnv(t)
 	until := e.clk.now().Add(14 * 24 * time.Hour)
 	if err := e.system(entCreate(e.user, pb.Plan_PLAN_TRIAL, &until)); err != nil {
@@ -111,6 +113,7 @@ func TestEntitlementSystemWriteInSnapshotAndDelta(t *testing.T) {
 // The server's own mistakes are rejects, not constraint errors: an id that is not the user's, a second row for the
 // account (in its workspace or another), a row without a plan.
 func TestEntitlementOnePerWorkspace(t *testing.T) {
+	t.Parallel()
 	e := newEnv(t)
 	m := entCreate(e.user, pb.Plan_PLAN_UNLIMITED, nil)
 	m.Id = uuid.NewString()

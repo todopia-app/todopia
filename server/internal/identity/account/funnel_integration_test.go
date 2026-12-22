@@ -18,6 +18,7 @@ func (e *env) signupRow(t *testing.T, email string) (channel string, campaign *s
 }
 
 func TestVerifySignUpStoresTouch(t *testing.T) {
+	t.Parallel()
 	e := setup(t)
 	if err := e.svc.SignUp(e.ctx, "ada@example.com", pw); err != nil {
 		t.Fatal(err)
@@ -40,6 +41,7 @@ func TestVerifySignUpStoresTouch(t *testing.T) {
 }
 
 func TestSignUpWithoutTouchIsDirect(t *testing.T) {
+	t.Parallel()
 	e := setup(t)
 	e.signUp(t, "ada@example.com")
 	if ch, camp := e.signupRow(t, "ada@example.com"); ch != "direct" || camp != nil {
@@ -48,6 +50,7 @@ func TestSignUpWithoutTouchIsDirect(t *testing.T) {
 }
 
 func TestOAuthSignInCreatedFlag(t *testing.T) {
+	t.Parallel()
 	e := setup(t)
 	first, err := e.svc.OAuthSignIn(e.ctx, "google", claims("g-1", "ada@example.com"), attribution.Touch{Ref: "news.ycombinator.com"})
 	if err != nil {
@@ -69,6 +72,7 @@ func TestOAuthSignInCreatedFlag(t *testing.T) {
 }
 
 func TestOAuthHandoffStoresTouch(t *testing.T) {
+	t.Parallel()
 	e := setup(t)
 	if _, err := e.svc.OAuthHandoff(e.ctx, "google", claims("g-1", "ada@example.com"), pkceChallenge(), attribution.Touch{Source: "x"}); err != nil {
 		t.Fatal(err)
@@ -79,6 +83,7 @@ func TestOAuthHandoffStoresTouch(t *testing.T) {
 }
 
 func TestExistingAccountKeepsChannel(t *testing.T) {
+	t.Parallel()
 	e := setup(t)
 	e.signUp(t, "ada@example.com")
 	// A later OAuth sign-in through a campaign link links Google to the existing account.

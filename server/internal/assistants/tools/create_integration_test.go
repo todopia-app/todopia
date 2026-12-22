@@ -128,6 +128,7 @@ func titlesOf(ts []taskAnswer) []string {
 // (user_settings.default_duration_min), and an undated one; times are local in the resolved zone (the grant's here),
 // stored as instants with that zone.
 func TestCreateTasksScheduledAndUnscheduled(t *testing.T) {
+	t.Parallel()
 	e := newEnv(t)
 	a := e.account()
 	e.settings(a, &pb.UserSettings{DefaultDurationMin: 45}, "default_duration_min")
@@ -184,6 +185,7 @@ func TestCreateTasksScheduledAndUnscheduled(t *testing.T) {
 // New tasks go after every task of their list (the web's endSortKey: done, trashed and subtask rows included) and a
 // subtask after its parent's subtasks, in the call's order: the call's earlier tasks count, so two never share a key.
 func TestCreateTasksOrderAtEnd(t *testing.T) {
+	t.Parallel()
 	e := newEnv(t)
 	a := e.account()
 	work, plan, gone := uuid.New(), uuid.New(), uuid.New()
@@ -241,6 +243,7 @@ func TestCreateTasksOrderAtEnd(t *testing.T) {
 // A task names its parent by the ref of a task earlier in the call, or by an existing task's id; a subtask is in its
 // parent's list.
 func TestCreateTasksSubtaskByRef(t *testing.T) {
+	t.Parallel()
 	e := newEnv(t)
 	a := e.account()
 	home, hotel := uuid.New(), uuid.New()
@@ -279,6 +282,7 @@ func TestCreateTasksSubtaskByRef(t *testing.T) {
 // reopenUnder): to do, or into the backlog (its date cleared) under a backlog task, where the new subtask is backlog
 // too. A note reopens nothing. Two subtasks under one parent reopen it once.
 func TestCreateTasksReopensClosedParent(t *testing.T) {
+	t.Parallel()
 	e := newEnv(t)
 	a := e.account()
 	plan, someday, step := uuid.New(), uuid.New(), uuid.New()
@@ -328,6 +332,7 @@ func TestCreateTasksReopensClosedParent(t *testing.T) {
 // once per call with the hue after the newest tag's and the key after every tag's (Trash included); links take
 // tasktag.LinkID.
 func TestCreateTasksTagsByName(t *testing.T) {
+	t.Parallel()
 	e := newEnv(t)
 	a := e.account()
 	errand, gone := uuid.New(), uuid.New()
@@ -377,6 +382,7 @@ func TestCreateTasksTagsByName(t *testing.T) {
 
 // A list is named by its id or its name in any case; a name two lists share is refused, naming the task.
 func TestCreateTasksListByIdOrName(t *testing.T) {
+	t.Parallel()
 	e := newEnv(t)
 	a := e.account()
 	work, home1, home2 := uuid.New(), uuid.New(), uuid.New()
@@ -399,6 +405,7 @@ func TestCreateTasksListByIdOrName(t *testing.T) {
 // Without reminders a dated task takes the person's default reminders of its kind, as the web's createTask with
 // reminderDefaults; [] means none; given ones are kept in the planner's order.
 func TestCreateTasksDefaultReminders(t *testing.T) {
+	t.Parallel()
 	e := newEnv(t)
 	a := e.account()
 	e.settings(a, &pb.UserSettings{
@@ -424,6 +431,7 @@ func TestCreateTasksDefaultReminders(t *testing.T) {
 // Bad input is refused before the push with one plain sentence naming the item: nothing is applied, no action is
 // recorded and no change is logged, even for the call's valid tasks.
 func TestCreateTasksRefusesBadInputBeforePush(t *testing.T) {
+	t.Parallel()
 	e := newEnv(t)
 	a, b := e.account(), e.account()
 	theirs := uuid.New()
@@ -522,6 +530,7 @@ func TestCreateTasksRefusesBadInputBeforePush(t *testing.T) {
 // undated repeating one (it starts today), is refused with the city question; an all-day one is written and answered in
 // UTC with the zone note. A zone the call passes is used, and the timed task it writes is the next call's zone.
 func TestCreateTasksNeedsZone(t *testing.T) {
+	t.Parallel()
 	e := newEnv(t)
 	a := e.account()
 	e.setCaller(a, func(c *tools.Caller) { c.Zone = "" })
@@ -553,6 +562,7 @@ func TestCreateTasksNeedsZone(t *testing.T) {
 // A wall time a spring-forward gap skips (02:30 on 14 March 2027 in New York) resolves as the web's scheduleFields
 // writes it (atWallTime, Temporal's "compatible"): forward by the gap, 03:30 EDT, not time.Date's 01:30 EST.
 func TestCreateTasksNonexistentWallTime(t *testing.T) {
+	t.Parallel()
 	e := newEnv(t)
 	a := e.account()
 	out := e.create(e.connect(a.token, ""), []map[string]any{
@@ -573,6 +583,7 @@ func TestCreateTasksNonexistentWallTime(t *testing.T) {
 // An account without access (its trial over) gets the plan message and nothing is written; with billing off (no
 // entitlement row: self-host) writes work.
 func TestCreateTasksPaymentRequired(t *testing.T) {
+	t.Parallel()
 	e := newEnv(t)
 	a, b := e.account(), e.account()
 	until := e.clk.now().Add(-time.Hour)
@@ -600,6 +611,7 @@ func TestCreateTasksPaymentRequired(t *testing.T) {
 // One call is one push and one action: its tool, client, grant and steps; the summary is the assistant's when it gives
 // one (one line of plain text), else the server's count.
 func TestCreateTasksRecordsOneAction(t *testing.T) {
+	t.Parallel()
 	e := newEnv(t)
 	a := e.account()
 	cs := e.connect(a.token, "")
@@ -644,6 +656,7 @@ func TestCreateTasksRecordsOneAction(t *testing.T) {
 
 // A write reaches the person's open apps at once: a hub subscriber of the workspace gets the push's delta.
 func TestCreateTasksReachesOpenClients(t *testing.T) {
+	t.Parallel()
 	e := newEnv(t)
 	a := e.account()
 	sub, unsub := e.hub.Subscribe(a.ws)
@@ -661,6 +674,7 @@ func TestCreateTasksReachesOpenClients(t *testing.T) {
 
 // A grant without tasks:write writes nothing: every write tool answers the view-only sentence, reads still work.
 func TestViewOnlyGrantCannotWrite(t *testing.T) {
+	t.Parallel()
 	e := newEnv(t)
 	a := e.account()
 	e.setCaller(a, func(c *tools.Caller) { c.Write = false })
@@ -679,6 +693,7 @@ func TestViewOnlyGrantCannotWrite(t *testing.T) {
 // Writes are limited per account (assistants.write, 30 a minute) besides the call limit: the 31st write answers the
 // wait and writes nothing, while reads go on; the bucket refills.
 func TestWritesRateLimited(t *testing.T) {
+	t.Parallel()
 	e := newEnv(t)
 	a := e.account()
 	cs := e.connect(a.token, "")
@@ -701,6 +716,7 @@ func TestWritesRateLimited(t *testing.T) {
 // The log of a write carries the tool, the account and the outcome: never a title, a description, a list, a tag or the
 // token, nor the refusal that quotes a title.
 func TestLogsCarryNoTaskText(t *testing.T) {
+	t.Parallel()
 	e := newEnv(t)
 	a := e.account()
 	hidden := uuid.New()
@@ -739,6 +755,7 @@ func TestLogsCarryNoTaskText(t *testing.T) {
 // A repeat rule is written with its mode; the start snaps to the rule's first date on or after it (the web's
 // setRepeat), and an undated repeating task starts today in the person's zone.
 func TestCreateTasksRepeat(t *testing.T) {
+	t.Parallel()
 	e := newEnv(t)
 	a := e.account()
 	out := e.create(e.connect(a.token, ""), []map[string]any{
@@ -768,6 +785,7 @@ func TestCreateTasksRepeat(t *testing.T) {
 // A task create_tasks puts in a list with a goal takes the goal (ADR 0076): the list's own or its parent list's; a
 // subtask too (it is in its parent's list); a list whose goal is in Trash links nothing.
 func TestCreateTasksTakeTheListGoal(t *testing.T) {
+	t.Parallel()
 	e := newEnv(t)
 	a := e.account()
 	goal, old, launch, sub, quiet := uuid.New(), uuid.New(), uuid.New(), uuid.New(), uuid.New()

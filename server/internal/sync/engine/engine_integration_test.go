@@ -175,6 +175,7 @@ func (e *env) changes(since uint64) []*pb.Change {
 }
 
 func TestCreatePersonalWorkspace(t *testing.T) {
+	t.Parallel()
 	e := newEnv(t)
 	ch := e.changes(0)
 	if len(ch) != 2 || ch[0].SyncId != 1 || ch[0].Op != pb.Op_OP_CREATE || ch[0].GetList().GetKind() != pb.ListKind_LIST_KIND_INBOX {
@@ -206,6 +207,7 @@ func TestCreatePersonalWorkspace(t *testing.T) {
 }
 
 func TestCreatePersonalWorkspaceTxRolledBack(t *testing.T) {
+	t.Parallel()
 	e := newEnv(t)
 	u := newUser(t, e.qs)
 	tx, err := e.pool.Begin(e.ctx)
@@ -232,6 +234,7 @@ func TestCreatePersonalWorkspaceTxRolledBack(t *testing.T) {
 }
 
 func TestApplyCreateUpdate(t *testing.T) {
+	t.Parallel()
 	e := newEnv(t)
 	id := uuid.New()
 	create := newListMut(id, "Work", "a2")
@@ -267,6 +270,7 @@ func TestApplyCreateUpdate(t *testing.T) {
 }
 
 func TestApplyGaplessConcurrent(t *testing.T) {
+	t.Parallel()
 	e := newEnv(t)
 	var wg sync.WaitGroup
 	var mu sync.Mutex
@@ -339,6 +343,7 @@ func TestApplyGaplessConcurrent(t *testing.T) {
 }
 
 func TestApplyDedupe(t *testing.T) {
+	t.Parallel()
 	e := newEnv(t)
 	m := newListMut(uuid.New(), "A", "a2")
 	r1 := e.apply(m)[0]
@@ -365,6 +370,7 @@ func TestApplyDedupe(t *testing.T) {
 }
 
 func TestApplyRejectDoesNotAbortBatch(t *testing.T) {
+	t.Parallel()
 	e := newEnv(t)
 	res := e.apply(newListMut(uuid.New(), "A", "a2"), newListMut(uuid.New(), "", "a3"), newListMut(uuid.New(), "C", "a4"))
 	s1 := ackID(t, res[0])
@@ -375,6 +381,7 @@ func TestApplyRejectDoesNotAbortBatch(t *testing.T) {
 }
 
 func TestEnvelopeValidation(t *testing.T) {
+	t.Parallel()
 	e := newEnv(t)
 	good := newListMut(uuid.New(), "A", "a2")
 	mk := func(f func(m *pb.Mutation)) *pb.Mutation {
@@ -417,6 +424,7 @@ func TestEnvelopeValidation(t *testing.T) {
 }
 
 func TestUnknownRowNotFound(t *testing.T) {
+	t.Parallel()
 	e := newEnv(t)
 	upd := &pb.Mutation{ClientMutId: uuid.NewString(), Entity: pb.EntityKind_ENTITY_KIND_LIST, Id: uuid.NewString(), Op: pb.Op_OP_UPDATE,
 		Mask: mask("name"), Patch: &pb.Mutation_List{List: &pb.List{Name: "x"}}}
@@ -425,6 +433,7 @@ func TestUnknownRowNotFound(t *testing.T) {
 }
 
 func TestDeleteRestoreBatch(t *testing.T) {
+	t.Parallel()
 	e := newEnv(t)
 	root, child, t1, t2 := uuid.New(), uuid.New(), uuid.New(), uuid.New()
 	childMut := newListMut(child, "child", "a2")
@@ -490,6 +499,7 @@ func TestDeleteRestoreBatch(t *testing.T) {
 }
 
 func TestPurgeHasChildren(t *testing.T) {
+	t.Parallel()
 	e := newEnv(t)
 	l, tk := uuid.New(), uuid.New()
 	e.apply(newListMut(l, "l", "a2"), newTaskMut(tk, l, "t", "a2"))
@@ -510,6 +520,7 @@ func TestPurgeHasChildren(t *testing.T) {
 }
 
 func TestCreateUnderTrashed(t *testing.T) {
+	t.Parallel()
 	e := newEnv(t)
 	l := uuid.New()
 	e.apply(newListMut(l, "l", "a2"))
@@ -518,6 +529,7 @@ func TestCreateUnderTrashed(t *testing.T) {
 }
 
 func TestForbidden(t *testing.T) {
+	t.Parallel()
 	e := newEnv(t)
 	other := newUser(t, e.qs)
 	m1, m2 := newListMut(uuid.New(), "A", "a2"), newListMut(uuid.New(), "B", "a3")
@@ -541,6 +553,7 @@ func TestForbidden(t *testing.T) {
 }
 
 func TestBootstrapWindow(t *testing.T) {
+	t.Parallel()
 	e := newEnv(t)
 	inbox := e.inbox()
 	now := e.clk.now()
@@ -606,6 +619,7 @@ func (e *env) bulkChanges(n int) {
 }
 
 func TestPullPaging(t *testing.T) {
+	t.Parallel()
 	e := newEnv(t)
 	e.bulkChanges(2500 - provisioned) // sync ids 1..2500
 	var more []bool
@@ -632,6 +646,7 @@ func TestPullPaging(t *testing.T) {
 }
 
 func TestResetRequired(t *testing.T) {
+	t.Parallel()
 	e := newEnv(t)
 	e.bulkChanges(50)
 	if _, err := e.pool.Exec(e.ctx, `DELETE FROM changes WHERE workspace_id=$1 AND sync_id < 20`, e.ws); err != nil {
@@ -654,6 +669,7 @@ func TestResetRequired(t *testing.T) {
 }
 
 func TestOnApplyHookRuns(t *testing.T) {
+	t.Parallel()
 	e := newEnv(t)
 	var seen []engine.Change
 	e.eng.OnApply(func(ctx context.Context, tx pgx.Tx, ch []engine.Change) error {
@@ -701,6 +717,7 @@ func TestOnApplyHookRuns(t *testing.T) {
 // A hook reads the push's clock from its context (entity.NowFrom), as the codecs do: the engine's
 // clock, both for a client's Apply and a system ApplySystemFn.
 func TestOnApplyHookSeesThePushClock(t *testing.T) {
+	t.Parallel()
 	e := newEnv(t)
 	var seen []time.Time
 	e.eng.OnApply(func(ctx context.Context, _ pgx.Tx, _ []engine.Change) error {
@@ -723,6 +740,7 @@ func TestOnApplyHookSeesThePushClock(t *testing.T) {
 }
 
 func TestPoisonMutationIsRejectedNotFatal(t *testing.T) {
+	t.Parallel()
 	e := newEnv(t)
 	if _, err := e.pool.Exec(e.ctx, `ALTER TABLE list ADD CONSTRAINT no_poison CHECK (name <> 'poison')`); err != nil {
 		t.Fatal(err)
@@ -749,6 +767,7 @@ func TestPoisonMutationIsRejectedNotFatal(t *testing.T) {
 }
 
 func TestBootstrapIncludesOldAncestors(t *testing.T) {
+	t.Parallel()
 	e := newEnv(t)
 	inbox := e.inbox()
 	now := e.clk.now()
@@ -772,6 +791,7 @@ func TestBootstrapIncludesOldAncestors(t *testing.T) {
 }
 
 func TestRetryMixesRecordedAndNew(t *testing.T) {
+	t.Parallel()
 	e := newEnv(t)
 	a, b := newListMut(uuid.New(), "A", "a2"), newListMut(uuid.New(), "B", "a3")
 	sa := ackID(t, e.apply(a)[0])
@@ -785,6 +805,7 @@ func TestRetryMixesRecordedAndNew(t *testing.T) {
 }
 
 func TestStoredRejectReplayedAfterWorldChanged(t *testing.T) {
+	t.Parallel()
 	e := newEnv(t)
 	id := uuid.New()
 	upd := &pb.Mutation{ClientMutId: uuid.NewString(), Entity: pb.EntityKind_ENTITY_KIND_LIST, Id: id.String(), Op: pb.Op_OP_UPDATE,
@@ -795,6 +816,7 @@ func TestStoredRejectReplayedAfterWorldChanged(t *testing.T) {
 }
 
 func TestPullEdges(t *testing.T) {
+	t.Parallel()
 	e := newEnv(t)
 	if _, err := e.eng.Pull(e.ctx, e.ws, 5, 10); !errors.Is(err, engine.ErrResetRequired) {
 		t.Fatalf("since > head: %v", err)
@@ -818,6 +840,7 @@ func TestPullEdges(t *testing.T) {
 }
 
 func TestPullPagingExact(t *testing.T) {
+	t.Parallel()
 	e := newEnv(t)
 	e.bulkChanges(2000 - provisioned) // 1..2000
 	r1, err := e.eng.Pull(e.ctx, e.ws, 0, 1000)
@@ -834,6 +857,7 @@ func TestPullPagingExact(t *testing.T) {
 // waited on the workspace lock held by a transaction deleting the workspace (account
 // deletion) gets ErrWorkspaceNotFound and writes nothing.
 func TestApplyWorkspaceDeletedWhileWaiting(t *testing.T) {
+	t.Parallel()
 	e := newEnv(t)
 	del, err := e.pool.Begin(e.ctx)
 	if err != nil {
@@ -914,6 +938,7 @@ func (e *env) applyAll(muts ...*pb.Mutation) {
 // the trashed tasks and the live ancestor of a trashed subtask, and still leaves
 // out live done tasks older than 90 days.
 func TestBootstrapCarriesTrash(t *testing.T) {
+	t.Parallel()
 	e := newEnv(t)
 	inbox := e.inbox()
 	l, s, tk, ts, g, g2 := uuid.New(), uuid.New(), uuid.New(), uuid.New(), uuid.New(), uuid.New()
@@ -973,6 +998,7 @@ func TestBootstrapCarriesTrash(t *testing.T) {
 // A PURGE with a trash batch purges the batch and every row nested under it,
 // leaf first, links before their task, one PURGE change per row (ADR 0016).
 func TestBatchPurge(t *testing.T) {
+	t.Parallel()
 	e := newEnv(t)
 	r, s, t1, t1a, t2, o, oa, g := uuid.New(), uuid.New(), uuid.New(), uuid.New(), uuid.New(), uuid.New(), uuid.New(), uuid.New()
 	e.applyAll(newListMut(r, "r", "a2"), subListMut(s, r, "s", "a2"), newTaskMut(t1, r, "t1", "a2"), subTaskMut(t1a, r, t1, "t1a", "a2"),
@@ -1048,6 +1074,7 @@ func TestBatchPurge(t *testing.T) {
 }
 
 func TestBatchPurgeRejects(t *testing.T) {
+	t.Parallel()
 	e := newEnv(t)
 	r, x, xa, g := uuid.New(), uuid.New(), uuid.New(), uuid.New()
 	e.applyAll(newListMut(r, "r", "a2"), newTaskMut(x, r, "x", "a2"), subTaskMut(xa, r, x, "xa", "a2"), newTagMut(g, "g", "a2"), newLinkMut(x, g))
@@ -1090,6 +1117,7 @@ func taskUpd(id uuid.UUID, t *pb.Task, paths ...string) *pb.Mutation {
 // bootstrap; a schedule cleared by an UPDATE clears the repeat in the emitted
 // change, a task without a rule drops exdates; a rule on a subtask is refused.
 func TestApplyRepeat(t *testing.T) {
+	t.Parallel()
 	e := newEnv(t)
 	inbox := e.inbox()
 	id := uuid.New()
@@ -1196,6 +1224,7 @@ func TestApplyRepeat(t *testing.T) {
 // client's drag between grid and header) drops the other kind and emits
 // reminders: [] in the change; clearing the date clears them (O2, A2).
 func TestApplyReminders(t *testing.T) {
+	t.Parallel()
 	e := newEnv(t)
 	inbox := e.inbox()
 	id := uuid.New()
@@ -1290,6 +1319,7 @@ func unsplashCover(photo string) *pb.TaskCover {
 // replaced and cleared as a whole under its one path; trash and restore carry it; an upload
 // (M5d) and a foreign host are refused.
 func TestApplyCover(t *testing.T) {
+	t.Parallel()
 	e := newEnv(t)
 	inbox := e.inbox()
 	id, other := uuid.New(), uuid.New()
@@ -1385,6 +1415,7 @@ func TestApplyCover(t *testing.T) {
 // never reaches the done archive; a merge that gives a note a date makes it a todo that keeps the
 // date, and a merge that gives it a priority drops the priority.
 func TestApplyNote(t *testing.T) {
+	t.Parallel()
 	e := newEnv(t)
 	inbox := e.inbox()
 	stored := func(id uuid.UUID) (status string, priority int, kind string) {
@@ -1483,6 +1514,7 @@ func TestApplyNote(t *testing.T) {
 // closed -> the other closed status keeps A's closing time, a reopen clears it, and a close after A's reopen stamps B's
 // arrival.
 func TestApplyWontDoConcurrent(t *testing.T) {
+	t.Parallel()
 	e := newEnv(t)
 	inbox := e.inbox()
 	const (

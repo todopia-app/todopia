@@ -176,6 +176,7 @@ func wantAcks(t *testing.T, res []*pb.MutationResult) {
 // Every codec the engine ships encodes its change rows in one pass: the hook encodes a pre-image with the same
 // function the engine fills Change.Msg's row with.
 func TestEveryCodecEncodesChanges(t *testing.T) {
+	t.Parallel()
 	reg := entity.Default(entity.Options{})
 	for k := range pb.EntityKind_name {
 		kind := pb.EntityKind(k)
@@ -190,6 +191,7 @@ func TestEveryCodecEncodesChanges(t *testing.T) {
 }
 
 func TestHookIgnoresPushesWithoutMeta(t *testing.T) {
+	t.Parallel()
 	e := newEnv(t)
 	id := uuid.New()
 	wantAcks(t, e.apply(e.ctx, createTask(id, e.inbox, "Plain")))
@@ -200,6 +202,7 @@ func TestHookIgnoresPushesWithoutMeta(t *testing.T) {
 }
 
 func TestHookRecordsUpdateBeforeAndAfter(t *testing.T) {
+	t.Parallel()
 	e := newEnv(t)
 	id := uuid.New()
 	wantAcks(t, e.apply(e.ctx, createTask(id, e.inbox, "Old")))
@@ -237,6 +240,7 @@ func TestHookRecordsUpdateBeforeAndAfter(t *testing.T) {
 }
 
 func TestHookRecordsCreateAndTrash(t *testing.T) {
+	t.Parallel()
 	e := newEnv(t)
 	parent, child := uuid.New(), uuid.New()
 	wantAcks(t, e.apply(e.ctx, createTask(parent, e.inbox, "Parent"), createSubtask(child, parent, e.inbox, "Child")))
@@ -270,6 +274,7 @@ func TestHookRecordsCreateAndTrash(t *testing.T) {
 // A restore's rows carry no pre-image; its root (the batch's single root, which Entity.Restore returns first) is the
 // step, so the action's inverse can trash it again. The subtask it restored is no step.
 func TestHookRecordsRestoreRoot(t *testing.T) {
+	t.Parallel()
 	e := newEnv(t)
 	parent, child, batch := uuid.New(), uuid.New(), uuid.New()
 	wantAcks(t, e.apply(e.ctx, createTask(parent, e.inbox, "Parent"), createSubtask(child, parent, e.inbox, "Child")))
@@ -297,6 +302,7 @@ func TestHookRecordsRestoreRoot(t *testing.T) {
 }
 
 func TestHookWritesNothingWhenPushRollsBack(t *testing.T) {
+	t.Parallel()
 	boom := errors.New("boom")
 	e := newEnv(t, func(context.Context, pgx.Tx, []engine.Change) error { return boom })
 	id := uuid.New()
@@ -316,6 +322,7 @@ func TestHookWritesNothingWhenPushRollsBack(t *testing.T) {
 // A batch purge's rows carry no pre-image and none is a mutation's own row: such a push would change rows with no step
 // to undo them by, so a recorded one is refused and rolls back, the batch untouched.
 func TestHookRefusesAPushWithoutSteps(t *testing.T) {
+	t.Parallel()
 	e := newEnv(t)
 	parent, child, batch := uuid.New(), uuid.New(), uuid.New()
 	wantAcks(t, e.apply(e.ctx, createTask(parent, e.inbox, "Parent"), createSubtask(child, parent, e.inbox, "Child")))
@@ -336,6 +343,7 @@ func TestHookRefusesAPushWithoutSteps(t *testing.T) {
 // The guard is per mutation, not per push: a batch purge mixed with an update that does record a step still leaves
 // the purge unrecorded, so the whole push is refused and rolled back (ADR 0072: no assistant change goes unrecorded).
 func TestHookRefusesAMutationWithoutSteps(t *testing.T) {
+	t.Parallel()
 	e := newEnv(t)
 	parent, child, other, batch := uuid.New(), uuid.New(), uuid.New(), uuid.New()
 	wantAcks(t, e.apply(e.ctx, createTask(parent, e.inbox, "Parent"), createSubtask(child, parent, e.inbox, "Child"),
@@ -357,6 +365,7 @@ func TestHookRefusesAMutationWithoutSteps(t *testing.T) {
 }
 
 func TestHookSkipsRejectedMutations(t *testing.T) {
+	t.Parallel()
 	e := newEnv(t)
 	id := uuid.New()
 	wantAcks(t, e.apply(e.ctx, createTask(id, e.inbox, "Old")))
@@ -380,6 +389,7 @@ func TestHookSkipsRejectedMutations(t *testing.T) {
 
 // A hosted assistant's reconnect deletes its old grant: the actions stay, with their client, for the undo.
 func TestActionOutlivesItsGrant(t *testing.T) {
+	t.Parallel()
 	e := newEnv(t)
 	m := e.meta("add_tasks", "")
 	wantAcks(t, e.apply(actions.WithMeta(e.ctx, m), createTask(uuid.New(), e.inbox, "Kept")))
@@ -393,6 +403,7 @@ func TestActionOutlivesItsGrant(t *testing.T) {
 }
 
 func TestLoadIsTheAccountsOwn(t *testing.T) {
+	t.Parallel()
 	e := newEnv(t)
 	var ids []uuid.UUID
 	for _, title := range []string{"One", "Two", "Three"} {
@@ -443,6 +454,7 @@ func TestRecordedApplyBudget(t *testing.T) {
 }
 
 func TestPageKeysetAndCutoff(t *testing.T) {
+	t.Parallel()
 	e := newEnv(t)
 	var ids []uuid.UUID
 	var times []time.Time

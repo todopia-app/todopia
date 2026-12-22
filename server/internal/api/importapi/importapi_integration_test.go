@@ -297,6 +297,7 @@ func (e *env) count(table string) int {
 }
 
 func TestImportAPI(t *testing.T) {
+	t.Parallel()
 	basic := fixture(t, "basic.csv")
 
 	t.Run("the four routes, end to end", func(t *testing.T) {
@@ -494,6 +495,7 @@ func TestImportAPI(t *testing.T) {
 // TestPreviewEmptyFile: a new TickTick account's backup (a preamble and the header) previews with no
 // rows and records no run (Review Focus 4).
 func TestPreviewEmptyFile(t *testing.T) {
+	t.Parallel()
 	e := newEnv(t)
 	empty := fixture(t, "header_only.csv")
 	sum := jsonBody[plan.Summary](t, e.preview(empty), 200)
@@ -523,6 +525,7 @@ func (g *gate) ApplySystemResetFn(ctx context.Context, ws uuid.UUID, build func(
 // TestImportConcurrent: two imports of one file at once: one 200, the other 409 import_running, the
 // tasks once (Review Focus 2).
 func TestImportConcurrent(t *testing.T) {
+	t.Parallel()
 	g := &gate{entered: make(chan struct{}), release: make(chan struct{})}
 	e := newEnv(t, withGate(g))
 	basic := fixture(t, "basic.csv")
@@ -565,6 +568,7 @@ func row(title, start, due, reminder, created, zone string, allDay bool, id int)
 // TestImportReminderQueue (R29): after an import the reminder queue holds the imported tasks' future
 // reminders only; the hook runs inside the import's apply.
 func TestImportReminderQueue(t *testing.T) {
+	t.Parallel()
 	e := newEnv(t)
 	file := csvHeader(t) +
 		row("future", "2026-03-10T09:00:00+0000", "2026-03-10T10:00:00+0000", "-PT15M", "2026-01-01T00:00:00+0000", "UTC", false, 1) +
@@ -597,6 +601,7 @@ func TestImportReminderQueue(t *testing.T) {
 // TestImportRateLimits: 10 previews, 3 imports (an undo spends one) an hour, 600 reads of the runs;
 // over them 429 rate_limited with Retry-After; per user.
 func TestImportRateLimits(t *testing.T) {
+	t.Parallel()
 	basic := fixture(t, "basic.csv")
 
 	over := func(t *testing.T, rec *httptest.ResponseRecorder) {
@@ -692,6 +697,7 @@ func (f *fake) Undo(context.Context, uuid.UUID, uuid.UUID, uuid.UUID) (run.UndoR
 
 // TestImportErrors: how each runner error is answered, and what the log keeps.
 func TestImportErrors(t *testing.T) {
+	t.Parallel()
 	boom := errors.New("secret file content boom")
 	basic := fixture(t, "basic.csv")
 	cases := []struct {
@@ -789,6 +795,7 @@ func (r failingRow) Scan(...any) error { return r.err }
 // The write gate reads the entitlement before an import or an undo; a failing read answers 500 with the route's
 // code, logs it and writes nothing.
 func TestImportEntitlementReadFailing(t *testing.T) {
+	t.Parallel()
 	e := newEnv(t, func(s *setup) { s.db = failingDB{errors.New("entitlement boom")} })
 	tasks := e.count("task")
 	wantError(t, e.importFile(fixture(t, "basic.csv")), 500, "import_failed")
@@ -809,6 +816,7 @@ func (f failingMembers) IsMember(context.Context, uuid.UUID, uuid.UUID) (bool, e
 
 // TestRegisterDefaultsTheLog: without a Log the routes still answer a failure.
 func TestRegisterDefaultsTheLog(t *testing.T) {
+	t.Parallel()
 	e := newEnv(t)
 	mux := http.NewServeMux()
 	importapi.Register(mux, importapi.Deps{Runner: &fake{err: errors.New("boom")}, Engine: e.eng, PublicOrigin: origin})
@@ -837,6 +845,7 @@ func (e *env) setAccessUntil(until *time.Time) {
 // Without access (billing spec §5.3) an import and its undo answer 402 payment_required and change nothing; the
 // preview and the list of runs, reads, stay open. Access returns with the payment.
 func TestImportNoAccess402(t *testing.T) {
+	t.Parallel()
 	basic := fixture(t, "basic.csv")
 	e := newEnv(t)
 	ended := t0 // access ends at access_until itself

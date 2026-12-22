@@ -64,6 +64,7 @@ func paths(groups ...[]string) string { return fmt.Sprint(slices.Concat(groups..
 // missing tag created); a schedule the web's SCHEDULE_PATHS (its reminders kept within their kind); a repeat the web's
 // REPEAT_PATHS; reminders their field. A patch that changes nothing pushes nothing and claims no change.
 func TestUpdateFieldsWithMasks(t *testing.T) {
+	t.Parallel()
 	e := newEnv(t)
 	a := e.account()
 	plan, home, errand := uuid.New(), uuid.New(), uuid.New()
@@ -159,6 +160,7 @@ func TestUpdateFieldsWithMasks(t *testing.T) {
 // parent's subtasks; parent "" takes a subtask out to its list's top level. A call's moves see each other. A task moved
 // under a closed parent reopens it. Depth over 10, a cycle, an unknown list or a list a parent contradicts is refused.
 func TestUpdateMoveListAndParent(t *testing.T) {
+	t.Parallel()
 	e := newEnv(t)
 	a := e.account()
 	work, first, parent, child, gone, goneChild := uuid.New(), uuid.New(), uuid.New(), uuid.New(), uuid.New(), uuid.New()
@@ -270,6 +272,7 @@ func TestUpdateMoveListAndParent(t *testing.T) {
 // task; backlog clears the date, repeat and reminders of the task and its to-do subtasks; won't do closes as done
 // does; note clears what a note cannot have. A note takes no date and is never done.
 func TestUpdateStatus(t *testing.T) {
+	t.Parallel()
 	e := newEnv(t)
 	a := e.account()
 	write, draft, old, release, ship, maybe, part, someday, sub, idea, memo := uuid.New(), uuid.New(), uuid.New(), uuid.New(), uuid.New(),
@@ -376,6 +379,7 @@ func TestUpdateStatus(t *testing.T) {
 // A repeating step of a goal (goals spec §4.3): completing an occurrence makes a done copy that keeps the series' goal,
 // as the app's copy does, so the completion counts on the goal's page; the same for a detached occurrence.
 func TestUpdateRepeatingGoalStep(t *testing.T) {
+	t.Parallel()
 	e := newEnv(t)
 	a := e.account()
 	goal, walk := uuid.New(), uuid.New()
@@ -408,6 +412,7 @@ func TestUpdateRepeatingGoalStep(t *testing.T) {
 // patch changes the copy; "following" ends the series before the occurrence (EndBefore) and makes the copy a new
 // series with the rest of the rule (COUNT counted on, the later exdates); "all" changes the series.
 func TestUpdateRepeatingScopes(t *testing.T) {
+	t.Parallel()
 	e := newEnv(t)
 	a := e.account()
 	gym, read, run, stretch, gone := uuid.New(), uuid.New(), uuid.New(), uuid.New(), uuid.New()
@@ -553,6 +558,7 @@ func TestUpdateRepeatingScopes(t *testing.T) {
 // naming the item and never hinting that the task exists elsewhere; so do a trashed task, an empty patch and a call
 // over 50 patches.
 func TestUpdateUnknownIDFails(t *testing.T) {
+	t.Parallel()
 	e := newEnv(t)
 	a, b := e.account(), e.account()
 	mine, theirs, old := uuid.New(), uuid.New(), uuid.New()
@@ -598,6 +604,7 @@ func TestUpdateUnknownIDFails(t *testing.T) {
 
 // With no zone known, a change to a time refuses with the city question; an all-day one is made and answered in UTC.
 func TestUpdateNeedsZone(t *testing.T) {
+	t.Parallel()
 	e := newEnv(t)
 	a := e.account()
 	e.setCaller(a, func(c *tools.Caller) { c.Zone = "" })
@@ -625,6 +632,7 @@ func TestUpdateNeedsZone(t *testing.T) {
 // When nothing of a push applied (the person trashed the task meanwhile), the answer names what failed and claims no
 // change: no action id, no undo, the summary "Nothing was changed" — the assistant's own summary included.
 func TestWritesNothingAppliedClaimsNoChange(t *testing.T) {
+	t.Parallel()
 	e := newEnv(t)
 	a := e.account()
 	plan, work := uuid.New(), uuid.New()
@@ -652,6 +660,7 @@ func TestWritesNothingAppliedClaimsNoChange(t *testing.T) {
 // the undo hint, the tasks by id alone and a note saying so (never "try again", which would make it twice); the read's
 // failure is logged.
 func TestWritesAnswerIDsWhenReadBackFails(t *testing.T) {
+	t.Parallel()
 	for _, tool := range []string{"create_tasks", "update_tasks"} {
 		t.Run(tool, func(t *testing.T) {
 			e := newEnv(t, withToolsPool())
@@ -691,6 +700,7 @@ func TestWritesAnswerIDsWhenReadBackFails(t *testing.T) {
 // other fields, so a note given a date, a repeat, reminders and a priority with status todo takes them; the field
 // groups of one row go out as one UPDATE (R27), the opening apart.
 func TestUpdateOpensBeforeFields(t *testing.T) {
+	t.Parallel()
 	e := newEnv(t)
 	a := e.account()
 	idea, memo, old, later := uuid.New(), uuid.New(), uuid.New(), uuid.New()
@@ -738,6 +748,7 @@ func TestUpdateOpensBeforeFields(t *testing.T) {
 // on or before an occurrence the old series keeps (R28). An UNTIL rule ends the old series earlier and stays the new
 // one's.
 func TestUpdateFollowingCopiesSubtasks(t *testing.T) {
+	t.Parallel()
 	e := newEnv(t)
 	a := e.account()
 	review, inbox0, plan, budget, notes, gone, deep, daily := uuid.New(), uuid.New(), uuid.New(), uuid.New(), uuid.New(), uuid.New(), uuid.New(), uuid.New()
@@ -851,6 +862,7 @@ func TestUpdateFollowingCopiesSubtasks(t *testing.T) {
 // clear_schedule removes a task's date with its reminders, and a series' repeat with it (A5); clear_repeat stops a
 // repeat and keeps the date; a repeat given without a mode keeps the task's own.
 func TestUpdateClearsAndKeeps(t *testing.T) {
+	t.Parallel()
 	e := newEnv(t)
 	a := e.account()
 	call, gym, run, water := uuid.New(), uuid.New(), uuid.New(), uuid.New()
@@ -895,6 +907,7 @@ func TestUpdateClearsAndKeeps(t *testing.T) {
 // and an existing tag fit one push of 100; a patch that takes more than 100 changes along (a task with 120 open
 // subtasks completed) is refused before the push.
 func TestUpdateCaps(t *testing.T) {
+	t.Parallel()
 	e := newEnv(t)
 	a := e.account()
 	errand := uuid.New()
@@ -941,6 +954,7 @@ func TestUpdateCaps(t *testing.T) {
 // A patch that reopens a task and moves it moves it first (R30): the reopen reopens the closed chain of its new
 // parent, as the web's placeTask and reopenUp would after the move, and never its old parent's.
 func TestUpdateReopenMovesFirst(t *testing.T) {
+	t.Parallel()
 	e := newEnv(t)
 	a := e.account()
 	release, ship, fix, project, launch, ops := uuid.New(), uuid.New(), uuid.New(), uuid.New(), uuid.New(), uuid.New()
@@ -975,6 +989,7 @@ func TestUpdateReopenMovesFirst(t *testing.T) {
 // update_tasks moving a task into a list with a goal links it to the goal unless it has a live goal of its own; a
 // move within the list writes no goal (ADR 0076).
 func TestUpdateMoveTakesTheListGoal(t *testing.T) {
+	t.Parallel()
 	e := newEnv(t)
 	a := e.account()
 	goal, other, launch, plain, owned, stays := uuid.New(), uuid.New(), uuid.New(), uuid.New(), uuid.New(), uuid.New()
@@ -1005,6 +1020,7 @@ func TestUpdateMoveTakesTheListGoal(t *testing.T) {
 // A parent update_tasks moves into a list with a goal takes it, and so do its live subtasks without a live goal of
 // their own (they move with it); a note takes none (ADR 0076).
 func TestUpdateMoveLinksSubtasksButNotNotes(t *testing.T) {
+	t.Parallel()
 	e := newEnv(t)
 	a := e.account()
 	goal, other, launch, p, k1, k2, note := uuid.New(), uuid.New(), uuid.New(), uuid.New(), uuid.New(), uuid.New(), uuid.New()

@@ -356,6 +356,7 @@ func (s *propState) rehook() {
 }
 
 func TestQueueProperty(t *testing.T) {
+	t.Parallel()
 	pool := dbtest.Pool(t)
 	rapid.Check(t, func(rt *rapid.T) {
 		e := newEnvIn(t, pool)

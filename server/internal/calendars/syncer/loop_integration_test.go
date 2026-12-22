@@ -90,6 +90,7 @@ func (e *env) clientSets(cal q.ExternalCalendar, m *pb.ExternalCalendar, paths .
 }
 
 func TestLoopRunsDueJobs(t *testing.T) {
+	t.Parallel()
 	e := newEnv(t)
 	e.google()
 	l := e.loop("")
@@ -117,6 +118,7 @@ func TestLoopRunsDueJobs(t *testing.T) {
 }
 
 func TestWebhookBurstFetchesOnce(t *testing.T) {
+	t.Parallel()
 	e := newEnv(t)
 	e.google()
 	l := e.loop("https://todopia.test")
@@ -155,6 +157,7 @@ func TestWebhookBurstFetchesOnce(t *testing.T) {
 }
 
 func TestWebhookBadToken(t *testing.T) {
+	t.Parallel()
 	e := newEnv(t)
 	e.google()
 	l := e.loop("https://todopia.test")
@@ -170,6 +173,7 @@ func TestWebhookBadToken(t *testing.T) {
 }
 
 func TestTwoLoopsNeverShareAJob(t *testing.T) {
+	t.Parallel()
 	e := newEnv(t)
 	e.google()
 	e.load()
@@ -188,6 +192,7 @@ func TestTwoLoopsNeverShareAJob(t *testing.T) {
 }
 
 func TestBackoffAndUnreachable(t *testing.T) {
+	t.Parallel()
 	e := newEnv(t)
 	e.google()
 	e.load()
@@ -223,6 +228,7 @@ func TestBackoffAndUnreachable(t *testing.T) {
 }
 
 func TestHiddenDropAfter30Days(t *testing.T) {
+	t.Parallel()
 	e := newEnv(t)
 	e.google()
 	p := e.load()
@@ -255,6 +261,7 @@ func TestHiddenDropAfter30Days(t *testing.T) {
 }
 
 func TestShowingOffCalendarLoads(t *testing.T) {
+	t.Parallel()
 	e := newEnv(t)
 	e.google()
 	e.load()
@@ -274,6 +281,7 @@ func TestShowingOffCalendarLoads(t *testing.T) {
 }
 
 func TestStaleDropAfter7Days(t *testing.T) {
+	t.Parallel()
 	e := newEnv(t)
 	e.google()
 	p := e.load()
@@ -307,6 +315,7 @@ func TestStaleDropAfter7Days(t *testing.T) {
 }
 
 func TestChannelsMadeRenewedStopped(t *testing.T) {
+	t.Parallel()
 	e := newEnv(t)
 	e.google()
 	l := e.loop("https://todopia.test")
@@ -338,6 +347,7 @@ func TestChannelsMadeRenewedStopped(t *testing.T) {
 }
 
 func TestRevocationOutboxDrains(t *testing.T) {
+	t.Parallel()
 	e := newEnv(t)
 	acc := uuid.New()
 	sealed, keyID, _ := e.box.Seal([]byte("rt-9"), acc[:])
@@ -375,6 +385,7 @@ func TestRevocationOutboxDrains(t *testing.T) {
 }
 
 func TestOnConnectMakesDue(t *testing.T) {
+	t.Parallel()
 	e := newEnv(t)
 	e.google()
 	e.load()
@@ -397,6 +408,7 @@ func TestOnConnectMakesDue(t *testing.T) {
 }
 
 func TestTimezoneChangeRolls(t *testing.T) {
+	t.Parallel()
 	e := newEnv(t)
 	e.google()
 	e.load()
@@ -431,6 +443,7 @@ func TestTimezoneChangeRolls(t *testing.T) {
 // Refresh (the account's Refresh) makes every job of the person's own account due now; another
 // person's account, or one in another workspace, is ErrGone and changes nothing.
 func TestRefreshMakesDue(t *testing.T) {
+	t.Parallel()
 	e := newEnv(t)
 	e.google()
 	cal := e.load()
@@ -466,6 +479,7 @@ func TestRefreshMakesDue(t *testing.T) {
 // A job that panics (data no reader foresaw, a bug) never takes the server down: the loop recovers, logs ids only
 // and backs the job off like any failure (final review C1).
 func TestLoopSurvivesAPanickingJob(t *testing.T) {
+	t.Parallel()
 	e := newEnv(t)
 	e.dueNow(e.acc, "list")
 	// No Google client: SyncAccount dereferences it, a panic inside the job.
@@ -481,6 +495,7 @@ func TestLoopSurvivesAPanickingJob(t *testing.T) {
 // A NOT_FOUND from a row another job purged meanwhile (the roll and a fetch of one calendar overlap after midnight)
 // is a retryable conflict; only a calendar really gone ends its job (final review I1).
 func TestNotFoundIsGoneOnlyWhenTheCalendarIs(t *testing.T) {
+	t.Parallel()
 	e := newEnv(t)
 	e.google()
 	cal := e.load()
@@ -505,6 +520,7 @@ func TestNotFoundIsGoneOnlyWhenTheCalendarIs(t *testing.T) {
 // The roll never brings back the events of an account past the 7-day drop (final review I2), and it never marks a
 // calendar loaded that has not loaded yet (final review Minor 1).
 func TestRollRespectsTheDropAndUnloadedCalendars(t *testing.T) {
+	t.Parallel()
 	e := newEnv(t)
 	e.google()
 	p := e.load()
@@ -548,6 +564,7 @@ func TestRollRespectsTheDropAndUnloadedCalendars(t *testing.T) {
 
 // A reconnect makes every job of the account due, not only its list (final review I3).
 func TestMakeDueMakesEveryJobOfTheAccountDue(t *testing.T) {
+	t.Parallel()
 	e := newEnv(t)
 	e.google()
 	cal := e.load()
@@ -569,6 +586,7 @@ func TestMakeDueMakesEveryJobOfTheAccountDue(t *testing.T) {
 // A calendar whose sharing crosses the free/busy line is fetched whole again: no third party's titles stay on the
 // devices after a downgrade (final review I4, spec §8).
 func TestFreeBusyChangeRefetchesTheCalendar(t *testing.T) {
+	t.Parallel()
 	e := newEnv(t)
 	e.google()
 	cal := e.load()
@@ -613,6 +631,7 @@ func (e *env) setAccessUntil(until *time.Time) {
 // A workspace without access (billing spec §5.3): the loop claims none of its jobs, nor wakes for them (a due job
 // left unclaimed would spin the loop); once access returns the due jobs run at the next pass.
 func TestClaimSkipsExpired(t *testing.T) {
+	t.Parallel()
 	e := newEnv(t)
 	e.google()
 	l := e.loop("")

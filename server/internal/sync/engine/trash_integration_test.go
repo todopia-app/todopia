@@ -49,6 +49,7 @@ func (e *env) lastSync() uint64 {
 // The job purges every batch trashed more than the cutoff ago, in every workspace, one
 // transaction per workspace, and keeps the fresh ones.
 func TestPurgeExpiredTrash(t *testing.T) {
+	t.Parallel()
 	a := newEnv(t)
 	b := a.otherWorkspace()
 	now := a.clk.now()
@@ -139,6 +140,7 @@ func TestPurgeExpiredTrash(t *testing.T) {
 // An older batch nested in an expired list batch is purged once and is not an error,
 // whichever of the two the run reaches first.
 func TestPurgeExpiredTrashNested(t *testing.T) {
+	t.Parallel()
 	for name, tc := range map[string]struct {
 		nestedFirst bool // the nested batch is older (deleted a day before its container)
 		batches     int
@@ -185,6 +187,7 @@ func TestPurgeExpiredTrashNested(t *testing.T) {
 
 // Only the cutoff decides: a batch exactly at it is kept.
 func TestPurgeExpiredTrashCutoff(t *testing.T) {
+	t.Parallel()
 	e := newEnv(t)
 	inbox := e.inbox()
 	cutoff := e.clk.now()
@@ -216,6 +219,7 @@ const insertTrashedTask = `INSERT INTO task (id, workspace_id, list_id, parent_t
 // A workspace whose trash cannot be purged does not keep the others from being purged: the run
 // logs it, goes on, and returns the error.
 func TestPurgeExpiredTrashContinuesPastAFailingWorkspace(t *testing.T) {
+	t.Parallel()
 	x := newEnv(t)
 	y := x.otherWorkspace()
 	now := x.clk.now()
@@ -255,6 +259,7 @@ func TestPurgeExpiredTrashContinuesPastAFailingWorkspace(t *testing.T) {
 // A batch the job cannot purge (two roots, a live row nested under it) is skipped and counted
 // as nothing; the batches after it in the same workspace are purged.
 func TestPurgeExpiredTrashSkipsUnpurgeableBatches(t *testing.T) {
+	t.Parallel()
 	e := newEnv(t)
 	inbox := e.inbox()
 	now := e.clk.now()
@@ -289,6 +294,7 @@ func TestPurgeExpiredTrashSkipsUnpurgeableBatches(t *testing.T) {
 // A workspace without access (billing spec §5.3) keeps its trash past the 30 days: its owner cannot restore, so the
 // clock must not take it. The others are purged as usual, and once access returns the next run purges it.
 func TestPurgeSkipsExpired(t *testing.T) {
+	t.Parallel()
 	a := newEnv(t)
 	b := a.otherWorkspace()
 	now := a.clk.now()

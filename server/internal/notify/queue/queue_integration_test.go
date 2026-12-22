@@ -224,6 +224,7 @@ func at(day, hhmm string) time.Time {
 }
 
 func TestTimedTaskRowsFollowTheTask(t *testing.T) {
+	t.Parallel()
 	e := newEnv(t)
 	id := e.create(e.timed(at("2026-11-12", "15:00"), "", before(30), before(15)))
 	wantRows(t, e.rowsOf(id), "b30 2026-11-12 2026-11-12T14:30Z", "b15 2026-11-12 2026-11-12T14:45Z")
@@ -238,6 +239,7 @@ func TestTimedTaskRowsFollowTheTask(t *testing.T) {
 }
 
 func TestAPassedReminderDoesNotFire(t *testing.T) {
+	t.Parallel()
 	e := newEnv(t)
 	// At 10:00 a 10:20 start: 30 min before has passed (A6), 15 min before has not.
 	id := e.create(e.timed(at("2026-11-12", "10:20"), "", before(30), before(15)))
@@ -245,6 +247,7 @@ func TestAPassedReminderDoesNotFire(t *testing.T) {
 }
 
 func TestKeepDueAcrossAnUnrelatedEdit(t *testing.T) {
+	t.Parallel()
 	e := newEnv(t)
 	id := e.create(e.timed(at("2026-11-12", "10:20"), "", before(15)))
 	e.clk.set(at("2026-11-12", "10:06")) // due, and the loop has claimed it
@@ -267,6 +270,7 @@ func TestKeepDueAcrossAnUnrelatedEdit(t *testing.T) {
 }
 
 func TestCompleteAndReopen(t *testing.T) {
+	t.Parallel()
 	e := newEnv(t)
 	id := e.create(e.timed(at("2026-11-12", "15:00"), "", before(30), before(15)))
 	e.apply(taskMut(pb.Op_OP_UPDATE, id, &pb.Task{Status: pb.TaskStatus_TASK_STATUS_DONE}, "status"))
@@ -279,6 +283,7 @@ func TestCompleteAndReopen(t *testing.T) {
 // Won't do (ADR 0035) closes a task like done: its reminders leave the queue, reopening restores
 // the future fires, and a task created won't do queues nothing.
 func TestWontDoAndReopen(t *testing.T) {
+	t.Parallel()
 	e := newEnv(t)
 	id := e.create(e.timed(at("2026-11-12", "15:00"), "", before(30), before(15)))
 	e.apply(taskMut(pb.Op_OP_UPDATE, id, &pb.Task{Status: pb.TaskStatus_TASK_STATUS_WONT_DO}, "status"))
@@ -293,6 +298,7 @@ func TestWontDoAndReopen(t *testing.T) {
 }
 
 func TestTrashRestorePurge(t *testing.T) {
+	t.Parallel()
 	e := newEnv(t)
 	id := e.create(e.timed(at("2026-11-12", "15:00"), "", before(15)))
 	batch := uuid.New()
@@ -314,6 +320,7 @@ func TestTrashRestorePurge(t *testing.T) {
 }
 
 func TestTrashingTheListClearsItsTasks(t *testing.T) {
+	t.Parallel()
 	e := newEnv(t)
 	l := uuid.New()
 	e.apply(&pb.Mutation{ClientMutId: uuid.NewString(), Entity: pb.EntityKind_ENTITY_KIND_LIST, Id: l.String(), Op: pb.Op_OP_CREATE,
@@ -337,6 +344,7 @@ func (e *env) lastTaskChange() *pb.Task {
 }
 
 func TestUnschedulingClearsTheReminders(t *testing.T) {
+	t.Parallel()
 	e := newEnv(t)
 	sched := []string{"status", "schedule_kind", "start_date", "end_date", "start_at", "end_at", "tz"}
 	// Into the backlog: no schedule, status backlog.
@@ -360,6 +368,7 @@ func TestUnschedulingClearsTheReminders(t *testing.T) {
 }
 
 func TestOldClientKindChangeDropsTheOtherKind(t *testing.T) {
+	t.Parallel()
 	e := newEnv(t)
 	e.apply(settingsMut(e.settings, "Europe/Berlin"))
 	id := e.create(e.timed(at("2026-11-12", "15:00"), "", before(15)))
@@ -377,6 +386,7 @@ func TestOldClientKindChangeDropsTheOtherKind(t *testing.T) {
 }
 
 func TestSeriesRows(t *testing.T) {
+	t.Parallel()
 	e := newEnv(t)
 	// A weekly series whose current occurrence (today 09:00) has passed: the
 	// next occurrence's fire.
@@ -411,6 +421,7 @@ func TestSeriesRows(t *testing.T) {
 }
 
 func TestAllDayRowsFollowTheZone(t *testing.T) {
+	t.Parallel()
 	e := newEnv(t)
 	id := e.create(e.allDay("2026-11-13", onDay(0, 540)))
 	wantRows(t, e.rowsOf(id)) // zone "": not queued (A5)
@@ -435,6 +446,7 @@ func TestAllDayRowsFollowTheZone(t *testing.T) {
 // next occurrence (a copy and an exdate in one push) leaves one row for the
 // copy and moves the series' row past that date; no two rows share an instant.
 func TestDetachedOccurrenceHasOneRow(t *testing.T) {
+	t.Parallel()
 	for _, moved := range []bool{false, true} {
 		t.Run(fmt.Sprintf("moved=%v", moved), func(t *testing.T) {
 			e := newEnv(t)
@@ -483,6 +495,7 @@ func notified(c *pgxpool.Conn, d time.Duration) bool {
 }
 
 func TestNotifyOnCommitOnly(t *testing.T) {
+	t.Parallel()
 	fail := errors.New("later hook fails")
 	failing := false
 	e := newEnv(t, func(context.Context, pgx.Tx, []engine.Change) error {
@@ -520,6 +533,7 @@ func TestNotifyOnCommitOnly(t *testing.T) {
 // the engine's own batch purge (worker trash-purge, Delete forever, Empty
 // trash) with the hook registered: no error, no rows.
 func TestEngineBatchPurge(t *testing.T) {
+	t.Parallel()
 	e := newEnv(t)
 	l := uuid.New()
 	e.apply(&pb.Mutation{ClientMutId: uuid.NewString(), Entity: pb.EntityKind_ENTITY_KIND_LIST, Id: l.String(), Op: pb.Op_OP_CREATE,
@@ -550,6 +564,7 @@ func TestEngineBatchPurge(t *testing.T) {
 // TestListRestoreBringsRowsBack: a list with reminded tasks trashed, then
 // restored: the rows come back.
 func TestListRestoreBringsRowsBack(t *testing.T) {
+	t.Parallel()
 	e := newEnv(t)
 	e.apply(settingsMut(e.settings, "Europe/Berlin"))
 	l, batch := uuid.New(), uuid.New()
@@ -593,11 +608,13 @@ func (w *warnCounter) WithGroup(string) slog.Handler      { return w }
 // TestUnloadableZoneWarnsOnce: a stored zone the server cannot load is logged
 // once per process, not on every apply that touches a firing all-day task.
 func TestUnloadableZoneWarnsOnce(t *testing.T) {
+	t.Parallel()
 	e := newBareEnv(t, dbtest.Pool(t))
 	w := &warnCounter{}
 	e.eng.OnApply((&queue.Queue{Now: e.clk.now, Log: slog.New(w)}).Hook)
 	id := e.create(e.allDay("2026-11-13", onDay(0, 540)))
-	if _, err := e.pool.Exec(e.ctx, `UPDATE user_settings SET timezone = 'Mars/Tharsis_Montes' WHERE workspace_id = $1`, e.ws); err != nil {
+	zone := "Mars/" + uuid.NewString() // its own name: the process warns once per zone
+	if _, err := e.pool.Exec(e.ctx, `UPDATE user_settings SET timezone = $2 WHERE workspace_id = $1`, e.ws, zone); err != nil {
 		t.Fatal(err)
 	}
 	for i := 0; i < 3; i++ {
@@ -613,6 +630,7 @@ func TestUnloadableZoneWarnsOnce(t *testing.T) {
 // row): a dropped reminder's row goes, a moved task's rows move, a task that loses its last
 // reminder loses its rows, a new task gets its rows, and a task untouched by the push keeps its own.
 func TestOnePushOverSeveralTasks(t *testing.T) {
+	t.Parallel()
 	e := newEnv(t)
 	drop := e.create(e.timed(at("2026-11-12", "15:00"), "", before(30), before(15)))
 	move := e.create(e.timed(at("2026-11-12", "16:00"), "", before(10)))

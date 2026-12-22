@@ -80,6 +80,7 @@ func (e *msEnv) status() pull.Status {
 }
 
 func TestMicrosoftToDo(t *testing.T) {
+	t.Parallel()
 	e := newMicrosoft(t)
 	if st := e.status(); st.State != pull.None {
 		t.Fatalf("before: %+v", st)
@@ -125,6 +126,7 @@ func TestMicrosoftToDo(t *testing.T) {
 }
 
 func TestMicrosoftToDoRefused(t *testing.T) {
+	t.Parallel()
 	e := newMicrosoft(t)
 	e.ms.AuthError = "access_denied"
 	e.comeBack(e.consent())
@@ -148,6 +150,7 @@ func TestMicrosoftToDoRefused(t *testing.T) {
 }
 
 func TestMicrosoftToDoGuards(t *testing.T) {
+	t.Parallel()
 	e := newMicrosoft(t)
 	for _, r := range []struct{ method, path string }{{"GET", "/status"}, {"GET", "/connect"}, {"POST", "/preview"}, {"POST", ""}, {"DELETE", ""}} {
 		wantError(t, e.do(r.method, todoPath+r.path+wsQuery(e.ws), "", nil, origin, ""), 401, "unauthenticated")
@@ -164,6 +167,7 @@ func TestMicrosoftToDoGuards(t *testing.T) {
 }
 
 func TestMicrosoftToDoLimits(t *testing.T) {
+	t.Parallel()
 	e := newMicrosoft(t, withLimits)
 	for range 10 {
 		e.consent()
@@ -181,6 +185,7 @@ func TestMicrosoftToDoLimits(t *testing.T) {
 
 // Without an app registered with Microsoft the screen learns that it is off, and nothing else answers.
 func TestMicrosoftToDoOff(t *testing.T) {
+	t.Parallel()
 	e := newEnv(t)
 	wantBody(t, e.do("GET", todoPath+"/status"+wsQuery(e.ws), "", nil, "", e.tok), 200, `{"state":"off"}`)
 	for _, r := range []struct{ method, path string }{{"GET", "/connect"}, {"GET", "/callback"}, {"POST", "/preview"}, {"POST", ""}} {

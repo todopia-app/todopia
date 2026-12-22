@@ -28,6 +28,7 @@ func (e *env) oauthSignIn(t *testing.T, provider string, c oauth.Claims) account
 }
 
 func TestOAuthSignInCreatesAccount(t *testing.T) {
+	t.Parallel()
 	e := setup(t)
 	r := e.oauthSignIn(t, "google", claims("g-1", "ada@example.com"))
 	if r.Token == "" || r.Me.Email != "ada@example.com" || r.Me.HasPassword {
@@ -45,6 +46,7 @@ func TestOAuthSignInCreatesAccount(t *testing.T) {
 }
 
 func TestOAuthSignInExistingIdentity(t *testing.T) {
+	t.Parallel()
 	e := setup(t)
 	first := e.oauthSignIn(t, "github", claims("42", "ada@example.com"))
 	// The provider email changed since linking: the identity still wins.
@@ -62,6 +64,7 @@ func TestOAuthSignInExistingIdentity(t *testing.T) {
 }
 
 func TestOAuthSignInLinksVerifiedEmailOfExistingUser(t *testing.T) {
+	t.Parallel()
 	e := setup(t)
 	ada := e.signUp(t, "ada@example.com")
 	r := e.oauthSignIn(t, "google", claims("g-1", "ada@example.com"))
@@ -79,6 +82,7 @@ func TestOAuthSignInLinksVerifiedEmailOfExistingUser(t *testing.T) {
 }
 
 func TestOAuthSignInWhilePendingSignUp(t *testing.T) {
+	t.Parallel()
 	e := setup(t)
 	if err := e.svc.SignUp(e.ctx, "ada@example.com", pw); err != nil {
 		t.Fatal(err)
@@ -97,6 +101,7 @@ func TestOAuthSignInWhilePendingSignUp(t *testing.T) {
 }
 
 func TestOAuthSignInOneEmailTwoProviders(t *testing.T) {
+	t.Parallel()
 	e := setup(t)
 	a := e.oauthSignIn(t, "google", claims("g-1", "ada@example.com"))
 	b := e.oauthSignIn(t, "github", claims("42", "ada@example.com"))
@@ -106,6 +111,7 @@ func TestOAuthSignInOneEmailTwoProviders(t *testing.T) {
 }
 
 func TestOAuthRejectsBadInput(t *testing.T) {
+	t.Parallel()
 	e := setup(t)
 	ada := e.oauthSignIn(t, "google", claims("g-1", "ada@example.com"))
 	for _, p := range []string{"", "facebook", "Google", "google "} {
@@ -133,6 +139,7 @@ func TestOAuthRejectsBadInput(t *testing.T) {
 }
 
 func TestOAuthSignInConcurrentNewIdentity(t *testing.T) {
+	t.Parallel()
 	e := setup(t)
 	const n = 8
 	ids := make([]uuid.UUID, n)
@@ -159,6 +166,7 @@ func TestOAuthSignInConcurrentNewIdentity(t *testing.T) {
 }
 
 func TestOAuthSignInConcurrentSameEmailTwoProviders(t *testing.T) {
+	t.Parallel()
 	e := setup(t)
 	var wg sync.WaitGroup
 	errs := make([]error, 2)
@@ -180,6 +188,7 @@ func TestOAuthSignInConcurrentSameEmailTwoProviders(t *testing.T) {
 }
 
 func TestOAuthSignInConcurrentLinkByEmail(t *testing.T) {
+	t.Parallel()
 	e := setup(t)
 	ada := e.signUp(t, "ada@example.com")
 	const n = 8
@@ -208,6 +217,7 @@ func TestOAuthSignInConcurrentLinkByEmail(t *testing.T) {
 }
 
 func TestOAuthLink(t *testing.T) {
+	t.Parallel()
 	e := setup(t)
 	ada := e.signUp(t, "ada@example.com")
 	bob := e.signUp(t, "bob@example.com")
@@ -234,6 +244,7 @@ func TestOAuthLink(t *testing.T) {
 }
 
 func TestOAuthLinkConcurrentSameIdentity(t *testing.T) {
+	t.Parallel()
 	e := setup(t)
 	ada := e.signUp(t, "ada@example.com")
 	bob := e.signUp(t, "bob@example.com")
@@ -264,6 +275,7 @@ func TestOAuthLinkConcurrentSameIdentity(t *testing.T) {
 }
 
 func TestMeProvidersSorted(t *testing.T) {
+	t.Parallel()
 	e := setup(t)
 	ada := e.signUp(t, "ada@example.com")
 	for i, p := range []string{"linkedin", "google", "github"} {
@@ -282,6 +294,7 @@ func TestMeProvidersSorted(t *testing.T) {
 }
 
 func TestUnlink(t *testing.T) {
+	t.Parallel()
 	e := setup(t)
 
 	// Only method: refused, identity kept.
@@ -327,6 +340,7 @@ func TestUnlink(t *testing.T) {
 // Two concurrent unlinks of an OAuth-only account's last two identities must not both
 // succeed: the user row lock serializes the check and the delete.
 func TestUnlinkConcurrentLastTwo(t *testing.T) {
+	t.Parallel()
 	e := setup(t)
 	for round := range 15 {
 		email := "race" + string(rune('a'+round)) + "@example.com"
@@ -366,6 +380,7 @@ func TestUnlinkConcurrentLastTwo(t *testing.T) {
 
 // R12: one identity per provider per user.
 func TestOAuthLinkSecondSubjectOfProvider(t *testing.T) {
+	t.Parallel()
 	e := setup(t)
 	ada := e.signUp(t, "ada@example.com")
 	if err := e.svc.OAuthLink(e.ctx, ada.Me.UserID, "github", claims("42", "ada@example.com")); err != nil {
@@ -387,6 +402,7 @@ func TestOAuthLinkSecondSubjectOfProvider(t *testing.T) {
 }
 
 func TestOAuthSignInSecondSubjectOfProviderByEmail(t *testing.T) {
+	t.Parallel()
 	e := setup(t)
 	ada := e.oauthSignIn(t, "google", claims("g-1", "ada@example.com"))
 	sessions := e.count(t, `SELECT count(*) FROM session`)
@@ -406,6 +422,7 @@ func TestOAuthSignInSecondSubjectOfProviderByEmail(t *testing.T) {
 }
 
 func TestOAuthLinkConcurrentDifferentSubjectsOneUser(t *testing.T) {
+	t.Parallel()
 	e := setup(t)
 	for round := range 15 {
 		ada := e.signUp(t, "ada"+string(rune('a'+round))+"@example.com")
@@ -445,6 +462,7 @@ const pkceVerifier = "dBjftJeZ4CVP-mB92K27uhbUJU1p1r_wW1gFWFOEjXk"
 func pkceChallenge() []byte { return hashOf(pkceVerifier) }
 
 func TestOAuthHandoffAndExchange(t *testing.T) {
+	t.Parallel()
 	e := setup(t)
 	code, err := e.svc.OAuthHandoff(e.ctx, "google", claims("g-1", "ada@example.com"), pkceChallenge(), attribution.Touch{})
 	if err != nil {
@@ -482,6 +500,7 @@ func TestOAuthHandoffAndExchange(t *testing.T) {
 }
 
 func TestExchangeHandoffRefusals(t *testing.T) {
+	t.Parallel()
 	e := setup(t)
 	handoff := func() string {
 		t.Helper()
@@ -532,6 +551,7 @@ func TestExchangeHandoffRefusals(t *testing.T) {
 
 // A handoff of an account deleted before the exchange is gone with it.
 func TestHandoffOfDeletedAccount(t *testing.T) {
+	t.Parallel()
 	e := setup(t)
 	ada := e.signUp(t, "ada@example.com")
 	code, err := e.svc.OAuthHandoff(e.ctx, "google", claims("g-1", "ada@example.com"), pkceChallenge(), attribution.Touch{})

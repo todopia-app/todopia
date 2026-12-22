@@ -93,6 +93,7 @@ func wantCode(t *testing.T, err error, code planner.Code) {
 }
 
 func TestClientCannotCreateExternalRows(t *testing.T) {
+	t.Parallel()
 	e := newEnv(t)
 	acc, cal := uuid.New(), uuid.New()
 	res := e.apply(accCreate(acc, e.user), calCreate(cal, acc, false), evCreate(uuid.New(), cal, e.clk.now()))
@@ -102,6 +103,7 @@ func TestClientCannotCreateExternalRows(t *testing.T) {
 }
 
 func TestSystemWritesAndPurges(t *testing.T) {
+	t.Parallel()
 	e := newEnv(t)
 	acc, cal, ev := e.seedExternal(false)
 	chs := e.changes(provisioned)
@@ -138,6 +140,7 @@ func TestSystemWritesAndPurges(t *testing.T) {
 }
 
 func TestClientTogglesHidden(t *testing.T) {
+	t.Parallel()
 	e := newEnv(t)
 	_, cal, _ := e.seedExternal(false)
 	if r := e.calendarRow(cal); r.Hidden || r.HiddenSince.Valid {
@@ -160,6 +163,7 @@ func TestClientTogglesHidden(t *testing.T) {
 }
 
 func TestSystemCreateHiddenCalendarSetsHiddenSince(t *testing.T) {
+	t.Parallel()
 	e := newEnv(t)
 	_, cal, _ := e.seedExternal(true)
 	if r := e.calendarRow(cal); !r.Hidden || !r.HiddenSince.Valid || !r.HiddenSince.Time.Equal(e.clk.now()) {
@@ -168,6 +172,7 @@ func TestSystemCreateHiddenCalendarSetsHiddenSince(t *testing.T) {
 }
 
 func TestHiddenSinceFollowsLastWriter(t *testing.T) {
+	t.Parallel()
 	e := newEnv(t)
 	_, cal, _ := e.seedExternal(false)
 	for i, hidden := range []bool{true, false, true} {
@@ -189,6 +194,7 @@ func TestHiddenSinceFollowsLastWriter(t *testing.T) {
 }
 
 func TestClientSetsColor(t *testing.T) {
+	t.Parallel()
 	e := newEnv(t)
 	_, cal, _ := e.seedExternal(false)
 	if e.calendarRow(cal).ColorSetByUser {
@@ -202,6 +208,7 @@ func TestClientSetsColor(t *testing.T) {
 }
 
 func TestClientCannotUpdateName(t *testing.T) {
+	t.Parallel()
 	e := newEnv(t)
 	acc, cal, ev := e.seedExternal(false)
 	res := e.apply(
@@ -219,6 +226,7 @@ func TestClientCannotUpdateName(t *testing.T) {
 }
 
 func TestExternalRowsNeverTrashed(t *testing.T) {
+	t.Parallel()
 	e := newEnv(t)
 	_, cal, ev := e.seedExternal(false)
 	for _, m := range []*pb.Mutation{delMut(kindCal, cal, uuid.New()), delMut(kindEv, ev, uuid.New())} {
@@ -230,6 +238,7 @@ func TestExternalRowsNeverTrashed(t *testing.T) {
 }
 
 func TestEventWithoutCalendarRefused(t *testing.T) {
+	t.Parallel()
 	e := newEnv(t)
 	err := e.system(evCreate(uuid.New(), uuid.New(), e.clk.now()))
 	wantCode(t, err, planner.CodeNotFound)
@@ -238,6 +247,7 @@ func TestEventWithoutCalendarRefused(t *testing.T) {
 }
 
 func TestBootstrapCarriesExternalRows(t *testing.T) {
+	t.Parallel()
 	e := newEnv(t)
 	acc, cal, ev := e.seedExternal(false)
 	snap, err := e.eng.Bootstrap(e.ctx, e.ws)
@@ -256,6 +266,7 @@ func TestBootstrapCarriesExternalRows(t *testing.T) {
 }
 
 func TestApplySystemFnPublishes(t *testing.T) {
+	t.Parallel()
 	e := newEnv(t)
 	e.seedExternal(false)
 	if len(e.pub.resets) != 0 {
@@ -268,6 +279,7 @@ func TestApplySystemFnPublishes(t *testing.T) {
 }
 
 func TestApplySystemFnSideRows(t *testing.T) {
+	t.Parallel()
 	e := newEnv(t)
 	acc, cal := uuid.New(), uuid.New()
 	err := e.eng.ApplySystemFn(e.ctx, e.ws, func(ctx context.Context, tx *engine.SystemTx) error {

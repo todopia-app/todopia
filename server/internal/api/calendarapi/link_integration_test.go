@@ -109,6 +109,7 @@ func (e *env) count(query string, args ...any) (n int) {
 }
 
 func TestLinkConnectsAndFollows(t *testing.T) {
+	t.Parallel()
 	e := newEnv(t)
 	address := e.host.Publish("/ada.ics", "Work", linktest.Event(standup), linktest.Event(review))
 	if rec := e.addLink(address); rec.Code != http.StatusNoContent {
@@ -156,6 +157,7 @@ func TestLinkConnectsAndFollows(t *testing.T) {
 }
 
 func TestLinkRefusals(t *testing.T) {
+	t.Parallel()
 	e := newEnv(t)
 	e.host.Serve("/page.ics", 200, "<!DOCTYPE html><html></html>", nil)
 	e.host.Serve("/text.ics", 200, "hello", nil)
@@ -178,6 +180,7 @@ func TestLinkRefusals(t *testing.T) {
 }
 
 func TestLinkTwiceAndLimit(t *testing.T) {
+	t.Parallel()
 	e := newEnv(t)
 	for i := range 10 {
 		address := e.host.Publish("/"+string(rune('a'+i))+".ics", "C", linktest.Event(review))
@@ -202,6 +205,7 @@ func TestLinkTwiceAndLimit(t *testing.T) {
 // A link that turned into a web page keeps the events and, when it lasts, asks for a new one, which keeps the
 // calendar's id, name, colour and switch.
 func TestLinkStopsWorkingAndIsReplaced(t *testing.T) {
+	t.Parallel()
 	e := newEnv(t)
 	address := e.host.Publish("/old.ics", "Work", linktest.Event(review))
 	if rec := e.addLink(address); rec.Code != http.StatusNoContent {
@@ -258,6 +262,7 @@ func TestLinkStopsWorkingAndIsReplaced(t *testing.T) {
 }
 
 func TestLinkRemoved(t *testing.T) {
+	t.Parallel()
 	e := newEnv(t)
 	if rec := e.addLink(e.host.Publish("/a.ics", "Work", linktest.Event(review))); rec.Code != http.StatusNoContent {
 		t.Fatalf("connect = %d", rec.Code)
@@ -275,6 +280,7 @@ func TestLinkRemoved(t *testing.T) {
 
 // Published without details, the calendar says so; published again with them, it stops saying it.
 func TestLinkBusyOnly(t *testing.T) {
+	t.Parallel()
 	e := newEnv(t)
 	busy := func(uid, day string) string {
 		return linktest.Event("UID:"+uid, "SUMMARY:Busy", "DTSTART:202612"+day+"T100000Z", "DTEND:202612"+day+"T110000Z")
@@ -310,6 +316,7 @@ func TestLinkBusyOnly(t *testing.T) {
 }
 
 func TestLinkNoAccess402(t *testing.T) {
+	t.Parallel()
 	e := newEnv(t)
 	past := e.clk.now().Add(-time.Hour)
 	e.setAccessUntil(&past)
@@ -323,6 +330,7 @@ func TestLinkNoAccess402(t *testing.T) {
 
 // A link hidden long enough to stop syncing is not a link that cannot be reached.
 func TestHiddenLinkStaysOK(t *testing.T) {
+	t.Parallel()
 	e := newEnv(t)
 	if rec := e.addLink(e.host.Publish("/a.ics", "Work", linktest.Event(review))); rec.Code != http.StatusNoContent {
 		t.Fatalf("connect = %d", rec.Code)
@@ -355,6 +363,7 @@ func TestHiddenLinkStaysOK(t *testing.T) {
 
 // The last refusal of the old link arrives after the new one is in: the new one is not blamed for it.
 func TestReplacedWhileTheOldLinkIsRefused(t *testing.T) {
+	t.Parallel()
 	e := newEnv(t)
 	if rec := e.addLink(e.host.Publish("/old.ics", "Work", linktest.Event(review))); rec.Code != http.StatusNoContent {
 		t.Fatalf("connect = %d", rec.Code)

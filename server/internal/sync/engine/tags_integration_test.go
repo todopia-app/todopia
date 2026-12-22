@@ -92,6 +92,7 @@ func (e *env) seedTagged() (l, t1, t2, g1, g2 uuid.UUID) {
 }
 
 func TestTaskTagCreateIdempotent(t *testing.T) {
+	t.Parallel()
 	e := newEnv(t)
 	_, t1, t2, g1, _ := e.seedTagged()
 	link := tasktag.LinkID(t1, g1)
@@ -147,6 +148,7 @@ func TestTaskTagCreateIdempotent(t *testing.T) {
 }
 
 func TestTaskTagCreateRules(t *testing.T) {
+	t.Parallel()
 	e := newEnv(t)
 	_, t1, t2, g1, g2 := e.seedTagged()
 
@@ -208,6 +210,7 @@ func TestTaskTagCreateRules(t *testing.T) {
 }
 
 func TestPurgeCascadesLinks(t *testing.T) {
+	t.Parallel()
 	e := newEnv(t)
 	l, t1, t2, g1, g2 := e.seedTagged()
 	for _, r := range e.apply(newLinkMut(t1, g1), newLinkMut(t1, g2), newLinkMut(t2, g1)) {
@@ -263,6 +266,7 @@ func TestPurgeCascadesLinks(t *testing.T) {
 }
 
 func TestRestoreReemitsLinks(t *testing.T) {
+	t.Parallel()
 	e := newEnv(t)
 	l, t1, t2, g1, g2 := e.seedTagged()
 	for _, r := range e.apply(newLinkMut(t1, g1), newLinkMut(t2, g1), newLinkMut(t2, g2)) {
@@ -340,6 +344,7 @@ func TestRestoreReemitsLinks(t *testing.T) {
 }
 
 func TestTagDeleteRestore(t *testing.T) {
+	t.Parallel()
 	e := newEnv(t)
 	l, t1, _, g1, g2 := e.seedTagged()
 
@@ -391,6 +396,7 @@ func TestTagDeleteRestore(t *testing.T) {
 }
 
 func TestBootstrapTags(t *testing.T) {
+	t.Parallel()
 	e := newEnv(t)
 	_, t1, t2, g1, g2 := e.seedTagged()
 	for _, r := range e.apply(newLinkMut(t1, g1), newLinkMut(t1, g2), newLinkMut(t2, g1)) {

@@ -115,6 +115,7 @@ func indexOf(chs []*pb.Change, kind pb.EntityKind, id uuid.UUID) int {
 // A3: references kept from task descriptions, flips emitted as attachment UPDATEs on the push's
 // clock; a reference may precede the CREATE; another workspace's id never counts.
 func TestAttachmentReferences(t *testing.T) {
+	t.Parallel()
 	e := newAttEnv(t)
 	inbox := e.inbox()
 	task, a, b := uuid.New(), uuid.Must(uuid.NewV7()), uuid.Must(uuid.NewV7())
@@ -220,6 +221,7 @@ func TestAttachmentReferences(t *testing.T) {
 // A8: purging an owner purges its attachments, or re-homes one that a task outside the purge
 // references (the oldest such task); attachments that lose their last reference flip.
 func TestAttachmentPurgeRehoming(t *testing.T) {
+	t.Parallel()
 	e := newAttEnv(t)
 	inbox := e.inbox()
 	start := e.clk.now()
@@ -305,6 +307,7 @@ func TestAttachmentPurgeRehoming(t *testing.T) {
 // The 30-day job and Empty trash (several batch PURGEs in one push) take the same path; the
 // RESTRICT key makes a direct delete of an owner fail.
 func TestAttachmentPurgePaths(t *testing.T) {
+	t.Parallel()
 	e := newAttEnv(t)
 	inbox := e.inbox()
 	now := e.clk.now()
@@ -355,6 +358,7 @@ func TestAttachmentPurgePaths(t *testing.T) {
 // touches no attachment, whatever the order or repetition; clearing the last reference flips the
 // attachment unreferenced; naming it again from a description that had none flips it back.
 func TestAttachmentReferencesSameSetAndFastPaths(t *testing.T) {
+	t.Parallel()
 	e := newAttEnv(t)
 	inbox := e.inbox()
 	task, a, b := uuid.New(), uuid.Must(uuid.NewV7()), uuid.Must(uuid.NewV7())

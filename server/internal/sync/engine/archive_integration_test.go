@@ -79,6 +79,7 @@ func pageTaskIDs(pages []*pb.ArchivePage) []string {
 }
 
 func TestArchivePaging(t *testing.T) {
+	t.Parallel()
 	e := newEnv(t)
 	now0 := e.clk.now()
 	inbox := e.inbox()
@@ -218,6 +219,7 @@ func TestArchivePaging(t *testing.T) {
 }
 
 func TestArchiveEmptyAndSinglePage(t *testing.T) {
+	t.Parallel()
 	e := newEnv(t)
 	p, err := e.eng.Archive(e.ctx, e.ws, "done", "")
 	if err != nil || len(p.Tasks) != 0 || len(p.TaskTags) != 0 || p.NextCursor != "" || p.SyncId != provisioned {
@@ -236,6 +238,7 @@ func TestArchiveEmptyAndSinglePage(t *testing.T) {
 // A won't-do task (ADR 0035) is closed like a done one: the archive serves it in completed_at
 // order among the done ones, and a CREATE with the status persists (the CHECK admits it).
 func TestArchiveWontDo(t *testing.T) {
+	t.Parallel()
 	e := newEnv(t)
 	now0 := e.clk.now()
 	inbox := e.inbox()
@@ -268,6 +271,7 @@ func TestArchiveWontDo(t *testing.T) {
 }
 
 func TestArchiveErrors(t *testing.T) {
+	t.Parallel()
 	e := newEnv(t)
 	for name, tc := range map[string]struct {
 		kind, cursor string
@@ -310,6 +314,7 @@ func TestArchiveErrors(t *testing.T) {
 // completed in [C_b, C_a) or is an ancestor of one the bootstrap holds. Since ADR 0016 the
 // bootstrap also holds every trashed task (and its links); the archive never does.
 func TestArchiveCovers(t *testing.T) {
+	t.Parallel()
 	e := newEnv(t)
 	t0 := e.clk.now()
 	rapid.Check(t, func(rt *rapid.T) {

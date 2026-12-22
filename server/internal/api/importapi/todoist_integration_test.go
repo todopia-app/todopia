@@ -82,6 +82,7 @@ func (s *seen) PreviewFiles(_ context.Context, _, _ uuid.UUID, src model.Source,
 }
 
 func TestTodoistAPI(t *testing.T) {
+	t.Parallel()
 	made := field{name: "modified", text: fmt.Sprint(time.Date(2026, 12, 20, 12, 0, 0, 0, time.UTC).UnixMilli())}
 	work := field{name: "file", file: "Work.csv", text: todoistCSV}
 

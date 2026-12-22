@@ -109,6 +109,7 @@ func (e *env) batchOf(table string, id uuid.UUID) string {
 // single root), its subtree with it: a subtask or a sublist named with its parent, and a task of a list it trashes, go
 // in that one's batch, never a second. One call is one push of DELETEs and one action, a step per batch's root.
 func TestMoveToTrashOneBatchWithSubtree(t *testing.T) {
+	t.Parallel()
 	e := newEnv(t)
 	a, b := e.account(), e.account()
 	work, old, older := uuid.New(), uuid.New(), uuid.New()
@@ -219,6 +220,7 @@ func TestMoveToTrashOneBatchWithSubtree(t *testing.T) {
 // step (the action undoes it by trashing it again). A batch of another account, unknown or restored already is not
 // found; one nested in a list or task that is in Trash too waits for that one (the engine's rule), refused in words.
 func TestRestoreBatch(t *testing.T) {
+	t.Parallel()
 	e := newEnv(t)
 	a, b := e.account(), e.account()
 	projects, draft, party, cake, someday := uuid.New(), uuid.New(), uuid.New(), uuid.New(), uuid.New()
@@ -300,6 +302,7 @@ func TestRestoreBatch(t *testing.T) {
 // A to-do task restored under a parent closed since reopens it in the same push, a step of the action (the web's
 // restoreStep, A21); under a backlog parent it goes back into the backlog with its batch's to-do rows.
 func TestRestoreReopensClosedParent(t *testing.T) {
+	t.Parallel()
 	e := newEnv(t)
 	a := e.account()
 	trip, pack, someday, idea, sub := uuid.New(), uuid.New(), uuid.New(), uuid.New(), uuid.New()
@@ -343,6 +346,7 @@ func TestRestoreReopensClosedParent(t *testing.T) {
 // The Inbox keeps its name and place and never goes to Trash (planner: its name, parent and kind are immutable),
 // refused before the push in plain words; no list nests in it; its colour may change, as in the app.
 func TestInboxImmutable(t *testing.T) {
+	t.Parallel()
 	e := newEnv(t)
 	a := e.account()
 	work := uuid.New()
@@ -393,6 +397,7 @@ func TestInboxImmutable(t *testing.T) {
 // lists; a rename and a recolour are one UPDATE (R27). Lists nest at most 10 levels, never into themselves: refused
 // before the push.
 func TestListsCreateNestReorder(t *testing.T) {
+	t.Parallel()
 	e := newEnv(t)
 	a := e.account()
 	alpha, beta, gamma, home, old := uuid.New(), uuid.New(), uuid.New(), uuid.New(), uuid.New()
@@ -546,6 +551,7 @@ func TestListsCreateNestReorder(t *testing.T) {
 // (R27), never to another live tag's name; a delete moves the tag to Trash in a batch of its own (the web's
 // tag.delete) and leaves its links in place, which its restore brings back: nothing is purged.
 func TestTagsCreateRenameRecolourDelete(t *testing.T) {
+	t.Parallel()
 	e := newEnv(t)
 	a := e.account()
 	work, home, old, report, dup1, dup2 := uuid.New(), uuid.New(), uuid.New(), uuid.New(), uuid.New(), uuid.New()
@@ -659,6 +665,7 @@ func TestTagsCreateRenameRecolourDelete(t *testing.T) {
 // (CodeDepthExceeded, a rule the tool leaves to the engine) — is answered as such: the root named in failed, nothing
 // changed, no action recorded, the batch still in Trash.
 func TestRestoreRefusedByTheEngine(t *testing.T) {
+	t.Parallel()
 	e := newEnv(t)
 	a := e.account()
 	var muts []*pb.Mutation
@@ -696,6 +703,7 @@ func TestRestoreRefusedByTheEngine(t *testing.T) {
 // A repeating task goes to Trash whole — the series, so every occurrence (the web's "All unfinished recurrences") —
 // with its subtasks, in one batch, and the batch brings it back repeating.
 func TestMoveToTrashTakesTheWholeSeries(t *testing.T) {
+	t.Parallel()
 	e := newEnv(t)
 	a := e.account()
 	gym, warmup := uuid.New(), uuid.New()
@@ -744,6 +752,7 @@ func TestMoveToTrashTakesTheWholeSeries(t *testing.T) {
 // paths, undo_change's undo of each of them included, no push carries a PURGE of a task, a list or a tag. A link's
 // PURGE (update_tasks removing a tag, the web's unlink; the undo of a link it made) is the one purge a tool sends.
 func TestNoPurgeReachable(t *testing.T) {
+	t.Parallel()
 	e := newEnv(t)
 	a := e.account()
 	cs := e.connect(a.token, "")

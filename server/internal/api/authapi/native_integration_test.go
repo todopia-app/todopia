@@ -76,6 +76,7 @@ func decodeToken(t *testing.T, resp reply, body []byte) (meBody, string) {
 // The web's sign-in answer is Me, byte for byte, and the native one is the
 // same Me plus "token", without a cookie.
 func TestNativeSignInReturnsTokenWebUnchanged(t *testing.T) {
+	t.Parallel()
 	f := setupNative(t)
 	_, me := f.signUp("ada@example.com")
 	creds := js(map[string]string{"email": "ada@example.com", "password": pw})
@@ -119,6 +120,7 @@ func TestNativeSignInReturnsTokenWebUnchanged(t *testing.T) {
 
 // Sign-up verify and reset confirm mint a token for the native header too.
 func TestNativeSignUpAndResetReturnTokens(t *testing.T) {
+	t.Parallel()
 	f := setupNative(t)
 	resp, body := f.do(f.nativeReq("POST", "/api/auth/signup", js(map[string]string{"email": "bo@example.com", "password": pw})))
 	wantStatus(t, resp, body, 202)
@@ -144,6 +146,7 @@ func TestNativeSignUpAndResetReturnTokens(t *testing.T) {
 
 // The native header and a bearer stand in for the Origin; a browser request is checked as before.
 func TestNativeOriginRules(t *testing.T) {
+	t.Parallel()
 	f := setupNative(t)
 	f.signUp("o@example.com")
 	creds := js(map[string]string{"email": "o@example.com", "password": pw})
@@ -215,6 +218,7 @@ func TestNativeOriginRules(t *testing.T) {
 // Sign-out with a bearer is a bare 204 (no cookie to clear, no Clear-Site-Data) and revokes it;
 // sign-out everywhere revokes every token.
 func TestNativeSignOut(t *testing.T) {
+	t.Parallel()
 	f := setupNative(t)
 	c, _ := f.signUp("out@example.com")
 	creds := js(map[string]string{"email": "out@example.com", "password": pw})
@@ -244,6 +248,7 @@ func TestNativeSignOut(t *testing.T) {
 
 // Deletion with a bearer: the request, the code and the bare 204.
 func TestNativeDeleteAccount(t *testing.T) {
+	t.Parallel()
 	f := setupNative(t)
 	f.signUp("del@example.com")
 	resp, body := f.do(f.nativeReq("POST", "/api/auth/signin", js(map[string]string{"email": "del@example.com", "password": pw})))
@@ -318,6 +323,7 @@ func (f *fx) exchange(code, verifier string) (reply, []byte) {
 }
 
 func TestNativeOAuthHandoff(t *testing.T) {
+	t.Parallel()
 	f := setupNative(t)
 	f.fake.Subject, f.fake.Email = "4242", "oauth@example.com"
 	code := f.nativeCode("google")
@@ -380,6 +386,7 @@ func TestNativeOAuthHandoff(t *testing.T) {
 
 // A native flow's failures return to the app with ?error= and the web's codes.
 func TestNativeOAuthCallbackFailures(t *testing.T) {
+	t.Parallel()
 	f := setupNative(t)
 	wantTo := func(to, code string) {
 		t.Helper()
@@ -428,6 +435,7 @@ func decodeFlowState(t *testing.T, c *http.Cookie) string {
 // A native start is refused unless it is a sign-in with a well-formed challenge and native OAuth is
 // configured; the web's start is unchanged (its cookie has no native fields: TestOAuthSignInCreatesAccount).
 func TestNativeOAuthStartRefusals(t *testing.T) {
+	t.Parallel()
 	f := setupNative(t)
 	c, _ := f.signUp("link@example.com")
 	for _, q := range []string{
@@ -458,6 +466,7 @@ func TestNativeOAuthStartRefusals(t *testing.T) {
 
 // The exchange is limited per IP like code verification (20 per minute).
 func TestNativeExchangePerIPLimit(t *testing.T) {
+	t.Parallel()
 	f := setupNative(t)
 	ip := func(r *http.Request) *http.Request { r.Header.Set("X-Forwarded-For", "203.0.113.9"); return r }
 	body := js(map[string]string{"code": strings.Repeat("a", 43), "verifier": pkceVerifier})
@@ -473,6 +482,7 @@ func TestNativeExchangePerIPLimit(t *testing.T) {
 
 // The web's start asks for no prompt.
 func TestWebOAuthStartHasNoPrompt(t *testing.T) {
+	t.Parallel()
 	f := setupNative(t)
 	for _, p := range []string{"google", "github"} {
 		if loc, _, _ := f.start(p, "signin"); loc.Query().Has("prompt") {
@@ -484,6 +494,7 @@ func TestWebOAuthStartHasNoPrompt(t *testing.T) {
 // The production target: an https App Link on our origin. The callback adds ?code= to it, and the
 // page there (shown only when the app did not take the link) is static and inert.
 func TestNativeHTTPSTargetAndLandingPage(t *testing.T) {
+	t.Parallel()
 	target := origin + "/api/auth/oauth/native"
 	f := setupWith(t, func(d *authapi.Deps) { d.NativeRedirect = target })
 	loc, c := f.nativeStart("google")

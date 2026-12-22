@@ -23,6 +23,7 @@ func readyMut(id uuid.UUID) *pb.Mutation {
 // ApplySystem (A11): the server's own mutations through the push path, under the workspace lock,
 // with the system actor, a minted UUIDv7 client_mut_id per mutation, the hooks and the publish.
 func TestApplySystem(t *testing.T) {
+	t.Parallel()
 	e := newAttEnv(t)
 	var hooked []engine.Change
 	e.eng.OnApply(func(_ context.Context, _ pgx.Tx, chs []engine.Change) error {

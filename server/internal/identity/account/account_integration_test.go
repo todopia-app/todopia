@@ -253,6 +253,7 @@ func wantRateLimited(t *testing.T, err error, max time.Duration) {
 }
 
 func TestSignUpCreatesNothingBeforeVerify(t *testing.T) {
+	t.Parallel()
 	e := setup(t)
 	if err := e.svc.SignUp(e.ctx, "ada@example.com", pw); err != nil {
 		t.Fatal(err)
@@ -294,6 +295,7 @@ func TestSignUpCreatesNothingBeforeVerify(t *testing.T) {
 }
 
 func TestSignUpTakenEmailSendsNotice(t *testing.T) {
+	t.Parallel()
 	e := setup(t)
 	e.signUp(t, "ada@example.com")
 	before := len(e.mail.all())
@@ -337,6 +339,7 @@ func (e *env) wrongCode(t *testing.T, email string, p emailcode.Purpose) string 
 }
 
 func TestSignUpValidation(t *testing.T) {
+	t.Parallel()
 	e := setup(t)
 	for _, bad := range []string{"", "ada", "Ada <ada@example.com>", "<ada@example.com>", "ada@example.com, bob@example.com",
 		strings.Repeat("a", 243) + "@example.com"} {
@@ -354,6 +357,7 @@ func TestSignUpValidation(t *testing.T) {
 
 // Review Focus 1: spelling at sign-up and sign-in reach the same account.
 func TestEmailSpellingReachesSameAccount(t *testing.T) {
+	t.Parallel()
 	e := setup(t)
 	r := e.signUp(t, " Bob@Example.COM ")
 	got, err := e.svc.SignIn(e.ctx, "bob@example.com", pw)
@@ -370,6 +374,7 @@ func TestEmailSpellingReachesSameAccount(t *testing.T) {
 
 // Review Focus 3: two concurrent correct verifies create exactly one account.
 func TestConcurrentVerifySignUp(t *testing.T) {
+	t.Parallel()
 	e := setup(t)
 	if err := e.svc.SignUp(e.ctx, "ada@example.com", pw); err != nil {
 		t.Fatal(err)
@@ -404,6 +409,7 @@ func TestConcurrentVerifySignUp(t *testing.T) {
 }
 
 func TestVerifySignUpCodes(t *testing.T) {
+	t.Parallel()
 	e := setup(t)
 	if err := e.svc.SignUp(e.ctx, "ada@example.com", pw); err != nil {
 		t.Fatal(err)
@@ -433,6 +439,7 @@ func TestVerifySignUpCodes(t *testing.T) {
 
 // A user created between SignUp and VerifySignUp (another sign-up or OAuth) wins.
 func TestVerifySignUpAccountExists(t *testing.T) {
+	t.Parallel()
 	e := setup(t)
 	if err := e.svc.SignUp(e.ctx, "ada@example.com", pw); err != nil {
 		t.Fatal(err)
@@ -453,6 +460,7 @@ func TestVerifySignUpAccountExists(t *testing.T) {
 }
 
 func TestSignIn(t *testing.T) {
+	// Not parallel: password.VerifyCount counts the whole process.
 	e := setup(t)
 	r := e.signUp(t, "ada@example.com")
 	got, err := e.svc.SignIn(e.ctx, "ada@example.com", pw)
@@ -482,6 +490,7 @@ func TestSignIn(t *testing.T) {
 }
 
 func TestSignInWithoutPasswordRunsVerification(t *testing.T) {
+	// Not parallel: password.VerifyCount counts the whole process.
 	e := setup(t)
 	oauthOnlyUser(t, e, "ada@example.com")
 	before := password.VerifyCount()
@@ -494,6 +503,7 @@ func TestSignInWithoutPasswordRunsVerification(t *testing.T) {
 }
 
 func TestSignInFailuresRateLimited(t *testing.T) {
+	t.Parallel()
 	e := setup(t)
 	e.signUp(t, "ada@example.com")
 	for i := 0; i < 5; i++ {
@@ -516,6 +526,7 @@ func TestSignInFailuresRateLimited(t *testing.T) {
 // Concurrent wrong guesses for one email cannot exceed the budget: each reserves its token
 // before the (slow) verification.
 func TestSignInConcurrentFailuresBounded(t *testing.T) {
+	// Not parallel: password.VerifyCount counts the whole process.
 	e := setup(t)
 	e.signUp(t, "ada@example.com")
 	const n = 10
@@ -552,6 +563,7 @@ func TestSignInConcurrentFailuresBounded(t *testing.T) {
 
 // Four failures leave one guess: the right password then succeeds and gives its token back.
 func TestSignInSuccessRefundsReservation(t *testing.T) {
+	t.Parallel()
 	e := setup(t)
 	e.signUp(t, "ada@example.com")
 	for i := 0; i < 4; i++ {
@@ -574,6 +586,7 @@ func TestSignInSuccessRefundsReservation(t *testing.T) {
 // A sign-in with a hash made with outdated parameters stores a hash with the current ones
 // (spec §3.3).
 func TestSignInRehashesOutdatedHash(t *testing.T) {
+	t.Parallel()
 	e := setup(t)
 	r := e.signUp(t, "ada@example.com")
 	salt := []byte("0123456789abcdef")
@@ -623,6 +636,7 @@ func oauthOnlyUser(t *testing.T, e *env, email string) uuid.UUID {
 }
 
 func TestConfirmResetRevokesEverySession(t *testing.T) {
+	t.Parallel()
 	e := setup(t)
 	r := e.signUp(t, "ada@example.com")
 	if _, err := e.svc.SignIn(e.ctx, "ada@example.com", pw); err != nil {
@@ -667,6 +681,7 @@ func TestConfirmResetRevokesEverySession(t *testing.T) {
 }
 
 func TestResetAddsPasswordToOAuthOnlyAccount(t *testing.T) {
+	t.Parallel()
 	e := setup(t)
 	uid := oauthOnlyUser(t, e, "ada@example.com")
 	if err := e.svc.RequestReset(e.ctx, "ada@example.com"); err != nil {
@@ -685,6 +700,7 @@ func TestResetAddsPasswordToOAuthOnlyAccount(t *testing.T) {
 }
 
 func TestRequestResetUnknownEmailSendsNotice(t *testing.T) {
+	t.Parallel()
 	e := setup(t)
 	if err := e.svc.RequestReset(e.ctx, "nobody@example.com"); err != nil {
 		t.Fatal(err)
@@ -715,6 +731,7 @@ func TestRequestResetUnknownEmailSendsNotice(t *testing.T) {
 }
 
 func TestChangePassword(t *testing.T) {
+	t.Parallel()
 	e := setup(t)
 	r := e.signUp(t, "ada@example.com")
 	other, err := e.svc.SignIn(e.ctx, "ada@example.com", pw)
@@ -749,6 +766,7 @@ func TestChangePassword(t *testing.T) {
 
 // Wrong guesses of the current password spend the per-email sign-in-failure budget.
 func TestChangePasswordGuessesRateLimited(t *testing.T) {
+	t.Parallel()
 	e := setup(t)
 	r := e.signUp(t, "ada@example.com")
 	cur := session.Info{UserID: r.Me.UserID, TokenHash: hashOf(r.Token)}
@@ -764,6 +782,7 @@ func TestChangePasswordGuessesRateLimited(t *testing.T) {
 }
 
 func TestChangePasswordWithoutPassword(t *testing.T) {
+	t.Parallel()
 	e := setup(t)
 	uid := oauthOnlyUser(t, e, "ada@example.com")
 	cur := session.Info{UserID: uid, TokenHash: hashOf("whatever")}
@@ -773,6 +792,7 @@ func TestChangePasswordWithoutPassword(t *testing.T) {
 }
 
 func TestSignOut(t *testing.T) {
+	t.Parallel()
 	e := setup(t)
 	r := e.signUp(t, "ada@example.com")
 	other, err := e.svc.SignIn(e.ctx, "ada@example.com", pw)
@@ -872,6 +892,7 @@ func fillAccount(t *testing.T, e *env, r account.Result, subject string) {
 }
 
 func TestConfirmDelete(t *testing.T) {
+	t.Parallel()
 	e := setup(t)
 	ada := e.signUp(t, "ada@example.com")
 	bob := e.signUp(t, "bob@example.com")
@@ -1261,6 +1282,7 @@ func referencingCounts(t *testing.T, e *env, fks [][3]string, owned map[string][
 // account's rows (by id, collected before) may remain in any table with an id column, so a
 // table the deletion leaves out fails even when nothing references its rows any more.
 func TestConfirmDeleteLeavesNoRowsInAnyTable(t *testing.T) {
+	t.Parallel()
 	e := setup(t)
 	// Fixture tables tied to an account only through foreign keys below task_tag (no
 	// workspace_id/user_id), unknown to ConfirmDelete: two CASCADE levels (removed with
@@ -1381,6 +1403,7 @@ func TestConfirmDeleteLeavesNoRowsInAnyTable(t *testing.T) {
 // Account deletion enqueues the workspace's object prefix in the deletion outbox (M5d A10), at
 // once and two hours later, and removes every attachment and reference row of the account.
 func TestConfirmDeleteEnqueuesBlobPrefix(t *testing.T) {
+	t.Parallel()
 	e := setup(t)
 	ada, bob := e.signUp(t, "ada@example.com"), e.signUp(t, "bob@example.com")
 	for i, r := range []account.Result{ada, bob} {
@@ -1416,6 +1439,7 @@ func TestConfirmDeleteEnqueuesBlobPrefix(t *testing.T) {
 // Account deletion removes the account's billing rows but keeps its purchases, unlinked (user_id NULL): the Founding
 // Lifetime ladder counts sales, and a deleted account does not undo one (billing spec §5.11).
 func TestConfirmDeleteKeepsPurchasesUnlinked(t *testing.T) {
+	t.Parallel()
 	e := setup(t)
 	ada, bob := e.signUp(t, "ada@example.com"), e.signUp(t, "bob@example.com")
 	for i, r := range []account.Result{ada, bob} {
@@ -1448,6 +1472,7 @@ func TestConfirmDeleteKeepsPurchasesUnlinked(t *testing.T) {
 // immediate cancel at Paddle, in its transaction (billing drains the outbox after the commit); a canceled one and the
 // other account's stay out.
 func TestConfirmDeleteQueuesSubscriptionCancels(t *testing.T) {
+	t.Parallel()
 	e := setup(t)
 	ada, bob := e.signUp(t, "ada@example.com"), e.signUp(t, "bob@example.com")
 	for i, r := range []account.Result{ada, bob} {
@@ -1483,6 +1508,7 @@ func TestConfirmDeleteQueuesSubscriptionCancels(t *testing.T) {
 // Account deletion (external calendars, spec 2026-11-27 §5.7, ADR 0045) queues the user's calendar
 // refresh tokens for revocation at the provider and removes every calendar row of the account.
 func TestConfirmDeleteRevokesCalendarTokens(t *testing.T) {
+	t.Parallel()
 	e := setup(t)
 	ada, bob := e.signUp(t, "ada@example.com"), e.signUp(t, "bob@example.com")
 	for i, r := range []account.Result{ada, bob} {
@@ -1518,6 +1544,7 @@ func TestConfirmDeleteRevokesCalendarTokens(t *testing.T) {
 }
 
 func TestMailFailure(t *testing.T) {
+	t.Parallel()
 	e := setup(t)
 	e.mail.setFail(true)
 	if err := e.svc.SignUp(e.ctx, "ada@example.com", pw); !errors.Is(err, account.ErrMailFailed) {
@@ -1533,6 +1560,7 @@ func TestMailFailure(t *testing.T) {
 }
 
 func TestMailFailureOnNotice(t *testing.T) {
+	t.Parallel()
 	e := setup(t)
 	e.signUp(t, "ada@example.com")
 	e.mail.setFail(true)
@@ -1550,6 +1578,7 @@ func TestMailFailureOnNotice(t *testing.T) {
 
 // A reset's mail failure looks the same for a known and an unknown email (ruling R29).
 func TestMailFailureOnReset(t *testing.T) {
+	t.Parallel()
 	e := setup(t)
 	e.signUp(t, "ada@example.com")
 	e.mail.setFail(true)
@@ -1589,6 +1618,7 @@ func (e *env) burnCode(t *testing.T, email string, p emailcode.Purpose, verify f
 // Three burned codes per email and purpose in 24 h, then new codes are refused (ruling R30).
 // A taken email (sign-up) and an unknown one (reset) hit the cap exactly like the others.
 func TestBurnedCodesCapped(t *testing.T) {
+	t.Parallel()
 	e := setup(t)
 	ada := e.signUp(t, "ada@example.com")
 	cases := []struct {
@@ -1648,6 +1678,7 @@ func TestBurnedCodesCapped(t *testing.T) {
 }
 
 func TestCodeEmailLimits(t *testing.T) {
+	t.Parallel()
 	e := setup(t)
 	if err := e.svc.SignUp(e.ctx, "ada@example.com", pw); err != nil {
 		t.Fatal(err)
@@ -1711,6 +1742,7 @@ func wantDisconnected(t *testing.T, e *env, tok grant.Tokens) {
 }
 
 func TestSignOutAllRevokesGrants(t *testing.T) {
+	t.Parallel()
 	e := setup(t)
 	r := e.signUp(t, "ada@example.com")
 	tok := connectAssistant(t, e, r)
@@ -1721,6 +1753,7 @@ func TestSignOutAllRevokesGrants(t *testing.T) {
 }
 
 func TestChangePasswordRevokesGrants(t *testing.T) {
+	t.Parallel()
 	e := setup(t)
 	r := e.signUp(t, "ada@example.com")
 	tok := connectAssistant(t, e, r)
@@ -1732,6 +1765,7 @@ func TestChangePasswordRevokesGrants(t *testing.T) {
 }
 
 func TestConfirmResetRevokesGrants(t *testing.T) {
+	t.Parallel()
 	e := setup(t)
 	r := e.signUp(t, "ada@example.com")
 	tok := connectAssistant(t, e, r)

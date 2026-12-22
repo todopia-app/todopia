@@ -38,6 +38,7 @@ func settingsMut(id string, op pb.Op, patch *pb.UserSettings, paths ...string) *
 }
 
 func TestBootstrapIncludesSettings(t *testing.T) {
+	t.Parallel()
 	e := newEnv(t)
 	s := e.settings()
 	if s.WorkspaceId != e.ws.String() || s.UserId != e.user.String() || s.WeekStart != 0 ||
@@ -57,6 +58,7 @@ func TestBootstrapIncludesSettings(t *testing.T) {
 }
 
 func TestSettingsUpdateMasked(t *testing.T) {
+	t.Parallel()
 	e := newEnv(t)
 	before := e.settings()
 	e.clk.set(e.clk.now().Add(time.Hour))
@@ -90,6 +92,7 @@ func TestSettingsUpdateMasked(t *testing.T) {
 
 // Updates of different fields both win; of one field the later arrival (spec M3a §3.5).
 func TestSettingsConcurrentEdits(t *testing.T) {
+	t.Parallel()
 	e := newEnv(t)
 	id := e.settings().Id
 	a := settingsMut(id, pb.Op_OP_UPDATE, &pb.UserSettings{TimeFormat: pb.TimeFormat_TIME_FORMAT_H12}, "time_format")
@@ -107,6 +110,7 @@ func TestSettingsConcurrentEdits(t *testing.T) {
 // title_case is a plain boolean preference: it can be switched on and off again by a masked
 // UPDATE, and an unmasked title_case in the patch does not touch the stored value.
 func TestSettingsTitleCase(t *testing.T) {
+	t.Parallel()
 	e := newEnv(t)
 	id := e.settings().Id
 	on := settingsMut(id, pb.Op_OP_UPDATE, &pb.UserSettings{TitleCase: true}, "title_case")
@@ -130,6 +134,7 @@ func TestSettingsTitleCase(t *testing.T) {
 // hide_completed is a plain boolean preference like title_case: a masked UPDATE switches it on and
 // off, and an unmasked hide_completed in the patch does not touch the stored value.
 func TestSettingsHideCompleted(t *testing.T) {
+	t.Parallel()
 	e := newEnv(t)
 	id := e.settings().Id
 	on := settingsMut(id, pb.Op_OP_UPDATE, &pb.UserSettings{HideCompleted: true}, "hide_completed")
@@ -152,6 +157,7 @@ func TestSettingsHideCompleted(t *testing.T) {
 // highlight_weekends (UX polish 2) is a plain boolean preference like hide_completed: a masked UPDATE
 // switches it on and off, and an unmasked highlight_weekends in the patch does not touch the stored value.
 func TestSettingsHighlightWeekends(t *testing.T) {
+	t.Parallel()
 	e := newEnv(t)
 	id := e.settings().Id
 	on := settingsMut(id, pb.Op_OP_UPDATE, &pb.UserSettings{HighlightWeekends: true}, "highlight_weekends")
@@ -174,6 +180,7 @@ func TestSettingsHighlightWeekends(t *testing.T) {
 // celebrations_off (UX polish 2) is a plain boolean preference like highlight_weekends: a masked UPDATE
 // switches it on and off, and an unmasked celebrations_off in the patch does not touch the stored value.
 func TestSettingsCelebrationsOff(t *testing.T) {
+	t.Parallel()
 	e := newEnv(t)
 	id := e.settings().Id
 	on := settingsMut(id, pb.Op_OP_UPDATE, &pb.UserSettings{CelebrationsOff: true}, "celebrations_off")
@@ -196,6 +203,7 @@ func TestSettingsCelebrationsOff(t *testing.T) {
 // day_progress_today_only (UX polish 3) is a plain boolean preference like celebrations_off: a masked UPDATE
 // switches it on and off, and an unmasked day_progress_today_only in the patch does not touch the stored value.
 func TestSettingsDayProgressTodayOnly(t *testing.T) {
+	t.Parallel()
 	e := newEnv(t)
 	id := e.settings().Id
 	on := settingsMut(id, pb.Op_OP_UPDATE, &pb.UserSettings{DayProgressTodayOnly: true}, "day_progress_today_only")
@@ -219,6 +227,7 @@ func TestSettingsDayProgressTodayOnly(t *testing.T) {
 // motto in the patch does not touch it, and the server refuses more than 120 characters or a second line,
 // leaving the stored value as it was.
 func TestSettingsMotto(t *testing.T) {
+	t.Parallel()
 	e := newEnv(t)
 	id := e.settings().Id
 	set := settingsMut(id, pb.Op_OP_UPDATE, &pb.UserSettings{Motto: "not to win, but not to lose"}, "motto")
@@ -243,6 +252,7 @@ func TestSettingsMotto(t *testing.T) {
 // persists and rides the delta, an unmasked completion_sound in the patch does not touch it, and the
 // server refuses UNSPECIFIED and values beyond OFF.
 func TestSettingsCompletionSound(t *testing.T) {
+	t.Parallel()
 	e := newEnv(t)
 	id := e.settings().Id
 	glass := settingsMut(id, pb.Op_OP_UPDATE, &pb.UserSettings{CompletionSound: pb.CompletionSound_COMPLETION_SOUND_GLASS}, "completion_sound")
@@ -270,6 +280,7 @@ func TestSettingsCompletionSound(t *testing.T) {
 // rides the delta, an unmasked cursor_size in the patch does not touch it, and the server refuses UNSPECIFIED and
 // values beyond BIG.
 func TestSettingsCursorSize(t *testing.T) {
+	t.Parallel()
 	e := newEnv(t)
 	id := e.settings().Id
 	small := settingsMut(id, pb.Op_OP_UPDATE, &pb.UserSettings{CursorSize: pb.CursorSize_CURSOR_SIZE_SMALL}, "cursor_size")
@@ -307,6 +318,7 @@ func TestSettingsCursorSize(t *testing.T) {
 // and ride the delta, an unmasked field in the patch does not touch them, and mascot_lighting refuses UNSPECIFIED and
 // values beyond SOFT.
 func TestSettingsMascot(t *testing.T) {
+	t.Parallel()
 	e := newEnv(t)
 	s0 := e.settings()
 	if s0.MascotOff || s0.MascotSoundsOff || s0.MascotLighting != pb.MascotLighting_MASCOT_LIGHTING_SOFT {
@@ -338,6 +350,7 @@ func TestSettingsMascot(t *testing.T) {
 // onboarding_pending (onboarding spec §5): a new workspace's row reads true (a new account sees the welcome tour); a
 // masked UPDATE to false persists and rides the delta, and an unmasked value does not touch it.
 func TestSettingsOnboardingPending(t *testing.T) {
+	t.Parallel()
 	e := newEnv(t)
 	s0 := e.settings()
 	if !s0.OnboardingPending {
@@ -361,6 +374,7 @@ func TestSettingsOnboardingPending(t *testing.T) {
 // coordinates round to 2 decimals and ride the delta, an unmasked value does not touch them, and weather and
 // temperature_unit refuse UNSPECIFIED and values beyond their last, a place needs coordinates in range and none needs none.
 func TestSettingsWeather(t *testing.T) {
+	t.Parallel()
 	e := newEnv(t)
 	s0 := e.settings()
 	if s0.Weather != pb.WeatherMode_WEATHER_MODE_OFF || s0.TemperatureUnit != pb.TemperatureUnit_TEMPERATURE_UNIT_AUTO || s0.WeatherPlace != "" || s0.WeatherLat != 0 || s0.WeatherLon != 0 {
@@ -403,6 +417,7 @@ func TestSettingsWeather(t *testing.T) {
 // persists and rides the delta and back, an unmasked value does not touch it, and the server refuses
 // UNSPECIFIED and values beyond THUMBNAIL.
 func TestSettingsSidebarCovers(t *testing.T) {
+	t.Parallel()
 	e := newEnv(t)
 	id := e.settings().Id
 	if s := e.settings(); s.SidebarCovers != pb.SidebarCovers_SIDEBAR_COVERS_PHOTO || s.AppIcon != pb.AppIcon_APP_ICON_PLASTIC {
@@ -439,6 +454,7 @@ func TestSettingsSidebarCovers(t *testing.T) {
 // UPDATE to REALISTIC persists and rides the delta, an unmasked value does not touch it, and the server refuses
 // UNSPECIFIED and values beyond STANDARD.
 func TestSettingsAppIcon(t *testing.T) {
+	t.Parallel()
 	e := newEnv(t)
 	id := e.settings().Id
 	if s := e.settings(); s.AppIcon != pb.AppIcon_APP_ICON_PLASTIC {
@@ -472,6 +488,7 @@ func TestSettingsAppIcon(t *testing.T) {
 }
 
 func TestSettingsRejects(t *testing.T) {
+	t.Parallel()
 	e := newEnv(t)
 	before := e.settings()
 	id := before.Id
@@ -520,6 +537,7 @@ func restoreMutS(id, batch string) *pb.Mutation {
 // A row of another workspace is not found, and another member of the workspace cannot edit the
 // owner's row: the engine puts the mutating user in the context for the codec (spec M3a §3.3).
 func TestSettingsOwnership(t *testing.T) {
+	t.Parallel()
 	e := newEnv(t)
 	own := e.settings()
 
@@ -555,6 +573,7 @@ func pbDay(days, minute uint32) *pb.Reminder {
 // Apply, the change log and the bootstrap, each path alone; a bad zone, a
 // default of the wrong kind and an arm-less reminder are INVALID.
 func TestSettingsReminders(t *testing.T) {
+	t.Parallel()
 	e := newEnv(t)
 	before := e.settings()
 	if before.Timezone != "" || before.DefaultRemindersTimed != nil || before.DefaultRemindersAllDay != nil {
@@ -606,6 +625,7 @@ func TestSettingsReminders(t *testing.T) {
 // motto_hidden (top bar polish 2026-11-20) is a plain boolean preference beside the motto: a masked UPDATE
 // hides and shows the line, the text stays, and an unmasked motto_hidden in the patch does not touch it.
 func TestSettingsMottoHidden(t *testing.T) {
+	t.Parallel()
 	e := newEnv(t)
 	id := e.settings().Id
 	ackID(t, e.apply(settingsMut(id, pb.Op_OP_UPDATE, &pb.UserSettings{Motto: "keep going"}, "motto"))[0])
@@ -627,6 +647,7 @@ func TestSettingsMottoHidden(t *testing.T) {
 // (owner 2026-12-11) are plain booleans, off by default: a masked UPDATE sets and clears each, and one unmasked in the
 // patch is not touched.
 func TestSettingsDoneKeepsDateAndDeleteNeedsMod(t *testing.T) {
+	t.Parallel()
 	e := newEnv(t)
 	id := e.settings().Id
 	if s := e.settings(); s.DoneKeepsDate || s.DeleteNeedsMod {
@@ -649,6 +670,7 @@ func TestSettingsDoneKeepsDateAndDeleteNeedsMod(t *testing.T) {
 // weekly_report_off (retention e-mail spec) is a plain boolean preference, off by default: a masked UPDATE sets and
 // clears it, and one unmasked in the patch is not touched.
 func TestSettingsWeeklyReportOff(t *testing.T) {
+	t.Parallel()
 	e := newEnv(t)
 	id := e.settings().Id
 	if e.settings().WeeklyReportOff {
@@ -667,6 +689,7 @@ func TestSettingsWeeklyReportOff(t *testing.T) {
 // stronger_grid (the calendar's clear grid lines) is a plain boolean display preference, off by default: a masked
 // UPDATE sets and clears it, and one unmasked in the patch is not touched.
 func TestSettingsStrongerGrid(t *testing.T) {
+	t.Parallel()
 	e := newEnv(t)
 	id := e.settings().Id
 	if e.settings().StrongerGrid {
@@ -685,6 +708,7 @@ func TestSettingsStrongerGrid(t *testing.T) {
 // hide_completed_subtasks (owner 2026-11-24) is a plain boolean display preference, off by default: a masked UPDATE
 // hides and shows the closed subtasks, and an unmasked one in the patch does not touch it.
 func TestSettingsHideCompletedSubtasks(t *testing.T) {
+	t.Parallel()
 	e := newEnv(t)
 	id := e.settings().Id
 	ackID(t, e.apply(settingsMut(id, pb.Op_OP_UPDATE, &pb.UserSettings{HideCompletedSubtasks: true}, "hide_completed_subtasks"))[0])
@@ -704,6 +728,7 @@ func TestSettingsHideCompletedSubtasks(t *testing.T) {
 // hide_notes (notes 2026-11-21) is a plain boolean display preference: a masked UPDATE hides and shows the
 // notes, and an unmasked hide_notes in the patch does not touch it.
 func TestSettingsHideNotes(t *testing.T) {
+	t.Parallel()
 	e := newEnv(t)
 	id := e.settings().Id
 	ackID(t, e.apply(settingsMut(id, pb.Op_OP_UPDATE, &pb.UserSettings{HideNotes: true}, "hide_notes"))[0])
@@ -723,6 +748,7 @@ func TestSettingsHideNotes(t *testing.T) {
 // The theme (themes spec): three plain strings; a masked UPDATE sets one, an unmasked one in the patch does not
 // touch it, and a value of the wrong shape is rejected (the server knows no catalog: any well-formed id passes).
 func TestSettingsTheme(t *testing.T) {
+	t.Parallel()
 	e := newEnv(t)
 	id := e.settings().Id
 	ackID(t, e.apply(settingsMut(id, pb.Op_OP_UPDATE, &pb.UserSettings{Theme: "dark", ThemeLight: "paper", ThemeDark: "midnight"}, "theme", "theme_light", "theme_dark"))[0])
@@ -744,6 +770,7 @@ func TestSettingsTheme(t *testing.T) {
 // rides the delta; an unmasked value does not touch it; a range that breaks the rule is refused, also when only one
 // of start / end is in the mask (the merged row is validated).
 func TestSettingsNight(t *testing.T) {
+	t.Parallel()
 	e := newEnv(t)
 	id := e.settings().Id
 	if s := e.settings(); s.NightHidden || s.NightStartMin != 1380 || s.NightEndMin != 420 {

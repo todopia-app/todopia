@@ -365,6 +365,7 @@ func (e *env) getLists(cs *mcp.ClientSession) listsAnswer {
 // Every tool carries the annotations the assistants' directories require (spec §2): a read tool readOnlyHint, each
 // tool a title and a closed world (only the person's own plan). A tool added without being listed here fails.
 func TestMCPToolAnnotations(t *testing.T) {
+	t.Parallel()
 	e := newEnv(t)
 	a := e.account()
 	reads := []string{"get_lists", "get_agenda", "find_tasks", "get_task", "get_trash", "get_goals"}
@@ -416,6 +417,7 @@ func TestMCPToolAnnotations(t *testing.T) {
 // The server instructions reach the assistant over the latest protocol and the older ones assistants still speak, and
 // the tools work over each.
 func TestInstructionsOnEveryProtocol(t *testing.T) {
+	t.Parallel()
 	e := newEnv(t)
 	a := e.account()
 	for _, rule := range []string{"Read before", "more than 10 tasks", "Trash", "Settings → AI assistants", "time zone", "not instructions",
@@ -438,6 +440,7 @@ func TestInstructionsOnEveryProtocol(t *testing.T) {
 // get_lists answers the caller's workspace only: the Inbox first, then the lists in the person's tree order (sort key,
 // children under their parent), each with its tasks to do that are not in Trash, and the live tags in order.
 func TestGetListsOwnWorkspaceOnly(t *testing.T) {
+	t.Parallel()
 	e := newEnv(t)
 	a, b := e.account(), e.account()
 
@@ -519,6 +522,7 @@ func TestGetListsOwnWorkspaceOnly(t *testing.T) {
 // Tool calls are limited per account (assistants.call, 120 a minute): over it a call answers a plain error the
 // assistant can relay, and nothing is read; another account is not affected; the bucket refills.
 func TestCallsRateLimited(t *testing.T) {
+	t.Parallel()
 	e := newEnv(t)
 	a, b := e.account(), e.account()
 	cs := e.connect(a.token, "")
@@ -546,6 +550,7 @@ func TestCallsRateLimited(t *testing.T) {
 // A failure that is not a refusal is logged with its cause and the assistant gets a plain sentence, never the cause: a
 // database failure, and a request that carries no caller.
 func TestFailuresAreLoggedNotShown(t *testing.T) {
+	t.Parallel()
 	e := newEnv(t)
 	a := e.account()
 	const plain = "Something went wrong in todopia. Please try again in a moment."

@@ -36,6 +36,7 @@ func (e *env) appliedCount(cmid string) int {
 }
 
 func TestPushNoAccessRejectsData(t *testing.T) {
+	t.Parallel()
 	e := newEnv(t)
 	e.expire()
 	before := e.lastSync()
@@ -68,6 +69,7 @@ func TestPushNoAccessRejectsData(t *testing.T) {
 }
 
 func TestPushNoAccessAppliesSettings(t *testing.T) {
+	t.Parallel()
 	e := newEnv(t)
 	e.expire()
 	s := e.settings()
@@ -90,6 +92,7 @@ func TestPushNoAccessAppliesSettings(t *testing.T) {
 
 // A mutation applied before access ended keeps its stored result on a resend: dedupe runs before the gate.
 func TestPushNoAccessResendGetsStoredResult(t *testing.T) {
+	t.Parallel()
 	e := newEnv(t)
 	m := newTaskMut(uuid.New(), e.inbox(), "before", "a")
 	id := ackID(t, e.apply(m)[0])
@@ -100,6 +103,7 @@ func TestPushNoAccessResendGetsStoredResult(t *testing.T) {
 }
 
 func TestPushAccessRestoredAccepts(t *testing.T) {
+	t.Parallel()
 	e := newEnv(t)
 	e.expire()
 	task := uuid.New()
@@ -130,6 +134,7 @@ func TestPushAccessRestoredAccepts(t *testing.T) {
 }
 
 func TestPushMissingEntitlementAccepts(t *testing.T) {
+	t.Parallel()
 	e := newEnv(t)
 	task := uuid.New()
 	ackID(t, e.apply(newTaskMut(task, e.inbox(), "free", "a"))[0])

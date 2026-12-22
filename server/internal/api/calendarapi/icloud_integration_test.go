@@ -19,6 +19,7 @@ func (e *env) addICloud(email, password string) *httptest.ResponseRecorder {
 }
 
 func TestICloudConnectsAndFollows(t *testing.T) {
+	t.Parallel()
 	e := newEnv(t)
 	e.apple.AddCalendar("home", "Home", "#1BADF8FF", false)
 	e.apple.AddCalendar("team", "Team", "", true)
@@ -63,6 +64,7 @@ func TestICloudConnectsAndFollows(t *testing.T) {
 }
 
 func TestICloudRefusals(t *testing.T) {
+	t.Parallel()
 	e := newEnv(t)
 	for _, tc := range []struct{ email, password, want string }{
 		{icloudtest.User, "my real password", "not_app_password"},
@@ -83,6 +85,7 @@ func TestICloudRefusals(t *testing.T) {
 }
 
 func TestICloudTwiceIsOneAccount(t *testing.T) {
+	t.Parallel()
 	e := newEnv(t)
 	for range 2 {
 		if rec := e.addICloud(icloudtest.User, icloudtest.Password); rec.Code != http.StatusNoContent {

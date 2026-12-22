@@ -243,6 +243,7 @@ func push(ctx context.Context, t *testing.T, c *websocket.Conn, ws uuid.UUID, mu
 }
 
 func TestWSUnauthorized(t *testing.T) {
+	t.Parallel()
 	f := newFx(t, 256, nil)
 	_, status, err := f.dial(ctxT(t), "")
 	if err == nil || status != http.StatusUnauthorized {
@@ -251,6 +252,7 @@ func TestWSUnauthorized(t *testing.T) {
 }
 
 func TestWSBadOrigin(t *testing.T) {
+	t.Parallel()
 	f := newFx(t, 256, nil)
 	ctx := ctxT(t)
 	_, status, err := f.dial(ctx, f.cookie, "Origin", "https://evil.example")
@@ -270,6 +272,7 @@ func TestWSBadOrigin(t *testing.T) {
 }
 
 func TestWSForbiddenWorkspace(t *testing.T) {
+	t.Parallel()
 	f := newFx(t, 256, nil)
 	_, otherWS, _ := f.newUser()
 	ctx := ctxT(t)
@@ -281,6 +284,7 @@ func TestWSForbiddenWorkspace(t *testing.T) {
 // A version-3 editor drops `att:` targets when it saves (M5d A23), a version-4 one does not know the
 // note status (ADR 0030), a version-5 one reads won't do as unknown (ADR 0035), a version-6 one would paint a NONE cover as unknown: each must upgrade like any older client.
 func TestWSUpgradeRequired(t *testing.T) {
+	t.Parallel()
 	f := newFx(t, 256, nil)
 	ctx := ctxT(t)
 	for _, v := range []uint32{0, 1, 2, 3, 4, 5, 6} {
@@ -297,6 +301,7 @@ func TestWSUpgradeRequired(t *testing.T) {
 // The HTTP fallback requires the protocol too (M5d A23): a missing or older X-TP-Protocol is 426
 // with the minimum, on every sync endpoint.
 func TestHTTPProtocolRequired(t *testing.T) {
+	t.Parallel()
 	f := newFx(t, 256, nil)
 	ws := f.ws.String()
 	push, _ := proto.Marshal(&pb.Push{})
@@ -325,6 +330,7 @@ func TestHTTPProtocolRequired(t *testing.T) {
 }
 
 func TestWSCatchUpThenLive(t *testing.T) {
+	t.Parallel()
 	f := newFx(t, 256, nil)
 	f.seed(2) // inbox change + settings change + 2 tasks = sync_id 1..4
 	ctx := ctxT(t)
@@ -360,6 +366,7 @@ func TestWSCatchUpThenLive(t *testing.T) {
 }
 
 func TestWSCaughtUpMarksTheLastCatchUpPage(t *testing.T) {
+	t.Parallel()
 	f := newFx(t, 256, nil)
 	for i := 0; i < 11; i++ {
 		f.seed(100)
@@ -389,6 +396,7 @@ func TestWSCaughtUpMarksTheLastCatchUpPage(t *testing.T) {
 }
 
 func TestWSCaughtUpWhenThereIsNothingToSend(t *testing.T) {
+	t.Parallel()
 	f := newFx(t, 256, nil)
 	f.seed(2) // sync ids 1..4
 	ctx := ctxT(t)
@@ -402,6 +410,7 @@ func TestWSCaughtUpWhenThereIsNothingToSend(t *testing.T) {
 }
 
 func TestWSPushResult(t *testing.T) {
+	t.Parallel()
 	f := newFx(t, 256, nil)
 	ctx := ctxT(t)
 	c := f.connect(ctx)
@@ -421,6 +430,7 @@ func TestWSPushResult(t *testing.T) {
 }
 
 func TestWSTooManyMutations(t *testing.T) {
+	t.Parallel()
 	f := newFx(t, 256, nil)
 	ctx := ctxT(t)
 	c := f.connect(ctx)
@@ -434,6 +444,7 @@ func TestWSTooManyMutations(t *testing.T) {
 }
 
 func TestWSLargeDescription(t *testing.T) {
+	t.Parallel()
 	f := newFx(t, 256, nil)
 	ctx := ctxT(t)
 	c := f.connect(ctx)
@@ -469,6 +480,7 @@ func TestWSLargeDescription(t *testing.T) {
 }
 
 func TestWSSlowConsumerClosed(t *testing.T) {
+	t.Parallel()
 	gate := make(chan struct{})
 	f := newFx(t, 2, func(d *Deps) { d.writeGate = gate })
 	ctx := ctxT(t)
@@ -498,6 +510,7 @@ func TestWSSlowConsumerClosed(t *testing.T) {
 }
 
 func TestWSPushBeforeHello(t *testing.T) {
+	t.Parallel()
 	f := newFx(t, 256, nil)
 	ctx := ctxT(t)
 	c := f.connect(ctx)
@@ -506,6 +519,7 @@ func TestWSPushBeforeHello(t *testing.T) {
 }
 
 func TestWSPushForbiddenWorkspace(t *testing.T) {
+	t.Parallel()
 	f := newFx(t, 256, nil)
 	_, otherWS, _ := f.newUser()
 	ctx := ctxT(t)
@@ -518,6 +532,7 @@ func TestWSPushForbiddenWorkspace(t *testing.T) {
 }
 
 func TestWSTwoSubscriptions(t *testing.T) {
+	t.Parallel()
 	f := newFx(t, 256, nil)
 	ws2, err := f.eng.CreatePersonalWorkspace(context.Background(), f.user)
 	if err != nil {
@@ -562,6 +577,7 @@ func TestWSTwoSubscriptions(t *testing.T) {
 }
 
 func TestWSSlowConsumerWhileClientKeepsSending(t *testing.T) {
+	t.Parallel()
 	gate := make(chan struct{})
 	life := NewLifecycle()
 	f := newFx(t, 2, func(d *Deps) { d.writeGate = gate; d.Life = life })
@@ -588,6 +604,7 @@ func TestWSSlowConsumerWhileClientKeepsSending(t *testing.T) {
 }
 
 func TestWSShutdownGoingAway(t *testing.T) {
+	t.Parallel()
 	life := NewLifecycle()
 	f := newFx(t, 256, func(d *Deps) { d.Life = life })
 	ctx := ctxT(t)
@@ -611,6 +628,7 @@ func TestWSShutdownGoingAway(t *testing.T) {
 }
 
 func TestWSRefusedOverCap(t *testing.T) {
+	t.Parallel()
 	f := newFx(t, 256, func(d *Deps) { d.Life = newLifecycleLimits(100, 1) })
 	ctx := ctxT(t)
 	c := f.helloed(ctx, f.cookie, f.ws)
@@ -654,6 +672,7 @@ func waitFor(t *testing.T, what string, cond func() bool) {
 }
 
 func TestWSResetRequired(t *testing.T) {
+	t.Parallel()
 	f := newFx(t, 256, nil)
 	ctx := ctxT(t)
 	c := f.connect(ctx)
@@ -668,6 +687,7 @@ func TestWSResetRequired(t *testing.T) {
 // A server bulk write (ApplySystemReset) resets a live subscriber: ResetRequired, then that
 // workspace's stream ends (no more deltas) while the connection stays open.
 func TestFollowReset(t *testing.T) {
+	t.Parallel()
 	f := newFx(t, 256, nil)
 	ctx := ctxT(t)
 	c := f.connect(ctx)
@@ -697,6 +717,7 @@ func TestFollowReset(t *testing.T) {
 }
 
 func TestWSIdleClose(t *testing.T) {
+	t.Parallel()
 	f := newFx(t, 256, func(d *Deps) { d.IdleTimeout = 300 * time.Millisecond })
 	ctx := ctxT(t)
 	c := f.connect(ctx)
@@ -767,6 +788,7 @@ func readBody(t *testing.T, resp *result, m proto.Message) {
 }
 
 func TestHTTPPushPullBootstrap(t *testing.T) {
+	t.Parallel()
 	f := newFx(t, 256, nil)
 	ws := f.ws.String()
 	m := taskMut(f.inbox(), "http", "", "a")
@@ -809,6 +831,7 @@ func TestHTTPPushPullBootstrap(t *testing.T) {
 }
 
 func TestHTTPPullPaging(t *testing.T) {
+	t.Parallel()
 	f := newFx(t, 256, nil)
 	for i := 0; i < 11; i++ {
 		f.seed(100)
@@ -827,6 +850,7 @@ func TestHTTPPullPaging(t *testing.T) {
 }
 
 func TestHTTPErrors(t *testing.T) {
+	t.Parallel()
 	f := newFx(t, 256, nil)
 	_, otherWS, _ := f.newUser()
 	for name, tc := range map[string]struct {
@@ -857,6 +881,7 @@ func TestHTTPErrors(t *testing.T) {
 }
 
 func TestHTTPPushWrongContentType(t *testing.T) {
+	t.Parallel()
 	f := newFx(t, 256, nil)
 	resp := f.do("POST", "/sync/push?ws="+f.ws.String(), f.cookie, []byte{}, "Content-Type", "text/plain")
 	if resp.StatusCode != http.StatusUnsupportedMediaType {
@@ -865,6 +890,7 @@ func TestHTTPPushWrongContentType(t *testing.T) {
 }
 
 func TestHTTPOriginCheck(t *testing.T) {
+	t.Parallel()
 	f := newFx(t, 256, nil)
 	ws := f.ws.String()
 	for _, tc := range []struct{ method, path string }{
@@ -909,6 +935,7 @@ func (f *fx) helloed(ctx context.Context, cookie string, ws uuid.UUID) *websocke
 }
 
 func TestWSRevokedSessionsClose4401(t *testing.T) {
+	t.Parallel()
 	f := newFx(t, 256, nil)
 	ctx := ctxT(t)
 	s1 := f.cookie
@@ -937,6 +964,7 @@ func TestWSRevokedSessionsClose4401(t *testing.T) {
 // A revocation that commits after the upgrade but before Hub.Register finds no
 // registered socket to close; the re-check after registering must catch it.
 func TestWSRevokedDuringHandshake(t *testing.T) {
+	t.Parallel()
 	var hook atomic.Pointer[func()]
 	f := newFx(t, 256, func(d *Deps) {
 		d.afterUpgrade = func() {
@@ -964,6 +992,7 @@ func TestWSRevokedDuringHandshake(t *testing.T) {
 }
 
 func TestWSSessionRecheckFailureIsInternal(t *testing.T) {
+	t.Parallel()
 	broken, err := pgxpool.New(context.Background(), dbtest.URL(t))
 	if err != nil {
 		t.Fatal(err)
@@ -986,6 +1015,7 @@ func (f *fx) ageDone(n int) {
 }
 
 func TestHTTPArchive(t *testing.T) {
+	t.Parallel()
 	f := newFx(t, 256, nil)
 	f.seed(2) // open tasks never reach the archive
 	f.ageDone(engine.ArchivePageSize + 1)
@@ -1014,6 +1044,7 @@ func TestHTTPArchive(t *testing.T) {
 }
 
 func TestHTTPArchiveErrors(t *testing.T) {
+	t.Parallel()
 	f := newFx(t, 256, nil)
 	_, otherWS, _ := f.newUser()
 	ws := f.ws.String()
@@ -1046,6 +1077,7 @@ func TestHTTPArchiveErrors(t *testing.T) {
 }
 
 func TestHTTPArchiveRateLimit(t *testing.T) {
+	t.Parallel()
 	frozen := time.Date(2026, 11, 16, 0, 0, 0, 0, time.UTC)
 	f := newFx(t, 256, func(d *Deps) { d.Limits = ratelimit.New(func() time.Time { return frozen }) })
 	path := "/sync/archive?ws=" + f.ws.String() + "&kind=done"
@@ -1076,6 +1108,7 @@ func TestHTTPArchiveRateLimit(t *testing.T) {
 // socket is registered under the same session hash, so a revocation closes it with 4401. A bad
 // bearer is refused at the upgrade even next to a valid cookie.
 func TestWSBearer(t *testing.T) {
+	t.Parallel()
 	f := newFx(t, 256, nil)
 	ctx := ctxT(t)
 	tok, err := f.store.Create(ctx, f.user)
@@ -1110,6 +1143,7 @@ func TestWSBearer(t *testing.T) {
 // A device's Hello reports the connection to OnConnect (the calendars' refresh, spec §6.4) once per
 // subscribed workspace, after the HelloAck, and a slow callback never holds the socket up.
 func TestOnConnectCalled(t *testing.T) {
+	t.Parallel()
 	type call struct{ ws, user uuid.UUID }
 	calls := make(chan call, 4)
 	release := make(chan struct{})

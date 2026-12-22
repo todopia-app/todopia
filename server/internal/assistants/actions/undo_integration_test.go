@@ -167,6 +167,7 @@ func wantOutcomeIs(t *testing.T, got actions.Outcome, undone, kept int, titles .
 // move to Trash is restored, a restore trashed again, a tag's deletion restored with its links, an unlink linked again.
 // The undo marks the action undone and is no action itself.
 func TestUndoEndToEnd(t *testing.T) {
+	t.Parallel()
 	t.Run("create", func(t *testing.T) {
 		e := newEnv(t)
 		trip, pack, travel := uuid.New(), uuid.New(), uuid.New()
@@ -293,6 +294,7 @@ func newList(id uuid.UUID, name string) *pb.Mutation {
 // list, a subtask added, their own task tagged — is kept, counted with its title, never moved to Trash with the
 // person's rows; what the assistant created inside it still goes (ruling R50).
 func TestUndoKeepsContainersThePersonFilled(t *testing.T) {
+	t.Parallel()
 	t.Run("list", func(t *testing.T) {
 		e := newEnv(t)
 		q1, plan, mine := uuid.New(), uuid.New(), uuid.New()
@@ -447,6 +449,7 @@ func (e *env) placeOf(id uuid.UUID) (list, parent uuid.UUID) {
 // ledger I1). One the person moved within the container since stays there, with what is below it, and so does the
 // container.
 func TestUndoMovedInRowsLeaveTheirContainer(t *testing.T) {
+	t.Parallel()
 	t.Run("list", func(t *testing.T) {
 		// One manage_lists call: Work created, the person's Projects (its task and subtask, its own list) moved into it.
 		e := newEnv(t)
@@ -562,6 +565,7 @@ func TestUndoMovedInRowsLeaveTheirContainer(t *testing.T) {
 // I-1, the coordinator's ruling: what the person changed since stays as they made it). It is never moved to Trash with
 // the person's rows in it.
 func TestUndoMovedInRowWhoseMoveBackIsRefused(t *testing.T) {
+	t.Parallel()
 	trashList := func(id uuid.UUID) *pb.Mutation {
 		return &pb.Mutation{ClientMutId: uuid.NewString(), Entity: pb.EntityKind_ENTITY_KIND_LIST, Id: id.String(), Op: pb.Op_OP_DELETE,
 			TrashBatchId: uuid.NewString()}
@@ -687,6 +691,7 @@ func TestUndoMovedInRowWhoseMoveBackIsRefused(t *testing.T) {
 // An action is undone once: a second undo is refused (two at once: TestUndoLoserOfARace). An undo with nothing to
 // send (everything kept) marks the action the same way.
 func TestUndoTwiceRefused(t *testing.T) {
+	t.Parallel()
 	e := newEnv(t)
 	a := uuid.New()
 	first := e.record(createTask(a, e.inbox, "A"))
@@ -717,6 +722,7 @@ func TestUndoTwiceRefused(t *testing.T) {
 
 // An action can be undone for 30 days from when it was made, on the engine's clock.
 func TestUndoOlderThan30DaysRefused(t *testing.T) {
+	t.Parallel()
 	e := newEnv(t)
 	old, recent := uuid.New(), uuid.New()
 	oldID := e.record(createTask(old, e.inbox, "Old"))
@@ -738,6 +744,7 @@ func TestUndoOlderThan30DaysRefused(t *testing.T) {
 // Review Focus 4: without access (the trial over) the undo is paused like any change — nothing applied, the action
 // still undoable once access returns; with billing off (no entitlement row) the other tests undo.
 func TestUndoPaymentRequired(t *testing.T) {
+	t.Parallel()
 	e := newEnv(t)
 	tk := uuid.New()
 	id := e.record(createTask(tk, e.inbox, "Plan"))
@@ -771,6 +778,7 @@ func TestUndoPaymentRequired(t *testing.T) {
 // An inverse that would not fit one push is refused as a whole (ErrTooLarge), never applied in part. No tool records
 // one (every step's inverse is at most one mutation, a push at most 100), so the test joins two actions' steps.
 func TestUndoRefusesOver100(t *testing.T) {
+	t.Parallel()
 	e := newEnv(t)
 	ids := make([]uuid.UUID, engine.MaxMutations+1)
 	var creates, renames []*pb.Mutation
@@ -800,6 +808,7 @@ func TestUndoRefusesOver100(t *testing.T) {
 // grants, one on a computer only its own grant's (an action whose grant is gone is then undone from Settings). Another
 // account's action is not found.
 func TestUndoOnlyScope(t *testing.T) {
+	t.Parallel()
 	e := newEnv(t)
 	const client = "https://claude.ai/client.json"
 	mk := func() uuid.UUID { return e.record(createTask(uuid.New(), e.inbox, "T")) }
@@ -841,6 +850,7 @@ func TestUndoOnlyScope(t *testing.T) {
 // client on each (ruling R51): Only{Known} takes the actions any client recorded under the same known assistant's key,
 // as well as its own client's; a key of another assistant, or none, does not.
 func TestUndoOnlyKnownAssistant(t *testing.T) {
+	t.Parallel()
 	e := newEnv(t)
 	const client, other = "https://claude.ai/client.json", "https://claude.ai/registered-again.json"
 	mk := func(known string) uuid.UUID {
@@ -878,6 +888,7 @@ func TestUndoOnlyKnownAssistant(t *testing.T) {
 // Trash since) changes nothing and leaves the action undoable, saying what was refused; once the person restores the
 // parent, the undo goes through.
 func TestUndoRefusedWholeStaysUndoable(t *testing.T) {
+	t.Parallel()
 	e := newEnv(t)
 	parent, sub := uuid.New(), uuid.New()
 	wantAcks(t, e.apply(e.ctx, createTask(parent, e.inbox, "Project"), createSubtask(sub, parent, e.inbox, "Step")))
@@ -912,6 +923,7 @@ func TestUndoRefusedWholeStaysUndoable(t *testing.T) {
 // Ruling R35: an undo the engine refuses in part applies the rest and marks the action undone; the refused item is
 // reported not undone, counted with the kept ones by its title.
 func TestUndoPartlyRefusedReportsKept(t *testing.T) {
+	t.Parallel()
 	e := newEnv(t)
 	parent, sub, other := uuid.New(), uuid.New(), uuid.New()
 	wantAcks(t, e.apply(e.ctx, createTask(parent, e.inbox, "Project"), createSubtask(sub, parent, e.inbox, "Step"), createTask(other, e.inbox, "Memo")))
@@ -930,6 +942,7 @@ func TestUndoPartlyRefusedReportsKept(t *testing.T) {
 
 // A push is recorded as an action or marks one undone, never both: the context's latest says which.
 func TestUndoAndMetaExclusive(t *testing.T) {
+	t.Parallel()
 	e := newEnv(t)
 	a, b := uuid.New(), uuid.New()
 	first := e.record(createTask(a, e.inbox, "A"))
@@ -955,6 +968,7 @@ func TestUndoAndMetaExclusive(t *testing.T) {
 // The hook's own refusal, which makes two concurrent undos safe: an undo's push for an action undone already fails
 // with ErrAlreadyUndone and rolls back whole.
 func TestHookRefusesASecondUndo(t *testing.T) {
+	t.Parallel()
 	e := newEnv(t)
 	id := e.record(createTask(uuid.New(), e.inbox, "A"))
 	if _, err := e.undo(id); err != nil {
@@ -974,6 +988,7 @@ func TestHookRefusesASecondUndo(t *testing.T) {
 // hook (an UPDATE that still applies: the hook refuses it and the push rolls back) or the engine refuses all of it (the
 // create's row in Trash already, the batch restored already), in which case Undo reads the action again.
 func TestUndoLoserOfARace(t *testing.T) {
+	t.Parallel()
 	for name, act := range map[string]func(e *env) (uuid.UUID, func()){
 		"create": func(e *env) (uuid.UUID, func()) {
 			tk := uuid.New()
@@ -1021,6 +1036,7 @@ func TestUndoLoserOfARace(t *testing.T) {
 // back to none would clear the repeat the person added (A5) or the one they changed; the reminder they added (O2);
 // a note put back would clear the priority they set (ADR 0030). Each keeps the group that would erase it, counted.
 func TestUndoKeepsWhatNormalizationWouldErase(t *testing.T) {
+	t.Parallel()
 	timed := func(id uuid.UUID, rs ...uint32) *pb.Mutation {
 		t := &pb.Task{ScheduleKind: pb.ScheduleKind_SCHEDULE_KIND_TIMED, Tz: "Europe/Chisinau",
 			StartAt: timestamppb.New(time.Date(2026, 12, 14, 8, 0, 0, 0, time.UTC)), EndAt: timestamppb.New(time.Date(2026, 12, 14, 9, 0, 0, 0, time.UTC))}

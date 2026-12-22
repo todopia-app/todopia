@@ -183,6 +183,7 @@ func (e *env) load() q.ExternalCalendar {
 }
 
 func TestFirstLoad(t *testing.T) {
+	t.Parallel()
 	e := newEnv(t)
 	e.google()
 	if err := e.s.SyncAccount(e.ctx, e.acc); err != nil {
@@ -228,6 +229,7 @@ func TestFirstLoad(t *testing.T) {
 }
 
 func TestMovedMeeting(t *testing.T) {
+	t.Parallel()
 	e := newEnv(t)
 	e.google()
 	p := e.load()
@@ -268,6 +270,7 @@ func TestMovedMeeting(t *testing.T) {
 }
 
 func TestSyncTokenGoneWritesOnlyDifferences(t *testing.T) {
+	t.Parallel()
 	e := newEnv(t)
 	e.google()
 	p := e.load()
@@ -284,6 +287,7 @@ func TestSyncTokenGoneWritesOnlyDifferences(t *testing.T) {
 }
 
 func TestInvalidGrantMarksReconnect(t *testing.T) {
+	t.Parallel()
 	e := newEnv(t)
 	e.google()
 	e.g.RevokeGrant("rt-1")
@@ -296,6 +300,7 @@ func TestInvalidGrantMarksReconnect(t *testing.T) {
 }
 
 func TestCalendarRemovedInGoogle(t *testing.T) {
+	t.Parallel()
 	e := newEnv(t)
 	e.google()
 	p := e.load()
@@ -328,6 +333,7 @@ func TestCalendarRemovedInGoogle(t *testing.T) {
 }
 
 func TestTooLarge(t *testing.T) {
+	t.Parallel()
 	e := newEnv(t)
 	e.google()
 	e.s.MaxOccurrences = 5
@@ -338,6 +344,7 @@ func TestTooLarge(t *testing.T) {
 }
 
 func TestRollAdvancesWindow(t *testing.T) {
+	t.Parallel()
 	e := newEnv(t)
 	e.g.AddCalendar("primary", map[string]any{"summary": "Meetings", "primary": true, "timeZone": "Europe/Berlin"})
 	daily := timed("daily", berlinAt(2026, 8, 1, 10, 0), berlinAt(2026, 8, 1, 10, 30))
@@ -373,6 +380,7 @@ func TestRollAdvancesWindow(t *testing.T) {
 }
 
 func TestRollUsesOwnerZone(t *testing.T) {
+	t.Parallel()
 	e := newEnv(t)
 	e.g.AddCalendar("primary", map[string]any{"summary": "Meetings", "primary": true})
 	// An all-day event on the last day of the window in Berlin, not in Kiritimati (UTC+14).
@@ -402,6 +410,7 @@ func mustZone(name string) *time.Location {
 }
 
 func TestCrashBetweenChunksNoDuplicates(t *testing.T) {
+	t.Parallel()
 	e := newEnv(t)
 	e.google()
 	e.s.ChunkSize = 2
@@ -434,6 +443,7 @@ func TestCrashBetweenChunksNoDuplicates(t *testing.T) {
 }
 
 func TestDisconnectedMeanwhileStops(t *testing.T) {
+	t.Parallel()
 	e := newEnv(t)
 	e.google()
 	p := e.load()
@@ -460,6 +470,7 @@ func TestDisconnectedMeanwhileStops(t *testing.T) {
 }
 
 func TestFirstLoadLatency(t *testing.T) {
+	t.Parallel()
 	e := newEnv(t)
 	e.g.AddCalendar("primary", map[string]any{"summary": "Meetings", "primary": true})
 	for i := range 5 {

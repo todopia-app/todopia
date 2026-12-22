@@ -298,6 +298,7 @@ func titles(ts []taskAnswer) []string {
 // schedule only; a task spanning several days is listed on its first day in the range; all-day items come before timed
 // ones; the answer names the zone and the person's now.
 func TestAgendaExpandsRepeats(t *testing.T) {
+	t.Parallel()
 	e := newEnv(t)
 	a := e.account()
 	due := pb.RepeatMode_REPEAT_MODE_DUE
@@ -370,6 +371,7 @@ func TestAgendaExpandsRepeats(t *testing.T) {
 // series' multi-day occurrence — is on every day it covers in the range, the same item, with continues on each day after
 // its own first (a range that starts inside it included); an end at midnight closes the day before.
 func TestAgendaListsMultiDayItemsOnEveryDay(t *testing.T) {
+	t.Parallel()
 	e := newEnv(t)
 	a := e.account()
 	camp := uuid.New()
@@ -411,6 +413,7 @@ func TestAgendaListsMultiDayItemsOnEveryDay(t *testing.T) {
 // A timed task's day is the one it falls on in the read's zone: 23:30 UTC is the next day in Chisinau. The default
 // range is today in the zone.
 func TestAgendaInZone(t *testing.T) {
+	t.Parallel()
 	e := newEnv(t)
 	a := e.account()
 	unknown := uuid.New()
@@ -449,6 +452,7 @@ func TestAgendaInZone(t *testing.T) {
 // Every read resolves its zone the same way — the call's, the person's settings', the grant's, the latest timed task's
 // — and names it; with none known it answers in UTC and says so.
 func TestReadsResolveTheZone(t *testing.T) {
+	t.Parallel()
 	e := newEnv(t)
 	a := e.account()
 	id := uuid.New()
@@ -502,6 +506,7 @@ func maps(a, b map[string]any) map[string]any {
 // Limited Use for them, and an assistant's vendor is a third party): a visible calendar's events reach no assistant,
 // and the tool's description does not offer them.
 func TestAgendaLeavesCalendarEventsOut(t *testing.T) {
+	t.Parallel()
 	e := newEnv(t)
 	a := e.account()
 	work := e.calendar(a, "Work", false)
@@ -576,6 +581,7 @@ func (e *env) timedEvent(a account, cal uuid.UUID, title, start, end string, bus
 
 // An agenda holds at most 500 items, the earliest; past them it says it was cut.
 func TestAgendaCapsAt500(t *testing.T) {
+	t.Parallel()
 	e := newEnv(t)
 	a := e.account()
 	due := pb.RepeatMode_REPEAT_MODE_DUE
@@ -600,6 +606,7 @@ func TestAgendaCapsAt500(t *testing.T) {
 // When the cap falls partway through a day, that day is left out whole: every listed day is complete, so asking again
 // from the day after the last one listed misses nothing. A single day over the cap is listed in part and says so.
 func TestAgendaCapKeepsWholeDays(t *testing.T) {
+	t.Parallel()
 	e := newEnv(t)
 	a := e.account()
 	due := pb.RepeatMode_REPEAT_MODE_DUE
@@ -642,6 +649,7 @@ func TestAgendaCapKeepsWholeDays(t *testing.T) {
 
 // A range the tools cannot read is refused in plain words: a malformed date, an end before the start, more than 366 days.
 func TestAgendaRefusesBadRange(t *testing.T) {
+	t.Parallel()
 	e := newEnv(t)
 	a := e.account()
 	cs := e.connect(a.token, "")
@@ -665,6 +673,7 @@ func TestAgendaRefusesBadRange(t *testing.T) {
 
 // A task in Trash — moved there itself, with its parent, or with its list — is in neither the agenda nor a search.
 func TestTrashedTasksNotInAgendaOrFind(t *testing.T) {
+	t.Parallel()
 	e := newEnv(t)
 	a := e.account()
 	old, gone := uuid.New(), uuid.New()
@@ -690,6 +699,7 @@ func TestTrashedTasksNotInAgendaOrFind(t *testing.T) {
 // tag (name or id), status, priority, with or without a date and a date range, each alone or together; a list or tag
 // it cannot find — another account's id included — is refused in the same words as one that does not exist.
 func TestFindTasksByTextAndFilters(t *testing.T) {
+	t.Parallel()
 	e := newEnv(t)
 	a, b := e.account(), e.account()
 	work, home, errand, deep := uuid.New(), uuid.New(), uuid.New(), uuid.New()
@@ -777,6 +787,7 @@ func equalTask(a, b taskAnswer) bool {
 // find_tasks answers a page at a time, newest first: 50 by default, up to 100, and the next page's number while there is
 // one.
 func TestFindTasksPages(t *testing.T) {
+	t.Parallel()
 	e := newEnv(t)
 	a := e.account()
 	for range 2 {
@@ -825,6 +836,7 @@ func TestFindTasksPages(t *testing.T) {
 // get_task answers a task of the caller's workspace only: another account's id is "not found" in the words a made-up
 // or malformed id gets, never a hint that it exists; a task in Trash says so.
 func TestGetTaskOtherWorkspaceNotFound(t *testing.T) {
+	t.Parallel()
 	e := newEnv(t)
 	a, b := e.account(), e.account()
 	mine, gone, theirs := uuid.New(), uuid.New(), uuid.New()
@@ -852,6 +864,7 @@ func TestGetTaskOtherWorkspaceNotFound(t *testing.T) {
 // get_task answers a task's description, live subtasks in order, tags, reminders and repeat in words, and the names of
 // the files its description shows (the workspace's own only).
 func TestGetTaskDetails(t *testing.T) {
+	t.Parallel()
 	e := newEnv(t)
 	a, b := e.account(), e.account()
 	work, errand, deep := uuid.New(), uuid.New(), uuid.New()
@@ -912,6 +925,7 @@ func (e *env) attachment(a account, taskID, id uuid.UUID, name string, reference
 // get_trash lists the caller's Trash by batch, newest first: the root's kind, id and title, how many rows went with it,
 // when, the days left of 30, and the trashed list or task a batch was inside (to restore first).
 func TestGetTrashBatches(t *testing.T) {
+	t.Parallel()
 	e := newEnv(t)
 	a, b := e.account(), e.account()
 	projects, draft, party, someday := uuid.New(), uuid.New(), uuid.New(), uuid.New()

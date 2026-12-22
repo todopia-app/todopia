@@ -240,6 +240,7 @@ func (e *env) listDue(account uuid.UUID) time.Time {
 }
 
 func TestConnectRedirects(t *testing.T) {
+	t.Parallel()
 	e := newEnv(t)
 	rec := e.do(http.MethodGet, "/api/calendars/google/connect?ws="+e.ws.String(), "", e.tok)
 	if rec.Code != http.StatusFound {
@@ -276,6 +277,7 @@ func TestConnectRedirects(t *testing.T) {
 
 // Every way a connect ends sends the browser back to the app with its result in the fragment.
 func TestCallbackResults(t *testing.T) {
+	t.Parallel()
 	e := newEnv(t)
 	fragment := func(r connect.Result) string { return "/app/#calendars=" + string(r) }
 
@@ -335,6 +337,7 @@ func TestCallbackResults(t *testing.T) {
 // Google's push is always answered 200, whatever it carries; only a channel of ours with its token
 // makes work due.
 func TestNotifyAlways200(t *testing.T) {
+	t.Parallel()
 	e := newEnv(t)
 	e.connectAs(e.ws, e.tok)
 	acc := e.account(e.ws)
@@ -368,6 +371,7 @@ func TestNotifyAlways200(t *testing.T) {
 }
 
 func TestRefreshRateLimited(t *testing.T) {
+	t.Parallel()
 	e := newEnv(t, withLimits)
 	e.connectAs(e.ws, e.tok)
 	acc := e.account(e.ws)
@@ -400,6 +404,7 @@ func TestRefreshRateLimited(t *testing.T) {
 }
 
 func TestDisconnectForeign404(t *testing.T) {
+	t.Parallel()
 	e := newEnv(t)
 	e.connectAs(e.ws, e.tok)
 	acc := e.account(e.ws)
@@ -422,6 +427,7 @@ func TestDisconnectForeign404(t *testing.T) {
 }
 
 func TestCalendarsOff503(t *testing.T) {
+	t.Parallel()
 	e := newEnv(t, calendarsOff)
 	acc := uuid.NewString()
 	for _, r := range []struct{ method, path string }{
@@ -441,6 +447,7 @@ func TestCalendarsOff503(t *testing.T) {
 }
 
 func TestOriginCheckedOnWrites(t *testing.T) {
+	t.Parallel()
 	e := newEnv(t)
 	e.connectAs(e.ws, e.tok)
 	acc := e.account(e.ws).String()
@@ -464,6 +471,7 @@ func TestOriginCheckedOnWrites(t *testing.T) {
 // Google may answer an admin's block as access_denied with error_subtype=admin_policy_enforced: the admin's message,
 // not the quiet "denied" (final review Minor 12).
 func TestCallbackAdminBlockBySubtype(t *testing.T) {
+	t.Parallel()
 	e := newEnv(t)
 	e.g.AuthError = "access_denied"
 	cb := e.consent(e.ws, e.tok) + "&error_subtype=admin_policy_enforced"
@@ -475,6 +483,7 @@ func TestCallbackAdminBlockBySubtype(t *testing.T) {
 // Google's push is limited as a whole before any lookup: a flood of unknown channel ids costs no database work and
 // no bucket per id, and is still answered 200 (final review Minor 4).
 func TestNotifyFloodIsLimitedBeforeTheLookup(t *testing.T) {
+	t.Parallel()
 	e := newEnv(t, withLimits)
 	e.connectAs(e.ws, e.tok)
 	acc := e.account(e.ws)
@@ -523,6 +532,7 @@ func (e *env) setAccessUntil(until *time.Time) {
 // Without access (billing spec §5.3) a connect answers 402 payment_required before anything is stored; the payment
 // brings it back.
 func TestConnectNoAccess402(t *testing.T) {
+	t.Parallel()
 	e := newEnv(t)
 	ended := e.clk.now() // access ends at access_until itself
 	e.setAccessUntil(&ended)

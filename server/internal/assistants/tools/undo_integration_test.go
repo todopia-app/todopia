@@ -59,6 +59,7 @@ func (e *env) connection(a account, client, name, known string, hosted bool) str
 // every connection can (a reconnect replaces its grant); on a computer each connection only its own, another computer's
 // connection of the same app cannot. A malformed id and another account's change read as unknown.
 func TestUndoChangeOnlyOwnClient(t *testing.T) {
+	t.Parallel()
 	e := newEnv(t)
 	a, b := e.account(), e.account()
 	claude := e.connect(a.token, "")
@@ -100,6 +101,7 @@ func TestUndoChangeOnlyOwnClient(t *testing.T) {
 // its assistant by the known key: it undoes, from the chat, what an earlier connection's client did. A hosted client
 // without a known key is its client id alone, and another known assistant is another assistant.
 func TestUndoChangeKnownAssistantEveryClient(t *testing.T) {
+	t.Parallel()
 	e := newEnv(t)
 	a := e.account() // Claude, known "claude"
 	made := e.create(e.connect(a.token, ""), []map[string]any{{"title": "Plan"}})
@@ -127,6 +129,7 @@ func TestUndoChangeKnownAssistantEveryClient(t *testing.T) {
 // undo_change undoes a create_tasks call through the engine: the tasks (a subtask with its parent, in one batch) and
 // the tag it created go to Trash; the undo is no action and a second one is refused.
 func TestUndoChange(t *testing.T) {
+	t.Parallel()
 	e := newEnv(t)
 	a := e.account()
 	cs := e.connect(a.token, "")
@@ -156,6 +159,7 @@ func TestUndoChange(t *testing.T) {
 // Review Focus 3, through the tools: what the person changed after the assistant is kept and counted — a schedule
 // stretched since keeps the whole schedule, a task moved to Trash since stays there unchanged — and the rest goes back.
 func TestUndoChangeKeepsWhatThePersonChanged(t *testing.T) {
+	t.Parallel()
 	e := newEnv(t)
 	a := e.account()
 	cs := e.connect(a.token, "")
@@ -186,6 +190,7 @@ func TestUndoChangeKeepsWhatThePersonChanged(t *testing.T) {
 // the series back on the occurrence, the copy in Trash; once the person changed the series' repeat since, both are
 // kept as they are and the answer says so.
 func TestUndoChangeCompletedOccurrence(t *testing.T) {
+	t.Parallel()
 	e := newEnv(t)
 	a := e.account()
 	cs := e.connect(a.token, "")
@@ -231,6 +236,7 @@ func TestUndoChangeCompletedOccurrence(t *testing.T) {
 
 // Review Focus 4: without access the undo answers the plan message and changes nothing; 30 days on it is refused.
 func TestUndoChangePausedAndTooOld(t *testing.T) {
+	t.Parallel()
 	e := newEnv(t)
 	a, b := e.account(), e.account()
 	made := e.create(e.connect(a.token, ""), []map[string]any{{"title": "Plan"}})
@@ -262,6 +268,7 @@ func TestUndoChangePausedAndTooOld(t *testing.T) {
 // come back while the person has its parent in Trash), nothing changes, the answer says why in words — the reject's ids
 // go to the log only — and the change stays undoable: once the parent is restored, the undo goes through.
 func TestUndoChangeRefusedWholeStaysUndoable(t *testing.T) {
+	t.Parallel()
 	e := newEnv(t)
 	a := e.account()
 	cs := e.connect(a.token, "")
@@ -298,6 +305,7 @@ func TestUndoChangeRefusedWholeStaysUndoable(t *testing.T) {
 // backlog, so a restored subtask is a step of the action too; it is the restore's own row, never what makes the restored
 // task hold: undo_change puts both back as they were and in Trash again.
 func TestUndoChangeRestoreUnderBacklogParent(t *testing.T) {
+	t.Parallel()
 	e := newEnv(t)
 	a := e.account()
 	cs := e.connect(a.token, "")
