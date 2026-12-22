@@ -329,21 +329,21 @@
     <span class="actions">
       <span bind:this={moreAnchor} class="more">
         <IconButton label={`More actions for ${name}`} onclick={toggleMore}>
-          <Icon name="more-horizontal" />
+          <Icon name="more-horizontal" size={14} />
         </IconButton>
       </span>
       {#if canAddSubtask}
         <IconButton label={`Add subtask to ${name}`} onclick={() => commands.run("task.newSubtask", { id: task.id })}>
-          <Icon name="plus" />
+          <Icon name="plus" size={14} />
         </IconButton>
       {/if}
       <IconButton label={`Delete ${name}`} onclick={() => commands.run("task.delete", { id: task.id })}>
-        <Icon name="trash-2" />
+        <Icon name="trash-2" size={14} />
       </IconButton>
     </span>
   </span>
-  {#if repeats && !editing}<span class="repeat" aria-hidden="true"><Icon name="repeat" size={16} /></span>{/if}
-  {#if attached && !editing}<span class="attached" aria-hidden="true"><Icon name="paperclip" size={16} /></span>{/if}
+  {#if repeats && !editing}<span class="repeat" aria-hidden="true"><Icon name="repeat" size={14} /></span>{/if}
+  {#if attached && !editing}<span class="attached" aria-hidden="true"><Icon name="paperclip" size={14} /></span>{/if}
   {#if subtasks && !editing}<span class="subtask-ring" class:idle={subtasks.done === 0}><ProgressRing done={subtasks.done} total={subtasks.total} label="{subtasks.done} of {subtasks.total} subtasks done" title="{subtasks.done} of {subtasks.total} subtasks done" /></span>{/if}
   {#if cover}<span class="cover-thumb" aria-hidden="true"></span>{/if}
 </div>

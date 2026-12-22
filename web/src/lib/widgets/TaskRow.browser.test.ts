@@ -426,11 +426,11 @@ describe("TaskRow attachments (M5d)", () => {
     return render(TaskRow, { props: { task: t, commands, depth: 2, onopen: () => {} } });
   }
 
-  it("a description holding an attachment reference shows a 16 px paperclip after the title and names it", async () => {
+  it("a description holding an attachment reference shows a 14 px paperclip after the title and names it", async () => {
     const screen = await rowOf({ descriptionMd: `Look\n\n![shot](att:${ID})` });
     await expect.element(screen.getByRole("button", { name: "Pack, has attachments" })).toBeVisible();
     const clip = screen.container.querySelector(".attached svg");
-    expect(clip?.getAttribute("width")).toBe("16");
+    expect(clip?.getAttribute("width")).toBe("14");
     expect(clip?.getAttribute("aria-hidden")).toBe("true");
     await screen.unmount();
   });
