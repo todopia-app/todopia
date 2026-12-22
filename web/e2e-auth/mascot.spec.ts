@@ -36,10 +36,11 @@ async function runCommand(page: Page, title: string): Promise<void> {
 }
 
 async function longPress(page: Page): Promise<void> {
+  await page.clock.install();
   const box = (await stage(page).boundingBox())!;
   await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2);
   await page.mouse.down();
-  await page.waitForTimeout(600);
+  await page.clock.runFor(600);
   await page.mouse.up();
 }
 
@@ -50,9 +51,10 @@ test("⌘K Mascot: off shows the logo across a reload; Settings → Appearance t
   await expect(stage(page)).toHaveCount(0);
   await expect(logo(page)).toBeVisible();
   await expect(page.locator("[data-sync]")).toHaveAttribute("data-pending", "0");
+  await page.clock.install();
   await page.reload();
   await expect(page.getByTestId("shell")).toBeVisible();
-  await page.waitForTimeout(2500); // past the idle load the mascot would take
+  await page.clock.runFor(10_000); // past the idle load the mascot would take
   await expect(stage(page)).toHaveCount(0);
 
   await page.goto("/app/settings");
@@ -91,7 +93,8 @@ test("on a phone a touch long press opens a fitted big mode and no context menu"
   const side = await stage(page).evaluate((el) => parseFloat(el.style.width) / 1.8);
   expect(side).toBeLessThanOrEqual(375 - 48);
   // Nothing leaves on touch: a touch far away does not close it, a tap outside the zone does.
-  await page.waitForTimeout(800);
+  await page.clock.install();
+  await page.clock.runFor(5000);
   await expect(stage(page)).toHaveClass(/\bopen\b/);
   await page.locator("[data-mascot-scrim]").dispatchEvent("pointerdown", { clientX: 370, clientY: 660, pointerType: "touch" });
   await expect(stage(page)).not.toHaveClass(/\bopen\b/);

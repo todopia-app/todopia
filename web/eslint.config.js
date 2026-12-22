@@ -49,4 +49,14 @@ export default tseslint.config(
       ],
     },
   },
+  // A sleep makes the run slow and still fails on a loaded machine (ADR 0089).
+  {
+    files: ["e2e/**/*.ts", "e2e-auth/**/*.ts"],
+    rules: {
+      "no-restricted-properties": [
+        "error",
+        { property: "waitForTimeout", message: "Wait for what the spec expects. To show that nothing happens, let the page's own clock run (`page.clock`, `e2e/clock.ts`)." },
+      ],
+    },
+  },
 );

@@ -173,7 +173,7 @@ export async function recordVoice(page: Page, editor: Locator): Promise<Locator>
   await page.keyboard.press("Enter");
   const recorder = page.getByRole("group", { name: "Recording voice note" });
   await expect(recorder).toBeVisible();
-  await page.waitForTimeout(1500);
+  await expect(recorder.getByRole("timer")).toHaveText("0:01");
   await recorder.getByRole("button", { name: "Stop recording (Enter)" }).click();
   await expect(recorder).toHaveCount(0);
   const note = voices(editor);

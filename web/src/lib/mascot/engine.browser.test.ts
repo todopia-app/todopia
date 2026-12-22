@@ -35,6 +35,20 @@ afterEach(() => {
   HTMLCanvasElement.prototype.getContext = getContext;
 });
 
+const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
+/** Counts the frames the engine asks for in `ms`. */
+async function framesDuring(ms: number): Promise<number> {
+  const raf = window.requestAnimationFrame;
+  let n = 0;
+  window.requestAnimationFrame = (cb) => {
+    n++;
+    return raf.call(window, cb);
+  };
+  await sleep(ms);
+  window.requestAnimationFrame = raf;
+  return n;
+}
+
 describe("mascot engine sizing", () => {
   it("the drawing buffer follows the layout size under a transform", async () => {
     const { canvas } = mount(46, "transform: scale(4); transform-origin: 0 0;");
@@ -75,20 +89,6 @@ describe("mascot engine sizing", () => {
 });
 
 describe("mascot engine idle stop and pause", () => {
-  const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
-  /** Counts the frames the engine asks for while `run` waits. */
-  async function framesDuring(ms: number): Promise<number> {
-    const raf = window.requestAnimationFrame;
-    let n = 0;
-    window.requestAnimationFrame = (cb) => {
-      n++;
-      return raf.call(window, cb);
-    };
-    await sleep(ms);
-    window.requestAnimationFrame = raf;
-    return n;
-  }
-
   it("with idleStopMs the loop stops once still; a pointer move wakes it", async () => {
     mount(120, "", { idleStopMs: 300 });
     // Until it is still: on a loaded machine without a GPU its springs take seconds of slow frames.
@@ -126,7 +126,6 @@ describe("mascot engine idle stop and pause", () => {
 });
 
 describe("mascot engine, the final review's findings", () => {
-  const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
 
   it("a lost context calls onContextLost; a restored one calls onContextRestored", async () => {
     const lost = vi.fn();
@@ -180,7 +179,7 @@ describe("mascot engine, the final review's findings", () => {
 
   it("a press anywhere wakes an idle mascot to look at it (a tap on a phone has no pointermove)", async () => {
     mount(120, "", { idleStopMs: 300 });
-    await sleep(1500);
+    await expect.poll(() => framesDuring(400), { timeout: 10_000 }).toBe(0);
     const raf = window.requestAnimationFrame;
     let n = 0;
     window.requestAnimationFrame = (cb) => {
@@ -195,19 +194,6 @@ describe("mascot engine, the final review's findings", () => {
 });
 
 describe("mascot engine compact mode", () => {
-  const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
-  async function framesDuring(ms: number): Promise<number> {
-    const raf = window.requestAnimationFrame;
-    let n = 0;
-    window.requestAnimationFrame = (cb) => {
-      n++;
-      return raf.call(window, cb);
-    };
-    await sleep(ms);
-    window.requestAnimationFrame = raf;
-    return n;
-  }
-
   it("mounts compact with idleStopMs, wakes on setCompact(false), settles, and reverses mid-reveal", async () => {
     // Each stop is waited for: a frame moves the springs by 50 ms at most, so a runner drawing without a GPU (3 to 13
     // frames a second) settles seconds later than a laptop.
@@ -258,7 +244,6 @@ describe("mascot engine compact mode", () => {
 
 
 describe("mascots on a shared stage", () => {
-  const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
   const drawn = (canvas: HTMLCanvasElement) =>
     canvas.getContext("2d")!.getImageData(canvas.width / 2, canvas.height / 2, 1, 1).data[3]! > 0;
 

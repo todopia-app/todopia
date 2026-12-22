@@ -30,7 +30,6 @@ export async function sped(page: Page, seen: Locator | (() => Promise<boolean>))
   const got = (r: Request) => loading.delete(r);
   page.on("request", ask).on("requestfinished", got).on("requestfailed", got);
   await cdp.send("Animation.enable");
-  if (process.env.TP_THROTTLE) await cdp.send("Emulation.setCPUThrottlingRate", { rate: Number(process.env.TP_THROTTLE) });
   await cdp.send("Animation.setPlaybackRate", { playbackRate: RATE });
   try {
     for (const end = Date.now() + PATIENCE_MS; !(await (typeof seen === "function" ? seen() : seen.isVisible())); ) {

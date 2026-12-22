@@ -425,12 +425,14 @@ describe("TaskEditor description", () => {
 
   it("flush() within the pause saves at once, and the pause then writes nothing more (Review Focus 2)", async () => {
     const s = await setup({ tasks: [task("t1", { title: "T", descriptionMd: "Hello" })] });
+    vi.useFakeTimers({ toFake: ["setTimeout", "clearTimeout"], shouldAdvanceTime: true });
     await typeInDescription(s, " now");
     s.screen.component.flush();
     expect(saves(s)).toHaveLength(1);
     expect(s.engine.tasks.get("t1")!.descriptionMd).toBe("Hello now");
-    await sleep(1300);
+    vi.advanceTimersByTime(1300);
     expect(saves(s)).toHaveLength(1);
+    vi.useRealTimers();
   });
 
   it("× (full) and Esc flush before closing", async () => {

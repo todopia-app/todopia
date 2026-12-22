@@ -15,6 +15,7 @@ import {
   signedInPage,
   trashPanel,
   expectGrouping,
+  frame,
 } from "./session";
 
 // The command palette and the shortcut sheet in the real app (spec M4a §11.1): ⌘K → type → Enter
@@ -235,7 +236,7 @@ test("a pending g with the window blurred in between starts no sequence: the t d
   await page.keyboard.press("g");
   await page.evaluate(() => window.dispatchEvent(new Event("blur")));
   await page.keyboard.press("t");
-  await page.waitForTimeout(100);
+  await frame(page);
   await expect(trashPanel(page)).toHaveCount(0);
 
   // The control: the same two keys without the blur do open the trash.

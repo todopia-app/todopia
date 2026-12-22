@@ -17,6 +17,7 @@ import {
   taskRow,
   todayIso,
   undo,
+  frame,
 } from "./session";
 import { AUTH_ORIGIN, FAKE_UNSPLASH_KEY } from "./stack";
 
@@ -146,9 +147,12 @@ test("⌘K Set cover… on a card: the search goes through the proxy, the choice
   expect(routes.served).toContain(url);
   expect(routes.served.filter((u) => !u.startsWith("https://images.unsplash.com/fixture-"))).toEqual([]);
 
-  // Choosing the same photo again is no new trigger (the command was a no-op).
+  // Choosing the same photo again is no new trigger (the command was a no-op): the page asks the server for none.
+  const asked: string[] = [];
+  page.on("request", (r) => asked.push(new URL(r.url()).pathname));
   await picker(page).getByRole("button", { name: new RegExp(`^Photo by ${a.authorName}`) }).click();
-  await page.waitForTimeout(300);
+  await frame(page);
+  expect(asked).not.toContain("/api/covers/unsplash/use");
   expect(await triggers(a.id)).toBe(before + 1);
 
   noStray(routes);

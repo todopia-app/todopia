@@ -1,5 +1,5 @@
 import { expect, test, type Page } from "@playwright/test";
-import { blur, calendar, createTasksIn, modKey, pressKeys, sidebar, signedInPage, taskRow, openSettings } from "./session";
+import { blur, calendar, createTasksIn, frame, modKey, openSettings, pressKeys, sidebar, signedInPage, taskRow } from "./session";
 
 // The completion sound (a synced user setting, ADR 0011; spec 2026-11-18 §5): completing a task with `x`
 // plays the Bubble sound through Web Audio, `⌘K` "Completion sound: Off" silences it, the choice survives
@@ -110,7 +110,7 @@ test("x plays the completion sound, Off silences it, a reload keeps Off, and ano
   await expect(palette).toHaveCount(0);
   await completeWithX(page, "Bravo");
   await expect(completedToggle(page)).toHaveText(/Completed \(3\)/);
-  await page.waitForTimeout(300);
+  await frame(page);
   expect(await starts(page)).toBe(played);
 
   // A synced preference: after a reload the setting is still Off and a completion stays silent.
@@ -124,7 +124,7 @@ test("x plays the completion sound, Off silences it, a reload keeps Off, and ano
   await soundChunkLoaded(page);
   await completeWithX(page, "Delta");
   await expect(completedToggle(page)).toHaveText(/Completed \(4\)/);
-  await page.waitForTimeout(300);
+  await frame(page);
   expect(await starts(page)).toBe(0); // the counter restarted with the page
 
   await page.context().close();

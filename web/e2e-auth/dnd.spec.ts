@@ -20,6 +20,7 @@ import {
   taskRow,
   undo,
 } from "./session";
+import { drawn } from "../e2e/clock";
 
 // Drag-and-drop in the sidebar (spec M2b §5.4): the real mouse (`page.mouse`) and touch (CDP touch
 // events) against the real server. A drag ends in exactly one command, so one ⌘Z undoes it.
@@ -395,11 +396,11 @@ test("touch: hold 300 ms then move reorders; a quick swipe scrolls the sidebar i
   await touch(cdp, "touchStart", from.x, from.y);
   for (let i = 1; i <= 8; i++) {
     await touch(cdp, "touchMove", from.x, from.y - i * 30);
-    await page.waitForTimeout(10);
+    await frame(page);
   }
   await expect(scroller(page)).not.toHaveAttribute("data-drop", /.*/);
-  await page.waitForTimeout(150); // a finger at rest when it lifts: no fling that would eat the next touch
-  await touch(cdp, "touchEnd");
+  await drawn(page, 10);
+  await touch(cdp, "touchEnd"); // a finger at rest when it lifts: no fling that would eat the next touch
   await expect.poll(() => list.evaluate((el) => el.scrollTop)).toBeGreaterThan(100);
   await list.evaluate((el) => (el.scrollTop = 0));
   await expect(taskRow(page, "Task 01")).toBeVisible();
@@ -407,14 +408,15 @@ test("touch: hold 300 ms then move reorders; a quick swipe scrolls the sidebar i
 
   // A hold, then a move: Task 01 goes below Task 03.
   const press = await pointIn(taskRow(page, "Task 01"), 0.5, 100);
+  await page.clock.install();
   await touch(cdp, "touchStart", press.x, press.y);
-  await page.waitForTimeout(400); // the hold (300 ms) has elapsed
+  await page.clock.runFor(400); // the hold (300 ms) has elapsed
   await touch(cdp, "touchMove", press.x, press.y + 6);
   await expect(scroller(page)).toHaveAttribute("data-drop", /ok|none/);
   const to = await pointIn(taskRow(page, "Task 03"), 0.8, 100);
   for (let i = 1; i <= 8; i++) {
     await touch(cdp, "touchMove", press.x + ((to.x - press.x) * i) / 8, press.y + ((to.y - press.y) * i) / 8);
-    await page.waitForTimeout(10);
+    await frame(page);
   }
   await frame(page);
   await expect(indicator(page)).toHaveCount(1);
@@ -434,7 +436,7 @@ test("touch: hold 300 ms then move reorders; a quick swipe scrolls the sidebar i
   // The row's ⋯ button is not a handle: a hold on it, then a move, drags nothing.
   const more = await pointIn(taskRow(page, "Task 02").getByRole("button", { name: "More actions for Task 02" }), 0.5, 10);
   await touch(cdp, "touchStart", more.x, more.y);
-  await page.waitForTimeout(400);
+  await page.clock.runFor(400);
   await touch(cdp, "touchMove", more.x, more.y + 6);
   await touch(cdp, "touchMove", more.x - 20, more.y + 60);
   await frame(page);

@@ -1,4 +1,4 @@
-import { afterEach, describe, expect, it } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { cdp, server } from "vitest/browser";
 import { render } from "vitest-browser-svelte";
 import "./tokens.css";
@@ -13,11 +13,16 @@ import { COMPLETE_MS } from "./motion";
 
 type Props = { checked: boolean; label: string; tone?: "red" | "amber" | "blue"; flash?: boolean; mark?: "check" | "cross"; onchange: (c: boolean) => void };
 
-const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
+/** `ms` pass on the page's clock, which runs by itself too. */
+const sleep = (ms: number) => vi.advanceTimersByTimeAsync(ms);
 const frame = () => new Promise<void>((r) => requestAnimationFrame(() => setTimeout(r)));
-/** Past the moment: its length, a frame, and the box's 150 ms fill transition back. */
+/** The colours have arrived: every CSS transition is at its end. */
+const settled = (el: Element) => el.getAnimations({ subtree: true }).forEach((a) => a instanceof CSSTransition && a.finish());
+beforeEach(() => void vi.useFakeTimers({ toFake: ["setTimeout", "clearTimeout"], shouldAdvanceTime: true }));
+afterEach(() => void vi.useRealTimers());
+/** Past the moment: its length and a frame. */
 const pastMoment = async () => {
-  await sleep(COMPLETE_MS + 200);
+  await sleep(COMPLETE_MS);
   await frame();
 };
 
@@ -134,12 +139,13 @@ describe("Checkbox completion", () => {
     expect(s.input.checked).toBe(false);
     expect(rays(s.label)).toHaveLength(8);
     expect(getComputedStyle(s.label.querySelector(".mark")!).visibility).toBe("visible");
-    await sleep(200); // past the fill's transition
+    settled(s.label);
     expect(getComputedStyle(box).backgroundColor).toBe(resolved("var(--primary)"));
     await pastMoment();
     expect(s.label.classList.contains("completing")).toBe(false);
     expect(s.label.classList.contains("flash")).toBe(false);
     expect(s.input.checked).toBe(false);
+    settled(s.label);
     expect(getComputedStyle(box).backgroundColor).toBe(unchecked);
     expect(getComputedStyle(s.label.querySelector(".mark")!).visibility).toBe("hidden");
   });
@@ -152,7 +158,7 @@ describe("Checkbox completion", () => {
     });
     await s.update({ checked: true, flash: true });
     expect(s.label.classList.contains("flash")).toBe(false); // checked: the real fill, no flash hold
-    await sleep(100);
+    await expect.poll(() => starts).toBe(1);
     // The flash ending later (the celebration window) changes nothing.
     await s.update({ flash: false });
     await pastMoment();

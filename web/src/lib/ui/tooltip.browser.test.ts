@@ -1,4 +1,4 @@
-import { afterEach, beforeEach, describe, expect, it } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { DELAY_MS, installTooltips, WARM_MS } from "./tooltip";
 
 // The app's tooltip (spec 2026-11-30-tooltips): real timers (Floating UI places it on animation frames), synthetic
@@ -23,12 +23,14 @@ const visible = () => {
   return t !== null && !t.hidden;
 };
 const text = () => tip()?.querySelector("span")?.textContent;
-const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
+/** `ms` pass on the page's clock, which runs by itself too. */
+const sleep = (ms: number) => vi.advanceTimersByTimeAsync(ms);
 const over = (el: Element, pointerType = "mouse", from?: Element) =>
   el.dispatchEvent(new PointerEvent("pointerover", { bubbles: true, pointerType, relatedTarget: from ?? null }));
 const out = (el: Element, to?: Element) => el.dispatchEvent(new PointerEvent("pointerout", { bubbles: true, pointerType: "mouse", relatedTarget: to ?? null }));
 
 beforeEach(() => {
+  vi.useFakeTimers({ toFake: ["setTimeout", "clearTimeout", "setInterval", "clearInterval", "performance"], shouldAdvanceTime: true });
   document.documentElement.setAttribute("data-input", "pointer");
   uninstall = installTooltips((k) => k.toUpperCase());
   a = button("Settings", "g s");
@@ -37,6 +39,7 @@ beforeEach(() => {
 
 afterEach(() => {
   uninstall();
+  vi.useRealTimers();
   a.remove();
   b.remove();
   document.documentElement.removeAttribute("data-input");

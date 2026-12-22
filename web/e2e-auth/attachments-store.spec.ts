@@ -42,7 +42,8 @@ test("a first paste while offline is shown at once and uploads when the connecti
   await expect(image).toHaveCount(1);
   await expect(image.locator("img")).toBeVisible();
   await expect(page.getByText("Attachments could not load")).toHaveCount(0);
-  await page.waitForTimeout(1500);
+  await page.clock.install();
+  await page.clock.runFor(10_000);
   expect(await state(image)).not.toBe("ready");
   expect(await storedIds(workspaceId)).toHaveLength(0);
 

@@ -279,9 +279,10 @@ test("one opening of the editor is one undo step, however many 1 s pauses its ty
   editor = await openEditor(page, "Gift");
   await description(editor).click();
   await page.keyboard.press("End");
+  await page.clock.install();
   for (const word of [" one", " two", " three"]) {
     await page.keyboard.type(word);
-    await page.waitForTimeout(1300);
+    await page.clock.runFor(1300);
   }
   await expect(description(editor)).toHaveText("Base one two three");
   await page.keyboard.press("Escape");
@@ -333,19 +334,20 @@ test("typing costs the outbox one mutation per 1 s pause, not one per keystroke"
   // "connecting", which never drains).
   await page.context().setOffline(true);
   const base = await pending(page);
+  await page.clock.install();
 
   // A burst of 44 keystrokes, then the pause: exactly one mutation, and nothing more by itself.
   await description(editor).click();
   await page.keyboard.type("The quick brown fox jumps over the lazy dog.");
   await expect(syncState(page)).toHaveAttribute("data-pending", String(base + 1));
-  await page.waitForTimeout(1500);
+  await page.clock.runFor(10_000);
   expect(await pending(page)).toBe(base + 1);
 
   // A second burst in the same opening, after another pause: exactly one more (the outbox does not
   // merge; the one undo step per session is the runner's coalescing, not the outbox's).
   await page.keyboard.type(" And then it ran away.");
   await expect(syncState(page)).toHaveAttribute("data-pending", String(base + 2));
-  await page.waitForTimeout(1500);
+  await page.clock.runFor(10_000);
   expect(await pending(page)).toBe(base + 2);
   await page.context().close();
 });

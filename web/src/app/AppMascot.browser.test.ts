@@ -55,7 +55,14 @@ function fakeEngine(opts: { noWebGL?: boolean; software?: boolean } = {}): Fake 
   return f;
 }
 
-const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
+/** `ms` pass on the page's clock, which runs by itself too (`beforeEach`); the swaps of its layout take two real frames. */
+const sleep = async (ms: number) => {
+  await vi.advanceTimersByTimeAsync(ms);
+  await frames(3);
+};
+const frames = async (n: number) => {
+  for (let i = 0; i < n; i++) await new Promise((r) => requestAnimationFrame(r));
+};
 const stage = () => document.querySelector<HTMLElement>("[data-mascot-stage]")!;
 const logo = () => document.querySelector<HTMLElement>("[data-mascot-logo]");
 const scrim = () => document.querySelector<HTMLElement>("[data-mascot-scrim]")!;
@@ -68,18 +75,17 @@ function centre(el: Element) {
   const r = el.getBoundingClientRect();
   return { x: r.left + r.width / 2, y: r.top + r.height / 2 };
 }
-async function longPress() {
+async function hold() {
   const c = centre(stage());
   press(stage(), c.x, c.y);
   await sleep(560);
   press(window as unknown as Element, c.x, c.y, "pointerup");
+}
+async function longPress() {
+  await hold();
   await lifted();
 }
-/** The lift waits two frames (a layout swap with transitions off): a loaded test machine may take long over them. */
-async function lifted() {
-  for (const until = performance.now() + 5000; !isOpen() && performance.now() < until; ) await sleep(50);
-  await sleep(300);
-}
+const lifted = () => vi.waitFor(() => expect(isOpen()).toBe(true), { timeout: 5000 });
 async function settle() {
   await sleep(700);
 }
@@ -88,6 +94,7 @@ let target: HTMLElement;
 let errors: ReturnType<typeof vi.spyOn>;
 beforeEach(async () => {
   await page.viewport(1280, 800);
+  vi.useFakeTimers({ toFake: ["setTimeout", "clearTimeout"], shouldAdvanceTime: true });
   document.documentElement.dataset.theme = "dark";
   target = document.body.appendChild(document.createElement("div"));
   target.style.cssText = "position: fixed; left: 16px; top: 8px; width: 28px; height: 28px;";
@@ -95,6 +102,7 @@ beforeEach(async () => {
 });
 afterEach(() => {
   target.remove();
+  vi.useRealTimers();
   vi.restoreAllMocks();
 });
 
@@ -546,7 +554,7 @@ describe("AppMascot", () => {
     const fake = fakeEngine();
     await render(AppMascot, { target, props: { sounds: true, lighting: "classic", loadEngine: () => Promise.resolve(fake.module) } });
     await vi.waitFor(() => expect(fake.mounts.length).toBe(1), { timeout: 5000 });
-    await longPress();
+    await hold();
     expect(isOpen()).toBe(false);
   });
 

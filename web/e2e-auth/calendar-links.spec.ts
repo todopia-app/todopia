@@ -1,5 +1,5 @@
 import { expect, test, type Page } from "@playwright/test";
-import { ICLOUD_PASSWORD, icloudPath, publishCalendar, serveLink, type FakeEvent } from "./fake-calendars";
+import { ICLOUD_PASSWORD, icloudPath, linkReads, publishCalendar, serveLink, type FakeEvent } from "./fake-calendars";
 import { calendar, createAccount, openAccountPage } from "./session";
 
 // A calendar by its link end to end (spec 2026-12-20 §3, §7, ADR 0084) over the real stack: Outlook's form, the server
@@ -47,7 +47,9 @@ test("Outlook connects by its link, follows its changes and is removed everywher
 
   // A link that became a sign-in page empties nothing.
   await serveLink(path, "<!DOCTYPE html><html>Sign in</html>");
-  await page.waitForTimeout(2500);
+  await expect.poll(() => linkReads(path), { timeout: 15_000 }).toBe(1); // a failed read is tried again a minute later
+  await second.reload(); // what the server holds now
+  await expect(card(second, "Design review (moved)")).toBeAttached({ timeout: 10_000 });
   await expect(card(page, "Design review (moved)")).toBeAttached();
   await publishCalendar(path, "Work", [review]);
 

@@ -13,6 +13,7 @@ export interface FakeCalendars {
 
 export async function startFakeCalendars(): Promise<FakeCalendars> {
   const files = new Map<string, string>();
+  const reads = new Map<string, number>();
   const server: Server = createServer((req, res) => {
     const path = new URL(req.url ?? "/", FAKE_CALENDARS_ORIGIN).pathname;
     if (String(req.headers["x-forwarded-host"] ?? "").includes("icloud.com")) return icloud(req, res, path, files);
@@ -21,10 +22,13 @@ export async function startFakeCalendars(): Promise<FakeCalendars> {
       req.on("data", (d) => (body += d));
       req.on("end", () => {
         files.set(path, body);
+        reads.set(path, 0);
         res.writeHead(204).end();
       });
       return;
     }
+    if (req.method === "POST") return void res.end(String(reads.get(path) ?? 0));
+    reads.set(path, (reads.get(path) ?? 0) + 1);
     const file = files.get(path);
     if (file === undefined) return void res.writeHead(404).end();
     res.writeHead(200, { "Content-Type": file.startsWith("BEGIN:") ? "text/calendar" : "text/html" }).end(file);
@@ -66,6 +70,11 @@ function icloud(req: IncomingMessage, res: ServerResponse, path: string, files: 
 export async function serveLink(path: string, body: string): Promise<void> {
   const res = await fetch(FAKE_CALENDARS_ORIGIN + path, { method: "PUT", body });
   if (!res.ok) throw new Error(`fake calendars: ${res.status}`);
+}
+
+/** How many times the server has read a calendar link since its file was last put there. */
+export async function linkReads(path: string): Promise<number> {
+  return Number(await (await fetch(FAKE_CALENDARS_ORIGIN + path, { method: "POST" })).text());
 }
 
 export interface FakeEvent {
