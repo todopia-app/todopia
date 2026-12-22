@@ -211,7 +211,7 @@
       {#snippet children({ labelId, hintId })}
         <TextInput
           bind:value={draft}
-          placeholder="Write your motto…"
+          placeholder="Keep in mind…"
           attrs={{
             "aria-labelledby": labelId,
             "aria-describedby": hintId,

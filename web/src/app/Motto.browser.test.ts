@@ -49,7 +49,7 @@ describe("Motto", () => {
 
   it("an empty motto shows the placeholder", async () => {
     const f = await setup("");
-    await expect.element(f.line()).toHaveTextContent("Write your motto…");
+    await expect.element(f.line()).toHaveTextContent("Keep in mind…");
     expect(f.line().element().hasAttribute("data-empty")).toBe(true);
   });
 

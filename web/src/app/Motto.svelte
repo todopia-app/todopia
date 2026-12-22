@@ -21,7 +21,7 @@
   let input = $state<HTMLInputElement>();
   let line = $state<HTMLButtonElement>();
   let width = $state<number>();
-  // UX polish 4: the empty line's "Write your motto…" cut to "Wri…" in a narrow toolbar: `cut` while the words
+  // UX polish 4: the empty line's "Keep in mind…" cut to "Kee…" in a narrow toolbar: `cut` while the words
   // overflow the line, measured as the line resizes (the centre column is content-sized, so no container query).
   let cut = $state(false);
   $effect(() => {
@@ -72,7 +72,7 @@
     type="text"
     aria-label="Motto"
     maxlength={MOTTO_MAX}
-    placeholder="Write your motto…"
+    placeholder="Keep in mind…"
     spellcheck="false"
     autocomplete="off"
     {onkeydown}
@@ -92,7 +92,7 @@
       data-cut={(text === "" && cut) || undefined}
       onclick={() => void edit()}
     >
-      {text || "Write your motto…"}
+      {text || "Keep in mind…"}
     </button>
     {#if text === ""}
       <button
@@ -185,7 +185,7 @@
   .field:focus-visible {
     outline: none;
   }
-  /* UX polish 4: a cell too narrow for the whole "Write your motto…" (and its 2 rem sides) cut it to "Wri…" (`cut`): the
+  /* UX polish 4: a cell too narrow for the whole "Keep in mind…" (and its 2 rem sides) cut it to "Kee…" (`cut`): the
      empty line's words go, also under the pointer (after the hover rule, which it beats on a tie); the line stays: a click
      still edits it, the pointer still shows the ×. */
   .wrap .line[data-cut] {
