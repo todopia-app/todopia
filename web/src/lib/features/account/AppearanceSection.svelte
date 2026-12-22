@@ -6,6 +6,11 @@
       throw e;
     }));
   loadPreviews().catch(() => {});
+
+  // Each theme's mascot as a picture (`scripts/theme-stills.mjs`), asked for as this chunk loads: there when the tiles are.
+  const files = import.meta.glob<string>("../../widgets/theme-stills/*.webp", { query: "?no-inline", import: "default", eager: true });
+  const pictures = Object.fromEntries(Object.entries(files).map(([path, url]) => [path.slice(path.lastIndexOf("/") + 1, -5), url]));
+  for (const url of Object.values(pictures)) new Image().src = url;
 </script>
 
 <script lang="ts">
@@ -76,11 +81,36 @@
     { value: "photo", label: "Photo" },
     { value: "thumbnail", label: "Thumbnail" },
   ];
+
+  // The theme tiles' mascots come alive while Mascot is on, from their own lazy chunk; their pictures until then.
+  let themes = $state<HTMLElement>();
+  $effect(() => {
+    if (!loaded || !mascot || !themes) return;
+    const el = themes;
+    let undress: (() => void) | undefined;
+    let gone = false;
+    import("../../widgets/theme-mascots").then(
+      (m) => {
+        if (!gone) undress = m.dressTiles(el);
+      },
+      (e: unknown) => console.error("theme mascots: chunk failed to load", e), // the pictures stay
+    );
+    return () => {
+      gone = true;
+      undress?.();
+    };
+  });
 </script>
+
+{#snippet figure(id: string)}
+  {#if pictures[id]}
+    <img class="still" src={pictures[id]} alt="" draggable="false" onerror={(e) => ((e.currentTarget as HTMLElement).hidden = true)} />
+  {/if}
+{/snippet}
 
 <div class="groups">
   <Group label="Theme">
-    <ThemePicker {commands} {choice} {systemDark} {onpreview} layout="swatches" />
+    <div class="themes" bind:this={themes}><ThemePicker {commands} {choice} {systemDark} {onpreview} layout="swatches" {figure} /></div>
   </Group>
   <Group label="Icon" disabled={!loaded}>
     <div class="with-preview">
@@ -158,6 +188,29 @@
 </div>
 
 <style>
+  /* A theme's tile is its mascot and nothing else, no disc and no ring (owner 2026-12-22); the chosen one is told by the
+     tile's fill and its name. A picture that did not load leaves the dot. */
+  .themes :global(.tile .swatch) {
+    width: 3.5rem;
+    height: 3.5rem;
+  }
+  .themes :global(.tile[data-theme-tile] .swatch:has(img:not([hidden]), .theme-actor.is-ready)) {
+    background: none;
+    box-shadow: none;
+  }
+  /* The picture and the live mascot's canvas (`theme-mascots.ts`) in one place, larger than the swatch: a hop, a scarf or a
+     bow is not cut. The pictures are taken at this size (`scripts/theme-stills.mjs`). */
+  .still {
+    position: absolute;
+    inset: -1.125rem;
+    width: 5.75rem;
+    height: 5.75rem;
+    max-width: none;
+    pointer-events: none;
+  }
+  :global(.swatch:has(.theme-actor.is-ready)) .still {
+    visibility: hidden;
+  }
   .contents {
     display: contents;
   }
@@ -188,10 +241,6 @@
     display: flex;
     flex-direction: column;
     min-width: 0;
-  }
-  .mascot-rows > :global(* + *),
-  .mascot-rows > fieldset > :global(*) {
-    border-top: 1px solid var(--background);
   }
   @media (max-width: 560px) {
     .mascot-layout.has-preview {

@@ -148,8 +148,6 @@
     min-height: 116px;
     padding: var(--space-3) var(--space-2);
     box-sizing: border-box;
-    border-radius: var(--radius-md);
-    background: var(--background);
   }
   .stage-box {
     position: relative;

@@ -1046,6 +1046,14 @@ export function mountMascot3D(
   let rafId = 0;
   /** A seated mascot sleeps and wakes often: its own clock runs only while drawn, so it goes on from its pose. */
   let seatClock = Math.random() * 30;
+  /** How long a seated mascot has been drawn, s. */
+  let seatDrawn = 0;
+  /** A seated mascot is shown (`is-ready`) once drawn this long: a theme's lights are at their values only after its first
+   *  frames (before them a spark between the eyes), so it takes over from its picture (`scripts/theme-stills.mjs`) unseen. */
+  const SEAT_SETTLE_S = 0.4;
+  /** Then its sway comes in over this long. */
+  const SEAT_SWAY_IN_S = 0.9;
+  let ready = false;
   /** The idle sway comes in over this long, s. */
   const SWAY_IN_S = 2.2;
   /** The idle sway's clock starts at the mount, so the first frame is the pose at rest: the landing's picture of it
@@ -1152,6 +1160,7 @@ export function mountMascot3D(
     const dt = Math.min(0.05, rawDt);
     lastTime = now;
     seatClock += dt;
+    seatDrawn += dt;
     const t = seat ? seatClock : (now - born) * 0.001;
 
     // Smoothly morph theme colors
@@ -1234,7 +1243,7 @@ export function mountMascot3D(
     // Buoyant float, hop, lunge & volume-preserving squash-stretch
     // The sway and the turn to the pointer come in over its first seconds (owner 2026-12-20: at full at once, the hero's
     // mascot rose off its picture as it came alive).
-    const into = seat ? 1 : Math.min(1, t / SWAY_IN_S);
+    const into = Math.min(1, seat ? Math.max(0, seatDrawn - SEAT_SETTLE_S) / SEAT_SWAY_IN_S : t / SWAY_IN_S);
     const sway = into * into * (3 - 2 * into);
     const floatY = Math.sin(t * currentTheme.floatSpeed) * currentTheme.floatAmp * sway;
     const hopY = stepSpring(hopSpring, 150, 11.5, dt);
@@ -1259,7 +1268,7 @@ export function mountMascot3D(
     targetEuler.set(
       idleRotX + lookY * sway * 0.24 * hoverTiltBoost + frameEffects.deadTilt * 0.18 + (reducedMotion ? 0 : adoreW * 0.085),
       idleRotY + lookX * sway * 0.34 * hoverTiltBoost,
-      frameEffects.shambleTilt + dizzyWobble + adoreTilt + playDeadRoll - lookX * sway * 0.06,
+      frameEffects.shambleTilt * (seat ? sway : 1) + dizzyWobble + adoreTilt + playDeadRoll - lookX * sway * 0.06,
       "YXZ",
     );
     targetQuat.setFromEuler(targetEuler);
@@ -1290,12 +1299,21 @@ export function mountMascot3D(
 
     draw();
 
-    const idle = isIdle({ now: performance.now(), lastActivity, settled: isSettled(), idleStopMs });
+    const settling = seat !== undefined && seatDrawn < SEAT_SETTLE_S;
+    if (seat && !settling) showReady();
+    const idle = !settling && isIdle({ now: performance.now(), lastActivity, settled: isSettled(), idleStopMs });
     if (!pausedByVisibility && !document.hidden && !reducedMotion && !paused && !idle) {
       rafId = requestFrame(stepFrame);
     } else {
       rafId = 0;
     }
+  }
+
+  function showReady() {
+    if (disposed || ready) return;
+    ready = true;
+    container.classList.add("is-ready");
+    onReady?.();
   }
 
   function startLoop() {
@@ -1341,12 +1359,7 @@ export function mountMascot3D(
   canvas.addEventListener("webglcontextrestored", onContextRestored);
 
   renderSingleFrame();
-  requestAnimationFrame(() => {
-    if (!disposed) {
-      container.classList.add("is-ready");
-      onReady?.();
-    }
-  });
+  if (!seat || reducedMotion) requestAnimationFrame(showReady);
 
   if (!initialLoaded && initialThemeId) {
     setTheme(initialThemeId);

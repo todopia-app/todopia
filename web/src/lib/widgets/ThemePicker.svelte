@@ -1,11 +1,12 @@
 <script lang="ts">
+  import type { Snippet } from "svelte";
   import type { Commands } from "../commands";
   import { Button, Icon, resolveTheme, Segmented, THEMES, type ThemeChoice, type ThemeInfo, type ThemeScheme } from "../ui";
   import { TILES } from "../ui/themes/tiles";
 
   // Feather's sun and moon: Match system's badge says which scheme a marked tile is picked for.
   const SUN =
-    '<circle cx="12" cy="12" r="5"></circle><line x1="12" y1="1" x2="12" y2="3"></line><line x1="12" y1="21" x2="12" y2="23"></line><line x1="4.22" y1="4.22" x2="5.64" y2="5.64"></line><line x1="18.36" y1="18.36" x2="19.78" y2="19.78"></line><line x1="1" y1="12" x2="3" y2="12"></line><line x1="21" y1="12" x2="23" y2="12"></line><line x1="4.22" y1="19.78" x2="5.64" y2="18.36"></line><line x1="18.36" y1="5.64" x2="19.78" y2="4.22"></line>';
+    '<circle cx="12" cy="12" r="5"></circle><path d="M12 1v2M12 21v2M4.22 4.22l1.42 1.42M18.36 18.36l1.42 1.42M1 12h2M21 12h2M4.22 19.78l1.42-1.42M18.36 5.64l1.42-1.42"></path>';
   const MOON = '<path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"></path>';
 
   // The theme picker (themes spec, The theme window): used in the top bar's compact popover (`layout="list"`)
@@ -19,6 +20,7 @@
     systemDark,
     onpreview,
     layout = "list",
+    figure,
   }: {
     commands: Commands;
     choice: ThemeChoice;
@@ -27,6 +29,8 @@
     onpreview: (id: string | null) => void;
     /** `"swatches"` renders the Settings header + landing-style circular swatch grid; `"list"` is the compact popover. */
     layout?: "list" | "swatches";
+    /** A theme's picture in place of its swatch's dot; hidden, it gives the dot back. */
+    figure?: Snippet<[id: string]>;
   } = $props();
 
   type Mode = "single" | "system";
@@ -48,8 +52,8 @@
   );
 
   const groups: { scheme: ThemeScheme; label: string; themes: ThemeInfo[] }[] = [
-    { scheme: "light", label: "Light", themes: inOrder("light") },
     { scheme: "dark", label: "Dark", themes: inOrder("dark") },
+    { scheme: "light", label: "Light", themes: inOrder("light") },
   ];
   function inOrder(scheme: ThemeScheme): ThemeInfo[] {
     const rank = Object.keys(TILES);
@@ -169,6 +173,7 @@
                 style:--tile-accent={tile.accent}
                 aria-hidden="true"
               >
+                {@render figure?.(t.id)}
                 {#if layout === "swatches" && isMarked && mode === "system"}
                   <span class="badge"><Icon paths={g.scheme === "light" ? SUN : MOON} size={9} /></span>
                 {/if}
@@ -349,7 +354,8 @@
     opacity: 0.85;
   }
 
-  /* Swatches layout (Settings → Appearance): recessed `--background` tray, two stacked horizontal bands, no divider line. */
+  /* Swatches layout (Settings → Appearance): two bands straight on the card, told apart by space (owner 2026-12-22: no tray,
+     no line). */
   .swatches {
     gap: var(--space-2);
     padding-bottom: var(--space-3);
@@ -357,20 +363,14 @@
   .swatches .grid {
     display: flex;
     flex-direction: column;
-    gap: var(--space-3);
-    padding: var(--space-3);
-    border-radius: var(--radius-md);
-    background: var(--background);
+    gap: var(--space-5);
+    padding-top: var(--space-3);
   }
   .swatches .group {
     gap: var(--space-2);
   }
-  .swatches .group + .group {
-    padding-top: var(--space-3);
-    border-top: 1px solid var(--card);
-  }
   .swatches .group-label {
-    padding: 0 4px;
+    padding: 0;
   }
   .swatches .tiles {
     display: grid;
@@ -405,14 +405,30 @@
   .swatches .tile:hover .swatch {
     box-shadow:
       inset 0 0 0 1px color-mix(in oklch, var(--foreground) 22%, transparent),
-      0 0 0 2px var(--background),
+      0 0 0 2px var(--card),
       0 0 0 3px color-mix(in oklch, var(--foreground) 32%, transparent);
   }
   .swatches .tile[aria-pressed="true"] .swatch {
     box-shadow:
       inset 0 0 0 1px color-mix(in oklch, var(--foreground) 22%, transparent),
-      0 0 0 2px var(--background),
+      0 0 0 2px var(--card),
       0 0 0 3.5px var(--foreground);
+  }
+  .swatch :global(.theme-actor) {
+    position: absolute;
+    inset: -0.375rem;
+    opacity: 0;
+  }
+  .swatch :global(.theme-actor.is-ready) {
+    opacity: 1;
+  }
+  .swatch :global(.theme-actor canvas) {
+    position: absolute;
+    inset: -0.75rem;
+    width: calc(100% + 1.5rem);
+    height: calc(100% + 1.5rem);
+    max-width: none;
+    pointer-events: none;
   }
   .swatches .name {
     flex: none;
@@ -429,8 +445,8 @@
     height: 15px;
     border-radius: 50%;
     background: var(--foreground);
-    color: var(--background);
-    box-shadow: 0 0 0 1.5px var(--background);
+    color: var(--card);
+    box-shadow: 0 0 0 1.5px var(--card);
   }
 
   .note {

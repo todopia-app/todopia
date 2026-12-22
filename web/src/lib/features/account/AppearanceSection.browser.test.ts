@@ -34,6 +34,18 @@ afterEach(() => {
 });
 
 describe("AppearanceSection", () => {
+  it("every theme's tile shows its mascot's picture, with Mascot off too; one that fails goes away and leaves the dot", async () => {
+    await setup(true, CursorSize.UNSPECIFIED, undefined, { mascotOff: true });
+    const tiles = [...document.querySelectorAll<HTMLElement>("[data-theme-tile]")];
+    expect(tiles.length).toBeGreaterThan(0);
+    const picture = (tile: HTMLElement) => tile.querySelector<HTMLImageElement>(".swatch img")!;
+    await expect.poll(() => tiles.filter((tile) => !picture(tile)?.naturalWidth).map((tile) => tile.dataset.themeTile)).toEqual([]);
+    const swatch = tiles[0]!.querySelector(".swatch")!;
+    expect(getComputedStyle(swatch).backgroundImage).toBe("none");
+    picture(tiles[0]!).dispatchEvent(new Event("error"));
+    await expect.poll(() => getComputedStyle(swatch).backgroundImage).not.toBe("none");
+  });
+
   it("the Cursor control shows Medium by default and runs settings.cursorSize (including Off), not undoable", async () => {
     const s = await setup(true);
     await expect.element(s.screen.getByRole("radiogroup", { name: "Cursor" })).toBeVisible();

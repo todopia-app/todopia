@@ -1,9 +1,8 @@
 <script lang="ts">
-  import { Icon } from "../../ui";
   import { appIconName, appIconUrl, type AppIconStyle } from "../../ui/theme-icon";
 
-  // The app icon's style tiles (app icons spec 2026-11-29 §4): sits inside a recessed `--background` tray
-  // matching the other Appearance previews, with full-width equal cards (2 options on Light/Dark where Minimal
+  // The app icon's style tiles (app icons spec 2026-11-29 §4): tiles straight on the card, the size and the
+  // chosen fill of the theme tiles above them (2 options on Light/Dark where Minimal
   // and Standard are identical; 3 options on custom themes). A radio group like `Segmented`: controlled, arrow
   // keys move and select, only the chosen tile is a tab stop.
   let {
@@ -46,9 +45,6 @@
       onclick={() => !checked && onselect(o.value)}
       onkeydown={(e) => onkeydown(e, i)}
     >
-      {#if checked}
-        <span class="check" aria-hidden="true"><Icon name="check" size={12} /></span>
-      {/if}
       <img src={appIconUrl(appIconName(o.value, choice), 180)} alt="" width="48" height="48" decoding="async" />
       <span class="label">{o.label}</span>
     </button>
@@ -58,15 +54,11 @@
 <style>
   .tiles {
     display: grid;
-    grid-template-columns: repeat(auto-fit, minmax(0, 1fr));
-    gap: 6px;
-    padding: 6px;
-    margin: 0 0 var(--space-3);
-    border-radius: var(--radius-md);
-    background: var(--background);
+    grid-template-columns: repeat(5, minmax(0, 1fr));
+    gap: 4px;
+    margin: 0 0 var(--space-4);
   }
   .tile {
-    position: relative;
     display: flex;
     flex-direction: column;
     align-items: center;
@@ -89,14 +81,6 @@
     border-radius: 22.5%;
     box-shadow: 0 2px 8px rgb(0 0 0 / 0.18);
   }
-  .check {
-    position: absolute;
-    top: 8px;
-    right: 8px;
-    display: inline-flex;
-    color: var(--foreground);
-    opacity: 0.72;
-  }
   @media (hover: hover) and (pointer: fine) {
     .tile:hover:enabled:not([aria-checked="true"]) {
       background: color-mix(in oklch, var(--foreground) 4%, transparent);
@@ -104,10 +88,14 @@
     }
   }
   .tile[aria-checked="true"] {
-    background: var(--card);
+    background: color-mix(in oklch, var(--foreground) 7%, transparent);
     color: var(--foreground);
     font-weight: 500;
-    box-shadow: inset 0 0 0 1px color-mix(in oklch, var(--foreground) 12%, transparent);
+  }
+  @media (max-width: 520px) {
+    .tiles {
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+    }
   }
   .tile:focus-visible {
     outline: none;

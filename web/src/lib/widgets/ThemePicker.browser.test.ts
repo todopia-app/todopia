@@ -78,7 +78,7 @@ describe("ThemePicker", () => {
     const { onpreview, tile } = await setup(none, true);
     await expect.element(tile("Dark")).toHaveAttribute("tabindex", "0");
     await expect.element(tile("Light")).toHaveAttribute("tabindex", "-1");
-    // The arrows walk the tiles in the window's order (Light, then Dark), whatever the catalog holds.
+    // The arrows walk the tiles in the window's order (Dark, then Light), whatever the catalog holds.
     const order = [...document.querySelectorAll<HTMLElement>("[data-theme-tile]")];
     const dark = tile("Dark").element() as HTMLElement;
     const before = order[(order.indexOf(dark) - 1 + order.length) % order.length]!;

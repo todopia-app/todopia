@@ -114,12 +114,9 @@
 <style>
   .tray {
     margin: 0 0 var(--space-3);
-    border-radius: var(--radius-md);
-    background: var(--background);
-    overflow: hidden;
   }
 
-  /* Cursor preview: one recessed interactive strip, divided softly in two. */
+  /* Cursor preview: two places to try it in, straight on the card; the one under the pointer fills. */
   .cursor-tray {
     display: grid;
     grid-template-columns: repeat(2, minmax(0, 1fr));
@@ -147,10 +144,8 @@
     height: 76px;
     padding: var(--space-2);
     box-sizing: border-box;
+    border-radius: min(var(--radius-control), 0.625rem);
     user-select: none;
-  }
-  .cursor-half + .cursor-half {
-    border-left: 1px solid var(--card);
   }
   .cursor-half:hover {
     background: color-mix(in oklch, var(--foreground) 3.5%, transparent);
@@ -179,12 +174,12 @@
     color: color-mix(in oklch, var(--muted-foreground) 80%, transparent);
   }
 
-  /* Covers preview: clean Sidebar row + Calendar card on the app's ground. */
+  /* Covers preview: a sidebar row, bare as the sidebar's are, and a calendar card. */
   .covers-tray {
     display: grid;
     grid-template-columns: repeat(2, minmax(0, 1fr));
-    gap: var(--space-3);
-    padding: var(--space-3);
+    gap: var(--space-5);
+    padding: var(--space-1) 0;
   }
   .cover-col {
     display: flex;
@@ -193,7 +188,6 @@
     min-width: 0;
   }
   .col-label {
-    padding-left: 2px;
     font-size: var(--text-11);
     color: color-mix(in oklch, var(--muted-foreground) 80%, transparent);
   }
@@ -229,9 +223,7 @@
     align-items: center;
     gap: var(--space-2);
     height: 36px;
-    padding: 0 10px;
     border-radius: min(var(--radius-control), 0.625rem);
-    background: var(--card);
     overflow: hidden;
   }
   .mini-row .mini-title {
