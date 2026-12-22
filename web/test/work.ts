@@ -45,7 +45,7 @@ export async function countWork(page: Page, run: () => Promise<unknown>): Promis
         for (const r of records) {
           for (const n of [...r.addedNodes, ...r.removedNodes]) counters.elements += size(n);
           const at = r.target instanceof Element ? r.target : r.target.parentElement;
-          if (r.type !== "childList" && at?.closest(".card, .bar, [data-task-id]")) counters.touched++;
+          if (r.type !== "childList" && at?.closest(".card, .ribbon .bar, [data-task-id]")) counters.touched++;
         }
       }),
     };
@@ -53,13 +53,10 @@ export async function countWork(page: Page, run: () => Promise<unknown>): Promis
     w.__work = counters;
   });
   const cdp = await page.context().newCDPSession(page);
-  let restyled = 0;
-  let laidOut = 0;
+  type Traced = { name: string; ts: number; args: { elementCount?: number; beginData?: { dirtyObjects?: number }; data?: { isMainFrame?: boolean } } };
+  const traced: Traced[] = [];
   cdp.on("Tracing.dataCollected", ({ value }) => {
-    for (const e of value as unknown as { name: string; args: { elementCount?: number; beginData?: { dirtyObjects?: number } } }[]) {
-      if (e.name === "UpdateLayoutTree") restyled += e.args.elementCount ?? 0;
-      if (e.name === "Layout") laidOut += e.args.beginData?.dirtyObjects ?? 0;
-    }
+    for (const e of value as unknown as Traced[]) if (/^(UpdateLayoutTree|Layout|CommitLoad)$/.test(e.name)) traced.push(e);
   });
   const complete = new Promise<void>((r) => cdp.once("Tracing.tracingComplete", () => r()));
   await cdp.send("Tracing.start", { transferMode: "ReportEvents", traceConfig: { includedCategories: ["devtools.timeline"], excludedCategories: ["*"] } });
@@ -68,6 +65,15 @@ export async function countWork(page: Page, run: () => Promise<unknown>): Promis
   await cdp.send("Tracing.end");
   await complete;
   await cdp.detach();
+  // Of a reload the new page counts: the one that goes may be laid out once more on its way.
+  const opened = Math.max(0, ...traced.filter((e) => e.name === "CommitLoad" && e.args.data?.isMainFrame).map((e) => e.ts));
+  let restyled = 0;
+  let laidOut = 0;
+  for (const e of traced) {
+    if (e.ts < opened) continue;
+    if (e.name === "UpdateLayoutTree") restyled += e.args.elementCount ?? 0;
+    if (e.name === "Layout") laidOut += e.args.beginData?.dirtyObjects ?? 0;
+  }
   const seen = await page.evaluate(() => {
     const w = (window as Win).__work;
     w?.observer.disconnect();

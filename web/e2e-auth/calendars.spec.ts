@@ -40,9 +40,11 @@ test("an event cannot be dragged", async ({ browser }) => {
   const { page } = await seeded(browser);
   const card = standups(page).first();
   await expect(card).toBeAttached({ timeout: 10_000 });
-  await card.scrollIntoViewIfNeeded();
+  // In the middle: the app opens at the present hour, and in the afternoon the card would lie under the header.
+  await card.evaluate((el) => el.scrollIntoView({ block: "center", inline: "nearest", behavior: "instant" }));
   await frame(page);
   const before = await box(card);
+  expect(await card.evaluate((el, [x, y]) => el.contains(document.elementFromPoint(x, y)), [before.x + before.width / 2, before.y + before.height / 2] as const)).toBe(true);
   await page.mouse.move(before.x + before.width / 2, before.y + before.height / 2);
   await page.mouse.down();
   await page.mouse.move(before.x + before.width / 2 + 120, before.y + 90, { steps: 10 });

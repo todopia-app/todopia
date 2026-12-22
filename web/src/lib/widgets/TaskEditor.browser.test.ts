@@ -551,6 +551,19 @@ describe("TaskEditor description", () => {
     }
   });
 
+  it.each([["empty", ""], ["a line", "Buy milk"]])("the description (%s) is as tall before its editor's chunk comes as after: the popover does not jump", async (_, descriptionMd) => {
+    let resolve!: (m: Awaited<ReturnType<typeof loadEditor>>) => void;
+    const pending = new Promise<Awaited<ReturnType<typeof loadEditor>>>((r) => (resolve = r));
+    const s = await setup({ tasks: [task("t1", { title: "T", descriptionMd })], loadEditor: () => pending });
+    document.querySelectorAll<HTMLElement>(".editor *").forEach((el) => (el.style.boxSizing = "border-box")); // as the app's reset
+    const height = () => document.querySelector(".editor")!.getBoundingClientRect().height;
+    const before = height();
+    resolve(await loadEditor());
+    await description(s);
+    expect(height()).toBeCloseTo(before, 1);
+    s.screen.unmount();
+  });
+
   it("shows the markdown read-only until the chunk resolves", async () => {
     let resolve!: (m: typeof EditorModule) => void;
     const pending = new Promise<typeof EditorModule>((r) => (resolve = r));

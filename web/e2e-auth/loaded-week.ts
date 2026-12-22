@@ -16,6 +16,22 @@ export async function atRest(page: Page) {
   await still(page);
 }
 
+/**
+ * What the app loads by itself once it is idle is there: the top bar's mascot, or its picture where there is no GPU
+ * (`MascotSlot`), and the page has not changed for ten frames since (the bar's words find the middle anew). Before that
+ * its work would fall into whatever is measured.
+ */
+export async function loaded(page: Page) {
+  await expect(page.locator(".mascot-slot.static, [data-mascot-stage].ready")).toBeAttached({ timeout: 30_000 });
+  await page.evaluate(async () => {
+    let quiet = 0;
+    const seen = new MutationObserver(() => (quiet = 0));
+    seen.observe(document, { subtree: true, childList: true, attributes: true, characterData: true });
+    for (; quiet < 10; quiet++) await new Promise((r) => requestAnimationFrame(r));
+    seen.disconnect();
+  });
+}
+
 /** The ribbon has neither scrolled nor changed its days for ten frames. */
 export const still = (page: Page) =>
   ribbon(page).evaluate(async (el) => {
@@ -65,14 +81,28 @@ export const scrollDays = (page: Page, days: number, steps: number) =>
     [days, steps],
   );
 
-/** A page with the loaded week on screen, synced. */
-export async function loadedWeek(browser: Browser, o: Pick<Parameters<typeof openAccountPage>[2] & object, "context"> = { context: { reducedMotion: "reduce" } }) {
+/** The page's clock set back to the start of the minute, and running on from there. */
+function freshMinute() {
+  const now = Date.now;
+  const late = now() % 60_000;
+  window.Date = class extends Date {
+    constructor(...at: unknown[]) {
+      super(...((at.length === 0 ? [now() - late] : at) as [number]));
+    }
+    static override now = () => now() - late;
+  } as DateConstructor;
+}
+
+/** A page with the loaded week on screen, synced. `freshMinute`: it opens as a minute
+ * begins, so the now line does not move on in the middle of a count. */
+export async function loadedWeek(browser: Browser, o: Pick<Parameters<typeof openAccountPage>[2] & object, "context"> & { freshMinute?: boolean } = { context: { reducedMotion: "reduce" } }) {
   const account = await createAccount();
   let week = "";
   let tasks: Array<{ id: string } & TimedSlot> = [];
   const page = await openAccountPage(browser, account, {
     context: { viewport: VIEWPORT, ...o.context },
     beforeGoto: async (ctx, p) => {
+      if (o.freshMinute) await ctx.addInitScript(freshMinute);
       await routeUnsplashImages(ctx);
       week = await browserWeekStart(p);
       tasks = await devSeedWeek(p, account, week, 500, WORK_COVER);
@@ -82,6 +112,7 @@ export async function loadedWeek(browser: Browser, o: Pick<Parameters<typeof ope
   await blur(page);
   await expect(calendar(page).locator(".card:not(.virtual)")).toHaveCount(550, { timeout: 30_000 });
   await synced(page);
+  await loaded(page);
   await atEight(page);
   return { page, workspaceId: account.workspaceId, week, tasks };
 }

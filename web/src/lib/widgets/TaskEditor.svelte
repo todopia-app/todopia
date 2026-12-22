@@ -1164,9 +1164,11 @@
   .editor:not(.full) .description::-webkit-scrollbar {
     display: none;
   }
+  /* The size of the editor's own text (`MarkdownEditor`): the popover stands by its height, and would jump when it comes. */
   .readonly {
-    font-size: var(--text-13);
-    line-height: 1.5;
+    min-height: 1.5rem;
+    font-size: var(--text-14);
+    line-height: 1.55;
     overflow-wrap: anywhere;
     white-space: pre-wrap;
   }

@@ -234,7 +234,7 @@ export async function openAccountPage(
     if (o.beforeGoto) await o.beforeGoto(context, page);
     await page.goto("/app/");
     await expect(page.locator("[data-testid=shell]")).toBeVisible();
-    await expect(sidebar(page).getByRole("status")).toHaveCount(0); // "Syncing…" until the Inbox arrives
+    await expect(sidebar(page).getByRole("status")).toHaveCount(0, { timeout: 30_000 }); // "Syncing…" until the Inbox arrives; 10 000 tasks take their time beside other tests
     return page;
   } catch (err) {
     await context.close().catch(() => {});

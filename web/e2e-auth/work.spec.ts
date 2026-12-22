@@ -1,7 +1,7 @@
 import { expect, test, type Page } from "@playwright/test";
 import { countWork, expectWithin } from "../test/work";
 import { routeUnsplashImages } from "./fake-unsplash";
-import { atEight, atRest, loadedWeek, pressable, scrollDays, still, synced, VIEWPORT, zoom } from "./loaded-week";
+import { atEight, atRest, loaded, loadedWeek, pressable, scrollDays, still, synced, VIEWPORT, zoom } from "./loaded-week";
 import {
   addDays, ageDone, backlogPanel, blur, WORK_COVER, calendar, compactEditor, createAccount, devSeedTasks, leftDate, modClick, modKey, moveTimedTask,
   openAccountPage, openDatePanel, pressKeys, ribbon, seedList, seedTrash, selectedCount, selectedRow, sidebar, trashEntry, trashPanel, trashThroughServer, type TimedSlot,
@@ -49,7 +49,7 @@ test.describe("the calendar, 500 tasks and 50 series in the week", () => {
   let tasks: Array<{ id: string } & TimedSlot>;
 
   test.beforeEach(async ({ browser }) => {
-    ({ page, workspaceId, week, tasks } = await loadedWeek(browser));
+    ({ page, workspaceId, week, tasks } = await loadedWeek(browser, { freshMinute: true, context: { reducedMotion: "reduce" } }));
   });
   test.afterEach(() => page.context().close());
 
@@ -138,6 +138,7 @@ test.describe("the calendar, 500 tasks and 50 series in the week", () => {
     await page.mouse.move(start.x, start.y);
     await page.mouse.down();
     await page.mouse.move(corner.x, corner.y, { steps: 10 });
+    await expect(calendar(page).locator(".overlay .ghost").first()).toBeVisible();
     const from = await ribbon(page).evaluate((el) => el.scrollLeft);
     const { touched, writes } = await countWork(page, async () => {
       for (let i = 0; i < 40; i++) {
@@ -215,6 +216,9 @@ test.describe("the calendar, 500 tasks and 50 series in the week", () => {
   });
 
   test("the first paint of the week", async () => {
+    // Without the web font: one that comes after the cards makes the browser lay the whole week out again (12 460 objects,
+    // not 1 460), and which comes first is chance.
+    await page.route(/\.woff2$/, (r) => r.abort());
     await hold(page, "first paint", async () => {
       await page.reload();
       await expect(calendar(page).locator(".card:not(.virtual)")).toHaveCount(550, { timeout: 30_000 });
@@ -228,7 +232,7 @@ test.describe("the calendar, 500 tasks and 50 series in the week", () => {
 });
 
 test("the calendar with the night hidden: a zoom and a scroll", async ({ browser }) => {
-  const { page, week } = await loadedWeek(browser);
+  const { page, week } = await loadedWeek(browser, { freshMinute: true, context: { reducedMotion: "reduce" } });
   await page.keyboard.press(`${await modKey(page)}+k`);
   const palette = page.locator('[data-overlay="palette"]');
   await palette.getByRole("combobox", { name: "Search or run a command" }).fill("Hide night hours");
@@ -254,6 +258,7 @@ test.describe("the sidebar, 10 000 tasks", () => {
     await devSeedTasks(account, 10_000, { backlog: 0.2, cover: WORK_COVER });
     page = await openAccountPage(browser, account, { context: { viewport: VIEWPORT, reducedMotion: "reduce" }, beforeGoto: async (ctx) => void (await routeUnsplashImages(ctx)) });
     await synced(page);
+    await loaded(page);
     await expect(sidebar(page).locator("[data-task-id]").first()).toBeVisible();
     await blur(page);
   });
@@ -340,7 +345,7 @@ test.describe("the sidebar, 10 000 tasks", () => {
     await page.keyboard.press(`${mod}+f`);
     await expect(field).toBeFocused();
     await hold(page, "a search", async () => {
-      await page.keyboard.type("re");
+      await page.keyboard.insertText("re"); // at once: whether "r" is answered before "e" comes is chance
       await expect(sidebar(page).locator("[data-task-id] mark").first()).toBeVisible();
     }, async () => {
       await field.fill("");
@@ -355,6 +360,7 @@ test("a search with 5 000 archived tasks", async ({ browser }) => {
   expect(ageDone(account.workspaceId, 100)).toBe(5_000); // out of the 90 days a device holds at once
   const page = await openAccountPage(browser, account, { context: { viewport: VIEWPORT, reducedMotion: "reduce" } });
   await synced(page);
+  await loaded(page);
   await blur(page);
   const mod = await modKey(page);
   const field = sidebar(page).getByRole("searchbox", { name: "Search tasks" });
