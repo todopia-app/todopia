@@ -12,14 +12,14 @@ const getContext = HTMLCanvasElement.prototype.getContext;
 let handle: MascotHandle | null = null;
 let host: HTMLElement | null = null;
 
-function mount(size: number, style = "", options?: Parameters<typeof mountMascot3D>[3]): { container: HTMLElement; canvas: HTMLCanvasElement } {
+function mount(size: number, style = "", options?: Parameters<typeof mountMascot3D>[3], onReady?: () => void): { container: HTMLElement; canvas: HTMLCanvasElement } {
   host = document.createElement("div");
   host.style.cssText = "position: fixed; left: 0; top: 0;";
   const container = document.createElement("div");
   container.style.cssText = `position: relative; width: ${size}px; height: ${size}px; ${style}`;
   host.append(container);
   document.body.append(host);
-  handle = mountMascot3D(container, null, undefined, options);
+  handle = mountMascot3D(container, null, onReady, options);
   expect(handle, "WebGL is available in the test browser").not.toBeNull();
   const canvas = container.querySelector("canvas")!;
   canvas.style.cssText = "position: absolute; inset: 0; width: 100%; height: 100%;";
@@ -86,6 +86,45 @@ describe("mascot engine sizing", () => {
     });
     expect(seen.width, "the engine resized its buffer before this observer ran").toBe(before * 2);
     expect(seen.alpha).toBeGreaterThan(0);
+  });
+});
+
+describe("mascot engine start", () => {
+  it("draws nothing and is not ready until its shaders are compiled, which the page does not wait for", async () => {
+    // A driver that compiles beside the page, whatever this browser's does, and says when it is done.
+    const PARALLEL_COMPILE = "KHR_parallel_shader_compile";
+    const COMPLETION_STATUS = 0x91b1;
+    let done = false;
+    let draws = 0;
+    HTMLCanvasElement.prototype.getContext = function (this: HTMLCanvasElement, type: string, attrs?: object) {
+      const gl = getContext.call(this, type as "webgl2", attrs) as WebGL2RenderingContext | null;
+      if (!gl || !type.startsWith("webgl")) return gl;
+      const extension = gl.getExtension.bind(gl) as (name: string) => unknown;
+      gl.getExtension = ((name: string) => (name === PARALLEL_COMPILE ? {} : extension(name))) as typeof gl.getExtension;
+      const status = gl.getProgramParameter.bind(gl);
+      gl.getProgramParameter = (program, name) => (name === COMPLETION_STATUS ? done : status(program, name));
+      const elements = gl.drawElements.bind(gl);
+      gl.drawElements = (...a) => (draws++, elements(...a));
+      return gl;
+    } as typeof getContext;
+    const ready = vi.fn();
+    mount(120, "", undefined, ready);
+    draws = 0; // the studio light it is lit by is drawn at the mount
+    await sleep(300);
+    expect(draws).toBe(0);
+    expect(ready).not.toHaveBeenCalled();
+    done = true;
+    await vi.waitFor(() => expect(ready).toHaveBeenCalledOnce(), { timeout: 5000 });
+    expect(draws).toBeGreaterThan(0);
+  });
+
+  it("disposed before its shaders are compiled, it stays away", async () => {
+    const ready = vi.fn();
+    const { container } = mount(120, "", undefined, ready);
+    handle!.dispose();
+    await sleep(300);
+    expect(ready).not.toHaveBeenCalled();
+    expect(container.querySelector("canvas")).toBeNull();
   });
 });
 
@@ -264,7 +303,9 @@ describe("mascot engine compact mode", () => {
     }) as typeof window.matchMedia;
 
     try {
-      mount(120, "", { compact: true });
+      const ready = vi.fn();
+      mount(120, "", { compact: true }, ready);
+      await vi.waitFor(() => expect(ready).toHaveBeenCalled(), { timeout: 5000 });
       handle!.setCompact(false);
       expect(await framesDuring(200)).toBe(0);
     } finally {

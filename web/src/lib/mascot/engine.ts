@@ -24,6 +24,7 @@ import {
   WebGLRenderer,
   type TubeGeometry,
 } from "three";
+import { compileBeside } from "./compile";
 import { createDefaultFace } from "./face";
 import {
   createRingGeometry,
@@ -255,7 +256,10 @@ export function mountMascot3D(
   camera.position.set(0, 0.06, 6.05);
   camera.lookAt(0, 0.01, 0);
 
+  /** False until the shaders are compiled (`begin`): nothing is drawn before, which would hold the page for them. */
+  let compiled = false;
   const draw = () => {
+    if (!compiled) return;
     if (seat) seat.draw(scene, camera, canvas);
     else renderer.render(scene, camera);
   };
@@ -1056,9 +1060,9 @@ export function mountMascot3D(
   let ready = false;
   /** The idle sway comes in over this long, s. */
   const SWAY_IN_S = 2.2;
-  /** The idle sway's clock starts at the mount, so the first frame is the pose at rest: the landing's picture of it
+  /** The idle sway's clock starts at the first frame, so that frame is the pose at rest: the landing's picture of it
    *  (`public/landing/mascot-*.webp`) gives way to it with no jump, whenever the page mounts it. */
-  const born = performance.now();
+  let born = performance.now();
   let lastTime = performance.now();
   let pausedByVisibility = false;
   let heroInViewport = true;
@@ -1317,7 +1321,7 @@ export function mountMascot3D(
   }
 
   function startLoop() {
-    if (disposed || rafId !== 0) return;
+    if (disposed || !compiled || rafId !== 0) return;
     lastTime = performance.now();
     rafId = requestFrame(stepFrame);
   }
@@ -1358,15 +1362,20 @@ export function mountMascot3D(
   canvas.addEventListener("webglcontextlost", onContextLost);
   canvas.addEventListener("webglcontextrestored", onContextRestored);
 
-  renderSingleFrame();
-  if (!seat || reducedMotion) requestAnimationFrame(showReady);
+  function begin() {
+    if (disposed) return;
+    compiled = true;
+    born = performance.now();
+    renderSingleFrame();
+    if (!seat || reducedMotion) requestAnimationFrame(showReady);
+    ensureRunning();
+  }
+  // A crowd's shared stage has compiled them for its first one.
+  if (seat) begin();
+  else void compileBeside(renderer, scene, camera).then(begin, begin);
 
   if (!initialLoaded && initialThemeId) {
     setTheme(initialThemeId);
-  }
-
-  if (!reducedMotion && !document.hidden) {
-    startLoop();
   }
 
   return {
