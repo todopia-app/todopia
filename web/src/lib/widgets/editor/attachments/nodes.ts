@@ -1,11 +1,11 @@
 import { Extension, Node, type JSONContent } from "@tiptap/core";
 import { NodeSelection, Plugin, type EditorState } from "@tiptap/pm/state";
 import type { Attachment } from "../../../core/pb/todopia/sync/v1/entities_pb";
-import { KIND_AUDIO } from "../../../model/attachment";
+import { KIND_AUDIO, KIND_IMAGE } from "../../../model/attachment";
 import { FileView } from "./file-view";
 import { ImageView } from "./image-view";
 import { readRef, type Ref } from "./markdown";
-import { downloadOriginal, openAttachment, toggleVoice } from "./open";
+import { downloadOriginal, openAttachment, openViewer, previewless, toggleVoice } from "./open";
 import type { AttachmentsPort } from "./port";
 import { recorderPlugin } from "./record";
 import { setWidth, WIDTHS } from "./resize";
@@ -125,7 +125,9 @@ function selected(state: EditorState, name?: string): NodeSelection | undefined 
 
 /**
  * Keys on a selected block: `Enter` opens it (an image in the viewer, a voice note plays, a file
- * opens), `Space` plays or pauses a voice note (`⌫` removes a block: ProseMirror's own). The selected
+ * opens), `Space` opens an image too, as Finder's Quick Look (the viewer closes on it), and plays or
+ * pauses a voice note; on any other block it does nothing, since typed it would replace the block. A held
+ * `Space` acts once (`⌫` removes a block: ProseMirror's own). The selected
  * block is offered to `attachment.open` / `.download` through `port.selectAttachment`, a selected
  * image also to `attachment.setSize` through `port.selectImage`. The recorder's widget plugin lives here too.
  */
@@ -138,13 +140,6 @@ export const AttachmentBlocks = Extension.create<Options>({
         const s = selected(this.editor.state);
         if (!s || !this.options.port) return false;
         openAttachment(this.editor, this.options.port, s.node.attrs.id as string);
-        return true;
-      },
-      Space: () => {
-        const s = selected(this.editor.state, "attachmentFile");
-        const id = s?.node.attrs.id as string | undefined;
-        if (id === undefined || this.options.port?.row(id)?.kind !== KIND_AUDIO) return false;
-        toggleVoice(this.editor, id);
         return true;
       },
     };
@@ -161,6 +156,17 @@ export const AttachmentBlocks = Extension.create<Options>({
     };
     return [
       new Plugin({
+        props: {
+          handleKeyDown(v, e) {
+            const id = e.key === " " && !e.altKey && !e.ctrlKey && !e.metaKey ? (selected(v.state)?.node.attrs.id as string | undefined) : undefined;
+            if (id === undefined) return false;
+            const kind = port.row(id)?.kind;
+            if (e.repeat) return true;
+            if (kind === KIND_AUDIO) toggleVoice(editor, id);
+            else if (kind === KIND_IMAGE && !previewless(port, id)) openViewer(editor, port, id);
+            return true;
+          },
+        },
         view: () => {
           let on = false;
           let at: string | undefined;

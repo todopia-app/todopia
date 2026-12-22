@@ -87,6 +87,56 @@ describe("TaskEditor subtasks", () => {
       expect(s.screen.container.querySelector('[aria-label$="all subtasks"]')).toBeNull();
     });
 
+    // Owner 2026-12-22: a subtask is added inside a branch too, as in the sidebar: a row's "+", and a quiet row at its end.
+    it("the row at a branch's end opens a field there: each Enter adds a subtask of that branch, Esc closes the field alone", async () => {
+      const s = await setup({ tasks: tree(), id: "p" });
+      await userEvent.click(s.screen.getByRole("button", { name: "Add another subtask to Pick one" }));
+      const field = s.screen.getByRole("textbox", { name: "New subtask of Pick one" });
+      await expect.element(field).toHaveFocus();
+      await userEvent.type(field, "Green one{Enter}");
+      expect(s.run).toHaveBeenCalledWith("task.create", { title: "Green one", parentId: "a" });
+      await expect.poll(() => shown(s)).toEqual(["0:Pick one", "1:Red one", "2:Check stock", "1:Blue one", "1:Green one", "0:Ask her size", "0:Wrap it"]);
+      await expect.element(field).toHaveFocus();
+      await expect.element(field).toHaveValue("");
+      await userEvent.keyboard("{Escape}");
+      await expect.element(field).not.toBeInTheDocument();
+      await expect.element(s.screen.getByRole("region", { name: /Subtasks/ })).toBeVisible(); // the editor stays
+    });
+
+    it("a row's + adds the first subtask of a leaf, and opens a folded parent; a done row has none", async () => {
+      const s = await setup({ tasks: tree(), id: "p" });
+      const section = s.screen.getByRole("region", { name: /Subtasks/ });
+      await userEvent.hover(section.getByRole("button", { name: "Wrap it", exact: true }));
+      await userEvent.click(section.getByRole("button", { name: "Add subtask to Wrap it" }));
+      await userEvent.type(s.screen.getByRole("textbox", { name: "New subtask of Wrap it" }), "Buy paper{Enter}");
+      await expect.poll(() => shown(s).slice(-2)).toEqual(["0:Wrap it", "1:Buy paper"]);
+      expect(section.getByRole("button", { name: "Add subtask to Ask her size" }).query()).toBeNull();
+
+      await userEvent.click(section.getByRole("button", { name: "Collapse Pick one" }));
+      expect(section.getByRole("button", { name: "Add another subtask to Pick one" }).query()).toBeNull();
+      await userEvent.hover(section.getByRole("button", { name: "Pick one", exact: true }));
+      await userEvent.click(section.getByRole("button", { name: "Add subtask to Pick one" }));
+      await expect.element(s.screen.getByRole("textbox", { name: "New subtask of Pick one" })).toHaveFocus();
+      expect(shown(s)).toContain("1:Red one");
+      expect(section.getByRole("button", { name: "Collapse Pick one" }).query()).not.toBeNull();
+    });
+
+    it("leaving the field with text creates the subtask, never drops it; leaving it empty closes it", async () => {
+      const s = await setup({ tasks: tree(), id: "p" });
+      const open = s.screen.getByRole("button", { name: "Add another subtask to Pick one" });
+      const field = s.screen.getByRole("textbox", { name: "New subtask of Pick one" });
+      await userEvent.click(open);
+      await userEvent.type(field, "Green one");
+      await userEvent.click(s.screen.getByRole("textbox", { name: "Add subtask", exact: true }));
+      await expect.poll(() => shown(s)).toContain("1:Green one");
+      expect(calls(s, "task.create")).toHaveLength(1);
+      await expect.element(field).not.toBeInTheDocument();
+      await userEvent.click(open);
+      await userEvent.click(s.screen.getByRole("textbox", { name: "Add subtask", exact: true }));
+      await expect.element(field).not.toBeInTheDocument();
+      expect(calls(s, "task.create")).toHaveLength(1);
+    });
+
     it("a deeper row opens its subtask on a click", async () => {
       const s = await setup({ tasks: tree(), id: "p" });
       await userEvent.click(s.screen.getByRole("button", { name: "Check stock" }));
@@ -120,9 +170,15 @@ describe("TaskEditor subtasks", () => {
     });
   });
 
-  it("the footer's Delete task button trashes the task", async () => {
+  it("⋯ ends the bar and deletes the task, saving the title being typed; no delete button stands in the box", async () => {
     const s = await setup({ tasks: family(), id: "p" });
-    await userEvent.click(s.screen.getByRole("button", { name: "Delete task" }));
+    const bar = s.screen.container.querySelector<HTMLElement>(".bar")!;
+    expect([...bar.querySelectorAll("button")].slice(-2).map((b) => b.getAttribute("aria-label"))).toEqual(["Expand", "More actions"]);
+    expect(s.screen.getByRole("button", { name: "Delete task" }).elements()).toEqual([]);
+    await userEvent.fill(s.screen.getByRole("textbox", { name: "Task title" }), "Renamed");
+    await userEvent.click(s.screen.getByRole("button", { name: "More actions" }));
+    await userEvent.click(s.screen.getByRole("menuitem", { name: "Delete task", exact: true }));
+    expect(s.engine.tasks.get("p")!.title).toBe("Renamed");
     expect(calls(s, "task.delete")).toEqual([["task.delete", { id: "p" }]]);
     expect(s.engine.tasks.get("p")!.deletedAt).toBeDefined();
   });
@@ -498,8 +554,10 @@ describe("TaskEditor schedule chip and panel (spec M3a §6.5)", () => {
     const s = await setup();
     await userEvent.click(chip(s));
     await expect.element(panel(s)).toBeVisible();
-    // The panel opens under the bar, over the rest of the editor: the press lands on the bar's separator.
-    await userEvent.click(s.screen.container.querySelector<HTMLElement>(".sep")!);
+    // The panel opens under the bar, over the rest of the editor: the press lands on the bar itself, just before Expand.
+    const bar = s.screen.container.querySelector<HTMLElement>(".bar")!;
+    const expand = bar.querySelector<HTMLElement>('[aria-label="Expand"]')!;
+    await userEvent.click(bar, { position: { x: expand.getBoundingClientRect().left - bar.getBoundingClientRect().left - 6, y: bar.offsetHeight / 2 } });
     await expect.element(panel(s)).not.toBeInTheDocument();
     expect(calls(s, "task.closeEditor")).toHaveLength(0);
   });

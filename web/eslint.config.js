@@ -49,7 +49,7 @@ export default tseslint.config(
       ],
     },
   },
-  // A sleep makes the run slow and still fails on a loaded machine (ADR 0089).
+  // A sleep makes the run slow and still fails on a loaded machine (ADR 0090).
   {
     files: ["e2e/**/*.ts", "e2e-auth/**/*.ts"],
     rules: {

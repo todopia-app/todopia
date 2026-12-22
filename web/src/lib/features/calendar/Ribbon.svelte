@@ -86,6 +86,7 @@
     onzoom,
     axis = IDENTITY,
     strongGrid = false,
+    snap = true,
   }: {
     /** Days that fill the width (1, 7 or N). */
     days: number;
@@ -163,13 +164,15 @@
     axis?: TimeAxis;
     /** The grid's hour lines and day separators drawn clearly (the synced `stronger_grid`); the quiet look when absent. */
     strongGrid?: boolean;
+    /** A sideways scroll comes to rest on a whole day (the default); off, it stays where it stopped (`freeScroll`, per device). */
+    snap?: boolean;
   } = $props();
 
   const R = CANVAS_RADIUS;
   // Snapping. WebKit: CSS `x mandatory` (Safari stops its momentum when a finger rests on the
   // trackpad). Chromium replaces the OS momentum with its own snap animation, which a touch does not
   // stop (owner's Chrome check): there (and in Firefox) the scroller has no CSS snap, the momentum
-  // stays native, and `settle` scrolls to the nearest day edge once the scroll is at rest.
+  // stays native, and `settle` glides to the nearest day edge once the scroll is at rest. With `snap` off neither.
   const CSS_SNAP = HAS_GESTURE_EVENT;
   // WebKit's snap areas: one static mark per canvas column, never the windowed columns. After a
   // layout Safari re-snaps to the snap area at its old index, so a window that adds or drops columns
@@ -184,6 +187,9 @@
   const IDLE_MS = 150;
   /** A caught fling (see `armIdle`) rests this long after its `scrollend`: longer than the gap between a swipe's scroll events. */
   const CATCH_MS = 50;
+  /** A settle's glide: this long and 3 ms more a px, at most `GLIDE_MAX_MS`. */
+  const GLIDE_MS = 380;
+  const GLIDE_MAX_MS = 700;
   /** The longest a rest waits for a smooth jump that has not moved yet (see `jumpFrom`). */
   const JUMP_START_MS = 1000;
 
@@ -238,6 +244,8 @@
   let hidden = false;
   let lastLeft = untrack(() => initialDay);
   let lastTop = 0;
+  /** The share of the left day scrolled past the edge, in free scroll (0 with `snap`): a new width keeps it. */
+  let lastPart = 0;
 
   const geom = (): Geometry => ({ origin, colW, viewportW: colW * days, days });
   /** The days area of the canvas, px: its 2R + 1 columns. */
@@ -342,6 +350,7 @@
     if (!el || !colW || boxless()) return;
     setWindow(el.scrollLeft);
     lastLeft = leftDayAt(geom(), el.scrollLeft);
+    lastPart = snap ? 0 : (el.scrollLeft - xOfDay(geom(), lastLeft)) / colW;
     lastTop = el.scrollTop;
   };
 
@@ -376,24 +385,26 @@
   // ribbon jerked as if it lagged), so the settle never goes back (the nearest edge pulled the grid
   // back before each swipe); it waits CATCH_MS, so a swipe that goes on cancels it with its scroll
   // events (at 0 ms, the `scrollend` Chromium sends in the middle of a swipe that meets a settle
-  // started another one); and a wheel stops a running settle (`settling`): Chromium keeps a smooth
-  // `scrollTo` running under a wheel and drops the wheel's delta (probe, Chrome 156, 2026-11-21).
+  // started another one); and a wheel stops a running settle (`glide`).
   /** When the last wheel was such a fast one (noted in `onMount`), else 0. */
   let fastAt = 0;
   /** That wheel's direction (±1, by `deltaX`). */
   let fastDir = 0;
   /** The armed rest is a caught fling's: its direction (±1), else 0 (the nearest edge). */
   let catchDir = 0;
-  /** A settle's smooth scroll may be running (until the next `scrollend`): a wheel stops it. */
-  let settling = false;
+  /** A settle's glide is running: its next frame, else 0. A wheel, a touch and a jump stop it. */
+  let glide = 0;
+  const stopGlide = () => {
+    cancelAnimationFrame(glide);
+    glide = 0;
+  };
   /**
    * A wheel stopped a settle: until the next wheel or rest, scroll events arm the rest rather than
-   * cancel it (the stopped scroll moves a frame or two more and sends no `scrollend`).
+   * cancel it (the glide's last step may still send its scroll event).
    */
   let stopped = false;
   const armIdle = () => {
     clearTimeout(idle);
-    settling = false;
     catchDir = performance.now() - fastAt > 50 ? 0 : fastDir;
     idle = setTimeout(rest, catchDir ? CATCH_MS : IDLE_MS);
   };
@@ -406,20 +417,33 @@
   }
 
   /**
-   * Without CSS snapping (Chromium, Firefox): a rest off a day edge smooth-scrolls to the nearest one
-   * (a caught fling's: the next one in its direction, see `armIdle`) and does nothing else; that
-   * scroll's own rest, on the edge, does the rest's work. A user scroll meanwhile takes over (a
-   * wheel stops it). Within `EDGE_PX` of the edge counts as on it (a fractional edge, as near as an
-   * engine that rounds scroll offsets to device pixels or whole px can reach).
+   * Without CSS snapping (Chromium, Firefox): a rest off a day edge glides to the nearest one (a caught
+   * fling's: the next one in its direction, see `armIdle`) and does nothing else; the rest armed at its
+   * end, on the edge, does the rest's work. The glide is ours, not a smooth `scrollTo`: that one starts at
+   * full speed, so the days jerked to the edge (owner 2026-12-22); it leaves and arrives slowly. Anything else that moves the ribbon meanwhile takes over. Within
+   * `EDGE_PX` of the edge counts as on it (a fractional edge, as near as an engine that rounds scroll
+   * offsets to device pixels or whole px can reach). With `snap` off nothing settles.
    */
   function settle(): boolean {
-    if (CSS_SNAP || !el) return false;
-    const left = el.scrollLeft;
-    let x = snapLeft(geom(), left);
-    if (Math.abs(x - left) <= EDGE_PX) return false;
-    if ((x - left) * catchDir < 0) x += catchDir * colW;
-    settling = true;
-    el.scrollTo({ left: x, behavior: "smooth" });
+    if (CSS_SNAP || !snap || !el) return false;
+    const node = el;
+    const from = node.scrollLeft;
+    let to = snapLeft(geom(), from);
+    if (Math.abs(to - from) <= EDGE_PX) return false;
+    if ((to - from) * catchDir < 0) to += catchDir * colW;
+    const ms = matchMedia("(prefers-reduced-motion: reduce)").matches ? 0 : Math.min(GLIDE_MAX_MS, GLIDE_MS + 3 * Math.abs(to - from));
+    const start = performance.now();
+    let last = from;
+    const step = () => {
+      glide = 0;
+      if (Math.abs(node.scrollLeft - last) > EDGE_PX) return; // moved by something else, whose own end arms the rest
+      const k = ms === 0 ? 1 : Math.min(1, (performance.now() - start) / ms);
+      node.scrollLeft = from + (to - from) * k * k * k * (k * (6 * k - 15) + 10);
+      last = node.scrollLeft;
+      if (k < 1) glide = requestAnimationFrame(step);
+      else armIdle();
+    };
+    glide = requestAnimationFrame(step);
     return true;
   }
 
@@ -439,7 +463,7 @@
     stopped = false;
     // Hidden, `scrollLeft` reads 0: a rest then would re-anchor by −R. The show re-measures and its
     // scroll re-arms the rest.
-    if (!el || !colW || boxless() || holds > 0) return;
+    if (!el || !colW || boxless() || holds > 0 || glide) return;
     if (fingers > 0) {
       deferred = true;
       return;
@@ -465,6 +489,9 @@
   const ontouchstart = (e: TouchEvent) => {
     fingers = e.touches.length;
     clearTimeout(idle);
+    // A finger stops the glide; its lift runs the rest, unless it scrolled.
+    if (glide) deferred = true;
+    stopGlide();
   };
   const ontouchend = (e: TouchEvent) => {
     fingers = e.touches.length;
@@ -486,10 +513,12 @@
    * that `day`'s edge, `index` columns into the canvas, is on a device pixel: an engine stores `scrollLeft` on one, and
    * a fractional edge would put the left day up to a device pixel off the gutter, a different fraction at each width
    * (a shimmer while the width changes). A `day` farther than R/2 from the origin (a re-measure mid-scroll, before the
-   * rest re-anchors) becomes the origin first, so the index is never under R/2.
+   * rest re-anchors) becomes the origin first, so the index is never under R/2. `part`: the share of `day` scrolled past
+   * the edge (free scroll), kept.
    */
-  function measure(day: number) {
+  function measure(day: number, part = 0) {
     if (!el) return;
+    stopGlide();
     measuredW = widthOf(el);
     if (Math.abs(day - origin) > R / 2) origin = day;
     const index = day - origin + R;
@@ -498,7 +527,7 @@
     measuredDays = days;
     rested = undefined;
     lastLeft = day;
-    const x = xOfDay(geom(), day);
+    const x = xOfDay(geom(), day) + part * colW;
     replaceWindow(x);
     flushSync();
     el.scrollLeft = x;
@@ -552,6 +581,7 @@
       lastLeft = day; // shown there
       return;
     }
+    stopGlide();
     const far = Math.abs(day - leftDay()) > 4 * days;
     if (!smooth || far) {
       if (Math.abs(day - origin) > R / 2) {
@@ -598,6 +628,7 @@
    * (see `geometry`).
    */
   export function hold(): () => void {
+    stopGlide(); // the release's rest settles
     if (holds++ === 0 && CSS_SNAP) {
       held = true;
       flushSync(); // the snap is off before the first auto-scroll step
@@ -752,11 +783,11 @@
         firstTop();
       } else if (hidden) {
         hidden = false;
-        measure(lastLeft);
+        measure(lastLeft, lastPart);
         node.scrollTop = lastTop;
         fitToHeight();
       } else {
-        if (widthOf(node) !== measuredW) measure(lastLeft);
+        if (widthOf(node) !== measuredW) measure(lastLeft, lastPart);
         fitToHeight();
       }
       const waiting = measured;
@@ -780,16 +811,16 @@
     // send the trackpad's scrolls through the main thread (see the zoom). Not passive and never
     // removed, for the shell budget: the zoom's wheel listener on this node blocks scrolling anyway
     // in these engines, and the node goes with the component. A wheel during a settle stops it
-    // (an instant scroll where it is), so the wheel's own scroll applies, and arms the rest itself
+    // where it is, so the wheel's own scroll applies, and arms the rest itself
     // (`stopped`): a wheel that scrolls nothing would leave the ribbon off the edge; a swipe's next
     // wheel ends `stopped`, so its scroll events cancel the rest and its `scrollend` arms it again.
     if (hasScrollEnd && !CSS_SNAP)
       node.addEventListener("wheel", (e) => {
         fastAt = Math.abs(e.deltaX) >= 6 ? performance.now() : 0;
         fastDir = Math.sign(e.deltaX);
-        stopped = settling;
-        if (!settling) return;
-        node.scrollTo({ left: node.scrollLeft, behavior: "instant" });
+        stopped = glide !== 0;
+        if (!stopped) return;
+        stopGlide();
         armIdle();
       });
     node.addEventListener("touchstart", ontouchstart, { passive: true });
@@ -805,8 +836,14 @@
       node.removeEventListener("touchcancel", ontouchend);
       cancelAnimationFrame(frame);
       cancelAnimationFrame(growFrame);
+      stopGlide();
       clearTimeout(idle);
     };
+  });
+
+  // `snap` turned on: a ribbon left between two days goes to the edge (at the mount, one rest with its first scroll's).
+  $effect(() => {
+    if (snap) untrack(armIdle);
   });
 
   // A view change keeps the left day.
@@ -952,7 +989,7 @@
   class="ribbon"
   data-grid={strongGrid ? "strong" : undefined}
   tabindex="-1"
-  class:snapping={CSS_SNAP}
+  class:snapping={CSS_SNAP && snap}
   class:held
   style:--gutter-w="{GUTTER_PX}px"
   style:--days={days}

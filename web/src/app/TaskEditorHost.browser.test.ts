@@ -140,13 +140,14 @@ describe("TaskEditorHost", () => {
     expect(dialog.getAttribute("aria-modal")).toBe("true");
     await expect.element(page.getByRole("dialog", { name: "Buy a gift" })).toBeVisible();
     expect(dialog.querySelector("h2")).toBeNull(); // the editor's header only: no second heading
-    expect(dialog.querySelectorAll('button[aria-label="Close"]')).toHaveLength(1); // and one ×
+    // No × on a wide screen with a mouse (owner 2026-12-22): Esc and a click beside it close it.
+    expect(page.getByRole("button", { name: "Close" }).query()).toBeNull();
     await expect.element(page.getByRole("textbox", { name: "Task title" })).toHaveValue("Buy a gift");
     await new Promise((r) => setTimeout(r, 50));
     expect(dialog.contains(document.activeElement)).toBe(true);
     expect(document.activeElement?.getAttribute("aria-label")).not.toBe("Task title");
 
-    await userEvent.click(page.getByRole("button", { name: "Close" }));
+    await userEvent.click(dialog.parentElement!, { position: { x: 4, y: 4 } });
     await expect.poll(editorDialog).toBeNull();
   });
 
@@ -223,7 +224,7 @@ describe("TaskEditorHost", () => {
     await expect.poll(async () => (await description()).textContent).toBe("Old text one");
 
     await typeInDescription(" two");
-    await userEvent.click(page.getByRole("button", { name: "Close" }));
+    await userEvent.click(editorDialog()!.parentElement!, { position: { x: 4, y: 4 } });
     await expect.poll(editorDialog).toBeNull();
     expect(s.engine.tasks.get("t1")!.descriptionMd).toBe("Old text one two");
     const keys = new Set(saves(s).map((c) => (c[1] as { session: string }).session));

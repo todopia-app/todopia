@@ -1,4 +1,4 @@
-# The end-to-end scenarios in WebKit on GitHub's Mac, every night and by hand (ADR 0089). They need the server's Postgres
+# The end-to-end scenarios in WebKit on GitHub's Mac, every night and by hand (ADR 0090). They need the server's Postgres
 # and object storage, which run there as plain processes: GitHub's macOS runners have no Docker. The component tests in
 # WebKit run on every pull request (ci.yml).
 name: WebKit end-to-end

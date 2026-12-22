@@ -1,4 +1,4 @@
-# ADR 0089 — `make check` checks the change, GitHub checks everything, performance is compared
+# ADR 0090 — `make check` checks the change, GitHub checks everything, performance is compared
 
 - **Status:** Accepted 2026-12-22 (the owner approved the design).
 - **Context:** [the fast tests design](../specs/2026-12-22-fast-tests-design.md); [foundation design](../specs/2026-11-11-foundation-design.md)

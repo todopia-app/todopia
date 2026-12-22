@@ -169,6 +169,23 @@ describe("the image block", () => {
     await userEvent.keyboard(`{${mod}>}z{/${mod}}`);
     expect(ed.getMarkdown()).toBe(md);
   });
+
+  it("a double-click on the picture opens it in the viewer; a single click only selects it", async () => {
+    const port = fakePort({ rows: [image()] });
+    port.urls.set(`${A}/p`, PNG);
+    const md = `Above.\n\n![shot.png](att:${A})\n\nBelow.`;
+    const { ed, el, tiptap } = mount(md, port);
+    await expect.poll(() => el.querySelector("img")?.getAttribute("src")).toBe(PNG);
+    await userEvent.click(el.querySelector(".att-img")!);
+    expect(tiptap.state.selection instanceof NodeSelection).toBe(true);
+    expect(document.querySelector("[data-att-viewer]")).toBeNull();
+    await userEvent.dblClick(el.querySelector(".att-img")!);
+    await expect.poll(() => document.querySelector("[data-att-viewer]")).not.toBeNull();
+    await userEvent.keyboard("{Escape}");
+    await expect.poll(() => document.querySelector("[data-att-viewer]")).toBeNull();
+    expect(tiptap.state.selection instanceof NodeSelection).toBe(true);
+    expect(ed.getMarkdown()).toBe(md);
+  });
 });
 
 describe("an image with no preview is a file card (K7, A14)", () => {
@@ -303,10 +320,12 @@ describe("the voice player in its block, and the selected block for the commands
     await expect.poll(() => play().getAttribute("aria-pressed")).toBe("true");
     await userEvent.keyboard("{Enter}");
     await expect.poll(() => play().getAttribute("aria-pressed")).toBe("false");
-    // Space on a file block does nothing of the sort (no page-down either way: the key is not ours then).
+    // Space on a file block does nothing: typed, it would replace the block.
     await select(tiptap, 1);
+    const before = tiptap.state.doc;
     await userEvent.keyboard(" ");
     expect(play().getAttribute("aria-pressed")).toBe("false");
+    expect(tiptap.state.doc.eq(before)).toBe(true);
   });
 
   it("a note still uploading elsewhere does not play: a notice, no request for an original that is not there", async () => {

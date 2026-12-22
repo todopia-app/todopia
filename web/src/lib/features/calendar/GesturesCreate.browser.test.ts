@@ -117,7 +117,7 @@ describe("calendar gestures: create (the draft)", () => {
     expect(m.engine.calls).toHaveLength(0);
   });
 
-  it("the create ghost is drawn as its draft: the card's checkbox and \"New task\", the duration, no lift; the draft keeps them with one input; the gutter marks the start and end while drawing and naming (owner 2026-11-30)", async () => {
+  it("the create ghost is drawn as its draft: the card's checkbox and \"New task\", the duration; the draft keeps them with one input; the gutter marks the start and end while drawing and naming (owner 2026-11-30)", async () => {
     const h = home();
     await draftChunk.loadDraft();
     await mount([]);
@@ -131,7 +131,6 @@ describe("calendar gestures: create (the draft)", () => {
     expect(g.querySelector(".check .box")).not.toBeNull();
     expect(g.querySelector(".placeholder")!.textContent).toBe("New task");
     expect(g.querySelector(".duration")!.textContent).toBe("1 h 30 min");
-    expect(getComputedStyle(g).getPropertyValue("--lift").trim()).toBe("1"); // lying in the grid
     expect(marks()).toHaveLength(2);
     expect(marks()[0]).toMatch(/^10:00/);
     expect(marks()[1]).toMatch(/^11:30/);

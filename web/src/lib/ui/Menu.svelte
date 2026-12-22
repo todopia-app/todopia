@@ -203,7 +203,7 @@
   {#if top}<div class="top" role="presentation">{@render top()}</div>{/if}
   {#each sections as section (section.key)}
     {@const name = section.header?.label ?? section.inline}
-    {#if section.divided}<div class="hairline" role="separator"></div>{/if}
+    {#if section.divided}<div class="gap" role="separator"></div>{/if}
     <div role={name && "group"} aria-label={name} class:line={section.inline} style:--cells={section.rows.length}>
       {#if section.header}<div class="header" role="presentation">{name}</div>{/if}
       {#each section.rows as i (items[i]!.id)}{@render row(items[i]!, i)}{/each}
@@ -222,24 +222,31 @@
     max-width: calc(100vw - 2 * 0.5rem);
     max-height: calc(100vh - 2 * 0.5rem);
     overflow-y: auto;
-    padding: var(--space-1);
-    border: 1px solid var(--border);
-    border-radius: var(--radius-menu);
+    /* One frame of 8 px all round (owner 2026-12-22: the last row sat on the edge): tiles, flags and a row's fill share it. */
+    --corner: min(var(--radius-lg), calc(min(var(--radius-control), 1rem) + var(--space-2)));
+    padding: var(--space-2);
+    /* No lines in or around it (owner 2026-12-22), as `Popover`: groups are told apart by space; forced colours draw an edge. */
+    border: 0;
+    border-radius: var(--corner);
     background: var(--popover);
     color: var(--popover-foreground);
     box-shadow: var(--shadow-lg);
     outline: none;
   }
 
+  @media (forced-colors: active) {
+    .menu {
+      border: 1px solid;
+    }
+  }
   .menu.wide {
     min-width: 16rem;
   }
-  .hairline {
-    margin: var(--space-1) calc(-1 * var(--space-1));
-    border-top: 1px solid var(--border);
+  .gap {
+    height: 0.625rem;
   }
   .header {
-    padding: var(--space-2) var(--space-3) var(--space-1);
+    padding: var(--space-2) var(--space-2) var(--space-1);
     font-size: var(--text-11);
     font-weight: 500;
     letter-spacing: 0.02em;
@@ -253,7 +260,7 @@
     gap: var(--space-4);
     width: 100%;
     box-sizing: border-box;
-    padding: 0 var(--space-3);
+    padding: 0 var(--space-2);
     height: 2rem;
     border: 0;
     border-radius: var(--radius-control);
@@ -315,9 +322,7 @@
     color: var(--tone);
   }
   .top {
-    margin: calc(-1 * var(--space-1)) calc(-1 * var(--space-1)) var(--space-1);
-    padding: var(--space-3);
-    border-bottom: 1px solid var(--border);
+    padding: var(--space-2) var(--space-2) var(--space-3);
   }
   .dot {
     flex: none;
@@ -331,7 +336,6 @@
     display: grid;
     grid-template-columns: repeat(var(--cells), 1fr);
     gap: 0.125rem;
-    padding: 0 var(--space-1);
   }
   .cell {
     position: relative;
@@ -365,15 +369,14 @@
     outline-offset: 2px;
   }
   /* A bar of tiles: the icon over its few words, each tile on a faint ground of its own, with the same air between them
-     as around them (the menu's padding and the line's). */
+     as around them (the menu's padding). */
   .line:has(.tile) {
     gap: var(--space-2);
-    padding: var(--space-1);
   }
   .tile {
     height: 3.75rem;
     /* Round controls would make a tile a circle cutting its words: no rounder than the menu's own corner inside its padding. */
-    border-radius: min(var(--radius-control), calc(var(--radius-menu) - var(--space-1)));
+    border-radius: min(var(--radius-control), calc(var(--corner) - var(--space-2)));
     background: color-mix(in oklch, var(--muted-foreground) 6%, transparent);
   }
   .tile:focus {

@@ -167,13 +167,13 @@ A change is done when:
 
 - [ ] Tests cover it (pure logic → unit; sync/DB → integration; gestures/flows → e2e).
 - [ ] New user actions are registered commands with titles (and shortcuts where specified).
-- [ ] The work it does is counted where it could grow (`*.work.test.ts`, `web/e2e-auth/work.spec.ts`; ADR 0089), and the
+- [ ] The work it does is counted where it could grow (`*.work.test.ts`, `web/e2e-auth/work.spec.ts`; ADR 0090), and the
   size limits still pass.
 - [ ] Layering guards pass; new packages/directories are in the layering table.
 - [ ] The `AGENTS.md` of every touched block/feature is updated in the same commit.
 - [ ] `proto/` changes pass `buf breaking`.
 - [ ] CI is green on the pull request (or the push to `main`); a red `main` is fixed before anything else is merged
-  ([ADR 0089](docs/adr/0089-fast-tests.md)).
+  ([ADR 0090](docs/adr/0090-fast-tests.md)).
 
 ## Workflow
 
@@ -189,7 +189,7 @@ A change is done when:
   GPU (they skip on a software WebGL) or a synthetic touch swipe (they skip on Linux), `make check-android` and
   `make check-ios` stay on the maintainer's Mac. A new check is a job in `scripts/check.sh` named by a workflow job, never a copy of its
   commands in the workflow. lefthook runs the fast checks on commit.
-- **`make check` checks the change** ([ADR 0089](docs/adr/0089-fast-tests.md)): the static checks and the tests that the
+- **`make check` checks the change** ([ADR 0090](docs/adr/0090-fast-tests.md)): the static checks and the tests that the
   difference from `origin/main` reaches, at most 15 component files and 25 e2e scenarios (the `@smoke` set and those of
   `web/scripts/affected/e2e-map.mjs`: a new feature directory or spec goes in there), about 90 s. It prints what it
   leaves to GitHub, where every test runs; green CI is the gate before a merge. `make check-full` runs every functional

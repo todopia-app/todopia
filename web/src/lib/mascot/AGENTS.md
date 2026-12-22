@@ -24,7 +24,8 @@ and `calendars`.
 - A crowd (the landing's theme row, owner 2026-12-19): `createMascotStage()` (`stage.ts`) is one shared WebGL context;
   each mascot takes a `seat` (mount option), draws through it into its own 2D canvas, has no listeners of its own (the
   caller calls `look`, `setHovered`, `hop`, `blink`) and no music. `turns.ts` (pure): every one that moves
-  draws each frame, fewer (the hovered one first) only while frames come late. `lowDetail`: fewer polygons, a smaller environment map.
+  draws each frame, fewer (the hovered one first) only while frames come late. `lowDetail`: fewer polygons, a smaller environment map. It gets
+  `is-ready` after 0.4 s of frames (a theme's lights settle in its first ones), then its sway comes in: it takes over from a picture unseen.
 - `webgl.ts` `isSoftwareWebGL()`: a CPU rasterizer (SwiftShader, llvmpipe, …) — the app keeps its logo there (the
   mount is one 1.6 s task under SwiftShader); the landing's hero does not ask, its theme row does.
 **Non-obvious facts:**

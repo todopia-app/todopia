@@ -55,7 +55,7 @@ describe("a covered card", () => {
     expect(getComputedStyle(c.querySelector(".time")!).color).toBe("rgba(255, 255, 255, 0.86)");
     const box = c.querySelector<HTMLInputElement>("input.check")!;
     expect(getComputedStyle(box).backgroundColor).toBe("rgba(0, 0, 0, 0.14)");
-    expect(getComputedStyle(box).borderTopColor).toBe("rgba(255, 255, 255, 0.56)");
+    expect(getComputedStyle(box).borderTopColor).toBe("rgba(255, 255, 255, 0.34)");
 
     // An uncovered card is unchanged.
     const plain = card("t2");

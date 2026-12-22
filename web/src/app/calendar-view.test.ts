@@ -54,7 +54,9 @@ describe("createCalendarView", () => {
     v.setDays(9);
     v.setPxPerMin(2);
     v.toggleHeader();
-    expect(stored(s)).toEqual({ view: "days", days: 9, pxPerMin: 2, headerExpanded: true, headerLanes: 2, dayProgress: true });
+    expect(stored(s)).toEqual({ view: "days", days: 9, pxPerMin: 2, headerExpanded: true, headerLanes: 2, dayProgress: true, freeScroll: false });
+    v.toggleFreeScroll();
+    expect(createCalendarView(false, s).freeScroll).toBe(true);
     v.toggleDayProgress();
     expect(v.dayProgress).toBe(false);
     expect(createCalendarView(false, s).dayProgress).toBe(false);

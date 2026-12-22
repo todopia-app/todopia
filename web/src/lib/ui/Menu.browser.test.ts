@@ -32,7 +32,7 @@ describe("Menu", () => {
     await expect.element(screen.getByRole("menuitem", { name: "Rename" })).not.toHaveAttribute("aria-keyshortcuts");
   });
 
-  it("draws a row's icon as decoration and a hairline above a divided row; `top` sits above the rows, never a row (the account card, owner 2026-11-30)", async () => {
+  it("draws a row's icon as decoration and a separator above a divided row; `top` sits above the rows, never a row (the account card, owner 2026-11-30)", async () => {
     const top = createRawSnippet(() => ({ render: () => '<div data-testid="card">someone@example.test</div>' }));
     const screen = await render(Menu, {
       props: {

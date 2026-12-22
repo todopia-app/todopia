@@ -6,7 +6,7 @@ import type { AttachmentsPort } from "./port";
 import Viewer from "./Viewer.svelte";
 
 // What "open" and "download" do for an attachment (M5d spec §8.2, §8.3, A16, A33), for the block's
-// buttons, `Enter`, `Space` and the `attachment.*` commands: an image opens the viewer, a voice note
+// buttons, a double-click on a picture, `Enter`, `Space` and the `attachment.*` commands: an image opens the viewer, a voice note
 // plays or pauses, a file opens in a new tab when the browser shows its type, else downloads; an
 // image with no preview (`previewless`) downloads. The original is `/api/attachments/{id}/original`
 // (a 302 to a five-minute link; `?download=1` forces a download). A file that has not finished

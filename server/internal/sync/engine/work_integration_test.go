@@ -11,7 +11,7 @@ import (
 	pb "todopia/server/internal/platform/pb/todopia/sync/v1"
 )
 
-// The work of the hot calls, counted: the same number on every machine (ADR 0089); their time is a target of foundation
+// The work of the hot calls, counted: the same number on every machine (ADR 0090); their time is a target of foundation
 // spec §12.1. Each limit is the count of the day it was written.
 
 // TestApplyWork: a mutation costs the same few statements and rows in an empty workspace and in one of 5 000 tasks.

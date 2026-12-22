@@ -96,7 +96,8 @@ test("a click opens the compact editor, a double click and ⤢ the full one; Esc
   await compactEditor(page).getByRole("button", { name: "Expand" }).click();
   await expect(compactEditor(page)).toHaveCount(0);
   await expect(fullEditor(page).getByRole("textbox", { name: "Task title" })).toHaveValue("Gift");
-  await fullEditor(page).getByRole("button", { name: "Close" }).click();
+  await expect(fullEditor(page).getByRole("button", { name: "Close" })).toHaveCount(0); // a wide screen has no ×
+  await page.mouse.click(4, 4); // beside the dialog
   await expect(fullEditor(page)).toHaveCount(0);
   await expect(titleButton(page, "Gift")).toBeFocused();
   await page.context().close();

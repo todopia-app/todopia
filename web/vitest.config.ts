@@ -9,14 +9,14 @@ import { playwright } from "@vitest/browser-playwright";
 // of `svelte/reactivity`, so $state proxies and SvelteMap are real instead of SSR no-ops.
 // `scripts/` tests are plain Node. idb refers to the IDB* classes as globals; fake-indexeddb
 // provides them. What a hot path of the model, the store or the search costs is counted, not timed (`*.work.test.ts`,
-// `test/js-work.ts`, ADR 0089). `pnpm test` runs the Node projects. DOM component tests (`*.browser.test.ts`, spec M2c §9.3) are the `browser`
+// `test/js-work.ts`, ADR 0090). `pnpm test` runs the Node projects. DOM component tests (`*.browser.test.ts`, spec M2c §9.3) are the `browser`
 // project: real headless Chromium through Playwright. The calendar's browser tests and the schedule panel's
 // date and time fields (`ui/MonthGrid`, `ui/TimeField`) and the panel itself (`widgets/SchedulePanel`) also run in
 // WebKit (`browser-webkit`, spec M3a §9.1, §10.1); `pnpm test:browser` runs both.
 // Pre-bundled up front for every browser project: a dependency Vite discovers mid-run makes it
 // re-optimise and reload, so the first run after a dependency change would see click timeouts.
 // `browser-webkit` runs on a Mac only (`pnpm test:browser:webkit`: GitHub's in CI, or `make check-webkit`): Linux's WebKit
-// (WebKitGTK) is not the Safari users run (ADR 0066, ADR 0089).
+// (WebKitGTK) is not the Safari users run (ADR 0066, ADR 0090).
 // The Chromium browser files that turn touch emulation on (CDP `Emulation.setTouchEmulationEnabled`): turned off again,
 // it leaves Chromium on Linux (a CI runner, ADR 0066) at `hover: none` and `pointer: none` for the rest of the page, so
 // every later file of the page loses its hover rules. They are their own project, `browser-touch`: their own page.
@@ -60,7 +60,7 @@ export default defineConfig({
   plugins: [svelte()],
   resolve: { conditions: ["browser"] },
   test: {
-    // `scripts/check.sh`: half the cores of a laptop (ADR 0089); unset, Vitest's own default.
+    // `scripts/check.sh`: half the cores of a laptop (ADR 0090); unset, Vitest's own default.
     ...(process.env.TP_TEST_WORKERS ? { maxWorkers: Number(process.env.TP_TEST_WORKERS) } : {}),
     // `scripts/check.sh` asks for each run's test times (scripts/test-times.mjs).
     reporters: process.env.TP_TIMES ? ["default", new VitestTimes()] : ["default"],

@@ -1,6 +1,6 @@
 import type { TiptapEditorHTMLElement } from "@tiptap/core";
 import { beforeAll, describe, expect, it, vi } from "vitest";
-import { userEvent } from "vitest/browser";
+import { page, userEvent } from "vitest/browser";
 import "../ui/themes/christmas.css";
 import { Op, TaskStatus } from "../core/pb/todopia/sync/v1/entities_pb";
 import { COMPLETE_MS } from "../ui/motion";
@@ -435,7 +435,8 @@ describe("TaskEditor description", () => {
     vi.useRealTimers();
   });
 
-  it("× (full) and Esc flush before closing", async () => {
+  it("× (full, a phone's sheet) and Esc flush before closing", async () => {
+    await page.viewport(390, 800);
     const s = await setup({ tasks: [task("t1", { title: "T", descriptionMd: "A" })], mode: "full" });
     await typeInDescription(s, "b");
     await userEvent.click(s.screen.getByRole("button", { name: "Close" }));

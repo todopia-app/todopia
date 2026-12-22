@@ -31,7 +31,7 @@ dev-server:
 dev-web:
 	cd web && pnpm dev
 
-# What the change touches, in phases with parallel jobs (scripts/check.sh, ADR 0089); check-full: every functional job.
+# What the change touches, in phases with parallel jobs (scripts/check.sh, ADR 0090); check-full: every functional job.
 # check-go, check-web and check-repo run the same checks one block at a time.
 check:
 	scripts/check.sh
@@ -43,7 +43,7 @@ check-full:
 check-webkit:
 	TP_CHECK_ONLY=go-bins,web-build,web-browser-webkit,e2e-webkit scripts/check.sh
 
-# Is the change slower than its base? Both builds in turns on this machine (web/perf/, ADR 0089), by hand and on power:
+# Is the change slower than its base? Both builds in turns on this machine (web/perf/, ADR 0090), by hand and on power:
 # make perf [BASE=main] [ONLY=zoom]
 perf:
 	@BASE="$(BASE)" ONLY="$(ONLY)" exec node web/perf/run.mjs

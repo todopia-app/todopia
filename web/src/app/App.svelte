@@ -3,11 +3,26 @@
   import { createAccount, createAccountEngine } from "../lib/model/account.svelte";
   import { loadAuth, loadedAuth } from "./auth-chunk";
   import { remember } from "./connect-intent";
+  import { firstData } from "./first-data";
+  import { loadMotto } from "./motto-chunk";
   import { parseRoute } from "./router.svelte";
   import Shell from "./Shell.svelte";
+  // After Shell: first, it reorders the shared chunk's modules, which then compress 0.6 KB worse.
+  import { loadGoalRows } from "../lib/features/sidebar";
 
   const auth = createAuthClient();
-  const account = createAccount({ auth, newEngine: createAccountEngine });
+  // A signed-in start holds its first frame for the device's data (`first-data.ts`); the account's refresh goes after it.
+  let held = $state(false);
+  const account = createAccount({
+    auth,
+    newEngine: createAccountEngine,
+    firstFrame: async (engine) => {
+      held = true;
+      await firstData(engine, { motto: loadMotto, goalRows: loadGoalRows });
+      held = false;
+      await new Promise((resolve) => setTimeout(resolve, 0)); // the shell mounts in between
+    },
+  });
   void account.start();
 
   // The signed-out screens are a lazy chunk (M5a R1): loaded when the status becomes `signedOut`, so
@@ -39,6 +54,6 @@
   {:else if failed}
     <p role="alert">Could not load. Reload the page.</p>
   {/if}
-{:else if account.status === "signedIn"}
+{:else if account.status === "signedIn" && !held}
   <Shell {account} {auth} />
 {/if}

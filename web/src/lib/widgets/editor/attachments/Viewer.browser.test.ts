@@ -120,11 +120,22 @@ describe("Viewer", () => {
     expect(stage.classList.contains("att-actual")).toBe(false);
   });
 
+  it("a click beside the picture closes", async () => {
+    const c = open();
+    await expect.poll(() => shown()).toBe(O1);
+    const stage = document.querySelector<HTMLElement>(".att-stage")!.getBoundingClientRect();
+    const beside = document.elementFromPoint(stage.left - 40, stage.top + stage.height / 2) as HTMLElement;
+    expect(beside.closest(".att-stage")).toBeNull();
+    beside.click();
+    expect(c.onclose).toHaveBeenCalledOnce();
+    expect(dialog()).toBeNull();
+  });
+
   it("Esc and × close; Download and Open in new tab hand the shown image to their owners", async () => {
     const c = open({ start: 2 });
-    await userEvent.click(document.querySelector<HTMLElement>("button.att-vbtn:nth-of-type(1)")!);
+    await userEvent.click(document.querySelector<HTMLElement>('[data-att-viewer] [aria-label="Download"]')!);
     expect(c.download).toHaveBeenCalledWith(IDS[2]);
-    await userEvent.click([...document.querySelectorAll<HTMLElement>(".att-vbtn")].find((b) => b.textContent?.includes("Open in new tab"))!);
+    await userEvent.click(document.querySelector<HTMLElement>('[data-att-viewer] [aria-label="Open in new tab"]')!);
     expect(c.openTab).toHaveBeenCalledWith(IDS[2]);
     await userEvent.keyboard("{Escape}");
     expect(c.onclose).toHaveBeenCalledOnce();
@@ -175,6 +186,39 @@ describe("opening from the editor", () => {
     const sel = tiptap.state.selection as NodeSelection;
     expect(sel.node.attrs.id).toBe(IDS[2]);
     expect(tiptap.view.hasFocus()).toBe(true);
+  });
+
+  it("Space on the selected image opens the viewer and Space closes it, as Finder's Quick Look; a held key does neither twice", async () => {
+    const { el, ed, tiptap } = setup();
+    await expect.poll(() => el.querySelectorAll("img").length).toBe(3);
+    const md = ed.getMarkdown();
+    tiptap.commands.setNodeSelection(0);
+    ed.focus();
+    const held = () => document.activeElement!.dispatchEvent(new KeyboardEvent("keydown", { key: " ", code: "Space", repeat: true, bubbles: true, cancelable: true }));
+    held();
+    expect(dialog()).toBeNull();
+    await userEvent.keyboard(" ");
+    await expect.poll(() => title()).toBe("pic1.png");
+    held();
+    expect(dialog()).not.toBeNull();
+    await userEvent.keyboard("{ArrowRight}");
+    await expect.poll(() => title()).toBe("pic2.png");
+    await userEvent.keyboard(" ");
+    await expect.poll(dialog).toBeNull();
+    expect((tiptap.state.selection as NodeSelection).node.attrs.id).toBe(IDS[1]);
+    expect(ed.getMarkdown()).toBe(md);
+  });
+
+  it("Space presses a button reached with Tab instead of closing", async () => {
+    const { port, tiptap } = setup();
+    openViewer(tiptap, port, IDS[0]);
+    await expect.poll(() => title()).toBe("pic1.png");
+    await userEvent.keyboard("{Tab}"); // from the picture to "Next image"
+    expect(document.activeElement?.getAttribute("aria-label")).toBe("Next image");
+    await userEvent.keyboard(" ");
+    await expect.poll(() => title()).toBe("pic2.png");
+    await userEvent.keyboard("{Escape}");
+    await expect.poll(dialog).toBeNull();
   });
 
   it("skips an image with no preview (a file card, K7, A14): → goes from the first to the third", async () => {

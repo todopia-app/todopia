@@ -14,8 +14,6 @@
     ring?: { progress: number; color: Hue };
     /** Marks the currently assigned option with a check mark and `aria-current`. */
     current?: boolean;
-    /** Draws a subtle divider above this row (e.g. before "None"). */
-    separator?: boolean;
     /** Quiet secondary styling (e.g. "None"). */
     muted?: boolean;
   }
@@ -123,7 +121,6 @@
         <p class="empty" role="status">{emptyText}</p>
       {:else}
         {#each options as o, i (o.id)}
-          {#if o.separator}<div class="sep" role="separator"></div>{/if}
           <!-- svelte-ignore a11y_click_events_have_key_events -->
           <div
             id={optionId(i)}
@@ -167,8 +164,7 @@
     align-items: center;
     gap: 0.4375rem;
     height: 2.25rem;
-    padding: 0 0.6875rem;
-    border-bottom: 1px solid color-mix(in oklch, var(--border) 60%, transparent);
+    padding: var(--space-2) var(--space-4) 0;
     color: color-mix(in oklch, var(--muted-foreground) 72%, transparent);
   }
   .input {
@@ -187,15 +183,11 @@
     color: color-mix(in oklch, var(--muted-foreground) 68%, transparent);
   }
   .list {
-    max-height: 15rem;
-    padding: 0.25rem;
+    max-height: 15.5rem;
+    /* The menu's frame: 8 px all round (owner 2026-12-22), no line under the field. */
+    padding: var(--space-1) var(--space-2) var(--space-2);
     overflow-y: auto;
     scrollbar-width: thin;
-  }
-  .sep {
-    height: 1px;
-    margin: 0.25rem 0.375rem;
-    background: color-mix(in oklch, var(--border) 50%, transparent);
   }
   .opt {
     display: flex;

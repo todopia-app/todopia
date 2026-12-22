@@ -244,23 +244,65 @@ describe("Ribbon gate", () => {
     expect(alignment(m)).toBe(0);
   });
 
+  /** Waits until the ribbon leaves `at` (a settle has begun: it starts slowly, a few frames before it shows). */
+  const leaves = async (el: HTMLElement, at: number) => {
+    for (let i = 0; i < 240 && Math.abs(el.scrollLeft - at) < 1; i++) await frames(1);
+    expect(Math.abs(el.scrollLeft - at)).toBeGreaterThanOrEqual(1);
+  };
+
+  it.runIf(!HAS_GESTURE_EVENT)("a settle leaves slowly and arrives slowly, without a step back (owner 2026-12-22: it jerked)", async () => {
+    const m = await mountRibbon();
+    const from = m.el.scrollLeft + Math.round(0.4 * m.colW);
+    m.el.scrollLeft = from;
+    await leaves(m.el, from);
+    const at: number[] = [from, m.el.scrollLeft];
+    const edge = from - Math.round(0.4 * m.colW);
+    while (Math.abs(m.el.scrollLeft - edge) > 1 && at.length < 240) {
+      await frames(1);
+      at.push(m.el.scrollLeft);
+    }
+    const steps = at.slice(1).map((x, i) => at[i]! - x);
+    for (const s of steps) expect(s).toBeGreaterThanOrEqual(0); // only toward the edge
+    // The middle is the fast part, both ends are slow.
+    const third = Math.floor(steps.length / 3);
+    const sum = (a: number[]) => a.reduce((x, y) => x + y, 0);
+    expect(third).toBeGreaterThan(2);
+    expect(sum(steps.slice(third, 2 * third))).toBeGreaterThan(sum(steps.slice(0, third)));
+    expect(sum(steps.slice(third, 2 * third))).toBeGreaterThan(sum(steps.slice(-third)));
+  });
+
+  it("free scroll (`snap` off) stays where it stops, keeps its place at a new width, and rests once; turned back on it goes to the nearest day", async () => {
+    const m = await mountRibbon("dense", { snap: false });
+    const before = restLefts.length;
+    const at = m.el.scrollLeft + Math.round(1.4 * m.colW);
+    m.el.scrollLeft = at;
+    await untilQuiet();
+    expect(Math.abs(m.el.scrollLeft - at)).toBeLessThanOrEqual(1);
+    expect(restLefts).toHaveLength(before + 1);
+    const part = () => (m.el.scrollLeft / m.colWNow()) % 1;
+    expect(part()).toBeCloseTo(0.4, 1);
+    const day = m.ribbon.leftDay();
+    target!.style.width = "1000px";
+    await expect.poll(() => m.colWNow()).toBeLessThan(m.colW);
+    await untilQuiet();
+    expect(m.ribbon.leftDay()).toBe(day);
+    expect(part()).toBeCloseTo(0.4, 1);
+    await m.setSnap(true);
+    await expect.poll(() => offEdge(m), { timeout: 3000 }).toBeLessThanOrEqual(EDGE_PX);
+    await untilQuiet();
+    expect(m.ribbon.leftDay()).toBe(day); // 0.4 past its edge: the nearest one
+  });
+
   it.runIf(!HAS_GESTURE_EVENT)("a fling caught by fingers on the trackpad settles soon, on the next edge in its direction; a momentum that ran out, or a fast wheel long before, on the nearest edge after the idle delay", async () => {
     const m = await mountRibbon();
-    const settles: { at: number; left: number }[] = [];
-    const scrollTo = m.el.scrollTo.bind(m.el) as (o: ScrollToOptions) => void;
-    m.el.scrollTo = ((o: ScrollToOptions) => {
-      settles.push({ at: performance.now(), left: o.left! });
-      scrollTo(o);
-    }) as typeof m.el.scrollTo;
     /**
      * Scrolls `frac` of a day off the edge after a wheel of `dx` px (at the scroll's `scrollend`, in
      * its capture phase: the last momentum wheel right before a touch; `early`: 100 ms before the
-     * scroll) and returns how many ms after that `scrollend` the settle began and its target, in px
+     * scroll) and returns how many ms after that `scrollend` the settle showed and where it ended, in px
      * from that edge.
      */
     const settle = async (frac: number, dx: number, early = false) => {
       await untilQuiet();
-      settles.length = 0;
       const edge = m.el.scrollLeft;
       const wheel = () => m.el.dispatchEvent(new WheelEvent("wheel", { deltaX: dx, bubbles: true }));
       let endedAt = 0;
@@ -276,70 +318,78 @@ describe("Ribbon gate", () => {
         await new Promise((r) => setTimeout(r, 100));
       }
       m.el.scrollLeft = edge + Math.round(frac * m.colW);
-      await expect.poll(() => settles.length, { timeout: 3000 }).toBeGreaterThan(0);
+      await leaves(m.el, m.el.scrollLeft);
+      const delay = performance.now() - endedAt;
       // The settle's own end: a loaded machine sends its `scrollend` late, and the next scroll would take it for its own.
       await expect.poll(() => ends, { timeout: 3000 }).toBeGreaterThan(1);
       window.removeEventListener("scrollend", onEnd, { capture: true });
-      return { delay: settles[0]!.at - endedAt, to: settles[0]!.left - edge };
+      await untilQuiet();
+      return { delay, to: m.el.scrollLeft - edge };
     };
     // A caught fling past the nearest edge goes on to the next one in its direction (a long fast
     // scroll is a run of caught swipes: pulled back to the nearest edge, it jerks), either way.
-    // (The target in px from the edge the scroll was on, a day's edge being within `EDGE_PX` of where it is stored, ADR 0075.)
-    let s = await settle(0.4, 45);
-    expect(s.delay).toBeLessThan(110);
-    expectAt(s.to, m.colW);
-    s = await settle(0.6, -45);
-    expect(s.delay).toBeLessThan(110);
-    expectAt(s.to, 0);
+    // (In px from the edge the scroll was on, a day's edge being within `EDGE_PX` of where it is stored, ADR 0075.)
+    const on = await settle(0.4, 45);
+    expectAt(on.to, m.colW);
+    const back = await settle(0.6, -45);
+    expectAt(back.to, 0);
     // Toward the nearest edge, that one.
     expectAt((await settle(0.4, -45)).to, 0);
-    s = await settle(0.4, 1);
-    expect(s.delay).toBeGreaterThanOrEqual(140);
-    expectAt(s.to, 0);
-    s = await settle(0.4, 45, true);
-    expect(s.delay).toBeGreaterThanOrEqual(140);
-    expectAt(s.to, 0);
+    const out = await settle(0.4, 1);
+    expect(out.delay).toBeGreaterThanOrEqual(150);
+    expectAt(out.to, 0);
+    const old = await settle(0.4, 45, true);
+    expect(old.delay).toBeGreaterThanOrEqual(150);
+    expectAt(old.to, 0);
+    // The caught ones do not wait for the idle delay (50 ms, not 150).
+    for (const caught of [on, back]) expect(caught.delay).toBeLessThan(Math.min(out.delay, old.delay) - 30);
   });
 
   it.runIf(!HAS_GESTURE_EVENT)("a wheel during a settle stops it where it is; the rest then settles on the nearest edge", async () => {
-    // Chromium keeps a smooth `scrollTo` running under a wheel and drops the wheel's scroll: the next
-    // swipe of a long fast scroll would stall until the settle ends.
+    // The next swipe of a long fast scroll must not wait for the settle, nor fight it.
     const m = await mountRibbon();
     const start = m.el.scrollLeft;
     const before = restLefts.length;
-    const smooth: number[] = [];
-    let wheeled = false;
-    const scrollTo = m.el.scrollTo.bind(m.el) as (o: ScrollToOptions) => void;
-    m.el.scrollTo = ((o: ScrollToOptions) => {
-      scrollTo(o);
-      if (o.behavior !== "smooth") return;
-      smooth.push(o.left!);
-      // A wheel lands 50 ms into the first settle (vertical: it scrolls nothing sideways, so where
-      // the ribbon holds is where the settle stopped).
-      if (smooth.length === 1)
-        setTimeout(() => {
-          m.el.dispatchEvent(new WheelEvent("wheel", { deltaY: 3, bubbles: true }));
-          wheeled = true;
-        }, 50);
-    }) as typeof m.el.scrollTo;
     const off = start + Math.round(0.55 * m.colW);
     m.el.scrollLeft = off;
-    // The settle toward the nearest edge starts at the rest.
-    await expect.poll(() => wheeled, { timeout: 3000, interval: 5 }).toBe(true);
-    expect(smooth).toHaveLength(1);
-    expectAt(smooth[0]!, start + m.colW);
-    await frames(3); // the stopped scroll moves a frame or two more
+    await leaves(m.el, off);
+    // Vertical: it scrolls nothing sideways, so where the ribbon holds is where the settle stopped.
+    m.el.dispatchEvent(new WheelEvent("wheel", { deltaY: 3, bubbles: true }));
     const held = m.el.scrollLeft;
-    await frames(3); // well before the next rest, 150 ms after
+    await frames(4); // well before the next rest, 150 ms after
     expect(m.el.scrollLeft).toBe(held);
     expect(held).toBeGreaterThan(off);
     expect(held).toBeLessThan(start + m.colW);
-    expect(smooth).toHaveLength(1);
     await untilQuiet();
-    expect(smooth).toHaveLength(2);
-    for (const x of smooth) expectAt(x, start + m.colW);
     expectAt(m.el.scrollLeft, start + m.colW);
     expect(restLefts.slice(before)).toEqual([m.el.scrollLeft]);
+    expect(alignment(m)).toBe(0);
+  });
+
+  it.runIf(!HAS_GESTURE_EVENT)("a gesture that begins during a settle holds the ribbon where it is; its release settles", async () => {
+    const m = await mountRibbon();
+    const start = m.el.scrollLeft;
+    const off = start + Math.round(0.45 * m.colW);
+    m.el.scrollLeft = off;
+    await leaves(m.el, off);
+    const release = m.ribbon.hold();
+    const held = m.el.scrollLeft;
+    await frames(4);
+    expect(m.el.scrollLeft).toBe(held);
+    release();
+    await untilQuiet();
+    expectAt(m.el.scrollLeft, start);
+  });
+
+  it.runIf(!HAS_GESTURE_EVENT)("a jump during a settle wins", async () => {
+    const m = await mountRibbon();
+    const start = m.el.scrollLeft;
+    const off = start + Math.round(0.45 * m.colW);
+    m.el.scrollLeft = off;
+    await leaves(m.el, off);
+    m.ribbon.scrollToDay(m.ribbon.leftDay() + 2, false);
+    await untilQuiet();
+    expectAt(m.el.scrollLeft, start + 2 * m.colW);
     expect(alignment(m)).toBe(0);
   });
 

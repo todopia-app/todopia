@@ -35,18 +35,21 @@
 
 <script lang="ts">
   import { MIN_PACK_MIN } from "../../model/calendar";
+  import { coverStyle } from "../../model/cover";
   import type { Hue } from "../../model/list";
   import { durationLabel } from "../../model/settings";
   import { CANVAS_RADIUS, SLOT_END, SLOT_START } from "../../model/ribbon";
   import { isIdentity, yAt } from "../../model/time-axis";
+  import { Icon } from "../../ui";
   import { freeLane, LANE_PX, type CalendarHeader } from "./calendar-state.svelte";
   import type { GhostState } from "./gestures.svelte";
   import CardTime from "./CardTime.svelte";
   import type { DayRange } from "./Ribbon.svelte";
 
-  // The moving ghost of a calendar gesture (M3b spec §5.4): Sorbet's dashed card in Loam's tokens
-  // (a dashed 1.5 px border in the list's ink, its pastel surface at reduced opacity), naming the
-  // task and the time range or the dates. Rendered twice by the calendar, once in each ribbon
+  // The moving ghost of a calendar gesture (M3b spec §5.4): the task's card (or bar) as it will stand
+  // once dropped, lying in the grid at its exact size, no lift and no shadow, so where it lands is plain;
+  // a card glides from step to step, its source left behind as a faint trace (owner 2026-12-22, chosen from
+  // six looks on localhost). A covered task keeps its photo (`Card.svelte`, `HeaderLanes.svelte` `.cover`). Rendered twice by the calendar, once in each ribbon
   // overlay (ruling R4): with `range` it is the header overlay's and draws only a header-shaped
   // proposal (all-day, or timed across midnight) as a bar above the bars: in lane 0, or in the lane its
   // `place` frees (header order, ADR 0021: the group's other bars slide aside, `HeaderLanes`), gliding
@@ -62,6 +65,7 @@
     ghost,
     zone,
     hour12,
+    thumbnails = false,
     range,
     createHue,
     header,
@@ -69,6 +73,8 @@
     ghost: GhostState;
     zone: string;
     hour12: boolean;
+    /** Covers as thumbnails (the `sidebar_covers` preference): a covered task's ghost is a plain one. */
+    thumbnails?: boolean;
     range?: DayRange;
     createHue?: Hue;
     /** The header's layout (the header overlay's ghost): a created bar stands in the lowest lane free over its days, as its draft. */
@@ -84,6 +90,7 @@
   /** A create: drawn as the draft it becomes, so the release changes nothing but the caret. */
   const create = $derived(ghost.proposal.kind === "draft");
   const hue = $derived(create && createHue ? createHue : ghost.hue);
+  const cover = $derived(thumbnails ? undefined : ghost.cover);
 
   /** A card or a bar is this much smaller than its slot (as `Card.svelte` and `HeaderLanes.svelte`), px. */
   const SLOT = SLOT_START + SLOT_END;
@@ -119,36 +126,42 @@
 </script>
 
 {#if box}
-  <div
-    class="ghost"
-    class:bar={range !== undefined}
-    class:short={shape?.kind === "grid" && Math.max(shape.end - shape.start, MIN_PACK_MIN) <= 45}
-    class:blocked={!ghost.allowed}
-    class:create
-    aria-hidden="true"
-    style:transform="translate({box.x}px, {box.y}px) scale(var(--lift))"
-    style:width="{box.w}px"
-    style:height="{box.h}px"
-    style:--hue-surface="var(--pop-{hue}-card)"
-    style:--hue-edge="var(--pop-{hue}-ink)"
-  >
-    <span class="check" aria-hidden="true"><span class="box" style:--box-tone={ghost.tone ? `color-mix(in oklch, var(--pop-${ghost.tone}-ink) 65%, transparent)` : undefined}></span></span>
-    {#if times}
-      <span class="text">
+  <!-- A new element when the geometry changed (a re-anchoring, another axis): it stands at its place there, no glide from the old one. -->
+  {#key ghost.geo}
+    <div
+      class="ghost"
+      class:bar={range !== undefined}
+      class:short={shape?.kind === "grid" && Math.max(shape.end - shape.start, MIN_PACK_MIN) <= 45}
+      class:blocked={!ghost.allowed}
+      class:create
+      class:cover={cover !== undefined}
+      aria-hidden="true"
+      style:transform="translate({box.x}px, {box.y}px)"
+      style:width="{box.w}px"
+      style:height="{box.h}px"
+      style:--hue-surface="var(--pop-{hue}-card)"
+      style:--hue-edge="var(--pop-{hue}-ink)"
+      style={coverStyle(cover)}
+    >
+      <span class="check" aria-hidden="true"><span class="box" style:--box-tone={ghost.tone && !cover ? `color-mix(in oklch, var(--pop-${ghost.tone}-ink) 65%, transparent)` : undefined}></span></span>
+      {#if times}
+        <span class="text">
+          {#if ghost.title}<span class="title" data-task-title>{#if ghost.repeats}<span class="repeat"><Icon name="repeat" size={16} /></span>{/if}{ghost.title}</span>
+          {:else if create}<span class="title placeholder">New task</span>{/if}
+          <CardTime start={times.start} end={times.end} alone={!ghost.title && !create} />
+        </span>
+        {#if shape?.kind === "grid"}<span class="duration">{durationLabel(shape.end - shape.start)}</span>{/if}
+      {:else}
+        {#if ghost.repeats}<span class="repeat"><Icon name="repeat" size={16} /></span>{/if}
+        {#if shape?.kind === "header" && shape.time !== undefined}
+          <span class="time">{formatTime(shape.time, hour12)}</span>
+        {/if}
         {#if ghost.title}<span class="title" data-task-title>{ghost.title}</span>
         {:else if create}<span class="title placeholder">New task</span>{/if}
-        <CardTime start={times.start} end={times.end} alone={!ghost.title && !create} />
-      </span>
-      {#if shape?.kind === "grid"}<span class="duration">{durationLabel(shape.end - shape.start)}</span>{/if}
-    {:else}
-      {#if shape?.kind === "header" && shape.time !== undefined}
-        <span class="time">{formatTime(shape.time, hour12)}</span>
       {/if}
-      {#if ghost.title}<span class="title" data-task-title>{ghost.title}</span>
-      {:else if create}<span class="title placeholder">New task</span>{/if}
-    {/if}
-    {#if badge !== undefined}<span class="count" class:plus={badge === "+"} data-ghost-count>{badge}</span>{/if}
-  </div>
+      {#if badge !== undefined}<span class="count" class:plus={badge === "+"} data-ghost-count>{badge}</span>{/if}
+    </div>
+  {/key}
 {/if}
 
 <style>
@@ -175,36 +188,21 @@
     letter-spacing: -0.006em;
     pointer-events: none;
     will-change: transform;
-    /* Lifted off the grid (quiet UI): solid flat card with a soft shadow, no dashed wireframe. */
-    box-shadow: var(--shadow-lg);
-    transform-origin: center;
+    box-shadow: var(--card-shadow);
   }
   .ghost.short:not(.bar) {
     --card-r: min(0.25rem, var(--radius-card));
   }
-  /* The lift: as the drag starts the ghost rises, a touch larger and raised, and stays so until the
-     drop (where the card settles back). The scale is `--lift` inside the placing `transform`, after
-     the translate, so it grows about its own centre and never leaves its place (the standalone
-     `scale` property would apply before the translate and move it). Reduced motion: no rise, the
-     shadow alone. */
-  @property --lift {
-    syntax: "<number>";
-    inherits: false;
-    initial-value: 1;
-  }
+  /* The glide: a card moved or resized slides to its next step instead of jumping there. Not a bar (owner 2026-11-30: it
+     glided, ADR 0021, and jumps since) and not a create, which is drawn under the pointer. */
   @media (prefers-reduced-motion: no-preference) {
-    .ghost:not(.bar) {
-      --lift: 1.02;
-      animation: lift 100ms var(--ease-out);
+    .ghost:not(.bar):not(.create) {
+      transition:
+        transform 110ms var(--ease-out),
+        height 110ms var(--ease-out);
     }
   }
-  @keyframes lift {
-    from {
-      --lift: 1;
-      box-shadow: var(--shadow-xs);
-    }
-  }
-  /* Header bar matches `HeaderLanes.svelte` pixel for pixel (same gap, padding, tracking, no scale jitter). */
+  /* Header bar matches `HeaderLanes.svelte` pixel for pixel (same gap, padding, tracking). */
   .bar {
     flex-direction: row;
     align-items: center;
@@ -214,15 +212,6 @@
     font-size: var(--text-13);
     line-height: 1rem;
     letter-spacing: -0.006em;
-    box-shadow: var(--shadow-md);
-  }
-  /* A header bar jumps between columns and places at once, as a card does (owner 2026-11-30: it glided, ADR 0021). */
-  /* A create lies in the grid (no lift) with the exact geometry and quiet focus hairline of `Draft.svelte` and `Card.svelte`,
-     so drag → mouseup → Enter never jumps in height, padding or shadow. */
-  .ghost.create {
-    --lift: 1;
-    box-shadow: var(--card-shadow);
-    animation: none;
   }
   .ghost:not(.bar) {
     min-height: 1rem;
@@ -254,7 +243,7 @@
     position: absolute;
     top: calc(clamp(0px, (100cqh - 1.125rem) / 2, 0.3125rem) + (min(1.125rem, 100cqh) - 0.875rem) / 2);
     right: 0.4375rem;
-    color: color-mix(in oklch, var(--card-text-muted) 75%, transparent);
+    color: var(--time-color, color-mix(in oklch, var(--card-text-muted) 75%, transparent));
     font-size: var(--text-11);
     line-height: 0.875rem;
     font-variant-numeric: tabular-nums;
@@ -324,6 +313,16 @@
   .title {
     font-weight: var(--weight-title);
   }
+  /* A series' icon, as `Card.svelte` and `HeaderLanes.svelte` draw it. */
+  .repeat {
+    display: inline-flex;
+    margin-right: 0.1875rem;
+    vertical-align: -0.0625rem;
+  }
+  .bar .repeat {
+    flex: none;
+    margin-right: 0;
+  }
   .title.placeholder {
     color: var(--card-text-muted);
     font-weight: 400;
@@ -344,6 +343,10 @@
     border: 1.25px solid var(--box-tone, color-mix(in oklch, var(--card-text) 22%, transparent));
     border-radius: calc(var(--radius-check) * 0.75);
     background: transparent;
+  }
+  .cover .box {
+    border-color: var(--tone);
+    background: var(--input);
   }
   @media (pointer: coarse) {
     .box {

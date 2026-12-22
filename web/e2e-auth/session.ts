@@ -676,6 +676,27 @@ export function signupSource(email: string): string | null {
 export const databaseNames = (page: Page) =>
   page.evaluate(async () => (await indexedDB.databases()).map((d) => d.name));
 
+/** Whether a `kind` row in the device's storage (IndexedDB `todopia`, store `entities`) carries `text`. "synced" is the server's word; the row is written a moment later. */
+export const onDevice = (page: Page, kind: "task" | "user_settings", text: string): Promise<boolean> =>
+  page.evaluate(
+    ([kind, text]) =>
+      new Promise<boolean>((resolve) => {
+        const open = indexedDB.open("todopia");
+        open.onerror = () => resolve(false);
+        open.onsuccess = () => {
+          const db = open.result;
+          const all = db.transaction("entities").objectStore("entities").getAll();
+          all.onerror = () => resolve(false);
+          all.onsuccess = () => {
+            const rows = all.result as { kind: string; data: Uint8Array | null }[];
+            db.close();
+            resolve(rows.some((r) => r.kind === kind && r.data !== null && new TextDecoder().decode(r.data).includes(text)));
+          };
+        };
+      }),
+    [kind, text] as const,
+  );
+
 interface Mail {
   to: string;
   subject: string;

@@ -33,6 +33,7 @@ export function createMascotStage(onLost?: () => void): MascotStage | null {
   let frame = 0;
   let last = 0;
   let lost = false;
+  let disposed = false;
 
   const tick = (now: number) => {
     raf = 0;
@@ -56,7 +57,7 @@ export function createMascotStage(onLost?: () => void): MascotStage | null {
     lost = true;
     cancelAnimationFrame(raf);
     raf = 0;
-    onLost?.();
+    if (!disposed) onLost?.();
   });
 
   return {
@@ -90,9 +91,11 @@ export function createMascotStage(onLost?: () => void): MascotStage | null {
       return seat;
     },
     dispose() {
+      disposed = lost = true;
       cancelAnimationFrame(raf);
       waiting.clear();
       renderer.dispose();
+      renderer.forceContextLoss(); // given back now, not at some later collection: a browser keeps only so many contexts
     },
   };
 }

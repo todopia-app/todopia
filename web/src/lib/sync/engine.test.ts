@@ -79,6 +79,13 @@ async function boot(
 }
 
 describe("SyncEngine", () => {
+  it("does not claim to be offline before the transport has looked: a reload's first frame said so", async () => {
+    env = makeEnv();
+    expect(env.engine.status).toBe("connecting");
+    await env.engine.start();
+    expect(env.engine.status).toBe("connecting");
+  });
+
   it("mutate is synchronous: visible changes before any await", async () => {
     const { engine } = await boot();
     engine.mutate([create("t2", "fresh")]);
@@ -135,7 +142,7 @@ describe("SyncEngine", () => {
   });
 
   describe("status", () => {
-    it("offline -> connecting -> syncing -> synced (on caught_up), and back to connecting on drop", async () => {
+    it("connecting -> syncing -> synced (on caught_up), and back to connecting on drop", async () => {
       env = makeEnv();
       env.srv.snapshot = { syncId: 5n };
       const seen: string[] = [env.engine.status];
@@ -162,7 +169,7 @@ describe("SyncEngine", () => {
       ws.drop();
       await flush(2);
       note();
-      expect(seen).toEqual(["offline", "connecting", "syncing", "synced", "connecting"]);
+      expect(seen).toEqual(["connecting", "syncing", "synced", "connecting"]);
     });
 
     it("there is no quiet-period heuristic: without caught_up it stays syncing", async () => {

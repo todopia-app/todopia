@@ -206,6 +206,18 @@ export const toggleDayProgress: Command<"calendar.toggleDayProgress"> = {
   },
 };
 
+// How a sideways scroll ends (owner 2026-12-22): on a whole day, or where it stops. A per-device choice: it is about the
+// trackpad under the hand.
+export const toggleFreeScroll: Command<"calendar.toggleFreeScroll"> = {
+  id: "calendar.toggleFreeScroll",
+  title: (ctx) => (ctx.calendar.freeScroll ? "Stop calendar scroll on whole days" : "Scroll calendar freely"),
+  keywords: ["scroll", "snap", "swipe", "trackpad", "free", "day"],
+  run: (ctx) => {
+    ctx.calendar.toggleFreeScroll();
+    return done;
+  },
+};
+
 // UX polish 3: the day progress ring on every day with tasks (the default) or on today only, other days showing just a
 // closed day's check; a synced preference (`day_progress_today_only`), so a data command with `undo: false` as
 // `toggleWeekends` below; both choices are offered (the current one does nothing), while the rings are shown and the

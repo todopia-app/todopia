@@ -8,7 +8,7 @@ import { weekStartDay } from "../../model/ribbon";
 import { sameSchedule, scheduleOf } from "../../model/schedule";
 import { celebrate, COMPLETE_MS, onDayClosed } from "../../ui";
 import { HEIGHT, WIDTH, indexedEngine, isoOf, mountCalendar, reactiveView, timed, today } from "../../../../test/calendar-harness";
-import { settings, task } from "../../../../test/sync-fixtures";
+import { list, settings, task } from "../../../../test/sync-fixtures";
 import { inkOffset } from "../../../../test/ink";
 import { loadDraft } from "./draft-chunk";
 
@@ -478,6 +478,18 @@ describe("Calendar", () => {
     await expect.poll(hint).toBeNull();
   });
 
+  it("before the device's data has loaded (no list yet) the grid does not call itself a first run", async () => {
+    const engine = indexedEngine([]);
+    engine.lists.clear();
+    const m = await mountCalendar(engine, reactiveView({ view: "week" }));
+    unmount = m.unmount;
+    await m.untilQuiet();
+    const hint = () => document.querySelector<HTMLElement>(".first-run");
+    expect(hint()).toBeNull();
+    engine.lists.set("inbox", list("inbox"));
+    await expect.poll(hint).not.toBeNull();
+  });
+
   it("a bar's title sits at its bar's start and scrolls with it, without overflow and with it, mid-scroll and at rest (owner 2026-12-16: nothing sticks)", async () => {
     const now = today();
     const home = weekStartDay(now, localeWeekStart());
@@ -746,6 +758,25 @@ describe("the toolbar's centre (motto)", () => {
     await expect.poll(() => el.querySelector('[data-testid="center"]')).toBeTruthy();
     expect(Math.abs(middleOf(el.querySelector(".toolbar")!) - vw / 2)).toBeGreaterThan(50);
     await expect.poll(() => Math.abs(middleOf(centreOf(el)) - vw / 2)).toBeLessThanOrEqual(1);
+  });
+
+  it("the toolbar's centre is at its place in the first frame it is painted, and stays there (owner 2026-12-22: the motto slid right on every reload)", async () => {
+    const el = bar(document.documentElement.clientWidth - 300, 60);
+    const seen: number[] = [];
+    let on = true;
+    const channel = new MessageChannel();
+    channel.port1.onmessage = () => centreOf(el) && seen.push(middleOf(centreOf(el))); // after the frame's paint
+    const sample = () => {
+      if (!on) return;
+      channel.port2.postMessage(0);
+      requestAnimationFrame(sample);
+    };
+    requestAnimationFrame(sample);
+    const m = await mountCalendar(indexedEngine([]), reactiveView(), { toolbarTarget: el, center: center("not to win") });
+    unmount = () => (m.unmount(), el.remove());
+    await expect.poll(() => seen.length).toBeGreaterThan(12);
+    on = false;
+    expect(Math.max(...seen) - Math.min(...seen)).toBeLessThan(1);
   });
 
   it("short of room for the middle, the centre sits right after the start cell, uncut", async () => {

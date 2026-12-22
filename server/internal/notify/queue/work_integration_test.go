@@ -15,7 +15,7 @@ import (
 )
 
 // What the queue adds to a push (spec M5c §11.2, plan R4: here, not in sync/engine, which may not import notify even in
-// tests), counted (ADR 0089).
+// tests), counted (ADR 0090).
 
 // hookWork is what the queue's hook adds to a push that apply makes on a task of seed's: the push with the hook less the
 // same push without it.

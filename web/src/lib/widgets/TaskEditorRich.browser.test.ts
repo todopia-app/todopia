@@ -187,6 +187,17 @@ describe("TaskEditor cover strip (task cover spec §4, §5.3, A16, A17)", () => 
     expect(none.screen.container.querySelector(".strip")).toBeNull();
   });
 
+  // Owner 2026-12-22: ⋯ loads the cover's chunk, whose unseen mark pushed the bar down.
+  it("opening ⋯ moves nothing in a box without a cover", async () => {
+    const s = await setup({ tasks: [task("t1", { title: "Swim", listId: "l1" })] });
+    const bar = s.screen.container.querySelector(".bar")!;
+    const at = () => bar.getBoundingClientRect().top - bar.parentElement!.getBoundingClientRect().top;
+    const before = at();
+    await userEvent.click(s.screen.getByRole("button", { name: "More actions" }));
+    await expect.poll(() => bar.previousElementSibling).not.toBeNull(); // the chunk has loaded
+    expect(at()).toBe(before);
+  });
+
   it("shows no strip and no placeholder without a cover", async () => {
     const s = await setup();
     expect(strip(s)).toBeNull();
@@ -425,7 +436,7 @@ describe("attachments in the compact editor", () => {
     const tiptap = (el as TiptapEditorHTMLElement).editor!;
     tiptap.commands.focus();
     tiptap.commands.setNodeSelection(0);
-    const handles = [...el.querySelectorAll<HTMLElement>(".att-handle")];
+    const handles = [...el.querySelector(".att-image")!.querySelectorAll<HTMLElement>(".att-handle")];
     await expect.poll(() => handles.map((h) => getComputedStyle(h).display)).toEqual(["block", "block"]);
     // The scroll box clips at its padding edge (no border).
     const clip = s.screen.container.querySelector(".description")!.getBoundingClientRect();
@@ -448,6 +459,26 @@ describe("attachments in the compact editor", () => {
     // The text column does not move: the description's content starts where the title's does.
     const editor = s.screen.container.querySelector(".editor")!;
     expect(Math.round(block.left)).toBe(Math.round(editor.getBoundingClientRect().left + parseFloat(getComputedStyle(editor).paddingLeft)));
+  });
+
+  // Owner 2026-12-22: between two blocks without text the cursor is the line that typing makes, not a flat dash.
+  it("the cursor between two pictures is a text caret on a line of its own; typing there moves nothing", async () => {
+    const shot = `![shot.png](att:${A}?w=33)`;
+    const { s, el } = await selectedPicture(`${shot}\n\n${shot}`);
+    el.focus();
+    await expect.poll(() => document.activeElement).toBe(el);
+    await userEvent.keyboard("{ArrowDown}");
+    await expect.poll(() => el.querySelector(".ProseMirror-gapcursor")).not.toBeNull();
+    const line = el.querySelector(".ProseMirror-gapcursor")!;
+    const caret = getComputedStyle(line, "::after");
+    expect(parseFloat(caret.height)).toBeGreaterThan(parseFloat(getComputedStyle(el).fontSize));
+    expect(parseFloat(caret.width)).toBeLessThan(3);
+    const [top, below] = [line.getBoundingClientRect().top, el.lastElementChild!.getBoundingClientRect().top];
+    await userEvent.keyboard("Hi");
+    await expect.poll(() => el.querySelector(":scope > p")?.textContent).toBe("Hi");
+    expect(Math.abs(el.querySelector(":scope > p")!.getBoundingClientRect().top - top)).toBeLessThan(1);
+    expect(Math.abs(el.lastElementChild!.getBoundingClientRect().top - below)).toBeLessThan(1);
+    await expect.poll(() => s.engine.tasks.get("t1")!.descriptionMd).toBe(`${shot}\n\nHi\n\n${shot}`);
   });
 
   it("the right handle keeps clear of an overlay scrollbar at the description's right edge", async () => {
@@ -501,7 +532,8 @@ describe("TaskEditor note (notes spec §5.2)", () => {
     expect(c.querySelector('[aria-label^="Priority:"]')).toBeNull();
     expect(c.querySelector(".strip")).toBeNull();
     if (mode === "full") {
-      // Close stays at the bar's end
+      // Close stays at the bar's end (a phone's sheet; a wide screen shows none)
+      await page.viewport(390, 800);
       const close = s.screen.getByRole("button", { name: "Close" }).element().getBoundingClientRect();
       const bar = c.querySelector(".bar")!.getBoundingClientRect();
       expect(close.right).toBeGreaterThan(bar.right - 40);

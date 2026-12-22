@@ -33,7 +33,7 @@ if (process.env.TP_E2E_SHARD && !SHARD) throw new Error(`TP_E2E_SHARD=${process.
 
 export default defineConfig({
   fullyParallel: true,
-  // `scripts/check.sh`: half the cores of a laptop (ADR 0089); unset, Playwright's own default.
+  // `scripts/check.sh`: half the cores of a laptop (ADR 0090); unset, Playwright's own default.
   ...(process.env.TP_TEST_WORKERS ? { workers: Number(process.env.TP_TEST_WORKERS) } : {}),
   shard: SHARD ? { current: Number(SHARD[1]), total: Number(SHARD[2]) } : null,
   // `scripts/check.sh` asks for each run's test times (scripts/test-times.mjs).

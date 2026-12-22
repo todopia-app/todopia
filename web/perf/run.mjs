@@ -1,6 +1,6 @@
 // `make perf [BASE=main] [ONLY=zoom]`: is the change slower or faster than its base? Builds both, opens both in the full
 // Chromium on the GPU and takes their times in turns on this machine (`scenarios.ts`), so heat moves both alike
-// (docs/specs/2026-12-22-fast-tests-design.md §4.5, ADR 0089). By hand, on power, with nothing else running.
+// (docs/specs/2026-12-22-fast-tests-design.md §4.5, ADR 0090). By hand, on power, with nothing else running.
 import { execFileSync, spawnSync } from "node:child_process";
 import { existsSync, mkdtempSync, openSync, readdirSync, readFileSync, rmSync, symlinkSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";

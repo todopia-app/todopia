@@ -37,7 +37,7 @@ by day: the line stays until the user changes it.
   the month's name or the sidebar's width changes. If the free space is narrower than the text, it is
   truncated with an ellipsis and the full text is the element's tooltip; it never pushes the controls.
 - Quiet: the muted text colour, italic, the toolbar's font size.
-- Empty: a faint placeholder "Write your motto…" (discoverable; an empty value shows it again).
+- Empty: a faint placeholder "Keep in mind…" (discoverable; an empty value shows it again).
 
 ## Behaviour
 

@@ -426,15 +426,6 @@
     commands.run("task.expandEditor");
   }
 
-  // The task (an upcoming occurrence: that one, as its card's `⌫`) to the trash; the title and the description typed
-  // are saved first, so undo brings them back.
-  function remove() {
-    if (!task) return;
-    if (titleEdited) commitTitle();
-    flush();
-    commands.run("task.delete", occ === undefined ? { id: task.id } : { id: task.id, occurrence: occ });
-  }
-
   function navigate(target: string) {
     flush();
     onnavigate(target);
@@ -559,7 +550,7 @@
       };
     });
     if (!filtering || "none".includes(q)) {
-      out.push({ id: "", label: "None", current: goal === undefined, separator: out.length > 0, muted: true });
+      out.push({ id: "", label: "None", current: goal === undefined, muted: true });
     }
     return out;
   });
@@ -595,11 +586,10 @@
       <p class="error" role="alert">Photos could not load.</p>
     {/if}
 
-    <!-- The bar: done, when and how important, above a hairline; the breadcrumbs, title and content under it. -->
-    <div class="bar">
+    <!-- The bar: done and when, then expand and more; the breadcrumbs, title and content under it. -->
+    <div class="bar" class:top={cover === undefined && !coverFailed}>
       {#if note}
         <NoteMark />
-        <span class="grow"></span>
       {:else}
         {#key task.id}
           <Checkbox
@@ -611,7 +601,6 @@
             onchange={() => commands.run("task.toggleDone", occ === undefined ? { id: task.id } : { id: task.id, occurrence: occ })}
           />
         {/key}
-        <span class="sep" aria-hidden="true"></span>
         <button
           bind:this={scheduleChip}
           type="button"
@@ -623,22 +612,20 @@
         >
           <Icon name="calendar" size={14} /><span class="when-text">{scheduleText}</span>{#if repeatText !== ""}<span class="repeat">&#32;· <Icon name="repeat" size={14} />{repeatText}</span>{/if}{#if reminderCount > 0}<Icon paths={BELL} size={14} />{/if}
         </button>
-        <button
-          bind:this={priorityChip}
-          type="button"
-          class="flag"
-          aria-label={`Priority: ${PRIORITY_LABELS[priority]}`}
-          title={priority === 0 ? "Set priority" : `Priority: ${PRIORITY_LABELS[priority]}`}
-          aria-haspopup="menu"
-          aria-expanded={menu?.kind === "priority"}
-          style:--tone={priority > 0 ? `var(--pop-${PRIORITY_TONES[priority as 1 | 2 | 3]}-ink)` : undefined}
-          onclick={() => toggleMenu("priority", priorityChip)}
-        >
-          <Icon paths={FLAG} size={15} />
-        </button>
       {/if}
+      <!-- The box's own actions, ⋯ in the corner (owner 2026-12-22); Delete is in its menu, away from a habitual "close". -->
+      <span class="grow"></span>
+      {#if mode === "compact"}
+        <IconButton label="Expand" onclick={expand}><Icon paths={MAXIMIZE_2} size={15} /></IconButton>
+      {/if}
+      <span bind:this={moreAnchor} class="anchor">
+        <IconButton label="More actions" onclick={() => toggleMenu("more", moreAnchor?.querySelector("button") ?? undefined)}>
+          <Icon name="more-horizontal" size={15} />
+        </IconButton>
+      </span>
       {#if mode === "full"}
-        <IconButton label="Close" onclick={close}><Icon name="x" size={15} /></IconButton>
+        <!-- A phone's sheet has no Esc and no scrim: its way out (narrow or coarse pointer), as the list picker's. -->
+        <span class="close"><IconButton label="Close" onclick={close}><Icon name="x" size={15} /></IconButton></span>
       {/if}
     </div>
 
@@ -725,7 +712,7 @@
 
     <SubtaskList {engine} {commands} parentId={task.id} onnavigate={navigate} zones={mode === "compact" ? zones : undefined} {ondragout} {picked} />
 
-    <!-- The footer: where the task lives (its list and tags), then expand and more. -->
+    <!-- The footer: the task's properties, its list, goal, tags and priority. -->
     <footer class="foot">
       <button
         bind:this={listChip}
@@ -752,17 +739,21 @@
         {#if goal}<span class="dot" aria-hidden="true"></span>{goal.title}{:else}<span class="none">Goal</span>{/if}
       </button>
       <TagField {engine} {commands} taskId={task.id} />
-      <span class="grow"></span>
-      {#if mode === "compact"}
-        <IconButton label="Expand" onclick={expand}><Icon paths={MAXIMIZE_2} size={15} /></IconButton>
+      {#if !note}
+        <button
+          bind:this={priorityChip}
+          type="button"
+          class="flag"
+          aria-label={`Priority: ${PRIORITY_LABELS[priority]}`}
+          title={priority === 0 ? "Set priority" : `Priority: ${PRIORITY_LABELS[priority]}`}
+          aria-haspopup="menu"
+          aria-expanded={menu?.kind === "priority"}
+          style:--tone={priority > 0 ? `var(--pop-${PRIORITY_TONES[priority as 1 | 2 | 3]}-ink)` : undefined}
+          onclick={() => toggleMenu("priority", priorityChip)}
+        >
+          <Icon paths={FLAG} size={15} />
+        </button>
       {/if}
-      <!-- Delete (owner 2026-12-11): at hand in both sizes, as `⌫` on a selected task; a repeating one asks which. -->
-      <IconButton label="Delete task" onclick={remove}><Icon name="trash-2" size={15} /></IconButton>
-      <span bind:this={moreAnchor} class="anchor">
-        <IconButton label="More actions" onclick={() => toggleMenu("more", moreAnchor?.querySelector("button") ?? undefined)}>
-          <Icon name="more-horizontal" size={15} />
-        </IconButton>
-      </span>
     </footer>
   </div>
 
@@ -785,7 +776,7 @@
 
 <style>
   /* `--att-max-h`: an image block's default height cap in the description (M5d A27): 320 px, 560 px full.
-     `--pad`: the box's side padding (16 px; full: the dialog's 20 px), which the strip and the bar's hairline cross. */
+     `--pad`: the box's side padding (16 px; full: the dialog's 20 px), which the strip crosses. */
   .editor {
     --att-max-h: 20rem;
     --pad: var(--space-4);
@@ -825,7 +816,7 @@
   /* Over the full dialog's 20 px padding (the cover controls in the lazy chunk sit on the same box). */
   /* Edge to edge, its top corners follow the dialog's; mounted, the print's own (the larger of the two). */
   .full .strip {
-    --strip-top: max(var(--strip-r), calc(var(--radius-xl) - 1px - var(--cover-mount) * var(--pad)));
+    --strip-top: max(var(--strip-r), calc(var(--radius-xl) - var(--cover-mount) * var(--pad)));
     height: 12.5rem;
     border-radius: var(--strip-top) var(--strip-top) var(--strip-r) var(--strip-r);
   }
@@ -904,28 +895,36 @@
   .anchor {
     display: inline-flex;
   }
-  /* The bar: checkbox | when, the flag at the end; a hairline across the whole box under it. The last
-     button's glyph lines up with the content's right edge. */
+  /* The bar: checkbox, when, expand and ⋯ at the end. No lines in the box (owner 2026-12-22): the parts are told apart by
+     space and by weight. The last button's glyph lines up with the content's right edge. */
   .bar {
     display: flex;
     align-items: center;
     gap: var(--space-2);
-    margin: 0 calc(-1 * var(--pad)) var(--space-1);
-    padding: 0 var(--pad) 0.5625rem;
-    border-bottom: 1px solid color-mix(in oklch, var(--border) 55%, transparent);
+    margin: 0 calc(-1 * var(--pad));
+    padding: 0 var(--pad);
   }
   .bar > :last-child {
     margin-right: calc(-1 * var(--space-2));
   }
-  .bar:first-child {
+  /* By a class, not `:first-child`: the cover's chunk, loaded by ⋯, puts its unseen mark before the bar. */
+  .bar.top {
     margin-top: calc(-1 * var(--pad));
     padding-top: 0.5625rem;
   }
-  .sep {
-    flex: none;
-    width: 1px;
-    height: 0.875rem;
-    background: color-mix(in oklch, var(--border) 60%, transparent);
+  .close {
+    display: none;
+  }
+  .anchor:has(+ .close) {
+    margin-right: calc(-1 * var(--space-2));
+  }
+  @media (max-width: 47.9375rem), (pointer: coarse) {
+    .close {
+      display: flex;
+    }
+    .anchor:has(+ .close) {
+      margin-right: 0;
+    }
   }
   .chip.when {
     min-width: 0;
@@ -947,14 +946,13 @@
     flex: none;
     align-items: center;
     justify-content: center;
-    width: 2rem;
-    height: 2rem;
-    margin-left: auto;
+    width: 1.75rem;
+    height: 1.75rem;
     padding: 0;
     border: 0;
     border-radius: var(--radius-control);
     background: transparent;
-    color: var(--tone, color-mix(in oklch, var(--muted-foreground) 76%, transparent));
+    color: var(--tone, color-mix(in oklch, var(--muted-foreground) 72%, transparent));
     cursor: var(--cursor-hand);
     touch-action: manipulation;
   }
@@ -1075,16 +1073,16 @@
       height: 2.75rem;
     }
   }
-  /* The footer: docked under a soft hairline mirroring `.bar`, with quiet icons and list/tag chips. */
+  /* The footer: docked at the bottom, the property chips. */
   .foot {
     display: flex;
     flex-wrap: wrap;
     align-items: center;
     gap: var(--space-1);
-    margin: var(--space-1) calc(-1 * var(--pad)) calc(-1 * var(--pad));
+    margin: 0 calc(-1 * var(--pad)) calc(-1 * var(--pad));
     padding: 0.5rem calc(var(--pad) - var(--space-2)) 0.5rem calc(var(--pad) - var(--space-2) - 1px);
-    border-top: 1px solid color-mix(in oklch, var(--border) 50%, transparent);
   }
+  .bar :global(.icon-btn:not(:hover)),
   .foot :global(.icon-btn:not(:hover)) {
     opacity: 0.72;
   }

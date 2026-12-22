@@ -14,12 +14,12 @@ async function write(page: Page, text: string): Promise<void> {
   if (text === "") await page.keyboard.press("Backspace");
   else await page.keyboard.type(text);
   await page.keyboard.press("Enter");
-  await expect(line(page)).toHaveText(text || "Write your motto…");
+  await expect(line(page)).toHaveText(text || "Keep in mind…");
 }
 
 test("the motto is written in place, survives a reload, undoes one save at a time and opens from ⌘K", async ({ browser }) => {
   const { page } = await signedInPage(browser);
-  await expect(line(page)).toHaveText("Write your motto…");
+  await expect(line(page)).toHaveText("Keep in mind…");
 
   await write(page, "not to win, but not to lose");
   await page.reload();
@@ -71,13 +71,13 @@ test("only an empty motto has a ×; hiding it says where it comes back, and Undo
   await expect(line(page)).toHaveCount(0);
   await expect(notice).toBeVisible();
   await page.getByRole("button", { name: "Undo" }).click();
-  await expect(line(page)).toHaveText("Write your motto…");
+  await expect(line(page)).toHaveText("Keep in mind…");
   await expect(notice).toHaveCount(0);
 
   await line(page).hover();
   await hide.click();
   await expect(line(page)).toHaveCount(0);
   await page.keyboard.press(`${await modKey(page)}+z`);
-  await expect(line(page)).toHaveText("Write your motto…");
+  await expect(line(page)).toHaveText("Keep in mind…");
   await page.context().close();
 });

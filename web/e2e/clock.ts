@@ -1,6 +1,6 @@
 import type { Locator, Page, Request } from "@playwright/test";
 
-// The specs' own time (ADR 0089): a spec never sleeps. It waits for what it expects, plays what moves by itself at speed,
+// The specs' own time (ADR 0090): a spec never sleeps. It waits for what it expects, plays what moves by itself at speed,
 // and lets time pass on the page's clock to show that nothing happens in it.
 
 /** `n` frames have been drawn. */

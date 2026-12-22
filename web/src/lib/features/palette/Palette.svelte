@@ -6,6 +6,7 @@
   import type { SyncEngine } from "../../sync";
   import { Dialog, Icon, IconButton, NoteMark, nextIndex, type NavKey } from "../../ui";
   import { isModK } from "./keys";
+  import Keys from "./Keys.svelte";
   import {
     MAX_TASKS,
     commandSnapshot,
@@ -170,7 +171,7 @@
   }
 </script>
 
-<Dialog labelledby="{uid}-label" size="sm" placement="top" padding="none" sheet dataAttrs={{ "data-overlay": "palette" }} {onclose}>
+<Dialog labelledby="{uid}-label" size="md" placement="top" padding="none" sheet dataAttrs={{ "data-overlay": "palette" }} {onclose}>
   <!-- svelte-ignore a11y_no_static_element_interactions -->
   <div class="palette" {onkeydown}>
     <span id="{uid}-label" class="sr-only">Command palette</span>
@@ -239,7 +240,7 @@
               >
               {#if row.kind === "task" && row.backlog}<span class="backlog">Backlog</span>{/if}
               {#if row.context && !(groupedCommand && row.kind === "command")}<span class="context" class:cmd={row.kind === "command"}>{row.context}</span>{/if}
-              {#if row.kind === "command" && row.hint}<span class="hint">{#each row.hint.split(" ") as k, ki (ki)}<kbd class="key">{k}</kbd>{/each}</span>{/if}
+              {#if row.kind === "command" && row.hint}<span class="hint"><Keys keys={row.hint} /></span>{/if}
             </div>
           {/each}
         </div>
@@ -248,8 +249,8 @@
       {/each}
     </div>
     <div class="footer">
-      <span class="tips" aria-hidden="true"><kbd class="key">↑↓</kbd> Navigate <kbd class="key">↵</kbd> Select</span>
-      <button type="button" class="link" onclick={onshortcuts}>Keyboard shortcuts <kbd class="key">?</kbd></button>
+      <span class="tips" aria-hidden="true"><Keys keys="↑↓" /> Navigate <Keys keys="↵" /> Select</span>
+      <button type="button" class="link" onclick={onshortcuts}>Keyboard shortcuts <Keys keys="?" /></button>
     </div>
   </div>
 </Dialog>
@@ -423,26 +424,8 @@
     text-transform: uppercase;
   }
   .hint {
-    display: inline-flex;
     flex: none;
-    align-items: center;
-    gap: 0.25rem;
     margin-left: auto;
-  }
-  .key {
-    display: inline-flex;
-    align-items: center;
-    justify-content: center;
-    min-width: 1.25rem;
-    height: 1.25rem;
-    padding: 0 0.3125rem;
-    border-radius: min(var(--radius-sm), 0.3125rem);
-    background: color-mix(in oklch, var(--foreground) 7%, transparent);
-    box-shadow: inset 0 0 0 1px color-mix(in oklch, var(--foreground) 9%, transparent);
-    color: var(--muted-foreground);
-    font-family: var(--font-mono);
-    font-size: var(--text-11);
-    line-height: 1;
   }
   /* On the --accent surface of the active row, --muted-foreground is 4.47:1 (light): use the first Loam token that passes. */
   .row.active .backlog,
@@ -452,10 +435,6 @@
   }
   .row.active .context {
     color: color-mix(in oklch, var(--secondary-foreground) 70%, transparent);
-  }
-  .row.active .key {
-    background: color-mix(in oklch, var(--foreground) 10%, transparent);
-    color: var(--secondary-foreground);
   }
   .empty {
     padding: var(--space-4) var(--space-3);
@@ -475,11 +454,11 @@
     display: inline-flex;
     align-items: center;
     gap: 0.375rem;
-    color: color-mix(in oklch, var(--muted-foreground) 72%, transparent);
-    font-size: var(--text-11);
+    color: var(--muted-foreground);
+    font-size: var(--text-12);
   }
-  .tips .key + .key {
-    margin-left: 0.25rem;
+  .tips > :global(.keys + .keys) {
+    margin-left: var(--space-2);
   }
   @media (max-width: 480px) {
     .tips {

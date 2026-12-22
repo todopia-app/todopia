@@ -21,6 +21,7 @@ import {
 import type { DragItem, DragMember } from "../../model/drop";
 import { createGesture, TOUCH_HOLD_MS, type GestureOutput } from "../../model/gesture";
 import { clampHeaderLanes } from "../../model/calendar-view";
+import type { TaskCover } from "../../core/pb/todopia/sync/v1/entities_pb";
 import { hueOf, type Hue } from "../../model/list";
 import { currentOccurrence, isOccurrence, occurrenceTask, seriesOf, type Series } from "../../model/repeat";
 import { sameSchedule, scheduleOf, wallOf, type Schedule } from "../../model/schedule";
@@ -139,9 +140,12 @@ export interface GhostState {
   hue: Hue;
   /** The task's priority tone (the checkbox's border, as the card's), none for a create or no priority. */
   tone?: PriorityTone;
+  /** The task's cover and whether it is a series, drawn as its card draws them. */
+  cover?: TaskCover;
+  repeats?: boolean;
   /** The task's title ("" for a create). */
   title: string;
-  /** The ribbon's geometry this frame: the moving ghost is placed by `transform` in px from it (ruling R4), a minute's y on the axis shown. */
+  /** The ribbon's geometry this frame (the same object while nothing in it changed, so the ghost glides only within one): the moving ghost is placed by `transform` in px from it (ruling R4), a minute's y on the axis shown. */
   geo: { origin: number; colW: number; pxPerMin: number; axis: TimeAxis };
   /** A sidebar set's size over the drop zone (≥ 2: the ghost's badge), else undefined. */
   count?: number;
@@ -188,12 +192,6 @@ export interface GestureController {
   readonly sourceId: string | undefined;
   /** The lifted item's key (touch, §5.3): its card or bar is raised with handles, and a new touch on it drags without a hold. */
   readonly lifted: string | undefined;
-  /**
-   * The item key of the card or bar a drop just moved, for `SETTLE_MS` (UX polish 2026-11-19): it
-   * settles into its new place. Only when the drop's command ran and the item keeps its key (not a
-   * series' occurrence: moving one makes a copy); a new press clears it.
-   */
-  readonly settled: string | undefined;
   /** The rubber band while it draws (multi-selection §6.2): its box in px of the scroller's box and the item keys under it. */
   readonly band: BandView | undefined;
   /** A group drag's ghosts (multi-selection §6.1): the visible members' boxes and the offset that moves them, or undefined. */
@@ -321,7 +319,7 @@ interface TaskSession extends SessionBase {
   task: Task | undefined;
   snap: boolean;
   copy?: boolean;
-  look: { hue: Hue; title: string; tone?: PriorityTone };
+  look: { hue: Hue; title: string; tone?: PriorityTone; cover?: TaskCover; repeats?: boolean };
   /** The last allowed proposal (what the ghost draws). */
   shown: Shown | undefined;
   allowed: boolean;
@@ -376,8 +374,6 @@ interface GroupDrag {
 /** The floating row copy's width (px): a sidebar row's, about. */
 const FLOAT_W = 280;
 
-/** How long a dropped card or bar is `settled` (its animation is shorter; reduced motion has none), ms. */
-const SETTLE_MS = 250;
 
 /**
  * A drag of the header's bottom border (M3b §5.6, ruling P1): controller-local, not a `Press`.
@@ -499,22 +495,10 @@ export function createGestures(o: GestureOptions): GestureController & { attach(
   let sourceId = $state<string | undefined>(undefined);
   /** The collapsed piece a gesture's pointer rests on while its hold counts (`watchNight` / `stopHold`). */
   let nightHold = $state<number | undefined>(undefined);
-  let settledKey = $state<string | undefined>(undefined);
-  let settleTimer: ReturnType<typeof setTimeout> | undefined;
-  /** After a change drop: the item it moved settles, if the command ran and the item keeps its key. */
-  const settleDrop = (s: TaskSession, ran: boolean) => {
-    if (!ran) return;
-    const it = s.item;
-    const key = it ? (it.occ === undefined && !it.virtual ? it.key : undefined) : s.press.kind === "sidebar" ? s.press.id : undefined;
-    if (key === undefined) return;
-    settledKey = key;
-    clearTimeout(settleTimer);
-    settleTimer = setTimeout(() => (settledKey = undefined), SETTLE_MS);
-  };
-  /** Runs a change drop's command; true if it ran, or is on its way (a detach that links a tag awaits UUIDv5's lazy chunk and returns a promise). */
-  const runChange = (s: TaskSession, out: Extract<Shown, { kind: "change" }>): boolean => {
-    const r = out.place !== undefined ? o.commands.run("task.headerMove", headerMoveArgs(s, out, out.place)) : o.commands.run("task.setSchedule", scheduleArgs(s, out));
-    return r !== "unavailable" && r !== "paywall";
+  /** Runs a change drop's command. */
+  const runChange = (s: TaskSession, out: Extract<Shown, { kind: "change" }>): void => {
+    if (out.place !== undefined) o.commands.run("task.headerMove", headerMoveArgs(s, out, out.place));
+    else o.commands.run("task.setSchedule", scheduleArgs(s, out));
   };
   let copying = $state(false);
   let draftMoving = $state(false);
@@ -826,14 +810,17 @@ export function createGestures(o: GestureOptions): GestureController & { attach(
     }
     if (!s.shown) return;
     const was = ghost?.geo;
-    if (!changed && was && was.origin === g.origin && was.colW === g.colW && was.pxPerMin === g.pxPerMin && was.axis === g.axis) return;
+    const still = was !== undefined && was.origin === g.origin && was.colW === g.colW && was.pxPerMin === g.pxPerMin && was.axis === g.axis;
+    if (!changed && still) return;
     ghost = {
       proposal: s.shown,
       allowed: s.allowed,
       hue: s.look.hue,
       tone: s.look.tone,
+      cover: s.look.cover,
+      repeats: s.look.repeats,
       title: s.look.title,
-      geo: { origin: g.origin, colW: g.colW, pxPerMin: g.pxPerMin, axis: g.axis },
+      geo: still ? was : { origin: g.origin, colW: g.colW, pxPerMin: g.pxPerMin, axis: g.axis },
       count: s.count !== undefined && s.count > 1 ? s.count : undefined,
       copy,
     };
@@ -1039,7 +1026,7 @@ export function createGestures(o: GestureOptions): GestureController & { attach(
     if (s.copy && moved) o.commands.run("task.duplicate", { items: [...moved.items, ...moved.rest], to: { kind: "calendar" } });
     else if (s.copy && out.kind === "change") o.commands.run("task.duplicate", { items: [scheduleArgs(s, out)], to: { kind: "calendar", header: out.place } });
     else if (moved) o.commands.run("task.setSchedule", { items: moved.items, session: moved.session, skipped: moved.skipped });
-    else if (out.kind === "change") settleDrop(s, runChange(s, out));
+    else if (out.kind === "change") runChange(s, out);
     else if (out.kind === "draft" && s.kind === "task" && s.press.kind === "draft") api.ondraftmove?.(out.schedule);
     else if (out.kind === "draft") api.ondraft?.(out.schedule);
   };
@@ -1344,7 +1331,6 @@ export function createGestures(o: GestureOptions): GestureController & { attach(
 
   const press = (scroller: HTMLElement, e: PointerEvent) => {
     if (disposed || session || banding || !e.isPrimary || e.button !== 0) return;
-    settledKey = undefined;
     const r = o.ribbon();
     const target = e.target instanceof Element ? e.target : null;
     if (!r || !target) return;
@@ -1628,7 +1614,7 @@ export function createGestures(o: GestureOptions): GestureController & { attach(
       if (copy && moved?.items.length) o.commands.run("task.duplicate", { ...moved, to: { kind: "calendar" } });
       else if (copy && out.kind === "change") o.commands.run("task.duplicate", { items: [scheduleArgs(s, out)], to: { kind: "calendar", header: out.place } });
       else if (moved?.items.length) o.commands.run("task.setSchedule", moved);
-      else if (out.kind === "change") settleDrop(s, runChange(s, out));
+      else if (out.kind === "change") runChange(s, out);
     },
   };
 
@@ -1652,9 +1638,6 @@ export function createGestures(o: GestureOptions): GestureController & { attach(
     },
     get lifted() {
       return liftedId;
-    },
-    get settled() {
-      return settledKey;
     },
     get band() {
       return band;
@@ -1683,7 +1666,6 @@ export function createGestures(o: GestureOptions): GestureController & { attach(
     cancel,
     lower,
     dispose() {
-      clearTimeout(settleTimer);
       cancel();
       leaveZone();
       disarmRelease();

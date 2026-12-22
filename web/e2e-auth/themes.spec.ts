@@ -1,5 +1,5 @@
 import { expect, test, type Page } from "@playwright/test";
-import { accountMenu, modKey, signedInPage } from "./session";
+import { accountMenu, modKey, onDevice, signedInPage } from "./session";
 
 // Themes (themes spec): the theme window in the top bar, its try-on and Esc, Match system following the OS
 // live, `⌘K`, and the boot: a chosen theme is on `<html>` before the app's first render, with no other theme
@@ -8,28 +8,6 @@ import { accountMenu, modKey, signedInPage } from "./session";
 
 const theme = (page: Page) => page.evaluate(() => document.documentElement.dataset.theme);
 const tile = (page: Page, title: string) => page.getByRole("button", { name: title, exact: true });
-
-/** Whether this device's stored settings row (IndexedDB `todopia`, store `entities`) carries `text` (a theme id). */
-function storedSettingsHas(page: Page, text: string): Promise<boolean> {
-  return page.evaluate(
-    (t) =>
-      new Promise<boolean>((resolve) => {
-        const open = indexedDB.open("todopia");
-        open.onerror = () => resolve(false);
-        open.onsuccess = () => {
-          const db = open.result;
-          const all = db.transaction("entities").objectStore("entities").getAll();
-          all.onerror = () => resolve(false);
-          all.onsuccess = () => {
-            const rows = all.result as { kind: string; data: Uint8Array | null }[];
-            db.close();
-            resolve(rows.some((r) => r.kind === "user_settings" && r.data !== null && new TextDecoder().decode(r.data).includes(t)));
-          };
-        };
-      }),
-    text,
-  );
-}
 
 async function openWindow(page: Page): Promise<void> {
   await accountMenu(page, "Theme");
@@ -46,7 +24,7 @@ test("a Single theme chosen in the window is on <html> before the app's first re
   // The choice is durable on this device before the reload: a reload right after the server's ack can start from
   // the stored row before it (the sync engine's local write lags), which is not the boot under test.
   await expect(page.locator("[data-sync]")).toHaveAttribute("data-pending", "0");
-  await expect.poll(() => storedSettingsHas(page, "dark"), { timeout: 10_000 }).toBe(true);
+  await expect.poll(() => onDevice(page, "user_settings", "dark"), { timeout: 10_000 }).toBe(true);
 
   // Every value `data-theme` takes during the reload, and its value when #app first gets a child. The init script
   // runs before <html> exists, so one observer watches the whole document and reads <html> when something changes.
@@ -134,7 +112,7 @@ test("Paper chosen in the window loads its sheet (ivory page, Literata, square c
   expect(await look(page)).toEqual({ paperPage: true, font: expect.stringContaining("Literata Variable"), control: "4px" });
   await expect.poll(() => page.evaluate(async () => (await document.fonts.load('15px "Literata Variable"', "Ab Жж")).length)).toBeGreaterThan(0);
   await expect(page.locator("[data-sync]")).toHaveAttribute("data-pending", "0");
-  await expect.poll(() => storedSettingsHas(page, "paper"), { timeout: 10_000 }).toBe(true);
+  await expect.poll(() => onDevice(page, "user_settings", "paper"), { timeout: 10_000 }).toBe(true);
 
   // At the app's first render the sheet is already applied (the boot awaits it): no frame of the default look.
   await page.addInitScript(() => {

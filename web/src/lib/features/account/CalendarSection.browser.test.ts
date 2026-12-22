@@ -106,6 +106,18 @@ describe("CalendarSection", () => {
     expect(s.engine.settings.get("s1")!.dayProgressTodayOnly).toBe(true); // the synced choice is kept
   });
 
+  it("Calendar scroll: Free and Whole days run calendar.toggleFreeScroll, the current choice nothing", async () => {
+    const s = await setup(true);
+    const free = s.screen.getByRole("radio", { name: "Free" });
+    const days = s.screen.getByRole("radio", { name: "Whole days" });
+    await expect.element(days).toHaveAttribute("aria-checked", "true");
+    await userEvent.click(days);
+    expect(s.run).not.toHaveBeenCalled();
+    await userEvent.click(free);
+    expect(s.run).toHaveBeenLastCalledWith("calendar.toggleFreeScroll");
+    expect(s.calendar.freeScroll).toBe(true);
+  });
+
   it("Day progress hidden on this device shows Off; Every day shows it again", async () => {
     const s = await setup(true, false);
     await expect.element(s.screen.getByRole("radio", { name: "Off" })).toHaveAttribute("aria-checked", "true");

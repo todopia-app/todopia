@@ -89,6 +89,11 @@
     if ((p === "off") === calendar.dayProgress) commands.run("calendar.toggleDayProgress");
     if (p !== "off") commands.run("calendar.dayProgressDays", { todayOnly: p === "today" });
   }
+  // How a sideways scroll ends, on this device (owner 2026-12-22).
+  const SCROLL: { value: "days" | "free"; label: string }[] = [
+    { value: "days", label: "Whole days" },
+    { value: "free", label: "Free" },
+  ];
   // Hide night hours (spec 2026-11-30): the switch and the range's two time fields in 15-minute steps. Both ends go
   // together (`calendar.nightHours`); a range that breaks the rule shows its message on the edited field and saves nothing.
   const night = $derived(resolved.night);
@@ -194,11 +199,19 @@
     <Row label="Day progress" hint="The ring by each date. Off is for this device.">
       <Segmented label="Day progress" value={progress} options={PROGRESS} onselect={setProgress} />
     </Row>
+    <Row label="Calendar scroll" hint="Where a sideways swipe stops. For this device.">
+      <Segmented
+        label="Calendar scroll"
+        value={calendar.freeScroll ? "free" : "days"}
+        options={SCROLL}
+        onselect={(s) => (s === "free") !== calendar.freeScroll && commands.run("calendar.toggleFreeScroll")}
+      />
+    </Row>
     <Row label="Motto" hint="Your own line of text in the top bar." stack>
       {#snippet children({ labelId, hintId })}
         <TextInput
           bind:value={draft}
-          placeholder="Write your motto…"
+          placeholder="Keep in mind…"
           attrs={{
             "aria-labelledby": labelId,
             "aria-describedby": hintId,

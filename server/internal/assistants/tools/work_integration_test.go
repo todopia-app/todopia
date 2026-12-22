@@ -13,7 +13,7 @@ import (
 	"todopia/server/internal/platform/db/dbtest"
 )
 
-// What get_agenda reads over a heavy workspace, counted (ADR 0089; its time is a target, foundation spec §12.1): 10 000 tasks in
+// What get_agenda reads over a heavy workspace, counted (ADR 0090; its time is a target, foundation spec §12.1): 10 000 tasks in
 // ten lists over two years around today — a fifth undated, a tenth undated subtasks, a tenth done, the dated ones
 // all-day or timed (4 : 3), a third of the all-day ones two days long — and 40 open repeating series (20 daily, 20
 // weekly).

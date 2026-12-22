@@ -42,7 +42,6 @@
     setKeys,
     hour12,
     sourceId,
-    settledId,
     sources,
     liftedId,
     thumbnails = false,
@@ -64,8 +63,6 @@
     hour12: boolean;
     /** The item key of the bar that is the current gesture's source, dimmed in place. */
     sourceId: string | undefined;
-    /** The item key of the bar a drop just moved (UX polish 2026-11-19): it settles into place. */
-    settledId: string | undefined;
     /** The item keys of a group drag's members (multi-selection §6.1): each such bar is dimmed as a source too. */
     sources: ReadonlySet<string>;
     /** The lifted item's key (touch): its bar is raised, with handles. */
@@ -182,7 +179,6 @@
       class:cut-start={item.from < header.range.from}
       class:cut-end={item.to > header.range.to}
       class:source={item.id === sourceId || sources.has(item.id)}
-      class:settled={item.id === settledId}
       class:lifted={item.id === liftedId}
       class:selected={item.id === selectedKey}
       class:in-set={setKeys.has(item.id)}
@@ -441,16 +437,18 @@
     text-overflow: ellipsis;
   }
   /* A covered bar (spec §4, A2, A5, A6, A8): the stored colour, the photo at its focal point, a uniform
-     scrim (one text line, so no gradient) and the theme's dim; the edge stays (a cut bar's square cut too). */
-  .cover {
+     scrim (one text line, so no gradient) and the theme's dim; the edge stays (a cut bar's square cut too).
+     The gesture's ghost of the bar takes the same look. */
+  .cover,
+  :global(.ghost.bar.cover) {
     --cover-scrim: linear-gradient(color-mix(in srgb, transparent calc(var(--cover-lit) * 100%), rgb(0 0 0 / 0.56)), color-mix(in srgb, transparent calc(var(--cover-lit) * 100%), rgb(0 0 0 / 0.56)));
     /* A clear cover (Neon): `--cover-lit: 1` drops the dark scrim, and the optional `--cover-*` inks (text, its shadow,
        box, ring) and `--cover-vignette` (a soft shade behind the text) put white text on a clear photo; unset, the dark scrim and the photo's light ink. */
     --input: var(--cover-input, rgb(0 0 0 / 0.14));
-    --tone: var(--cover-tone, rgb(255 255 255 / 0.56));
-    --tone-hover: var(--cover-tone, rgb(255 255 255 / 0.88));
+    --tone: var(--cover-tone, rgb(255 255 255 / 0.34));
+    --tone-hover: var(--cover-tone, rgb(255 255 255 / 0.75));
     /* A won't-do box's ✕ and border: the photo's light ink, not the theme's muted grey on the scrim (Won't do 2026-11-22). */
-    --cross-ink: var(--tone);
+    --cross-ink: var(--cover-tone, rgb(255 255 255 / 0.56));
     --primary: var(--cover-primary, #fff);
     --primary-foreground: var(--cover-primary-foreground, oklch(0.235 0.004 75));
     background:
@@ -462,19 +460,21 @@
     color: var(--cover-text, #fff);
     text-shadow: var(--cover-text-shadow, 0 1px 2px rgb(0 0 0 / 0.35));
   }
-  .cover .time {
+  .cover .time,
+  :global(.ghost.bar.cover .time) {
     color: var(--cover-time, rgb(255 255 255 / 0.86));
   }
   @media (hover: hover) and (pointer: fine) {
     .bar.cover:hover {
-      --tone: var(--cover-tone, rgb(255 255 255 / 0.82));
+      --tone: var(--cover-tone, rgb(255 255 255 / 0.5));
     }
   }
   :global(html[data-input="keyboard"]) .cover.selected:not(.in-set) > .open {
     box-shadow: inset 0 0 0 3.5px var(--cover-ring, rgb(255 255 255 / 0.95));
   }
   @media (prefers-contrast: more) {
-    .cover {
+    .cover,
+    :global(.ghost.bar.cover) {
       --cover-scrim: linear-gradient(color-mix(in srgb, transparent calc(var(--cover-lit) * 100%), rgb(0 0 0 / 0.7)), color-mix(in srgb, transparent calc(var(--cover-lit) * 100%), rgb(0 0 0 / 0.7)));
     }
   }
@@ -509,7 +509,7 @@
   }
   /* Press (UX polish 2026-11-19; a micro-sink since 2026-11-21, owner): a pressed bar sinks in at most 1 px a side
      (`press.ts` measures it on the press into `--sink-x` / `--sink-y`; none on its checkbox) and eases back on
-     release, no overshoot. Once a drag starts it eases back (`.source`) as its ghost lifts: an open editor anchored
+     release, no overshoot. Once a drag starts it eases back (`.source`) as its ghost shows: an open editor anchored
      to it must not follow a pressed-in box. `scale` composes outside any `translate`, so the place never moves.
      Reduced motion: none. */
   @media (prefers-reduced-motion: no-preference) {
@@ -521,21 +521,8 @@
       transition: scale 70ms var(--ease-out);
     }
   }
-  /* A drop's settle (UX polish 2026-11-19): the moved one lands with a shadow and a soft ring of its
-     list's ink that fade at once. No scale: its box (and its resize / stretch zones) must stay where
-     they are, so a quick second drag grabs what it points at. */
-  @media (prefers-reduced-motion: no-preference) {
-    .settled {
-      animation: settle 170ms var(--ease-out);
-    }
-  }
-  @keyframes settle {
-    from {
-      box-shadow: var(--shadow-md);
-    }
-  }
   .source {
-    opacity: 0.4;
+    opacity: 0.28;
   }
   /* Making room for a drop (ADR 0021): the group's bars below the place slide down (or up into the
      moved bar's old lane) by an inline `translate` (only on the bars that move, so an idle header

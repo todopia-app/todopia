@@ -65,6 +65,7 @@ function setup(
     locks?: AccountOptions["locks"];
     /** Whether the tab is hidden, for the upgrade notice (default: visible). */
     hidden?: () => boolean;
+    firstFrame?: AccountOptions["firstFrame"];
   } = {},
 ) {
   const calls: string[] = [];
@@ -102,7 +103,7 @@ function setup(
   });
   const locks = "locks" in o ? o.locks : null;
   const reload = vi.fn();
-  const account = createAccount({ auth, storage, wipe, newEngine, storageEvents: o.events, locks, reload, hidden: o.hidden ?? (() => false) });
+  const account = createAccount({ auth, storage, wipe, newEngine, storageEvents: o.events, locks, reload, hidden: o.hidden ?? (() => false), firstFrame: o.firstFrame });
   return { account, auth, storage, wipe, newEngine, engines, calls, reload };
 }
 
@@ -201,6 +202,19 @@ describe("start()", () => {
     await t.account.start();
     expect(t.account.status).toBe("signedOut");
     expect(t.engines).toHaveLength(0);
+  });
+
+  it("the refresh waits for the app's first frame, which gets the started engine", async () => {
+    const frame = deferred<void>();
+    const firstFrame = vi.fn<NonNullable<AccountOptions["firstFrame"]>>(() => frame.promise);
+    const t = setup({ cached: CACHED_A, firstFrame });
+    const started = t.account.start();
+    expect(firstFrame).toHaveBeenCalledExactlyOnceWith(t.account.engine);
+    await new Promise((resolve) => setTimeout(resolve, 5));
+    expect(t.auth.me).not.toHaveBeenCalled();
+    frame.resolve();
+    await started;
+    expect(t.auth.me).toHaveBeenCalledOnce();
   });
 
   it("a sign-out before the deferred refresh runs cancels it", async () => {

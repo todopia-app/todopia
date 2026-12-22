@@ -47,6 +47,7 @@ export function createCalendarView(narrow: boolean, storage?: Storage | null): C
   let headerExpanded = $state(initial.headerExpanded);
   let headerLanes = $state(initial.headerLanes);
   let dayProgress = $state(initial.dayProgress);
+  let freeScroll = $state(initial.freeScroll);
   // The expanded night: never saved, closed on every start (night spec 2026-11-30).
   let nightOpen = $state(false);
   // The mounted calendar; it accumulates quick period jumps itself (R8).
@@ -54,7 +55,7 @@ export function createCalendarView(narrow: boolean, storage?: Storage | null): C
 
   function save() {
     try {
-      store?.setItem(CALENDAR_VIEW_KEY, serializeCalendarView({ view, days, pxPerMin, headerExpanded, headerLanes, dayProgress }));
+      store?.setItem(CALENDAR_VIEW_KEY, serializeCalendarView({ view, days, pxPerMin, headerExpanded, headerLanes, dayProgress, freeScroll }));
     } catch {
       // Quota or blocked: the view still works for this page load.
     }
@@ -123,6 +124,13 @@ export function createCalendarView(narrow: boolean, storage?: Storage | null): C
     },
     toggleDayProgress() {
       dayProgress = !dayProgress;
+      save();
+    },
+    get freeScroll() {
+      return freeScroll;
+    },
+    toggleFreeScroll() {
+      freeScroll = !freeScroll;
       save();
     },
     setHeaderLanes(n) {
