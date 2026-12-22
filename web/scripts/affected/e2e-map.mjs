@@ -20,7 +20,7 @@ export const E2E_MAP = {
   "web/src/sw": [...open("pwa"), ...auth("reminders")],
   "web/src/lib/features/account": [...auth("account", "import", "themes", "calendar-settings"), ...ACCOUNT],
   "web/src/lib/features/assistants": auth("assistants"),
-  "web/src/lib/features/auth": [...ACCOUNT, ...open("surf", "surf-game", "smoke")],
+  "web/src/lib/features/auth": [...open("sign-in"), ...ACCOUNT, ...open("surf", "surf-game", "smoke")],
   "web/src/lib/features/billing": auth("billing"),
   "web/src/lib/features/calendar": [...CALENDAR, ...auth("calendars", "calendar-links", "work")],
   "web/src/lib/features/goals": auth("goals"),
