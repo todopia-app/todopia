@@ -34,7 +34,7 @@ jobs:
         env:
           TP_CHECK_ONLY: go-lint,go-test,go-cover-imports
         run: TMPDIR="$RUNNER_TEMP" scripts/check.sh
-      - if: failure()
+      - if: always() # the logs, and every test's time (scripts/test-times.mjs)
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: logs-go
@@ -57,7 +57,7 @@ jobs:
         env:
           TP_CHECK_ONLY: web-check,web-lint,web-unit,web-build,test-caddy
         run: TMPDIR="$RUNNER_TEMP" scripts/check.sh
-      - if: failure()
+      - if: always() # the logs, and every test's time (scripts/test-times.mjs)
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: logs-web
@@ -83,7 +83,7 @@ jobs:
           TP_CHECK_ONLY: go-bins,web-cover-imports,web-browser,web-sync
           TP_TEST_NO_WEBKIT: "1"
         run: TMPDIR="$RUNNER_TEMP" scripts/check.sh
-      - if: failure()
+      - if: always() # the logs, and every test's time (scripts/test-times.mjs)
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: logs-browser
@@ -117,7 +117,7 @@ jobs:
           TP_TEST_NO_WEBKIT: "1"
           TP_E2E_SHARD: ${{ matrix.shard }}/3
         run: TMPDIR="$RUNNER_TEMP" scripts/check.sh
-      - if: failure()
+      - if: always() # the logs, and every test's time (scripts/test-times.mjs)
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: logs-e2e-${{ matrix.shard }}
@@ -165,7 +165,7 @@ jobs:
           PROTO_BASE: tp-proto-base
           SHELLCHECK_DOCKER: "1" # the Makefile's pinned shellcheck image, not the runner's version
         run: TMPDIR="$RUNNER_TEMP" scripts/check.sh
-      - if: failure()
+      - if: always() # the logs, and every test's time (scripts/test-times.mjs)
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: logs-repo
