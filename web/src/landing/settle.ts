@@ -70,6 +70,7 @@ export function settleOn(place: () => { top: number; bottom: number }, off: () =
     y = window.scrollY;
   };
   const start = () => {
+    if (window.scrollY !== y) return; // the page went on and its scroll is not heard yet (a busy moment): no rest here
     const { top, bottom } = place();
     const way = touching || off() ? 0 : wayTo(dir, top, bottom, window.innerHeight);
     fastest = 0;

@@ -996,6 +996,23 @@ test("a page that moves on by another hand while it settles (the scrollbar) is n
   expect(await y()).toBe(trust);
 });
 
+test("a jump away whose scroll is not heard yet is no rest at the demo: the page stays where it went", async ({ page }) => {
+  await page.addInitScript(() => {
+    if (window === top) window.addEventListener("scroll", (e) => (window as unknown as { late?: true }).late && e.stopImmediatePropagation(), { capture: true });
+  });
+  await page.clock.install();
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await page.goto("/");
+  await page.locator("#trust").evaluate((el) => el.scrollIntoView({ block: "center", behavior: "instant" }));
+  await page.clock.runFor(32); // heard: the scroll went down
+  await page.evaluate(() => {
+    (window as unknown as { late?: true }).late = true; // a busy machine runs the timer before the frame that brings the event
+    window.scrollTo({ top: 0, behavior: "instant" });
+  });
+  await page.clock.runFor(2000);
+  expect(await page.evaluate(() => window.scrollY)).toBe(0);
+});
+
 // Owner 2026-12-20: a playing demo looks like a video, so it says it is none, on its edge and at the visitor's pointer.
 test("a playing demo says it can be tried until it is the visitor's; a picked tab says it again", async ({ page }) => {
   await page.setViewportSize({ width: 1440, height: 900 });
