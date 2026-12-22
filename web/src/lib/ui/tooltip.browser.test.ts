@@ -31,6 +31,8 @@ const out = (el: Element, to?: Element) => el.dispatchEvent(new PointerEvent("po
 
 beforeEach(() => {
   vi.useFakeTimers({ toFake: ["setTimeout", "clearTimeout", "setInterval", "clearInterval", "performance"], shouldAdvanceTime: true });
+  // The browser's own pointer rests where the file before left it: over a button here it would show that one's tooltip.
+  document.body.style.pointerEvents = "none";
   document.documentElement.setAttribute("data-input", "pointer");
   uninstall = installTooltips((k) => k.toUpperCase());
   a = button("Settings", "g s");
@@ -42,6 +44,7 @@ afterEach(() => {
   vi.useRealTimers();
   a.remove();
   b.remove();
+  document.body.style.pointerEvents = "";
   document.documentElement.removeAttribute("data-input");
 });
 

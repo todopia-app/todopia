@@ -15,7 +15,10 @@ export interface Work {
   writes: number;
 }
 
-type Counters = { elements: number; touched: number; writes: number; observer: MutationObserver };
+/** What changed in the page during a count, most frequent first: a count over its ceiling prints it. */
+const changes = new WeakMap<Partial<Work>, string[]>();
+
+type Counters = { changed: Map<string, number>; elements: number; touched: number; writes: number; observer: MutationObserver };
 type Win = Window & { __work?: Counters };
 
 /** A frame has been drawn, and what the change left for the next ones too. */
@@ -37,12 +40,17 @@ export async function countWork(page: Page, run: () => Promise<unknown>): Promis
       }
     }
     const size = (n: Node) => (n instanceof Element ? 1 + n.getElementsByTagName("*").length : 0);
+    const name = (n: Node | null | undefined) => (n instanceof Element ? `${n.localName}.${[...n.classList].filter((c) => !c.startsWith("svelte-")).join(".")}` : String(n?.nodeName));
     const counters: Counters = {
+      changed: new Map(),
       elements: 0,
       touched: 0,
       writes: 0,
       observer: new MutationObserver((records) => {
         for (const r of records) {
+          const [added, removed] = [r.addedNodes[0], r.removedNodes[0]];
+          const what = `${name(r.target)} ${r.type === "childList" ? `${added ? `+${name(added)}` : ""}${removed ? `-${name(removed)}` : ""}` : (r.attributeName ?? "text")}`;
+          counters.changed.set(what, (counters.changed.get(what) ?? 0) + 1);
           for (const n of [...r.addedNodes, ...r.removedNodes]) counters.elements += size(n);
           const at = r.target instanceof Element ? r.target : r.target.parentElement;
           if (r.type !== "childList" && at?.closest(".card, .ribbon .bar, [data-task-id]")) counters.touched++;
@@ -74,13 +82,15 @@ export async function countWork(page: Page, run: () => Promise<unknown>): Promis
     if (e.name === "UpdateLayoutTree") restyled += e.args.elementCount ?? 0;
     if (e.name === "Layout") laidOut += e.args.beginData?.dirtyObjects ?? 0;
   }
-  const seen = await page.evaluate(() => {
+  const { changed, ...seen } = await page.evaluate(() => {
     const w = (window as Win).__work;
     w?.observer.disconnect();
-    return { elements: w?.elements ?? 0, touched: w?.touched ?? 0, writes: w?.writes ?? 0 }; // `run` reloaded the page: only the trace saw it
-
+    const changed = [...(w?.changed ?? [])].sort((a, b) => b[1] - a[1]).map(([what, n]) => `${n} × ${what}`);
+    return { changed, elements: w?.elements ?? 0, touched: w?.touched ?? 0, writes: w?.writes ?? 0 }; // `run` reloaded the page: only the trace saw it
   });
-  return { restyled, laidOut, ...seen };
+  const work = { restyled, laidOut, ...seen };
+  changes.set(work, changed);
+  return work;
 }
 
 /** How far under its ceiling a count may be before the ceiling should come down. */
@@ -93,7 +103,7 @@ export function expectWithin(name: string, work: Partial<Work>): void {
   expect(ceiling, `"${name}" has no ceiling in perf/ceilings.json; it cost ${JSON.stringify(work)}`).toBeDefined();
   for (const [what, most] of Object.entries(ceiling!) as [keyof Work, number][]) {
     const n = work[what]!;
-    expect.soft(n, `${name}: ${what}`).toBeLessThanOrEqual(most);
+    expect.soft(n, `${name}: ${what}; what changed in the page:\n  ${(changes.get(work) ?? []).slice(0, 20).join("\n  ")}\n`).toBeLessThanOrEqual(most);
     if (most > 50 && n < most * SLACK) console.info(`${name}: ${what} is ${n}, well under its ceiling of ${most}: lower it in perf/ceilings.json`);
   }
 }

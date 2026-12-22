@@ -119,7 +119,8 @@ test("an all-day bar stretches; a card moved into the header turns all-day, a ba
   const date = (iso: string) => calendar(page).locator(`.date-cell[data-date="${iso}"]`);
   /** A bar's first and last day, from where it sits under the date row. */
   const span = async (p: Page, title: string) => {
-    const b = await box(bar(p, title));
+    const b = await bar(p, title).boundingBox();
+    if (!b) return []; // drawn anew at this moment: asked again
     const cells = await calendar(p).locator(".date-cell[data-date]").evaluateAll((els) =>
       els.map((e) => ({ date: (e as HTMLElement).dataset.date!, ...e.getBoundingClientRect().toJSON() })),
     );

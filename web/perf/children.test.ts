@@ -1,16 +1,11 @@
+import { spawnSync } from "node:child_process";
 import { describe, expect, it } from "vitest";
 import { children } from "./children.mjs";
 
 /** A shell that starts a child of its own, says both pids and waits: both must be gone after a stop. */
 const nested = (trap = "") => ["-c", `${trap} sleep 60 & echo $$ $!; wait`];
-const alive = (pid: number) => {
-  try {
-    process.kill(pid, 0);
-    return true;
-  } catch {
-    return false; // ESRCH: no such process
-  }
-};
+/** Not a zombie either: a program that has ended stays in the process table until its parent has asked how. */
+const alive = (pid: number) => /^[^ZE]+$/.test(spawnSync("ps", ["-o", "stat=", "-p", String(pid)], { encoding: "utf8" }).stdout.trim());
 const cwd = process.cwd();
 
 describe("children", () => {
