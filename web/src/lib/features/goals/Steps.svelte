@@ -212,7 +212,7 @@
   <div class="cols" class:two={steps.done.length > 0}>
     <div class="todo">
       <div class="title"><h2 id="goal-steps">Steps</h2>{#if steps.open.length > 0}<span class="count">{steps.open.length}</span>{/if}</div>
-      <div class="rows" bind:this={rowsEl}>
+      <div class="rows" class:copying={drag.copy} bind:this={rowsEl}>
         {#each steps.open as t (t.id)}
           <!-- svelte-ignore a11y_no_static_element_interactions -->
           <div
@@ -230,7 +230,7 @@
         {#if lineTop !== undefined}<div class="line" style:top="{lineTop}px" aria-hidden="true"></div>{/if}
       </div>
       {#if !drag.zoneGhost}
-        <DragGhost {drag} copy={drag.copy}>
+        <DragGhost {drag}>
           <div inert>
             {#if dragged}<TaskRow task={dragged} {commands} onopen={() => {}} />{/if}
           </div>
@@ -363,6 +363,9 @@
       grid-template-columns: minmax(0, 1fr);
       gap: 1.5rem;
     }
+  }
+  .rows.copying {
+    cursor: var(--cursor-copy);
   }
   .row.highlighted {
     background: color-mix(in oklab, var(--goal-ink) 12%, transparent);

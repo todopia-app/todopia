@@ -81,9 +81,14 @@ export function press(x: number, y: number, o: PointerEventInit = {}) {
 export const home = () => weekStartDay(today(), localeWeekStart());
 /** The gesture's ghost, at the place it glides to (a card slides there for 110 ms; a test asks where, not when). */
 export const ghostEl = () => {
-  const el = document.querySelector<HTMLElement>(".ribbon .ghost");
+  const el = document.querySelector<HTMLElement>(".ribbon .ghost:not([data-group-ghost] *)");
   for (const a of el?.getAnimations() ?? []) a.finish();
   return el;
+};
+/** A group drag's ghosts (`GroupGhost`), at rest, in the order of the cards they were made from. */
+export const groupGhosts = () => {
+  for (const w of document.querySelectorAll(".ribbon [data-group-ghost]")) for (const a of w.getAnimations({ subtree: true })) a.finish();
+  return [...document.querySelectorAll<HTMLElement>(".ribbon [data-group-ghost] .ghost")];
 };
 export const rect = (el: Element) => el.getBoundingClientRect();
 export const center = (el: Element) => {

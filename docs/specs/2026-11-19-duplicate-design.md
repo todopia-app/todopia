@@ -215,9 +215,10 @@ what the user sees. Elsewhere a click on `⋯`, the palette or a row blurs the f
 - `keydown` / `keyup` of `Alt` during a drag are `preventDefault`ed (Windows: a lone Alt release focuses the browser's
   menu). Known limit: a Linux window manager that takes Alt+drag for moving windows gets the gesture first; the command
   remains.
-- **Visuals while copying** [agent, D15]: the ghost shows a small **"+"** badge (with a set: "+3", the count badge
-  becoming the copy badge); the sources are **not** dimmed and stay in place (no make-room lift); the cursor is `copy`
-  on the drag's capturing scroller (the sidebar list already shows `grabbing` there).
+- **Visuals while copying** [agent, D15]: the cursor on the drag's capturing scroller is `--cursor-copy`, the theme's own arrow with
+  a small plus (the sidebar list already shows `grabbing` there); the sources are **not** dimmed and stay in place (no
+  make-room lift). The ghost has no badge of its own (owner 2026-12-22: it had a "+", with a set "+3", and the cursor was
+  the system's `copy`); a set dragged from the sidebar keeps its count.
 - **What can be copied where** [agent, D16]: wherever the move may drop, plus the item's **own place** (a copy may land
   where its original is: next to it, the same day and time, the same group) and plus a **repeating task off the calendar**
   (the move is refused because unscheduling would delete the rule; a copy has none). The tree rules still check the
@@ -227,7 +228,7 @@ what the user sees. Elsewhere a click on `⋯`, the palette or a row blurs the f
 ### 6.2 Calendar
 
 - **A card or bar body** dragged with ⌥: the ghost is the move's ghost (the same `propose`, kinds change between grid
-  and header as for a move) with the "+"; the original stays drawn; on release one `task.duplicate {items: [{id,
+  and header as for a move); the original stays drawn; on release one `task.duplicate {items: [{id,
   occurrence?, schedule}], to: {kind: "calendar", header?}}`. A proposal equal to the original's schedule is allowed (a
   copy at the same time) — for a move it is "nothing to do".
 - **Header places:** a copy dropped on the all-day row lands **at the place shown** (ADR 0021): the source bar counts as
@@ -307,7 +308,7 @@ longer `Alt`. Rejected alternatives: §3.
 | D12 | The selection follows to the copies; an editor open on the original moves to the copy (plain single form) | The next key acts on the copy (`shift+→`); the editor and the selection stay one task (M4c A11) | A user who wanted to keep editing the original clicks it |
 | D13 | A notice for the command only; drops none (except "4 of 5 duplicated") | A drop's copy appears under the pointer; the command's copy is indistinguishable from its original | A user missing the notice on a drop sees the copy anyway |
 | D14 | ⌥-drag is mouse only | Touch has no ⌥; a pen's group drag is already mouse-only (ADR 0023) | A pen user with a keyboard uses `⌘D` |
-| D15 | "+" badge, sources not dimmed, `copy` cursor, live ⌥ switch | Finder's signals; nothing moves, so nothing dims | None noted |
+| D15 | `--cursor-copy` cursor, sources not dimmed, no badge (owner 2026-12-22), live ⌥ switch | Finder's signals; nothing moves, so nothing dims | None noted |
 | D16 | A copy may drop where the move may, plus its own place and a repeating task off the calendar; never inside its original's subtree; done cards still refused off the calendar | Same rules as the move, so ⌥ switches live without new checks; copying a task into itself is refused by Finder too | Copy-then-indent to nest a copy under its original |
 | D17 | Calendar group copy: rigid, no conversion, offset 0 allowed, unscheduled members left out with "4 of 5 duplicated" | The group move's rules (D6, D17 of multi-selection) | As for the group move |
 | D18 | Copies start collapsed in the sidebar | Expansion is per-device state keyed by id | One click to expand |
@@ -358,7 +359,7 @@ simplify the set forms' titles.
   original); `model/calendar-gesture` copy (same schedule allowed, the source counted in header places, group offset 0);
   `matchesShortcut`.
 - **Browser (Chromium + WebKit):** ⌥-drag of a card, a bar into a header place, a group; the live ⌥ switch without
-  moving; the "+" badge and undimmed sources; ⌘ held gives a one-minute step and ⌥ no longer does; sidebar ⌥-drop
+  moving; the copy cursor and undimmed sources; ⌘ held gives a one-minute step and ⌥ no longer does; sidebar ⌥-drop
   before / inside / onto a list / a priority group / a tag group; the editor's ⌘D with a title being typed.
 - **E2E (`auth`, `auth-webkit`):** select a task with subtasks, tags, a cover and a picture in its description → `⌘D` →
   the copy is next to it → reload (bootstrap from the server) → the copy and its subtree are there with the same picture

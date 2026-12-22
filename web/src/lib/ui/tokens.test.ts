@@ -67,7 +67,7 @@ describe("token sheet", () => {
   const themed = [...rootBody.matchAll(/(--[\w-]+)\s*:\s*([^;]+);/g)]
     .filter(([, , v]) => /oklch\(|rgb\(/.test(v!))
     .map(([, n]) => n!)
-    .concat(["--radius-control", "--radius-card", "--radius-panel", "--radius-sm", "--radius-md", "--radius-lg", "--radius-xl", "--font-sans", "--tracking-figures", "--weight-title", "--cover-dim", "--cover-mount", "--radius-check", "--card-edge", "--card-shadow", "--ring-cap", "--ring-check", "--ring-done", "--moment", "--spark-flake", "--cursor-arrow", "--cursor-hand"]);
+    .concat(["--radius-control", "--radius-card", "--radius-panel", "--radius-sm", "--radius-md", "--radius-lg", "--radius-xl", "--font-sans", "--tracking-figures", "--weight-title", "--cover-dim", "--cover-mount", "--radius-check", "--card-edge", "--card-shadow", "--ring-cap", "--ring-check", "--ring-done", "--moment", "--spark-flake", "--cursor-arrow", "--cursor-hand", "--cursor-copy"]);
   for (const t of THEMES.filter((t) => t.load)) {
     it(`${t.id}: its sheet sets every themed token, its color-scheme, and only its own block and fonts`, () => {
       const sheet = sheetOf(t.id);
@@ -80,6 +80,16 @@ describe("token sheet", () => {
       expect(sheet).not.toMatch(/@import|https?:/);
       const selectors = [...sheet.matchAll(/^([^\s/*@}][^{]*)\{/gm)].map((m) => m[1]!.trim());
       expect(selectors).toEqual([`:root[data-theme="${t.id}"]`]);
+    });
+  }
+
+  // A drag's copy arrow (owner 2026-12-22) is the theme's own arrow with a plus, so the pointer never turns into the system's.
+  for (const { id } of THEMES) {
+    it(`${id}: the copy cursor is the theme's arrow, its click point kept, with one mark more`, () => {
+      const [arrow, copy] = ["--cursor-arrow", "--cursor-copy"].map((n) => /^url\("(.*)%3C\/svg%3E"\) ([\d. ]+), ([a-z]+)$/.exec(catalog[id]![n]!)!);
+      expect(copy![1]!.startsWith(arrow![1]!)).toBe(true);
+      expect(copy![1]!.length).toBeGreaterThan(arrow![1]!.length);
+      expect([copy![2], copy![3]]).toEqual([arrow![2], "copy"]);
     });
   }
 

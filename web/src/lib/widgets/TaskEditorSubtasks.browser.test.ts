@@ -328,7 +328,7 @@ describe("TaskEditor subtask drag (subtask-drag spec)", () => {
     expect(s.onnavigate).not.toHaveBeenCalled(); // the release's click is swallowed
   });
 
-  it("⌥-drag of a subtask within its list copies it there: the original stays and is not faded, the ghost shows \"+\"", async () => {
+  it("⌥-drag of a subtask within its list copies it there: the original stays and is not faded, the list shows the copy pointer", async () => {
     const s = await setup({ tasks: family(), id: "p" });
     const section = s.screen.getByRole("region", { name: /Subtasks/ }).element();
     const to = titleEl(s, "Pick one").getBoundingClientRect();
@@ -336,7 +336,8 @@ describe("TaskEditor subtask drag (subtask-drag spec)", () => {
     expect(section.querySelector(".line")).not.toBeNull();
     expect(section.querySelector(".row.source")).toBeNull();
     expect(section.querySelector(".rows")!.classList.contains("copying")).toBe(true);
-    expect(document.querySelector("[data-drag-ghost] [data-drag-count]")?.textContent).toBe("+");
+    expect(getComputedStyle(section.querySelector(".rows")!).cursor).toMatch(/copy$/);
+    expect(document.querySelector("[data-drag-ghost] [data-drag-count]")).toBeNull();
     await release();
     expect(calls(s, "task.move")).toEqual([]);
     expect(calls(s, "task.duplicate")).toEqual([["task.duplicate", { items: [{ id: "c" }], to: { kind: "task-move", listId: "l2", parentTaskId: "p", index: 0, before: "a" } }]]);

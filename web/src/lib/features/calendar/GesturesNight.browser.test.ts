@@ -11,7 +11,7 @@ import { createDrag } from "../../widgets";
 import { isoOf, timed } from "../../../../test/calendar-harness";
 import { settings, task } from "../../../../test/sync-fixtures";
 import { fakeAccess } from "../../../../test/commands-fixtures";
-import { allDayOn, center, frames, ghostEl, home, mount, press, rect, scheduleNow, text, timedOn, useGestureHooks } from "../../../../test/gestures-harness";
+import { allDayOn, center, frames, ghostEl, groupGhosts, home, mount, press, rect, scheduleNow, text, timedOn, useGestureHooks } from "../../../../test/gestures-harness";
 import * as bandChunk from "./band-chunk";
 import { loadNight } from "./night-chunk";
 
@@ -451,7 +451,7 @@ describe("gestures across the night: a group (§8 cases 19, 22)", () => {
       items.map((i) => ({ ...i, surface: "calendar" as const })),
       { add: false },
     );
-  const boxes = () => [...document.querySelectorAll<HTMLElement>(".ribbon [data-group-ghost] .box")];
+  const boxes = groupGhosts;
 
   it("members on both sides of the strip: a member's proposal crossing it leaves the night collapsed, each ghost placed by its own minutes; the drop is one step", async () => {
     const d = home() + 2;
@@ -468,13 +468,18 @@ describe("gestures across the night: a group (§8 cases 19, 22)", () => {
     expect(boxes()).toHaveLength(2);
     const top = rect(body()).top;
     const [ga, gb] = ["a", "b"].map((id) => rect(boxes().find((el) => Math.abs(rect(el).top - SLOT_START - (top + yAt(SHUT, id === "a" ? 45 : 495, px()))) <= 1)!));
-    expect(Math.abs(ga!.bottom + SLOT_END - (top + yAt(SHUT, 75, px())))).toBeLessThanOrEqual(1); // the card's insets kept
-    expect(Math.abs(gb!.bottom + SLOT_END - (top + yAt(SHUT, 555, px())))).toBeLessThanOrEqual(1);
+    expect(Math.abs(gb!.bottom + SLOT_END - (top + yAt(SHUT, 555, px())))).toBeLessThanOrEqual(1); // the card's insets kept
     p.up();
     expect(m.engine.calls).toHaveLength(1);
     expect(["a", "b"].map((id) => scheduleNow(m.engine, id))).toEqual([text(timedOn(d, 45, 75)), text(timedOn(d, 495, 555))]);
     await frames(2);
     expect(collapsed()).toBe(true);
+    // Each card stands where its ghost did (`a`, mostly under the strip, at a card's least height).
+    for (const [id, g] of [["a", ga!], ["b", gb!]] as const) {
+      const card = rect(m.button(id).closest("[data-task-item]")!);
+      expect(Math.abs(card.top - g.top)).toBeLessThanOrEqual(1);
+      expect(Math.abs(card.bottom - g.bottom)).toBeLessThanOrEqual(1);
+    }
     m.commands.undo();
     expect(["a", "b"].map((id) => scheduleNow(m.engine, id))).toEqual(before);
   });

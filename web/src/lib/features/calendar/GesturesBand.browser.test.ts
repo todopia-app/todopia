@@ -1,13 +1,13 @@
 import { beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 import { page, userEvent } from "vitest/browser";
 import "../../ui/tokens.css";
-import { RepeatMode } from "../../core/pb/todopia/sync/v1/entities_pb";
+import { RepeatMode, TaskStatus } from "../../core/pb/todopia/sync/v1/entities_pb";
 import { isApplePlatform, loadDuplicate } from "../../commands";
 import { scheduleOf, type Schedule } from "../../model/schedule";
 import { isoOf, timed, today } from "../../../../test/calendar-harness";
 import { fakeAccess, type FakeEngine } from "../../../../test/commands-fixtures";
-import { task } from "../../../../test/sync-fixtures";
-import { allDay, allDayOn, at, center, frames, ghostEl, ghostSlot, home, mount, mounted, pointer, press, rect, scheduleNow, text, timedOn, translate, useGestureHooks } from "../../../../test/gestures-harness";
+import { cover, task } from "../../../../test/sync-fixtures";
+import { allDay, allDayOn, at, center, frames, ghostEl, ghostSlot, groupGhosts, home, mount, mounted, pointer, press, rect, scheduleNow, text, timedOn, translate, useGestureHooks } from "../../../../test/gestures-harness";
 
 // The calendar's gesture controller (M3b spec §5.2, Task 5) on the real calendar over real commands: the rubber band, group drag, ⌥-drag copies.
 // The harness and the other groups: `test/gestures-harness.ts`. Chromium and WebKit (`browser-webkit` takes every
@@ -576,7 +576,7 @@ describe("calendar gestures: group drag (multi-selection §6.1)", () => {
   const cardOf = (m: { el: HTMLElement }, key: string) => m.el.querySelector<HTMLElement>(`[data-task-item][data-key="${CSS.escape(key)}"]`)!;
   const openOf = (m: { el: HTMLElement }, key: string) => cardOf(m, key).querySelector<HTMLElement>("[data-task-open]")!;
   const wrappers = () => [...document.querySelectorAll<HTMLElement>(".ribbon [data-group-ghost]")];
-  const boxes = () => [...document.querySelectorAll<HTMLElement>(".ribbon [data-group-ghost] .box")];
+  const boxes = groupGhosts;
   const setSchedules = (run: { mock: { calls: unknown[][] } }) => run.mock.calls.filter(([id]) => id === "task.setSchedule").map(([, a]) => a);
   const ids = (m: Awaited<ReturnType<typeof mount>>) => m.selection!.ids().map((i) => i.replace("*", "")).sort();
   /** The click a browser sends in the same task as a `pointerup` (`detail` 1: a press's click, not a key's). */
@@ -626,7 +626,26 @@ describe("calendar gestures: group drag (multi-selection §6.1)", () => {
     expect(m.selection!.ids()).toEqual(["t2*"]);
   });
 
-  it("during the drag only the group wrapper's transform changes", async () => {
+  it("a member is drawn as its card at the time it would land on: the title, the list's colour, the photo, a done one's check", async () => {
+    const h = home();
+    const m = await mount([timed("t1", h + 1, 600, 60, { title: "Write" }), timed("t2", h + 1, 720, 60, { title: "Lunch", cover: cover() }), timed("t3", h + 2, 600, 60, { title: "Gym", status: TaskStatus.DONE }), allDay("w", h + 2, h + 2)], {}, { selection: true });
+    choose(m, { id: "t1" }, { id: "t2" }, { id: "t3" }, { id: "w" });
+    const c = center(m.button("t1"));
+    const p = press(c.x, c.y);
+    await p.to(c.x + 10, c.y);
+    await p.to(c.x, c.y + 30);
+    const byTitle = (title: string) => boxes().find((b) => b.querySelector("[data-task-title]")?.textContent === title)!;
+    const time = (title: string) => byTitle(title).querySelector(".time")?.textContent;
+    expect(boxes()).toHaveLength(4);
+    expect(["Write", "Lunch", "Gym"].map(time)).toEqual(["10:30–11:30", "12:30–13:30", "10:30–11:30"].map((t) => expect.stringContaining(t)));
+    expect(byTitle("w")).toBeDefined(); // the header's bar too
+    for (const [title, key] of [["Write", "t1"], ["Lunch", "t2"], ["Gym", "t3"]] as const) expect(getComputedStyle(byTitle(title)).backgroundColor).toBe(getComputedStyle(cardOf(m, key)).backgroundColor);
+    expect(getComputedStyle(byTitle("Lunch")).backgroundImage).toContain("/fixtures/cover.jpg");
+    expect(["Write", "Gym"].map((t) => byTitle(t).querySelector("input")?.checked)).toEqual([undefined, true]);
+    p.up();
+  });
+
+  it("during the drag only the group wrapper's transform changes, and the members' times", async () => {
     const h = home();
     const m = await mount([timed("t1", h + 1, 600, 60), timed("t2", h + 2, 660, 60), allDay("w", h + 2, h + 3), timed("t4", h + 1, 720, 45)], {}, { selection: true });
     choose(m, { id: "t1" }, { id: "t2" }, { id: "w" });
@@ -637,28 +656,45 @@ describe("calendar gestures: group drag (multi-selection §6.1)", () => {
     expect(wrappers()).toHaveLength(2);
     const head = wrappers().find((w) => w.closest("[data-overlay=header]"))!;
     const body = wrappers().find((w) => w.closest("[data-overlay=body]"))!;
-    expect([head.querySelectorAll(".box").length, body.querySelectorAll(".box").length]).toEqual([1, 2]);
+    expect([head.querySelectorAll(".ghost").length, body.querySelectorAll(".ghost").length]).toEqual([1, 2]);
     // Each ghost starts on its source.
-    for (const [key, box] of [["w", head.querySelector(".box")!], ["t1", body.querySelectorAll(".box")[0]!]] as const) {
+    for (const [key, box] of [["w", head.querySelector(".ghost")!], ["t1", body.querySelectorAll(".ghost")[0]!]] as const) {
       const a = rect(cardOf(m, key));
       const b = rect(box);
       expect([b.left, b.top, b.width, b.height].map(Math.round)).toEqual([a.left, a.top, a.width, a.height].map(Math.round));
     }
     const records: MutationRecord[] = [];
     const mo = new MutationObserver((r) => records.push(...r));
-    for (const el of [...m.el.querySelectorAll(".card, .bar, .box"), head, body]) mo.observe(el, { attributes: true, childList: true, subtree: true, characterData: true });
+    for (const el of [...m.el.querySelectorAll(".card, .bar, .ghost"), head, body]) mo.observe(el, { attributes: true, childList: true, subtree: true, characterData: true });
     await p.to(c.x + m.colW, c.y + 60);
     await p.to(c.x + 2 * m.colW, c.y + 90);
     mo.disconnect();
     expect(wrappers()).toEqual([head, body]);
     expect(records.length).toBeGreaterThan(0);
-    expect(records.every((r) => (r.target === head || r.target === body) && r.type === "attributes")).toBe(true);
+    const isTime = (n: Node) => (n instanceof Element ? n : n.parentElement)?.closest("[data-group-ghost] .time") != null;
+    expect(records.filter((r) => !((r.target === head || r.target === body) && r.type === "attributes") && !isTime(r.target)).map((r) => `${r.type} ${r.attributeName} ${(r.target as Element).className ?? r.target.nodeName}`)).toEqual([]);
     // Body: two days and 90 minutes at 1 px a minute; header: the days only.
     expect(translate(body)).toEqual({ x: expect.closeTo(2 * m.colW, 0), y: 90 });
     expect(translate(head)).toEqual({ x: expect.closeTo(2 * m.colW, 0), y: 0 });
     p.up();
     expect(scheduleNow(m.engine, "w")).toBe(text(allDayOn(h + 4, h + 5)));
     expect(scheduleNow(m.engine, "t2")).toBe(text(timedOn(h + 4, 750, 810)));
+  });
+
+  it("the pressed card's ghost has the card's own size, not the pressed-in one the drag starts at", async () => {
+    const h = home();
+    const m = await mount([timed("t1", h + 1, 600, 60), timed("t2", h + 1, 720, 60)], {}, { selection: true });
+    choose(m, { id: "t1" }, { id: "t2" });
+    const rest = rect(cardOf(m, "t1"));
+    // The press's sink (`press.ts`), as `:active` leaves it on the card when the drag starts: a synthetic press has none.
+    Object.assign(cardOf(m, "t1").style, { transition: "none", scale: "0.98 0.96" });
+    expect(rect(cardOf(m, "t1")).width).toBeLessThan(rest.width - 1);
+    const c = center(m.button("t1"));
+    const p = press(c.x, c.y);
+    await p.to(c.x + 10, c.y);
+    const g = rect(boxes()[0]!);
+    for (const side of ["left", "top", "width", "height"] as const) expect(g[side]).toBeCloseTo(rest[side], 1);
+    p.up();
   });
 
   it("an off-window member moves by the same offset", async () => {
@@ -829,7 +865,7 @@ describe("calendar gestures: ⌥-drag copies (duplicate tasks spec §6.2, ADR 00
     return ev;
   };
 
-  it('⌥-drag of a card to Thursday 10:00 runs one task.duplicate with that schedule; the original card stays and is not dimmed; the ghost shows "+"', async () => {
+  it('⌥-drag of a card to Thursday 10:00 runs one task.duplicate with that schedule; the original card stays and is not dimmed; the ghost has no badge', async () => {
     const h = home();
     const m = await mount([timed("t1", h + 1, 600, 60)]);
     const run = vi.spyOn(m.commands, "run");
@@ -837,7 +873,7 @@ describe("calendar gestures: ⌥-drag copies (duplicate tasks spec §6.2, ADR 00
     const p = press(c.x, c.y, ALT);
     await p.to(c.x + 10, c.y, ALT);
     await p.to(c.x + 2 * m.colW, c.y, ALT);
-    expect(badge()).toBe("+");
+    expect(badge()).toBeNull();
     expect(itemOf(m, "t1").classList.contains("source")).toBe(false);
     expect(ghostSlot()).toEqual({ day: h + 3, start: 600, end: 660 });
     p.up();
@@ -865,7 +901,7 @@ describe("calendar gestures: ⌥-drag copies (duplicate tasks spec §6.2, ADR 00
     const down = keyDown("keydown");
     expect(down.defaultPrevented).toBe(true);
     await frames(2);
-    expect([badge(), itemOf(m, "t1").classList.contains("source"), copying(m)]).toEqual(["+", false, true]);
+    expect([badge(), itemOf(m, "t1").classList.contains("source"), copying(m)]).toEqual([null, false, true]);
     expect(ghostSlot()).toEqual({ day: h + 2, start: 660, end: 720 });
     const up = keyDown("keyup");
     expect(up.defaultPrevented).toBe(true); // Windows: a lone Alt release would focus the menu
@@ -904,7 +940,7 @@ describe("calendar gestures: ⌥-drag copies (duplicate tasks spec §6.2, ADR 00
     expect(order(["a", "b", copy.id, "c"])).toEqual(["a", "b", copy.id, "c"]);
   });
 
-  it('⌥-drag of a group member copies the set by the offset in one step; "+3" on the ghosts', async () => {
+  it('⌥-drag of a group member copies the set by the offset in one step; the ghosts have no badge', async () => {
     const h = home();
     const m = await mount([timed("t1", h + 1, 600, 60), timed("t2", h + 1, 720, 30), allDay("w", h + 2, h + 2), timed("t4", h + 1, 840, 60), task("u", { title: "u", listId: "work" })], {}, { selection: true });
     m.selection!.selection.selectMany(
@@ -917,11 +953,10 @@ describe("calendar gestures: ⌥-drag copies (duplicate tasks spec §6.2, ADR 00
     const p = press(c.x, c.y, ALT);
     await p.to(c.x + 10, c.y, ALT);
     await p.to(c.x + m.colW, c.y + 30, ALT);
-    const boxes = [...document.querySelectorAll<HTMLElement>(".ribbon [data-group-ghost] .box")];
-    expect(boxes).toHaveLength(3);
-    // One badge, on the grabbed member's box: the three scheduled members that land.
-    expect([...document.querySelectorAll(".ribbon [data-group-ghost] [data-ghost-count]")].map((b) => b.textContent)).toEqual(["+3"]);
-    const grabbed = rect(document.querySelector(".ribbon [data-group-ghost] [data-ghost-count]")!.closest(".box")!);
+    expect(groupGhosts()).toHaveLength(3);
+    // The pointer says it is a copy (owner 2026-12-22): no badge on the cards.
+    expect(document.querySelector(".ribbon [data-group-ghost] [data-ghost-count]")).toBeNull();
+    const grabbed = rect(groupGhosts().find((g) => g.querySelector("[data-task-title]")?.textContent === "Task t1")!);
     const t1 = rect(itemOf(m, "t1"));
     expect([grabbed.left - t1.left, grabbed.top - t1.top].map(Math.round)).toEqual([Math.round(m.colW), 30]);
     expect(["t1", "t2", "w"].map((id) => itemOf(m, id).classList.contains("source"))).toEqual([false, false, false]);
@@ -1034,7 +1069,7 @@ describe("calendar gestures: ⌥-drag copies (duplicate tasks spec §6.2, ADR 00
     expect(copying(m)).toBe(false);
     await p.to(c.x + m.colW, c.y, ALT);
     expect(copying(m)).toBe(true);
-    expect(getComputedStyle(m.el).cursor).toBe("copy");
+    expect(getComputedStyle(m.el).cursor).toMatch(/copy$/);
     await p.to(c.x + m.colW, c.y + 30);
     expect(copying(m)).toBe(false);
     await p.to(c.x + m.colW, c.y, ALT);

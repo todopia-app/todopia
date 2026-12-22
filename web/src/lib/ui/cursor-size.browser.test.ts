@@ -11,17 +11,19 @@ describe("applyCursorSize", () => {
     document.body.append(root);
     // The sheet's value is read from below the override: an inline value stands in for the sheet here.
     const sheet = document.createElement("style");
-    sheet.textContent = `.t { --cursor-arrow: ${arrow}; --cursor-hand: ${hand}; }`;
+    sheet.textContent = `.t { --cursor-arrow: ${arrow}; --cursor-hand: ${hand}; --cursor-copy: ${arrow.replace("auto", "copy")}; }`;
     document.head.append(sheet);
     root.className = "t";
     applyCursorSize(root, "big");
     expect(root.style.getPropertyValue("--cursor-arrow")).toContain("width=%2232%22");
     expect(root.style.getPropertyValue("--cursor-hand")).toContain(") 16 16, pointer");
+    expect(root.style.getPropertyValue("--cursor-copy")).toContain(") 4 2, copy");
     applyCursorSize(root, "small");
     expect(root.style.getPropertyValue("--cursor-arrow")).toContain("width=%2220%22");
     applyCursorSize(root, "off");
     expect(root.style.getPropertyValue("--cursor-arrow")).toBe("auto");
     expect(root.style.getPropertyValue("--cursor-hand")).toBe("pointer");
+    expect(root.style.getPropertyValue("--cursor-copy")).toBe("copy");
     applyCursorSize(root, "medium");
     expect(root.style.getPropertyValue("--cursor-arrow")).toBe("");
     root.remove();

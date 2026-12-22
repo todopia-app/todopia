@@ -363,7 +363,7 @@
 </div>
 <!-- Over the calendar the zone draws the ghost. -->
 {#if !drag.zoneGhost}
-  <DragGhost {drag} count={drag.active?.kind === "task" ? drag.active.group?.length : undefined} copy={drag.copy}>
+  <DragGhost {drag} count={drag.active?.kind === "task" ? drag.active.group?.length : undefined}>
     <div inert>{#if ghost}<TaskRow task={ghost} {commands} onopen={() => {}} />{/if}</div>
   </DragGhost>
 {/if}
@@ -385,7 +385,7 @@
     cursor: grabbing;
   }
   .scroller.copying {
-    cursor: copy;
+    cursor: var(--cursor-copy);
   }
   .rows {
     position: relative;

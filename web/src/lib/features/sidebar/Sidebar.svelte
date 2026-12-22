@@ -1265,7 +1265,7 @@
   </div>
   <!-- Over a drop zone (the calendar) the zone draws the ghost, so this one hides (R8); `drag.indicator` is `none` there, so no row indicator shows. -->
   {#if !drag.zoneGhost}
-    <DragGhost {drag} count={drag.active?.group?.length} copy={drag.copy}>
+    <DragGhost {drag} count={drag.active?.group?.length}>
       <div inert>
         {#if ghostRow?.kind === "task"}
           {@const t = e.tasks.get(ghostRow.id)}
@@ -1444,7 +1444,7 @@
     cursor: grabbing;
   }
   .list.copying {
-    cursor: copy;
+    cursor: var(--cursor-copy);
   }
   /* The rules refuse this list target (spec §5.4); a drop that would only do nothing keeps the grabbing cursor. */
   .list.blocked {
