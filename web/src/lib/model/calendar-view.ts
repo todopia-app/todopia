@@ -16,6 +16,8 @@ export interface CalendarViewState {
   headerLanes: number;
   /** The date cells' day progress rings (UX polish 2026-11-19); on unless turned off. */
   dayProgress: boolean;
+  /** A sideways scroll stays where it stops instead of coming to rest on a whole day (owner 2026-12-22); off unless turned on. */
+  freeScroll: boolean;
 }
 
 export const CALENDAR_VIEW_KEY = "tp.calendar";
@@ -47,7 +49,7 @@ export const clampPxPerMin = (px: number): number => Math.min(MAX_PX_PER_MIN, Ma
 
 /**
  * Garbage in, defaults out, field by field: Week (Day when `narrow`: the first-run choice, a
- * stored view wins), 3 days, 1 px/min, collapsed header, 2 lanes, day progress on.
+ * stored view wins), 3 days, 1 px/min, collapsed header, 2 lanes, day progress on, the scroll resting on whole days.
  */
 export function parseCalendarView(raw: string | null, narrow: boolean): CalendarViewState {
   const state: CalendarViewState = {
@@ -57,6 +59,7 @@ export function parseCalendarView(raw: string | null, narrow: boolean): Calendar
     headerExpanded: false,
     headerLanes: DEFAULT_HEADER_LANES,
     dayProgress: true,
+    freeScroll: false,
   };
   if (raw === null) return state;
   let v: unknown;
@@ -75,6 +78,7 @@ export function parseCalendarView(raw: string | null, narrow: boolean): Calendar
   if (typeof o.headerExpanded === "boolean") state.headerExpanded = o.headerExpanded;
   if (isValidHeaderLanes(o.headerLanes)) state.headerLanes = o.headerLanes;
   if (typeof o.dayProgress === "boolean") state.dayProgress = o.dayProgress;
+  if (typeof o.freeScroll === "boolean") state.freeScroll = o.freeScroll;
   return state;
 }
 
@@ -86,5 +90,6 @@ export function serializeCalendarView(v: CalendarViewState): string {
     headerExpanded: v.headerExpanded,
     headerLanes: v.headerLanes,
     dayProgress: v.dayProgress,
+    freeScroll: v.freeScroll,
   });
 }

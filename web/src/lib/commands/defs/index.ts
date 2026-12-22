@@ -145,6 +145,7 @@ export const commandDefs: readonly AnyCommand[] = [
   calendar.zoomReset,
   calendar.toggleHeader,
   calendar.toggleDayProgress,
+  calendar.toggleFreeScroll,
   calendar.dayProgressDays,
   calendar.toggleWeekends,
   calendar.toggleStrongerGrid,

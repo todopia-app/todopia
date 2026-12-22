@@ -13,7 +13,7 @@ import {
   serializeCalendarView,
 } from "./calendar-view";
 
-const defaults = { view: "week", days: 3, pxPerMin: 1, headerExpanded: false, headerLanes: 2, dayProgress: true };
+const defaults = { view: "week", days: 3, pxPerMin: 1, headerExpanded: false, headerLanes: 2, dayProgress: true, freeScroll: false };
 
 describe("parseCalendarView", () => {
   it("uses the defaults for no value, Day when narrow", () => {
@@ -29,7 +29,7 @@ describe("parseCalendarView", () => {
   });
 
   it("reads a valid value, whatever the width", () => {
-    const v = { view: "days", days: 5, pxPerMin: 2.5, headerExpanded: true, headerLanes: 4, dayProgress: false };
+    const v = { view: "days", days: 5, pxPerMin: 2.5, headerExpanded: true, headerLanes: 4, dayProgress: false, freeScroll: true };
     expect(parseCalendarView(JSON.stringify(v), false)).toEqual(v);
     expect(parseCalendarView(JSON.stringify(v), true)).toEqual(v);
     expect(parseCalendarView(JSON.stringify({ ...v, view: "day" }), false).view).toBe("day");
@@ -63,7 +63,7 @@ describe("headerLanes", () => {
     expect(DEFAULT_HEADER_LANES).toBe(2);
     expect([MIN_HEADER_LANES, MAX_HEADER_LANES]).toEqual([1, 8]);
     const old = { view: "days", days: 5, pxPerMin: 2, headerExpanded: true };
-    expect(parseCalendarView(JSON.stringify(old), false)).toEqual({ ...old, headerLanes: 2, dayProgress: true });
+    expect(parseCalendarView(JSON.stringify(old), false)).toEqual({ ...old, headerLanes: 2, dayProgress: true, freeScroll: false });
     for (const headerLanes of [0, 9, 100, -1, 2.5, "4", null, Number.NaN]) {
       expect(parseCalendarView(JSON.stringify({ headerLanes }), false).headerLanes).toBe(2);
     }
@@ -80,7 +80,7 @@ describe("headerLanes", () => {
 describe("serializeCalendarView", () => {
   it("round-trips and uses the tp.calendar key", () => {
     expect(CALENDAR_VIEW_KEY).toBe("tp.calendar");
-    const v = { view: "days", days: 9, pxPerMin: 0.5, headerExpanded: true, headerLanes: 6, dayProgress: false } as const;
+    const v = { view: "days", days: 9, pxPerMin: 0.5, headerExpanded: true, headerLanes: 6, dayProgress: false, freeScroll: true } as const;
     expect(parseCalendarView(serializeCalendarView(v), false)).toEqual(v);
   });
 
@@ -88,5 +88,7 @@ describe("serializeCalendarView", () => {
     expect(parseCalendarView('{"view":"week"}', false).dayProgress).toBe(true);
     expect(parseCalendarView('{"dayProgress":false}', false).dayProgress).toBe(false);
     expect(parseCalendarView('{"dayProgress":"no"}', false).dayProgress).toBe(true);
+    expect(parseCalendarView('{"freeScroll":true}', false).freeScroll).toBe(true);
+    expect(parseCalendarView('{"freeScroll":1}', false).freeScroll).toBe(false);
   });
 });

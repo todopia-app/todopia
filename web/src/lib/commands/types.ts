@@ -354,6 +354,8 @@ export interface CalendarView extends Readonly<CalendarViewState> {
   toggleHeader(): void;
   /** Turns the date cells' day progress rings on or off (persisted). */
   toggleDayProgress(): void;
+  /** Whether a sideways scroll rests on a whole day or stays where it stops (persisted). */
+  toggleFreeScroll(): void;
   /** Clamps to 1-8 lanes, persists, and collapses the lane (the chosen height replaces the expanded state). */
   setHeaderLanes(n: number): void;
   /**
@@ -670,6 +672,7 @@ export interface CommandArgs {
   "calendar.zoomReset": void;
   "calendar.toggleHeader": void;
   "calendar.toggleDayProgress": void;
+  "calendar.toggleFreeScroll": void;
   "calendar.dayProgressDays": { todayOnly: boolean };
   /** Shade Saturday and Sunday or not: the synced `highlight_weekends` (ADR 0011: not undoable). */
   "calendar.toggleWeekends": void;

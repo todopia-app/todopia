@@ -265,6 +265,7 @@ describe("registry", () => {
         "calendar.zoomReset",
         "calendar.toggleHeader",
         "calendar.toggleDayProgress",
+        "calendar.toggleFreeScroll",
         "calendar.dayProgressDays",
         "calendar.toggleWeekends",
         "calendar.toggleStrongerGrid",
@@ -929,6 +930,15 @@ describe("calendar commands", () => {
     expect(f.cmds.title("calendar.toggleHeader")).toBe("Expand all-day lane");
     f.ctx.calendar.headerExpanded = true;
     expect(f.cmds.title("calendar.toggleHeader")).toBe("Collapse all-day lane");
+  });
+
+  it("calendar.toggleFreeScroll switches between resting on whole days and free, titled by what it does next", () => {
+    const f = setup();
+    expect(f.cmds.title("calendar.toggleFreeScroll")).toBe("Scroll calendar freely");
+    expect(f.cmds.run("calendar.toggleFreeScroll")).toBe("ran");
+    expect(f.ctx.calendar.freeScroll).toBe(true);
+    expect(f.cmds.title("calendar.toggleFreeScroll")).toBe("Stop calendar scroll on whole days");
+    expect(f.cmds.canUndo).toBe(false); // a view choice, no undo step
   });
 
   it("calendar.toggleDayProgress hides and shows the day progress rings, titled by what it does next", () => {
@@ -4578,6 +4588,7 @@ describe("M4a: palette, shortcuts and navigation commands", () => {
         "calendar.zoomReset": true,
         "calendar.toggleHeader": true,
         "calendar.toggleDayProgress": true,
+        "calendar.toggleFreeScroll": true,
         "calendar.toggleWeekends": true,
         "calendar.toggleStrongerGrid": true,
         "calendar.toggleNight": true,

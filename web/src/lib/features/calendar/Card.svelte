@@ -58,7 +58,6 @@
     inSet = false,
     hour12,
     source = false,
-    settled = false,
     lifted = false,
     rings = false,
     thumbnails = false,
@@ -80,8 +79,6 @@
     hour12: boolean;
     /** The card is the source of the current gesture: dimmed in place. */
     source?: boolean;
-    /** A drop just moved the card (UX polish 2026-11-19): it settles into place. */
-    settled?: boolean;
     /** The card is lifted (touch): raised, with handles. */
     lifted?: boolean;
     /** Celebrations (UX polish 2): a task with subtasks shows their progress ring in the top right corner. */
@@ -117,7 +114,6 @@
   class:short={durMin <= 45}
   class:source
   class:lifted
-  class:settled
   class:selected
   class:stacked={columns > 1}
   class:raised
@@ -318,7 +314,6 @@
     display: flex;
     flex: 1 1 auto;
     flex-direction: column;
-    gap: 0.0625rem;
     min-width: 0;
     min-height: 0;
     /* 5 px above and below the title, shrinking evenly on a card too short for them (28 px), so the title's line stays
@@ -326,11 +321,6 @@
     padding-block: clamp(0px, (100cqh - 1.125rem) / 2, 0.3125rem);
     overflow: hidden;
     container-type: size;
-  }
-  @container card (height >= 2.75rem) {
-    .text {
-      gap: 0.125rem;
-    }
   }
   /* The ring is the card's own, so it follows its rounded corners and covers the colour edge: one even
      line all round (owner, 2026-11-18; on the inner button the card's clip cut its corners). Only while
@@ -542,17 +532,19 @@
   }
   /* A covered card (spec §4, A1, A5, A6, A8): from the bottom, the stored colour, the photo at its
      focal point, the px-stop scrim (heavy under the title, which sits at the top, light below) and
-     the theme's dim; the list's edge stays. `prefers-contrast: more` raises the scrim. */
-  .cover {
+     the theme's dim; the list's edge stays. `prefers-contrast: more` raises the scrim. The gesture's ghost of the card
+     (`Ghost.svelte`) takes the same look, so a card keeps its photo while it is dragged. */
+  .cover,
+  :global(.ghost.cover:not(.bar)) {
     --cover-scrim: linear-gradient(color-mix(in srgb, transparent calc(var(--cover-lit) * 100%), rgb(0 0 0 / 0.6)) 0, color-mix(in srgb, transparent calc(var(--cover-lit) * 100%), rgb(0 0 0 / 0.56)) 20px, color-mix(in srgb, transparent calc(var(--cover-lit) * 100%), rgb(0 0 0 / 0.36)) 38px, color-mix(in srgb, transparent calc(var(--cover-lit) * 100%), rgb(0 0 0 / 0.1)) 96px, transparent 100%);
     /* The checkbox's own variables (inherited): light on any photo. */
     /* A clear cover (Neon): `--cover-lit: 1` drops the dark scrim, and the optional `--cover-*` inks (text, its shadow,
        box, ring) and `--cover-vignette` (a soft shade behind the text) put white text on a clear photo; unset, the dark scrim and the photo's light ink. */
     --input: var(--cover-input, rgb(0 0 0 / 0.14));
-    --tone: var(--cover-tone, rgb(255 255 255 / 0.56));
-    --tone-hover: var(--cover-tone, rgb(255 255 255 / 0.88));
+    --tone: var(--cover-tone, rgb(255 255 255 / 0.34));
+    --tone-hover: var(--cover-tone, rgb(255 255 255 / 0.75));
     /* A won't-do box's ✕ and border: the photo's light ink, not the theme's muted grey on the scrim (Won't do 2026-11-22). */
-    --cross-ink: var(--tone);
+    --cross-ink: var(--cover-tone, rgb(255 255 255 / 0.56));
     --primary: var(--cover-primary, #fff);
     --primary-foreground: var(--cover-primary-foreground, oklch(0.235 0.004 75));
     background:
@@ -564,12 +556,13 @@
     color: var(--cover-text, #fff);
     text-shadow: var(--cover-text-shadow, 0 1px 2px rgb(0 0 0 / 0.35));
   }
-  .cover {
+  .cover,
+  :global(.ghost.cover:not(.bar)) {
     --time-color: var(--cover-time, rgb(255 255 255 / 0.86));
   }
   @media (hover: hover) and (pointer: fine) {
     .card.cover:hover {
-      --tone: var(--cover-tone, rgb(255 255 255 / 0.82));
+      --tone: var(--cover-tone, rgb(255 255 255 / 0.5));
     }
   }
   /* The selection's ring vanishes on foliage: a white one inside it, while the ring shows (keyboard); a set's
@@ -578,7 +571,8 @@
     box-shadow: inset 0 0 0 3.5px var(--cover-ring, rgb(255 255 255 / 0.95));
   }
   @media (prefers-contrast: more) {
-    .cover {
+    .cover,
+    :global(.ghost.cover:not(.bar)) {
       --cover-scrim: linear-gradient(color-mix(in srgb, transparent calc(var(--cover-lit) * 100%), rgb(0 0 0 / 0.7)) 0, color-mix(in srgb, transparent calc(var(--cover-lit) * 100%), rgb(0 0 0 / 0.7)) 20px, color-mix(in srgb, transparent calc(var(--cover-lit) * 100%), rgb(0 0 0 / 0.55)) 38px, color-mix(in srgb, transparent calc(var(--cover-lit) * 100%), rgb(0 0 0 / 0.2)) 96px, transparent 100%);
     }
   }
@@ -623,7 +617,7 @@
   /* Press (UX polish 2026-11-19; a micro-sink since 2026-11-21, owner: the 0.97 was too strong, and zoomed in it
      jumped far and lost the checkbox's click): a pressed card sinks in at most 1 px a side (`press.ts` measures it on
      the press into `--sink-x` / `--sink-y`; none on its checkbox) and eases back on release, no overshoot. Once a drag
-     starts it eases back (`.source`) as its ghost lifts: an open editor anchored to it must not follow a pressed-in
+     starts it eases back (`.source`) as its ghost shows: an open editor anchored to it must not follow a pressed-in
      box. `scale` composes outside any `translate`, so the place never moves. Reduced motion: none. */
   @media (prefers-reduced-motion: no-preference) {
     .card {
@@ -634,21 +628,8 @@
       transition: scale 70ms var(--ease-out);
     }
   }
-  /* A drop's settle (UX polish 2026-11-19): the moved one lands with a shadow and a soft ring of its
-     list's ink that fade at once. No scale: its box (and its resize / stretch zones) must stay where
-     they are, so a quick second drag grabs what it points at. */
-  @media (prefers-reduced-motion: no-preference) {
-    .settled {
-      animation: settle 170ms var(--ease-out);
-    }
-  }
-  @keyframes settle {
-    from {
-      box-shadow: var(--shadow-md);
-    }
-  }
   .source {
-    opacity: 0.4;
+    opacity: 0.28;
   }
   /* A short card (`raised`) over the next one of its column, which its minimum height may reach when zoomed out; a
      band of the grid's colour under it keeps a gap between them where it does (owner 2026-12-16: they merged), no taller

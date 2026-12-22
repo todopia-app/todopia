@@ -79,7 +79,12 @@ export function press(x: number, y: number, o: PointerEventInit = {}) {
 }
 
 export const home = () => weekStartDay(today(), localeWeekStart());
-export const ghostEl = () => document.querySelector<HTMLElement>(".ribbon .ghost");
+/** The gesture's ghost, at the place it glides to (a card slides there for 110 ms; a test asks where, not when). */
+export const ghostEl = () => {
+  const el = document.querySelector<HTMLElement>(".ribbon .ghost");
+  for (const a of el?.getAnimations() ?? []) a.finish();
+  return el;
+};
 export const rect = (el: Element) => el.getBoundingClientRect();
 export const center = (el: Element) => {
   const r = rect(el);
@@ -105,10 +110,7 @@ export const ghostSlot = () => {
   const x = g.left + g.width / 2;
   const col = [...document.querySelectorAll<HTMLElement>(".ribbon .day[data-date]")].find((d) => rect(d).left <= x && x < rect(d).right)!;
   const top = rect(col).top;
-  // The ghost's lift scales it about its centre (UX polish 2026-11-19): its slot is its unscaled box and its insets in it.
-  const cy = g.top + g.height / 2;
-  const h = el.offsetHeight;
-  return { day: epochDayOfIso(col.dataset.date!)!, start: Math.round(cy - h / 2 - top) - SLOT_START, end: Math.round(cy + h / 2 - top) + SLOT_END };
+  return { day: epochDayOfIso(col.dataset.date!)!, start: Math.round(g.top - top) - SLOT_START, end: Math.round(g.bottom - top) + SLOT_END };
 };
 /** A schedule as comparable text (instants, dates and zone). */
 export const text = (s: Schedule) =>

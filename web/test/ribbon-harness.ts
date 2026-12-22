@@ -90,7 +90,7 @@ export let target: HTMLElement | undefined;
 /**
  * `hidden`: mounted under `display: none` (the narrow shell's hidden pane); `initialMinute`: the
  * ribbon's first vertical position; `bodyOverlay` / `headerOverlay`: the overlays' html (one root
- * element), the header's for the rendered range; `axis`: the time axis (a hidden night), the identity when absent.
+ * element), the header's for the rendered range; `axis`: the time axis (a hidden night), the identity when absent; `snap`: false is free scroll.
  */
 export async function mountRibbon(
   load: Load = "dense",
@@ -100,6 +100,7 @@ export async function mountRibbon(
     bodyOverlay?: string;
     headerOverlay?: (range: { from: number; to: number }) => string;
     axis?: TimeAxis;
+    snap?: boolean;
   } = {},
 ) {
   rests = 0;
@@ -119,6 +120,7 @@ export async function mountRibbon(
       initialDay: START,
       initialMinute: o.initialMinute,
       ...(o.axis === undefined ? {} : { axis: o.axis }),
+      snap: o.snap ?? true,
       dateCell: createRawSnippet((day: () => number) => ({ render: () => `<div class="date-cell">Day ${day()}</div>` })),
       header: createRawSnippet((range: () => { from: number; to: number }) => ({
         render: () => `<div class="bar" style="left:0;width:calc(2 * 100% / var(--header-days))">${range().from}</div>`,
@@ -159,7 +161,9 @@ export async function mountRibbon(
   const setPxPerMin = (pxPerMin: number) => screen.rerender({ pxPerMin });
   /** Sets the ribbon's `axis` prop (the night opened, collapsed, its range or the setting changed). */
   const setAxis = (axis: TimeAxis) => screen.rerender({ axis });
-  return { ribbon, el, colW, colWNow, date, col, px, axisTop, setPxPerMin, setAxis, unmount: () => screen.unmount() };
+  /** Sets the ribbon's `snap` prop (the Calendar scroll setting). */
+  const setSnap = (snap: boolean) => screen.rerender({ snap });
+  return { ribbon, el, colW, colWNow, date, col, px, axisTop, setPxPerMin, setAxis, setSnap, unmount: () => screen.unmount() };
 }
 
 export type Mounted = Awaited<ReturnType<typeof mountRibbon>>;

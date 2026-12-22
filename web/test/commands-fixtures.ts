@@ -530,11 +530,12 @@ export interface FakeCalendar extends CalendarView {
   headerExpanded: boolean;
   headerLanes: number;
   dayProgress: boolean;
+  freeScroll: boolean;
   nightOpen: boolean;
   readonly scrolls: CalendarScrollTarget[];
 }
 
-export function fakeCalendar(over: Partial<Pick<FakeCalendar, "view" | "days" | "pxPerMin" | "headerExpanded" | "headerLanes" | "dayProgress" | "nightOpen">> = {}): FakeCalendar {
+export function fakeCalendar(over: Partial<Pick<FakeCalendar, "view" | "days" | "pxPerMin" | "headerExpanded" | "headerLanes" | "dayProgress" | "freeScroll" | "nightOpen">> = {}): FakeCalendar {
   let target: { scrollTo(t: CalendarScrollTarget): void } | undefined;
   const scrolls: CalendarScrollTarget[] = [];
   return {
@@ -544,6 +545,7 @@ export function fakeCalendar(over: Partial<Pick<FakeCalendar, "view" | "days" | 
     headerExpanded: false,
     headerLanes: DEFAULT_HEADER_LANES,
     dayProgress: true,
+    freeScroll: false,
     nightOpen: false,
     setNightOpen(open) {
       this.nightOpen = open;
@@ -573,6 +575,9 @@ export function fakeCalendar(over: Partial<Pick<FakeCalendar, "view" | "days" | 
     },
     toggleDayProgress() {
       this.dayProgress = !this.dayProgress;
+    },
+    toggleFreeScroll() {
+      this.freeScroll = !this.freeScroll;
     },
     setHeaderLanes(n) {
       this.headerLanes = clampHeaderLanes(n);

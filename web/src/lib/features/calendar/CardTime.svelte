@@ -30,6 +30,16 @@
     display: inline-block;
     white-space: nowrap;
   }
+  /* The space under the title is this line's own, so the card, the ghost and the draft hold the time at one height: a
+     card picked up or put down never moves it (owner 2026-12-22: the ghost and the draft had none, and it jumped). */
+  .time:not(.alone) {
+    margin-top: 0.0625rem;
+  }
+  @container (height >= 2.125rem) {
+    .time:not(.alone) {
+      margin-top: 0.125rem;
+    }
+  }
   /* Under the title's 18 px line there is no room for a 14 px time line (alone: no room for one at all). */
   @container (height < 2rem) {
     .time:not(.alone) {

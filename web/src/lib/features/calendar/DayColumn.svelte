@@ -31,7 +31,6 @@
     nowMin,
     hour12,
     sourceId,
-    settledId,
     sources,
     liftedId,
     rings = false,
@@ -60,8 +59,6 @@
     hour12: boolean;
     /** The item key of the card that is the current gesture's source (dimmed). */
     sourceId: string | undefined;
-    /** The item key of the card a drop just moved (UX polish 2026-11-19): it settles into place. */
-    settledId: string | undefined;
     /** The item keys of a group drag's members (multi-selection §6.1): each such card is dimmed as a source too. */
     sources: ReadonlySet<string>;
     /** Celebrations (UX polish 2): a card whose task has subtasks shows their progress ring. */
@@ -90,7 +87,7 @@
     {#if item.event}
       <EventCard {engine} {commands} {item} column={at?.column ?? 0} columns={at?.columns ?? 1} {dayLabel} {hour12} {axis} />
     {:else}
-      <Card {engine} {commands} {item} column={at?.column ?? 0} columns={at?.columns ?? 1} {dayLabel} tabbable={item.id === roving} selected={item.id === selectedKey} inSet={setKeys.has(item.id)} {hour12} source={item.id === sourceId || sources.has(item.id)} settled={item.id === settledId} lifted={item.id === liftedId} {rings} {thumbnails} {axis} />
+      <Card {engine} {commands} {item} column={at?.column ?? 0} columns={at?.columns ?? 1} {dayLabel} tabbable={item.id === roving} selected={item.id === selectedKey} inSet={setKeys.has(item.id)} {hour12} source={item.id === sourceId || sources.has(item.id)} lifted={item.id === liftedId} {rings} {thumbnails} {axis} />
     {/if}
   {/each}
   {#if today}<NowLine minute={nowMin} kind="line" {axis} />{/if}

@@ -1,6 +1,8 @@
+import { create } from "@bufbuild/protobuf";
 import { describe, expect, it, vi } from "vitest";
 import { userEvent } from "vitest/browser";
 import "../../ui/tokens.css";
+import { CoverSource, TaskCoverSchema } from "../../core/pb/todopia/sync/v1/entities_pb";
 import { atWallTime, dateOfEpochDay, timestampOf } from "../../core/time";
 import { isApplePlatform, loadDuplicate, selecting } from "../../commands";
 import { SLOT_END, SLOT_START } from "../../model/ribbon";
@@ -47,32 +49,40 @@ describe("calendar gestures: move and resize", () => {
     expect(scheduleNow(m.engine, "t1")).toBe(before);
   });
 
-  it("the ghost lifts by a scale inside its placing transform; the moved card settles after the drop, briefly; a new press clears it (UX polish 2026-11-19)", async () => {
+  it("a card picked up and put down keeps its title, its time and its photo in place: the ghost is the card, lying in the grid (owner 2026-12-22)", async () => {
     const h = home();
-    const m = await mount([timed("t1", h + 1, 600, 60), timed("t2", h + 3, 660, 60)]); // t2 off t1's path (a cascade would cover it)
+    const covered = { ...timed("t1", h + 1, 600, 90), cover: create(TaskCoverSchema, { source: CoverSource.UNSPLASH, color: "#7a5a3c", focusX: 50, focusY: 30 }) };
+    const m = await mount([covered]);
+    /** Where the title and the time stand in the box, and what it is painted with. */
+    const look = (box: Element) => {
+      const at = box.getBoundingClientRect();
+      const place = (sel: string) => {
+        const r = box.querySelector(sel)!.getBoundingClientRect();
+        return { x: r.left - at.left, y: r.top - at.top };
+      };
+      const css = getComputedStyle(box);
+      return { w: at.width, h: at.height, title: place("[data-task-title]"), time: place(".time"), paint: css.background, ink: css.color };
+    };
+    const near = (a: ReturnType<typeof look>, b: ReturnType<typeof look>) => {
+      for (const [x, y] of [[a.w, b.w], [a.h, b.h], [a.title.x, b.title.x], [a.title.y, b.title.y], [a.time.x, b.time.x], [a.time.y, b.time.y]] as const) expect(Math.abs(x - y)).toBeLessThan(0.6);
+      expect(b.paint).toBe(a.paint);
+      expect(b.ink).toBe(a.ink);
+    };
+    const card = () => m.button("t1").closest(".card")!;
+    const before = look(card());
     const c = center(m.button("t1"));
     const p = press(c.x, c.y);
     await p.to(c.x + 10, c.y);
     await p.to(c.x + m.colW, c.y + 60);
-    // The scale is inside the transform, after the translate: it never moves the ghost off its place.
-    expect(ghostEl()!.style.transform).toMatch(/^translate\([^)]*\) scale\(var\(--lift\)\)$/);
+    near(before, look(ghostEl()!));
+    // At rest it stands where the card will: the drop moves nothing.
+    const landed = ghostEl()!.getBoundingClientRect();
     p.up();
-    const card = () => m.button("t1").closest(".card")!;
-    await expect.poll(() => card().classList.contains("settled")).toBe(true);
-    expect(m.button("t2").closest(".card")!.classList.contains("settled")).toBe(false);
-    await expect.poll(() => card().classList.contains("settled"), { timeout: 2000 }).toBe(false);
-
-    // A press clears a settle at once.
-    const c1 = center(m.button("t1"));
-    const q = press(c1.x, c1.y);
-    await q.to(c1.x + 10, c1.y);
-    await q.to(c1.x, c1.y + 60);
-    q.up();
-    await expect.poll(() => card().classList.contains("settled")).toBe(true);
-    const c2 = center(m.button("t2"));
-    press(c2.x, c2.y).up();
-    await frames(1); // one frame, well inside SETTLE_MS: the press cleared it, not the timer
-    expect(card().classList.contains("settled")).toBe(false);
+    await frames(2);
+    const now = card().getBoundingClientRect();
+    expect(Math.abs(now.left - landed.left)).toBeLessThan(1);
+    expect(Math.abs(now.top - landed.top)).toBeLessThan(1);
+    near(before, look(card()));
   });
 
   it("a modifier press on a card or a bar (⌘, Ctrl or Shift) never starts a drag: 40 px of movement shows no ghost and runs no task.setSchedule", async () => {
@@ -263,16 +273,16 @@ describe("calendar gestures: move and resize", () => {
     expect(scheduleNow(m.engine, "a1")).toBe(text(timedOn(h + 3, 600, 660)));
   });
 
-  it("a bar's ghost jumps to its next day at once, as a card's does: no glide (owner 2026-11-30)", async () => {
+  it("a card's ghost glides to its next step (owner 2026-12-22); a bar's jumps to its next day at once (owner 2026-11-30)", async () => {
     const h = home();
     const m = await mount([allDay("a1", h + 1, h + 2), timed("t1", h + 1, 600, 60)]);
     const glide = (el: Element) => getComputedStyle(el).transitionDuration.split(",").some((d) => parseFloat(d) > 0);
-    for (const id of ["a1", "t1"]) {
+    for (const [id, glides] of [["a1", false], ["t1", true]] as const) {
       const c = center(m.button(id));
       const p = press(c.x, c.y);
       await p.to(c.x + 10, c.y);
       await p.to(c.x + m.colW, c.y);
-      expect([id, glide(ghostEl()!)]).toEqual([id, false]);
+      expect([id, glide(ghostEl()!)]).toEqual([id, glides]);
       await p.to(c.x, c.y);
       p.up(); // back home: no write
       await frames(1);

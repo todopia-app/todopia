@@ -230,7 +230,7 @@
     --card-r: min(0.25rem, var(--radius-card));
   }
   .moving {
-    opacity: 0.4;
+    opacity: 0.28;
   }
   /* A card: the column's place, inset and min-height as `Card.svelte` (1 rem) so Enter never jumps
      (from the column's own edge here, so past its line too). */
