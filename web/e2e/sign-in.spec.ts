@@ -16,11 +16,11 @@ const top = async (page: Page) => (await page.getByRole("heading", { level: 1 })
 test("the cloud: the providers first, the trial, and a way to the landing that keeps the visit's channel", async ({ page }) => {
   await open(page, "/app/signup?utm_source=hn&plan=lifetime", { providers: ["github", "google"], trial: true });
   const ways = page.getByTestId("providers");
-  await expect(ways.locator("a, button")).toHaveText([/Google/, /GitHub/, /email/]);
+  await expect(ways.locator("a, button")).toHaveText([/Google/, /GitHub/, /Email/]);
   await expect(ways.getByRole("link", { name: "Continue with Google" })).toHaveAttribute("href", "/api/auth/oauth/google/start?intent=signin&plan=lifetime&utm_source=hn");
   await expect(page.getByText("Free for 14 days, no card")).toBeVisible();
   await expect(landing(page)).toHaveAttribute("href", "/?utm_source=hn");
-  await expect(page.getByLabel("Email")).toHaveCount(0);
+  await expect(page.getByRole("textbox")).toHaveCount(0);
 });
 
 test("the email's fields open in place, and what was typed stays on the other screen", async ({ page }) => {

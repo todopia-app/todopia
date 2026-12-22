@@ -7,15 +7,19 @@
   let {
     href,
     surfed,
+    spare,
   }: {
     /** The landing, with the visit's attribution. */
     href: string;
     /** The visitor has ridden the game beside the form: the first task is done. */
     surfed: boolean;
+    /** Rows of the form above that are free: its cards grow by them. */
+    spare: number;
   } = $props();
 
   const now = new Date();
   const dayAt = (n: number) => new Date(now.getFullYear(), now.getMonth(), now.getDate() + n);
+  const WEATHER = ["24°", "26°"];
   // The same hours on both days, so the cards stand in rows.
   const DAYS = [
     [
@@ -70,11 +74,18 @@
 <div class="below">
   <a class="way" {href}>
     <span class="invite">See how it works <span class="arrow">→</span></span>
-    <div class="week" inert aria-hidden="true">
+    <div class="week" style:--spare={spare} inert aria-hidden="true">
       {#each DAYS as tasks, d (d)}
         {@const date = dayAt(d)}
         <div class="day">
-          <div class="date" class:today={d === 0}>{date.toLocaleDateString("en-GB", { weekday: "short" })} <span>{date.getDate()}</span></div>
+          <div class="date" class:today={d === 0}>{date.toLocaleDateString("en-GB", { weekday: "short" })} <span>{date.getDate()}</span>
+            <i class="sky">
+              <svg viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="2.25" stroke-linecap="round">
+                <circle cx="12" cy="12" r="4.5" fill="currentColor" stroke="none" />
+                <path d="M12 2v2M12 20v2M2 12h2M20 12h2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4" />
+              </svg>{WEATHER[d]}
+            </i>
+          </div>
           {#each tasks as t, i (t.title)}
             {@const done = surfed && d === 0 && i === 0}
             <div
@@ -180,6 +191,16 @@
     color: var(--brand-foreground);
     font-weight: 600;
   }
+  .sky {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.25rem;
+    margin-left: auto;
+    padding-right: 0.375rem;
+    font-size: var(--text-11);
+    font-style: normal;
+    font-variant-numeric: tabular-nums;
+  }
   .card {
     --input: rgb(0 0 0 / 0.14);
     --tone: rgb(255 255 255 / 0.34);
@@ -189,7 +210,7 @@
     display: flex;
     flex-direction: column;
     box-sizing: border-box;
-    height: 4.875rem;
+    height: calc(4.875rem + var(--spare) * (var(--control) + 0.625rem) / 2);
     padding: 0.3125rem 0.25rem 0 1.6875rem;
     overflow: hidden;
     border-radius: min(0.375rem, var(--radius-card));
@@ -237,6 +258,9 @@
   @media (max-height: 47rem) {
     .invite {
       margin-bottom: 0.25rem;
+    }
+    .card {
+      height: calc(4.875rem + var(--spare) * (var(--control) + 0.625rem));
     }
     .card ~ .card,
     .row ~ .row {

@@ -37,6 +37,7 @@
       class="way"
       class:google={p === "google"}
       data-provider={p}
+      aria-label="Continue with {providerName(p)}"
     >
       {#if p === "google"}
         <!-- Google's "G" in its four brand colours (Google's sign-in branding guidelines). -->
@@ -55,20 +56,21 @@
           />
         </svg>
       {/if}
-      Continue with {providerName(p)}
+      {p === "google" ? "Continue with " : ""}{providerName(p)}
     </a>
   {/each}
-  <button type="button" class="way" onclick={onEmail}>
+  <button type="button" class="way" aria-label="Continue with email" onclick={onEmail}>
     <svg class="logo" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linejoin="round" aria-hidden="true">
       <rect x="3" y="5" width="18" height="14" rx="3.5" /><path d="m4 8 8 5.5L20 8" stroke-linecap="round" />
     </svg>
-    Continue with email
+    Email
   </button>
 </div>
 
 <style>
   .ways {
-    display: grid;
+    display: flex;
+    flex-wrap: wrap;
     gap: 0.625rem;
   }
   /* The sizes and the quiet fill are the panel's (`AuthScreens`), shared with the fields. */
@@ -77,8 +79,8 @@
     align-items: center;
     justify-content: center;
     gap: 0.625rem;
+    flex: 1;
     box-sizing: border-box;
-    width: 100%;
     height: var(--control);
     border: 0;
     border-radius: var(--control-radius);
@@ -91,6 +93,7 @@
   }
   /* Google's light button colours (white, near-black text) on every theme: the fastest way in, so the one filled control. */
   .way.google {
+    flex-basis: 100%;
     background: #fff;
     color: #1f1f1f;
     font-weight: 600;

@@ -61,6 +61,11 @@
 
   /** A code was sent to the address and the screen asks for it. */
   let coding = $state(false);
+  /** The email's fields are open in place of the buttons. */
+  let chosen = $state(false);
+  // The fields and their button take three rows, the ways in two (one without Google): the week takes the rest, so the
+  // form stands still when the fields open.
+  const spare = $derived(!ways || chosen || ways.names.length === 0 ? 0 : ways.names.includes("google") ? 1 : 2);
   function show(next: AuthRoute) {
     route = next;
     coding = false;
@@ -97,14 +102,14 @@
         {#if route === "reset"}
           <Reset {auth} bind:coding {beforeSignIn} {onSignedIn} onNavigate={go} />
         {:else}
-          <Enter {auth} up={route === "signup"} {ways} {notice} bind:coding {beforeSignIn} {onSignedIn} onNavigate={go} />
+          <Enter {auth} up={route === "signup"} {ways} {notice} bind:coding bind:chosen {beforeSignIn} {onSignedIn} onNavigate={go} />
         {/if}
       </div>
       <!-- Halfway through a code or a reset nothing leads away. A self-hosted server has no landing. -->
       {#if route !== "reset" && !coding}
         {@const other = route === "signup" ? "signin" : "signup"}
         <div class="last">
-          {#if ways.trial}<Week href={landing} surfed={ridden >= RIDE} />{/if}
+          {#if ways.trial}<Week href={landing} surfed={ridden >= RIDE} {spare} />{/if}
           <p>
             {route === "signup" ? "Have an account?" : "New here?"}
             <a href={AUTH_PATHS[other] + planSearch(location.search)} onclick={(e) => followLink(e, () => go(other))}>{route === "signup" ? "Sign in" : "Start free"}</a>

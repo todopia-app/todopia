@@ -15,6 +15,7 @@
     ways,
     notice,
     coding = $bindable(),
+    chosen = $bindable(),
     beforeSignIn,
     onSignedIn,
     onNavigate,
@@ -27,6 +28,8 @@
     notice?: string;
     /** The sign-up's code was sent: the screen asks for it. */
     coding: boolean;
+    /** The email's fields are open in place of the buttons. */
+    chosen: boolean;
     /** Resolves when no earlier sign-out is still waiting for the server; awaited before anything that creates a session. */
     beforeSignIn: (o?: { leavingPage?: boolean }) => Promise<void>;
     onSignedIn: (me: Me) => void | Promise<void>;
@@ -34,7 +37,6 @@
   } = $props();
 
   // Without a provider the email is the only way in: its fields show at once.
-  let chosen = $state(false);
   const byEmail = $derived(chosen || ways.names.length === 0);
   let email = $state("");
   // In memory only; it stays there through the code step, whose "Send a new code" repeats the sign-up request.

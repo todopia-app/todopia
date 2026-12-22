@@ -32,6 +32,6 @@ owner asked for something that holds the eye, and chose a surfing game from sket
 
 ## Consequences
 
-The budgets: `auth` 6 → 6.5 KB for the surf, then → 8.75 KB for the form's new look and the week under it, `mascot` 162 → 162.75 KB (more of three.js is used), `app shell` 210.75 → 211 KB
-(letting the splash go, 0.3 KB). The game is not a command: signed out there is no registry. A real weak laptop was not at
+The budgets: `auth` 6 → 6.5 KB for the surf, then → 9 KB for the form's new look and the week under it, `mascot` 162 → 162.75 KB (more of three.js is used), `app shell` 210.75 → 211 KB
+(letting the splash go, 0.3 KB), then 211.25 KB (the hashes of the chunks' names move it by tens of bytes from build to build). The game is not a command: signed out there is no registry. A real weak laptop was not at
 hand: the levels were tuned on an M5 by drawing each frame up to 30 times.
