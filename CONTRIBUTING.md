@@ -70,7 +70,7 @@ Before you open the pull request, run the whole gate once:
 make check
 ```
 
-It takes about ten minutes. `make check-android` and `make check-ios` are the gates for the native clients.
+It runs the checks and tests your change reaches, in about 90 seconds; GitHub runs them all on the pull request. `make check-android` and `make check-ios` are the gates for the native clients.
 
 GitHub Actions runs the same checks on your pull request, in Chromium, except the performance budgets (timing tests
 need a quiet machine), WebKit (Linux's is not Safari) and the landing's 3D (it needs a GPU); the maintainer runs those. A red job names the `scripts/check.sh` jobs it ran, and

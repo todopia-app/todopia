@@ -171,8 +171,8 @@ A change is done when:
 - [ ] Layering guards pass; new packages/directories are in the layering table.
 - [ ] The `AGENTS.md` of every touched block/feature is updated in the same commit.
 - [ ] `proto/` changes pass `buf breaking`.
-- [ ] CI is green on the pull request (or the push to `main`); a change to a hot path also passes the budgets of a
-  local `make check`, which CI does not run.
+- [ ] CI is green on the pull request (or the push to `main`); a red `main` is fixed before anything else is merged
+  ([ADR 0089](docs/adr/0089-fast-tests.md)).
 
 ## Workflow
 
@@ -187,14 +187,14 @@ A change is done when:
   on a software WebGL) or a synthetic touch swipe (they skip on Linux), `make check-android`, `make check-ios` and the daily full `make check` stay on the
   maintainer's Mac. A new check is a job in `scripts/check.sh` named by a workflow job, never a copy of its
   commands in the workflow. lefthook runs the fast checks on commit.
-- **`make check` is the gate before a merge, not the test loop.** A run takes about ten minutes of every core. Run it
-  once, when the branch is done. While working, run the tests the change touches
-  (`go test -tags=integration ./internal/<block>/<pkg>/...`, `cd web && pnpm vitest run <path>`,
-  `pnpm exec playwright test <spec>`); after a failed run, rerun the failed job or test alone (the run prints each
-  job's log), not the whole run. One run at a time on the machine: a second run waits for the first (the lock in
-  `scripts/check.sh`). Start it in the background: a tool timeout that kills it wastes the whole run.
+- **`make check` checks the change** ([ADR 0089](docs/adr/0089-fast-tests.md)): the static checks and the tests that the
+  difference from `origin/main` reaches, at most 25 component files and 25 e2e scenarios (the `@smoke` set and those of
+  `web/scripts/affected/e2e-map.mjs`: a new feature directory or spec goes in there), about 90 s. It prints what it
+  leaves to GitHub, where every test runs; green CI is the gate before a merge. `make check-full` runs every functional
+  test here, minutes of every core. On battery both print their plan and exit 3 (`TP_ON_BATTERY=1` overrides). After a
+  failed run rerun the failed test alone. One run at a time on the machine: a second waits for the first.
 - **As few test runs as possible.** A design tweak (a colour, a size, a label, a theme round) runs no suite. Changes
-  with logic (server, sync, commands, gestures) run their tests and `make check` before the merge.
+  with logic (server, sync, commands, gestures) run `make check` before the merge.
 
 ## Tests that survive design changes
 
@@ -217,7 +217,8 @@ A test asserts behaviour and structure, never a design value that the owner may 
 ```bash
 make dev          # Postgres (docker compose) + migrate + Go server (air live reload) + Vite
 make gen          # buf generate (Go + TS) and sqlc generate
-make check        # everything (scripts/check.sh): phases of parallel jobs, the budgets last and one at a time; one run per machine
+make check        # what the change touches (scripts/check.sh): static checks and the tests it reaches; then the slowest tests
+make check-full   # every functional job, WebKit too (minutes); the budgets run only when named in TP_CHECK_ONLY
 TP_CHECK_ONLY=web-build,e2e scripts/check.sh  # only the named jobs of make check, as each CI job runs them (.github/workflows/ci.yml)
 make check-go     # gofmt, go vet -tags=integration, golangci-lint, unit + integration tests (one run)
 make check-web    # svelte-check, lint, layers, vitest, build, size budget, Playwright e2e, then the budgets

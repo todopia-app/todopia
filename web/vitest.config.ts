@@ -1,3 +1,4 @@
+import { VitestTimes } from "./scripts/test-times.mjs";
 import { defineConfig } from "vitest/config";
 import { svelte } from "@sveltejs/vite-plugin-svelte";
 import { playwright } from "@vitest/browser-playwright";
@@ -64,6 +65,10 @@ export default defineConfig({
   plugins: [svelte()],
   resolve: { conditions: ["browser"] },
   test: {
+    // `scripts/check.sh`: half the cores of a laptop (ADR 0089); unset, Vitest's own default.
+    ...(process.env.TP_TEST_WORKERS ? { maxWorkers: Number(process.env.TP_TEST_WORKERS) } : {}),
+    // `scripts/check.sh` asks for each run's test times (scripts/test-times.mjs).
+    reporters: process.env.TP_TIMES ? ["default", new VitestTimes()] : ["default"],
     coverage: {
       provider: "v8",
       reporter: ["text"],

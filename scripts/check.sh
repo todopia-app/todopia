@@ -1,34 +1,65 @@
 #!/usr/bin/env bash
-# make check: every check of the repository, in phases. The jobs of a phase run in parallel, each
-# into its own log; a phase starts when the previous one passed. Timing tests (the budgets) run
-# last, one after another, on an otherwise idle machine, so parallel load cannot distort them.
+# make check: what a change needs, in about 90 seconds (ADR 0089). It compares the tree with origin/main and runs the
+# static checks and the tests the change reaches (web/scripts/affected/select.mjs prints the choice and what it leaves
+# out); GitHub runs every functional test on the pull request (.github/workflows/ci.yml).
 #
-# Shared ephemeral containers avoid spinning up ~28 Docker containers per run:
-#   - One tmpfs Postgres (`fsync=off`) + one tmpfs SeaweedFS serve phases 1–3 (functional tests)
-#     and phase 4c (browser timing budgets, where Postgres is only used for setup/sync).
-#   - One standard Postgres (default durability, matching dbtest's testcontainer) serves phase 4a
-#     (Go DB timing budgets), then is stopped before phase 4b.
-#   - `cmd/server` and `cmd/worker` are built once in phase 1 and reused by phases 2, 3 and 4c.
+# Usage, from the repository root:
+#   scripts/check.sh            make check: the change
+#   scripts/check.sh full       make check-full: every functional job, WebKit too
+#   TP_CHECK_ONLY=go-lint,go-test scripts/check.sh   only the named jobs, whole (a job that needs an earlier one's
+#                               output names it too: e2e needs go-bins and web-build); hosted CI runs its jobs so
 #
-# One run at a time on this machine: a run waits while another one (from any worktree) holds the lock,
-# and removes the containers that killed runs left behind.
+#   TP_CHECK_BASE=<commit>      compare with this instead of origin/main
+#   TP_TEST_WORKERS=<n>         workers of each test runner (half the cores; on CI each runner's own default)
+#   TP_ON_BATTERY=1             run although the laptop is on battery; without it the run prints its plan and exits 3
+#   TP_CHECK_KEEP_GOING=1       every phase runs whatever failed before it, so one run reports every failure
 #
+# The jobs of a phase run in parallel, each into its own log; a phase starts when the previous one passed. The component
+# and the end-to-end tests, the heavy ones, never share a phase:
 #   0  generated code is current (it rewrites the generated files the later phases read)
 #   1  static checks, Go binaries, Go tests, web unit tests, the build, the repository checks
 #   2  Caddy test (against the build of phase 1), browser component tests, sync end-to-end tests
 #   3  Playwright end-to-end (against the build of phase 1)
-#   4  budgets, one phase each: Go, vitest (Node, then browser), Playwright; a failed one does not stop
-#      the next (each measures alone), the run fails at the end
+#   4  the timing budgets, only when named (go-budget, web-budget, e2e-budget), one after another
 #
-# Usage: scripts/check.sh   (from the repository root; `make check` runs it)
-#        TP_CHECK_KEEP_GOING=1 scripts/check.sh   every phase runs whatever failed before it, so one run
-#        reports every failure (the daily check, scripts/check-daily.sh); the run still fails at the end
-#        TP_CHECK_ONLY=go-lint,go-test scripts/check.sh   only the named jobs, each in its own phase (a job that
-#        needs an earlier one's output names it too: e2e needs go-bins and web-build); a phase with none of them is
-#        skipped, so are the budgets unless named. Hosted CI runs its jobs so (.github/workflows/ci.yml, ADR 0066)
+# One tmpfs Postgres and one tmpfs SeaweedFS, started when a job needs them, serve every test process. They listen on
+# fixed ports: Go's test cache keys on the environment a test reads, so an address that changes per run defeats it.
+# One run at a time on this machine: a run waits while another one (from any worktree) holds the lock, and removes the
+# containers that killed runs left behind.
 set -uo pipefail
 
 cd "$(dirname "$0")/.." || exit 1
+
+mode=${1:-changed}
+case "$mode" in
+changed | full) ;;
+*)
+	echo "usage: scripts/check.sh [full]" >&2
+	exit 2
+	;;
+esac
+[ -n "${TP_CHECK_ONLY:-}" ] && mode=only
+
+logs=$(mktemp -d "${TMPDIR:-/tmp}/tp-check.XXXXXX")
+
+if [ "$mode" = changed ]; then
+	node web/scripts/affected/select.mjs --out "$logs" ${TP_CHECK_BASE:+--base "$TP_CHECK_BASE"} || exit 2
+	TP_CHECK_ONLY=$(tr '\n' ',' <"$logs/jobs")
+	TP_CHECK_ONLY=${TP_CHECK_ONLY%,}
+fi
+
+# The owner's rule: no test on battery. A run that did not happen is not a pass: exit code 3.
+if [ "${TP_ON_BATTERY:-}" != 1 ] && command -v pmset >/dev/null && pmset -g batt | grep -q "'Battery Power'"; then
+	echo "make check: on battery, nothing was run (${TP_CHECK_ONLY:-every functional job}); TP_ON_BATTERY=1 runs it"
+	exit 3
+fi
+[ "$mode" = changed ] && [ -z "$TP_CHECK_ONLY" ] && exit 0
+
+if [ -z "${TP_TEST_WORKERS:-}" ] && [ -z "${CI:-}" ]; then
+	TP_TEST_WORKERS=$((($(getconf _NPROCESSORS_ONLN) + 1) / 2))
+fi
+export TP_TEST_WORKERS=${TP_TEST_WORKERS:-}
+go_p=${TP_TEST_WORKERS:+-p $TP_TEST_WORKERS}
 
 # Two runs at once (sessions in different worktrees) double the load (a laptop's battery and heat), clash
 # on the fixed e2e ports and fail each other's budgets. So a run first takes a lock that every worktree of
@@ -65,7 +96,6 @@ if [ -n "$stale" ]; then
 	echo "$stale" | xargs docker rm -f -v >/dev/null 2>&1 || true
 fi
 
-logs=$(mktemp -d "${TMPDIR:-/tmp}/tp-check.XXXXXX")
 bins=$(mktemp -d "${TMPDIR:-/tmp}/tp-bins.XXXXXX")
 started=$(date +%s)
 
@@ -98,13 +128,22 @@ mapped_addr() {
 	printf '%s\n' "$addr"
 }
 
+# Fixed addresses of the shared containers (see the top), free unless something else took them.
+pg_port=55433
+s3_port=55434
+free_port() {
+	local holder
+	holder=$(lsof -nP -iTCP:"$1" -sTCP:LISTEN 2>/dev/null | awk 'NR == 2 {print $1 " (pid " $2 ")"}')
+	[ -z "$holder" ] || { echo "make check: port $1 is taken by $holder" >&2; exit 1; }
+}
+
 # Start a throwaway postgres:17 container. $1 is "fast" (tmpfs, fsync=off for functional tests)
 # or "budget" (default Postgres durability for Go timing budgets).
 start_pg() {
 	local mode=$1
 	local args=(
 		run --rm -d --label todopia-check=locked
-		-p 127.0.0.1::5432
+		-p "127.0.0.1:$([ "$mode" = fast ] && echo "$pg_port"):5432"
 		-e POSTGRES_USER=todopia
 		-e POSTGRES_PASSWORD=todopia
 		-e POSTGRES_DB=todopia
@@ -138,7 +177,7 @@ wait_pg() {
 # Start a throwaway SeaweedFS S3 stand-in (pinned like docker-compose.yml / blobtest / server-harness).
 start_s3() {
 	docker run --rm -d --label todopia-check=locked \
-		-p 127.0.0.1::8333 \
+		-p "127.0.0.1:$s3_port:8333" \
 		--tmpfs /data \
 		-v "$PWD/deploy/seaweedfs/s3.json:/etc/s3.json:ro" \
 		chrislusf/seaweedfs:4.53 \
@@ -155,7 +194,19 @@ matched=","
 
 # wanted NAME: the job runs in this run.
 wanted() {
-	[ -z "${TP_CHECK_ONLY:-}" ] || [[ $only == *",$1,"* ]]
+	if [ -z "${TP_CHECK_ONLY:-}" ]; then
+		[[ $1 != *-budget ]]
+	else
+		[[ $only == *",$1,"* ]]
+	fi
+}
+
+wanted_any() {
+	local n
+	for n in "$@"; do
+		wanted "$n" && return 0
+	done
+	return 1
 }
 
 job() {
@@ -182,7 +233,7 @@ phase() {
 	for i in "${!names[@]}"; do
 		(
 			s=$(date +%s)
-			bash -c "${cmds[$i]}" >"$logs/${names[$i]}.log" 2>&1 9>&-
+			TP_TIMES="$logs/${names[$i]}" bash -c "${cmds[$i]}" >"$logs/${names[$i]}.log" 2>&1 9>&-
 			rc=$?
 			echo "$(($(date +%s) - s))" >"$logs/${names[$i]}.time"
 			exit "$rc"
@@ -219,15 +270,19 @@ phase() {
 	fi
 }
 
-# Boot shared throwaway Postgres and SeaweedFS right away so they warm up during phase 0.
+# Boot shared throwaway Postgres and SeaweedFS right away so they warm up during phase 0, if a job uses them.
 user_testdb="${TESTDB_URL:-}"
 pg_fast_url=""
-if [ -z "$user_testdb" ]; then
+containers=0
+wanted_any go-test go-cover-imports web-sync e2e e2e-webkit go-budget e2e-budget && containers=1
+if [ -z "$user_testdb" ] && [ "$containers" = 1 ]; then
+	free_port "$pg_port"
 	pg_fast_id=$(start_pg fast) || { echo "make check: failed to start postgres container" >&2; exit 1; }
 	pg_fast_addr=$(mapped_addr "$pg_fast_id" 5432/tcp) || exit 1
 	pg_fast_url="postgres://todopia:todopia@${pg_fast_addr}/todopia?sslmode=disable"
 fi
-if [ -z "${TESTS3_ENDPOINT:-}" ]; then
+if [ -z "${TESTS3_ENDPOINT:-}" ] && [ "$containers" = 1 ]; then
+	free_port "$s3_port"
 	s3_id=$(start_s3) || { echo "make check: failed to start SeaweedFS container" >&2; exit 1; }
 	s3_addr=$(mapped_addr "$s3_id" 8333/tcp) || exit 1
 	export TESTS3_ENDPOINT="http://${s3_addr}"
@@ -242,23 +297,39 @@ if [ -n "$pg_fast_id" ]; then
 	export TESTDB_CONTAINER="$pg_fast_id"
 fi
 
+# The tests a job runs: the selection's list, one a line, or all of them. `xargs` keeps a name with a space whole.
+# listed FILE COMMAND…: the command with the list's names behind it.
+listed() {
+	local list=$logs/$1
+	shift
+	printf '%s\n' "tr '\\n' '\\0' <\"$list\" | xargs -0 $*"
+}
+
 # shellcheck disable=SC2016 # expanded by the job's own shell
 job go-lint 'test -z "$(cd server && gofmt -l .)" || { echo "gofmt needed:"; cd server && gofmt -l .; exit 1; }
 cd server && go vet -tags=integration ./... && golangci-lint run ./...'
 job go-bins "cd server && go build -o \"$bins/server\" ./cmd/server && go build -o \"$bins/worker\" ./cmd/worker"
 # The integration build includes every unit test (they carry no build tag); the timing tests (every
 # test named with `Budget`) wait for phase 4.
-job go-test "cd server && go test -tags=integration -skip Budget ./..."
+go_test="go test -json $go_p -tags=integration -skip Budget"
+if [ "$mode" = changed ]; then go_test=$(listed go "$go_test"); else go_test+=" ./..."; fi
+job go-test "set -o pipefail; cd server && $go_test | node ../web/scripts/test-times.mjs --go"
 # The import packages keep every statement covered (spec 2026-11-22-ticktick-import-design.md §12).
 # shellcheck disable=SC2016 # awk's own $3
 cover_awk='/^total:/ { if ($3 != "100.0%") { print "imports coverage " $3 ", want 100.0%"; exit 1 } }'
-job go-cover-imports "cd server && go test -tags=integration -skip Budget -coverprofile=\"$logs/imports.cov\" ./internal/imports/... ./internal/api/importapi/... && go tool cover -func=\"$logs/imports.cov\" | awk '$cover_awk'"
+job go-cover-imports "cd server && go test $go_p -tags=integration -skip Budget -coverprofile=\"$logs/imports.cov\" ./internal/imports/... ./internal/api/importapi/... && go tool cover -func=\"$logs/imports.cov\" | awk '$cover_awk'"
 job web-check "cd web && pnpm check"
 job web-lint "cd web && pnpm lint && pnpm layers"
-job web-unit "cd web && pnpm test"
+if [ "$mode" = changed ]; then
+	job web-unit "cd web && $(listed unit pnpm exec vitest run --project scripts --project src)"
+else
+	job web-unit "cd web && pnpm test"
+fi
 # The import's web files keep every line, branch and function covered (spec 2026-11-22-ticktick-import-design.md §12).
 job web-cover-imports "cd web && pnpm test:coverage"
 job web-build "cd web && pnpm build && pnpm size"
+# A change scans its own commits for secrets; CI scans the history.
+[ "$mode" = changed ] && GITLEAKS_FROM=$(cat "$logs/from") && export GITLEAKS_FROM
 job repo "make proto-lint proto-breaking gitleaks test-scripts"
 phase "phase 1: static checks, unit and integration tests, build"
 
@@ -266,11 +337,26 @@ export TP_SERVER_BIN="$bins/server"
 export TP_WORKER_BIN="$bins/worker"
 
 job test-caddy "TP_CADDY_PREBUILT=1 deploy/test-caddy.sh && deploy/test-install-caddyfile.sh"
-job web-browser "cd web && pnpm test:browser"
+if [ "$mode" = changed ]; then
+	job web-browser "cd web && $(listed browser pnpm exec vitest run --project browser --project browser-touch)"
+else
+	job web-browser "cd web && pnpm test:browser"
+fi
 job web-sync "cd web && pnpm test:sync"
 phase "phase 2: Caddy, browser component tests, sync end-to-end"
 
-job e2e "cd web && TP_E2E_PREBUILT=1 pnpm test:e2e"
+if [ "$mode" = changed ]; then
+	# Without a scenario of the open pages (e2e/) their preview server is not needed.
+	auth_only=1
+	projects=--project=auth
+	if grep -q '^e2e/' "$logs/e2e"; then
+		auth_only=
+		projects="--project=chromium --project=auth"
+	fi
+	job e2e "cd web && export TP_E2E_PREBUILT=1 TP_E2E_AUTH_ONLY=$auth_only && $(listed e2e pnpm exec playwright test "$projects")"
+else
+	job e2e "cd web && TP_E2E_PREBUILT=1 pnpm test:e2e"
+fi
 phase "phase 3: Playwright end-to-end"
 
 # Phase 4a runs Go DB timing budgets against a standard (non-tmpfs, fsync=on) Postgres container so
@@ -308,6 +394,10 @@ if [ -n "${TP_CHECK_ONLY:-}" ]; then
 		[[ $matched == *",$n,"* ]] || deferred+=("unknown job: $n")
 	done
 fi
+
+# Where the time went (docs/specs/2026-12-22-fast-tests-design.md §4.2); the whole ranking stays in $logs.
+echo
+node web/scripts/test-times.mjs "$logs" 20 || true
 
 echo
 if [ "${#deferred[@]}" -gt 0 ]; then

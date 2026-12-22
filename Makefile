@@ -1,4 +1,4 @@
-.PHONY: android-smoke bench-android check-android check-raycast play-upload test-android-sync check-ios gen-ios test-ios-sync test-sync dev dev-server blob-setup dev-web check check-go check-web check-repo test-go test-go-integration db-up db-down migrate test-web test-e2e gen check-gen proto-lint proto-breaking gitleaks deploy bootstrap test-deploy test-scripts test-selfhost stats-up
+.PHONY: android-smoke bench-android check-android check-raycast play-upload test-android-sync check-ios gen-ios test-ios-sync test-sync dev dev-server blob-setup dev-web check check-full check-go check-web check-repo test-go test-go-integration db-up db-down migrate test-web test-e2e gen check-gen proto-lint proto-breaking gitleaks deploy bootstrap test-deploy test-scripts test-selfhost stats-up
 
 DB_URL := postgres://todopia:todopia@127.0.0.1:$${TP_PG_PORT:-5433}/todopia?sslmode=disable
 
@@ -31,10 +31,13 @@ dev-server:
 dev-web:
 	cd web && pnpm dev
 
-# Every check, in phases with parallel jobs and the budgets last on an idle machine (scripts/check.sh).
+# What the change touches, in phases with parallel jobs (scripts/check.sh, ADR 0089); check-full: every functional job.
 # check-go, check-web and check-repo run the same checks one block at a time.
 check:
 	scripts/check.sh
+
+check-full:
+	scripts/check.sh full
 
 check-go:
 	@test -z "$$(cd server && gofmt -l .)" || { echo "gofmt needed:"; cd server && gofmt -l .; exit 1; }
@@ -95,8 +98,9 @@ test-ios-sync:
 
 check-repo: check-gen proto-lint proto-breaking gitleaks test-deploy
 
+# The whole history, or the commits since GITLEAKS_FROM (a change's own: scripts/check.sh).
 gitleaks:
-	gitleaks git --no-banner
+	gitleaks git --no-banner $(if $(GITLEAKS_FROM),--log-opts="$(GITLEAKS_FROM)..HEAD")
 
 test-go:
 	cd server && go test ./...

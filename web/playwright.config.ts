@@ -36,8 +36,11 @@ if (process.env.TP_E2E_SHARD && !SHARD) throw new Error(`TP_E2E_SHARD=${process.
 
 export default defineConfig({
   fullyParallel: true,
+  // `scripts/check.sh`: half the cores of a laptop (ADR 0089); unset, Playwright's own default.
+  ...(process.env.TP_TEST_WORKERS ? { workers: Number(process.env.TP_TEST_WORKERS) } : {}),
   shard: SHARD ? { current: Number(SHARD[1]), total: Number(SHARD[2]) } : null,
-  reporter: "list",
+  // `scripts/check.sh` asks for each run's test times (scripts/test-times.mjs).
+  reporter: process.env.TP_TIMES ? [["list"], ["./scripts/test-times.mjs"]] : "list",
   globalSetup: "./e2e-auth/global-setup.ts",
   projects: [
     { name: "chromium", testDir: "e2e", use: { ...devices["Desktop Chrome"], baseURL: `http://127.0.0.1:${PREVIEW_PORT}` } },
