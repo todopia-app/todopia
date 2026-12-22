@@ -324,8 +324,9 @@ Its consumers are `features/palette` now and the M4b sidebar search later.
   animation frame into one `upsert` + one `remove` message.
 - **First load:** after the first change batch of `start()` (hydrate), every live task is posted in
   chunks of 500 documents, one chunk per idle callback (`requestIdleCallback`, else a 0 ms
-  timeout: Safari), so no main-thread task exceeds 50 ms. Queries asked before the load finishes
-  are answered over what is indexed so far.
+  timeout: Safari), so no main-thread task exceeds 50 ms. A query asked before the load finishes
+  posts the next chunk at once and the rest one per frame, and is answered over all of them (changed 2026-12-22: an
+  answer over what was indexed so far said "No tasks match" on a busy start, and nothing corrected it).
 - **What is indexed:** tasks without `deletedAt` (trashed tasks never: removed when trashed, back on
   restore); tag names of live tags only.
 - The worker answers ids; the palette reads titles, lists and parents from the engine and skips

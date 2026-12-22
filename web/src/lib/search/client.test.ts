@@ -127,13 +127,44 @@ describe("search client: first load", () => {
     expect(r.sent.map((m) => m.type)).toEqual(["upsert"]);
   });
 
-  it("answers a query before the load ends over what is indexed", async () => {
-    const tasks = Array.from({ length: 600 }, (_, i) => task(`t${i}`, { title: i === 599 ? "needle" : `hay ${i}` }));
+  it("a query before the load answers over every live task: the first 500 at once, the rest a frame each, not at idle", async () => {
+    const few = rig(fakeEngine({ tasks: [task("a", { title: "needle" })] }));
+    expect(await few.ids("needle")).toEqual(["a"]); // no idle callback has run: a busy start answered "nothing" for good
+
+    const tasks = Array.from({ length: 1200 }, (_, i) => task(`t${i}`, { title: i === 1199 ? "needle" : `hay ${i}` }));
     const r = rig(fakeEngine({ tasks }));
-    r.idleTick();
-    expect(await r.ids("needle")).toEqual([]);
-    r.idleTick();
-    expect(await r.ids("needle")).toEqual(["t599"]);
+    let found: string[] | undefined;
+    const asked = r.ids("needle").then((ids) => (found = ids));
+    expect(upserts(r)).toEqual([500]);
+    r.idleTick(); // the callback armed before the query: superseded
+    expect(upserts(r)).toEqual([500]);
+    r.frameTick();
+    await Promise.resolve();
+    expect(found).toBeUndefined();
+    r.frameTick();
+    await asked;
+    expect(found).toEqual(["t1199"]);
+    expect(upserts(r)).toEqual([500, 500, 200]);
+    expect([r.idlePending(), r.framePending()]).toEqual([1, 0]); // the archive's turn, once
+  });
+
+  it("a task changed while a query waits for the load is found as it is now", async () => {
+    const tasks = Array.from({ length: 600 }, (_, i) => task(`t${i}`, { title: `hay ${i}` }));
+    const e = fakeEngine({ tasks });
+    const r = rig(e);
+    const asked = r.ids("needle");
+    e.tasks.set("t599", task("t599", { title: "needle" }));
+    e.change({ task: ["t599"] });
+    while (r.framePending()) r.frameTick();
+    expect(await asked).toEqual(["t599"]);
+  });
+
+  it("a query waiting for the load is settled empty when the search ends", async () => {
+    const tasks = Array.from({ length: 600 }, (_, i) => task(`t${i}`));
+    const ended = rig(fakeEngine({ tasks }));
+    const asked = ended.search.query(one("task"), { open: 5, done: 5 });
+    ended.search.dispose();
+    expect(await asked).toEqual(EMPTY);
   });
 });
 

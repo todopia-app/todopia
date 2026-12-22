@@ -79,7 +79,7 @@ const defaultFrame = (cb: () => void): void =>
 /**
  * The task search (spec M4a §7, R10, R11; M4b §6.4): a worker holding the index, fed from the
  * engine's change feed and from the device archive (ADR 0014). It subscribes at once and loads
- * every live task in chunks of 500 at idle, the live tags first, then the stored archive in chunks
+ * every live task in chunks of 500 at idle (a query before the end of it waits, and the chunks come one a frame), the live tags first, then the stored archive in chunks
  * of 500 records; changes and new archive rows are collected and flushed once per animation frame,
  * the documents built then from the engine (the latest state). A store task is indexed only while
  * it exists and is not trashed (a trashed one arrives as CHANGED), with the ids of its tags: the
@@ -122,6 +122,7 @@ export function createSearch(
     if (broken || disposed) return;
     broken = true;
     halted.value = true;
+    endLoad();
     console.warn("search: the index worker failed; task search is unavailable");
     settleAll();
   };
@@ -173,6 +174,9 @@ export function createSearch(
   // the same state again). One id is posted once, by whichever gets to it first.
   const flushed = new Set<string>();
   let loading = true;
+  /** Resolves once every live task of the first load is posted, or nothing more will be. */
+  let endLoad = () => {};
+  const loadEnded = new Promise<void>((resolve) => (endLoad = resolve));
   let scheduled = false;
   // The frame callback armed last: a flush run early (by `query`) leaves an armed callback behind,
   // which must then do nothing, or each early flush would start a second chain of chunks a frame.
@@ -351,12 +355,22 @@ export function createSearch(
     );
   };
 
-  // First load: every live task, one chunk per idle callback. The documents are built from the
+  // First load: every live task, one chunk per idle callback; once a query waits for it, one per frame (a busy start may
+  // give no idle callback for a second, and an answer over a part of the tasks said "nothing" for good). The documents are built from the
   // engine when each chunk runs, so a task changed meanwhile is posted in its latest state. An id
   // that is waiting in `dirty` or that a flush already posted is skipped (each id goes out once;
   // a bootstrap that lands after mount arrives as a change batch, not through this snapshot).
   let ids: string[] | undefined;
   let next = 0;
+  let hurried = false;
+  // The callback armed last: one armed at idle before a query came does nothing.
+  let turn = 0;
+  const armChunk = () => {
+    const mine = ++turn;
+    (hurried ? frame : idle)(() => {
+      if (mine === turn) loadChunk();
+    });
+  };
   const loadChunk = () => {
     if (stopped()) return;
     if (!ids) {
@@ -372,14 +386,15 @@ export function createSearch(
     }
     next += CHUNK;
     if (docs.length) send({ type: "upsert", docs });
-    if (next < ids.length) idle(loadChunk);
+    if (next < ids.length) armChunk();
     else {
       loading = false;
       flushed.clear();
+      endLoad();
       idle(() => loadArchive(undefined));
     }
   };
-  idle(loadChunk);
+  armChunk();
 
   /** The done hits the store does not hold come in before the answer is given (A31). */
   const admit = async (r: SearchResult) => {
@@ -400,6 +415,15 @@ export function createSearch(
     async query(q, limits) {
       const tags = q.tags ?? [];
       if (stopped() || (q.text.trim() === "" && tags.length === 0)) return empty();
+      if (loading) {
+        if (!hurried) {
+          hurried = true;
+          turn++;
+          loadChunk();
+        }
+        if (loading) await loadEnded;
+        if (stopped()) return empty();
+      }
       if (scheduled) flush();
       const id = ++seq;
       const r = await new Promise<SearchResult>((resolve) => {
@@ -414,6 +438,7 @@ export function createSearch(
       if (disposed) return;
       disposed = true;
       halted.value = true;
+      endLoad();
       offChange();
       offArchive();
       worker.onmessage = null;
