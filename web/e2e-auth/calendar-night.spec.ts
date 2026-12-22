@@ -60,7 +60,7 @@ async function runCommand(page: Page, title: string): Promise<void> {
 async function zoomToFloor(page: Page) {
   await page.keyboard.down("Control");
   await frame(page);
-  const { px, floor } = await ribbon(page).evaluate(async (el) => {
+  await ribbon(page).evaluate(async (el) => {
     const b = el.querySelector<HTMLElement>(".body")!;
     const px = () => parseFloat(b.style.getPropertyValue("--px-per-min") || "1");
     const r = el.getBoundingClientRect();
@@ -69,11 +69,17 @@ async function zoomToFloor(page: Page) {
       el.dispatchEvent(new WheelEvent("wheel", { deltaY: 8, ctrlKey: true, clientX: r.left + r.width / 2, clientY: r.top + r.height / 2, bubbles: true, cancelable: true }));
       await new Promise((f) => requestAnimationFrame(f));
     }
-    const strips = Number(b.style.getPropertyValue("--strips") || 0) * (parseFloat(getComputedStyle(b).getPropertyValue("--night-strip")) || 0);
-    return { px: px(), floor: Math.max(0.25, (el.clientHeight - b.offsetTop - strips) / Number(b.style.getPropertyValue("--vis-min") || 1440)) };
   });
   await page.keyboard.up("Control");
-  expect(px).toBeCloseTo(floor, 3);
+  // How far the scale is from the floor. Polled: when the header changes its height, the grid fits itself a frame later.
+  const off = () =>
+    ribbon(page).evaluate((el) => {
+      const b = el.querySelector<HTMLElement>(".body")!;
+      const strips = Number(b.style.getPropertyValue("--strips") || 0) * (parseFloat(getComputedStyle(b).getPropertyValue("--night-strip")) || 0);
+      const floor = Math.max(0.25, (el.clientHeight - b.offsetTop - strips) / Number(b.style.getPropertyValue("--vis-min") || 1440));
+      return parseFloat(b.style.getPropertyValue("--px-per-min") || "1") - floor;
+    });
+  await expect.poll(off).toBeCloseTo(0, 3);
 }
 
 /** The card `title` on the ISO `date`, starting at `minute` for `dur` minutes. */
@@ -100,6 +106,8 @@ test("hide the night: on in Settings, 01:00–07:00 by the handles, synced; a ca
   await setNightHidden(page, true);
   await expect(body(page)).toHaveClass(COLLAPSED);
   await expect(strips(page)).toHaveCount(2);
+  // WebKit applies the night's styles only when the other stylesheets still loading after the start are in.
+  await expect.poll(async () => (await box(strips(page).nth(1))).height).toBeGreaterThan(0);
   const day0 = await box(body(page));
   const pieces = [await box(strips(page).nth(0)), await box(strips(page).nth(1))].sort((a, b) => a.y - b.y);
   const [top, bottom] = [pieces[0]!, pieces[1]!];
