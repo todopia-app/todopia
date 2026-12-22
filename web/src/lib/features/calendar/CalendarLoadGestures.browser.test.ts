@@ -2,7 +2,7 @@ import { afterEach, describe, expect, it } from "vitest";
 import { loadDuplicate, type SelectionItem } from "../../commands";
 import { indexedEngine, mountCalendar, reactiveView, seedDays, today } from "../../../../test/calendar-harness";
 import { loadBand } from "./band-chunk";
-import { CHROMIUM, expectNight, named, NIGHTS, pressable, pressAt, seedBars, seedEvents, watch, withNight } from "../../../../test/calendar-load";
+import { CHROMIUM, expectNight, filled, named, NIGHTS, pressable, pressAt, seedBars, seedEvents, watch, withNight } from "../../../../test/calendar-load";
 import { nextFrame } from "../../../../test/ribbon-harness";
 
 // The calendar under load (`CalendarLoad.browser.test.ts` says what is counted): its drags, its width, its night.
@@ -20,7 +20,7 @@ describe("a change of width (ADR 0075)", () => {
       const engine = indexedEngine([...seedDays(now - 30, now + 30, 10), ...seedBars(now - 30, now + 30, 6)]);
       const m = await mountCalendar(engine, reactiveView({ view: "week" }), await withNight(engine, night));
       unmount = m.unmount;
-      await m.untilQuiet();
+      await filled(m);
       expectNight(m.el, night);
       const left = m.leftDate();
       const stop = watch(m.el);
@@ -29,7 +29,7 @@ describe("a change of width (ADR 0075)", () => {
           m.host.style.width = `${parseFloat(m.host.style.width) + step}px`;
           await nextFrame();
         }
-      await m.untilQuiet();
+      await filled(m);
       expect(m.leftDate()).toBe(left);
       expect(stop()).toEqual({ days: 0, touched: [] });
     });
@@ -44,10 +44,10 @@ describe("a drag among external events (spec 2026-11-27 §10)", () => {
       const engine = indexedEngine(seedDays(now - 80, now + 80, 10), seedEvents(now - 80, now + 80, 37));
       const m = await mountCalendar(engine, reactiveView({ view: "week" }), await withNight(engine, night));
       unmount = m.unmount;
-      await m.untilQuiet();
+      await filled(m);
       expectNight(m.el, night);
       m.el.scrollTop = 0;
-      await m.untilQuiet();
+      await filled(m);
       const card = [...m.el.querySelectorAll<HTMLElement>(".day[data-date] [data-task-item]")].find((c) => {
         const r = c.getBoundingClientRect();
         return r.top > 120 && r.bottom < 600 && r.left > 60 && pressable(c);
@@ -87,10 +87,10 @@ describe("a drag held on the strip (hide the night, spec 2026-11-30 §5, §10)",
     const engine = indexedEngine(seedDays(now - 80, now + 80, 10), seedEvents(now - 80, now + 80, 37));
     const m = await mountCalendar(engine, reactiveView({ view: "week" }), await withNight(engine, true));
     unmount = m.unmount;
-    await m.untilQuiet();
+    await filled(m);
     expectNight(m.el, true);
     m.el.scrollTop = 0;
-    await m.untilQuiet();
+    await filled(m);
     const body = m.el.querySelector<HTMLElement>(".body")!;
     const strip = m.el.querySelector<HTMLElement>('[data-night-strip][data-piece="0"]')!.getBoundingClientRect();
     const card = [...m.el.querySelectorAll<HTMLElement>(".day[data-date] [data-task-item]")].find((c) => {
@@ -142,10 +142,10 @@ describe("the night opened and collapsed (owner 2026-11-30: the motion adds no w
     const view = reactiveView({ view: "week" });
     const m = await mountCalendar(engine, view, await withNight(engine, true));
     unmount = m.unmount;
-    await m.untilQuiet();
+    await filled(m);
     expectNight(m.el, true);
     m.el.scrollTop = 0;
-    await m.untilQuiet();
+    await filled(m);
     const run = async (open: boolean) => {
       view.setNightOpen(open);
       await nextFrame();
@@ -156,7 +156,7 @@ describe("the night opened and collapsed (owner 2026-11-30: the motion adds no w
     };
     await run(true);
     expect(m.el.querySelector(".body")!.classList.contains("night")).toBe(false);
-    await m.untilQuiet();
+    await filled(m);
     await run(false);
     expect(m.el.querySelector("[data-night-strip][data-folding]")).not.toBeNull();
   });
@@ -179,10 +179,10 @@ describe("a group drag (multi-selection §10)", () => {
         const engine = indexedEngine(seedDays(now - 30, now + 30, night ? 22 : 20));
         const m = await mountCalendar(engine, view, { selection: true, ...(await withNight(engine, night)) });
         unmount = m.unmount;
-        await m.untilQuiet();
+        await filled(m);
         expectNight(m.el, night);
         m.el.scrollTop = 0;
-        await m.untilQuiet();
+        await filled(m);
         // In view: inside the ribbon's box (a cascade's first card runs to its day's right inset, UX polish 2026-11-19).
         const box = m.el.getBoundingClientRect();
         const cards = [...m.el.querySelectorAll<HTMLElement>(".day[data-date] [data-task-item]")].filter((c) => {
@@ -194,7 +194,7 @@ describe("a group drag (multi-selection §10)", () => {
         const members = [lead, ...cards.filter((c) => c !== lead)].slice(0, 50);
         const items: SelectionItem[] = members.map((c) => ({ id: c.querySelector<HTMLElement>("[data-task-id]")!.dataset.taskId!, surface: "calendar" }));
         m.selection!.selection.selectMany(items, { add: false });
-        await m.untilQuiet();
+        await filled(m);
         const { x: x0, y: y0 } = pressAt(lead);
         const ev = (type: string, x: number, y: number) =>
           new PointerEvent(type, { bubbles: true, cancelable: true, composed: true, pointerId: 1, isPrimary: true, pointerType: "mouse", button: type === "pointermove" ? -1 : 0, buttons: type === "pointerup" ? 0 : 1, clientX: x, clientY: y, altKey });

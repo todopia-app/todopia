@@ -19,7 +19,7 @@ import { loadNight } from "./night-chunk";
 // opens it — the only way a gesture opens it (owner 2026-11-30): passing over a strip, or dragging a card drawn across
 // it, never does — and its fill on the strip, nothing landing hidden, the press on a strip, the group's per-member ghosts. The night 01:00–07:00, the grid
 // scrolled to 00:00 at 1 px a minute; places come from `yAt` and the body's box with a pixel of tolerance, the hold from
-// the real clock (`NIGHT_HOLD_MS`), as the touch hold's tests do.
+// a stopped clock (`NIGHT_HOLD_MS`).
 
 vi.mock("./draft-chunk", async (importOriginal) => {
   const real = await importOriginal<typeof import("./draft-chunk")>();
@@ -41,7 +41,11 @@ const SHUT = axisOf({ hidden: true, start: 60, end: 420 }, false);
 const OPEN = axisOf({ hidden: true, start: 60, end: 420 }, true);
 const ALT = { altKey: true };
 
-const wait = (ms: number) => new Promise<void>((r) => setTimeout(r, ms));
+/** From here on a timer fires only as `wait` says, so a loaded machine never holds longer than the test. The holds read the time too. */
+const stopClock = () => vi.useFakeTimers({ toFake: ["setTimeout", "clearTimeout", "performance"] });
+/** `ms` pass on the stopped clock. */
+const wait = async (ms: number) => void vi.advanceTimersByTime(ms);
+afterEach(() => vi.useRealTimers());
 /** Past the hold that opens the night. */
 const HOLD = NIGHT_HOLD_MS + 100;
 /** Well short of it. */
@@ -51,6 +55,7 @@ async function mountNight(tasks: Task[], o: { selection?: boolean; access?: Retu
   const m = await mount(tasks, {}, { ...o, night: NIGHT });
   m.el.scrollTop = 0;
   await m.untilQuiet();
+  stopClock();
   return m;
 }
 type Mounted = Awaited<ReturnType<typeof mountNight>>;
@@ -596,6 +601,7 @@ describe("gestures across the night: a card across a collapsed piece (owner 2026
     const m = await mount(tasks, {}, { ...o, night: DEEP });
     m.el.scrollTop = 0;
     await m.untilQuiet();
+    stopClock();
     return m;
   }
   /** A point on the card of `id`, `below` px under its top (clear of the grid's top auto-scroll zone). */
@@ -742,6 +748,7 @@ describe("gestures across the night: a cancel or an unchanged drop after a hold 
     const m = await mount(tasks, { pxPerMin: PX }, { night: NIGHT });
     m.el.scrollTop = 30;
     await m.untilQuiet();
+    stopClock();
     return m;
   }
   const itemOf = (m: Mounted, id: string) => rect(m.button(id).closest("[data-task-item]")!);

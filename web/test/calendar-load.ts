@@ -4,6 +4,7 @@ import { ScheduleKind } from "../src/lib/core/pb/todopia/sync/v1/entities_pb";
 import { loadNight } from "../src/lib/features/calendar/night-chunk";
 import { isoOf, timed } from "./calendar-harness";
 import type { FakeEngine } from "./commands-fixtures";
+import { nextFrame } from "./ribbon-harness";
 import { externalCalendar, externalEvent, settings, task } from "./sync-fixtures";
 
 // Shared by the calendar's tests under load (`CalendarLoad.browser.test.ts`, `CalendarLoadGestures.browser.test.ts`).
@@ -58,6 +59,17 @@ export function watch(el: HTMLElement, source?: Element) {
     observer.disconnect();
     return seen;
   };
+}
+
+/**
+ * The calendar at rest with its whole window mounted: the visible week and a week on each side. The buffers grow a day a
+ * side per frame, which a loaded machine spreads over seconds, long after the last scroll `untilQuiet` waits for.
+ */
+export async function filled(m: { el: HTMLElement; untilQuiet: () => Promise<void> }) {
+  await m.untilQuiet();
+  await expect.poll(() => m.el.querySelectorAll(".day[data-date]").length, { timeout: 10_000 }).toBe(21);
+  await nextFrame();
+  await nextFrame();
 }
 
 /** Where a press on `card` lands: the upper part of its button. */

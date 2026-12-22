@@ -1,8 +1,8 @@
-import { afterEach, describe, expect, it } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
 import { localeWeekStart } from "../../core/time";
 import { weekStartDay } from "../../model/ribbon";
 import { indexedEngine, isoOf, mountCalendar, reactiveView, seedDays, today } from "../../../../test/calendar-harness";
-import { CHROMIUM, expectNight, LOAD_NIGHTS, named, type Night, seedBars, seedEvents, watch, withNight } from "../../../../test/calendar-load";
+import { CHROMIUM, expectNight, filled, LOAD_NIGHTS, named, type Night, seedBars, seedEvents, watch, withNight } from "../../../../test/calendar-load";
 import { nextFrame } from "../../../../test/ribbon-harness";
 
 // The real calendar under load (real `Card`s, per-day deriveds, `layoutDay`; up to 72 cards, or 10 cards and 37 events,
@@ -15,6 +15,7 @@ import { nextFrame } from "../../../../test/ribbon-harness";
 
 let unmount: (() => void) | undefined;
 afterEach(() => {
+  vi.useRealTimers();
   unmount?.();
   unmount = undefined;
 });
@@ -27,7 +28,7 @@ async function jumps(perDay: number, barsPerDay = 0, eventsPerDay = 0, night: Ni
   const engine = indexedEngine([...seedDays(now - 80, now + 80, perDay), ...seedBars(now - 80, now + 80, barsPerDay)], seedEvents(now - 80, now + 80, eventsPerDay));
   const m = await mountCalendar(engine, view, await withNight(engine, night));
   unmount = m.unmount;
-  await m.untilQuiet();
+  await filled(m);
   expectNight(m.el, night);
   const home = weekStartDay(now, localeWeekStart());
   expect(m.leftDate()).toBe(isoOf(home));
@@ -36,26 +37,24 @@ async function jumps(perDay: number, barsPerDay = 0, eventsPerDay = 0, night: Ni
     const lanes = m.el.querySelector<HTMLElement>("[data-header-box]")!;
     expect(lanes.classList.contains("scrolls")).toBe(true);
     lanes.scrollTop = lanes.scrollHeight;
-    await m.untilQuiet();
+    await filled(m);
   }
 
   view.scrollTo({ by: 5 });
-  await m.untilQuiet();
+  await filled(m);
   expect(m.leftDate()).toBe(isoOf(home + 35));
   const stopToday = watch(m.el);
   view.scrollTo({ today: true });
-  await m.untilQuiet();
+  await filled(m);
   const t = stopToday();
   expect(m.leftDate()).toBe(isoOf(home));
-  // The window filled in: the visible week and a week on each side.
-  expect(m.el.querySelectorAll(".day[data-date]")).toHaveLength(21);
 
   const stopNext = watch(m.el);
   for (let i = 0; i < 3; i++) {
     view.scrollTo({ by: 1 });
     await pause(60);
   }
-  await m.untilQuiet();
+  await filled(m);
   const next = stopNext();
   expect(m.leftDate()).toBe(isoOf(home + 21));
 
@@ -90,7 +89,7 @@ describe("jumps and zoom", () => {
       const engine = indexedEngine(seedDays(now - 30, now + 30, 10));
       const m = await mountCalendar(engine, view, await withNight(engine, night));
       unmount = m.unmount;
-      await m.untilQuiet();
+      await filled(m);
       expectNight(m.el, night);
       const persisted: number[] = [];
       const set = view.setPxPerMin;
@@ -103,21 +102,24 @@ describe("jumps and zoom", () => {
           new WheelEvent("wheel", { deltaY, ctrlKey: true, clientX: box.left + 600, clientY: box.top + 400, bubbles: true, cancelable: true }),
         );
       const stop = watch(m.el);
+      // The end of a zoom is a pause: on a stopped clock a slow frame is not one.
+      vi.useFakeTimers({ toFake: ["setTimeout", "clearTimeout"] });
       while (px() < 4) {
         wheel(-16);
         await nextFrame();
       }
       // Out until the scale stops falling: the floor (the day fills the grid).
-      for (let was = Infinity; px() < was; ) {
-        was = px();
+      for (let same = 0; same < 5; ) {
+        const was = px();
         wheel(16);
         await nextFrame();
+        same = px() < was ? 0 : same + 1;
       }
       // The day fills the grid: a collapsed night's strips keep their height, its visible minutes share the rest.
       const strips = Number(body.style.getPropertyValue("--strips") || 0) * (parseFloat(getComputedStyle(body).getPropertyValue("--night-strip")) || 0);
       const floor = Math.max(0.25, (m.el.clientHeight - body.offsetTop - strips) / Number(body.style.getPropertyValue("--vis-min") || 1440));
-      await expect.poll(() => persisted.length, { timeout: 2000 }).toBe(1);
-      await pause(50);
+      expect(persisted).toEqual([]);
+      vi.advanceTimersByTime(2000);
       expect(persisted).toHaveLength(1);
       expect(persisted[0]).toBeCloseTo(floor, 5);
       expect(view.pxPerMin).toBeCloseTo(floor, 5);
