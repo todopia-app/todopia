@@ -37,7 +37,9 @@ by day: the line stays until the user changes it.
   the month's name or the sidebar's width changes. If the free space is narrower than the text, it is
   truncated with an ellipsis and the full text is the element's tooltip; it never pushes the controls.
 - Quiet: the muted text colour, italic, the toolbar's font size.
-- Empty: a faint placeholder "Keep in mind…" (discoverable; an empty value shows it again).
+- Empty: a faint placeholder "Keep in mind…", seen only with the pointer on the top bar (owner 2026-12-22: the bar rests
+  clean, the line is still found) or the keyboard on the line; always seen on a touch screen. Not shown beside a
+  pinned goal, which then has the middle to itself.
 
 ## Behaviour
 

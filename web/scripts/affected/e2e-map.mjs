@@ -14,7 +14,7 @@ const LANDING = open("landing", "compare", "ai");
 
 /** @type {Record<string, string[]>} */
 export const E2E_MAP = {
-  "web/src/app": [...SHELL, ...auth("palette", "selection-touch", "funnel-touch")],
+  "web/src/app": [...auth("reload", "work"), ...SHELL, ...auth("palette", "selection-touch", "funnel-touch")],
   "web/src/app/demo": open("demo"),
   "web/src/landing": LANDING,
   "web/src/sw": [...open("pwa"), ...auth("reminders")],
