@@ -394,6 +394,8 @@
   let catchDir = 0;
   /** A settle's glide is running: its next frame, else 0. A wheel, a touch and a jump stop it. */
   let glide = 0;
+  /** A rest came during the glide. */
+  let missed = false;
   const stopGlide = () => {
     cancelAnimationFrame(glide);
     glide = 0;
@@ -434,9 +436,11 @@
     const ms = matchMedia("(prefers-reduced-motion: reduce)").matches ? 0 : Math.min(GLIDE_MAX_MS, GLIDE_MS + 3 * Math.abs(to - from));
     const start = performance.now();
     let last = from;
+    missed = false;
     const step = () => {
       glide = 0;
-      if (Math.abs(node.scrollLeft - last) > EDGE_PX) return; // moved by something else, whose own end arms the rest
+      // Moved by something else, whose own end arms the rest, or did while this frame was late.
+      if (Math.abs(node.scrollLeft - last) > EDGE_PX) return void (missed && armIdle());
       const k = ms === 0 ? 1 : Math.min(1, (performance.now() - start) / ms);
       node.scrollLeft = from + (to - from) * k * k * k * (k * (6 * k - 15) + 10);
       last = node.scrollLeft;
@@ -463,7 +467,11 @@
     stopped = false;
     // Hidden, `scrollLeft` reads 0: a rest then would re-anchor by −R. The show re-measures and its
     // scroll re-arms the rest.
-    if (!el || !colW || boxless() || holds > 0 || glide) return;
+    if (!el || !colW || boxless() || holds > 0) return;
+    if (glide) {
+      missed = true;
+      return;
+    }
     if (fingers > 0) {
       deferred = true;
       return;

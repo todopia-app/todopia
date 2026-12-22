@@ -298,18 +298,15 @@ describe("Ribbon gate", () => {
     /**
      * Scrolls `frac` of a day off the edge after a wheel of `dx` px (at the scroll's `scrollend`, in
      * its capture phase: the last momentum wheel right before a touch; `early`: 100 ms before the
-     * scroll) and returns how many ms after that `scrollend` the settle showed and where it ended, in px
-     * from that edge.
+     * scroll) and returns the delay of the timer the settle came from and where it ended, in px from that edge.
      */
     const settle = async (frac: number, dx: number, early = false) => {
       await untilQuiet();
       const edge = m.el.scrollLeft;
       const wheel = () => m.el.dispatchEvent(new WheelEvent("wheel", { deltaX: dx, bubbles: true }));
-      let endedAt = 0;
       let ends = 0;
       const onEnd = (e: Event) => {
         if (e.target !== m.el || ++ends > 1) return;
-        endedAt = performance.now();
         if (!early) wheel();
       };
       window.addEventListener("scrollend", onEnd, { capture: true });
@@ -317,14 +314,18 @@ describe("Ribbon gate", () => {
         wheel();
         await new Promise((r) => setTimeout(r, 100));
       }
+      // The first timer with a delay that runs out from here on is the rest's.
+      const delays: number[] = [];
+      const setTimer = window.setTimeout.bind(window);
+      const timers = vi.spyOn(window, "setTimeout").mockImplementation(((run: () => void, ms = 0) => setTimer(() => (ms > 0 && delays.push(ms), run()), ms)) as typeof window.setTimeout);
       m.el.scrollLeft = edge + Math.round(frac * m.colW);
       await leaves(m.el, m.el.scrollLeft);
-      const delay = performance.now() - endedAt;
+      timers.mockRestore();
       // The settle's own end: a loaded machine sends its `scrollend` late, and the next scroll would take it for its own.
       await expect.poll(() => ends, { timeout: 3000 }).toBeGreaterThan(1);
       window.removeEventListener("scrollend", onEnd, { capture: true });
       await untilQuiet();
-      return { delay, to: m.el.scrollLeft - edge };
+      return { delay: delays[0]!, to: m.el.scrollLeft - edge };
     };
     // A caught fling past the nearest edge goes on to the next one in its direction (a long fast
     // scroll is a run of caught swipes: pulled back to the nearest edge, it jerks), either way.
@@ -336,13 +337,12 @@ describe("Ribbon gate", () => {
     // Toward the nearest edge, that one.
     expectAt((await settle(0.4, -45)).to, 0);
     const out = await settle(0.4, 1);
-    expect(out.delay).toBeGreaterThanOrEqual(150);
     expectAt(out.to, 0);
     const old = await settle(0.4, 45, true);
-    expect(old.delay).toBeGreaterThanOrEqual(150);
+    expect(old.delay).toBe(out.delay);
     expectAt(old.to, 0);
-    // The caught ones do not wait for the idle delay (50 ms, not 150).
-    for (const caught of [on, back]) expect(caught.delay).toBeLessThan(Math.min(out.delay, old.delay) - 30);
+    // The caught ones do not wait for the idle delay.
+    for (const caught of [on, back]) expect(caught.delay).toBeLessThan(out.delay);
   });
 
   it.runIf(!HAS_GESTURE_EVENT)("a wheel during a settle stops it where it is; the rest then settles on the nearest edge", async () => {
@@ -377,6 +377,24 @@ describe("Ribbon gate", () => {
     await frames(4);
     expect(m.el.scrollLeft).toBe(held);
     release();
+    await untilQuiet();
+    expectAt(m.el.scrollLeft, start);
+  });
+
+  it.runIf(!HAS_GESTURE_EVENT)("a scroll that came to rest while the settle waited for a frame settles too (it stayed between two days)", async () => {
+    const m = await mountRibbon();
+    await untilQuiet();
+    const start = m.el.scrollLeft;
+    const pause = (ms: number) => new Promise((done) => setTimeout(done, ms));
+    // A busy machine: no frame comes for a while, timers and scroll events do.
+    const waiting: FrameRequestCallback[] = [];
+    const held = vi.spyOn(window, "requestAnimationFrame").mockImplementation((run) => -waiting.push(run));
+    m.el.scrollLeft = start + Math.round(0.45 * m.colW);
+    await pause(400); // its rest has begun the settle
+    m.el.scrollLeft = start + Math.round(0.3 * m.colW);
+    await pause(400); // and this scroll's rest has met it
+    held.mockRestore();
+    for (const run of waiting) run(performance.now());
     await untilQuiet();
     expectAt(m.el.scrollLeft, start);
   });
