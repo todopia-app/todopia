@@ -36,11 +36,15 @@ describe.each(PATHS)("/%s", (name) => {
 });
 
 describe("the pages' claims", () => {
-  it("/terms states renewal, cancellation and what Lifetime Pro is (Paddle's review checks them)", () => {
-    const html = read("terms/index.html");
-    expect(html).toMatch(/renews automatically/);
-    expect(html).toMatch(/cancel at any time/);
-    expect(html).toMatch(/Lifetime Pro is one payment/);
+  it("/terms states the trial, the two one-time plans, what ends and the refund (Paddle's review checks them; ADR 0088)", () => {
+    const html = read("terms/index.html").replace(/\s+/g, " ");
+    expect(html).toMatch(/14 days of every feature, free and without a card/);
+    expect(html).toMatch(/Both plans are one payment/);
+    expect(html).toMatch(/nothing renews by itself/);
+    expect(html).toMatch(/Lifetime Pro, gives you everything in todopia for as long as todopia runs/);
+    expect(html).toMatch(/editing pauses until you choose a plan/);
+    expect(html).toMatch(/back in full within 30 days/);
+    expect(html).not.toMatch(/\bbeta\b|monthly|renews automatically|moves to Free/i);
   });
 
   it("/privacy carries Google's Limited Use statement and the revoke link (the OAuth review needs both)", () => {
@@ -92,7 +96,7 @@ describe("the pages' claims", () => {
     expect(html).toMatch(/disconnect/);
     expect(html).toMatch(/you answer for it/);
     expect(html).toMatch(/30 days/);
-    expect(html).toContain("Effective 2026-12-14");
+    expect(html).toContain("Effective 2026-12-23");
   });
 
   it("/privacy has a 'Delete your account' section for the Play listing's deletion link", () => {
