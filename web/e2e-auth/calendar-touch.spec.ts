@@ -1,5 +1,5 @@
-import { expect, test, type Browser, type CDPSession, type Page } from "@playwright/test";
-import { createTimedTasks, NO_SYNTHETIC_TOUCH_SCROLL, signedInPage, SYNTHETIC_TOUCH_SCROLL, todayIso } from "./session";
+import { expect, test, type Browser, type CDPSession, type Locator, type Page } from "@playwright/test";
+import { calendar, createTasksIn, createTimedTasks, NO_SYNTHETIC_TOUCH_SCROLL, sheetHandle, showCalendar, showLists, signedInPage, SYNTHETIC_TOUCH_SCROLL, taskRow, todayIso } from "./session";
 
 // Calendar touch gestures (M3b spec §5.3, Task 9: the two-touch model) on a phone (375 × 812,
 // `isMobile`, `hasTouch`), Chromium only (`auth`; plan ruling R9: CDP `Input.dispatchTouchEvent`):
@@ -32,7 +32,6 @@ async function phone(browser: Browser, desktop: Page): Promise<Phone> {
   const page = await context.newPage();
   await page.goto("/app/");
   await expect.poll(() => page.evaluate(() => document.querySelector("[data-testid=shell]") !== null), { timeout: 15_000 }).toBe(true);
-  await page.evaluate(() => [...document.querySelectorAll<HTMLElement>("[role=radio]")].find((r) => r.textContent?.trim() === "Calendar")!.click());
   await expect.poll(() => page.evaluate(() => document.querySelector(".ribbon .day") !== null)).toBe(true);
   // The ribbon puts the current time in view when it is first shown: 08:00 at the top once that is done.
   await expect
@@ -87,12 +86,12 @@ const cardState = (page: Page, id: string) =>
     return card ? { start: card.style.getPropertyValue("--start-min"), dur: card.style.getPropertyValue("--dur-min"), lifted: card.classList.contains("lifted") } : undefined;
   }, id);
 
-/** Non-passive touch listeners on `window` and on the ribbon (none: every touch scroll stays on the compositor). */
+/** Non-passive touch listeners on `window` and on the ribbon, not on what is in it: a card has one (`hold-scroll.ts`), a touch beside the cards scrolls on the compositor. */
 async function blockingTouchListeners(cdp: CDPSession): Promise<string[]> {
   const found: string[] = [];
   for (const expression of ["window", "document.querySelector('.ribbon')"]) {
     const { result } = await cdp.send("Runtime.evaluate", { expression });
-    const { listeners } = await cdp.send("DOMDebugger.getEventListeners", { objectId: result.objectId!, depth: -1, pierce: true });
+    const { listeners } = await cdp.send("DOMDebugger.getEventListeners", { objectId: result.objectId!, depth: 1 });
     found.push(...listeners.filter((l) => l.type.startsWith("touch") && (!l.passive || l.type === "touchmove")).map((l) => `${expression}: ${l.type}`));
   }
   return found;
@@ -135,7 +134,7 @@ test("a hold on an empty slot opens a default-duration draft; naming it creates 
   await p.close();
 });
 
-test("a hold lifts a card; a second touch moves it, a third resizes it by its bottom handle; the page never scrolls", async ({ browser }) => {
+test("a hold let go in place lifts a card; a second touch moves it, a third resizes it by its bottom handle; the page never scrolls", async ({ browser }) => {
   const { page: desktop, workspaceId } = await signedInPage(browser);
   const today = await todayIso(desktop);
   const [id] = await createTimedTasks(desktop, workspaceId, [{ date: today, minute: 600, dur: 60 }], "Call");
@@ -144,7 +143,7 @@ test("a hold lifts a card; a second touch moves it, a third resizes it by its bo
   await expect.poll(() => cardState(page, id!)).toEqual({ start: "600", dur: "60", lifted: false });
   const body = `.ribbon [data-task-id="${id}"]`;
 
-  // The hold lifts it; moving on in the same touch does nothing to it.
+  // The hold lifts it; let go in place it stays lifted.
   let r = await rectOf(page, body);
   await touch(cdp, "touchStart", r.x + r.width * 0.25, r.y + r.height / 2);
   await sleep(HOLD);
@@ -174,6 +173,29 @@ test("a hold lifts a card; a second touch moves it, a third resizes it by its bo
   await p.close();
 });
 
+test("a hold carries the card in the same touch: it moves with the finger, the day does not scroll, and it is put down", async ({ browser }) => {
+  const { page: desktop, workspaceId } = await signedInPage(browser);
+  const today = await todayIso(desktop);
+  const [id] = await createTimedTasks(desktop, workspaceId, [{ date: today, minute: 600, dur: 60 }], "Call");
+  const p = await phone(browser, desktop);
+  const { page, cdp } = p;
+  await expect.poll(() => cardState(page, id!)).toEqual({ start: "600", dur: "60", lifted: false });
+  const top = await scrollTop(page);
+  const r = await rectOf(page, `.ribbon [data-task-id="${id}"]`);
+  const [x, y] = [r.x + r.width * 0.25, r.y + r.height / 2];
+  await touch(cdp, "touchStart", x, y);
+  await sleep(HOLD);
+  for (let i = 1; i <= 8; i++) {
+    await touch(cdp, "touchMove", x, y + (60 * i) / 8);
+    await sleep(16);
+  }
+  await touch(cdp, "touchEnd");
+  await expect.poll(() => cardState(page, id!)).toEqual({ start: "660", dur: "60", lifted: false });
+  expect(await scrollTop(page)).toBe(top);
+  expect(await page.evaluate(() => document.querySelector("[role=dialog]"))).toBeNull();
+  await p.close();
+});
+
 test("a swipe on a card scrolls the day: nothing lifts, nothing moves", async ({ browser }) => {
   test.skip(!SYNTHETIC_TOUCH_SCROLL, NO_SYNTHETIC_TOUCH_SCROLL);
   const { page: desktop, workspaceId } = await signedInPage(browser);
@@ -199,4 +221,53 @@ test("a swipe on a card scrolls the day: nothing lifts, nothing moves", async ({
   expect(await page.evaluate(() => document.querySelector(".ribbon .ghost, .ribbon .draft"))).toBeNull();
   expect(await blockingTouchListeners(cdp)).toEqual([]);
   await p.close();
+});
+
+test("a finger takes a task from the sheet to a day, and back; the hint has done its work", async ({ browser }) => {
+  const { page } = await signedInPage(browser, { context: { isMobile: true, hasTouch: true, viewport: { width: 375, height: 812 } } });
+  await showLists(page);
+  await createTasksIn(page, "Inbox", ["Gift", "Card"]);
+  await showCalendar(page);
+  await sheetHandle(page).tap();
+  await expect(page.getByText("Hold a task, then drag it to a day")).toBeVisible();
+  await sleep(400); // the slide
+  const cdp = await page.context().newCDPSession(page);
+  const send = (type: "touchStart" | "touchMove" | "touchEnd", x = 0, y = 0) => cdp.send("Input.dispatchTouchEvent", { type, touchPoints: type === "touchEnd" ? [] : [{ x, y }] });
+  const carry = async (from: Locator, to: () => Promise<{ x: number; y: number }>) => {
+    const f = (await from.boundingBox())!;
+    const [x, y] = [f.x + f.width / 2, f.y + f.height / 2];
+    await send("touchStart", x, y);
+    await sleep(400);
+    const t = await to();
+    for (let i = 1; i <= 12; i++) {
+      await send("touchMove", x + ((t.x - x) * i) / 12, y + ((t.y - y) * i) / 12);
+      await sleep(16);
+    }
+    await sleep(300);
+    await send("touchEnd");
+  };
+  const day = async () => {
+    const r = (await page.locator(".ribbon").boundingBox())!;
+    return { x: r.x + r.width * 0.6, y: r.y + r.height * 0.7 };
+  };
+  const card = calendar(page).getByRole("button", { name: /^Gift, / });
+  await carry(taskRow(page, "Gift").getByText("Gift"), day);
+  await expect(card).toBeVisible();
+  await expect(taskRow(page, "Gift")).toHaveCount(0);
+  // The lists are back, above them what was dropped, and no hint.
+  await expect(sheetHandle(page)).toHaveAccessibleName("Hide the lists");
+  await expect(page.getByText("Hold a task, then drag it to a day")).toHaveCount(0);
+  await expect.poll(async () => (await card.boundingBox())!.y < (await sheetHandle(page).boundingBox())!.y).toBe(true);
+  await sleep(500); // the calendar's scroll to it
+
+  // Back: beside the task under the finger, never inside it.
+  await carry(card, async () => {
+    const r = (await taskRow(page, "Card").boundingBox())!;
+    return { x: r.x + r.width / 2, y: r.y + r.height / 2 };
+  });
+  await expect(card).toHaveCount(0);
+  const depth = (title: string) => taskRow(page, title).locator("xpath=ancestor-or-self::*[@data-depth][1]").getAttribute("data-depth");
+  await expect(taskRow(page, "Gift")).toBeVisible();
+  expect(await depth("Gift")).toBe(await depth("Card"));
+  await page.context().close();
 });

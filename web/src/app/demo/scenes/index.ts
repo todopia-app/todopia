@@ -143,7 +143,7 @@ export function openScene(id: string): DemoScene | undefined {
       }
       // A press of the visitor's own: the app is theirs.
       window.addEventListener("pointerdown", (e) => e.isTrusted && stop.abort(), { capture: true });
-      // A phone opens on the lists; a scene of the calendar alone, on the calendar.
+      // A scene opens on the lists on a phone; one of the calendar alone, on the calendar.
       const opened = scene.days && matchMedia("(max-width: 767px)").matches ? stage.see(() => named("button, [role=tab], [role=radio]", "Calendar")).then((e) => e.click()) : Promise.resolve();
       opened
         .then(() => stage.see(() => document.querySelector('[aria-label="Calendar"]')))

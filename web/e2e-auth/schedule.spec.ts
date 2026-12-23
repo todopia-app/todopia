@@ -1,5 +1,5 @@
 import { expect, test, type Page } from "@playwright/test";
-import { createTasksIn, openEditor, pressBeside, scheduleChip, schedulePanel, setSchedule, showScheduledTasks, signedInPage, undo } from "./session";
+import { createTasksIn, openEditor, pressBeside, scheduleChip, schedulePanel, setSchedule, showScheduledTasks, showLists, signedInPage, undo } from "./session";
 
 // The schedule panel through the real app (spec M3a §6.5, §10.1): timed, all-day, range and clear
 // from the editor's chip, one ⌘Z per panel session, a schedule that survives a reload and the month
@@ -171,6 +171,7 @@ test("on a phone the panel fits the screen and its day discs stay in their colum
   const page = await context.newPage();
   await page.goto("/app/");
   await expect(page.locator("[data-testid=shell]")).toBeVisible();
+  await showLists(page);
   await createTasksIn(page, "Inbox", ["Gift"]);
   expect(await page.evaluate(() => matchMedia("(pointer: coarse)").matches)).toBe(true);
 

@@ -5,12 +5,13 @@ import { Plan, type Access } from "../../sync";
 // account menu's row. One place, so the chip, the banner and the menu never say different things
 // (Settings → Plan's card is `subscription.ts`, in the billing chunk).
 
-/** The top bar's Pro CTA chip, or none: "Keep Pro · Nd" (the trial is Pro already: keep it, owner 2026-12-21) during a trial, with the days left in its tooltip. */
-export function chipOf(a: Access): { label: string; tip: string; command: "billing.open" } | null {
+/** The top bar's Pro CTA chip, or none: "Keep Pro · Nd" (the trial is Pro already: keep it, owner 2026-12-21) during a trial, with the days left in its tooltip; `days` alone on a phone, whose bar holds the calendar's controls too. */
+export function chipOf(a: Access): { label: string; days: string; tip: string; command: "billing.open" } | null {
   if (!a.billing || a.plan !== Plan.TRIAL || a.trialDaysLeft === null) return null;
   const n = a.trialDaysLeft;
   return {
     label: `Keep Pro · ${n}d`,
+    days: `${n}d`,
     tip: `${n} ${n === 1 ? "day" : "days"} left in your trial`,
     command: "billing.open",
   };

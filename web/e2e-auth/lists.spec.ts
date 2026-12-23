@@ -20,6 +20,7 @@ import {
   openNewTask,
   outline,
   sidebar,
+  showLists,
   signedInPage,
   expectGrouping,
 } from "./session";
@@ -326,6 +327,7 @@ test("ten nested lists with 200-character names: the deepest row keeps its count
   await page.goto("/app/");
   await expect(page.locator("[data-testid=shell]")).toBeVisible();
   await expect(sidebar(page).getByRole("status")).toHaveCount(0);
+  await showLists(page);
 
   const name = (i: number) => `L${i} ${"w".repeat(198 - String(i).length)}`;
   expect([...name(10)]).toHaveLength(200);

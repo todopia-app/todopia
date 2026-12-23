@@ -1797,7 +1797,7 @@ describe("sidebar.toggleHidden / sidebar.setWidth", () => {
     expect(f.cmds.canUndo).toBe(false);
   });
 
-  it("toggleHidden is on `]`, and only on the home route of a wide screen (a narrow screen's Lists pane is always reachable)", () => {
+  it("toggleHidden is on `]`, and only on the home route; on a phone it opens and closes the lists under the calendar, and is off over the whole lists", () => {
     const f = setup();
     expect(f.cmds.meta("sidebar.toggleHidden").shortcut).toBe("]");
     expect(key(f, "]").handled).toBe(true);
@@ -1807,6 +1807,15 @@ describe("sidebar.toggleHidden / sidebar.setWidth", () => {
     f.ctx.ui.layout.mockReturnValue({ narrow: true, pane: "lists" });
     expect(f.cmds.available("sidebar.toggleHidden")).toBe(false);
     expect(key(f, "]").handled).toBe(false);
+    f.ctx.ui.layout.mockReturnValue({ narrow: true, pane: "calendar", sheet: false });
+    expect(f.cmds.title("sidebar.toggleHidden")).toBe("Open the lists under the calendar");
+    expect(key(f, "]").handled).toBe(true);
+    expect(f.ctx.ui.showSheet).toHaveBeenLastCalledWith(true);
+    f.ctx.ui.layout.mockReturnValue({ narrow: true, pane: "calendar", sheet: true });
+    expect(f.cmds.title("sidebar.toggleHidden")).toBe("Close the lists");
+    expect(f.cmds.run("sidebar.toggleHidden")).toBe("ran");
+    expect(f.ctx.ui.showSheet).toHaveBeenLastCalledWith(false);
+    expect(f.ctx.view.hidden).toBe(false); // the wide panel's flag is its own
     f.ctx.ui.layout.mockReturnValue({ narrow: false, pane: "lists" });
     f.ctx.ui.route.mockReturnValue({ name: "settings" });
     expect(f.cmds.available("sidebar.toggleHidden")).toBe(false);

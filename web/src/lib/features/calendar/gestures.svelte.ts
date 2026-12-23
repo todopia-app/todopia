@@ -30,6 +30,7 @@ import { loadBand, loadedBand } from "./band-chunk";
 import { HEADER_PAD, LANE_PX, lookOf } from "./calendar-state.svelte";
 import { loadedDraft } from "./draft-chunk";
 import { FLOAT_W, grabOf, gridOf, itemAt, keptGeo, lanesAt, NO_GESTURE_SELECTOR, onStrip, type Place, pointFor, pressAt, samePoint, sameShown } from "./gesture-press";
+import { keepScroll } from "./hold-scroll";
 import type { BorderSession, Face, GestureController, GestureOptions, GhostState, GroupDrag, GroupView, PressedItem, RibbonApi, Session, SessionBase, Shown, TaskSession } from "./gesture-types";
 import type { RibbonPoint } from "./Ribbon.svelte";
 
@@ -414,7 +415,7 @@ export function createGestures(o: GestureOptions): GestureController & { attach(
   /** Converts the pointer, proposes again when an input changed, and moves the ghost when what it draws changed. */
   const update = (s: Session, r: RibbonApi): void => {
     if (s.kind === "border") return updateBorder(s, r);
-    const at = r.pointAt(s.x, s.y);
+    const at = r.pointAt(s.x, s.y - s.nudge);
     if (!watchNight(s, r, at)) return;
     let p = s.press;
     const copy = (copying = copies(s));
@@ -680,6 +681,7 @@ export function createGestures(o: GestureOptions): GestureController & { attach(
     } else {
       armRelease(s.pointerId);
     }
+    if (s.kind === "task" && s.raised) lower(); // carried in one touch: it is put down
     if (away && s.kind === "task") {
       away.drop(s.off!, s.x, s.y, copies(s));
       return;
@@ -904,17 +906,28 @@ export function createGestures(o: GestureOptions): GestureController & { attach(
   };
 
   /**
-   * A touch held still for the hold (§5.3): a card or bar lifts, empty space opens a draft (even
-   * with an editor open). Nothing follows in this touch: the session ends here, and what the browser
-   * may still send for it is disarmed (`armHeld`).
+   * A touch held still for the hold (§5.3): a card or bar lifts and goes with the finger (owner 2026-12-23: "if I hold, I
+   * want to drag"; let go in place, it stays lifted with its handles), empty space opens a draft (even with an editor open)
+   * and the session ends there. The click the browser may still send for it is disarmed (`armHeld`).
    */
   const held = (s: TaskSession) => {
     gesture.send({ type: "cancel" });
-    end(s);
-    armHeld();
     const p = s.press;
-    if (p.kind === "card" || p.kind === "bar") lift(s.item?.key ?? p.id);
-    else draftAt(s);
+    if (p.kind !== "card" && p.kind !== "bar") {
+      end(s);
+      armHeld();
+      return draftAt(s);
+    }
+    // The same finger carries it on: from here the press is a mouse's, by the body wherever the card was held.
+    armHeld();
+    lift(s.item?.key ?? p.id);
+    s.hold = false;
+    s.raised = true;
+    if (!s.handle) s.press = { ...p, part: "body" };
+    s.downX = s.x;
+    s.downY = s.y;
+    s.cleanups.push(keepScroll());
+    gesture.send({ type: "down", x: s.x, y: s.y, t: performance.now(), pointer: "touch", hold: false });
   };
 
   const handle = (s: Session, out: GestureOutput, released: boolean) => {
@@ -937,7 +950,7 @@ export function createGestures(o: GestureOptions): GestureController & { attach(
         return;
       case "click": // a card's or bar's own click follows (task.open); empty space is ours
         end(s);
-        click(s);
+        if (s.kind !== "task" || !s.raised) click(s); // held and let go in place: it stays lifted
         return;
       case "scroll":
         end(s);
@@ -997,6 +1010,13 @@ export function createGestures(o: GestureOptions): GestureController & { attach(
     );
   };
 
+  /** `TaskSession.nudge` of a press: the handles' targets lie mostly outside the card, its edges are what they move. */
+  const nudgeOf = (target: Element, e: PointerEvent): number => {
+    const part = target.closest<HTMLElement>("[data-handle]")?.dataset.part;
+    const card = target.closest("[data-task-id]")?.getBoundingClientRect();
+    return !card ? 0 : part === "top" ? e.clientY - card.top : part === "bottom" ? e.clientY - card.bottom : 0;
+  };
+
   const press = (scroller: HTMLElement, e: PointerEvent) => {
     if (disposed || session || banding || !e.isPrimary || e.button !== 0) return;
     const r = o.ribbon();
@@ -1049,7 +1069,7 @@ export function createGestures(o: GestureOptions): GestureController & { attach(
       cleanups: [],
     };
     const s: Session = p
-      ? { ...base, kind: "task", press: p, item, occTask: undefined, session: "", handle: target.closest("[data-handle]") !== null, point: undefined, task: undefined, snap: true, look: { hue: hueOf(""), title: "" }, shown: undefined, allowed: false, group: undefined, pen: e.pointerType === "pen", grab: grabOf(target, e), away: undefined, off: undefined }
+      ? { ...base, kind: "task", press: p, item, occTask: undefined, session: "", handle: target.closest("[data-handle]") !== null, nudge: nudgeOf(target, e), point: undefined, task: undefined, snap: true, look: { hue: hueOf(""), title: "" }, shown: undefined, allowed: false, group: undefined, pen: e.pointerType === "pen", grab: grabOf(target, e), away: undefined, off: undefined, raised: false }
       : { ...base, kind: "border", startPx: r.geometry().headerPx, downY: e.clientY, lanes: undefined, maxLanes: o.headerMaxLanes() };
     session = s;
     gesture.send({ type: "down", x: e.clientX, y: e.clientY, t: performance.now(), pointer: touch ? "touch" : e.pointerType === "pen" ? "pen" : "mouse", hold });
@@ -1226,6 +1246,7 @@ export function createGestures(o: GestureOptions): GestureController & { attach(
       occTask: undefined,
       session: uuidv7(),
       handle: false,
+      nudge: 0,
       point: undefined,
       task: undefined,
       snap: true,
@@ -1238,6 +1259,7 @@ export function createGestures(o: GestureOptions): GestureController & { attach(
       grab: { dx: 0, dy: 0 },
       away: undefined,
       off: undefined,
+      raised: false,
     };
     zoned.shown = standing(zoned);
     return zoned;

@@ -825,6 +825,13 @@ describe("resolveDrop, rules.samePlace (a task dragged off the calendar: the dro
     expect(drop("b", at(5, 0.5)).target).toEqual(move("home", "h", 0));
   });
 
+  it("with `beside` (a finger over a phone's lists) a task's row takes nothing inside: its halves are before and after it", () => {
+    const beside = (y: number) => resolveDrop(rows, { kind: "task", id: "b" }, y, H, { ...rules, beside: true });
+    expect(beside(at(5, 0.4))).toEqual({ target: move("home", null, 0), indicator: { kind: "line", beforeRow: 5, depth: rows[5]!.kind === "task" ? rows[5]!.depth : 0 } });
+    expect(beside(at(5, 0.6)).target).toEqual(move("home", null, 1));
+    expect(beside(at(4, 0.5)).target).toEqual(move("home", null, 1)); // a list still takes it
+  });
+
   it("Priority mode: its own priority is a target", () => {
     const p = sidebarRows(e, opts({ groupBy: "priority" }));
     const ph = (pr: number) => p.findIndex((r) => r.kind === "group" && r.group.by === "priority" && r.group.priority === pr);

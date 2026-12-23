@@ -29,7 +29,7 @@ paywall's own flow.
   pointer down, the tab visible), and shows the server's price and seats, never anything without them. As it shows it runs
   `billing.offerShown`, which sets the synced `user_settings.lifetime_offer_seen`: no device shows it again. See Lifetime
   (the chip's green, `--pro`) runs `billing.open`; both ways out are final.
-- `plan-text.ts` holds every word computed from the access signal: `chipOf` ("Keep Pro · Nd" + `"N days left in your trial"` tooltip, emerald-mint accented throughout the trial, `billing.open`; none for a year pass, Lifetime, billing off or
+- `plan-text.ts` holds every word computed from the access signal: `chipOf` ("Keep Pro · Nd", on a phone its `days` alone, "Nd", the whole label its accessible name + `"N days left in your trial"` tooltip, emerald-mint accented throughout the trial, `billing.open`; none for a year pass, Lifetime, billing off or
   an ended trial), `showsBanner` (billing on and `!canEdit`), `heldLine(n)`, `money` and `paidAccess` (`purchase.ts`),
   `accountPlan` (the account menu's row: "Trial · N days left" with Feather's clock, "Year pass" with its award, "Lifetime"
   with Lucide's infinity, "Plan ended" with Feather's pause-circle, an icon per state, owner 2026-12-22; the "PRO" mark for the year pass and Lifetime; none with billing off; `app/Shell` hands it to `AccountMenu`), and `planOf(raw)` (the landing's `?plan=`: `lifetime`, `year-pass`; the old `pro`, `pro-yearly`, `pro-monthly` links open the year pass: Pro is no longer sold, ADR 0088).

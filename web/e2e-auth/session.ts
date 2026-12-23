@@ -301,6 +301,26 @@ export async function holdSync(page: Page): Promise<void> {
 /** The list sidebar. */
 export const sidebar = (page: Page) => page.getByRole("complementary", { name: "Lists" });
 
+/** A phone's lists: the sheet under its calendar (ADR 0094), by its handle. */
+export const sheetHandle = (page: Page) => page.locator("[data-lists-handle]");
+
+/** On a phone, which opens on the calendar: the lists over the whole of it (the command its handle's long pull runs). */
+export async function showLists(page: Page): Promise<void> {
+  await sheetHandle(page).hover(); // once it stands still
+  const handle = (await sheetHandle(page).boundingBox())!;
+  await page.mouse.down();
+  await page.mouse.move(handle.x + handle.width / 2, 120, { steps: 6 });
+  await page.mouse.up();
+  await expect(sheetHandle(page)).toHaveAccessibleName("Show the calendar");
+  await expect(sidebar(page)).toBeVisible();
+}
+
+/** Back from the whole lists: a press on their handle. */
+export async function showCalendar(page: Page): Promise<void> {
+  await sheetHandle(page).click();
+  await expect(sheetHandle(page)).toHaveAccessibleName(/^Show the lists/);
+}
+
 /** A press on a neutral spot of the sidebar: the header's own edge, beside its search field. */
 export const pressBeside = (page: Page) => sidebar(page).locator(".head-box").click({ position: { x: 3, y: 3 } });
 

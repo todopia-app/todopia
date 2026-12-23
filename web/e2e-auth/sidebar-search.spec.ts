@@ -19,7 +19,7 @@ import {
   seededTag,
   seededTitle,
   sidebar,
-  signedInPage,
+  sheetHandle, signedInPage,
   taskRow,
 } from "./session";
 
@@ -53,19 +53,17 @@ test("⌘F focuses the field, from the home page, from the settings and on a 390
   await expect(page).toHaveURL(/\/app\/$/);
   await expect(field(page)).toBeFocused();
 
-  // One pane at a time under 768 px: ⌘F from the calendar pane shows the lists pane.
+  // One pane at a time under 768 px: ⌘F from the calendar shows the whole lists.
   const narrow = await page.context().browser()!.newContext({ baseURL: page.url(), viewport: { width: 390, height: 844 } });
   await narrow.addCookies(await page.context().cookies());
   const phone = await narrow.newPage();
   await phone.goto("/app/");
   await expect(phone.locator("[data-testid=shell]")).toBeVisible();
   await expect(sidebar(phone).getByRole("status")).toHaveCount(0);
-  const paneSwitch = phone.getByRole("radiogroup", { name: "Pane" });
-  await paneSwitch.getByRole("radio", { name: "Calendar" }).click();
-  await expect(sidebar(phone)).toBeHidden();
+  await expect(sheetHandle(phone)).toHaveAccessibleName(/^Show the lists/);
   await blur(phone);
   await phone.keyboard.press(`${mod}+f`);
-  await expect(paneSwitch.getByRole("radio", { name: "Lists" })).toBeChecked();
+  await expect(sheetHandle(phone)).toHaveAccessibleName("Show the calendar");
   await expect(sidebar(phone)).toBeVisible();
   await expect(field(phone)).toBeFocused();
   await narrow.close();

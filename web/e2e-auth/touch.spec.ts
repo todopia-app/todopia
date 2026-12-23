@@ -1,5 +1,5 @@
 import { expect, test } from "@playwright/test";
-import { createTasksIn, sidebar, signedInPage } from "./session";
+import { createTasksIn, sidebar, showLists, signedInPage } from "./session";
 
 // Density (spec M2a 3.4): on a coarse pointer the checkbox keeps its visual box but has a 44px touch target.
 
@@ -11,6 +11,7 @@ test("on a touch device a press next to the checkbox toggles it", async ({ brows
   await page.goto("/app/");
   await expect(page.locator("[data-testid=shell]")).toBeVisible();
   await expect(sidebar(page).getByRole("status")).toHaveCount(0);
+  await showLists(page);
   expect(await page.evaluate(() => matchMedia("(pointer: coarse)").matches)).toBe(true);
 
   await createTasksIn(page, "Inbox", ["Walk"]);

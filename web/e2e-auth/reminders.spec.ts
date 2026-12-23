@@ -2,7 +2,7 @@ import { createHash } from "node:crypto";
 import { expect, test, type Locator, type Page } from "@playwright/test";
 import { targetUrl } from "../src/sw/click";
 import { BELL } from "../src/lib/widgets/task-editor-icons";
-import { addDays, calendar, capturedPushes, card, compactEditor, createAllDayTask, createSeries, createTasksIn, dayColumn, deliverPush, frame, leftDate, openDatePanel, openEditor, remindersDue, ribbon, scheduleChip, schedulePanel, seedList, setSchedule, shownNotifications, signedInPage, startDrag, taskRow, todayIso, undo, fullEditor, openSettings } from "./session";
+import { addDays, calendar, capturedPushes, card, compactEditor, createAllDayTask, createSeries, createTasksIn, dayColumn, deliverPush, frame, leftDate, openDatePanel, openEditor, remindersDue, ribbon, scheduleChip, schedulePanel, seedList, setSchedule, shownNotifications, showLists, signedInPage, startDrag, taskRow, todayIso, undo, fullEditor, openSettings } from "./session";
 
 // Reminders and Web Push through the real app and server (M5c spec §11.1, A38), Chromium only (CDP). A real push
 // service is the owner's manual check: here `subscribe` is stubbed (`stubPush`), the server's transport appends
@@ -68,6 +68,7 @@ const instantAt = (page: Page, date: string, hour: number) =>
  */
 async function scheduledStandUp(page: Page, workspaceId: string, phone = false): Promise<{ id: string; editor: Locator; panel: Locator }> {
   await seedList(page, workspaceId, "Work", 0);
+  if (phone) await showLists(page);
   await createTasksIn(page, "Work", ["Stand-up"]);
   const id = await taskId(page, "Stand-up");
   let editor: Locator;

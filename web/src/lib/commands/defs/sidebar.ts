@@ -125,12 +125,18 @@ export const sidebarHidden = (ctx: CommandContext): boolean => ctx.view.hidden &
 // an effect with no undo step (ADR 0011). `]` in any layout (the keymap reads `BracketRight` there).
 export const toggleHidden: Command<"sidebar.toggleHidden"> = {
   id: "sidebar.toggleHidden",
-  title: (ctx) => (ctx.view.hidden ? "Show sidebar" : "Hide sidebar"),
+  title: (ctx) => {
+    const { narrow, sheet } = ctx.ui.layout();
+    return narrow ? (sheet ? "Close the lists" : "Open the lists under the calendar") : ctx.view.hidden ? "Show sidebar" : "Hide sidebar";
+  },
   shortcut: "]",
   keywords: ["panel", "lists", "backlog", "trash", "toggle", "collapse", "full width"],
-  when: slotShown,
+  // On a phone the lists are a sheet under the calendar (ADR 0094): the same key, the sheet's half in place of the panel.
+  when: (ctx) => ctx.ui.route().name === "home" && (!ctx.ui.layout().narrow || ctx.ui.layout().pane === "calendar"),
   run: (ctx) => {
-    ctx.view.setHidden(!ctx.view.hidden);
+    const { narrow, sheet } = ctx.ui.layout();
+    if (narrow) ctx.ui.showSheet(!sheet);
+    else ctx.view.setHidden(!ctx.view.hidden);
     return { kind: "effect" };
   },
 };

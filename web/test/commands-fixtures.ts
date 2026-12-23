@@ -401,6 +401,7 @@ export function fakeUi(): FakeUi {
     pickList: vi.fn<UiPorts["pickList"]>(async () => undefined),
     layout: vi.fn<UiPorts["layout"]>(() => ({ narrow: false, pane: "lists" })),
     showPane: vi.fn<UiPorts["showPane"]>(),
+    showSheet: vi.fn<UiPorts["showSheet"]>(),
     // The editor port keeps its state, like the app's: `editor()` answers what was opened last.
     openEditor: vi.fn<UiPorts["openEditor"]>((o) => void (open = { id: o.id, mode: o.mode, ...(o.occurrence !== undefined ? { occurrence: o.occurrence } : {}) })),
     closeEditor: vi.fn<UiPorts["closeEditor"]>(() => void (open = null)),

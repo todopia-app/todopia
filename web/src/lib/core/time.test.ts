@@ -13,6 +13,7 @@ import {
   formatDay,
   formatMonth,
   formatMonthSpan,
+  formatMonthSpanShort,
   formatHour,
   formatTime,
   formatTimeRange,
@@ -395,6 +396,13 @@ describe("formatMonth and formatWeekday", () => {
     expect(formatMonthSpan(day("2026-12-28"), day("2027-01-03"))).toBe("December 2026 – January 2027");
     // Fourteen days cannot span three months, but a span names only its first and last month.
     expect(formatMonthSpan(day("2027-01-31"), day("2027-03-01"))).toBe("January – March 2027");
+  });
+  it("names them in short for a phone, the year only when it is not today's", () => {
+    const day = (s: string) => epochDayOfIso(s)!;
+    const now = day("2026-12-23");
+    expect(formatMonthSpanShort(day("2026-12-23"), day("2026-12-25"), now)).toBe("Dec");
+    expect(formatMonthSpanShort(day("2026-12-30"), day("2027-01-01"), now)).toBe("Dec – Jan");
+    expect(formatMonthSpanShort(day("2027-03-01"), day("2027-03-03"), now)).toBe("Mar 2027");
   });
   it("rejects a weekday or month out of range", () => {
     expect(() => formatWeekday(0)).toThrow(RangeError);

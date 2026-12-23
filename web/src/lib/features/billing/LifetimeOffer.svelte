@@ -93,11 +93,12 @@
 
 <style>
   /* The calendar's lower left corner, under every dialog, popover and toast; the whole width on a phone. Placed from the
-     visible height as the shell is, not from `bottom`: a phone whose page is wider than its screen has a taller one. */
+     visible height as the shell is, not from `bottom`: a phone whose page is wider than its screen has a taller one.
+     `--foot`: what the shell keeps at its foot (a phone's strip of lists). */
   .host {
     position: fixed;
     z-index: calc(var(--z-popover) - 1);
-    top: calc(100dvh - var(--space-4) - env(safe-area-inset-bottom, 0px));
+    top: calc(100dvh - var(--foot, 0px) - var(--space-4) - env(safe-area-inset-bottom, 0px));
     left: var(--space-4);
     max-width: calc(100vw - 2 * var(--space-4));
     translate: 0 -100%;

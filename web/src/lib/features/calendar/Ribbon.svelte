@@ -465,6 +465,7 @@
 
   function rest() {
     stopped = false;
+    if (fingers === 0) upright = false;
     // Hidden, `scrollLeft` reads 0: a rest then would re-anchor by −R. The show re-measures and its
     // scroll re-arms the rest.
     if (!el || !colW || boxless() || holds > 0) return;
@@ -494,8 +495,27 @@
     onrest?.();
   }
 
+  /**
+   * A finger that moves up or down (WebKit): its snap is off until the rest. On an iPhone every vertical flick ended a day
+   * to the left (Safari, iOS 27.2, 2026-12-23): the sideways snap ran for it too, and took the day before.
+   */
+  let upright = $state(false);
+  let touchAt: { x: number; y: number } | undefined;
+  const ontouchmove = (e: TouchEvent) => {
+    const t = e.touches[0];
+    if (!touchAt || !t || e.touches.length > 1) return;
+    const dx = Math.abs(t.clientX - touchAt.x);
+    const dy = Math.abs(t.clientY - touchAt.y);
+    if (dx + dy < 3) return;
+    touchAt = undefined;
+    if (dy > dx) flushSync(() => (upright = true));
+  };
   const ontouchstart = (e: TouchEvent) => {
     fingers = e.touches.length;
+    if (CSS_SNAP && snap && fingers === 1) {
+      touchAt = { x: e.touches[0]!.clientX, y: e.touches[0]!.clientY };
+      upright = false;
+    }
     clearTimeout(idle);
     // A finger stops the glide; its lift runs the rest, unless it scrolled.
     if (glide) deferred = true;
@@ -832,6 +852,7 @@
         armIdle();
       });
     node.addEventListener("touchstart", ontouchstart, { passive: true });
+    if (CSS_SNAP) node.addEventListener("touchmove", ontouchmove, { passive: true });
     node.addEventListener("touchend", ontouchend, { passive: true });
     node.addEventListener("touchcancel", ontouchend, { passive: true });
     return () => {
@@ -840,6 +861,7 @@
       detach();
       node.removeEventListener("scrollend", armIdle);
       node.removeEventListener("touchstart", ontouchstart);
+      node.removeEventListener("touchmove", ontouchmove);
       node.removeEventListener("touchend", ontouchend);
       node.removeEventListener("touchcancel", ontouchend);
       cancelAnimationFrame(frame);
@@ -998,7 +1020,7 @@
   data-grid={strongGrid ? "strong" : undefined}
   tabindex="-1"
   class:snapping={CSS_SNAP && snap}
-  class:held
+  class:held={held || upright}
   style:--gutter-w="{GUTTER_PX}px"
   style:--days={days}
   style:--header-h="{hdr}px"

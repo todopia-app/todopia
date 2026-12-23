@@ -196,8 +196,12 @@ export interface UiPorts {
   notify(n: Notice): void;
   /** The list picker: the chosen list id, `null` for "Top level", `undefined` when cancelled. */
   pickList(o: PickListOptions): Promise<string | null | undefined>;
-  layout(): { narrow: boolean; pane: Pane };
+  /** `sheet` (narrow, the calendar's pane): the lists are open under the calendar. */
+  layout(): { narrow: boolean; pane: Pane; sheet?: boolean };
+  /** Narrow: `lists` is the lists' sheet over the whole calendar, `calendar` its strip or its half. */
   showPane(p: Pane): void;
+  /** Narrow: opens the lists under the calendar, or closes them to their strip. */
+  showSheet(open: boolean): void;
   /**
    * Opens the task editor on a task, or re-targets an open one (spec M2c §6.2). `focus: false`: a
    * re-target that leaves focus where it is (`j` / `k`, M4c A11: the next key keeps walking); any

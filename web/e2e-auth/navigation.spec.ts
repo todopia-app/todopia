@@ -1,5 +1,5 @@
 import { expect, test } from "@playwright/test";
-import { accountMenu, calendar, createList, groupBy, listRow, newTaskField, openNewTask, ribbon, modKey, signedInPage, expectGrouping } from "./session";
+import { accountMenu, calendar, createList, groupBy, listRow, newTaskField, openNewTask, ribbon, modKey, showLists, sheetHandle, signedInPage, expectGrouping } from "./session";
 
 // Navigation commands and their focus targets (M4a spec §4.3): `g i` reveals the Inbox, `g c` the
 // calendar; two-key sequences never start in a text field. Every test starts from its own
@@ -53,14 +53,13 @@ test("g c on a phone shows the calendar pane; on a desktop it focuses the calend
   expect(await ribbon(page).evaluate((el) => getComputedStyle(el).outlineStyle)).toBe("none");
 
   await page.setViewportSize({ width: 390, height: 844 });
-  const paneSwitch = page.getByRole("radiogroup", { name: "Pane" });
-  await expect(paneSwitch.getByRole("radio", { name: "Lists" })).toBeChecked();
+  await showLists(page);
   await expect(calendar(page)).toBeHidden();
 
   await page.locator("body").click({ position: { x: 5, y: 5 } });
   await page.keyboard.press("g");
   await page.keyboard.press("c");
-  await expect(paneSwitch.getByRole("radio", { name: "Calendar" })).toBeChecked();
+  await expect(sheetHandle(page)).toHaveAccessibleName(/^Show the lists/);
   await expect(calendar(page)).toBeVisible();
   await expect(ribbon(page)).toBeFocused();
   await page.context().close();

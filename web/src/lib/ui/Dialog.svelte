@@ -2,6 +2,7 @@
   import type { Snippet } from "svelte";
   import { onMount } from "svelte";
   import { tabStops, trapTarget } from "./focus-trap";
+  import { onBack } from "./back";
   import { tabHeld } from "./input-modality";
   import Icon from "./Icon.svelte";
   import IconButton from "./IconButton.svelte";
@@ -72,6 +73,8 @@
       if (opener?.isConnected && (!a || a === document.body || panel?.contains(a))) opener.focus();
     };
   });
+
+  onMount(() => onBack(() => onclose()));
 
   let scrim = $state<HTMLDivElement>();
   let scrimPressed = false;

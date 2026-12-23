@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { carried } from "./hold-scroll";
   import { selecting, type Commands } from "../../commands";
   import { formatTime, formatTimeRange } from "../../core/time";
   import { MIN_PACK_MIN, type GridItem } from "../../model/calendar";
@@ -25,7 +26,7 @@
   // 6 px of the button are resize zones (`data-part`, for the calendar's gesture controller; a
   // container query drops the top one under 24 px; a card is never under 16 px); `source` dims the card
   // while a gesture drags it. `lifted` (touch, M3b §5.3): raised, the button and two round handles
-  // (`data-part`, `data-handle`: a 44 px target centred on the top and bottom edge; the top one only
+  // (`data-part`, `data-handle`: a 44 px target on the top and bottom edge, mostly outside the card; the top one only
   // from 24 px) take `touch-action: none`, so a new touch on them drags instead of scrolling. The
   // lifted card shows past its box (the handles), so its text is clipped by its own box (`.text`).
   // M4c: the button is `data-task-open` and a Tab stop only when `tabbable` (the calendar is one Tab
@@ -133,6 +134,7 @@
   style={coverStyle(look.cover)}
 >
   <button
+    use:carried
     type="button"
     class="open"
     data-task-id={item.task}
@@ -619,15 +621,17 @@
     cursor: ns-resize;
     touch-action: none;
   }
+  /* The targets lie outside the card but for 10 px: centred on the edges, the two left an hour's card 14 px to be moved by
+     (2026-12-23, in Safari: a finger that meant to carry the card stretched it). The knobs stay on the edges. */
   .handle.top {
-    top: -22px;
+    top: -34px;
   }
   .handle.bottom {
-    bottom: -22px;
+    bottom: -34px;
   }
   .handle::after {
     position: absolute;
-    top: 17px;
+    top: 29px;
     left: 17px;
     box-sizing: border-box;
     width: 10px;
@@ -636,6 +640,9 @@
     border-radius: 50%;
     background: var(--background);
     content: "";
+  }
+  .handle.bottom::after {
+    top: 5px;
   }
   @container (height < 24px) {
     .handle.top {

@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { carried } from "./hold-scroll";
   import { selecting, type Commands } from "../../commands";
   import { dateOfEpochDay, formatDay, formatTime } from "../../core/time";
   import { coverStyle } from "../../model/cover";
@@ -150,6 +151,7 @@
         style:--edge={`var(--pop-${look.hue}-ink)`}
       >
         <button
+          use:carried
           type="button"
           class="open"
           tabindex={-1}

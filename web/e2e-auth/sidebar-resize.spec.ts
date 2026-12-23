@@ -1,5 +1,5 @@
 import { expect, test, type Page } from "@playwright/test";
-import { calendar, calendarControls, modKey, newTaskField, openTrash, ribbon, sidebar, signedInPage, trashPanel } from "./session";
+import { calendar, calendarControls, modKey, newTaskField, openTrash, ribbon, sidebar, showLists, signedInPage, trashPanel } from "./session";
 
 // The right panel's width and hide (the sidebar polish): a drag handle on its left border (drag,
 // ←/→, Home / End, double-click), `]` and the toolbar's toggle that hides and shows it, and the commands that
@@ -199,13 +199,12 @@ test("a command that needs the panel shows it again: ⌘F, c, g b, g t", async (
   await expect(showButton(page)).toBeVisible();
 });
 
-test("a narrow screen has no handle and ignores the hide: the Lists pane is always there", async ({ browser }) => {
+test("a narrow screen has no resize handle and ignores the hide: the lists are always in reach", async ({ browser }) => {
   const { page } = await signedInPage(browser);
   await page.evaluate(() => localStorage.setItem("tp.sidebar", JSON.stringify({ width: 500, hidden: true })));
   await page.setViewportSize({ width: 390, height: 844 });
   await page.reload();
-  await page.getByRole("radio", { name: "Lists" }).click();
-  await expect(sidebar(page)).toBeVisible();
+  await showLists(page);
   await expect(handle(page)).toHaveCount(0);
   await expect(page.getByRole("button", { name: /sidebar/i })).toHaveCount(0);
   expect(await widthOf(page)).toBe(390);

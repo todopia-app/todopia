@@ -300,3 +300,12 @@ export function formatMonthSpan(from: number, to: number): string {
   if (a.year === b.year) return `${long[a.month - 1]} – ${formatMonth(b.year, b.month)}`;
   return `${formatMonth(a.year, a.month)} – ${formatMonth(b.year, b.month)}`;
 }
+
+/** `formatMonthSpan` for a phone's one row: `Dec`, `Dec – Jan`; the year only for a month not of `today`'s (`Mar 2027`). */
+export function formatMonthSpanShort(from: number, to: number, today: number): string {
+  const a = civilOfEpochDay(from);
+  const b = civilOfEpochDay(Math.max(from, to));
+  const short = names().months;
+  if (a.year !== b.year || a.month !== b.month) return `${short[a.month - 1]} – ${short[b.month - 1]}`;
+  return a.year === civilOfEpochDay(today).year ? short[a.month - 1]! : `${short[a.month - 1]} ${a.year}`;
+}

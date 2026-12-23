@@ -1,5 +1,5 @@
 import { expect, test, type Browser, type CDPSession, type Page } from "@playwright/test";
-import { createTimedTasks, seedTasks, signedInPage, todayIso } from "./session";
+import { createTimedTasks, seedTasks, showLists, showCalendar, signedInPage, todayIso } from "./session";
 
 // Touch and the selection (M4c plan rulings R19 / C4, spec §4.3 [agent] row) on a phone (375 × 812,
 // `isMobile`, `hasTouch`), Chromium only (`auth`: CDP `Input.dispatchTouchEvent`, as
@@ -19,13 +19,14 @@ interface Phone {
   close(): Promise<void>;
 }
 
-/** The signed-in user's phone: Lists pane first, with the desktop's tasks arrived. */
+/** The signed-in user's phone on the Lists pane, with the desktop's tasks arrived. */
 async function phone(browser: Browser, desktop: Page): Promise<Phone> {
   const context = await browser.newContext({ baseURL: desktop.url(), isMobile: true, hasTouch: true, viewport: { width: 375, height: 812 } });
   await context.addCookies(await desktop.context().cookies());
   const page = await context.newPage();
   await page.goto("/app/");
   await expect.poll(() => page.evaluate(() => document.querySelector("[data-testid=shell]") !== null), { timeout: 15_000 }).toBe(true);
+  await showLists(page);
   const cdp = await context.newCDPSession(page);
   return {
     page,
@@ -152,7 +153,7 @@ test("a touch scroll over the calendar selects and clears nothing, and a tap on 
   await createTimedTasks(desktop, workspaceId, [{ date: today, minute: 540, dur: 120 }, { date: today, minute: 780, dur: 60 }], "Card");
   await expect(desktop.locator('[data-sync="synced"]')).toBeAttached();
   const { page, cdp, close } = await phone(browser, desktop);
-  await page.evaluate(() => [...document.querySelectorAll<HTMLElement>("[role=radio]")].find((r) => r.textContent?.trim() === "Calendar")!.click());
+  await showCalendar(page);
   await expect.poll(() => page.evaluate(() => document.querySelectorAll(".ribbon .card").length), { timeout: 15_000 }).toBe(2);
   // The ribbon puts the current time in view when it is first shown: 08:00 at the top once that is done.
   await expect
