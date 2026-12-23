@@ -1,8 +1,10 @@
 // The themes under the demo as live 3D mascots (owner 2026-12-19): each dot gives way to its theme's mascot, the ones
 // near the pointer look at it, the one under it hops and smiles; always the minimal mascot of the app's top bar (`compact`:
 // no petals, ghosts or stars). All share one WebGL context (`lib/mascot/stage.ts`) and sleep
-// while nothing moves. The dots stay on a phone or a narrow window, a slow or metered network, without a GPU, or if
+// while nothing moves. The dots stay on a narrow window, a slow or metered network, without a GPU, or if
 // anything fails. A click is the swatch's own (`swatches.ts`, `mascot.ts`).
+// A phone's Themes section (`.theme-grid`, owner 2026-12-23) is dressed the same way over pictures of the same mascots, which
+// stay wherever the dots would, and under reduced motion.
 
 import type { MascotSeat, SeatedMascotHandle } from "../lib/mascot/index";
 import { attention } from "./attention";
@@ -18,9 +20,8 @@ interface Actor {
 
 const BLINK_EVERY_MS = 2600;
 
-const swatches = document.querySelector<HTMLElement>(".swatches");
-
-if (swatches && "IntersectionObserver" in window) {
+/** Seats the mascots in `swatches`, the row under the demo or a phone's grid (`phone`); the other one is not shown, so it never comes near. */
+function dress(swatches: HTMLElement, phone: boolean) {
   const actors: Actor[] = [];
   const calm = window.matchMedia("(prefers-reduced-motion: reduce)");
   let pointer: { x: number; y: number } | null = null;
@@ -83,20 +84,22 @@ if (swatches && "IntersectionObserver" in window) {
 
   const build = async () => {
     const mod = await import("../lib/mascot/index");
-    if (!mod.shouldBackgroundPreloadThemes() || mod.isSoftwareWebGL()) return;
+    // The scheduler's own rule is the wide row's; a grid near the screen is there to be seen.
+    const worth = phone ? !calm.matches && mod.shouldBackgroundPreloadThemes({ ...mod.readPreloadEnv(), swatchesVisible: true }) : mod.shouldBackgroundPreloadThemes();
+    if (!worth || mod.isSoftwareWebGL()) return;
     const stage = mod.createMascotStage(() => {
-      // The GPU dropped the context: back to the dots.
+      // The GPU dropped the context: back to the dots or the pictures.
       for (const { slot } of actors) slot.remove();
       actors.length = 0;
     });
     if (!stage) return;
-    for (const link of swatches.querySelectorAll<HTMLAnchorElement>(".sw")) {
+    for (const link of swatches.querySelectorAll<HTMLAnchorElement>(".sw, .theme-tile")) {
       const themeId = new URLSearchParams(link.hash.slice(1)).get("theme");
       if (!themeId) continue;
       try {
         await mod.loadMascotTheme(themeId);
       } catch {
-        continue; // its chunk did not load: this theme keeps its dot
+        continue; // its chunk did not load: this theme keeps its dot or picture
       }
       const slot = document.createElement("span");
       slot.className = "sw-mascot";
@@ -129,10 +132,17 @@ if (swatches && "IntersectionObserver" in window) {
       if (!entries.some((e) => e.isIntersecting)) return;
       near.disconnect();
       build().catch(() => {
-        // The 3D chunk did not load: the dots stay.
+        // The 3D chunk did not load: the dots or the pictures stay.
       });
     },
     { rootMargin: "700px" },
   );
   near.observe(swatches);
+}
+
+if ("IntersectionObserver" in window) {
+  const row = document.querySelector<HTMLElement>(".swatches");
+  const grid = document.querySelector<HTMLElement>(".theme-grid");
+  if (row) dress(row, false);
+  if (grid) dress(grid, true);
 }

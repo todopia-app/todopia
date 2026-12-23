@@ -675,54 +675,6 @@ section:not(.hero) > .lead {
   text-decoration-color: currentColor;
 }
 
-/* Loops: a short muted clip of the demo (`video[data-loop]`) over its still. The still stands until loops.ts marks the
-   root `loops` (no script: no loops) and with reduced motion. */
-.loop video,
-.loop img {
-  display: block;
-  width: 100%;
-  height: auto;
-  border-radius: 14px;
-  border: 1px solid var(--line);
-  background: var(--background);
-}
-
-.loop video {
-  display: none;
-}
-
-.loops .loop video {
-  display: block;
-}
-
-.loops .loop picture,
-.loops .loop > img {
-  display: none;
-}
-
-/* The same from the first layout where scripts run: a lazy still laid out before loops.ts hides it is sometimes fetched. */
-@media (scripting: enabled) and (prefers-reduced-motion: no-preference) {
-  .loop video {
-    display: block;
-  }
-
-  .loop picture,
-  .loop > img {
-    display: none;
-  }
-}
-
-@media (prefers-reduced-motion: reduce) {
-  .loops .loop video {
-    display: none;
-  }
-
-  .loops .loop picture,
-  .loops .loop > img {
-    display: block;
-  }
-}
-
 /* Landing v2 chapters */
 .chapter {
   padding-top: 120px;
@@ -1434,56 +1386,51 @@ section.chapter-left > .lead {
   display: none;
 }
 
+/* Every theme's mascot, four in a row, as the desktop's row under the demo (owner 2026-12-23). */
 .theme-grid {
-  margin: 40px 0 0;
+  margin: 28px 0 0;
   padding: 0;
   list-style: none;
   display: grid;
-  grid-template-columns: repeat(2, 1fr);
-  gap: 14px;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 18px 0;
 }
 
 .theme-tile {
-  display: block;
-  min-width: 0;
-  border-radius: 14px;
-  border: 1px solid var(--line);
-  background: color-mix(in oklab, var(--foreground) 2%, transparent);
-  overflow: hidden;
-  color: inherit;
-  text-decoration: none;
-  transition: border-color 140ms ease, transform 140ms ease;
-}
-
-.theme-tile:hover {
-  border-color: color-mix(in oklab, var(--foreground) 32%, transparent);
-  transform: translateY(-2px);
-}
-
-.theme-tile .loop video,
-.theme-tile .loop img {
-  border: 0;
-  border-radius: 0;
-  border-bottom: 1px solid var(--line);
-}
-
-.theme-tile-foot {
-  padding: 9px 12px;
+  position: relative;
   display: flex;
+  flex-direction: column;
   align-items: center;
-  justify-content: space-between;
-  gap: 8px;
-  font-size: 13px;
+  font-size: 14px;
+  line-height: 1.2;
+  color: var(--foreground);
+  text-decoration: none;
 }
 
-.theme-name {
-  font-weight: 550;
+/* The picture and the live mascot's canvas in one place: 108 px round an 80 px mascot, the pictures' own shape (92 round 68). */
+.theme-tile img {
+  width: 108px;
+  height: 108px;
+  margin: -8px -14px -4px;
+  max-width: none;
 }
 
-.theme-tile-foot span:last-child {
-  font-family: var(--mono);
-  font-size: 11px;
-  color: var(--muted-foreground);
+.theme-tile .sw-mascot {
+  top: 6px;
+  left: calc(50% - 40px);
+  width: 80px;
+  height: 80px;
+  transition: none;
+}
+
+.theme-tile .sw-mascot canvas {
+  inset: -14px;
+  width: 108px;
+  height: 108px;
+}
+
+.sw-mascot.is-ready ~ img {
+  visibility: hidden;
 }
 
 /* 6. Switching: moving in from another app, and what stays yours */
@@ -3206,16 +3153,6 @@ body > footer:has(.site-footer-grid) {
   .actions {
     flex-direction: column;
     gap: 12px;
-  }
-
-  .loop video,
-  .loop img {
-    border-radius: 8px;
-  }
-
-  .theme-tile .loop video,
-  .theme-tile .loop img {
-    border-radius: 0;
   }
 
   .assurances {

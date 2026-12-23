@@ -2,7 +2,6 @@
 // changes. Each run writes into `public/landing/`:
 //
 //   steps   one task through "Plan the week in five minutes": step-{lists,drag,done}-{light,dark}.{mp4,webp}
-//   themes  a task ticked off in six themes, each with its own moment: theme-<id>.{mp4,webp}
 //   poster  the hero's demo as its first scene opens, shown until the app is there: demo-{light,dark}{,-phone}.webp
 //   hero    the hero's 3D mascot at rest, its canvas's middle square on nothing, shown until it lives: mascot-{dark,light}.webp
 //           (needs a GPU)
@@ -16,7 +15,7 @@
 //           (`tour:weather:dark` records some; the weather is stubbed, `demoWeather`: the demo has no server)
 //   og      the link preview (Open Graph), the headline beside the mascot: og.jpg (needs a GPU: the mascot is 3D)
 //
-//   node scripts/landing-media.mjs [steps|themes|hero|bar|poster|moments|features|tour|og ...] [--base http://localhost:5173]
+//   node scripts/landing-media.mjs [steps|hero|bar|poster|moments|features|tour|og ...] [--base http://localhost:5173]
 //
 // Needs a running Vite (`make dev`, or `pnpm exec vite`), ffmpeg and cwebp (`brew install ffmpeg webp`). A loop is
 // a run of 2x frames of one clip of the page (a CDP screencast only gives 1x), cut by the marks each step takes and
@@ -35,11 +34,9 @@ const args = process.argv.slice(2);
 const baseAt = args.indexOf("--base");
 const BASE = baseAt >= 0 ? args[baseAt + 1] : "http://localhost:5173";
 const jobs = args.filter((a, i) => !a.startsWith("--") && args[i - 1] !== "--base");
-const ALL = ["steps", "themes", "hero", "bar", "poster", "moments", "features", "tour", "og"];
+const ALL = ["steps", "hero", "bar", "poster", "moments", "features", "tour", "og"];
 const run = jobs.length ? jobs : ALL;
 const SCHEMES = ["light", "dark"];
-/** The themes whose moments the landing shows, in its order. */
-const THEMES = ["blossom", "christmas", "halloween", "paper", "forest", "midnight"];
 
 /** "Wed 25 Nov": how the calendar names a day in its labels ("Select tasks on …"). */
 const dayName = (offset) => {
@@ -300,37 +297,6 @@ async function steps(browser, scheme) {
   encode(rec, marks.s3, marks.e3, `step-done-${scheme}`);
   rmSync(rec.dir, { recursive: true, force: true });
   await page.close();
-}
-
-// A task ticked off in each theme: today and tomorrow from noon, with the day rings, the all-day lane and the covers,
-// so the frame shows the theme's whole look; its pointer comes in, ticks Dentist, and the theme's moment plays.
-async function themes(browser) {
-  for (const id of THEMES) {
-    const page = await openDemo(browser, id, { width: 1000, height: 640 });
-    const cal = page.getByRole("region", { name: "Calendar" });
-    const today = (await page.getByRole("button", { name: new RegExp(`^Select tasks on ${dayName(0)}`) }).first().boundingBox()).x;
-    const cam = { x: Math.round(today) - 2, y: 44, width: 480, height: 360 };
-    await page.mouse.move(400, 400);
-    await scrollTo(page, cal.getByRole("button", { name: /^Dentist \(finally\), / }).first(), cam.y + cam.height - 64);
-    const check = await cal.getByRole("checkbox", { name: /^Complete Dentist \(finally\)/ }).first().boundingBox();
-    const home = [cam.x + cam.width + 60, cam.y + cam.height - 30];
-    const p = pointer(page, ...home);
-    await page.mouse.move(...home);
-    const rec = await record(page, cam, async (mark) => {
-      mark("s");
-      await page.waitForTimeout(700);
-      await p.glide(check.x + check.width / 2, check.y + check.height / 2, 800);
-      await page.waitForTimeout(200);
-      await page.mouse.click(p.at.x, p.at.y);
-      await page.waitForTimeout(500);
-      await p.glide(...home, 600);
-      await page.waitForTimeout(2000);
-      mark("e");
-    });
-    encode(rec, rec.marks.s, rec.marks.e, `theme-${id}`);
-    rmSync(rec.dir, { recursive: true, force: true });
-    await page.close();
-  }
 }
 
 /** The life moments ("Remember the people you love", …): a task's editor, opened from its card on the six-day week. */
@@ -1176,7 +1142,6 @@ const full = async () => (fullChromium ??= await chromium.launch({ channel: "chr
 try {
   for (const job of run) {
     if (job === "steps") for (const s of SCHEMES) await steps(browser, s);
-    else if (job === "themes") await themes(browser);
     else if (job === "hero") await hero();
     else if (job === "bar") await bar();
     else if (job === "poster") for (const s of SCHEMES) await poster(browser, s);

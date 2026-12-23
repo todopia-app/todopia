@@ -2,12 +2,11 @@
 
 The page is `web/index.html` + `landing.css` (+ `mascot.ts`, the hero's theme mascot from `src/lib/mascot/` (its own `AGENTS.md`; moved there to be shared with the app's top bar), supporting `data-mascot-lighting="classic" | "soft"` with `"classic"` as the default (owner 2026-11-30: the landing stays Classic; Soft is the app's default only, the demo's seed picks Classic since 2026-12-19) and `"soft"` selecting spherical HDRI studio lighting + soft ring shadows, with lazy Web Audio soundscapes in `lib/mascot/themes/default-sound.ts`, `lib/mascot/themes/oled-sound.ts`, `lib/mascot/themes/christmas-sound.ts`, `lib/mascot/themes/paper-sound.ts`, `lib/mascot/themes/mint-sound.ts`, `lib/mascot/themes/sakura-sound.ts`, `lib/mascot/themes/olive-sound.ts`, `lib/mascot/themes/midnight-sound.ts`, `lib/mascot/themes/espresso-sound.ts`, `lib/mascot/themes/lavender-sound.ts`, `lib/mascot/themes/nordic-sound.ts`, and `lib/mascot/themes/ann-sound.ts`; every theme's `onVisibilityChange(visible)` hook fades out / silences audio whenever the hero mascot scrolls out of the viewport or the tab hides; `swatches.ts` (a plain swatch click also dispatches `tp:take-demo`: `demo-frame.ts` brings the framed demo fully into view with the keyboard focus, owner 2026-11-30, instead of the old scroll back up to the hero; the hero's mascot still takes the theme; `[data-themes-demo-link]` in the Themes section delegates to the matching swatch on desktop), `demo-frame.ts`, which lets the wheel over the window-wide
 demo scroll the page until a press inside it (which glides the frame fully into view once it ends; Esc or leaving it hands the wheel back, an Esc that finds a popup, a new task's draft or a text field in use in the demo only closes or cancels it; a cover on touch screens);
-`loops.ts`, which plays the `video[data-loop]` clips only
-near the screen, sets their posters (`data-poster`) 1250 px ahead of it and marks the root `loops`, without which the stills stand; (`landing.css` hides the stills before that where scripts run, or a lazy one is sometimes fetched); and `stats.ts`, the visit's one pageview and
+and `stats.ts`, the visit's one pageview and
 the touch (`utm_*` or `ref`) added to every link into the app and the OAuth start (`lib/stats`, funnel analytics spec
 §5.1, §5.3); `founding-live.ts`, which fills the founding
 block from the server's offer, see Pricing). All of them are one module bundle in the build: the page has one script. Its pictures and loops
-(`public/landing/`: the steps, the moments, the features, the themes, the demo's posters and the link preview `og.jpg`) are
+(`public/landing/`: the steps, the moments, the features, the demo's posters and the link preview `og.jpg`) are
 recorded from the demo by `scripts/landing-media.mjs`. Specs:
 `docs/specs/2026-11-24-landing-design.md`, `docs/specs/2026-11-24-landing-demo-design.md` (ADR 0042), `docs/specs/2026-12-17-landing-redesign-design.md` (v2 below-the-hero redesign).
 
@@ -43,7 +42,7 @@ switches, who stays, both prices) and `detail` (the move from that app); with `b
 - **todopia's column is written once** (`TODOPIA` in `pages.mjs`), and is tested against the Pro row above and against
   `LADDER.start`. Change the prices here together with the landing.
 - **The sheet** is `compare.css`, which `@import`s `landing.css` and has its own `compare` chunk. **The one script** is
-  `compare.ts`, which runs `stats.ts` and `founding-live.ts` and brings `features.ts`. `stats.ts`, `loops.ts`, `founding-live.ts` with `founding-ladder.ts` and the compare entry are the
+  `compare.ts`, which runs `stats.ts` and `founding-live.ts` and brings `features.ts`. `stats.ts`, `founding-live.ts` with `founding-ladder.ts` and the compare entry are the
   `page-scripts` chunk, `features.ts` and what it uses the `landing-demo` chunk (or these pages would load the landing's mascot), and `lib/stats` stays the `tracker` chunk, so neither the compare pages nor the landing load the app's `ui-*`.
 - **The live demo in place of pictures (owner 2026-12-20).** Each page has the landing's own window with four or five of its
   tabs: `scenes` in `pages.mjs`, Plan first, then why this visitor came. `scripts/compare/window.mjs` cuts it out of
@@ -215,7 +214,9 @@ Default Light in light mode or Default Dark in dark mode on load, reacting to OS
 clicked; the name bold in the text colour), and `mascot.ts` mirrors the same OS default on the hero 3D mascot. Each
 swatch's dot gives way to its theme's live 3D mascot (`theme-mascots.ts`, owner 2026-12-19: only the nearest look at the
 pointer, `attention.ts`; the one under it hops and smiles; always `compact`, as in the app's top bar): all on one WebGL context (`lib/mascot/stage.ts`), built when the row
-comes near, asleep while nothing moves. The dots stay below 900 px, on a slow or metered network and without a GPU. Phones
+comes near, asleep while nothing moves. The dots stay below 900 px, on a slow or metered network and without a GPU. A phone's Themes section (`.theme-grid`, owner 2026-12-23: the recordings
+there showed an old design) holds all sixteen as pictures of the same mascots, Settings' own (`lib/widgets/theme-stills`, ~42 KB in all, lazy, `?no-inline` so they stay files); the same script
+puts the live ones over them when the section comes near, never with Data Saver, on a slow network or under reduced motion; a tile opens `/app/demo#theme=<id>`. Phones
 get a screenshot, then the live app itself (see the hero's demo above).
 
 ## Recording the pictures and loops
@@ -242,8 +243,8 @@ cd web && node scripts/landing-media.mjs features:palette,undo:light --base http
 - **How a loop is made:** `openDemo` opens `/app/demo#theme=<id>` at a fixed viewport and `forCapture` hides the now
   line and draws the pointer into the page (a screenshot has none; the theme's own pointer where it has one).
   `record` takes back-to-back 2x CDP screenshots of a `cam` rectangle while the steps run, `mark()` stamps cut points,
-  `encode` writes a muted H.264 mp4 plus its last frame as the `.webp` still (shown with reduced motion and before
-  `loops.ts` runs). `pointer().glide` moves the mouse with easing, so it reads as a hand; `keycaps` draws the keys a
+  `encode` writes a muted H.264 mp4 plus its last frame as the `.webp` still (shown with reduced motion).
+  `pointer().glide` moves the mouse with easing, so it reads as a hand; `keycaps` draws the keys a
   loop presses at the frame's foot, in the theme's colours, a beat before the screen changes (`keys.press`).
 - **Framing:** a `cam` that holds the whole action (the menu that opens, the popover, the card's new place) and starts
   on a column edge; a feature tile is 4:3 and scaled to 1040 px (two to a row, a tile is at most 524 px on the page).

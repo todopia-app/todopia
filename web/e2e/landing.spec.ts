@@ -564,39 +564,22 @@ test("the switching block leads to both imports, GitHub and the comparisons; the
   expect(errors).toEqual([]);
 });
 
-test("the loops load and play only near the screen", async ({ page }) => {
-  await page.setViewportSize({ width: 375, height: 812 });
-  const clips: string[] = [];
-  page.on("request", (r) => {
-    if (r.url().includes("/landing/theme-") && r.url().endsWith(".mp4")) clips.push(r.url());
-  });
-  await page.goto("/");
-  const loop = page.locator('.theme-tile[href="/app/demo#theme=halloween"] video');
-  await expect.poll(() => loop.evaluate((v: HTMLVideoElement) => v.paused)).toBe(true);
-  expect(clips).toEqual([]);
-
-  await loop.scrollIntoViewIfNeeded();
-  await expect.poll(() => loop.evaluate((v: HTMLVideoElement) => v.paused)).toBe(false);
-  expect(clips.some((u) => u.includes("theme-halloween"))).toBe(true);
-
-  await page.evaluate(() => window.scrollTo(0, 0));
-  await expect.poll(() => loop.evaluate((v: HTMLVideoElement) => v.paused)).toBe(true);
-});
-
-test("on a phone the themes' pictures and the hand-written font load as the page comes near them", async ({ page }) => {
+test("on a phone the hand-written font and the live mascots load as the page comes near them; the themes' pictures are files of their own", async ({ page }) => {
   await page.setViewportSize({ width: 375, height: 812 });
   const late: string[] = [];
   page.on("request", (r) => {
-    if (/\/landing\/theme-[a-z]+\.webp|shantell/.test(r.url())) late.push(r.url());
+    if (/shantell/.test(r.url())) late.push(r.url());
   });
   await page.goto("/", { waitUntil: "networkidle" });
   expect(late).toEqual([]);
+  await expect(page.locator(".theme-grid .sw-mascot")).toHaveCount(0);
 
-  const video = page.locator('.theme-tile[href="/app/demo#theme=forest"] video');
-  await video.scrollIntoViewIfNeeded();
-  await expect.poll(() => video.evaluate((v: HTMLVideoElement) => v.poster)).toContain("/landing/theme-forest.webp");
+  const picture = page.locator('.theme-tile[href="/app/demo#theme=forest"] img');
+  await picture.scrollIntoViewIfNeeded();
+  await expect.poll(() => picture.evaluate((i: HTMLImageElement) => i.naturalWidth)).toBeGreaterThan(0);
+  expect(await picture.getAttribute("src")).toMatch(/^\/assets\/forest-/); // not inlined into the page
   await page.locator(".maker-note").scrollIntoViewIfNeeded();
-  await expect.poll(() => late.some((u) => u.includes("shantell"))).toBe(true);
+  await expect.poll(() => late.length).toBeGreaterThan(0);
 });
 
 test("the framed demo plays without the description's editor until the visitor takes it", async ({ page }) => {
@@ -633,16 +616,20 @@ test("the maker's note takes the room it was given before it was laid out", asyn
   }
 });
 
-test("with reduced motion the loops stand still as pictures", async ({ page }) => {
-  await page.emulateMedia({ reducedMotion: "reduce" });
+test("on a phone every theme shows its mascot's picture; with reduced motion or Data Saver the pictures stay", async ({ page }) => {
+  await page.addInitScript(() => Object.defineProperty(navigator, "connection", { value: { saveData: true, effectiveType: "4g" } }));
   await page.setViewportSize({ width: 375, height: 812 });
   await page.goto("/");
-  const tile = page.locator('.theme-tile[href="/app/demo#theme=forest"]');
-  await tile.scrollIntoViewIfNeeded();
+  const tiles = page.locator(".theme-tile");
+  await expect(tiles).toHaveCount(THEMES.length);
+  await page.locator("#themes").scrollIntoViewIfNeeded();
+  for (const t of THEMES) {
+    const picture = page.locator(`.theme-tile[href="/app/demo#theme=${t.id}"] img`);
+    await picture.scrollIntoViewIfNeeded();
+    await expect.poll(() => picture.evaluate((i: HTMLImageElement) => i.naturalWidth), t.id).toBeGreaterThan(0);
+  }
   await drawn(page, 10);
-  await expect(tile.locator("video")).toBeHidden();
-  await expect(tile.locator("img")).toBeVisible();
-  expect(await tile.locator("video").evaluate((v: HTMLVideoElement) => v.paused)).toBe(true);
+  await expect(page.locator(".theme-grid .sw-mascot")).toHaveCount(0);
 });
 
 /** The demo's frame stands whole in the window, and the page is at rest. */
