@@ -1,6 +1,7 @@
 import { existsSync, readdirSync, readFileSync } from "node:fs";
 import { relative, resolve, sep } from "node:path";
 import { describe, expect, it } from "vitest";
+import { GUIDES } from "./guides.mjs";
 import * as data from "./pages.mjs";
 import { renderAll } from "./render.mjs";
 import { HAND_WRITTEN, NOT_FOR_SEARCH, ORIGIN, pageUrl, renderSitemap, sitemapEntries } from "./sitemap.mjs";
@@ -38,6 +39,7 @@ describe("sitemap.xml", () => {
     expect(want).toContain("https://todopia.app/alternatives");
     for (const c of COMPETITORS) expect(want).toContain(`https://todopia.app/vs/${c.slug}`);
     for (const h of HEAD_TO_HEAD) expect(want).toContain(`https://todopia.app/vs/${h.slug}`);
+    for (const g of GUIDES) expect(want).toContain(`https://todopia.app/guides/${g.slug}`);
     expect(new Set(want).size).toBe(want.length);
   });
 
@@ -64,6 +66,7 @@ describe("sitemap.xml", () => {
     const lastmod = (path: string) => entries.find((e) => e.loc === ORIGIN + path)?.lastmod;
     for (const c of COMPETITORS) expect(lastmod(`/vs/${c.slug}`), c.slug).toBe(c.checked);
     for (const h of HEAD_TO_HEAD) expect(lastmod(`/vs/${h.slug}`), h.slug).toBe(h.checked);
+    for (const g of GUIDES) expect(lastmod(`/guides/${g.slug}`), g.slug).toBe(g.checked);
     const newest = [...COMPETITORS, ...HEAD_TO_HEAD].map((p) => p.checked).sort().at(-1);
     expect(lastmod("/alternatives")).toBe(newest); // the index shows every comparison: it is as new as the newest
     expect(entries.find((e) => e.loc === ORIGIN + "/")).toEqual({ loc: ORIGIN + "/" });
@@ -155,9 +158,9 @@ describe("the self-host (selfhost/Caddyfile) never advertises todopia.app", () =
 describe("production Caddy (deploy/Caddyfile)", () => {
   const caddyfile = readFileSync(resolve(web, "../deploy/Caddyfile"), "utf8");
 
-  it("revalidates the sitemap and robots.txt on every visit, as it does the pages they list", () => {
+  it("revalidates the sitemap, robots.txt and the generated pages on every visit", () => {
     const revalidate = /@revalidate \{\s*path ([^\n]+)\n/.exec(caddyfile)?.[1] ?? "";
-    expect(revalidate.split(/\s+/)).toEqual(expect.arrayContaining(["/sitemap.xml", "/robots.txt"]));
+    expect(revalidate.split(/\s+/)).toEqual(expect.arrayContaining(["/sitemap.xml", "/robots.txt", "/vs/*", "/guides/*"]));
   });
 
   it("serves the live demo with noindex: robots.txt lets it in so the landing renders, but it is a frame, not a page", () => {

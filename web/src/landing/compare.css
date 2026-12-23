@@ -335,6 +335,107 @@
   gap: 10px 24px;
 }
 
+/* The guides (/guides/<slug>): text to read, so a column of it, ranged left, under quieter headings. */
+.guide section:not(.hero) {
+  padding-top: 88px;
+}
+
+.guide section:not(.sources) > h2 {
+  max-width: 680px;
+  margin-inline: auto;
+  font-size: 32px;
+  text-align: left;
+}
+
+.guide .hero-lead {
+  max-width: 680px;
+  text-wrap: pretty;
+}
+
+.guide .prose {
+  max-width: 680px;
+  margin-inline: auto;
+  text-align: left;
+  font-size: 17px;
+  line-height: 1.65;
+}
+
+.prose p + p {
+  margin-top: 16px;
+}
+
+.prose a:not(.ref),
+.guide .faq p a:not(.ref) {
+  color: var(--foreground);
+  text-underline-offset: 4px;
+  text-decoration-color: var(--muted-foreground);
+}
+
+.guide sup {
+  margin-left: 2px;
+  font-size: 11px;
+  line-height: 0;
+}
+
+.guide .versus-wrap {
+  margin-top: 36px;
+}
+
+.guide .versus-wrap + .prose,
+.guide .note + .prose {
+  margin-top: 36px;
+}
+
+.guide .sources,
+.guide .others {
+  max-width: 680px;
+}
+
+.guide .faq {
+  margin-top: 28px;
+  max-width: 680px;
+}
+
+.guide .versus-wrap:not(.roomy) {
+  max-width: 680px;
+}
+
+.guide .versus-wrap.roomy {
+  max-width: 1072px;
+}
+
+/* The planners: an app a row, in groups by how it is paid. */
+.versus.apps tbody th,
+.versus.apps td {
+  width: auto;
+}
+
+.versus.apps tbody th[scope="row"] {
+  width: 15%;
+  color: var(--foreground);
+}
+
+.versus.apps td {
+  width: 21%;
+}
+
+.versus.apps thead th:nth-child(2),
+.versus.apps td:nth-child(2) {
+  background: none;
+}
+
+.versus.apps tr.ours th,
+.versus.apps tr.ours td {
+  background: var(--surface);
+}
+
+.versus.apps .group th {
+  padding-block: 28px 12px;
+  font-size: 16px;
+  font-weight: 600;
+  color: var(--foreground);
+}
+
 @media (max-width: 767px) {
   .compare section {
     padding-top: 88px;
@@ -376,6 +477,54 @@
 
   .versus.wide tr {
     grid-template-columns: repeat(3, 1fr);
+  }
+
+  .guide section:not(.hero) {
+    padding-top: 64px;
+  }
+
+  .guide section:not(.sources) > h2 {
+    font-size: 26px;
+  }
+
+  /* A planner on a phone: its name, then each answer beside what it answers. */
+  .versus.apps thead {
+    display: none;
+  }
+
+  .versus.apps tr {
+    display: block;
+    padding-block: 14px;
+    border-top: 1px solid var(--line);
+  }
+
+  .versus.apps tbody:first-of-type tr:first-child {
+    border-top: 0;
+  }
+
+  .versus.apps tbody th,
+  .versus.apps tbody th[scope="row"],
+  .versus.apps td {
+    display: block;
+    width: auto;
+    padding: 4px 16px;
+    border-top: 0;
+  }
+
+  .versus.apps td {
+    position: relative;
+    padding-left: 100px;
+  }
+
+  .versus.apps td::before {
+    position: absolute;
+    left: 16px;
+    content: attr(data-label);
+    color: var(--muted-foreground);
+  }
+
+  .versus.apps tr.ours {
+    background: var(--surface);
   }
 
   .price-pair,

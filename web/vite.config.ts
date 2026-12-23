@@ -188,6 +188,10 @@ export default defineConfig({
         ...Object.fromEntries(
           readdirSync(resolve(import.meta.dirname, "vs")).map((slug) => [`vs-${slug}`, resolve(import.meta.dirname, `vs/${slug}/index.html`)]),
         ),
+        // The guides (`/guides/<slug>`), written by the same generator.
+        ...Object.fromEntries(
+          readdirSync(resolve(import.meta.dirname, "guides")).map((slug) => [`guide-${slug}`, resolve(import.meta.dirname, `guides/${slug}/index.html`)]),
+        ),
       },
       output: {
         entryFileNames: "assets/[name]-[hash].js",
@@ -246,11 +250,11 @@ export default defineConfig({
             // The /ai page's script (`landing/ai.ts`) is no group: a single page's entry is its own chunk (`ai-[hash].js`, `.size-limit.json`
             // "ai page"), and a group would claim `stats` and drag it into that chunk. Its `stats` import stays in page-scripts.
             { name: "ai-sheet", test: /\/src\/landing\/ai\.css/, priority: 2 },
-            // The landing's page scripts that the compare pages run too (the visit's touch, the loops) and the compare
+            // The landing's page scripts that the compare pages run too (the visit's touch, the loops, Lifetime's live price) and the compare
             // pages' entry: shared by eight entries, so their own chunk, or the `ui` group would claim them and those
             // pages would load the app's `ui-*.js` / `ui-*.css`. Priority 1, below `tracker`: a group takes its modules'
             // dependencies, and `lib/stats` must stay in the tracker chunk the app also loads. `.size-limit.json` "page scripts".
-            { name: "page-scripts", test: /\/src\/landing\/(?:stats|loops|compare)\.ts$/, priority: 1 },
+            { name: "page-scripts", test: /\/src\/landing\/(?:stats|loops|compare|founding-live|founding-ladder)\.ts$/, priority: 1 },
             // The live demo's window (`landing/features.ts`), on the landing and on the comparisons that have it: its own chunk, or
             // those would load the landing's whole script with its mascot. `.size-limit.json` "landing demo".
             { name: "landing-demo", test: /\/src\/landing\/(?:features|demo-frame|reveal|season|settle|still)\.ts$/, priority: 1 },

@@ -1,4 +1,4 @@
-// The compare pages (`/vs/<slug>`, `/alternatives`; spec docs/specs/2026-12-05-compare-pages-design.md): static HTML
+// The compare pages (`/vs/<slug>`, `/alternatives`, and through `render-guide.mjs` `/guides/<slug>`; spec docs/specs/2026-12-05-compare-pages-design.md): static HTML
 // rendered from the facts in `pages.mjs`, so the pages share one look and todopia's own column is written once.
 // `generate.mjs` writes the files; `compare.test.ts` fails when a committed page differs from what this renders.
 // Pure functions: no file system, no clock (the date checked is part of the data; the logos are read by logos.mjs, the
@@ -11,7 +11,9 @@
 
 import { catalog } from "../../src/lib/assistants/catalog.ts";
 import { renderAi } from "./ai.mjs";
+import { GUIDES } from "./guides.mjs";
 import { LOGOS } from "./logos.mjs";
+import { renderGuide } from "./render-guide.mjs";
 import { demoWindow } from "./window.mjs";
 
 const SITE = "https://todopia.app";
@@ -34,8 +36,8 @@ const MARK = {
   part: { glyph: "◐", word: "Partly" },
 };
 
-/** One cell of the table: a mark (seen) with its word (read aloud), the text, and its source numbers. */
-function cell(/** @type {Cell} */ c, /** @type {Map<string, number>} */ srcNo) {
+/** One cell of the table: a mark (seen) with its word (read aloud), the text (escaped unless `html` renders it), and its source numbers. */
+export function cell(/** @type {Cell} */ c, /** @type {Map<string, number>} */ srcNo, html = esc) {
   const mark = c.mark ? `<span class="mark ${c.mark}" aria-hidden="true">${MARK[c.mark].glyph}</span><span class="visually-hidden">${MARK[c.mark].word}. </span>` : "";
   const refs = (c.src ?? [])
     .map((id) => {
@@ -44,7 +46,7 @@ function cell(/** @type {Cell} */ c, /** @type {Map<string, number>} */ srcNo) {
       return `<a class="ref" href="#src-${n}" aria-label="Source ${n}">${n}</a>`;
     })
     .join("");
-  return `${mark}<span class="cell-text">${esc(c.text)}</span>${refs ? `<sup>${refs}</sup>` : ""}`;
+  return `${mark}<span class="cell-text">${html(c.text)}</span>${refs ? `<sup>${refs}</sup>` : ""}`;
 }
 
 /** The top of a page: the head and the bar. `css` is the page's one sheet (the compare pages' unless it names its own);
@@ -122,7 +124,7 @@ function actions(/** @type {import("./pages.mjs").Todopia} */ t) {
 }
 
 /** A claim's source numbers in one <sup>, so the sheet's separator stands between them. */
-const citations = (/** @type {string[]} */ ids, /** @type {Map<string, number>} */ srcNo) =>
+export const citations = (/** @type {string[]} */ ids, /** @type {Map<string, number>} */ srcNo) =>
   `<sup>${ids.map((id) => `<a class="ref" href="#src-${srcNo.get(id)}" aria-label="Source ${srcNo.get(id)}">${srcNo.get(id)}</a>`).join("")}</sup>`;
 
 /** "$60 a year", or "Free" alone. */
@@ -175,7 +177,7 @@ function priceSection(/** @type {Competitor} */ c, /** @type {import("./pages.mj
             ${them}
           </article>
         </div>
-        <p class="note">${esc(t.price.trial)} <a href="/#pricing">See every plan</a><br />Prices in USD. ${esc(c.name)}'s from its own site on ${esc(longDate(c.checked))}.</p>
+        <p class="note">${esc(t.price.trial)} <a href="/#pricing">See every plan</a><br />Prices in USD. ${esc(c.name)}'s from its own site on ${esc(longDate(c.checked))}.${guidesAbout([c.slug])}</p>
       </section>
 `;
 }
@@ -230,11 +232,18 @@ function pairName(/** @type {HeadToHead} */ h, /** @type {Competitor[]} */ all) 
   return `${competitor(all, h.a).name} vs ${competitor(all, h.b).name}`;
 }
 
-/** Links to the other comparisons and the index. */
-function others(/** @type {Competitor[]} */ all, /** @type {HeadToHead[]} */ pairs, /** @type {string} */ current) {
+/** "TickTick pricing", linked: the guides about these apps, for the note under their prices. */
+const guidesAbout = (/** @type {string[]} */ slugs) =>
+  GUIDES.filter((g) => g.about.some((s) => slugs.includes(s)))
+    .map((g) => ` <a href="/guides/${g.slug}">${esc(g.name)} in detail</a>`)
+    .join("");
+
+/** Links to the other comparisons, the guides and the index. */
+export function others(/** @type {Competitor[]} */ all, /** @type {HeadToHead[]} */ pairs, /** @type {typeof GUIDES} */ guides, /** @type {string} */ current) {
   const links = [
     ...all.filter((c) => c.slug !== current).map((c) => `<a href="/vs/${c.slug}">todopia vs ${esc(c.name)}</a>`),
     ...pairs.filter((h) => h.slug !== current).map((h) => `<a href="/vs/${h.slug}">${esc(pairName(h, all))}</a>`),
+    ...guides.filter((g) => g.slug !== current).map((g) => `<a href="/guides/${g.slug}">${esc(g.name)}</a>`),
   ].join("\n          ");
   return `
       <nav class="others" aria-label="Other comparisons">
@@ -401,7 +410,7 @@ ${rows}
           ${plan(a)}
           ${plan(b)}
         </div>
-        <p class="note">Prices in USD, from each app's own site.</p>
+        <p class="note">Prices in USD, from each app's own site.${guidesAbout([a.slug, b.slug])}</p>
       </section>
 
       <section id="third-option">
@@ -424,7 +433,7 @@ ${h.ours.points.map((p) => `          <li>\n            <h3>${esc(p.title)}</h3>
 ${sources}
         </ol>
       </section>
-${others(all, pairs, h.slug)}    </main>
+${others(all, pairs, GUIDES, h.slug)}    </main>
 ${FOOT}`;
 }
 
@@ -503,7 +512,7 @@ ${priceSection(c, t, srcNo)}
         </div>
         <p class="promise">Free for 14 days, no card. <a href="/">See what todopia does</a></p>
       </section>
-${sourcesSection(c, srcNo)}${others(all, pairs, c.slug)}    </main>
+${sourcesSection(c, srcNo)}${others(all, pairs, GUIDES, c.slug)}    </main>
 ${FOOT}`;
 }
 
@@ -580,6 +589,7 @@ ${theirRows}
           </table>
         </div>
         <p class="note">From each app's own pages, read on ${esc(checked)}. Each comparison lists its sources.</p>
+        <p class="note">${GUIDES.map((g) => `<a href="/guides/${g.slug}">${esc(g.name)}</a>`).join(" · ")}</p>
       </section>
 ${openSection(t)}
       <section class="end">
@@ -599,6 +609,7 @@ export function renderAll(/** @type {typeof import("./pages.mjs")} */ data) {
   const out = data.COMPETITORS.map((c) => [`vs/${c.slug}/index.html`, renderCompare(c, data.TODOPIA, data.COMPETITORS, data.HEAD_TO_HEAD)]);
   for (const h of data.HEAD_TO_HEAD) out.push([`vs/${h.slug}/index.html`, renderHeadToHead(h, data.TODOPIA, data.COMPETITORS, data.HEAD_TO_HEAD)]);
   out.push(["alternatives/index.html", renderIndex(data.INDEX, data.TODOPIA, data.COMPETITORS, data.HEAD_TO_HEAD)]);
+  for (const g of GUIDES) out.push([`guides/${g.slug}/index.html`, renderGuide(g, GUIDES, data)]);
   // The assistants' page: the one catalogue Settings shows, at the cloud's address.
   out.push(["ai/index.html", renderAi(catalog(SITE), LOGOS)]);
   return out;

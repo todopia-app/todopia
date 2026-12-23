@@ -55,6 +55,7 @@ export const E2E_MAP = {
   "web/ai": open("ai"),
   "web/alternatives": open("compare"),
   "web/vs": open("compare"),
+  "web/guides": open("compare"),
   "web/help": open("landing"),
   "web/privacy": open("landing"),
   "web/refund": open("landing"),

@@ -51,7 +51,7 @@ Every action is one keystroke away.
   complete, and undo / redo for everything.
 - **Instant.** Local-first: reads and writes never wait for the server. A Linear-style sync engine keeps your devices
   in step.
-- **15 themes, each with its own moment.** Paper, Midnight, Sakura, Christmas, Halloween, OLED and more. Each has its
+- **16 themes, each with its own moment.** Paper, Midnight, Sakura, Christmas, Halloween, OLED and more. Each has its
   own font, pointer, sound and the little celebration you get when you tick a task off.
 - **Google Calendar beside your tasks.** See your meetings in the same grid (read-only).
 - **Move from TickTick in one step.** Import a TickTick backup: a preview first, then one import, and one click to

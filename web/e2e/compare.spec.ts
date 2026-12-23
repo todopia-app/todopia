@@ -1,4 +1,5 @@
 import { expect, test } from "@playwright/test";
+import { GUIDES } from "../scripts/compare/guides.mjs";
 import { COMPETITORS, HEAD_TO_HEAD } from "../scripts/compare/pages.mjs";
 
 // The compare pages (docs/specs/2026-12-05-compare-pages-design.md): static pages served without a slash redirect, one
@@ -67,4 +68,22 @@ test("/alternatives links every comparison, and each one opens", async ({ page }
     await expect(page.getByRole("heading", { level: 1 })).toBeVisible();
     await expect(page).toHaveTitle(/alternative/i);
   }
+});
+
+test("a guide opens, and shows the Lifetime price the server charges", async ({ page }) => {
+  await page.route("**/api/billing/offer", (r) => r.fulfill({ json: { lifetime: { open: true, price: 69, next: 79, left: 25, founders: 50 }, currency: "USD" } }));
+  for (const g of GUIDES) {
+    await page.goto(`/guides/${g.slug}`);
+    await expect(page.getByRole("heading", { level: 1 })).toHaveText(g.h1.join(" "));
+    await expect(page).toHaveTitle(g.title);
+    for (const price of await page.locator('[data-founding="price"]').all()) await expect(price).toHaveText("$69");
+    await expect(page.locator('link[href*="/assets/ui-"], script[src*="/assets/ui-"]')).toHaveCount(0);
+  }
+});
+
+test("a guide without Lifetime on sale names only the year", async ({ page }) => {
+  await page.route("**/api/billing/offer", (r) => r.fulfill({ json: { lifetime: { open: false, price: 149, next: null, left: 0, founders: 500 }, currency: "USD" } }));
+  await page.goto("/guides/ticktick-pricing");
+  await expect(page.getByRole("row", { name: "todopia Lifetime" })).toBeHidden();
+  await expect(page.getByRole("row", { name: /^todopia, one year at a time/ })).toBeVisible();
 });

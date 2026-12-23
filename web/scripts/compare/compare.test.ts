@@ -2,8 +2,10 @@ import { existsSync, readFileSync } from "node:fs";
 import { resolve } from "node:path";
 import { describe, expect, it } from "vitest";
 import { LADDER } from "../../src/landing/founding-ladder";
+import { GUIDES } from "./guides.mjs";
 import * as data from "./pages.mjs";
 import { catalog } from "../../src/lib/assistants/catalog";
+import { guideSourceNumbers } from "./render-guide.mjs";
 import { esc, pairRows, pairSource, pairSourceNumbers, renderAll } from "./render.mjs";
 import { demoWindow } from "./window.mjs";
 
@@ -31,9 +33,9 @@ describe("the generated pages", () => {
     expect(html).toContain(`<link rel="canonical" href="https://todopia.app${at}" />`);
   });
 
-  it.each(comparePages)("%s: one module script, a title about alternatives", (_path, html) => {
+  it.each(comparePages)("%s: one module script, a title about alternatives (a guide's starts with its query, below)", (path, html) => {
     expect(html.match(/<script\b[^>]*>/g)).toEqual(['<script type="module" src="/src/landing/compare.ts">']);
-    expect(html).toMatch(/<title>[^<]*alternative[^<]*<\/title>/i);
+    if (!path.startsWith("guides/")) expect(html).toMatch(/<title>[^<]*alternative[^<]*<\/title>/i);
   });
 
   it.each(pages)("%s: links into the app carry no UTM tag (stats.ts adds the visit's own touch)", (_path, html) => {
@@ -73,6 +75,7 @@ describe("the live demo", () => {
     ...COMPETITORS.map((c): [string, string[]] => [`vs/${c.slug}/index.html`, c.scenes]),
     ...HEAD_TO_HEAD.map((h): [string, string[]] => [`vs/${h.slug}/index.html`, h.ours.scenes]),
     ["alternatives/index.html", INDEX.scenes],
+    ...GUIDES.map((g): [string, string[]] => [`guides/${g.slug}/index.html`, g.sections.flatMap((s) => s.demo ?? [])]),
   ];
 
   it("is on every comparison", () => expect(windows.map(([p]) => p).sort()).toEqual(comparePages.map(([p]) => p).sort()));
@@ -232,6 +235,68 @@ describe.each(HEAD_TO_HEAD.map((h) => [h.slug, h] as const))("the head-to-head %
     expect([...thead.matchAll(/<th scope="col">([^<]+)<\/th>/g)].map((m) => m[1])).toEqual([a?.name, b?.name]);
     const main = page.slice(page.indexOf("<main"));
     expect(main.indexOf('href="/app/')).toBeGreaterThan(main.indexOf('id="third-option"'));
+  });
+});
+
+// The guides (spec, "Guides"): an answer to a search, sourced as the comparisons are, todopia named as one option and as ours.
+describe.each(GUIDES.map((g) => [g.slug, g] as const))("the guide %s", (slug, g) => {
+  const html = pages.find(([p]) => p === `guides/${slug}/index.html`)?.[1] ?? "";
+  const main = html.slice(html.indexOf("<main"), html.indexOf("</main>"));
+
+  it("was checked on a real day; its sources are https pages, each one cited", () => {
+    expect(Number.isNaN(Date.parse(g.checked))).toBe(false);
+    for (const s of g.sources) expect(s.url).toMatch(/^https:\/\/[^\s"]+$/);
+    expect(new Set(g.sources.map((s) => s.id)).size).toBe(g.sources.length);
+    expect([...guideSourceNumbers(g).keys()].sort()).toEqual(g.sources.map((s) => s.id).sort());
+  });
+
+  it("has one h1, and a title that starts with it and is short enough for a result", () => {
+    expect(html.match(/<h1\b/g)).toHaveLength(1);
+    expect(g.title.toLowerCase().startsWith(g.h1.join(" ").toLowerCase())).toBe(true);
+    expect(g.title.length).toBeLessThan(60);
+    expect(g.description.length).toBeLessThanOrEqual(165);
+  });
+
+  it("says who wrote it, and leaves none of its own markup in the text", () => {
+    expect(main).toContain("Written by the makers of todopia.");
+    expect(main).not.toMatch(/[{}]|\[\[|\]\]|\]\(/);
+  });
+
+  it("every app but todopia cites a source for its price, platforms and calendar", () => {
+    for (const r of g.sections.flatMap((s) => s.table?.kind === "apps" ? s.table.groups.flatMap((x) => x.rows) : [])) {
+      if (r.ours) continue;
+      for (const c of r.cells.slice(0, 3)) expect(typeof c === "string" ? c : c.text, r.name).toMatch(/\{[a-z,]+\}$/);
+    }
+  });
+
+  it("links only to pages that exist, and every comparison and the index link it", () => {
+    for (const m of main.matchAll(/href="(\/(?:vs|guides|alternatives)[^"#]*)/g)) expect(pages.some(([p]) => p === `${(m[1] ?? "").slice(1)}/index.html`), m[1]).toBe(true);
+    for (const [path, page] of comparePages) if (path !== `guides/${slug}/index.html`) expect(page, path).toContain(`href="/guides/${slug}"`);
+  });
+
+  it("every Lifetime price is a field the server's offer fills, and hides once the ladder is closed", () => {
+    const fields = main.match(/<span data-founding="price">\$49<\/span>/g) ?? [];
+    expect(fields.length).toBeGreaterThan(0);
+    const outside = main.replace(/<(tr|p)\b[^>]* data-founding-offer>[\s\S]*?<\/\1>/g, "").replace(/<span data-founding-offer>(?:<span[^>]*>[^<]*<\/span>|[^<])*<\/span>/g, "");
+    expect(outside).not.toContain("data-founding");
+    expect(outside).not.toMatch(/\$49(?!\.)/);
+    if (/goes up by/.test(main)) expect(main).toContain(`$${LADDER.step} after every ${LADDER.perTier} sales, to $${LADDER.capPrice} at most`);
+  });
+});
+
+describe("the guides' numbers", () => {
+  const rows = (slug: string, id: string) => GUIDES.find((g) => g.slug === slug)?.sections.find((s) => s.id === id)?.table?.groups.flatMap((x) => x.rows) ?? [];
+
+  it("TickTick's cost over the years is its comparison's price, multiplied", () => {
+    const price = COMPETITORS.find((c) => c.slug === "ticktick")?.price[0];
+    const cost = rows("ticktick-pricing", "cost").map((r) => r.cells.map((c) => dollars(String(c))));
+    const times = (n: number) => [1, 3, 5].map((y) => Math.round(n * y * 100) / 100);
+    expect(cost.slice(0, 3)).toEqual([times(dollars(price?.yearly ?? "")), times(dollars(price?.monthly ?? "") * 12), times(dollars(TODOPIA.price.yearly))]);
+  });
+
+  it("the planners' title counts them", () => {
+    const guide = GUIDES.find((g) => g.slug === "planner-apps-without-subscription");
+    expect(guide?.title).toContain(`: ${rows("planner-apps-without-subscription", "compare").length} compared`);
   });
 });
 

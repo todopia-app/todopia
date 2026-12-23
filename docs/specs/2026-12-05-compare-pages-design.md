@@ -137,7 +137,7 @@ The slug lives under `/vs/` so the Vite inputs, the dev middleware and both Cadd
 - **One small script,** `src/landing/compare.ts`. It runs the landing's `stats.ts` (the visit's pageview and touch) and
   brings `features.ts` (the live demo). Shared chunks make sure no compare page or landing loads the app's `ui-*`
   chunk outside the demo's frame:
-  - `page-scripts`: `stats.ts`, `loops.ts` (the landing's own) and the compare entry, 1 KB budget;
+  - `page-scripts`: `stats.ts`, `loops.ts`, `founding-live.ts` with its ladder (the landing's own; the guides show Lifetime's live price) and the compare entry, 2 KB budget;
   - `landing-demo`: `features.ts` and what it uses, 5 KB budget, so a compare page never loads the landing's mascot;
   - `tracker`: `lib/stats`, kept apart because the app loads it too.
 - **Caddy:** the default `try_files {path} {path}/index.html` serves the pages. `/alternatives` and `/vs/*` are
@@ -202,6 +202,20 @@ The owner's decision of 2026-12-12: index now, the landing and the compare pages
    `https://todopia.app`.
 3. Optional, Bing Webmaster Tools: Import from Google Search Console (one click: it brings the site and its
    sitemap). Bing's index also feeds DuckDuckGo, Ecosia and several AI answers.
+
+## Guides (2026-12-23)
+
+People also search for things no comparison answers. `/guides/<slug>` answers them, from the same generator:
+
+- `/guides/ticktick-pricing`: what TickTick costs, what the free plan leaves out, monthly against yearly, whether Premium
+  is worth it, and the cost over 1, 3 and 5 years beside todopia's.
+- `/guides/planner-apps-without-subscription`: planners bought once, free or self-hosted, competitors included where they
+  are the better pick.
+
+The first two sentences answer the query, and the title starts with it (under 60 characters). The page says that the makers of
+todopia wrote it. Every claim about another app is cited from its maker's pages or its store listing (an old price from an
+archived copy of the maker's own page); a fact not confirmed there is left out, and no page claims that anybody tested an
+app. Lifetime's price is filled from the server's offer, as on the landing. No structured data, as on the comparisons.
 
 ## Tests
 

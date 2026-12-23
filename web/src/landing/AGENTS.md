@@ -42,7 +42,7 @@ landing's look, committed as `web/vs/<slug>/index.html` and `web/alternatives/in
 - **todopia's column is written once** (`TODOPIA` in `pages.mjs`), and is tested against the Pro row above and against
   `LADDER.start`. Change the prices here together with the landing.
 - **The sheet** is `compare.css`, which `@import`s `landing.css` and has its own `compare` chunk. **The one script** is
-  `compare.ts`, which runs `stats.ts` and brings `features.ts`. `stats.ts`, `loops.ts` and the compare entry are the
+  `compare.ts`, which runs `stats.ts` and `founding-live.ts` and brings `features.ts`. `stats.ts`, `loops.ts`, `founding-live.ts` with `founding-ladder.ts` and the compare entry are the
   `page-scripts` chunk, `features.ts` and what it uses the `landing-demo` chunk (or these pages would load the landing's mascot), and `lib/stats` stays the `tracker` chunk, so neither the compare pages nor the landing load the app's `ui-*`.
 - **The live demo in place of pictures (owner 2026-12-20).** Each page has the landing's own window with four or five of its
   tabs: `scenes` in `pages.mjs`, Plan first, then why this visitor came. `scripts/compare/window.mjs` cuts it out of
@@ -62,6 +62,17 @@ landing's look, committed as `web/vs/<slug>/index.html` and `web/alternatives/in
   `public/robots.txt` names the sitemap and keeps `/app/`, `/api/`, `/sync/` and the posts' short links `/try/`,
   `/go/`, `/lifetime/` out of crawling; `/app/demo` (the landing's frame) stays allowed so the landing renders, and sends
   `X-Robots-Tag: noindex` (`deploy/Caddyfile`). A self-host never advertises the cloud's files (`selfhost/AGENTS.md`).
+
+## Guides
+
+`/guides/<slug>` (compare pages spec, "Guides"): pages that answer a search ("TickTick pricing", "planner apps without a
+subscription") with todopia named as one option and as ours. Same generator and rules as the compare pages: the facts and
+the text are in `scripts/compare/guides.mjs`, the template in `render-guide.mjs`, `web/guides/<slug>/index.html` is never
+edited by hand. TickTick's prices are read from its comparison, so they are written once. The look is `compare.css` under
+`.guide` (a column of text ranged left, tables, the live demo in the section about todopia). **Lifetime's price is a live
+field** (`{{lifetime}}`; `compare.ts` runs `founding-live.ts` on a page that has one), and words true only while Lifetime is on
+sale go in `[[…]]` or an `offer` row. A new guide needs its data only: the sitemap, the build's inputs and the links from the
+comparisons follow; Caddy knows `/guides/*`.
 
 ## The /ai page
 

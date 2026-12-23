@@ -2,6 +2,7 @@
 // in it, so a page added to the generator needs no list to edit. Written by `generate.mjs`; `sitemap.test.ts` fails
 // while the committed file differs from what this module makes, and while a page of the build is neither listed nor
 // named in `NOT_FOR_SEARCH`. Pure: no file system, no clock (a page's date is the day its facts were checked).
+import { GUIDES } from "./guides.mjs";
 import { renderAll } from "./render.mjs";
 
 /** The cloud's address: what every canonical and every sitemap entry names. A self-host serves none of it (its Caddyfile). */
@@ -25,7 +26,7 @@ export function pageUrl(/** @type {string} */ file) {
 
 /**
  * The day each generated page's facts were checked, by its file: a comparison by its `checked`, the index (which shows
- * every comparison) by the newest of them. A page with no such day has no `lastmod`: a date that is not known is left
+ * every comparison) by the newest of them, a guide by its own `checked`. A page with no such day has no `lastmod`: a date that is not known is left
  * out, not made up.
  */
 function checkedDays(/** @type {typeof import("./pages.mjs")} */ data) {
@@ -34,6 +35,7 @@ function checkedDays(/** @type {typeof import("./pages.mjs")} */ data) {
   for (const p of [...data.COMPETITORS, ...data.HEAD_TO_HEAD]) days.set(`vs/${p.slug}/index.html`, p.checked);
   const newest = [...days.values()].sort().at(-1);
   if (newest) days.set("alternatives/index.html", newest);
+  for (const g of GUIDES) days.set(`guides/${g.slug}/index.html`, g.checked);
   return days;
 }
 

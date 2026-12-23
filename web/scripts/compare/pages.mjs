@@ -65,7 +65,7 @@ export const TODOPIA = {
     ticktickImport: { mark: "yes", text: "Yes. The whole backup in seconds, and one click undoes it" },
     closing: { mark: "yes", text: "Yes. The code is open: host it yourself, whatever happens to us" },
     sharing: { mark: "no", text: "No. todopia is for one person" },
-    themes: { mark: "yes", text: "15 themes, each with its own pointer, sound and moment" },
+    themes: { mark: "yes", text: "16 themes, each with its own pointer, sound and moment" },
     ai: { text: "You. Each task goes where you drag it" },
     keyboard: { mark: "yes", text: "Yes. ⌘K reaches every action" },
   },

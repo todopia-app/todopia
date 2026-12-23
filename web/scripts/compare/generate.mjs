@@ -1,4 +1,5 @@
-// Writes the compare pages (`web/vs/<slug>/index.html`, `web/alternatives/index.html`) from `pages.mjs`, and the sitemap
+// Writes the compare pages (`web/vs/<slug>/index.html`, `web/alternatives/index.html`) from `pages.mjs`, the guides
+// (`web/guides/<slug>/index.html`) from `guides.mjs`, and the sitemap
 // that lists them (`web/public/sitemap.xml`, `sitemap.mjs`).
 // Run after changing the facts or the template: `node scripts/compare/generate.mjs` (from `web/`).
 // `compare.test.ts` and `sitemap.test.ts` fail while a committed file differs from what the generator makes.
