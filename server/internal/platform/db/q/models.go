@@ -597,6 +597,7 @@ type UserSetting struct {
 	PinnedGoalID           pgtype.UUID
 	StrongerGrid           bool
 	PinnedGoalIds          []pgtype.UUID
+	TabNavigationOff       bool
 }
 
 type WeeklyReport struct {

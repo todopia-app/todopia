@@ -16,6 +16,7 @@ import {
   preferences,
   setCelebrations,
   setDeleteKey,
+  setTabNavigation,
   setMascot,
   setMascotLighting,
   setMascotSounds,
@@ -282,6 +283,21 @@ export const deleteKey: Command<"settings.deleteKey"> = {
   when: (ctx, a) => isDeleteKeyChoice(a.key) && row(ctx) !== undefined,
   run(ctx, a) {
     const m = setDeleteKey(row(ctx)!, a.key);
+    return m === null ? null : { kind: "data", mutations: [m], undo: false };
+  },
+};
+
+// Tab navigation (owner 2026-12-23): off, a `Tab` pressed by accident moves neither the focus nor the selection on the
+// main screen (`ui/tab-hold.ts`); on by default, the row stores `tab_navigation_off` (ADR 0011).
+export const tabNavigation: Command<"settings.tabNavigation"> = {
+  id: "settings.tabNavigation",
+  searchOnly: true,
+  title: (_ctx, a) => (a === undefined || typeof a.on !== "boolean" ? "Tab navigation" : `Tab navigation: ${a.on ? "on" : "off"}`),
+  keywords: ["focus", "disable", "key", "keyboard", "ring", "accessibility"],
+  variants: () => [{ on: true }, { on: false }],
+  when: (ctx, a) => typeof a.on === "boolean" && row(ctx) !== undefined,
+  run(ctx, a) {
+    const m = setTabNavigation(row(ctx)!, a.on);
     return m === null ? null : { kind: "data", mutations: [m], undo: false };
   },
 };

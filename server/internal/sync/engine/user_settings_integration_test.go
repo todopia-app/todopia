@@ -705,6 +705,25 @@ func TestSettingsStrongerGrid(t *testing.T) {
 	}
 }
 
+// tab_navigation_off (Tab held on the main screen) is a plain boolean keyboard preference, off by default: a masked
+// UPDATE sets and clears it, and one unmasked in the patch is not touched.
+func TestSettingsTabNavigation(t *testing.T) {
+	t.Parallel()
+	e := newEnv(t)
+	id := e.settings().Id
+	if e.settings().TabNavigationOff {
+		t.Fatalf("default: %v", e.settings())
+	}
+	ackID(t, e.apply(settingsMut(id, pb.Op_OP_UPDATE, &pb.UserSettings{TabNavigationOff: true, StrongerGrid: true}, "tab_navigation_off"))[0])
+	if s := e.settings(); !s.TabNavigationOff || s.StrongerGrid {
+		t.Fatalf("after on: %v", s)
+	}
+	ackID(t, e.apply(settingsMut(id, pb.Op_OP_UPDATE, &pb.UserSettings{}, "tab_navigation_off"))[0])
+	if e.settings().TabNavigationOff {
+		t.Fatalf("after clear: %v", e.settings())
+	}
+}
+
 // hide_completed_subtasks (owner 2026-11-24) is a plain boolean display preference, off by default: a masked UPDATE
 // hides and shows the closed subtasks, and an unmasked one in the patch does not touch it.
 func TestSettingsHideCompletedSubtasks(t *testing.T) {

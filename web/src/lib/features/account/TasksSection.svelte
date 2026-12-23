@@ -29,6 +29,7 @@
   const showNotes = $derived(!preferences(engine, userId).hideNotes);
   const showDoneSubtasks = $derived(!preferences(engine, userId).hideCompletedSubtasks);
   const deleteKey = $derived(preferences(engine, userId).deleteKey);
+  const tabNavigation = $derived(preferences(engine, userId).tabNavigation);
   const DELETE_KEYS: { value: DeleteKeyChoice; label: string }[] = [
     { value: "plain", label: "⌫" },
     { value: "mod", label: isApplePlatform() ? "⌘ ⌫" : "Ctrl ⌫" },
@@ -67,6 +68,11 @@
         options={DELETE_KEYS.map((o) => ({ ...o, title: commands.title("settings.deleteKey", { key: o.value }) }))}
         onselect={(v) => commands.run("settings.deleteKey", { key: v })}
       />
+    </Row>
+    <Row label="Tab navigation" hint="Tab moves the focus between buttons and tasks." as="label">
+      {#snippet children({ hintId })}
+        <Switch checked={tabNavigation} describedby={hintId} onchange={(v) => commands.run("settings.tabNavigation", { on: v })} />
+      {/snippet}
     </Row>
   </Group>
 

@@ -1,5 +1,5 @@
 import { expect, test, type Locator } from "@playwright/test";
-import { calendar, card, compactEditor, listRow, seedTasks, seededTitle, sidebar, signedInPage } from "./session";
+import { calendar, card, compactEditor, listRow, openSettings, seedTasks, seededTitle, sidebar, signedInPage } from "./session";
 
 // The focus ring and the selection outline are for the keyboard (owner, 2026-11-18, `ui/input-modality.ts`):
 // a click, then `Esc`, leaves no ring on the card the editor came from; `j` shows the selection's.
@@ -78,4 +78,35 @@ test("the editor opened with Enter is reached with Tab from its card, and Shift+
   await expect.poll(() => editor.evaluate((e) => e.contains(document.activeElement))).toBe(true);
   await page.keyboard.press("Shift+Tab");
   await expect(open).toBeFocused();
+});
+
+// Owner, 2026-12-23 (Settings → Tasks → Tab navigation): off, a `Tab` pressed by accident moves neither the focus nor
+// the selection on the main screen; the editor's fields and the dialogs keep it.
+test("with Tab navigation off Tab stays put on the page and inside the open editor", async ({ browser }) => {
+  const { page, workspaceId } = await signedInPage(browser);
+  await seedTasks(page, workspaceId, 1, { repeat: { share: 1, rrules: ["FREQ=DAILY"] } });
+  await openSettings(page, "Tasks");
+  const toggle = page.getByRole("switch", { name: /Tab navigation/ });
+  await toggle.click();
+  await expect(toggle).not.toBeChecked();
+  await page.keyboard.press("Tab"); // a dialog keeps its own Tab
+  await expect(toggle).not.toBeFocused();
+  await page.keyboard.press("Escape");
+  await expect(page.locator("[data-settings]")).toHaveCount(0);
+
+  const beside = sidebar(page).getByRole("button", { name: /^(Collapse|Expand) all$/ });
+  await beside.focus();
+  await page.keyboard.press("Tab");
+  await expect(beside).toBeFocused();
+  await expect(page.locator("html")).toHaveAttribute("data-input", "pointer");
+  await expect(calendar(page).locator(".card.selected")).toHaveCount(0);
+
+  await card(page, seededTitle(0)).first().locator(".open").click();
+  const editor = compactEditor(page);
+  await expect(editor).toBeVisible();
+  const inside = () => editor.evaluate((e) => e.contains(document.activeElement));
+  for (let i = 0; i < 25; i++) {
+    await page.keyboard.press("Tab");
+    expect(await inside()).toBe(true);
+  }
 });

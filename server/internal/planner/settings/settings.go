@@ -79,6 +79,7 @@ type Settings struct {
 	DeleteNeedsMod               bool    // deleting a selected task takes mod+Delete, not the bare key (client-side keyboard preference)
 	WeeklyReportOff              bool    // no weekly report e-mail (the e-mail's unsubscribe link sets it too)
 	StrongerGrid                 bool    // the calendar's grid lines drawn clearly (client-side, display only)
+	TabNavigationOff             bool    // Tab does not move the focus around the main screen (client-side keyboard preference)
 	CursorSize                   uint8   // how big a theme's own pointer shows: 1 small, 2 medium, 3 big, 4 off (client-side, display only)
 	AppIcon                      uint8   // the app icon's style: 1 plastic, 2 realistic, 3 standard (client-side, display only)
 	// The night the calendar folds into a strip (hide-the-night spec 2026-11-30; client-side, display only): minutes of

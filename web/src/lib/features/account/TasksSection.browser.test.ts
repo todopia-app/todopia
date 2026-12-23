@@ -81,6 +81,16 @@ describe("TasksSection", () => {
     await expect.element(s.screen.getByRole("radio", { name: "Glass" })).toBeChecked();
   });
 
+  it("the Tab navigation switch, on by default, runs settings.tabNavigation", async () => {
+    const s = await setup(true);
+    const toggle = s.screen.getByRole("switch", { name: /Tab navigation/ });
+    await expect.element(toggle).toBeChecked();
+    await userEvent.click(toggle);
+    expect(s.run).toHaveBeenCalledWith("settings.tabNavigation", { on: false });
+    expect(s.engine.settings.get("s1")!.tabNavigationOff).toBe(true);
+    await expect.element(toggle).not.toBeChecked();
+  });
+
   it("Celebrations runs settings.celebrations; Show completed tasks runs sidebar.toggleCompleted", async () => {
     const s = await setup(true);
     const celebrations = s.screen.getByRole("switch", { name: /Celebrations/ });

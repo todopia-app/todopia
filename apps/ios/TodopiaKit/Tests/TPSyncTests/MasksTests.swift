@@ -150,6 +150,7 @@ struct MasksTests {
             $0.pinnedGoalID = "g"
             $0.strongerGrid = true
             $0.pinnedGoalIds = ["g", "h"]
+            $0.tabNavigationOff = true
         }
         allPaths(.userSettings(p), Masks.settingsPaths, .userSettings(PbUserSettings()))
     }

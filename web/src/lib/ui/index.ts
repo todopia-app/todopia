@@ -15,6 +15,7 @@ export { COMPLETE_MS } from "./motion";
 export { default as Popover } from "./Popover.svelte";
 export { default as ProgressRing } from "./ProgressRing.svelte";
 export { anchorFloating, loadFloating } from "./position";
+export { holdTab, tabHeld } from "./tab-hold";
 export { loadTabOrder } from "./tab-order-chunk";
 export { loadTooltips } from "./tooltip-chunk";
 export { default as Segmented } from "./Segmented.svelte";

@@ -59,7 +59,8 @@ Pure Kotlin/JVM.
   completed occurrence's done copy is on the occurrence's own day. The move to today and `settings.moveDoneToToday`
   were removed on every client; the synced `done_keeps_date` stays on the wire (`:sync` masks it) and no client reads
   it. The web's `settings.deleteKey` (the delete key of a selected task, `delete_needs_mod`) is not ported: Android
-  binds no key to delete a task. Likewise the web's `calendar.toggleStrongerGrid` (the synced `stronger_grid`, the
+  binds no key to delete a task; nor is `settings.tabNavigation` (`tab_navigation_off`), a keyboard preference of the web:
+  `:sync` only masks the field. Likewise the web's `calendar.toggleStrongerGrid` (the synced `stronger_grid`, the
   calendar's grid lines drawn clearly) is not ported yet: `:sync` masks the field, no Android screen shows it.
 - **Weekly report e-mail (retention e-mail spec 2026-12-11):** `settings.weeklyReport {Boolean}` ("Weekly report e-mail",
   on = reports sent, on by default) is a preference, no undo step; the row stores the inverse, `weekly_report_off`.

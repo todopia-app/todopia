@@ -22,6 +22,7 @@ import {
   setHideCompletedSubtasks,
   setHighlightWeekends,
   setStrongerGrid,
+  setTabNavigation,
   setCelebrations,
   setMascot,
   setOnboardingDone,
@@ -82,6 +83,7 @@ describe("preferences", () => {
       deleteKey: "plain",
       weeklyReport: true,
       strongerGrid: false,
+      tabNavigation: true,
     });
     expect(preferences(e, undefined).weekStart).toBe(localeWeekStart());
   });
@@ -90,7 +92,7 @@ describe("preferences", () => {
     const e = fakeEngine({
       settings: [settings("s1", "u1", { weekStart: 7, timeFormat: TimeFormat.H12, defaultDurationMin: 90 })],
     });
-    expect(preferences(e, "u1")).toEqual({ weekStart: 7, hour12: true, defaultDurationMin: 90, titleCase: false, hideCompleted: false, completionSound: "bubble", highlightWeekends: false, celebrations: true, dayProgressTodayOnly: false, motto: "", showMotto: true, hideNotes: false, hideCompletedSubtasks: false, theme: { theme: "", light: "", dark: "" }, cursorSize: "medium", appIcon: "plastic", mascot: true, mascotSounds: true, mascotLighting: "soft", night: { hidden: false, start: 1380, end: 420 }, weather: "off", weatherPlace: null, temperatureUnit: "auto", onboardingDone: true, deleteKey: "plain", weeklyReport: true, strongerGrid: false });
+    expect(preferences(e, "u1")).toEqual({ weekStart: 7, hour12: true, defaultDurationMin: 90, titleCase: false, hideCompleted: false, completionSound: "bubble", highlightWeekends: false, celebrations: true, dayProgressTodayOnly: false, motto: "", showMotto: true, hideNotes: false, hideCompletedSubtasks: false, theme: { theme: "", light: "", dark: "" }, cursorSize: "medium", appIcon: "plastic", mascot: true, mascotSounds: true, mascotLighting: "soft", night: { hidden: false, start: 1380, end: 420 }, weather: "off", weatherPlace: null, temperatureUnit: "auto", onboardingDone: true, deleteKey: "plain", weeklyReport: true, strongerGrid: false, tabNavigation: true });
     const h24 = fakeEngine({ settings: [settings("s1", "u1", { weekStart: 3, timeFormat: TimeFormat.H24 })] });
     expect(preferences(h24, "u1")).toMatchObject({ weekStart: 3, hour12: false });
   });
@@ -360,6 +362,20 @@ describe("builders", () => {
     expect(read("", ["a", "b"])).toEqual([]); // unpinned
   });
 
+
+  it("Tab navigation is on without a row and follows tab_navigation_off inverted; setTabNavigation writes it, nothing when unchanged", () => {
+    expect(preferences(fakeEngine(), "u1").tabNavigation).toBe(true);
+    const off = settings("s2", "u1", { tabNavigationOff: true });
+    expect(preferences(fakeEngine({ settings: [off] }), "u1").tabNavigation).toBe(false);
+    const m = setTabNavigation(row, false)!;
+    expect(paths(m)).toEqual(["tab_navigation_off"]);
+    expect(m.patch.case === "userSettings" && m.patch.value.tabNavigationOff).toBe(true);
+    expect(setTabNavigation(row, true)).toBeNull();
+    expect(setTabNavigation(off, false)).toBeNull();
+    const on = setTabNavigation(off, true)!;
+    expect(on.patch.case === "userSettings" && on.patch.value.tabNavigationOff).toBe(false);
+    expect(setTabNavigation(row, "yes" as unknown as boolean)).toBeNull();
+  });
 
   it("celebrations are on without a row and follow celebrations_off inverted; setCelebrations writes it, nothing when unchanged", () => {
     expect(preferences(fakeEngine(), "u1").celebrations).toBe(true);

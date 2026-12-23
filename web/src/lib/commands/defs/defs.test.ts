@@ -307,6 +307,7 @@ describe("registry", () => {
         "settings.appIcon",
         "settings.celebrations",
         "settings.deleteKey",
+        "settings.tabNavigation",
         "settings.weeklyReport",
         "settings.mascot",
         "settings.mascotSounds",
@@ -3829,6 +3830,21 @@ describe("settings commands (ADR 0011)", () => {
     expect(f.cmds.run("settings.celebrations", { on: true })).toBe("ran");
     expect(f.engine.settings.get("s1")?.celebrationsOff).toBe(false);
     expect(setup().cmds.available("settings.celebrations", { on: false })).toBe(false);
+  });
+
+  it("settings.tabNavigation stores tab_navigation_off inverted, one masked UPDATE, not undoable; titled on / off", () => {
+    const f = setup({ settings: [row()] });
+    expect(f.cmds.title("settings.tabNavigation", { on: true })).toBe("Tab navigation: on");
+    expect(f.cmds.title("settings.tabNavigation", { on: false })).toBe("Tab navigation: off");
+    // On by default: "on" changes nothing.
+    expect(f.cmds.run("settings.tabNavigation", { on: true })).toBe("unavailable");
+    expect(f.cmds.run("settings.tabNavigation", { on: false })).toBe("ran");
+    expect(f.engine.settings.get("s1")?.tabNavigationOff).toBe(true);
+    expect(f.engine.calls[0]![0]!.mask?.paths).toEqual(["tab_navigation_off"]);
+    expect(f.cmds.canUndo).toBe(false);
+    expect(f.cmds.run("settings.tabNavigation", { on: true })).toBe("ran");
+    expect(f.engine.settings.get("s1")?.tabNavigationOff).toBe(false);
+    expect(setup().cmds.available("settings.tabNavigation", { on: false })).toBe(false);
   });
 
   it("settings.deleteKey stores delete_needs_mod; a masked UPDATE, not undoable", () => {

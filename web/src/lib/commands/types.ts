@@ -700,6 +700,7 @@ export interface CommandArgs {
   /** Celebrations (gamification: the day-closed fanfare, the subtask rings), the synced `celebrations_off` inverted. */
   "settings.celebrations": { on: boolean };
   "settings.deleteKey": { key: DeleteKeyChoice };
+  "settings.tabNavigation": { on: boolean };
   /** The 3D theme mascot in the top bar, the synced `mascot_off` inverted (app mascot; ADR 0011: not undoable). */
   "settings.mascot": { on: boolean };
   /** The weekly report e-mail, the synced `weekly_report_off` inverted (retention e-mail spec; not undoable). */

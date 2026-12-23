@@ -9,7 +9,8 @@
 // again from there (owner, 2026-11-22: a ring that stayed after `Esc`). Any other key is "keyboard" unless
 // it is a modifier, a ⌘ / Ctrl shortcut (`⌘Z`, `⌘D`: a command, not a way of moving around; the undo that
 // gives focus back to a row left a ring after a click, owner 2026-11-21) or typed in a text field (typing a
-// title says nothing about how the editor was opened); `Tab` always is. Until the first event the mode is
+// title says nothing about how the editor was opened); `Tab` always is, unless it is held (Tab navigation off,
+// `tab-hold.ts`: it moves nothing, so it says nothing). Until the first event the mode is
 // "pointer".
 
 export type InputMode = "pointer" | "keyboard";
@@ -38,14 +39,15 @@ export function inputMode(root: HTMLElement = document.documentElement): InputMo
   return root.getAttribute(ATTRIBUTE) === "keyboard" ? "keyboard" : "pointer";
 }
 
-/** Starts tracking on `root` (<html>); returns the stop function. */
-export function trackInputMode(root: HTMLElement = document.documentElement, doc: Document = document): () => void {
+/** Starts tracking on `root` (<html>); returns the stop function. `held`: whether a `Tab` pressed now moves nothing. */
+export function trackInputMode(root: HTMLElement = document.documentElement, doc: Document = document, held: () => boolean = () => false): () => void {
   const set = (mode: InputMode): void => {
     if (root.getAttribute(ATTRIBUTE) !== mode) root.setAttribute(ATTRIBUTE, mode);
   };
   set("pointer");
   const onPointer = (): void => set("pointer");
   const onKey = (e: KeyboardEvent): void => {
+    if (e.key === "Tab" && held()) return;
     const mode = modeForKey(e.key, e.target, e.metaKey || e.ctrlKey);
     if (mode) set(mode);
   };
