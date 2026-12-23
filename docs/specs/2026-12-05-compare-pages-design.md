@@ -83,9 +83,8 @@ accounts get no replacement. The page follows the same order with two difference
   and school accounts have Planner. Never "Microsoft shuts To Do down" or "your tasks will be deleted".
 - **Their app is free,** so the price card says "Free" and the headline makes no comparison.
 
-There is no import from To Do: Microsoft has promised an export and published no format. Until then the page offers a
-letter to hello@todopia.app. **When Microsoft publishes the format:** re-read both pages, move `checked`, build the reader
-(`server/internal/imports`), and change `news.moving`.
+The import signs in to the person's Microsoft account ([spec](2026-12-20-microsoft-todo-import-design.md)); it is live since
+2026-12-23, and the page says what comes over and what stays. Its key expires in December 2028.
 
 ### Head-to-head pages (2026-12-11)
 

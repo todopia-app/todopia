@@ -263,12 +263,13 @@ describe("the Microsoft To Do page", () => {
   const html = pages.find(([p]) => p === "vs/microsoft-to-do/index.html")?.[1] ?? "";
   const text = html.replace(/<[^>]*>/g, " ");
 
-  it("says what is happening above the table, with sources, and that there is no import yet", () => {
+  it("says what is happening above the table, with sources, and that the import is there today", () => {
     const news = html.slice(html.indexOf('<section id="news">'), html.indexOf('<section id="side-by-side">'));
     expect(news).toContain("The To Do apps retire on June 30, 2027");
     expect(news.match(/<sup><a class="ref" href="#src-\d+"/g)).toHaveLength(3);
-    expect(news).toContain("There is no import from To Do yet");
-    expect(news).toMatch(/href="mailto:hello@todopia\.app\?subject=Import%20from%20Microsoft%20To%20Do"/);
+    expect(news).toContain("todopia reads your lists straight from your Microsoft account today");
+    expect(text).toContain("Import from Microsoft To Do");
+    expect(pages.map(([, page]) => page).join("\n")).not.toMatch(/no import from To Do|can't read a To Do account/);
   });
 
   it("gives one date, and never says the tasks are deleted or the service is shut down", () => {

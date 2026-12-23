@@ -185,7 +185,7 @@ function newsSection(/** @type {Competitor} */ c, /** @type {Map<string, number>
         <ul class="facts">
 ${points.map((p) => `          <li>\n            <h3>${esc(p.title)}</h3>\n            <p>${esc(p.text)}${citations(p.src, srcNo)}</p>\n          </li>`).join("\n")}
         </ul>
-        <p class="note">${esc(moving.text)}<br /><a href="mailto:hello@todopia.app?subject=${encodeURIComponent(moving.subject)}">${esc(moving.ask)}</a></p>
+        <p class="note">${esc(moving)}</p>
       </section>
 
 `;

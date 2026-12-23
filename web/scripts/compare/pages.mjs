@@ -10,7 +10,7 @@
  * @typedef {{label: string, ours: string | Cell, them: Cell}} Row
  * @typedef {{id: string, label: string, url: string}} Source
  * @typedef {{yearly: string, monthly: string, once?: true, note?: string, src: string[]}} Price an app that costs nothing is `yearly: "Free"` with an empty `monthly`; `once`: one bought once, its price in `yearly`
- * @typedef {{title: string, lead: string, points: (Point & {src: string[]})[], moving: {text: string, ask: string, subject: string}}} News
+ * @typedef {{title: string, lead: string, points: (Point & {src: string[]})[], moving: string}} News
  * @typedef {{title: string, text: string}} Point
  * @typedef {{title: string, parts: Point[], import?: {button: string, stat?: string}}} Detail what only this page can say: the move from that app, the day after it, or life with each of two
  *
@@ -20,7 +20,7 @@
  *   h1: [string, string], lead: string, // who should switch, who should stay, and both prices
  *   scenes: string[], // the live demo's tabs (window.mjs), "plan" first: its picture stands in until the app is there
  *   detail: Detail,
- *   news?: News, // what is happening to their app, in its maker's words, above the table; `moving`: how to bring the tasks, and a letter to us
+ *   news?: News, // what is happening to their app, in its maker's words, above the table; `moving`: how to bring the tasks
  *   rows: Row[], better: Point[], planName: string, priceTitle: string, price: Price[],
  *   end: [string, string], card: string, sources: Source[],
  *   line: string, // the app in a few words of its own facts, on the other pages' "More comparisons"
@@ -232,11 +232,7 @@ export const COMPETITORS = [
         { title: "Planner is for work", text: "Work and school accounts get Microsoft Planner. Personal accounts need to choose another app.", src: ["retire", "blog"] },
         { title: "Your lists don't move", text: "The date itself deletes nothing, but nothing migrates either. Microsoft promises an export before then.", src: ["retire"] },
       ],
-      moving: {
-        text: "There is no import from To Do yet: Microsoft has not said what its export will contain.",
-        ask: "Ask us to write to you when there is one",
-        subject: "Import from Microsoft To Do",
-      },
+      moving: "You don't have to wait for that export. todopia reads your lists straight from your Microsoft account today.",
     },
     rows: [
       { label: "Here after June 2027", ours: "closing", them: { mark: "no", text: "No. The apps retire on June 30, 2027", src: ["retire", "blog"] } },
@@ -255,18 +251,23 @@ export const COMPETITORS = [
       title: "If you want to move now",
       parts: [
         {
-          title: "Is there a way around the missing import?",
-          text: "There is a detour through Todoist. It has its own importer for To Do, which works on the free plan and copies your tasks with their notes, steps and due dates.{todoistimport} From there you can export each project as a CSV file,{todoistcsv} and todopia reads those. The importer brings completed tasks too, but Todoist leaves them out of the export.{todoistimport,todoistcsv} Some repeats have to be set again. We haven't tried this with a real To Do account, so start with one list.",
+          title: "How the move works",
+          text: "In todopia, open Settings → Import, choose Microsoft To Do and sign in with Microsoft. You see how many tasks and lists were found before anything is added, and one click takes the whole import back out. todopia asks only to read your tasks. It changes nothing in To Do and keeps no access afterwards.",
         },
         {
-          title: "When starting clean is quicker",
-          text: "If you have twenty open tasks, typing them into todopia takes less time than any import. Your old lists stay readable in To Do until its apps retire, so you can go back and look something up.",
+          title: "What comes over",
+          text: "Your lists arrive under their own names, and To Do's built-in Tasks list goes into the Inbox. Tasks keep their notes, steps, due dates, reminders and repeats. A star becomes high priority, categories become tags, and the tasks you finished come too.",
+        },
+        {
+          title: "What stays behind",
+          text: "Attached files and flagged emails stay with Microsoft. List colors, list groups and My Day don't come over, because Microsoft doesn't hand them out. A few unusual repeats, like the first weekday of the month, arrive as a line of text for you to set again. The report after the import names the tasks this touches. On a work or school account, your administrator may have to allow todopia first.",
         },
         {
           title: "What replaces My Day",
           text: "My Day empties itself every night, and in the morning you fill it again from your lists.{myday} In todopia you put the task on a day once, tomorrow or next Thursday, and it stays there. If you don't get to it, it doesn't move by itself. You drag it to another day.",
         },
       ],
+      import: { button: "Import from Microsoft To Do" },
     },
     better: [
       { title: "You want to pay nothing", text: "To Do is free until its apps retire.{play} After that, our list of [planners without a subscription](/guides/planner-apps-without-subscription) has several free ones." },
@@ -288,8 +289,6 @@ export const COMPETITORS = [
       { id: "outlook", label: "Manage tasks with To Do in Outlook", url: "https://support.microsoft.com/en-us/outlook/calendar/manage-tasks-with-to-do-in-outlook" },
       { id: "share", label: "Create and share lists", url: "https://support.microsoft.com/en-us/todo/create-and-share-lists" },
       { id: "myday", label: "My Day and suggestions", url: "https://support.microsoft.com/en-us/todo/my-day-and-suggestions" },
-      { id: "todoistimport", label: "Todoist: import your tasks from Microsoft To Do", url: "https://www.todoist.com/help/todoist/get-started/import-your-tasks-from-microsoft-to-do-to-todoist-X3sj3sRcO" },
-      { id: "todoistcsv", label: "Todoist: import or export a project as a CSV file", url: "https://www.todoist.com/help/account-and-billing/security/import-or-export-a-project-as-a-csv-file-in-todoist-YC8YvN" },
       { id: "shortcuts", label: "Using keyboard shortcuts in Microsoft To Do", url: "https://support.microsoft.com/en-us/todo/using-keyboard-shortcuts-in-microsoft-to-do" },
     ],
   },
@@ -883,7 +882,7 @@ export const HEAD_TO_HEAD = [
     priceTitle: "To Do is free, and Todoist can be",
     ours: {
       title: "Neither? Put your tasks on your calendar",
-      lead: "todopia gives every task an hour on your week. It can't read a To Do account yet, but it does read the files Todoist exports.",
+      lead: "todopia gives every task an hour on your week. It brings your tasks over from either one: it signs in to To Do and reads the files Todoist exports.",
       points: [
         { title: "Made for a week", text: "Your lists stand beside the calendar, and you drag a task onto the hour you'll do it." },
         { title: "Paid once", text: "$29 is one payment for a year, after 14 free days. There is no free plan." },
@@ -914,7 +913,7 @@ export const INDEX = {
       { title: "Your tasks come from work tools", text: "Sunsama and Akiflow collect them from Jira, Slack and email. [They differ](/vs/sunsama-vs-akiflow) in how they plan the day." },
       { title: "You want the plan made for you", text: "[Motion](/vs/motion) places your tasks with AI and moves them when the day changes." },
       { title: "You manage many calendars", text: "[Morgen](/vs/morgen) shows and edits them all in one place, and has booking links." },
-      { title: "You use Microsoft To Do", text: "Its apps retire on June 30, 2027. [Todoist can import it](/vs/todoist-vs-microsoft-to-do), and todopia [can't yet](/vs/microsoft-to-do)." },
+      { title: "You use Microsoft To Do", text: "Its apps retire on June 30, 2027. [todopia](/vs/microsoft-to-do) and [Todoist](/vs/todoist-vs-microsoft-to-do) can both import your lists." },
     ],
   columns: ["price", "lifetime", "openSource"],
   end: ["Try it on your own week", "Five minutes, and next week has a plan."],
