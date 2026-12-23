@@ -1,3 +1,5 @@
+import { existsSync } from "node:fs";
+import { resolve } from "node:path";
 import { describe, expect, it } from "vitest";
 import { resolveTheme, themeById, themeIconId, themeMascotIconUrl, THEMES, type ThemeChoice } from "./catalog";
 
@@ -30,6 +32,11 @@ describe("theme catalog", () => {
     const ids = THEMES.map((t) => t.id);
     expect(new Set(ids).size).toBe(ids.length);
     for (const id of ids) expect(id).toMatch(/^[a-z0-9-]{1,32}$/);
+  });
+
+  it("has a picture of each theme's small 3D mascot, shown until the live one is drawn (`landing-media.mjs bar`)", () => {
+    const missing = THEMES.map((t) => `landing/bar-${t.id}.webp`).filter((f) => !existsSync(resolve(import.meta.dirname, "../../../../public", f)));
+    expect(missing).toEqual([]);
   });
 
   it("finds a theme by id, nothing for an unknown one", () => {

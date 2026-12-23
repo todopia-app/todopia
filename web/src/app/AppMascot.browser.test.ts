@@ -5,6 +5,7 @@ import { flushSync } from "svelte";
 import "../lib/ui/tokens.css";
 import type { MascotHandle, MascotMountOptions } from "../lib/mascot/index";
 import AppMascot from "./AppMascot.svelte";
+import { OVERHANG, SMALL } from "./mascot-geometry";
 import MascotSlot from "./MascotSlot.svelte";
 
 // The app's mascot (spec 2026-11-30-app-mascot-design): `MascotSlot` is the shell's 28 px slot (the logo, then the lazy
@@ -170,6 +171,18 @@ describe("MascotSlot", () => {
     expect(parseFloat(getComputedStyle(slotEl).width)).toBe(28);
   });
 
+  it("a picture of the theme's 3D mascot stands in its place from the first frame, while its chunk loads", async () => {
+    const load = vi.fn(() => new Promise<{ default: typeof AppMascot }>(() => {}));
+    const r = await render(MascotSlot, { target, props: { on: true, sounds: true, lighting: "soft", theme: "midnight", load } });
+    expect(logo()!.getAttribute("src")).toBe("/landing/bar-midnight.webp");
+    // As large as the live one's canvas, which overhangs the slot.
+    expect(logo()!.getBoundingClientRect().width).toBeCloseTo(SMALL * (1 + 2 * OVERHANG), 0);
+    await r.rerender({ theme: "blossom" });
+    expect(logo()!.getAttribute("src")).toBe("/landing/bar-blossom.webp");
+    await r.rerender({ on: false });
+    expect(logo()!.getAttribute("src")).toBe("/app-icons/plastic-sakura-64.png");
+  });
+
   it("shows the theme's mascot and reduces the right gap when 3D falls back (software WebGL)", async () => {
     const fake = fakeEngine({ software: true });
     await render(MascotSlot, {
@@ -204,11 +217,11 @@ describe("AppMascot", () => {
     expect(fake.mounts[0]!.options).toMatchObject({ lighting: "classic", idleStopMs: 2000, powerPreference: "low-power" });
   });
 
-  it("the demo's picture stands where the live mascot will, as large, and goes once that one is drawn", async () => {
+  it("the picture stands where the live mascot will, as large, and goes once that one is drawn", async () => {
     const fake = fakeEngine();
     await render(MascotSlot, {
       target,
-      props: { on: true, sounds: true, lighting: "classic", theme: "midnight", still: true, load: () => Promise.resolve({ default: AppMascot }), loadEngine: () => Promise.resolve(fake.module) },
+      props: { on: true, sounds: true, lighting: "classic", theme: "midnight", load: () => Promise.resolve({ default: AppMascot }), loadEngine: () => Promise.resolve(fake.module) },
     });
     const picture = () => logo()!.getBoundingClientRect();
     const before = picture();

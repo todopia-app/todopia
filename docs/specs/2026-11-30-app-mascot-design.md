@@ -28,7 +28,8 @@ The owner chose the behaviour on the spike, round by round:
 1. The theme's mascot in the top bar, the theme switch changing it (Neon shows OLED's, as on the landing).
 2. Play in the bar and in the big mode exactly as on the spike (below, Behaviour).
 3. No cost to the app's start: nothing of the mascot in the shell beyond a tiny component; three.js and the theme
-   load at idle after the first paint; the logo stands until the 3D canvas is ready.
+   load at idle after the first paint; a picture of the 3D mascot in its place and size stands until the canvas is
+   ready (owner 2026-12-23; the logo did, and the change from one to the other jumped).
 4. No cost while working: the mascot stops drawing when nothing moves, and never competes with a calendar or
    sidebar gesture (budgets below).
 5. Three synced settings, all commands: **Mascot** (on / off), **Mascot sounds** (on / off) and **Mascot

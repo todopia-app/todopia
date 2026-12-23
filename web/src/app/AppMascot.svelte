@@ -24,7 +24,7 @@
     sounds: boolean;
     lighting: MascotLightingChoice;
     logoSrc?: string;
-    /** `logoSrc` is the small mascot's own picture, as large as its canvas (the landing's demo). */
+    /** `logoSrc` is the small mascot's own picture, as large as its canvas (`MascotSlot`). */
     still?: boolean;
     loadEngine?: () => Promise<EngineModule>;
     /** Mount on a software WebGL too (the component tests' headless browser); the app never does. */

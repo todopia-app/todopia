@@ -1,7 +1,8 @@
 <script lang="ts">
-  // The top bar's 28 px logo slot (app mascot spec): the logo, and once its lazy chunk has loaded while Mascot is on,
-  // the 3D mascot (`AppMascot`) in its place. Mascot off never loads the chunk; turning it off unmounts the mascot
-  // (its engine is disposed) and the logo returns. `play()` (the `mascot.play` command) loads it first if needed.
+  // The top bar's 28 px logo slot (app mascot spec). While Mascot is on: a picture of the 3D mascot in its place and size,
+  // and once the lazy chunk has loaded, the live one (`AppMascot`), so a reload shows one mascot from the first frame
+  // (owner 2026-12-23). Mascot off, or no 3D on this device: the logo, and the chunk is never loaded or is unmounted (its
+  // engine is disposed). `play()` (the `mascot.play` command) loads it first if needed.
   import { tick } from "svelte";
   import type { MascotLightingChoice } from "../lib/model/settings";
   import type { AppIconStyle } from "../lib/ui/theme-icon";
@@ -26,7 +27,7 @@
     lighting: MascotLightingChoice;
     theme?: string;
     iconStyle?: AppIconStyle;
-    /** The landing's demo: the 3D mascot's own picture stands in its place and size until it is there (and without a GPU). */
+    /** The landing's demo: the picture stays without a GPU too, where the app shows the logo. */
     still?: boolean;
     load?: () => Promise<MascotModule>;
     loadEngine?: () => Promise<typeof import("../lib/mascot/index")>;
@@ -36,8 +37,8 @@
   let inner = $state<{ play(): void }>();
   let fallback = $state(false);
   let reported = false;
-  const logoSrc = $derived(still ? `/landing/bar-${theme}.webp` : themeMascotIconUrl(theme, iconStyle));
   const is3d = $derived(on && (still || !fallback));
+  const logoSrc = $derived(is3d ? `/landing/bar-${theme}.webp` : themeMascotIconUrl(theme, iconStyle));
 
   function ensure(): Promise<void> {
     return load().then(
@@ -73,9 +74,9 @@
 
 <span class="mascot-slot" class:static={!is3d}>
   {#if on && Mascot}
-    <Mascot bind:this={inner} {sounds} {lighting} {logoSrc} {still} {loadEngine} onfallback={() => (fallback = true)} />
+    <Mascot bind:this={inner} {sounds} {lighting} {logoSrc} still={is3d} {loadEngine} onfallback={() => (fallback = true)} />
   {:else}
-    <img class="logo" class:still data-mascot-logo src={logoSrc} alt="" width="20" height="20" />
+    <img class="logo" class:still={is3d} data-mascot-logo src={logoSrc} alt="" width="20" height="20" />
   {/if}
 </span>
 
