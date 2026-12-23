@@ -107,24 +107,25 @@
   text-decoration-color: var(--line);
 }
 
-/* The mark hangs before its text, so a second line starts under the first word. */
+/* The mark hangs before its text, so a second line starts under the first word. Always under `.versus`: the live demo's tabs have
+   a `.mark` of their own (another app's logo). */
 .versus td:has(.mark) {
   padding-left: calc(20px + 1.5em);
 }
 
-.mark {
+.versus .mark {
   display: inline-block;
   width: 1.5em;
   margin-left: -1.5em;
   font-weight: 600;
 }
 
-.mark.yes {
+.versus .mark.yes {
   color: var(--good);
 }
 
-.mark.no,
-.mark.part {
+.versus .mark.no,
+.versus .mark.part {
   color: var(--muted-foreground);
 }
 
@@ -250,7 +251,7 @@
   width: 40px;
   height: 40px;
   overflow: hidden;
-  border-radius: 10px;
+  border-radius: 23%; /* the curve the makers draw their icons for */
   background: #fff;
 }
 
@@ -275,6 +276,26 @@
 .app-icon.letter svg {
   width: 20px;
   height: 20px;
+}
+
+/* In a table the icon stands before the app's name. */
+.app-name {
+  display: flex;
+  gap: 10px;
+}
+
+.app-name .app-icon {
+  margin-block: -3px; /* taller than the line: the name keeps its row's baseline */
+  width: 28px;
+  height: 28px;
+}
+
+.app-name .app-icon.letter {
+  font-size: 14px;
+}
+
+.app-icon[src="/logo.webp"] {
+  background: none;
 }
 
 #open-source .lead {
@@ -527,12 +548,12 @@
 }
 
 .versus.apps tbody th[scope="row"] {
-  width: 15%;
+  width: 20%;
   color: var(--foreground);
 }
 
 .versus.apps td {
-  width: 21%;
+  width: 20%;
 }
 
 .versus.apps thead th:nth-child(2),

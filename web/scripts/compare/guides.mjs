@@ -10,13 +10,13 @@ import { COMPETITORS, TODOPIA } from "./pages.mjs";
 /**
  * `offer`: the whole row or paragraph is `[[…]]`. `about`: the comparisons whose price section links the guide.
  * @typedef {{mark?: "yes" | "no" | "part", text: string}} GuideCell
- * @typedef {{name: string, ours?: boolean, offer?: boolean, cells: (string | GuideCell)[]}} GuideRow
+ * @typedef {{name: string, app?: string, ours?: boolean, offer?: boolean, cells: (string | GuideCell)[]}} GuideRow
  * @typedef {{title?: string, rows: GuideRow[]}} RowGroup
- * @typedef {{kind: "pair" | "wide" | "apps", corner: string, columns: string[], groups: RowGroup[], note?: string}} Table
+ * @typedef {{kind: "pair" | "wide" | "apps", corner: string, columns: string[], groups: RowGroup[], note?: string, from?: string[]}} Table `app`: the icon's slug (app-icons.mjs); `from`: the sources its note links in plain sight
  * @typedef {string | {text: string, offer: true}} Paragraph
  * @typedef {{id: string, title: string, text: Paragraph[], table?: Table, after?: Paragraph[], demo?: string[]}} Section
  * @typedef {{
- *   slug: string, name: string, line: string, about: string[], checked: string, title: string, description: string, eyebrow: string, h1: [string, string],
+ *   slug: string, name: string, line: string, credit?: string, about: string[], checked: string, title: string, description: string, eyebrow: string, h1: [string, string],
  *   lead: string, sections: Section[], faq: {q: string, a: string}[], sources: import("./pages.mjs").Source[],
  * }} Guide
  */
@@ -79,6 +79,7 @@ export const GUIDES = [
             },
           ],
           note: "From TickTick's own plan comparison.{upgrade}",
+          from: ["upgrade"],
         },
       },
       {
@@ -117,6 +118,7 @@ export const GUIDES = [
             },
           ],
           note: "US prices before sales tax, assuming they stay as they are today.{upgrade,appstore}",
+          from: ["upgrade", "appstore"],
         },
         after: [
           `A year of todopia is one payment of ${usd(pass)}. It doesn't renew, so the longer totals assume you decide to buy it again each year.`,
@@ -158,6 +160,7 @@ export const GUIDES = [
     slug: "planner-apps-without-subscription",
     name: "Planner apps without a subscription",
     line: "Pay once, free, or on your own server.",
+    credit: "OmniFocus and the OmniFocus icon are trademarks of the Omni Group.", // its maker asks for it (omnigroup.com/press)
     about: [],
     checked: "2026-12-23",
     title: "Planner apps without a subscription: 13 compared",
@@ -181,6 +184,7 @@ export const GUIDES = [
               rows: [
                 {
                   name: "Things 3",
+                  app: "things",
                   cells: [
                     "$49.99 on Mac, $19.99 on iPad, $9.99 on iPhone and Watch{thingsmac,thingsipad,thingsios}",
                     "Apple devices only{things}",
@@ -190,6 +194,7 @@ export const GUIDES = [
                 },
                 {
                   name: "2Do",
+                  app: "2do",
                   cells: [
                     "$49.99 for each desktop system, $9.99 on iPhone, $19.99 on iPad, and a one-time unlock on Android{twodo,twodoplay}",
                     "Mac, Windows, Linux, iPhone, iPad, Android, web{twodo,twodoplay}",
@@ -199,6 +204,7 @@ export const GUIDES = [
                 },
                 {
                   name: "OmniFocus 4",
+                  app: "omnifocus",
                   cells: [
                     "$74.99, or $149.99 for Pro{omni}",
                     "Mac, iPhone, iPad, Apple Watch, Vision Pro{omni}",
@@ -208,6 +214,7 @@ export const GUIDES = [
                 },
                 {
                   name: "GoodTask",
+                  app: "goodtask",
                   cells: [
                     "$39.99 on Mac, $19.99 on iPhone and iPad{goodmac,goodios}",
                     "Apple devices only{goodmac,goodios}",
@@ -217,6 +224,7 @@ export const GUIDES = [
                 },
                 {
                   name: "Finalist",
+                  app: "finalist",
                   cells: [
                     "Free, or $59.99 for Pro Lifetime{finalist}",
                     "iPhone, iPad, Mac, Apple Watch, Vision Pro{finalist}",
@@ -226,6 +234,7 @@ export const GUIDES = [
                 },
                 {
                   name: "Structured",
+                  app: "structured",
                   cells: [
                     "Free, or $129.99 for Pro Lifetime{structured}",
                     "iPhone, iPad, Mac, Android, web{structuredweb}",
@@ -235,6 +244,7 @@ export const GUIDES = [
                 },
                 {
                   name: "Ellie",
+                  app: "ellie",
                   cells: [
                     "$299.99 for Lifetime{ellie}",
                     "Web, Mac, Windows, iPhone, iPad{ellie}",
@@ -244,6 +254,7 @@ export const GUIDES = [
                 },
                 {
                   name: "BusyCal",
+                  app: "busycal",
                   cells: [
                     "$49.99 on Mac, $9.99 on iPhone and iPad{busystore}",
                     "Mac, iPhone, iPad, Apple Watch{busystore}",
@@ -253,6 +264,7 @@ export const GUIDES = [
                 },
                 {
                   name: "todopia",
+                  app: "todopia",
                   ours: true,
                   cells: [
                     `${usd(pass)} for a year, paid once[[, or {{lifetime}} for Lifetime]]`,
@@ -268,6 +280,7 @@ export const GUIDES = [
               rows: [
                 {
                   name: "Super Productivity",
+                  app: "super-productivity",
                   cells: [
                     "Free, open source{spprice}",
                     "Windows, Mac, Linux, Android, iPhone, iPad, web{sp}",
@@ -277,6 +290,7 @@ export const GUIDES = [
                 },
                 {
                   name: "Google Calendar with Tasks",
+                  app: "google-calendar",
                   cells: [
                     "Free{gtasks}",
                     "Web, Android, iPhone, iPad{gcal}",
@@ -286,6 +300,7 @@ export const GUIDES = [
                 },
                 {
                   name: "Apple Reminders with Calendar",
+                  app: "apple-reminders",
                   cells: [
                     "Free{reminders}",
                     "Mac, iPhone, iPad, Apple Watch{reminders}",
@@ -300,6 +315,7 @@ export const GUIDES = [
               rows: [
                 {
                   name: "Vikunja",
+                  app: "vikunja",
                   cells: [
                     "Free on your own server; the hosted version is a subscription{vikunja}",
                     "Any browser, from a server you run{vikunja}",
@@ -310,7 +326,8 @@ export const GUIDES = [
               ],
             },
           ],
-          note: "US prices, before tax.",
+          note: "US prices, before tax, from each maker's own page or store listing.",
+          from: [],
         },
         after: [
           "Microsoft To Do is free as well, but we left it out because [its apps retire on June 30, 2027](/vs/microsoft-to-do). TickTick, Todoist, Sunsama and other planners whose paid plans are subscriptions are in [our comparisons](/alternatives).",

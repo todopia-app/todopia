@@ -43,6 +43,36 @@ test("the live demo is the real app, and a picked tab plays", async ({ page }) =
   await expect(show.getByRole("tab", { name: "Plan" })).toHaveAttribute("aria-selected", "true");
 });
 
+// A page's own rule once caught the logos in the demo's tabs and pulled them over the tab before (2026-12-23).
+test("the demo's tabs stand apart evenly, their icons and names alike, whichever is active", async ({ page }) => {
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  for (const path of ["/", "/alternatives", ...COMPETITORS.map((c) => `/vs/${c.slug}`), ...HEAD_TO_HEAD.map((h) => `/vs/${h.slug}`), ...GUIDES.map((g) => `/guides/${g.slug}`)]) {
+    await page.goto(path);
+    const tabs = page.locator("[data-features] [role=tab]");
+    for (let active = 0; active < (await tabs.count()); active++) {
+      await tabs.nth(active).dispatchEvent("click");
+      await expect(tabs.nth(active)).toHaveAttribute("aria-selected", "true");
+      const row = await tabs.evaluateAll((els) =>
+        els.map((el) => {
+          const box = el.getBoundingClientRect();
+          const icon = el.querySelector("svg")!.getBoundingClientRect();
+          const text = document.createRange();
+          text.selectNodeContents(el.lastChild!);
+          const name = text.getBoundingClientRect();
+          return { left: box.left, right: box.right, before: icon.left - box.left, between: name.left - icon.right, after: box.right - name.right };
+        }),
+      );
+      const where = `${path}, tab ${active}`;
+      const gaps = row.slice(1).map((t, i) => t.left - row[i]!.right);
+      expect(Math.min(...gaps), where).toBeGreaterThanOrEqual(0);
+      for (const values of [gaps, row.map((t) => t.before), row.map((t) => t.between), row.map((t) => t.after)]) {
+        expect(Math.max(...values) - Math.min(...values), where).toBeLessThan(1);
+      }
+      expect(Math.min(...row.map((t) => t.before)), where).toBeGreaterThan(0);
+    }
+  }
+});
+
 test("the sources are folded, and a footnote opens them at its own", async ({ page }) => {
   await page.goto("/vs/sunsama");
   const third = page.locator("#src-3");

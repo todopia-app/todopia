@@ -128,6 +128,24 @@ function actions(/** @type {import("./pages.mjs").Todopia} */ t) {
 export const citations = (/** @type {string[]} */ ids, /** @type {Map<string, number>} */ srcNo) =>
   `<sup>${ids.map((id) => `<a class="ref" href="#src-${srcNo.get(id)}" aria-label="Source ${srcNo.get(id)}">${srcNo.get(id)}</a>`).join("")}</sup>`;
 
+/** The way to the folded sources. */
+export const ALL_SOURCES = '<a href="#sources">All sources</a>';
+
+/** "sunsama.com/pricing", "ticktick.com/about/upgrade and the App Store": the pages prices were read on, linked in plain sight. */
+export function readAt(/** @type {import("./pages.mjs").Source[]} */ list) {
+  const links = list.map(({ url }) => {
+    const text = url.startsWith("https://apps.apple.com/") ? "the App Store" : url.startsWith("https://play.google.com/") ? "Google Play" : url.replace(/^https:\/\/(?:www\.)?/, "");
+    return `<a href="${esc(url)}" rel="nofollow noopener">${esc(text)}</a>`;
+  });
+  return links.length < 2 ? links.join("") : `${links.slice(0, -1).join(", ")} and ${links.at(-1)}`;
+}
+
+/** The pages a competitor's prices are from: the pricing page its card cites first, and the stores it cites beside it. */
+function pricePages(/** @type {Competitor} */ c) {
+  const ids = [...new Set(c.price.flatMap((p) => p.src))];
+  return ids.map((id) => source(c, id)).filter((s, i) => i === 0 || /^https:\/\/(?:apps\.apple|play\.google)\.com\//.test(s.url));
+}
+
 /** "$60 a year", or "Free" alone. */
 const perYear = (/** @type {import("./pages.mjs").Price} */ p) => `${esc(p.yearly)}${p.monthly ? " <span>a year</span>" : ""}`;
 
@@ -178,7 +196,7 @@ function priceSection(/** @type {Competitor} */ c, /** @type {import("./pages.mj
             ${them}
           </article>
         </div>
-        <p class="note">${esc(t.price.trial)} <a href="/#pricing">See every plan</a><br />Prices in USD. ${esc(c.name)}'s from its own site on ${esc(longDate(c.checked))}.${guidesAbout([c.slug])}</p>
+        <p class="note">${esc(t.price.trial)} <a href="/#pricing">See every plan</a><br />Prices in USD. ${esc(c.name)}'s are from ${readAt(pricePages(c))}, read on ${esc(longDate(c.checked))}. ${ALL_SOURCES}${guidesAbout([c.slug])}</p>
       </section>
 `;
 }
@@ -399,7 +417,7 @@ ${rows}
             </tbody>
           </table>
         </div>
-        <p class="note">From both apps' own pages, read on ${esc(read)}. <a href="#sources">Sources</a></p>
+        <p class="note">From both apps' own pages, prices from ${readAt([...pricePages(a), ...pricePages(b)])}, read on ${esc(read)}. ${ALL_SOURCES}</p>
       </section>
 
       <section id="price">
@@ -409,7 +427,7 @@ ${rows}
           ${plan(a)}
           ${plan(b)}
         </div>
-        <p class="note">Prices in USD, from each app's own site.${guidesAbout([a.slug, b.slug])}</p>
+        <p class="note">Prices in USD, from ${readAt([...pricePages(a), ...pricePages(b)])}, read on ${esc(days([a.checked, b.checked]))}. ${ALL_SOURCES}${guidesAbout([a.slug, b.slug])}</p>
       </section>
 
       <section id="third-option">
@@ -488,7 +506,7 @@ ${rows}
             </tbody>
           </table>
         </div>
-        <p class="note">${esc(c.name)}'s column is from its own pages, read on ${esc(longDate(c.checked))}. <a href="#sources">Sources</a></p>
+        <p class="note">${esc(c.name)}'s column is from its own pages, its prices from ${readAt(pricePages(c))}, read on ${esc(longDate(c.checked))}. ${ALL_SOURCES}</p>
       </section>
 
 ${imp}${openSection(t)}
@@ -543,7 +561,7 @@ ${cells.join("\n")}
   });
   const card = (/** @type {string} */ slug, /** @type {Competitor[]} */ apps, /** @type {string} */ name, /** @type {string} */ text) => `          <li>
             <a class="alt-card" href="/vs/${slug}">
-              <span class="app-icons" aria-hidden="true">${apps.map(appIcon).join("")}</span>
+              <span class="app-icons" aria-hidden="true">${apps.map((a) => appIcon(a)).join("")}</span>
               <h3>${esc(name)}</h3>
               <p>${esc(text)}</p>
               <span class="alt-go" aria-hidden="true">Compare →</span>

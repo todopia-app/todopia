@@ -1,7 +1,8 @@
 // The guides' HTML (`/guides/<slug>`), from the facts in `guides.mjs`: the compare pages' head, foot, tables and live demo,
 // with more words between them. Written by `generate.mjs` through `renderAll`. Pure, as `render.mjs`.
 import { LADDER } from "../../src/landing/founding-ladder.ts";
-import { cell, citations, esc, FOOT, head, longDate, others, sourcesSection } from "./render.mjs";
+import { appIcon } from "./app-icons.mjs";
+import { ALL_SOURCES, cell, citations, esc, FOOT, head, longDate, others, readAt, sourcesSection } from "./render.mjs";
 import { demoWindow } from "./window.mjs";
 
 /** @typedef {import("./guides.mjs").Guide} Guide */
@@ -59,7 +60,13 @@ ${lines.join("\n")}
 `;
 }
 
-function table(/** @type {Table} */ t, /** @type {Numbers} */ srcNo) {
+/** Where a table's figures were read, linked in plain sight: "Read at ticktick.com/about/upgrade on 23 December 2026." */
+function readLine(/** @type {Guide} */ g, /** @type {string[]} */ ids) {
+  const pages = g.sources.filter((s) => ids.includes(s.id));
+  return ` Read ${pages.length ? `at ${readAt(pages)} ` : ""}on ${esc(longDate(g.checked))}. ${ALL_SOURCES}`;
+}
+
+function table(/** @type {Guide} */ g, /** @type {Table} */ t, /** @type {Numbers} */ srcNo) {
   const html = (/** @type {string} */ s) => inline(s, srcNo);
   const row = (/** @type {GuideRow} */ r) => {
     const cells = r.cells.map((c, i) => {
@@ -68,7 +75,7 @@ function table(/** @type {Table} */ t, /** @type {Numbers} */ srcNo) {
       return `                <td${label}>${cell(typeof c === "string" ? { text: c } : c, srcNo, html)}</td>`;
     });
     return `              <tr${r.ours ? ' class="ours"' : ""}${r.offer ? " data-founding-offer" : ""}>
-                <th scope="row">${esc(r.name)}</th>
+                <th scope="row">${r.app ? `<span class="app-name">${appIcon({ slug: r.app, name: r.name }, 28)}${esc(r.name)}</span>` : esc(r.name)}</th>
 ${cells.join("\n")}
               </tr>`;
   };
@@ -94,7 +101,7 @@ ${t.columns.map((c) => `                <th scope="col">${esc(c)}</th>`).join("\
 ${groups.join("\n")}
           </table>
         </div>
-${t.note ? `        <p class="note">${html(t.note)}</p>\n` : ""}`;
+${t.note ? `        <p class="note">${html(t.note)}${t.from ? readLine(g, t.from) : ""}</p>\n` : ""}`;
 }
 
 /** todopia at work, for the section that names it: the live demo and the way in. */
@@ -113,7 +120,7 @@ export function renderGuide(/** @type {Guide} */ g, /** @type {Guide[]} */ guide
   const sections = g.sections.map(
     (s) => `      <section id="${s.id}">
         <h2>${esc(s.title)}</h2>
-${paragraphs(s.text, srcNo)}${s.table ? table(s.table, srcNo) : ""}${s.after ? paragraphs(s.after, srcNo) : ""}${s.demo ? tryIt(s.demo) : ""}      </section>`,
+${paragraphs(s.text, srcNo)}${s.table ? table(g, s.table, srcNo) : ""}${s.after ? paragraphs(s.after, srcNo) : ""}${s.demo ? tryIt(s.demo) : ""}      </section>`,
   );
   const faq = g.faq.map(
     (f) => `          <details>
@@ -126,7 +133,7 @@ ${paragraphs(s.text, srcNo)}${s.table ? table(s.table, srcNo) : ""}${s.after ? p
     if (!s) throw new Error(`${g.slug}: unknown source "${id}"`);
     return s;
   });
-  const intro = `Every price and claim about another app comes from its maker's own pages or its store listing, read on ${longDate(g.checked)}. Prices change, so check them there before you buy.`;
+  const intro = `Every price and claim about another app comes from its maker's own pages or its store listing, read on ${longDate(g.checked)}. Prices change, so check them there before you buy.${g.credit ? ` ${g.credit}` : ""}`;
   return `${head({ title: g.title, description: g.description, path: `/guides/${g.slug}`, demo: true })}
     <main class="compare guide">
       <section class="hero">

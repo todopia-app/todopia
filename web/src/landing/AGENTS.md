@@ -49,8 +49,11 @@ landing's look, committed as `web/vs/<slug>/index.html` and `web/alternatives/in
   `index.html` (by its markers, and it throws when one is gone), so **a change to the window in `index.html` means running
   the generator**. `features.ts` takes its order from the page's tabs. No loops or stills here.
 - **The foot (owner 2026-12-23):** the sources are a closed `<details>` that a footnote opens (`compare.ts`; natively without
-  it), "More comparisons" are cards with the app's icon and its `line`. Icons: `scripts/compare/app-icons.mjs`, from the import marks; to
-  give an app its icon, add its svg there and a line in `MARKS`.
+  it), "More comparisons" are cards with the app's icon and its `line`. Icons: `scripts/compare/app-icons.mjs`: an
+  app's own icon is `public/landing/apps/<slug>.webp` (80 px) with the page it was taken from in `ICON_SOURCES`; only from its maker, and
+  not where the maker's rules forbid it (Apple, Google: a letter tile). The line under a table and a price links the pricing page.
+- **The table's `.mark` is always written under `.versus`:** the demo's tabs have a `.mark` too (another app's logo), and an unscoped rule
+  here moved those logos onto the tab before (`e2e/compare.spec.ts` measures the row).
 - **App links carry no UTM tag of their own:** `stats.ts` adds the visit's touch, so a search engine's visit keeps its
   channel. Posted links to these pages carry tags (`docs/growth/links.md`).
 - **They go live only once `github.com/todopia-app/todopia` is public:** the pages say "open source".

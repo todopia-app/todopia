@@ -2,11 +2,12 @@ import { existsSync, readFileSync } from "node:fs";
 import { resolve } from "node:path";
 import { describe, expect, it } from "vitest";
 import { LADDER } from "../../src/landing/founding-ladder";
+import { ICON_SOURCES } from "./app-icons.mjs";
 import { GUIDES } from "./guides.mjs";
 import * as data from "./pages.mjs";
 import { catalog } from "../../src/lib/assistants/catalog";
 import { guideSourceNumbers } from "./render-guide.mjs";
-import { esc, pairRows, pairSource, pairSourceNumbers, renderAll } from "./render.mjs";
+import { esc, longDate, pairRows, pairSource, pairSourceNumbers, renderAll } from "./render.mjs";
 import { demoWindow } from "./window.mjs";
 
 // The compare pages (spec docs/specs/2026-12-05-compare-pages-design.md): honest, sourced, in step with the landing's
@@ -89,6 +90,31 @@ describe("the foot of a comparison", () => {
     expect(sources).toContain(`<span>${ids.length} pages, read on `);
     const cited = new Set([...html.matchAll(/class="ref" href="#(src-\d+)"/g)].map((m) => m[1]));
     expect([...cited].sort()).toEqual([...ids].sort());
+  });
+
+  it("the prices' own page is linked in plain sight, under the table and under the price, on the day the data has", () => {
+    for (const c of COMPETITORS) {
+      const html = pages.find(([p]) => p === `vs/${c.slug}/index.html`)?.[1] ?? "";
+      const url = c.sources.find((s) => s.id === c.price[0]?.src[0])?.url ?? "";
+      for (const id of ["side-by-side", "price"]) {
+        const section = html.slice(html.indexOf(`<section id="${id}">`), html.indexOf("</section>", html.indexOf(`<section id="${id}">`)));
+        const note = section.slice(section.lastIndexOf('<p class="note">'));
+        expect(note, `${c.slug} #${id}`).toContain(`<a href="${esc(url)}" rel="nofollow noopener">`);
+        expect(note).toContain(`read on ${longDate(c.checked)}. <a href="#sources">All sources</a>`);
+      }
+    }
+  });
+
+  it("every app icon says where it was taken from, is on a page, and has its size and an empty alt", () => {
+    const all = pages.map(([, html]) => html).join("");
+    for (const [slug, url] of Object.entries(ICON_SOURCES)) {
+      expect(url).toMatch(/^https:\/\//);
+      expect(all, slug).toContain(`/landing/apps/${slug}.webp`);
+    }
+    for (const [img, slug] of all.matchAll(/<img class="app-icon" src="\/landing\/apps\/([\w-]+)\.webp"[^>]*>/g)) {
+      expect(ICON_SOURCES).toHaveProperty(slug ?? "");
+      expect(img).toMatch(/alt="" width="(\d+)" height="\1" loading="lazy"/);
+    }
   });
 
   it("a card's price is the one on its app's page, and todopia's its own", () => {

@@ -42,8 +42,12 @@ The owner: the foot looked made for search engines only. It keeps every word and
   script; `compare.ts` opens them for a footnote's number and a "Sources" link in browsers that do not do it themselves.
 - **More comparisons** are cards: the app's icon, the pair's name and one line of the app's own facts (`line` in
   `pages.mjs` and `guides.mjs`; a price in it is tested against the page's). The whole card is one link.
-- **The icons** (`scripts/compare/app-icons.mjs`) are the import marks of `src/lib/imports/marks`, inlined. An app
-  without one there (Sunsama, Akiflow, Motion, Morgen) has its first letter on a plain tile, never a drawn imitation.
+- **The icons** (`scripts/compare/app-icons.mjs`) are the import marks of `src/lib/imports/marks`, inlined, and the makers' own app
+  icons (`public/landing/apps`, 80 px WebP), each from the maker's App Store listing or site, its address in `ICON_SOURCES`. We serve
+  them ourselves. Google's and Apple's rules ask for a written permission, so Google Calendar and Apple Reminders have their first
+  letter on a plain tile, never a drawn imitation. OmniFocus's maker asks for a trademark line: it stands with the guide's sources.
+- **The prices' own page is linked in plain sight,** in the one line under the table and under the price ("its prices from
+  sunsama.com/pricing, read on 5 December 2026. All sources"), so trust does not wait for the fold. The guides' tables say it too (`from`).
 
 ### The live demo (2026-12-20)
 
