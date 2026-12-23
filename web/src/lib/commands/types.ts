@@ -762,6 +762,8 @@ export interface CommandArgs {
   "billing.open": { plan?: CheckoutPlan } | void;
   /** The Lifetime offer after the account's first import (a trial's only); internal: the Import section runs it. */
   "billing.offer": void;
+  /** The Lifetime offer has shown itself (`user_settings.lifetime_offer_seen` set); internal: the offer runs it as it shows. */
+  "billing.offerShown": void;
   /** Every list, task, tag, link, setting and attachment's metadata as a JSON file (billing spec §5.4; any account, offline too). */
   "data.export": void;
   /** External calendars (spec 2026-11-27 §5.2, ADR 0045): the toolbar's Calendars window (overlay `calendars`). */

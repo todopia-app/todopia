@@ -12,7 +12,7 @@ import { canonical, remindersOf, sameReminders, toPb, type Reminder, type Remind
 // with the locale defaults filling what it leaves unspecified. Builders mirror
 // `server/internal/planner/settings` (bounds) and `server/internal/sync/entity/user_settings.go`
 // (mask paths `week_start, time_format, default_duration_min, title_case, hide_completed, completion_sound, highlight_weekends, celebrations_off, day_progress_today_only, motto, motto_hidden, hide_notes, hide_completed_subtasks, theme, theme_light, theme_dark, cursor_size, sidebar_covers, app_icon, mascot_off, mascot_sounds_off, mascot_lighting, night_hidden, night_start_min, night_end_min, weather, weather_place, weather_lat, weather_lon, temperature_unit, onboarding_pending, done_keeps_date, delete_needs_mod, weekly_report_off`,
-// then M5c's `timezone, default_reminders_timed, default_reminders_all_day` the goals' `pinned_goal_id` and the grid's `stronger_grid`, and `tab_navigation_off`; the row is created by the server
+// then M5c's `timezone, default_reminders_timed, default_reminders_all_day` the goals' `pinned_goal_id` and the grid's `stronger_grid`, `tab_navigation_off` and `lifetime_offer_seen`; the row is created by the server
 // and only updated by clients) and leave `clientMutId` empty for the command runner.
 
 export interface Preferences {
@@ -473,6 +473,11 @@ export function setMascot(s: UserSettings, on: boolean): Mutation | null {
 export function setOnboardingDone(s: UserSettings, done: boolean): Mutation | null {
   if (done !== true || !s.onboardingPending) return null;
   return update(s, { onboardingPending: false }, ["onboarding_pending"]);
+}
+
+/** The Lifetime offer has shown itself to the account (owner 2026-12-23): sets `lifetime_offer_seen`, never clears it; nothing when set. */
+export function setLifetimeOfferSeen(s: UserSettings): Mutation | null {
+  return s.lifetimeOfferSeen ? null : update(s, { lifetimeOfferSeen: true }, ["lifetime_offer_seen"]);
 }
 
 /** The mascot's sounds on or off (the row stores `mascot_sounds_off`); nothing when unchanged. */

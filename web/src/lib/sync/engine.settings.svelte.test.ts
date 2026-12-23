@@ -117,6 +117,33 @@ describe("user settings", () => {
     expect(engine.settingsOf("u1")?.titleCase).toBe(true);
   });
 
+  it("a field this build does not know survives its own edits and the cache, for the build that knows it", async () => {
+    // An older build met `lifetime_offer_seen` (47) as an unknown field: here a field of the future, 1000 = true.
+    const storage = new IDBFactory();
+    const { engine, ws, e } = await boot(storage);
+    const future = (weekStart: number) => {
+      const s = settings("s1", "u1", { weekStart });
+      s.$unknown = [{ no: 1000, wireType: 0, data: new Uint8Array([1]) }];
+      return s;
+    };
+    const change = (syncId: bigint, weekStart: number, clientMutId = "") => ({ ...settingsChange(syncId, "s1", "u1", weekStart, clientMutId), row: { case: "userSettings" as const, value: future(weekStart) } });
+    ws.receive(deltaMsg(5n, 6n, [change(6n, 1)]));
+    await flush(3);
+    const clientMutId = uuidv7();
+    engine.mutate([mut(clientMutId, Op.UPDATE, "s1", { settings: { weekStart: 7 }, paths: ["week_start"] })]);
+    await vi.advanceTimersByTimeAsync(20);
+    // Only the masked field goes up: the server keeps the rest.
+    expect(ws.pushes().at(-1)!.mutations[0]!.mask?.paths).toEqual(["week_start"]);
+    ackResult(ws, 7n);
+    ws.receive(deltaMsg(6n, 7n, [change(7n, 7, clientMutId)]));
+    await flush(3);
+    await vi.advanceTimersByTimeAsync(1000);
+    await e.engine.stop();
+    const cached = (await (await openPersistence(storage)).load("w")).entities.find((x) => x.kind === "user_settings")!;
+    expect(cached.row.$unknown).toEqual([{ no: 1000, wireType: 0, data: new Uint8Array([1]) }]);
+    env = undefined;
+  });
+
   it("a rejected UPDATE rolls back", async () => {
     const { engine, ws } = await boot();
     const onReject = vi.fn();

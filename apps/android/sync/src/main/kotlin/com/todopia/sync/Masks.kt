@@ -114,7 +114,7 @@ internal object Masks {
             "mascot_lighting", "night_hidden", "night_start_min", "night_end_min", "weather", "weather_place",
             "weather_lat", "weather_lon", "temperature_unit", "onboarding_pending", "done_keeps_date",
             "delete_needs_mod", "weekly_report_off", "pinned_goal_id", "stronger_grid",
-            "pinned_goal_ids", "tab_navigation_off"
+            "pinned_goal_ids", "tab_navigation_off", "lifetime_offer_seen"
         )
 
     private fun settings(c: UserSettings, p: UserSettings, path: String): UserSettings = when (path) {
@@ -164,6 +164,7 @@ internal object Masks {
         "stronger_grid" -> c.copy(stronger_grid = p.stronger_grid)
         "pinned_goal_ids" -> c.copy(pinned_goal_ids = p.pinned_goal_ids)
         "tab_navigation_off" -> c.copy(tab_navigation_off = p.tab_navigation_off)
+        "lifetime_offer_seen" -> c.copy(lifetime_offer_seen = p.lifetime_offer_seen)
         else -> c
     }
 }

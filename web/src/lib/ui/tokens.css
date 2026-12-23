@@ -230,6 +230,12 @@
   --cover-lit: 0;
 }
 
+/* todopia's own, no theme sets it: the emerald of what sells Pro (the trial chip, the Lifetime buttons) and its text. */
+:root {
+  --pro: linear-gradient(oklch(0.73 0.16 155), oklch(0.65 0.165 155));
+  --pro-foreground: oklch(0.15 0.03 155);
+}
+
 @media (prefers-color-scheme: dark) {
   :root:not([data-theme]) {
     color-scheme: dark;

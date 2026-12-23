@@ -399,8 +399,8 @@
   // mounts it afresh (`paywallOpens`), so the chip and the banner recover a stuck paywall, and retries the bar's chunk.
   let paywallPlan = $state<CheckoutPlan | undefined>();
   let paywallOpens = $state(0);
-  /** The first import has finished (`billing.offer`): the Lifetime offer shows at the next calm moment. */
-  let offerDue = $state(false);
+  /** The account whose first import has just finished (`billing.offer`): the Lifetime offer shows at the next calm moment. */
+  let offerDue = $state<string>();
   function closeCalendars() {
     if (overlay === "calendars") overlay = null;
     calendarsNotice = undefined;
@@ -572,7 +572,7 @@
       paywallOpens++;
       overlay = "paywall";
     },
-    offerLifetime: () => (offerDue = true),
+    offerLifetime: () => (offerDue = account.account?.userId),
     // A single selection in the pane a narrow screen hides, or in the sidebar while the panel is
     // hidden, is no subject (A30); a multi-set is, whatever the pane (ADR 0023, D16: the selection
     // bar shows its count).
@@ -1268,9 +1268,10 @@
         onfail={(message) => ((overlay = null), notices.push({ message, tone: "error" }))} />
     {/key}
   {/if}
-  {#if Bill && access && runtime && engine && account.account && Bill.offersLifetime(access)}
+  <!-- The Lifetime offer is a running trial's only, as its chip is. -->
+  {#if Bill && access && runtime && engine && account.account && Bill.chipOf(access)}
     {#key runtime}
-      <Bill.LifetimeOffer {engine} commands={runtime.commands} userId={account.account.userId} storage={device} due={offerDue}
+      <Bill.OfferHost {engine} commands={runtime.commands} userId={account.account.userId} due={offerDue === account.account.userId}
         blocked={overlay !== null || route.name !== "home" || goalAsk !== undefined || popoverOpen()} />
     {/key}
   {/if}

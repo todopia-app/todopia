@@ -11,21 +11,26 @@ paywall's own flow.
 **Invariants:**
 - Two lazy chunks, never the shell's (`scripts/check-entry.mjs` `billingSources`):
   - `bar.ts` → `assets/billing-bar-[hash].js` (`vite.config.ts` group `billing-bar`: `bar.ts`, `TrialChip`,
-    `ExpiredBanner`, `PaywallHost`, `LifetimeOffer`, `offer-seen.ts`, `plan-text.ts`), loaded by `app` once `access.current.billing` is true;
+    `ExpiredBanner`, `PaywallHost`, `OfferHost`, `plan-text.ts`), loaded by `app` once `access.current.billing` is true;
   - `index.ts` → `assets/billing-[hash].js` (`Paywall`, `PlanSection`, `Perks`, `subscription.ts`);
     `billing-checkout.ts` → `assets/billing-checkout-[hash].js` (`CheckoutView`), loaded by the paywall's `buy()` beside
     Paddle.js (`Promise.all`; a failed load is the same "Couldn't load the checkout." as Paddle.js's), loaded by `PaywallHost` when the paywall opens
     and by `app/SettingsHost`'s Plan snippet (`app/plan-chunk.ts`).
-- `LifetimeOffer` is the offer after the first success (owner 2026-12-23), mounted by the shell for a running trial only
-  (`offersLifetime`): one card, once per account, when the first task reaches the calendar (watched in `engine.onChange`
-  from the first catch-up; an account that has a scheduled task by then had its moment) or the first import finishes
-  (`billing.offer`, run by the Import section, sets the shell's `due`). It shows at a calm moment (the shell not `blocked`,
-  no dialog, popover or menu in the page, no pointer down) with the server's price and seats, and never without them. See
-  Lifetime runs `billing.open`; both ways out are final, and showing it already spends it.
-- **Unfinished:** `offer-seen.ts` remembers "shown" on this device only (`localStorage`, per account). It must sync
-  before a release (a `user_settings` field, as `onboarding_pending`: proto and schema, the owner's choice).
+  - `LifetimeOffer.svelte` → `assets/billing-offer-[hash].js` (with `offer-rule.ts`; its style is `LifetimeOffer-[hash].css`),
+    loaded by `OfferHost` only for an account that has not seen the offer; `purchase.ts` (`money`, `paidAccess`: the lazy
+    screens' only) sits in the billing client's chunk, so the bar does not carry it (`.size-limit.json` "billing bar" is
+    nearly full: ADR 0093).
+- `LifetimeOffer` is the Lifetime offer (owner 2026-12-23), mounted by the shell for a running trial only (`chipOf`, as the
+  chip): one card, once per account. It is due when the account comes back (`offer-rule.ts` `cameBack`: a later day than the
+  settings row's `created_at` in the settings' zone, the device's until it is known, and a task not in Trash), judged when it
+  mounts and at each return to the tab, never at midnight by itself; and right after the first import, on any day
+  (`billing.offer`, run by the Import section, sets the shell's `due`). It waits for the first catch-up (another device may
+  have shown it) and for a calm moment (the shell not `blocked`, no dialog, popover, menu or focused field in the page, no
+  pointer down, the tab visible), and shows the server's price and seats, never anything without them. As it shows it runs
+  `billing.offerShown`, which sets the synced `user_settings.lifetime_offer_seen`: no device shows it again. See Lifetime
+  (the chip's green, `--pro`) runs `billing.open`; both ways out are final.
 - `plan-text.ts` holds every word computed from the access signal: `chipOf` ("Keep Pro · Nd" + `"N days left in your trial"` tooltip, emerald-mint accented throughout the trial, `billing.open`; none for a year pass, Lifetime, billing off or
-  an ended trial), `showsBanner` (billing on and `!canEdit`), `heldLine(n)`, `money`, `paidAccess`,
+  an ended trial), `showsBanner` (billing on and `!canEdit`), `heldLine(n)`, `money` and `paidAccess` (`purchase.ts`),
   `accountPlan` (the account menu's row: "Trial · N days left" with Feather's clock, "Year pass" with its award, "Lifetime"
   with Lucide's infinity, "Plan ended" with Feather's pause-circle, an icon per state, owner 2026-12-22; the "PRO" mark for the year pass and Lifetime; none with billing off; `app/Shell` hands it to `AccountMenu`), and `planOf(raw)` (the landing's `?plan=`: `lifetime`, `year-pass`; the old `pro`, `pro-yearly`, `pro-monthly` links open the year pass: Pro is no longer sold, ADR 0088).
 - `<TrialChip {access} {commands} />` (`[data-trial-chip]`); `<ExpiredBanner {access} {held} {commands} />` (a region

@@ -84,8 +84,9 @@
   { "name": "rare steps", "path": "dist/assets/rare-steps-*.js", "gzip": true, "limit": "1 KB" },
   { "name": "questions", "path": "dist/assets/questions-*.js", "gzip": true, "limit": "1.8 KB" },
   { "name": "dialog hosts", "path": "dist/assets/hosts-*.js", "gzip": true, "limit": "3.25 KB" },
-  { "name": "billing", "path": ["dist/assets/billing-*.js", "dist/assets/billing-*.css", "!dist/assets/billing-bar-*", "!dist/assets/billing-step-*", "!dist/assets/billing-checkout-*"], "gzip": true, "limit": "12.5 KB" },
+  { "name": "billing", "path": ["dist/assets/billing-*.js", "dist/assets/billing-*.css", "!dist/assets/billing-bar-*", "!dist/assets/billing-step-*", "!dist/assets/billing-checkout-*", "!dist/assets/billing-offer-*"], "gzip": true, "limit": "12.5 KB" },
   { "name": "billing checkout", "path": ["dist/assets/billing-checkout-*.js", "dist/assets/billing-checkout-*.css"], "gzip": true, "limit": "3 KB" },
+  { "name": "billing offer", "path": ["dist/assets/billing-offer-*.js", "dist/assets/LifetimeOffer-*.css"], "gzip": true, "limit": "2 KB" },
   { "name": "billing export", "path": "dist/assets/billing-step-*.js", "gzip": true, "limit": "5 KB" },
-  { "name": "billing bar", "path": ["dist/assets/billing-bar-*.js", "dist/assets/billing-bar-*.css"], "gzip": true, "limit": "2.6 KB" }
+  { "name": "billing bar", "path": ["dist/assets/billing-bar-*.js", "dist/assets/billing-bar-*.css"], "gzip": true, "limit": "2.7 KB" }
 ]

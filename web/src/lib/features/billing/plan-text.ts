@@ -1,8 +1,8 @@
 import type { CheckoutPlan } from "../../commands";
 import { Plan, type Access } from "../../sync";
 
-// The billing UI's words from the access signal (billing spec §5.4), pure: the chip, the banner's held line, the
-// account menu's row, and prices. One place, so the chip, the banner and the menu never say different things
+// The billing UI's words from the access signal (billing spec §5.4), pure: the chip, the banner's held line and the
+// account menu's row. One place, so the chip, the banner and the menu never say different things
 // (Settings → Plan's card is `subscription.ts`, in the billing chunk).
 
 /** The top bar's Pro CTA chip, or none: "Keep Pro · Nd" (the trial is Pro already: keep it, owner 2026-12-21) during a trial, with the days left in its tooltip. */
@@ -28,20 +28,12 @@ export function endedLine(a: Access): string {
 /** The banner shows while billing is on and editing is paused. */
 export const showsBanner = (a: Access): boolean => a.billing && !a.canEdit;
 
-/** Who may meet the Lifetime offer after the first success: a running trial, never a paid plan or billing off. */
-export const offersLifetime = (a: Access): boolean => a.billing && a.plan === Plan.TRIAL && a.canEdit;
-
 /** The banner's line for edits held on this device (the engine's `held`), or none. */
 export function heldLine(held: number): string | null {
   if (held <= 0) return null;
   return held === 1
     ? "1 change on this device is waiting and will sync when you choose a plan."
     : `${held} changes on this device are waiting and will sync when you choose a plan.`;
-}
-
-/** "$29", "$5.99": whole dollars without cents. */
-export function money(n: number): string {
-  return Number.isInteger(n) ? `$${n}` : `$${n.toFixed(2)}`;
 }
 
 // The account menu's plan row's icons, one per state (owner 2026-12-22): here in the bar's chunk, not in the shell's
@@ -64,9 +56,6 @@ export function accountPlan(a: Access): { label: string; mark?: string; icon: st
   const n = a.trialDaysLeft;
   return a.plan === Plan.TRIAL && n !== null ? { label: `Trial · ${n} ${n === 1 ? "day" : "days"} left`, icon: CLOCK } : undefined;
 }
-
-/** The access a purchase brings: the plan changed from the trial (or an ended plan) to one that can edit. */
-export const paidAccess = (a: Access): boolean => a.canEdit && (a.plan === Plan.LIFETIME || a.plan === Plan.YEAR_PASS);
 
 /**
  * The landing's plan of the start URL (billing spec §5.5: the buy-now links lead to `/app/signup?plan=<v>`, which

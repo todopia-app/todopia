@@ -1,6 +1,6 @@
 import type { Offer } from "../../billing/api";
 import { Plan, type Access } from "../../sync";
-import { money } from "./plan-text";
+import { money } from "./purchase";
 
 // Settings → Plan, the subscription page (billing UI polish, docs/specs/2026-12-05-billing-ui-polish.md), pure: the plan
 // card's words and the actions each state offers. The date is `accessUntil` (the year's or the trial's

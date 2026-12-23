@@ -122,7 +122,7 @@ enum Masks {
         "mascot_lighting", "night_hidden", "night_start_min", "night_end_min", "weather", "weather_place",
         "weather_lat", "weather_lon", "temperature_unit", "onboarding_pending", "done_keeps_date",
         "delete_needs_mod", "weekly_report_off", "pinned_goal_id", "stronger_grid", "pinned_goal_ids",
-        "tab_navigation_off",
+        "tab_navigation_off", "lifetime_offer_seen",
     ]
 
     private static func settings(_ c: inout PbUserSettings, _ p: PbUserSettings, _ path: String) {
@@ -173,6 +173,7 @@ enum Masks {
         case "stronger_grid": c.strongerGrid = p.strongerGrid
         case "pinned_goal_ids": c.pinnedGoalIds = p.pinnedGoalIds
         case "tab_navigation_off": c.tabNavigationOff = p.tabNavigationOff
+        case "lifetime_offer_seen": c.lifetimeOfferSeen = p.lifetimeOfferSeen
         default: break
         }
     }

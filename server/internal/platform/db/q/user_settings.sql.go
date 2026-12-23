@@ -32,7 +32,7 @@ func (q *Queries) DevShowCompleted(ctx context.Context, arg DevShowCompletedPara
 }
 
 const getUserSettings = `-- name: GetUserSettings :one
-SELECT id, workspace_id, user_id, week_start, time_format, default_duration_min, created_at, updated_at, timezone, default_reminders_timed, default_reminders_all_day, title_case, hide_completed, completion_sound, highlight_weekends, celebrations_off, day_progress_today_only, motto, motto_hidden, hide_notes, theme, theme_light, theme_dark, cursor_size, sidebar_covers, hide_completed_subtasks, app_icon, mascot_off, mascot_sounds_off, mascot_lighting, night_hidden, night_start_min, night_end_min, weather, weather_place, weather_lat, weather_lon, temperature_unit, onboarding_pending, done_keeps_date, delete_needs_mod, weekly_report_off, pinned_goal_id, stronger_grid, pinned_goal_ids, tab_navigation_off FROM user_settings WHERE id = $1
+SELECT id, workspace_id, user_id, week_start, time_format, default_duration_min, created_at, updated_at, timezone, default_reminders_timed, default_reminders_all_day, title_case, hide_completed, completion_sound, highlight_weekends, celebrations_off, day_progress_today_only, motto, motto_hidden, hide_notes, theme, theme_light, theme_dark, cursor_size, sidebar_covers, hide_completed_subtasks, app_icon, mascot_off, mascot_sounds_off, mascot_lighting, night_hidden, night_start_min, night_end_min, weather, weather_place, weather_lat, weather_lon, temperature_unit, onboarding_pending, done_keeps_date, delete_needs_mod, weekly_report_off, pinned_goal_id, stronger_grid, pinned_goal_ids, tab_navigation_off, lifetime_offer_seen FROM user_settings WHERE id = $1
 `
 
 func (q *Queries) GetUserSettings(ctx context.Context, id pgtype.UUID) (UserSetting, error) {
@@ -85,6 +85,7 @@ func (q *Queries) GetUserSettings(ctx context.Context, id pgtype.UUID) (UserSett
 		&i.StrongerGrid,
 		&i.PinnedGoalIds,
 		&i.TabNavigationOff,
+		&i.LifetimeOfferSeen,
 	)
 	return i, err
 }
@@ -95,8 +96,8 @@ INSERT INTO user_settings (id, workspace_id, user_id, week_start, time_format, d
     theme, theme_light, theme_dark, cursor_size, sidebar_covers, hide_completed_subtasks, app_icon, mascot_off, mascot_sounds_off, mascot_lighting,
     night_hidden, night_start_min, night_end_min,
     weather, weather_place, weather_lat, weather_lon, temperature_unit, onboarding_pending, done_keeps_date, delete_needs_mod, weekly_report_off,
-    pinned_goal_id, stronger_grid, pinned_goal_ids, tab_navigation_off)
-VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, $15, $16, $17, $18, $19, $20, $21, $22, $23, $24, $25, $26, $27, $28, $29, $30, $31, $32, $33, $34, $35, $36, $37, $38, $39, $40, $41, $42, $43, $44, $45, $46)
+    pinned_goal_id, stronger_grid, pinned_goal_ids, tab_navigation_off, lifetime_offer_seen)
+VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, $15, $16, $17, $18, $19, $20, $21, $22, $23, $24, $25, $26, $27, $28, $29, $30, $31, $32, $33, $34, $35, $36, $37, $38, $39, $40, $41, $42, $43, $44, $45, $46, $47)
 `
 
 type InsertUserSettingsParams struct {
@@ -146,6 +147,7 @@ type InsertUserSettingsParams struct {
 	StrongerGrid           bool
 	PinnedGoalIds          []pgtype.UUID
 	TabNavigationOff       bool
+	LifetimeOfferSeen      bool
 }
 
 func (q *Queries) InsertUserSettings(ctx context.Context, arg InsertUserSettingsParams) error {
@@ -196,6 +198,7 @@ func (q *Queries) InsertUserSettings(ctx context.Context, arg InsertUserSettings
 		arg.StrongerGrid,
 		arg.PinnedGoalIds,
 		arg.TabNavigationOff,
+		arg.LifetimeOfferSeen,
 	)
 	return err
 }
@@ -243,7 +246,8 @@ UPDATE user_settings SET
     pinned_goal_id             = $40,
     stronger_grid              = $41,
     pinned_goal_ids            = $42,
-    tab_navigation_off         = $43
+    tab_navigation_off         = $43,
+    lifetime_offer_seen        = $44
 WHERE id = $1
 `
 
@@ -291,6 +295,7 @@ type UpdateUserSettingsParams struct {
 	StrongerGrid           bool
 	PinnedGoalIds          []pgtype.UUID
 	TabNavigationOff       bool
+	LifetimeOfferSeen      bool
 }
 
 func (q *Queries) UpdateUserSettings(ctx context.Context, arg UpdateUserSettingsParams) error {
@@ -338,12 +343,13 @@ func (q *Queries) UpdateUserSettings(ctx context.Context, arg UpdateUserSettings
 		arg.StrongerGrid,
 		arg.PinnedGoalIds,
 		arg.TabNavigationOff,
+		arg.LifetimeOfferSeen,
 	)
 	return err
 }
 
 const userSettingsByWorkspace = `-- name: UserSettingsByWorkspace :many
-SELECT id, workspace_id, user_id, week_start, time_format, default_duration_min, created_at, updated_at, timezone, default_reminders_timed, default_reminders_all_day, title_case, hide_completed, completion_sound, highlight_weekends, celebrations_off, day_progress_today_only, motto, motto_hidden, hide_notes, theme, theme_light, theme_dark, cursor_size, sidebar_covers, hide_completed_subtasks, app_icon, mascot_off, mascot_sounds_off, mascot_lighting, night_hidden, night_start_min, night_end_min, weather, weather_place, weather_lat, weather_lon, temperature_unit, onboarding_pending, done_keeps_date, delete_needs_mod, weekly_report_off, pinned_goal_id, stronger_grid, pinned_goal_ids, tab_navigation_off FROM user_settings WHERE workspace_id = $1 ORDER BY id
+SELECT id, workspace_id, user_id, week_start, time_format, default_duration_min, created_at, updated_at, timezone, default_reminders_timed, default_reminders_all_day, title_case, hide_completed, completion_sound, highlight_weekends, celebrations_off, day_progress_today_only, motto, motto_hidden, hide_notes, theme, theme_light, theme_dark, cursor_size, sidebar_covers, hide_completed_subtasks, app_icon, mascot_off, mascot_sounds_off, mascot_lighting, night_hidden, night_start_min, night_end_min, weather, weather_place, weather_lat, weather_lon, temperature_unit, onboarding_pending, done_keeps_date, delete_needs_mod, weekly_report_off, pinned_goal_id, stronger_grid, pinned_goal_ids, tab_navigation_off, lifetime_offer_seen FROM user_settings WHERE workspace_id = $1 ORDER BY id
 `
 
 func (q *Queries) UserSettingsByWorkspace(ctx context.Context, workspaceID pgtype.UUID) ([]UserSetting, error) {
@@ -402,6 +408,7 @@ func (q *Queries) UserSettingsByWorkspace(ctx context.Context, workspaceID pgtyp
 			&i.StrongerGrid,
 			&i.PinnedGoalIds,
 			&i.TabNavigationOff,
+			&i.LifetimeOfferSeen,
 		); err != nil {
 			return nil, err
 		}

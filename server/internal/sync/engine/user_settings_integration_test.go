@@ -705,6 +705,29 @@ func TestSettingsStrongerGrid(t *testing.T) {
 	}
 }
 
+// lifetime_offer_seen (the Lifetime offer shown once per account): false for a new account, a masked UPDATE sets it and
+// rides the delta to the account's other devices, and an older client, which knows no such field, writes its own fields
+// without losing it.
+func TestSettingsLifetimeOfferSeen(t *testing.T) {
+	t.Parallel()
+	e := newEnv(t)
+	s0 := e.settings()
+	if s0.LifetimeOfferSeen {
+		t.Fatalf("default: %v", s0)
+	}
+	seq := ackID(t, e.apply(settingsMut(s0.Id, pb.Op_OP_UPDATE, &pb.UserSettings{LifetimeOfferSeen: true, StrongerGrid: true}, "lifetime_offer_seen"))[0])
+	if s := e.settings(); !s.LifetimeOfferSeen || s.StrongerGrid {
+		t.Fatalf("after the offer: %v", s)
+	}
+	if ch := e.changes(seq - 1); len(ch) != 1 || !ch[0].GetUserSettings().GetLifetimeOfferSeen() {
+		t.Fatalf("delta: %v", ch)
+	}
+	ackID(t, e.apply(settingsMut(s0.Id, pb.Op_OP_UPDATE, &pb.UserSettings{WeekStart: 2}, "week_start"))[0])
+	if s := e.settings(); !s.LifetimeOfferSeen || s.WeekStart != 2 {
+		t.Fatalf("after an older client's write: %v", s)
+	}
+}
+
 // tab_navigation_off (Tab held on the main screen) is a plain boolean keyboard preference, off by default: a masked
 // UPDATE sets and clears it, and one unmasked in the patch is not touched.
 func TestSettingsTabNavigation(t *testing.T) {

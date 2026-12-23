@@ -1,6 +1,8 @@
 import { Plan } from "../../core/pb/todopia/sync/v1/entities_pb";
+import { setLifetimeOfferSeen } from "../../model/settings";
 import { loadBilling } from "../billing-chunk";
 import type { Command, EffectOutcome } from "../types";
+import { row } from "./settings";
 
 // The billing commands (billing spec §5.4; invariant 2: every action is a command). `billing.open`
 // needs billing on (`ctx.access.current.billing`: not with UNLIMITED, i.e. self-host or the demo) and the server;
@@ -25,8 +27,7 @@ export const open: Command<"billing.open"> = {
 };
 
 /**
- * The Lifetime offer after the first success (owner 2026-12-23): the Import section runs it once the account's first import
- * is in. The offer shows itself when nothing is open, once per account (`features/billing/LifetimeOffer.svelte`).
+ * The Lifetime offer right after the first import (owner 2026-12-23): the Import section runs it once that import is in. The offer shows itself when nothing is open, once per account (`features/billing/LifetimeOffer.svelte`).
  */
 export const offer: Command<"billing.offer"> = {
   id: "billing.offer",
@@ -37,6 +38,18 @@ export const offer: Command<"billing.offer"> = {
   run: (ctx) => {
     ctx.ui.offerLifetime();
     return { kind: "effect" };
+  },
+};
+
+/** The Lifetime offer shows itself now: remembered for the account, on every device. A preference: not undoable (ADR 0011). */
+export const offerShown: Command<"billing.offerShown"> = {
+  id: "billing.offerShown",
+  internal: true,
+  title: "Remember that the Lifetime offer was shown",
+  when: (ctx) => row(ctx) !== undefined,
+  run(ctx) {
+    const m = setLifetimeOfferSeen(row(ctx)!);
+    return m === null ? null : { kind: "data", mutations: [m], undo: false };
   },
 };
 

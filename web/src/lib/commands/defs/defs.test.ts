@@ -331,6 +331,7 @@ describe("registry", () => {
         "onboarding.done",
         "billing.open",
         "billing.offer",
+        "billing.offerShown",
         "data.export",
         "account.signOut",
         "account.signOutAll",
@@ -4172,6 +4173,18 @@ describe("settings commands (ADR 0011)", () => {
     expect(setup().cmds.available("onboarding.open")).toBe(false);
   });
 
+  it("billing.offerShown is internal, one masked UPDATE setting lifetime_offer_seen, not undoable, and a no-op once set", () => {
+    const f = setup({ settings: [row()] });
+    expect(f.cmds.meta("billing.offerShown").internal).toBe(true);
+    expect(f.cmds.run("billing.offerShown")).toBe("ran");
+    expect(f.engine.settings.get("s1")?.lifetimeOfferSeen).toBe(true);
+    expect(f.engine.calls[0]![0]!.mask?.paths).toEqual(["lifetime_offer_seen"]);
+    expect(f.cmds.canUndo).toBe(false);
+    expect(f.cmds.run("billing.offerShown")).not.toBe("ran");
+    expect(f.engine.calls).toHaveLength(1);
+    expect(setup().cmds.available("billing.offerShown")).toBe(false);
+  });
+
   it("onboarding.done is internal, one masked UPDATE clearing onboarding_pending, not undoable, and a no-op once done", () => {
     const f = setup({ settings: [row({ onboardingPending: true })] });
     expect(f.cmds.meta("onboarding.done").internal).toBe(true);
@@ -4592,6 +4605,7 @@ describe("M4a: palette, shortcuts and navigation commands", () => {
         "app.redo": true,
         "nav.home": true,
         "billing.offer": true,
+        "billing.offerShown": true,
         "nav.settings": true,
         "nav.lists": true,
         "nav.calendar": true,

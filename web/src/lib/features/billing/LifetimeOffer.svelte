@@ -1,33 +1,30 @@
 <script lang="ts">
-  import { onDestroy, untrack } from "svelte";
+  import { untrack } from "svelte";
   import { createBillingApi, type BillingApi, type Offer } from "../../billing/api";
   import type { Commands } from "../../commands";
-  import { ScheduleKind } from "../../core/pb/todopia/sync/v1/entities_pb";
   import type { SyncEngine } from "../../sync";
   import { Button } from "../../ui";
-  import { markOfferSeen, offerSeen } from "./offer-seen";
-  import { money } from "./plan-text";
+  import { cameBack } from "./offer-rule";
+  import { money } from "./purchase";
 
-  // The Lifetime offer after the first success (owner 2026-12-23): one small card, once per account, when a trial account
-  // puts its first task on the calendar (seen here, in the store's changes) or finishes its first import (`due`, by
-  // `billing.offer`). It waits for a calm moment: nothing open, no pointer down. It takes neither the focus nor a key, and counts
-  // as shown the moment it shows, so a reload does not bring it back. The price and the number left are the server's; without
-  // them, or with the ladder closed, nothing shows. The shell mounts it for a trial that can edit only.
+  // The Lifetime offer (owner 2026-12-23): one small card, once per account, when a trial account comes back on a later day
+  // (`offer-rule.ts`) or its first import has finished (`due`, by `billing.offer`). It waits for a calm moment: nothing open,
+  // no pointer down, no field being typed in. It takes neither the focus nor a key, and counts as shown the moment it shows
+  // (`billing.offerShown`, synced), so neither a reload nor another device brings it back. The price and the number left are
+  // the server's; without them, offline, or with the ladder closed, nothing shows. `OfferHost` loads it.
   let {
     engine,
     commands,
     userId,
-    storage,
     due = false,
     blocked = false,
     api = createBillingApi(),
     calmMs = 800,
   }: {
-    engine: Pick<SyncEngine, "tasks" | "status" | "onChange">;
+    engine: Pick<SyncEngine, "tasks" | "status" | "settingsOf">;
     commands: Commands;
     userId: string;
-    storage: Storage | null;
-    /** The first import has finished. */
+    /** The first import has just finished. */
     due?: boolean;
     /** An overlay, an editor or another screen is up: the card waits, and steps aside when it was there already. */
     blocked?: boolean;
@@ -36,54 +33,33 @@
     calmMs?: number;
   } = $props();
 
-  /** What is open over the planner without the shell knowing: dialogs, popovers, menus. */
-  const OPEN = '[aria-modal="true"], [role="dialog"], [role="menu"], [role="listbox"]';
+  /** What is open over the planner without the shell knowing: dialogs, popovers, menus, a field being typed in. */
+  const BUSY = '[aria-modal="true"], [role="dialog"], [role="menu"], [role="listbox"], :read-write:focus';
 
-  let placed = $state(false);
   let offer = $state.raw<Offer["lifetime"]>();
-  let phase = $state<"waiting" | "shown" | "gone">(untrack(() => offerSeen(storage, userId)) ? "gone" : "waiting");
+  let phase = $state<"waiting" | "shown" | "gone">("waiting");
   let pressed = false;
-  let stop: (() => void) | undefined;
-  onDestroy(() => stop?.());
+  // The time of the last visit: a tab left open sees the new day when the person returns to it, not at midnight.
+  let nowMs = $state(Date.now());
+  const visit = () => (nowMs = Date.now());
 
-  const scheduled = (id: string) => {
-    const kind = engine.tasks.get(id)?.scheduleKind;
-    return kind === ScheduleKind.TIMED || kind === ScheduleKind.ALL_DAY;
-  };
+  // Only once caught up: until then the row may not know what another device has shown.
+  const row = $derived(phase === "waiting" && engine.status === "synced" ? engine.settingsOf(userId) : undefined);
+  const wanted = $derived(row !== undefined && !row.lifetimeOfferSeen && (due || cameBack(row, engine.tasks.values(), nowMs)));
 
-  // The first task on the calendar: counted from the first catch-up, so another device's plan arriving is not a first.
-  // An account that has one already (a trashed one too) had its moment; one scan, then only what changes.
-  let watched = false;
   $effect(() => {
-    if (watched || phase !== "waiting" || engine.status !== "synced") return;
-    watched = true;
-    untrack(() => {
-      for (const id of engine.tasks.keys()) if (scheduled(id)) return;
-      stop = engine.onChange((batch) => {
-        if (!batch.task.some(scheduled)) return;
-        placed = true;
-        stop?.();
-      });
+    void nowMs; // a failed answer is asked for again at the next visit
+    if (!wanted || untrack(() => offer)) return;
+    void api.offer().then((r) => {
+      if (r.ok && r.value.lifetime.open && r.value.lifetime.left > 0) offer = r.value.lifetime;
     });
-  });
-
-  const wanted = $derived(phase === "waiting" && (placed || due));
-
-  async function load() {
-    if (!wanted || offer) return;
-    const r = await api.offer();
-    if (r.ok && r.value.lifetime.open && r.value.lifetime.left > 0) offer = r.value.lifetime;
-  }
-  $effect(() => {
-    if (wanted) untrack(() => void load());
   });
 
   $effect(() => {
     if (!wanted || !offer || blocked) return;
     const timer = setInterval(() => {
-      if (pressed || document.querySelector(OPEN)) return;
-      // Another tab may have shown it meanwhile.
-      phase = !offerSeen(storage, userId) && markOfferSeen(storage, userId) ? "shown" : "gone";
+      if (pressed || document.hidden || document.querySelector(BUSY)) return;
+      phase = commands.run("billing.offerShown") === "ran" ? "shown" : "gone";
     }, calmMs);
     return () => clearInterval(timer);
   });
@@ -98,8 +74,9 @@
   onpointerdowncapture={() => (pressed = true)}
   onpointerupcapture={() => (pressed = false)}
   onpointercancelcapture={() => (pressed = false)}
-  ononline={load}
+  onfocus={visit}
 />
+<svelte:document onvisibilitychange={visit} />
 
 <div class="host" aria-live="polite">
   {#if phase === "shown" && offer && !blocked}
@@ -107,7 +84,7 @@
       <p class="title">Keep todopia for good</p>
       <p class="line">Lifetime is one payment of {money(offer.price)}. {offer.left} left at this price.</p>
       <div class="actions">
-        <Button variant="primary" onclick={see}>See Lifetime</Button>
+        <span class="see"><Button variant="primary" onclick={see}>See Lifetime</Button></span>
         <Button variant="ghost" onclick={() => (phase = "gone")}>No thanks</Button>
       </div>
     </section>
@@ -148,6 +125,17 @@
     margin-top: var(--space-1);
     color: var(--muted-foreground);
     font-variant-numeric: tabular-nums;
+  }
+  /* The trial chip's green (`TrialChip`), on `ui`'s Button. */
+  .see :global(.btn) {
+    background: var(--pro);
+    color: var(--pro-foreground);
+  }
+  @media (hover: hover) and (pointer: fine) {
+    .see :global(.btn:hover:not(:disabled)) {
+      background: var(--pro);
+      filter: brightness(1.07);
+    }
   }
   .actions {
     display: flex;

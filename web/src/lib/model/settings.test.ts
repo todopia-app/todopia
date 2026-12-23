@@ -22,6 +22,7 @@ import {
   setHideCompletedSubtasks,
   setHighlightWeekends,
   setStrongerGrid,
+  setLifetimeOfferSeen,
   setTabNavigation,
   setCelebrations,
   setMascot,
@@ -375,6 +376,13 @@ describe("builders", () => {
     const on = setTabNavigation(off, true)!;
     expect(on.patch.case === "userSettings" && on.patch.value.tabNavigationOff).toBe(false);
     expect(setTabNavigation(row, "yes" as unknown as boolean)).toBeNull();
+  });
+
+  it("setLifetimeOfferSeen sets lifetime_offer_seen once, nothing when it is set", () => {
+    const m = setLifetimeOfferSeen(row)!;
+    expect(paths(m)).toEqual(["lifetime_offer_seen"]);
+    expect(m.patch.case === "userSettings" && m.patch.value.lifetimeOfferSeen).toBe(true);
+    expect(setLifetimeOfferSeen(settings("s2", "u1", { lifetimeOfferSeen: true }))).toBeNull();
   });
 
   it("celebrations are on without a row and follow celebrations_off inverted; setCelebrations writes it, nothing when unchanged", () => {

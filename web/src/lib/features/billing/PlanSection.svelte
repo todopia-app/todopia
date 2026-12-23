@@ -5,7 +5,7 @@
   import type { Access } from "../../sync";
   import { Button } from "../../ui";
   import Perks from "./Perks.svelte";
-  import { money } from "./plan-text";
+  import { money } from "./purchase";
   import { planCard } from "./subscription";
 
   // Settings → Plan (billing UI polish, docs/specs/2026-12-05-billing-ui-polish.md; pay once, ADR 0088), a lazy section:

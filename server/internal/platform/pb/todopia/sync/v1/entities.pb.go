@@ -2787,8 +2787,11 @@ type UserSettings struct {
 	// Tab does not move the focus around the main screen (owner 2026-12-23; a client-side keyboard preference, false = it
 	// does). Dialogs and popovers keep it.
 	TabNavigationOff bool `protobuf:"varint,46,opt,name=tab_navigation_off,json=tabNavigationOff,proto3" json:"tab_navigation_off,omitempty"`
-	unknownFields    protoimpl.UnknownFields
-	sizeCache        protoimpl.SizeCache
+	// The Lifetime offer has shown itself once to this account (owner 2026-12-23; web, client-side): it never shows again,
+	// on any device. Clients only set it.
+	LifetimeOfferSeen bool `protobuf:"varint,47,opt,name=lifetime_offer_seen,json=lifetimeOfferSeen,proto3" json:"lifetime_offer_seen,omitempty"`
+	unknownFields     protoimpl.UnknownFields
+	sizeCache         protoimpl.SizeCache
 }
 
 func (x *UserSettings) Reset() {
@@ -3139,6 +3142,13 @@ func (x *UserSettings) GetPinnedGoalIds() []string {
 func (x *UserSettings) GetTabNavigationOff() bool {
 	if x != nil {
 		return x.TabNavigationOff
+	}
+	return false
+}
+
+func (x *UserSettings) GetLifetimeOfferSeen() bool {
+	if x != nil {
+		return x.LifetimeOfferSeen
 	}
 	return false
 }
@@ -4048,7 +4058,7 @@ const file_todopia_sync_v1_entities_proto_rawDesc = "" +
 	"\n" +
 	"created_at\x18\x05 \x01(\v2\x1a.google.protobuf.TimestampR\tcreatedAt\x129\n" +
 	"\n" +
-	"updated_at\x18\x06 \x01(\v2\x1a.google.protobuf.TimestampR\tupdatedAt\"\xa6\x10\n" +
+	"updated_at\x18\x06 \x01(\v2\x1a.google.protobuf.TimestampR\tupdatedAt\"\xd6\x10\n" +
 	"\fUserSettings\x12\x0e\n" +
 	"\x02id\x18\x01 \x01(\tR\x02id\x12!\n" +
 	"\fworkspace_id\x18\x02 \x01(\tR\vworkspaceId\x12\x17\n" +
@@ -4108,7 +4118,8 @@ const file_todopia_sync_v1_entities_proto_rawDesc = "" +
 	"\x0epinned_goal_id\x18+ \x01(\tR\fpinnedGoalId\x12#\n" +
 	"\rstronger_grid\x18, \x01(\bR\fstrongerGrid\x12&\n" +
 	"\x0fpinned_goal_ids\x18- \x03(\tR\rpinnedGoalIds\x12,\n" +
-	"\x12tab_navigation_off\x18. \x01(\bR\x10tabNavigationOff\"\xde\x04\n" +
+	"\x12tab_navigation_off\x18. \x01(\bR\x10tabNavigationOff\x12.\n" +
+	"\x13lifetime_offer_seen\x18/ \x01(\bR\x11lifetimeOfferSeen\"\xde\x04\n" +
 	"\n" +
 	"Attachment\x12\x0e\n" +
 	"\x02id\x18\x01 \x01(\tR\x02id\x12!\n" +

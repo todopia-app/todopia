@@ -408,6 +408,9 @@ message UserSettings {
   // Tab does not move the focus around the main screen (owner 2026-12-23; a client-side keyboard preference, false = it
   // does). Dialogs and popovers keep it.
   bool tab_navigation_off = 46;
+  // The Lifetime offer has shown itself once to this account (owner 2026-12-23; web, client-side): it never shows again,
+  // on any device. Clients only set it.
+  bool lifetime_offer_seen = 47;
 }
 
 // WeatherMode is how much weather the calendar shows (weather spec §6).

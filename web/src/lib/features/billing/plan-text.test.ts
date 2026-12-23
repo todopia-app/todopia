@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { Plan, type Access } from "../../sync";
-import { accountPlan, chipOf, endedLine, heldLine, money, paidAccess, planOf, showsBanner } from "./plan-text";
+import { accountPlan, chipOf, endedLine, heldLine, planOf, showsBanner } from "./plan-text";
+import { money, paidAccess } from "./purchase";
 
 // The billing UI's words (billing spec §5.4): the chip, the banner, the account menu's row and prices.
 

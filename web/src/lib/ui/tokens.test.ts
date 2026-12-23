@@ -135,6 +135,16 @@ describe("token sheet", () => {
     });
   }
 
+  // The green of what sells Pro (the trial chip, the Lifetime buttons; owner 2026-12-23) is the same in every theme, so one
+  // reading of its text over both ends of its gradient holds for all of them.
+  it("--pro is no theme's to set, and its text passes AA from end to end", () => {
+    for (const t of THEMES) if (t.load) expect(sheetOf(t.id), t.id).not.toContain("--pro");
+    expect(css.match(/--pro:/g)).toHaveLength(1);
+    const ends = /--pro: linear-gradient\((oklch\([^)]+\)), (oklch\([^)]+\))\);/.exec(css)!.slice(1);
+    const text = parseOklch(/--pro-foreground: ([^;]+);/.exec(css)![1]!);
+    for (const end of ends) expect(contrastRatio(text, parseOklch(end))).toBeGreaterThanOrEqual(4.5);
+  });
+
   it("stacks popover < dialog < menu < toast", () => {
     const z = (name: string) => Number(light[name]);
     expect(z("--z-popover")).toBeLessThan(z("--z-dialog"));

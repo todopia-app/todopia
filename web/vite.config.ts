@@ -278,13 +278,13 @@ export default defineConfig({
             // The weather client (`lib/weather/client.ts`): shared by the weather chunk and Settings → Weather. Its own name, so it
             // stays out of the `client-*.js` glob of "attachments effects" (the blob client); `.size-limit.json` "weather client".
             { name: "forecast-client", test: /\/src\/lib\/weather\/client\.ts$/ },
-            // Billing (billing spec §5.4): the client (`lib/billing/api.ts`), shared by the paywall's chunk and the commands' step
+            // Billing (billing spec §5.4): the client (`lib/billing/api.ts`, with `features/billing/purchase.ts`), shared by the paywall's chunk and the commands' step
             // (`commands/billing-step.ts`, which holds the export), one small chunk; the bar (the trial chip, the expired banner,
-            // the paywall's host and the words both they and the paywall use, `plan-text.ts`), loaded whenever billing is on,
+            // the hosts of the paywall and the Lifetime offer and the words both they and the paywall use, `plan-text.ts`), loaded whenever billing is on,
             // its own. `.size-limit.json` "billing" counts the paywall with the client, "billing export" the step, "billing bar"
             // the bar.
-            { name: "billing-api", test: /\/src\/lib\/billing\/api\.ts$/ },
-            { name: "billing-bar", test: /\/src\/lib\/features\/billing\/(?:bar\.ts|TrialChip\.svelte|ExpiredBanner\.svelte|PaywallHost\.svelte|LifetimeOffer\.svelte|offer-seen\.ts|plan-text\.ts)/ },
+            { name: "billing-api", test: /\/src\/lib\/(?:billing\/api|features\/billing\/purchase)\.ts$/ },
+            { name: "billing-bar", test: /\/src\/lib\/features\/billing\/(?:bar\.ts|TrialChip\.svelte|ExpiredBanner\.svelte|PaywallHost\.svelte|OfferHost\.svelte|plan-text\.ts)/ },
             // AI assistants (AI assistants spec §6): the client (`lib/assistants/client.ts`), shared by Settings → AI assistants'
             // chunk and the commands' step (`commands/assistants-step.ts`), one chunk with a name of ours (a default name,
             // `client-*.js`, would join the glob of "attachments effects"); `.size-limit.json` "settings assistants" counts the
@@ -347,6 +347,7 @@ export default defineConfig({
           if (facade.endsWith("/src/lib/commands/questions.ts")) return "assets/questions-[hash].js";
           if (facade.endsWith("/src/lib/features/billing/index.ts")) return "assets/billing-[hash].js";
           if (facade.endsWith("/src/lib/features/billing/billing-checkout.ts")) return "assets/billing-checkout-[hash].js";
+          if (facade.endsWith("/src/lib/features/billing/LifetimeOffer.svelte")) return "assets/billing-offer-[hash].js";
           if (facade.endsWith("/src/lib/commands/billing-step.ts")) return "assets/billing-step-[hash].js";
           if (facade.endsWith("/src/lib/features/assistants/index.ts")) return "assets/assistants-[hash].js";
           if (facade.endsWith("/src/lib/commands/assistants-step.ts")) return "assets/assistants-step-[hash].js";

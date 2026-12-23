@@ -19,7 +19,7 @@
   import type { Commands } from "../../commands";
   import { Plan, type Access } from "../../sync";
   import { Button, Dialog, Icon, IconButton } from "../../ui";
-  import { money, paidAccess } from "./plan-text";
+  import { money, paidAccess } from "./purchase";
   import { yearEndOf } from "./subscription";
   import PaywallMascot from "./PaywallMascot.svelte";
 
@@ -533,9 +533,9 @@
   }
   /* The Lifetime's button: the trial chip's green, the one accented action of the dialog. */
   .buy :global(.btn) {
-    background: linear-gradient(oklch(0.73 0.16 155), oklch(0.65 0.165 155));
+    background: var(--pro);
     border-color: transparent;
-    color: oklch(0.15 0.03 155);
+    color: var(--pro-foreground);
   }
   /* The buy button under the pointer (owner 2026-12-21): its green lights up, a thin highlight on its top edge (ui
      Button's primary hover would turn it the theme's colour); the mascot hops beside it (`cheerOnHover`). */

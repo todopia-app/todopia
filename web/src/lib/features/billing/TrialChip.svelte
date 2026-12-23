@@ -26,8 +26,8 @@
     padding: 0 0.625rem;
     border: 0;
     border-radius: var(--radius-control);
-    background: linear-gradient(oklch(0.73 0.16 155), oklch(0.65 0.165 155));
-    color: oklch(0.15 0.03 155);
+    background: var(--pro);
+    color: var(--pro-foreground);
     box-shadow: inset 0 1px 0 oklch(1 0 0 / 0.32);
     font: inherit;
     font-size: var(--text-12);

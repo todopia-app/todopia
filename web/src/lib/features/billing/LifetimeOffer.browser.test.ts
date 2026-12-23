@@ -1,100 +1,130 @@
-import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { timestampFromMs } from "@bufbuild/protobuf/wkt";
+import { beforeEach, describe, expect, it, vi } from "vitest";
 import { page } from "vitest/browser";
 import { render } from "vitest-browser-svelte";
 import "../../ui/tokens.css";
+import { settings, task } from "../../../../test/sync-fixtures";
 import type { BillingApi, Offer } from "../../billing/api";
 import type { Commands } from "../../commands";
-import { ScheduleKind, type Task } from "../../core/pb/todopia/sync/v1/entities_pb";
-import type { SyncEngine } from "../../sync";
-import { offersLifetime } from "./plan-text";
-import { accessOf, Plan, type Access } from "../../sync";
+import type { SyncEngine, Task } from "../../sync";
+import OfferHost from "./OfferHost.svelte";
 import LifetimeOffer from "./LifetimeOffer.svelte";
 
-// The Lifetime offer after the first success: when it shows, that it shows once, and what its two ways out do.
+// The Lifetime offer: when it shows, that it shows once for the account, and what its two ways out do. The rule of the
+// later day is `offer-rule.test.ts`'s.
 
 const LADDER: Offer["lifetime"] = { open: true, price: 59, next: 69, left: 12, founders: 500 };
 const CALM = 20;
-
-/** The store the offer watches: tasks by id with their schedule, and the change feed. */
-function fakeEngine(first: Record<string, ScheduleKind> = {}) {
-  const tasks = new Map(Object.entries(first).map(([id, scheduleKind]) => [id, { id, scheduleKind } as Task]));
-  const feed = new Set<(b: { task: string[] }) => void>();
-  return {
-    engine: { tasks, status: "synced", onChange: (cb: never) => (feed.add(cb), () => feed.delete(cb)) } as unknown as SyncEngine,
-    put(id: string, scheduleKind: ScheduleKind) {
-      tasks.set(id, { id, scheduleKind } as Task);
-      for (const cb of feed) cb({ task: [id] });
-    },
-  };
-}
+const DAY = 86_400_000;
 
 type Answer = Awaited<ReturnType<BillingApi["offer"]>>;
 const answer = (lifetime = LADDER): Answer => ({ ok: true, value: { lifetime, pass: { usd: 29 }, currency: "USD" } });
 
-async function mount(o: { tasks?: Record<string, ScheduleKind>; offer?: Answer; due?: boolean; blocked?: boolean; storage?: Storage | null } = {}) {
-  const e = fakeEngine(o.tasks);
-  const run = vi.fn(() => "ran");
+/** What the server keeps for the account: every device of a test reads it, and `billing.offerShown` writes it. */
+let seen = false;
+beforeEach(() => {
+  seen = false;
+});
+
+interface Opts {
+  /** The account's age in days: 0 = created now. */
+  age?: number;
+  tasks?: Task[];
+  status?: SyncEngine["status"];
+  offer?: Answer;
+  due?: boolean;
+  blocked?: boolean;
+}
+
+function device(o: Opts) {
+  const run = vi.fn((id: string) => {
+    if (id === "billing.offerShown") seen = true;
+    return "ran";
+  });
   const offer = vi.fn(async () => o.offer ?? answer());
+  const row = () => settings("s1", "u1", { timezone: "UTC", createdAt: timestampFromMs(Date.now() - (o.age ?? 0) * DAY), lifetimeOfferSeen: seen });
   const props = {
-    engine: e.engine,
+    engine: { tasks: new Map((o.tasks ?? [task("t1")]).map((t) => [t.id, t])), status: o.status ?? "synced", settingsOf: row } as unknown as SyncEngine,
     commands: { run } as unknown as Commands,
     userId: "u1",
-    storage: o.storage === undefined ? localStorage : o.storage,
     due: o.due ?? false,
     blocked: o.blocked ?? false,
     api: { offer } as unknown as BillingApi,
     calmMs: CALM,
   };
-  const screen = await render(LifetimeOffer, { props });
-  return { ...e, run, offer, screen, props };
+  return { run, offer, props };
+}
+
+async function mount(o: Opts = {}) {
+  const d = device(o);
+  return { ...d, screen: await render(LifetimeOffer, { props: d.props }) };
 }
 
 const card = () => page.getByRole("region", { name: "Lifetime offer" });
 const settle = () => new Promise((r) => setTimeout(r, CALM * 6));
 
-beforeEach(() => localStorage.clear());
-afterEach(() => localStorage.clear());
-
 describe("LifetimeOffer", () => {
-  it("shows the server's price and seats after the first task on the calendar, not after one without a date", async () => {
-    const s = await mount();
-    s.put("a", ScheduleKind.NONE);
-    await settle();
-    expect(s.offer).not.toHaveBeenCalled();
-    s.put("b", ScheduleKind.TIMED);
+  it("shows the server's price and seats to an account back on a later day, and remembers it as it shows", async () => {
+    const s = await mount({ age: 1 });
     await expect.element(card().getByText("Lifetime is one payment of $59. 12 left at this price.")).toBeVisible();
+    expect(s.run.mock.calls).toEqual([["billing.offerShown"]]);
   });
 
-  it("is not for an account that had a task on its calendar before", async () => {
-    const s = await mount({ tasks: { old: ScheduleKind.ALL_DAY } });
-    s.put("b", ScheduleKind.TIMED);
+  it.each<[string, Opts]>([
+    ["on the first day", { age: 0 }],
+    ["without a task", { age: 1, tasks: [] }],
+    ["offline", { age: 1, status: "offline" }],
+    ["before the first catch-up", { age: 1, status: "syncing" }],
+  ])("asks for nothing and shows nothing %s", async (_, o) => {
+    const s = await mount(o);
     await settle();
     expect(s.offer).not.toHaveBeenCalled();
     await expect.element(card()).not.toBeInTheDocument();
   });
 
-  it("shows after the first import, whatever was on the calendar", async () => {
-    await mount({ tasks: { old: ScheduleKind.TIMED }, due: true });
+  it("shows on the first day right after the first import", async () => {
+    await mount({ age: 0, due: true });
     await expect.element(card()).toBeVisible();
   });
 
-  it("See Lifetime opens the plans, No thanks closes; neither comes back", async () => {
+  it("a tab left open meets it when the person returns on the later day", async () => {
+    const s = await mount({ age: 0 });
+    const real = Date.now();
+    const now = vi.spyOn(Date, "now").mockReturnValue(real + DAY);
+    try {
+      // The row's own day must not move with the clock.
+      const created = settings("s1", "u1", { timezone: "UTC", createdAt: timestampFromMs(real) });
+      s.props.engine.settingsOf = () => created;
+      await settle();
+      expect(s.offer).not.toHaveBeenCalled();
+      window.dispatchEvent(new Event("focus"));
+      await expect.element(card()).toBeVisible();
+    } finally {
+      now.mockRestore();
+    }
+  });
+
+  it("See Lifetime opens the plans, No thanks closes", async () => {
     const first = await mount({ due: true });
     await card().getByRole("button", { name: "See Lifetime" }).click();
-    expect(first.run.mock.calls).toEqual([["billing.open"]]);
+    expect(first.run.mock.calls).toEqual([["billing.offerShown"], ["billing.open"]]);
     await expect.element(card()).not.toBeInTheDocument();
     await first.screen.unmount();
 
-    localStorage.clear();
+    seen = false;
     const second = await mount({ due: true });
     await card().getByRole("button", { name: "No thanks" }).click();
-    expect(second.run).not.toHaveBeenCalled();
+    expect(second.run.mock.calls).toEqual([["billing.offerShown"]]);
     await expect.element(card()).not.toBeInTheDocument();
-    await second.screen.unmount();
+  });
 
-    const third = await mount({ due: true });
+  it("a second device of the account does not show it again", async () => {
+    const first = await mount({ age: 1 });
+    await expect.element(card()).toBeVisible();
+    await first.screen.unmount();
+    const second = await mount({ age: 2, due: true });
     await settle();
-    expect(third.offer).not.toHaveBeenCalled();
+    expect(second.offer).not.toHaveBeenCalled();
     await expect.element(card()).not.toBeInTheDocument();
   });
 
@@ -102,29 +132,28 @@ describe("LifetimeOffer", () => {
     ["the offer did not load", { ok: false, error: "network" }],
     ["the ladder is closed", answer({ ...LADDER, open: false, left: 0 })],
   ])("shows nothing, and spends nothing, when %s", async (_, offer) => {
-    await mount({ due: true, offer });
+    const s = await mount({ due: true, offer });
     await settle();
     await expect.element(card()).not.toBeInTheDocument();
-    expect(localStorage.length).toBe(0);
+    expect(s.run).not.toHaveBeenCalled();
   });
 
-  it("shows nothing on a device that cannot remember it", async () => {
-    await mount({ due: true, storage: null });
-    await settle();
-    await expect.element(card()).not.toBeInTheDocument();
-  });
-
-  it("waits for an open dialog, a blocked shell and a pressed pointer", async () => {
+  it("waits for an open dialog, a field being typed in, a blocked shell and a pressed pointer", async () => {
     const dialog = document.createElement("div");
     dialog.setAttribute("aria-modal", "true");
-    document.body.append(dialog);
+    const field = document.createElement("input");
+    document.body.append(dialog, field);
     const s = await mount({ due: true, blocked: true });
     await settle();
     await s.screen.rerender({ ...s.props, blocked: false });
     await settle();
     await expect.element(card()).not.toBeInTheDocument();
-    window.dispatchEvent(new PointerEvent("pointerdown"));
+    field.focus();
     dialog.remove();
+    await settle();
+    await expect.element(card()).not.toBeInTheDocument();
+    window.dispatchEvent(new PointerEvent("pointerdown"));
+    field.remove();
     await settle();
     await expect.element(card()).not.toBeInTheDocument();
     window.dispatchEvent(new PointerEvent("pointerup"));
@@ -132,10 +161,19 @@ describe("LifetimeOffer", () => {
   });
 });
 
-it("offersLifetime: a running trial only", () => {
-  const acc = (o: Partial<Access>): Access => ({ ...accessOf(undefined, 0), billing: true, plan: Plan.TRIAL, ...o });
-  expect(offersLifetime(acc({}))).toBe(true);
-  expect(offersLifetime(acc({ canEdit: false }))).toBe(false);
-  expect(offersLifetime(acc({ billing: false }))).toBe(false);
-  for (const plan of [Plan.LIFETIME, Plan.YEAR_PASS, Plan.UNLIMITED, Plan.PRO_MONTHLY]) expect(offersLifetime(acc({ plan }))).toBe(false);
+describe("OfferHost", () => {
+  it("loads the offer for an account that has not seen it, and nothing for one that has", async () => {
+    const host = (o: Opts) => {
+      const { engine, commands, userId, due, blocked } = device(o).props;
+      return render(OfferHost, { props: { engine, commands, userId, due, blocked } });
+    };
+    seen = true;
+    const known = await host({});
+    await settle();
+    expect(known.container.querySelector("[aria-live]")).toBeNull();
+    await known.unmount();
+    seen = false;
+    const fresh = await host({});
+    await expect.poll(() => fresh.container.querySelector("[aria-live]")).not.toBeNull();
+  });
 });
