@@ -123,17 +123,19 @@ describe("the landing's pricing: pay once", () => {
     expect(inside).toBe(all.length);
   });
 
-  it("Lifetime's card hides with the offer once closed; the year stays", () => {
+  it("Lifetime's card and its FAQ answers hide with the offer once closed; the year stays", () => {
     const offer = tags("data-founding-offer");
     expect(offer.some((t) => t.startsWith('<article class="pay-card pay-best" data-plan="lifetime"'))).toBe(true);
     expect(offer.some((t) => /data-plan="year-pass"/.test(t))).toBe(false);
+    expect(html).toMatch(/<details data-founding-offer>\s*<summary>What is Lifetime\?/);
+    expect(html).toMatch(/\$29 for a year<span data-founding-offer>/);
     expect(tags("data-founding-closed")).toHaveLength(0);
   });
 
   it("the FAQ and the structured data state the ladder's numbers", () => {
     const { start, step, perTier, capPrice, seats } = LADDER;
     const said = [`$${start}`, `$${step} every ${perTier} sales`, `$${capPrice}`, `${seats} sales`];
-    const answer = /<summary>What is Lifetime Pro\?<\/summary>\s*<p>([\s\S]*?)<\/p>/.exec(html);
+    const answer = /<summary>What is Lifetime\?<\/summary>\s*<p>([\s\S]*?)<\/p>/.exec(html);
     expect(answer).not.toBeNull();
     const faq = cap(answer, 1).replace(/\s+/g, " ");
     const offer = /"name": "Lifetime Pro"[^}]*"description": "([^"]*)"/.exec(html);
@@ -147,10 +149,10 @@ describe("the landing's pricing: pay once", () => {
 
   it("the FAQ's free-plan answer names the year, Lifetime, the currency and the tax, the same in the structured data", () => {
     const answer = /<summary>Is there a free plan\?<\/summary>\s*<p>([\s\S]*?)<\/p>/.exec(html);
-    const faq = cap(answer, 1).replace(/\s+/g, " ").trim();
+    const faq = cap(answer, 1).replace(/<[^>]*>/g, "").replace(/\s+/g, " ").trim();
     const json = /"name": "Is there a free plan\?",\s*"acceptedAnswer": \{\s*"@type": "Answer",\s*"text": "([^"]*)"/.exec(html);
     expect(cap(json, 1)).toBe(faq);
-    for (const words of ["$29 for a year", "Lifetime Pro from $49", "Prices are in USD", "sales tax is added at checkout"]) {
+    for (const words of ["$29 for a year", "$49 for Lifetime", "Prices are in USD", "sales tax is added at checkout"]) {
       expect(faq).toContain(words);
     }
   });

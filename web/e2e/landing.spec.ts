@@ -215,7 +215,7 @@ test("the demo plays in a laptop's first screen, and the mascot comes alive in p
 test("the top bar's Start free stays on screen and the FAQ opens an answer", async ({ page }) => {
   await page.setViewportSize({ width: 1440, height: 900 });
   await page.goto("/");
-  const question = page.getByText("Can I cancel Pro?");
+  const question = page.getByText("Can I get a refund?");
   await question.scrollIntoViewIfNeeded();
   await expect(page.getByRole("banner").getByRole("link", { name: "Start free" })).toBeInViewport();
   const answer = page.locator("details", { has: question }).locator("p");
@@ -269,6 +269,7 @@ test("Lifetime fills from the server's offer", async ({ page }) => {
   await expect(lifetime.locator(".pay-price")).toHaveText("$69");
   await expect(lifetime.locator(".pay-note")).toContainText("18 left at this price");
   await expect(lifetime.locator(".pay-note")).toContainText("then $79");
+  await expect(page.locator(".faq details", { hasText: "Is there a free plan?" }).locator("p")).toContainText("or $69 for Lifetime");
 });
 
 test("at the cap the next price hides; once closed Lifetime gives way and the year stands alone", async ({ page }) => {
@@ -285,6 +286,7 @@ test("at the cap the next price hides; once closed Lifetime gives way and the ye
   await page.reload();
   await expect(page.locator(".hero .offer-pill")).toBeHidden();
   await expect(pricing.locator('[data-plan="lifetime"]')).toBeHidden();
+  await expect(page.locator(".faq").getByText("What is Lifetime?")).toBeHidden();
   await expect(pricing.getByRole("link", { name: "Get 1 year" })).toBeVisible();
 });
 
