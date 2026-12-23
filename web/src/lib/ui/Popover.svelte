@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { onBack } from "./back";
   import type { Placement } from "@floating-ui/dom";
   import type { Snippet } from "svelte";
   import { loadTabOrder, loadedTabOrder } from "./tab-order-chunk";
@@ -109,6 +110,10 @@
   function onTab(e: KeyboardEvent) {
     if (open && root) loadedTabOrder()?.onTab(e, root, returnFocus, anchor, opener);
   }
+
+  $effect(() => {
+    if (open) return onBack(() => onclose("escape"));
+  });
 
   let tap: { x: number; y: number } | null = null;
 

@@ -150,6 +150,8 @@
   const initialDay = untrack(() => (openOn && v.view !== "week" ? openOn(cal.today, days) : homeDay()));
   const initialMinute = untrack(() => cal.nowMin);
 
+  /** The room `keepAbove` leaves under the dropped card's point. */
+  const KEEP_PX = 56;
   let ribbon = $state<Ribbon>();
   /** The left visible day, for the month label: read at each window change and rest. */
   let left = $state(initialDay);
@@ -200,6 +202,14 @@
    */
   export function focusScroller(): void {
     ribbon?.scroller()?.focus({ preventScroll: true });
+  }
+
+  /** What was dropped at `y` stays in view once the calendar ends at `top` (client px; `app`'s sheet of lists comes back under it). */
+  export function keepAbove(y: number, top: number): void {
+    const by = y - (top - KEEP_PX);
+    if (by <= 0) return;
+    // Once the calendar has its new height: until then it may have no room to scroll.
+    requestAnimationFrame(() => ribbon?.scroller()?.scrollBy({ top: by, behavior: matchMedia("(prefers-reduced-motion: reduce)").matches ? "instant" : "smooth" }));
   }
 
   function onwindow(r: DayRange) {
@@ -949,8 +959,10 @@
     {#if firstRun}
       <!-- Over the grid, taking no pointer: a drag there still draws the task it describes. -->
       <p class="first-run" aria-hidden="true">
-        <span>Drag across the calendar to plan a task</span>
-        <span class="first-run-keys">or press <kbd>C</kbd> to jot one down</span>
+        <!-- By the pointer (CSS): a finger holds, a tap makes nothing (`gestures`, Touch), and a phone has no C key. -->
+        <span class="first-run-touch">Hold a time to add a task</span>
+        <span class="first-run-mouse">Drag across the calendar to plan a task</span>
+        <span class="first-run-mouse first-run-keys">or press <kbd>C</kbd> to jot one down</span>
       </p>
     {/if}
     {#if gestures.band}
@@ -1019,6 +1031,17 @@
   }
   .first-run-keys {
     font-size: var(--text-12);
+  }
+  .first-run-touch {
+    display: none;
+  }
+  @media (pointer: coarse) {
+    .first-run-touch {
+      display: inline;
+    }
+    .first-run-mouse {
+      display: none;
+    }
   }
   .first-run kbd {
     padding: 0 var(--space-1);

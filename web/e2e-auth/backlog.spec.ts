@@ -29,7 +29,7 @@ import {
   seedTasks,
   setSchedule,
   sidebar,
-  signedInPage,
+  sheetHandle, signedInPage,
   startDrag,
   undo,
 } from "./session";
@@ -385,7 +385,7 @@ test("the date panel of a backlog subtask under a backlog parent says to move th
   await page.context().close();
 });
 
-test("on a 390 px viewport g b from the calendar pane shows the lists pane with the backlog; the pane switch keeps it", async ({ browser }) => {
+test("on a 390 px viewport g b from the calendar shows the backlog over it; the calendar and back keeps it", async ({ browser }) => {
   const { page } = await signedInPage(browser);
   await createTasksIn(page, "Inbox", ["Plan"]);
   await toggleBacklog(page, "Plan");
@@ -396,21 +396,19 @@ test("on a 390 px viewport g b from the calendar pane shows the lists pane with 
   await phone.goto("/app/");
   await expect(phone.locator("[data-testid=shell]")).toBeVisible();
   await expect(sidebar(phone).getByRole("status")).toHaveCount(0);
-  const paneSwitch = phone.getByRole("radiogroup", { name: "Pane" });
-  await paneSwitch.getByRole("radio", { name: "Calendar" }).click();
-  await expect(sidebar(phone)).toBeHidden();
+  await expect(sheetHandle(phone)).toHaveAccessibleName(/^Show the lists/);
   await blur(phone);
 
   await pressKeys(phone, ["g", "b"]);
-  await expect(paneSwitch.getByRole("radio", { name: "Lists" })).toBeChecked();
   await expect(backlogPanel(phone)).toBeVisible();
+  await expect(sheetHandle(phone)).toHaveCount(0); // the backlog has the screen, and its own ×
   await expect(backlogRow(phone, "Plan")).toBeVisible();
   expect(((await backlogPanel(phone).boundingBox())!).width).toBeGreaterThanOrEqual(389); // full width
 
-  // The pane switch to the calendar and back keeps the panel (F8).
-  await paneSwitch.getByRole("radio", { name: "Calendar" }).click();
+  // The way to the calendar and back keeps the panel (F8).
+  await pressKeys(phone, ["g", "c"]);
   await expect(backlogPanel(phone)).toBeHidden();
-  await paneSwitch.getByRole("radio", { name: "Lists" }).click();
+  await pressKeys(phone, ["g", "b"]);
   await expect(backlogPanel(phone)).toBeVisible();
   await expect(backlogRow(phone, "Plan")).toBeVisible();
   await narrow.close();

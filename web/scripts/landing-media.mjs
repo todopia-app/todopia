@@ -1,7 +1,6 @@
-// Records the landing's pictures and loops from the live demo (`/app/demo`), so they follow the app when its design
+// Records the landing's pictures from the live demo (`/app/demo`), so they follow the app when its design
 // changes. Each run writes into `public/landing/`:
 //
-//   themes  a task ticked off in six themes, each with its own moment: theme-<id>.{mp4,webp}
 //   poster  the hero's demo as its first scene opens, shown until the app is there: demo-{light,dark}{,-phone}.webp
 //   hero    the hero's 3D mascot at rest, its canvas's middle square on nothing, shown until it lives: mascot-{dark,light}.webp
 //           (needs a GPU)
@@ -10,15 +9,13 @@
 //   moments three tasks' editors for "A week that looks like your life": moment-{people,you,later}-{light,dark}.webp
 //   og      the link preview (Open Graph), the headline beside the mascot: og.jpg (needs a GPU: the mascot is 3D)
 //
-//   node scripts/landing-media.mjs [themes|hero|bar|poster|moments|og ...] [--base http://localhost:5173]
+//   node scripts/landing-media.mjs [hero|bar|poster|moments|og ...] [--base http://localhost:5173]
 //
-// Needs a running Vite (`make dev`, or `pnpm exec vite`), ffmpeg and cwebp (`brew install ffmpeg webp`). A loop is
-// a run of 2x frames of one clip of the page (a CDP screencast only gives 1x), cut by the marks each step takes and
-// encoded as a muted H.264 mp4; its `.webp` is the loop's last frame, shown instead with reduced motion. The now
-// line is hidden (it moves with the clock) and the pointer is drawn into the page (screenshots have none), as the
-// theme's own pointer where it has one.
+// Needs a running Vite (`make dev`, or `pnpm exec vite`), ffmpeg and cwebp (`brew install ffmpeg webp`). The now line is
+// hidden (it moves with the clock) and the pointer is drawn into the page (screenshots have none), as the theme's own
+// pointer where it has one.
 import { execFileSync } from "node:child_process";
-import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { mkdirSync, mkdtempSync, readFileSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
@@ -29,11 +26,9 @@ const args = process.argv.slice(2);
 const baseAt = args.indexOf("--base");
 const BASE = baseAt >= 0 ? args[baseAt + 1] : "http://localhost:5173";
 const jobs = args.filter((a, i) => !a.startsWith("--") && args[i - 1] !== "--base");
-const ALL = ["themes", "hero", "bar", "poster", "moments", "og"];
+const ALL = ["hero", "bar", "poster", "moments", "og"];
 const run = jobs.length ? jobs : ALL;
 const SCHEMES = ["light", "dark"];
-/** The themes whose moments the landing shows, in its order. */
-const THEMES = ["blossom", "christmas", "halloween", "paper", "forest", "midnight"];
 
 /** "Wed 25 Nov": how the calendar names a day in its labels ("Select tasks on …"). */
 const dayName = (offset) => {
@@ -97,33 +92,6 @@ async function forCapture(page) {
   }, ARROW);
 }
 
-/** A pointer that glides (ease in-out) instead of jumping, so the loops read as a hand moving. */
-function pointer(page, x, y) {
-  const at = { x, y };
-  return {
-    at,
-    async glide(tx, ty, ms = 600) {
-      const n = Math.max(1, Math.round(ms / 16));
-      const sx = at.x;
-      const sy = at.y;
-      for (let i = 1; i <= n; i++) {
-        const t = i / n;
-        const e = t < 0.5 ? 2 * t * t : 1 - (-2 * t + 2) ** 2 / 2;
-        await page.mouse.move(sx + (tx - sx) * e, sy + (ty - sy) * e);
-        await page.waitForTimeout(16);
-      }
-      at.x = tx;
-      at.y = ty;
-    },
-    async jump(tx, ty) {
-      await page.mouse.move(tx, ty);
-      at.x = tx;
-      at.y = ty;
-      await page.waitForTimeout(16);
-    },
-  };
-}
-
 /** Scrolls the grid by wheel until `loc`'s top is at `y` (client px). */
 async function scrollTo(page, loc, y) {
   for (let i = 0; i < 20; i++) {
@@ -146,62 +114,6 @@ async function scrollSideways(page, loc, x) {
   }
 }
 
-/** Captures `cam` (CSS px) back to back at 2x while `body` runs; `mark(name)` stamps a cut point. */
-async function record(page, cam, body) {
-  const dir = mkdtempSync(join(tmpdir(), "landing-frames-"));
-  const cdp = await page.context().newCDPSession(page);
-  const frames = [];
-  let on = true;
-  const loop = (async () => {
-    while (on) {
-      const t0 = Date.now();
-      const r = await cdp.send("Page.captureScreenshot", {
-        format: "jpeg",
-        quality: 94,
-        clip: { ...cam, scale: 2 },
-        optimizeForSpeed: true,
-      });
-      const file = join(dir, `${String(frames.length).padStart(5, "0")}.jpg`);
-      writeFileSync(file, Buffer.from(r.data, "base64"));
-      frames.push({ file, t: (t0 + Date.now()) / 2000 });
-    }
-  })();
-  await page.waitForTimeout(300);
-  const marks = {};
-  try {
-    await body((name) => (marks[name] = Date.now() / 1000));
-  } finally {
-    // Stopped on a failing step too, so its error is the one reported, not the closed page's.
-    on = false;
-    await loop;
-  }
-  return { dir, frames, marks };
-}
-
-/**
- * Writes the frames between `from` and `to` (seconds) as `<name>.mp4` and the last of them as `<name>.webp`, both at
- * most `width` px wide when given (a loop shown smaller than its capture needs no more); `crf` is x264's quality (higher: smaller).
- */
-function encode({ dir, frames }, from, to, name, width, crf = 25) {
-  const sel = frames.filter((f) => f.t >= from && f.t <= to);
-  const list = join(dir, `${name}.txt`);
-  let text = "";
-  sel.forEach((f, i) => {
-    text += `file '${f.file}'\nduration ${((sel[i + 1]?.t ?? to) - f.t).toFixed(4)}\n`;
-  });
-  text += `file '${sel.at(-1).file}'\n`;
-  writeFileSync(list, text);
-  const mp4 = join(OUT, `${name}.mp4`);
-  const input = ["-hide_banner", "-loglevel", "error", "-y", "-f", "concat", "-safe", "0", "-i", list];
-  const scale = width ? `,scale='min(${width},iw)':-2` : "";
-  const video = ["-vf", `fps=30${scale},crop=trunc(iw/2)*2:trunc(ih/2)*2,format=yuv420p`, "-c:v", "libx264", "-preset", "veryslow"];
-  const output = ["-crf", String(crf), "-tune", "animation", "-movflags", "+faststart", "-an", mp4];
-  execFileSync("ffmpeg", [input, video, output].flat());
-  const resize = width ? ["-resize", String(width), "0"] : [];
-  execFileSync("cwebp", ["-quiet", "-q", "82", ...resize, sel.at(-1).file, "-o", join(OUT, `${name}.webp`)]);
-  console.log(`${name}: ${(to - from).toFixed(1)} s`);
-}
-
 /** A still of `clip` (CSS px) at 2x, resized to `width` px, as `<name>.webp` (with its alpha where `transparent`). */
 async function still(page, clip, name, width, transparent = false) {
   const dir = mkdtempSync(join(tmpdir(), "landing-still-"));
@@ -210,37 +122,6 @@ async function still(page, clip, name, width, transparent = false) {
   execFileSync("cwebp", ["-quiet", "-q", "80", "-resize", String(width), "0", png, "-o", join(OUT, `${name}.webp`)]);
   rmSync(dir, { recursive: true, force: true });
   console.log(`${name}.webp`);
-}
-
-// A task ticked off in each theme: today and tomorrow from noon, with the day rings, the all-day lane and the covers,
-// so the frame shows the theme's whole look; its pointer comes in, ticks Dentist, and the theme's moment plays.
-async function themes(browser) {
-  for (const id of THEMES) {
-    const page = await openDemo(browser, id, { width: 1000, height: 640 });
-    const cal = page.getByRole("region", { name: "Calendar" });
-    const today = (await page.getByRole("button", { name: new RegExp(`^Select tasks on ${dayName(0)}`) }).first().boundingBox()).x;
-    const cam = { x: Math.round(today) - 2, y: 44, width: 480, height: 360 };
-    await page.mouse.move(400, 400);
-    await scrollTo(page, cal.getByRole("button", { name: /^Dentist \(finally\), / }).first(), cam.y + cam.height - 64);
-    const check = await cal.getByRole("checkbox", { name: /^Complete Dentist \(finally\)/ }).first().boundingBox();
-    const home = [cam.x + cam.width + 60, cam.y + cam.height - 30];
-    const p = pointer(page, ...home);
-    await page.mouse.move(...home);
-    const rec = await record(page, cam, async (mark) => {
-      mark("s");
-      await page.waitForTimeout(700);
-      await p.glide(check.x + check.width / 2, check.y + check.height / 2, 800);
-      await page.waitForTimeout(200);
-      await page.mouse.click(p.at.x, p.at.y);
-      await page.waitForTimeout(500);
-      await p.glide(...home, 600);
-      await page.waitForTimeout(2000);
-      mark("e");
-    });
-    encode(rec, rec.marks.s, rec.marks.e, `theme-${id}`);
-    rmSync(rec.dir, { recursive: true, force: true });
-    await page.close();
-  }
 }
 
 /** The life moments ("Remember the people you love", …): a task's editor, opened from its card on the six-day week. */
@@ -434,8 +315,7 @@ mkdirSync(OUT, { recursive: true });
 const browser = await chromium.launch();
 try {
   for (const job of run) {
-    if (job === "themes") await themes(browser);
-    else if (job === "hero") await hero();
+    if (job === "hero") await hero();
     else if (job === "bar") await bar();
     else if (job === "poster") for (const s of SCHEMES) await poster(browser, s);
     else if (job === "moments") for (const s of SCHEMES) await moments(browser, s);

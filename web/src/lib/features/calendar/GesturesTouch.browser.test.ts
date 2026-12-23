@@ -208,7 +208,7 @@ describe("calendar gestures: touch on empty space", () => {
 });
 
 describe("calendar gestures: lift (touch)", () => {
-  it("a hold on a card lifts it with its handles; moving in that touch changes nothing; the click after the lift opens nothing", async () => {
+  it("a hold on a card lifts it with its handles; let go in place it stays lifted; the click after the lift opens nothing", async () => {
     const h = home();
     const m = await mount([timed("t1", h + 1, 600, 60), timed("t2", h + 2, 600, 60)]);
     const before = scheduleNow(m.engine, "t1");
@@ -217,7 +217,7 @@ describe("calendar gestures: lift (touch)", () => {
     const t = await hold(c.x, c.y);
     await expect.poll(() => m.lifted("t1")).toBe(true);
     expect(m.lifted("t2")).toBe(false);
-    // The handles: a 44 px target centred on the top and the bottom edge, a 10 px dot drawn in it.
+    // The handles: a 44 px target over the top and the bottom edge, mostly outside the card (its middle is for the move), a 10 px dot drawn in it.
     const card = rect(m.button("t1"));
     for (const [part, edge] of [
       ["top", card.top],
@@ -225,7 +225,10 @@ describe("calendar gestures: lift (touch)", () => {
     ] as const) {
       const r = rect(m.handle("t1", part)!);
       expect([r.width, r.height]).toEqual([44, 44]);
-      expect(Math.abs(r.top + r.height / 2 - edge)).toBeLessThanOrEqual(1);
+      expect(r.top).toBeLessThan(edge);
+      expect(r.bottom).toBeGreaterThan(edge);
+      const inside = part === "top" ? r.bottom - edge : edge - r.top;
+      expect(inside).toBeLessThan(r.height / 2);
       expect(Math.abs(r.left + r.width / 2 - (card.left + card.width / 2))).toBeLessThanOrEqual(1);
       expect(getComputedStyle(m.handle("t1", part)!, "::after").width).toBe("10px");
       // The handle is what a touch at its centre hits.
@@ -233,8 +236,6 @@ describe("calendar gestures: lift (touch)", () => {
     }
     expect(m.handle("t2", "bottom")).toBeNull();
 
-    await t.to(c.x, c.y + 120);
-    await t.to(c.x + m.colW, c.y + 120);
     t.up();
     m.button("t1").click(); // the click a browser may send after the hold
     await frames(2);
@@ -243,6 +244,52 @@ describe("calendar gestures: lift (touch)", () => {
     expect(m.engine.calls).toHaveLength(0);
     expect(scheduleNow(m.engine, "t1")).toBe(before);
     expect(m.lifted("t1")).toBe(true);
+  });
+
+  it("the hold carries the card in the same touch, by its body wherever it was held: one command, and it is put down", async () => {
+    const h = home();
+    const m = await mount([timed("t1", h + 1, 600, 60)]);
+    const r = rect(m.button("t1"));
+    // Held at its bottom edge, a mouse's resize zone.
+    const [x, y] = [r.left + r.width / 2, r.bottom - 2];
+    const t = await hold(x, y);
+    await expect.poll(() => m.lifted("t1")).toBe(true);
+    const moved = new TouchEvent("touchmove", { bubbles: true, cancelable: true });
+    m.button("t1").dispatchEvent(moved);
+    expect(moved.defaultPrevented).toBe(true); // the calendar does not scroll under it
+    await t.to(x, y + 6);
+    await t.to(x + m.colW, y + 60);
+    expect(m.engine.calls).toHaveLength(0);
+    expect(ghostEl()).not.toBeNull();
+    t.up();
+    m.button("t1").click();
+    await frames(2);
+    expect(m.engine.calls).toHaveLength(1);
+    expect(scheduleNow(m.engine, "t1")).toBe(text(timedOn(h + 2, 660, 720)));
+    expect(m.lifted("t1")).toBe(false);
+    expect(m.ui.openEditor).not.toHaveBeenCalled();
+    const after = new TouchEvent("touchmove", { bubbles: true, cancelable: true });
+    m.button("t1").dispatchEvent(after);
+    expect(after.defaultPrevented).toBe(false); // the next touch scrolls
+  });
+
+  it("the hold carries an all-day bar out of the header into a day's grid: it gets a time", async () => {
+    const h = home();
+    const m = await mount([allDay("a1", h + 1, h + 1)]);
+    const c = center(m.button("a1"));
+    const t = await hold(c.x, c.y);
+    await expect.poll(() => m.lifted("a1")).toBe(true);
+    const moved = new TouchEvent("touchmove", { bubbles: true, cancelable: true });
+    m.button("a1").dispatchEvent(moved);
+    expect(moved.defaultPrevented).toBe(true); // or Safari scrolls and takes the touch
+    const s = m.slot(h + 2, 660);
+    await t.to(c.x, c.y + 6);
+    await t.to(s.x, s.y);
+    t.up();
+    await frames(2);
+    expect(m.engine.calls).toHaveLength(1);
+    expect(scheduleOf(m.engine.tasks.get("a1")!).kind).toBe("timed");
+    expect(m.lifted("a1")).toBe(false);
   });
 
   it("a lifted bar dragged up above another bar of its day takes the top of its group (header order, ADR 0021)", async () => {
@@ -375,7 +422,7 @@ describe("calendar gestures: lift (touch)", () => {
     expect(m.engine.calls).toHaveLength(2);
   });
 
-  it("the lifted body and its handles take touch-action: none, other cards keep theirs; no touchmove listener is ever added", async () => {
+  it("the lifted body and its handles take touch-action: none, other cards keep theirs; only the cards listen to touchmove, never the scroller or the window", async () => {
     const added = vi.spyOn(EventTarget.prototype, "addEventListener");
     const h = home();
     const m = await mount([timed("t1", h + 1, 600, 60), timed("t2", h + 2, 600, 60)]);
@@ -397,7 +444,9 @@ describe("calendar gestures: lift (touch)", () => {
     await frames(2);
     expect(m.lifted("t1")).toBe(false);
     expect(getComputedStyle(m.button("t1")).touchAction).toBe(auto);
-    expect(added.mock.calls.filter(([type]) => type === "touchmove")).toEqual([]);
+    const listening = added.mock.contexts.filter((_, i) => added.mock.calls[i]![0] === "touchmove" && (added.mock.calls[i]![2] as AddEventListenerOptions | undefined)?.passive === false);
+    expect(listening.length).toBeGreaterThan(0);
+    expect(listening.every((node) => node instanceof HTMLElement && node.dataset.taskId !== undefined)).toBe(true);
   });
 
   it("a tap on the lifted body opens the compact editor and lowers it", async () => {

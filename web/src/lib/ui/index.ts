@@ -1,3 +1,4 @@
+export { onBack } from "./back";
 export { default as Avatar } from "./Avatar.svelte";
 export { default as Button } from "./Button.svelte";
 export { celebrate, celebrating, dayClosed, onDayClosed } from "./celebrations.svelte";

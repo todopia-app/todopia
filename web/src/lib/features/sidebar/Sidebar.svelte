@@ -67,6 +67,8 @@
     onlistsgone,
     width,
     mode = "lists",
+    bare = false,
+    ondrag,
   }: {
     engine: SyncEngine;
     commands: Commands;
@@ -96,6 +98,10 @@
     width?: string;
     /** The panel shown (from `app`): the lists, or the backlog (the backlog tasks' tree, A10–A13). */
     mode?: "lists" | "backlog";
+    /** Under a phone's calendar (`app/ListsSheet`): the lists alone, no search and no goals. */
+    bare?: boolean;
+    /** A drag of the panel's own: over another feature's zone (`away`), back over none, or ended. */
+    ondrag?: (d: { away: boolean; task: boolean } | undefined) => void;
   } = $props();
   const backlog = $derived(mode === "backlog");
 
@@ -827,6 +833,15 @@
     lift: (item, pointer) => liftGroup(item, group, pointer, lists, (ids) => listTreeOrder(e, [...ids]).map((l) => l.id)),
   });
   onDestroy(drag.dispose);
+  $effect(() => {
+    const d = drag.active === undefined ? undefined : { away: drag.overZone, task: drag.active.kind === "task" };
+    untrack(() => ondrag?.(d));
+  });
+  /** The Inbox's open tasks as its row counts them. */
+  export function inboxCount(): number {
+    const row = tree.rows.find((r) => r.kind === "list" && r.id === inbox);
+    return row?.kind === "list" ? row.openCount : 0;
+  }
 
   // Outside drops (subtask-drag spec, calendar-to-sidebar spec): a drag from elsewhere (the task editor's
   // subtasks, a calendar card) over the list. The zone is the lazy `outside-zone` chunk's (preloaded at idle,
@@ -852,6 +867,7 @@
             rowsTop: rowsTopNow,
             rules,
             hidden: () => ({ scheduled: v.hideScheduled, notes: hideNotes }),
+            beside: () => bare,
             runDrop,
             show: showOutside,
           }),
@@ -1021,7 +1037,7 @@
     {onfocusout}
   >
     {#if !backlog}
-      <div bind:this={headBox} class="head-box" bind:offsetHeight={headHeight}>
+      <div bind:this={headBox} class="head-box" hidden={bare} bind:offsetHeight={headHeight}>
         <header class="head compact">
           <h2 class="sr-only">{title}</h2>
           <!-- A letter typed into a field out of view: WebKit moves the list to it first, so the place is kept before. -->
@@ -1064,7 +1080,7 @@
           <p class="status" role="status">Searching…</p>
         {/if}
       {/if}
-      <div bind:this={goals} class="goals" hidden={searching} bind:offsetHeight={goalsHeight}>
+      <div bind:this={goals} class="goals" hidden={searching || bare} bind:offsetHeight={goalsHeight}>
         <GoalsSection engine={e} {commands} {userId} {activeGoalId} collapsed={v.collapsed.has("goals")} synced={inbox !== undefined} {goalBar} />
       </div>
     {/if}

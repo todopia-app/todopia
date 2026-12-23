@@ -2,12 +2,11 @@
 
 The page is `web/index.html` + `landing.css` (+ `mascot.ts`, the hero's theme mascot from `src/lib/mascot/` (its own `AGENTS.md`; moved there to be shared with the app's top bar), supporting `data-mascot-lighting="classic" | "soft"` with `"classic"` as the default (owner 2026-11-30: the landing stays Classic; Soft is the app's default only, the demo's seed picks Classic since 2026-12-19) and `"soft"` selecting spherical HDRI studio lighting + soft ring shadows, with lazy Web Audio soundscapes in `lib/mascot/themes/default-sound.ts`, `lib/mascot/themes/oled-sound.ts`, `lib/mascot/themes/christmas-sound.ts`, `lib/mascot/themes/paper-sound.ts`, `lib/mascot/themes/mint-sound.ts`, `lib/mascot/themes/sakura-sound.ts`, `lib/mascot/themes/olive-sound.ts`, `lib/mascot/themes/midnight-sound.ts`, `lib/mascot/themes/espresso-sound.ts`, `lib/mascot/themes/lavender-sound.ts`, `lib/mascot/themes/nordic-sound.ts`, and `lib/mascot/themes/ann-sound.ts`; every theme's `onVisibilityChange(visible)` hook fades out / silences audio whenever the hero mascot scrolls out of the viewport or the tab hides; `swatches.ts` (a plain swatch click also dispatches `tp:take-demo`: `demo-frame.ts` brings the framed demo fully into view with the keyboard focus, owner 2026-11-30, instead of the old scroll back up to the hero; the hero's mascot still takes the theme; `[data-themes-demo-link]` in the Themes section delegates to the matching swatch on desktop), `demo-frame.ts`, which lets the wheel over the window-wide
 demo scroll the page until a press inside it (which glides the frame fully into view once it ends; Esc or leaving it hands the wheel back, an Esc that finds a popup, a new task's draft or a text field in use in the demo only closes or cancels it; a cover on touch screens);
-`loops.ts`, which plays the `video[data-loop]` clips only
-near the screen, sets their posters (`data-poster`) 1250 px ahead of it and marks the root `loops`, without which the stills stand; (`landing.css` hides the stills before that where scripts run, or a lazy one is sometimes fetched); and `stats.ts`, the visit's one pageview and
+and `stats.ts`, the visit's one pageview and
 the touch (`utm_*` or `ref`) added to every link into the app and the OAuth start (`lib/stats`, funnel analytics spec
 §5.1, §5.3); `founding-live.ts`, which fills the founding
-block from the server's offer, see Pricing). All of them are one module bundle in the build: the page has one script. Its pictures and loops
-(`public/landing/`: the moments, the themes, the demo's posters and the link preview `og.jpg`) are
+block from the server's offer, see Pricing). All of them are one module bundle in the build: the page has one script. Its pictures
+(`public/landing/`: the moments, the mascots, the demo's posters and the link preview `og.jpg`) are
 recorded from the demo by `scripts/landing-media.mjs`. Specs:
 `docs/specs/2026-11-24-landing-design.md`, `docs/specs/2026-11-24-landing-demo-design.md` (ADR 0042), `docs/specs/2026-12-17-landing-redesign-design.md` (v2 below-the-hero redesign).
 
@@ -43,7 +42,7 @@ switches, who stays, both prices) and `detail` (the move from that app); with `b
 - **todopia's column is written once** (`TODOPIA` in `pages.mjs`), and is tested against the Pro row above and against
   `LADDER.start`. Change the prices here together with the landing.
 - **The sheet** is `compare.css`, which `@import`s `landing.css` and has its own `compare` chunk. **The one script** is
-  `compare.ts`, which runs `stats.ts` and `founding-live.ts` and brings `features.ts`. `stats.ts`, `loops.ts`, `founding-live.ts` with `founding-ladder.ts` and the compare entry are the
+  `compare.ts`, which runs `stats.ts` and `founding-live.ts` and brings `features.ts`. `stats.ts`, `founding-live.ts` with `founding-ladder.ts` and the compare entry are the
   `page-scripts` chunk, `features.ts` and what it uses the `landing-demo` chunk (or these pages would load the landing's mascot), and `lib/stats` stays the `tracker` chunk, so neither the compare pages nor the landing load the app's `ui-*`.
 - **The live demo in place of pictures (owner 2026-12-20).** Each page has the landing's own window with four or five of its
   tabs: `scenes` in `pages.mjs`, Plan first, then why this visitor came. `scripts/compare/window.mjs` cuts it out of
@@ -215,38 +214,30 @@ Default Light in light mode or Default Dark in dark mode on load, reacting to OS
 clicked; the name bold in the text colour), and `mascot.ts` mirrors the same OS default on the hero 3D mascot. Each
 swatch's dot gives way to its theme's live 3D mascot (`theme-mascots.ts`, owner 2026-12-19: only the nearest look at the
 pointer, `attention.ts`; the one under it hops and smiles; always `compact`, as in the app's top bar): all on one WebGL context (`lib/mascot/stage.ts`), built when the row
-comes near, asleep while nothing moves. The dots stay below 900 px, on a slow or metered network and without a GPU. Phones
+comes near, asleep while nothing moves. The dots stay below 900 px, on a slow or metered network and without a GPU. A phone's Themes section (`.theme-grid`, owner 2026-12-23: the recordings
+there showed an old design) holds all sixteen as pictures of the same mascots, Settings' own (`lib/widgets/theme-stills`, ~42 KB in all, lazy, `?no-inline` so they stay files); the same script
+puts the live ones over them when the section comes near, never with Data Saver, on a slow network or under reduced motion; a tile opens `/app/demo#theme=<id>`. Phones
 get a screenshot, then the live app itself (see the hero's demo above).
 
-## Recording the pictures and loops
+## Recording the pictures
 
-Every picture and loop in `public/landing/` comes from `web/scripts/landing-media.mjs`, never a hand screenshot: it
+Every picture in `public/landing/` comes from `web/scripts/landing-media.mjs`, never a hand screenshot: it
 drives the real demo with Playwright, so the media follow the app when its look or the demo's story changes. Rerun the
 job a change touches and look at the result before using it.
 
 ```bash
-cd web && node scripts/landing-media.mjs themes --base http://localhost:5262
+cd web && node scripts/landing-media.mjs moments --base http://localhost:5262
 ```
 
-- **Jobs:** `themes`, `hero`, `bar`, `poster`, `moments`, `og` (none = all). Needs a running Vite (`--base`, default `:5173`),
-  `ffmpeg` and `cwebp`. The clips of the old page and of the first welcome tour (`step-*`, `feature-*`, `tour-*`) and their jobs are
-  gone (owner 2026-12-23): the demo's live scenes took their place on both.
+- **Jobs:** `hero`, `bar`, `poster`, `moments`, `og` (none = all). Needs a running Vite (`--base`, default `:5173`),
+  `ffmpeg` and `cwebp`. The clips of the old page and of the first welcome tour (`step-*`, `feature-*`, `tour-*`, `theme-*`), their jobs and what
+  recorded a loop are gone (owner 2026-12-23): the demo's live scenes and the mascots took their place.
 - **Run it in the foreground.** Started as a background command, macOS throttles headless Chrome: the capture stalls
-  at 0% CPU or dies with "Target page … has been closed". About 30 s per loop; give the tool a long timeout.
-- **How a loop is made:** `openDemo` opens `/app/demo#theme=<id>` at a fixed viewport and `forCapture` hides the now
-  line and draws the pointer into the page (a screenshot has none; the theme's own pointer where it has one).
-  `record` takes back-to-back 2x CDP screenshots of a `cam` rectangle while the steps run, `mark()` stamps cut points,
-  `encode` writes a muted H.264 mp4 plus its last frame as the `.webp` still (shown with reduced motion and before
-  `loops.ts` runs). `pointer().glide` moves the mouse with easing, so it reads as a hand.
-- **Framing:** a `cam` that holds the whole action (the menu that opens, the popover, the card's new place) and starts
-  on a column edge. Find elements by role and name (`Select tasks on <day>`, `Complete <title>`,
-  menu items), never by pixels.
-- **The demo's clock:** it marks every task that ended before "now" done, so a loop recorded after lunch shows lunch
-  done. A loop that needs open subtasks or an unticked card uses a task days ahead (`Learn to surf`, the day after tomorrow).
-- **Check before you ship:** a contact sheet shows a whole loop in one image
-  (`ffmpeg -i theme-paper.mp4 -vf "fps=1,scale=400:-1,tile=4x3" -frames:v 1 sheet.jpg`). Look for a cut-off
-  popover, a pointer that never arrives. After a re-record, a browser tab may hold a cached
-  404 of a file that did not exist yet: reload the file with `fetch(url, { cache: "reload" })`.
-- **The page:** a loop is `<div class="loop">` with a `video[data-loop]` (`preload="none"`, a dark `<source>` with
-  `media="(prefers-color-scheme: dark)"` first) and a `<picture>` of its stills; `width` / `height` are the encoded
-  size.
+  at 0% CPU or dies with "Target page … has been closed". Give the tool a long timeout.
+- **How a picture is made:** `openDemo` opens `/app/demo#theme=<id>` at a fixed viewport and `forCapture` hides the now
+  line and draws the pointer into the page; `still` writes a 2x `.webp`. Find elements by role and name
+  (`Select tasks on <day>`, `Complete <title>`, menu items), never by pixels.
+- **The demo's clock:** it marks every task that ended before "now" done: a picture that needs an unticked card uses a
+  task days ahead.
+- **Check before you ship:** look at every picture. After a re-record, a browser tab may hold a cached 404 of a file that
+  did not exist yet: reload the file with `fetch(url, { cache: "reload" })`.

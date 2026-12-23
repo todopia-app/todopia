@@ -96,6 +96,10 @@
   // height (a coarse pointer makes the buttons taller) plus a gap. Never a custom property on `<html>`: an inline style
   // change on the root recalculates the style of the whole document (≈ 18 ms with 10 000 tasks and the 500-card week).
   let height = $state(0);
+  let used = $state(false);
+  $effect(() => {
+    if (open) used = true;
+  });
   $effect(() => {
     if (!open) return;
     onlift?.(height + 8);
@@ -123,6 +127,7 @@
 <div
   class="bar"
   class:open
+  class:used
   bind:this={root}
   bind:offsetHeight={height}
   role="toolbar"
@@ -215,6 +220,10 @@
     opacity: 0;
     visibility: hidden;
     translate: 0 var(--space-2);
+  }
+  /* Only once it has been open: a sheet that comes after the markup would fade it out on the first screen (Safari, 2026-12-23). */
+  .bar.open,
+  .bar.used {
     transition:
       opacity var(--transition-duration-base) var(--ease-out),
       translate var(--transition-duration-base) var(--ease-out),
@@ -229,7 +238,8 @@
   /* Narrow: the width minus the gutter; the actions wrap to a second row rather than hide (the toast lift follows the height). */
   @media (max-width: 767px) {
     .bar {
-      bottom: var(--space-4);
+      /* Above the strip of lists (`--foot`, `Shell`). */
+      bottom: calc(var(--foot, 0px) + var(--space-4));
       width: auto;
       flex-wrap: wrap;
       justify-content: center;

@@ -335,7 +335,6 @@ test.describe("a phone", () => {
     const page = await context.newPage();
     await page.goto("/app/");
     await expect(page.locator("[data-testid=shell]")).toBeVisible();
-    await page.getByRole("radiogroup", { name: "Pane" }).getByRole("radio", { name: "Calendar" }).tap();
     await expect(calendar(page)).toBeVisible();
 
     await expect(calendarControls(page).getByRole("button", { name: /^Calendar view/ })).toHaveText("Day");
@@ -372,7 +371,6 @@ test.describe("a phone", () => {
     const page = await context.newPage();
     await page.goto("/app/");
     await expect(page.locator("[data-testid=shell]")).toBeVisible();
-    await page.getByRole("radiogroup", { name: "Pane" }).getByRole("radio", { name: "Calendar" }).tap();
     await expect(calendar(page)).toBeVisible();
     await expect(calendar(page).locator(".bar")).toHaveCount(3); // the third below the two lanes shown: they scroll
     await expect(calendar(page).locator(".toggle")).toBeVisible();

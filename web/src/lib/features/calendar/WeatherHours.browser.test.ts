@@ -82,7 +82,7 @@ describe("WeatherHours", () => {
     expect(getComputedStyle(hint).backgroundColor).not.toBe("rgba(0, 0, 0, 0)");
     // Taking pointer events for the probe only: the element on top at the text's centre must be the hint.
     hint.style.pointerEvents = "auto";
-    const text = rect(hint.querySelector("span")!);
+    const text = rect(hint.querySelector(".first-run-mouse")!);
     const over = document.elementFromPoint(text.left + text.width / 2, text.top + text.height / 2);
     expect(over && hint.contains(over)).toBe(true);
     expect(over?.closest("[data-weather-hour]")).toBeNull();

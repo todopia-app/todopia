@@ -529,7 +529,6 @@ test("on a phone a card opens the full-screen editor and the repeat section fits
   const page = await context.newPage();
   await page.goto("/app/");
   await expect(page.locator("[data-testid=shell]")).toBeVisible();
-  await page.getByRole("radiogroup", { name: "Pane" }).getByRole("radio", { name: "Calendar" }).tap();
   const button = cardOn(page, today, "Standup").getByRole("button", { name: /^Standup,/ });
   await expect(button).toBeVisible();
   await button.tap();

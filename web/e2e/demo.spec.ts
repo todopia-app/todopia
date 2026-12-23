@@ -97,8 +97,9 @@ test("on a phone the demo's Sign up fits the bar", async ({ page }) => {
   // The dry run of 2026-12-10 found "Sign up free" clipped at 375 px: a phone's bar also holds the Pane switch.
   for (const width of [360, 375]) {
     await page.setViewportSize({ width, height: 780 });
-    // A phone opens on the Lists pane: no calendar card to wait for (openDemo's marker).
     await page.goto("/app/demo");
+    // A phone opens on the calendar, as a visitor from a video expects (owner 2026-12-23).
+    await expect(page.locator("[data-lists-handle]")).toHaveAccessibleName(/^Show the lists/);
     const signup = page.getByRole("link", { name: "Sign up", exact: true });
     await expect(signup).toHaveAttribute("href", "/app/signup");
     expect(await page.locator("header.bar").evaluate((bar) => bar.scrollWidth <= bar.clientWidth)).toBe(true);

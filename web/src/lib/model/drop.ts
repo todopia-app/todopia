@@ -115,6 +115,8 @@ export interface DropRules {
    * originals), and their own place is a target (right after the own row); the tree rules still check the original.
    */
   copy?: boolean;
+  /** A task's row takes nothing inside it: its halves are before and after it (a finger, which covers the row's middle: a phone's lists under its calendar). */
+  beside?: boolean;
 }
 
 /** Where a task is: its list, its parent (null at the list's top level), its priority and tags. */
@@ -331,13 +333,13 @@ function dropTask(rows: readonly Row[], item: Extract<DragItem, { kind: "task" }
       index = openSiblingsBefore(rows, i, counted, done);
       indicator = rules.copy ? { kind: "line", beforeRow: subtreeEnd(rows, i), depth: r.depth } : { kind: "inside", row: i };
       if (rules.copy) index++;
-    } else if (frac >= 0.25 && frac < 0.75 && !r.done) {
+    } else if (frac >= 0.25 && frac < 0.75 && !r.done && !rules.beside) {
       // Inside: the end of its open children.
       parentTaskId = r.id;
       index = r.collapsed ? END_INDEX : openChildRows(rows, i, counted, done);
       indicator = { kind: "inside", row: i };
     } else {
-      const after = r.done ? frac >= 0.5 : frac >= 0.75; // a closed subtask takes no children: its halves
+      const after = r.done || rules.beside ? frac >= 0.5 : frac >= 0.75; // a closed subtask takes no children: its halves
       parentTaskId = parentTaskOf(rows, i);
       // After another member's row is before it: that member is moved, so it is no neighbour to count.
       index = openSiblingsBefore(rows, i, counted, done) + (after && !counted.has(r.id) ? 1 : 0);

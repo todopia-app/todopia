@@ -252,6 +252,16 @@
     height: var(--box, 0.875rem);
     border-radius: calc(var(--radius-check) * 0.75);
   }
+  /* As large as on the card and the bar it stands for, a finger's too. */
+  @media (pointer: coarse) {
+    .ghost:not(.bar) .check {
+      --box: min(1.125rem, 100% - 2px);
+      left: 0.25rem;
+    }
+    .ghost.bar .check {
+      --box: 1.125rem;
+    }
+  }
   .done {
     opacity: 0.55;
   }

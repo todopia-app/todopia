@@ -262,6 +262,7 @@ listener per card):
 
 - A touch that moves more than 8 px before 300 ms is a scroll (M2b's slop): no gesture. A touch
   tap on empty space creates nothing (§2).
+- *Superseded by [ADR 0094](../adr/0094-phone-lists-under-the-calendar.md) (2026-12-23): a hold carries the card in the same touch.*
 - **Two touches** (owner, 2026-11-15, after the touch gate, §8.1): a hold never turns into a drag
   in the same touch. The browser decides at `touchstart` whether a touch may scroll, so a drag
   that starts mid-touch cannot reliably stop the scroll without slowing every touch scroll.

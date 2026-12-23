@@ -190,6 +190,8 @@ export interface TaskSession extends SessionBase {
   press: Press;
   /** The card or bar pressed (undefined for empty space and for a sidebar task). */
   item: PressedItem | undefined;
+  /** Lifted by this very touch, which carries it on (`held`): let go in place it stays lifted, dropped it is put down. */
+  raised: boolean;
   /** A virtual occurrence's task, made once per state of its series (`seriesOf` is memoized). */
   occTask: { series: Series; task: Task | undefined } | undefined;
   /** `task.setSchedule`'s session for this gesture (its own undo step). */
@@ -199,6 +201,8 @@ export interface TaskSession extends SessionBase {
    * finger first moves (`directed` is for the 6 px mouse zones only).
    */
   handle: boolean;
+  /** A card's top or bottom handle: how far below its edge the finger took it (px, above is negative); the edge keeps that distance. */
+  nudge: number;
   /** The inputs of the last proposal (it is recomputed only when one changes). */
   point: Point | undefined;
   task: Task | undefined;

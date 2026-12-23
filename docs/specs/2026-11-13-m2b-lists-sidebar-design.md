@@ -312,6 +312,7 @@ sidebar as props.
 ### 5.7 Responsive shell
 
 - **≥ 768 px:** as today — the main area (calendar placeholder) and the 320 px sidebar side by side.
+- *Superseded by [ADR 0094](../adr/0094-phone-lists-under-the-calendar.md) (2026-12-23): the lists are a sheet under the calendar, no switch.*
 - **< 768 px:** one pane at a time, the sidebar full width by default; the top bar shows a
   two-option switch "Lists / Calendar" (commands `nav.lists`, `nav.calendar`, effect, shown only
   under 768 px), which keeps both panes mounted and hides one. The settings screen is unaffected.

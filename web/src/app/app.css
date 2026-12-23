@@ -19,6 +19,20 @@ body {
   cursor: text;
 }
 
+/* A finger's hold lifts and carries things: iOS would select the text under it, stretch the selection over the page and open
+   its Copy menu (Safari, 2026-12-23). Fields keep theirs: Safari types nothing into a field that cannot be selected. */
+@media (pointer: coarse) {
+  body {
+    -webkit-user-select: none;
+    user-select: none;
+    -webkit-touch-callout: none;
+  }
+  :where(input, textarea, [contenteditable]) {
+    -webkit-user-select: text;
+    user-select: text;
+  }
+}
+
 /* Keyboard-first: a crisp ring wherever focus is visible. */
 :focus-visible {
   outline: 2px solid var(--ring);

@@ -291,6 +291,16 @@
     display: flex;
     flex: none;
   }
+  /* As large as on the card it becomes. */
+  @media (pointer: coarse) {
+    .draft:not(.bar) .check {
+      --box: min(1.125rem, 100% - 2px);
+      left: 0.25rem;
+    }
+    .draft.bar .check {
+      --box: 1.125rem;
+    }
+  }
   /* The duration, always: centred on the title's line at the right while the card is short (the title keeps clear of it),
      in the bottom right corner once a line under the title and time is free. */
   .duration {

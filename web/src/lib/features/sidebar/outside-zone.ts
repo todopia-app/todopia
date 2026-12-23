@@ -34,6 +34,8 @@ export interface OutsideZoneDeps {
   rules: DropRules;
   /** The sidebar's "hide scheduled" and "hide notes" (a hidden task is in no count). */
   hidden(): { scheduled: boolean; notes: boolean };
+  /** A calendar task lands between the rows, never inside one (`DropRules.beside`). */
+  beside(): boolean;
   /** The sidebar's own drop: exactly one command. */
   runDrop(item: DragItem, t: DropTarget, copy: boolean): void;
   /** Draws the indicator over the rows. */
@@ -79,7 +81,7 @@ export function createOutsideZone(d: OutsideZoneDeps): DropZone<DragItem> {
     const off = offCalendar(item);
     const unlink = offGoal(item) && !copy;
     if (off && taskPlace(e, item.id) === undefined) return BLOCKED_DROP; // done: no sidebar place
-    const base = off || unlink ? offCalendarRules : outsideRules;
+    const base = off ? { ...offCalendarRules, beside: d.beside() } : unlink ? offCalendarRules : outsideRules;
     const r = resolveDrop(d.rows(), item, y - rect.top - el.clientTop + el.scrollTop - d.rowsTop(), d.rowHeight(), copy ? { ...base, copy: true } : base);
     if (off) return r.target.kind !== "none" && !offDrop(item, r.target, copy) ? BLOCKED_DROP : r;
     return unlink && r.target.kind !== "none" && !unlinkDrop(item, r.target) ? BLOCKED_DROP : r;

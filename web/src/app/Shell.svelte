@@ -46,7 +46,7 @@
   import { inboxId } from "../lib/model/tasks";
   import { createSearch } from "../lib/search";
   import type { SyncEngine } from "../lib/sync";
-  import { Icon, IconButton, Segmented, ToastHost, holdTab, inputMode, loadFloating, loadTabOrder, loadTooltips, onDayClosed, setTabNavigation, trackInputMode, type SegmentedOption } from "../lib/ui";
+  import { Icon, IconButton, Segmented, ToastHost, holdTab, inputMode, loadFloating, loadTabOrder, loadTooltips, onBack, onDayClosed, setTabNavigation, trackInputMode, type SegmentedOption } from "../lib/ui";
   import { createDropZones, formatShortcut, loadCommandMenu } from "../lib/widgets";
   import { createCalendarView } from "./calendar-view.svelte";
   import { loadHosts } from "./confirm-chunk";
@@ -54,8 +54,10 @@
   import { createEventPort } from "./event-port.svelte";
   import { deviceZone } from "../lib/core/time";
   import type { ConnectNotice } from "../lib/model/connect-result";
+  import ListsSheet, { LISTS, STRIP_PX, type SheetAt } from "./ListsSheet.svelte";
   import OverlayHost from "./OverlayHost.svelte";
   import { createNotices, linkResult } from "./notices.svelte";
+  import { computerNotice, onFirstTask } from "./first-task";
   import { loadPalette } from "./palette-chunk";
   import { createPanel, guardPanel } from "./panel.svelte";
   import { preloadAllWhenIdle, preloadWhenIdle } from "./preload";
@@ -235,7 +237,13 @@
   // `hidden`). The commands read this state through `ui.layout()`; the top bar's switch runs them.
   const narrowQuery = typeof matchMedia === "function" ? matchMedia("(max-width: 767px)") : undefined;
   let narrow = $state(narrowQuery?.matches ?? false);
-  let pane = $state<Pane>("lists");
+  // A phone opens on the calendar, the demo's too (owner 2026-12-23); a scene of the landing on the lists (`demo/scenes`).
+  let pane = $state<Pane>(staged ? "lists" : "calendar");
+  /** The lists under a phone's calendar (`ListsSheet`): open, and a task of theirs dragged over the calendar. */
+  let sheetOpen = $state(false);
+  let sheetAway = $state(false);
+  let sheetDrag = $state(false);
+  let listsSheet = $state<ListsSheet>();
   const onNarrowChange = (e: MediaQueryListEvent) => (narrow = e.matches);
   narrowQuery?.addEventListener("change", onNarrowChange);
   onDestroy(() => narrowQuery?.removeEventListener("change", onNarrowChange));
@@ -333,11 +341,12 @@
     listRangeTo(anchor: string, to: string): string[] | undefined;
     focusHeader(): void;
     leaveSearch(): void;
+    inboxCount(): number;
   }>();
   let trashHost = $state<{ focusHeader(): void }>();
   /** The top bar's slot for the calendar's toolbar (wide screens). */
   let barCalendar = $state<HTMLElement>();
-  let calendarHost = $state<{ focusScroller(): void; stepSelection(by: 1 | -1): SelectionItem | undefined; openDraftAtSlot(): void }>();
+  let calendarHost = $state<{ focusScroller(): void; keepAbove(y: number, top: number): void; stepSelection(by: 1 | -1): SelectionItem | undefined; openDraftAtSlot(): void }>();
 
   let editorHost = $state<{
     focusTitle(id: string): boolean;
@@ -541,8 +550,9 @@
       editor.port.closeEditor();
       events.port.openEvent(id);
     },
-    layout: () => ({ narrow, pane }),
+    layout: () => ({ narrow, pane, sheet: sheetOpen }),
     showPane: (p) => (pane = p),
+    showSheet: (open) => (sheetOpen = open),
     ...editor.port,
     // Opening the editor selects its task (A4): the palette over it acts on that task.
     openEditor: (o) => {
@@ -618,10 +628,37 @@
     attach: (kind) => editorHost?.attach(kind),
   };
 
+  /** A phone's calendar with its lists beneath: not under a goal's page, nor for the backlog or the trash. */
+  const sheeted = $derived(narrow && staged === undefined && panel.current === "lists" && (pane === "lists" || openedGoal === undefined));
+  const sheetAt = $derived<SheetAt>(pane === "lists" ? "full" : sheetOpen ? "half" : "strip");
+  /** The sheet's places are the commands': the whole lists, the calendar, the lists under it. */
+  const setSheet = (at: SheetAt) => {
+    if (at === "full") return void commands?.run("nav.lists");
+    if (pane === "lists") commands?.run("nav.calendar");
+    if (sheetOpen !== (at === "half")) commands?.run("sidebar.toggleHidden");
+  };
+  // A phone's back gesture closes, one at a time, what the shell shows over the calendar (dialogs and popovers ask for their own).
+  const backs = $derived(narrow && staged === undefined && (openedGoal !== undefined || panel.current !== "lists" || pane === "lists" || sheetOpen));
+  $effect(() => {
+    if (!backs) return;
+    return onBack(() => {
+      if (openedGoal !== undefined && pane === "calendar") commands?.run("goal.close");
+      else if (panel.current !== "lists") commands?.run(panel.current === "backlog" ? "nav.backlog" : "nav.trash");
+      else setSheet("strip");
+    });
+  });
+  /** The calendar goes from under the whole lists only once they have slid over it. */
+  let covered = $state(false);
+  $effect(() => {
+    if (pane === "calendar") return void (covered = false);
+    const timer = setTimeout(() => (covered = true), 240);
+    return () => clearTimeout(timer);
+  });
+
   /** Whether an item's surface is on screen (A30; the sidebar's not while the panel is hidden); surface null always is. */
   function onScreen(s: SelectionItem): boolean {
     if (s.surface === "sidebar" ? slotHidden : s.surface === "calendar" && openedGoal !== undefined) return false;
-    return !narrow || s.surface === null || s.surface === (pane === "lists" ? "sidebar" : "calendar");
+    return !narrow || s.surface === null || s.surface === (pane === "lists" ? "sidebar" : "calendar") || (s.surface === "sidebar" && sheeted && sheetOpen);
   }
 
   /** The surface holding `el` (spec §4.2), if any. */
@@ -766,6 +803,26 @@
     if (!shouldAutoOpenTour(state)) return;
     tourOpened = true;
     untrack(() => (overlay = "onboarding"));
+  });
+  // A phone's first task: the same plan is on the computer, said once (owner 2026-12-23), when nothing is open over the
+  // planner. Watched from the first catch-up of an engine.
+  let firstTask = $state(false);
+  let watchedEngine: SyncEngine | undefined;
+  let stopFirstTask: (() => void) | undefined;
+  onDestroy(() => stopFirstTask?.());
+  $effect(() => {
+    const e = engine;
+    if (isDemo || !e || e.status !== "synced" || watchedEngine === e) return;
+    watchedEngine = e;
+    untrack(() => {
+      stopFirstTask?.();
+      stopFirstTask = onFirstTask(e, () => (firstTask = narrow && matchMedia("(pointer: coarse)").matches));
+    });
+  });
+  $effect(() => {
+    if (!firstTask || overlay !== null || popoverOpen()) return;
+    firstTask = false;
+    untrack(() => notices.push({ message: computerNotice(location.host), ms: 8_000 }));
   });
   const tourDark = $derived(THEMES.find((t) => t.id === themeId)?.scheme === "dark");
   // The consent route's page (AI assistants spec §1.2): `ConnectHost`, a lazy chunk of its own, loaded when the route
@@ -1056,7 +1113,7 @@
   oncontextmenucapture={(e) => selection.menu(e.target)}
 />
 
-<div class="shell" data-testid="shell" bind:this={shellEl}>
+<div class="shell" style:--foot={sheeted ? `${STRIP_PX}px` : undefined} style:--lists="{LISTS * 100}%" data-testid="shell" bind:this={shellEl}>
   <header class="bar" class:demo={isDemo} bind:this={barEl}>
     <span class="wordmark"
       ><MascotSlot
@@ -1069,11 +1126,12 @@
         still={isDemo}
       /><span class="wordmark-text">todopia</span></span
     >
-    {#if !narrow}
-      <!-- The calendar's toolbar on a wide screen (UX polish 2026-11-19: one row of chrome, not two). -->
-      <div class="bar-calendar" class:in-goal={openedGoal !== undefined} bind:this={barCalendar}></div>
+    {#if !narrow || !staged}
+      <!-- The calendar's toolbar (UX polish 2026-11-19: one row of chrome, not two; a phone's too, in short, 2026-12-23). -->
+      <div class="bar-calendar" class:in-goal={openedGoal !== undefined} class:away={narrow && pane !== "calendar"} bind:this={barCalendar}></div>
     {/if}
-    {#if narrow && commands}
+    {#if narrow && commands && staged}
+      <!-- A landing scene shows one or the other whole; a phone has its lists in a sheet under the calendar (`ListsSheet`). -->
       <Segmented
         label="Pane"
         options={PANES}
@@ -1151,8 +1209,8 @@
 
   {#if engine && commands && zones && runtime}
     {#key commands}
-      <div class="body" class:resizing={liveWidth !== undefined} class:sidebar-hidden={slotHidden}>
-        <main class="main" hidden={narrow && pane !== "calendar"}>
+      <div class="body" class:resizing={liveWidth !== undefined} class:sidebar-hidden={slotHidden} class:sheeted class:sheet-open={sheeted && sheetAt === "half" && listsSheet?.isRested() === true}>
+        <main class="main" class:covered={sheeted && covered} hidden={narrow && pane !== "calendar" && !sheeted}>
           {#snippet mottoCenter(settle: () => void)}
             {#if Motto && showMotto}<Motto bind:this={mottoLine} text={motto} {commands} />{/if}
             {#if Pins}<Pins {engine} {commands} goals={pinned} dragged={draggedGoal} zones={goalBar.zones} bar={barEl} {settle} />{/if}
@@ -1176,8 +1234,9 @@
               calendarsTarget={narrow ? undefined : calendarsSlot}
               {calendarsNotice}
               oncloseCalendars={closeCalendars}
-              toolbarTarget={narrow ? undefined : barCalendar}
-              center={(Motto && showMotto) || (Pins && (pinned.length || draggedGoal)) ? mottoCenter : undefined}
+              toolbarTarget={narrow && staged ? undefined : barCalendar}
+              compact={narrow && !staged}
+              center={!narrow && ((Motto && showMotto) || (Pins && (pinned.length || draggedGoal))) ? mottoCenter : undefined}
               openOn={calendarOpenOn}
             />
           </div>
@@ -1196,6 +1255,9 @@
           <Resizer {commands} width={liveWidth ?? view.width} onlive={(px) => (liveWidth = px)} />
         {/if}
         <!-- The sidebar stays mounted under the trash (its DOM state: drafts, scroll, windowing). -->
+        <ListsSheet bind:this={listsSheet} on={sheeted} at={sheetAt} onat={setSheet} dragging={sheetDrag} storage={device}
+          away={sheetAway} label="Inbox" count={sidebar?.inboxCount() ?? 0} {zones}
+          ondropped={(y, top) => calendarHost?.keepAbove(y, top)}>
         <Sidebar
           bind:this={sidebar}
           {engine}
@@ -1206,7 +1268,13 @@
           userId={account.account?.userId}
           width={slotWidth}
           mode={panel.current === "backlog" ? "backlog" : "lists"}
-          hidden={(narrow && pane !== "lists") || slotHidden || panel.current === "trash"}
+          hidden={(narrow && pane !== "lists" && !sheeted) || slotHidden || panel.current === "trash"}
+          bare={sheeted && pane === "calendar"}
+          ondrag={(d) => {
+            sheetAway = d?.away ?? false;
+            sheetDrag = d?.task ?? false;
+            if (d === undefined) listsSheet?.settle();
+          }}
           selectedId={sidebarSelected}
           selectedKey={sidebarKey}
           {group}
@@ -1215,6 +1283,7 @@
           {goalBar}
           onlistsgone={selection.clearLists}
         />
+        </ListsSheet>
         {#if Hosts && panel.current === "trash"}
           <Hosts.TrashHost bind:this={trashHost} {engine} {commands} width={slotWidth} hidden={(narrow && pane !== "lists") || slotHidden} />
         {/if}
@@ -1272,7 +1341,7 @@
   {#if Bill && access && runtime && engine && account.account && Bill.chipOf(access)}
     {#key runtime}
       <Bill.OfferHost {engine} commands={runtime.commands} userId={account.account.userId} due={offerDue === account.account.userId}
-        blocked={overlay !== null || route.name !== "home" || goalAsk !== undefined || popoverOpen()} />
+        blocked={overlay !== null || route.name !== "home" || goalAsk !== undefined || popoverOpen() || (sheeted && sheetAt !== "strip")} />
     {/key}
   {/if}
   {#if WelcomeTour && overlay === "onboarding" && runtime}
@@ -1299,7 +1368,7 @@
       count={selection.lists ? selection.lists.length : (group?.items.length ?? 0)}
       onlift={(px) => (toastLift = px)} />
   {/if}
-  <ToastHost notices={notices.list} {onaction} ondismiss={notices.dismiss} lift={toastLift} />
+  <ToastHost notices={notices.list} {onaction} ondismiss={notices.dismiss} lift={toastLift + (sheeted ? STRIP_PX : 0)} />
 </div>
 
 <style>
@@ -1363,6 +1432,10 @@
     flex: 1;
     min-width: 0;
   }
+  /* A phone's whole lists: the calendar's controls have nothing on screen to act on. */
+  .bar-calendar.away {
+    visibility: hidden;
+  }
   .bar-calendar.in-goal :global(.start) {
     opacity: 0.45;
     transition: opacity 150ms var(--ease-out);
@@ -1389,14 +1462,35 @@
     .signup-free {
       display: none;
     }
-    /* With "Sign up" in place of the account menu the demo's bar needs 28 px more than a signed-in one: tighter
-       air keeps it inside a 360 px phone. */
-    .bar.demo {
+    /* The bar must fit a 360 px phone, whatever it shows (the trial's chip, "Sign up", the sync state). A bar wider than
+       the screen widens the whole page, and with it every sheet over it: the tour, the plans, the checkout (2026-12-23). */
+    .bar {
       gap: var(--space-2);
       padding-right: var(--space-2);
     }
-    .bar.demo .end {
+    /* The calendar's controls keep their room; what is after them gives way (the sync state's words, cut). */
+    .bar-calendar {
+      flex: 1 0 auto;
+    }
+    .bar .end {
+      flex: 0 1 auto;
       gap: var(--space-2);
+    }
+    /* The search's and the avatar's 44 px targets hold their own air, at the bar's edge too. */
+    .bar:not(.demo) {
+      padding: 0 0 0 var(--space-3);
+    }
+    .bar:not(.demo) .end {
+      gap: 0;
+    }
+    /* The sync state takes the chip's place (no plan is bought offline), and is cut rather than widening the bar. */
+    .end:has(.sync:not(:empty)) :global([data-trial-chip]) {
+      display: none;
+    }
+    .sync {
+      min-width: 0;
+      overflow: hidden;
+      text-overflow: ellipsis;
     }
     .bar.demo .signup {
       padding-inline: 10px;
@@ -1501,6 +1595,24 @@
       margin: 0;
       border: 0;
       border-radius: 0;
+    }
+    /* The calendar ends where its lists begin (`ListsSheet`). */
+    .body.sheeted {
+      --strip: var(--foot);
+      position: relative;
+      overflow: hidden;
+      isolation: isolate;
+    }
+    /* Out of sight and reach, but laid out: shown again it measures nothing anew (the sheet's slide keeps its frames). */
+    .main.covered {
+      visibility: hidden;
+    }
+    .body.sheeted .main {
+      align-self: flex-start;
+      height: calc(100% - var(--strip));
+    }
+    .body.sheeted.sheet-open .main {
+      height: calc(100% - var(--strip) - var(--lists));
     }
   }
 </style>

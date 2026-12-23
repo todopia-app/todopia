@@ -36,6 +36,7 @@
 </script>
 
 <script lang="ts">
+  import { onBack } from "./back";
   import { onMount, type Snippet } from "svelte";
   import Icon from "./Icon.svelte";
   import { inputMode } from "./input-modality";
@@ -114,6 +115,8 @@
       if (opener?.isConnected && (!a || a === document.body || root?.contains(a))) opener.focus();
     };
   });
+
+  onMount(() => onBack(() => onclose()));
 
   const focused = (i: number) => rows[i] !== undefined && rows[i] === document.activeElement;
   const active = (line: number[]) => line.some(focused);

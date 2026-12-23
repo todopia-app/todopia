@@ -23,6 +23,8 @@ import {
   seedTasks,
   selectedRow,
   sidebar,
+  showCalendar,
+  showLists,
   signedInPage,
   taskRow,
   taskTree,
@@ -463,19 +465,17 @@ test("on a 390 px viewport j selects in the lists pane, and with the calendar pa
   const phone = await context.newPage();
   await phone.goto("/app/");
   await expect(phone.locator("[data-testid=shell]")).toBeVisible();
+  await showLists(phone);
   await expect(taskRow(phone, "Alpha")).toBeVisible();
-  const panes = phone.getByRole("radiogroup", { name: "Pane" });
 
   await blur(phone);
   await pressKeys(phone, ["j"]);
   await expect(selectedRow(phone)).toContainText("Alpha");
 
-  await panes.getByRole("radio", { name: "Calendar" }).click();
-  await expect(sidebar(phone)).toBeHidden();
+  await showCalendar(phone);
   await blur(phone);
   await pressKeys(phone, ["x"]); // the selected row is in the hidden pane: no subject
-  await panes.getByRole("radio", { name: "Lists" }).click();
-  await expect(sidebar(phone)).toBeVisible();
+  await showLists(phone);
   await expect(completedToggle(phone)).toHaveCount(0);
   await expect(taskRow(phone, "Alpha")).toBeVisible();
   await context.close();

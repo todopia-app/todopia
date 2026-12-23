@@ -798,7 +798,9 @@ describe("the toolbar's centre (motto)", () => {
     channel.port1.onmessage = () => centreOf(el) && seen.push(middleOf(centreOf(el))); // after the frame's paint
     const sample = () => {
       if (!on) return;
-      channel.port2.postMessage(0);
+      // Only a frame that began with the centre in the page: mounted after this frame, it is measured before any paint
+      // of its own (90 px off, by chance on a slow machine).
+      if (centreOf(el)) channel.port2.postMessage(0);
       requestAnimationFrame(sample);
     };
     requestAnimationFrame(sample);

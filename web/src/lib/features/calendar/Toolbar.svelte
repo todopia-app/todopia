@@ -18,6 +18,11 @@
      */
     toolbarTarget?: HTMLElement;
     /**
+     * A phone's bar (owner 2026-12-23, one row): the month in short, the view, and today's number while today is off screen.
+     * A finger pages the days, so no arrows; the Calendars window opens from ⌘K and the settings.
+     */
+    compact?: boolean;
+    /**
      * The middle of the toolbar in `app`'s top bar (Motto 2026-11-20: the motto line): centred on the
      * toolbar while there is room, shrinking before the month or the controls move; not rendered
      * without `toolbarTarget`.
@@ -30,7 +35,7 @@
   import type { Attachment } from "svelte/attachments";
   import type { CalendarView, Commands } from "../../commands";
   import { CalendarAccountState } from "../../core/pb/todopia/sync/v1/entities_pb";
-  import { formatMonthSpan } from "../../core/time";
+  import { civilOfEpochDay, formatMonthSpan, formatMonthSpanShort } from "../../core/time";
   import { MAX_DAYS, MIN_DAYS, type CalendarViewKind } from "../../model/calendar-view";
   import type { SyncEngine } from "../../sync";
   import { Button, Icon, IconButton } from "../../ui";
@@ -53,6 +58,7 @@
     calendarsNotice,
     oncloseCalendars,
     toolbarTarget,
+    compact = false,
     center,
   }: {
     engine: SyncEngine;
@@ -68,7 +74,7 @@
 
   const days = $derived(view.visibleDays);
 
-  const month = $derived(formatMonthSpan(left, left + days - 1));
+  const month = $derived(compact ? formatMonthSpanShort(left, left + days - 1, today) : formatMonthSpan(left, left + days - 1));
   // The month label's dropdown (UX polish 4): a lazy chunk, loaded at the first click; open while `monthOpen`.
   let monthButton = $state<HTMLElement>();
   let monthOpen = $state(false);
@@ -167,6 +173,8 @@
 <div
   class="toolbar"
   class:in-bar={toolbarTarget !== undefined}
+  class:compact
+  class:away={todayAway}
   class:has-center={toolbarTarget !== undefined && center !== undefined}
   role="group"
   aria-label="Calendar controls"
@@ -192,11 +200,13 @@
       onclose={() => (monthOpen = false)}
     />
   {/if}
+  {#if !compact}
   <div class="nav">
     <IconButton label="Previous period" shortcut={commands.keyFor("calendar.prev")} onclick={() => commands.run("calendar.prev")}><Icon name="chevron-left" /></IconButton>
     <span class="today-slot" class:away={todayAway} data-tip={commands.title("calendar.today")} data-tip-key={commands.keyFor("calendar.today")}><Button variant="ghost" onclick={() => commands.run("calendar.today")}>Today</Button></span>
     <IconButton label="Next period" shortcut={commands.keyFor("calendar.next")} onclick={() => commands.run("calendar.next")}><Icon name="chevron-right" /></IconButton>
   </div>
+  {/if}
   <!-- The view after ‹ Today › (owner, top bar polish 2026-11-20): it sets the period the arrows page by, so the
        calendar's navigation is one group on the left; the right end holds the app's own controls. The Calendars
        toggle sits beside it as a quiet icon button (no pill track). -->
@@ -216,18 +226,21 @@
     </button>
     <!-- External calendars (spec 2026-11-27 §5.2): portalled into the top bar's right tools on wide screens, kept
          beside the view switch on narrow screens and isolated mounts. -->
-    <span class="calendars-anchor" bind:this={calendarsButton} {@attach portal(calendarsTarget)}>
+    {#if !compact}<span class="calendars-anchor" bind:this={calendarsButton} {@attach portal(calendarsTarget)}>
       <IconButton label="Calendars" shortcut={commands.keyFor("calendars.open")} active={calendarsOpen} onclick={() => (calendarsOpen ? oncloseCalendars?.() : commands.run("calendars.open"))}>
         <Icon name="calendar" size={15} />
       </IconButton>
       {#if calendarsAttention}<span class="dot" data-calendars-attention aria-hidden="true"></span>{/if}
-    </span>
+    </span>{/if}
+    {#if compact && todayAway}
+      <button type="button" class="today-number" aria-label={commands.title("calendar.today")} onclick={() => commands.run("calendar.today")}>{civilOfEpochDay(today).day}</button>
+    {/if}
   </div>
   {#if calendarsOpen && CalendarsWindowView}
     <CalendarsWindowView
       {engine}
       {commands}
-      anchor={calendarsButton ?? null}
+      anchor={calendarsButton ?? monthButton ?? null}
       placement={calendarsTarget ? "bottom-end" : "bottom-start"}
       notice={calendarsNotice}
       onclose={() => oncloseCalendars?.()}
@@ -429,6 +442,49 @@
         inset 0 0 0 1px color-mix(in oklch, var(--border) 95%, transparent),
         var(--shadow-sm);
     }
+  }
+  /* A phone's one row: 44 px to press, the words close together. */
+  .toolbar.compact {
+    gap: 0;
+  }
+  .compact .month {
+    flex: none;
+    min-width: 0;
+    height: 2.75rem;
+    margin-left: 0;
+    padding: 0 var(--space-1);
+  }
+  .compact .view-switch {
+    height: 2.75rem;
+    padding: 0 var(--space-1);
+  }
+  /* On a small phone the way back to today takes the chevrons' room. */
+  @media (max-width: 389px) {
+    .compact.away .month :global(svg),
+    .compact.away .view-switch :global(svg) {
+      display: none;
+    }
+  }
+  /* The way back to today: its number, as the date row's highlight, while it is off screen. */
+  .today-number {
+    position: relative;
+    min-width: 1.75rem;
+    height: 1.75rem;
+    margin-inline-start: var(--space-1);
+    padding: 0 0.25rem;
+    border: 0;
+    border-radius: 0.5rem;
+    background: var(--foreground);
+    color: var(--background);
+    font: inherit;
+    font-size: var(--text-13);
+    font-weight: 600;
+    font-variant-numeric: tabular-nums;
+  }
+  .today-number::before {
+    content: "";
+    position: absolute;
+    inset: -0.5rem;
   }
   /* The period is also the way to jump (UX polish 4): a quiet button that opens "Go to date" (`g d`). */
   .month {

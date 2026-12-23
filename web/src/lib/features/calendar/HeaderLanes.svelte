@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { carried } from "./hold-scroll";
   import { selecting, type Commands } from "../../commands";
   import { dateOfEpochDay, formatDay, formatTime } from "../../core/time";
   import { coverStyle } from "../../model/cover";
@@ -192,6 +193,7 @@
       style={coverStyle(look.cover)}
     >
       <button
+        use:carried
         type="button"
         class="open"
         data-task-id={item.task}

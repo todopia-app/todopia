@@ -12,7 +12,9 @@
 </script>
 
 {#if chip}
-  <button type="button" class="chip" data-trial-chip data-tip={chip.tip} onclick={() => commands.run(chip.command)}>{chip.label}</button>
+  <button type="button" class="chip" aria-label={chip.label} data-trial-chip data-tip={chip.tip} onclick={() => commands.run(chip.command)}
+    ><span class="whole">{chip.label}</span><span class="days">{chip.days}</span></button
+  >
 {/if}
 
 <style>
@@ -40,6 +42,21 @@
   .chip[data-tip]::before {
     content: "✦" / "";
     font-size: 0.6875rem;
+  }
+  .days {
+    display: none;
+  }
+  /* A phone's bar holds the calendar's controls too. */
+  @media (max-width: 767px) {
+    .chip {
+      padding: 0 0.5rem;
+    }
+    .whole {
+      display: none;
+    }
+    .days {
+      display: inline;
+    }
   }
   @media (hover: hover) and (pointer: fine) {
     .chip:hover {

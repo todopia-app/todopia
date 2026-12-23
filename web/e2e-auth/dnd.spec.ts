@@ -15,6 +15,7 @@ import {
   pointIn,
   scroller,
   sidebar,
+  showLists,
   signedInPage,
   startDrag,
   taskRow,
@@ -374,6 +375,7 @@ async function touchContext(browser: import("@playwright/test").Browser) {
   await page.goto("/app/");
   await expect(page.locator("[data-testid=shell]")).toBeVisible();
   await expect(sidebar(page).getByRole("status")).toHaveCount(0);
+  await showLists(page);
   expect(await page.evaluate(() => matchMedia("(pointer: coarse)").matches)).toBe(true);
   const cdp = await context.newCDPSession(page);
   return { page, cdp, context, desktop };

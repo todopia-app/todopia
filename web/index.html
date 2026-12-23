@@ -795,73 +795,24 @@
         <h2>A planner you actually want to open</h2>
         <p class="lead">16 themes with custom fonts, sounds, and a 3D mascot.</p>
 
+        <!-- Each theme's mascot as a picture (`scripts/theme-stills.mjs`, ~42 KB for all); the live one takes its place (`theme-mascots.ts`). -->
         <ul class="theme-grid" aria-label="Themes: preview a theme">
-          <li>
-            <a class="theme-tile" href="/app/demo#theme=blossom" aria-label="Try Sakura in the demo">
-              <span class="loop">
-                <video muted loop playsinline preload="none" disablepictureinpicture width="960" height="720" data-poster="/landing/theme-blossom.webp" data-loop aria-hidden="true">
-                  <source src="/landing/theme-blossom.mp4" type="video/mp4" />
-                </video>
-                <img src="/landing/theme-blossom.webp" alt="" width="960" height="720" loading="lazy" decoding="async" />
-              </span>
-              <span class="theme-tile-foot"><span class="theme-name">Sakura</span><span>Petals</span></span>
-            </a>
-          </li>
-          <li>
-            <a class="theme-tile" href="/app/demo#theme=paper" aria-label="Try Paper in the demo">
-              <span class="loop">
-                <video muted loop playsinline preload="none" disablepictureinpicture width="960" height="720" data-poster="/landing/theme-paper.webp" data-loop aria-hidden="true">
-                  <source src="/landing/theme-paper.mp4" type="video/mp4" />
-                </video>
-                <img src="/landing/theme-paper.webp" alt="" width="960" height="720" loading="lazy" decoding="async" />
-              </span>
-              <span class="theme-tile-foot"><span class="theme-name">Paper</span><span>Editorial</span></span>
-            </a>
-          </li>
-          <li>
-            <a class="theme-tile" href="/app/demo#theme=midnight" aria-label="Try Midnight in the demo">
-              <span class="loop">
-                <video muted loop playsinline preload="none" disablepictureinpicture width="960" height="720" data-poster="/landing/theme-midnight.webp" data-loop aria-hidden="true">
-                  <source src="/landing/theme-midnight.mp4" type="video/mp4" />
-                </video>
-                <img src="/landing/theme-midnight.webp" alt="" width="960" height="720" loading="lazy" decoding="async" />
-              </span>
-              <span class="theme-tile-foot"><span class="theme-name">Midnight</span><span>Calm dark</span></span>
-            </a>
-          </li>
-          <li>
-            <a class="theme-tile" href="/app/demo#theme=forest" aria-label="Try Forest in the demo">
-              <span class="loop">
-                <video muted loop playsinline preload="none" disablepictureinpicture width="960" height="720" data-poster="/landing/theme-forest.webp" data-loop aria-hidden="true">
-                  <source src="/landing/theme-forest.mp4" type="video/mp4" />
-                </video>
-                <img src="/landing/theme-forest.webp" alt="" width="960" height="720" loading="lazy" decoding="async" />
-              </span>
-              <span class="theme-tile-foot"><span class="theme-name">Forest</span><span>Deep green</span></span>
-            </a>
-          </li>
-          <li>
-            <a class="theme-tile" href="/app/demo#theme=halloween" aria-label="Try Halloween in the demo">
-              <span class="loop">
-                <video muted loop playsinline preload="none" disablepictureinpicture width="960" height="720" data-poster="/landing/theme-halloween.webp" data-loop aria-hidden="true">
-                  <source src="/landing/theme-halloween.mp4" type="video/mp4" />
-                </video>
-                <img src="/landing/theme-halloween.webp" alt="" width="960" height="720" loading="lazy" decoding="async" />
-              </span>
-              <span class="theme-tile-foot"><span class="theme-name">Halloween</span><span>Playful</span></span>
-            </a>
-          </li>
-          <li>
-            <a class="theme-tile" href="/app/demo#theme=christmas" aria-label="Try Christmas in the demo">
-              <span class="loop">
-                <video muted loop playsinline preload="none" disablepictureinpicture width="960" height="720" data-poster="/landing/theme-christmas.webp" data-loop aria-hidden="true">
-                  <source src="/landing/theme-christmas.mp4" type="video/mp4" />
-                </video>
-                <img src="/landing/theme-christmas.webp" alt="" width="960" height="720" loading="lazy" decoding="async" />
-              </span>
-              <span class="theme-tile-foot"><span class="theme-name">Christmas</span><span>Festive</span></span>
-            </a>
-          </li>
+          <li><a class="theme-tile" href="/app/demo#theme=dark" aria-label="Try Dark in the demo"><img src="/src/lib/widgets/theme-stills/dark.webp?no-inline" alt="" width="108" height="108" loading="lazy" decoding="async" />Dark</a></li>
+          <li><a class="theme-tile" href="/app/demo#theme=light" aria-label="Try Light in the demo"><img src="/src/lib/widgets/theme-stills/light.webp?no-inline" alt="" width="108" height="108" loading="lazy" decoding="async" />Light</a></li>
+          <li><a class="theme-tile" href="/app/demo#theme=paper" aria-label="Try Paper in the demo"><img src="/src/lib/widgets/theme-stills/paper.webp?no-inline" alt="" width="108" height="108" loading="lazy" decoding="async" />Paper</a></li>
+          <li><a class="theme-tile" href="/app/demo#theme=blossom" aria-label="Try Sakura in the demo"><img src="/src/lib/widgets/theme-stills/blossom.webp?no-inline" alt="" width="108" height="108" loading="lazy" decoding="async" />Sakura</a></li>
+          <li><a class="theme-tile" href="/app/demo#theme=christmas" aria-label="Try Christmas in the demo"><img src="/src/lib/widgets/theme-stills/christmas.webp?no-inline" alt="" width="108" height="108" loading="lazy" decoding="async" />Christmas</a></li>
+          <li><a class="theme-tile" href="/app/demo#theme=lavender" aria-label="Try Lavender in the demo"><img src="/src/lib/widgets/theme-stills/lavender.webp?no-inline" alt="" width="108" height="108" loading="lazy" decoding="async" />Lavender</a></li>
+          <li><a class="theme-tile" href="/app/demo#theme=nordic" aria-label="Try Nordic in the demo"><img src="/src/lib/widgets/theme-stills/nordic.webp?no-inline" alt="" width="108" height="108" loading="lazy" decoding="async" />Nordic</a></li>
+          <li><a class="theme-tile" href="/app/demo#theme=ann" aria-label="Try Ann in the demo"><img src="/src/lib/widgets/theme-stills/ann.webp?no-inline" alt="" width="108" height="108" loading="lazy" decoding="async" />Ann</a></li>
+          <li><a class="theme-tile" href="/app/demo#theme=espresso" aria-label="Try Espresso in the demo"><img src="/src/lib/widgets/theme-stills/espresso.webp?no-inline" alt="" width="108" height="108" loading="lazy" decoding="async" />Espresso</a></li>
+          <li><a class="theme-tile" href="/app/demo#theme=mint" aria-label="Try Mint in the demo"><img src="/src/lib/widgets/theme-stills/mint.webp?no-inline" alt="" width="108" height="108" loading="lazy" decoding="async" />Mint</a></li>
+          <li><a class="theme-tile" href="/app/demo#theme=olive" aria-label="Try Olive in the demo"><img src="/src/lib/widgets/theme-stills/olive.webp?no-inline" alt="" width="108" height="108" loading="lazy" decoding="async" />Olive</a></li>
+          <li><a class="theme-tile" href="/app/demo#theme=halloween" aria-label="Try Halloween in the demo"><img src="/src/lib/widgets/theme-stills/halloween.webp?no-inline" alt="" width="108" height="108" loading="lazy" decoding="async" />Halloween</a></li>
+          <li><a class="theme-tile" href="/app/demo#theme=forest" aria-label="Try Forest in the demo"><img src="/src/lib/widgets/theme-stills/forest.webp?no-inline" alt="" width="108" height="108" loading="lazy" decoding="async" />Forest</a></li>
+          <li><a class="theme-tile" href="/app/demo#theme=oled" aria-label="Try OLED in the demo"><img src="/src/lib/widgets/theme-stills/oled.webp?no-inline" alt="" width="108" height="108" loading="lazy" decoding="async" />OLED</a></li>
+          <li><a class="theme-tile" href="/app/demo#theme=neon" aria-label="Try Neon in the demo"><img src="/src/lib/widgets/theme-stills/neon.webp?no-inline" alt="" width="108" height="108" loading="lazy" decoding="async" />Neon</a></li>
+          <li><a class="theme-tile" href="/app/demo#theme=midnight" aria-label="Try Midnight in the demo"><img src="/src/lib/widgets/theme-stills/midnight.webp?no-inline" alt="" width="108" height="108" loading="lazy" decoding="async" />Midnight</a></li>
         </ul>
       </section>
 
@@ -1177,7 +1128,6 @@
       </div>
     </footer>
     <script type="module" src="/src/landing/swatches.ts"></script>
-    <script type="module" src="/src/landing/loops.ts"></script>
     <script type="module" src="/src/landing/mascot.ts"></script>
     <script type="module" src="/src/landing/theme-mascots.ts"></script>
     <script type="module" src="/src/landing/stats.ts"></script>

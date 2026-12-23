@@ -56,6 +56,39 @@ test.describe("billing on", () => {
     await page.context().close();
   });
 
+  // 2026-12-23: the chip made the bar 60–80 px wider than a phone, and the whole page with it: on Android the tour's Next, the
+  // prices and the checkout ran off the screen.
+  test("on a phone a trial's bar, tour and plans fit the screen", async ({ browser }) => {
+    const a = stack.account();
+    stack.setAccess(a.email, new Date(Date.now() + 14 * DAY - 3_600_000)); // two digits: the widest chip
+    const desktop = await stack.open(browser, a);
+    const context = await browser.newContext({ baseURL: BILLING_ORIGIN, isMobile: true, hasTouch: true, viewport: { width: 375, height: 667 } });
+    await context.addCookies(await desktop.context().cookies());
+    const page = await context.newPage();
+    for (const width of [360, 375, 430]) {
+      await page.setViewportSize({ width, height: 667 });
+      await page.goto("/app/");
+      const chip = page.getByRole("button", { name: "Keep Pro · 14d" });
+      await expect(chip).toBeVisible();
+      const fits = () => page.evaluate(() => document.documentElement.scrollWidth <= screen.width && window.innerWidth <= screen.width);
+      expect(await page.evaluate(() => screen.width)).toBe(width);
+      expect(await fits(), `the page at ${width} px`).toBe(true);
+      const menu = (await page.getByRole("button", { name: "Account menu" }).boundingBox())!;
+      expect(menu.x + menu.width).toBeLessThanOrEqual(width);
+      const view = (await page.getByRole("button", { name: /^Calendar view/ }).boundingBox())!;
+      expect((await chip.boundingBox())!.x, `the chip clear of the calendar's controls at ${width} px`).toBeGreaterThanOrEqual(view.x + view.width);
+      await chip.tap();
+      const buy = page.getByRole("button", { name: "Get Lifetime — $49" });
+      await expect(buy).toBeVisible();
+      const box = (await buy.boundingBox())!;
+      expect(box.x).toBeGreaterThanOrEqual(0);
+      expect(box.x + box.width).toBeLessThanOrEqual(width);
+      expect(await fits(), `the plans at ${width} px`).toBe(true);
+    }
+    await context.close();
+    await desktop.context().close();
+  });
+
   test("expired account reads, opens a task read-only, exports JSON", async ({ browser }) => {
     const a = stack.account();
     // The trial ends a few seconds from now, while the tab is open: the access signal's timer pauses editing at that

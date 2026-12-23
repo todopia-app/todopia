@@ -254,6 +254,19 @@
     text-shadow: 0 1px 2px rgb(0 0 0 / 0.5);
     white-space: nowrap;
   }
+  /* A phone's screen: the credit is a line of its own under the chips, whole (Unsplash asks for the name and the site). */
+  @media (max-width: 47.9375rem) {
+    .controls.full .acts {
+      bottom: 2.125rem;
+      left: var(--pad);
+    }
+    .controls.full .credit {
+      right: auto;
+      left: var(--pad);
+      max-width: calc(100% - 2 * var(--pad));
+      font-size: var(--text-12);
+    }
+  }
   .moving .credit {
     display: none;
   }
