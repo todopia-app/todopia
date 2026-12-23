@@ -269,6 +269,29 @@ func TestRefundedNegativeRevenue(t *testing.T) {
 	}
 }
 
+// A payment and a refund arrive in Paddle's webhook, whose User-Agent ("Paddle") Umami's bot check drops with a 200:
+// they never carry the request's visitor (the owner's two purchases of 2026-12-05 are missing in Umami).
+func TestPaymentsAreNotTheWebhooksVisitor(t *testing.T) {
+	e := setup(t)
+	id, _ := e.user(t, "direct", "")
+	ctx := funnel.WithVisitor(e.ctx, funnel.Visitor{IP: "203.0.113.9", UserAgent: "Paddle"})
+	if err := e.rec.Paid(ctx, id, 4900, "USD", "lifetime"); err != nil {
+		t.Fatal(err)
+	}
+	if err := e.rec.Refunded(ctx, id, 4900, "USD", "lifetime"); err != nil {
+		t.Fatal(err)
+	}
+	ev := e.events(t)
+	if len(ev) != 2 {
+		t.Fatalf("events = %+v", ev)
+	}
+	for _, s := range ev {
+		if s.UA != umami.ServerUserAgent || s.IP != "" {
+			t.Errorf("%s sent as User-Agent %q, address %q; want the server's own", s.Name, s.UA, s.IP)
+		}
+	}
+}
+
 func TestUnknownUserIsLoggedNotError(t *testing.T) {
 	e := setup(t)
 	if err := e.rec.Paid(e.ctx, uuid.New(), 4900, "USD", "lifetime"); err != nil {

@@ -100,9 +100,11 @@ func (r *Recorder) Checkout(ctx context.Context, userID uuid.UUID, product strin
 	return nil
 }
 
-// Paid records a completed payment of amountMinor (minor units of currency) for product.
+// Paid records a completed payment of amountMinor (minor units of currency) for product. Like Refunded it never carries
+// the request's visitor: the request is Paddle's webhook, not the buyer's browser, and Umami's bot check drops an event
+// with Paddle's User-Agent while answering 200.
 func (r *Recorder) Paid(ctx context.Context, userID uuid.UUID, amountMinor int64, currency, product string) error {
-	r.goal(ctx, r.db, userID, GoalPaid, revenue(amountMinor, currency, product))
+	r.goal(WithVisitor(ctx, Visitor{}), r.db, userID, GoalPaid, revenue(amountMinor, currency, product))
 	return nil
 }
 
@@ -111,7 +113,7 @@ func (r *Recorder) Refunded(ctx context.Context, userID uuid.UUID, amountMinor i
 	if amountMinor > 0 {
 		amountMinor = -amountMinor
 	}
-	r.goal(ctx, r.db, userID, GoalRefund, revenue(amountMinor, currency, product))
+	r.goal(WithVisitor(ctx, Visitor{}), r.db, userID, GoalRefund, revenue(amountMinor, currency, product))
 	return nil
 }
 

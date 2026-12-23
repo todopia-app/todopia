@@ -30,7 +30,8 @@
     a refund), `currency` and `product`;
   - its URL is `/app` with the account's stored UTM tags, so Umami's UTM reports see it;
   - it carries the request's `Visitor` (IP, User-Agent) when the context has one, so the event joins that browser's
-    Umami session.
+    Umami session; `paid` and `refund` never do: their request is Paddle's webhook, whose User-Agent (`Paddle`) Umami's
+    bot check drops with a 200.
 - **Invariants:**
   - Every method returns nil and logs its failures (the webhook, sign-up and push never fail on analytics), except
     `Hook`, which returns only database errors (a failed update must roll the push back).
