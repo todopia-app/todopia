@@ -14,7 +14,7 @@ import { renderAi } from "./ai.mjs";
 import { GUIDES } from "./guides.mjs";
 import { LOGOS } from "./logos.mjs";
 import { appIcon, lineIcon } from "./app-icons.mjs";
-import { renderGuide } from "./render-guide.mjs";
+import { CITE, inline, renderGuide } from "./render-guide.mjs";
 import { demoWindow } from "./window.mjs";
 
 const SITE = "https://todopia.app";
@@ -133,8 +133,10 @@ export const ALL_SOURCES = '<a href="#sources">All sources</a>';
 
 /** "sunsama.com/pricing", "ticktick.com/about/upgrade and the App Store": the pages prices were read on, linked in plain sight. */
 export function readAt(/** @type {import("./pages.mjs").Source[]} */ list) {
-  const links = list.map(({ url }) => {
-    const text = url.startsWith("https://apps.apple.com/") ? "the App Store" : url.startsWith("https://play.google.com/") ? "Google Play" : url.replace(/^https:\/\/(?:www\.)?/, "");
+  const stores = list.filter((s) => s.url.startsWith("https://apps.apple.com/")).length;
+  const links = list.map(({ url, label }) => {
+    // Several listings of one app (a Mac's, an iPad's) are told apart by their labels.
+    const text = stores > 1 && url.startsWith("https://apps.apple.com/") ? label : url.startsWith("https://apps.apple.com/") ? "the App Store" : url.startsWith("https://play.google.com/") ? "Google Play" : url.replace(/^https:\/\/(?:www\.)?/, "");
     return `<a href="${esc(url)}" rel="nofollow noopener">${esc(text)}</a>`;
   });
   return links.length < 2 ? links.join("") : `${links.slice(0, -1).join(", ")} and ${links.at(-1)}`;
@@ -146,8 +148,31 @@ function pricePages(/** @type {Competitor} */ c) {
   return ids.map((id) => source(c, id)).filter((s, i) => i === 0 || /^https:\/\/(?:apps\.apple|play\.google)\.com\//.test(s.url));
 }
 
-/** "$60 a year", or "Free" alone. */
-const perYear = (/** @type {import("./pages.mjs").Price} */ p) => `${esc(p.yearly)}${p.monthly ? " <span>a year</span>" : ""}`;
+/** "$60 a year", "$49.99 once" for an app that is bought, or "Free" alone. */
+const perYear = (/** @type {import("./pages.mjs").Price} */ p) => `${esc(p.yearly)}${p.once ? " <span>once</span>" : p.monthly ? " <span>a year</span>" : ""}`;
+
+/** The source ids a text cites (`{a,b}`), in its order. */
+const cited = (/** @type {string} */ text) => [...text.matchAll(CITE)].flatMap((m) => m[1].split(","));
+
+/** What only this page can say, a short text under each question, and for an app we import from the way in. */
+function detailSection(/** @type {import("./pages.mjs").Detail} */ d, /** @type {string} */ eyebrow, /** @type {Map<string, number>} */ srcNo) {
+  const way = d.import
+    ? `
+        ${d.import.stat ? `<p class="stat">${esc(d.import.stat)}</p>\n        ` : ""}<div class="actions">
+          <a class="button" href="/app/signup">${esc(d.import.button)}</a>
+        </div>
+        <p class="note">Changed your mind? One click undoes the import.</p>`
+    : "";
+  return `
+      <section id="detail">
+        <p class="eyebrow">${esc(eyebrow)}</p>
+        <h2>${esc(d.title)}</h2>
+        <div class="detail">
+${d.parts.map((p) => `          <h3>${esc(p.title)}</h3>\n          <p>${inline(p.text, srcNo)}</p>`).join("\n")}
+        </div>${way}
+      </section>
+`;
+}
 
 /** What is happening to their app, as its own maker says it: three facts, each with its sources, and how to bring the tasks. */
 function newsSection(/** @type {Competitor} */ c, /** @type {Map<string, number>} */ srcNo) {
@@ -279,13 +304,15 @@ ${cards}
 `;
 }
 
-/** The sources a page cites, numbered by first use: the news, the table's rows, then the prices. */
+/** The sources a page cites, numbered by first use, in the order of its sections. */
 function sourceNumbers(/** @type {Competitor} */ c) {
   /** @type {Map<string, number>} */
   const srcNo = new Map();
   const add = (/** @type {string[] | undefined} */ ids) => ids?.forEach((id) => srcNo.has(id) || srcNo.set(id, srcNo.size + 1));
+  add(cited(c.lead));
   for (const p of c.news?.points ?? []) add(p.src);
   for (const r of c.rows) add(r.them.src);
+  for (const p of [...c.detail.parts, ...c.better]) add(cited(p.text));
   for (const p of c.price) add(p.src);
   return srcNo;
 }
@@ -328,16 +355,18 @@ export function pairSource(/** @type {HeadToHead} */ h, /** @type {Competitor[]}
   return s.label.includes(c.name) ? s : { ...s, label: `${c.name}: ${s.label}` };
 }
 
-/** The sources a head-to-head cites, numbered by first use on the page: the verdict, the table, then the prices. */
+/** The sources a head-to-head cites, numbered by first use, in the order of its sections. */
 export function pairSourceNumbers(/** @type {HeadToHead} */ h, /** @type {Competitor[]} */ all) {
   /** @type {Map<string, number>} */
   const srcNo = new Map();
   const add = (/** @type {string[] | undefined} */ ids) => ids?.forEach((id) => srcNo.has(id) || srcNo.set(id, srcNo.size + 1));
+  add(cited(h.lead));
   for (const r of [...h.pick.a, ...h.pick.b]) add(r.src);
   for (const r of pairRows(h, all)) {
     add(r.a.src);
     add(r.b.src);
   }
+  for (const p of h.detail.parts) add(cited(p.text));
   for (const c of [competitor(all, h.a), competitor(all, h.b)]) for (const p of c.price) add(p.src.map((id) => `${c.slug}.${id}`));
   return srcNo;
 }
@@ -374,9 +403,9 @@ ${reasons.map((r) => `              <li>${esc(r.text)}${refs(r.src)}</li>`).join
             ${c.price
               .map(
                 (p) => `<div class="price-plan">
-              <p class="price-big">${esc(p.yearly)} <span>a year</span></p>
-              <p class="price-alt">${esc(p.monthly)}${refs(p.src.map((id) => `${c.slug}.${id}`))}</p>
-              ${p.note ? `<p class="price-alt">${esc(p.note)}</p>` : ""}
+              <p class="price-big">${perYear(p)}</p>
+              <p class="price-alt">${esc(p.monthly || p.note || "")}${refs(p.src.map((id) => `${c.slug}.${id}`))}</p>
+              ${p.note && p.monthly ? `<p class="price-alt">${esc(p.note)}</p>` : ""}
             </div>`,
               )
               .join("\n            ")}
@@ -386,7 +415,7 @@ ${reasons.map((r) => `              <li>${esc(r.text)}${refs(r.src)}</li>`).join
       <section class="hero">
         <p class="eyebrow">Comparison</p>
         <h1>${esc(h.h1[0])} <br /><span class="hero-quiet">${esc(h.h1[1])}</span></h1>
-        <p class="lead hero-lead">${esc(h.lead)}</p>
+        <p class="lead hero-lead">${inline(h.lead, srcNo)}</p>
         <p class="promise">Read on ${esc(read)}. <a href="#sources">Sources</a></p>
       </section>
 
@@ -419,7 +448,7 @@ ${rows}
         </div>
         <p class="note">From both apps' own pages, prices from ${readAt([...pricePages(a), ...pricePages(b)])}, read on ${esc(read)}. ${ALL_SOURCES}</p>
       </section>
-
+${detailSection(h.detail, "Day to day", srcNo)}
       <section id="price">
         <p class="eyebrow">Price</p>
         <h2>${esc(h.priceTitle)}</h2>
@@ -464,26 +493,12 @@ export function renderCompare(/** @type {Competitor} */ c, /** @type {import("./
             </tr>`;
     })
     .join("\n");
-  const imp = c.import
-    ? `
-      <section id="import">
-        <p class="eyebrow">Import</p>
-        <h2>${esc(c.import.title)}</h2>
-        <p class="lead">${esc(c.import.lead)}</p>
-        <p class="stat">${esc(t.importStat)}</p>
-        <div class="actions">
-          <a class="button" href="/app/signup">Import from ${esc(c.name)}</a>
-        </div>
-        <p class="note">Changed your mind? One click undoes the import.</p>
-      </section>
-`
-    : "";
   return `${head({ title: c.title, description: c.description, path: `/vs/${c.slug}`, demo: true })}
     <main class="compare">
       <section class="hero">
         <p class="eyebrow">todopia vs ${esc(c.name)}</p>
         <h1><span class="hero-quiet">${esc(c.h1[0])}</span> <br />${esc(c.h1[1])}</h1>
-        <p class="lead hero-lead">${esc(c.lead)}</p>
+        <p class="lead hero-lead">${inline(c.lead, srcNo)}</p>
         ${actions(t)}
         <p class="promise">Free for 14 days, no card.</p>
         ${demoWindow(c.scenes)}
@@ -508,13 +523,12 @@ ${rows}
         </div>
         <p class="note">${esc(c.name)}'s column is from its own pages, its prices from ${readAt(pricePages(c))}, read on ${esc(longDate(c.checked))}. ${ALL_SOURCES}</p>
       </section>
-
-${imp}${openSection(t)}
+${detailSection(c.detail, "Switching", srcNo)}${openSection(t)}
       <section id="fair">
         <p class="eyebrow">Fair is fair</p>
         <h2>When ${esc(c.name)} is the better pick</h2>
         <ul class="facts">
-${c.better.map((b) => `          <li>\n            <h3>${esc(b.title)}</h3>\n            <p>${esc(b.text)}</p>\n          </li>`).join("\n")}
+${c.better.map((b) => `          <li>\n            <h3>${esc(b.title)}</h3>\n            <p>${inline(b.text, srcNo)}</p>\n          </li>`).join("\n")}
         </ul>
       </section>
 ${priceSection(c, t, srcNo)}
@@ -583,6 +597,14 @@ ${cells.join("\n")}
         ${demoWindow(x.scenes)}
       </section>
 
+      <section id="which">
+        <p class="eyebrow">The short answer</p>
+        <h2>Which one fits you</h2>
+        <ul class="facts">
+${x.picks.map((p) => `          <li>\n            <h3>${esc(p.title)}</h3>\n            <p>${inline(p.text, new Map())}</p>\n          </li>`).join("\n")}
+        </ul>
+      </section>
+
       <section id="compare">
         <ul class="alt-cards">
 ${cards}
@@ -591,7 +613,7 @@ ${cards}
 
       <section id="side-by-side">
         <p class="eyebrow">At a glance</p>
-        <h2>Eight planners, side by side</h2>
+        <h2>Nine planners, side by side</h2>
         <div class="versus-wrap">
           <table class="versus wide">
             <thead>

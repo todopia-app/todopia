@@ -39,12 +39,13 @@ const picture = (/** @type {string} */ src, /** @type {number} */ size) =>
   `<img class="app-icon" src="${src}" alt="" width="${size}" height="${size}" loading="lazy" decoding="async" />`;
 
 /** An app's icon, `size` px on the page; its name always stands beside it as text. */
-export function appIcon(/** @type {{slug: string, name: string}} */ app, size = 40) {
+export function appIcon(/** @type {{slug: string, name: string, icon?: string}} */ app, size = 40) {
+  const key = app.icon ?? app.slug;
   if (app.slug === "todopia") return picture("/logo.webp", size);
-  if (ICON_SOURCES[app.slug]) return picture(`/landing/apps/${app.slug}.webp`, size);
-  const mark = MARKS[app.slug];
+  if (ICON_SOURCES[key]) return picture(`/landing/apps/${key}.webp`, size);
+  const mark = MARKS[key];
   if (!mark) return `<span class="app-icon letter" aria-hidden="true">${app.name[0]}</span>`;
-  return `<span class="app-icon${mark.full ? " full" : ""}" aria-hidden="true">${SVG[app.slug]}</span>`;
+  return `<span class="app-icon${mark.full ? " full" : ""}" aria-hidden="true">${SVG[key]}</span>`;
 }
 
 const GLYPHS = {

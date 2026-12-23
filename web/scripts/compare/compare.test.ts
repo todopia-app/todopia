@@ -6,7 +6,7 @@ import { ICON_SOURCES } from "./app-icons.mjs";
 import { GUIDES } from "./guides.mjs";
 import * as data from "./pages.mjs";
 import { catalog } from "../../src/lib/assistants/catalog";
-import { guideSourceNumbers } from "./render-guide.mjs";
+import { CITE, guideSourceNumbers } from "./render-guide.mjs";
 import { esc, longDate, pairRows, pairSource, pairSourceNumbers, renderAll } from "./render.mjs";
 import { demoWindow } from "./window.mjs";
 
@@ -19,6 +19,8 @@ const pages = renderAll(data);
 const AI = "ai/index.html";
 const comparePages = pages.filter(([p]) => p !== AI);
 const dollars = (s: string) => Number(/\$([\d.]+)/.exec(s)?.[1]);
+const amounts = (s: string) => (s.match(/\$\d+(?:\.\d+)?/g) ?? []).map((m) => Number(m.slice(1)));
+const citedIn = (s: string) => [...s.matchAll(CITE)].flatMap((m) => (m[1] ?? "").split(","));
 
 describe("the generated pages", () => {
   it.each(pages.map(([path]) => path))("%s is committed exactly as scripts/compare/generate.mjs writes it", (path) => {
@@ -37,6 +39,27 @@ describe("the generated pages", () => {
   it.each(comparePages)("%s: one module script, a title about alternatives (a guide's starts with its query, below)", (path, html) => {
     expect(html.match(/<script\b[^>]*>/g)).toEqual(['<script type="module" src="/src/landing/compare.ts">']);
     if (!path.startsWith("guides/")) expect(html).toMatch(/<title>[^<]*alternative[^<]*<\/title>/i);
+  });
+
+  it.each(comparePages)("%s: a title and a description short enough for a result, and none of the facts' own markup in the text", (_path, html) => {
+    expect(/<title>([^<]*)<\/title>/.exec(html)?.[1]?.length).toBeLessThan(60);
+    expect(/<meta name="description" content="([^"]*)"/.exec(html)?.[1]?.length).toBeLessThanOrEqual(165);
+    expect(html.slice(html.indexOf("<main"), html.indexOf("</main>"))).not.toMatch(/\{[a-z]|\]\(/);
+  });
+
+  it("no paragraph of the readable part is on two comparisons", () => {
+    const seen = new Map<string, string>();
+    for (const p of [...COMPETITORS, ...HEAD_TO_HEAD]) {
+      for (const text of [p.lead, ...p.detail.parts.map((x) => x.text)]) {
+        expect(seen.get(text), text.slice(0, 60)).toBeUndefined();
+        seen.set(text, p.slug);
+      }
+    }
+  });
+
+  it("a comparison links only to pages that exist", () => {
+    for (const [path, html] of comparePages)
+      for (const m of html.matchAll(/href="(\/(?:vs|guides|alternatives|ai)[^"#]*)/g)) expect(pages.some(([p]) => p === `${(m[1] ?? "").slice(1)}/index.html`), `${path} → ${m[1]}`).toBe(true);
   });
 
   it.each(pages)("%s: links into the app carry no UTM tag (stats.ts adds the visit's own touch)", (_path, html) => {
@@ -184,6 +207,7 @@ describe.each(COMPETITORS.map((c) => [c.name, c] as const))("%s's facts", (_name
       expect(src.length > 0 || !!r.them.unsourced, `${c.slug} "${r.label}" cites nothing`).toBe(true);
       for (const id of src) cited.add(id);
     }
+    for (const id of citedIn([c.lead, ...c.detail.parts.map((p) => p.text), ...c.better.map((b) => b.text)].join(" "))) cited.add(id);
     for (const p of [...c.price, ...(c.news?.points ?? [])]) {
       expect(p.src.length).toBeGreaterThan(0);
       for (const id of p.src) cited.add(id);
@@ -197,12 +221,13 @@ describe.each(COMPETITORS.map((c) => [c.name, c] as const))("%s's facts", (_name
     const [card] = c.price;
     expect(card).toBeDefined();
     expect(row?.them.text).toContain(card?.yearly);
-    if (card?.yearly === "Free") expect(card.monthly).toBe("");
+    if (card?.yearly === "Free" || card?.once) expect(card.monthly).toBe("");
     else expect(row?.them.text).toContain(/\$[\d.]+/.exec(card?.monthly ?? "")?.[0]);
   });
 
   it("the price headline is true arithmetic against todopia's yearly price (a free app's says it is free)", () => {
     if (c.price[0]?.yearly === "Free") return expect(c.priceTitle).toMatch(/ is free\b/);
+    if (c.price[0]?.once) return expect(c.priceTitle).toBe("Both are paid once");
     const ours = dollars(TODOPIA.price.yearly);
     const theirs = dollars(c.price[0]?.yearly ?? "");
     const t = c.priceTitle;
@@ -219,6 +244,13 @@ describe.each(COMPETITORS.map((c) => [c.name, c] as const))("%s's facts", (_name
       expect(t).toMatch(/^Less than /);
       expect(ours).toBeLessThan(theirs);
     }
+  });
+
+  it("a price in its text is one its price card or table has, or todopia's", () => {
+    const known = amounts([c.rows.find((r) => r.ours === "price")?.them.text, ...c.price.flatMap((p) => [p.yearly, p.monthly, p.note ?? ""]), TODOPIA.price.yearly, TODOPIA.price.lifetime].join(" "));
+    // Things on a Mac, an iPad and an iPhone; todopia's year three times.
+    const sums = c.price[0]?.once ? [Math.round(amounts(c.rows.find((r) => r.ours === "price")?.them.text ?? "").reduce((a, b) => a + b, 0) * 100) / 100, dollars(TODOPIA.price.yearly) * 3] : [];
+    for (const n of amounts([c.title, c.description, c.lead, c.card, c.line, ...c.end, ...c.detail.parts.map((p) => p.text), ...c.better.map((b) => b.text)].join(" "))) expect([...known, ...sums]).toContain(n);
   });
 
   it("every row names a todopia cell that exists", () => {
@@ -275,12 +307,15 @@ describe.each(HEAD_TO_HEAD.map((h) => [h.slug, h] as const))("the head-to-head %
     for (const r of pairRows(h, COMPETITORS))
       for (const c of [r.a, r.b]) expect((c.src?.length ?? 0) > 0 || !!c.unsourced, `"${r.label}" cites nothing`).toBe(true);
     for (const r of [...h.pick.a, ...h.pick.b]) expect(r.src.length, r.text).toBeGreaterThan(0);
+    for (const p of h.detail.parts) expect(citedIn(p.text).length, p.title).toBeGreaterThan(0);
     const cited = [...pairSourceNumbers(h, COMPETITORS).keys()];
     for (const id of cited) expect(() => pairSource(h, COMPETITORS, id)).not.toThrow();
     expect([...own].filter((id) => !cited.includes(id))).toEqual([]);
   });
 
-  it("the price headline is true arithmetic between the two plans", () => {
+  it("the price headline is true arithmetic between the two plans (with a free app, that it is free)", () => {
+    const free = [a, b].find((c) => c?.price[0]?.yearly === "Free");
+    if (free) return expect(h.priceTitle).toMatch(/^To Do is free\b/);
     const m = /^(\w+) costs about \$(\d+) a year less$/.exec(h.priceTitle);
     expect(m, h.priceTitle).not.toBeNull();
     const yearly = (c: typeof a) => dollars(c?.price[0]?.yearly ?? "");
@@ -380,7 +415,7 @@ describe("todopia's own column", () => {
     const words = ["six", "seven", "eight", "nine", "ten"];
     const index = pages.find(([p]) => p === "alternatives/index.html")?.[1] ?? "";
     expect(/<h2>(\w+) planners, side by side<\/h2>/.exec(index)?.[1]?.toLowerCase()).toBe(words[COMPETITORS.length + 1 - 6]);
-    for (const c of COMPETITORS) expect(INDEX.title).toContain(c.name);
+    expect(INDEX.description.startsWith(`${words[COMPETITORS.length + 1 - 6]?.replace(/^./, (l) => l.toUpperCase())} planners`)).toBe(true);
   });
 
   it("the index's columns are rows of every comparison", () => {

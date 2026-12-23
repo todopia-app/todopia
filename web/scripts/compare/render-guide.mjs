@@ -11,7 +11,7 @@ import { demoWindow } from "./window.mjs";
 /** @typedef {import("./guides.mjs").Paragraph} Paragraph */
 /** @typedef {Map<string, number>} Numbers */
 
-const CITE = /(?<!\{)\{([a-z,]+)\}(?!\})/g;
+export const CITE = /(?<!\{)\{([a-z0-9.,-]+)\}(?!\})/g;
 
 /** Every text of a guide that may cite a source, in the order a reader meets them. */
 function texts(/** @type {Guide} */ g) {

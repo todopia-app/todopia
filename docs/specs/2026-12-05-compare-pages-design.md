@@ -14,18 +14,20 @@ lifted it on 2026-12-12: the landing and these pages are opened to search engine
 
 ## The pages
 
-- `/vs/ticktick`, `/vs/todoist`, `/vs/microsoft-to-do` (2026-12-20), `/vs/sunsama`, `/vs/akiflow`, `/vs/motion`, `/vs/morgen`: one page per competitor.
-- `/alternatives`: the index. It shows a card per comparison, one table (price, lifetime option, open source) for all
-  eight apps, and the open-source section.
+- `/vs/ticktick`, `/vs/todoist`, `/vs/microsoft-to-do` (2026-12-20), `/vs/sunsama`, `/vs/akiflow`, `/vs/motion`, `/vs/morgen`, `/vs/things-3` (2026-12-23): one page per competitor.
+- Head-to-heads of two other apps: `/vs/ticktick-vs-todoist`, `/vs/sunsama-vs-akiflow` and `/vs/todoist-vs-microsoft-to-do` (both 2026-12-23).
+- `/alternatives`: the index. It says in six short answers who should pick which app, shows a card per comparison, one table (price,
+  lifetime option, open source) for every app, and the open-source section.
 
 Each comparison is short and in the landing's style: show, don't tell; the eyebrow over an h2; the landing's tokens
 and type. The sections run in this order:
 
-1. **The hero.** The h1 is "The open-source X alternative", in two tones. One line under it, [Start free trial] and
-   [Lifetime Pro from $49], "Free for 14 days, no card.", then **the live demo** ("The live demo", below).
+1. **The hero.** The h1 is "The open-source X alternative", in two tones. Under it two or three sentences that answer the visit: who should switch,
+   who should stay, and what both cost, with sources ("The audit", below). Then [Start free trial] and [Lifetime Pro from $49], "Free for 14 days, no card.", then **the live demo** ("The live demo", below).
 2. **The side-by-side table.** A row per question, with todopia's answer beside theirs. A mark (✓, ◐, —) is shown, and
    its word is read aloud. Every competitor cell carries numbered source links.
-3. **Import** (TickTick only). "4,577 tasks in 1.5 seconds." and [Import from TickTick]; the demo's second tab shows it.
+3. **Moving from X** (`detail`). Four short texts only this page can have: whether the tasks can be brought, what stays
+   behind, what changes in the day. For TickTick and Todoist it ends in the import's button.
 4. **Open source, "Yours to keep".** Two plain sentences (the code stays yours even if todopia disappears; run it
    yourself for free) and a link to GitHub. No terminal commands: the reader is a buyer (owner 2026-12-23).
 5. **Fair is fair, "When X is the better pick".** Three things the competitor does better. Being honest earns a cold
@@ -111,6 +113,20 @@ the AI answers that quote it.
 
 The slug lives under `/vs/` so the Vite inputs, the dev middleware and both Caddyfiles serve it unchanged. Every page's
 "More comparisons" and the `/alternatives` cards link it. The index's table stays one row per app.
+
+### The audit (2026-12-23)
+
+The pages shared a template and little on them was their own. Every source was read again, and:
+
+- **The first lines answer.** `lead` names who should switch, who should stay and both prices. A price in a page's text is
+  one of its price card or table (`compare.test.ts`).
+- **`detail` is the page's own part**, and no text of it is on two pages (tested). What an import brings is written from the
+  import's code and specs, never from what we wish it did.
+- **`lead`, `detail` and `better` cite inline** (`{id}`), in the guides' notation; so "When X is the better pick" has sources too.
+- **Titles start with what people type** and fit a result (under 60 characters; a description at most 165).
+- **An offer with an end date says its dates** (Morgen's New Year price, to 14 February 2027): take it off after that day.
+- **A new page needs a question people ask**, something true that only it can say, and results that don't answer it yet. Google's
+  spam policies name scaled thin pages, so a page that would only fill the template is not made.
 
 ## Honesty rules
 

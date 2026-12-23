@@ -35,6 +35,39 @@
   }
 }
 
+.compare .hero-lead {
+  max-width: 680px;
+  text-wrap: pretty;
+}
+
+/* What only this page says: text to read under each question, so a column ranged left. */
+.detail {
+  max-width: 680px;
+  margin: 48px auto 0;
+  text-align: left;
+  font-size: 17px;
+  line-height: 1.65;
+}
+
+.detail h3 {
+  font-size: 18px;
+}
+
+.detail p {
+  margin-top: 8px;
+}
+
+.detail p + h3 {
+  margin-top: 32px;
+}
+
+.detail a:not(.ref),
+.compare .facts p a:not(.ref) {
+  color: var(--foreground);
+  text-underline-offset: 4px;
+  text-decoration-color: var(--muted-foreground);
+}
+
 /* The side-by-side table: a row per question, todopia's answer beside theirs. */
 .versus-wrap {
   margin: 56px auto 0;
@@ -488,11 +521,6 @@
   margin-inline: auto;
   font-size: 32px;
   text-align: left;
-}
-
-.guide .hero-lead {
-  max-width: 680px;
-  text-wrap: pretty;
 }
 
 .guide .prose {

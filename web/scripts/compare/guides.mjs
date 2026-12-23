@@ -168,7 +168,7 @@ export const GUIDES = [
       "Planner and to-do apps you can buy once, use for free or host yourself: Things 3, Super Productivity, 2Do and ten more, with prices, platforms and calendars.",
     eyebrow: "Buying guide",
     h1: ["Planner apps", "without a subscription"],
-    lead: "If everything you own is made by Apple, buy Things 3, which is a one-time purchase.{things} If you'd rather pay nothing, start with Super Productivity, which is free, open source and runs on Windows, Mac, Linux and phones.{sp}",
+    lead: "If everything you own is made by Apple, buy Things 3, which is a one-time purchase.{things} If you'd rather pay nothing, start with Super Productivity, which is free, open source and runs on Windows, Mac, Linux and phones.{sp} And if you plan on a calendar, our own todopia puts your tasks on an hourly week for $29 a year, paid once with nothing to renew.",
     sections: [
       {
         id: "compare",
@@ -269,7 +269,7 @@ export const GUIDES = [
                   cells: [
                     `${usd(pass)} for a year, paid once[[, or {{lifetime}} for Lifetime]]`,
                     "Web, on a computer or a phone. Android and iOS apps are on the way",
-                    { mark: "yes", text: "Tasks on an hourly week, beside Google Calendar events (read-only)" },
+                    { mark: "yes", text: "Tasks on an hourly week, beside your Google, iCloud or Outlook events (read-only)" },
                     "Planning the week by dragging tasks onto it",
                   ],
                 },
@@ -337,7 +337,7 @@ export const GUIDES = [
         id: "choose",
         title: "Which one to pick",
         text: [
-          "On Apple devices, Things 3 is the easy recommendation. It has a 15-day trial, and syncing between your devices costs nothing extra.{things} It has no Windows, Android or web version, so it stops being an option the day you need one of those.{things} If you already keep everything in Apple Reminders, GoodTask works with the tasks you have.{goodios}",
+          "On Apple devices, [Things 3](/vs/things-3) is the easy recommendation. It has a 15-day trial, and syncing between your devices costs nothing extra.{things} It has no Windows, Android or web version, so it stops being an option the day you need one of those.{things} If you already keep everything in Apple Reminders, GoodTask works with the tasks you have.{goodios}",
           "If you also use Windows, Linux or Android, look at 2Do and Super Productivity. 2Do is the more traditional to-do list. Super Productivity adds a timer to every task and lets you drag tasks onto a day or week timeline.{sp} It is run by volunteers and keeps your data on your device, so syncing is something you set up yourself.{spprice,sp}",
           "To put tasks on a calendar for free, try Google Calendar before you buy anything. You click an empty slot, choose Task and give it a length.{gcal} That may be all you need. todopia and Ellie make sense once you want proper lists, repeats and a quicker way to move a whole week around.",
           "If you have a server at home, Vikunja is the one to look at when several people share the work.{vikunja} [todopia](/vs/ticktick) can be self-hosted for free too, but it is made for one person.",
