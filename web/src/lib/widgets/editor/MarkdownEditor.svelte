@@ -344,7 +344,7 @@
   .md :global(.ProseMirror) {
     min-height: 1.5rem;
     outline: none;
-    font-size: var(--text-14);
+    font-size: var(--body-size, var(--text-14));
     line-height: 1.55;
     overflow-wrap: anywhere;
     white-space: pre-wrap;
@@ -367,15 +367,15 @@
     letter-spacing: -0.015em;
   }
   .md :global(h1) {
-    font-size: var(--text-18);
+    font-size: calc(var(--body-size, var(--text-14)) * 18 / 14);
     font-weight: 600;
   }
   .md :global(h2) {
-    font-size: var(--text-16);
+    font-size: calc(var(--body-size, var(--text-14)) * 16 / 14);
     font-weight: 600;
   }
   .md :global(h3) {
-    font-size: var(--text-14);
+    font-size: var(--body-size, var(--text-14));
     font-weight: 600;
   }
   /* Folded headings (`folds.ts`): the chevron sits in the gutter at the heading's left, shown on

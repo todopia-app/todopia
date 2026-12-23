@@ -591,7 +591,7 @@
     background: transparent;
     color: var(--foreground);
     font: inherit;
-    font-size: var(--text-13);
+    font-size: var(--body-size, var(--text-13));
     text-align: left;
     text-overflow: ellipsis;
     white-space: nowrap;

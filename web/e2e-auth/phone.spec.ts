@@ -125,6 +125,10 @@ test("on a phone a tap on a task opens the editor full screen, not as a popover"
   expect(box.width).toBeGreaterThanOrEqual(374);
   expect(box.height).toBeGreaterThanOrEqual(811);
   await expect(editor.getByRole("button", { name: "Expand" })).toHaveCount(0);
+  // Its properties (list, goal, tags, priority) stand at the screen's foot, however little the task holds.
+  const list = (await editor.getByRole("button", { name: "List: Inbox" }).boundingBox())!;
+  const priority = (await editor.getByRole("button", { name: "Priority: None" }).boundingBox())!;
+  for (const b of [list, priority]) expect(812 - (b.y + b.height)).toBeLessThan(b.height);
   expect(await hasHorizontalScroll(page)).toBe(false);
 
   await editor.getByRole("button", { name: "Close" }).tap();

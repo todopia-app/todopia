@@ -1168,7 +1168,7 @@
   /* The size of the editor's own text (`MarkdownEditor`): the popover stands by its height, and would jump when it comes. */
   .readonly {
     min-height: 1.5rem;
-    font-size: var(--text-14);
+    font-size: var(--body-size, var(--text-14));
     line-height: 1.55;
     overflow-wrap: anywhere;
     white-space: pre-wrap;
@@ -1180,5 +1180,41 @@
     margin: 0;
     color: var(--pop-red-ink);
     font-size: var(--text-13);
+  }
+  /* On a phone the full editor is a screen (owner 2026-12-23): its text a phone's size, its properties at the screen's foot,
+     under the thumb, whatever the task holds; they stay there over a long one. The numbers under them are the dialog's
+     padding (`--pad`), which the foot crosses. */
+  @media (max-width: 47.9375rem) {
+    .editor.full {
+      /* The notes' and the subtasks' text (`MarkdownEditor`, `SubtaskList`), as "Add subtask" already is. */
+      --body-size: var(--text-16);
+      min-height: calc(100dvh - 2 * var(--pad));
+      gap: var(--space-4);
+    }
+    .full .title,
+    .full .title-view {
+      font-size: 1.375rem;
+      line-height: 1.3;
+    }
+    .full .foot {
+      position: sticky;
+      bottom: calc(-1 * var(--pad));
+      z-index: 1;
+      margin-top: auto;
+      padding-block: 0.375rem max(0.375rem, env(safe-area-inset-bottom, 0px));
+      border-top: 1px solid color-mix(in oklch, var(--border) 70%, transparent);
+      background: var(--card);
+    }
+    .full .foot > .chip {
+      font-size: var(--text-14);
+    }
+    .full .foot :global(svg) {
+      width: 1.125rem;
+      height: 1.125rem;
+    }
+    /* The priority ends the row, apart from where the task belongs. */
+    .full .flag {
+      margin-inline-start: auto;
+    }
   }
 </style>
