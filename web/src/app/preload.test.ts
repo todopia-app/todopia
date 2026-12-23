@@ -16,6 +16,28 @@ describe("preloadWhenIdle", () => {
     expect(load).toHaveBeenCalledOnce();
   });
 
+  it("on a page that is never idle, loads 2 s after start", () => {
+    vi.useFakeTimers();
+    try {
+      // A browser under an endless animation on a slow machine: a callback runs at its deadline, one without never does.
+      const busy = {
+        requestIdleCallback: (cb: () => void, o?: { timeout?: number }) => void (o?.timeout !== undefined && setTimeout(cb, o.timeout)),
+        setTimeout: vi.fn(),
+      };
+      const one = vi.fn(() => Promise.resolve());
+      const another = vi.fn(() => Promise.resolve());
+      preloadWhenIdle(one, busy);
+      preloadAllWhenIdle([another], busy);
+      vi.advanceTimersByTime(1999);
+      expect(one).not.toHaveBeenCalled();
+      vi.advanceTimersByTime(1);
+      expect(one).toHaveBeenCalledOnce();
+      expect(another).toHaveBeenCalledOnce();
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
   it("falls back to a 2 s timeout without it", () => {
     const win = { setTimeout: vi.fn() };
     const load = vi.fn(() => Promise.resolve());

@@ -1,14 +1,18 @@
 /** The parts of `window` the preload uses (a fake in tests). */
 export interface IdleWindow {
-  requestIdleCallback?: (cb: () => void) => unknown;
+  requestIdleCallback?: (cb: () => void, options?: { timeout: number }) => unknown;
   setTimeout: (cb: () => void, ms: number) => unknown;
 }
 
-/** Without `requestIdleCallback` (Safari), the preload waits this long after start. */
-const FALLBACK_MS = 2000;
+/**
+ * The longest a load waits, idle or not, and the whole wait without `requestIdleCallback` (Safari). Without a deadline an
+ * endless animation on a slow machine kept the page from ever being idle, and nothing loaded: the sign-up's pageview
+ * was never sent, and uploads left from the last visit would not start (2026-12-23).
+ */
+const DEADLINE_MS = 2000;
 
 /**
- * Runs `load` (a dynamic `import()` of a lazy chunk) once the page is idle after start, so a later
+ * Runs `load` (a dynamic `import()` of a lazy chunk) once the page is idle after start, or at the deadline, so a later
  * use finds it in the module cache (spec M2c §6.5: the editor chunk). A failed load is ignored: the
  * user of the chunk imports it again, and shows its fallback meanwhile. Every call has its own idle
  * callback and never waits for another load: chaining them (one per idle turn, each after the last
@@ -17,8 +21,8 @@ const FALLBACK_MS = 2000;
  */
 export function preloadWhenIdle(load: () => Promise<unknown>, win: IdleWindow = window): void {
   const run = () => void load().catch(() => {});
-  if (win.requestIdleCallback) win.requestIdleCallback(run);
-  else win.setTimeout(run, FALLBACK_MS);
+  if (win.requestIdleCallback) win.requestIdleCallback(run, { timeout: DEADLINE_MS });
+  else win.setTimeout(run, DEADLINE_MS);
 }
 
 /** The parts of `window` that hear a person, too. */
