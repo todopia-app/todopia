@@ -385,14 +385,16 @@ h3 {
   outline-offset: 3px;
 }
 
-/* "Continue with Google", the hero's one call to action: Google's own mark in the filled button. */
-.button.google {
+/* A brand's own mark in the button: "Continue with Google", the hero's one call to action; "Ask on Discord". */
+.button.google,
+.button.with-mark {
   display: inline-flex;
   align-items: center;
   gap: 10px;
 }
 
-.button.google svg {
+.button.google svg,
+.button.with-mark svg {
   flex: none;
 }
 
@@ -2831,6 +2833,70 @@ section.chapter-left > .lead {
   margin-block-start: 28px;
   color: var(--muted-foreground);
   text-wrap: balance;
+}
+
+/* Missing something?: what was added lately, with the app's quiet box of a done task (`widgets/TaskRow` `.done`,
+   `ui/Checkbox`); the titles keep their full ink, since here they are what is read. */
+.added {
+  width: fit-content;
+  max-width: 100%;
+  margin: 40px auto 0;
+  padding: 20px 28px 22px 24px;
+  border-radius: 24px;
+  background: var(--surface);
+  text-align: left;
+}
+
+.added-label {
+  font-size: 13px;
+  font-weight: 500;
+  letter-spacing: 0;
+  color: var(--muted-foreground);
+}
+
+.added-tasks {
+  margin-top: 14px;
+  padding: 0;
+  list-style: none;
+  display: grid;
+  gap: 12px;
+}
+
+.added-tasks li {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.added-box {
+  flex: none;
+  box-sizing: border-box;
+  width: 18px;
+  height: 18px;
+  padding: 3px;
+  border-radius: 6px;
+  background: color-mix(in oklab, var(--muted-foreground) 24%, var(--background));
+  color: color-mix(in oklab, var(--foreground) 72%, transparent);
+}
+
+.added-box svg {
+  display: block;
+}
+
+.request-actions {
+  margin-top: 36px;
+  gap: 12px 20px;
+}
+
+.request-email {
+  color: var(--muted-foreground);
+  text-decoration: underline;
+  text-decoration-color: var(--line);
+  text-underline-offset: 4px;
+}
+
+.request-email:hover {
+  color: var(--foreground);
 }
 
 /* Trust: the doubts answered in plain facts, then the maker's note in their own hand. */

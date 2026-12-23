@@ -535,6 +535,18 @@ test("the top bar scrolls away at the demo and comes back, slim, once the demo i
   await expect(start).toBeInViewport({ ratio: 1 });
 });
 
+test("someone who misses a feature can ask on Discord or by email, or add it; the footer has Discord too", async ({ page }) => {
+  await page.goto("/");
+  const requests = page.locator("#requests");
+  await expect(requests.getByRole("link", { name: "Ask on Discord" })).toHaveAttribute("href", "https://discord.gg/gdbaCQTXju");
+  await expect(requests.getByRole("link", { name: "email" })).toHaveAttribute("href", /^mailto:hello@todopia\.app\?subject=\S+$/);
+  await expect(requests.getByRole("link", { name: "add it yourself" })).toHaveAttribute(
+    "href",
+    "https://github.com/todopia-app/todopia/blob/main/CONTRIBUTING.md",
+  );
+  await expect(page.locator("footer").getByRole("link", { name: "Discord" })).toHaveAttribute("href", "https://discord.gg/gdbaCQTXju");
+});
+
 test("the switching block leads to both imports, GitHub and the comparisons; the footer keeps self-host, /ai and /alternatives", async ({ page }) => {
   await page.setViewportSize({ width: 1440, height: 900 });
   const errors: string[] = [];
