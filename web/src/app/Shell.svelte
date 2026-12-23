@@ -1368,7 +1368,7 @@
       count={selection.lists ? selection.lists.length : (group?.items.length ?? 0)}
       onlift={(px) => (toastLift = px)} />
   {/if}
-  <ToastHost notices={notices.list} {onaction} ondismiss={notices.dismiss} lift={toastLift || (sheeted ? STRIP_PX : 0)} />
+  <ToastHost notices={notices.list} {onaction} ondismiss={notices.dismiss} lift={toastLift + (sheeted ? STRIP_PX : 0)} />
 </div>
 
 <style>

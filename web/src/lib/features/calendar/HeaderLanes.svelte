@@ -151,7 +151,6 @@
         style:--edge={`var(--pop-${look.hue}-ink)`}
       >
         <button
-          use:carried
           type="button"
           class="open"
           tabindex={-1}
@@ -194,6 +193,7 @@
       style={coverStyle(look.cover)}
     >
       <button
+        use:carried
         type="button"
         class="open"
         data-task-id={item.task}

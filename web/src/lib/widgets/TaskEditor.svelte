@@ -1196,6 +1196,18 @@
       font-size: 1.375rem;
       line-height: 1.3;
     }
+    /* ⋯ and × are the way out: a phone's icons, in full ink. */
+    .full .bar :global(.icon-btn) {
+      opacity: 1;
+    }
+    .full .bar :global(.icon-btn svg) {
+      width: 1.375rem;
+      height: 1.375rem;
+    }
+    .full .chip.when :global(svg) {
+      width: 1.125rem;
+      height: 1.125rem;
+    }
     .full .foot {
       position: sticky;
       bottom: calc(-1 * var(--pad));

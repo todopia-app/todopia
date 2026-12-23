@@ -189,6 +189,9 @@ test("a hold carries the card in the same touch: it moves with the finger, the d
     await touch(cdp, "touchMove", x, y + (60 * i) / 8);
     await sleep(16);
   }
+  // What moves is the card itself: its checkbox keeps its size.
+  const boxOf = (selector: string) => page.evaluate((s) => document.querySelector(s)?.getBoundingClientRect().width, selector);
+  expect(await boxOf(".ribbon .ghost .box")).toBe(await boxOf(`.card:has([data-task-id="${id}"]) .check .check`));
   await touch(cdp, "touchEnd");
   await expect.poll(() => cardState(page, id!)).toEqual({ start: "660", dur: "60", lifted: false });
   expect(await scrollTop(page)).toBe(top);

@@ -273,6 +273,25 @@ describe("calendar gestures: lift (touch)", () => {
     expect(after.defaultPrevented).toBe(false); // the next touch scrolls
   });
 
+  it("the hold carries an all-day bar out of the header into a day's grid: it gets a time", async () => {
+    const h = home();
+    const m = await mount([allDay("a1", h + 1, h + 1)]);
+    const c = center(m.button("a1"));
+    const t = await hold(c.x, c.y);
+    await expect.poll(() => m.lifted("a1")).toBe(true);
+    const moved = new TouchEvent("touchmove", { bubbles: true, cancelable: true });
+    m.button("a1").dispatchEvent(moved);
+    expect(moved.defaultPrevented).toBe(true); // or Safari scrolls and takes the touch
+    const s = m.slot(h + 2, 660);
+    await t.to(c.x, c.y + 6);
+    await t.to(s.x, s.y);
+    t.up();
+    await frames(2);
+    expect(m.engine.calls).toHaveLength(1);
+    expect(scheduleOf(m.engine.tasks.get("a1")!).kind).toBe("timed");
+    expect(m.lifted("a1")).toBe(false);
+  });
+
   it("a lifted bar dragged up above another bar of its day takes the top of its group (header order, ADR 0021)", async () => {
     const h = home();
     const m = await mount([allDay("p", h + 1, h + 1), allDay("q", h + 1, h + 1)]);
