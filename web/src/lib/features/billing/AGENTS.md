@@ -11,11 +11,19 @@ paywall's own flow.
 **Invariants:**
 - Two lazy chunks, never the shell's (`scripts/check-entry.mjs` `billingSources`):
   - `bar.ts` → `assets/billing-bar-[hash].js` (`vite.config.ts` group `billing-bar`: `bar.ts`, `TrialChip`,
-    `ExpiredBanner`, `PaywallHost`, `plan-text.ts`), loaded by `app` once `access.current.billing` is true;
+    `ExpiredBanner`, `PaywallHost`, `LifetimeOffer`, `offer-seen.ts`, `plan-text.ts`), loaded by `app` once `access.current.billing` is true;
   - `index.ts` → `assets/billing-[hash].js` (`Paywall`, `PlanSection`, `Perks`, `subscription.ts`);
     `billing-checkout.ts` → `assets/billing-checkout-[hash].js` (`CheckoutView`), loaded by the paywall's `buy()` beside
     Paddle.js (`Promise.all`; a failed load is the same "Couldn't load the checkout." as Paddle.js's), loaded by `PaywallHost` when the paywall opens
     and by `app/SettingsHost`'s Plan snippet (`app/plan-chunk.ts`).
+- `LifetimeOffer` is the offer after the first success (owner 2026-12-23), mounted by the shell for a running trial only
+  (`offersLifetime`): one card, once per account, when the first task reaches the calendar (watched in `engine.onChange`
+  from the first catch-up; an account that has a scheduled task by then had its moment) or the first import finishes
+  (`billing.offer`, run by the Import section, sets the shell's `due`). It shows at a calm moment (the shell not `blocked`,
+  no dialog, popover or menu in the page, no pointer down) with the server's price and seats, and never without them. See
+  Lifetime runs `billing.open`; both ways out are final, and showing it already spends it.
+- **Unfinished:** `offer-seen.ts` remembers "shown" on this device only (`localStorage`, per account). It must sync
+  before a release (a `user_settings` field, as `onboarding_pending`: proto and schema, the owner's choice).
 - `plan-text.ts` holds every word computed from the access signal: `chipOf` ("Keep Pro · Nd" + `"N days left in your trial"` tooltip, emerald-mint accented throughout the trial, `billing.open`; none for a year pass, Lifetime, billing off or
   an ended trial), `showsBanner` (billing on and `!canEdit`), `heldLine(n)`, `money`, `paidAccess`,
   `accountPlan` (the account menu's row: "Trial · N days left" with Feather's clock, "Year pass" with its award, "Lifetime"

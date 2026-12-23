@@ -409,6 +409,7 @@ export function fakeUi(): FakeUi {
     overlay: vi.fn<UiPorts["overlay"]>(() => overlay),
     showOverlay: vi.fn<UiPorts["showOverlay"]>((o) => void (overlay = o)),
     openPaywall: vi.fn<UiPorts["openPaywall"]>(() => void (overlay = "paywall")),
+    offerLifetime: vi.fn<UiPorts["offerLifetime"]>(),
     selection: vi.fn<UiPorts["selection"]>(() => selected),
     listSelection: vi.fn<UiPorts["listSelection"]>(() => selectedLists),
     selectLists: (ids) => void (selectedLists = ids === null || ids.length === 0 ? null : ids),

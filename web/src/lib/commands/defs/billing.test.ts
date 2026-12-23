@@ -57,6 +57,15 @@ describe("billing commands (billing spec §5.4)", () => {
     expect(f.ctx.ui.navigate).not.toHaveBeenCalled();
   });
 
+  it("billing.offer is a running trial's only, and internal", () => {
+    const trial = setup(fakeAccess({ plan: Plan.TRIAL, billing: true }));
+    expect(trial.cmds.meta("billing.offer").internal).toBe(true);
+    expect(trial.cmds.run("billing.offer")).toBe("ran");
+    expect(trial.ctx.ui.offerLifetime).toHaveBeenCalledTimes(1);
+    for (const access of [{ plan: Plan.LIFETIME, billing: true }, { plan: Plan.YEAR_PASS, billing: true }, { plan: Plan.TRIAL, billing: true, canEdit: false }, { plan: Plan.UNLIMITED, billing: false }])
+      expect(setup(fakeAccess(access)).cmds.available("billing.offer")).toBe(false);
+  });
+
   it("billing.open needs the server: off in the demo", () => {
     const demo = setup(fakeAccess({ plan: Plan.TRIAL, billing: true }), true);
     expect(demo.cmds.available("billing.open")).toBe(false);

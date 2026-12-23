@@ -230,6 +230,8 @@ export interface UiPorts {
    * landing's `?plan=`).
    */
   openPaywall(plan?: CheckoutPlan): void;
+  /** The Lifetime offer is due: a small card shows itself at the next calm moment, once per account (`billing.offer`). */
+  offerLifetime(): void;
   /**
    * The selection (ADR 0015, ADR 0023). A single item: `null` when none or while its surface's pane is
    * hidden (narrow, A30) or it is the sidebar's while the panel is hidden. A multi-set (≥ 2 items)
@@ -758,6 +760,8 @@ export interface CommandArgs {
   "assistants.undo": { actionId: string; summary: string };
   /** The paywall (billing spec §5.4): "Choose a plan…", optionally on one plan's checkout (the landing's `?plan=`). */
   "billing.open": { plan?: CheckoutPlan } | void;
+  /** The Lifetime offer after the account's first import (a trial's only); internal: the Import section runs it. */
+  "billing.offer": void;
   /** Every list, task, tag, link, setting and attachment's metadata as a JSON file (billing spec §5.4; any account, offline too). */
   "data.export": void;
   /** External calendars (spec 2026-11-27 §5.2, ADR 0045): the toolbar's Calendars window (overlay `calendars`). */

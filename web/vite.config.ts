@@ -284,7 +284,7 @@ export default defineConfig({
             // its own. `.size-limit.json` "billing" counts the paywall with the client, "billing export" the step, "billing bar"
             // the bar.
             { name: "billing-api", test: /\/src\/lib\/billing\/api\.ts$/ },
-            { name: "billing-bar", test: /\/src\/lib\/features\/billing\/(?:bar\.ts|TrialChip\.svelte|ExpiredBanner\.svelte|PaywallHost\.svelte|plan-text\.ts)/ },
+            { name: "billing-bar", test: /\/src\/lib\/features\/billing\/(?:bar\.ts|TrialChip\.svelte|ExpiredBanner\.svelte|PaywallHost\.svelte|LifetimeOffer\.svelte|offer-seen\.ts|plan-text\.ts)/ },
             // AI assistants (AI assistants spec §6): the client (`lib/assistants/client.ts`), shared by Settings → AI assistants'
             // chunk and the commands' step (`commands/assistants-step.ts`), one chunk with a name of ours (a default name,
             // `client-*.js`, would join the glob of "attachments effects"); `.size-limit.json` "settings assistants" counts the

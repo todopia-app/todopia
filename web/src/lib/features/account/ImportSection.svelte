@@ -163,6 +163,8 @@
     }
     report = r.value;
     pending = undefined;
+    // The account's first import brought tasks: the moment of the Lifetime offer (a trial's only, the command's `when`).
+    if (runs.length === 0 && !runsError && taskTotal(r.value.summary) > 0) commands.run("billing.offer");
     await Promise.all([refresh(), show()]);
   }
 

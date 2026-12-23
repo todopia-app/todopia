@@ -28,6 +28,9 @@ export function endedLine(a: Access): string {
 /** The banner shows while billing is on and editing is paused. */
 export const showsBanner = (a: Access): boolean => a.billing && !a.canEdit;
 
+/** Who may meet the Lifetime offer after the first success: a running trial, never a paid plan or billing off. */
+export const offersLifetime = (a: Access): boolean => a.billing && a.plan === Plan.TRIAL && a.canEdit;
+
 /** The banner's line for edits held on this device (the engine's `held`), or none. */
 export function heldLine(held: number): string | null {
   if (held <= 0) return null;

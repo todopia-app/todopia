@@ -1,3 +1,4 @@
+import { Plan } from "../../core/pb/todopia/sync/v1/entities_pb";
 import { loadBilling } from "../billing-chunk";
 import type { Command, EffectOutcome } from "../types";
 
@@ -19,6 +20,22 @@ export const open: Command<"billing.open"> = {
   when: (ctx) => ctx.access.current.billing,
   run: (ctx, a) => {
     ctx.ui.openPaywall(a?.plan);
+    return { kind: "effect" };
+  },
+};
+
+/**
+ * The Lifetime offer after the first success (owner 2026-12-23): the Import section runs it once the account's first import
+ * is in. The offer shows itself when nothing is open, once per account (`features/billing/LifetimeOffer.svelte`).
+ */
+export const offer: Command<"billing.offer"> = {
+  id: "billing.offer",
+  server: true,
+  internal: true,
+  title: "Show the Lifetime offer",
+  when: (ctx) => ctx.access.current.billing && ctx.access.current.plan === Plan.TRIAL && ctx.access.current.canEdit,
+  run: (ctx) => {
+    ctx.ui.offerLifetime();
     return { kind: "effect" };
   },
 };

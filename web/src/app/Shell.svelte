@@ -399,6 +399,8 @@
   // mounts it afresh (`paywallOpens`), so the chip and the banner recover a stuck paywall, and retries the bar's chunk.
   let paywallPlan = $state<CheckoutPlan | undefined>();
   let paywallOpens = $state(0);
+  /** The first import has finished (`billing.offer`): the Lifetime offer shows at the next calm moment. */
+  let offerDue = $state(false);
   function closeCalendars() {
     if (overlay === "calendars") overlay = null;
     calendarsNotice = undefined;
@@ -570,6 +572,7 @@
       paywallOpens++;
       overlay = "paywall";
     },
+    offerLifetime: () => (offerDue = true),
     // A single selection in the pane a narrow screen hides, or in the sidebar while the panel is
     // hidden, is no subject (A30); a multi-set is, whatever the pane (ADR 0023, D16: the selection
     // bar shows its count).
@@ -1263,6 +1266,12 @@
     {#key paywallOpens}
       <Bill.PaywallHost commands={runtime.commands} access={runtime.access} plan={paywallPlan} dark={tourDark} onclose={() => (overlay = null)}
         onfail={(message) => ((overlay = null), notices.push({ message, tone: "error" }))} />
+    {/key}
+  {/if}
+  {#if Bill && access && runtime && engine && account.account && Bill.offersLifetime(access)}
+    {#key runtime}
+      <Bill.LifetimeOffer {engine} commands={runtime.commands} userId={account.account.userId} storage={device} due={offerDue}
+        blocked={overlay !== null || route.name !== "home" || goalAsk !== undefined || popoverOpen()} />
     {/key}
   {/if}
   {#if WelcomeTour && overlay === "onboarding" && runtime}

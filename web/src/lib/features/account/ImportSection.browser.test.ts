@@ -459,6 +459,19 @@ describe("the preview", () => {
 });
 
 describe("the import and its report", () => {
+  it.each([
+    ["the first import runs billing.offer", [], [["billing.offer"]]],
+    ["a later one does not", [run("old")], []],
+  ])("%s", async (_, runs, calls) => {
+    const s = setup({ runs });
+    const { screen, input } = await mount(s);
+    await expect.poll(() => s.client.runs.mock.settledResults.length).toBe(1);
+    pick(input);
+    await userEvent.click(screen.getByRole("button", { name: "Import", exact: true }));
+    await expect.poll(() => s.client.runs.mock.calls.length).toBe(2);
+    expect(s.commandsRun.mock.calls).toEqual(calls);
+  });
+
   it("one open task: the number alone, its kinds and the file's rows say no more", async () => {
     const one: Summary = { ...SUMMARY, rows: 1, tasks: { open: 1, done: 0, wont_do: 0, notes: 0, subtasks: 0, checklist_items: 0 } };
     const { screen, input } = await mount(setup({ client: { preview: vi.fn(async () => ok(one)), run: vi.fn(async () => ok(run("new", { summary: one }))) } }));
