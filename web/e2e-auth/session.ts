@@ -313,6 +313,7 @@ export async function showLists(page: Page): Promise<void> {
   await page.mouse.up();
   await expect(sheetHandle(page)).toHaveAccessibleName("Show the calendar");
   await expect(sidebar(page)).toBeVisible();
+  await sheetHandle(page).hover(); // the sheet has arrived: a place measured on its way is off by the time it is pressed
 }
 
 /** Back from the whole lists: a press on their handle. */

@@ -16,6 +16,7 @@ test("on a touch device a press next to the checkbox toggles it", async ({ brows
 
   await createTasksIn(page, "Inbox", ["Walk"]);
 
+  await page.getByRole("button", { name: "Walk", exact: true }).click({ trial: true }); // once the row stands still
   const box = (await page.getByRole("checkbox", { name: "Complete Walk" }).boundingBox())!;
   expect(box.width).toBeLessThan(26); // the visual box did not grow
   // 20px left and above the box's centre, inside the 44px target but outside the box: the press lands on its label.
