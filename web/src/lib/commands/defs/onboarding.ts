@@ -3,8 +3,8 @@ import type { Command } from "../types";
 import { row } from "./settings";
 
 // The welcome tour (onboarding spec, docs/specs/2026-11-30-onboarding-design.md): `onboarding.open` shows it any time
-// from `⌘K` without touching the flag; `onboarding.done` is what every way of closing it runs (Skip tour, Esc, the
-// last card, a card's button), first, so a button that leaves the page cannot bring it back. A preference: not
+// from `⌘K` without touching the flag; `onboarding.done` is what every way of closing it runs (Start planning, ×, Esc, the
+// scrim, a scene's button), first, so a button that leaves the page cannot bring it back. A preference: not
 // undoable (ADR 0011); only ever set.
 
 export const open: Command<"onboarding.open"> = {

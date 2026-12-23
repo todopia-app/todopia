@@ -113,7 +113,7 @@ test("a new account signs up from the connect page and still sees the consent", 
   await page.keyboard.press("Escape");
   await expect(consent(page)).toHaveCount(0);
   await expect(tour(page)).toBeVisible();
-  await tour(page).getByRole("button", { name: "Skip tour" }).click();
+  await tour(page).getByRole("button", { name: "Start planning" }).click();
   await expect(tour(page)).toHaveCount(0);
   await page.goBack();
   await expect(page).toHaveURL(consentUrl);

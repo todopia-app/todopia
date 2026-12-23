@@ -114,7 +114,7 @@ try {
   await page.getByRole("button", { name: "Confirm" }).click();
   await page.locator("[data-testid=shell]").waitFor();
   const tour = page.getByRole("dialog", { name: "Welcome to todopia" });
-  await tour.getByRole("button", { name: "Skip tour" }).click();
+  await tour.getByRole("button", { name: "Start planning" }).click();
   await tour.waitFor({ state: "hidden" });
 
   step("4. a task on the calendar");

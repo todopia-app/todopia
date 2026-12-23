@@ -24,7 +24,7 @@ async function signUp(page: Page, email: string) {
   await expect(page.locator("[data-testid=shell]")).toBeVisible();
   // A new account sees the welcome tour once (onboarding spec §5).
   const tour = page.getByRole("dialog", { name: "Welcome to todopia" });
-  await tour.getByRole("button", { name: "Skip tour" }).click();
+  await tour.getByRole("button", { name: "Start planning" }).click();
   await expect(tour).toBeHidden();
 }
 

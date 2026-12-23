@@ -184,7 +184,7 @@ Sections run in this exact order inside `web/index.html`:
   - `web/src/landing/showcase.test.ts` (new unit tests for Goals road progress/pace calculation, AI scenario state & undo/redo logic)
   - `web/e2e/landing.spec.ts` (update H1 assertion, theme-tile assertion, add checks for Goals check-in, AI prompt + Undo, Docker Copy button, expanded FAQ JSON-LD sync, and 375 px zero horizontal overflow)
   - `web/src/landing/AGENTS.md` (updated to document the new sections, `showcase.ts`, and AEO/footer structure).
-- **Orphaned assets check:** Keep `life-week-*`, `feature-*`, `moment-*` files in `web/public/landing/` ONLY where still referenced by `/vs/*` compare pages or `/alternatives` (`grep` `web/scripts/compare/` before removing any media file!).
+- **Orphaned assets check:** Keep `life-week-*`, `feature-*`, `moment-*` files in `web/public/landing/` ONLY where still referenced by `/vs/*` compare pages or `/alternatives` (`grep` `web/scripts/compare/` before removing any media file!). The `step-*`, `feature-*` and `tour-*` clips are deleted since 2026-12-23 (ADR 0095).
 
 ## 6. Left to the builder
 

@@ -53,6 +53,7 @@ if grep -qi 'sitemap\|todopia\.app' <<<"$robots"; then echo "robots.txt advertis
 # User uploads share the app's origin: the bucket path answers as a sandboxed document, the app is never framed.
 curl -sS -o /dev/null -D - "$origin/todopia-files/x" | grep -qi '^content-security-policy: sandbox' || { echo "the bucket path is not sandboxed" >&2; exit 1; }
 curl -sS -o /dev/null -D - "$origin/app/" | grep -i '^content-security-policy:' | grep -q "frame-ancestors 'none'" || { echo "the app may be framed" >&2; exit 1; }
+curl -sS -o /dev/null -D - "$origin/app/demo" | grep -i '^content-security-policy:' | grep -q "frame-ancestors 'self'" || { echo "the welcome tour cannot frame the demo" >&2; exit 1; }
 curl -sS -o /dev/null -D - "$origin/app/manifest.webmanifest" | grep -qi '^content-type: application/manifest+json' \
 	|| { echo "the web app manifest is not served as application/manifest+json" >&2; exit 1; }
 
