@@ -14,6 +14,7 @@
   // Look, by props (settings polish 2026-11-21: generic props, not one size per screen):
   // - `size`: the width on the scale `xs` 416 px (a short confirmation card), `sm` 512 px (the default), `md` 640, `lg` 720, `xl` 880 (never wider than the
   //   viewport);
+  // - `width`: a CSS length in place of `size`, never wider than the viewport (the welcome tour's window: as wide as its height allows);
   // - `height`: a fixed height (a CSS length, never taller than the viewport), so switching content never moves the
   //   panel; without it the panel grows with its content;
   // - `placement`: `center` (default) or `top` (in the top third, like a command palette);
@@ -35,6 +36,7 @@
     title,
     labelledby,
     size = "sm",
+    width,
     height,
     placement = "center",
     padding = "frame",
@@ -45,6 +47,7 @@
     children,
   }: {
     size?: "xs" | "sm" | "md" | "lg" | "xl";
+    width?: string;
     height?: string;
     placement?: "center" | "top";
     padding?: "frame" | "none";
@@ -128,7 +131,9 @@
     bind:this={panel}
     class="panel {size}"
     class:bare={padding === "none"}
+    class:wide={width !== undefined}
     class:fixed={height !== undefined}
+    style:--dialog-width={width}
     style:--dialog-height={height}
     role="dialog"
     aria-modal="true"
@@ -198,6 +203,9 @@
   }
   .panel.xl {
     width: min(55rem, 100%);
+  }
+  .panel.wide {
+    width: min(var(--dialog-width), 100%);
   }
   .panel.fixed {
     height: min(var(--dialog-height), 100%);

@@ -1,18 +1,20 @@
 import { expect, test, type Page } from "@playwright/test";
 import { createAccount, modKey, openAccountPage, signedInPage } from "./session";
 
-// The welcome tour (onboarding spec §5): a new account sees it once after its first sign-in, on any device; Skip tour,
-// a card's button or the last card closes it for good; ⌘K "Welcome tour" reopens it; dev accounts have seen it.
+// The welcome tour (onboarding spec §5): a new account sees it once after its first sign-in, on any device; Start planning
+// or a scene's button closes it for good; ⌘K "Welcome tour" reopens it; dev accounts have seen it.
 
 const tour = (page: Page) => page.getByRole("dialog", { name: "Welcome to todopia" });
 const shell = (page: Page) => page.locator("[data-testid=shell]");
 
-test("a new account sees the tour once: Skip tour closes it for good, on this device and another", async ({ browser }) => {
+test("a new account sees the tour once, the demo playing in it: Start planning closes it for good, on this device and another", async ({ browser }) => {
   const account = await createAccount("shown", { onboarding: true });
   const page = await openAccountPage(browser, account);
   await expect(tour(page)).toBeVisible();
-  await expect(tour(page).getByRole("button", { name: "Next" })).toBeFocused();
-  await tour(page).getByRole("button", { name: "Skip tour" }).click();
+  // The live demo is really there: framed, and playing its first scene.
+  await expect(page.frameLocator("[data-tour-frame=plan]").getByRole("region", { name: "Calendar" })).toBeAttached({ timeout: 20_000 });
+  await expect(page.locator("[data-tour-frame=plan].on")).toBeVisible({ timeout: 20_000 });
+  await tour(page).getByRole("button", { name: "Start planning" }).click();
   await expect(tour(page)).toBeHidden();
 
   await page.reload();
@@ -43,10 +45,10 @@ test("⌘K Welcome tour reopens it on an account that has seen it; closing keeps
   await page.context().close();
 });
 
-test("Import from TickTick on its card closes the tour for good and opens Settings → Import", async ({ browser }) => {
+test("Import from TickTick on its tab closes the tour for good and opens Settings → Import", async ({ browser }) => {
   const { page } = await signedInPage(browser, { onboarding: true });
   await expect(tour(page)).toBeVisible();
-  await tour(page).getByRole("button", { name: "Bring your tasks" }).click();
+  await tour(page).getByRole("tab", { name: "TickTick import" }).click();
   await tour(page).getByRole("button", { name: "Import from TickTick" }).click();
   await expect(tour(page)).toBeHidden();
   const settings = page.getByRole("dialog", { name: "Settings" });

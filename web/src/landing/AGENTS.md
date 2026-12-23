@@ -5,8 +5,8 @@ demo scroll the page until a press inside it (which glides the frame fully into 
 and `stats.ts`, the visit's one pageview and
 the touch (`utm_*` or `ref`) added to every link into the app and the OAuth start (`lib/stats`, funnel analytics spec
 §5.1, §5.3); `founding-live.ts`, which fills the founding
-block from the server's offer, see Pricing). All of them are one module bundle in the build: the page has one script. Its pictures and loops
-(`public/landing/`: the steps, the moments, the features, the demo's posters and the link preview `og.jpg`) are
+block from the server's offer, see Pricing). All of them are one module bundle in the build: the page has one script. Its pictures
+(`public/landing/`: the moments, the mascots, the demo's posters and the link preview `og.jpg`) are
 recorded from the demo by `scripts/landing-media.mjs`. Specs:
 `docs/specs/2026-11-24-landing-design.md`, `docs/specs/2026-11-24-landing-demo-design.md` (ADR 0042), `docs/specs/2026-12-17-landing-redesign-design.md` (v2 below-the-hero redesign).
 
@@ -219,53 +219,25 @@ there showed an old design) holds all sixteen as pictures of the same mascots, S
 puts the live ones over them when the section comes near, never with Data Saver, on a slow network or under reduced motion; a tile opens `/app/demo#theme=<id>`. Phones
 get a screenshot, then the live app itself (see the hero's demo above).
 
-## Recording the pictures and loops
+## Recording the pictures
 
-Every picture and loop in `public/landing/` comes from `web/scripts/landing-media.mjs`, never a hand screenshot: it
+Every picture in `public/landing/` comes from `web/scripts/landing-media.mjs`, never a hand screenshot: it
 drives the real demo with Playwright, so the media follow the app when its look or the demo's story changes. Rerun the
 job a change touches and look at the result before using it.
 
 ```bash
-cd web && node scripts/landing-media.mjs features:palette,undo:light --base http://localhost:5262
+cd web && node scripts/landing-media.mjs moments --base http://localhost:5262
 ```
 
-- **Jobs:** `steps`, `themes`, `bar`, `poster`, `moments`, `features`, `tour`, `og` (none = all). `features` and `tour`
-  take `<job>:<names>:<schemes>`, both optional (`features::dark` is every feature in dark). Needs a running Vite
-  (`--base`, default `:5173`), `ffmpeg` and `cwebp`.
-- **`tour`:** the welcome tour's new cards (`features/onboarding/cards.ts`): `tour-{reminders,covers,themes,import,weather}`
-  loops, 16:9 at 1280 px, in Default Light / Dark (the tour follows the scheme; the themes loop tries others on). It runs
-  in the full Chromium (`channel: "chromium"`: the headless shell denies notifications). The weather loop patches the
-  demo seed's settings row (weather on, Lisbon, °C) and answers `/api/weather/forecast` with a made-up forecast
-  (`demoWeather`): the demo has no server. `tour-android-{light,dark}.webp` is not from this script: two emulator
-  screenshots of the Android app (its 3-day calendar and the home-screen widget) on a plain ground.
+- **Jobs:** `hero`, `bar`, `poster`, `moments`, `og` (none = all). Needs a running Vite (`--base`, default `:5173`),
+  `ffmpeg` and `cwebp`. The clips of the old page and of the first welcome tour (`step-*`, `feature-*`, `tour-*`, `theme-*`), their jobs and what
+  recorded a loop are gone (owner 2026-12-23): the demo's live scenes and the mascots took their place.
 - **Run it in the foreground.** Started as a background command, macOS throttles headless Chrome: the capture stalls
-  at 0% CPU or dies with "Target page … has been closed". About 30 s per loop; give the tool a long timeout.
-- **How a loop is made:** `openDemo` opens `/app/demo#theme=<id>` at a fixed viewport and `forCapture` hides the now
-  line and draws the pointer into the page (a screenshot has none; the theme's own pointer where it has one).
-  `record` takes back-to-back 2x CDP screenshots of a `cam` rectangle while the steps run, `mark()` stamps cut points,
-  `encode` writes a muted H.264 mp4 plus its last frame as the `.webp` still (shown with reduced motion).
-  `pointer().glide` moves the mouse with easing, so it reads as a hand; `keycaps` draws the keys a
-  loop presses at the frame's foot, in the theme's colours, a beat before the screen changes (`keys.press`).
-- **Framing:** a `cam` that holds the whole action (the menu that opens, the popover, the card's new place) and starts
-  on a column edge; a feature tile is 4:3 and scaled to 1040 px (two to a row, a tile is at most 524 px on the page).
-  `featureDemo(browser, theme, first, from)` puts the day `first` (an offset from today) in the first column and the
-  card `from` near the grid's top. Find elements by role and name (`Select tasks on <day>`, `Complete <title>`,
-  menu items), never by pixels.
-- **The demo's clock:** it marks every task that ended before "now" done, so a loop recorded after lunch shows lunch
-  done. A loop that needs open subtasks or an unticked card uses a task days ahead (`Learn to surf`, the day after tomorrow).
-- **Themes:** each feature has a light and a dark theme (`FEATURES` in the script; the page picks by
-  `prefers-color-scheme`), no two alike side by side. A new feature gets a pair by the same rule.
-- **Attachments need a server** (the demo has none): `features:voice` runs on a dev stand — a Go server with the S3
-  stand-in, a Vite at `--base` proxying to it, `LANDING_STAND_DATABASE_URL` set. It makes a new account with
-  `worker dev-session --email`, signs in by its `tp_session` cookie, picks the theme in ⌘K, stubs the microphone with
-  a tone and pastes the demo's own Unsplash photo. A stand: a database of its own (`CREATE DATABASE …`,
-  `go run ./cmd/worker migrate`), a bucket (`worker blob-setup` with `TP_BLOB_BUCKET` and `TP_BLOB_CORS_ORIGINS`
-  set to the Vite origin), the server with `TP_ENV=dev`; launch configs `landing-features-server` / `-new` in
-  `.claude/launch.json` are one.
-- **Check before you ship:** a contact sheet shows a whole loop in one image
-  (`ffmpeg -i feature-undo-light.mp4 -vf "fps=1,scale=400:-1,tile=4x3" -frames:v 1 sheet.jpg`). Look for a cut-off
-  popover, a pointer that never arrives, a keycap over the content. After a re-record, a browser tab may hold a cached
-  404 of a file that did not exist yet: reload the file with `fetch(url, { cache: "reload" })`.
-- **The page:** a loop is `<div class="loop">` with a `video[data-loop]` (`preload="none"`, a dark `<source>` with
-  `media="(prefers-color-scheme: dark)"` first) and a `<picture>` of its stills; `width` / `height` are the encoded
-  size.
+  at 0% CPU or dies with "Target page … has been closed". Give the tool a long timeout.
+- **How a picture is made:** `openDemo` opens `/app/demo#theme=<id>` at a fixed viewport and `forCapture` hides the now
+  line and draws the pointer into the page; `still` writes a 2x `.webp`. Find elements by role and name
+  (`Select tasks on <day>`, `Complete <title>`, menu items), never by pixels.
+- **The demo's clock:** it marks every task that ended before "now" done: a picture that needs an unticked card uses a
+  task days ahead.
+- **Check before you ship:** look at every picture. After a re-record, a browser tab may hold a cached 404 of a file that
+  did not exist yet: reload the file with `fetch(url, { cache: "reload" })`.

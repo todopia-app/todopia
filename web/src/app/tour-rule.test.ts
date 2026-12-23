@@ -17,7 +17,7 @@ describe("shouldAutoOpenTour", () => {
     ["before the settings row is there", { settingsLoaded: false }],
     // A reload between the ack of `onboarding.done` and its delta hydrates the row from before it (sync AGENTS.md,
     // the known gap) until the first catch-up: opening then would show a closed tour again (2026-12-07, the flaky
-    // e2e "Skip tour closes it for good").
+    // e2e "Start planning closes it for good").
     ["before the first catch-up", { caughtUp: false }],
     ["once the tour was closed", { onboardingDone: true }],
     ["over another overlay", { overlay: "palette" }],

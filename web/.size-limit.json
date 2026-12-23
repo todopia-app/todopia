@@ -53,7 +53,7 @@
   { "name": "selection bar", "path": "dist/assets/selection-bar-*.js", "gzip": true, "limit": "3 KB" },
   { "name": "motto", "path": "dist/assets/motto-*.js", "gzip": true, "limit": "1.5 KB" },
   { "name": "pinned goals", "path": "dist/assets/pinned-goals-*.js", "gzip": true, "limit": "3 KB" },
-  { "name": "onboarding", "path": "dist/assets/onboarding-*.js", "gzip": true, "limit": "4 KB" },
+  { "name": "onboarding", "path": "dist/assets/onboarding-*.js", "gzip": true, "limit": "5 KB" },
   { "name": "theme window", "path": ["dist/assets/theme-window-*.js", "dist/assets/theme-picker-*.js"], "gzip": true, "limit": "4 KB" },
   { "name": "theme sheet: paper", "path": "dist/assets/paper-*.css", "gzip": true, "limit": "3 KB" },
   { "name": "theme sheet: blossom", "path": "dist/assets/blossom-*.css", "gzip": true, "limit": "3 KB" },

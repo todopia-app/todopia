@@ -16,7 +16,7 @@ The self-host: todopia in one `docker compose up` (open-source release spec §5)
 - `.env.example` — the only settings a self-hoster sets (origin, site, SMTP, the weekly report's daily cap, optional keys; each passed to the server in `compose.yaml`'s `x-todopia-env`). No secret goes here.
 - `Caddyfile` — the web front: the app, `/api` `/sync` `/healthz` and the AI assistants' `/mcp` `/oauth/*` `/.well-known/oauth-*` to `server`, the bucket path `/todopia-files/*` to
   `s3` with the Host header kept, `/`, the legal pages and the compare pages (`/alternatives`, `/vs/*`, `/guides/*`) and `/ai` redirected to `/app/`; production's CSP with the instance's own
-  host for the socket (`wss://{host}`); the web app manifests (the base one and one per app icon, their own handler: a 404 for a missing name, `application/manifest+json`, ADR 0079), as production. Uploads share the app's origin here (production's R2 is another), so the bucket
+  host for the socket (`wss://{host}`), and as there only `/app/demo` may be framed, by this origin (the welcome tour plays it; `test-selfhost.sh` checks both); the web app manifests (the base one and one per app icon, their own handler: a 404 for a missing name, `application/manifest+json`, ADR 0079), as production. Uploads share the app's origin here (production's R2 is another), so the bucket
   path has its own policy: `sandbox` (a file opened on its own runs nothing as the app) and a JavaScript
   `Content-Type` rewritten to `application/octet-stream` (with nosniff, the app's `<script src>` refuses it). Its theme-boot sha256 is checked with production's by
   `web/src/app/theme-boot.test.ts`. `/robots.txt` and `/sitemap.xml` are answered in `handle` blocks, not served from the

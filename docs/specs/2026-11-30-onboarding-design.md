@@ -2,6 +2,21 @@
 
 Status: approved by the owner (2026-11-30: "do it as you see fit"; the calls marked *builder's call* are mine). Web only; the native clients follow later.
 
+## 0. Since 2026-12-23: the live demo (owner; [ADR 0095](../adr/0095-welcome-tour-plays-the-demo.md))
+
+The tour is the landing's window in a modal, in place of the twelve cards with clips. Sections 3, 4, 6 and 7 below describe the first
+tour and are kept as history; the intent, "when it shows" and "seen" (§5) stand.
+
+- **What the person sees:** "Welcome to todopia", the landing's nine tabs (Plan, Goals, Shortcuts, Covers, Weather, Tasks, Google Calendar,
+  TickTick import, Todoist import), the real app playing the open tab's scene in the person's own theme, the scene's three short steps with the
+  current one lit, and Start planning. The scenes go on by themselves; a picked tab plays at once.
+- **A phone:** the whole screen, eight tabs (no Shortcuts), a part of the app that follows the scene, one step at a time, Start planning at the bottom.
+- **For real:** Google Calendar and the two imports have a button that closes the tour and opens the real thing.
+- **Only to be watched:** a press does not reach the demo, or a person would add tasks to it and lose them. Their own empty calendar, with its hint, is
+  one press away.
+- **Closing:** Start planning, ×, `Esc`, a click beside it. **Again:** ⌘K, "Welcome tour".
+- **Existing accounts** see nothing new: the flag is the same.
+
 ## 1. Intent
 
 A person who has just signed up (later: just bought Pro) lands on an empty planner. In a minute they should know

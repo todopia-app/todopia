@@ -770,7 +770,7 @@
     if (overlay === "themes" && !ThemeWindow) void mountThemeWindow();
   });
   // The welcome tour (onboarding spec §5; a lazy chunk loaded when it opens): by itself once per mount for an account
-  // that has not seen it (`tour-rule.ts`), or by `onboarding.open`. Its clips follow the scheme of the theme on screen.
+  // that has not seen it (`tour-rule.ts`), or by `onboarding.open`. Its scenes play in the theme on screen.
   let WelcomeTour = $state<typeof import("../lib/features/onboarding").WelcomeTour>();
   let tourOpened = false;
   // The engine that has been `synced` once (`tour-rule.ts` `caughtUp`): a new engine (another account) starts over.
@@ -1345,7 +1345,7 @@
     {/key}
   {/if}
   {#if WelcomeTour && overlay === "onboarding" && runtime}
-    <WelcomeTour commands={runtime.commands} dark={tourDark} onclose={() => (overlay = null)} />
+    <WelcomeTour commands={runtime.commands} theme={themeId} onclose={() => (overlay = null)} />
   {/if}
   {#if Connect && route.name === "connect"}
     <Connect request={route.request} onclose={() => router.navigate({ name: "home" })} />
