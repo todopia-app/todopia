@@ -46,7 +46,7 @@
   import { inboxId } from "../lib/model/tasks";
   import { createSearch } from "../lib/search";
   import type { SyncEngine } from "../lib/sync";
-  import { Icon, IconButton, Segmented, ToastHost, holdTab, inputMode, loadFloating, loadTabOrder, loadTooltips, onDayClosed, tabHeld, trackInputMode, type SegmentedOption } from "../lib/ui";
+  import { Icon, IconButton, Segmented, ToastHost, holdTab, inputMode, loadFloating, loadTabOrder, loadTooltips, onDayClosed, setTabNavigation, trackInputMode, type SegmentedOption } from "../lib/ui";
   import { createDropZones, formatShortcut, loadCommandMenu } from "../lib/widgets";
   import { createCalendarView } from "./calendar-view.svelte";
   import { loadHosts } from "./confirm-chunk";
@@ -153,7 +153,7 @@
 
   // Pointer or keyboard on <html> (`data-input`): the focus rings and selection outlines are for the keyboard.
   // Before the plan is built, not once it is mounted: an attribute that comes to <html> then styles every element again.
-  onDestroy(trackInputMode(undefined, undefined, () => !tabNavigation && tabHeld()));
+  onDestroy(trackInputMode());
 
   // The sidebar's resize handle too: mounted once its chunk has loaded.
   let Resizer = $state<typeof import("./SidebarResizer.svelte").default>();
@@ -638,8 +638,10 @@
   // `app.css` turns into `text-transform: capitalize` for every `[data-task-title]`. On `<html>` so
   // the portalled popovers and dialogs follow too. Display only: no title is ever rewritten.
   const titleCase = $derived(engine ? preferences(engine, account.account?.userId).titleCase : false);
-  // Off: `Tab` moves nothing on the main screen (`ui/tab-hold.ts`, spec 2026-12-23).
+  // Off: `Tab` moves nothing in the whole app and lights no ring (`ui/tab-hold.ts`, `ui/input-modality.ts`, spec 2026-12-23).
   const tabNavigation = $derived(engine ? preferences(engine, account.account?.userId).tabNavigation : true);
+  $effect(() => setTabNavigation(tabNavigation));
+  onDestroy(() => setTabNavigation(true)); // the sign-in screens keep `Tab`
   const motto = $derived(engine ? preferences(engine, account.account?.userId).motto : "");
   // Hidden by its × or the settings (top bar polish 2026-11-20): no centre, the toolbar as before the motto.
   const showMotto = $derived(engine ? preferences(engine, account.account?.userId).showMotto : true);
@@ -985,7 +987,7 @@
   const OVER_SETTINGS: ReadonlySet<CommandId> = new Set(["app.palette", "app.search"]);
 
   function onkeydown(e: KeyboardEvent) {
-    if (!tabNavigation) holdTab(e);
+    holdTab(e);
     // A control that handled the key (an input's Enter, a menu's arrows) owns it. While a modal
     // dialog is open nothing behind it takes shortcuts, wherever focus is (a scrim click can leave
     // it on the page); the exceptions are `⌘K` over the full task editor (every open modal is its

@@ -2,6 +2,7 @@
   import type { Snippet } from "svelte";
   import { onMount } from "svelte";
   import { tabStops, trapTarget } from "./focus-trap";
+  import { tabHeld } from "./input-modality";
   import Icon from "./Icon.svelte";
   import IconButton from "./IconButton.svelte";
 
@@ -97,6 +98,7 @@
     } else if (e.key === "Tab") {
       e.preventDefault();
       e.stopPropagation(); // a dialog inside a dialog keeps its own Tab stops
+      if (tabHeld()) return; // Tab navigation off: the focus stays where it is
       const list = panel ? tabStops(panel) : [];
       const target = trapTarget(list.length, list.indexOf(document.activeElement as HTMLElement), e.shiftKey);
       (list[target] ?? panel)?.focus();

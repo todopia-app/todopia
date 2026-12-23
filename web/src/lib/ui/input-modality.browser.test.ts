@@ -1,6 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import { userEvent } from "vitest/browser";
-import { inputMode, trackInputMode } from "./input-modality";
+import { inputMode, setTabNavigation, trackInputMode } from "./input-modality";
 
 const mode = () => document.documentElement.getAttribute("data-input");
 
@@ -70,5 +70,52 @@ describe("trackInputMode", () => {
     expect(mode()).toBe("pointer");
     await userEvent.keyboard("{Tab}");
     expect(mode()).toBe("keyboard");
+  });
+
+  // Owner, 2026-12-23: with Tab navigation off a settings dialog opened with `g s` still had a ring.
+  describe("with Tab navigation off", () => {
+    beforeEach(() => setTabNavigation(false));
+    afterEach(() => setTabNavigation(true));
+    /** A key that hands the focus to `to`, as a shortcut or an arrow does. */
+    const pressTo = async (key: string, to: HTMLElement) => {
+      const move = (e: KeyboardEvent) => e.key !== "Meta" && to.focus();
+      window.addEventListener("keydown", move);
+      await userEvent.keyboard(key);
+      window.removeEventListener("keydown", move);
+      expect(document.activeElement).toBe(to);
+    };
+
+    it("a focus a shortcut brings has no ring, one an arrow, j / k or a delete brings has", async () => {
+      const other = document.body.appendChild(document.createElement("button"));
+      try {
+        for (const [key, want] of [["s", "pointer"], ["{ArrowDown}", "keyboard"], ["{Enter}", "pointer"], ["j", "keyboard"], ["{Meta>}k{/Meta}", "pointer"], ["{Delete}", "keyboard"]] as const) {
+          button.focus();
+          await pressTo(key, other);
+          expect([key, mode()]).toEqual([key, want]);
+          other.blur();
+        }
+      } finally {
+        other.remove();
+      }
+    });
+
+    it("an arrow that moves no focus lights nothing, and a press takes the ring away", async () => {
+      await userEvent.click(button);
+      await userEvent.keyboard("{ArrowDown}");
+      expect(mode()).toBe("pointer");
+      await pressTo("{ArrowDown}", field);
+      expect(mode()).toBe("keyboard");
+      await userEvent.click(button);
+      expect(mode()).toBe("pointer");
+    });
+
+    it("turning it off takes the ring in view away", async () => {
+      setTabNavigation(true);
+      button.focus();
+      await userEvent.keyboard("{ArrowDown}");
+      expect(mode()).toBe("keyboard");
+      setTabNavigation(false);
+      expect(mode()).toBe("pointer");
+    });
   });
 });

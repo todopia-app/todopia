@@ -9,9 +9,13 @@
 // again from there (owner, 2026-11-22: a ring that stayed after `Esc`). Any other key is "keyboard" unless
 // it is a modifier, a ⌘ / Ctrl shortcut (`⌘Z`, `⌘D`: a command, not a way of moving around; the undo that
 // gives focus back to a row left a ring after a click, owner 2026-11-21) or typed in a text field (typing a
-// title says nothing about how the editor was opened); `Tab` always is, unless it is held (Tab navigation off,
-// `tab-hold.ts`: it moves nothing, so it says nothing). Until the first event the mode is
+// title says nothing about how the editor was opened); `Tab` always is. Until the first event the mode is
 // "pointer".
+//
+// With Tab navigation off (a synced preference, spec 2026-12-23) `Tab` moves nothing (`tab-hold.ts`) and no key alone is
+// "keyboard" (owner, 2026-12-23: a settings dialog opened with `g s` still had a ring). The mode follows the focus
+// instead: "keyboard" when a key that walks brought it there (an arrow, `j` / `k`, a delete that hands the focus to the
+// next task), "pointer" when anything else did.
 
 export type InputMode = "pointer" | "keyboard";
 
@@ -23,12 +27,35 @@ function typesText(target: EventTarget | null): boolean {
   return target.isContentEditable || target instanceof HTMLTextAreaElement || (target instanceof HTMLInputElement && !["checkbox", "radio", "button"].includes(target.type));
 }
 
+let held = false;
+
+/** Whether `Tab` moves nothing now: Tab navigation is off. */
+export function tabHeld(): boolean {
+  return held;
+}
+
+/** Tab navigation on (the default) or off, for the whole app; turned off, it takes the ring in view away. */
+export function setTabNavigation(on: boolean, root: HTMLElement = document.documentElement): void {
+  held = !on;
+  if (held && inputMode(root) === "keyboard") root.setAttribute(ATTRIBUTE, "pointer");
+}
+
 /** Pure: the mode a key press leads to, `undefined` for a key that changes nothing. */
 export function modeForKey(key: string, target: EventTarget | null, shortcut = false): InputMode | undefined {
   if (key === "Tab") return "keyboard";
   if (key === "Escape") return "pointer";
   if (shortcut || MODIFIERS.has(key) || typesText(target)) return undefined;
   return "keyboard";
+}
+
+const WALKS: ReadonlySet<string> = new Set(["ArrowUp", "ArrowDown", "ArrowLeft", "ArrowRight", "Home", "End", "PageUp", "PageDown"]);
+
+/** Whether the key walks the focus or the selection from item to item: `j` / `k` by their place too (any layout). */
+function walks(e: KeyboardEvent): boolean {
+  if (WALKS.has(e.key)) return true;
+  if (typesText(e.target)) return false;
+  if (e.key === "Delete" || e.key === "Backspace") return true;
+  return !e.metaKey && !e.ctrlKey && !e.altKey && (e.code === "KeyJ" || e.code === "KeyK" || /^[jk]$/i.test(e.key));
 }
 
 /**
@@ -39,23 +66,33 @@ export function inputMode(root: HTMLElement = document.documentElement): InputMo
   return root.getAttribute(ATTRIBUTE) === "keyboard" ? "keyboard" : "pointer";
 }
 
-/** Starts tracking on `root` (<html>); returns the stop function. `held`: whether a `Tab` pressed now moves nothing. */
-export function trackInputMode(root: HTMLElement = document.documentElement, doc: Document = document, held: () => boolean = () => false): () => void {
+/** Starts tracking on `root` (<html>); returns the stop function. */
+export function trackInputMode(root: HTMLElement = document.documentElement, doc: Document = document): () => void {
   const set = (mode: InputMode): void => {
     if (root.getAttribute(ATTRIBUTE) !== mode) root.setAttribute(ATTRIBUTE, mode);
   };
   set("pointer");
-  const onPointer = (): void => set("pointer");
+  /** The last key walked, and nothing was pressed since. */
+  let walked = false;
+  const onPointer = (): void => {
+    walked = false;
+    set("pointer");
+  };
   const onKey = (e: KeyboardEvent): void => {
-    if (e.key === "Tab" && held()) return;
+    if (!MODIFIERS.has(e.key)) walked = walks(e);
     const mode = modeForKey(e.key, e.target, e.metaKey || e.ctrlKey);
-    if (mode) set(mode);
+    if (mode && (mode === "pointer" || !tabHeld())) set(mode);
+  };
+  const onFocus = (): void => {
+    if (tabHeld()) set(walked ? "keyboard" : "pointer");
   };
   doc.addEventListener("pointerdown", onPointer, true);
   doc.addEventListener("keydown", onKey, true);
+  doc.addEventListener("focusin", onFocus, true);
   return () => {
     doc.removeEventListener("pointerdown", onPointer, true);
     doc.removeEventListener("keydown", onKey, true);
+    doc.removeEventListener("focusin", onFocus, true);
     root.removeAttribute(ATTRIBUTE);
   };
 }

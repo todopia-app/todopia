@@ -80,19 +80,21 @@ test("the editor opened with Enter is reached with Tab from its card, and Shift+
   await expect(open).toBeFocused();
 });
 
-// Owner, 2026-12-23 (Settings → Tasks → Tab navigation): off, a `Tab` pressed by accident moves neither the focus nor
-// the selection on the main screen; the editor's fields and the dialogs keep it.
-test("with Tab navigation off Tab stays put on the page and inside the open editor", async ({ browser }) => {
+// Owner, 2026-12-23 (Settings → Tasks → Tab navigation): off, `Tab` moves neither the focus nor the selection anywhere in
+// the app, the editor and the dialogs included, and what a shortcut opens has no ring; `j` still shows the selection's.
+test("with Tab navigation off Tab moves nothing in the whole app and a dialog opened by keys has no ring", async ({ browser }) => {
   const { page, workspaceId } = await signedInPage(browser);
   await seedTasks(page, workspaceId, 1, { repeat: { share: 1, rrules: ["FREQ=DAILY"] } });
   await openSettings(page, "Tasks");
   const toggle = page.getByRole("switch", { name: /Tab navigation/ });
   await toggle.click();
   await expect(toggle).not.toBeChecked();
-  await page.keyboard.press("Tab"); // a dialog keeps its own Tab
-  await expect(toggle).not.toBeFocused();
+  await toggle.focus();
+  await page.keyboard.press("Tab");
+  await expect(toggle).toBeFocused();
   await page.keyboard.press("Escape");
-  await expect(page.locator("[data-settings]")).toHaveCount(0);
+  const settings = page.locator("[data-settings]");
+  await expect(settings).toHaveCount(0);
 
   const beside = sidebar(page).getByRole("button", { name: /^(Collapse|Expand) all$/ });
   await beside.focus();
@@ -101,12 +103,23 @@ test("with Tab navigation off Tab stays put on the page and inside the open edit
   await expect(page.locator("html")).toHaveAttribute("data-input", "pointer");
   await expect(calendar(page).locator(".card.selected")).toHaveCount(0);
 
+  await page.keyboard.press("g");
+  await page.keyboard.press("s");
+  await expect(settings).toBeVisible();
+  await expect.poll(() => settings.evaluate((e) => e.contains(document.activeElement))).toBe(true);
+  expect(await outlineStyle(settings.locator(":focus"))).toBe("none");
+  await page.keyboard.press("Escape");
+  await expect(settings).toHaveCount(0);
+
   await card(page, seededTitle(0)).first().locator(".open").click();
   const editor = compactEditor(page);
   await expect(editor).toBeVisible();
-  const inside = () => editor.evaluate((e) => e.contains(document.activeElement));
-  for (let i = 0; i < 25; i++) {
-    await page.keyboard.press("Tab");
-    expect(await inside()).toBe(true);
-  }
+  const focused = await page.evaluateHandle(() => document.activeElement);
+  await page.keyboard.press("Tab");
+  expect(await focused.evaluate((e) => e === document.activeElement)).toBe(true);
+  await page.keyboard.press("Escape");
+  await expect(editor).toHaveCount(0);
+
+  await page.keyboard.press("j");
+  await expect.poll(() => outlineStyle(calendar(page).locator(".card.selected"))).toBe("solid");
 });
