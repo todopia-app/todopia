@@ -13,6 +13,7 @@ import { catalog } from "../../src/lib/assistants/catalog.ts";
 import { renderAi } from "./ai.mjs";
 import { GUIDES } from "./guides.mjs";
 import { LOGOS } from "./logos.mjs";
+import { appIcon, lineIcon } from "./app-icons.mjs";
 import { renderGuide } from "./render-guide.mjs";
 import { demoWindow } from "./window.mjs";
 
@@ -182,42 +183,38 @@ function priceSection(/** @type {Competitor} */ c, /** @type {import("./pages.mj
 `;
 }
 
-/** The section every page shares: the code is open, self-hosting is free, Pro is the convenience. */
+/** The section every page shares: what open source means to a buyer, in two sentences, and the code. */
 function openSection(/** @type {import("./pages.mjs").Todopia} */ t) {
   return `
       <section id="open-source">
         <p class="eyebrow">Open source</p>
         <h2>Yours to keep</h2>
-        <p class="lead">Even if todopia disappears, the code stays yours.</p>
-        <ul class="facts">
-${t.open.map((f) => `          <li>\n            <h3>${esc(f.title)}</h3>\n            <p>${esc(f.text)}</p>\n          </li>`).join("\n")}
-        </ul>
-        <pre class="terminal" aria-label="Self-host todopia with Docker Compose"><code><span class="prompt">$</span> git clone ${esc(t.repo)}.git
-<span class="prompt">$</span> cd todopia/selfhost
-<span class="prompt">$</span> docker compose up -d --build</code></pre>
-        <p class="note"><a href="${esc(t.repo)}">The code on GitHub</a> · AGPL-3.0</p>
+        <p class="lead">${esc(t.open)}</p>
+        <p class="note"><a href="${esc(t.repo)}">The code on GitHub</a></p>
       </section>
 `;
 }
 
-/** The sources of a competitor's column, numbered in the order they are cited. */
-function sourcesSection(/** @type {Competitor} */ c, /** @type {Map<string, number>} */ srcNo) {
-  const items = [...srcNo.entries()]
-    .map(([id, n]) => {
-      const s = c.sources.find((x) => x.id === id);
-      if (!s) throw new Error(`unknown source "${id}"`);
-      return `          <li id="src-${n}">${esc(s.label)}: <a href="${esc(s.url)}" rel="nofollow noopener">${esc(s.url.replace(/^https:\/\//, ""))}</a></li>`;
-    })
-    .join("\n");
+/** A page's sources, numbered as they are cited, under one line that opens them (`compare.ts` opens it for a footnote). */
+export function sourcesSection(/** @type {{intro: string, read: string, list: import("./pages.mjs").Source[]}} */ p) {
   return `
       <section id="sources" class="sources">
-        <h2>Sources</h2>
-        <p>Every claim about ${esc(c.name)} comes from its own pages, read on ${esc(longDate(c.checked))}. Prices and plans change: check them there before you buy. Spotted something out of date? <a href="mailto:hello@todopia.app">Tell us</a> and we fix it.</p>
-        <ol>
-${items}
-        </ol>
+        <details>
+          <summary><h2>Sources</h2> <span>${p.list.length} pages, read on ${esc(p.read)}</span></summary>
+          <p>${esc(p.intro)} Spotted something out of date? <a href="mailto:hello@todopia.app">Tell us</a> and we fix it.</p>
+          <ol>
+${p.list.map((s, i) => `            <li id="src-${i + 1}">${esc(s.label)}: <a href="${esc(s.url)}" rel="nofollow noopener">${esc(s.url.replace(/^https:\/\//, ""))}</a></li>`).join("\n")}
+          </ol>
+        </details>
       </section>
 `;
+}
+
+/** A competitor's source by its id. */
+function source(/** @type {Competitor} */ c, /** @type {string} */ id) {
+  const s = c.sources.find((x) => x.id === id);
+  if (!s) throw new Error(`unknown source "${id}"`);
+  return s;
 }
 
 /** The competitor a head-to-head names, by its slug. */
@@ -238,20 +235,28 @@ const guidesAbout = (/** @type {string[]} */ slugs) =>
     .map((g) => ` <a href="/guides/${g.slug}">${esc(g.name)} in detail</a>`)
     .join("");
 
-/** Links to the other comparisons, the guides and the index. */
+/** The other comparisons, the guides and the index: a card each, the whole card one link. */
 export function others(/** @type {Competitor[]} */ all, /** @type {HeadToHead[]} */ pairs, /** @type {typeof GUIDES} */ guides, /** @type {string} */ current) {
-  const links = [
-    ...all.filter((c) => c.slug !== current).map((c) => `<a href="/vs/${c.slug}">todopia vs ${esc(c.name)}</a>`),
-    ...pairs.filter((h) => h.slug !== current).map((h) => `<a href="/vs/${h.slug}">${esc(pairName(h, all))}</a>`),
-    ...guides.filter((g) => g.slug !== current).map((g) => `<a href="/guides/${g.slug}">${esc(g.name)}</a>`),
-  ].join("\n          ");
+  const card = (/** @type {string} */ href, /** @type {string} */ icons, /** @type {string} */ name, /** @type {string} */ line) => `          <li>
+            <a class="other-card" href="${href}">
+              ${icons}
+              <span class="other-text"><strong>${esc(name)}</strong> <span>${esc(line)}</span></span>
+            </a>
+          </li>`;
+  const icons = (/** @type {string[]} */ slugs) => `<span class="app-icons" aria-hidden="true">${slugs.map((s) => appIcon(competitor(all, s))).join("")}</span>`;
+  const glyph = (/** @type {"once" | "table"} */ name) => `<span class="app-icons" aria-hidden="true">${lineIcon(name)}</span>`;
+  const cards = [
+    ...all.filter((c) => c.slug !== current).map((c) => card(`/vs/${c.slug}`, icons([c.slug]), `todopia vs ${c.name}`, c.line)),
+    ...pairs.filter((h) => h.slug !== current).map((h) => card(`/vs/${h.slug}`, icons([h.a, h.b]), pairName(h, all), h.line)),
+    ...guides.filter((g) => g.slug !== current).map((g) => card(`/guides/${g.slug}`, g.about.length ? icons(g.about) : glyph("once"), g.name, g.line)),
+    card("/alternatives", glyph("table"), "All alternatives", "All of them in one table."),
+  ].join("\n");
   return `
       <nav class="others" aria-label="Other comparisons">
         <h2>More comparisons</h2>
-        <div>
-          ${links}
-          <a href="/alternatives">All alternatives</a>
-        </div>
+        <ul class="other-cards">
+${cards}
+        </ul>
       </nav>
 `;
 }
@@ -332,7 +337,7 @@ export function renderHeadToHead(
   const read = days([a.checked, b.checked, h.checked]);
   const refs = (/** @type {string[]} */ ids) => citations(ids, srcNo);
   const pick = (/** @type {Competitor} */ c, /** @type {import("./pages.mjs").Reason[]} */ reasons) => `<article class="pick-card">
-            <h3>Pick ${esc(c.name)} if…</h3>
+            <h3>${appIcon(c)}Pick ${esc(c.name)} if…</h3>
             <ul>
 ${reasons.map((r) => `              <li>${esc(r.text)}${refs(r.src)}</li>`).join("\n")}
             </ul>
@@ -358,12 +363,6 @@ ${reasons.map((r) => `              <li>${esc(r.text)}${refs(r.src)}</li>`).join
               )
               .join("\n            ")}
           </article>`;
-  const sources = [...srcNo.entries()]
-    .map(([id, n]) => {
-      const s = pairSource(h, all, id);
-      return `          <li id="src-${n}">${esc(s.label)}: <a href="${esc(s.url)}" rel="nofollow noopener">${esc(s.url.replace(/^https:\/\//, ""))}</a></li>`;
-    })
-    .join("\n");
   return `${head({ title: h.title, description: h.description, path: `/vs/${h.slug}`, demo: true })}
     <main class="compare">
       <section class="hero">
@@ -425,15 +424,11 @@ ${h.ours.points.map((p) => `          <li>\n            <h3>${esc(p.title)}</h3>
         <p class="promise">${esc(t.price.yearly)} a year, ${esc(t.price.terms)}. Free for 14 days, no card.</p>
         <p class="note"><a href="/vs/${a.slug}">todopia vs ${esc(a.name)}</a> · <a href="/vs/${b.slug}">todopia vs ${esc(b.name)}</a></p>
       </section>
-
-      <section id="sources" class="sources">
-        <h2>Sources</h2>
-        <p>Every claim about ${esc(a.name)} and ${esc(b.name)} comes from their own pages, read on ${esc(read)}. Prices and plans change: check them there before you buy. Spotted something out of date? <a href="mailto:hello@todopia.app">Tell us</a> and we fix it.</p>
-        <ol>
-${sources}
-        </ol>
-      </section>
-${others(all, pairs, GUIDES, h.slug)}    </main>
+${sourcesSection({
+  intro: `Every claim about ${a.name} and ${b.name} comes from their own pages, read on ${read}. Prices and plans change: check them there before you buy.`,
+  read,
+  list: [...srcNo.keys()].map((id) => pairSource(h, all, id)),
+})}${others(all, pairs, GUIDES, h.slug)}    </main>
 ${FOOT}`;
 }
 
@@ -512,7 +507,11 @@ ${priceSection(c, t, srcNo)}
         </div>
         <p class="promise">Free for 14 days, no card. <a href="/">See what todopia does</a></p>
       </section>
-${sourcesSection(c, srcNo)}${others(all, pairs, GUIDES, c.slug)}    </main>
+${sourcesSection({
+    intro: `Every claim about ${c.name} comes from its own pages, read on ${longDate(c.checked)}. Prices and plans change: check them there before you buy.`,
+    read: longDate(c.checked),
+    list: [...srcNo.keys()].map((id) => source(c, id)),
+  })}${others(all, pairs, GUIDES, c.slug)}    </main>
 ${FOOT}`;
 }
 
@@ -542,16 +541,17 @@ ${cells.join("\n")}
     const row = all[0].rows.find((r) => r.ours === k);
     return `                <th scope="col">${esc(row?.label ?? k)}</th>`;
   });
-  const card = (/** @type {string} */ slug, /** @type {string} */ name, /** @type {string} */ text) => `          <li>
+  const card = (/** @type {string} */ slug, /** @type {Competitor[]} */ apps, /** @type {string} */ name, /** @type {string} */ text) => `          <li>
             <a class="alt-card" href="/vs/${slug}">
+              <span class="app-icons" aria-hidden="true">${apps.map(appIcon).join("")}</span>
               <h3>${esc(name)}</h3>
               <p>${esc(text)}</p>
               <span class="alt-go" aria-hidden="true">Compare →</span>
             </a>
           </li>`;
   const cards = [
-    ...all.map((c) => card(c.slug, `todopia vs ${c.name}`, c.card)),
-    ...pairs.map((h) => card(h.slug, pairName(h, all), h.card)),
+    ...all.map((c) => card(c.slug, [c], `todopia vs ${c.name}`, c.card)),
+    ...pairs.map((h) => card(h.slug, [competitor(all, h.a), competitor(all, h.b)], pairName(h, all), h.card)),
   ].join("\n");
   const checked = days(all.map((c) => c.checked));
   return `${head({ title: x.title, description: x.description, path: "/alternatives", demo: true })}

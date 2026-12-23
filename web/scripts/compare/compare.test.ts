@@ -67,6 +67,39 @@ describe("the generated pages", () => {
   });
 });
 
+// The foot of a page (owner 2026-12-23): a card per comparison, the sources folded, both whole in the HTML.
+describe("the foot of a comparison", () => {
+  const footed = comparePages.filter(([p]) => p !== "alternatives/index.html");
+
+  it.each(footed)("%s: every card is one link with an icon, a name and a line", (_path, html) => {
+    const nav = html.slice(html.indexOf('<nav class="others"'), html.indexOf("</nav>", html.indexOf('<nav class="others"')));
+    const cards = [...nav.matchAll(/<li>([\s\S]*?)<\/li>/g)].map((m) => m[1] ?? "");
+    expect(cards).toHaveLength(COMPETITORS.length + HEAD_TO_HEAD.length + GUIDES.length);
+    for (const card of cards) {
+      expect(card.match(/<a /g)).toHaveLength(1);
+      expect(card).toContain('class="app-icon');
+      expect(card).toMatch(/<strong>[^<]+<\/strong> <span>[^<]+<\/span>/);
+    }
+  });
+
+  it.each(footed)("%s: the sources are folded and counted, and every footnote has its source there", (_path, html) => {
+    const sources = html.slice(html.indexOf('<section id="sources"'), html.indexOf('<nav class="others"'));
+    expect(sources).toContain("<details>");
+    const ids = [...sources.matchAll(/<li id="(src-\d+)">/g)].map((m) => m[1]);
+    expect(sources).toContain(`<span>${ids.length} pages, read on `);
+    const cited = new Set([...html.matchAll(/class="ref" href="#(src-\d+)"/g)].map((m) => m[1]));
+    expect([...cited].sort()).toEqual([...ids].sort());
+  });
+
+  it("a card's price is the one on its app's page, and todopia's its own", () => {
+    for (const c of COMPETITORS) {
+      const [theirs, ours] = c.line.match(/\$[\d.]*\d/g) ?? [];
+      if (theirs) expect(theirs, c.slug).toBe(c.price[0]?.yearly);
+      if (ours) expect(ours, c.slug).toBe(TODOPIA.price.yearly);
+    }
+  });
+});
+
 // The live demo in place of pictures (owner 2026-12-20): the landing's own window with each page's few tabs.
 describe("the live demo", () => {
   const landing = read("index.html");
@@ -315,13 +348,6 @@ describe("todopia's own column", () => {
   it("the trial promise matches the landing's", () => {
     expect(landing).toContain("Free for 14 days, no card.");
     expect(TODOPIA.cells.trial?.text).toBe("14 days, no card");
-  });
-
-  it("the self-host command is the selfhost README's", () => {
-    const readme = readFileSync(resolve(web, "../selfhost/README.md"), "utf8");
-    expect(readme).toContain(`git clone ${TODOPIA.repo}.git`);
-    expect(readme).toContain("cd todopia/selfhost");
-    expect(readme).toContain("docker compose up -d --build");
   });
 
   it("the index counts its planners: every comparison and todopia", () => {

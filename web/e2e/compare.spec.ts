@@ -43,6 +43,16 @@ test("the live demo is the real app, and a picked tab plays", async ({ page }) =
   await expect(show.getByRole("tab", { name: "Plan" })).toHaveAttribute("aria-selected", "true");
 });
 
+test("the sources are folded, and a footnote opens them at its own", async ({ page }) => {
+  await page.goto("/vs/sunsama");
+  const third = page.locator("#src-3");
+  await expect(third).toBeHidden();
+  await page.getByRole("link", { name: "Source 3", exact: true }).first().click();
+  await expect(third).toBeInViewport();
+  await page.goto("/vs/ticktick#src-2");
+  await expect(page.locator("#src-2")).toBeInViewport();
+});
+
 test("a head-to-head loads the app only once its reader nears the third option", async ({ page }) => {
   await page.clock.install();
   await page.goto("/vs/ticktick-vs-todoist", { waitUntil: "load" });

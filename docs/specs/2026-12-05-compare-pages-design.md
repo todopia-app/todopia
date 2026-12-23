@@ -26,15 +26,24 @@ and type. The sections run in this order:
 2. **The side-by-side table.** A row per question, with todopia's answer beside theirs. A mark (✓, ◐, —) is shown, and
    its word is read aloud. Every competitor cell carries numbered source links.
 3. **Import** (TickTick only). "4,577 tasks in 1.5 seconds." and [Import from TickTick]; the demo's second tab shows it.
-4. **Open source, "Yours to keep".** The strategy's guarantee ("even if todopia disappears, the code stays yours"), three
-   facts (the code is open, self-host for free, or let us run it), and the self-host command from
-   `selfhost/README.md`.
+4. **Open source, "Yours to keep".** Two plain sentences (the code stays yours even if todopia disappears; run it
+   yourself for free) and a link to GitHub. No terminal commands: the reader is a buyer (owner 2026-12-23).
 5. **Fair is fair, "When X is the better pick".** Three things the competitor does better. Being honest earns a cold
    visitor's trust, and it is what an AI answer quotes.
 6. **Price.** Two cards of the same shape: todopia Pro ($48 a year, $5.99 a month, or Lifetime Pro from $49) and theirs.
    The headline is arithmetic that the tests check ("Under a quarter of Sunsama's price").
-7. **The closing call**, then the sources (numbered, each with its URL and the day it was read), and links to the other
-   comparisons.
+7. **The closing call**, then the foot (below).
+
+### The foot (2026-12-23)
+
+The owner: the foot looked made for search engines only. It keeps every word and link in the HTML, for a person:
+
+- **Sources** are a native `<details>`, closed to one line ("8 pages, read on 5 December 2026"). They open without a
+  script; `compare.ts` opens them for a footnote's number and a "Sources" link in browsers that do not do it themselves.
+- **More comparisons** are cards: the app's icon, the pair's name and one line of the app's own facts (`line` in
+  `pages.mjs` and `guides.mjs`; a price in it is tested against the page's). The whole card is one link.
+- **The icons** (`scripts/compare/app-icons.mjs`) are the import marks of `src/lib/imports/marks`, inlined. An app
+  without one there (Sunsama, Akiflow, Motion, Morgen) has its first letter on a plain tile, never a drawn imitation.
 
 ### The live demo (2026-12-20)
 
@@ -227,7 +236,8 @@ app. Lifetime's price is filled from the server's offer, as on the landing. No s
   - per competitor: every claim cited, every source used, https URLs, a real `checked` date, the price row agreeing
     with the price card, and the headline's arithmetic;
   - the live demo: each page's own tabs, all of them the landing's, the first one open; no recording on any page;
-  - todopia's prices against the landing and the ladder, and the self-host command against `selfhost/README.md`.
+  - the foot: a card per page with its icon and line, the sources folded, every footnote's source among them;
+  - todopia's prices against the landing and the ladder.
 - `web/e2e/compare.spec.ts` checks, on the built pages:
   - a UTM visit's pageview, and the tag carried into sign-up;
   - a search engine's referrer carried as `ref`;

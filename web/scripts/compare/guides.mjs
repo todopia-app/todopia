@@ -16,7 +16,7 @@ import { COMPETITORS, TODOPIA } from "./pages.mjs";
  * @typedef {string | {text: string, offer: true}} Paragraph
  * @typedef {{id: string, title: string, text: Paragraph[], table?: Table, after?: Paragraph[], demo?: string[]}} Section
  * @typedef {{
- *   slug: string, name: string, about: string[], checked: string, title: string, description: string, eyebrow: string, h1: [string, string],
+ *   slug: string, name: string, line: string, about: string[], checked: string, title: string, description: string, eyebrow: string, h1: [string, string],
  *   lead: string, sections: Section[], faq: {q: string, a: string}[], sources: import("./pages.mjs").Source[],
  * }} Guide
  */
@@ -40,6 +40,7 @@ export const GUIDES = [
   {
     slug: "ticktick-pricing",
     name: "TickTick pricing",
+    line: "What is free, and what Premium costs.",
     about: ["ticktick"],
     checked: "2026-12-23",
     title: "TickTick pricing in 2026: what Premium really costs",
@@ -156,6 +157,7 @@ export const GUIDES = [
   {
     slug: "planner-apps-without-subscription",
     name: "Planner apps without a subscription",
+    line: "Pay once, free, or on your own server.",
     about: [],
     checked: "2026-12-23",
     title: "Planner apps without a subscription: 13 compared",

@@ -107,9 +107,15 @@
   text-decoration-color: var(--line);
 }
 
+/* The mark hangs before its text, so a second line starts under the first word. */
+.versus td:has(.mark) {
+  padding-left: calc(20px + 1.5em);
+}
+
 .mark {
   display: inline-block;
-  min-width: 1.4em;
+  width: 1.5em;
+  margin-left: -1.5em;
   font-weight: 600;
 }
 
@@ -122,9 +128,11 @@
   color: var(--muted-foreground);
 }
 
-.versus sup {
+/* A source's number takes no line height, or its line stands lower than the one beside it. */
+.compare sup {
   margin-left: 2px;
   font-size: 11px;
+  line-height: 0;
 }
 
 .ref {
@@ -141,7 +149,7 @@
   color: var(--foreground);
 }
 
-/* Self-hosting in three lines: the command itself is the picture. */
+/* A terminal command (the /ai page, whose sheet takes this one). */
 .terminal {
   margin: 64px auto 0;
   max-width: 560px;
@@ -182,6 +190,12 @@
   border-radius: 14px;
 }
 
+.pick-card h3 {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
 .price-card.ours {
   background: var(--surface);
 }
@@ -196,11 +210,6 @@
 
 .pick-card li {
   color: var(--muted-foreground);
-}
-
-.pick-card sup {
-  margin-left: 2px;
-  font-size: 11px;
 }
 
 .price-card .button {
@@ -227,10 +236,50 @@
   color: var(--muted-foreground);
 }
 
-.facts sup,
-.price-alt sup {
-  margin-left: 2px;
-  font-size: 11px;
+/* An app's icon: its mark on white, or filling the tile; a letter or a line icon where there is no mark. */
+.app-icons {
+  display: flex;
+  flex: none;
+  gap: 6px;
+}
+
+.app-icon {
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: 40px;
+  height: 40px;
+  overflow: hidden;
+  border-radius: 10px;
+  background: #fff;
+}
+
+.app-icon svg {
+  display: block;
+  width: 26px;
+  height: 26px;
+}
+
+.app-icon.full svg {
+  width: 100%;
+  height: 100%;
+}
+
+.app-icon.letter {
+  font-size: 18px;
+  font-weight: 600;
+  color: var(--muted-foreground);
+  background: color-mix(in oklab, var(--foreground) 8%, transparent);
+}
+
+.app-icon.letter svg {
+  width: 20px;
+  height: 20px;
+}
+
+#open-source .lead {
+  max-width: 600px;
+  margin-inline: auto;
 }
 
 /* The index: a card per comparison. */
@@ -239,7 +288,7 @@
   padding: 0;
   list-style: none;
   display: grid;
-  grid-template-columns: repeat(3, 1fr);
+  grid-template-columns: repeat(4, 1fr);
   gap: 16px;
   text-align: left;
 }
@@ -255,14 +304,26 @@
   height: 100%;
   padding: 24px;
   text-decoration: none;
-  border: 1px solid var(--line);
-  border-radius: 14px;
-  transition: border-color 150ms ease;
+}
+
+/* The cards that are links: the landing's import card, smaller. */
+.alt-card,
+.other-card {
+  border: 1px solid color-mix(in oklab, var(--foreground) 4%, transparent);
+  border-radius: 16px;
+  background: var(--surface);
 }
 
 .alt-card:hover,
-.alt-card:focus-visible {
+.alt-card:focus-visible,
+.other-card:hover,
+.other-card:focus-visible {
   border-color: color-mix(in oklab, var(--foreground) 35%, transparent);
+}
+
+.alt-card h3 {
+  margin-top: 6px;
+  text-wrap: balance;
 }
 
 .alt-card p {
@@ -295,15 +356,51 @@
 
 .sources h2,
 .others h2 {
-  margin-bottom: 12px;
   font-size: 18px;
   letter-spacing: -0.01em;
   color: var(--foreground);
 }
 
+.sources summary {
+  display: flex;
+  align-items: baseline;
+  gap: 10px;
+  padding-block: 18px;
+  border-block: 1px solid var(--line);
+  cursor: pointer;
+  list-style: none;
+}
+
+.sources summary::-webkit-details-marker {
+  display: none;
+}
+
+.sources summary::after {
+  content: "";
+  align-self: center;
+  width: 14px;
+  height: 14px;
+  flex: none;
+  margin-left: auto;
+  background-color: var(--muted-foreground);
+  mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M4 6l4 4 4-4'/%3E%3C/svg%3E") no-repeat center / contain;
+}
+
+.sources details[open] > summary::after {
+  rotate: 180deg;
+}
+
+.sources details > p {
+  margin-top: 20px;
+}
+
 .sources ol {
   margin: 16px 0 0;
-  padding-left: 1.5em;
+  padding-left: 1.8em;
+}
+
+.sources li {
+  scroll-margin-top: 96px; /* under the sticky top bar, with room to read around it */
 }
 
 .sources li + li {
@@ -314,8 +411,7 @@
   color: var(--foreground);
 }
 
-.sources a,
-.others a {
+.sources a {
   color: var(--foreground);
   text-underline-offset: 3px;
   text-decoration-color: var(--line);
@@ -326,13 +422,39 @@
   max-width: 720px;
   margin: 64px auto 0;
   padding-bottom: 96px;
-  font-size: 14px;
+  text-align: left;
 }
 
-.others div {
+.other-cards {
+  margin: 20px 0 0;
+  padding: 0;
+  list-style: none;
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px;
+}
+
+.other-card {
   display: flex;
-  flex-wrap: wrap;
-  gap: 10px 24px;
+  align-items: center;
+  gap: 14px;
+  height: 100%;
+  padding: 14px 16px;
+  text-decoration: none;
+}
+
+.other-text {
+  min-width: 0;
+  font-size: 14px;
+  line-height: 1.45;
+  color: var(--muted-foreground);
+}
+
+.other-text strong {
+  display: block;
+  font-size: 15px;
+  font-weight: 600;
+  color: var(--foreground);
 }
 
 /* The guides (/guides/<slug>): text to read, so a column of it, ranged left, under quieter headings. */
@@ -369,12 +491,6 @@
   color: var(--foreground);
   text-underline-offset: 4px;
   text-decoration-color: var(--muted-foreground);
-}
-
-.guide sup {
-  margin-left: 2px;
-  font-size: 11px;
-  line-height: 0;
 }
 
 .guide .versus-wrap {
@@ -461,6 +577,10 @@
     padding: 12px 14px;
   }
 
+  .versus td:has(.mark) {
+    padding-left: calc(14px + 1.5em);
+  }
+
   .versus thead th:first-child {
     display: none;
   }
@@ -477,6 +597,15 @@
 
   .versus.wide tr {
     grid-template-columns: repeat(3, 1fr);
+  }
+
+  /* Three narrow answers to a row: no room to hang the mark. */
+  .versus.wide td:has(.mark) {
+    padding-left: 14px;
+  }
+
+  .versus.wide .mark {
+    margin-left: 0;
   }
 
   .guide section:not(.hero) {
@@ -516,6 +645,10 @@
     padding-left: 100px;
   }
 
+  .versus.apps td:has(.mark) {
+    padding-left: calc(100px + 1.5em);
+  }
+
   .versus.apps td::before {
     position: absolute;
     left: 16px;
@@ -529,8 +662,15 @@
 
   .price-pair,
   .pick-pair,
-  .alt-cards {
-    grid-template-columns: 1fr;
+  .alt-cards,
+  .other-cards {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  /* The foot's links take a second line: in one, the address runs off the screen. */
+  .compare ~ footer nav {
+    flex-wrap: wrap;
+    gap: 10px 24px;
   }
 }
 

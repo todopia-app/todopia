@@ -6,3 +6,15 @@ import "./stats";
 import "./founding-live";
 
 void import("./features");
+
+// The sources are folded into one line: a footnote's number, and a link to them, open it before the browser goes there.
+const sources = document.querySelector<HTMLDetailsElement>("#sources details");
+const LEADS_TO_SOURCES = /^#(?:sources|src-\d+)$/;
+document.addEventListener("click", (e) => {
+  const href = (e.target as Element).closest("a")?.getAttribute("href") ?? "";
+  if (sources && LEADS_TO_SOURCES.test(href)) sources.open = true;
+});
+if (sources && LEADS_TO_SOURCES.test(location.hash)) {
+  sources.open = true;
+  document.querySelector(location.hash)?.scrollIntoView();
+}

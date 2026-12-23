@@ -48,6 +48,9 @@ landing's look, committed as `web/vs/<slug>/index.html` and `web/alternatives/in
   tabs: `scenes` in `pages.mjs`, Plan first, then why this visitor came. `scripts/compare/window.mjs` cuts it out of
   `index.html` (by its markers, and it throws when one is gone), so **a change to the window in `index.html` means running
   the generator**. `features.ts` takes its order from the page's tabs. No loops or stills here.
+- **The foot (owner 2026-12-23):** the sources are a closed `<details>` that a footnote opens (`compare.ts`; natively without
+  it), "More comparisons" are cards with the app's icon and its `line`. Icons: `scripts/compare/app-icons.mjs`, from the import marks; to
+  give an app its icon, add its svg there and a line in `MARKS`.
 - **App links carry no UTM tag of their own:** `stats.ts` adds the visit's touch, so a search engine's visit keeps its
   channel. Posted links to these pages carry tags (`docs/growth/links.md`).
 - **They go live only once `github.com/todopia-app/todopia` is public:** the pages say "open source".

@@ -1,7 +1,7 @@
 // The guides' HTML (`/guides/<slug>`), from the facts in `guides.mjs`: the compare pages' head, foot, tables and live demo,
 // with more words between them. Written by `generate.mjs` through `renderAll`. Pure, as `render.mjs`.
 import { LADDER } from "../../src/landing/founding-ladder.ts";
-import { cell, citations, esc, FOOT, head, longDate, others } from "./render.mjs";
+import { cell, citations, esc, FOOT, head, longDate, others, sourcesSection } from "./render.mjs";
 import { demoWindow } from "./window.mjs";
 
 /** @typedef {import("./guides.mjs").Guide} Guide */
@@ -121,11 +121,12 @@ ${paragraphs(s.text, srcNo)}${s.table ? table(s.table, srcNo) : ""}${s.after ? p
             <p>${inline(f.a, srcNo)}</p>
           </details>`,
   );
-  const sources = [...srcNo].map(([id, n]) => {
+  const list = [...srcNo.keys()].map((id) => {
     const s = g.sources.find((x) => x.id === id);
     if (!s) throw new Error(`${g.slug}: unknown source "${id}"`);
-    return `          <li id="src-${n}">${esc(s.label)}: <a href="${esc(s.url)}" rel="nofollow noopener">${esc(s.url.replace(/^https:\/\//, ""))}</a></li>`;
+    return s;
   });
+  const intro = `Every price and claim about another app comes from its maker's own pages or its store listing, read on ${longDate(g.checked)}. Prices change, so check them there before you buy.`;
   return `${head({ title: g.title, description: g.description, path: `/guides/${g.slug}`, demo: true })}
     <main class="compare guide">
       <section class="hero">
@@ -143,14 +144,6 @@ ${sections.join("\n\n")}
 ${faq.join("\n")}
         </div>
       </section>
-
-      <section id="sources" class="sources">
-        <h2>Sources</h2>
-        <p>Every price and claim about another app comes from its maker's own pages or its store listing, read on ${read}. Prices change, so check them there before you buy. Spotted something out of date? <a href="mailto:hello@todopia.app">Tell us</a> and we fix it.</p>
-        <ol>
-${sources.join("\n")}
-        </ol>
-      </section>
-${others(data.COMPETITORS, data.HEAD_TO_HEAD, guides, g.slug)}    </main>
+${sourcesSection({ intro, read: longDate(g.checked), list })}${others(data.COMPETITORS, data.HEAD_TO_HEAD, guides, g.slug)}    </main>
 ${FOOT}`;
 }

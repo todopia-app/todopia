@@ -19,10 +19,11 @@
  *   news?: News, // what is happening to their app, in its maker's words, above the table; `moving`: how to bring the tasks, and a letter to us
  *   rows: Row[], better: Point[], planName: string, priceTitle: string, price: Price[],
  *   end: [string, string], card: string, sources: Source[],
+ *   line: string, // the app in a few words of its own facts, on the other pages' "More comparisons"
  * }} Competitor
  * @typedef {{
  *   repo: string, cells: Record<string, Cell>, importStat: string,
- *   price: {yearly: string, terms: string, lifetime: string, trial: string}, open: Point[], // the year pass, paid once (ADR 0088)
+ *   price: {yearly: string, terms: string, lifetime: string, trial: string}, open: string, // the year pass, paid once (ADR 0088)
  * }} Todopia
  * @typedef {{title: string, description: string, h1: [string, string], lead: string, scenes: string[], columns: string[], end: [string, string]}} Index
  *
@@ -37,7 +38,7 @@
  *   h1: [string, string], lead: string, rows: (string | PairRow)[],
  *   pick: {a: Reason[], b: Reason[]}, priceTitle: string,
  *   ours: {title: string, lead: string, points: Point[], scenes: string[]},
- *   card: string, sources: Source[],
+ *   card: string, line: string, sources: Source[],
  * }} HeadToHead
  */
 
@@ -69,11 +70,7 @@ export const TODOPIA = {
     ai: { text: "You. Each task goes where you drag it" },
     keyboard: { mark: "yes", text: "Yes. ⌘K reaches every action" },
   },
-  open: [
-    { title: "The code is open", text: "Every line of the server, the web app and the phone apps, under AGPL-3.0." },
-    { title: "Host it yourself, free", text: "One Docker Compose command runs the whole product on your own machine." },
-    { title: "Or let us run it", text: "Pro is the convenience: sync on every device, push reminders, Google Calendar, backups." },
-  ],
+  open: "Even if todopia disappears, the code stays yours. Every line is public, and you can run it on your own machine for free.",
 };
 
 /** @type {Competitor[]} */
@@ -113,6 +110,7 @@ export const COMPETITORS = [
     price: [{ yearly: "$49.99", monthly: "or $4.99 a month in the App Store", note: "The full calendar views on Premium only.", src: ["upgrade", "appstore"] }],
     end: ["Your list, finally on your calendar", "Import TickTick tonight, plan tomorrow in five minutes."],
     card: "TickTick keeps its full calendar views for Premium. todopia puts every task on your week, imports your TickTick backup and is open source.",
+    line: "$49.99 a year. todopia is $29.",
     sources: [
       { id: "upgrade", label: "TickTick Premium (upgrade page)", url: "https://ticktick.com/about/upgrade" },
       { id: "appstore", label: "TickTick on the App Store (US)", url: "https://apps.apple.com/us/app/ticktick-to-do-list-calendar/id626144601" },
@@ -155,6 +153,7 @@ export const COMPETITORS = [
     price: [{ yearly: "$60", monthly: "or $7 a month", note: "Hourly calendar on Pro only. 7-day trial.", src: ["pricing", "plans"] }],
     end: ["Give every task its time", "Plan the week in five minutes, on one calendar."],
     card: "Todoist keeps the hourly calendar for Pro. todopia puts every task on your calendar, open source, for $29 a year.",
+    line: "$60 a year for its hourly calendar.",
     sources: [
       { id: "pricing", label: "Todoist pricing", url: "https://www.todoist.com/pricing" },
       { id: "plans", label: "Todoist plans and trials", url: "https://www.todoist.com/help/articles/todoist-plans-pricing" },
@@ -215,6 +214,7 @@ export const COMPETITORS = [
     price: [{ yearly: "Free", monthly: "", note: "Until its apps retire.", src: ["play", "appstore"] }],
     end: ["Your tasks need a new home", "Give each one its hour. Five minutes, and tomorrow has a plan."],
     card: "The To Do apps retire on June 30, 2027, and personal accounts get no replacement. todopia puts every task on your calendar, open source.",
+    line: "Its apps retire on June 30, 2027.",
     sources: [
       { id: "retire", label: "Moving from Microsoft To Do to Microsoft Planner", url: "https://support.microsoft.com/en-us/planner/to-do-to-planner" },
       { id: "blog", label: "Planner Blog: unified tasks and plans", url: "https://techcommunity.microsoft.com/blog/plannerblog/introducing-unified-tasks-and-plans-for-copilot-and-microsoft-365/4573958" },
@@ -258,6 +258,7 @@ export const COMPETITORS = [
     price: [{ yearly: "$204", monthly: "or $22 a month", note: "No free plan. 14-day trial, no card.", src: ["pricing"] }],
     end: ["Time-block your week", "For $29 a year, on one calendar that works offline."],
     card: "Sunsama is $204 a year and online only. todopia time-blocks your week for $29, works offline and is open source.",
+    line: "$204 a year. todopia is $29.",
     sources: [
       { id: "pricing", label: "Sunsama pricing", url: "https://www.sunsama.com/pricing" },
       { id: "github", label: "Sunsama on GitHub", url: "https://github.com/sunsama" },
@@ -301,6 +302,7 @@ export const COMPETITORS = [
     price: [{ yearly: "$228", monthly: "or $34 a month", note: "No free plan. 7-day trial, card required.", src: ["pricing"] }],
     end: ["Plan from the keyboard", "Every task on your calendar, for $29 a year."],
     card: "Akiflow is $228 a year and asks for a card to try. todopia is $29 a year, no card for 14 days, and open source.",
+    line: "$228 a year, and a card to start the trial.",
     sources: [
       { id: "pricing", label: "Akiflow pricing", url: "https://akiflow.com/pricing" },
       { id: "github", label: "Akiflow on GitHub", url: "https://github.com/akiflow" },
@@ -343,6 +345,7 @@ export const COMPETITORS = [
     price: [{ yearly: "$348", monthly: "or $49 a month", note: "$29 a month billed yearly, for one person. 7-day trial, card required.", src: ["pricing"] }],
     end: ["Plan your week your way", "Every task where you put it, for $29 a year."],
     card: "Motion lets AI place your tasks, from $348 a year. todopia keeps you in charge of your week, for $29, open source.",
+    line: "$348 a year, with AI placing your tasks.",
     sources: [
       { id: "pricing", label: "Motion pricing (the Individuals plans)", url: "https://www.usemotion.com/pricing" },
       { id: "store", label: "Motion on the App Store", url: "https://apps.apple.com/us/app/motion-tasks-and-scheduling/id1580440623" },
@@ -388,6 +391,7 @@ export const COMPETITORS = [
     price: [{ yearly: "$180", monthly: "or $30 a month", note: "No free plan. 14-day trial, no card.", src: ["pricing"] }],
     end: ["Your tasks, on your time", "One week for both, for $29 a year."],
     card: "Morgen is $180 a year with no lifetime option. todopia is $29 a year or $49 once for good, and open source.",
+    line: "$180 a year, with no lifetime option.",
     sources: [
       { id: "pricing", label: "Morgen pricing", url: "https://www.morgen.so/pricing" },
       { id: "faq", label: "Morgen FAQ", url: "https://www.morgen.so/faq" },
@@ -470,6 +474,7 @@ export const HEAD_TO_HEAD = [
       scenes: ["plan", "ticktick", "todoist", "goals", "shortcuts"],
     },
     card: "Choosing between the two? Both side by side from their own pages, with a verdict.",
+    line: "Both side by side, with a verdict.",
     sources: [
       { id: "features", label: "Todoist features (help center)", url: "https://www.todoist.com/help/todoist/features" },
       { id: "shared", label: "TickTick shared lists FAQ", url: "https://help.ticktick.com/articles/7055792921664028672" },
